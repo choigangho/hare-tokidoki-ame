@@ -8,7 +8,7 @@ uniform vec3 transmission : source_color = vec3(.35,.412,.216);
 
 void vertex() {
 	float reach = smoothstep(.05,1.,VERTEX.y / canopy_height);
-	VERTEX += sway(VERTEX,MODEL_MATRIX,reach * min(.072,canopy_height*.032),TIME);
+	VERTEX += sway(VERTEX,MODEL_MATRIX,reach * min(.072,canopy_height*.032));
 }
 
 void fragment() {

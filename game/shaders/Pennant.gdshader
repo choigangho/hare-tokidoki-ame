@@ -5,11 +5,11 @@ render_mode cull_disabled;
 void vertex() {
 	// 돛대 쪽 두 귀는 고정하고 주름은 깃끝을 향해 흘려보낸다.
 	float u = UV.x;
-	float gust = breeze(MODEL_MATRIX[3].xyz,TIME);
-	float phase = 10.*u-6.3*TIME+1.4*gust;
+	float gust = breeze(MODEL_MATRIX[3].xyz);
+	float phase = 10.*u-6.3*wx_run.z+1.4*gust;
 	float curl = sin(phase+UV.y*.78)+.34*sin(phase*1.9-UV.y);
-	VERTEX.z += u*(.18*gust+.083*curl);
-	VERTEX.y += u*(.07*curl-.18+.145*gust)+(.5-UV.y)*(-.113*u);
+	VERTEX.z += u*(.18*gust*across_cloth(MODEL_MATRIX)+.083*curl*(.4+gust));
+	VERTEX.y += u*(.07*curl-.30+.26*min(gust,1.2))+(.5-UV.y)*(-.113*u);
 	VERTEX.x -= u*(.085-.04*gust+.039*curl);
 	NORMAL = normalize(vec3(-.66*u*cos(phase+UV.y*.78),.16*curl,1.));
 }

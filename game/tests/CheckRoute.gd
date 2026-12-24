@@ -43,9 +43,22 @@ func follow(path: PackedVector3Array) -> void:
 				failed = true
 				return
 
+# 모습을 껐다 켜도(F8, 켤 때 한 번) 고른 날씨와 그 흐름이 그대로여야 한다.
+func check_weather() -> void:
+	for kind: String in HareWeather.KINDS:
+		town.set_weather(kind)
+		town.weather.since = 61.
+		for turn in 2:
+			town.toggle_look()
+			if town.weather.kind!=kind or town.weather.since<61. or town.air_index!=HareWeather.KINDS[kind].air:
+				push_error("[town] 모습을 바꾸자 날씨가 바뀜 %s → %s" % [kind,town.weather.kind])
+				failed = true
+	town.set_weather("clear")
+
 func run() -> void:
 	town = Town.new()
 	root.add_child(town)
+	check_weather()
 	check_wash_approach()
 	if town.walker.hill:
 		check_orchard_trail()
@@ -190,6 +203,7 @@ func run() -> void:
 		check_mid_goods()
 		check_east_goods()
 		check_rear_goods()
+		check_bridge_goods()
 		check_ridge_goods()
 		check_shop_backs()
 		# [구역 E02]
@@ -2278,6 +2292,25 @@ func check_rear_goods() -> void:
 			return
 	print("[town] 뒷골목 어귀 물건 앞 두 줄 왕복 통과")
 
+# 육교 아래 큰길 양쪽 보도. 정류장·벤치·기댄 팻말 앞과 난간 안쪽 표지·자전거·노란 막대 옆을 오간다.
+func check_bridge_goods() -> void:
+	var walker := town.walker
+	for p: Vector3 in town.get_node("BridgeGoods").feet:
+		walker.foot_y = p.y
+		if not walker.near_obstacle(Vector2(p.x,p.z)):
+			push_error("[town] 육교 둘레 물건 충돌 누락 "+str(p))
+			failed = true
+			return
+	for run: Array in [[Vector2(233.4,-81.9),Vector2(236.6,-83.3),Vector2(241.9,-87.1),Vector2(247.5,-92.9),Vector2(253.2,-97.0),Vector2(257.2,-98.7),Vector2(262.0,-101.9)],
+			[Vector2(252.9,-82.0),Vector2(257.6,-86.0),Vector2(261.6,-86.9),Vector2(264.6,-89.2),Vector2(270.4,-91.8),Vector2(277.2,-95.4),Vector2(282.6,-98.6)]]:
+		var route := PackedVector3Array()
+		for at: Vector2 in run:
+			route.append(Vector3(at.x,walker.height_at(at),at.y))
+		lookout_round_trip(route)
+		if failed:
+			return
+	print("[town] 육교 둘레 양쪽 보도 왕복 통과")
+
 # 큰길에서 보이는 찻집과 흰 3층집 뒷벽 앞 보도. 화분을 놓은 뒤에도 두 줄로 오갈 수 있어야 한다.
 func check_shop_backs() -> void:
 	var walker := town.walker
@@ -2614,6 +2647,28 @@ func check_side_gym() -> void:
 			if failed:
 				return
 			route.reverse()
+	# 별채 앞에서 갈색 집까지(N120·N126). 집 앞 시멘트 띠와 옹벽 쪽으로도 걷고, 옛 웅덩이처럼 꺼지지 않아야 한다.
+	var out := Vector3(-.2864,0,-.9581)
+	for z: float in [.62,1.4,2.1]:
+		var strip := PackedVector3Array()
+		for x: float in [12.,15.,18.,20.,22.,24.,27.]:
+			if x<17. and z<1.:
+				continue
+			strip.append(Vector3(285.5,0,-165.6)+Vector3(-.9581,0,.2864)*x+out*z)
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(strip[0].x,strip[0].z))
+		walker.eye = Vector3(strip[0].x,walker.foot_y+walker.EYE,strip[0].z)
+		for p in strip:
+			var y := walker.height_at(Vector2(p.x,p.z))
+			if not is_finite(y) or y<17.70 or y>18.02:
+				push_error("[town] 학교 동쪽 골목 바닥 높이 불일치 %s %.2f"%[p,y])
+				failed = true
+				return
+		for direction in range(2):
+			follow(strip)
+			if failed:
+				return
+			strip.reverse()
 	# 난간 대신 높은 옹벽이 골목 북쪽을 막는다.
 	for item: Array in [[Vector2(245.9,-154.2),14.6],[Vector2(256.75,-159.2),17.3]]:
 		var p: Vector2 = item[0]

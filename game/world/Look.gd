@@ -1,7 +1,7 @@
 class_name HareLook extends Node3D
 ## 재질과 조명의 기준(2026-12-23 사용자가 마을 전체 기준으로 정함).
 ## 하늘빛이 방향을 갖고, 걷는 사람을 따라다니는 반사 상자가 둘레를 비추고, 모든 재질에 공통 마감이 덧입혀진다.
-# 하늘빛 비율, 하늘빛 세기, 한 색 하늘빛, 햇빛 배수, 바닥 되비침 배수, 노출 배수, 대비, 채도, 젖음, 넓은 그늘, 햇빛 빛깔
+# 하늘빛 비율, 하늘빛 세기, 한 색 하늘빛, 햇빛 배수, 바닥 되비침 배수, 노출 배수, 대비, 채도, (안 씀. 젖음은 Weather.gd), 넓은 그늘, 햇빛 빛깔
 static var AIR := [
 	[.25,1.0,"e0d8c8",1.32,2.0,.97,1.07,1.03,0.,2.4,"ffeccf"],
 	[.45,.95,"d3d6d8",1.0,1.4,1.0,1.05,1.0,.12,1.5,"ffefd8"],
@@ -16,11 +16,28 @@ const BOX := Vector3(32,18,32)
 const SHOOT := 9
 const ALL := 0xFFFFF
 var finish := HareFinish.new()
+var air := HareAir.new()
+var sky_map: HareSkyMap
 var probes: Array[ReflectionProbe] = []
 var town: Node3D
 var shown := 0
 var waited := -1
 var stale := true
+# 날씨가 정한 노출과 지금 눈이 익은 정도
+var exposure := 0.
+var used_to := 1.
+
+# 지붕의 뿌연 유리. 바깥 날씨만큼 밝다.
+static var skylight: ShaderMaterial
+static func pane(grain: Texture2D) -> ShaderMaterial:
+	if not skylight:
+		skylight = ShaderMaterial.new()
+		skylight.shader = preload("res://shaders/SkyPane.gdshader")
+	skylight.set_shader_parameter("grain",grain)
+	return skylight
+
+# 유리 너머로 보이는 가게 안(ShopKit.gd). 어두운 날에는 불이 더 밝아 보인다.
+static var rooms: Array[ShaderMaterial] = []
 
 func build(target: Node3D) -> void:
 	town = target
@@ -42,18 +59,37 @@ func build(target: Node3D) -> void:
 		probes.append(probe)
 	var count := finish.apply(target)
 	print("[look] 재질 ",count,"곳을 공통 마감 ",finish.coated.size(),"종으로 바꿈")
+	add_child(air)
+	air.build(target,finish)
 	shelter()
+	if "--no-sky-map" not in OS.get_cmdline_user_args():
+		daylight()
+
+func daylight() -> void:
+	sky_map = HareSkyMap.new()
+	add_child(sky_map)
+	var map := await sky_map.take(town,finish.airy)
+	if map and is_inside_tree():
+		finish.set_sky(map,1.)
+		stale = true
 
 func shelter() -> void:
 	var cover := HareCover.new()
 	add_child(cover)
 	var map := await cover.take(town,finish.airy)
 	if map and is_inside_tree():
-		finish.set_cover(map,Vector4(HareCover.CORNER.x,HareCover.CORNER.y,1./HareCover.WIDTH,0))
+		var area := Vector4(HareCover.CORNER.x,HareCover.CORNER.y,1./HareCover.WIDTH,0)
+		finish.set_cover(map,area)
+		air.set_cover(map,area)
 
 ## 두 상자가 번갈아 앞서간다. 새로 찍는 동안에는 앞의 것만 비친다.
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var eye: Vector3 = town.camera.global_position
+	# 어둑한 지붕 밑에 들어서면 눈이 천천히 익는다.
+	if sky_map and exposure>0.:
+		var want := lerpf(1.28,1.,smoothstep(.1,.55,sky_map.open_at(eye)))
+		used_to = lerpf(used_to,want,1.-exp(-delta*1.4))
+		town.camera.environment.tonemap_exposure = exposure*used_to
 	if waited<0:
 		if not stale and eye.distance_to(probes[shown].position)<STEP:
 			return
@@ -67,7 +103,7 @@ func _process(_delta: float) -> void:
 		return
 	waited += 1
 	if waited==SHOOT:
-		probes[1-shown].reflection_mask = ALL
+		probes[1-shown].reflection_mask = ALL&~HareCover.SEA
 	elif waited==SHOOT+5:
 		# 잠깐 겹쳐 보인 뒤 옛것을 끈다.
 		probes[shown].reflection_mask = 0
@@ -88,14 +124,35 @@ func set_weather(index: int) -> void:
 	town.sunlight.light_color = Color(a[10])
 	town.bounce.light_energy *= a[4]
 	env.tonemap_exposure *= a[5]
+	exposure = env.tonemap_exposure
+	if skylight:
+		skylight.set_shader_parameter("day",[.98,.80,.70,.86,.38][index])
+		skylight.set_shader_parameter("sky_tint",Color(["f1f4ee","e6ebec","dfe6ea","eef1ea","ffc79a"][index]))
+	for room in rooms:
+		room.set_shader_parameter("lamp",[.55,.8,1.,.7,1.05][index])
+	for floor_stone in HareFinish.polished:
+		floor_stone.set_shader_parameter("sky_glow",[1.25,.95,.80,1.05,.42][index])
+		floor_stone.set_shader_parameter("tracked",[0.,0.,1.,.55,0.][index])
+		var middles := PackedVector4Array()
+		var sides := PackedVector3Array()
+		for lit: Array in HareFinish.windows.slice(0,4):
+			middles.append(Vector4(lit[0].x,lit[0].y,lit[0].z,lit[2]))
+			sides.append(lit[1])
+		floor_stone.set_shader_parameter("lit_count",middles.size())
+		middles.resize(4)
+		sides.resize(4)
+		floor_stone.set_shader_parameter("lit_at",middles)
+		floor_stone.set_shader_parameter("lit_side",sides)
+		floor_stone.set_shader_parameter("lit_glow",[.25,.45,.8,.45,1.][index])
 	env.adjustment_contrast = a[6]
 	env.adjustment_saturation = a[7]
-	finish.set_wet(a[8])
+	air.set_weather(index)
 	stale = true
 	if town.contact_material:
 		town.contact_material.set_shader_parameter("wide_shade",a[9])
 
 func leave() -> void:
+	air.leave()
 	finish.undo()
 	var env: Environment = town.camera.environment
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
