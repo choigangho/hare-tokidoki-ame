@@ -10,7 +10,7 @@ const GYM_LONG := 18.66
 const GYM_EAVE := 28.5
 const GYM_CROWN := 32.3
 const CREAM_STEEL := "6#cbc8ba"
-const CREAM_WALL := "2#aaa596"
+const CREAM_WALL := "2#9a9a95"
 const RAIL_BLACK := "2c2f33"
 const WALL_LINE := [Vector2(243.2,157.0),Vector2(243.35,155.2),Vector2(243.75,154.1),Vector2(244.5,153.75),Vector2(245.9,154.2),Vector2(247.8,155.0),Vector2(250.1,155.9),Vector2(252.4,156.9),Vector2(254.5,157.9),Vector2(256.75,159.2),Vector2(258.95,160.6),Vector2(261.35,161.35),Vector2(271.1,164.08),Vector2(276.0,165.5),Vector2(280.6,166.98),Vector2(283.0,167.95),Vector2(283.75,168.75),
 	Vector2(283.3,170.6),Vector2(281.9,173.2),Vector2(280.35,175.4),Vector2(279.3,176.75)]
@@ -95,8 +95,8 @@ func gym_wall() -> void:
 	for x: float in [.12,GYM_LONG-.12]:
 		b(x,24.0,.44,.26,9.4,.24,CREAM_WALL)
 	# 발코니
-	b(10.5,24.28,1.02,14.6,.16,1.35,"b3ae9e")
-	b(10.5,24.12,1.60,14.6,.22,.14,"9d988a")
+	b(10.5,24.28,1.02,14.6,.16,1.35,"a2a29c")
+	b(10.5,24.12,1.60,14.6,.22,.14,"8d8d87")
 	for y: float in [24.75,25.35]:
 		bar(Vector3(3.3,y,1.62),Vector3(17.8,y,1.62),.035,RAIL_BLACK)
 	for i in 60:
@@ -111,9 +111,9 @@ func gym_wall() -> void:
 		b(x,20.32,.44,1.02,2.55,.05,"6d3a33")
 		b(x,20.95,.475,.72,.62,.02,"39443f")
 		b(x+(.36 if x<10. else -.36),20.05,.49,.05,.24,.05,"c4bfae")
-	b(10.2,22.35,.70,2.9,.10,.75,"b3ae9e")
+	b(10.2,22.35,.70,2.9,.10,.75,"a2a29c")
 	for i in 3:
-		b(9.2,18.95-.16*i,1.1+.4*i,7.0,.18,.8,"s#a39d8d")
+		b(9.2,18.95-.16*i,1.1+.4*i,7.0,.18,.8,"s#8c8d89")
 	for x: float in [14.2,16.5]:
 		pane(x-.9,x+.9,20.3,21.7,.39,2,"8d9490")
 		for k in 5:
@@ -149,7 +149,7 @@ func gym_roof() -> void:
 
 # 남쪽 끝 참에서 마당으로 내려오는 바깥 계단
 func gym_stairs() -> void:
-	b(-.45,24.28,1.55,1.9,.16,2.0,"b3ae9e")
+	b(-.45,24.28,1.55,1.9,.16,2.0,"a2a29c")
 	for y: float in [24.8,25.35]:
 		bar(Vector3(-1.4,y,2.5),Vector3(.5,y,2.5),.035,RAIL_BLACK)
 		bar(Vector3(-1.4,y,.6),Vector3(-1.4,y,2.5),.035,RAIL_BLACK)
@@ -183,15 +183,15 @@ func road_at(p: Vector2) -> float:
 func school_wall() -> void:
 	# 마당 흙
 	prism([Vector2(270.6,164.5),Vector2(276.,165.8),Vector2(280.5,167.1),Vector2(282.9,168.1),Vector2(283.55,168.8),Vector2(283.1,170.5),
-		Vector2(281.7,173.1),Vector2(280.15,175.3),Vector2(279.1,176.7),Vector2(278.6,178.3),Vector2(276.9,181.4),Vector2(276.1,182.8),Vector2(275.3,183.0),Vector2(270.6,185.),Vector2(274.4,167.6)],17.0,18.78,"s#6e675a")
-	prism([Vector2(270.6,164.5),Vector2(276.,165.8),Vector2(280.5,167.1),Vector2(282.9,168.1),Vector2(283.55,168.8),Vector2(283.1,170.5),Vector2(281.9,172.8),Vector2(273.3,172.6),Vector2(274.4,167.6)],17.0,19.28,"s#6e675a")
+		Vector2(281.7,173.1),Vector2(280.15,175.3),Vector2(279.1,176.7),Vector2(278.6,178.3),Vector2(276.9,181.4),Vector2(276.1,182.8),Vector2(275.3,183.0),Vector2(270.6,185.),Vector2(274.4,167.6)],17.0,18.78,"s#686258")
+	prism([Vector2(270.6,164.5),Vector2(276.,165.8),Vector2(280.5,167.1),Vector2(282.9,168.1),Vector2(283.55,168.8),Vector2(283.1,170.5),Vector2(281.9,172.8),Vector2(273.3,172.6),Vector2(274.4,167.6)],17.0,19.28,"s#686258")
 	run_wall(WALL_LINE,true)
 	run_wall(REST_LINE,false)
 	# 시멘트 문기둥. 쇠문은 HillGoods.gd가 두 기둥 사이에 단다.
 	for p: Vector2 in GATE:
 		var y := 18.45
-		piece(Vector3(p.x,y+.72,-p.y),Vector3(.42,1.75,.42),"s#77746b",Basis(Vector3.UP,-.34))
-		piece(Vector3(p.x,y+1.62,-p.y),Vector3(.47,.07,.47),"s#8a867b",Basis(Vector3.UP,-.34))
+		piece(Vector3(p.x,y+.72,-p.y),Vector3(.42,1.75,.42),"s#5b5c5a",Basis(Vector3.UP,-.34))
+		piece(Vector3(p.x,y+1.62,-p.y),Vector3(.44,.07,.44),"s#6b6c69",Basis(Vector3.UP,-.34))
 		feet.append(Vector3(p.x,y,-p.y))
 
 # 골목 쪽은 사람 키만큼 높고 문 쪽으로 갈수록 낮아진다(N117·N110·N107).
@@ -266,7 +266,7 @@ func run_wall(line: Array,rough: bool) -> void:
 		parapet.append(ends)
 		HareAlleyWall.build(self,parapet,.86,1.)
 		Stones.wall(self,ground_skin,bases,tops,1.,.30,SLATE,"SchoolStoneFace",139,1.,1.)
-		Stones.wall(self,ground_skin,corner_bases,corner_tops,1.,.30,SLATE,"SchoolCornerStones",140,1.,1.)
+		Stones.wall(self,ground_skin,corner_bases,corner_tops,1.,.40,["6a625b","5c5650","756b62","625e59","6e6157","545049"],"SchoolCornerStones",140,1.,.9,{"laid":-1.,"plain":true})
 	preload("res://world/districts/east/AlleyEastGoods.gd").fence(self,rails,"SchoolFence" if rough else "SchoolRest")
 
 # --- 학교 쪽 계단 ---------------------------------------------------------
@@ -275,7 +275,7 @@ func run_wall(line: Array,rough: bool) -> void:
 func upper_house() -> void:
 	frame(Vector3(281.1,0,-193.6),Vector3(3.3,0,8.5)/9.118)
 	# 계단 쪽은 작은 살창 하나뿐인 누런 회벽이다. 처마 밑에 도리 끝이 나와 있다.
-	b(4.56,24.27,.06,9.2,5.44,.12,"2#a99a7a")
+	b(4.56,24.27,.06,9.2,5.44,.12,"2#8c7f62")
 	for i in 5:
 		b(5.6+i*.12,25.9,.15,.045,.42,.04,"3a3029")
 	b(5.84,25.9,.13,.62,.46,.02,"5b5142")

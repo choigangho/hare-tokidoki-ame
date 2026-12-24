@@ -83,3 +83,7 @@ func round_pine(foot: Vector3) -> void:
 		needles(needle_tuft(),tufts[tint],tint,false)
 	close("SchoolPine_")
 	feet.append(foot)
+
+# 이 계단의 때운 시멘트는 돌과 색이 비슷하다(N103).
+func cement(rng: RandomNumberGenerator) -> Color:
+	return Color(Color("8b8a86").darkened(rng.randf_range(.0,.22)),.55)

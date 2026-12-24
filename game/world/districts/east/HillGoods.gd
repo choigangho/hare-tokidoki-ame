@@ -61,9 +61,11 @@ func brown_house() -> void:
 	bench.y = base
 	feet.append(bench)
 	gear.put("hill_bench",Transform3D(house.basis,bench))
-	for x: float in [.9,1.6,2.4,3.3]:
-		var at := ground(house*Vector3(x,0,1.62),18.4)
-		gear.put("gakko_wall_grass",Transform3D(house.basis.scaled(Vector3.ONE*(.7+.25*sin(x*7.))),at))
+	# 도랑 바닥과 축대 밑에서 자란 풀. 도랑이 길보다 20 cm 낮다.
+	for x: float in [.5,.8,1.05,1.5,1.75,2.3,2.7,3.3,3.5,4.2,7.4,8.1,9.3,9.6,10.6]:
+		var at := ground(house*Vector3(x,0,1.75),18.4)
+		var spot := house*Vector3(x,0,1.43+.05*sin(x*11.))
+		gear.put("gakko_wall_grass",Transform3D(house.basis.rotated(Vector3.UP,sin(x*5.)).scaled(Vector3.ONE*(.85+.3*sin(x*7.))),Vector3(spot.x,at.y-.17,spot.z)))
 	marks.put("rust",house*Vector3(3.04,.50,1.106),house.basis.z,Vector2(.10,.8),.35)
 
 # 담의 철망 줄에서 가장 가까운 자리. out만큼 길 쪽으로 나온다.
@@ -126,6 +128,13 @@ func steps() -> void:
 	gear.put("hill_board",board)
 	feet.append(board.origin+board.basis.x*.66)
 	feet.append(board.origin-board.basis.x*.66)
+	# 게시판 뒤 돌축대를 덮은 덩굴(N103). 벽면은 (283.74, -183.94)와 (283.51, -184.47)를 지난다.
+	var bank := Vector3(.394,0,.919)
+	for item: Array in [["hill_wall_vine",-.50,21.62,1.,1.12],["hill_wall_vine_pink",-1.95,21.70,1.06,.95],["hill_wall_vine",-3.3,21.9,.95,1.]]:
+		var vine := facing(Vector3(283.74,0,-183.94)+bank*float(item[1])+Vector3(-.919,0,.394)*.05,bank)
+		vine.origin.y = item[2]
+		vine.basis = vine.basis.scaled_local(Vector3(item[3],item[4],1.25))
+		gear.put(item[0],vine)
 	# 돌기둥 뒤 변압기 전봇대
 	var pole := Transform3D(facing(Vector3.ZERO,Vector3(.95,0,.3)).basis.scaled_local(Vector3(.92,1.19,.92)),Vector3(275.75,18.4,-182.95))
 	gear.put("pole",pole)

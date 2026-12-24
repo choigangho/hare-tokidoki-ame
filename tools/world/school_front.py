@@ -202,6 +202,13 @@ def paving(z,mask,x0,y0,scale):
     shut = contains_xy(unary_union([HOUSE.buffer(.12),YARD,wall,FRONTS,Polygon([END+a*END_X+b*END_Z for a,b in [(-.2,-3.),(-.2,.15),(11.2,.15),(11.2,-3.)]])]),x,y)
     shut |= (u>.3)&(u<3.95)&(v>-.2)&(v<1.4)
     shut |= (u>6.95)&(u<11.8)&(v>-.2)&(v<1.4)
+    # 옛 포장을 도려낸 띠(HOLE)는 바로 앞 길 높이로 잇는다.
+    strip = (u>-.05)&(u<11.55)&(v>1.62)&(v<3.0)
+    q = stationery.A+u[strip,None]*stationery.R+3.08*stationery.N
+    near = z[np.rint((-q[:,2]-y0)*scale).astype(int),np.rint((q[:,0]-x0)*scale).astype(int)]
+    good = near>0.
+    z[iy[strip][good],ix[strip][good]] = near[good]
+    mask[iy[strip][good],ix[strip][good]] = False
     # 현관 계단(GateHouse.gd steps)
     porch = (u>4.80)&(u<6.90)&(v>.2)&(v<1.94)
     z[iy[porch],ix[porch]] = 19.165-.225*np.clip(np.floor((v[porch]-.95)/.33)+1,0,4)
