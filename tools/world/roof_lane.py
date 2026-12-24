@@ -68,9 +68,21 @@ def fan_point(x, y):
                  for lo,hi in zip(FOOT_LEFT.T, FOOT_RIGHT.T))
 
 
-def fan_slab(part):
+# N098 샛길. 함석담과 화단에 닿는 단코를 따로 잡는다.
+# 아래 다섯 단은 입구로 벌어지고 그 위 긴 발판에서 다시 방향이 바뀐다.
+SHORT_X = np.linspace(172.76,175.19,10)
+SHORT_TIN = [172.76,172.99,173.21,173.46,173.91,174.15,174.42,174.68,174.97,175.19]
+SHORT_BANK = [172.76,173.01,173.24,173.43,173.79,173.99,174.23,174.46,174.78,175.19]
+
+
+def short_point(x, y):
+    t = (y-182.1)/1.09
+    return (1-t)*np.interp(x,SHORT_X,SHORT_TIN)+t*np.interp(x,SHORT_X,SHORT_BANK),y
+
+
+def fan_slab(part, point=fan_point):
     name,rgb,p,_,uv,tri = part
-    x,y = fan_point(p[:,0],-p[:,2])
+    x,y = point(p[:,0],-p[:,2])
     p[:,0],p[:,2] = x,-y
     a,b,c = p[tri].transpose(1,0,2)
     normal = np.cross(b-a,c-a)
@@ -105,7 +117,7 @@ def paving(slab):
             else:
                 a -= .026
             step = slab([0,0,0],[0,0,1],a,b,-d,-c,z,z-26.92 if i==0 else .43)
-            yield fan_slab(step) if not k and i else step
+            yield fan_slab(step,short_point if k else fan_point) if i else step
     # 차도 쪽에서 비탈 아래가 보이지 않게 기존 석축 뒤까지 기초를 잇는다.
     for a,b,c,d,z in [(167.24,169.33,190.05,192.48,32.62),
                       (168.17,170.74,189.18,191.42,31.12),
@@ -228,14 +240,15 @@ def exit_details():
         outside.append([*(b-.105*side),z])
     for k,flight in enumerate(exits()):
         for i,(a,b,c,d,z) in enumerate(flight):
-            if not k and i>0:
-                left = fan_point(b-.014,c+.035)
-                right = fan_point(b-.014,d-.035)
+            if i>0:
+                point = short_point if k else fan_point
+                left = point(b-.014,c+.035)
+                right = point(b-.014,d-.035)
                 dx,dy = np.subtract(right,left)
                 length = np.hypot(dx,dy)
                 lips.append([*left,z,*right,z,-dy/length,dx/length])
-                inside.append([*fan_point(b-.045,c+.105),z])
-                outside.append([*fan_point(b-.045,d-.105),z])
+                (low if k else inside).append([*point(b-.045,c+.105),z])
+                (high if k else outside).append([*point(b-.045,d-.105),z])
             else:
                 lips.append([b-.014,c+.035,z,b-.014,d-.035,z,-1,0])
                 if k:

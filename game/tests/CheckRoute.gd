@@ -1165,15 +1165,19 @@ func check_roof_lane() -> void:
 			failed = true
 			return
 	# N098 샛길의 함석담과 석축 사이 아홉 단을 확인한다.
+	# 긴 발판과 아래쪽 사선을 가로질러 왼쪽·가운데·오른쪽에서 단 높이를 잰다.
+	var tin := [172.76,172.99,173.21,173.46,173.91,174.15,174.42,174.68,174.97,175.19]
+	var bank := [172.76,173.01,173.24,173.43,173.79,173.99,174.23,174.46,174.78,175.19]
 	for i in 9:
-		var x := 172.895+.27*i
 		var y := 29.435-.181*(i+1)
-		var at := Vector2(x,-182.65)
-		var floor_y := walker.height_at(at)
-		if not is_finite(floor_y) or absf(floor_y-y)>.065:
-			push_error("[town] 학교 샛길 단 높이 %s / %s" % [at,floor_y])
-			failed = true
-			return
+		for t: float in [.34,.5,.66]:
+			var x := lerpf((tin[i]+tin[i+1])*.5,(bank[i]+bank[i+1])*.5,t)
+			var at := Vector2(x,-182.1-1.09*t)
+			var floor_y := walker.height_at(at)
+			if not is_finite(floor_y) or absf(floor_y-y)>.065:
+				push_error("[town] 학교 샛길 단 높이 %s / %s" % [at,floor_y])
+				failed = true
+				return
 	for at: Vector2 in [Vector2(172.45,-183.21),Vector2(172.87,-183.72),Vector2(173.3,-182.21)]:
 		if not walker.hill.blocked(at,29.27):
 			push_error("[town] 학교 샛길 함석담·석축 경계 "+str(at))

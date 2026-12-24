@@ -35,6 +35,15 @@ static func worn_flight(hill: HareHill,lips: Array) -> void:
 		marks.strip("dust",line,Vector3.UP,.127,.86,-down,Color("c6c2b7"))
 		var at := a.lerp(b,marks.rng.randf_range(.29,.71))
 		marks.put("stain",at-Vector3.UP*.086,down,Vector2(.69,.154),.71)
+		if a.z > -184. and a.y < 29.44:
+			# 함석 밑 물때와 화단에 붙은 이끼는 단코의 기울기를 따른다.
+			for side: float in [.16,.82]:
+				var damp := .5+.5*sin(a.x*19.+side*6.4)
+				if damp<.27:
+					continue
+				var spot := a.lerp(b,side+.057*cos(a.x*14.))
+				marks.put("lichen",spot-down*.09,Vector3.UP,Vector2(.132,.19),.54+.92*damp,0.,Color("52633b"))
+				marks.put("stain",spot-Vector3.UP*.09,down,Vector2(.21+.22*damp,.156),.74*damp)
 		# 교정 쪽 여섯 단은 빗물이 타고 흐르는 쪽에만 얼룩과 골재가 남는다.
 		if a.z < -185. and a.y < 29.:
 			for j in 4:
@@ -252,6 +261,23 @@ static func bank(hill: HareHill) -> void:
 			last = point
 			var tone := Color("254028").lerp(Color("84934f"),grass.randf()*.62)
 			vine.heart(vine.to_local(point),grass.randf_range(.041,.084),tone,sin(j*2.4),cos(j*2.4))
+	# 위쪽 돌담 뒤의 나뭇가지가 좁은 길 위로 기운다. 윗집 출입 높이는 남긴다.
+	var trunk := Vector3(172.07,31.05,-183.68)
+	for i in 9:
+		var joint := trunk+Vector3(.32*sin(i),.45+.055*i,.09*cos(i))
+		var reach := joint+Vector3(-.26+.39*cos(i*2.4),.47+.46*cos(i),.71+.26*sin(i*2.4))
+		hill.span(trunk,joint,.043,.039,"514235")
+		hill.span(joint,reach,.021,.019,"574839")
+		for j in 6:
+			var a := j*2.4+i
+			var tip := joint.lerp(reach,.46+.102*j)+Vector3(.33*cos(a),.25*sin(2.*a),.29*sin(a))
+			tip.y = maxf(tip.y,32.16)
+			hill.span(joint.lerp(reach,.46+.102*j),tip,.012,.01,"504733")
+			var shade := Color("193728").lerp(Color("748540"),grass.randf()*.86)
+			for k in 24:
+				var r := .225*sqrt(grass.randf())
+				var leaf := tip+Vector3(r*sin(k*2.4),grass.randf_range(-.18,.145),r*cos(k*2.4))
+				vine.heart(vine.to_local(leaf),grass.randf_range(.066,.121),shade,sin(k),cos(k))
 	# 단마다 달라지는 폭을 따라 화단의 잘린 측면을 받친다. 발판은 난간 안에 둔다.
 	for i in 6:
 		var x := 172.47+.302*i
@@ -364,7 +390,8 @@ static func screen_wall(hill: HareHill,edge: PackedVector3Array) -> void:
 	# 계단 아래에서 하나로 이어져 보이는 수평 윗선과 두 단마다 높아지는 기단.
 	var z := edge[0].z+.018
 	for i in range(0,edge.size(),2):
-		var x := edge[i].x-.257
+		# 디딤판 길이가 달라도 함석 한 장의 폭은 그대로다.
+		var x := edge[0].x-.257+.27*i
 		var bottom := edge[i].y+.11
 		var top := 30.55+rng.randf_range(-.013,.013)
 		var mid := (top+bottom)*.5
