@@ -68,6 +68,7 @@ import east_street
 # [구역 E25]
 # [구역 E35]
 import shrine_fork
+import ridge_lane
 # [구역 E42]
 # [구역 끝]
 from shapely import contains_xy, prepare
@@ -306,6 +307,7 @@ def build_walk(read, tmp, plan, dest, additions):
     # [구역 E25]
     # [구역 E35]
     shrine_fork.paving(z,obstacles,X0,Y0,SCALE)
+    ridge_lane.paving(z,obstacles,X0,Y0,SCALE)
     # [구역 E42]
     # [구역 끝]
     rail_lane.paving(z,obstacles,X0,Y0,SCALE)
