@@ -248,7 +248,7 @@ static func mix(speed: float,mean: float,pour: float,fall: float,wet: float,spot
 	db.wire = lerpf(SILENT,-12.+out,smoothstep(6.5,14.,v))
 	# 돌풍이 빗줄기를 몰아치면 빗소리도 함께 일렁인다.
 	var sway := clampf(lerpf(6.,11.,storm)*log10(maxf(speed,.2)/maxf(mean,.2)),-2.5-1.5*storm,2.5+2.*storm)*smoothstep(2.,7.,mean)
-	var rained := linear_to_db(maxf(fall,.0001))+sway+out-6.*(0. if inside else covered)
+	var rained := linear_to_db(maxf(fall,.0001))+sway+out-9.*(0. if inside else covered)
 	# 가지 밑에서는 빗줄기가 잎에 걸려 굵은 방울로 떨어진다.
 	var leaf: float = 0. if inside else spot.get("leaf",0.)
 	db.canopy = SILENT if leaf<.01 else rained-1.+linear_to_db(leaf)-lerpf(7.,0.,pow(pour,.6))
@@ -256,12 +256,12 @@ static func mix(speed: float,mean: float,pour: float,fall: float,wet: float,spot
 	db.rain_light = rained-3.-lerpf(9.,0.,smoothstep(0.,.3,pour))-5.*smoothstep(.5,1.,pour)
 	db.rain_heavy = rained-4.+linear_to_db(maxf(pow(pour,1.2),.0001))
 	# 바람에 실린 비는 지붕을 훨씬 세게, 몰아치듯 두드린다.
-	var beat := linear_to_db(maxf(fall,.0001))-lerpf(15.,0.,pow(pour,.7))+storm*(6.+sway*(.5 if inside else 1.))
+	var beat := linear_to_db(maxf(fall,.0001))-lerpf(15.,0.,pow(pour,.7))+storm*(5.+sway*(.5 if inside else 1.))
 	var over: Array = spot.get("over",[covered,0.,0.])
 	var by: Array = spot.get("by",[0.,0.,0.])
 	for i in DRUMS.size():
 		# 머리 위가 아니라도 가까운 지붕이 우는 소리는 작게 들린다.
-		var loud: float = -10.+linear_to_db(maxf(over[i]+.35*by[i]*(1.-covered),.0001))
+		var loud: float = -7.+linear_to_db(maxf(over[i]+.35*by[i]*(1.-covered),.0001))
 		if inside:
 			loud = room[2] if room[4]==DRUMS[i] else SILENT
 		db[DRUMS[i]] = beat+loud
