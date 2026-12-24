@@ -271,12 +271,15 @@ void fragment() {
 
 	// 비. 가까이는 동그란 물결, 멀리는 고르게 거칠어져 윤기가 죽는다.
 	float drops = 0.;
+	float rim_light = 0.;
 	if (falling>0.) {
 		float seen = 1.-smoothstep(.02,.075,pixel);
 		if (seen>0.) {
 			float share = mix(.18,.95,falling);
 			vec3 ring = rain_rings(sea,.46,share,t,3.)+rain_rings(sea+.13,.29,share,t,41.)+rain_rings(sea-.07,.19,share*falling,t,83.);
-			tilt += ring.xy*.30*seen;
+			tilt += ring.xy*.62*seen;
+			// 물결 테두리는 하늘이 밝은 쪽만 희게 도드라진다.
+			rim_light = dot(ring.xy,vec2(.6,.8))*seen;
 			drops = ring.z*seen;
 		}
 		loose += mix(.0015,.020,falling)*(1.-.6*seen);
@@ -387,6 +390,7 @@ void fragment() {
 	// 부서지는 빗방울이 수면을 뿌옇게 한다.
 	body += vec3(.050,.056,.058)*falling*falling*(.7+.5*clamp(gust,-1.,1.));
 	body *= shade;
+	body = max(body*(1.+.5*rim_light)+vec3(.050,.055,.056)*rim_light,vec3(.004));
 
 	// 멀수록 하늘 끝의 빛깔로 풀린다. 하늘 그림을 그대로 비춰, 하늘이 바뀌어도 수평선이 맞는다.
 	float haze = 1.-exp(-d*.00086);
