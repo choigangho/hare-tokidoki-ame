@@ -95,6 +95,7 @@ var studio_front := PackedVector2Array()
 var corner_edges := PackedVector2Array()
 var east_avenue: Node3D
 var lamp_posts := PackedVector3Array()
+var grove: HareGrove
 var track_edge := PackedVector2Array()
 var fence := PackedVector2Array()
 var fence_bounds := Rect2()
@@ -472,6 +473,8 @@ func near_fence(at: Vector2, edge: PackedVector2Array) -> bool:
 	return false
 
 func near_obstacle(at: Vector2) -> bool:
+	if grove and grove.blocks(at):
+		return true
 	if Rect2(202.,-110.,6.,7.).has_point(at) and preload("res://world/railway/RailLanding.gd").at_gate(at):
 		return true
 	if hill and RailGarden.AREA.has_point(at) and RailGarden.by_bank(at):

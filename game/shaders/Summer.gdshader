@@ -22,6 +22,11 @@ uniform float rift = 0.;
 uniform vec3 rift_tint = vec3(.62,.68,.72);
 // 비구름 아래를 빠르게 지나가는 조각구름
 uniform float scud = 0.;
+// 구름 속에서 번쩍이는 번개의 밝기와 방향
+uniform float bolt = 0.;
+uniform vec3 bolt_at = vec3(0.,.15,1.);
+// 조각구름이 더 낮고 크게 찢기는 정도(태풍)
+uniform float shred = 0.;
 uniform vec3 scud_tint = vec3(.2,.23,.27);
 // 뭉게구름. cover 는 늘어나는 몫, tall 은 두께(m)
 uniform float cover = 0.;
@@ -162,7 +167,7 @@ void sky() {
 			}
 			if (moon>0.) {
 				float off = acos(clamp(dot(EYEDIR,moon_at),-1.,1.));
-				float face = smoothstep(.0088,.0080,off);
+				float face = smoothstep(.0088,.0080,off)*(1.-smoothstep(.45,.9,overcast));
 				float seas = textureLod(billows,EYEDIR*5.+.3,0.).r;
 				air = mix(air,vec3(1.35,1.28,1.12)*(.62+.5*seas),face*moon);
 				air += vec3(.55,.62,.74)*moon*(.11*exp(-off*16.)+.05*exp(-off*3.6))*(1.-face);
@@ -196,22 +201,32 @@ void sky() {
 			cover_tone *= 1.+relief*clamp(lumps,-.85,1.1)*smoothstep(.0,.16,h);
 		}
 		cover_tone = mix(cover_tone,rift_tint,rift*exp(-h*h*150.));
+		if (!wide && bolt>0.) {
+			// 번개 둘레의 구름이 안에서부터 환해진다. 구름 결을 곱해 두께가 드러나게 한다.
+			float off = 1.-dot(EYEDIR,bolt_at);
+			float seen = textureLod(summer_clouds,cloud_at(POSITION,EYEDIR)*1.7+.13,2.5+4.*(1.-smoothstep(.03,.38,h))).r;
+			// 밤에는 눈이 어둠에 익어 있으니 약하게 넣는다.
+			float dim = mix(.13,.62,smoothstep(.0,.16,gloom.g));
+			cover_tone += vec3(.62,.70,.88)*bolt*dim*(.10+.95*exp(-off*7.)*smoothstep(.76,.36,seen)+.30*exp(-off*26.));
+		}
 		air = mix(air,cover_tone,overcast);
 		if (!wide && scud>0. && h>.01) {
-			// 높이가 다른 세 겹이 서로 어긋나 두께가 보인다. 바람은 위의 구름보다 세 배 빠르다.
+			// 높이가 다른 세 겹이 서로 어긋나 두께가 보인다. 낮아서 위의 구름보다 훨씬 빨리 지나간다.
 			float torn = 0.;
 			float thick = 0.;
+			float grain = 0.;
 			for (int i=0;i<4;i++) {
-				vec2 uv = below(POSITION,EYEDIR,150.+float(i)*13.)*2.-wx_cloud.xy*3.;
+				vec2 uv = below(POSITION,EYEDIR,mix(150.,92.,shred)+float(i)*13.)*2.-wx_cloud.xy*4.5;
 				float lump = textureLod(summer_clouds,uv,1.6+2.*(1.-smoothstep(.02,.2,h))).r;
 				float tear = textureLod(billows,vec3(uv*5.,float(i)*.07),0.).r*.6+.4*textureLod(billows,vec3(uv*14.,float(i)*.17),.5).r;
-				float part = smoothstep(.56,.74,lump+.34*(tear-.5));
+				float part = smoothstep(mix(.56,.465,shred),mix(.74,.66,shred),lump+mix(.34,.62,shred)*(tear-.5));
 				thick += part;
+				grain += (tear-.5)*part+(lump-.6)*part;
 				torn = 1.-(1.-torn)*(1.-part*.5);
 			}
 			torn *= scud*smoothstep(.03,.20,h);
 			// 두꺼운 가운데는 어둡고 찢긴 가장자리는 위의 빛이 비친다.
-			air = mix(air,scud_tint*(1.5-.17*thick),torn);
+			air = mix(air,scud_tint*(1.5-.17*thick-1.1*shred*grain/max(thick,.5)),torn);
 		}
 		if (mist>0.) {
 			// 옅으면 지평선만, 짙으면 머리 위까지 하얗다. 위쪽은 햇빛이 번져 조금 더 밝다.

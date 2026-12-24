@@ -37,3 +37,19 @@
 - 박명: 해가 지평선 아래 6도까지는 바깥일을 할 만큼 밝고 일등성이 보인다. 12도까지 바다의 수평선이 보이고 18도에서 캄캄해진다([국립천문대](https://eco.mtk.nao.ac.jp/koyomi/wiki/C7F6CCC0.html)). 새벽과 해 진 뒤는 4도 아래로 잡았다.
 - 해무: 앞이 1km도 안 보이면 안개라고 한다. 세토 내해에서는 따뜻한 공기가 차가운 바다 위로 올 때 생긴다([웨더뉴스](https://weathernews.jp/news/202504/190065/)). 게임에서는 골목 끝이 가려지도록 이보다 훨씬 짙게 두었다.
 - 하늘빛의 식: S. Hillaire, A Scalable and Production Ready Sky and Atmosphere Rendering Technique(2020). 오존의 붉은 빛 몫만 화면 색에 맞춰 키웠다.
+
+## 밤의 불빛
+
+`game/world/weather/Lamps.gd`. 하늘이 어두워지면(`roof` 가 .37 아래) 등갓이 밝아지고, 가까운 여섯 개만 그림자까지 있는 조명으로 길을 비춘다. 비 오는 낮에는 켜지지 않는다.
+
+- 거리 소품의 등(`pole_lamp`, `pole_lamp_slim`, `lane_pole_lamp`, `lamp_tilt`, `lamp_hook`)은 저절로 찾는다.
+- 코드로 빚은 가로등은 짓는 자리에서 `HareLamps.mark(self,등의 가운데,등의 크기)` 를 부른다.
+- 등이 14 m 안에 없는 전봇대에는 보안등을 단다. 낮 모습은 사진에 맞춰 두었으므로 이 등은 어두울 때만 보인다.
+- 창과 가게 안의 불은 재질 쪽 몫이다. 지금 세기는 `town.sky.state.lamp`(낮 0, 밤 1.15)로 읽는다.
+
+## 번개
+
+소나기와 태풍에서 비가 세찰 때(`pour` .55 이상)만 구름 속이 번쩍인다. 소나기는 16~48초, 태풍은 70~170초에 한 번이고, 한 번에 두 번만 약하게 깜박인다. `--no-lightning` 으로 끈다.
+
+- `town.sky.struck(at: Vector3, far: float, power: float)`: 번쩍이는 순간에 나온다. `at` 은 번개가 친 자리, `far` 는 거리(m), `power` 는 0~1. 천둥은 `far/340` 초 뒤에 울린다.
+- `town.sky.strike(far, way)`: 원하는 때에 번개를 친다. `way` 는 방위(도)

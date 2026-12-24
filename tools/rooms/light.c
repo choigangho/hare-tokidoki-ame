@@ -123,9 +123,12 @@ static void heal(const int*owner){ for(int turn=0;turn<40;turn++){ int left=0; f
       if(c){ for(int q=0;q<N;q++) fresh[i*N+q]=sum[q]/c; state[i]=4; } else left++; }
     for(int i=0;i<W*H;i++) if(state[i]==4) state[i]=3; if(!left) break; } }
 
-int bake(const float*v,const float*uv,const float*alb,const uint8_t*thin,int tris,const float*tx,int tn,const int*owner,int w,int h,const Lamp*lp,int ln,const float*sd,int samples,int passes,int threads,float*out){
+/* base 에는 등과 해에서 바로 온 빛만, sound 에는 묻히지 않은 칸을 적는다. 잡티는 되비친 빛(out-base)에만 있다. */
+int bake(const float*v,const float*uv,const float*alb,const uint8_t*thin,int tris,const float*tx,int tn,const int*owner,int w,int h,const Lamp*lp,int ln,const float*sd,int samples,int passes,int threads,float*out,float*base,uint8_t*sound){
   V=v;TUV=uv;ALB=alb;THIN=thin;texels=tx;texel_count=tn;W=w;H=h;lamps=lp;lamp_count=ln;memcpy(sun,sd,12);light=out;
   order=malloc(tris*sizeof(int)); for(int i=0;i<tris;i++)order[i]=i; nodes=malloc(2*tris*sizeof(Node)); node_count=0; build(0,tris);
   fine=samples>=256; direct=malloc((size_t)tn*N*4); fresh=calloc((size_t)w*h*N,4); state=calloc((size_t)w*h,1); memset(out,0,(size_t)w*h*N*4);
   for(int p=0;p<passes;p++){ pass_index=p; spp=p==passes-1?samples:samples/4; next_job=0; pthread_t th[64]; for(int i=0;i<threads;i++)pthread_create(th+i,0,work,0); for(int i=0;i<threads;i++)pthread_join(th[i],0); heal(owner); memcpy(out,fresh,(size_t)w*h*N*4); }
+  for(int i=0;i<tn;i++) memcpy(base+((int)tx[i*8+1]*w+(int)tx[i*8])*N,direct+i*N,N*sizeof(float));
+  for(int i=0;i<w*h;i++) sound[i]=state[i]==1;
   free(order);free(nodes);free(direct);free(fresh);free(state); return node_count; }
