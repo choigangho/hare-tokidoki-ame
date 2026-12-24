@@ -11,6 +11,10 @@ const SKINS := {
 	"tin": [0,1.], "slat": [20,1.], "bare": [0,0.], "steel": [0,.45], "wood": [1,0.], "plain": [4,0.], "tile": [8,0.], "amber": [5,0.], "cloth": [6,0.], "lap": [9,0.], "batten": [11,1.], "battenfar": [11,1.],
 	"spray": [10,0.,"p_mortar_spray",.85], "coat": [12,0.,"p_mortar_spray",1.1], "gloss": [13,0.], "pebble": [14,0.], "cast": [15,0.],
 	"border": [2,0.,"p_tw_border_beige",1.2], "mortar": [3,0.,"p_mortar_spray",1.7], "old": [3,0.,"p_mortar_old",2.2]}
+# 상점가 어귀에서 재질마다 덧입히는 스캔: [이름, 한 장의 길이(m), 무늬, 요철]. 파일이 없으면 원래 재질만 쓴다(docs/world/SCANS.md).
+# 칠한 쇠·셔터·타일·나무도 입혀 봤지만 손으로 만든 결보다 못해 뺐다(2026-12-25).
+const MOUTH_SCANS := {"mortar": ["spray_mortar",.5,.6,1.6], "sand": ["spray_mortar",.42,.6,1.6]}
+var scans := {}
 const RIB_PITCH := .118
 const GLASS := Color(.10,.12,.12,.20)
 var dice := RandomNumberGenerator.new()
@@ -556,18 +560,27 @@ func skin_material(skin: String) -> ShaderMaterial:
 		mat.set_shader_parameter("skin",HarePictures.gen(item[2],"Color"))
 		mat.set_shader_parameter("relief",HarePictures.gen(item[2],"NormalGL"))
 		mat.set_shader_parameter("size",item[3])
+	if scanned(skin):
+		var worn: Array = scans[skin]
+		mat.set_shader_parameter("scan",HareScans.picture(worn[0],"Color"))
+		mat.set_shader_parameter("scan_dent",HareScans.picture(worn[0],"NormalGL"))
+		for i in 3:
+			mat.set_shader_parameter(["scan_size","scan_tone","scan_deep"][i],worn[i+1])
 	if item[0]==13:
 		mat.set_shader_parameter("origin",ORIGIN)
 		mat.set_shader_parameter("along",ALONG)
 		HareFinish.polished.append(mat)
 	return mat
 
+func scanned(skin: String) -> bool:
+	return scans.has(skin) and HareScans.ready([scans[skin][0]])
+
 var skins := {}
 func done(label: String,far := 140.) -> void:
 	for skin: String in tools:
 		var tool: SurfaceTool = tools[skin]
 		tool.index()
-		if recipe(skin)[0] in [2,3,5,9,10,11,14,15]:
+		if recipe(skin)[0] in [2,3,5,9,10,11,14,15] or scanned(skin):
 			tool.generate_tangents()
 		if not skins.has(skin):
 			skins[skin] = skin_material(skin)

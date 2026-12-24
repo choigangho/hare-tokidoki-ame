@@ -49,6 +49,10 @@ var tile_beds: Array = []
 var shrine_steps := {}
 var big_steps := {}
 var school_steps := {}
+var school_flight := {}
+var fork_flight := {}
+var view_flight := {}
+var view_rail := []
 var thread_row := preload("res://world/districts/shopping/ThreadRow.gd").new()
 const PassHouse := preload("res://world/districts/hillside/PassHouse.gd")
 var pass_house: PassHouse
@@ -252,10 +256,15 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 					edge.append(Vector3(row[0],row[2],-row[1]))
 				wall_boundary(edge)
 			continue
-		if record.lane in ["LN114","LN023"]:
-			SchoolFork.worn_flight(self,record.lips,record.lane=="LN023")
+		if record.lane=="LN114":
+			# 닳은 돌면과 난간은 west/SchoolStair.gd가 놓는다.
+			school_flight = record
+		if record.lane=="LN023":
+			fork_flight = record
+		if record.lane=="LN036":
+			view_flight = record
 		for lip: Array in record.lips:
-			if record.lane in ["LN114","LN023"]:
+			if record.lane in ["LN114","LN023","LN036"]:
 				continue
 			var a := Vector3(lip[0],lip[2],-lip[1])
 			var b := Vector3(lip[3],lip[5],-lip[4])
@@ -332,6 +341,11 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 				var drain := edge_of(points.slice(-13))
 				SchoolLanding.gutter(self,drain)
 				continue
+			if record.lane=="ridge_forks" and absf(points[0][0]-162.1)<.05:
+				# 가로등 둘레의 쇠 난간과 흙길 가 낮은 울타리는 west/LookoutStair.gd가 놓는다.
+				view_rail = points
+				wall_boundary(edge_of(points))
+				continue
 			if record.lane=="sea_bend":
 				fence(points.slice(0,-17),false,false,false,false,true)
 				SchoolLanding.net(self,edge_of(points.slice(-18)))
@@ -347,7 +361,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 					if points==record.rails[2]:
 						SchoolFork.screen_wall(self,edge)
 				else:
-					SchoolFork.handrail(self,edge,true)
+					wall_boundary(edge)
 				continue
 			if record.lane=="LN011_port" and points!=record.rails[-1]:
 				# 아래 열세 단은 담이 난간 자리를 대신한다. 뒤쪽 여섯 단은 원래 난간을 쓴다.
@@ -484,7 +498,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 		leaves.deposit(garden_steps.transform*Vector3(x,(i+1)*garden_steps.RISE,-i*garden_steps.RUN-leaves.rng.randf_range(.08,.19)))
 	leaves.finish(self)
 	if not f6_only:
-		SchoolLanding.build(self,rock)
+		SchoolLanding.build(self)
 		build_outskirts(concrete,ground,extension,turn)
 		var bend_house := preload("res://world/districts/west/SchoolBendHouse.gd").new()
 		add_child(bend_house)

@@ -17,6 +17,9 @@ var sides := PackedVector3Array()
 var station_crossing := PackedVector3Array()
 var grain: Texture2D
 
+# 선로 쪽 연석이 곧게 뻗기 시작하는 칸
+const RAIL_START := 11
+
 func part_material(tint: String) -> Material:
 	if not grain or tint not in [PAINT,"c67c26","88867c","b2ae9e","6b665b","305671","476575"]:
 		return super.part_material(tint)
@@ -104,6 +107,9 @@ func rail_kerb(i: int) -> Vector3:
 	return point_at(i,4.44)+Vector3.UP*(.026+.063*t)+sides[i]*.05*t
 
 func edge(i: int,sign_side: float) -> void:
+	# 건널목 모퉁이의 선로 쪽 연석과 흰 선은 rail_corner 가 곡선으로 잇는다.
+	if sign_side>0 and i<RAIL_START:
+		return
 	if sign_side>0 and i>=25 and i<36:
 		if i%3!=1:
 			strip(i,3.19,.112,.011,.014,PAINT)
@@ -115,7 +121,10 @@ func edge(i: int,sign_side: float) -> void:
 		span(start+Vector3.UP*.026,end+Vector3.UP*.026,.19,.103,"918e83")
 		span(start+sides[i]*.2+Vector3.UP*.009,end+sides[i+1]*.2+Vector3.UP*.009,.189,.012,"625f59")
 		return
-	if sign_side>0 and i>=16 and i<35:
+	# N313·N314. 이 구간은 아스팔트가 연석까지 이어지고 콘크리트 물길이 없다.
+	if sign_side>0 and i<16:
+		pass
+	elif sign_side>0 and i<35:
 		strip(i,4.16,.21,.003,.016,"625f59")
 	else:
 		strip(i,sign_side*4.16,0.38,0.003,0.016,"88867c")
@@ -130,7 +139,7 @@ func edge(i: int,sign_side: float) -> void:
 			span(mark-sides[i]*.093,mark+sides[i]*.093,.012,.004,"625f59")
 	else:
 		strip(i,sign_side*4.44,0.19,0.026,0.103,"b2ae9e")
-	if i%6==2:
+	if i%6==2 and (sign_side<0 or i>=16):
 		var mid := point_at(i,sign_side*4.16)
 		drain_lid(mid,mid.lerp(point_at(i+1,sign_side*4.16),0.5),i)
 
@@ -248,7 +257,9 @@ func station_road(roads: Array,walker: Walk) -> void:
 		var b := points[i+1]
 		var side := sides_at[i]
 		var next := sides_at[i+1]
-		if j<15 or j>=19:
+		# 역 앞 횡단보도에서는 끊는다(N319·N314).
+		var zebra := Vector2(a.x+b.x,a.z+b.z)*.5-Vector2(192.7,-37.49)
+		if (j<15 or j>=19) and zebra.length()>2.5:
 			# N382의 주황 실선을 상점 쪽으로 물리고 횡단보도 전에 원래 선에 잇는다.
 			var da := station_offset(j)
 			var db := station_offset(j+1)
@@ -552,26 +563,26 @@ func cycle_posts(walker: Walk) -> void:
 		add_child(label)
 	finish_tubes(tubes,24)
 
-# 연석의 끝을 차단기 바깥쪽으로 감아 돌린다. 기존 통행면과 선로 경계는 유지한다.
+# 보도 연석의 끝을 차단기 바깥쪽으로 감아 돌린다. 기존 통행면과 선로 경계는 유지한다.
 func rail_corner(walker: Walk) -> void:
-	var tip := Vector3(198.41,3.23,-55.94)
-	var start := point_at(6,4.44)
-	var control := start+(start-point_at(7,4.44)).normalized()*3.07
-	var last := start
-	var stripe := point_at(6,3.83)
-	for i in range(1,13):
-		var t := i/12.
-		var a := start.lerp(control,t)
-		var b := control.lerp(tip,t)
-		var next := a.lerp(b,t)
-		var y := walker.height_at(Vector2(next.x,next.z))
-		if is_finite(y):
-			next.y = maxf(y,lerpf(start.y,tip.y,t))+.035*sin(t*PI)
-		var paint := next+a.direction_to(b).cross(Vector3.DOWN)*.61
-		span(last+Vector3.UP*.026,next+Vector3.UP*.026,.19,.103,"b2ae9e")
-		span(stripe+Vector3.UP*.011,paint+Vector3.UP*.011,.12,.014,PAINT)
-		stripe = paint
-		last = next
+	# N313·N314. 차도와 거의 같은 높이의 경계석이 노란 턱 앞에서 시작해 보도로 돌아 들어가고, 흰 선이 그 바깥을 따라간다.
+	var end := HareCrossing.local_at(point_at(RAIL_START,4.44))
+	var stripe := HareCrossing.local_at(point_at(RAIL_START,3.83))
+	for part: Array in [
+		[[Vector2(4.7,-3.5),Vector2(5.8,-4.55),Vector2(7.3,-5.45),Vector2(8.9,-5.98),end],.17,.05,.020,"b2ae9e"],
+		[[Vector2(4.9,-4.75),Vector2(6.0,-5.6),Vector2(7.5,-6.35),Vector2(9.1,-6.72),stripe],.12,.014,.011,PAINT]]:
+		var line_points: Array = part[0]
+		var before := Vector3.INF
+		for i in (line_points.size()-1)*5+1:
+			var k := mini(i/5,line_points.size()-2)
+			var p: Vector2 = line_points[k]
+			var at := p.cubic_interpolate(line_points[k+1],line_points[maxi(k-1,0)],line_points[mini(k+2,line_points.size()-1)],i/5.-k)
+			var next := HareCrossing.world_at(at.x,at.y,0)
+			var y := walker.height_at(Vector2(next.x,next.z))
+			next.y = (y if is_finite(y) else before.y)
+			if before.is_finite():
+				span(before+Vector3.UP*part[3],next+Vector3.UP*part[3],part[1],part[2],part[4])
+			before = next
 	var grass := preload("res://world/buildings/Border.gd").new()
 	grass.rng.seed = 313
 	for i in 104:

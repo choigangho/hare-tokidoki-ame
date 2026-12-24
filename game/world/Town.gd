@@ -220,7 +220,7 @@ func _ready() -> void:
 			var bakery := preload("res://world/districts/shopping/Bakery.gd").new()
 			bakery.name = "Bakery"
 			add_child(bakery)
-			bakery.build(house,walker)
+			bakery.build(house,walker,village)
 		if house.id == "B2376" and full:
 			var sweets := preload("res://world/districts/shopping/LemonShop.gd").new()
 			add_child(sweets)
@@ -660,6 +660,7 @@ func _ready() -> void:
 			add_child(port_mirror)
 			port_mirror.build(camera,Vector3(8.52,60.97,-195.91),-2.36)
 		var west_avenue := preload("res://world/roads/WestAvenue.gd").new()
+		west_avenue.road_material = village.finish("Paving")
 		west_avenue.name = "WestAvenue"
 		add_child(west_avenue)
 		west_avenue.build(world.roads,walker,village.surfaces.get("Asphalt031"))
@@ -694,7 +695,7 @@ func _ready() -> void:
 		station_stop.build(village.surface_texture("Wood098"))
 		var shore_row := preload("res://world/districts/harbor/ShoreRow.gd").new()
 		add_child(shore_row)
-		shore_row.build(village.surface_texture("Wood098"))
+		shore_row.build(village.surface_texture("Wood098"),village.surface_texture("Concrete048"))
 		var sail_shop := preload("res://world/districts/harbor/ShoreRow.gd").new()
 		add_child(sail_shop)
 		sail_shop.closed_shop(shore_row.timber,shore_row.typeface)
@@ -812,6 +813,14 @@ func _ready() -> void:
 		add_child(gate_stone)
 		gate_stone.build_stone(village,walker.height_at)
 		walker.lamp_posts.append_array(gate_stone.feet)
+		var school_stair := preload("res://world/districts/west/SchoolStair.gd").new()
+		school_stair.name = "SchoolStair"
+		add_child(school_stair)
+		school_stair.build_stair(walker.hill.school_flight,village,walker.height_at)
+		var lookout_stair := preload("res://world/districts/west/LookoutStair.gd").new()
+		lookout_stair.name = "LookoutStair"
+		add_child(lookout_stair)
+		lookout_stair.build_top(walker.hill,village,walker.height_at)
 		var hill_end := preload("res://world/districts/east/HillEnd.gd").new()
 		hill_end.name = "HillEnd"
 		add_child(hill_end)
@@ -1068,6 +1077,11 @@ func _ready() -> void:
 		add_child(supports)
 		supports.gantry(world)
 		walker.lamp_posts.append_array(supports.station_posts)
+		var big_crossing := HareCrossing.new()
+		add_child(big_crossing)
+		big_crossing.build(world,village.ballast_texture(),[village.surfaces.get("Asphalt031"),village.surface_texture("Concrete048")])
+		big_crossing.feeders(supports.west_arm)
+		walker.lamp_posts.append_array(big_crossing.feet)
 		walker.railway = preload("res://world/railway/Railway.gd").new()
 		add_child(walker.railway)
 		walker.railway.build(world)
@@ -1696,6 +1710,8 @@ func load_street(file: String,finish: RailFinish = null) -> void:
 			continue
 		var desc: GLTFMesh = state.get_meshes()[idx]
 		var src := desc.mesh.get_mesh()
+		if file.begins_with("finish"):
+			src = HareCrossing.clear(src)
 		var node := MeshInstance3D.new()
 		node.mesh = PowerLine.track_mesh(src,wires) if file.begins_with("finish") else src
 		if finish:
