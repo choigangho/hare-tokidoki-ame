@@ -127,7 +127,7 @@ def adjust(points, start, rays, extra, gaps):
     for g in rays:
         x, d = meet(np.array([C[where[p]] for p, _ in g]), np.array([R[where[p]] @ v for p, v in g]))
         if (d > .3).all() and np.linalg.norm(x) < 150: X.append(x); seen.append(g)
-    X = np.array(X); cam = np.array([where[p] for g in seen for p, _ in g]); at = np.array([k for k, g in enumerate(seen) for _ in g]); V = np.array([v for g in seen for _, v in g]); weight = np.array([6. if k >= len(seen) - extra else 1. for k in at])
+    X = np.array(X); cam = np.array([where[p] for g in seen for p, _ in g]); at = np.array([k for k, g in enumerate(seen) for _ in g]); V = np.array([v for g in seen for _, v in g]); weight = np.array([2. if k >= len(seen) - extra else 1. for k in at])
     q0 = np.concatenate([np.concatenate([C[k], angles(R[k])]) for k in range(1, n)] + [X.ravel()]); m = 6 * (n - 1)
     def off(q):
         c, r = cams(q[:m]); P = q[m:].reshape(-1, 3); d = P[at] - c[cam]; d /= np.linalg.norm(d, axis=1, keepdims=True); w = np.einsum('nij,nj->ni', np.array(r)[cam], V)

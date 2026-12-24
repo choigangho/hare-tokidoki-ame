@@ -22,12 +22,16 @@ const PIPE_BLUE := "5f93b5"
 const WALL_LINE := [Vector2(243.2,157.0),Vector2(243.35,155.2),Vector2(243.75,154.1),Vector2(244.5,153.75),Vector2(245.9,154.2),Vector2(247.8,155.0),Vector2(250.1,155.9),Vector2(252.4,156.9),Vector2(254.5,157.9),Vector2(256.75,159.2),Vector2(258.95,160.6),Vector2(261.35,161.35),Vector2(271.1,164.08),Vector2(276.0,165.5),Vector2(280.6,166.98),Vector2(283.0,167.95),Vector2(283.75,168.75),
 	Vector2(283.3,170.6),Vector2(281.9,173.2),Vector2(280.35,175.4),Vector2(279.3,176.75)]
 const REST_LINE := [Vector2(278.75,178.35),Vector2(277.1,181.3)]
+# 운동장 쇠문 기둥의 가운데
+const GATE := [Vector2(279.52,176.62),Vector2(278.80,177.95)]
 const Stones := preload("res://world/districts/east/StoneFace.gd")
 # 묵은 잿빛에 갈색이 섞인 거친 돌(N139·N138·N128)
 const SLATE := ["62615f","55544f","6b6661","5d5d5e","75706a","4c4c4b","666059","585856","706a63"]
 var level_of: Callable
 var ground_skin: Node3D
 var rubble: Material
+# 계단 가운데 손잡이가 지나는 단. HillGoods.gd가 관을 세운다.
+var rail_line := []
 
 func part_material(tint: String) -> Material:
 	if tint=="rubble" and rubble:
@@ -54,7 +58,6 @@ func build_front(record: Dictionary,village: Node3D,height: Callable) -> void:
 	school_wall()
 	# 골목 바닥. 옹벽을 따라 갈색 집 앞(N128)까지 간다.
 	HareAlleyFloor.build(self,WALL_LINE.slice(3,11),road_at)
-	trellis()
 	close("SchoolYard_")
 	stairs(record.lips)
 	upper_house()
@@ -338,29 +341,18 @@ func school_wall() -> void:
 	prism([Vector2(270.6,164.5),Vector2(276.,165.8),Vector2(280.5,167.1),Vector2(282.9,168.1),Vector2(283.55,168.8),Vector2(283.1,170.5),Vector2(281.9,172.8),Vector2(273.3,172.6),Vector2(274.4,167.6)],17.0,19.28,"s#8d8470")
 	run_wall(WALL_LINE,true)
 	run_wall(REST_LINE,false)
-	# 시멘트 문기둥과 붉은 쇠문
-	for p: Vector2 in [Vector2(279.17,176.95),Vector2(278.72,178.2)]:
+	# 시멘트 문기둥. 쇠문은 HillGoods.gd가 두 기둥 사이에 단다.
+	for p: Vector2 in GATE:
 		var y := 18.45
 		piece(Vector3(p.x,y+.72,-p.y),Vector3(.42,1.75,.42),"s#77746b",Basis(Vector3.UP,-.34))
 		piece(Vector3(p.x,y+1.62,-p.y),Vector3(.47,.07,.47),"s#8a867b",Basis(Vector3.UP,-.34))
 		feet.append(Vector3(p.x,y,-p.y))
-	var a := Vector3(279.10,18.62,-177.16)
-	var c := Vector3(278.80,18.62,-177.98)
-	for h: float in [0.,.62,1.22]:
-		span(a+Vector3.UP*h,c+Vector3.UP*h,.04,.05,"7c3a2c")
-	for i in 6:
-		var p := a.lerp(c,i/5.)
-		piece(p+Vector3.UP*.61,Vector3(.028,1.24,.028),"7c3a2c")
-	for i in 2:
-		span(a.lerp(c,.1+i*.45)+Vector3.UP*.05,a.lerp(c,.35+i*.45)+Vector3.UP*1.2,.02,.02,"8a4634")
-	feet.append(a.lerp(c,.5))
 
 # 골목 쪽은 사람 키만큼 높고 문 쪽으로 갈수록 낮아진다(N117·N110·N107).
 func wall_top(p: Vector2) -> float:
 	return lerpf(19.55,18.92,smoothstep(168.5,176.2,p.y))
 
 func run_wall(line: Array,rough: bool) -> void:
-	var panels: Array[Transform3D] = []
 	var rails := []
 	# 길 높이를 못 읽는 곳은 바로 앞 칸의 높이를 쓴다. 첫 칸은 골목 서쪽 어귀다.
 	var known := 14.5 if rough else 18.5
@@ -413,17 +405,10 @@ func run_wall(line: Array,rough: bool) -> void:
 				if k==9 and i==count-1:
 					bases.append(Vector3(c.x,road-.08,-c.y)+face*.225)
 					tops.append(Vector3(c.x,seam+.02,-c.y)+face*.175)
-			# 철망. 골목 쪽은 AlleyEastGoods.gd의 녹슨 틀을 쓴다.
+			# 철망은 AlleyEastGoods.gd가 틀을 이어 붙인다.
 			var g := Vector3(a.x,top,-a.y)
 			var h := Vector3(c.x,top,-c.y)
-			if rough:
-				rails.append([g+Vector3.UP*.045,h+Vector3.UP*.045,k>12])
-			else:
-				var tint := "a9aca6"
-				piece(Vector3(a.x,top+.68,-a.y),Vector3(.055,1.36,.055),tint)
-				for lift: float in [.10,1.34]:
-					span(g+Vector3.UP*lift,h+Vector3.UP*lift,.035,.035,tint)
-				panels.append(Transform3D(Basis(h-g,Vector3.UP*1.24,(h-g).cross(Vector3.UP).normalized()),(g+h)*.5+Vector3.UP*.72))
+			rails.append([g+Vector3.UP*.045,h+Vector3.UP*.045,"hill_fence" if not rough or k>15 else ("gakko_fence_rust" if k>12 else "gakko_fence")])
 			var points := ceili(step/.35)
 			for j in points:
 				var q := a.lerp(c,float(j)/points)
@@ -436,51 +421,7 @@ func run_wall(line: Array,rough: bool) -> void:
 		HareAlleyWall.build(self,parapet,.86)
 		Stones.wall(self,ground_skin,bases,tops,1.,.30,SLATE,"SchoolStoneFace",139,1.,1.)
 		Stones.wall(self,ground_skin,corner_bases,corner_tops,1.,.30,SLATE,"SchoolCornerStones",140,1.,1.)
-		preload("res://world/districts/east/AlleyEastGoods.gd").fence(self,rails)
-		return
-	var end: Vector2 = line[-1]
-	piece(Vector3(end.x,19.75,-end.y),Vector3(.055,1.4,.055),"a9aca6")
-	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://shaders/LineMesh.gdshader")
-	mat.set_shader_parameter("paint",Vector3(.075,.185,.175))
-	var quad_mesh := QuadMesh.new()
-	quad_mesh.material = mat
-	var batch := MultiMesh.new()
-	batch.mesh = quad_mesh
-	batch.transform_format = MultiMesh.TRANSFORM_3D
-	batch.instance_count = panels.size()
-	for i in panels.size():
-		batch.set_instance_transform(i,panels[i])
-	var node := MultiMeshInstance3D.new()
-	node.name = "RestMesh"
-	node.multimesh = batch
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
-
-# 하늘색 파이프 틀에 올린 등나무. 잎은 심은 식물 자료(school_front.py)가 채운다.
-func trellis() -> void:
-	var a: Vector2 = REST_LINE[0]
-	var c: Vector2 = REST_LINE[1]
-	var u := (c-a).normalized()
-	var n := Vector2(-u.y,u.x)
-	if n.x>0.:
-		n = -n
-	var spots := []
-	for d: float in [.25,2.4]:
-		for t: float in [.1,2.0,3.9]:
-			var p := a+u*t+n*d
-			spots.append(Vector3(p.x,0,-p.y))
-			piece(Vector3(p.x,19.85,-p.y),Vector3(.055,2.3,.055),PIPE_BLUE)
-	for i in 3:
-		span(spots[i]+Vector3.UP*20.98,spots[i+3]+Vector3.UP*20.98,.045,.045,PIPE_BLUE)
-	for i: int in [0,1,3,4]:
-		span(spots[i]+Vector3.UP*20.98,spots[i+1]+Vector3.UP*20.98,.045,.045,PIPE_BLUE)
-	var root := a+u*3.1+n*1.5
-	var prev := Vector3(root.x,18.7,-root.y)
-	for k in 6:
-		var next := prev+Vector3(.16*sin(k*1.7),.42,.13*cos(k*2.1))
-		span(prev,next,.13-.012*k,.13-.012*k,"4b3f33")
-		prev = next
+	preload("res://world/districts/east/AlleyEastGoods.gd").fence(self,rails,"SchoolFence" if rough else "SchoolRest")
 
 # --- 학교 쪽 계단 ---------------------------------------------------------
 
@@ -492,7 +433,7 @@ func stairs(lips: Array) -> void:
 		# 가운데에서 오른쪽으로 35 cm
 		var c := Vector2(lip[0]+lip[3],lip[1]+lip[4])*.5+Vector2(.9375,.3481)*.35
 		rail.append([c.x,c.y,lip[2]])
-	handrail([rail])
+	rail_line = rail
 	# 새로 놓은 아랫단의 속
 	for i in range(lips.size()-8,lips.size()):
 		var lip: Array = lips[i]
@@ -532,18 +473,6 @@ func stairs(lips: Array) -> void:
 		piece(Vector3(p.x,y+3.06,-p.y),Vector3(w*.72,.16,w*.72),"s#8f8c84",Basis(Vector3.UP,.35))
 		piece(Vector3(p.x,y+.02,-p.y),Vector3(w+.35,.22,w+.35),"s#77746b",Basis(Vector3.UP,.35))
 		feet.append(Vector3(p.x,y,-p.y))
-	# 지붕 달린 게시판
-	var board := Vector3(283.15,18.95,-183.15)
-	var look := Basis(Vector3.UP,-.42)
-	for x: float in [-.52,.52]:
-		piece(board+look*Vector3(x,.95,0),Vector3(.08,2.1,.08),"4a3428",look)
-	piece(board+look*Vector3(0,1.35,0),Vector3(1.0,.85,.06),"4a3428",look)
-	piece(board+look*Vector3(0,1.35,.035),Vector3(.90,.75,.02),"2f5a4c",look)
-	for item: Array in [[-.24,1.42,.24,.32],[.05,1.34,.22,.30],[.30,1.44,.18,.26]]:
-		piece(board+look*Vector3(item[0],item[1],.05),Vector3(item[2],item[3],.004),"e4e1d6",look)
-	piece(board+look*Vector3(0,2.02,.05),Vector3(1.35,.06,.50),TILE,look*Basis(Vector3.RIGHT,.18))
-	piece(board+look*Vector3(0,2.08,-.02),Vector3(1.38,.08,.12),"2e3134",look)
-	feet.append(board)
 
 # 계단 오른쪽 위의 크림색 집. 몸체와 지붕은 기존 집을 쓴다.
 func upper_house() -> void:
@@ -666,16 +595,11 @@ func needles(mesh: Mesh,spots: Array,tint: String,shadow: bool) -> void:
 	add_child(node)
 
 # 계단 왼쪽의 흰 콘크리트 전봇대
+# 전봇대 몸과 변압기는 HillGoods.gd가 세우고 여기서는 가로대와 전선만 건다.
 func big_pole() -> void:
 	var foot := Vector3(275.75,18.4,-182.95)
-	tube(tubes,foot+Vector3.UP*6.0,.17,12.4,"c9c7bf")
-	for h: float in [3.1,6.4,7.2,9.6]:
-		tube(tubes,foot+Vector3.UP*h,.182,.05,"8b8982")
 	var across := Vector3(.95,0,.3).normalized()
 	var turn := Basis(across,Vector3.UP,across.cross(Vector3.UP))
-	for side: float in [-.42,.42]:
-		tube(tubes,foot+across*side+Vector3.UP*7.6,.21,.75,"b9b8b0")
-	piece(foot+Vector3.UP*8.1,Vector3(1.4,.08,.10),"74746d",turn)
 	for h: float in [10.3,11.2]:
 		piece(foot+Vector3.UP*h,Vector3(1.9,.08,.09),"74746d",turn)
 		for s: float in [-.82,-.4,.4,.82]:

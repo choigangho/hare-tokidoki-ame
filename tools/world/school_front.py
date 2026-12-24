@@ -188,15 +188,6 @@ def plants(path):
     zone = unary_union([HOUSE.buffer(.6),YARD.buffer(.3),FRONTS.buffer(.3),LineString(WALL).buffer(1.),TILE_WALL.buffer(1.15),BIG.buffer(.3)])
     keep = [r for r in rows if not contains_xy(zone,r[1],-r[3])]
     cut = len(rows)-len(keep)
-    rng = np.random.default_rng(107)
-    # 마당의 등나무 시렁. 잎 뭉치를 파이프 틀 위에 얹는다.
-    a,b = np.array(REST[0]),np.array(REST[1])
-    u = (b-a)/np.linalg.norm(b-a); n = np.array((-u[1],u[0]))
-    if n[0]>0: n = -n
-    for t in np.arange(-.6,4.2,.62):
-        for depth in (.35,1.25,2.1):
-            p = a+u*t+n*(depth+rng.uniform(-.2,.2))
-            keep.append(['shrub',*np.round([p[0],20.75+rng.uniform(-.12,.12),-p[1],rng.uniform(.42,.6),rng.uniform(-3,3)],3).tolist()])
     # 윗집 돌담을 덮은 덤불과 소나무 밑
     for x,y,h,size in [(283.6,185.4,20.6,.62),(284.6,184.5,20.4,.6),(285.7,184.9,20.9,.55),(287.,185.5,21.1,.5),(283.0,186.6,21.2,.7),(282.3,188.0,21.9,.6)]:
         keep.append(['shrub',x,h,-y,size,x])
