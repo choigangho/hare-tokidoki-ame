@@ -453,4 +453,5 @@ func apply() -> void:
 	if absf(bright-lamp)>.01:
 		lamp = bright
 		town.fresh_look.air.light_windows(bright)
-		RenderingServer.global_shader_parameter_set("wx_lamp",bright)
+	# 집 창의 불빛. 흐린 낮에는 유리에 비친 하늘에 묻혀 보이지 않는다.
+	RenderingServer.global_shader_parameter_set("wx_lamp",bright*(1.-smoothstep(.15,.42,s.roof)))

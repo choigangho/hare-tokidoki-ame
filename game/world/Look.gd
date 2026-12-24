@@ -36,6 +36,8 @@ static var deep := RenderingServer.get_current_rendering_method()=="forward_plus
 # 날씨가 정한 노출과 지금 눈이 익은 정도
 var exposure := 0.
 var used_to := 1.
+# 높은 지붕 밑에 든 정도. 구석 그늘의 짙기를 정한다.
+var roofed := 0.
 
 # 지붕의 뿌연 유리. 바깥 날씨만큼 밝다.
 static var skylight: ShaderMaterial
@@ -84,9 +86,18 @@ func build(target: Node3D) -> void:
 func depth(on: bool) -> void:
 	var env: Environment = town.camera.environment
 	env.ssao_enabled = on
-	env.ssao_radius = 2.5
-	env.ssao_intensity = 3.
-	env.ssao_power = 1.5
+	# 셔터 살과 난간 뒤, 처마 밑처럼 좁은 틈에 그늘이 고인다. 넓게 잡으면 벽 밑동이 검게 그을린 듯 번진다.
+	env.ssao_radius = .8
+	settle(0.)
+
+## 구석 그늘의 짙기. under 는 상점가처럼 높은 지붕 밑이면 1, 트인 길이면 0.
+## 지붕 밑은 등 빛이 대부분이라 짙어야 보이고, 바깥에서 그만큼 짙으면 벽의 틈이 먹선처럼 검어진다.
+func settle(under: float) -> void:
+	var env: Environment = town.camera.environment
+	env.ssao_intensity = lerpf(4.,8.,under)
+	env.ssao_power = lerpf(1.2,1.5,under)
+	env.ssao_detail = lerpf(1.,2.,under)
+	env.ssao_light_affect = lerpf(.5,1.,under)
 
 func daylight() -> void:
 	sky_map = HareSkyMap.new()
@@ -111,9 +122,14 @@ func _process(delta: float) -> void:
 	var eye: Vector3 = town.camera.global_position
 	# 어둑한 곳에 들어서면 눈이 천천히 익는다. 머리 위 6 m 가 막힌 지붕 밑은 등이 켜져 있어 덜 익는다.
 	if sky_map and exposure>0.:
-		var want := lerpf(lerpf(1.3,1.65,smoothstep(.62,.85,sky_map.open_at(eye+Vector3(0,6,0)))),1.,smoothstep(.15,.29,sky_map.open_at(eye)))
-		used_to = lerpf(used_to,want,1.-exp(-delta*1.4))
+		var above := smoothstep(.62,.85,sky_map.open_at(eye+Vector3(0,6,0)))
+		var around := smoothstep(.15,.29,sky_map.open_at(eye))
+		var pace := 1.-exp(-delta*1.4)
+		used_to = lerpf(used_to,lerpf(lerpf(1.3,1.65,above),1.,around),pace)
 		town.camera.environment.tonemap_exposure = exposure*used_to
+		if deep:
+			roofed = lerpf(roofed,(1.-above)*(1.-around),pace)
+			settle(roofed)
 	if waited<0:
 		if not stale and eye.distance_to(probes[shown].position)<STEP:
 			return
