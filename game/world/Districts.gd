@@ -7,6 +7,9 @@ var materials: Dictionary = {}
 var pots := PackedVector3Array()
 # 매미가 우는 녹나무 밑동
 var camphors := PackedVector3Array()
+# 잎에 비가 듣는 큰 나무의 밑동과 가지가 뻗은 반지름(m)
+var crowns := PackedVector4Array()
+const REACH := {"kusu":7.,"sakura":5.5,"kaki":2.4,"bamboo":1.6}
 var contact_texture: Texture2D
 var contact_map: Vector4
 var signed_margin := false
@@ -46,6 +49,7 @@ func build() -> bool:
 		var relief := gray_map("relief.bin","RF12",456)
 		if relief:
 			channel.set_shader_parameter("relief",relief)
+		channel.set_shader_parameter("ways",HareSwell.table())
 		plane.material = channel
 		water.name = "Sea"
 		water.mesh = plane
@@ -310,11 +314,17 @@ func plant_groups(trees: Array) -> void:
 				species = "fern"
 			elif patch>.88:
 				species = "meadow"
+		# 지금까지 본 동부 원본 사진(507지점 중 135지점)에는 핀 수국이 없다. 잎만 있는 떨기로 심는다. 서부는 담당이 사진을 보고 정한다.
+		if species=="ajisai" and p.x>=230.:
+			species = "leafy"
 		if species=="bloom":
 			pots.append(p)
-		var cell := 19.0 if species in ["sedge","foxtail","ajisai","lemon","fern","meadow"] else 52.0
+		var cell := 19.0 if species in ["sedge","foxtail","lemon","fern","meadow"] else 52.0
 		if species=="shrub":
 			cell = 23.
+		# 꽃은 가까이서 자세한 모형으로 바뀌므로 좁게 묶는다.
+		if species in ["ajisai","bloom","leafy"]:
+			cell = 6.
 		if species in ["kaki","kusu","sakura"]:
 			cell = 32.0
 		var key := "%s_%d_%d" % [species,floori(p.x/cell),floori(p.z/cell)]
@@ -348,6 +358,8 @@ func plant_groups(trees: Array) -> void:
 		# 역 남쪽 흙길에 처진 벚꽃 가지 아래로 눈높이만큼 여유를 둔다.
 		if species=="sakura" and p.distance_squared_to(Vector3(126.022,4.06,5.586))<.01:
 			extent *= Vector3(.9,1.40,.9)
+		if REACH.has(species):
+			crowns.append(Vector4(p.x,p.y,p.z,REACH[species]*extent.x))
 		# 전망 마루 아래의 두 녹나무. 높은 쪽 나무는 오른편에 남겨 항구를 감싼다.
 		if species=="kusu":
 			if p.distance_squared_to(Vector3(106.383,55.774,-164.665))<.01:
@@ -377,6 +389,9 @@ func plant_groups(trees: Array) -> void:
 		batches[key].append(Transform3D(Basis(Vector3.UP,turn).scaled(extent),p))
 	for key: String in batches:
 		var species := key.get_slice("_",0)
+		if species in ["ajisai","bloom","leafy"]:
+			HareFlowers.stand(self,{"ajisai": "clump","bloom": "potted","leafy": "leafy"}[species],batches[key],absi(hash(key))%3)
+			continue
 		if not species_lods.has(species):
 			species_lods[species] = tree_lods(species)
 		var variants: Array = species_lods[species]
@@ -395,8 +410,6 @@ func plant_groups(trees: Array) -> void:
 			if species in ["fern","meadow","sedge","foxtail"]:
 				node.visibility_range_end = 27.
 				node.visibility_range_end_margin = 2.
-			elif species in ["bloom","ajisai"]:
-				node.visibility_range_end = 43.
 			else:
 				node.visibility_range_end = split if level==0 else 138.
 			if variants.size()==3:
@@ -438,8 +451,8 @@ func tree_lods(species: String) -> Array[Mesh]:
 		return [preload("res://world/nature/Lemon.gd").new().tree(false), preload("res://world/nature/Lemon.gd").new().tree(true)]
 	if species=="bamboo":
 		return [preload("res://world/nature/Bamboo.gd").new().grove(false), preload("res://world/nature/Bamboo.gd").new().grove(true)]
-	if species in ["bloom","sedge","ajisai"]:
-		return [preload("res://world/buildings/Border.gd").new().build(species!="sedge",species=="bloom")]
+	if species=="sedge":
+		return [preload("res://world/buildings/Border.gd").new().build(false)]
 	var path := ProjectSettings.globalize_path("res://assets/map/trees/TR_%s.glb" % species).simplify_path()
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()

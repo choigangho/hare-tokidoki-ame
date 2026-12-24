@@ -49,30 +49,14 @@ def grade(name,v,tri):
     return v,tri
 
 
-def fork():
-    # LN058 첫 단의 부채꼴 윤곽을 따라 40~50 cm의 단차를 세 번에 나눠 오른다.
-    rim = np.array([[47.98,222.59],[46.88,222.44],[45.78,223.],[45.16,223.64]])
-    first = np.array([[47.92,221.89],[46.74,221.74],[45.58,222.32],[45.,223.02]])
-    levels = [84.45,84.596,84.774]
-    rows = []
-    for j,(a,b) in enumerate(zip([first,(first+rim)/2],[(first+rim)/2,rim])):
-        for i in range(len(a)-1):
-            rows.append((a[i:i+2],b[i:i+2],levels[j],levels[j+1],True))
-    return rows
-
-
-def junction():
-    return dict(lane='west_fork',lips=bay_stairs.markers(fork())['lips'],rails=[])
-
-
 def pads():
-    yield from east_climb.slabs(fork(),depth=2.2)
     yield from east_climb.slabs(courses(),depth=4.5)
 
 
 def info(world,lips,walk):
-    if len(lips)!=15:
-        raise ValueError(('LN040 위 16단 이음',len(lips)))
+    # 맨 위의 부채꼴 단은 bamboo_turn.py의 새 갈림길이 대신한다.
+    if len(lips)!=12:
+        raise ValueError(('LN040 위쪽 단 이음',len(lips)))
     data = bay_stairs.markers(courses())
     # 위쪽은 계단이 갈림길 전체 너비까지 벌어진다. 양쪽 지주는 각 단 코에서 따로 잰다.
     seam = [40.412,219.371,82.0225,40.412,221.209,82.0225,1.,0.]
@@ -82,11 +66,6 @@ def info(world,lips,walk):
         gap = (b-a)*(.085/np.linalg.norm(b-a))
         data['rails'][0].append((a+gap).tolist())
         data['rails'][1].append((b-gap).tolist())
-    # 굽이 안에서 같은 점으로 몰리는 두 지주를 하나로 잇는다.
-    inner = data['rails'][1]
-    inner[-4:-2] = [np.mean(inner[-4:-2],axis=0).tolist()]
-    # 끝 두 단의 남쪽은 LN095와 맞닿아 열린다. 턱이 아닌 실제 바깥 모서리를 따른다.
-    data['rails'][0][-2:] = [[45.82,219.31,84.28]]
     lane = road(world)
     tangent = np.gradient(lane[:,:2],axis=0)
     normal = tangent[:,::-1]*[-1,1]

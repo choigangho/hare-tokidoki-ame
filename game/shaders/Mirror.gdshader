@@ -24,6 +24,8 @@ void fragment() {
 	if (z>70.) discard;
 	vec3 v = vec3((SCREEN_UV*2.-1.)*vec2(INV_PROJECTION_MATRIX[0].x,INV_PROJECTION_MATRIX[1].y),-1.)*z;
 	vec3 p = (INV_VIEW_MATRIX*vec4(v,1.)).xyz;
+	// 바다(높이 .25)와 그 물결은 스스로 하늘을 비춘다(Channel). 걸을 수 있는 땅은 모두 2 m 위에 있다.
+	if (p.y<1.6) discard;
 	vec3 look = normalize(p-CAMERA_POSITION_WORLD);
 	if (look.y>-.01) discard;
 	vec3 facet = normalize(cross(dFdx(p),dFdy(p)));

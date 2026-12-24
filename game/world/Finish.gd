@@ -2,15 +2,20 @@ class_name HareFinish extends RefCounted
 ## 마을 재질의 공통 마감. 구역 파일이 만든 재질을 그대로 두고, 화면에 나온 뒤 같은 기준을 덧입힌다.
 ## 색만 있던 면에는 결과 요철을, 셰이더 면에는 무늬를 따라 도는 빛을, 모든 면에는 같은 젖음을 준다.
 ## 투명하거나 스스로 빛나는 것, 움직이는 것, 잎은 건드리지 않는다.
+const SKY_CURVE := Vector3(.32,1.06,.72)
+const NIGHT_LOW := .60
 const SHARED := "res://shaders/Finish.gdshaderinc"
 const DAYLIGHT := "res://shaders/Daylight.gdshaderinc"
 # 빛 계산. 밝기가 화면 버퍼의 한계를 넘지 않게 막는다.
 const LIGHT := "res://shaders/FinishLight.gdshaderinc"
 const LEAF := preload("res://shaders/Canopy.gdshader")
+const PANE := preload("res://shaders/NightPane.gdshader")
 const GRAIN := "res://assets/textures/gen/finish_grain.png"
 const DETAIL := "res://assets/textures/gen/finish_detail.png"
 # 살아 움직이는 것은 저마다의 털과 깃 표현을 지킨다.
 const ALIVE := ["Bird","BirdDown","CatEye","CatFur","CatSkin","Goldfish","HillCat","Kite","PaperKite","Plumage"]
+# 등, 불 켠 가게 안, 제 빛을 따로 셈하는 바닥과 바다. 낮의 밝기를 곱하지 않는다.
+const LAMPLIT := ["Window","NightPane","SoupGlass","BathGlass","ShopDepth","PaperLight","Barber","Crust","StreetSlab","Channel","Goldfish","GoldfishFin","CatEye"]
 # 세월의 흔적을 더한 판. 한 골목에서 견주어 보는 중이라 --aged 로만 켠다.
 static var aged := "--aged" in OS.get_cmdline_user_args()
 var coated: Array[ShaderMaterial] = []
@@ -25,6 +30,11 @@ var ways: Texture2D
 var ways_area := Vector4()
 var codes: Dictionary = {}
 var restore: Array = []
+# 반투명 골판과 그물의 낮 밝기
+var veils: Dictionary = {}
+var day := 1.
+# 하늘이 가린 자리의 밝기(Daylight.gdshaderinc 의 finish_sky_curve). 밤에는 아래 끝을 NIGHT_LOW 까지 올린다.
+var sky_low := SKY_CURVE.x
 # 비를 막지 않는 잎과 얇은 겹. 비를 가리는 지붕을 찾을 때 뺀다. 유리 지붕은 비를 막으므로 넣지 않는다.
 var airy: Array[GeometryInstance3D] = []
 # 지붕의 유리와 등이 비치는 바닥(StreetSlab.gdshader)
@@ -114,8 +124,10 @@ func set_sky(map: Texture3D,strength: float) -> void:
 		if map:
 			mat.set_shader_parameter("finish_sky",map)
 		mat.set_shader_parameter("finish_sky_on",strength)
+		mat.set_shader_parameter("finish_sky_curve",Vector3(sky_low,SKY_CURVE.y,SKY_CURVE.z))
 
 func undo() -> void:
+	set_day(1.)
 	for i in range(restore.size()-1,-1,-1):
 		var item: Array = restore[i]
 		if not is_instance_valid(item[0]):
@@ -133,6 +145,8 @@ func undo() -> void:
 func coat(before: Material) -> ShaderMaterial:
 	if not before:
 		return null
+	if before is StandardMaterial3D:
+		veil(before)
 	if before is ShaderMaterial and before.shader==LEAF:
 		leafy = true
 		return null
@@ -141,6 +155,9 @@ func coat(before: Material) -> ShaderMaterial:
 		if before not in coated:
 			coated.append(before)
 		leafy = true
+		return null
+	if before is ShaderMaterial and before.shader==PANE:
+		glassy = true
 		return null
 	# 덧붙인 자국은 셰이더를 그대로 두고 비에 젖는 정도만 받는다.
 	if before==HareMarks.paint:
@@ -174,13 +191,56 @@ func coat(before: Material) -> ShaderMaterial:
 		coated.append(after)
 	return after
 
+# 하늘빛이 비쳐 환한 반투명 골판과 그물. 등이 아니므로 밤에는 함께 어두워진다. 더 밝은 것은 등으로 친다.
+func veil(mat: StandardMaterial3D) -> void:
+	if mat.transparency==BaseMaterial3D.TRANSPARENCY_DISABLED or veils.has(mat):
+		return
+	if mat.shading_mode==BaseMaterial3D.SHADING_MODE_UNSHADED:
+		veils[mat] = mat.albedo_color
+	elif mat.emission_enabled and mat.emission_energy_multiplier<.6:
+		veils[mat] = mat.emission_energy_multiplier
+	if veils.has(mat):
+		shine(mat)
+
+## 낮의 밝기(한낮 1, 한밤 0에 가까움). 셰이더 쪽은 전역 값 wx_day 를 읽는다.
+func set_day(bright: float) -> void:
+	if absf(bright-day)<.002:
+		return
+	day = bright
+	for mat: StandardMaterial3D in veils:
+		shine(mat)
+	# 눈이 어둠에 익어, 달그늘에 든 골목 바닥도 겨우 읽힌다.
+	var low := snappedf(lerpf(NIGHT_LOW,SKY_CURVE.x,smoothstep(.05,.30,day)),.01)
+	if low!=sky_low:
+		sky_low = low
+		for mat: ShaderMaterial in coated+shaded:
+			mat.set_shader_parameter("finish_sky_curve",Vector3(low,SKY_CURVE.y,SKY_CURVE.z))
+
+func shine(mat: StandardMaterial3D) -> void:
+	if veils[mat] is Color:
+		var c: Color = (veils[mat] as Color).srgb_to_linear()*day
+		c.a = veils[mat].a
+		mat.albedo_color = c.linear_to_srgb()
+	else:
+		mat.emission_energy_multiplier = veils[mat]*day
+
+# 스스로 밝힌 색(EMISSION)이 있는 셰이더의 끝에 낮의 밝기를 곱한다. 등과 불 켠 가게 안은 그대로 둔다.
+static func daylit(source: Shader,code: String) -> String:
+	if source.resource_path.get_file().get_basename() in LAMPLIT or not code.contains("EMISSION") or code.contains("wx_day"):
+		return code
+	var end := last_line(code)
+	if end<0:
+		return code
+	var head := code.find(";",code.find("shader_type"))+1
+	return code.substr(0,head)+"\nglobal uniform float wx_day;\n"+code.substr(head,end-head)+"\n\tEMISSION *= wx_day;\n"+code.substr(end)
+
 # 구역 셰이더의 fragment 끝에 공통 마감을 이어 붙인다. 원래 무늬 계산은 그대로 쓴다.
 func extend(source: ShaderMaterial) -> ShaderMaterial:
 	if not source.shader:
 		return null
 	var code := source.shader.code
 	if not codes.has(code):
-		codes[code] = null if source.shader.resource_path.get_file().get_basename() in ALIVE else joined(code,source.shader.resource_path.get_base_dir())
+		codes[code] = null if source.shader.resource_path.get_file().get_basename() in ALIVE else joined(daylit(source.shader,code),source.shader.resource_path.get_base_dir())
 	if not codes[code]:
 		return null
 	# 풀밭과 자갈 마당, 선로 바닥에는 물이 고이지 않는다.
@@ -201,7 +261,9 @@ func dim(source: ShaderMaterial) -> void:
 		var end := last_line(code)
 		var plain := not code.contains("unshaded") and not code.contains("shader_type sky") and not code.contains("shader_type canvas_item")
 		if end>=0 and plain and not code.contains("AO") and not code.contains("finish_day"):
-			var text := code.substr(0,end)+"\n\tAO = finish_daylight(VERTEX,NORMAL,INV_VIEW_MATRIX);\n"+code.substr(end)
+			var lit := daylit(source.shader,code)
+			end = last_line(lit)
+			var text := lit.substr(0,end)+"\n\tAO = finish_daylight(VERTEX,NORMAL,INV_VIEW_MATRIX);\n"+lit.substr(end)
 			var head := text.find(";",text.find("shader_type"))+1
 			text = text.substr(0,head)+"\n#include \"%s\"\n" % DAYLIGHT+text.substr(head)
 			var shader := Shader.new()

@@ -5,6 +5,8 @@ uniform sampler2D skyline : filter_linear, repeat_disable;
 uniform float rows = 0.;
 // 저녁에 켜는 방 안의 불(world/Air.gd)
 uniform float lamp = 0.;
+// 한낮 1, 한밤 0. 유리에 비친 하늘은 낮에만 밝다.
+global uniform float wx_day;
 varying flat float horizon_row;
 
 void vertex() {
@@ -72,7 +74,7 @@ void fragment() {
 		float edge = min(min(UV.x-4.,5.-UV.x),min(UV.y,1.-UV.y));
 		vec3 frost = mix(vec3(.25,.32,.325),vec3(.50,.49,.435),seed);
 		ALBEDO = frost*(.78+.16*UV.y+.085*grain)*(.68+.32*smoothstep(.0,.11,edge));
-		EMISSION = vec3(.018,.026,.031);
+		EMISSION = vec3(.018,.026,.031)*wx_day;
 		ROUGHNESS = .56;
 		SPECULAR = .23;
 	} else if (UV.x>1.5) {
@@ -128,7 +130,7 @@ void fragment() {
 		}
 		float rim = pow(1.0-facing,3.0);
 		ALBEDO = inside*frame*shade;
-		EMISSION = mix(vec3(.009,.015,.019),vec3(.091,.136,.18),sky)*(.53+rim)*frame;
+		EMISSION = mix(vec3(.009,.015,.019),vec3(.091,.136,.18),sky)*(.53+rim)*frame*wx_day;
 		// 셋에 하나쯤 불이 켜진다. 커튼에 막힌 만큼 어둡고 등 가까이가 밝다.
 		if (lamp>0. && size_m.x>.42 && fract(seed*97.31)<.36) {
 			// 안이 밝으면 유리에 비친 하늘은 묻힌다.

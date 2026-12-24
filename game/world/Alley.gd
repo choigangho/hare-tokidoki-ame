@@ -71,6 +71,10 @@ func add_contact_shade(clouds: Texture2D) -> void:
 	screen.layers = HareCover.SCREEN
 	camera.add_child(screen)
 
+# 실제 플레이는 고사양 윈도우 PC 에서 한다. 따로 단 그래픽카드가 있으면 고화질로 시작하고, 맥처럼 확인만 하는 기기는 G 로 켤 때만 쓴다.
+static func strong_card() -> bool:
+	return HareLook.deep and RenderingServer.get_video_adapter_type()==RenderingDevice.DEVICE_TYPE_DISCRETE_GPU
+
 # 기기별 기본값과 사용자가 고른 그림자 크기는 고화질을 끄면 복원한다.
 func set_fine_detail(enabled: bool) -> void:
 	if enabled==fine_detail:
@@ -81,6 +85,8 @@ func set_fine_detail(enabled: bool) -> void:
 	var viewport := get_viewport()
 	viewport.scaling_3d_scale = 1.5 if enabled else 1.
 	viewport.mesh_lod_threshold = .5 if enabled else 1.
+	if HareLook.deep:
+		viewport.msaa_3d = Viewport.MSAA_4X if enabled else Viewport.MSAA_2X
 	if contact_material:
 		contact_material.set_shader_parameter("fine_detail",enabled)
 	set_compact_shadows(false if enabled else previous_compact)
@@ -101,8 +107,18 @@ func set_compact_shadows(enabled: bool) -> void:
 		sunlight.directional_shadow_split_3 = .41
 		sunlight.directional_shadow_blend_splits = true
 		sunlight.shadow_blur = 1.05
+	# 가까운 그림자는 또렷하고, 처마나 천창처럼 먼 것이 드리운 그림자는 가장자리가 번진다. 맥에서는 14ms 더 든다.
+	var melting := HareLook.deep and fine_detail and not enabled
+	if melting:
+		RenderingServer.directional_shadow_atlas_set_size(8192,false)
+		sunlight.directional_shadow_max_distance = 90.
+		sunlight.directional_shadow_split_2 = .13
+		sunlight.directional_shadow_split_3 = .33
+		sunlight.shadow_blur = 1.
+	sunlight.light_angular_distance = .5 if melting else 0.
+	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_ULTRA if melting else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
 	set_few_shadows(sky.state.get("overcast",0.)>.6 and not fine_detail)
-	print("[town] 햇빛 그림자 ",2048 if enabled else 4096)
+	print("[town] 햇빛 그림자 ",2048 if enabled else 8192 if melting else 4096)
 
 # 비·흐린 날은 그림자가 옅어 네 번 나눠 그리나 두 번 나눠 그리나 똑같아 보인다. 맥에서 1.7ms 준다.
 func set_few_shadows(enabled: bool) -> void:
@@ -110,7 +126,7 @@ func set_few_shadows(enabled: bool) -> void:
 	if enabled:
 		sunlight.directional_shadow_split_1 = .25
 	elif fine_detail and not compact_shadows:
-		sunlight.directional_shadow_split_1 = .065
+		sunlight.directional_shadow_split_1 = .052 if HareLook.deep else .065
 	else:
 		sunlight.directional_shadow_split_1 = .075 if compact_shadows else .1
 
@@ -194,14 +210,14 @@ func build_alley(in_town: bool,lighting_only := false) -> void:
 		var m2 := RenderingServer.get_video_adapter_name().get_slice(" (",0)=="Apple M2"
 		if (m2 or "--compact-shadows" in args) and "--full-shadows" not in args:
 			set_compact_shadows(true)
-		if "--fine-detail" in args:
+		if "--fine-detail" in args or strong_card() and "--plain-detail" not in args:
 			set_fine_detail(true)
 	if lighting_only:
 		return
 	var data := ProjectSettings.globalize_path("res://").path_join("assets/map/")
 	world = JSON.parse_string(FileAccess.get_file_as_string(data + "world_v11.json"))
-	# 헐고 주차장으로 바꾼 가게(roads/CarPark.gd)와 새로 지은 흰 집(roads/PlazaHouse.gd). 원본 지도에는 굽기용으로 남아 있다.
-	world.houses = world.houses.filter(func(house: Dictionary) -> bool: return house.id not in ["B2490","B2396","B2494","B2518","B2519","B2522","B2533","B2534","B2506","B2508","B2509","B2512","B2513","B2514","B2487","B2485","B2503","B2486.1","B2486.2","B2486.3","B2539","B2547"])
+	# 헐고 주차장으로 바꾼 가게(roads/CarPark.gd)와 새로 지은 흰 집(roads/PlazaHouse.gd), 빈집(west/EmptyHouse.gd). 원본 지도에는 굽기용으로 남아 있다.
+	world.houses = world.houses.filter(func(house: Dictionary) -> bool: return house.id not in ["B2490","B2396","B2494","B2518","B2519","B2522","B2533","B2534","B2506","B2508","B2509","B2512","B2513","B2514","B2487","B2485","B2503","B2486.1","B2486.2","B2486.3","B2539","B2547","B2256"])
 	var house_begin := get_child_count()
 	for house: Dictionary in world["houses"]:
 		if house.id in ["B2385","B2386","B2388","B2390","B2392"]:

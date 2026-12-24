@@ -14,7 +14,6 @@ import north_rest
 import needle_lane
 import port_link
 import upper_bend
-import shop_walk
 import car_park
 import plaza
 import market_fork
@@ -48,6 +47,7 @@ import school_front
 import school_pass
 import avenue_corner
 import upper_lane
+import gable_lane
 import gym_lane
 import shrine_yard
 import shrine_lane
@@ -70,6 +70,9 @@ import east_street
 import shrine_fork
 import ridge_lane
 import stone_ridge
+import bamboo_turn
+# 서부 W02 N218
+import empty_house
 # [구역 E42]
 # [구역 끝]
 from shapely import contains_xy, prepare
@@ -181,7 +184,6 @@ def build_walk(read, tmp, plan, dest, additions):
     east_climb.paving(paths,X0,Y0,SCALE,tmp/"world_v11.json")
     east_climb.pave_rows(paths,X0,Y0,SCALE,piano_lane.courses(tmp/"world_v11.json"))
     east_climb.pave_rows(paths,X0,Y0,SCALE,upper_bend.courses(tmp/"world_v11.json"))
-    east_climb.pave_rows(paths,X0,Y0,SCALE,shop_walk.rows())
     east_climb.pave_rows(paths,X0,Y0,SCALE,port_steps.courses())
     east_climb.pave_rows(paths,X0,Y0,SCALE,port_road.courses())
     east_climb.pave_rows(paths,X0,Y0,SCALE,port_link.courses(tmp/"world_v11.json"))
@@ -196,7 +198,6 @@ def build_walk(read, tmp, plan, dest, additions):
         east_climb.pave_rows(grid,X0,Y0,SCALE,ridge_link.corner(),raise_above=VOID)
     east_climb.pave_rows(paths,X0,Y0,SCALE,west_descent.courses())
     east_climb.pave_rows(paths,X0,Y0,SCALE,west_loop.courses())
-    east_climb.pave_rows(paths,X0,Y0,SCALE,west_descent.fork(),raise_above=VOID)
     east_climb.pave_rows(paths,X0,Y0,SCALE,needle_lane.courses(tmp/"world_v11.json"))
     north_rest.pave(paths,X0,Y0,SCALE)
     extension = paths>VOID
@@ -288,6 +289,7 @@ def build_walk(read, tmp, plan, dest, additions):
     school_pass.paving(z,obstacles,X0,Y0,SCALE)
     avenue_corner.paving(z,obstacles,X0,Y0,SCALE)
     upper_lane.paving(z,obstacles,X0,Y0,SCALE)
+    gable_lane.paving(z,obstacles,X0,Y0,SCALE)
     gym_lane.paving(z,obstacles,X0,Y0,SCALE)
     gate_lane.paving(z,obstacles,X0,Y0,SCALE)
     hill_end.paving(z,obstacles,X0,Y0,SCALE)
@@ -310,6 +312,8 @@ def build_walk(read, tmp, plan, dest, additions):
     shrine_fork.paving(z,obstacles,X0,Y0,SCALE)
     ridge_lane.paving(z,obstacles,X0,Y0,SCALE)
     stone_ridge.paving(z,obstacles,X0,Y0,SCALE)
+    bamboo_turn.paving(z,obstacles,X0,Y0,SCALE)
+    empty_house.paving(z,obstacles,X0,Y0,SCALE)
     # [구역 E42]
     # [구역 끝]
     rail_lane.paving(z,obstacles,X0,Y0,SCALE)

@@ -7,9 +7,9 @@ const WAY := Vector3(-.9581,0,.2864)
 const GREY_LAP := "918e84"
 const SOFFIT := "aeb0a9"
 const WHITE_COAT := "c3c1b8"
-const TAN := "8b7862"
-const RUSSET := "744a35"
-const PEACH := "9c8473"
+const TAN := "7a695b"
+const RUSSET := "684a3d"
+const PEACH := "8f6a55"
 const TIN_BLUE := "7d8a97"
 const MOSS := ["353f24","434d2e","1a1e17","5f695c","3a4527","272d1b","6e776c"]
 const GOLD := "8c6a3c"
@@ -367,6 +367,8 @@ func skin_material(skin: String) -> ShaderMaterial:
 	shader.code = """shader_type spatial;
 uniform float paper = 0.;
 uniform float crumple = 0.;
+global uniform float wx_day;
+global uniform float wx_lamp;
 varying vec4 pg_paint;
 void vertex() {
 	pg_paint = CUSTOM0;
@@ -407,6 +409,8 @@ void fragment() {
 	NORMAL_MAP_DEPTH = .8;
 	ROUGHNESS = .22;
 	SPECULAR = .5;
+	// 밤에는 현관 안의 불빛이 유리와 바랜 종이에 밴다.
+	EMISSION = crumple>.5 ? vec3(0.) : col*vec3(1.,.60,.30)*1.7*wx_lamp*(1.-wx_day);
 }"""
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
@@ -899,7 +903,7 @@ func rock_face() -> void:
 			var fine := noise.get_noise_2d(spot[2]*9.,y*9.)
 			var broad := noise.get_noise_2d(spot[2]*1.6+50.,y*1.6)
 			# 틈은 모르타르가 채우되 자리마다 두께가 다르다.
-			var fill := smoothstep(.015,.075,cell[1]+broad*.08)
+			var fill := smoothstep(.030,.110,cell[1]+broad*.09-.008)*.86
 			var push: float = .150+.045*(TOP-y)/(TOP-foot)+(.012+cell[0]*.040+cell[2]*.085)*fill+fine*(.010+.020*fill)+noise.get_noise_2d(spot[2]*23.,y*23.+9.)*.014*(.4+fill)
 			if j==lines:
 				push = .20
@@ -970,9 +974,9 @@ void fragment() {
 	float rk_patch = rk_cloud(UV*8.+5.);
 	float rk_sand = texture(grit,UV/.42).r/.29;
 	float rk_fine = texture(grit,UV.yx/.17).r/.29;
-	vec3 rk_stone = mix(vec3(.043,.039,.035),vec3(.090,.085,.077),COLOR.r)*mix(.70,1.25,rk_patch);
-	vec3 rk_paste = mix(vec3(.060,.058,.053),vec3(.100,.096,.087),rk_broad)*mix(.82,1.10,rk_patch);
-	vec3 col = mix(rk_paste,rk_stone,smoothstep(.25,.75,COLOR.g+(rk_patch-.5)*.7))*mix(1.,rk_sand*rk_fine,.50);
+	vec3 rk_stone = mix(vec3(.040,.039,.036),vec3(.086,.083,.077),COLOR.r)*mix(.70,1.25,rk_patch);
+	vec3 rk_paste = mix(vec3(.050,.052,.050),vec3(.086,.087,.083),rk_broad)*mix(.82,1.10,rk_patch);
+	vec3 col = mix(rk_paste,rk_stone,smoothstep(.30,.85,COLOR.g+(rk_patch-.5)*.8)*.88)*mix(1.,rk_sand*rk_fine,.50);
 	// 턱에서 내려온 물때와 발치의 이끼
 	float rk_run = rk_cloud(vec2(UV.x*3.1,UV.y*.35)+9.);
 	col = mix(col,vec3(.030,.030,.026)*mix(1.,rk_sand,.4),smoothstep(.45,.75,rk_run)*(.35+.45*COLOR.b));

@@ -1,5 +1,6 @@
 class_name HareRoom extends Node3D
 ## 실내 하나. tools/rooms 가 만든 모형과 빛 그림을 읽어 놓는다. 들어갈 때 만들고 나올 때 지운다.
+const STEAM := preload("res://shaders/Steam.gdshader")
 const FOLDER := "res://assets/rooms/"
 const GRAIN := "res://assets/textures/cc0/Wood098/Wood098_1K-JPG_Color.jpg"
 # 재질 이름: [무늬, 윤기, 비침이 번지는 정도]
@@ -13,6 +14,7 @@ const LOOKS := {
 	chalk=[8,.10,.4],pic=[8,.10,.3],cork=[10,0.,0.],felt=[9,0.,0.],card=[0,0.,0.],paper=[0,0.,0.],
 	cloth=[9,0.,0.],cloth2=[9,0.,0.],burlap=[17,0.,0.],
 	bar=[22,.62,.17],canvas=[21,0.,0.],carton=[18,0.,0.],iron=[19,1.,.22],enamel=[20,1.1,.12],ashlar=[25,.05,.4],ember=[23,0.,0.],fire=[24,0.,0.],bean=[0,.55,.30],leaf=[0,.35,.3],leather=[10,.5,.25],lens=[0,2.5,.02],gloss=[0,1.1,.06],
+	tatami=[26,.10,.45],shoji=[27,0.,0.],
 	water=[0,2.2,.02],rock=[13,.12,.35],globe=[14,.8,.08],terrazzo=[11,.7,.12],tile=[12,1.0,.05],soap=[0,.6,.2],vinyl=[0,1.2,.08],
 }
 # 맑음, 흐림, 비, 여우비, 저녁: 낮빛 세기와 색, 해 세기와 색, 형광등, 유리의 물기
@@ -42,6 +44,8 @@ var lights := false
 var dark_lamp := true
 var air := 0
 var seen_eye := Vector3.INF
+var beams: Array[HareBeam] = []
+var steams: Array[ShaderMaterial] = []
 
 static func picture(file: String,mips := false) -> ImageTexture:
 	var image := Image.load_from_file(ProjectSettings.globalize_path(file))
@@ -78,6 +82,7 @@ func build(key: String) -> bool:
 	put("range",Vector3(facts.range[0],facts.range[1],facts.range[2]))
 	if facts.has("probe"):
 		echoes(base)
+	air_life()
 	if facts.kind=="school":
 		school_windows()
 	else:
@@ -108,6 +113,28 @@ func build(key: String) -> bool:
 		if facts.kind=="gym":
 			hall_lights()
 	return true
+
+# 창으로 드는 햇살 줄기와 그 속의 먼지, 뜨거운 잔의 김
+func air_life() -> void:
+	for plan: Dictionary in facts.get("beams",[]):
+		var beam := HareBeam.new()
+		beam.build(plan,1|INSIDE)
+		add_child(beam)
+		beams.append(beam)
+	for at: Array in facts.get("steam",[]):
+		var card := MeshInstance3D.new()
+		var sheet := QuadMesh.new()
+		sheet.size = Vector2(.22,.34)
+		card.mesh = sheet
+		card.position = Vector3(at[0],at[1]+.17,at[2])
+		card.layers = 1|INSIDE
+		card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mat := ShaderMaterial.new()
+		mat.shader = STEAM
+		mat.set_shader_parameter("seed",at[0]*7.+at[2]*3.)
+		card.material_override = mat
+		add_child(card)
+		steams.append(mat)
 
 # 물건에 비칠 방의 모습. tools/rooms/probe.py 가 거칠기마다 흐려 둔 큐브맵이다.
 func echoes(base: String) -> void:
@@ -221,7 +248,13 @@ func refresh() -> void:
 	put("safe",Vector3(spare[0],spare[1],spare[2])*(1.9 if dark_lamp and glows.has("safe") else 0.))
 	put("lit",Vector4(float(lights),float(lights),float(not dark_lamp),0))
 	put("wet",a[5])
-	put("gain",GAIN)
+	# 구름 낀 날의 옅은 볕은 줄기로 보이지 않는다
+	for beam in beams:
+		beam.shine(Vector3(sun_color.r,sun_color.g,sun_color.b)*GAIN*smoothstep(.4,.9,float(a[2])))
+	for mat in steams:
+		mat.set_shader_parameter("light",(Vector3(day_color.r,day_color.g,day_color.b)*.10+Vector3(sun_color.r,sun_color.g,sun_color.b)*.06+Vector3(.12,.10,.07)*float(lights))*GAIN)
+	# 등 없는 방에서는 해가 가린 낮에 눈이 어둠에 익은 만큼 밝힌다. 밤은 그대로 둔다.
+	put("gain",GAIN*lerpf(1.,facts.get("adapt",1.),(1.-smoothstep(0.,.8,float(a[2])))*smoothstep(.2,.4,float(a[0]))))
 	for i in 3:
 		if not glows.has("tube%d" % i):
 			continue
