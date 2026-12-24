@@ -8,6 +8,8 @@
 | `walk.webp` | 학교 밑 골목을 걸어 올라가는 장면 | 800 |
 | `forest.webp` · `forest.jpg` | 신사 뒤 숲길. 움직이는 그림을 누르면 사진이 열림 | 960 · 1920 |
 | `slope.jpg` · `arcade.jpg` | 장소 사진 | 1280 |
+| `mouth.jpg` · `ramen.jpg` | 상점가 입구와 모퉁이 라멘집 | 약 800 |
+| `sea.webp` | 같은 부두의 맑은 날, 태풍, 해질녘 | 960 |
 | `cats.webp` | 걷는 고양이 | 800 |
 | `weather.webp` | 같은 큰길의 날씨 다섯 가지 | 1200 |
 | `rain.webp` | 이발소 앞의 약한 비(왼쪽)와 센 비(오른쪽) | 1000 |
