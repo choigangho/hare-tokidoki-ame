@@ -80,7 +80,7 @@ def paving(z,mask,x0,y0,scale):
     shut = np.zeros(x.shape,bool)
     for line,r in [(STONES,.22),(FENCE,.16),(BLOCKS,.24),(CURB,.16)]:
         shut |= contains_xy(LineString(line).buffer(r,cap_style='flat'),x,y)
-    shut |= contains_xy(DOORWAY.difference(four_steps.zone().buffer(.05)),x,y)
+    shut |= contains_xy(doorway(),x,y)
     mask[iy[shut],ix[shut]] = True
 
 
@@ -118,6 +118,12 @@ def clear(rows):
     return [r for r in rows if r[0]=='kusu' and contains_xy(GROVE,r[1],-r[3]) or not contains_xy(where,r[1],-r[3])]
 
 
+def doorway():
+    """돌계단을 뺀 옛 현관길 자리"""
+    import four_steps
+    return DOORWAY.difference(four_steps.zone().buffer(.05))
+
+
 def walls(name,pos,tri):
     """헐린 집터를 두르던 옛 옹벽. 돌계단 두 줄을 받치는 돌은 남긴다."""
     if not name.startswith(('W_','R_','T_terrace','T_ground')) or not len(tri):
@@ -125,14 +131,20 @@ def walls(name,pos,tri):
     if name in ('T_ground','R_conc_stair'):
         # 블록 옹벽 앞에 기둥처럼 남은 흙과 디딤돌
         m = pos[tri].mean(1)
-        return tri[~(contains_xy(STUB,m[:,0],-m[:,2])&(m[:,1]>(37.6 if name=='T_ground' else 36.4)))]
+        tri = tri[~(contains_xy(STUB,m[:,0],-m[:,2])&(m[:,1]>(37.6 if name=='T_ground' else 36.4)))]
+        if name=='T_ground':
+            return tri
+        # 현관길의 단은 이 자료에 들어 있어 여기서 함께 걷는다.
+        m = pos[tri].mean(1)
+        return tri[~contains_xy(doorway(),m[:,0],-m[:,2])]
     import four_steps,shrine_rise
     stairs = four_steps.zone().union(shrine_rise.zone()).buffer(.25)
     # 남쪽 담 밑의 옛 턱과 디딤돌
     strip = LineString(FENCE).buffer(1.15).union(LineString([FENCE[-1],(284.4,266.3)]).buffer(.8)).difference(LANE.buffer(-.1))
     old = Polygon() if name.startswith('R_') else BANK.buffer(.6) if name=='T_terrace' else SITES.union(BANK.buffer(.6))
     old = old.union(strip)
-    if name.startswith('R_'):
+    if name.startswith('R_') or name=='W_ishizumi':
+        # 현관길을 받치던 막돌담도 비탈 위에 홀로 서지 않게 같이 걷는다.
         old = old.union(DOORWAY)
     old = old.difference(stairs)
     # 돌계단 동쪽의 블록담 앞뒤에 삐져나온 옛 담
