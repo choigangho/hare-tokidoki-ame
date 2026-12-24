@@ -62,9 +62,11 @@
 </tr>
 </table>
 
-<img src="docs/readme/forest.webp" width="100%" alt="안개가 낀 삼나무 숲에 빛줄기가 든다">
+<img src="docs/readme/forest.webp" width="100%" alt="구실잣밤나무 숲길에 나뭇잎 사이로 볕이 든다">
 
 <img src="docs/readme/kiriya.webp" width="100%" alt="낮은 등불 아래 커피 두 잔에서 김이 오르는 가게 안">
+
+신사 뒤 숲과 비 오는 날의 霧屋. 두 장면은 빛과 안개, 커피의 김을 촬영용으로 맞춰 찍었다.
 
 <img src="docs/readme/weather.webp" width="100%" alt="같은 큰길이 맑음, 흐림, 비, 갬, 해질녘으로 바뀐다">
 
