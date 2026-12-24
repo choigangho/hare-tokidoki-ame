@@ -1,5 +1,6 @@
 class_name HareRoom extends Node3D
 ## 실내 하나. tools/rooms 가 만든 모형과 빛 그림을 읽어 놓는다. 들어갈 때 만들고 나올 때 지운다.
+const STEAM := preload("res://shaders/Steam.gdshader")
 const FOLDER := "res://assets/rooms/"
 const GRAIN := "res://assets/textures/cc0/Wood098/Wood098_1K-JPG_Color.jpg"
 # 재질 이름: [무늬, 윤기, 비침이 번지는 정도]
@@ -42,6 +43,8 @@ var lights := false
 var dark_lamp := true
 var air := 0
 var seen_eye := Vector3.INF
+var beams: Array[HareBeam] = []
+var steams: Array[ShaderMaterial] = []
 
 static func picture(file: String,mips := false) -> ImageTexture:
 	var image := Image.load_from_file(ProjectSettings.globalize_path(file))
@@ -78,6 +81,7 @@ func build(key: String) -> bool:
 	put("range",Vector3(facts.range[0],facts.range[1],facts.range[2]))
 	if facts.has("probe"):
 		echoes(base)
+	air_life()
 	if facts.kind=="school":
 		school_windows()
 	else:
@@ -108,6 +112,28 @@ func build(key: String) -> bool:
 		if facts.kind=="gym":
 			hall_lights()
 	return true
+
+# 창으로 드는 햇살 줄기와 그 속의 먼지, 뜨거운 잔의 김
+func air_life() -> void:
+	for plan: Dictionary in facts.get("beams",[]):
+		var beam := HareBeam.new()
+		beam.build(plan,1|INSIDE)
+		add_child(beam)
+		beams.append(beam)
+	for at: Array in facts.get("steam",[]):
+		var card := MeshInstance3D.new()
+		var sheet := QuadMesh.new()
+		sheet.size = Vector2(.22,.34)
+		card.mesh = sheet
+		card.position = Vector3(at[0],at[1]+.17,at[2])
+		card.layers = 1|INSIDE
+		card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mat := ShaderMaterial.new()
+		mat.shader = STEAM
+		mat.set_shader_parameter("seed",at[0]*7.+at[2]*3.)
+		card.material_override = mat
+		add_child(card)
+		steams.append(mat)
 
 # 물건에 비칠 방의 모습. tools/rooms/probe.py 가 거칠기마다 흐려 둔 큐브맵이다.
 func echoes(base: String) -> void:
@@ -221,6 +247,11 @@ func refresh() -> void:
 	put("safe",Vector3(spare[0],spare[1],spare[2])*(1.9 if dark_lamp and glows.has("safe") else 0.))
 	put("lit",Vector4(float(lights),float(lights),float(not dark_lamp),0))
 	put("wet",a[5])
+	# 구름 낀 날의 옅은 볕은 줄기로 보이지 않는다
+	for beam in beams:
+		beam.shine(Vector3(sun_color.r,sun_color.g,sun_color.b)*GAIN*smoothstep(.4,.9,float(a[2])))
+	for mat in steams:
+		mat.set_shader_parameter("light",(Vector3(day_color.r,day_color.g,day_color.b)*.10+Vector3(sun_color.r,sun_color.g,sun_color.b)*.06+Vector3(.12,.10,.07)*float(lights))*GAIN)
 	put("gain",GAIN)
 	for i in 3:
 		if not glows.has("tube%d" % i):

@@ -2,7 +2,7 @@
 치수와 자리는 SchoolFront.gd와 같다. 계단 아래 부채꼴 다섯 단은 위 계단과 같은 곧은 단으로 바꾼다."""
 import json
 import numpy as np
-from shapely import LineString,Polygon,contains_xy,unary_union
+from shapely import LineString,Point,Polygon,contains_xy,unary_union
 import stationery
 from sando import SOUTH as SOUTHERN
 
@@ -11,21 +11,33 @@ EASTERN = Polygon([(312.4,181.4),(311.4,181.2),(311.8,179.5),(307.5,178.2),(303.
 UPPER = np.array([(281.1,193.6),(284.4,185.1)])
 # 학교 쪽 옹벽: 골목 안쪽에서 모퉁이를 돌아 문기둥까지, 문 다음부터 계단 옆까지
 WALL = [(243.2,157.0),(243.35,155.2),(243.75,154.1),(244.5,153.75),(245.9,154.2),(247.8,155.0),(250.1,155.9),(252.4,156.9),(254.5,157.9),(256.75,159.2),(258.95,160.6),(261.35,161.35),(271.1,164.08),(276.0,165.5),(280.6,166.98),(283.0,167.95),(283.75,168.75),(283.3,170.6),(281.9,173.2),(280.35,175.4),(279.3,176.75)]
-REST = [(278.75,178.35),(277.1,181.3)]
-YARD = Polygon([*WALL[12:],*REST,(275.6,182.3),(270.6,185.),(274.9,167.4),(270.5,166.2)])
-# 곧은 계단: 위쪽 끝 단의 가운데(동·북), 오르는 방향, 너비, 단
-TOP = np.array([278.5465,184.1055]); TOP_Z = 20.2964
+REST = [(278.75,178.35),(277.1,181.3),(276.3,182.75)]
+YARD = Polygon([*WALL[12:],*REST,(275.6,183.0),(270.6,185.),(274.9,167.4),(270.5,166.2)])
+# 화강암 계단: 맨 윗단 코의 가운데(동·북)와 높이, 오르는 방향, 단
+TOP = np.array([276.3263,189.9874]); TOP_Z = 22.98
 UP = np.array([-.3481,.9375]); SIDE = np.array([.9375,.3481])
-HALF,RUN,RISE,COUNT = 3.0,.372,.1677,8
-RAIL = .35
+RUN,RISE,COUNT = .2990,.1877,22
+# 맨 아랫단 코까지의 거리와 앞바닥 높이. N110·N107·N103 사진에서 함께 쟀다.
+LONG = RUN*(COUNT-1); FOOT_Z = TOP_Z-RISE*COUNT
+# 가운데에서 왼쪽·오른쪽 끝까지. 왼쪽은 시멘트 비탈이 따로 있다.
+LEFT,RIGHT,SLOPE = -1.95,2.85,-3.75
+RAIL = .40
+# 다듬은 소나무(SchoolSteps.gd)의 자리
+PINE = Point(281.05,188.35)
+PILLARS = [(281.72,184.98),(276.85,183.08)]
+# 갈색 집 앞의 도랑과 길바닥(GateHouse.gd의 DITCH·ROAD). 집 틀의 x, z다.
+GATE = np.array([285.14,181.28]); GATE_X = np.array([.41472,-.90995]); GATE_Z = np.array([-.90995,-.41472])
+DITCH = [[(-.72,-.1),(-.72,.85),(-.45,1.25),(.0,1.45),(4.70,1.45)],[(6.98,1.52),(11.5,1.52)]]
+# 새로 까는 앞마당: 걷어 낸 단 자리부터 옆 골목 어귀까지
+COURT = [(.3,6.9),(.3,1.75),(-.6,1.2),(-2.4,.35),(-3.7,.35),(-5.3,1.3),(-6.0,8.0),(-3.6,7.8),(-3.5,7.2)]
 
 
 def lips():
     # hill.py의 단 경계와 같은 꼴. 높은 단부터 낮은 단 순서다.
     rows = []
-    for i in range(COUNT+1):
+    for i in range(COUNT):
         c = TOP-UP*RUN*i
-        a,b = c-SIDE*HALF,c+SIDE*HALF
+        a,b = c+SIDE*LEFT,c+SIDE*RIGHT
         rows.append([*a,TOP_Z-RISE*i,*b,TOP_Z-RISE*i,*UP])
     return rows
 
@@ -60,6 +72,15 @@ TILE_WALL = LineString([(233.6,135.6),(236.4,135.15),(238.7,135.05),(239.7,136.4
 
 # 큰 계단과 층계참 자리. 옛 풀 비탈과 낮은 돌담이 디딤돌 위로 나오지 않게 한다.
 BIG = Polygon([(239.4,130.0),(231.7,130.3),(231.7,135.3),(239.3,134.8)])
+
+
+def gate(points):
+    return [tuple(GATE+x*GATE_X+z*GATE_Z) for x,z in points]
+
+
+# 새 바닥과 단이 덮는 자리. 옛 땅과 포장, 단을 잘라 낸다.
+HOLE = unary_union([LineString(gate(p)).buffer(.16,cap_style='flat') for p in DITCH]+[Polygon(gate(COURT)),Polygon(gate([(-.1,1.2),(11.6,1.2),(11.6,2.7),(-.1,2.7)])),
+    Polygon([tuple(TOP+UP*s+SIDE*d) for s,d in [(.02,LEFT-.05),(.02,RIGHT+.05),(-LONG-.35,RIGHT+.05),(-LONG-.35,LEFT-.05)]])])
 
 
 def flight(x,y):
@@ -105,7 +126,7 @@ def trim(name,pos,tri):
     if name!='R_conc_stair' or not len(tri):
         return tri
     c = pos[tri].mean(1); s,d = flight(c[:,0],-c[:,2])
-    return tri[~((s<.02)&(s>-5.6)&(d>-4.6)&(d<3.5)&(c[:,1]>17.9)&(c[:,1]<20.29))]
+    return tri[~((s<.03)&(s>-LONG-6.)&(d>-4.6)&(d<3.6)&(c[:,1]>17.9)&(c[:,1]<TOP_Z-.005))]
 
 
 def lower(name,pos):
@@ -113,7 +134,10 @@ def lower(name,pos):
         return pos
     x,y = pos[:,0],-pos[:,2]
     s,d = flight(x,y)
-    hit = (s<.1)&(s>-COUNT*RUN)&(abs(d)<HALF+.15)&(pos[:,1]>18.6)&(pos[:,1]<20.6)
+    # 단 밑과 그 양옆의 비탈. 단이 뒤로 물러난 만큼 낮춘다.
+    under = TOP_Z-RISE-.32+np.clip(s,-LONG-.4,0.)*RISE/RUN
+    under = np.where((d<LEFT-.1)|(d>RIGHT+.1),under+.22,under)
+    hit = (s<-.05)&(s>-LONG-.4)&(d>SLOPE-1.)&(d<RIGHT+1.7)&(pos[:,1]>18.)&(pos[:,1]<23.6)
     yard = np.zeros_like(hit)
     if name!='R_roji':
         yard = contains_xy(YARD.buffer(.5),x,y)&(pos[:,1]>17.4)&(pos[:,1]<19.9)
@@ -129,11 +153,11 @@ def lower(name,pos):
         if big.any():
             pos = pos.copy(); pos[big,1] = 10.8
     # 계단 앞바닥(SchoolFront.gd stairs) 위로 솟는 옛 흙과 포장
-    front = (s<=-COUNT*RUN+.1)&(s>-6.6)&(d>-HALF-.6)&(d<HALF+.15)&(pos[:,1]>18.4)&(pos[:,1]<19.9)
+    front = contains_xy(Polygon(gate(COURT)).buffer(.6),x,y)&~hit&(pos[:,1]>18.3)&(pos[:,1]<21.5)
     if hit.any() or yard.any() or front.any():
         pos = pos.copy()
-        pos[front,1] = np.minimum(pos[front,1],np.interp(s[front],[-6.6,-5.6,-COUNT*RUN],[18.52,18.50,18.74]))
-        pos[hit,1] = np.minimum(pos[hit,1],18.75); pos[yard,1] = np.minimum(pos[yard,1],17.7 if name=='W_ishizumi' else 18.3)
+        pos[front,1] = np.minimum(pos[front,1],18.45)
+        pos[hit,1] = np.minimum(pos[hit,1],under[hit]); pos[yard,1] = np.minimum(pos[yard,1],17.7 if name=='W_ishizumi' else 18.3)
     return pos
 
 
@@ -160,13 +184,15 @@ def paving(z,mask,x0,y0,scale):
     iy += (low-y0)*scale; ix += (left-x0)*scale
     x,y = ix/scale+x0,iy/scale+y0
     s,d = flight(x,y)
-    # 위 계단과 만나는 줄에 빈칸이 생기지 않게 끝 단을 20 cm 겹친다.
-    steps = (s<.2)&(s>=-COUNT*RUN)&(abs(d)<HALF-.1)
-    z[iy[steps],ix[steps]] = TOP_Z-RISE*np.floor(-s[steps]/RUN)-RISE
+    # 맨 윗단 앞은 계단 위 갈림길의 바닥이다.
+    steps = (s<.02)&(s>=-LONG)&(d>LEFT+.1)&(d<RIGHT-.1)
+    z[iy[steps],ix[steps]] = TOP_Z-RISE*np.floor(-np.minimum(s[steps],0.)/RUN)-RISE
     mask[iy[steps],ix[steps]] = False
+    bank = (s<.02)&(s>=-LONG-.1)&(((d>=RIGHT-.1)&(d<RIGHT+.6))|((d<=LEFT+.1)&(d>SLOPE)))
     # 옛 부채꼴 단이 있던 앞바닥
-    front = (s<=-COUNT*RUN)&(s>-5.6)&(abs(d)<HALF+.1)&~contains_xy(YARD,x,y)
-    z[iy[front],ix[front]] = np.interp(s[front],[-5.6,-COUNT*RUN],[18.60,18.86])+.10*((d[front]>1.6)&(s[front]>-4.4))
+    e = np.stack([x,y],axis=-1)-GATE; gx,gz = e@GATE_X,e@GATE_Z
+    front = contains_xy(Polygon(gate(COURT)),x,y)&~contains_xy(YARD,x,y)&(s<-LONG)
+    z[iy[front],ix[front]] = np.interp(gx[front],[-5.3,-2.4,.3],[FOOT_Z,FOOT_Z-.03,18.58])
     mask[iy[front],ix[front]] = False
     lane_fill(z,mask,x0,y0,scale)
     # 집터와 별채, 마당
@@ -175,12 +201,24 @@ def paving(z,mask,x0,y0,scale):
     wall = unary_union([LineString(WALL),LineString(REST),LineString([WALL[-1],REST[0]])]).buffer(.2)
     shut = contains_xy(unary_union([HOUSE.buffer(.12),YARD,wall,FRONTS,Polygon([END+a*END_X+b*END_Z for a,b in [(-.2,-3.),(-.2,.15),(11.2,.15),(11.2,-3.)]])]),x,y)
     shut |= (u>.3)&(u<3.95)&(v>-.2)&(v<1.4)
-    shut |= (u>6.55)&(u<11.8)&(v>-.2)&(v<1.4)
-    porch = (u>4.25)&(u<6.5)&(v>.2)&(v<1.95)
-    z[iy[porch],ix[porch]] = 19.17-.195*np.clip(np.floor((v[porch]-.55)/.35)+1,0,4)
+    shut |= (u>6.95)&(u<11.8)&(v>-.2)&(v<1.4)
+    # 옛 포장을 도려낸 띠(HOLE)는 바로 앞 길 높이로 잇는다.
+    strip = (u>-.05)&(u<11.55)&(v>1.62)&(v<3.0)
+    q = stationery.A+u[strip,None]*stationery.R+3.08*stationery.N
+    near = z[np.rint((-q[:,2]-y0)*scale).astype(int),np.rint((q[:,0]-x0)*scale).astype(int)]
+    good = near>0.
+    z[iy[strip][good],ix[strip][good]] = near[good]
+    mask[iy[strip][good],ix[strip][good]] = False
+    # 현관 계단(GateHouse.gd steps)
+    porch = (u>4.80)&(u<6.90)&(v>.2)&(v<1.94)
+    z[iy[porch],ix[porch]] = 19.165-.225*np.clip(np.floor((v[porch]-.95)/.33)+1,0,4)
     shut &= ~porch
     # 가운데 손잡이
-    shut |= (s>-COUNT*RUN+.3)&(s<6.2)&(abs(d-RAIL)<.15)
+    shut |= (s>-LONG+.3)&(s<-.6)&(abs(d-RAIL)<.15)
+    shut |= bank
+    # 돌기둥 둘
+    for px_,py_ in PILLARS:
+        shut |= np.hypot(x-px_,y-py_)<.32
     mask[iy[shut],ix[shut]] = True
     mask[iy[porch],ix[porch]] = False
 
@@ -191,18 +229,17 @@ def plants(path):
     keep = [r for r in rows if not contains_xy(zone,r[1],-r[3])]
     cut = len(rows)-len(keep)
     rng = np.random.default_rng(107)
-    # 마당의 등나무 시렁. 잎 뭉치를 파이프 틀 위에 얹는다.
-    a,b = np.array(REST[0]),np.array(REST[1])
-    u = (b-a)/np.linalg.norm(b-a); n = np.array((-u[1],u[0]))
-    if n[0]>0: n = -n
-    for t in np.arange(-.6,4.2,.62):
-        for depth in (.35,1.25,2.1):
-            p = a+u*t+n*(depth+rng.uniform(-.2,.2))
-            keep.append(['shrub',*np.round([p[0],20.75+rng.uniform(-.12,.12),-p[1],rng.uniform(.42,.6),rng.uniform(-3,3)],3).tolist()])
-    # 윗집 돌담을 덮은 덤불과 소나무 밑
-    for x,y,h,size in [(283.6,185.4,20.6,.62),(284.6,184.5,20.4,.6),(285.7,184.9,20.9,.55),(287.,185.5,21.1,.5),(283.0,186.6,21.2,.7),(282.3,188.0,21.9,.6)]:
+    # 계단 오른쪽 비탈을 덮은 덤불과 윗집 돌담 앞. s는 위쪽 단에서, d는 계단 가운데에서 잰다.
+    for i in range(17):
+        along,side = -.7-.345*i,3.55+.42*(i%3)+rng.uniform(-.1,.1)
+        p = TOP+UP*along+SIDE*side
+        if PINE.distance(Point(p))<.55:
+            continue
+        low = TOP_Z-RISE+along*RISE/RUN
+        keep.append(['shrub',*np.round([p[0],low+.02+.10*(i%3),-p[1],rng.uniform(.40,.62),rng.uniform(-3,3)],3).tolist()])
+    for x,y,h,size in [(283.6,185.4,20.2,.62),(284.6,184.5,20.2,.5),(285.7,184.9,20.9,.55),(287.,185.5,21.1,.5),(283.0,186.6,20.9,.7),(282.3,188.0,21.6,.6)]:
         keep.append(['shrub',x,h,-y,size,x])
-    for x,y in [(273.9,185.6),(274.6,184.1),(275.4,182.9)]:
-        keep.append(['shrub',x,19.2+(y-182.9)*.42,-y,.5,x])
+    for x,y in [(273.3,187.2),(273.0,188.4)]:
+        keep.append(['shrub',x,19.2+(y-182.9)*.52,-y,.5,x])
     print('[town12] 학교 앞길 집터·마당의 식물',cut,'포기 제거')
     path.write_text(json.dumps(keep,separators=(',',':')))
