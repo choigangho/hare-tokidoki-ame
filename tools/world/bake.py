@@ -1,4 +1,11 @@
 """오노미치 지도 전체 → 본편의 거리별 묶음. 맥에서 ~/hare-cache/py11/bin/python tools/world/bake.py"""
+import locale
+import os
+import subprocess
+import sys
+# 한국어 윈도우의 파이썬은 파일을 cp949 로 읽는다. 하위 작업까지 모두 UTF-8 로 읽도록 다시 켠다.
+if __name__ == '__main__' and locale.getpreferredencoding(False).lower().replace('-','') != 'utf8':
+    sys.exit(subprocess.call([sys.executable, *sys.argv], env=dict(os.environ, PYTHONUTF8='1')))
 from pathlib import Path
 from collections import defaultdict
 from itertools import chain
@@ -27,11 +34,8 @@ import west_loop
 import needle_lane
 import port_link
 import upper_bend
-import os
 import shutil
 import struct
-import subprocess
-import sys
 from tempfile import TemporaryDirectory
 
 import numpy as np
@@ -157,7 +161,8 @@ def generate_homes(tmp,env):
     base = tmp/'home'
 
     shutil.copytree(PLAN/'data', base/'data')
-    (tmp/'mesh').symlink_to(ROOT/'tools/mesh', target_is_directory=True)
+    # 윈도우는 관리자 권한 없이 폴더를 이어 붙이지 못하므로 복사한다.
+    shutil.copytree(ROOT/'tools/mesh', tmp/'mesh', ignore=shutil.ignore_patterns('__pycache__'))
     # 실제 문의 중심은 원래 지도상의 입구와 다르다. 집터와 지붕은 두고 길에 닿는 층만 맞춘다.
     pads = base/'data/pads.json'
     data = json.loads(pads.read_text())
