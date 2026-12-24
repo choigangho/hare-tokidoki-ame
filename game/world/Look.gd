@@ -142,6 +142,7 @@ func _process(delta: float) -> void:
 ## 천창, 가게 안의 불, 윤나는 바닥. 하늘(world/weather/Sky.gd)이 섞은 값을 받는다.
 func follow(s: Dictionary) -> void:
 	exposure = s.exposure
+	finish.set_day(clampf(s.roof/.98,0.,1.))
 	if skylight:
 		skylight.set_shader_parameter("day",s.roof)
 		skylight.set_shader_parameter("sky_tint",s.pane_tint)
