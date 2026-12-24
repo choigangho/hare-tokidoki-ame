@@ -1,6 +1,8 @@
 class_name HareSky extends Node
 ## 하늘과 빛. 날씨와 시각이 정한 모습으로 천천히 옮겨 간다. 해, 하늘빛, 안개, 구름, 창 불빛을 한 상태로 섞어 넣는다.
 ## 하늘 번호는 Alley.AIR 의 줄이다. 0 맑음, 1 흐림, 2 비, 3 갠 뒤, 4 해 질 녘, 5 소나기, 6 태풍, 7 새벽, 8 아침, 9 밤, 10 해무
+## 번개가 쳤다. 천둥은 far(m)를 340 으로 나눈 만큼 늦게 들린다. at 은 번개가 친 쪽의 자리, power 는 0~1 이다.
+signal struck(at: Vector3,far: float,power: float)
 # 한 모습에서 다른 모습으로 옮겨 가는 데 걸리는 시간(초)
 const SPAN := 22.
 # 히로시마 동쪽 바닷가의 8월 8일. 해의 자리를 여기서 셈한다.
@@ -56,6 +58,8 @@ const LOOKS := [
 		"haze":.13,"haze_tint":Color(.40,.36,.46),"beams":0.,"lamp":1.1,"bloom":.65,"bloom_from":1.,"roof":.15,"pane":.17,"pane_tint":Color("cbb0d2"),"shop":1.1,"lit_glow":1.,"dim":Color(.24,.23,.32)},
 ]
 const RAINY := [2,5,6]
+# 번개가 치는 날씨와 사이 시간(초). 태풍은 비구름 띠가 지날 때만 드물게 친다.
+const BOLTS := {5:[16.,48.],6:[70.,170.]}
 # 셰이더에 그대로 넘기는 값
 const PAINT := ["low_sun","low_light","sun_tint","sun_disc","overcast","gloom","relief","rift","rift_tint","scud","scud_tint","shred","cover","tall","cloud_sun","cloud_shade","veil_tint","stars","night","town_glow","moon","mist","mist_tint","earth"]
 
@@ -72,6 +76,10 @@ var clock := 0.
 var flashed := 1.
 var lamp := -1.
 var moods := {"haze":true,"lamps":true}
+var bolts := not ("--no-lightning" in OS.get_cmdline_user_args())
+var next_bolt := 20.
+var bolt := -1.
+var bolt_power := 0.
 
 func build(target: Node3D) -> void:
 	town = target
@@ -149,6 +157,7 @@ func _process(delta: float) -> void:
 		return
 	if day_minutes>0. and hour>=0.:
 		hour = fposmod(hour+delta*24./(day_minutes*60.),24.)
+	storm(delta)
 	clock += delta
 	if step<1.:
 		step = minf(1.,step+delta/SPAN)
@@ -156,6 +165,37 @@ func _process(delta: float) -> void:
 		return
 	clock = 0.
 	apply()
+
+# 비가 세찰 때만 구름 속에서 번쩍인다. 눈이 아프지 않게 한 번에 두 번만 깜박이고 밝기도 낮게 둔다.
+func storm(delta: float) -> void:
+	if bolt>=0.:
+		bolt += delta
+		flash(bolt_power*flicker(bolt))
+		if bolt>1.:
+			bolt = -1.
+			flash(0.)
+	if not bolts or not BOLTS.has(index) or step<1. or town.weather.pour<.55:
+		return
+	next_bolt -= delta
+	if next_bolt<=0.:
+		next_bolt = randf_range(BOLTS[index][0],BOLTS[index][1])
+		strike(randf_range(900.,5200.),randf()*360.)
+
+## 번개 하나를 친다. far 는 거리(m), way 는 방위(도)
+func strike(far: float,way: float) -> void:
+	bolt = 0.
+	bolt_power = clampf(1.15-far/6000.,.25,1.)
+	var out := toward(9.,way)
+	(town.camera.environment.sky.sky_material as ShaderMaterial).set_shader_parameter("bolt_at",out)
+	struck.emit(town.camera.global_position+out*far,far,bolt_power)
+
+static func flicker(t: float) -> float:
+	return .6*exp(-t*16.)+(exp(-(t-.34)*7.) if t>.34 else 0.)
+
+func flash(bright: float) -> void:
+	var env: Environment = town.camera.environment
+	(env.sky.sky_material as ShaderMaterial).set_shader_parameter("bolt",bright)
+	env.ambient_light_energy = state.sky_power*(1.+.55*bright)
 
 ## 어두워 불을 켜는 시각에는 실내도 밤이나 새벽의 빛을 쓴다.
 func indoors() -> int:
