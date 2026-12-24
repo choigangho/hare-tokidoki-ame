@@ -188,6 +188,7 @@ func run() -> void:
 		check_mid_goods()
 		check_east_goods()
 		check_rear_goods()
+		check_bridge_goods()
 		check_ridge_goods()
 		check_shop_backs()
 		# [구역 E02]
@@ -2275,6 +2276,25 @@ func check_rear_goods() -> void:
 		if failed:
 			return
 	print("[town] 뒷골목 어귀 물건 앞 두 줄 왕복 통과")
+
+# 육교 아래 큰길 양쪽 보도. 정류장·벤치·기댄 팻말 앞과 난간 안쪽 표지·자전거·노란 막대 옆을 오간다.
+func check_bridge_goods() -> void:
+	var walker := town.walker
+	for p: Vector3 in town.get_node("BridgeGoods").feet:
+		walker.foot_y = p.y
+		if not walker.near_obstacle(Vector2(p.x,p.z)):
+			push_error("[town] 육교 둘레 물건 충돌 누락 "+str(p))
+			failed = true
+			return
+	for run: Array in [[Vector2(233.4,-81.9),Vector2(236.6,-83.3),Vector2(241.9,-87.1),Vector2(247.5,-92.9),Vector2(253.2,-97.0),Vector2(257.2,-98.7),Vector2(262.0,-101.9)],
+			[Vector2(252.9,-82.0),Vector2(257.6,-86.0),Vector2(261.6,-86.9),Vector2(264.6,-89.2),Vector2(270.4,-91.8),Vector2(277.2,-95.4),Vector2(282.6,-98.6)]]:
+		var route := PackedVector3Array()
+		for at: Vector2 in run:
+			route.append(Vector3(at.x,walker.height_at(at),at.y))
+		lookout_round_trip(route)
+		if failed:
+			return
+	print("[town] 육교 둘레 양쪽 보도 왕복 통과")
 
 # 큰길에서 보이는 찻집과 흰 3층집 뒷벽 앞 보도. 화분을 놓은 뒤에도 두 줄로 오갈 수 있어야 한다.
 func check_shop_backs() -> void:

@@ -977,6 +977,12 @@ func _ready() -> void:
 				add_child(rail_bank)
 				rail_bank.build(walker.fence,walker.height_at,village.surface_texture("Concrete048"))
 				walker.bridge = bridge
+				# [구역 E01] 육교·선로 둑·전차선 기둥이 모두 선 뒤라야 놓을 수 있다.
+				var bridge_goods := preload("res://world/districts/east/BridgeGoods.gd").new()
+				bridge_goods.name = "BridgeGoods"
+				add_child(bridge_goods)
+				bridge_goods.build_bridge(world,bridge,supports.station_posts,walker.height_at)
+				walker.lamp_posts.append_array(bridge_goods.feet)
 		# 전선과 난간이 모두 놓인 뒤에 새가 앉을 자리를 고른다.
 		var wires: Array[Array] = []
 		for child in get_children():

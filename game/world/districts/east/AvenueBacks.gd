@@ -27,7 +27,6 @@ func build(world: Dictionary,village: Node3D,height: Callable) -> void:
 	wall = Transform3D.IDENTITY
 	for run: Array in RAILS:
 		railing(run[0],run[1],height)
-	pole(93.7,height)
 	anchors(height)
 	speed_mark(105.5,height)
 	close("AvenueRail_")
@@ -136,19 +135,7 @@ func brown_house(house: Dictionary) -> void:
 	for x: float in [.20,w-.18]:
 		b(x,7.6,.16,.36,8.8,.16,"9f8b83")
 	b(w-.04,5.9,.26,.09,11.6,.09,"54433b")
-	b(5.66,1.30,.26,.24,.34,.16,"5a5c57")
-	# 깃발 광고는 글자 없이 색만 둔다.
-	b(w-1.0,1.30,.95,.05,2.5,.05,"d8d5cc")
-	b(w-1.30,1.55,.95,.56,1.75,.02,"d2889c")
-	cooler(1.30,5.75,.33)
 	close("BrownBack_")
-	# 차고 앞에 비스듬히 선 노란 보호 막대
-	var tubes := {}
-	for x: float in [-.55,.45]:
-		var foot := wall*Vector3(x,.12,2.55)
-		tube(tubes,foot+Vector3.UP*.72,.075,1.6,"d8a81f",.24)
-		feet.append(foot)
-	finish_tubes(tubes,14)
 
 # 베이지 집: 긴 뒷벽과 지붕이 한 단 높은 차고. 초록 글자는 지어낸 찻집 이름 小瀬茶舗다.
 func tea_back(house: Dictionary,neighbor: Dictionary) -> void:
@@ -393,50 +380,3 @@ func railing(from: float,to: float,height: Callable) -> void:
 			for s in steps+1:
 				feet.append(prev.lerp(p,float(s)/steps))
 		prev = p
-
-# N230의 전봇대. 노랑·검정 띠는 있고 번호판과 광고는 뺐다. 전선은 아직 없다.
-func pole(t: float,height: Callable) -> void:
-	var avenue := get_parent().get_node("Avenue") as HareAvenue
-	var k := floori(t)
-	var q := avenue.lane(k,-2).lerp(avenue.lane(k+1,-2),t-k)
-	var y: float = height.call(Vector2(q.x,q.z))
-	var p := Vector3(q.x,y if is_finite(y) else q.y,q.z)
-	var masts := {}
-	tube(masts,p+Vector3.UP*4.6,.17,9.2,"8f928f")
-	tube(masts,p+Vector3.UP*1.05,.178,.66,"25262a")
-	for i in 8:
-		var turn := Basis(Vector3.UP,TAU*i/8.)
-		piece(p+Vector3.UP*1.05+turn*Vector3(0,0,.178),Vector3(.045,.56,.012),"d59a2c",turn)
-	for h: float in [2.6,5.4,7.6]:
-		tube(masts,p+Vector3.UP*h,.182,.06,"6f726f")
-	finish_tubes(masts,16)
-	# 차가 오는 동쪽을 보는 주차 금지·보행자 표지와 노란 현수막(N215 H225). 현수막 글은 지어냈다.
-	var east := (avenue.lane(k+1,-2)-avenue.lane(k,-2)).normalized()
-	if east.x<0.:
-		east = -east
-	east = Vector3(east.x,0,east.z).normalized()
-	wall = Transform3D(Basis(Vector3.UP.cross(east),Vector3.UP,east),p)
-	var road := signf((avenue.sides[k] as Vector3).dot(wall.basis.x))
-	b(-road*.12,3.35,.20,.36,1.9,.012,"dfb52e")
-	for i in 4:
-		block("交通安全"[i],-road*.12,4.01-i*.44,.212,.27,"a8322b",3)
-	for h: float in [2.42,4.28]:
-		b(-road*.06,h,.19,.46,.03,.03,"6f726f")
-	const RED := "a8262c"
-	const BLUE := "234f96"
-	for h: float in [3.55,2.90]:
-		disc(Vector3(road*.44,h,.17),.30,.02,"8d908f")
-		b(road*.20,h,.14,.40,.04,.04,"6f726f")
-	disc(Vector3(road*.44,3.55,.186),.298,.012,RED)
-	disc(Vector3(road*.44,3.55,.194),.235,.010,BLUE)
-	bar(Vector3(road*.44-.17,3.72,.202),Vector3(road*.44+.17,3.38,.202),.05,RED)
-	disc(Vector3(road*.44,2.90,.186),.298,.012,"e8e8e4")
-	disc(Vector3(road*.44,2.90,.194),.275,.010,BLUE)
-	walker(Vector3(road*.44-.08,2.90,.202),.34)
-	walker(Vector3(road*.44+.10,2.86,.202),.24)
-	# 길 쪽에 붙은 번호표
-	for h: float in [3.5,3.12]:
-		b(road*.176,h,0.,.012,.32,.09,"dfe1dc")
-	wall = Transform3D.IDENTITY
-	for s in 3:
-		feet.append(p)
