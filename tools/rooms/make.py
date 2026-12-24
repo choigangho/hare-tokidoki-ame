@@ -50,7 +50,7 @@ def packed(a,top):
     return v.round().clip(0,255).astype('u1')
 
 
-def trace(room,lamps,sun,samples,passes):
+def trace(room,lamps,sun,samples,passes,lift=1.):
     folder = Path(tempfile.mkdtemp()); lib = folder/'light.so'
     subprocess.run(['cc','-O3','-march=native','-ffast-math','-shared','-fPIC','-o',lib,HERE/'light.c','-lm','-lpthread'],check=True)
     code = ctypes.CDLL(str(lib))
@@ -76,7 +76,9 @@ def trace(room,lamps,sun,samples,passes):
     bounce = out-base
     for c in room.charts:
         if min(c['w'],c['h'])>=5: at = np.s_[c['y']:c['y']+c['h'],c['x']:c['x']+c['w']]; calm(bounce[at],sound[at])
-    return base+bounce
+    # 어두운 방에 눈이 익은 만큼 볕 말고는 밝힌다. 바로 온 낮빛은 덜 밝혀 창가가 타지 않는다.
+    base[...,:3] *= lift**.5
+    return base+bounce*np.array([lift]*9+[1.]*4,'f4')
 
 
 def main():
@@ -87,7 +89,7 @@ def main():
     pics,at = art.atlas(); pics.save(path('_art.jpg'),quality=90,subsampling=0)
     room = kit.Room(); lamps,facts = plan.build(room,at); room.pack()
     room.write(path('.glb'))
-    out = trace(room,lamps,plan.SUN,64 if opts.quick else opts.samples,3 if opts.quick else 6)
+    out = trace(room,lamps,plan.SUN,64 if opts.quick else opts.samples,3 if opts.quick else 6,getattr(plan,'LIFT',1.))
     out[...,6:9] *= getattr(plan,'HAZE',1.)
     # 낮빛·등·안전등은 로그로, 해는 제곱근으로 담는다. range 는 그림마다 가장 밝은 값이다.
     tops = {}

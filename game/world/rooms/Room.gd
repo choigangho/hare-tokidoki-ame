@@ -14,6 +14,7 @@ const LOOKS := {
 	chalk=[8,.10,.4],pic=[8,.10,.3],cork=[10,0.,0.],felt=[9,0.,0.],card=[0,0.,0.],paper=[0,0.,0.],
 	cloth=[9,0.,0.],cloth2=[9,0.,0.],burlap=[17,0.,0.],
 	bar=[22,.62,.17],canvas=[21,0.,0.],carton=[18,0.,0.],iron=[19,1.,.22],enamel=[20,1.1,.12],ashlar=[25,.05,.4],ember=[23,0.,0.],fire=[24,0.,0.],bean=[0,.55,.30],leaf=[0,.35,.3],leather=[10,.5,.25],lens=[0,2.5,.02],gloss=[0,1.1,.06],
+	tatami=[26,.10,.45],shoji=[27,0.,0.],
 	water=[0,2.2,.02],rock=[13,.12,.35],globe=[14,.8,.08],terrazzo=[11,.7,.12],tile=[12,1.0,.05],soap=[0,.6,.2],vinyl=[0,1.2,.08],
 }
 # 맑음, 흐림, 비, 여우비, 저녁: 낮빛 세기와 색, 해 세기와 색, 형광등, 유리의 물기
@@ -252,7 +253,8 @@ func refresh() -> void:
 		beam.shine(Vector3(sun_color.r,sun_color.g,sun_color.b)*GAIN*smoothstep(.4,.9,float(a[2])))
 	for mat in steams:
 		mat.set_shader_parameter("light",(Vector3(day_color.r,day_color.g,day_color.b)*.10+Vector3(sun_color.r,sun_color.g,sun_color.b)*.06+Vector3(.12,.10,.07)*float(lights))*GAIN)
-	put("gain",GAIN)
+	# 등 없는 방에서는 해가 가린 낮에 눈이 어둠에 익은 만큼 밝힌다. 밤은 그대로 둔다.
+	put("gain",GAIN*lerpf(1.,facts.get("adapt",1.),(1.-smoothstep(0.,.8,float(a[2])))*smoothstep(.2,.4,float(a[0]))))
 	for i in 3:
 		if not glows.has("tube%d" % i):
 			continue
