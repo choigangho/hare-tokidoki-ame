@@ -1,14 +1,14 @@
 shader_type spatial;
 // 유리문 안으로 들여다보이는 가게. 얇은 판 한 장에서 시선을 안쪽 상자들과 맞대어 깊이를 만든다.
 // 판의 UV 는 미터(왼쪽 아래가 0). 상자는 방 좌표(x 오른쪽, y 위, z 안쪽)로 준다.
-const int MOST = 40;
+const int MOST = 48;
 uniform vec3 room = vec3(2.8,2.6,6.);
 uniform int count = 0;
 uniform vec3 low[MOST];
 uniform vec3 high[MOST];
 uniform vec3 paint[MOST] : source_color;
-uniform vec3 wall_tint : source_color = vec3(.86,.83,.76);
-uniform vec3 floor_tint : source_color = vec3(.43,.41,.37);
+uniform vec3 wall_tint : source_color = vec3(.90,.80,.63);
+uniform vec3 floor_tint : source_color = vec3(.42,.36,.29);
 uniform float glow = .85;
 varying vec3 eye;
 varying vec3 at;
@@ -62,6 +62,8 @@ void fragment() {
 			lit *= .78+.22*smoothstep(0.,.5,hit.y);
 		}
 	}
+	// 전등빛이 조리대와 상 위에 고인다.
+	lit *= .84+.30*smoothstep(2.6,.6,distance(hit.xy,vec2(room.x*.5,1.7)));
 	lit *= mix(1.,.80,clamp(hit.z/room.z,0.,1.));
 	col *= lit;
 	ALBEDO = col*.35;

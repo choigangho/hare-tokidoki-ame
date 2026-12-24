@@ -41,8 +41,9 @@ static func skin(village: Node3D,key: String,gain: float,metres: float,bump: flo
 	skins[name] = mat
 	return mat
 
+# form은 aged>0 일 때만 본다. laid: 막돌 대신 줄지어 맞물린 네모돌로 쌓고 값은 줄의 기울기(도)다. plain: 밝은 화강암을 섞지 않는다. fade·from: 앞쪽 돌빛을 from에서 tones로 바꿔 간다.
 # feet와 tops는 같은 수의 점이다. 앞면은 진행 방향의 side 쪽(1이면 오른쪽)을 본다.
-static func wall(parent: Node3D,village: Node3D,feet: Array,tops: Array,side: float,size:=.42,tones: Array=WARM,label:="StoneFace",seed_value:=172,dome:=0.,aged:=0.) -> void:
+static func wall(parent: Node3D,village: Node3D,feet: Array,tops: Array,side: float,size:=.42,tones: Array=WARM,label:="StoneFace",seed_value:=172,dome:=0.,aged:=0.,form:={}) -> void:
 	var run := [0.]
 	for i in range(1,feet.size()):
 		run.append(run[-1]+Vector2(feet[i].x-feet[i-1].x,feet[i].z-feet[i-1].z).length())
@@ -79,8 +80,18 @@ static func wall(parent: Node3D,village: Node3D,feet: Array,tops: Array,side: fl
 		low_y = minf(low_y,p.y)
 		high_y = maxf(high_y,p.y)
 	if aged>0.:
-		for part: PackedVector2Array in cobbles(region,size,rng):
-			old_stone(stones,part,spot,side,size,tones,rng,feet,tops,run)
+		var parts := []
+		if form.has("laid"):
+			laid(stones,region,Vector2(low_y,high_y),run[-1],spot,side,size,tones,rng,seed_value,dome,form.laid,parts)
+		else:
+			parts = cobbles(region,size,rng)
+		for part: PackedVector2Array in parts:
+			var mine := tones
+			if form.has("fade"):
+				# 시작 쪽은 form.from의 빛깔, fade(m)를 지나면 tones의 빛깔이다. 사이에서는 섞인다.
+				if rng.randf()>smoothstep(.0,form.fade,part[0].x):
+					mine = form.from
+			old_stone(stones,part,spot,side,size,mine,rng,feet,tops,run,not form.has("plain"))
 	else:
 		laid(stones,region,Vector2(low_y,high_y),run[-1],spot,side,size,tones,rng,seed_value,dome)
 	stones.generate_normals()
@@ -119,10 +130,10 @@ static func wall(parent: Node3D,village: Node3D,feet: Array,tops: Array,side: fl
 	parent.add_child(fill)
 
 # 네모난 돌을 벽돌처럼 반 칸씩 어긋나게 놓은 뒤 통째로 기울이고, 만나는 점을 함께 흔들어 틈 없이 맞물린다.
-static func laid(stones: SurfaceTool,region: PackedVector2Array,span_y: Vector2,wide: float,spot: Callable,side: float,size: float,tones: Array,rng: RandomNumberGenerator,seed_value: int,dome: float) -> void:
+static func laid(stones: SurfaceTool,region: PackedVector2Array,span_y: Vector2,wide: float,spot: Callable,side: float,size: float,tones: Array,rng: RandomNumberGenerator,seed_value: int,dome: float,slope:=-39.,into=null) -> void:
 	var low_y := span_y.x
 	var high_y := span_y.y
-	var turn := deg_to_rad(-39.)
+	var turn := deg_to_rad(slope)
 	var middle := Vector2(wide*.5,(low_y+high_y)*.5)
 	var reach := Vector2(wide,high_y-low_y).length()*.5+size*2.
 	var drift := FastNoiseLite.new()
@@ -157,7 +168,10 @@ static func laid(stones: SurfaceTool,region: PackedVector2Array,span_y: Vector2,
 					cell.append(place.call(Vector2(above[k],lines[j+1])))
 			cell.append(place.call(Vector2(x0,lines[j+1])))
 			for part: PackedVector2Array in Geometry2D.intersect_polygons(cell,region):
-				stone(stones,part,spot,side,size,tones,rng,dome)
+				if into!=null:
+					into.append(part)
+				else:
+					stone(stones,part,spot,side,size,tones,rng,dome)
 
 # 크기가 제각각인 막돌의 자리. 아래에는 큰 돌, 위에는 잔돌이 온다(N154·N136).
 # 씨앗 점을 서로 겹치지 않게 뿌리고 이웃과의 가운데 선으로 자른다. 비스듬한 방향으로 조금 길쭉하다.
@@ -227,7 +241,7 @@ static func trim(cell: PackedVector2Array,at: Vector2,away: Vector2) -> PackedVe
 
 # 비바람에 닳은 막돌 하나. 귀퉁이가 무디고 앞면이 울퉁불퉁하다.
 # UV는 벽을 펼친 자리(m), UV2는 벽 아래에서 위까지(0~1)와 돌마다 다른 값이다.
-static func old_stone(st: SurfaceTool,cell: PackedVector2Array,spot: Callable,side: float,size: float,tones: Array,rng: RandomNumberGenerator,feet: Array,tops: Array,run: Array) -> void:
+static func old_stone(st: SurfaceTool,cell: PackedVector2Array,spot: Callable,side: float,size: float,tones: Array,rng: RandomNumberGenerator,feet: Array,tops: Array,run: Array,mixed:=true) -> void:
 	var center := Vector2.ZERO
 	var area := 0.
 	for i in cell.size():
@@ -256,7 +270,7 @@ static func old_stone(st: SurfaceTool,cell: PackedVector2Array,spot: Callable,si
 	# 밝은 화강암은 아래쪽에 몇 개씩 모여 있다(N136 h270).
 	var pale := sin(center.x*.83+run[-1]*1.7)*sin(center.x*.31+center.y*1.9+.8)
 	var share := clampf((center.y-feet[0].y)/maxf(tops[0].y-feet[0].y,.5),0.,1.)
-	if pale>.30 and share<.62 and rng.randf()<.75:
+	if mixed and pale>.30 and share<.62 and rng.randf()<.75:
 		tone = tone.lerp(Color("98989a"),rng.randf_range(.35,.72))
 	var tilt := Vector2(rng.randf_range(-.10,.10),rng.randf_range(-.10,.10))
 	var bulge := rng.randf_range(.016,.042)

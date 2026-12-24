@@ -239,17 +239,39 @@ func stair_cover() -> void:
 	const Z := -8.7
 	const NEAR := Vector2(NORTH-.05,6.2)
 	const FAR := Vector2(-7.9,5.55)
-	var brown := "4a3d33"
-	for i in 6:
-		var at := lerpf(A,Z,i/5.)
-		bar(Vector3(at,NEAR.y,NEAR.x),Vector3(at,FAR.y,FAR.x),.07,brown)
+	var brown := "352b26"
+	var pale := "9b8152"
+	var run := Z-A
+	# 골이 흐르는 쪽의 굵은 보 셋. 한쪽에 누런 각목이 덧붙어 있다.
+	for t: float in [.0,.31,.66,1.]:
+		var at := lerpf(A+.05,Z-.05,t)
+		bar(Vector3(at,NEAR.y-.06,NEAR.x),Vector3(at,FAR.y-.06,FAR.x),.12,brown)
+		if t>0. and t<1.:
+			bar(Vector3(at+.10,NEAR.y+.005,NEAR.x),Vector3(at+.10,FAR.y+.005,FAR.x),.06,pale)
+	for t: float in [.155,.48,.83]:
+		var at := lerpf(A,Z,t)
+		bar(Vector3(at,NEAR.y+.01,NEAR.x),Vector3(at,FAR.y+.01,FAR.x),.055,pale)
 	for k in 6:
 		var p := NEAR.lerp(FAR,k/5.)
-		b((A+Z)*.5,p.y,p.x,Z-A,.05,.05,brown)
+		b((A+Z)*.5,p.y-.02,p.x,run,.065,.055,brown)
+	# 칸마다 엇갈린 가는 쇠줄
+	for pair: Array in [[0.,.31],[.31,.66],[.66,1.]]:
+		for turned: bool in [false,true]:
+			var a := lerpf(A+.05,Z-.05,pair[1] if turned else pair[0])
+			var c := lerpf(A+.05,Z-.05,pair[0] if turned else pair[1])
+			var p := NEAR.lerp(FAR,.04)
+			var q := NEAR.lerp(FAR,.96)
+			bar(Vector3(a,p.y-.10,p.x),Vector3(c,q.y-.10,q.x),.012,"1f1c1a")
+	# 낮은 끝의 물받이와 앞끝 함석 띠
+	b((A+Z)*.5,FAR.y-.05,FAR.x-.09,run+.1,.10,.11,"5b5148")
+	b((A+Z)*.5,NEAR.y+.13,NEAR.x-.02,run,.14,.05,"5a4a3f")
 	close("StairCover_")
-	var tin := glass_material(Color(.80,.81,.76,.86),.22)
-	sheet(NEAR+Vector2(0,.06),FAR+Vector2(0,.06),(A+Z)*.5,Z-A,tin,"StairCoverSheet",false)
-	sheet(NEAR+Vector2(0,.06),FAR+Vector2(0,.06),(A+Z)*.5,Z-A,tin,"StairCoverSheet",true)
+	var tin := ShaderMaterial.new()
+	tin.shader = preload("res://shaders/RibRoof.gdshader")
+	tin.set_shader_parameter("size",Vector2(run,NEAR.distance_to(FAR)))
+	tin.set_shader_parameter("grain",grain)
+	sheet(NEAR+Vector2(0,.06),FAR+Vector2(0,.06),(A+Z)*.5,run,tin,"StairCoverSheet",false)
+	sheet(NEAR+Vector2(0,.06),FAR+Vector2(0,.06),(A+Z)*.5,run,tin,"StairCoverSheet",true)
 
 func glass_material(tint: Color,glow: float) -> StandardMaterial3D:
 	var glass := StandardMaterial3D.new()
@@ -348,7 +370,8 @@ func columns(height: Callable) -> void:
 	var tubes := {}
 	var spots := []
 	for s: float in SOUTH_POSTS:
-		spots.append(Vector3(s,0,SOUTH))
+		# 찻집 어귀의 기둥은 흰 벽기둥보다 길 쪽에 선다(N269 H180).
+		spots.append(Vector3(s,0,SOUTH-(.52 if is_equal_approx(s,8.7) else 0.)))
 	for s: float in NORTH_POSTS:
 		spots.append(Vector3(s,0,NORTH-.05))
 	for spot: Vector3 in spots:
@@ -359,7 +382,7 @@ func columns(height: Callable) -> void:
 			continue
 		p.y = y
 		feet.append(p)
-		column(tubes,p,saved.origin.y+EAVE-y,saved.basis.z*(-1. if spot.z>0 else 1.))
+		column(tubes,p,saved.origin.y+maxf(EAVE,roof_at(spot.z)-.04)-y,saved.basis.z*(-1. if spot.z>0 else 1.))
 	wall = Transform3D.IDENTITY
 	finish_tubes(tubes,12)
 	close("ArcadePosts_")
