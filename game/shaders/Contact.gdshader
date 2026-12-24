@@ -31,6 +31,21 @@ float rain_chance(vec2 p) {
 	return fract((q.x+q.y)*q.z);
 }
 
+float mist_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f*f*(3.-2.*f);
+	return mix(mix(rain_chance(i),rain_chance(i+vec2(1.,0.)),f.x),mix(rain_chance(i+vec2(0.,1.)),rain_chance(i+1.),f.x),f.y);
+}
+
+// 바람이 바닥의 물보라를 훑고 가며 길게 끄는 결. 결은 바람 쪽으로 늘어나고 바람만큼 빠르게 흐른다.
+float swept(vec2 at) {
+	vec2 q = (at-wx_run.xy)*1.35;
+	vec2 along = wx_wind.xy*.95;
+	float n = mist_noise(q)+mist_noise(q+along)+mist_noise(q+along*2.)+mist_noise(q+along*3.);
+	return smoothstep(.32,.72,n*.25);
+}
+
 // 눈에서 far 만큼 떨어진 원통 위의 빗줄기. look 은 바라보는 쪽.
 float rain_sheet(vec3 look,vec3 eye,float far,float z_m,float pixel) {
 	float flat_len = length(look.xz);
@@ -135,7 +150,8 @@ void fragment(){
 			shade *= .55;
 		}
 	}
-	ALBEDO = vec3(.009,.018,.038);
+	// 그늘 빛깔. 트인 곳의 푸른 기가 지붕 밑에서는 어색해 조금 눌렀다.
+	ALBEDO = vec3(.013,.016,.021);
 	float contact = min(.52,shade*.175)*(1.-smoothstep(13.,28.,z));
 	if (wide_shade>0. && z<45.) {
 		float dim = enclosed(SCREEN_UV,unpack_z,vec2(INV_PROJECTION_MATRIX[0].x,INV_PROJECTION_MATRIX[1].y),1./VIEWPORT_SIZE,FRAGCOORD.xy);
@@ -183,11 +199,16 @@ void fragment(){
 		vec3 look = mat3(INV_VIEW_MATRIX)*normalize(ray);
 		// 비를 바로 맞는 면 위 40cm 를 눈길이 비스듬히 지날수록 짙다.
 		vec2 grain = vec2(fract(52.98*fract(dot(FRAGCOORD.xy,vec2(.0671,.00584)))),fract(31.7*fract(dot(FRAGCOORD.yx,vec2(.0713,.00943)))))-.5;
-		float ground = textureLod(finish_cover,(world.xz-look.xz*.3+grain*.22-finish_area.xy)*finish_area.z,0.).r-16.;
+		// 처마 밑 벽이 지붕으로 읽히지 않게 두 곳을 보고 낮은 쪽을 바닥으로 친다.
+		vec2 near_at = world.xz+grain*.22-finish_area.xy;
+		float ground = min(textureLod(finish_cover,(near_at-look.xz*.3)*finish_area.z,0.).r,textureLod(finish_cover,(near_at-look.xz*.85)*finish_area.z,0.).r)-16.;
 		float high = world.y-ground;
-		float layer = .4*(1.-smoothstep(0.,.4,high))*smoothstep(-.35,-.05,high);
-		float gust = clamp(.75+.55*gust_fine(world.xz,2.3),.15,1.7);
-		float mist = .34*spray*(1.-exp(-.9*layer*gust/max(abs(look.y),.035)))*smoothstep(2.,7.,range_m);
+		// 바람이 셀수록 물보라가 높이 뜨고 결이 뚜렷해진다.
+		float blown = smoothstep(3.,11.,wind_speed(world));
+		float deep = mix(.4,.85,blown);
+		float layer = deep*(1.-smoothstep(0.,deep,high))*smoothstep(-.35,-.05,high);
+		float gust = clamp(.75+.45*gust_fine(world.xz,2.3),.2,1.6)*mix(1.,.35+2.1*swept(world.xz),.35+.65*blown);
+		float mist = mix(.34,.52,blown)*spray*(1.-exp(-.9*layer*gust/max(abs(look.y),.035)))*smoothstep(2.,7.,range_m);
 		float both = 1.-(1.-ALPHA)*(1.-mist);
 		ALBEDO = (ALBEDO*ALPHA*(1.-mist)+curtain_tint*mist)/max(both,.001);
 		ALPHA = both;
@@ -195,7 +216,20 @@ void fragment(){
 	if (haze>0. && z<1500.) {
 		// 멀수록, 눈높이보다 낮을수록 짙다. 가까운 바닥은 흐려지지 않는다.
 		float low = exp(-clamp((world.y-CAMERA_POSITION_WORLD.y+1.)*.07,-.12,4.));
-		float mist = haze*(1.-exp(-max(range_m-6.,0.)/haze_reach))*low;
+		// 지붕 밑을 지나는 거리는 덜 흐리다. 눈길을 여덟 번 짚어 트인 몫을 센다.
+		float outside = 1.;
+		if (finish_area.z>0.) {
+			vec3 reach_to = world-CAMERA_POSITION_WORLD;
+			reach_to *= min(1.,110./range_m);
+			float jitter = fract(52.98*fract(dot(FRAGCOORD.xy,vec2(.0671,.00584))));
+			float open_steps = 0.;
+			for (int i=0;i<8;i++) {
+				vec3 q = CAMERA_POSITION_WORLD+reach_to*(float(i)+jitter)/8.;
+				open_steps += step(textureLod(finish_cover,(q.xz-finish_area.xy)*finish_area.z,0.).r-16.,q.y+.4);
+			}
+			outside = mix(.16,1.,open_steps/8.);
+		}
+		float mist = haze*(1.-exp(-max(range_m-6.,0.)*outside/haze_reach))*low;
 		mist = min(mist,haze_most);
 		// 그늘 위에 안개를 겹친 결과를 한 번에 섞는다.
 		float both = 1.-(1.-ALPHA)*(1.-mist);

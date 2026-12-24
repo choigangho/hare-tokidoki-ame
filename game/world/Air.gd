@@ -85,7 +85,14 @@ func show_part(part: String,on: bool) -> void:
 			var dusk := on and weather==4
 			for mat in windows:
 				mat.set_shader_parameter("lamp",LAMP[weather] if on else 0.)
-			env.glow_enabled = dusk
+			env.glow_enabled = on
+			if on and not dusk:
+				# 천창과 형광등처럼 눈부신 것만 살짝 번진다.
+				env.glow_intensity = .5
+				env.glow_strength = 1.
+				env.glow_bloom = 0.
+				env.glow_hdr_threshold = 1.05
+				env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 			if on and weather==2 and not glow:
 				glow = reflections()
 			if glow:
