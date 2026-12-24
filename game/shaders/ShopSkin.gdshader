@@ -117,8 +117,39 @@ void fragment() {
 		NORMAL_MAP = vec3(.5,.5+clamp((deep-side)*.9,-.30,.30)*show,1.);
 		NORMAL_MAP_DEPTH = 1.;
 		col *= mix(1.,deep,.30*show)*mix(1.,broad,.75)*mix(1.,streak,.30)*mix(1.,thin,.12);
+		// 윗널이 드리운 그늘과 닳아서 밝은 아랫단. 널 한 장은 18 cm다.
+		float s = fract(q.y/.180)*.180;
+		float seen = clamp(1.6-fwidth(q.y)*28.,0.,1.);
+		float under = smoothstep(.115,.180,s);
+		col *= mix(1.,(1.-.55*under*under)*(1.+.22*(1.-smoothstep(.006,.022,s))),seen);
 		rough = .62;
 		shine = .4;
+	} else if (kind==11) {
+		// 가는 골이 9.35 cm마다 선 함석. 골 옆은 그늘지고 판 가운데는 살짝 부풀어 밝다.
+		const float PITCH = .0935;
+		float px = max(fwidth(UV2.x),.0004);
+		float seen = clamp(1.7-px*2.4/PITCH,0.,1.);
+		float s = fract(UV2.x/PITCH);
+		float bow = sin(3.14159*clamp((s-.20)/.80,0.,1.));
+		float shadow = exp(-max(s-.19,0.)*9.)*step(.19,s);
+		col *= mix(1.,(.80+.30*bow)*(1.-.34*shadow),seen);
+		if (seed>0.) {
+			float near = abs(s-.10)*PITCH;
+			col *= 1.-.30*mix(.12,1.-smoothstep(.007-px*.5,.007+px*.5,near),seen);
+		} else {
+			NORMAL = normalize(NORMAL+TANGENT*cos(3.14159*clamp((s-.20)/.80,0.,1.))*-.16*step(.20,s)*seen);
+		}
+		// 이음과 못에서 세로로 번진 녹물. 골을 넘지 못해 칸마다 길이가 다르다.
+		float cell = floor(UV2.x/PITCH);
+		float flow = blot(vec2(cell*1.7+.35*s,UV2.y*.55+hashed(vec2(cell,3.))*9.));
+		float wide = blot(vec2(UV2.x*.9,UV2.y*.5)+13.);
+		float bleed = smoothstep(.45,.95,flow*.62+wide*.52+.18*(thin-1.));
+		vec3 ochre = pow(vec3(.120,.066,.032),vec3(OUTPUT_IS_SRGB ? 1./2.2 : 1.));
+		col = mix(col,ochre*(.75+.35*fine),bleed*.24);
+		col *= mix(1.,fine,.26)*mix(1.,broad,.55)*mix(1.,streak,.30);
+		rough = .66+.18*bleed;
+		shine = .4;
+		metal = .06*(1.-bleed);
 	} else if (kind==10) {
 		// 콩알만 한 알갱이가 돋은 뿜칠. 빗물이 스민 자리가 세로로 어둡게 번진다.
 		float show = clamp(1.5-fwidth(q.y)*90.,0.,1.);

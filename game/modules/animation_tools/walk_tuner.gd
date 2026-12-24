@@ -38,11 +38,13 @@ func _ready() -> void:
 	gm.albedo_color = Color(0.55, 0.55, 0.53)
 	g.material_override = gm
 	add_child(g)
-	var ual: AnimationLibrary = load("res://modules/story/anim/ual.res")
-	base = ual.get_animation(&"Mx_Walk")
+	var ual := MoveLibrary.open()
+	# 로컬 Mixamo 동작이 없으면 UAL 걸음을 다듬는다.
+	var walk := &"Mx_Walk" if ual.has_animation(&"Mx_Walk") else &"Walk_Loop_F"
+	base = ual.get_animation(walk)
 	orig = _figure(Vector3(-0.0, 0, -0.7), "원래", ual)
 	tuned = _figure(Vector3(0.0, 0, 0.7), "다듬은 걸음", null)
-	orig.play(&"ual/Mx_Walk")
+	orig.play(StringName("ual/" + walk))
 	_rebuild()
 	cam = Camera3D.new()
 	cam.fov = 32

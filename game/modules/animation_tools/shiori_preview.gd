@@ -47,7 +47,7 @@ func _ready() -> void:
 	ap = AnimationPlayer.new()
 	model.add_child(ap)
 	ap.root_node = ap.get_path_to(model)
-	ap.add_animation_library(&"ual", load("res://modules/story/anim/ual.res"))
+	ap.add_animation_library(&"ual", MoveLibrary.open())
 	cam = Camera3D.new()
 	cam.fov = 35
 	add_child(cam)

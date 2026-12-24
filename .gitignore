@@ -9,3 +9,5 @@ __pycache__/
 # 본편 지도는 game/generated/.gitignore에서 관리한다.
 # Fab 표준 라이선스는 에셋 재배포를 금지한다. 맥에서만 복사해 쓴다.
 /game/assets/fab/
+# Mixamo 동작은 게임에 넣어 쓸 수 있지만 파일 재배포가 금지다. 원본과 변환본(moves.res)을 로컬에만 둔다.
+/game/modules/story/anim/mixamo/
