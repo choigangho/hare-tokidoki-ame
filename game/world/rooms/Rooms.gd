@@ -105,7 +105,7 @@ func load_room(key: String) -> bool:
 		room = null
 		return false
 	place = key
-	room.set_air(town.air_index)
+	room.set_air(town.sky.indoors())
 	# 화면 전체에 씌우는 그늘 판은 실내의 구운 빛을 다시 어둡게 한다.
 	outside_mask = town.camera.cull_mask
 	town.camera.cull_mask &= ~HareCover.SCREEN
@@ -291,6 +291,6 @@ func use() -> bool:
 func _process(_delta: float) -> void:
 	if not room:
 		return
-	if room.air!=town.air_index:
-		room.set_air(town.air_index)
+	if room.air!=town.sky.indoors():
+		room.set_air(town.sky.indoors())
 	room.look_from(town.camera.global_position)
