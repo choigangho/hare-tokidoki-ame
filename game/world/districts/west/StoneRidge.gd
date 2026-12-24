@@ -85,6 +85,9 @@ func way_paving() -> void:
 	var level := func(p: Vector2) -> float: return way_level(p)
 	var pale := floor_skin(Color(.88,.88,.85))
 	sheet(floor_cells(WAY_IN.slice(0,5),WAY_OUT.slice(0,5),level),pale,"StoneWay")
+	# 서쪽 옛 길과 맞닿는 틈은 두 바닥 밑으로 겹쳐 깔아 메운다.
+	var seam := func(p: Vector2) -> float: return lerpf(88.44,88.655,clampf((p.x-lerpf(55.2,55.7,clampf((228.95-p.y)/3.35,0.,1.)))/.85,0.,1.))
+	sheet(floor_cells([Vector2(55.1,229.4),Vector2(55.95,229.4)],[Vector2(55.7,225.5),Vector2(56.55,225.5)],seam,false),floor_skin(Color(.74,.72,.68)),"StoneSeam")
 	sheet(floor_cells(WAY_IN.slice(4),WAY_OUT.slice(4),level),floor_skin(Color(.70,.71,.70)),"StoneApron")
 	# 오르막 첫 단과 빈터 사이의 세모난 자리
 	sheet(floor_cells([Vector2(72.25,235.6),Vector2(72.25,235.6)],[Vector2(76.25,236.6),Vector2(75.75,237.4)],level,false),floor_skin(Color(.70,.71,.70)),"StoneApronEnd")
