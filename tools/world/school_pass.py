@@ -42,6 +42,7 @@ AREA = Polygon(AREA.exterior)
 BANK = Polygon([(243.0,157.),(246.6,159.3),(243.9,170.),(243.0,170.)])
 # 옛 지붕 계단(교사 옆에서 LN099까지)
 OLD = Polygon([(240.5,178.5),(245.,178.5),(245.,188.),(240.5,188.)])
+GYM_TOP = Polygon([(275.29,166.76),(245.85,158.79),(240.64,178.03),(270.08,185.99)]).buffer(.3)
 # 서쪽 석축을 뚫고 나오던 교사 터의 옛 옹벽 자리
 OLD_BANK = LineString([(240.8,176.6),*WEST[8:9]]).buffer(.75,cap_style='flat')
 # 계단 옆 석축 속으로 파고들어 돌 사이로 비치던 흙과 옛 길 가장자리
@@ -157,6 +158,11 @@ def lower(name,pos):
 
 def story(name,pos,tri):
     """교사 옆의 지붕 덮인 옛 계단을 걷는다."""
+    if name in ('H_roof_metal_blue','H_wall_mortar_a') and len(tri):
+        # 둥근 지붕(SchoolFront.gd gym_roof) 밑에 남아 타일 계단 위 하늘을 가리던 체육관의 옛 지붕과 박공
+        q = pos[tri]
+        old = contains_xy(GYM_TOP,q[...,0],-q[...,2]).all(1)&(q[...,1]>26.9).all(1)&(q[...,1]<28.9).all(1)
+        return tri[~old]
     if name not in ('H_roof_tin','R_conc_stair','X_handrail') or not len(tri):
         return tri
     m = pos[tri].mean(1)
