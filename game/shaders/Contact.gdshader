@@ -197,18 +197,27 @@ void fragment(){
 	}
 	if (spray>0. && finish_area.z>0. && z<120.) {
 		vec3 look = mat3(INV_VIEW_MATRIX)*normalize(ray);
-		// 비를 바로 맞는 면 위 40cm 를 눈길이 비스듬히 지날수록 짙다.
-		vec2 grain = vec2(fract(52.98*fract(dot(FRAGCOORD.xy,vec2(.0671,.00584)))),fract(31.7*fract(dot(FRAGCOORD.yx,vec2(.0713,.00943)))))-.5;
-		// 처마 밑 벽이 지붕으로 읽히지 않게 두 곳을 보고 낮은 쪽을 바닥으로 친다.
-		vec2 near_at = world.xz+grain*.22-finish_area.xy;
-		float ground = min(textureLod(finish_cover,(near_at-look.xz*.3)*finish_area.z,0.).r,textureLod(finish_cover,(near_at-look.xz*.85)*finish_area.z,0.).r)-16.;
-		float high = world.y-ground;
 		// 바람이 셀수록 물보라가 높이 뜨고 결이 뚜렷해진다.
 		float blown = smoothstep(3.,11.,wind_speed(world));
 		float deep = mix(.4,.85,blown);
-		float layer = deep*(1.-smoothstep(0.,deep,high))*smoothstep(-.35,-.05,high);
+		// 비를 바로 맞는 면 위 40cm 를 눈길이 비스듬히 지날수록 짙다.
+		// 처마 밑 벽이 지붕으로 읽히지 않게 두 곳을 보고 낮은 쪽을 바닥으로 친다.
+		// 지붕 지도의 칸이 계단으로 드러나지 않게 반 미터 격자의 네 귀퉁이를 섞는다.
+		vec2 lattice = world.xz*2.-.5;
+		vec2 part = smoothstep(0.,1.,fract(lattice));
+		float layer = 0.;
+		for (int i=0;i<4;i++) {
+			vec2 corner = vec2(float(i&1),float(i>>1));
+			vec2 near_at = (floor(lattice)+corner+.5)*.5-finish_area.xy;
+			float ground = min(textureLod(finish_cover,(near_at-look.xz*.3)*finish_area.z,0.).r,textureLod(finish_cover,(near_at-look.xz*.85)*finish_area.z,0.).r)-16.;
+			float high = world.y-ground;
+			vec2 share = mix(1.-part,part,corner);
+			layer += share.x*share.y*(1.-smoothstep(0.,deep,high))*smoothstep(-.35,-.05,high);
+		}
+		// 눈보다 높은 면은 윗면이 보이지 않는다.
+		layer *= deep*smoothstep(.005,-.03,look.y);
 		float gust = clamp(.75+.45*gust_fine(world.xz,2.3),.2,1.6)*mix(1.,.35+2.1*swept(world.xz),.35+.65*blown);
-		float mist = mix(.34,.52,blown)*spray*(1.-exp(-.9*layer*gust/max(abs(look.y),.035)))*smoothstep(2.,7.,range_m);
+		float mist = mix(.26,.50,blown)*spray*(1.-exp(-.9*layer*gust/max(abs(look.y),.035)))*smoothstep(2.,7.,range_m);
 		float both = 1.-(1.-ALPHA)*(1.-mist);
 		ALBEDO = (ALBEDO*ALPHA*(1.-mist)+curtain_tint*mist)/max(both,.001);
 		ALPHA = both;

@@ -122,7 +122,8 @@ void vertex() {
 			// 센 비에는 물방울이 이어져 가는 물줄기로 흘러내린다.
 			// 바람이 세면 물줄기가 이어지지 못하고 방울로 흩어진다.
 			float torn = smoothstep(1.5,6.,length(wx_rain.zw));
-			bool stream = chance(cell+2.7)<smoothstep(.45,1.,pour)*mix(.75,.22,torn);
+			// 눈높이보다 낮은 옹벽 끝에서는 물이 벽을 타고 내리니 줄기를 세우지 않는다.
+			bool stream = edge>eye.y+.4 && chance(cell+2.7)<smoothstep(.45,1.,pour)*mix(.75,.22,torn);
 			float every = mix(.4,1.3,chance(cell+7.3))*mix(1.25,.5,pour);
 			float t = mod(TIME+luck*9.,every);
 			// 처마 끝에 맺힌 동안에는 매달려 있다.
@@ -138,7 +139,7 @@ void vertex() {
 				fall_len = min(top.y-low,mix(9.,1.1,torn));
 				mark = luck*37.;
 				round_drop = 3.;
-				seen = mix(.55,.38,torn)*smoothstep(.5,1.2,range_m)*(1.-smoothstep(10.,13.,range_m));
+				seen = mix(.55,.38,torn)*smoothstep(.9,2.2,range_m)*(1.-smoothstep(10.,13.,range_m));
 				vec3 side = normalize(cross(vec3(0.,1.,0.),top-eye));
 				p = top+side*corner.x*max(mix(.004,.010,luck),pixel*range_m*.7)-vec3(0.,UV.y*fall_len,0.);
 				p.xz += wx_rain.zw*(.05*UV.y*UV.y*fall_len);
