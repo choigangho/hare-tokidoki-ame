@@ -793,6 +793,11 @@ func _ready() -> void:
 		add_child(tea_lane)
 		tea_lane.build_tea(village,walker.height_at)
 		walker.lamp_posts.append_array(tea_lane.feet)
+		var tin_row := preload("res://world/districts/east/TinRow.gd").new()
+		tin_row.name = "TinRow"
+		add_child(tin_row)
+		tin_row.build_row(village,walker.height_at)
+		walker.lamp_posts.append_array(tin_row.feet)
 		var gate_lane := preload("res://world/districts/east/GateLane.gd").new()
 		gate_lane.name = "GateLane"
 		add_child(gate_lane)
@@ -1004,6 +1009,15 @@ func _ready() -> void:
 		add_child(upper_lane)
 		upper_lane.build_lane(village,walker.height_at)
 		walker.lamp_posts.append_array(upper_lane.feet)
+		var path_house := preload("res://world/districts/east/PathHouse.gd").new()
+		path_house.name = "PathHouse"
+		add_child(path_house)
+		path_house.build_path(village,walker.height_at)
+		var path_goods := preload("res://world/districts/east/PathGoods.gd").new()
+		path_goods.name = "PathGoods"
+		add_child(path_goods)
+		path_goods.build_goods(village,walker.height_at)
+		walker.lamp_posts.append_array(path_goods.feet)
 		var gable_lane := preload("res://world/districts/east/GableLane.gd").new()
 		gable_lane.name = "GableLane"
 		add_child(gable_lane)

@@ -22,6 +22,10 @@ const SPOTS := {
 const ROOMS := {"science":"지학실","stairs":"학교 계단","kiriya":"霧屋 안","boiler":"보일러실","backstairs":"뒷계단","gym":"체육관","akiya":"빈집"}
 const SKIES := {"clear":"맑음","cloudy":"흐림","drizzle":"보슬비","baiu":"장맛비","shower":"소나기","typhoon":"태풍","after":"비 갠 뒤","fog":"바다 안개"}
 const TIMES := {"새벽":5.,"아침":6.6,"낮":12.,"해 질 녘":18.4,"해 진 뒤":19.4,"밤":21.}
+# 고화질에서 그리는 크기와 다듬기를 한 칸씩 올리는 차례
+const STEPS := [[1.5,Viewport.MSAA_4X],[1.5,Viewport.MSAA_8X],[2.,Viewport.MSAA_4X],[2.,Viewport.MSAA_8X]]
+# 그래픽 메모리가 넘치면 게임이 멈춘다. 이만큼(GB)은 남긴다.
+const SPARE := .6
 const WIDE := 400.
 var town: Node3D
 var opened := false
@@ -38,6 +42,9 @@ var links: Array[Callable] = []
 var since := 0.
 var slowest := 0.
 var told := 0.
+# 메모리가 모자란다고 알린 크기와 다듬기, 알린 때. 곧바로 한 번 더 누르면 그대로 올린다.
+var warned := []
+var warned_at := -INF
 # 처음 켰을 때의 값. '처음 설정'이 되돌린다.
 var first := {}
 
@@ -154,6 +161,7 @@ func fill() -> void:
 
 	title("그래픽")
 	var sets := row()
+	press(sets,"한 단계 올리기",step_up)
 	press(sets,"전부 최대",best)
 	press(sets,"처음 설정",restore)
 	press(sets,"가볍게",light)
@@ -161,10 +169,10 @@ func fill() -> void:
 	var view := get_viewport()
 	var sizes := row("그리는 크기")
 	for scale: float in [.75,1.,1.5,2.]:
-		choice(sizes,"%s배" % str(scale).trim_suffix(".0"),func() -> bool: return is_equal_approx(view.scaling_3d_scale,scale),func() -> void: view.scaling_3d_scale = scale)
+		choice(sizes,"%s배" % str(scale).trim_suffix(".0"),func() -> bool: return is_equal_approx(view.scaling_3d_scale,scale),raise.bind(scale,-1))
 	var edges := row("가장자리 다듬기")
 	for level: Array in [["끔",Viewport.MSAA_DISABLED],["2배",Viewport.MSAA_2X],["4배",Viewport.MSAA_4X],["8배",Viewport.MSAA_8X]]:
-		choice(edges,level[0],func() -> bool: return view.msaa_3d==level[1],func() -> void: view.msaa_3d = level[1])
+		choice(edges,level[0],func() -> bool: return view.msaa_3d==level[1],raise.bind(-1.,level[1]))
 	var ticks := GridContainer.new()
 	ticks.columns = 2
 	list.add_child(ticks)
@@ -378,13 +386,63 @@ func mood(on: bool,part: String) -> void:
 	if town.fresh_look:
 		town.fresh_look.air.show_part(part,on)
 
-## 있는 효과를 모두 켜고 그리는 크기와 다듬기를 끝까지 올린다. 그래픽 메모리를 많이 쓴다.
+## 그래픽카드에 남은 메모리(GB). 다른 앱이 쓰는 몫까지 빼야 해서 엔비디아 도구에 묻는다. 모르면 -1
+func room_left() -> float:
+	var out := []
+	if OS.execute("nvidia-smi",["--query-gpu=memory.free","--format=csv,noheader,nounits"],out)!=0 or out.is_empty():
+		return -1.
+	var line: String = out[0].strip_edges().get_slice("\n",0)
+	return line.to_float()/1024. if line.is_valid_float() else -1.
+
+## 화면을 그릴 판에 드는 메모리(GB)의 어림. 점 하나에 다듬기 한 겹마다 16바이트, 겹과 상관없이 40바이트로 셈한다.
+func canvas_cost(scale: float,edge: int) -> float:
+	var size := get_viewport().get_visible_rect().size
+	return size.x*size.y*scale*scale*((1<<edge)*16.+40.)/1073741824.
+
+## 그리는 크기와 다듬기를 바꾼다. 음수면 지금 값을 둔다. 메모리가 모자랄 것 같으면 먼저 알리고 바꾸지 않는다.
+func raise(scale: float,edge: int) -> bool:
+	var view := get_viewport()
+	if scale<0.:
+		scale = view.scaling_3d_scale
+	if edge<0:
+		edge = view.msaa_3d
+	var more := canvas_cost(scale,edge)-canvas_cost(view.scaling_3d_scale,view.msaa_3d)
+	var now := Time.get_ticks_msec()*.001
+	if more>0. and not (warned==[scale,edge] and now-warned_at<8.):
+		var left := room_left()
+		if left>=0. and left-more<SPARE:
+			warned = [scale,edge]
+			warned_at = now
+			tell("그래픽 메모리가 모자라 게임이 멈출 수 있습니다\n남은 것 %.1fGB · 더 드는 것 약 %.1fGB\n그래도 올리려면 8초 안에 한 번 더 누르세요" % [left,more],8.)
+			return false
+	if not warned.is_empty():
+		told = 0.
+	warned = []
+	view.scaling_3d_scale = scale
+	view.msaa_3d = edge as Viewport.MSAA
+	return true
+
+## 고화질부터 한 칸씩 올린다. 올릴 때마다 속도와 메모리를 보고 정할 수 있다.
+func step_up() -> void:
+	if not town.fine_detail:
+		town.set_fine_detail(true)
+		tell("고화질을 켰습니다")
+		return
+	var view := get_viewport()
+	var now := canvas_cost(view.scaling_3d_scale,view.msaa_3d)
+	for step: Array in STEPS:
+		if canvas_cost(step[0],step[1])>now*1.01:
+			if raise(step[0],step[1]):
+				tell("그리는 크기 %s배 · 다듬기 %d배" % [str(step[0]).trim_suffix(".0"),1<<int(step[1])])
+			return
+	tell("더 올릴 단계가 없습니다")
+
+## 있는 효과를 모두 켜고 그리는 크기와 다듬기를 끝까지 올린다. 메모리가 모자라면 고화질까지만 켜고 알린다.
 func best() -> void:
 	effects(true)
 	town.set_compact_shadows(false)
 	town.set_fine_detail(true)
-	get_viewport().scaling_3d_scale = 2.
-	get_viewport().msaa_3d = Viewport.MSAA_8X
+	raise(2.,Viewport.MSAA_8X)
 	get_viewport().screen_space_aa = first.fxaa
 
 func light() -> void:

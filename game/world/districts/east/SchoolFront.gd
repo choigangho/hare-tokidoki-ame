@@ -61,16 +61,9 @@ func build_front(record: Dictionary,village: Node3D,height: Callable) -> void:
 	finish_tubes(tubes,12)
 	close("SchoolSteps_")
 
-# 갈색 집 뒤에 붙은 두 층 집과 집터 바닥. 길에서는 지붕 끝만 보인다. 앞의 갈색 집은 GateHouse.gd가 짓는다.
+# 갈색 집 뒤의 집터 바닥. 그 뒤의 낮은 함석지붕 집은 TinRow.gd가 짓는다. 앞의 갈색 집은 GateHouse.gd가 짓는다.
 func back_house() -> void:
 	prism([at(.5,-.2),at(11.3,-.2),at(11.2,-18.0),at(1.5,-18.0),at(.5,-9.6)],15.5,19.05,"s#6b6860")
-	prism([at(1.8,-10.6),at(8.6,-10.6),at(8.6,-17.2),at(1.8,-17.2)],18.6,23.3,"2#b3a994")
-	gable_roof(5.2,3.4,24.8,23.3,-17.6,-10.3,TILE,FASCIA)
-	prism([at(5.0,-10.6),at(5.4,-10.6),at(5.4,-17.2),at(5.0,-17.2)],23.3,24.75,"2#b3a994")
-	for z: float in [-12.2,-15.2]:
-		for y: float in [20.2,22.4]:
-			b(1.77,y,z,.05,1.05,1.7,ALU)
-			b(1.74,y,z,.04,.92,1.56,PANE)
 
 # --- 체육관 --------------------------------------------------------------
 

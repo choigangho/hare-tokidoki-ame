@@ -439,7 +439,9 @@ func white_wall() -> void:
 	for i in n:
 		var x := (i+.5)*w/n
 		var high := HIGH-1.72*absf(x-w*.5)/(w*.5)-.06
-		b(x,(13.6+high)*.5,.07,w/n+.002,high-13.6,.10,WHITE_WALL)
+		# 남쪽 끝 1m는 아래층 앞벽이 물러난 자리다(PathHouse.gd). 위층만 덮는다.
+		var foot := 17.55 if x>9.75 else 13.6
+		b(x,(foot+high)*.5,.07,w/n+.002,high-foot,.10,WHITE_WALL)
 	for side: float in [-1.,1.]:
 		var turn := wall.basis*Basis(Vector3.BACK,-side*atan(1.72/(w*.5)))
 		var center := Vector3(w*.5+side*2.85,HIGH-.86+.04,.45)
@@ -468,7 +470,7 @@ func white_wall() -> void:
 		var y1 := 17.72+.10*sin((i+1)*1.9)+.05*sin((i+1)*.7)
 		bar(Vector3(x0,y0,.125),Vector3(x0+.52,y1,.125),.022,"aaa497")
 	# 파란 함석 처마 둘
-	for item: Array in [[2.0,4.4,16.95,.55],[7.0,10.3,16.62,.80]]:
+	for item: Array in [[2.0,4.4,16.95,.55],[7.0,9.7,16.62,.80]]:
 		var m: float = (item[0]+item[1])*.5
 		var turn := wall.basis*Basis(Vector3.RIGHT,.36)
 		piece(wall*Vector3(m,item[2],.10+item[3]*.5),Vector3(item[1]-item[0],.035,item[3]),TIN_BLUE,turn)
@@ -476,8 +478,8 @@ func white_wall() -> void:
 		for i in 6:
 			piece(wall*Vector3(lerpf(item[0]+.05,item[1]-.05,i/5.),item[2]+.025,.10+item[3]*.5),Vector3(.03,.025,item[3]),"3574aa",turn)
 	# 검은 벽돌 타일과 나무 현관
-	b(8.5,14.72,.135,4.4,1.85,.05,"5#2b2d33")
-	for x: float in [6.28,10.72]:
+	b(8.0,14.72,.135,3.4,1.85,.05,"5#2b2d33")
+	for x: float in [6.28,9.70]:
 		b(x,14.72,.15,.05,1.85,.06,"d0cabb")
 	b(8.35,15.05,.15,2.1,2.5,.06,"5a3a24")
 	b(8.72,15.02,.185,1.16,2.36,.04,"4#9a5a2a")
