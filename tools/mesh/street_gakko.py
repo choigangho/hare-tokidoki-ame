@@ -285,6 +285,11 @@ def _(p, far):
     if not far: p.box('zinc', -.045, -.024, -.012, .012, 1.66, 1.685); p.seg('zinc', (-.036, -.018, 1.672), (-.036, .018, 1.672), .005, n=6)
 
 
+@prop('gakko_vent_post', '움푹한 칸 앞에 선 굵은 하늘빛 회색 관. 가운데 이음 소매가 있고 처마 밑으로 들어간다. 길이 2.45 m(위로), 지름 0.15 m')
+def _(p, far):
+    p.far = far; n = 14 if far else 40; p.mat('pipe', '#ffffff', .5, tex=paint('#7b888d', 1945, 512, streak=.30, dirt=.55, edge=0.)); p.mat('mortar', '#ffffff', .95, tex=paint('#6f6c64', 1946, 128, dirt=.6, streak=0)); p.lathe('pipe', [(.075, -.05), (.075, 2.45)], n=n, cap0=False, cap1=False); p.lathe('pipe', [(.075, 1.02), (.081, 1.026), (.081, 1.19), (.075, 1.196)], n=n, cap0=False, cap1=False); p.lathe('mortar', [(.125, -.04), (.118, .012), (.080, .022)], n=n, cap0=False)
+
+
 @prop('gakko_wall_valves', '타일 허리벽 모퉁이의 수도·가스 관. 노란 띠를 감은 가로관, 밸브 둘, 아래 흰 계량기함. 폭 0.62 m, 바닥에서 0.86 m. 앞이 -y')
 def _(p, far):
     p.far = far; n = 9 if far else 20; s = 1 if far else 3; p.mat('pipe', '#ffffff', .5, .15, tex=paint('#85867f', 1951, 256, streak=.4, rust=.30, dirt=.45)); p.mat('gold', '#ffffff', .5, tex=paint('#b5923c', 1952, 128, streak=.3)); p.mat('white', '#ffffff', .5, tex=paint('#b4b3a9', 1953, 256, streak=.3, dirt=.45)); p.mat('zinc', '#ffffff', .5, .35, tex=paint('#6d6a62', 1954, 128, rust=.6)); art(p, 'gas', (240, 110), gas_face, 1955, .1, .25)
@@ -326,7 +331,7 @@ def _(p, far):
 
 @prop('gakko_ceiling_vent', '처마 천장의 둥근 등. 갈색 테에 젖빛 유리. 지름 0.24 m. 천장이 z=0 이고 아래로 0.05 m 나온다')
 def _(p, far):
-    n = 18 if far else 44; p.mat('brown', '#ffffff', .5, tex=paint('#5d5147', 1981, 128, streak=0)); p.mat('glass', '#b9b5a5', .2); p.lathe('brown', [(.120, 0), (.120, -.018), (.108, -.032), (.090, -.034), (.088, -.026)], n=n, cap0=False, cap1=False); p.lathe('glass', [(.090, -.028), (.070, -.040), (.040, -.048), (.001, -.050)], n=n, cap0=False)
+    n = 18 if far else 44; p.mat('brown', '#ffffff', .5, tex=paint('#5d5147', 1981, 128, streak=0)); p.mat('glass', '#b9b5a5', .2); p.lathe('brown', [(.088, -.026), (.090, -.034), (.108, -.032), (.120, -.018), (.120, 0)], n=n, cap0=False, cap1=False); p.lathe('glass', [(.001, -.050), (.040, -.048), (.070, -.040), (.090, -.028)], n=n, cap0=False, cap1=False)
 
 
 @prop('gakko_wire_knot', '집 모서리에서 전선을 갈라 잡은 검은 집게와 늘어진 고리. 폭 0.40 m. z 의 0 은 벽 고리')
@@ -383,8 +388,8 @@ def _(p, far):
         with p.at(x, y, z):
             p.lathe(mat, [(.001, 0), (r * .78, 0), (r, h - .015), (r * 1.05, h - .014), (r * 1.05, h), (r, h), (r * .76, .012)], n=n, cap0=False, cap1=False); p.lathe('dark', [(r * .77, .013), (.001, .014)], n=n, cap0=False, cap1=False)
             p.path('zinc', [(-r, 0, h - .02)] + [(r * 1.04 * math.cos(a), -.30 * r - .12 * math.sin(a), h - .03 + .02 * math.sin(a)) for a in np.linspace(math.pi, 0, 9)] + [(r, 0, h - .02)], .003, n=5, bend=.0015)
-    bucket('blue', .46, -.24, .10, .135, .25); [p.rbox('wood', a, b, -.56, .0, .40, .418, r=.004, seg=1) for a, b in ((-.57, -.31), (-.185, .065))]; bucket('navy', -.44, -.27, .418, .105, .20)
-    with p.at(.62, -.20, .115, pitch=-14, yaw=-12):  # 세워 둔 쓰레받기
+    bucket('blue', .455, -.40, .10, .135, .25); [p.rbox('wood', a, b, -.56, .0, .40, .418, r=.004, seg=1) for a, b in ((-.57, -.31), (-.185, .065))]; bucket('navy', -.44, -.27, .418, .105, .20)
+    with p.at(.58, -.10, .115, pitch=-10, yaw=-12):  # 세워 둔 쓰레받기
         p.box('lime', -.115, .115, -.010, -.004, 0, .23); p.box('lime', -.115, -.109, -.075, -.004, 0, .20); p.box('lime', .109, .115, -.075, -.004, 0, .20); p.box('lime', -.115, .115, -.075, -.004, .20, .206); p.rbox('lime', -.017, .017, -.024, -.004, .22, .42, r=.007, seg=s)
     with p.at(.265, -.115, .40, pitch=-9, roll=6): p.seg('wood', (0, 0, .10), (0, 0, .47), .010, n=8); p.lathe('bristle', [(.032, 0), (.040, .05), (.026, .115), (.012, .13)], n=n // 2)
     # 포갠 돌과 그 위 빈 화분

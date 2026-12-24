@@ -94,7 +94,8 @@ func grey_house() -> void:
 		feet.append(sink+row.basis*Vector3(x,0,.32))
 	stand("gakko_sink_drain",2.28,.015)
 	hang("gakko_cloth_bag",2.36,18.92,.015)
-	stand("gakko_grate",3.15,.42,.05,.004)
+	hang("gakko_grate",3.15,17.985,.42,.05)
+	hang("gakko_vent_post",7.10,17.92,.40)
 	hang("gakko_slate_cats",4.80,19.05,.42)
 
 # 둥근 까치발의 주황 집(N120·N117): 물받이 통 둘, 계량기판, 수건 걸린 관, 타일 벽의 밸브
@@ -103,7 +104,7 @@ func orange_house() -> void:
 	gutter("gakko_gutter_grey",8.1,15.15,CEIL-.06,.76)
 	hang("gakko_rainhead_brown",8.12,CEIL+.02,.16)
 	hang("gakko_rainhead_grey",15.20,CEIL-.02,.0)
-	hang("gakko_ceiling_vent",9.85,CEIL-.12,.22)
+	hang("gakko_ceiling_vent",9.85,CEIL-.02,.22)
 	hang("gakko_red_post",11.08,18.70,-.27)
 	hang("gakko_meter_stack",11.85,19.03,.0)
 	stand("gakko_towel_pipe",11.84,.05)
@@ -112,9 +113,11 @@ func orange_house() -> void:
 	hang("gakko_eave_lamp",12.85,20.36,.05)
 	hang("gakko_switch_cover",13.96,19.46,.0)
 	hang("gakko_meter_loop",14.93,19.70,.0)
-	hang("gakko_wire_knot",15.12,20.05,.0)
+	hang("gakko_wire_knot",15.03,20.05,.0)
 	stand("gakko_wall_valves",14.90,.05)
-	feet.append(stand("gakko_drop_pipe",14.42,.66))
+	var pipe := row*Transform3D(Basis.from_scale(Vector3(1,1.06,1)),Vector3(14.56,17.80,.66))
+	gear.put("gakko_drop_pipe",pipe)
+	feet.append(pipe.origin)
 	stand("gakko_clay_dog",8.72,.42,.5)
 	marks.put("rust",row*Vector3(13.35,20.10,.004),row.basis.z,Vector2(.12,.45),.7)
 
@@ -123,13 +126,13 @@ func white_shed() -> void:
 	const FACE := -.165
 	const FLOOR := 17.78
 	gutter("gakko_gutter_grey",19.2,23.6,19.84,.42)
-	hang("gakko_drop_pipe",19.46,FLOOR-.15,.10)
-	hang("gakko_gas_meter",19.82,FLOOR,FACE)
-	hang("gakko_heater",20.40,FLOOR,FACE)
-	hang("gakko_outlet_box",20.72,18.86,FACE)
-	hang("gakko_name_oval",21.86,18.98,FACE)
-	hang("gakko_meter_loop",22.16,18.98,FACE)
-	for item: Array in [[20.00,17.95,.30],[20.55,18.35,.35]]:
+	hang("gakko_drop_pipe",19.44,FLOOR-.15,.0)
+	hang("gakko_gas_meter",19.76,FLOOR-.10,FACE)
+	hang("gakko_heater",20.21,FLOOR-.12,FACE)
+	hang("gakko_outlet_box",20.51,18.92,FACE)
+	hang("gakko_name_oval",21.68,19.14,FACE)
+	hang("gakko_meter_loop",21.98,19.16,FACE)
+	for item: Array in [[19.94,17.95,.30],[20.40,18.35,.35]]:
 		marks.put("rust",row*Vector3(item[0],item[1],FACE+.004),row.basis.z,Vector2(.14,item[2]),.7)
 
 # 옹벽 안쪽의 녹슨 큰 기둥과 노란 버팀목, 윗면 틈의 풀, 계단 어귀의 돌 안내 기둥(N117)
