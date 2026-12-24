@@ -129,7 +129,8 @@ void fragment(){
 			shade *= .55;
 		}
 	}
-	ALBEDO = vec3(.009,.018,.038);
+	// 그늘 빛깔. 트인 곳의 푸른 기가 지붕 밑에서는 어색해 조금 눌렀다.
+	ALBEDO = vec3(.013,.016,.021);
 	float contact = min(.52,shade*.175)*(1.-smoothstep(13.,28.,z));
 	if (wide_shade>0. && z<45.) {
 		float dim = enclosed(SCREEN_UV,unpack_z,vec2(INV_PROJECTION_MATRIX[0].x,INV_PROJECTION_MATRIX[1].y),1./VIEWPORT_SIZE,FRAGCOORD.xy);
@@ -189,7 +190,20 @@ void fragment(){
 	if (haze>0. && z<1500.) {
 		// 멀수록, 눈높이보다 낮을수록 짙다. 가까운 바닥은 흐려지지 않는다.
 		float low = exp(-clamp((world.y-CAMERA_POSITION_WORLD.y+1.)*.07,-.12,4.));
-		float mist = haze*(1.-exp(-max(range_m-6.,0.)/haze_reach))*low;
+		// 지붕 밑을 지나는 거리는 덜 흐리다. 눈길을 여덟 번 짚어 트인 몫을 센다.
+		float outside = 1.;
+		if (finish_area.z>0.) {
+			vec3 reach_to = world-CAMERA_POSITION_WORLD;
+			reach_to *= min(1.,110./range_m);
+			float jitter = fract(52.98*fract(dot(FRAGCOORD.xy,vec2(.0671,.00584))));
+			float open_steps = 0.;
+			for (int i=0;i<8;i++) {
+				vec3 q = CAMERA_POSITION_WORLD+reach_to*(float(i)+jitter)/8.;
+				open_steps += step(textureLod(finish_cover,(q.xz-finish_area.xy)*finish_area.z,0.).r-16.,q.y+.4);
+			}
+			outside = mix(.16,1.,open_steps/8.);
+		}
+		float mist = haze*(1.-exp(-max(range_m-6.,0.)*outside/haze_reach))*low;
 		mist = min(mist,haze_most);
 		// 그늘 위에 안개를 겹친 결과를 한 번에 섞는다.
 		float both = 1.-(1.-ALPHA)*(1.-mist);

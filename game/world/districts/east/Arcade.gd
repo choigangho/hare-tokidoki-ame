@@ -15,8 +15,8 @@ const GLASS_S := 2.2
 const SOUTH := 3.6
 # 사진의 천장은 그늘진 갈색이고 형광등만 밝다(N297 H045).
 const SOFFIT := "7#5a5043"
-const FRAME := "6c9a48"
-const EDGE_TINT := "82906a"
+const FRAME := "3f5c33"
+const EDGE_TINT := "707a62"
 const CLERESTORY := "35424a"
 # 남쪽 기둥 자리(길을 따라). 나머지는 HighStreet.gd와 StreetMouth.gd의 기둥을 잇는다.
 const SOUTH_POSTS := [1.4,8.7,13.2,24.4,35.3,44.9,49.2,57.7,70.4,80.2,85.2]
@@ -316,7 +316,7 @@ func sheet(from: Vector2,to: Vector2,x: float,run: float,material: Material,titl
 	add_child(veil)
 
 func panes(x: float,run: float) -> void:
-	var inside := glass_material(Color(.93,.95,.94,.80),.42)
+	var inside := HareLook.pane(grain)
 	var outside := glass_material(Color(.60,.65,.64,.86),0.)
 	for pair: Array in [[Vector2(GLASS_N,RIM+.03),Vector2(RIDGE,CROWN+.02)],[Vector2(RIDGE,CROWN+.02),Vector2(GLASS_S,RIM+.03)]]:
 		sheet(pair[0],pair[1],x,run,inside,"ArcadeGlass",true)
@@ -325,12 +325,13 @@ func panes(x: float,run: float) -> void:
 # 경사 천장 가운데 두 줄. 등은 1.2 m 길이로 끊어 단다.
 func tubes_of_light(west: float,run: float) -> void:
 	var glow := StandardMaterial3D.new()
-	glow.albedo_color = Color("fff3d8")
+	glow.albedo_color = Color("8a7a60")
 	glow.emission_enabled = true
-	glow.emission = Color("ffe9bf")
-	glow.emission_energy_multiplier = 2.6
+	glow.emission = Color("ffbe68")
+	# 화면에서 하얗게 타지 않고 전구 빛깔이 남는 밝기
+	glow.emission_energy_multiplier = 2.3
 	var rod := BoxMesh.new()
-	rod.size = Vector3(1.3,.06,.10)
+	rod.size = Vector3(1.26,.034,.040)
 	rod.material = glow
 	var rods := MultiMesh.new()
 	rods.transform_format = MultiMesh.TRANSFORM_3D
@@ -355,9 +356,9 @@ func lights() -> void:
 		var at := lerpf(WEST,EAST,(i+.5)/COUNT)
 		turn_at(at)
 		lamp.position = wall*Vector3(at,EAVE+.1,RIDGE)
-		lamp.light_color = Color("fff0dc")
-		# 지붕으로 드는 낮빛까지 맡는다. N277·N290 사진의 밝기에 맞췄다.
-		lamp.light_energy = 2.3
+		lamp.light_color = Color("ffe3bd")
+		# 천창으로 드는 낮빛은 하늘빛 지도(SkyMap.gd)가 맡는다. 여기서는 형광등 몫만 비춘다.
+		lamp.light_energy = 1.
 		lamp.omni_attenuation = .7
 		lamp.omni_range = 11.
 		lamp.distance_fade_enabled = true
