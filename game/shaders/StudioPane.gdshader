@@ -33,7 +33,7 @@ void fragment() {
 		trace = clamp(palm*.73+fingers,0.,1.)*smoothstep(.22,.44,.47*grainy+.53*pores);
 		trace *= 1.-smoothstep(.002,.005,fwidth(local.x));
 	}
-	float glint = pow(1.-max(0.,dot(NORMAL,VIEW)),3.);
+	float glint = pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),3.);
 	ALBEDO = mix(vec3(.17,.28,.34),vec3(.67,.69,.68),trace);
 	ROUGHNESS = .16+.39*trace;
 	ALPHA = .113+.18*glint+.084*trace;

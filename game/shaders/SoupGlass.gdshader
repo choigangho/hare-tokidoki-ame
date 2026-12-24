@@ -38,7 +38,7 @@ void fragment(){
 	float light = .32+.56*lamp+.105*cos(3.*back.x)+.12*grit.r;
 	light *= 1.-.66*max(shelf,max(bowls,crock));
 	vec3 warm = mix(vec3(.44,.225,.087),vec3(1.,.81,.48),smoothstep(.09,.9,light));
-	float edge = pow(1.-max(0.,dot(NORMAL,VIEW)),3.);
+	float edge = pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),3.);
 	ALBEDO = mix(.32*warm,vec3(.31,.38,.42),edge);
 	EMISSION = warm*light*(.79-.47*edge);
 	ROUGHNESS = .42;

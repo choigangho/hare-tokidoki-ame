@@ -261,9 +261,75 @@ func red_house_porch() -> void:
 	for x: float in [.4,1.2,2.0,2.8]:
 		feet.append(wall*Vector3(x,23.1,1.15))
 
+# 구운 땅이 길 쪽으로 불룩해 텃밭 흙을 그 위에 얹는다. 줄은 x 315.3부터 .9m 마다, 칸은 길가에서 안쪽으로 SOIL_IN(m).
+const SOIL_IN := [.2,.4,.6,.8,1.,1.3,1.6,2.,2.5,3.]
+const SOIL_HIGH := [[23.47,23.25,23.02,22.79,22.58,22.37,22.28,22.17,22.10,22.08],[23.25,23.13,22.98,22.80,22.62,22.35,22.25,22.15,22.05,22.03],[22.92,22.79,22.65,22.53,22.45,22.33,22.20,22.12,22.06,22.03],[22.76,22.64,22.53,22.41,22.30,22.21,22.17,22.10,22.08,22.06],[22.75,22.57,22.48,22.41,22.34,22.23,22.17,22.13,22.08,22.08],[22.81,22.70,22.56,22.47,22.41,22.31,22.22,22.16,22.09,22.07],[22.85,22.78,22.69,22.60,22.53,22.43,22.34,22.23,22.15,22.07]]
+
+func soil_y(x: float,z: float) -> float:
+	var deep := along(TURN_SOUTH,x)-z
+	var high := 0.
+	var row := clampf((x-315.3)/.9,0.,5.999)
+	var part := row-int(row)
+	for k in 2:
+		var line: Array = SOIL_HIGH[int(row)+k]
+		var y: float = line[0]
+		for i in SOIL_IN.size()-1:
+			if deep>SOIL_IN[i]:
+				y = lerpf(line[i],line[i+1],clampf((deep-SOIL_IN[i])/(SOIL_IN[i+1]-SOIL_IN[i]),0.,1.))
+		high += y*(part if k else 1.-part)
+	# 호미질한 흙이라 바닥이 고르지 않다.
+	var lump := .5+.25*sin(x*5.3+z*2.1)+.25*sin(z*6.7-x*3.9)
+	var clod := .5+.5*sin(x*23.+sin(z*17.)*1.7)*sin(z*21.+sin(x*13.)*1.9)
+	return maxf(high+.03,22.108)+lump*.028+clod*.012
+
+func garden_soil() -> void:
+	const ACROSS := 110
+	const DOWN := 118
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in DOWN+1:
+		for i in ACROSS+1:
+			var v := float(j)/DOWN
+			var x := lerpf(lerpf(314.75,315.45,v),321.6,float(i)/ACROSS)
+			var z := lerpf(along(TURN_SOUTH,x)-.22,241.9,v)
+			# 젖은 자리는 짙고 마른 자리는 옅다.
+			var damp := .5+.3*sin(x*1.7+sin(z*1.3)*1.4)+.2*sin(z*3.1+x*2.3)
+			var tone := lerpf(.62,1.,clampf(damp,0.,1.))*(.88+.12*dice.randf())
+			tool.set_color(Color(tone,tone*.985,tone*.96))
+			tool.set_uv(Vector2(x,z))
+			tool.add_vertex(Vector3(x,soil_y(x,z),-z))
+	for j in DOWN:
+		for i in ACROSS:
+			var k := j*(ACROSS+1)+i
+			for n: int in [k,k+1,k+ACROSS+1,k+1,k+ACROSS+2,k+ACROSS+1]:
+				tool.add_index(n)
+	tool.generate_normals()
+	tool.generate_tangents()
+	var skin := gen("p_soil_weedy",1.3,true)
+	skin.albedo_color = Color(.92,.95,1.)
+	skin.vertex_color_use_as_albedo = true
+	skin.normal_scale = 1.6
+	if HareScans.ready(["mud"]):
+		skin.normal_texture = HareScans.picture("mud","NormalGL")
+	var node := MeshInstance3D.new()
+	node.name = "GardenSoil"
+	node.mesh = tool.commit()
+	node.material_override = skin
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	# 마른 풀잎과 어린 잡초
+	for k in 420:
+		var x := dice.randf_range(315.5,321.4)
+		var z := along(TURN_SOUTH,x)-dice.randf_range(.3,7.4)
+		if z<242.:
+			continue
+		var dry := k%3>0
+		card(Vector3(x,soil_y(x,z)+(.006 if dry else .025),-z),Vector3(.012 if dry else .02,.07 if dry else .06,.004),["66793f","9a8a62","7f6f4c"][k%3],Basis.from_euler(Vector3(-PI*.5+dice.randf_range(-.2,.2) if dry else dice.randf_range(-.6,.6),dice.randf()*TAU,0)))
+
 # 골목보다 낮은 텃밭. 말뚝에 줄을 매고 화분과 초록 그물을 두었다.
 func kitchen_garden() -> void:
 	prism([Vector2(313.7,247.0),Vector2(314.7,247.95),Vector2(321.7,250.05),Vector2(321.7,241.8),Vector2(315.3,241.8)],20.8,22.10,"s#776a50")
+	garden_soil()
 	var last := Vector3.ZERO
 	for i in 9:
 		var x := 314.75+i*.85
@@ -297,11 +363,11 @@ func kitchen_garden() -> void:
 			card(root,Vector3(.028,dice.randf_range(.05,.11),.004),["5f8a3c","77a04a","4d7434"][k%3],Basis.from_euler(Vector3(dice.randf_range(-.9,.9),dice.randf()*TAU,0)))
 	# N034 사진에 보이는 국화. 막대에 묶은 노란 꽃과 흰 꽃, 밑에 낮게 핀 연분홍과 주황.
 	var mums := {}
-	# 흙이 길 쪽으로 불룩해 포기마다 보이는 땅 높이를 재서 적는다. [x, z, 종류, 크기, 땅]
-	for q: Array in [[319.72,248.50,0,1.06,22.36],[319.40,248.50,0,.88,22.33],[320.05,248.55,5,1.,22.40],[319.86,248.74,5,.82,22.45],[319.42,248.15,2,1.,22.24],[318.62,247.88,3,1.,22.19],[318.25,247.72,3,.80,22.19],[317.05,247.32,4,1.,22.26],[316.72,247.20,3,.72,22.27],[316.10,247.10,1,1.,22.32]]:
+	# [x, z, 종류, 크기]
+	for q: Array in [[319.72,248.50,0,1.06],[319.40,248.50,0,.88],[320.05,248.55,5,1.],[319.86,248.74,5,.82],[319.42,248.15,2,1.],[318.62,247.88,3,1.],[318.25,247.72,3,.80],[317.05,247.32,4,1.],[316.72,247.20,3,.72],[316.10,247.10,1,1.]]:
 		if not mums.has(q[2]):
 			mums[q[2]] = []
-		mums[q[2]].append(Transform3D(Basis(Vector3.UP,q[0]*2.7).scaled(Vector3.ONE*q[3]),Vector3(q[0],q[4],-q[1])))
+		mums[q[2]].append(Transform3D(Basis(Vector3.UP,q[0]*2.7).scaled(Vector3.ONE*q[3]),Vector3(q[0],soil_y(q[0],q[1])-.02,-q[1])))
 	for look: int in mums:
 		HareFlowers.stand(self,"garden",mums[look],look,45.,5.,14.)
 	# 그물을 걸친 말뚝

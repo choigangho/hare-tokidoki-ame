@@ -803,6 +803,11 @@ func _ready() -> void:
 		add_child(gate_lane)
 		gate_lane.build_gate(village,walker.height_at)
 		walker.lamp_posts.append_array(gate_lane.feet)
+		var gate_stone := preload("res://world/districts/east/GateStone.gd").new()
+		gate_stone.name = "GateStone"
+		add_child(gate_stone)
+		gate_stone.build_stone(village,walker.height_at)
+		walker.lamp_posts.append_array(gate_stone.feet)
 		var hill_end := preload("res://world/districts/east/HillEnd.gd").new()
 		hill_end.name = "HillEnd"
 		add_child(hill_end)
@@ -1041,6 +1046,11 @@ func _ready() -> void:
 		add_child(lane_end)
 		lane_end.build_end(village,walker.height_at)
 		walker.lamp_posts.append_array(lane_end.feet)
+		var lane_gate := preload("res://world/districts/east/LaneGate.gd").new()
+		lane_gate.name = "LaneGate"
+		add_child(lane_gate)
+		lane_gate.build_gate(village,walker.height_at)
+		walker.lamp_posts.append_array(lane_gate.feet)
 		HareLaneMarks.build(self,walker.height_at)
 		var platform := preload("res://world/districts/station/StationPlatform.gd").new()
 		add_child(platform)

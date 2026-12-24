@@ -187,7 +187,7 @@ func pipe(points: Array,r: float,tint: String,skin := "steel",sides := 10,round 
 			ring.append([line[i]+n*r,n,Vector2(run,r*t)])
 		if i>0:
 			for k in sides:
-				for item: Array in [before[k],before[k+1],ring[k+1],before[k],ring[k+1],ring[k]]:
+				for item: Array in [before[k],ring[k+1],before[k+1],before[k],ring[k],ring[k+1]]:
 					dot_at(tool,item[0],item[1],item[2],color,seed)
 		# 잘린 끝을 막는다.
 		if i==0 or i==line.size()-1:

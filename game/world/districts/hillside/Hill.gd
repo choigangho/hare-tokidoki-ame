@@ -1,5 +1,7 @@
 class_name HareHill extends "res://world/buildings/Structure.gd"
 ## 전망길. 단을 가르는 선에서 높은 쪽으로 코를 두고 바깥 끝을 따라 난간을 잇는다.
+const SchoolLanding := preload("res://world/districts/west/SchoolLanding.gd")
+const SchoolFork := preload("res://world/districts/west/SchoolFork.gd")
 const BayLane := preload("res://world/districts/hillside/BayLane.gd")
 const LemonBend := preload("res://world/districts/hillside/LemonBend.gd")
 const Boats := preload("res://world/districts/harbor/BoatWindow.gd")
@@ -54,6 +56,8 @@ const HydrangeaHouse := preload("res://world/districts/hillside/HydrangeaHouse.g
 var hydrangea_house: HydrangeaHouse
 
 func part_material(tint: String) -> Material:
+	if tint in ["school_rock","school_oak","school_ash","school_white","school_silver","school_grey"]:
+		return SchoolFork.surface(tint)
 	if tint=="ridge_stone" and masonry:
 		return masonry
 	if aggregate and tint in ["938e80","628080","758e89","537374","9d9586","817e74"]:
@@ -193,6 +197,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 				guard.append(foot)
 			rails.append(guard)
 			limits.append(bounds.grow(.35))
+			SchoolFork.bindery_entry(self,guard)
 		if record.has("school_edge"):
 			extension = record.school_edge
 			turn = record.get("school_corner",[])
@@ -247,7 +252,11 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 					edge.append(Vector3(row[0],row[2],-row[1]))
 				wall_boundary(edge)
 			continue
+		if record.lane in ["LN114","LN023"]:
+			SchoolFork.worn_flight(self,record.lips,record.lane=="LN023")
 		for lip: Array in record.lips:
+			if record.lane in ["LN114","LN023"]:
+				continue
 			var a := Vector3(lip[0],lip[2],-lip[1])
 			var b := Vector3(lip[3],lip[5],-lip[4])
 			var slope := Vector3(lip[6],0,-lip[7])
@@ -317,6 +326,29 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			wall_boundary(bend.screen_edge)
 			bend.worn_steps(aggregate)
 		for points: Array in record.rails:
+			if record.lane=="LN036":
+				# 바위 옆은 나무 난간을 끊고 배수 턱만 잇는다.
+				fence(points.slice(0,-12))
+				var drain := edge_of(points.slice(-13))
+				SchoolLanding.gutter(self,drain)
+				continue
+			if record.lane=="sea_bend":
+				fence(points.slice(0,-17),false,false,false,false,true)
+				SchoolLanding.net(self,edge_of(points.slice(-18)))
+				continue
+			if record.lane=="LN023":
+				SchoolFork.ridge(self,edge_of(points))
+				continue
+			if record.lane=="LN114":
+				var edge := edge_of(points)
+				# 아래 샛길 양쪽만 벽이다. 옆문에서 나뉜 두 구간 모두 난간을 단다.
+				if points in [record.rails[2],record.rails[3]]:
+					wall_boundary(edge)
+					if points==record.rails[2]:
+						SchoolFork.screen_wall(self,edge)
+				else:
+					SchoolFork.handrail(self,edge,true)
+				continue
 			if record.lane=="LN011_port" and points!=record.rails[-1]:
 				# 아래 열세 단은 담이 난간 자리를 대신한다. 뒤쪽 여섯 단은 원래 난간을 쓴다.
 				var edge := PackedVector3Array()
@@ -452,6 +484,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 		leaves.deposit(garden_steps.transform*Vector3(x,(i+1)*garden_steps.RISE,-i*garden_steps.RUN-leaves.rng.randf_range(.08,.19)))
 	leaves.finish(self)
 	if not f6_only:
+		SchoolLanding.build(self,rock)
 		build_outskirts(concrete,ground,extension,turn)
 		var bend_house := preload("res://world/districts/west/SchoolBendHouse.gd").new()
 		add_child(bend_house)
@@ -509,9 +542,13 @@ func build_outskirts(concrete: Texture2D,ground: Callable,extension: Array,turn:
 		[94.91,205.215,75.629],[95.51,205.586,75.629]],true)
 	fence([[92.6,207.97,75.629],[93.05,208.05,75.629],[94.14,207.57,75.629],
 		[94.48,207.49,75.629],[94.52,207.125,75.629]],true)
-	lane_notices()
+	SchoolFork.bank(self)
+	SchoolFork.buttress(self)
 	var school_line := school_rail(extension,turn)
 	preload("res://world/districts/west/SchoolSideGate.gd").build(self,school_line)
+	var court_stairs := preload("res://world/districts/west/CourtStairs.gd").new()
+	add_child(court_stairs)
+	court_stairs.build(self)
 	forest_gate()
 	var stand := FruitStand.new()
 	add_child(stand)
@@ -575,7 +612,14 @@ func wall_boundary(edge: PackedVector3Array) -> void:
 	var bounds := Rect2(Vector2(edge[0].x,edge[0].z),Vector2.ZERO)
 	for p in edge:
 		bounds = bounds.expand(Vector2(p.x,p.z))
-	rails.append(edge)
+	# 긴 벽은 1.7m 이하로 나눠 적는다. 막는 선은 그대로고, 보행 검사가 칸마다 끊긴 곳을 본다.
+	var line := PackedVector3Array([edge[0]])
+	for i in range(1,edge.size()):
+		var n := ceili(edge[i-1].distance_to(edge[i])/1.7)
+		for j in range(1,n):
+			line.append(edge[i-1].lerp(edge[i],float(j)/n))
+		line.append(edge[i])
+	rails.append(line)
 	limits.append(bounds.grow(.35))
 
 func landing_rail(edge: PackedVector3Array) -> void:
@@ -943,75 +987,6 @@ func school_store() -> void:
 		porch_pots.append(pot.global_position)
 	store.finish_parts()
 
-# 두 계단 사이의 후미진 자리에 동네 게시판을 세운다. 현수막 대신 손으로 붙인 종이 세 장.
-func lane_notices() -> void:
-	var board := preload("res://world/buildings/Shop.gd").new()
-	add_child(board)
-	board.position = Vector3(172.54,27.65,-184.18)
-	board.rotation.y = PI/2
-	const WOOD := "725342"
-	const EDGE := "4c3930"
-	const SEA := "376264"
-	const WHITE := "efe8d1"
-	board.load_type()
-	for side: float in [-.704,.704]:
-		board.piece(Vector3(side,.83,0),Vector3(.078,1.89,.084),WOOD)
-		board.piece(Vector3(side,.094,0),Vector3(.133,.302,.13),"88857b")
-		board.piece(Vector3(side,1.715,.045),Vector3(.068,.053,.32),EDGE)
-		board.span(Vector3(side,1.52,.034),Vector3(side,1.71,.185),.043,.04,WOOD)
-	board.piece(Vector3(0,1.16,0),Vector3(1.36,.952,.052),SEA)
-	for y: float in [.675,1.64]:
-		board.piece(Vector3(0,y,.012),Vector3(1.516,.056,.099),EDGE)
-	board.piece(Vector3(0,1.775,.036),Vector3(1.69,.045,.437),SEA,Basis(Vector3.RIGHT,.13))
-	board.piece(Vector3(0,1.733,.25),Vector3(1.71,.049,.024),"284549")
-	board.letter("坂 道 町 内 会",Vector3(0,1.524,.032),.075,WHITE)
-	for i in range(3):
-		var x := (i-1)*.402
-		var y := 1.16-i*.019
-		var turn := Basis(Vector3.BACK,[.043,-.028,.06][i])
-		var paper := Vector3(x,y,.036)
-		var ink: String = ["ac422f",SEA,"374c68"][i]
-		board.piece(paper,Vector3(.341,.48,.009),[WHITE,"d6dfc4","e3ddcc"][i],turn)
-		board.letter(["夏 祭 り","朝の清掃","風鈴市"][i],paper+Vector3(0,.159,.009),.051,ink)
-		for side: float in [-.14,.14]:
-			board.piece(paper+turn*Vector3(side,.216,.008),Vector3(.014,.014,.009),EDGE)
-		for j in range(6):
-			var line := paper+turn*Vector3(-.014,-.027*j-.046,.006)
-			board.piece(line,Vector3(.236 if j%3 else .18,.007,.002),ink,turn)
-		# 등롱, 잎, 풍경의 짧은 종이띠를 서로 다른 판화로 그린다.
-		for j in range(3):
-			var mark := paper+turn*Vector3((j-1)*.087,.042+.013*(j%2),.006)
-			if i==0:
-				board.piece(mark,Vector3(.055,.069,.002),ink,turn)
-				for edge: float in [-.04,.04]:
-					board.piece(mark+Vector3.UP*edge,Vector3(.034,.01,.002),EDGE,turn)
-			elif i==1:
-				for side: float in [-1,1]:
-					board.piece(mark+Vector3(side*.014,0,0),Vector3(.022,.066,.002),ink,turn*Basis(Vector3.BACK,-side*.52))
-			else:
-				board.piece(mark+Vector3.UP*.031,Vector3(.053,.021,.002),ink,turn)
-				board.piece(mark-Vector3.UP*.013,Vector3(.015,.059,.002),ink,turn*Basis(Vector3.BACK,-.23))
-	board.finish_parts()
-	for j in range(5):
-		porch_pots.append(board.position+board.basis*Vector3((j-2)*.34,0,0))
-	var bloom := preload("res://world/buildings/Border.gd").new().build(true)
-	var leaves := preload("res://world/buildings/Border.gd").new()
-	leaves.rng.seed = 301
-	leaves.pot()
-	for i in range(32):
-		var axis := Vector3.RIGHT.rotated(Vector3.UP,i*2.39996)
-		leaves.leaf(Vector3.UP*.27,axis,leaves.rng.randf_range(.29,.72),leaves.rng.randf_range(.1,.32),.037,Color("567440").lerp(Color("86a349"),leaves.rng.randf()))
-	var grass := leaves.mesh_from_faces()
-	for p: Array in [[172.87,27.64,183.51,1.21],[173.36,27.64,183.49,.78],
-			[173.76,27.64,183.48,.64],[172.87,27.67,184.83,.85],[173.27,27.67,184.87,.93]]:
-		var pot := MeshInstance3D.new()
-		pot.mesh = bloom if p[3]>.9 else grass
-		pot.position = Vector3(p[0],p[1],-p[2])
-		pot.scale = Vector3.ONE*float(p[3])
-		pot.rotation.y = p[0]*3.1
-		add_child(pot)
-		porch_pots.append(pot.position)
-
 # 학교 쪽 비탈 위 차도 가장자리에서 30 cm 안쪽. 두 번 접은 강판을 지주 사이로 잇는다.
 func school_rail(extension: Array,turn: Array) -> PackedVector3Array:
 	var line := PackedVector3Array()
@@ -1032,7 +1007,7 @@ func school_rail(extension: Array,turn: Array) -> PackedVector3Array:
 		bounds = bounds.expand(Vector2(p.x,p.z))
 	rails.append(edge)
 	limits.append(bounds.grow(.46))
-	return line.slice(6,14) if turn.size()>=15 else PackedVector3Array()
+	return line.slice(6,turn.size()+15) if turn.size()>=15 else PackedVector3Array()
 
 # 고갯마루에서 계단으로 내려가는 방향. 길 안쪽에서 손잡이 아래에 보이게 단다.
 func bath_sign(path: PackedVector3Array) -> void:

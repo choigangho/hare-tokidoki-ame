@@ -96,6 +96,27 @@ def front(groups,origin,axes,length,bottom,top):
         windows.append(np.column_stack([q@axes+origin,np.tile(axes[2],(4,1)),
                        [[0,0],[1,0],[1,1],[0,1]],np.tile(params,(4,1))]))
 
+    def arch(mid, width, shade):
+        # 위층의 두 짝 창. 유리와 테두리가 같은 반원 좌표를 쓰고 유리 무늬는 창 전체에 걸친다.
+        radius = width*.5
+        spring = top-radius
+        uv_scale = [shade,width/6,(top-bottom)/4]
+        edge = np.linspace(0,np.pi,9)
+        arc = np.column_stack([mid-radius*np.cos(edge),spring+radius*np.sin(edge)])
+        for a,b in zip(arc,arc[1:]):
+            q = np.array([[a[0],bottom],[b[0],bottom],b,a])
+            uv = (q-[mid-radius,bottom])/[width,top-bottom]
+            pos = np.column_stack([q,np.full(4,.008)])
+            windows.append(np.column_stack([pos@axes+origin,np.tile(axes[2],(4,1)),uv,np.tile(uv_scale,(4,1))]))
+            x,y = (a+b)*.5
+            box(x,y,.064,np.linalg.norm(b-a)+.024,.082,.123,SASH,np.arctan2(*(b-a)[::-1]))
+        for x in [mid-radius,mid+radius]:
+            box(x,(bottom+spring)*.5,.064,.082,spring-bottom+.05,.123,SASH)
+        box(mid,(bottom+top)*.5,.048,.04,top-bottom,.06,SASH)
+        box(mid,spring,.066,width,.055,.096,SASH)
+        box(mid,bottom,.066,width+.076,.073,.107,SASH)
+        box(mid,bottom-.076,.091,width+.174,.095,.24,EDGE)
+
     gym = top-bottom<1.75
     base = 19. if gym else 23.6
     first = gym or bottom<25
@@ -151,6 +172,11 @@ def front(groups,origin,axes,length,bottom,top):
         for sign in (-1,1):
             box(x+sign*(w/2+.15),low+1.22,.086,.171,2.51,.209,EDGE)
         usable = x-w/2-.35
+    # B2000 안마당을 보는 두 벽만. 바깥 입면과 체육관은 기존 창을 유지한다.
+    x,_,z = origin+center*axes[0]
+    arched = (abs(bottom-35.2)<.02 and length>12 and
+              ((190<x<222 and -209<z<-194 and axes[2,2]>.9) or
+               (222<x<228 and -209<z<-189 and axes[2,0]<-.9)))
     if usable>.7:
         blocks = max(1,round(usable/(4.15 if gym else 3.78)))
         span = usable/blocks
@@ -161,6 +187,10 @@ def front(groups,origin,axes,length,bottom,top):
             # 2~5짝의 알루미늄 창과 환기용 윗창. 커튼은 교실 단위로 밝기를 바꾼다.
             pane = max(2,round(width/.876))
             shade = rng.uniform(.89,.999) if gym or rng.random()<.47 else rng.uniform(.02,.84)
+            if arched:
+                for side in (-1,1):
+                    arch(mid+side*span*.25,span*.36,shade)
+                continue
             glass(mid-width/2,mid+width/2,bottom,top,.008,shade)
             for i in range(pane+1):
                 outer = i in (0,pane)
@@ -184,7 +214,8 @@ def front(groups,origin,axes,length,bottom,top):
         index = np.arange(0,len(verts),4)[:,None]+[0,1,2,0,2,3]
         key = np.floor((origin+center*axes[0])[[0,2]]/48).astype(int)
         groups[(*key,'Window')].append((verts,index.ravel()))
-    return len(windows)
+    # 반원창 하나를 이루는 유리 조각을 한 칸으로 센다.
+    return blocks*2 if arched else len(windows)
 
 
 # B2345 현관. 기존 직선 계단은 비탈 차도의 측구를 넘어섰다.

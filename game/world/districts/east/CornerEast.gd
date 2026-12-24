@@ -328,7 +328,7 @@ func low_house() -> void:
 	pantiles(tool,wall*(Vector3(15.04,25.47,-17.70)-down*1.03),wall.basis*Vector3.RIGHT,wall.basis*down,3.72,2.10,6)
 	tiled(tool,"EastLeanRoof")
 	# 앞뜰과 텃밭 쪽 바닥
-	prism([low_at(7.6,10.2),low_at(9.8,10.2),low_at(9.8,17.4),low_at(7.6,17.4)],20.6,22.08,"s#6f6448")
+	prism([low_at(7.6,10.2),low_at(9.8,10.2),low_at(9.8,17.4),low_at(7.6,17.4)],20.6,22.08,"s#5a5040")
 	prism([low_at(8.3,16.9),low_at(18.6,16.9),low_at(18.6,18.9),low_at(8.3,18.9)],20.8,22.3,"s#6b6860")
 
 # 회벽 이층집의 길 쪽 면. x는 동쪽 끝에서 서쪽으로

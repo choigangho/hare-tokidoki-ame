@@ -120,7 +120,7 @@ void fragment() {
 		sky = smoothstep(17.0,17.3,spot.y);
 	}
 	vec3 seen = mix(tree,above,sky);
-	float edge = 1.-abs(dot(look,out_way));
+	float edge = max(1.-abs(dot(look,out_way)),0.);
 	float gloss = clamp(.20+.75*pow(edge,3.),0.,.9);
 	ALBEDO = vec3(0.);
 	EMISSION = seen;

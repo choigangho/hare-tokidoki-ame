@@ -46,7 +46,7 @@ void fragment() {
 		vein = max(vein,smoothstep(.42,.49,max(f.x,f.y))*.55);
 		float mark = step(.80,p.x)*step(p.x,.89)*step(p.y,.17);
 		float edge = smoothstep(.965,.99,max(p.x,p.y));
-		float shine = pow(1.-abs(dot(NORMAL,VIEW)),2.);
+		float shine = pow(max(1.-abs(dot(NORMAL,VIEW)),0.),2.);
 		c = mix(tint,vec3(.10,.07,.05),clamp(vein+edge,0.,1.)*.85);
 		c = mix(c,spot,mark);
 		c = mix(c,.5+.5*cos(6.283*(p.x*1.4+p.y*.8+vec3(0.,.33,.67))),shine*.25*(1.-vein));

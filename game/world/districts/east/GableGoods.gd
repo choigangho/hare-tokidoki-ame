@@ -123,11 +123,11 @@ func white_pole() -> void:
 	var glass := c+axes*Vector3(0,-.040,0)
 	solid("skin_paint",glass.x,glass.y,glass.z,.10,.030,.60,"dfe1da",.010,axes)
 
-# 철망 아래 두 집의 북쪽 지붕을 덮은 갈색 옛 기와. 몸체는 HillTerrace.gd timber_row다.
+# 철망 아래 두 집 가운데 서쪽 채의 갈색 옛 기와. 몸체는 HillTerrace.gd timber_row, 동쪽 채의 남색 함석은 LaneGate.gd다.
 func old_tiles() -> void:
 	var u := Vector3(17.35,0,-8.85)/19.477
 	var row := Transform3D(Basis(u,Vector3.UP,u.cross(Vector3.UP)),Vector3(323.75,0,-159.95))
-	for item: Array in [[-.2,11.25,.75,13.0,14.75],[10.85,19.65,-.15,13.5,15.2]]:
+	for item: Array in [[-.2,10.9,.75,13.0,14.75]]:
 		var mid: float = (float(item[2])-6.7)*.5
 		var half: float = (float(item[2])+6.7)*.5
 		wall = row*Transform3D(Basis(Vector3.LEFT,Vector3.UP,Vector3.FORWARD),Vector3(item[1],0,mid))
@@ -216,7 +216,7 @@ func hedge() -> void:
 		var at: Array = along_wall(s)
 		var p: Vector2 = at[0]
 		var n: Vector2 = at[1]
-		var top := foot_y(s)+1.93
+		var top := stone_top(s)
 		var tall := lerpf(.75,1.75,smoothstep(first,first+3.2,s))*rng.randf_range(.88,1.1)
 		var y := -.12
 		while y<tall:
@@ -225,12 +225,12 @@ func hedge() -> void:
 			var reach := .10+.26*sin(PI*clampf(t*.8+.15,0.,1.))-.30*t*t
 			var q := p+n*(reach-.30+rng.randf_range(-.07,.07))+Vector2(-n.y,n.x)*rng.randf_range(-.10,.10)
 			var lean := Basis(Vector3(-n.y,0,-n.x).normalized(),-rng.randf_range(.35,1.05)*(1.-t*.8))
-			spots.append(Transform3D(lean*Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*rng.randf_range(.62,.98)),Vector3(q.x,top+y,-q.y)))
-			y += .21
+			spots.append(Transform3D(lean*Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*rng.randf_range(.40,.62)),Vector3(q.x,top+y,-q.y)))
+			y += .14
 		for k in 2:
 			var q := p-n*rng.randf_range(.35,.9)
-			spots.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*rng.randf_range(.8,1.2)),Vector3(q.x,top+tall*rng.randf_range(.55,.95),-q.y)))
-		s += .20
+			spots.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*rng.randf_range(.5,.8)),Vector3(q.x,top+tall*rng.randf_range(.55,.95),-q.y)))
+		s += .14
 	plant(spots,"LaneHedge")
 
 # 철망 바깥 비탈에서 올라온 덤불
