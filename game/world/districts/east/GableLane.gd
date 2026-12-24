@@ -517,13 +517,16 @@ func wall_top(s: float) -> float:
 	var north: float = along_wall(s)[0].y
 	if s>13.95:
 		return 18.47
+	# 찻집 앞(N100)과 골목(N105) 두 사진을 함께 보면 담이 눈높이를 따라 올라간다.
 	if north>182.9:
-		return 19.55
-	if north>180.3:
-		return 18.95
+		return 20.05
+	if north>180.9:
+		return 19.85
+	if north>178.6:
+		return 19.65
 	if north>177.2:
-		return 19.10
-	return 18.90 if north>175.03 else 18.70
+		return 19.45
+	return 19.05 if north>175.03 else 18.70
 
 # 블록 밑을 받치는 덧바른 돌 기단의 윗면
 func band_top(s: float) -> float:

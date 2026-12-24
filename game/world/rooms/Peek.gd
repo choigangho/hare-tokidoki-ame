@@ -7,6 +7,9 @@ const LOOKS := {
 	gloss=[0,.8],steel=[0,2.2],iron=[0,1.],vinyl=[0,.8],drink=[0,.6],food=[0,.5],
 }
 
+static func picture(file: String,mips := false) -> ImageTexture:
+	return ImageTexture.create_from_image(HareRoom.load_picture(file,mips))
+
 ## 문의 왼쪽 아래가 원점이고 +z 가 길 쪽이다. size 는 유리문의 폭과 높이, lamps 는 천장 등 [x, 높이, z, 길이의 절반].
 func build(key: String,size: Vector2,lamps: PackedVector4Array) -> bool:
 	var base := HareRoom.FOLDER+key
@@ -15,8 +18,8 @@ func build(key: String,size: Vector2,lamps: PackedVector4Array) -> bool:
 		push_error("[peek] 모형 읽기 실패 "+key)
 		return false
 	var facts: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(base+".json"))
-	var shared := {art=HareRoom.picture(base+"_art.jpg",true),grain=HareRoom.picture(HareRoom.GRAIN,true),
-			map_day=HareRoom.picture(base+"_day.png"),map_tube=HareRoom.picture(base+"_tube.png"),
+	var shared := {art=picture(base+"_art.jpg",true),grain=picture(HareRoom.GRAIN,true),
+			map_day=picture(base+"_day.png"),map_tube=picture(base+"_tube.png"),
 			range=Vector3(facts.range[0],facts.range[1],facts.range[2]),door=Vector3(size.x,size.y,.03),tubes=lamps}
 	for source: GLTFMesh in state.get_meshes():
 		var node := MeshInstance3D.new()
