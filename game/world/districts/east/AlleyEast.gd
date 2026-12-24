@@ -8,7 +8,8 @@ const GREY_LAP := "918e84"
 const SOFFIT := "aeb0a9"
 const WHITE_COAT := "c3c1b8"
 const TAN := "8b7862"
-const RUSSET := "664031"
+const RUSSET := "744a35"
+const PEACH := "9c8473"
 const TIN_BLUE := "7d8a97"
 const MOSS := ["353f24","434d2e","1a1e17","5f695c","3a4527","272d1b","6e776c"]
 const GOLD := "8c6a3c"
@@ -215,15 +216,21 @@ func orange_house() -> void:
 	var keep := turn_side(X0,-DEEP,false)
 	ledge(0,-DEEP,TOP,3.,.55)
 	plaster("stucco",[0,-DEEP,-.5,TOP],.0,TAN)
-	solid("steel",-DEEP-1.2,3.75,.05,1.5,.07,.10,"3f7fa0",.006)
+	# 회색 집 지붕과 만나는 자리에 덧댄 파란 함석 물막이. 벽에 붙는 판, 앞으로 꺾인 갓, 아래 접힌 턱
+	var cap := -DEEP-1.2
+	solid("steel",cap,3.785,.008,1.5,.15,.010,"2f5f7b",.002)
+	solid("steel",cap,3.725,.045,1.5,.008,.078,"386b87",.002)
+	solid("steel",cap,3.700,.082,1.5,.056,.007,"2b5672",.002)
+	for i in range(6):
+		solid("steel",cap-.66+i*.264,3.825,.016,.016,.016,.006,"8c9293",.003)
 	turn_back(keep)
 	keep = turn_side(X1,-DEEP,true)
 	ledge(0,-DEEP,TOP,3.2,.5)
 	ledge(3.1,4.0,3.75,1.3,.6)
 	var out := [[3.15,3.95,3.75,4.55]]
-	siding([0,4.45,1.05,TOP],.0,RUSSET,out,.06)
-	siding([4.45,5.75,1.05,TOP],.004,"7a5a4c")
-	siding([5.75,-DEEP,1.05,TOP],.0,"80492f")
+	siding([0,4.02,1.05,TOP],.0,PEACH,out,.06)
+	siding([4.02,5.45,1.05,TOP],.004,RUSSET)
+	siding([5.45,-DEEP,1.05,TOP],.0,"97806f")
 	window(3.15,3.95,3.75,4.55,-.04,2,"b9bcb8","3a4448")
 	solid("wood",3.55,4.72,.17,1.10,.035,.36,"5d3f2c",.006)
 	for x: float in [3.10,4.0]:
@@ -242,7 +249,7 @@ func orange_house() -> void:
 	for k in 3:
 		solid("bare",(X0+X1)*.5,RISE+.07+k*.055,-3.6,X1-X0+.62,.05,.30-k*.05,["41464a","4d5358","5a6065"][k],.014)
 	gable(X0-.002,TOP,RISE-.05,.0,DEEP,"stucco",TAN,true)
-	gable(X1+.002,TOP,RISE-.05,.0,DEEP,"skin_siding",RUSSET,false)
+	gable(X1+.002,TOP,RISE-.05,.0,DEEP,"skin_siding",PEACH,false)
 	for x: float in [X0-.27,X1+.29]:
 		for side: float in [-1.,1.]:
 			bar(Vector3(x,TOP-.06,-3.6+side*4.28),Vector3(x,RISE-.06,-3.6),.10,"5a4030")
@@ -619,8 +626,18 @@ func white_shed() -> void:
 	var n := (a-e).cross(c-e).normalized()
 	for p: Vector3 in [e,c,a]:
 		dot_at(tool_for("tin"),p,n if n.y>0. else -n,Vector2(p.z,p.x),Color("5b544c"),0.)
-	solid("wood",(X0+1.23+X1+.32)*.5,3.47,-2.25,X1-X0-.91,.13,.18,"5d3a28",.01)
-	gable(X1+.004,EAVE,3.36,-.0,-4.5,"skin_paint","8f8e86",false)
+	solid("bare",(X0+1.23+X1+.32)*.5,3.455,-2.25,X1-X0-.91,.05,.26,"4a443f",.012)
+	solid("bare",(X0+1.23+X1+.32)*.5,3.485,-2.25,X1-X0-.91,.05,.12,"554e48",.018)
+	gable(X1+.004,EAVE,3.36,-.0,-4.5,"skin_siding","77766e",false)
+	# 서쪽 박공 밖으로 나온 처마의 밑면, 박공널, 도리 끝
+	var under := Color("5a4636")
+	patch("wood",Vector3(X1,3.385,-2.25),Vector3(.32,0,0),Vector3(0,-1.37,2.63),under,.4)
+	patch("wood",Vector3(X1,2.015,-4.88),Vector3(.32,0,0),Vector3(0,1.37,2.63),under,.4)
+	for side: float in [1.,-1.]:
+		solid("wood",X1+.315,2.715,-2.25+side*1.315,.024,.105,2.98,"4a3428",.004,Basis(Vector3.RIGHT,side*.4803))
+		for t: float in [.30,.68]:
+			solid("wood",X1+.14,lerpf(3.385,2.015,t)-.045,-2.25+side*2.63*t,.34,.075,.065,"4f3a2b",.005)
+	solid("wood",X1+.14,3.315,-2.25,.34,.09,.075,"4f3a2b",.005)
 
 # 물매를 따라 골이 내려오는 함석. hip이 있으면 왼쪽 끝이 비스듬히 잘린다.
 func tin_slope(x0: float,x1: float,front_z: float,back_z: float,low_y: float,high_y: float,hip: float) -> void:

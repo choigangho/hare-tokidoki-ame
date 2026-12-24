@@ -74,6 +74,8 @@ def clear(name,pos,tri):
     old = contains_xy(HOUSE.buffer(1.5),x,y).all(1)&~contains_xy(EASTERN.buffer(.35),x,y).all(1)&(q[...,1]>17.).all(1)
     # 골목 집 셋은 헐고, 그 서쪽 집은 새 벽으로 감싸는 앞쪽만 걷는다.
     old |= contains_xy(OLD.buffer(1.3),x,y).all(1)&~contains_xy(SOUTHERN.buffer(.3),x,y).all(1)&~contains_xy(BROWN.buffer(.25),x,y).all(1)
+    # 남쪽 집보다 높은 헌 집 처마의 물받이와 널은 남쪽 집 위에 걸쳐 있어도 함께 걷는다.
+    old |= contains_xy(OLD.buffer(1.3),x,y).all(1)&(q[...,1]>21.).all(1)&~contains_xy(BROWN.buffer(.25),x,y).all(1)
     old |= contains_xy(BROWN.buffer(1.2),x,y).all(1)&~contains_xy(LOWER.buffer(.3),x,y).all(1)&(q[...,1]>16.6).all(1)
     e = np.stack([x,y],axis=-1)-END; s,d = e@END_X,e@END_Z
     near = (s>-.4).all(1)&(s<11.7).all(1)&(d<2.2).all(1)&(q[...,1]>14.).all(1)
