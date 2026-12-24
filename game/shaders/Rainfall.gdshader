@@ -90,18 +90,18 @@ void vertex() {
 		float beat = TIME/mix(.22,.27,pour)+seed.y*7.;
 		float turn = floor(beat);
 		float age = fract(beat);
-		vec2 at = fract(seed.xz+turn*vec2(.7548,.5698))*14.;
-		at = eye.xz+mod(at-eye.xz,14.)-7.;
+		vec2 at = fract(seed.xz+turn*vec2(.7548,.5698))*16.;
+		at = eye.xz+mod(at-eye.xz,16.)-8.;
 		float h = roof(at);
 		p = vec3(at.x,h,at.y);
 		float range_m = distance(p,eye);
-		seen = mix(.5,.95,pour)*(1.-age)*(1.-age)*smoothstep(.8,1.8,range_m)*(1.-smoothstep(5.,7.,range_m));
+		seen = mix(.5,.95,pour)*(1.-age)*(1.-age)*smoothstep(.8,1.8,range_m)*(1.-smoothstep(6.5,8.,range_m));
 		// 눈보다 높은 것은 지붕이다. 낮은 담과 차 위에는 튄다.
 		seen *= step(h,eye.y-.15)*step(eye.y-5.,h);
 		// 바람을 막는 담 바로 뒤에는 덜 떨어진다.
 		if (!reaches(p,wx_rain.zw*.13)) seen = 0.;
 		p.xz += wx_rain.zw*(age*.012);
-		float size = mix(.008,mix(.022,.036,pour),seed.x*seed.z)*(.5+age);
+		float size = mix(.010,mix(.026,.042,pour),seed.x*seed.z)*(.5+age);
 		vec3 side = normalize(cross(vec3(0.,1.,0.),p-eye));
 		p += side*corner.x*max(size,pixel*range_m*.6)+vec3(0.,(.5-.5*corner.y)*max(size*1.1,pixel*range_m),0.);
 		round_drop = 2.;

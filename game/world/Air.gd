@@ -9,7 +9,7 @@ const LAMP := [0.,0.,.75,0.,1.]
 static var wanted := asked()
 var town: Node3D
 var finish: HareFinish
-var rain := sheet(20000,7000,13.)
+var rain := sheet(20000,16000,13.)
 var litter := HareLitter.new()
 ## 지금 그려 둔 비의 세기. 0 은 보슬비, 1 은 퍼붓는 비. 값은 날씨(world/weather/Weather.gd)가 정한다.
 var pour := .35

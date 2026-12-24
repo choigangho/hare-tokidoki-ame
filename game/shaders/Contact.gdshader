@@ -217,14 +217,15 @@ void fragment(){
 		// 눈보다 높은 면은 윗면이 보이지 않는다.
 		layer *= deep*smoothstep(.005,-.03,look.y);
 		float gust = clamp(.75+.45*gust_fine(world.xz,2.3),.2,1.6)*mix(1.,.35+2.1*swept(world.xz),.35+.65*blown);
-		float mist = mix(.26,.50,blown)*spray*(1.-exp(-.9*layer*gust/max(abs(look.y),.035)))*smoothstep(2.,7.,range_m);
+		float mist = mix(.10,.42,blown)*spray*(1.-exp(-.9*layer*gust/max(abs(look.y),.035)))*smoothstep(2.,7.,range_m);
 		float both = 1.-(1.-ALPHA)*(1.-mist);
 		ALBEDO = (ALBEDO*ALPHA*(1.-mist)+curtain_tint*mist)/max(both,.001);
 		ALPHA = both;
 	}
-	if (haze>0. && z<1500.) {
+	if (haze>0. && z<(curtain>0. ? 3900. : 1500.)) {
 		// 멀수록, 눈높이보다 낮을수록 짙다. 가까운 바닥은 흐려지지 않는다.
-		float low = exp(-clamp((world.y-CAMERA_POSITION_WORLD.y+1.)*.07,-.12,4.));
+		// 센 비는 높은 곳에서도 내리므로 먼 산까지 고르게 가린다.
+		float low = exp(-clamp((world.y-CAMERA_POSITION_WORLD.y+1.)*mix(.07,.001,curtain>0. ? smoothstep(.25,.7,haze) : 0.),-.12,4.));
 		// 지붕 밑을 지나는 거리는 덜 흐리다. 눈길을 여덟 번 짚어 트인 몫을 센다.
 		float outside = 1.;
 		if (finish_area.z>0.) {

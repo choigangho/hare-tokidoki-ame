@@ -67,14 +67,20 @@ float finish_open(vec3 p,vec3 n,float far) {
 	float gap = textureLod(finish_cover,(at-finish_area.xy)*finish_area.z,0.).r-16.-p.y;
 	// 바람에 기운 비는 바람받이 쪽 처마 밑까지 들이치고, 반대쪽은 그만큼 더 마른다.
 	at -= wx_wind.xy*(wx_wind.z*.085*wx_wet.z*clamp(gap,0.,6.));
-	float spread = clamp(gap*.13,.2,1.1);
-	at += 2.*spread*(vec2(finish_noise(p.xz*2.1),finish_noise(p.zx*2.1+9.))-.5);
+	// 격자의 네 귀퉁이를 부드럽게 섞는다. 단계가 나뉘면 바닥에 등고선 같은 자국이 진다.
+	float fw_grid = gap>2.5 ? .8 : .3;
+	at += fw_grid*(vec2(finish_noise(p.xz*2.1),finish_noise(p.zx*2.1+9.))-.5);
+	at = at/fw_grid-.5;
+	vec2 fw_part = fract(at);
+	fw_part = fw_part*fw_part*(3.-2.*fw_part);
 	float open = 0.;
 	for (int i=0;i<4;i++) {
-		vec2 uv = (at+vec2(i%2==0 ? -spread : spread,i<2 ? -spread : spread)-finish_area.xy)*finish_area.z;
-		open += step(textureLod(finish_cover,uv,0.).r-16.,p.y+1.7);
+		vec2 fw_corner = vec2(float(i%2),float(i/2));
+		vec2 fw_share = mix(1.-fw_part,fw_part,fw_corner);
+		vec2 uv = ((floor(at)+fw_corner+.5)*fw_grid-finish_area.xy)*finish_area.z;
+		open += fw_share.x*fw_share.y*step(textureLod(finish_cover,uv,0.).r-16.,p.y+1.7);
 	}
-	return open*.25;
+	return open;
 }
 
 // 한 색으로 칠한 면의 손때와 빗자국. 평균 밝기는 바꾸지 않는다.
@@ -90,6 +96,9 @@ float finish_tone(vec3 p,vec3 n,float amount) {
 #endif
 
 void finish_surface(vec3 vertex,vec3 view,mat4 to_world,mat4 to_view,inout vec3 normal,inout vec3 albedo,inout float rough,inout float specular,float now) {
+	// 판석 바닥(StreetSlab)은 거칠기의 정수 자리에 이음매의 깊이를 실어 보낸다. 2는 판, 10은 이음매 한가운데.
+	float fw_slab = floor(rough+.002)-1.;
+	if (fw_slab>=1.) rough = fract(rough);
 	// 재질마다 들쭉날쭉하던 흑백의 끝을 실제 물건의 범위로 모은다.
 	float lum = dot(albedo,vec3(.2126,.7152,.0722));
 	albedo = mix(albedo,vec3(lum),.10*smoothstep(.25,.6,(max(albedo.r,max(albedo.g,albedo.b))-min(albedo.r,min(albedo.g,albedo.b)))));
@@ -122,13 +131,14 @@ void finish_surface(vec3 vertex,vec3 view,mat4 to_world,mat4 to_view,inout vec3 
 	}
 	float far = smoothstep(8.,40.,length(vertex));
 	float wet = wx_wet.x;
-	if (wet>0.) wet *= finish_open(p,n,far);
+	float fw_in = wet>0. ? finish_open(p,n,far) : 0.;
+	wet *= fw_in;
 	if (wet>0. && wet<.995) {
 		// 젖을 때는 얼룩얼룩 번지고, 마를 때는 도드라진 곳부터 하얗게 마른다. 웅덩이 둘레가 끝까지 남는다.
 		float fw_lag = .62*finish_noise(p.xz*.95+3.)+.38*finish_noise(p.xz*4.3+p.y);
 		float fw_low = smoothstep(.40,.62,.66*finish_noise(p.xz*.58)+.34*finish_noise(p.xz*1.9+7.))*smoothstep(.97,.995,lie);
 		fw_lag = clamp(fw_lag-.45*fw_low,0.,1.);
-		wet = mix(smoothstep(fw_lag*.75,fw_lag*.75+.25,wet),wet,far);
+		wet = mix(smoothstep(fw_lag*.5,fw_lag*.5+.5,wet),wet,far);
 	}
 	if (wet>0.) {
 		float flat_up = smoothstep(.55,.95,n.y);
@@ -136,9 +146,13 @@ void finish_surface(vec3 vertex,vec3 view,mat4 to_world,mat4 to_view,inout vec3 
 		// 지붕이나 비탈에는 고이지 않는다. 멀리서는 하얗게 뭉치므로 옅어진다.
 		float level = smoothstep(.975,.996,lie)*(1.-.85*far);
 		float pool = level*smoothstep(.02,.35,wet)*(1.-finish_drain);
+		// 지붕 밑으로 들이친 비는 바닥을 적실 뿐 고이지 않는다.
+		pool *= smoothstep(.45,.95,fw_in);
 		// 물이 마를수록 웅덩이가 가운데로 줄어든다.
 		float fw_shrink = .30*(1.-smoothstep(0.,1.,wx_wet.x));
-		if (pool>0.) pool *= smoothstep(mix(.55,.40,wx_wet.y)+fw_shrink,mix(.67,.54,wx_wet.y)+fw_shrink,.66*finish_noise(p.xz*.58)+.34*finish_noise(p.xz*1.9+7.));
+		if (pool>0.) pool *= smoothstep(mix(.51,.36,wx_wet.y)+fw_shrink,mix(.71,.58,wx_wet.y)+fw_shrink,.66*finish_noise(p.xz*.58)+.34*finish_noise(p.xz*1.9+7.));
+		// 판석은 돌이 먼저 넓게 짙어지고 물은 낮은 이음매에만 고인다.
+		if (fw_slab>=1.) pool = level*fw_in*(1.-finish_drain)*smoothstep(.45,.9,wet)*(fw_slab-1.)/8.;
 		float streak = .35;
 		if (flat_up<.5 && far<.99) streak = smoothstep(.35,.75,finish_noise(q*vec2(6.,.5)));
 		streak *= 1.-step(.5,flat_up);
@@ -169,7 +183,7 @@ void finish_surface(vec3 vertex,vec3 view,mat4 to_world,mat4 to_view,inout vec3 
 			// 쏟아지는 비에 튄 물이 길을 희뿌옇게 덮어 거울 같은 비침이 사라진다.
 			float fw_churn = damp*flat_up*smoothstep(.45,1.,wx_wet.y);
 			rough = mix(rough,.40+fw_wave.b*.5,fw_churn*.75);
-			albedo = mix(albedo,vec3(.21,.215,.22),fw_churn*(.30+.7*fw_wave.b));
+			albedo = mix(albedo,vec3(.21,.215,.22),fw_churn*(.45+.3*fw_wave.b));
 		}
 		// 좁은 골목에서는 담만 비쳐 물이 검은 얼룩으로 보인다. 비스듬히 볼수록 흐린 하늘빛을 조금 섞는다.
 		float graze = 1.-max(dot(view,mat3(to_view)*n),0.);
