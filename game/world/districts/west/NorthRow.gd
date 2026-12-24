@@ -12,6 +12,7 @@ var beds := []
 var setback := 0.
 var limits := PackedVector2Array()
 var first_edge := 0
+var scanned := HareScans.ready(["patched_plaster","rust_panel","rust_spots"])
 
 func part_material(tint: String) -> Material:
 	if tint=="net_wall" or tint=="lot":
@@ -47,7 +48,7 @@ void fragment(){
 	if tint=="glass_shop":
 		var pane := StandardMaterial3D.new()
 		pane.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		pane.albedo_color = Color(.37,.53,.61,.21)
+		pane.albedo_color = Color(.13,.16,.16,.20)
 		pane.roughness = .18
 		return pane
 	if tint.begins_with("slat_"):
@@ -55,6 +56,22 @@ void fragment(){
 		enamel.shader = preload("res://shaders/NorthShutter.gdshader")
 		enamel.set_shader_parameter("enamel",Color(tint.trim_prefix("slat_")))
 		return enamel
+	if tint=="washed_render" and scanned:
+		# 벗겨진 회벽. 색은 N350·N357 사진에 맞추고 결은 스캔에서 가져온다.
+		var wall := HareScans.wall("patched_plaster",4.3,"a39483","c0bdb3",Vector2(.50,.64))
+		wall.set_shader_parameter("patchy",1.)
+		wall.set_shader_parameter("grime",.5)
+		return wall
+	if tint=="rust_box":
+		# 셔터 상자. 옅은 칠 위로 녹물이 세로로 흘렀다.
+		var box := HareScans.wall("rust_panel",1.7,"b08d72","c4c1b8",Vector2(.12,.62))
+		box.set_shader_parameter("stain",.5)
+		box.set_shader_parameter("grime",.4)
+		return box
+	if tint=="rust_sign":
+		var sign := HareScans.wall("rust_spots",.9,"6b3519","b39373",Vector2(.05,.36))
+		sign.set_shader_parameter("grime",.5)
+		return sign
 	if tint!="washed_render":
 		return super.part_material(tint)
 	var mat := ShaderMaterial.new()
@@ -73,6 +90,7 @@ func street(edges: PackedVector2Array,landings: Array[Dictionary]) -> void:
 		landings.append({"origin":Vector2(at.x,at.z),"normal":Vector2(basis.z.x,basis.z.z),
 				"half":.501,"depth":2.45,"top":ORIGIN.y+.006*x})
 	shops()
+	flower_step()
 	rail_edge()
 	edges.append_array(limits)
 	skyline()
@@ -125,12 +143,12 @@ func shops() -> void:
 	setback = 0.
 	north_parking()
 	setback = 1.24
-	shutter(-9.52,2.11,"777571")
+	shutter(-9.52,2.11,"a9a8a2")
 	for j in 2:
-		shutter(-7.29+2.1*j,2.04,"747473")
-	panel(-7.32,2.91,6.62,.4,"adaaa1",.33,.32)
-	panel(-7.32,3.09,6.62,.084,"86503c",.31,.38)
-	for k in 17:
+		shutter(-7.29+2.1*j,2.04,"a6a6a2")
+	panel(-7.32,2.91,6.62,.4,"rust_box" if scanned else "adaaa1",.33,.32)
+	panel(-7.32,3.105,6.68,.022,"7d6350",.31,.40)
+	for k in 0 if scanned else 17:
 		var r := -11.18+fmod(k*3.672,6.9)
 		panel(r,2.81,.034+.096*absf(sin(k)),.043+.086*absf(cos(k*4.)),"906449",.412)
 	for i in 2:
@@ -147,8 +165,9 @@ func shops() -> void:
 	for j in 8:
 		tube(drains,Vector3(-11.18,.21+1.33*j,FRONT-1.09),.069,.059,SASH)
 	finish_tubes(drains)
-	panel(-6.97,-.038,8.71,.038,"725545",.98,.37)
-	panel(-7.68,.075,7.19,.24,"908a80",.32,.64)
+	panel(-6.97,-.038,8.71,.038,"54392f",.98,.37)
+	# 셔터 밑 콘크리트 턱. 뒤에 묻힌 석축 윗돌까지 덮는다.
+	panel(-7.68,.155,7.19,.40,"908a80",.32,.64)
 	for j in 3:
 		panel(-3.32,.09+j*.145,1.27,.145,"a19c92",.69-j*.21,.34)
 	boundary(-4.,FRONT-.38,-2.68,FRONT-.38)
@@ -322,7 +341,7 @@ func north_parking() -> void:
 func store(x: float,w: float,blue: bool) -> void:
 	if blue:
 		shop_front(x,w)
-		panel(x,.056,w+.5,.183,"b79676",.81,.41)
+		panel(x,.056,w+.5,.183,"8d7a68",.81,.41)
 		panel(x,3.38,w+1.14,.98,"524641",.38,.34)
 		panel(x,3.9,w+1.18,.06,"4a4340",.37,.56)
 		for j in 83:
@@ -469,6 +488,24 @@ func shop_front(x: float,w: float) -> void:
 	for y: float in [.29,2.17,2.49]:
 		panel(x,y,gw,.07,alu,.39,.06)
 
+# N350. 꽃집 계단 양 끝. 왼쪽엔 흰 긴 화분, 전봇대 쪽엔 토분 몇 개와 파란 양동이를 모아 둔다.
+func flower_step() -> void:
+	var gear := HareStreetProps.new()
+	add_child(gear)
+	var clay := Color("a5583a").srgb_to_linear().to_html(false)
+	piece(Vector3(-1.28,.10,-3.98),Vector3(.74,.19,.25),"e6e4dc")
+	piece(Vector3(-1.28,.20,-3.98),Vector3(.79,.03,.30),"efede6")
+	for k in 6:
+		plant("fern" if k%3 else "shrub",Vector3(-1.56+.11*k,.20,-3.98+.04*sin(k*2.)),.20+.05*sin(k*1.9),k*1.7)
+	var pots := [["pot_jade",3.62,-3.86],["pot_shrub",3.92,-3.74],["pot_geranium",4.86,-3.72],["pot_shrub",5.08,-3.86],["pot_sansevieria",4.72,-3.98]]
+	for k in pots.size():
+		var item: Array = pots[k]
+		gear.put(item[0],Transform3D(Basis(Vector3.UP,k*1.9).scaled(Vector3.ONE*(.82+.06*(k%3))),Vector3(item[1],.006*item[1]+.012,item[2])),clay)
+	gear.put("bucket",Transform3D(Basis(Vector3.UP,.7),Vector3(4.24,.04,-3.78)),Color("5f9fc4").srgb_to_linear().to_html(false))
+	gear.finish()
+	boundary(-1.66,-3.86,-.9,-3.86)
+	boundary(3.48,-3.70,5.22,-3.70)
+
 func plant(kind: String,at: Vector3,size: float,turn: float) -> void:
 	var q := to_global(at)
 	beds.append([kind,q.x,q.y,q.z,size,turn])
@@ -476,6 +513,22 @@ func plant(kind: String,at: Vector3,size: float,turn: float) -> void:
 # 지하도 입구와 동쪽 선로 사이의 완만한 굽이.
 func verge(x: float) -> float:
 	return 3.24-.019*x+1.90*smoothstep(-5.,0.,x)*(1.-smoothstep(7.,13.,x))
+
+# N344~N359. 사진처럼 바구니 달린 동네 자전거에 짐받이가 큰 것, 어린이 의자를 얹은 것, 일자 손잡이가 섞인다.
+const RIDES := ["bike_city","mouth_bike_dark","bike_city","mouth_bike_basket","bike_city","mouth_bike_old","bike_sport","bike_city","school_bike_child","mouth_bike_dark","bike_city","mouth_bike_basket"]
+const PAINTS := ["1b1e22","2a2f35","1c2742","33383b","24272b","3a4348","8f2a2c","5f2430","9a9fa2","b4b7b6","7f868a","c2bba9","d2d2ce"]
+func bicycles(places := [],angles := [],_colors := [],_rises := PackedFloat32Array()) -> void:
+	var gear := HareStreetProps.new()
+	add_child(gear)
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 344
+	for i in places.size():
+		var pick := dice.randi()%RIDES.size()
+		var lean := Basis(Vector3.RIGHT,.045*sin(i*2.9))
+		var turn := Basis(Vector3.UP,PI*.5+angles[i]+.09*sin(i*4.7))
+		var at: Vector3 = places[i]+Vector3(0,0,.10*sin(i*3.3))
+		gear.put(RIDES[pick],Transform3D(turn*lean,at),Color(PAINTS[dice.randi()%PAINTS.size()]).srgb_to_linear().to_html(false))
+	gear.finish()
 
 func rail_edge() -> void:
 	var places := []
@@ -691,7 +744,7 @@ func rail_edge() -> void:
 	for i in poles.size():
 		var p: Vector3 = poles[i]
 		var lift := 2.86 if i==2 else 0.
-		tube(pipes,p+Vector3.UP*(4.5+lift*.5),.124,9.44+lift,POST)
+		tube(pipes,p+Vector3.UP*(4.5+lift*.5),.124,9.44+lift,"7b746a" if i==2 else POST)
 		boundary(p.x-.09,p.z,p.x+.09,p.z)
 		for h: float in [1.01,2.15,5.76,6.31,8.56]:
 			tube(pipes,p+Vector3.UP*(h+lift if h>5. else h),.134,.052,"45494a")
@@ -701,6 +754,8 @@ func rail_edge() -> void:
 			for k in 8:
 				var turn := k*PI*.25
 				piece(p+Vector3(.137*sin(turn),.96,.137*cos(turn)),Vector3(.051,.71,.014),"282823",Basis(Vector3.UP,turn))
+		if i==2:
+			station_post(p,pipes)
 		if i==0 or i==2:
 			continue
 		for line in 4:
@@ -721,8 +776,8 @@ func rail_edge() -> void:
 	var board := Vector3(-3.14,1.84,verge(-3.14)-.08)
 	for dx: float in [-.25,.25]:
 		tube(pipes,Vector3(board.x+dx,1.08,board.z+.03),.028,2.49,"9a5a32")
-	piece(board,Vector3(.83,.69,.048),"7a4f36")
-	for k in 5:  # 벗겨진 흰 얼룩
+	piece(board,Vector3(.83,.69,.048),"rust_sign" if scanned else "7a4f36")
+	for k in 0 if scanned else 5:  # 벗겨진 흰 얼룩
 		piece(board+Vector3(-.3+.15*k,.25*sin(k*2.1),-.027),Vector3(.1+.05*(k%2),.12+.06*(k%3),.01),"c8bca8")
 	var cover := Vector3(-10.5,-.058,-.18)
 	piece(cover,Vector3(1.58,.035,1.48),"444854")
@@ -730,6 +785,46 @@ func rail_edge() -> void:
 		piece(cover+Vector3(.78*side,.021,0),Vector3(.044,.012,1.5),"a8a599")
 		piece(cover+Vector3(0,.021,.73*side),Vector3(1.6,.012,.044),"a8a599")
 	finish_tubes(pipes)
+
+# N347·N350. 역 쪽 전봇대. 아래는 흰 칠에 빈 안내지를 감았고, 위에는 흰 변압기 함과 가로등, 겹 완금이 달린다.
+func station_post(p: Vector3,pipes: Dictionary) -> void:
+	tube(pipes,p+Vector3.UP*1.12,.131,2.24,"d5d3cb")
+	tube(pipes,p+Vector3.UP*1.78,.1335,.94,"e4e3dc")
+	for h: float in [1.31,2.25]:
+		tube(pipes,p+Vector3.UP*h,.136,.022,"9aa08f")
+	for k in 5:  # 발판 볼트
+		var turn := k*PI
+		piece(p+Vector3(.17*cos(turn),3.2+.45*k,0),Vector3(.13,.018,.018),"55585a")
+	# 변압기 함과 고정쇠
+	var box := p+Vector3(-.40,5.75,-.12)
+	piece(box,Vector3(.40,.62,.34),"dcdcd6")
+	piece(box+Vector3.UP*.33,Vector3(.45,.035,.39),"c4c4bd")
+	piece(box+Vector3(0,-.02,-.176),Vector3(.33,.50,.012),"cfcfc8")
+	for dy: float in [-.21,.21]:
+		piece(p+Vector3(-.15,5.75+dy,-.05),Vector3(.18,.05,.07),"5d6062")
+	for k in 2:
+		tube(pipes,box+Vector3(-.09+.18*k,-.37,0),.02,.13,"2c2d2e")
+	# 가로등
+	piece(p+Vector3(-.36,4.62,-.10),Vector3(.62,.035,.035),"8b8f90",Basis(Vector3.BACK,-.35))
+	piece(p+Vector3(-.80,4.77,-.10),Vector3(.52,.075,.19),"d9dad6",Basis(Vector3.BACK,-.22))
+	piece(p+Vector3(-.80,4.73,-.10),Vector3(.44,.03,.15),"f1efe2",Basis(Vector3.BACK,-.22))
+	# 겹 완금과 애자, 늘어진 인입선
+	for dx: float in [-.15,.15]:
+		piece(p+Vector3(dx,11.25,-.2),Vector3(.07,.08,1.9),"a7a9a6")
+	for k in 4:
+		for dx: float in [-.15,.15]:
+			var foot := p+Vector3(dx,11.25,-1.0+.53*k)
+			tube(pipes,foot+Vector3.UP*.10,.045,.13,"dfe0da")
+			tube(pipes,foot+Vector3.UP*.17,.026,.05,"dfe0da")
+	for k in 3:
+		var from := p+Vector3(.12,10.9-.3*k,-.3+.2*k)
+		var to := box+Vector3(-.09+.09*k,.35,0)
+		var old := from
+		for n in range(1,10):
+			var u := n/9.
+			var q := from.lerp(to,u)+Vector3(.10*sin(u*PI),-.35*sin(u*PI),-.12*sin(u*PI))
+			span(old,q,.016,.016,"26282b")
+			old = q
 
 # 역 뒤 저층부와 옥탑. 선로에서 보이는 면 외의 깊이와 뒷면은 추정.
 func skyline() -> void:

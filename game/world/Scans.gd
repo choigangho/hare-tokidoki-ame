@@ -38,6 +38,20 @@ static func skin(key: String,size: float,tint := "ffffff") -> StandardMaterial3D
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	return mat
 
+## 상자로 지은 벽에 스캔한 결만 입힌다. 색은 low(어두운 곳)와 high(밝은 곳)로 사진에 맞춘다.
+## span 은 스캔에서 low 와 high 로 볼 밝기(선형 0~1)다. 더 손볼 값은 돌려준 재질의 relief, grime, rough, shift 에 준다.
+static func wall(key: String,size: float,low: String,high: String,span := Vector2(.1,.5)) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/ScanWall.gdshader")
+	mat.set_shader_parameter("skin",picture(key,"Color"))
+	mat.set_shader_parameter("dent",picture(key,"NormalGL"))
+	mat.set_shader_parameter("mist",HarePictures.file(ProjectSettings.globalize_path("res://assets/textures/cc0/Concrete048/Concrete048_1K-JPG_Color.jpg"),false))
+	mat.set_shader_parameter("size",size)
+	mat.set_shader_parameter("low",Color(low))
+	mat.set_shader_parameter("high",Color(high))
+	mat.set_shader_parameter("span",span)
+	return mat
+
 ## 네 재질을 섞는다. 층마다 [이름, 크기(m), 색, 진하기, 밝기]. 진하기와 밝기는 안 적으면 원본 그대로 1. 점의 색 r, g, b 만큼 둘째, 셋째, 넷째가 앞의 것 위로 올라온다.
 static func blend(layers: Array) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
