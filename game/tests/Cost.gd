@@ -1,6 +1,7 @@
 extends SceneTree
 ## 한 자리에서 하나씩 꺼 보며 무엇이 프레임 시간을 쓰는지 잰다. 창이나 가상 화면이 필요하다.
 ## --at x,z,방위 (기본은 신사 옆 갈림길), --air 2(비), --rounds 4, --frames 45, --only 이름,이름 (여유는 더 그려도 되는 양)
+## --trial 이면 아직 쓰지 않는 효과를 얹어 보며 늘거나 주는 시간을 잰다. 게임의 기본값은 바뀌지 않는다. --keep 폴더 를 붙이면 화면도 남긴다.
 ## 맥이 뜨거워지며 느려지는 몫이 한쪽에 몰리지 않게, 켠 것과 끈 것을 번갈아 여러 번 잰다.
 const Town := preload("res://world/Town.gd")
 var town: Town
@@ -62,6 +63,7 @@ func run() -> void:
 	var shade := town.sunlight.shadow_enabled
 	var screens: Array = town.find_children("*","GeometryInstance3D",true,false).filter(func(n: GeometryInstance3D) -> bool: return n.layers&HareCover.SCREEN!=0 and n.visible)
 	var few := town.sunlight.directional_shadow_mode==DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	var scale_now := root.scaling_3d_scale
 	# 이름, 끄기, 되돌리기
 	var occluders: HareOccluders = town.get_node("Occluders")
 	var parts := [
@@ -73,7 +75,7 @@ func run() -> void:
 		["그림자 4단→2단",func() -> void: town.set_few_shadows(true),func() -> void: town.set_few_shadows(false)],
 		["안개",func() -> void: env.fog_enabled = false,func() -> void: env.fog_enabled = fog],
 		["가장자리 다듬기",func() -> void: root.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED,func() -> void: root.screen_space_aa = aa],
-		["화소 절반",func() -> void: root.scaling_3d_scale = .707,func() -> void: root.scaling_3d_scale = 1.],
+		["화소 절반",func() -> void: root.scaling_3d_scale = scale_now*.707,func() -> void: root.scaling_3d_scale = scale_now],
 	]
 	var frames := int(option("--frames","45"))
 	var rounds := int(option("--rounds","4"))
@@ -81,6 +83,10 @@ func run() -> void:
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),", 삼각형 ",RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 	print("[cost] ",root.size," 자리 ",at," 날씨 ",air)
 	var only := option("--only","")
+	if "--trial" in OS.get_cmdline_user_args():
+		await trials(frames,rounds,only)
+		quit()
+		return
 	for part: Array in parts:
 		if only!="" and part[0] not in only.split(","):
 			continue
@@ -131,3 +137,162 @@ func budget(frames: int,rounds: int) -> void:
 				without.append(await spend(frames))
 			print("[cost] %s개 더%s: %.1f ms" % [kind[0]," (그림자까지)" if shaded else "",median(with)-median(without)])
 		crowd.free()
+
+## 다른 프로젝트의 추천안에서 우리 마을에 해당하는 것만 얹어 본다. 이름, 얹기, 되돌리기.
+func trials(frames: int,rounds: int,only: String) -> void:
+	var env := town.camera.environment
+	var look: HareLook = town.fresh_look
+	var scale_now := root.scaling_3d_scale
+	var shade := town.sunlight.shadow_enabled
+	var tall := float(root.size.y)
+	var film := film_layer()
+	var boxes := await alley_boxes()
+	var lamps := lamp_row()
+	var masks := [look.probes[0].reflection_mask,look.probes[1].reflection_mask]
+	var density := env.fog_density
+	var blur := CameraAttributesPractical.new()
+	blur.dof_blur_far_enabled = true
+	blur.dof_blur_far_distance = 9.
+	blur.dof_blur_far_transition = 12.
+	blur.dof_blur_amount = .06
+	var attributes := town.camera.attributes
+	var glow := func(on: bool) -> void:
+		env.glow_enabled = on
+		env.glow_intensity = .6
+		env.glow_bloom = .05
+	var boxes_on := func(on: bool) -> void:
+		for box: ReflectionProbe in boxes:
+			box.reflection_mask = HareLook.ALL if on else 0
+		for i in 2:
+			look.probes[i].reflection_mask = 0 if on else masks[i]
+	var quads := func(split: Viewport.PositionalShadowAtlasQuadrantSubdiv) -> void:
+		for i in 4:
+			root.set_positional_shadow_atlas_quadrant_subdiv(i,split)
+	var normal: Array = range(4).map(func(i: int) -> int: return root.get_positional_shadow_atlas_quadrant_subdiv(i))
+	var lamps_on := func(on: bool,shadow: bool) -> void:
+		for lamp: OmniLight3D in lamps:
+			lamp.visible = on
+			lamp.shadow_enabled = shadow
+	var quads_back := func() -> void:
+		for i in 4:
+			root.set_positional_shadow_atlas_quadrant_subdiv(i,normal[i])
+	var everything := func(on: bool) -> void:
+		root.scaling_3d_scale = 480./tall if on else scale_now
+		film.visible = on
+		boxes_on.call(on)
+		glow.call(on)
+		env.fog_density = density*1.5 if on else density
+		town.camera.attributes = blur if on else attributes
+	var list := [
+		["해상도 세로 720",func() -> void: root.scaling_3d_scale = 720./tall,func() -> void: root.scaling_3d_scale = scale_now],
+		["해상도 세로 600",func() -> void: root.scaling_3d_scale = 600./tall,func() -> void: root.scaling_3d_scale = scale_now],
+		["해상도 세로 480",func() -> void: root.scaling_3d_scale = 480./tall,func() -> void: root.scaling_3d_scale = scale_now],
+		["윤곽 강조와 알갱이",func() -> void: film.visible = true,func() -> void: film.visible = false],
+		["해 그림자 없음",func() -> void: town.sunlight.shadow_enabled = false,func() -> void: town.sunlight.shadow_enabled = shade],
+		["햇빛 없음",func() -> void: town.sunlight.visible = false,func() -> void: town.sunlight.visible = true],
+		["비침 상자 12개",func() -> void: boxes_on.call(true),func() -> void: boxes_on.call(false)],
+		["등 8개",func() -> void: lamps_on.call(true,false),func() -> void: lamps_on.call(false,false)],
+		["등 8개 그림자",func() -> void: lamps_on.call(true,true),func() -> void: lamps_on.call(false,false)],
+		["등 8개 그림자 16칸",func() -> void: quads.call(Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_16); lamps_on.call(true,true),func() -> void: lamps_on.call(false,false); quads_back.call()],
+		["안개 1.5배",func() -> void: env.fog_density = density*1.5,func() -> void: env.fog_density = density],
+		["밝은 곳 번짐",func() -> void: glow.call(true),func() -> void: glow.call(false)],
+		["9m부터 흐림",func() -> void: town.camera.attributes = blur,func() -> void: town.camera.attributes = attributes],
+		["함께(해는 그대로)",func() -> void: everything.call(true),func() -> void: everything.call(false)],
+	]
+	var folder := option("--keep","")
+	for one: Array in list:
+		if only!="" and one[0] not in only.split(","):
+			continue
+		if one[0].begins_with("해상도") and one[0].get_slice(" ",2).to_float()>=tall*scale_now:
+			print("[trial] %s: 지금이 세로 %d라 건너뜀" % [one[0],tall*scale_now])
+			continue
+		var before: Array[float] = []
+		var after: Array[float] = []
+		for i in rounds:
+			before.append(await turning(lamps,frames))
+			(one[1] as Callable).call()
+			after.append(await turning(lamps,frames))
+			if i==0 and folder!="":
+				root.get_texture().get_image().save_png(folder.path_join(str(one[0]).replace(" ","_")+".png"))
+			(one[2] as Callable).call()
+		var was := median(before)
+		var now := median(after)
+		print("[trial] %s: 지금 %.1f ms, 얹으면 %.1f ms, 차이 %+.1f ms" % [one[0],was,now,now-was])
+	if folder!="":
+		await spend(4)
+		root.get_texture().get_image().save_png(folder.path_join("지금.png"))
+	print("[trial] 그래픽 메모리 ",RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED)/1048576," MB")
+
+# 등 그림자는 등이나 물건이 움직일 때만 다시 그린다. 걷는 동안처럼 조금씩 흔들며 잰다.
+func turning(lamps: Array[OmniLight3D],frames: int) -> float:
+	var sway := func() -> void:
+		for lamp in lamps:
+			if lamp.visible:
+				lamp.position.y += .002 if Engine.get_process_frames()%2==0 else -.002
+	process_frame.connect(sway)
+	var time := await spend(frames)
+	process_frame.disconnect(sway)
+	return time
+
+func film_layer() -> CanvasLayer:
+	var code := Shader.new()
+	code.code = """shader_type canvas_item;
+uniform sampler2D view : hint_screen_texture, filter_linear, repeat_disable;
+void fragment() {
+	vec2 px = SCREEN_PIXEL_SIZE;
+	vec3 c = texture(view,SCREEN_UV).rgb;
+	vec3 near = texture(view,SCREEN_UV+vec2(px.x,0.)).rgb+texture(view,SCREEN_UV-vec2(px.x,0.)).rgb
+		+texture(view,SCREEN_UV+vec2(0.,px.y)).rgb+texture(view,SCREEN_UV-vec2(0.,px.y)).rgb;
+	float grain = fract(sin(dot(floor(FRAGCOORD.xy)+floor(TIME*24.),vec2(12.9898,78.233)))*43758.5453)-.5;
+	COLOR = vec4(c+(c-near*.25)*.35+grain*.025,1.);
+}"""
+	var mat := ShaderMaterial.new()
+	mat.shader = code
+	var sheet := ColorRect.new()
+	sheet.material = mat
+	sheet.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var layer := CanvasLayer.new()
+	layer.add_child(sheet)
+	layer.visible = false
+	root.add_child(layer)
+	return layer
+
+# 보는 쪽으로 3.6m마다 한 번만 찍는 상자. 찍는 동안 가장 길게 멈춘 프레임도 적는다.
+func alley_boxes() -> Array[ReflectionProbe]:
+	var out: Array[ReflectionProbe] = []
+	var ahead := -town.camera.global_basis.z
+	for i in 12:
+		var box := ReflectionProbe.new()
+		box.size = Vector3(7.2,6.,7.2)
+		box.box_projection = true
+		box.intensity = 2.6
+		box.max_distance = 30.
+		box.update_mode = ReflectionProbe.UPDATE_ONCE
+		box.cull_mask = HareLook.ALL&~HareCover.SCREEN
+		box.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+		box.reflection_mask = 0
+		town.add_child(box)
+		box.global_position = town.camera.global_position+ahead*3.6*i+Vector3.UP*.6
+		out.append(box)
+	var worst := 0
+	var last := Time.get_ticks_usec()
+	for i in 130:
+		await RenderingServer.frame_post_draw
+		worst = maxi(worst,Time.get_ticks_usec()-last)
+		last = Time.get_ticks_usec()
+	print("[trial] 비침 상자 12개를 찍는 동안 가장 긴 프레임 %.0f ms" % (worst*.001))
+	return out
+
+func lamp_row() -> Array[OmniLight3D]:
+	var out: Array[OmniLight3D] = []
+	var frame := town.camera.global_transform
+	for i in 8:
+		var lamp := OmniLight3D.new()
+		lamp.light_color = Color("ffd9a0")
+		lamp.light_energy = 1.2
+		lamp.omni_range = 7.
+		lamp.visible = false
+		town.add_child(lamp)
+		lamp.global_position = frame*Vector3(1.2 if i%2 else -1.2,1.2,-3.-i*2.5)
+		out.append(lamp)
+	return out
