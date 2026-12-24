@@ -734,6 +734,8 @@ import street_school  # noqa: E402,F401  학교 큰 계단 발치
 import street_tile  # noqa: E402,F401  학교 밑 타일 길
 import street_back  # noqa: E402,F401  타일 길 옆 골목
 import street_pass  # noqa: E402,F401  학교 뒤 타일 계단
+import street_garden  # noqa: E402,F401  학교 쪽 네 구간을 다시 다듬으며 더한 것
+import street_east  # noqa: E402,F401  본통 동쪽 절반
 
 
 def main():

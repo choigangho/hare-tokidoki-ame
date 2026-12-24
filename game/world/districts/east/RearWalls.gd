@@ -185,6 +185,8 @@ func goods_bay() -> void:
 	solid("steel",(x0+x1)*.5,high-.015,front+.095,x1-x0+.16,.075,.016,"322a2b",.003)
 	for x: float in [x0-.07,x1+.07]:
 		solid("steel",x,high-.005,(front+FACE)*.5+.03,.016,.060,front-FACE+.12,"322a2b",.003)
+	# 두 덧칸 사이 벽 밑의 콘크리트 기초. 옛 집터의 흙을 덮는다.
+	solid("old",(x1+NORTH[0])*.5,.01,FACE+.14,NORTH[0]-x1,.52,.36,"5d5c56",.02)
 	done("RearGoodsBay_")
 	mark("rust",6.62,2.14,front+.024,.24,.50,.55)
 	mark("stain",6.8,.34,front+.024,.9,.55,.6,0.,Color("4d4a3c"))

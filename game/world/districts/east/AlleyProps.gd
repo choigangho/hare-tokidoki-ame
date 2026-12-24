@@ -38,11 +38,15 @@ func hang(house: Transform3D,key: String,at: Vector3,yaw := 0.,tint := "ffffff")
 # 크림색 집과 그 옆 흰 벽 집(N139·N138)
 func cream_house(house: Transform3D) -> void:
 	var out := house.basis.z
-	var scooter := hang(house,"school_moto_cover",Vector3(.70,15.73,.02),1.38)
-	for x: float in [-.1,.45]:
-		feet.append(scooter*Vector3(-x-.1,0,0))
-	var pot := hang(house,"school_palm_pot",Vector3(-.12,15.985,.64),.4)
+	# 뒷바퀴 쪽 바닥이 11 cm 낮아 뒤로 기운다.
+	var scooter := house*Transform3D(Basis(Vector3.UP,PI+.06)*Basis(Vector3.BACK,.098),Vector3(.96,15.69,.44))
+	gear.put("school_moto_cover",scooter)
+	for x: float in [-.6,0.,.55]:
+		feet.append(scooter*Vector3(x,0,0))
+	var pot := house*Transform3D(Basis(Vector3.UP,.4).scaled(Vector3.ONE*1.2),Vector3(-.16,15.985,.64))
+	gear.put("school_palm_pot",pot)
 	feet.append(pot.origin)
+	hang(house,"school_wall_bills",Vector3(8.83,16.16,.212))
 	hang(house,"school_drain_cream",Vector3(3.30,15.36,.13))
 	hang(house,"school_outlet",Vector3(3.64,17.72,.13))
 	hang(house,"school_gas_set",Vector3(6.50,15.56,.13))
@@ -88,6 +92,6 @@ func bike_nook(house: Transform3D) -> void:
 	hang(house,"school_old_tools",Vector3(28.72,FLOOR,-.44),-.1)
 	hang(house,"school_water_pipe",Vector3(28.10,18.25,-.66))
 
-# 학교 담 위 철망 안쪽에 늘어선 녹슨 깡통(N128 h000)
+# 학교 담 위 철망 안쪽에 늘어놓은 화분(N128 h000)
 func school_edge() -> void:
-	gear.put("school_rust_cans",Transform3D(Basis(Vector3.UP,-.45),Vector3(258.95,19.2,-161.55)))
+	gear.put("school_ledge_pots",Transform3D(Basis(Vector3.UP,.303),Vector3(259.62,19.617,-160.97)))

@@ -825,7 +825,7 @@ func _ready() -> void:
 		add_child(shrine_back)
 		shrine_back.build_back(village,walker.height_at)
 		# [구역 E14]
-		for part: Array in [["EastStreet",preload("res://world/districts/east/EastStreet.gd")],["EastSouth",preload("res://world/districts/east/EastSouth.gd")]]:
+		for part: Array in [["EastStreet",preload("res://world/districts/east/EastStreet.gd")],["EastSouth",preload("res://world/districts/east/EastSouth.gd")],["HondoriGoods",preload("res://world/districts/east/HondoriGoods.gd")]]:
 			var east_row: Node3D = part[1].new()
 			east_row.name = part[0]
 			add_child(east_row)
