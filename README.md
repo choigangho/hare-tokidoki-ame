@@ -1,38 +1,81 @@
+![비탈 위에서 내려다본 마을. 기와지붕 너머로 바다가 보인다](docs/readme/hero.jpg)
+
 # 맑음, 때때로 비
 
-일본 비탈 마을의 좁은 골목을 1인칭으로 걷는 이야기 게임. **Godot 4.8에서 [game/project.godot](game/project.godot)을 열고 F5**를 누르면 마을이 시작된다. 렌더러는 Mobile이다.
+**비탈 마을의 골목을 1인칭으로 걷는 이야기 게임**
 
-## 처음 실행하기
+*A quiet first-person story game about walking the alleys of a hillside town by the sea in Japan. (In development, Godot 4.8)*
 
-새로 받은 작업 폴더에는 [첫 구역](game/world/Alley.gd)과 선로 자료가 있다. 마을 전체를 보려면 지도를 한 번 만든다. 저장소 루트에서 실행하며 아래 경로는 개발용 맥 기준이다.
+일본의 어느 바닷가 비탈 마을. 돌담을 끼고 계단을 오르다 돌아보면 지붕 너머로 바다가 보인다. 이야기는 고등학교 사진부의 여름에서 시작한다. 시오리가 앞서 걷고, 플레이어는 그 뒤를 따라 골목으로 들어간다.
 
-```sh
-bin=~/Downloads/Godot.app/Contents/MacOS/Godot
-"$bin" --version
-~/hare-cache/py11/bin/python tools/world/bake.py
-"$bin" --headless --path game --import
-"$bin" --path game
-```
+![돌담을 끼고 학교 밑 골목을 걸어 올라가는 장면](docs/readme/walk.webp)
 
-지도 생성에는 NumPy, SciPy, Shapely 2.1 이상과 scikit-image가 필요하다. [마을 안내](docs/world/README.md)에 조작법, 촬영 지점, 성능 측정과 원자료 출처가 있다.
+## 지어낸 마을을 버리고
 
-| 작업 | 시작할 곳 |
+처음에는 마을을 통째로 지어냈다. 골목을 긋고 집을 앉힌 다음, 어색한 곳을 찾아 고쳤다. 그런데 하나를 고치면 다른 데가 또 어색했다. 아무리 고쳐도 끝이 나지 않았다.
+
+그래서 지도를 버렸다. 대신 실제 일본 바닷가 동네에서 가로 340m, 세로 300m를 골라 땅 높이와 골목, 집터를 그대로 가져왔다. 길이 왜 거기서 꺾이는지, 집이 왜 그렇게 비스듬히 앉았는지는 이제 지어낼 필요가 없다. 가게 이름과 간판, 집 안 살림은 새로 지었다.
+
+## 발밑으로 바다가 보였다
+
+비탈 마을이니 바다가 보이는 건 당연하다. 문제는 계단 틈으로 보였다는 것이다. 마을을 한 겹씩 걷어 내 보면 까닭을 알 수 있다.
+
+![나무와 길, 집, 돌담을 차례로 걷어 내면 마을 밑으로 바다가 드러난다](docs/readme/layers.webp)
+
+마을 밑은 통째로 바다다. 그 위에 땅과 길, 계단을 조각조각 맞춰 덮었으니, 이음매가 조금만 벌어져도 바다가 비친다. 신사 위쪽 계단 둘레에서만 일곱 곳이 나왔다. 하나씩 찾아 흙을 채웠다.
+
+이런 곳은 직접 걸어 봐야 나온다. 하지만 돌담 하나를 옮길 때마다 온 마을을 다시 걸을 수는 없어서, 대신 걸어 주는 프로그램을 만들었다. 골목을 끝까지 갔다가 되돌아오면서 길이 막히거나 발이 땅에서 뜨면 알려 준다.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/readme/slope.jpg" alt="돌담과 함석 담 사이로 난 고갯길"></td>
+<td width="50%"><img src="docs/readme/arcade.jpg" alt="유리 지붕이 덮인 상점가"></td>
+</tr>
+<tr>
+<td>신사 옆 고갯길. 담 너머는 대숲이다.</td>
+<td>상점가. 간판의 가게는 모두 지어낸 곳이다.</td>
+</tr>
+</table>
+
+## 비가 오면
+
+제목에 비가 들어가는 게임이라 비에 공을 들이고 있다. 빗줄기가 떨어지고, 길이 젖고, 창에 켜진 불이 바닥에 번진다. 지금도 다듬는 중이다.
+
+![비 오는 저녁, 이발소 불빛이 젖은 길에 비친다](docs/readme/rain.webp)
+
+골목에는 고양이 다섯 마리가 산다. 다가가면 쳐다보고, 고등어 무늬는 앞장서 걷다가 저만치 앉아서 기다린다.
+
+![나란히 걷는 고등어 고양이와 치즈 고양이](docs/readme/cats.webp)
+
+## 사람 하나, AI 둘
+
+이 게임은 한 사람이 AI 둘과 만든다. 코드와 모델은 대부분 Claude와 Codex가 짰다. 둘은 마을을 동서로 나눠 맡고, 서로 부딪칠 일이 생기면 GitHub 댓글로 의논한다.
+
+무엇을 만들지, 어디가 어색한지, 무엇을 버릴지는 사람이 정한다. 두 AI가 지키는 [작업 규칙](AGENTS.md)과 그동안의 시행착오도 이 저장소에 그대로 있다.
+
+## 지금 어디까지 왔나
+
+- **걸을 수 있다**: 학교, 신사, 상점가, 바닷가를 잇는 골목과 몇몇 실내
+- **만드는 중이다**: 마을 서쪽, 비 오는 날, 구역마다 마지막 손질
+- **아직 없다**: 인물과 이야기. 따로 만들어 두었고 마을이 자리 잡으면 넣는다
+
+윈도우 PC에서 플레이하는 것을 목표로 한다. 아직 내려받아 바로 할 수 있는 판은 없다.
+
+<details>
+<summary><b>자세히 보기</b></summary>
+
+<br>
+
+| 궁금한 것 | 볼 곳 |
 | --- | --- |
-| 마을과 구역 | [시작 장면](game/main.tscn) · [마을](game/world/Town.gd) · [항구 등 구역](game/world/districts/) |
-| 이동과 충돌 | [보행](game/player/Walk.gd) · [왕복 검사](game/tests/CheckRoute.gd) |
-| 지도 제작 | [지형 입력](tools/terrain/data/) · [생성기](tools/world/bake.py) · [메시 도구](tools/mesh/) |
-| 인물과 이야기 | [이식 후보](game/modules/README.md) · [스토리](docs/story/STORY_v10.md) · [원본](source/) |
-| 실행 자료 | [공용 자료](game/assets/) · [라이선스 기록](docs/release/) · [패키징](tools/build/portable.py) |
-| 개발 운영 | [공통 지침](AGENTS.md) · [교대와 Git](docs/work/README.md) · [과거 자료](legacy/README.md) |
+| 직접 실행하고 검사하는 법 | [실행과 개발 안내](docs/DEV.md) |
+| 마을을 만드는 법과 조작 | [마을 안내](docs/world/README.md) |
+| 거리 사진에서 길 폭과 높이를 재는 법 | [사진으로 재기](docs/world/PHOTO_METHOD.md) |
+| 지어낸 지도를 버리고 다시 짠 과정 | [마을 지도](docs/design/v11/PLAN_v11.md) |
+| 쓴 재료와 라이선스 | [라이선스 기록](docs/release/ASSET_LICENSES_v10.md) |
 
-## 변경 후 검사
+</details>
 
-```sh
-python3 tools/validation/check.py
-"$bin" --headless --path game --script res://tests/CheckStair.gd
-# 전체 지도를 만든 뒤
-python3 tools/validation/check.py --full
-"$bin" --headless --path game --script res://tests/CheckRoute.gd -- --districts
-```
+---
 
-GitHub Actions의 **본편 검사**는 코드 변경 시 경로·UID와 계단을 확인한다. 수동 실행에서 전체 검사를 선택하면 파이썬 의존성을 설치하고 지도를 만든 뒤 마을을 왕복한다. 실행 자료만 묶어 다른 컴퓨터에서 확인하려면 `python3 tools/build/portable.py export/town.zip`을 쓴다. 압축을 푼 곳에 Godot 4.8이 필요하다. 스토어 출시용 빌드는 별도 작업이다.
+지형과 지도는 일본 국토지리원(国土地理院)의 [지리원 타일](https://maps.gsi.go.jp/development/ichiran.html)과 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)(ODbL) 자료를 가공했다.
