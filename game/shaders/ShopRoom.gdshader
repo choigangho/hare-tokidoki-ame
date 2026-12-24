@@ -82,7 +82,7 @@ void fragment() {
 		float hung = fract(p.x/.085);
 		dark += room_box(vec2(hung,p.y),vec2(.44,1.46),vec2(.54,1.60))*.7+room_box(vec2(hung,p.y),vec2(.26,1.42),vec2(.72,1.47))*.7;
 		dark += room_box(p.xy,vec2(half_wide*.36,1.02),vec2(half_wide*.52,1.24))*.75+room_box(p.xy,vec2(half_wide*.60,1.02),vec2(half_wide*.70,1.16))*.6;
-		float steam = exp(-pow((p.x-half_wide*.44)*7.,2.))*(1.-smoothstep(1.24,1.62,p.y))*.35;
+		float steam = exp(-pow(abs(p.x-half_wide*.44)*7.,2.))*(1.-smoothstep(1.24,1.62,p.y))*.35;
 		vec3 steel = vec3(.40,.44,.41)*(.50+.40*texture(grain,p.xy*1.3).r)*(1.-clamp(dark,0.,.85))+vec3(.30,.32,.30)*steam;
 		// 창틀
 		vec2 rim = abs(p.xy-vec2(half_wide*.58,1.38))-vec2(half_wide*.28,.36);

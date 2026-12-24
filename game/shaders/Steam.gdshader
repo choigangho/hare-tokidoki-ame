@@ -26,5 +26,5 @@ void fragment() {
 	float x = (q.x-.5-bend)/(.05+.20*q.y);
 	float wisp = noise(vec2(x*1.7+seed,q.y*5.-t*5.))*.6+noise(vec2(x*4.,q.y*11.-t*9.)+seed)*.4;
 	ALBEDO = light;
-	ALPHA = exp(-x*x)*smoothstep(0.,.06,q.y)*pow(1.-q.y,1.4)*smoothstep(.25,.75,wisp)*.34;
+	ALPHA = exp(-x*x)*smoothstep(0.,.06,q.y)*pow(max(1.-q.y,0.),1.4)*smoothstep(.25,.75,wisp)*.34;
 }

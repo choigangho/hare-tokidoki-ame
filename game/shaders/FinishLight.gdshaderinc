@@ -3,7 +3,7 @@
 // 색 값이 화면 버퍼의 한계(2)를 넘으면 붉은 쪽부터 사라져 새파랗게 나온다.
 const float FINISH_PEAK = 1.7;
 void light() {
-	vec3 fl_h = normalize(VIEW+LIGHT);
+	vec3 fl_h = normalize(VIEW+LIGHT+NORMAL*1e-5);
 	float fl_nl = clamp(dot(NORMAL,LIGHT),0.,1.);
 	float fl_nv = clamp(dot(NORMAL,VIEW),1e-4,1.);
 	float fl_lh = clamp(dot(LIGHT,fl_h),0.,1.);

@@ -51,7 +51,7 @@ var first := {}
 func build(target: Node3D) -> void:
 	town = target
 	layer = 50
-	first = {"fine":town.fine_detail,"compact":town.compact_shadows,"fxaa":get_viewport().screen_space_aa}
+	first = {"fine":town.fine_detail,"finest":town.finest,"compact":town.compact_shadows,"fxaa":get_viewport().screen_space_aa}
 	var look := Theme.new()
 	look.default_font = HareFonts.of(HareFonts.GOTHIC)
 	look.default_font_size = 14
@@ -115,6 +115,41 @@ func fill() -> void:
 	press(tools,"저장 폴더",func() -> void: OS.shell_open(folder()))
 	tick(list,"창을 닫아도 속도 표시",func() -> bool: return keep_strip,func(on: bool) -> void: keep_strip = on)
 
+	title("그래픽")
+	var sets := row()
+	press(sets,"한 단계 올리기",step_up)
+	press(sets,"전부 최대",best)
+	press(sets,"처음 설정",restore)
+	press(sets,"가볍게",light)
+	tick(list,"고화질 (G)",func() -> bool: return town.fine_detail,func(on: bool) -> void: town.set_fine_detail(on))
+	var view := get_viewport()
+	var sizes := row("그리는 크기")
+	for scale: float in [.75,1.,1.5,2.]:
+		choice(sizes,"%s배" % str(scale).trim_suffix(".0"),func() -> bool: return is_equal_approx(view.scaling_3d_scale,scale),raise.bind(scale,-1))
+	var edges := row("가장자리 다듬기")
+	for level: Array in [["끔",Viewport.MSAA_DISABLED],["2배",Viewport.MSAA_2X],["4배",Viewport.MSAA_4X],["8배",Viewport.MSAA_8X]]:
+		choice(edges,level[0],func() -> bool: return view.msaa_3d==level[1],raise.bind(-1.,level[1]))
+	var ticks := GridContainer.new()
+	ticks.columns = 2
+	list.add_child(ticks)
+	tick(ticks,"그림자 낮추기 (F6)",func() -> bool: return town.compact_shadows,func(on: bool) -> void: town.set_compact_shadows(on))
+	tick(ticks,"새 재질과 조명 (F8)",func() -> bool: return town.fresh_look!=null,func(on: bool) -> void:
+		if on!=(town.fresh_look!=null):
+			town.toggle_look())
+	tick(ticks,"구석 그늘",func() -> bool: return town.camera.environment.ssao_enabled,func(on: bool) -> void:
+		if town.fresh_look and HareLook.deep:
+			town.fresh_look.depth(on))
+	tick(ticks,"화면 가장자리 흐림(FXAA)",func() -> bool: return view.screen_space_aa==Viewport.SCREEN_SPACE_AA_FXAA,func(on: bool) -> void:
+		view.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if on else Viewport.SCREEN_SPACE_AA_DISABLED)
+	for part: Array in [["rain","빗줄기와 비침"],["haze","낮은 안개"],["lamps","창 불빛과 번짐"]]:
+		tick(ticks,part[1],func() -> bool: return part[0] in HareAir.wanted,mood.bind(part[0]))
+	if town.sunbeams:
+		tick(ticks,"볕 줄기",func() -> bool: return town.sunbeams.visible,func(on: bool) -> void: town.sunbeams.visible = on)
+	tick(ticks,"화면 주사율에 맞추기",func() -> bool: return DisplayServer.window_get_vsync_mode()!=DisplayServer.VSYNC_DISABLED,func(on: bool) -> void:
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if on else DisplayServer.VSYNC_DISABLED))
+	tick(ticks,"전체 화면",func() -> bool: return DisplayServer.window_get_mode()>=DisplayServer.WINDOW_MODE_FULLSCREEN,func(on: bool) -> void:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED))
+
 	title("장소")
 	var spots := row()
 	press(spots,"처음 자리 (R)",func() -> void:
@@ -158,41 +193,6 @@ func fill() -> void:
 		town.sky.day_minutes = 20. if on else 0.
 		if on and town.sky.hour<0.:
 			town.sky.set_hour(12.,true))
-
-	title("그래픽")
-	var sets := row()
-	press(sets,"한 단계 올리기",step_up)
-	press(sets,"전부 최대",best)
-	press(sets,"처음 설정",restore)
-	press(sets,"가볍게",light)
-	tick(list,"고화질 (G)",func() -> bool: return town.fine_detail,func(on: bool) -> void: town.set_fine_detail(on))
-	var view := get_viewport()
-	var sizes := row("그리는 크기")
-	for scale: float in [.75,1.,1.5,2.]:
-		choice(sizes,"%s배" % str(scale).trim_suffix(".0"),func() -> bool: return is_equal_approx(view.scaling_3d_scale,scale),raise.bind(scale,-1))
-	var edges := row("가장자리 다듬기")
-	for level: Array in [["끔",Viewport.MSAA_DISABLED],["2배",Viewport.MSAA_2X],["4배",Viewport.MSAA_4X],["8배",Viewport.MSAA_8X]]:
-		choice(edges,level[0],func() -> bool: return view.msaa_3d==level[1],raise.bind(-1.,level[1]))
-	var ticks := GridContainer.new()
-	ticks.columns = 2
-	list.add_child(ticks)
-	tick(ticks,"그림자 낮추기 (F6)",func() -> bool: return town.compact_shadows,func(on: bool) -> void: town.set_compact_shadows(on))
-	tick(ticks,"새 재질과 조명 (F8)",func() -> bool: return town.fresh_look!=null,func(on: bool) -> void:
-		if on!=(town.fresh_look!=null):
-			town.toggle_look())
-	tick(ticks,"구석 그늘",func() -> bool: return town.camera.environment.ssao_enabled,func(on: bool) -> void:
-		if town.fresh_look and HareLook.deep:
-			town.fresh_look.depth(on))
-	tick(ticks,"화면 가장자리 흐림(FXAA)",func() -> bool: return view.screen_space_aa==Viewport.SCREEN_SPACE_AA_FXAA,func(on: bool) -> void:
-		view.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if on else Viewport.SCREEN_SPACE_AA_DISABLED)
-	for part: Array in [["rain","빗줄기와 비침"],["haze","낮은 안개"],["lamps","창 불빛과 번짐"]]:
-		tick(ticks,part[1],func() -> bool: return part[0] in HareAir.wanted,mood.bind(part[0]))
-	if town.sunbeams:
-		tick(ticks,"볕 줄기",func() -> bool: return town.sunbeams.visible,func(on: bool) -> void: town.sunbeams.visible = on)
-	tick(ticks,"화면 주사율에 맞추기",func() -> bool: return DisplayServer.window_get_vsync_mode()!=DisplayServer.VSYNC_DISABLED,func(on: bool) -> void:
-		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if on else DisplayServer.VSYNC_DISABLED))
-	tick(ticks,"전체 화면",func() -> bool: return DisplayServer.window_get_mode()>=DisplayServer.WINDOW_MODE_FULLSCREEN,func(on: bool) -> void:
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED))
 
 	title("조작")
 	var keys := Label.new()
@@ -440,12 +440,14 @@ func step_up() -> void:
 ## 있는 효과를 모두 켜고 그리는 크기와 다듬기를 끝까지 올린다. 메모리가 모자라면 고화질까지만 켜고 알린다.
 func best() -> void:
 	effects(true)
+	town.finest = true
 	town.set_compact_shadows(false)
 	town.set_fine_detail(true)
 	raise(2.,Viewport.MSAA_8X)
 	get_viewport().screen_space_aa = first.fxaa
 
 func light() -> void:
+	town.finest = first.finest
 	town.set_fine_detail(false)
 	town.set_compact_shadows(true)
 	get_viewport().scaling_3d_scale = 1.
@@ -453,6 +455,7 @@ func light() -> void:
 
 func restore() -> void:
 	effects(true)
+	town.finest = first.finest
 	# 껐다 켜야 직접 고른 크기와 다듬기까지 돌아온다.
 	town.set_fine_detail(not first.fine)
 	town.set_fine_detail(first.fine)
