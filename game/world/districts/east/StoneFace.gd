@@ -41,7 +41,7 @@ static func skin(village: Node3D,key: String,gain: float,metres: float,bump: flo
 	skins[name] = mat
 	return mat
 
-# form은 aged>0 일 때만 본다. laid: 막돌 대신 줄지어 맞물린 네모돌로 쌓고 값은 줄의 기울기(도)다. plain: 밝은 화강암을 섞지 않는다.
+# form은 aged>0 일 때만 본다. laid: 막돌 대신 줄지어 맞물린 네모돌로 쌓고 값은 줄의 기울기(도)다. plain: 밝은 화강암을 섞지 않는다. fade·from: 앞쪽 돌빛을 from에서 tones로 바꿔 간다.
 # feet와 tops는 같은 수의 점이다. 앞면은 진행 방향의 side 쪽(1이면 오른쪽)을 본다.
 static func wall(parent: Node3D,village: Node3D,feet: Array,tops: Array,side: float,size:=.42,tones: Array=WARM,label:="StoneFace",seed_value:=172,dome:=0.,aged:=0.,form:={}) -> void:
 	var run := [0.]
@@ -86,7 +86,12 @@ static func wall(parent: Node3D,village: Node3D,feet: Array,tops: Array,side: fl
 		else:
 			parts = cobbles(region,size,rng)
 		for part: PackedVector2Array in parts:
-			old_stone(stones,part,spot,side,size,tones,rng,feet,tops,run,not form.has("plain"))
+			var mine := tones
+			if form.has("fade"):
+				# 시작 쪽은 form.from의 빛깔, fade(m)를 지나면 tones의 빛깔이다. 사이에서는 섞인다.
+				if rng.randf()>smoothstep(.0,form.fade,part[0].x):
+					mine = form.from
+			old_stone(stones,part,spot,side,size,mine,rng,feet,tops,run,not form.has("plain"))
 	else:
 		laid(stones,region,Vector2(low_y,high_y),run[-1],spot,side,size,tones,rng,seed_value,dome)
 	stones.generate_normals()

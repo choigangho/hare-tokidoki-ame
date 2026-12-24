@@ -220,7 +220,7 @@ void fragment() {
 	vec2 p = spot.xy;
 	float broad = cloud(p*vec2(1.1,.8)+3.)*.6+cloud(p*vec2(2.9,2.1))*.4;
 	float run = cloud(vec2(p.x*6.,p.y*.5))*.6+cloud(vec2(p.x*17.,p.y*.9+5.))*.4;
-	float down = clamp((24.12-p.y)/2.68,0.,1.);
+	float down = clamp((27.05-p.y)/5.6,0.,1.);
 	vec3 col = mix(vec3(.330,.270,.170),vec3(.420,.360,.250),broad);
 	float wet = smoothstep(.75,.0,down+(.5-run)*.9)*.75;
 	// 두 창 밑으로 내려온 물때
