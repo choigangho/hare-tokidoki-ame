@@ -114,11 +114,11 @@ static func lane_gable(hill: HareHill) -> void:
 		var x := (j-6)*.15
 		hill.tube(pipes,face+Vector3(x,1.636,.21),.047,.58,"5c5956",0,1.78)
 		hill.span(face+Vector3(x,1.51,.02),face+Vector3(x,1.425,.461),.048,.06,"5d4133")
-	# 빗물은 처마 끝에서 돌담 바깥을 따라 아래 배수로로 내린다.
+	# 빗물은 처마에서 담 위 화단 안쪽 집수관으로 내린다.
 	var outlet := east+Vector3(.163,1.94,-.096)
 	hill.span(outlet,outlet+Vector3(.096,.092,0),.079,.078,"58483a")
-	hill.tube(pipes,outlet-Vector3.UP*1.92,.038,3.89,"574d42")
-	for h: float in [.37,1.38,2.47,3.51]:
+	hill.tube(pipes,outlet-Vector3.UP*.966,.038,1.99,"574d42")
+	for h: float in [.37,1.38]:
 		var clamp_at := outlet-Vector3.UP*h
 		hill.tube(pipes,clamp_at,.047,.044,"817971")
 		hill.piece(clamp_at-Vector3.RIGHT*.071,Vector3(.132,.029,.039),"514f4b")
@@ -130,8 +130,37 @@ static func lane_gable(hill: HareHill) -> void:
 	marks.put("drip",Vector3(174.301,29.29,-188.48),Vector3.RIGHT,Vector2(.78,1.38),.71)
 	marks.finish()
 
+# N098 교정 옆 비탈. 뿌리는 지형 삼각면에 묻고 피난계단과 길 사이에 잎을 겹친다.
+static func school_verge(hill: HareHill) -> void:
+	for row: Array in [[179.,24.81,-195.,.193,.387,1.91],[179.5,24.44,-197.,.163,.304,-.43]]:
+		hill.farm_trees.append(Vector2(row[0],row[2]))
+		hill.tile_beds.append(["kusu",row[0],row[1],row[2],Vector3(row[3],row[4],row[3]),row[5]])
+	for i in 6:
+		var y: float = [25.71,25.74,25.9,26.23,26.09,26.18][i]
+		hill.tile_beds.append(["shrub",178.5,y-.14,-193.-i,.56+.22*sin(i*1.72),i*2.43])
+	# 셔터 앞 단과 길의 배수로 사이를 비우고 격자창 집 옆면만 연장한다.
+	var edge := Vector3(174.81,27.63,-188.08)
+	hill.wall_boundary(PackedVector3Array([edge-Vector3.RIGHT*.54,edge,edge+Vector3.FORWARD*2.66]))
+	if DisplayServer.get_name()=="headless":
+		return
+	hill.piece(edge+Vector3(-.322,.92,-1.33),Vector3(.644,2.09,2.66),"ridge_stone")
+	for i in 5:
+		hill.piece(edge+Vector3(-.31,2.,-.266-.532*i),Vector3(.671,.097,.528),"827d71")
+	for i in 4:
+		hill.piece(edge+Vector3(-.096,2.31,-.07-.84*i),Vector3(.072,.68,.073),"483d36")
+	for i in 7:
+		hill.piece(edge+Vector3(-.052,2.107+.081*i,-1.33),Vector3(.028,.071,2.64),"625d58" if i%3 else "554e4a")
+	hill.piece(edge+Vector3(-.084,2.666,-1.33),Vector3(.127,.04,2.69),"413e39")
+	hill.piece(edge+Vector3(-.39,2.05,-1.33),Vector3(.48,.034,2.55),"483d31")
+	var marks := HareMarks.new(98195)
+	hill.add_child(marks)
+	marks.strip("foot",PackedVector3Array([edge,edge+Vector3.FORWARD*2.66]),Vector3.RIGHT,.65,.89)
+	marks.put("drip",edge+Vector3(.002,1.93,-.51),Vector3.RIGHT,Vector2(.76,1.62),.82)
+	marks.finish()
+
 static func bank(hill: HareHill) -> void:
 	lane_gable(hill)
+	school_verge(hill)
 	white_house(hill)
 	# 왼쪽 샛길과 오른쪽 부채꼴 첫 단 사이에서 길 쪽으로 낮아진다.
 	var rim := PackedVector3Array([Vector3(171.38,29.23,-183.35),Vector3(172.65,29.18,-183.35),
@@ -239,6 +268,16 @@ static func bank(hill: HareHill) -> void:
 				var d := .211*sqrt(rng.randf())
 				var at := tip+Vector3(d*cos(angle),rng.randf_range(-.17,.15),d*sin(angle))
 				vine.heart(vine.to_local(at),rng.randf_range(.048,.104),shade.lightened(.04*rng.randf()),sin(angle),cos(angle))
+	# 널담 안쪽 흙에서 위로 자란 잔가지는 틈새를 뚫지 않게 한다.
+	for i in 8:
+		var stem_at := Vector3(174.49,29.68,-188.3-.314*i)
+		var tip := stem_at+Vector3(.048*sin(i+.61),.57+.19*cos(1.76*i),.089*sin(i*2.1))
+		hill.span(stem_at,tip,.014,.014,"55412e")
+		for j in 36:
+			var a := j*2.4
+			var at := tip+Vector3(.072*cos(a),.134*sin(a*2.3),.153*sin(a))
+			var tint := Color("243d26").lerp(Color("708545"),.44+.39*cos(a))
+			vine.heart(vine.to_local(at),.064+.015*sin(a),tint,sin(a),cos(a))
 	# 아래 참을 비스듬히 옮기며 드러난 옛 기단을 둘러싸고 흙 위에만 잎을 놓는다.
 	for i in 6:
 		var x := 170.79+.28*i
