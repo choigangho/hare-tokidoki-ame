@@ -1,5 +1,4 @@
 extends "res://world/districts/east/EastFront.gd"
-const BikeCover := preload("res://world/props/BikeCover.gd")
 ## 본통 동쪽(N273·N279·N252·N242·N233·N222) 남쪽 가게와 나무 울타리 마당.
 ## x는 가게 동쪽 끝에서 서쪽으로 잰다(길에서 보아 왼쪽이 동쪽). 상호는 모두 지어냈다.
 const FENCE := "8a4a35"
@@ -59,9 +58,6 @@ func fence_yard() -> void:
 	plot(40.45,4.50,false)
 	b(5.4,.10,.22,10.6,.22,.05,"7d766a")
 	b(5.4,.14,.11,10.6,.10,.18,"4a3b2e")
-	var out := wall.basis.z
-	gear.row(wall*Vector3(.2,.02,.52),wall*Vector3(4.6,.02,.52),out,252,.72)
-	gear.row(wall*Vector3(6.6,.02,.52),wall*Vector3(8.2,.02,.52),out,253,.8)
 	gear.put("bench",wall*Transform3D(Basis.IDENTITY,Vector3(9.5,0,.26)))
 	for x: float in [9.0,9.5,10.0]:
 		feet.append(wall*Vector3(x,0,.45))
@@ -102,11 +98,6 @@ func carport() -> void:
 		var y := lerpf(2.72,2.36,x/(W+.35))
 		bar(Vector3(x,y,.12),Vector3(x,y,-3.25),.06,dark)
 	film([Vector3(.05,2.77,.12),Vector3(W+.35,2.41,.12),Vector3(W+.35,2.41,-3.25),Vector3(.05,2.77,-3.25)],"55616ab8")
-	gear.put("bike_city",wall*Transform3D(Basis(Vector3.UP,PI*.5+.5),Vector3(1.95,.02,-1.0)),"3f8a96")
-	gear.put("bike_city",wall*Transform3D(Basis(Vector3.UP,PI*.5-.06),Vector3(.42,.02,-1.1)),"4a4440")
-	BikeCover.drape(self,wall*Transform3D(Basis(Vector3.UP,PI*.5+.42),Vector3(3.0,.02,-1.35)))
-	for p: Vector3 in [Vector3(.42,0,-.5),Vector3(.42,0,-1.1),Vector3(.42,0,-1.7),Vector3(1.7,0,-.5),Vector3(2.0,0,-1.1),Vector3(2.3,0,-1.7),Vector3(2.7,0,-.8),Vector3(3.0,0,-1.4),Vector3(3.3,0,-2.0)]:
-		feet.append(wall*p)
 	for item: Array in [[1.1,"d9c34a"],[2.2,"e6e4da"],[3.0,"c98a3a"]]:
 		b(item[0],1.62,-3.12,.30,.24,.012,item[1])
 	close("Carport_")
@@ -167,12 +158,6 @@ func liquor_shop() -> void:
 	b(2.44,.22,.05,.34,.40,.30,"b08a58")
 	b(1.95,.012,.36,.42,.02,.28,"3a6a9a")
 	b(2.98,2.48,.0,.44,.34,.16,"a59a86")
-	gear.put("vending",wall*Transform3D(Basis.IDENTITY,Vector3(3.02,0,.42)),"c4302b")
-	for x: float in [2.7,3.05,3.4]:
-		feet.append(wall*Vector3(x,0,.42))
-	gear.put("scooter",wall*Transform3D(Basis(Vector3.UP,PI+.35),Vector3(2.95,0,1.28)),"e9e7de")
-	for x: float in [2.35,2.95,3.5]:
-		feet.append(wall*Vector3(x,0,1.25+(x-2.95)*.35))
 	gear.pipe([wall*Vector3(W+.05,7.2,.05),wall*Vector3(W+.05,.05,.05)],.035,"57685f")
 	close("Liquor_")
 
@@ -350,20 +335,10 @@ func screen_passage() -> void:
 	for x: float in [.62,W-.10]:
 		b(x,1.55,-.30,.10,3.1,.10,"4a4542")
 	# 자전거 줄, 낮은 손잡이, 화분, 칠판
-	for i in 6:
-		gear.put("bike_city" if i%2 else "bike_sport",wall*Transform3D(Basis(Vector3.UP,PI*.5+.22),Vector3(1.75+i*.52,.01,END+.98)),["e4e2da","6a8a8e","d9d4c6","3f4a52","c9b27a","b8bcbb"][i])
-		feet.append_array([wall*Vector3(1.75+i*.52,0,END+.5),wall*Vector3(1.75+i*.52,0,END+1.1),wall*Vector3(1.75+i*.52,0,END+1.6)])
 	for x: float in [1.30,2.40]:
 		b(x,.45,-.55,.04,.90,.04,"8f8a7c")
 	b(1.85,.90,-.55,1.14,.05,.05,"8f8a7c")
 	feet.append_array([wall*Vector3(1.4,0,-.55),wall*Vector3(1.85,0,-.55),wall*Vector3(2.3,0,-.55)])
-	gear.put("pot_shrub",wall*Transform3D(Basis.from_scale(Vector3(1.5,1.9,1.5)),Vector3(.52,.0,-.50)))
-	gear.put("pot_camellia",wall*Transform3D(Basis.from_scale(Vector3.ONE*1.5),Vector3(.55,.0,-1.5)))
-	gear.put("pot_ivy",wall*Transform3D(Basis.IDENTITY,Vector3(.55,.0,-2.2)))
-	feet.append_array([wall*Vector3(.52,0,-.5),wall*Vector3(.55,0,-1.5)])
-	easel(1.05,.05,-.25,"2b2a28","貸し自転車","efe8d5",44)
-	gear.put("cone",wall*Transform3D(Basis.IDENTITY,Vector3(W-.35,.0,-.35)))
-	feet.append(wall*Vector3(W-.35,0,-.35))
 	close("Passage_")
 	b(3.75,2.62,END+.03,1.5,.26,.03,"4a3225")
 	block("なぎさ自転車預り",3.75,2.62,END+.052,.15,"efe3c8",3)
@@ -429,10 +404,7 @@ func dress_shop() -> void:
 	b(W-.29,2.55,.10,.56,5.7,.24,"cbc5b7")
 	for item: Array in [[W-.46,2.30,"2f2f2d"],[W-.42,1.92,"55544e"]]:
 		b(item[0]+.02,item[1],.28,.26,.32,.16,item[2])
-	gear.put("meter_box",wall*Transform3D(Basis.IDENTITY,Vector3(.10,2.15,.15)))
 	gear.pipe([wall*Vector3(.52,3.1,.12),wall*Vector3(.62,2.70,.10),wall*Vector3(.38,2.12,.10),wall*Vector3(.10,2.05,.17)],.016,"d8d3c5",false)
-	gear.put("drain",wall*Transform3D(Basis.IDENTITY,Vector3(1.55,.018,.55)))
-	gear.put("crate",wall*Transform3D(Basis(Vector3.UP,.2),Vector3(-.10,.0,.42)),"5a7ac0")
 	close("Dress_")
 
 # 어두운 진열창(N233): 은색 옷걸이 틀, 외투 셋, 검은 웃옷과 꽃무늬 치마, 담쟁이 화분, 회색 받침 위의 붉은 가방.
