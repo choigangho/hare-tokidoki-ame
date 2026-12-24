@@ -1,7 +1,7 @@
 shader_type spatial;
 // 가까이서 보는 상점가 앞면. 모양은 ShopKit.gd 가 만들고 여기서는 재질과 때를 입힌다.
 // UV 는 미터(나무는 U 가 결 방향), UV2 는 벽 좌표(가로, 바닥에서 높이), CUSTOM0 은 칠 색과 난수, COLOR.a 는 때가 앉는 정도.
-// 0 칠한 쇠, 1 나무, 2 타일, 3 모르타르, 4 플라스틱·종이, 5 무늬 유리, 6 천, 7 멀리서 보는 골판, 8 윤나는 타일, 9 나뭇결을 누른 외장 판, 10 오돌토돌한 뿜칠벽, 11 내린 셔터의 살
+// 0 칠한 쇠, 1 나무, 2 타일, 3 모르타르, 4 플라스틱·종이, 5 무늬 유리, 6 천, 7 멀리서 보는 골판, 8 윤나는 타일, 9 나뭇결을 누른 외장 판, 10 오돌토돌한 뿜칠벽, 20 내린 셔터의 살(번호는 뒷골목 재질과 겹치지 않게 띄움)
 uniform int kind;
 uniform float rust = 0.;
 uniform sampler2D grain : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -59,14 +59,16 @@ void fragment() {
 		if (kind==7) {
 			// seed 에 골 사이 간격이 들어 있다. 화소보다 가는 골은 평균 어둡기로 돌아간다.
 			float px = max(fwidth(UV2.x),.0005);
-			float near = abs(fract(UV2.x/seed+.5)-.5)*seed;
+			// 얇은 철판이라 골이 위아래로 조금씩 휘어 있다.
+			float warp = (pattern(grain,vec2(UV2.x*.10+.3,UV2.y*.15)).g-1.)*.030;
+			float near = abs(fract((UV2.x+warp)/seed+.5)-.5)*seed;
 			float line = 1.-smoothstep(.006-px*.5,.006+px*.5,near);
-			col *= 1.-.55*mix(.012/seed,line,clamp(1.7-px*2.4/seed,0.,1.));
+			col *= 1.-.42*mix(.012/seed,line,clamp(1.7-px*2.4/seed,0.,1.));
 		}
 		col *= mix(1.,fine,.22)*mix(1.,broad,.45);
 		rough = .50+.22*(fine-1.);
 		metal = .12;
-	} else if (kind==11) {
+	} else if (kind==20) {
 		// 볕에 바랜 얼룩, 손이 닿는 높이의 손때, 짐에 긁힌 가로줄. 살의 턱에는 먼지가 앉는다.
 		float fade = pattern(grain,UV2*vec2(.31,.19)+.6).g;
 		col = mix(col,vec3(dot(col,vec3(.33)))*vec3(1.16,1.14,1.08),clamp((fade-.85)*1.5,0.,.55));
