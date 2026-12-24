@@ -157,7 +157,7 @@ func climb_steps() -> void:
 		var pieces_of := 2+dice.randi()%2
 		for k in range(1,pieces_of):
 			cuts.append(lerpf(RAMP,.96,(k+dice.randf_range(-.22,.22))/pieces_of))
-		cuts.append(.965)
+		cuts.append(.998)
 		var ahead: Vector2 = (((c[0] as Vector2)+c[1])-((a[0] as Vector2)+a[1])).normalized()
 		for k in cuts.size()-1:
 			var p0: Vector2 = (a[0] as Vector2).lerp(a[1],cuts[k]+.003)
@@ -198,6 +198,8 @@ func stones_up(tool: SurfaceTool,title: String) -> void:
 	skin.vertex_color_use_as_albedo = true
 	skin.vertex_color_is_srgb = true
 	node.material_override = skin
+	# 낮은 돌이라 제 그림자가 앞면에 줄무늬로 앉는 것이 더 눈에 띈다.
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 
 # 땅에 반쯤 묻힌 막돌. 공을 찌그러뜨려 면마다 다르게 깎는다.
@@ -286,6 +288,10 @@ func great_wall() -> void:
 	face_up(face,"StoneGreatWall","p_stone_grain",1.3)
 	# 석축 속과 윗마당
 	prism([Vector2(56.65,243.2),Vector2(66.4,243.2),Vector2(66.4,248.6),Vector2(68.15,248.6),Vector2(67.6,246.9),Vector2(67.6,244.5),Vector2(67.9,242.0),Vector2(68.9,239.5),Vector2(70.15,236.9),Vector2(71.0,234.8),Vector2(56.85,232.5)],87.6,TOP-.02,"s#aaa79c")
+	# 돌집 둘레의 마당
+	var flat := func(p: Vector2) -> float: return TOP+.006+.004*sin(p.x*1.3+p.y)
+	sheet(floor_cells([Vector2(66.0,234.0),Vector2(66.45,237.0),Vector2(66.9,239.6),Vector2(67.3,242.0),Vector2(67.55,244.0)],[Vector2(71.05,234.75),Vector2(70.15,237.0),Vector2(68.9,239.55),Vector2(67.92,242.05),Vector2(67.62,244.5)],flat),floor_skin(Color(.66,.67,.65)),"StoneYard")
+	sheet(floor_cells([Vector2(57.0,248.5),Vector2(68.0,248.5)],[Vector2(57.0,243.6),Vector2(67.6,243.9)],flat),floor_skin(Color(.62,.63,.60)),"StoneYardNorth")
 	# 난간을 세운 흰 턱
 	var crown := [Vector2(66.6,233.95),Vector2(71.05,234.75),Vector2(70.15,237.0),Vector2(68.9,239.55),Vector2(67.92,242.05),Vector2(67.62,244.5),Vector2(67.62,246.9),Vector2(68.1,248.4)]
 	for i in crown.size()-1:
@@ -331,6 +337,8 @@ func stone_hall() -> void:
 	# 서쪽 옆면
 	frame(hall*Vector3(0,0,-D),hall.basis.z)
 	stone_face.call(wall.origin,hall.basis.z,D,TOP-.1,72,"StoneHallWest")
+	# 정상 쪽에서 내려다보이는 북쪽
+	stone_face.call(hall*Vector3(W,0,-D),-u,W,TOP-.1,75,"StoneHallNorth")
 	# 문이 난 동쪽 앞면. x는 남쪽 모서리에서 북쪽
 	frame(hall*Vector3(W,0,0),-hall.basis.z)
 	stone_face.call(wall.origin,wall.basis.x,3.1,TOP-.1,73,"StoneHallEastA")
@@ -387,6 +395,8 @@ func block_wall() -> void:
 		k += 1
 
 func block_run(line: Array,low: float,high: float,seed_of: int) -> void:
+	# 바깥이 가는 방향의 오른쪽이 되게 위에서 아래로 쌓는다.
+	line = [line[1],line[0]]
 	var face := CarvedWall.new(line,[low,low],[high,high],-1.,0.,seed_of,.30)
 	face.tones = ["c4c4be","b5b6b1","cccbc4","aaaba6","bfbeb6"]
 	face.mud = Color(.44,.43,.40)
@@ -400,7 +410,7 @@ func block_run(line: Array,low: float,high: float,seed_of: int) -> void:
 	var c: Vector2 = line[1]
 	var u := (c-a).normalized()
 	var n := Vector2(u.y,-u.x)
-	var m := (a+c)*.5+n*.069
+	var m := (a+c)*.5-n*.069
 	piece(ground_at(m,(low+high)*.5+.004),Vector3(.135,high-low+.008,a.distance_to(c)-.004),"s#8c8c86",Basis.looking_at(Vector3(u.x,0,-u.y)))
 
 func striped_house() -> void:
@@ -679,16 +689,18 @@ func way_green() -> void:
 			k += 1
 		var u: Vector2 = ((brink[k+1] as Vector2)-brink[k]).normalized()
 		return brink[k]+u*(s_at-runs[k])+Vector2(u.y,-u.x)*far
+	# 울타리 쪽으로 갈수록 바깥 흙이 길보다 높다.
+	var mound := func(x: float,far: float) -> float: return .84*smoothstep(69.5,75.5,x)*smoothstep(0.,1.1,far)
 	var bank := []
 	for i in 48:
 		for k in 3:
 			var corners := []
 			for q: Vector2 in [Vector2(i,k),Vector2(i+1,k),Vector2(i+1,k+1),Vector2(i,k+1)]:
 				var root_of: Vector2 = beyond.call(runs[-1]*q.x/48.,.12)
-				corners.append(ground_at(beyond.call(runs[-1]*q.x/48.,.12+q.y*.55),way_level(root_of)-.03+lerpf(-.05*q.y,.13,smoothstep(69.,73.,root_of.x))*q.y+.04*sin(q.x*1.7)*q.y))
+				corners.append(ground_at(beyond.call(runs[-1]*q.x/48.,.12+q.y*.55),way_level(root_of)-.03+mound.call(root_of.x,.12+q.y*.55)-.05*q.y*q.y*(1.-smoothstep(69.,73.,root_of.x))+.04*sin(q.x*1.7)*q.y))
 			bank.append([corners,corners.map(func(v: Vector3) -> Vector2: return Vector2(v.x,-v.z)),[Color.WHITE,Color.WHITE,Color.WHITE,Color.WHITE]])
 	sheet(bank,floor_skin(Color(.55,.56,.47),"p_soil_weedy",1.5),"StoneBrink")
-	for q: Array in [[.45,.02,.30,64],[.85,.16,.42,44],[1.7,.0,.75,30],[3.0,-.15,1.1,22],[4.6,-.5,1.4,17]]:
+	for q: Array in [[.45,.02,.30,64],[.85,.34,.46,50],[1.6,.08,.75,32],[3.0,-.15,1.1,22],[4.6,-.5,1.4,17]]:
 		for i in int(q[3]):
 			var s_at: float = runs[-1]*(i+.5+dice.randf_range(-.3,.3))/q[3]
 			var p: Vector2 = beyond.call(s_at,q[0]*dice.randf_range(.85,1.15))
@@ -697,12 +709,13 @@ func way_green() -> void:
 			if q[0]<.5 and p.x<70.5:
 				continue
 			var big: float = q[2]*dice.randf_range(.75,1.25)
-			shrub(ground_at(p,way_level(beyond.call(s_at,0.))+q[1]+.34*smoothstep(69.,73.,p.x)),Vector3(big*1.05,big*.72,big*.85),2200,[["44682f","567f3a","385a29","6b9546"],["4f7434","628a3e","3f632c","7a9c4a"],["3c6034","4c7440","31522c","5d8550"]][i%3],1.05)
+			shrub(ground_at(p,way_level(beyond.call(s_at,0.))+q[1]+mound.call(p.x,q[0]*.8)),Vector3(big*1.05,big*.72,big*.85),2200,[["44682f","567f3a","385a29","6b9546"],["4f7434","628a3e","3f632c","7a9c4a"],["3c6034","4c7440","31522c","5d8550"]][i%3],1.05)
 	# 블록 기둥 위로 넘어온 덩굴과 윗마당 뒤의 나무
 	for i in 420:
 		var p := Vector3(76.35+dice.randfn()*.34,95.15+absf(dice.randfn())*.20,-236.95+dice.randfn()*.42)
 		sprig(p,Vector3(dice.randf_range(-1.,.4),dice.randf_range(.1,1.2),dice.randf_range(-.3,.9)),PI+dice.randf_range(-1.1,1.1),dice.randf_range(.35,.65),leafy(FRESH))
-	shrub(Vector3(66.3,98.4,-249.6),Vector3(1.4,1.2,1.0),2800,["4a7332","5b8a3c","3b5e2b"],1.0)
+	for q: Array in [[Vector3(67.9,96.9,-249.2),Vector3(.8,.9,.55)],[Vector3(66.6,97.4,-249.5),Vector3(1.2,1.3,.8)],[Vector3(65.0,97.0,-249.4),Vector3(1.3,1.4,.8)],[Vector3(63.2,96.2,-249.2),Vector3(1.4,1.4,.8)],[Vector3(61.3,95.2,-249.),Vector3(1.4,1.4,.8)]]:
+		shrub(q[0],q[1],2800,["4a7332","5b8a3c","3b5e2b"],1.0)
 	# 돌 틈과 턱 밑의 잡초
 	for i in 60:
 		var t := dice.randf()
