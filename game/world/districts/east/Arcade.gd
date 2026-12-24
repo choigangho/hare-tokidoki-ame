@@ -140,9 +140,9 @@ func fittings(west: float,east: float) -> void:
 			b(at+.4,EAVE-.135,(NORTH if side<0 else SOUTH)+side*.21,.028,.022,.39,"4a5349")
 			b(at+.4,EAVE-.06,(NORTH if side<0 else SOUTH)+side*.392,.028,.17,.014,"4a5349")
 		# 등 뒤로 끊이지 않고 이어지는 레일(ㄷ자)과 전선관
-		piece(wall*under(mid,side,.55,.022),Vector3(east-west,.030,.062),"8f8878",axes)
+		piece(wall*under(mid,side,.55,.022),Vector3(east-west,.030,.062),"776f60",axes)
 		for edge: float in [-1.,1.]:
-			piece(wall*under(mid,side,.55+edge*.0145,.040),Vector3(east-west,.022,.006),"a39c8a",axes)
+			piece(wall*under(mid,side,.55+edge*.0145,.040),Vector3(east-west,.022,.006),"817a6b",axes)
 		piece(wall*under(mid,side,.70,.020),Vector3(east-west,.021,.021),"7b7363",axes)
 		for k in range(ceili((west-WEST-.9)/2.6),ceili((east-WEST-.9)/2.6)):
 			var at := WEST+.9+k*2.6
@@ -493,17 +493,18 @@ func tubes_of_light(west: float,run: float) -> void:
 	var glow := StandardMaterial3D.new()
 	glow.albedo_color = Color("8a7a60")
 	glow.emission_enabled = true
-	glow.emission = Color("ffbe68")
+	glow.emission = Color("ffca84")
 	# 화면에서 하얗게 타지 않고 전구 빛깔이 남는 밝기
-	glow.emission_energy_multiplier = 3.
+	glow.emission_energy_multiplier = 4.
 	var rod := CylinderMesh.new()
-	rod.top_radius = .0165
-	rod.bottom_radius = .0165
+	rod.top_radius = .026
+	rod.bottom_radius = .026
 	rod.height = LAMP_LONG*.5-.05
 	rod.radial_segments = 14
 	rod.rings = 1
 	rod.material = glow
 	var spots: Array[Transform3D] = []
+	var halos: Array[Transform3D] = []
 	for k in range(ceili((west-WEST-2.2)/LAMP_STEP),ceili((west+run-WEST-2.2)/LAMP_STEP)):
 		var at := WEST+2.2+k*LAMP_STEP
 		for side: float in [-1.,1.]:
@@ -512,11 +513,12 @@ func tubes_of_light(west: float,run: float) -> void:
 			piece(wall*under(at,side,.55,.062),Vector3(LAMP_LONG+.06,.020,.105),"b9b2a0",axes)
 			for edge: float in [-1.,1.]:
 				piece(wall*under(at,side,.55+edge*.0185,.072),Vector3(LAMP_LONG+.06,.030,.006),"d9d4c6",axes)
+			halos.append(wall*Transform3D(Basis(Vector3.RIGHT,-atan2(RIM-EAVE,(GLASS_N-NORTH) if side<0 else (GLASS_S-SOUTH))),under(at,side,.55,.028)))
 			for part: float in [-1.,1.]:
 				var x := at+part*LAMP_LONG*.25
-				spots.append(Transform3D(wall.basis*Basis(Vector3.BACK,PI*.5),wall*under(x,side,.55,.098)))
+				spots.append(Transform3D(wall.basis*Basis(Vector3.BACK,PI*.5),wall*under(x,side,.55,.102)))
 				for end: float in [-1.,1.]:
-					piece(wall*under(x+end*(LAMP_LONG*.25-.014),side,.55,.092),Vector3(.022,.052,.040),"e4e0d3",axes)
+					piece(wall*under(x+end*(LAMP_LONG*.25-.014),side,.55,.092),Vector3(.022,.058,.054),"e4e0d3",axes)
 	close("ArcadeLamps%d_" % roundi(west))
 	if spots.is_empty():
 		return
@@ -531,6 +533,26 @@ func tubes_of_light(west: float,run: float) -> void:
 	node.multimesh = rods
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
+	# 등 둘레의 천장에 번지는 빛
+	var leaf := PlaneMesh.new()
+	leaf.size = Vector2(LAMP_LONG+1.4,1.5)
+	leaf.flip_faces = true
+	var warm := ShaderMaterial.new()
+	warm.shader = preload("res://shaders/TubeHalo.gdshader")
+	warm.set_shader_parameter("size",leaf.size)
+	warm.set_shader_parameter("long",LAMP_LONG)
+	leaf.material = warm
+	var veil := MultiMesh.new()
+	veil.transform_format = MultiMesh.TRANSFORM_3D
+	veil.mesh = leaf
+	veil.instance_count = halos.size()
+	for i in halos.size():
+		veil.set_instance_transform(i,halos[i])
+	var haze := MultiMeshInstance3D.new()
+	haze.name = "ArcadeHalo"
+	haze.multimesh = veil
+	haze.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(haze)
 
 func lights() -> void:
 	const COUNT := 13
