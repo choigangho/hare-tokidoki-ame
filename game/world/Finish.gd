@@ -102,11 +102,6 @@ func apply(root: Node) -> int:
 			airy.append(node)
 	return count
 
-## 비가 오면 1, 마르면 0. 비 갠 직후는 그 사이.
-func set_wet(amount: float) -> void:
-	for mat in coated:
-		mat.set_shader_parameter("finish_wet",amount)
-
 ## 위에서 내려다본 지붕 높이. 처마와 상점가 지붕 밑은 비에 젖지 않는다.
 func set_cover(map: Texture2D,area: Vector4) -> void:
 	for mat in coated:

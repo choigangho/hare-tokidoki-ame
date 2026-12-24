@@ -261,5 +261,8 @@ void fragment() {
 	}
 	// 호환 렌더러는 색을 화면 값으로 셈한다. 확인용 그림에서만 쓰인다.
 	ALBEDO = OUTPUT_IS_SRGB ? pow(col,vec3(1./2.2)) : col;
-	ROUGHNESS = rough;
+	// 이음매 둘레의 낮은 자리를 정수 자리에 싣는다. 공통 마감(Finish)이 읽고 떼어 내어 빗물을 고이게 한다.
+	float low = 1.-smoothstep(.005,.016+.014*fine+max(px.x,px.y),min(near.x,near.y));
+	low *= clamp(1.4-max(px.x,px.y)*9.,0.,1.)*smoothstep(.30,.62,cloud(q+21.,.5))*(1.-cover);
+	ROUGHNESS = min(rough,.95)+2.+floor(low*8.);
 }

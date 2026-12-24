@@ -2,6 +2,8 @@ shader_type spatial;
 render_mode unshaded, fog_disabled, depth_draw_never, depth_test_disabled, cull_disabled, shadows_disabled;
 
 #include "res://shaders/CloudField.gdshaderinc"
+#include "res://shaders/Breeze.gdshaderinc"
+global uniform vec4 wx_rain;
 uniform vec3 sun_ray;
 uniform float sun_strength = 1.;
 uniform bool fine_detail = false;
@@ -29,16 +31,34 @@ float rain_chance(vec2 p) {
 	return fract((q.x+q.y)*q.z);
 }
 
+float mist_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f*f*(3.-2.*f);
+	return mix(mix(rain_chance(i),rain_chance(i+vec2(1.,0.)),f.x),mix(rain_chance(i+vec2(0.,1.)),rain_chance(i+1.),f.x),f.y);
+}
+
+// 바람이 바닥의 물보라를 훑고 가며 길게 끄는 결. 결은 바람 쪽으로 늘어나고 바람만큼 빠르게 흐른다.
+float swept(vec2 at) {
+	vec2 q = (at-wx_run.xy)*1.35;
+	vec2 along = wx_wind.xy*.95;
+	float n = mist_noise(q)+mist_noise(q+along)+mist_noise(q+along*2.)+mist_noise(q+along*3.);
+	return smoothstep(.32,.72,n*.25);
+}
+
 // 눈에서 far 만큼 떨어진 원통 위의 빗줄기. look 은 바라보는 쪽.
 float rain_sheet(vec3 look,vec3 eye,float far,float z_m,float pixel) {
 	float flat_len = length(look.xz);
 	// 위아래를 똑바로 볼 때는 원통이 뒤틀리므로 옅어진다.
-	float fade = smoothstep(.25,.6,flat_len)*smoothstep(far*.75,far*1.15,z_m);
+	float fade = smoothstep(.25,.6,flat_len)*smoothstep(far/flat_len,far/flat_len*1.15,z_m);
 	if (fade<=0.) return 0.;
-	vec3 p = eye+look*(far/flat_len);
+	vec3 p = eye+look*(far/max(flat_len,.05));
 	if (textureLod(finish_cover,(p.xz-finish_area.xy)*finish_area.z,0.).r-16.>p.y) return 0.;
-	float round_u = atan(look.x,look.z)*far;
-	float high = p.y+round_u*.06;
+	// 비는 바람에 밀린 만큼 비스듬하다. 눈앞을 가로지르는 바람일 때 가장 눕는다.
+	vec2 across = normalize(vec2(look.z,-look.x));
+	float slant = dot(wx_rain.zw,across)/8.;
+	float high = p.y;
+	float round_u = atan(look.x,look.z)*far+(p.y-eye.y)*slant;
 	// 한 칸에 한 줄기. 칸 폭은 두 화소보다 좁아지지 않는다.
 	float wide = max(.045,pixel*far*3.);
 	float column = floor(round_u/wide);
@@ -49,7 +69,8 @@ float rain_sheet(vec3 look,vec3 eye,float far,float z_m,float pixel) {
 	float x = abs(fract(round_u/wide)-.5-(here-.5)*.4);
 	float y = fract(v);
 	float line = (1.-smoothstep(.06,.30,x))*smoothstep(0.,.16,y)*smoothstep(.36,.18,y)*.85;
-	return line*step(.25,here)*(.4+.6*luck)*fade;
+	// 돌풍을 따라 짙은 비가 띠를 이루어 지나간다.
+	return line*step(.25,here)*(.4+.6*luck)*fade*clamp(.75+.5*gust_wave(p.xz),.2,1.5);
 }
 
 // 불투명한 면 사이의 오목한 틈. 유리와 글씨보다 먼저 그림.
@@ -141,7 +162,7 @@ void fragment(){
 	vec3 ray = (INV_PROJECTION_MATRIX*vec4(SCREEN_UV*2.-1.,1.,1.)).xyz;
 	vec3 world = (INV_VIEW_MATRIX*vec4(ray*z,1.)).xyz;
 	float range_m = length(ray)*z;
-	vec2 uv = cloud_at(world,sun_ray,TIME);
+	vec2 uv = cloud_at(world,sun_ray);
 	float cover = textureLod(summer_clouds,uv,3.4).r;
 	float shade_cloud = smoothstep(.466,.686,cover)*(1.-smoothstep(230.,1100.,range_m));
 	float shadow = 1.-(1.-contact)*(1.-.28*shade_cloud*sun_strength);
@@ -176,20 +197,35 @@ void fragment(){
 	}
 	if (spray>0. && finish_area.z>0. && z<120.) {
 		vec3 look = mat3(INV_VIEW_MATRIX)*normalize(ray);
+		// 바람이 셀수록 물보라가 높이 뜨고 결이 뚜렷해진다.
+		float blown = smoothstep(3.,11.,wind_speed(world));
+		float deep = mix(.4,.85,blown);
 		// 비를 바로 맞는 면 위 40cm 를 눈길이 비스듬히 지날수록 짙다.
-		vec2 grain = vec2(fract(52.98*fract(dot(FRAGCOORD.xy,vec2(.0671,.00584)))),fract(31.7*fract(dot(FRAGCOORD.yx,vec2(.0713,.00943)))))-.5;
-		float ground = textureLod(finish_cover,(world.xz-look.xz*.3+grain*.22-finish_area.xy)*finish_area.z,0.).r-16.;
-		float high = world.y-ground;
-		float layer = .4*(1.-smoothstep(0.,.4,high))*smoothstep(-.35,-.05,high);
-		float gust = .75+.35*sin(world.x*.9+world.z*.6-TIME*1.7)*sin(world.z*.8-world.x*.3+TIME*1.1);
-		float mist = .34*spray*(1.-exp(-.9*layer*gust/max(abs(look.y),.035)))*smoothstep(2.,7.,range_m);
+		// 처마 밑 벽이 지붕으로 읽히지 않게 두 곳을 보고 낮은 쪽을 바닥으로 친다.
+		// 지붕 지도의 칸이 계단으로 드러나지 않게 반 미터 격자의 네 귀퉁이를 섞는다.
+		vec2 lattice = world.xz*2.-.5;
+		vec2 part = smoothstep(0.,1.,fract(lattice));
+		float layer = 0.;
+		for (int i=0;i<4;i++) {
+			vec2 corner = vec2(float(i&1),float(i>>1));
+			vec2 near_at = (floor(lattice)+corner+.5)*.5-finish_area.xy;
+			float ground = min(textureLod(finish_cover,(near_at-look.xz*.3)*finish_area.z,0.).r,textureLod(finish_cover,(near_at-look.xz*.85)*finish_area.z,0.).r)-16.;
+			float high = world.y-ground;
+			vec2 share = mix(1.-part,part,corner);
+			layer += share.x*share.y*(1.-smoothstep(0.,deep,high))*smoothstep(-.35,-.05,high);
+		}
+		// 눈보다 높은 면은 윗면이 보이지 않는다.
+		layer *= deep*smoothstep(.005,-.03,look.y);
+		float gust = clamp(.75+.45*gust_fine(world.xz,2.3),.2,1.6)*mix(1.,.35+2.1*swept(world.xz),.35+.65*blown);
+		float mist = mix(.10,.42,blown)*spray*(1.-exp(-.9*layer*gust/max(abs(look.y),.035)))*smoothstep(2.,7.,range_m);
 		float both = 1.-(1.-ALPHA)*(1.-mist);
 		ALBEDO = (ALBEDO*ALPHA*(1.-mist)+curtain_tint*mist)/max(both,.001);
 		ALPHA = both;
 	}
-	if (haze>0. && z<1500.) {
+	if (haze>0. && z<(curtain>0. ? 3900. : 1500.)) {
 		// 멀수록, 눈높이보다 낮을수록 짙다. 가까운 바닥은 흐려지지 않는다.
-		float low = exp(-clamp((world.y-CAMERA_POSITION_WORLD.y+1.)*.07,-.12,4.));
+		// 센 비는 높은 곳에서도 내리므로 먼 산까지 고르게 가린다.
+		float low = exp(-clamp((world.y-CAMERA_POSITION_WORLD.y+1.)*mix(.07,.001,curtain>0. ? smoothstep(.25,.7,haze) : 0.),-.12,4.));
 		// 지붕 밑을 지나는 거리는 덜 흐리다. 눈길을 여덟 번 짚어 트인 몫을 센다.
 		float outside = 1.;
 		if (finish_area.z>0.) {

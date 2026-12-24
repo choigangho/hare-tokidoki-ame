@@ -1674,8 +1674,20 @@ func toggle_look() -> void:
 	fresh_look.build(self)
 	set_air(air_index)
 
-func set_air(index: int) -> void:
+## 날씨 하나가 바람, 비, 젖음, 구름을 함께 정한다. 이름은 HareWeather.KINDS
+var weather := HareWeather.new()
+func set_weather(kind: String) -> void:
+	set_air(HareWeather.KINDS[kind].air,kind)
+
+func set_air(index: int,kind := "") -> void:
 	super.set_air(index)
+	if not weather.is_inside_tree():
+		add_child(weather)
+		weather.build(self)
+		if HareWeather.KINDS.has(HareWeather.option("--weather")) and kind=="":
+			set_weather(HareWeather.option("--weather"))
+			return
+	weather.start(kind if kind!="" else HareWeather.PLAIN[index])
 	if fresh_look:
 		fresh_look.set_weather(index)
 
@@ -1694,6 +1706,8 @@ func _input(event: InputEvent) -> void:
 			set_fine_detail(not fine_detail)
 		elif event.keycode == KEY_F7:
 			set_air((air_index+1)%AIR.size())
+		elif event.keycode == KEY_F10:
+			set_weather(HareWeather.RAINS[(HareWeather.RAINS.find(weather.kind)+1)%HareWeather.RAINS.size()])
 		elif event.keycode == KEY_F9 and fresh_look:
 			fresh_look.air.next_pour()
 		elif event.keycode == KEY_F8:
