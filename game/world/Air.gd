@@ -10,10 +10,9 @@ static var wanted := asked()
 var town: Node3D
 var finish: HareFinish
 var rain := sheet(20000,7000,13.)
-## 비의 세기. 0 은 보슬비, 1 은 퍼붓는 비. 게임에서는 몇 분에 걸쳐 저절로 오르내리고, --pour 0.8 로 붙박을 수 있다.
+var litter := HareLitter.new()
+## 지금 그려 둔 비의 세기. 0 은 보슬비, 1 은 퍼붓는 비. 값은 날씨(world/weather/Weather.gd)가 정한다.
 var pour := .35
-var steady := false
-var since := 0.
 var voices: Array[AudioStreamPlayer] = []
 var roofs: Image
 var glow_base := 1.
@@ -35,11 +34,8 @@ static func asked() -> PackedStringArray:
 func build(target: Node3D,coat: HareFinish) -> void:
 	town = target
 	finish = coat
-	var args := OS.get_cmdline_user_args()
-	var i := args.find("--pour")
-	if i>=0 and i+1<args.size():
-		pour = clampf(float(args[i+1]),0.,1.)
-		steady = true
+	pour = town.weather.pour
+	add_child(litter)
 	for mat in finish.coated:
 		if mat.shader and mat.shader.code.contains("vec3 drapes("):
 			windows[mat] = true
@@ -47,6 +43,7 @@ func build(target: Node3D,coat: HareFinish) -> void:
 func set_cover(map: Texture2D,area: Vector4) -> void:
 	rain.material_override.set_shader_parameter("finish_cover",map)
 	rain.material_override.set_shader_parameter("finish_area",area)
+	litter.set_cover(map,area)
 	cover = [map,area]
 	roofs = map.get_image()
 	if town.contact_material:
@@ -74,8 +71,6 @@ func show_part(part: String,on: bool) -> void:
 				env.sky.sky_material.set_shader_parameter("overcast",.97)
 			set_pour(pour)
 			hush(not rain.visible)
-			for mat in finish.coated:
-				mat.set_shader_parameter("finish_drip",1. if rain.visible else 0.)
 		"haze":
 			if town.contact_material:
 				town.contact_material.set_shader_parameter("haze",HAZE[weather][0] if on else 0.)
@@ -106,8 +101,6 @@ func set_pour(amount: float) -> void:
 	pour = clampf(amount,0.,1.)
 	rain.material_override.set_shader_parameter("pour",pour)
 	var falling := rain.visible
-	for mat in finish.coated:
-		mat.set_shader_parameter("finish_pour",pour if falling else 0.)
 	if glow:
 		# 튄 물이 바닥을 덮으면 비친 창도 흐려진다.
 		glow.material_override.set_shader_parameter("strength",lerpf(1.,.3,smoothstep(.4,1.,pour))*glow_base)
@@ -123,10 +116,12 @@ func set_pour(amount: float) -> void:
 
 ## 보슬비, 보통 비, 퍼붓는 비를 차례로 붙박고, 한 번 더 부르면 다시 저절로 바뀌게 둔다.
 func next_pour() -> void:
-	var at := [.1,.45,1.].find(pour) if steady else -1
-	steady = at<2
-	if steady:
-		set_pour([.1,.45,1.][at+1])
+	var sky: HareWeather = town.weather
+	var at := [.1,.45,1.].find(sky.pour) if sky.steady_pour else -1
+	sky.steady_pour = at<2
+	if sky.steady_pour:
+		sky.pour = [.1,.45,1.][at+1]
+		set_pour(sky.pour)
 
 # 약한 빗소리와 센 빗소리를 세기에 맞춰 섞는다. 지붕 밑에서는 조금 작아진다.
 func hush(quiet: bool) -> void:
@@ -147,14 +142,10 @@ func hush(quiet: bool) -> void:
 			voice.play()
 
 func _process(delta: float) -> void:
+	if rain.visible and absf(town.weather.pour-pour)>.02:
+		set_pour(town.weather.pour)
 	if not rain.visible or town.preview:
 		return
-	since += delta
-	# 두 물결이 어긋나며 오르내려 같은 흐름이 되풀이되지 않는다.
-	if not steady:
-		var want := clampf(.42+.34*sin(since*.021)+.26*sin(since*.0131+1.),0.,1.)
-		if absf(want-pour)>.02:
-			set_pour(want)
 	var under := 1. if covered(town.camera.global_position) else 0.
 	for i in voices.size():
 		var share := pour if i==1 else 1.-.6*pour

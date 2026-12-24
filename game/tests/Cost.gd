@@ -56,7 +56,7 @@ func run() -> void:
 	# 열차와 동물이 지나가며 시간을 흔들지 않게 멈춘다.
 	town.process_mode = Node.PROCESS_MODE_DISABLED
 	var env: Environment = town.camera.environment
-	var wet: float = HareLook.AIR[air][8]
+	var wet: float = town.weather.wet
 	var masks := [look.probes[0].reflection_mask,look.probes[1].reflection_mask]
 	var fog := env.fog_enabled
 	var aa := root.screen_space_aa
@@ -67,7 +67,7 @@ func run() -> void:
 	var occluders: HareOccluders = town.get_node("Occluders")
 	var parts := [
 		["모두 그리기",func() -> void: occluders.switch(false),func() -> void: occluders.switch(true)],
-		["젖은 바닥 셈",func() -> void: look.finish.set_wet(0.),func() -> void: look.finish.set_wet(wet)],
+		["젖은 바닥 셈",func() -> void: HareWeather.put("wx_wet",Vector4.ZERO),func() -> void: HareWeather.put("wx_wet",Vector4(wet,town.weather.pour,1.,0.))],
 		["화면 전체 그늘",func() -> void: for n: GeometryInstance3D in screens: n.visible = false,func() -> void: for n: GeometryInstance3D in screens: n.visible = true],
 		["둘레 비침 상자",func() -> void: for p in look.probes: p.reflection_mask = 0,func() -> void: for i in 2: look.probes[i].reflection_mask = masks[i]],
 		["해 그림자",func() -> void: town.sunlight.shadow_enabled = false,func() -> void: town.sunlight.shadow_enabled = shade],

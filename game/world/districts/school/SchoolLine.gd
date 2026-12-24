@@ -118,6 +118,7 @@ func cable(a: Vector3,b: Vector3,slack: float,width: float,fitting:=0) -> void:
 		for side: float in [-1.,1.]:
 			strands.set_normal(along)
 			strands.set_uv(Vector2(side,width))
+			strands.set_uv2(Vector2(4.*slack*t*(1.-t),0.))
 			strands.add_vertex(next)
 		strand_count += 2
 		if i==0:

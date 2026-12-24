@@ -2,6 +2,8 @@ shader_type spatial;
 render_mode unshaded, fog_disabled, depth_draw_never, depth_test_disabled, cull_disabled, shadows_disabled;
 
 #include "res://shaders/CloudField.gdshaderinc"
+#include "res://shaders/Breeze.gdshaderinc"
+global uniform vec4 wx_rain;
 uniform vec3 sun_ray;
 uniform float sun_strength = 1.;
 uniform bool fine_detail = false;
@@ -33,12 +35,15 @@ float rain_chance(vec2 p) {
 float rain_sheet(vec3 look,vec3 eye,float far,float z_m,float pixel) {
 	float flat_len = length(look.xz);
 	// 위아래를 똑바로 볼 때는 원통이 뒤틀리므로 옅어진다.
-	float fade = smoothstep(.25,.6,flat_len)*smoothstep(far*.75,far*1.15,z_m);
+	float fade = smoothstep(.25,.6,flat_len)*smoothstep(far/flat_len,far/flat_len*1.15,z_m);
 	if (fade<=0.) return 0.;
-	vec3 p = eye+look*(far/flat_len);
+	vec3 p = eye+look*(far/max(flat_len,.05));
 	if (textureLod(finish_cover,(p.xz-finish_area.xy)*finish_area.z,0.).r-16.>p.y) return 0.;
-	float round_u = atan(look.x,look.z)*far;
-	float high = p.y+round_u*.06;
+	// 비는 바람에 밀린 만큼 비스듬하다. 눈앞을 가로지르는 바람일 때 가장 눕는다.
+	vec2 across = normalize(vec2(look.z,-look.x));
+	float slant = dot(wx_rain.zw,across)/8.;
+	float high = p.y;
+	float round_u = atan(look.x,look.z)*far+(p.y-eye.y)*slant;
 	// 한 칸에 한 줄기. 칸 폭은 두 화소보다 좁아지지 않는다.
 	float wide = max(.045,pixel*far*3.);
 	float column = floor(round_u/wide);
@@ -49,7 +54,8 @@ float rain_sheet(vec3 look,vec3 eye,float far,float z_m,float pixel) {
 	float x = abs(fract(round_u/wide)-.5-(here-.5)*.4);
 	float y = fract(v);
 	float line = (1.-smoothstep(.06,.30,x))*smoothstep(0.,.16,y)*smoothstep(.36,.18,y)*.85;
-	return line*step(.25,here)*(.4+.6*luck)*fade;
+	// 돌풍을 따라 짙은 비가 띠를 이루어 지나간다.
+	return line*step(.25,here)*(.4+.6*luck)*fade*clamp(.75+.5*gust_wave(p.xz),.2,1.5);
 }
 
 // 불투명한 면 사이의 오목한 틈. 유리와 글씨보다 먼저 그림.
@@ -140,7 +146,7 @@ void fragment(){
 	vec3 ray = (INV_PROJECTION_MATRIX*vec4(SCREEN_UV*2.-1.,1.,1.)).xyz;
 	vec3 world = (INV_VIEW_MATRIX*vec4(ray*z,1.)).xyz;
 	float range_m = length(ray)*z;
-	vec2 uv = cloud_at(world,sun_ray,TIME);
+	vec2 uv = cloud_at(world,sun_ray);
 	float cover = textureLod(summer_clouds,uv,3.4).r;
 	float shade_cloud = smoothstep(.466,.686,cover)*(1.-smoothstep(230.,1100.,range_m));
 	float shadow = 1.-(1.-contact)*(1.-.28*shade_cloud*sun_strength);
@@ -180,7 +186,7 @@ void fragment(){
 		float ground = textureLod(finish_cover,(world.xz-look.xz*.3+grain*.22-finish_area.xy)*finish_area.z,0.).r-16.;
 		float high = world.y-ground;
 		float layer = .4*(1.-smoothstep(0.,.4,high))*smoothstep(-.35,-.05,high);
-		float gust = .75+.35*sin(world.x*.9+world.z*.6-TIME*1.7)*sin(world.z*.8-world.x*.3+TIME*1.1);
+		float gust = clamp(.75+.55*gust_fine(world.xz,2.3),.15,1.7);
 		float mist = .34*spray*(1.-exp(-.9*layer*gust/max(abs(look.y),.035)))*smoothstep(2.,7.,range_m);
 		float both = 1.-(1.-ALPHA)*(1.-mist);
 		ALBEDO = (ALBEDO*ALPHA*(1.-mist)+curtain_tint*mist)/max(both,.001);
