@@ -242,7 +242,24 @@ def build(D, OUT, *, close_storeys=False):
         wmat = FACADE.get(o["id"], wmat)
         # 조각
         PC = []
-        if close_storeys and o["id"] == "B2356":
+        if close_storeys and o["id"] == "B1967":
+            # N060. 다리와 만나는 문 위에만 맞배를 남긴다. 운동장 쪽은 아래층 기와로 잇는다.
+            wmat = "H_wall_mortar_chalk"
+            porch = Polygon([(164.02,205.89), (163.78,208.62), (166.04,208.82), (166.28,206.09)])
+            PC.append(Piece(porch, "gable", 41.94, "H_roof_kawara_b", (.996, .088)))
+            PC.append(Piece(g.convex_hull, "hip", 38.94, "H_roof_kawara_a", (.6494, .7604)))
+        elif close_storeys and o["id"] == "B1970":
+            # N067에서 올려다본 윗집과 N060에서 내려다본 같은 집의 처마 높이.
+            # 오목한 집터를 그대로 지붕으로 쓰면 앞쪽 기와 면이 뒤집혀 밑판이 보인다.
+            main = Polygon([(162.35,190.59), (165.89,193.69), (160.26,202.23), (154.12,199.47)])
+            PC.append(Piece(main, "hip", 39.84, "H_roof_kawara_b", (.6756, -.7373)))
+            PC.append(Piece(g.intersection(Polygon([(154,198),(158.4,198),(158.4,202),(154,202)])).convex_hull,
+                            "hip", 40.13, "H_roof_kawara_a", (.6756, -.7373)))
+        elif close_storeys and o["id"] == "B1997":
+            # N067에서 널담 너머로 한 면이 길게 보인다. 아래 점포와 계단은 그대로 둔다.
+            canopy = Polygon([(169.87, 192.17), (173.81, 191.2), (174.26, 195.74), (169.96, 195.42)])
+            PC.append(Piece(canopy, "gable", zf + FLOOR + o["lift"], "H_roof_metal_blue", (.055, .998)))
+        elif close_storeys and o["id"] == "B2356":
             # N240~249 윗길에서 눈높이와 처마가 가까우며 용마루까지 기와가 보인다.
             wmat = "H_wall_wood_b"
             PC.append(Piece(g.minimum_rotated_rectangle, "hip", 28.91, "H_roof_kawara_b", (-.74, -.673)))
@@ -280,6 +297,9 @@ def build(D, OUT, *, close_storeys=False):
                 pg = Polygon(p["poly"]).buffer(0)
                 if pg.is_empty or pg.area < 1.0: continue
                 ze = zf + p["floors"] * FLOOR + o.get("lift", 0)
+                # B2232. 기존 긴 지붕의 끝벽이 새 박공의 기와 위로 솟지 않도록 처마를 낮춘다.
+                if close_storeys and o["id"] == "B2232":
+                    ze = 36.63
                 # N289. 아랫길 현관 높이는 유지하고 윗길 철제 계단참 위에 문과 처마 여유를 둔다.
                 if close_storeys and o["id"] == "B2354":
                     ze = z + 8.38
@@ -289,6 +309,11 @@ def build(D, OUT, *, close_storeys=False):
                     for q in polys(pg.intersection(g)):
                         if q.area > 0.6: PC.append(Piece(q, "flat", ze, "H_roof_flat", (1, 0), z_top=ze + 0.15))
                     stats["clip_flat"] = stats.get("clip_flat", 0) + 1; continue
+                if close_storeys and o["id"] == "B2232":
+                    # 널담 쪽 벽이 기와 경사면을 뚫지 않도록 끝 두 점을 외벽 바깥으로 뺀다.
+                    pg = Polygon([(164.03,188.28) if abs(x-164.1)<.01 else
+                                  (165.74,189.12) if abs(x-165.755)<.01 else (x,y)
+                                  for x,y in pg.exterior.coords])
                 PC.append(Piece(pg, p["shape"], ze, mat if p["shape"] != "shed" or "kawara" not in mat else "H_roof_metal_brown", p["u"], main_c=mc))
             cov = unary_union([q.poly for q in PC]) if PC else Polygon()
             for lf in polys(g.difference(cov.buffer(0.05, join_style=2))):        # 자투리 = 한 층 평지붕 덧칸
@@ -299,6 +324,11 @@ def build(D, OUT, *, close_storeys=False):
                     # 주동 2층과 같은 높이까지 올려 문 중간을 가르던 평지붕을 걷는다.
                     entry = close_storeys and o["id"] == "B2122" and q.distance(Point(h["door"]["at"])) < .08
                     PC.append(Piece(q, "flat", zf + (2 if entry else 1) * FLOOR, "H_roof_flat", (1, 0))); stats["fill"] += 1
+        if close_storeys and o["id"] == "B2232":
+            # N067 두 방향에서 배수관이 겹치는 모서리. 아래 옆문과 길은 두고
+            # 원래 긴 지붕의 교정 쪽 끝에만 낮은 맞배를 교차시킨다.
+            end = Polygon([(168.08,189.39), (169.48,186.79), (166.1,184.97), (164.7,187.57)])
+            PC.append(Piece(end, "gable", 36.84, "H_roof_kawara_a", (.88,.475)))
         stats["houses"] += 1; stats["pieces"] += len(PC)
         # 지붕 면: 위 껍질
         npipe = [0]
@@ -424,7 +454,9 @@ def build(D, OUT, *, close_storeys=False):
                 door = h.get("door") or {}
                 if door.get("bridge") and LineString([a, b]).distance(Point(door["at"])) < .08:
                     supported = max(ez)
-                spans.append((a, b, supported))
+                # B1967 윗문 벽은 박공 윤곽만으로 닫힌다. 바깥 벽을 연장하면 처마를 뚫는다.
+                if not (o["id"] == "B1967" and door.get("bridge") and supported > 39.):
+                    spans.append((a, b, supported))
             k = 0
             while k < n_:
                 e = k

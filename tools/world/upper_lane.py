@@ -134,12 +134,14 @@ def plants(path):
     zone = AREA.buffer(.5).union(RECESS.buffer(.3))
     tall = HEDGE.buffer(3.2)
     keep = [r for r in rows if not contains_xy(zone,r[1],-r[3]) and not (r[0] in ('kusu','lemon') and 315.5<r[1]<346 and 170.5<-r[3]<180.5) and not (r[0] in ('sedge','ajisai') and contains_xy(HEDGE.buffer(.8),r[1],-r[3]))]
+    keep = [r for r in keep if not (r[0]=='shrub' and 324.<r[1]<344.5 and contains_xy(HEDGE.buffer(1.6),r[1],-r[3]))]
     near = [(r[1],-r[3],r[2]) for r in rows if contains_xy(tall,r[1],-r[3]) and 16.3<r[2]<19.6]
     print('[town12] 위 골목 자리의 나무와 풀',len(rows)-len(keep),'포기 제거')
     p = np.array(near)
     for t in np.arange(.3,HEDGE.length,.62):
         at = np.array(HEDGE.interpolate(t).coords[0]); k = np.argsort(np.hypot(*(p[:,:2]-at).T))[:3]
-        if 335.<at[0]<339.8:
+        # 굽이 동쪽 울타리는 GableGoods.gd, 대문 옆 나무는 LaneGate.gd가 잔잎으로 세운다.
+        if at[0]>324.:
             continue
         h = max(float(np.median(p[k,2])),float(np.interp(at[0],LANE_X,LANE_Z))+2.0)
         for side in (0.,.75):

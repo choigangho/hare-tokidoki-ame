@@ -18,6 +18,9 @@ static func canopy(p: Vector3,extent: Vector3) -> Vector3:
 	# N150과 N148에서 모두 교사 창이 보이도록 운동장 가장자리 녹나무의 크기를 조정한다.
 	if p.distance_squared_to(Vector3(187.938,23.372,-171.205))<.01:
 		return extent*Vector3(.32,.29,.32)
+	# 운동장 쪽의 감나무는 낮은 수관만 남겨 학교에서 건너편 시야를 연다.
+	if p.distance_squared_to(Vector3(181.142,23.421,-182.299))<.01:
+		return extent*Vector3(.52,.48,.52)
 	return extent
 
 static func west(t: float) -> float:

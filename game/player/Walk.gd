@@ -261,6 +261,8 @@ func height_at(flat: Vector2) -> float:
 		var deck := Overlook.floor_at(flat)
 		if is_finite(deck):
 			return deck
+	if hill and Hill.SchoolFork.PORCH.has_point(flat):
+		return Hill.SchoolFork.PORCH_Y
 	if hill and Hill.QuayRise.AREA.has_point(flat):
 		var quay_top := Hill.QuayRise.floor_at(flat)
 		if is_finite(quay_top):

@@ -233,10 +233,10 @@ def read(path, *, street=False, scatter=False):
                 pos,normals,uv,triangles = school_pass.cut(m['name'],shrine_yard.lower(m['name'],pos),normals,uv,triangles,shrine_yard.AREA)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,shrine_yard.EXIT_AREA)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],shrine_lane.lower(m['name'],pos),normals,uv,triangles,shrine_lane.AREA)
-                for area in (tea_lane.LOT.buffer(.13),tea_lane.STRIP,tea_lane.NORTH,tea_lane.LANE,gate_lane.AREA,hill_end.AREA):
+                for area in (tea_lane.LOT.buffer(.13),tea_lane.STRIP,tea_lane.NORTH,tea_lane.LANE,gate_lane.AREA,gate_lane.SOUTH,hill_end.AREA):
                     pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,area)
                 if m['name'].startswith(('W_','T_terrace')):
-                    pos,normals,uv,triangles = school_pass.trim_walls(pos,normals,uv,triangles,tea_lane.DOORSTEP)
+                    pos,normals,uv,triangles = school_pass.trim_walls(pos,normals,uv,triangles,tea_lane.DOORSTEP.union(gate_lane.SOUTH.buffer(.3)).union(shrine_yard.EXIT_AREA.buffer(.3)))
                 # [구역 E01]
                 # [구역 E02]
                 # [구역 E06] 땅 낮추기와 자르기. 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
@@ -333,7 +333,9 @@ def read(path, *, street=False, scatter=False):
                     # LN113 동쪽에서 흙과 기존 돌담 윗면이 계단 코를 비스듬히 덮던 부분.
                     (219.07,219.94,233.70,234.66),(219.07,219.76,234.65,235.05),
                     (167.55,170.48,190.32,191.51),(167.55,168.50,191.5,192.4),(170.46,171.75,188.0,191.50),
-                    (170.94,172.26,186.36,188.04),(171.12,173.98,185.19,186.34),
+                    (170.59,172.82,186.36,188.04),
+                    # LN114 아래 참과 부채꼴 단 위로 옛 화단의 흙과 석축이 남지 않게 한다.
+                    (170.81,172.35,185.95,187.30),(172.35,174.31,185.19,187.31),
                     (172.33,175.18,182.11,183.18)])
             if not scatter and m['name'] in ('T_ground','W_ishizumi','T_terrace','R_informal'):
                 pos,normals,uv,triangles = roof_lane.porch_cut(pos,normals,uv,triangles,summit._cut_boxes,

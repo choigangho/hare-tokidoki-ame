@@ -51,6 +51,15 @@ void vertex() {
 }
 
 void fragment() {
+	vec3 outward = normalize(facing);
+#ifdef TURN
+	// 양면 재질에는 거꾸로 감긴 면도 있다. 지금 보이는 쪽을 삼각형에서 직접 재서 법선을 맞춘다.
+	// 법선과 눈길만 견주면 둥근 물건의 가장자리까지 뒤집힌다.
+	vec3 seen_side = cross(dFdx(VERTEX),dFdy(VERTEX));
+	if (dot(seen_side,VIEW)<0.) seen_side = -seen_side;
+	if (dot(mat3(VIEW_MATRIX)*outward,seen_side)<0.) outward = -outward;
+	NORMAL = normalize(mat3(VIEW_MATRIX)*outward);
+#endif
 	vec3 col = tint.rgb;
 	if (vertex_tint) col *= COLOR.rgb;
 #ifdef SKIN
@@ -78,7 +87,7 @@ void fragment() {
 #ifdef DENTS
 	{
 		// 가장 넓게 보이는 방향 하나에서만 요철을 읽는다. 메시 좌표로 입힌 그림은 그 좌표를 따른다.
-		vec3 n = normalize(facing);
+		vec3 n = outward;
 		vec3 side = abs(n.y)>.7 ? vec3(1.,0.,0.) : normalize(vec3(n.z,0.,-n.x));
 		vec3 up = vec3(0.,1.,0.);
 		vec2 at = finish_plane(place,n)*uv_scale.xy;

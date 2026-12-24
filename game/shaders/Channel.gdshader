@@ -572,7 +572,7 @@ void fragment() {
 	}
 	SPECULAR = mix(.27,.94,still)*(1.-mirror.a)*clear_water*(1.-seen_below.a);
 	float base = mix(.02,.14,still);
-	float face = max(dot(eye,normalize(vec3(-wave_tilt.x,1.,-wave_tilt.y))),.04);
+	float face = clamp(dot(eye,normalize(vec3(-wave_tilt.x,1.,-wave_tilt.y))),.04,1.);
 	EMISSION = seen_below.rgb*(base+(1.-base)*pow(1.-face,5.))*clear_water*(1.-haze);
 	ROUGHNESS = mix(clamp(pow(2.*loose+.0006,.25),.10,.62),.85,white);
 	ROUGHNESS = mix(ROUGHNESS,.35,haze);
@@ -590,7 +590,7 @@ void light() {
 		float c = max(dot(facet,h),.05);
 		float lean = (1.-c*c)/(c*c);
 		float share = exp(-lean/spread)/(PI*spread*c*c*c*c);
-		float f = .02+.98*pow(1.-max(dot(VIEW,h),0.),5.);
+		float f = .02+.98*pow(1.-clamp(dot(VIEW,h),0.,1.),5.);
 		float glint = share*f/(4.*max(dot(facet,VIEW),.12));
 		// 구름에 가려 약해진 해는 수면에 둥근 빛을 남기지 않는다.
 		float open_sun = smoothstep(.5,1.7,max(LIGHT_COLOR.r,LIGHT_COLOR.g)/PI);

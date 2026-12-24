@@ -81,7 +81,7 @@ void fragment() {
 		float fade = pattern(grain,UV2*vec2(.31,.19)+.6).g;
 		col = mix(col,vec3(dot(col,vec3(.33)))*vec3(1.16,1.14,1.08),clamp((fade-.85)*1.5,0.,.55));
 		col *= mix(1.,broad,.75)*mix(1.,fine,.35)*mix(1.,streak,.45);
-		float hand = exp(-pow((UV2.y-.95)*2.1,2.))*clamp((fine+broad-1.85)*2.,0.,1.);
+		float hand = exp(-pow(abs(UV2.y-.95)*2.1,2.))*clamp((fine+broad-1.85)*2.,0.,1.);
 		col *= 1.-.22*hand;
 		vec2 row = vec2(UV2.x*.8,UV2.y*46.);
 		float scrape = smoothstep(1.30,1.42,pattern(grain,row*vec2(.7,.11)+3.7).g*.6+pattern(grain,row*vec2(.21,.37)).g*.4);

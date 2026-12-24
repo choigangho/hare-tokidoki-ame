@@ -1,7 +1,9 @@
 """깊은 차양 밑의 여름 대나무 발. 유리와 같은 묶음에서 그린다."""
 import numpy as np
 from scipy.spatial import cKDTree
+from shapely import contains_xy
 from entries import emit
+from gate_lane import CREAM
 
 
 def hang(groups,parts):
@@ -25,6 +27,9 @@ def hang(groups,parts):
     up = np.array([0.,1.,0.])
     count = 0
     for center,front in windows:
+        # 새로 지은 집의 옛 창에는 달지 않는다.
+        if contains_xy(CREAM,center[0],-center[2]):
+            continue
         # 유리는 벽에서 12 mm, 차양 끝은 35 cm. 좁은 길에 맞춰 줄어든 차양은 제외한다.
         if tree.query(center+front*.338+up*.70)[0]>.01:
             continue

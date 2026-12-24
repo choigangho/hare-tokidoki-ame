@@ -367,13 +367,13 @@ func tall_pole(foot: Vector3,other: Vector3) -> PackedVector3Array:
 # 굵은 콘크리트 기둥에서 붉은 격자보가 선로 너머 가는 기둥으로 내려가며 좁아진다. 옆에는 전선을 당기는 바퀴와 추가 달린다.
 # beam: 굵은 기둥 쪽 아래·위 높이, 가는 기둥 쪽 아래·위 높이
 func tension_mast(far: Vector3,near: Vector3,wire: float,beam: Vector4,wheel: bool,rusty := wheel) -> void:
-	var red := "9c4a35" if rusty else "4d3f38"
-	var red_dark := "7c3f31" if rusty else "40352f"
+	var red := "6d4438" if rusty else "4d3f38"
+	var red_dark := "54352c" if rusty else "40352f"
 	var masts := {}
 	var top := 9.7
-	tube(masts,near+Vector3.UP*(top*.5),.19,top,"84807a")
+	tube(masts,near+Vector3.UP*(top*.5),.19,top,"68635a")
 	for i in 7:
-		tube(masts,near+Vector3.UP*(1.9+i*1.05),.197,.035,"b7b4ab")
+		tube(masts,near+Vector3.UP*(1.9+i*1.05),.197,.035,"8b877c")
 	tube(masts,far+Vector3.UP*(beam.w+.4)*.5,.11,beam.w+.4,"8b8983")
 	piece(far+Vector3.UP*.22,Vector3(.5,.88,.5),"827c70")
 	var u := near.direction_to(far)
@@ -424,7 +424,7 @@ func tension_mast(far: Vector3,near: Vector3,wire: float,beam: Vector4,wheel: bo
 		span(hub-(along*cos(a)+Vector3.UP*sin(a))*.5,hub+(along*cos(a)+Vector3.UP*sin(a))*.5,.03,.025,"7d8486")
 	for x: float in [.42,.54]:
 		piece(near+along*x+Vector3.UP*4.67,Vector3(.018,2.65,.018),DARK_WIRE)
-	tube(masts,near+along*.48+Vector3.UP*2.75,.17,1.25,"3f4040")
+	tube(masts,near+along*.48+Vector3.UP*2.75,.17,1.25,"4f3a32")
 	var pull := hub+along*7.5-Vector3.UP*.55
 	span(hub+Vector3.UP*.4,pull,.022,.022,DARK_WIRE)
 	for i in 5:
@@ -491,7 +491,7 @@ func fence_run(posts: PackedVector3Array,pipe: bool) -> void:
 func pipe_fence(posts: PackedVector3Array) -> void:
 	for i in posts.size():
 		var at := posts[i]
-		piece(at+Vector3.UP*.42,Vector3(.075,1.38,.075),"54453a")
+		piece(at+Vector3.UP*.42,Vector3(.075,1.38,.075),"573f35")
 		piece(at+Vector3.UP*1.125,Vector3(.10,.035,.10),"63503f")
 		if i==0:
 			continue
@@ -499,9 +499,9 @@ func pipe_fence(posts: PackedVector3Array) -> void:
 		# 동쪽(N193)은 받침이 낮아 맨 아래 가로대가 발목 높이까지 내려온다.
 		var bare := minf(last.x,at.x)>284.
 		var sink := .43 if bare else .16
-		span(last-Vector3.UP*sink,at-Vector3.UP*sink,.16,.54,"6b665c" if bare else "767167")
+		span(last-Vector3.UP*sink,at-Vector3.UP*sink,.16,.54,"6b665c" if bare else "514d44")
 		for y: float in ([.02,.53,1.05] if bare else [.30,.68,1.05]):
-			span(last+Vector3.UP*y,at+Vector3.UP*y,.045,.05,"5f4b3c")
+			span(last+Vector3.UP*y,at+Vector3.UP*y,.045,.05,"5e4337")
 
 func wire_fence(posts: PackedVector3Array) -> void:
 	var panels: Array[Transform3D] = []

@@ -6,6 +6,9 @@ render_mode unshaded, depth_draw_never, depth_test_disabled, cull_disabled, shad
 global uniform vec4 wx_run;
 uniform sampler2D depth_map : hint_depth_texture, repeat_disable, filter_nearest;
 uniform sampler2D picture : hint_screen_texture, repeat_disable, filter_linear;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D facing : hint_normal_roughness_texture, repeat_disable, filter_nearest;
+#endif
 uniform float strength = 1.;
 
 void vertex() {
@@ -33,7 +36,11 @@ void fragment() {
 	// 풀에는 물이 고이지 않는다. 재질은 알 수 없으니 화면의 빛깔로 가린다.
 	vec3 base = textureLod(picture,SCREEN_UV,0.).rgb;
 	level *= 1.-smoothstep(1.08,1.22,base.g/max(.001,max(base.r,base.b)));
-	if (level<=0.) discard;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	// 흙과 자갈, 낙엽은 젖어도 거칠다. 마감(Finish)이 매긴 거칠기를 읽어 그런 바닥을 뺀다.
+	level *= 1.-smoothstep(.48,.60,textureLod(facing,SCREEN_UV,0.).w);
+#endif
+	if (!(level>0.)) discard;
 	float open = finish_open(p,vec3(0.,1.,0.),0.);
 	float wet = open*wx_wet.x*level;
 	if (wet<=.02) discard;
