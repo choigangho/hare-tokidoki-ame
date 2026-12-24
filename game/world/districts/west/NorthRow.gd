@@ -245,20 +245,58 @@ func shops() -> void:
 		panel(-17.23+dx,4.57,.052,1.39,SASH,.21)
 	panel(-16.68,3.27,7.39,.39,"e1e1dc",.38,.92)
 	panel(-17.95,6.28,5.34,.23,"383a3b",.39,1.24)
-	# 두 집 사이의 작은 금속 지붕과 받침.
-	panel(-12.21,.78,1.06,1.71,"42352e",-.64)
-	for side: float in [-.47,.47]:
-		panel(-12.21+side,.79,.068,1.73,"735447",.12,.087)
-	for y: float in [.46,1.02]:
-		panel(-12.21,y,1.02,.068,"927357",-.19,.74)
-		for j in 3:
-			panel(-12.49+j*.28,y+.112,.135,.15,CREAM,.064,.14)
-	for j in 19:
-		piece(Vector3(-12.78+.063*j,1.73+.018*(j%2),FRONT+.08),Vector3(.067,.058,1.28),"5c735f" if j%5 else "86644e",Basis(Vector3.RIGHT,.36))
-	panel(-11.72,1.03,.21,.27,"bc6c6a",.25,.17)
-	panel(-12.12,.29,.23,.77,"washed_render",.42,.23)
-	panel(-12.12,.73,.18,.15,"washed_render",.42,.18)
+	little_shrine()
 	boundary(-12.68,FRONT+.55,-11.62,FRONT+.55)
+
+# N357. 두 집 사이의 작은 사당. 녹청이 낀 동판 지붕, 세월에 검어진 널, 앞에 깎은 돌기둥과 분홍 소화기 함.
+func little_shrine() -> void:
+	const X := -12.21
+	panel(X,.84,1.06,1.66,"2b2420",-.64)
+	panel(X,.06,1.10,.13,"8f8a7e",-.10,1.02)
+	for side: float in [-1.,1.]:
+		# 옆벽 널 다섯 장. 끝이 조금씩 어긋난다.
+		for k in 5:
+			piece(Vector3(X+side*.505,.90+.006*(k%3),FRONT-.52+.135*k),Vector3(.026,1.60-.03*(k%2),.128),["5d4335","4e382d","66493a"][k%3])
+		panel(X+side*.47,.87,.075,1.62,"4a362c",.09,.075)
+	# 앞을 가린 널 두 장과 문틀
+	for k in 2:
+		panel(X+.30+.105*k,.90,.10,1.50,["6a4c3b","58402f"][k],.105,.024)
+	panel(X,1.60,1.0,.085,"4a362c",.09,.085)
+	# 두 단 선반과 제물
+	for y: float in [.62,1.06]:
+		panel(X-.10,y,.76,.045,"6e5747",-.22,.52)
+	panel(X-.12,1.155,.58,.14,"8f887a",-.24,.30)
+	var bits := {}
+	for j in 3:
+		tube(bits,Vector3(X-.32+.20*j,1.27,FRONT-.10),.026+.006*(j%2),.09,["e3e1d8","8a9a94","d9d4c6"][j])
+	for side: float in [-1.,1.]:
+		tube(bits,Vector3(X-.10+.27*side,1.17,FRONT-.03),.030,.17,"c9c6bb")
+		plant("fern",Vector3(X-.10+.27*side,1.25,FRONT-.03),.15,side*1.3)
+	tube(bits,Vector3(X-.12,.70,FRONT-.12),.075,.06,"7a756a")
+	finish_tubes(bits,14)
+	# 지붕: 동판을 한 자 폭으로 접어 이었다. 위는 붉은 녹, 처마로 갈수록 풀빛 녹청.
+	var tilt := Basis(Vector3.RIGHT,.50)
+	var middle := Vector3(X+.02,1.92,FRONT-.05)
+	for row in 4:
+		for k in 5:
+			var tone := Color("664334").lerp(Color("68704c"),clampf(row/3.+.16*sin(k*2.3+row*1.7),0.,1.))
+			piece(middle+tilt*Vector3(-.56+.28*k+(.05 if row%2 else -.05),.004*row,-.48+.32*row),Vector3(.276,.014,.318),tone.to_html(false),tilt*Basis(Vector3.RIGHT,-.014))
+	piece(middle+tilt*Vector3(0,-.035,0),Vector3(1.40,.045,1.27),"3d3029",tilt)
+	piece(middle+tilt*Vector3(0,-.030,.64),Vector3(1.46,.07,.035),"5f7a55",tilt)
+	for k in 7:
+		piece(middle+tilt*Vector3(-.60+.20*k,-.075,.30),Vector3(.04,.045,.62),"4a3a30",tilt)
+	# 분홍 소화기 함
+	panel(X+.40,.86,.25,.60,"9c4a5c",.21,.17)
+	panel(X+.40,.86,.215,.555,"a35467",.30,.012)
+	panel(X+.325,.80,.022,.075,"6d4650",.312,.014)
+	for k in 3:
+		letter("消火器"[k],Vector3(X+.425,1.05-.105*k,FRONT+.312),.085,"f3e3e4")
+	# 깎은 돌기둥: 받침, 몸, 물이 고이는 윗돌
+	panel(X-.02,.05,.42,.12,"8d877b",.40,.40)
+	piece(Vector3(X-.02,.37,FRONT+.42),Vector3(.235,.56,.225),"7a7466",Basis(Vector3.UP,.05))
+	piece(Vector3(X-.02,.735,FRONT+.42),Vector3(.275,.17,.25),"847d6e",Basis(Vector3.UP,.05))
+	for side: float in [-1.,1.]:
+		piece(Vector3(X-.02+.095*side,.845,FRONT+.42),Vector3(.085,.07,.235),"807969",Basis(Vector3.UP,.05))
 
 # N344. 315도 셔터 모서리와 45도 흰 벽 사이 4면. 옹벽 뒤는 추정.
 static func shutter_outline() -> PackedVector2Array:
@@ -444,9 +482,16 @@ func store(x: float,w: float,blue: bool) -> void:
 	boundary(x-w*.5,FRONT+.82-setback,x+w*.5,FRONT+.82-setback)
 	if blue:
 		piece(Vector3(x,2.77,FRONT+.59-setback),Vector3(w+.43,.081,1.18),"7597a1",Basis(Vector3.RIGHT,.21))
-		for j in 34:
-			panel(x+(j-16.5)*.156,2.57,.159,.19,"6795a6",1.16)
-			panel(x+(j-16.5)*.156,2.48,.121,.047,"6893a5",1.16)
+		# 앞자락은 한 뼘 남짓한 둥근 물결로 늘어지고, 볕에 바래 칸마다 빛깔이 조금 다르다.
+		for j in 19:
+			var cx := x+(j-9)*.281
+			var tone := Color("7fb0b8").lerp(Color("8f9a7c"),.10+.13*absf(sin(j*2.7))).to_html(false)
+			panel(cx,2.615,.283,.12,tone,1.16,.012)
+			for k in 5:
+				var u := (k-2)*.0565
+				var drop := .115*sqrt(maxf(0.,1.-pow(u/.15,2.)))
+				panel(cx+u,2.556-drop*.5,.0567,drop,tone,1.16,.012)
+		piece(Vector3(x,2.655,FRONT+1.135-setback),Vector3(w+.45,.03,.05),"b9cfd0")
 	else:
 		panel(x+.12,2.97,5.84,1.02,"f0f0ec",.5,.82)
 		for j in 6:
@@ -689,6 +734,15 @@ func rail_edge() -> void:
 		for stem in 6:
 			var tip := base+Vector3(.13*cos(j+stem),.17+.23*absf(sin(j*1.9+stem)),.09*sin(stem))
 			piece((tip+base)*.5,Vector3(.018,tip.distance_to(base),.009),"a8976a" if stem%3 else "8a7b55",Basis(Quaternion(Vector3.UP,base.direction_to(tip))))
+	var straw := PackedVector3Array()
+	for j in 232:
+		var x := -23.5+j*.15
+		if x> -11.2 and x< -6.6:
+			continue
+		straw.append(Vector3(x,.006*x,verge(x)+.02))
+	var grass := preload("res://world/districts/west/DryVerge.gd").new()
+	add_child(grass)
+	grass.build(straw)
 	# 화분: 나무 받침 위 색 화분 넷, 표지판 서쪽의 적갈색 화분 하나.
 	piece(Vector3(.5,.1,FENCE_Z-.35),Vector3(1.4,.2,.42),"76664f")
 	for i in 4:
