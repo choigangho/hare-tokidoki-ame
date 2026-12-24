@@ -308,6 +308,7 @@ func lantern(foot: Vector3) -> void:
 		var out := turn*Vector3(sin(TAU*k/4.),0,cos(TAU*k/4.))
 		rod(foot+out*.14,foot+out*.225+Vector3.UP*.40,.013,LAMP_GREEN)
 	rod(foot+Vector3.UP*.52,foot+Vector3.UP*.62,.024,LAMP_GREEN)
+	HareLamps.mark(self,foot+Vector3.UP*.20,Vector3(.32,.36,.32))
 
 # 횡단보도가 앞에 있다는 차도의 마름모 표시
 func diamonds(height: Callable) -> void:
@@ -453,4 +454,4 @@ func moor(town: Node) -> void:
 func _process(delta: float) -> void:
 	clock += delta
 	for i in floats.size():
-		floats[i].transform = rest[i]*HareAfloat.pose(clock,i*1.7)
+		floats[i].transform = rest[i]*HareAfloat.pose(clock,i*1.7,false,floats[i])

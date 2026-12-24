@@ -253,6 +253,7 @@ func lamp() -> void:
 		var turn := lerpf(-1.1,PI*.5,i/14.)
 		egg.append(Vector2(maxf(cos(turn),.0)*(.225 if turn<0. else .218),4.55+sin(turn)*(.27 if turn<0. else .31)))
 	turned(egg,base,glow)
+	HareLamps.mark(self,base+Vector3.UP*4.57,Vector3(.43,.56,.43))
 	hoop(base+Vector3.UP*4.49,.34,.006,dark)
 	for i in 3:
 		hoop(base+Vector3.UP*(4.70+i*.028),.196-i*.014,.0025,dark)

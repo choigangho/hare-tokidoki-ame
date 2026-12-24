@@ -41,6 +41,20 @@ def listed():
     yield ROOT/'docs/world/README.md'
     for name in ('Land.glb','Coast.glb','Roads.glb','Homes.glb','trees.json','walk.bin','tread.bin','occluders.bin','routes.json','stoops.json','hill.json','contact.bin','channel.bin','relief.bin','harbor.bin','west.bin','west_trees.json','shade.bin','window_view.bin','trail.bin'):
         yield project/'generated'/name
+    # 신사 뒤 숲(Grove.gd)
+    for name in ('oak0','oak1','oak2','oak3','matsu0','matsu1','sugi0','sugi1','sugi2'):
+        for size in ('','_far','_close'):
+            yield project/f'generated/forest/{name}{size}.glb'
+    for name in ('shii0','shii1','momiji0','momiji1','young0','young1'):
+        for size in ('','_far'):
+            yield project/f'generated/forest/{name}{size}.glb'
+    for name in ('shrub0','shrub1','fern0','fern1','fern2','take0','take1','take2','tuft0','tuft1','tuft2','litter0','litter1','litter2','twigs0','twigs1','stone0','stone1','stone2'):
+        yield project/f'generated/forest/{name}.glb'
+    for name in ('bark_sugi','bark_shii','bark_matsu','moss','floor','twig_shii','twig_momiji','twig_sugi','twig_matsu','twig_fern','twig_take','blade','litter'):
+        for channel in ('Color','Normal'):
+            yield project/f'generated/forest/{name}_{channel}.png'
+    for path in ('Ground037/Ground037_1K-JPG_Color.jpg','Ground037/Ground037_1K-JPG_NormalGL.jpg','Concrete048/Concrete048_1K-JPG_Color.jpg','Concrete048/Concrete048_1K-JPG_NormalGL.jpg'):
+        yield project/'assets/textures/cc0'/path
     world = project/'assets/map'
     yield world/'world_v11.json'
     yield world/'mesh/SM_Paths.glb'
@@ -70,6 +84,7 @@ def listed():
     # 바람과 비 소리(weather/Sound.gd)
     yield from sorted((project/'assets/audio/weather').iterdir())
     # 공통 마감(Finish.gd)의 요철
+    yield project/'assets/sky/air.png'
     yield project/'assets/textures/gen/finish_detail.png'
     yield project/'assets/textures/gen/finish_grain.png'
     yield project/'assets/textures/gen/surface_marks.png'
@@ -132,7 +147,7 @@ def pack(dest):
             if not path.resolve().is_relative_to(ROOT) or not path.is_file():
                 raise FileNotFoundError(path)
             out.write(path,path.relative_to(ROOT).as_posix())
-        out.writestr('START.txt', 'Godot 4.8 / Mobile\r\n압축을 모두 풀고 Godot에서 game/project.godot를 열어 F5로 실행합니다.\r\nWASD 이동, 마우스 시점, R 복귀, Esc 마우스 해제.\r\n자세한 검사 방법과 지도 출처는 docs/world/README.md에 있습니다.\r\n'.encode('utf-8-sig'))
+        out.writestr('START.txt', 'Godot 4.8 / Forward+\r\n압축을 모두 풀고 Godot에서 game/project.godot를 열어 F5로 실행합니다.\r\nWASD 이동, 마우스 시점, R 복귀, Esc 마우스 해제.\r\n자세한 검사 방법과 지도 출처는 docs/world/README.md에 있습니다.\r\n'.encode('utf-8-sig'))
     with ZipFile(scratch) as archive:
         bad = archive.testzip()
         if bad:

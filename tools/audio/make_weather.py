@@ -17,6 +17,10 @@ TAKES = (
     ('leaves','weather/662575_leaves-hq.mp3',2.,43.,'highpass=f=240,lowpass=f=11000',.9,-24.,0.8),
     ('gale','weather/876000_gale-hq.mp3',.5,60.,'highpass=f=45,lowpass=f=6000',.9,-24.,0.8),
     ('whistle','weather/396533_whistle-hq.mp3',1.,31.,'highpass=f=180,lowpass=f=3000',.75,-24.,0.8),
+    # 돌풍이 덮칠 때 가슴에 닿는 낮은 울림
+    ('rumble','weather/876000_gale-hq.mp3',.5,60.,'highpass=f=38,lowpass=f=170:p=2,lowpass=f=170:p=2',.8,-22.,.8),
+    # 전선과 난간에서 나는 가늘고 높은 소리
+    ('wire','weather/181935_wire-hq.mp3',2.,55.,'highpass=f=650:p=2,lowpass=f=3600',.8,-26.,.5),
     ('rain_light','weather/640652_soft-hq.mp3',.5,59.,'highpass=f=120',.5,-30.,0.25),
     ('rain_heavy','rain/630424_heavy-hq.mp3',5.,36.,'highpass=f=60',0.,-24.,0.8),
     ('roof','rain/663947_skylight-hq.mp3',.3,20.,'highpass=f=70',.5,-24.,0.8),

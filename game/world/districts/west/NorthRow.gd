@@ -778,6 +778,9 @@ func skyline() -> void:
 				piece(mid+axes.x*(j-3.5)*w/8.,Vector3(w*.087,level_h*.49,.068),GLASS,axes)
 
 static func canopy(p: Vector3,extent: Vector3) -> Vector3:
+	# 능선 산책길의 벚나무 세 그루. 가지 밑으로 지나갈 수 있게 높이고 옆으로는 좁힌다.
+	if p.x>59. and p.x<69. and p.z< -226. and p.z> -228. and p.y>89.:
+		return extent*(Vector3(.80,1.30,.80) if p.x<66. else Vector3(.92,1.20,.92))
 	# N312. 화단과 꽃집 옆의 줄기는 원래 경계에 두고 처마 아래로 낮춘다.
 	if p.distance_squared_to(Vector3(201.362,2.86,-32.866))<.01 or p.distance_squared_to(Vector3(212.,2.85,-46.))<.01:
 		return extent*Vector3(.31,.22,.31)

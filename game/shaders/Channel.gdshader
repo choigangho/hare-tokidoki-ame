@@ -15,14 +15,16 @@ uniform sampler2D mirror_view : hint_default_transparent, filter_linear, repeat_
 uniform float mirror_on = 0.;
 // 매어 둔 배의 자리(xy)와 뱃머리 쪽(zw, 길이는 배의 크기)
 uniform vec4 hulls[10];
+// 물결의 시계(초). 배가 같은 물결을 타도록 Afloat.gd 가 넣는다. 음수면 엔진의 시계를 쓴다.
+uniform float clock = -1.;
+// 물결을 실제로 솟게 하는 부두 앞(world/districts/harbor/Swell.gd). 부두 좌표로 가운데(xy)와 반폭(zw)
+uniform vec4 lively = vec4(0.);
 varying vec2 sea;
+varying float lift;
 // 햇빛 계산에 넘기는 값: 물결 면(시점 기준), 면의 거칠기, 거품과 안개를 뺀 물의 몫
 varying vec3 facet;
 varying float spread;
 varying float bare;
-void vertex() {
-	sea = (MODEL_MATRIX*vec4(VERTEX,1.0)).xz;
-}
 // 격자는 512칸마다 되풀이된다. 오래 흘러도 무늬가 뭉개지지 않는다.
 float hash(vec2 p) {
 	vec3 q = fract(mod(p,512.).xyx*vec3(0.1031,0.1030,0.0973));
@@ -45,16 +47,18 @@ vec3 noise_slope(vec2 p) {
 	return vec3(mix(mix(a,c,u.x),mix(d,e,u.x),u.y),du*vec2(c-a+k*u.y,d-a+k*u.x));
 }
 
+// 실제로 솟는 물결은 1.4m 보다 긴 다섯 겹이다. 그보다 짧은 것은 결로만 그린다.
+const int SWELL_BANDS = 5;
 // 짧은 물길에서 자라는 풍랑. 물길 1.5km 기준으로 유의파고는 풍속의 약 .02배,
 // 가장 센 물결의 길이는 .8*풍속^(2/3) m 다(SMB 식). 3m/s 에 6cm, 9m/s 에 18cm.
 // 방향과 길이는 붙박아 두고 세기만 바람을 따르게 해, 바람이 돌아도 무늬가 휩쓸리지 않는다.
 // 돌려주는 값: 기울기(xy), 높이(z), 화소보다 잘아 못 그린 기울기의 분산(w)
-vec4 wind_waves(vec2 p,vec2 px,vec2 py,float steady,float local,float open_water,float rain,float t) {
+vec4 wind_waves(vec2 p,vec2 px,vec2 py,float steady,float local,float open_water,float rain,float t,int bands) {
 	vec4 sum = vec4(0.);
 	float peak = .8*pow(max(steady,.3),.667)*mix(.6,1.,open_water);
 	float length_m = 8.7;
 	vec2 at = p;
-	for (int i=0;i<8;i++) {
+	for (int i=0;i<bands;i++) {
 		// 긴 물결은 평균 풍속을, 잔물결은 지나가는 돌풍을 바로 따른다.
 		float quick = smoothstep(2.6,.6,length_m);
 		float u = mix(steady,local,quick);
@@ -95,6 +99,96 @@ vec4 wind_waves(vec2 p,vec2 px,vec2 py,float steady,float local,float open_water
 		length_m *= .64;
 	}
 	return sum;
+}
+
+float sea_clock() {
+	return clock<0. ? mod(TIME,3600.) : clock;
+}
+
+// 그 자리의 바람과 물가. 휘어짐(x), 얼룩(y), 돌풍(z), 풍속(w)
+vec4 wind_over(vec2 p) {
+	float bend = noise(p*.021)-.5;
+	float gust = gust_wave(p+vec2(34.,-27.)*bend);
+	float patches = noise(p*.047-mod(wx_run.xy*.035,512.))+.5*noise(p*.13-mod(wx_run.xy*.09,512.))-.75;
+	return vec4(bend,patches,gust,wx_wind.z*max(.06,1.+wx_wind.w*(gust+1.1*patches)));
+}
+
+float offing(vec2 p,vec4 air) {
+	vec2 uv = (vec2(p.x,-p.y)+vec2(2105.,2205.)+6.*air.xy)/vec2(4560.,3610.);
+	return textureLod(shore,uv,0.).r;
+}
+
+void vertex() {
+	sea = (MODEL_MATRIX*vec4(VERTEX,1.0)).xz;
+	lift = 0.;
+	if (lively.z>0.) {
+		// 메시는 부두에 맞춰 놓여 있어 VERTEX 가 곧 부두 좌표다.
+		vec2 inside = lively.zw-abs(VERTEX.xz-lively.xy);
+		float share = smoothstep(1.,11.,min(inside.x,inside.y));
+		if (share>0.) {
+			vec4 air = wind_over(sea);
+			lift = share*wind_waves(sea,vec2(.12),vec2(0.),wx_wind.z,air.w,smoothstep(0.,.5,offing(sea,air)),wx_wet.y,sea_clock(),SWELL_BANDS).z;
+			VERTEX.y += lift;
+		}
+	}
+}
+
+// 부서지는 물마루. 한 번 부서지면 바람 쪽으로 달리다 멎고, 지나온 자리에 거품을 남긴다.
+// 돌려주는 값: 거품의 짙기(x), 갓 부서진 물마루(y), 거품 무늬를 입힐 자리(zw, 바람 방향으로 늘어짐)
+vec4 whitecaps(vec2 p,float local,float crest,float t) {
+	const float CELL = 4.6;
+	vec4 best = vec4(0.,0.,p);
+	float often = smoothstep(4.6,15.,local)*.62;
+	if (often<=0.) return best;
+	vec2 across = vec2(-wx_wind.y,wx_wind.x);
+	vec2 cell = floor(p/CELL);
+	for (int i=0;i<9;i++) {
+		vec2 b = cell+vec2(float(i%3),float(i/3))-1.;
+		float one = hash(b+5.);
+		float beat = t/(4.6+1.8*one)+one*23.;
+		float turn = floor(beat);
+		float pick = hash(b+turn*3.7+11.);
+		if (pick>often) continue;
+		float age = fract(beat)*(4.6+1.8*one);
+		vec2 off = p-(b+.15+.7*vec2(hash(b.yx+turn*2.3),hash(b+turn*5.1+3.)))*CELL;
+		float big = mix(.45,1.25,hash(b+turn*1.9+7.))*mix(.75,1.15,smoothstep(6.,13.,local))*smoothstep(0.,.12,often-pick+.02);
+		float a = dot(off,wx_wind.xy);
+		float c = dot(off,across);
+		// 물마루는 곧지 않고 안쪽으로 휘며 군데군데 끊긴다.
+		float wander = noise(vec2(c*1.3,one*40.+turn))*.65+noise(vec2(c*3.9,one*70.-turn))*.35-.5;
+		const float SPEED = 1.75;
+		const float RUN = 1.05;
+		float front = SPEED*min(age,RUN)-.11*c*c/big+.95*wander;
+		float width = 1.25*big*smoothstep(-.1,.45,age)*(1.+.12*age);
+		float inside = 1.-smoothstep(width*.3,width,abs(c)+.6*wander);
+		if (inside<=0.) continue;
+		float ahead = a-front;
+		float live = 1.-smoothstep(RUN*.7,RUN*1.25,age);
+		float lip = smoothstep(-.42*big,-.04,ahead)*(1.-smoothstep(-.02,.07,ahead))*inside*live*smoothstep(-.6,.7,crest);
+		// 거품은 먼저 부서진 뒤쪽부터 삭는다.
+		float past = age-clamp((a+.11*c*c/big)/SPEED,0.,RUN);
+		float left = (1.-smoothstep(-.25,.05,ahead))*smoothstep(-1.1-.25*age,.15,a+.11*c*c/big)*inside;
+		left *= .66*exp(-max(past,0.)*.62)*(1.-smoothstep(3.6,4.6,age));
+		float thick = max(lip,left);
+		if (thick>best.x) best = vec4(thick,lip,vec2(a*(1.-.10*min(age,3.)),c)+vec2(one,pick)*31.);
+	}
+	return best;
+}
+
+// 거품막. 크고 작은 방울이 맞닿은 그물로, 구멍이 뚫려 가며 사라진다. 0(구멍)~1(막)
+float froth(vec2 p,float size_m) {
+	vec2 q = p/size_m;
+	vec2 b = floor(q);
+	vec2 f = q-b;
+	float first = 9., second = 9.;
+	for (int i=0;i<9;i++) {
+		vec2 o = vec2(float(i%3),float(i/3))-1.;
+		vec2 d = o+.1+.8*vec2(hash(b+o),hash((b+o).yx+37.))-f;
+		float len = dot(d,d);
+		if (len<first) { second = first; first = len; }
+		else second = min(second,len);
+	}
+	return 1.-clamp((sqrt(second)-sqrt(first))*1.55,0.,1.);
 }
 
 // 빗방울이 만든 동그란 물결. 기울기(xy)와 튀어 오른 물방울(z)
@@ -246,7 +340,7 @@ float hull_gap() {
 
 void fragment() {
 	float d = length(VERTEX);
-	float t = mod(TIME,3600.0);
+	float t = sea_clock();
 	vec2 px = dFdx(sea);
 	vec2 py = dFdy(sea);
 	vec2 sight = sea-CAMERA_POSITION_WORLD.xz;
@@ -257,15 +351,13 @@ void fragment() {
 	float falling = wx_wet.y;
 
 	// 물 위의 바람. 돌풍이 지난 자리는 잔물결이 일어 어둡고, 비껴간 자리는 매끈하다.
-	float bend = noise(sea*.021)-.5;
-	float gust = gust_wave(sea+vec2(34.,-27.)*bend);
-	float patches = noise(sea*.047-mod(wx_run.xy*.035,512.))+.5*noise(sea*.13-mod(wx_run.xy*.09,512.))-.75;
-	float local = wx_wind.z*max(.06,1.+wx_wind.w*(gust+1.1*patches));
-	vec2 uv = (vec2(sea.x,-sea.y)+vec2(2105.,2205.)+6.*vec2(bend,patches))/vec2(4560.,3610.);
-	float deep = texture(shore,uv).r;
+	vec4 air = wind_over(sea);
+	float gust = air.z;
+	float local = air.w;
+	float deep = offing(sea,air);
 	float bank = 1.0-smoothstep(.03,.34,deep);
 
-	vec4 waves = wind_waves(sea,px,py,wx_wind.z,local,smoothstep(0.,.5,deep),falling,t);
+	vec4 waves = wind_waves(sea,px,py,wx_wind.z,local,smoothstep(0.,.5,deep),falling,t,8);
 	vec2 tilt = waves.xy;
 	float loose = waves.w;
 	// 손바닥만 한 잔결. 돌풍을 따라 짙어진다.
@@ -312,26 +404,28 @@ void fragment() {
 	float swell = clamp(waves.z/rms,-3.,3.);
 	vec2 slide = wx_run.xy*.03;
 	float torn = noise(sea*2.6-mod(slide*2.6,512.))*.42+noise(sea*6.7-mod(slide*6.7,512.)+.8*waves.xy)*.33+noise(sea*17.3-mod(slide*17.3,512.))*.25;
-	// 거품은 그물처럼 얽힌 가는 띠와 그 사이 구멍으로 이루어진다.
-	float lace = 1.-abs(noise(sea*3.9-mod(slide*3.9,512.)+1.6*torn)*2.-1.);
-	lace = mix(smoothstep(.45,.95,lace*.7+torn*.45),.6,smoothstep(.06,.4,pixel));
-	float group = noise(sea*.23-mod(wx_run.xy*.028,512.))+noise(sea*.41+vec2(.13,-.09)*t)-1.;
-	float far_crest = smoothstep(.35,1.6,pixel);
-	float rise = mix(swell,(noise(sea*vec2(.71,.63)-mod(wx_run.xy*.09,512.))*2.-1.)*2.6,far_crest)*.95+group*1.35;
-	float gate = 15./max(local,.5)-.3*far_crest+.35*falling+bank*.6;
-	float broken = rise-gate+(torn-.5)*2.4;
-	// 마루에는 짙게, 지나간 뒤에는 그물 모양으로 엷게 남는다.
-	broken -= 2.*smoothstep(6.5,4.5,local);
-	float foam = max(smoothstep(.1,1.1,broken)*mix(lace,1.,smoothstep(.5,1.4,broken)),smoothstep(-.8,.4,broken)*lace*lace*.42);
-	// 부서진 뒤 남은 거품은 바람을 따라 가늘게 늘어진다.
-	float blow = smoothstep(6.5,13.,local);
-	if (blow>0.) {
-		float streak = 0.;
-		for (int i=0;i<6;i++) {
-			streak += noise((sea-wx_wind.xy*(float(i)*1.1+.5*torn))*1.15);
+	float far_crest = smoothstep(1.1,3.,pixel);
+	float foam = 0.;
+	if (far_crest<1.) {
+		vec4 cap = whitecaps(sea,local*(1.-.10*falling),swell,t);
+		if (cap.x>.01) {
+			vec2 at = cap.zw+.22*vec2(torn-.5,noise(sea*3.1+7.)-.5)+.10*waves.xy;
+			// 가까이서는 방울까지, 멀어지면 짙기만 남긴다.
+			float fine_seen = 1.-smoothstep(.02,.07,pixel);
+			float web = froth(at*vec2(.62,1.),.30);
+			web = web*.55+.45*mix(.5,froth(at*vec2(.75,1.)+3.7,.105),fine_seen);
+			web = mix(web*.72+torn*.42,.55,smoothstep(.08,.5,pixel));
+			float cut = 1.-cap.x;
+			foam = smoothstep(cut-.06,cut+.24,web)*mix(.55,1.,smoothstep(.2,.8,cap.x));
+			foam = max(foam,cap.y*(.72+.28*torn));
 		}
-		streak = smoothstep(.53,.72,streak/6.)*lace*(1.-.6*far_crest);
-		foam = max(foam,streak*blow*.42);
+	}
+	if (far_crest>0.) {
+		// 아주 멀면 부서진 자리만 희끗한 점으로 남는다.
+		float group = noise(sea*.23-mod(wx_run.xy*.028,512.))+noise(sea*.41+vec2(.13,-.09)*t)-1.;
+		float rise = (noise(sea*vec2(.71,.63)-mod(wx_run.xy*.09,512.))*2.-1.)*2.5+group*1.35;
+		float speck = smoothstep(.1,1.2,rise-15./max(local,.5)-.35*falling+(torn-.5)*2.-2.*smoothstep(6.5,4.5,local));
+		foam = mix(foam,speck*.8,far_crest);
 	}
 
 	// 맞은편 산과 지붕, 배가 비친다. 물결이 거칠수록 세로로 길게 부서진다.
@@ -366,6 +460,14 @@ void fragment() {
 		vec2 right = max(abs(quay-vec2(74.,32.5))-vec2(28.,12.5),vec2(0.));
 		float gap = min(length(left),length(right));
 		shade *= .47+.53*smoothstep(.15,6.8,gap+chop.x*.98);
+		// 물결이 밀려와 닿은 안벽에만 가는 거품이 인다.
+		float brink = quay.x>18. ? 20. : quay.x<-18. ? 18. : 16.;
+		float wall = min(gap,max(0.,quay.y-brink));
+		if (wall<1.2) {
+			float slap = smoothstep(3.5,11.,wx_wind.z);
+			float reach = .05+slap*(.10+.45*smoothstep(-.3,1.8,swell));
+			foam = max(foam,slap*(1.-smoothstep(reach*.4,reach,wall+.5*(torn-.5)))*smoothstep(.28,.62,torn+.12));
+		}
 		mirror = pier_image(mirror,ray,vec2(-31.5,40.)-quay,slope,chop,vec3(.12,.022,.015));
 		mirror = pier_image(mirror,ray,vec2(49.,42.)-quay,slope,chop,vec3(.37,.36,.32));
 	}
@@ -436,7 +538,9 @@ void fragment() {
 	tilt *= 1.-haze;
 	vec3 n = normalize(vec3(-tilt.x,1.,-tilt.y));
 	vec3 r = reflect(-eye,n);
-	r.y = max(abs(r.y),.015)+1.15*sqrt(loose)*(1.-smoothstep(.1,.6,eye.y))*(1.-haze);
+	// 바람이 멎은 물의 느린 일렁임은 낮은 하늘까지 끌어와 비춘다. 저녁에 발밑의 물에도 노을빛이 든다.
+	float still = 1.-smoothstep(.4,2.6,wx_wind.z);
+	r.y = max(abs(r.y)*mix(1.,.34,still*smoothstep(.12,.6,eye.y)),.015)+1.15*sqrt(loose)*(1.-smoothstep(.1,.6,eye.y))*(1.-haze);
 	n = normalize(normalize(r)+eye);
 
 	float white = max(foam*mix(1.,.72,falling),min(1.,drops)*.30)*(1.-haze);
@@ -448,13 +552,14 @@ void fragment() {
 	spread = 2.*loose+.0025+.0006*local;
 	bare = (1.-white)*(1.-haze)*shade;
 	// 잔잔한 물은 거울에 가깝다. 바람이 멎을수록 하늘과 배가 또렷이 비친다.
-	float still = 1.-smoothstep(.4,2.6,wx_wind.z);
 	float clear_water = (1.-white)*mix(.45,1.,shade);
 	vec4 seen_below = vec4(0.);
 	if (mirror_on>0.) {
 		// 물결 면이 이쪽으로 기울수록 더 높은 곳이 비친다. 못 그린 잔결만큼 위아래로 번진다.
 		vec2 lens = vec2(PROJECTION_MATRIX[0][0],abs(PROJECTION_MATRIX[1][1]))*.5;
 		vec2 bend_uv = vec2(2.*eye.y*dot(wave_tilt,side),-2.*dot(wave_tilt,bearing))*lens;
+		// 솟은 물은 그만큼 배의 높은 곳을 비춘다.
+		bend_uv.y -= 2.*lift/max(d,.5)*lens.y;
 		vec2 at = vec2(SCREEN_UV.x,1.-SCREEN_UV.y)+bend_uv;
 		float smear = 1.6*sqrt(loose)*lens.y;
 		float jitter = hash(floor(FRAGCOORD.xy))-.5;

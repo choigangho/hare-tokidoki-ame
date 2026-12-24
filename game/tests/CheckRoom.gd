@@ -8,7 +8,11 @@ class Stand extends Node3D:
 	var camera := Camera3D.new()
 	var walker := Walk.new()
 	var previous_eye := Vector3.ZERO
-	var air_index := 0
+	# 실내는 하늘 번호만 묻는다. 트리에 넣지 않아 스스로 움직이지 않는다.
+	var sky := HareSky.new()
+
+	func _exit_tree() -> void:
+		sky.free()
 
 var town := Stand.new()
 var rooms := HareRooms.new()
@@ -66,6 +70,7 @@ func run() -> void:
 	await kiriya()
 	await gym()
 	await boiler()
+	town.free()
 	quit(1 if failed else 0)
 
 # 바깥 문 앞에 세우고 그 문으로 들어간다.

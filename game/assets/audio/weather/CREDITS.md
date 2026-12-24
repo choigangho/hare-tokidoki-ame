@@ -5,8 +5,9 @@
 | 파일 | 쓰는 곳 | 원본 | 녹음한 사람 | 출처 | 라이선스 |
 |---|---|---|---|---|---|
 | leaves | 나뭇잎을 스치는 바람 | Wind in trees 1.mp3 | alppdcjr12 | https://freesound.org/people/alppdcjr12/sounds/662575/ | CC0 1.0 |
-| gale | 트인 곳의 바람 | Storm_Boelo_Heavy_Wind_Gusts_3 | SignatureSoundsOrg | https://freesound.org/people/SignatureSoundsOrg/sounds/876000/ | CC0 1.0 |
+| gale, rumble | 트인 곳의 바람, 돌풍의 낮은 울림 | Storm_Boelo_Heavy_Wind_Gusts_3 | SignatureSoundsOrg | https://freesound.org/people/SignatureSoundsOrg/sounds/876000/ | CC0 1.0 |
 | whistle | 센 바람이 틈에서 내는 소리 | Wind Whistling Window Frame.wav | pavelvon | https://freesound.org/people/pavelvon/sounds/396533/ | CC0 1.0 |
+| wire | 전선과 난간에서 우는 바람 | Gale Wind.wav | LanDub | https://freesound.org/people/LanDub/sounds/181935/ | CC0 1.0 |
 | rain_light | 약한 비 | soft rain and gutter.WAV | barkenov | https://freesound.org/people/barkenov/sounds/640652/ | CC0 1.0 |
 | rain_heavy | 퍼붓는 비 | Rain (Heavy)_From open window.wav | KaleidacousticsAudio | https://freesound.org/people/KaleidacousticsAudio/sounds/630424/ | CC0 1.0 |
 | roof | 지붕을 두드리는 비 | Looping Rain On Skylight Foley Texture | deadrobotmusic | https://freesound.org/people/deadrobotmusic/sounds/663947/ | CC0 1.0 |
