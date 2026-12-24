@@ -73,6 +73,7 @@ def atlas():
         note=sign('木曜　豆 届く\n三十キロ',400,300,46,(236,226,190),(70,64,84)),fix=sign('修理の目安\n分解掃除　八千円\nモルト交換　三千円\n露出計　要相談',390,450,40,(232,222,196),(74,50,38),edge=(120,90,66)),
         umbrella=sign('傘は こちらへ',300,70,34,(236,230,212)),bean=crate('珈琲豆\n深煎り'),parts=crate('部品・ネジ'),lens=crate('レンズ'),
         photo0=photo('hillside',(.3,.1,.95,.95),True),photo1=photo('ferry',(.45,.3,.95,.75),True),photo2=photo('hillside',(0,.25,.5,.9),True,tone=.8),photo3=photo('ferry',(0,.1,.6,.6)),
+        **{f'till{i}':sign(t,90,120,96,(230,223,202),(38,34,32)) for i,t in enumerate('￥450')},
         jar0=sign('深煎り',150,80,34,(226,212,178)),jar1=sign('中煎り',150,80,34,(226,212,178))))
 
 

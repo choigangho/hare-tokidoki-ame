@@ -19,7 +19,7 @@ WIDE = SPAN-.45                # 창 폭
 WEST = [1.46+3.648*(k+.5) for k in range(4)]   # 복도 창의 가운데
 WEST_WIDE = 3.198
 NORTH,SOUTH = -.75,4*SPAN+.2   # 복도 양 끝
-DENSITY = 36.
+DENSITY = 48.
 SUN = (.4576,.7314,.5057)       # 낮(Alley.AIR[0])에 빛이 오는 쪽
 OPEN = 2                       # 열린 창짝(첫 칸의 왼쪽에서 0부터)
 
