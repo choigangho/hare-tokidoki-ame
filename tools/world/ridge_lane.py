@@ -38,16 +38,22 @@ HOUSES = {'B1982':[(213.8,264.0),(206.7,258.9),(202.7,264.0),(208.2,268.1),(211.
           'B1987':[(237.3,255.1),(216.5,247.6),(213.1,256.2),(234.1,264.7)],
           'B1998':[(211.8,248.8),(201.9,243.3),(199.9,246.9),(203.4,249.1),(203.1,249.7),(209.7,253.4)]}
 B1985 = Polygon([(239.7,271.9),(228.0,268.8),(225.8,276.5),(237.7,280.2)]).buffer(.5)
-SITES = union_all([Polygon(p).buffer(.9) for p in HOUSES.values()]).difference(B1985)
+# 길 동쪽 끝을 막아선 집. 뒷집과 가까워 여유를 적게 둔다.
+B2072 = Polygon([(242.9,264.2),(239.1,262.7),(236.4,270.0),(240.2,271.4)])
+B2074 = Polygon([(249.0,266.1),(244.2,265.2),(240.6,276.7),(247.2,279.0)])
+SITES = union_all([Polygon(p).buffer(.9) for p in HOUSES.values()]).difference(B1985).union(B2072.buffer(1.4,join_style='mitre').difference(B2074.buffer(.1)))
 
 
 def raze(parts):
-    """네 집의 옛 몸체를 창과 설비를 다시 짜기 전에 걷는다."""
+    """다섯 집의 옛 몸체를 창과 설비를 다시 짜기 전에 걷는다."""
     for i,(k,rgb,p,n,uv,t) in enumerate(parts):
         if not len(t) or not k.startswith(('H_','B_')):
             continue
         q = p[t]
         gone = contains_xy(SITES,q[...,0],-q[...,2]).all(1)
+        if len(t)%2==0:
+            # 계량기처럼 네모를 두 장씩 세는 부품은 짝을 맞춰 걷는다.
+            gone = np.repeat(gone.reshape(-1,2).all(1),2)
         if gone.any():
             parts[i] = k,rgb,p,n,uv,t[~gone]
 
