@@ -48,6 +48,15 @@ def clear(name,pos,tri,faces=None,high=28.2):
     return tri[~gone]
 
 
+def curb(name,pos,tri):
+    """신사 석축을 가로질러 앞으로 나와 있던 옛 길 턱의 끝(N040)을 뺀다."""
+    if not name.startswith('R_') or not len(tri):
+        return tri
+    q = pos[tri]; x,y = q[...,0],-q[...,2]
+    end = (x>304.6).all(1)&(x<305.5).all(1)&(y>226.9).all(1)&(y<227.25).all(1)&(x.max(1)>305.35)&(np.ptp(q[...,1],axis=1)>.5)
+    return tri[~end]
+
+
 def fork(x,y):
     low = np.where(x<308.5,22.27-(x-308.5)*.157,np.interp(x,[308.5,312.2,313.],[22.27,21.69,21.64]))
     t = np.clip((x-311.5)/2.,0,1); low = low-(y-226.)*.042*(1-t*t*(3-2*t))

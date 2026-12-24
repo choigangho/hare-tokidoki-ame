@@ -146,7 +146,15 @@ func fill(size: float,corners := [],gap := .006,bulge := .034) -> void:
 			var left := []
 			for shape: PackedVector2Array in shapes:
 				left.append_array(Geometry2D.clip_polygons(shape,PackedVector2Array([r.position,r.position+Vector2(r.size.x,0),r.end,r.position+Vector2(0,r.size.y)])))
-			shapes = left
+			# 모서리돌에 깎여 ㄴ자로 남은 자리는 볼록한 돌 여럿으로 나눈다. 그대로 두면 뾰족하게 선다.
+			shapes = []
+			for shape: PackedVector2Array in left:
+				var clean := PackedVector2Array()
+				for q in shape:
+					if clean.is_empty() or (q.distance_to(clean[-1])>.012 and q.distance_to(clean[0])>.012):
+						clean.append(q)
+				if clean.size()>2:
+					shapes.append_array(Geometry2D.decompose_polygon_in_convex(clean))
 		for shape: PackedVector2Array in shapes:
 			for inner: PackedVector2Array in Geometry2D.offset_polygon(shape,-gap,Geometry2D.JOIN_MITER):
 				stone(inner,bulge)
@@ -218,9 +226,11 @@ func mixed(size: float,corners := [],gap := .005,bulge := .040,top_band := .20) 
 			for inner: PackedVector2Array in Geometry2D.offset_polygon(shape,-gap,Geometry2D.JOIN_MITER):
 				# 모서리돌 옆에 남는 부스러기는 돌로 세우지 않고 틈으로 둔다.
 				var area := 0.
+				var around := 0.
 				for n in inner.size():
 					area += inner[n].cross(inner[(n+1)%inner.size()])*.5
-				if absf(area)>.012:
+					around += inner[n].distance_to(inner[(n+1)%inner.size()])
+				if absf(area)>maxf(.012,around*.028):
 					stone(inner,bulge)
 
 # 모서리에 물리는 큰 돌을 놓고 그 자리를 돌려준다.
