@@ -18,13 +18,13 @@ var station_crossing := PackedVector3Array()
 var grain: Texture2D
 
 func part_material(tint: String) -> Material:
-	if not grain or tint not in [PAINT,"cf963e","88867c","b2ae9e","6b665b","305671","476575"]:
+	if not grain or tint not in [PAINT,"c67c26","88867c","b2ae9e","6b665b","305671","476575"]:
 		return super.part_material(tint)
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/Avenue.gdshader")
 	mat.set_shader_parameter("grain",grain)
 	mat.set_shader_parameter("paint",Color(tint))
-	mat.set_shader_parameter("stripe",tint in [PAINT,"cf963e","305671","476575"])
+	mat.set_shader_parameter("stripe",tint in [PAINT,"c67c26","305671","476575"])
 	return mat
 
 func build(roads: Array, walker: Walk, asphalt: Texture2D) -> void:
@@ -54,7 +54,7 @@ func build(roads: Array, walker: Walk, asphalt: Texture2D) -> void:
 		sides.append(tangent.cross(Vector3.DOWN).normalized())
 	for i in range(6,line.size()-1):
 		if i<OPEN.x or i>=OPEN.y:
-			strip(i,0,0.13,0.011,0.014,"cf963e")
+			strip(i,0,0.13,0.011,0.014,"c67c26")
 			for sign_side: float in [-1,1]:
 				edge(i,sign_side)
 	for i in range(OPEN.x,OPEN.y):
@@ -75,7 +75,7 @@ func build(roads: Array, walker: Walk, asphalt: Texture2D) -> void:
 	crossing(walker)
 	# N314·N313에서 확인한 주황 중심선은 건널목 앞까지 이어진다.
 	for i in 6:
-		strip(i,0,.13,.023,.014,"cf963e")
+		strip(i,0,.13,.023,.014,"c67c26")
 	# 건널목 쪽은 비워 두고 가게 쪽만 동쪽 기존 연석까지 잇는다.
 	for i in 6:
 		edge(i,-1.)
@@ -161,7 +161,7 @@ func lane_strip(i: int,which: int,shift: float,w: float,y: float,h: float,tint: 
 	span(lane(i,which)+sides[i]*shift+Vector3.UP*y,lane(i+1,which)+sides[i+1]*shift+Vector3.UP*y,w,h,tint)
 
 func wide(i: int) -> void:
-	lane_strip(i,0,0.,0.19,0.011,0.014,"cf963e")
+	lane_strip(i,0,0.,0.19,0.011,0.014,"c67c26")
 	lane_strip(i,-1,0.,0.13,0.011,0.014,PAINT)
 	if i<80 and i%4<2:
 		lane_strip(i,1,0.,0.13,0.011,0.014,PAINT)
@@ -200,7 +200,8 @@ func crossing(walker: Walk) -> void:
 	add_child(stop_sign)
 	stop_sign.stand(branch_point(walker,STOP_T,STOP_D),BRANCH.normalized())
 	walker.lamp_posts.append(stop_sign.position)
-	var paint := part_material(PAINT)
+	var paint := ShaderMaterial.new()
+	paint.shader = preload("res://shaders/WornLetters.gdshader")
 	for j in range(3):
 		var center := branch_point(walker,4.75+j*2.2,1.0)
 		stop_sign.paint_glyph("止まれ"[j],center,paint,walker.height_at)
@@ -250,17 +251,17 @@ func station_road(roads: Array,walker: Walk) -> void:
 			# N382의 주황 실선을 상점 쪽으로 물리고 횡단보도 전에 원래 선에 잇는다.
 			var da := station_offset(j)
 			var db := station_offset(j+1)
-			span(a-side*da+Vector3.UP*.015,b-next*db+Vector3.UP*.015,.14,.013,"cf963e")
+			span(a-side*da+Vector3.UP*.015,b-next*db+Vector3.UP*.015,.14,.013,"c67c26")
 		if j== -5:
 			var forward := a.direction_to(b)
 			var bend := a+side*1.12+Vector3.UP*.024
 			for k in 10:
 				var t := PI*k/10.
 				var t2 := PI*(k+1)/10.
-				span(bend+(forward*sin(t)+side*cos(t))*.42,bend+(forward*sin(t2)+side*cos(t2))*.42,.123,.012,"cf963e")
+				span(bend+(forward*sin(t)+side*cos(t))*.42,bend+(forward*sin(t2)+side*cos(t2))*.42,.123,.012,"c67c26")
 			for sign_side: float in [-1.,1.]:
 				var tip := bend+side*.42*sign_side
-				span(tip,tip-forward*2.47,.123,.012,"cf963e")
+				span(tip,tip-forward*2.47,.123,.012,"c67c26")
 		if j>=-29 and j<12:
 			station_paving(a,b,side,next)
 			if walker.station_garden:
