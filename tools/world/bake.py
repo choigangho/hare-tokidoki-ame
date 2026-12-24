@@ -633,7 +633,7 @@ def surfaces(path,parts=None):
                 yield from north_loop.wall(path.with_name("world_v11.json"))
                 yield east_ridge.bank(rgb)
                 pos,tris = blend_border(pos,tris)
-                yield from closures(pos,normals,tris)
+                yield from stone_ridge.brink(closures(pos,normals,tris))
             # 기존 짧은 수직 흙띠가 높아진 옹벽 한가운데 네모로 끼지 않도록 잇는다.
             vertical = (normals[tris,1]==0).all(1)
             upright = vertical & (pos[tris,1].min(1)>15)

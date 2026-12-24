@@ -67,6 +67,17 @@ def board():
     d.text((1540,300),'日直',font=font(28,MINCHO),fill=205); d.text((1552,346),'岡',font=font(28,MINCHO),fill=215); d.text((1552,388),'森',font=font(28,MINCHO),fill=215)
     d.text((1512,40),'七月三日',font=font(28,MINCHO),fill=215); d.text((1538,82),'金曜',font=font(28,MINCHO),fill=215)
     d.line([(1496,20),(1496,460)],fill=120,width=2)
+    # 층마다 다른 분필 자국: 모래는 점, 진흙은 짧은 가로줄
+    own = np.random.default_rng(31)
+    for k in range(260):
+        x0,y0 = own.uniform(708,1246),own.uniform(304,328); d.ellipse([x0,y0,x0+2.5,y0+2.5],fill=int(own.uniform(120,200)))
+    for k in range(70):
+        x0,y0 = own.uniform(706,1215),own.uniform(346,369); d.line([(x0,y0),(x0+own.uniform(12,30),y0+own.uniform(-1,1))],fill=int(own.uniform(110,180)),width=2)
+    # 앞 시간 글씨가 덜 지워진 자리
+    ghost = Image.new('L',(w,h)); g = ImageDraw.Draw(ghost)
+    for t,at_ in (('気圧配置と前線',(760,60)),('低気圧',(1290,150)),('P.71 〜 73',(1270,240)),('観察 7/2',(420,390))): g.text(at_,t,font=font(38,MINCHO),fill=60)
+    ghost = np.asarray(ghost.filter(ImageFilter.GaussianBlur(3.2)))/255.; base = np.asarray(im).astype(float)
+    im = Image.fromarray((base*(1-ghost[...,None])+np.array((214,220,208))*ghost[...,None]).clip(0,255).astype('u1'))
     grain = np.clip(rng.normal(.8,.32,(h,w)),0.1,1)
     for layer,col in ((ink,(232,234,222)),(red,(226,150,140))):
         m = np.asarray(layer.filter(ImageFilter.GaussianBlur(.8)))/255.*grain
@@ -210,10 +221,13 @@ def contact():
     return im
 
 
+SPINES = []      # 책마다 그림 속 왼쪽, 오른쪽, 위 자리와 색
+
+
 def spines():
     """책등 한 줄"""
     w,h = 760,200
-    im = Image.new('RGB',(w,h),(40,34,28)); d = ImageDraw.Draw(im); x = 0
+    im = Image.new('RGB',(w,h),(40,34,28)); d = ImageDraw.Draw(im); x = 0; SPINES.clear()
     names = ['地学 I','地学基礎','日本の岩石','星の観察','天気図の読み方','化石図鑑','海岸の地形','火山','鉱物と結晶','観測の記録','写真入門','気象','地層観察','天体写真','顕微鏡の使い方']
     k = 0
     while x<w-20:
@@ -221,6 +235,7 @@ def spines():
         d.rectangle([x,top,min(x+t-2,w),h],fill=col); d.line([(x,top),(x,h)],fill=tuple(int(c*.6) for c in col),width=2)
         ink = (40,38,36) if sum(col)>450 else (232,226,208); f = font(min(20,t-6),MINCHO)
         for i,ch in enumerate(names[k%len(names)][:8]): center(d,(x,top+14+i*19,x+t-2,top+33+i*19),ch,f,ink)
+        if x+t<=w: SPINES.append((x,x+t-2,top,col))
         x += t; k += 1
     return im
 

@@ -8,11 +8,11 @@ const INSIDE := 1<<15
 # glTF 를 읽어 만든 면의 압축 형식
 const FORMAT := Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES
 const LOOKS := {
-	plank=[5,.62,.16],panel=[5,.16,.35],brick=[16,.08,.4],line=[0,.62,.16],plankbox=[1,.5,.2],lino=[2,.7,.15],slab=[4,.12,.4],board=[3,0.,0.],plaster=[4,0.,0.],paint=[7,.25,.3],
+	plank=[5,.62,.16],panel=[5,.16,.35],brick=[16,.08,.4],plankbox=[1,.5,.2],lino=[2,.7,.15],slab=[4,.12,.4],board=[3,0.,0.],plaster=[4,0.,0.],paint=[7,.25,.3],
 	wood=[1,.42,.22],worn=[6,.38,.22],seat=[6,.45,.18],metal=[0,.9,.22],steel=[0,2.2,.10],stone=[15,.5,.16],
 	chalk=[8,.10,.4],pic=[8,.10,.3],cork=[10,0.,0.],felt=[9,0.,0.],card=[0,0.,0.],paper=[0,0.,0.],
 	cloth=[9,0.,0.],cloth2=[9,0.,0.],burlap=[17,0.,0.],
-	canvas=[21,0.,0.],carton=[18,0.,0.],iron=[19,1.,.22],enamel=[20,1.1,.12],bean=[0,.55,.30],leaf=[0,.35,.3],leather=[10,.5,.25],lens=[0,2.5,.02],gloss=[0,1.1,.06],
+	bar=[22,.62,.17],canvas=[21,0.,0.],carton=[18,0.,0.],iron=[19,1.,.22],enamel=[20,1.1,.12],ashlar=[25,.05,.4],ember=[23,0.,0.],fire=[24,0.,0.],bean=[0,.55,.30],leaf=[0,.35,.3],leather=[10,.5,.25],lens=[0,2.5,.02],gloss=[0,1.1,.06],
 	water=[0,2.2,.02],rock=[13,.12,.35],globe=[14,.8,.08],terrazzo=[11,.7,.12],tile=[12,1.0,.05],soap=[0,.6,.2],vinyl=[0,1.2,.08],
 }
 # 맑음, 흐림, 비, 여우비, 저녁: 낮빛 세기와 색, 해 세기와 색, 형광등, 유리의 물기
@@ -52,6 +52,9 @@ func build(key: String) -> bool:
 	var shared := {art=picture(base+"_art.jpg",true),grain=picture(GRAIN,true)}
 	for part: String in ["day","tube","sun","safe"]:
 		shared["map_"+part] = picture(base+"_"+part+".png")
+	if FileAccess.file_exists(base+"_way.png"):
+		shared.map_way = picture(base+"_way.png")
+		shared.relit = true
 	for i in state.get_meshes().size():
 		var source := state.get_meshes()[i].mesh.get_mesh()
 		var node := MeshInstance3D.new()
@@ -65,6 +68,8 @@ func build(key: String) -> bool:
 		if node.name==&"Door":
 			door = node
 	put("range",Vector3(facts.range[0],facts.range[1],facts.range[2]))
+	if facts.has("probe"):
+		echoes(base)
 	if facts.kind=="school":
 		school_windows()
 	else:
@@ -87,11 +92,53 @@ func build(key: String) -> bool:
 		var tone: Array = facts.get("warm",[1.,.74,.42] if facts.kind=="shop" else [1.,1.,1.])
 		put("warm",Vector3(tone[0],tone[1],tone[2]))
 		var nook: Array = facts.get("nook",[0.,0.,0.,0.])
+		var side: Array = facts.get("hatch",[0.,0.,0.,0.])
+		put("street",facts.has("hatch"))
+		put("hatch",Vector4(side[0],side[1],side[2],side[3]))
 		put("nook",Vector4(nook[0],nook[1],nook[2],nook[3]))
 		put("high",Vector4(0,0,facts.top,1))
 		if facts.kind=="gym":
 			hall_lights()
 	return true
+
+# 물건에 비칠 방의 모습. tools/rooms/probe.py 가 거칠기마다 흐려 둔 큐브맵이다.
+func echoes(base: String) -> void:
+	var spots := PackedVector4Array()
+	for row: Array in facts.probe:
+		spots.append(Vector4(row[0],row[1],row[2],row[3]))
+	spots.resize(2)
+	var found := false
+	for pair: Array in [["seen_day","0_day"],["seen_tube","0_tube"],["seen_back","1_safe"]]:
+		var file: String = base+"_probe"+pair[1]+".png"
+		if FileAccess.file_exists(file):
+			put(pair[0],cube(file))
+			found = true
+	put("probe",spots)
+	put("probed",found)
+
+static func cube(file: String) -> Cubemap:
+	var sheet := Image.load_from_file(ProjectSettings.globalize_path(file))
+	sheet.convert(Image.FORMAT_RGB8)
+	var size := sheet.get_width()/6
+	var faces: Array[Image] = []
+	for i in 6:
+		# 밉은 4화소까지만 구워 두고 그 아래는 마지막 것을 이어 쓴다
+		var data := PackedByteArray()
+		var y := 0
+		var n := size
+		var last: Image
+		while n>0:
+			if n>=4:
+				last = sheet.get_region(Rect2i(i*n,y,n,n))
+				y += n
+			else:
+				last.resize(n,n,Image.INTERPOLATE_BILINEAR)
+			data.append_array(last.get_data())
+			n /= 2
+		faces.append(Image.create_from_data(size,size,true,Image.FORMAT_RGB8,data))
+	var box := Cubemap.new()
+	box.create_from_images(faces)
+	return box
 
 # 체육관 마루에 비칠 창과 등의 자리
 func hall_lights() -> void:
@@ -99,6 +146,7 @@ func hall_lights() -> void:
 	for row: Array in facts.rows:
 		rows.append(Vector4(row[0],row[1],row[2],row[3]))
 	put("arena",true)
+	put("court",Vector3(facts.court[0],facts.court[1],facts.court[2]))
 	put("rows",rows)
 	put("levels",Vector4(facts.glass[0],facts.glass[1],facts.glass[2],facts.glass[3]))
 	put("hang",Vector4(facts.hang[0],facts.hang[1],facts.hang[2],facts.hang[3]))
@@ -121,9 +169,9 @@ static func material(key: String) -> Material:
 		glow.disable_fog = true
 		return glow
 	var mat := ShaderMaterial.new()
-	if key in ["pane","frost","glass","clear"]:
+	if key in ["pane","frost","glass","clear","halo","veil"]:
 		mat.shader = preload("res://shaders/RoomPane.gdshader")
-		mat.set_shader_parameter("kind",{pane=0,frost=1}.get(key,2))
+		mat.set_shader_parameter("kind",{pane=0,frost=1,halo=3,veil=4}.get(key,2))
 	else:
 		mat.shader = preload("res://shaders/Room.gdshader")
 		var look: Array = LOOKS[key]

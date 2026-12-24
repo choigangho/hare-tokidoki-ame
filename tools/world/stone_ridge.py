@@ -28,7 +28,9 @@ YARD = Polygon([(76.25,236.6),(75.75,237.4),(74.6,239.4),(73.65,240.85),(73.05,2
                 (74.55,248.1),(79.3,248.9),(83.9,242.4),(80.6,240.0),(80.6,237.6)])
 FENCE = [(76.25,236.6),(76.1,230.2)]
 AREA = union_all([LANE,BLOCK,STRIP,YARD,LineString(FENCE).buffer(.2)]).buffer(.05)
-ZONE = AREA.buffer(.3).difference(Polygon([(72.9,255.2),(76.8,251.3),(79.,254.),(75.,257.)]))
+# 난간 밖의 옛 옹벽도 걷고 흙과 덤불로 덮는다.
+BRINK = LineString([(70.3,227.7),(72.3,228.2),(74.0,229.0),(76.1,230.2),(79.2,231.6)]).buffer(1.35)
+ZONE = AREA.buffer(.3).union(BRINK).difference(Polygon([(72.9,255.2),(76.8,251.3),(79.,254.),(75.,257.)]))
 # 빈터 가장자리에 줄지은 벚나무와 석축 뒤 대숲. 줄기의 충돌은 StoneRidge.gd가 둔다.
 CHERRY = [(59.9,89.36,226.5,.62,2.6),(64.0,90.4,227.0,.66,2.1),(67.9,91.4,227.5,.74,4.0)]
 BAMBOO = [(65.9,250.6),(66.9,251.9),(64.6,251.4),(65.7,252.8),(67.3,250.1),(63.6,250.2),(67.8,253.4),(64.3,253.6),(66.7,254.6),(62.6,252.2)]
@@ -85,12 +87,21 @@ def paving(z,mask,x0,y0,scale):
 
 def walls(name,pos,tri):
     """계단을 받치던 옛 옹벽과 턱"""
-    if not name.startswith(('W_','T_terrace')) or not len(tri):
+    if not name.startswith(('W_','T_terrace','R_roji')) or not len(tri):
         return tri
     q = pos[tri]; near = np.zeros(len(tri),bool)
     for w in [(1,0,0),(0,1,0),(0,0,1),(.5,.5,0),(0,.5,.5),(.5,0,.5),(1/3,1/3,1/3)]:
         p = np.tensordot(w,q,(0,1)); near |= contains_xy(ZONE,p[:,0],-p[:,2])
+    if name=='R_roji':
+        m = q.mean(1); near = contains_xy(BRINK,m[:,0],-m[:,2])
     return tri[~near]
+
+
+def brink(parts):
+    """난간 밖 흙 가장자리는 돌로 막지 않는다. StoneRidge.gd가 흙과 덤불로 잇는다."""
+    for name,rgb,pos,normals,uv,tri in parts:
+        m = pos[tri].mean(1)
+        yield name,rgb,pos,normals,uv,tri[~contains_xy(BRINK,m[:,0],-m[:,2])]
 
 
 def clear(rows):
