@@ -64,6 +64,7 @@ import avenue_shops
 import avenue_corner
 import hill_terrace
 import upper_lane
+import gable_lane
 import gym_lane
 import shrine_yard
 import shrine_lane
@@ -88,6 +89,7 @@ import shrine_fork
 import ridge_lane
 # 서부 W13 능선
 import stone_ridge
+import bamboo_turn
 # [구역 E42]
 import shrine_west
 # [구역 끝]
@@ -219,6 +221,7 @@ def read(path, *, street=False, scatter=False):
                 pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,school_front.HOLE)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],upper_lane.lower(m['name'],pos),normals,uv,triangles,upper_lane.AREA)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,upper_lane.RECESS)
+                pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,gable_lane.HOLE)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],gym_lane.lower(m['name'],pos),normals,uv,triangles,gym_lane.COURT)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],shrine_yard.lower(m['name'],pos),normals,uv,triangles,shrine_yard.AREA)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,shrine_yard.EXIT_AREA)
@@ -244,6 +247,8 @@ def read(path, *, street=False, scatter=False):
                 triangles = ridge_lane.walls(m['name'],pos,triangles)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,stone_ridge.AREA)
                 triangles = stone_ridge.walls(m['name'],pos,triangles)
+                pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,bamboo_turn.AREA)
+                triangles = bamboo_turn.walls(m['name'],pos,triangles)
                 # [구역 E42]
                 # [구역 끝]
             pos = east_climb.grade(path.with_name('world_v11.json'),m['name'],pos)
@@ -633,7 +638,7 @@ def surfaces(path,parts=None):
                 yield from north_loop.wall(path.with_name("world_v11.json"))
                 yield east_ridge.bank(rgb)
                 pos,tris = blend_border(pos,tris)
-                yield from stone_ridge.brink(closures(pos,normals,tris))
+                yield from bamboo_turn.brink(stone_ridge.brink(closures(pos,normals,tris)))
             # 기존 짧은 수직 흙띠가 높아진 옹벽 한가운데 네모로 끼지 않도록 잇는다.
             vertical = (normals[tris,1]==0).all(1)
             upright = vertical & (pos[tris,1].min(1)>15)
@@ -995,6 +1000,7 @@ def bake(tmp):
     shrine.garden(tmp/"trees.json")
     hill_terrace.plants(trees)
     upper_lane.plants(trees)
+    gable_lane.plants(trees)
     gym_lane.plants(trees)
     shrine_yard.plants(trees,read(tmp/"SM_Terrain.glb"))
     shrine_lane.plants(trees)
@@ -1017,6 +1023,7 @@ def bake(tmp):
     shrine_fork.plants(trees,read(tmp/"SM_Terrain.glb"))
     ridge_lane.plants(trees)
     stone_ridge.plants(trees)
+    bamboo_turn.plants(trees,read(tmp/"SM_Terrain.glb"))
     # [구역 E42]
     shrine_west.plants(trees)
     # [구역 끝]
@@ -1039,6 +1046,7 @@ def bake(tmp):
     ridge_link.clear_verge(trees)
     trees.write_text(json.dumps(rail_walk.clear_plants(tmp/'world_v11.json',json.loads(trees.read_text())),separators=(',',':')))
     west_descent.garden(trees,read(tmp/"SM_Terrain.glb"),world,hillside.scatter)
+    trees.write_text(json.dumps(bamboo_turn.clear(json.loads(trees.read_text())),separators=(',',':')))
     contact(shaded,tmp/"trees.json",tmp/"contact.bin",steps,read(tmp/"SM_Paths.glb"))
     west_garden(tmp/"trees.json")
     tread(tmp/"walk.bin",tmp/"tread.bin")

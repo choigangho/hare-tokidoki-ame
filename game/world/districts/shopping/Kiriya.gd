@@ -123,8 +123,6 @@ func display(w: float) -> void:
 		lamp(x,2.14,.36)
 	letter("中古カメラ",Vector3(2.39,1.842,.151),.138,PAPER)
 	letter("フィルム",Vector3(3.76,1.842,.151),.138,PAPER)
-	plant(Vector3(3.81,-.16,.539),.93)
-	plant(Vector3(3.37,-.16,.507),.60)
 	var panel := MeshInstance3D.new()
 	var glass := QuadMesh.new()
 	glass.size = Vector2(2.76,1.49)
@@ -140,16 +138,6 @@ func display(w: float) -> void:
 	shade(w*.5,w-.1)
 	block(w*.5,2.956,.123,3.46,.558,.144,"ead9b3")
 	letter("カメラ　 霧 屋　 珈琲",Vector3(w*.5,2.96,.203),.246,INK)
-
-func plant(at: Vector3,factor: float) -> void:
-	if at.y<.1:
-		pots.append(to_global(at))
-	var pot := MeshInstance3D.new()
-	pot.mesh = preload("res://world/buildings/Border.gd").new().build(true)
-	pot.position = at
-	pot.scale = Vector3.ONE*factor
-	pot.rotation.y = at.x
-	add_child(pot)
 
 func vessel(x: float,y: float,z: float,low: float,high: float,h: float,col: String) -> void:
 	var body := MeshInstance3D.new()

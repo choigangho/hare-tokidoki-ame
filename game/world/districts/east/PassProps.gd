@@ -150,8 +150,11 @@ func yard_net() -> void:
 			panel(nets,"school_teal_frame",a.lerp(c,float(i)/count),a.lerp(c,float(i+1)/count),1.6,1.30)
 	net(nets,"PassYardNet",Vector3(.13,.27,.25))
 	gear.put("school_teal_post",Transform3D(Basis(Vector3.UP,PI*.5),YARD_NET[0]))
+	var hedge := []
 	for item: Array in [[Vector3(240.72,23.28,-178.75),1.3,.62],[Vector3(240.80,23.28,-182.75),1.70,1.12],[Vector3(240.36,23.28,-184.35),1.95,1.22],[Vector3(240.02,23.28,-185.30),1.75,.92]]:
-		gear.put("school_camellia",Transform3D(Basis(Vector3.UP,item[1]).scaled(Vector3.ONE*(item[2] as float)),item[0]))
+		hedge.append(Transform3D(Basis(Vector3.UP,item[1]).scaled(Vector3.ONE*(item[2] as float)),item[0]))
+	# N099 사진의 철망 뒤 나무에는 진분홍 꽃이 드문드문 피어 있다.
+	HareFlowers.stand(self,"camellia",hedge,0,60.,6.,15.)
 	gear.put("school_curve_mirror",Transform3D(Basis(Vector3.UP,.10),Vector3(241.66,23.22,-181.50)))
 	gear.put("ac_blocks",Transform3D(Basis(Vector3.UP,PI*.5),Vector3(240.15,23.2,-181.55)))
 	gear.put("ac_round",Transform3D(Basis(Vector3.UP,PI*.5),Vector3(240.15,23.275,-181.55)))

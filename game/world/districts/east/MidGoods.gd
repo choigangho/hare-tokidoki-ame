@@ -59,13 +59,13 @@ func archive(height: Callable) -> void:
 	gear.put("mouth_photo_wall",Transform3D(wall.basis,wall*Vector3(17.02,.62,.17)))
 	gear.put("mouth_andon",Transform3D(wall.basis,wall*Vector3(15.93,4.05,.04)))
 
-# 북쪽: 기둥에 묶은 우측통행 표지(N277 H000)와 셔터 앞 화분(H045)
+# 북쪽: 기둥에 묶은 우측통행 표지(N277 H000)와 셔터 앞 화분(H045). 사진의 화분은 꽃 없이 잎만 있다.
 func north(height: Callable) -> void:
 	# HighStreet.gd의 posts()가 세우는 북쪽 기둥 자리
 	var post := Vector3(280.75,level(Vector2(280.75,-82.04),height,{}),-82.04)
 	var out := Vector3(-ALONG.y,0,ALONG.x)
 	gear.put("mouth_keep_right",Transform3D(Basis(Vector3.UP,atan2(out.x,out.z)-.30),post+Vector3.UP*2.58+out*.17-Vector3(ALONG.x,0,ALONG.y)*.20))
-	for pot: Array in [["pot_camellia",283.98,-83.24,1.05,.4],["pot_geranium",284.36,-83.06,1.1,1.9],["pot_shrub",284.62,-83.36,.95,2.8]]:
+	for pot: Array in [["pot_shrub",283.98,-83.24,.78,.4],["pot_shrub",284.36,-83.06,.62,1.9],["pot_shrub",284.62,-83.36,.95,2.8]]:
 		var at := Vector2(pot[1],pot[2])
 		var foot := Vector3(at.x,level(at,height,{})+.014,at.y)
 		gear.put(pot[0],Transform3D(Basis(Vector3.UP,pot[4]).scaled(Vector3.ONE*float(pot[3])),foot))
