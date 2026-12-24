@@ -25,15 +25,36 @@ HEDGE = LineString([(321.0,172.9),(322.5,172.75),(324.9,173.35),(329.6,175.65),(
 
 
 def clear(name,pos,tri):
-    if not len(tri) or not name.startswith('H_'):
+    if not len(tri):
         return tri
     q = pos[tri]; e = np.stack([q[...,0],-q[...,2]],-1)-AT; s,d = e@U,e@N
-    gone = (s>-.4).all(1)&(s<20.4).all(1)&(d>.03).all(1)&(d<2.2).all(1)&(q[...,1]>13.6).all(1)&(q[...,1]<18.4).all(1)
+    # 아래층 앞벽은 사진처럼 물려 새로 짓는다(PathHouse.gd). 위층은 남긴다.
+    front = (s>-.4).all(1)&(s<19.85).all(1)&(d>-1.9).all(1)&(d<.2).all(1)&(q[...,1]>13.5).all(1)&(q[...,1]<18.4).all(1)
+    front |= (s>-.2).all(1)&(s<.55).all(1)&(d>-1.6).all(1)&(d<.2).all(1)&(q[...,1]>17.5).all(1)
+    if not name.startswith('H_'):
+        return tri[~front]
+    gone = front|(s>-.4).all(1)&(s<20.4).all(1)&(d>.03).all(1)&(d<2.2).all(1)&(q[...,1]>13.6).all(1)&(q[...,1]<18.4).all(1)
     # 동쪽 박공벽 앞으로 나온 창틀과 현관 부속
     a = np.array([317.6,167.9]); u = np.array([-.4472,.8944]); n = np.array([.8944,.4472])
     e = np.stack([q[...,0],-q[...,2]],-1)-a; s,d = e@u,e@n
     gone |= (s>-.4).all(1)&(s<8.7).all(1)&(d>.03).all(1)&(d<1.6).all(1)&(q[...,1]>15.2).all(1)&(q[...,1]<20.1).all(1)
     return tri[~gone]
+
+
+def trim(groups):
+    """물린 앞벽 자리에 떠 있게 되는 옛 계량기와 실외기를 걷는다."""
+    cut = 0
+    for key,rows in groups.items():
+        if not 280<=key[0]*48+24<=330 or not -180<=key[1]*48+24<=-130:
+            continue
+        for i,row in enumerate(rows):
+            verts,index = row[:2]
+            q = np.asarray(verts)[np.asarray(index).reshape(-1,3)][...,:3]
+            e = np.stack([q[...,0],-q[...,2]],-1)-AT; s,d = e@U,e@N
+            gone = ((s>-.4)&(s<19.85)&(d>-1.9)&(d<.6)&(q[...,1]>13.6)&(q[...,1]<18.4)).all(1)
+            if gone.any():
+                cut += gone.sum(); rows[i] = (verts,np.asarray(index).reshape(-1,3)[~gone].ravel(),*row[2:])
+    print('[town12] 집 앞길 옛 벽의 부속 삼각형',cut,'개 제거')
 
 
 def lower(name,pos):
@@ -67,13 +88,16 @@ def paving(z,mask,x0,y0,scale):
     iy += (low-y0)*scale; ix += (left-x0)*scale
     x,y = ix/scale+x0,iy/scale+y0
     e = np.stack([x,y],-1)-AT; s,d = e@U,e@N
-    shut = (s>-1.2)&(s<22.9)&(d>.0)&(d<1.95)
+    shut = (s>-1.2)&(s<22.9)&(d>-.3)&(d<1.95)
     mask[iy[shut],ix[shut]] = True
     level = np.full(x.shape,np.nan)
     lane = (d>.36)&(d<1.60)
     for a,b,h in FIRST:
         level[lane&(s>=a)&(s<b)] = h
     level[lane&(s>=-.25)&(s<STAIR)] = LEVEL
+    # 갈색 집 현관 앞의 시멘트 바닥
+    level[(d>-.26)&(d<=.36)&(s>=13.75)&(s<17.5)] = LEVEL
+    level[(d>.20)&(d<=.36)&(s>=10.6)&(s<13.75)] = LEVEL
     climb = (d>.26)&(d<1.36)&(s>=STAIR)&(s<STAIR+COUNT*RUN+.15)
     level[climb] = LEVEL+RISE*np.clip(np.floor((s[climb]-STAIR)/RUN)+1,1,COUNT)
     # 아파트 현관 다리의 옆이 트인 자리

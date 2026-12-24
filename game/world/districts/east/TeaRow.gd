@@ -358,135 +358,231 @@ func coffee_mouth() -> void:
 
 # --- 남쪽: 초록 덧창 문구점 ----------------------------------------------------
 
+# 자리는 N269·N265 두 지점의 사진을 같은 벽면에 펴고 어긋난 만큼 깊이를 풀어 쟀다.
 func green_shutters() -> void:
 	const L := 5.10
 	const R := 10.52
 	const OUT := .16
 	const TOP := 6.6
-	const HEAD := 2.30
-	const MID := 7.90
+	const HEAD := 2.38
+	const MID := 8.26
+	const AX := 8.28
+	const AR := .24
+	const AY := 4.62
 	begin(2527)
-	ledge(L,R,5.95,1.6,.55)
-	ledge(L,R,3.0,.5,.3)
 	shade(L,R,TOP,1.1,.5)
-	shade(L,R,HEAD+.1,.4,.6)
-	var door := [5.72,10.20,-.03,HEAD]
-	var wins := [[6.62,7.42,3.62,4.92],[8.62,9.42,3.62,4.92]]
-	const AX := 8.02
-	const AR := .19
-	plaster("mortar",[L,R,-.03,2.4],OUT,"857d6e",[door])
-	plaster("mortar",[L,R,2.4,5.95],OUT,PEBBLE,[wins[0],wins[1],[AX-AR,AX+AR,3.62,4.98]])
-	reveal("mortar",door,OUT,.05,"857d6e")
-	patch("plain",Vector3(door[0],-.03,.052),Vector3(door[1]-door[0],0,0),Vector3(0,HEAD+.03,0),Color("26282a"),.5)
-	var bay: float = (door[1]-door[0])/4.
-	for i in 4:
-		roller(door[0]+.03+i*bay,bay-.06,.0,2.22,.075,["53575b","4f5357","55595d","505458"][i],"3c3f42",.012)
+	shade(L,R,HEAD+.25,.5,.5)
+	var door := [5.85,10.42,-.03,HEAD]
+	var wins := [[7.0,7.72,3.58,5.0],[8.83,9.57,3.58,5.0]]
+	plaster("pebble",[L,R,-.03,2.4],OUT,PEBBLE,[door])
+	plaster("pebble",[L,R,2.4,5.95],OUT,PEBBLE,[wins[0],wins[1],[AX-AR,AX+AR,3.66,AY+AR]])
+	reveal("mortar",door,OUT,.02,"857d6e")
+	patch("plain",Vector3(door[0],-.03,.022),Vector3(door[1]-door[0],0,0),Vector3(0,HEAD+.03,0),Color("26282a"),.5)
+	var bay: float = (door[1]-door[0])/3.
+	for i in 3:
+		roller(door[0]+.03+i*bay,bay-.06,.0,HEAD-.03,.045,["5b5a59","575656","5e5c5b"][i],"5f5d5a",.009)
 		if i>0:
-			solid("steel",door[0]+i*bay,1.12,.115,.060,2.26,.06,"44484b",.006)
-	solid("plain",(door[0]+door[1])*.5,.02,.10,door[1]-door[0],.05,.16,"7f7869",.008)
+			solid("steel",door[0]+i*bay,HEAD*.5,.085,.075,HEAD,.06,"77736d",.006)
+	solid("plain",(door[0]+door[1])*.5,.02,.08,door[1]-door[0],.05,.17,"7f7869",.008)
 	done("GreenWall_")
-	# 창 둘: 속이 어둡고 촘촘한 철망이 비친다. 틀과 덧창은 바랜 초록이다.
+	# 창 둘: 속이 어둡고 촘촘한 철망이 비친다. 짝마다 틀이 따로 있어 가운데 살이 겹으로 보인다.
 	for win: Array in wins:
 		var x: float = (win[0]+win[1])*.5
 		var y: float = (win[2]+win[3])*.5
 		var hw: float = win[1]-win[0]
 		var hh: float = win[3]-win[2]
-		patch("plain",Vector3(win[0],win[2],.112),Vector3(hw,0,0),Vector3(0,hh,0),Color("222927"),.5)
-		for i in 13:
-			solid("steel",win[0]+.05+i*(hw-.10)/12.,y,.120,.007,hh-.08,.006,"46534d",.001)
-		for i in 20:
-			solid("steel",x,win[2]+.05+i*(hh-.10)/19.,.123,hw-.08,.007,.006,"46534d",.001)
+		reveal("wood",win,OUT,.085,SHOPGREEN)
+		patch("plain",Vector3(win[0],win[2],.086),Vector3(hw,0,0),Vector3(0,hh,0),Color("222422"),.5)
+		mesh_net(win[0]+.03,win[1]-.03,win[2]+.03,win[3]-.03,.112)
 		for s: float in [-.5,.5]:
-			solid("wood",x+s*hw,y,OUT+.012,.085,hh+.17,.085,SHOPGREEN,.008)
-			solid("wood",x,y+s*hh,OUT+.012,hw+.17,.085,.085,SHOPGREEN,.008)
-		solid("wood",x,y,OUT-.02,.075,hh,.05,SHOPGREEN,.006)
-		solid("wood",x,win[2]-.075,OUT+.06,hw+.26,.050,.17,"457f69",.008)
-		awning(x,5.62,1.10,.66,.62,OUT)
-	# 가운데 아치 창과 꽃 받침
-	patch("plain",Vector3(AX-AR,3.62,.112),Vector3(AR*2.,0,0),Vector3(0,1.36,0),Color("2f3a38"),.5)
+			solid("wood",x+s*(hw+.055),y,OUT+.018,.070,hh+.14,.060,SHOPGREEN,.006)
+			solid("wood",x,y+s*(hh+.055),OUT+.018,hw+.17,.070,.060,SHOPGREEN,.006)
+			solid("wood",x+s*.070,y,OUT-.010,.052,hh,.045,"549a80",.005)
+			solid("wood",x+s*(hw-.045),y,OUT-.010,.045,hh,.045,"549a80",.005)
+			for t: float in [-1.,1.]:
+				solid("wood",x+s*hw*.5,y+t*(hh*.5-.025),OUT-.012,hw*.5-.06,.050,.040,"549a80",.005)
+		solid("wood",x,win[2]-.10,OUT+.045,hw+.20,.035,.12,"457f69",.007)
+		awning(x+(-.04 if x<8. else -.03),5.70,1.08,.45,.74,1.04,OUT)
+	# 가운데 아치 창: 위는 부챗살, 아래는 두 칸씩 셋
+	patch("plain",Vector3(AX-AR,3.66,.096),Vector3(AR*2.,0,0),Vector3(0,AY+AR-3.66,0),Color("39474a"),.5)
 	for s: float in [-1.,1.]:
-		solid("wood",AX+s*(AR+.012),4.16,OUT+.012,.060,1.10,.075,SHOPGREEN,.008)
-	arch(Vector3(AX,4.70,OUT-.025),AR-.018,AR+.045,0.,180.,.075,SHOPGREEN,"wood",16)
+		solid("wood",AX+s*(AR+.015),(3.66+AY)*.5,OUT+.015,.062,AY-3.66,.070,SHOPGREEN,.008)
+	arch(Vector3(AX,AY,OUT-.02),AR-.016,AR+.046,0.,180.,.075,SHOPGREEN,"wood",20)
+	arch(Vector3(AX,AY,OUT-.03),.060,.085,0.,180.,.035,SHOPGREEN,"wood",12)
+	for a: float in [-45.,0.,45.]:
+		var way := Vector3(sin(deg_to_rad(a)),cos(deg_to_rad(a)),0)
+		var c := Vector3(AX,AY,OUT-.02)+way*(AR*.5+.035)
+		solid("wood",c.x,c.y,c.z,.022,AR-.07,.030,SHOPGREEN,.003,Basis(Vector3.BACK,-deg_to_rad(a)))
 	# 아치 위 귀를 자갈 벽으로 메운다.
 	for s: float in [-1.,1.]:
 		for i in 8:
 			var a := PI*.5*i/8.
 			var c := PI*.5*(i+1)/8.
-			var p := Vector3(AX+s*cos(a)*(AR+.01),4.70+sin(a)*(AR+.01),OUT)
-			var q := Vector3(AX+s*cos(c)*(AR+.01),4.70+sin(c)*(AR+.01),OUT)
-			var ring := [p,Vector3(p.x,4.985,OUT),Vector3(q.x,4.985,OUT),q]
-			if s>0.:
+			var p := Vector3(AX+s*cos(a)*(AR+.004),AY+sin(a)*(AR+.004),OUT)
+			var q := Vector3(AX+s*cos(c)*(AR+.004),AY+sin(c)*(AR+.004),OUT)
+			var ring := [p,Vector3(p.x,AY+AR+.006,OUT),Vector3(q.x,AY+AR+.006,OUT),q]
+			if s<0.:
 				ring.reverse()
-			ring.reverse()
-			quad("mortar",ring,[Vector3.BACK,Vector3.BACK,Vector3.BACK,Vector3.BACK],ring.map(func(v: Vector3) -> Vector2: return Vector2(v.x,v.y)),Color(PEBBLE))
-	for y: float in [3.92,4.28,4.64]:
-		solid("wood",AX,y,OUT-.02,AR*2.,.030,.035,SHOPGREEN,.004)
-	solid("wood",AX,4.16,OUT-.02,.030,1.10,.035,SHOPGREEN,.004)
-	pane(AX,4.20,.125,AR*2.-.03,1.10)
-	solid("wood",AX,3.44,OUT+.13,.58,.20,.24,"5a8d78",.012)
-	for i in 5:
-		solid("wood",AX-.24+i*.12,3.445,OUT+.256,.016,.17,.012,"467a66",.003)
+			quad("pebble",ring,[Vector3.BACK,Vector3.BACK,Vector3.BACK,Vector3.BACK],ring.map(func(v: Vector3) -> Vector2: return Vector2(v.x,v.y)),Color(PEBBLE))
+	for y: float in [3.68,3.99,4.30,AY]:
+		solid("wood",AX,y,OUT-.02,AR*2.,.028,.035,SHOPGREEN,.004)
+	solid("wood",AX,(3.66+AY)*.5,OUT-.02,.026,AY-3.66,.035,SHOPGREEN,.004)
+	pane(AX,4.20,.110,AR*2.-.03,1.06)
+	flower_rail(AX,3.50,OUT)
 	done("GreenWindows_")
-	# 박공처럼 꺾인 차양: 비늘널 넉 단. 앞의 간판은 EastGoods.gd가 단다
-	const EDGE := 2.42
-	const PEAK := 3.02
-	for s: float in [-1.,1.]:
-		var end := L+.02 if s<0. else R-.02
-		var run := absf(MID-end)
-		var angle := atan2(PEAK-EDGE,run)
-		var long := Vector2(run,PEAK-EDGE).length()
-		for k in 4:
-			var out := OUT+.30-k*.055
-			var c := Vector3((MID+end)*.5,(EDGE+PEAK)*.5+k*.105,out)
-			solid("wood",c.x,c.y,c.z,long+.02,.125,.030,["447c67","4d8d74","56977e","4a8870"][k],.004,Basis(Vector3.BACK,-s*angle)*Basis(Vector3.RIGHT,-.35))
-		solid("wood",(MID+end)*.5,(EDGE+PEAK)*.5-.075,OUT+.16,long+.02,.035,.34,"39614f",.006,Basis(Vector3.BACK,-s*angle))
-		solid("wood",(MID+end)*.5,(EDGE+PEAK)*.5+.40,OUT+.07,long+.02,.030,.18,"5d9c84",.004,Basis(Vector3.BACK,-s*angle))
-	# 지붕 밑 붉은 띠와 물받이
-	solid("wood",(L+R)*.5,6.24,OUT+.10,R-L,.56,.24,"7e3a2b",.012)
-	solid("wood",(L+R)*.5,5.95,OUT+.13,R-L+.02,.075,.30,"6b3125",.010)
-	pipe([Vector3(R-.42,6.0,OUT+.10),Vector3(R-.42,4.6,OUT+.07),Vector3(R-.42,3.1,OUT+.07)],.034,"cbc7bb")
-	for y: float in [5.4,4.4,3.4]:
-		clip(R-.42,y,OUT,.034,"8f8a7d")
+	gable_band(MID,L+.42,R-.02,OUT)
+	# 지붕 밑 널 띠와 붉은 도리
+	solid("wood",(L+R)*.5,6.30,OUT+.08,R-L,.50,.20,"7b543e",.012)
+	solid("wood",(L+R)*.5,5.93,OUT+.11,R-L+.02,.14,.26,"742c22",.010)
+	# 실외기에서 처마로 올라가는 흰 테이프 관. 이음마다 테이프가 겹쳤다.
+	pipe([Vector3(R-.38,5.62,OUT+.06),Vector3(R-.38,3.95,OUT+.06),Vector3(R-.36,3.74,OUT+.12),Vector3(R-.30,3.62,OUT+.20)],.036,"cdc8bc","plain")
+	for y: float in [5.45,4.75,4.1]:
+		clip(R-.38,y,OUT,.036,"8f8a7d")
 	for i in 3:
-		pipe([Vector3(R-.20+i*.03,6.0,OUT+.03),Vector3(R-.19+i*.03,3.2,OUT+.03),Vector3(R-.20+i*.03,.6+i*.3,OUT+.03)],.010,["2d2b29","615b50","3a3835"][i],"steel",6)
+		pipe([Vector3(R-.17+i*.03,6.0,OUT+.03),Vector3(R-.16+i*.03,3.2,OUT+.03),Vector3(R-.17+i*.03,.6+i*.3,OUT+.03)],.010,["2d2b29","615b50","3a3835"][i],"steel",6)
+	# 셔터 어깨의 계량기
+	solid("steel",L+.60,2.18,OUT+.07,.20,.30,.14,"6f7376",.012)
+	patch("plain",Vector3(L+.55,2.16,OUT+.142),Vector3(.10,0,0),Vector3(0,.09,0),Color("aeb6b4"),.5)
+	pipe([Vector3(L+.60,2.32,OUT+.05),Vector3(L+.60,3.0,OUT+.03)],.011,"55595b","steel",6)
 	done("GreenHood_")
-	place_prop("ac_round",Vector3(R-.92,3.34,OUT+.30),0.,"e4e1d6")
-	for s: float in [-.30,.30]:
-		b(R-.92+s,3.28,OUT+.24,.04,.06,.46,IRON)
+	place_prop("ac_round",Vector3(10.10,3.20,OUT+.18),0.,"e4e1d6")
+	for s: float in [-.28,.28]:
+		b(10.10+s,3.16,OUT+.22,.04,.05,.46,IRON)
+		b(10.10+s,3.02,OUT+.02,.04,.30,.04,IRON)
 	close("GreenCooler_")
-	soil([["drip",5.7,5.8,OUT,1.0,1.8,.4],["drip",8.0,5.8,OUT,.8,.8,.35],["drip",R-.6,5.8,OUT,.8,2.2,.45],["drip",7.0,3.5,OUT,1.0,.5,.4],["drip",9.0,3.5,OUT,1.0,.5,.4],["rust",R-.92,3.2,OUT,.7,.6,.5]])
-	hem([["foot",L,5.72,.0,OUT,.45,.9],["foot",10.2,R,.0,OUT,.45,.9],["foot",5.8,10.1,.0,.10,.30,.6]])
+	soil([["drip",8.2,3.5,OUT,.7,.35,.4],["drip",R-.6,5.7,OUT,.6,1.6,.3],["rust",10.1,3.1,OUT,.7,.35,.5]])
+	hem([["foot",L,5.85,.0,OUT,.45,.9],["foot",5.9,10.4,.0,.075,.30,.6]])
 
-# 천을 씌운 차양. 옆 삼각은 새 천이라 밝고 위는 볕에 바랬다.
-func awning(x: float,y: float,w: float,out: float,drop: float,z: float) -> void:
-	var a := Vector3(x-w*.5,y,z+.02)
-	var c := Vector3(x+w*.5,y,z+.02)
-	var low := Vector3(0,-drop,out)
-	var n := Vector3(0,out,drop).normalized()
-	var steps := 8
-	for i in steps:
-		var t0 := float(i)/steps
-		var t1 := float(i+1)/steps
-		var p := a.lerp(c,t0)
-		var q := a.lerp(c,t1)
-		var hue := Color("6a6f45").lerp(Color("7d7550"),.5+.5*sin(i*2.3))
-		# 살 사이에서 천이 조금 처진다.
-		var sag0 := Vector3(0,-.018*absf(sin(t0*PI*4.)),0)
-		var sag1 := Vector3(0,-.018*absf(sin(t1*PI*4.)),0)
-		quad("cloth",[p+low+sag0,q+low+sag1,q,p],[n,n,n,n],[Vector2(t0*w,0),Vector2(t1*w,0),Vector2(t1*w,.8),Vector2(t0*w,.8)],hue)
-		quad("cloth",[p,q,q+low+sag1,p+low+sag0],[-n,-n,-n,-n],[Vector2(t0*w,.8),Vector2(t1*w,.8),Vector2(t1*w,0),Vector2(t0*w,0)],hue.darkened(.45))
-		# 앞에 늘어진 단
-		var hem_y := Vector3(0,-.13-.018*(i%2),.0)
-		quad("cloth",[p+low+hem_y,q+low+hem_y,q+low+sag1,p+low+sag0],[Vector3.BACK,Vector3.BACK,Vector3.BACK,Vector3.BACK],[Vector2(t0*w,0),Vector2(t1*w,0),Vector2(t1*w,.13),Vector2(t0*w,.13)],Color("2f8a4e"))
+# 창 안쪽의 마름모 철망
+func mesh_net(x0: float,x1: float,y0: float,y1: float,z: float) -> void:
+	var w := x1-x0
+	var h := y1-y0
 	for s: float in [-1.,1.]:
-		var p := a if s<0. else c
-		var foot := Vector3(p.x,y-drop-.02,z+.02)
-		var tri := [foot,p+low,p,p]
-		var back := [p+low,foot,p,p]
-		var side := Vector3(s,0,0)
-		var uv := [Vector2(0,0),Vector2(out,0),Vector2(0,drop),Vector2(0,drop)]
-		var other := [Vector2(out,0),Vector2(0,0),Vector2(0,drop),Vector2(0,drop)]
-		quad("cloth",tri if s>0. else back,[side,side,side,side],uv if s>0. else other,Color("2f9152"))
-		quad("cloth",back if s>0. else tri,[-side,-side,-side,-side],other if s>0. else uv,Color("2a7a47"))
-		solid("steel",p.x,y-drop,z+out*.5,.018,.018,out,"4a5a4c",.003)
-	solid("steel",x,y+.01,z+.03,w+.04,.030,.05,"4a5a4c",.004)
+		var c := -h*.6
+		while c<w+h*.6:
+			# x = c + 0.6 t (오른쪽으로 오르는 살). 창 안에 드는 도막만 남긴다.
+			var t0 := maxf(0.,-c/.6)
+			var t1 := minf(h,(w-c)/.6)
+			if t1-t0>.02:
+				var p := Vector2(c+.6*t0,t0)
+				var q := Vector2(c+.6*t1,t1)
+				if s<0.:
+					p.x = w-p.x
+					q.x = w-q.x
+				var m := (p+q)*.5
+				solid("steel",x0+m.x,y0+m.y,z+s*.002,.0045,p.distance_to(q),.004,"5d625b",.001,Basis(Vector3.BACK,-atan2(q.x-p.x,q.y-p.y)))
+			c += .040
+
+# 반달 모양 꽃 받침: 테 둘, 세로살, 마른 줄기 몇 가닥
+func flower_rail(x: float,y: float,z: float) -> void:
+	const WIDE := .37
+	const DEEP := .24
+	var spot := func(t: float,up: float) -> Vector3: return Vector3(x-cos(t)*WIDE,y+up,z+sin(t)*DEEP)
+	for up: float in [0.,.10,.20]:
+		var line := []
+		for i in 15:
+			line.append(spot.call(PI*i/14.,up))
+		pipe(line,.011 if up!=.10 else .007,"4f8f74","steel",7,.01)
+	for i in 13:
+		var t := PI*(i+.5)/13.
+		solid("steel",spot.call(t,0.).x,y+.10,spot.call(t,0.).z,.012,.20,.007,"4f8f74",.002,Basis(Vector3.UP,PI*.5-t))
+	for i in 12:
+		var a := PI*i/12.
+		var c := PI*(i+1)/12.
+		var o := Vector3(x,y,z)
+		quad("wood",[o,spot.call(c,0.),spot.call(a,0.),o],[Vector3.DOWN,Vector3.DOWN,Vector3.DOWN,Vector3.DOWN],[Vector2.ZERO,Vector2(c,.2),Vector2(a,.2),Vector2.ZERO],Color("4a6f5e"))
+		quad("wood",[o,spot.call(a,0.),spot.call(c,0.),o],[Vector3.UP,Vector3.UP,Vector3.UP,Vector3.UP],[Vector2.ZERO,Vector2(a,.2),Vector2(c,.2),Vector2.ZERO],Color("5b5a48"))
+	for i in 16:
+		var foot := Vector3(x+dice.randf_range(-.28,.28),y+.02,z+dice.randf_range(.04,.15))
+		var lean := Vector3(dice.randf_range(-.16,.16),dice.randf_range(.16,.34),dice.randf_range(-.02,.10))
+		pipe([foot,foot+lean*.55+Vector3(0,.03,0),foot+lean],.0035,["6d5f45","7c6c4c","59603f"][i%3],"plain",4,.03)
+
+# 박공처럼 꺾인 납작한 차양 띠. 접은 철판 넉 장이 겹치고 이음마다 녹이 가늘게 비친다. 밑에는 흰 간판을 끼웠다.
+func gable_band(mid: float,left: float,right: float,z: float) -> void:
+	const PEAK := 2.98
+	const HIGH := .41
+	for s: float in [-1.,1.]:
+		var end := left if s<0. else right
+		var low := 2.36 if s<0. else 2.46
+		var run := absf(mid-end)
+		var angle := atan2(PEAK-low,run)
+		var foot := func(t: float,up: float,out: float) -> Vector3: return Vector3(lerpf(mid,end,t),lerpf(PEAK,low,t)+up,z+out)
+		for k in 4:
+			var y0 := HIGH*k/4.
+			var y1 := HIGH*(k+1)/4.
+			var out := .19-k*.012
+			var hue := Color(["4f8a74","56907b","528c76","5b957f"][k])
+			for i in 14:
+				var a := i/14.
+				var c := (i+1)/14.
+				# 벽에서 보아 왼쪽 점이 먼저 오게 한다.
+				var l := c if s<0. else a
+				var r := a if s<0. else c
+				var ring := [foot.call(l,y0+.006,out),foot.call(r,y0+.006,out),foot.call(r,y1,out-.004),foot.call(l,y1,out-.004)]
+				quad("steel",ring,[Vector3.BACK,Vector3.BACK,Vector3.BACK,Vector3.BACK],ring.map(func(v: Vector3) -> Vector2: return Vector2(v.x,v.y)),hue,k*.23)
+				var seam := [foot.call(l,y0-.002,out-.010),foot.call(r,y0-.002,out-.010),foot.call(r,y0+.007,out-.001),foot.call(l,y0+.007,out-.001)]
+				quad("plain",seam,[Vector3.BACK,Vector3.BACK,Vector3.BACK,Vector3.BACK],ring.map(func(v: Vector3) -> Vector2: return Vector2(v.x,v.y)),Color("7d4a3c"))
+				# 윗면과 밑면
+				var top := [foot.call(l,HIGH,.15),foot.call(r,HIGH,.15),foot.call(r,HIGH+.03,0.),foot.call(l,HIGH+.03,0.)]
+				quad("steel",top,[Vector3.UP,Vector3.UP,Vector3.UP,Vector3.UP],top.map(func(v: Vector3) -> Vector2: return Vector2(v.x,v.z)),Color("66a68c"))
+				var under := [foot.call(l,.006,0.),foot.call(r,.006,0.),foot.call(r,.0,.19),foot.call(l,.0,.19)]
+				quad("wood",under,[Vector3.DOWN,Vector3.DOWN,Vector3.DOWN,Vector3.DOWN],under.map(func(v: Vector3) -> Vector2: return Vector2(v.x,v.z)),Color("6a2d24"))
+		solid("wood",(mid+end)*.5,(PEAK+low)*.5-.012,z+.165,Vector2(run,PEAK-low).length(),.022,.035,"74332a",.003,Basis(Vector3.BACK,-s*angle))
+		var tip: Vector3 = foot.call(1.,HIGH*.5,.092)
+		solid("steel",tip.x,tip.y,tip.z,.012,HIGH,.19,"457f69",.003)
+	# 간판: 위가 박공을 따라 꺾인 흰 상자
+	const A := 7.28
+	const B := 9.22
+	const LOW := 2.38
+	var front := z+.13
+	var ya := lerpf(PEAK,2.36,(mid-A)/(mid-left))-.03
+	var yb := lerpf(PEAK,2.46,(B-mid)/(right-mid))-.03
+	var body := [[A,ya,mid,PEAK-.03],[mid,PEAK-.03,B,yb]]
+	for part: Array in body:
+		var ring := [Vector3(part[0],LOW,front),Vector3(part[2],LOW,front),Vector3(part[2],part[3],front),Vector3(part[0],part[1],front)]
+		quad("plain",ring,[Vector3.BACK,Vector3.BACK,Vector3.BACK,Vector3.BACK],ring.map(func(v: Vector3) -> Vector2: return Vector2(v.x,v.y)),Color("cfc6c6"))
+	patch("plain",Vector3(A,LOW,z),Vector3(0,0,.13),Vector3(0,ya-LOW,0),Color("aaa5a0"),.3)
+	patch("plain",Vector3(B,LOW,front),Vector3(0,0,-.13),Vector3(0,yb-LOW,0),Color("aaa5a0"),.3)
+	patch("plain",Vector3(A,LOW,z),Vector3(B-A,0,0),Vector3(0,0,.13),Color("8d8984"),.4)
+	solid("steel",(A+B)*.5,LOW+.006,front+.004,B-A,.016,.012,"8d8a86",.003)
+	cut_letters("こまどり文具店",(A+B)*.5,2.565,front+.001,.235,.006,"a83336",.0,.016)
+
+# 천을 씌운 차양. 볕에 바랜 윗천은 얼룩덜룩한 갈색이고 옆 삼각만 새 초록 천이다.
+# w 너비, out 내민 길이, drop 앞단까지 내려온 높이, side 벽 쪽 옆천의 높이
+func awning(x: float,y: float,w: float,out: float,drop: float,side: float,z: float) -> void:
+	var steps := 10
+	var rows := 4
+	var at := func(t: float,v: float) -> Vector3:
+		# 살 사이에서 천이 조금 처진다.
+		var sag := .016*sin(v*PI)*(.6+.4*sin(t*PI*2.))
+		return Vector3(x+(t-.5)*w,y-drop*v-sag,z+.02+out*v-sag)
+	var n := Vector3(0,out,drop).normalized()
+	for i in steps:
+		for j in rows:
+			var t0 := float(i)/steps
+			var t1 := float(i+1)/steps
+			var v0 := float(j)/rows
+			var v1 := float(j+1)/rows
+			var hue := Color("7d6750").lerp(Color("67644f"),clampf(.5+.5*sin(i*1.7+j*2.9)*sin(i*.6),0.,1.)).darkened(.06*sin(j*2.1))
+			var ring := [at.call(t0,v1),at.call(t1,v1),at.call(t1,v0),at.call(t0,v0)]
+			var uv := [Vector2(t0*w,v1),Vector2(t1*w,v1),Vector2(t1*w,v0),Vector2(t0*w,v0)]
+			quad("cloth",ring,[n,n,n,n],uv,hue)
+			var back := ring.duplicate()
+			back.reverse()
+			uv.reverse()
+			quad("cloth",back,[-n,-n,-n,-n],uv,Color("5e5240"))
+	for s: float in [0.,1.]:
+		var top: Vector3 = at.call(s,0.)
+		var tip: Vector3 = at.call(s,1.)
+		var foot := Vector3(top.x,y-side,z+.02)
+		var way := Vector3(-1. if s==0. else 1.,0,0)
+		# 옆에서 보아 시계 반대: 오른쪽 면은 앞단, 벽 아래, 벽 위 차례
+		var ring := [tip,foot,top,top] if s==1. else [foot,tip,top,top]
+		var flat := func(v: Vector3) -> Vector2: return Vector2(v.z,v.y)
+		quad("cloth",ring,[way,way,way,way],ring.map(flat),Color("23913f"))
+		var other := [ring[1],ring[0],top,top]
+		quad("cloth",other,[-way,-way,-way,-way],other.map(flat),Color("1c7a35"))
+		for leg: Array in [[tip,foot],[top,tip]]:
+			pipe([leg[0],leg[1]],.007,"8f9a7d","steel",6)
+	pipe([at.call(0.,1.),at.call(1.,1.)],.008,"a39a80","steel",6)
+	solid("steel",x,y+.01,z+.03,w+.04,.030,.05,"5a5a48",.004)

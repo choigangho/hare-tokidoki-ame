@@ -1,4 +1,11 @@
 """오노미치 지도 전체 → 본편의 거리별 묶음. 맥에서 ~/hare-cache/py11/bin/python tools/world/bake.py"""
+import locale
+import os
+import subprocess
+import sys
+# 한국어 윈도우의 파이썬은 파일을 cp949 로 읽는다. 하위 작업까지 모두 UTF-8 로 읽도록 다시 켠다.
+if __name__ == '__main__' and locale.getpreferredencoding(False).lower().replace('-','') != 'utf8':
+    sys.exit(subprocess.call([sys.executable, *sys.argv], env=dict(os.environ, PYTHONUTF8='1')))
 from pathlib import Path
 from collections import defaultdict
 from itertools import chain
@@ -27,11 +34,8 @@ import west_loop
 import needle_lane
 import port_link
 import upper_bend
-import os
 import shutil
 import struct
-import subprocess
-import sys
 from tempfile import TemporaryDirectory
 
 import numpy as np
@@ -157,7 +161,8 @@ def generate_homes(tmp,env):
     base = tmp/'home'
 
     shutil.copytree(PLAN/'data', base/'data')
-    (tmp/'mesh').symlink_to(ROOT/'tools/mesh', target_is_directory=True)
+    # 윈도우는 관리자 권한 없이 폴더를 이어 붙이지 못하므로 복사한다.
+    shutil.copytree(ROOT/'tools/mesh', tmp/'mesh', ignore=shutil.ignore_patterns('__pycache__'))
     # 실제 문의 중심은 원래 지도상의 입구와 다르다. 집터와 지붕은 두고 길에 닿는 층만 맞춘다.
     pads = base/'data/pads.json'
     data = json.loads(pads.read_text())
@@ -227,8 +232,10 @@ def read(path, *, street=False, scatter=False):
                 pos,normals,uv,triangles = school_pass.cut(m['name'],shrine_yard.lower(m['name'],pos),normals,uv,triangles,shrine_yard.AREA)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,shrine_yard.EXIT_AREA)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],shrine_lane.lower(m['name'],pos),normals,uv,triangles,shrine_lane.AREA)
-                for area in (tea_lane.LOT.buffer(.13),tea_lane.STRIP,tea_lane.NORTH,gate_lane.AREA,hill_end.AREA):
+                for area in (tea_lane.LOT.buffer(.13),tea_lane.STRIP,tea_lane.NORTH,tea_lane.LANE,gate_lane.AREA,hill_end.AREA):
                     pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,area)
+                if m['name'].startswith(('W_','T_terrace')):
+                    pos,normals,uv,triangles = school_pass.trim_walls(pos,normals,uv,triangles,tea_lane.DOORSTEP)
                 # [구역 E01]
                 # [구역 E02]
                 # [구역 E06] 땅 낮추기와 자르기. 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
@@ -880,6 +887,7 @@ def build_glb(dest, groups):
     avenue_shops.trim(groups)
     avenue_corner.trim(groups)
     hill_terrace.trim(groups)
+    upper_lane.trim(groups)
     east_street.trim(groups)
     for (i,j,kind), parts in sorted(groups.items()):
         if kind not in slots:
