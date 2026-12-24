@@ -12,6 +12,8 @@ var contact_map: Vector4
 var signed_margin := false
 var surfaces: Dictionary = {}
 var cell_count := 0
+# 한 번 읽은 나무. 심는 곳마다 다시 읽으면 잎 그림과 모양이 그만큼 겹쳐 올라간다.
+var species_lods: Dictionary = {}
 var local_folder := ""
 
 func build() -> bool:
@@ -371,12 +373,11 @@ func plant_groups(trees: Array) -> void:
 				turn = -2.23
 				extent *= Vector3(.78,1.32,.78)
 		batches[key].append(Transform3D(Basis(Vector3.UP,turn).scaled(extent),p))
-	var cache: Dictionary = {}
 	for key: String in batches:
 		var species := key.get_slice("_",0)
-		if not cache.has(species):
-			cache[species] = tree_lods(species)
-		var variants: Array = cache[species]
+		if not species_lods.has(species):
+			species_lods[species] = tree_lods(species)
+		var variants: Array = species_lods[species]
 		for level in range(variants.size()):
 			var group := MultiMesh.new()
 			group.transform_format = MultiMesh.TRANSFORM_3D

@@ -40,6 +40,11 @@ def check(full):
                     problems.append(f'로컬 전용 재질과 대체 경로 확인 {rel} → {target}')
             elif not target.endswith('/') and '%' not in target and GAME / target not in paths:
                 problems.append(f'실행 묶음에 없는 경로 {rel} → {target}')
+    if full and not problems:
+        sys.path.insert(0, str(ROOT / 'tools/world'))
+        import occluder_key
+        if not occluder_key.fresh(GAME / 'generated'):
+            problems.append('가림 자료가 지금의 집·땅과 다름: python3 tools/world/occluders.py 실행 필요')
     return problems
 
 
