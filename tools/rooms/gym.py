@@ -531,6 +531,6 @@ def build(r,at):
     walls = [(-3.7,FRONT-.3,IN,FRONT),(-3.7,FRONT-.3,WEST,WIDE+.2),(-3.7,WIDE,LONG+.2,WIDE+.2),(IN,-.2,LONG+.2,0),(LONG,-.2,LONG+.2,WIDE+.2),
              (IN,-.2,0,ENTRY[0]),(IN,ENTRY[1],0,STORE[0]),(IN,s,0,WIDE),(WEST,SPLIT,IN,SPLIT+.12)]
     num = lambda rows: [[round(float(v),3) for v in w] for w in rows]
-    return lights,dict(kind='gym',top=EAVE,boxes=[[0,0,LONG,WIDE],[WEST,FRONT,IN,WIDE]],bulbs=[],
+    return lights,dict(kind='gym',probe=[[LONG*.5,1.7,WIDE*.5,EAVE]],top=EAVE,boxes=[[0,0,LONG,WIDE],[WEST,FRONT,IN,WIDE]],bulbs=[],
         rows=num([(NORTHS[0][0],4.085,3.64,6),(SOUTHS[0][0],4.014,3.56,6),(LOWS[0][0],2.75,2.05,9)]),glass=[SILL,HEAD,.10,2.45],hang=num([(3.1,6.367,4.9,8.65)])[0],
         floors=num(floors),walls=num(walls),switches=[],court=[LONG/2,WIDE/2,LONG/2-6.3],tube=[1.,.975,.90],safe=[1.,.10,.03],lamps='auto',closed=True)

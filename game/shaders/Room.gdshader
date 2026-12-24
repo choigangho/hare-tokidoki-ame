@@ -120,7 +120,8 @@ float bumps(vec2 uv,float px) {
 		return g*.0010*clamp(1.5-px*260.,0.,1.);
 	}
 	if(kind==4 || kind==7 || kind==16)
-		return fine(uv,px,.0055)*.10+fine(uv,px,.019)*.12+fine(uv+3.,px,.11)*.035;
+		// 칠한 문과 벽은 미장한 벽보다 매끈하다
+		return (fine(uv,px,.0055)*.10+fine(uv,px,.019)*.12+fine(uv+3.,px,.11)*.035)*(kind==7 ? .32 : .85);
 	if(kind==9 || kind==21)
 		return fine(uv*vec2(1.,3.),px,.0022)*.3+fine(uv,px,.045)*.10;
 	if(kind==10)

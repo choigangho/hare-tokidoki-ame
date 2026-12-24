@@ -113,6 +113,9 @@ vec3 arenalight(vec3 p,vec3 ray,float soft) {
 	vec3 seen = day*.05+tube*lit.x*.055*smoothstep(-.6,.5,ray.y);
 	if(p.x<-.02)
 		return seen;
+	// 무대, 벽, 천장은 미리 찍어 둔 모습으로, 창과 등은 아래에서 또렷하게 비춘다
+	vec3 whole = probed ? echo(0,vec3(0.),vec3(boxes[0].z,probe[0].w,boxes[0].w),p,ray,soft) : vec3(0.);
+	if(probed) seen *= .4;
 	bool south = ray.z>0.;
 	float reach = (south ? boxes[0].w-p.z : -p.z)/(abs(ray.z)<1e-4 ? 1e-4 : ray.z);
 	vec3 k = p+ray*reach;
@@ -134,7 +137,7 @@ vec3 arenalight(vec3 p,vec3 ray,float soft) {
 			seen += tube*lit.x*3.4*(1.-smoothstep(r*.35,r*1.2,length(q.xz-at)))*.05/(r*r+.01);
 		}
 	}
-	return seen;
+	return max(seen,whole);
 }
 
 // 방을 상자로 보고 비친 자리에 창이나 형광등이 있는지 센다. 화면 비침보다 싸고 끊기지 않는다.

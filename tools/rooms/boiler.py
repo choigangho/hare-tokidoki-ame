@@ -305,4 +305,4 @@ def build(r,at):
     walls = [(-.1,-.1,W+.1,0),(-.1,-.1,0,D+.1),(W,-.1,W+.1,D+.1),(-.1,D,W+.1,D+.1),
              (left-.02,LAND-.05,RUN[0]+.02,LAND,UP-.5,H),(left-.05,0,left,LAND,UP-.5,H),(RUN[0]-.02,LAND,RUN[0]+.02,z1-.05,.35,H),(RUN[0],LAND+.1,W,LAND+2.6,-1.,.4)]
     num = lambda rows: [[round(float(v),3) for v in w] for w in rows]
-    return lights,dict(kind='shop',flame=True,top=H,boxes=[[0,0,W,D],[0,999,0,999]],bulbs=[[2.05,2.60,2.55],[2.75,4.69,.50]],floors=num(floors),walls=num(walls),switches=[],tube=[1.,1.,1.],safe=[1.,.46,.15],lamps='on',closed=True)
+    return lights,dict(kind='shop',probe=[[W*.5,1.5,D*.5,H]],flame=True,top=H,boxes=[[0,0,W,D],[0,999,0,999]],bulbs=[[2.05,2.60,2.55],[2.75,4.69,.50]],floors=num(floors),walls=num(walls),switches=[],tube=[1.,1.,1.],safe=[1.,.46,.15],lamps='on',closed=True)
