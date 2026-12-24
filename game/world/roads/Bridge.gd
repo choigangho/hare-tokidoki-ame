@@ -253,6 +253,7 @@ func lamp() -> void:
 		var turn := lerpf(-1.1,PI*.5,i/14.)
 		egg.append(Vector2(maxf(cos(turn),.0)*(.225 if turn<0. else .218),4.55+sin(turn)*(.27 if turn<0. else .31)))
 	turned(egg,base,glow)
+	HareLamps.mark(self,base+Vector3.UP*4.57,Vector3(.43,.56,.43))
 	hoop(base+Vector3.UP*4.49,.34,.006,dark)
 	for i in 3:
 		hoop(base+Vector3.UP*(4.70+i*.028),.196-i*.014,.0025,dark)
@@ -406,11 +407,14 @@ func haunch() -> void:
 	for i in 17:
 		xs.append(length+lerpf(BEND,LAND_A,i/16.))
 	xs.append(length+LAND_B)
+	# 상판 옆면이 끝나고 계단 옆판이 시작하는 자리에 틈이 비치지 않게 바로 앞뒤를 끊는다.
+	xs.append_array([length+START-.002,length+START+.002])
+	xs.sort()
 	var last: Array = []
 	for x: float in xs:
 		var d := x-length
 		var low := lerpf(TOP-.85,MID-DEPTH,clampf((d-BEND)/(LAND_A-BEND),0.,1.))
-		var high := (TOP if d<START else step_height(x))-.40
+		var high := (TOP if d<START else step_height(x))-lerpf(.12,.40,smoothstep(.10,.45,absf(d-START)))
 		var ring := []
 		for side: float in [-1.,1.]:
 			var z := rim_at(x,side)+side*(.06-INSET) if d<START else (HEAD_MID+side*(HEAD_HALF+SKIRT-INSET))
@@ -434,7 +438,12 @@ func haunch() -> void:
 	# 강판 이음을 따라 번진 녹(N247 H225)
 	for d: float in [BEND+.04,LAND_A+.02]:
 		var y := (TOP-.85 if d<START else MID-DEPTH)-.012
-		piece(Vector3(length+d,y,HEAD_MID),Vector3(.030,.010,(HEAD_HALF+SKIRT-INSET)*2.-.5),"5a4636")
+		var near := HEAD_MID-HEAD_HALF-SKIRT+INSET
+		var far := HEAD_MID+HEAD_HALF+SKIRT-INSET
+		if d<START:
+			near = rim_at(length+d,-1.)-.01+.20
+			far = rim_at(length+d,1.)+.01-.20
+		piece(Vector3(length+d,y,(near+far)*.5),Vector3(.030,.010,absf(far-near)-.12),"5a4636")
 
 func facet(tool: SurfaceTool,p: Array,out: Vector3) -> void:
 	var normal: Vector3 = (p[2]-p[0]).cross(p[1]-p[0]).normalized()

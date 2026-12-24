@@ -24,12 +24,15 @@ const SHOOT := 9
 const ALL := 0xFFFFF
 var finish := HareFinish.new()
 var air := HareAir.new()
+var lamps := HareLamps.new()
 var sky_map: HareSkyMap
 var probes: Array[ReflectionProbe] = []
 var town: Node3D
 var shown := 0
 var waited := -1
 var stale := true
+# 화면 반사와 구석 그늘을 엔진이 해 주는 렌더러인지
+static var deep := RenderingServer.get_current_rendering_method()=="forward_plus"
 # 날씨가 정한 노출과 지금 눈이 익은 정도
 var exposure := 0.
 var used_to := 1.
@@ -64,13 +67,31 @@ func build(target: Node3D) -> void:
 		probe.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
 		add_child(probe)
 		probes.append(probe)
+	if deep:
+		depth(true)
 	var count := finish.apply(target)
 	print("[look] 재질 ",count,"곳을 공통 마감 ",finish.coated.size(),"종으로 바꿈")
 	add_child(air)
 	air.build(target,finish)
+	add_child(lamps)
+	lamps.build(target)
 	shelter()
 	if "--no-sky-map" not in OS.get_cmdline_user_args():
 		daylight()
+
+## 고인 물에 난간과 건물이 비치고, 구석은 푸른 막(wide_shade) 대신 제 색을 지닌 채 어두워진다. Mobile 에는 없는 기능이다.
+## 바닥은 비가 그친 뒤에도 서서히 마르고, 도중에 켜고 끄면 셰이더를 다시 번역하느라 멈추므로 늘 켜 둔다.
+func depth(on: bool) -> void:
+	var env: Environment = town.camera.environment
+	env.ssr_enabled = on
+	env.ssr_max_steps = 256
+	env.ssr_depth_tolerance = 1.
+	env.ssr_fade_in = 0.
+	env.ssr_fade_out = 1.
+	env.ssao_enabled = on
+	env.ssao_radius = 2.5
+	env.ssao_intensity = 3.
+	env.ssao_power = 1.5
 
 func daylight() -> void:
 	sky_map = HareSkyMap.new()
@@ -145,5 +166,7 @@ func follow(s: Dictionary) -> void:
 
 func leave() -> void:
 	air.leave()
+	if deep:
+		depth(false)
 	finish.undo()
 	queue_free()
