@@ -1143,9 +1143,9 @@ func check_roof_lane() -> void:
 			return
 	for path: PackedVector3Array in [
 			PackedVector3Array([Vector3(175.65,0,-186.12),Vector3(174.42,0,-186.22),
-				Vector3(172.23,0,-186.30),Vector3(171.79,0,-186.29),
-				Vector3(171.59,0,-186.92),Vector3(171.41,0,-187.92),
-				Vector3(170.99,0,-188.92),Vector3(170.44,0,-189.845),Vector3(169.55,0,-190.54),
+				Vector3(172.23,0,-186.61),Vector3(171.85,0,-186.55),
+				Vector3(171.54,0,-186.96),Vector3(171.23,0,-187.91),
+				Vector3(170.99,0,-188.92),Vector3(170.35,0,-189.76),Vector3(169.48,0,-190.395),
 				Vector3(168.18,0,-191.01)]),
 			PackedVector3Array([Vector3(175.65,0,-182.65),Vector3(172.48,0,-182.65)])]:
 		follow_three_lines(path,.12)
@@ -1190,15 +1190,15 @@ func check_roof_lane() -> void:
 			failed = true
 			return
 	# LN114의 굽이 안쪽에서 옛 기단이나 아래 길로 발이 빠지지 않는다.
-	for step: Vector3 in [Vector3(168.896,33.151,-190.781),Vector3(170.329,31.952,-189.932),
-			Vector3(171.032,30.954,-188.796),Vector3(171.493,29.755,-187.515),
-			Vector3(171.593,29.356,-186.918),Vector3(171.675,29.156,-186.595),Vector3(171.86,28.956,-186.254)]:
+	for step: Vector3 in [Vector3(168.868,33.151,-190.726),Vector3(170.241,31.952,-189.839),
+			Vector3(171.013,30.954,-188.816),Vector3(171.328,29.755,-187.534),
+			Vector3(171.487,29.356,-187.082),Vector3(171.582,29.156,-186.848),Vector3(171.86,28.956,-186.54)]:
 		var level := walker.height_at(Vector2(step.x,step.z))
 		if not is_finite(level) or absf(level-step.y)>.065:
 			push_error("[town] 학교 굽은 계단 발 높이 %s / %s" % [step,level])
 			failed = true
 			return
-	for rail: Vector3 in [Vector3(170.024,31.952,-189.533),Vector3(170.856,31.952,-190.157)]:
+	for rail: Vector3 in [Vector3(169.923,31.952,-189.425),Vector3(170.777,31.952,-190.095)]:
 		if not walker.hill.blocked(Vector2(rail.x,rail.z),rail.y):
 			push_error("[town] 학교 굽은 계단 난간 누락 "+str(rail))
 			failed = true
@@ -1221,7 +1221,7 @@ func check_roof_lane() -> void:
 		return
 	# N067 제본소 뒤의 새 손잡이와 맞은편 석축 사이로 세 줄을 왕복한다.
 	follow_three_lines(PackedVector3Array([Vector3(164.25,0,-190.22),Vector3(166,0,-191),
-		Vector3(167.85,0,-191.74),Vector3(168.18,0,-191.01),Vector3(169.55,0,-190.54)]),.12)
+		Vector3(167.85,0,-191.74),Vector3(168.18,0,-191.01),Vector3(169.48,0,-190.395)]),.12)
 	if failed:
 		return
 	for p: Vector3 in [Vector3(164.45,35.87,-189.64),Vector3(167.03,34.35,-191.01),
@@ -1255,7 +1255,7 @@ func check_roof_lane() -> void:
 		 [155.69,167.54],[157.87,169.60],[160.05,171.66],[162.13,173.82],[167.61,180.63]]
 	lower.reverse()
 	var road: Array = [[164.25,190.22],[166,191],[167.85,191.74],[168.18,191.01],
-		[169.55,190.54],[170.44,189.845],[170.99,188.92],[171.41,187.92],[171.68,186.31],[172.23,186.30],[174.42,186.22],[175.58,186.12],[175.43,182.65],
+		[169.48,190.395],[170.35,189.76],[170.99,188.92],[171.23,187.91],[171.54,186.96],[171.85,186.55],[172.23,186.61],[174.42,186.22],[175.58,186.12],[175.43,182.65],
 		[172.35,182.66],[170.65,182.42]]
 	var loop := upper + road + lower + [upper[0]]
 	var path := PackedVector3Array()
