@@ -6935,7 +6935,8 @@ func check_hill() -> void:
 				if next[0].distance_to(rail[-1])<.01 and next[-1].distance_to(Vector3(159.85,41.37,-203.44))<.12:
 					rail = rail+next.slice(1)
 					break
-			sea_connected = rail.size()==62 and rail[-1].distance_to(Vector3(159.85,41.37,-203.44))<.12
+			# 긴 참 옆에서는 경계점이 가운데 하나 더 들어간다.
+			sea_connected = rail.size()==63 and rail[-1].distance_to(Vector3(159.85,41.37,-203.44))<.12
 			for j in range(rail.size()):
 				var dir := rail[mini(j+1,rail.size()-1)]-rail[maxi(j-1,0)]
 				var p := rail[j]

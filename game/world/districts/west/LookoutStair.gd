@@ -185,7 +185,12 @@ func rock_face(lips: Array) -> void:
 	var foot := []
 	for q: Array in [[158.80,208.25,40.95],[158.52,207.62,40.95],[158.2,207.08,40.97],[157.6,206.58,41.15],[157.,206.24,41.65],[156.,206.04,42.15],[155.,205.97,42.7],[154.,205.70,43.1],[153.,205.37,43.45],
 			[152.,205.10,43.85],[150.5,204.90,44.55],[149.,204.78,45.2],[148.,204.62,45.65],[147.,204.27,46.1],[146.,203.89,46.4],[145.,203.52,46.75],[144.,203.12,47.1]]:
-		foot.append(Vector3(q[0],float(q[2])-.12,-float(q[1])))
+		# 참이 길어진 만큼 낮아진 단 옆에서도 바위 밑이 뜨지 않게 한다.
+		var low := float(q[2])
+		for lip: Array in lips:
+			if absf(maxf(lip[0],lip[3])-float(q[0]))<.4:
+				low = minf(low,float(lip[2])-.1)
+		foot.append(Vector3(q[0],low-.12,-float(q[1])))
 	var tall := func(u: float) -> float: return lerpf(2.0,2.85,smoothstep(0.,.16,u))*(1.+.10*sin(u*21.))-.5*smoothstep(.6,1.,u)
 	var inward := func(u: float) -> Vector3:
 		var way := along_line(foot,minf(1.,u+.02))-along_line(foot,maxf(0.,u-.02))
@@ -207,7 +212,7 @@ func rock_face(lips: Array) -> void:
 		edge.append(Vector3(lip[end-1],lip[2]+.07,-float(lip[end])-inset(lip[end-1])+.03))
 	crag("LookoutSlab",100,22,func(u: float,v: float) -> Vector3:
 		var p := along_line(edge,u)
-		return p+Vector3(-.12*v,-.10*v-1.75*pow(v,1.7),2.6*v),
+		return p+Vector3(-.12*v,swell(p.x,v)-.10*v-1.75*pow(v,1.7),2.6*v),
 		func(_u: float,v: float) -> Vector3: return Vector3(0,.75,.45)*smoothstep(0.,.16,v),6080,STONE*1.05,.85)
 	# 바위 위에서 쏟아지는 잎과 그 뒤로 빽빽한 숲
 	for i in 64:
@@ -223,8 +228,12 @@ func rock_face(lips: Array) -> void:
 	for i in 26:
 		var u := dice.randf()
 		var v := dice.randf_range(.25,1.)
-		var p := along_line(edge,u)+Vector3(0,.02-.10*v-1.75*pow(v,1.7),2.6*v)
+		var p := along_line(edge,u)+Vector3(0,.02+swell(along_line(edge,u).x,v)-.10*v-1.75*pow(v,1.7),2.6*v)
 		leaf_mass(p,Vector3(.24,.10,.20),12,FERN,.25,.5)
+
+# 긴 참 옆에서는 바위가 바닥보다 높이 솟는다. 구운 비탈의 풀밭도 그 밑에 묻힌다.
+static func swell(x: float,v: float) -> float:
+	return .78*smoothstep(150.5,154.2,x)*(1.-smoothstep(157.2,158.9,x))*smoothstep(.02,.24,v)*(1.-.35*smoothstep(.6,1.,v))
 
 # 바위벽과 흙길 위 비탈을 덮은 늘푸른 숲. 겹겹이 뭉친 잎으로 풀밭과 하늘이 새지 않게 한다.
 # 비탈 높이는 구운 땅에서 6 m 간격으로 읽어 옮겼고, 나무 자리와 키는 추정이다.
