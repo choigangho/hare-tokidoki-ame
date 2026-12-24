@@ -473,6 +473,69 @@ func sage(look: int) -> void:
 			var size: float = luck.randf_range(.011,.017)*(1.15-y*.5)*[1.,1.4,2.4][tier]
 			blade(at+way*.004,way,(Vector3.UP+way*.3).normalized(),size,size*.75,.2,.2,Vector2(5,luck.randf()),paint("7d5a92").lerp(paint("c39ac4"),luck.randf()),1)
 
+## 텃밭에서 막대에 묶어 키운 국화. N034·N035. 0 노란 꽃, 1 흰 꽃이 꼭대기에 뭉친 것, 2 자줏빛 꽃을 인 키 큰 것,
+## 3 낮은 연분홍, 4 낮은 주황, 5 아직 봉오리인 초록 포기.
+func garden(look: int) -> void:
+	# [줄기 수, 높이, 밑 반지름, 위 반지름, 꽃이 시작하는 높이, 줄기마다 꽃, 꽃 크기, 짙은 빛, 옅은 빛]
+	var row: Array = [
+		[17,.98,.10,.25,.40,8,.038,"c39a10","ead041"],
+		[13,.92,.07,.21,.86,8,.038,"bfc0b4","dcdbd2"],
+		[15,1.05,.08,.15,.90,4,.026,"6e2048","a34a78"],
+		[24,.36,.12,.27,.55,2,.024,"b07684","dcb9bf"],
+		[20,.30,.12,.25,.60,1,.024,"b8680f","dda136"],
+		[13,1.22,.08,.18,.84,7,.011,"7f8f4a","b3b873"]][look%6]
+	var tall: float = row[1]
+	var stems: int = row[0]
+	for v in stems:
+		var turn := v*2.39996+look
+		var share := sqrt((v+.5)/stems)
+		var way := Vector3(cos(turn),0,sin(turn))
+		var high: float = tall*luck.randf_range(.80,1.04)*(1.-.14*share)
+		var foot := way*(row[2] as float)*share
+		# 허리께를 끈으로 묶어 가운데가 잘록하다.
+		var waist := way*(row[2] as float)*share*.9+Vector3(0,high*.45,0)
+		var tip := way*(row[3] as float)*share*luck.randf_range(.85,1.15)+Vector3(luck.randf_range(-.03,.03),high,luck.randf_range(-.03,.03))
+		var line := smooth_line([foot,waist,tip],[6,4,2][tier])
+		if tier<2:
+			stalk(line,.0040,.0022,paint("6b7440"),4)
+		var last := line.size()-1
+		var many: int = maxi(3,int([46,26,9][tier]*sqrt(tall)))
+		for n in many:
+			var y := luck.randf_range(.06,1.)
+			var k := y*last
+			var at: Vector3 = (line[int(k)] as Vector3).lerp(line[mini(int(k)+1,last)],k-int(k))
+			var spin := luck.randf()*TAU
+			var out := (Vector3(cos(spin),luck.randf_range(-.35,.45),sin(spin))+way*share*.6).normalized()
+			var size: float = luck.randf_range(.75,1.2)*[1.,1.25,2.0][tier]
+			# 아래 잎은 말라 누렇게 처진다.
+			var tone := paint(["3f5f33","4c6f3b","365329"][luck.randi()%3]).lerp(paint("8a7a48"),.55*smoothstep(.35,.05,y))
+			blade(at,out,(Vector3.UP+out*.2).normalized(),.058*size,.036*size,.45,.2,Vector2(1,luck.randf()),tone,[3,2,1][tier])
+		for f in int(row[5]):
+			var y := lerpf(row[4],1.,luck.randf() if f else 1.)
+			var k := y*last
+			var hold: Vector3 = (line[int(k)] as Vector3).lerp(line[mini(int(k)+1,last)],k-int(k))
+			var spin := luck.randf()*TAU
+			var out := (Vector3(cos(spin),0,sin(spin))+way*share).normalized()
+			var at := hold+out*luck.randf_range(.02,.06)+Vector3(0,luck.randf_range(.0,.05),0)
+			var face := (out*luck.randf_range(.2,.9)+Vector3(0,luck.randf_range(.45,1.),0)).normalized()
+			var size: float = row[6]*luck.randf_range(.8,1.1)
+			var low := paint(row[7])
+			var pale := paint(row[8])
+			if tier<2:
+				stalk([hold,at],.0016,.0014,paint("6b7440"),3)
+			if tier==0:
+				# 꽃잎이 여러 겹이라 가운데가 봉긋하다.
+				rosette(at,face,[[13,size,.95],[11,size*.80,.70],[8,size*.58,.42]],.36,low,pale)
+			elif tier==1:
+				rosette(at,face,[[9,size*1.05,.92],[6,size*.70,.5]],.62,low,pale)
+			else:
+				rosette(at,face,[[5,size*1.5,.85]],1.,low,pale)
+	if tall>.6:
+		for v in 3:
+			var turn := v*TAU/3.+.4
+			var at := Vector3(cos(turn),0,sin(turn))*(row[2] as float)*.8
+			stalk([at,at+Vector3(0,tall*[1.12,1.02,.94][v],0)],.0055,.0055,paint("3c7a4c"),4)
+
 func bead(at: Vector3,up: Vector3,r: float,tone: Color) -> void:
 	var a := up.cross(Vector3(.3,.2,.9)).normalized()
 	for i in 4:
