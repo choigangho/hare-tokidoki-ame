@@ -21,7 +21,7 @@ const DAY := {
 	"stars":0.,"night":Color(0,0,0),"town_glow":Color(0,0,0),"moon":0.,
 	"mist":0.,"mist_tint":Color(.80,.84,.86),"earth":Color(.30,.265,.215),
 	# 낮은 곳에 깔린 안개(shaders/Contact.gdshader), 창 불빛, 밝은 데의 번짐
-	"haze":0.,"haze_tint":Color("c6d6e2"),"haze_most":.6,"haze_reach":38.,"beams":1.,"lamp":0.,"bloom":.5,"bloom_from":1.05,
+	"haze":0.,"haze_tint":Color("c6d6e2"),"haze_most":.6,"haze_dusk":0.,"haze_reach":38.,"beams":1.,"lamp":0.,"bloom":.5,"bloom_from":1.05,
 	# 천창의 밝기, 윤나는 바닥에 비친 하늘, 둘의 빛깔, 가게 안의 불, 발자국에 젖은 바닥
 	"roof":.98,"pane":1.25,"pane_tint":Color("f1f4ee"),"shop":.55,"tracked":0.,"lit_glow":.25,
 	# 구름이 두꺼워 햇빛의 그늘이 사라지는 몫, 시각에 따라 비구름이 어두워지는 빛깔
@@ -62,7 +62,7 @@ const RAINY := [2,5,6]
 const RAIN_TINT := Color(.77,.80,.83)
 const CURTAIN_TINT := Color(.70,.75,.79)
 # 번개가 치는 날씨와 사이 시간(초). 태풍은 비구름 띠가 지날 때만 드물게 친다.
-const BOLTS := {5:[16.,48.],6:[70.,170.]}
+const BOLTS := {5:[16.,48.],6:[35.,90.]}
 # 셰이더에 그대로 넘기는 값
 const PAINT := ["low_sun","low_light","sun_tint","sun_disc","overcast","gloom","relief","rift","rift_tint","scud","scud_tint","shred","cover","tall","cloud_sun","cloud_shade","veil_tint","stars","night","town_glow","moon","mist","mist_tint","earth"]
 
@@ -196,12 +196,19 @@ static func dimmed(tint: Color,part: float) -> Color:
 	return (tint.srgb_to_linear()*part).linear_to_srgb()
 
 static func flicker(t: float) -> float:
-	return .6*exp(-t*16.)+(exp(-(t-.34)*7.) if t>.34 else 0.)
+	return .7*exp(-t*11.)+(exp(-(t-.34)*5.5) if t>.34 else 0.)
 
 func flash(bright: float) -> void:
 	var env: Environment = town.camera.environment
 	(env.sky.sky_material as ShaderMaterial).set_shader_parameter("bolt",bright)
-	env.ambient_light_energy = state.sky_power*(1.+.55*bright)
+	env.ambient_light_energy = state.sky_power*(1.+1.5*bright)
+	# 빗줄기의 장막과 안개도 함께 환해져야 그 뒤에 묻히지 않는다. 밤에는 눈이 어둠에 익어 더 크게 느껴진다.
+	var film: ShaderMaterial = town.contact_material
+	if film and town.fresh_look:
+		var lit := 1.+.75*bright
+		var day := clampf(state.roof/.35,.06,1.)
+		film.set_shader_parameter("haze_tint",dimmed(state.haze_tint,lit))
+		film.set_shader_parameter("curtain_tint",dimmed(CURTAIN_TINT,day*lit))
 
 ## 어두워 불을 켜는 시각에는 실내도 밤이나 새벽의 빛을 쓴다.
 func indoors() -> int:
@@ -255,7 +262,10 @@ func row(i: int) -> Dictionary:
 			# 보통 비까지는 멀리 있는 초록이 보이고, 세찬 비에서만 뿌옇게 막힌다.
 			var thick := pour*smoothstep(.3,.7,pour)
 			out.haze = lerpf(.26,.92,thick)
-			out.haze_tint = (out.haze_tint as Color).lerp(Color("b2b8ba"),thick)
+			# 센 비의 안개는 지평선 쪽 비구름과 같은 빛깔이다. gloom 과 rift_tint 는 선형 값이다.
+			var low: Color = (out.gloom as Color).lerp(out.rift_tint,.6*out.rift)
+			out.haze_tint = (out.haze_tint as Color).lerp((low*.92).linear_to_srgb(),thick)
+			out.haze_dusk = .42*thick
 			out.haze_most = lerpf(.6,.9,thick)
 			out.haze_reach = lerpf(42.,20.,thick)
 	if not town.fresh_look:
@@ -379,6 +389,7 @@ func apply() -> void:
 		film.set_shader_parameter("haze_tint",s.haze_tint)
 		film.set_shader_parameter("haze_most",s.haze_most)
 		film.set_shader_parameter("haze_reach",s.haze_reach)
+		film.set_shader_parameter("haze_dusk",s.haze_dusk)
 		film.set_shader_parameter("beams",moods.haze and town.fresh_look!=null and s.beams>.5)
 	if not town.fresh_look:
 		lamp = -1.
@@ -396,6 +407,8 @@ func apply() -> void:
 	if film:
 		film.set_shader_parameter("curtain_tint",dimmed(CURTAIN_TINT,day))
 	env.tonemap_exposure = s.exposure*town.fresh_look.used_to
+	if bolt>=0.:
+		flash(bolt_power*flicker(bolt))
 	var bright: float = s.lamp if moods.lamps else 0.
 	if absf(bright-lamp)>.01:
 		lamp = bright

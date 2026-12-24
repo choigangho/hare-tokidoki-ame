@@ -206,8 +206,8 @@ void sky() {
 			float off = 1.-dot(EYEDIR,bolt_at);
 			float seen = textureLod(summer_clouds,cloud_at(POSITION,EYEDIR)*1.7+.13,2.5+4.*(1.-smoothstep(.03,.38,h))).r;
 			// 밤에는 눈이 어둠에 익어 있으니 약하게 넣는다.
-			float dim = mix(.13,.62,smoothstep(.0,.16,gloom.g));
-			cover_tone += vec3(.62,.70,.88)*bolt*dim*(.10+.95*exp(-off*7.)*smoothstep(.76,.36,seen)+.30*exp(-off*26.));
+			float dim = mix(.16,1.15,smoothstep(.0,.16,gloom.g));
+			cover_tone += vec3(.62,.70,.88)*bolt*dim*(.28+.95*exp(-off*7.)*smoothstep(.76,.36,seen)+.30*exp(-off*26.));
 		}
 		air = mix(air,cover_tone,overcast);
 		if (!wide && scud>0. && h>.01) {
