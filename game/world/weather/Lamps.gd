@@ -11,6 +11,8 @@ const WARM := Color(1.,.74,.44)
 # 모바일 렌더러는 물건 하나를 조명 여덟 개까지만 비춘다. 가게의 등 몫을 남긴다.
 const POOL := 6
 const REACH := 42.
+# 가로등에 견준 현관 등의 세기
+const PORCH := .28
 # 보안등을 새로 달 때 이미 있는 등과 띄우는 거리(m)
 const APART := 14.
 var town: Node3D
@@ -27,8 +29,16 @@ var lit := 0.
 
 ## 코드로 빚은 가로등의 등을 적어 둔다. at 은 parent 기준 등의 가운데, size 는 등의 크기(m)다.
 static func mark(parent: Node3D,at: Vector3,size: Vector3,cool := false) -> void:
+	place(parent,Transform3D(Basis.IDENTITY,at),size,cool,1.)
+
+## 집 현관의 작은 등. 문 앞 몇 걸음만 비춘다. at 의 축은 등갓의 방향이다.
+static func porch(parent: Node3D,at: Transform3D,size: Vector3) -> void:
+	place(parent,at,size,false,PORCH)
+
+static func place(parent: Node3D,at: Transform3D,size: Vector3,cool: bool,power: float) -> void:
 	var spot := Marker3D.new()
-	spot.position = at
+	spot.transform = at
+	spot.set_meta("power",power)
 	spot.set_meta("size",size)
 	spot.set_meta("cool",cool)
 	spot.add_to_group(GROUP)
@@ -38,7 +48,7 @@ func build(target: Node3D) -> void:
 	town = target
 	for node: Marker3D in town.get_tree().get_nodes_in_group(GROUP):
 		if town.is_ancestor_of(node):
-			spots.append({"at":node.global_transform,"size":node.get_meta("size"),"cool":node.get_meta("cool")})
+			spots.append({"at":node.global_transform,"size":node.get_meta("size"),"cool":node.get_meta("cool"),"power":node.get_meta("power")})
 	var known := {}
 	for key: String in HEADS:
 		if HareStreetProps.meshes.has(key):
@@ -49,7 +59,7 @@ func build(target: Node3D) -> void:
 		var box: AABB = known[node.multimesh.mesh]
 		for i in node.multimesh.instance_count:
 			var place := node.global_transform*node.multimesh.get_instance_transform(i)
-			spots.append({"at":place*Transform3D(Basis.IDENTITY,box.get_center()),"size":box.size,"cool":box.size.x<.4 and node.multimesh.mesh!=HareStreetProps.meshes.get("lamp_hook")})
+			spots.append({"at":place*Transform3D(Basis.IDENTITY,box.get_center()),"size":box.size,"cool":box.size.x<.4 and node.multimesh.mesh!=HareStreetProps.meshes.get("lamp_hook"),"power":1.})
 	add_to_poles()
 	for cool: bool in [false,true]:
 		var mine := spots.filter(func(s: Dictionary) -> bool: return s.cool==cool)
@@ -97,11 +107,11 @@ func add_to_poles() -> void:
 	var lens := head(shape,"lens")
 	var places: Array[Transform3D] = []
 	for foot in pole_feet():
-		if spots.any(func(s: Dictionary) -> bool: return Vector2(s.at.origin.x-foot.x,s.at.origin.z-foot.z).length()<APART):
+		if spots.any(func(s: Dictionary) -> bool: return s.power==1. and Vector2(s.at.origin.x-foot.x,s.at.origin.z-foot.z).length()<APART):
 			continue
 		var place := Transform3D(Basis(Vector3.UP,open_side(foot)),foot)
 		places.append(place)
-		spots.append({"at":place*Transform3D(Basis.IDENTITY,lens.get_center()),"size":lens.size,"cool":true})
+		spots.append({"at":place*Transform3D(Basis.IDENTITY,lens.get_center()),"size":lens.size,"cool":true,"power":1.})
 	if places.is_empty():
 		return
 	var many := MultiMesh.new()
@@ -163,7 +173,7 @@ func glass(mine: Array,tint: Color) -> void:
 	many.instance_count = mine.size()
 	for i in mine.size():
 		var place: Transform3D = mine[i].at
-		many.set_instance_transform(i,place*Transform3D(Basis.from_scale(mine[i].size*1.12),Vector3.ZERO))
+		many.set_instance_transform(i,place*Transform3D(Basis.from_scale(mine[i].size*(1.12 if mine[i].power==1. else 1.3)),Vector3.ZERO))
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = many
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -220,4 +230,5 @@ func pick() -> void:
 		var under: Vector3 = spot.at.origin-Vector3.UP*(spot.size.y*.5+.04)
 		light.global_position = under
 		light.light_color = COOL if spot.cool else WARM
-		light.light_energy = lit*(13. if spot.cool else 9.)*(1.-smoothstep(edge*.82,edge,eye.distance_to(spot.at.origin)))
+		light.spot_range = 17. if spot.power==1. else 9.
+		light.light_energy = lit*spot.power*(13. if spot.cool else 9.)*(1.-smoothstep(edge*.82,edge,eye.distance_to(spot.at.origin)))

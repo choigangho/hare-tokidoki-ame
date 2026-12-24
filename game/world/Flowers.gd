@@ -58,6 +58,8 @@ static func shape(kind: String,look: int,step: int) -> ArrayMesh:
 			coat = ShaderMaterial.new()
 			coat.shader = preload("res://shaders/Flower.gdshader")
 		maker.tool.set_material(coat)
+		# 똑같은 꼭짓점을 나눠 써 그래픽 메모리를 아낀다.
+		maker.tool.index()
 		made[ticket] = maker.tool.commit()
 	return made[ticket]
 
@@ -246,7 +248,7 @@ func peach(look: int) -> void:
 
 ## 축대 돌 틈에 뿌리를 두고 앞(+z)으로 늘어지는 소국. N081 찻집 골목. 원점은 뿌리, 너비 1.1m, 늘어짐 .75m.
 func mum(look: int) -> void:
-	var white: Array = [["e6e3d2","f6f4ea"],["8e5c86","bd93b4"],["d9b9bd","efdcdc"],["d9c98a","f1e8c2"]][look%4]
+	var white: Array = [["cfccbd","e6e3d8"],["8e5c86","bd93b4"],["d9b9bd","efdcdc"],["d9c98a","f1e8c2"]][look%4]
 	for v in 44:
 		var x := luck.randf_range(-.46,.46)
 		var foot := Vector3(x*.55,luck.randf_range(-.10,.10),0.)
@@ -259,19 +261,21 @@ func mum(look: int) -> void:
 		if tier<2:
 			stalk(line,.0030,.0016,paint("5f7a45"),3)
 		for k in range(1,line.size()):
-			for n in ([5,4,2][tier]):
-				var at: Vector3 = (line[k] as Vector3).lerp(line[k-1],luck.randf())
+			for n in ([9,6,3][tier]):
+				var at: Vector3 = (line[k] as Vector3).lerp(line[k-1],luck.randf())+Vector3(luck.randf_range(-.05,.05),luck.randf_range(-.03,.03),luck.randf_range(-.02,.02))
 				var turn := luck.randf()*TAU
 				var out := Vector3(cos(turn),luck.randf_range(-.3,.4),absf(sin(turn))*.8+.2).normalized()
 				var size: float = luck.randf_range(.8,1.2)*[1.,1.15,1.7][tier]
-				blade(at,out,(Vector3.UP+Vector3(0,0,.6)).normalized(),.050*size,.030*size,.4,.2,Vector2(1,luck.randf()),paint(["3f6432","4d763c","36572c"][luck.randi()%3]),[3,2,1][tier])
+				blade(at,out,(Vector3.UP+Vector3(0,0,.6)).normalized(),.036*size,.026*size,.4,.2,Vector2(1,luck.randf()),paint(["32552f","3e6539","2a4829"][luck.randi()%3]),[3,2,1][tier])
 		# 가지 끝에 여러 송이가 모여 핀다.
 		if fall>.50 and v%2:
 			continue
-		for f in ([13,11,7][tier]):
-			var at := tip.lerp(top,luck.randf()*.70)+Vector3(luck.randf_range(-.075,.075),luck.randf_range(-.03,.065),luck.randf_range(.0,.05))
+		# 흰 꽃은 잎 사이에 흩어져 피고, 크림빛은 한 덩어리로 빽빽하다.
+		var most: int = [7,6,4][tier] if look%4==0 else [15,12,7][tier]
+		for f in most:
+			var at := tip.lerp(top,luck.randf()*(1. if look%4==0 else .70))+Vector3(luck.randf_range(-.075,.075),luck.randf_range(-.03,.065),luck.randf_range(.0,.05))
 			var face := Vector3(luck.randf_range(-.5,.5),luck.randf_range(.25,.9),luck.randf_range(.5,1.)).normalized()
-			var size: float = luck.randf_range(.019,.025)*[1.,1.1,1.6][tier]
+			var size: float = luck.randf_range(.014,.020)*[1.,1.15,1.7][tier]
 			rosette(at,face,[[12,size,.95],[7,size*.68,.72]] if tier==0 else ([[8,size,.92]] if tier==1 else [[5,size,.9]]),.42 if tier==0 else (.72 if tier==1 else 1.),paint(white[0]),paint(white[1]))
 			if tier<2:
 				bead(at+face*.002,face,.0042,paint("d8a92c"))
@@ -415,6 +419,59 @@ func camellia(look: int) -> void:
 		rosette(at,face,[[7,size,.88],[5,size*.78,.66]] if tier==0 else [[6,size,.85]],.80 if tier==0 else 1.,paint("b3164f"),paint("e0588c"))
 		if tier<2:
 			bead(at+face*.006,face,.0065,paint("e2b63e"))
+
+## 석축 틈에서 나와 돌을 덮은 잔잎 덩굴. N091. 원점은 가운데, 벽은 -z, 너비와 높이 1m, 두께 .2m.
+func creeper(look: int) -> void:
+	var many: int = [2300,1050,380][tier]
+	for i in many:
+		var turn := i*2.39996+look
+		var r := sqrt((i+.5)/many)
+		var rag := 1.+.22*sin(turn*4.+look*2.)+.16*sin(turn*7.+look)+.10*luck.randf_range(-1.,1.)
+		# 아래로 갈수록 좁게 늘어지고 위 가장자리는 성기다.
+		var x := cos(turn)*r*.5*rag
+		var y := sin(turn)*r*.5*rag
+		x *= 1.-.30*maxf(0.,-y*2.)
+		var puff := sqrt(maxf(0.,1.-r*r))
+		var fold := .5+.5*sin(x*23.+look)*cos(y*19.+x*7.)
+		var at := Vector3(x,y,.02+puff*.12+fold*.07*puff+luck.randf_range(0.,.03))
+		var out := Vector3(luck.randf_range(-1.,1.),luck.randf_range(-1.1,.5),luck.randf_range(.0,.5)).normalized()
+		var face := Vector3(x*.8,.55+y*.5,1.).normalized()
+		var size: float = luck.randf_range(.020,.032)*[1.,1.35,2.1][tier]
+		var tone := paint(["2c4d2e","36593a","233f27","486a40"][luck.randi()%4])*lerpf(.48,1.05,fold*.75+.25*luck.randf())
+		blade(at,out,face,size,size*1.02,.25,.15,Vector2(5,luck.randf()),tone,1)
+
+## 휘어 늘어진 가지 끝에 보랏빛 꽃이 이삭처럼 달린 떨기. N058 신사 마당 바위 뒤. 너비 1.1m, 높이 .95m.
+func sage(look: int) -> void:
+	for v in 34:
+		var turn := v*2.39996+look
+		var far := sqrt((v+.5)/34.)
+		var out := Vector3(cos(turn),0,sin(turn))
+		var top := out*far*.34+Vector3(0,luck.randf_range(.62,.92)*(1.-far*.28),0)
+		var tip := top+out*luck.randf_range(.12,.22)+Vector3(0,luck.randf_range(-.24,.06),0)
+		var line := smooth_line([out*far*.10+Vector3(0,-.03,0),top*Vector3(.72,.6,.72),top,tip],[6,4,2][tier])
+		if tier<2:
+			stalk(line,.0028,.0012,paint("6d5a4c"),4)
+		var last := line.size()-1
+		for k in ([18,11,5][tier]):
+			var f := luck.randf_range(.12,.78)*last
+			var at: Vector3 = (line[int(f)] as Vector3).lerp(line[mini(int(f)+1,last)],f-int(f))
+			var spin := luck.randf()*TAU
+			var way := Vector3(cos(spin),luck.randf_range(-.5,.25),sin(spin)).normalized()
+			var size: float = luck.randf_range(.75,1.2)*[1.,1.3,1.9][tier]
+			# 늦가을 잎이라 풀빛에 자줏빛과 누런빛이 섞인다.
+			var tone := paint(["55643a","6d7443","6a4f45","45572f"][luck.randi()%4])*lerpf(.6,1.,smoothstep(.1,.7,at.y))
+			blade(at,way,Vector3.UP,.085*size,.026*size,.45,.15,Vector2(1,luck.randf()),tone,[3,2,1][tier])
+		if v%4==3:
+			continue
+		for f in ([84,40,13][tier]):
+			var y := luck.randf()
+			# 꽃은 휜 가지의 마지막 3분의 1을 따라 촘촘히 달린다.
+			var g := last*(.60+.40*y)
+			var at: Vector3 = (line[int(g)] as Vector3).lerp(line[mini(int(g)+1,last)],g-int(g))
+			var spin := luck.randf()*TAU
+			var way := Vector3(cos(spin),luck.randf_range(-.7,.8),sin(spin)).normalized()
+			var size: float = luck.randf_range(.011,.017)*(1.15-y*.5)*[1.,1.4,2.4][tier]
+			blade(at+way*.004,way,(Vector3.UP+way*.3).normalized(),size,size*.75,.2,.2,Vector2(5,luck.randf()),paint("7d5a92").lerp(paint("c39ac4"),luck.randf()),1)
 
 func bead(at: Vector3,up: Vector3,r: float,tone: Color) -> void:
 	var a := up.cross(Vector3(.3,.2,.9)).normalized()
