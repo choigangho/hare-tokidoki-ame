@@ -21,6 +21,7 @@ const TREES := [
 	["ajisai",130.80,3.32,-34.15,1.25,-2.12],["sedge",139.11,3.40,-37.76,0.93,1.73],
 	["ajisai",140.14,3.44,-37.88,1.35,1.94],["ajisai",141.09,3.44,-38.25,1.17,1.71],
 	["sedge",142.81,3.48,-39.35,1.17,1.67]]
+var road_material: Material
 var split := 0
 var covers := PackedVector3Array()
 var guard := PackedVector3Array()
@@ -137,6 +138,7 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 	park_approach(roads,walker)
 	finish_parts()
 
+# N344~N359. 철망 앞 자전거 자리까지 차도와 같은 아스팔트가 이어진다.
 # 양 끝점을 공유해 굽이에서 직사각형 포장이 톱니처럼 튀어나오지 않게 한다.
 func parking_strip() -> void:
 	var strip := SurfaceTool.new()
@@ -154,12 +156,14 @@ func parking_strip() -> void:
 		var edge := PackedVector3Array([at+side*1.47,at+side*(4.01+1.9*apron)])
 		if not previous.is_empty():
 			for v in [previous[0],edge[0],edge[1],previous[0],edge[1],previous[1]]:
+				# UV.y -512 는 차도 재질 표식, UV.x 는 포장 끝까지의 거리다. 철망 밑에만 흙먼지가 낀다.
+				strip.set_uv(Vector2(3. if v==previous[0] or v==edge[0] else .25,-512.))
 				strip.set_normal(Vector3.UP)
 				strip.add_vertex(v)
 		previous = edge
-	strip.set_material(part_material("north_lot"))
 	var pavement := MeshInstance3D.new()
 	pavement.mesh = strip.commit()
+	pavement.material_override = road_material
 	add_child(pavement)
 
 func channel(a: Vector3,b: Vector3,i: int) -> void:

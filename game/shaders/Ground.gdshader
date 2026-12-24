@@ -614,44 +614,26 @@ void fragment() {
 			base *= .63+.37*smoothstep(0.,.014+width,joint);
 		}
 	}
-	// B2432 앞 교차로
-	if (!soil && has_asphalt && UV.y< -511. && ground_pos.x>178. && ground_pos.x<222.) {
-		vec2 junction = ground_pos-vec2(199.83,-45.39);
-		float along = dot(junction,vec2(.735,-.678));
-		float crossway = dot(junction,vec2(.678,.735));
-		// N312에서 보이는 둥근 끝을 N319 신호등과 건널목까지 잇는 낮은 판석 보도.
-		vec2 tip = ground_pos-vec2(192.56,-47.47);
-		float edge = length(vec2(max(tip.x-.12*clamp(tip.y,0.,1.),0.),min(tip.y,0.)))-1.16;
-		edge = max(edge,-tip.x*.92-tip.y-3.22);
-		edge = max(edge,tip.x+.65*tip.y-2.43);
-		edge = max(edge,tip.x+.99*tip.y-3.37);
-		edge = max(edge,-tip.x-4.43);
-		edge = max(edge,crossway+5.64);
-		float px = max(.005,fwidth(edge));
-		float fleck = texture(asphalt,ground_pos*1.24).r;
-		vec2 slab = vec2(along,crossway)/vec2(.58,.39);
-		vec2 seam = abs(fract(slab+.5)-.5);
-		vec2 fill = smoothstep(vec2(.006),vec2(.024)+fwidth(slab),seam);
-		vec3 paving = vec3(.152,.158,.164)*(.68+fleck*1.53)*(.78+.22*fill.x*fill.y);
-		base = mix(base,paving,1.-smoothstep(-px,px,edge));
-		lift *= smoothstep(.05,.074+px,edge);
-		base = mix(base,vec3(.26,.26,.25),1.-smoothstep(.05,.074+px,abs(edge)));
-	}
-	// N312 두 선로 사이의 덧씌운 아스팔트. 레일 위 금속판은 RailFinish에서 처리한다.
+	// N312·N319. 큰 건널목의 두 선로 사이와 앞길에 덧씌운 아스팔트. 앞쪽 이음은 건널판에서 1.6 m 떨어져 길을 가로지른다.
+	// 판석 모퉁이와 노란 도색은 railway/Crossing.gd 와 건널판 모형이 맡는다.
 	if (!soil && has_asphalt && upward>.85 && ground_pos.x>182. && ground_pos.x<202. && ground_pos.y< -47. && ground_pos.y> -69.) {
 		vec2 rel = ground_pos-vec2(192.35,-56.16);
-		float s = dot(rel,vec2(.816,-.577));
-		float d = dot(rel,vec2(-.577,-.816));
-		float edge = abs(s+.54)-3.23;
-		if (edge<.6 && d> -2.5 && d<9.) {
-			float grit = texture(asphalt,ground_pos*.78).r;
-			float fade = smoothstep(-2.5,-1.3,d)*(1.-smoothstep(7.8,9.,d));
-			float band = 1.-smoothstep(.055,.07+fwidth(s),abs(edge));
-			vec3 asphalt_tone = vec3(.033,.036,.040)*clamp(.43+grit*3.,.61,1.39);
-			float laid = fade*(1.-smoothstep(.42,.6,edge));
-			base = mix(base,mix(asphalt_tone,vec3(.56,.327,.048),band),laid);
-			lift = mix(lift,.45*(1.-band),laid);
+		float s = dot(rel,vec2(.8165,-.5774));
+		float d = dot(rel,vec2(-.5774,-.8165));
+		float grit = texture(asphalt,ground_pos*.78).r;
+		float smear = texture(weathering,ground_pos*.31).r;
+		float px = max(.0008,fwidth(d));
+		float front = d+3.02-.045*sin(s*1.7)-.10*(grit-.19);
+		float back = 9.4-d+.05*sin(s*2.1);
+		float inside = smoothstep(-.012-px,.012+px,front)*smoothstep(-.012-px,.012+px,back)*(1.-smoothstep(5.2,6.,abs(s+.54)));
+		if (inside>0.) {
+			vec3 tone = vec3(.030,.032,.035)*clamp(.50+grit*2.7+.5*(smear-.2),.61,1.5);
+			base = mix(base,tone,inside*.85);
+			lift = mix(lift,.45,inside);
 		}
+		// 이음에 낀 검은 때
+		float seam = (1.-smoothstep(.006,.016+px,abs(front)))*step(abs(s+.5),5.);
+		base *= 1.-.55*seam*(1.-smoothstep(.02,.09,px));
 	}
 	ALBEDO = base*(1.0-occlusion*vec3(0.96,0.94,0.88));
 	EMISSION = ALBEDO*lift;
