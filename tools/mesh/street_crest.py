@@ -279,19 +279,6 @@ def _(p, far):
     for x in (-.10, .10): p.rbox('black', x - .02, x + .02, -.13, .13, -.022, .004, r=.004, seg=1)
 
 
-@prop('lane_arch_red', '길가의 붉은 벽돌빛 아치 말뚝. 폭 0.46 m, 높이 0.86 m, 굵기 0.10 m. 흙을 구운 관을 이어 붙인 마디')
-def _(p, far):
-    n = 10 if far else 28; a = np.asarray(paint('#8a594b', 911, 512, streak=.22, dirt=.35, edge=0, fade=.13), float); rng = np.random.default_rng(912); k = np.clip(noise(512, 512, 30, rng) * 1.8 - 1.0, 0, 1)[..., None] * .5; p.mat('clay', '#ffffff', .8, tex=picture(a * (1 - k) + rgb('#b59b8b') * k)); p.mat('seam', '#6b625a', .95); R, r, H = .18, .050, .63
-    for x in (-R, R): p.lathe_at('clay', x, 0, 0, [(r + .006, -.3), (r + .006, .05), (r, .056), (r, .32)], n); p.lathe_at('clay', x, 0, 0, [(r + .001, .326), (r + .001, H)], n)
-    for i in range(3):
-        A = np.radians(np.linspace(180 - 60 * i - .8, 120 - 60 * i + .8, 3 if far else 9)); rings = []
-        for t in A: c = np.array([R * math.cos(t), 0, H + R * math.sin(t)]); e = np.array([math.cos(t), 0, math.sin(t)]); w = np.linspace(0, 2 * math.pi, n, endpoint=False); rings.append(c + np.outer(np.cos(w) * r, e) + np.outer(np.sin(w) * r, (0, 1., 0)))
-        p.loft('clay', rings)
-    if far: return
-    for x in (-R, R):
-        for z in (.323, H): p.lathe_at('seam', x, 0, z - .005, [(r - .004, 0), (r - .001, .002), (r - .001, .008), (r - .004, .010)], n)
-
-
 @prop('lane_lid_twohole', '길바닥의 네모 콘크리트 뚜껑. 0.52 x 0.52 m. 손 넣는 구멍 둘과 깨진 모서리. 길면이 y=0, 위로 6 mm')
 def _(p, far):
     p.mat('lid', '#ffffff', .96, tex=concrete(921, 512, 512, '#85817a', .12, 1., .0)); p.mat('rim', '#ffffff', .96, tex=concrete(922, 256, 256, '#76736a', .3, .8, .0)); p.mat('gap', '#1b1a17', 1.); W = .26
