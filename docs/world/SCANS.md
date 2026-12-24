@@ -38,7 +38,7 @@
 | --- | --- | --- | --- | --- |
 | 1 | 낡은 아스팔트, 굵은 골재 | `asphalt`(2), `coarse_asphalt`(2) | 높음 | coarse_asphalt 는 잔금이 그물처럼 감 |
 | 1 | 좁은 비탈 아스팔트 | `dark_asphalt`(2), `broken_asphalt`(2) | 보통 | broken_asphalt 는 구멍 난 자리에만 |
-| 1 | 작은 네모 타일 골목(13cm쯤) | `small_paver`(2), `moss_paver`(1) | 높음 | moss_paver 는 이음매의 풀을 색으로 누름. 돌 한 개는 23cm쯤이라 덮는 길이를 .55쯤으로 줄임 |
+| 1 | 작은 네모 타일 골목(13cm쯤) | `small_paver`(2), `moss_paver`(1) | 높음 | moss_paver 는 이음매의 풀을 색으로 누름. 한 개를 13cm로 맞추려면 덮는 길이를 small_paver 1.4, moss_paver .55쯤으로 줄임 |
 | 1 | 닳은 돌계단 | `step_granite`(2), `granite`(0.4) | 보통 | 한 덩어리 돌 겉면만. 모서리는 모형으로 |
 | 1 | 줄눈 없는 막돌 석축 | `big_stone_wall`(2), `grey_stone_wall`(2) | 보통 | 돌이 비스듬하지 않음 |
 | 1 | 허연 줄눈 석축 | `mortar_block_wall`(2), `mortar_stone_wall`(2), `pale_mortar_wall`(2) | 보통 | 줄눈은 있으나 원본보다 덜 흼 |
