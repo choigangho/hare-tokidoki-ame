@@ -94,7 +94,7 @@ bin=~/Downloads/Godot.app/Contents/MacOS/Godot
 
 물건을 더 놓을 때는 개수보다 삼각형을 아낀다. 맥(M2 8GB)에서 잰 값으로 화면에 보이는 삼각형 100만 개가 그림자까지 1.7~1.9 ms, 작은 물건 1,000개가 0.2~0.3 ms다(`Cost.gd -- --only 여유`). 작은 부재를 한 메시로 묶는 것도 해 보았지만 그리기 횟수만 반으로 줄고 시간은 그대로였다.
 
-렌더러는 Forward+다. 화면 반사와 구석 그늘은 `Look.gd`가 켜며, 비교할 때는 `render.py --renderer mobile`로 예전 방식을 띄운다. 맥에서 효과와 폴리곤을 얼마나 더 얹을 수 있는지는 `python3 tools/agent/limit.py /tmp/hare-limit`로 잰다. 묶음마다 게임을 새로 켜서 한 단계씩 그림과 시간과 메모리를 남기고, 메모리가 모자라면 스스로 멈춘다.
+렌더러는 Forward+다. 구석 그늘은 `Look.gd`가 켜고 웅덩이의 비침은 `Mirror.gdshader`가 그리며, 비교할 때는 `render.py --renderer mobile`로 예전 방식을 띄운다. 맥에서 효과와 폴리곤을 얼마나 더 얹을 수 있는지는 `python3 tools/agent/limit.py /tmp/hare-limit`로 잰다. 묶음마다 게임을 새로 켜서 한 단계씩 그림과 시간과 메모리를 남기고, 메모리가 모자라면 스스로 멈춘다.
 
 그림은 `HarePictures`, 간판 글꼴은 `HareFonts`에서 받아 나눠 쓴다. 구역마다 따로 읽으면 글꼴 하나에 10 MB 안팎, 1K 그림 한 장에 5 MB가 더 든다. 색 그림은 `--headless --script res://tests/Press.gd`가 압축본을 `generated/pictures`에 만들어 두면 4분의 1만 쓴다. 새 그림을 쓴 뒤 한 번 돌리면 되고, 돌리지 않아도 화면은 그대로다.
 
