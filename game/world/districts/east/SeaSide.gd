@@ -28,7 +28,7 @@ const CRACKS := [-12.6,-6.4,9.2,19.6,25.3,37.8,42.1,52.4]
 const LIDS := [[1.75,-5.95,"manhole"],[7.6,-1.9,"manhole_plain"],[12.2,2.35,"manhole"],[27.6,-.65,"manhole"],[40.6,3.55,"manhole_plain"]]
 
 var floats: Array[Node3D] = []
-var rest: Array[Vector3] = []
+var rest: Array[Transform3D] = []
 var clock := 0.
 
 func source(skin: String) -> Array:
@@ -448,9 +448,9 @@ func moor(town: Node) -> void:
 		ball.global_position = spot(item[0],item[1],.05)
 		floats.append(ball)
 	for node: Node3D in floats:
-		rest.append(node.position)
+		rest.append(node.transform)
 
 func _process(delta: float) -> void:
 	clock += delta
 	for i in floats.size():
-		floats[i].position.y = rest[i].y+.045*sin(clock*1.35+i*1.7)+.018*sin(clock*2.2+i)
+		floats[i].transform = rest[i]*HareAfloat.pose(clock,i*1.7)

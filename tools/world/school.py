@@ -14,6 +14,9 @@ DOOR = np.array([229.54,0.,-217.22])
 
 
 LANDING = 23.94
+# 띠창을 대지 않는 면의 가운데(동, 남). 체육관 출입구 위층과 마당 쪽 벽은 창이 없고(SchoolPass.gd),
+# 교사 동쪽과 남쪽 벽은 SchoolEnd.gd, 체육관 북쪽 벽은 GymNorth.gd가 창을 따로 낸다(N111·N102·N136).
+REMADE = np.array([[245.25,-170.27],[245.84,-174.61],[240.81,-177.95],[238.95,-164.58],[257.25,-181.88]])
 RIGHT = np.array([-8.44,29.75])
 RIGHT /= np.linalg.norm(RIGHT)
 OUT = RIGHT[::-1]*[1,-1]
@@ -66,8 +69,9 @@ def build(groups,source):
         for row in t[school_band(p[t])].reshape(-1,6):
             quad = p[row[[0,1,2,5]]].astype(float)
             a,b,c,_ = quad
-            if np.hypot(*(quad[:,[0,2]].mean(0)-[245.25,-170.27]))<.6:
-                continue  # 체육관 출입구 위층은 큰 창이 없는 벽이다(SchoolPass.gd yard_front, N111·N102).
+            middle = quad[:,[0,2]].mean(0)
+            if min(np.hypot(*(middle-at)) for at in REMADE)<.8:
+                continue
             right = b-a
             length = np.linalg.norm(right)
             right /= length

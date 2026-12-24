@@ -84,6 +84,10 @@ import east_street
 # [구역 E25]
 # [구역 E35]
 import shrine_fork
+# 서부 W18 N027·N013
+import ridge_lane
+# 서부 W13 능선
+import stone_ridge
 # [구역 E42]
 import shrine_west
 # [구역 끝]
@@ -235,6 +239,10 @@ def read(path, *, street=False, scatter=False):
                 for area in (shrine_fork.AREA,shrine_fork.BANK):
                     pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,area)
                 triangles = shrine_fork.walls(m['name'],pos,triangles)
+                pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,ridge_lane.AREA)
+                triangles = ridge_lane.walls(m['name'],pos,triangles)
+                pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,stone_ridge.AREA)
+                triangles = stone_ridge.walls(m['name'],pos,triangles)
                 # [구역 E42]
                 # [구역 끝]
             pos = east_climb.grade(path.with_name('world_v11.json'),m['name'],pos)
@@ -342,9 +350,6 @@ def read(path, *, street=False, scatter=False):
                     stationery.footing(pos)
                     triangles = grove_steps.cut_old(pos,triangles)
                     pos,normals,uv,triangles = grove_steps.bend(pos,normals,uv,triangles)
-                    lanes = json.loads(path.with_name('world_v11.json').read_text())['lanes']
-                    segment = next(l['segs'][0] for l in lanes if l['id']=='LN058')
-                    pos,normals,uv,triangles = north_ridge.rebuild_steps(pos,normals,uv,triangles,segment)
                     # 정상 위 기존 일곱 단만 교체한다. 바로 아래 LN058의 마지막 단은 유지한다.
                     q = pos[triangles]
                     triangles = triangles[~(north_ridge.upper_flight(q)&(q[:,:,1].max(1)>100.44))]
@@ -630,7 +635,7 @@ def surfaces(path,parts=None):
                 yield from north_loop.wall(path.with_name("world_v11.json"))
                 yield east_ridge.bank(rgb)
                 pos,tris = blend_border(pos,tris)
-                yield from closures(pos,normals,tris)
+                yield from stone_ridge.brink(closures(pos,normals,tris))
             # 기존 짧은 수직 흙띠가 높아진 옹벽 한가운데 네모로 끼지 않도록 잇는다.
             vertical = (normals[tris,1]==0).all(1)
             upright = vertical & (pos[tris,1].min(1)>15)
@@ -676,6 +681,7 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
             shrine_lane.raze(parts)
             corner_east.raze(parts)
             shrine_fork.raze(parts)
+            ridge_lane.raze(parts)
             clear_heaters(parts)
             hillside.check_walls(parts)
             hillside.check_glazing(chain(parts,lining()))
@@ -1011,6 +1017,8 @@ def bake(tmp):
     # [구역 E25]
     # [구역 E35]
     shrine_fork.plants(trees,read(tmp/"SM_Terrain.glb"))
+    ridge_lane.plants(trees)
+    stone_ridge.plants(trees)
     # [구역 E42]
     shrine_west.plants(trees)
     # [구역 끝]
@@ -1022,8 +1030,8 @@ def bake(tmp):
     bank.extend(port_road.garden(read(tmp/"SM_Terrain.glb"),world,hillside.scatter))
     bank.extend(rail_lane.embankment(read(tmp/"SM_Terrain.glb"),world))
     bank.extend(hillside.tile_bank(read(tmp/"SM_Terrain.glb")))
-    bank.extend(hillside.ridge_bank(read(tmp/"SM_Terrain.glb"),world))
-    bank.extend(shrine_fork.clear(hillside.school_pass_garden(read(tmp/"SM_Terrain.glb"),world)))
+    bank.extend(stone_ridge.clear(hillside.ridge_bank(read(tmp/"SM_Terrain.glb"),world)))
+    bank.extend(ridge_lane.clear(shrine_fork.clear(hillside.school_pass_garden(read(tmp/"SM_Terrain.glb"),world))))
     bank.extend(hillside.school_west_garden(read(tmp/"SM_Terrain.glb")))
     bank.extend(roof_lane.lookout_garden(read(tmp/"SM_Terrain.glb"),world,hillside.scatter))
     bank.extend(port_steps.garden(read(tmp/"SM_Terrain.glb"),hillside.scatter))
