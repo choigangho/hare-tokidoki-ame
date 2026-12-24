@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled;
 // 스캔한 잎. 얇은 잎은 뒤에서 든 볕이 조금 비쳐 나온다. 밝기의 끝은 FinishLight 와 같게 둔다.
 #include "res://shaders/Breeze.gdshaderinc"
+#include "res://shaders/WetLeaf.gdshaderinc"
 uniform sampler2D foliage : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D dents : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 tint : source_color = vec3(1.);
@@ -15,8 +16,8 @@ void vertex() {
 void fragment() {
 	vec4 texel = texture(foliage,UV);
 	if (texel.a<.42) discard;
-	ALBEDO = texel.rgb*tint;
-	ROUGHNESS = .7;
+	ALBEDO = wet_leaf(texel.rgb*tint);
+	ROUGHNESS = mix(.7,.42,wx_wet.x);
 	SPECULAR = .2;
 	NORMAL_MAP = texture(dents,UV).rgb;
 	NORMAL_MAP_DEPTH = .8;
