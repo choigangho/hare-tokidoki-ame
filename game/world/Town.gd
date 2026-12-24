@@ -856,6 +856,11 @@ func _ready() -> void:
 		add_child(ridge_lane)
 		ridge_lane.build_ridge(village,walker.height_at)
 		walker.lamp_posts.append_array(ridge_lane.feet)
+		var ridge_goods := preload("res://world/districts/west/RidgeGoods.gd").new()
+		ridge_goods.name = "RidgeGoods"
+		add_child(ridge_goods)
+		ridge_goods.build(walker.height_at)
+		walker.lamp_posts.append_array(ridge_goods.feet)
 		# [구역 E42]
 		var shrine_west := preload("res://world/districts/east/ShrineWest.gd").new()
 		shrine_west.name = "ShrineWest"
