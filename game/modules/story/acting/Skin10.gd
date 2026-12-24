@@ -3,13 +3,12 @@ extends Node3D
 ## 인물 진짜 몸(VRoid .vrm → Godot VRM 플러그인으로 가져온 장면)을 도형 인형(Figure10)에 입힘.
 ## 에셋이 없으면 아무것도 안 함(도형 그대로) → 파일만 넣으면 코드 안 바꾸고 바뀜.
 ##   몸:   res://modules/story/chars/<id>/<id>.vrm         (가져오기 뒤처리 = chars/vrm_post_import.gd: 툰 재질 → 빛 받는 재질)
-##   걷기: res://modules/story/anim/ual.res              (Quaternius UAL, 휴머노이드 BoneMap 으로 리타깃한 AnimationLibrary)
+##   걷기: res://modules/story/anim/ual.res              (Quaternius UAL, 휴머노이드 BoneMap 으로 리타깃한 AnimationLibrary. 로컬에 Mixamo 동작이 있으면 MoveLibrary 가 얹음)
 ##   동작: res://modules/story/anim/acts.res             (애니 이름 = Acting10 동작 표 이름. 없는 동작은 SkinPose10 이 도형 자세를 뼈로 옮김)
 ## 도형 몸은 숨기되 우산·손 소품(Acting10 이 만든 것)은 그대로 둠.
 ## 위치·방향·속도는 지금처럼 감독·Figure10 이 정하고, 이 노드는 겉만 바꿈.
 
 const CHAR_DIR := "res://modules/story/chars/%s/%s.vrm"
-const UAL_LIB := "res://modules/story/anim/ual.res"
 const ACTS_LIB := "res://modules/story/anim/acts.res"
 ## UAL 애니 이름(받은 판에 따라 다를 수 있음 → 맥에서 이 표만 고침). 속도 m/s 기준점.
 const MOVE := [[0.0, &"ual/Idle_Loop"], [0.95, &"ual/Walk_Loop"], [3.2, &"ual/Jog_Fwd_Loop"], [5.2, &"ual/Sprint_Loop"]]
@@ -185,9 +184,11 @@ func _setup_anim() -> void:
 		anim.name = "AnimationPlayer"
 		model.add_child(anim)
 	anim.root_node = anim.get_path_to(model)
-	for pair in [["ual", UAL_LIB], ["acts", ACTS_LIB]]:
-		if ResourceLoader.exists(pair[1]) and not anim.has_animation_library(pair[0]):
-			anim.add_animation_library(pair[0], load(pair[1]))
+	var moves := MoveLibrary.open()
+	if moves and not anim.has_animation_library(&"ual"):
+		anim.add_animation_library(&"ual", moves)
+	if ResourceLoader.exists(ACTS_LIB) and not anim.has_animation_library(&"acts"):
+		anim.add_animation_library(&"acts", load(ACTS_LIB))
 	# 나무: move(속도 BlendSpace1D) ─┬─ act(Blend2) ─ output
 	#                         seek → act_anim ┘
 	var bt := AnimationNodeBlendTree.new()
