@@ -27,6 +27,8 @@ uniform float spray = 0.;
 // 안개가 가리는 끝과 짙어지는 거리(m)
 uniform float haze_most = .6;
 uniform float haze_reach = 38.;
+// 비구름은 위로 갈수록 어둡다. 안개가 그 앞의 하늘보다 밝게 뜨지 않게 올려다보는 만큼 함께 어둡게 한다.
+uniform float haze_dusk = 0.;
 uniform vec3 curtain_tint : source_color = vec3(.70,.75,.79);
 uniform sampler2D finish_cover : filter_nearest, repeat_disable, hint_default_black;
 uniform vec4 finish_area = vec4(0.);
@@ -282,9 +284,10 @@ void fragment(){
 		}
 		float mist = haze*(1.-exp(-max(range_m-6.,0.)*outside/haze_reach))*low;
 		mist = min(mist,haze_most);
+		vec3 tint = haze_tint*(1.-haze_dusk*smoothstep(.02,.40,(world.y-CAMERA_POSITION_WORLD.y)/range_m));
 		// 그늘 위에 안개를 겹친 결과를 한 번에 섞는다.
 		float both = 1.-(1.-ALPHA)*(1.-mist);
-		ALBEDO = (ALBEDO*ALPHA*(1.-mist)+haze_tint*mist)/max(both,.001);
+		ALBEDO = (ALBEDO*ALPHA*(1.-mist)+tint*mist)/max(both,.001);
 		ALPHA = both;
 	}
 }

@@ -12,6 +12,9 @@ const SEA := 1<<16
 const NARROW := .3
 # 따로 만든 세계에 세운 본. 찍는 도중에 모습이 꺼져도 남기지 않고 치운다.
 var twins: Array[RID] = []
+# 높이 지도와 같은 자리의 지붕 재질(1 유리, 2 기와, 3 양철, 4 그 밖). 번호는 초록에 있다.
+const SKINS_WIDE := 1024
+var skins: Image
 
 ## 찍은 그림을 돌려준다. airy는 비가 새는 잎이라 뺀다. 그릴 수 없는 환경이면 null.
 func take(town: Node,airy: Array[GeometryInstance3D]) -> ImageTexture:
@@ -33,8 +36,12 @@ func take(town: Node,airy: Array[GeometryInstance3D]) -> ImageTexture:
 	eye.environment = plain
 	add_child(eye)
 	eye.current = true
-	var paint := ShaderMaterial.new()
-	paint.shader = preload("res://shaders/Cover.gdshader")
+	var paints := {}
+	for skin: int in [1,3,4,9]:
+		var paint := ShaderMaterial.new()
+		paint.shader = preload("res://shaders/Cover.gdshader")
+		paint.set_shader_parameter("skin",skin)
+		paints[skin] = paint
 	var leaves := {}
 	for node in airy:
 		leaves[node] = true
@@ -49,7 +56,7 @@ func take(town: Node,airy: Array[GeometryInstance3D]) -> ImageTexture:
 			continue
 		var twin := RenderingServer.instance_create2(shape.get_rid(),world_3d.scenario)
 		RenderingServer.instance_set_transform(twin,node.global_transform)
-		RenderingServer.instance_geometry_set_material_override(twin,paint.get_rid())
+		dress(twin,node,paints)
 		RenderingServer.instance_geometry_set_cast_shadows_setting(twin,RenderingServer.SHADOW_CASTING_SETTING_OFF)
 		twins.append(twin)
 	render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -60,8 +67,41 @@ func take(town: Node,airy: Array[GeometryInstance3D]) -> ImageTexture:
 	queue_free()
 	if not image:
 		return null
+	skins = image.duplicate()
+	skins.resize(SKINS_WIDE,SKINS_WIDE,Image.INTERPOLATE_NEAREST)
+	skins.convert(Image.FORMAT_RGH)
 	image.convert(Image.FORMAT_RH)
 	return ImageTexture.create_from_image(image)
+
+func dress(twin: RID,node: GeometryInstance3D,paints: Dictionary) -> void:
+	# 그림자만 내는 판은 유리 지붕을 대신해 세운 것이다(Arcade.gd).
+	var shadow := node.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	var shape: Mesh = node.mesh if node is MeshInstance3D else node.multimesh.mesh
+	# 여러 번 놓은 물체는 면마다 다른 재질을 받지 못해 첫 면을 따른다.
+	if shadow or node.material_override or node is MultiMeshInstance3D or not shape or shape.get_surface_count()<2:
+		var mat: Material = node.material_override
+		if not mat and shape and shape.get_surface_count():
+			mat = node.get_active_material(0) if node is MeshInstance3D else shape.surface_get_material(0)
+		RenderingServer.instance_geometry_set_material_override(twin,paints[1 if shadow else skin_of(mat)].get_rid())
+		return
+	for i in shape.get_surface_count():
+		var mat: Material = node.get_active_material(i)
+		RenderingServer.instance_set_surface_override_material(twin,i,paints[skin_of(mat)].get_rid())
+
+## 재질이 비에 어떻게 울리는지. 공통 마감(Finish.gd)을 입힌 뒤에도 원래 셰이더의 글과 값이 남아 있다.
+static func skin_of(mat: Material) -> int:
+	if mat is ShaderMaterial and mat.shader:
+		var code: String = mat.shader.code
+		if code.contains("varying vec3 ridge_axis"):
+			return 9
+		if code.contains("uniform int surface_type"):
+			return 3 if mat.get_shader_parameter("surface_type")==4 else 4
+		if code.contains("uniform int kind;"):
+			return 3 if mat.get_shader_parameter("kind") in [0,7] else 4
+		return 1 if code.contains("ALPHA =") else 4
+	if mat is BaseMaterial3D:
+		return 1 if mat.transparency!=BaseMaterial3D.TRANSPARENCY_DISABLED else 3 if mat.metallic>.45 else 4
+	return 4
 
 func put_away() -> void:
 	for twin in twins:

@@ -193,7 +193,8 @@ func pavement() -> void:
 	var cells := []
 	var south := func(s: float) -> float: return -.02 if s<9.9 else lerpf(.10,1.35,clampf((s-9.9)/6.5,0.,1.))
 	var north := func(s: float) -> float: return -2.52 if s> -2.6 else -2.42
-	var from := -3.40
+	# 어귀(s<0)는 GateHouse.gd의 길바닥이 이어진다.
+	var from := .0
 	while from<16.40:
 		var to := minf(from+.42,16.42)
 		var y0 := lane_y(from)+.012
@@ -204,11 +205,6 @@ func pavement() -> void:
 		var e := Vector3(from,y0,north.call(from))
 		cells.append([[a,c,d,e],[Vector2(a.x,a.z),Vector2(c.x,c.z),Vector2(d.x,d.z),Vector2(e.x,e.z)]])
 		from = to
-	# 어귀에서 찻길로 비스듬히 내려간다.
-	var rim := [[Vector3(-1.28,lane_y(-1.28)+.012,-.02),Vector3(-1.28,18.53,1.0)],[Vector3(-3.38,18.74,-.02),Vector3(-4.1,18.53,.9)],[Vector3(-3.38,18.74,-2.42),Vector3(-4.5,18.55,-2.5)]]
-	for i in 2:
-		var q := [rim[i][1],rim[i][0],rim[i+1][0],rim[i+1][1]]
-		cells.append([q,q.map(func(p: Vector3) -> Vector2: return Vector2(p.x,p.z))])
 	sheet(cells,gen("p_mortar_old",2.2,true,"9c978b"),"LanePaving")
 	# 벽 밑 턱과 물길, 쇠 덮개
 	for i in 20:
@@ -220,7 +216,7 @@ func pavement() -> void:
 		grate(p,Vector2(-.4147,.91),Vector2(1.0,.20))
 	# 헐린 집터와 어귀의 틈. 비워 두면 땅 밑이 비쳐 보인다.
 	prism([Vector2(301.0,186.6),Vector2(304.4,187.7),Vector2(308.2,178.0),Vector2(306.9,177.2),Vector2(298.0,173.7)],15.8,19.0,"s#6b6860")
-	prism([Vector2(281.9,184.8),Vector2(284.7,184.8),Vector2(285.3,180.2),Vector2(283.4,179.2),Vector2(280.9,180.2)],17.6,18.56,"s#6b6860")
+	prism([Vector2(281.9,184.8),Vector2(284.7,184.8),Vector2(285.3,180.2),Vector2(283.4,179.2),Vector2(280.9,180.2)],17.6,18.30,"s#6b6860")
 	# 어귀의 이음턱
 
 func flat(points: Array) -> Array:
@@ -348,25 +344,21 @@ func clump(s: float,y: float,wide: float,tall: float,deep: float,count: int,bloo
 
 func flowers() -> void:
 	var cores := []
-	var purple := ["a77fd0","b893dc","8f68bd","c9abe6"]
-	var cream := ["ece3b4","f3eed2","e0d18f"]
 	var white := ["eeeee6","f6f5ef","dcdccf"]
-	clump(1.0,20.55,.85,.60,.34,1500,cream,.34,cores)
-	clump(2.5,21.35,1.25,.66,.32,3000,purple,.36,cores)
-	clump(4.2,21.15,1.05,.58,.30,2300,purple,.33,cores)
-	clump(1.9,19.65,.42,.42,.24,650,white,.36,cores)
-	clump(5.6,20.75,.70,.52,.34,1300,cream,.36,cores)
-	clump(6.7,20.35,.60,.75,.28,1100,white,.05,cores)
-	clump(8.0,20.15,1.00,.85,.32,2000,white,.13,cores)
-	clump(9.5,20.60,.52,.42,.34,1100,cream,.40,cores)
-	clump(9.3,19.80,.50,.55,.24,800,white,.03,cores)
-	clump(11.6,20.45,.36,.55,.24,750,white,.0,cores)
-	clump(4.8,19.35,.60,.35,.22,700,white,.04,cores)
-	clump(10.5,20.75,.62,.40,.30,1000,cream,.38,cores)
-	clump(10.35,19.95,.80,.55,.28,1300,white,.10,cores)
-	clump(6.4,19.50,.75,.38,.22,800,white,.06,cores)
+	# 돌 틈의 짙은 덩굴 잎
+	for bed: Array in [[1.9,19.65,.42,.42,.24,650],[6.7,20.35,.60,.75,.28,1100],[8.0,20.15,1.00,.85,.28,1700],[9.3,19.80,.50,.55,.24,800],[11.6,20.45,.36,.55,.24,750],[4.8,19.35,.60,.35,.22,700],[10.35,19.95,.80,.55,.26,1300],[6.4,19.50,.75,.38,.22,800],[3.3,20.70,1.30,.60,.24,1500]]:
+		clump(bed[0],bed[1],bed[2],bed[3],bed[4],bed[5],white,.0,cores)
+	# 석축 머리에서 늘어진 소국. 사진처럼 골목 안쪽은 보라, 어귀로 나올수록 크림빛과 흰빛이다.
+	var beds := {}
+	for q: Array in [[.85,20.95,3,1.0],[1.65,20.60,3,.85],[2.15,21.42,1,1.15],[3.05,21.48,1,1.2],[3.95,21.36,1,1.1],[4.75,21.30,1,.95],[3.5,20.95,2,.9],[5.5,21.10,3,1.05],[6.15,20.75,3,.85],[7.35,20.95,3,1.0],[7.95,20.85,0,1.2],[8.65,20.95,0,1.1],[8.2,20.40,0,1.0],[9.45,20.95,0,1.1],[10.35,21.05,0,1.15],[10.9,20.60,0,.9]]:
+		if not beds.has(q[2]):
+			beds[q[2]] = []
+		var turn := Basis(Vector3.UP,.18*sin(q[0]*5.)).scaled(Vector3.ONE*q[3])
+		beds[q[2]].append(wall*Transform3D(turn,Vector3(q[0],q[1],WALL_D+.31)))
+	for look: int in beds:
+		HareFlowers.stand(self,"mum",beds[look],look,60.,6.,17.)
 	for k in 26:
-		clump(dice.randf_range(.8,12.4),dice.randf_range(19.3,21.3),dice.randf_range(.08,.18),dice.randf_range(.10,.26),.10,60,white,.05,cores)
+		clump(dice.randf_range(.8,12.4),dice.randf_range(19.3,21.3),dice.randf_range(.08,.18),dice.randf_range(.10,.26),.10,60,white,.0,cores)
 	var ball := SphereMesh.new()
 	ball.radius = 1.
 	ball.height = 2.
@@ -391,20 +383,7 @@ func flowers() -> void:
 
 # 골목 쪽 지붕면을 덮은 녹슨 골함석
 func tin_roof() -> void:
-	const RIDGE := 24.62
-	var low := Vector3(0,EAVE_Y+.10,-.62)
-	var high := Vector3(0,RIDGE,5.80)
-	var skin := gen("p_tin_rust",2.6,true,"b98f80")
-	var cells := []
-	for i in 11:
-		var s0 := -.64+i
-		var s1 := minf(s0+1.,10.25)
-		cells.append([[Vector3(s0,low.y,low.z),Vector3(s0,high.y,high.z),Vector3(s1,high.y,high.z),Vector3(s1,low.y,low.z)],[Vector2(s0,0),Vector2(s0,-7.2),Vector2(s1,-7.2),Vector2(s1,0)]])
-	sheet(cells,skin,"LaneTin")
-	var n := 84
-	for i in n:
-		var s := -.62+(i+.5)*10.85/n
-		bar(Vector3(s,low.y+.012,low.z),Vector3(s,high.y+.012,high.z),.042,["6d3527","7c4433","5f2f25","85503c","77604f"][(i*7+i/9)%5])
+	# 비탈은 GateHouse.gd가 한 장으로 덮는다. 여기서는 처마 끝 널과 홈통만 둔다.
 	b(4.8,EAVE_Y+.02,-.60,10.8,.07,.05,WOOD_FRAME)
 	# 홈통과 받침
 	pipe_at([Vector3(-.6,EAVE_Y-.03,-.69),Vector3(10.2,EAVE_Y-.07,-.69)],.036,PVC)

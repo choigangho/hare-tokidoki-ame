@@ -104,6 +104,7 @@ func shelter() -> void:
 		var area := Vector4(HareCover.CORNER.x,HareCover.CORNER.y,1./HareCover.WIDTH,0)
 		finish.set_cover(map,area)
 		air.set_cover(map,area)
+		air.sound.skins = cover.skins
 
 ## 두 상자가 번갈아 앞서간다. 새로 찍는 동안에는 앞의 것만 비친다.
 func _process(delta: float) -> void:
