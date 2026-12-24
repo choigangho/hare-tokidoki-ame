@@ -14,6 +14,16 @@ const ROOMS := {
 	"backstairs":[420.,-20.,-26.,-8.],  # 땅에 묻힌 계단
 }
 const ROOM := [800.,-15.,-18.,-12.]
+## 방마다의 울림: 방의 크기 0~1, 고음이 먹는 정도 0~1, 울림의 몫 0~1
+const ECHOES := {
+	"kiriya":[.16,.75,.07],      # 나무와 천이 많은 작은 가게
+	"science":[.42,.4,.16],      # 빈 교실
+	"stairs":[.74,.2,.3],        # 콘크리트 계단실
+	"gym":[.88,.35,.36],         # 큰 마루와 철판 지붕
+	"boiler":[.4,.25,.24],
+	"backstairs":[.5,.2,.3],
+}
+const ECHO := [.4,.4,.16]
 const OPEN_AIR := 20500.
 # 나무마다 따로 들리는 거리(m)와 한꺼번에 우는 나무 수
 const TREE_FAR := 42.
@@ -32,7 +42,8 @@ var area := Vector4.ZERO
 var bus := ""
 var wait := 0.
 # 듣는 자리. 0.2초마다 다시 살피고 소리는 매 프레임 부드럽게 따라간다.
-var place := {"cover":0.,"eaves":0.,"shade":0.}
+var place := {"cover":0.,"eaves":0.,"shade":0.,"hall":0.,"ring":0.}
+var ring := [.2,.5,0.]
 var rain := 0.
 var cutoff := OPEN_AIR
 
@@ -43,8 +54,8 @@ func build(target: Node3D) -> void:
 		var bed := AudioStreamPlayer.new()
 		bed.stream = clip(file)
 		bed.volume_db = SILENT
-		# 지붕 두드리는 소리는 건물을 타고 바로 들리므로 막지 않는다.
-		bed.bus = &"Master" if file=="roof" else StringName(bus)
+		# 지붕 두드리는 소리는 건물을 타고 바로 들리므로 막지 않고 울리기만 한다.
+		bed.bus = &"Place" if file=="roof" else StringName(bus)
 		add_child(bed)
 		beds[file] = bed
 		shares[file] = 0.
@@ -65,21 +76,33 @@ static func clip(file: String) -> AudioStreamOggVorbis:
 		stream.loop = true
 	return stream
 
-## 방에 들어가면 고음이 막히는 통로. 모습을 껐다 켜도(F8) 하나만 둔다.
+## 바깥 소리가 지나는 두 통로. Weather에서 방에 막히고, Place에서 자리의 울림을 얻어 나간다.
+## 동물(Voices.gd)과 철길(RailSound.gd)도 Weather로 보낸다. 모습을 껐다 켜도(F8) 하나씩만 둔다.
 static func channel() -> String:
-	if AudioServer.get_bus_index("Weather")<0:
-		AudioServer.add_bus()
-		var at := AudioServer.bus_count-1
-		AudioServer.set_bus_name(at,"Weather")
-		var sieve := AudioEffectLowPassFilter.new()
-		sieve.cutoff_hz = OPEN_AIR
-		sieve.resonance = .3
-		AudioServer.add_bus_effect(at,sieve)
+	if AudioServer.get_bus_index("Place")<0:
+		var hall := AudioEffectReverb.new()
+		hall.dry = 1.
+		hall.wet = 0.
+		hall.predelay_feedback = 0.
+		hall.hipass = .12
 		# 태풍의 돌풍이 여러 소리와 겹쳐도 깨지지 않게 한다.
 		var lid := AudioEffectHardLimiter.new()
 		lid.ceiling_db = -2.
-		AudioServer.add_bus_effect(at,lid)
+		add_channel("Place","Master",[hall,lid])
+	if AudioServer.get_bus_index("Weather")<0:
+		var sieve := AudioEffectLowPassFilter.new()
+		sieve.cutoff_hz = OPEN_AIR
+		sieve.resonance = .3
+		add_channel("Weather","Place",[sieve])
 	return "Weather"
+
+static func add_channel(title: String,next: String,effects: Array) -> void:
+	AudioServer.add_bus()
+	var at := AudioServer.bus_count-1
+	AudioServer.set_bus_name(at,title)
+	AudioServer.set_bus_send(at,next)
+	for effect: AudioEffect in effects:
+		AudioServer.add_bus_effect(at,effect)
 
 func set_cover(map: Image,where: Vector4) -> void:
 	roofs = map
@@ -96,10 +119,18 @@ func survey(ear: Vector3,heading: Vector2) -> Dictionary:
 	var flat := Vector2(ear.x,ear.z)
 	var cover := 1. if top(flat)>ear.y+.3 else 0.
 	var near := 0.
+	var hall := 0.
+	var walls := 0.
 	for i in 8:
 		var way := Vector2.from_angle(TAU*i/8.)
 		cover += 1. if top(flat+way*.7)>ear.y+.3 else 0.
 		near += 1. if top(flat+way*2.2)>ear.y+.3 else 0.
+		hall += 1. if top(flat+way*4.)>ear.y+.3 else 0.
+		# 소리를 되돌려 줄 만큼 높고 가까운 벽
+		for reach: float in [1.4,2.2,3.2,4.5,6.]:
+			if top(flat+way*reach)>ear.y+1.2:
+				walls += 1.-reach/9.
+				break
 	# 불어오는 쪽으로 거슬러 올라가며 가장 높이 가린 것을 찾는다.
 	var steep := 0.
 	# 머리 위에서 이어지는 지붕은 바람을 막는 담으로 치지 않는다(상점가, 처마 밑).
@@ -112,7 +143,19 @@ func survey(ear: Vector3,heading: Vector2) -> Dictionary:
 		under = under and rise>.3
 		if not under:
 			steep = maxf(steep,rise/far)
-	return {"cover":cover/9.,"eaves":smoothstep(0.,3.,near),"shade":smoothstep(.12,1.1,steep)}
+	return {"cover":cover/9.,"eaves":smoothstep(0.,3.,near),"shade":smoothstep(.12,1.1,steep),
+		"hall":cover/9.*smoothstep(.55,1.,hall/8.),"ring":smoothstep(.25,.7,walls/8.)}
+
+## 자리의 울림(방의 크기, 고음이 먹는 정도, 울림의 몫). 트인 곳은 0, 벽이 가까운 골목은 짧게, 지붕이 넓게 덮인 상점가는 길게 울린다.
+static func echo(spot: Dictionary,room := "") -> Array:
+	if room!="":
+		return ECHOES.get(room,ECHO)
+	var alley: Array = [.24,.55,.12*spot.ring]
+	var arcade: Array = [.62,.42,.24]
+	var out := []
+	for i in 3:
+		out.append(lerpf(alley[i],arcade[i],spot.hall))
+	return out
 
 ## 소리마다의 크기(dB). 게임 상태를 읽지 않아 검사와 소리 견본에서도 그대로 쓴다.
 ## speed: 귓가의 풍속, mean: 평균 풍속, fall: 비가 내리는 몫 0~1, wet: 젖음, room: ROOMS의 한 줄(밖이면 빈 배열)
@@ -178,6 +221,7 @@ func _process(delta: float) -> void:
 	var blow := smoothstep(5.,15.,sky.speed_at(ear))
 	beds.whistle.pitch_scale = lerpf(.85,1.18,blow)
 	beds.wire.pitch_scale = lerpf(.8,1.25,blow)
+	resound(echo(place,town.rooms.place if room else ""),1.-exp(-delta/.6))
 	var goal: float = room[0] if room else OPEN_AIR
 	cutoff *= pow(goal/cutoff,1.-exp(-delta/.18))
 	var at := AudioServer.get_bus_index(bus)
@@ -185,6 +229,18 @@ func _process(delta: float) -> void:
 	# 다 열렸을 때는 거르지 않는다.
 	AudioServer.set_bus_effect_enabled(at,0,cutoff<OPEN_AIR*.97)
 	rustle(ear,sky,look,follow,room[1] if room else 0.)
+
+func resound(goal: Array,follow: float) -> void:
+	for i in 3:
+		ring[i] = lerpf(ring[i],goal[i],follow)
+	var at := AudioServer.get_bus_index("Place")
+	var hall := AudioServer.get_bus_effect(at,0) as AudioEffectReverb
+	hall.room_size = ring[0]
+	hall.damping = ring[1]
+	hall.wet = ring[2]
+	# 벽까지 다녀오는 시간
+	hall.predelay_msec = lerpf(20.,60.,ring[0])
+	AudioServer.set_bus_effect_enabled(at,0,ring[2]>.004)
 
 ## 가까운 녹나무마다 그 나무에 닿은 돌풍을 낸다. 바람이 나무에서 나무로 옮겨 가는 것이 들린다.
 func rustle(ear: Vector3,sky: HareWeather,look: bool,follow: float,out: float) -> void:

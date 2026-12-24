@@ -105,7 +105,7 @@ func levels() -> void:
 		var room := HareWeatherSound.mix(3.,3.,.6,1.,1.,OPEN,HareWeatherSound.ROOMS[key])
 		require(room.rain_heavy<open.rain_heavy-10. and room.gale<open.gale-10. and room.roof>-50.,"실내가 막히지 않음 "+key)
 	for key: String in HareRooms.PLACES:
-		require(HareWeatherSound.ROOMS.has(key),"방의 소리 값 누락 "+key)
+		require(HareWeatherSound.ROOMS.has(key) and HareWeatherSound.ECHOES.has(key),"방의 소리 값 누락 "+key)
 
 ## 처마 밑, 담 뒤, 트인 자리를 지붕 높이 지도에서 알아보는지
 func places() -> void:
@@ -124,6 +124,18 @@ func places() -> void:
 	var lee := sound.survey(Vector3(1.6,8,0),Vector2(0,1))
 	var bare := sound.survey(Vector3(1.6,8,0),Vector2(0,-1))
 	require(lee.shade>.5 and bare.shade<.1,"담 뒤의 바람 "+str(lee)+str(bare))
+	# 울림: 트인 곳은 없고, 양쪽 담 사이는 짧게, 넓은 지붕 밑은 길게
+	map.fill_rect(Rect2i(300,300,24,150),Color(16.+12.,0,0))
+	map.fill_rect(Rect2i(348,300,24,150),Color(16.+12.,0,0))
+	map.fill_rect(Rect2i(20,320,110,110),Color(16.+12.,0,0))
+	var alley := sound.survey(Vector3(10,8,14),Vector2(1,0))
+	var arcade := sound.survey(Vector3(-22.6,8,14.8),Vector2(1,0))
+	var dry := HareWeatherSound.echo(open)
+	var short := HareWeatherSound.echo(alley)
+	var long := HareWeatherSound.echo(arcade)
+	require(dry[2]<.01 and short[2]>.05 and long[2]>short[2]+.05 and long[0]>short[0]+.2,"자리의 울림 "+str([dry,short,long,alley,arcade]))
+	require(HareWeatherSound.echo(edge)[2]<short[2],"처마 하나는 골목만큼 울리지 않아야 함 "+str(edge))
+	require(HareWeatherSound.echo(open,"gym")[2]>long[2],"체육관의 울림")
 	sound.set_cover(null,Vector4.ZERO)
 
 func let(seconds: float) -> void:
@@ -145,12 +157,14 @@ func playing() -> void:
 	require(sound.beds.rain_heavy.playing and open>-14.,"퍼붓는 빗소리")
 	stage.rooms.place = "gym"
 	await let(2.)
+	require(sound.ring[2]>.25 and AudioServer.is_bus_effect_enabled(AudioServer.get_bus_index("Place"),0),"체육관에서 울리지 않음")
 	require(sound.cutoff<700. and sound.beds.rain_heavy.volume_db<open-10.,"방 안에서 막히는 소리")
 	stage.rooms.place = ""
 	sound.falling = false
 	stage.weather.start("after")
 	await let(5.)
 	require(not sound.beds.rain_heavy.playing and sound.cutoff>20000.,"비가 그치고 밖으로 나온 뒤")
+	require(sound.ring[2]<.01,"트인 곳에서 울림이 남음")
 
 func record(folder: String,scene: Array) -> void:
 	var taker := AudioEffectRecord.new()
