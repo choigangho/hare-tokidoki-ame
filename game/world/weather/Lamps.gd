@@ -72,7 +72,8 @@ func build(target: Node3D) -> void:
 		light.spot_angle = 72.
 		light.spot_angle_attenuation = .8
 		light.spot_attenuation = .75
-		light.light_size = .06
+		# light_size 를 주면 켜는 순간 모든 재질의 셰이더를 새로 번역하고, 그 뒤로도 비용이 크다. 번짐은 blur 로만 낸다.
+		light.shadow_blur = 1.6
 		light.shadow_enabled = true
 		light.shadow_bias = .06
 		light.distance_fade_enabled = true
