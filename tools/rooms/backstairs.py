@@ -3,9 +3,10 @@
 아래 문의 문턱이 원점이다. z 는 비탈 안쪽(오르는 쪽), x 는 아래 문을 등지고 서서 오른쪽의 반대, y 는 아래 문턱에서 위로 잰다.
 """
 import numpy as np
+from scipy.ndimage import gaussian_filter
 from science import DARK,STEEL,bump
 from boiler import iron_door
-from backstairs_art import WIDE as PANEL,TALL as PANEL_H
+from backstairs_art import WIDE as PANEL,TALL as PANEL_H,PER,growth
 
 SUN = (.12,.97,-.20)
 HAZE = .16                               # 젖빛 지붕을 지나며 옅어진 볕. 지붕은 빛 계산에서 빠지므로 그대로 두면 디딤판이 하얗게 탄다.
@@ -131,7 +132,10 @@ def left_wall(r,at):
             r.tube('felt',[(.001,y1-.25,z1),(.001,y1+ROOM+.4,z1)],.006,'4c4a44',4)
     # 맨 아래 판: 이끼가 손바닥 모양으로 벗겨진 벽
     z0,z1 = HAND,HAND+PANEL
-    r.face('pic',(0,0,z1),(0,0,-PANEL),(0,PANEL_H,0),uv=at['moss'],density=1.2)
+    lift = gaussian_filter(growth()[1],.0035*PER)*1.15; rows,cols = 201,141       # 1 cm 마다 이끼 두께만큼 내민다
+    s,t = np.meshgrid(np.linspace(0,1,cols),np.linspace(0,1,rows)); x = lift[((1-t)*(lift.shape[0]-1)).astype(int),(s*(lift.shape[1]-1)).astype(int)]; x[[0,-1]] = 0; x[:,[0,-1]] = 0
+    dy,dz = np.gradient(x,PANEL_H/(rows-1),PANEL/(cols-1)); n = np.stack([np.ones_like(x),-dy*.8,dz*.8],-1); n /= np.linalg.norm(n,axis=-1,keepdims=True)
+    u0,v0,u1,v1 = at['moss']; r.grid('pic',np.stack([x,t*PANEL_H,z1-s*PANEL],-1),n,np.stack([u0+(u1-u0)*s,v1+(v0-v1)*t],-1),'ffffff',density=1.6)
     r.face('plaster',(0,PANEL_H,PAD),(0,0,-PAD),(0,ROOM+.6-PANEL_H,0),CONC,density=.7)
     r.face('plaster',(0,0,z0),(0,0,-z0),(0,PANEL_H,0),CONC,density=.7); r.face('plaster',(0,0,PAD),(0,0,z1-PAD),(0,PANEL_H,0),CONC,density=.7)
 
@@ -214,7 +218,9 @@ def pipes(r):
             for k in range(n): z = a+(b-a)*(k+.5)/n; q = c+(d-c)*(k+.5)/n+y; r.box('metal',.03,q-rad-.012,z,.075,rad*2+.024,.025,IRON,.003,'x')
         for i in range(1,len(PARTS)): a,_,c,_ = PARTS[i]; r.lathe('metal',x,c+y-rad*1.4,a,[(.001,0),(rad*1.45,.004),(rad*1.45,rad*2.7),(.001,rad*2.8)],'5c4a3e' if rad>.03 else '7a7c74',10)
     # 도랑으로 물을 빼는 짧은 관
-    z = PARTS[2][0]+.55; y = PARTS[2][2]; r.tube('iron',[(W+.03,y+.42,z),(W-.055,y+.415,z),(W-.078,y+.405,z),(W-.088,y+.382,z),(W-.09,y+.33,z)],.026,'6e4733',12); r.tube('iron',[(W-.09,y+.345,z),(W-.09,y+.33,z)],.031,'6e4733',12)
+    z = PARTS[2][0]+.55; y = PARTS[2][2]; a,b = np.array([W+.03,y+.425,z]),np.array([W-.165,y+.395,z]); n = (b-a)/np.linalg.norm(b-a)
+    # 돌 틈을 모르타르로 메우고 꽂은 관. 끝은 비어 있어 속이 검다
+    r.tube('slab',[a+n*.03,a+n*.078,a+n*.092],[.050,.044,.029],'4d4a42',14); r.tube('metal',[a,b],.027,'5b554c',18); r.tube('metal',[b-n*.012,b+n*.002],.0305,'544c43',18); r.disc('felt',b+n*.0025,n,.0235,'0e0d0c',18)
 
 
 def green(r):
