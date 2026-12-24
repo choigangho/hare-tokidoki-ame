@@ -141,7 +141,8 @@ static func lane_gable(hill: HareHill) -> void:
 
 # N098 교정 옆 비탈. 뿌리는 지형 삼각면에 묻고 피난계단과 길 사이에 잎을 겹친다.
 static func school_verge(hill: HareHill) -> void:
-	for row: Array in [[179.,24.81,-195.,.193,.387,1.91],[179.5,24.44,-197.,.163,.304,-.43]]:
+	# 샛길 위 수국 옆 비탈에 심어 셔터 앞 길은 비우고 굽이 너머로 수관만 내민다.
+	for row: Array in [[170.83,29.98,-180.91,.164,.465,.83],[179.,24.81,-195.,.193,.387,1.91],[179.5,24.44,-197.,.163,.304,-.43]]:
 		hill.farm_trees.append(Vector2(row[0],row[2]))
 		hill.tile_beds.append(["kusu",row[0],row[1],row[2],Vector3(row[3],row[4],row[3]),row[5]])
 	for i in 6:
@@ -167,7 +168,55 @@ static func school_verge(hill: HareHill) -> void:
 	marks.put("drip",edge+Vector3(.002,1.93,-.51),Vector3.RIGHT,Vector2(.76,1.62),.82)
 	marks.finish()
 
+# 샛길 아래 비스듬한 수로. 포장면에 투영한 덮개 위에 쇠살과 교체 철판을 얹는다.
+static func fork_grate(hill: HareHill) -> void:
+	if DisplayServer.get_name()=="headless":
+		return
+	var a := Vector3(175.296,27.651,-183.375)
+	var b := Vector3(174.68,27.662,-183.967)
+	var along := a.direction_to(b)
+	var side := along.cross(Vector3.UP).normalized()
+	var frame := Basis(side,side.cross(along),-along)
+	var mid := (a+b)*.5
+	var length := a.distance_to(b)
+	hill.piece(mid-Vector3.UP*.008,Vector3(.37,.021,length),"252723",frame)
+	for sign_x: float in [-1.,1.]:
+		hill.piece(mid+side*.18*sign_x,Vector3(.018,.021,length),"686965",frame)
+		hill.piece(mid+side*.071*sign_x,Vector3(.008,.014,length),"737672",frame)
+	for i in 31:
+		var at := a.lerp(b,(i+.5)/31.)
+		hill.piece(at+Vector3.UP*.005,Vector3(.35,.012,.008),"878986" if i%6 else "6e706c",frame)
+	# 꺾이는 곳에서 강판을 쇠살과 직선 덮개 양쪽에 맞춰 자른다.
+	var plate := Vector3(174.62,27.672,-184.205)
+	var axis := Basis(Vector3.RIGHT,.03)
+	var edge := PackedVector3Array([b+side*.188,b-side*.188,
+		Vector3(174.416,0,-183.962),Vector3(174.438,0,-184.428),Vector3(174.811,0,-184.428)])
+	var cap := SurfaceTool.new()
+	cap.begin(Mesh.PRIMITIVE_TRIANGLES)
+	cap.set_material(hill.part_material("68483d"))
+	for i in edge.size():
+		var v := edge[i]
+		v.y = plate.y+.03*(plate.z-v.z)
+		edge[i] = v
+	for i in edge.size():
+		var u := edge[i]
+		var v := edge[(i+1)%edge.size()]
+		var drop := Vector3.DOWN*.022
+		for vertex: Vector3 in [plate,u,v,u,u+drop,v,v,u+drop,v+drop]:
+			cap.add_vertex(vertex)
+	cap.generate_normals()
+	var lid := MeshInstance3D.new()
+	lid.mesh = cap.commit()
+	hill.add_child(lid)
+	var marks := HareMarks.new(98025)
+	hill.add_child(marks)
+	for i in 9:
+		var at := plate+axis*Vector3(.121*cos(2.4*i),.006,.153*sin(i*2.4))
+		marks.put("stain",at,axis.y,Vector2(.13,.146),.67,i*.71,Color("3a2924"))
+	marks.finish()
+
 static func bank(hill: HareHill) -> void:
+	fork_grate(hill)
 	lane_gable(hill)
 	school_verge(hill)
 	white_house(hill)
