@@ -17,6 +17,7 @@ func build(world: Dictionary,village: Node3D,height: Callable) -> void:
 	grain = village.surface_texture("Concrete048")
 	timber = village.surface_texture("Wood098")
 	load_type()
+	scans = MOUTH_SCANS
 	marks = HareMarks.new(277)
 	marks.name = "MidMarks"
 	marks.ground = func(flat: Vector2) -> float: return level(flat,height,{})+.010

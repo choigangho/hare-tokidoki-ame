@@ -4,7 +4,7 @@ const LAMP := Vector3(158.99,41.04,-206.69)
 const POST := Vector3(158.77,41.04,-207.58)
 const BOARD := Vector3(157.12,41.78,-206.16)
 
-static func build(hill: HareHill,rock: Texture2D) -> void:
+static func build(hill: HareHill) -> void:
 	hill.wall_boundary(PackedVector3Array([BOARD, LAMP, POST]))
 	if DisplayServer.get_name()=="headless":
 		return
@@ -30,75 +30,16 @@ static func build(hill: HareHill,rock: Texture2D) -> void:
 		hill.piece(BOARD+frame.x*side*.174+Vector3.UP*.51,Vector3(.036,1.27,.045),"bbbdb7",frame)
 	hill.piece(BOARD+Vector3.UP*.996,Vector3(.415,.44,.051),"e3e3d9",frame)
 	hill.piece(BOARD+Vector3.UP*.64,Vector3(.346,.098,.036),"bbc5ba",frame)
-	bank(hill,rock)
 	loft(hill)
 	stair_gable(hill)
 
-# 옹벽에서 비스듬히 드러난 암반은 층마다 물러나고, 틈에서 잎이 자란다.
-static func bank(hill: HareHill,rock: Texture2D) -> void:
-	var mesh := preload("res://world/buildings/Border.gd").new()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 60036
-	mesh.rng.seed = 61036
-	for i in 15:
-		var t := float(i)/14.
-		var base := Vector3(158.13-6.32*t,41.43+2.65*t,-206.94+1.26*t-.20*sin(PI*t))
-		var height := rng.randf_range(2.18,2.88)+.32*sin(t*12.)
-		var width := rng.randf_range(.48,.81)
-		var shade := Color("615d53").lerp(Color("9a958a"),rng.randf())
-		var prev := PackedVector3Array()
-		for k in 5:
-			var center := base+Vector3(0,height*k*.25-.31,-k*.086)
-			var row := PackedVector3Array()
-			for j in 9:
-				var a := TAU*j/9.
-				var r := (.08 if k==4 else .87)*rng.randf_range(.84,1.13)
-				row.append(center+Vector3(width*cos(a)*r,rng.randf_range(-.102,.102),.81*sin(a)*r))
-			if k>0:
-				for j in 9:
-					var c := shade.darkened(.09*(4-k))
-					mesh.face(prev[j-1],prev[j],row[j],c,c.lightened(.03))
-					mesh.face(prev[j-1],row[j],row[j-1],c,shade)
-			prev = row
-		for j in 9:
-			mesh.face(prev[j-1],prev[j],base+Vector3.UP*(height-.2)-Vector3.BACK*.344,shade,shade)
-		for j in 27:
-			var at := base+Vector3(rng.randf_range(-.47,.47),height-.59+rng.randf_range(-.2,.22),.21)
-			mesh.leaf(at,Vector3.RIGHT.rotated(Vector3.UP,j*2.4),rng.randf_range(.12,.41),rng.randf_range(.15,.39),.045,Color("18361f").lerp(Color("61782f"),rng.randf()))
-	# 큰 잎 밑의 잔가지는 길 쪽으로 처진다.
-	var leaves := preload("res://world/nature/Glory.gd").new()
-	hill.add_child(leaves)
-	# 돌 위 잎 무리에서 몇 가닥만 배수로 쪽으로 길게 늘어진다.
-	for j in 49:
-		var t := (j+rng.randf())/49.
-		var crown := Vector3(157.97-7.42*t,43.42+3.21*t+.36*sin(12.*t),-206.69+1.55*t-.19*sin(PI*t))
-		var spread := rng.randf_range(.27,.59)
-		var tone := Color("102e1d").lerp(Color("4c672b"),rng.randf())
-		for k in 48:
-			var angle := k*2.4
-			var radius := spread*sqrt(rng.randf())
-			var tip := crown+Vector3(radius*cos(angle),rng.randf_range(-.12,.64),radius*sin(angle))
-			leaves.heart(tip,rng.randf_range(.079,.18),tone.lightened(rng.randf_range(0.,.08)),sin(angle),cos(angle))
-		if j%3==1 and absf(crown.x-BOARD.x)>.31:
-			var length := rng.randf_range(.39,1.22)
-			for k in 22:
-				var f := k/21.
-				var tip := crown+Vector3(.085*sin(8.*f+j),-length*f,.32+.16*f)
-				leaves.heart(tip,.142-.068*f,tone,sin(3.*k),cos(k)*.88)
-	leaves.finish_vines()
-	var bank_mesh := MeshInstance3D.new()
-	bank_mesh.mesh = mesh.mesh_from_faces()
-	if rock:
-		var surface := bank_mesh.mesh.surface_get_material(0) as StandardMaterial3D
-		surface.uv1_triplanar = true
-		surface.uv1_scale = Vector3.ONE*.53
-		surface.albedo_texture = rock
-		surface.albedo_color = Color(1.84,1.84,1.84)
-	hill.add_child(bank_mesh)
-
-static func net(hill: HareHill,path: PackedVector3Array) -> void:
+static func net(hill: HareHill,source: PackedVector3Array) -> void:
+	# 원래 경계는 남기고, 바위가 앉은 만큼 들어온 자리에 턱과 철망을 세운다.
+	hill.wall_boundary(source)
+	var path := source.duplicate()
+	for i in path.size():
+		path[i].z -= preload("res://world/districts/west/LookoutStair.gd").inset(path[i].x)
 	hill.wall_boundary(path)
-	hill.curb_run(path,false)
 	# 철망은 긴 참의 위쪽에서 끝나고 아래는 턱과 낭떠러지 경계만 이어진다.
 	for i in range(path.size()-4):
 		var foot := path[i]
@@ -129,7 +70,7 @@ static func gutter(hill: HareHill,path: PackedVector3Array) -> void:
 	hill.wall_boundary(path)
 	if DisplayServer.get_name()=="headless":
 		return
-	hill.curb_run(path,false,.091)
+	preload("res://world/districts/west/SchoolFork.gd").low_edge(hill,path)
 	for i in range(1,path.size()):
 		var a := path[i-1]+Vector3.UP*.094
 		var b := path[i]+Vector3.UP*.094
@@ -137,7 +78,7 @@ static func gutter(hill: HareHill,path: PackedVector3Array) -> void:
 		hill.span(a,b,.122,.011,"343831")
 		for sign_side: float in [-1.,1.]:
 			var shift := side*sign_side*.087+Vector3.UP*.021
-			hill.span(a+shift,b+shift,.063,.079,"938e80")
+			hill.span(a+shift,b+shift,.063,.10,"6d6b64")
 	# 덮개는 맨 아래 디딤판과 나란히 놓아 챌판을 가로지르지 않는다.
 	var frame := Basis(Vector3.UP,-1.155)
 	var center := Vector3(159.48,41.201,-205.19)
@@ -219,9 +160,10 @@ static func stair_gable(hill: HareHill) -> void:
 		hill.piece(face*Vector3(0,.025+.068*i,1.53),Vector3(.24-.044*i,.08,3.24),"3e4144",frame)
 	hill.piece(face*Vector3(0,.056,-.084),Vector3(.255,.28,.07),"33353a",frame)
 	var lean := frame*Basis(Vector3.RIGHT,-.46)
-	for i in 6:
+	for i in range(-1,4):
 		var x := 5.27+i*.71
 		hill.piece(wall*Vector3(x,-.728,-.466),Vector3(.708,.043,1.08),"843d36" if i%3 else "7a3531",lean)
+		hill.piece(wall*Vector3(x,-.765,-.466),Vector3(.712,.024,1.09),"2f2825",lean)
 		hill.piece(wall*Vector3(x-.35,-.702,-.466),Vector3(.022,.029,1.085),"652f28",lean)
-		if i==0 or i==5:
+		if i==-1 or i==3:
 			hill.span(wall*Vector3(x,-.32,0),wall*Vector3(x,-.903,-.88),.025,.025,"493b36")
