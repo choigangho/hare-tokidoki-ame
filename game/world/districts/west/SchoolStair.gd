@@ -415,7 +415,7 @@ func round_bush(center: Vector3,size: Vector3,count: int) -> void:
 # 사진처럼 집 쪽으로 밝은 띠가 따라가고, 군데군데 둥글게 덧바른 자국과 검은 얼룩이 있다.
 func school_ground(village: Node3D) -> void:
 	var node := floor_cover(village,AABB(Vector3(173,26.6,-214),Vector3(13,1.4,54)),"SchoolGround")
-	node.material_override = cement_road(true,Color.WHITE)
+	node.material_override = cement_road(true,Color(.80,.80,.80))
 
 # 상자 안의 길바닥 가운데 위를 보는 삼각형만 살짝 띄워 한 장으로 모은다.
 func floor_cover(village: Node3D,box: AABB,title: String,keep := Callable(),steep := .7) -> MeshInstance3D:

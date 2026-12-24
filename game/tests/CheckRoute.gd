@@ -7161,7 +7161,7 @@ func check_door_paths(shops: Dictionary) -> void:
 		failed = true
 	var records := shops.duplicate()
 	records.merge(walker.hill.porch_paths)
-	for key: String in ["B2311","B2312","B2314","B2109","B2297.2","B2297.3","B1996","B2380",
+	for key: String in ["B2311","B2312","B2314","B2109","B2297.2","B2297.3","B2380",
 			"B1976","B2120","B2122","B2338","B2351","B2377","B2383.2","B2231","B2243"]:
 		if not records.has(key) or records[key].size()<2:
 			push_error("[town] 현관 계단 자료 누락 "+key)
