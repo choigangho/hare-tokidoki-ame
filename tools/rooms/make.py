@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 import numpy as np
 from PIL import Image
-from scipy.ndimage import convolve1d
+from scipy.ndimage import convolve1d,gaussian_filter
 import kit
 
 HERE = Path(__file__).resolve().parent
@@ -55,7 +55,7 @@ def trace(room,lamps,sun,samples,passes):
     pos,uv,alb,thin = [],[],[],[]
     flat = np.array([c['thin'] for c in room.charts]); stuck = np.array([c['decal'] for c in room.charts])
     for (obj,mat),q in room.parts.items():
-        if obj in ('panes','frost') or mat in ('glass','clear','tube0','tube1','tube2','safe'):
+        if obj in ('panes','frost') or mat in ('glass','clear','halo','tube0','tube1','tube2','safe'):
             continue
         t = q['t']; t = t[~stuck[q['m'][t[:,0]]]]; pos.append(q['p'][t]); uv.append(q['uv2'][t]); alb.append(q['c'][t[:,0],:3]*GAIN.get(mat,1.)); thin.append(flat[q['m'][t[:,0]]])
     pos,uv,alb,thin = [np.ascontiguousarray(np.concatenate(a),dtype=d) for a,d in ((pos,'f4'),(uv,'f4'),(alb,'f4'),(thin,'u1'))]
@@ -66,7 +66,7 @@ def trace(room,lamps,sun,samples,passes):
     for a,l in zip(array,lamps):
         for k in 'ouvn': getattr(a,k)[:] = [float(x) for x in l[k]]
         a.area = float(np.linalg.norm(np.cross(l['u'],l['v']))); a.kind = l['kind']; a.rgb[:] = [float(x) for x in l['rgb']]
-    out = np.zeros((room.height,room.width,10),'f4'); ptr = lambda a: a.ctypes.data_as(ctypes.c_void_p); start = time.time()
+    out = np.zeros((room.height,room.width,13),'f4'); ptr = lambda a: a.ctypes.data_as(ctypes.c_void_p); start = time.time()
     sun = np.asarray(sun,'f4')
     code.bake(ptr(pos),ptr(uv),ptr(alb),ptr(thin),len(pos),ptr(texels),len(texels),ptr(owner),room.width,room.height,array,len(lamps),ptr(sun),samples,passes,os.cpu_count(),ptr(out))
     print(f'[rooms] 삼각형 {len(pos)} · 빛 그림 {room.width}x{room.height} · {time.time()-start:.0f}초')
@@ -78,6 +78,7 @@ def trace(room,lamps,sun,samples,passes):
 def main():
     cli = argparse.ArgumentParser(); cli.add_argument('name'); cli.add_argument('--quick',action='store_true'); cli.add_argument('--samples',type=int,default=1024); cli.add_argument('--out',type=Path,default=OUT); opts = cli.parse_args()
     plan = importlib.import_module(opts.name); art = importlib.import_module(opts.name+'_art')
+    kit.DENSITY = getattr(plan,'DENSITY',kit.DENSITY)      # 작고 가까이서 보는 방은 그림자를 더 또렷하게 굽는다
     opts.out.mkdir(parents=True,exist_ok=True); path = lambda end: opts.out/(opts.name+end)
     pics,at = art.atlas(); pics.save(path('_art.jpg'),quality=90,subsampling=0)
     room = kit.Room(); lamps,facts = plan.build(room,at); room.pack()
@@ -90,6 +91,11 @@ def main():
         a = out[...,part]; tops[name] = float(np.clip(np.percentile(a[a>0],99.95) if (a>0).any() else 1.,.05,1.6))
         Image.fromarray(packed(a,tops[name])).save(path(f'_{name}.png'))
     Image.fromarray((np.sqrt(np.clip(out[...,6:9],0,1))*255).round().astype('u1')).save(path('_sun.png'))
+    # 빛이 오는 쪽. 셰이더가 결의 기울기에 빛을 비춘다. 매끈하게 변하므로 칸 안에서 흐리고 6비트로 줄인다.
+    way = out[...,10:13]; way /= np.maximum(np.linalg.norm(way,axis=-1,keepdims=True),1e-9)
+    for c in room.charts:
+        if min(c['w'],c['h'])>=5: q = way[c['y']:c['y']+c['h'],c['x']:c['x']+c['w']]; q[:] = gaussian_filter(q,(1.4,1.4,0),mode='nearest')
+    way /= np.maximum(np.linalg.norm(way,axis=-1,keepdims=True),1e-9); Image.fromarray(((way*.5+.5)*63).round().clip(0,63).astype('u1')*4).save(path('_way.png'))
     facts['range'] = [round(tops[k],4) for k in ('day','tube','safe')]
     facts['solids'] = room.solids
     path('.json').write_text(json.dumps(facts,separators=(',',':')))

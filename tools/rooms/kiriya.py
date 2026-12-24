@@ -6,6 +6,7 @@ B2492 의 북동쪽 앞면(Kiriya.gd)이 z=0 이다. x 는 진열장 왼쪽 끝�
 import numpy as np
 from science import stool
 
+DENSITY = 48.
 SUN = (0,1,0)
 X0,X1,Z0,Z1 = .85,4.85,.28,5.10        # 가게
 NOOK = 5.90; TURN = 2.35                # 오른쪽 안으로 꺾인 칸
@@ -376,6 +377,7 @@ def lamps(r):
         r.tube('metal',[(x,TOP if group=='tube0' else HIGH,z),(x,y+.13*s,z)],.0035,'26241f',6); r.lathe('gloss',x,y,z,[(.150*s,0),(.142*s,.028*s),(.062*s,.092*s),(.030*s,.135*s),(.001,.137*s)],tint,56); r.thin = True; r.lathe('paint',x,y+.002,z,[(.001,.128*s),(.026*s,.126*s),(.058*s,.086*s),(.138*s,.024*s),(.146*s,.0)],'efe6cc' if group=='tube0' else '857d6c',56); r.thin = False
         r.lathe(group,x,y+.005,z,[(.001,-.001),(.012*s,.001),(.022*s,.007),(.029*s,.016),(.0335*s,.028),(.0335*s,.040),(.029*s,.053),(.021*s,.066),(.014*s,.077),(.012*s,.088)],'ffffff',36)
         w = .10*s; kind = 1 if group=='tube0' else 2; c = np.array(WARM)*power*1.12 if kind==1 else (power,0,0)
+        r.face('halo',(x-.01,y+.02,z),(.02,0,0),(0,.02,0),uv=(0,0,.999,.999))      # 셰이더가 보는 쪽으로 돌려 크게 편다
         out.append(dict(kind=kind,o=(x-w,y-.004,z-w),u=(2*w,0,0),v=(0,0,2*w),n=(0,-1,0),rgb=c))
     for z in (1.80,2.72,3.64): shade(2.72,1.78,z)
     shade(4.15,2.16,1.75,power=11.,tint='8c4230'); shade(4.75,2.16,3.75,power=13.,tint='8c4230'); shade(1.65,2.20,4.35,s=.8,power=9.)
@@ -574,4 +576,5 @@ def build(r,at):
               (S0-.1,BACK0,S0,BACK1),(S1,BACK0,S1+.1,BACK1),(S0,BACK1,S1,BACK1+.1)]
     facts = dict(kind='shop',top=TOP,boxes=[[X0,Z0,NOOK,Z1],[S0,Z1,S1,BACK1]],nook=[3.3,2.31,7.55,1],hatch=[HATCH[0]+.02,.97,HATCH[1]-.02,2.06],wins=[[1.02,.94,3.08,2.06],[GATE[0]+.10,.52,GATE[1]-.10,1.98]],warm=WARM,bulbs=[[2.72,1.79,1.80],[2.72,1.79,2.72],[2.72,1.79,3.64],[4.15,2.17,1.75],[4.75,2.17,3.75],[1.65,2.21,4.35]],
                  walls=[[round(float(v),3) for v in w] for w in walls_],switches=[],tube=[1.,1.,1.],safe=[1.,.80,.56],lamps='on',closed=True)
+    facts['probe'] = [[3.55,1.35,2.9,TOP],[3.45,1.35,7.45,HIGH]]     # 방이 비친 모습을 찍는 자리와 천장 높이
     return lights,facts

@@ -5,6 +5,13 @@ uniform vec3 sun = vec3(0.);
 uniform vec3 safe = vec3(0.);
 uniform float gain = 1.;
 uniform vec3 eye = vec3(0.);
+uniform float glint = 1.;         // 비침의 세기. 비친 모습을 찍을 때만 끈다
+uniform float blaze = 1.;         // 젖빛 창의 세기. 화면에서는 눌러 보이므로 비친 모습을 찍을 때 제 밝기로 올린다
+uniform bool probed = false;      // 구운 큐브맵(tools/rooms/probe.py)으로 비추는 방
+uniform vec4 probe[2];            // 큐브맵을 찍은 자리와 천장 높이
+uniform samplerCube seen_day : filter_linear_mipmap,hint_default_black;
+uniform samplerCube seen_tube : filter_linear_mipmap,hint_default_black;
+uniform samplerCube seen_back : filter_linear_mipmap,hint_default_black;
 uniform vec4 lit = vec4(0.);      // 지학실·복도·준비실 형광등
 uniform vec4 zone = vec4(0.);     // 지학실 끝, 깊이, 복도 벽, 준비실 시작
 uniform vec4 high = vec4(0.);     // 창 아래·위, 천장, 창 간격
@@ -33,12 +40,33 @@ float band(float x,float a,float b,float w) {
 	return smoothstep(a-w,a+w,x)*(1.-smoothstep(b-w,b+w,x));
 }
 
+// 구운 방의 모습. 방 상자에 닿는 자리로 방향을 고쳐 가까운 벽과 창이 제자리에 비친다. 멀리 비칠수록, 거칠수록 흐린 밉을 쓴다.
+vec3 echo(vec3 p,vec3 ray,float soft) {
+	int i = p.z>boxes[1].y ? 1 : 0;
+	vec3 lo = vec3(boxes[i].x,0.,boxes[i].y);
+	vec3 hi = vec3(boxes[i].z,probe[i].w,boxes[i].w);
+	vec3 way = mix(vec3(1e-4),ray,step(vec3(1e-4),abs(ray)));
+	vec3 far = (mix(lo,hi,step(vec3(0.),way))-p)/way;
+	float reach = max(min(far.x,min(far.y,far.z)),.0);
+	vec3 to = p+ray*reach-probe[i].xyz;
+	float lod = clamp(log2(1.+soft*46.*clamp(reach*.7,.25,1.)),0.,5.);
+	if(i==1) {
+		vec3 c = textureLod(seen_back,to,lod).rgb;
+		return c*c*2.*safe;
+	}
+	vec3 a = textureLod(seen_day,to,lod).rgb;
+	vec3 b = textureLod(seen_tube,to,lod).rgb;
+	return a*a*2.*day+b*b*2.*tube*lit.x;
+}
+
 // 작은 방의 비침. 벽은 고르게, 매단 등은 둥근 빛으로 비친다.
 vec3 lamplight(vec3 p,vec3 ray,float soft) {
 	int i = p.z>boxes[1].y ? 1 : 0;
 	vec3 seen = i==1 ? safe*.05 : day*.03+tube*lit.x*.09*smoothstep(-.6,.5,ray.y);
 	if(i==1) {
 		if(nook.w<.5) return seen;
+		if(probed) seen = echo(p,ray,soft);
+		else
 		// 뒷방: 밝은 벽 띠와 매단 등 하나
 		seen += safe*.17*smoothstep(-.9,-.1,ray.y)*(1.-smoothstep(.30,.80,ray.y));
 		vec3 to = nook.xyz-p;
@@ -47,7 +75,9 @@ vec3 lamplight(vec3 p,vec3 ray,float soft) {
 		seen += safe*step(0.,dot(ray,to))*(1.-smoothstep(r*.30,r*1.3,length(cross(ray,to))))*3.*(.006/(r*r+.0025));
 		return seen;
 	}
-	if(ray.z<-.001 && p.z>.02) {
+	if(probed)
+		seen = echo(p,ray,soft);
+	else if(ray.z<-.001 && p.z>.02) {
 		vec3 hit = p-ray*p.z/ray.z;
 		float s = .02+soft*min(length(hit-p),4.)*.55;
 		for(int k=0;k<8;k++) {
@@ -58,7 +88,7 @@ vec3 lamplight(vec3 p,vec3 ray,float soft) {
 			seen += day*(street ? .15 : .9)*across*along;
 		}
 	}
-	if(street && ray.x<-.001) {
+	if(street && !probed && ray.x<-.001) {
 		vec3 hit = p+ray*(boxes[0].x-p.x)/ray.x;
 		float s = .02+soft*min(length(hit-p),4.)*.55;
 		seen += day*.15*band(hit.z,hatch.x,hatch.z,s)*band(hit.y,hatch.y,hatch.w,s);

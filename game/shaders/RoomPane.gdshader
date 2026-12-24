@@ -1,5 +1,5 @@
 shader_type spatial;
-// 실내의 유리. 0 창유리, 1 젖빛 유리, 2 장식장·유리그릇
+// 실내의 유리. 0 창유리, 1 젖빛 유리, 2 장식장·유리그릇, 3 전구 언저리에 번지는 빛
 render_mode unshaded,fog_disabled,shadows_disabled,cull_back,depth_draw_never;
 #include "Room.gdshaderinc"
 uniform int kind = 0;
@@ -10,6 +10,16 @@ varying vec3 facing;
 void vertex() {
 	spot = VERTEX;
 	facing = NORMAL;
+	if(kind==3) {
+		// 2cm 판을 보는 쪽으로 돌려 편다. 갓에 잘리지 않게 눈 쪽으로 조금 당긴다
+		vec2 wing = vec2(UV.x-.5,.5-UV.y);
+		vec3 heart = VERTEX-vec3(wing*.02,0.);
+		vec3 seen = (MODELVIEW_MATRIX*vec4(heart,1.)).xyz;
+		float far = max(length(seen),.01);
+		seen *= 1.-min(.03,far*.5)/far;
+		seen.xy += wing*.62;
+		VERTEX = (inverse(MODELVIEW_MATRIX)*vec4(seen,1.)).xyz;
+	}
 }
 
 vec2 hash2(vec2 p) {
@@ -145,7 +155,13 @@ void fragment() {
 	vec3 look = normalize(spot-eye);
 	vec3 n = normalize(facing);
 	float edge = pow(1.-clamp(abs(dot(look,n)),0.,1.),5.);
-	if(kind==1) {
+	if(kind==3) {
+		float r = length(UV-.5)*2.;
+		float glow = pow(clamp(1.-r,0.,1.),3.)*.045+.10*exp(-r*r*70.);
+		vec3 tone = spot.z>boxes[1].y && nook.w>.5 ? safe : tube*lit.x*warm;
+		ALBEDO = tone*vec3(1.,.72,.48)*gain*glint;
+		ALPHA = glow*glint*min(1.,dot(tone,vec3(1.)));
+	} else if(kind==1) {
 		// 간유리. 양쪽에서 스민 빛으로 뿌옇게 빛난다.
 		float cell = .5+.5*sin(UV.x*420.)*sin(UV.y*420.);
 		float up = smoothstep(1.,2.1,spot.y);
@@ -157,12 +173,13 @@ void fragment() {
 		if(shop && n.y<-.5)
 			ALBEDO = (roofing(UV)+tube*lit.x*warm*.035)*gain;
 		if(shop && street)
-			ALBEDO = (town(n)+tube*lit.x*warm*.035)*vec3(.98,.97,.92)*(.95+.05*cell)*gain;
+			ALBEDO = (town(n)*1.30+tube*lit.x*warm*.035)*vec3(.98,.97,.92)*(.95+.05*cell)*gain;
 		if(arena)
 			ALBEDO = yard(UV)*gain;
-		ALPHA = .94;
+		ALBEDO *= blaze;
+		ALPHA = blaze>1. ? 1. : .94;
 	} else {
-		vec3 shine = mirror(spot,reflect(look,n),.03);
+		vec3 shine = mirror(spot,reflect(look,n),probed ? .008 : .03)*glint;
 		ALBEDO = shine*gain;
 		ALPHA = clamp(kind==2 ? .05+.6*edge : .035+.6*edge,0.,1.);
 		if(kind==2 && street) {

@@ -52,6 +52,9 @@ func build(key: String) -> bool:
 	var shared := {art=picture(base+"_art.jpg",true),grain=picture(GRAIN,true)}
 	for part: String in ["day","tube","sun","safe"]:
 		shared["map_"+part] = picture(base+"_"+part+".png")
+	if FileAccess.file_exists(base+"_way.png"):
+		shared.map_way = picture(base+"_way.png")
+		shared.relit = true
 	for i in state.get_meshes().size():
 		var source := state.get_meshes()[i].mesh.get_mesh()
 		var node := MeshInstance3D.new()
@@ -92,9 +95,50 @@ func build(key: String) -> bool:
 		put("hatch",Vector4(side[0],side[1],side[2],side[3]))
 		put("nook",Vector4(nook[0],nook[1],nook[2],nook[3]))
 		put("high",Vector4(0,0,facts.top,1))
+		if facts.has("probe"):
+			echoes(base)
 		if facts.kind=="gym":
 			hall_lights()
 	return true
+
+# 물건에 비칠 방의 모습. tools/rooms/probe.py 가 거칠기마다 흐려 둔 큐브맵이다.
+func echoes(base: String) -> void:
+	var spots := PackedVector4Array()
+	for row: Array in facts.probe:
+		spots.append(Vector4(row[0],row[1],row[2],row[3]))
+	spots.resize(2)
+	var found := false
+	for pair: Array in [["seen_day","0_day"],["seen_tube","0_tube"],["seen_back","1_safe"]]:
+		var file: String = base+"_probe"+pair[1]+".png"
+		if FileAccess.file_exists(file):
+			put(pair[0],cube(file))
+			found = true
+	put("probe",spots)
+	put("probed",found)
+
+static func cube(file: String) -> Cubemap:
+	var sheet := Image.load_from_file(ProjectSettings.globalize_path(file))
+	sheet.convert(Image.FORMAT_RGB8)
+	var size := sheet.get_width()/6
+	var faces: Array[Image] = []
+	for i in 6:
+		# 밉은 4화소까지만 구워 두고 그 아래는 마지막 것을 이어 쓴다
+		var data := PackedByteArray()
+		var y := 0
+		var n := size
+		var last: Image
+		while n>0:
+			if n>=4:
+				last = sheet.get_region(Rect2i(i*n,y,n,n))
+				y += n
+			else:
+				last.resize(n,n,Image.INTERPOLATE_BILINEAR)
+			data.append_array(last.get_data())
+			n /= 2
+		faces.append(Image.create_from_data(size,size,true,Image.FORMAT_RGB8,data))
+	var box := Cubemap.new()
+	box.create_from_images(faces)
+	return box
 
 # 체육관 마루에 비칠 창과 등의 자리
 func hall_lights() -> void:
@@ -125,9 +169,9 @@ static func material(key: String) -> Material:
 		glow.disable_fog = true
 		return glow
 	var mat := ShaderMaterial.new()
-	if key in ["pane","frost","glass","clear"]:
+	if key in ["pane","frost","glass","clear","halo"]:
 		mat.shader = preload("res://shaders/RoomPane.gdshader")
-		mat.set_shader_parameter("kind",{pane=0,frost=1}.get(key,2))
+		mat.set_shader_parameter("kind",{pane=0,frost=1,halo=3}.get(key,2))
 	else:
 		mat.shader = preload("res://shaders/Room.gdshader")
 		var look: Array = LOOKS[key]

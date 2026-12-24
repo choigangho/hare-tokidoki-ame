@@ -11,6 +11,8 @@ uniform sampler2D map_day : filter_linear,repeat_disable;
 uniform sampler2D map_tube : filter_linear,repeat_disable;
 uniform sampler2D map_sun : filter_linear,repeat_disable;
 uniform sampler2D map_safe : filter_linear,repeat_disable;
+uniform sampler2D map_way : filter_linear,repeat_disable;
+uniform bool relit = false;        // 빛이 오는 쪽을 구운 방. 결의 기울기에 빛이 걸린다
 varying vec3 spot;
 varying vec3 facing;
 varying vec3 tint;
@@ -106,6 +108,34 @@ vec3 painted(vec3 base,vec2 at,vec2 px,float wear) {
 	return mix(base,vec3(0.050,0.195,0.122),green*wear);
 }
 
+// 재질마다 다른 겉의 높낮이(m). 화소보다 잔 것은 미리 옅어진다.
+float fine(vec2 p,float px,float size) {
+	float show = clamp(1.4-px/size*2.4,0.,1.);
+	return show>0. ? (noise(p/size)-.5)*size*show : 0.;
+}
+
+float bumps(vec2 uv,float px) {
+	if(kind==1 || kind==5 || kind==6 || kind==22) {
+		float g = texture(grain,uv.yx*vec2(1.6,.55)).g;
+		return g*.0010*clamp(1.5-px*260.,0.,1.);
+	}
+	if(kind==4 || kind==7 || kind==16)
+		return fine(uv,px,.0055)*.10+fine(uv,px,.019)*.12+fine(uv+3.,px,.11)*.035;
+	if(kind==9 || kind==21)
+		return fine(uv*vec2(1.,3.),px,.0022)*.3+fine(uv,px,.045)*.10;
+	if(kind==10)
+		return fine(uv,px,.0034)*.22;
+	if(kind==17)
+		return fine(uv,px,.006)*.30;
+	if(kind==19 || kind==20)
+		return fine(uv,px,.012)*.030+fine(uv,px,.06)*.012;
+	if(kind==25)
+		return fine(uv,px,.034)*.20+fine(uv,px,.011)*.15;
+	if(kind==18)
+		return fine(uv,px,.05)*.05;
+	return 0.;
+}
+
 // 달아오른 정도(0~1)를 빛깔로. 검붉은색에서 주황, 노랑으로 간다
 vec3 heat(float hot) {
 	return mix(vec3(.30,.022,.002),mix(vec3(.85,.17,.018),vec3(1.35,.74,.22),smoothstep(.45,1.,hot)),smoothstep(.05,.5,hot))*hot;
@@ -120,6 +150,8 @@ void fragment() {
 	float soft = blur;
 	float near = clamp(1.-fwidth(uv.x+uv.y)*90.,0.,1.);
 	float px = max(length(dFdx(uv)),length(dFdy(uv)));
+	float rise = 0.;                 // 이음매처럼 재질을 칠하며 정한 높낮이(m)
+	vec2 tip = vec2(0.);             // 널마다 조금씩 다른 기울기
 	if(kind==1 || kind==5 || kind==6 || kind==22) {
 		// 나무. 마룻널은 폭 9cm, 길이는 널마다 다르다.
 		vec2 q = uv;
@@ -133,6 +165,8 @@ void fragment() {
 			// 낡은 마루는 널마다 바랜 정도가 다르다
 			tone *= 1.+age*1.1*(hash(vec2(row+9.,board*3.))-.5)*step(.004,age);
 			gap = max(seam(uv.y/.09,.012),seam((uv.x+shift)/1.82,.0008));
+			tip = (vec2(hash(vec2(row,board+5.)),hash(vec2(row+7.,board)))-.5)*.022;
+			rise = -.0009*gap*clamp(1.4-px*300.,0.,1.);
 			q += vec2(hash(vec2(board,row))*7.,row*.31);
 		}
 		float g = texture(grain,q.yx*vec2(1.6,.55)).g;
@@ -382,7 +416,25 @@ void fragment() {
 		float cut = smoothstep(.86,.95,noise(uv*vec2(12.,560.)))*clamp(1.5-px*300.,0.,1.);
 		base = mix(base,base*1.6+.02,cut*.6*age);
 	}
-	float day_side = 1.;
+	vec3 flat_n = n;
+	float slope = 1.;
+	if(relit) {
+		float lift = bumps(uv,px)+rise;
+		vec3 sx = dFdx(spot);
+		vec3 sy = dFdy(spot);
+		vec3 r1 = cross(sy,n);
+		float det = dot(sx,r1);
+		vec3 grad = sign(det)*(dFdx(lift)*r1+dFdy(lift)*cross(n,sx));
+		// 비스듬히 보는 먼 면에서는 기울기가 튄다
+		grad *= min(1.,.55*abs(det)/max(length(grad),1e-12));
+		n = normalize(abs(det)*n-grad);
+		vec3 way = texture(map_way,UV2).rgb*2.-1.;
+		slope = clamp(max(dot(n,way),0.)/max(dot(flat_n,way),.12),.35,1.9);
+		// 손이 닿고 먼지가 앉은 자리마다 윤기가 다르다
+		float film = cloud(uv*vec2(4.3,5.1)+spot.yz*.7);
+		soft += .06*smoothstep(.42,.75,film)*(1.-metal*.5);
+		shine *= 1.-.30*smoothstep(.45,.80,film);
+	}
 	vec4 lamp = lamps(spot);
 	vec2 at = UV2;
 	vec3 d = texture(map_day,at).rgb;
@@ -395,20 +447,26 @@ void fragment() {
 	// 옆에서 거의 모서리로 보이는 세로 면(창 옆면 따위)은 한 화소보다 가늘어 볕이 흰 점선으로 끊긴다. 그만큼 눕혀 볼 때만 볕을 뺀다.
 	float lean = abs(dot(normalize(spot-eye),n));
 	s *= mix(smoothstep(.01,.06,lean),1.,smoothstep(.3,.7,abs(n.y)));
-	vec3 light = d*day+t*tube*lamp.x+s*sun+r*safe;
+	vec3 light = (d*day+t*tube*lamp.x+r*safe)*slope+s*sun;
 	vec3 color = base*light;
 	// 한 화소보다 가는 모서리는 비침을 끈다. 켜 두면 멀리서 흰 점선으로 끊어져 보인다.
 	shine *= 1.-smoothstep(.12,.55,length(fwidth(facing)));
+	shine *= glint;
 	if(shine>.001) {
 		vec3 look = normalize(spot-eye);
 		vec3 m = n;
 		if(kind==5 || kind==2)
 			m = normalize(n+vec3(noise(spot.xz*2.7)-.5,0.,noise(spot.zx*2.7+4.)-.5)*.009);
+		if(relit && kind==5)
+			m = normalize(m+vec3(tip.x,0.,tip.y));
 		vec3 ray = reflect(look,m);
 		float edge = pow(1.-clamp(-dot(look,m),0.,1.),5.);
 		// 마루가 아니면 비스듬히 볼 때 번쩍이는 정도를 눌러 둔다. 가는 막대와 문틀 가장자리에 흰 점이 튀지 않는다.
 		if(kind!=5 && kind!=2)
-			edge = min(edge,.16);
+			edge = min(edge,probed ? .62 : .16);
+		// 거친 면은 비스듬히 봐도 거울이 되지 않는다
+		if(probed)
+			edge *= 1.-.60*smoothstep(.12,.50,soft);
 		// 어두운 틈에서는 비침도 죽는다.
 		float open = smoothstep(.0,.05,dot(d+t+s,vec3(.33))+r);
 		vec3 seen = mirror(spot,ray,soft)*open*shine;
