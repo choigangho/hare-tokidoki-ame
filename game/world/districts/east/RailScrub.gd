@@ -1,9 +1,9 @@
 extends Node3D
 ## 선로 건너 옹벽과 비탈을 덮은 마른 덩굴과 풀(N247 H315, N254 H315, N264 H315, N230 H315).
 ## 사진은 잎이 진 겨울이라 붉은 갈색 줄기가 엉켜 늘어지고, 밑동에만 푸른 풀이 난다. 잎 모양은 추정이다.
-const STEMS := ["94775a","826448","a98d6c","6f5540","b59c7a"]
-const DRY := ["8a6847","9d7c55","76573c","ad9066"]
-const FRESH := ["5f7a35","71893f","4e6a2e"]
+const STEMS := ["94805f","82694c","a99270","6f5a43","b5a07c"]
+const DRY := ["8a7150","9b825d","756045","ab956e"]
+const FRESH := ["66853a","789444","547232"]
 const STEP := .9
 # 육교 동쪽 비탈. x, 밑동의 y, 밑동에서 북쪽으로 90 cm마다 잰 땅 높이(구운 땅에서 읽음)
 const SLOPE := [
@@ -26,6 +26,7 @@ func grow(bank: Node3D,height: Callable) -> void:
 	rng.seed = 315
 	over_wall(bank,height)
 	over_slope()
+	over_west()
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mat.vertex_color_is_srgb = true
@@ -99,6 +100,24 @@ func over_slope() -> void:
 		tufts.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*rng.randf_range(1.,1.9)),
 			Vector3(lerpf(SLOPE[k][0],SLOPE[k+1][0],u-k),lerpf(4.05,4.45,maxf(0.,back*2.)),-y)))
 
+# 정류장 뒤 낮은 비탈(N264 H315). x 212~231은 서부 구역이지만 이 자리에서만 정면으로 보인다.
+# 밑동 선은 x 1 m마다 72 cm씩 북쪽으로 가고, 35 cm 간격의 높이는 구운 땅에서 읽었다.
+func over_west() -> void:
+	const RISE := [4.18,4.36,4.62,4.98,5.40,5.78,6.18,6.55,6.98]
+	var side := Vector3(.58,0,.81)
+	for i in 330:
+		var x := rng.randf_range(212.,230.8)
+		var f := rng.randf()*lerpf(4.6,7.4,(x-212.)/18.8)
+		var j := int(f)
+		var steep: float = (RISE[j+1]-RISE[j])/.35
+		var at := Vector3(x,lerpf(RISE[j],RISE[j+1],f-j)-.04,-(79.95+(x-212.)*.72+f*.35))
+		put(at,(side*steep*.8+Vector3.UP).normalized(),rng.randf_range(.65,1.),.55*(1.-f/7.4))
+	for i in 620:
+		var x := rng.randf_range(211.5,231.2)
+		var f := 2.6*pow(rng.randf(),1.3)-2.2*rng.randf()
+		var y: float = lerpf(4.05,4.18,clampf(f+1.,0.,1.)) if f<0. else lerpf(RISE[int(f)],RISE[int(f)+1],f-int(f))
+		tufts.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*rng.randf_range(1.,1.9)),Vector3(x,y-.03,-(79.95+(x-212.)*.72+f*.35))))
+
 # 엉킨 덩굴 한 무더기. 어두운 속 위로 줄기가 휘어 늘어지고 마른 잎이 붙는다.
 func tangle(green: bool,mat: Material) -> Mesh:
 	var tool := SurfaceTool.new()
@@ -106,7 +125,7 @@ func tangle(green: bool,mat: Material) -> Mesh:
 	const N := 6
 	var lump := func(x: float,y: float) -> float:
 		return .17*(1.-smoothstep(.25,1.,Vector2(x/.72,y/.62).length()))-.05+.03*sin(x*9.+y*5.)
-	var core := Color("51402e") if not green else Color("3c4526")
+	var core := Color("54462f") if not green else Color("3f4c26")
 	for i in N:
 		for j in N:
 			for q: Array in [[0,0],[0,1],[1,1],[0,0],[1,1],[1,0]]:
