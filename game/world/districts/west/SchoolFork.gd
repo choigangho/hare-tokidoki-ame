@@ -569,35 +569,71 @@ static func ridge(hill: HareHill,edge: PackedVector3Array) -> void:
 	# 아래 공터에서 함석집 처마 밑으로 바다가 비치던 틈까지 기단을 잇는다.
 	hill.piece(Vector3(171.76,28.61,-190.86),Vector3(1.24,3.74,.65),"ridge_stone")
 	ends.append_array(corner.slice(1))
-	hill.piece(box+Vector3.UP*.31,Vector3(.215,.63,.333),"893c39")
-	hill.piece(box+Vector3(-.112,.449,0),Vector3(.019,.347,.31),"788486")
-	hill.piece(box+Vector3(-.125,.453,0),Vector3(.015,.265,.223),"4b5659")
-	hill.piece(box+Vector3(-.136,.455,0),Vector3(.012,.073,.176),"e1d9c6")
-	for side: float in [-1.,1.]:
-		hill.piece(box+Vector3(0,.674,.089*side),Vector3(.255,.025,.196),"9a9b98",Basis(Vector3.RIGHT,.47*side))
-		hill.piece(box+Vector3(.253+.022*side,.355,.115*side),Vector3(.326+.044*side,.054,.035),"48413b")
-	hill.piece(box+Vector3.DOWN*.095,Vector3(.188,.193,.30),"54483e")
+	# 꺾인 널담과 옛 기단 사이의 삼각 틈 두 곳. 보행면 아래에서 석축을 잇는다.
+	hill.piece(Vector3(168.99,29.92,-192.58),Vector3(1.20,5.93,1.12),"school_rock")
+	hill.piece(Vector3(169.64,29.76,-191.65),Vector3(.88,5.69,.91),"school_rock")
+	hill.piece(Vector3(169.93,29.70,-192.64),Vector3(1.44,5.43,1.49),"school_rock")
+	landing_case(hill,box)
 	for i in range(1,ends.size()):
 		var a := ends[i-1]
 		var b := ends[i]
 		var flat := (b-a)*Vector3(1,0,1)
-		var n := maxi(1,roundi(flat.length()/.123))
+		var weathered := i>=edge.size()-1
+		var n := maxi(1,roundi(flat.length()/(.092 if weathered else .123)))
+		var upper := .585 if weathered else .81
 		var basis := Basis.looking_at(flat)
-		for h: float in [.23,.81]:
+		for h: float in [.23,upper]:
 			hill.span(a+Vector3.UP*h,b+Vector3.UP*h,.042,.054,"4b413a")
 		for j in n:
 			var p := a.lerp(b,(j+.5)/n)
 			var height := rng.randf_range(1.16,1.26)
+			if weathered:
+				height -= .22
 			var extra := .61 if i>=edge.size() else .0
 			var size := Vector3(.032,height+extra,flat.length()/n-.015)
 			var wood: String = ["school_oak","school_ash","school_oak"][rng.randi_range(0,2)]
+			if weathered:
+				wood = ["school_silver","school_grey","school_ash","school_oak"][rng.randi_range(0,3)]
 			var board := basis*Basis(Vector3.RIGHT,rng.randf_range(-.034,.034))
 			var center := p+Vector3.UP*((height-extra)*.5-.22)-basis.x*.033
 			hill.piece(center,size,wood,board)
 			if p.z> -195.:
-				for y: float in [.23,.81]:
+				for y: float in [.23,upper]:
 					var pin := center+board.y*(p.y+y-center.y)+board.x*.018
 					hill.piece(pin,Vector3(.009,.015,.015),"453e37",board)
+
+# N067 널담 앞 함. 양쪽으로 접은 쇠판과 창살, 바닥 가까운 붉은 판을 나눠 둔다.
+static func landing_case(hill: HareHill,box: Vector3) -> void:
+	hill.piece(box+Vector3.DOWN*.095,Vector3(.188,.193,.30),"54483e")
+	hill.piece(box+Vector3.UP*.31,Vector3(.215,.63,.333),"8f4843")
+	hill.piece(box+Vector3.UP*.45,Vector3(.228,.35,.345),"758186")
+	hill.piece(box+Vector3(-.118,.448,0),Vector3(.012,.281,.285),"374447")
+	for i in 6:
+		hill.piece(box+Vector3(-.129,.448,.1275-.051*i),Vector3(.011,.30,.009),"919899")
+		hill.piece(box+Vector3(-.13,.575-.051*i,0),Vector3(.012,.009,.30),"959b99")
+	hill.piece(box+Vector3(-.14,.443,0),Vector3(.012,.042,.13),"c5beac")
+	for side: float in [-1.,1.]:
+		hill.piece(box+Vector3(.253+.022*side,.355,.115*side),Vector3(.326+.044*side,.054,.035),"48413b")
+		hill.piece(box+Vector3(0,.664,.094*side),Vector3(.287,.012,.218),"8c979e",Basis(Vector3.RIGHT,.47*side))
+		hill.piece(box+Vector3(0,.606,.19*side),Vector3(.29,.029,.012),"68747b")
+		hill.piece(box+Vector3(-.132,.25,.14*side),Vector3(.035,.064,.019),"574a42")
+		hill.piece(box+Vector3(0,.27,.172*side),Vector3(.213,.014,.009),"613734")
+	hill.piece(box+Vector3.UP*.714,Vector3(.295,.015,.023),"717a7e")
+	# 함 아래 빗물 자국과 층계참을 가로지르는 불규칙한 보수선.
+	var marks := HareMarks.new(67023)
+	hill.add_child(marks)
+	var seam := PackedVector3Array([Vector3(167.82,33.55,-191.67),Vector3(167.89,33.55,-191.39),
+		Vector3(167.866,33.55,-191.26),Vector3(168.025,33.55,-190.85),Vector3(168.01,33.55,-190.71),
+		Vector3(168.087,33.55,-190.41)])
+	for i in range(1,seam.size()):
+		var a := seam[i-1]
+		var b := seam[i]
+		var d := a.direction_to(b)
+		marks.put("patch",a.lerp(b,.5),Vector3.UP,Vector2(.035+.009*sin(i),a.distance_to(b)+.10),.36,atan2(-d.x,-d.z),Color("87837a"))
+	marks.put("crack",Vector3(168.1,33.55,-191.24),Vector3.UP,Vector2(.22,.29),1.25,.5)
+	marks.put("stain",box+Vector3(-.112,.127,0),Vector3.LEFT,Vector2(.26,.2),.82)
+	marks.put("lichen",Vector3(167.95,33.55,-191.55),Vector3.UP,Vector2(.22,.3),.9,.3,Color("666258"))
+	marks.finish()
 
 # 두 길 사이 주택 기초의 꺾인 모서리. 바깥면만 따라 붙여 양쪽 계단 폭을 보존한다.
 static func buttress(hill: HareHill) -> void:
