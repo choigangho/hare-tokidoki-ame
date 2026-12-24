@@ -355,6 +355,21 @@ func stair_cover() -> void:
 	tin.set_shader_parameter("grain",grain)
 	sheet(NEAR+Vector2(0,.06),FAR+Vector2(0,.06),(A+Z)*.5,run,tin,"StairCoverSheet",false)
 	sheet(NEAR+Vector2(0,.06),FAR+Vector2(0,.06),(A+Z)*.5,run,tin,"StairCoverSheet",true)
+	# 덮개와 아케이드 처마 사이로 하늘이 보이지 않게 세워 막은 누런 골판과 붉은 녹이 슨 뼈대(N297 H045)
+	const LEFT := -17.0
+	var wall_tin := ShaderMaterial.new()
+	wall_tin.shader = preload("res://shaders/RibRoof.gdshader")
+	wall_tin.set_shader_parameter("size",Vector2(Z-LEFT,1.55))
+	wall_tin.set_shader_parameter("tint",Color("c9c3a4"))
+	wall_tin.set_shader_parameter("grain",grain)
+	for under: bool in [false,true]:
+		sheet(Vector2(NORTH-.16,EAVE+.78),Vector2(NORTH-.10,NEAR.y-.02),(LEFT+Z)*.5,Z-LEFT,wall_tin,"StairCoverWall",under)
+	for i in 6:
+		var at := lerpf(LEFT,Z,i/5.)
+		bar(Vector3(at,EAVE+.78,NORTH-.09),Vector3(at,NEAR.y-.06,NORTH-.06),.045,"5b3b2c")
+	for y: float in [NEAR.y-.02,EAVE+.30]:
+		b((LEFT+Z)*.5,y,NORTH-.07,Z-LEFT,.05,.045,"5b3b2c")
+	close("StairCoverWall_")
 
 func glass_material(tint: Color,glow: float) -> StandardMaterial3D:
 	var glass := StandardMaterial3D.new()

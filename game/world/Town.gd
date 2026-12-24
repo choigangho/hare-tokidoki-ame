@@ -404,6 +404,11 @@ func _ready() -> void:
 			var boat_pos := dock.to_global(dock.berth)
 			var along := dock.global_basis.x
 			ferry.water.set_shader_parameter("berth",Vector4(boat_pos.x,boat_pos.z,along.x,along.z))
+			var afloat := HareAfloat.new()
+			afloat.name = "Afloat"
+			add_child(afloat)
+			# 매어 둔 배와 부표는 뒤에 놓이므로 마을을 다 지은 다음에 모은다.
+			afloat.build.call_deferred(self,ferry.water,dock)
 		walker.pots.append_array(walker.hill.porch_pots)
 		walker.ridge_porch = Walk.RidgePorch.new()
 		add_child(walker.ridge_porch)
@@ -704,6 +709,10 @@ func _ready() -> void:
 		add_child(backs)
 		backs.build(world,village,walker.height_at)
 		walker.lamp_posts.append_array(backs.feet)
+		var road_backs := preload("res://world/districts/east/RoadBacks.gd").new()
+		road_backs.name = "RoadBacks"
+		add_child(road_backs)
+		road_backs.build(world,village,walker.height_at)
 		var shops := preload("res://world/districts/east/AvenueShops.gd").new()
 		shops.name = "AvenueShops"
 		add_child(shops)
@@ -802,6 +811,11 @@ func _ready() -> void:
 		add_child(east_goods)
 		east_goods.build_east(world,walker.height_at)
 		walker.lamp_posts.append_array(east_goods.feet)
+		var rear_goods := preload("res://world/districts/east/RearGoods.gd").new()
+		rear_goods.name = "RearGoods"
+		add_child(rear_goods)
+		rear_goods.build_rear(world,walker.height_at)
+		walker.lamp_posts.append_array(rear_goods.feet)
 		# [구역 E02]
 		# [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
 		var school_road := preload("res://world/districts/east/SchoolRoad.gd").new()
@@ -931,6 +945,11 @@ func _ready() -> void:
 		add_child(corner)
 		corner.build(world,village,walker.height_at)
 		walker.lamp_posts.append_array(corner.feet)
+		var avenue_goods := preload("res://world/districts/east/AvenueGoods.gd").new()
+		avenue_goods.name = "AvenueGoods"
+		add_child(avenue_goods)
+		avenue_goods.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(avenue_goods.feet)
 		var hill_terrace := preload("res://world/districts/east/HillTerrace.gd").new()
 		hill_terrace.name = "HillTerrace"
 		add_child(hill_terrace)
@@ -967,6 +986,12 @@ func _ready() -> void:
 				add_child(rail_bank)
 				rail_bank.build(walker.fence,walker.height_at,village.surface_texture("Concrete048"))
 				walker.bridge = bridge
+				# [구역 E01] 육교·선로 둑·전차선 기둥이 모두 선 뒤라야 놓을 수 있다.
+				var bridge_goods := preload("res://world/districts/east/BridgeGoods.gd").new()
+				bridge_goods.name = "BridgeGoods"
+				add_child(bridge_goods)
+				bridge_goods.build_bridge(world,bridge,supports.station_posts,walker.height_at)
+				walker.lamp_posts.append_array(bridge_goods.feet)
 		# 전선과 난간이 모두 놓인 뒤에 새가 앉을 자리를 고른다.
 		var wires: Array[Array] = []
 		for child in get_children():
@@ -1657,12 +1682,17 @@ func toggle_look() -> void:
 	if fresh_look:
 		fresh_look.leave()
 		fresh_look = null
+	else:
+		fresh_look = HareLook.new()
+		add_child(fresh_look)
+		fresh_look.build(self)
+	if not weather.is_inside_tree():
 		set_air(air_index)
 		return
-	fresh_look = HareLook.new()
-	add_child(fresh_look)
-	fresh_look.build(self)
-	set_air(air_index)
+	# 모습만 갈아입는다. 날씨를 다시 시작하면 태풍과 소나기가 장마로 바뀌고 흐름도 처음으로 돌아간다.
+	super.set_air(air_index)
+	if fresh_look:
+		fresh_look.set_weather(air_index)
 
 ## 날씨 하나가 바람, 비, 젖음, 구름을 함께 정한다. 이름은 HareWeather.KINDS
 var weather := HareWeather.new()

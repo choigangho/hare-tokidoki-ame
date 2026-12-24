@@ -9,8 +9,7 @@ var rain := sheet(20000,16000,13.)
 var litter := HareLitter.new()
 ## 지금 그려 둔 비의 세기. 0 은 보슬비, 1 은 퍼붓는 비. 값은 날씨(world/weather/Weather.gd)가 정한다.
 var pour := .35
-var voices: Array[AudioStreamPlayer] = []
-var roofs: Image
+var sound := HareWeatherSound.new()
 var glow_base := 1.
 var glow: MeshInstance3D
 # 켜고 끌 때 다시 쓰도록 지금 날씨를 기억한다.
@@ -32,6 +31,8 @@ func build(target: Node3D,coat: HareFinish) -> void:
 	finish = coat
 	pour = town.weather.pour
 	add_child(litter)
+	add_child(sound)
+	sound.build(target)
 	for mat in finish.coated:
 		if mat.shader and mat.shader.code.contains("vec3 drapes("):
 			windows[mat] = true
@@ -41,7 +42,7 @@ func set_cover(map: Texture2D,area: Vector4) -> void:
 	rain.material_override.set_shader_parameter("finish_area",area)
 	litter.set_cover(map,area)
 	cover = [map,area]
-	roofs = map.get_image()
+	sound.set_cover(map.get_image(),area)
 	if town.contact_material:
 		town.contact_material.set_shader_parameter("finish_cover",map)
 		town.contact_material.set_shader_parameter("finish_area",area)
@@ -62,7 +63,7 @@ func show_part(part: String,on: bool) -> void:
 				town.contact_material.set_shader_parameter("curtain",0.)
 				town.contact_material.set_shader_parameter("spray",0.)
 			set_pour(pour)
-			hush(not rain.visible)
+			sound.falling = rain.visible
 		"haze":
 			town.sky.moods.haze = on
 			town.sky.apply()
@@ -100,41 +101,9 @@ func next_pour() -> void:
 		sky.pour = [.1,.45,1.][at+1]
 		set_pour(sky.pour)
 
-# 약한 빗소리와 센 빗소리를 세기에 맞춰 섞는다. 지붕 밑에서는 조금 작아진다.
-func hush(quiet: bool) -> void:
-	if quiet or town.preview:
-		for voice in voices:
-			voice.stop()
-		return
-	if voices.is_empty():
-		for file: String in ["rain_light","rain_heavy"]:
-			var voice := AudioStreamPlayer.new()
-			voice.stream = AudioStreamOggVorbis.load_from_file(ProjectSettings.globalize_path("res://assets/audio/rain/"+file+".ogg"))
-			(voice.stream as AudioStreamOggVorbis).loop = true
-			voice.volume_db = -60.
-			add_child(voice)
-			voices.append(voice)
-	for voice in voices:
-		if not voice.playing:
-			voice.play()
-
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	if rain.visible and absf(town.weather.pour-pour)>.02:
 		set_pour(town.weather.pour)
-	if not rain.visible or town.preview:
-		return
-	var under := 1. if covered(town.camera.global_position) else 0.
-	for i in voices.size():
-		var share := pour if i==1 else 1.-.6*pour
-		var loud := linear_to_db(maxf(share,.001))-4.-7.*under
-		voices[i].volume_db = move_toward(voices[i].volume_db,loud,delta*24.)
-
-func covered(p: Vector3) -> bool:
-	if not roofs or cover.is_empty():
-		return false
-	var area: Vector4 = cover[1]
-	var at := Vector2i(((Vector2(p.x,p.z)-Vector2(area.x,area.y))*area.z*roofs.get_width()).floor())
-	return Rect2i(Vector2i.ZERO,roofs.get_size()).has_point(at) and roofs.get_pixelv(at).r-16.>p.y+.3
 
 func leave() -> void:
 	for part: String in NAMES:
@@ -183,7 +152,9 @@ func reflections() -> MeshInstance3D:
 	out.layers = HareCover.SCREEN
 	add_child(out)
 	glow = out
-	glow_base = paint.get_shader_parameter("strength") if paint.get_shader_parameter("strength")!=null else RenderingServer.shader_get_parameter_default(paint.shader.get_rid(),"strength")
+	# 화면 없이 돌 때는 셰이더의 기본값을 물을 수 없다.
+	var given: Variant = RenderingServer.shader_get_parameter_default(paint.shader.get_rid(),"strength")
+	glow_base = given if given!=null else 1.
 	set_pour(pour)
 	glow_cover()
 	print("[air] 바닥에 비친 창 ",count)

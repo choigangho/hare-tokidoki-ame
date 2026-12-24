@@ -7,7 +7,6 @@ const GAP := "332f26"
 const WHITE := "e2e4df"
 const POST := "85827a"
 const PLAIN_X := 244.6
-const YELLOW := "d99a1e"
 const IRON := "45413b"
 var line := PackedVector2Array()
 var rng := RandomNumberGenerator.new()
@@ -146,23 +145,6 @@ func trackside() -> void:
 	var along := Vector3(u.x,0,u.y)
 	var out := Vector3(-u.y,0,u.x)
 	var tubes := {}
-	# 노란 신호 작업대
-	var base := spot(240.4,2.35)
-	for d: float in [-.32,.32]:
-		var side := base+out*d
-		span(side-along*.35,side-along*.35+Vector3.UP*4.2,.075,.075,YELLOW)
-		span(side+along*.72,side+along*.18+Vector3.UP*4.2,.075,.075,YELLOW)
-		for k in 9:
-			var t := (k+.6)/10.
-			var y := 4.2*t
-			var end := lerpf(.72,.18,t)
-			if k%2==0 or k>6:
-				span(side-along*.35+Vector3.UP*y,side+along*end+Vector3.UP*y,.045,.05,YELLOW)
-		span(side-along*.35+Vector3.UP*3.45,side+along*.18+Vector3.UP*4.15,.035,.035,YELLOW)
-	for x: float in [-.35,.2]:
-		for y: float in [.9,1.75,2.6,3.4,3.8,4.18]:
-			span(base+along*(x if x<0 else lerpf(.72,.18,y/4.2))-out*.32+Vector3.UP*y,base+along*(x if x<0 else lerpf(.72,.18,y/4.2))+out*.32+Vector3.UP*y,.04,.04,YELLOW)
-	piece(base-along*.06+Vector3.UP*3.36,Vector3(.62,.05,.70),"b98a2c",Basis(along,Vector3.UP,along.cross(Vector3.UP)))
 	# 육교 쪽 전봇대와 땅으로 내린 버팀줄
 	var pole := spot(242.8,2.7)
 	tube(tubes,pole+Vector3.UP*2.85,.135,6.1,"6f6a61")
