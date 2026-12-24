@@ -9,9 +9,6 @@ const HALL := Vector3(269.7,0,-185.2)
 const HALL_X := Vector3(-.9656,0,.2602)
 const HALL_LONG := 25.75
 const COURT := 18.42
-const RIBBED := "6#cdc2a0"
-const HALL_PANEL := "2#b9a487"
-const COLUMN := "2#c3ae90"
 
 func build_gym_lane(village: Node3D,height: Callable) -> void:
 	grain = village.surface_texture("Concrete048")
@@ -27,7 +24,7 @@ func build_gym_lane(village: Node3D,height: Callable) -> void:
 	parapet_wall()
 	close("GymLanePara_")
 	court()
-	hall_front()
+	hall_front(village)
 	close("GymHall_")
 	wall = Transform3D.IDENTITY
 	finish_tubes(tubes,12)
@@ -119,51 +116,10 @@ func court() -> void:
 	for item: Array in [[2.6,3.2,"shrub"],[5.4,3.5,"shrub"]]:
 		plant(preload("res://world/buildings/Border.gd").new().build(false),wall*Vector3(item[0],COURT,item[1]),1.8)
 
-# 북쪽 벽. 아래층은 큰 유리창, 가운데는 골판과 작은 창, 위층은 긴 창 띠다. 다섯 칸으로 나뉜다.
-func hall_front() -> void:
+# 북쪽 벽
+func hall_front(ground: Node3D) -> void:
 	frame(HALL,HALL_X)
-	const W := HALL_LONG
-	const Z := .34
-	b(W*.5,20.15,Z-.10,W,3.6,.20,"2#b8a58d")
-	b(W*.5,22.12,Z+.02,W+.1,.62,.34,HALL_PANEL)
-	b(W*.5,23.55,Z-.08,W,2.4,.20,RIBBED)
-	b(W*.5,24.86,Z+.02,W+.1,.34,.34,HALL_PANEL)
-	b(W*.5,26.45,Z-.08,W,3.0,.20,HALL_PANEL)
-	b(W*.5,28.05,Z-.04,W+.1,.75,.26,RIBBED)
-	b(W*.5,28.46,Z+.12,W+.3,.12,.55,"8f8570")
-	for i in 6:
-		var x := .22+i*(W-.44)/5.
-		b(x,23.35,Z+.10,.46,10.0,.42,COLUMN)
-	var bay := (W-.44)/5.
-	for i in 5:
-		var m := .22+(i+.5)*bay
-		# 아래층 창
-		b(m,20.45,Z+.03,bay-1.1,1.75,.05,"2a2f31")
-		for k in 5:
-			b(m-(bay-1.1)*.5+k*(bay-1.1)/4.,20.45,Z+.08,.06,1.80,.07,"c9c4b4")
-		for y: float in [19.58,20.72,21.34]:
-			b(m,y,Z+.08,bay-1.0,.06,.07,"c9c4b4")
-		if i%2==0:
-			hang("ac_round",m-1.5,COURT,Z+.42)
-		else:
-			hang("ac_slat",m+1.4,COURT,Z+.42)
-		# 가운데 층의 작은 창 둘과 빗대
-		for item: Array in [[24.25,.42,2.0],[23.15,.62,2.0]]:
-			b(m+.3,item[0],Z+.06,item[2],item[1],.05,"4a5357")
-			b(m+.3,item[0],Z+.09,item[2]+.10,.05,.05,"bdb7a6")
-			for k in 4:
-				b(m+.3-item[2]*.5+k*item[2]/3.,item[0],Z+.09,.045,item[1]+.05,.05,"bdb7a6")
-		if i in [0,4]:
-			for s: float in [-1.,1.]:
-				bar(Vector3(m-s*(bay*.5-.3),22.45,Z+.12),Vector3(m+s*(bay*.5-.3),24.65,Z+.12),.09,"b7a78a")
-		# 위층의 긴 창 띠
-		b(m,26.45,Z+.05,bay-.6,1.55,.05,"34434c")
-		for k in 7:
-			b(m-(bay-.6)*.5+k*(bay-.6)/6.,26.45,Z+.10,.055,1.60,.06,"c2bba8")
-		for y: float in [25.66,27.24]:
-			b(m,y,Z+.10,bay-.5,.07,.08,"c2bba8")
-		for k in 6:
-			b(m-(bay-.6)*.5+(k+.5)*(bay-.6)/6.,25.34,Z+.04,(bay-.6)/6.-.08,.46,.04,"c9bfae")
-	for x: float in [.62,W-.62]:
-		pipe_at([Vector3(x,28.2,Z+.30),Vector3(x,18.5,Z+.30)],.06,"b9ab92")
-	pipe_at([Vector3(W-3.2,21.75,Z+.26),Vector3(W-1.4,21.75,Z+.26),Vector3(W-1.4,19.0,Z+.26)],.05,"d8d4c8")
+	# 벽과 창은 GymNorth.gd가 만든다. 서쪽 칸의 실외기는 PassProps.gd에 있다.
+	HareGymNorth.raise(self,ground,HALL,HALL_X)
+	for item: Array in [["ac_round",5.3],["ac_slat",9.0],["ac_round",13.2]]:
+		hang(item[0],item[1],COURT,.78)
