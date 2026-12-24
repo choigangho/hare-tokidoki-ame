@@ -75,6 +75,8 @@ const VIEWS := {
 		foot=[Vector3(3.6,1.0,7.0),Vector3(4.9,.15,6.2)],
 		roaster=[Vector3(3.85,1.35,6.95),Vector3(3.05,.75,6.42)],
 		straps=[Vector3(4.75,1.56,3.5),Vector3(5.25,1.45,2.3)],
+		beam=[Vector3(3.75,1.38,4.6),Vector3(2.35,1.08,1.6)],
+		cup=[Vector3(3.35,1.28,4.15),Vector3(2.86,1.10,3.55)],
 	},
 	boiler={
 		top=[Vector3(1.75,4.40,.25),Vector3(1.5,1.6,4.6)],

@@ -6,8 +6,10 @@ B2492 의 북동쪽 앞면(Kiriya.gd)이 z=0 이다. x 는 진열장 왼쪽 끝�
 import numpy as np
 from science import stool
 
-DENSITY = 48.
-SUN = (0,1,0)
+DENSITY = 64.
+GLOW = np.array((1.,-.40,-.06))          # 오후에 길 건너 창에 되비쳐 커피 창으로 드는 볕이 가는 쪽
+SUN = -GLOW/np.linalg.norm(GLOW)
+HAZE = .30                               # 되비친 볕이라 옅다
 X0,X1,Z0,Z1 = .85,4.85,.28,5.10        # 가게
 NOOK = 5.90; TURN = 2.35                # 오른쪽 안으로 꺾인 칸
 S0,S1,BACK0,BACK1 = 1.45,5.15,5.86,9.40 # 창고
@@ -202,7 +204,7 @@ def counter(r,at):
         # 계산대 위. 장부는 펼친 채 둔다.
         with r.place(-.25,.975,-.03,-6):
             r.box('paper',0,0,0,.44,.014,.30,'d8cfb2',.002); r.face('pic',(-.217,.0152,.147),(.434,0,0),(0,0,-.294),uv=at['ledger']); r.box('leather',0,-.0005,0,.455,.006,.312,'5b3c34',.001,'y'); r.tube('paint',[(.06,.020,.10),(.17,.020,.02)],.0038,'2f3d55',7,caps=True)
-        register(r,.86,.975,-.06)
+        register(r,at,.86,.975,-.06)
         # 잔 둘, 설탕, 설거지 전의 잔받침
         for q,d in ((-.95,.12),(-.72,.17)): cup(r,q,.975,d,'e8e0cc',True)
         r.lathe('clear',-1.16,.975,.10,[(.034,0),(.036,.01),(.036,.075),(.030,.09)],'dfe6e2',36); r.lathe('paint',-1.16,.978,.10,[(.031,0),(.031,.05),(.001,.052)],'efe9da',36); r.lathe('steel',-1.16,1.065,.10,[(.032,0),(.030,.016),(.006,.026),(.001,.034)],'a9aca8',36)
@@ -229,7 +231,7 @@ def loaf(r,mat,profile,w,tint):
         e = ring if k<0 else ring[::-1]; f = np.array([[(k*w/2,y,z) for z,y in e],[(k*w/2,m[1],m[0])]*len(e)]); r.grid(mat,f,np.broadcast_to((k*1.,0,0),f.shape),f[...,1:],tint)
 
 
-def register(r,x,y,z):
+def register(r,at,x,y,z):
     """기계식 금전 등록기. 둥근 뚜껑과 비스듬한 자판, 손님 쪽에도 금액 창이 있다."""
     with r.place(x,y,z,180):
         r.box('wood',0,0,-.02,.41,.125,.40,'5c4a3a',.012); r.box('wood',0,.012,.181,.375,.098,.012,'6a5644',.005); r.tube('steel',[(-.05,.060,.187),(-.05,.060,.206),(.05,.060,.206),(.05,.060,.187)],.006,BRASS,8); r.lathe('steel',.14,.055,.188,[(.001,0),(.011,.0),(.011,.012),(.001,.013)],BRASS,12)
@@ -242,7 +244,8 @@ def register(r,x,y,z):
                 r.lathe('gloss',-.125+.050*i,.148+.0315*k,.126-.0275*k,[(.005,0),(.005,.018),(.013,.020),(.0135,.026),(.010,.029),(.001,.029)],'e4dcc6' if i<4 else 'a8483e' if i==4 else '2c2e2d',14)
         for side,q in ((1,.004),(-1,-.186)):
             r.box('metal',0,.322,q,.27,.062,.010,BRASS,0,'yY'); r.box('lens',0,.328,q+side*.0055,.25,.050,.003,'171c1b',0,'yY')
-            for i in range(4): r.box('paint',-.075+.05*i,.333,q+side*.0075,.030,.040,.002,'e6dfca',0,'xXyY')
+            for i in range(4):     # 금액 패. 보는 쪽에서 왼쪽부터 읽힌다
+                x0 = side*(-.075+.05*i); r.face('pic',(x0-side*.015,.333,q+side*.0085),(side*.030,0,0),(0,.040,0),uv=at[f'till{i}'])
         r.box('metal',0,.165,-.206,.25,.085,.006,BRASS,0,'yY'); r.box('gloss',0,.176,-.2095,.215,.063,.002,'5c4a3a',0,'yY')
         for q in (.140,.268): r.box('metal',0,q,-.2045+.012*(q>.2),.33,.007,.006,BRASS,0,'yY')
         r.tube('steel',[(-.195,.21,-.05),(-.232,.215,-.05),(-.240,.24,-.045),(-.240,.345,.035)],.008,'b2b7b4',10); r.lathe('gloss',-.240,.340,.038,[(.001,0),(.015,.006),(.018,.020),(.013,.034),(.001,.040)],'2a2724',14); r.tube('steel',[(-.186,.21,-.05),(-.204,.21,-.05)],.026,'8f9390',16,caps=True)
@@ -581,5 +584,8 @@ def build(r,at):
               (S0-.1,BACK0,S0,BACK1),(S1,BACK0,S1+.1,BACK1),(S0,BACK1,S1,BACK1+.1)]
     facts = dict(kind='shop',top=TOP,boxes=[[X0,Z0,NOOK,Z1],[S0,Z1,S1,BACK1]],nook=[3.3,2.31,7.55,1],hatch=[HATCH[0]+.02,.97,HATCH[1]-.02,2.06],wins=[[1.02,.94,3.08,2.06],[GATE[0]+.10,.52,GATE[1]-.10,1.98]],warm=WARM,bulbs=[[2.72,1.79,1.80],[2.72,1.79,2.72],[2.72,1.79,3.64],[4.15,2.17,1.75],[4.75,2.17,3.75],[1.65,2.21,4.35]],
                  walls=[[round(float(v),3) for v in w] for w in walls_],switches=[],tube=[1.,1.,1.],safe=[1.,.80,.56],lamps='on',closed=True)
+    # 볕 줄기와 먼지(HareBeam), 바에 놓인 두 잔의 김
+    facts['beams'] = [dict(at=[X0-.08,.93,HATCH[1]],u=[0,0,round(HATCH[0]-HATCH[1],3)],v=[0,1.2,0],way=(GLOW*2.5).round(3).tolist(),panes=[4,2],dense=.036,dust=420,bright=4.0)]
+    facts['steam'] = [[2.865,1.035,3.66],[2.865,1.035,3.47]]
     facts['probe'] = [[3.55,1.35,2.9,TOP],[3.45,1.35,7.45,HIGH]]     # 방이 비친 모습을 찍는 자리와 천장 높이
     return lights,facts
