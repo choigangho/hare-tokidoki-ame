@@ -88,12 +88,9 @@ def pads(path):
     yield from east_climb.slabs([(a,b,h,k,True) for a,b,h,k in
                                 zip(edges,edges[1:],levels,levels[1:])],depth=3.6)
     # 사유지 쪽은 문턱에서 끝나는 연결판만 깐다. 걸을 수 있는 길에는 합치지 않는다.
-    for side,i,j,door,tangent,level in [
-        (0,26,29,[36.9,109.25],[.231,.973],33.),
-        (1,49,46,[29.11,114.26],[.81,-.586],34.08)]:
-        a = np.array([rows[i][0][side],rows[j][0][side]])
-        b = door+np.outer([-.64,.64],tangent)
-        yield from east_climb.slabs([(a,b,level-.023,level-.023,False)],depth=.34)
+    a = np.array([rows[26][0][0],rows[29][0][0]])
+    b = [36.9,109.25]+np.outer([-.64,.64],[.231,.973])
+    yield from east_climb.slabs([(a,b,33.-.023,33.-.023,False)],depth=.34)
 
 
 def info(path):
@@ -113,7 +110,7 @@ def info(path):
     for side in range(2):
         rails[side].append([*(b[side]+across*(.105 if side==0 else -.105)),k])
     rails.append([rails[0][-1],np.mean([rails[0][-1],rails[1][-1]],axis=0).tolist(),rails[1][-1]])
-    return dict(lane='upper_bend',lips=lips,rails=rails,bend_walk=walk,gates=[[26,29,35,37],[46,49]])
+    return dict(lane='upper_bend',lips=lips,rails=rails,bend_walk=walk,gates=[[26,29,35,37],[11,13]])
 
 
 def garden(path,terrain,world,scatter):

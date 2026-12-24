@@ -160,6 +160,8 @@ void fragment() {
 	vec2 cell = vec2(q.x/size.x+mod(row,2.)*.5,q.y/size.y);
 	float id = fract(sin(dot(floor(cell),vec2(41.7,289.3)))*4371.);
 	vec2 near = (.5-abs(fract(cell)-.5))*size;
+	// 입구(N297)는 기준 장면이라 그대로 두고, 그 안쪽부터 줄눈과 알갱이를 또렷하게 한다.
+	float inside = smoothstep(-6.,2.,q.x);
 	float speck;
 	vec3 cast = vec3(1.);
 	vec2 bumps = vec2(0.);
@@ -179,12 +181,14 @@ void fragment() {
 	} else {
 		// 잔 알과 굵은 알을 겹친다. 굵은 알은 몇 걸음 떨어진 데서도 남는다.
 		speck = .64*grit(q,.0046)+.36*grit(q*mat2(vec2(.8,.6),vec2(-.6,.8))+3.1,.0088);
+		// 가게 거리(N277·N269)는 서너 걸음 밖에서도 검고 흰 알이 뭉쳐 보인다.
+		speck = clamp(speck+(grit(q+7.3,.015)-.5)*.30*inside,0.,1.);
 	}
 	vec2 px = max(fwidth(q),vec2(.0006));
 	// 줄눈은 흙이 메워 돌과 비슷한 밝기다. 군데군데만 벌어져 짙다.
 	float joint = max(1.-smoothstep(.003,.004+px.x,near.x),1.-smoothstep(.003,.004+px.y,near.y));
 	joint *= clamp(1.4-max(px.x,px.y)*9.,0.,1.);
-	vec3 col = mix(vec3(.022,.0205,.019),vec3(.187,.1745,.158),speck)*(.74+.24*id+.44*fine);
+	vec3 col = mix(vec3(.022,.0205,.019),vec3(.187,.1745,.158),speck)*(mix(.74+.24*id,.79+.14*id,inside)+.44*fine);
 	col *= cast;
 	// 판마다 돌 빛깔이 조금씩 다르다.
 	float id2 = fract(id*37.7);
@@ -206,6 +210,9 @@ void fragment() {
 	// 사진 N252·N242·N233 의 줄눈은 가늘고 옅다.
 	float east = smoothstep(26.,40.,q.x);
 	col *= 1.-mix(.04,.26,smoothstep(.45,.75,cloud(q+5.,.8)))*mix(1.,.7,east)*joint*(1.-cover)*(1.-drain);
+	// 사진 N269·N277 의 이음매는 폭 4mm 안팎의 짙은 금이다. 드문드문 흙이 메워 옅어진다.
+	float seam = max(1.-smoothstep(.0015,.0025+px.x*.8,near.x),1.-smoothstep(.0015,.0025+px.y*.8,near.y));
+	col *= 1.-inside*seam*mix(.62,.30,smoothstep(.35,.75,cloud(q+15.,1.3)))*clamp(1.5-max(px.x,px.y)*30.,.25,1.)*(1.-cover)*(1.-drain)*(1.-.5*pale);
 	col *= mix(.86+.30*broad,.86+.34*broad,east);
 	// 오래 밟혀 밴 얼룩. 넓은 얼룩, 흘린 자국, 눌어붙은 껌.
 	float wide = cloud(q,2.7)*.6+cloud(q*mat2(vec2(.8,.6),vec2(-.6,.8)),1.1)*.4;

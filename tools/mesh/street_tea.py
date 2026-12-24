@@ -1,11 +1,11 @@
-"""찻집 뒷벽 밑(N230)의 화분과 통: 긴 화분 둘, 작은 떨기, 뚜껑 덮은 쓰레기통 둘, 빨래 바구니, 검은 통, 붉은 잎 화분, 줄기가 긴 나무 화분 넷.
+"""찻집 뒷벽 밑(N230)의 화분과 통, 상점가 셔터 앞(N277)의 낮은 화분: 긴 화분 둘, 작은 떨기, 뚜껑 덮은 쓰레기통 둘, 빨래 바구니, 검은 통, 붉은 잎 화분, 줄기가 긴 나무 화분 넷.
 
 모양과 비례는 N230 거리 사진에서 읽었다. 사진의 나무에는 꽃이 없다.
 """
 import math
 import numpy as np
 from street_lib import paint, prop
-from street_plants import Plant, soil, trough
+from street_plants import Plant, shrub, soil, trough
 
 
 def plastic(p, far, r, h, tone, seed, lip=.030):
@@ -127,3 +127,10 @@ def _(p, far): p.far = far; top = plastic(p, far, .145, .34, '#1b2530', 2001); c
 
 @prop('tea_navy_shrub', '남색 플라스틱 화분의 연둣빛 떨기나무. 폭 0.60 m, 높이 1.18 m')
 def _(p, far): p.far = far; top = plastic(p, far, .19, .42, '#1a2450', 2011, .04); canes(Plant(p, far, 2012), top, .80, .38, 5, 2013, [(3, 0), (5, 0), (2, 0), (5, 0), (7, 0), (1, 0)], .072, .28, .007)
+
+
+@prop('mouth_low_bush', '검은 화분 둘에 심은 낮고 넓은 푸른 떨기. 폭 1.05 m, 높이 0.62 m')
+def _(p, far):
+    p.far = far
+    for x, y, r, h, seed, tall, wide in ((-.20, .02, .17, .24, 2021, .36, .30), (.24, -.05, .13, .19, 2026, .27, .24)):
+        with p.at(x, y, 0): top = plastic(p, far, r, h, '#1d2122', seed); shrub(Plant(p, far, seed + 1), top - .05, tall, wide, 230 if x < 0 else 150, .075, [0, 1, 4, 2, 6], .008, -.55)
