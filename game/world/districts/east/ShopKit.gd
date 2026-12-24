@@ -326,14 +326,18 @@ func wavy(area: Array,z: float,tint: String,pitch := .032,deep := .0045,skin := 
 				[ns[0],ns[1],ns[1],ns[0]],[Vector2(x[0],ys[j]),Vector2(x[1],ys[j]),Vector2(x[1],ys[j+1]),Vector2(x[0],ys[j+1])],shown)
 
 # 내린 셔터. 살 한 줄마다 둥글게 부풀고, 손과 짐에 부딪혀 조금씩 우그러졌다.
-func roller(x: float,w: float,low: float,high: float,z: float,tint: String,rail := "77756b",dent := .006,pitch := .074,groove := .35) -> void:
+func roller(x: float,w: float,low: float,high: float,z: float,tint: String,rail := "77756b",dent := .006,pitch := .074,groove := .35,sag := 0.) -> void:
 	var paint := Color(tint)
 	var count := ceili((high-low)/pitch)
-	var cols := maxi(4,ceili(w/.24))
+	var cols := maxi(4,ceili(w/(.24 if sag==0. else .07)))
 	var shape := [[0.,-.007],[.14,.0005],[.42,.0045],[.74,.0025],[1.,-.004]]
 	var push := func(px: float,py: float) -> float:
 		var edge := clampf(minf(px-x,x+w-px)/.25,0.,1.)
 		return edge*dent*(sin(px*5.1+py*2.3+x)*sin(py*3.7+px*1.9)-.35)
+	# 오래 밀리고 눌린 셔터는 살이 물결처럼 처진다. 홈에 물린 양끝과 말려 올라가는 위쪽은 곧다.
+	var droop := func(px: float,py: float) -> float:
+		var edge := smoothstep(0.,.22,minf(px-x,x+w-px))*smoothstep(0.,.9,high-py)*smoothstep(0.,.12,py-low)
+		return sag*edge*(1.3*sin(px*3.1+py*1.7+x)*sin(py*2.1+.6)+.5*sin(px*7.3-py*2.9)*sin(py*5.3+x)-.4)
 	for i in count:
 		var y0 := low+i*pitch
 		var tone := 1.+.17*(dice.randf()-.5)
@@ -342,7 +346,7 @@ func roller(x: float,w: float,low: float,high: float,z: float,tint: String,rail 
 		var tilt := (dice.randf()-.5)*.0042*loose
 		var proud := (dice.randf()-.5)*.0028*loose
 		var lean := func(px: float) -> Vector3:
-			return Vector3(0,tilt*((px-x)/w*2.-1.),proud)
+			return Vector3(0,tilt*((px-x)/w*2.-1.)+droop.call(px,y0),proud)
 		var shown := Color(paint.r*tone,paint.g*tone,paint.b*tone)
 		for m in shape.size()-1:
 			var ya := minf(high,y0+float(shape[m][0])*pitch)

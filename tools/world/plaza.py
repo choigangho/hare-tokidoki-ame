@@ -94,9 +94,22 @@ def abut(name,pos):
     return pos
 
 
+# 골함석 3층집(B2491)의 상점가 쪽 앞벽. 표 파는 기계가 벽 안 칸에 들어가도록 걷고, 겉은 StreetMouth.gd가 짓는다.
+TIN_A,TIN_B = np.array([255.4,-73.82]),np.array([259.08,-75.33])
+
+
+def tin_front(name,pos,tri):
+    if not name.startswith(('H_','W_itabei')):
+        return tri
+    on = (TIN_B-TIN_A)/np.linalg.norm(TIN_B-TIN_A); q = pos[tri]; p = q[...,[0,2]]-TIN_A
+    s,d = p@on,p@np.array([-on[1],on[0]])
+    return tri[~((abs(d)<.12)&(s>-.12)&(s<4.1)&(q[...,1]<6.4)).all(1)]
+
+
 def clear(name,pos,normal,uv,tri):
     if not len(tri):
         return pos,normal,uv,tri
+    tri = tin_front(name,pos,tri)
     pos = abut(name,pos)
     mid = pos[tri].mean(1); s,o = local(mid[:,0],mid[:,2])
     near = (mid[:,0]>208)&(mid[:,0]<268)&(mid[:,2]<-108)&(mid[:,2]>-142)
