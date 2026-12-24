@@ -18,6 +18,12 @@ uniform float sky_glow = 0.;
 varying vec3 place;
 // 1에 가까울수록 뿜칠벽의 세로 물자국이 옅다.
 uniform float calm = 0.;
+// 스캔한 재질을 덧입힌다(HareScans). 길이가 0이면 쓰지 않는다. scan_tone 은 무늬, scan_deep 은 요철의 세기다.
+uniform sampler2D scan : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D scan_dent : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform float scan_size = 0.;
+uniform float scan_tone = 0.;
+uniform float scan_deep = 1.;
 varying float upright;
 varying flat float seed;
 varying vec3 paint;
@@ -253,6 +259,17 @@ void fragment() {
 		col *= mix(1.,fine,.14)*mix(1.,streak,.25);
 		rough = .95;
 		shine = .2;
+	}
+	if (scan_size>0.) {
+		// 난수로 자리를 밀어 부재마다 다른 곳을 읽는다.
+		vec2 at = q/scan_size+vec2(seed*3.17,seed*5.71);
+		vec3 raw = texture(scan,at).rgb;
+		vec3 mean = max(textureLod(scan,vec2(.5),12.).rgb,vec3(.02));
+		float lum = dot(raw,vec3(.33))/dot(mean,vec3(.33));
+		col *= mix(1.,clamp(lum,.35,1.7),scan_tone);
+		NORMAL_MAP = texture(scan_dent,at).rgb;
+		NORMAL_MAP_DEPTH = scan_deep;
+		rough = clamp(rough+.22*(1.-lum)*scan_tone,.2,1.);
 	}
 	// 턱 아래와 바닥 가까이의 물때. 줄무늬로 갈라져 내린다.
 	float mark = clamp(soil*1.35-.42+(streak-1.)*1.5+(thin-1.)*.8,0.,1.);

@@ -6,14 +6,19 @@ const F := .50
 const OCHRE := "b9a17a"
 const WHITE := "d3cfc3"
 const FRAME_TINT := "4d4845"
+const SKIN_SAND := [12,0.,"p_mortar_spray",1.1]
 const SLATE := "5b5c60"
 
 var marks: HareMarks
+
+func recipe(skin: String) -> Array:
+	return SKIN_SAND if skin=="sand" else super.recipe(skin)
 
 func stand(village: Node3D,at: Transform3D) -> void:
 	grain = village.surface_texture("Concrete048")
 	timber = village.surface_texture("Wood098")
 	load_type()
+	scans = MOUTH_SCANS.merged({"coat": ["spray_mortar",.42,.25,.7]})
 	wall = at
 	marks = HareMarks.new(295)
 	marks.name = "BreadMarks"
@@ -92,7 +97,7 @@ func entrance() -> void:
 	for y: float in [.20,1.18,2.42]:
 		solid("wood",1.74,y,.070,.86,.07,.035,"2f1d16",.004)
 	solid("wood",1.70,.17,.27,.98,.11,.34,"6b4029",.012)
-	solid("coat",2.86,1.31,.05,1.42,2.42,.06,OCHRE,.004)
+	solid("sand",2.86,1.31,.05,1.42,2.42,.06,OCHRE,.004)
 	shade(2.2,3.5,2.5,.8,.4)
 	# 작은 창과 투명한 판 간판
 	solid("wood",2.72,2.16,.095,.40,.46,.04,"33231b",.006)
@@ -122,11 +127,11 @@ func slabs() -> void:
 	pane(4.20,1.71,.450,.64,.60)
 	# 왼쪽 위 흰 띠와 황토색 세모
 	slab("coat",[Vector2(.20,2.7),Vector2(.50,2.7),Vector2(.50,4.5),Vector2(.20,4.5)],.0,.34,WHITE)
-	slab("coat",[Vector2(.20,4.08),Vector2(2.38,5.58),Vector2(.20,5.58)],.0,F-.02,OCHRE)
+	slab("sand",[Vector2(.20,4.08),Vector2(2.38,5.58),Vector2(.20,5.58)],.0,F-.02,OCHRE)
 	# 거꾸로 선 흰 세모
 	slab("coat",[Vector2(3.79,5.58),Vector2(4.88,2.98),Vector2(5.62,4.75),Vector2(5.62,5.58)],.0,F-.05,WHITE)
 	# 비스듬히 가로지르는 황토색 기둥
-	slab("coat",[Vector2(3.36,.05),Vector2(4.42,.05),Vector2(5.62,2.90),Vector2(5.62,4.80)],.0,F+.05,OCHRE)
+	slab("sand",[Vector2(3.36,.05),Vector2(4.42,.05),Vector2(5.62,2.90),Vector2(5.62,4.80)],.0,F+.05,OCHRE)
 	# 왼쪽 회색 옹벽
 	slab("mortar",[Vector2(-.02,-.10),Vector2(1.80,-.10),Vector2(.30,3.70),Vector2(-.02,3.70)],.0,F+.03,SLATE)
 
@@ -184,7 +189,7 @@ func stains() -> void:
 	for i in 9:
 		marks.put("drip",wall*Vector3(.35+i*.62,5.15,(F if i<3 else F-.04)+.012),out,Vector2(.4,.8+.4*absf(sin(i*2.1))),.30)
 	for i in 5:
-		marks.put("drip",wall*Vector3(.2+i*.26,1.9-i*.32,F+.042),out,Vector2(.45,1.1),.45)
+		marks.put("drip",wall*Vector3(.2+i*.26,1.9-i*.32,F+.042),out,Vector2(.45,1.1),.22)
 	for i in 4:
 		marks.put("stain",wall*Vector3(3.8+i*.22,.35+i*.4,F+.062),out,Vector2(.5,.6),.12)
 	marks.put("crack",wall*Vector3(.75,1.0,F+.042),out,Vector2(.4,.9),.5)
