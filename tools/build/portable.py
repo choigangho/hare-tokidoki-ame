@@ -70,6 +70,7 @@ def listed():
     # 빗소리(Air.gd)
     yield from sorted((project/'assets/audio/rain').iterdir())
     # 공통 마감(Finish.gd)의 요철
+    yield project/'assets/sky/air.png'
     yield project/'assets/textures/gen/finish_detail.png'
     yield project/'assets/textures/gen/finish_grain.png'
     yield project/'assets/textures/gen/surface_marks.png'

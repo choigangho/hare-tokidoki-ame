@@ -22,6 +22,14 @@ const AIR := [
 	[.62,"dfe9f1",0.,"ffffff",true,1.],
 	[1.10,"f1f5f2",1.4,"ffe2ae",false,.8],
 	[.62,"f6dccb",.9,"ffa45c",false,0.],
+	# 소나기, 태풍, 새벽, 아침, 밤, 해무, 해가 진 뒤
+	[.42,"d3dee8",0.,"ffffff",true,1.],
+	[.52,"dbe4ea",0.,"ffffff",true,1.],
+	[.16,"9fb4e0",0.,"ffffff",true,0.],
+	[1.0,"f3f1ea",1.5,"ffd9a0",false,0.],
+	[.035,"8fa6d8",.05,"b9cdf2",true,0.],
+	[1.05,"eef2f3",.2,"fff3e0",true,.3],
+	[.18,"b6a6d0",0.,"ffffff",true,0.],
 ]
 # 밖에 맞춘 노출에서 실내를 눈에 익은 밝기로 올린다.
 const GAIN := 3.0
