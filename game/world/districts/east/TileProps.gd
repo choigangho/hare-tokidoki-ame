@@ -67,6 +67,7 @@ func house_wall() -> void:
 	hang.call("school_bell_boxes",Vector3(8.02,16.60,.10))
 	hang.call("school_wall_drum",Vector3(.02,16.70,.10))
 	hang.call("school_downspout",Vector3(4.44,14.36,.10))
+	HareWeatherSound.spout(self,front*Vector3(4.44,14.46,.20))
 	hang.call("school_cork_board",Vector3(7.12,14.56,.10))
 	hang.call("school_tube_lamp",Vector3(11.35,16.72,.15),.35)
 	var out := front.basis.z

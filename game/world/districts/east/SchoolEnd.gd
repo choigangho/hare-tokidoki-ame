@@ -125,6 +125,7 @@ func east_side() -> void:
 		pipe([Vector3(item[0],TOP-.2,FRONT+.10),Vector3(item[0],-.2,FRONT+.10)],item[2],item[1],"bare",12)
 		for k in 9:
 			clip(item[0],.8+k*1.6,FRONT,item[2]+.045,"7b7f84")
+	HareWeatherSound.spout(self,wall*Vector3(14.60,.1,FRONT+.2))
 	# 작은 환기 구멍
 	for x: float in [6.1,8.62,10.95,13.2]:
 		solid("steel",x,.42,FRONT+.005,.20,.20,.03,"5d574a",.004)
