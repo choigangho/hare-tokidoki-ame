@@ -238,6 +238,9 @@ def dress(M, ctx, hid, g, zf, z, nfl_of, top_of, door, old, flat, rng, stats, *,
             stats["win"] += 1
             w["school_gable"] = True
             continue
+        # N295 빵집 앞면은 게임의 BreadFront.gd가 통째로 짓는다. 차양·셔터·디딤단을 겹쳐 두지 않는다.
+        if w.get("shop") and hid == "B2558":
+            continue
         if w.get("shop"):
             storefront.build(w["shop"], W, M, L, shop_floor, top, rng)
             # 가게 앞 디딤단(踏み段): 가게 바닥이 앞 길보다 높으면 문·셔터가 허공에 뜸(사용자 핀 "문 2개는 너무 높음") → 앞면 따라 콘크리트 단
