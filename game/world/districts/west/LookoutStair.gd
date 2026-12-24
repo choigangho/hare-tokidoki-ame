@@ -32,6 +32,7 @@ func build_top(hill: HareHill,village: Node3D,height: Callable) -> void:
 	entry_eave()
 	dirt_risers()
 	round_rock()
+	deep_wood()
 	path_edges(hill.view_rail)
 	finish_tubes(tubes,14)
 	finish_sprigs("LookoutLeaves")
@@ -184,7 +185,12 @@ func rock_face(lips: Array) -> void:
 	var foot := []
 	for q: Array in [[158.80,208.25,40.95],[158.52,207.62,40.95],[158.2,207.08,40.97],[157.6,206.58,41.15],[157.,206.24,41.65],[156.,206.04,42.15],[155.,205.97,42.7],[154.,205.70,43.1],[153.,205.37,43.45],
 			[152.,205.10,43.85],[150.5,204.90,44.55],[149.,204.78,45.2],[148.,204.62,45.65],[147.,204.27,46.1],[146.,203.89,46.4],[145.,203.52,46.75],[144.,203.12,47.1]]:
-		foot.append(Vector3(q[0],float(q[2])-.12,-float(q[1])))
+		# 참이 길어진 만큼 낮아진 단 옆에서도 바위 밑이 뜨지 않게 한다.
+		var low := float(q[2])
+		for lip: Array in lips:
+			if absf(maxf(lip[0],lip[3])-float(q[0]))<.4:
+				low = minf(low,float(lip[2])-.1)
+		foot.append(Vector3(q[0],low-.12,-float(q[1])))
 	var tall := func(u: float) -> float: return lerpf(2.0,2.85,smoothstep(0.,.16,u))*(1.+.10*sin(u*21.))-.5*smoothstep(.6,1.,u)
 	var inward := func(u: float) -> Vector3:
 		var way := along_line(foot,minf(1.,u+.02))-along_line(foot,maxf(0.,u-.02))
@@ -206,7 +212,7 @@ func rock_face(lips: Array) -> void:
 		edge.append(Vector3(lip[end-1],lip[2]+.07,-float(lip[end])-inset(lip[end-1])+.03))
 	crag("LookoutSlab",100,22,func(u: float,v: float) -> Vector3:
 		var p := along_line(edge,u)
-		return p+Vector3(-.12*v,-.10*v-1.75*pow(v,1.7),2.6*v),
+		return p+Vector3(-.12*v,swell(p.x,v)-.10*v-1.75*pow(v,1.7),2.6*v),
 		func(_u: float,v: float) -> Vector3: return Vector3(0,.75,.45)*smoothstep(0.,.16,v),6080,STONE*1.05,.85)
 	# 바위 위에서 쏟아지는 잎과 그 뒤로 빽빽한 숲
 	for i in 64:
@@ -222,8 +228,68 @@ func rock_face(lips: Array) -> void:
 	for i in 26:
 		var u := dice.randf()
 		var v := dice.randf_range(.25,1.)
-		var p := along_line(edge,u)+Vector3(0,.02-.10*v-1.75*pow(v,1.7),2.6*v)
+		var p := along_line(edge,u)+Vector3(0,.02+swell(along_line(edge,u).x,v)-.10*v-1.75*pow(v,1.7),2.6*v)
 		leaf_mass(p,Vector3(.24,.10,.20),12,FERN,.25,.5)
+
+# 긴 참 옆에서는 바위가 바닥보다 높이 솟는다. 구운 비탈의 풀밭도 그 밑에 묻힌다.
+static func swell(x: float,v: float) -> float:
+	return .78*smoothstep(150.5,154.2,x)*(1.-smoothstep(157.2,158.9,x))*smoothstep(.02,.24,v)*(1.-.35*smoothstep(.6,1.,v))
+
+# 바위벽과 흙길 위 비탈을 덮은 늘푸른 숲. 겹겹이 뭉친 잎으로 풀밭과 하늘이 새지 않게 한다.
+# 비탈 높이는 구운 땅에서 6 m 간격으로 읽어 옮겼고, 나무 자리와 키는 추정이다.
+const SHADE := ["2f4f24","3c6228","48722f","284420","557f36"]
+const SLOPE_FROM := Vector2(126,198)
+const SLOPE := [
+	[60.0,55.0,50.0,47.0,41.0,40.0,39.0,38.0,36.0],
+	[61.0,58.0,52.0,48.0,46.0,44.0,41.0,38.6,36.0],
+	[62.0,58.2,55.0,52.6,49.8,46.5,41.3,38.6,36.0],
+	[63.3,60.1,56.5,52.0,48.6,44.8,41.2,38.6,36.0],
+	[64.8,60.8,56.1,52.2,49.0,46.1,41.3,39.6,37.0],
+	[64.8,60.9,58.1,53.5,50.2,47.2,43.1,40.6,38.0],
+	[67.0,63.0,59.5,55.6,52.5,49.2,46.6,42.4,40.0],
+	[72.0,67.0,61.6,58.0,54.0,50.4,48.4,45.9,42.0],
+	[72.0,67.0,63.5,61.2,56.0,53.8,51.5,48.5,44.3],
+	[74.0,71.0,66.3,62.3,59.1,56.6,54.6,50.3,47.3]]
+
+func slope_height(x: float,north: float) -> float:
+	var at := (Vector2(x,north)-SLOPE_FROM)/6.
+	var i := clampi(floori(at.x),0,SLOPE[0].size()-2)
+	var j := clampi(floori(at.y),0,SLOPE.size()-2)
+	var u := clampf(at.x-i,0,1)
+	return lerpf(lerpf(SLOPE[j][i],SLOPE[j][i+1],u),lerpf(SLOPE[j+1][i],SLOPE[j+1][i+1],u),clampf(at.y-j,0,1))
+
+func deep_wood() -> void:
+	# [서쪽 끝, 남쪽 끝, 폭, 깊이, 나무 수, 덤불 수]
+	for plot: Array in [[139.5,208.8,17.4,13.4,46,90],[126.5,207.0,13.,14.,26,30],[125.,196.,5.5,11.,14,16],[131.,203.6,7.,4.,9,10],[141.,223.,30.,30.,120,130]]:
+		for i in plot[4]:
+			var spot := seat(plot,i,.2)
+			if clear_of_lane(spot):
+				evergreen(spot,i)
+		for i in plot[5]:
+			var spot := seat(plot,i,.63)
+			if clear_of_lane(spot):
+				leaf_mass(Vector3(spot.x,slope_height(spot.x,spot.y)+.35,-spot.y),Vector3(.85,.5,.85),24,SHADE,.7,1.4)
+
+func seat(plot: Array,i: int,shift: float) -> Vector2:
+	return Vector2(plot[0]+plot[2]*fposmod(i*.618+shift,1.),plot[1]+plot[3]*fposmod((i+.5)/float(plot[4])+shift,1.))
+
+# 흙길과 그 끝의 윗길, 길 동쪽 집들 자리는 비운다.
+func clear_of_lane(spot: Vector2) -> bool:
+	if spot.y<222.:
+		return spot.x<157.
+	return spot.x<157.+maxf(0,spot.y-224.)*.55
+
+func evergreen(spot: Vector2,i: int) -> void:
+	var tall := dice.randf_range(2.4,5.6)
+	var foot := Vector3(spot.x,slope_height(spot.x,spot.y)-.3,-spot.y)
+	var crown := foot+Vector3.UP*(tall+.3)
+	var lean := Vector3(dice.randf_range(-.5,.6),0,dice.randf_range(-.2,.6))
+	span(foot,crown+lean*.6,.13,.13,"3f362b")
+	for k in 4:
+		var a := k*2.4+i
+		var at := crown+lean+Vector3(1.05*cos(a),-.35*k+.5,1.05*sin(a))
+		span(crown-Vector3.UP*tall*.35,at,.05,.05,"463b2f")
+		leaf_mass(at,Vector3(1.15,.78,1.15),46,SHADE if k%2 else WOODS,1.0,1.9)
 
 # N060 0·45도. 흙길 왼쪽에서 배를 내민 큰 둥근 바위
 func round_rock() -> void:

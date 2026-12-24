@@ -40,10 +40,11 @@ static func net(hill: HareHill,source: PackedVector3Array) -> void:
 	for i in path.size():
 		path[i].z -= preload("res://world/districts/west/LookoutStair.gd").inset(path[i].x)
 	hill.wall_boundary(path)
-	# 철망은 긴 참의 위쪽에서 끝나고 아래는 턱과 낭떠러지 경계만 이어진다.
-	for i in range(path.size()-4):
+	# 철망은 긴 참의 아래쪽 끝에서 멎고, 그 밑 세 단에는 턱과 낭떠러지 경계만 이어진다.
+	var bottom := path.size()-3
+	for i in range(bottom+1):
 		var foot := path[i]
-		if i%3==0 or i==path.size()-5:
+		if i%3==0 or i>=bottom:
 			hill.piece(foot+Vector3.UP*.5,Vector3(.048,1.0,.048),"407e76")
 		if i==0:
 			continue
