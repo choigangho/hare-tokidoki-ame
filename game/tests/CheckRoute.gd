@@ -4169,6 +4169,11 @@ func check_school_garden() -> void:
 		print("[town] 백엽상·두 화단 사이 왕복과 나무 그늘 벤치 착석 통과")
 
 func check_playground() -> void:
+	# N098에서 보이는 운동장 양쪽. 옛 감나무와 벚나무 자리까지 지나 수돗가로 돌아온다.
+	follow_three_lines(PackedVector3Array([Vector3(188.774,0,-191.565),Vector3(193.284,0,-185.098),
+			Vector3(205.024,0,-191.609),Vector3(212.674,0,-196.816),Vector3(218.929,0,-188.989)]),.2)
+	if failed:
+		return
 	var walker := town.walker
 	var path := PackedVector3Array([Vector3(189.45,0,-165),Vector3(193.8,0,-164.9),
 		Vector3(196,0,-165.1),Vector3(205.8,0,-164.8),Vector3(213.5,0,-162.46),
