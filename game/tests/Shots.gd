@@ -62,7 +62,7 @@ func read(path: String) -> Array[Dictionary]:
 	return out
 
 ## 모든 자리에서 near 보다 먼 물건의 모양을 비운다. 멀어도 크게 보이는 산과 바다, 큰 건물은 남긴다.
-func thin(from: Node) -> int:
+static func thin(from: Node,eyes: Array[Vector2],near: float,big: float) -> int:
 	var gone := 0
 	for g: GeometryInstance3D in from.find_children("*","GeometryInstance3D",true,false)+([from] if from is GeometryInstance3D else []):
 		if not (g is MeshInstance3D and g.mesh or g is MultiMeshInstance3D and g.multimesh) or g.layers&HareCover.SCREEN or g.get_parent() is Camera3D:
@@ -83,6 +83,22 @@ func thin(from: Node) -> int:
 			g.mesh = null
 		else:
 			g.multimesh = null
+	return gone
+
+## 마을을 세우는 동안 먼 물건의 모양을 비운다. 마을을 root 에 붙이기 전에 부른다. 돌려준 배열의 첫 칸에 비운 수가 쌓인다.
+static func thin_town(town: Node,eyes: Array[Vector2],near: float,big: float) -> Array[int]:
+	var gone: Array[int] = [0]
+	# 구역을 다 세울 때까지 쌓이지 않게, 세운 지 조금 지난 구역부터 비운다. 마감이 재질을 바꾸기 전에 한 번 더 훑는다.
+	var line: Array[Node] = []
+	town.child_entered_tree.connect(func(n: Node) -> void:
+		if n is HareLook:
+			gone[0] += thin(town,eyes,near,big)
+			return
+		line.append(n)
+		if line.size()>3:
+			var old: Variant = line.pop_front()
+			if is_instance_valid(old) and old is Node3D:
+				gone[0] += thin(old,eyes,near,big))
 	return gone
 
 func frames(count: int) -> void:
@@ -155,19 +171,7 @@ func run() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	var began := Time.get_ticks_msec()
 	town = load("res://world/Town.gd").new()
-	var gone := [0]
-	if near>0.:
-		# 구역을 다 세울 때까지 쌓이지 않게, 세운 지 조금 지난 구역부터 비운다. 마감이 재질을 바꾸기 전에 한 번 더 훑는다.
-		var line: Array[Node] = []
-		town.child_entered_tree.connect(func(n: Node) -> void:
-			if n is HareLook:
-				gone[0] += thin(town)
-				return
-			line.append(n)
-			if line.size()>3:
-				var old: Variant = line.pop_front()
-				if is_instance_valid(old) and old is Node3D:
-					gone[0] += thin(old))
+	var gone: Array[int] = thin_town(town,eyes,near,big) if near>0. else [0]
 	root.add_child(town)
 	town.preview = true
 	town.set_physics_process(false)
