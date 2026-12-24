@@ -877,6 +877,11 @@ func _ready() -> void:
 		add_child(alley_props)
 		alley_props.build(walker.height_at)
 		walker.lamp_posts.append_array(alley_props.feet)
+		var pass_props := preload("res://world/districts/east/PassProps.gd").new()
+		pass_props.name = "PassProps"
+		add_child(pass_props)
+		pass_props.build(walker.height_at)
+		walker.lamp_posts.append_array(pass_props.feet)
 		var bank := preload("res://world/districts/east/EastBank.gd").new()
 		add_child(bank)
 		bank.timber = sail_row.timber
