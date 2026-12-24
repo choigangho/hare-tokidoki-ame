@@ -6,7 +6,7 @@
 ## 파일 놓기
 
 - 이미 바꾼 파일은 프로젝트 공유 폴더 `megascans/scans/`에 있다. 통째로 `game/assets/fab/scans/`에 복사한다. 이 폴더는 `.gitignore`에 들어 있다.
-- 새로 더할 때는 `tools/fab/convert.py`의 표에 한 줄 적고 `python3 tools/fab/convert.py ~/hare-cache/FabLibrary`를 돌린다. 법선은 받은 방향 그대로 옮기고(`fern_old`만 반대라 뒤집는다), 잎 둘레를 채우고, 모형을 미터 단위로 맞춘다. NumPy, Pillow, SciPy가 필요하다.
+- 새로 더할 때는 `tools/fab/convert.py`의 표에 한 줄 적고 `python3 tools/fab/convert.py ~/hare-cache/FabLibrary`를 돌린다. 법선은 받은 방향 그대로 옮기고(`fern_old`와 `blue_corrugated`만 반대라 뒤집는다), 잎 둘레를 채우고, 모형을 미터 단위로 맞춘다. NumPy, Pillow, SciPy가 필요하다.
 - 받은 묶음의 이름과 크기, 삼각형 수는 같은 폴더의 `scans.json`에 적힌다.
 
 - 초록 방향이 헷갈리면 컬을 잰다. 바른 방향이면 법선에서 되짚은 가로 기울기와 세로 기울기가 서로 맞는다(2026-12-25에 받은 묶음 전체로 확인). 그 전에 바꾼 파일은 위아래가 뒤집혀 있으니 새로 받는다.
@@ -29,6 +29,66 @@
 | `dirt_gravel`, `dry_rubble` | 2, .83 | 마른 흙길, 깨진 돌 섞인 흙 | 강함 |
 
 `concrete_wall`, `concrete_floor`, `cracked_plaster`, `granite`는 원본부터 거의 평평하다. 오돌토돌한 면이 필요하면 다른 재질과 섞는다.
+
+### 2K로 받은 재질 (2026-12-25)
+
+마을 전체 목록에 맞춰 받은 108가지다. 색과 법선은 2K, ORM은 1K다. 괄호 안 숫자는 한 장이 덮는 길이(m). 닮은 정도는 미리보기를 눈으로 견준 것이고 게임에 입혀 본 것은 아니다. 몇 가지만 다시 만들 때는 `--only 이름`을 붙인다.
+
+| 순위 | 마을에서 쓰는 곳 | 재질 | 닮은 정도 | 쓸 때 볼 것 |
+| --- | --- | --- | --- | --- |
+| 1 | 낡은 아스팔트, 굵은 골재 | `asphalt`(2), `coarse_asphalt`(2) | 높음 | coarse_asphalt 는 잔금이 그물처럼 감 |
+| 1 | 좁은 비탈 아스팔트 | `dark_asphalt`(2), `broken_asphalt`(2) | 보통 | broken_asphalt 는 구멍 난 자리에만 |
+| 1 | 작은 네모 타일 골목(13cm쯤) | `small_paver`(2), `moss_paver`(1) | 높음 | moss_paver 는 이음매의 풀을 색으로 누름. 한 개를 13cm로 맞추려면 덮는 길이를 small_paver 1.4, moss_paver .55쯤으로 줄임 |
+| 1 | 닳은 돌계단 | `step_granite`(2), `granite`(0.4) | 보통 | 한 덩어리 돌 겉면만. 모서리는 모형으로 |
+| 1 | 줄눈 없는 막돌 석축 | `big_stone_wall`(2), `grey_stone_wall`(2) | 보통 | 돌이 비스듬하지 않음 |
+| 1 | 허연 줄눈 석축 | `mortar_block_wall`(2), `mortar_stone_wall`(2), `pale_mortar_wall`(2) | 보통 | 줄눈은 있으나 원본보다 덜 흼 |
+| 1 | 짙은 갈색 석축 | `dark_stone_wall`(2), `dark_moss_wall`(2), `worn_stone_wall`(2) | 높음 |  |
+| 1 | 벗겨지고 덧바른 회벽 | `patched_plaster`(2), `peeling_plaster`(2), `dirty_plaster`(2), `dirty_plaster_dark`(2) | 높음 |  |
+| 1 | 검게 그을린 판자 | `dark_planks`(2.5), `charred_planks`(2) | 보통 | 탄 나무는 무료가 없어 검게 바랜 널로 대신함 |
+| 1 | 칠 벗겨진 가로판자 | `pale_paint_planks`(2), `peeling_planks`(2) | 높음 | peeling_planks 는 아래 절반이 세로 널 |
+| 1 | 회청색 골함석에 녹점 | `slate_corrugated`(2), `blue_corrugated`(2) | 보통 | 녹점은 rust_spots 를 섞음 |
+| 1 | 각골 함석 벽, 칠 바랜 것 | `red_cladding`(1), `seam_cladding`(1) | 높음 |  |
+| 1 | 회색 물결 기와 | `grey_kawara`(1), `dark_kawara`(2), `moss_roof`(2), `leaf_roof`(2) | 보통 | 골 모양이 일본 기와와 다름. 모형 위에는 결만 약하게 |
+| 2 | 갈색 오래된 널과 기둥 | `brown_planks`(2), `worn_planks`(2), `slate_planks`(2), `red_brown_planks`(2) | 높음 |  |
+| 2 | 철길 자갈 | `ballast`(0.39) | 높음 | 한 장이 .39m 라 되풀이가 보일 수 있음 |
+| 2 | 다듬은 큰 돌담 | `cut_moss_wall`(2), `cut_stone_wall`(2) | 보통 |  |
+| 2 | 무늬 찍은 블록 | `split_block`(2) | 높음 |  |
+| 2 | 유약 바른 색 기와 | `red_kawara`(1) | 보통 | 색은 게임에서 바꿈 |
+| 2 | 철길 옆 풀비탈 | `bank_grass`(1), `dry_soil`(2) | 보통 | 위에 풀 모형이 더 필요 |
+| 2 | 나무껍질 | `cherry_bark`(2), `pine_bark`(2), `spotted_bark`(2), `smooth_bark`(2), `furrow_bark`(2) | 보통 | 벚나무는 없어 자작나무로 대신함. 매끈한 회색은 spotted_bark, smooth_bark 는 이름과 달리 잔주름이 있음 |
+| 2 | 흰 골함석에 녹물 | `white_corrugated`(2), `rust_panel`(2) | 높음 |  |
+| 2 | 보도 네모 블록 | `pale_paver`(2), `pavement_slab`(2) | 높음 |  |
+| 2 | 마사토 | `yard_grit`(2), `yard_sand`(2) | 보통 | 색을 누렇게 |
+| 2 | 거친 뿜칠 콘크리트 비탈 | `rough_concrete`(0.42), `rough_concrete_dark`(0.42), `pitted_concrete`(2), `moss_grit`(0.39) | 높음 | 앞의 둘은 한 장이 .42m |
+| 2 | 화강암 큰 보도판 | `granite_slab`(2), `dark_slab`(2), `pale_slab`(8) | 보통 | granite_slab 은 원본보다 푸름 |
+| 2 | 거친 알갱이 회색 벽 | `pebbledash`(2), `pebbledash_dark`(2) | 높음 |  |
+| 2 | 갈라진 흙벽 | `mud_wall`(1), `mud_plaster`(2) | 높음 |  |
+| 2 | 홈 새긴 콘크리트 비탈길 | `groove_concrete`(2), `groove_block`(2) | 낮음 | 홈 사이가 50cm 안팎으로 넓음. 잔홈은 모형이나 셰이더로 |
+| 3 | 나무 문살과 새 나무 | `clean_planks`(2), `cedar_planks`(2) | 보통 |  |
+| 3 | 천막과 차양 천 | `canvas`(1), `burlap`(1) | 보통 | 색은 게임에서 |
+| 3 | 돌조각 붙인 벽 | `stacked_stone`(1), `stacked_stone_fine`(2) | 높음 |  |
+| 3 | 네모돌 포장 | `setts`(2), `small_setts`(4) | 높음 |  |
+| 3 | 잔디밭 | `lawn`(1), `dry_lawn`(2) | 보통 |  |
+| 3 | 방수포 | `tarp_blue`(2), `tarp_grey`(2), `tarp_green`(2) | 높음 |  |
+| 3 | 판석 바닥 | `flagstone`(4), `dark_flag_wall`(2), `flag_wall`(2) | 높음 |  |
+| 3 | 대발과 갈대발 | (없음) | - | 팹 무료 재질에 없음. 모형이나 그림으로 만들어야 함 |
+| 1차 | 물때 흐른 옹벽 | `stain_wall`(2), `moss_stain_wall`(2), `moss_concrete`(2) | 높음 | stain_wall 은 요철이 약함 |
+| 1차 | 검은 시멘트 계단, 금 간 길 | `worn_cement`(2) | 높음 |  |
+| 1차 | 골재 드러난 시멘트 길 | `aggregate`(2) | 높음 |  |
+| 1차 | 흩뿌린 모르타르 벽 | `spray_mortar`(0.37) | 높음 | 노란색이라 색을 눌러 씀. 한 장이 .37m |
+| 1차 | 누런 석축 | `ochre_stone_wall`(2) | 높음 |  |
+| 1차 | 크기가 제각각인 석축 | `round_stone_wall`(2) | 보통 |  |
+| 1차 | 맨 화강암 바위 | `bare_rock`(2), `stained_rock`(2) | 높음 |  |
+| 1차 | 온통 녹슨 골함석 | `red_corrugated`(2) | 높음 |  |
+| 1차 | 갈색 골함석 | `dark_corrugated`(2) | 보통 | 색을 갈색으로 |
+| 1차 | 셔터와 도장 철판 | `painted_metal`(1), `enamel_metal`(2), `garage_door`(2) | 보통 | Scratched Painted Metal 은 색과 요철 그림이 없는 묶음이라 이 셋으로 바꿈 |
+| 1차 | 벗겨진 칠, 덧칠한 쇠 | `rust_paint`(1), `thick_paint`(2), `rust_streaks`(2), `rust_patches`(2) | 높음 |  |
+| 1차 | 칠한 콘크리트 | `old_paint_wall`(2) | 높음 |  |
+| 1차 | 붉은 칠 가로판자 | `old_siding`(2) | 높음 |  |
+| 1차 | 긴 벽타일, 붉은 벽돌 | `long_tile`(2), `brick_tile`(2) | 높음 |  |
+| 1차 | 무늬 강판 | `checker_plate`(1) | 높음 |  |
+| 1차 | 텃밭 흙, 흙길 | `dirt_path`(2), `dry_soil`(2) | 보통 | 텃밭은 더 어둡게 |
+| 더 | 벗겨진 판벽, 썩은 나무 | `peeling_panel`(1), `rotten_wood`(1) | 보통 |  |
 
 ## 식물은 원본부터 보기
 
