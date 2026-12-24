@@ -1195,7 +1195,7 @@ func check_roof_lane() -> void:
 			failed = true
 			return
 	for path: PackedVector3Array in [
-			PackedVector3Array([Vector3(175.65,0,-186.12),Vector3(174.95,0,-186.20),Vector3(174.51,0,-186.31),Vector3(173.83,0,-186.97),
+			PackedVector3Array([Vector3(175.95,0,-184.97),Vector3(175.15,0,-185.72),Vector3(174.51,0,-186.31),Vector3(173.83,0,-186.97),
 				Vector3(173.11,0,-187.67),Vector3(172.33,0,-188.37),Vector3(171.57,0,-189.04),Vector3(170.54,0,-189.87),
 				Vector3(169.71,0,-190.53),Vector3(169.07,0,-191.03),Vector3(168.06,0,-191.20)]),
 			PackedVector3Array([Vector3(175.65,0,-182.65),Vector3(172.48,0,-182.65)])]:
@@ -1204,8 +1204,8 @@ func check_roof_lane() -> void:
 			return
 	# 흰 집 기단 앞에서 학교 담과 자전거 사이를 지나 갈림계단과 전봇대 너머까지 왕복한다.
 	follow_three_lines(PackedVector3Array([Vector3(175.49,0,-178.16),Vector3(175.54,0,-180.6),
-		Vector3(175.62,0,-182.82),Vector3(175.65,0,-184.95),
-		Vector3(176.02,0,-187.75),Vector3(176.13,0,-190.4),Vector3(176.19,0,-191.49),
+		Vector3(175.62,0,-182.82),Vector3(175.75,0,-184.5),
+		Vector3(176.25,0,-186.3),Vector3(176.1,0,-187.75),Vector3(176.13,0,-190.4),Vector3(176.19,0,-191.49),
 		Vector3(176.36,0,-194.1),Vector3(176.61,0,-196.63),Vector3(177.14,0,-198.84)]),.17)
 	if failed:
 		return
@@ -4225,7 +4225,7 @@ func check_garden_turn() -> void:
 
 func check_west_court() -> void:
 	var path := PackedVector3Array([Vector3(176.87,0,-173.8),Vector3(176.3,0,-179.3),
-		Vector3(175.8,0,-184),Vector3(175.79,0,-189),Vector3(176.55,0,-196)])
+		Vector3(175.95,0,-184),Vector3(176.25,0,-186.4),Vector3(176.1,0,-189),Vector3(176.55,0,-196)])
 	follow_three_lines(path,.23)
 	if failed:
 		return
