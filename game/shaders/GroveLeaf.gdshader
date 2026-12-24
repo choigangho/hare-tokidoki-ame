@@ -26,7 +26,8 @@ void vertex() {
 void fragment() {
 	vec4 texel = texture(foliage,UV);
 	// 멀리서 잎이 야위지 않게 밉 단계만큼 문턱을 낮춘다.
-	float lod = textureQueryLod(foliage,UV).x;
+	vec2 sheet = vec2(textureSize(foliage,0)), across = dFdx(UV)*sheet, down = dFdy(UV)*sheet;
+	float lod = max(0.,.5*log2(max(max(dot(across,across),dot(down,down)),1e-8)));
 	if (texel.a<clamp(.5-.05*lod,mix(.30,.49,deep),.5)) discard;
 	vec3 map = texture(facing,UV).xyz;
 	vec2 tilt = map.xy*2.-1.;
