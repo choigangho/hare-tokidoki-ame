@@ -111,7 +111,6 @@ func build_tea(village: Node3D,height: Callable) -> void:
 	frame(FORK_AT,FORK_X)
 	lean_shed()
 	close("TeaShed_")
-	east_house()
 	lot_house()
 	wall = Transform3D.IDENTITY
 	wire_panels()
@@ -526,34 +525,6 @@ func lean_shed() -> void:
 	b(17.55,20.44,1.50,.58,.04,.52,"cfd4d6")
 	for s: float in [17.5,18.2,18.9,19.4]:
 		feet.append(wall*Vector3(s,19.5,1.75))
-
-# --- 비탈길 동쪽의 기와집 B2119 ------------------------------------------------
-
-func east_house() -> void:
-	for item: Array in [[Vector3(314.86,0,-192.75),Vector3(.409,0,.912),11.11,[[.45,2.9],[5.1,10.7]]],[Vector3(319.41,0,-182.61),Vector3(.914,0,-.405),9.9,[[.4,5.6],[6.3,9.4]]]]:
-		frame(item[0],item[1])
-		var long: float = item[2]
-		b(long*.5,20.75,.09,long,5.3,.10,"2#dcd8cc")
-		b(long*.5,23.36,.16,long+.1,.20,.16,"3a2f27")
-		b(long*.5,21.02,.16,long+.1,.12,.12,"3a2f27")
-		var posts := int(long/1.85)
-		for i in posts+1:
-			b(clampf(i*long/posts,.08,long-.08),21.0,.15,.14,4.8,.10,"40342b")
-		for part: Array in item[3]:
-			var x0: float = part[0]
-			var x1: float = part[1]
-			# 어두운 살을 촘촘히 댄 덧문과 그 위의 낮은 창
-			b((x0+x1)*.5,21.92,.22,x1-x0,1.62,.05,"4#38332e")
-			var n := int((x1-x0)/.105)
-			for i in n:
-				b(x0+(i+.5)*(x1-x0)/n,21.92,.255,.045,1.60,.03,"4a433c")
-			for y: float in [21.14,22.72]:
-				b((x0+x1)*.5,y,.26,x1-x0+.06,.07,.06,"2e2824")
-			b((x0+x1)*.5,23.0,.18,x1-x0,.40,.05,"d6d3c8")
-			var panes := maxi(2,roundi((x1-x0)/.95))
-			for i in panes:
-				b(x0+(i+.5)*(x1-x0)/panes,23.0,.21,(x1-x0)/panes-.08,.30,.02,"56625f")
-		close("TeaEast_")
 
 # --- 공터 동쪽의 집 B2113 -------------------------------------------------------
 

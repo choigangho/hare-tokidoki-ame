@@ -2018,7 +2018,8 @@ func check_east_steps() -> void:
 func check_east_bridges() -> void:
 	var walker := town.walker
 	var line := PackedVector2Array([Vector2(311.15,-190.17),Vector2(312.62,-187.72),
-		Vector2(314.73,-179.94),Vector2(317.44,-172.35),Vector2(319.4,-169.42),
+		Vector2(313.9,-184.2),Vector2(316.0,-181.2),Vector2(318.1,-178.55),Vector2(318.75,-176.7),
+		Vector2(319.5,-174.2),Vector2(320.0,-172.4),Vector2(320.2,-170.4),
 		Vector2(322.18,-169.68),Vector2(324.57,-170.55),Vector2(341.43,-178.93),Vector2(344,-179.5)])
 	for offset: float in [0.,-.18,.18]:
 		var route := PackedVector3Array()

@@ -39,6 +39,7 @@ var sea_high := Handrail.new(.61,.022,.023,0.)
 var curbs: Dictionary = {}
 var sunk_base := false
 var fence_style := ""
+var lane_rails := []
 var rails: Array[PackedVector3Array] = []
 var bay_house := PackedVector2Array()
 var bay_shrubs := PackedVector3Array()
@@ -1311,11 +1312,10 @@ func join_landings(records: Array) -> void:
 
 # 연석의 단면은 항상 수직이다. 평면에서 앞뒤 방향의 이등분선을 따라 양쪽 끝점을 공유한다.
 func east_bridges() -> void:
-	# 골목 위쪽은 블록담(TeaLane.gd)이 대신한다.
+	# 골목 위쪽은 블록담(TeaLane.gd)이 대신한다. 자리는 tools/world/gable_lane.py의 WEST와 같다.
 	fence_style = "pipe"
-	fence([[313.75,180.07,18.25],[313.98,179.23,18.12],[314.34,178.29,17.93],
-		[314.66,177.36,17.65],[315,176.4,17.39],[315.34,175.46,17.14],
-		[315.66,174.53,16.95],[316,173.57,16.74],[316.34,172.63,16.57]],false,false,false,false,true)
+	fence([[317.0,178.55,17.92],[317.35,177.7,17.67],[317.85,176.1,17.23],[318.35,174.5,16.87],
+		[318.8,173.0,16.58],[319.15,171.75,16.42],[319.2,170.95,16.38],[318.1,170.405,16.37],[317.0,169.86,16.36]],false,false,false,false,true)
 	fence_style = "mesh"
 	# 언덕 위 집들을 낮추며 현관 다리는 비탈 위 아파트 하나만 남겼다(HillTerrace.gd).
 	var path := [[317.63,168.3,16.25]]
@@ -1481,27 +1481,9 @@ func fence(points: Array,entry := false,bank := false,farm := false,roof_lane :=
 	wood_rail(path,roof_lane)
 
 # 콘크리트 턱 위의 검은 철망(N118·N113)이나 굵은 흰 관 두 줄(N109·N105)
+# 위 골목의 난간은 자리만 남긴다. 흰 관과 검은 철망의 모양은 GableLane.gd가 그린다.
 func lane_fence(path: PackedVector3Array,mesh_kind: bool) -> void:
-	const BLACK_IRON := "2a2c2d"
-	for i in path.size():
-		var foot := path[i]
-		if mesh_kind:
-			piece(foot+Vector3.UP*.52,Vector3(.05,1.02,.05),BLACK_IRON)
-		else:
-			piece(foot+Vector3.UP*.40,Vector3(.085,.84,.085),"d6d5cd")
-		if i==0:
-			continue
-		var last := path[i-1]
-		span(last-Vector3.UP*.06,foot-Vector3.UP*.06,.24,.34,"8d897f")
-		if not mesh_kind:
-			for h: float in [.38,.74]:
-				span(last+Vector3.UP*h,foot+Vector3.UP*h,.085,.085,"dcdbd3")
-			continue
-		for h: float in [.18,.42,.66,.98]:
-			span(last+Vector3.UP*h,foot+Vector3.UP*h,.026 if h<.9 else .04,.026 if h<.9 else .04,BLACK_IRON)
-		var n := maxi(2,roundi(last.distance_to(foot)/.16))
-		for k in range(1,n):
-			piece(last.lerp(foot,float(k)/n)+Vector3.UP*.56,Vector3(.010,.86,.010),BLACK_IRON)
+	lane_rails.append([path,mesh_kind])
 
 func wood_rail(path: PackedVector3Array,roof_lane: bool) -> void:
 	curb_run(path,roof_lane)

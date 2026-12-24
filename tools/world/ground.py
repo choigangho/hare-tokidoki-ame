@@ -48,6 +48,7 @@ import school_front
 import school_pass
 import avenue_corner
 import upper_lane
+import gable_lane
 import gym_lane
 import shrine_yard
 import shrine_lane
@@ -288,6 +289,7 @@ def build_walk(read, tmp, plan, dest, additions):
     school_pass.paving(z,obstacles,X0,Y0,SCALE)
     avenue_corner.paving(z,obstacles,X0,Y0,SCALE)
     upper_lane.paving(z,obstacles,X0,Y0,SCALE)
+    gable_lane.paving(z,obstacles,X0,Y0,SCALE)
     gym_lane.paving(z,obstacles,X0,Y0,SCALE)
     gate_lane.paving(z,obstacles,X0,Y0,SCALE)
     hill_end.paving(z,obstacles,X0,Y0,SCALE)

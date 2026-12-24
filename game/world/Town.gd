@@ -999,6 +999,20 @@ func _ready() -> void:
 		add_child(upper_lane)
 		upper_lane.build_lane(village,walker.height_at)
 		walker.lamp_posts.append_array(upper_lane.feet)
+		var gable_lane := preload("res://world/districts/east/GableLane.gd").new()
+		gable_lane.name = "GableLane"
+		add_child(gable_lane)
+		gable_lane.build_gable(village,walker.height_at,walker.hill.lane_rails)
+		walker.lamp_posts.append_array(gable_lane.feet)
+		var gable_house := preload("res://world/districts/east/GableHouse.gd").new()
+		gable_house.name = "GableHouse"
+		add_child(gable_house)
+		gable_house.build_tile_house(village,walker.height_at)
+		var gable_goods := preload("res://world/districts/east/GableGoods.gd").new()
+		gable_goods.name = "GableGoods"
+		add_child(gable_goods)
+		gable_goods.build_goods(village,walker.height_at)
+		walker.lamp_posts.append_array(gable_goods.feet)
 		var lane_end := preload("res://world/districts/east/LaneEnd.gd").new()
 		lane_end.name = "LaneEnd"
 		add_child(lane_end)

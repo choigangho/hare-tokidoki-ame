@@ -4,10 +4,10 @@ extends "res://world/districts/east/AlleyEast.gd"
 ## 치수는 세 지점 사진을 함께 풀어 쟀다. 집 뒤쪽과 유리 안쪽은 지어냈다.
 const HOME := Vector3(285.14,19.17,-181.28)
 const RIGHT := Vector3(.41472,0,.90995)
-const RED_WALL := "51352a"
-const TAN_WALL := "573f2c"
-const DARK := "33261d"
-const TIMBER := "2c231c"
+const RED_WALL := "6a5040"
+const TAN_WALL := "6b5038"
+const DARK := "3b2e24"
+const TIMBER := "352b23"
 const RUST := ["4d3029","563930","462b26","5c4338","402823","524239"]
 const WORN_RUST := ["5b3a32","684c43","51332c","6c5a54","57382f","5c5957"]
 const STONE_GREY := ["505150","5a5a57","464746","62615c","4d4c49","545553"]
@@ -104,7 +104,7 @@ func side_walls() -> void:
 	sash(2.0,3.6,.9,1.9,-.03,2,"b8b9b2")
 	turn_back(keep)
 	var tall := RIDGE_Y-.2
-	patch("plank",Vector3(11.36,-1.9,-BACK_Z),Vector3(.45-11.36,0,0),Vector3(0,tall*.5+1.9,0),Color("66432f"),.8,.091)
+	patch("plank",Vector3(11.36,-1.9,-BACK_Z),Vector3(.45-11.36,0,0),Vector3(0,tall*.5+1.9,0),Color("6a5040"),.8,.091)
 
 # --- 지붕 -----------------------------------------------------------------
 
@@ -739,7 +739,7 @@ void fragment() {
 	vec3 gp_mean = textureLod(wood_map,gp_q,9.).rgb;
 	vec3 gp_grain = texture(wood_map,gp_q).rgb/max(gp_mean,vec3(.01));
 	float gp_fine = texture(wood_map,gp_q*vec2(1.7,5.)).g/max(gp_mean.g,.01);
-	vec3 col = gp_paint.rgb*mix(vec3(1.),vec3(gp_grain.g),.70)*mix(1.,gp_fine,.55);
+	vec3 col = gp_paint.rgb*mix(vec3(1.),vec3(gp_grain.g),.58)*mix(1.,gp_fine,.50);
 	col *= mix(.88,1.10,gp_dot(vec2(gp_board,13.)));
 	// 볕에 바랜 자리와 빗물이 흘러 어두운 줄
 	col *= mix(.80,1.16,gp_noise(vec2(UV2.x*.6,UV2.y*.45)+3.)*.6+gp_noise(vec2(UV2.x*2.3,UV2.y*.8))*.4);
@@ -750,7 +750,7 @@ void fragment() {
 	float gp_near = min(gp_s,1.-gp_s);
 	float gp_groove = 1.-smoothstep(.030,.066+gp_px,gp_near);
 	float gp_seen = clamp(1.7-gp_px*3.,0.,1.);
-	col *= 1.-mix(.07,.50*gp_groove,gp_seen);
+	col *= 1.-mix(.05,.42*gp_groove,gp_seen);
 	col *= 1.-.60*COLOR.a*(.55+.75*gp_noise(vec2(UV2.x*6.,UV2.y*3.)));
 	ALBEDO = OUTPUT_IS_SRGB ? pow(col,vec3(1./2.2)) : col;
 	float gp_lean = (smoothstep(.0,.09,gp_s)-1.)*step(gp_s,.09)+(1.-smoothstep(.0,.09,1.-gp_s))*step(.91,gp_s);
