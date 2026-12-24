@@ -152,6 +152,9 @@ def hill(world, read, src, routes, dest):
                 # N067 넓은 참의 바깥쪽 난간은 굽어서 단 코 사이가 1.65m를 넘는다.
                 for j,p in enumerate(xy):
                     gap = 1.95 if name=='LN023' and 34.37<data[j,5]<34.39 else 1.65
+                    # N060 전망 계단은 아래 세 단 위에 긴 참이 있고, 바위 밑 물길은 참 옆에서도 이어진다.
+                    if name=='LN036' and 41.6<data[j,5]<41.8:
+                        gap = 3.2
                     if path.distance(Point(p))<.52 or (j and np.linalg.norm(xy[j-1]-p)>gap):
                         if len(run)>=4:
                             runs.append(run)

@@ -68,6 +68,10 @@ def clear(name,pos,tri):
             tri = tri[~(contains_xy(LOW.buffer(1.4,join_style=2),q[...,0],-q[...,2]).all(1)&contains_xy(LOW.buffer(.6),m[:,0],-m[:,2])&(q[...,1]>20.).all(1))]
         return gate_lane.clear(name,pos,tri,FACES,31.)
     if name.startswith('W_') or name=='T_terrace':
+        if name=='T_terrace':
+            # 윗집 터의 남쪽 귀가 골판 울타리 밖으로 비어져 나온다. 석축 뒤로 물린다.
+            out = np.hypot(pos[:,0]-321.87,pos[:,2]+251.97)<.15
+            pos[out,2] = -252.40
         q = pos[tri]; m = q.mean(1)
         old = contains_xy(OLD,m[:,0],-m[:,2])&(m[:,1]>21.)&(m[:,1]<28.)
         if name=='T_terrace':

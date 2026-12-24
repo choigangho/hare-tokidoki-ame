@@ -14,7 +14,7 @@ const ROW_EAVE := 21.41
 const ROW_PITCH := .38
 const ROW_RIDGE := -3.9
 const WOOD_DARK := "3f3026"
-const WHITE_PAINT := "ccd1d0"
+const WHITE_PAINT := "c5c2b5"
 
 func build_row(village: Node3D,height: Callable) -> void:
 	grain = village.surface_texture("Concrete048")
@@ -242,7 +242,7 @@ func tin_details() -> void:
 		var base := lerpf(19.90,19.47,clampf(x/6.4,0.,1.))
 		b(x,base-.62,.07,.402,1.22+.02*sin(x*7.),.14+.025*sin(x*3.1),["2#8c887c","2#827e72","2#959184"][i%3])
 	# 굴뚝관 둘. 하나는 문 옆 벽에, 하나는 낮은 지붕을 뚫고 섰다.
-	const FLUE := "c9b49d"
+	const FLUE := "bdb7ab"
 	pipe_at([Vector3(8.15,19.45,.16),Vector3(8.15,y+2.4,.16),Vector3(8.22,y+4.2,.42),Vector3(8.40,y+6.1,.62)],.052,FLUE)
 	pipe_at([Vector3(9.55,19.46,.93),Vector3(9.55,y+1.92,.93)],.055,"dcd8cc")
 	pipe_at([Vector3(9.55,y+1.90,.93),Vector3(9.50,y+4.3,.90),Vector3(9.42,y+5.75,.86)],.056,FLUE)
@@ -267,7 +267,7 @@ func row_y(z: float) -> float:
 
 # 앞쪽 비탈은 한 평면이고 동쪽 끝의 처마가 비스듬히 잘린다. 회갈색, 밝은 함석, 붉은 칠이 차례로 이어진다.
 func row_roof() -> void:
-	const GAP := .092
+	const GAP := .045
 	var lean := sqrt(1.+ROW_PITCH*ROW_PITCH)
 	var up := Vector3(0,ROW_PITCH,-1.).normalized()
 	var face := wall*Transform3D(Basis(Vector3.RIGHT,up,Vector3.RIGHT.cross(up)),Vector3(0,ROW_EAVE,.35))
@@ -286,11 +286,11 @@ func row_roof() -> void:
 		var item: Array = parts[i]
 		var old: float = item[2]
 		var lifted := face*Transform3D(Basis.IDENTITY,Vector3(0,0,.004*(i%2)))
-		ribbed(lifted,item[0],[-.05,1.62,3.30],item[1],func(x: float,r: int) -> float: return clampf(old+.10*sin(x*3.7+r*2.),0.,1.),item[3],[],GAP,.0115)
+		ribbed(lifted,item[0],[-.05,1.62,3.30],item[1],func(x: float,r: int) -> float: return clampf(old+.10*sin(x*3.7+r*2.),0.,1.),item[3],[],GAP,.0062)
 	# 뒤 비탈
 	var down := Vector3(0,-ROW_PITCH,-1.).normalized()
 	var rear := wall*Transform3D(Basis(Vector3.LEFT,-down,Vector3.LEFT.cross(-down)),Vector3(0,row_y(ROW_RIDGE),ROW_RIDGE))
-	ribbed(rear,box_poly(-ROW_LONG-.12,-3.6*lean,-.08,0.),[-3.6*lean,-1.9],ribbed_skin("574f49",GAP,.74,.0,.7,.5),func(x: float,_r: int) -> float: return .25+.2*sin(x*2.),"RowRear",[],GAP,.0115)
+	ribbed(rear,box_poly(-ROW_LONG-.12,-3.6*lean,-.08,0.),[-3.6*lean,-1.9],ribbed_skin("574f49",GAP,.74,.0,.7,.5),func(x: float,_r: int) -> float: return .25+.2*sin(x*2.),"RowRear",[],GAP,.0062)
 	# 접은 함석으로 덮은 용마루
 	for i in 8:
 		var x := .45+i*.83
@@ -312,14 +312,17 @@ func row_roof() -> void:
 	bar(Vector3(-1.28,row_y(-.94)-.045,-.94),Vector3(-.05,ROW_EAVE-.045,.32),.035,"6b5745")
 	bar(Vector3(-.02,ROW_EAVE-.20,.10),Vector3(ROW_LONG,ROW_EAVE-.20,.10),.09,"57442f")
 	# 도리와 지붕 사이를 막은 널
-	b(ROW_LONG*.5,ROW_EAVE+.01,.06,ROW_LONG,.34,.03,"4#4c3a2b")
+	b(ROW_LONG*.5,ROW_EAVE-.075,.06,ROW_LONG,.31,.03,"4#4c3a2b")
 	# 짙은 홈통과 걸쇠, 모서리의 빗물받이
 	gutter(Vector3(-.02,ROW_EAVE-.055,.41),Vector3(2.98,ROW_EAVE-.085,.41),.052,"3b3c3b")
 	gutter(Vector3(3.3,ROW_EAVE-.065,.41),Vector3(ROW_LONG+.1,ROW_EAVE-.10,.41),.040,"6c716f")
 	gutter(Vector3(-1.36,row_y(-.94)-.05,-.88),Vector3(-.10,ROW_EAVE-.055,.41),.050,"4a5052")
 	for i in 7:
 		var x := .35+i*.42
-		pipe_at([Vector3(x,ROW_EAVE-.02,.34),Vector3(x,ROW_EAVE+.015,.47),Vector3(x,ROW_EAVE-.10,.485),Vector3(x,ROW_EAVE-.145,.41),Vector3(x,ROW_EAVE-.11,.33)],.0042,"6a6f6c")
+		var hug := [Vector3(x,ROW_EAVE-.005,.30)]
+		for k in 9:
+			hug.append(Vector3(x,ROW_EAVE-.068-.058*sin(PI*k/8.),.41-.058*cos(PI*k/8.)))
+		pipe_at(hug,.0036,"7b7f7b")
 	rounded(-.06,ROW_EAVE-.19,.38,.17,.16,.14,.02,"343535",.5)
 	pipe_at([Vector3(-.06,ROW_EAVE-.26,.38),Vector3(-.06,ROW_EAVE-.40,.38),Vector3(.03,ROW_EAVE-.50,.16),Vector3(.10,ROW_EAVE-.56,.08),Vector3(.10,19.45,.08)],.034,"7a7c78")
 	# 굴뚝관이 뚫고 나온 자리의 그을린 테
@@ -385,9 +388,14 @@ func row_front() -> void:
 		b(p.x,20.32,p.z,.09,2.05,.09,"5c3f2b")
 	# 미닫이 창과 문. 문은 위가 무늬유리, 아래가 갈색 판이다.
 	const DARK := "4a3527"
-	var frost := gen("p_glass_leaf",.9,true,"b4c3d2")
-	frost.normal_scale = .8
-	frost.roughness = .42
+	var frost := StandardMaterial3D.new()
+	# 자잘하게 간 흐린 유리. 안쪽의 어두운 방이 누렇게 비친다.
+	frost.albedo_color = Color("77766c")
+	frost.normal_enabled = true
+	frost.normal_texture = HarePictures.gen("p_plaster_smooth","NormalGL")
+	frost.uv1_scale = Vector3(5.,5.,1.)
+	frost.normal_scale = .25
+	frost.roughness = .34
 	frost.metallic_specular = .6
 	for x: float in [.13,.95,1.86]:
 		b(x,20.32,.02,.085,1.95,.12,DARK)
@@ -422,7 +430,7 @@ func row_front() -> void:
 	rounded(TUB.x,20.425,TUB.z,.545,.07,.465,.030,"e6e6e3",.30,spin)
 	rounded(TUB.x,20.462,TUB.z+.05,.47,.014,.31,.006,"d2d4d3",.25,spin)
 	rounded(TUB.x,20.475,TUB.z-.165,.47,.05,.10,.018,"cfd1d0",.35,spin)
-	b(TUB.x-.12,20.502,TUB.z-.165,.13,.003,.05,"c77f95")
+	b(TUB.x+.12,20.502,TUB.z-.165,.13,.003,.05,"c9a3ae")
 	b(TUB.x+.10,20.471,TUB.z+.12,.11,.003,.07,"e6c6ce")
 	for x: float in [-.21,.21]:
 		for z: float in [-.19,.19]:
@@ -430,10 +438,8 @@ func row_front() -> void:
 	var hose := []
 	for i in 33:
 		var t := i/32.
-		var turns := t*TAU*1.7
-		var r := .10+.035*sin(turns*.5)
-		hose.append(Vector3(TUB.x-.02+r*1.15*cos(turns),20.485+.018*t,TUB.z+.06+r*sin(turns)))
-	hose.append(Vector3(TUB.x-.24,20.51,TUB.z+.10))
+		# 뒤쪽 꼭지에서 나와 뚜껑 가장자리를 한 번 휘돌아 옆으로 늘어진다.
+		hose.append(Vector3(TUB.x+.16-.40*t,20.492+.010*sin(t*PI),TUB.z-.10+.20*sin(t*PI*.8)))
 	hose.append(Vector3(TUB.x-.31,20.42,TUB.z+.08))
 	hose.append(Vector3(TUB.x-.31,19.70,TUB.z+.02))
 	hose.append(Vector3(TUB.x-.28,19.53,TUB.z-.16))
@@ -491,8 +497,8 @@ func row_utilities() -> void:
 
 # 서쪽 반은 회색 회벽이다. 창살을 친 창이 안으로 물러난 칸에 있고 그 밑에 온수기가 걸렸다.
 func row_plaster() -> void:
-	var lime := gen("p_shikkui",1.9,true,"8d9298")
-	lime.normal_scale = 1.4
+	var lime := gen("p_plaster_smooth",1.3,true,"878b8f")
+	lime.normal_scale = 1.1
 	const LOW := 19.0
 	var high := ROW_EAVE-.16
 	const A := 3.02
@@ -533,10 +539,10 @@ func row_plaster() -> void:
 # 벽 앞에 놓인 물건(N077·N081): 나무 상자 위의 도자기 화분, 배수구 덮개, 시멘트 뚜껑들
 func row_goods() -> void:
 	var floor_y := 19.49
-	b(3.24,floor_y+.17,.28,.32,.34,.28,"4#6e3f2c")
+	b(3.24,floor_y+.17,.28,.30,.34,.27,"4#5f3a2b")
 	for y: float in [.05,.17,.29]:
-		b(3.24,floor_y+y,.425,.32,.085,.012,"4#7a4a35")
-	gear.put("pot_shrub",wall*Transform3D(Basis.from_scale(Vector3.ONE*.72),Vector3(3.24,floor_y+.34,.28)),"d8d4c6")
+		b(3.24,floor_y+y,.420,.30,.085,.012,"4#6b4232")
+	bowl(Vector3(3.24,floor_y+.34,.28))
 	gear.put("bucket_zinc",wall*Transform3D(Basis(Vector3.UP,.7),Vector3(4.72,floor_y+.03,.42)))
 	gear.put("broom_set",wall*Transform3D(Basis.IDENTITY,Vector3(6.05,floor_y+.03,.24)))
 	# 문 앞의 둥근 하수 뚜껑과 모서리의 덧댄 턱
@@ -546,3 +552,33 @@ func row_goods() -> void:
 	for i in 5:
 		b(3.75+i*.52,floor_y+.005,.78,.49,.07,.34,["2#8d897d","2#7f7b70","2#969286"][i%3])
 	feet.append(wall*Vector3(3.24,19.6,.16))
+
+# 잿빛 유약을 바른 배부른 도자기 화분. 흙만 담겨 있다.
+func bowl(at_base: Vector3) -> void:
+	const RIM := [[.075,.0],[.082,.012],[.125,.055],[.150,.105],[.152,.140],[.135,.180],[.128,.192],[.150,.206],[.154,.214],[.146,.220],[.126,.210],[.118,.175]]
+	const SIDES := 28
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in RIM.size():
+		for i in SIDES+1:
+			var a := TAU*i/SIDES
+			var tone := Color("9a9483").lerp(Color("5d5647"),clampf(.35+.35*sin(a*3.+j*.9)*sin(a*5.+1.)+(.35 if j in [6,7] else 0.),0.,1.))
+			tool.set_color(tone)
+			tool.add_vertex(wall*(at_base+Vector3(cos(a)*RIM[j][0],RIM[j][1],sin(a)*RIM[j][0])))
+	for j in RIM.size()-1:
+		for i in SIDES:
+			var k := j*(SIDES+1)+i
+			for n: int in [k,k+1,k+SIDES+1,k+1,k+SIDES+2,k+SIDES+1]:
+				tool.add_index(n)
+	tool.generate_normals()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.roughness = .38
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var node := MeshInstance3D.new()
+	node.name = "GlazedBowl"
+	node.mesh = tool.commit()
+	node.material_override = mat
+	add_child(node)
+	tube(tubes,wall*(at_base+Vector3(0,.178,0)),.120,.012,"4a4033")

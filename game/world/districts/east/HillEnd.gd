@@ -57,8 +57,8 @@ func rise_steps() -> void:
 		var y := RISE_LOW+rise*k
 		var long := RISE_RUN if k<RISE_COUNT else .75
 		var p := rise_at(0.,(k-1)*RISE_RUN+long*.5)
-		piece(Vector3(p.x,y-.45,-p.y),Vector3(1.66,.90,long+.02),["s#8c897f","s#838076"][k%2],turn)
-		piece(Vector3(p.x,y-.018,-p.y),Vector3(1.64,.05,long+.035),"s#9c998f",turn)
+		piece(Vector3(p.x,y-.45,-p.y),Vector3(1.66,.90,long+.02),["w#7a7871","w#73716a"][k%2],turn)
+		piece(Vector3(p.x,y-.018,-p.y),Vector3(1.64,.05,long+.035),"w#88867e",turn)
 	var foot := rise_at(0.,-.35)
 	piece(Vector3(foot.x,RISE_LOW-.42,-foot.y),Vector3(1.9,.86,.8),"s#75736b",turn)
 	# 오른쪽 담: 아래는 막돌, 위는 계단을 따라 꺾이는 시멘트
@@ -166,7 +166,9 @@ func ribbon(line: Array,half: float,mat: Material,title: String,lift: float) -> 
 			var pts := [
 				(sides[i][0] as Vector2).lerp(sides[i][1],k/3.),(sides[i+1][0] as Vector2).lerp(sides[i+1][1],k/3.),
 				(sides[i+1][0] as Vector2).lerp(sides[i+1][1],(k+1)/3.),(sides[i][0] as Vector2).lerp(sides[i][1],(k+1)/3.)]
-			cells.append([pts.map(func(p: Vector2) -> Vector3: return Vector3(p.x,seen_y(p)+lift,-p.y)),pts])
+			var spots := pts.map(func(p: Vector2) -> Vector3: return Vector3(p.x,seen_y(p)+lift,-p.y))
+			if spots.all(func(v: Vector3) -> bool: return is_finite(v.y)):
+				cells.append([spots,pts])
 	sheet(cells,mat,title)
 
 # 걷는 바닥 위에 얇게 깐다. 두 줄은 길의 양쪽 가장자리다. paint는 자리마다의 색, start는 첫머리의 높이다.
@@ -304,8 +306,7 @@ func half_slope() -> void:
 	var at := func(x: float,z: float) -> float: return RAMP[0].y+(RAMP[2].y-RAMP[0].y)*clampf((x-342.45)/3.2,0.,1.)
 	var p := Vector3(342.75,at.call(342.75,0.)+.12,-180.72)
 	var q := Vector3(344.55,at.call(344.55,0.)+.12,-181.12)
-	span(p,q,.27,.26,"s#b3afa6")
-	span(p+Vector3(0,.135,0),q+Vector3(0,.135,0),.21,.03,"s#c2beb4")
+	worn_beam(p,q,.27,.27)
 	# 남쪽 가장자리의 검은 손잡이. 아래 끝은 둥글게 되돌아온다.
 	var hand := []
 	for i in 4:
@@ -340,3 +341,53 @@ func half_slope() -> void:
 		var root := Vector3(x,y-fall+.06*sin(x*9.),edge-.10-dice.randf()*.05) if i%3 else Vector3(x,y+dice.randf()*.12,edge+dice.randf()*.42)
 		card(root,Vector3(.045,.055,.006),["4f6d33","6b7f3b","8a6a35","5b7a3a"][dice.randi()%4],Basis.from_euler(Vector3(dice.randf_range(-.9,.4),dice.randf_range(-.7,.7)+PI,dice.randf()*TAU)))
 	finish_cards("HillIvy_",60.)
+
+# 오래 닳아 모서리가 뭉개지고 길이로 골이 팬 허연 장대석
+func worn_beam(from: Vector3,to: Vector3,wide: float,tall: float) -> void:
+	const RINGS := 72
+	const SIDES := 28
+	var way := (to-from).normalized()
+	var side := way.cross(Vector3.UP).normalized()
+	var up := side.cross(way)
+	var long := from.distance_to(to)
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in RINGS+1:
+		var s := long*j/RINGS
+		var blunt := 1.-.20*pow(1.-clampf(minf(s,long-s)/.10,0.,1.),2.)
+		for i in SIDES+1:
+			var a := TAU*(i%SIDES)/SIDES
+			var c := Vector2(cos(a),sin(a))
+			var body := pow(pow(absf(c.x),5.)+pow(absf(c.y),5.),-.2)
+			# 결은 길이로 길고 둘레로 촘촘하다.
+			var groove := stain.get_noise_3d(s*1.6,c.x*24.,c.y*24.+7.)
+			var dent := stain.get_noise_3d(s*9.,c.x*5.+30.,c.y*5.)
+			var r := body*blunt*(1.+.075*groove+.055*dent)
+			var bent := .012*sin(s*2.1+.6)
+			var v := .60+.20*groove+.13*dent+.06*c.y-.16*(1.-smoothstep(-.95,-.35,c.y))
+			tool.set_color(Color(v*.985,v*.99,v*.975))
+			tool.set_uv(Vector2(s,a*.13))
+			tool.add_vertex(from+way*s+side*(c.x*r*wide*.5+bent)+up*c.y*r*tall*.5)
+	for j in RINGS:
+		for i in SIDES:
+			var k := j*(SIDES+1)+i
+			for n: int in [k,k+SIDES+1,k+1,k+1,k+SIDES+1,k+SIDES+2]:
+				tool.add_index(n)
+	for end: int in [0,RINGS]:
+		for i in range(1,SIDES-1):
+			var k := end*(SIDES+1)
+			for n: int in ([k,k+i,k+i+1] if end==0 else [k,k+i+1,k+i]):
+				tool.add_index(n)
+	tool.generate_normals()
+	tool.generate_tangents()
+	var skin := scan_skin("step_granite",.8,1.6)
+	if not skin:
+		skin = gen("p_stone_grain",1.2,true)
+		skin.vertex_color_use_as_albedo = true
+		skin.vertex_color_is_srgb = true
+	skin.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var node := MeshInstance3D.new()
+	node.name = "HillBeam"
+	node.mesh = tool.commit()
+	node.material_override = skin
+	add_child(node)

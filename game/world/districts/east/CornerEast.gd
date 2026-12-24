@@ -9,6 +9,8 @@ const LOW_AT := Vector2(317.69,230.34)
 const LOW_U := Vector2(.975,.2235)
 const LOW_V := Vector2(-.2235,.975)
 const SAPLING := ["5d7f3b","76964c","4b6b31"]
+# 사진의 은빛 기와는 볕에서도 푸른빛 도는 짙은 회색이다.
+const SLATE_TILE := Color(.095,.108,.130)
 const BOARD_DARK := "6#2e241c"
 
 func build_east(village: Node3D,height: Callable) -> void:
@@ -83,12 +85,17 @@ func east_paving() -> void:
 	var rows := []
 	var south := shifted(-.62,0,18)
 	var north := shifted(.70,0,18)
+	var run := 0.
 	for i in south.size()-1:
-		rows.append(quad3(south[i],south[i+1],north[i+1],north[i],.03))
+		var cell := quad3(south[i],south[i+1],north[i+1],north[i],.03)
+		var next: float = run+EAST_MID[i].distance_to(EAST_MID[i+1])
+		for k in 4:
+			cell[k][1] = Vector2(run if k in [0,3] else next,0. if k<2 else 1.32)*.78
+		rows.append(cell)
+		run = next
 	# 두 계단 사이의 오목한 자리
 	rows.append([[Vector3(330.35,23.46,-254.75),Vector2(152.,117.2)],[Vector3(333.35,23.42,-255.3),Vector2(153.3,117.4)],[Vector3(332.9,23.42,-256.5),Vector2(153.1,118.)],[Vector3(329.9,23.46,-255.75),Vector2(151.8,117.6)]])
-	tile_sheet(rows,"EastTiles")
-	((get_child(-1) as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("base",Vector3(.262,.256,.244))
+	lane_tiles(rows,"EastTiles")
 	for item: Array in [[-.82,.46,"s#87837a"],[.84,.32,"s#6f6c62"]]:
 		var line := shifted(item[0],0,18)
 		for i in line.size()-1:
@@ -105,21 +112,21 @@ func east_paving() -> void:
 func east_walls() -> void:
 	# 서쪽: 큰 화강암
 	var a := [Vector2(321.30,251.88)]+shifted(.92,1,4)+[Vector2(327.2,254.25),Vector2(326.95,254.9)]
-	granite(a,over(a,-.12),over(a,1.72),-1.,.14,3,"EastStonesA")
-	coping(a,1.80,.30,.18)
+	cut_stones(a,over(a,-.12),over(a,1.72),.14,31,"EastStonesA")
+	cement_cap(a,over(a,1.69),.22,.24,"EastCapA")
 	# 가운데: 계단 뒤의 노란 막돌. 위에는 시멘트를 얹었다.
 	var m := shifted(1.83,4,9)
-	granite(m,over(m,-.12),over(m,2.45),-1.,.16,4,"EastStonesB","p_stone_yatsumi","aeb6c2")
+	cut_stones(m,over(m,-.12),over(m,2.45),.16,32,"EastStonesB",[],true)
 	coping(shifted(1.92,4,9),2.56,.42,.24,"s#a8a498")
 	# 동쪽 마당 뒤와 앞
 	var back := shifted(2.32,9,12)
 	granite(back,back.map(func(_p: Vector2) -> float: return 24.45),back.map(func(_p: Vector2) -> float: return 25.35),-1.,.05,2,"EastStonesC")
 	var front := shifted(.92,8,12)
-	granite(front,over(front,-.12),over(front,1.22),-1.,.12,2,"EastStonesD")
+	cut_stones(front,over(front,-.12),over(front,1.22),.12,33,"EastStonesD")
 	coping(front,1.29,.30,.14,"s#aaa69b")
 	var c := shifted(.92,12,17)
-	granite(c,over(c,-.12),over(c,1.85),-1.,.14,4,"EastStonesE")
-	coping(c,1.92,.30,.16)
+	cut_stones(c,over(c,-.12),over(c,1.85),.14,37,"EastStonesE")
+	cement_cap(c,over(c,1.82),.20,.24,"EastCapE")
 	prism([Vector2(326.6,254.0),Vector2(327.35,253.95),Vector2(328.6,254.35),Vector2(328.2,255.5),Vector2(326.4,254.9)],21.6,24.9,"s#6b6860")
 	# 석축 뒤의 흙
 	var fills := [[shifted(.96,0,4),shifted(3.1,0,4),25.32],[shifted(2.0,4,9),shifted(3.0,4,9),25.75],[shifted(2.36,9,12),shifted(3.2,9,12),25.3],[shifted(.96,12,17),shifted(3.2,12,17),25.12],[shifted(.96,9,12),shifted(2.34,9,12),24.53]]
@@ -213,7 +220,10 @@ func fence_run(line: Array,rise: float,tall: float,tints: Array,back := 0.) -> v
 		piece(foot+Vector3.UP*h*.5,Vector3(.045,h+.1,.045),"5a3324",turn)
 
 func east_fences() -> void:
-	fence_run(shifted(1.0,0,4),1.86,1.35,["r#a58a6c","r#8c7a66","r#a99a86"])
+	var brown := shifted(.91,0,4)
+	# 서쪽 울타리(ShrineCorner.gd)의 끝에서 바로 이어 받는다.
+	brown[0] = Vector2(321.3,along(TURN_NORTH,321.3)-.08)
+	wave_fence(brown,over(brown,1.86),[1.25,1.30,1.35,1.35,1.35],"EastWave")
 	fence_run(shifted(2.02,4,8),2.66,1.05,["6#a08f78","6#978670"])
 	fence_run(shifted(2.42,9,10)+[],1.95,1.25,["6#a08f78"])
 	fence_run(shifted(1.0,12,17),1.98,1.30,["4#4b4038","6#aeb0aa","r#b9bdb8","r#c2c5c0","r#b4b8b4"])
@@ -240,7 +250,9 @@ func rust_fence(line: Array,rise: float,tall: float) -> void:
 			var drop := .37*((i*5+k*3)%5)
 			cells.append([[low,low+Vector3.UP*top,end+Vector3.UP*(top+.012*cos(i*4.1+k)),end],[Vector2(run,drop+top),Vector2(run,drop),Vector2(run+wide,drop),Vector2(run+wide,drop+top)]])
 			run += wide
-	sheet(cells,gen("p_fence_rust",1.92,true,"a9a39c"),"EastRust")
+	sheet(cells,gen("p_fence_rust",1.92,true,"ffffff"),"EastRust")
+	# 사진의 녹은 짙은 밤색이 아니라 볕에 바랜 붉은 갈색이다.
+	((get_child(-1) as MeshInstance3D).material_override as StandardMaterial3D).albedo_color = Color(1.2,1.24,1.28)
 
 func low_at(u: float,v: float) -> Vector2:
 	return LOW_AT+LOW_U*u+LOW_V*v
@@ -257,7 +269,7 @@ func long_roof(u0: float,u1: float,v0: float,v1: float,eave: float,peak: float,o
 		var y_low := peak-fall*reach
 		var slope := Vector2(reach,fall*reach).length()
 		var long := u1-u0+.7
-		pantiles(tool,wall*Vector3(u0-.35,peak+.10,-mid),wall.basis*Vector3.RIGHT,wall.basis*Vector3(0,-fall,-side).normalized(),long,slope,parts)
+		pantiles(tool,wall*Vector3(u0-.35,peak+.10,-mid),wall.basis*Vector3.RIGHT,wall.basis*Vector3(0,-fall,-side).normalized(),long,slope,parts,PackedVector2Array(),SLATE_TILE,.45)
 		var turn := wall.basis*Basis(Vector3.RIGHT,-side*atan(fall))
 		var middle := Vector3((u0+u1)*.5,(y_low+peak)*.5,(z_low-mid)*.5)
 		piece(wall*(middle+Vector3.UP*.03),Vector3(long,.10,slope),"5a4a3c",turn)
@@ -325,7 +337,7 @@ func low_house() -> void:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var down := Vector3(0,-sin(lean),-cos(lean))
-	pantiles(tool,wall*(Vector3(15.04,25.47,-17.70)-down*1.03),wall.basis*Vector3.RIGHT,wall.basis*down,3.72,2.10,6)
+	pantiles(tool,wall*(Vector3(15.04,25.47,-17.70)-down*1.03),wall.basis*Vector3.RIGHT,wall.basis*down,3.72,2.10,6,PackedVector2Array(),SLATE_TILE,.45)
 	tiled(tool,"EastLeanRoof")
 	# 앞뜰과 텃밭 쪽 바닥
 	prism([low_at(7.6,10.2),low_at(9.8,10.2),low_at(9.8,17.4),low_at(7.6,17.4)],20.6,22.08,"s#5a5040")
