@@ -124,29 +124,18 @@ func west_gable(from: Vector2,to: Vector2) -> void:
 	b(w*.5,11.1,.17,.62,.46,.26,"a5a49d")
 	wall = saved
 
-# 찻집 벽 밑에 드문드문 선 화분과 물통(N230 H135). 사진의 화분은 꽃 없이 잎만 있고 하나는 붉은 남천이다.
+# 찻집 벽 밑에 늘어선 화분과 통(N230 H135). 모양은 tools/mesh/street_tea.py에 있고 사진처럼 꽃은 없다.
 func greenery(w: float) -> void:
-	for item: Array in [["planter_empty",1.45,.0,"ffffff"],["pot_shrub",2.35,.5,"5a6a8c"],["bucket",2.86,.0,"4a6fae"],
-			["bucket_zinc",3.22,.9,"ffffff"],["bucket_zinc",3.56,.2,"d6dcdc"],["bucket",3.90,1.4,"dfe3e4"],
-			["pot_jade",5.50,.3,"5a6a8c"],["mouth_nandina_pot",5.98,.0,"ffffff"],["pot_shrub",6.52,1.9,"4d5870"],["pot_shrub",6.98,.7,"5a6a8c"],
-			["pot_shrub",7.40,2.2,"4d5870"],["pot_shrub",7.80,.9,"5a6a8c"]]:
+	for item: Array in [["tea_trough_green",.95,.40,.05],["tea_trough_bare",2.02,.38,-.03],["tea_yellow_shrub",2.42,.52,.4],["tea_blue_pot",2.72,.44,.0],
+			["tea_bins",3.26,.46,.03],["tea_basket",3.80,.50,.3],["tea_tubs",4.13,.42,-.06],["tea_red_leaf",5.36,.50,.0],
+			["tea_nandina",5.90,.54,.5],["tea_tall_canes",6.42,.56,1.1],["tea_thin_canes",6.86,.50,.2],["tea_navy_shrub",7.28,.54,2.0]]:
 		if item[1]>w-.2:
 			continue
-		var at := Vector3(item[1],.02,.48)
-		place_prop(item[0],at,item[2],item[3])
+		var at := Vector3(item[1],.02,item[2])
+		place_prop(item[0],at,item[3])
 		feet.append(wall*at)
-	# 담을 타고 올라간 마른 줄기와 잎 몇 장
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 226
-	for x: float in [2.30,6.35]:
-		var from := Vector3(x,.75,.42)
-		for i in 5:
-			var to := from+Vector3(rng.randf_range(-.12,.14),.26,-.03)
-			bar(from,to,.014,"6a5242")
-			for k in 3:
-				piece(wall*(to+Vector3(rng.randfn(0.,.08),rng.randfn(0.,.07),.02)),Vector3(.08,.05,.01),
-					["566b38","7a5a34","6b7d42"][rng.randi()%3],wall.basis*Basis.from_euler(Vector3(rng.randf(),rng.randf(),rng.randf()*3.)))
-			from = to
+	# 문 앞에 깐 푸른 발판
+	b(4.86,.024,.60,.46,.012,.28,"56666f")
 
 # N226 찻집 옆의 흰 3층집: 층마다 창 두 짝과 살 난간, 옥상 난간과 유리 지붕
 func white_block(house: Dictionary) -> void:
