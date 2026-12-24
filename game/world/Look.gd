@@ -85,9 +85,9 @@ func shelter() -> void:
 ## 두 상자가 번갈아 앞서간다. 새로 찍는 동안에는 앞의 것만 비친다.
 func _process(delta: float) -> void:
 	var eye: Vector3 = town.camera.global_position
-	# 어둑한 지붕 밑에 들어서면 눈이 천천히 익는다.
+	# 어둑한 곳에 들어서면 눈이 천천히 익는다. 머리 위 6 m 가 막힌 지붕 밑은 등이 켜져 있어 덜 익는다.
 	if sky_map and exposure>0.:
-		var want := lerpf(1.28,1.,smoothstep(.1,.55,sky_map.open_at(eye)))
+		var want := lerpf(lerpf(1.3,1.65,smoothstep(.62,.85,sky_map.open_at(eye+Vector3(0,6,0)))),1.,smoothstep(.15,.29,sky_map.open_at(eye)))
 		used_to = lerpf(used_to,want,1.-exp(-delta*1.4))
 		town.camera.environment.tonemap_exposure = exposure*used_to
 	if waited<0:
