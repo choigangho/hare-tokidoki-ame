@@ -411,6 +411,11 @@ func cycad(p: Vector2) -> void:
 
 # N051 사진(2019년 4월)의 붉은 수양복사와 그 뒤의 분홍 꽃나무. 사진에서는 길 오른쪽이지만 그 자리에 건물 디딤돌이 있어 길 왼쪽에 세운다.
 func blossoms() -> void:
+	# N058 바위 뒤에서 보랏빛 이삭을 늘어뜨린 떨기
+	var sages: Array[Transform3D] = []
+	for q: Array in [[273.55,211.15,.95],[273.60,211.95,1.05],[274.15,211.45,.85],[273.75,212.55,.8]]:
+		sages.append(Transform3D(Basis(Vector3.UP,q[0]*9.+q[1]*4.).scaled(Vector3.ONE*q[2]),ground(Vector2(q[0],q[1]))))
+	HareFlowers.scatter(self,"sage",sages,60.,6.,17.,2)
 	for tree: Array in [[Vector2(274.9,212.0),0,1.06],[Vector2(279.2,213.9),1,.94]]:
 		var spot := Transform3D(Basis(Vector3.UP,1.9).scaled(Vector3.ONE*tree[2]),ground(tree[0]))
 		HareFlowers.stand(self,"peach",[spot],tree[1],90.,5.,20.)

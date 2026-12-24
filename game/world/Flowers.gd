@@ -438,6 +438,39 @@ func creeper(look: int) -> void:
 		var tone := paint(["2c4d2e","36593a","233f27","486a40"][luck.randi()%4])*lerpf(.48,1.05,fold*.75+.25*luck.randf())
 		blade(at,out,face,size,size*1.02,.25,.15,Vector2(5,luck.randf()),tone,1)
 
+## 휘어 늘어진 가지 끝에 보랏빛 꽃이 이삭처럼 달린 떨기. N058 신사 마당 바위 뒤. 너비 1.1m, 높이 .95m.
+func sage(look: int) -> void:
+	for v in 34:
+		var turn := v*2.39996+look
+		var far := sqrt((v+.5)/34.)
+		var out := Vector3(cos(turn),0,sin(turn))
+		var top := out*far*.34+Vector3(0,luck.randf_range(.62,.92)*(1.-far*.28),0)
+		var tip := top+out*luck.randf_range(.12,.22)+Vector3(0,luck.randf_range(-.24,.06),0)
+		var line := smooth_line([out*far*.10+Vector3(0,-.03,0),top*Vector3(.72,.6,.72),top,tip],[6,4,2][tier])
+		if tier<2:
+			stalk(line,.0028,.0012,paint("6d5a4c"),4)
+		var last := line.size()-1
+		for k in ([18,11,5][tier]):
+			var f := luck.randf_range(.12,.78)*last
+			var at: Vector3 = (line[int(f)] as Vector3).lerp(line[mini(int(f)+1,last)],f-int(f))
+			var spin := luck.randf()*TAU
+			var way := Vector3(cos(spin),luck.randf_range(-.5,.25),sin(spin)).normalized()
+			var size: float = luck.randf_range(.75,1.2)*[1.,1.3,1.9][tier]
+			# 늦가을 잎이라 풀빛에 자줏빛과 누런빛이 섞인다.
+			var tone := paint(["55643a","6d7443","6a4f45","45572f"][luck.randi()%4])*lerpf(.6,1.,smoothstep(.1,.7,at.y))
+			blade(at,way,Vector3.UP,.085*size,.026*size,.45,.15,Vector2(1,luck.randf()),tone,[3,2,1][tier])
+		if v%4==3:
+			continue
+		for f in ([84,40,13][tier]):
+			var y := luck.randf()
+			# 꽃은 휜 가지의 마지막 3분의 1을 따라 촘촘히 달린다.
+			var g := last*(.60+.40*y)
+			var at: Vector3 = (line[int(g)] as Vector3).lerp(line[mini(int(g)+1,last)],g-int(g))
+			var spin := luck.randf()*TAU
+			var way := Vector3(cos(spin),luck.randf_range(-.7,.8),sin(spin)).normalized()
+			var size: float = luck.randf_range(.011,.017)*(1.15-y*.5)*[1.,1.4,2.4][tier]
+			blade(at+way*.004,way,(Vector3.UP+way*.3).normalized(),size,size*.75,.2,.2,Vector2(5,luck.randf()),paint("7d5a92").lerp(paint("c39ac4"),luck.randf()),1)
+
 func bead(at: Vector3,up: Vector3,r: float,tone: Color) -> void:
 	var a := up.cross(Vector3(.3,.2,.9)).normalized()
 	for i in 4:
