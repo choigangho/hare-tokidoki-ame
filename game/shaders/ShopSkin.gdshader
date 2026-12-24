@@ -1,7 +1,7 @@
 shader_type spatial;
 // 가까이서 보는 상점가 앞면. 모양은 ShopKit.gd 가 만들고 여기서는 재질과 때를 입힌다.
 // UV 는 미터(나무는 U 가 결 방향), UV2 는 벽 좌표(가로, 바닥에서 높이), CUSTOM0 은 칠 색과 난수, COLOR.a 는 때가 앉는 정도.
-// 0 칠한 쇠, 1 나무, 2 타일, 3 모르타르, 4 플라스틱·종이, 5 무늬 유리, 6 천, 7 멀리서 보는 골판
+// 0 칠한 쇠, 1 나무, 2 타일, 3 모르타르, 4 플라스틱·종이, 5 무늬 유리, 6 천, 7 멀리서 보는 골판, 8 윤나는 타일
 uniform int kind;
 uniform float rust = 0.;
 uniform sampler2D grain : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -67,6 +67,11 @@ void fragment() {
 	} else if (kind==4) {
 		col *= mix(1.,broad,.25);
 		rough = .58;
+	} else if (kind==8) {
+		// 윤나는 큰 타일. 지붕의 빛이 희미하게 비친다.
+		col *= mix(1.,broad,.16)*mix(1.,fine,.05);
+		rough = .34;
+		shine = .5;
 	} else if (kind==5) {
 		vec2 c = q/.021;
 		vec2 w = vec2(sin(c.x*2.1+sin(c.y*1.3)*1.7),sin(c.y*2.3+sin(c.x*1.1)*1.9));

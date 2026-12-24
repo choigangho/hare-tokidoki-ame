@@ -66,6 +66,8 @@ def build(groups,source):
         for row in t[school_band(p[t])].reshape(-1,6):
             quad = p[row[[0,1,2,5]]].astype(float)
             a,b,c,_ = quad
+            if np.hypot(*(quad[:,[0,2]].mean(0)-[245.25,-170.27]))<.6:
+                continue  # 체육관 출입구 위층은 큰 창이 없는 벽이다(SchoolPass.gd yard_front, N111·N102).
             right = b-a
             length = np.linalg.norm(right)
             right /= length

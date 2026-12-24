@@ -3,6 +3,10 @@ extends RefCounted
 ## 네모에 가까운 돌을 비스듬히 맞물려 쌓는다. 틈은 좁고 앞면은 거의 평평하다.
 ## 같은 자리에는 늘 같은 돌이 나온다.
 const WARM := ["7f7c77","8c8982","72706c","959088","827972","686764","88827b","7b7974"]
+# 분홍빛 도는 갈색, 잿빛, 드문 흰 화강암이 섞인 낡은 석축
+const OLD := ["6f6a66","5f5e5d","776c67","686461","85807b","555453","6f6764","7c7571","5c5b5a"]
+# 볕이 덜 들어 갈색으로 묵은 체육관 쪽 석축(N129 h045)
+const RUST := ["5f5851","575049","675f57","4f4943","625a52","5a534c","4a4540","6b635b"]
 const GREY := ["85857f","95948c","74746f","a09c90","8b867a","6b6c69","9a9284","7f7d75"]
 static var skins := {}
 
@@ -37,8 +41,9 @@ static func skin(village: Node3D,key: String,gain: float,metres: float,bump: flo
 	skins[name] = mat
 	return mat
 
+# form은 aged>0 일 때만 본다. laid: 막돌 대신 줄지어 맞물린 네모돌로 쌓고 값은 줄의 기울기(도)다. plain: 밝은 화강암을 섞지 않는다. fade·from: 앞쪽 돌빛을 from에서 tones로 바꿔 간다.
 # feet와 tops는 같은 수의 점이다. 앞면은 진행 방향의 side 쪽(1이면 오른쪽)을 본다.
-static func wall(parent: Node3D,village: Node3D,feet: Array,tops: Array,side: float,size:=.42,tones: Array=WARM,label:="StoneFace",seed_value:=172,dome:=0.) -> void:
+static func wall(parent: Node3D,village: Node3D,feet: Array,tops: Array,side: float,size:=.42,tones: Array=WARM,label:="StoneFace",seed_value:=172,dome:=0.,aged:=0.,form:={}) -> void:
 	var run := [0.]
 	for i in range(1,feet.size()):
 		run.append(run[-1]+Vector2(feet[i].x-feet[i-1].x,feet[i].z-feet[i-1].z).length())
@@ -74,10 +79,63 @@ static func wall(parent: Node3D,village: Node3D,feet: Array,tops: Array,side: fl
 	for p: Vector2 in region:
 		low_y = minf(low_y,p.y)
 		high_y = maxf(high_y,p.y)
-	# 네모난 돌을 벽돌처럼 반 칸씩 어긋나게 놓은 뒤 통째로 기울이고, 만나는 점을 함께 흔들어 틈 없이 맞물린다.
-	var turn := deg_to_rad(-39.)
-	var middle := Vector2((run[-1] as float)*.5,(low_y+high_y)*.5)
-	var reach := Vector2(run[-1],high_y-low_y).length()*.5+size*2.
+	if aged>0.:
+		var parts := []
+		if form.has("laid"):
+			laid(stones,region,Vector2(low_y,high_y),run[-1],spot,side,size,tones,rng,seed_value,dome,form.laid,parts)
+		else:
+			parts = cobbles(region,size,rng)
+		for part: PackedVector2Array in parts:
+			var mine := tones
+			if form.has("fade"):
+				# 시작 쪽은 form.from의 빛깔, fade(m)를 지나면 tones의 빛깔이다. 사이에서는 섞인다.
+				if rng.randf()>smoothstep(.0,form.fade,part[0].x):
+					mine = form.from
+			old_stone(stones,part,spot,side,size,mine,rng,feet,tops,run,not form.has("plain"))
+	else:
+		laid(stones,region,Vector2(low_y,high_y),run[-1],spot,side,size,tones,rng,seed_value,dome)
+	stones.generate_normals()
+	stones.generate_tangents()
+	var node := MeshInstance3D.new()
+	node.name = label
+	node.mesh = stones.commit()
+	node.material_override = old_skin(village,aged) if aged>0. else skin(village,"Rock020",3.35,.8,2.6)
+	node.visibility_range_end = 160.
+	# 돌 하나하나 대신 뒤판이 그림자를 드리운다. 돌이 많아 그림자까지 그리면 학교 옆길이 느려진다.
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(node)
+	# 줄눈 속의 어두운 흙
+	var back := SurfaceTool.new()
+	back.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# 배가 나온 돌은 틈을 흙으로 얕게 메워 멀리서 검은 그물처럼 보이지 않게 한다.
+	back.set_color(Color("2a261f" if aged>0. else ("564d40" if dome>0. else "2f2b24")))
+	var sunk := -.036 if dome>0. else -.055
+	for i in range(1,run.size()):
+		var q := [spot.call(Vector2(run[i-1],feet[i-1].y-.3),sunk),spot.call(Vector2(run[i-1],tops[i-1].y),sunk),
+			spot.call(Vector2(run[i],tops[i].y),sunk),spot.call(Vector2(run[i],feet[i].y-.3),sunk)]
+		var out := normal_at(feet,i,side)
+		back.set_normal(out)
+		for k: int in ([0,1,2,0,2,3] if (q[1]-q[0]).cross(q[2]-q[0]).dot(out)<0. else [0,2,1,0,3,2]):
+			back.add_vertex(q[k])
+	var fill := MeshInstance3D.new()
+	fill.name = label+"Back"
+	fill.mesh = back.commit()
+	var dark := StandardMaterial3D.new()
+	dark.vertex_color_use_as_albedo = true
+	dark.vertex_color_is_srgb = true
+	dark.roughness = 1.
+	fill.material_override = dark
+	fill.visibility_range_end = 160.
+	fill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+	parent.add_child(fill)
+
+# 네모난 돌을 벽돌처럼 반 칸씩 어긋나게 놓은 뒤 통째로 기울이고, 만나는 점을 함께 흔들어 틈 없이 맞물린다.
+static func laid(stones: SurfaceTool,region: PackedVector2Array,span_y: Vector2,wide: float,spot: Callable,side: float,size: float,tones: Array,rng: RandomNumberGenerator,seed_value: int,dome: float,slope:=-39.,into=null) -> void:
+	var low_y := span_y.x
+	var high_y := span_y.y
+	var turn := deg_to_rad(slope)
+	var middle := Vector2(wide*.5,(low_y+high_y)*.5)
+	var reach := Vector2(wide,high_y-low_y).length()*.5+size*2.
 	var drift := FastNoiseLite.new()
 	drift.seed = seed_value
 	drift.frequency = .9/size
@@ -110,39 +168,197 @@ static func wall(parent: Node3D,village: Node3D,feet: Array,tops: Array,side: fl
 					cell.append(place.call(Vector2(above[k],lines[j+1])))
 			cell.append(place.call(Vector2(x0,lines[j+1])))
 			for part: PackedVector2Array in Geometry2D.intersect_polygons(cell,region):
-				stone(stones,part,spot,side,size,tones,rng,dome)
-	stones.generate_normals()
-	stones.generate_tangents()
-	var node := MeshInstance3D.new()
-	node.name = label
-	node.mesh = stones.commit()
-	node.material_override = skin(village,"Rock020",3.35,.8,2.6)
-	node.visibility_range_end = 160.
-	# 돌 하나하나 대신 뒤판이 그림자를 드리운다. 돌이 많아 그림자까지 그리면 학교 옆길이 느려진다.
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(node)
-	# 줄눈 속의 어두운 흙
-	var back := SurfaceTool.new()
-	back.begin(Mesh.PRIMITIVE_TRIANGLES)
-	back.set_color(Color("2f2b24"))
-	for i in range(1,run.size()):
-		var q := [spot.call(Vector2(run[i-1],feet[i-1].y-.3),-.055),spot.call(Vector2(run[i-1],tops[i-1].y),-.055),
-			spot.call(Vector2(run[i],tops[i].y),-.055),spot.call(Vector2(run[i],feet[i].y-.3),-.055)]
-		var out := normal_at(feet,i,side)
-		back.set_normal(out)
-		for k: int in ([0,1,2,0,2,3] if (q[1]-q[0]).cross(q[2]-q[0]).dot(out)<0. else [0,2,1,0,3,2]):
-			back.add_vertex(q[k])
-	var fill := MeshInstance3D.new()
-	fill.name = label+"Back"
-	fill.mesh = back.commit()
-	var dark := StandardMaterial3D.new()
-	dark.vertex_color_use_as_albedo = true
-	dark.vertex_color_is_srgb = true
-	dark.roughness = 1.
-	fill.material_override = dark
-	fill.visibility_range_end = 160.
-	fill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
-	parent.add_child(fill)
+				if into!=null:
+					into.append(part)
+				else:
+					stone(stones,part,spot,side,size,tones,rng,dome)
+
+# 크기가 제각각인 막돌의 자리. 아래에는 큰 돌, 위에는 잔돌이 온다(N154·N136).
+# 씨앗 점을 서로 겹치지 않게 뿌리고 이웃과의 가운데 선으로 자른다. 비스듬한 방향으로 조금 길쭉하다.
+static func cobbles(region: PackedVector2Array,size: float,rng: RandomNumberGenerator) -> Array:
+	const LONG := 1.28
+	var turn := deg_to_rad(-33.)
+	var box := Rect2(region[0],Vector2.ZERO)
+	for p: Vector2 in region:
+		box = box.expand(p)
+	var warp := func(p: Vector2) -> Vector2:
+		var q := p.rotated(-turn)
+		return Vector2(q.x/LONG,q.y)
+	var back := func(p: Vector2) -> Vector2:
+		return Vector2(p.x*LONG,p.y).rotated(turn)
+	var buckets := {}
+	var seeds := []
+	box = box.grow(size)
+	for i in int(box.get_area()/(size*size)*14.):
+		var p := box.position+Vector2(rng.randf(),rng.randf())*box.size
+		var up := (p.y-box.position.y)/box.size.y
+		var room := size*lerpf(1.08,.62,smoothstep(.15,.85,up))*rng.randf_range(.72,1.12)
+		var q: Vector2 = warp.call(p)
+		var home := Vector2i((q/size).floor())
+		var free := true
+		for y in range(-2,3):
+			for x in range(-2,3):
+				for other: Array in buckets.get(home+Vector2i(x,y),[]):
+					if q.distance_to(other[0])<(room+other[1])*.5:
+						free = false
+		if free:
+			if not buckets.has(home):
+				buckets[home] = []
+			buckets[home].append([q,room])
+			seeds.append([q,home])
+	var cells := []
+	for item: Array in seeds:
+		var q: Vector2 = item[0]
+		var cell := PackedVector2Array()
+		for k in 8:
+			cell.append(q+Vector2.from_angle(k*TAU/8.)*size*1.1)
+		for y in range(-3,4):
+			for x in range(-3,4):
+				for other: Array in buckets.get(item[1]+Vector2i(x,y),[]):
+					if other[0]!=q and not cell.is_empty():
+						cell = trim(cell,(q+other[0])*.5,other[0]-q)
+		if cell.size()<3:
+			continue
+		var shape := PackedVector2Array()
+		for p: Vector2 in cell:
+			shape.append(back.call(p))
+		cells.append_array(Geometry2D.intersect_polygons(shape,region))
+	return cells
+
+# at을 지나고 away에 수직인 선의 바깥쪽을 잘라 낸다.
+static func trim(cell: PackedVector2Array,at: Vector2,away: Vector2) -> PackedVector2Array:
+	var kept := PackedVector2Array()
+	for i in cell.size():
+		var a := cell[i]
+		var c := cell[(i+1)%cell.size()]
+		var da := (a-at).dot(away)
+		var dc := (c-at).dot(away)
+		if da<=0.:
+			kept.append(a)
+		if (da<0. and dc>0.) or (da>0. and dc<0.):
+			kept.append(a.lerp(c,da/(da-dc)))
+	return kept
+
+# 비바람에 닳은 막돌 하나. 귀퉁이가 무디고 앞면이 울퉁불퉁하다.
+# UV는 벽을 펼친 자리(m), UV2는 벽 아래에서 위까지(0~1)와 돌마다 다른 값이다.
+static func old_stone(st: SurfaceTool,cell: PackedVector2Array,spot: Callable,side: float,size: float,tones: Array,rng: RandomNumberGenerator,feet: Array,tops: Array,run: Array,mixed:=true) -> void:
+	var center := Vector2.ZERO
+	var area := 0.
+	for i in cell.size():
+		center += cell[i]
+		area += cell[i].cross(cell[(i+1)%cell.size()])*.5
+	center /= cell.size()
+	if absf(area)<size*size*.01:
+		return
+	var ring := PackedVector2Array()
+	for i in cell.size():
+		var a := cell[i]
+		var c := cell[(i+1)%cell.size()]
+		if a.distance_to(c)<size*.12 and cell.size()>4:
+			continue
+		# 귀퉁이는 무디게 깎인다. 가끔 크게 깨져 세모난 틈이 남는다.
+		var before := cell[(i+cell.size()-1)%cell.size()]
+		var cut := size*rng.randf_range(.02,.07)
+		var sunk := size*rng.randf_range(.04,.11) if rng.randf()<.20 else size*rng.randf_range(0.,.010)
+		ring.append(a.move_toward(before,minf(cut,a.distance_to(before)*.3)).move_toward(center,sunk))
+		ring.append(a.move_toward(c,minf(cut,a.distance_to(c)*.3)).move_toward(center,sunk))
+		if a.distance_to(c)>size*.45:
+			ring.append(a.lerp(c,rng.randf_range(.38,.62)).move_toward(center,rng.randf_range(-.008,.016)*size))
+	if ring.size()<3:
+		return
+	var tone := Color(tones[rng.randi()%tones.size()]).lightened(rng.randf_range(0.,.10)).darkened(rng.randf_range(0.,.18))
+	# 밝은 화강암은 아래쪽에 몇 개씩 모여 있다(N136 h270).
+	var pale := sin(center.x*.83+run[-1]*1.7)*sin(center.x*.31+center.y*1.9+.8)
+	var share := clampf((center.y-feet[0].y)/maxf(tops[0].y-feet[0].y,.5),0.,1.)
+	if mixed and pale>.30 and share<.62 and rng.randf()<.75:
+		tone = tone.lerp(Color("98989a"),rng.randf_range(.35,.72))
+	var tilt := Vector2(rng.randf_range(-.10,.10),rng.randf_range(-.10,.10))
+	var bulge := rng.randf_range(.016,.042)
+	var own := rng.randf()
+	var tall := func(p: Vector2) -> float:
+		var i := 1
+		while i<run.size()-1 and p.x>run[i]:
+			i += 1
+		var t := clampf((p.x-run[i-1])/(run[i]-run[i-1]),0.,1.)
+		var low := lerpf(feet[i-1].y,feet[i].y,t)
+		return clampf((p.y-low)/maxf(lerpf(tops[i-1].y,tops[i].y,t)-low,.05),0.,1.)
+	var rings := []
+	for step: Array in [[.0,-.055,.40],[.006,-.010,.62],[.030,.45,.88],[.085,.85,1.],[.36,1.,1.]]:
+		var row := []
+		for p: Vector2 in ring:
+			var q := p.move_toward(center,minf(step[0]*size*rng.randf_range(.7,1.4),p.distance_to(center)*.75))
+			var push: float = step[1] if step[1]<0. else bulge*step[1]+tilt.dot(q-center)*step[1]+rng.randf_range(-.008,.008)
+			row.append([spot.call(q,push),tone.darkened(1.-step[2]),q,Vector2(tall.call(q),own)])
+		rings.append(row)
+	var tip := [spot.call(center,bulge+rng.randf_range(-.010,.014)),tone,center,Vector2(tall.call(center),own)]
+	var turn := (side>0.)==(area>0.)
+	var tri := func(a: Array,c: Array,d: Array) -> void:
+		for v: Array in ([a,c,d] if turn else [a,d,c]):
+			st.set_color(v[1])
+			st.set_uv(v[2])
+			st.set_uv2(v[3])
+			st.add_vertex(v[0])
+	for i in ring.size():
+		var j := (i+1)%ring.size()
+		for r in rings.size()-1:
+			tri.call(rings[r][i],rings[r+1][i],rings[r+1][j])
+			tri.call(rings[r][i],rings[r+1][j],rings[r][j])
+		tri.call(rings[-1][i],tip,rings[-1][j])
+
+# 오래된 석축의 결. 위쪽은 물때로 검고 밑동과 그늘진 돌에는 이끼가 끼며, 흰 지의류가 점점이 붙는다.
+static func old_skin(village: Node3D,aged: float) -> ShaderMaterial:
+	var name := "old %.2f"%aged
+	if skins.has(name) and is_instance_valid(skins[name]):
+		return skins[name]
+	var shader := Shader.new()
+	shader.code = """shader_type spatial;
+uniform sampler2D rock : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D relief : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float aged = 1.;
+varying vec3 tone;
+void vertex() {
+	tone = mix(pow((COLOR.rgb+.055)/1.055,vec3(2.4)),COLOR.rgb/12.92,lessThan(COLOR.rgb,vec3(.04045)));
+}
+void fragment() {
+	// 돌마다 결을 돌리고 자리를 옮겨 이웃한 돌과 이어지지 않게 한다.
+	vec2 shift = vec2(fract(UV2.y*7.13),fract(UV2.y*3.71));
+	float spin = UV2.y*6.283;
+	mat2 roll = mat2(vec2(cos(spin),sin(spin)),vec2(-sin(spin),cos(spin)));
+	vec2 at = roll*UV/.62+shift;
+	// 굵은 화강암 알갱이. 평균(.29)으로 나눠 돌 색을 지킨다.
+	float light = dot(texture(rock,at).rgb,vec3(.3,.5,.2))/.29;
+	// 콘크리트 그림은 밝기 폭이 좁아 평균에서 벗어난 만큼을 키워 얼룩으로 쓴다. 잔금이 비치지 않게 흐린 단계를 읽는다.
+	float mean = max(textureLod(grain,vec2(.5),12.).r,.02);
+	float broad = clamp(.5+(textureLod(grain,UV*.11+.3,4.).r/mean-1.)*3.3,0.,1.);
+	float patchy = clamp(.5+(textureLod(grain,UV*.47+.7,4.5).r/mean-1.)*3.3,0.,1.);
+	float streak = clamp(.5+(textureLod(grain,vec2(UV.x*.55,UV.y*.05),5.).r/mean-1.)*3.3,0.,1.);
+	vec3 col = tone*mix(1.,light,.62)*vec3(.98,1.,1.04)*.98;
+	col *= .72+.55*patchy;
+	// 흰 지의류
+	float fleck = smoothstep(1.55,2.1,texture(rock,UV*.83+shift.yx).r/.29);
+	col = mix(col,vec3(.36,.36,.33),fleck*.45*smoothstep(.25,.75,UV2.y));
+	// 윗변에서 흘러내린 물때와 밑동의 이끼
+	float soot = smoothstep(.52-.42*streak,1.05,UV2.x)*(.55+.6*patchy);
+	float moss = smoothstep(.42,.0,UV2.x)*smoothstep(.40,.72,broad*.6+patchy*.45);
+	col = mix(col,col*vec3(.46,.44,.41),clamp(soot,0.,1.)*aged*.8);
+	col = mix(col,vec3(.040,.044,.026)+col*.50,clamp(moss,0.,1.)*.45*aged);
+	ALBEDO = col;
+	vec3 bump = texture(relief,at).rgb;
+	bump.xy = ((bump.xy-.5)*roll)+.5;
+	NORMAL_MAP = bump;
+	NORMAL_MAP_DEPTH = .9;
+	ROUGHNESS = .95;
+	SPECULAR = .2;
+}"""
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	mat.set_shader_parameter("aged",aged)
+	mat.set_shader_parameter("rock",HarePictures.gen("gravel","Color"))
+	mat.set_shader_parameter("relief",HarePictures.gen("gravel","NormalGL"))
+	mat.set_shader_parameter("grain",village.surface_texture("Concrete048"))
+	skins[name] = mat
+	return mat
 
 # 모서리를 깎은 다듬돌 하나. 여덟 귀를 조금씩 흔들고 끌 자국만큼 면을 기울인다. turn의 원점이 가운데다.
 static func block(st: SurfaceTool,turn: Transform3D,extent: Vector3,tone: Color,rng: RandomNumberGenerator,bevel:=.020) -> void:
@@ -238,9 +454,9 @@ static func stone(st: SurfaceTool,cell: PackedVector2Array,spot: Callable,side: 
 	var rings := []
 	var profile := [[.008,-.055,.36],[.017,-.008,.70],[.052,.75,1.]]
 	if dome>0.:
-		# 모서리가 둥글게 닳고 배가 나온 돌. 줄눈이 넓고 깊다.
+		# 모서리가 둥글게 닳고 배가 나온 돌. 줄눈은 좁게 둔다.
 		bulge = rng.randf_range(.035,.075)*dome
-		profile = [[.020,-.055,.30],[.036,-.022,.52],[.075,.38,.80],[.17,.72,.96],[.33,.94,1.]]
+		profile = [[.006,-.055,.42],[.018,-.018,.62],[.058,.38,.84],[.17,.72,.96],[.33,.94,1.]]
 	for step: Array in profile:
 		var row := []
 		for p: Vector2 in ring:
@@ -370,7 +586,7 @@ static func weeds(parent: Node3D,feet: Array,tops: Array,side: float,count: int,
 	node.visibility_range_end = 32.
 	parent.add_child(node)
 
-# 굵은 알갱이가 보이는 화강암. 흰 장석, 검은 운모, 분홍 알갱이를 땅의 자리로 뿌리고 멀어지면 평균색으로 녹인다.
+# 굵은 알갱이가 보이는 화강암. 흰 장석, 검은 운모, 누르스름한 알갱이를 땅의 자리로 뿌리고 멀어지면 평균색으로 녹인다.
 static func speckle(village: Node3D) -> ShaderMaterial:
 	if skins.has("speckle") and is_instance_valid(skins["speckle"]):
 		return skins["speckle"]
@@ -380,7 +596,9 @@ uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat
 varying vec3 at;
 varying vec3 face;
 varying vec3 tone;
+varying float stone;
 void vertex() {
+	stone = COLOR.a;
 	at = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	face = abs(normalize(mat3(MODEL_MATRIX)*NORMAL));
 	tone = mix(pow((COLOR.rgb+.055)/1.055,vec3(2.4)),COLOR.rgb/12.92,lessThan(COLOR.rgb,vec3(.04045)));
@@ -397,16 +615,16 @@ vec3 chips(vec2 p,out float bump) {
 	}
 	float k = toss(mine+91.);
 	bump = k<.24 ? 0. : .5+.5*k;
-	return k<.20 ? vec3(.52,.51,.51) : (k<.45 ? vec3(1.10,.94,.85) : (k<.75 ? vec3(.98,.96,.93) : vec3(1.34,1.32,1.28)));
+	return k<.20 ? vec3(.69,.69,.70) : (k<.45 ? vec3(1.02,.98,.95) : (k<.75 ? vec3(.98,.98,.97) : vec3(1.22,1.22,1.21)));
 }
 void fragment() {
 	vec2 p = face.y>.6 ? at.xz : (face.x>face.z ? at.zy : at.xy);
 	float bump;
-	vec3 fleck = chips(p*175.,bump);
-	float px = max(length(dFdx(at)),length(dFdy(at)))*175.;
-	float fade = 1.-smoothstep(.8,2.8,px);
+	vec3 fleck = chips(p*130.,bump);
+	float px = max(length(dFdx(at)),length(dFdy(at)))*130.;
+	float fade = (1.-smoothstep(.45,1.9,px))*stone;
 	float broad = texture(grain,p*.31).r+texture(grain,p.yx*.83+.37).r;
-	vec3 col = tone*mix(vec3(.95,.945,.93),fleck*vec3(.98,.99,1.01),fade*.9)*.56;
+	vec3 col = tone*mix(vec3(.965,.965,.96),fleck*vec3(.98,.99,1.01),fade*.9)*.56;
 	float worn = texture(grain,p*.09+.21).r;
 	col *= clamp(.66+.9*broad,.62,1.25)*(.82+.9*worn);
 	ALBEDO = col;
@@ -417,7 +635,7 @@ void fragment() {
 	vec3 r1 = cross(sy,NORMAL);
 	vec3 r2 = cross(NORMAL,sx);
 	float det = dot(sx,r1);
-	vec3 slope = sign(det)*(dFdx(bump)*r1+dFdy(bump)*r2)*.0011;
+	vec3 slope = sign(det)*(dFdx(bump)*r1+dFdy(bump)*r2)*.0007;
 	NORMAL = normalize(mix(NORMAL,normalize(abs(det)*NORMAL-slope),fade));
 }"""
 	var mat := ShaderMaterial.new()

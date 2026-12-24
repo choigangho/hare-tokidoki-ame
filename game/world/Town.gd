@@ -537,11 +537,19 @@ func _ready() -> void:
 		street_mid.name = "StreetMid"
 		add_child(street_mid)
 		street_mid.build(world,village,walker.height_at)
+		var tea_row := preload("res://world/districts/east/TeaRow.gd").new()
+		tea_row.name = "TeaRow"
+		add_child(tea_row)
+		tea_row.build(world,village,walker.height_at)
 		var street_east := preload("res://world/districts/east/StreetEast.gd").new()
 		street_east.name = "StreetEast"
 		add_child(street_east)
 		street_east.build(world,village,walker.height_at)
 		walker.lamp_posts.append_array(street_east.feet)
+		var stair_front := preload("res://world/districts/east/StairFront.gd").new()
+		stair_front.name = "StairFront"
+		add_child(stair_front)
+		stair_front.build(world,village,walker.height_at)
 		var stair_corner := preload("res://world/districts/east/StairCorner.gd").new()
 		stair_corner.name = "StairCorner"
 		add_child(stair_corner)
@@ -779,6 +787,16 @@ func _ready() -> void:
 		add_child(mouth_goods)
 		mouth_goods.build_mouth(world,walker.height_at)
 		walker.lamp_posts.append_array(mouth_goods.feet)
+		var mid_goods := preload("res://world/districts/east/MidGoods.gd").new()
+		mid_goods.name = "MidGoods"
+		add_child(mid_goods)
+		mid_goods.build_mid(world,walker.height_at)
+		walker.lamp_posts.append_array(mid_goods.feet)
+		var east_goods := preload("res://world/districts/east/EastGoods.gd").new()
+		east_goods.name = "EastGoods"
+		add_child(east_goods)
+		east_goods.build_east(world,walker.height_at)
+		walker.lamp_posts.append_array(east_goods.feet)
 		# [구역 E02]
 		# [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
 		var school_road := preload("res://world/districts/east/SchoolRoad.gd").new()
@@ -827,6 +845,11 @@ func _ready() -> void:
 			add_child(place)
 			place.call(part[2],village,walker.height_at)
 			walker.lamp_posts.append_array(place.feet)
+		var lane_goods := preload("res://world/districts/east/LaneGoods.gd").new()
+		lane_goods.name = "LaneGoods"
+		add_child(lane_goods)
+		lane_goods.build(walker.height_at)
+		walker.lamp_posts.append_array(lane_goods.feet)
 		# [구역 E42]
 		var shrine_west := preload("res://world/districts/east/ShrineWest.gd").new()
 		shrine_west.name = "ShrineWest"
@@ -844,6 +867,21 @@ func _ready() -> void:
 		add_child(steps_props)
 		steps_props.build(walker.height_at)
 		walker.lamp_posts.append_array(steps_props.feet)
+		var tile_props := preload("res://world/districts/east/TileProps.gd").new()
+		tile_props.name = "TileProps"
+		add_child(tile_props)
+		tile_props.build(walker.height_at)
+		walker.lamp_posts.append_array(tile_props.feet)
+		var alley_props := preload("res://world/districts/east/AlleyProps.gd").new()
+		alley_props.name = "AlleyProps"
+		add_child(alley_props)
+		alley_props.build(walker.height_at)
+		walker.lamp_posts.append_array(alley_props.feet)
+		var pass_props := preload("res://world/districts/east/PassProps.gd").new()
+		pass_props.name = "PassProps"
+		add_child(pass_props)
+		pass_props.build(walker.height_at)
+		walker.lamp_posts.append_array(pass_props.feet)
 		var bank := preload("res://world/districts/east/EastBank.gd").new()
 		add_child(bank)
 		bank.timber = sail_row.timber

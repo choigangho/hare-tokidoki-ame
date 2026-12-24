@@ -3,10 +3,12 @@ extends "res://world/districts/east/HighStreet.gd"
 ## face()로 벽을 고르고 아래 함수로 모양을 쌓은 뒤 done()으로 재질마다 한 덩어리로 묶는다.
 ## 좌표는 벽 왼쪽 끝이 원점, 오른쪽이 x, 위가 y(바닥 0), 길 쪽이 z. 단위는 미터.
 # 골이 파인 판은 멀어지면 한 줄이 한 점보다 가늘어 어른거린다. 이 거리 밖에서는 평평한 판에 골을 그린 것으로 바꾼다.
-const RIB_NEAR := 9.5
+const RIB_NEAR := 4.6
+# 눈에서 먼 위쪽은 처음부터 그린 골로 둔다.
+const RIB_TOP := 4.4
 const SKINS := {
-	"rib": [0,1.], "ribfar": [7,1.],
-	"tin": [0,1.], "bare": [0,0.], "steel": [0,.45], "wood": [1,0.], "plain": [4,0.], "amber": [5,0.], "cloth": [6,0.],
+	"rib": [0,1.], "ribfar": [7,1.], "ribup": [7,1.],
+	"tin": [0,1.], "bare": [0,0.], "steel": [0,.45], "wood": [1,0.], "plain": [4,0.], "tile": [8,0.], "amber": [5,0.], "cloth": [6,0.],
 	"border": [2,0.,"p_tw_border_beige",1.2], "mortar": [3,0.,"p_mortar_spray",1.7], "old": [3,0.,"p_mortar_old",2.2]}
 const RIB_PITCH := .118
 const GLASS := Color(.10,.12,.12,.20)
@@ -268,10 +270,15 @@ func rows(low: float,high: float) -> Array:
 func ribbed(area: Array,z: float,tint: String,holes := [],pitch := RIB_PITCH,deep := .013) -> void:
 	var paint := Color(tint)
 	for c: Array in open_columns(area,holes):
-		patch("ribfar",Vector3(c[0],c[2],z-.004),Vector3(c[1]-c[0],0,0),Vector3(0,c[3]-c[2],0),paint,.6,pitch)
+		if c[2]<RIB_TOP:
+			patch("ribfar",Vector3(c[0],c[2],z-.004),Vector3(c[1]-c[0],0,0),Vector3(0,minf(c[3],RIB_TOP)-c[2],0),paint,.6,pitch)
+		if c[3]>RIB_TOP:
+			patch("ribup",Vector3(c[0],maxf(c[2],RIB_TOP),z),Vector3(c[1]-c[0],0,0),Vector3(0,c[3]-maxf(c[2],RIB_TOP),0),paint,.6,pitch)
 	var profile := [[0.,-deep],[.010,-deep],[.0145,0.],[pitch-.0045,0.],[pitch,-deep]]
 	for c: Array in open_columns(area,holes):
-		var ys := rows(c[2],c[3])
+		if c[2]>=RIB_TOP:
+			continue
+		var ys := rows(c[2],minf(c[3],RIB_TOP))
 		for k in range(floori(c[0]/pitch),ceili(c[1]/pitch)):
 			var tone := 1.+.10*(fposmod(sin(floorf(k/8.)*12.9898)*43758.5453,1.)-.5)+.035*(fposmod(sin(k*7.31)*9173.,1.)-.5)
 			var shown := Color(paint.r*tone,paint.g*tone,paint.b*tone)
@@ -292,7 +299,7 @@ func ribbed(area: Array,z: float,tint: String,holes := [],pitch := RIB_PITCH,dee
 			if k%2==0 and mid>c[0]+.02 and mid<c[1]-.02:
 				for i in 8:
 					var y := .24+i*.91
-					if y>c[2]+.03 and y<minf(c[3]-.03,6.):
+					if y>c[2]+.03 and y<minf(c[3]-.03,RIB_TOP):
 						stud(Vector3(mid,y,z),.0062,paint.darkened(.35),"rib")
 
 # 물결 골함석
@@ -354,7 +361,7 @@ func roller(x: float,w: float,low: float,high: float,z: float,tint: String,rail 
 # --- 나무 ---------------------------------------------------------------
 
 # 한 장씩 겹쳐 올린 가로 널. 아래쪽이 앞으로 나오고 이음매가 줄마다 어긋난다.
-func boards(area: Array,z: float,tint: String,holes := [],pitch := .15,thick := .016,vary := .12) -> void:
+func boards(area: Array,z: float,tint: String,holes := [],pitch := .15,thick := .016,vary := .12,skin := "wood") -> void:
 	var base := Color(tint)
 	var count := ceili((area[3]-area[2])/pitch)
 	for i in count:
@@ -383,10 +390,10 @@ func boards(area: Array,z: float,tint: String,holes := [],pitch := .15,thick := 
 				var lift := z+dice.randf_range(-.0015,.0015)
 				var u := Vector3(stop-x-.003,0,0)
 				# 겉면, 아래 두께, 마구리
-				patch("wood",Vector3(x,y0,lift+thick),u,Vector3(0,y1-y0+.006,-thick*.85),shown,.4,seed)
-				patch("wood",Vector3(x,y0,lift),u,Vector3(0,0,thick),shown.darkened(.55),.6,seed)
-				patch("wood",Vector3(stop-.003,y0,lift+thick),Vector3(0,0,-thick),Vector3(0,y1-y0,0),shown.darkened(.5),1.,seed)
-				patch("wood",Vector3(x,y0,lift),Vector3(0,0,thick),Vector3(0,y1-y0,0),shown.darkened(.5),1.,seed)
+				patch(skin,Vector3(x,y0,lift+thick),u,Vector3(0,y1-y0+.006,-thick*.85),shown,.4,seed)
+				patch(skin,Vector3(x,y0,lift),u,Vector3(0,0,thick),shown.darkened(.55),.6,seed)
+				patch(skin,Vector3(stop-.003,y0,lift+thick),Vector3(0,0,-thick),Vector3(0,y1-y0,0),shown.darkened(.5),1.,seed)
+				patch(skin,Vector3(x,y0,lift),Vector3(0,0,thick),Vector3(0,y1-y0,0),shown.darkened(.5),1.,seed)
 				for px: float in [x+.035,stop-.04]:
 					stud(Vector3(px,y0+.032,lift+thick*.82),.0045,shown.darkened(.6),"bare")
 				x = stop
