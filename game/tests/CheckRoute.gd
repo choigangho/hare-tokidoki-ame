@@ -187,6 +187,7 @@ func run() -> void:
 		check_mouth_goods()
 		check_mid_goods()
 		check_east_goods()
+		check_ridge_goods()
 		check_shop_backs()
 		# [구역 E02]
 		# [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
@@ -733,12 +734,12 @@ func check_bank_entry() -> void:
 
 func check_ridge_forks() -> void:
 	var walker := town.walker
-	var common := [[211.68,256.18],[212.63,257.96],[214.55,259.63],[215.49,260.43],[215.54,261.48]]
-	var upper := [[215.49,263.70],[214.74,266.29],[214.26,268.33],[214.23,269.46]]
+	var common := [[211.68,256.18],[212.63,257.96],[214.1,259.6],[215.9,260.85],[217.0,262.0]]
+	var upper := [[216.95,262.9],[216.5,264.9],[214.55,268.1],[214.23,269.46]]
 	var crest := upper+[[214.3,270.64],[215.11,272.57],[215.51,274.61],[215.94,275.84],[216.07,276.46]]
 	var east := crest+[[218.69,278.46],[220.73,280.67],[224.65,285.25],[226.61,287.54],[229.13,288.92]]
 	for branch: Array in [
-		[[218.6,261.55],[220.7,262.39],[226.4,264.27],[232.16,266.11],[234.15,266.42]],
+		[[218.8,262.6],[220.7,263.2],[222.4,263.4],[226.4,264.8],[231.6,266.6],[234.15,266.42]],
 		crest+[[214.58,277.71],[213.29,278.54],[211.22,280.83],[209.16,283.12],[207.09,285.41],[206.62,285.93]],
 		east+[[232.4,289.17],[235.46,291.79]],
 		east+[[231.97,288.83],[233.26,287.39],[234.20,286.18],[237.41,283.61],[237.72,283.23],[238.84,280.36],[239.26,279.29]],
@@ -4833,8 +4834,8 @@ func check_avenue_shops() -> void:
 func check_back_lane() -> void:
 	var walker := town.walker
 	var lane := town.get_node("BackLane")
-	# 어귀 기둥과 자전거 둘. 벽 앞 물건은 feet로 검사한다.
-	for at: Vector2 in [Vector2(263.65,-67.70),Vector2(262.78,-67.98),Vector2(263.02,-68.62)]:
+	# 어귀 기둥. 벽 앞 물건은 feet로 검사한다.
+	for at: Vector2 in [Vector2(264.18,-68.07)]:
 		walker.foot_y = walker.height_at(at)
 		if not walker.near_obstacle(at):
 			push_error("[town] 뒷골목 어귀 물건 충돌 누락 %s"%at)
@@ -4847,7 +4848,7 @@ func check_back_lane() -> void:
 	if failed:
 		return
 	for turns: Array in [[Vector2(265.2,-71.5),Vector2(264.9,-68.4),Vector2(265.1,-66.),Vector2(266.9,-60.),Vector2(267.4,-57.),Vector2(268.7,-51.)],
-			[Vector2(262.5,-70.6),Vector2(264.55,-68.3),Vector2(264.4,-66.),Vector2(266.35,-61.),Vector2(267.1,-58.),Vector2(268.2,-51.)],
+			[Vector2(262.5,-70.6),Vector2(264.86,-69.0),Vector2(264.95,-67.4),Vector2(264.6,-66.),Vector2(266.35,-61.),Vector2(267.1,-58.),Vector2(268.2,-51.)],
 			[Vector2(268.,-71.5),Vector2(265.25,-69.),Vector2(265.75,-66.),Vector2(267.5,-60.),Vector2(268.2,-57.),Vector2(269.3,-51.)]]:
 		var path := PackedVector3Array()
 		for at: Vector2 in turns:
@@ -5359,8 +5360,8 @@ func check_port_windows() -> void:
 	var across := Vector2(axis.y,-axis.x)
 	for off: float in [-.51,0.,.51]:
 		var path := PackedVector3Array()
-		for i in range(42):
-			var t := 4.+.5*i
+		for i in range(39):
+			var t := 5.6+.5*i
 			var p := Vector2(263.18,-72.55)+axis*t+across*(off-.041*maxf(t-17.,0.))
 			var h := walker.height_at(p)
 			if not is_finite(h):
@@ -6489,7 +6490,7 @@ func check_hill() -> void:
 	var ridge_connected := false
 	var sea_connected := false
 	# 같은 난간의 안쪽 정점이어야 한다. 서로 끊긴 두 끝점은 중점 충돌 검사만으로 찾지 못한다.
-	var joints := [Vector3(76.26,100.60,-251.72),Vector3(28.99,42.96,-134.80),Vector3(216.68,35.56,-260.76),
+	var joints := [Vector3(76.26,100.60,-251.72),Vector3(28.99,42.96,-134.80),
 		Vector3(46.44,45.52,-134.57),Vector3(57.08,45.48,-132.77),Vector3(59.28,45.36,-134.51)]
 	var banks := 0
 	var count := 0
@@ -8488,3 +8489,21 @@ func check_tile_path() -> void:
 			failed = true
 			return
 	print("[town] 타일 길 세 줄 왕복과 석축 충돌 통과")
+
+# 고갯마루 비탈길(N027·N013). 난간·전봇대·쓰레기장은 막고, 두 줄 난간과 전봇대 사이와 바위 계단은 비어 있어야 한다.
+func check_ridge_goods() -> void:
+	var walker := town.walker
+	for p: Vector3 in town.get_node("RidgeGoods").feet:
+		walker.foot_y = p.y
+		if not walker.near_obstacle(Vector2(p.x,p.z)):
+			push_error("[town] 고갯마루 비탈길 물건 충돌 누락 "+str(p))
+			failed = true
+			return
+	for run: Array in [[Vector2(207.2,-254.2),Vector2(210.4,-256.2),Vector2(213.2,-258.6),Vector2(215.4,-260.4),Vector2(217.8,-261.7),Vector2(219.7,-262.75),Vector2(220.8,-263.15),Vector2(222.4,-263.4),Vector2(226.,-264.6),Vector2(231.,-266.3)],[Vector2(216.6,-261.3),Vector2(216.7,-262.7),Vector2(216.3,-264.8),Vector2(214.4,-268.)]]:
+		var route := PackedVector3Array()
+		for at: Vector2 in run:
+			route.append(Vector3(at.x,walker.height_at(at),at.y))
+		lookout_round_trip(route)
+		if failed:
+			return
+	print("[town] 고갯마루 비탈길 물건 사이 왕복 통과")

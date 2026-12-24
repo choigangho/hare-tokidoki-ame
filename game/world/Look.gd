@@ -87,7 +87,7 @@ func _process(delta: float) -> void:
 	var eye: Vector3 = town.camera.global_position
 	# 어둑한 지붕 밑에 들어서면 눈이 천천히 익는다.
 	if sky_map and exposure>0.:
-		var want := lerpf(1.18,1.,smoothstep(.1,.55,sky_map.open_at(eye)))
+		var want := lerpf(1.28,1.,smoothstep(.1,.55,sky_map.open_at(eye)))
 		used_to = lerpf(used_to,want,1.-exp(-delta*1.4))
 		town.camera.environment.tonemap_exposure = exposure*used_to
 	if waited<0:
@@ -126,7 +126,7 @@ func set_weather(index: int) -> void:
 	env.tonemap_exposure *= a[5]
 	exposure = env.tonemap_exposure
 	if skylight:
-		skylight.set_shader_parameter("day",[1.25,.95,.80,1.05,.42][index])
+		skylight.set_shader_parameter("day",[.98,.80,.70,.86,.38][index])
 		skylight.set_shader_parameter("sky_tint",Color(["f1f4ee","e6ebec","dfe6ea","eef1ea","ffc79a"][index]))
 	for room in rooms:
 		room.set_shader_parameter("lamp",[.55,.8,1.,.7,1.05][index])

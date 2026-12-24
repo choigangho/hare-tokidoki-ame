@@ -84,6 +84,8 @@ import east_street
 # [구역 E25]
 # [구역 E35]
 import shrine_fork
+# 서부 W18 N027·N013
+import ridge_lane
 # [구역 E42]
 import shrine_west
 # [구역 끝]
@@ -235,6 +237,8 @@ def read(path, *, street=False, scatter=False):
                 for area in (shrine_fork.AREA,shrine_fork.BANK):
                     pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,area)
                 triangles = shrine_fork.walls(m['name'],pos,triangles)
+                pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,ridge_lane.AREA)
+                triangles = ridge_lane.walls(m['name'],pos,triangles)
                 # [구역 E42]
                 # [구역 끝]
             pos = east_climb.grade(path.with_name('world_v11.json'),m['name'],pos)
@@ -674,6 +678,7 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
             shrine_lane.raze(parts)
             corner_east.raze(parts)
             shrine_fork.raze(parts)
+            ridge_lane.raze(parts)
             clear_heaters(parts)
             hillside.check_walls(parts)
             hillside.check_glazing(chain(parts,lining()))
@@ -1009,6 +1014,7 @@ def bake(tmp):
     # [구역 E25]
     # [구역 E35]
     shrine_fork.plants(trees,read(tmp/"SM_Terrain.glb"))
+    ridge_lane.plants(trees)
     # [구역 E42]
     shrine_west.plants(trees)
     # [구역 끝]
@@ -1021,7 +1027,7 @@ def bake(tmp):
     bank.extend(rail_lane.embankment(read(tmp/"SM_Terrain.glb"),world))
     bank.extend(hillside.tile_bank(read(tmp/"SM_Terrain.glb")))
     bank.extend(hillside.ridge_bank(read(tmp/"SM_Terrain.glb"),world))
-    bank.extend(shrine_fork.clear(hillside.school_pass_garden(read(tmp/"SM_Terrain.glb"),world)))
+    bank.extend(ridge_lane.clear(shrine_fork.clear(hillside.school_pass_garden(read(tmp/"SM_Terrain.glb"),world))))
     bank.extend(hillside.school_west_garden(read(tmp/"SM_Terrain.glb")))
     bank.extend(roof_lane.lookout_garden(read(tmp/"SM_Terrain.glb"),world,hillside.scatter))
     bank.extend(port_steps.garden(read(tmp/"SM_Terrain.glb"),hillside.scatter))

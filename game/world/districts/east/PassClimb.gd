@@ -517,7 +517,8 @@ func hip_tiles(x0: float,x1: float,z0: float,z1: float,u0: float,u1: float,v0: f
 
 # 잎을 두른 둥근 덩어리. 안쪽은 어두운 속, 겉은 잎 조각이다.
 func bush(center: Vector3,extent: Vector3,count: int,tints: Array,size := 1.) -> void:
-	masses.append(Transform3D(Basis.from_scale(extent*.62),center))
+	# 잎이 성긴 아래쪽으로 속이 비치지 않게 어두운 속을 위로 올린다.
+	masses.append(Transform3D(Basis.from_scale(extent*Vector3(.58,.42,.58)),center+Vector3.UP*extent.y*.18))
 	for i in count/7:
 		var out := Vector3(dice.randfn(),absf(dice.randfn())*1.1-.35,dice.randfn()).normalized()
 		var rag := 1.+.15*sin(out.x*7.+center.x*3.)+.13*sin(out.z*9.+out.y*5.)
