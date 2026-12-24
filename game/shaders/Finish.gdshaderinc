@@ -6,6 +6,8 @@ uniform float finish_wet = 0.;
 uniform float finish_drain = 0.;
 // 비가 내리는 동안 고인 물에 동그란 물결이 인다(1).
 uniform float finish_drip = 0.;
+// 비의 세기(world/Air.gd). 셀수록 웅덩이가 넓어지고 비탈로 물이 흘러내린다.
+uniform float finish_pour = 0.;
 // 위에서 본 지붕 높이(16을 더한 값)와 그 넓이(서쪽, 북쪽, 폭의 역수)
 uniform sampler2D finish_cover : filter_nearest, repeat_disable, hint_default_black;
 uniform vec4 finish_area = vec4(0.);
@@ -125,7 +127,7 @@ void finish_surface(vec3 vertex,vec3 view,mat4 to_world,mat4 to_view,inout vec3 
 		// 지붕이나 비탈에는 고이지 않는다. 멀리서는 하얗게 뭉치므로 옅어진다.
 		float level = smoothstep(.975,.996,lie)*(1.-.85*far);
 		float pool = level*smoothstep(.35,1.,wet)*(1.-finish_drain);
-		if (pool>0.) pool *= smoothstep(.54,.66,.66*finish_noise(p.xz*.58)+.34*finish_noise(p.xz*1.9+7.));
+		if (pool>0.) pool *= smoothstep(mix(.55,.40,finish_pour),mix(.67,.54,finish_pour),.66*finish_noise(p.xz*.58)+.34*finish_noise(p.xz*1.9+7.));
 		float streak = .35;
 		if (flat_up<.5 && far<.99) streak = smoothstep(.35,.75,finish_noise(q*vec2(6.,.5)));
 		streak *= 1.-step(.5,flat_up);
@@ -140,11 +142,23 @@ void finish_surface(vec3 vertex,vec3 view,mat4 to_world,mat4 to_view,inout vec3 
 			// 고이지 않은 젖은 바닥에도 얇은 물막이 있어 옅게 인다.
 			if (close>0.) {
 				vec2 wave = finish_ring(p.xz*5.,now)*close*finish_drip*wet*(1.-finish_drain);
-				n.xz += wave*mix(.10,.17,pool);
+				n.xz += wave*mix(.10,.17,pool)*mix(1.,.45,finish_pour);
 				n = normalize(n);
 				// 물결마다 해가 하얗게 튀지 않게 조금 흐린다.
 				rough = max(rough,.24*min(1.,length(wave)*2.));
 			}
+		}
+		if (finish_pour>.3) {
+			// 센 비에는 비탈을 따라 얇은 물이 주름지며 흘러내린다. lie 는 결을 더하기 전 면의 기울기다.
+			vec2 fw_down = normalize((to_world*vec4(normal,0.)).xz+vec2(1e-5,0.));
+			vec2 fw_at = vec2(dot(p.xz,vec2(-fw_down.y,fw_down.x)),dot(p.xz,fw_down));
+			float fw_on = smoothstep(.9985,.988,lie)*flat_up*wet*(1.-finish_drain)*(1.-far)*smoothstep(.3,.9,finish_pour);
+			vec3 fw_wave = texture(finish_detail,vec2(fw_at.x*.9,fw_at.y*.28-now*.5)).rgb-.5;
+			n = normalize(n+vec3(fw_wave.x,0.,fw_wave.y)*.8*fw_on);
+			// 쏟아지는 비에 튄 물이 길을 희뿌옇게 덮어 거울 같은 비침이 사라진다.
+			float fw_churn = damp*flat_up*smoothstep(.45,1.,finish_pour);
+			rough = mix(rough,.40+fw_wave.b*.5,fw_churn*.75);
+			albedo = mix(albedo,vec3(.21,.215,.22),fw_churn*(.30+.7*fw_wave.b));
 		}
 		// 좁은 골목에서는 담만 비쳐 물이 검은 얼룩으로 보인다. 비스듬히 볼수록 흐린 하늘빛을 조금 섞는다.
 		float graze = 1.-max(dot(view,mat3(to_view)*n),0.);

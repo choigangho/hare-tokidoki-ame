@@ -14,6 +14,11 @@ uniform vec3 haze_tint : source_color = vec3(.7);
 uniform bool beams = false;
 // 먼 비의 장막. 거리가 다른 세 겹의 가는 줄기를 깊이에 맞춰 그린다. 0이면 계산하지 않는다.
 uniform float curtain = 0.;
+// 바닥과 차 지붕 위에 깔리는 물보라. 0이면 계산하지 않는다.
+uniform float spray = 0.;
+// 안개가 가리는 끝과 짙어지는 거리(m)
+uniform float haze_most = .6;
+uniform float haze_reach = 38.;
 uniform vec3 curtain_tint : source_color = vec3(.70,.75,.79);
 uniform sampler2D finish_cover : filter_nearest, repeat_disable, hint_default_black;
 uniform vec4 finish_area = vec4(0.);
@@ -163,16 +168,29 @@ void fragment(){
 		float rain = rain_sheet(look,CAMERA_POSITION_WORLD,11.,range_m,grain)*.52
 			+ rain_sheet(look,CAMERA_POSITION_WORLD,17.,range_m,grain)*.46
 			+ rain_sheet(look,CAMERA_POSITION_WORLD,27.,range_m,grain)*.40;
-		rain *= curtain;
+		rain = min(rain*curtain,.85);
 		float wet = 1.-(1.-ALPHA)*(1.-rain);
 		ALBEDO = (ALBEDO*ALPHA*(1.-rain)+curtain_tint*rain)/max(wet,.001);
 		ALPHA = wet;
 	}
+	if (spray>0. && finish_area.z>0. && z<120.) {
+		vec3 look = mat3(INV_VIEW_MATRIX)*normalize(ray);
+		// 비를 바로 맞는 면 위 40cm 를 눈길이 비스듬히 지날수록 짙다.
+		vec2 grain = vec2(fract(52.98*fract(dot(FRAGCOORD.xy,vec2(.0671,.00584)))),fract(31.7*fract(dot(FRAGCOORD.yx,vec2(.0713,.00943)))))-.5;
+		float ground = textureLod(finish_cover,(world.xz-look.xz*.3+grain*.22-finish_area.xy)*finish_area.z,0.).r-16.;
+		float high = world.y-ground;
+		float layer = .4*(1.-smoothstep(0.,.4,high))*smoothstep(-.35,-.05,high);
+		float gust = .75+.35*sin(world.x*.9+world.z*.6-TIME*1.7)*sin(world.z*.8-world.x*.3+TIME*1.1);
+		float mist = .34*spray*(1.-exp(-.9*layer*gust/max(abs(look.y),.035)))*smoothstep(2.,7.,range_m);
+		float both = 1.-(1.-ALPHA)*(1.-mist);
+		ALBEDO = (ALBEDO*ALPHA*(1.-mist)+curtain_tint*mist)/max(both,.001);
+		ALPHA = both;
+	}
 	if (haze>0. && z<1500.) {
 		// 멀수록, 눈높이보다 낮을수록 짙다. 가까운 바닥은 흐려지지 않는다.
 		float low = exp(-clamp((world.y-CAMERA_POSITION_WORLD.y+1.)*.07,-.12,4.));
-		float mist = haze*(1.-exp(-max(range_m-6.,0.)/38.))*low;
-		mist = min(mist,.6);
+		float mist = haze*(1.-exp(-max(range_m-6.,0.)/haze_reach))*low;
+		mist = min(mist,haze_most);
 		// 그늘 위에 안개를 겹친 결과를 한 번에 섞는다.
 		float both = 1.-(1.-ALPHA)*(1.-mist);
 		ALBEDO = (ALBEDO*ALPHA*(1.-mist)+haze_tint*mist)/max(both,.001);

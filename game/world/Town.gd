@@ -1668,6 +1668,8 @@ func _input(event: InputEvent) -> void:
 			set_fine_detail(not fine_detail)
 		elif event.keycode == KEY_F7:
 			set_air((air_index+1)%AIR.size())
+		elif event.keycode == KEY_F9 and fresh_look:
+			fresh_look.air.next_pour()
 		elif event.keycode == KEY_F8:
 			toggle_look()
 		elif event.keycode == KEY_F6:

@@ -9,7 +9,14 @@ const LAMP := [0.,0.,.75,0.,1.]
 static var wanted := asked()
 var town: Node3D
 var finish: HareFinish
-var rain := sheet(6000,2000,13.)
+var rain := sheet(20000,7000,13.)
+## 비의 세기. 0 은 보슬비, 1 은 퍼붓는 비. 게임에서는 몇 분에 걸쳐 저절로 오르내리고, --pour 0.8 로 붙박을 수 있다.
+var pour := .35
+var steady := false
+var since := 0.
+var voices: Array[AudioStreamPlayer] = []
+var roofs: Image
+var glow_base := 1.
 var glow: MeshInstance3D
 # 켜고 끌 때 다시 쓰도록 지금 날씨를 기억한다.
 var weather := 0
@@ -28,6 +35,11 @@ static func asked() -> PackedStringArray:
 func build(target: Node3D,coat: HareFinish) -> void:
 	town = target
 	finish = coat
+	var args := OS.get_cmdline_user_args()
+	var i := args.find("--pour")
+	if i>=0 and i+1<args.size():
+		pour = clampf(float(args[i+1]),0.,1.)
+		steady = true
 	for mat in finish.coated:
 		if mat.shader and mat.shader.code.contains("vec3 drapes("):
 			windows[mat] = true
@@ -36,6 +48,7 @@ func set_cover(map: Texture2D,area: Vector4) -> void:
 	rain.material_override.set_shader_parameter("finish_cover",map)
 	rain.material_override.set_shader_parameter("finish_area",area)
 	cover = [map,area]
+	roofs = map.get_image()
 	if town.contact_material:
 		town.contact_material.set_shader_parameter("finish_cover",map)
 		town.contact_material.set_shader_parameter("finish_area",area)
@@ -54,16 +67,23 @@ func show_part(part: String,on: bool) -> void:
 		"rain":
 			rain.visible = on and weather==2
 			if town.contact_material:
-				town.contact_material.set_shader_parameter("curtain",1. if rain.visible else 0.)
+				town.contact_material.set_shader_parameter("curtain",0.)
+				town.contact_material.set_shader_parameter("spray",0.)
 			# 비구름은 파란 틈 없이 고르게 덮인다.
 			if rain.visible:
 				env.sky.sky_material.set_shader_parameter("overcast",.97)
+			set_pour(pour)
+			hush(not rain.visible)
 			for mat in finish.coated:
 				mat.set_shader_parameter("finish_drip",1. if rain.visible else 0.)
 		"haze":
 			if town.contact_material:
 				town.contact_material.set_shader_parameter("haze",HAZE[weather][0] if on else 0.)
 				town.contact_material.set_shader_parameter("haze_tint",Color(HAZE[weather][1]))
+				town.contact_material.set_shader_parameter("haze_most",.6)
+				town.contact_material.set_shader_parameter("haze_reach",38.)
+				if on and weather==2:
+					set_pour(pour)
 				town.contact_material.set_shader_parameter("beams",on and weather in [0,3,4])
 		"lamps":
 			var dusk := on and weather==4
@@ -80,6 +100,73 @@ func show_part(part: String,on: bool) -> void:
 				env.glow_bloom = 0.
 				env.glow_hdr_threshold = 1.
 				env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+
+## 비의 세기를 바꾼다. 빗줄기, 먼 비의 장막, 안개, 바닥의 물이 함께 달라진다.
+func set_pour(amount: float) -> void:
+	pour = clampf(amount,0.,1.)
+	rain.material_override.set_shader_parameter("pour",pour)
+	var falling := rain.visible
+	for mat in finish.coated:
+		mat.set_shader_parameter("finish_pour",pour if falling else 0.)
+	if glow:
+		# 튄 물이 바닥을 덮으면 비친 창도 흐려진다.
+		glow.material_override.set_shader_parameter("strength",lerpf(1.,.3,smoothstep(.4,1.,pour))*glow_base)
+	if not town.contact_material or not falling:
+		return
+	town.contact_material.set_shader_parameter("curtain",lerpf(.55,1.75,pour))
+	town.contact_material.set_shader_parameter("spray",smoothstep(.3,1.,pour))
+	if "haze" in wanted:
+		town.contact_material.set_shader_parameter("haze",lerpf(.26,.92,pour))
+		town.contact_material.set_shader_parameter("haze_tint",Color("a6b4bf").lerp(Color("b2b8ba"),pour))
+		town.contact_material.set_shader_parameter("haze_most",lerpf(.6,.9,pour))
+		town.contact_material.set_shader_parameter("haze_reach",lerpf(42.,20.,pour))
+
+## 보슬비, 보통 비, 퍼붓는 비를 차례로 붙박고, 한 번 더 부르면 다시 저절로 바뀌게 둔다.
+func next_pour() -> void:
+	var at := [.1,.45,1.].find(pour) if steady else -1
+	steady = at<2
+	if steady:
+		set_pour([.1,.45,1.][at+1])
+
+# 약한 빗소리와 센 빗소리를 세기에 맞춰 섞는다. 지붕 밑에서는 조금 작아진다.
+func hush(quiet: bool) -> void:
+	if quiet or town.preview:
+		for voice in voices:
+			voice.stop()
+		return
+	if voices.is_empty():
+		for file: String in ["rain_light","rain_heavy"]:
+			var voice := AudioStreamPlayer.new()
+			voice.stream = AudioStreamOggVorbis.load_from_file(ProjectSettings.globalize_path("res://assets/audio/rain/"+file+".ogg"))
+			(voice.stream as AudioStreamOggVorbis).loop = true
+			voice.volume_db = -60.
+			add_child(voice)
+			voices.append(voice)
+	for voice in voices:
+		if not voice.playing:
+			voice.play()
+
+func _process(delta: float) -> void:
+	if not rain.visible or town.preview:
+		return
+	since += delta
+	# 두 물결이 어긋나며 오르내려 같은 흐름이 되풀이되지 않는다.
+	if not steady:
+		var want := clampf(.42+.34*sin(since*.021)+.26*sin(since*.0131+1.),0.,1.)
+		if absf(want-pour)>.02:
+			set_pour(want)
+	var under := 1. if covered(town.camera.global_position) else 0.
+	for i in voices.size():
+		var share := pour if i==1 else 1.-.6*pour
+		var loud := linear_to_db(maxf(share,.001))-4.-7.*under
+		voices[i].volume_db = move_toward(voices[i].volume_db,loud,delta*24.)
+
+func covered(p: Vector3) -> bool:
+	if not roofs or cover.is_empty():
+		return false
+	var area: Vector4 = cover[1]
+	var at := Vector2i(((Vector2(p.x,p.z)-Vector2(area.x,area.y))*area.z*roofs.get_width()).floor())
+	return Rect2i(Vector2i.ZERO,roofs.get_size()).has_point(at) and roofs.get_pixelv(at).r-16.>p.y+.3
 
 func leave() -> void:
 	for part: String in NAMES:
@@ -126,6 +213,8 @@ func reflections() -> MeshInstance3D:
 	out.layers = HareCover.SCREEN
 	add_child(out)
 	glow = out
+	glow_base = paint.get_shader_parameter("strength") if paint.get_shader_parameter("strength")!=null else RenderingServer.shader_get_parameter_default(paint.shader.get_rid(),"strength")
+	set_pour(pour)
 	glow_cover()
 	print("[air] 바닥에 비친 창 ",count)
 	return out
@@ -174,6 +263,8 @@ func sheet(streaks: int,splashes: int,eaves: float) -> MeshInstance3D:
 	var half := int(eaves*4.)
 	for i in streaks+splashes+4*half*half:
 		var p := Vector3(rng.randf(),rng.randf(),rng.randf())
+		# 처마의 칸은 늘 살피고, 줄기와 튀는 물은 세기만큼만 나타난다.
+		var turn := rng.randf() if i<streaks+splashes else 0.
 		var what := 0 if i<streaks else 1 if i<streaks+splashes else 2
 		if what==2:
 			var n := i-streaks-splashes
@@ -181,7 +272,7 @@ func sheet(streaks: int,splashes: int,eaves: float) -> MeshInstance3D:
 		for c: Vector2 in [Vector2(0,0),Vector2(1,0),Vector2(1,1),Vector2(0,0),Vector2(1,1),Vector2(0,1)]:
 			at.append(p)
 			uv.append(c)
-			kind.append(Vector2(what,0.))
+			kind.append(Vector2(what,turn))
 	var data := []
 	data.resize(Mesh.ARRAY_MAX)
 	data[Mesh.ARRAY_VERTEX] = at
