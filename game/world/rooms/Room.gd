@@ -253,7 +253,8 @@ func refresh() -> void:
 		beam.shine(Vector3(sun_color.r,sun_color.g,sun_color.b)*GAIN*smoothstep(.4,.9,float(a[2])))
 	for mat in steams:
 		mat.set_shader_parameter("light",(Vector3(day_color.r,day_color.g,day_color.b)*.10+Vector3(sun_color.r,sun_color.g,sun_color.b)*.06+Vector3(.12,.10,.07)*float(lights))*GAIN)
-	put("gain",GAIN)
+	# 등 없는 방에서는 해가 가린 낮에 눈이 어둠에 익은 만큼 밝힌다. 밤은 그대로 둔다.
+	put("gain",GAIN*lerpf(1.,facts.get("adapt",1.),(1.-smoothstep(0.,.8,float(a[2])))*smoothstep(.2,.4,float(a[0]))))
 	for i in 3:
 		if not glows.has("tube%d" % i):
 			continue

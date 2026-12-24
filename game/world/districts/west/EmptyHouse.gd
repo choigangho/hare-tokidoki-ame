@@ -352,7 +352,10 @@ func steps() -> void:
 
 func old_yard() -> void:
 	var ground := func(s: float,t: float) -> float:
-		return yard_level(s)-.02+.035*sin(s*1.7)*sin(t*1.9)*smoothstep(0.,.8,absf(t-2.4)-.7)
+		# 집 밑은 부엌 흙바닥을 뚫고 올라오지 않게 고르고 낮춘다.
+		var inside := minf(minf(s-6.,16.-s),t-3.6)
+		var bump := .035*sin(s*1.7)*sin(t*1.9)*smoothstep(0.,.8,absf(t-2.4)-.7)*(1.-smoothstep(-.9,-.3,inside))
+		return yard_level(s)-.02+bump-.16*smoothstep(-.1,.35,inside)
 	earth(1.4,29.5,.16,9.95,ground,soil(Color(1.04,1.12,1.07),2.1),"EmptyYard",.45)
 	# 돌계단 중간에서 마당으로 건너는 디딤판
 	var turn := Basis(Vector3(S.x,0,-S.y),Vector3.UP,Vector3(S.x,0,-S.y).cross(Vector3.UP))

@@ -544,5 +544,5 @@ def build(r,at):
     floors = [(-.1,-.2,6.5,E0,PORCH),(-.1,E0,6.6,E1,MAT),(DOMA-.0,sum(SLIDE)/2-.63,DOMA+.45,sum(SLIDE)/2+.63,.22),(DOMA,0,W,D,0)]
     walls = [(-.2,-.2,.02,D),(-.2,-.2,6.6,.10),(0,E1,6.6,D),(6.44,-.2,DOMA,SLIDE[0]),(6.44,SLIDE[1],DOMA,D),(W,0,W+.1,D),(DOMA,-.2,W,0.),(DOMA,D-.02,W,D+.1),(x-.05,E0,x+.05,E0+.05)]
     num = lambda rows: [[round(float(v),3) for v in w] for w in rows]
-    return lamps(r),dict(kind='shop',top=CEIL,boxes=[[0,0,6.5,E1],[DOMA,0,W,D]],bulbs=[],floors=num(floors),walls=num(walls),switches=[],tube=[1.,1.,1.],safe=[1.,.8,.56],lamps='none',shell='EmptyHouse',beams=beams(),
+    return lamps(r),dict(kind='shop',top=CEIL,boxes=[[0,0,6.5,E1],[DOMA,0,W,D]],bulbs=[],floors=num(floors),walls=num(walls),switches=[],tube=[1.,1.,1.],safe=[1.,.8,.56],lamps='none',adapt=1.8,shell='EmptyHouse',beams=beams(),
         probe=[[2.4,1.55,2.4,CEIL],[8.3,1.5,3.0,BARN]])
