@@ -98,7 +98,7 @@ func side_wall() -> void:
 func dark_road() -> void:
 	var near := [Vector2(345.95,182.72),Vector2(346.85,183.72),Vector2(348.8,184.76),Vector2(350.18,185.54),Vector2(351.52,186.26),Vector2(352.88,186.9),Vector2(354.28,187.53),Vector2(355.68,188.16)]
 	var far := [Vector2(347.85,181.85),Vector2(348.55,182.55),Vector2(349.65,183.35),Vector2(350.75,184.3),Vector2(352.1,184.9),Vector2(353.45,185.5),Vector2(354.82,186.1),Vector2(356.2,186.7)]
-	carpet(near,far,gen("p_asphalt_worn",1.6,true,"d6d9dc"),"HillRoad")
+	carpet(near,far,gen("p_asphalt_patched",2.6,true,"b4b5b4"),"HillRoad")
 	# 계단 앞 참은 바랜 시멘트
 	carpet([Vector2(345.68,182.8),Vector2(347.9,181.9)],[Vector2(345.72,178.35),Vector2(347.6,179.35)],gen("p_conc_rough",2.4,true,"a9a8a2"),"HillLanding",.08)
 
@@ -198,7 +198,7 @@ func half_slope() -> void:
 	var top := [RAMP[2],RAMP[3],RAMP[1],RAMP[0]]
 	# 위쪽 끝은 길바닥까지 얇게 펴 바른다.
 	var lip := [RAMP[0],RAMP[1],RAMP[1]-Vector3(.62,.07,0),RAMP[0]-Vector3(.62,.07,0)]
-	sheet([[top,top.map(uv)],[lip,lip.map(uv)]],gen("p_asphalt_worn",1.6,true,"e2e4e6"),"HillSlope")
+	sheet([[top,top.map(uv)],[lip,lip.map(uv)]],gen("p_conc_broom",2.2,true,"b2b0a8"),"HillSlope")
 	# 계단과 비탈 사이의 턱, 비탈의 옆면
 	var a: Vector3 = RAMP[1]
 	var c: Vector3 = RAMP[3]
