@@ -14,6 +14,8 @@ uniform vec2 iron;
 uniform float sky_glow = 0.;
 // 비 오는 날 입구에서 신발과 우산에 묻어 들어온 물
 uniform float tracked = 0.;
+// 사진처럼 거친 돌. 0이면 지금 모습 그대로다(tests/Real.gd).
+uniform float real_floor = 0.;
 // 바닥에 비치는 불 켜진 가게 유리. 가운데와 반 높이, 옆으로 반 폭(world/Look.gd)
 uniform int lit_count = 0;
 uniform vec4 lit_at[4];
@@ -190,6 +192,12 @@ void fragment() {
 	joint *= clamp(1.4-max(px.x,px.y)*9.,0.,1.);
 	vec3 col = mix(vec3(.022,.0205,.019),vec3(.187,.1745,.158),speck)*(mix(.74+.24*id,.79+.14*id,inside)+.44*fine);
 	col *= cast;
+	if (real_floor>0.) {
+		// 검은 알이 많고 밝은 알은 드물게 튄다. 판마다 캔 자리가 달라 밝기가 크게 갈린다.
+		float dark_grain = mix(.62,1.22,smoothstep(.30,.86,speck));
+		float slab_tone = .86+.24*fract(id*61.7);
+		col *= mix(vec3(1.),dark_grain*slab_tone*vec3(1.03,.98,.89),real_floor);
+	}
 	// 판마다 돌 빛깔이 조금씩 다르다.
 	float id2 = fract(id*37.7);
 	col *= mix(vec3(.98,1.,1.03),vec3(1.02,1.,.975),id2);
@@ -229,6 +237,13 @@ void fragment() {
 	vec3 inner = mix(vec3(1.90,1.88,1.82),vec3(2.15,2.02,1.80),smoothstep(5.,18.,q.x));
 	col *= mix(vec3(1.92,2.02,2.14),inner,smoothstep(-15.,-2.,q.x));
 	// 지붕 밑에서 오래 밟힌 돌은 때가 배어 한 톤 어둡다. 가게 쪽 가장자리가 조금 더 짙다.
+	if (real_floor>0.) {
+		// 가게 앞과 배수선 둘레에 때가 배고, 물을 끼얹어 닦은 자국이 길을 가로질러 남는다.
+		float grime = smoothstep(.9,3.2,abs(q.y+.15)+.9*(cloud(q+27.,.85)-.5));
+		float washed = smoothstep(.52,.80,cloud(q*vec2(1.9,.42)+41.,1.05));
+		float spots = smoothstep(.66,.74,cloud(q+53.,.16))*step(.45,cloud(q+61.,1.7));
+		col *= 1.-real_floor*(.22*grime+.10*washed+.12*spots);
+	}
 	col *= vec3(1.20,1.185,1.150)*(1.-.16*smoothstep(1.6,3.4,abs(q.y+.15)));
 	col *= mix(vec3(1.),vec3(1.06,1.,.86),east);
 	// 사람이 많이 다닌 가운데는 닳아 조금 매끈하다.
