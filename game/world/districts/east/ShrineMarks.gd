@@ -47,10 +47,8 @@ static func fork(parent: Node3D,height: Callable) -> void:
 	# 붉은 함석 담의 녹
 	for item: Array in [[283.72,39.30,.22,.6],[283.40,39.15,.18,.5],[283.02,39.75,.24,.7]]:
 		marks.put("rust",Vector3(item[0],item[1],-273.33-(283.79-item[0])*2.54*.62),RED_TIN,Vector2(item[2],item[3]),1.2)
-	# 사거리 참: 때운 아스팔트와 금
-	marks.put("tarmac",Vector3(287.35,35.17,-266.05),Vector3.UP,Vector2(1.0,1.5),1.,.5)
+	# 사거리 참: 가는 금만 있다. 사진의 짙은 얼룩은 찍은 사람의 그림자라 옮기지 않는다.
 	marks.put("crack",Vector3(286.75,35.18,-266.65),Vector3.UP,Vector2(1.1,1.1),1.,1.2)
-	marks.put("stain",Vector3(288.3,35.1,-265.9),Vector3.UP,Vector2(1.2,1.0),.7)
 	# 서쪽 비탈: 옹벽 밑을 따라 난 금과 땜질, 고인 낙엽
 	marks.put("tarmac",Vector3(281.5,36.7,-268.9),Vector3.UP,Vector2(1.0,2.0),1.,1.1)
 	marks.put("crack",Vector3(279.8,36.6,-268.6),Vector3.UP,Vector2(1.4,1.4),1.,.3)
