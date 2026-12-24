@@ -164,6 +164,12 @@ func slab_material(village: Node3D) -> ShaderMaterial:
 	mat.set_shader_parameter("origin",ORIGIN)
 	mat.set_shader_parameter("along",ALONG)
 	mat.set_shader_parameter("iron",ORIGIN+Vector2(2.,1.75))
+	var stone := ProjectSettings.globalize_path("res://assets/fab/scans/%s_Color.jpg" % "granite")
+	var bumps := ProjectSettings.globalize_path("res://assets/fab/scans/%s_NormalGL.jpg" % "granite")
+	if FileAccess.file_exists(stone) and FileAccess.file_exists(bumps):
+		mat.set_shader_parameter("scan",HarePictures.file(stone))
+		mat.set_shader_parameter("scan_relief",HarePictures.file(bumps,true))
+		mat.set_shader_parameter("scanned",true)
 	HareFinish.polished.append(mat)
 	return mat
 

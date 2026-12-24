@@ -1,7 +1,7 @@
 shader_type spatial;
 // 가까이서 보는 상점가 앞면. 모양은 ShopKit.gd 가 만들고 여기서는 재질과 때를 입힌다.
 // UV 는 미터(나무는 U 가 결 방향), UV2 는 벽 좌표(가로, 바닥에서 높이), CUSTOM0 은 칠 색과 난수, COLOR.a 는 때가 앉는 정도.
-// 0 칠한 쇠, 1 나무, 2 타일, 3 모르타르, 4 플라스틱·종이, 5 무늬 유리, 6 천, 7 멀리서 보는 골판, 8 윤나는 타일, 9 내린 셔터의 살
+// 0 칠한 쇠, 1 나무, 2 타일, 3 모르타르, 4 플라스틱·종이, 5 무늬 유리, 6 천, 7 멀리서 보는 골판, 8 윤나는 타일, 11 내린 셔터의 살
 uniform int kind;
 uniform float rust = 0.;
 uniform sampler2D grain : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -57,7 +57,7 @@ void fragment() {
 		col *= mix(1.,fine,.22)*mix(1.,broad,.45);
 		rough = .50+.22*(fine-1.);
 		metal = .12;
-	} else if (kind==9) {
+	} else if (kind==11) {
 		// 볕에 바랜 얼룩, 손이 닿는 높이의 손때, 짐에 긁힌 가로줄. 살의 턱에는 먼지가 앉는다.
 		float fade = pattern(grain,UV2*vec2(.31,.19)+.6).g;
 		col = mix(col,vec3(dot(col,vec3(.33)))*vec3(1.16,1.14,1.08),clamp((fade-.85)*1.5,0.,.55));
