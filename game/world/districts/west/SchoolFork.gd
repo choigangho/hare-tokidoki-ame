@@ -940,11 +940,39 @@ static func trailing_vines(hill: HareHill) -> void:
 # B1997. 기존 박공을 바탕으로 능선과 나란한 얇은 함석 여섯 장을 겹쳐 덮는다.
 static func folded_roof(hill: HareHill) -> void:
 	var skin := preload("res://world/buildings/Border.gd").new()
-	var peak_a := Vector3(171.851,34.499,-191.662)
+	var peak_a := Vector3(171.851,34.499,-190.25)
 	var peak_b := Vector3(172.122,34.551,-195.932)
 	for side in 2:
-		var foot_a := Vector3(169.846,33.80,-192.154) if side==0 else Vector3(174.25,33.65,-191.071)
+		var foot_a := Vector3(169.846,33.80,-191.54) if side==0 else Vector3(174.25,33.65,-191.071)
 		var foot_b := Vector3(169.95,33.80,-195.77) if side==0 else Vector3(174.75,33.65,-196.127)
+		# 계단 쪽 처마의 꺾인 끝선과 그 안쪽에 물린 판벽. 출입구와 담은 그대로 둔다.
+		var rake := peak_a-foot_a
+		var across := Vector3(rake.x,0,rake.z)
+		var axis := Basis.looking_at(across)
+		var count := ceili(across.length()/.129)
+		for j in count:
+			var point := foot_a.lerp(peak_a,(j+.5)/count)-Vector3(0,0,.26)
+			var height := point.y-32.16
+			var wood: String = ["school_oak","school_oak","school_ash","school_oak","school_oak","school_oak","school_grey"][(j*j+side+floori(j*.33))%7]
+			hill.piece(point-Vector3.UP*(height*.5+.018),Vector3(.049,height,across.length()/count+.001),wood,axis)
+		# 박공 밑을 기와 뒤채까지 내려 막고, 끝판이 허공에 뜨지 않게 받침을 잇는다.
+		var center := foot_a.lerp(peak_a,.5)
+		center.y = 32.16
+		hill.piece(center-Vector3.BACK*.26,Vector3(.136,.12,across.length()+.031),"504136",axis)
+		hill.piece(center-Vector3(.0,1.01,.38),Vector3(.29,2.03,across.length()),"school_white",axis)
+		if side==1:
+			var light := center+Vector3(.0,.724,-.204)
+			hill.piece(light,Vector3(.064,.68,1.17),"4a3730",axis)
+			hill.piece(light-axis.x*.041,Vector3(.028,.558,1.06),"35454a",axis)
+			for k in 7:
+				hill.piece(light-axis.x*.076+axis.z*(k-3)*.17,Vector3(.046,.59,.023),"796657",axis)
+			for h: float in [-.31,.31]:
+				hill.piece(light+Vector3.UP*h-axis.x*.063,Vector3(.155,.065,1.21),"675043",axis)
+			hill.piece(Vector3(174.09,31.72,-191.55),Vector3(.31,3.46,.65),"school_oak")
+			hill.piece(Vector3(174.126,33.57,-191.69),Vector3(.265,.16,.846),"503e36")
+		hill.span(foot_a-Vector3.UP*.068,peak_a-Vector3.UP*.068,.071,.117,"554739")
+		hill.span(foot_a,peak_a,.083,.029,"868282")
+		hill.span(foot_a-Vector3.UP*.115,peak_a-Vector3.UP*.115,.082,.024,"39312a")
 		for i in 6:
 			var a := foot_a.lerp(peak_a,i/6.)
 			var b := foot_b.lerp(peak_b,i/6.)
@@ -956,6 +984,7 @@ static func folded_roof(hill: HareHill) -> void:
 			hill.span(a,b,.012,.012,"534c49")
 			hill.span(a-Vector3.UP*.021,d-Vector3.UP*.021,.049,.06,"766c64")
 		hill.span(foot_a-Vector3.UP*.04,foot_b-Vector3.UP*.04,.06,.092,"665d54")
+	hill.span(peak_a,peak_b,.095,.055,"817978")
 	var roof := MeshInstance3D.new()
 	roof.mesh = skin.mesh_from_faces()
 	var mat := roof.mesh.surface_get_material(0) as StandardMaterial3D
