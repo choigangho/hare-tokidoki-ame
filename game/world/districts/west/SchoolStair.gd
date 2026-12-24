@@ -1,0 +1,758 @@
+extends "res://world/districts/east/GateStone.gd"
+## 학교 앞 갈림길에서 전망 계단 갈림까지 곧게 오르는 돌계단. N098·N067 사진에서 읽었다.
+## 넓은 판석을 잇고 흰 모르타르로 메운 오래된 계단이다. 단 자리와 높이는 tools/world/roof_lane.py의 BEND·LEVELS에서 온다.
+const ROAD := 27.67
+const TOP_STEP := 33.55
+const BLACK_IRON := "15191b"
+## 계단을 오르내리는 사람이 짚는 곳은 칠이 벗겨져 조금 밝다.
+const HAND_IRON := "2a2f31"
+const LAWN := ["5f8238","769844","8fa552","a5a860","688240"]
+static var grit_code: Shader
+static var road_code: Shader
+
+func build_stair(record: Dictionary,village: Node3D,height: Callable) -> void:
+	if DisplayServer.get_name()=="headless":
+		return
+	grain = village.surface_texture("Concrete048")
+	timber = village.surface_texture("Wood098")
+	rubble = village.finish("Masonry")
+	level_of = height
+	dice.seed = 98
+	wall = Transform3D.IDENTITY
+	gear = HareStreetProps.new()
+	gear.name = "SchoolStairGear"
+	add_child(gear)
+	treads(record.lips)
+	side_lane(record.lips)
+	school_ground(village)
+	white_corner()
+	tin_screen()
+	wild_bank()
+	for i: int in [0,1,4]:
+		iron_rail(record.rails[i],i!=0)
+	garden_corner()
+	finish_tubes(tubes,14)
+	finish_sprigs("SchoolStairLeaves")
+	gear.finish()
+	close("SchoolStair_")
+
+# 돌과 줄눈과 닳은 시멘트와 바위에 함께 쓰는 거친 겉. 빛깔은 점 색이 정하고 그림에서는 알갱이와 요철만 가져온다.
+# 스캔한 화강암과 자갈 섞인 흙이 있으면 그 요철을 쓰고, 없으면 그려 둔 돌결과 시멘트로 선다.
+# 세계 자리로 세 방향에서 입혀 디딤면과 챌면, 둥근 바위에서도 결이 늘어나지 않는다. grit_bump는 굵은 요철의 세기다.
+# face는 겉에 입힐 스캔 이름이고 grain은 그 얼룩이 드러나는 정도다. 스캔 빛깔은 쓰지 않고 밝고 어두운 자국만 옮긴다.
+func grit_skin(size: float,grit_bump: float,grit_streak := 0.,grit_coarse := 1.1,face := "granite",grain := .60) -> ShaderMaterial:
+	if not grit_code:
+		grit_code = Shader.new()
+		grit_code.code = """shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D skin : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D dents : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D pits : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D gravel : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float size = .4;
+uniform float grit_coarse = 1.1;
+uniform float grit_bump = 1.;
+uniform float grit_streak = 0.;
+uniform float grit_grain = .6;
+uniform vec3 tint = vec3(1.);
+varying vec3 pos;
+varying vec3 way;
+float hash(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float noise(vec2 c) {
+	vec2 i = floor(c);
+	vec2 f = fract(c);
+	f = f*f*(3.-2.*f);
+	return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);
+}
+void vertex() {
+	pos = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	way = normalize((MODEL_MATRIX*vec4(NORMAL,0.)).xyz);
+}
+float grey(sampler2D map,vec2 q) { return dot(texture(map,q).rgb,vec3(.333)); }
+vec2 slope(sampler2D map,vec2 q) { return texture(map,q).rg*2.-1.; }
+void fragment() {
+	vec3 w = pow(abs(normalize(way)),vec3(5.));
+	w /= w.x+w.y+w.z;
+	vec2 qx = pos.zy;
+	vec2 qy = pos.xz;
+	vec2 qz = pos.xy;
+	float mean = max(dot(textureLod(skin,vec2(.5),9.).rgb,vec3(.333)),.03);
+	float grit = (grey(skin,qx/size)*w.x+grey(skin,qy/size)*w.y+grey(skin,qz/size)*w.z)/mean;
+	float mean2 = max(dot(textureLod(gravel,vec2(.5),9.).rgb,vec3(.333)),.03);
+	float rough = (grey(gravel,qx/grit_coarse)*w.x+grey(gravel,qy/grit_coarse)*w.y+grey(gravel,qz/grit_coarse)*w.z)/mean2;
+	// 결의 요철과 굵은 요철을 더한다.
+	vec2 sx = slope(dents,qx/size)*1.6+slope(pits,qx/grit_coarse)*grit_bump;
+	vec2 sy = slope(dents,qy/size)*1.6+slope(pits,qy/grit_coarse)*grit_bump;
+	vec2 sz = slope(dents,qz/size)*1.6+slope(pits,qz/grit_coarse)*grit_bump;
+	vec3 push = vec3(0.,sx.y,sx.x)*w.x+vec3(sy.x,0.,-sy.y)*w.y+vec3(sz.x,sz.y,0.)*w.z;
+	float hollow = clamp((1.-rough)*.5*min(grit_bump,1.6),0.,.6);
+	vec3 col = COLOR.rgb*COLOR.rgb*tint*tint*mix(1.,grit,grit_grain)*mix(1.,rough,.22+.10*min(grit_bump,2.));
+	col *= .82+.36*noise(pos.xz*1.3+pos.y*1.7);
+	// 물이 흘러내린 검은 줄. 선 면에만 생긴다.
+	float upright = 1.-smoothstep(.45,.85,abs(way.y));
+	float line = noise(vec2((pos.x+pos.z*.8)*5.5,pos.y*.45))*.6+noise(vec2((pos.x-pos.z)*13.,pos.y*.8+4.))*.4;
+	col *= 1.-grit_streak*upright*smoothstep(.46,.72,line)*.72;
+	col = mix(col,col*vec3(1.22,1.18,1.05)+.02,grit_streak*upright*smoothstep(.62,.80,noise(vec2((pos.x+pos.z)*3.1+30.,pos.y*.35)))*.6);
+	ALBEDO = col*(1.-hollow*.45);
+	AO = 1.-hollow*.6;
+	ROUGHNESS = clamp(.86+.12*hollow-.10*(grit-1.),.62,.98);
+	SPECULAR = .35;
+	NORMAL = normalize(NORMAL+(VIEW_MATRIX*vec4(push,0.)).xyz);
+}"""
+	var scans := HareScans.ready(["granite","mud_rocks"])
+	if not HareScans.ready([face]):
+		face = "granite"
+	var mat := ShaderMaterial.new()
+	mat.shader = grit_code
+	mat.set_shader_parameter("skin",HareScans.picture(face,"Color") if scans else HarePictures.gen("p_stone_grain","Color"))
+	mat.set_shader_parameter("dents",HareScans.picture(face,"NormalGL") if scans else HarePictures.gen("p_stone_grain","NormalGL"))
+	mat.set_shader_parameter("pits",HareScans.picture("mud_rocks","NormalGL") if scans else HarePictures.gen("p_conc_pebbled","NormalGL"))
+	mat.set_shader_parameter("gravel",HareScans.picture("mud_rocks","Color") if scans else HarePictures.gen("p_conc_pebbled","Color"))
+	mat.set_shader_parameter("size",size)
+	mat.set_shader_parameter("grit_coarse",grit_coarse)
+	mat.set_shader_parameter("grit_bump",grit_bump)
+	mat.set_shader_parameter("grit_streak",grit_streak)
+	mat.set_shader_parameter("grit_grain",grain)
+	return mat
+
+# 두 끝을 [오르는 사람의 오른쪽, 왼쪽]으로 맞춘다. 굽기 때 .035 안쪽으로 들인 만큼 되돌린다.
+func ends_of(lips: Array,widen := .03) -> Array:
+	return lips.map(func(lip: Array) -> Array:
+		var a := Vector2(lip[0],lip[1])
+		var c := Vector2(lip[3],lip[4])
+		var side := (c-a).normalized()*widen
+		var out := Vector2(lip[6],lip[7])*.028
+		a -= out
+		c -= out
+		return [c+side,a-side] if (c-a).dot(Vector2(lip[7],-lip[6]))>0. else [a-side,c+side])
+
+# 긴 화강암을 이어 놓은 계단. 돌마다 앞턱과 높이가 조금씩 다르고, 돌 사이와 디딤판 안쪽은 모르타르로 메웠다.
+# lime은 메운 자국이 드러나는 정도(0이면 어두운 흙), hue는 돌 빛깔들이다.
+func stone_flight(lips: Array,levels: Array,start: int,lime: float,hue: Array,title: String,seed_index: int) -> void:
+	var luck := RandomNumberGenerator.new()
+	luck.seed = seed_index
+	var wave := FastNoiseLite.new()
+	wave.seed = seed_index
+	wave.frequency = 1.
+	var ends := ends_of(lips)
+	var stones := SurfaceTool.new()
+	stones.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var filler := SurfaceTool.new()
+	filler.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(start,lips.size()):
+		var high: float = levels[i]
+		var low: float = levels[i+1]
+		if high-low>.45 or high-low<.03:
+			continue
+		slabs(stones,filler,ends[i],ends[i-1],low,high,lime,hue,luck,wave)
+	for pair: Array in [[stones,"Stones",grit_skin(1.1,.7,.10,1.1,"step_granite",.85)],[filler,"Lime",grit_skin(.55,.95,0.,.8)]]:
+		var tool: SurfaceTool = pair[0]
+		tool.index()
+		tool.generate_normals()
+		tool.generate_tangents()
+		var node := MeshInstance3D.new()
+		node.name = title+pair[1]
+		node.mesh = tool.commit()
+		node.material_override = pair[2]
+		add_child(node)
+
+# front, back은 [오른쪽 끝, 왼쪽 끝]
+func slabs(stones: SurfaceTool,filler: SurfaceTool,front: Array,back: Array,low: float,high: float,lime: float,hue: Array,luck: RandomNumberGenerator,wave: FastNoiseLite) -> void:
+	var wide := (front[0] as Vector2).distance_to(front[1])
+	var ahead: Vector2 = ((back[0] as Vector2)+back[1]-front[0]-front[1])*.5
+	var deep := ahead.length()
+	ahead /= deep
+	# t는 옆으로 잰 거리, d는 앞턱에서 안쪽으로 잰 거리다.
+	var at_spot := func(t: float,d: float,y: float) -> Vector3:
+		var p := (front[0] as Vector2).lerp(front[1],t/wide)
+		if d>0.:
+			p = p.lerp((back[0] as Vector2).lerp(back[1],t/wide),d/deep)
+		else:
+			p += ahead*d
+		return Vector3(p.x,y,-p.y)
+	var shift := Vector2(luck.randf(),luck.randf())*5.
+	# 바탕 모르타르
+	var paste := Color(.95,.95,.93).lerp(Color(.33,.32,.28),1.-lime)
+	var cols := maxi(4,roundi(wide/.14))
+	var rows := [[.002,low-.02],[.004,high-.018],[.022,high+.010]]
+	for k in range(1,maxi(2,ceili(deep/.14))+1):
+		rows.append([deep*k/maxi(2,ceili(deep/.14)),high+.013])
+	for k in cols:
+		for j in rows.size()-1:
+			var quad_of := []
+			for q: Vector2i in [Vector2i(k,j),Vector2i(k+1,j),Vector2i(k+1,j+1),Vector2i(k,j+1)]:
+				var t := wide*q.x/cols
+				var row: Array = rows[q.y]
+				var v: Vector3 = at_spot.call(t,row[0],row[1]+.005*wave.get_noise_2d(t*5.+shift.x*9.,row[0]*5.))
+				var dark := clampf(.80+.42*wave.get_noise_2d(v.x*2.1+7.,v.z*2.1)+.25*wave.get_noise_2d(v.x*11.,v.z*11.),.35,1.1)
+				if q.y<2:
+					dark *= .9
+				quad_of.append([v,paste*dark,Vector2(t,row[0]-row[1])+shift])
+			for q: int in [0,2,1,0,3,2]:
+				filler.set_color(quad_of[q][1])
+				filler.set_uv(quad_of[q][2])
+				filler.add_vertex(quad_of[q][0])
+	# 앞줄은 긴 돌, 참처럼 깊으면 뒤에 넓은 판석을 한두 줄 더 놓는다.
+	var courses := [[0.,deep]]
+	if deep>.62:
+		var parts := maxi(2,roundi(deep/.62))
+		courses = [[0.,.34]]
+		for k in parts-1:
+			courses.append([.34+(deep-.34)*k/(parts-1),.34+(deep-.34)*(k+1)/(parts-1)])
+	for c in courses.size():
+		var t := 0.
+		while t<wide-.02:
+			var long := luck.randf_range(.55,1.15)
+			if wide-t-long<.38:
+				long = wide-t
+			var gap := luck.randf_range(.010,.022)+.034*lime*luck.randf()
+			var rear := luck.randf_range(.012,.030)+.12*lime*pow(luck.randf(),1.3)
+			var box := Rect2(t+(gap if t>0. else 0.),courses[c][0]+(gap if c>0 else 0.),0,0)
+			box.end = Vector2(t+long-(gap if t+long<wide-.02 else 0.),courses[c][1]-rear)
+			slab(stones,at_spot,box,c==0,low,high,Color(hue[luck.randi()%hue.size()])*luck.randf_range(.86,1.10),luck,wave,wide)
+			t += long
+
+func slab(tool: SurfaceTool,at_spot: Callable,box: Rect2,face: bool,low: float,high: float,tone: Color,luck: RandomNumberGenerator,wave: FastNoiseLite,wide: float) -> void:
+	var jut := luck.randf_range(-.014,.012) if face else 0.
+	var lift := .017+luck.randf_range(-.003,.005)
+	var shift := Vector2(luck.randf(),luck.randf())*7.
+	var seed_at := luck.randf()*90.
+	var cols := maxi(3,roundi(box.size.x/.075))
+	# [안쪽 거리, 높이, 때]. 앞턱은 손가락 한 마디만큼만 둥글다.
+	var d0 := box.position.y
+	var d1 := box.end.y
+	var rows := []
+	if face:
+		rows = [[-.004,low+.004,.32],[-.008,lerpf(low,high,.5),.24],[-.006,high+lift-.015,.20],[.001,high+lift-.004,-.02],[.018,high+lift,-.05]]
+		d0 = .018
+	else:
+		rows = [[d0-.004,high-.004,.3],[d0+.004,high+lift-.004,.12],[d0+.016,high+lift,.05]]
+	var n := maxi(2,roundi((d1-d0)/.085))
+	for k in range(1,n+1):
+		rows.append([lerpf(d0,d1-.012,float(k)/n),high+lift,.05+.30*pow(float(k)/n,3.)])
+	rows.append([d1,high-.004,.5])
+	var last := rows.size()-1
+	var grid := []
+	for k in cols+3:
+		# 양 끝 한 줄씩은 줄눈으로 내려가는 모서리다.
+		var t := box.position.x+box.size.x*clampf(float(k-1)/cols,0.,1.)
+		if k==1:
+			t += .010
+		elif k==cols+1:
+			t -= .010
+		var side := k==0 or k==cols+2
+		var line := []
+		for j in rows.size():
+			var row: Array = rows[j]
+			var d: float = row[0]
+			var y: float = row[1]
+			var rough := wave.get_noise_2d(t*4.+seed_at,d*4.+y*3.)
+			var fine := wave.get_noise_2d(t*17.+seed_at,d*17.+y*13.)
+			var chip := .016*smoothstep(.30,.60,wave.get_noise_2d(t*7.+seed_at*3.,y*2.))
+			if d<.03 and face:
+				d += jut*(1.-maxf(0.,d)/.03)+.005*rough+.002*fine+(chip if j>=2 else 0.)
+				if j in [2,3,4]:
+					y -= chip*.5
+			elif j==last:
+				d += .014*rough
+			y += .003*rough+.0012*fine
+			if side:
+				y = minf(y,high-.004)
+				if d<.03 and face:
+					d += .010
+			var v: Vector3 = at_spot.call(clampf(t,0.,wide),d,y)
+			# 가장자리와 챌면은 물때가 짙고 밟는 데는 희다.
+			var soot := clampf(float(row[2])+.55*wave.get_noise_2d(v.x*1.7+40.,v.z*1.7+y)+.35*wave.get_noise_2d(v.x*6.,v.z*6.+y*6.),0.,.72)
+			var edge := maxf(0.,1.-minf(t,wide-t)/.20)
+			soot = clampf(soot+.30*edge,0.,.78)
+			var hue := tone.lerp(Color(.24,.235,.20),soot)
+			var green := clampf((soot-.42)*1.3*(.5+wave.get_noise_2d(v.x*2.+9.,v.z*2.)),0.,.45)
+			line.append([v,hue.lerp(Color(.30,.34,.18),green),Vector2(t,d-y)+shift])
+		grid.append(line)
+	for k in grid.size()-1:
+		for j in last:
+			tool.set_smooth_group(0 if face and j<2 else 1)
+			for q: Vector2i in [Vector2i(k,j),Vector2i(k+1,j+1),Vector2i(k+1,j),Vector2i(k,j),Vector2i(k,j+1),Vector2i(k+1,j+1)]:
+				var row: Array = grid[q.x][q.y]
+				tool.set_color(row[1])
+				tool.set_uv(row[2])
+				tool.add_vertex(row[0])
+
+func levels_of(lips: Array,last: float) -> Array:
+	var some := lips.map(func(lip: Array) -> float: return lip[2])
+	some.append(last)
+	return some
+
+func treads(lips: Array) -> void:
+	const GRANITE := ["8f908d","848683","9a9a95","7c7e7d","918e86"]
+	var main := lips.slice(0,28)
+	# 윗참의 세 칸을 첫 단 위에 잇는다. 제본소 모서리에서 널담까지 비스듬히 열린다.
+	var bay := [[Vector2(167.52,192.41),Vector2(167.52,190.32)],[Vector2(168.92,192.41),Vector2(168.36,190.28)]]
+	stone_flight(main,levels_of(main,ROAD),1,.95,GRANITE,"SchoolStair",9801)
+	var top := SurfaceTool.new()
+	top.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var first: Array = ends_of(main)[0]
+	var lime := SurfaceTool.new()
+	lime.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var luck := RandomNumberGenerator.new()
+	luck.seed = 9803
+	var wave := FastNoiseLite.new()
+	wave.seed = 9803
+	wave.frequency = 1.
+	slabs(top,lime,first,bay[1],lips[1][2],TOP_STEP,.6,GRANITE,luck,wave)
+	slabs(top,lime,bay[1],bay[0],TOP_STEP-.02,TOP_STEP,.6,GRANITE,luck,wave)
+	for pair: Array in [[top,"Stones",grit_skin(1.1,.7,.10,1.1,"step_granite",.85)],[lime,"Lime",grit_skin(.55,.95,0.,.8)]]:
+		pair[0].generate_normals()
+		pair[0].generate_tangents()
+		var node := MeshInstance3D.new()
+		node.name = "SchoolTop"+pair[1]
+		node.mesh = pair[0].commit()
+		node.material_override = pair[2]
+		add_child(node)
+	# 디딤판 안쪽 구석의 잔풀
+	var ends := ends_of(main)
+	for i in range(1,28):
+		for side: int in [0,1]:
+			var corner: Vector2 = (ends[i-1][side] as Vector2).lerp(ends[i-1][1-side],luck.randf_range(.02,.05))+(ends[i][0]-ends[i-1][0])*.12
+			for k in luck.randi_range(0,4):
+				sprig(Vector3(corner.x+luck.randf_range(-.06,.06),lips[i][2]+.03,-corner.y+luck.randf_range(-.04,.04)),Vector3(luck.randf_range(-.5,.5),luck.randf_range(.5,1.),luck.randf_range(-.5,.5)),luck.randf_range(-.8,.8),luck.randf_range(.16,.36),LAWN[k%5])
+
+# 흰 집과 비탈 사이로 오르는 낮은 샛길 계단. 시멘트가 닳아 모가 둥글다.
+func side_lane(lips: Array) -> void:
+	var few := lips.slice(28)
+	var steps := WornSteps.new(9828)
+	steps.wander = .035
+	steps.grime = .85
+	var ends := ends_of(few,.05)
+	for i in range(1,few.size()):
+		steps.step(ends[i],ends[i-1],few[i+1][2] if i<few.size()-1 else 27.62,few[i][2])
+	var node := MeshInstance3D.new()
+	node.name = "SchoolLaneSteps"
+	node.mesh = steps.mesh()
+	node.material_override = worn_skin(Color(.86,.865,.86))
+	add_child(node)
+
+# CarvedWall이 쌓은 돌에 거친 겉을 입힌다. 돌빛과 물때는 점 색에 이미 들어 있다.
+func stone_skin(title: String) -> void:
+	var node := get_node(title) as MeshInstance3D
+	node.material_override = grit_skin(.42,.9,.12,1.0)
+
+# 점 색이 없는 시멘트 면
+func tinted(tint: Color,grit_streak: float) -> ShaderMaterial:
+	var mat := grit_skin(1.0,.8,grit_streak,1.2,"aggregate",.9)
+	mat.set_shader_parameter("tint",tint)
+	return mat
+
+# WornSteps의 점 색은 1에 가까워 밝기를 따로 누른다.
+func worn_skin(tint: Color) -> ShaderMaterial:
+	var mat := grit_skin(1.5,.75,.10,.85,"worn_cement",.75)
+	mat.set_shader_parameter("tint",tint)
+	return mat
+
+# 검게 칠한 쇠 난간. 기둥 머리는 둥글고 아래쪽 가로대가 촘촘하다.
+func iron_rail(points: Array,double: bool) -> void:
+	var line := []
+	for row: Array in points:
+		line.append(Vector3(row[0],row[2]+.02,-row[1]))
+	var heights := [.86,.60,.34] if double else [.84,.46]
+	# 단마다 꺾이지 않게 기둥 자리만 잇는다.
+	var posts := []
+	var count := maxi(1,roundi((line.size()-1)/4.))
+	for k in count+1:
+		posts.append(line[roundi(float(k)*(line.size()-1)/count)])
+	for p: Vector3 in posts:
+		tube(tubes,p+Vector3.UP*.40,.030,1.02,BLACK_IRON)
+		disc_cap(p+Vector3.UP*.92)
+		tube(tubes,p+Vector3.UP*.03,.052,.05,"3a3b38")
+	for i in posts.size()-1:
+		for h: float in heights:
+			gear.pipe([posts[i]+Vector3.UP*h,posts[i+1]+Vector3.UP*h],.021 if h>.8 else .016,HAND_IRON if h>.8 else BLACK_IRON,false)
+
+func disc_cap(at_top: Vector3) -> void:
+	var ball := MeshInstance3D.new()
+	var shape := SphereMesh.new()
+	shape.radius = .040
+	shape.height = .080
+	shape.radial_segments = 14
+	shape.rings = 7
+	ball.mesh = shape
+	ball.material_override = part_material(BLACK_IRON)
+	ball.position = at_top
+	add_child(ball)
+
+# 오른쪽 격자문 집 앞의 세모난 화단. 계단 옆면은 막돌이고 위에 둥근 관목이 덮는다.
+func garden_corner() -> void:
+	var rim := [Vector2(172.76,189.80),Vector2(173.30,189.15),Vector2(173.72,188.72),Vector2(174.12,188.36),Vector2(174.42,188.25),Vector2(174.78,188.22)]
+	var tops := [30.58,30.36,30.06,29.86,29.70,29.62]
+	var face := CarvedWall.new(rim,rim.map(func(_p: Vector2) -> float: return 27.4),tops,-1.,.05,9817,.3)
+	face.tones = ["a9a698","b7b2a0","9b998e","aeaa9b","c0b9a4"]
+	face.roundness = .8
+	face.mortar = .6
+	face.fill(.34,[4],.010,.040)
+	face.backing()
+	face_up(face,"SchoolGardenStones")
+	stone_skin("SchoolGardenStones")
+	var soil := []
+	for i in rim.size()-1:
+		var a: Vector2 = rim[i]
+		var c: Vector2 = rim[i+1]
+		var q := [Vector3(a.x,tops[i]-.03,-a.y),Vector3(c.x,tops[i+1]-.03,-c.y),Vector3(c.x,tops[i+1]+.02,-189.86),Vector3(a.x,tops[i]+.02,-189.86)]
+		soil.append([q,q.map(func(v: Vector3) -> Vector2: return Vector2(v.x,v.z))])
+	sheet(soil,gen("p_soil_weedy",1.3,true),"SchoolGardenSoil")
+	# 전봇대 뒤 둥글게 다듬은 관목
+	for clump: Array in [[Vector3(174.15,30.05,-188.92),Vector3(.62,.62,.50),420],[Vector3(173.45,30.45,-189.42),Vector3(.50,.46,.34),240],[Vector3(174.55,29.85,-189.4),Vector3(.30,.40,.36),110]]:
+		round_bush(clump[0],clump[1],clump[2])
+
+func round_bush(center: Vector3,size: Vector3,count: int) -> void:
+	for i in 7:
+		var a := i*2.4
+		span(center-Vector3(0,size.y*.95,0),center+Vector3(cos(a)*size.x*.5,size.y*.2,sin(a)*size.z*.5),.018,.018,"4b3c2c")
+	leaf_mass(center,size,count*2,["355c27","4b7a30","2b4c20","6a9440"],.45,.8)
+
+# --- 길바닥 -----------------------------------------------------------------
+
+# 학교 앞길의 아스팔트 위에 오래된 시멘트를 덮는다. 구운 길의 삼각형을 그대로 쓰므로 길 폭과 비탈은 바뀌지 않는다.
+# 사진처럼 집 쪽으로 밝은 띠가 따라가고, 군데군데 둥글게 덧바른 자국과 검은 얼룩이 있다.
+func school_ground(village: Node3D) -> void:
+	var node := floor_cover(village,AABB(Vector3(173,26.6,-214),Vector3(13,1.4,54)),"SchoolGround")
+	node.material_override = cement_road(true,Color.WHITE)
+
+# 상자 안의 길바닥 가운데 위를 보는 삼각형만 살짝 띄워 한 장으로 모은다.
+func floor_cover(village: Node3D,box: AABB,title: String,keep := Callable(),steep := .7) -> MeshInstance3D:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for part: Node in village.find_children("*","MeshInstance3D",true,false):
+		# 길과 땅에 같은 이름이 있어 이름으로는 고를 수 없다. 길바닥 재질로 찾는다.
+		var skin := (part as MeshInstance3D).material_override as ShaderMaterial
+		if not skin or skin.shader.resource_path!="res://shaders/Ground.gdshader" or skin.get_shader_parameter("soil"):
+			continue
+		var mesh: Mesh = (part as MeshInstance3D).mesh
+		if not mesh.get_aabb().intersects(box):
+			continue
+		for surface in mesh.get_surface_count():
+			var rows := mesh.surface_get_arrays(surface)
+			var points: PackedVector3Array = rows[Mesh.ARRAY_VERTEX]
+			var order: PackedInt32Array = rows[Mesh.ARRAY_INDEX] if rows[Mesh.ARRAY_INDEX] else PackedInt32Array(range(points.size()))
+			for i in range(0,order.size(),3):
+				var a := points[order[i]]
+				var b := points[order[i+1]]
+				var c := points[order[i+2]]
+				var mid := (a+b+c)/3.
+				if not box.has_point(mid):
+					continue
+				var up := (c-a).cross(b-a)
+				if up.y<up.length()*steep or up.length()<.00001 or (keep.is_valid() and not keep.call(mid)):
+					continue
+				up = up.normalized()
+				for v: Vector3 in [a,b,c]:
+					tool.set_normal(up)
+					tool.set_tangent(Plane(1,0,0,1))
+					tool.set_uv(Vector2(v.x,v.z))
+					tool.add_vertex(v+(Vector3.UP if steep>.5 else (Vector3.UP+up).normalized())*.016)
+	var node := MeshInstance3D.new()
+	node.name = title
+	node.mesh = tool.commit()
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	return node
+
+# lane이면 학교 앞길 구간만 칠하고 집 쪽에 덧바른 띠를 둔다. tint는 바닥 전체의 밝기다.
+func cement_road(lane: bool,tint: Color) -> ShaderMaterial:
+	if not road_code:
+		road_code = Shader.new()
+		road_code.code = """shader_type spatial;
+render_mode cull_disabled;
+uniform bool lane = true;
+uniform vec3 tint : source_color = vec3(1.);
+uniform sampler2D skin : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D broom : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D pits : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+varying vec3 pos;
+float hash(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float noise(vec2 c) {
+	vec2 i = floor(c);
+	vec2 f = fract(c);
+	f = f*f*(3.-2.*f);
+	return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);
+}
+float cloud(vec2 p) { return noise(p)*.5+noise(p*2.3+5.)*.3+noise(p*5.1+9.)*.2; }
+// 집 쪽 길 끝선
+float house_side(float n) {
+	if (n<183.) return mix(175.85,175.02,clamp((n-162.)/21.,0.,1.));
+	if (n<196.) return mix(175.02,175.45,(n-183.)/13.);
+	return 175.45+.95*max(0.,n-197.5);
+}
+void vertex() { pos = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
+void fragment() {
+	vec2 p = vec2(pos.x,-pos.z);
+	float ends = min(smoothstep(162.,165.,p.y+2.4*(cloud(p*.9)-.5)),1.-smoothstep(209.5,212.5,p.y+2.4*(cloud(p*.9)-.5)));
+	if (lane && ends<.5) discard;
+	float px = max(fwidth(p.x),fwidth(p.y));
+	float grit = texture(skin,p/1.15).r/max(textureLod(skin,p/1.15,7.).r,.05);
+	float fine = texture(skin,p.yx/.41).g/max(textureLod(skin,p.yx/.41,7.).g,.05);
+	float broad = cloud(p*.7);
+	// 골재가 드러난 옛 바탕
+	vec3 col = mix(vec3(.150,.150,.143),vec3(.255,.250,.235),smoothstep(.25,.70,broad));
+	col *= mix(1.,grit,.75)*mix(1.,fine,.6);
+	// 물이 고이는 자리의 검은 때와 흙빛
+	col = mix(col,col*vec3(.42,.42,.40),smoothstep(.54,.72,cloud(p*vec2(1.1,.45)+30.))*.8);
+	col = mix(col,vec3(.24,.19,.125)*mix(1.,fine,.7),smoothstep(.60,.78,cloud(p*.8+60.))*.55);
+	// 집을 따라가는 덧바른 띠. 가로로 빗질했고 몇 미터마다 끊어 발랐다.
+	float off = p.x-house_side(p.y);
+	float edge = .62+.13*sin(p.y*.5)+.10*(noise(vec2(p.y*1.7,3.))-.5);
+	float strip = (1.-smoothstep(edge-.004,edge+.006+px,off))*smoothstep(.02,.05,off+.05*noise(p*3.));
+	if (!lane) strip = 0.;
+	// 둥글게 덧바른 자국
+	float dabs = 0.;
+	vec2 cell = floor(p/vec2(1.7,2.3));
+	for (int y=-1;y<=1;y++) for (int x=-1;x<=1;x++) {
+		vec2 g = cell+vec2(float(x),float(y));
+		if (hash(g+2.)>.36) continue;
+		vec2 c = (g+.25+.5*vec2(hash(g),hash(g+8.)))*vec2(1.7,2.3);
+		vec2 d = (p-c)*vec2(1.,.62);
+		float r = .20+.24*hash(g+4.)+.10*(noise(p*3.4)-.5)+.03*(noise(p*13.)-.5);
+		dabs = max(dabs,1.-smoothstep(r-.004,r+.006+px,length(d)));
+	}
+	float patchy = max(strip,dabs);
+	float comb = texture(broom,p/.9).r/max(textureLod(broom,p/.9,7.).r,.05);
+	vec3 fresh = mix(vec3(.285,.287,.278),vec3(.365,.363,.348),cloud(p*1.4+12.))*mix(1.,comb,.8)*mix(1.,fine,.35);
+	float joint = 1.-smoothstep(.004,.010+px,abs(fract(p.y/2.7+.05*noise(p*2.))-.5)*2.7);
+	fresh *= 1.-.45*joint*strip;
+	col = mix(col,fresh,patchy*.92);
+	// 실금
+	float c1 = abs(noise(p*1.35+80.)-.5);
+	col *= 1.-.55*(1.-smoothstep(.002,.007+px*.8,c1))*(1.-patchy*.7)*smoothstep(.4,.6,noise(p*.6+3.));
+	ALBEDO = col*tint;
+	ROUGHNESS = mix(.90,.95,patchy);
+	SPECULAR = .3;
+	// 덧바른 데는 곱고, 옛 바탕은 자갈이 드러나 오돌토돌하다. 덧바른 가장자리는 조금 솟았다.
+	vec2 bumps = (texture(pits,pos.xz/.95).rg*2.-1.)*mix(1.15,.28,patchy)+(texture(pits,pos.zx/2.3).rg*2.-1.)*.35;
+	vec2 rim = vec2(dFdx(patchy),dFdy(patchy));
+	NORMAL = normalize(NORMAL+(VIEW_MATRIX*vec4(bumps.x,0.,-bumps.y,0.)).xyz-vec3(rim.x,-rim.y,0.)*.35);
+}"""
+	var mat := ShaderMaterial.new()
+	mat.shader = road_code
+	mat.set_shader_parameter("skin",HareScans.picture("aggregate","Color") if HareScans.ready(["aggregate"]) else HarePictures.gen("p_conc_pebbled","Color"))
+	mat.set_shader_parameter("broom",HarePictures.gen("p_conc_broom","Color"))
+	mat.set_shader_parameter("pits",HareScans.picture("mud_rocks","NormalGL") if HareScans.ready(["mud_rocks"]) else HarePictures.gen("p_conc_pebbled","NormalGL"))
+	mat.set_shader_parameter("lane",lane)
+	mat.set_shader_parameter("tint",tint)
+	return mat
+
+# --- 갈림길 남쪽 -------------------------------------------------------------
+
+# 흰 집의 때 탄 회벽과 시멘트 블록 기단
+func white_corner() -> void:
+	const EAST := 174.482
+	const NORTH := 181.972
+	var east_wall := [Vector3(EAST,29.0,-179.36),Vector3(EAST,29.0,-NORTH),Vector3(EAST,33.55,-NORTH),Vector3(EAST,33.55,-179.36)]
+	var north_wall := [Vector3(EAST,29.0,-NORTH),Vector3(171.95,29.0,-NORTH),Vector3(171.95,33.9,-NORTH),Vector3(EAST,33.55,-NORTH)]
+	var flat_uv := [Vector2(0,0),Vector2(2.6,0),Vector2(2.6,4.6),Vector2(0,4.6)]
+	sheet(turned([[east_wall,flat_uv],[north_wall,flat_uv]]),stucco("e2dccd",0.,.42,1.,.8),"SchoolWhiteWalls")
+	var line := [Vector2(174.73,179.30),Vector2(174.73,182.12),Vector2(173.70,182.12)]
+	var blocks := CarvedWall.new(line,[27.3,27.3,27.3],[29.03,29.03,29.03],-1.,.0,9845,.15)
+	blocks.tones = ["c9c5b4","b7b3a4","d2cab2","a9a89d","c2bca6"]
+	blocks.mud = Color(.42,.41,.37)
+	blocks.flat = true
+	blocks.mortar = .7
+	blocks.drip = .45
+	blocks.courses(.40,.20,.005,.006)
+	blocks.backing()
+	face_up(blocks,"SchoolHouseBlocks")
+	stone_skin("SchoolHouseBlocks")
+	sweep(line,29.03,[[.05,-.02],[.055,.06],[.035,.085],[-.30,.10]],cement_skin(),"SchoolHouseCoping",Color(.42,.41,.38))
+	# 블록 밑동에 돋은 풀
+	for i in 26:
+		var north := dice.randf_range(179.5,182.1)
+		sprig(Vector3(174.79,27.66+dice.randf_range(0.,.10),-north),Vector3(dice.randf_range(.3,1.),dice.randf_range(.5,1.),dice.randf_range(-.6,.6)),dice.randf_range(-.8,.8),dice.randf_range(.3,.6),LAWN[i%5])
+
+# 샛길 왼쪽의 물결 함석. 하늘빛 칠 사이로 붉은 녹이 길게 흘렀고 밑은 삭아 들쭉날쭉하다.
+func tin_screen() -> void:
+	var face := Transform3D(Basis(Vector3.LEFT,Vector3.UP,Vector3.FORWARD),Vector3(174.70,0,-182.165))
+	var poly := PackedVector2Array([Vector2(0.,28.80),Vector2(2.72,30.05),Vector2(2.72,31.16),Vector2(0.,31.05)])
+	ribbed(face,poly,[28.7],ribbed_skin("8fa6ad",.076,.75,.1,1.,.7),func(x: float,_r: int) -> float: return .50+.16*sin(x*5.1),"SchoolTin")
+	var mortar := []
+	for i in 6:
+		var x0 := 174.72-.46*i
+		var x1 := x0-.46
+		var y0 := 28.92+.46*i*.46
+		var y1 := y0+.46*.46
+		mortar.append([[Vector3(x0,27.4,-182.14),Vector3(x1,27.4,-182.14),Vector3(x1,y1,-182.14),Vector3(x0,y0,-182.14)],
+			[Vector2(x0,-27.4),Vector2(x1,-27.4),Vector2(x1,-y1),Vector2(x0,-y0)]])
+	sheet(mortar,gen("p_bank_mortar",1.7,true,"d8d4ca"),"SchoolTinFoot")
+	pipe_at([Vector3(174.73,28.4,-182.19),Vector3(174.73,31.08,-182.19)],.020,"6b4531")
+	pipe_at([Vector3(174.70,30.96,-182.15),Vector3(172.02,31.06,-182.15)],.016,"6b4531")
+
+# 샛길과 주계단 사이의 비탈. 둥근 바위가 길로 배를 내밀고, 그 위 풀밭 끝에 물때 앉은 옹벽과 나무가 선다.
+func wild_bank() -> void:
+	bulk_rock(Vector3(173.72,27.75,-184.62),Vector3(.58,.98,.70),981,Color(.50,.475,.42))
+	bulk_rock(Vector3(173.74,27.62,-183.80),Vector3(.44,.80,.46),982,Color(.46,.44,.39))
+	bulk_rock(Vector3(173.20,28.45,-185.30),Vector3(.34,.50,.36),983,Color(.48,.46,.41))
+	var stair := [Vector2(171.30,187.92),Vector2(172.44,186.88),Vector2(173.30,186.10),Vector2(174.30,185.16)]
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var wave := FastNoiseLite.new()
+	wave.seed = 985
+	wave.frequency = .9
+	var height_of := func(p: Vector2) -> float:
+		var y := lerpf(28.18,29.98,smoothstep(174.25,172.55,p.x))+.12*wave.get_noise_2d(p.x*2.,p.y*2.)
+		# 계단 쪽은 배수로처럼 꺼진다.
+		var k := clampf((p.x-171.30)/3.,0.,1.)
+		var line_n := lerpf(187.92,185.16,k)
+		var near := line_n-p.y
+		return minf(y,lerpf(30.7,27.75,k)+.95*smoothstep(.10,.75,near))
+	const N := 22
+	var spots := []
+	for i in N+1:
+		var row := []
+		var x := lerpf(171.0,174.22,float(i)/N)
+		var far := lerpf(188.05,185.12,clampf((x-171.30)/3.,0.,1.))
+		for j in N+1:
+			var p := Vector2(x,lerpf(183.24,far,float(j)/N))
+			row.append(Vector3(p.x,height_of.call(p),-p.y))
+		spots.append(row)
+	for i in N:
+		for j in N:
+			for q: Vector2i in [Vector2i(i,j),Vector2i(i+1,j+1),Vector2i(i+1,j),Vector2i(i,j),Vector2i(i,j+1),Vector2i(i+1,j+1)]:
+				var v: Vector3 = spots[q.x][q.y]
+				tool.set_uv(Vector2(v.x,v.z))
+				tool.add_vertex(v)
+	tool.index()
+	tool.generate_normals()
+	tool.generate_tangents()
+	var soil := MeshInstance3D.new()
+	soil.name = "SchoolBankSoil"
+	soil.mesh = tool.commit()
+	var skin := gen("p_soil_weedy",1.4,true,"b9cf8e")
+	skin.cull_mode = BaseMaterial3D.CULL_DISABLED
+	soil.material_override = skin
+	add_child(soil)
+	# 물때가 흘러내린 옹벽
+	var line := [Vector2(171.10,183.16),Vector2(172.95,183.16),Vector2(172.93,184.40),Vector2(172.10,185.55),Vector2(171.10,185.95)]
+	strip_sheet(line,[28.6,28.6,28.6,28.9,29.2],[31.30,31.26,31.24,30.95,30.6],-1.,.0,tinted(Color(.66,.645,.60),1.),"SchoolRetain")
+	sweep(line,31.24,[[.03,-.10],[.035,.0],[.0,.03],[-.34,.04]],cement_skin(),"SchoolRetainTop",Color(.36,.35,.32))
+	# 풀. 바위 위로 늘어지고 옹벽 밑에서는 키가 크다.
+	var blades := SurfaceTool.new()
+	blades.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 1500:
+		var x := dice.randf_range(171.9,174.30)
+		var far := lerpf(187.6,185.0,clampf((x-171.30)/3.,0.,1.))
+		var p := Vector2(x,dice.randf_range(183.30,far))
+		if x<172.95 and p.y<185.2:
+			continue
+		var thick := wave.get_noise_2d(p.x*1.6+30.,p.y*1.6)
+		var y: float = height_of.call(Vector2(minf(p.x,174.2),p.y))
+		tuft(blades,Vector3(p.x,y-.02,-p.y),(.16+.22*smoothstep(-.3,.5,thick))*dice.randf_range(.7,1.4),.35 if x>174. else 0.)
+		if i%4==0 and thick>-.1:
+			sprig(Vector3(p.x,y+dice.randf_range(0.,.10),-p.y),Vector3(dice.randf_range(-.2,.8),dice.randf_range(.5,1.2),dice.randf_range(-.5,.5)),dice.randf_range(-.9,.9),dice.randf_range(.35,.8),LAWN[i%5])
+	blade_mesh(blades,"SchoolBankGrass")
+	# 풀 사이로 낮게 퍼진 덤불. 옹벽 밑과 나무 둘레가 짙다.
+	for i in 70:
+		var x := dice.randf_range(172.2,174.15)
+		var p := Vector2(x,dice.randf_range(183.5,lerpf(187.2,184.9,clampf((x-171.30)/3.,0.,1.))))
+		if x<173.0 and p.y<185.3:
+			continue
+		leaf_mass(Vector3(p.x,height_of.call(p)+.10,-p.y),Vector3(.24,.15,.24),18,["5c8640","6f9a48","4b7236","86b055"],.28,.55)
+	bank_tree(Vector3(172.95,29.6,-185.45))
+
+# 옹벽 앞에 선 상록수. 밑동에서 여러 갈래로 갈라지고 잎이 촘촘하다.
+func bank_tree(foot: Vector3) -> void:
+	for i in 6:
+		var a := i*2.4
+		var tip := foot+Vector3(.55*cos(a)+.1,1.7+.5*sin(i*1.9),.45*sin(a))
+		var knee := foot.lerp(tip,.45)+Vector3(.08*sin(a),.12,.08*cos(a))
+		span(foot-Vector3.UP*.25,knee,.055,.055,"4f4334")
+		span(knee,tip,.032,.032,"5b4d3b")
+	# 잎은 덩어리로 뭉치지 않고 가지마다 따로 퍼져 사이로 뒤가 비친다.
+	for i in 64:
+		var a := i*2.4
+		var up := dice.randf()
+		var out := (1.05-.50*up)*sqrt(dice.randf()+.10)
+		var tip := foot+Vector3(out*cos(a)+.12,.55+2.75*up,out*.9*sin(a))
+		span(foot+Vector3(0,.35+1.6*up,0),tip,.012,.012,"5b4d3b")
+		leaf_mass(tip,Vector3(.36,.30,.34),34,["6f9a48","86b055","5c8640","9cc06a","7aa04c"],.42,.72)
+
+# 휘어진 풀잎 한 포기. hang이 크면 아래로 늘어진다.
+func tuft(tool: SurfaceTool,foot: Vector3,tall: float,hang: float) -> void:
+	for k in 7:
+		var a := dice.randf()*TAU
+		var lean := Vector3(cos(a),0,sin(a))
+		var side := Vector3(-lean.z,0,lean.x)*dice.randf_range(.004,.008)
+		var root := foot+lean*dice.randf_range(0.,.05)
+		var h := tall*dice.randf_range(.6,1.15)
+		var bend := dice.randf_range(.2,.7)*h
+		var tint := Color(LAWN[dice.randi()%LAWN.size()])*dice.randf_range(.75,1.1)
+		var pts := []
+		for j in 4:
+			var t := j/3.
+			pts.append(root+lean*bend*t*t+Vector3(hang*h*t,h*(t-hang*2.*t*t-.25*t*t),0))
+		for j in 3:
+			var w0 := side*(1.-j/3.)
+			var w1 := side*(1.-(j+1)/3.)
+			for q: Array in [[pts[j]-w0,j],[pts[j]+w0,j],[pts[j+1]+w1,j+1],[pts[j]-w0,j],[pts[j+1]+w1,j+1],[pts[j+1]-w1,j+1]]:
+				tool.set_color(tint*(.75+.22*float(q[1])))
+				tool.set_normal((Vector3.UP+lean*.3).normalized())
+				tool.add_vertex(q[0])
+
+func blade_mesh(tool: SurfaceTool,title: String) -> void:
+	var skin := StandardMaterial3D.new()
+	skin.vertex_color_use_as_albedo = true
+	skin.vertex_color_is_srgb = true
+	skin.cull_mode = BaseMaterial3D.CULL_DISABLED
+	skin.roughness = .85
+	skin.backlight_enabled = true
+	skin.backlight = Color(.25,.32,.10)
+	var node := MeshInstance3D.new()
+	node.name = title
+	node.mesh = tool.commit()
+	node.material_override = skin
+	node.visibility_range_end = 60.
+	add_child(node)
+
+func leaf_mass(center: Vector3,size: Vector3,count: int,tints: Array,small: float,big: float) -> void:
+	for i in count:
+		var up := dice.randf_range(-.8,1.)
+		var a := dice.randf()*TAU
+		var out := Vector3(sqrt(1.-up*up)*cos(a),up,sqrt(1.-up*up)*sin(a))
+		sprig(center+out*size*(.45+.60*sqrt(dice.randf())),out+Vector3(0,.25,0),dice.randf_range(-1.2,1.2),dice.randf_range(small,big),tints[i%tints.size()])
+
+# 비에 씻긴 큰 바위. 공을 여러 겹으로 우그러뜨리고 위는 희게, 배 밑은 물때로 검게 물들인다.
+func bulk_rock(center: Vector3,size: Vector3,seed_index: int,pale := Color(.60,.58,.52),fine := 44) -> void:
+	var wave := FastNoiseLite.new()
+	wave.seed = seed_index
+	wave.frequency = 1.
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var grid := []
+	var rows := fine/2
+	for i in fine+1:
+		var line := []
+		for j in rows+1:
+			var a := TAU*(i%fine)/fine
+			var b := PI*j/rows
+			var out := Vector3(sin(b)*cos(a),cos(b),sin(b)*sin(a))
+			# 모난 데가 남도록 공을 조금 네모지게 한다.
+			var boxy := out/pow(pow(absf(out.x),3.)+pow(absf(out.y),3.)+pow(absf(out.z),3.),.333)
+			var q := center+boxy*size
+			var swell := .24*wave.get_noise_3dv(q*.9)+.12*absf(wave.get_noise_3dv(q*2.2))+.045*wave.get_noise_3dv(q*6.)+.018*wave.get_noise_3dv(q*17.)
+			var crack := smoothstep(.0,.05,absf(wave.get_noise_3dv(q*Vector3(.7,1.3,.7)+Vector3.ONE*40.)))
+			q += out*(swell-.035*(1.-crack))*minf(1.,size.x*1.6)
+			var film := clampf(.55-.55*out.y+.7*wave.get_noise_2d(q.x*3.+q.z*3.,q.y*.5)+.4*wave.get_noise_3dv(q*1.8+Vector3.ONE*9.),0.,1.)
+			var tone := pale.lerp(Color(.36,.35,.31),film*.9).lerp(Color(.20,.19,.16),.7*(1.-crack))
+			line.append([q,tone,Vector2(a/TAU*size.x*6.,q.y)])
+		grid.append(line)
+	for i in fine:
+		for j in rows:
+			for q: Vector2i in [Vector2i(i,j),Vector2i(i+1,j),Vector2i(i+1,j+1),Vector2i(i,j),Vector2i(i+1,j+1),Vector2i(i,j+1)]:
+				var row: Array = grid[q.x][q.y]
+				tool.set_color(row[1])
+				tool.set_uv(row[2])
+				tool.add_vertex(row[0])
+	tool.index()
+	tool.generate_normals()
+	tool.generate_tangents()
+	var node := MeshInstance3D.new()
+	node.name = "SchoolRock"
+	node.mesh = tool.commit()
+	node.material_override = grit_skin(1.9,1.1,.9,1.6,"stained_rock",.95)
+	add_child(node)

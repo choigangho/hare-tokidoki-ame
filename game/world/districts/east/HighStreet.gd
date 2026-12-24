@@ -169,7 +169,7 @@ func paving(village: Node3D,height: Callable) -> void:
 						pts.reverse()
 					for p: Vector2 in pts:
 						tool.set_normal(Vector3.UP)
-						tool.add_vertex(Vector3(p.x,level(p,height,levels)+.014,p.y))
+						tool.add_vertex(Vector3(p.x,crown(p,height,levels)+.014,p.y))
 	var node := MeshInstance3D.new()
 	node.name = "Paving"
 	node.mesh = tool.commit()
@@ -193,6 +193,16 @@ func slab_material(village: Node3D) -> ShaderMaterial:
 		mat.set_shader_parameter("scanned",true)
 	HareFinish.polished.append(mat)
 	return mat
+
+# 칸 사이에서 땅이 볼록하면 포장을 뚫고 검게 비친다. 둘레의 높은 쪽에 맞추되 턱은 넘지 않는다.
+func crown(p: Vector2,height: Callable,cache: Dictionary) -> float:
+	var base := level(p,height,cache)
+	var most := base
+	for step: Vector2 in [Vector2(.5,0),Vector2(-.5,0),Vector2(0,.5),Vector2(0,-.5),Vector2(.5,.5),Vector2(-.5,.5),Vector2(.5,-.5),Vector2(-.5,-.5)]:
+		var near := level(p+step,height,cache)
+		if near-base<.07:
+			most = maxf(most,near)
+	return most
 
 # 집 벽에 붙은 칸은 보행 지도가 비어 있다. 가장 가까운 길의 높이를 벽 밑까지 잇는다.
 func level(p: Vector2,height: Callable,cache: Dictionary) -> float:

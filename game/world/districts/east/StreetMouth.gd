@@ -94,10 +94,11 @@ func build(world: Dictionary,village: Node3D,height: Callable) -> void:
 	grain = village.surface_texture("Concrete048")
 	timber = village.surface_texture("Wood098")
 	load_type()
+	scans = MOUTH_SCANS
 	marks = HareMarks.new(297)
 	marks.name = "MouthMarks"
 	# 상점가 포장은 땅보다 1.4 cm 높다. 그대로 두면 얼룩이 판석에 묻혀 잘린다.
-	marks.ground = func(flat: Vector2) -> float: return level(flat,height,{})+.010
+	marks.ground = func(flat: Vector2) -> float: return crown(flat,height,{})+.010
 	add_child(marks)
 	for house: Dictionary in world.houses:
 		if house.id=="B2491":
@@ -174,10 +175,9 @@ func guide(height: Callable) -> void:
 		var turn := Basis(Vector3(dir.x,0,dir.y),Vector3.UP,Vector3(-dir.y,0,dir.x))
 		for i in count:
 			var flat := a+dir*(.15+i*.3)
-			var y: float = height.call(flat)
-			if not is_finite(y):
+			if not is_finite(height.call(flat)):
 				continue
-			var at := Vector3(flat.x,y+.016,flat.y)
+			var at := Vector3(flat.x,crown(flat,height,{})+.016,flat.y)
 			piece(at,Vector3(.292,.012,.292),YELLOW if i%5 else "cb9b24",turn)
 			for k in 4:
 				piece(at+turn.z*(-.108+k*.072)+Vector3.UP*.008,Vector3(.27,.008,.028),"e2b437",turn)
@@ -408,7 +408,7 @@ func exchange(house: Dictionary) -> void:
 		var low := 2.44 if front else 2.92
 		var high_rail := 3.98
 		var near := .16
-		var far := .40
+		var far := .52
 		var rise := 5.46
 		pipe([Vector3(-.10,low,near),Vector3(w+.10,low,near)],.017,WHITE,"steel",8)
 		pipe([Vector3(-.10,high_rail,far),Vector3(w+.10,high_rail,far)],.020,WHITE,"steel",8)
