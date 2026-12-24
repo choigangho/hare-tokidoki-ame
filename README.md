@@ -44,14 +44,14 @@
 <table>
 <tr>
 <td width="50%"><img src="docs/readme/slope.jpg" alt="돌담과 대숲 사이로 난 가파른 고갯길"></td>
-<td width="50%"><img src="docs/readme/arcade.jpg" alt="유리 지붕을 덮은 상점가 안"></td>
+<td width="50%"><img src="docs/readme/arcade.webp" alt="유리 지붕을 덮은 상점가의 낮과 밤"></td>
 </tr>
 <tr>
 <td align="center">신사 옆 고갯길</td>
-<td align="center">상점가 안쪽. 가게는 모두 지어냈다</td>
+<td align="center">상점가의 낮과 밤. 가게는 모두 지어냈다</td>
 </tr>
 <tr>
-<td><img src="docs/readme/mouth.jpg" alt="둥근 유리 지붕 아래로 볕이 드는 상점가 입구"></td>
+<td><img src="docs/readme/mouth.jpg" alt="둥근 유리 지붕이 길게 이어지는 상점가 입구"></td>
 <td><img src="docs/readme/room.jpg" alt="나무 진열장에 중고 카메라가 놓인 가게 안"></td>
 </tr>
 <tr>
@@ -292,7 +292,7 @@
 | 앞 장면을 섞어 가장자리를 다듬는다 | 나뭇잎이 뭉개졌다 | 뺌 |
 | 빛이 벽에 튀는 것까지 바로바로 셈한다 | 골목 그늘이 새까매졌다 | 뺌 |
 
-1ms는 1,000분의 1초다. 맥북(M2, 메모리 8GB)에서 쟀다. 이 페이지의 새 그림은 대부분 그래픽카드가 없는 서버에서 그렸다.
+1ms는 1,000분의 1초다. 맥북(M2, 메모리 8GB)에서 쟀다. 이 페이지의 새 그림은 그래픽카드가 없는 서버와 윈도우 PC(RTX 3050)에서 나눠 그렸다.
 
 ## 사람 하나, AI 둘
 
