@@ -218,7 +218,9 @@ def pipes(r):
             for k in range(n): z = a+(b-a)*(k+.5)/n; q = c+(d-c)*(k+.5)/n+y; r.box('metal',.03,q-rad-.012,z,.075,rad*2+.024,.025,IRON,.003,'x')
         for i in range(1,len(PARTS)): a,_,c,_ = PARTS[i]; r.lathe('metal',x,c+y-rad*1.4,a,[(.001,0),(rad*1.45,.004),(rad*1.45,rad*2.7),(.001,rad*2.8)],'5c4a3e' if rad>.03 else '7a7c74',10)
     # 도랑으로 물을 빼는 짧은 관
-    z = PARTS[2][0]+.55; y = PARTS[2][2]; r.tube('iron',[(W+.03,y+.42,z),(W-.055,y+.415,z),(W-.078,y+.405,z),(W-.088,y+.382,z),(W-.09,y+.33,z)],.026,'6e4733',12); r.tube('iron',[(W-.09,y+.345,z),(W-.09,y+.33,z)],.031,'6e4733',12)
+    z = PARTS[2][0]+.55; y = PARTS[2][2]; a,b = np.array([W+.03,y+.425,z]),np.array([W-.165,y+.395,z]); n = (b-a)/np.linalg.norm(b-a)
+    # 돌 틈을 모르타르로 메우고 꽂은 관. 끝은 비어 있어 속이 검다
+    r.tube('slab',[a+n*.03,a+n*.078,a+n*.092],[.050,.044,.029],'4d4a42',14); r.tube('metal',[a,b],.027,'5b554c',18); r.tube('metal',[b-n*.012,b+n*.002],.0305,'544c43',18); r.disc('felt',b+n*.0025,n,.0235,'0e0d0c',18)
 
 
 def green(r):
