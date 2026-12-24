@@ -49,6 +49,7 @@ func build() -> bool:
 		var relief := gray_map("relief.bin","RF12",456)
 		if relief:
 			channel.set_shader_parameter("relief",relief)
+		channel.set_shader_parameter("ways",HareSwell.table())
 		plane.material = channel
 		water.name = "Sea"
 		water.mesh = plane

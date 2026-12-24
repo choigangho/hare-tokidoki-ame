@@ -31,6 +31,8 @@ func build_house(village: Node3D,house: Transform3D) -> void:
 func pebbled() -> ShaderMaterial:
 	var shader := Shader.new()
 	shader.code = """shader_type spatial;
+global uniform float wx_day;
+global uniform float wx_lamp;
 varying vec3 ag_paint;
 void vertex() { ag_paint = CUSTOM0.rgb; }
 float ag_dot(vec2 c) { return fract(sin(dot(c,vec2(127.1,311.7)))*43758.5453); }
@@ -54,6 +56,8 @@ void fragment() {
 	NORMAL_MAP_DEPTH = 1.;
 	ROUGHNESS = mix(.42,.24,show);
 	SPECULAR = .5;
+	// 밤에는 문 위 고정창으로 현관 불빛이 새어 나온다.
+	EMISSION = col*vec3(1.,.60,.30)*3.*step(2.,UV2.y)*wx_lamp*(1.-wx_day);
 }"""
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
@@ -96,6 +100,7 @@ func porch() -> void:
 	for x: float in [30.06,30.32]:
 		solid("plain",x,2.46,DOOR+.20,.24,.085,.10,"a08648",.014)
 	solid("bare",30.19,2.46,DOOR+.19,.06,.10,.10,"4c473d",.004)
+	HareLamps.porch(self,wall*Transform3D(Basis.IDENTITY,Vector3(30.19,2.46,DOOR+.20)),Vector3(.48,.085,.10))
 	pipe([Vector3(28.84,2.62,DOOR+.17),Vector3(SIDE-.04,2.70,DOOR+.17),Vector3(SIDE-.04,2.70,WING+.05),Vector3(TURN,2.64,WING+.05)],.020,"77746a","plain",8)
 	# 홈통: 처마에서 꺾여 기둥 옆으로 내려오고 이음매에 붉은 띠가 남아 있다.
 	pipe([Vector3(28.70,2.78,.34),Vector3(28.70,2.60,.06),Vector3(28.72,2.42,-.22),Vector3(28.72,-.2,-.22)],.036,"352d27","plain",12,.05)

@@ -21,7 +21,7 @@ const DAY := {
 	"stars":0.,"night":Color(0,0,0),"town_glow":Color(0,0,0),"moon":0.,
 	"mist":0.,"mist_tint":Color(.80,.84,.86),"earth":Color(.30,.265,.215),
 	# 낮은 곳에 깔린 안개(shaders/Contact.gdshader), 창 불빛, 밝은 데의 번짐
-	"haze":0.,"haze_tint":Color("c6d6e2"),"haze_most":.6,"haze_reach":38.,"beams":1.,"lamp":0.,"bloom":.5,"bloom_from":1.05,
+	"haze":0.,"haze_tint":Color("c6d6e2"),"haze_most":.6,"haze_dusk":0.,"haze_reach":38.,"beams":1.,"lamp":0.,"bloom":.5,"bloom_from":1.05,
 	# 천창의 밝기, 윤나는 바닥에 비친 하늘, 둘의 빛깔, 가게 안의 불, 발자국에 젖은 바닥
 	"roof":.98,"pane":1.25,"pane_tint":Color("f1f4ee"),"shop":.55,"tracked":0.,"lit_glow":.25,
 	# 구름이 두꺼워 햇빛의 그늘이 사라지는 몫, 시각에 따라 비구름이 어두워지는 빛깔
@@ -62,11 +62,15 @@ const RAINY := [2,5,6]
 const RAIN_TINT := Color(.77,.80,.83)
 const CURTAIN_TINT := Color(.70,.75,.79)
 # 번개가 치는 날씨와 사이 시간(초). 태풍은 비구름 띠가 지날 때만 드물게 친다.
-const BOLTS := {5:[16.,48.],6:[70.,170.]}
+const BOLTS := {5:[16.,48.],6:[35.,90.]}
 # 셰이더에 그대로 넘기는 값
 const PAINT := ["low_sun","low_light","sun_tint","sun_disc","overcast","gloom","relief","rift","rift_tint","scud","scud_tint","shred","cover","tall","cloud_sun","cloud_shade","veil_tint","stars","night","town_glow","moon","mist","mist_tint","earth"]
 
 var town: Node3D
+# CloudField.gdshaderinc 의 cloud_origin
+const CLOUD_ORIGIN := Vector2(.60,.05)
+# 뭉게구름이 해를 다 가렸을 때 줄어드는 볕의 몫
+const CLOUD_BLOCK := .88
 var index := 0
 ## 0~24. 음수면 하늘 번호에 딸린 시각을 그대로 쓴다.
 var hour := -1.
@@ -83,6 +87,8 @@ var bolts := not ("--no-lightning" in OS.get_cmdline_user_args())
 var next_bolt := 20.
 var bolt := -1.
 var bolt_power := 0.
+# 하늘의 구름 그림을 줄인 것. 보는 사람과 해 사이를 구름이 얼마나 가리는지 읽는다.
+var clouds: Image
 
 func build(target: Node3D) -> void:
 	town = target
@@ -92,6 +98,11 @@ func build(target: Node3D) -> void:
 		var table := Image.load_from_file(ProjectSettings.globalize_path("res://assets/sky/air.png"))
 		mat.set_shader_parameter("air_table",ImageTexture.create_from_image(table))
 		mat.set_shader_parameter("billows",billows())
+	if town.contact_material:
+		var picture: Texture2D = town.contact_material.get_shader_parameter("summer_clouds")
+		clouds = picture.get_image()
+		clouds.clear_mipmaps()
+		clouds.resize(96,96,Image.INTERPOLATE_TRILINEAR)
 	var given := HareWeather.option("--hour")
 	if given:
 		hour = float(given)
@@ -140,6 +151,28 @@ static func billows() -> ImageTexture3D:
 	out.create(Image.FORMAT_L8,64,64,64,true,all)
 	return out
 
+## 그 자리와 해 사이를 구름이 가린 몫(0~1). CloudField 의 cloud_at, Contact 의 shade_cloud 와 같은 식이다.
+func passing(at: Vector3) -> float:
+	if not clouds or state.moon>.5:
+		return 0.
+	var ray := toward(state.up,state.way)
+	var hit: Vector2 = (Vector2(at.x,at.z)+Vector2(ray.x,ray.z)*(365.-at.y)/(.12+maxf(0.,ray.y)))/HareWeather.CLOUD_M+CLOUD_ORIGIN-town.weather.cloud
+	var size := clouds.get_width()
+	var spot: Vector2 = hit*size-Vector2(.5,.5)
+	var cell := Vector2i(spot.floor())
+	var part: Vector2 = spot-spot.floor()
+	var tone := func(x: int,y: int) -> float:
+		return clouds.get_pixel(posmod(cell.x+x,size),posmod(cell.y+y,size)).r
+	var thick := lerpf(lerpf(tone.call(0,0),tone.call(1,0),part.x),lerpf(tone.call(0,1),tone.call(1,1),part.x),part.y)
+	return smoothstep(.466,.686,thick+state.cover)*(1.-state.overcast)
+
+# 구름이 해를 가리면 볕만 약해지고 하늘빛은 남는다. 눈앞과 다르게 가려진 먼 곳은 Contact 가 막을 덧씌운다.
+func shade_sun() -> void:
+	var here := passing(town.camera.global_position)
+	town.sunlight.light_energy = state.power*(1.-CLOUD_BLOCK*here)
+	if town.contact_material:
+		town.contact_material.set_shader_parameter("here_shade",here)
+
 ## 하늘을 바꾼다. now 면 한 번에 바꾼다.
 func turn(next: int,now := false) -> void:
 	now = now or state.is_empty() or town.preview or next==index
@@ -161,6 +194,7 @@ func _process(delta: float) -> void:
 	if day_minutes>0. and hour>=0.:
 		hour = fposmod(hour+delta*24./(day_minutes*60.),24.)
 	storm(delta)
+	shade_sun()
 	clock += delta
 	if step<1.:
 		step = minf(1.,step+delta/SPAN)
@@ -196,12 +230,19 @@ static func dimmed(tint: Color,part: float) -> Color:
 	return (tint.srgb_to_linear()*part).linear_to_srgb()
 
 static func flicker(t: float) -> float:
-	return .6*exp(-t*16.)+(exp(-(t-.34)*7.) if t>.34 else 0.)
+	return .7*exp(-t*11.)+(exp(-(t-.34)*5.5) if t>.34 else 0.)
 
 func flash(bright: float) -> void:
 	var env: Environment = town.camera.environment
 	(env.sky.sky_material as ShaderMaterial).set_shader_parameter("bolt",bright)
-	env.ambient_light_energy = state.sky_power*(1.+.55*bright)
+	env.ambient_light_energy = state.sky_power*(1.+3.2*bright)
+	# 빗줄기의 장막과 안개도 함께 환해져야 그 뒤에 묻히지 않는다. 밤에는 눈이 어둠에 익어 더 크게 느껴진다.
+	var film: ShaderMaterial = town.contact_material
+	if film and town.fresh_look:
+		var lit := 1.+2.4*bright
+		var day := clampf(state.roof/.35,.06,1.)
+		film.set_shader_parameter("haze_tint",dimmed(state.haze_tint,lit))
+		film.set_shader_parameter("curtain_tint",dimmed(CURTAIN_TINT,day*lit))
 
 ## 어두워 불을 켜는 시각에는 실내도 밤이나 새벽의 빛을 쓴다.
 func indoors() -> int:
@@ -255,7 +296,10 @@ func row(i: int) -> Dictionary:
 			# 보통 비까지는 멀리 있는 초록이 보이고, 세찬 비에서만 뿌옇게 막힌다.
 			var thick := pour*smoothstep(.3,.7,pour)
 			out.haze = lerpf(.26,.92,thick)
-			out.haze_tint = (out.haze_tint as Color).lerp(Color("b2b8ba"),thick)
+			# 센 비의 안개는 지평선 쪽 비구름과 같은 빛깔이다. gloom 과 rift_tint 는 선형 값이다.
+			var low: Color = (out.gloom as Color).lerp(out.rift_tint,.6*out.rift)
+			out.haze_tint = (out.haze_tint as Color).lerp((low*.92).linear_to_srgb(),thick)
+			out.haze_dusk = .42*thick
 			out.haze_most = lerpf(.6,.9,thick)
 			out.haze_reach = lerpf(42.,20.,thick)
 	if not town.fresh_look:
@@ -334,7 +378,6 @@ func apply() -> void:
 	var sun: DirectionalLight3D = town.sunlight
 	sun.rotation_degrees = Vector3(-s.up,180.-s.way,0)
 	sun.light_color = s.sun
-	sun.light_energy = s.power
 	town.set_few_shadows(s.overcast>.6 and not town.fine_detail)
 	town.bounce.rotation_degrees = Vector3(68,360.-s.way,0)
 	town.bounce.light_color = s.back
@@ -373,7 +416,10 @@ func apply() -> void:
 	if town.sunbeams:
 		town.sunbeams.follow(s,toward(s.up,s.way),s.power/(HareLook.AIR[0][3] if town.fresh_look else 1.))
 	var film: ShaderMaterial = town.contact_material
+	shade_sun()
 	if film:
+		film.set_shader_parameter("cloud_cover",s.cover)
+		film.set_shader_parameter("cloud_part",(1.-s.overcast)*(0. if s.moon>.5 else 1.))
 		film.set_shader_parameter("sun_ray",toward(s.up,s.way))
 		film.set_shader_parameter("sun_strength",clampf((s.power/(HareLook.AIR[0][3] if town.fresh_look else 1.)-.6)*.55,0.,1.))
 		film.set_shader_parameter("wide_shade",0. if HareLook.deep and town.fresh_look else s.shade)
@@ -381,6 +427,7 @@ func apply() -> void:
 		film.set_shader_parameter("haze_tint",s.haze_tint)
 		film.set_shader_parameter("haze_most",s.haze_most)
 		film.set_shader_parameter("haze_reach",s.haze_reach)
+		film.set_shader_parameter("haze_dusk",s.haze_dusk)
 		film.set_shader_parameter("beams",moods.haze and town.fresh_look!=null and s.beams>.5)
 	RenderingServer.global_shader_parameter_set("wx_day",clampf(s.roof/.98,0.,1.) if town.fresh_look else 1.)
 	if not town.fresh_look:
@@ -400,6 +447,8 @@ func apply() -> void:
 	if film:
 		film.set_shader_parameter("curtain_tint",dimmed(CURTAIN_TINT,day))
 	env.tonemap_exposure = s.exposure*town.fresh_look.used_to
+	if bolt>=0.:
+		flash(bolt_power*flicker(bolt))
 	var bright: float = s.lamp if moods.lamps else 0.
 	if absf(bright-lamp)>.01:
 		lamp = bright

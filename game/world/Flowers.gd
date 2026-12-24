@@ -58,6 +58,8 @@ static func shape(kind: String,look: int,step: int) -> ArrayMesh:
 			coat = ShaderMaterial.new()
 			coat.shader = preload("res://shaders/Flower.gdshader")
 		maker.tool.set_material(coat)
+		# 똑같은 꼭짓점을 나눠 써 그래픽 메모리를 아낀다.
+		maker.tool.index()
 		made[ticket] = maker.tool.commit()
 	return made[ticket]
 
