@@ -240,6 +240,14 @@ func terrace_stones() -> void:
 		face.backing()
 		face.fill(.46,[],.008,.045)
 		face_up(face,"BackTerraceStones")
+		if HareScans.ready(["granite"]):
+			# 돌 하나하나의 색은 그대로 두고 결만 스캔한 화강석으로 바꾼다. 어두운 스캔을 원래 결의 밝기로 올린다.
+			var grit := HareScans.skin("granite",.7)
+			grit.albedo_color = Color(1.33,1.36,1.36)
+			grit.vertex_color_use_as_albedo = true
+			grit.vertex_color_is_srgb = true
+			grit.normal_scale = 1.4
+			(get_child(-1) as MeshInstance3D).material_override = grit
 
 # 이층집 서쪽 박공. 흰 가로 널과 층 사이의 기와 눈썹지붕. x는 북쪽 끝에서 남쪽으로
 func white_gable() -> void:
@@ -318,7 +326,9 @@ func thicket() -> void:
 		var p := (BANK_LINE[k] as Vector2).lerp(BANK_LINE[k+1],t).lerp((BANK_BACK[k] as Vector2).lerp(BANK_BACK[k+1],t),q[1])
 		var center := Vector3(p.x,q[2],-p.y)
 		var extent: Vector3 = q[3]
-		clumps.append(Transform3D(Basis.from_scale(extent*(.42 if scanned else .60)),center))
+		# 스캔한 철쭉은 잎 사이가 트여 어두운 속이 비치므로 속을 넣지 않는다.
+		if not (scanned and q[4]==1):
+			clumps.append(Transform3D(Basis.from_scale(extent*(.42 if scanned else .60)),center))
 		if scanned:
 			leafy(center,extent,(BANK_LINE[k] as Vector2).lerp(BANK_LINE[k+1],t).x+.05,q[4])
 			continue
