@@ -6,7 +6,8 @@ const SHELF := .235
 const FACE := .135
 
 # nodes는 [바닥 자리(Vector3, y는 0), 바깥 방향, 돌 윗변, 턱 윗변]이다. 진행 방향의 오른쪽이 골목이다.
-static func build(parent: Node3D,nodes: Array,gain:=1.) -> void:
+# worn는 골재가 드러나고 검은 지의류가 낀 동쪽 골목의 잿빛 벽이다. 윗변에 얇은 갓돌 턱이 붙는다.
+static func build(parent: Node3D,nodes: Array,gain:=1.,worn:=0.) -> void:
 	var points := refine(nodes)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -30,12 +31,23 @@ static func build(parent: Node3D,nodes: Array,gain:=1.) -> void:
 			Vector2(FACE+.012,seam+.095+lump*.02),Vector2(FACE,seam+.13)]
 		for j in 4:
 			section.append(Vector2(FACE+noise.get_noise_2d(along*2.,j*7.+20.)*.006,lerpf(seam+.13,top-.03,(j+1)/4.)))
-		section.append(Vector2(FACE-.018-chip,top-chip*.5))
+		if worn>0.:
+			section[-1] = Vector2(FACE,top-.062)
+			section.append(Vector2(FACE+.024,top-.058))
+			section.append(Vector2(FACE+.026-chip*.3,top-.014))
+			section.append(Vector2(FACE+.008-chip,top-chip*.4))
+		else:
+			section.append(Vector2(FACE-.018-chip,top-chip*.5))
 		section.append(Vector2(-.13,top+.006))
 		section.append(Vector2(-.14,top-.25))
 		var ring := []
-		for q: Vector2 in section:
-			ring.append([Vector3(foot.x,q.y,foot.z)+out*q.x,Vector2(along,q.y+maxf(0.,FACE-.03-q.x)),clampf((top-q.y)/maxf(top-seam,.1),0.,1.),q.y<seam+.11])
+		# 무늬가 선반에서 늘어지지 않게 단면을 따라 잰다.
+		var run := section[0].y as float
+		for j in section.size():
+			var q: Vector2 = section[j]
+			if j>0:
+				run += q.distance_to(section[j-1])
+			ring.append([Vector3(foot.x,q.y,foot.z)+out*q.x,Vector2(along,run),clampf((top-q.y)/maxf(top-seam,.1),0.,1.),q.y<seam+.11])
 		profiles.append(ring)
 	for i in profiles.size()-1:
 		var a: Array = profiles[i]
@@ -53,6 +65,7 @@ static func build(parent: Node3D,nodes: Array,gain:=1.) -> void:
 	node.mesh = st.commit()
 	node.material_override = skin()
 	(node.material_override as ShaderMaterial).set_shader_parameter("gain",gain)
+	(node.material_override as ShaderMaterial).set_shader_parameter("worn",worn)
 	parent.add_child(node)
 
 # 길이 12 cm마다 나누고 누적 거리를 붙인다.
@@ -76,6 +89,7 @@ static func skin() -> ShaderMaterial:
 	var shader := Shader.new()
 	shader.code = """shader_type spatial;
 uniform float gain = 1.;
+uniform float worn = 0.;
 uniform sampler2D grit : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D relief : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 varying float aw_up;
@@ -115,6 +129,13 @@ void fragment() {
 	// 볕과 비를 바로 받는 윗면은 밝고 이끼가 드문드문하다.
 	float aw_lid = smoothstep(.6,.95,aw_up);
 	col = mix(col,mix(vec3(.185,.178,.160),vec3(.055,.062,.032),smoothstep(.55,.9,aw_patch)*.75)*mix(1.,aw_sand,.4),aw_lid*.85);
+	// 비에 씻겨 드러난 잔골재와 점점이 앉은 검은 지의류
+	float aw_near = clamp(1.5-max(fwidth(UV.x),fwidth(UV.y))*70.,0.,1.);
+	float aw_grain = mix(.5,aw_noise(UV*95.)*.55+aw_noise(UV*41.+3.)*.45,aw_near);
+	float aw_spot = smoothstep(.50,.66,aw_noise(UV*23.+11.)*.45+aw_noise(UV*9.+5.)*.30+aw_broad*.25)*(1.-.6*aw_lid);
+	vec3 aw_grey = vec3(dot(col,vec3(.35,.45,.20)))*vec3(.985,1.,.985);
+	aw_grey = mix(aw_grey,vec3(.034,.036,.034),aw_spot*.55)*mix(.52,1.50,aw_grain);
+	col = mix(col,aw_grey,worn);
 	col *= gain;
 	ALBEDO = OUTPUT_IS_SRGB ? pow(col,vec3(1./2.2)) : col;
 	NORMAL_MAP = texture(relief,UV/.34).rgb;

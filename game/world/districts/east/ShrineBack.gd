@@ -315,29 +315,34 @@ func thicket() -> void:
 	var cores: Array[Transform3D] = []
 	# 옹벽 선을 따라 잰 자리, 안쪽 깊이, 가운데 높이, 크기, 종류
 	for q: Array in [[.25,.66,27.95,Vector3(.85,.95,.75),"evergreen"],[.85,.80,28.35,Vector3(.95,1.35,.90),"evergreen"],[1.30,.72,27.85,Vector3(.70,.80,.70),"evergreen"],
-		[3.75,.80,28.40,Vector3(.95,1.50,.90),"evergreen"],[4.35,.76,28.45,Vector3(1.05,1.60,.95),"evergreen"],[4.15,.27,27.42,Vector3(.62,.52,.64),"round"]]:
+		[3.75,.80,28.40,Vector3(.95,1.50,.90),"evergreen"],[4.35,.76,28.45,Vector3(1.05,1.60,.95),"evergreen"],[4.15,0.,27.40,Vector3(.60,.52,.66),"round"]]:
 		var k := int(q[0])
 		var t: float = q[0]-k
 		var p := (BANK_LINE[k] as Vector2).lerp(BANK_LINE[k+1],t).lerp((BANK_BACK[k] as Vector2).lerp(BANK_BACK[k+1],t),q[1])
 		var center := Vector3(p.x,q[2],-p.y)
 		var extent: Vector3 = q[3]
-		if q[4]!="round":
+		var trimmed: bool = q[4]=="round"
+		if trimmed:
+			center.x += .30
+		else:
 			cores.append(Transform3D(Basis.from_scale(extent*.45),center))
 		var edge := (BANK_LINE[k] as Vector2).lerp(BANK_LINE[k+1],t).x+.05
-		var count := int((extent.x*extent.y+extent.y*extent.z+extent.z*extent.x)*(110. if q[4]=="round" else 78.))
+		var count := int((extent.x*extent.y+extent.y*extent.z+extent.z*extent.x)*(210. if trimmed else 78.))
 		for i in count:
 			# 고르게 퍼지는 나선 자리
-			var y := 1.-1.6*(i+.5)/count
+			var y := 1.-(1.9 if trimmed else 1.6)*(i+.5)/count
 			var turn := i*2.39996+center.z
 			var out := Vector3(cos(turn)*sqrt(1.-y*y),y,sin(turn)*sqrt(1.-y*y))
 			var rag := 1.+.10*sin(out.x*6.+center.z*3.)+.08*sin(out.z*8.+out.y*5.)
-			var at := center+out*extent*(1. if q[4]=="round" else rag)*dice.randf_range(.55,.80)
-			at.x = maxf(at.x,edge+.10-minf(out.x*.32,0.))
-			if at.y<27.0:
+			var at := center+out*extent*(dice.randf_range(.72,.80) if trimmed else rag*dice.randf_range(.55,.80))
+			# 둥근 떨기만 사진처럼 옹벽 끝에 걸친다. 길로는 한 뼘 남짓만 나온다.
+			if not trimmed:
+				at.x = maxf(at.x,edge+.10-minf(out.x*.32,0.))
+			if at.y<(26.95 if trimmed else 27.0):
 				continue
-			var up := (out+Vector3(0,.35,0)).normalized()
+			var up := (out+Vector3(0,0. if trimmed else .35,0)).normalized()
 			var side := up.cross(Vector3.FORWARD if absf(up.z)<.9 else Vector3.RIGHT).normalized()
-			plants[q[4]].append(Transform3D((Basis(side,up,side.cross(up))*Basis(Vector3.UP,dice.randf()*TAU)).scaled_local(Vector3.ONE*dice.randf_range(.75,1.1)*(.62 if q[4]=="round" else 1.)),at))
+			plants[q[4]].append(Transform3D((Basis(side,up,side.cross(up))*Basis(Vector3.UP,dice.randf()*TAU)).scaled_local(Vector3.ONE*dice.randf_range(.75,1.1)*(.46 if trimmed else 1.)),at))
 	# 마른 대는 안쪽에 빽빽하고, 산 조릿대는 그 사이와 남쪽 끝에서 길 쪽으로 숙인다.
 	for item: Array in [["dry",150,1.45,3.75,.48,.95],["sasa",80,1.2,3.0,.50,.95],["sasa",14,3.0,4.4,.30,.6]]:
 		for i in item[1]:

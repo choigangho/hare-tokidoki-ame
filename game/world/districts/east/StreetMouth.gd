@@ -29,6 +29,7 @@ func column(tubes: Dictionary,foot: Vector3,high: float,out: Vector3) -> void:
 		pipe([Vector3(x,-.1,0),Vector3(x,high,0)],.055,GREEN,"steel",14)
 	# 빗물관은 처마 홈통에서 꺾여 내려와 밑동 옆에서 끝난다.
 	pipe([Vector3(.0,high-.06,.30),Vector3(.0,high-.42,.105),Vector3(.0,.42,.105),Vector3(.0,.30,.16)],.043,"2f5a49","steel",12)
+	HareWeatherSound.spout(self,wall*Vector3(.0,.2,.2))
 	for y: float in [1.35,3.0,4.6]:
 		if y<high-.6:
 			pipe([Vector3(.0,y-.05,.105),Vector3(.0,y+.05,.105)],.050,"3a6453","steel",12)
