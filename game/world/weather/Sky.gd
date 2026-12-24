@@ -380,8 +380,10 @@ func apply() -> void:
 		film.set_shader_parameter("haze_most",s.haze_most)
 		film.set_shader_parameter("haze_reach",s.haze_reach)
 		film.set_shader_parameter("beams",moods.haze and town.fresh_look!=null and s.beams>.5)
+	RenderingServer.global_shader_parameter_set("wx_day",clampf(s.roof/.98,0.,1.) if town.fresh_look else 1.)
 	if not town.fresh_look:
 		lamp = -1.
+		RenderingServer.global_shader_parameter_set("wx_lamp",0.)
 		return
 	# 하늘이 달라지는 동안에는 둘레를 비추는 반사도 몇 번 새로 찍는다.
 	if step>=1. or absf(step-flashed)>.12:
@@ -400,3 +402,4 @@ func apply() -> void:
 	if absf(bright-lamp)>.01:
 		lamp = bright
 		town.fresh_look.air.light_windows(bright)
+		RenderingServer.global_shader_parameter_set("wx_lamp",bright)
