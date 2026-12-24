@@ -138,6 +138,7 @@ func wire(a: Vector3,b: Vector3,sag: float,width := .018) -> void:
 		for side: float in [-1.,1.]:
 			cables.set_normal(way)
 			cables.set_uv(Vector2(side,width))
+			cables.set_uv2(Vector2(4.*sag*t*(1.-t),0.))
 			cables.add_vertex(p)
 		if i>0:
 			for k: int in [-2,-1,0,0,-1,1]:

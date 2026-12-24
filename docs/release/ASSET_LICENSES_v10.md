@@ -10,7 +10,7 @@
 **2026-12-11 새로 생긴 위험(맨 위)**
 - 🔴 **목소리(일레븐랩스)가 무료 플랜으로 뽑힘 = 상업 이용 불가.** 시오리·세키네 음성·감탄사·흐느낌(`/mnt/project-files/audio/voice/`)이 전부 해당. 출시 판에 넣으려면 유료 플랜에서 **다시 뽑거나** 결제 후 상업 이용 권리가 이미 뽑은 것에도 적용되는지 일레븐랩스 약관으로 확인해야 함(미해결, 사용자 결정 대기). 그 전엔 출시용 빌드에 음성 파일을 넣지 않음. 5-1절.
 - 🟡 **네코코야 이동 동작(BOOTH)**: 상업 게임 OK이나 「제3자가 동작 파일을 보통 방법으로 꺼낼 수 없게」 해야 함(Godot `.pck` 는 도구로 풀림 → 출시 때 pck 암호화 등 검토) + 크레딧에 상품명·서클명·BOOTH 링크. 무료판/유료판 중 어느 것인지 기록 없음. 5-3절.
-- 🟡 **Mixamo 동작(PR 35, 미머지)**: 상업 게임 OK, 단 동작 파일 자체를 소재로 재배포 금지 → 저장소가 공개되면 `game10/anim/mixamo/*.fbx` 는 올리지 않기. 5-2절.
+- 🟡 **Mixamo 동작**: 상업 게임 OK, 단 동작 파일 자체의 재배포 금지 → 원본 FBX와 변환본을 2026-12-24 저장소에서 뺌. 옛 커밋에는 남아 있음. 5-2절.
 - 🟡 **Sonniss 원본 파일**이 프로젝트 공유 폴더에 있음(`audio/foley_src/sonniss/`). 게임에 넣는 건 OK, **원본 그대로의 재배포는 금지** → 저장소·공개 링크에 올리지 말 것. 3-5절.
 - 🟡 **시오리(VRoid) 모델·VRM 라이선스 칸**: 상업 게임 사용 조건을 VRoid 약관·VRM 메타 칸에서 한 번 확인 못 함. 5-5절.
 
@@ -31,7 +31,7 @@
 | 소리 — Freesound/Kenney/Ali_6868 | CC0 | 없음 | 예 — 3절(손동작·방공호 묶음은 가지 `wtznh0`, 69종 전부 CC0) |
 | 소리 — Sonniss GDC 묶음 | Sonniss 약관(상업 OK, 원본 재배포 금지) | 없음 | 가지 — 3-5절 |
 | 목소리 — 일레븐랩스(무료 플랜) | 🔴 **상업 불가** | — | 5-1절, 출시 전 결제·재생성 |
-| 동작 — Mixamo | Adobe 약관 | 없음 | 가지 `shiori-vroid` — 5-2절 |
+| 동작 — Mixamo | Adobe 약관(파일 재배포 금지) | 없음 | 아니오. 로컬에만 둠 — 5-2절 |
 | 동작 — 네코코야 이동 세트 | 서클 약관(상업 OK, 추출 불가 조건) | 상품명·서클명·링크 | 시도 중 — 5-3절 |
 | 동작 — Quaternius UAL | CC0 | 없음 | 가지 — 5-4절 |
 | 시오리 모델 — VRoid | VRoid 약관 | 🟡 | 가지 — 5-5절 |
@@ -77,6 +77,33 @@ Asphalt_Road, Concrete_Block_Wall, Concrete_Floor, Concrete_Wall, Corrugated_Met
 
 `assets/textures/cc0/`: Bricks113A, Concrete034, Concrete048, CorrugatedSteel005, Ground037, Metal064, Plaster001, RoofingTiles013A, Wood098, WoodSiding009(10벌 저장소에 있음, 나머지는 `tools/style/fetch_cc0.py` 로 받던 것).
 전부 CC0(https://docs.ambientcg.com/license/). game10 코드가 `textures/cc0` 를 읽지 않으므로 출시 판 크레딧에는 불필요. 쓰게 되면 이 표에 올림.
+
+### 2-5. 본편이 쓰는 메가스캔 (2026-12-24)
+
+약관 전문을 팹 페이지(https://www.fab.com/eula, 2024-10-01 판)에서 읽고 확인한 것이다. 법률 자문은 아니다.
+
+- 다른 엔진에서 써도 되고, 게임에 넣어 팔아도 된다. 크레딧 의무는 없다.
+- 원본만 따로 나누는 것은 안 된다. 함께 만드는 사람끼리는 비공개로 나눌 수 있고, 필요가 끝나면 그 사람은 지워야 한다(5조).
+- 🟡 게임을 받은 사람이 재질과 모형을 꺼내 쓰지 못하게 막아야 한다(4조 c). 고도의 `.pck`는 도구로 풀리므로 **출시 전에 암호화 등 방법을 정한다.** 네코코야 동작과 같은 숙제다.
+- GPL·LGPL·CC BY-SA처럼 같은 조건을 요구하는 자료와 한데 섞지 않는다(6조 a).
+- `NoAI` 표시가 붙은 것은 생성 AI 학습에 쓰지 않는다(6조 b vii).
+- 게임 화면을 찍은 그림과 영상은 자유롭게 올려도 된다(4조 b).
+
+| 게임 이름 | 받은 묶음 | 라이선스 |
+|---|---|---|
+| granite | Stone Surface | Fab 표준 |
+| leaf_litter | Moist Fallen Leaves | Fab 표준 |
+| forest_moss, forest_floor | Forest Moss, Mossy Forest Floor | Fab 표준 |
+| concrete_wall, concrete_floor | Plastered Concrete Wall, Concrete Floor | Fab 표준 |
+| cracked_plaster, cracked_asphalt | Cracked Wall Plaster, Cracked Asphalt | Fab 표준 |
+| fern_lady, fern_beech, fern_old | Lady Fern, Beech Fern, Fern | Fab 표준 |
+| ivy, bilberry, elder, dead_shrub | English Ivy, Bilberry, Elderberry, Dead Shrubs | Fab 표준 |
+| curb_weeds, weeds, wild_grass | Curbside Weeds, Weeds, Wild Grass | Fab 표준 |
+| boulder, rocks | Japanese Mossy Boulder, Mossy Rocks | Fab 표준 |
+| mud_rocks | Brown Mud Rocks(Poly Haven) | CC0 |
+
+🟡 라이선스 칸은 2절의 기록과 팹 기본 조건을 따른 것이다. 묶음마다 팹 페이지의 라이선스 칸을 하나씩 연 것은 아니므로 출시 전에 라이브러리에서 한 번 대조한다.
+변환한 파일은 `game/assets/fab/scans/`(깃 제외)와 비공개 공유 폴더에만 둔다. 쓰는 법은 [메가스캔 재질과 식물](../world/SCANS.md)에 있다.
 
 ## 3. 소리
 
@@ -135,7 +162,7 @@ Asphalt_Road, Concrete_Block_Wall, Concrete_Floor, Concrete_Wall, Corrugated_Met
 
 ### 3-5. Sonniss GDC Game Audio Bundle 🟡(원본 재배포 금지)
 
-공식 미러 ftpmirror.your.org/pub/misc/sonniss20xx 에서 받음. 약관: 상업 게임 사용 가능·표기 불필요·**원본 파일을 그대로 다시 올리거나 나눠 주기 금지**(게임에 가공해 넣는 건 됨). 원본은 `/mnt/project-files/audio/foley_src/sonniss/`(공유 폴더, 저장소 아님 — 공개하지 말 것). 받은 팩(원본 파일 이름에서 읽음, 2026-12-11):
+공식 미러 ftpmirror.your.org/pub/misc/sonniss20xx 에서 받음. 약관: 상업 게임 사용 가능·표기 불필요·**다듬은 것도 소리 파일로는 공개·배포 금지**(약관 2.0, 2026-08-27 시행, https://sonniss.com/gdc-bundle-license . 완성한 게임에 넣어 배포하는 건 됨). 2026-12-24 공개 저장소의 `town10`에서 뺌. 원본은 `/mnt/project-files/audio/foley_src/sonniss/`(공유 폴더, 저장소 아님 — 공개하지 말 것). 받은 팩(원본 파일 이름에서 읽음, 2026-12-11):
 
 2496SoundEffects Hollywood Cameras · 3maze (Books & Magazines, Box Abuse II, Buttons and Switches, Doors Locks and Drawers) · Alexander Ahura Locks & Keys · Antisample Shakes and Rattles · Articulated Sounds Essential Kitchen · Bart Kamski Clicks & Switches · CB Sounddesign Infographic SFX · Double Trouble Audio (Junk and Debris, Punchy Cardboard) · Effectsworks COINAGE · Eiravaein Sound (Grit, Latchlocker, Parched) · George Karagioules The Source Collection · Hear and Now Sound Tape Tape Tape · Olivier Girardot Underground Atmospheres · PMSFX Point and Shoot FUJI Cam · Sergey Eybog Automatic Umbrellas · SmartSoundFX Mavic Travel Filmmaker · SoundBits (Open & Close 2, Rummage, Unsettling Creaks and Squeaks) · SoundHolder Bunkers · SoundHolder Cameras · Sound Ex Machina SCRATCHES · Soundholder Old Cameras 192kHz · Soundrangers Hydrology · Soundreorganized Everyday Actions · Sounds Hunter Paper Sound Effects · The Soundcatcher Paperlife · West Wolf WATER · aXLsound Lamps.
 
@@ -166,10 +193,10 @@ Pretendard 는 Reserved Font Name 이 있어 **글꼴을 수정해서 같은 이
 - 수노(Suno): 유료 계정 있음. 방공호 시도(Extend)는 탈락해 게임에 안 들어감. 쓰게 되면 곡마다 유료 기간 중 생성인지 기록.
 - 스팀 AI 공개(CREDITS_v10.md 4절)에 「AI 합성 음성」 줄이 있는지 대조 필요 🟡(문구는 이미지 생성 AI 없음·코드 절차 생성 중심이라 음성 줄이 빠졌을 수 있음).
 
-### 5-2. Mixamo 동작 🟡 (가지 `shiori-vroid`, PR 35 미머지)
+### 5-2. Mixamo 동작 🟡 (저장소에 없음, 로컬 전용)
 
-- `game10/anim/mixamo/`: BreathIdle·F_Idle·F_StandIdle·F_Walk·F_WalkStart·F_WalkStop·LookAround(`.fbx`), 본 대응 `mixamo_bonemap.tres`.
-- Adobe Mixamo: 게임·상업 프로젝트에 로열티 없이 사용 가능(Adobe 계정 필요), 단 **동작·캐릭터 파일 자체의 재판매·재배포는 불가**로 알고 있음 → 게임에 넣어 파는 건 OK, 저장소를 공개하면 FBX 는 올리지 말 것. 약관 원문 대조는 안 함(확인 필요: https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html).
+- 자리 `game/modules/story/anim/mixamo/`(`.gitignore`): BreathIdle·F_Idle·F_StandIdle·F_Walk·F_WalkStart·F_WalkStop·LookAround(`.fbx`)와 변환본 `moves.res`. 있으면 `MoveLibrary` 가 `ual.res` 위에 얹고, 없으면 CC0 인 UAL 걸음·서기를 씀. 본 대응 `mixamo_bonemap.tres` 는 직접 만든 표라 저장소에 둠.
+- Adobe Mixamo: 게임·상업 프로젝트에 로열티 없이 사용 가능(Adobe 계정 필요), 단 **동작·캐릭터 파일 자체의 재판매·재배포는 불가**로 알고 있음 → 게임에 넣어 파는 건 OK, 공개 저장소에는 FBX 도, 동작을 꺼낼 수 있는 변환본도 올리지 말 것. 약관 원문 대조는 안 함(확인 필요: https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html).
 - 사용자 평(12-10): 서양식 과장 걸음 → 네코코야로 바꾸는 중. 최종에 안 쓰면 이 줄과 FBX 삭제.
 
 ### 5-3. 네코코야 「ロコモーション詰め合わせ」(BOOTH) 🟡 (시도 중, 저장소엔 아직 없음)

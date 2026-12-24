@@ -12,6 +12,8 @@ var contact_map: Vector4
 var signed_margin := false
 var surfaces: Dictionary = {}
 var cell_count := 0
+# 한 번 읽은 나무. 심는 곳마다 다시 읽으면 잎 그림과 모양이 그만큼 겹쳐 올라간다.
+var species_lods: Dictionary = {}
 var local_folder := ""
 
 func build() -> bool:
@@ -45,7 +47,9 @@ func build() -> bool:
 		if relief:
 			channel.set_shader_parameter("relief",relief)
 		plane.material = channel
+		water.name = "Sea"
 		water.mesh = plane
+		water.layers = HareCover.SEA
 		water.position = Vector3(175,0.25,400)
 		water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(water)
@@ -271,6 +275,9 @@ func plant_groups(trees: Array) -> void:
 		# 학교 뒤 담 위의 울타리는 PassProps.gd의 동백이 대신한다.
 		if species=="shrub" and p.x>239.9 and p.x<241.1 and p.z<-179.2 and p.z>-185.6:
 			continue
+		# 신사 뒤 숲(Grove.gd)이 새로 심는 자리
+		if HareGrove.covers(Vector2(p.x,p.z)) and HareGrove.ready():
+			continue
 		if species=="kusu":
 			camphors.append(p)
 		# F6 윗계단 양옆 감나무의 가지가 보행 높이를 침범하지 않도록 옮긴다.
@@ -368,12 +375,11 @@ func plant_groups(trees: Array) -> void:
 				turn = -2.23
 				extent *= Vector3(.78,1.32,.78)
 		batches[key].append(Transform3D(Basis(Vector3.UP,turn).scaled(extent),p))
-	var cache: Dictionary = {}
 	for key: String in batches:
 		var species := key.get_slice("_",0)
-		if not cache.has(species):
-			cache[species] = tree_lods(species)
-		var variants: Array = cache[species]
+		if not species_lods.has(species):
+			species_lods[species] = tree_lods(species)
+		var variants: Array = species_lods[species]
 		for level in range(variants.size()):
 			var group := MultiMesh.new()
 			group.transform_format = MultiMesh.TRANSFORM_3D

@@ -11,7 +11,7 @@ const PLASTER_WHITE := "2#c9c7be"
 const GUTTER := "4a3c34"
 var gear: HareStreetProps
 
-func build_row(village: Node3D) -> void:
+func build_row(village: Node3D,height: Callable) -> void:
 	grain = village.surface_texture("Concrete048")
 	timber = village.surface_texture("Wood098")
 	gear = HareStreetProps.new()
@@ -19,10 +19,6 @@ func build_row(village: Node3D) -> void:
 	add_child(gear)
 	frame(ROW_AT,ROW_X)
 	floors()
-	grey_back()
-	orange_house()
-	blue_fence()
-	white_shed()
 	brown_end()
 	row_odds()
 	close("AlleyRow_")
@@ -30,6 +26,10 @@ func build_row(village: Node3D) -> void:
 	brown.name = "AlleyBrown"
 	add_child(brown)
 	brown.build_house(village,wall)
+	var east := preload("res://world/districts/east/AlleyEast.gd").new()
+	east.name = "AlleyEast"
+	add_child(east)
+	east.build_east(village,height)
 	var shed := preload("res://world/districts/east/AlleyShed.gd").new()
 	shed.name = "AlleyShed"
 	add_child(shed)
@@ -66,40 +66,9 @@ func pipe_at(points: Array,r: float,tint: String) -> void:
 func rod(a: Vector3,c: Vector3,r: float) -> void:
 	gear.pipe([wall*a,wall*c],r,"b9bdbf",false)
 
-# 골목 집 창가와 문가의 살림. 이름은 지어냈다.
+# 갈색 집의 문패. 이름은 지어냈다.
 func row_odds() -> void:
 	var odds := HareHouseOdds.new(wall)
-	odds.frost(3.36,4.54,19.0,19.71,.108,2,3)
-	odds.frost(22.58,23.52,19.19,19.71,-.088,2,5)
-	odds.frost(25.39,26.11,19.19,19.71,-.088,1,8)
-	# 주황 집의 미닫이: 젖빛 유리 아래쪽과 안쪽 커튼
-	for i in 2:
-		var x := 15.31+i*.88
-		odds.frost(x-.38,x+.38,18.60,19.82,.098,1,14+i,"e2ddd0")
-		odds.box(Vector3(x,18.30,.098),Vector3(.76,.44,.004),"8b8f8c")
-		for k in 6:
-			odds.box(Vector3(x,18.13+k*.07,.102),Vector3(.74,.012,.006),"a5a9a5")
-	odds.rod(Vector3(15.66,18.95,.115),Vector3(15.66,19.10,.115),.012,.012,"d2d4cf",6)
-	odds.plate(Vector3(16.80,19.28,.062))
-	block_name("浜 岡",Vector3(16.80,19.28,.075),.055)
-	# 붉은 문: 테를 두른 판, 편지 구멍, 도어 렌즈
-	for item: Array in [[19.16,.72],[18.22,.40]]:
-		for y: float in [-.5,.5]:
-			odds.box(Vector3(24.12,item[0]+item[1]*y,-.072),Vector3(.60,.018,.012),"923a38")
-		for x: float in [-.30,.30]:
-			odds.box(Vector3(24.12+x,item[0],-.072),Vector3(.018,item[1],.012),"923a38")
-	odds.rod(Vector3(24.12,19.22,-.075),Vector3(24.12,19.22,-.060),.014,.012,"3a2a28",10)
-	odds.box(Vector3(24.12,18.545,-.058),Vector3(.24,.026,.008),"6b5428")
-	odds.box(Vector3(24.40,19.06,-.072),Vector3(.09,.06,.004),"e9e4d2")
-	odds.box(Vector3(24.40,19.075,-.069),Vector3(.075,.018,.003),"c2463a")
-	odds.plate(Vector3(24.72,19.22,-.115),Vector2(.24,.10),"d9d4c6")
-	block_name("三 枝",Vector3(24.72,19.22,-.10),.060)
-	hang("intercom",24.72,18.72,-.12)
-	hang("mailbox_old",25.10,18.42,-.12)
-	# 회색 널벽 집의 알루미늄 문과 갈색 집의 벽
-	odds.door_metal(Vector3(8.42,17.95,.140),.94,-1.)
-	hang("intercom",9.12,19.12,.08)
-	hang("mailbox",9.42,18.88,.08,"9a4a38")
 	odds.plate(Vector3(31.42,19.32,-.094))
 	block_name("小 鳥",Vector3(31.42,19.32,-.081),.052)
 	odds.done("AlleyOdds")
@@ -117,18 +86,14 @@ func west_odds() -> void:
 func block_name(words: String,at: Vector3,metres: float) -> void:
 	letter(words.replace(" ","\n") if metres<.056 else words,wall*at,metres*1.25,"33291f",atan2(wall.basis.z.x,wall.basis.z.z),24.)
 
-# 집터 바닥과 집 앞 시멘트 바닥
+# 집터 바닥. 앞쪽 시멘트 띠와 골목 바닥은 AlleyEast.gd에서 깐다.
 func floors() -> void:
-	prism([at(.3,-.05),at(10.9,-.05),at(10.9,-5.0),at(.3,-5.0)],14.0,17.93,"s#6b6860")
-	prism([at(10.9,.0),at(18.1,.0),at(18.1,-9.5),at(10.9,-9.5)],12.6,17.93,"s#6b6860")
-	prism([at(18.1,-.35),at(26.4,-.35),at(26.6,-11.0),at(18.1,-11.0)],12.6,17.62,"s#77736a")
+	prism([at(.0,-.03),at(15.05,-.03),at(15.05,-9.5),at(.0,-9.5)],12.6,17.86,"s#6b6860")
+	prism([at(15.05,-.45),at(26.6,-.24),at(26.6,-11.0),at(15.05,-11.0)],12.6,17.72,"s#77736a")
 	# 헐어 낸 집터의 뒤쪽 바닥
-	prism([at(9.4,-4.8),at(18.2,-4.8),at(18.2,-12.6),at(9.4,-12.6)],12.4,17.0,"s#6b6860")
+	prism([at(8.1,-9.4),at(18.2,-9.4),at(18.2,-12.6),at(8.1,-12.6)],12.4,17.0,"s#6b6860")
 	prism([at(18.,-10.),at(26.8,-10.),at(26.8,-12.9),at(18.,-12.9)],12.4,16.9,"s#77736a")
 	prism([at(26.4,-.2),at(33.6,-.55),at(33.6,-13.4),at(26.4,-13.4)],12.4,17.2,"s#6b6860")
-	for i in 8:
-		var x := 18.4+i
-		b(x,17.62-.03*i,.05,1.0,.30,.95,["s#7f7b71","s#77736a"][i%2])
 
 # 경사가 한쪽인 기와지붕. 골목 쪽 처마에서 뒤로 올라간다.
 func shed_roof(x0: float,x1: float,front: float,back: float,eave: float,peak: float,tint: String,rib: String,pitch := .27) -> void:
@@ -147,187 +112,6 @@ func ridge_roof(x0: float,x1: float,front: float,back: float,eave: float,peak: f
 	shed_roof(x0,x1,front,mid,eave,peak,tint,rib)
 	shed_roof(x0,x1,back,mid,eave,peak,tint,rib)
 	b((x0+x1)*.5,peak+.09,mid,x1-x0+.05,.18,.24,"33373a")
-
-# 회색 널벽 집의 골목 쪽. 낮은 처마 밑에 창과 문, 개수대가 붙어 있다.
-func grey_back() -> void:
-	const EAVE := 20.35
-	b(5.1,(18.85+EAVE)*.5,.02,9.6,EAVE-18.85,.10,BOARD)
-	b(5.1,18.25,.03,9.6,1.25,.12,"2#a5a59f")
-	prism([at(.3,0.),at(9.9,0.),at(9.9,-4.2),at(.3,-4.2)],17.5,EAVE,BOARD)
-	ridge_roof(-.1,11.0,.62,-4.8,EAVE+.02,21.75,TILE,"4a4f53")
-	for x: float in [.35,10.0]:
-		prism([at(x-.05,-.1),at(x+.05,-.1),at(x+.05,-4.1),at(x-.05,-4.1)],EAVE,20.75,BOARD)
-	b(5.4,EAVE-.05,.60,11.2,.14,.12,GUTTER)
-	b(5.4,EAVE-.12,.30,11.0,.04,.60,"8f8b80")
-	# 튀어나온 창틀. 유리에 비닐을 댔다.
-	b(6.55,19.15,.16,2.1,1.10,.24,"9b9e9a")
-	pane(5.55,7.55,18.68,19.66,.28,2)
-	b(6.05,19.17,.325,.86,.86,.01,"b9c0c2")
-	b(7.05,19.17,.325,.86,.86,.01,"aab2b6")
-	b(7.72,19.15,.24,.10,1.12,.34,"7a4128")
-	b(6.55,18.56,.30,2.2,.05,.36,"c7c8c3")
-	# 창살을 댄 작은 창과 개수대
-	pane(3.3,4.6,18.95,19.75,.09,2)
-	for i in 9:
-		b(3.35+i*.15,19.35,.19,.02,.86,.02,"b5b2a6")
-	b(3.9,18.35,.42,1.5,.16,.60,"s#8a867b")
-	for x: float in [3.35,4.45]:
-		b(x,18.08,.42,.18,.40,.5,"s#77736a")
-	b(4.2,18.55,.42,.30,.24,.30,"3f8fb5")
-	b(3.6,18.52,.40,.24,.20,.24,"b7c94a")
-	pipe_at([Vector3(4.75,19.0,.10),Vector3(4.75,18.3,.10),Vector3(5.3,18.15,.16),Vector3(6.3,18.02,.18)],.04,"c9bd97")
-	# 알루미늄 문
-	b(8.42,18.95,.09,.94,2.02,.05,"a9aca8")
-	b(8.42,19.35,.125,.70,1.02,.02,"b7b59c")
-	b(8.42,18.35,.125,.70,.62,.02,"8f9490")
-	b(8.10,18.92,.16,.10,.05,.06,"d5d6d2")
-	hang("vent_round",2.4,19.9,.08)
-	hang("ac_slat",1.6,18.0,.30)
-	# 문 옆 움푹한 칸
-	b(10.4,19.2,-.75,1.1,2.5,.06,"w#6f6e69")
-	b(9.93,19.2,-.35,.06,2.5,.85,"w#6f6e69")
-	b(10.35,19.75,-.71,.24,.18,.03,"3a3833")
-	b(10.25,18.45,-.45,.42,1.0,.45,"8a4a2c")
-	tube(tubes,wall*Vector3(10.85,19.15,-.02),.075,2.6,"a7adb2")
-
-# 아래층은 둥근 까치발과 타일 기둥, 위층은 주황 골벽과 초록 난간
-func orange_house() -> void:
-	const CEIL := 20.42
-	# 위층
-	prism([at(11.0,0.),at(17.95,0.),at(17.95,-7.2),at(11.0,-7.2)],CEIL,23.35,ORANGE)
-	b(14.5,21.9,.03,6.95,2.9,.08,ORANGE_PLAIN)
-	ridge_roof(10.6,18.35,.7,-7.9,23.35,25.05,TILE,"4a4f53")
-	for x: float in [11.04,17.91]:
-		for i in 10:
-			var z := -.36-i*.72
-			var high := 1.62*(1.-absf(z+3.6)/3.6)
-			b(x,23.35+high*.5,z,.08,high,.74,ORANGE)
-	pane(12.7,15.3,20.75,22.7,.08,3)
-	pane(16.2,17.2,21.4,22.4,.08,2)
-	# 처마 위의 난간. 이불(GymBalcony.gd)이 걸리는 자리다.
-	b(13.98,20.32,.46,3.75,.10,.98,"6f7f78")
-	for y: float in [20.72,21.42]:
-		bar(Vector3(12.15,y,.91),Vector3(15.81,y,.91),.035,"3f7d68")
-	for i in 19:
-		b(12.15+i*.2033,20.9,.91,.02,1.05,.02,"3f7d68")
-	for side: float in [12.15,15.81]:
-		bar(Vector3(side,21.42,.0),Vector3(side,21.42,.91),.035,"3f7d68")
-		bar(Vector3(side,20.4,.88),Vector3(side,22.75,.88),.05,"8b9a94")
-	piece(wall*Vector3(13.98,22.85,.55),Vector3(4.1,.03,1.35),"6#5f8f7b",wall.basis*Basis(Vector3.RIGHT,.16))
-	# 아래층 천장과 물받이
-	b(14.5,CEIL-.06,.18,7.1,.12,1.0,"8f9290")
-	b(14.5,CEIL-.02,.70,7.2,.16,.14,GUTTER)
-	for x: float in [11.08,18.0]:
-		b(x,CEIL-.10,.70,.20,.34,.20,"5a4940")
-	pipe_at([Vector3(11.08,20.2,.70),Vector3(11.1,19.95,.45),Vector3(11.12,19.8,.16),Vector3(11.12,17.98,.16)],.045,"6a574c")
-	pipe_at([Vector3(18.0,20.2,.70),Vector3(18.02,19.75,.40),Vector3(18.05,19.55,.14),Vector3(18.05,17.8,.14)],.05,"b5ad96")
-	# 뒤로 물린 벽과 나무 미닫이 현관
-	b(12.75,19.15,-.42,3.3,2.5,.10,PLASTER_WHITE)
-	b(12.6,19.02,-.34,2.6,2.16,.08,"5c3b22")
-	for i in 4:
-		var x := 11.64+i*.64
-		b(x,18.75,-.29,.56,1.50,.02,["6b6a5c","7d7a69"][i%2])
-		b(x,19.78,-.29,.56,.40,.02,"77786c")
-		b(x+.31,19.02,-.27,.05,2.1,.05,"a5692f")
-	for y: float in [18.05,18.55,19.54,20.02]:
-		b(12.6,y,-.27,2.6,.05,.05,"a5692f")
-	b(14.02,19.0,-.30,.22,.42,.12,"7b1f22")
-	b(12.7,17.98,-.05,3.2,.10,.75,"s#8f8b80")
-	# 까치발: 네모 기둥에서 처마로 휘어 나간다.
-	for x: float in [11.25,14.42]:
-		b(x,18.45,.02,.26,1.15,.40,"5#23252a")
-		b(x,19.45,.02,.26,.95,.38,PLASTER_WHITE)
-		for k in 7:
-			var t := (k+.5)/7.
-			b(x,19.80+t*.58,.02+.24*t*t,.26,.10,.38+.50*t*t,PLASTER_WHITE)
-	hang("meter_box",14.72,19.62,.02)
-	hang("meter_dial",14.72,19.05,.02)
-	b(14.72,19.2,-.03,.42,2.4,.08,"b9b7ad")
-	pipe_at([Vector3(14.55,20.3,.05),Vector3(14.55,17.95,.05)],.025,"b9b7ad")
-	# 알루미늄 미닫이와 그 옆 흰 벽, 초록 타일 허리벽
-	b(16.45,19.15,-.02,3.1,2.5,.10,PLASTER_WHITE)
-	b(15.75,18.93,.05,1.86,1.98,.05,"a3a6a3")
-	b(15.75,20.08,.052,1.86,.38,.05,"5a5650")
-	for i in 2:
-		b(15.31+i*.88,18.95,.085,.80,1.82,.02,"4a4f55")
-		b(15.31+i*.88,18.55,.10,.80,.04,.02,"b5b8b5")
-	for x: float in [14.84,15.75,16.66]:
-		b(x,18.93,.095,.05,1.96,.04,"b5b8b5")
-	b(15.75,20.33,.13,.44,.09,.12,"d9cf9d")
-	b(16.86,19.55,.06,.10,.17,.05,"b9beba")
-	b(17.38,18.38,.05,1.18,.92,.06,"5#4d5a4c")
-	for i in 5:
-		for row in 4:
-			if (i*3+row*5)%4<2:
-				b(16.95+i*.235+(.1 if row%2 else 0.),18.04+row*.22,.085,.21,.19,.01,["7d8a7b","39453a","9aa595"][(i+row)%3])
-	pane(16.93,17.88,18.90,19.62,.05,2)
-	b(17.18,19.28,.09,.42,.60,.01,"c9c3d2")
-	b(17.2,18.98,.10,.36,.12,.01,"8a6a48")
-	pipe_at([Vector3(11.4,20.22,.10),Vector3(14.6,20.17,.10),Vector3(17.9,20.13,.10)],.035,"d0c9b4")
-	hang("meter_box",17.98,19.35,.03)
-	# 옆면 아래는 푸른 골함석
-	prism([at(17.9,.02),at(18.02,.02),at(18.02,-7.2),at(17.9,-7.2)],14.0,CEIL,BLUE_TIN)
-	b(17.99,22.1,-3.4,.06,.75,.85,"d5d6d2")
-	b(18.02,22.1,-3.4,.05,.62,.70,PANE)
-	b(18.05,22.62,-3.4,.32,.05,1.15,"6d4a35")
-
-# 골함석 담과 그 안쪽의 푸른 박공 헛간
-func blue_fence() -> void:
-	b(20.95,18.75,-.88,2.75,2.35,.05,BLUE_TIN)
-	b(18.8,18.65,-.92,1.15,2.1,.05,"6#66737f")
-	b(19.47,18.6,-.80,.10,2.1,.10,"6b4a34")
-	b(20.2,19.93,-.86,4.3,.05,.09,"59646f")
-	for i in 14:
-		var z := -2.1
-		var x := 18.15+i*.30
-		var high := 20.15+.95*(1.-absf(x-20.2)/2.2)
-		b(x,(17.5+high)*.5,z,.31,high-17.5,.05,"6#77858f")
-	shed_roof(18.1,20.2,-2.05,-6.5,20.6,20.6,"6#7f8b93","6f7b83",.4)
-	b(20.2,17.72,-.62,4.2,.18,.30,"6d5a42")
-
-# 흰 널벽 별채: 함석지붕, 창살 창 둘, 붉은 문
-func white_shed() -> void:
-	const EAVE := 19.95
-	b(24.3,18.75,-.18,3.8,EAVE-17.5,.10,"w#a2a199")
-	prism([at(22.4,-.2),at(26.2,-.2),at(26.2,-4.6),at(22.4,-4.6)],14.0,EAVE,"w#9d9c95")
-	shed_roof(22.1,26.5,.35,-2.2,EAVE+.02,21.15,"6#7c736b","6b625b",.12)
-	shed_roof(22.1,26.5,-5.0,-2.2,EAVE+.02,21.15,"6#7c736b","6b625b",.12)
-	b(24.3,21.2,-2.2,3.6,.10,.30,"5a3a2c")
-	b(24.3,EAVE-.06,.36,4.5,.12,.07,"3f322b")
-	for x: float in [22.48,26.18]:
-		prism([at(x-.05,-.4),at(x+.05,-.4),at(x+.05,-4.4),at(x-.05,-4.4)],EAVE,20.5,"w#9d9c95")
-	for item: Array in [[23.05,1.0],[25.75,.78]]:
-		b(item[0],19.45,-.11,item[1],.58,.04,"2e2b27")
-		for i in 9:
-			b(item[0]-item[1]*.5+item[1]*(i+.5)/9.,19.42,-.04,.035,.74,.035,"5b4632")
-		for y: float in [19.12,19.70]:
-			b(item[0],y,-.05,item[1]+.12,.05,.05,"5b4632")
-	b(24.12,18.68,-.11,.86,2.02,.05,"481a1b")
-	b(24.12,18.68,-.085,.76,1.92,.02,"552022")
-	b(24.12,18.55,-.07,.30,.09,.02,"b59a55")
-	b(24.12,17.92,-.07,.46,.22,.02,"3f2323")
-	b(23.80,18.62,-.05,.07,.07,.07,"c9c6ba")
-	hang("meter_gas",22.75,17.75,-.12)
-	hang("heater",23.36,18.05,-.12)
-	pipe_at([Vector3(22.42,19.9,.0),Vector3(22.42,17.7,.0)],.04,"9fa3a2")
-	hang("meter_box",24.98,19.12,-.12)
-	b(24.72,18.95,-.12,.20,.11,.02,"a4622c")
-	hang("vent_hood",25.25,19.72,-.12)
-	# 창과 처마 밑의 물때, 벽 밑에 튄 흙
-	var marks := HareMarks.new(126)
-	marks.name = "WhiteShedMarks"
-	add_child(marks)
-	var out := wall.basis.z
-	var rim := PackedVector3Array()
-	var foot := PackedVector3Array()
-	for i in 8:
-		rim.append(wall*Vector3(lerpf(22.5,26.1,i/7.),19.88,-.115))
-		foot.append(wall*Vector3(lerpf(22.5,26.1,i/7.),17.62,-.115))
-	marks.strip("cap",rim,out,.8,1.)
-	marks.strip("foot",foot,out,.65,1.2)
-	for item: Array in [[22.75,19.08,.5,1.2],[23.35,19.08,.45,1.],[25.55,19.08,.45,1.3],[25.95,19.08,.4,1.1]]:
-		marks.put("drip",wall*Vector3(item[0],item[1],-.115),out,Vector2(item[2],item[3]),1.)
-	marks.finish()
 
 # 널빤지 담과 자전거, 골목보다 낮은 터에 선 갈색 2층집
 func brown_end() -> void:
@@ -506,20 +290,19 @@ func tall_palm(foot: Vector3) -> void:
 func gallery() -> void:
 	frame(Vector3(246.3,0,-159.5),Vector3(.9651,0,-.2619))
 	const DECK := 22.55
-	b(15.0,DECK,.95,28.6,.18,1.7,"2#b9a98a")
-	b(15.0,DECK-.02,1.78,28.6,.34,.12,"2#c4b492")
-	for i in 11:
+	b(13.6,DECK,.95,25.8,.18,1.7,"2#b9a98a")
+	b(13.6,DECK-.02,1.78,25.8,.34,.12,"2#c4b492")
+	for i in 10:
 		var x := 1.4+i*2.75
 		piece(wall*Vector3(x,DECK-.38,.85),Vector3(.26,.42,1.6),"2#a5946f",wall.basis*Basis(Vector3.RIGHT,.16))
 		b(x,(18.4+DECK)*.5,.12,.42,DECK-18.4,.24,"2#c2bba8")
-		if i<10:
-			if i%3==1:
-				hang("ac_round",x+1.2,18.86,.45)
+		if i<9 and i%3==1:
+			hang("ac_round",x+1.2,18.86,.45)
 	for h: float in [.55,1.05]:
-		bar(Vector3(.8,DECK+.1+h,1.78),Vector3(29.2,DECK+.1+h,1.78),.035,"4f4a44")
-	for i in 143:
+		bar(Vector3(.8,DECK+.1+h,1.78),Vector3(26.4,DECK+.1+h,1.78),.035,"4f4a44")
+	for i in 129:
 		b(.8+i*.2,DECK+.65,1.78,.016,1.05,.016,"4f4a44")
-	prism([at(.4,.0),at(29.0,.0),at(29.0,1.9),at(.4,1.9)],16.6,18.86,"s#7b776d")
+	prism([at(.4,.0),at(29.3,.0),at(29.3,1.9),at(.4,1.9)],16.6,18.86,"s#7b776d")
 	prism([Vector2(243.4,157.),Vector2(243.5,155.2),Vector2(243.9,154.3),Vector2(244.6,153.95),Vector2(250.1,156.1),Vector2(254.5,158.1),Vector2(258.9,160.8),Vector2(262.,161.6),Vector2(262.,163.9),Vector2(246.2,159.6)],14.0,19.2,"s#7f7868")
 
 # 옹벽 안쪽 모서리의 전봇대

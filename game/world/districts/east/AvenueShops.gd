@@ -308,23 +308,13 @@ func line_pole(at: Vector2,height: Callable) -> void:
 	along = along.normalized()
 	var across := along.cross(Vector3.UP)
 	var turn := Basis(across,Vector3.UP,across.cross(Vector3.UP))
-	var masts := {}
-	tube(masts,foot+Vector3.UP*5.9,.165,11.8,"8f8b80")
-	for h: float in [2.4,5.2,6.6,8.0]:
-		tube(masts,foot+Vector3.UP*h,.178,.06,"6f6c64")
-	for side: float in [-.42,.42]:
-		tube(masts,foot+across*side+along*.05+Vector3.UP*8.55,.21,.72,"a5a59d")
-		tube(masts,foot+across*side+along*.05+Vector3.UP*8.95,.14,.10,"7d7d76")
-	finish_tubes(masts,16)
-	piece(foot+Vector3.UP*8.16,Vector3(1.4,.08,.10),"74746d",turn)
-	for h: float in [10.4,11.2]:
-		piece(foot+Vector3.UP*h,Vector3(1.9,.08,.09),"74746d",turn)
-		for x: float in [-.82,-.42,.42,.82]:
-			piece(foot+across*x+Vector3.UP*(h+.10),Vector3(.06,.14,.06),"d8d5ca",turn)
+	var post := HareStreetProps.new()
+	post.name = "CornerPole"
+	add_child(post)
+	post.put("avenue_wire_pole",Transform3D(turn,foot))
+	post.finish()
 	piece(low_foot+Vector3.UP*8.9,Vector3(1.9,.08,.09),"74746d",turn)
-	for i in 9:
-		piece(foot+across*(.21 if i%2 else -.21)+Vector3.UP*(2.0+i*.42),Vector3(.14,.025,.025),"5f5e58",turn)
-	for item: Array in [[-.82,11.34,9.0,.35],[.42,11.34,9.0,.35],[.82,11.34,9.0,.35],[-.42,10.54,8.95,.42],[.1,7.4,7.1,.55],[-.1,6.9,6.6,.60]]:
+	for item: Array in [[-.90,11.92,9.0,.35],[.40,11.22,9.0,.35],[.85,11.22,9.0,.35],[-.40,9.46,8.95,.30],[.30,6.62,7.1,.45],[-.30,6.17,6.6,.50]]:
 		var from: Vector3 = foot+across*item[0]+Vector3.UP*item[1]
 		var to: Vector3 = low_foot+across*item[0]+Vector3.UP*item[2]
 		var prev := from

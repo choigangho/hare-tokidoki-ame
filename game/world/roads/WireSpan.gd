@@ -46,6 +46,39 @@ func collect(data: Array) -> void:
 		# 철길의 수직 연결선만 사각 단면, 나머지는 오각 단면이다.
 		links[edge] = chord/sin(PI/(4. if chord<.005 else 5.))
 
+# 이어진 전선 한 줄의 양 끝을 찾아, 마디마다 그 사이 직선에서 얼마나 처졌는지 잰다. 바람에 흔들리는 폭이 된다.
+func hangs(neighbors: Dictionary) -> PackedFloat32Array:
+	var deep := PackedFloat32Array()
+	deep.resize(centers.size())
+	for start: int in neighbors:
+		for first: int in neighbors[start]:
+			if onward(start,first,neighbors)>=0:
+				continue
+			# first 는 끝이다. 거기서 start 쪽으로 다른 끝까지 걸어간다.
+			var chain := [first,start]
+			while chain.size()<200:
+				var next := onward(chain[-2],chain[-1],neighbors)
+				if next<0:
+					break
+				chain.append(next)
+			var a := centers[chain[0]]
+			var b := centers[chain[-1]]
+			var flat := Vector2(b.x-a.x,b.z-a.z)
+			if flat.length()<3.:
+				continue
+			for i: int in chain:
+				var t := clampf(Vector2(centers[i].x-a.x,centers[i].z-a.z).dot(flat)/flat.length_squared(),0.,1.)
+				deep[i] = maxf(deep[i],lerpf(a.y,b.y,t)-centers[i].y)
+	return deep
+
+# from 에서 at 으로 온 줄이 곧게 이어지는 다음 마디. 없으면 -1
+func onward(from: int,at: int,neighbors: Dictionary) -> int:
+	var way := centers[from].direction_to(centers[at])
+	for other: int in neighbors[at]:
+		if other!=from and centers[at].direction_to(centers[other]).dot(way)>.82:
+			return other
+	return -1
+
 func original() -> void:
 	var neighbors := {}
 	for key: Vector2i in links:
@@ -53,11 +86,12 @@ func original() -> void:
 			if not neighbors.has(i):
 				neighbors[i] = []
 			neighbors[i].append(key.x+key.y-i)
+	var deep := hangs(neighbors)
 	for key: Vector2i in links:
 		var a := centers[key.x]
 		var b := centers[key.y]
 		var axis := a.direction_to(b)
-		segment(a,b,links[key],tangent(axis,key.x,neighbors),tangent(axis,key.y,neighbors))
+		segment(a,b,links[key],tangent(axis,key.x,neighbors),tangent(axis,key.y,neighbors),Vector2(deep[key.x],deep[key.y]))
 
 func tangent(axis: Vector3,index: int,neighbors: Dictionary) -> Vector3:
 	var result := Vector3.ZERO
@@ -68,7 +102,7 @@ func tangent(axis: Vector3,index: int,neighbors: Dictionary) -> Vector3:
 			result += d*signf(dot)
 	return result.normalized()
 
-func segment(a: Vector3,b: Vector3,width: float,start:=Vector3.ZERO,end:=Vector3.ZERO) -> void:
+func segment(a: Vector3,b: Vector3,width: float,start:=Vector3.ZERO,end:=Vector3.ZERO,hang:=Vector2.ZERO) -> void:
 	var axis := a.direction_to(b)
 	var steps := maxi(1,ceili(a.distance_to(b)/1.6))
 	for i in steps+1:
@@ -81,6 +115,7 @@ func segment(a: Vector3,b: Vector3,width: float,start:=Vector3.ZERO,end:=Vector3
 		for side: float in [-1.,1.]:
 			surface.set_normal(along)
 			surface.set_uv(Vector2(side,width))
+			surface.set_uv2(Vector2(lerpf(hang.x,hang.y,float(i)/steps),0.))
 			surface.add_vertex(at)
 		if i>0:
 			var j := vertex_count-2

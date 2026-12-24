@@ -68,6 +68,8 @@ import east_street
 # [구역 E25]
 # [구역 E35]
 import shrine_fork
+import ridge_lane
+import stone_ridge
 # [구역 E42]
 # [구역 끝]
 from shapely import contains_xy, prepare
@@ -306,6 +308,8 @@ def build_walk(read, tmp, plan, dest, additions):
     # [구역 E25]
     # [구역 E35]
     shrine_fork.paving(z,obstacles,X0,Y0,SCALE)
+    ridge_lane.paving(z,obstacles,X0,Y0,SCALE)
+    stone_ridge.paving(z,obstacles,X0,Y0,SCALE)
     # [구역 E42]
     # [구역 끝]
     rail_lane.paving(z,obstacles,X0,Y0,SCALE)
@@ -363,6 +367,9 @@ def routes(height,world,dest,stoops,stair_rails=()):
     left,right,low,high = bath_path.CUT
     height[round((low-Y0)*SCALE):round((high-Y0)*SCALE),
            round((left-X0)*SCALE):round((right-X0)*SCALE)+1] = VOID
+    # 어귀 기둥 둘레로는 길을 잡지 않는다.
+    px,py = np.meshgrid(np.arange(W)/SCALE+X0,np.arange(height.shape[0])/SCALE+Y0)
+    height[np.hypot(px-quay.MOUTH_POST[0],py-quay.MOUTH_POST[1])<.55] = VOID
     cells,links = graph(np.where(height==VOID,VOID,height.astype('f')/100))
     yy,xx = np.divmod(cells,W)
     tree = cKDTree(np.column_stack([xx/SCALE+X0,yy/SCALE+Y0]))

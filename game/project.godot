@@ -6,5 +6,26 @@ run/main_scene="res://main.tscn"
 window/size/viewport_width=1152
 window/size/viewport_height=648
 [rendering]
-renderer/rendering_method="mobile"
+renderer/rendering_method="forward_plus"
 anti_aliasing/quality/screen_space_aa=1
+[shader_globals]
+wx_wind={
+"type": "vec4",
+"value": Vector4(0.34, -0.94, 3.0, 0.55)
+}
+wx_run={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+wx_rain={
+"type": "vec4",
+"value": Vector4(0, 0, 0.6, -1.7)
+}
+wx_cloud={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+wx_wet={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}

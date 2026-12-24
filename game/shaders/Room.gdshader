@@ -11,6 +11,8 @@ uniform sampler2D map_day : filter_linear,repeat_disable;
 uniform sampler2D map_tube : filter_linear,repeat_disable;
 uniform sampler2D map_sun : filter_linear,repeat_disable;
 uniform sampler2D map_safe : filter_linear,repeat_disable;
+uniform sampler2D map_way : filter_linear,repeat_disable;
+uniform bool relit = false;        // 빛이 오는 쪽을 구운 방. 결의 기울기에 빛이 걸린다
 varying vec3 spot;
 varying vec3 facing;
 varying vec3 tint;
@@ -61,6 +63,85 @@ vec3 unpack(vec3 v,float top) {
 	return (exp2(v*LOG_SPAN)-1.)/(exp2(LOG_SPAN)-1.)*top;
 }
 
+// 체육관 코트의 선. 얇은 판을 깔면 멀리서 한 화소보다 가늘어 점선으로 끊기므로 마루에 바로 칠한다.
+// 화소가 선보다 넓으면 덮은 만큼만 섞는다. d 는 선 가운데까지 거리, px 는 화소의 폭.
+uniform vec3 court = vec3(0.);     // 가운데 x, z, 배드민턴 코트 가운데까지 거리. 0 이면 선이 없다
+
+float mark(float d,float px,float width) {
+	float h = width*.5;
+	return clamp((min(abs(d)+px*.5,h)-max(abs(d)-px*.5,-h))/px,0.,1.);
+}
+
+// 네모의 네 변
+float frame(vec2 p,vec2 px,vec2 size,float width) {
+	float a = mark(p.x-size.x,px.x,width)*step(p.y,size.y+width*.5);
+	float b = mark(p.y-size.y,px.y,width)*step(p.x,size.x+width*.5);
+	return max(a,b);
+}
+
+float ring(vec2 p,vec2 px,float radius) {
+	float far = max(length(p),1e-4);
+	return mark(far-radius,dot(abs(p)/far,px),.05);
+}
+
+vec3 painted(vec3 base,vec2 at,vec2 px,float wear) {
+	// 코트는 앞뒤와 양옆이 같아 네 쪽을 한 쪽으로 접는다
+	vec2 p = abs(at-court.xy);
+	px = max(px,vec2(1e-4));
+	// 농구
+	float white = frame(p,px,vec2(11.1,6.75),.05);
+	white = max(white,mark(p.x,px.x,.05)*step(p.y,6.75));
+	white = max(white,ring(p,px,1.8));
+	white = max(white,frame(vec2(abs(p.x-8.2),p.y),px,vec2(2.9,2.45),.05));
+	white = max(white,ring(p-vec2(5.3,0.),px,1.8)*step(p.x,5.3));
+	white = max(white,ring(p-vec2(9.9,0.),px,5.9)*step(p.x,9.386));
+	white = max(white,mark(p.y-5.88,px.y,.05)*step(9.35,p.x)*step(p.x,11.1));
+	// 배구와 배드민턴
+	float gold = max(frame(p,px,vec2(9.,4.5),.05),mark(p.x-3.,px.x,.05)*step(p.y,4.5));
+	vec2 q = vec2(abs(p.x-court.z),p.y);
+	float green = frame(q,px,vec2(3.05,6.7),.04);
+	green = max(green,mark(q.y-1.98,px.y,.04)*step(q.x,3.05));
+	green = max(green,mark(q.x,px.x,.04)*step(1.98,q.y)*step(q.y,6.7));
+	green = max(green,mark(q.x-2.59,px.x,.04)*step(q.y,6.7));
+	base = mix(base,vec3(0.791,0.761,0.658),white*wear);
+	base = mix(base,vec3(0.584,0.361,0.045),gold*wear);
+	return mix(base,vec3(0.050,0.195,0.122),green*wear);
+}
+
+// 재질마다 다른 겉의 높낮이(m). 화소보다 잔 것은 미리 옅어진다.
+float fine(vec2 p,float px,float size) {
+	float show = clamp(1.4-px/size*2.4,0.,1.);
+	return show>0. ? (noise(p/size)-.5)*size*show : 0.;
+}
+
+float bumps(vec2 uv,float px) {
+	if(kind==1 || kind==5 || kind==6 || kind==22) {
+		float g = texture(grain,uv.yx*vec2(1.6,.55)).g;
+		return g*.0010*clamp(1.5-px*260.,0.,1.);
+	}
+	if(kind==4 || kind==7 || kind==16)
+		// 칠한 문과 벽은 미장한 벽보다 매끈하다
+		return (fine(uv,px,.0055)*.10+fine(uv,px,.019)*.12+fine(uv+3.,px,.11)*.035)*(kind==7 ? .32 : .85);
+	if(kind==9 || kind==21)
+		return fine(uv*vec2(1.,3.),px,.0022)*.3+fine(uv,px,.045)*.10;
+	if(kind==10)
+		return fine(uv,px,.0034)*.22;
+	if(kind==17)
+		return fine(uv,px,.006)*.30;
+	if(kind==19 || kind==20)
+		return fine(uv,px,.012)*.030+fine(uv,px,.06)*.003;
+	if(kind==25)
+		return fine(uv,px,.034)*.20+fine(uv,px,.011)*.15;
+	if(kind==18)
+		return fine(uv,px,.05)*.05;
+	return 0.;
+}
+
+// 달아오른 정도(0~1)를 빛깔로. 검붉은색에서 주황, 노랑으로 간다
+vec3 heat(float hot) {
+	return mix(vec3(.30,.022,.002),mix(vec3(.85,.17,.018),vec3(1.35,.74,.22),smoothstep(.45,1.,hot)),smoothstep(.05,.5,hot))*hot;
+}
+
 void fragment() {
 	vec3 n = normalize(facing);
 	vec3 base = tint;
@@ -70,7 +151,9 @@ void fragment() {
 	float soft = blur;
 	float near = clamp(1.-fwidth(uv.x+uv.y)*90.,0.,1.);
 	float px = max(length(dFdx(uv)),length(dFdy(uv)));
-	if(kind==1 || kind==5 || kind==6) {
+	float rise = 0.;                 // 이음매처럼 재질을 칠하며 정한 높낮이(m)
+	vec2 tip = vec2(0.);             // 널마다 조금씩 다른 기울기
+	if(kind==1 || kind==5 || kind==6 || kind==22) {
 		// 나무. 마룻널은 폭 9cm, 길이는 널마다 다르다.
 		vec2 q = uv;
 		float tone = 1.;
@@ -80,7 +163,11 @@ void fragment() {
 			float shift = hash(vec2(row,3.))*1.82;
 			float board = floor((uv.x+shift)/1.82);
 			tone = .84+.30*hash(vec2(row,board));
+			// 낡은 마루는 널마다 바랜 정도가 다르다
+			tone *= 1.+age*1.1*(hash(vec2(row+9.,board*3.))-.5)*step(.004,age);
 			gap = max(seam(uv.y/.09,.012),seam((uv.x+shift)/1.82,.0008));
+			tip = (vec2(hash(vec2(row,board+5.)),hash(vec2(row+7.,board)))-.5)*.022;
+			rise = -.0009*gap*clamp(1.4-px*300.,0.,1.);
 			q += vec2(hash(vec2(board,row))*7.,row*.31);
 		}
 		float g = texture(grain,q.yx*vec2(1.6,.55)).g;
@@ -89,21 +176,58 @@ void fragment() {
 		shine *= .55+.6*g;
 		// 닳은 자리. 사람이 앉고 걷는 곳은 칠이 옅다.
 		float use = kind==5 ? noise(spot.xz*.9)*.6+noise(spot.xz*3.1)*.4 : noise(uv*vec2(5.,9.));
-		float worn = smoothstep(.45,.85,use)*(kind==6 ? .5 : kind==5 ? .30 : .06);
+		float worn = smoothstep(.45,.85,use)*(kind==6 || kind==22 ? .5 : kind==5 ? .30 : .06);
 		base = mix(base,vec3(dot(base,vec3(.4)))*vec3(1.25,1.12,.92),worn);
 		soft += worn*.25;
-		if(age>.004) {
+		if(kind==5 && age>.004) {
+			// 사람이 다닌 길. 칠이 닳아 옅고 매끈한 기가 없다
+			float tread = age*(.55+.45*smoothstep(.25,.70,cloud(spot.xz*vec2(5.,3.))));
+			base = mix(base,vec3(dot(base,vec3(.4,.42,.18)))*vec3(1.62,1.38,1.12),tread*.80);
+			base *= 1.-tread*.35*smoothstep(.74,.88,noise(uv*vec2(5.,240.)))*clamp(1.5-px*220.,0.,1.);
+			shine *= 1.-.65*tread;
+			soft += .15*tread;
+		}
+		if(kind==5 && court.x>0. && n.y>.9 && spot.x>0.)
+			base = painted(base,spot.xz,fwidth(spot.xz),1.-age*.55*smoothstep(.35,.75,cloud(spot.xz*vec2(9.,7.))));
+		if(kind!=5 && age>.004) {
 			// 결을 따라 긁힌 자국, 손때, 볕과 먼지에 바랜 잿빛
 			base = mix(base,vec3(dot(base,vec3(.35,.45,.2)))*vec3(1.08,1.02,.92),age*(.25+.55*cloud(uv*vec2(2.1,7.))));
 			base *= 1.-age*.45*smoothstep(.70,.86,noise(uv*vec2(7.,310.)))*clamp(1.5-px*260.,0.,1.);
 			base *= 1.-age*.50*smoothstep(.40,.80,cloud(uv*vec2(3.3,8.)+5.));
 			shine *= 1.-.6*age;
 		}
+		if(kind==22) {
+			// 계산대: 컵이 남긴 둥근 자국과 닦다 생긴 잔줄
+			for(int k=0;k<2;k++) {
+				vec2 cell = spot.xz/(k==0 ? .23 : .31)+float(k)*7.3;
+				vec2 id = floor(cell);
+				float pick = hash(id+float(k)*13.);
+				if(pick>.40) continue;
+				vec2 q = (fract(cell)-.36-.28*vec2(hash(id+3.),hash(id+9.)))*(k==0 ? .23 : .31);
+				float r = .027+.010*hash(id+21.);
+				float turn = atan(q.y,q.x);
+				float line = abs(length(q)-r);
+				float ring = (1.-smoothstep(.0006,.0024+px,line))*smoothstep(.22,.52,noise(vec2(turn*1.7+pick*40.,pick*9.)));
+				base = mix(base,pick<.22 ? base*vec3(.46,.40,.36) : base*1.45+.012,ring*.62);
+				soft += ring*.15;
+			}
+			float swirl = noise(vec2(length(fract(spot.xz*1.7)-.5)*310.,3.));
+			soft += .10*swirl*near;
+		}
 	} else if(kind==2) {
 		// 비닐 바닥. 자잘한 얼룩무늬와 이어 붙인 자리
 		float a = noise(uv*170.)-.5;
 		base *= 1.+a*.30*near+(noise(uv*2.3)-.5)*.13;
 		base *= 1.-.30*seam(uv.y/1.05+.2,.0022);
+		if(age>.004) {
+			// 신발이 오간 자리는 윤기가 죽고 검은 뒷굽 자국이 남는다
+			base *= 1.-age*.15*smoothstep(.36,.74,cloud(uv*vec2(2.1,4.3)+3.));
+			vec2 w = uv+vec2(noise(uv*2.3),noise(uv*2.3+5.))*.24;
+			float mark = max(smoothstep(.86,.93,noise(w*vec2(9.,130.)))*smoothstep(.58,.74,noise(uv*2.3+2.)),smoothstep(.87,.94,noise(w.yx*vec2(10.,115.)+9.))*smoothstep(.60,.76,noise(uv*2.7+8.)));
+			base *= 1.-age*.45*mark*clamp(1.5-px*62.,0.,1.);
+			shine *= 1.-.55*age;
+			soft += .22*age;
+		}
 	} else if(kind==3) {
 		// 벌레 먹은 무늬의 흡음 천장판 91×45cm
 		vec2 cell = uv/vec2(.91,.455);
@@ -128,7 +252,8 @@ void fragment() {
 		base *= 1.+.030*(noise(uv*vec2(26.,1.1))-.5)*clamp(1.6-px*26.,0.,1.);
 		if(kind==7) {
 			float chip = smoothstep(.80,.83,noise(uv*13.)*.7+noise(uv*47.)*.3+.10*smoothstep(.22,.0,spot.y));
-			base = mix(base,vec3(.42,.38,.31),chip*.7);
+			// 낡은 정도를 적은 벽은 상한 자리에만 칠이 벗겨진다
+			base = mix(base,age>.004 ? vec3(.60,.54,.45) : vec3(.42,.38,.31),chip*.7*(age>.004 ? smoothstep(.30,.60,age) : 1.));
 		}
 		// 바닥 가까이 때가 탄다
 		base *= 1.-.16*smoothstep(.45,.0,spot.y)*noise(uv*vec2(4.,2.));
@@ -153,7 +278,7 @@ void fragment() {
 			float c1 = cloud((uv+vec2(.0,.0035))*6.5+4.)*.80+noise((uv+vec2(.0,.0035))*61.)*.20;
 			float bare = smoothstep(edge_of-.008,edge_of+.008+px*2.,c0);
 			float lip = smoothstep(edge_of-.008,edge_of+.008+px*2.,c1);
-			base = mix(base,vec3(.40,.37,.32)*(.80+.35*noise(uv*150.)*near+.10*a),bare*.88);
+			base = mix(base,(kind==7 ? vec3(.60,.54,.45) : vec3(.40,.37,.32))*(.80+.35*noise(uv*150.)*near+.10*a),bare*.88);
 			base *= 1.-.55*clamp(bare-lip,0.,1.)*near+.30*clamp(lip-bare,0.,1.)*near;
 		}
 	} else if(kind==8) {
@@ -170,21 +295,59 @@ void fragment() {
 		float a = noise(uv*160.);
 		float b = noise(uv*95.+7.);
 		base *= 1.+near*(.30*step(.72,a)-.38*step(.74,b));
+		if(age>.004) {
+			// 구석과 모서리에 낀 검은 때, 물 흘린 얼룩
+			float film = cloud(uv*3.1+4.);
+			base *= mix(vec3(1.),vec3(.60,.56,.49),age*smoothstep(.30,.72,film));
+			base *= 1.-age*.22*smoothstep(.55,.62,cloud(uv*1.7+12.));
+			shine *= 1.-.5*age;
+			soft += .2*age;
+		}
 	} else if(kind==12) {
 		vec2 cell = uv/.098;
 		base *= .93+.13*hash(floor(cell));
 		base = mix(base,vec3(.40,.39,.36),max(seam(cell.x,.02),seam(cell.y,.02))*.8);
 	} else if(kind==13) {
 		base *= .60+.75*noise(uv*21.)*(.6+.8*noise(uv*90.));
+	} else if(kind==25) {
+		// 돌담. 알갱이와 정으로 쫀 자국, 마른 이끼 얼룩. 낡음을 적은 만큼 이끼가 돌을 넘어 이어서 덮는다
+		base *= .74+.52*cloud(uv*3.1+1.);
+		base *= 1.+.34*relief(uv*vec2(1.,1.6),px,.034)+.26*relief(uv,px,.011);
+		float grit = noise(uv*310.);
+		base *= 1.+near*(.20*step(.76,grit)-.30*step(.80,noise(uv*230.+5.)));
+		base = mix(base,vec3(.30,.31,.27),.45*smoothstep(.66,.74,cloud(uv*8.+20.)));
+		float deep = cloud(spot.zy*vec2(5.1,6.3)+2.)*.75+noise(spot.zy*38.)*.25;
+		float cover = smoothstep(.0,.11,age*1.10+(deep-.5)*1.25-.50);
+		vec3 fur = mix(vec3(.034,.050,.016),vec3(.105,.135,.038),noise(uv*150.)*.6+noise(spot.zy*9.)*.4);
+		base = mix(base,fur,cover*.92);
+		base *= 1.-.30*smoothstep(.0,.5,cover)*(1.-smoothstep(.5,1.,cover));
 	} else if(kind==14) {
 		// 지구본
-		float land = noise(uv*vec2(9.,11.))*.65+noise(uv*31.)*.35;
-		base = mix(base,mix(vec3(.55,.44,.22),vec3(.30,.40,.20),noise(uv*17.)),smoothstep(.52,.54,land));
+		vec2 w = uv+vec2(noise(uv*26.),noise(uv*26.+6.))*.018;
+		float land = noise(w*vec2(9.,11.))*.62+noise(w*27.)*.20+noise(w*71.)*.12+noise(w*180.)*.06;
+		float shore = smoothstep(.500,.506+px,land);
+		base *= 1.-.22*smoothstep(.41,.50,land)*(1.-shore);
+		base = mix(base,mix(vec3(.52,.43,.24),vec3(.33,.42,.22),smoothstep(.3,.7,noise(w*19.))),shore);
+		// 가는 해안선과 경위도
+		base *= 1.-.45*shore*(1.-smoothstep(.506,.522,land));
+		base *= 1.-.30*max(seam(uv.x/.0759,.008),seam(uv.y/.036,.014));
 	} else if(kind==15) {
 		// 실험대 상판. 긁히고 약품이 스민 검은 칠
 		float a = noise(uv*vec2(7.,5.));
 		base *= .85+.5*a*noise(uv*40.);
 		soft += .22*a;
+		if(age>.004) {
+			// 유리와 돌에 긁힌 흰 줄, 약품이 번져 뿌옇게 뜬 자리, 닳아 옅어진 가장자리
+			float show = clamp(1.5-px*240.,0.,1.);
+			vec2 w = mat2(vec2(.94,.34),vec2(-.34,.94))*uv;
+			float cut = max(smoothstep(.86,.95,noise(w*vec2(17.,460.))),smoothstep(.90,.97,noise(w.yx*vec2(14.,390.)+4.)))*show;
+			float spill = cloud(uv*3.6+9.);
+			float bloom = smoothstep(.50,.66,spill)*(.55+.45*smoothstep(.74,.60,spill));
+			base = mix(base,vec3(.115,.118,.112),age*(.55*bloom+.30*smoothstep(.45,.75,cloud(uv*9.))));
+			base = mix(base,vec3(.17,.17,.16),cut*age*.45);
+			soft += age*(.16*bloom+.10);
+			shine *= 1.-.18*age*bloom;
+		}
 	} else if(kind==16) {
 		// 벽돌 21×6cm. 한 줄씩 반 장 어긋난다.
 		float row = floor(uv.y/.07);
@@ -254,7 +417,25 @@ void fragment() {
 		float cut = smoothstep(.86,.95,noise(uv*vec2(12.,560.)))*clamp(1.5-px*300.,0.,1.);
 		base = mix(base,base*1.6+.02,cut*.6*age);
 	}
-	float day_side = 1.;
+	vec3 flat_n = n;
+	float slope = 1.;
+	if(relit) {
+		float lift = bumps(uv,px)+rise;
+		vec3 sx = dFdx(spot);
+		vec3 sy = dFdy(spot);
+		vec3 r1 = cross(sy,n);
+		float det = dot(sx,r1);
+		vec3 grad = sign(det)*(dFdx(lift)*r1+dFdy(lift)*cross(n,sx));
+		// 비스듬히 보는 먼 면에서는 기울기가 튄다
+		grad *= min(1.,.55*abs(det)/max(length(grad),1e-12));
+		n = normalize(abs(det)*n-grad);
+		vec3 way = texture(map_way,UV2).rgb*2.-1.;
+		slope = clamp(max(dot(n,way),0.)/max(dot(flat_n,way),.12),.35,1.9);
+		// 손이 닿고 먼지가 앉은 자리마다 윤기가 다르다
+		float film = cloud(uv*vec2(4.3,5.1)+spot.yz*.7);
+		soft += .06*smoothstep(.42,.75,film)*(1.-metal*.5);
+		shine *= 1.-.22*smoothstep(.45,.80,film);
+	}
 	vec4 lamp = lamps(spot);
 	vec2 at = UV2;
 	vec3 d = texture(map_day,at).rgb;
@@ -267,24 +448,56 @@ void fragment() {
 	// 옆에서 거의 모서리로 보이는 세로 면(창 옆면 따위)은 한 화소보다 가늘어 볕이 흰 점선으로 끊긴다. 그만큼 눕혀 볼 때만 볕을 뺀다.
 	float lean = abs(dot(normalize(spot-eye),n));
 	s *= mix(smoothstep(.01,.06,lean),1.,smoothstep(.3,.7,abs(n.y)));
-	vec3 light = d*day+t*tube*lamp.x+s*sun+r*safe;
+	vec3 light = (d*day+t*tube*lamp.x+r*safe)*slope+s*sun;
 	vec3 color = base*light;
 	// 한 화소보다 가는 모서리는 비침을 끈다. 켜 두면 멀리서 흰 점선으로 끊어져 보인다.
 	shine *= 1.-smoothstep(.12,.55,length(fwidth(facing)));
+	// 난간처럼 가는 나무 막대에는 등과 창이 흰 점 두어 개로만 비쳐 흠처럼 보인다
+	if(!probed && metal<.5)
+		shine *= 1.-smoothstep(16.,30.,length(fwidth(facing))/max(px,1e-5));
+	shine *= glint;
 	if(shine>.001) {
 		vec3 look = normalize(spot-eye);
-		vec3 m = n;
+		// 칠한 벽의 잔 굴곡은 비침을 흩뜨릴 뿐 반짝이는 알갱이가 되지 않는다
+		bool coat = relit && (kind==4 || kind==7 || kind==16);
+		vec3 m = coat ? normalize(mix(flat_n,n,.22)) : n;
+		if(coat)
+			soft += .10;
 		if(kind==5 || kind==2)
 			m = normalize(n+vec3(noise(spot.xz*2.7)-.5,0.,noise(spot.zx*2.7+4.)-.5)*.009);
+		if(relit && kind==5)
+			m = normalize(m+vec3(tip.x,0.,tip.y));
 		vec3 ray = reflect(look,m);
 		float edge = pow(1.-clamp(-dot(look,m),0.,1.),5.);
 		// 마루가 아니면 비스듬히 볼 때 번쩍이는 정도를 눌러 둔다. 가는 막대와 문틀 가장자리에 흰 점이 튀지 않는다.
 		if(kind!=5 && kind!=2)
-			edge = min(edge,.16);
+			edge = min(edge,probed ? .62 : .16);
+		// 거친 면은 비스듬히 봐도 거울이 되지 않는다
+		if(probed)
+			edge *= 1.-.60*smoothstep(.12,.50,soft);
 		// 어두운 틈에서는 비침도 죽는다.
 		float open = smoothstep(.0,.05,dot(d+t+s,vec3(.33))+r);
-		vec3 seen = mirror(spot,ray,soft)*open*shine;
+		vec3 seen = mirror(spot,ray,soft);
+		// 개수대 안처럼 제 벽이 비치는 쇠는 큐브맵의 먼 마루 대신 고른 방 빛을 받는다. 지학실에서만이고 옆 암실은 붉은 등만 비친다
+		if(probed && !shop && spot.z<zone.y && spot.x<zone.x+.06)
+			seen = max(seen,(day*.085+tube*lamps(spot).x*.095)*metal);
+		seen *= open*shine;
 		color = color*(1.-.62*metal)+seen*mix(vec3(.045+.75*edge),base*1.9+.10*edge,metal);
+	}
+	if(kind==23) {
+		// 숯과 타는 장작. 검은 겉이 갈라진 사이로 속이 달아오른다
+		float hot = cloud(uv*vec2(15.,11.)+3.)+.05*sin(TIME*1.1+spot.x*23.)*sin(TIME*.7+spot.z*31.);
+		float split = 1.-smoothstep(.0,.10,abs(noise(uv*vec2(34.,19.)+hot)-.5));
+		hot = clamp(smoothstep(.50,.86,hot)+.45*split*smoothstep(.34,.58,hot),0.,1.);
+		color = color*.07+heat(hot)*safe.r*.52;
+	} else if(kind==24) {
+		// 아궁이 안쪽 벽 앞의 불길. uv 는 m, 밑에서 0
+		float rise = TIME*.55;
+		float sway = (noise(vec2(uv.y*7.-rise*5.,2.))-.5)*.10*uv.y/.3;
+		float tongue = cloud(vec2((uv.x+sway)*13.,uv.y*6.-rise*3.));
+		float tall = .16+.20*noise(vec2(uv.x*7.,rise*1.3));
+		float burn = clamp(tongue*1.5+.25-uv.y/tall,0.,1.);
+		color = color*.35+heat(burn)*safe.r*.55;
 	}
 	ALBEDO = color*gain;
 }

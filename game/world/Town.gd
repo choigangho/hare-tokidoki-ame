@@ -404,6 +404,11 @@ func _ready() -> void:
 			var boat_pos := dock.to_global(dock.berth)
 			var along := dock.global_basis.x
 			ferry.water.set_shader_parameter("berth",Vector4(boat_pos.x,boat_pos.z,along.x,along.z))
+			var afloat := HareAfloat.new()
+			afloat.name = "Afloat"
+			add_child(afloat)
+			# 매어 둔 배와 부표는 뒤에 놓이므로 마을을 다 지은 다음에 모은다.
+			afloat.build.call_deferred(self,ferry.water,dock)
 		walker.pots.append_array(walker.hill.porch_pots)
 		walker.ridge_porch = Walk.RidgePorch.new()
 		add_child(walker.ridge_porch)
@@ -560,6 +565,11 @@ func _ready() -> void:
 		add_child(back_lane)
 		back_lane.build(world,village,walker.height_at)
 		walker.lamp_posts.append_array(back_lane.feet)
+		var rear_walls := preload("res://world/districts/east/RearWalls.gd").new()
+		rear_walls.name = "RearWalls"
+		add_child(rear_walls)
+		rear_walls.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(rear_walls.feet)
 		var lane_south := preload("res://world/districts/east/LaneSouth.gd").new()
 		lane_south.name = "LaneSouth"
 		add_child(lane_south)
@@ -699,6 +709,10 @@ func _ready() -> void:
 		add_child(backs)
 		backs.build(world,village,walker.height_at)
 		walker.lamp_posts.append_array(backs.feet)
+		var road_backs := preload("res://world/districts/east/RoadBacks.gd").new()
+		road_backs.name = "RoadBacks"
+		add_child(road_backs)
+		road_backs.build(world,village,walker.height_at)
 		var shops := preload("res://world/districts/east/AvenueShops.gd").new()
 		shops.name = "AvenueShops"
 		add_child(shops)
@@ -730,7 +744,7 @@ func _ready() -> void:
 		var alley_row := preload("res://world/districts/east/AlleyRow.gd").new()
 		alley_row.name = "AlleyRow"
 		add_child(alley_row)
-		alley_row.build_row(village)
+		alley_row.build_row(village,walker.height_at)
 		var tile_path := preload("res://world/districts/east/TilePath.gd").new()
 		tile_path.name = "TilePath"
 		add_child(tile_path)
@@ -797,6 +811,11 @@ func _ready() -> void:
 		add_child(east_goods)
 		east_goods.build_east(world,walker.height_at)
 		walker.lamp_posts.append_array(east_goods.feet)
+		var rear_goods := preload("res://world/districts/east/RearGoods.gd").new()
+		rear_goods.name = "RearGoods"
+		add_child(rear_goods)
+		rear_goods.build_rear(world,walker.height_at)
+		walker.lamp_posts.append_array(rear_goods.feet)
 		# [구역 E02]
 		# [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
 		var school_road := preload("res://world/districts/east/SchoolRoad.gd").new()
@@ -850,6 +869,28 @@ func _ready() -> void:
 		add_child(lane_goods)
 		lane_goods.build(walker.height_at)
 		walker.lamp_posts.append_array(lane_goods.feet)
+		# 서부 W18 N027·N013
+		var ridge_lane := preload("res://world/districts/west/RidgeLane.gd").new()
+		ridge_lane.name = "RidgeLane"
+		add_child(ridge_lane)
+		ridge_lane.build_ridge(village,walker.height_at)
+		walker.lamp_posts.append_array(ridge_lane.feet)
+		var ridge_goods := preload("res://world/districts/west/RidgeGoods.gd").new()
+		ridge_goods.name = "RidgeGoods"
+		add_child(ridge_goods)
+		ridge_goods.build(walker.height_at)
+		walker.lamp_posts.append_array(ridge_goods.feet)
+		# 서부 W13 능선
+		var stone_ridge := preload("res://world/districts/west/StoneRidge.gd").new()
+		stone_ridge.name = "StoneRidge"
+		add_child(stone_ridge)
+		stone_ridge.build_stone(village,walker.height_at)
+		walker.lamp_posts.append_array(stone_ridge.feet)
+		var stone_goods := preload("res://world/districts/west/StoneGoods.gd").new()
+		stone_goods.name = "StoneGoods"
+		add_child(stone_goods)
+		stone_goods.build(walker.height_at,stone_ridge.climb_at)
+		walker.lamp_posts.append_array(stone_goods.feet)
 		# [구역 E42]
 		var shrine_west := preload("res://world/districts/east/ShrineWest.gd").new()
 		shrine_west.name = "ShrineWest"
@@ -877,6 +918,11 @@ func _ready() -> void:
 		add_child(alley_props)
 		alley_props.build(walker.height_at)
 		walker.lamp_posts.append_array(alley_props.feet)
+		var alley_east := preload("res://world/districts/east/AlleyEastGoods.gd").new()
+		alley_east.name = "AlleyEastGoods"
+		add_child(alley_east)
+		alley_east.build(walker.height_at)
+		walker.lamp_posts.append_array(alley_east.feet)
 		var pass_props := preload("res://world/districts/east/PassProps.gd").new()
 		pass_props.name = "PassProps"
 		add_child(pass_props)
@@ -915,6 +961,11 @@ func _ready() -> void:
 		add_child(corner)
 		corner.build(world,village,walker.height_at)
 		walker.lamp_posts.append_array(corner.feet)
+		var avenue_goods := preload("res://world/districts/east/AvenueGoods.gd").new()
+		avenue_goods.name = "AvenueGoods"
+		add_child(avenue_goods)
+		avenue_goods.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(avenue_goods.feet)
 		var hill_terrace := preload("res://world/districts/east/HillTerrace.gd").new()
 		hill_terrace.name = "HillTerrace"
 		add_child(hill_terrace)
@@ -951,6 +1002,12 @@ func _ready() -> void:
 				add_child(rail_bank)
 				rail_bank.build(walker.fence,walker.height_at,village.surface_texture("Concrete048"))
 				walker.bridge = bridge
+				# [구역 E01] 육교·선로 둑·전차선 기둥이 모두 선 뒤라야 놓을 수 있다.
+				var bridge_goods := preload("res://world/districts/east/BridgeGoods.gd").new()
+				bridge_goods.name = "BridgeGoods"
+				add_child(bridge_goods)
+				bridge_goods.build_bridge(world,bridge,supports.station_posts,walker.height_at)
+				walker.lamp_posts.append_array(bridge_goods.feet)
 		# 전선과 난간이 모두 놓인 뒤에 새가 앉을 자리를 고른다.
 		var wires: Array[Array] = []
 		for child in get_children():
@@ -1362,6 +1419,12 @@ func build_hills(village: Districts,bay_index: int,local_shot: bool) -> void:
 	walker.hill.harbor_turn.road_material = village.finish("Paving")
 	walker.hill.build(village.surfaces.get("Concrete034"),village.surface_texture("Wood098"),village.surface_texture("Concrete048"),walker.height_at,village.surface_texture("Rock020"),local_shot)
 	mark_f6("hill")
+	if HareGrove.ready():
+		walker.grove = HareGrove.new()
+		add_child(walker.grove)
+		walker.grove.build(village.find_children("Soil*","MeshInstance3D",true,false))
+		walker.grove.camera = camera
+		walker.grove.shade = contact_material
 	village.plant_groups(walker.hill.orchard_trail.plants)
 	walker.lamp_posts.append(preload("res://world/districts/hillside/RidgeGable.gd").PERSIMMON)
 	add_child(preload("res://world/nature/Daylily.gd").new().bank(walker.hill.tile_beds))
@@ -1641,17 +1704,34 @@ func toggle_look() -> void:
 	if fresh_look:
 		fresh_look.leave()
 		fresh_look = null
+	else:
+		fresh_look = HareLook.new()
+		add_child(fresh_look)
+		fresh_look.build(self)
+	if not weather.is_inside_tree():
 		set_air(air_index)
 		return
-	fresh_look = HareLook.new()
-	add_child(fresh_look)
-	fresh_look.build(self)
-	set_air(air_index)
+	# 모습만 갈아입는다. 날씨를 다시 시작하면 태풍과 소나기가 장마로 바뀌고 흐름도 처음으로 돌아간다.
+	super.set_air(air_index)
+	if fresh_look:
+		fresh_look.air.set_weather(air_index)
 
-func set_air(index: int) -> void:
+## 날씨 하나가 바람, 비, 젖음, 구름을 함께 정한다. 이름은 HareWeather.KINDS
+var weather := HareWeather.new()
+func set_weather(kind: String) -> void:
+	set_air(HareWeather.KINDS[kind].air,kind)
+
+func set_air(index: int,kind := "") -> void:
+	if not weather.is_inside_tree():
+		add_child(weather)
+		weather.build(self)
+		if HareWeather.KINDS.has(HareWeather.option("--weather")) and kind=="":
+			set_weather(HareWeather.option("--weather"))
+			return
+	weather.start(kind if kind!="" else HareWeather.PLAIN[index])
 	super.set_air(index)
 	if fresh_look:
-		fresh_look.set_weather(index)
+		fresh_look.air.set_weather(index)
 
 func _input(event: InputEvent) -> void:
 	if preview or agent_render:
@@ -1668,6 +1748,13 @@ func _input(event: InputEvent) -> void:
 			set_fine_detail(not fine_detail)
 		elif event.keycode == KEY_F7:
 			set_air((air_index+1)%AIR.size())
+		elif event.keycode == KEY_F10:
+			set_weather(HareWeather.RAINS[(HareWeather.RAINS.find(weather.kind)+1)%HareWeather.RAINS.size()])
+		elif event.keycode == KEY_F11:
+			# 새벽, 아침, 낮, 해 질 녘, 해가 진 뒤, 밤. 날씨는 그대로 둔다.
+			sky.set_hour([5.,6.6,12.,18.4,19.4,21.][posmod([5.,6.6,12.,18.4,19.4,21.].find_custom(func(at: float) -> bool: return at>sky.hour+.01),6)])
+		elif event.keycode == KEY_F9 and fresh_look:
+			fresh_look.air.next_pour()
 		elif event.keycode == KEY_F8:
 			toggle_look()
 		elif event.keycode == KEY_F6:

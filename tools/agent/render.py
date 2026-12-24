@@ -26,6 +26,7 @@ def main():
     parser.add_argument("--godot", type=Path, default=GODOT)
     parser.add_argument("--timeout", type=float, default=180)
     parser.add_argument("--resolution")
+    parser.add_argument("--renderer", choices=("mobile", "forward_plus"), help="비우면 프로젝트 기본값")
     parser.add_argument("--script", help="촬영 또는 성능 검사 스크립트")
     parser.add_argument("args", nargs=argparse.REMAINDER, help="-- 뒤에 시점 옵션을 지정")
     options = parser.parse_args()
@@ -43,6 +44,8 @@ def main():
                    "--remote-debug", f"tcp://127.0.0.1:{listener.getsockname()[1]}"]
         if options.resolution:
             command.extend(["--resolution", options.resolution])
+        if options.renderer:
+            command.extend(["--rendering-method", options.renderer])
         if options.script:
             command.extend(["--script", options.script])
         command.extend(["--", "--agent-render"])

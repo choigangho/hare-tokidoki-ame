@@ -1,6 +1,6 @@
 shader_type spatial;
 // 뒷골목(N301·N306)의 벽과 바닥. UV는 벽의 가로와 아래로 잰 높이(m)이고 벽 밑이 0 근처다.
-// 0 겹쳐 댄 자주색 판자, 1 낡은 회벽, 2 갈색 골함석, 3 분홍 뿜칠벽, 4 엇갈려 깐 판석, 5 이끼 낀 콘크리트
+// 0 겹쳐 댄 자주색 판자, 1 낡은 회벽, 2 갈색 골함석, 3 분홍 뿜칠벽, 4 엇갈려 깐 판석, 5 이끼 낀 물길, 6 벽 밑의 낡은 콘크리트 턱
 uniform int kind;
 uniform vec3 tint : source_color;
 uniform sampler2D grain : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -85,23 +85,49 @@ void fragment() {
 		rough = .92;
 	} else if (kind==4) {
 		// 골목을 가로질러 엇갈려 깐 판석. q.y는 골목을 따라간 거리다.
-		const vec2 SIZE = vec2(.60,.30);
+		const vec2 SIZE = vec2(.60,.385);
 		float row = floor(q.y/SIZE.y);
-		vec2 cell = vec2(q.x/SIZE.x+mod(row,2.)*.5,q.y/SIZE.y);
+		vec2 cell = vec2(q.x/SIZE.x+mod(row,2.)*.5+.13*hash(vec2(row,5.)),q.y/SIZE.y);
 		vec2 edge = (.5-abs(fract(cell)-.5))*SIZE;
 		float id = hash(floor(cell));
-		float joint = max(1.-smoothstep(.0025,.004+px.x,edge.x),1.-smoothstep(.0025,.004+px.y,edge.y));
-		joint *= clamp(1.5-max(px.x,px.y)*10.,0.,1.);
-		float speck = hash(floor(q/.007))*clamp(1.6-max(px.x,px.y)/.007,0.,1.);
-		col *= .86+.20*id+.10*speck+.10*fine+.13*broad;
-		col = mix(col,vec3(.075,.078,.058),joint*.55);
-		rough = .88;
-	} else {
-		col *= 1.+.12*fine+.16*mid;
-		float moss = smoothstep(-.35,.55,broad*.7+mid*.6+.2*fine);
-		col = mix(col,vec3(.070,.088,.026)*(1.+.45*fine),moss*.80);
-		col = mix(col,vec3(.040,.038,.032),smoothstep(.45,1.,-mid-.3*broad)*.7);
+		float chip = .0016*mid;
+		float joint = max(1.-smoothstep(.0010,.0026+px.x,edge.x+chip),1.-smoothstep(.0010,.0026+px.y,edge.y+chip));
+		float near = clamp(1.5-max(px.x,px.y)*10.,0.,1.);
+		// 화소보다 가는 이음은 그만큼 옅게 그린다.
+		joint *= near*clamp(.0042/max(px.x,px.y),.22,1.);
+		float speck = hash(floor(q/.006))*clamp(1.6-max(px.x,px.y)/.006,0.,1.);
+		col *= .90+.19*(id-.5)+.13*speck+.13*fine+.17*broad+.10*mid;
+		// 돌마다 다른 푸른 기와 누른 기
+		col *= mix(vec3(1.03,1.,.95),vec3(.95,.995,1.04),hash(floor(cell)+7.));
+		// 이음에 낀 흙과 이끼
+		vec3 dirt = mix(vec3(.052,.050,.044),vec3(.060,.068,.030),smoothstep(-.1,.7,broad));
+		col = mix(col,dirt,joint*.70);
+		float rim = (1.-smoothstep(.0,.030,min(edge.x,edge.y)))*near;
+		col *= 1.-.09*rim*(1.+mid);
+		// 모서리가 살짝 닳아 둥글다.
+		vec2 side = sign(fract(cell)-.5);
+		lean = side*(1.-smoothstep(vec2(.002),vec2(.013),edge))*vec2(.30,-.30)*near;
+		rough = .84+.08*mid;
+	} else if (kind==5) {
+		fine = soft(q*37.)*clamp(1.6-max(px.x,px.y)*45.,0.,1.);
+		col *= 1.+.16*fine+.20*mid;
+		float moss = smoothstep(-.85,.25,broad*.5+mid*.6+.25*fine);
+		vec3 green = mix(vec3(.036,.050,.016),vec3(.088,.105,.030),smoothstep(-.3,.9,mid+.45*fine));
+		col = mix(col,green*(1.+.55*fine),moss*.88);
+		col = mix(col,vec3(.026,.025,.020),smoothstep(.35,1.,-mid-.4*broad)*.75);
 		rough = .96;
+	} else {
+		// 골재가 드러나고 금이 간 턱. 물길 쪽으로 이끼가 번진다.
+		float speck = hash(floor(q/.009))*clamp(1.6-max(px.x,px.y)/.009,0.,1.);
+		fine = soft(q*31.)*clamp(1.6-max(px.x,px.y)*40.,0.,1.);
+		col *= .92+.20*speck+.15*fine+.22*mid+.14*broad;
+		float vein = abs(soft(q*vec2(1.7,1.1)+4.)+.18*fine);
+		float crack = (1.-smoothstep(.006,.030+px.x*4.,vein))*clamp(1.5-px.x*60.,0.,1.);
+		col *= 1.-.62*crack;
+		float moss = smoothstep(.05,.70,broad*.8+mid*.5+.25*fine);
+		col = mix(col,mix(vec3(.060,.072,.022),vec3(.115,.122,.034),smoothstep(-.2,.8,mid)),moss*.72);
+		col = mix(col,vec3(.034,.032,.027),smoothstep(.4,1.,-broad)*.55);
+		rough = .95;
 	}
 	ALBEDO = col;
 	ROUGHNESS = rough;

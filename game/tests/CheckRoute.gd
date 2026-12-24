@@ -43,9 +43,22 @@ func follow(path: PackedVector3Array) -> void:
 				failed = true
 				return
 
+# 모습을 껐다 켜도(F8, 켤 때 한 번) 고른 날씨와 그 흐름이 그대로여야 한다.
+func check_weather() -> void:
+	for kind: String in HareWeather.KINDS:
+		town.set_weather(kind)
+		town.weather.since = 61.
+		for turn in 2:
+			town.toggle_look()
+			if town.weather.kind!=kind or town.weather.since<61. or town.air_index!=HareWeather.KINDS[kind].air:
+				push_error("[town] 모습을 바꾸자 날씨가 바뀜 %s → %s" % [kind,town.weather.kind])
+				failed = true
+	town.set_weather("clear")
+
 func run() -> void:
 	town = Town.new()
 	root.add_child(town)
+	check_weather()
 	check_wash_approach()
 	if town.walker.hill:
 		check_orchard_trail()
@@ -163,6 +176,8 @@ func run() -> void:
 		check_school_wash()
 		check_hill()
 		check_ridge()
+		check_stone_ridge()
+		check_stone_goods()
 		check_west_fork()
 		check_upper_entries()
 		check_west_avenue()
@@ -187,6 +202,9 @@ func run() -> void:
 		check_mouth_goods()
 		check_mid_goods()
 		check_east_goods()
+		check_rear_goods()
+		check_bridge_goods()
+		check_ridge_goods()
 		check_shop_backs()
 		# [구역 E02]
 		# [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
@@ -733,12 +751,12 @@ func check_bank_entry() -> void:
 
 func check_ridge_forks() -> void:
 	var walker := town.walker
-	var common := [[211.68,256.18],[212.63,257.96],[214.55,259.63],[215.49,260.43],[215.54,261.48]]
-	var upper := [[215.49,263.70],[214.74,266.29],[214.26,268.33],[214.23,269.46]]
+	var common := [[211.68,256.18],[212.63,257.96],[214.1,259.6],[215.9,260.85],[217.0,262.0]]
+	var upper := [[216.95,262.9],[216.5,264.9],[214.55,268.1],[214.23,269.46]]
 	var crest := upper+[[214.3,270.64],[215.11,272.57],[215.51,274.61],[215.94,275.84],[216.07,276.46]]
 	var east := crest+[[218.69,278.46],[220.73,280.67],[224.65,285.25],[226.61,287.54],[229.13,288.92]]
 	for branch: Array in [
-		[[218.6,261.55],[220.7,262.39],[226.4,264.27],[232.16,266.11],[234.15,266.42]],
+		[[218.8,262.6],[220.7,263.2],[222.4,263.4],[226.4,264.8],[231.6,266.6],[234.15,266.42]],
 		crest+[[214.58,277.71],[213.29,278.54],[211.22,280.83],[209.16,283.12],[207.09,285.41],[206.62,285.93]],
 		east+[[232.4,289.17],[235.46,291.79]],
 		east+[[231.97,288.83],[233.26,287.39],[234.20,286.18],[237.41,283.61],[237.72,283.23],[238.84,280.36],[239.26,279.29]],
@@ -2256,6 +2274,43 @@ func check_east_goods() -> void:
 			return
 	print("[town] 상점가 동쪽 물건 앞 두 줄 왕복 통과")
 
+# 상점가 남쪽 뒷골목 어귀. 가스통과 실외기, 자전거는 막고 골목 가운데와 어귀는 두 줄로 오갈 수 있어야 한다.
+func check_rear_goods() -> void:
+	var walker := town.walker
+	for p: Vector3 in town.get_node("RearGoods").feet:
+		walker.foot_y = p.y
+		if not walker.near_obstacle(Vector2(p.x,p.z)):
+			push_error("[town] 뒷골목 어귀 물건 충돌 누락 "+str(p))
+			failed = true
+			return
+	for run: Array in [[Vector2(264.6,-71.4),Vector2(265.25,-68.6),Vector2(266.85,-61.5),Vector2(268.3,-56.6)],[Vector2(266.4,-71.0),Vector2(265.60,-68.4),Vector2(267.15,-61.6),Vector2(268.5,-56.8)]]:
+		var route := PackedVector3Array()
+		for at: Vector2 in run:
+			route.append(Vector3(at.x,walker.height_at(at),at.y))
+		lookout_round_trip(route)
+		if failed:
+			return
+	print("[town] 뒷골목 어귀 물건 앞 두 줄 왕복 통과")
+
+# 육교 아래 큰길 양쪽 보도. 정류장·벤치·기댄 팻말 앞과 난간 안쪽 표지·자전거·노란 막대 옆을 오간다.
+func check_bridge_goods() -> void:
+	var walker := town.walker
+	for p: Vector3 in town.get_node("BridgeGoods").feet:
+		walker.foot_y = p.y
+		if not walker.near_obstacle(Vector2(p.x,p.z)):
+			push_error("[town] 육교 둘레 물건 충돌 누락 "+str(p))
+			failed = true
+			return
+	for run: Array in [[Vector2(233.4,-81.9),Vector2(236.6,-83.3),Vector2(241.9,-87.1),Vector2(247.5,-92.9),Vector2(253.2,-97.0),Vector2(257.2,-98.7),Vector2(262.0,-101.9)],
+			[Vector2(252.9,-82.0),Vector2(257.6,-86.0),Vector2(261.6,-86.9),Vector2(264.6,-89.2),Vector2(270.4,-91.8),Vector2(277.2,-95.4),Vector2(282.6,-98.6)]]:
+		var route := PackedVector3Array()
+		for at: Vector2 in run:
+			route.append(Vector3(at.x,walker.height_at(at),at.y))
+		lookout_round_trip(route)
+		if failed:
+			return
+	print("[town] 육교 둘레 양쪽 보도 왕복 통과")
+
 # 큰길에서 보이는 찻집과 흰 3층집 뒷벽 앞 보도. 화분을 놓은 뒤에도 두 줄로 오갈 수 있어야 한다.
 func check_shop_backs() -> void:
 	var walker := town.walker
@@ -2592,6 +2647,28 @@ func check_side_gym() -> void:
 			if failed:
 				return
 			route.reverse()
+	# 별채 앞에서 갈색 집까지(N120·N126). 집 앞 시멘트 띠와 옹벽 쪽으로도 걷고, 옛 웅덩이처럼 꺼지지 않아야 한다.
+	var out := Vector3(-.2864,0,-.9581)
+	for z: float in [.62,1.4,2.1]:
+		var strip := PackedVector3Array()
+		for x: float in [12.,15.,18.,20.,22.,24.,27.]:
+			if x<17. and z<1.:
+				continue
+			strip.append(Vector3(285.5,0,-165.6)+Vector3(-.9581,0,.2864)*x+out*z)
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(strip[0].x,strip[0].z))
+		walker.eye = Vector3(strip[0].x,walker.foot_y+walker.EYE,strip[0].z)
+		for p in strip:
+			var y := walker.height_at(Vector2(p.x,p.z))
+			if not is_finite(y) or y<17.70 or y>18.02:
+				push_error("[town] 학교 동쪽 골목 바닥 높이 불일치 %s %.2f"%[p,y])
+				failed = true
+				return
+		for direction in range(2):
+			follow(strip)
+			if failed:
+				return
+			strip.reverse()
 	# 난간 대신 높은 옹벽이 골목 북쪽을 막는다.
 	for item: Array in [[Vector2(245.9,-154.2),14.6],[Vector2(256.75,-159.2),17.3]]:
 		var p: Vector2 = item[0]
@@ -4833,8 +4910,8 @@ func check_avenue_shops() -> void:
 func check_back_lane() -> void:
 	var walker := town.walker
 	var lane := town.get_node("BackLane")
-	# 어귀 기둥과 자전거 둘. 벽 앞 물건은 feet로 검사한다.
-	for at: Vector2 in [Vector2(263.65,-67.70),Vector2(262.78,-67.98),Vector2(263.02,-68.62)]:
+	# 어귀 기둥. 벽 앞 물건은 feet로 검사한다.
+	for at: Vector2 in [Vector2(264.18,-68.07)]:
 		walker.foot_y = walker.height_at(at)
 		if not walker.near_obstacle(at):
 			push_error("[town] 뒷골목 어귀 물건 충돌 누락 %s"%at)
@@ -4847,7 +4924,7 @@ func check_back_lane() -> void:
 	if failed:
 		return
 	for turns: Array in [[Vector2(265.2,-71.5),Vector2(264.9,-68.4),Vector2(265.1,-66.),Vector2(266.9,-60.),Vector2(267.4,-57.),Vector2(268.7,-51.)],
-			[Vector2(262.5,-70.6),Vector2(264.55,-68.3),Vector2(264.4,-66.),Vector2(266.35,-61.),Vector2(267.1,-58.),Vector2(268.2,-51.)],
+			[Vector2(262.5,-70.6),Vector2(264.86,-69.0),Vector2(264.95,-67.4),Vector2(264.6,-66.),Vector2(266.35,-61.),Vector2(267.1,-58.),Vector2(268.2,-51.)],
 			[Vector2(268.,-71.5),Vector2(265.25,-69.),Vector2(265.75,-66.),Vector2(267.5,-60.),Vector2(268.2,-57.),Vector2(269.3,-51.)]]:
 		var path := PackedVector3Array()
 		for at: Vector2 in turns:
@@ -5359,8 +5436,8 @@ func check_port_windows() -> void:
 	var across := Vector2(axis.y,-axis.x)
 	for off: float in [-.51,0.,.51]:
 		var path := PackedVector3Array()
-		for i in range(42):
-			var t := 4.+.5*i
+		for i in range(39):
+			var t := 5.6+.5*i
 			var p := Vector2(263.18,-72.55)+axis*t+across*(off-.041*maxf(t-17.,0.))
 			var h := walker.height_at(p)
 			if not is_finite(h):
@@ -6204,11 +6281,7 @@ func check_ridge() -> void:
 	var walker := town.walker
 	var segments := 0
 	var total := 0
-	var north := false
 	for record: Dictionary in records:
-		if record.lane=="LN058" and record.lips.size()==49:
-			north = true
-			check_north_steps(record.lips)
 		if not record.has("walk"):
 			continue
 		var path := PackedVector3Array()
@@ -6232,9 +6305,6 @@ func check_ridge() -> void:
 			continue # 서쪽 구간 수에서는 제외한다.
 		total += record.lips.size()
 		segments += 1
-	if not north:
-		push_error("[town] 북서쪽 50단 계단 경계 누락")
-		failed = true
 	if segments!=18 or total<819:
 		push_error("[town] 서쪽 비탈길 계단 누락 %d구간 %d개 경계"%[segments,total])
 		failed = true
@@ -6274,35 +6344,57 @@ func check_north_turn(start: Vector3) -> void:
 	if not failed:
 		print("[town] 북서쪽 정상 옆길·층계참·도로 굽이 왕복 통과")
 
-func check_north_steps(lips: Array) -> void:
+func check_stone_ridge() -> void:
 	var walker := town.walker
-	# 각 단의 앞뒤 코 사이를 지나며 중앙과 난간 양쪽에서 같은 높이를 밟는지 본다.
-	for ratio: float in [.15,.5,.85]:
+	var ridge := town.get_node("StoneRidge")
+	# 석축 밑 산책길에서 정상까지. 수레 비탈과 돌계단의 가운데, 블록담 쪽을 따로 오간다.
+	for ratio: float in [.2,.55,.86]:
 		var path := PackedVector3Array()
-		var last := Vector2.ZERO
-		for i in range(lips.size()):
-			var edge: Array = lips[i]
-			var point := Vector2(edge[0],-edge[1]).lerp(Vector2(edge[3],-edge[4]),ratio)
-			if i>0:
-				var mid := (last+point)*.5
-				var h := walker.height_at(mid)
-				if not is_finite(h) or absf(h-float(edge[2]))>.02 or walker.hill.blocked(mid,h):
-					push_error("[town] 북서쪽 굽이 %d단 %.2f 지점 보행면 오류 %s"%[i+1,ratio,mid])
-					failed = true
-					return
-				path.append(Vector3(mid.x,h,mid.y))
-			last = point
-		walker.reset()
-		walker.foot_y = path[0].y
-		walker.eye = path[0]+Vector3.UP*walker.EYE
-		follow(path)
+		for at: Vector2 in [Vector2(57.2,-227.9),Vector2(62.2,-228.3),Vector2(66.2,-228.8),Vector2(69.3,-229.3),Vector2(71.8,-230.6),Vector2(73.3,-232.6)]:
+			path.append(Vector3(at.x,walker.height_at(at),at.y))
+		for i in range(0,ridge.COUNT*2-3):
+			var row: Array = ridge.climb_at((i+.5)/(ridge.COUNT*2.))
+			var at: Vector2 = (row[0] as Vector2).lerp(row[1],ratio)
+			var h := walker.height_at(Vector2(at.x,-at.y))
+			var want: float = lerpf(ridge.LOW,ridge.HIGH,(i+.5)/(ridge.COUNT*2.))
+			if not is_finite(h) or h<want-.09 or h>want+ridge.RISER+.04 or walker.hill.blocked(Vector2(at.x,-at.y),h):
+				push_error("[town] 능선 석축 오르막 %.2f 지점 보행면 오류 %s %.3f %.3f"%[ratio,at,h,want])
+				failed = true
+				return
+			path.append(Vector3(at.x,h,-at.y))
+		path.append(Vector3(75.41,ridge.HIGH,-253.12))
+		lookout_round_trip(path)
 		if failed:
 			return
-		path.reverse()
-		follow(path)
-		if failed:
+	# 석축, 블록담, 울타리, 난간 밖으로는 나가지 못한다.
+	for at: Vector2 in [Vector2(66.,233.6),Vector2(69.2,239.),Vector2(67.9,245.),Vector2(75.6,239.),Vector2(73.6,243.5),Vector2(76.8,233.5),Vector2(74.2,228.2),Vector2(66.4,226.2)]:
+		if is_finite(walker.height_at(Vector2(at.x,-at.y))):
+			push_error("[town] 능선 석축 둘레가 뚫림 "+str(at))
+			failed = true
 			return
-	print("[town] 북서쪽 50단 굽이의 중앙·양옆 왕복 통과")
+	for p: Vector3 in ridge.feet:
+		walker.foot_y = p.y
+		if not walker.near_obstacle(Vector2(p.x,p.z)):
+			push_error("[town] 능선 벚나무 충돌 누락 "+str(p))
+			failed = true
+			return
+	print("[town] 능선 큰 석축 옆 비탈과 돌계단 세 줄 왕복 통과")
+
+func check_stone_goods() -> void:
+	var walker := town.walker
+	for p: Vector3 in town.get_node("StoneGoods").feet:
+		walker.foot_y = p.y
+		if not walker.near_obstacle(Vector2(p.x,p.z)):
+			push_error("[town] 능선 산책길 물건 충돌 누락 "+str(p))
+			failed = true
+			return
+	# 가로등 받침과 오토바이 옆을 지나 돌계단 밑까지.
+	var route := PackedVector3Array()
+	for at: Vector2 in [Vector2(62.4,-228.),Vector2(66.2,-228.8),Vector2(69.3,-229.3),Vector2(71.8,-230.6),Vector2(73.3,-232.6),Vector2(73.4,-233.5),Vector2(73.7,-234.5),Vector2(73.6,-236.2)]:
+		route.append(Vector3(at.x,walker.height_at(at),at.y))
+	lookout_round_trip(route)
+	if not failed:
+		print("[town] 능선 산책길 물건 사이 왕복 통과")
 
 func check_lemon_rest(top: Vector3) -> void:
 	var walk := town.walker
@@ -6489,7 +6581,7 @@ func check_hill() -> void:
 	var ridge_connected := false
 	var sea_connected := false
 	# 같은 난간의 안쪽 정점이어야 한다. 서로 끊긴 두 끝점은 중점 충돌 검사만으로 찾지 못한다.
-	var joints := [Vector3(76.26,100.60,-251.72),Vector3(28.99,42.96,-134.80),Vector3(216.68,35.56,-260.76),
+	var joints := [Vector3(76.26,100.60,-251.72),Vector3(28.99,42.96,-134.80),
 		Vector3(46.44,45.52,-134.57),Vector3(57.08,45.48,-132.77),Vector3(59.28,45.36,-134.51)]
 	var banks := 0
 	var count := 0
@@ -8488,3 +8580,21 @@ func check_tile_path() -> void:
 			failed = true
 			return
 	print("[town] 타일 길 세 줄 왕복과 석축 충돌 통과")
+
+# 고갯마루 비탈길(N027·N013). 난간·전봇대·쓰레기장은 막고, 두 줄 난간과 전봇대 사이와 바위 계단은 비어 있어야 한다.
+func check_ridge_goods() -> void:
+	var walker := town.walker
+	for p: Vector3 in town.get_node("RidgeGoods").feet:
+		walker.foot_y = p.y
+		if not walker.near_obstacle(Vector2(p.x,p.z)):
+			push_error("[town] 고갯마루 비탈길 물건 충돌 누락 "+str(p))
+			failed = true
+			return
+	for run: Array in [[Vector2(207.2,-254.2),Vector2(210.4,-256.2),Vector2(213.2,-258.6),Vector2(215.4,-260.4),Vector2(217.8,-261.7),Vector2(219.7,-262.75),Vector2(220.8,-263.15),Vector2(222.4,-263.4),Vector2(226.,-264.6),Vector2(231.,-266.3)],[Vector2(216.6,-261.3),Vector2(216.7,-262.7),Vector2(216.3,-264.8),Vector2(214.4,-268.)]]:
+		var route := PackedVector3Array()
+		for at: Vector2 in run:
+			route.append(Vector3(at.x,walker.height_at(at),at.y))
+		lookout_round_trip(route)
+		if failed:
+			return
+	print("[town] 고갯마루 비탈길 물건 사이 왕복 통과")

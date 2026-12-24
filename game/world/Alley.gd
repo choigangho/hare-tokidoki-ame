@@ -101,7 +101,7 @@ func set_compact_shadows(enabled: bool) -> void:
 		sunlight.directional_shadow_split_3 = .41
 		sunlight.directional_shadow_blend_splits = true
 		sunlight.shadow_blur = 1.05
-	set_few_shadows(air_index in [1,2] and not fine_detail)
+	set_few_shadows(sky.state.get("overcast",0.)>.6 and not fine_detail)
 	print("[town] 햇빛 그림자 ",2048 if enabled else 4096)
 
 # 비·흐린 날은 그림자가 옅어 네 번 나눠 그리나 두 번 나눠 그리나 똑같아 보인다. 맥에서 1.7ms 준다.
@@ -120,39 +120,29 @@ const AIR := [
 	[-47.,-32.,"ffe4b6",2.30,"d0d5d6",.42,"a4c7e2",570.,.36,.0,"e8cfa6",.24,1.40],
 	[-52.,-32.,"ffefd8",.54,"d6dbdf",.66,"b9c7d2",348.,.52,.68,"d9d2c4",.06,1.34],
 	[-52.,-32.,"d3e0ee",.18,"b4cbe1",.62,"9baec6",236.,.79,.91,"000000",0.,1.32],
-	[-36.,-48.,"ffdda2",1.92,"cbdadd",.50,"c0d7dc",360.,.43,.28,"e8cfa0",.20,1.37],
-	[-23.,-68.,"ffb36a",3.14,"c3bbd6",.41,"e6ac9e",410.,.52,.12,"e8a878",.16,1.34]
+	[-36.,-48.,"ffdda2",1.92,"cbdadd",.50,"c0d7dc",950.,.22,.28,"e8cfa0",.20,1.37],
+	[-9.,-103.,"ffb36a",3.14,"c3bbd6",.41,"e6ac9e",410.,.52,.10,"e8a878",.16,1.34],
+	# 소나기, 태풍
+	[-52.,-32.,"d3e0ee",.10,"9fb2c6",.55,"8797a8",190.,.84,.95,"000000",0.,1.36],
+	[-52.,-32.,"d3e0ee",.14,"aebfd0",.60,"97a5b2",165.,.86,.95,"000000",0.,1.32],
+	# 새벽, 아침, 밤(달빛)
+	[-24.,112.,"b9c4e8",.16,"8ea3cc",.40,"7f8fb4",420.,.50,.04,"000000",0.,1.62],
+	[-17.,99.,"ffdcab",2.35,"ccd3dc",.42,"cfd6da",400.,.46,.02,"e8cfa6",.20,1.38],
+	[-41.,38.,"a9c0ea",.36,"6f86b8",.40,"232c40",420.,.60,.04,"000000",0.,1.75],
+	# 해무, 해가 진 뒤
+	[-47.,-32.,"fff1dc",.62,"dfe4e6",.70,"c9d1d3",95.,.95,.30,"d9d2c4",.05,1.26],
+	[-20.,-109.,"d9b6d0",.20,"a59ac2",.42,"a08fa8",420.,.50,.06,"000000",0.,1.56],
 ]
 var air_index := 0
+var sky := HareSky.new()
 
+## 마을(Town.gd)에서는 날씨와 함께 바꾼다.
 func set_air(index: int) -> void:
 	air_index = index
-	var a: Array = AIR[index]
-	var env := camera.environment
-	sunlight.rotation_degrees = Vector3(a[0],a[1],0)
-	sunlight.light_color = Color(a[2])
-	sunlight.light_energy = a[3]
-	set_few_shadows(index in [1,2] and not fine_detail)
-	env.ambient_light_color = Color(a[4])
-	env.ambient_light_energy = a[5]
-	env.tonemap_exposure = a[12]
-	bounce.rotation_degrees = Vector3(68,a[1]+180.,0)
-	bounce.light_color = Color(a[10])
-	bounce.light_energy = a[11]
-	bounce.visible = a[11]>0.
-	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_depth_begin = 15.
-	env.fog_depth_end = a[7]
-	env.fog_depth_curve = .87
-	env.fog_density = a[8]
-	env.fog_light_color = Color(a[6])
-	env.fog_sky_affect = .06
-	env.fog_sun_scatter = .12
-	env.sky.sky_material.set_shader_parameter("overcast",a[9])
-	env.sky.sky_material.set_shader_parameter("dusk",index==4)
-	if contact_material:
-		contact_material.set_shader_parameter("sun_ray",sunlight.global_basis.z)
-		contact_material.set_shader_parameter("sun_strength",clampf((a[3]-.6)*.55,0.,1.))
+	if not sky.is_inside_tree():
+		add_child(sky)
+		sky.build(self)
+	sky.turn(index)
 
 func build_alley(in_town: bool,lighting_only := false) -> void:
 	var env := Environment.new()

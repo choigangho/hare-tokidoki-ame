@@ -54,7 +54,7 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 	var fork := junctions[1]
 	for i in range(line.size()-1):
 		if i<fork-9 or i>=fork+4:
-			lane_line(i,0,.135+.055*drift(i),.021,.017,"cf963e")
+			lane_line(i,0,.135+.055*drift(i),.021,.017,"c67c26")
 		for sign_d: float in [-1.,1.]:
 			if sign_d<0 and (abs(i+.5-junctions[0])<3 or abs(i+.5-fork)<3 or abs(i+.5-junctions[2])<3.5):
 				continue
@@ -68,11 +68,13 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 				if i>=16 and i<20:
 					from.y -= .085
 					to.y -= .085
-				span(from+gap+sides[i]*.05+Vector3.UP*.05,to-gap+sides[i+1]*.05+Vector3.UP*.05,.24,.18,"88867c")
+				span(from+gap+sides[i]*.05+Vector3.UP*.05,to-gap+sides[i+1]*.05+Vector3.UP*.05,.24,.18,"88867c" if i<4 else "6b665b")
 				continue
-			strip(i,sign_d*4.16,.38,.014,.019,"88867c")
+			# 남쪽은 아스팔트가 연석까지 바로 닿는다(N187). 연석은 비에 젖고 마르며 거멓게 삭았다.
+			var south := sign_d<0. and i<fork
+			strip(i,sign_d*4.16,.38,.014,.019,"494845" if south else "88867c")
 			if i<fork-7 or (i>=fork-4 and not (i==fork-4 and sign_d<0)):
-				strip(i,sign_d*4.44,.19,.047,.114,"b2ae9e")
+				strip(i,sign_d*4.44,.19,.047,.114,"6b665b" if south else "b2ae9e")
 			if i%5==1:
 				var a := point_at(i,sign_d*4.16)
 				var b := point_at(i+1,sign_d*4.16)
@@ -217,7 +219,7 @@ func mouth(walker: Walk,idx: int,axis: Vector3,side: int,half: float,end: Vector
 	for band in range(3):
 		var d: float = [3.83,4.16,4.44][band]
 		var width: float = [.13,.38,.19][band]
-		var tint: String = [PAINT,"88867c","b2ae9e"][band]
+		var tint: String = [PAINT,"494845" if idx==junctions[0] else "88867c","6b665b" if idx==junctions[0] else "b2ae9e"][band]
 		var mesh := SurfaceTool.new()
 		# 횡단보도 옆 짧은 연석도 곡선 구간에 포함해 양 끝을 낮춘다.
 		var crossing_side := idx==junctions[1] and side<0 and band==2

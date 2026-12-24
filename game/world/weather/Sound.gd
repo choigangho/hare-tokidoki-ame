@@ -1,0 +1,227 @@
+class_name HareWeatherSound extends Node3D
+## 바람과 비의 소리. 세기는 날씨(Weather.gd)에서 읽고, 듣는 자리(트인 곳, 담 뒤, 지붕 밑, 방 안)에 따라 섞는다.
+## 파일은 tools/audio/make_weather.py가 만든다. 녹음의 돌풍은 펴 두었으므로 세고 약해지는 흐름은 모두 여기서 낸다.
+const FOLDER := "res://assets/audio/weather/"
+const BEDS := ["gale","rumble","leaves","whistle","wire","rain_light","rain_heavy","roof","drops"]
+const SILENT := -60.
+## 방마다 바깥 소리가 막히는 높이(Hz), 바깥 소리의 크기, 지붕 두드리는 소리의 크기, 틈바람의 크기(dB)
+const ROOMS := {
+	"kiriya":[900.,-13.,-24.,-14.],     # 1층 가게, 유리문
+	"science":[1100.,-13.,-17.,-9.],    # 4층, 창이 많다
+	"stairs":[700.,-15.,-22.,-6.],      # 콘크리트 계단실, 방화문 틈
+	"gym":[600.,-16.,-7.,-12.],         # 넓은 철판 지붕
+	"boiler":[420.,-20.,-20.,-13.],     # 뒤채 아래층
+	"backstairs":[420.,-20.,-26.,-8.],  # 땅에 묻힌 계단
+}
+const ROOM := [800.,-15.,-18.,-12.]
+const OPEN_AIR := 20500.
+# 나무마다 따로 들리는 거리(m)와 한꺼번에 우는 나무 수
+const TREE_FAR := 42.
+const TREES := 3
+
+var town: Node3D
+## 비 그림이 보일 때만 빗소리를 낸다(Air.gd).
+var falling := false
+var beds := {}
+var shares := {}
+var trees: Array[AudioStreamPlayer3D] = []
+var roots := PackedVector3Array()
+var asked := false
+var roofs: Image
+var area := Vector4.ZERO
+var bus := ""
+var wait := 0.
+# 듣는 자리. 0.2초마다 다시 살피고 소리는 매 프레임 부드럽게 따라간다.
+var place := {"cover":0.,"eaves":0.,"shade":0.}
+var rain := 0.
+var cutoff := OPEN_AIR
+
+func build(target: Node3D) -> void:
+	town = target
+	bus = channel()
+	for file: String in BEDS:
+		var bed := AudioStreamPlayer.new()
+		bed.stream = clip(file)
+		bed.volume_db = SILENT
+		# 지붕 두드리는 소리는 건물을 타고 바로 들리므로 막지 않는다.
+		bed.bus = &"Master" if file=="roof" else StringName(bus)
+		add_child(bed)
+		beds[file] = bed
+		shares[file] = 0.
+	for i in TREES:
+		var ear := AudioStreamPlayer3D.new()
+		ear.stream = beds.leaves.stream
+		ear.bus = bus
+		ear.unit_size = 7.
+		ear.max_distance = TREE_FAR
+		ear.max_db = -3.
+		ear.volume_db = SILENT
+		add_child(ear)
+		trees.append(ear)
+
+static func clip(file: String) -> AudioStreamOggVorbis:
+	var stream := AudioStreamOggVorbis.load_from_file(ProjectSettings.globalize_path(FOLDER+file+".ogg"))
+	if stream:
+		stream.loop = true
+	return stream
+
+## 방에 들어가면 고음이 막히는 통로. 모습을 껐다 켜도(F8) 하나만 둔다.
+static func channel() -> String:
+	if AudioServer.get_bus_index("Weather")<0:
+		AudioServer.add_bus()
+		var at := AudioServer.bus_count-1
+		AudioServer.set_bus_name(at,"Weather")
+		var sieve := AudioEffectLowPassFilter.new()
+		sieve.cutoff_hz = OPEN_AIR
+		sieve.resonance = .3
+		AudioServer.add_bus_effect(at,sieve)
+		# 태풍의 돌풍이 여러 소리와 겹쳐도 깨지지 않게 한다.
+		var lid := AudioEffectHardLimiter.new()
+		lid.ceiling_db = -2.
+		AudioServer.add_bus_effect(at,lid)
+	return "Weather"
+
+func set_cover(map: Image,where: Vector4) -> void:
+	roofs = map
+	area = where
+
+func top(p: Vector2) -> float:
+	if not roofs:
+		return -INF
+	var at := Vector2i(((p-Vector2(area.x,area.y))*area.z*roofs.get_width()).floor())
+	return roofs.get_pixelv(at).r-16. if Rect2i(Vector2i.ZERO,roofs.get_size()).has_point(at) else -INF
+
+## 머리 위가 덮인 몫, 가까운 처마, 바람을 막는 담과 집을 지붕 높이 지도에서 잰다.
+func survey(ear: Vector3,heading: Vector2) -> Dictionary:
+	var flat := Vector2(ear.x,ear.z)
+	var cover := 1. if top(flat)>ear.y+.3 else 0.
+	var near := 0.
+	for i in 8:
+		var way := Vector2.from_angle(TAU*i/8.)
+		cover += 1. if top(flat+way*.7)>ear.y+.3 else 0.
+		near += 1. if top(flat+way*2.2)>ear.y+.3 else 0.
+	# 불어오는 쪽으로 거슬러 올라가며 가장 높이 가린 것을 찾는다.
+	var steep := 0.
+	# 머리 위에서 이어지는 지붕은 바람을 막는 담으로 치지 않는다(상점가, 처마 밑).
+	var under := top(flat)>ear.y+.3
+	var far := 1.
+	while far<24.:
+		# 담 한 장도 건너뛰지 않게 가까이는 촘촘히 본다.
+		far += .5 if far<9. else 1.5
+		var rise := top(flat-heading*far)-ear.y
+		under = under and rise>.3
+		if not under:
+			steep = maxf(steep,rise/far)
+	return {"cover":cover/9.,"eaves":smoothstep(0.,3.,near),"shade":smoothstep(.12,1.1,steep)}
+
+## 소리마다의 크기(dB). 게임 상태를 읽지 않아 검사와 소리 견본에서도 그대로 쓴다.
+## speed: 귓가의 풍속, mean: 평균 풍속, fall: 비가 내리는 몫 0~1, wet: 젖음, room: ROOMS의 한 줄(밖이면 빈 배열)
+static func mix(speed: float,mean: float,pour: float,fall: float,wet: float,spot: Dictionary,room := []) -> Dictionary:
+	var inside := not room.is_empty()
+	var out: float = room[1] if inside else 0.
+	var covered: float = 1. if inside else spot.cover
+	# 평균 바람이 세질수록 폭풍답게 들린다. 산들바람과 장마에서는 0이다.
+	var storm := smoothstep(4.,9.,mean)
+	# 담 뒤와 지붕 밑에서는 바람이 약하게 닿는다. 폭풍은 담을 돌아 들이친다. 방 안에서는 창 너머의 바람을 그대로 셈한다.
+	var v := maxf(.1,speed*(1. if inside else (1.-lerpf(.5,.28,storm)*spot.shade)*(1.-lerpf(.25,.1,storm)*covered)))
+	# 밀려왔다 빠지는 폭을 귀에는 실제 풍속보다 크게 들려준다.
+	v *= pow(clampf(speed/maxf(mean,.2),.25,2.5),.45*storm)
+	var db := {}
+	db.gale = 34.*log10(v/9.)-5.+out
+	# 낮은 울림은 벽과 창을 잘 지난다.
+	db.rumble = lerpf(SILENT,40.*log10(v/9.)-3.+out*.5,smoothstep(0.,.5,storm))
+	db.leaves = 22.*log10(v/6.)-12.+out
+	# 지붕과 처마의 빈틈에서는 바람이 더 운다.
+	db.whistle = lerpf(SILENT,room[3] if inside else -13.+4.*maxf(covered,spot.eaves),smoothstep(5. if inside else 5.5,12.,v))
+	db.wire = lerpf(SILENT,-12.+out,smoothstep(6.5,14.,v))
+	# 돌풍이 빗줄기를 몰아치면 빗소리도 함께 일렁인다.
+	var sway := clampf(lerpf(6.,11.,storm)*log10(maxf(speed,.2)/maxf(mean,.2)),-2.5-1.5*storm,2.5+2.*storm)*smoothstep(2.,7.,mean)
+	var rained := linear_to_db(maxf(fall,.0001))+sway+out-6.*(0. if inside else covered)
+	db.rain_light = rained-3.-lerpf(9.,0.,smoothstep(0.,.3,pour))-5.*smoothstep(.5,1.,pour)
+	db.rain_heavy = rained-4.+linear_to_db(maxf(pow(pour,1.2),.0001))
+	var drum: float = room[2] if inside else -10.+linear_to_db(maxf(covered,.0001))
+	# 바람에 실린 비는 지붕을 훨씬 세게, 몰아치듯 두드린다.
+	db.roof = linear_to_db(maxf(fall,.0001))+drum-lerpf(15.,0.,pow(pour,.7))+storm*(6.+sway*(.5 if inside else 1.))
+	# 비가 그쳐도 처마는 마를 때까지 듣는다. 퍼부을 때는 빗소리에 묻힌다.
+	var drip := smoothstep(.1,.6,wet)*maxf(spot.eaves,covered)*(1.-.9*pour*fall)
+	db.drops = SILENT if inside else linear_to_db(maxf(drip,.0001))-5.
+	for key: String in db:
+		db[key] = clampf(db[key],SILENT,0.)
+	return db
+
+func _process(delta: float) -> void:
+	# 정지 화면을 찍을 때는 소리를 내지 않는다.
+	if town.preview:
+		return
+	if not asked:
+		asked = true
+		var village := town.get_node_or_null("Districts")
+		if village:
+			roots = village.camphors
+	var sky: HareWeather = town.weather
+	var ear: Vector3 = town.camera.global_position
+	var room := []
+	if town.rooms and town.rooms.inside():
+		room = ROOMS.get(town.rooms.place,ROOM)
+	wait -= delta
+	var look := wait<=0.
+	if look:
+		wait = .2
+		place = survey(ear,sky.heading)
+	rain = move_toward(rain,1. if falling else 0.,delta/3.)
+	var want := mix(sky.speed_at(ear),sky.wind,sky.pour,rain,sky.wet,place,room)
+	var follow := 1.-exp(-delta/.35)
+	for file: String in BEDS:
+		shares[file] = lerpf(shares[file],heard(want[file]),follow)
+		sound(beds[file],shares[file])
+	# 틈의 소리는 바람이 셀수록 높아진다.
+	var blow := smoothstep(5.,15.,sky.speed_at(ear))
+	beds.whistle.pitch_scale = lerpf(.85,1.18,blow)
+	beds.wire.pitch_scale = lerpf(.8,1.25,blow)
+	var goal: float = room[0] if room else OPEN_AIR
+	cutoff *= pow(goal/cutoff,1.-exp(-delta/.18))
+	var at := AudioServer.get_bus_index(bus)
+	(AudioServer.get_bus_effect(at,0) as AudioEffectLowPassFilter).cutoff_hz = cutoff
+	# 다 열렸을 때는 거르지 않는다.
+	AudioServer.set_bus_effect_enabled(at,0,cutoff<OPEN_AIR*.97)
+	rustle(ear,sky,look,follow,room[1] if room else 0.)
+
+## 가까운 녹나무마다 그 나무에 닿은 돌풍을 낸다. 바람이 나무에서 나무로 옮겨 가는 것이 들린다.
+func rustle(ear: Vector3,sky: HareWeather,look: bool,follow: float,out: float) -> void:
+	if look:
+		var near: Array[Vector3] = []
+		for root in roots:
+			if root.distance_to(ear)<TREE_FAR:
+				near.append(root+Vector3.UP*5.)
+		near.sort_custom(func(a: Vector3,b: Vector3) -> bool: return a.distance_squared_to(ear)<b.distance_squared_to(ear))
+		near = near.slice(0,TREES)
+		# 이미 우는 나무는 그대로 두고, 멀어진 자리만 다른 나무에 넘긴다.
+		for player in trees:
+			var kept := near.find(player.position)
+			if kept>=0:
+				near.remove_at(kept)
+				player.set_meta("tree",true)
+			else:
+				player.set_meta("tree",false)
+		for player in trees:
+			if near and not player.get_meta("tree") and not player.playing:
+				player.position = near.pop_front()
+				player.set_meta("tree",true)
+	for player in trees:
+		var loud := heard(clampf(24.*log10(maxf(sky.speed_at(player.position),.1)/6.)-6.+out,SILENT,0.)) if player.get_meta("tree",false) else 0.
+		var now := lerpf(heard(player.volume_db),loud,follow)
+		sound(player,now)
+
+static func heard(db: float) -> float:
+	return 0. if db<=SILENT else db_to_linear(db)
+
+## 들리지 않는 소리는 멈춰 둔다. 다시 켤 때는 아무 데서나 이어 같은 대목이 되풀이되지 않는다.
+static func sound(player: Node,loud: float) -> void:
+	player.volume_db = maxf(linear_to_db(maxf(loud,.00001)),SILENT)
+	if player.volume_db>-56. and not player.playing:
+		player.play(randf()*player.stream.get_length())
+	elif player.volume_db<-58. and player.playing:
+		player.stop()
+
+static func log10(x: float) -> float:
+	return log(x)/log(10.)

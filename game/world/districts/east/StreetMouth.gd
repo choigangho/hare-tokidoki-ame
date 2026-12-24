@@ -4,7 +4,7 @@ extends "res://world/districts/east/ShopKit.gd"
 ## 간판은 크기와 자리를 사진에 맞추고 상호는 지어냈다.
 const TIN := "6#586a7e"
 # 볕이 드는 쪽은 같은 칠이 더 푸르게 바랬다(N295 H045).
-const ROAD := "6b7682"
+const ROAD := "49535f"
 const FLASH := "465361"
 const BOARD := "3#5d3b2b"
 const MORTAR := "2#b39a6d"
@@ -155,6 +155,15 @@ func hooded(x: float,y: float,w: float,h: float) -> void:
 	solid("tin",x,y+h*.5+.13,.405,w+.34,.05,.014,FLASH,.003)
 	for side: float in [-1.,1.]:
 		solid("steel",x+side*(w*.5+.12),y+h*.5+.12,.22,.016,.05,.24,"4a5054",.003)
+
+# 큰길 쪽 창(N264 H135, N254 H135). 검은 테에 어두운 유리, 위에 얇은 챙이 길게 나온다.
+func road_window(x: float,y: float,w: float,h: float) -> void:
+	const RIM := "2f363c"
+	patch("plain",Vector3(x-w*.5,y-h*.5,.108),Vector3(w,0,0),Vector3(0,h,0),Color("1b2022"),.4)
+	curtain(x+w*.03,x+w*.47,y-h*.47,y+h*.47,.118,"4a4c4a",.13,.008,x+y)
+	frame(x,y,.142,w,h,[.5],RIM,"steel",.040,[],true)
+	solid("tin",x,y+h*.5+.12,.205,w+.40,.020,.22,"3b454e",.004,Basis(Vector3.RIGHT,.14))
+	solid("tin",x,y+h*.5+.095,.312,w+.40,.050,.014,"343d45",.003)
 
 # 본통 쪽 앞면. N297 H000 사진의 칸 나눔을 따른다. 판 겉면은 벽에서 9 cm.
 func tin_front(house: Dictionary,top: float,z: float) -> void:
@@ -479,12 +488,12 @@ func tin_tower(house: Dictionary) -> void:
 	b(w-.36,1.06,.13,.05,.16,.05,"8a9094")
 	b(.42,.62,.13,.14,.10,.07,"c3c6c4")
 	for y: float in [5.45,8.75]:
-		hooded(w-.98,y,.86,1.05)
+		road_window(w-.98,y,1.04,1.24 if y>7. else 1.10)
 	bar(Vector3(.05,4.05,.09),Vector3(w,4.05,.09),.035,FLASH)
 	done("TinRoad_")
-	soil([["rust",w-1.45,4.62,.10,.18,.8,.9],["rust",w-.52,4.62,.10,.18,.6,.9],["drip",w-.98,4.55,.10,.9,1.3,.7],
-		["drip",w-.98,7.85,.10,.9,1.6,.7],["rust",w*.35,2.70,.10,.20,.6,.7]])
-	hem([["foot",0.,w,-.10,.10,.75,1.],["moss",.2,w-.3,-.10,.10,.32,.6],["cap",0.,w,TOP-.05,.10,1.3,.8]])
+	soil([["rust",w-1.45,4.62,.10,.18,.8,.9],["rust",w-.52,4.62,.10,.18,.6,.9],
+		["rust",w*.35,2.70,.10,.20,.6,.7]])
+	hem([["foot",0.,w,-.10,.10,.75,1.],["moss",.2,w-.3,-.10,.10,.32,.6],["cap",0.,w,TOP-.05,.10,.5,.25]])
 	w = face(house,2,Z)
 	begin(2495)
 	ledge(0.,w,TOP,2.6,.6)
@@ -506,11 +515,11 @@ func tin_tower(house: Dictionary) -> void:
 	b(.62,1.62,.112,.40,.16,.012,"d2c7a8")
 	paint("霧屋倉庫",.62,1.62,.122,.080,"3b3a36")
 	for y: float in [5.75,8.95]:
-		hooded(w*.5,y,1.05,.62)
+		road_window(w*.5,y,1.46,1.02 if y>7. else .66)
 	done("TinNorth_")
-	soil([["drip",w*.5,5.35,.10,1.1,1.5,.8],["drip",w*.5,8.55,.10,1.1,1.7,.7],["rust",w*.5-.5,5.35,.10,.2,.8,.9],
+	soil([["rust",w*.5-.5,5.35,.10,.2,.8,.9],
 		["rust",w*.24,2.70,.10,.2,.55,.7]])
-	hem([["foot",0.,w,.0,.10,.75,1.],["moss",.1,w-.1,.0,.10,.34,.7],["cap",0.,w,TOP-.05,.10,1.3,.8]])
+	hem([["foot",0.,w,.0,.10,.75,1.],["moss",.1,w-.1,.0,.10,.34,.7],["cap",0.,w,TOP-.05,.10,.5,.25]])
 	w = face(house,3,Z)
 	b(w*.5,(TOP+2.6)*.5,.03,w+.06,TOP-2.6,.06,TIN)
 	close("TinEast_")
@@ -533,6 +542,12 @@ func tin_tower(house: Dictionary) -> void:
 	add_child(node)
 	wall = Transform3D.IDENTITY
 	var up := Vector3.UP*1.55
+	# 계단 쪽 모서리에는 벽이 옥상 위로 한 폭 더 올라간다(N264 H135, N254 H135).
+	var corner_to := tip[2].lerp(tip[3],.0)
+	var inner_to := tip[3].lerp(tip[2],.30)
+	var panel := tip[3].direction_to(corner_to)
+	var mid := (tip[3]+inner_to)*.5+up*.5
+	piece(mid,Vector3(.10,1.60,tip[3].distance_to(inner_to)),"4b5661",Basis.looking_at(panel))
 	for i in 4:
 		var p := tip[i]
 		var q := tip[(i+1)%4]
@@ -708,17 +723,21 @@ func ramen(x0: float,x1: float,top: float,f: float) -> void:
 	shade(x0,x1,2.60,.55,.60)
 	var gap := [3.16,6.34,-.16,2.56]
 	reveal("wood",gap,f,.010,"5a2a20")
-	patch("plain",Vector3(gap[0],gap[2],.010),Vector3(3.18,0,0),Vector3(0,2.72,0),Color("64201a"),.3)
+	room(gap[0],gap[1],-.10,gap[3],.018)
+	# 유리문으로 새어 나온 불빛이 문 앞 바닥에 떨어진다.
+	var spill := OmniLight3D.new()
+	spill.position = wall*Vector3(4.75,1.25,.62)
+	spill.light_color = Color("ffb56a")
+	spill.light_energy = .55
+	spill.omni_range = 3.2
+	spill.omni_attenuation = 1.3
+	spill.distance_fade_enabled = true
+	spill.distance_fade_begin = 30.
+	spill.distance_fade_length = 10.
+	add_child(spill)
 	for i in 4:
 		var x := 3.56+i*.79
 		var z := .060 if i%2 else .036
-		patch("cloth",Vector3(x-.36,.62,z-.016),Vector3(.72,0,0),Vector3(0,1.22,0),Color("2b1c14"),.3)
-		# 유리 너머로 비치는 전등과 병
-		solid("plain",x+.10,1.70,z-.012,.20,.022,.004,"c79a58",.001)
-		solid("plain",x-.14,1.50,z-.013,.16,.24,.003,["8c2f26","b5a27a","6e4a2c","93402c"][i],.001)
-		solid("wood",x,1.02,z-.013,.70,.018,.006,"2e1f16",.001)
-		for k in 5:
-			solid("plain",x-.26+k*.12,1.08,z-.011,.042,.10+.03*(k%2),.004,["414b2f","5f3422","7a663f","33291f","55231b"][k],.001)
 		solid("wood",x,.24,z,.74,.76,.024,"5c3b28",.004)
 		for px: float in [x-.365,x+.365]:
 			solid("wood",px,.98,z+.004,.055,2.20,.030,"6b4630",.004)

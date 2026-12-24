@@ -53,7 +53,7 @@ func build_front(record: Dictionary,village: Node3D,height: Callable) -> void:
 	wall = Transform3D.IDENTITY
 	school_wall()
 	# 골목 바닥. 옹벽을 따라 갈색 집 앞(N128)까지 간다.
-	HareAlleyFloor.build(self,WALL_LINE.slice(3,13),road_at)
+	HareAlleyFloor.build(self,WALL_LINE.slice(3,11),road_at)
 	trellis()
 	close("SchoolYard_")
 	stairs(record.lips)
@@ -361,10 +361,14 @@ func wall_top(p: Vector2) -> float:
 
 func run_wall(line: Array,rough: bool) -> void:
 	var panels: Array[Transform3D] = []
+	var rails := []
 	# 길 높이를 못 읽는 곳은 바로 앞 칸의 높이를 쓴다. 첫 칸은 골목 서쪽 어귀다.
 	var known := 14.5 if rough else 18.5
 	var bases := []
 	var tops := []
+	# 골목 동쪽 구간(10~14번 칸)의 돌면은 AlleyEast.gd에서 쌓는다. 모퉁이를 돌아서는 다시 여기서 쌓는다.
+	var corner_bases := []
+	var corner_tops := []
 	# 돌 위의 콘크리트 턱이 지나는 자리(AlleyWall.gd)
 	var parapet := []
 	for k in line.size()-1:
@@ -403,18 +407,23 @@ func run_wall(line: Array,rough: bool) -> void:
 					parapet.append([center,face,seam,top+.045])
 				var last := k==line.size()-2 and i==count-1
 				# 어귀 쪽 다섯 칸은 SchoolPass.gd의 석축이 덮는다. 그 뒤로 조금 물려 잇는다.
-				for end: Vector2 in [] if k<5 else ([a,c] if last else ([a-u*.35,a] if bases.is_empty() else [a])):
-					bases.append(Vector3(end.x,road-.08,-end.y)+face*.225)
-					tops.append(Vector3(end.x,seam+.02,-end.y)+face*.175)
-			# 철망
-			var tint := "a9aca6" if k>15 or not rough else "9aa7a6"
-			piece(Vector3(a.x,top+.68,-a.y),Vector3(.055,1.36,.055),tint)
+				for end: Vector2 in [] if k<5 or (k>=10 and k<15) else ([a,c] if last else ([a-u*.35,a] if bases.is_empty() else [a])):
+					(bases if k<10 else corner_bases).append(Vector3(end.x,road-.08,-end.y)+face*.225)
+					(tops if k<10 else corner_tops).append(Vector3(end.x,seam+.02,-end.y)+face*.175)
+				if k==9 and i==count-1:
+					bases.append(Vector3(c.x,road-.08,-c.y)+face*.225)
+					tops.append(Vector3(c.x,seam+.02,-c.y)+face*.175)
+			# 철망. 골목 쪽은 AlleyEastGoods.gd의 녹슨 틀을 쓴다.
 			var g := Vector3(a.x,top,-a.y)
 			var h := Vector3(c.x,top,-c.y)
-			# 아래 틀은 넓은 띠쇠다.
-			span(g+Vector3.UP*.10,h+Vector3.UP*.10,.020 if rough else .035,.085 if rough else .035,tint)
-			span(g+Vector3.UP*1.34,h+Vector3.UP*1.34,.035,.050 if rough else .035,tint)
-			panels.append(Transform3D(Basis(h-g,Vector3.UP*1.24,(h-g).cross(Vector3.UP).normalized()),(g+h)*.5+Vector3.UP*.72))
+			if rough:
+				rails.append([g+Vector3.UP*.045,h+Vector3.UP*.045,k>12])
+			else:
+				var tint := "a9aca6"
+				piece(Vector3(a.x,top+.68,-a.y),Vector3(.055,1.36,.055),tint)
+				for lift: float in [.10,1.34]:
+					span(g+Vector3.UP*lift,h+Vector3.UP*lift,.035,.035,tint)
+				panels.append(Transform3D(Basis(h-g,Vector3.UP*1.24,(h-g).cross(Vector3.UP).normalized()),(g+h)*.5+Vector3.UP*.72))
 			var points := ceili(step/.35)
 			for j in points:
 				var q := a.lerp(c,float(j)/points)
@@ -424,8 +433,11 @@ func run_wall(line: Array,rough: bool) -> void:
 		var ends: Array = parapet[-1].duplicate()
 		ends[0] = Vector3(tail.x,0,-tail.y)
 		parapet.append(ends)
-		HareAlleyWall.build(self,parapet)
+		HareAlleyWall.build(self,parapet,.86)
 		Stones.wall(self,ground_skin,bases,tops,1.,.30,SLATE,"SchoolStoneFace",139,1.,1.)
+		Stones.wall(self,ground_skin,corner_bases,corner_tops,1.,.30,SLATE,"SchoolCornerStones",140,1.,1.)
+		preload("res://world/districts/east/AlleyEastGoods.gd").fence(self,rails)
+		return
 	var end: Vector2 = line[-1]
 	piece(Vector3(end.x,19.75,-end.y),Vector3(.055,1.4,.055),"a9aca6")
 	var mat := ShaderMaterial.new()
@@ -440,7 +452,7 @@ func run_wall(line: Array,rough: bool) -> void:
 	for i in panels.size():
 		batch.set_instance_transform(i,panels[i])
 	var node := MultiMeshInstance3D.new()
-	node.name = "SchoolMesh"
+	node.name = "RestMesh"
 	node.multimesh = batch
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)

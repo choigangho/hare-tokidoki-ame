@@ -2,7 +2,7 @@
 
 [← 첫 화면](../README.md)
 
-일본 비탈 마을의 좁은 골목을 1인칭으로 걷는 이야기 게임. **Godot 4.8에서 [game/project.godot](../game/project.godot)을 열고 F5**를 누르면 마을이 시작된다. 렌더러는 Mobile이다.
+일본 비탈 마을의 좁은 골목을 1인칭으로 걷는 이야기 게임. **Godot 4.8에서 [game/project.godot](../game/project.godot)을 열고 F5**를 누르면 마을이 시작된다. 렌더러는 Forward+다.
 
 ## 처음 실행하기
 

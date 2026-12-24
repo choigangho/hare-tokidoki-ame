@@ -20,8 +20,15 @@ var rise := .3
 var roundness := 1.
 ## 볕에 바랜 윗부분의 누런 빛. 0이면 없다.
 var sunned := 0.
+## 1이면 틈을 mud 빛깔의 모르타르로 거의 돌 앞면까지 메운다. 0이면 깊고 어두운 틈이다.
+var mortar := 0.
 ## 모서리에 물리는 큰 돌의 키와 긴 쪽, 짧은 쪽 폭
 var quoin := Vector3(.47,.86,.50)
+## 블록 모서리를 깎은 폭. flat이면 깎은 자리 안쪽을 평평하게 두어 앞면이 베개처럼 둥글어 보이지 않는다.
+var chamfer := .010
+var flat := false
+## 돌마다 다른 밝기의 폭
+var shade := Vector2(.82,1.08)
 var facing: float
 var held := []
 var dice := RandomNumberGenerator.new()
@@ -176,6 +183,46 @@ func courses(long: float,tall: float,gap := .004,bulge := .012) -> void:
 					for inner: PackedVector2Array in Geometry2D.offset_polygon(shape,-gap,Geometry2D.JOIN_MITER):
 						block(inner,bulge)
 
+## 앞면을 거칠게 떼어 낸 네모난 돌을 줄 맞춰 쌓은 석축. 줄마다 키가 다르고 돌마다 길이가 다르다.
+## 줄의 높이는 절대 높이로 정해 모서리의 두 면이 이어진다.
+func ashlar(long: float,tall: float,gap := .006,bulge := .035) -> void:
+	var region := PackedVector2Array()
+	var base := INF
+	var peak := -INF
+	for i in ends.size():
+		region.append(Vector2(ends[i],low[i]))
+		base = minf(base,low[i])
+		peak = maxf(peak,high[i])
+	for i in range(ends.size()-1,-1,-1):
+		region.append(Vector2(ends[i],high[i]))
+	var y := base
+	var j := 0
+	while y<peak:
+		var top := y+tall*(1.+.22*sin(j*2.3+1.)+.10*sin(j*5.1))
+		if peak-top<tall*.5:
+			top = peak
+		var s := -dice.randf()*long
+		while s<ends[-1]:
+			var next := s+long*dice.randf_range(.62,1.45)
+			var cuts := [s]
+			for e in ends.slice(1,-1):
+				if e>s+.12 and e<next-.12:
+					cuts.append(e)
+				elif absf(e-next)<=.12:
+					next = e
+			cuts.append(next)
+			for c in cuts.size()-1:
+				# 줄눈은 자로 그은 듯 곧지 않고 돌마다 조금씩 기운다.
+				var q := PackedVector2Array([Vector2(cuts[c],y),Vector2(cuts[c+1],y),Vector2(cuts[c+1],top),Vector2(cuts[c],top)])
+				for k in 4:
+					q[k].y += .016*noise.get_noise_2d(q[k].x*2.2,q[k].y*3.)*2.
+				for shape: PackedVector2Array in Geometry2D.intersect_polygons(q,region):
+					for inner: PackedVector2Array in Geometry2D.offset_polygon(shape,-gap,Geometry2D.JOIN_MITER):
+						stone(inner,bulge)
+			s = next
+		y = top
+		j += 1
+
 # 모서리만 살짝 깎인 블록 하나
 func block(shape: PackedVector2Array,bulge: float) -> void:
 	var mid := Vector2.ZERO
@@ -192,8 +239,15 @@ func block(shape: PackedVector2Array,bulge: float) -> void:
 	var shift := Vector2(dice.randf(),dice.randf())*4.
 	var tilt := Vector2(dice.randf_range(-.012,.012),dice.randf_range(-.012,.012))
 	var push := dice.randf_range(-.0025,.0025)
+	# 납작한 블록은 조금만 기울여도 귀가 줄눈 뒤로 숨는다.
+	if flat:
+		tilt *= .3
+		push *= .3
 	var last := []
-	for ring: Array in [[0.,-.022,dim],[.0015,bulge*.35+push,tone.lerp(dim,.35)],[.010,bulge+push,tone]]:
+	var steps := [[0.,-.022,dim],[.0015,bulge*.35+push,tone.lerp(dim,.35)],[chamfer,bulge+push,tone]]
+	if flat:
+		steps.append([chamfer+.004,bulge+push,tone])
+	for ring: Array in steps:
 		var row := []
 		for i in shape.size():
 			var a := (shape[i]-shape[i-1]).normalized()
@@ -227,7 +281,7 @@ func halve(cell: PackedVector2Array,at: Vector2,way: Vector2) -> PackedVector2Ar
 
 func tone_of() -> Color:
 	var tone := Color(tones[dice.randi()%tones.size()] as String)
-	var gain := dice.randf_range(.82,1.08)
+	var gain := dice.randf_range(shade.x,shade.y)
 	return Color(tone.r*gain,tone.g*gain,tone.b*gain)
 
 # 둘레를 잘게 나누고 뾰족한 귀를 깎아, 틈에서 솟아 가운데가 부푼 돌을 만든다.
@@ -255,13 +309,13 @@ func stone(shape: PackedVector2Array,bulge: float) -> void:
 	if area<0.:
 		soft.reverse()
 	var tone := tone_of()
-	var dim := Color(tone.r*.42,tone.g*.40,tone.b*.36)
+	var dim := Color(tone.r*.42,tone.g*.40,tone.b*.36).lerp(mud,mortar)
 	var shift := Vector2(dice.randf(),dice.randf())*4.
 	var tilt := Vector2(dice.randf_range(-.07,.07),dice.randf_range(-.07,.07))*roundness
 	var high_of := bulge*dice.randf_range(.65,1.25)*clampf(sqrt(absf(area))/.36,.45,1.15)
 	# 고리마다 [안으로 들어간 거리, 솟은 정도, 색]
 	var rings := []
-	for ring: Array in [[0.,-.050,dim],[.004*roundness,high_of*.35,tone.lerp(dim,.22)],[.017*roundness,high_of*.82,tone],[.075,high_of,tone]]:
+	for ring: Array in [[0.,lerpf(-.050,-.012,mortar),dim],[.004*roundness,high_of*.35,tone.lerp(dim,.22)],[.017*roundness,high_of*.82,tone],[.075,high_of,tone]]:
 		var row := []
 		for q in soft:
 			var far := q.distance_to(mid)
@@ -288,7 +342,7 @@ func corner(r: Rect2,side: int,j: int,gap: float,bulge: float) -> void:
 	var tone := tone_of()
 	var shift := Vector2(dice.randf(),dice.randf())*4.
 	dice.state = dice_keep
-	var dim := Color(tone.r*.42,tone.g*.40,tone.b*.36)
+	var dim := Color(tone.r*.42,tone.g*.40,tone.b*.36).lerp(mud,mortar)
 	var us := [0.,.05,.25,.55,.80,.93,.985,1.]
 	var vs := [0.,.03,.11,.35,.65,.89,.97,1.]
 	var grid := []
@@ -326,7 +380,7 @@ func backing() -> void:
 					c.append(Vector2(q.x,lerpf(floor_at(q.x),top_at(q.x),q.y/6.)))
 				for q: Vector2 in [c[0],c[1],c[2],c[0],c[2],c[3]]:
 					var moss := smoothstep(-.05,.3,noise.get_noise_2d(q.x*3.,q.y*3.+9.))
-					put(q,-.045,mud.lerp(Color(.31,.36,.17),moss),Vector2.ZERO)
+					put(q,lerpf(-.045,-.008,mortar),mud.lerp(Color(.31,.36,.17),moss*(1.-.85*mortar)),Vector2.ZERO)
 
 func mesh() -> ArrayMesh:
 	tool.index()

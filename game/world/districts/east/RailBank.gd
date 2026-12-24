@@ -7,7 +7,6 @@ const GAP := "332f26"
 const WHITE := "e2e4df"
 const POST := "85827a"
 const PLAIN_X := 244.6
-const YELLOW := "d99a1e"
 const IRON := "45413b"
 var line := PackedVector2Array()
 var rng := RandomNumberGenerator.new()
@@ -34,6 +33,10 @@ func build(edge: PackedVector2Array,height: Callable,grain: Texture2D) -> void:
 	guard_rail(height)
 	trackside()
 	weeds()
+	var scrub := preload("res://world/districts/east/RailScrub.gd").new()
+	scrub.name = "RailScrub"
+	add_child(scrub)
+	scrub.grow(self,height)
 	# 서쪽 비탈과 만나는 끝은 돌담을 꺾어 흙이 보이지 않게 막는다.
 	var u := (line[1]-line[0]).normalized()
 	var out := Vector2(-u.y,u.x)
@@ -109,6 +112,10 @@ func face(height: Callable,grain: Texture2D) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/RailWall.gdshader")
 	mat.set_shader_parameter("grain",grain)
+	mat.set_shader_parameter("rock_dark",Vector3(.088,.074,.052))
+	mat.set_shader_parameter("rock_light",Vector3(.158,.136,.102))
+	mat.set_shader_parameter("smooth_tone",Vector3(.135,.132,.120))
+	mat.set_shader_parameter("streaks",.55)
 	var node := MeshInstance3D.new()
 	node.name = "Face"
 	node.mesh = st.commit()
@@ -146,23 +153,6 @@ func trackside() -> void:
 	var along := Vector3(u.x,0,u.y)
 	var out := Vector3(-u.y,0,u.x)
 	var tubes := {}
-	# 노란 신호 작업대
-	var base := spot(240.4,2.35)
-	for d: float in [-.32,.32]:
-		var side := base+out*d
-		span(side-along*.35,side-along*.35+Vector3.UP*4.2,.075,.075,YELLOW)
-		span(side+along*.72,side+along*.18+Vector3.UP*4.2,.075,.075,YELLOW)
-		for k in 9:
-			var t := (k+.6)/10.
-			var y := 4.2*t
-			var end := lerpf(.72,.18,t)
-			if k%2==0 or k>6:
-				span(side-along*.35+Vector3.UP*y,side+along*end+Vector3.UP*y,.045,.05,YELLOW)
-		span(side-along*.35+Vector3.UP*3.45,side+along*.18+Vector3.UP*4.15,.035,.035,YELLOW)
-	for x: float in [-.35,.2]:
-		for y: float in [.9,1.75,2.6,3.4,3.8,4.18]:
-			span(base+along*(x if x<0 else lerpf(.72,.18,y/4.2))-out*.32+Vector3.UP*y,base+along*(x if x<0 else lerpf(.72,.18,y/4.2))+out*.32+Vector3.UP*y,.04,.04,YELLOW)
-	piece(base-along*.06+Vector3.UP*3.36,Vector3(.62,.05,.70),"b98a2c",Basis(along,Vector3.UP,along.cross(Vector3.UP)))
 	# 육교 쪽 전봇대와 땅으로 내린 버팀줄
 	var pole := spot(242.8,2.7)
 	tube(tubes,pole+Vector3.UP*2.85,.135,6.1,"6f6a61")
