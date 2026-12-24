@@ -8465,7 +8465,7 @@ func check_tug() -> void:
 func check_school_steps() -> void:
 	var walker := town.walker
 	var record: Dictionary = walker.hill.school_steps
-	if record.is_empty() or record.lips.size()<24:
+	if record.is_empty() or record.lips.size()<22:
 		push_error("[town] 학교 쪽 계단 단 자료 누락")
 		failed = true
 		return

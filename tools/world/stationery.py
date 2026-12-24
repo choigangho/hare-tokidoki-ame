@@ -1,6 +1,5 @@
-"""학교 앞 갈색 널벽 집(옛 문구점 자리)과 동쪽 골목. 집 모서리 기준으로 계단·보행면을 맞춘다."""
+"""학교 앞 갈색 널벽 집(옛 문구점 자리)과 동쪽 골목. 집 모서리 기준으로 땅을 맞춘다."""
 import numpy as np
-from thresholds import slab
 
 A = np.array([285.14,0,-181.28])
 R = np.array([4.79,0,10.51])
@@ -20,16 +19,6 @@ def footing(pos):
 def shift_door(pos):
     door = (pos[:,0]>294.1)&(pos[:,0]<295.4)&(pos[:,2]>-188.27)&(pos[:,2]<-186.9)
     pos[door] += [-.18,0,-.45]
-
-
-def pads():
-    # 골목 어귀의 여섯 단은 길을 완만하게 고르며 없앴다(shrine_lane.py).
-    # 현관 앞은 축대를 파고 네 단으로 오른다. 나머지 축대에는 오르지 못한다.
-    yield slab(A,N,0,4.2,-.05,1.25,19.17,2.)
-    yield slab(A,N,4.2,6.6,-.05,.55,19.17,2.)
-    yield slab(A,N,6.6,11.55,-.05,1.25,19.17,2.)
-    for i in range(4):
-        yield slab(A,N,4.2,6.6,.55+.35*i,.9+.35*i,18.975-.195*i,1.3)
 
 
 def seat(name,pos):

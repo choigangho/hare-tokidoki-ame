@@ -21,7 +21,7 @@ const RAIL_BLACK := "2c2f33"
 const PIPE_BLUE := "5f93b5"
 const WALL_LINE := [Vector2(243.2,157.0),Vector2(243.35,155.2),Vector2(243.75,154.1),Vector2(244.5,153.75),Vector2(245.9,154.2),Vector2(247.8,155.0),Vector2(250.1,155.9),Vector2(252.4,156.9),Vector2(254.5,157.9),Vector2(256.75,159.2),Vector2(258.95,160.6),Vector2(261.35,161.35),Vector2(271.1,164.08),Vector2(276.0,165.5),Vector2(280.6,166.98),Vector2(283.0,167.95),Vector2(283.75,168.75),
 	Vector2(283.3,170.6),Vector2(281.9,173.2),Vector2(280.35,175.4),Vector2(279.3,176.75)]
-const REST_LINE := [Vector2(278.75,178.35),Vector2(277.1,181.3)]
+const REST_LINE := [Vector2(278.75,178.35),Vector2(277.1,181.3),Vector2(276.3,182.75)]
 const Stones := preload("res://world/districts/east/StoneFace.gd")
 # 묵은 잿빛에 갈색이 섞인 거친 돌(N139·N138·N128)
 const SLATE := ["62615f","55544f","6b6661","5d5d5e","75706a","4c4c4b","666059","585856","706a63"]
@@ -41,9 +41,7 @@ func build_front(record: Dictionary,village: Node3D,height: Callable) -> void:
 	ground_skin = village
 	rubble = village.finish("Masonry")
 	frame(HOUSE_AT,HOUSE_X)
-	timber_house()
-	annex()
-	ledge()
+	back_house()
 	close("SchoolHouse_")
 	frame(GYM_AT,GYM_X)
 	gym_wall()
@@ -56,7 +54,6 @@ func build_front(record: Dictionary,village: Node3D,height: Callable) -> void:
 	HareAlleyFloor.build(self,WALL_LINE.slice(3,11),road_at)
 	trellis()
 	close("SchoolYard_")
-	stairs(record.lips)
 	upper_house()
 	wall = Transform3D.IDENTITY
 	gate_top()
@@ -64,6 +61,17 @@ func build_front(record: Dictionary,village: Node3D,height: Callable) -> void:
 	big_pole()
 	finish_tubes(tubes,12)
 	close("SchoolSteps_")
+
+# 갈색 집 뒤에 붙은 두 층 집과 집터 바닥. 길에서는 지붕 끝만 보인다. 앞의 갈색 집은 GateHouse.gd가 짓는다.
+func back_house() -> void:
+	prism([at(.5,-.2),at(11.3,-.2),at(11.2,-18.0),at(1.5,-18.0),at(.5,-9.6)],15.5,19.05,"s#6b6860")
+	prism([at(1.8,-10.6),at(8.6,-10.6),at(8.6,-17.2),at(1.8,-17.2)],18.6,23.3,"2#b3a994")
+	gable_roof(5.2,3.4,24.8,23.3,-17.6,-10.3,TILE,FASCIA)
+	prism([at(5.0,-10.6),at(5.4,-10.6),at(5.4,-17.2),at(5.0,-17.2)],23.3,24.75,"2#b3a994")
+	for z: float in [-12.2,-15.2]:
+		for y: float in [20.2,22.4]:
+			b(1.77,y,z,.05,1.05,1.7,ALU)
+			b(1.74,y,z,.04,.92,1.56,PANE)
 
 # 붉은 갈색 세로 널의 박공집. 처마 끝은 검은 나무다.
 func timber_house() -> void:
@@ -334,12 +342,12 @@ func road_at(p: Vector2) -> float:
 func school_wall() -> void:
 	# 마당 흙
 	prism([Vector2(270.6,164.5),Vector2(276.,165.8),Vector2(280.5,167.1),Vector2(282.9,168.1),Vector2(283.55,168.8),Vector2(283.1,170.5),
-		Vector2(281.7,173.1),Vector2(280.15,175.3),Vector2(279.1,176.7),Vector2(278.6,178.3),Vector2(276.9,181.4),Vector2(275.3,182.6),Vector2(270.6,185.),Vector2(274.4,167.6)],17.0,18.78,"s#8d8470")
+		Vector2(281.7,173.1),Vector2(280.15,175.3),Vector2(279.1,176.7),Vector2(278.6,178.3),Vector2(276.9,181.4),Vector2(276.1,182.8),Vector2(275.3,183.0),Vector2(270.6,185.),Vector2(274.4,167.6)],17.0,18.78,"s#8d8470")
 	prism([Vector2(270.6,164.5),Vector2(276.,165.8),Vector2(280.5,167.1),Vector2(282.9,168.1),Vector2(283.55,168.8),Vector2(283.1,170.5),Vector2(281.9,172.8),Vector2(273.3,172.6),Vector2(274.4,167.6)],17.0,19.28,"s#8d8470")
 	run_wall(WALL_LINE,true)
 	run_wall(REST_LINE,false)
 	# 시멘트 문기둥과 붉은 쇠문
-	for p: Vector2 in [Vector2(279.17,176.95),Vector2(278.72,178.2)]:
+	for p: Vector2 in [Vector2(279.52,176.62),Vector2(278.80,177.95)]:
 		var y := 18.45
 		piece(Vector3(p.x,y+.72,-p.y),Vector3(.42,1.75,.42),"s#77746b",Basis(Vector3.UP,-.34))
 		piece(Vector3(p.x,y+1.62,-p.y),Vector3(.47,.07,.47),"s#8a867b",Basis(Vector3.UP,-.34))
