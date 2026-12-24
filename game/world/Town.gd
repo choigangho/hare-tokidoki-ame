@@ -890,6 +890,17 @@ func _ready() -> void:
 		add_child(ridge_goods)
 		ridge_goods.build(walker.height_at)
 		walker.lamp_posts.append_array(ridge_goods.feet)
+		# 서부 W13 능선
+		var stone_ridge := preload("res://world/districts/west/StoneRidge.gd").new()
+		stone_ridge.name = "StoneRidge"
+		add_child(stone_ridge)
+		stone_ridge.build_stone(village,walker.height_at)
+		walker.lamp_posts.append_array(stone_ridge.feet)
+		var stone_goods := preload("res://world/districts/west/StoneGoods.gd").new()
+		stone_goods.name = "StoneGoods"
+		add_child(stone_goods)
+		stone_goods.build(walker.height_at,stone_ridge.climb_at)
+		walker.lamp_posts.append_array(stone_goods.feet)
 		# [구역 E42]
 		var shrine_west := preload("res://world/districts/east/ShrineWest.gd").new()
 		shrine_west.name = "ShrineWest"
@@ -1712,7 +1723,7 @@ func toggle_look() -> void:
 	# 모습만 갈아입는다. 날씨를 다시 시작하면 태풍과 소나기가 장마로 바뀌고 흐름도 처음으로 돌아간다.
 	super.set_air(air_index)
 	if fresh_look:
-		fresh_look.set_weather(air_index)
+		fresh_look.air.set_weather(air_index)
 
 ## 날씨 하나가 바람, 비, 젖음, 구름을 함께 정한다. 이름은 HareWeather.KINDS
 var weather := HareWeather.new()
@@ -1720,7 +1731,6 @@ func set_weather(kind: String) -> void:
 	set_air(HareWeather.KINDS[kind].air,kind)
 
 func set_air(index: int,kind := "") -> void:
-	super.set_air(index)
 	if not weather.is_inside_tree():
 		add_child(weather)
 		weather.build(self)
@@ -1728,8 +1738,9 @@ func set_air(index: int,kind := "") -> void:
 			set_weather(HareWeather.option("--weather"))
 			return
 	weather.start(kind if kind!="" else HareWeather.PLAIN[index])
+	super.set_air(index)
 	if fresh_look:
-		fresh_look.set_weather(index)
+		fresh_look.air.set_weather(index)
 
 func _input(event: InputEvent) -> void:
 	if preview or agent_render:
@@ -1748,6 +1759,9 @@ func _input(event: InputEvent) -> void:
 			set_air((air_index+1)%AIR.size())
 		elif event.keycode == KEY_F10:
 			set_weather(HareWeather.RAINS[(HareWeather.RAINS.find(weather.kind)+1)%HareWeather.RAINS.size()])
+		elif event.keycode == KEY_F11:
+			# 새벽, 아침, 낮, 해 질 녘, 해가 진 뒤, 밤. 날씨는 그대로 둔다.
+			sky.set_hour([5.,6.6,12.,18.4,19.4,21.][posmod([5.,6.6,12.,18.4,19.4,21.].find_custom(func(at: float) -> bool: return at>sky.hour+.01),6)])
 		elif event.keycode == KEY_F9 and fresh_look:
 			fresh_look.air.next_pour()
 		elif event.keycode == KEY_F8:

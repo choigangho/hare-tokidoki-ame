@@ -2,7 +2,7 @@ class_name HareWeatherSound extends Node3D
 ## 바람과 비의 소리. 세기는 날씨(Weather.gd)에서 읽고, 듣는 자리(트인 곳, 담 뒤, 지붕 밑, 방 안)에 따라 섞는다.
 ## 파일은 tools/audio/make_weather.py가 만든다. 녹음의 돌풍은 펴 두었으므로 세고 약해지는 흐름은 모두 여기서 낸다.
 const FOLDER := "res://assets/audio/weather/"
-const BEDS := ["gale","leaves","whistle","rain_light","rain_heavy","roof","drops"]
+const BEDS := ["gale","rumble","leaves","whistle","wire","rain_light","rain_heavy","roof","drops"]
 const SILENT := -60.
 ## 방마다 바깥 소리가 막히는 높이(Hz), 바깥 소리의 크기, 지붕 두드리는 소리의 크기, 틈바람의 크기(dB)
 const ROOMS := {
@@ -75,6 +75,10 @@ static func channel() -> String:
 		sieve.cutoff_hz = OPEN_AIR
 		sieve.resonance = .3
 		AudioServer.add_bus_effect(at,sieve)
+		# 태풍의 돌풍이 여러 소리와 겹쳐도 깨지지 않게 한다.
+		var lid := AudioEffectHardLimiter.new()
+		lid.ceiling_db = -2.
+		AudioServer.add_bus_effect(at,lid)
 	return "Weather"
 
 func set_cover(map: Image,where: Vector4) -> void:
@@ -98,11 +102,16 @@ func survey(ear: Vector3,heading: Vector2) -> Dictionary:
 		near += 1. if top(flat+way*2.2)>ear.y+.3 else 0.
 	# 불어오는 쪽으로 거슬러 올라가며 가장 높이 가린 것을 찾는다.
 	var steep := 0.
+	# 머리 위에서 이어지는 지붕은 바람을 막는 담으로 치지 않는다(상점가, 처마 밑).
+	var under := top(flat)>ear.y+.3
 	var far := 1.
 	while far<24.:
 		# 담 한 장도 건너뛰지 않게 가까이는 촘촘히 본다.
 		far += .5 if far<9. else 1.5
-		steep = maxf(steep,(top(flat-heading*far)-ear.y)/far)
+		var rise := top(flat-heading*far)-ear.y
+		under = under and rise>.3
+		if not under:
+			steep = maxf(steep,rise/far)
 	return {"cover":cover/9.,"eaves":smoothstep(0.,3.,near),"shade":smoothstep(.12,1.1,steep)}
 
 ## 소리마다의 크기(dB). 게임 상태를 읽지 않아 검사와 소리 견본에서도 그대로 쓴다.
@@ -111,19 +120,28 @@ static func mix(speed: float,mean: float,pour: float,fall: float,wet: float,spot
 	var inside := not room.is_empty()
 	var out: float = room[1] if inside else 0.
 	var covered: float = 1. if inside else spot.cover
-	# 담 뒤와 지붕 밑에서는 바람이 약하게 닿는다. 방 안에서는 창 너머의 바람을 그대로 셈한다.
-	var v := maxf(.1,speed*(1. if inside else (1.-.5*spot.shade)*(1.-.25*covered)))
+	# 평균 바람이 세질수록 폭풍답게 들린다. 산들바람과 장마에서는 0이다.
+	var storm := smoothstep(4.,9.,mean)
+	# 담 뒤와 지붕 밑에서는 바람이 약하게 닿는다. 폭풍은 담을 돌아 들이친다. 방 안에서는 창 너머의 바람을 그대로 셈한다.
+	var v := maxf(.1,speed*(1. if inside else (1.-lerpf(.5,.28,storm)*spot.shade)*(1.-lerpf(.25,.1,storm)*covered)))
+	# 밀려왔다 빠지는 폭을 귀에는 실제 풍속보다 크게 들려준다.
+	v *= pow(clampf(speed/maxf(mean,.2),.25,2.5),.45*storm)
 	var db := {}
 	db.gale = 34.*log10(v/9.)-5.+out
+	# 낮은 울림은 벽과 창을 잘 지난다.
+	db.rumble = lerpf(SILENT,40.*log10(v/9.)-3.+out*.5,smoothstep(0.,.5,storm))
 	db.leaves = 22.*log10(v/6.)-12.+out
-	db.whistle = lerpf(SILENT,room[3] if inside else -15.,smoothstep(5. if inside else 7.,13.,v))
+	# 지붕과 처마의 빈틈에서는 바람이 더 운다.
+	db.whistle = lerpf(SILENT,room[3] if inside else -13.+4.*maxf(covered,spot.eaves),smoothstep(5. if inside else 5.5,12.,v))
+	db.wire = lerpf(SILENT,-12.+out,smoothstep(6.5,14.,v))
 	# 돌풍이 빗줄기를 몰아치면 빗소리도 함께 일렁인다.
-	var sway := clampf(6.*log10(maxf(speed,.2)/maxf(mean,.2)),-2.5,2.5)*smoothstep(2.,7.,mean)
+	var sway := clampf(lerpf(6.,11.,storm)*log10(maxf(speed,.2)/maxf(mean,.2)),-2.5-1.5*storm,2.5+2.*storm)*smoothstep(2.,7.,mean)
 	var rained := linear_to_db(maxf(fall,.0001))+sway+out-6.*(0. if inside else covered)
 	db.rain_light = rained-3.-lerpf(9.,0.,smoothstep(0.,.3,pour))-5.*smoothstep(.5,1.,pour)
 	db.rain_heavy = rained-4.+linear_to_db(maxf(pow(pour,1.2),.0001))
 	var drum: float = room[2] if inside else -10.+linear_to_db(maxf(covered,.0001))
-	db.roof = linear_to_db(maxf(fall,.0001))+drum-lerpf(15.,0.,pow(pour,.7))
+	# 바람에 실린 비는 지붕을 훨씬 세게, 몰아치듯 두드린다.
+	db.roof = linear_to_db(maxf(fall,.0001))+drum-lerpf(15.,0.,pow(pour,.7))+storm*(6.+sway*(.5 if inside else 1.))
 	# 비가 그쳐도 처마는 마를 때까지 듣는다. 퍼부을 때는 빗소리에 묻힌다.
 	var drip := smoothstep(.1,.6,wet)*maxf(spot.eaves,covered)*(1.-.9*pour*fall)
 	db.drops = SILENT if inside else linear_to_db(maxf(drip,.0001))-5.
@@ -157,7 +175,9 @@ func _process(delta: float) -> void:
 		shares[file] = lerpf(shares[file],heard(want[file]),follow)
 		sound(beds[file],shares[file])
 	# 틈의 소리는 바람이 셀수록 높아진다.
-	beds.whistle.pitch_scale = lerpf(.88,1.14,smoothstep(5.,15.,sky.speed_at(ear)))
+	var blow := smoothstep(5.,15.,sky.speed_at(ear))
+	beds.whistle.pitch_scale = lerpf(.85,1.18,blow)
+	beds.wire.pitch_scale = lerpf(.8,1.25,blow)
 	var goal: float = room[0] if room else OPEN_AIR
 	cutoff *= pow(goal/cutoff,1.-exp(-delta/.18))
 	var at := AudioServer.get_bus_index(bus)
