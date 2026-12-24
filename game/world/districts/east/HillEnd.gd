@@ -25,7 +25,6 @@ func build_hill_end(village: Node3D,height: Callable) -> void:
 	gear = HareStreetProps.new()
 	gear.name = "HillEndGear"
 	add_child(gear)
-	corner_stones()
 	rise_steps()
 	close("HillEndSteps_")
 	bank_stones()
@@ -35,7 +34,6 @@ func build_hill_end(village: Node3D,height: Callable) -> void:
 	half_slope()
 	dark_road()
 	close("HillEndSlope_")
-	store_front()
 	# 창고집의 골목 쪽 옆면. x는 북동 모서리에서 서쪽으로
 	frame(Vector3(354.92,0,-183.67),Vector3(-.952,0,.306))
 	store_side()
@@ -47,65 +45,6 @@ func build_hill_end(village: Node3D,height: Callable) -> void:
 
 func rise_at(a: float,s: float) -> Vector2:
 	return RISE_FOOT+Vector2(.958,.286)*a+RISE_UP*s
-
-# 옛 석축(LaneEnd.gd) 앞에 밝은 자연석 면을 덧대고 계단 모서리까지 잇는다.
-func corner_stones() -> void:
-	var skin := gen("p_stone_yatsumi",2.5,true,"ecece6")
-	skin.normal_scale = 1.5
-	var line := [Vector2(338.92,179.18),Vector2(340.52,180.12),Vector2(342.2,180.80),Vector2(343.25,181.12),rise_at(-.93,-.18),rise_at(-.93,2.4),rise_at(-.93,5.9)]
-	var low := [14.7,14.55,14.15,13.4,12.9,14.5,16.2]
-	var top := [16.75,16.65,16.42,16.42,16.42,16.75,17.35]
-	var cells := []
-	var run := 0.
-	for i in line.size()-1:
-		var from := wall_edge(line,low,top,i)
-		var to := wall_edge(line,low,top,i+1)
-		var next: float = run+(line[i] as Vector2).distance_to(line[i+1])
-		cells.append([[from[0],to[0],to[1],from[1]],[Vector2(run,-low[i]),Vector2(next,-low[i+1]),Vector2(next,-top[i+1]),Vector2(run,-top[i])]])
-		run = next
-	cells = turned(cells)
-	# 꺾인 자리에서 빛도 꺾이도록 앞면, 비스듬한 면, 계단 쪽을 따로 만든다.
-	sheet(cells.slice(0,3),skin,"HillCorner")
-	sheet(cells.slice(3,4),skin,"HillCornerTurn")
-	sheet(cells.slice(4),skin,"HillCornerSide")
-	for i in range(2,line.size()-1):
-		var a: Vector2 = line[i]
-		var c: Vector2 = line[i+1]
-		var y := (top[i]+top[i+1]) as float*.5
-		var turn := turn_of(a,c)
-		var m := Vector3((a.x+c.x)*.5,0,-(a.y+c.y)*.5)-turn.z*.20
-		piece(m+Vector3.UP*((12.6+y)*.5),Vector3(a.distance_to(c)+.05,y-12.6,.36),"s#77736a",turn)
-		span(Vector3(a.x,top[i]+.38,-a.y)-turn.z*.16,Vector3(c.x,top[i+1]+.38,-c.y)-turn.z*.16,.34,.78,"s#a09c90")
-	quoin_stones(line,low,top,4)
-
-# 모서리돌. 사진처럼 다듬은 돌이 벽과 한 면으로 물리므로 벽에 붙는 얇은 면으로 그린다. 돌 바깥은 비친다.
-func quoin_stones(line: Array,low: Array,top: Array,turn: int) -> void:
-	const HALF := .85
-	const TALL := 3.42
-	var skin := cutout("p_stone_quoin","c9cac6",1.5)
-	for side in 2:
-		var other := turn-1+side*2
-		var part := HALF/(line[turn] as Vector2).distance_to(line[other])
-		var corner := wall_edge(line,low,top,turn,.006)
-		var far := wall_edge(line,low,top,other,.006)
-		var ends := [corner,[corner[0].lerp(far[0],part),corner[1].lerp(far[1],part)]]
-		if side==0:
-			ends.reverse()
-		var u := side*.5
-		var v := func(p: Vector3) -> float: return (top[turn]-p.y)/TALL
-		sheet(turned([[[ends[0][0],ends[1][0],ends[1][1],ends[0][1]],
-			[Vector2(u,v.call(ends[0][0])),Vector2(u+.5,v.call(ends[1][0])),Vector2(u+.5,v.call(ends[1][1])),Vector2(u,v.call(ends[0][1]))]]]),skin,"HillQuoin")
-
-# 아래로 갈수록 앞으로 나오는 벽의 한 자리를 아래, 위 차례로 돌려준다. 꺾인 자리는 두 면이 만나는 데까지 나와 틈이 없다.
-func wall_edge(line: Array,low: Array,top: Array,i: int,out := 0.) -> Array:
-	var before := ((line[maxi(i,1)]-line[maxi(i,1)-1]) as Vector2).normalized()
-	var after := ((line[mini(i+1,line.size()-1)]-line[mini(i+1,line.size()-1)-1]) as Vector2).normalized()
-	var n := Vector2(before.y,-before.x)
-	var m := Vector2(after.y,-after.x)
-	var miter := (n+m)/(1.+n.dot(m))
-	var foot: Vector2 = line[i]+miter*(.14+out)
-	var head: Vector2 = line[i]+miter*out
-	return [Vector3(foot.x,low[i],-foot.y),Vector3(head.x,top[i],-head.y)]
 
 func rise_steps() -> void:
 	var turn := turn_of(Vector2.ZERO,Vector2(.958,.286))
@@ -179,15 +118,6 @@ func carpet(near: Array,far: Array,mat: Material,title: String,lift := .020) -> 
 	if cells:
 		sheet(cells,mat,title)
 
-# 창고집 앞면에 덧바른 낡은 시멘트. LaneEnd.gd의 창과 가림천은 이 면보다 앞에 있다.
-func store_front() -> void:
-	frame(Vector3(348.95,0,-181.65),Vector3(2.8,0,8.7)/9.14)
-	var skin := gen("p_mortar_old",3.1,true,"858e96")
-	var face := func(y0: float,y1: float) -> Array:
-		return [[Vector3(-.1,y0,.127),Vector3(9.3,y0,.127),Vector3(9.3,y1,.127),Vector3(-.1,y1,.127)],[Vector2(0,-y0),Vector2(9.4,-y0),Vector2(9.4,-y1),Vector2(0,-y1)]]
-	sheet(turned([face.call(9.6,17.1)]),skin,"HillStoreFront")
-	wall = Transform3D.IDENTITY
-
 func bank_stones() -> void:
 	var skin := gen("p_stone_aged",2.4,true,"8f8d86")
 	skin.normal_scale = 1.4
@@ -227,7 +157,7 @@ func fill_gaps() -> void:
 			prism(pts,y-2.6,y,["s#7b776c","s#736f65"][i%2])
 	# 옛 집터 북쪽과 대문 뒤, 동쪽 갈림길
 	prism([Vector2(338.4,176.0),Vector2(340.3,176.0),Vector2(342.6,168.4),Vector2(340.6,167.8)],8.8,10.9,"s#5f5b45")
-	prism([Vector2(333.8,183.4),Vector2(337.9,184.9),Vector2(338.6,181.6),Vector2(335.0,180.3)],14.6,16.3,"s#5f5b45")
+	prism([Vector2(333.8,183.4),Vector2(337.9,184.9),Vector2(338.6,181.6),Vector2(335.0,180.3)],14.6,15.6,"s#5f5b45")
 	prism([Vector2(360.4,192.2),Vector2(364.8,191.6),Vector2(364.6,188.6),Vector2(360.4,188.4)],10.4,11.95,"s#6b6860")
 	prism([Vector2(341.6,182.2),Vector2(344.6,183.0),Vector2(345.6,181.6),Vector2(343.6,180.4)],11.8,12.98,"s#6b6860")
 

@@ -78,6 +78,21 @@ func run() -> void:
 		["가장자리 다듬기",func() -> void: root.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED,func() -> void: root.screen_space_aa = aa],
 		["화소 절반",func() -> void: root.scaling_3d_scale = scale_now*.707,func() -> void: root.scaling_3d_scale = scale_now],
 	]
+	# 신사 뒤 숲에서만 뜻이 있다. --at 238.5,-218,350
+	var grove := town.find_children("*","MultiMeshInstance3D",true,false).filter(func(n: Node) -> bool: return n.has_meta("kind"))
+	for group: Array in [["숲 큰 나무",["oak","matsu","sugi"]],["숲 어린 나무",["shii","momiji","young"]],["숲 대나무",["take"]],["숲 풀과 낙엽",["tuft","litter","twigs","fern","shrub"]]]:
+		var mine := grove.filter(func(n: Node) -> bool: return group[1].any(func(word: String) -> bool: return (n.get_meta("kind") as String).begins_with(word)))
+		parts.append([group[0],func() -> void: for n: Node3D in mine: n.visible = false,func() -> void: for n: Node3D in mine: n.visible = true])
+	var casters := grove.filter(func(n: GeometryInstance3D) -> bool: return n.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	var ways := casters.map(func(n: GeometryInstance3D) -> int: return n.cast_shadow)
+	parts.append(["숲 그림자",func() -> void:
+		for i in casters.size():
+			if ways[i]==GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY: casters[i].visible = false
+			else: casters[i].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
+		func() -> void:
+			for i in casters.size():
+				casters[i].visible = true
+				casters[i].cast_shadow = ways[i]])
 	if "--mood" in OS.get_cmdline_user_args():
 		var said := {"rain":"빗줄기와 물결","haze":"안개와 볕줄기","lamps":"창 불빛"}
 		parts.clear()
