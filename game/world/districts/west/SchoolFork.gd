@@ -730,7 +730,7 @@ static func buttress(hill: HareHill) -> void:
 	# LN023 쪽에서는 돌모서리 옆에서 손잡이가 시작되고 빗물관 아래를 비운다.
 	handrail(hill,PackedVector3Array([Vector3(166.79,33.88,-193.03),Vector3(166.58,34.21,-193.68),
 		Vector3(166.36,34.38,-194.33),Vector3(165.99,34.38,-195.24),
-		Vector3(165.57,35.05,-196.42),Vector3(165.23,35.38,-197.19)]),true)
+		Vector3(165.57,35.21,-196.42),Vector3(165.23,35.38,-197.19)]),true)
 
 	if DisplayServer.get_name()!="headless":
 		stair_wear(hill,trace)

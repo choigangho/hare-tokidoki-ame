@@ -131,6 +131,23 @@ void fragment() {
 		stone *= 1.-toe;
 		base = mix(base,stone,upward);
 	}
+	// N067 널담 옆 LN023. 닳은 시멘트 사이로 드러나는 잔돌과 단코의 깨진 자국.
+	if (stair && ground_pos.y< -192.28 && ground_pos.y> -206.65 &&
+			path_distance(ground_pos,vec2(168.1,-192.55),vec2(161.19,-205.31))<2.05) {
+		vec2 cell = vec2(dot(paving_uv,vec2(.8,.6)),dot(paving_uv,vec2(-.6,.8)))*245.;
+		float detail = 1.-smoothstep(.7,2.5,length(fwidth(cell)));
+		cell += .36*sin(cell.yx*2.83);
+		vec3 seed = fract(floor(cell.xyx)*vec3(.1031,.1030,.0973));
+		seed += dot(seed,seed.yzx+33.33);
+		float chip = fract((seed.x+seed.y)*seed.z);
+		float grain = texture(cement_tex,paving_uv*1.83).g;
+		float pits = texture(surface_tex,paving_uv*3.21).r;
+		float aggregate = clamp(.95+3.3*(grain-.31)+1.7*(pits-.35),.42,1.58);
+		float grey = dot(base,vec3(.25,.65,.10));
+		base = mix(base,grey*vec3(.68,.78,.84),.94)*aggregate;
+		base *= .78+detail*(chip-.5)*.73;
+		roughness = .95;
+	}
 	// 꽃집 뒷길의 타설 줄눈과 배수 점검구. 양쪽 골목의 벽 방향으로 줄눈을 돌린다.
 	if (!soil && !yard && !stair && UV.y> -28. && UV.y< -18. && upward>.85 &&
 			ground_pos.x>212. && ground_pos.x<231. && ground_pos.y< -33. && ground_pos.y> -44.8) {
