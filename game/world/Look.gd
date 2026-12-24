@@ -12,7 +12,7 @@ static var AIR := [
 	[.50,1.0,"b4bfc8",1.0,1.0,1.02,1.06,.93,0.,1.5,"d3e0ee"],
 	[.45,.62,"6f86b4",1.0,1.0,1.0,1.05,1.02,0.,1.5,"a9b8e0"],
 	[.40,.80,"cdd3da",1.12,1.7,1.0,1.05,1.03,0.,1.8,"ffd29a"],
-	[.40,.20,"5a74ac",1.0,1.0,1.0,1.06,.95,0.,1.4,"a9c0ea"],
+	[.40,.40,"5a74ac",1.0,1.0,1.0,1.06,.95,0.,1.4,"a9c0ea"],
 	[.55,1.0,"d6dcde",1.0,1.0,1.0,.98,.94,0.,1.2,"fff1dc"],
 	[.45,.60,"8d82ac",1.0,1.0,1.0,1.05,1.03,0.,1.5,"d9b0c8"],
 ]
@@ -138,6 +138,10 @@ func _process(delta: float) -> void:
 func follow(s: Dictionary) -> void:
 	exposure = s.exposure
 	finish.set_day(clampf(s.roof/.98,0.,1.))
+	# 한낮의 상점가는 천창의 흰빛이 이긴다. 어두울수록 형광등의 노란빛이 제 몫을 한다.
+	for lamp: OmniLight3D in town.get_tree().get_nodes_in_group("arcade_lamps"):
+		lamp.light_energy = lerpf(1.,.6,finish.day)
+		lamp.light_color = Color("ffe3bd").lerp(Color("fff6ea"),finish.day)
 	if skylight:
 		skylight.set_shader_parameter("day",s.roof)
 		skylight.set_shader_parameter("sky_tint",s.pane_tint)
