@@ -10,6 +10,11 @@ uniform vec4 tug = vec4(-5000.,-5000.,1.,0.);
 uniform vec2 tug_wake[8];
 uniform float thrust;
 uniform vec4 berth = vec4(-5000.,-5000.,1.,0.);
+// 물 밑에서 올려다본 그림(world/districts/harbor/Afloat.gd). 가까이 있을 때만 쓰고 멀면 아래의 어림으로 넘어간다.
+uniform sampler2D mirror_view : hint_default_transparent, filter_linear, repeat_disable;
+uniform float mirror_on = 0.;
+// 매어 둔 배의 자리(xy)와 뱃머리 쪽(zw, 길이는 배의 크기)
+uniform vec4 hulls[10];
 varying vec2 sea;
 // 햇빛 계산에 넘기는 값: 물결 면(시점 기준), 면의 거칠기, 거품과 안개를 뺀 물의 몫
 varying vec3 facet;
@@ -222,6 +227,23 @@ vec2 tug_track(vec2 chop,float foam) {
 	return vec2(dim,clamp(speed*max(bow,wake)*(.75+.23*foam),0.,1.));
 }
 
+// 가장 가까운 뱃전까지의 거리(m). 물 밑은 음수
+float hull_gap() {
+	float best = 50.;
+	for (int i=0;i<10;i++) {
+		vec2 off = sea-hulls[i].xy;
+		if (dot(off,off)>49.) continue;
+		float big = max(length(hulls[i].zw),.01);
+		vec2 dir = hulls[i].zw/big;
+		vec2 p = vec2(dot(off,dir),abs(dot(off,vec2(-dir.y,dir.x))))/big;
+		// 뒤는 뭉툭하고 앞은 뾰족하다. 물에 닿는 높이의 폭을 따른다.
+		float wide = .98*sqrt(clamp(1.-pow(max(p.x+.6,0.)/4.95,2.6),0.,1.))*mix(.80,1.,smoothstep(-4.,-1.2,p.x));
+		float gap = max(p.y-wide,max(-4.02-p.x,p.x-4.35));
+		best = min(best,gap*big);
+	}
+	return best;
+}
+
 void fragment() {
 	float d = length(VERTEX);
 	float t = mod(TIME,3600.0);
@@ -291,7 +313,7 @@ void fragment() {
 	vec2 slide = wx_run.xy*.03;
 	float torn = noise(sea*2.6-mod(slide*2.6,512.))*.42+noise(sea*6.7-mod(slide*6.7,512.)+.8*waves.xy)*.33+noise(sea*17.3-mod(slide*17.3,512.))*.25;
 	// 거품은 그물처럼 얽힌 가는 띠와 그 사이 구멍으로 이루어진다.
-	float lace = 1.-abs(noise(sea*3.9-mod(slide*3.9,512.)+4.*torn)*2.-1.);
+	float lace = 1.-abs(noise(sea*3.9-mod(slide*3.9,512.)+1.6*torn)*2.-1.);
 	lace = mix(smoothstep(.45,.95,lace*.7+torn*.45),.6,smoothstep(.06,.4,pixel));
 	float group = noise(sea*.23-mod(wx_run.xy*.028,512.))+noise(sea*.41+vec2(.13,-.09)*t)-1.;
 	float far_crest = smoothstep(.35,1.6,pixel);
@@ -316,12 +338,13 @@ void fragment() {
 	vec2 chop = clamp(vec2(dot(tilt,side),dot(tilt,bearing))*6.,vec2(-1.7),vec2(1.7));
 	float calm = 1.-smoothstep(.006,.05,loose+dot(tilt,tilt)*.3);
 	vec4 mirror = vec4(0.);
-	if (d<1250. && slope<.39) {
+	float rough_guess = 1.-mirror_on;
+	if (d<1250. && slope<.39 && rough_guess>0.) {
 		vec2 ray = bearing+side*chop.x*.071;
 		float tilted = max(.001,slope*(1.+.44*chop.y)+.082*chop.y+.5*sqrt(loose));
 		float image = bank_image(ray,tilted,deep,clamp(.47+.29*chop.x,.04,.96));
 		float strength = mix(.55,.86,calm)*(1.-smoothstep(.07,.39,slope))*(1.-smoothstep(650.,1250.,d));
-		mirror = vec4(.035,.058,.040,1.)*image*strength;
+		mirror = vec4(.035,.058,.040,1.)*image*strength*rough_guess;
 	}
 	float shade = 1.;
 	float ripple = chop.x*.7;
@@ -381,6 +404,15 @@ void fragment() {
 	foam = max(foam,clamp(speed*trail*max(churn,arms)*(.75+.23*turbulence),0.,1.)*smoothstep(.1,.6,torn+.25));
 	vec2 track = tug_track(chop,turbulence);
 	shade *= track.x;
+	mirror *= rough_guess;
+	// 뱃전 둘레의 어두운 틈과, 물결이 부딪쳐 생기는 가는 거품 선
+	float gap = hull_gap()+.05*chop.y;
+	if (gap<2.) {
+		shade *= .42+.58*smoothstep(-.05,.55,gap);
+		float slap = smoothstep(.8,7.,wx_wind.z);
+		float line = smoothstep(-.10,.0,gap)*(1.-smoothstep(.03+.05*slap,.09+.30*slap,gap+.18*slap*(torn-.5)));
+		foam = max(foam,line*mix(.16,.75*smoothstep(.3,.6,torn+.12),slap));
+	}
 	foam = max(foam,track.y);
 
 	// 물빛. 물가는 옅은 녹색, 물길 가운데는 짙은 청록. 큰비에는 흙물이 섞여 탁해진다.
@@ -415,7 +447,27 @@ void fragment() {
 	facet = normalize((VIEW_MATRIX*vec4(-wave_tilt.x,1.,-wave_tilt.y,0.)).xyz);
 	spread = 2.*loose+.0025+.0006*local;
 	bare = (1.-white)*(1.-haze)*shade;
-	SPECULAR = .27*(1.-mirror.a)*(1.-white)*mix(.45,1.,shade);
+	// 잔잔한 물은 거울에 가깝다. 바람이 멎을수록 하늘과 배가 또렷이 비친다.
+	float still = 1.-smoothstep(.4,2.6,wx_wind.z);
+	float clear_water = (1.-white)*mix(.45,1.,shade);
+	vec4 seen_below = vec4(0.);
+	if (mirror_on>0.) {
+		// 물결 면이 이쪽으로 기울수록 더 높은 곳이 비친다. 못 그린 잔결만큼 위아래로 번진다.
+		vec2 lens = vec2(PROJECTION_MATRIX[0][0],abs(PROJECTION_MATRIX[1][1]))*.5;
+		vec2 bend_uv = vec2(2.*eye.y*dot(wave_tilt,side),-2.*dot(wave_tilt,bearing))*lens;
+		vec2 at = vec2(SCREEN_UV.x,1.-SCREEN_UV.y)+bend_uv;
+		float smear = 1.6*sqrt(loose)*lens.y;
+		float jitter = hash(floor(FRAGCOORD.xy))-.5;
+		for (int i=0;i<5;i++) {
+			float o = (float(i)-2.+jitter*.9)*.5;
+			seen_below += textureLod(mirror_view,clamp(at+vec2(.12*o,o)*smear,vec2(.001),vec2(.999)),0.)*.2;
+		}
+		seen_below *= mirror_on;
+	}
+	SPECULAR = mix(.27,.94,still)*(1.-mirror.a)*clear_water*(1.-seen_below.a);
+	float base = mix(.02,.14,still);
+	float face = max(dot(eye,normalize(vec3(-wave_tilt.x,1.,-wave_tilt.y))),.04);
+	EMISSION = seen_below.rgb*(base+(1.-base)*pow(1.-face,5.))*clear_water*(1.-haze);
 	ROUGHNESS = mix(clamp(pow(2.*loose+.0006,.25),.10,.62),.85,white);
 	ROUGHNESS = mix(ROUGHNESS,.35,haze);
 	NORMAL = normalize((VIEW_MATRIX*vec4(n,0.)).xyz);
