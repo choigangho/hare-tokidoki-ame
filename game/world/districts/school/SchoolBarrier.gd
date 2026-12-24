@@ -60,7 +60,7 @@ func build(line: PackedVector3Array,turn_count: int,grain: Texture2D) -> PackedV
 		var tangent := line[mini(i+1,line.size()-1)]-line[maxi(i-1,0)]
 		tangent.y = 0.
 		var frame := Basis.looking_at(tangent)
-		if turn_count==0 or i not in [3,5]:
+		if turn_count==0 or (i not in [3,5] and (i<=turn_count or i>=turn_count+14)):
 			support(foot,frame,i==0 or i==line.size()-1 or (i>=6 and (i-turn_count)%3==0))
 		if i<=turn_count and turn_count>0:
 			var section := PackedVector3Array()
@@ -94,7 +94,10 @@ func build(line: PackedVector3Array,turn_count: int,grain: Texture2D) -> PackedV
 				edge.append(at)
 				across.append(axis)
 	for i in range(1,edge.size()):
-		run(edge[i-1],across[i-1],edge[i],across[i])
+		# 운동장 구간의 충돌선은 유지하고, 철판 대신 SchoolSideGate의 그물과 난간을 쓴다.
+		var post := i-10 # 시작 곡면에 삽입한 열 점 제외
+		if turn_count==0 or post<=turn_count or post>turn_count+14:
+			run(edge[i-1],across[i-1],edge[i],across[i])
 	sheet.generate_normals()
 	var panel := MeshInstance3D.new()
 	panel.mesh = sheet.commit()

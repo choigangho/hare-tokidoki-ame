@@ -62,7 +62,7 @@ void fragment() {
 		float near_by = clamp(1.5-max(fwidth(g.x),fwidth(g.z))*40.,0.,1.);
 		NORMAL = normalize(NORMAL-near_by*1.6*(step_x*(rough_stone(g.xz+vec2(.03,0.))-lump)+step_z*(rough_stone(g.xz+vec2(0.,.03))-lump))/.12);
 		// 두 면이 만나는 깨진 턱
-		col *= 1.-.45*exp(-pow((edge-.44)/.018,2.));
+		col *= 1.-.45*exp(-pow(abs(edge-.44)/.018,2.));
 		float px = max(fwidth(UV.x),fwidth(UV.y));
 		float jag = .035*(cloud(g.xz*4.)-.5)+.012*(cloud(g.xz*19.)-.5);
 		float a = abs(UV.x-.34-.07*(t-.5)-jag);

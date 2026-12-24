@@ -20,6 +20,7 @@ const SHEET := ["5a453a","614b3f","523e34","665044"]
 const BLOCK := ["4d4e4b","494a47","515250","474845","4c4c49"]
 const STONE_DARK := ["4e4c49","444341","575450","4a4642","5c564e","3f3e3d"]
 const STONE_BROWN := ["5e5142","54493d","655644","4f463c"]
+const STONE_PALE := ["7e7f7c","8a8b87","727472","93918a","666866","858179"]
 const MORTAR := "5a5549"
 const RAIL_WHITE := "d9d8d0"
 const NET_IRON := "202325"
@@ -636,9 +637,9 @@ func mortar_foot() -> void:
 func stone_top(s: float) -> float:
 	if s<line_at[8]:
 		return band_top(s)
-	# 담이 끝나는 굽이까지는 담을 받치고, 그다음은 길보다 2 m 가까이 높다.
+	# 담이 끝나는 굽이까지는 담을 받치고, 그다음은 대문까지 윗선이 거의 평평하다. 길이 내려가는 만큼 담이 높아진다.
 	var p: Vector2 = along_wall(s)[0]
-	return lerpf(17.80,foot_y(s)+1.93,smoothstep(WALL_END-.25,WALL_END+.35,s)) if p.x>321.3 else 17.80
+	return lerpf(17.80,18.18,smoothstep(WALL_END-.25,WALL_END+3.2,s)) if p.x>321.3 else 17.80
 
 func on_stone(p: Vector2,out: float) -> Vector3:
 	var at: Array = along_wall(p.x)
@@ -683,7 +684,7 @@ func diamond_wall() -> void:
 	for i in range(-12,span_i):
 		for j in range(-span_i,14):
 			var middle := Vector2(first+(i-j)*HALF_W,base+(i+j+1)*HALF_H)
-			if middle.x<first-.6 or middle.x>last+.6 or middle.y<foot_y(clampf(middle.x,first,last))-.6 or middle.y>18.9:
+			if middle.x<first-.6 or middle.x>last+.6 or middle.y<foot_y(clampf(middle.x,first,last))-.6 or middle.y>19.2:
 				continue
 			var corner := [node.call(i,j),node.call(i+1,j),node.call(i+1,j+1),node.call(i,j+1)]
 			var center := Vector2.ZERO
@@ -699,6 +700,8 @@ func diamond_wall() -> void:
 			if dice.randf()<.10:
 				brown = maxf(brown,.75)
 			var tone := Color((STONE_BROWN if dice.randf()<brown else STONE_DARK)[dice.randi()%4]).darkened(dice.randf()*.12)
+			# 굽이를 돌면 볕에 바랜 회색 화강암으로 바뀐다.
+			tone = tone.lerp(Color(STONE_PALE[dice.randi()%STONE_PALE.size()]).darkened(dice.randf()*.16),.88*smoothstep(first+4.,first+8.,center.x))
 			var swell := dice.randf_range(.022,.050)
 			for cut: PackedVector2Array in cuts:
 				if cut.size()>=3 and polygon_size(cut)>.004:
@@ -737,7 +740,7 @@ func joint(a: Vector2,c: Vector2) -> void:
 		var wide := .016+.010*noise(p*7.)
 		var row := [on_stone(p-v*wide*1.25,.004),on_stone(p-v*wide*.55,.022),on_stone(p+v*wide*.55,.022),on_stone(p+v*wide*1.25,.004)]
 		if i>0:
-			var tone := Color(MORTAR).lerp(Color("3b3831"),.75*smoothstep(.42,.75,noise(p*1.7+Vector2(3.,9.))))
+			var tone := Color(MORTAR).lerp(Color("a09f98"),smoothstep(19.,22.5,p.x)).lerp(Color("3b3831"),.75*smoothstep(.42,.75,noise(p*1.7+Vector2(3.,9.))))
 			for k in 3:
 				var q := [before[k],row[k],row[k+1],before[k+1]]
 				var out := (q[1]-q[0] as Vector3).cross(q[3]-q[0]).normalized()
