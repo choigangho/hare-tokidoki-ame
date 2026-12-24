@@ -276,7 +276,7 @@ func speed_mark(t: float,height: Callable) -> void:
 	var ahead := (avenue.line[k+1]-avenue.line[k]).normalized()
 	if ahead.x<0.:
 		ahead = -ahead
-	letter("40",at,1.5,"d28334")
+	letter("40",at,1.5,"d18a22")
 	var sign := get_child(-1) as Label3D
 	sign.font = gothic
 	sign.outline_size = 9

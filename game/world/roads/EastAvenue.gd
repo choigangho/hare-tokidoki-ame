@@ -54,7 +54,7 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 	var fork := junctions[1]
 	for i in range(line.size()-1):
 		if i<fork-9 or i>=fork+4:
-			lane_line(i,0,.135+.055*drift(i),.021,.017,"d28334")
+			lane_line(i,0,.135+.055*drift(i),.021,.017,"d18a22")
 		for sign_d: float in [-1.,1.]:
 			if sign_d<0 and (abs(i+.5-junctions[0])<3 or abs(i+.5-fork)<3 or abs(i+.5-junctions[2])<3.5):
 				continue
