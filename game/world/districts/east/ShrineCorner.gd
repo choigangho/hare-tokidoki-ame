@@ -165,7 +165,7 @@ func wave_fence(line: Array,foot: Array,tall: Array,title: String) -> void:
 			if k>0:
 				for h in 3:
 					var q := count+(k-1)*4+h
-					for m: int in [q,q+4,q+5,q,q+5,q+1]:
+					for m: int in [q,q+5,q+4,q,q+1,q+5]:
 						tool.add_index(m)
 		count += (n+1)*4
 		# 녹슨 쇠관과 기둥
