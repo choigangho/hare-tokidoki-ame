@@ -81,8 +81,26 @@ func warm_up() -> void:
 		card.position = Vector3(0,0,-.5)
 		town.camera.add_child(card)
 		cards.append(card)
+	# 햇살 줄기와 먼지, 김도 처음 그릴 때 멈추지 않게 한다
+	var beam := HareBeam.new()
+	beam.build({at=[0,0,-.5],u=[.0004,0,0],v=[0,.0004,0],way=[0,0,.0004],dust=1})
+	beam.shine(Vector3.ONE*.02)
+	town.camera.add_child(beam)
+	kept.append_array(beam.skins)
+	var steam := ShaderMaterial.new()
+	steam.shader = HareRoom.STEAM
+	kept.append(steam)
+	var puff := MeshInstance3D.new()
+	var sheet := QuadMesh.new()
+	sheet.size = Vector2(.0004,.0004)
+	puff.mesh = sheet
+	puff.material_override = steam
+	puff.position = Vector3(0,0,-.5)
+	town.camera.add_child(puff)
+	cards.append(puff)
 	for i in 4:
 		await get_tree().process_frame
+	beam.queue_free()
 	for card in cards:
 		if is_instance_valid(card):
 			card.queue_free()
