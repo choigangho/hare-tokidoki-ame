@@ -89,7 +89,7 @@ func front(from: Vector2,to: Vector2,left: float,right: float,belt: float,top: f
 	for i in n:
 		b(left+(i+.5)*wide/n,(y0+belt)*.5,.055,wide/n-.005,belt-y0,.03,"w#"+TIMBER[dice.randi()%4])
 	# 위층 회벽
-	var area := [Vector3(left,belt,.06),Vector3(right,belt,.06),Vector3(right,top,.06),Vector3(left,top,.06)]
+	var area := [Vector3(left,belt,.06),Vector3(left,top,.06),Vector3(right,top,.06),Vector3(right,belt,.06)]
 	sheet([[area,area.map(func(v: Vector3) -> Vector2: return Vector2(v.x,v.y-belt))]],stucco(plaster,0.,.45,1.,.7),"SchoolTerracePlaster")
 	# 기둥과 도리
 	for x: float in [left+.06,right-.06]:
