@@ -28,8 +28,9 @@ func run() -> void:
 	root.add_child(town)
 	if not town.fresh_look:
 		town.toggle_look()
-	if HareWeather.option("--weather")=="":
-		town.set_weather("baiu")
+	# 모습을 켜면서 날씨가 옛 번호로 돌아갈 수 있어 이름으로 다시 정한다.
+	var kind := HareWeather.option("--weather")
+	town.set_weather(kind if HareWeather.KINDS.has(kind) else "baiu")
 	var sound: HareWeatherSound = town.fresh_look.air.sound
 	# 지붕 지도는 따로 그리므로 본 화면은 그리지 않아도 된다.
 	root.disable_3d = true

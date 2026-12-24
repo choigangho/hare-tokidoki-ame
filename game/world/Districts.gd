@@ -47,6 +47,7 @@ func build() -> bool:
 		if relief:
 			channel.set_shader_parameter("relief",relief)
 		plane.material = channel
+		water.name = "Sea"
 		water.mesh = plane
 		water.layers = HareCover.SEA
 		water.position = Vector3(175,0.25,400)
@@ -273,6 +274,9 @@ func plant_groups(trees: Array) -> void:
 		var species: String = tree[0]
 		# 학교 뒤 담 위의 울타리는 PassProps.gd의 동백이 대신한다.
 		if species=="shrub" and p.x>239.9 and p.x<241.1 and p.z<-179.2 and p.z>-185.6:
+			continue
+		# 신사 뒤 숲(Grove.gd)이 새로 심는 자리
+		if HareGrove.covers(Vector2(p.x,p.z)) and HareGrove.ready():
 			continue
 		if species=="kusu":
 			camphors.append(p)
