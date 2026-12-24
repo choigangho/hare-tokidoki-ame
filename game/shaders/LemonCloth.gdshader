@@ -6,10 +6,10 @@ varying float ridge;
 
 void vertex() {
 	float free_end = UV.y*UV.y;
-	float phase = TIME*1.84 + section*1.2 - UV.y*3.;
-	float wind = breeze(MODEL_MATRIX[3].xyz,TIME-.28*UV.y);
+	float phase = wx_run.z*1.84 + section*1.2 - UV.y*3.;
+	float wind = breeze_late(MODEL_MATRIX[3].xyz,.28*UV.y);
 	ridge = sin(15.*UV.x + section + .6*sin(phase))+.22*sin(29.*UV.x+phase);
-	VERTEX.z += free_end*(.03+.09*wind+.028*sin(phase))+UV.y*.015*ridge;
+	VERTEX.z += free_end*(.03+.17*wind*across_cloth(MODEL_MATRIX)+.028*sin(phase))+UV.y*.015*ridge;
 	VERTEX.y += free_end*(.025*wind+.008*sin(phase+UV.x*5.));
 	VERTEX.x += .018*free_end*sin(phase);
 	NORMAL = normalize(vec3(-.49*UV.y*cos(15.*UV.x+section+.6*sin(phase)),.13*UV.y,1.));

@@ -5,6 +5,7 @@ render_mode cull_disabled;
 uniform sampler2D foliage : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec3 tint : source_color;
 varying float finish_shine;
+varying float finish_day;
 
 void fragment() {
 	vec4 texel = texture(foliage,UV);
@@ -13,5 +14,6 @@ void fragment() {
 	ROUGHNESS = .85;
 	SPECULAR = 0.;
 	finish_shine = 0.;
+	finish_day = 1.;
 }
 #include "res://shaders/FinishLight.gdshaderinc"

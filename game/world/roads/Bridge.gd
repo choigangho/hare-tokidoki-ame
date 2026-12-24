@@ -170,21 +170,9 @@ func deck() -> void:
 	pier(tubes,PIER,.36,TOP-.86)
 	for x: float in [5.75,7.05]:
 		pier(tubes,x,.19,TOP-.80)
-	# 가운데 기둥의 푸른 번호판. 숫자는 비운다.
-	for side: float in [-1.,1.]:
-		piece(Vector3(PIER+.2,5.35,side*.335),Vector3(.26,.34,.02),"35568f",Basis(Vector3.UP,side*.0))
 	finish_tubes(tubes,20)
 	lamp()
 	seats()
-	# 전차선 위로 나온 검은 보호판
-	for side: float in [-1.,1.]:
-		for k in 4:
-			var x := 8.2+k*1.18
-			var z := half_at(x)
-			var turn := Basis(Vector3.RIGHT,side*.30)
-			piece(Vector3(x,TOP-.50,side*(z+.52)),Vector3(.86,.035,1.12),"24292b",turn)
-			for dx: float in [-.36,.36]:
-				span(Vector3(x+dx,TOP-.16,side*(z+.02)),Vector3(x+dx,TOP-.62,side*(z+.98)),.035,.035,DARK)
 	# 학교 비탈의 잘린 면을 막고 양쪽 비탈과 맞닿는 교대.
 	piece(Vector3(1.31,6.21,.88),Vector3(4.15,5.39,4.58),SLAB)
 	piece(Vector3(2.77,8.81,.88),Vector3(1.47,.29,4.72),CONCRETE)
@@ -473,28 +461,10 @@ func columns() -> void:
 		var top := step_height(length+at.x)-.45
 		tube(tubes,Vector3(length+at.x,(top+2.6)*.5,at.y),COLUMN,top-2.6,PAINT)
 		tube(tubes,Vector3(length+at.x,3.62,at.y),COLUMN+.017,.09,SHADE)
-	# 동쪽 기둥의 푸른 번호판. 숫자는 비운다.
-	piece(Vector3(length+COLUMNS[0].x-COLUMN,5.0,COLUMNS[0].y),Vector3(.02,.24,.26),"35568f")
 	finish_tubes(tubes,20)
 
-# 계단 밑 낮은 자리에 쌓아 둔 상자와 검은 울타리(N247 H180). 이곳은 머리가 닿아 원래 걷지 못한다.
+# 계단 밑 낮은 자리(N247 H180). 이곳은 머리가 닿아 원래 걷지 못한다. 쌓아 둔 상자와 울타리는 BridgeGoods.gd가 놓는다.
 func under_stairs() -> void:
-	var goods := HareStreetProps.new()
-	goods.name = "UnderStairs"
-	add_child(goods)
-	var x := length+END-4.45
-	for item: Array in [["crate_empty",0.,-.95,4,"d98a5a"],["crate_empty",.05,-.42,3,"c9744a"],["crate",-.02,.72,3,"e8b08a"],["crate_empty",.42,.70,2,"7f8fa6"],["crate_empty",.46,-.90,1,"d98a5a"]]:
-		for i: int in item[3]:
-			goods.put(item[0],Transform3D(Basis(Vector3.UP,PI*.5+.05*sin(i*2.7+item[2]*9.)),Vector3(x+item[1],LOW-.03+i*.30,SHIFT+item[2])),item[4])
-	goods.put("drum",Transform3D(Basis.IDENTITY,Vector3(x+.12,LOW-.03,SHIFT+.12)),"b8443c")
-	# 안쪽 끝의 높은 상자 더미와 붉은 철제 보관함(N247 H225)
-	var far := length+END-STORE+.75
-	for item: Array in [[.25,.10,6,"8f8078"],[.30,.58,5,"857469"],[.92,-.62,2,"8f8078"]]:
-		for i: int in item[2]:
-			goods.put("crate_empty",Transform3D(Basis(Vector3.UP,PI*.5+.05*sin(i*3.1+item[1]*7.)),Vector3(far+item[0],LOW-.03+i*.30,SHIFT+item[1])),"4f7488" if i==0 else item[3])
-	goods.finish()
-	piece(Vector3(far-.28,LOW+.62,SHIFT+1.02),Vector3(.62,1.24,.50),"7d3634")
-	piece(Vector3(far-.28,LOW+.62,SHIFT+.765),Vector3(.56,1.16,.012),"8b403c")
 	# 서쪽 옆과 안쪽을 막은 그을린 널벽. 뒤쪽 가게의 불빛이 계단 밑으로 비치지 않는다.
 	var boards := int((STORE-1.3)/.24)
 	for i in boards:
@@ -504,10 +474,6 @@ func under_stairs() -> void:
 	var depth := length+END-3.2
 	var tall := step_height(depth)-DEPTH+.10-(LOW-.06)
 	piece(Vector3(depth,LOW-.06+tall*.5,SHIFT),Vector3(.05,tall,WIDE*2.),"211e1b")
-	for h: float in [.18,.50,.82]:
-		span(Vector3(x-.34,LOW-.03+h,SHIFT-1.32),Vector3(x-.34,LOW-.03+h,SHIFT+.30),.03,.03,"26282b")
-	for i in 10:
-		piece(Vector3(x-.34,LOW+.40,SHIFT-1.32+i*.18),Vector3(.022,.84,.022),"26282b")
 
 func foot() -> void:
 	var x := length+END

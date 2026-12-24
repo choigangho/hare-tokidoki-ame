@@ -5,7 +5,6 @@ const WHITE := "e3e4e0"
 const KERB := "6d6b63"
 const POST := "7f8180"
 const GRID := "464846"
-const PINK := "cf8f86"
 # 골함석집 앞을 감싸는 난간. 이 앞에는 육교 쪽 큰길 연석을 따라온 난간이 이어진다.
 const RAIL := [Vector2(248.35,-79.05),Vector2(248.3,-78.1),Vector2(248.65,-77.0),Vector2(249.35,-75.85),
 	Vector2(250.35,-74.8),Vector2(251.6,-73.95)]
@@ -15,7 +14,7 @@ const PLAZA := [Vector2(253.6,72.9),Vector2(249.9,71.35),Vector2(246.3,69.7),Vec
 	Vector2(230.9,59.95),Vector2(232.4,54.2),Vector2(234.0,54.9),Vector2(247.35,60.98),
 	Vector2(249.75,62.35),Vector2(255.15,64.5)]
 const POLE := Vector2(248.95,-63.35)
-# 선로 쪽 낮은 담이 시작하는 큰길 중심선 번호. 벤치 바로 동쪽이다.
+# 선로 쪽 낮은 담이 시작하는 큰길 중심선 번호. 벤치(BridgeGoods.gd) 바로 동쪽이다.
 const WALL_FROM := 54
 const STAIR_FOOT := Vector2(263.186,-82.874)
 const STAIR_UP := Vector2(-.2599,-.9656)
@@ -34,8 +33,6 @@ func build(_world: Dictionary,village: Node3D,height: Callable) -> void:
 	paving(village,height)
 	drain(height)
 	pole(height)
-	bench(height)
-	road_signs(height)
 	tower_slab(height)
 	railside(height,village.surfaces.get("Asphalt031"))
 	finish_tubes(tubes,14)
@@ -164,51 +161,6 @@ func pole(height: Callable) -> void:
 func bar_down(foot: Vector3,low_y: float,high_y: float) -> void:
 	tube(tubes,foot+Vector3.UP*(low_y+high_y)*.5,.032,high_y-low_y,"4a4a47")
 
-# 도로 표지 둘과 버스 정류장. 자리는 N264·N268에서 본 방위의 교점이다. 정류장 이름은 지어냈다.
-func road_signs(height: Callable) -> void:
-	const RED := "b3282d"
-	const PALE := "e6e7e3"
-	const BLUE := "2d5f9e"
-	# 난간 안쪽의 보행자 횡단 금지 표지
-	stand_at(Vector2(251.43,-81.15),Vector3(-.95,0,-.30),height)
-	tube(tubes,wall.origin+Vector3.UP*2.2,.042,4.4,PALE)
-	b(0,3.98,.055,.56,.72,.02,PALE)
-	b(0,3.98,.062,.52,.68,.02,RED)
-	b(0,3.98,.069,.41,.57,.02,PALE)
-	walker(Vector3(0,3.99,.084),.42,BLUE)
-	bar(Vector3(-.19,4.25,.092),Vector3(.19,3.71,.092),.035,RED)
-	b(0,3.48,.055,.56,.22,.02,PALE)
-	b(-.02,3.48,.070,.34,.035,.012,RED)
-	for side: float in [-1.,1.]:
-		bar(Vector3(.20,3.48,.070),Vector3(.10,3.48+side*.065,.070),.03,RED)
-	# 거꾸로 선 붉은 삼각 표지
-	stand_at(Vector2(234.66,-84.22),Vector3(.93,0,.37),height)
-	tube(tubes,wall.origin+Vector3.UP*1.85,.038,3.7,PALE)
-	for item: Array in [[.80,.70,.050,PALE],[.71,.62,.060,RED]]:
-		var tri := PrismMesh.new()
-		tri.size = Vector3(item[0],item[1],.016)
-		tri.material = part_material(item[3])
-		var node := MeshInstance3D.new()
-		node.mesh = tri
-		node.transform = wall*Transform3D(Basis(Vector3.BACK,PI),Vector3(0,3.56+(.80-(item[0] as float))*.15,item[2]))
-		add_child(node)
-	block("止まれ",0,3.70,.075,.15,PALE,4)
-	# 정류장
-	stand_at(Vector2(233.75,-83.37),Vector3(.95,0,.30),height)
-	b(0,.05,0,.56,.10,.42,"6d6c68")
-	b(0,1.05,0,.46,1.80,.07,"3a2a2c")
-	b(0,1.80,.040,.42,.26,.012,"7b2233")
-	tube(tubes,wall.origin+Vector3.UP*2.05,.022,.30,PALE)
-	disc(Vector3(0,2.32,.0),.21,.03,PALE)
-	disc(Vector3(0,2.32,.004),.185,.032,"8e2a36")
-	block("バス",0,2.32,.024,.12,PALE,4)
-	block("山手小径口",0,1.80,.050,.072,PALE,3)
-	for item: Array in [[-.10,1.42,.19,.25],[.11,1.44,.17,.22],[-.10,1.14,.19,.20],[.0,.70,.34,.46]]:
-		b(item[0],item[1],.040,item[2],item[3],.010,PALE)
-		for k in 5:
-			b(item[0],item[1]+(item[3] as float)*(.32-k*.15),.047,(item[2] as float)*.76,.010,.004,"6e7478")
-	wall = Transform3D.IDENTITY
-
 # 골함석 3층집 모퉁이에서 포장이 둥글게 잘린 자리를 덮는 낮은 콘크리트 바닥판. 두께는 추정이다.
 func tower_slab(height: Callable) -> void:
 	var near := Vector3(253.88,0,-77.61)
@@ -232,32 +184,6 @@ func tower_slab(height: Callable) -> void:
 			ends.append(Vector3(foot.x,y,foot.z)+out*WIDE*.5)
 		var gap := ends[0].direction_to(ends[1])*.008
 		span(ends[0]+gap-Vector3.UP*.05,ends[1]-gap-Vector3.UP*.05,WIDE,.19,["5f5b54","625e57","5c5851","615d55"][i])
-
-# 발밑을 원점으로 out을 바라보는 틀을 놓고 걸을 때 막는다.
-func stand_at(flat: Vector2,out: Vector3,height: Callable) -> void:
-	var p := at(flat,height)
-	feet.append(p)
-	out = out.normalized()
-	wall = Transform3D(Basis(Vector3.UP.cross(out),Vector3.UP,out),p)
-
-# 선로 쪽 보도의 분홍 벤치
-func bench(height: Callable) -> void:
-	var avenue := get_parent().get_node("Avenue")
-	# 삼각 표지의 오른쪽(N264 H315·N268 H315 방위의 교점)
-	var p := at(Vector2(235.55,-84.58),height)
-	var u: Vector3 = (avenue.line[49]-avenue.line[47]).normalized()
-	u.y = 0.
-	u = u.normalized()
-	var turn := Basis(u,Vector3.UP,u.cross(Vector3.UP))
-	var rail: Vector3 = avenue.sides[48]
-	for i in 4:
-		piece(p+rail*(-.18+i*.115)+Vector3.UP*.42,Vector3(1.75,.035,.095),PINK,turn)
-	for i in 3:
-		piece(p+rail*(.26+i*.025)+Vector3.UP*(.56+i*.125),Vector3(1.75,.095,.03),PINK,turn)
-	for x: float in [-.68,.68]:
-		piece(p+u*x+Vector3.UP*.20,Vector3(.09,.40,.44),"b9b4a8",turn)
-		piece(p+u*x+rail*.28+Vector3.UP*.60,Vector3(.06,.46,.05),"b9b4a8",turn)
-	block_line(p-u*.8,p+u*.8)
 
 func fence_at(i: int) -> float:
 	for k in range(1,FENCE.size()):

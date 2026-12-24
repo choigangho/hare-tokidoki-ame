@@ -723,17 +723,21 @@ func ramen(x0: float,x1: float,top: float,f: float) -> void:
 	shade(x0,x1,2.60,.55,.60)
 	var gap := [3.16,6.34,-.16,2.56]
 	reveal("wood",gap,f,.010,"5a2a20")
-	patch("plain",Vector3(gap[0],gap[2],.010),Vector3(3.18,0,0),Vector3(0,2.72,0),Color("64201a"),.3)
+	room(gap[0],gap[1],-.10,gap[3],.018)
+	# 유리문으로 새어 나온 불빛이 문 앞 바닥에 떨어진다.
+	var spill := OmniLight3D.new()
+	spill.position = wall*Vector3(4.75,1.25,.62)
+	spill.light_color = Color("ffb56a")
+	spill.light_energy = .55
+	spill.omni_range = 3.2
+	spill.omni_attenuation = 1.3
+	spill.distance_fade_enabled = true
+	spill.distance_fade_begin = 30.
+	spill.distance_fade_length = 10.
+	add_child(spill)
 	for i in 4:
 		var x := 3.56+i*.79
 		var z := .060 if i%2 else .036
-		patch("cloth",Vector3(x-.36,.62,z-.016),Vector3(.72,0,0),Vector3(0,1.22,0),Color("2b1c14"),.3)
-		# 유리 너머로 비치는 전등과 병
-		solid("plain",x+.10,1.70,z-.012,.20,.022,.004,"c79a58",.001)
-		solid("plain",x-.14,1.50,z-.013,.16,.24,.003,["8c2f26","b5a27a","6e4a2c","93402c"][i],.001)
-		solid("wood",x,1.02,z-.013,.70,.018,.006,"2e1f16",.001)
-		for k in 5:
-			solid("plain",x-.26+k*.12,1.08,z-.011,.042,.10+.03*(k%2),.004,["414b2f","5f3422","7a663f","33291f","55231b"][k],.001)
 		solid("wood",x,.24,z,.74,.76,.024,"5c3b28",.004)
 		for px: float in [x-.365,x+.365]:
 			solid("wood",px,.98,z+.004,.055,2.20,.030,"6b4630",.004)

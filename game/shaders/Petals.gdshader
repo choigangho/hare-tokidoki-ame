@@ -3,7 +3,7 @@ render_mode cull_disabled;
 #include "res://shaders/Breeze.gdshaderinc"
 
 void vertex() {
-	VERTEX += sway(VERTEX,MODEL_MATRIX,UV.x,TIME);
+	VERTEX += sway(VERTEX,MODEL_MATRIX,UV.x);
 }
 
 void fragment() {
