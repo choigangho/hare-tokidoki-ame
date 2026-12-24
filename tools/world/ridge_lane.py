@@ -41,7 +41,7 @@ B1985 = Polygon([(239.7,271.9),(228.0,268.8),(225.8,276.5),(237.7,280.2)]).buffe
 # 길 동쪽 끝을 막아선 집. 뒷집과 가까워 여유를 적게 둔다.
 B2072 = Polygon([(242.9,264.2),(239.1,262.7),(236.4,270.0),(240.2,271.4)])
 B2074 = Polygon([(249.0,266.1),(244.2,265.2),(240.6,276.7),(247.2,279.0)])
-SITES = union_all([Polygon(p).buffer(.9) for p in HOUSES.values()]).difference(B1985).union(B2072.buffer(1.4,join_style='mitre').difference(B2074.buffer(.1)))
+SITES = union_all([Polygon(p).buffer(.9) for p in HOUSES.values()]).difference(B1985).union(B2072.buffer(1.4,join_style='mitre').difference(B2074.buffer(.1))).union(box(211.5,264.4,214.3,268.2))
 
 
 def raze(parts):

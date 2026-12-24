@@ -325,7 +325,7 @@ func boulder() -> void:
 			y = top-.38+.38*sin(minf(t*2.1,1.)*PI*.5)
 		var p := (ROCK[i] as Vector2).lerp(ROCK[i+1],f)+out*reach
 		var q := Vector3(p.x,y,-p.y)
-		var swell := .17*shape.get_noise_3dv(q*1.2)+.022*fine.get_noise_3dv(q*3.)+.006*fine.get_noise_3dv(q*11.)
+		var swell := .17*shape.get_noise_3dv(q*1.2)+.034*fine.get_noise_3dv(q*3.)+.012*fine.get_noise_3dv(q*9.)
 		# 비스듬히 갈라진 긴 금 두 줄
 		var crack := INF
 		for line: Vector2 in [Vector2(1.15,.35),Vector2(4.6,-.55)]:
@@ -339,7 +339,7 @@ func boulder() -> void:
 		var run := fine.get_noise_2d(s*3.2,y*.35+50.)
 		var film := smoothstep(-.28,.30,shape.get_noise_3dv(q*1.1+Vector3.ONE*31.)+.55*run+.30-.8*smoothstep(.62,.85,v))
 		film *= .75+.25*smoothstep(.0,.6,s)
-		var tone := Color(.86,.82,.73).lerp(Color(.40,.39,.36),film)
+		var tone := Color(.86,.82,.73).lerp(Color(.50,.48,.43),film)
 		tone = tone.lerp(Color(.80,.79,.74),.6*smoothstep(.12,.34,shape.get_noise_3dv(q*2.6+Vector3.ONE*77.))*(1.-smoothstep(.4,1.5,s)))
 		var grain := 1.+.22*fine.get_noise_3dv(q*9.)
 		tone = Color(tone.r*grain,tone.g*grain,tone.b*grain)
@@ -372,7 +372,7 @@ func boulder() -> void:
 	skin.vertex_color_use_as_albedo = true
 	skin.vertex_color_is_srgb = true
 	skin.albedo_color = Color(1.25,1.24,1.24)
-	skin.normal_scale = 1.2
+	skin.normal_scale = 1.9
 	node.material_override = skin
 	add_child(node)
 	# 석축과 바위가 물리는 모서리의 거친 돌
@@ -528,17 +528,17 @@ func long_house() -> void:
 		var tint := Color(["7b5138","6f4931","845940","744d36"][k%4])
 		if k>19 and k<23:
 			tint = Color("a5655a")
-		var tilt := wall.basis*Basis(Vector3.RIGHT,-PI*.5+.30)*Basis(Vector3.BACK,.006*sin(k*2.1))
-		tin_sheet(shed,wall*Vector3(x,34.16+.004*(k%2)+.012*sin(k*1.7),-2.02),tilt,.785,.98,tint)
+		var tilt := wall.basis*Basis(Vector3.RIGHT,PI*.5-.27)*Basis(Vector3.BACK,.006*sin(k*2.1))
+		tin_sheet(shed,wall*Vector3(x,34.00+.004*(k%2)+.012*sin(k*1.7),-1.99),tilt,.785,.98,tint)
 	# 서쪽의 꺾인 처마 밑은 짧은 장을 세모지게 잇는다.
 	for q: Array in [[.35,-.62,.62],[1.05,-.80,.80],[1.75,-1.35,.70],[2.30,-1.70,1.05]]:
-		tin_sheet(shed,wall*Vector3(q[0],34.24+.01*q[0],q[1]),wall.basis*Basis(Vector3.RIGHT,-PI*.5+.30),.72,q[2],Color("7a5037"))
+		tin_sheet(shed,wall*Vector3(q[0],34.06+.01*q[0],q[1]),wall.basis*Basis(Vector3.RIGHT,PI*.5-.27),.72,q[2],Color("7a5037"))
 	tin_up(shed,"RidgeShedTin")
 	for k in 13:
 		var x := 2.7+k*1.6
-		bar(Vector3(x,34.10,-1.98),Vector3(x,34.40,-1.06),.05,"w#4a382b")
+		bar(Vector3(x,33.95,-1.94),Vector3(x,34.20,-1.06),.05,"w#4a382b")
 		b(x,33.2,-1.86,.07,1.8,.07,"w#4a382b")
-	b(12.3,34.10,-1.90,19.6,.06,.06,"w#4a382b")
+	b(12.3,33.94,-1.90,19.6,.06,.06,"w#4a382b")
 	# 처마 밑 마당 바닥
 	prism([at(-.1,.1),at(1.4,-1.1),at(2.7,-2.2),at(L,-2.35),at(L,.1)],31.5,32.55,"s#6b675c")
 	wall = Transform3D.IDENTITY
@@ -629,6 +629,11 @@ func upper_house() -> void:
 	for k in 8:
 		tin_sheet(roof,wall*Vector3(3.35+k*.76,EAVE+.02+.006*(k%2),.72),wall.basis*Basis(Vector3.UP,0.)*Basis(Vector3.RIGHT,-PI*.5+.22),.81,3.95,Color(["6b5648","74604f","635042"][k%3]))
 		tin_sheet(roof,wall*Vector3(3.35+k*.76,EAVE+.02+.006*(k%2),-6.95),wall.basis*Basis(Vector3.UP,PI)*Basis(Vector3.RIGHT,-PI*.5+.22),.81,3.95,Color("6b5648"))
+	# 위에서 내려다보이는 겉면
+	for k in 8:
+		for side: float in [-1.,1.]:
+			var turn := wall.basis*Basis(Vector3.UP,PI if side>0. else 0.)*Basis(Vector3.RIGHT,PI*.5-.22)
+			tin_sheet(roof,wall*Vector3(3.35+k*.76,EAVE+.05+.006*(k%2),.72 if side>0. else -6.95),turn,.81,3.95,Color(["6b5648","74604f","635042"][k%3]))
 	tin_up(roof,"RidgeUpperTin")
 	b(5.9,EAVE-.06,.68,6.1,.13,.04,"4b3b2f")
 	for k in 11:
@@ -738,7 +743,8 @@ func gate_house() -> void:
 	frame(Vector3(218.45,0,-265.72),Vector3(.9865,0,.1636))
 	b(0,37.05,0,.15,2.6,.15,"w#33271f")
 	b(1.52,37.05,0,.15,2.6,.15,"w#33271f")
-	b(-.55,36.9,-.02,.95,1.7,.10,"2#857d6e")
+	b(-.55,36.9,-.02,.95,1.7,.10,"s#857d6e")
+	panel(-1.02,-.08,36.05,37.75,.034,bright("p_conc_streaked",1.7,Color(.72,.69,.62)),"RidgeGateSide")
 	b(.76,36.22,.0,1.7,.10,.42,"s#97917f")
 	# 휜 통나무 들보
 	var beam := []
@@ -906,6 +912,15 @@ func ridge_marks(height: Callable) -> void:
 
 # --- 풀과 나무 ----------------------------------------------------------------
 
+# 밑까지 고르게 잎을 두른 덤불. 옆과 아래에서 봐도 속이 비치지 않는다.
+func shrub(center: Vector3,extent: Vector3,count: int,tints: Array,size: float) -> void:
+	masses.append(Transform3D(Basis.from_scale(extent*.50),center))
+	for i in count/7:
+		var out := Vector3(dice.randfn(),dice.randfn(),dice.randfn()).normalized()
+		var rag := 1.+.15*sin(out.x*7.+center.x*3.)+.13*sin(out.z*9.+out.y*5.)
+		var face := out+Vector3(dice.randf_range(-.5,.5),dice.randf_range(-.2,.8),dice.randf_range(-.5,.5))
+		sprig(center+out*extent*rag*dice.randf_range(.60,1.),face,dice.randf()*TAU,(.55+.45*size)*dice.randf_range(.75,1.2),leafy(tints))
+
 func ridge_green() -> void:
 	# 석축 서쪽 위를 덮은 큰 나무와 덤불. 뒤의 집을 가린다.
 	for q: Array in [[Vector3(205.2,39.2,-257.3),Vector3(1.7,1.6,1.4)],[Vector3(203.4,40.4,-256.6),Vector3(1.8,1.9,1.5)],[Vector3(204.3,41.8,-257.9),Vector3(1.6,1.3,1.4)],[Vector3(206.3,38.4,-257.9),Vector3(.9,.8,.7)],[Vector3(202.4,38.6,-254.3),Vector3(1.5,1.4,.9)]]:
@@ -914,16 +929,19 @@ func ridge_green() -> void:
 	# 화단의 덤불
 	for i in 9:
 		var t := (i+.5)/9.
+		# 문 쪽은 붓꽃과 깃털잎(RidgeGoods.gd)이 보이게 비운다.
+		if i<4 and i!=2:
+			continue
 		var a: Vector2 = (PLANTER[1] as Vector2).lerp(PLANTER[4],t)+Vector2(-.18,.55)
 		bush(Vector3(a.x,BED+.32+.12*sin(i*2.3),-a.y),Vector3(.62,.42+.16*absf(sin(i*1.9)),.40),900,GREENS,.75)
 	# 길 끝 집 앞의 손질하지 않은 둥근 나무 둘. 계단 양옆의 흙단에서 자란다.
-	bush(Vector3(236.15,35.75,-268.55),Vector3(.60,1.05,1.0),9500,["2f4a28","3a5a2e","274022","466a36"],.72)
-	bush(Vector3(237.55,35.55,-264.85),Vector3(.60,1.15,1.1),9500,["35522c","41622f","2b4526","4f7338"],.72)
+	shrub(Vector3(236.15,35.75,-268.55),Vector3(.60,1.05,1.0),9500,["2f4a28","3a5a2e","274022","466a36"],.72)
+	shrub(Vector3(237.55,35.55,-264.85),Vector3(.60,1.15,1.1),9500,["35522c","41622f","2b4526","4f7338"],.72)
 	# 고갯길 서쪽 붉은 갓 담 너머를 채운 풀숲과 석축 위로 넘어온 나무
 	for q: Array in [[Vector3(240.9,35.9,-262.3),Vector3(1.3,1.7,.8)],[Vector3(242.7,36.6,-263.3),Vector3(1.0,2.5,1.0)],[Vector3(241.7,38.2,-263.2),Vector3(1.2,1.3,.9)]]:
-		bush(q[0],q[1],3600,["4a7332","5b8a3c","3b5e2b","72a048"],1.15)
+		shrub(q[0],q[1],5200,["4a7332","5b8a3c","3b5e2b","72a048"],1.15)
 	for q: Array in [[247.6,37.95,-263.2,1.0],[249.8,38.45,-263.7,1.2],[252.2,38.75,-264.0,1.1],[254.5,39.4,-264.5,1.2]]:
-		bush(Vector3(q[0],q[1],q[2]),Vector3(1.35,.95*q[3],.75),2600,["3f6430","4f7838","33532a","628c44"],1.05)
+		shrub(Vector3(q[0],q[1],q[2]),Vector3(1.35,.95*q[3],.75),2600,["3f6430","4f7838","33532a","628c44"],1.05)
 	# 담 밑과 계단 틈의 잡초
 	for line: Array in [[LANE_N,3,6,.10],[RIM,0,8,.12],[PLANTER,1,4,-.12]]:
 		for i in range(line[1],line[2]):

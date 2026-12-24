@@ -187,6 +187,7 @@ func run() -> void:
 		check_mouth_goods()
 		check_mid_goods()
 		check_east_goods()
+		check_ridge_goods()
 		check_shop_backs()
 		# [구역 E02]
 		# [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
@@ -8488,3 +8489,21 @@ func check_tile_path() -> void:
 			failed = true
 			return
 	print("[town] 타일 길 세 줄 왕복과 석축 충돌 통과")
+
+# 고갯마루 비탈길(N027·N013). 난간·전봇대·쓰레기장은 막고, 두 줄 난간과 전봇대 사이와 바위 계단은 비어 있어야 한다.
+func check_ridge_goods() -> void:
+	var walker := town.walker
+	for p: Vector3 in town.get_node("RidgeGoods").feet:
+		walker.foot_y = p.y
+		if not walker.near_obstacle(Vector2(p.x,p.z)):
+			push_error("[town] 고갯마루 비탈길 물건 충돌 누락 "+str(p))
+			failed = true
+			return
+	for run: Array in [[Vector2(207.2,-254.2),Vector2(210.4,-256.2),Vector2(213.2,-258.6),Vector2(215.4,-260.4),Vector2(217.8,-261.7),Vector2(219.7,-262.75),Vector2(220.8,-263.15),Vector2(222.4,-263.4),Vector2(226.,-264.6),Vector2(231.,-266.3)],[Vector2(216.6,-261.3),Vector2(216.7,-262.7),Vector2(216.3,-264.8),Vector2(214.4,-268.)]]:
+		var route := PackedVector3Array()
+		for at: Vector2 in run:
+			route.append(Vector3(at.x,walker.height_at(at),at.y))
+		lookout_round_trip(route)
+		if failed:
+			return
+	print("[town] 고갯마루 비탈길 물건 사이 왕복 통과")
