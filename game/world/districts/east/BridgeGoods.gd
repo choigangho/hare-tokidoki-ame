@@ -14,6 +14,7 @@ func build_bridge(world: Dictionary,bridge: HareBridge,posts: PackedVector3Array
 	under_stairs(bridge)
 	backs(world,height)
 	silver_pole(height)
+	rail_side_walk(height)
 	gear.finish()
 	marks.finish()
 	wall = Transform3D.IDENTITY
@@ -105,7 +106,7 @@ func under_stairs(bridge: HareBridge) -> void:
 			put.call("mouth_crate_blue" if blue else "mouth_crate_orange",Vector3(x+item[0],floor_y+i*.30,HareBridge.SHIFT+item[1]),.05*sin(i*2.7+item[1]*9.))
 	put.call("mouth_red_locker",Vector3(x+.62,floor_y,HareBridge.SHIFT+.82),.03)
 
-# 집 뒷면: 크림색 집의 번지판과 풀, 갈색 집의 간판·계량기·화분·환풍기, 갈색 집 앞의 노란 막대
+# 집 뒷면: 크림색 집의 번지판과 풀, 갈색 집의 간판·계량기·화분·환풍기
 func backs(world: Dictionary,height: Callable) -> void:
 	for house: Dictionary in world.houses:
 		if house.id=="B2495":
@@ -121,7 +122,6 @@ func backs(world: Dictionary,height: Callable) -> void:
 			set_down("mouth_nandina_pot",-.32,.48,0.,height,[0.],Vector2(.7,.6))
 			set_down("mouth_white_tub",.18,.46,.2,height,[0.,.3],Vector2(.9,.6))
 			hang_on("mouth_window_fan",1.98,5.86,.120)
-			set_down("mouth_twin_posts",-.05,2.55,0.,height,[-.18,.18],Vector2(.7,.4))
 		elif house.id=="B2492":
 			face(house,3,3.45)
 			low()
@@ -142,3 +142,56 @@ func silver_pole(height: Callable) -> void:
 	gear.put("mouth_pole_flags",Transform3D(toward(east),foot))
 	for i in 3:
 		feet.append(foot)
+	# 전봇대 꼭대기에서 서쪽 연석으로 당긴 버팀줄 둘. 아래쪽은 굵은 노란 덮개를 씌웠다(N230 H180·H225, N226 H180).
+	var west := (-east*Vector3(1,0,1)).normalized()
+	for item: Array in [[3.75,7.9],[4.30,8.7]]:
+		var flat := Vector2(foot.x,foot.z)+Vector2(west.x,west.z)*float(item[0])
+		var peg := Vector3(flat.x,level(flat,height,{}),flat.y)
+		var top := foot+Vector3.UP*float(item[1])+west*.12
+		var way := (top-peg).normalized()
+		gear.wire(top,peg,0.,.014)
+		gear.pipe([peg-way*.05,peg+way*2.05],.062,"d6a22b",false)
+		gear.pipe([peg+way*2.05,peg+way*2.07],.050,"2b2822",false)
+		marks.put("stain",peg,Vector3.UP,Vector2(.34,.34),.7,0.,Color("463f34"))
+		feet.append(peg)
+
+# 육교 동쪽 선로 쪽 보도. 차도와 같은 짙은 아스팔트다(N230 H315, N226 H270). 구운 바닥은 흙빛이라 얇은 면을 덮는다.
+func rail_side_walk(height: Callable) -> void:
+	const FROM := 72
+	const ACROSS := [.17,.75,1.35,1.95,2.50]
+	var avenue := get_parent().get_node("Avenue") as HareAvenue
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var levels := {}
+	var count := 0
+	var along := 0.
+	for i in range(FROM,HareAvenue.OPEN.y):
+		if i>FROM:
+			along += avenue.lane(i-1,2).distance_to(avenue.lane(i,2))
+		for d: float in ACROSS:
+			var p := avenue.lane(i,2)+avenue.sides[i]*d
+			tool.set_uv(Vector2(along,d))
+			tool.set_normal(Vector3.UP)
+			tool.add_vertex(Vector3(p.x,crown(Vector2(p.x,p.z),height,levels)+.012,p.z))
+		if i>FROM:
+			var wide := ACROSS.size()
+			for k in wide-1:
+				var a := (count-1)*wide+k
+				for n: int in [a,a+1,a+wide,a+1,a+wide+1,a+wide]:
+					tool.add_index(n)
+		count += 1
+	tool.generate_tangents()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = avenue.grain
+	mat.albedo_color = Color("5f5f60")
+	mat.roughness = .93
+	mat.uv1_scale = Vector3(.5,.5,1.)
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	var node := MeshInstance3D.new()
+	node.name = "RailSideWalk"
+	node.mesh = tool.commit()
+	node.material_override = mat
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.visibility_range_end = 140.
+	add_child(node)
