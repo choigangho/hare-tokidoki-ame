@@ -7,6 +7,50 @@ uniform float sun_strength = 1.;
 uniform bool fine_detail = false;
 // 처마 밑, 벽 아래, 골목 안쪽처럼 하늘이 적게 보이는 곳의 넓은 그늘. 0이면 계산하지 않는다.
 uniform float wide_shade = 0.;
+// 낮은 곳에 엷게 깔린 안개(world/Air.gd). 0이면 계산하지 않는다.
+uniform float haze = 0.;
+uniform vec3 haze_tint : source_color = vec3(.7);
+// 해를 바라볼 때의 볕줄기를 보통 화질에서도 그린다.
+uniform bool beams = false;
+// 먼 비의 장막. 거리가 다른 세 겹의 가는 줄기를 깊이에 맞춰 그린다. 0이면 계산하지 않는다.
+uniform float curtain = 0.;
+// 바닥과 차 지붕 위에 깔리는 물보라. 0이면 계산하지 않는다.
+uniform float spray = 0.;
+// 안개가 가리는 끝과 짙어지는 거리(m)
+uniform float haze_most = .6;
+uniform float haze_reach = 38.;
+uniform vec3 curtain_tint : source_color = vec3(.70,.75,.79);
+uniform sampler2D finish_cover : filter_nearest, repeat_disable, hint_default_black;
+uniform vec4 finish_area = vec4(0.);
+
+float rain_chance(vec2 p) {
+	vec3 q = fract(p.xyx*.1031);
+	q += dot(q,q.yzx+33.33);
+	return fract((q.x+q.y)*q.z);
+}
+
+// 눈에서 far 만큼 떨어진 원통 위의 빗줄기. look 은 바라보는 쪽.
+float rain_sheet(vec3 look,vec3 eye,float far,float z_m,float pixel) {
+	float flat_len = length(look.xz);
+	// 위아래를 똑바로 볼 때는 원통이 뒤틀리므로 옅어진다.
+	float fade = smoothstep(.25,.6,flat_len)*smoothstep(far*.75,far*1.15,z_m);
+	if (fade<=0.) return 0.;
+	vec3 p = eye+look*(far/flat_len);
+	if (textureLod(finish_cover,(p.xz-finish_area.xy)*finish_area.z,0.).r-16.>p.y) return 0.;
+	float round_u = atan(look.x,look.z)*far;
+	float high = p.y+round_u*.06;
+	// 한 칸에 한 줄기. 칸 폭은 두 화소보다 좁아지지 않는다.
+	float wide = max(.045,pixel*far*3.);
+	float column = floor(round_u/wide);
+	float luck = rain_chance(vec2(column,far));
+	float v = (high+TIME*(6.5+2.5*luck))/1.15+luck*13.;
+	float row = floor(v);
+	float here = rain_chance(vec2(column+far*7.,row));
+	float x = abs(fract(round_u/wide)-.5-(here-.5)*.4);
+	float y = fract(v);
+	float line = (1.-smoothstep(.06,.30,x))*smoothstep(0.,.16,y)*smoothstep(.36,.18,y)*.85;
+	return line*step(.25,here)*(.4+.6*luck)*fade;
+}
 
 // 불투명한 면 사이의 오목한 틈. 유리와 글씨보다 먼저 그림.
 uniform sampler2D depth_map : hint_depth_texture, repeat_disable, filter_nearest;
@@ -103,7 +147,7 @@ void fragment(){
 	// 해를 바라볼 때만 하늘이 열린 방향을 깊이 버퍼에서 샘플링한다.
 	float beam = 0.;
 	vec3 light = mat3(VIEW_MATRIX)*sun_ray;
-	if (fine_detail && light.z<-.42 && sun_strength>.01 && z<120.) {
+	if ((fine_detail || beams) && light.z<-.42 && sun_strength>.01 && z<120.) {
 		vec4 clip = PROJECTION_MATRIX*vec4(light,0.);
 		vec2 sun = clip.xy/clip.w*.5+.5;
 		vec2 step_uv = (sun-SCREEN_UV)*.036;
@@ -117,4 +161,39 @@ void fragment(){
 	}
 	ALPHA = shadow+beam*(1.-shadow);
 	ALBEDO = mix(ALBEDO,vec3(1.,.79,.45),beam/max(.001,ALPHA));
+	if (curtain>0. && finish_area.z>0.) {
+		vec3 look = mat3(INV_VIEW_MATRIX)*normalize(ray);
+		float grain = 2.*INV_PROJECTION_MATRIX[1].y/VIEWPORT_SIZE.y;
+		grain = abs(grain);
+		float rain = rain_sheet(look,CAMERA_POSITION_WORLD,11.,range_m,grain)*.52
+			+ rain_sheet(look,CAMERA_POSITION_WORLD,17.,range_m,grain)*.46
+			+ rain_sheet(look,CAMERA_POSITION_WORLD,27.,range_m,grain)*.40;
+		rain = min(rain*curtain,.85);
+		float wet = 1.-(1.-ALPHA)*(1.-rain);
+		ALBEDO = (ALBEDO*ALPHA*(1.-rain)+curtain_tint*rain)/max(wet,.001);
+		ALPHA = wet;
+	}
+	if (spray>0. && finish_area.z>0. && z<120.) {
+		vec3 look = mat3(INV_VIEW_MATRIX)*normalize(ray);
+		// 비를 바로 맞는 면 위 40cm 를 눈길이 비스듬히 지날수록 짙다.
+		vec2 grain = vec2(fract(52.98*fract(dot(FRAGCOORD.xy,vec2(.0671,.00584)))),fract(31.7*fract(dot(FRAGCOORD.yx,vec2(.0713,.00943)))))-.5;
+		float ground = textureLod(finish_cover,(world.xz-look.xz*.3+grain*.22-finish_area.xy)*finish_area.z,0.).r-16.;
+		float high = world.y-ground;
+		float layer = .4*(1.-smoothstep(0.,.4,high))*smoothstep(-.35,-.05,high);
+		float gust = .75+.35*sin(world.x*.9+world.z*.6-TIME*1.7)*sin(world.z*.8-world.x*.3+TIME*1.1);
+		float mist = .34*spray*(1.-exp(-.9*layer*gust/max(abs(look.y),.035)))*smoothstep(2.,7.,range_m);
+		float both = 1.-(1.-ALPHA)*(1.-mist);
+		ALBEDO = (ALBEDO*ALPHA*(1.-mist)+curtain_tint*mist)/max(both,.001);
+		ALPHA = both;
+	}
+	if (haze>0. && z<1500.) {
+		// 멀수록, 눈높이보다 낮을수록 짙다. 가까운 바닥은 흐려지지 않는다.
+		float low = exp(-clamp((world.y-CAMERA_POSITION_WORLD.y+1.)*.07,-.12,4.));
+		float mist = haze*(1.-exp(-max(range_m-6.,0.)/haze_reach))*low;
+		mist = min(mist,haze_most);
+		// 그늘 위에 안개를 겹친 결과를 한 번에 섞는다.
+		float both = 1.-(1.-ALPHA)*(1.-mist);
+		ALBEDO = (ALBEDO*ALPHA*(1.-mist)+haze_tint*mist)/max(both,.001);
+		ALPHA = both;
+	}
 }

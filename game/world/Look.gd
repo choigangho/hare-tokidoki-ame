@@ -16,6 +16,7 @@ const BOX := Vector3(32,18,32)
 const SHOOT := 9
 const ALL := 0xFFFFF
 var finish := HareFinish.new()
+var air := HareAir.new()
 var probes: Array[ReflectionProbe] = []
 var town: Node3D
 var shown := 0
@@ -42,6 +43,8 @@ func build(target: Node3D) -> void:
 		probes.append(probe)
 	var count := finish.apply(target)
 	print("[look] 재질 ",count,"곳을 공통 마감 ",finish.coated.size(),"종으로 바꿈")
+	add_child(air)
+	air.build(target,finish)
 	shelter()
 
 func shelter() -> void:
@@ -49,7 +52,9 @@ func shelter() -> void:
 	add_child(cover)
 	var map := await cover.take(town,finish.airy)
 	if map and is_inside_tree():
-		finish.set_cover(map,Vector4(HareCover.CORNER.x,HareCover.CORNER.y,1./HareCover.WIDTH,0))
+		var area := Vector4(HareCover.CORNER.x,HareCover.CORNER.y,1./HareCover.WIDTH,0)
+		finish.set_cover(map,area)
+		air.set_cover(map,area)
 
 ## 두 상자가 번갈아 앞서간다. 새로 찍는 동안에는 앞의 것만 비친다.
 func _process(_delta: float) -> void:
@@ -91,11 +96,13 @@ func set_weather(index: int) -> void:
 	env.adjustment_contrast = a[6]
 	env.adjustment_saturation = a[7]
 	finish.set_wet(a[8])
+	air.set_weather(index)
 	stale = true
 	if town.contact_material:
 		town.contact_material.set_shader_parameter("wide_shade",a[9])
 
 func leave() -> void:
+	air.leave()
 	finish.undo()
 	var env: Environment = town.camera.environment
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
