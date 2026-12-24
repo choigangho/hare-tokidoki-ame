@@ -20,6 +20,8 @@ ORDER = ("E01 E15 E03 E06 E04 E42 E05 E07 E11 E35 E14 E02 E25 "
          "W08 W11 W05 W01 W04 W18 W13 W16 W07 W02").split()
 # 사진의 북쪽이 돌아가 있는 지점(east.csv 와 견주기에서 확인)
 TURNED = {"N273": 180., "N239": 136.}
+# 적힌 자리가 울타리 밖이거나 어긋나 골목 안으로 옮긴 지점. 게임 좌표 x, z
+MOVED = {"N031": (330.88, -253.33), "N032": (328.1, -253.1), "N033": (322.6, -251.4), "N035": (312., -248.)}
 NUM = r"([-+−]?\d+(?:\.\d+)?)"
 PAIR = rf"\(\s*{NUM}\s*[·,/ ]\s*{NUM}\s*\)"
 
@@ -93,6 +95,7 @@ def main():
                 x, z, eye, turn, trust = table["world_x"], table["world_z"], table.get("eye_height"), 0., "b"
             else:
                 x, z, eye, turn, trust = *place, None, 0., "c"
+            x, z = MOVED.get(name, (x, z))
             if table and table.get("heading_offset"):
                 turn = table["heading_offset"]
             eye = eye or 1.9
