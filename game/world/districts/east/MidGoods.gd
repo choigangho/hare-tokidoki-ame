@@ -65,7 +65,7 @@ func north(height: Callable) -> void:
 	var post := Vector3(280.75,level(Vector2(280.75,-82.04),height,{}),-82.04)
 	var out := Vector3(-ALONG.y,0,ALONG.x)
 	gear.put("mouth_keep_right",Transform3D(Basis(Vector3.UP,atan2(out.x,out.z)-.30),post+Vector3.UP*2.58+out*.17-Vector3(ALONG.x,0,ALONG.y)*.20))
-	for pot: Array in [["pot_shrub",283.98,-83.24,.78,.4],["pot_shrub",284.36,-83.06,.62,1.9],["pot_shrub",284.62,-83.36,.95,2.8]]:
+	for pot: Array in [["mouth_low_bush",284.30,-83.22,1.,-.38]]:
 		var at := Vector2(pot[1],pot[2])
 		var foot := Vector3(at.x,level(at,height,{})+.014,at.y)
 		gear.put(pot[0],Transform3D(Basis(Vector3.UP,pot[4]).scaled(Vector3.ONE*float(pot[3])),foot))

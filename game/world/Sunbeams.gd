@@ -15,15 +15,24 @@ var last := Vector3.ZERO
 func build(grove: HareGrove,arcade: Node3D) -> void:
 	if grove:
 		for spot: Array in WOOD:
-			var foot := Vector3(spot[0],grove.height(spot[0],spot[1])-.2,spot[1])
+			var foot := Vector3(spot[0],ground(grove,spot[0],spot[1])-.2,spot[1])
 			if is_finite(foot.y):
-				plant(foot,Vector3(spot[2],0,0),Vector3(0,0,spot[2]),CROWN,true,{"dense":.48,"bright":22.,"dust":220,"haze":.10,"leaves":1.5})
+				plant(foot,Vector3(spot[2],0,0),Vector3(0,0,spot[2]),CROWN,true,{"dense":.80,"bright":30.,"dust":320,"haze":.10,"leaves":1.5})
 	if arcade:
 		for gap: Array in GAPS:
 			arcade.turn_at(gap[0])
 			var frame: Transform3D = arcade.wall
 			plant(frame*Vector3(gap[0],gap[1],gap[2]),frame.basis.x*gap[3],frame.basis.z*gap[4],gap[1],false,
 				{"dense":.34,"bright":22.,"dust":200,"haze":.10,"leaves":1.1})
+
+# 숲의 땅 격자에는 이음새를 따라 빈 칸이 있어, 비었으면 둘레에서 가장 가까운 높이를 쓴다.
+func ground(grove: HareGrove,x: float,z: float) -> float:
+	for reach in 5:
+		for k in 8:
+			var y := grove.height(x+reach*.5*cos(k*TAU/8.),z+reach*.5*sin(k*TAU/8.))
+			if is_finite(y):
+				return y
+	return NAN
 
 # foot 이면 at 은 줄기가 닿는 가운데이고, 아니면 볕이 드는 네모의 모서리다.
 func plant(at: Vector3,u: Vector3,v: Vector3,high: float,foot: bool,look: Dictionary) -> void:
