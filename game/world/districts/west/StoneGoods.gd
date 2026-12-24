@@ -140,7 +140,7 @@ func fence_end() -> void:
 	# 앞바퀴를 울타리에 붙여 세운 오토바이. 짐 상자는 빈터 쪽 짐받이에 얹는다.
 	var at := ground(Vector2(75.15,-230.95))
 	var ride := turned(at,atan2(.5,.85))
-	gear.put("scooter",ride,"2b2e31")
+	gear.put("scooter",ride,"0f1113")
 	gear.put("lane_scooter_box",ride*Transform3D(Basis(Vector3.UP,-PI*.5),Vector3(-.78,.80,0)))
 	feet.append(at)
 	# 블록 기둥에 걸린 나무판과 동백 판

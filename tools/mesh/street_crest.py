@@ -202,9 +202,9 @@ def _(p, far):
 
 @prop('lane_wood_oval', '블록담에 끈으로 매단 옆으로 둥근 말풍선 모양 나무판. 폭 0.46 m, 높이 0.40 m. 글 없음, 가장자리에 초록 칠이 남음. 끈은 판 위 0.22 m까지, 판 가운데가 원점')
 def _(p, far):
-    im = wood('#7f7256', 871, 384, 384, .1, .1).rotate(90); a = np.asarray(im, float); h, w = a.shape[:2]; y, x = np.mgrid[0:h, 0:w] / h - .5; rng = np.random.default_rng(872); r = np.hypot(x, y) * 2
+    im = wood('#6e5a2c', 871, 384, 384, .1, .1).rotate(90); a = np.asarray(im, float); h, w = a.shape[:2]; y, x = np.mgrid[0:h, 0:w] / h - .5; rng = np.random.default_rng(872); r = np.hypot(x, y) * 2
     m = np.clip((r - .74 + (noise(w, h, 24, rng) - .5) * .45 + (noise(w, h, 5, rng) - .5) * .2) * 4, 0, 1)[..., None] * .75; a = a * (1 - m) + rgb('#5c7463') * m
-    s = np.clip(noise(w, h, 40, rng) * 1.6 - .9, 0, 1)[..., None] * .35; p.mat('face', '#ffffff', .8, tex=picture(a * (1 - s) + rgb('#5b4a35') * s)); p.mat('edge', '#6f5b3c', .9); n = 20 if far else 60
+    s = np.clip(noise(w, h, 40, rng) * 1.6 - .9, 0, 1)[..., None] * .35; p.mat('face', '#ffffff', .8, tex=picture(a * (1 - s) + rgb('#5b4a35') * s)); p.mat('edge', '#43351f', .9); n = 20 if far else 60
     # 오른쪽 아래에 짧은 꼬리가 나온 말풍선
     P = []
     for i in range(n):
@@ -246,13 +246,13 @@ def _(p, far):
 
 @prop('lane_door_brown', '블록담의 갈색 철문. 폭 0.98 m, 높이 2.02 m(틀 포함). 위아래 두 장 철판에 가운데 띠, 손잡이와 녹. 문 앞면이 y=0, 아래 가운데가 원점')
 def _(p, far):
-    s = 1 if far else 2; metals(p); p.mat('frame', '#ffffff', .6, tex=peeled('#4c4138', '#4a2c1f', 891, chips=.16)); W, H = .49, 2.02
+    s = 1 if far else 2; metals(p); p.mat('frame', '#ffffff', .6, tex=peeled('#36322c', '#3f2a20', 891, chips=.16)); W, H = .49, 2.02
     for x in (-W, W - .045): p.rbox('frame', x, x + .045, -.012, .07, -.02, H, r=.004, seg=s)
     p.rbox('frame', -W, W, -.014, .07, H - .045, H, r=.004, seg=s); p.rbox('frame', -W, W, -.020, .08, -.05, .022, r=.004, seg=s)
     # 철판은 안쪽이 조금 우그러졌다.
     rng = np.random.default_rng(892); m = 3 if far else 22
-    for i, (z0, z1, tone) in enumerate(((.075, 1.02, '#584d40'), (1.095, H - .06, '#5e5245'))):
-        p.mat(f'panel{i}', '#ffffff', .55, tex=peeled(tone, '#5b3a28', 893 + i, 384, 384, .02, .05)); X = np.linspace(-W + .055, W - .055, m); Zz = np.linspace(z0, z1, m); bump = np.zeros((m, m))
+    for i, (z0, z1, tone) in enumerate(((.075, 1.02, '#3d3a33'), (1.095, H - .06, '#423f38'))):
+        p.mat(f'panel{i}', '#ffffff', .55, tex=peeled(tone, '#443a30', 893 + i, 384, 384, .02, .05)); X = np.linspace(-W + .055, W - .055, m); Zz = np.linspace(z0, z1, m); bump = np.zeros((m, m))
         for _k in range(5): cx, cz, q, r = rng.uniform(-.35, .35), rng.uniform(z0 + .1, z1 - .1), rng.uniform(-.005, .004), rng.uniform(.09, .22); bump += q * np.exp(-((X[None] - cx) ** 2 + (Zz[:, None] - cz) ** 2) / r ** 2)
         g = np.minimum(1, np.minimum(np.linspace(0, 1, m), 1 - np.linspace(0, 1, m)) * 8); bump *= g[None] * g[:, None]
         p.add(f'panel{i}', [(X[b], .012 + bump[a, b], Zz[a]) for a in range(m) for b in range(m)], quads(m, m), [(b / (m - 1), 1 - a / (m - 1)) for a in range(m) for b in range(m)], smooth=True)
