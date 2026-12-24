@@ -2,10 +2,6 @@ class_name HareAir extends Node3D
 ## 비, 옅은 안개, 창 불빛. 2026-12-24 사용자가 그림을 보고 셋 다 켜기로 정했다. 보기만 바꾸므로 걷는 길에는 영향이 없다.
 ## 견줄 때는 --no-mood 로 모두 끄고, --mood rain,haze 처럼 골라 켠다.
 const NAMES := ["rain","haze","lamps"]
-# 날씨(맑음, 흐림, 비, 갠 뒤, 저녁)마다 안개의 짙기와 빛깔
-const HAZE := [[0.,"c6d6e2"],[.10,"b9c6cf"],[.36,"a6b4bf"],[.17,"cfdbe0"],[.11,"e9b48c"]]
-# 비 오는 낮에도 가게와 집은 불을 켠다.
-const LAMP := [0.,0.,.75,0.,1.]
 static var wanted := asked()
 var town: Node3D
 var finish: HareFinish
@@ -18,8 +14,7 @@ var pane := MeshInstance3D.new()
 var litter := HareLitter.new()
 ## 지금 그려 둔 비의 세기. 0 은 보슬비, 1 은 퍼붓는 비. 값은 날씨(world/weather/Weather.gd)가 정한다.
 var pour := .35
-var voices: Array[AudioStreamPlayer] = []
-var roofs: Image
+var sound := HareWeatherSound.new()
 var glow_base := 1.
 var glow: MeshInstance3D
 # 켜고 끌 때 다시 쓰도록 지금 날씨를 기억한다.
@@ -54,6 +49,8 @@ func build(target: Node3D,coat: HareFinish) -> void:
 	pane.material_override = paint
 	pane.visible = false
 	town.camera.add_child(pane)
+	add_child(sound)
+	sound.build(target)
 	for mat in finish.coated:
 		if mat.shader and mat.shader.code.contains("vec3 drapes("):
 			windows[mat] = true
@@ -67,7 +64,7 @@ func set_cover(map: Texture2D,area: Vector4) -> void:
 	hang_tips()
 	litter.set_cover(map,area)
 	cover = [map,area]
-	roofs = map.get_image()
+	sound.set_cover(map.get_image(),area)
 	if town.contact_material:
 		town.contact_material.set_shader_parameter("finish_cover",map)
 		town.contact_material.set_shader_parameter("finish_area",area)
@@ -79,51 +76,30 @@ func set_weather(index: int) -> void:
 	for part: String in NAMES:
 		show_part(part,part in wanted)
 
-## 하나씩 켜고 끈다. 성능을 잴 때(tests/Cost.gd)도 쓴다.
+## 하나씩 켜고 끈다. 성능을 잴 때(tests/Cost.gd)도 쓴다. 안개와 창 불빛의 값은 하늘(world/weather/Sky.gd)이 넣는다.
 func show_part(part: String,on: bool) -> void:
-	var env: Environment = town.camera.environment
 	match part:
 		"rain":
-			rain.visible = on and weather==2
+			rain.visible = on and town.weather.raining()
 			if town.contact_material:
 				town.contact_material.set_shader_parameter("curtain",0.)
 				town.contact_material.set_shader_parameter("spray",0.)
-			# 비구름은 파란 틈 없이 고르게 덮인다.
-			if rain.visible:
-				env.sky.sky_material.set_shader_parameter("overcast",.97)
 			set_pour(pour)
-			hush(not rain.visible)
+			sound.falling = rain.visible
 		"haze":
-			if town.contact_material:
-				town.contact_material.set_shader_parameter("haze",HAZE[weather][0] if on else 0.)
-				town.contact_material.set_shader_parameter("haze_tint",Color(HAZE[weather][1]))
-				town.contact_material.set_shader_parameter("haze_most",.6)
-				town.contact_material.set_shader_parameter("haze_reach",38.)
-				if on and weather==2:
-					set_pour(pour)
-				town.contact_material.set_shader_parameter("beams",on and weather in [0,3,4])
+			town.sky.moods.haze = on
+			town.sky.apply()
 		"lamps":
-			var dusk := on and weather==4
-			for mat in windows:
-				mat.set_shader_parameter("lamp",LAMP[weather] if on else 0.)
-			env.glow_enabled = on
-			if on and not dusk:
-				# 천창과 형광등처럼 눈부신 것만 살짝 번진다.
-				env.glow_intensity = .5
-				env.glow_strength = 1.
-				env.glow_bloom = 0.
-				env.glow_hdr_threshold = 1.05
-				env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
-			if on and weather==2 and not glow:
+			town.sky.moods.lamps = on
+			if on and town.weather.raining() and not glow:
 				glow = reflections()
 			if glow:
-				glow.visible = on and weather==2
-			if dusk:
-				env.glow_intensity = .55
-				env.glow_strength = 1.
-				env.glow_bloom = 0.
-				env.glow_hdr_threshold = 1.
-				env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+				glow.visible = on and town.weather.raining()
+			town.sky.apply()
+
+func light_windows(bright: float) -> void:
+	for mat in windows:
+		mat.set_shader_parameter("lamp",bright)
 
 ## 비의 세기를 바꾼다. 빗줄기, 먼 비의 장막, 안개, 바닥의 물이 함께 달라진다.
 func set_pour(amount: float) -> void:
@@ -137,11 +113,6 @@ func set_pour(amount: float) -> void:
 		return
 	town.contact_material.set_shader_parameter("curtain",lerpf(.55,1.75,pour))
 	town.contact_material.set_shader_parameter("spray",smoothstep(.3,1.,pour))
-	if "haze" in wanted:
-		town.contact_material.set_shader_parameter("haze",lerpf(.26,.92,pour))
-		town.contact_material.set_shader_parameter("haze_tint",Color("a6b4bf").lerp(Color("b2b8ba"),pour))
-		town.contact_material.set_shader_parameter("haze_most",lerpf(.6,.9,pour))
-		town.contact_material.set_shader_parameter("haze_reach",lerpf(42.,20.,pour))
 
 ## 보슬비, 보통 비, 퍼붓는 비를 차례로 붙박고, 한 번 더 부르면 다시 저절로 바뀌게 둔다.
 func next_pour() -> void:
@@ -152,38 +123,13 @@ func next_pour() -> void:
 		sky.pour = [.1,.45,1.][at+1]
 		set_pour(sky.pour)
 
-# 약한 빗소리와 센 빗소리를 세기에 맞춰 섞는다. 지붕 밑에서는 조금 작아진다.
-func hush(quiet: bool) -> void:
-	if quiet or town.preview:
-		for voice in voices:
-			voice.stop()
-		return
-	if voices.is_empty():
-		for file: String in ["rain_light","rain_heavy"]:
-			var voice := AudioStreamPlayer.new()
-			voice.stream = AudioStreamOggVorbis.load_from_file(ProjectSettings.globalize_path("res://assets/audio/rain/"+file+".ogg"))
-			(voice.stream as AudioStreamOggVorbis).loop = true
-			voice.volume_db = -60.
-			add_child(voice)
-			voices.append(voice)
-	for voice in voices:
-		if not voice.playing:
-			voice.play()
-
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	drips.visible = "rain" in wanted and (rain.visible or town.weather.wet>.15)
 	pane.visible = "rain" in wanted and town.weather.wet>.08
 	if tips:
 		tips.visible = drips.visible
 	if rain.visible and absf(town.weather.pour-pour)>.02:
 		set_pour(town.weather.pour)
-	if not rain.visible or town.preview:
-		return
-	var under := 1. if covered(town.camera.global_position) else 0.
-	for i in voices.size():
-		var share := pour if i==1 else 1.-.6*pour
-		var loud := linear_to_db(maxf(share,.001))-4.-7.*under
-		voices[i].volume_db = move_toward(voices[i].volume_db,loud,delta*24.)
 
 # 나무마다 아래쪽 잎 끝 몇 곳을 골라 물방울이 맺힐 자리로 삼는다.
 func hang_tips() -> void:
@@ -217,17 +163,12 @@ func hang_tips() -> void:
 	tips = sheet(0,0,0.,spots.slice(0,9000))
 	tips.material_override = rain.material_override
 
-func covered(p: Vector3) -> bool:
-	if not roofs or cover.is_empty():
-		return false
-	var area: Vector4 = cover[1]
-	var at := Vector2i(((Vector2(p.x,p.z)-Vector2(area.x,area.y))*area.z*roofs.get_width()).floor())
-	return Rect2i(Vector2i.ZERO,roofs.get_size()).has_point(at) and roofs.get_pixelv(at).r-16.>p.y+.3
-
 func leave() -> void:
 	for part: String in NAMES:
 		show_part(part,false)
 	pane.queue_free()
+	light_windows(0.)
+	town.sky.moods = {"haze":true,"lamps":true}
 	queue_free()
 
 func glow_cover() -> void:

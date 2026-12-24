@@ -37,7 +37,8 @@ def clear(name,pos,tri):
         return tri
     q = pos[tri]; x,y = q[...,0],-q[...,2]
     old = contains_xy(HOUSE.buffer(1.55),x,y).all(1)&(q[...,1]>12.4).all(1)
-    old &= ~contains_xy(SOUTH.buffer(.42),x,y).all(1)
+    # 남쪽 집은 용마루가 20.9 m다. 그 위에 걸친 물받이와 창틀은 헌 집에서 남은 것이다.
+    old &= ~contains_xy(SOUTH.buffer(.42),x,y).all(1)|(q[...,1]>21.).all(1)
     s,d = frame(EAST,DOWN,FACE,x,y)
     front = (s>-.45).all(1)&(s<11.4).all(1)&(d>-.02).all(1)&(d<2.6).all(1)&(q[...,1]>13.4).all(1)
     if any(k in name for k in ('roof','soffit','fascia','ridge','gutter')):

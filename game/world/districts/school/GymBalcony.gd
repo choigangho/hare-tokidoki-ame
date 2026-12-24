@@ -3,17 +3,10 @@ extends "res://world/buildings/Structure.gd"
 const METAL := "737872"
 
 func build() -> void:
-	position = Vector3(272.11,20.4,-161.52)
+	# 난간과 받침은 AlleyEast.gd balcony()에 있고 여기서는 이불만 건다.
+	position = Vector3(274.89,20.4,-162.35)
 	var right := Vector3(7.70,0,-2.26).normalized()
 	basis = Basis(right,Vector3.UP,right.cross(Vector3.UP))
-	piece(Vector3(0,-.048,-.912),Vector3(3.65,.101,.038),METAL)
-	piece(Vector3(0,1.034,-.909),Vector3(3.62,.05,.029),METAL)
-	for side: float in [-1.,1.]:
-		piece(Vector3(side*1.803,1.034,-.449),Vector3(.048,.05,.926),METAL)
-		piece(Vector3(side*1.801,-.049,-.449),Vector3(.047,.1,.92),METAL)
-		for u: float in [.89,1.77]:
-			piece(Vector3(side*u,.5,-.913),Vector3(.034,1.034,.038),METAL)
-			piece(Vector3(side*u,-.19,-.435),Vector3(.073,.084,.895),METAL)
 	drape(-.49,1.42,1.105,.104,Color("adc8c3"),Color("366270"))
 	drape(.774,.7,.862,.065,Color("efe0bb"),Color("b96749"))
 	finish_parts()

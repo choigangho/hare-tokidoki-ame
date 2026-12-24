@@ -1,11 +1,14 @@
 shader_type spatial;
-render_mode unshaded;
+// 햇빛과 하늘빛은 그때그때의 날씨에서 받고, 먼 안개는 하늘 끝의 빛깔을 비춰 얻는다.
+global uniform vec4 wx_wet;
 
 uniform sampler2D harbor : hint_default_white, filter_linear, repeat_disable;
 uniform sampler2D west : hint_default_black, filter_linear, repeat_disable;
 varying vec3 town;
 varying flat vec3 plane_normal;
 varying flat float bay_width;
+// 숲은 결이 고르지 않아 빛이 사방으로 퍼진다.
+varying float leafy;
 void vertex() {
 	// 카메라를 돌려도 창 사이 간격이 흔들리지 않도록 원래 벽 방향으로 고정한다.
 	plane_normal = mat3(MODEL_MATRIX)*NORMAL;
@@ -67,10 +70,9 @@ vec3 street_wall(vec3 wall, float seed, vec2 tile, vec2 aa, float floors, float 
 
 void fragment() {
 	vec3 n = plane_normal;
-	float light = .34+.96*max(0.,dot(n,normalize(vec3(.308,.755,.579))));
-	if (UV.x>3.5) {
-		light = mix(light,.97,.62);
-	}
+	// 밝기는 light() 가 매긴다. 아래의 창과 벽 무늬는 고른 빛을 받은 색으로 셈한다.
+	const float light = 1.;
+	leafy = step(3.5,UV.x)*.62;
 	float d = length(VERTEX);
 	vec3 tint = COLOR.rgb*light;
 	float along = dot(town.xz,vec2(n.z,-n.x));
@@ -133,9 +135,8 @@ void fragment() {
 	vec2 f = smoothstep(vec2(0.),vec2(1.),fract(field));
 	float sun = mix(mix(fleck(origin),fleck(origin+vec2(1,0)),f.x),
 		mix(fleck(origin+vec2(0,1)),fleck(origin+1.),f.x),f.y);
-	float far_shade = smoothstep(265.,550.,d)*(1.-smoothstep(.28,.72,sun));
+	float far_shade = smoothstep(265.,550.,d)*(1.-smoothstep(.28,.72,sun))*(1.-smoothstep(0.,.6,wx_wet.x));
 	tint *= mix(vec3(1.),vec3(.61,.74,.84),far_shade);
-	vec3 haze = mix(vec3(.328,.502,.637),vec3(.61,.764,.838),smoothstep(720.,2300.,d));
 	float air = 1.-exp(-d*.00099);
 	// 플레이 구간의 안개와 원경이 만나는 지붕선에서는 같은 밝기를 쓴다.
 	air = mix(1.-exp(-d*.00105),air,smoothstep(250.,530.,d));
@@ -145,11 +146,27 @@ void fragment() {
 	// 낮은 물안개 위로 드러난 능선과 그 뒤의 산을 가른다.
 	float ridge = smoothstep(12.,62.,town.y)*smoothstep(480.,990.,d);
 	air *= 1.-.33*ridge*(1.-smoothstep(1410.,2130.,d));
-	haze *= mix(vec3(1.),vec3(.73,.88,.977),ridge);
 	// 표고 격자 바깥쪽 절단면은 아래의 수면과 같은 색으로 녹인다.
 	vec2 edge = abs(town.xz-vec2(175.,400.))/vec2(2260.,1780.);
 	float rim = max(smoothstep(.83,1.,max(edge.x,edge.y)),smoothstep(2040.,2550.,d));
 	air = mix(air,1.,rim);
-	haze = mix(haze,vec3(.61,.764,.838),rim);
-	ALBEDO = mix(tint,haze,air);
+	// 젖은 벽과 흙은 어두워진다.
+	vec3 skin = tint*.44*(1.-.24*wx_wet.x)*(1.-air);
+	// 능선의 안개에는 푸른빛이 남는다.
+	vec3 veil = air*mix(vec3(1.),vec3(.93,.98,1.),ridge*(1.-rim)*(1.-wx_wet.z));
+	ALBEDO = skin+veil;
+	METALLIC = air/(air+dot(skin,vec3(.3333))+.0001);
+	SPECULAR = 0.;
+	ROUGHNESS = .3;
+	// 비침용으로 돌린 면이라 Finish.gd 의 지붕 밑 그늘을 받지 않게 한다.
+	AO = 1.;
+	// 시선 옆쪽 하늘 끝이 비치도록 면을 돌린다. 원래 면의 밝고 어두움은 plane_normal 로 셈한다.
+	vec3 eye = normalize(CAMERA_POSITION_WORLD-town);
+	vec3 beside = normalize(vec3(-eye.z,.30,eye.x));
+	NORMAL = normalize((VIEW_MATRIX*vec4(normalize(eye+beside),0.)).xyz);
+}
+
+void light() {
+	float lit = max(dot(normalize((VIEW_MATRIX*vec4(plane_normal,0.)).xyz),LIGHT),0.);
+	DIFFUSE_LIGHT += mix(lit,.70,leafy)*mix(1.,ATTENUATION,.8)*LIGHT_COLOR/PI;
 }

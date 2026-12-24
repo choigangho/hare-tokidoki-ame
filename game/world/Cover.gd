@@ -6,8 +6,12 @@ const WIDTH := 512.
 const PIXELS := 2048
 # 화면 전체를 덮는 그늘 판(Alley.gd). 반사와 지붕 지도에는 찍지 않는다.
 const SCREEN := 1<<17
+# 바다. 보는 사람을 따라다니는 반사 상자 대신 하늘을 바로 비춘다.
+const SEA := 1<<16
 # 이보다 좁은 물건은 비를 막지 않는다(m).
 const NARROW := .3
+# 따로 만든 세계에 세운 본. 찍는 도중에 모습이 꺼져도 남기지 않고 치운다.
+var twins: Array[RID] = []
 
 ## 찍은 그림을 돌려준다. airy는 비가 새는 잎이라 뺀다. 그릴 수 없는 환경이면 null.
 func take(town: Node,airy: Array[GeometryInstance3D]) -> ImageTexture:
@@ -34,7 +38,6 @@ func take(town: Node,airy: Array[GeometryInstance3D]) -> ImageTexture:
 	var leaves := {}
 	for node in airy:
 		leaves[node] = true
-	var twins: Array[RID] = []
 	for node: GeometryInstance3D in town.find_children("*","GeometryInstance3D",true,false):
 		if leaves.has(node) or node.layers&SCREEN or not node.is_visible_in_tree():
 			continue
@@ -52,11 +55,18 @@ func take(town: Node,airy: Array[GeometryInstance3D]) -> ImageTexture:
 	render_target_update_mode = SubViewport.UPDATE_ONCE
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
-	for twin in twins:
-		RenderingServer.free_rid(twin)
+	put_away()
 	var image := get_texture().get_image()
 	queue_free()
 	if not image:
 		return null
 	image.convert(Image.FORMAT_RH)
 	return ImageTexture.create_from_image(image)
+
+func put_away() -> void:
+	for twin in twins:
+		RenderingServer.free_rid(twin)
+	twins.clear()
+
+func _exit_tree() -> void:
+	put_away()

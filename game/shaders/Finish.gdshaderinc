@@ -181,12 +181,13 @@ void finish_surface(vec3 vertex,vec3 view,mat4 to_world,mat4 to_view,inout vec3 
 			// 쏟아지는 비에 튄 물이 길을 희뿌옇게 덮어 거울 같은 비침이 사라진다.
 			float fw_churn = damp*flat_up*smoothstep(.45,1.,wx_wet.y);
 			rough = mix(rough,.40+fw_wave.b*.5,fw_churn*.75);
-			albedo = mix(albedo,vec3(.21,.215,.22),fw_churn*(.45+.3*fw_wave.b));
+			albedo = mix(albedo,vec3(.13,.134,.138),fw_churn*(.35+.3*fw_wave.b));
 		}
 		// 좁은 골목에서는 담만 비쳐 물이 검은 얼룩으로 보인다. 비스듬히 볼수록 흐린 하늘빛을 조금 섞는다.
 		float graze = 1.-max(dot(view,mat3(to_view)*n),0.);
 		albedo = mix(albedo,vec3(.24,.27,.30),.35*pool*graze*graze);
-		specular = mix(specular,mix(1.,.22,far),max(damp*flat_up*(1.-finish_drain),pool));
+		// 둘레의 집과 담이 비치는 일은 Mirror.gdshader 가 한다. 여기서 하늘을 세게 비추면 좁은 골목이 눈 덮인 듯 하얘진다.
+		specular = mix(specular,mix(.34,.16,far),max(damp*flat_up*(1.-finish_drain),pool));
 	}
 	normal = normalize(mat3(to_view)*n);
 }
