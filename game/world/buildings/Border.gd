@@ -65,25 +65,20 @@ func pot() -> void:
 			if q.x>0:
 				face(low_a,high_b,high_a,tint.darkened(0.14),tint)
 
+static var turn := 0
+
 func build(bloom: bool, potted := true) -> ArrayMesh:
-	rng.seed = 729 if bloom else 416
-	for i in range(52 if bloom else 31):
+	# 꽃은 HareFlowers 의 수국이 맡는다. 부르는 차례대로 세 빛깔을 돌려 쓴다.
+	if bloom:
+		turn += 1
+		return HareFlowers.shape("potted" if potted else "clump",turn%3,1)
+	rng.seed = 416
+	for i in range(31):
 		var axis := Vector3.RIGHT.rotated(Vector3.UP,i*2.39996)
 		var depth := rng.randf()
 		var root := axis*depth*0.056
-		if bloom:
-			leaf(root,axis,0.46-depth*0.19,0.12+depth*0.23,0.069,Color("73934e").lerp(Color("345c3c"),depth))
-		else:
-			leaf(root,axis,rng.randf_range(0.15,0.39)-depth*0.08,0.05+depth*0.21,rng.randf_range(0.009,0.026),Color("788c3f").lerp(Color("31582f"),rng.randf()))
-	if bloom:
-		flower(Vector3(0.13,0.43,0.07),Color("b8bedf"))
-		flower(Vector3(-0.11,0.50,0.05),Color("91a4d1"))
-		flower(Vector3(0.02,0.38,-0.14),Color("d9d5df"))
-		if potted:
-			for i in range(vertices.size()):
-				vertices[i] += Vector3.UP*0.26
-			pot()
-	return mesh_from_faces(.305 if potted and bloom else .012,.024 if bloom else .038,.46 if bloom else .28)
+		leaf(root,axis,rng.randf_range(0.15,0.39)-depth*0.08,0.05+depth*0.21,rng.randf_range(0.009,0.026),Color("788c3f").lerp(Color("31582f"),rng.randf()))
+	return mesh_from_faces(.012,.038,.28)
 
 func mesh_from_faces(base := 0., amplitude := 0., reach := 1., weights := PackedVector2Array()) -> ArrayMesh:
 	var data := []
