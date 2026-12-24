@@ -1,0 +1,227 @@
+extends SceneTree
+## 목록에 적은 자리를 게임을 한 번 켜서 이어 찍는다. 밤새 여러 묶음을 나눠 돌리는 데 쓴다(docs/world/SHOTS.md).
+## --list 파일 --out 폴더 [--group 묶음] [--near 45] [--big .5] [--size 1280x1280] [--limit 25] [--png] [--again] [--plain-detail]
+## 줄: 묶음 이름 x z 눈높이 방위 위아래 화각 날씨 시각 [덧붙임=값 ...]
+##   눈높이는 그 자리 바닥에서 잰 m, =12.3 이면 절대 높이. 방위는 북쪽이 0 이고 시계 방향, 위아래는 위가 +.
+##   덧붙임: tilt=방위,위아래,기울기 (tools/photo/pose.py 의 값)  frames=30 (이어지는 프레임)  step=2 (몇 프레임마다)
+## --near 는 자리 둘레 몇 m 를 남길지, --big 은 큰 물건을 제 크기의 몇 배 거리까지 더 남길지. --near 0 이면 다 남긴다.
+## 이미 찍은 자리는 건너뛴다. 찍다가 꺼진 자리는 이름.try 가 남아 다음에 켤 때 맨 뒤로 간다.
+const FAR := 9999.
+var town: Node3D
+var folder := ""
+var near := 0.
+var big := .5
+var eyes: Array[Vector2] = []
+
+func _initialize() -> void:
+	call_deferred("run")
+
+func option(flag: String,fallback: String) -> String:
+	var args := OS.get_cmdline_user_args()
+	var i := args.find(flag)
+	return args[i+1] if i>=0 and i+1<args.size() else fallback
+
+func flag(text: String) -> bool:
+	return text in OS.get_cmdline_user_args()
+
+func say(text: String) -> void:
+	print("[shots] ",text)
+
+func leave(text: String) -> void:
+	say(text)
+	say("끝")
+	# quit() 은 마을을 치우다 멈추는 일이 있다.
+	OS.kill(OS.get_process_id())
+
+func ending() -> String:
+	return ".png" if flag("--png") else ".jpg"
+
+func read(path: String) -> Array[Dictionary]:
+	var group := option("--group","")
+	var out: Array[Dictionary] = []
+	var again: Array[Dictionary] = []
+	for line: String in FileAccess.get_file_as_string(path).split("\n",false):
+		var p := line.strip_edges().split(" ",false)
+		if p.is_empty() or p[0].begins_with("#"):
+			continue
+		if p.size()<10:
+			say("줄이 짧아 건너뜀: "+line)
+			continue
+		if group!="" and p[0]!=group:
+			continue
+		var s := {"name":p[1],"at":Vector2(float(p[2]),float(p[3])),"eye":p[4],"way":float(p[5]),"up":float(p[6]),
+			"fov":float(p[7]),"kind":p[8],"hour":float(p[9])}
+		for extra in p.slice(10):
+			s[extra.get_slice("=",0)] = extra.get_slice("=",1)
+		var base := folder.path_join(s.name)
+		var last := base+ending() if not s.has("frames") else "%s_f%03d%s" % [base,int(s.frames)-1,ending()]
+		if FileAccess.file_exists(last) and not flag("--again"):
+			continue
+		(again if FileAccess.file_exists(base+".try") else out).append(s)
+	out.append_array(again)
+	return out
+
+## 모든 자리에서 near 보다 먼 물건의 모양을 비운다. 멀어도 크게 보이는 산과 바다, 큰 건물은 남긴다.
+func thin(from: Node) -> int:
+	var gone := 0
+	for g: GeometryInstance3D in from.find_children("*","GeometryInstance3D",true,false)+([from] if from is GeometryInstance3D else []):
+		if not (g is MeshInstance3D and g.mesh or g is MultiMeshInstance3D and g.multimesh) or g.layers&HareCover.SCREEN or g.get_parent() is Camera3D:
+			continue
+		var box: AABB = g.global_transform*g.get_aabb()
+		var gap := INF
+		for e in eyes:
+			gap = minf(gap,Vector2(maxf(0.,maxf(box.position.x-e.x,e.x-box.end.x)),maxf(0.,maxf(box.position.z-e.y,e.y-box.end.z))).length())
+		if gap<near+box.size.length()*big:
+			continue
+		gone += 1
+		if g is MeshInstance3D and g.mesh is ArrayMesh and g.mesh.get_blend_shape_count()>0:
+			# 고양이처럼 표정을 움직이는 모양은 비우면 매 프레임 오류가 난다.
+			g.hide()
+			continue
+		g.material_override = null
+		if g is MeshInstance3D:
+			g.mesh = null
+		else:
+			g.multimesh = null
+	return gone
+
+func frames(count: int) -> void:
+	for i in count:
+		await RenderingServer.frame_post_draw
+
+func aim(s: Dictionary) -> bool:
+	var ground: float = town.walker.height_at(s.at)
+	# 사진 자리가 담이나 화단에 걸리면 가장 가까운 걷는 바닥의 높이를 쓴다. 자리는 옮기지 않는다.
+	for ring in range(1,13):
+		if is_finite(ground):
+			break
+		for i in 12:
+			var h: float = town.walker.height_at(s.at+Vector2.from_angle(TAU*i/12.)*ring*.25)
+			if is_finite(h):
+				ground = h
+				break
+	var text: String = s.eye
+	if not text.begins_with("=") and not is_finite(ground):
+		return false
+	var y := float(text.substr(1)) if text.begins_with("=") else ground+float(text)
+	var turn := Basis.from_euler(Vector3(deg_to_rad(s.up),-deg_to_rad(s.way),0))
+	if s.has("tilt"):
+		var t: PackedFloat64Array = String(s.tilt).split_floats(",")
+		turn = Basis(Vector3.UP,-deg_to_rad(t[0]))*Basis(Vector3.RIGHT,deg_to_rad(t[1]))*Basis(Vector3.BACK,deg_to_rad(t[2]))*turn
+	town.camera.fov = s.fov
+	town.camera.global_transform = Transform3D(turn,Vector3(s.at.x,y,s.at.y))
+	return true
+
+func save(name: String) -> void:
+	var picture := root.get_texture().get_image()
+	picture.convert(Image.FORMAT_RGB8)
+	# 쓰다 꺼진 반쪽 그림이 찍은 것으로 남지 않게 다 쓴 뒤에 이름을 붙인다.
+	var half := folder.path_join(name+".part")
+	if flag("--png"):
+		picture.save_png(half)
+	else:
+		picture.save_jpg(half,.93)
+	DirAccess.rename_absolute(half,folder.path_join(name+ending()))
+
+func still(on: bool) -> void:
+	town.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
+
+func run() -> void:
+	folder = option("--out","/tmp/hare-shots")
+	DirAccess.make_dir_recursive_absolute(folder)
+	near = float(option("--near","45"))
+	big = float(option("--big",".5"))
+	var list := read(option("--list",""))
+	if not FileAccess.file_exists(option("--list","")):
+		leave("목록 파일이 없음: "+option("--list",""))
+		return
+	if list.is_empty():
+		leave("찍을 자리가 없음")
+		return
+	for s in list:
+		if s.at not in eyes:
+			eyes.append(s.at)
+	# 앞서 이 묶음을 찍다 꺼졌으면 둘레를 줄여 다시 해 본다.
+	var mark := folder.path_join("켜는중_%s.on" % option("--group","전체"))
+	if FileAccess.file_exists(mark):
+		near *= .7
+		say("앞서 끝내지 못한 묶음이라 둘레 %.0f m 로 줄임" % near)
+	FileAccess.open(mark,FileAccess.WRITE).store_string("찍는 중")
+	# 1080 화면보다 큰 정사각형도 창 크기와 상관없이 그린다.
+	var size := option("--size","1280x1280")
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
+	root.content_scale_size = Vector2i(int(size.get_slice("x",0)),int(size.get_slice("x",1)))
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	var began := Time.get_ticks_msec()
+	town = load("res://world/Town.gd").new()
+	var gone := [0]
+	if near>0.:
+		# 구역을 다 세울 때까지 쌓이지 않게, 세운 지 조금 지난 구역부터 비운다. 마감이 재질을 바꾸기 전에 한 번 더 훑는다.
+		var line: Array[Node] = []
+		town.child_entered_tree.connect(func(n: Node) -> void:
+			if n is HareLook:
+				gone[0] += thin(town)
+				return
+			line.append(n)
+			if line.size()>3:
+				var old: Variant = line.pop_front()
+				if is_instance_valid(old) and old is Node3D:
+					gone[0] += thin(old))
+	root.add_child(town)
+	town.preview = true
+	town.set_physics_process(false)
+	# 첫 그림 전에 날씨와 하늘을 정해 두어, 쓰지 않을 모습의 셰이더까지 준비하느라 메모리를 쓰지 않게 한다.
+	root.disable_3d = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if not is_instance_valid(town.get_node_or_null("Districts")):
+		leave("마을 자료가 없음. tools/world/bake.py 를 먼저 돌려야 함")
+		return
+	for layer: CanvasLayer in town.find_children("*","CanvasLayer",true,false):
+		layer.visible = false
+	say("자리 %d, 비운 모양 %d, 켜는 데 %.0f초, 엔진 메모리 %d MB" % [list.size(),gone[0],(Time.get_ticks_msec()-began)*.001,OS.get_static_memory_usage()>>20])
+	var look: HareLook = town.fresh_look
+	while look and look.sky_map and not look.sky_map.image and Time.get_ticks_msec()-began<300000:
+		await process_frame
+	var limit := float(option("--limit","25"))
+	var kind := ""
+	var hour := FAR
+	var last := Vector2(FAR,FAR)
+	var done := 0
+	for s in list:
+		var t := Time.get_ticks_msec()
+		var note := FileAccess.open(folder.path_join(s.name+".try"),FileAccess.WRITE)
+		note.store_string(Time.get_datetime_string_from_system())
+		note.close()
+		if not aim(s):
+			say("%s 바닥을 찾지 못해 건너뜀" % s.name)
+			continue
+		still(false)
+		if s.kind!=kind:
+			kind = s.kind
+			town.set_weather(kind)
+			town.weather.settle()
+			hour = FAR
+		if s.hour!=hour:
+			hour = s.hour
+			town.sky.set_hour(hour,true)
+		root.disable_3d = false
+		# 비침 상자가 새 자리에서 다시 찍히고 눈이 그 자리 밝기에 익을 때까지
+		await frames(24 if s.at.distance_to(last)>.5 else 4)
+		if look:
+			look._process(8.)
+		last = s.at
+		if s.has("frames"):
+			for i in int(s.frames):
+				save("%s_f%03d" % [s.name,i])
+				await frames(int(s.get("step","1")))
+		else:
+			still(true)
+			await frames(2)
+			save(s.name)
+		DirAccess.remove_absolute(folder.path_join(s.name+".try"))
+		done += 1
+		var took := (Time.get_ticks_msec()-t)*.001
+		say("%s %.1f초, 그래픽 메모리 %d MB%s" % [s.name,took,RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED)>>20,"  늦음" if took>limit and done>1 else ""])
+	DirAccess.remove_absolute(mark)
+	leave("%d장 찍음, 모두 %.0f초" % [done,(Time.get_ticks_msec()-began)*.001])

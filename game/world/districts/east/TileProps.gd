@@ -47,7 +47,9 @@ func stone(label: String,from: Vector3,way: Vector3,fallback: Vector3) -> Vector
 	if not faces.has(label):
 		var found := []
 		for node: MeshInstance3D in get_parent().find_children(label+"*","MeshInstance3D",true,false):
-			found.append([node.global_transform,node.mesh.generate_triangle_mesh()])
+			# 촬영에서는 먼 벽의 모양을 비워 둔다(tests/Shots.gd).
+			if node.mesh:
+				found.append([node.global_transform,node.mesh.generate_triangle_mesh()])
 		faces[label] = found
 	var best := fallback
 	var near := INF
