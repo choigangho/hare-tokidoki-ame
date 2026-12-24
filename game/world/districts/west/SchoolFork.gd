@@ -164,8 +164,8 @@ static func bank(hill: HareHill) -> void:
 	white_house(hill)
 	# 왼쪽 샛길과 오른쪽 부채꼴 첫 단 사이에서 길 쪽으로 낮아진다.
 	var rim := PackedVector3Array([Vector3(171.38,29.23,-183.35),Vector3(172.65,29.18,-183.35),
-		Vector3(173.38,28.69,-183.34),Vector3(174.16,28.27,-183.33),
-		Vector3(174.19,28.22,-184.92),Vector3(173.27,28.66,-185.32),
+		Vector3(173.38,28.69,-183.34),Vector3(174.16,28.54,-183.33),
+		Vector3(174.19,28.61,-184.92),Vector3(173.27,28.83,-185.32),
 		Vector3(172.46,29.1,-185.8),Vector3(171.02,29.24,-185.82)])
 	var wall := PackedVector3Array()
 	var rng := RandomNumberGenerator.new()
@@ -173,17 +173,21 @@ static func bank(hill: HareHill) -> void:
 	for i in range(1,rim.size()):
 		var a := rim[i-1]
 		var b := rim[i]
+		# 정면은 수직 이음이 보이지 않게 한 면으로 잇고 모서리는 옆 돌에 묻는다.
+		if i==4:
+			hill.piece(Vector3(174.17,27.95,-184.125),Vector3(.335,1.25,1.71),"ridge_stone",Basis(Vector3.UP,-.019))
 		var steps := ceili(a.distance_to(b)/.27)
 		for j in steps:
 			var p := a.lerp(b,(j+.5)/steps)
-			hill.piece(Vector3(p.x,(p.y+27.32)*.5,p.z),Vector3(.317,p.y-27.32,.32),"ridge_stone",Basis(Vector3.UP,rng.randf_range(-.17,.17)))
+			var yaw := rng.randf_range(-.17,.17)
+			if i==4:
+				continue
+			hill.piece(Vector3(p.x,(p.y+27.32)*.5,p.z),Vector3(.317,p.y-27.32,.32),"ridge_stone",Basis(Vector3.UP,yaw))
 		wall.append(Vector3(a.x,27.86,a.z))
 	wall.append(Vector3(rim[-1].x,27.86,rim[-1].z))
 	hill.wall_boundary(wall)
-	for i in 11:
-		var t := i*.1
-		var h := 29.18-1.02*t
-		hill.piece(Vector3(171.49+2.56*t,(h+27.3)*.5,-184.41+.27*t),Vector3(.29,h-27.3,2.03-.46*t),"4a4835")
+	# 흙은 돌 테두리 안에서 끊김 없이 내려간다.
+	hill.piece(Vector3(172.83,28.26,-184.19),Vector3(2.57,1.24,1.65),"494331",Basis(Vector3.BACK,-.257))
 	if DisplayServer.get_name()=="headless":
 		return
 	var vine := preload("res://world/nature/Glory.gd").new()
@@ -192,11 +196,11 @@ static func bank(hill: HareHill) -> void:
 	vine.rotation.y = PI*.5
 	vine.leaves.rng.seed = 98068
 	# 석축 위의 관목은 담 쪽으로 기운 줄기에서 갈라지고 아래로 갈수록 잎이 성기다.
-	var root := Vector3(173.09,28.78,-184.92)
+	var root := Vector3(173.09,28.94,-184.98)
 	for i in 7:
 		var theta := i*2.4
 		var base := root+Vector3(.18*cos(theta),-.24,.12*sin(theta))
-		var head := root+Vector3(.44*cos(theta),2.54+.72*cos(i*1.26),.36+.54*sin(theta))
+		var head := root+Vector3(.44*cos(theta),2.54+.72*cos(i*1.26),-.06+.43*sin(theta))
 		var joint := base.lerp(head,.46)+Vector3(-.16,0,.085*cos(theta))
 		hill.span(base,joint,.043,.042,"524638")
 		hill.span(joint,head,.026,.024,"645642")
@@ -208,11 +212,46 @@ static func bank(hill: HareHill) -> void:
 				tip.x = maxf(tip.x,173.04)
 			hill.span(branch,tip,.013,.012,"605238")
 			var tint := Color("193724").lerp(Color("778c46"),clampf((tip.y-29.)*.17+rng.randf_range(-.19,.14),0.,1.))
-			for k in 27:
+			for k in 39:
 				var angle := k*2.4+theta
 				var r := .36*sqrt(rng.randf())
 				var p := tip+Vector3(r*cos(angle),rng.randf_range(-.21,.18),r*sin(angle))
-				vine.heart(vine.to_local(p),rng.randf_range(.083,.157),tint.lightened(rng.randf()*.085),cos(angle),sin(angle))
+				vine.heart(vine.to_local(p),rng.randf_range(.062,.119),tint.lightened(rng.randf()*.085),cos(angle),sin(angle))
+	# 가장자리에는 뿌리에서 휘는 잔풀과 돌 위로 늘어지는 줄기를 섞는다.
+	var grass := RandomNumberGenerator.new()
+	grass.seed = 135098
+	for i in 146:
+		var x := grass.randf_range(172.61,174.08)
+		var z := grass.randf_range(-184.92,-183.39)
+		var y := 28.9-(x-172.83)*.263
+		var at := Vector3(x,y-.04,z)
+		var height := grass.randf_range(.09,.33)*(.82+.32*sin(z*7.2+x*4.))
+		var color := Color("273d1f").lerp(Color("89924c"),grass.randf()*.8)
+		for j in 14:
+			var ray := Vector3(cos(j*2.4+i),0,sin(j*2.4+i))
+			var across := ray.cross(Vector3.UP)*.009
+			var knee := at+height*(Vector3.UP*.77+ray*.32)
+			var tip := knee+height*(ray*.51+Vector3.UP*grass.randf_range(-.32,.68))
+			vine.leaves.face(vine.to_local(at-across),vine.to_local(at+across),vine.to_local(knee),color.darkened(.56),color)
+			vine.leaves.face(vine.to_local(at+across),vine.to_local(knee-across*.65),vine.to_local(knee+across*.65),color.darkened(.56),color)
+			vine.leaves.face(vine.to_local(knee-across*.65),vine.to_local(knee+across*.65),vine.to_local(tip),color,color.lightened(.09))
+		if i%3==0:
+			for j in 21:
+				var t := j/21.
+				var leaf := at+Vector3(.147*sin(j*2.4),height+.09*cos(j*1.5)-t*t*.14,.13*cos(j*2.4))
+				vine.heart(vine.to_local(leaf),.052+.033*t,color,sin(j),cos(j))
+	# 흙에서 시작해 윗돌을 타고 내린다. 돌 틈마다 줄기 길이를 다르게 한다.
+	for i in 16:
+		var z := -183.52-.091*i+.069*sin(i*1.88)
+		var last := Vector3(174.02,28.58,z)
+		var length := .072+.47*pow(grass.randf(),1.6)
+		for j in 13:
+			var t := j/12.
+			var point := Vector3(174.04+.36*minf(t*2.6,1.),28.616+.056*sin(t*PI*2.)-length*maxf(t-.42,0.)*1.6,z+.062*sin(i+6.*t)+.083*t*cos(i*1.2))
+			hill.span(last,point,.007,.006,"4d542e")
+			last = point
+			var tone := Color("254028").lerp(Color("84934f"),grass.randf()*.62)
+			vine.heart(vine.to_local(point),grass.randf_range(.041,.084),tone,sin(j*2.4),cos(j*2.4))
 	# 단마다 달라지는 폭을 따라 화단의 잘린 측면을 받친다. 발판은 난간 안에 둔다.
 	for i in 6:
 		var x := 172.47+.302*i
