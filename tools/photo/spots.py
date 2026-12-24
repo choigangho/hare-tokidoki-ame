@@ -20,6 +20,8 @@ ORDER = ("E01 E15 E03 E06 E04 E42 E05 E07 E11 E35 E14 E02 E25 "
          "W08 W11 W05 W01 W04 W18 W13 W16 W07 W02").split()
 # 사진의 북쪽이 돌아가 있는 지점(east.csv 와 견주기에서 확인)
 TURNED = {"N273": 180., "N239": 136.}
+# 적힌 자리가 울타리 밖이거나 어긋나 골목 안으로 옮긴 지점. 게임 좌표 x, z
+MOVED = {"N031": (330.88, -253.33), "N032": (328.1, -253.1), "N033": (322.6, -251.4), "N035": (312., -248.)}
 NUM = r"([-+−]?\d+(?:\.\d+)?)"
 PAIR = rf"\(\s*{NUM}\s*[·,/ ]\s*{NUM}\s*\)"
 
@@ -55,11 +57,14 @@ def main():
     parser.add_argument("--out", default="shots", help="주문에 적을 그림 폴더")
     parser.add_argument("--list", default="shots.txt", help="주문에 적을 이 목록의 자리")
     parser.add_argument("--first", type=Path, help="맨 앞에 그대로 넣을 줄")
-    parser.add_argument("--weather", default="clear")
+    parser.add_argument("--weather", default="clear", help="쉼표로 여럿. 시각은 dusk:17.5 처럼 붙임")
     parser.add_argument("--hour", default="13")
     parser.add_argument("--batch", type=int, default=4, help="한 번 켜서 찍을 지점 수")
     parser.add_argument("--reach", type=float, default=16., help="한 묶음의 반지름 m")
+    parser.add_argument("--points", default="", help="이 지점만 여덟 방향 모두. 예: N297,N277")
+    parser.add_argument("--extra", default="", help="주문마다 덧붙일 인자. 예: --fine-detail")
     options = parser.parse_args()
+    wanted = [p for p in options.points.split(",") if p]
     cameras = json.loads(options.cameras.read_text(encoding="utf-8")) if options.cameras else {}
     every = {}
     for row in csv.DictReader(options.index.open(encoding="utf-8-sig")):
@@ -72,7 +77,9 @@ def main():
     for side in ("east", "west"):
         for row in csv.DictReader((ROOT / f"docs/world/{side}.csv").open(encoding="utf-8")):
             name = row["지점"]
-            if row["상태"] not in ("완료", "완성") and not (name in west and row["상태"] == "작업중"):
+            if wanted and name not in wanted:
+                continue
+            if not wanted and row["상태"] not in ("완료", "완성") and not (name in west and row["상태"] == "작업중"):
                 continue
             table = cameras.get(name)
             note = written(row["메모"]) if side == "east" else None
@@ -88,6 +95,7 @@ def main():
                 x, z, eye, turn, trust = table["world_x"], table["world_z"], table.get("eye_height"), 0., "b"
             else:
                 x, z, eye, turn, trust = *place, None, 0., "c"
+            x, z = MOVED.get(name, (x, z))
             if table and table.get("heading_offset"):
                 turn = table["heading_offset"]
             eye = eye or 1.9
@@ -117,20 +125,24 @@ def main():
     print("# 묶음 이름 x z 눈높이 방위 위아래 화각 날씨 시각")
     if options.first:
         lines += options.first.read_text(encoding="utf-8").strip().splitlines()
+    kinds = [(w.partition(":")[0], w.partition(":")[2] or options.hour) for w in options.weather.split(",")]
     for part, tail in (("first", ""), ("rest", "_나머지")):
         for group, near in groups:
-            for s in near:
-                for way in s[part]:
-                    lines.append(" ".join(map(str, (group + tail, f"{s['name']}_h{way:03d}_{s['trust']}", f"{s['x']:g}", f"{s['z']:g}", s["eye"],
-                          f"{(way + s['turn']) % 360:g}", 0, 90, options.weather, options.hour))))
+            for weather, hour in kinds:
+                for s in near:
+                    for way in s[part] if not wanted else s["first"] + s["rest"] if part == "first" else []:
+                        name = f"{s['name']}_h{way:03d}_{s['trust']}" + (f"_{weather}_{hour.replace(chr(46), "")}" if len(kinds) > 1 else "")
+                        lines.append(" ".join(map(str, (group + tail, name, f"{s['x']:g}", f"{s['z']:g}", s["eye"],
+                              f"{(way + s['turn']) % 360:g}", 0, 90, weather, hour))))
     print("\n".join(lines))
     if options.orders:
         # 이름|게임 폴더|스크립트|추가 인자|제한 초|첫 그림 제한 초|그림 폴더
+        extra = f" {options.extra}" if options.extra else ""
         count = {}
         for line in lines:
             count[line.split()[0]] = count.get(line.split()[0], 0) + 1
         options.orders.write_text("".join(
-            f"{group}|{options.base}|res://tests/Shots.gd|--list {options.list} --out {options.out} --group {group}"
+            f"{group}|{options.base}|res://tests/Shots.gd|--list {options.list} --out {options.out} --group {group}{extra}"
             f"|{420 + 15 * n}|360|{options.out}\n" for group, n in count.items()), encoding="utf-8")
     print(f"지점 {len(spots)}, 묶음 {len(groups)}", file=sys.stderr)
 
