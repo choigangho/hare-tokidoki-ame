@@ -28,6 +28,10 @@ uniform bool has_asphalt;
 uniform sampler2D asphalt : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D weathering : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D trail : hint_default_black, filter_linear, repeat_disable;
+// 서부 큰길에 까는 스캔 아스팔트의 색과 요철. 파일이 있는 컴퓨터에서만 켠다.
+uniform bool has_scan;
+uniform sampler2D scan_skin : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D scan_dent : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool has_sand;
 uniform vec2 sand_west[15];
 uniform vec2 sand_east[15];
@@ -193,6 +197,31 @@ void fragment() {
 		base *= vec3(.32,.35,.38);
 		lift = .45;
 		roughness = .78+.14*dust+.06*pits;
+		// N344~N359 와 큰 건널목 둘레(N312·N319). 사진처럼 골재가 드러난 옅은 회색이고, 결은 스캔에서 가져온다.
+		if (has_scan) {
+			float west = smoothstep(60.,74.,ground_pos.x)*(1.-smoothstep(150.,166.,ground_pos.x))*smoothstep(-64.,-58.,ground_pos.y)*(1.-smoothstep(-12.,-8.,ground_pos.y));
+			float cross_road = 1.-smoothstep(24.,36.,distance(ground_pos,vec2(196.,-49.)));
+			float zone = max(west,cross_road);
+			if (zone>0.) {
+				// 2 m 그림을 방향과 크기를 달리해 두 번 겹쳐 되풀이를 지운다.
+				vec2 ua = ground_pos/2.;
+				vec2 ub = rotated/2.7+.37;
+				float pick = smoothstep(.42,.58,mottling+.9*(wear-.2)+.12);
+				vec3 tex = mix(texture(scan_skin,ua).rgb,texture(scan_skin,ub).rgb,pick);
+				vec2 da = texture(scan_dent,ua).xy*2.-1.;
+				vec2 db = texture(scan_dent,ub).xy*2.-1.;
+				db = mat2(vec2(.8,.6),vec2(-.6,.8))*db;
+				vec2 slope = mix(da,db,pick)*vec2(1.,-1.);
+				vec3 stone = tex/vec3(.143,.132,.122);
+				vec3 worn = vec3(.056,.057,.058)*mix(vec3(1.),vec3(dot(stone,vec3(.333)))*.7+stone*.3,1.9);
+				worn *= .84+.30*film+.30*(mottling-.36);
+				worn = mix(worn,vec3(.128,.104,.08)*(.5+grain),shoulder*.55);
+				base = mix(base,max(worn,vec3(.012)),zone);
+				lift = mix(lift,.12,zone);
+				roughness = mix(roughness,.90,zone);
+				NORMAL = normalize(NORMAL+(VIEW_MATRIX*vec4(slope.x,0.,slope.y,0.)).xyz*1.25*zone*upward);
+			}
+		}
 		// 항구 삼거리에서 집 사이로 내려가는 급경사. 콘크리트의 둥근 미끄럼 방지 홈.
 		vec2 delta = ground_pos-vec2(47.16,-95.03);
 		vec2 lane = vec2(dot(delta,vec2(.771,.637)),dot(delta,vec2(-.637,.771)));

@@ -119,6 +119,9 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 				continue
 			span(edge[i-1]+Vector3.UP*.009,edge[i]+Vector3.UP*.009,.145,.012,PAINT)
 	parking_strip()
+	var cracks := preload("res://world/roads/RoadCracks.gd").new()
+	add_child(cracks)
+	cracks.build(line)
 	# 철망 너머 주차 공터. 선로로 갈수록 폭이 줄어드는 삼각형 땅.
 	for j in 13:
 		var x := 59.+j
