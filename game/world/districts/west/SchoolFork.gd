@@ -578,9 +578,9 @@ static func ridge(hill: HareHill,edge: PackedVector3Array) -> void:
 		var a := ends[i-1]
 		var b := ends[i]
 		var flat := (b-a)*Vector3(1,0,1)
-		var weathered := i>=edge.size()-1
+		var weathered := i>=edge.size()-1 or a.z> -197.5
 		var n := maxi(1,roundi(flat.length()/(.092 if weathered else .123)))
-		var upper := .585 if weathered else .81
+		var upper := .51 if weathered else .81
 		var basis := Basis.looking_at(flat)
 		for h: float in [.23,upper]:
 			hill.span(a+Vector3.UP*h,b+Vector3.UP*h,.042,.054,"4b413a")
@@ -588,7 +588,7 @@ static func ridge(hill: HareHill,edge: PackedVector3Array) -> void:
 			var p := a.lerp(b,(j+.5)/n)
 			var height := rng.randf_range(1.16,1.26)
 			if weathered:
-				height -= .22
+				height -= .31 if i<edge.size() else .22
 			var extra := .61 if i>=edge.size() else .0
 			var size := Vector3(.032,height+extra,flat.length()/n-.015)
 			var wood: String = ["school_oak","school_ash","school_oak"][rng.randi_range(0,2)]
@@ -652,6 +652,7 @@ static func buttress(hill: HareHill) -> void:
 		hill.finish_tubes(posts,10)
 		stair_boards(hill,edge)
 		folded_roof(hill)
+		upper_tiles(hill)
 		upper_window(hill)
 		trailing_vines(hill)
 	var trace := PackedVector2Array([Vector2(163.78,-190.76),Vector2(164.78,-191.65),
@@ -936,6 +937,67 @@ static func trailing_vines(hill: HareHill) -> void:
 			var color := Color("244220").lerp(Color("7b9439"),rng.randf())
 			vine.heart(at,radius*rng.randf_range(.23,.5),color,sin(j),cos(j))
 	vine.finish_vines()
+
+# B1996. 계단에서 본 기와집은 맞배 앞에 한 번 더 기와를 내고 그 아래로 창이 보인다.
+static func upper_tiles(hill: HareHill) -> void:
+	var frame := Basis(Vector3.UP,-.515)
+	var face := Transform3D(frame,Vector3(170.83,36.54,-197.56))
+	var tiles := SurfaceTool.new()
+	tiles.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tiles.set_material(preload("res://world/districts/west/LookoutBend.gd").tiles())
+	var ridge := face*Vector3(0,1.42,.035)
+	for side: float in [-1.,1.]:
+		var end := face*Vector3(side*3.16,-.045,.035)
+		hill.span(ridge,end,.092,.112,"685545")
+		hill.span(ridge+frame.z*.052,end+frame.z*.052,.037,.046,"96836b")
+	hill.piece(ridge+Vector3.UP*.105,Vector3(.246,.25,.246),"514e48",frame)
+	# 네 줄로 갈수록 기울기를 풀고 양 끝을 조금 들어 올린다.
+	for i in 28:
+		for j in 4:
+			for v: Vector2 in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.ZERO,Vector2.ONE,Vector2.DOWN]:
+				var t := (j+v.y)*.25
+				var x := ((i+v.x)/14.-1.)*(2.69+.46*t)
+				var y := .41-.67*t+.11*t*t+.18*pow(absf(x)/3.15,5.)
+				tiles.set_normal((frame*Vector3(0,1,.67-.22*t)).normalized())
+				tiles.set_uv(Vector2(x*.72,t*.71))
+				tiles.add_vertex(face*Vector3(x,y,.19+t*.88))
+	hill.piece(face*Vector3(0,-.085,.166),Vector3(5.32,.43,.78),"554436",frame)
+	for i in 42:
+		var x := (i-20.5)*.15
+		var lift := .18*pow(absf(x)/3.15,5.)
+		hill.span(face*Vector3(x,.041+lift,.74),face*Vector3(x,-.147+lift,1.09),.079,.068,"555452")
+		hill.piece(face*Vector3(x,-.155+lift,1.1),Vector3(.105,.092,.038),"666563",frame)
+		hill.piece(face*Vector3(x,-.241+lift,1.01),Vector3(.154,.105,.106),"483e36",frame)
+	# 널담 너머로 보이는 낮은 맞배. 안쪽 길이는 본채 접점까지 추정했다.
+	var peak := Vector3(170.58,35.28,-195.54)
+	var back := -frame.z*2.12
+	for side: float in [-1.,1.]:
+		var foot := peak+frame.x*side*1.33-Vector3.UP*.62
+		for v: Vector3 in [peak,foot,foot+back,peak,foot+back,peak+back]:
+			tiles.set_uv(Vector2((v-peak).dot(frame.z),absf((v-peak).dot(frame.x)))*.86)
+			tiles.set_normal((frame*Vector3(side*.466,1,0)).normalized())
+			tiles.add_vertex(v)
+		hill.span(peak-Vector3.UP*.07,foot-Vector3.UP*.07,.116,.132,"66503b")
+		hill.span(foot,foot+back,.1,.11,"575454")
+		hill.piece((peak+foot+back)*.5-Vector3.UP*.084,Vector3(1.46,.09,2.08),"514537",frame*Basis(Vector3.BACK,-side*.436))
+	hill.span(peak,peak+back,.145,.145,"535352")
+	for i in 19:
+		var h := 2.32-absf(i-9)*.056
+		hill.piece(peak+frame.x*(i-9)*.121+back*.48+Vector3.UP*(h*.5-2.51),Vector3(.12,h,1.72),"school_ash",frame)
+	tiles.generate_tangents()
+	var roof := MeshInstance3D.new()
+	roof.mesh = tiles.commit()
+	hill.add_child(roof)
+	# 윗창과 처마 아래 세로 판벽.
+	for i in 35:
+		var x := (i-17)*.133
+		hill.piece(face*Vector3(x,-1.54,-.241),Vector3(.132,2.69,.078),"school_ash" if i%9==1 else "school_oak",frame)
+	var window := face*Vector3(-.97,-1.47,-.147)
+	hill.piece(window,Vector3(1.08,.69,.123),"877d6c",frame)
+	hill.piece(window+frame.z*.067,Vector3(.972,.571,.038),"495656",frame)
+	hill.piece(window+frame.z*.096,Vector3(.037,.607,.032),"948977",frame)
+	hill.piece(window-Vector3.UP*.339+frame.z*.079,Vector3(1.18,.067,.186),"635041",frame)
+
 
 # B1997. 기존 박공을 바탕으로 능선과 나란한 얇은 함석 여섯 장을 겹쳐 덮는다.
 static func folded_roof(hill: HareHill) -> void:

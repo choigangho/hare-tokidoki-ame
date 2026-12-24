@@ -56,7 +56,8 @@ def looks(items):
             h['lift'] = LIFT[h['id']]
         # N067 계단에서 본 박공과 바로 앞 함석 지붕. 아래 차도와 현관은 그대로 둔다.
         if h['id']=='B1996':
-            h['lift'] = 1.95
+            # N067 북쪽에서 본 용마루를 1.20m 높인다. 현관과 계단은 원래 높이다.
+            h['lift'] = 3.15
         elif h['id']=='B1997':
             h['lift'] = 2.93
             h['roof_mat'] = 'H_roof_tin'
