@@ -1,6 +1,7 @@
 """B2373 사진관의 비스듬한 전면을 따라 간판 벽을 세우고 박공을 실제 윤곽에서 자른다."""
 import json
 from rooftops import red_tiles
+from plaza import tin_front
 from collections import defaultdict
 import numpy as np
 from shapely import constrained_delaunay_triangles
@@ -34,7 +35,11 @@ def studio(path, parts):
 
     for shop in shops:
         height = shop['z']+.2+(5.4 if shop['id']=='B2492' else 2.4)
-        yield from gable(orient(Polygon(shop['poly'])),height,False)
+        for name,rgb,v,n,uv,t in gable(orient(Polygon(shop['poly'])),height,False):
+            # 골함석 3층집의 앞벽은 표 파는 기계가 들어가는 칸 때문에 StreetMouth.gd가 짓는다.
+            t = tin_front(name,v,t) if shop['id']=='B2491' else t
+            if len(t):
+                yield name,rgb,v,n,uv,t
     yield from gable(poly,base,True)
 
 

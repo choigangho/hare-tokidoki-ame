@@ -56,7 +56,8 @@ func kerb(t: float,d: float) -> Vector3:
 
 func kerb_side() -> void:
 	# 난간의 관이 차도 쪽(+Z)으로 온다. 바닥 기울기를 따라 눕힌다.
-	for t: float in [7.05,14.2,32.0]:
+	# 동쪽은 주차장 앞 두 틀, 삼층집 앞 두 틀이다(N164·N158). 이발소 계단 앞은 비워 둔다.
+	for t: float in [7.05,14.2,26.9,29.07,38.95,41.12]:
 		var a := kerb(t-1.08,-4.98)
 		var c := kerb(t+1.08,-4.98)
 		var way := (a-c).normalized()
@@ -95,7 +96,7 @@ func news_lot() -> void:
 	stand("bike_city",Vector3(7.45,.06,-.95),-PI*.5+.30,"0c0d0e",[-.6,0.,.6])
 	face({"poly":[[333.75,124.1],[340.9,127.3]]},0,4.50)
 	low()
-	stand("avenue_van_beige",Vector3(2.4,.02,-6.0),PI*.5,"8b9298",[])
+	stand("avenue_van_beige",Vector3(-2.2,.02,-2.5),PI*.5,"8b9298",[])
 	stand("avenue_car_white",Vector3(5.0,.02,-6.0),PI*.5,"c9cccc",[])
 	stand("avenue_van_black",Vector3(4.9,.02,-1.6),0.,"ffffff",[])
 
