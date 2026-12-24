@@ -2,11 +2,15 @@ extends SceneTree
 ## 실행: Godot --headless --path game --script res://tests/CheckSound.gd
 ## 바람과 비 소리가 날씨와 듣는 자리에 맞게 커지고 작아지는지 본다.
 ## --record 폴더 번호 를 붙이면 검사 대신 SCENES의 그 장면을 wav로 적는다(사람이 들어 볼 견본).
+class Above extends RefCounted:
+	signal struck(at: Vector3,far: float,power: float)
+
 class Stage extends Node3D:
 	var preview := false
 	var rooms: Stand
 	var weather := HareWeather.new()
 	var camera := Camera3D.new()
+	var sky := Above.new()
 
 class Stand extends RefCounted:
 	var place := ""
@@ -23,6 +27,7 @@ const SCENES := [
 	["6_typhoon","typhoon","",false,20.,.85,0.],
 	["7_after","after","",true,12.,0.,0.],
 	["8_storm_behind","typhoon","",false,20.,.45,600.],
+	["9_storm_eaves","typhoon","",true,20.,.7,0.],
 ]
 const EAR := Vector3(0,8,0)
 const OPEN := {"cover":0.,"eaves":0.,"shade":0.}
@@ -87,17 +92,36 @@ func levels() -> void:
 		var both := linear_to_db(sqrt(db_to_linear(2.*(db.rain_light-6.))+db_to_linear(2.*db.rain_heavy)))
 		require(both>last,"비가 세져도 커지지 않음 %.2f"%pour)
 		last = both
+	# 같은 비라도 태풍은 장마와 뚜렷이 달라야 한다.
+	var rainy := HareWeatherSound.mix(2.4,2.4,.7,1.,1.,ROOFED)
+	var surge := HareWeatherSound.mix(13.,9.,.7,1.,1.,ROOFED)
+	var lull := HareWeatherSound.mix(4.,9.,.7,1.,1.,ROOFED)
+	require(rainy.rumble<=HareWeatherSound.SILENT and surge.rumble>-12.,"돌풍의 낮은 울림")
+	require(surge.roof>rainy.roof+6. and surge.roof>lull.roof+4.,"태풍의 지붕 소리")
+	require(surge.gale>lull.gale+18. and surge.whistle>lull.whistle+20.,"밀려왔다 빠지는 폭")
 	var open := HareWeatherSound.mix(3.,3.,.6,1.,1.,OPEN)
 	var under := HareWeatherSound.mix(3.,3.,.6,1.,1.,ROOFED)
 	require(under.rain_heavy<open.rain_heavy-3. and under.roof>open.roof+10.,"지붕 밑 빗소리")
+	# 지붕의 재질마다 제 소리만 난다. 옆 지붕은 작게 들린다.
+	for i in 3:
+		var skin := [0.,0.,0.]
+		skin[i] = 1.
+		var roofed := HareWeatherSound.mix(2.,2.,.6,1.,1.,ROOFED.merged({"over":skin}))
+		var beside := HareWeatherSound.mix(2.,2.,.6,1.,1.,OPEN.merged({"by":skin}))
+		for j in 3:
+			var name: String = HareWeatherSound.DRUMS[j]
+			require(roofed[name]>-20. if i==j else roofed[name]<=HareWeatherSound.SILENT,"지붕의 재질 "+name)
+			require(i!=j or (beside[name]>-32. and beside[name]<roofed[name]-6.),"옆 지붕의 소리 "+name)
+	var shaded := HareWeatherSound.mix(2.,2.,.6,1.,1.,OPEN.merged({"leaf":1.}))
+	require(open.canopy<=HareWeatherSound.SILENT and shaded.canopy>-10. and shaded.rain_heavy<open.rain_heavy-3.,"나무 밑의 빗소리")
 	var dripping := HareWeatherSound.mix(2.,2.,0.,0.,.62,ROOFED)
 	var dry := HareWeatherSound.mix(2.,2.,0.,0.,0.,ROOFED)
 	require(dripping.drops>-20. and dry.drops<=HareWeatherSound.SILENT,"비 갠 뒤 처마 물방울")
 	for key: String in HareWeatherSound.ROOMS:
 		var room := HareWeatherSound.mix(3.,3.,.6,1.,1.,OPEN,HareWeatherSound.ROOMS[key])
-		require(room.rain_heavy<open.rain_heavy-10. and room.gale<open.gale-10. and room.roof>-50.,"실내가 막히지 않음 "+key)
+		require(room.rain_heavy<open.rain_heavy-10. and room.gale<open.gale-10. and maxf(room.roof,maxf(room.tile,room.tin))>-50.,"실내가 막히지 않음 "+key)
 	for key: String in HareRooms.PLACES:
-		require(HareWeatherSound.ROOMS.has(key),"방의 소리 값 누락 "+key)
+		require(HareWeatherSound.ROOMS.has(key) and HareWeatherSound.ECHOES.has(key),"방의 소리 값 누락 "+key)
 
 ## 처마 밑, 담 뒤, 트인 자리를 지붕 높이 지도에서 알아보는지
 func places() -> void:
@@ -110,12 +134,38 @@ func places() -> void:
 	var under := sound.survey(Vector3(-5,8,0),Vector2(1,0))
 	var edge := sound.survey(Vector3(.6,8,0),Vector2(1,0))
 	var open := sound.survey(Vector3(20,8,20),Vector2(1,0))
-	require(under.cover>.9,"지붕 밑을 모름 "+str(under))
+	require(under.cover>.9 and under.shade<.1,"지붕 밑을 모름 "+str(under))
 	require(edge.cover<.1 and edge.eaves>.2,"처마 앞을 모름 "+str(edge))
 	require(open.cover==0. and open.eaves==0. and open.shade==0.,"트인 자리를 모름 "+str(open))
 	var lee := sound.survey(Vector3(1.6,8,0),Vector2(0,1))
 	var bare := sound.survey(Vector3(1.6,8,0),Vector2(0,-1))
 	require(lee.shade>.5 and bare.shade<.1,"담 뒤의 바람 "+str(lee)+str(bare))
+	# 재질: 서쪽 지붕은 기와, 북쪽 담은 양철
+	var skins := Image.create(256,256,false,Image.FORMAT_RGH)
+	skins.fill(Color(0,4,0))
+	skins.fill_rect(Rect2i(88,120,36,16),Color(0,2,0))
+	skins.fill_rect(Rect2i(75,100,106,4),Color(0,3,0))
+	sound.skins = skins
+	var clay := sound.survey(Vector3(-5,8,0),Vector2(1,0))
+	var metal := sound.survey(Vector3(1.6,8,-4),Vector2(1,0))
+	require(clay.over[1]>.9 and clay.over[2]==0.,"기와 지붕을 모름 "+str(clay))
+	require(metal.by[2]>.05 and metal.over[2]==0.,"옆의 양철을 모름 "+str(metal))
+	sound.skins = null
+	sound.crowns = PackedVector4Array([Vector4(20,4,20,6)])
+	require(sound.survey(Vector3(21,8,20),Vector2(1,0)).leaf>.9 and sound.survey(Vector3(20,8,27),Vector2(1,0)).leaf==0.,"나무 밑을 모름")
+	sound.crowns.clear()
+	# 울림: 트인 곳은 없고, 양쪽 담 사이는 짧게, 넓은 지붕 밑은 길게
+	map.fill_rect(Rect2i(300,300,24,150),Color(16.+12.,0,0))
+	map.fill_rect(Rect2i(348,300,24,150),Color(16.+12.,0,0))
+	map.fill_rect(Rect2i(20,320,110,110),Color(16.+12.,0,0))
+	var alley := sound.survey(Vector3(10,8,14),Vector2(1,0))
+	var arcade := sound.survey(Vector3(-22.6,8,14.8),Vector2(1,0))
+	var dry := HareWeatherSound.echo(open)
+	var short := HareWeatherSound.echo(alley)
+	var long := HareWeatherSound.echo(arcade)
+	require(dry[2]<.01 and short[2]>.05 and long[2]>short[2]+.05 and long[0]>short[0]+.2,"자리의 울림 "+str([dry,short,long,alley,arcade]))
+	require(HareWeatherSound.echo(edge)[2]<short[2],"처마 하나는 골목만큼 울리지 않아야 함 "+str(edge))
+	require(HareWeatherSound.echo(open,"gym")[2]>long[2],"체육관의 울림")
 	sound.set_cover(null,Vector4.ZERO)
 
 func let(seconds: float) -> void:
@@ -125,6 +175,8 @@ func let(seconds: float) -> void:
 func playing() -> void:
 	sound.roots = PackedVector3Array([EAR+Vector3(9,-4,0),EAR+Vector3(80,-4,0)])
 	sound.asked = true
+	stage.sky.struck.connect(sound.struck)
+	sound.feet = PackedVector3Array([EAR+Vector3(3,-1,0),EAR+Vector3(40,-1,0)])
 	await let(1.)
 	require(sound.beds.gale.playing and not sound.beds.rain_heavy.playing,"맑은 날의 바람")
 	require(sound.trees.filter(func(t: Node) -> bool: return t.playing).size()==1,"가까운 나무 한 그루만 울어야 함")
@@ -135,14 +187,24 @@ func playing() -> void:
 	await let(5.)
 	var open: float = sound.beds.rain_heavy.volume_db
 	require(sound.beds.rain_heavy.playing and open>-14.,"퍼붓는 빗소리")
+	require(sound.drains.filter(func(t: Node) -> bool: return t.playing).size()==1,"가까운 홈통 하나에서만 물이 쏟아져야 함")
+	# 1km 밖의 번개는 3초쯤 뒤에 들린다.
+	stage.sky.struck.emit(EAR+Vector3(1000,400,0),1000.,1.)
+	await let(2.)
+	require(not sound.claps[0].playing and sound.coming.size()==1,"천둥이 번개와 함께 울림")
+	await let(1.5)
+	require(sound.claps[0].playing and sound.coming.is_empty(),"천둥이 울리지 않음")
+	require(HareWeatherSound.roar(1000.,1.)>HareWeatherSound.roar(5000.,1.)+10.,"먼 천둥의 크기")
 	stage.rooms.place = "gym"
 	await let(2.)
+	require(sound.ring[2]>.25 and AudioServer.is_bus_effect_enabled(AudioServer.get_bus_index("Place"),0),"체육관에서 울리지 않음")
 	require(sound.cutoff<700. and sound.beds.rain_heavy.volume_db<open-10.,"방 안에서 막히는 소리")
 	stage.rooms.place = ""
 	sound.falling = false
 	stage.weather.start("after")
 	await let(5.)
 	require(not sound.beds.rain_heavy.playing and sound.cutoff>20000.,"비가 그치고 밖으로 나온 뒤")
+	require(sound.ring[2]<.01,"트인 곳에서 울림이 남음")
 
 func record(folder: String,scene: Array) -> void:
 	var taker := AudioEffectRecord.new()

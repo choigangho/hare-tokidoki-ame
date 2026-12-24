@@ -2,7 +2,7 @@ extends "res://world/districts/east/HighStreet.gd"
 ## N272·N293·N268 본통 서쪽 도로. 흰 난간과 연석, 볼라드, 넓은 포장, 전봇대. 은행 앞 쉼터는 PlazaFront.gd에 있다.
 ## 자리는 다섯 지점 사진의 방위각을 함께 풀어 얻은 지도 좌표다. 높이와 굵기는 사진 비례로 추정했다.
 const WHITE := "e3e4e0"
-const KERB := "8b887e"
+const KERB := "6d6b63"
 const POST := "7f8180"
 const GRID := "464846"
 # 골함석집 앞을 감싸는 난간. 이 앞에는 육교 쪽 큰길 연석을 따라온 난간이 이어진다.

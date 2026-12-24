@@ -43,6 +43,8 @@ func build(_world: Dictionary,village: Node3D,height: Callable) -> void:
 	west_gable()
 	crossing()
 	stair_cover()
+	side_glass()
+	lane_cover()
 	lights()
 	wall = straight
 	east_mouth()
@@ -228,6 +230,11 @@ func west_gable() -> void:
 	# 박공 뒤로 접혀 지붕에 닿는 양옆 막음판
 	for end: float in [from,to]:
 		b(WEST+.22,EAVE+.54,end,.62,1.08,.05,"b6bab6")
+	# 완만한 박공 위로 휘어 오른 유리 지붕의 끝을 안쪽에서 막는다(N297 H225·H270).
+	for i in COUNT:
+		var z := lerpf(NORTH,SOUTH,(i+.5)/COUNT)
+		var top := roof_at(z)-.02
+		b(WEST-.03-(.02 if i%2 else 0.),(EAVE+top)*.5,z,.04,top-EAVE,(SOUTH-NORTH)/COUNT,"b9bcaf" if i%2 else "aeb1a4")
 	close("ArcadeMouth_")
 	bold("汐見本通り",wall*Vector3(WEST-.17,EAVE+.98,RIDGE+.35),1.12,"262c33",facing(-1.),160.,9)
 
@@ -370,6 +377,67 @@ func stair_cover() -> void:
 	for y: float in [NEAR.y-.02,EAVE+.30]:
 		b((LEFT+Z)*.5,y,NORTH-.07,Z-LEFT,.05,.045,"5b3b2c")
 	close("StairCoverWall_")
+
+# 처마 끝에서 가게 지붕 위로 비스듬히 올라가는 뿌연 골판. 낮은 가게 위와 샛길 어귀로 하늘이 새지 않게 한다.
+# 사진은 상점가 끝까지 이렇게 막혀 있고, 남쪽 나무 마당(30~45.2 m)만 트여 있다(N252 H180·H225).
+func side_glass() -> void:
+	const OUT := 3.0
+	const LIFT := .95
+	var saved := wall
+	for run: Array in [[-1.,-8.7,5.],[-1.,5.,20.],[-1.,20.,34.],[-1.,34.,48.5],[-1.,48.5,61.],[-1.,61.,74.5],[-1.,74.5,EAST],
+			[1.,-14.9,5.],[1.,5.,20.],[1.,20.,30.],[1.,45.2,61.],[1.,61.,74.5],[1.,74.5,EAST]]:
+		var side: float = run[0]
+		var a: float = run[1]
+		var c: float = run[2]
+		# 처마는 BEND 에서 꺾인다. 서쪽 토막은 꺾인 틀을 쓴다.
+		turn_at(a)
+		var near := Vector2((NORTH if side<0 else SOUTH)+side*.34,EAVE+.02)
+		var far := near+Vector2(side*OUT,LIFT)
+		var pane := ShaderMaterial.new()
+		pane.shader = preload("res://shaders/RibRoof.gdshader")
+		pane.set_shader_parameter("size",Vector2(c-a,near.distance_to(far)))
+		pane.set_shader_parameter("tint",Color("c4cbc6"))
+		pane.set_shader_parameter("grain",grain)
+		for under: bool in [true,false]:
+			sheet(near,far,(a+c)*.5,c-a,pane,"ArcadeSideGlass",under)
+		var count := roundi((c-a)/.92)
+		for i in count+1:
+			var at := lerpf(a+.02,c-.02,float(i)/count)
+			bar(Vector3(at,near.y-.035,near.x),Vector3(at,far.y-.035,far.x),.032,CLERESTORY)
+		for t: float in [0.,.34,.68,1.]:
+			var p := near.lerp(far,t)
+			b((a+c)*.5,p.y-.06,p.x,c-a,.05,.045,CLERESTORY)
+		close("ArcadeSideSash%d_" % roundi(a))
+	wall = saved
+
+# 음반 가게와 널벽집 사이 샛길 어귀를 덮은 누런 골판과 녹슨 철골(N297 H135, N290 H180·H225).
+# 낮은 끝은 RearWalls.gd 의 세워 둔 골판에 닿는다.
+func lane_cover() -> void:
+	const A := -18.75
+	const Z := -14.85
+	const NEAR := Vector2(SOUTH+.30,6.58)
+	const FAR := Vector2(6.05,5.70)
+	var saved := wall
+	turn_at(A)
+	var rust := "4a3228"
+	var tin := ShaderMaterial.new()
+	tin.shader = preload("res://shaders/RibRoof.gdshader")
+	tin.set_shader_parameter("size",Vector2(Z-A,NEAR.distance_to(FAR)))
+	tin.set_shader_parameter("tint",Color("cdc3a0"))
+	tin.set_shader_parameter("grain",grain)
+	for under: bool in [true,false]:
+		sheet(NEAR,FAR,(A+Z)*.5,Z-A,tin,"LaneCoverSheet",under)
+	for i in 6:
+		var at := lerpf(A+.05,Z-.05,i/5.)
+		var thick := .085 if i%5==0 or i==3 else .045
+		bar(Vector3(at,NEAR.y-.07,NEAR.x),Vector3(at,FAR.y-.07,FAR.x),thick,rust)
+	for t: float in [.02,.34,.67,.98]:
+		var p := NEAR.lerp(FAR,t)
+		b((A+Z)*.5,p.y-.045,p.x,Z-A,.055,.05,rust)
+	# 물이 모이는 낮은 끝의 물받이
+	b((A+Z)*.5,FAR.y-.06,FAR.x+.06,Z-A,.10,.11,"5b5148")
+	close("LaneCover_")
+	wall = saved
 
 func glass_material(tint: Color,glow: float) -> StandardMaterial3D:
 	var glass := StandardMaterial3D.new()

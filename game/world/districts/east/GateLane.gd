@@ -295,6 +295,7 @@ func lamp_and_pole() -> void:
 	tube(tubes,foot+Vector3(-.45,4.24,-.12),.30,.05,"b9b8a6")
 	tube(tubes,foot+Vector3(-.45,4.31,-.12),.17,.11,"a5a493")
 	tube(tubes,foot+Vector3(-.45,4.15,-.12),.08,.13,"efe6c8")
+	HareLamps.mark(self,foot+Vector3(-.45,4.13,-.12),Vector3(.16,.13,.16))
 	feet.append(foot)
 	piece(Vector3(308.35,23.1,-223.35),Vector3(.20,1.5,.20),"s#8f8b80",Basis(Vector3.UP,.24))
 	piece(Vector3(308.35,23.89,-223.35),Vector3(.13,.08,.13),"s#99958a",Basis(Vector3.UP,.24))

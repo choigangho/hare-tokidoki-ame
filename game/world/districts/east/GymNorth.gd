@@ -205,6 +205,7 @@ func upper() -> void:
 func pipes() -> void:
 	for x: float in [17.72,10.02,2.32]:
 		pipe([Vector3(x,HIGH_PIPE,HIGH_Z+.09),Vector3(x,6.85,HIGH_Z+.09),Vector3(x,6.35,.71),Vector3(x,.15,.71)],.055,"8f8874","bare",12)
+		HareWeatherSound.spout(self,wall*Vector3(x,.1,.8))
 		for y: float in [9.2,8.0,5.6,4.2,2.6,1.1]:
 			solid("steel",x,y,(HIGH_Z if y>6.8 else .60)+.07,.17,.028,.17,"857b66",.003)
 	# 서쪽 모서리의 굵은 홈통

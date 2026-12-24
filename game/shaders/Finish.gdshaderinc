@@ -26,36 +26,32 @@ vec2 finish_plane(vec3 p,vec3 n) {
 #endif
 }
 
-float finish_hash(vec2 p) {
-	vec3 q = fract(p.xyx*.1031);
-	q += dot(q,q.yzx+33.33);
-	return fract((q.x+q.y)*q.z);
-}
+#include "res://shaders/Puddle.gdshaderinc"
 
-float finish_noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f*f*(3.-2.*f);
-	return mix(mix(finish_hash(i),finish_hash(i+vec2(1.,0.)),f.x),mix(finish_hash(i+vec2(0.,1.)),finish_hash(i+1.),f.x),f.y);
-}
-
-// 빗방울이 떨어진 자리에서 퍼지는 물결의 기울기
+// 빗방울이 떨어진 자리에서 퍼지는 물결. 기울기(x, y)와 물마루의 밝은 선(z).
+// 세 겹이 서로 다른 박자로 겹친다. 비가 약하면 동그라미가 드물다.
 // 구역 셰이더의 uniform 과 이름이 겹치면 엔진이 잘못 읽으므로 앞에 ring_ 을 붙인다.
-vec2 finish_ring(vec2 q,float now) {
-	vec2 ring_slope = vec2(0.);
-	for (int i=0;i<2;i++) {
+vec3 finish_ring(vec2 q,float now,float ring_pour) {
+	vec3 ring_sum = vec3(0.);
+	for (int i=0;i<3;i++) {
 		vec2 ring_cell = floor(q);
 		float ring_late = finish_hash(ring_cell+float(i)*17.);
-		float ring_beat = now*1.5+ring_late;
+		float ring_beat = now*1.25+ring_late;
+		float ring_turn = floor(ring_beat);
 		float ring_age = fract(ring_beat);
-		vec2 ring_drop = vec2(finish_hash(ring_cell+floor(ring_beat)*3.1),finish_hash(ring_cell.yx+floor(ring_beat)*5.3+7.))*.5+.25;
-		vec2 d = fract(q)-ring_drop;
-		float r = length(d);
-		float ring_off = (r-ring_age*.42)*26.;
-		ring_slope += d/max(r,.001)*sin(clamp(ring_off,-3.14,3.14)*2.)*step(abs(ring_off),3.14)*(1.-ring_age);
-		q = q*1.37+vec2(.43,.71);
+		float ring_on = step(finish_hash(ring_cell+ring_turn*1.7+float(i)*9.),mix(.35,1.,ring_pour));
+		vec2 ring_drop = vec2(finish_hash(ring_cell+ring_turn*3.1),finish_hash(ring_cell.yx+ring_turn*5.3+7.))*.2+.4;
+		vec2 ring_way = fract(q)-ring_drop;
+		float r = length(ring_way);
+		// 바깥 고리 하나와 뒤따르는 옅은 고리
+		float ring_off = (r-ring_age*.38)*34.;
+		float ring_fade = (1.-ring_age)*(1.-ring_age)*ring_on;
+		ring_sum.xy += ring_way/max(r,.001)*sin(clamp(ring_off,-6.28,3.14))*step(-6.28,ring_off)*step(ring_off,3.14)*ring_fade*(ring_off<-3.14 ? .5 : 1.);
+		// 한쪽 비탈만 하늘을 밝게 받는다.
+		ring_sum.z += (1.-smoothstep(.2,1.5,abs(ring_off)))*ring_fade*(.55+.6*ring_way.y/max(r,.001));
+		q = q*1.31+vec2(.43,.71);
 	}
-	return ring_slope;
+	return ring_sum;
 }
 
 // 비가 닿으면 1, 지붕 밑이면 0. 들이치는 비만큼 가장자리는 흐리다.
@@ -136,7 +132,7 @@ void finish_surface(vec3 vertex,vec3 view,mat4 to_world,mat4 to_view,inout vec3 
 	if (wet>0. && wet<.995) {
 		// 젖을 때는 얼룩얼룩 번지고, 마를 때는 도드라진 곳부터 하얗게 마른다. 웅덩이 둘레가 끝까지 남는다.
 		float fw_lag = .62*finish_noise(p.xz*.95+3.)+.38*finish_noise(p.xz*4.3+p.y);
-		float fw_low = smoothstep(.40,.62,.66*finish_noise(p.xz*.58)+.34*finish_noise(p.xz*1.9+7.))*smoothstep(.97,.995,lie);
+		float fw_low = smoothstep(.40,.62,finish_basin(p.xz))*smoothstep(.97,.995,lie);
 		fw_lag = clamp(fw_lag-.45*fw_low,0.,1.);
 		wet = mix(smoothstep(fw_lag*.5,fw_lag*.5+.5,wet),wet,far);
 	}
@@ -149,8 +145,8 @@ void finish_surface(vec3 vertex,vec3 view,mat4 to_world,mat4 to_view,inout vec3 
 		// 지붕 밑으로 들이친 비는 바닥을 적실 뿐 고이지 않는다.
 		pool *= smoothstep(.45,.95,fw_in);
 		// 물이 마를수록 웅덩이가 가운데로 줄어든다.
-		float fw_shrink = .30*(1.-smoothstep(0.,1.,wx_wet.x));
-		if (pool>0.) pool *= smoothstep(mix(.51,.36,wx_wet.y)+fw_shrink,mix(.71,.58,wx_wet.y)+fw_shrink,.66*finish_noise(p.xz*.58)+.34*finish_noise(p.xz*1.9+7.));
+		float fw_shore = finish_shore(wx_wet.x,wx_wet.y);
+		if (pool>0.) pool *= smoothstep(fw_shore,fw_shore+.2,finish_basin(p.xz));
 		// 판석은 돌이 먼저 넓게 짙어지고 물은 낮은 이음매에만 고인다.
 		if (fw_slab>=1.) pool = level*fw_in*(1.-finish_drain)*smoothstep(.45,.9,wet)*(fw_slab-1.)/8.;
 		float streak = .35;
@@ -163,14 +159,16 @@ void finish_surface(vec3 vertex,vec3 view,mat4 to_world,mat4 to_view,inout vec3 
 		rough = mix(rough,.07,pool);
 		n = normalize(mix(n,vec3(0.,1.,0.),pool*.93));
 		if (wx_wet.z>0. && level>.5) {
-			float close = 1.-smoothstep(5.,11.,length(vertex));
+			float close = 1.-smoothstep(7.,15.,length(vertex));
 			// 고이지 않은 젖은 바닥에도 얇은 물막이 있어 옅게 인다.
 			if (close>0.) {
-				vec2 wave = finish_ring(p.xz*5.,now)*close*wx_wet.z*wet*(1.-finish_drain);
-				n.xz += wave*mix(.10,.17,pool)*mix(1.,.45,wx_wet.y);
+				vec3 wave = finish_ring(p.xz*3.6,now,wx_wet.y)*close*wx_wet.z*wet*(1.-finish_drain);
+				n.xz += wave.xy*mix(.07,.26,pool)*mix(1.,.6,wx_wet.y);
+				// 물마루가 하늘을 받아 옅게 빛난다. 비친 모습을 일그러뜨리는 일은 Mirror.gdshader 가 한다.
+				albedo += vec3(.09,.10,.105)*wave.z*pool*mix(1.,.6,wx_wet.y);
 				n = normalize(n);
 				// 물결마다 해가 하얗게 튀지 않게 조금 흐린다.
-				rough = max(rough,.24*min(1.,length(wave)*2.));
+				rough = max(rough,.24*min(1.,length(wave.xy)*1.2));
 			}
 		}
 		if (wx_wet.y>.3) {
@@ -183,12 +181,13 @@ void finish_surface(vec3 vertex,vec3 view,mat4 to_world,mat4 to_view,inout vec3 
 			// 쏟아지는 비에 튄 물이 길을 희뿌옇게 덮어 거울 같은 비침이 사라진다.
 			float fw_churn = damp*flat_up*smoothstep(.45,1.,wx_wet.y);
 			rough = mix(rough,.40+fw_wave.b*.5,fw_churn*.75);
-			albedo = mix(albedo,vec3(.21,.215,.22),fw_churn*(.45+.3*fw_wave.b));
+			albedo = mix(albedo,vec3(.13,.134,.138),fw_churn*(.35+.3*fw_wave.b));
 		}
 		// 좁은 골목에서는 담만 비쳐 물이 검은 얼룩으로 보인다. 비스듬히 볼수록 흐린 하늘빛을 조금 섞는다.
 		float graze = 1.-max(dot(view,mat3(to_view)*n),0.);
 		albedo = mix(albedo,vec3(.24,.27,.30),.35*pool*graze*graze);
-		specular = mix(specular,mix(1.,.22,far),max(damp*flat_up*(1.-finish_drain),pool));
+		// 둘레의 집과 담이 비치는 일은 Mirror.gdshader 가 한다. 여기서 하늘을 세게 비추면 좁은 골목이 눈 덮인 듯 하얘진다.
+		specular = mix(specular,mix(.34,.16,far),max(damp*flat_up*(1.-finish_drain),pool));
 	}
 	normal = normalize(mat3(to_view)*n);
 }

@@ -1,6 +1,8 @@
 class_name HareSky extends Node
 ## 하늘과 빛. 날씨와 시각이 정한 모습으로 천천히 옮겨 간다. 해, 하늘빛, 안개, 구름, 창 불빛을 한 상태로 섞어 넣는다.
 ## 하늘 번호는 Alley.AIR 의 줄이다. 0 맑음, 1 흐림, 2 비, 3 갠 뒤, 4 해 질 녘, 5 소나기, 6 태풍, 7 새벽, 8 아침, 9 밤, 10 해무
+## 번개가 쳤다. 천둥은 far(m)를 340 으로 나눈 만큼 늦게 들린다. at 은 번개가 친 쪽의 자리, power 는 0~1 이다.
+signal struck(at: Vector3,far: float,power: float)
 # 한 모습에서 다른 모습으로 옮겨 가는 데 걸리는 시간(초)
 const SPAN := 22.
 # 히로시마 동쪽 바닷가의 8월 8일. 해의 자리를 여기서 셈한다.
@@ -14,7 +16,7 @@ const HOURS := [[0.,9],[4.1,9],[4.95,7],[6.6,8],[9.6,0],[15.6,0],[18.35,4],[19.3
 const DAY := {
 	"low_sun":0.,"low_light":.5,"sun_tint":Color(1.,.84,.62),"sun_disc":0.,
 	"gloom":Color(.52,.61,.72),"relief":0.,"rift":0.,"rift_tint":Color(.62,.68,.72),
-	"scud":0.,"scud_tint":Color(.2,.23,.27),
+	"scud":0.,"scud_tint":Color(.2,.23,.27),"shred":0.,
 	"cover":0.,"tall":210.,"cloud_sun":Color(1.,.95,.86),"cloud_shade":Color(.42,.545,.68),"veil_tint":Color(.132,.122,.108),
 	"stars":0.,"night":Color(0,0,0),"town_glow":Color(0,0,0),"moon":0.,
 	"mist":0.,"mist_tint":Color(.80,.84,.86),"earth":Color(.30,.265,.215),
@@ -37,7 +39,7 @@ const LOOKS := [
 	{"gloom":Color(.165,.205,.25),"relief":.62,"rift":.75,"rift_tint":Color(.60,.67,.70),"scud":.6,"scud_tint":Color(.095,.12,.15),
 		"haze_tint":Color("9aa8b2"),"beams":0.,"cover":.19,"tall":420.,"cloud_sun":Color(.34,.39,.44),"cloud_shade":Color(.13,.17,.21),"lamp":1.,"roof":.42,"pane":.48,"pane_tint":Color("d3dde4"),"shop":1.05,"tracked":1.,"lit_glow":1.},
 	# 태풍: 흐린 회색 아래로 조각구름이 빠르게 지나간다.
-	{"gloom":Color(.37,.425,.475),"relief":.42,"scud":1.,"scud_tint":Color(.18,.215,.25),"haze_tint":Color("a3adb3"),"beams":0.,"cover":.19,"cloud_sun":Color(.42,.46,.50),"cloud_shade":Color(.21,.25,.29),"lamp":.9,"roof":.54,"pane":.62,"pane_tint":Color("dbe2e5"),"shop":1.,"tracked":1.,"lit_glow":.9},
+	{"gloom":Color(.43,.485,.53),"relief":.26,"scud":1.,"shred":1.,"scud_tint":Color(.150,.182,.215),"haze_tint":Color("a3adb3"),"beams":0.,"cover":.19,"cloud_sun":Color(.42,.46,.50),"cloud_shade":Color(.21,.25,.29),"lamp":.9,"roof":.54,"pane":.62,"pane_tint":Color("dbe2e5"),"shop":1.,"tracked":1.,"lit_glow":.9},
 	# 새벽: 해 뜨기 20분쯤 전. 해 쪽은 노랗고 반대쪽은 지구 그림자가 푸르다.
 	{"low_sun":1.,"low_light":.30,"sun_tint":Color(1.,.5,.25),"cloud_sun":Color(.30,.17,.16),"cloud_shade":Color(.115,.135,.21),
 		"veil_tint":Color(.17,.075,.06),"stars":.12,"night":Color(.004,.007,.016),"earth":Color(.075,.085,.12),
@@ -56,8 +58,13 @@ const LOOKS := [
 		"haze":.13,"haze_tint":Color(.40,.36,.46),"beams":0.,"lamp":1.1,"bloom":.65,"bloom_from":1.,"roof":.15,"pane":.17,"pane_tint":Color("cbb0d2"),"shop":1.1,"lit_glow":1.,"dim":Color(.24,.23,.32)},
 ]
 const RAINY := [2,5,6]
+# 한낮의 빗줄기(Rainfall.gdshader)와 먼 비의 장막(Contact.gdshader)
+const RAIN_TINT := Color(.77,.80,.83)
+const CURTAIN_TINT := Color(.70,.75,.79)
+# 번개가 치는 날씨와 사이 시간(초). 태풍은 비구름 띠가 지날 때만 드물게 친다.
+const BOLTS := {5:[16.,48.],6:[70.,170.]}
 # 셰이더에 그대로 넘기는 값
-const PAINT := ["low_sun","low_light","sun_tint","sun_disc","overcast","gloom","relief","rift","rift_tint","scud","scud_tint","cover","tall","cloud_sun","cloud_shade","veil_tint","stars","night","town_glow","moon","mist","mist_tint","earth"]
+const PAINT := ["low_sun","low_light","sun_tint","sun_disc","overcast","gloom","relief","rift","rift_tint","scud","scud_tint","shred","cover","tall","cloud_sun","cloud_shade","veil_tint","stars","night","town_glow","moon","mist","mist_tint","earth"]
 
 var town: Node3D
 var index := 0
@@ -72,6 +79,10 @@ var clock := 0.
 var flashed := 1.
 var lamp := -1.
 var moods := {"haze":true,"lamps":true}
+var bolts := not ("--no-lightning" in OS.get_cmdline_user_args())
+var next_bolt := 20.
+var bolt := -1.
+var bolt_power := 0.
 
 func build(target: Node3D) -> void:
 	town = target
@@ -149,6 +160,7 @@ func _process(delta: float) -> void:
 		return
 	if day_minutes>0. and hour>=0.:
 		hour = fposmod(hour+delta*24./(day_minutes*60.),24.)
+	storm(delta)
 	clock += delta
 	if step<1.:
 		step = minf(1.,step+delta/SPAN)
@@ -156,6 +168,40 @@ func _process(delta: float) -> void:
 		return
 	clock = 0.
 	apply()
+
+# 비가 세찰 때만 구름 속에서 번쩍인다. 눈이 아프지 않게 한 번에 두 번만 깜박이고 밝기도 낮게 둔다.
+func storm(delta: float) -> void:
+	if bolt>=0.:
+		bolt += delta
+		flash(bolt_power*flicker(bolt))
+		if bolt>1.:
+			bolt = -1.
+			flash(0.)
+	if not bolts or not BOLTS.has(index) or step<1. or town.weather.pour<.55:
+		return
+	next_bolt -= delta
+	if next_bolt<=0.:
+		next_bolt = randf_range(BOLTS[index][0],BOLTS[index][1])
+		strike(randf_range(900.,5200.),randf()*360.)
+
+## 번개 하나를 친다. far 는 거리(m), way 는 방위(도)
+func strike(far: float,way: float) -> void:
+	bolt = 0.
+	bolt_power = clampf(1.15-far/6000.,.25,1.)
+	var out := toward(9.,way)
+	(town.camera.environment.sky.sky_material as ShaderMaterial).set_shader_parameter("bolt_at",out)
+	struck.emit(town.camera.global_position+out*far,far,bolt_power)
+
+static func dimmed(tint: Color,part: float) -> Color:
+	return (tint.srgb_to_linear()*part).linear_to_srgb()
+
+static func flicker(t: float) -> float:
+	return .6*exp(-t*16.)+(exp(-(t-.34)*7.) if t>.34 else 0.)
+
+func flash(bright: float) -> void:
+	var env: Environment = town.camera.environment
+	(env.sky.sky_material as ShaderMaterial).set_shader_parameter("bolt",bright)
+	env.ambient_light_energy = state.sky_power*(1.+.55*bright)
 
 ## 어두워 불을 켜는 시각에는 실내도 밤이나 새벽의 빛을 쓴다.
 func indoors() -> int:
@@ -206,10 +252,12 @@ func row(i: int) -> Dictionary:
 		# 비구름은 파란 틈 없이 고르게 덮인다.
 		if town.fresh_look:
 			out.overcast = maxf(out.overcast,.97)
-			out.haze = lerpf(.26,.92,pour)
-			out.haze_tint = (out.haze_tint as Color).lerp(Color("b2b8ba"),pour)
-			out.haze_most = lerpf(.6,.9,pour)
-			out.haze_reach = lerpf(42.,20.,pour)
+			# 보통 비까지는 멀리 있는 초록이 보이고, 세찬 비에서만 뿌옇게 막힌다.
+			var thick := pour*smoothstep(.3,.7,pour)
+			out.haze = lerpf(.26,.92,thick)
+			out.haze_tint = (out.haze_tint as Color).lerp(Color("b2b8ba"),thick)
+			out.haze_most = lerpf(.6,.9,thick)
+			out.haze_reach = lerpf(42.,20.,thick)
 	if not town.fresh_look:
 		for key in ["haze","lamp","bloom"]:
 			out[key] = 0.
@@ -326,7 +374,7 @@ func apply() -> void:
 	if film:
 		film.set_shader_parameter("sun_ray",toward(s.up,s.way))
 		film.set_shader_parameter("sun_strength",clampf((s.power/(HareLook.AIR[0][3] if town.fresh_look else 1.)-.6)*.55,0.,1.))
-		film.set_shader_parameter("wide_shade",s.shade)
+		film.set_shader_parameter("wide_shade",0. if HareLook.deep and town.fresh_look else s.shade)
 		film.set_shader_parameter("haze",s.haze if moods.haze else 0.)
 		film.set_shader_parameter("haze_tint",s.haze_tint)
 		film.set_shader_parameter("haze_most",s.haze_most)
@@ -341,6 +389,12 @@ func apply() -> void:
 			town.fresh_look.stale = true
 		flashed = step
 	town.fresh_look.follow(s)
+	town.fresh_look.lamps.follow(s.roof,moods.lamps)
+	# 빗방울은 둘레의 빛을 비출 뿐이라 밤에는 함께 어두워진다.
+	var day := clampf(s.roof/.35,.06,1.)
+	town.fresh_look.air.rain.material_override.set_shader_parameter("tint",dimmed(RAIN_TINT,day))
+	if film:
+		film.set_shader_parameter("curtain_tint",dimmed(CURTAIN_TINT,day))
 	env.tonemap_exposure = s.exposure*town.fresh_look.used_to
 	var bright: float = s.lamp if moods.lamps else 0.
 	if absf(bright-lamp)>.01:

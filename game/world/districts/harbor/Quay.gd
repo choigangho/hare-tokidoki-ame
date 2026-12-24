@@ -462,7 +462,7 @@ func deck(cabin: HareStructure) -> void:
 
 func _process(delta: float) -> void:
 	elapsed += delta
-	boat.transform = Transform3D(Basis.IDENTITY,berth)*HareAfloat.pose(elapsed,0.,true)
+	boat.transform = Transform3D(Basis.IDENTITY,berth)*HareAfloat.pose(elapsed,0.,true,boat)
 	for i in range(2):
 		var last := anchors[i]
 		for j in range(4):

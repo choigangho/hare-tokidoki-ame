@@ -217,6 +217,7 @@ def read(path, *, street=False, scatter=False):
                 pos = avenue_corner.lower(m['name'],pos)
                 pos = school_front.lower(m['name'],sando.lower(m['name'],rail_side.lower(m['name'],lane_shore.lower(m['name'],pos))))
                 pos,normals,uv,triangles = school_pass.cut(m['name'],school_pass.lower(m['name'],pos),normals,uv,triangles)
+                pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,school_front.HOLE)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],upper_lane.lower(m['name'],pos),normals,uv,triangles,upper_lane.AREA)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,upper_lane.RECESS)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],gym_lane.lower(m['name'],pos),normals,uv,triangles,gym_lane.COURT)
@@ -391,7 +392,6 @@ def read(path, *, street=False, scatter=False):
         yield from grove_steps.steps()
         yield from gym_stairs.lane_pads()
         yield from school.porch_steps()
-        yield from stationery.pads()
         yield from east_doors.pads()
         yield from hillside_pads()
         yield from east_steps.pads()
@@ -1053,6 +1053,12 @@ def bake(tmp):
     for name in [*files,"Coast"]:
         shutil.copyfile(tmp/f'{name}.glb',OUT/f'{name}.tmp')
         (OUT/f'{name}.tmp').replace(OUT/f'{name}.glb')
+    # 신사 뒤 숲(Grove.gd)의 그림과 모형
+    trees_at = Path(__file__).resolve().parents[1]/'trees'
+    grow = lambda part: subprocess.Popen([sys.executable,str(trees_at/f'{part}.py'),str(OUT/'forest')])
+    # 줄기의 굴곡은 floor.py 가 그린 껍질을 읽는다
+    if grow('floor').wait() or any([job.wait() for job in [grow('twigs'),grow('forest')]]):
+        raise SystemExit('숲을 만들지 못함')
 
 
 if __name__ == '__main__':

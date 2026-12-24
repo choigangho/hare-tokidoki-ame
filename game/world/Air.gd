@@ -5,7 +5,12 @@ const NAMES := ["rain","haze","lamps"]
 static var wanted := asked()
 var town: Node3D
 var finish: HareFinish
-var rain := sheet(20000,16000,13.)
+var rain := sheet(20000,16000,0.)
+# 처마와 나무 끝에서 떨어지는 물방울. 비가 그친 뒤에도 마를 때까지 남는다.
+var drips := sheet(0,0,13.)
+var tips: MeshInstance3D
+# 젖은 바닥에 비치는 하늘과 집
+var pane := MeshInstance3D.new()
 var litter := HareLitter.new()
 ## 지금 그려 둔 비의 세기. 0 은 보슬비, 1 은 퍼붓는 비. 값은 날씨(world/weather/Weather.gd)가 정한다.
 var pour := .35
@@ -31,6 +36,19 @@ func build(target: Node3D,coat: HareFinish) -> void:
 	finish = coat
 	pour = town.weather.pour
 	add_child(litter)
+	var full := QuadMesh.new()
+	full.size = Vector2(2,2)
+	pane.mesh = full
+	pane.extra_cull_margin = 16384.
+	pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pane.layers = HareCover.SCREEN
+	var paint := ShaderMaterial.new()
+	paint.shader = preload("res://shaders/Mirror.gdshader")
+	# 그늘과 안개(Contact)보다 먼저 그려 비친 모습도 함께 흐려진다.
+	paint.render_priority = -125
+	pane.material_override = paint
+	pane.visible = false
+	town.camera.add_child(pane)
 	add_child(sound)
 	sound.build(target)
 	for mat in finish.coated:
@@ -40,6 +58,10 @@ func build(target: Node3D,coat: HareFinish) -> void:
 func set_cover(map: Texture2D,area: Vector4) -> void:
 	rain.material_override.set_shader_parameter("finish_cover",map)
 	rain.material_override.set_shader_parameter("finish_area",area)
+	drips.material_override = rain.material_override
+	pane.material_override.set_shader_parameter("finish_cover",map)
+	pane.material_override.set_shader_parameter("finish_area",area)
+	hang_tips()
 	litter.set_cover(map,area)
 	cover = [map,area]
 	sound.set_cover(map.get_image(),area)
@@ -102,12 +124,49 @@ func next_pour() -> void:
 		set_pour(sky.pour)
 
 func _process(_delta: float) -> void:
+	drips.visible = "rain" in wanted and (rain.visible or town.weather.wet>.15)
+	pane.visible = "rain" in wanted and town.weather.wet>.08
+	if tips:
+		tips.visible = drips.visible
 	if rain.visible and absf(town.weather.pour-pour)>.02:
 		set_pour(town.weather.pour)
+
+# 나무마다 아래쪽 잎 끝 몇 곳을 골라 물방울이 맺힐 자리로 삼는다.
+func hang_tips() -> void:
+	if tips:
+		tips.queue_free()
+		tips = null
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 73
+	var spots: Array[Vector3] = []
+	for node in finish.airy:
+		if not is_instance_valid(node) or not node.is_visible_in_tree():
+			continue
+		var places: Array[Transform3D] = [node.global_transform]
+		var box := node.get_aabb()
+		if node is MultiMeshInstance3D and node.multimesh:
+			places.clear()
+			box = node.multimesh.mesh.get_aabb()
+			for i in node.multimesh.instance_count:
+				places.append(node.global_transform*node.multimesh.get_instance_transform(i))
+		for place in places:
+			var wide := place*box
+			# 허리 높이 덤불과 언덕을 통째로 덮은 숲은 뺀다.
+			if wide.size.y<1.8 or wide.size.x>24. or wide.size.z>24.:
+				continue
+			for i in clampi(int(wide.size.x*wide.size.z*.8),3,20):
+				var way := Vector2.from_angle(rng.randf()*TAU)*sqrt(rng.randf())*.42
+				spots.append(Vector3(wide.get_center().x+way.x*wide.size.x,wide.position.y+wide.size.y*rng.randf_range(.38,.6),wide.get_center().z+way.y*wide.size.z))
+	if spots.is_empty():
+		return
+	spots.shuffle()
+	tips = sheet(0,0,0.,spots.slice(0,9000))
+	tips.material_override = rain.material_override
 
 func leave() -> void:
 	for part: String in NAMES:
 		show_part(part,false)
+	pane.queue_free()
 	light_windows(0.)
 	town.sky.moods = {"haze":true,"lamps":true}
 	queue_free()
@@ -194,7 +253,7 @@ func mirror(tool: SurfaceTool,place: Transform3D,at: PackedVector3Array,order: P
 	return true
 
 # 네모를 한 메시에 모은다. 자리는 셰이더가 보는 사람 둘레로 옮긴다.
-func sheet(streaks: int,splashes: int,eaves: float) -> MeshInstance3D:
+func sheet(streaks: int,splashes: int,eaves: float,spots: Array[Vector3] = []) -> MeshInstance3D:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 41
 	var at := PackedVector3Array()
@@ -202,11 +261,14 @@ func sheet(streaks: int,splashes: int,eaves: float) -> MeshInstance3D:
 	var kind := PackedVector2Array()
 	# 처마 끝의 물방울은 둘레 eaves 미터 안의 모든 칸을 하나씩 살핀다(칸은 .25m).
 	var half := int(eaves*4.)
-	for i in streaks+splashes+4*half*half:
+	var cells := 4*half*half
+	for i in streaks+splashes+cells+spots.size():
 		var p := Vector3(rng.randf(),rng.randf(),rng.randf())
 		# 처마의 칸은 늘 살피고, 줄기와 튀는 물은 세기만큼만 나타난다.
 		var turn := rng.randf() if i<streaks+splashes else 0.
-		var what := 0 if i<streaks else 1 if i<streaks+splashes else 2
+		var what := 0 if i<streaks else 1 if i<streaks+splashes else 2 if i<streaks+splashes+cells else 3
+		if what==3:
+			p = spots[i-streaks-splashes-cells]
 		if what==2:
 			var n := i-streaks-splashes
 			p = Vector3(n%(2*half)-half,0,n/(2*half)-half)

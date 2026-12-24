@@ -41,6 +41,8 @@ static func source(parent: Node3D,clip: AudioStreamWAV,at: Vector3) -> AudioStre
 	parent.add_child(player)
 	player.position = at
 	player.stream = clip
+	# 방에서 막히고 자리에 맞게 울리는 통로(weather/Sound.gd)
+	player.bus = &"Weather"
 	player.max_distance = 118.
 	player.unit_size = 7.
 	player.max_db = -10.

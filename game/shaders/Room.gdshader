@@ -452,6 +452,9 @@ void fragment() {
 	vec3 color = base*light;
 	// 한 화소보다 가는 모서리는 비침을 끈다. 켜 두면 멀리서 흰 점선으로 끊어져 보인다.
 	shine *= 1.-smoothstep(.12,.55,length(fwidth(facing)));
+	// 난간처럼 가는 나무 막대에는 등과 창이 흰 점 두어 개로만 비쳐 흠처럼 보인다
+	if(!probed && metal<.5)
+		shine *= 1.-smoothstep(16.,30.,length(fwidth(facing))/max(px,1e-5));
 	shine *= glint;
 	if(shine>.001) {
 		vec3 look = normalize(spot-eye);

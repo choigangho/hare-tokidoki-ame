@@ -4,7 +4,7 @@ extends "res://world/districts/east/ShopKit.gd"
 ## 간판은 크기와 자리를 사진에 맞추고 상호는 지어냈다.
 const TIN := "6#586a7e"
 # 볕이 드는 쪽은 같은 칠이 더 푸르게 바랬다(N295 H045).
-const ROAD := "5b6672"
+const ROAD := "49535f"
 const FLASH := "465361"
 const BOARD := "3#5d3b2b"
 const MORTAR := "2#b39a6d"
@@ -29,6 +29,7 @@ func column(tubes: Dictionary,foot: Vector3,high: float,out: Vector3) -> void:
 		pipe([Vector3(x,-.1,0),Vector3(x,high,0)],.055,GREEN,"steel",14)
 	# 빗물관은 처마 홈통에서 꺾여 내려와 밑동 옆에서 끝난다.
 	pipe([Vector3(.0,high-.06,.30),Vector3(.0,high-.42,.105),Vector3(.0,.42,.105),Vector3(.0,.30,.16)],.043,"2f5a49","steel",12)
+	HareWeatherSound.spout(self,wall*Vector3(.0,.2,.2))
 	for y: float in [1.35,3.0,4.6]:
 		if y<high-.6:
 			pipe([Vector3(.0,y-.05,.105),Vector3(.0,y+.05,.105)],.050,"3a6453","steel",12)
@@ -491,9 +492,9 @@ func tin_tower(house: Dictionary) -> void:
 		road_window(w-.98,y,1.04,1.24 if y>7. else 1.10)
 	bar(Vector3(.05,4.05,.09),Vector3(w,4.05,.09),.035,FLASH)
 	done("TinRoad_")
-	soil([["rust",w-1.45,4.62,.10,.18,.8,.9],["rust",w-.52,4.62,.10,.18,.6,.9],["drip",w-.98,4.55,.10,.9,1.0,.35],
-		["drip",w-.98,7.85,.10,.9,1.0,.35],["rust",w*.35,2.70,.10,.20,.6,.7]])
-	hem([["foot",0.,w,-.10,.10,.75,1.],["moss",.2,w-.3,-.10,.10,.32,.6],["cap",0.,w,TOP-.05,.10,.7,.4]])
+	soil([["rust",w-1.45,4.62,.10,.18,.8,.9],["rust",w-.52,4.62,.10,.18,.6,.9],
+		["rust",w*.35,2.70,.10,.20,.6,.7]])
+	hem([["foot",0.,w,-.10,.10,.75,1.],["moss",.2,w-.3,-.10,.10,.32,.6],["cap",0.,w,TOP-.05,.10,.5,.25]])
 	w = face(house,2,Z)
 	begin(2495)
 	ledge(0.,w,TOP,2.6,.6)
@@ -517,9 +518,9 @@ func tin_tower(house: Dictionary) -> void:
 	for y: float in [5.75,8.95]:
 		road_window(w*.5,y,1.46,1.02 if y>7. else .66)
 	done("TinNorth_")
-	soil([["drip",w*.5,5.25,.10,1.4,.9,.35],["drip",w*.5,8.30,.10,1.4,.9,.35],["rust",w*.5-.5,5.35,.10,.2,.8,.9],
+	soil([["rust",w*.5-.5,5.35,.10,.2,.8,.9],
 		["rust",w*.24,2.70,.10,.2,.55,.7]])
-	hem([["foot",0.,w,.0,.10,.75,1.],["moss",.1,w-.1,.0,.10,.34,.7],["cap",0.,w,TOP-.05,.10,.7,.4]])
+	hem([["foot",0.,w,.0,.10,.75,1.],["moss",.1,w-.1,.0,.10,.34,.7],["cap",0.,w,TOP-.05,.10,.5,.25]])
 	w = face(house,3,Z)
 	b(w*.5,(TOP+2.6)*.5,.03,w+.06,TOP-2.6,.06,TIN)
 	close("TinEast_")

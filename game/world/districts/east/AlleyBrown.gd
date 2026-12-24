@@ -99,6 +99,7 @@ func porch() -> void:
 	pipe([Vector3(28.84,2.62,DOOR+.17),Vector3(SIDE-.04,2.70,DOOR+.17),Vector3(SIDE-.04,2.70,WING+.05),Vector3(TURN,2.64,WING+.05)],.020,"77746a","plain",8)
 	# 홈통: 처마에서 꺾여 기둥 옆으로 내려오고 이음매에 붉은 띠가 남아 있다.
 	pipe([Vector3(28.70,2.78,.34),Vector3(28.70,2.60,.06),Vector3(28.72,2.42,-.22),Vector3(28.72,-.2,-.22)],.036,"352d27","plain",12,.05)
+	HareWeatherSound.spout(self,wall*Vector3(28.72,.1,-.12))
 	for y: float in [2.0,.6]:
 		solid("bare",28.72,y,-.22,.092,.028,.092,"4a4038",.008)
 	solid("plain",28.72,1.02,-.22,.084,.05,.084,"9a4a30",.010)

@@ -28,7 +28,8 @@ void fragment() {
 	float on = step(.93,abs(n.y))*(1.-smoothstep(.35,.7,abs(p.y-ground)))*smoothstep(0.,.4,ahead)*(1.-smoothstep(5.,13.,ahead));
 	if (on<=0.) discard;
 	on *= finish_open(p,vec3(0.,1.,0.),0.);
-	float pool = smoothstep(.54,.66,.66*finish_noise(p.xz*.58)+.34*finish_noise(p.xz*1.9+7.));
+	float shore = finish_shore(wx_wet.x,wx_wet.y);
+	float pool = smoothstep(shore,shore+.12,finish_basin(p.xz));
 	// 거친 바닥에서는 옆으로 조금 흔들리고 위아래로 길게 늘어진다.
 	float sway = (finish_noise(p.xz*9.)-.5)*.22*(1.-pool*.6);
 	float x = UV.x+sway;

@@ -79,6 +79,11 @@ def hill(world, read, src, routes, dest):
                 continue
             if ridge and segment['steps']<12 and name!='LN134':
                 continue
+            if name=='LN100':
+                # 부채꼴 단과 그 위 단을 사진 자리의 곧은 단으로 바꾼다. 손잡이는 SchoolFront.gd 쪽에서 놓는다.
+                if not any(r['lane']==name for r in result):
+                    result.append(dict(lane=name,lips=np.round(school_front.lips(),4).tolist(),rails=[]))
+                continue
             edges = segment['edges_t']
             z0,z1 = segment['z']
             dz = (z1-z0)/segment['steps']
@@ -92,8 +97,6 @@ def hill(world, read, src, routes, dest):
                 z = z0+dz*(i+(dz>0))
                 if name=='LN040' and z>84.2:
                     # 갈림길부터는 bamboo_turn.py의 새 바닥이다.
-                    continue
-                if name=='LN100' and z<school_front.TOP_Z-.01:
                     continue
                 k = min(levels,key=lambda h:abs(z-h))
                 center = line.interpolate((ta+tb)/2)
@@ -191,9 +194,6 @@ def hill(world, read, src, routes, dest):
                              for y,h in summit.FORK[1:]])
                 runs[0] = [[summit.FORK_LEFT+.115,y+.02,h] for y,h in summit.FORK[1:]]+runs[0][1:]
             extra = dict(middle=[np.round(r,4).tolist() for r in sando.middle(lips)]) if name=='LN073' else {}
-            if name=='LN100':
-                # 아래쪽 부채꼴 단은 곧은 단으로 바꾼다.
-                lips = [p for p in lips if p[2]>school_front.TOP_Z+.01]+school_front.lips()
             if name=='LN073':
                 runs = upper_lane.open_rail(runs)
             print('[town12]',name,len(lips),'단 경계, 난간',list(map(len,runs)))

@@ -1,7 +1,7 @@
 extends "res://world/districts/east/RearWalls.gd"
 ## 큰길에서 보이는 상점가 북쪽 세 집의 뒷벽(N247 H090~H180). 크림색 두 층 집, 갈색 네 층 집, 베이지 찻집과 차고.
 ## 벽·창·셔터·홈통만 만든다. 실외기·계량기·배너·화분처럼 벽 앞에 놓이거나 달린 물건은 AvenueBacks.gd에 있다.
-const CREAM_WALL := "aeaa9b"
+const CREAM_WALL := "c6c2b1"
 const BROWN_WALL := "8c807c"
 const BEIGE_WALL := "a89a8a"
 const STONE := "bdbcb6"
@@ -254,13 +254,13 @@ func cream(w: float) -> void:
 	var lower := [[.10,1.66,1.52,2.06],[2.52,3.26,1.30,2.08],[4.74,5.38,1.54,2.06]]
 	var vent := [1.80,2.25,.32,.82]
 	var door := [3.55,4.35,.10,2.04]
-	ledge(-.1,w+.1,HIGH,1.5,.62)
-	ledge(-.1,w+.1,BAND,.95,.70)
+	ledge(-.1,w+.1,HIGH,.8,.30)
+	ledge(-.1,w+.1,BAND,.45,.38)
 	for item: Array in upper+lower:
-		ledge(item[0]-.08,item[1]+.08,item[2]-.05,1.0,.60)
+		ledge(item[0]-.08,item[1]+.08,item[2]-.05,.55,.36)
 	ledge(vent[0],vent[1],vent[2],.3,.5)
-	shade(-.1,w+.1,HIGH,.28,.45)
-	shade(-.1,w+.1,.45,.5,.35)
+	shade(-.1,w+.1,HIGH,.22,.30)
+	shade(-.1,w+.1,.35,.4,.25)
 	plaster("spray",[-.05,w+.05,BAND,HIGH],Z,CREAM_WALL,upper)
 	plaster("spray",[-.05,w+.05,-.40,BAND],Z+.012,CREAM_WALL,lower+[vent,door])
 	# 양 옆 모서리
@@ -305,13 +305,13 @@ func cream(w: float) -> void:
 	pipe([Vector3(.2,2.53,Z+.05),Vector3(1.9,2.51,Z+.05),Vector3(w-.1,2.545,Z+.05)],.007,"8b8879","plain",6)
 	done("RoadCream_")
 	for item: Array in upper:
-		weep(item[0],item[1],float(item[2])-.06,Z+.012,.70,.34)
+		weep(item[0],item[1],float(item[2])-.06,Z+.012,.50,.24)
 	for item: Array in lower:
-		weep(item[0],item[1],float(item[2])-.06,Z+.024,.60,.45)
-	for item: Array in [[.9,5.25,1.5,.45,.28],[3.0,5.2,1.9,.50,.25],[4.6,2.05,1.0,.7,.25]]:
+		weep(item[0],item[1],float(item[2])-.06,Z+.024,.45,.26)
+	for item: Array in [[.9,5.35,1.3,.30,.18],[4.6,2.05,1.0,.6,.16]]:
 		mark("drip",item[0],item[1],Z+.012,item[2],item[3],item[4])
 	for i in 7:
-		mark("stain",.4+i*w/7.,.10,Z+.045,1.1,.44,.55,0.,GRIME)
+		mark("stain",.4+i*w/7.,.10,Z+.045,1.1,.36,.42,0.,GRIME)
 	mark("crack",2.2,3.1,Z+.012,.7,.9,.5)
 	mark("crack",4.1,2.8,Z+.012,.5,.8,.4)
 	mark("rust",.42,2.10,Z+.024,.22,.42,.4)

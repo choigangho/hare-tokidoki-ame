@@ -741,6 +741,16 @@ func _ready() -> void:
 		add_child(school_front)
 		school_front.build_front(walker.hill.school_steps,village,walker.height_at)
 		walker.lamp_posts.append_array(school_front.feet)
+		var gate_house := preload("res://world/districts/east/GateHouse.gd").new()
+		gate_house.name = "GateHouse"
+		add_child(gate_house)
+		gate_house.build_house(walker.hill.school_steps,village,walker.height_at)
+		walker.lamp_posts.append_array(gate_house.feet)
+		var school_steps := preload("res://world/districts/east/SchoolSteps.gd").new()
+		school_steps.name = "SchoolSteps"
+		add_child(school_steps)
+		school_steps.build_steps_up(walker.hill.school_steps,village,walker.height_at)
+		walker.lamp_posts.append_array(school_steps.feet)
 		var alley_row := preload("res://world/districts/east/AlleyRow.gd").new()
 		alley_row.name = "AlleyRow"
 		add_child(alley_row)
@@ -929,6 +939,11 @@ func _ready() -> void:
 		add_child(alley_east)
 		alley_east.build(walker.height_at)
 		walker.lamp_posts.append_array(alley_east.feet)
+		var hill_goods := preload("res://world/districts/east/HillGoods.gd").new()
+		hill_goods.name = "HillGoods"
+		add_child(hill_goods)
+		hill_goods.build(walker.height_at)
+		walker.lamp_posts.append_array(hill_goods.feet)
 		var pass_props := preload("res://world/districts/east/PassProps.gd").new()
 		pass_props.name = "PassProps"
 		add_child(pass_props)
@@ -1425,6 +1440,12 @@ func build_hills(village: Districts,bay_index: int,local_shot: bool) -> void:
 	walker.hill.harbor_turn.road_material = village.finish("Paving")
 	walker.hill.build(village.surfaces.get("Concrete034"),village.surface_texture("Wood098"),village.surface_texture("Concrete048"),walker.height_at,village.surface_texture("Rock020"),local_shot)
 	mark_f6("hill")
+	if HareGrove.ready():
+		walker.grove = HareGrove.new()
+		add_child(walker.grove)
+		walker.grove.build(village.find_children("Soil*","MeshInstance3D",true,false))
+		walker.grove.camera = camera
+		walker.grove.shade = contact_material
 	village.plant_groups(walker.hill.orchard_trail.plants)
 	walker.lamp_posts.append(preload("res://world/districts/hillside/RidgeGable.gd").PERSIMMON)
 	add_child(preload("res://world/nature/Daylily.gd").new().bank(walker.hill.tile_beds))

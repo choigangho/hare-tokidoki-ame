@@ -3,6 +3,7 @@
 바람 녹음에는 그날의 돌풍이 함께 담겨 있다. 게임의 돌풍은 Weather.gd가 정하므로, 녹음의 크기 변화를 눌러 고르게 편 뒤 쓴다.
 """
 import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -17,10 +18,28 @@ TAKES = (
     ('leaves','weather/662575_leaves-hq.mp3',2.,43.,'highpass=f=240,lowpass=f=11000',.9,-24.,0.8),
     ('gale','weather/876000_gale-hq.mp3',.5,60.,'highpass=f=45,lowpass=f=6000',.9,-24.,0.8),
     ('whistle','weather/396533_whistle-hq.mp3',1.,31.,'highpass=f=180,lowpass=f=3000',.75,-24.,0.8),
+    # 돌풍이 덮칠 때 가슴에 닿는 낮은 울림
+    ('rumble','weather/876000_gale-hq.mp3',.5,60.,'highpass=f=38,lowpass=f=170:p=2,lowpass=f=170:p=2',.8,-22.,.8),
+    # 전선과 난간에서 나는 가늘고 높은 소리
+    ('wire','weather/181935_wire-hq.mp3',2.,55.,'highpass=f=650:p=2,lowpass=f=3600',.8,-26.,.5),
     ('rain_light','weather/640652_soft-hq.mp3',.5,59.,'highpass=f=120',.5,-30.,0.25),
     ('rain_heavy','rain/630424_heavy-hq.mp3',5.,36.,'highpass=f=60',0.,-24.,0.8),
     ('roof','rain/663947_skylight-hq.mp3',.3,20.,'highpass=f=70',.5,-24.,0.8),
+    # 양철 지붕 밑. 얇은 판이 밝게 울린다.
+    ('tin','weather/577507_tin-hq.mp3',1.,42.,'highpass=f=180',.6,-24.,.8),
+    # 기와 녹음을 찾지 못해 플라스틱 지붕의 또렷한 알갱이에서 높은 소리를 깎아 흙처럼 둔하게 만들었다.
+    ('tile','weather/650428_plastic-hq.mp3',1.,48.,'highpass=f=110,lowpass=f=2300,equalizer=f=700:t=q:w=1:g=4',.9,-25.,.6),
+    # 잎에 듣는 비
+    ('canopy','weather/536843_forest-hq.mp3',1.,52.,'highpass=f=260',.9,-26.,.5),
+    # 홈통을 타고 내려와 길에 쏟아지는 물
+    ('spout','weather/381418_spout-hq.mp3',2.,40.,'highpass=f=160,lowpass=f=7000',.8,-24.,.7),
     ('drops','weather/664162_drops-hq.mp3',.5,44.,'highpass=f=250',0.,-38.,0.12),
+)
+
+# 한 번 울리고 마는 천둥: 이름, 원본, 시작, 길이, 서서히 커지는 시간, 거르기, 가장 큰 대목의 크기(dB)
+CLAPS = (
+    ('thunder_0','weather/195522_thunder-hq.mp3',.4,16.6,.05,'highpass=f=32,lowpass=f=1800',-13.),
+    ('thunder_1','weather/570334_thunder-hq.mp3',0.,16.6,1.2,'highpass=f=32,lowpass=f=500:p=2',-13.),
 )
 
 
@@ -50,6 +69,26 @@ def make(name, source, start, length, sieve, share, loud, most):
                     str(OUT/f'{name}.ogg')],input=wave.astype(np.float32).tobytes(),check=True)
 
 
+
+def clap(name, source, start, length, rise, sieve, loud):
+    raw = subprocess.run(['ffmpeg','-v','error','-ss',str(start),'-t',str(length),'-i',str(RAW/source),'-af',sieve,
+                          '-f','f32le','-ac','2','-ar',str(RATE),'-'],check=True,capture_output=True).stdout
+    wave = np.frombuffer(raw,np.float32).reshape(-1,2).copy()
+    rise, fall = int(rise*RATE), 4*RATE
+    wave[:rise] *= np.linspace(0,1,rise)[:,None]
+    wave[-fall:] *= np.linspace(1,0,fall)[:,None]**2
+    step = RATE//2
+    wave *= 10**(loud/20)/max(np.sqrt(np.mean(wave[i:i+step]**2)) for i in range(0,len(wave)-step,step))
+    wave = np.tanh(wave/.8)*.8
+    subprocess.run(['ffmpeg','-y','-v','error','-f','f32le','-ac','2','-ar',str(RATE),'-i','-','-c:a','libvorbis','-q:a','3',
+                    str(OUT/f'{name}.ogg')],input=wave.astype(np.float32).tobytes(),check=True)
+
+
 if __name__=='__main__':
+    # 이름을 적으면 그것만 만든다.
     for take in TAKES:
-        make(*take)
+        if len(sys.argv)<2 or take[0] in sys.argv[1:]:
+            make(*take)
+    for take in CLAPS:
+        if len(sys.argv)<2 or take[0] in sys.argv[1:]:
+            clap(*take)
