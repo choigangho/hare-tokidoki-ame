@@ -1,0 +1,90 @@
+extends MeshInstance3D
+## N344~N359 차도의 금. 사진에서 보이는 긴 세로 이음, 몇 걸음마다 길을 가로지르는 금, 거기서 갈라진 잔금을 얇은 띠로 놓는다.
+const FROM := 79.
+const TO := 150.
+var tool := SurfaceTool.new()
+var dice := RandomNumberGenerator.new()
+var way := PackedVector3Array()
+var run := PackedFloat32Array()
+var count := 0
+
+## s 는 길을 따라간 거리, t 는 가운데에서 선로 쪽으로 잰 거리(m)
+func spot(s: float,t: float) -> Vector3:
+	var i := clampi(run.bsearch(s)-1,0,way.size()-2)
+	var k := inverse_lerp(run[i],run[i+1],s)
+	var p := way[i].lerp(way[i+1],k)
+	var side := Vector3.DOWN.cross((way[i+1]-way[i]).normalized()).normalized()
+	# 선로 쪽 덧포장은 20 mm 높다.
+	return p+side*t+Vector3.UP*(.027 if t>1.44 else .0105)
+
+func ribbon(points: PackedVector2Array,wide: float) -> void:
+	for i in points.size():
+		var before := points[maxi(0,i-1)]
+		var after := points[mini(points.size()-1,i+1)]
+		var out := (after-before).orthogonal().normalized()
+		var end := minf(i,points.size()-1-i)
+		var w := wide*(.45+.75*dice.randf())*clampf(end/3.,.12,1.)
+		for side: float in [-.5,.5]:
+			var q := points[i]+out*w*side
+			tool.set_normal(Vector3.UP)
+			tool.add_vertex(spot(q.x,q.y))
+		if i:
+			for n: int in [-2,0,-1,-1,0,1]:
+				tool.add_index(count+n)
+		count += 2
+
+## 조금씩 방향을 틀며 나아간다. 가끔 잔금을 친다.
+func crack(from: Vector2,angle: float,length: float,wide: float,fork := .0) -> void:
+	var points := PackedVector2Array([from])
+	var at := from
+	var heading := angle
+	var gone := 0.
+	while gone<length and absf(at.y)<5.2:
+		var step := dice.randf_range(.05,.13)
+		heading = lerpf(heading,angle,.22)+dice.randf_range(-.42,.42)
+		at += Vector2.from_angle(heading)*step
+		gone += step
+		if at.y< -2.15 or at.y>3.7 or at.x<run[0]+.3 or at.x>run[-1]-.3:
+			break
+		points.append(at)
+		if dice.randf()<fork:
+			crack(at,heading+(1. if dice.randf()<.5 else -1.)*dice.randf_range(.6,1.3),dice.randf_range(.25,1.3),wide*.6,fork*.35)
+	if points.size()>2:
+		ribbon(points,wide)
+
+func build(line: PackedVector3Array) -> void:
+	name = "RoadCracks"
+	dice.seed = 350
+	for p: Vector3 in line:
+		if p.x>=FROM and p.x<=TO:
+			run.append(0. if way.is_empty() else run[-1]+way[-1].distance_to(p))
+			way.append(p)
+	if way.size()<3:
+		push_error("[town] 서쪽 큰길 금을 놓을 중심선 없음")
+		return
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var total := run[-1]
+	# 포장 폭이 만나는 세로 이음
+	var s := .5
+	while s<total-1.:
+		var piece := dice.randf_range(3.,9.)
+		crack(Vector2(s,1.05+.10*sin(s*.31)),.0,piece,.030,.012)
+		s += piece*dice.randf_range(.92,1.25)
+	# 길을 가로지르는 금
+	s = 1.8
+	while s<total-1.:
+		var slant := dice.randf_range(-.30,.30)
+		crack(Vector2(s,-2.0),PI*.5+slant,dice.randf_range(2.6,6.2),.036,.035)
+		s += dice.randf_range(2.2,5.2)
+	# N347 앞처럼 거북등으로 갈라진 자리
+	for j in 7:
+		var heart := Vector2(total*(j+.5)/7.+dice.randf_range(-2.,2.),dice.randf_range(-.9,1.8))
+		for k in 5:
+			crack(heart+Vector2(dice.randf_range(-.6,.6),dice.randf_range(-.5,.5)),k*TAU/5.+dice.randf_range(-.4,.4),dice.randf_range(.8,2.4),.032,.07)
+	mesh = tool.commit()
+	var tar := StandardMaterial3D.new()
+	tar.albedo_color = Color("1b1b1c")
+	tar.roughness = .95
+	tar.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material_override = tar
+	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

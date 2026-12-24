@@ -177,6 +177,10 @@ func finish(kind: String) -> Material:
 			ground.set_shader_parameter("asphalt",surface_texture("Asphalt031"))
 			ground.set_shader_parameter("weathering",surface_texture("Asphalt026C"))
 			ground.set_shader_parameter("has_asphalt",true)
+			if HareScans.ready(["coarse_asphalt"]):
+				ground.set_shader_parameter("scan_skin",HareScans.picture("coarse_asphalt","Color"))
+				ground.set_shader_parameter("scan_dent",HareScans.picture("coarse_asphalt","NormalGL"))
+				ground.set_shader_parameter("has_scan",true)
 		if kind=="Soil":
 			var paths := gray_map("trail.bin","TR12",1040)
 			if paths:
