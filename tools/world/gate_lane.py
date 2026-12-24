@@ -8,10 +8,18 @@ WEST = [(305.75,223.95),(305.31,225.69),(304.7,228.3),(303.95,231.5),(303.2,234.
 EAST = [(307.55,224.15),(308.1,225.0),(307.97,226.36),(305.27,237.98),(305.12,239.2),(304.95,241.4),(304.75,243.0),(304.75,244.2)]
 AREA = Polygon([*WEST,*EAST[::-1]])
 LEVEL_Y,LEVEL_Z = [224.,226.,232.,239.2,244.2],[22.60,22.56,22.66,22.90,23.05]
+# 돌계단 밑에서 남쪽으로 가는 길. 사진보다 80 cm 솟아 있던 것을 고른다(GateStone.gd ROAD_N·ROAD_Y).
+SOUTH = Polygon([(308.1,213.3),(307.55,215.4),(307.1,217.),(306.78,218.6),(306.72,220.2),(306.3,220.95),(307.5,222.25),(306.15,223.9),(307.55,224.15),(308.95,223.6),(311.47,213.3)])
+SOUTH_N,SOUTH_Y = [213.3,215.5,218.,222.,224.15],[22.90,22.78,22.66,22.60,22.58]
+HOUSE = LineString([(311.45,213.27),(309.0,223.38)])
 # 새로 덧댈 집 벽(왼쪽 끝, 방향, 바깥, 길이, 걷어 낼 폭)
 FACES = [((305.28,237.95),(.227,-.974),(-.974,-.227),11.95,2.3),((307.99,226.31),(.977,.214),(.214,-.977),5.42,1.1),
-         ((318.22,226.29),(-.954,-.301),(-.301,.954),9.67,1.1),((309.0,223.38),(.236,-.972),(-.972,-.236),11.97,1.45),((305.12,241.51),(.219,-.976),(-.976,-.219),3.5,1.0),
+         ((305.12,241.51),(.219,-.976),(-.976,-.219),3.5,1.0),
          ((313.57,246.99),(-.974,-.226),(-.226,.974),7.96,1.2),((315.12,240.13),(-.22,.975),(.975,.22),7.03,1.2),((305.82,245.19),(.23,-.973),(-.973,-.23),3.39,1.3)]
+
+# 크림색 집은 통째로 걷고 GateLane.gd의 cream_house가 다시 짓는다. 동쪽은 이웃집 벽에 닿으므로 자기 벽까지만 걷는다.
+CREAM = Polygon([(318.25,226.33),(318.0,227.3),(308.0,224.2),(311.0,210.7),(322.35,214.4),(322.05,215.22)])
+CREAM_LOT = Polygon([(309.0,223.38),(311.8,211.8),(322.,215.2),(318.2,226.3)])
 
 
 def height(y):
@@ -30,6 +38,9 @@ def clear(name,pos,tri,faces=None,high=28.2):
         if any(k in name for k in ('soffit','fascia','gutter')) or ('roof' in name or 'ridge' in name):
             hit &= (q[...,1]<27.2).all(1)
         gone |= hit
+    if faces is None:
+        inside = contains_xy(CREAM,x.mean(1),y.mean(1)) if name=='H_roof_tin' else contains_xy(CREAM,x,y).all(1)
+        gone |= inside&(q[...,1]>21.).all(1)&(q[...,1]<31.).all(1)
     return tri[~gone]
 
 
@@ -41,6 +52,14 @@ def paving(z,mask,x0,y0,scale):
     z[iy[zone],ix[zone]] = height(y[zone])-.22*np.clip(x[zone]-307.3,0,1)*(y[zone]<226.5); mask[iy[zone],ix[zone]] = False
     shut = contains_xy(LineString(WEST).buffer(.42),x,y)&(y>224.6)
     shut |= contains_xy(LineString(EAST[2:]).buffer(.38),x,y)&(y>226.6)
+    mask[iy[shut],ix[shut]] = True
+    left,low = 304,212
+    iy,ix = np.indices((14*scale,9*scale)); iy += (low-y0)*scale; ix += (left-x0)*scale
+    x,y = ix/scale+x0,iy/scale+y0
+    zone = contains_xy(SOUTH,x,y)&~contains_xy(HOUSE.buffer(.50),x,y)
+    z[iy[zone],ix[zone]] = np.interp(y[zone],SOUTH_N,SOUTH_Y)
+    shut = contains_xy(LineString([(308.45,210.5),(308.5,212.4),(307.95,213.9),(307.45,215.4),(307.,217.),(306.68,218.6),(306.62,220.15)]).buffer(.40),x,y)
+    shut |= contains_xy(CREAM_LOT.buffer(.38),x,y)
     mask[iy[shut],ix[shut]] = True
 
 

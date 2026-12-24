@@ -27,6 +27,9 @@ var quoin := Vector3(.47,.86,.50)
 ## 블록 모서리를 깎은 폭. flat이면 깎은 자리 안쪽을 평평하게 두어 앞면이 베개처럼 둥글어 보이지 않는다.
 var chamfer := .010
 var flat := false
+## 블록의 세로 줄눈이 줄마다 어긋나는 정도(0이면 위아래로 곧다)와, ashlar 줄눈이 기우는 정도
+var bond := .5
+var sway := Vector2(0.,1.)
 ## 돌마다 다른 밝기의 폭
 var shade := Vector2(.82,1.08)
 var facing: float
@@ -115,16 +118,7 @@ func fill(size: float,corners := [],gap := .006,bulge := .034) -> void:
 		region.append(Vector2(ends[i],low[i]))
 	for i in range(ends.size()-1,-1,-1):
 		region.append(Vector2(ends[i],high[i]))
-	var keys: Array[Rect2] = []
-	for side: int in corners:
-		var s := total*side
-		var count := roundi((top_at(s)-floor_at(s))/quoin.x)
-		var tall := (top_at(s)-floor_at(s))/count
-		for j in count:
-			# 두 면에서 긴 쪽과 짧은 쪽이 서로 엇갈린다.
-			var wide := (quoin.y if (j+side)%2==0 else quoin.z)+.05*sin(j*2.7+side)
-			keys.append(Rect2(0. if side==0 else total-wide,floor_at(s)+j*tall,wide,tall))
-			corner(keys[-1],side,j,gap,bulge)
+	var keys := quoins(corners,gap,bulge)
 	var sites: Array[Vector2] = []
 	var step := size*.60
 	var base := INF
@@ -154,6 +148,21 @@ func fill(size: float,corners := [],gap := .006,bulge := .034) -> void:
 			for inner: PackedVector2Array in Geometry2D.offset_polygon(shape,-gap,Geometry2D.JOIN_MITER):
 				stone(inner,bulge)
 
+# 모서리에 물리는 큰 돌을 놓고 그 자리를 돌려준다.
+func quoins(corners: Array,gap: float,bulge: float) -> Array[Rect2]:
+	var total: float = ends[-1]
+	var keys: Array[Rect2] = []
+	for side: int in corners:
+		var s := total*side
+		var count := roundi((top_at(s)-floor_at(s))/quoin.x)
+		var tall := (top_at(s)-floor_at(s))/count
+		for j in count:
+			# 두 면에서 긴 쪽과 짧은 쪽이 서로 엇갈린다.
+			var wide := (quoin.y if (j+side)%2==0 else quoin.z)+.05*sin(j*2.7+side)
+			keys.append(Rect2(0. if side==0 else total-wide,floor_at(s)+j*tall,wide,tall))
+			corner(keys[-1],side,j,gap,bulge)
+	return keys
+
 ## 네모난 블록을 반씩 어긋나게 쌓은 면. long과 tall은 블록 하나의 크기다.
 func courses(long: float,tall: float,gap := .004,bulge := .012) -> void:
 	var region := PackedVector2Array()
@@ -169,7 +178,7 @@ func courses(long: float,tall: float,gap := .004,bulge := .012) -> void:
 	var total: float = ends[-1]
 	for j in ceili((peak-base)/tall):
 		for k in range(-1,ceili(total/long)+1):
-			var at := Vector2((k+(.5 if j%2 else 0.))*long,base+j*tall)
+			var at := Vector2((k+(bond if j%2 else 0.))*long,base+j*tall)
 			var cell := PackedVector2Array([at,at+Vector2(long,0),at+Vector2(long,tall),at+Vector2(0,tall)])
 			# 꺾이는 자리에서 블록이 두 면에 걸치면 그 자리에서 자른다.
 			var cuts := [at.x]
@@ -185,7 +194,8 @@ func courses(long: float,tall: float,gap := .004,bulge := .012) -> void:
 
 ## 앞면을 거칠게 떼어 낸 네모난 돌을 줄 맞춰 쌓은 석축. 줄마다 키가 다르고 돌마다 길이가 다르다.
 ## 줄의 높이는 절대 높이로 정해 모서리의 두 면이 이어진다.
-func ashlar(long: float,tall: float,gap := .006,bulge := .035) -> void:
+func ashlar(long: float,tall: float,gap := .006,bulge := .035,corners := []) -> void:
+	var keys := quoins(corners,gap,bulge)
 	var region := PackedVector2Array()
 	var base := INF
 	var peak := -INF
@@ -215,8 +225,17 @@ func ashlar(long: float,tall: float,gap := .006,bulge := .035) -> void:
 				# 줄눈은 자로 그은 듯 곧지 않고 돌마다 조금씩 기운다.
 				var q := PackedVector2Array([Vector2(cuts[c],y),Vector2(cuts[c+1],y),Vector2(cuts[c+1],top),Vector2(cuts[c],top)])
 				for k in 4:
-					q[k].y += .016*noise.get_noise_2d(q[k].x*2.2,q[k].y*3.)*2.
-				for shape: PackedVector2Array in Geometry2D.intersect_polygons(q,region):
+					var from := q[k]
+					q[k].y += .032*sway.y*noise.get_noise_2d(from.x*2.2,from.y*3.)
+					if sway.x>0.:
+						q[k].x += sway.x*noise.get_noise_2d(from.x*4.+60.,from.y*7.)
+				var shapes: Array = Geometry2D.intersect_polygons(q,region)
+				for r in keys:
+					var left := []
+					for shape: PackedVector2Array in shapes:
+						left.append_array(Geometry2D.clip_polygons(shape,PackedVector2Array([r.position,r.position+Vector2(r.size.x,0),r.end,r.position+Vector2(0,r.size.y)])))
+					shapes = left
+				for shape: PackedVector2Array in shapes:
 					for inner: PackedVector2Array in Geometry2D.offset_polygon(shape,-gap,Geometry2D.JOIN_MITER):
 						stone(inner,bulge)
 			s = next
