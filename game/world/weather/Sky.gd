@@ -70,7 +70,7 @@ var town: Node3D
 # CloudField.gdshaderinc 의 cloud_origin
 const CLOUD_ORIGIN := Vector2(.60,.05)
 # 뭉게구름이 해를 다 가렸을 때 줄어드는 볕의 몫
-const CLOUD_BLOCK := .82
+const CLOUD_BLOCK := .88
 var index := 0
 ## 0~24. 음수면 하늘 번호에 딸린 시각을 그대로 쓴다.
 var hour := -1.
@@ -156,11 +156,11 @@ func passing(at: Vector3) -> float:
 	if not clouds or state.moon>.5:
 		return 0.
 	var ray := toward(state.up,state.way)
-	var hit := (Vector2(at.x,at.z)+Vector2(ray.x,ray.z)*(365.-at.y)/(.12+maxf(0.,ray.y)))/HareWeather.CLOUD_M+CLOUD_ORIGIN-town.weather.cloud
+	var hit: Vector2 = (Vector2(at.x,at.z)+Vector2(ray.x,ray.z)*(365.-at.y)/(.12+maxf(0.,ray.y)))/HareWeather.CLOUD_M+CLOUD_ORIGIN-town.weather.cloud
 	var size := clouds.get_width()
-	var spot := hit*size-Vector2(.5,.5)
+	var spot: Vector2 = hit*size-Vector2(.5,.5)
 	var cell := Vector2i(spot.floor())
-	var part := spot-spot.floor()
+	var part: Vector2 = spot-spot.floor()
 	var tone := func(x: int,y: int) -> float:
 		return clouds.get_pixel(posmod(cell.x+x,size),posmod(cell.y+y,size)).r
 	var thick := lerpf(lerpf(tone.call(0,0),tone.call(1,0),part.x),lerpf(tone.call(0,1),tone.call(1,1),part.x),part.y)
