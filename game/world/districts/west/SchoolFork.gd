@@ -366,15 +366,15 @@ static func bank(hill: HareHill) -> void:
 				vine.heart(vine.to_local(leaf),grass.randf_range(.066,.121),shade,sin(k),cos(k))
 	# 단마다 달라지는 폭을 따라 화단의 잘린 측면을 받친다. 발판은 난간 안에 둔다.
 	for i in 6:
-		var x := 172.47+.302*i
+		var x := 172.96+.20*i
 		var z := -187.56+.006*i
 		var h := 29.56-.25*i
 		var axis := Basis(Vector3.UP,-.02+.018*sin(i*3.1))
-		hill.piece(Vector3(x,(27.38+h)*.5,z),Vector3(.334,h-27.38,.56),"ridge_stone",axis)
-		hill.piece(Vector3(x,h+.032,z),Vector3(.342,.075,.57),"8b887c",axis)
+		hill.piece(Vector3(x,(27.38+h)*.5,z),Vector3(.218,h-27.38,.56),"ridge_stone",axis)
+		hill.piece(Vector3(x,h+.032,z),Vector3(.222,.075,.57),"8b887c",axis)
 	# 담 윗면의 낮은 화분. 보행 난간 바깥쪽이다.
 	# 아래쪽에서 보이는 담 모서리는 화분 밑까지 돌로 받친다.
-	var pot := Vector3(172.87,29.945,-187.76)
+	var pot := Vector3(173.22,29.945,-187.77)
 	for i in 7:
 		var axis := Basis(Vector3.UP,.16+.023*sin(i*4.3))
 		hill.piece(Vector3(pot.x,27.635+.318*i,pot.z),Vector3(.69+.024*cos(i),.324,.646),"ridge_stone",axis)
@@ -384,7 +384,7 @@ static func bank(hill: HareHill) -> void:
 	hill.piece(pot+Vector3.UP*.196,Vector3(.53,.012,.39),"433427")
 	# 골목 끝 담을 덮는 낮은 잎과 계단 반대편 틈에 자란 작은 수풀.
 	for center: Vector3 in [Vector3(171.71,31.47,-183.84),Vector3(172.3,31.43,-183.53),
-			Vector3(173.09,29.18,-185.02),Vector3(173.14,29.73,-185.08),Vector3(172.87,30.41,-187.76),
+			Vector3(173.09,29.18,-185.02),Vector3(173.14,29.73,-185.08),Vector3(173.22,30.41,-187.77),
 			Vector3(173.48,29.38,-187.54),Vector3(173.84,29.06,-187.59),Vector3(173.39,29.88,-184.62)]:
 		var foot := center+Vector3(.063,-.42 if center.z< -186. else -.74,-.042)
 		hill.span(foot,center,.032,.029,"524638")

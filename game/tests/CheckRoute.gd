@@ -1143,8 +1143,8 @@ func check_roof_lane() -> void:
 			return
 	for path: PackedVector3Array in [
 			PackedVector3Array([Vector3(175.65,0,-186.12),Vector3(174.42,0,-186.22),
-				Vector3(172.23,0,-186.61),Vector3(171.85,0,-186.55),
-				Vector3(171.54,0,-186.96),Vector3(171.23,0,-187.91),
+				Vector3(172.71,0,-186.61),Vector3(172.33,0,-186.55),
+				Vector3(171.99,0,-186.96),Vector3(171.53,0,-187.91),
 				Vector3(170.99,0,-188.92),Vector3(170.35,0,-189.76),Vector3(169.48,0,-190.395),
 				Vector3(168.18,0,-191.01)]),
 			PackedVector3Array([Vector3(175.65,0,-182.65),Vector3(172.48,0,-182.65)])]:
@@ -1184,20 +1184,27 @@ func check_roof_lane() -> void:
 			failed = true
 			return
 	# 전봇대 쪽 여섯 단은 예전 화단 바로 아래다. 돌담이 남으면 발 높이를 읽지 못한다.
-	for tread: Vector3 in [Vector3(172.461,28.773,-186.579),Vector3(172.799,28.589,-186.604),
-			Vector3(173.181,28.405,-186.62),Vector3(173.664,28.221,-186.631),
-			Vector3(174.00,28.038,-186.55),Vector3(174.473,27.854,-186.637)]:
-		# 발판 끝의 높이와 손잡이에서 몸통 반경만큼 안쪽의 통행을 따로 확인한다.
+	for tread: Vector3 in [Vector3(172.8925,28.7725,-186.5950),
+			Vector3(173.1550,28.5888,-186.5375),
+			Vector3(173.4425,28.4050,-186.4725),
+			Vector3(173.7900,28.2213,-186.3850),
+			Vector3(174.1150,28.0375,-186.3025),
+			Vector3(174.4075,27.8538,-186.2250)]:
+		# 부채꼴 발판의 중심에서 높이와 통행을 확인한다.
 		var pt := Vector2(tread.x,tread.z)
 		var level := walker.height_at(pt)
-		if not is_finite(level) or absf(level-tread.y)>.065 or walker.hill.blocked(Vector2(pt.x,-186.46),level):
+		if not is_finite(level) or absf(level-tread.y)>.065 or walker.hill.blocked(pt,level):
 			push_error("[town] 학교 화단 옆 디딤면 %s / %s" % [pt,level])
 			failed = true
 			return
 	# LN114의 굽이 안쪽에서 옛 기단이나 아래 길로 발이 빠지지 않는다.
-	for step: Vector3 in [Vector3(168.868,33.151,-190.726),Vector3(170.241,31.952,-189.839),
-			Vector3(171.013,30.954,-188.816),Vector3(171.328,29.755,-187.534),
-			Vector3(171.487,29.356,-187.082),Vector3(171.582,29.156,-186.848),Vector3(171.86,28.956,-186.54)]:
+	for step: Vector3 in [Vector3(168.8675,33.1505,-190.7262),
+			Vector3(170.2413,31.9522,-189.8394),
+			Vector3(171.0408,30.9535,-188.8158),
+			Vector3(171.7025,29.7552,-187.5337),
+			Vector3(171.9338,29.3557,-187.0825),
+			Vector3(172.0512,29.1560,-186.8475),
+			Vector3(172.34,28.956,-186.54)]:
 		var level := walker.height_at(Vector2(step.x,step.z))
 		if not is_finite(level) or absf(level-step.y)>.065:
 			push_error("[town] 학교 굽은 계단 발 높이 %s / %s" % [step,level])
@@ -1260,7 +1267,7 @@ func check_roof_lane() -> void:
 		 [155.69,167.54],[157.87,169.60],[160.05,171.66],[162.13,173.82],[167.61,180.63]]
 	lower.reverse()
 	var road: Array = [[164.25,190.22],[166,191],[167.85,191.74],[168.18,191.01],
-		[169.48,190.395],[170.35,189.76],[170.99,188.92],[171.23,187.91],[171.54,186.96],[171.85,186.55],[172.23,186.61],[174.42,186.22],[175.58,186.12],[175.43,182.65],
+		[169.48,190.395],[170.35,189.76],[170.99,188.92],[171.53,187.91],[171.99,186.96],[172.33,186.55],[172.71,186.61],[174.42,186.22],[175.58,186.12],[175.43,182.65],
 		[172.35,182.66],[170.65,182.42]]
 	var loop := upper + road + lower + [upper[0]]
 	var path := PackedVector3Array()
