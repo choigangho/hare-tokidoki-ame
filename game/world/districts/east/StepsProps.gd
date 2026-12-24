@@ -21,6 +21,7 @@ func build(height: Callable) -> void:
 	road_side()
 	poles()
 	cycles()
+	pines()
 	gear.finish()
 
 func ground(x: float,z: float,fallback: float) -> Vector3:
@@ -106,6 +107,16 @@ func poles() -> void:
 	var way := last[0].direction_to(last[1])
 	var out := way.cross(Vector3.UP).normalized()
 	gear.put("cable_joint",Transform3D(Basis(way,out.cross(way),out),last[0].lerp(last[1],t)-Vector3.UP*4.*.22*t*(1.-t)))
+
+# 돌계단 위 대지에서 층층이 다듬은 소나무. 끝의 두 그루는 계단 왼쪽 길가 석축 위에 있다. 대지는 갓돌보다 2 m쯤 낮아 길에서는 구름 같은 잎과 줄기 윗부분만 보인다.
+const PINES := [["",Vector3(236.6,15.95,-139.7),.5,1.28],["_low",Vector3(234.6,15.3,-137.1),2.3,1.52],["",Vector3(238.0,15.6,-136.95),4.4,1.3],["",Vector3(239.0,15.6,-141.9),3.5,1.22],["_low",Vector3(231.4,14.6,-137.5),1.2,1.45],
+	["",Vector3(230.55,14.05,-131.55),2.9,.86],["_low",Vector3(228.6,14.15,-131.75),.3,.95]]
+
+func pines() -> void:
+	for item: Array in PINES:
+		var size: float = item[3]
+		gear.put("school_garden_pine"+item[0],Transform3D(Basis(Vector3.UP,item[2]).scaled(Vector3(size,size*1.07,size)),item[1]))
+		feet.append(item[1])
 
 # 갈색 집 기단 앞과 석축 모서리에 줄지어 세운 자전거
 func cycles() -> void:
