@@ -1,5 +1,6 @@
 class_name HareVoices extends Node3D
 ## 동물 소리. 파일은 tools/audio/make_animals.py가 만들고, 여기서는 어디서 얼마나 크게 낼지 정한다.
+## 날씨 소리(weather/Sound.gd)와 같은 통로로 보내 방 안에서 막히고 자리에 맞게 울린다.
 ## 매미는 실제 녹나무에서 울다가 사람이 나무 밑에 오면 뚝 그치고, 떠나면 다시 운다.
 const Walk := preload("res://player/Walk.gd")
 const FOLDER := "res://assets/audio/animals/"
@@ -33,6 +34,7 @@ func build(town_walker: Walk,camphors: PackedVector3Array) -> void:
 		clips[kind] = bank
 	for i in POOL:
 		var ear := AudioStreamPlayer3D.new()
+		ear.bus = &"Weather"
 		ear.attenuation_filter_db = -10.
 		ear.attenuation_filter_cutoff_hz = 9000.
 		add_child(ear)
@@ -81,6 +83,7 @@ func purr(cat: Node3D,want: bool,delta: float) -> void:
 		if not want:
 			return
 		var ear := AudioStreamPlayer3D.new()
+		ear.bus = &"Weather"
 		ear.stream = endless("purr")
 		ear.unit_size = .8
 		ear.max_distance = 6.
@@ -109,6 +112,7 @@ func roost(camphors: PackedVector3Array) -> void:
 			continue
 		var i := trees.size()
 		var ear := AudioStreamPlayer3D.new()
+		ear.bus = &"Weather"
 		ear.stream = endless("cicada_%d"%(i%3))
 		ear.position = tree+Vector3.UP*4.5
 		ear.unit_size = 9.

@@ -199,6 +199,7 @@ func gym_wall() -> void:
 		gear.put("school_yard_conduit",front*Transform3D(Basis.IDENTITY,Vector3(1.0+i*1.95,21.55,.14)))
 	gear.put("school_conduit_end",front*Transform3D(Basis.IDENTITY,Vector3(7.84,21.55,.16)))
 	gear.put("school_gym_spout",front*Transform3D(Basis.IDENTITY,Vector3(-.06,18.05,.17)))
+	HareWeatherSound.spout(self,front*Vector3(-.06,18.15,.27))
 	var hook := front*Transform3D(Basis.IDENTITY,Vector3(.24,22.55,.15))
 	gear.put("school_insulator",hook)
 	marks.put("rust",hook*Vector3(0,-.12,0),front.basis.z,Vector2(.16,.6),.8)
@@ -211,6 +212,7 @@ func door() -> void:
 	var front := facade(Pass.DOOR_AT,Pass.DOOR_X)
 	gear.put("school_door_wiring",front*Transform3D(Basis.IDENTITY,Vector3(1.40,21.18,.20)))
 	gear.put("school_kink_spout",front*Transform3D(Basis.IDENTITY,Vector3(1.80,17.62,.06)))
+	HareWeatherSound.spout(self,front*Vector3(1.80,17.72,.16))
 	gear.pipe([front*Vector3(1.80,21.80,.15),front*Vector3(1.80,26.25,.15)],.05,"7f8795",true,16)
 
 # 계단 아래 체육관 북쪽 벽 밑의 실외기와 흰 배관(N102 h135)
