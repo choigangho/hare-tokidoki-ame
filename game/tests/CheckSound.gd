@@ -98,12 +98,24 @@ func levels() -> void:
 	var open := HareWeatherSound.mix(3.,3.,.6,1.,1.,OPEN)
 	var under := HareWeatherSound.mix(3.,3.,.6,1.,1.,ROOFED)
 	require(under.rain_heavy<open.rain_heavy-3. and under.roof>open.roof+10.,"지붕 밑 빗소리")
+	# 지붕의 재질마다 제 소리만 난다. 옆 지붕은 작게 들린다.
+	for i in 3:
+		var skin := [0.,0.,0.]
+		skin[i] = 1.
+		var roofed := HareWeatherSound.mix(2.,2.,.6,1.,1.,ROOFED.merged({"over":skin}))
+		var beside := HareWeatherSound.mix(2.,2.,.6,1.,1.,OPEN.merged({"by":skin}))
+		for j in 3:
+			var name: String = HareWeatherSound.DRUMS[j]
+			require(roofed[name]>-20. if i==j else roofed[name]<=HareWeatherSound.SILENT,"지붕의 재질 "+name)
+			require(i!=j or (beside[name]>-32. and beside[name]<roofed[name]-6.),"옆 지붕의 소리 "+name)
+	var shaded := HareWeatherSound.mix(2.,2.,.6,1.,1.,OPEN.merged({"leaf":1.}))
+	require(open.canopy<=HareWeatherSound.SILENT and shaded.canopy>-10. and shaded.rain_heavy<open.rain_heavy-3.,"나무 밑의 빗소리")
 	var dripping := HareWeatherSound.mix(2.,2.,0.,0.,.62,ROOFED)
 	var dry := HareWeatherSound.mix(2.,2.,0.,0.,0.,ROOFED)
 	require(dripping.drops>-20. and dry.drops<=HareWeatherSound.SILENT,"비 갠 뒤 처마 물방울")
 	for key: String in HareWeatherSound.ROOMS:
 		var room := HareWeatherSound.mix(3.,3.,.6,1.,1.,OPEN,HareWeatherSound.ROOMS[key])
-		require(room.rain_heavy<open.rain_heavy-10. and room.gale<open.gale-10. and room.roof>-50.,"실내가 막히지 않음 "+key)
+		require(room.rain_heavy<open.rain_heavy-10. and room.gale<open.gale-10. and maxf(room.roof,maxf(room.tile,room.tin))>-50.,"실내가 막히지 않음 "+key)
 	for key: String in HareRooms.PLACES:
 		require(HareWeatherSound.ROOMS.has(key) and HareWeatherSound.ECHOES.has(key),"방의 소리 값 누락 "+key)
 
@@ -124,6 +136,20 @@ func places() -> void:
 	var lee := sound.survey(Vector3(1.6,8,0),Vector2(0,1))
 	var bare := sound.survey(Vector3(1.6,8,0),Vector2(0,-1))
 	require(lee.shade>.5 and bare.shade<.1,"담 뒤의 바람 "+str(lee)+str(bare))
+	# 재질: 서쪽 지붕은 기와, 북쪽 담은 양철
+	var skins := Image.create(256,256,false,Image.FORMAT_RGH)
+	skins.fill(Color(0,4,0))
+	skins.fill_rect(Rect2i(88,120,36,16),Color(0,2,0))
+	skins.fill_rect(Rect2i(75,100,106,4),Color(0,3,0))
+	sound.skins = skins
+	var clay := sound.survey(Vector3(-5,8,0),Vector2(1,0))
+	var metal := sound.survey(Vector3(1.6,8,-4),Vector2(1,0))
+	require(clay.over[1]>.9 and clay.over[2]==0.,"기와 지붕을 모름 "+str(clay))
+	require(metal.by[2]>.05 and metal.over[2]==0.,"옆의 양철을 모름 "+str(metal))
+	sound.skins = null
+	sound.crowns = PackedVector4Array([Vector4(20,4,20,6)])
+	require(sound.survey(Vector3(21,8,20),Vector2(1,0)).leaf>.9 and sound.survey(Vector3(20,8,27),Vector2(1,0)).leaf==0.,"나무 밑을 모름")
+	sound.crowns.clear()
 	# 울림: 트인 곳은 없고, 양쪽 담 사이는 짧게, 넓은 지붕 밑은 길게
 	map.fill_rect(Rect2i(300,300,24,150),Color(16.+12.,0,0))
 	map.fill_rect(Rect2i(348,300,24,150),Color(16.+12.,0,0))

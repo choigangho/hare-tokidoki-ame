@@ -11,4 +11,7 @@
 | rain_light | 약한 비 | soft rain and gutter.WAV | barkenov | https://freesound.org/people/barkenov/sounds/640652/ | CC0 1.0 |
 | rain_heavy | 퍼붓는 비 | Rain (Heavy)_From open window.wav | KaleidacousticsAudio | https://freesound.org/people/KaleidacousticsAudio/sounds/630424/ | CC0 1.0 |
 | roof | 지붕을 두드리는 비 | Looping Rain On Skylight Foley Texture | deadrobotmusic | https://freesound.org/people/deadrobotmusic/sounds/663947/ | CC0 1.0 |
+| tin | 양철 지붕을 두드리는 비 | Over 2 hours of rainfall on a tin roof.mp3 | Simon Spiers | https://freesound.org/people/Simon%20Spiers/sounds/577507/ | CC0 1.0 |
+| tile | 기와를 두드리는 비(플라스틱 지붕 녹음에서 높은 소리를 깎아 만듦) | Rain on roof 0001.wav | frenkfurth | https://freesound.org/people/frenkfurth/sounds/650428/ | CC0 1.0 |
+| canopy | 나뭇잎에 듣는 비 | rain in the forest atmo field recording | Garuda1982 | https://freesound.org/people/Garuda1982/sounds/536843/ | CC0 1.0 |
 | drops | 처마에서 듣는 물방울 | soft rain drops.wav | bruno.auzet | https://freesound.org/people/bruno.auzet/sounds/664162/ | CC0 1.0 |

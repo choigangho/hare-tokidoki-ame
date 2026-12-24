@@ -2,18 +2,20 @@ class_name HareWeatherSound extends Node3D
 ## 바람과 비의 소리. 세기는 날씨(Weather.gd)에서 읽고, 듣는 자리(트인 곳, 담 뒤, 지붕 밑, 방 안)에 따라 섞는다.
 ## 파일은 tools/audio/make_weather.py가 만든다. 녹음의 돌풍은 펴 두었으므로 세고 약해지는 흐름은 모두 여기서 낸다.
 const FOLDER := "res://assets/audio/weather/"
-const BEDS := ["gale","rumble","leaves","whistle","wire","rain_light","rain_heavy","roof","drops"]
+const BEDS := ["gale","rumble","leaves","whistle","wire","rain_light","rain_heavy","canopy","roof","tile","tin","drops"]
+# 지붕의 재질마다 두드리는 소리(Cover.gd의 번호 순서). 콘크리트와 그 밖의 지붕은 유리 지붕 소리를 작게 쓴다.
+const DRUMS := ["roof","tile","tin"]
 const SILENT := -60.
-## 방마다 바깥 소리가 막히는 높이(Hz), 바깥 소리의 크기, 지붕 두드리는 소리의 크기, 틈바람의 크기(dB)
+## 방마다 바깥 소리가 막히는 높이(Hz), 바깥 소리의 크기, 지붕 두드리는 소리의 크기, 틈바람의 크기(dB), 지붕의 소리
 const ROOMS := {
-	"kiriya":[900.,-13.,-24.,-14.],     # 1층 가게, 유리문
-	"science":[1100.,-13.,-17.,-9.],    # 4층, 창이 많다
-	"stairs":[700.,-15.,-22.,-6.],      # 콘크리트 계단실, 방화문 틈
-	"gym":[600.,-16.,-7.,-12.],         # 넓은 철판 지붕
-	"boiler":[420.,-20.,-20.,-13.],     # 뒤채 아래층
-	"backstairs":[420.,-20.,-26.,-8.],  # 땅에 묻힌 계단
+	"kiriya":[900.,-13.,-24.,-14.,"tile"],     # 1층 가게, 유리문
+	"science":[1100.,-13.,-17.,-9.,"roof"],    # 4층, 창이 많다
+	"stairs":[700.,-15.,-22.,-6.,"roof"],      # 콘크리트 계단실, 방화문 틈
+	"gym":[600.,-16.,-7.,-12.,"tin"],         # 넓은 철판 지붕
+	"boiler":[420.,-20.,-20.,-13.,"tin"],     # 뒤채 아래층
+	"backstairs":[420.,-20.,-26.,-8.,"roof"],  # 땅에 묻힌 계단
 }
-const ROOM := [800.,-15.,-18.,-12.]
+const ROOM := [800.,-15.,-18.,-12.,"roof"]
 ## 방마다의 울림: 방의 크기 0~1, 고음이 먹는 정도 0~1, 울림의 몫 0~1
 const ECHOES := {
 	"kiriya":[.16,.75,.07],      # 나무와 천이 많은 작은 가게
@@ -38,11 +40,14 @@ var trees: Array[AudioStreamPlayer3D] = []
 var roots := PackedVector3Array()
 var asked := false
 var roofs: Image
+## 지붕의 재질(Cover.gd). 없으면 모두 유리 지붕으로 친다.
+var skins: Image
+var crowns := PackedVector4Array()
 var area := Vector4.ZERO
 var bus := ""
 var wait := 0.
 # 듣는 자리. 0.2초마다 다시 살피고 소리는 매 프레임 부드럽게 따라간다.
-var place := {"cover":0.,"eaves":0.,"shade":0.,"hall":0.,"ring":0.}
+var place := {"cover":0.,"eaves":0.,"shade":0.,"hall":0.,"ring":0.,"leaf":0.,"over":[0.,0.,0.],"by":[0.,0.,0.]}
 var ring := [.2,.5,0.]
 var rain := 0.
 var cutoff := OPEN_AIR
@@ -55,7 +60,7 @@ func build(target: Node3D) -> void:
 		bed.stream = clip(file)
 		bed.volume_db = SILENT
 		# 지붕 두드리는 소리는 건물을 타고 바로 들리므로 막지 않고 울리기만 한다.
-		bed.bus = &"Place" if file=="roof" else StringName(bus)
+		bed.bus = &"Place" if file in DRUMS else StringName(bus)
 		add_child(bed)
 		beds[file] = bed
 		shares[file] = 0.
@@ -114,18 +119,48 @@ func top(p: Vector2) -> float:
 	var at := Vector2i(((p-Vector2(area.x,area.y))*area.z*roofs.get_width()).floor())
 	return roofs.get_pixelv(at).r-16. if Rect2i(Vector2i.ZERO,roofs.get_size()).has_point(at) else -INF
 
+## 지붕 소리마다의 크기 셋(유리, 기와, 양철)에 한 자리의 몫을 더한다.
+func drum(p: Vector2,share: float,into: Array) -> void:
+	var skin := 1
+	if skins:
+		var at := Vector2i(((p-Vector2(area.x,area.y))*area.z*skins.get_width()).floor())
+		skin = roundi(skins.get_pixelv(at).g)
+	if skin in [1,2,3]:
+		into[skin-1] += share
+	else:
+		into[0] += share*.35
+
+## 큰 나무의 가지 밑에 든 몫
+func shelter(ear: Vector3) -> float:
+	var most := 0.
+	for crown in crowns:
+		if absf(crown.x-ear.x)<crown.w and absf(crown.z-ear.z)<crown.w and ear.y>crown.y-1. and ear.y<crown.y+9.:
+			most = maxf(most,1.-smoothstep(.55,1.,Vector2(crown.x-ear.x,crown.z-ear.z).length()/crown.w))
+	return most
+
 ## 머리 위가 덮인 몫, 가까운 처마, 바람을 막는 담과 집을 지붕 높이 지도에서 잰다.
 func survey(ear: Vector3,heading: Vector2) -> Dictionary:
 	var flat := Vector2(ear.x,ear.z)
-	var cover := 1. if top(flat)>ear.y+.3 else 0.
+	var over := [0.,0.,0.]
+	var by := [0.,0.,0.]
+	var cover := 0.
+	if top(flat)>ear.y+.3:
+		cover = 1.
+		drum(flat,1./9.,over)
 	var near := 0.
 	var hall := 0.
 	var walls := 0.
 	for i in 8:
 		var way := Vector2.from_angle(TAU*i/8.)
-		cover += 1. if top(flat+way*.7)>ear.y+.3 else 0.
-		near += 1. if top(flat+way*2.2)>ear.y+.3 else 0.
-		hall += 1. if top(flat+way*4.)>ear.y+.3 else 0.
+		if top(flat+way*.7)>ear.y+.3:
+			cover += 1.
+			drum(flat+way*.7,1./9.,over)
+		if top(flat+way*2.2)>ear.y+.3:
+			near += 1.
+			drum(flat+way*2.2,1./16.,by)
+		if top(flat+way*4.)>ear.y+.3:
+			hall += 1.
+			drum(flat+way*4.,1./16.,by)
 		# 소리를 되돌려 줄 만큼 높고 가까운 벽
 		for reach: float in [1.4,2.2,3.2,4.5,6.]:
 			if top(flat+way*reach)>ear.y+1.2:
@@ -144,7 +179,8 @@ func survey(ear: Vector3,heading: Vector2) -> Dictionary:
 		if not under:
 			steep = maxf(steep,rise/far)
 	return {"cover":cover/9.,"eaves":smoothstep(0.,3.,near),"shade":smoothstep(.12,1.1,steep),
-		"hall":cover/9.*smoothstep(.55,1.,hall/8.),"ring":smoothstep(.25,.7,walls/8.)}
+		"hall":cover/9.*smoothstep(.55,1.,hall/8.),"ring":smoothstep(.25,.7,walls/8.),
+		"leaf":shelter(ear)*(1.-cover/9.),"over":over,"by":by}
 
 ## 자리의 울림(방의 크기, 고음이 먹는 정도, 울림의 몫). 트인 곳은 0, 벽이 가까운 골목은 짧게, 지붕이 넓게 덮인 상점가는 길게 울린다.
 static func echo(spot: Dictionary,room := "") -> Array:
@@ -180,11 +216,22 @@ static func mix(speed: float,mean: float,pour: float,fall: float,wet: float,spot
 	# 돌풍이 빗줄기를 몰아치면 빗소리도 함께 일렁인다.
 	var sway := clampf(lerpf(6.,11.,storm)*log10(maxf(speed,.2)/maxf(mean,.2)),-2.5-1.5*storm,2.5+2.*storm)*smoothstep(2.,7.,mean)
 	var rained := linear_to_db(maxf(fall,.0001))+sway+out-6.*(0. if inside else covered)
+	# 가지 밑에서는 빗줄기가 잎에 걸려 굵은 방울로 떨어진다.
+	var leaf: float = 0. if inside else spot.get("leaf",0.)
+	db.canopy = SILENT if leaf<.01 else rained-1.+linear_to_db(leaf)-lerpf(7.,0.,pow(pour,.6))
+	rained -= 5.*leaf
 	db.rain_light = rained-3.-lerpf(9.,0.,smoothstep(0.,.3,pour))-5.*smoothstep(.5,1.,pour)
 	db.rain_heavy = rained-4.+linear_to_db(maxf(pow(pour,1.2),.0001))
-	var drum: float = room[2] if inside else -10.+linear_to_db(maxf(covered,.0001))
 	# 바람에 실린 비는 지붕을 훨씬 세게, 몰아치듯 두드린다.
-	db.roof = linear_to_db(maxf(fall,.0001))+drum-lerpf(15.,0.,pow(pour,.7))+storm*(6.+sway*(.5 if inside else 1.))
+	var beat := linear_to_db(maxf(fall,.0001))-lerpf(15.,0.,pow(pour,.7))+storm*(6.+sway*(.5 if inside else 1.))
+	var over: Array = spot.get("over",[covered,0.,0.])
+	var by: Array = spot.get("by",[0.,0.,0.])
+	for i in DRUMS.size():
+		# 머리 위가 아니라도 가까운 지붕이 우는 소리는 작게 들린다.
+		var loud: float = -10.+linear_to_db(maxf(over[i]+.35*by[i]*(1.-covered),.0001))
+		if inside:
+			loud = room[2] if room[4]==DRUMS[i] else SILENT
+		db[DRUMS[i]] = beat+loud
 	# 비가 그쳐도 처마는 마를 때까지 듣는다. 퍼부을 때는 빗소리에 묻힌다.
 	var drip := smoothstep(.1,.6,wet)*maxf(spot.eaves,covered)*(1.-.9*pour*fall)
 	db.drops = SILENT if inside else linear_to_db(maxf(drip,.0001))-5.
@@ -201,6 +248,7 @@ func _process(delta: float) -> void:
 		var village := town.get_node_or_null("Districts")
 		if village:
 			roots = village.camphors
+			crowns = village.crowns
 	var sky: HareWeather = town.weather
 	var ear: Vector3 = town.camera.global_position
 	var room := []

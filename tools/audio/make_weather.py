@@ -3,6 +3,7 @@
 바람 녹음에는 그날의 돌풍이 함께 담겨 있다. 게임의 돌풍은 Weather.gd가 정하므로, 녹음의 크기 변화를 눌러 고르게 편 뒤 쓴다.
 """
 import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -24,6 +25,12 @@ TAKES = (
     ('rain_light','weather/640652_soft-hq.mp3',.5,59.,'highpass=f=120',.5,-30.,0.25),
     ('rain_heavy','rain/630424_heavy-hq.mp3',5.,36.,'highpass=f=60',0.,-24.,0.8),
     ('roof','rain/663947_skylight-hq.mp3',.3,20.,'highpass=f=70',.5,-24.,0.8),
+    # 양철 지붕 밑. 얇은 판이 밝게 울린다.
+    ('tin','weather/577507_tin-hq.mp3',1.,42.,'highpass=f=180',.6,-24.,.8),
+    # 기와 녹음을 찾지 못해 플라스틱 지붕의 또렷한 알갱이에서 높은 소리를 깎아 흙처럼 둔하게 만들었다.
+    ('tile','weather/650428_plastic-hq.mp3',1.,48.,'highpass=f=110,lowpass=f=2300,equalizer=f=700:t=q:w=1:g=4',.9,-25.,.6),
+    # 잎에 듣는 비
+    ('canopy','weather/536843_forest-hq.mp3',1.,52.,'highpass=f=260',.9,-26.,.5),
     ('drops','weather/664162_drops-hq.mp3',.5,44.,'highpass=f=250',0.,-38.,0.12),
 )
 
@@ -55,5 +62,7 @@ def make(name, source, start, length, sieve, share, loud, most):
 
 
 if __name__=='__main__':
+    # 이름을 적으면 그것만 만든다.
     for take in TAKES:
-        make(*take)
+        if len(sys.argv)<2 or take[0] in sys.argv[1:]:
+            make(*take)

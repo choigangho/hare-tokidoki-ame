@@ -7,6 +7,9 @@ var materials: Dictionary = {}
 var pots := PackedVector3Array()
 # 매미가 우는 녹나무 밑동
 var camphors := PackedVector3Array()
+# 잎에 비가 듣는 큰 나무의 밑동과 가지가 뻗은 반지름(m)
+var crowns := PackedVector4Array()
+const REACH := {"kusu":7.,"sakura":5.5,"kaki":2.4,"bamboo":1.6}
 var contact_texture: Texture2D
 var contact_map: Vector4
 var signed_margin := false
@@ -345,6 +348,8 @@ func plant_groups(trees: Array) -> void:
 		# 역 남쪽 흙길에 처진 벚꽃 가지 아래로 눈높이만큼 여유를 둔다.
 		if species=="sakura" and p.distance_squared_to(Vector3(126.022,4.06,5.586))<.01:
 			extent *= Vector3(.9,1.40,.9)
+		if REACH.has(species):
+			crowns.append(Vector4(p.x,p.y,p.z,REACH[species]*extent.x))
 		# 전망 마루 아래의 두 녹나무. 높은 쪽 나무는 오른편에 남겨 항구를 감싼다.
 		if species=="kusu":
 			if p.distance_squared_to(Vector3(106.383,55.774,-164.665))<.01:
