@@ -737,11 +737,11 @@ import street_back  # noqa: E402,F401  타일 길 옆 골목
 import street_pass  # noqa: E402,F401  학교 뒤 타일 계단
 import street_garden  # noqa: E402,F401  학교 쪽 네 구간을 다시 다듬으며 더한 것
 import street_east  # noqa: E402,F401  본통 동쪽 절반
+import street_avenue  # noqa: E402,F401  참배길 건널목 앞 큰길
+import street_cars  # noqa: E402,F401  세워 둔 차
 import street_rear  # noqa: E402,F401  상점가 남쪽 뒷골목 어귀
 import street_rear_wall  # noqa: E402,F401  같은 골목 벽의 관과 계량기
 import street_rear_shop  # noqa: E402,F401  같은 골목의 차양과 칠판, 자전거
-import street_avenue  # noqa: E402,F401  참배길 건널목 앞 큰길
-import street_cars  # noqa: E402,F401  세워 둔 차
 
 
 def main():

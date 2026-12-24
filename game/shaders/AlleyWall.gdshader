@@ -91,18 +91,19 @@ void fragment() {
 		vec2 edge = (.5-abs(fract(cell)-.5))*SIZE;
 		float id = hash(floor(cell));
 		float chip = .0016*mid;
-		float joint = max(1.-smoothstep(.0018,.0040+px.x,edge.x+chip),1.-smoothstep(.0018,.0040+px.y,edge.y+chip));
+		float joint = max(1.-smoothstep(.0010,.0026+px.x,edge.x+chip),1.-smoothstep(.0010,.0026+px.y,edge.y+chip));
 		float near = clamp(1.5-max(px.x,px.y)*10.,0.,1.);
-		joint *= near;
+		// 화소보다 가는 이음은 그만큼 옅게 그린다.
+		joint *= near*clamp(.0042/max(px.x,px.y),.22,1.);
 		float speck = hash(floor(q/.006))*clamp(1.6-max(px.x,px.y)/.006,0.,1.);
-		col *= .90+.17*(id-.5)+.13*speck+.11*fine+.17*broad+.07*mid;
+		col *= .90+.25*(id-.5)+.13*speck+.13*fine+.17*broad+.10*mid;
 		// 돌마다 다른 푸른 기와 누른 기
-		col *= mix(vec3(1.03,1.,.95),vec3(.95,.99,1.05),hash(floor(cell)+7.));
+		col *= mix(vec3(1.06,1.,.91),vec3(.92,.99,1.08),hash(floor(cell)+7.));
 		// 이음에 낀 흙과 이끼
-		vec3 dirt = mix(vec3(.030,.030,.026),vec3(.050,.060,.022),smoothstep(-.1,.7,broad));
-		col = mix(col,dirt,joint*.62);
+		vec3 dirt = mix(vec3(.052,.050,.044),vec3(.060,.068,.030),smoothstep(-.1,.7,broad));
+		col = mix(col,dirt,joint*.70);
 		float rim = (1.-smoothstep(.0,.030,min(edge.x,edge.y)))*near;
-		col *= 1.-.16*rim*(1.+mid);
+		col *= 1.-.09*rim*(1.+mid);
 		// 모서리가 살짝 닳아 둥글다.
 		vec2 side = sign(fract(cell)-.5);
 		lean = side*(1.-smoothstep(vec2(.002),vec2(.013),edge))*vec2(.30,-.30)*near;
