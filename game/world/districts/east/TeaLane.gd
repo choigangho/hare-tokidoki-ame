@@ -70,6 +70,7 @@ uniform float gloss = .55;
 uniform float metal = 0.;
 uniform float nails = 1.;
 uniform float soot = .35;
+uniform float rusty = 1.;
 varying vec3 tone;
 float hash(vec2 c) { return fract(sin(dot(c,vec2(127.1,311.7)))*43758.5453); }
 float noise(vec2 c) {
@@ -123,6 +124,7 @@ void fragment() {
 		rust = max(rust,max(smoothstep(.18,.55,run)*(.55+.45*luck),halo*.95)*nails*sharp*shown);
 		dark = max(dark,(1.-smoothstep(.005,.0075,length(vec2(dx,dy))))*sharp*shown*nails);
 	}
+	rust *= rusty;
 	// 칠은 볕에 바래고 골에 때가 앉았다.
 	vec3 coat = paint*(.90+.16*broad+.10*(grit-.5));
 	coat = mix(coat,coat*vec3(.66,.61,.53),soot*smoothstep(.42,.80,mid*.6+thin*.4)*(.6-.4*wave));
@@ -391,6 +393,7 @@ func lane_blocks() -> void:
 		back.append((LANE_EDGE[i] as Vector2)+edge_out(LANE_EDGE,i)*-.12)
 	strip_sheet(back,back.map(func(_p: Vector2) -> float: return LOT_Y-.1),back.map(func(_p: Vector2) -> float: return TOP),1.,0.,gen("p_block_cmu",2.0,true,"b4b3aa"),"TeaLaneBack")
 	smeared_cap(LANE_EDGE,TOP)
+	wall_end()
 	rock_step()
 	curl_fence(LANE_EDGE,TOP+.05)
 
@@ -537,6 +540,11 @@ func smeared_cap(line: Array,top: float) -> void:
 	add_child(node)
 
 # 담 밑에서 골목으로 튀어나온 바위 턱(N077·N073)
+# 골목 담의 서쪽 끝과 신사 옆 계단참 사이를 시멘트로 막는다. 비우면 공터 땅 밑이 들여다보인다.
+func wall_end() -> void:
+	prism([Vector2(299.62,188.82),Vector2(299.92,188.64),Vector2(300.06,188.92),Vector2(299.78,189.10)],19.2,20.73,"s#a5a195")
+	prism([Vector2(299.70,188.88),Vector2(299.95,188.96),Vector2(299.41,190.51),Vector2(299.17,190.43)],19.2,LOT_Y+.03,"s#a5a195")
+
 func rock_step() -> void:
 	const EDGE := [Vector2(303.55,189.78),Vector2(303.72,189.42),Vector2(304.55,189.36),Vector2(305.35,189.55),Vector2(305.55,189.95)]
 	var face := CarvedWall.new(EDGE,EDGE.map(func(_p: Vector2) -> float: return 19.1),[19.94,19.90,19.98,19.86,19.84],-1.,.07,812,.12)

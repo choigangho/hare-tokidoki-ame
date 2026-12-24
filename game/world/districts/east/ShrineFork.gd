@@ -331,12 +331,17 @@ func seams() -> void:
 
 # --- 난간 아래의 기와지붕 ---------------------------------------------------
 
-## 옛집 현관길이 떠 있던 자리. 난간 턱 밑에서 신사 담 뒤까지 풀 비탈로 잇는다.
+## 옛집 현관길이 떠 있던 자리. 난간 턱 밑에서 신사 뒷길 석축(ShrineBack.gd terrace_stones) 윗면까지 풀 비탈로 채운다.
 func lower_bank() -> void:
-	var high := [Vector3(286.6,34.2,-265.2),Vector3(288.4,33.35,-264.35),Vector3(289.85,33.0,-263.75),Vector3(291.5,32.1,-262.85),Vector3(293.2,31.5,-261.95)]
-	var low := [Vector3(286.7,30.8,-262.2),Vector3(288.2,30.0,-260.5),Vector3(289.7,29.0,-258.5),Vector3(291.4,28.7,-258.6),Vector3(293.4,28.8,-259.2)]
+	var high := [Vector3(286.6,34.2,-265.2),Vector3(288.4,33.35,-264.35),Vector3(289.85,33.0,-263.75),Vector3(291.5,32.1,-262.85),Vector3(293.2,31.5,-261.95),Vector3(295.02,31.40,-261.6)]
+	var low := [Vector3(286.7,30.8,-262.2),Vector3(288.2,30.0,-260.5),Vector3(289.85,32.13,-259.86),Vector3(291.65,31.95,-259.70),Vector3(293.55,31.88,-259.79),Vector3(295.02,31.43,-259.86)]
+	# 석축의 갓돌과 채운 흙
+	var crest := [Vector3(289.85,32.22,-259.90),Vector3(290.72,32.22,-259.69),Vector3(291.68,32.04,-259.74),Vector3(293.59,31.97,-259.83),Vector3(294.54,31.67,-259.87),Vector3(295.01,31.52,-259.90)]
+	for i in 5:
+		span(crest[i],crest[i+1],.17,.10,["s#7d7869","s#736e60"][i%2])
+	prism([Vector2(289.95,259.95),Vector2(294.9,259.95),Vector2(294.9,261.4),Vector2(289.95,261.4)],28.4,31.28,"s#8d8778")
 	var cells := []
-	for i in 4:
+	for i in 5:
 		for k in 3:
 			var cell := []
 			for q: Array in [[i,k],[i+1,k],[i+1,k+1],[i,k+1]]:
@@ -344,7 +349,7 @@ func lower_bank() -> void:
 				cell.append(p+Vector3.UP*([0.,.22,.12,0.][q[1]]+(.10*sin(q[0]*2.3) if q[1] in [1,2] else 0.)))
 			cells.append([cell,cell.map(func(p: Vector3) -> Vector2: return Vector2(p.x,p.z))])
 	sheet(cells,bright("p_soil_weedy",2.2,Color(.95,1.15,.75)),"ForkLowerBank")
-	for q: Array in [[Vector3(288.6,32.4,-262.8),Vector3(.8,.5,.6)],[Vector3(290.8,31.2,-261.2),Vector3(.9,.55,.65)],[Vector3(292.3,30.4,-260.2),Vector3(.7,.5,.6)]]:
+	for q: Array in [[Vector3(288.6,32.4,-262.8),Vector3(.8,.5,.6)],[Vector3(290.8,32.35,-261.4),Vector3(.9,.55,.65)],[Vector3(292.9,31.75,-260.7),Vector3(.7,.5,.6)]]:
 		bush(q[0],q[1],700,["5f8f38","75a545","4b7630","3b6128"])
 
 func roofs_below() -> void:

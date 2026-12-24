@@ -5,9 +5,6 @@ extends "res://world/districts/east/ShrineYard.gd"
 const EXIT_AT := Vector3(302.45,0,-219.0)
 const EXIT_AXIS := Vector3(.743,0,-.6693)
 const EXIT_TOP := 25.25
-const EXIT_LOW := 22.62
-const EXIT_STEPS := 16
-const EXIT_RUN := .34
 const WASH_AT := Vector3(290.65,0,-209.26)
 const WASH_AXIS := Vector3(.953,0,-.303)
 const DECK := 25.50
@@ -48,9 +45,10 @@ func build_east(village: Node3D,height: Callable) -> void:
 		slab_way(EAST_WAYS[i],.012*i)
 	var low := func(_p: Vector2) -> float: return 24.75
 	var top := func(_p: Vector2) -> float: return 25.32
-	mason.plaster_wall(EDGE_SOUTH,low,top,1.)
+	# 동쪽 골목을 따라가는 담은 GateStone.gd에 있다.
+	mason.plaster_wall(EDGE_SOUTH.slice(7),low,top,1.)
 	frame(EXIT_AT,EXIT_AXIS)
-	exit_stairs(mason)
+	exit_landing()
 	exit_gate()
 	close("YardExit_")
 	mason.close("EastWall_")
@@ -61,7 +59,6 @@ func build_east(village: Node3D,height: Callable) -> void:
 	wall = Transform3D.IDENTITY
 	stump_shelter()
 	ground_flowers()
-	edge_weeds()
 	var shapes := {}
 	for tint: String in cards:
 		shapes[tint] = "leaf" if tint in BED_LEAVES else "flower"
@@ -79,33 +76,11 @@ func build_east(village: Node3D,height: Callable) -> void:
 
 # --- 동쪽 문 --------------------------------------------------------------
 
-func exit_stairs(mason: Node3D) -> void:
-	var rise := (EXIT_TOP-EXIT_LOW)/EXIT_STEPS
+func exit_landing() -> void:
 	for row in 2:
 		for k in 3:
 			b(-.62+.52*(row+.5),EXIT_TOP-.14,(k-1)*.59,.51,.30,.58,SLABS[(row*2+k)%4])
-	for k in range(1,EXIT_STEPS+1):
-		var y := EXIT_TOP-rise*k
-		var long := EXIT_RUN if k<EXIT_STEPS else EXIT_RUN+.12
-		var x := .45+(k-1)*EXIT_RUN+long*.5
-		var split := rng.randf_range(-.35,.35)
-		b(x,y-.40,(-.96+split)*.5,long+.03,.80,split+.96-.012,SLABS[k%4])
-		b(x,y-.40,(.96+split)*.5,long+.03,.80,.96-split-.012,SLABS[(k+2)%4])
-	var line := func(points: Array) -> Array: return points.map(func(p: Vector2) -> Vector2: return at(p.x,p.y))
-	# 양쪽 석축 위의 흙벽 담. 남쪽은 골목 모퉁이에서 꺾이고 북쪽은 GateLane.gd의 긴 석축으로 이어진다.
-	var base := func(_p: Vector2) -> float: return 22.5
-	var crest := func(_p: Vector2) -> float: return 25.32
-	mason.plaster_wall(line.call([Vector2(.30,-1.12),Vector2(1.7,-1.12),Vector2(3.1,-1.12),Vector2(4.5,-1.12),Vector2(5.9,-1.12)]),base,crest,1.)
-	mason.plaster_wall(line.call([Vector2(4.15,1.12),Vector2(2.9,1.12),Vector2(1.6,1.12),Vector2(.30,1.12)]),base,crest,1.)
-	# 담이 끝난 아래쪽은 골목과 맞닿는 낮은 턱
-	bar(Vector3(4.0,22.78,1.10),Vector3(6.05,22.28,1.08),.86,"s#7f7b71")
-	# 남쪽으로 치우친 쇠 손잡이
-	var end := .45+EXIT_STEPS*EXIT_RUN
-	for t: float in [0.,.34,.67,1.]:
-		var x := lerpf(.40,end-.1,t)
-		var y := lerpf(EXIT_TOP,EXIT_LOW+.1,t)
-		b(x,y+.42,.70,.05,.90,.05,"4f3a30")
-	bar(Vector3(.35,EXIT_TOP+.88,.70),Vector3(end-.05,EXIT_LOW+.98,.70),.055,"4f3a30")
+	# 닳은 돌계단과 양옆 석축, 손잡이는 GateStone.gd가 만든다.
 
 func exit_gate() -> void:
 	for side: float in [-1.,1.]:
@@ -295,27 +270,6 @@ func ground_flowers() -> void:
 	HareFlowers.stand(self,"aster",[Transform3D(Basis.IDENTITY,Vector3(290.35,level_of.call(Vector2(290.35,-219.95)),-219.95)),Transform3D(Basis(Vector3.UP,2.).scaled(Vector3.ONE*.8),Vector3(289.80,level_of.call(Vector2(289.80,-219.95)),-219.95))],0,60.,5.,14.)
 
 # 옛 신목의 그루터기를 덮은 함석지붕과 글 없는 나무 기둥
-# 석축 머리에 좁게 드러난 흙 띠를 늘어진 풀로 덮는다. 동쪽 골목에서 올려다보인다.
-func edge_weeds() -> void:
-	var pick := RandomNumberGenerator.new()
-	pick.seed = 219
-	for i in 7:
-		var a: Vector2 = EDGE_SOUTH[i]
-		var c: Vector2 = EDGE_SOUTH[i+1]
-		var way := (c-a).normalized()
-		var out := Vector3(-way.y,0,-way.x)
-		var s := .05
-		while s<a.distance_to(c):
-			var p := a+way*s
-			var foot := Vector3(p.x,24.80,-p.y)+out*pick.randf_range(.24,.32)
-			for k in pick.randi_range(2,7):
-				var lean := (out*pick.randf_range(.2,1.1)+Vector3(way.x,0,-way.y)*pick.randf_range(-.8,.8)+Vector3.UP*pick.randf_range(-.35,.9)).normalized()
-				var side := lean.cross(out+Vector3.UP*.4).normalized()
-				var long := pick.randf_range(.07,.24)
-				card(foot+lean*long*.45,Vector3(.016,long,.006),BED_LEAVES[k%3],Basis(side,lean,side.cross(lean)))
-			# 몇 포기씩 모여 나고 사이는 비운다.
-			s += pick.randf_range(.04,.12) if pick.randf()<.8 else pick.randf_range(.5,1.3)
-
 func stump_shelter() -> void:
 	var foot := Vector3(301.6,25.27,-213.3)
 	var turn := Basis(Vector3.UP,.6)

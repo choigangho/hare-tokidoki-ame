@@ -118,7 +118,8 @@ func shelter() -> void:
 	bicycles()
 
 func bicycles(places := [Vector3(4.98,.05,.69),Vector3(5.94,.05,.61),Vector3(7.96,.05,.72)],
-		angles := [.13,-.06,-.17],colors := ["703e35","56736d","c6b389"]) -> void:
+		angles := [.13,-.06,-.17],colors := ["703e35","56736d","c6b389"],
+		rises := PackedFloat32Array()) -> void:
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
 	var file := ProjectSettings.globalize_path("res://assets/props/SM_P_bicycle.glb").simplify_path()
@@ -135,6 +136,9 @@ func bicycles(places := [Vector3(4.98,.05,.69),Vector3(5.94,.05,.61),Vector3(7.9
 		bike.mesh = mesh
 		bike.position = places[i]
 		bike.rotation.y = PI/2+angles[i]
+		# 앞바퀴와 뒷바퀴의 지면 높이 차. 바구니와 페달도 같은 축으로 기울인다.
+		if i<rises.size():
+			bike.rotate_object_local(Vector3.BACK,atan2(rises[i],1.1))
 		for j in range(mesh.get_surface_count()):
 			if mesh.surface_get_material(j).resource_name=="P_bike_frame":
 				bike.set_surface_override_material(j,part_material(colors[i%colors.size()]))
