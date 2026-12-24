@@ -13,9 +13,9 @@ const OWN := {
 }
 const TILE := "d6d3ca"
 const CREAM := "cdc19d"
-const SIDING := "bfb09a"
+const SIDING := "d2bf9f"
 const BRONZE := "4d463f"
-const INNER := "3f3b34"
+const INNER := "2c2924"
 const DEEP := 6.2
 const RIB := .225
 const LETTER_GREEN := "3f9a4f"
@@ -205,17 +205,20 @@ func posters(unit: int,x0: float,x1: float,y0: float,y1: float) -> void:
 
 func garage(w: float,lift: float) -> void:
 	# 안벽과 천장, 물 빠지게 살짝 거친 바닥
-	patch("skin_mortar",Vector3(0,-.1,-DEEP+.16),Vector3(w,0,0),Vector3(0,lift+.1,0),Color("2f2b26"),.4)
+	patch("skin_mortar",Vector3(0,-.1,-DEEP+.16),Vector3(w,0,0),Vector3(0,lift+.1,0),Color("1d1a17"),.4)
 	flat_top("skin_mortar",0,w,lift-.01,-DEEP,-.12,INNER,false)
-	flat_top("skin_floor",0,w,.06,-DEEP,.28,"817d73")
+	flat_top("skin_floor",0,w,.06,-1.3,.28,"817d73")
+	for i in 4:
+		flat_top("skin_floor",0,w,.06,-1.3-(DEEP-1.3)*(i+1)/4.,-1.3-(DEEP-1.3)*i/4.,Color("817d73").darkened(.18+.13*i).to_html(false))
 	sill(0,w+.30,.0,.58,.88)
+	solid("skin_floor",w+.31,-.13,.45,.10,.36,.90,"7d786c",.02)
 	for x: float in [1.45,2.9,5.9,7.4]:
 		solid("skin_mortar",x,lift-.10,-DEEP*.5-.1,.16,.18,DEEP-.4,"544f47",.01)
 	shade(0,w,lift,.8,.35)
 	for item: Array in [[.0,.20],[w-.14,w]]:
 		var inner: float = item[1] if item[0]<1. else item[0]
 		var out := 1. if item[0]<1. else -1.
-		patch("skin_mortar",Vector3(inner,-.1,-.1 if out>0. else -DEEP),Vector3(0,0,-DEEP+.1 if out>0. else DEEP-.1),Vector3(0,lift+.1,0),Color("4a463e"),.4)
+		patch("skin_mortar",Vector3(inner,-.1,-.1 if out>0. else -DEEP),Vector3(0,0,-DEEP+.1 if out>0. else DEEP-.1),Vector3(0,lift+.1,0),Color("37332d"),.4)
 	shades.clear()
 	# 앞 기둥. 왼쪽 기둥 모서리에는 붉은 쇠 앵글을 댔다.
 	ledge(0,w,lift,1.2,.6)
@@ -230,7 +233,7 @@ func garage(w: float,lift: float) -> void:
 		var count := 34
 		for i in count:
 			var z := -.34-(DEEP-.6)*(i+.5)/count
-			solid("wood",x,lift*.5,z,.022,lift-.05,(DEEP-.6)/count-.008,["54443a","4b3c33","5d4c40"][(i*5)%3],.003)
+			solid("wood",x,lift*.5,z,.022,lift-.05,(DEEP-.6)/count-.008,["3a2f28","332822","41352c"][(i*5)%3],.003)
 	# 문가: 흰 쇠기둥, 살을 댄 갈색 문, 옆의 흰 벽과 우편함
 	solid("steel",8.42,lift*.5,.0,.11,lift,.12,"cbc8be",.008)
 	solid("skin_paint",9.56,lift*.5-.02,-.09,.64,lift+.04,.20,"b9b4a6",.01)
@@ -253,16 +256,16 @@ func garage_odds(w: float,deep: float,lift: float) -> void:
 	# 두 칸의 천장 등과 전선관
 	for x: float in [2.2,7.0]:
 		for z: float in [-1.5,-4.2]:
-			odds.box(Vector3(x,lift-.115,z),Vector3(1.25,.05,.16),"d9d8cf")
-			odds.rod(Vector3(x-.58,lift-.155,z),Vector3(x+.58,lift-.155,z),.018,.018,"f4f2e6",8)
-		odds.rod(Vector3(x,lift-.10,-.4),Vector3(x,lift-.10,back),.014,.014,"a9a59a",6)
+			odds.box(Vector3(x,lift-.115,z),Vector3(1.25,.05,.16),"494946")
+			odds.rod(Vector3(x-.58,lift-.155,z),Vector3(x+.58,lift-.155,z),.018,.018,"52524e",8)
+		odds.rod(Vector3(x,lift-.10,-.4),Vector3(x,lift-.10,back),.014,.014,"393834",6)
 	# 뒷벽 선반: 상자, 공구함, 세워 둔 도면통
 	for item: Array in [[.35,1.05],[4.55,1.15],[8.45,1.20]]:
 		for k in 3:
-			odds.box(Vector3(item[0]+item[1]*.5,.35+k*.62,back+.21),Vector3(item[1],.03,.40),"8f9490")
+			odds.box(Vector3(item[0]+item[1]*.5,.35+k*.62,back+.21),Vector3(item[1],.03,.40),"303230")
 		for x: float in [.02,item[1]-.02]:
 			for z: float in [.03,.39]:
-				odds.box(Vector3(item[0]+x,.90,back+z),Vector3(.035,1.80,.035),"6f7471")
+				odds.box(Vector3(item[0]+x,.90,back+z),Vector3(.035,1.80,.035),"252726")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 91
 	for start: float in [.40,4.60,8.50]:
@@ -271,12 +274,12 @@ func garage_odds(w: float,deep: float,lift: float) -> void:
 			while x<start+.82:
 				var wide := rng.randf_range(.18,.34)
 				var high := rng.randf_range(.16,.38)
-				var tint: String = ["b08a5a","a67f50","c9c3b2","4f6f86","8a4a3a","5f6b52"][rng.randi()%6]
+				var tint: String = ["3b2e1e","382b1b","44423c","1a252d","2e1913","20241b"][rng.randi()%6]
 				odds.box(Vector3(x+wide*.5,.37+k*.62+high*.5,back+.20),Vector3(wide,high,.30),tint)
-				odds.box(Vector3(x+wide*.5,.37+k*.62+high*.55,back+.353),Vector3(wide*.45,high*.28,.004),"e4dfd0")
+				odds.box(Vector3(x+wide*.5,.37+k*.62+high*.55,back+.353),Vector3(wide*.45,high*.28,.004),"4d4b46")
 				x += wide+rng.randf_range(.02,.07)
 	for i in 5:
-		odds.rod(Vector3(5.85+i*.10,.06,back+.22),Vector3(5.82+i*.11,1.0+.12*(i%3),back+.06),.038,.038,["d8d2c0","3f4a52","c9bfa4","8a3b2e","d8d2c0"][i],10)
+		odds.rod(Vector3(5.85+i*.10,.06,back+.22),Vector3(5.82+i*.11,1.0+.12*(i%3),back+.06),.038,.038,["494741","15191b","444037","2e140f","494741"][i],10)
 	# 가운데 벽: 소화기와 표지, 감아 건 호스
 	for side: float in [-1.,1.]:
 		var x := 4.35+side*.16
@@ -341,23 +344,22 @@ func news_block() -> void:
 	wall.origin += wall.basis.z*.24
 	ledges.clear()
 	shades.clear()
-	var holes := [[.30,1.72,4.05,5.40],[1.86,3.28,4.05,5.40],[4.15,5.80,3.72,5.40],[1.93,3.42,7.00,8.52],[4.23,5.90,6.98,8.54],[.72,1.22,7.40,8.02]]
-	var upper := [[1.85,3.50,9.70,10.96],[1.90,2.32,11.10,11.64],[3.05,3.47,11.10,11.64]]
+	var holes := [[.26,1.76,3.98,5.46],[1.84,3.34,3.98,5.46],[4.05,5.88,3.70,5.46],[1.82,3.52,6.94,8.58],[4.12,5.98,6.92,8.60],[.70,1.24,7.38,8.06]]
+	var upper := [[1.78,3.56,9.64,11.00],[1.84,2.36,11.12,11.70],[2.98,3.50,11.12,11.70]]
 	for hole: Array in holes+upper:
-		ledge(hole[0]-.05,hole[1]+.05,hole[2]-.05,1.5,.78)
-	ledge(STEP,w,TOP,2.6,.75)
-	ledge(0,STEP,PEAK,2.6,.75)
-	siding([0,w,3.28,TOP],.0,SIDING,holes,.10)
+		ledge(hole[0]-.05,hole[1]+.05,hole[2]-.05,1.1,.50)
+	ledge(STEP,w,TOP,1.8,.50)
+	ledge(0,STEP,PEAK,1.8,.50)
+	siding([0,w,3.28,TOP],.0,SIDING,holes,.06)
 	siding([0,6.45,2.80,3.28],.0,SIDING)
-	siding([0,STEP,TOP,PEAK],.0,SIDING,upper,.10)
+	siding([0,STEP,TOP,PEAK],.0,SIDING,upper,.06)
 	# 층마다 두른 이음띠
 	for y: float in [6.22,9.50]:
-		solid("steel",(w if y<9. else STEP)*.5,y,.006,(w if y<9. else STEP),.035,.018,"9d8f7b",.004)
+		solid("steel",(w if y<9. else STEP)*.5,y,.006,(w if y<9. else STEP),.035,.018,"b3a182",.004)
 	# 창
 	for hole: Array in holes+upper:
 		var broad: float = hole[1]-hole[0]
-		sash(hole[0],hole[1],hole[2],hole[3],-.055,2 if broad>1. else 1,"d0ccc0","31393c",.045)
-		solid("steel",(hole[0]+hole[1])*.5,hole[2]-.03,.03,broad+.10,.035,.11,"c2bdb0",.005)
+		silver_window(hole[0],hole[1],hole[2],hole[3])
 	# 3층 큰 창의 꽃 받침 난간
 	for z: float in [.10,.34]:
 		for y: float in [6.80,7.24]:
@@ -389,7 +391,7 @@ func news_block() -> void:
 	# 큰 두 옆벽과 뒷벽
 	keep = turn_side(w,BACK,true)
 	ledge(0,BACK,TOP,3.,.75)
-	siding([0,BACK,-.3,TOP],.0,"c6b797")
+	siding([0,BACK,-.3,TOP],.0,"d6c4a1")
 	solid("steel",BACK*.5,TOP+.03,-.10,BACK,.07,.30,"857a69",.010)
 	turn_back(keep)
 	keep = turn_side(0,BACK,false)
@@ -411,6 +413,26 @@ func news_block() -> void:
 		feet.append(wall*Vector3(w*i/22.,0,-.29))
 	done("NewsBlock_")
 
+# 은색 알루미늄 창. 하늘이 비친 유리 뒤로 흰 커튼이 비친다.
+func silver_window(x0: float,x1: float,y0: float,y1: float) -> void:
+	const SILVER := "d3d6d6"
+	var w := x1-x0
+	var h := y1-y0
+	var pair := w>1.
+	patch("plain",Vector3(x0,y0,-.056),Vector3(w,0,0),Vector3(0,h,0),Color("5d7580"),.5)
+	if pair:
+		for k in 2:
+			var a := x0+w*k*.5+.03
+			var c := a+w*.5-.06
+			var gap_at := dice.randf_range(.0,.22)*w*.5
+			curtain(a+(gap_at if k else 0.),c-(0. if k else gap_at),y0+.03,y1-.03,-.046,["a9bac0","9fb2ba","b3bfc0"][dice.randi()%3],.09,.004,dice.randf()*TAU)
+	frame(x0+w*.5,y0+h*.5,-.018,w-.05,h-.05,[.5] if pair else [],SILVER,"steel",.050,[.36] if pair else [],false)
+	# 벽보다 도드라진 바깥 틀과 창턱
+	for side: float in [0.,1.]:
+		solid("steel",lerpf(x0,x1,side),y0+h*.5,.010,.055,h+.10,.040,SILVER,.005)
+	solid("steel",x0+w*.5,y1+.02,.014,w+.12,.055,.050,SILVER,.005)
+	solid("steel",x0+w*.5,y0-.03,.035,w+.14,.045,.110,SILVER,.006)
+
 # 1층: 셔터를 내린 가게, 뚫린 차고, 뒤로 빠지는 통로
 func news_ground(w: float,back: float) -> void:
 	const BAY := 2.80
@@ -419,18 +441,18 @@ func news_ground(w: float,back: float) -> void:
 	flat_top("skin_mortar",6.25,w,HALL,-back,.0,INNER,false)
 	flat_top("skin_floor",0,w,.06,-back,.02,"817d73")
 	sill(0,w,-.05,.32,.64)
-	patch("skin_mortar",Vector3(0,-.1,-back+.06),Vector3(w,0,0),Vector3(0,HALL+.1,0),Color("2f2b26"),.4)
+	patch("skin_mortar",Vector3(0,-.1,-back+.06),Vector3(w,0,0),Vector3(0,HALL+.1,0),Color("1d1a17"),.4)
 	# 통로 위로 드러난 들보 옆면
 	patch("skin_siding",Vector3(6.45,BAY,.0),Vector3(0,0,-back),Vector3(0,HALL-BAY,0),Color(SIDING).darkened(.12),.6,RIB)
 	ledge(0,6.45,BAY,1.3,.6)
 	for item: Array in [[.13,.26],[3.68,.40],[6.26,.38]]:
-		solid("skin_paint",item[0],BAY*.5-.05,-.24,item[1],BAY+.1,.40,"b5a68e",.014)
-	solid("skin_paint",w-.09,HALL*.5-.05,-.24,.18,HALL+.1,.40,"b5a68e",.014)
+		solid("skin_paint",item[0],BAY*.5-.05,-.24,item[1],BAY+.1,.40,"c3b294",.014)
+	solid("skin_paint",w-.09,HALL*.5-.05,-.24,.18,HALL+.1,.40,"c3b294",.014)
 	# 칸막이벽
 	for x: float in [3.68,6.32]:
 		for side: float in [-1.,1.]:
-			patch("skin_mortar",Vector3(x+side*.07,-.1,-.42 if side>0. else -back),Vector3(0,0,(-back+.42) if side>0. else (back-.42)),Vector3(0,(BAY if x<5. else HALL)+.1,0),Color("575045"),.4)
-	patch("skin_mortar",Vector3(w-.05,-.1,-back),Vector3(0,0,back),Vector3(0,HALL+.1,0),Color("575045"),.4)
+			patch("skin_mortar",Vector3(x+side*.07,-.1,-.42 if side>0. else -back),Vector3(0,0,(-back+.42) if side>0. else (back-.42)),Vector3(0,(BAY if x<5. else HALL)+.1,0),Color("433d34"),.4)
+	patch("skin_mortar",Vector3(w-.05,-.1,-back),Vector3(0,0,back),Vector3(0,HALL+.1,0),Color("433d34"),.4)
 	ledges.clear()
 	ledge(.3,3.45,2.42,1.1,.6)
 	roller(.30,3.14,.07,2.42,-.14,"a9aca6","77756b",.007,.083,.62)
@@ -504,8 +526,8 @@ func news_odds(w: float,deep: float) -> void:
 # 옛 집 B2521의 북쪽 날개를 감싼다. 널을 한 장씩 세우고 기와를 얹었다.
 func dark_house() -> void:
 	const LONG := 5.3
-	const EAVE := 5.95
-	const PEAK := 7.55
+	const EAVE := 4.95
+	const PEAK := 6.45
 	const BOARD := ["3a312b","332b26","413730","2f2824","46403a"]
 	var w := face({"poly":[[310.62,107.62],[314.80,109.50]]},0,3.88)
 	low()
@@ -543,7 +565,7 @@ func dark_house() -> void:
 	solid("wood",2.15,3.95,.150,1.36,.96,.05,"2c2521",.004)
 	sash(1.55,2.75,3.55,4.35,.215,2,"4d3a2c","31393c",.045)
 	solid("steel",2.15,4.52,.27,1.5,.03,.26,"4b4c4a",.006)
-	disc(wall*Vector3(w*.5,6.62,.185),.13,.03,"cfccc2")
+	disc(wall*Vector3(w*.5,5.52,.185),.13,.03,"cfccc2")
 	get_child(-1).basis = wall.basis*Basis(Vector3.RIGHT,PI*.5)
 	solid("wood",.55,1.02,.165,.90,2.08,.05,"2c241f",.006)
 	pipe([Vector3(w+.20,EAVE-.42,.42),Vector3(w+.20,EAVE-.8,.24),Vector3(w+.20,.05,.24)],.036,"6d6a63")
@@ -726,11 +748,11 @@ func bank_wall() -> void:
 
 # 45도로 세운 네모 돌을 맞물려 쌓은 면. 뒤로 lean만큼 눕는다. 가장자리에서는 돌을 잘라 맞춘다.
 func diamonds(x0: float,x1: float,y0: float,y1: float,z: float,lean: float) -> void:
-	const SIDE := .36
+	const SIDE := .27
 	var half := SIDE*sqrt(.5)
 	var place := func(p: Vector2,out: float) -> Vector3: return Vector3(p.x,p.y,z-(p.y-y0)*lean+out)
-	patch("skin_mud",place.call(Vector2(x0,y0),0.),Vector3(x1-x0,0,0),Vector3(0,y1-y0,-(y1-y0)*lean),Color("6f6851"),.4)
-	var tones := ["8a8068","7f765f","948a70","746b58","544e44","9a917a","6b604e","5f584b","82786a"]
+	patch("skin_mud",place.call(Vector2(x0,y0),0.),Vector3(x1-x0,0,0),Vector3(0,y1-y0,-(y1-y0)*lean),Color("746c57"),.4)
+	var tones := ["857c66","7f7761","898069","79715c","827963","6d6653"]
 	var box := PackedVector2Array([Vector2(x0,y0),Vector2(x1,y0),Vector2(x1,y1),Vector2(x0,y1)])
 	for j in range(-1,ceili((y1-y0)/half)+1):
 		for i in range(-1,ceili((x1-x0)/(half*2.))+1):
@@ -739,8 +761,8 @@ func diamonds(x0: float,x1: float,y0: float,y1: float,z: float,lean: float) -> v
 			var ring := PackedVector2Array()
 			for k: Vector2 in [Vector2(0,-1),Vector2(1,0),Vector2(0,1),Vector2(-1,0)]:
 				ring.append(c+k*reach*dice.randf_range(.90,1.0)+Vector2(dice.randf_range(-.012,.012),dice.randf_range(-.012,.012)))
-			var tone := Color(tones[dice.randi()%tones.size()]).darkened(dice.randf()*.18)
-			var swell := dice.randf_range(.025,.06)
+			var tone := Color(tones[dice.randi()%tones.size()]).darkened(dice.randf()*.07)
+			var swell := dice.randf_range(.016,.036)
 			var seed := dice.randf()
 			var cut := Geometry2D.intersect_polygons(ring,box)
 			if cut.is_empty() or cut[0].size()<3:
@@ -805,3 +827,31 @@ func ledge_grass(at: Transform3D,long: float,mid: float,high: float) -> void:
 		node.multimesh = batch
 		node.visibility_range_end = 90.
 		add_child(node)
+	# 위에서 넘쳐 늘어진 덩굴. 돌담의 반 넘게 가린다. 자리는 [가운데 x, 폭, 길이]다.
+	var ivy := preload("res://world/nature/BankPlants.gd").new()
+	ivy.name = "BankIvy"
+	add_child(ivy)
+	ivy.leaves.rng.seed = 1873
+	for item: Array in [[high,-.86,[[.7,1.7,.9],[2.6,2.5,1.7],[5.0,2.6,1.2],[7.4,2.6,1.9],[9.6,2.2,1.3],[11.4,1.8,1.7]]],[mid,-.02,[[1.2,2.4,1.3],[3.9,2.2,.9],[6.1,2.8,1.8],[8.6,1.9,1.0],[10.7,2.8,1.6]]]]:
+		for patch_at: Array in item[2]:
+			var count := ceili(float(patch_at[1])/.075)
+			for i in count:
+				var t := (i+.5)/count
+				var x := clampf(float(patch_at[0])+(t-.5)*float(patch_at[1]),.05,long-.05)
+				var drop: float = patch_at[2]*(.30+.70*sin(PI*t))*ivy.leaves.rng.randf_range(.45,1.2)
+				# 벽이 뒤로 누운 만큼 뿌리를 앞에 둔다.
+				ivy.tendril(ivy,at*Vector3(x,float(item[0])+.03,float(item[1])+.02),drop,ivy.leaves.rng.randf()*TAU,true,at.basis*Basis(Vector3.RIGHT,-.12))
+	ivy.finish_bank()
+	# 꼭대기의 덤불
+	var bush := MultiMesh.new()
+	bush.transform_format = MultiMesh.TRANSFORM_3D
+	bush.mesh = preload("res://world/buildings/Border.gd").new().build(false,false)
+	bush.instance_count = 26
+	for i in bush.instance_count:
+		var p := Vector3((i+.5)*long/26.+rng.randf_range(-.2,.2),high-.04,-1.15-rng.randf()*.35)
+		bush.set_instance_transform(i,at*Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*rng.randf_range(.75,1.35)),p))
+	var hedge := MultiMeshInstance3D.new()
+	hedge.name = "BankBush"
+	hedge.multimesh = bush
+	hedge.visibility_range_end = 110.
+	add_child(hedge)
