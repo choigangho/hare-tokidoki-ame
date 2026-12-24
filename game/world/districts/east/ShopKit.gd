@@ -9,7 +9,7 @@ const RIB_TOP := 4.4
 const SKINS := {
 	"rib": [0,1.], "ribfar": [7,1.], "ribup": [7,1.],
 	"tin": [0,1.], "slat": [20,1.], "bare": [0,0.], "steel": [0,.45], "wood": [1,0.], "plain": [4,0.], "tile": [8,0.], "amber": [5,0.], "cloth": [6,0.], "lap": [9,0.], "batten": [11,1.], "battenfar": [11,1.],
-	"spray": [10,0.,"p_mortar_spray",.85],
+	"spray": [10,0.,"p_mortar_spray",.85], "coat": [12,0.,"p_mortar_spray",1.1],
 	"border": [2,0.,"p_tw_border_beige",1.2], "mortar": [3,0.,"p_mortar_spray",1.7], "old": [3,0.,"p_mortar_old",2.2]}
 const RIB_PITCH := .118
 const GLASS := Color(.10,.12,.12,.20)
