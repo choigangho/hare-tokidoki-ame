@@ -28,7 +28,7 @@ const IRON := "3b3a36"
 const ROOF := "3d4143"
 const PANE := "2c3638"
 var grain: Texture2D
-var gothic := FontFile.new()
+var gothic := HareFonts.of(HareFonts.GOTHIC)
 # 눈높이 1.5 m로 잰 높이를 1.87 m로 고치는 배율. 바닥에 놓는 물건은 low()를 부른 뒤 놓는다.
 var tall := 1.
 var wall := Transform3D.IDENTITY
@@ -83,7 +83,9 @@ func column(tubes: Dictionary,foot: Vector3,high: float,out: Vector3) -> void:
 	var reach := maxf(-s-2.95-lean(a),s-3.6+lean(a))
 	if reach>.05:
 		span(foot+Vector3.UP*(high-.12),foot+out*reach+Vector3.UP*(high-.02),.09,.14,GREEN)
-	street_disc(foot,out)
+	# 뒷골목 어귀 기둥에는 거리 깃발만 걸린다(N301).
+	if Vector2(foot.x,foot.z)!=MOUTH_POST:
+		street_disc(foot,out)
 
 # 아케이드 지붕은 N277 동쪽 5 m부터 서쪽으로 갈수록 북쪽 집에 다가간다(N297 사진, 입구에서 약 1.5 m).
 func lean(a: float) -> float:
@@ -102,21 +104,34 @@ func mast(tubes: Dictionary,foot: Vector3,out: Vector3) -> void:
 
 # 둥근 거리 표지. 거리 이름은 지어낸 것이다.
 func street_disc(foot: Vector3,out: Vector3) -> void:
-	if typeface.data.is_empty():
+	if not typeface:
 		load_type()
 	for side: float in [-1.,1.]:
-		letter("汐見\n本通り",foot+out*.42+Vector3.UP*3.05+Vector3(ALONG.x,0,ALONG.y)*side*.06,.125,"efeee6",atan2(ALONG.x*side,ALONG.y*side),32.)
+		letter("汐見\n本通り",foot+out*.42+Vector3.UP*3.05+Vector3(ALONG.x,0,ALONG.y)*side*.06,.100,"efeee6",atan2(ALONG.x*side,ALONG.y*side),32.)
 	var plate := foot+out*.42+Vector3.UP*3.05
-	span(foot+Vector3.UP*3.44,plate+out*.12+Vector3.UP*.39,.025,.03,IRON)
-	var disc := CylinderMesh.new()
-	disc.top_radius = .25
-	disc.bottom_radius = .25
-	disc.height = .045
-	disc.material = super.part_material("2b2725")
-	var node := MeshInstance3D.new()
-	node.mesh = disc
-	node.transform = Transform3D(Basis(out,Vector3(ALONG.x,0,ALONG.y),out.cross(Vector3(ALONG.x,0,ALONG.y))),plate)
-	add_child(node)
+	# 기둥에서 뻗은 가는 쇠관 끝에 고리 둘로 매단 달걀꼴 판. 흰 테를 둘렀다(N297 H045).
+	var line := Vector3(ALONG.x,0,ALONG.y)
+	var parts := {}
+	var arm := Basis(Quaternion(Vector3.UP,out.normalized()))
+	for item: Array in [[foot+out*.33+Vector3.UP*3.47,.014,.66],[foot+out*.665+Vector3.UP*3.47,.020,.02],[foot+out*.10+Vector3.UP*3.47,.026,.05]]:
+		if not parts.has("8f918b"):
+			parts["8f918b"] = []
+		parts["8f918b"].append(Transform3D(arm*Basis.from_scale(Vector3(item[1],item[2],item[1])),item[0]))
+	for x: float in [-.10,.10]:
+		tube(parts,plate+out*x+Vector3.UP*.355,.005,.13,"5b5d58")
+	finish_tubes(parts,12)
+	for item: Array in [[.225,.300,.034,"d9d6ca"],[.205,.280,.044,"242a30"]]:
+		var disc := CylinderMesh.new()
+		disc.top_radius = 1.
+		disc.bottom_radius = 1.
+		disc.height = item[2]
+		disc.radial_segments = 48
+		disc.rings = 1
+		disc.material = super.part_material(item[3])
+		var node := MeshInstance3D.new()
+		node.mesh = disc
+		node.transform = Transform3D(Basis(out.normalized()*item[0],line.normalized(),out.normalized().cross(line.normalized())*item[1]),plate)
+		add_child(node)
 
 func outline_points() -> Array:
 	return EDGE
@@ -286,8 +301,6 @@ func raised(words: String,x: float,y: float,z: float,metres: float,tint: String)
 
 # 둥근 획의 굵은 간판체. 명조만 쓰면 가게가 모두 같은 집처럼 보인다.
 func block(words: String,x: float,y: float,z: float,metres: float,tint: String,weight:=7) -> Label3D:
-	if gothic.data.is_empty() and gothic.load_dynamic_font(ProjectSettings.globalize_path("res://assets/fonts/PretendardJP-Medium.otf").simplify_path())!=OK:
-		push_error("[town] 굵은 간판 글꼴을 읽지 못함")
 	paint(words,x,y,z,metres,tint)
 	var label := get_child(-1) as Label3D
 	label.font = gothic

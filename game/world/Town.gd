@@ -802,6 +802,11 @@ func _ready() -> void:
 		add_child(east_goods)
 		east_goods.build_east(world,walker.height_at)
 		walker.lamp_posts.append_array(east_goods.feet)
+		var rear_goods := preload("res://world/districts/east/RearGoods.gd").new()
+		rear_goods.name = "RearGoods"
+		add_child(rear_goods)
+		rear_goods.build_rear(world,walker.height_at)
+		walker.lamp_posts.append_array(rear_goods.feet)
 		# [구역 E02]
 		# [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
 		var school_road := preload("res://world/districts/east/SchoolRoad.gd").new()
@@ -931,6 +936,11 @@ func _ready() -> void:
 		add_child(corner)
 		corner.build(world,village,walker.height_at)
 		walker.lamp_posts.append_array(corner.feet)
+		var avenue_goods := preload("res://world/districts/east/AvenueGoods.gd").new()
+		avenue_goods.name = "AvenueGoods"
+		add_child(avenue_goods)
+		avenue_goods.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(avenue_goods.feet)
 		var hill_terrace := preload("res://world/districts/east/HillTerrace.gd").new()
 		hill_terrace.name = "HillTerrace"
 		add_child(hill_terrace)
@@ -1657,12 +1667,17 @@ func toggle_look() -> void:
 	if fresh_look:
 		fresh_look.leave()
 		fresh_look = null
+	else:
+		fresh_look = HareLook.new()
+		add_child(fresh_look)
+		fresh_look.build(self)
+	if not weather.is_inside_tree():
 		set_air(air_index)
 		return
-	fresh_look = HareLook.new()
-	add_child(fresh_look)
-	fresh_look.build(self)
-	set_air(air_index)
+	# 모습만 갈아입는다. 날씨를 다시 시작하면 태풍과 소나기가 장마로 바뀌고 흐름도 처음으로 돌아간다.
+	super.set_air(air_index)
+	if fresh_look:
+		fresh_look.set_weather(air_index)
 
 ## 날씨 하나가 바람, 비, 젖음, 구름을 함께 정한다. 이름은 HareWeather.KINDS
 var weather := HareWeather.new()

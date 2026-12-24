@@ -270,7 +270,9 @@ func reflections() -> MeshInstance3D:
 	out.layers = HareCover.SCREEN
 	add_child(out)
 	glow = out
-	glow_base = paint.get_shader_parameter("strength") if paint.get_shader_parameter("strength")!=null else RenderingServer.shader_get_parameter_default(paint.shader.get_rid(),"strength")
+	# 화면 없이 돌 때는 셰이더의 기본값을 물을 수 없다.
+	var given: Variant = RenderingServer.shader_get_parameter_default(paint.shader.get_rid(),"strength")
+	glow_base = given if given!=null else 1.
 	set_pour(pour)
 	glow_cover()
 	print("[air] 바닥에 비친 창 ",count)
