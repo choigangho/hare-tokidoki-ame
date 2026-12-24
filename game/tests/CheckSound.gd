@@ -23,6 +23,7 @@ const SCENES := [
 	["6_typhoon","typhoon","",false,20.,.85,0.],
 	["7_after","after","",true,12.,0.,0.],
 	["8_storm_behind","typhoon","",false,20.,.45,600.],
+	["9_storm_eaves","typhoon","",true,20.,.7,0.],
 ]
 const EAR := Vector3(0,8,0)
 const OPEN := {"cover":0.,"eaves":0.,"shade":0.}
@@ -87,6 +88,13 @@ func levels() -> void:
 		var both := linear_to_db(sqrt(db_to_linear(2.*(db.rain_light-6.))+db_to_linear(2.*db.rain_heavy)))
 		require(both>last,"비가 세져도 커지지 않음 %.2f"%pour)
 		last = both
+	# 같은 비라도 태풍은 장마와 뚜렷이 달라야 한다.
+	var rainy := HareWeatherSound.mix(2.4,2.4,.7,1.,1.,ROOFED)
+	var surge := HareWeatherSound.mix(13.,9.,.7,1.,1.,ROOFED)
+	var lull := HareWeatherSound.mix(4.,9.,.7,1.,1.,ROOFED)
+	require(rainy.rumble<=HareWeatherSound.SILENT and surge.rumble>-12.,"돌풍의 낮은 울림")
+	require(surge.roof>rainy.roof+6. and surge.roof>lull.roof+4.,"태풍의 지붕 소리")
+	require(surge.gale>lull.gale+18. and surge.whistle>lull.whistle+20.,"밀려왔다 빠지는 폭")
 	var open := HareWeatherSound.mix(3.,3.,.6,1.,1.,OPEN)
 	var under := HareWeatherSound.mix(3.,3.,.6,1.,1.,ROOFED)
 	require(under.rain_heavy<open.rain_heavy-3. and under.roof>open.roof+10.,"지붕 밑 빗소리")
@@ -110,7 +118,7 @@ func places() -> void:
 	var under := sound.survey(Vector3(-5,8,0),Vector2(1,0))
 	var edge := sound.survey(Vector3(.6,8,0),Vector2(1,0))
 	var open := sound.survey(Vector3(20,8,20),Vector2(1,0))
-	require(under.cover>.9,"지붕 밑을 모름 "+str(under))
+	require(under.cover>.9 and under.shade<.1,"지붕 밑을 모름 "+str(under))
 	require(edge.cover<.1 and edge.eaves>.2,"처마 앞을 모름 "+str(edge))
 	require(open.cover==0. and open.eaves==0. and open.shade==0.,"트인 자리를 모름 "+str(open))
 	var lee := sound.survey(Vector3(1.6,8,0),Vector2(0,1))

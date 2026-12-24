@@ -17,6 +17,7 @@ Downloaded 2026-12-09. Licenses checked on each source page at download time. No
 | wind_leaves | weather/662575_leaves-hq.mp3 | Wind in trees 1.mp3 | alppdcjr12 | https://freesound.org/people/alppdcjr12/sounds/662575/ | CC0 1.0 | Freesound preview (hq mp3), 2026-12-24 |
 | wind_gale | weather/876000_gale-hq.mp3 | Storm_Boelo_Heavy_Wind_Gusts_3 (first 62 s) | SignatureSoundsOrg | https://freesound.org/people/SignatureSoundsOrg/sounds/876000/ | CC0 1.0 | Freesound preview (hq mp3), 2026-12-24 |
 | wind_whistle | weather/396533_whistle-hq.mp3 | Wind Whistling Window Frame.wav | pavelvon | https://freesound.org/people/pavelvon/sounds/396533/ | CC0 1.0 | Freesound preview (hq mp3), 2026-12-24 |
+| wind_wire | weather/181935_wire-hq.mp3 | Gale Wind.wav | LanDub | https://freesound.org/people/LanDub/sounds/181935/ | CC0 1.0 | Freesound preview (hq mp3), 2026-12-24 |
 | rain_soft | weather/640652_soft-hq.mp3 | soft rain and gutter.WAV | barkenov | https://freesound.org/people/barkenov/sounds/640652/ | CC0 1.0 | Freesound preview (hq mp3), 2026-12-24 |
 | rain_drops | weather/664162_drops-hq.mp3 | soft rain drops.wav (22-68 s) | bruno.auzet | https://freesound.org/people/bruno.auzet/sounds/664162/ | CC0 1.0 | Freesound preview (hq mp3), 2026-12-24 |
 | footsteps | footsteps/kenney_impact_sounds/ (zip + Audio/*.ogg, 130 files) | Impact Sounds (1.0) | Kenney (www.kenney.nl) | https://kenney.nl/assets/impact-sounds | CC0 1.0 | ogg (pack zip) |
