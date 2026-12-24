@@ -263,7 +263,7 @@ func red_house_porch() -> void:
 
 # 골목보다 낮은 텃밭. 말뚝에 줄을 매고 화분과 초록 그물을 두었다.
 func kitchen_garden() -> void:
-	prism([Vector2(313.7,247.0),Vector2(314.7,247.95),Vector2(321.7,250.05),Vector2(321.7,241.8),Vector2(315.3,241.8)],20.8,22.10,"s#8a7a58")
+	prism([Vector2(313.7,247.0),Vector2(314.7,247.95),Vector2(321.7,250.05),Vector2(321.7,241.8),Vector2(315.3,241.8)],20.8,22.10,"s#776a50")
 	var last := Vector3.ZERO
 	for i in 9:
 		var x := 314.75+i*.85
@@ -280,16 +280,30 @@ func kitchen_garden() -> void:
 		var a := Vector3(x0,22.55,-along(TURN_SOUTH,x0)+.12)
 		var c := Vector3(x0+1.0,22.6,-along(TURN_SOUTH,x0+1.0)+.12)
 		span(a,c,.30,1.35,"rubble")
+	# 사진처럼 한 줄로 이어 놓은 상자 화분 넷. 꽃 없이 어린 푸성귀만 자란다.
+	var low := Vector3(317.62,22.10,-246.38)
+	var high := Vector3(319.88,22.10,-247.00)
+	var turn := Basis(Vector3.UP,atan2(-(high.z-low.z),high.x-low.x))
 	for i in 4:
-		gear.put("planter_flowers",Transform3D(Basis(Vector3.UP,.5),Vector3(316.2+i*.78,22.12,-246.3+i*.42)),"c48a72")
-	for item: Array in [[315.4,246.9,0],[317.9,248.0,1],[319.4,248.3,0],[316.7,247.5,2],[320.5,248.9,1]]:
-		var mid := Vector2(item[0],item[1])
-		for i in 260:
-			var a := dice.randf()*TAU
-			var r := sqrt(dice.randf())*.34
-			var h := dice.randf()*.55*(1.-r)
-			var tint: String = ["4a6b30","5b7f3b"][i%2] if i%5<3 else [["e0b93a","ecca55"],["efece0","dcd9cc"],["c9788f","b85f7d"]][item[2]][i%2]
-			card(Vector3(mid.x+cos(a)*r,22.18+h,-mid.y+sin(a)*r),Vector3(.045,.075,.006),tint,Basis.from_euler(Vector3(dice.randf_range(-.9,.5),dice.randf()*TAU,0)))
+		var mid := low.lerp(high,(i+.5)/4.)+turn.z*dice.randf_range(-.03,.03)
+		var tone: String = ["8a745c","96805f","b5616b","3f8d80"][i]
+		for side: float in [-1.,1.]:
+			piece(mid+turn*Vector3(0,.10,side*.105),Vector3(.55,.20,.018),tone,turn)
+			piece(mid+turn*Vector3(side*.268,.10,0),Vector3(.018,.20,.20),tone,turn)
+			piece(mid+turn*Vector3(0,.195,side*.115),Vector3(.58,.022,.026),tone,turn)
+		piece(mid+Vector3(0,.085,0),Vector3(.53,.16,.20),"s#4a3d2e",turn)
+		for k in 34:
+			var root := mid+turn*Vector3((floorf(k/9.)-1.4)*.15+dice.randf_range(-.03,.03),.19,dice.randf_range(-.05,.05))
+			card(root,Vector3(.028,dice.randf_range(.05,.11),.004),["5f8a3c","77a04a","4d7434"][k%3],Basis.from_euler(Vector3(dice.randf_range(-.9,.9),dice.randf()*TAU,0)))
+	# N034 사진에 보이는 국화. 막대에 묶은 노란 꽃과 흰 꽃, 밑에 낮게 핀 연분홍과 주황.
+	var mums := {}
+	# 흙이 길 쪽으로 불룩해 포기마다 보이는 땅 높이를 재서 적는다. [x, z, 종류, 크기, 땅]
+	for q: Array in [[319.72,248.50,0,1.06,22.36],[319.40,248.50,0,.88,22.33],[320.05,248.55,5,1.,22.40],[319.86,248.74,5,.82,22.45],[319.42,248.15,2,1.,22.24],[318.62,247.88,3,1.,22.19],[318.25,247.72,3,.80,22.19],[317.05,247.32,4,1.,22.26],[316.72,247.20,3,.72,22.27],[316.10,247.10,1,1.,22.32]]:
+		if not mums.has(q[2]):
+			mums[q[2]] = []
+		mums[q[2]].append(Transform3D(Basis(Vector3.UP,q[0]*2.7).scaled(Vector3.ONE*q[3]),Vector3(q[0],q[4],-q[1])))
+	for look: int in mums:
+		HareFlowers.stand(self,"garden",mums[look],look,45.,5.,14.)
 	# 그물을 걸친 말뚝
 	for i in 2:
 		for k in 2:
@@ -298,8 +312,8 @@ func kitchen_garden() -> void:
 		span(Vector3(318.6+i*.155,23.1-.10*sin(i*.26),-244.6),Vector3(318.6+i*.155,23.1-.10*sin(i*.26+.5),-245.7),.01,.01,"4aa884")
 	for i in 8:
 		span(Vector3(318.6,23.06,-244.6-i*.157),Vector3(320.3,23.06,-244.6-i*.157),.01,.01,"4aa884")
-	gear.put("watering_can",Transform3D(Basis(Vector3.UP,1.1),Vector3(316.0,22.12,-245.2)),"3f8f6a")
-	gear.put("bucket",Transform3D(Basis.IDENTITY,Vector3(317.2,22.12,-244.9)),"4a86b4")
+	gear.put("watering_can",Transform3D(Basis(Vector3.UP,1.1),Vector3(320.55,22.12,-247.15)),"3f8f6a")
+	gear.put("bucket",Transform3D(Basis.IDENTITY,Vector3(320.15,22.12,-247.45)),"4a86b4")
 
 # 전봇대(GateLane.gd)에 단 볼록거울과 글 없는 돌기둥, 담에 붙인 붉은 널
 func corner_mirror() -> void:

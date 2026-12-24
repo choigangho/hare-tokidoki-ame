@@ -6,7 +6,7 @@ from shapely import LineString,Polygon,contains_xy
 
 LOT_Z = 20.40
 # 골목 북쪽의 블록담, 신사 밑 큰 석축, 윗집 쪽 담
-LANE_WALL = [(299.95, 188.78), (302.6, 189.22), (305.0, 189.45), (306.8, 189.8), (308.6, 190.4), (309.9, 191.5), (310.1, 193.0), (310.1, 196.5), (310.05, 199.8)]
+LANE_WALL = [(299.95,188.78),(300.9,189.35),(302.45,189.75),(305.0,189.95),(306.7,190.25),(308.3,190.9),(309.6,191.9),(310.1,193.3),(310.1,196.5),(310.05,199.8)]
 HIGH_WALL = [(292.3,203.7),(294.7,204.45),(298.7,205.75),(302.6,206.95),(305.8,208.2),(306.7,206.),(309.3,203.7)]
 SIDE_WALL = [(294.4,194.7),(292.9,198.6),(292.3,200.6),(292.3,203.7)]
 LOT = Polygon([*LANE_WALL,(310.05,203.2),*HIGH_WALL[::-1],*SIDE_WALL[::-1],(294.7,193.6),(295.1,192.7),(295.4,191.7),(295.8,190.8),(296.2,189.9),(296.3,189.2),(299.2,190.2)])
@@ -23,7 +23,13 @@ def spot(u,w):
 
 
 STRIP = Polygon([spot(*p) for p in [(-1.95,.72),(7.55,.72),(7.55,-.02),(0,-.02),(0.,-1.04),(-1.76,-1.12),(-1.95,-.6)]])
-NORTH = Polygon([(303.2,187.15),(310.5,188.62),(310.42,189.2),(303.1,187.75)])
+NORTH = Polygon([(301.7,186.85),(310.5,188.55),(310.45,188.80),(301.65,187.05)])
+# 문 앞 네 단. 옛 옹벽이 단 위로 비집고 나오지 않게 자른다.
+DOORSTEP = Polygon([spot(*p) for p in [(-1.80,1.0),(.04,1.0),(.04,-1.04),(-1.80,-1.10)]])
+# 함석집과 낮은 집(TinRow.gd)과 담 사이의 골목 바닥. 눈에 보이는 면은 TeaLane.gd의 lane_floor가 깐다.
+LANE = Polygon([(300.64,186.86),(302.0,186.9),(310.35,188.60),(310.35,191.9),*LANE_WALL[6::-1],(299.2,190.0)])
+LANE_X,LANE_H = [299.6,300.7,303.2,304,305,306,307,308,309,310.2],[19.52,19.49,19.40,19.45,19.55,19.67,19.75,19.81,19.86,19.88]
+ROW = Polygon([(302.30,187.12),(300.73,187.80),(294.70,185.05),(295.5,183.3),(303.,186.)])
 # 언덕 아래 기와집 B2119의 서쪽과 남쪽 면
 FACES = [(np.array([314.86,192.75]),np.array([.409,-.912]),np.array([-.912,-.409]),11.11),(np.array([319.41,182.61]),np.array([.914,.405]),np.array([.405,-.914]),9.9)]
 
@@ -63,6 +69,8 @@ def paving(z,mask,x0,y0,scale):
     x,y = ix/scale+x0,iy/scale+y0
     lot = contains_xy(LOT,x,y)
     z[iy[lot],ix[lot]] = LOT_Z; mask[iy[lot],ix[lot]] = False
+    lane = contains_xy(LANE,x,y)
+    z[iy[lane],ix[lane]] = np.interp(x[lane],LANE_X,LANE_H)+np.maximum(0,y[lane]-190.5)*.065; mask[iy[lane],ix[lane]] = False
     # 북동쪽 어귀는 찻길 높이까지 완만하게 오른다.
     ramp = (x>308.4)&(x<310.2)&(y>199.9)&(y<203.1)
     z[iy[ramp],ix[ramp]] = np.interp(x[ramp],[308.4,310.1],[LOT_Z,20.62]); mask[iy[ramp],ix[ramp]] = False
@@ -72,8 +80,7 @@ def paving(z,mask,x0,y0,scale):
     e = np.stack([x,y],-1)-AT; u,w = e@U,e@W
     shut |= (u>-2.0)&(u<7.6)&(w>-1.2)&(w<.74)
     shut |= contains_xy(NORTH.buffer(.02),x,y)
-    # 찻집 서쪽에 붙은 낮은 헛간
-    shut |= contains_xy(Polygon([(300.6,186.9),(303.6,188.0),(304.1,187.2),(303.,186.)]),x,y)
+    shut |= contains_xy(ROW,x,y)
     mask[iy[shut],ix[shut]] = True
     level = np.full(x.shape,np.nan)
     for lo,hi,h in STEPS:
@@ -84,14 +91,13 @@ def paving(z,mask,x0,y0,scale):
 
 def plants(path):
     rows = json.loads(path.read_text()); rng = np.random.default_rng(73)
-    zone = LOT.buffer(.35).union(STRIP.buffer(.3)).union(NORTH.buffer(.25)).union(LineString(EAST_WALL).buffer(.55))
+    zone = LOT.buffer(.35).union(STRIP.buffer(.3)).union(NORTH.buffer(.25)).union(LANE.buffer(.2)).union(LineString(EAST_WALL).buffer(.55))
     keep = []
     for r in rows:
         x,y = r[1],-r[3]
         if r[0]=='sakura' and abs(x-302.44)<.1 and abs(y-195.19)<.1:
-            # 공터 한가운데의 벚나무는 윗집 담 옆으로 옮긴다.
-            r[1],r[2],r[3] = 295.4,20.36,-198.4
-            keep.append(r)
+            # 공터 한가운데의 벚나무는 사진에 없다.
+            continue
         elif not contains_xy(zone,x,y):
             keep.append(r)
     print('[town12] 신사 아래 공터의 풀',len(rows)-len(keep),'포기 제거')

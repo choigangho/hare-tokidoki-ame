@@ -14,6 +14,7 @@ const LOOKS := {
 	chalk=[8,.10,.4],pic=[8,.10,.3],cork=[10,0.,0.],felt=[9,0.,0.],card=[0,0.,0.],paper=[0,0.,0.],
 	cloth=[9,0.,0.],cloth2=[9,0.,0.],burlap=[17,0.,0.],
 	bar=[22,.62,.17],canvas=[21,0.,0.],carton=[18,0.,0.],iron=[19,1.,.22],enamel=[20,1.1,.12],ashlar=[25,.05,.4],ember=[23,0.,0.],fire=[24,0.,0.],bean=[0,.55,.30],leaf=[0,.35,.3],leather=[10,.5,.25],lens=[0,2.5,.02],gloss=[0,1.1,.06],
+	bark=[28,0.,0.],cut=[29,0.,0.],block=[30,.20,.34],siding=[31,.08,.50],
 	tatami=[26,.10,.45],shoji=[27,0.,0.],
 	water=[0,2.2,.02],rock=[13,.12,.35],globe=[14,.8,.08],terrazzo=[11,.7,.12],tile=[12,1.0,.05],soap=[0,.6,.2],vinyl=[0,1.2,.08],
 }
@@ -47,31 +48,84 @@ var seen_eye := Vector3.INF
 var beams: Array[HareBeam] = []
 var steams: Array[ShaderMaterial] = []
 
-static func picture(file: String,mips := false) -> ImageTexture:
+## 미리 읽어 둔 방. prepare() 가 채우고 build() 가 꺼내 쓴다.
+static var stock := {}
+
+# 방 하나의 모형과 그림을 파일에서 읽는다. 화면과 상관없는 일만 하므로 다른 스레드에서 불러도 된다.
+static func read(key: String) -> Dictionary:
+	var base := FOLDER+key
+	var state := GLTFState.new()
+	if GLTFDocument.new().append_from_file(ProjectSettings.globalize_path(base+".glb"),state)!=OK:
+		return {}
+	var pictures := {art=load_picture(base+"_art.jpg",true),grain=load_picture(GRAIN,true)}
+	for part: String in ["day","tube","sun","safe","way"]:
+		if part!="way" or FileAccess.file_exists(base+"_way.png"):
+			pictures["map_"+part] = load_picture(base+"_"+part+".png")
+	var echo := {}
+	for pair: Array in [["seen_day","0_day"],["seen_tube","0_tube"],["seen_back","1_safe"]]:
+		var file: String = base+"_probe"+pair[1]+".png"
+		if FileAccess.file_exists(file):
+			echo[pair[0]] = cube_faces(file)
+	return {state=state,pictures=pictures,echo=echo,meshes=[]}
+
+static func load_picture(file: String,mips := false) -> Image:
 	var image := Image.load_from_file(ProjectSettings.globalize_path(file))
 	if mips:
 		image.generate_mipmaps()
-	return ImageTexture.create_from_image(image)
+	return image
+
+# 그래픽카드로 올리는 일. 한 가지를 올리고 참을 돌려주며, 다 올렸으면 거짓을 돌려준다.
+static func upload(parts: Dictionary) -> bool:
+	for kind: String in ["pictures","echo"]:
+		var group: Dictionary = parts[kind]
+		for name: String in group:
+			if group[name] is Image:
+				group[name] = ImageTexture.create_from_image(group[name])
+				return true
+			if group[name] is Array:
+				var map := Cubemap.new()
+				map.create_from_images(group[name])
+				group[name] = map
+				return true
+	var sources: Array = parts.state.get_meshes()
+	if parts.meshes.size()<sources.size():
+		parts.meshes.append(sources[parts.meshes.size()].mesh.get_mesh())
+		return true
+	return false
+
+## 방을 여러 장면에 나눠 준비한다. 파일은 다른 스레드에서 읽고, 올리는 일은 한 장면에 하나씩 한다.
+static func prepare(key: String,tree: SceneTree) -> void:
+	var box := {}
+	var task := WorkerThreadPool.add_task(func() -> void: box.parts = read(key))
+	while not WorkerThreadPool.is_task_completed(task):
+		await tree.process_frame
+	WorkerThreadPool.wait_for_task_completion(task)
+	if box.parts.is_empty():
+		return
+	while upload(box.parts):
+		await tree.process_frame
+	stock[key] = box.parts
 
 func build(key: String) -> bool:
 	var base := FOLDER+key
 	facts = JSON.parse_string(FileAccess.get_file_as_string(base+".json"))
-	var doc := GLTFDocument.new()
-	var state := GLTFState.new()
-	if doc.append_from_file(ProjectSettings.globalize_path(base+".glb"),state)!=OK:
+	var parts: Dictionary = stock.get(key,{})
+	stock.erase(key)
+	if parts.is_empty():
+		parts = read(key)
+	if parts.is_empty():
 		push_error("[room] 모형 읽기 실패 "+key)
 		return false
-	var shared := {art=picture(base+"_art.jpg",true),grain=picture(GRAIN,true)}
-	for part: String in ["day","tube","sun","safe"]:
-		shared["map_"+part] = picture(base+"_"+part+".png")
-	if FileAccess.file_exists(base+"_way.png"):
-		shared.map_way = picture(base+"_way.png")
+	while upload(parts):
+		pass
+	var shared: Dictionary = parts.pictures
+	if shared.has("map_way"):
 		shared.relit = true
-	for i in state.get_meshes().size():
-		var source := state.get_meshes()[i].mesh.get_mesh()
+	for i: int in parts.meshes.size():
+		var source: ArrayMesh = parts.meshes[i]
 		var node := MeshInstance3D.new()
 		node.layers = 1|INSIDE
-		node.name = String(state.json.meshes[i].name).capitalize()
+		node.name = String(parts.state.json.meshes[i].name).capitalize()
 		node.mesh = source
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for j in source.get_surface_count():
@@ -81,7 +135,7 @@ func build(key: String) -> bool:
 			door = node
 	put("range",Vector3(facts.range[0],facts.range[1],facts.range[2]))
 	if facts.has("probe"):
-		echoes(base)
+		echoes(parts.echo)
 	air_life()
 	if facts.kind=="school":
 		school_windows()
@@ -137,21 +191,17 @@ func air_life() -> void:
 		steams.append(mat)
 
 # 물건에 비칠 방의 모습. tools/rooms/probe.py 가 거칠기마다 흐려 둔 큐브맵이다.
-func echoes(base: String) -> void:
+func echoes(maps: Dictionary) -> void:
 	var spots := PackedVector4Array()
 	for row: Array in facts.probe:
 		spots.append(Vector4(row[0],row[1],row[2],row[3]))
 	spots.resize(2)
-	var found := false
-	for pair: Array in [["seen_day","0_day"],["seen_tube","0_tube"],["seen_back","1_safe"]]:
-		var file: String = base+"_probe"+pair[1]+".png"
-		if FileAccess.file_exists(file):
-			put(pair[0],cube(file))
-			found = true
+	for name: String in maps:
+		put(name,maps[name])
 	put("probe",spots)
-	put("probed",found)
+	put("probed",not maps.is_empty())
 
-static func cube(file: String) -> Cubemap:
+static func cube_faces(file: String) -> Array[Image]:
 	var sheet := Image.load_from_file(ProjectSettings.globalize_path(file))
 	sheet.convert(Image.FORMAT_RGB8)
 	var size := sheet.get_width()/6
@@ -171,9 +221,7 @@ static func cube(file: String) -> Cubemap:
 			data.append_array(last.get_data())
 			n /= 2
 		faces.append(Image.create_from_data(size,size,true,Image.FORMAT_RGB8,data))
-	var box := Cubemap.new()
-	box.create_from_images(faces)
-	return box
+	return faces
 
 # 체육관 마루에 비칠 창과 등의 자리
 func hall_lights() -> void:
