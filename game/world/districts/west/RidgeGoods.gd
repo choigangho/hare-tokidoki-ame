@@ -13,7 +13,7 @@ const BED_TOP := 35.75
 const POLE := Vector2(220.9,-263.75)
 const GUY := Vector2(218.97,-263.68)
 ## 길 남쪽 난간 두 줄. 사이로 아랫집에 내려가는 계단이 든다.
-const WEST_RAIL := [Vector2(214.6,-258.7),Vector2(216.,-260.),Vector2(218.,-261.1),Vector2(219.55,-261.95),Vector2(220.7,-262.7)]
+const WEST_RAIL := [Vector2(214.72,-258.45),Vector2(216.1,-259.72),Vector2(218.05,-260.75),Vector2(219.65,-261.62),Vector2(220.75,-262.55)]
 const EAST_RAIL := [Vector2(220.95,-262.1),Vector2(222.4,-262.7),Vector2(224.9,-263.4),Vector2(227.4,-264.3),Vector2(229.7,-265.05),Vector2(232.,-265.8)]
 ## LaneGoods 의 고갯길 아래 전봇대 꼭대기
 const LOW_TOP := Vector3(242.4,40.6,-261.15)
@@ -34,6 +34,8 @@ func build(height: Callable) -> void:
 	rock_stair()
 	stone_wall()
 	flower_bed()
+	on_houses()
+	west_hand()
 	gear.finish()
 
 func turned(at: Vector3,yaw: float) -> Transform3D:
@@ -109,8 +111,8 @@ func lids() -> void:
 
 # 바위 계단의 흰 세 줄 난간과 기와 문의 창살문
 func rock_stair() -> void:
-	var a := ground(Vector2(217.7,-262.9))
-	var c := ground(Vector2(218.6,-265.2))
+	var a := ground(Vector2(217.55,-262.98))
+	var c := ground(Vector2(217.86,-265.42))
 	var way := a.direction_to(c)
 	var yaw := atan2(-way.z,way.x)
 	var side := Basis(Vector3.UP,yaw).z*.032
@@ -127,11 +129,11 @@ func rock_stair() -> void:
 
 # 막돌 석축에 붙은 것. 나무 안내판, 녹슨 배수관, 화단에서 넘친 풀과 모서리의 큰 잎 덩굴
 func stone_wall() -> void:
-	gear.put("lane_sign_hand",turned(Vector3(210.7,35.45,-258.70),.48))
-	gear.put("lane_drain_iron",turned(Vector3(206.25,35.55,-256.12),.77))
-	for q: Array in [[209.05,-257.35,.50,1.],[207.35,-256.35,.60,.92]]:
-		gear.put("lane_weed_spill",turned(Vector3(q[0],BED_TOP,q[1]),q[2]).scaled_local(Vector3(q[3],1.,.72)))
-	gear.put("lane_dry_canes",turned(Vector3(210.45,BED_TOP,-258.18),.5).scaled_local(Vector3(1.,1.,.7)))
+	gear.put("lane_sign_hand",turned(Vector3(211.22,35.74,-258.22),.48))
+	gear.put("lane_drain_iron",turned(Vector3(207.72,35.72,-256.86),.50))
+	for q: Array in [[209.25,-257.35,.50,1.],[207.75,-256.45,.52,.8]]:
+		gear.put("lane_weed_spill",turned(Vector3(q[0],BED_TOP,q[1]),q[2]).scaled_local(Vector3(q[3],1.5,.8)))
+	gear.put("lane_dry_canes",turned(Vector3(210.40,BED_TOP-.12,-257.86),.5).scaled_local(Vector3(1.,1.15,.55)))
 	gear.put("lane_fig_vine",turned(Vector3(214.75,37.55,-261.85),.55).scaled_local(Vector3.ONE*1.15))
 
 # 기와 문 오른쪽 담 위의 화단
@@ -143,3 +145,35 @@ func flower_bed() -> void:
 func tufts() -> void:
 	for q: Array in [[211.3,-255.1,1.2],[211.1,-257.0,.8],[210.2,-256.2,1.05],[209.4,-255.3,.9],[218.6,-263.95,.55],[219.95,-264.0,.6],[221.05,-264.2,.7],[223.4,-264.95,.8],[225.9,-265.8,.65]]:
 		gear.put("lane_tuft",turned(ground(Vector2(q[0],q[1])),q[0]*7.).scaled_local(Vector3.ONE*q[2]))
+
+# 집에 붙는 것. 틀은 RidgeLane 의 집 자리와 같다.
+func on_houses() -> void:
+	# 긴 기와집 골함석 처마의 환기통
+	gear.put("lane_vent_cap",turned(Vector3(217.45,34.29,-259.52),.4))
+	# 문 옆 아래층 지붕의 안테나
+	gear.put("lane_antenna",turned(Vector3(221.72,39.12,-266.1),.9).scaled_local(Vector3.ONE*.86))
+	# 석축 위 집의 차양 둘과 빨래
+	var x := Vector3(.8123,0,-.5833)
+	var upper := Transform3D(Basis(x,Vector3.UP,x.cross(Vector3.UP)),Vector3(206.75,0,-258.95))
+	gear.put("lane_awning_cream",upper*Transform3D(Basis.IDENTITY,Vector3(4.75,40.42,.06)))
+	var side := upper*Transform3D(Basis(Vector3.UP,PI*.5),Vector3(8.7,0,0))
+	gear.put("lane_awning_amber",side*Transform3D(Basis.IDENTITY,Vector3(4.4,40.45,.10)))
+	gear.put("dry_pole",side*Transform3D(Basis.IDENTITY,Vector3(4.5,39.98,1.30)))
+	gear.put("hang_towels",side*Transform3D(Basis.IDENTITY,Vector3(5.05,39.98,1.30)),"f0dc8c")
+	gear.put("hang_sheet",side*Transform3D(Basis.from_scale(Vector3(.6,.8,1.)),Vector3(3.95,39.98,1.30)),"f2f3f1")
+	# 흰 이층집 앞의 귤나무와 화분
+	gear.put("lane_citrus",turned(Vector3(210.98,33.45,-253.42),.8).scaled_local(Vector3(.95,.98,.95)))
+	gear.put("lane_tuft",turned(Vector3(210.95,33.52,-253.3),2.))
+	# 기둥에서 집으로 들어가는 전선
+	var top := ground(POLE)
+	for q: Array in [[6.24,Vector3(209.80,38.78,-253.42),.30,.014],[5.95,Vector3(209.80,38.62,-253.42),.42,.018],[6.20,Vector3(207.76,42.2,-258.86),.25,.014],[5.95,Vector3(207.70,42.0,-258.80),.34,.016],[5.90,Vector3(221.4,41.1,-265.9),.06,.014],[5.60,Vector3(221.5,38.95,-265.0),.08,.016],[6.10,Vector3(224.0,37.62,-255.63),.22,.012]]:
+		gear.wire(top+Vector3.UP*q[0],q[1],q[2],q[3])
+
+# 서쪽 비탈 위로 오르는 가는 검은 손잡이
+func west_hand() -> void:
+	var line := [ground(Vector2(206.45,-255.08)),ground(Vector2(205.45,-254.42)),ground(Vector2(204.6,-253.86))]
+	for p: Vector3 in line:
+		gear.pipe([p-Vector3.UP*.1,p+Vector3.UP*.86],.013,"2b2826",false,10)
+		feet.append(p)
+	for h: float in [.44,.86]:
+		gear.pipe(line.map(func(p: Vector3) -> Vector3: return p+Vector3.UP*h),.013,"2b2826",false,10)

@@ -40,7 +40,7 @@ def peeled(base, under, seed, w=256, h=512, chips=.30, foot=.22):
 @prop('lane_bin_red', '담 밑에 세운 빨간 철판 쓰레기장. 폭 0.86 m, 깊이 0.52 m, 높이 1.22 m. 기운 뚜껑과 문 두 짝, 앵글 다리')
 def _(p, far):
     s = 1 if far else 2; metals(p); W, D = .41, .24
-    p.mat('side', '#ffffff', .55, tex=peeled('#7d141d', '#4a2f22', 501)); p.mat('door', '#ffffff', .52, tex=peeled('#87191f', '#4a2f22', 502, chips=.16)); p.mat('lid', '#ffffff', .6, tex=peeled('#84362f', '#4a2f22', 503, 512, 256, .55, .1)); p.mat('iron', '#ffffff', .8, .2, tex=rusty(504)); p.mat('gloom', '#14100e', 1.)
+    p.mat('side', '#ffffff', .55, tex=peeled('#6b0f18', '#4a2f22', 501)); p.mat('door', '#ffffff', .52, tex=peeled('#74131b', '#4a2f22', 502, chips=.16)); p.mat('lid', '#ffffff', .6, tex=peeled('#84362f', '#4a2f22', 503, 512, 256, .55, .1)); p.mat('iron', '#ffffff', .8, .2, tex=rusty(504)); p.mat('gloom', '#14100e', 1.)
     top = lambda y: 1.10 + .10 * (y + D) / (2 * D)
     # 앞보다 뒤가 높은 몸통. 옆판은 윗선이 기운다.
     for x in (-W, W):
@@ -82,6 +82,7 @@ def _(p, far):
         letters(d, k, '足元注意', 64, 192, 58, '#5a3b32', True, 1.15)
     p.mat('tag', '#ffffff', .6, tex=wear(supersample((128, 384), tag, 2), 514, .3, .25, .3)); wrap_plate(p, 'tag', f(1.3) + .003, 1.10, 1.46, 1.05, 4 if far else 14)
     with p.at(0, 0, 4.15, roll=10): lamp(p, far, .92)
+    p.mat('shell', '#ffffff', .6, .1, tex=paint('#7d776b', 515, 256, streak=.45, rust=.30, dirt=.3, edge=.12))
     for z in (4.05, 4.28, 5.42, 5.90, 6.20): hoop(p, f(z), z, .04, n=8 if far else 20, bolt=not far)
     if far: return
     p.mat('china', '#cfcec6', .22)
@@ -237,25 +238,35 @@ def _(p, far):
 
 
 # ---------------------------------------------------------------- 주황 골판 차양
-@prop('lane_awning_amber', '마당 위로 낸 주황빛 골판 차양. 폭 2.40 m(로컬 x), 앞으로 1.55 m, 바깥이 0.28 m 낮다. 짙은 각목 틀. 집 쪽 처마 밑 가운데가 원점')
-def _(p, far):
-    D, F = 1.55, .28; W = 1.20; p.mat('wood', '#ffffff', .85, tex=planks('#4a3527', 611)); metals(p); rng = np.random.default_rng(612)
-    a = np.asarray(paint('#c08a44', 613, 512, streak=.30, dirt=.42, edge=.12, fade=.14), float); m = np.clip((noise(512, 512, 60, rng) - .5) * 2, 0, 1)[..., None] * .4; a = a * (1 - m) + rgb('#cfa468') * m
-    moss = np.clip((noise(512, 512, 14, rng) * .6 + noise(512, 512, 4, rng) * .4 - .66) * 6, 0, 1)[..., None] * .55; p.mat('amber', '#ffffff', .35, tex=picture(a * (1 - moss) + rgb('#4d4530') * moss), emit='#5a4322', emit_tex=True, double=True)
+def awning(p, far, W, D, tone, pale, glow, sheets, legs, seed):
+    """각목 틀에 골판을 얹은 차양. sheets 는 골판마다 (왼쪽, 오른쪽, 들린 높이, 더 나온 길이)다."""
+    F = .18 * D; p.mat('wood', '#ffffff', .85, tex=planks('#4a3527', seed)); metals(p); rng = np.random.default_rng(seed + 1)
+    a = np.asarray(paint(tone, seed + 2, 512, streak=.30, dirt=.42, edge=.12, fade=.14), float); m = np.clip((noise(512, 512, 60, rng) - .5) * 2, 0, 1)[..., None] * .4; a = a * (1 - m) + rgb(pale) * m
+    moss = np.clip((noise(512, 512, 14, rng) * .6 + noise(512, 512, 4, rng) * .4 - .66) * 6, 0, 1)[..., None] * .55; p.mat('amber', '#ffffff', .35, tex=picture(a * (1 - moss) + rgb('#4d4530') * moss), emit=glow, emit_tex=True, double=True)
     z = lambda y: F * y / D  # y 는 앞이 음수
     with p.at(0, 0, 0, pitch=0):
-        k = 48 if far else 230; pitch = .063; T = np.linspace(-W, W, k + 1); R = (0, -.5, -1.0, -1.62) if not far else (0, -1.62)
+        k = round(W * (40 if far else 192)); pitch = .063; T = np.linspace(-W, W, k + 1); R = (0, -D / 3, -D * .65, -D - .07) if not far else (0, -D - .07)
         # 골판 석 장. 겹치는 자리에서 조금 들리고 끝선이 어긋난다.
-        for s, (x0, x1, up, more) in enumerate(((-1.20, -.36, .0, .0), (-.42, .44, .006, .03), (.38, 1.20, .0, -.02))):
-            U = [t for t in T if x0 <= t <= x1]; V = [(x, y + (more if y < -1.1 else 0), z(y) + .046 + up + .0085 * math.cos(2 * math.pi * x / pitch) - .010 * math.sin(math.pi * (x + W) / .8) ** 2 * (y < -.3)) for y in R for x in U]; c = len(U)
-            p.add('amber', V, sum(([j * c + i, (j + 1) * c + i, (j + 1) * c + i + 1, j * c + i, (j + 1) * c + i + 1, j * c + i + 1] for j in range(len(R) - 1) for i in range(c - 1)), []), [((x + W) / (2 * W), -y / 1.65) for y in R for x in U], smooth=True)
-    for x in (-1.12, -.56, 0, .56, 1.12): p.bar('wood', (x, .02, z(.02)), (x, -D - .02, z(-D)), .036, .058)
-    for y in (-.06, -.52, -1.0, -1.50): p.bar('wood', (-W, y, z(y) + .022), (W, y, z(y) + .022), .034, .030)
-    p.bar('wood', (-W - .03, -1.42, z(-1.42) - .055), (W + .03, -1.42, z(-1.42) - .055), .060, .075)
-    for x in (-1.10, 1.10): p.bar('wood', (x, -1.30, z(-1.30) - .05), (x, -.02, -.85), .045, .045)
+        for s, (x0, x1, up, more) in enumerate(sheets):
+            U = [t for t in T if x0 <= t <= x1]; V = [(x, y + (more if y < -D * .7 else 0), z(y) + .046 + up + .0085 * math.cos(2 * math.pi * x / pitch) - .010 * math.sin(math.pi * (x + W) / .8) ** 2 * (y < -.3)) for y in R for x in U]; c = len(U)
+            p.add('amber', V, sum(([j * c + i, (j + 1) * c + i, (j + 1) * c + i + 1, j * c + i, (j + 1) * c + i + 1, j * c + i + 1] for j in range(len(R) - 1) for i in range(c - 1)), []), [((x + W) / (2 * W), -y / (D + .1)) for y in R for x in U], smooth=True)
+    for x in np.linspace(-W + .08, W - .08, round(W / .27) + 1): p.bar('wood', (x, .02, z(.02)), (x, -D - .02, z(-D)), .036, .058)
+    for y in (-.06, -D / 3, -D * .65, -D + .05): p.bar('wood', (-W, y, z(y) + .022), (W, y, z(y) + .022), .034, .030)
+    p.bar('wood', (-W - .03, -D + .13, z(-D + .13) - .055), (W + .03, -D + .13, z(-D + .13) - .055), .060, .075)
+    for x in (-W + .10, W - .10):
+        if legs: p.bar('wood', (x, -D + .13, z(-D + .13) - .05), (x, -D + .13, -legs), .055, .055)
+        else: p.bar('wood', (x, -D + .25, z(-D + .25) - .05), (x, -.02, -.85), .045, .045)
     if not far:
-        for y in (-.52, -1.0, -1.50):
-            for x in np.arange(-1.13, 1.15, .252): p.rbox('zinc', x - .009, x + .009, y - .009, y + .009, z(y) + .050, z(y) + .060, r=.003, seg=1)
+        for y in (-D / 3, -D * .65, -D + .05):
+            for x in [x for x in np.arange(-W + .07, W, .252) if any(a < x < c for a, c, _, _ in sheets)]: p.rbox('zinc', x - .009, x + .009, y - .009, y + .009, z(y) + .050, z(y) + .060, r=.003, seg=1)
+
+
+@prop('lane_awning_amber', '마당 위로 낸 주황빛 골판 차양. 폭 2.40 m(로컬 x), 앞으로 1.55 m, 바깥이 0.28 m 낮다. 짙은 각목 틀. 집 쪽 처마 밑 가운데가 원점')
+def _(p, far): awning(p, far, 1.20, 1.55, '#c08a44', '#cfa468', '#5a4322', ((-1.20, -.36, .0, .0), (-.42, .44, .006, .03), (.38, 1.20, .0, -.02)), 0, 611)
+
+
+@prop('lane_awning_cream', '담 위 마당에 세운 누런 골판 차양. 폭 3.40 m(로컬 x), 앞으로 1.70 m, 기둥 길이 2.6 m. 로컬 +x 끝 한 칸은 골판이 떨어져 틀만 남았다')
+def _(p, far): awning(p, far, 1.70, 1.70, '#c3b48c', '#d6cba8', '#57503c', ((-1.70, -.84, .0, .0), (-.90, .0, .006, .02), (-.06, .80, .0, -.03), (.74, .98, .02, -.9)), 2.6, 616)
 
 
 # ---------------------------------------------------------------- 나무와 풀
