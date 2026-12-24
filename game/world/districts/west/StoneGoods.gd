@@ -4,20 +4,20 @@ extends Node3D
 ## 산책길 바닥 가운데 줄. 서쪽 아래에서 돌계단 앞까지다.
 const LANE := [Vector3(56.,88.62,-227.3),Vector3(62.2,89.95,-228.05),Vector3(66.2,90.95,-228.55),Vector3(69.3,91.75,-229.05),Vector3(72.,92.3,-230.),Vector3(73.9,92.6,-232.2),Vector3(74.,92.8,-236.4)]
 ## 난간 두 줄. 사이의 틈으로 비탈을 손보러 내려간다.
-const RAIL_WEST := [Vector2(56.25,-225.6),Vector2(62.4,-226.5),Vector2(66.4,-227.),Vector2(69.6,-227.5),Vector2(73.7,-228.08)]
-const RAIL_EAST := [Vector2(74.95,-228.26),Vector2(75.2,-228.3),Vector2(78.05,-228.92)]
+const RAIL_WEST := [Vector2(56.25,-225.6),Vector2(62.4,-226.5),Vector2(66.4,-227.),Vector2(69.6,-227.5)]
+const RAIL_EAST := [Vector2(71.3,-227.94),Vector2(72.3,-228.2),Vector2(74.,-229.),Vector2(76.,-230.14)]
 ## 관은 기둥 앞쪽(길 쪽)으로 이만큼 나와 물린다.
 const RAIL_OUT := .058
 const POST_GAP := 2.
 ## 가로등 받침 윗면의 높이
 const PLINTH := .62
 ## 철문의 아래 두 끝(왼쪽, 오른쪽)
-const DOOR_LEFT := Vector3(75.05,92.95,-238.62)
+const DOOR_LEFT := Vector3(75.24,92.95,-238.28)
 const DOOR_RIGHT := Vector3(75.75,92.95,-237.4)
 ## 울타리 끝의 계량기 기둥과 비탈의 전봇대, 노란 버팀줄의 발
-const METER_POLE := Vector2(78.55,-228.55)
-const HIGH_POLE := Vector2(78.7,-225.6)
-const GUY := Vector2(76.55,-228.35)
+const METER_POLE := Vector2(76.25,-229.95)
+const HIGH_POLE := Vector2(76.4,-227.)
+const GUY := Vector2(74.1,-228.8)
 var gear: HareStreetProps
 var feet: Array[Vector3] = []
 var floor_at: Callable
@@ -65,7 +65,7 @@ func lane_level(at: Vector2) -> float:
 
 func lamps() -> void:
 	# 등은 길 가운데 위로 뻗는다.
-	for q: Array in [[Vector2(71.55,-233.),Vector2(.80,.60)],[Vector2(62.4,-229.95),Vector2(.12,.99)],[Vector2(56.8,-229.3),Vector2(.12,.99)]]:
+	for q: Array in [[Vector2(71.4,-233.1),Vector2(.80,.60)],[Vector2(62.4,-229.95),Vector2(.12,.99)],[Vector2(56.8,-229.3),Vector2(.12,.99)]]:
 		var at := Vector3(q[0].x,lane_level(q[0]),q[0].y)
 		var arm: Vector2 = q[1]
 		var stand := turned(at,-atan2(arm.y,arm.x))
@@ -127,9 +127,9 @@ func poles() -> void:
 	gear.wire(meter*Vector3(.24,2.76,.16),high+Vector3.UP*6.1,.55,.016)
 
 func fence_end() -> void:
-	# 울타리에 나란히 세운 오토바이. 짐 상자는 길 쪽(남쪽)을 향한 짐받이에 얹는다.
-	var at := ground(Vector2(76.6,-230.2))
-	var ride := turned(at,atan2(4.65,1.2))
+	# 앞바퀴를 울타리에 붙여 세운 오토바이. 짐 상자는 빈터 쪽 짐받이에 얹는다.
+	var at := ground(Vector2(75.15,-230.95))
+	var ride := turned(at,atan2(.5,.85))
 	gear.put("scooter",ride,"4a4e52")
 	gear.put("lane_scooter_box",ride*Transform3D(Basis(Vector3.UP,-PI*.5),Vector3(-.78,.80,0)))
 	feet.append(at)
