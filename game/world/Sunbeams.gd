@@ -17,7 +17,7 @@ func build(grove: HareGrove,arcade: Node3D) -> void:
 		for spot: Array in WOOD:
 			var foot := Vector3(spot[0],grove.height(spot[0],spot[1])-.2,spot[1])
 			if is_finite(foot.y):
-				plant(foot,Vector3(spot[2],0,0),Vector3(0,0,spot[2]),CROWN,true,{"dense":.38,"bright":22.,"dust":220,"haze":.10,"leaves":1.5})
+				plant(foot,Vector3(spot[2],0,0),Vector3(0,0,spot[2]),CROWN,true,{"dense":.48,"bright":22.,"dust":220,"haze":.10,"leaves":1.5})
 	if arcade:
 		for gap: Array in GAPS:
 			arcade.turn_at(gap[0])
