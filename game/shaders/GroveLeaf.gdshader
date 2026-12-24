@@ -9,8 +9,6 @@ uniform float glow = 1.;
 uniform float gloss = .5;
 // 잎줄기 가까운 안쪽을 어둡게 해 겹친 잎이 한 덩어리로 뭉치지 않게 한다.
 uniform float deep = 0.;
-// 스캔한 고사리: 정점 색 대신 높이로 흔들림과 그늘을 정한다.
-uniform float plain = 0.;
 uniform vec3 tint : source_color = vec3(1.);
 uniform float finish_wet = 0.;
 varying vec3 crown;
@@ -18,7 +16,6 @@ varying float tone;
 
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
-	if (plain>.5) { float far = length(VERTEX); COLOR = vec4(clamp(.30+far*1.2,0.,1.),far,fract(VERTEX.x*3.1+VERTEX.z*1.7),1.); }
 	VERTEX += sway(VERTEX,MODEL_MATRIX,COLOR.g*bend,TIME+COLOR.b*.9);
 	// 가지마다 따로 떠는 잔떨림
 	VERTEX.y += sin(TIME*(3.1+COLOR.b*2.)+COLOR.b*40.)*COLOR.g*bend*.10;
@@ -30,7 +27,7 @@ void fragment() {
 	vec4 texel = texture(foliage,UV);
 	// 멀리서 잎이 야위지 않게 밉 단계만큼 문턱을 낮춘다.
 	float lod = textureQueryLod(foliage,UV).x;
-	if (texel.a<clamp(.5-.05*lod,mix(.30,.46,deep),.5)) discard;
+	if (texel.a<clamp(.5-.05*lod,mix(.30,.49,deep),.5)) discard;
 	vec3 map = texture(facing,UV).xyz;
 	vec2 tilt = map.xy*2.-1.;
 	vec3 px = dFdx(VERTEX), py = dFdy(VERTEX);
@@ -49,5 +46,5 @@ void fragment() {
 	ROUGHNESS = mix(1.-gloss,.24,finish_wet*.7);
 	SPECULAR = mix(.24,.45,finish_wet);
 	AO = COLOR.r; AO_LIGHT_AFFECT = .25;
-	BACKLIGHT = c*vec3(1.25,1.45,.42)*mix(map.z,.85,plain)*glow*mix(.55,1.,COLOR.r);
+	BACKLIGHT = c*vec3(1.25,1.45,.42)*map.z*glow*mix(.55,1.,COLOR.r);
 }

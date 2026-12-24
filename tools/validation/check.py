@@ -16,7 +16,7 @@ def check(full):
     uids = {}
     for path in sorted(paths):
         rel = path.relative_to(ROOT)
-        if not full and path.parent == GAME / 'generated' and path.name != '.gdignore':
+        if not full and GAME / 'generated' in path.parents and path.name != '.gdignore':
             continue
         if not path.is_file():
             problems.append(f'누락 {rel}')

@@ -77,6 +77,18 @@ def bark_shii(out, n=1024):
     save(out + "/bark_shii", c, h, normal(h, 4.))
 
 
+def bark_matsu(out, n=1024):
+    """소나무: 거북 등처럼 갈라진 붉은 껍질 조각."""
+    rng = np.random.default_rng(91); k = 150; P = rng.uniform(0, n, (k, 2)); y, x = np.mgrid[:n, :n].astype(np.float32); wob = (fnoise(n, 1.4, seed=92) - .5) * 60
+    a = np.full((n, n), 1e9, np.float32); b = a.copy(); who = np.zeros((n, n), int)
+    for i, (px, py) in enumerate(P):
+        dx = np.abs(x + wob - px) % n; dx = np.minimum(dx, n - dx) * 1.7; dy = np.abs(y + wob.T - py) % n; dy = np.minimum(dy, n - dy); d = np.hypot(dx, dy)
+        near = d < a; b = np.where(near, a, np.minimum(b, d)); who = np.where(near, i, who); a = np.where(near, d, a)
+    edge = np.clip((b - a) / 34, 0, 1) ** .6; h = edge * (.72 + .28 * rng.uniform(size=k)[who]) + .16 * (fnoise(n, 1.1, aniso=(1., 2.), seed=93) - .5); h = np.clip(h, 0, 1)
+    c = ramp(h, [(0, "#1c120d"), (.35, "#4a3024"), (.7, "#80553f"), (1, "#a27a60")]) * (.8 + .4 * fnoise(n, 1.3, seed=94)[..., None])
+    save(out + "/bark_matsu", c, h, normal(h, 4.))
+
+
 def moss(out, n=1024):
     """작은 털뭉치가 빽빽한 이끼."""
     rng = np.random.default_rng(3); h = np.zeros((n, n), np.float32); tone = np.zeros((n, n), np.float32)
@@ -137,7 +149,7 @@ def floor(out, n=2048):
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "game/generated/forest")
     os.makedirs(out, exist_ok=True)
-    for job in (bark_sugi, bark_shii, moss, floor):
+    for job in (bark_sugi, bark_shii, bark_matsu, moss, floor):
         if len(sys.argv) < 3 or job.__name__ in sys.argv[2:]: job(out)
 
 

@@ -87,27 +87,12 @@ func away(p: Vector2,way: PackedVector2Array) -> float:
 		best = minf(best,p.distance_squared_to(Geometry2D.get_closest_point_to_segment(p,way[i],way[i+1])))
 	return sqrt(best)
 
-## 메가스캔이 있는 컴퓨터에서는 흙과 고사리를 그것으로 바꾼다. 원본은 저장소에 없다.
+## 메가스캔이 있는 컴퓨터에서는 흙과 낙엽 바닥을 그것으로 바꾼다. 풀과 나무는 유럽 종이라 쓰지 않는다. 원본은 저장소에 없다.
 static func scanned() -> bool:
-	return not "--no-scans" in OS.get_cmdline_user_args() and FileAccess.file_exists(ProjectSettings.globalize_path("res://assets/fab/scans/%s.glb" % "fern_beech"))
+	return not "--no-scans" in OS.get_cmdline_user_args() and FileAccess.file_exists(ProjectSettings.globalize_path("res://assets/fab/scans/%s_Color.jpg" % "leaf_litter"))
 
 func scan(name: String,channel: String) -> ImageTexture:
-	return HarePictures.file(ProjectSettings.globalize_path("res://assets/fab/scans/%s_%s.%s" % [name,channel,"png" if channel=="Color" and name.begins_with("fern") else "jpg"]),channel!="Color")
-
-# 스캔한 고사리 가운데 잘 자란 포기만 쓴다. [고운 모형, 가벼운 모형]
-func scanned_ferns() -> Array:
-	var result := []
-	for source: Array in [["fern_lady",["VarA","VarE","VarF","VarH"]],["fern_beech",["VarA","VarD","VarE"]]]:
-		var doc := GLTFDocument.new(); var state := GLTFState.new(); var kind: String = source[0]
-		if doc.append_from_file(ProjectSettings.globalize_path("res://assets/fab/scans/%s.glb" % kind),state)!=OK: continue
-		var skin := coat(preload("res://shaders/GroveLeaf.gdshader"),{"foliage":scan(kind,"Color"),"facing":scan(kind,"NormalGL"),"bend":.02,"glow":1.15,"gloss":.08,"plain":1.,"tint":Color(.80,.84,.66)})
-		for shape: String in source[1]:
-			var pair := []
-			for m: GLTFMesh in state.get_meshes():
-				var mesh := m.mesh.get_mesh()
-				if m.resource_name.ends_with(shape+"_0") or m.resource_name.ends_with(shape+"_1"): mesh.surface_set_material(0,skin); pair.append(mesh)
-			if pair.size()==2: result.append(pair)
-	return result
+	return HarePictures.file(ProjectSettings.globalize_path("res://assets/fab/scans/%s_%s.jpg" % [name,channel]),channel!="Color")
 
 func inset(p: Vector2) -> float:
 	var ring := WOOD.duplicate(); ring.append(WOOD[0])
@@ -120,17 +105,17 @@ func coat(shader: Shader,values: Dictionary) -> ShaderMaterial:
 	return m
 
 func skins(kind: String) -> Array[ShaderMaterial]:
-	var pine := kind.begins_with("sugi"); var rock := kind.begins_with("stone"); var maple := kind.begins_with("momiji")
-	var twig := "sugi" if pine else ("momiji" if maple else ("fern" if kind.begins_with("fern") else "shii"))
-	var bark := "bark_sugi" if pine else "bark_shii"
+	var pine := kind.begins_with("sugi"); var rock := kind.begins_with("stone"); var maple := kind.begins_with("momiji"); var red := kind.begins_with("matsu"); var needle := pine or red
+	var twig := "matsu" if red else "sugi" if pine else ("momiji" if maple else ("fern" if kind.begins_with("fern") else "shii"))
+	var bark := "bark_matsu" if red else ("bark_sugi" if pine else "bark_shii")
 	var wood := coat(preload("res://shaders/GroveBark.gdshader"),{"bark":picture("forest/%s_Color.png" % bark) if not rock else picture("cc0/Concrete048/Concrete048_1K-JPG_Color.jpg"),
 		"bark_way":picture("forest/%s_Normal.png" % bark,true) if not rock else picture("cc0/Concrete048/Concrete048_1K-JPG_NormalGL.jpg",true),
 		"moss":picture("forest/moss_Color.png"),"moss_way":picture("forest/moss_Normal.png",true),"triplanar":1. if rock else 0.,
-		"cover":.95 if rock else (.62 if pine else .55),"foot":1.1 if pine else .8,"tint":Color(.55,.54,.50) if rock else Color.WHITE})
+		"cover":0. if kind.begins_with("twigs") else .95 if rock else (.62 if pine else (.2 if red else .55)),"foot":1.1 if pine else .8,"tint":Color(.55,.54,.50) if rock else Color.WHITE})
 	if kind.begins_with("litter"):
 		return [wood,coat(preload("res://shaders/GroveLeaf.gdshader"),{"foliage":picture("forest/litter_Color.png"),"facing":picture("forest/litter_Normal.png",true),"bend":0.,"glow":.35,"gloss":.35})]
 	return [wood,coat(preload("res://shaders/GroveLeaf.gdshader"),{"foliage":picture("forest/twig_%s_Color.png" % twig),"facing":picture("forest/twig_%s_Normal.png" % twig,true),
-		"deep":1. if kind.begins_with("fern") else 0.,"bend":.05 if pine else (.02 if kind.begins_with("fern") else .035),"glow":1.3 if pine else (2.2 if maple else (.8 if kind.begins_with("fern") else 1.6)),"gloss":.3 if pine else (.12 if kind.begins_with("fern") else .36),"tint":Color(1.35,1.32,1.2) if pine else (Color(1.2,1.2,1.1) if maple else (Color(1.12,1.05,.78) if kind.begins_with("fern") else Color(1.22,1.2,1.02)))})]
+		"deep":1. if kind.begins_with("fern") else 0.,"bend":.05 if needle else (.02 if kind.begins_with("fern") else .035),"glow":1.3 if needle else (2.2 if maple else (.8 if kind.begins_with("fern") else 1.6)),"gloss":.3 if needle else (.12 if kind.begins_with("fern") else .36),"tint":Color(1.35,1.32,1.2) if needle else (Color(1.2,1.2,1.1) if maple else (Color(.86,.92,.62) if kind.begins_with("fern") else Color(1.22,1.2,1.02)))})]
 
 func model(kind: String) -> ArrayMesh:
 	var doc := GLTFDocument.new(); var state := GLTFState.new()
@@ -171,9 +156,10 @@ func roomy(p: Vector2,r: float) -> bool:
 func plant() -> void:
 	var lots := {}
 	var put := func(kind: String,p: Vector2,size: float,keep: float) -> void:
-		spots.append(Vector3(p.x,p.y,keep)); trunks.append(Vector3(p.x,p.y,(.72 if kind.begins_with("sugi") else (.55 if kind.begins_with("shii") else .36))*size)); lots.get_or_add(kind,[] as Array[Transform3D]).append(stand(p,rng.randf()*TAU,size))
+		spots.append(Vector3(p.x,p.y,keep)); trunks.append(Vector3(p.x,p.y,(.72 if kind.begins_with("sugi") else .85 if kind.begins_with("oak") else .45 if kind.begins_with("matsu") else (.55 if kind.begins_with("shii") else .36))*size)); lots.get_or_add(kind,[] as Array[Transform3D]).append(stand(p,rng.randf()*TAU,size))
 	# [수, 길에서 떨어진 거리, 서로 떨어진 거리, 숲 가장자리에서 들어온 거리, 종류]
-	for rule: Array in [[50,1.75,1.75,1.0,["sugi0","sugi1","sugi2","sugi0"]],[24,2.2,1.5,.6,["shii0","shii1"]],[17,1.55,1.15,.5,["momiji0","momiji1","momiji1"]]]:
+	# 세토 내해 신사 숲처럼 잣밤나무가 주인이고, 원본 사진의 본당 마당처럼 소나무와 침엽수가 몇 그루 섞인다.
+	for rule: Array in [[34,2.3,2.5,1.0,["oak0","oak1","oak2","oak1"]],[6,2.0,2.2,.8,["matsu0","matsu1"]],[3,2.6,2.4,1.0,["sugi0","sugi2"]],[34,2.0,1.4,.6,["shii0","shii1","shii1"]],[7,1.7,1.3,.5,["momiji0","momiji1"]]]:
 		var made := 0
 		for k in 4000:
 			if made>=rule[0]: break
@@ -191,9 +177,9 @@ func plant() -> void:
 	for kind: String in lots:
 		var near := model(kind); var far := model(kind+"_far"); var cells := {}
 		for t: Transform3D in lots[kind]: cells.get_or_add(Vector2i((Vector2(t.origin.x,t.origin.z)/14.).floor()),[] as Array[Transform3D]).append(t)
-		var pine := kind.begins_with("sugi"); var close: ArrayMesh = model(kind+"_close") if pine else null
+		var pine := kind.begins_with("sugi") or kind.begins_with("oak") or kind.begins_with("matsu"); var close: ArrayMesh = model(kind+"_close") if pine else null
 		for c: Vector2i in cells:
-			# 삼나무 줄기는 눈앞에서 껍질 굴곡까지 있는 모형으로 바뀐다. 거리는 나무 한가운데(10m 위)까지 잰다.
+			# 큰 나무 줄기는 눈앞에서 껍질 굴곡까지 있는 모형으로 바뀐다. 거리는 나무 한가운데(10m 위)까지 잰다.
 			if pine:
 				for t: Transform3D in cells[c]: many(kind+"_close",[t] as Array[Transform3D],16.,true,close); many(kind,[t] as Array[Transform3D],NEAR+3.,true,near,16.)
 				many(kind+"_far",cells[c],470.,true,far,NEAR); continue
@@ -202,7 +188,7 @@ func plant() -> void:
 func scatter() -> void:
 	var lots := {}
 	var trees := spots.duplicate()
-	for rule: Array in [["fern",430,.95,.55],["shrub",46,1.5,.6],["litter",620,.0,.2],["twigs",70,.3,.4],["stone",34,1.15,.4]]:
+	for rule: Array in [["fern",210,.95,.55],["shrub",120,1.5,.6],["litter",620,.0,.2],["twigs",70,.3,.4],["stone",34,1.15,.4]]:
 		var made := 0; var kind: String = rule[0]
 		for k in 9000:
 			if made>=rule[1]: break
@@ -219,18 +205,6 @@ func scatter() -> void:
 			if kind=="stone": spot.origin.y += .03*size
 			if kind in ["litter","twigs"]: spot.origin.y += .012
 			lots.get_or_add(kind+str(rng.randi()%(2 if kind in ["shrub","twigs"] else 3)),[] as Array[Transform3D]).append(spot); made += 1
-	if scans:
-		var ferns := scanned_ferns(); var beds := {}
-		for kind: String in lots.keys():
-			if not kind.begins_with("fern"): continue
-			for t: Transform3D in lots[kind]:
-				var which := rng.randi()%ferns.size(); var cell := (Vector2(t.origin.x,t.origin.z)/9.).floor()
-				# 잎이 길 위로 뻗어 발에 걸리지 않게 한다.
-				if away(Vector2(t.origin.x,t.origin.z),line)<.62+.62*t.basis.x.length(): continue
-				beds.get_or_add([which,cell],[] as Array[Transform3D]).append(Transform3D(t.basis*.78,t.origin))
-			lots.erase(kind)
-		for bed: Array in beds:
-			many("scan",beds[bed],15.,true,ferns[bed[0]][0]); many("scan_far",beds[bed],46.,true,ferns[bed[0]][1],15.)
 	for kind: String in lots:
 		many(kind,lots[kind],0. if kind.begins_with("stone") else 38.,not (kind.begins_with("litter") or kind.begins_with("twigs")))
 

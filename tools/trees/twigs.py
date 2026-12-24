@@ -3,7 +3,7 @@
     python3 tools/trees/twigs.py [출력 폴더(기본 game/generated/forest)]
 
 <이름>_Color.png 색과 투명도, <이름>_Normal.png 면 방향(rg)과 빛이 비치는 정도(b).
-twig_shii 구실잣밤, twig_momiji 단풍, twig_sugi 삼나무는 2×2 칸, litter 낙엽은 4×4 칸이다.
+twig_shii 구실잣밤, twig_momiji 단풍, twig_sugi 삼나무, twig_matsu 소나무, twig_fern 고사리는 2×2 칸, litter 낙엽은 4×4 칸이다.
 """
 import math, os, sys
 import numpy as np
@@ -217,8 +217,32 @@ def sugi(seed, S=2048):
     return sh
 
 
+def matsu(seed, S=2048):
+    """소나무: 가지 끝마다 두 개씩 난 바늘잎이 붓처럼 모인다."""
+    rng = np.random.default_rng(seed); sh = Sheet(S); C = S // 2; greens = ["#3f5a30", "#4c6a36", "#35502c", "#5a7540"]
+    im = Image.new("RGBA", (S, S)); dr = ImageDraw.Draw(im); nm = Image.new("RGB", (S, S), (128, 128, 90)); dn = ImageDraw.Draw(nm)
+    for cell in range(4):
+        ox, oy = (cell % 2) * C, (cell // 2) * C
+        main = bezier((ox + C * .5, oy + C * .995), (ox + C * rng.uniform(.4, .6), oy + C * .6), (ox + C * rng.uniform(.42, .58), oy + C * .30), 40); arms = [main]
+        for k in range(6):
+            p = main[8 + k * 5]; a = (1 if k % 2 else -1) * math.radians(rng.uniform(35, 65)); ln = C * rng.uniform(.16, .26)
+            arms.append(bezier(p, (p[0] + math.sin(a) * ln * .6, p[1] - math.cos(a) * ln * .4), (p[0] + math.sin(a) * ln, p[1] - math.cos(a) * ln), 14))
+        for arm in arms:
+            dr.line([tuple(q) for q in arm], fill=(92, 66, 46, 255), width=9); d = arm[-1] - arm[-4]; a0 = math.atan2(d[0], -d[1]); n = len(arm)
+            for j in range(330):
+                off = rng.normal(0, .55); i = min(n - 1, int(n * (1 - .5 * rng.uniform() ** 1.6))); q = arm[i]; ang = a0 + off; ln = C * rng.uniform(.13, .20) * (1 - .15 * abs(off))
+                e = (q[0] + math.sin(ang) * ln, q[1] - math.cos(ang) * ln)
+                if not (ox + 6 < e[0] < ox + C - 6 and oy + 6 < e[1] < oy + C - 2): continue
+                m = ((q[0] + e[0]) / 2 + rng.normal(0, 4), (q[1] + e[1]) / 2); c = hx(greens[rng.integers(4)]) * rng.uniform(.6, 1.35)
+                dr.line([tuple(q), m, e], fill=tuple(int(v) for v in np.clip(c, 0, 255)) + (255,), width=4)
+                dn.line([tuple(q), e], fill=(int(128 + 90 * math.sin(ang)), int(128 + 90 * math.cos(ang)), 110), width=4)
+    a = np.asarray(im, np.float32); sh.c = a[..., :3].copy(); sh.a = a[..., 3] / 255; b = np.asarray(nm, np.float32); xy = (b[..., :2] - 128) / 127
+    sh.nm = np.dstack([xy, np.sqrt(np.clip(1 - (xy ** 2).sum(-1), .05, 1))]).astype(np.float32); sh.th = b[..., 2] / 255
+    return sh
+
+
 def fern(seed, S=2048):
-    """고사리: 한 칸에 잎자루 하나. 깃꼴로 갈라진 조각을 끝까지 하나씩 붙인다."""
+    """홍지네고사리(ベニシダ): 두 번 깃꼴로 갈라진 달걀꼴 잎. 한 칸에 잎자루 하나. 깃조각 사이가 떠야 멀리서도 고사리로 읽힌다."""
     rng = np.random.default_rng(seed)
     sh = Sheet(S); C = S // 2
     tps = [template("lance", rng, c, "#9fb56c", spot=.3, brown=rng.uniform(0, .5)) for c in ("#4a7029", "#557d2f", "#3f6426", "#648a36", "#4c6d2c", "#75913d")]
@@ -227,8 +251,8 @@ def fern(seed, S=2048):
         box = (ox + 4, oy + 4, ox + C - 4, oy + C - 2)
         rib = bezier((ox + C * .5, oy + C * .998), (ox + C * rng.uniform(.44, .56), oy + C * .5), (ox + C * rng.uniform(.42, .58), oy + C * .02), 90)
         sh.stick(rib, C * .012, C * .003, "#6d6a35")
-        for k in range(25, -1, -1):
-            t = .16 + .83 * k / 25; i = min(88, int(t * 89)); p = rib[i]; d = rib[i + 1] - rib[i]; a0 = math.atan2(d[0], -d[1])
+        for k in range(15, -1, -1):
+            t = .16 + .83 * k / 15; i = min(88, int(t * 89)); p = rib[i]; d = rib[i + 1] - rib[i]; a0 = math.atan2(d[0], -d[1])
             for sd in (-1, 1):
                 ln = C * .33 * math.sin(math.pi * (1 - t) * .8 + .015) * rng.uniform(.9, 1.08)
                 a = a0 + sd * math.radians(rng.uniform(62, 72) - 18 * t)
@@ -239,7 +263,7 @@ def fern(seed, S=2048):
                 for j in range(m):
                     u = (j + .5) / m; q = arm[min(22, int(u * 23))]
                     for s2 in (-1, 1):
-                        sz = C * .062 * (1 - u) ** .55 * (1 - .45 * t) * rng.uniform(.9, 1.1) + 6
+                        sz = C * .054 * (1 - u) ** .55 * (1 - .45 * t) * rng.uniform(.9, 1.1) + 6
                         sh.leaf(tp, q, a + s2 * math.radians(62), sz, rng.normal(.1, .2), rng.normal(0, .3), shade=up * rng.uniform(.92, 1.08) * (.9 + .2 * u), box=box)
                 sh.leaf(tp, arm[21], a, C * .03, 0., 0., shade=up, box=box)
     return sh
@@ -265,6 +289,7 @@ def main():
     broad(11, "shii", ["#3d5a26", "#486a2c", "#34501f", "#55752f", "#3f5f30"], "#93a865", 15, 9, 7, .185, "#5b4c38", young=(.14, "#8fa045")).save(out + "/twig_shii", 1024)
     broad(23, "palm", ["#5e7f2c", "#6f8f34", "#527328", "#7f9a3a"], "#a8b868", 9, 6, 6, .24, "#6a4a38", young=(.08, "#a88a3c"), flat=.5).save(out + "/twig_momiji", 1024)
     sugi(37).save(out + "/twig_sugi", 1024)
+    matsu(47).save(out + "/twig_matsu", 1024)
     fern(53).save(out + "/twig_fern", 1024)
     litter(41).save(out + "/litter", 1024)
 

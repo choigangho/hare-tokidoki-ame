@@ -115,7 +115,7 @@ def roots(m, rng, R, count, reach, wrap, tall):
         tube(m, s, R * rng.uniform(.26, .4) * (1 - .8 * t) * (1 + .12 * np.sin(t * 19 + k)), 9, wrap, tall, ao=.85)
 
 
-def trunk(m, rng, H, R, top, sides, wrap, tall, flare, lean, step=.22, lump=.03, groove=0.):
+def trunk(m, rng, H, R, top, sides, wrap, tall, flare, lean, step=.22, lump=.03, groove=0., bark="bark_sugi"):
     ys = np.concatenate([[-.5], np.arange(-.15, 1.6, .11), np.arange(1.6, 5, step), np.arange(5, H, .8), [H]])
     if RELIEF is not None: ys = np.concatenate([[-.5], np.arange(-.15, 3.4, .022), np.arange(3.4, 6, .07), np.arange(6, H, .8), [H]]); sides = 260
     s = ys / H; ph = rng.uniform(0, 6, 8); az = rng.uniform(0, 6)
@@ -128,9 +128,9 @@ def trunk(m, rng, H, R, top, sides, wrap, tall, flare, lean, step=.22, lump=.03,
         return r * fl * (1 + lump * (np.sin(3 * th + y * .7 + ph[4]) + .6 * np.sin(7 * th - y * .4 + ph[5]) + .5 * np.sin(11 * th + y * 1.9 + ph[6])) - groove * np.abs(np.sin(17 * th + 1.1 * np.sin(y * .8 + ph[7]) + .7 * np.sin(y * 2.3 + 3 * th))) ** .5)
     def rough(th, y, r):
         """껍질 그림의 높낮이만큼 실제로 파고, 밑동에는 이끼가 뭉쳐 솟는다."""
-        r = shape(th, y, r); n = len(RELIEF); rep = max(1, round(2 * math.pi * np.median(rad[:max(2, len(rad) // 3)]) / wrap))
+        r = shape(th, y, r); skin = RELIEF[bark]; n = len(skin); rep = max(1, round(2 * math.pi * np.median(rad[:max(2, len(rad) // 3)]) / wrap))
         s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))])[:, None] / tall
-        h = RELIEF[((s % 1) * n).astype(int) % n, ((th / (2 * math.pi) * rep) % 1 * n).astype(int) % n]
+        h = skin[((s % 1) * n).astype(int) % n, ((th / (2 * math.pi) * rep) % 1 * n).astype(int) % n]
         low = np.clip(1.15 - np.maximum(y, 0) / 1.5 + .35 * np.sin(3 * th + ph[5]) + .2 * np.sin(8 * th + 4 * y), 0, 1); near = np.clip((5.2 - y) / 1.8, 0, 1)
         lump = np.sin(23 * th + 9 * y) * np.sin(31 * y + 5 * th) + .7 * np.sin(47 * th - 21 * y) * np.sin(53 * y + 3)
         return r + near * ((h - .55) * .040 * (1 - .75 * low) + low * (.012 + .008 * lump))
@@ -163,10 +163,10 @@ def sugi(seed, H, R, bare):
     return wood, leaf
 
 
-def broad(seed, H, R, limbs, reach, size, layers=False, low=.35, dense=1., lean=.12, wrap=.6):
+def broad(seed, H, R, limbs, reach, size, layers=False, low=.35, dense=1., lean=.12, wrap=.6, bark="bark_shii", reaches=1.):
     """넓은 잎 나무. layers 면 단풍처럼 가지가 층층이 눕는다."""
     rng = np.random.default_rng(seed); wood, leaf = Mesh(), Mesh()
-    at = trunk(wood, rng, H * .8, R, .22, 32, wrap, 1.2, .6, lean, lump=.045)
+    at = trunk(wood, rng, H * .8, R, .22, 32, wrap, 1.2, .6, lean, lump=.045, bark=bark)
     roots(wood, rng, R, 6, 1.5 * R / .25, .4, 1.)
     A, Uv, Rt, S = [], [], [], []
     for k in range(limbs):
@@ -205,9 +205,9 @@ def shrub(seed, H, size):
 
 
 def fern(seed, L, n):
-    rng = np.random.default_rng(seed); leaf = Mesh(); k = np.arange(n); a = k * 2.4 + rng.normal(0, .2, n); el = np.radians(rng.uniform(38, 72, n))
+    rng = np.random.default_rng(seed); leaf = Mesh(); k = np.arange(n); a = k * 2.4 + rng.normal(0, .2, n); el = np.radians(rng.uniform(34, 66, n))
     d = np.stack([np.cos(a) * np.cos(el), np.sin(el), np.sin(a) * np.cos(el)], -1); r = np.stack([-np.sin(a), rng.normal(0, .12, n), np.cos(a)], -1)
-    cards(leaf, d * .02 - UP * .03, d, r, L * rng.uniform(.65, 1.1, n), .9, rng.integers(0, 4, n), rng.uniform(.45, .85, n), [0, -.3, 0], [1, 1, 1], rng, .45, ao=(.12, 1.), nx=2, ny=7)
+    cards(leaf, d * .02 - UP * .03, d, r, L * rng.uniform(.65, 1.1, n), .9, rng.integers(0, 4, n), rng.uniform(.38, .62, n), [0, -.3, 0], [1, 1, 1], rng, .45, ao=(.12, 1.), nx=2, ny=7)
     return leaf
 
 
@@ -261,16 +261,19 @@ def grow(out, far, close=False):
     FAR = far; RELIEF = None
     if close:
         # 껍질 그림(floor.py)의 투명 칸이 높이다. 한 칸보다 작은 결은 법선 그림이 맡으므로 뭉갠다.
-        im = Image.open(os.path.join(out, "bark_sugi_Color.png")).getchannel("A").filter(ImageFilter.BoxBlur(3)); RELIEF = np.asarray(im, float) / 255
+        RELIEF = {k: np.asarray(Image.open(os.path.join(out, k + "_Color.png")).getchannel("A").filter(ImageFilter.BoxBlur(3)), float) / 255 for k in ("bark_sugi", "bark_shii", "bark_matsu")}
     things = {}
     for k, (H, R, bare) in enumerate([(21, .42, .40), (24, .52, .46), (18, .31, .36)]): things["sugi%d" % k] = sugi(100 + k, H, R, bare)
+    # 신사 숲의 주인인 큰 잣밤나무. 줄기가 굵고 가지가 높이서 갈라진다.
+    for k, (H, R, reach, lean) in enumerate([(15., .44, 5.4, .10), (13.5, .34, 4.6, .22), (16.5, .55, 6.0, .06)]): things["oak%d" % k] = broad(210 + k, H, R, 12, reach, .72, low=.40, lean=lean, wrap=.8, dense=.7)
+    for k, (H, R, lean) in enumerate([(15., .27, .34), (13., .22, .5)]): things["matsu%d" % k] = broad(220 + k, H, R, 9, 3.0, .62, layers=True, low=.60, lean=lean, wrap=.7, dense=.6, bark="bark_matsu")
     if not close: things["shii0"] = broad(201, 10.5, .30, 9, 4.2, .62)
     if not close: things["shii1"] = broad(202, 8., .21, 8, 3.2, .58, lean=.22)
     if not close: things["momiji0"] = broad(301, 5.6, .11, 8, 2.9, .50, layers=True, low=.30, lean=.25, wrap=.4)
     if not close: things["momiji1"] = broad(302, 4.0, .075, 7, 2.2, .46, layers=True, low=.28, lean=.35, wrap=.3)
     if not far and not close:
         for k in range(2): things["shrub%d" % k] = shrub(400 + k, .7 + .35 * k, .34)
-        for k in range(3): things["fern%d" % k] = (None, fern(500 + k, .62 + .16 * k, 12 + 2 * k))
+        for k in range(3): things["fern%d" % k] = (None, fern(500 + k, .85 + .14 * k, 9 + k))
         for k in range(3): things["litter%d" % k] = (None, leaflitter(600 + k, 60, .85))
         things["twigs0"] = (twigs(700, 14, 1.1), None); things["twigs1"] = (twigs(701, 9, .9), None)
         for k in range(3): things["stone%d" % k] = (stone(800 + k, .42, [.62, .8, .5][k]), None)
