@@ -141,8 +141,8 @@ def _(p, far):
         for i, ch in enumerate('外貨両替'): word(d, k, ch, 256, 430 + i * 258, 236, ink, 7)
     p.mat('cloth', '#ffffff', .72, tex=weave(supersample((512, 1536), art, 2), 137, .06, .12), double=True); p.mat('rope', '#c9c3b2', .9)
     with p.at(roll=13):
-        flag_pole(p, far, 2.42, .52, 2.34, (2.20, 1.88, 1.52, 1.16, .82, .62))
-        with p.at(.03, 0, 2.35): cloth(p, 'cloth', .52, 1.78, folds(11, .085, .04), 5 if far else 24, 10 if far else 64)
+        flag_pole(p, far, 2.42, .62, 2.34, (2.20, 1.88, 1.52, 1.16, .82, .62))
+        with p.at(.03, 0, 2.35): cloth(p, 'cloth', .62, 1.78, folds(11, .085, .04), 5 if far else 24, 10 if far else 64)
         if not far:
             for z in (.98, 1.04, 1.72): p.ring('rope', (0, .02, z), .036, .0035, axis='z', n=18, m=5)
 

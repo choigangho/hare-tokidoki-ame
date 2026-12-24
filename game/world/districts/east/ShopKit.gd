@@ -8,7 +8,8 @@ const RIB_NEAR := 4.6
 const RIB_TOP := 4.4
 const SKINS := {
 	"rib": [0,1.], "ribfar": [7,1.], "ribup": [7,1.],
-	"tin": [0,1.], "bare": [0,0.], "steel": [0,.45], "wood": [1,0.], "plain": [4,0.], "tile": [8,0.], "amber": [5,0.], "cloth": [6,0.],
+	"tin": [0,1.], "bare": [0,0.], "steel": [0,.45], "wood": [1,0.], "plain": [4,0.], "tile": [8,0.], "amber": [5,0.], "cloth": [6,0.], "lap": [9,0.], "batten": [11,1.], "battenfar": [11,1.],
+	"spray": [10,0.,"p_mortar_spray",.85],
 	"border": [2,0.,"p_tw_border_beige",1.2], "mortar": [3,0.,"p_mortar_spray",1.7], "old": [3,0.,"p_mortar_old",2.2]}
 const RIB_PITCH := .118
 const GLASS := Color(.10,.12,.12,.20)
@@ -469,8 +470,6 @@ func blinds(x0: float,x1: float,y0: float,y1: float,z: float,tint: String) -> vo
 
 # 두께가 있는 글자. 벽에서 띄워 붙인다.
 func cut_letters(words: String,x: float,y: float,z: float,metres: float,deep: float,tint: String,gap := 0.,heavy := .02) -> void:
-	if gothic.data.is_empty() and gothic.load_dynamic_font(ProjectSettings.globalize_path("res://assets/fonts/PretendardJP-Medium.otf").simplify_path())!=OK:
-		push_error("[town] 굵은 간판 글꼴을 읽지 못함")
 	var face_font := FontVariation.new()
 	face_font.base_font = gothic
 	face_font.spacing_glyph = int(gap*100.)
@@ -525,7 +524,7 @@ func done(label: String,far := 140.) -> void:
 	for skin: String in tools:
 		var tool: SurfaceTool = tools[skin]
 		tool.index()
-		if recipe(skin)[0] in [2,3,5]:
+		if recipe(skin)[0] in [2,3,5,9,10,11]:
 			tool.generate_tangents()
 		if not skins.has(skin):
 			skins[skin] = skin_material(skin)

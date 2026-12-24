@@ -5,6 +5,8 @@ const BEND := 5.
 const LEAN := .05
 const ORIGIN := Vector2(268.5,-73.8)
 const ALONG := Vector2(.9285,-.3714)
+# 뒷골목 어귀에 선 기둥(N301 H270)
+const MOUTH_POST := Vector2(264.18,-68.07)
 # 게임 지도 좌표(동쪽, 북쪽). 북쪽 집 앞줄, 육교 발치, 남쪽 집 앞줄 순서로 돈다.
 const EDGE := [Vector2(253.6,72.9),Vector2(259.2,75.45),Vector2(262.62,76.95),Vector2(263.95,77.02),
 	Vector2(265.0,77.70),Vector2(266.35,78.66),Vector2(268.45,80.02),Vector2(268.93,79.02),Vector2(270.26,78.47),
@@ -26,7 +28,7 @@ const IRON := "3b3a36"
 const ROOF := "3d4143"
 const PANE := "2c3638"
 var grain: Texture2D
-var gothic := FontFile.new()
+var gothic := HareFonts.of(HareFonts.GOTHIC)
 # 눈높이 1.5 m로 잰 높이를 1.87 m로 고치는 배율. 바닥에 놓는 물건은 low()를 부른 뒤 놓는다.
 var tall := 1.
 var wall := Transform3D.IDENTITY
@@ -42,7 +44,7 @@ func posts(height: Callable) -> PackedVector3Array:
 	var feet := PackedVector3Array()
 	wall = Transform3D.IDENTITY
 	var tubes := {}
-	for spot: Array in [[Vector2(269.93,-77.60),1.],[Vector2(280.75,-82.04),1.],[Vector2(291.63,-86.87),1.],[Vector2(273.44,-72.06),-1.],[Vector2(263.65,-67.70),-1.]]:
+	for spot: Array in [[Vector2(269.93,-77.60),1.],[Vector2(280.75,-82.04),1.],[Vector2(291.63,-86.87),1.],[Vector2(273.44,-72.06),-1.],[MOUTH_POST,-1.]]:
 		var flat: Vector2 = spot[0]
 		var y := level(flat,height,{})
 		if not is_finite(y):
@@ -81,7 +83,9 @@ func column(tubes: Dictionary,foot: Vector3,high: float,out: Vector3) -> void:
 	var reach := maxf(-s-2.95-lean(a),s-3.6+lean(a))
 	if reach>.05:
 		span(foot+Vector3.UP*(high-.12),foot+out*reach+Vector3.UP*(high-.02),.09,.14,GREEN)
-	street_disc(foot,out)
+	# 뒷골목 어귀 기둥에는 거리 깃발만 걸린다(N301).
+	if Vector2(foot.x,foot.z)!=MOUTH_POST:
+		street_disc(foot,out)
 
 # 아케이드 지붕은 N277 동쪽 5 m부터 서쪽으로 갈수록 북쪽 집에 다가간다(N297 사진, 입구에서 약 1.5 m).
 func lean(a: float) -> float:
@@ -100,7 +104,7 @@ func mast(tubes: Dictionary,foot: Vector3,out: Vector3) -> void:
 
 # 둥근 거리 표지. 거리 이름은 지어낸 것이다.
 func street_disc(foot: Vector3,out: Vector3) -> void:
-	if typeface.data.is_empty():
+	if not typeface:
 		load_type()
 	for side: float in [-1.,1.]:
 		letter("汐見\n本通り",foot+out*.42+Vector3.UP*3.05+Vector3(ALONG.x,0,ALONG.y)*side*.06,.125,"efeee6",atan2(ALONG.x*side,ALONG.y*side),32.)
@@ -277,8 +281,6 @@ func raised(words: String,x: float,y: float,z: float,metres: float,tint: String)
 
 # 둥근 획의 굵은 간판체. 명조만 쓰면 가게가 모두 같은 집처럼 보인다.
 func block(words: String,x: float,y: float,z: float,metres: float,tint: String,weight:=7) -> Label3D:
-	if gothic.data.is_empty() and gothic.load_dynamic_font(ProjectSettings.globalize_path("res://assets/fonts/PretendardJP-Medium.otf").simplify_path())!=OK:
-		push_error("[town] 굵은 간판 글꼴을 읽지 못함")
 	paint(words,x,y,z,metres,tint)
 	var label := get_child(-1) as Label3D
 	label.font = gothic
