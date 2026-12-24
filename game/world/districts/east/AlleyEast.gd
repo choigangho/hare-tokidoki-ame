@@ -124,7 +124,7 @@ func grey_house() -> void:
 	curtain(D0+.13,D1-.13,.95,1.86,-.030,"b3ae84",.11,.008,.6)
 	pane((D0+D1)*.5,1.40,-.010,D1-D0-.29,.90)
 	pipe([Vector3(D0+.12,.86,.0),Vector3(D0+.12,.86,.055)],.016,"c6c9c6","steel",12)
-	stud(Vector3(D0+.12,.86,.055),.028,Color("8d918f"),"steel")
+	pipe([Vector3(D0+.12,.86,.040),Vector3(D0+.12,.86,.066)],.027,"8d918f","steel",18)
 	solid("steel",D0+.12,.79,.010,.05,.11,.006,"b9bcba",.002)
 	# 문 옆에 처마에서 매달린 널 칸막이
 	lap([NOOK-.24,NOOK,.72,EAVE],.03,GREY_LAP,[],.24)
@@ -588,9 +588,9 @@ func white_shed() -> void:
 	solid("steel",21.10,.80,-.002,.25,.075,.016,"a5854a",.004)
 	solid("steel",21.10,.805,.008,.19,.026,.006,"6f5528",.002)
 	pipe([Vector3(20.76,.86,-.01),Vector3(20.76,.86,.050)],.014,"c9ccc8","steel",12)
-	stud(Vector3(20.76,.86,.050),.028,Color("8d918f"),"steel")
-	for k in 4:
-		solid("steel",21.02,1.40,.0,.075,.018,.008,"6d6a62",.004,Basis(Vector3.BACK,k*PI*.25))
+	pipe([Vector3(20.76,.86,.036),Vector3(20.76,.86,.062)],.027,"8d918f","steel",18)
+	pipe([Vector3(21.02,1.40,-.012),Vector3(21.02,1.40,.004)],.036,"6d6a62","steel",16)
+	pipe([Vector3(21.02,1.40,-.012),Vector3(21.02,1.40,.008)],.014,"2c2926","steel",12)
 	solid("skin_floor",21.02,.0,.09,.96,.10,.22,"86827a",.01)
 	# 모서리 기둥
 	for x: float in [X0-.02,X1+.03]:
@@ -599,6 +599,9 @@ func white_shed() -> void:
 	ledges.clear()
 	shades.clear()
 	box_wall(X0,X1,-4.4,EAVE,-4.5,"skin_paint","8f8e86")
+	keep = turn_side(X0,4.5,false)
+	lap([0.,4.5-.16,-.25,EAVE],.0,WHITE,[],.200)
+	turn_back(keep)
 	# 처마 밑과 골함석 지붕. 동쪽 끝은 비스듬히 접힌 우진각이다.
 	flat_top("wood",X0-.3,X1+.32,EAVE-.005,-.2,.36,"4a3a2d",false)
 	solid("wood",(X0+X1)*.5,EAVE+.0,.345,X1-X0+.62,.085,.030,"3a2b22",.005)
@@ -615,7 +618,7 @@ func white_shed() -> void:
 	var e := Vector3(X0-.32,EAVE+.05,-4.88)
 	var n := (a-e).cross(c-e).normalized()
 	for p: Vector3 in [e,c,a]:
-		dot_at(tool_for("tin"),p,n if n.y>0. else -n,Vector2(p.z,p.x),Color("8d857b"),0.)
+		dot_at(tool_for("tin"),p,n if n.y>0. else -n,Vector2(p.z,p.x),Color("5b544c"),0.)
 	solid("wood",(X0+1.23+X1+.32)*.5,3.47,-2.25,X1-X0-.91,.13,.18,"5d3a28",.01)
 	gable(X1+.004,EAVE,3.36,-.0,-4.5,"skin_paint","8f8e86",false)
 
@@ -866,7 +869,7 @@ func rock_face() -> void:
 	noise.fractal_octaves = 3
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_smooth_group(-1)
+	st.set_smooth_group(0)
 	var rings := []
 	for spot: Array in spots:
 		var p: Vector3 = spot[0]
@@ -879,8 +882,8 @@ func rock_face() -> void:
 			var fine := noise.get_noise_2d(spot[2]*9.,y*9.)
 			var broad := noise.get_noise_2d(spot[2]*1.6+50.,y*1.6)
 			# 틈은 모르타르가 채우되 자리마다 두께가 다르다.
-			var fill := smoothstep(.02,.085,cell[1]+broad*.07)
-			var push: float = .150+.045*(TOP-y)/(TOP-foot)+(.026+cell[0]*.050+cell[2]*.10)*fill+fine*(.016+.026*fill)+.011*pick(Vector2(floorf(spot[2]*24.),floorf(y*24.)),9.)*fill
+			var fill := smoothstep(.015,.075,cell[1]+broad*.08)
+			var push: float = .150+.045*(TOP-y)/(TOP-foot)+(.012+cell[0]*.040+cell[2]*.085)*fill+fine*(.010+.020*fill)+noise.get_noise_2d(spot[2]*23.,y*23.+9.)*.014*(.4+fill)
 			if j==lines:
 				push = .20
 			ring.append([Vector3(p.x,y,p.z)+(spot[1] as Vector3)*push,Vector2(spot[2],y),Color(cell[3],fill,clampf((y-foot)/(TOP-foot),0.,1.))])
@@ -950,7 +953,7 @@ void fragment() {
 	float rk_patch = rk_cloud(UV*8.+5.);
 	float rk_sand = texture(grit,UV/.42).r/.29;
 	float rk_fine = texture(grit,UV.yx/.17).r/.29;
-	vec3 rk_stone = mix(vec3(.044,.038,.032),vec3(.092,.084,.072),COLOR.r)*mix(.70,1.25,rk_patch);
+	vec3 rk_stone = mix(vec3(.043,.039,.035),vec3(.090,.085,.077),COLOR.r)*mix(.70,1.25,rk_patch);
 	vec3 rk_paste = mix(vec3(.060,.058,.053),vec3(.100,.096,.087),rk_broad)*mix(.82,1.10,rk_patch);
 	vec3 col = mix(rk_paste,rk_stone,smoothstep(.25,.75,COLOR.g+(rk_patch-.5)*.7))*mix(1.,rk_sand*rk_fine,.50);
 	// 턱에서 내려온 물때와 발치의 이끼

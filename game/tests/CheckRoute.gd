@@ -2593,6 +2593,28 @@ func check_side_gym() -> void:
 			if failed:
 				return
 			route.reverse()
+	# 별채 앞에서 갈색 집까지(N120·N126). 집 앞 시멘트 띠와 옹벽 쪽으로도 걷고, 옛 웅덩이처럼 꺼지지 않아야 한다.
+	var out := Vector3(-.2864,0,-.9581)
+	for z: float in [.62,1.4,2.1]:
+		var strip := PackedVector3Array()
+		for x: float in [12.,15.,18.,20.,22.,24.,27.]:
+			if x<17. and z<1.:
+				continue
+			strip.append(Vector3(285.5,0,-165.6)+Vector3(-.9581,0,.2864)*x+out*z)
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(strip[0].x,strip[0].z))
+		walker.eye = Vector3(strip[0].x,walker.foot_y+walker.EYE,strip[0].z)
+		for p in strip:
+			var y := walker.height_at(Vector2(p.x,p.z))
+			if not is_finite(y) or y<17.70 or y>18.02:
+				push_error("[town] 학교 동쪽 골목 바닥 높이 불일치 %s %.2f"%[p,y])
+				failed = true
+				return
+		for direction in range(2):
+			follow(strip)
+			if failed:
+				return
+			strip.reverse()
 	# 난간 대신 높은 옹벽이 골목 북쪽을 막는다.
 	for item: Array in [[Vector2(245.9,-154.2),14.6],[Vector2(256.75,-159.2),17.3]]:
 		var p: Vector2 = item[0]
