@@ -24,6 +24,8 @@ var sunned := 0.
 var mortar := 0.
 ## 모서리에 물리는 큰 돌의 키와 긴 쪽, 짧은 쪽 폭
 var quoin := Vector3(.47,.86,.50)
+## 블록 모서리를 깎은 폭
+var chamfer := .010
 var facing: float
 var held := []
 var dice := RandomNumberGenerator.new()
@@ -178,6 +180,46 @@ func courses(long: float,tall: float,gap := .004,bulge := .012) -> void:
 					for inner: PackedVector2Array in Geometry2D.offset_polygon(shape,-gap,Geometry2D.JOIN_MITER):
 						block(inner,bulge)
 
+## 앞면을 거칠게 떼어 낸 네모난 돌을 줄 맞춰 쌓은 석축. 줄마다 키가 다르고 돌마다 길이가 다르다.
+## 줄의 높이는 절대 높이로 정해 모서리의 두 면이 이어진다.
+func ashlar(long: float,tall: float,gap := .006,bulge := .035) -> void:
+	var region := PackedVector2Array()
+	var base := INF
+	var peak := -INF
+	for i in ends.size():
+		region.append(Vector2(ends[i],low[i]))
+		base = minf(base,low[i])
+		peak = maxf(peak,high[i])
+	for i in range(ends.size()-1,-1,-1):
+		region.append(Vector2(ends[i],high[i]))
+	var y := base
+	var j := 0
+	while y<peak:
+		var top := y+tall*(1.+.22*sin(j*2.3+1.)+.10*sin(j*5.1))
+		if peak-top<tall*.5:
+			top = peak
+		var s := -dice.randf()*long
+		while s<ends[-1]:
+			var next := s+long*dice.randf_range(.62,1.45)
+			var cuts := [s]
+			for e in ends.slice(1,-1):
+				if e>s+.12 and e<next-.12:
+					cuts.append(e)
+				elif absf(e-next)<=.12:
+					next = e
+			cuts.append(next)
+			for c in cuts.size()-1:
+				# 줄눈은 자로 그은 듯 곧지 않고 돌마다 조금씩 기운다.
+				var q := PackedVector2Array([Vector2(cuts[c],y),Vector2(cuts[c+1],y),Vector2(cuts[c+1],top),Vector2(cuts[c],top)])
+				for k in 4:
+					q[k].y += .016*noise.get_noise_2d(q[k].x*2.2,q[k].y*3.)*2.
+				for shape: PackedVector2Array in Geometry2D.intersect_polygons(q,region):
+					for inner: PackedVector2Array in Geometry2D.offset_polygon(shape,-gap,Geometry2D.JOIN_MITER):
+						stone(inner,bulge)
+			s = next
+		y = top
+		j += 1
+
 # 모서리만 살짝 깎인 블록 하나
 func block(shape: PackedVector2Array,bulge: float) -> void:
 	var mid := Vector2.ZERO
@@ -195,7 +237,7 @@ func block(shape: PackedVector2Array,bulge: float) -> void:
 	var tilt := Vector2(dice.randf_range(-.012,.012),dice.randf_range(-.012,.012))
 	var push := dice.randf_range(-.0025,.0025)
 	var last := []
-	for ring: Array in [[0.,-.022,dim],[.0015,bulge*.35+push,tone.lerp(dim,.35)],[.010,bulge+push,tone]]:
+	for ring: Array in [[0.,-.022,dim],[.0015,bulge*.35+push,tone.lerp(dim,.35)],[chamfer,bulge+push,tone]]:
 		var row := []
 		for i in shape.size():
 			var a := (shape[i]-shape[i-1]).normalized()
