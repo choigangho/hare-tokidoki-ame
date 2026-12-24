@@ -10,7 +10,7 @@ const SIDE_STEPS := [[164.206,191.177,164.907,189.665],[164.593,191.522,165.341,
 	[166.164,192.825,167.456,190.031],[166.498,192.644,167.762,189.983],[166.824,192.501,167.817,190.446],[167.213,192.261,167.824,190.964],[167.547,192.124,167.883,191.390]]
 const FERN := ["6f9a48","86b055","5c8640","9cc06a","4f7838"]
 const WOODS := ["48722f","5b8a3c","3c6228","6c9c48","557f36"]
-const RUST_PINK := "8c5552"
+const RUST_PINK := "6d4341"
 
 func build_top(hill: HareHill,village: Node3D,height: Callable) -> void:
 	if DisplayServer.get_name()=="headless":
@@ -40,7 +40,7 @@ func build_top(hill: HareHill,village: Node3D,height: Callable) -> void:
 
 # 윗참에서 석축 모서리까지 이어지는 큰 계단과, 석축 옆으로 갈라지는 샛계단
 func old_steps(lips: Array) -> void:
-	stone_flight(lips,levels_of(lips,33.55),1,.55,["85868a","777a7f","8f9093","6f7276","8b8a88"],"LookoutFlight",2301)
+	stone_flight(lips,levels_of(lips,33.55),1,.55,["76787d","6b6e74","808286","62656a","7a7977"],"LookoutFlight",2301)
 	var side := []
 	for i in SIDE_STEPS.size():
 		var q: Array = SIDE_STEPS[i]
@@ -68,15 +68,16 @@ func corner_wall() -> void:
 	var tops := CORNER.map(func(_p: Vector2) -> float: return 37.03)
 	var face := CarvedWall.new(line,CORNER_LOW,tops,-1.,.06,6731,.25)
 	face.tones = ["d9cdaf","c3b18c","cfc3a6","b7a988","c9bc9c","bcb6a6","d6cfbd","ad9d7c"]
-	face.mud = Color(.80,.77,.70)
+	face.mud = Color(.92,.90,.85)
 	face.roundness = .55
 	face.mortar = .9
 	face.shade = Vector2(.80,1.06)
 	face.drip = .22
 	face.sway = Vector2(.05,2.2)
-	face.ashlar(.44,.31,.014,.026)
+	face.ashlar(.46,.30,.030,.034)
 	face.backing()
 	face_up(face,"LookoutCornerStones")
+	stone_skin("LookoutCornerStones")
 	# 석축 위 윗집 툇마루의 검게 바랜 널. 밑돌보다 조금 물러나 선다.
 	var back := shift(CORNER,-.02)
 	const WOOD := ["3d3530","463c35","352e2a","4e443b","3a332f"]
@@ -88,7 +89,7 @@ func corner_wall() -> void:
 		for k in n:
 			var q := a.lerp(c,(k+.5)/n)
 			var tall := .92+dice.randf_range(-.008,.008)
-			box_at(Transform3D(turn,Vector3(q.x,37.10+tall*.5,-q.y)),Vector3(a.distance_to(c)/n-.006,tall,.028),"w#"+WOOD[dice.randi()%5])
+			board(Transform3D(turn,Vector3(q.x,37.10+tall*.5,-q.y)),Vector3(a.distance_to(c)/n-.006,tall,.028),"w#"+WOOD[dice.randi()%5])
 		for h: float in [37.10,38.03]:
 			span(Vector3(a.x,h,-a.y),Vector3(c.x,h,-c.y),.075,.07,"332c28")
 
@@ -108,56 +109,121 @@ func view_steps(source: Array) -> void:
 	var lips := narrowed(source)
 	var steps := WornSteps.new(3660)
 	steps.wander = .025
-	steps.grime = 1.6
+	steps.grime = .85
 	var ends := ends_of(lips,.05)
 	for i in range(1,lips.size()):
 		steps.step(ends[i],ends[i-1],lips[i+1][2] if i<lips.size()-1 else 41.18,lips[i][2])
 	var node := MeshInstance3D.new()
 	node.name = "LookoutViewSteps"
 	node.mesh = steps.mesh()
-	var skin := gen("p_conc_pebbled",1.1,true)
-	skin.vertex_color_use_as_albedo = true
-	skin.albedo_color = Color(.52,.54,.57)
-	skin.normal_scale = 1.8
-	skin.cull_mode = BaseMaterial3D.CULL_DISABLED
-	node.material_override = skin
+	node.material_override = worn_skin(Color(.64,.655,.67))
 	add_child(node)
 
 # 갈림의 층계참은 골재가 드러난 시멘트 하나로 잇고, 북쪽 길은 흙이다.
 func fork_floor_skin(village: Node3D) -> void:
 	var landing := floor_cover(village,AABB(Vector3(157.5,40.55,-207.75),Vector3(7,1.2,5.65)),"LookoutLanding",func(v: Vector3) -> bool: return v.z<-203.2 or v.x<160.4)
-	landing.material_override = cement_road(false,Color(.80,.80,.79))
-	var path := floor_cover(village,AABB(Vector3(156.5,40.9,-227.),Vector3(12,2.6,19.25)),"LookoutPath")
-	path.material_override = gen("p_soil_weedy",1.5,true,"b9a88c")
+	landing.material_override = cement_road(false,Color(.66,.67,.67))
+	var path := floor_cover(village,AABB(Vector3(156.5,40.9,-227.),Vector3(12,2.6,19.25)),"LookoutPath",Callable(),-.05)
+	path.material_override = HareScans.skin("dirt_path",2.,"8e8f92") if HareScans.ready(["dirt_path"]) else tinted(Color(.56,.49,.40),0.)
+	if path.material_override is StandardMaterial3D:
+		path.material_override.uv1_triplanar = true
+		path.material_override.uv1_world_triplanar = true
+		path.material_override.uv1_scale = Vector3.ONE/2.
+		path.material_override.normal_scale = 1.5
 
-# 계단 오른쪽의 바위벽. 큰 덩어리가 이어지고 물이 흐른 자리가 검다. 위는 숲이 덮는다.
+# 가로 across칸, 세로 up칸으로 나눈 바위 겉. at(u, v)는 자리만 돌려주고, 튀어나온 결과 갈라진 틈은 여기서 새긴다.
+# push(u, v)는 그 자리에서 바위가 자라는 쪽이다.
+func crag(title: String,across: int,up: int,at: Callable,push: Callable,seed_index: int,tone: Color,rough := 1.,turned := false) -> void:
+	var wave := FastNoiseLite.new()
+	wave.seed = seed_index
+	wave.frequency = 1.
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in up+1:
+		for i in across+1:
+			var u := float(i)/across
+			var v := float(j)/up
+			var p: Vector3 = at.call(u,v)
+			# 큰 배부름, 비스듬히 갈라진 켜, 잔 요철을 겹친다.
+			var big := wave.get_noise_3dv(p*.55)
+			var tilt := p.y*1.15+p.x*.42-p.z*.25+.55*wave.get_noise_3dv(p*.6+Vector3.ONE*20.)
+			var bed := tilt-floorf(tilt)
+			var ledge := smoothstep(0.,.10,bed)*(1.-.55*bed)
+			var split := smoothstep(0.,.045,absf(wave.get_noise_3dv(p*Vector3(.85,.35,.85)+Vector3.ONE*50.)))
+			var fine := wave.get_noise_3dv(p*3.1)*.055+wave.get_noise_3dv(p*8.)*.022
+			var hold := minf(minf(u,1.-u)*across*.34,1.)
+			p += (push.call(u,v) as Vector3)*(big*.42+(ledge-.5)*.24-(1.-split)*.12+fine)*rough*hold
+			var film := clampf(.35+.8*wave.get_noise_3dv(p*Vector3(1.3,.35,1.3)+Vector3.ONE*9.)+.25*(1.-ledge),0.,1.)
+			var hue := tone.lerp(tone*.55,film).lerp(tone*.35,.8*(1.-split))
+			hue = hue.lerp(Color(.27,.30,.18),.45*smoothstep(.15,.5,wave.get_noise_3dv(p*1.1+Vector3.ONE*70.)))
+			tool.set_color(hue)
+			tool.set_uv(Vector2(p.x,p.y))
+			tool.add_vertex(p)
+	for j in up:
+		for i in across:
+			var k := j*(across+1)+i
+			for n: int in ([k,k+1,k+across+1,k+1,k+across+2,k+across+1] if turned else [k,k+across+1,k+1,k+1,k+across+1,k+across+2]):
+				tool.add_index(n)
+	tool.generate_normals()
+	var node := MeshInstance3D.new()
+	node.name = title
+	node.mesh = tool.commit()
+	node.material_override = grit_skin(1.9,1.1,.9,1.6,"stained_rock",.95)
+	add_child(node)
+
+# 점들을 거리에 맞춰 잇는 부드러운 줄
+func along_line(points: Array,t: float) -> Vector3:
+	var k := t*(points.size()-1)
+	var i := clampi(floori(k),0,points.size()-2)
+	return (points[i] as Vector3).cubic_interpolate(points[i+1],points[maxi(0,i-1)],points[mini(points.size()-1,i+2)],k-i)
+
+# 계단 오른쪽은 물자국이 흐른 한 덩어리 바위벽이고, 왼쪽은 아래 지붕까지 비스듬히 흘러내린 너럭바위다.
 func rock_face(lips: Array) -> void:
-	const STONE := Color(.335,.33,.325)
-	for n in 15:
-		var lip: Array = lips[44-n*2]
-		var top_end := 4 if float(lip[4])>float(lip[1]) else 1
-		var foot := Vector3(lip[top_end-1],lip[2],-float(lip[top_end]))
-		if n==0:
-			continue
-		var tall := 1.05+.28*sin(n*2.3)
-		bulk_rock(foot+Vector3(0,tall*.55,-1.02),Vector3(.62,tall,.62),6010+n,STONE*(1.+.12*sin(n*1.7)),32)
-		bulk_rock(foot+Vector3(-.3,tall*1.45+.15,-1.55),Vector3(.75,.80,.62),6030+n,STONE*(1.05+.10*sin(n*2.9)),24)
-		# 바위 위에서 쏟아지는 잎과 그 뒤 덤불
-		for k in 4:
-			var at := foot+Vector3(dice.randf_range(-.5,.5),2.15+dice.randf_range(-.15,.45),-1.45-.25*k)
-			leaf_mass(at,Vector3(.42,.36,.36),34,WOODS,.5,1.0)
-			if k==0 and n%2==0:
-				leaf_mass(at+Vector3(.05,-.65,.55),Vector3(.18,.52,.12),22,FERN,.35,.70)
-		for k in 5:
-			var at := foot+Vector3(dice.randf_range(-.7,.7),2.6+.45*k+dice.randf_range(-.2,.3),-2.2-.75*k)
-			leaf_mass(at,Vector3(.72,.60,.60),40,WOODS,.8,1.5)
-	# 계단 왼쪽, 아래 지붕 쪽으로 굴러 내려가는 넓은 바위
-	for q: Array in [[158.9,203.35,41.05,.95,.75,.66,0],[157.75,203.15,41.25,1.0,.85,.78,1],[156.5,202.95,41.65,.95,.85,.80,2],[155.2,202.72,42.3,.95,.85,.82,3],[153.8,202.45,42.95,.95,.85,.80,4],[152.4,202.1,43.45,.9,.85,.72,5],
-			[158.2,202.2,40.35,1.1,.9,.9,6],[156.7,201.9,40.75,1.1,.95,.95,7],[154.9,201.6,41.5,1.2,1.0,1.0,8]]:
-		bulk_rock(Vector3(q[0],q[2]-.45,-q[1]),Vector3(q[3],q[4],q[5]),6080+int(q[6]),STONE*(1.05+.1*sin(float(q[6])*2.1)),34)
-	for i in 14:
-		var x := 158.8-.52*i
-		leaf_mass(Vector3(x,41.0+.24*i+dice.randf_range(-.2,.1),-202.75+dice.randf_range(-.3,.3)+.02*i),Vector3(.30,.16,.26),16,FERN,.3,.6)
+	const STONE := Color(.52,.51,.49)
+	# 구운 축대의 앞면을 한 뼘 앞에서 덮는다. [동서, 남북, 바닥 높이]
+	var foot := []
+	for q: Array in [[158.80,208.25,40.95],[158.52,207.62,40.95],[158.2,207.08,40.97],[157.6,206.58,41.15],[157.,206.24,41.65],[156.,206.04,42.15],[155.,205.97,42.7],[154.,205.70,43.1],[153.,205.37,43.45],
+			[152.,205.10,43.85],[150.5,204.90,44.55],[149.,204.78,45.2],[148.,204.62,45.65],[147.,204.27,46.1],[146.,203.89,46.4],[145.,203.52,46.75],[144.,203.12,47.1]]:
+		foot.append(Vector3(q[0],float(q[2])-.12,-float(q[1])))
+	var tall := func(u: float) -> float: return lerpf(2.0,2.85,smoothstep(0.,.16,u))*(1.+.10*sin(u*21.))-.5*smoothstep(.6,1.,u)
+	var inward := func(u: float) -> Vector3:
+		var way := along_line(foot,minf(1.,u+.02))-along_line(foot,maxf(0.,u-.02))
+		var n := Vector3(-way.z,0,way.x).normalized()
+		return n if n.z<0. else -n
+	crag("LookoutCliff",150,26,func(u: float,v: float) -> Vector3:
+		var h: float = tall.call(u)
+		# 위로 갈수록 뒤로 눕고 꼭대기는 비탈로 넘어간다.
+		var rise := minf(v/.74,1.)
+		var over := maxf(0.,v-.74)/.26
+		var back := .10*rise+.42*rise*rise+over*1.9
+		return along_line(foot,u)+Vector3.UP*(h*rise+over*.35-1.1*smoothstep(.75,1.,over))+inward.call(u)*back,
+		func(u: float,v: float) -> Vector3: return -(inward.call(u) as Vector3)*(1.-smoothstep(.70,.85,v))+Vector3.UP*.5*smoothstep(.70,.85,v),6010,STONE,.85,true)
+	# 왼쪽 너럭바위
+	var edge := []
+	for i in range(45,17,-3):
+		var lip: Array = lips[i]
+		var end := 1 if float(lip[4])>float(lip[1]) else 4
+		edge.append(Vector3(lip[end-1],lip[2]+.07,-float(lip[end])-inset(lip[end-1])+.03))
+	crag("LookoutSlab",100,22,func(u: float,v: float) -> Vector3:
+		var p := along_line(edge,u)
+		return p+Vector3(-.12*v,-.10*v-1.75*pow(v,1.7),2.6*v),
+		func(_u: float,v: float) -> Vector3: return Vector3(0,.75,.45)*smoothstep(0.,.16,v),6080,STONE*1.05,.85)
+	# 바위 위에서 쏟아지는 잎과 그 뒤로 빽빽한 숲
+	for i in 64:
+		var u := i/63.
+		var top: Vector3 = along_line(foot,u)+Vector3.UP*float(tall.call(u))+(inward.call(u) as Vector3)*.45
+		leaf_mass(top+Vector3(dice.randf_range(-.2,.2),.12,0),Vector3(.38,.28,.34),24,FERN,.4,.8)
+		if dice.randf()<.45:
+			var fall := dice.randf_range(.35,.95)
+			leaf_mass(top-(inward.call(u) as Vector3)*.38-Vector3.UP*fall*.55,Vector3(.16,fall*.6,.12),int(26*fall)+8,FERN,.3,.6)
+		for k in 3:
+			var at := top+(inward.call(u) as Vector3)*(.9+.95*k)+Vector3(dice.randf_range(-.3,.3),.55+.62*k+dice.randf_range(-.2,.35),0)
+			leaf_mass(at,Vector3(.62,.60,.60),34,WOODS,.8,1.5)
+	for i in 26:
+		var u := dice.randf()
+		var v := dice.randf_range(.25,1.)
+		var p := along_line(edge,u)+Vector3(0,.02-.10*v-1.75*pow(v,1.7),2.6*v)
+		leaf_mass(p,Vector3(.24,.10,.20),12,FERN,.25,.5)
 
 # N060 0·45도. 흙길 왼쪽에서 배를 내민 큰 둥근 바위
 func round_rock() -> void:
@@ -217,19 +283,22 @@ func path_edges(points: Array) -> void:
 		ribbed(pose,PackedVector2Array([Vector2(0,a.y-.25),Vector2(flat.length()+.02,c.y-.25),Vector2(flat.length()+.02,top),Vector2(0,top)]),[minf(a.y,c.y)-.3],
 			ribbed_skin("b9b6ad" if i%4==1 else "8a4632",.076,.75,.1,1.,.6),func(x: float,_r: int) -> float: return .66+.25*sin(x*3.1+i),"LookoutTin%d"%i)
 
-# 흙길의 단은 납작한 막돌을 박아 받쳤다.
+# 흙길의 낮은 단은 밟혀 무너진 흙턱이고, 군데군데 납작한 돌이 박혀 있다.
 func dirt_risers() -> void:
+	var blades := SurfaceTool.new()
+	blades.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for q: Array in [[158.66,207.75,41.21,161.67,207.99],[158.84,208.30,41.38,161.20,208.81],[159.02,208.90,41.54,160.93,209.30],[158.98,209.42,41.71,160.72,209.78],[158.95,209.93,41.88,160.54,210.26]]:
 		var a := Vector2(q[0],q[1])
 		var c := Vector2(q[3],q[4])
-		var t := 0.
-		var k := 0
-		while t<.99:
-			var w := dice.randf_range(.22,.48)/a.distance_to(c)
-			var p := a.lerp(c,minf(1.,t+w*.5))
-			bulk_rock(Vector3(p.x,float(q[2])-.075,-p.y),Vector3(w*a.distance_to(c)*.52,.095,.085),int(6200+q[1]*10+k),Color(.44,.43,.40),14)
-			t += w
-			k += 1
+		for k in 3:
+			var p := a.lerp(c,(k+dice.randf_range(.2,.8))/3.)
+			bulk_rock(Vector3(p.x,float(q[2])-.055,-p.y-.02),Vector3(dice.randf_range(.12,.24),.055,.10),int(6200+q[1]*10+k),Color(.27,.25,.22),18)
+		for k in 26:
+			var t := dice.randf()
+			t = .5+(t-.5)*absf(t-.5)*2.
+			var p := a.lerp(c,t if dice.randf()<.3 else roundf(t)+(.5-t)*.35)
+			tuft(blades,Vector3(p.x,float(q[2])-.03,-p.y+.03),dice.randf_range(.07,.2),0.)
+	blade_mesh(blades,"LookoutRiserGrass")
 
 # 아랫집 윗문. 흰 벽이던 박공을 누렇게 바랜 회벽으로 덮고, 그 아래에 기와 눈썹지붕을 달아 문을 가린다.
 # 사진에는 문이 없고 큰 기와지붕만 보이지만 다리로 드나드는 길은 살린다. 벽 두께와 처마 길이는 추정이다.
@@ -269,4 +338,7 @@ func entry_eave() -> void:
 		for k in n:
 			var x := lerpf(part[0],part[1],(k+.5)/n)
 			var p: Vector3 = spot.call(x,40.45,.05)
-			box_at(Transform3D(Basis(u,Vector3.UP,u.cross(Vector3.UP)),p),Vector3(.114,2.95,.024),"w#"+WOOD[dice.randi()%5])
+			board(Transform3D(Basis(u,Vector3.UP,u.cross(Vector3.UP)),p),Vector3(.114,2.95,.024),"w#"+WOOD[dice.randi()%5])
+
+func board(pose: Transform3D,size: Vector3,tint: String) -> void:
+	piece(pose.origin,size,tint,pose.basis)

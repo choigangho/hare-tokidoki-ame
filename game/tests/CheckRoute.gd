@@ -1200,7 +1200,7 @@ func check_roof_lane() -> void:
 	if failed:
 		return
 	for at: Vector3 in [Vector3(174.81,27.55,-181.38),Vector3(174.63,27.46,-180.53),Vector3(172.39,29.44,-181.96),
-			Vector3(171.98,29.63,-180.94),Vector3(174.81,27.63,-189.54),Vector3(179.,24.81,-195.),Vector3(173.61,29.27,-187.97)]:
+			Vector3(171.98,29.63,-180.94),Vector3(174.81,27.63,-189.54),Vector3(179.,24.81,-195.),Vector3(173.30,29.60,-188.68)]:
 		if not walker.hill.blocked(Vector2(at.x,at.z),at.y):
 			push_error("[town] 학교 흰 집과 격자창 집 기단 경계 "+str(at))
 			failed = true
@@ -1369,7 +1369,7 @@ func check_north_loop() -> void:
 			return
 	var edge := town.walker.hill
 	# 난간은 발판의 절벽 쪽 변과 계단 옆 짧은 변에 있고, LN114 열두 번째 단에서 들어오는 쪽은 열려 있다.
-	if not edge.blocked(Vector2(170.110,-187.560),31.13) or not edge.blocked(Vector2(170.720,-187.945),31.13) or edge.blocked(Vector2(170.285,-188.691),31.13):
+	if not edge.blocked(Vector2(170.110,-187.560),31.13) or not edge.blocked(Vector2(170.720,-187.945),31.13) or edge.blocked(Vector2(170.45,-188.45),31.13):
 		push_error("[town] 돌담 위 현관의 꺾인 난간과 층계참 입구 확인")
 		failed = true
 		return
@@ -6929,6 +6929,8 @@ func check_hill() -> void:
 			for j in range(rail.size()):
 				var dir := rail[mini(j+1,rail.size()-1)]-rail[maxi(j-1,0)]
 				var p := rail[j]
+				# 철망 아래쪽은 바위가 앉은 만큼 계단 안으로 들어와 있다.
+				p.z -= preload("res://world/districts/west/LookoutStair.gd").inset(p.x)
 				var flat := Vector2(p.x,p.z)+Vector2(dir.z,-dir.x).normalized()*.51
 				var h := town.walker.height_at(flat)
 				if not is_finite(h) or absf(h-p.y)>.24 or hill.blocked(flat,h):

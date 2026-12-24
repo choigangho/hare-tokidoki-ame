@@ -480,7 +480,7 @@ static func buttress(hill: HareHill) -> void:
 			var width := .34 if i<5 else .29
 			var at := (a+b)*.5-frame.x*(width*.5-.107)
 			frame.z = (a-b)/flat.length()
-			hill.piece(at-Vector3.UP*.519,Vector3(width*.72,.94,flat.length()+.092),"6b675e",frame)
+			hill.piece(at-Vector3.UP*.519,Vector3(width*.72,.94,flat.length()+.092),"45443f",frame)
 			var offset := Vector3(.035,.026,-.085)
 			hill.tube(pipes,(a+b)*.5+offset,.021,a.distance_to(b)+.018,"a7a598",roll,pitch)
 		hill.tube(pipes,(a+b)*.5,.056,a.distance_to(b)+.024,"604a42",roll,pitch)
@@ -585,6 +585,13 @@ static func surface(tint: String) -> Material:
 	mat.albedo_color = Color(1.48,1.41,1.27) if rock else Color("676366" if tint=="school_oak" else "514d50")
 	if tint in ["school_silver","school_grey"]:
 		mat.albedo_color = Color("828d96" if tint=="school_silver" else "707a83")
+	# 볕에 바랜 널. 스캔한 회색 널이 있으면 그 결을 쓴다.
+	if not rock and HareScans.ready(["grey_planks"]):
+		mat.albedo_texture = HareScans.picture("grey_planks","Color")
+		mat.normal_texture = HareScans.picture("grey_planks","NormalGL")
+		mat.normal_scale = 1.6
+		mat.uv1_scale = Vector3.ONE*.5
+		mat.albedo_color = Color({"school_silver":"b2bccb","school_grey":"929cae","school_oak":"70727c"}.get(tint,"7e828e"))
 	return mat
 
 # N067. 제본소 아래 출입구와 분리된 윗집의 박공면. 벽 두 모서리 사이에 창을 맞춘다.

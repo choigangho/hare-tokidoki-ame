@@ -40,7 +40,6 @@ static func net(hill: HareHill,source: PackedVector3Array) -> void:
 	for i in path.size():
 		path[i].z -= preload("res://world/districts/west/LookoutStair.gd").inset(path[i].x)
 	hill.wall_boundary(path)
-	preload("res://world/districts/west/SchoolFork.gd").low_edge(hill,path)
 	# 철망은 긴 참의 위쪽에서 끝나고 아래는 턱과 낭떠러지 경계만 이어진다.
 	for i in range(path.size()-4):
 		var foot := path[i]
@@ -164,6 +163,7 @@ static func stair_gable(hill: HareHill) -> void:
 	for i in range(-1,4):
 		var x := 5.27+i*.71
 		hill.piece(wall*Vector3(x,-.728,-.466),Vector3(.708,.043,1.08),"843d36" if i%3 else "7a3531",lean)
+		hill.piece(wall*Vector3(x,-.765,-.466),Vector3(.712,.024,1.09),"2f2825",lean)
 		hill.piece(wall*Vector3(x-.35,-.702,-.466),Vector3(.022,.029,1.085),"652f28",lean)
 		if i==-1 or i==3:
 			hill.span(wall*Vector3(x,-.32,0),wall*Vector3(x,-.903,-.88),.025,.025,"493b36")

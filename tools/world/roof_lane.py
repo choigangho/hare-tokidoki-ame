@@ -241,7 +241,7 @@ def exit_details():
         up = np.array([-side[1],side[0]])
         lips.append([*(a+.035*side+.014*up),z,*(b-.035*side+.014*up),z,*up])
         # 서쪽 난간은 옆문 앞 한 단 위에서 끊어 드나들 폭을 둔다.
-        if i<DOOR-1:
+        if i<DOOR-2:
             upper.append([*(a+.09*side),z])
         elif i>=DOOR:
             if i==DOOR:
