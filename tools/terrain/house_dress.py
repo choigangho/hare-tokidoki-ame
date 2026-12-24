@@ -220,6 +220,9 @@ def dress(M, ctx, hid, g, zf, z, nfl_of, top_of, door, old, flat, rng, stats, *,
         # 층 띠
         for k in range(1, 4):
             zl = zf + k * FLOOR
+            # N060 윗문은 아래층보다 좁아 아래층 폭의 띠를 두르면 모서리 밖으로 튀어나온다.
+            if hid == "B1967" and zl > 39.:
+                continue
             if zl < top - 0.4 and not flat:
                 # 비탈 위 현관의 젖빛 유리와 문짝을 가로지르지 않도록 층 띠를 끊는다.
                 spans = [(0., L)]

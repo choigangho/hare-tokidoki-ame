@@ -243,12 +243,10 @@ def build(D, OUT, *, close_storeys=False):
         # 조각
         PC = []
         if close_storeys and o["id"] == "B1967":
-            # N060. 위층 문과 다리를 살리는 작은 박공 뒤로 낮은 기와지붕이 겹친다.
+            # N060. 다리와 만나는 문 위에만 맞배를 남긴다. 운동장 쪽은 아래층 기와로 잇는다.
             wmat = "H_wall_mortar_chalk"
-            front = Polygon([(163.59,205.44), (165.04,204.26), (167.56,207.35), (166.11,208.53)])
-            PC.append(Piece(front, "gable", 42.01, "H_roof_kawara_b", (.633, .774)))
-            porch = Polygon([(163.98,205.61), (163.73,208.76), (166.04,208.95), (166.29,205.8)])
-            PC.append(Piece(porch, "hip", 41.97, "H_roof_kawara_a", (-.08, .997)))
+            porch = Polygon([(164.02,205.89), (163.78,208.62), (166.04,208.82), (166.28,206.09)])
+            PC.append(Piece(porch, "gable", 41.94, "H_roof_kawara_b", (.996, .088)))
             PC.append(Piece(g.convex_hull, "hip", 38.94, "H_roof_kawara_a", (.6494, .7604)))
         elif close_storeys and o["id"] == "B1970":
             # N067에서 올려다본 윗집과 N060에서 내려다본 같은 집의 처마 높이.
@@ -456,14 +454,8 @@ def build(D, OUT, *, close_storeys=False):
                 door = h.get("door") or {}
                 if door.get("bridge") and LineString([a, b]).distance(Point(door["at"])) < .08:
                     supported = max(ez)
-                if o["id"] == "B1967" and door.get("bridge") and supported > 39.:
-                    # N067에서 보이는 낮은 기와 위로 현관 뒤 벽이 이어지지 않게 한다.
-                    # 위층 박공과 다리 문틀이 실제로 닿는 부분만 벽으로 받친다.
-                    wall = LineString([a,b]).intersection(front.union(porch).buffer(.10))
-                    for part in getattr(wall, "geoms", [wall]):
-                        if part.length > .01:
-                            spans.append((*np.asarray(part.coords)[[0,-1]], supported))
-                else:
+                # B1967 윗문 벽은 박공 윤곽만으로 닫힌다. 바깥 벽을 연장하면 처마를 뚫는다.
+                if not (o["id"] == "B1967" and door.get("bridge") and supported > 39.):
                     spans.append((a, b, supported))
             k = 0
             while k < n_:
