@@ -2,7 +2,7 @@
 치수와 자리는 SchoolFront.gd와 같다. 계단 아래 부채꼴 다섯 단은 위 계단과 같은 곧은 단으로 바꾼다."""
 import json
 import numpy as np
-from shapely import LineString,Polygon,contains_xy,unary_union
+from shapely import LineString,Point,Polygon,contains_xy,unary_union
 import stationery
 from sando import SOUTH as SOUTHERN
 
@@ -22,6 +22,8 @@ LONG = RUN*(COUNT-1); FOOT_Z = TOP_Z-RISE*COUNT
 # 가운데에서 왼쪽·오른쪽 끝까지. 왼쪽은 시멘트 비탈이 따로 있다.
 LEFT,RIGHT,SLOPE = -1.95,2.85,-3.75
 RAIL = .40
+# 다듬은 소나무(SchoolSteps.gd)의 자리
+PINE = Point(281.05,188.35)
 PILLARS = [(281.72,184.98),(276.85,183.08)]
 # 갈색 집 앞의 도랑과 길바닥(GateHouse.gd의 DITCH·ROAD). 집 틀의 x, z다.
 GATE = np.array([285.14,181.28]); GATE_X = np.array([.41472,-.90995]); GATE_Z = np.array([-.90995,-.41472])
@@ -220,18 +222,17 @@ def plants(path):
     keep = [r for r in rows if not contains_xy(zone,r[1],-r[3])]
     cut = len(rows)-len(keep)
     rng = np.random.default_rng(107)
-    # 마당의 등나무 시렁. 잎 뭉치를 파이프 틀 위에 얹는다.
-    a,b = np.array(REST[0]),np.array(REST[1])
-    u = (b-a)/np.linalg.norm(b-a); n = np.array((-u[1],u[0]))
-    if n[0]>0: n = -n
-    for t in np.arange(-.6,4.2,.62):
-        for depth in (.35,1.25,2.1):
-            p = a+u*t+n*(depth+rng.uniform(-.2,.2))
-            keep.append(['shrub',*np.round([p[0],20.75+rng.uniform(-.12,.12),-p[1],rng.uniform(.42,.6),rng.uniform(-3,3)],3).tolist()])
-    # 윗집 돌담을 덮은 덤불과 소나무 밑
-    for x,y,h,size in [(283.6,185.4,20.6,.62),(284.6,184.5,20.4,.6),(285.7,184.9,20.9,.55),(287.,185.5,21.1,.5),(283.0,186.6,21.2,.7),(282.3,188.0,21.9,.6)]:
+    # 계단 오른쪽 비탈을 덮은 덤불과 윗집 돌담 앞. s는 위쪽 단에서, d는 계단 가운데에서 잰다.
+    for i in range(17):
+        along,side = -.7-.345*i,3.55+.42*(i%3)+rng.uniform(-.1,.1)
+        p = TOP+UP*along+SIDE*side
+        if PINE.distance(Point(p))<.55:
+            continue
+        low = TOP_Z-RISE+along*RISE/RUN
+        keep.append(['shrub',*np.round([p[0],low+.02+.10*(i%3),-p[1],rng.uniform(.40,.62),rng.uniform(-3,3)],3).tolist()])
+    for x,y,h,size in [(283.6,185.4,20.2,.62),(284.6,184.5,20.2,.5),(285.7,184.9,20.9,.55),(287.,185.5,21.1,.5),(283.0,186.6,20.9,.7),(282.3,188.0,21.6,.6)]:
         keep.append(['shrub',x,h,-y,size,x])
-    for x,y in [(273.9,185.6),(274.6,184.1),(275.4,182.9)]:
-        keep.append(['shrub',x,19.2+(y-182.9)*.42,-y,.5,x])
+    for x,y in [(273.3,187.2),(273.0,188.4)]:
+        keep.append(['shrub',x,19.2+(y-182.9)*.52,-y,.5,x])
     print('[town12] 학교 앞길 집터·마당의 식물',cut,'포기 제거')
     path.write_text(json.dumps(keep,separators=(',',':')))

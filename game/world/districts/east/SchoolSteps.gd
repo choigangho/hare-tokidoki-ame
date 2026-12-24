@@ -39,3 +39,47 @@ func build_steps_up(record: Dictionary,village: Node3D,height: Callable) -> void
 		Stones.block(st,Transform3D(axes,Vector3(p.x,y+.03,-p.y)),Vector3(.66,.24,.66),Color("77736c"),rng,.026)
 		feet.append(Vector3(p.x,y,-p.y))
 	Stones.blocks_done(st,self,village,"SchoolCurbs",true)
+	round_pine(Vector3(281.05,20.95,-188.35))
+
+# 둥근 층으로 다듬은 소나무(N103). 층마다 속을 채운 덩이 위에 짧은 솔잎을 촘촘히 세운다.
+func round_pine(foot: Vector3) -> void:
+	const PADS := [[0.,2.72,0.,.95,.44],[-.82,2.08,.10,.60,.32],[.60,1.78,-.12,.86,.37],[.05,1.12,.22,.64,.38],[.98,1.32,-.38,.36,.22],[-.52,1.50,-.40,.42,.22]]
+	const NEEDLES := ["3f5a2a","4d6a31","334c24","5b7a39"]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 103
+	var right := Vector3(.9375,0,-.3481)
+	var back := Vector3(-.3481,0,-.9375)
+	var cores: Array[Transform3D] = []
+	var tufts := {}
+	for tint: String in NEEDLES:
+		tufts[tint] = []
+	var spine := [foot-Vector3.UP*.4,foot+Vector3.UP*.55+right*.10,foot+Vector3.UP*1.2-right*.06,foot+Vector3.UP*1.9+right*.08,foot+Vector3.UP*2.6]
+	for k in 4:
+		span(spine[k],spine[k+1],.17-.03*k,.17-.03*k,["54463a","5f5042"][k%2])
+	for pad: Array in PADS:
+		var c := foot+right*float(pad[0])+Vector3.UP*float(pad[1])+back*float(pad[2])
+		var wide: float = pad[3]
+		var high: float = pad[4]
+		var root: Vector3 = spine[clampi(int(float(pad[1])/.65),1,4)]
+		span(root,c-Vector3.UP*high*.45,.07,.07,"4a3e34")
+		cores.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3(wide*.93,high*.90,wide*.93)),c))
+		for q in int(1500*wide*(wide+high)):
+			var a := rng.randf()*TAU
+			var up := rng.randf_range(-.62,1.)
+			var h := sqrt(1.-up*up)
+			# 아랫면은 납작하고 가위로 다듬은 윗면은 고르다.
+			var out := Vector3(cos(a)*h,up*1.5,sin(a)*h).normalized()
+			var side := out.cross(Vector3(sin(a*3.),.1,cos(a*3.))).normalized()
+			var bump := 1.+.035*sin(a*5.+up*4.)+rng.randf_range(-.03,.03)
+			var at := c+Vector3(cos(a)*h*wide,up*high*(1. if up>0. else .75),sin(a)*h*wide)*bump
+			tufts[NEEDLES[rng.randi()%4]].append(Transform3D(Basis(side,out,side.cross(out)).scaled_local(Vector3.ONE*rng.randf_range(.085,.125)),at))
+	var ball := SphereMesh.new()
+	ball.radius = 1.
+	ball.height = 2.
+	ball.radial_segments = 28
+	ball.rings = 14
+	needles(ball,cores,"26381b",true)
+	for tint: String in tufts:
+		needles(needle_tuft(),tufts[tint],tint,false)
+	close("SchoolPine_")
+	feet.append(foot)
