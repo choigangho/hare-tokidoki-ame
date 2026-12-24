@@ -891,23 +891,8 @@ func studio_rail(places: Array,angles: Array) -> void:
 		var foot := to_local(Vector3(wx,3.72,-51.51-.616*(wx-166.)))
 		plant("fern",foot,.31+.15*cos(j),j*1.48)
 
-# N308. 기존 선로 경계 안쪽에만 망과 정지 표지를 둔다.
+# N308. 기존 선로 경계 안쪽에만 망을 둔다. 정지 표지는 railway/Crossing.gd 가 세운다.
 func crossing_marker() -> void:
-	var pipes := {}
-	var base := to_local(Vector3(180.78,3.78,-59.67))
-	var yaw := PI+.64-.25
-	var frame := Basis(Vector3.UP,yaw)
-	var center := base+Vector3.UP*1.48
-	tube(pipes,base+Vector3.UP*.53-frame.z*.057,.032,1.32,"cfcbc0")
-	for tint in ["903222","edaa36"]:
-		var rim: bool = tint=="903222"
-		tube(pipes,Vector3.ZERO,.344 if rim else .312,.036 if rim else .014,tint,0.,PI*.5)
-		pipes[tint][-1] = Transform3D(frame,center+frame.z*(0. if rim else .024))*pipes[tint][-1]
-	letter("踏切",center+frame*Vector3(0,.136,.051),.116,"342e26",yaw,33.)
-	letter("とまれ",center+frame*Vector3(0,-.056,.051),.155,"902d1d",yaw,33.)
-	for turn: float in [-.57,.57]:
-		piece(center+Vector3.UP*.431,Vector3(.24,.039,.033),"e79731",frame*Basis(Vector3.BACK,turn))
-	finish_tubes(pipes,32)
 	for j in 5:
 		var a := Vector3(173.54,3.8,-56.01)+Vector3(1.505,.006,-.924)*j
 		var b := a+Vector3(1.505,.006,-.924)

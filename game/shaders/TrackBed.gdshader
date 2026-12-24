@@ -1,6 +1,7 @@
 shader_type spatial;
 uniform sampler2D stones : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool base = false;
+uniform vec3 tone = vec3(1.);
 varying vec2 ground;
 varying vec2 local_m;
 varying float east;
@@ -25,7 +26,7 @@ void fragment() {
 	float patch_rust = .55+.45*smoothstep(.12,.42,texture(stones,ground*.13).g);
 	stone = mix(stone,vec3(luma)*vec3(1.22,.66,.34),east*patch_rust*.85);
 	if (base) {
-		ALBEDO = stone*.75;
+		ALBEDO = stone*.75*tone;
 	} else {
 		float edge = max(abs(local_m.x)-.1065,abs(local_m.y)-1.04);
 		float oxide = 1.-smoothstep(.021,.24,abs(abs(local_m.y)-.5335));

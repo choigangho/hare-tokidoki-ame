@@ -1049,6 +1049,11 @@ func _ready() -> void:
 		add_child(supports)
 		supports.gantry(world)
 		walker.lamp_posts.append_array(supports.station_posts)
+		var big_crossing := HareCrossing.new()
+		add_child(big_crossing)
+		big_crossing.build(world,village.ballast_texture())
+		big_crossing.feeders(supports.west_arm)
+		walker.lamp_posts.append_array(big_crossing.feet)
 		walker.railway = preload("res://world/railway/Railway.gd").new()
 		add_child(walker.railway)
 		walker.railway.build(world)
@@ -1672,6 +1677,8 @@ func load_street(file: String,finish: RailFinish = null) -> void:
 			continue
 		var desc: GLTFMesh = state.get_meshes()[idx]
 		var src := desc.mesh.get_mesh()
+		if file.begins_with("finish"):
+			src = HareCrossing.clear(src)
 		var node := MeshInstance3D.new()
 		node.mesh = PowerLine.track_mesh(src,wires) if file.begins_with("finish") else src
 		if finish:
