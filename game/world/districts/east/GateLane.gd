@@ -179,7 +179,7 @@ func mortar_house() -> void:
 		var p := wall*Vector3(lerpf(2.55,8.32,i/11.),0,.085)
 		foot.append(Vector2(p.x,-p.z))
 	foot.reverse()
-	sweep(foot,0.,[[-.62,22.70],[-.585,22.80],[-.54,22.845],[-.10,23.12],[-.04,23.16],[.03,23.17]],cement_skin(.8),"GatePlinth",Color(.47,.54,.60),.014)
+	sweep(foot,0.,[[-.62,22.70],[-.585,22.80],[-.54,22.845],[-.10,23.12],[-.04,23.16],[.03,23.17]],cement_skin(.8),"GatePlinth",Color(.45,.47,.44),.014)
 	# 두 줄 물받이 관
 	for x: float in [8.16,8.40]:
 		pipe_at([Vector3(x,28.3,.24),Vector3(x,22.72,.24)],.044 if x<8.3 else .034,"8e979a")
@@ -373,7 +373,7 @@ func cream_shed_west() -> void:
 	for i in 13:
 		var p := wall*Vector3(lerpf(CREAM_LONG,-.05,i/12.),0,0)
 		foot.append(Vector2(p.x,-p.z))
-	sweep(foot,0.,[[-.10,22.2],[-.095,22.74],[-.075,22.79],[.02,22.80]],cement_skin(.8),"GateShedFoot",Color(.42,.46,.49),.008)
+	sweep(foot,0.,[[-.10,22.2],[-.095,22.74],[-.075,22.79],[.02,22.80]],cement_skin(.8),"GateShedFoot",Color(.43,.44,.43),.008)
 	vent(4.3,-.75,27.3)
 
 func white_tin() -> ShaderMaterial:
@@ -477,7 +477,7 @@ func cream_shed_north() -> void:
 	for i in 11:
 		var p := wall*Vector3(lerpf(CREAM_DEEP+.02,-.05,i/10.),0,0)
 		foot.append(Vector2(p.x,-p.z))
-	sweep(foot,0.,[[-.09,21.3],[-.085,22.42],[-.065,22.47],[.02,22.48]],cement_skin(.8),"GateShedSideFoot",Color(.42,.46,.49),.008)
+	sweep(foot,0.,[[-.09,21.3],[-.085,22.42],[-.065,22.47],[.02,22.48]],cement_skin(.8),"GateShedSideFoot",Color(.43,.44,.43),.008)
 	hang("ac_round",1.4,21.75,.36,"cfcdc4")
 	hang("meter_gas",6.9,22.9,.05)
 

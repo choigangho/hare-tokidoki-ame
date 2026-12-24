@@ -55,6 +55,11 @@ func shift(line: Array,out: float) -> Array:
 
 # 단면 [바깥으로 나온 거리, 높이]을 줄을 따라 민다. 시멘트 턱과 마루에 쓴다.
 func sweep(line: Array,y: float,profile: Array,mat: Material,title: String,base := Color(.62,.61,.58),wobble := .006) -> void:
+	# 바깥이 음수인 단면은 줄을 거꾸로 따라간다. 면이 안쪽을 보면 비 오는 날 새까맣게 나온다.
+	if profile[0][0]<profile[-1][0]:
+		line = line.duplicate()
+		line.reverse()
+		profile = profile.map(func(q: Array) -> Array: return [-q[0],q[1]])
 	var wave := FastNoiseLite.new()
 	wave.seed = 23
 	wave.frequency = 1.
