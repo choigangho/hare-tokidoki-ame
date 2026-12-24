@@ -110,8 +110,8 @@ void vertex() {
 		bool pool = finish_basin(at)>finish_shore(wx_wet.x,pour)+.1;
 		float tall = size*1.1;
 		if (pool) {
-			tall = mix(.018,.055,seed.x)*(4.*age*(1.-age)+.15);
-			size = mix(.005,.010,seed.z);
+			tall = mix(.012,.036,seed.x*seed.z)*(4.*age*(1.-age)+.15);
+			size = mix(.003,.006,seed.z);
 			seen = min(1.,seen*1.25);
 		}
 		vec3 side = normalize(cross(vec3(0.,1.,0.),p-eye));
@@ -202,7 +202,7 @@ void fragment() {
 	if (round_drop==4.) {
 		// 밑동이 넓고 끝에 방울이 맺힌 기둥. UV.y 는 위가 0
 		float stem = mix(.28,.75,UV.y*UV.y);
-		line = max((1.-smoothstep(stem*.5,stem,abs(q.x)))*.75,1.-smoothstep(.5,.9,length(vec2(q.x,(UV.y-.12)*6.))));
+		line = max((1.-smoothstep(stem*.5,stem,abs(q.x)))*.75,.7-.7*smoothstep(.4,.9,length(vec2(q.x,(UV.y-.12)*6.))));
 	} else if (round_drop>2.) {
 		// 떨어질수록 빨라지며 물줄기가 끊긴다. 위쪽은 이어져 있고 아래로 갈수록 방울진다.
 		float fell = UV.y*fall_len;

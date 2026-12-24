@@ -18,5 +18,5 @@ float finish_basin(vec2 p) {
 }
 // 웅덩이의 물가. finish_basin 이 이 값을 넘는 곳부터 물이 고인다. 많이 젖었던 길은 비가 그쳐도 한동안 넓게 고여 있다.
 float finish_shore(float wet,float pour) {
-	return mix(.51,.36,max(pour,.6*smoothstep(.6,1.,wet)))+.30*(1.-smoothstep(0.,1.,wet));
+	return mix(.56,.40,max(pour,.6*smoothstep(.6,1.,wet)))+.30*(1.-smoothstep(0.,1.,wet));
 }
