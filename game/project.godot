@@ -6,5 +6,5 @@ run/main_scene="res://main.tscn"
 window/size/viewport_width=1152
 window/size/viewport_height=648
 [rendering]
-renderer/rendering_method="mobile"
+renderer/rendering_method="forward_plus"
 anti_aliasing/quality/screen_space_aa=1

@@ -130,7 +130,7 @@ def pack(dest):
             if not path.resolve().is_relative_to(ROOT) or not path.is_file():
                 raise FileNotFoundError(path)
             out.write(path,path.relative_to(ROOT).as_posix())
-        out.writestr('START.txt', 'Godot 4.8 / Mobile\r\n압축을 모두 풀고 Godot에서 game/project.godot를 열어 F5로 실행합니다.\r\nWASD 이동, 마우스 시점, R 복귀, Esc 마우스 해제.\r\n자세한 검사 방법과 지도 출처는 docs/world/README.md에 있습니다.\r\n'.encode('utf-8-sig'))
+        out.writestr('START.txt', 'Godot 4.8 / Forward+\r\n압축을 모두 풀고 Godot에서 game/project.godot를 열어 F5로 실행합니다.\r\nWASD 이동, 마우스 시점, R 복귀, Esc 마우스 해제.\r\n자세한 검사 방법과 지도 출처는 docs/world/README.md에 있습니다.\r\n'.encode('utf-8-sig'))
     with ZipFile(scratch) as archive:
         bad = archive.testzip()
         if bad:

@@ -21,6 +21,8 @@ var town: Node3D
 var shown := 0
 var waited := -1
 var stale := true
+# 화면 반사와 구석 그늘을 엔진이 해 주는 렌더러인지
+var deep := RenderingServer.get_current_rendering_method()=="forward_plus"
 
 func build(target: Node3D) -> void:
 	town = target
@@ -93,7 +95,18 @@ func set_weather(index: int) -> void:
 	finish.set_wet(a[8])
 	stale = true
 	if town.contact_material:
-		town.contact_material.set_shader_parameter("wide_shade",a[9])
+		town.contact_material.set_shader_parameter("wide_shade",0. if deep else a[9])
+	if deep:
+		# 고인 물에 난간과 건물이 비치고, 구석은 푸른 막 대신 제 색을 지닌 채 어두워진다. Mobile 에는 없는 기능이다.
+		env.ssr_enabled = a[8]>0.
+		env.ssr_max_steps = 256
+		env.ssr_depth_tolerance = 1.
+		env.ssr_fade_in = 0.
+		env.ssr_fade_out = 1.
+		env.ssao_enabled = true
+		env.ssao_radius = 2.5
+		env.ssao_intensity = 3.
+		env.ssao_power = 1.5
 
 func leave() -> void:
 	finish.undo()
@@ -103,6 +116,8 @@ func leave() -> void:
 	env.sky.sky_material.set_shader_parameter("ground_light",0.)
 	if town.contact_material:
 		town.contact_material.set_shader_parameter("wide_shade",0.)
+	env.ssr_enabled = false
+	env.ssao_enabled = false
 	env.adjustment_contrast = 1.06
 	env.adjustment_saturation = 1.03
 	queue_free()
