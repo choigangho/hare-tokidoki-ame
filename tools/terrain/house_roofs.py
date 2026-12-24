@@ -288,6 +288,15 @@ def build(D, OUT, *, close_storeys=False):
             # 주차장 쪽 끝에서도 처마가 내려오도록 긴 지붕의 네 면을 기울인다.
             roof = g.minimum_rotated_rectangle
             PC.append(Piece(roof, "hip", zf + 2 * FLOOR, "H_roof_kawara_b", (1, 0)))
+        elif close_storeys and o["id"] == "B2558":
+            # N295. 상점가 쪽은 처마가 길과 나란하다. 앞 6m만 맞배를 가로로 돌리고 뒤쪽은 원래 방향으로 둔다.
+            axis = (.9291, .3699)
+            back = (.3699, -.9291)
+            left, right = (249.85, 61.85), (255.25, 64.0)
+            strip = Polygon([left, right] + [(x + back[0] * 6, y + back[1] * 6) for x, y in (right, left)])
+            strip = strip.buffer(.6, join_style=2)
+            PC.append(Piece(g.intersection(strip).convex_hull, "gable", z + 5.93, mat, axis))
+            PC.append(Piece(g.difference(strip).minimum_rotated_rectangle, "gable", z + 5.55, mat, (-.3827, .9239)))
         elif flat:
             PC.append(Piece(g.buffer(0.02, join_style=2), "flat", zf + o["floors"] * FLOOR + o.get("lift", 0), mat, (1, 0)))
         else:

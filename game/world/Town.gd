@@ -220,7 +220,7 @@ func _ready() -> void:
 			var bakery := preload("res://world/districts/shopping/Bakery.gd").new()
 			bakery.name = "Bakery"
 			add_child(bakery)
-			bakery.build(house,walker)
+			bakery.build(house,walker,village)
 		if house.id == "B2376" and full:
 			var sweets := preload("res://world/districts/shopping/LemonShop.gd").new()
 			add_child(sweets)
