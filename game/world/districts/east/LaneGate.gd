@@ -509,7 +509,7 @@ func old_palm(foot: Vector3) -> void:
 		var a := rng.randf()*TAU
 		var t := i/129.
 		var flare := lerpf(.30,.10,t)*rng.randf_range(.6,1.25)
-		fan(crown+Vector3.DOWN*(-.05+2.35*t)+Vector3(cos(a),0,sin(a))*.09,Vector3(cos(a)*flare,-1.,sin(a)*flare).normalized(),.14,rng.randf_range(.38,.56),["42382c","4d4233","372f26","584b3a"][i%4],true)
+		fan(crown+Vector3.DOWN*(-.05+2.35*t)+Vector3(cos(a),0,sin(a))*.09,Vector3(cos(a)*flare,-1.,sin(a)*flare).normalized(),.14,rng.randf_range(.38,.56),["6a5a46","78674f","5c4e3d","86745a"][i%4],true)
 	for i in 34:
 		var a := i*2.39996
 		var lift := lerpf(1.1,-.55,i/33.)
