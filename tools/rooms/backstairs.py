@@ -3,9 +3,10 @@
 아래 문의 문턱이 원점이다. z 는 비탈 안쪽(오르는 쪽), x 는 아래 문을 등지고 서서 오른쪽의 반대, y 는 아래 문턱에서 위로 잰다.
 """
 import numpy as np
+from scipy.ndimage import gaussian_filter
 from science import DARK,STEEL,bump
 from boiler import iron_door
-from backstairs_art import WIDE as PANEL,TALL as PANEL_H
+from backstairs_art import WIDE as PANEL,TALL as PANEL_H,PER,growth
 
 SUN = (.12,.97,-.20)
 HAZE = .16                               # 젖빛 지붕을 지나며 옅어진 볕. 지붕은 빛 계산에서 빠지므로 그대로 두면 디딤판이 하얗게 탄다.
@@ -131,7 +132,10 @@ def left_wall(r,at):
             r.tube('felt',[(.001,y1-.25,z1),(.001,y1+ROOM+.4,z1)],.006,'4c4a44',4)
     # 맨 아래 판: 이끼가 손바닥 모양으로 벗겨진 벽
     z0,z1 = HAND,HAND+PANEL
-    r.face('pic',(0,0,z1),(0,0,-PANEL),(0,PANEL_H,0),uv=at['moss'],density=1.2)
+    lift = gaussian_filter(growth()[1],.0035*PER)*1.15; rows,cols = 201,141       # 1 cm 마다 이끼 두께만큼 내민다
+    s,t = np.meshgrid(np.linspace(0,1,cols),np.linspace(0,1,rows)); x = lift[((1-t)*(lift.shape[0]-1)).astype(int),(s*(lift.shape[1]-1)).astype(int)]; x[[0,-1]] = 0; x[:,[0,-1]] = 0
+    dy,dz = np.gradient(x,PANEL_H/(rows-1),PANEL/(cols-1)); n = np.stack([np.ones_like(x),-dy*.8,dz*.8],-1); n /= np.linalg.norm(n,axis=-1,keepdims=True)
+    u0,v0,u1,v1 = at['moss']; r.grid('pic',np.stack([x,t*PANEL_H,z1-s*PANEL],-1),n,np.stack([u0+(u1-u0)*s,v1+(v0-v1)*t],-1),'ffffff',density=1.6)
     r.face('plaster',(0,PANEL_H,PAD),(0,0,-PAD),(0,ROOM+.6-PANEL_H,0),CONC,density=.7)
     r.face('plaster',(0,0,z0),(0,0,-z0),(0,PANEL_H,0),CONC,density=.7); r.face('plaster',(0,0,PAD),(0,0,z1-PAD),(0,PANEL_H,0),CONC,density=.7)
 
