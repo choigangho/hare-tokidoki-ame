@@ -333,6 +333,8 @@ def read(path, *, street=False, scatter=False):
                     (170.59,172.82,186.36,188.04),
                     # LN114 아래 참과 부채꼴 단 위로 옛 화단의 흙과 석축이 남지 않게 한다.
                     (170.81,172.35,185.95,187.30),(172.35,174.31,185.19,187.31),
+                    # 곧게 편 주계단 동쪽. 옛 화단의 흙과 석축을 걷는다.
+                    (171.75,174.86,187.2,189.2),(174.3,174.8,185.3,187.25),(171.7,172.4,188.0,190.3),
                     (172.33,175.18,182.11,183.18)])
             if not scatter and m['name'] in ('T_ground','W_ishizumi','T_terrace','R_informal'):
                 pos,normals,uv,triangles = roof_lane.porch_cut(pos,normals,uv,triangles,summit._cut_boxes,

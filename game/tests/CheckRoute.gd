@@ -1185,11 +1185,9 @@ func check_roof_lane() -> void:
 			failed = true
 			return
 	for path: PackedVector3Array in [
-			PackedVector3Array([Vector3(175.65,0,-186.12),Vector3(174.42,0,-186.22),
-				Vector3(172.71,0,-186.61),Vector3(172.33,0,-186.55),
-				Vector3(171.99,0,-186.96),Vector3(171.53,0,-187.91),
-				Vector3(170.99,0,-188.92),Vector3(170.35,0,-189.76),Vector3(169.48,0,-190.395),
-				Vector3(168.06,0,-190.84)]),
+			PackedVector3Array([Vector3(175.65,0,-186.12),Vector3(174.95,0,-186.20),Vector3(174.51,0,-186.31),Vector3(173.83,0,-186.97),
+				Vector3(173.11,0,-187.67),Vector3(172.33,0,-188.37),Vector3(171.57,0,-189.04),Vector3(170.54,0,-189.87),
+				Vector3(169.71,0,-190.53),Vector3(169.07,0,-191.03),Vector3(168.06,0,-191.20)]),
 			PackedVector3Array([Vector3(175.65,0,-182.65),Vector3(172.48,0,-182.65)])]:
 		follow_three_lines(path,.12)
 		if failed:
@@ -1227,12 +1225,12 @@ func check_roof_lane() -> void:
 			failed = true
 			return
 	# 전봇대 쪽 여섯 단은 예전 화단 바로 아래다. 돌담이 남으면 발 높이를 읽지 못한다.
-	for tread: Vector3 in [Vector3(172.8925,28.7725,-186.5950),
-			Vector3(173.1550,28.5888,-186.5375),
-			Vector3(173.4425,28.4050,-186.4725),
-			Vector3(173.7900,28.2213,-186.3850),
-			Vector3(174.1150,28.0375,-186.3025),
-			Vector3(174.4075,27.8538,-186.2250)]:
+	for tread: Vector3 in [Vector3(173.656,28.9668,-187.137),
+			Vector3(173.831,28.7506,-186.967),
+			Vector3(173.996,28.5345,-186.805),
+			Vector3(174.167,28.3184,-186.639),
+			Vector3(174.340,28.1023,-186.470),
+			Vector3(174.507,27.8861,-186.307)]:
 		# 부채꼴 발판의 중심에서 높이와 통행을 확인한다.
 		var pt := Vector2(tread.x,tread.z)
 		var level := walker.height_at(pt)
@@ -1241,25 +1239,25 @@ func check_roof_lane() -> void:
 			failed = true
 			return
 	# LN114의 굽이 안쪽에서 옛 기단이나 아래 길로 발이 빠지지 않는다.
-	for step: Vector3 in [Vector3(168.7300,33.1505,-190.7262),
-			Vector3(170.2413,31.9522,-189.8394),
-			Vector3(171.0408,30.9535,-188.8158),
-			Vector3(171.7025,29.7552,-187.5337),
-			Vector3(171.9338,29.3557,-187.0825),
-			Vector3(172.0512,29.1560,-186.8475),
-			Vector3(172.34,28.956,-186.54)]:
+	for step: Vector3 in [Vector3(169.281,33.1463,-190.864),
+			Vector3(169.910,32.5408,-190.366),
+			Vector3(170.541,31.9353,-189.866),
+			Vector3(171.171,31.3298,-189.367),
+			Vector3(172.134,30.6958,-188.541),
+			Vector3(172.705,30.0474,-188.031),
+			Vector3(173.321,29.3990,-187.464)]:
 		var level := walker.height_at(Vector2(step.x,step.z))
 		if not is_finite(level) or absf(level-step.y)>.065:
 			push_error("[town] 학교 굽은 계단 발 높이 %s / %s" % [step,level])
 			failed = true
 			return
-	for rail: Vector3 in [Vector3(169.923,31.952,-189.425),Vector3(170.777,31.952,-190.095)]:
+	for rail: Vector3 in [Vector3(170.126,31.935,-189.135),Vector3(171.187,31.935,-190.414)]:
 		if not walker.hill.blocked(Vector2(rail.x,rail.z),rail.y):
 			push_error("[town] 학교 굽은 계단 난간 누락 "+str(rail))
 			failed = true
 			return
 	# LN114 열두 번째 단에서 제본소 옆문까지 들어갔다 돌아온다.
-	var porch := PackedVector3Array([Vector3(170.875,0,-189.009),Vector3(170.285,0,-188.691),
+	var porch := PackedVector3Array([Vector3(171.55,0,-188.80),Vector3(170.90,0,-188.26),Vector3(170.33,0,-188.52),
 		Vector3(169.775,0,-188.415),Vector3(169.266,0,-189.357)])
 	follow_three_lines(porch,.07)
 	if failed:
@@ -1270,13 +1268,13 @@ func check_roof_lane() -> void:
 			push_error("[town] 제본소 옆문 발판 높이 %s / %s" % [foot,pad_height])
 			failed = true
 			return
-	if not walker.hill.blocked(Vector2(170.116,-188.057),31.128):
+	if not walker.hill.blocked(Vector2(170.110,-187.560),31.128):
 		push_error("[town] 제본소 옆문 절벽 쪽 난간 누락")
 		failed = true
 		return
 	# N067 제본소 뒤의 새 손잡이와 맞은편 석축 사이로 세 줄을 왕복한다.
 	follow_three_lines(PackedVector3Array([Vector3(164.25,0,-190.22),Vector3(166,0,-191),
-		Vector3(167.85,0,-191.74),Vector3(168.06,0,-190.84),Vector3(169.48,0,-190.395)]),.12)
+		Vector3(167.85,0,-191.74),Vector3(168.06,0,-191.20),Vector3(169.71,0,-190.53)]),.12)
 	if failed:
 		return
 	for p: Vector3 in [Vector3(164.45,35.87,-189.64),Vector3(167.03,34.35,-191.01),
@@ -1309,8 +1307,7 @@ func check_roof_lane() -> void:
 		 [150.78,156.6],[150.65,157.8],[150.85,159.2],[151.35,160.75],[151.95,163.2],[153.51,165.48],
 		 [155.69,167.54],[157.87,169.60],[160.05,171.66],[162.13,173.82],[167.61,180.63]]
 	lower.reverse()
-	var road: Array = [[164.25,190.22],[166,191],[167.85,191.74],[168.06,190.84],
-		[169.48,190.395],[170.35,189.76],[170.99,188.92],[171.53,187.91],[171.99,186.96],[172.33,186.55],[172.71,186.61],[174.42,186.22],[175.58,186.12],[175.43,182.65],
+	var road: Array = [[164.25,190.22],[166,191],[167.85,191.74],[168.06,191.20],[169.07,191.03],[169.71,190.53],[170.54,189.87],[171.57,189.04],[172.33,188.37],[173.11,187.67],[173.83,186.97],[174.51,186.31],[174.95,186.20],[175.65,186.12],[175.43,182.65],
 		[172.35,182.66],[170.65,182.42]]
 	var loop := upper + road + lower + [upper[0]]
 	var path := PackedVector3Array()
@@ -1372,7 +1369,7 @@ func check_north_loop() -> void:
 			return
 	var edge := town.walker.hill
 	# 난간은 발판의 절벽 쪽 변과 계단 옆 짧은 변에 있고, LN114 열두 번째 단에서 들어오는 쪽은 열려 있다.
-	if not edge.blocked(Vector2(170.095,-188.045),31.13) or not edge.blocked(Vector2(170.517,-188.324),31.13) or edge.blocked(Vector2(170.285,-188.691),31.13):
+	if not edge.blocked(Vector2(170.110,-187.560),31.13) or not edge.blocked(Vector2(170.720,-187.945),31.13) or edge.blocked(Vector2(170.285,-188.691),31.13):
 		push_error("[town] 돌담 위 현관의 꺾인 난간과 층계참 입구 확인")
 		failed = true
 		return

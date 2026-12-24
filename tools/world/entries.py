@@ -302,7 +302,7 @@ def hillside_pads():
     for index,(origin,front,side,rise,depth,low) in enumerate(HILLSIDE):
         at = origin+np.cross([0,1,0],front)*side
         # B2232 옆문은 열두 번째 단까지 넓히고 윗단 밑도 틈 없이 받친다.
-        left = -1.67 if index==1 else -.91
+        left = -2.10 if index==1 else -.91
         yield slab(at,front,left,.91,-.12,depth,rise-.032,origin[1]+rise-.032-low)
 
     # B2117의 비스듬한 기존 계단 안쪽과 기초 사이의 틈을 계단 밑에서 닫는다.
@@ -315,4 +315,4 @@ def porch_guard():
     from thresholds import axes
     origin,front,side,rise,depth,_ = HILLSIDE[1]
     return [(origin+np.array([side+x,rise-.032,d])@axes(front)).round(5).tolist()
-            for x,d in [(-1.61,.082),(-1.61,depth-.09),(-1.52,depth-.09)]]
+            for x,d in [(-2.04,.082),(-2.04,depth-.09),(-1.95,depth-.09)]]
