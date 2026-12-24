@@ -9,11 +9,15 @@ uniform sampler2D timber : source_color, repeat_enable, filter_linear_mipmap_ani
 uniform sampler2D skin : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D relief : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform float size = 1.;
+// 1이면 물자국을 굵고 부드러운 줄기로 흘린다. 눕힌 면에는 줄기를 그리지 않는다.
+uniform float soft = 0.;
+varying float upright;
 varying flat float seed;
 varying vec3 paint;
 
 void vertex() {
 	seed = CUSTOM0.a;
+	upright = 1.-smoothstep(.5,.8,abs((MODEL_NORMAL_MATRIX*NORMAL).y));
 	paint = OUTPUT_IS_SRGB ? pow(CUSTOM0.rgb,vec3(1./2.2)) : CUSTOM0.rgb;
 }
 
@@ -22,12 +26,20 @@ vec3 pattern(sampler2D map,vec2 q) {
 	return texture(map,q).rgb/max(textureLod(map,vec2(.5),12.).rgb,vec3(.02));
 }
 
+// 가늘게 갈라지지 않도록 흐린 단계의 그림에서 읽는다.
+float runnel(vec2 q) {
+	float fade = max(4.4,log2(max(length(dFdx(q)),length(dFdy(q)))*1024.+1.));
+	return textureLod(grain,q,fade).g/max(textureLod(grain,vec2(.5),12.).g,.02);
+}
+
 void fragment() {
 	vec3 col = paint;
 	vec2 q = UV;
 	float soil = COLOR.a;
-	float fine = pattern(grain,UV2*1.9+seed).g;
-	float broad = pattern(grain,UV2.yx*.23+.37).g;
+	// 눕힌 면은 높이가 하나라 벽 좌표로 읽으면 줄무늬가 된다.
+	vec2 spread = soft>0. ? mix(UV,UV2,upright) : UV2;
+	float fine = pattern(grain,spread*1.9+seed).g;
+	float broad = pattern(grain,spread.yx*.23+.37).g;
 	// 벽을 타고 내린 물자국. 위아래로 길게 늘인다.
 	float streak = pattern(grain,vec2(UV2.x*2.6,UV2.y*.11)+seed).g;
 	float thin = pattern(grain,vec2(UV2.x*9.,UV2.y*.37)+.21).g;
@@ -72,7 +84,7 @@ void fragment() {
 		NORMAL_MAP_DEPTH = 1.2;
 		rough = .52;
 	} else if (kind==3) {
-		col *= mix(vec3(1.),pattern(skin,q/size),1.25)*mix(1.,fine,.30)*mix(1.,broad,.85);
+		col *= mix(vec3(1.),pattern(skin,q/size),mix(1.25,.72,soft))*mix(1.,fine,.30)*mix(1.,broad,.85);
 		NORMAL_MAP = texture(relief,q/size).rgb;
 		NORMAL_MAP_DEPTH = 1.1;
 		rough = .93;
@@ -100,9 +112,15 @@ void fragment() {
 	}
 	// 턱 아래와 바닥 가까이의 물때. 줄무늬로 갈라져 내린다.
 	float mark = clamp(soil*1.35-.42+(streak-1.)*1.5+(thin-1.)*.8,0.,1.);
+	if (soft>0.) {
+		float thick = runnel(vec2(UV2.x*1.9,UV2.y*.07)+seed);
+		float slim = runnel(vec2(UV2.x*5.3,UV2.y*.16)+.43);
+		float cloudy = runnel(UV2*.31+.7);
+		mark = clamp(soil*1.15-.34+((thick-1.)*2.6+(slim-1.)*1.7)*upright+(cloudy-1.)*1.8,0.,1.)*mix(.55,1.,upright);
+	}
 	if (kind==0 || kind==3 || kind==7 || kind==2) {
 		// 턱이 없는 맨 벽에도 빗물이 흐른 길이 남고, 바닥에서 튄 흙이 무릎 높이까지 앉는다.
-		float trail = smoothstep(1.06,1.42,streak*.55+thin*.45)*(.45+.55*smoothstep(.8,1.25,broad));
+		float trail = (soft>0. ? .5 : 1.)*smoothstep(1.06,1.42,streak*.55+thin*.45)*(.45+.55*smoothstep(.8,1.25,broad));
 		float splash = (1.-smoothstep(.04,.62+.35*(broad-1.),UV2.y))*clamp(.35+(fine-.8)*1.1,0.,1.);
 		col *= 1.-.34*trail;
 		col = mix(col,vec3(dot(col,vec3(.36)))*vec3(.86,.78,.66)*.72,.60*splash);

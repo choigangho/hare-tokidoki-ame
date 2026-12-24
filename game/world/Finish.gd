@@ -29,6 +29,8 @@ var restore: Array = []
 var airy: Array[GeometryInstance3D] = []
 # 지붕의 유리와 등이 비치는 바닥(StreetSlab.gdshader)
 static var polished: Array[ShaderMaterial] = []
+# 그 바닥에 비치는 가게 유리(가운데, 반 폭, 반 높이)
+static var windows := []
 var leafy := false
 var glassy := false
 

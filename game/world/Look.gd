@@ -133,6 +133,17 @@ func set_weather(index: int) -> void:
 	for floor_stone in HareFinish.polished:
 		floor_stone.set_shader_parameter("sky_glow",[1.25,.95,.80,1.05,.42][index])
 		floor_stone.set_shader_parameter("tracked",[0.,0.,1.,.55,0.][index])
+		var middles := PackedVector4Array()
+		var sides := PackedVector3Array()
+		for lit: Array in HareFinish.windows.slice(0,4):
+			middles.append(Vector4(lit[0].x,lit[0].y,lit[0].z,lit[2]))
+			sides.append(lit[1])
+		floor_stone.set_shader_parameter("lit_count",middles.size())
+		middles.resize(4)
+		sides.resize(4)
+		floor_stone.set_shader_parameter("lit_at",middles)
+		floor_stone.set_shader_parameter("lit_side",sides)
+		floor_stone.set_shader_parameter("lit_glow",[.25,.45,.8,.45,1.][index])
 	env.adjustment_contrast = a[6]
 	env.adjustment_saturation = a[7]
 	finish.set_wet(a[8])

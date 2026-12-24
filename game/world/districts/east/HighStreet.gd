@@ -20,6 +20,7 @@ const SLAT := "4#5a3b27"
 const PLASTER := "2#a39f93"
 const BRICK := "5#c4beb0"
 const GREEN := "24503f"
+const PILLAR_GREEN := "20493a"
 const PIPE := "d8d6cb"
 const IRON := "3b3a36"
 const ROOF := "3d4143"
@@ -58,12 +59,22 @@ func posts(height: Callable) -> PackedVector3Array:
 
 # 지붕을 받치는 쌍기둥
 func column(tubes: Dictionary,foot: Vector3,high: float,out: Vector3) -> void:
-	for x: float in [-.075,.075]:
-		var q := foot+Vector3(ALONG.x,0,ALONG.y)*x
-		tube(tubes,q+Vector3.UP*high*.5,.055,high,GREEN)
-	for i in int(high/.5):
-		piece(foot+Vector3.UP*(.35+i*.5),Vector3(.17,.035,.05),GREEN,Basis.looking_at(out))
-	tube(tubes,foot+Vector3.UP*.16,.15,.32,"65706a")
+	# 굵은 관과 가는 관을 띠쇠로 묶었다. 관은 두세 토막을 고리로 이었고 밑동은 시멘트로 감쌌다(N242·N233).
+	var along := Vector3(ALONG.x,0,ALONG.y)
+	var turn := Basis.looking_at(out)
+	tube(tubes,foot-along*.045+Vector3.UP*high*.5,.078,high,PILLAR_GREEN)
+	tube(tubes,foot+along*.090+Vector3.UP*high*.5,.044,high,PILLAR_GREEN)
+	for y: float in [1.92,3.95,5.90]:
+		if y<high-.2:
+			tube(tubes,foot-along*.045+Vector3.UP*y,.096,.030,PILLAR_GREEN)
+			tube(tubes,foot-along*.045+Vector3.UP*(y+.045),.088,.060,PILLAR_GREEN)
+			tube(tubes,foot+along*.090+Vector3.UP*(y+.10),.054,.05,PILLAR_GREEN)
+	for i in int(high/1.15):
+		piece(foot+along*.022+Vector3.UP*(.80+i*1.15),Vector3(.30,.045,.172),"1c3f31",turn)
+		for side: float in [-1.,1.]:
+			piece(foot+along*(.022+side*.158)+Vector3.UP*(.80+i*1.15),Vector3(.022,.060,.05),"3a3f39",turn)
+	tube(tubes,foot+along*.01+Vector3.UP*.22,.165,.44,"7d786b")
+	tube(tubes,foot+along*.01+Vector3.UP*.45,.150,.03,"6c675b")
 	# 처마보다 바깥에 선 기둥은 처마까지 가로대를 뻗는다.
 	var s := (foot.x-278.6)*-ALONG.y+(foot.z+78.)*ALONG.x
 	var a := (foot.x-278.6)*ALONG.x+(foot.z+78.)*ALONG.y

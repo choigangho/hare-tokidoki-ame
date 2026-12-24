@@ -2,7 +2,7 @@
 uniform sampler3D finish_sky : filter_linear, repeat_disable, hint_default_white;
 uniform float finish_sky_on = 0.;
 // 하늘이 안 보이는 곳의 밝기, 다 트인 곳의 밝기, 다 트였다고 치는 값
-uniform vec3 finish_sky_curve = vec3(.12,1.06,.72);
+uniform vec3 finish_sky_curve = vec3(.17,1.06,.72);
 // 하늘 대신 둘레의 벽과 바닥에서 되비친 빛의 빛깔
 uniform vec3 finish_bounce = vec3(1.05,1.,.92);
 const vec3 FINISH_SKY_CORNER = vec3(-60.,-4.,-400.);

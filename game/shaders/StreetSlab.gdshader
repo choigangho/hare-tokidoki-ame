@@ -9,6 +9,11 @@ uniform vec2 iron;
 uniform float sky_glow = 0.;
 // 비 오는 날 입구에서 신발과 우산에 묻어 들어온 물
 uniform float tracked = 0.;
+// 바닥에 비치는 불 켜진 가게 유리. 가운데와 반 높이, 옆으로 반 폭(world/Look.gd)
+uniform int lit_count = 0;
+uniform vec4 lit_at[4];
+uniform vec3 lit_side[4];
+uniform float lit_glow = 0.;
 varying vec2 g;
 varying float floor_y;
 // 육교 계단 앞의 밝은 돌 띠(왼쪽 끝, 위, 오른쪽 끝, 아래. 길 방향과 가로 방향 m). N290 사진 여덟 장을 바닥으로 펴서 쟀다.
@@ -109,12 +114,36 @@ vec3 overhead(vec2 q,vec3 way,float soft) {
 	return mix(vec3(.62,.66,.68)*sky_glow,roof,inside);
 }
 
+// 튕긴 눈길이 가게 유리에 닿는 만큼. 젖은 돌의 잔물결 때문에 위아래로 길게 늘어진다.
+float shop_glow(vec3 from,vec3 way,float soft) {
+	float sum = 0.;
+	for (int i=0;i<lit_count;i++) {
+		vec3 side = lit_side[i];
+		float half_wide = length(side);
+		side /= half_wide;
+		vec3 out_way = cross(side,vec3(0.,1.,0.));
+		vec3 d = lit_at[i].xyz-from;
+		float gap = -dot(d,out_way);
+		float toward = -dot(way,out_way);
+		if (gap<.02 || gap>14. || toward<.03) continue;
+		float t = gap/toward;
+		vec3 hit = way*t-d;
+		float wide = .05+soft*t;
+		float x = abs(dot(hit,side));
+		float y = abs(hit.y);
+		sum += (1.-smoothstep(half_wide-wide,half_wide+wide,x))*(1.-smoothstep(lit_at[i].w-wide*2.5,lit_at[i].w+wide*2.5,y))
+			// 문살 사이로 나뉜 빛
+			*mix(1.,.45+.55*smoothstep(.02,.10,abs(fract((dot(hit,side)+half_wide)/.79)-.5)),clamp(1.-wide*5.,0.,1.));
+	}
+	return sum;
+}
+
 void fragment() {
 	vec2 rel = g-origin;
 	vec2 across = vec2(-along.y,along.x);
 	vec2 q = vec2(dot(rel,along),dot(rel,across));
 	// 잔 알과 굵은 알을 겹친다. 굵은 알은 몇 걸음 떨어진 데서도 남는다.
-	float speck = .58*grit(q,.0068)+.42*grit(q*mat2(vec2(.8,.6),vec2(-.6,.8))+3.1,.0145);
+	float speck = .64*grit(q,.0046)+.36*grit(q*mat2(vec2(.8,.6),vec2(-.6,.8))+3.1,.0088);
 	float fine = texture(grain,q*1.7).r;
 	float broad = texture(stone,q*.17).r;
 	// 배수선은 N290·N269·N297 사진을 바닥으로 펴서 쟀다. 서쪽 어귀는 길이 넓어 북쪽 선이 물러난다.
@@ -149,8 +178,10 @@ void fragment() {
 	float d = distance(g,iron);
 	float cover = 1.-smoothstep(.31,.315+px.x,d);
 	col = mix(col,vec3(.10,.094,.086)*(.35+1.3*speck)*(1.-.65*min(line(d-.30,.012),1.)),cover);
-	col *= 1.-mix(.12,.50,smoothstep(.45,.75,cloud(q+5.,.8)))*joint*(1.-cover)*(1.-drain);
-	col *= .72+.60*broad;
+	// 사진 N252·N242·N233 의 줄눈은 가늘고 옅다.
+	float east = smoothstep(26.,40.,q.x);
+	col *= 1.-mix(.08,.36,smoothstep(.45,.75,cloud(q+5.,.8)))*mix(1.,.7,east)*joint*(1.-cover)*(1.-drain);
+	col *= mix(.72+.60*broad,.86+.34*broad,east);
 	// 오래 밟혀 밴 얼룩. 넓은 얼룩, 흘린 자국, 눌어붙은 껌.
 	float wide = cloud(q,2.7)*.6+cloud(q*mat2(vec2(.8,.6),vec2(-.6,.8)),1.1)*.4;
 	float spill = smoothstep(.60,.78,cloud(q+9.,.62)*.65+cloud(q-4.,.21)*.35);
@@ -167,11 +198,18 @@ void fragment() {
 	col *= mix(vec3(1.92,2.02,2.14),inner,smoothstep(-15.,-2.,q.x));
 	// 지붕 밑에서 오래 밟힌 돌은 때가 배어 한 톤 어둡다. 가게 쪽 가장자리가 조금 더 짙다.
 	col *= vec3(.80,.775,.735)*(1.-.16*smoothstep(1.6,3.4,abs(q.y+.15)));
+	col *= mix(vec3(1.),vec3(1.06,1.,.86),east);
 	// 사람이 많이 다닌 가운데는 닳아 조금 매끈하다.
 	float worn = (1.-smoothstep(.5,2.3,abs(q.y+.15)))*(.75+.5*broad);
 	float rough = clamp(mix(.90,.50,clamp(worn*(.55+.75*wide),0.,1.))-.10*spill+.25*(fine-.5),.32,.95);
 	// 서쪽 어귀는 젖은 발자국으로 번들거리고, 안으로 들어갈수록 마른다.
 	float damp = tracked*(1.-smoothstep(5.,17.,q.x+27.))*smoothstep(.34,.62,cloud(q*vec2(.45,1.)+2.,1.3)*.6+cloud(q+11.,.37)*.4)*(1.-.6*pale);
+	vec3 spot = vec3(g.x,floor_y,g.y);
+	for (int i=0;i<lit_count;i++) {
+		// 드나드는 문 앞은 늘 젖어 있다.
+		float near_door = 1.-smoothstep(1.2,3.4,length((spot-lit_at[i].xyz).xz));
+		damp = max(damp,tracked*near_door*(.55+.45*smoothstep(.3,.6,cloud(q+4.,.7))));
+	}
 	col *= mix(1.,.58,damp);
 	rough = mix(rough,.17+.12*speck,damp);
 	if (sky_glow>0.) {
@@ -185,6 +223,7 @@ void fragment() {
 		float sheen = .04+.96*pow(1.-face,5.);
 		sheen *= mix(1.,.10,smoothstep(.15,.92,rough));
 		EMISSION = overhead(q,along_way,rough*rough*.55)*sheen*(1.-joint*.8)*(1.-drain*.7);
+		EMISSION += vec3(1.,.56,.24)*lit_glow*shop_glow(spot,way,rough*rough*.5+.03)*min(1.,sheen*mix(1.,2.6,damp))*(1.-joint*.8);
 		SPECULAR = .25;
 	}
 	// 호환 렌더러는 색을 화면 값으로 셈한다. 확인용 그림에서만 쓰인다.

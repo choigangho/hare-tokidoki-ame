@@ -322,7 +322,7 @@ func wavy(area: Array,z: float,tint: String,pitch := .032,deep := .0045,skin := 
 				[ns[0],ns[1],ns[1],ns[0]],[Vector2(x[0],ys[j]),Vector2(x[1],ys[j]),Vector2(x[1],ys[j+1]),Vector2(x[0],ys[j+1])],shown)
 
 # 내린 셔터. 살 한 줄마다 둥글게 부풀고, 손과 짐에 부딪혀 조금씩 우그러졌다.
-func roller(x: float,w: float,low: float,high: float,z: float,tint: String,rail := "77756b",dent := .006,pitch := .074) -> void:
+func roller(x: float,w: float,low: float,high: float,z: float,tint: String,rail := "77756b",dent := .006,pitch := .074,groove := .35) -> void:
 	var paint := Color(tint)
 	var count := ceili((high-low)/pitch)
 	var cols := maxi(4,ceili(w/.24))
@@ -351,7 +351,7 @@ func roller(x: float,w: float,low: float,high: float,z: float,tint: String,rail 
 				var xb := x+w*(j+1)/cols
 				quad("slat",[Vector3(xa,ya,z+shape[m][1]+push.call(xa,ya))+lean.call(xa),Vector3(xb,ya,z+shape[m][1]+push.call(xb,ya))+lean.call(xb),
 					Vector3(xb,yb,z+shape[m+1][1]+push.call(xb,yb))+lean.call(xb),Vector3(xa,yb,z+shape[m+1][1]+push.call(xa,yb))+lean.call(xa)],[slope,slope,slope,slope],
-					[Vector2(xa,ya),Vector2(xb,ya),Vector2(xb,yb),Vector2(xa,yb)],shown.darkened(.35) if m==0 else shown)
+					[Vector2(xa,ya),Vector2(xb,ya),Vector2(xb,yb),Vector2(xa,yb)],shown.darkened(groove) if m==0 else (shown.darkened(groove-.35) if m==3 else shown))
 	for side: float in [0.,1.]:
 		var out := -1. if side==0. else 1.
 		# ㄷ자 홈틀
@@ -419,6 +419,8 @@ func room(x0: float,x1: float,y0: float,y1: float,z: float,depth := 3.4) -> void
 	paint.set_shader_parameter("size",sheet.size)
 	paint.set_shader_parameter("depth",depth)
 	HareLook.rooms.append(paint)
+	# 젖은 바닥에 이 유리의 불빛이 비친다(StreetSlab.gdshader).
+	HareFinish.windows.append([wall*Vector3((x0+x1)*.5,(y0+y1)*.5+.25,z),wall.basis.x*(x1-x0)*.5,(y1-y0)*.5-.35])
 	var node := MeshInstance3D.new()
 	node.name = "ShopRoom"
 	node.mesh = sheet
@@ -526,8 +528,12 @@ func board_sign(x: float,y: float,z: float,w: float,h: float,d: float,tint: Stri
 
 # --- 묶기 --------------------------------------------------------------
 
+# 재질 이름의 뜻. 구역마다 제 벽 재질을 더하려면 이 함수를 덮어쓴다.
+func recipe(skin: String) -> Array:
+	return SKINS[skin]
+
 func skin_material(skin: String) -> ShaderMaterial:
-	var item: Array = SKINS[skin]
+	var item: Array = recipe(skin)
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/ShopSkin.gdshader")
 	mat.set_shader_parameter("kind",item[0])
@@ -545,7 +551,7 @@ func done(label: String,far := 140.) -> void:
 	for skin: String in tools:
 		var tool: SurfaceTool = tools[skin]
 		tool.index()
-		if SKINS[skin][0] in [2,3,5]:
+		if recipe(skin)[0] in [2,3,5]:
 			tool.generate_tangents()
 		if not skins.has(skin):
 			skins[skin] = skin_material(skin)

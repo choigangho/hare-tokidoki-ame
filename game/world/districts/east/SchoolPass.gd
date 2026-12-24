@@ -77,6 +77,7 @@ func build_pass(village: Node3D,height: Callable) -> void:
 	mesh_panels()
 	close("PassSmall_")
 	HarePassMarks.build(self,village,lane_height)
+	HareSchoolEnd.raise(self,village)
 
 func turn_of(a: Vector2,c: Vector2) -> Basis:
 	var u := (c-a).normalized()
@@ -662,11 +663,10 @@ void fragment() {
 	face.transform = wall
 	add_child(face)
 	# 골강판: 넓은 골과 좁은 골이 번갈아 선다.
-	b(4.05,23.79,.13,8.2,1.72,.14,CREAM_STEEL)
+	b(4.05,25.62,.13,8.2,5.38,.14,CREAM_STEEL)
 	for i in 38:
-		b(.02+i*.2175,23.79,.21,.075,1.72,.03,CREAM_STEEL)
+		b(.02+i*.2175,25.62,.21,.075,5.38,.03,CREAM_STEEL)
 	b(4.05,22.90,.17,8.24,.07,.17,"776a55")
-	b(4.05,24.64,.17,8.24,.05,.17,"b9b096")
 	# 네모 상자
 	b(5.30,21.93,.18,.62,.86,.28,GYM_BEIGE)
 	b(5.30,22.37,.19,.66,.04,.32,"8d7d66")
