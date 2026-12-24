@@ -143,9 +143,17 @@ void fragment() {
 		float grain = texture(cement_tex,paving_uv*1.83).g;
 		float pits = texture(surface_tex,paving_uv*3.21).r;
 		float aggregate = clamp(.95+3.3*(grain-.31)+1.7*(pits-.35),.42,1.58);
+		// 참은 보행 자국과 접촉 그림자가 겹쳐도 골재가 묻히지 않게 한다.
 		float grey = dot(base,vec3(.25,.65,.10));
+		grey += .085*(1.-smoothstep(.0,.27,grey));
+		occlusion *= .64;
 		base = mix(base,grey*vec3(.68,.78,.84),.94)*aggregate;
-		base *= .78+detail*(chip-.5)*.73;
+		vec2 rock = paving_uv*96.;
+		vec2 key = floor(rock+.32*sin(rock.yx*2.17));
+		vec3 grit = fract(key.xyx*vec3(.1271,.3117,.1139));
+		grit += dot(grit,grit.zxy+31.32);
+		float pebble = fract((grit.x+grit.y)*grit.z);
+		base *= .78+detail*(chip-.5)*.73+.46*(pebble-.5)*(1.-smoothstep(.6,1.9,length(fwidth(rock))));
 		roughness = .95;
 	}
 	// 꽃집 뒷길의 타설 줄눈과 배수 점검구. 양쪽 골목의 벽 방향으로 줄눈을 돌린다.

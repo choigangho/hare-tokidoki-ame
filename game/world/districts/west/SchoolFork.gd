@@ -708,6 +708,9 @@ static func buttress(hill: HareHill) -> void:
 		folded_roof(hill)
 		upper_tiles(hill)
 		landing_house(hill)
+		# N067 북서쪽. 널담과 기와집 사이 비탈에서 전선 아래로 자란 두 그루.
+		hill.tile_beds.append(["kusu",166.18,36.32,-201.82,Vector3(.108,.295,.101),1.36])
+		hill.tile_beds.append(["kusu",165.43,37.14,-202.53,Vector3(.111,.264,.10),-.73])
 		upper_window(hill)
 		trailing_vines(hill)
 	var trace := PackedVector2Array([Vector2(163.78,-190.76),Vector2(164.78,-191.65),
