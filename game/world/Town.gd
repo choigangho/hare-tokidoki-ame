@@ -1692,7 +1692,7 @@ func toggle_look() -> void:
 	# 모습만 갈아입는다. 날씨를 다시 시작하면 태풍과 소나기가 장마로 바뀌고 흐름도 처음으로 돌아간다.
 	super.set_air(air_index)
 	if fresh_look:
-		fresh_look.set_weather(air_index)
+		fresh_look.air.set_weather(air_index)
 
 ## 날씨 하나가 바람, 비, 젖음, 구름을 함께 정한다. 이름은 HareWeather.KINDS
 var weather := HareWeather.new()
