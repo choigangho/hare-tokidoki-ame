@@ -267,6 +267,8 @@ func weeds(first: float,last: float,amount: int,key: int,lush := false) -> void:
 	meshes[2] = faded
 	if lush:
 		meshes[0] = greened(meshes[0] as ArrayMesh)
+		# 강아지풀 이삭이 흰 꽃처럼 보이지 않게 잎과 함께 누른 풀빛으로 맞춘다.
+		meshes[1] = greened(meshes[1] as ArrayMesh)
 	var spots: Array = [[],[],[]]
 	for i in amount:
 		var t := rng.randf_range(first,last)
@@ -276,7 +278,7 @@ func weeds(first: float,last: float,amount: int,key: int,lush := false) -> void:
 		elif patch<rng.randf_range(-1.7,.5):
 			continue
 		var out := .12+(.85 if lush else .52)*rng.randf()
-		var kind := 0 if rng.randf()<(.34 if lush else .60) else (1 if rng.randf()<(.55 if lush else .40) else 2)
+		var kind := 0 if rng.randf()<(.34 if lush else .60) else (1 if rng.randf()<(.36 if lush else .40) else 2)
 		# 무더기 가운데가 높고 끝은 발목까지 낮아진다.
 		var size: float = rng.randf_range(.8,1.4)*[1.72,1.45,1.6][kind]*(.76+.30*clampf(patch+.6,0.,1.9))
 		# 기기함과 기둥 둘레는 사진처럼 풀을 베어 발목 높이만 남긴다.
