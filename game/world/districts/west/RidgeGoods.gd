@@ -149,7 +149,7 @@ func tufts() -> void:
 # 집에 붙는 것. 틀은 RidgeLane 의 집 자리와 같다.
 func on_houses() -> void:
 	# 긴 기와집 골함석 처마의 환기통
-	gear.put("lane_vent_cap",turned(Vector3(217.45,34.29,-259.52),.4))
+	gear.put("lane_vent_cap",turned(Vector3(217.45,34.115,-259.52),.4))
 	# 문 옆 아래층 지붕의 안테나
 	gear.put("lane_antenna",turned(Vector3(221.72,39.12,-266.1),.9).scaled_local(Vector3.ONE*.86))
 	# 석축 위 집의 차양 둘과 빨래
