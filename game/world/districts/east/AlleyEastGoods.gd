@@ -49,7 +49,8 @@ static func fence(parent: Node3D,spans: Array) -> void:
 	rails.finish()
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/LineMesh.gdshader")
-	mat.set_shader_parameter("paint",Vector3(.085,.215,.200))
+	mat.set_shader_parameter("paint",Vector3(.062,.175,.165))
+	mat.set_shader_parameter("gauge",1.55)
 	var sheet := QuadMesh.new()
 	sheet.material = mat
 	var batch := MultiMesh.new()
@@ -88,11 +89,11 @@ func gutter(key: String,x0: float,x1: float,y: float,z: float) -> void:
 func grey_house() -> void:
 	const EAVE := 20.35
 	gutter("gakko_gutter_brown",-.2,8.05,EAVE-.10,.56)
-	var sink := stand("gakko_sink",0.96,.10)
+	var sink := stand("gakko_sink",.96,.015)
 	for x: float in [-.5,0.,.5]:
 		feet.append(sink+row.basis*Vector3(x,0,.32))
-	stand("gakko_sink_drain",2.28,.10)
-	hang("gakko_cloth_bag",2.36,18.92,.09)
+	stand("gakko_sink_drain",2.28,.015)
+	hang("gakko_cloth_bag",2.36,18.92,.015)
 	stand("gakko_grate",3.15,.42,.05,.004)
 	hang("gakko_slate_cats",4.80,19.05,.42)
 
@@ -101,25 +102,25 @@ func orange_house() -> void:
 	const CEIL := 20.42
 	gutter("gakko_gutter_grey",8.1,15.15,CEIL-.06,.76)
 	hang("gakko_rainhead_brown",8.12,CEIL+.02,.16)
-	hang("gakko_rainhead_grey",15.20,CEIL-.02,.05)
+	hang("gakko_rainhead_grey",15.20,CEIL-.02,.0)
 	hang("gakko_ceiling_vent",9.85,CEIL-.12,.22)
 	hang("gakko_red_post",11.08,18.70,-.27)
-	hang("gakko_meter_stack",11.80,19.02,.02)
-	stand("gakko_towel_pipe",11.80,.05)
+	hang("gakko_meter_stack",11.85,19.03,.0)
+	stand("gakko_towel_pipe",11.84,.05)
 	for x: float in [12.80,14.25]:
-		hang("gakko_conduit",x,20.17,.035)
-	hang("gakko_eave_lamp",12.85,20.36,.06)
-	hang("gakko_switch_cover",13.96,19.46,.03)
-	hang("gakko_meter_loop",14.93,19.70,.035)
-	hang("gakko_wire_knot",15.12,20.05,.05)
-	stand("gakko_wall_valves",14.90,.08)
+		hang("gakko_conduit",x,20.17,.0)
+	hang("gakko_eave_lamp",12.85,20.36,.05)
+	hang("gakko_switch_cover",13.96,19.46,.0)
+	hang("gakko_meter_loop",14.93,19.70,.0)
+	hang("gakko_wire_knot",15.12,20.05,.0)
+	stand("gakko_wall_valves",14.90,.05)
 	feet.append(stand("gakko_drop_pipe",14.42,.66))
 	stand("gakko_clay_dog",8.72,.42,.5)
-	marks.put("rust",row*Vector3(13.35,20.10,.032),row.basis.z,Vector2(.12,.45),.7)
+	marks.put("rust",row*Vector3(13.35,20.10,.004),row.basis.z,Vector2(.12,.45),.7)
 
 # 흰 널벽 별채(N126): 가스 계량기, 온수기, 매단 문패
 func white_shed() -> void:
-	const FACE := -.13
+	const FACE := -.165
 	const FLOOR := 17.78
 	gutter("gakko_gutter_grey",19.2,23.6,19.84,.42)
 	hang("gakko_drop_pipe",19.46,FLOOR-.15,.10)

@@ -56,7 +56,7 @@ W, H = 1.80, 1.28
 
 
 def frame_mats(p, tone, rust, seed):
-    p.mat('paint', '#ffffff', .55, .10, tex=paint(tone, seed, 256, streak=.30, rust=rust, dirt=.35, edge=.10)); p.mat('rail', '#ffffff', .55, .10, tex=paint(tone, seed + 1, 512, streak=.25, rust=rust * .8, dirt=.3, edge=.12)); p.mat('rust', '#ffffff', .9, tex=paint('#5a3424', seed + 2, 128, streak=.3, rust=.6))
+    p.mat('paint', '#ffffff', .55, .10, tex=paint(tone, seed, 256, streak=.30, rust=rust, dirt=.35, edge=.10)); p.mat('rail', '#ffffff', .55, .10, tex=paint(tone, seed + 1, 512, streak=.25, rust=rust * .8, dirt=.3, edge=.12)); p.mat('rust', '#ffffff', .9, tex=paint('#4a3226', seed + 2, 128, streak=.3, rust=.6))
     p.mat('mortar', '#ffffff', .95, tex=paint('#77756d', seed + 3, 128, dirt=.5, streak=0))
 
 
@@ -69,7 +69,7 @@ def fence(p, far, tone, rust, seed, rails=True):
     for z in (.185, H - .045):
         p.box('rail', x + .024, W / 2 - .024, -.024, -.019, z - .021, z + .021, fit=('-y', '+y')); p.box('rail', x + .024, W / 2 - .024, -.019, .012, z + .016, z + .021)
         if not far:  # 철망을 누른 볼트와 그 둘레의 녹
-            for i in range(6): q = x + .15 + i * .30; bolt(p, 'rust', (q, -.024, z), .0065); p.rbox('rust', q - .012, q + .012, -.0252, -.0238, z - .012, z + .012, r=.004, seg=1)
+            for i in range(6): q = x + .15 + i * .30; bolt(p, 'rust', (q, -.024, z), .0065); p.rbox('rust', q - .009, q + .009, -.0250, -.0238, z - .009, z + .009, r=.004, seg=1)
     if not far:  # 철망 위아래를 꿰는 굵은 철사
         for z in (.215, H * .56, H - .080): p.seg('wire', (x, -.004, z), (W / 2, -.004, z), .0022, n=5, caps=False)
 
@@ -86,11 +86,11 @@ def _(p, far): fence(p, far, '#8a9ea4', .42, 1801, False)
 
 
 @prop('gakko_fence_rust', '운동장 모퉁이의 벌겋게 녹슨 철망 틀 한 칸. 크기는 gakko_fence 와 같다')
-def _(p, far): fence_wire(p, '#46635a'); fence(p, far, '#614636', 1.15, 1811)
+def _(p, far): fence_wire(p, '#46635a'); fence(p, far, '#5b4a3d', 1.15, 1811)
 
 
 @prop('gakko_fence_rust_post', '녹슨 철망 줄의 마지막 기둥')
-def _(p, far): fence(p, far, '#614636', 1.15, 1811, False)
+def _(p, far): fence(p, far, '#5b4a3d', 1.15, 1811, False)
 
 
 @prop('gakko_net_pole', '철망 안쪽에 선 굵은 흰 쇠기둥. 볕이 드는 쪽 절반이 벌겋게 녹슬었다. 높이 5.2 m, 지름 0.11 m')
