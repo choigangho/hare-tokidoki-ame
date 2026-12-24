@@ -201,11 +201,11 @@ static func flicker(t: float) -> float:
 func flash(bright: float) -> void:
 	var env: Environment = town.camera.environment
 	(env.sky.sky_material as ShaderMaterial).set_shader_parameter("bolt",bright)
-	env.ambient_light_energy = state.sky_power*(1.+1.5*bright)
+	env.ambient_light_energy = state.sky_power*(1.+3.2*bright)
 	# 빗줄기의 장막과 안개도 함께 환해져야 그 뒤에 묻히지 않는다. 밤에는 눈이 어둠에 익어 더 크게 느껴진다.
 	var film: ShaderMaterial = town.contact_material
 	if film and town.fresh_look:
-		var lit := 1.+.75*bright
+		var lit := 1.+2.4*bright
 		var day := clampf(state.roof/.35,.06,1.)
 		film.set_shader_parameter("haze_tint",dimmed(state.haze_tint,lit))
 		film.set_shader_parameter("curtain_tint",dimmed(CURTAIN_TINT,day*lit))
