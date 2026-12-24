@@ -27,7 +27,7 @@ func _ready() -> void:
 	model = (load("res://modules/story/chars/shiori/shiori.vrm") as PackedScene).instantiate() as Node3D
 	add_child(model)
 	ap = AnimationPlayer.new(); model.add_child(ap); ap.root_node = ap.get_path_to(model)
-	ap.add_animation_library(&"ual", load("res://modules/story/anim/ual.res"))
+	ap.add_animation_library(&"ual", MoveLibrary.open())
 	cam = Camera3D.new(); add_child(cam); cam.current = true
 
 func _process(_dt: float) -> void:

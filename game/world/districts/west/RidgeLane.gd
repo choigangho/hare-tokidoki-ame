@@ -2,9 +2,9 @@ extends "res://world/districts/east/ShrineFork.gd"
 ## 학교 뒤 능선 골목. N027·N013 사진에서 읽었다. 높이와 집의 뒷면은 추정이다.
 ## 남쪽은 처마가 길 높이에 오는 긴 기와집, 북쪽은 막돌 석축과 바위, 닳은 바위 계단, 기와 문이 달린 나무 이층집이다.
 ## 길과 담의 줄은 tools/world/ridge_lane.py와 같다. 난간·전봇대·문짝 같은 물건은 RidgeGoods.gd가 놓는다.
-const LANE_N := [Vector2(204.55,254.0),Vector2(206.6,255.4),Vector2(209.0,256.75),Vector2(210.6,257.9),Vector2(212.6,259.75),Vector2(213.9,260.85),Vector2(215.3,261.75),Vector2(218.75,263.75),Vector2(221.4,264.45),Vector2(224.6,265.45),Vector2(228.4,266.65),Vector2(232.2,267.95)]
-const LANE_S := [Vector2(205.65,252.0),Vector2(207.7,253.1),Vector2(210.45,254.35),Vector2(210.9,256.45),Vector2(212.95,256.45),Vector2(214.4,257.95),Vector2(216.1,259.5),Vector2(219.2,261.1),Vector2(222.2,262.25),Vector2(225.4,263.35),Vector2(229.3,264.65),Vector2(232.8,265.7)]
-const LANE_Y := [35.82,35.62,35.16,34.82,34.76,34.72,34.67,34.52,34.45,34.55,34.60,34.60]
+const LANE_N := [Vector2(204.25,253.8),Vector2(206.6,255.4),Vector2(209.0,256.75),Vector2(210.6,257.9),Vector2(212.6,259.75),Vector2(213.9,260.85),Vector2(215.3,261.75),Vector2(218.75,263.75),Vector2(221.4,264.45),Vector2(224.6,265.45),Vector2(228.4,266.65),Vector2(232.2,267.95)]
+const LANE_S := [Vector2(205.35,251.85),Vector2(207.7,253.1),Vector2(210.45,254.35),Vector2(210.9,256.45),Vector2(212.95,256.45),Vector2(214.4,257.95),Vector2(216.1,259.5),Vector2(219.2,261.1),Vector2(222.2,262.25),Vector2(225.4,263.35),Vector2(229.3,264.65),Vector2(232.8,265.7)]
+const LANE_Y := [35.845,35.62,35.16,34.82,34.76,34.72,34.67,34.52,34.45,34.55,34.60,34.60]
 const FOOT := [Vector2(218.6,263.5),Vector2(216.1,261.95)]
 const FOOT_Y := 34.55
 const RISE := [[Vector2(218.15,265.55),Vector2(215.15,264.35),9,36.18],[Vector2(215.35,268.3),Vector2(213.45,268.0),9,37.78]]
@@ -129,10 +129,26 @@ func ridge_paving() -> void:
 	var level := func(p: Vector2) -> float: return lane_level(p)
 	sheet(floor_cells(LANE_N,LANE_S,level),floor_skin(Color(.80,.80,.78)),"RidgePaving")
 	# 흰 집 벽 밑까지 이어 바른 바닥과, 전봇대 뒤의 세모난 자리
-	sheet(floor_cells([Vector2(203.9,250.95),Vector2(205.65,252.0),Vector2(207.7,253.1),Vector2(210.45,254.35),Vector2(210.86,256.43)],[Vector2(203.5,249.3),Vector2(205.6,250.65),Vector2(207.6,252.1),Vector2(209.75,253.40),Vector2(210.86,254.2)],level,false),floor_skin(Color(.76,.76,.73)),"RidgeSide")
+	var tucked := func(p: Vector2) -> float: return lane_level(p)-.015
+	sheet(floor_cells([Vector2(203.82,251.08),Vector2(205.27,251.98),Vector2(207.62,253.25),Vector2(210.36,254.50),Vector2(210.86,256.43)],[Vector2(203.5,249.3),Vector2(205.6,250.65),Vector2(207.6,252.1),Vector2(209.75,253.40),Vector2(210.86,254.2)],tucked,false),floor_skin(Color(.76,.76,.73)),"RidgeSide")
 	sheet(floor_cells([Vector2(218.6,265.3),Vector2(219.75,265.4)],[Vector2(218.7,263.7),Vector2(221.0,264.3)],level,false),floor_skin(Color(.76,.75,.72)),"RidgeNook")
+	# 서쪽 옛 길의 가장자리와 흰 집 사이. 오르막을 따라 벽 밑까지 바른다.
+	var rise := func(p: Vector2) -> float:
+		return lerpf(36.29,35.79,smoothstep(202.0,205.9,p.x))
+	sheet(floor_cells([Vector2(201.05,249.75),Vector2(202.05,250.45),Vector2(202.85,251.0),Vector2(203.5,251.6),Vector2(205.75,252.6)],[Vector2(200.3,248.25),Vector2(201.6,248.95),Vector2(202.7,249.56),Vector2(203.6,250.06),Vector2(205.9,251.33)],rise,false),floor_skin(Color(.76,.76,.73)),"RidgeWest")
+	# 낮은 화단 끝과 석축 발치 밑
+	prism([Vector2(210.5,257.7),Vector2(212.0,258.95),Vector2(213.3,260.25),Vector2(213.2,260.9),Vector2(211.2,259.5),Vector2(210.3,258.5)],33.6,34.70,"s#6d6a5c")
 	# 그 바닥이 아랫골목 계단과 만나는 옆면, 문과 전봇대 자리의 속
-	strip_sheet([Vector2(209.6,253.33),Vector2(210.87,254.18),Vector2(210.87,256.45)],[31.,31.,33.4],[lane_level(Vector2(209.6,253.33)),lane_level(Vector2(210.87,254.18)),lane_level(Vector2(210.87,256.45))],-1.,.0,bright("p_conc_rough",2.0,Color(.80,.78,.72)),"RidgeSideFace")
+	var brink := []
+	var under := []
+	var crown := []
+	for k in 13:
+		var t := k/6.
+		var p := Vector2(209.6,253.33).lerp(Vector2(210.87,254.18),t) if t<1. else Vector2(210.87,254.18).lerp(Vector2(210.87,256.45),t-1.)
+		brink.append(p)
+		under.append(31. if t<1. else lerpf(31.,33.4,t-1.))
+		crown.append(lane_level(p)-.04)
+	strip_sheet(brink,under,crown,-1.,.0,bright("p_conc_rough",2.0,Color(.80,.78,.72)),"RidgeSideFace")
 	prism([Vector2(218.75,263.5),Vector2(218.15,265.5),Vector2(218.2,267.),Vector2(220.4,266.4),Vector2(221.,263.9)],32.5,34.40,"s#7b7768")
 	prism([Vector2(218.3,265.5),Vector2(215.6,268.2),Vector2(216.4,270.9),Vector2(218.4,271.4),Vector2(220.3,265.45)],32.5,36.17,"s#8d887b")
 	prism([Vector2(209.5,253.4),Vector2(209.0,255.2),Vector2(210.85,256.4),Vector2(210.85,254.22)],31.,34.74,"s#7b7768")
