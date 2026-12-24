@@ -176,7 +176,7 @@ func rock_steps() -> void:
 	var skin := gen("p_conc_pebbled",1.0,true)
 	skin.vertex_color_use_as_albedo = true
 	skin.normal_scale = 1.5
-	skin.albedo_color = Color(.74,.72,.67)
+	skin.albedo_color = Color(.62,.61,.575)
 	node.material_override = skin
 	add_child(node)
 	# 짐수레가 오르내리게 단 위에 덧바른 좁은 비탈. 가로로 홈을 냈다.
@@ -203,7 +203,7 @@ func rock_steps() -> void:
 		var over: Vector3 = place.call(d0+.245,.085)
 		var dip := Vector3.DOWN*.02
 		cells.append([[c+dip,next+dip,over+dip,e+dip],[Vector2(0,0),Vector2(0,.01),Vector2(.45,.01),Vector2(.45,0)]])
-	sheet(cells,bright("p_conc_pebbled",.8,Color(.70,.69,.65)),"RidgeRamp")
+	sheet(cells,bright("p_conc_pebbled",.8,Color(.66,.655,.63)),"RidgeRamp")
 	# 계단 오른쪽을 받치는 낮은 옆담. 갓이 계단을 따라 오른다.
 	var side := [Vector2(218.72,263.62),Vector2(218.62,264.35),Vector2(218.45,265.2)]
 	var tops := [34.95,35.55,36.12]
@@ -339,7 +339,7 @@ func boulder() -> void:
 		var run := fine.get_noise_2d(s*3.2,y*.35+50.)
 		var film := smoothstep(-.28,.30,shape.get_noise_3dv(q*1.1+Vector3.ONE*31.)+.55*run+.30-.8*smoothstep(.62,.85,v))
 		film *= .75+.25*smoothstep(.0,.6,s)
-		var tone := Color(.86,.82,.73).lerp(Color(.50,.48,.43),film)
+		var tone := Color(.80,.77,.69).lerp(Color(.40,.39,.355),film)
 		tone = tone.lerp(Color(.80,.79,.74),.6*smoothstep(.12,.34,shape.get_noise_3dv(q*2.6+Vector3.ONE*77.))*(1.-smoothstep(.4,1.5,s)))
 		var grain := 1.+.22*fine.get_noise_3dv(q*9.)
 		tone = Color(tone.r*grain,tone.g*grain,tone.b*grain)
@@ -525,14 +525,14 @@ func long_house() -> void:
 	shed.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for k in 27:
 		var x := 2.75+k*.735
-		var tint := Color(["7b5138","6f4931","845940","744d36"][k%4])
+		var tint := Color(["5f4335","563c2f","674a3b","5a4033"][k%4])
 		if k>19 and k<23:
-			tint = Color("a5655a")
+			tint = Color("8a564c")
 		var tilt := wall.basis*Basis(Vector3.RIGHT,PI*.5-.27)*Basis(Vector3.BACK,.006*sin(k*2.1))
 		tin_sheet(shed,wall*Vector3(x,34.00+.004*(k%2)+.012*sin(k*1.7),-1.99),tilt,.785,.98,tint)
 	# 서쪽의 꺾인 처마 밑은 짧은 장을 세모지게 잇는다.
 	for q: Array in [[.35,-.62,.62],[1.05,-.80,.80],[1.75,-1.35,.70],[2.30,-1.70,1.05]]:
-		tin_sheet(shed,wall*Vector3(q[0],34.06+.01*q[0],q[1]),wall.basis*Basis(Vector3.RIGHT,PI*.5-.27),.72,q[2],Color("7a5037"))
+		tin_sheet(shed,wall*Vector3(q[0],34.06+.01*q[0],q[1]),wall.basis*Basis(Vector3.RIGHT,PI*.5-.27),.72,q[2],Color("5c4133"))
 	tin_up(shed,"RidgeShedTin")
 	for k in 13:
 		var x := 2.7+k*1.6
