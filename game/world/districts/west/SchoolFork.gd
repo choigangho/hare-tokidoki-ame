@@ -12,20 +12,30 @@ static func handrail(hill: HareHill,edge: PackedVector3Array,on_steps := false) 
 			hill.piece(stone,Vector3(length+.007,.289,.154),"ridge_stone")
 			hill.piece(stone+Vector3.UP*.142,Vector3(length-.006,.032,.161),"827d71")
 		edge = edge.slice(0,edge.size()-5)
+	# 윗참의 마지막 한 단에 기둥 두 개가 몰리지 않게 양 끝 사이를 고르게 나눈다.
+	var upper := on_steps and edge[0].y>33.
+	var bays := maxi(1,roundi((edge.size()-1)/4.))
 	var posts := {}
 	for i in edge.size():
 		var p := edge[i]
-		if i%3==0 or i==edge.size()-1:
-			hill.tube(posts,p+Vector3.UP*.415,.028,.93,PIPE)
+		var support := i%3==0 or i==edge.size()-1
+		if upper:
+			var bay := roundi(float(i)*bays/(edge.size()-1))
+			support = i==roundi(float(bay)*(edge.size()-1)/bays)
+		if support:
+			hill.tube(posts,p+Vector3.UP*.415,.021 if upper else .028,.93,PIPE)
 			hill.tube(posts,p+Vector3.UP*.085,.052,.09,"424440")
 			# 단코 위에 걸친 기둥은 아래 단 앞판까지 매입한다.
 			if on_steps:
 				hill.tube(posts,p-Vector3.UP*.083,.034,.26,PIPE)
-			hill.tube(posts,p+Vector3.UP*.868,.042,.056,PIPE)
+			hill.tube(posts,p+Vector3.UP*.868,.029 if upper else .042,.056,PIPE)
+			if upper:
+				hill.tube(posts,p+Vector3.UP*.897,.022,.008,"58605c")
 		if i>0:
 			for h: float in [.39,.85]:
-				hill.span(edge[i-1]+Vector3.UP*h,p+Vector3.UP*h,.034,.034,PIPE)
-	hill.finish_tubes(posts,9)
+				var width := .022 if upper and h<.5 else .034
+				hill.span(edge[i-1]+Vector3.UP*h,p+Vector3.UP*h,width,width,PIPE)
+	hill.finish_tubes(posts,14 if upper else 9)
 
 # 주계단의 깨진 모서리를 메운 회색 모르타르. 바로 위 단에서 이어지는 곳만 세로로 잇는다.
 static func repaired_joints(hill: HareHill,lips: Array) -> void:
