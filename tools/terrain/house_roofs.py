@@ -456,7 +456,15 @@ def build(D, OUT, *, close_storeys=False):
                 door = h.get("door") or {}
                 if door.get("bridge") and LineString([a, b]).distance(Point(door["at"])) < .08:
                     supported = max(ez)
-                spans.append((a, b, supported))
+                if o["id"] == "B1967" and door.get("bridge") and supported > 39.:
+                    # N067에서 보이는 낮은 기와 위로 현관 뒤 벽이 이어지지 않게 한다.
+                    # 위층 박공과 다리 문틀이 실제로 닿는 부분만 벽으로 받친다.
+                    wall = LineString([a,b]).intersection(front.union(porch).buffer(.10))
+                    for part in getattr(wall, "geoms", [wall]):
+                        if part.length > .01:
+                            spans.append((*np.asarray(part.coords)[[0,-1]], supported))
+                else:
+                    spans.append((a, b, supported))
             k = 0
             while k < n_:
                 e = k
