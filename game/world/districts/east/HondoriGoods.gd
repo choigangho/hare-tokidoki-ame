@@ -99,8 +99,10 @@ func passage_front() -> void:
 	stand("pot_camellia",.55,-1.40)
 	stand("pot_ivy",.55,-2.10)
 	stand("mouth_ride_board",1.12,.10,-.25)
-	stand("cone",4.82,.62)
-	stand("mouth_blue_sheet",4.52,.02,.12,[-.2,.2])
+	# 서쪽 난간 밑의 화분과 기둥 옆 고깔(N233 225도)
+	stand("mouth_white_pots",4.80,-.95,-PI*.5,[-.2,.2],"ffffff",.02)
+	stand("mouth_fence_pots",4.80,-3.10,-PI*.5,[-.3,.3],"ffffff",.02)
+	stand("cone",4.86,-.22)
 
 func dress_front() -> void:
 	plot(70.12,4.0,false)
