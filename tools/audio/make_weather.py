@@ -1,0 +1,55 @@
+"""바람과 비의 바탕 소리를 이음새 없이 되풀이되게 만든다. 원본은 source/audio/raw(모두 CC0, 그 폴더의 CREDITS.md).
+
+바람 녹음에는 그날의 돌풍이 함께 담겨 있다. 게임의 돌풍은 Weather.gd가 정하므로, 녹음의 크기 변화를 눌러 고르게 편 뒤 쓴다.
+"""
+import subprocess
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[2]
+RAW = ROOT/'source/audio/raw'
+OUT = ROOT/'game/assets/audio/weather'
+RATE = 44100
+FADE = 3*RATE
+# 이름, 원본, 시작(초), 길이(초), 거르기, 크기 변화를 누르는 몫(0~1), 평균 크기(dB), 봉우리의 한도(가까이 떨어진 한 방울이 귀를 찌르지 않게)
+TAKES = (
+    ('leaves','weather/662575_leaves-hq.mp3',2.,43.,'highpass=f=240,lowpass=f=11000',.9,-24.,0.8),
+    ('gale','weather/876000_gale-hq.mp3',.5,60.,'highpass=f=45,lowpass=f=6000',.9,-24.,0.8),
+    ('whistle','weather/396533_whistle-hq.mp3',1.,31.,'highpass=f=180,lowpass=f=3000',.75,-24.,0.8),
+    ('rain_light','weather/640652_soft-hq.mp3',.5,59.,'highpass=f=120',.5,-30.,0.25),
+    ('rain_heavy','rain/630424_heavy-hq.mp3',5.,36.,'highpass=f=60',0.,-24.,0.8),
+    ('roof','rain/663947_skylight-hq.mp3',.3,20.,'highpass=f=70',.5,-24.,0.8),
+    ('drops','weather/664162_drops-hq.mp3',.5,44.,'highpass=f=250',0.,-38.,0.12),
+)
+
+
+def level(wave, share):
+    """1초 남짓한 창으로 잰 크기로 나누어 큰 흐름을 편다. 빗방울처럼 짧은 소리는 그대로 남는다."""
+    step = RATE//20
+    count = len(wave)//step+1
+    power = np.array([np.mean(wave[i*step:(i+1)*step]**2)+1e-12 for i in range(count) if i*step<len(wave)])
+    bell = np.exp(-.5*(np.arange(-60,61)/14.)**2)
+    smooth = np.convolve(np.pad(power,60,mode='reflect'),bell/bell.sum(),'valid')
+    gain = (smooth/np.median(smooth))**(-.5*share)
+    return wave*np.interp(np.arange(len(wave)),(np.arange(len(gain))+.5)*step,gain)[:,None]
+
+
+def make(name, source, start, length, sieve, share, loud, most):
+    raw = subprocess.run(['ffmpeg','-v','error','-ss',str(start),'-t',str(length),'-i',str(RAW/source),'-af',sieve,
+                          '-f','f32le','-ac','2','-ar',str(RATE),'-'],check=True,capture_output=True).stdout
+    wave = level(np.frombuffer(raw,np.float32).reshape(-1,2).copy(),share)
+    # 끝 3초를 앞에 겹쳐 이음새를 없앤다.
+    ramp = np.sin(np.linspace(0,np.pi/2,FADE))[:,None]
+    head = wave[:FADE]*ramp+wave[-FADE:]*ramp[::-1]
+    wave = np.concatenate([head,wave[FADE:-FADE]])
+    wave *= 10**(loud/20)/np.sqrt(np.mean(wave**2))
+    wave = np.tanh(wave/most)*most
+    OUT.mkdir(parents=True,exist_ok=True)
+    subprocess.run(['ffmpeg','-y','-v','error','-f','f32le','-ac','2','-ar',str(RATE),'-i','-','-c:a','libvorbis','-q:a','3',
+                    str(OUT/f'{name}.ogg')],input=wave.astype(np.float32).tobytes(),check=True)
+
+
+if __name__=='__main__':
+    for take in TAKES:
+        make(*take)
