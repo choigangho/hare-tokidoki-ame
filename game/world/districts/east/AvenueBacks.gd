@@ -124,12 +124,12 @@ func west_gable(from: Vector2,to: Vector2) -> void:
 	b(w*.5,11.1,.17,.62,.46,.26,"a5a49d")
 	wall = saved
 
-# 찻집 벽 밑에 드문드문 선 화분과 물통(N230 H135)
+# 찻집 벽 밑에 드문드문 선 화분과 물통(N230 H135). 사진의 화분은 꽃 없이 잎만 있고 하나는 붉은 남천이다.
 func greenery(w: float) -> void:
 	for item: Array in [["planter_empty",1.45,.0,"ffffff"],["pot_shrub",2.35,.5,"5a6a8c"],["bucket",2.86,.0,"4a6fae"],
 			["bucket_zinc",3.22,.9,"ffffff"],["bucket_zinc",3.56,.2,"d6dcdc"],["bucket",3.90,1.4,"dfe3e4"],
-			["pot_camellia",5.50,.3,"5a6a8c"],["pot_jade",5.86,.0,"ffffff"],["pot_shrub",6.30,1.9,"4d5870"],["pot_geranium",6.80,.7,"5a6a8c"],
-			["pot_camellia",7.25,2.2,"4d5870"],["pot_shrub",7.80,.9,"5a6a8c"]]:
+			["pot_jade",5.50,.3,"5a6a8c"],["mouth_nandina_pot",5.98,.0,"ffffff"],["pot_shrub",6.52,1.9,"4d5870"],["pot_shrub",6.98,.7,"5a6a8c"],
+			["pot_shrub",7.40,2.2,"4d5870"],["pot_shrub",7.80,.9,"5a6a8c"]]:
 		if item[1]>w-.2:
 			continue
 		var at := Vector3(item[1],.02,.48)
