@@ -278,7 +278,7 @@ static func buttress(hill: HareHill) -> void:
 		for i in edge.size():
 			hill.tube(posts,edge[i]+Vector3.UP*.334,.029,1.038,"544c42")
 			if i>0:
-				hill.span(edge[i-1]+Vector3.UP*.845,edge[i]+Vector3.UP*.845,.048,.05,"8e8d82")
+				hill.span(edge[i-1]+Vector3.UP*.845,edge[i]+Vector3.UP*.845,.035,.033,"8d9b9a")
 				hill.span(edge[i-1]+Vector3.UP*.33,edge[i]+Vector3.UP*.33,.029,.03,"584d43")
 		hill.finish_tubes(posts,10)
 		stair_boards(hill,edge)
@@ -351,6 +351,17 @@ static func stair_wear(hill: HareHill,trace: PackedVector2Array) -> void:
 		if i%3!=1:
 			marks.put("stain",at-Vector3.UP*.084,down,Vector2(.47,.148),.43)
 		marks.put("lichen",at-down*.104,Vector3.UP,Vector2(.174,.52),.74,atan2(-across.x,-across.z))
+		# 발길이 닿는 가운데는 골재가 드러나고 물이 남는 모서리만 검게 물든다.
+		for j in 5:
+			var spot := a.lerp(b,(j+marks.rng.randf_range(.36,.64))*.2)
+			var pale := j in [1,2,3]
+			var hue := Color("858683") if pale else Color("292f26")
+			var width := a.distance_to(b)*marks.rng.randf_range(.12,.23)
+			var wear := marks.rng.randf_range(.18,.66)
+			marks.put("lichen",spot-Vector3.UP*.082,down,Vector2(width,.154),wear,0.,hue)
+			marks.put("lichen",spot-down*.084,Vector3.UP,Vector2(.155,width),wear,atan2(-across.x,-across.z),hue)
+		if i in [4,7,10]:
+			marks.put("leaves",a.lerp(b,.28)-down*.092,Vector3.UP,Vector2(.16,.34),1.,atan2(-across.x,-across.z))
 		if i in [3,6,9,11]:
 			marks.put("crack",at-Vector3.UP*.083,down,Vector2(.34,.16),1.5)
 	# 석축 윗돌에서 흐르는 빗물과 처마 아래 그늘.
@@ -372,13 +383,13 @@ static func stair_boards(hill: HareHill,edge: PackedVector3Array) -> void:
 		var b := edge[i]
 		var flat := (b-a)*Vector3(1,0,1)
 		var basis := Basis.looking_at(flat)
-		var n := roundi(flat.length()/.112)
+		var n := roundi(flat.length()/.095)
 		for j in n:
-			var tip := a.lerp(b,(j+.5)/n)+basis.x*.051+Vector3.UP*rng.randf_range(.747,.82)
-			var wood := "school_oak" if rng.randf()<.61 else "school_ash"
+			var tip := a.lerp(b,(j+.5)/n)+basis.x*.051+Vector3.UP*rng.randf_range(.73,.81)
+			var wood: String = ["school_oak","school_silver","school_silver","school_grey"][rng.randi_range(0,3)]
 			hill.piece(tip-Vector3.UP*.584,Vector3(.031,1.168,flat.length()/n-.009),wood,
 				basis*Basis(Vector3.RIGHT,rng.randf_range(-.023,.023)))
-			hill.piece(tip-basis.x*.019-Vector3.UP*.088,Vector3(.012,.013,.013),"48372a",basis)
+			hill.piece(tip-basis.x*.019-Vector3.UP*.114,Vector3(.012,.016,.016),"96918a",basis)
 		hill.span(a+Vector3.UP*.685,b+Vector3.UP*.685,.038,.043,"51483f")
 
 static func surface(tint: String) -> Material:
@@ -400,6 +411,8 @@ static func surface(tint: String) -> Material:
 	mat.uv1_world_triplanar = true
 	mat.uv1_scale = Vector3.ONE*.54 if rock else Vector3(.32,.67,.32)
 	mat.albedo_color = Color(1.48,1.41,1.27) if rock else Color("676366" if tint=="school_oak" else "514d50")
+	if tint in ["school_silver","school_grey"]:
+		mat.albedo_color = Color("828d96" if tint=="school_silver" else "707a83")
 	return mat
 
 # N067. 제본소 아래 출입구와 분리된 윗집의 박공면. 벽 두 모서리 사이에 창을 맞춘다.
@@ -502,6 +515,19 @@ static func trailing_vines(hill: HareHill) -> void:
 			var at := start+Vector3(rng.randf_range(-.12,.12),-length*t,rng.randf_range(-.14,.07))
 			var color := Color("203e26").lerp(Color("60833d"),rng.randf()*.72)
 			vine.heart(at,.141-.058*t,color,sin(j),cos(j)*.85)
+	# 맨 아래 기둥 뒤로 늘어진 덩굴과 빗물관 밑 돌 틈에서 자란 작은 잎.
+	for root: Vector3 in [Vector3(167.49,34.12,-190.75),Vector3(167.23,34.45,-190.62),
+			Vector3(166.97,34.59,-190.45),Vector3(165.45,35.13,-192.25),
+			Vector3(165.85,34.65,-192.73)]:
+		var hedge := root.z > -191.
+		var radius := .26 if hedge else .093
+		for j in (108 if hedge else 26):
+			var d := sqrt(rng.randf())*radius
+			var at := root+Vector3(d*cos(j),radius*rng.randf_range(-.3,1.3),d*sin(j))
+			if not hedge or j%3==0:
+				hill.span(root-Vector3.UP*radius*.42,at,.004,.004,"475431")
+			var color := Color("244220").lerp(Color("7b9439"),rng.randf())
+			vine.heart(at,radius*rng.randf_range(.23,.5),color,sin(j),cos(j))
 	vine.finish_vines()
 
 # B1997. 기존 박공을 바탕으로 능선과 나란한 얇은 함석 여섯 장을 겹쳐 덮는다.
