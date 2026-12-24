@@ -170,6 +170,10 @@ func stone_flight(left: Array,right: Array,low: float,high: float,cuts_at: Array
 		var b0: Vector2 = (a[0] as Vector2).lerp(a[1],RAMP)+ahead*.05
 		var b1: Vector2 = (a[1] as Vector2)+ahead*.05
 		ramp.append([[ground_at(b0,y0-.06),ground_at(b0,y0+RISER-.015),ground_at(b1,y0+RISER-.015),ground_at(b1,y0-.06)],[Vector2(0,0),Vector2(0,.2),Vector2(1,.2),Vector2(1,0)],[Color(.3,.28,.25),Color(.3,.28,.25),Color(.3,.28,.25),Color(.3,.28,.25)]])
+		# 뒤막이와 디딤판 사이를 덮는다. 비면 이음 위쪽으로 하늘빛이 샌다.
+		var b2 := b0+ahead*.09
+		var b3 := b1+ahead*.09
+		ramp.append([[ground_at(b0,y0+RISER-.016),ground_at(b2,y0+RISER-.03),ground_at(b3,y0+RISER-.03),ground_at(b1,y0+RISER-.016)],[Vector2(0,0),Vector2(0,.1),Vector2(1,.1),Vector2(1,0)],[Color(.3,.28,.25),Color(.3,.28,.25),Color(.3,.28,.25),Color(.3,.28,.25)]])
 		for k in cuts.size()-1:
 			var p0: Vector2 = (a[0] as Vector2).lerp(a[1],cuts[k]+.003)
 			var p1: Vector2 = (a[0] as Vector2).lerp(a[1],cuts[k+1]-.003)
