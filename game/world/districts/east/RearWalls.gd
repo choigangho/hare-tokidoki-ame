@@ -5,9 +5,9 @@ extends "res://world/districts/east/ShopKit.gd"
 const BASE := 2.85
 const FACE := .13
 const ROW := .180
-const MAUVE := "4b4245"
+const MAUVE := "3b3535"
 const PINK := "b59792"
-const TIN := "594a37"
+const TIN := "50473a"
 const TIN_GREY := "4c473e"
 const SPRAY := "84847f"
 const DARK := "241d1e"
@@ -61,7 +61,7 @@ func laps(from: Vector3,along: Vector3,out: Vector3,length: float,low: float,hig
 				var tone := 1.+.07*(fposmod(sin(i*7.31+floorf((a+shift)/3.64)*3.7)*9173.,1.)-.5)
 				var shown := Color(paint.r*tone,paint.g*tone,paint.b*tone)
 				var o := from+along*a
-				var u := along*(stop-a-.0025)
+				var u := along*(stop-a)
 				# 판 사이의 홈. 위에서 내려다봐도 검은 줄이 보인다.
 				var seat: float = .010 if absf(c[2]-i*ROW)<.002 else 0.
 				var h: float = c[3]-c[2]-seat
@@ -342,7 +342,7 @@ func battens(area: Array,z: float,tint: String,holes := [],pitch := .0935) -> vo
 	var paint := Color(tint)
 	var shape := [[0.,0.],[.004,.011],[.015,.011],[.019,0.],[pitch,0.]]
 	for c: Array in open_columns(area,holes):
-		patch("ribfar",Vector3(c[0],c[2],z+.002),Vector3(c[1]-c[0],0,0),Vector3(0,c[3]-c[2],0),paint,.6,pitch)
+		patch("battenfar",Vector3(c[0],c[2],z+.002),Vector3(c[1]-c[0],0,0),Vector3(0,c[3]-c[2],0),paint,.6,pitch)
 		var ys := rows(c[2],c[3])
 		for k in range(floori(c[0]/pitch),ceili(c[1]/pitch)):
 			var tone := 1.+.13*(fposmod(sin(floorf(k/7.)*12.9898+area[2])*43758.5453,1.)-.5)+.05*(fposmod(sin(k*7.31)*9173.,1.)-.5)
@@ -355,9 +355,9 @@ func battens(area: Array,z: float,tint: String,holes := [],pitch := .0935) -> vo
 				var z0: float = z+shape[m][1]
 				var z1: float = z+shape[m+1][1]
 				var n := Vector3(-(z1-z0),0,x1-x0).normalized()
-				var hue := shown.lightened(.05) if m==1 else (shown.darkened(.55) if m==2 else shown)
+				var hue := shown.lightened(.05) if m==1 else (shown.darkened(.40) if m==2 else shown)
 				for j in ys.size()-1:
-					quad("rib",[Vector3(x0,ys[j],z0),Vector3(x1,ys[j],z1),Vector3(x1,ys[j+1],z1),Vector3(x0,ys[j+1],z0)],[n,n,n,n],
+					quad("batten",[Vector3(x0,ys[j],z0),Vector3(x1,ys[j],z1),Vector3(x1,ys[j+1],z1),Vector3(x0,ys[j+1],z0)],[n,n,n,n],
 						[Vector2(x0,ys[j]),Vector2(x1,ys[j]),Vector2(x1,ys[j+1]),Vector2(x0,ys[j+1])],hue)
 
 # 가까이서는 골을 새긴 판, 멀리서는 골을 그린 판을 쓴다. 판을 짧게 나눠 거리가 맞게 한다.
@@ -366,9 +366,9 @@ func tin_done(label: String) -> void:
 	done(label)
 	for i in range(from,get_child_count()):
 		var node := get_child(i) as GeometryInstance3D
-		if node.name==label+"rib":
+		if node.name==label+"batten":
 			node.visibility_range_end = 15.
-		elif node.name==label+"ribfar":
+		elif node.name==label+"battenfar":
 			node.visibility_range_begin = 15.
 
 const LOFT := 5.20
@@ -387,7 +387,7 @@ func tin_wall() -> void:
 		ledge(6.0,6.7,3.0,.8,.60)
 		ledge(HOOD_WINDOW[0],HOOD_WINDOW[1],HOOD_WINDOW[2],1.2,.70)
 		shade(s[0]-.1,s[1]+.1,s[2],.05,.35)
-		battens([s[0],s[1],.24,float(s[2])+.03],FACE-.012,["51442f","4a4843",TIN_GREY,TIN_GREY,"50442f",TIN][i],[LATTICE])
+		battens([s[0],s[1],.24,float(s[2])+.03],FACE-.012,["4c4335","45423a","48433a","46423a","4b4335",TIN][i],[LATTICE])
 		battens([s[0],s[1],s[2],LOFT_TOP if float(s[0])>=5.7 else 6.86],FACE,TIN,[LATTICE,HOOD_WINDOW,[7.24,8.20,8.02,8.78],[10.50,11.10,5.40,6.24]])
 		if i==0:
 			# 뿜칠벽 위로 이어지는 함석
@@ -408,7 +408,6 @@ func tin_wall() -> void:
 	opening(7.24,8.20,8.02,8.78,FACE,[.5],"84867f","41362c")
 	opening(10.50,11.10,5.40,6.24,FACE,[.5],"6a6e6a","41362c")
 	done("RearTinParts_")
-	mark("rust",6.55,.98,FACE+.014,.60,.60,.28)
 	mark("drip",6.9,4.9,FACE+.014,1.0,1.7,.55)
 
 # 두 볼과 비스듬한 지붕을 함석으로 접은 창 차양
