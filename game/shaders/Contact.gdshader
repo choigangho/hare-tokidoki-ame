@@ -73,6 +73,31 @@ float rain_sheet(vec3 look,vec3 eye,float far,float z_m,float pixel) {
 	return line*step(.25,here)*(.4+.6*luck)*fade*clamp(.75+.5*gust_wave(p.xz),.2,1.5);
 }
 
+// 돌풍을 따라 몰려왔다 옅어지는 비의 물결. 바람이 흘러간 거리로 밀리므로 풍속이 바뀌어도 튀지 않는다.
+float surge(vec2 at) {
+	vec2 q = at-wx_run.xy;
+	return smoothstep(.22,.78,.62*mist_noise(q*.062)+.38*mist_noise(q*.17+5.));
+}
+
+// 센 비의 뿌연 장막. 줄기는 보이지 않고, 바람에 누운 옅고 짙은 결이 흘러간다. far 는 눈에서 떨어진 거리.
+float rain_veil(vec3 look,vec3 eye,float far,float z_m) {
+	float flat_len = length(look.xz);
+	float fade = smoothstep(.2,.6,flat_len)*smoothstep(far*.75,far*1.5,z_m*flat_len);
+	if (fade<=0.) return 0.;
+	vec3 p = eye+look*(far/max(flat_len,.05));
+	float over = textureLod(finish_cover,(p.xz-finish_area.xy)*finish_area.z,0.).r-16.-p.y;
+	fade *= 1.-smoothstep(-.6,.2,over);
+	if (fade<=0.) return 0.;
+	vec2 across = normalize(vec2(look.z,-look.x));
+	float drift = dot(wx_rain.xy,across);
+	float slant = dot(wx_rain.zw,across)/8.;
+	float u = atan(look.x,look.z)*far+(p.y-eye.y)*slant-drift;
+	// 위아래로 길게 늘인 결 두 겹. 가는 결일수록 빨리 떨어진다.
+	float broad = mist_noise(vec2(u*.55+far,(p.y+TIME*5.)*.16));
+	float fine = mist_noise(vec2(u*3.1,(p.y+TIME*8.)*.42+far));
+	return fade*mix(.35,1.,smoothstep(.2,.8,broad))*mix(.6,1.,fine)*mix(.12,1.25,surge(p.xz));
+}
+
 // 불투명한 면 사이의 오목한 틈. 유리와 글씨보다 먼저 그림.
 uniform sampler2D depth_map : hint_depth_texture, repeat_disable, filter_nearest;
 
@@ -190,7 +215,15 @@ void fragment(){
 		float rain = rain_sheet(look,CAMERA_POSITION_WORLD,11.,range_m,grain)*.52
 			+ rain_sheet(look,CAMERA_POSITION_WORLD,17.,range_m,grain)*.46
 			+ rain_sheet(look,CAMERA_POSITION_WORLD,27.,range_m,grain)*.40;
-		rain = min(rain*curtain,.85);
+		// 비가 세찰수록 줄기는 묻히고 장막이 앞선다.
+		float heavy = smoothstep(.8,1.65,curtain);
+		rain = min(rain*curtain*mix(.8,.28,heavy),.6);
+		if (heavy>0.) {
+			float veil = rain_veil(look,CAMERA_POSITION_WORLD,6.,range_m)*.20
+				+ rain_veil(look,CAMERA_POSITION_WORLD,13.,range_m)*.30
+				+ rain_veil(look,CAMERA_POSITION_WORLD,27.,range_m)*.38;
+			rain = 1.-(1.-rain)*(1.-min(veil*heavy,.8));
+		}
 		float wet = 1.-(1.-ALPHA)*(1.-rain);
 		ALBEDO = (ALBEDO*ALPHA*(1.-rain)+curtain_tint*rain)/max(wet,.001);
 		ALPHA = wet;
@@ -217,7 +250,7 @@ void fragment(){
 		// 눈보다 높은 면은 윗면이 보이지 않는다.
 		layer *= deep*smoothstep(.005,-.03,look.y);
 		float gust = clamp(.75+.45*gust_fine(world.xz,2.3),.2,1.6)*mix(1.,.35+2.1*swept(world.xz),.35+.65*blown);
-		float mist = mix(.10,.42,blown)*spray*(1.-exp(-.9*layer*gust/max(abs(look.y),.035)))*smoothstep(2.,7.,range_m);
+		float mist = mix(.14,.42,blown)*mix(.35,1.45,surge(world.xz))*spray*(1.-exp(-.9*layer*gust/max(abs(look.y),.035)))*smoothstep(2.,7.,range_m);
 		float both = 1.-(1.-ALPHA)*(1.-mist);
 		ALBEDO = (ALBEDO*ALPHA*(1.-mist)+curtain_tint*mist)/max(both,.001);
 		ALPHA = both;
