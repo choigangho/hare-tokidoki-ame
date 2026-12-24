@@ -188,6 +188,7 @@ func run() -> void:
 		check_mouth_goods()
 		check_mid_goods()
 		check_east_goods()
+		check_rear_goods()
 		check_ridge_goods()
 		check_shop_backs()
 		# [구역 E02]
@@ -2257,6 +2258,24 @@ func check_east_goods() -> void:
 		if failed:
 			return
 	print("[town] 상점가 동쪽 물건 앞 두 줄 왕복 통과")
+
+# 상점가 남쪽 뒷골목 어귀. 가스통과 실외기, 자전거는 막고 골목 가운데와 어귀는 두 줄로 오갈 수 있어야 한다.
+func check_rear_goods() -> void:
+	var walker := town.walker
+	for p: Vector3 in town.get_node("RearGoods").feet:
+		walker.foot_y = p.y
+		if not walker.near_obstacle(Vector2(p.x,p.z)):
+			push_error("[town] 뒷골목 어귀 물건 충돌 누락 "+str(p))
+			failed = true
+			return
+	for run: Array in [[Vector2(264.6,-71.4),Vector2(265.25,-68.6),Vector2(266.85,-61.5),Vector2(268.3,-56.6)],[Vector2(266.4,-71.0),Vector2(265.60,-68.4),Vector2(267.15,-61.6),Vector2(268.5,-56.8)]]:
+		var route := PackedVector3Array()
+		for at: Vector2 in run:
+			route.append(Vector3(at.x,walker.height_at(at),at.y))
+		lookout_round_trip(route)
+		if failed:
+			return
+	print("[town] 뒷골목 어귀 물건 앞 두 줄 왕복 통과")
 
 # 큰길에서 보이는 찻집과 흰 3층집 뒷벽 앞 보도. 화분을 놓은 뒤에도 두 줄로 오갈 수 있어야 한다.
 func check_shop_backs() -> void:
@@ -4835,8 +4854,8 @@ func check_avenue_shops() -> void:
 func check_back_lane() -> void:
 	var walker := town.walker
 	var lane := town.get_node("BackLane")
-	# 어귀 기둥과 자전거 둘. 벽 앞 물건은 feet로 검사한다.
-	for at: Vector2 in [Vector2(263.65,-67.70),Vector2(262.78,-67.98),Vector2(263.02,-68.62)]:
+	# 어귀 기둥. 벽 앞 물건은 feet로 검사한다.
+	for at: Vector2 in [Vector2(264.18,-68.07)]:
 		walker.foot_y = walker.height_at(at)
 		if not walker.near_obstacle(at):
 			push_error("[town] 뒷골목 어귀 물건 충돌 누락 %s"%at)
@@ -4849,7 +4868,7 @@ func check_back_lane() -> void:
 	if failed:
 		return
 	for turns: Array in [[Vector2(265.2,-71.5),Vector2(264.9,-68.4),Vector2(265.1,-66.),Vector2(266.9,-60.),Vector2(267.4,-57.),Vector2(268.7,-51.)],
-			[Vector2(262.5,-70.6),Vector2(264.55,-68.3),Vector2(264.4,-66.),Vector2(266.35,-61.),Vector2(267.1,-58.),Vector2(268.2,-51.)],
+			[Vector2(262.5,-70.6),Vector2(264.86,-69.0),Vector2(264.95,-67.4),Vector2(264.6,-66.),Vector2(266.35,-61.),Vector2(267.1,-58.),Vector2(268.2,-51.)],
 			[Vector2(268.,-71.5),Vector2(265.25,-69.),Vector2(265.75,-66.),Vector2(267.5,-60.),Vector2(268.2,-57.),Vector2(269.3,-51.)]]:
 		var path := PackedVector3Array()
 		for at: Vector2 in turns:
@@ -5361,8 +5380,8 @@ func check_port_windows() -> void:
 	var across := Vector2(axis.y,-axis.x)
 	for off: float in [-.51,0.,.51]:
 		var path := PackedVector3Array()
-		for i in range(42):
-			var t := 4.+.5*i
+		for i in range(39):
+			var t := 5.6+.5*i
 			var p := Vector2(263.18,-72.55)+axis*t+across*(off-.041*maxf(t-17.,0.))
 			var h := walker.height_at(p)
 			if not is_finite(h):

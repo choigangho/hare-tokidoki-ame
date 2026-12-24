@@ -560,6 +560,11 @@ func _ready() -> void:
 		add_child(back_lane)
 		back_lane.build(world,village,walker.height_at)
 		walker.lamp_posts.append_array(back_lane.feet)
+		var rear_walls := preload("res://world/districts/east/RearWalls.gd").new()
+		rear_walls.name = "RearWalls"
+		add_child(rear_walls)
+		rear_walls.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(rear_walls.feet)
 		var lane_south := preload("res://world/districts/east/LaneSouth.gd").new()
 		lane_south.name = "LaneSouth"
 		add_child(lane_south)
@@ -797,6 +802,11 @@ func _ready() -> void:
 		add_child(east_goods)
 		east_goods.build_east(world,walker.height_at)
 		walker.lamp_posts.append_array(east_goods.feet)
+		var rear_goods := preload("res://world/districts/east/RearGoods.gd").new()
+		rear_goods.name = "RearGoods"
+		add_child(rear_goods)
+		rear_goods.build_rear(world,walker.height_at)
+		walker.lamp_posts.append_array(rear_goods.feet)
 		# [구역 E02]
 		# [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
 		var school_road := preload("res://world/districts/east/SchoolRoad.gd").new()
@@ -932,6 +942,11 @@ func _ready() -> void:
 		add_child(corner)
 		corner.build(world,village,walker.height_at)
 		walker.lamp_posts.append_array(corner.feet)
+		var avenue_goods := preload("res://world/districts/east/AvenueGoods.gd").new()
+		avenue_goods.name = "AvenueGoods"
+		add_child(avenue_goods)
+		avenue_goods.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(avenue_goods.feet)
 		var hill_terrace := preload("res://world/districts/east/HillTerrace.gd").new()
 		hill_terrace.name = "HillTerrace"
 		add_child(hill_terrace)
