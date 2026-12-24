@@ -24,6 +24,7 @@ import json
 import port_steps
 import port_road
 import port_fork
+import big_crossing
 import road_grade
 import piano_lane
 import bay_stairs
@@ -300,6 +301,8 @@ def read(path, *, street=False, scatter=False):
                 pos,normals = road_grade.turns(pos,normals,triangles,wall)
             if (path.name,m['name']) in (('SM_Paths.glb','R_asphalt'),('SM_Terrain.glb','T_ground')):
                 pos,normals = road_grade.crossing(pos,normals,triangles,terrain=m['name']=='T_ground')
+                if m['name']=='R_asphalt':
+                    pos,normals = road_grade.rail_ramp(pos,normals,triangles)
             if path.name=='SM_Walls.glb':
                 if m['name']=='W_kenchi':
                     triangles = summit.inn_wall(pos,triangles)
@@ -891,6 +894,7 @@ def build_glb(dest, groups):
     hill_terrace.trim(groups)
     upper_lane.trim(groups)
     east_street.trim(groups)
+    big_crossing.trim(groups)
     for (i,j,kind), parts in sorted(groups.items()):
         if kind not in slots:
             slots[kind] = len(materials)

@@ -109,6 +109,22 @@ def crossing(v,n,t,terrain=False):
     return fit(v,n,t,ids,weight,grade,False)
 
 
+def rail_ramp(v,n,t):
+    """큰 건널목 앞. 선로 포장 끝에 서 있던 16 cm 턱을 큰길 쪽 5 m에 걸친 오르막으로 바꾼다.
+    포장 밑에 겹친 옛 길도 윗면 바로 아래까지 올려 턱 자리가 벌어지지 않게 한다."""
+    x,h,z = v.T
+    s = (x-192.35)*.8165+(-z-56.16)*.5774
+    d = -(x-192.35)*.5774+(-z-56.16)*.8165
+    ids = np.flatnonzero((s>-9.)&(s<6.4)&(d>-6.6)&(d<1.4)&(h>3.)&(h<3.66)&(n[:,1]>.6))
+    if not len(ids):
+        return v,n
+    s,d = s[ids],d[ids]
+    u = np.clip((d+6.6)/4.9,0,1)
+    weight = .5*u+.5*u*u*(3-2*u)
+    weight *= np.clip((1.4-d)/1.4,0,1)*np.clip((6.4-s)/2.2,0,1)
+    return fit(v,n,t,ids,weight,3.726+.0051*s,False)
+
+
 def port_bend(v,n,t,wall):
     # 11번 도로와 19번 도로가 같은 굽이를 가리킨다. 바깥 가장자리까지 단일 종단을 쓴다.
     from scipy.interpolate import PchipInterpolator
