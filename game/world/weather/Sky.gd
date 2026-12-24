@@ -67,6 +67,10 @@ const BOLTS := {5:[16.,48.],6:[70.,170.]}
 const PAINT := ["low_sun","low_light","sun_tint","sun_disc","overcast","gloom","relief","rift","rift_tint","scud","scud_tint","shred","cover","tall","cloud_sun","cloud_shade","veil_tint","stars","night","town_glow","moon","mist","mist_tint","earth"]
 
 var town: Node3D
+# CloudField.gdshaderinc 의 cloud_origin
+const CLOUD_ORIGIN := Vector2(.60,.05)
+# 뭉게구름이 해를 다 가렸을 때 줄어드는 볕의 몫
+const CLOUD_BLOCK := .82
 var index := 0
 ## 0~24. 음수면 하늘 번호에 딸린 시각을 그대로 쓴다.
 var hour := -1.
@@ -83,6 +87,8 @@ var bolts := not ("--no-lightning" in OS.get_cmdline_user_args())
 var next_bolt := 20.
 var bolt := -1.
 var bolt_power := 0.
+# 하늘의 구름 그림을 줄인 것. 보는 사람과 해 사이를 구름이 얼마나 가리는지 읽는다.
+var clouds: Image
 
 func build(target: Node3D) -> void:
 	town = target
@@ -92,6 +98,11 @@ func build(target: Node3D) -> void:
 		var table := Image.load_from_file(ProjectSettings.globalize_path("res://assets/sky/air.png"))
 		mat.set_shader_parameter("air_table",ImageTexture.create_from_image(table))
 		mat.set_shader_parameter("billows",billows())
+	if town.contact_material:
+		var picture: Texture2D = town.contact_material.get_shader_parameter("summer_clouds")
+		clouds = picture.get_image()
+		clouds.clear_mipmaps()
+		clouds.resize(96,96,Image.INTERPOLATE_TRILINEAR)
 	var given := HareWeather.option("--hour")
 	if given:
 		hour = float(given)
@@ -140,6 +151,28 @@ static func billows() -> ImageTexture3D:
 	out.create(Image.FORMAT_L8,64,64,64,true,all)
 	return out
 
+## 그 자리와 해 사이를 구름이 가린 몫(0~1). CloudField 의 cloud_at, Contact 의 shade_cloud 와 같은 식이다.
+func passing(at: Vector3) -> float:
+	if not clouds or state.moon>.5:
+		return 0.
+	var ray := toward(state.up,state.way)
+	var hit := (Vector2(at.x,at.z)+Vector2(ray.x,ray.z)*(365.-at.y)/(.12+maxf(0.,ray.y)))/HareWeather.CLOUD_M+CLOUD_ORIGIN-town.weather.cloud
+	var size := clouds.get_width()
+	var spot := hit*size-Vector2(.5,.5)
+	var cell := Vector2i(spot.floor())
+	var part := spot-spot.floor()
+	var tone := func(x: int,y: int) -> float:
+		return clouds.get_pixel(posmod(cell.x+x,size),posmod(cell.y+y,size)).r
+	var thick := lerpf(lerpf(tone.call(0,0),tone.call(1,0),part.x),lerpf(tone.call(0,1),tone.call(1,1),part.x),part.y)
+	return smoothstep(.466,.686,thick+state.cover)*(1.-state.overcast)
+
+# 구름이 해를 가리면 볕만 약해지고 하늘빛은 남는다. 눈앞과 다르게 가려진 먼 곳은 Contact 가 막을 덧씌운다.
+func shade_sun() -> void:
+	var here := passing(town.camera.global_position)
+	town.sunlight.light_energy = state.power*(1.-CLOUD_BLOCK*here)
+	if town.contact_material:
+		town.contact_material.set_shader_parameter("here_shade",here)
+
 ## 하늘을 바꾼다. now 면 한 번에 바꾼다.
 func turn(next: int,now := false) -> void:
 	now = now or state.is_empty() or town.preview or next==index
@@ -161,6 +194,7 @@ func _process(delta: float) -> void:
 	if day_minutes>0. and hour>=0.:
 		hour = fposmod(hour+delta*24./(day_minutes*60.),24.)
 	storm(delta)
+	shade_sun()
 	clock += delta
 	if step<1.:
 		step = minf(1.,step+delta/SPAN)
@@ -334,7 +368,6 @@ func apply() -> void:
 	var sun: DirectionalLight3D = town.sunlight
 	sun.rotation_degrees = Vector3(-s.up,180.-s.way,0)
 	sun.light_color = s.sun
-	sun.light_energy = s.power
 	town.set_few_shadows(s.overcast>.6 and not town.fine_detail)
 	town.bounce.rotation_degrees = Vector3(68,360.-s.way,0)
 	town.bounce.light_color = s.back
@@ -371,7 +404,10 @@ func apply() -> void:
 	mat.set_shader_parameter("sun_at",toward(s.sun_up,s.sun_way))
 	mat.set_shader_parameter("moon_at",toward(s.up,s.way))
 	var film: ShaderMaterial = town.contact_material
+	shade_sun()
 	if film:
+		film.set_shader_parameter("cloud_cover",s.cover)
+		film.set_shader_parameter("cloud_part",(1.-s.overcast)*(0. if s.moon>.5 else 1.))
 		film.set_shader_parameter("sun_ray",toward(s.up,s.way))
 		film.set_shader_parameter("sun_strength",clampf((s.power/(HareLook.AIR[0][3] if town.fresh_look else 1.)-.6)*.55,0.,1.))
 		film.set_shader_parameter("wide_shade",0. if HareLook.deep and town.fresh_look else s.shade)
