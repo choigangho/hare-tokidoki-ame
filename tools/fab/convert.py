@@ -61,6 +61,8 @@ ROCKS = {
     'boulder': 'Japanese Mossy Boulder-',
     'rocks': 'Mossy Rocks-',
 }
+# 이 묶음만 받은 법선의 초록 방향이 반대다.
+UPSIDE_DOWN = {'fern_old'}
 KIND = {5121: 'u1', 5123: '<u2', 5125: '<u4', 5126: '<f4'}
 WIDE = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}
 
@@ -81,9 +83,11 @@ def square(image, turn=False):
     return np.tile(image, (max(1, wide//high), max(1, high//wide), 1))
 
 
-def dents(source, target, turn=False):
+def dents(source, target, turn=False, flip=False):
     """법선을 옮긴다. 팹에서 받은 gltf 묶음은 이미 고도와 같은 방향(초록이 위쪽)이라 뒤집지 않는다."""
-    image = np.asarray(Image.open(source).convert('RGB'))
+    image = np.array(Image.open(source).convert('RGB'))
+    if flip:
+        image[..., 1] = 255-image[..., 1]
     if turn:
         # 그림을 돌리면 기울기도 같이 돈다: (x, y) -> (-y, x)
         image = np.dstack([255-image[..., 1], image[..., 0], image[..., 2]])
@@ -229,7 +233,7 @@ def main():
                 spread(one(source, '_B-O.png'), given.out/f'{name}_Color.png')
             else:
                 (given.out/f'{name}_Color.jpg').write_bytes(one(source, '_B.jpg').read_bytes())
-            dents(one(source, '_N.jpg'), given.out/f'{name}_NormalGL.jpg')
+            dents(one(source, '_N.jpg'), given.out/f'{name}_NormalGL.jpg', flip=name in UPSIDE_DOWN)
             parts = shapes(source, plant)
             write(parts, given.out/f'{name}.glb')
             table[name] = {'shapes': {p[0]: len(p[-1])//3 for p in parts}, 'from': source.name}

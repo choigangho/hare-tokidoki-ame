@@ -6,7 +6,7 @@
 ## 파일 놓기
 
 - 이미 바꾼 파일은 프로젝트 공유 폴더 `megascans/scans/`에 있다. 통째로 `game/assets/fab/scans/`에 복사한다. 이 폴더는 `.gitignore`에 들어 있다.
-- 새로 더할 때는 `tools/fab/convert.py`의 표에 한 줄 적고 `python3 tools/fab/convert.py ~/hare-cache/FabLibrary`를 돌린다. 법선은 받은 방향 그대로 옮기고(이미 고도와 같다), 잎 둘레를 채우고, 모형을 미터 단위로 맞춘다. NumPy, Pillow, SciPy가 필요하다.
+- 새로 더할 때는 `tools/fab/convert.py`의 표에 한 줄 적고 `python3 tools/fab/convert.py ~/hare-cache/FabLibrary`를 돌린다. 법선은 받은 방향 그대로 옮기고(`fern_old`만 반대라 뒤집는다), 잎 둘레를 채우고, 모형을 미터 단위로 맞춘다. NumPy, Pillow, SciPy가 필요하다.
 - 받은 묶음의 이름과 크기, 삼각형 수는 같은 폴더의 `scans.json`에 적힌다.
 
 - 초록 방향이 헷갈리면 컬을 잰다. 바른 방향이면 법선에서 되짚은 가로 기울기와 세로 기울기가 서로 맞는다(2026-12-25에 받은 묶음 전체로 확인). 그 전에 바꾼 파일은 위아래가 뒤집혀 있으니 새로 받는다.
