@@ -560,6 +560,11 @@ func _ready() -> void:
 		add_child(back_lane)
 		back_lane.build(world,village,walker.height_at)
 		walker.lamp_posts.append_array(back_lane.feet)
+		var rear_walls := preload("res://world/districts/east/RearWalls.gd").new()
+		rear_walls.name = "RearWalls"
+		add_child(rear_walls)
+		rear_walls.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(rear_walls.feet)
 		var lane_south := preload("res://world/districts/east/LaneSouth.gd").new()
 		lane_south.name = "LaneSouth"
 		add_child(lane_south)
@@ -850,6 +855,17 @@ func _ready() -> void:
 		add_child(lane_goods)
 		lane_goods.build(walker.height_at)
 		walker.lamp_posts.append_array(lane_goods.feet)
+		# 서부 W18 N027·N013
+		var ridge_lane := preload("res://world/districts/west/RidgeLane.gd").new()
+		ridge_lane.name = "RidgeLane"
+		add_child(ridge_lane)
+		ridge_lane.build_ridge(village,walker.height_at)
+		walker.lamp_posts.append_array(ridge_lane.feet)
+		var ridge_goods := preload("res://world/districts/west/RidgeGoods.gd").new()
+		ridge_goods.name = "RidgeGoods"
+		add_child(ridge_goods)
+		ridge_goods.build(walker.height_at)
+		walker.lamp_posts.append_array(ridge_goods.feet)
 		# [구역 E42]
 		var shrine_west := preload("res://world/districts/east/ShrineWest.gd").new()
 		shrine_west.name = "ShrineWest"
