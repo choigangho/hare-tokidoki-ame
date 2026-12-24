@@ -7,18 +7,18 @@ const FORK_AT := Vector3(285.14,0,-181.28)
 const FORK_X := Vector3(.91,0,-.4147)
 const BACK_X := Vector3(-.91,0,.4147)
 const WALL_D := -2.26
-const WALL_END := 13.0
+const WALL_END := 12.1
 const TERRACE := 21.42
 const BLOCK_TOP := 22.62
-const FOOT_S := 13.25
-const STEP_RUN := .28
+const FOOT_S := 10.75
+const STEP_RUN := .26
 const STEP_COUNT := 6
 const LANDING := 20.30
-const GATE_S := 16.45
+const GATE_S := 13.45
 const EAVE_Y := 21.34
-const BLUE := "2f5f9c"
+const BLUE := "264c7d"
 const PVC := "ded9c6"
-const CREAM_GATE := "a3937c"
+const CREAM_GATE := "7b7368"
 const WOOD_FRAME := "5b4028"
 const LEAF_TINTS := ["3c5a2a","4d7034","2f4a24","5d7f3e"]
 var dice := RandomNumberGenerator.new()
@@ -99,6 +99,51 @@ func face_up(face: CarvedWall,title: String,key := "p_stone_grain",size := 1.6) 
 	skin.normal_scale = 1.3
 	node.material_override = skin
 	add_child(node)
+
+# 스캔한 요철을 입힌다. 스캔의 평균색으로 나누어 색은 점 색 그대로 두고 얼룩과 요철만 가져온다. 파일이 없으면 그린 결로 남는다.
+const SCAN_MEAN := {"step_granite":Color(0.214,0.187,0.159),
+	"pitted_concrete":Color(0.284,0.256,0.224),
+	"worn_cement":Color(0.163,0.154,0.140),
+	"rough_concrete":Color(0.278,0.217,0.163),
+	"dark_asphalt":Color(0.139,0.128,0.111),
+	"mortar_block_wall":Color(0.233,0.209,0.174),
+	"pale_mortar_wall":Color(0.324,0.237,0.158),
+	"brown_planks":Color(0.121,0.097,0.074),
+	"rust_panel":Color(0.393,0.352,0.294),
+	"red_corrugated":Color(0.154,0.051,0.023),
+	"aggregate":Color(0.217,0.194,0.184),
+	"spray_mortar":Color(0.366,0.224,0.057),
+	"granite":Color(0.301,0.273,0.247),
+	"moss_grit":Color(0.160,0.125,0.074),
+	"rough_concrete_dark":Color(0.183,0.143,0.101)}
+func scan_over(node: Node,key: String,size: float,depth := 1.,tint := "ffffff") -> void:
+	var skin := scan_skin(key,size,depth,tint)
+	if skin:
+		(node as MeshInstance3D).material_override = skin
+
+func scan_skin(key: String,size: float,depth := 1.,tint := "ffffff") -> StandardMaterial3D:
+	if not HareScans.ready([key]):
+		return null
+	var skin := HareScans.skin(key,size)
+	var mean: Color = SCAN_MEAN[key]
+	var want := Color(tint).srgb_to_linear()
+	skin.albedo_color = Color(want.r/mean.r,want.g/mean.g,want.b/mean.b).linear_to_srgb()
+	skin.normal_scale = depth
+	skin.vertex_color_use_as_albedo = true
+	skin.vertex_color_is_srgb = true
+	return skin
+
+# "w#색"은 비바람에 삭은 시멘트. 스캔이 있으면 자잘한 구멍과 골재가 보이고, 없으면 그린 결로 선다.
+func part_material(tint: String) -> Material:
+	if tint.begins_with("w#"):
+		var skin := scan_skin("aggregate",1.1,1.2,tint.get_slice("#",1))
+		if not skin:
+			return super.part_material("s#"+tint.get_slice("#",1))
+		skin.uv1_triplanar = true
+		skin.uv1_world_triplanar = true
+		skin.uv1_scale = Vector3.ONE/1.1
+		return skin
+	return super.part_material(tint)
 
 # 네모판의 앞뒤를 뒤집는다. 뒷면이 밖을 보면 햇빛이 닿을 자리에도 그늘이 진다.
 func turned(cells: Array) -> Array:
@@ -194,8 +239,8 @@ func pavement() -> void:
 	var north := func(s: float) -> float: return -2.52 if s> -2.6 else -2.42
 	# 어귀(s<0)는 GateHouse.gd의 길바닥이 이어진다.
 	var from := .0
-	while from<16.40:
-		var to := minf(from+.42,16.42)
+	while from<GATE_S-.01:
+		var to := minf(from+.42,GATE_S)
 		var y0 := lane_y(from)+.012
 		var y1 := lane_y(to)+.012
 		var a := Vector3(from,y0,south.call(from))
@@ -244,7 +289,6 @@ func north_stones() -> void:
 		(get_child(-1) as MeshInstance3D).material_override = grit
 	# 모퉁이를 돌아 돌계단 쪽으로, 동쪽 끝은 윗마당 쪽으로 꺾인다.
 	stones(flat([Vector2(-.30,-4.6),Vector2(-.10,-3.4),Vector2(.32,WALL_D)]),func(_p: Vector2) -> float: return 19.6,top,1.,.05,"")
-	stones(flat([Vector2(WALL_END,WALL_D),Vector2(WALL_END+.05,-3.4),Vector2(WALL_END-.05,-4.4)]),func(_p: Vector2) -> float: return 20.2,top,1.,.02,"")
 	for i in 5:
 		var long: float = [.62,.42][i%2]
 		b(WALL_END+.20-long*.5,lane_y(WALL_END)+.20+i*.40,WALL_D-.04,long,.39,.56,["s#9b9184","s#8f867a","s#a39a8c"][i%3])
@@ -252,7 +296,7 @@ func north_stones() -> void:
 # 부채꼴 구멍을 낸 블록담과 덮개
 func block_wall() -> void:
 	var skin := gen("p_block_cmu",3.0,true,"e6e8ec")
-	var line := [Vector2(-.24,-4.6),Vector2(-.06,-3.4),Vector2(.30,WALL_D-.10),Vector2(WALL_END+.10,WALL_D-.10),Vector2(WALL_END+.12,-4.4)]
+	var line := [Vector2(-.24,-4.6),Vector2(-.06,-3.4),Vector2(.30,WALL_D-.10),Vector2(WALL_END+.02,WALL_D-.10)]
 	var cells := []
 	var run := 0.
 	for i in line.size()-1:
@@ -268,12 +312,11 @@ func block_wall() -> void:
 				[Vector2(run,.1),Vector2(run,-1.2),Vector2(run+long,-1.2),Vector2(run+long,.1)]])
 		bar(Vector3(a.x,BLOCK_TOP+.03,a.y),Vector3(c.x,BLOCK_TOP+.03,c.y),.20,"s#a09a8c")
 		run += long
-	b(WALL_END+.10,(TERRACE+BLOCK_TOP)*.5,WALL_D-.10,.17,BLOCK_TOP-TERRACE+.1,.16,"s#a39d8f")
 	sheet(cells,skin,"LaneBlocks")
 	# 회칠한 아랫단
-	b(6.65,TERRACE+.05,WALL_D-.01,12.7,.20,.10,"s#aaa597")
+	b(6.2,TERRACE+.05,WALL_D-.01,11.8,.20,.10,"s#aaa597")
 	for i in 6:
-		var s := 1.5+i*2.1
+		var s := 1.5+i*1.95
 		var y := TERRACE+.72
 		b(s,y,WALL_D-.025,.40,.26,.03,"s#b5b0a2")
 		for k in 4:
@@ -285,44 +328,62 @@ func block_wall() -> void:
 # --- 윗마당으로 오르는 여섯 단 ---------------------------------------------
 
 func upper_steps() -> void:
+	const EDGE := -1.05
+	const BACK := -2.24
 	var foot := lane_y(FOOT_S)
 	var rise := (LANDING-foot)/STEP_COUNT
-	for k in range(1,STEP_COUNT+1):
+	var top_s := FOOT_S+STEP_COUNT*STEP_RUN
+	var mid := (EDGE+BACK)*.5
+	var wide := EDGE-BACK
+	for k in range(1,STEP_COUNT):
 		var y := foot+rise*k
 		var s0 := FOOT_S+(k-1)*STEP_RUN
-		var s1 := s0+STEP_RUN if k<STEP_COUNT else GATE_S+.10
-		b((s0+s1)*.5,y-.60,-1.55,s1-s0,1.20,1.36,["s#8b877b","s#827e73"][k%2])
-		b((s0+s1)*.5,y-.012,-1.55,s1-s0+.02,.05,1.38,"s#99958a")
-	# 골목 쪽 턱과 북쪽 블록담
-	b(15.2,lane_y(15.2)+.20,-.84,2.5,1.45,.16,"s#77736a")
-	var skin := gen("p_block_cmu",3.0,true,"e0e3e8")
-	var cells := []
-	for z: float in [-2.30,-2.42]:
-		cells.append([[Vector3(13.1,19.2,z),Vector3(13.1,21.72,z),Vector3(16.6,21.72,z),Vector3(16.6,19.2,z)],[Vector2(0,0),Vector2(0,-2.5),Vector2(3.5,-2.5),Vector2(3.5,0)]])
-	sheet(cells,skin,"LaneStepWall")
-	b(14.85,21.76,-2.36,3.6,.09,.24,"dcd8cb")
-	b(14.85,19.95,-2.24,3.4,.70,.12,"s#a09b8e")
-	# 한쪽을 조금 열어 둔 세로살 문
-	for z: float in [-.94,-2.18]:
-		b(GATE_S,21.0,z,.10,1.55,.10,CREAM_GATE)
-	var hinge := Vector3(GATE_S+.02,LANDING+.10,-2.10)
-	var way := Vector3(.90,0,.42)
-	for h: float in [.04,1.24]:
-		bar(hinge+Vector3.UP*h,hinge+way*1.10+Vector3.UP*h,.055,CREAM_GATE)
-	for i in 11:
-		var p := hinge+way*(.05+i*.105)
-		b(p.x,p.y+.64,p.z,.028,1.2,.028,CREAM_GATE)
-	# 파란 손잡이
-	var low := Vector3(FOOT_S-.05,foot,-.90)
-	var high := Vector3(FOOT_S+STEP_COUNT*STEP_RUN,LANDING,-.90)
-	for t: float in [0.,.5,1.]:
-		var p := low.lerp(high,t)
-		pipe_at([p,p+Vector3.UP*.92],.022,BLUE)
-	for h: float in [.45,.92]:
-		pipe_at([low+Vector3.UP*h,high+Vector3.UP*h,high+Vector3(1.2,h,0)],.022,BLUE)
-	pipe_at([high+Vector3(1.2,0,0),high+Vector3(1.2,.92,0)],.022,BLUE)
-	for s: float in [13.4,14.0,14.6,15.2,15.8,16.3]:
-		feet.append(wall*Vector3(s,LANDING,-.88))
+		b(s0+STEP_RUN*.5,y-.60,mid,STEP_RUN,1.20,wide,["w#5f5d57","w#595751"][k%2])
+		b(s0+STEP_RUN*.5-.012,y-.020,mid,STEP_RUN+.03,.045,wide+.03,["w#6d6b65","w#67655f"][k%2])
+	# 계단참. 석축 끝을 돌아 윗마당 쪽으로 넓어진다.
+	var s0 := top_s-STEP_RUN
+	b((s0+GATE_S)*.5,LANDING-.60,mid,GATE_S-s0,1.20,wide,"w#5f5d57")
+	b((s0+GATE_S)*.5,LANDING-.020,mid,GATE_S-s0+.03,.045,wide+.03,"w#6d6b65")
+	prism([at(WALL_END+.12,BACK+.02),at(GATE_S,BACK+.02),at(GATE_S+.12,-3.66),at(WALL_END+.02,-3.62)],19.3,LANDING+.005,"w#6b6963")
+	# 문 앞의 낮은 턱 하나
+	b(12.62,LANDING+.08,-2.50,.62,.18,.34,"w#72706a")
+	# 세로살 문. 집 쪽 짝은 닫혀 있고 담 쪽 짝은 공터 안으로 열려 담과 나란히 섰다.
+	var pier := Vector3(GATE_S+.02,0,-2.42)
+	var far := Vector3(12.36,0,-3.80)
+	for p: Vector3 in [pier,far]:
+		b(p.x,21.08,p.z,.14,1.72,.12,CREAM_GATE)
+		b(p.x,21.96,p.z,.17,.04,.15,"6d665c")
+	var hung := pier.lerp(far,.60)
+	gate_leaf(hung,far,LANDING+.12)
+	gate_leaf(pier+Vector3(.05,0,-.08),pier+Vector3(.02,0,-1.02),LANDING+.18)
+	b(hung.x,LANDING+.36,hung.z,.05,.55,.05,"6f675a")
+	# 우편함과 인터폰
+	b(pier.x-.09,21.42,pier.z,.03,.18,.10,"b9b6ab")
+	b(pier.x-.10,21.30,pier.z+.10,.09,.30,.22,"807a70")
+	# 파란 손잡이. 계단참 끝에서 문 쪽으로 꺾인다.
+	var low := Vector3(FOOT_S-.02,foot,EDGE-.06)
+	var high := Vector3(top_s-.10,LANDING,EDGE-.06)
+	var end := Vector3(GATE_S-.10,LANDING,EDGE-.06)
+	var turn := Vector3(GATE_S-.10,LANDING,-1.92)
+	for p: Vector3 in [low,low.lerp(high,.5),high,end,turn]:
+		pipe_at([p,p+Vector3.UP*.86],.0165,BLUE)
+	pipe_at([low+Vector3.UP*.70,low+Vector3(.03,.83,0),low+Vector3(.12,.93,0),high+Vector3.UP*.90,end+Vector3.UP*.90,turn+Vector3.UP*.90],.0165,BLUE)
+	pipe_at([low+Vector3(0,.45,0),high+Vector3.UP*.45,end+Vector3.UP*.45,turn+Vector3.UP*.45],.0145,BLUE)
+	# 칠이 벗겨져 녹이 드러난 자리
+	for item: Array in [[low.lerp(high,.5),.02,.05],[high,.0,.06],[high,.41,.05],[end,.0,.045],[end,.43,.04],[turn,.44,.06],[low,.0,.07]]:
+		var p: Vector3 = item[0]
+		pipe_at([p+Vector3.UP*float(item[1]),p+Vector3.UP*(float(item[1])+float(item[2]))],.0172,"5b3d30")
+	for s: float in [11.2,11.7,12.2,12.7,13.2]:
+		feet.append(wall*Vector3(s,LANDING,EDGE+.02))
+
+# 둥근 세로살을 댄 문 한 짝
+func gate_leaf(a: Vector3,c: Vector3,low: float) -> void:
+	for h: float in [.0,1.36]:
+		bar(Vector3(a.x,low+h,a.z),Vector3(c.x,low+h,c.z),.05,CREAM_GATE)
+	var count := ceili(a.distance_to(c)/.085)
+	for i in count+1:
+		var p := a.lerp(c,float(i)/count)
+		pipe_at([Vector3(p.x,low+.02,p.z),Vector3(p.x,low+1.34,p.z)],.017,"96918a")
 
 # --- 석축에 늘어진 꽃 -------------------------------------------------------
 
@@ -333,7 +394,7 @@ func flowers() -> void:
 	for bed: Array in [[8.0,20.15,1.00,.85],[9.0,20.75,.50,.45],[9.60,20.95,.36,.50],[9.70,20.30,.34,.34],[10.62,20.50,.32,.42],[11.95,20.95,.28,.40],[6.4,19.55,.75,.38],[6.7,20.35,.60,.75],[4.8,19.35,.50,.28],[7.4,20.4,.6,.6]]:
 		ivy.append(wall*Transform3D(Basis.from_scale(Vector3(bed[2]*2.1,bed[3]*2.1,1.1)),Vector3(bed[0],bed[1],WALL_D+.29)))
 	for k in 11:
-		ivy.append(wall*Transform3D(Basis.from_scale(Vector3(dice.randf_range(.16,.26),dice.randf_range(.34,.60),.55)),Vector3(dice.randf_range(.4,12.6),dice.randf_range(19.5,21.3),WALL_D+.30)))
+		ivy.append(wall*Transform3D(Basis.from_scale(Vector3(dice.randf_range(.16,.26),dice.randf_range(.34,.60),.55)),Vector3(dice.randf_range(.4,WALL_END-.2),dice.randf_range(19.5,21.3),WALL_D+.30)))
 	HareFlowers.scatter(self,"creeper",ivy,60.,6.,17.)
 	# N096·N091 사진에서 자리와 높이를 잰 꽃. 어귀는 크림빛 소국, 그 옆 4.5m 를 보라 떨기가 블록담까지 덮는다.
 	var bushes := []
