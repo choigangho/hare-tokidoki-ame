@@ -16,12 +16,16 @@ const HIGH_TOP_E := [16.35, 16.35, 16.35, 16.33, 16.25, 16.1, 15.95, 15.75, 15.5
 ## 아래로 내려가는 돌계단(LN017)의 가운데 선과 높이
 const DOWN_LINE := [Vector3(346.2,13.05,-179.9),Vector3(347.0,12.5,-178.6),Vector3(347.8,11.8,-177.4),Vector3(348.6,11.2,-176.0),Vector3(349.2,10.7,-174.6),Vector3(349.7,10.2,-173.2),Vector3(350.6,9.4,-170.6),Vector3(351.6,8.7,-167.8)]
 
+var stain := FastNoiseLite.new()
+
 func build_hill_end(village: Node3D,height: Callable) -> void:
 	grain = village.surface_texture("Concrete048")
 	timber = village.surface_texture("Wood098")
 	rubble = village.finish("Masonry")
 	level_of = height
 	dice.seed = 94
+	stain.seed = 94
+	stain.frequency = .35
 	gear = HareStreetProps.new()
 	gear.name = "HillEndGear"
 	add_child(gear)
@@ -94,27 +98,95 @@ func side_wall() -> void:
 		prism([a+back*.05,a+back,c+back,c+back*.05],RISE_LOW-.5,head[i]-.02,"s#7f7d74")
 		span(Vector3(a.x,head[i],-a.y)+Vector3(back.x,0,-back.y)*.5-(Vector3(RISE_UP.x,slope,-RISE_UP.y)*.12 if i==1 else Vector3.ZERO),Vector3(c.x,head[i+1],-c.y)+Vector3(back.x,0,-back.y)*.5,.40,.08,"s#8b8a82")
 
-# 위 골목이 창고집 뒤로 돌아 나가는 길의 어두운 아스팔트. 걷는 바닥의 높이를 그대로 따른다.
+# 창고집 뒤로 돌아 나가는 길. 바랜 콘크리트 바닥 가운데로 관을 묻고 덮은 짙은 아스팔트 띠가 비탈까지 이어진다(N097).
+# 사진 맨 아래의 뿌연 판은 카메라 발밑 자국이라 만들지 않는다.
 func dark_road() -> void:
 	var near := [Vector2(345.95,182.72),Vector2(346.85,183.72),Vector2(348.8,184.76),Vector2(350.18,185.54),Vector2(351.52,186.26),Vector2(352.88,186.9),Vector2(354.28,187.53),Vector2(355.68,188.16)]
 	var far := [Vector2(347.85,181.85),Vector2(348.55,182.55),Vector2(349.65,183.35),Vector2(350.75,184.3),Vector2(352.1,184.9),Vector2(353.45,185.5),Vector2(354.82,186.1),Vector2(356.2,186.7)]
-	carpet(near,far,gen("p_asphalt_worn",1.6,true,"d6d9dc"),"HillRoad")
-	# 계단 앞 참은 바랜 시멘트
-	carpet([Vector2(345.68,182.8),Vector2(347.9,181.9)],[Vector2(345.72,178.35),Vector2(347.6,179.35)],gen("p_conc_rough",2.4,true,"a9a8a2"),"HillLanding",.08)
+	# 석축 밑은 젖어서 검푸르고 가운데는 바랬다.
+	var worn := func(p: Vector2) -> Color:
+		var bank := INF
+		for i in near.size()-1:
+			bank = minf(bank,p.distance_to(Geometry2D.get_closest_point_to_segment(p,near[i],near[i+1])))
+		var damp := 1.-smoothstep(.05,.75,bank+.25*stain.get_noise_2d(p.x*4.,p.y*4.))
+		var v := .52+.09*stain.get_noise_2d(p.x*2.,p.y*2.)+.06*stain.get_noise_2d(p.x*9.,p.y*9.)-.16*damp
+		return Color(v*.97,v,v*1.04).lerp(Color(.30,.35,.25),.35*damp)
+	carpet(near,far,old_floor(1.3),"HillRoad",.020,worn,.075)
+	carpet([Vector2(345.68,182.8),Vector2(347.9,181.9)],[Vector2(345.72,178.35),Vector2(347.6,179.35)],old_floor(1.3),"HillLanding",.075,worn)
+	# 짙은 띠와 석축 쪽으로 갈라진 짧은 가지
+	var tar := gen("p_asphalt_fine",1.6,true,"6c7074")
+	ribbon([Vector2(342.62,180.18),Vector2(343.6,180.30),Vector2(344.7,180.42),Vector2(345.72,180.62),Vector2(346.6,181.12),Vector2(347.5,182.25),Vector2(348.3,183.05),Vector2(349.35,183.92),Vector2(350.5,184.82),Vector2(351.8,185.50),Vector2(353.1,186.12)],.29,tar,"HillTar",.012)
+	ribbon([Vector2(348.05,182.95),Vector2(347.75,183.25),Vector2(347.45,183.68)],.17,tar,"HillTarBranch",.016)
+	# 한 번 끊고 새로 친 밝은 띠
+	carpet([Vector2(349.72,185.22),Vector2(350.10,185.44)],[Vector2(350.18,184.02),Vector2(350.56,184.20)],gen("p_conc_rough",1.4,true,"a5a59e"),"HillBand",.036)
+	for row: Array in [[Vector2(346.5,183.2),Vector2(347.1,182.7),Vector2(348.2,182.25)],[Vector2(351.9,186.35),Vector2(352.1,185.7),Vector2(352.5,185.2)],[Vector2(346.0,182.3),Vector2(346.35,181.4),Vector2(346.3,180.2),Vector2(346.6,179.2)]]:
+		ribbon(row,.007,gen("p_asphalt_fine",1.,false,"4c4c48"),"HillJoint",.010)
+	for at: Array in [[Vector2(348.62,184.18),.32],[Vector2(351.5,185.92),.24]]:
+		var p: Vector2 = at[0]
+		grate(Vector3(p.x,seen_y(p)+.022,-p.y),Vector2(-.49,.87),Vector2(.52,at[1]))
 
-# 걷는 바닥 위에 얇게 깐다. 두 줄은 길의 양쪽 가장자리다.
-func carpet(near: Array,far: Array,mat: Material,title: String,lift := .020) -> void:
+func old_floor(size: float) -> StandardMaterial3D:
+	var skin := gen("p_conc_pebbled",size,true)
+	skin.vertex_color_use_as_albedo = true
+	skin.vertex_color_is_srgb = true
+	skin.normal_scale = 1.5
+	skin.roughness = .95
+	return skin
+
+# 눈에 보이는 바닥의 높이. 비탈은 RAMP의 면, 그 아래 참과 길은 걷는 바닥 위에 깐 판이다.
+func seen_y(p: Vector2) -> float:
+	if p.x<345.70:
+		var t := clampf((p.x-342.65)/(345.70-342.65),0.,1.)
+		return lerpf(RAMP[0].y,RAMP[2].y,t)+.012
+	# 걷는 바닥은 잔 격자라 둘레에서 가장 높은 값을 써야 위에 얹은 띠가 묻히지 않는다.
+	var y: float = level_of.call(Vector2(p.x,-p.y))
+	for side: Vector2 in [Vector2(.15,0),Vector2(-.15,0),Vector2(0,.15),Vector2(0,-.15)]:
+		var near: float = level_of.call(Vector2(p.x+side.x,-p.y-side.y))
+		if is_finite(near) and near-y<.05:
+			y = maxf(y,near)
+	return y+lerpf(.075,.020,smoothstep(347.7,348.7,p.x))
+
+# 가운데 선을 따라 까는 좁은 띠. 가장자리는 손으로 자른 듯 조금씩 어긋난다.
+func ribbon(line: Array,half: float,mat: Material,title: String,lift: float) -> void:
+	var rail := []
+	for i in line.size()-1:
+		var parts := maxi(1,ceili((line[i] as Vector2).distance_to(line[i+1])/.14))
+		for k in parts:
+			rail.append((line[i] as Vector2).lerp(line[i+1],float(k)/parts))
+	rail.append(line[-1])
+	var sides := []
+	for i in rail.size():
+		var u: Vector2 = ((rail[mini(i+1,rail.size()-1)] as Vector2)-(rail[maxi(i-1,0)] as Vector2)).normalized()
+		var out := Vector2(-u.y,u.x)*half
+		var p: Vector2 = rail[i]
+		sides.append([p+out*(1.+.05*stain.get_noise_2d(p.x*14.,3.)),p-out*(1.+.05*stain.get_noise_2d(p.x*14.,40.))])
+	var cells := []
+	for i in sides.size()-1:
+		for k in 3:
+			var pts := [
+				(sides[i][0] as Vector2).lerp(sides[i][1],k/3.),(sides[i+1][0] as Vector2).lerp(sides[i+1][1],k/3.),
+				(sides[i+1][0] as Vector2).lerp(sides[i+1][1],(k+1)/3.),(sides[i][0] as Vector2).lerp(sides[i][1],(k+1)/3.)]
+			cells.append([pts.map(func(p: Vector2) -> Vector3: return Vector3(p.x,seen_y(p)+lift,-p.y)),pts])
+	sheet(cells,mat,title)
+
+# 걷는 바닥 위에 얇게 깐다. 두 줄은 길의 양쪽 가장자리다. paint는 자리마다의 색, start는 첫머리의 높이다.
+func carpet(near: Array,far: Array,mat: Material,title: String,lift := .020,paint := Callable(),start := -1.) -> void:
+	const ALONG := 8
+	const ACROSS := 12
 	var cells := []
 	for i in near.size()-1:
-		for k in 4:
-			for j in 6:
+		for k in ALONG:
+			for j in ACROSS:
 				var pts := []
+				var spots := []
 				for q: Vector2 in [Vector2(k,j),Vector2(k+1,j),Vector2(k+1,j+1),Vector2(k,j+1)]:
-					var t := q.x/4.
-					pts.append((near[i] as Vector2).lerp(near[i+1],t).lerp((far[i] as Vector2).lerp(far[i+1],t),q.y/6.))
-				var spots := pts.map(func(p: Vector2) -> Vector3: return Vector3(p.x,level_of.call(Vector2(p.x,-p.y))+lift,-p.y))
+					var t := q.x/ALONG
+					var p := (near[i] as Vector2).lerp(near[i+1],t).lerp((far[i] as Vector2).lerp(far[i+1],t),q.y/ACROSS)
+					var up := lift if start<0. or i>0 else lerpf(start,lift,t)
+					pts.append(p)
+					spots.append(Vector3(p.x,level_of.call(Vector2(p.x,-p.y))+up,-p.y))
 				if spots.all(func(v: Vector3) -> bool: return is_finite(v.y)):
-					cells.append([spots,pts])
+					cells.append([spots,pts,pts.map(paint)] if paint.is_valid() else [spots,pts])
 	if cells:
 		sheet(cells,mat,title)
 
@@ -194,11 +266,33 @@ func store_side() -> void:
 # 북쪽 절반의 비탈과 남쪽 계단, 검은 손잡이와 낮은 막돌담(N094·N097)
 func half_slope() -> void:
 	wall = Transform3D.IDENTITY
-	var uv := func(p: Vector3) -> Vector2: return Vector2(p.z,p.x)
-	var top := [RAMP[2],RAMP[3],RAMP[1],RAMP[0]]
+	var uv := func(p: Vector3) -> Vector2: return Vector2(p.x,-p.z)
+	# 미끄러지지 않게 가로로 긁어 놓은 거친 콘크리트. 골을 실제로 판다.
+	const ROWS := 222
+	const COLS := 14
+	var spot := func(row: int,col: int) -> Vector3:
+		var t := float(row)/ROWS
+		var s := float(col)/COLS
+		var p := RAMP[0].lerp(RAMP[1],s).lerp(RAMP[2].lerp(RAMP[3],s),t)
+		var edge := minf(1.,minf(row,ROWS-row)/3.)
+		var cut := [.0,.55,1.][(row+int(1.4*stain.get_noise_2d(col*3.,row*.2)))%3] as float
+		p.y += .012-edge*.012*cut*clampf(.6+.9*stain.get_noise_2d(col*8.,row*1.7),.05,1.)
+		return p
+	var tone := func(row: int,col: int) -> Color:
+		var cut := [.0,.55,1.][(row+int(1.4*stain.get_noise_2d(col*3.,row*.2)))%3] as float
+		var v := .60-.17*cut*(.6+stain.get_noise_2d(col*6.,row*1.3))+.14*stain.get_noise_2d(col*5.,row*.8)+.07*stain.get_noise_2d(col*20.,row*7.)
+		return Color(v*.97,v,v*1.04)
+	var cells := []
+	for row in ROWS:
+		for col in COLS:
+			var ring := [Vector2i(row+1,col),Vector2i(row+1,col+1),Vector2i(row,col+1),Vector2i(row,col)]
+			var pts := ring.map(func(q: Vector2i) -> Vector3: return spot.call(q.x,q.y))
+			cells.append([pts,pts.map(uv),ring.map(func(q: Vector2i) -> Color: return tone.call(q.x,q.y))])
 	# 위쪽 끝은 길바닥까지 얇게 펴 바른다.
-	var lip := [RAMP[0],RAMP[1],RAMP[1]-Vector3(.62,.07,0),RAMP[0]-Vector3(.62,.07,0)]
-	sheet([[top,top.map(uv)],[lip,lip.map(uv)]],gen("p_asphalt_worn",1.6,true,"e2e4e6"),"HillSlope")
+	var lip := [RAMP[0]+Vector3(0,.012,0),RAMP[1]+Vector3(0,.012,0),RAMP[1]-Vector3(.62,.07,0),RAMP[0]-Vector3(.62,.07,0)]
+	var flat := Color(.57,.59,.60)
+	cells.append([lip,lip.map(uv),[flat,flat,flat,flat]])
+	sheet(cells,old_floor(1.1),"HillSlope")
 	# 계단과 비탈 사이의 턱, 비탈의 옆면
 	var a: Vector3 = RAMP[1]
 	var c: Vector3 = RAMP[3]
