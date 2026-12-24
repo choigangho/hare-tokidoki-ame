@@ -413,6 +413,8 @@ func apply() -> void:
 	mat.set_shader_parameter("ground_light",1. if town.fresh_look else 0.)
 	mat.set_shader_parameter("sun_at",toward(s.sun_up,s.sun_way))
 	mat.set_shader_parameter("moon_at",toward(s.up,s.way))
+	if town.sunbeams:
+		town.sunbeams.follow(s,toward(s.up,s.way),s.power/(HareLook.AIR[0][3] if town.fresh_look else 1.))
 	var film: ShaderMaterial = town.contact_material
 	shade_sun()
 	if film:
@@ -427,8 +429,10 @@ func apply() -> void:
 		film.set_shader_parameter("haze_reach",s.haze_reach)
 		film.set_shader_parameter("haze_dusk",s.haze_dusk)
 		film.set_shader_parameter("beams",moods.haze and town.fresh_look!=null and s.beams>.5)
+	RenderingServer.global_shader_parameter_set("wx_day",clampf(s.roof/.98,0.,1.) if town.fresh_look else 1.)
 	if not town.fresh_look:
 		lamp = -1.
+		RenderingServer.global_shader_parameter_set("wx_lamp",0.)
 		return
 	# 하늘이 달라지는 동안에는 둘레를 비추는 반사도 몇 번 새로 찍는다.
 	if step>=1. or absf(step-flashed)>.12:
@@ -449,3 +453,4 @@ func apply() -> void:
 	if absf(bright-lamp)>.01:
 		lamp = bright
 		town.fresh_look.air.light_windows(bright)
+		RenderingServer.global_shader_parameter_set("wx_lamp",bright)

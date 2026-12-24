@@ -26,6 +26,7 @@ func build(height: Callable) -> void:
 	white_shed()
 	school_side()
 	overhead()
+	contact()
 	gear.finish()
 	marks.finish()
 
@@ -76,7 +77,24 @@ func stand(key: String,x: float,z: float,yaw := 0.,lift := 0.) -> Vector3:
 		y = 17.9
 	at.y = y+lift
 	gear.put(key,Transform3D(row.basis*Basis(Vector3.UP,yaw),at))
+	# 오래 놓인 물건 둘레에 앉은 때
+	var size := HareStreetProps.bounds(key).size
+	if lift<.05 and size.x<1.6 and size.z<1.2:
+		marks.put("stain",at+Vector3.UP*.006,Vector3.UP,Vector2(size.x+.34,maxf(size.z,.12)+.34),.55,0.,Color("2b2923"))
 	return at
+
+# 벽과 바닥이 만나는 자리: 빗물에 튄 흙과 구석의 이끼, 쓸려 온 먼지(N126·N120)
+func contact() -> void:
+	var out := row.basis.z
+	for item: Array in [["foot",8.3,15.0,.012,.55,.95],["moss",12.9,15.0,.016,.20,.8],["foot",19.3,20.6,-.150,.50,.7],["foot",21.75,23.5,-.150,.45,.55],["moss",19.3,20.6,-.146,.22,.9],["foot",.0,7.9,.012,.45,.8]]:
+		var line := PackedVector3Array()
+		var count := maxi(2,ceili((float(item[2])-float(item[1]))/.5))
+		for i in count+1:
+			var p := row*Vector3(lerpf(item[1],item[2],float(i)/count),0,item[3])
+			var y: float = level_of.call(Vector2(p.x+out.x*.35,p.z+out.z*.35))
+			p.y = (y if is_finite(y) else 17.9)+.01
+			line.append(p)
+		marks.strip(item[0],line,out,item[4],item[5])
 
 # 처마 홈통. 1 m 토막을 길이에 맞게 늘여 잇는다. y는 홈통 바닥이다.
 func gutter(key: String,x0: float,x1: float,y: float,z: float) -> void:
