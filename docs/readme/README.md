@@ -19,7 +19,7 @@
 | `rules.webp` | `AGENTS.md` 글자 수의 변화 | 1280 |
 | `stone.webp` · `slices.webp` | 돌담 골목에 재질을 한 겹씩 입힌 것과, 한 장면을 비스듬히 쪼갠 것 | 1280 |
 | `ramen.webp` · `shed.webp` · `lane.webp` · `light.webp` | 재질·조명·구역 작업의 단계별 화면 | 960~1280 |
-| `rain_how.webp` · `sea_how.webp` · `flower.jpg` · `room.webp` | 비, 바다, 수국, 실내를 만든 순서. `room.webp`의 1·2단계만 설명하려고 새로 만든 그림 | 960~1920 |
+| `rain_how.webp` · `sky_how.webp` · `sea_how.webp` · `flower.jpg` · `room.webp` | 비, 하늘, 바다, 수국, 실내를 만든 순서. `room.webp`의 1·2단계만 설명하려고 새로 만든 그림 | 960~1920 |
 | `layers.webp` | 바다, 땅, 길, 집, 나무가 차례로 올라오는 마을 | 1200 |
 | `passes.webp` | 상점가 한 장면이 완성되는 여섯 단계 | 1200 |
 | `routes.webp` | 보행 검사 길(`routes.json`)을 오가는 점 | 1200 |
