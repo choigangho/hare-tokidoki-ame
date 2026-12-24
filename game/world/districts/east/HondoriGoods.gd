@@ -5,7 +5,7 @@ extends "res://world/districts/east/EastFront.gd"
 const NORTH_LINE := -4.1
 
 func build(_world: Dictionary,village: Node3D,height: Callable) -> void:
-	begin(village,height)
+	start(village,height)
 	noodle_front()
 	corner_front()
 	lantern_front()

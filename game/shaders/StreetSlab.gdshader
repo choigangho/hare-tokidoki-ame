@@ -119,7 +119,9 @@ void fragment() {
 	float d = distance(g,iron);
 	float cover = 1.-smoothstep(.31,.315+px.x,d);
 	col = mix(col,vec3(.10,.094,.086)*(.35+1.3*speck)*(1.-.65*min(line(d-.30,.012),1.)),cover);
-	col *= 1.-.60*joint*(1.-cover)*(1.-drain);
+	// 사진 N252·N242·N233 의 줄눈은 가늘고 옅다.
+	float east = smoothstep(26.,40.,q.x);
+	col *= 1.-mix(.60,.34,east)*joint*(1.-cover)*(1.-drain);
 	col *= .86+.34*broad;
 	// N269·N265·N277 사진의 누런 기를 맞춘다.
 	// 서쪽 어귀(N295·N297)로 갈수록 푸른 회색이 된다.
@@ -128,6 +130,7 @@ void fragment() {
 	col *= mix(vec3(1.92,2.02,2.14),inner,smoothstep(-15.,-2.,q.x));
 	// 지붕 밑에서 오래 밟힌 돌은 때가 배어 한 톤 어둡다. 가게 쪽 가장자리가 조금 더 짙다.
 	col *= vec3(.80,.775,.735)*(1.-.16*smoothstep(1.6,3.4,abs(q.y+.15)));
+	col *= mix(vec3(1.),vec3(1.06,1.,.86),east);
 	// 사람이 많이 다닌 가운데는 닳아 조금 매끈하다.
 	float worn = (1.-smoothstep(.5,2.3,abs(q.y+.15)))*(.75+.5*broad);
 	// 호환 렌더러는 색을 화면 값으로 셈한다. 확인용 그림에서만 쓰인다.
