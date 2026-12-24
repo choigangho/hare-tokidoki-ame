@@ -1,15 +1,17 @@
 shader_type spatial;
-// 실내의 유리. 0 창유리, 1 젖빛 유리, 2 장식장·유리그릇, 3 전구 언저리에 번지는 빛
+// 실내의 유리. 0 창유리, 1 젖빛 유리, 2 장식장·유리그릇, 3 전구 언저리, 4 창 둘레에 번지는 빛
 render_mode unshaded,fog_disabled,shadows_disabled,cull_back,depth_draw_never;
 #include "Room.gdshaderinc"
 uniform int kind = 0;
 uniform float wet = 0.;
 varying vec3 spot;
 varying vec3 facing;
+varying vec2 margin;           // 번지는 판의 끝
 
 void vertex() {
 	spot = VERTEX;
 	facing = NORMAL;
+	margin = abs(UV);
 	if(kind==3) {
 		// 2cm 판을 보는 쪽으로 돌려 편다. 갓에 잘리지 않게 눈 쪽으로 조금 당긴다
 		vec2 wing = vec2(UV.x-.5,.5-UV.y);
@@ -89,20 +91,22 @@ vec3 yard(vec2 uv) {
 }
 
 // 가게의 젖빛 창에 어리는 거리. 앞쪽은 육교로 오르는 계단, 옆은 큰길 건너 집들과 전봇대다.
-vec3 town(vec3 n) {
+vec3 town(vec3 n,vec2 bend) {
 	bool side = abs(n.x)>.5;
-	float u = side ? spot.z : spot.x;
-	float y = spot.y;
-	vec3 sky = day*vec3(.140,.143,.138)*mix(.86,1.05,smoothstep(1.,2.3,y));
+	float u = (side ? spot.z : spot.x)+bend.x;
+	float y = spot.y+bend.y;
+	vec3 sky = day*mix(vec3(.112,.108,.096),vec3(.150,.161,.166),smoothstep(1.,2.3,y));
 	vec3 seen = sky;
 	if(side) {
 		float roof = 1.50+.34*smoothstep(1.55,1.75,u)-.22*smoothstep(2.45,2.62,u)+.30*smoothstep(3.10,3.28,u);
 		float house = 1.-smoothstep(roof-.07,roof+.09,y);
-		vec3 wall = day*mix(vec3(.040,.037,.031),vec3(.029,.035,.037),smoothstep(2.4,2.7,u))*(.90+.22*drift(vec2(u*2.2,4.)));
+		vec3 wall = day*mix(vec3(.040,.032,.022),vec3(.022,.030,.034),smoothstep(2.4,2.7,u))*(.90+.22*drift(vec2(u*2.2,4.)));
 		// 창문 몇 개는 어둡고 하나는 불이 켜져 있다
 		wall *= 1.-.26*band(fract(u*1.9+.15),.28,.66,.13)*band(y,1.26,1.42,.05);
 		wall += tube*lit.x*warm*.028*band(u,3.38,3.56,.07)*band(y,1.46,1.62,.06);
-		seen = mix(seen,wall,house*.86);
+		// 기와지붕은 벽보다 어둡고 푸르다
+		wall = mix(wall,day*vec3(.020,.025,.031),smoothstep(roof-.20,roof-.12,y));
+		seen = mix(seen,wall,house*.90);
 		seen = mix(seen,day*vec3(.078,.077,.073),(1.-smoothstep(1.02,1.16,y))*.9);
 		seen *= 1.-.42*band(u,2.13,2.19,.035);
 		seen *= 1.-.16*band(y,1.90+.05*u,1.915+.05*u,.018);
@@ -120,6 +124,21 @@ vec3 town(vec3 n) {
 		seen = mix(seen,day*vec3(.026,.040,.022),.60*smoothstep(.50,.72,drift(vec2(u,y)*2.3+vec2(sin(TIME*.4)*.04,3.)))*smoothstep(1.7,2.1,y)*smoothstep(2.6,1.6,u));
 	}
 	return seen;
+}
+
+// 옛 가게의 눌러 만든 유리. 16mm 볼록한 눈이 엇갈려 늘어서 눈마다 바깥이 작게 뒤집혀 맺힌다. xy 휘는 정도, z 눈의 밝기
+vec3 pressed(vec2 uv) {
+	vec2 p = uv/.016;
+	p.x += .5*mod(floor(p.y),2.);
+	vec2 q = fract(p)-.5;
+	q += (hash2(floor(p))-.5)*.10;
+	float r = length(q);
+	float px = max(fwidth(uv.x),fwidth(uv.y))/.016;
+	float near = clamp(1.4-px*2.2,0.,1.);
+	float dome = 1.-smoothstep(.34,.52,r);
+	// 눈과 눈 사이의 골은 어둡고 위쪽 테에 하늘빛이 걸린다
+	float tone = .30*q.y*dome-.26*(1.-dome)+.30*smoothstep(.13,.0,length(q-vec2(-.13,.17)));
+	return vec3(-q*.62*dome*near,tone*near);
 }
 
 // 뒷계단 지붕의 골판. 위에 쌓인 흙먼지와 이끼, 떨어진 잎이 비쳐 보인다. uv.x 는 판마다 다른 정수에서 시작한다.
@@ -161,6 +180,13 @@ void fragment() {
 		vec3 tone = spot.z>boxes[1].y && nook.w>.5 ? safe : tube*lit.x*warm;
 		ALBEDO = tone*vec3(1.,.72,.48)*gain*glint;
 		ALPHA = glow*glint*min(1.,dot(tone,vec3(1.)));
+	} else if(kind==4) {
+		// 창 안쪽은 고르게, 바깥은 거리에 따라 사그라진다
+		vec2 out_by = max(abs(UV)-1.,0.);
+		vec2 most = max(margin-1.,vec2(1e-3));
+		float fade = 1.-clamp(length(out_by/most),0.,1.);
+		ALBEDO = day*vec3(.30,.31,.31)*gain;
+		ALPHA = .013*fade*fade*(3.-2.*fade)*glint;
 	} else if(kind==1) {
 		// 간유리. 양쪽에서 스민 빛으로 뿌옇게 빛난다.
 		float cell = .5+.5*sin(UV.x*420.)*sin(UV.y*420.);
@@ -173,7 +199,13 @@ void fragment() {
 		if(shop && n.y<-.5)
 			ALBEDO = (roofing(UV)+tube*lit.x*warm*.035)*gain;
 		if(shop && street)
-			ALBEDO = (town(n)*1.30+tube*lit.x*warm*.035)*vec3(.98,.97,.92)*(.95+.05*cell)*gain;
+{
+			vec3 eyes = pressed(UV);
+			vec3 beyond = town(n,eyes.xy);
+			// 창살 곁과 아래쪽에 닦이지 않은 때가 남는다
+			float grime = smoothstep(.45,.85,drift(UV*vec2(5.,2.2)+3.)*.65+drift(UV*17.)*.35);
+			ALBEDO = (beyond*1.12*(1.+eyes.z)+tube*lit.x*warm*.035)*mix(vec3(.99,.98,.94),vec3(.80,.74,.60),grime*.40)*gain;
+		}
 		if(arena)
 			ALBEDO = yard(UV)*gain;
 		ALBEDO *= blaze;

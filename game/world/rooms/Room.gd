@@ -169,9 +169,9 @@ static func material(key: String) -> Material:
 		glow.disable_fog = true
 		return glow
 	var mat := ShaderMaterial.new()
-	if key in ["pane","frost","glass","clear","halo"]:
+	if key in ["pane","frost","glass","clear","halo","veil"]:
 		mat.shader = preload("res://shaders/RoomPane.gdshader")
-		mat.set_shader_parameter("kind",{pane=0,frost=1,halo=3}.get(key,2))
+		mat.set_shader_parameter("kind",{pane=0,frost=1,halo=3,veil=4}.get(key,2))
 	else:
 		mat.shader = preload("res://shaders/Room.gdshader")
 		var look: Array = LOOKS[key]

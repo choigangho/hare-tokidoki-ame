@@ -38,6 +38,7 @@ func run() -> void:
 	room.set_process(false)
 	room.put("glint",0.)
 	room.put("blaze",4.)
+	room.put("lit",Vector4(1.,1.,1.,0.))
 	room.put("gain",GAIN)
 	room.put("sun",Vector3.ZERO)
 	for i: int in room.facts.probe.size():

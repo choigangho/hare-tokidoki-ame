@@ -19,6 +19,7 @@ WIDE = SPAN-.45                # 창 폭
 WEST = [1.46+3.648*(k+.5) for k in range(4)]   # 복도 창의 가운데
 WEST_WIDE = 3.198
 NORTH,SOUTH = -.75,4*SPAN+.2   # 복도 양 끝
+DENSITY = 36.
 SUN = (.4576,.7314,.5057)       # 낮(Alley.AIR[0])에 빛이 오는 쪽
 OPEN = 2                       # 열린 창짝(첫 칸의 왼쪽에서 0부터)
 
@@ -447,7 +448,7 @@ def cloth(r,edge,way,wide,seed):
     if way<0: p = p[:,::-1]
     du = np.gradient(p,axis=1); dv = np.gradient(p,axis=0); n = np.cross(du,dv); n /= np.linalg.norm(n,axis=2,keepdims=True)
     uv = np.stack(np.meshgrid(np.linspace(0,1.2,cols),p[:,0,1]),-1)
-    r.thin = True; r.grid('cloth2',p,n,uv,'d9caa2'); r.thin = False
+    r.thin = True; r.grid('cloth2',p,n,uv,'d9caa2',density=.6); r.thin = False
     r.box('cloth',edge+way*wide*.42,1.29,.15,wide*.72,.05,.075,'c4b286',.012)
 
 
@@ -616,7 +617,7 @@ def darkroom(r,at):
     rows,cols = 10,49; p = np.zeros((rows,cols,3)); s = np.linspace(0,1,cols)
     for j,y in enumerate(np.linspace(.03,2.41,rows)): p[j] = np.stack([a+.22+.030*np.sin(s*2*np.pi*9+.5*np.sin(y*2)),np.full(cols,y),5.62-s*.62],1)
     n = np.cross(np.gradient(p,axis=1),np.gradient(p,axis=0)); n /= np.linalg.norm(n,axis=2,keepdims=True)
-    r.thin = True; r.grid('cloth2',p,n,np.stack(np.meshgrid(s,p[:,0,1]),-1),'2c2a2a'); r.thin = False
+    r.thin = True; r.grid('cloth2',p,n,np.stack(np.meshgrid(s,p[:,0,1]),-1),'2c2a2a',density=.6); r.thin = False
     # 남쪽 벽을 따라 놓은 작업대와 개수대
     with r.place(b-.36,0,2.1,-90):
         w = 3.3
@@ -793,4 +794,5 @@ def build(r,at):
                  door=[LAB-.08,5.32,LAB+.02,6.26],slide=-.95,step=[LAB-1.16,.6,LAB,5.2,.14],walls=[[round(float(v),3) for v in w] for w in walls],
                  # 자리 x·z, 닿는 거리, 바라보는 쪽 x·z, 하는 일
                  switches=[[LAB,5.79,1.35,0,0,'door'],[1.62,DEEP,1.,0,1,'light'],[PREP0,4.86,1.2,-1,0,'dark']])
+    facts['probe'] = [[4.7,1.45,3.35,TOP]]      # 비침을 찍는 자리와 천장 높이
     return lamps,facts

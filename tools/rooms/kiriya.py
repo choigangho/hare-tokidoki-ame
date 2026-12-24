@@ -559,6 +559,11 @@ def panes(r):
     r.object = 'frost'; tint = 'e9e4d2'
     a,b = GATE; r.face('frost',(a+.10,.52,.12),(b-a-.2,0,0),(0,.48,0),tint); r.face('frost',(a+.10,1.05,.12),(b-a-.2,0,0),(0,.93,0),tint); r.face('frost',(a-.03,2.10,.12),(b-a+.06,0,0),(0,.34,0),tint)
     r.face('frost',(.98,.88,Z0-.13),(2.14,0,0),(0,1.26,0),tint); r.face('frost',(X0-.10,.91,HATCH[1]+.04),(0,0,HATCH[0]-HATCH[1]-.08),(0,1.23,0),tint)
+    # 밝은 창 둘레에 번지는 빛. uv 는 창 가운데에서 잰 거리(창 반쪽이 1)이고, 창 밖으로 M 만큼 넓게 편다
+    M = .34
+    for o,du,w,y,h in (((a+.10,0,Z0+.05),(1,0,0),b-a-.2,.52,1.46),((.98,0,Z0+.06),(1,0,0),2.14,.88,1.26),((X0+.05,0,HATCH[1]+.04),(0,0,-1),HATCH[1]-HATCH[0]+.08,.91,1.23)):
+        du = np.array(du,float); s,t = 1+2*M/w,1+2*M/h
+        r.face('veil',np.array(o)-du*M+(0,y-M,0),du*(w+2*M),(0,h+2*M,0),uv=(-s,-t,s,t))
     r.object = 'room'
 
 

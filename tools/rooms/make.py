@@ -55,7 +55,7 @@ def trace(room,lamps,sun,samples,passes):
     pos,uv,alb,thin = [],[],[],[]
     flat = np.array([c['thin'] for c in room.charts]); stuck = np.array([c['decal'] for c in room.charts])
     for (obj,mat),q in room.parts.items():
-        if obj in ('panes','frost') or mat in ('glass','clear','halo','tube0','tube1','tube2','safe'):
+        if obj in ('panes','frost') or mat in ('glass','clear','halo','veil','tube0','tube1','tube2','safe'):
             continue
         t = q['t']; t = t[~stuck[q['m'][t[:,0]]]]; pos.append(q['p'][t]); uv.append(q['uv2'][t]); alb.append(q['c'][t[:,0],:3]*GAIN.get(mat,1.)); thin.append(flat[q['m'][t[:,0]]])
     pos,uv,alb,thin = [np.ascontiguousarray(np.concatenate(a),dtype=d) for a,d in ((pos,'f4'),(uv,'f4'),(alb,'f4'),(thin,'u1'))]

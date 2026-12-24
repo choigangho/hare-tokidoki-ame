@@ -41,10 +41,7 @@ float band(float x,float a,float b,float w) {
 }
 
 // 구운 방의 모습. 방 상자에 닿는 자리로 방향을 고쳐 가까운 벽과 창이 제자리에 비친다. 멀리 비칠수록, 거칠수록 흐린 밉을 쓴다.
-vec3 echo(vec3 p,vec3 ray,float soft) {
-	int i = p.z>boxes[1].y ? 1 : 0;
-	vec3 lo = vec3(boxes[i].x,0.,boxes[i].y);
-	vec3 hi = vec3(boxes[i].z,probe[i].w,boxes[i].w);
+vec3 echo(int i,vec3 lo,vec3 hi,vec3 p,vec3 ray,float soft) {
 	vec3 way = mix(vec3(1e-4),ray,step(vec3(1e-4),abs(ray)));
 	vec3 far = (mix(lo,hi,step(vec3(0.),way))-p)/way;
 	float reach = max(min(far.x,min(far.y,far.z)),.0);
@@ -63,9 +60,11 @@ vec3 echo(vec3 p,vec3 ray,float soft) {
 vec3 lamplight(vec3 p,vec3 ray,float soft) {
 	int i = p.z>boxes[1].y ? 1 : 0;
 	vec3 seen = i==1 ? safe*.05 : day*.03+tube*lit.x*.09*smoothstep(-.6,.5,ray.y);
+	vec3 lo = vec3(boxes[i].x,0.,boxes[i].y);
+	vec3 hi = vec3(boxes[i].z,probe[i].w,boxes[i].w);
 	if(i==1) {
 		if(nook.w<.5) return seen;
-		if(probed) seen = echo(p,ray,soft);
+		if(probed) seen = echo(1,lo,hi,p,ray,soft);
 		else
 		// 뒷방: 밝은 벽 띠와 매단 등 하나
 		seen += safe*.17*smoothstep(-.9,-.1,ray.y)*(1.-smoothstep(.30,.80,ray.y));
@@ -76,7 +75,7 @@ vec3 lamplight(vec3 p,vec3 ray,float soft) {
 		return seen;
 	}
 	if(probed)
-		seen = echo(p,ray,soft);
+		seen = echo(0,lo,hi,p,ray,soft);
 	else if(ray.z<-.001 && p.z>.02) {
 		vec3 hit = p-ray*p.z/ray.z;
 		float s = .02+soft*min(length(hit-p),4.)*.55;
@@ -156,7 +155,8 @@ vec3 mirror(vec3 p,vec3 ray,float soft) {
 	vec3 room = day*.09+tube*lamps(p).x*.10;
 	if(prep)
 		room = tube*lit.z*.10+safe*.02;
-	vec3 seen = room;
+	// 지학실은 미리 찍어 둔 방을 비춘다. 창밖과 형광등은 아래에서 또렷하게 더한다
+	vec3 seen = probed && !hall && !prep ? echo(0,lo,hi,p,ray,soft) : room;
 	float glass = 0.;
 	if(!hall && !prep && ray.z<0.) {
 		vec3 k = p+ray*far.z;
