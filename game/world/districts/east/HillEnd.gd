@@ -317,30 +317,121 @@ func half_slope() -> void:
 	var tip: Vector3 = hand[-1]
 	hand.append_array([tip+Vector3(.30,-.13,-.04),tip+Vector3(.38,-.22,-.05),tip+Vector3(.36,-.32,-.05),tip+Vector3(.24,-.36,-.03)])
 	gear.pipe(hand,.026,"24272a",false)
-	# 계단 남쪽의 낮은 막돌담. 뒤로 비치던 땅속도 함께 막는다.
-	var skin := gen("p_stone_rubble",1.7,true,"b9ab92")
-	skin.normal_scale = 1.5
-	var line := [Vector2(341.9,177.38),Vector2(343.4,177.56),Vector2(344.8,177.78),Vector2(345.62,177.90)]
-	var high := [14.72,14.68,14.60,14.48]
-	strip_sheet(line,[13.9,13.2,12.6,12.2],high,1.,.08,skin,"HillLowWall")
-	for i in line.size()-1:
-		var u: Vector2 = line[i]
-		var v: Vector2 = line[i+1]
+	ivy_walls()
+	lane_floor_end()
+
+# 계단 남쪽의 두 단 담(N101·N094). 낮은 아랫담 위로 시멘트 턱이 비스듬히 오르고, 둥근 갓을 얹은 두꺼운 윗담이 뒤에 선다.
+const LOW_WALL := [Vector2(341.9,177.38),Vector2(343.4,177.56),Vector2(344.8,177.78),Vector2(345.62,177.90)]
+const LOW_WALL_TOP := [14.52,14.42,14.24,14.10]
+const UP_WALL := [Vector2(341.35,176.46),Vector2(342.2,176.62),Vector2(343.6,176.84),Vector2(344.9,177.08),Vector2(345.58,177.22)]
+const UP_WALL_FOOT := [14.80,14.78,14.68,14.54,14.44]
+const UP_WALL_TOP := [15.36,15.36,15.30,15.22,15.16]
+func ivy_walls() -> void:
+	for i in LOW_WALL.size()-1:
+		var u: Vector2 = LOW_WALL[i]
+		var v: Vector2 = LOW_WALL[i+1]
 		var back := Vector2((v-u).y,-(v-u).x).normalized()*.42
-		prism([u,u+back,v+back,v],11.6,minf(high[i],high[i+1])-.03,"s#7a705d")
+		prism([u,u+back,v+back,v],11.6,minf(LOW_WALL_TOP[i],LOW_WALL_TOP[i+1])-.05,"s#7a705d")
 		if i>0:
 			prism([v-back*.7,u-back*.7,u,v],11.6,[13.6,13.05,12.8][i],"s#6b665a")
-		span(Vector3(u.x+back.x*.5,high[i],-u.y-back.y*.5),Vector3(v.x+back.x*.5,high[i+1],-v.y-back.y*.5),.46,.09,"s#8d8470")
-	# 담 위로 늘어진 담쟁이
-	for i in 760:
-		var t := pow(dice.randf(),.8)
-		var x := lerpf(342.0,345.5,t)
-		var y := lerpf(14.76,14.52,t)
-		var edge := -lerpf(177.40,177.89,t)
-		var fall := dice.randf()*dice.randf()*.62
-		var root := Vector3(x,y-fall+.06*sin(x*9.),edge-.10-dice.randf()*.05) if i%3 else Vector3(x,y+dice.randf()*.12,edge+dice.randf()*.42)
-		card(root,Vector3(.045,.055,.006),["4f6d33","6b7f3b","8a6a35","5b7a3a"][dice.randi()%4],Basis.from_euler(Vector3(dice.randf_range(-.9,.4),dice.randf_range(-.7,.7)+PI,dice.randf()*TAU)))
+	var low := CarvedWall.new(LOW_WALL,[13.9,13.2,12.6,12.2],LOW_WALL_TOP,1.,.08,941,.16)
+	var high := CarvedWall.new(UP_WALL,UP_WALL_FOOT.map(func(y: float) -> float: return y-.15),UP_WALL_TOP,1.,.03,942,.12)
+	for face: CarvedWall in [low,high]:
+		face.tones = ["8c826c","807662","989078","766d5a","918876","857a62","7d776a"]
+		face.roundness = .35
+		face.mortar = .8
+		face.mud = Color(.44,.41,.33)
+		face.drip = .35
+		face.fill(.46 if face==low else .52,[],.012,.016)
+		face.backing()
+		face_up(face,"HillLowWall" if face==low else "HillIvyWall")
+		scan_over(get_child(-1),"step_granite",1.3,1.2)
+	# 턱. 아랫담 앞선에서 윗담 밑까지 고르지 않게 발라 올린 시멘트
+	const LONG := 48
+	const DEEP := 10
+	var front := func(s: float) -> Vector3: return along_wall(LOW_WALL,LOW_WALL_TOP,s)
+	var behind := func(s: float) -> Vector3: return along_wall(UP_WALL,UP_WALL_FOOT,s)
+	var spot := func(i: int,k: int) -> Vector3:
+		var p := (front.call(float(i)/LONG) as Vector3).lerp(behind.call(float(i)/LONG),k/float(DEEP)*1.08-.03)
+		return p+Vector3.UP*(.035*stain.get_noise_2d(p.x*9.,p.z*9.)+.02*sin(PI*k/DEEP)+.012)
+	var tone := func(i: int,k: int) -> Color:
+		var v := .50+.16*stain.get_noise_2d(i*2.6,k*5.)-.12*smoothstep(.75,1.,k/float(DEEP))
+		return Color(v,v*.99,v*.95)
+	var cells := []
+	for i in LONG:
+		for k in DEEP:
+			var ring := [Vector2i(i,k),Vector2i(i+1,k),Vector2i(i+1,k+1),Vector2i(i,k+1)]
+			var pts := ring.map(func(q: Vector2i) -> Vector3: return spot.call(q.x,q.y))
+			cells.append([pts,pts.map(func(p: Vector3) -> Vector2: return Vector2(p.x,p.z)),ring.map(func(q: Vector2i) -> Color: return tone.call(q.x,q.y))])
+	sheet(cells,old_floor(1.2),"HillIvyLedge")
+	# 턱의 앞 단면과 윗담의 두 끝
+	span(Vector3(341.62,14.25,-176.92),Vector3(341.9,14.02,-177.36),.10,.95,"s#7d7564")
+	span(Vector3(345.60,13.93,-177.24),Vector3(345.60,13.56,-177.86),.06,.98,"s#7d7564")
+	# 윗담의 몸과 둥근 갓
+	const THICK := .36
+	cells = []
+	const STEP := 64
+	const ROUND := 9
+	var ring_at := func(i: int,k: int) -> Vector3:
+		var s := float(i)/STEP
+		var p := along_wall(UP_WALL,UP_WALL_TOP,s)
+		var u := along_wall(UP_WALL,UP_WALL_TOP,minf(s+.02,1.))-along_wall(UP_WALL,UP_WALL_TOP,maxf(s-.02,0.))
+		var n := Vector3(-u.z,0,u.x).normalized()
+		var a := PI*k/ROUND
+		var rough := .014*stain.get_noise_2d(p.x*14.,k*7.)
+		return p+n*(THICK*.5-cos(a)*(THICK*.5+.035+rough))+Vector3.UP*(sin(a)*(.115+rough)-.03)
+	var cap_tone := func(i: int,k: int) -> Color:
+		var v := .47+.17*stain.get_noise_2d(i*3.1,k*4.)
+		return Color(v,v*.98,v*.93)
+	for i in STEP:
+		for k in ROUND:
+			var ring := [Vector2i(i,k),Vector2i(i+1,k),Vector2i(i+1,k+1),Vector2i(i,k+1)]
+			var pts := ring.map(func(q: Vector2i) -> Vector3: return ring_at.call(q.x,q.y))
+			cells.append([pts,ring.map(func(q: Vector2i) -> Vector2: return Vector2(q.x*.066,q.y*.07)),ring.map(func(q: Vector2i) -> Color: return cap_tone.call(q.x,q.y))])
+	sheet(cells,old_floor(1.),"HillIvyCap")
+	for i in UP_WALL.size()-1:
+		var u: Vector2 = UP_WALL[i]
+		var v: Vector2 = UP_WALL[i+1]
+		var back := Vector2((v-u).y,-(v-u).x).normalized()
+		prism([u+back*.03,u+back*THICK,v+back*THICK,v+back*.03],12.2,minf(UP_WALL_TOP[i],UP_WALL_TOP[i+1])-.01,"s#80755c")
+	# 턱 위를 기는 담쟁이와 떨어진 잎
+	for i in 520:
+		var s := dice.randf()
+		var t := pow(dice.randf(),.6)
+		var p := (front.call(s) as Vector3).lerp(behind.call(s),t)+Vector3.UP*dice.randf_range(.03,.06)
+		card(p,Vector3(.042,.05,.005),["4f6d33","6b7f3b","8a6a35","5b7a3a","7a4a2c"][dice.randi()%5],Basis.from_euler(Vector3(PI*.5+dice.randf_range(-.4,.4),dice.randf()*TAU,0)))
 	finish_cards("HillIvy_",60.)
+
+func along_wall(line: Array,tops: Array,s: float) -> Vector3:
+	var f := clampf(s,0.,1.)*(line.size()-1)
+	var i := mini(floori(f),line.size()-2)
+	var p := (line[i] as Vector2).lerp(line[i+1],f-i)
+	return Vector3(p.x,lerpf(tops[i],tops[i+1],f-i),-p.y)
+
+# 비탈 위 골목의 낡은 바닥(N101·N094). 걷는 바닥 위에 얇게 깐 겉이고 서쪽 끝은 이웃 바닥 빛으로 옅어진다.
+func lane_floor_end() -> void:
+	const CELL := .22
+	var region := PackedVector2Array([Vector2(337.6,175.75),Vector2(339.5,176.36),Vector2(341.94,177.06),Vector2(341.95,177.45),Vector2(342.86,177.75),Vector2(342.86,179.0),Vector2(342.43,181.0),Vector2(342.2,180.74),Vector2(340.52,180.06),Vector2(338.72,179.10),Vector2(337.6,178.5)])
+	var cells := []
+	for ix in 25:
+		for iy in 26:
+			var from := Vector2(337.6+ix*CELL,175.6+iy*CELL)
+			for part: PackedVector2Array in Geometry2D.intersect_polygons(region,PackedVector2Array([from,from+Vector2(CELL,0),from+Vector2(CELL,CELL),from+Vector2(0,CELL)])):
+				for k in range(1,part.size()-1):
+					var pts := []
+					var tint := []
+					for p: Vector2 in [part[0],part[k],part[k+1],part[k+1]]:
+						var y: float = level_of.call(Vector2(p.x,-p.y))
+						for side: Vector2 in [Vector2(.12,0),Vector2(-.12,0),Vector2(0,.12),Vector2(0,-.12)]:
+							var near: float = level_of.call(Vector2(p.x+side.x,-p.y-side.y))
+							if p.x>341.9 and is_finite(near) and near-y<.05:
+								y = maxf(y,near)
+						pts.append(Vector3(p.x,y+.018,-p.y))
+						var v := lerpf(.70,.44,smoothstep(337.7,339.6,p.x))+.10*stain.get_noise_2d(p.x*3.,p.y*3.)+.07*stain.get_noise_2d(p.x*16.,p.y*16.)
+						tint.append(Color(v*.93,v*.96,v))
+					if pts.all(func(q: Vector3) -> bool: return is_finite(q.y)):
+						cells.append([pts,pts.map(func(q: Vector3) -> Vector2: return Vector2(q.x,q.z)),tint])
+	sheet(cells,old_floor(1.2),"HillLaneFloor")
 
 # 오래 닳아 모서리가 뭉개지고 길이로 골이 팬 허연 장대석
 func worn_beam(from: Vector3,to: Vector3,wide: float,tall: float) -> void:
