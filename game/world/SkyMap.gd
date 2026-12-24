@@ -9,6 +9,9 @@ const DIRECTIONS := 24
 const PIXELS := 2048
 const SPAN := 760.
 var image: Image
+# 따로 만든 세계에 세운 본. 찍는 도중에 모습이 꺼져도 남기지 않고 치운다.
+var twins: Array[RID] = []
+var leaves: Array[RID] = []
 
 ## 다 모으면 입체 그림을, 그릴 수 없는 환경이면 null 을 돌려준다. airy 는 빛이 새는 잎이라 셋 중 한 방향에서만 막는다.
 func take(town: Node,airy: Array[GeometryInstance3D]) -> ImageTexture3D:
@@ -35,9 +38,7 @@ func take(town: Node,airy: Array[GeometryInstance3D]) -> ImageTexture3D:
 	var paint := ShaderMaterial.new()
 	paint.shader = preload("res://shaders/SkyDepth.gdshader")
 	paint.set_shader_parameter("middle",middle)
-	var twins: Array[RID] = []
-	var leaves: Array[RID] = []
-	stand(town,airy,eye_view.world_3d.scenario,paint,twins,leaves)
+	stand(town,airy,eye_view.world_3d.scenario,paint)
 
 	var sum_view := SubViewport.new()
 	sum_view.size = Vector2i(WIDTH*TILES,WIDTH*TILES)
@@ -81,8 +82,7 @@ func take(town: Node,airy: Array[GeometryInstance3D]) -> ImageTexture3D:
 		await RenderingServer.frame_post_draw
 		sum_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 		await RenderingServer.frame_post_draw
-	for twin in twins+leaves:
-		RenderingServer.free_rid(twin)
+	put_away()
 	var mend_view := SubViewport.new()
 	mend_view.size = sum_view.size
 	mend_view.disable_3d = true
@@ -111,7 +111,7 @@ func take(town: Node,airy: Array[GeometryInstance3D]) -> ImageTexture3D:
 	return out
 
 # 마을의 모양만 따로 만든 세계에 세운다. 유리와 그림자용 판은 빛을 막지 않는다.
-func stand(town: Node,airy: Array[GeometryInstance3D],world: RID,paint: ShaderMaterial,twins: Array[RID],leaves: Array[RID]) -> void:
+func stand(town: Node,airy: Array[GeometryInstance3D],world: RID,paint: ShaderMaterial) -> void:
 	var thin := {}
 	for node in airy:
 		thin[node] = true
@@ -129,6 +129,15 @@ func stand(town: Node,airy: Array[GeometryInstance3D],world: RID,paint: ShaderMa
 		RenderingServer.instance_geometry_set_material_override(twin,paint.get_rid())
 		RenderingServer.instance_geometry_set_cast_shadows_setting(twin,RenderingServer.SHADOW_CASTING_SETTING_OFF)
 		(leaves if thin.has(node) else twins).append(twin)
+
+func put_away() -> void:
+	for twin in twins+leaves:
+		RenderingServer.free_rid(twin)
+	twins.clear()
+	leaves.clear()
+
+func _exit_tree() -> void:
+	put_away()
 
 func clear(node: GeometryInstance3D) -> bool:
 	var paint := node.material_override
