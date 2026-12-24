@@ -8,7 +8,8 @@ const RIB_NEAR := 4.6
 const RIB_TOP := 4.4
 const SKINS := {
 	"rib": [0,1.], "ribfar": [7,1.], "ribup": [7,1.],
-	"tin": [0,1.], "bare": [0,0.], "steel": [0,.45], "wood": [1,0.], "plain": [4,0.], "tile": [8,0.], "amber": [5,0.], "cloth": [6,0.],
+	"tin": [0,1.], "bare": [0,0.], "steel": [0,.45], "wood": [1,0.], "plain": [4,0.], "tile": [8,0.], "amber": [5,0.], "cloth": [6,0.], "lap": [9,0.],
+	"spray": [10,0.,"p_mortar_spray",.85],
 	"border": [2,0.,"p_tw_border_beige",1.2], "mortar": [3,0.,"p_mortar_spray",1.7], "old": [3,0.,"p_mortar_old",2.2]}
 const RIB_PITCH := .118
 const GLASS := Color(.10,.12,.12,.20)
@@ -322,7 +323,7 @@ func wavy(area: Array,z: float,tint: String,pitch := .032,deep := .0045,skin := 
 				[ns[0],ns[1],ns[1],ns[0]],[Vector2(x[0],ys[j]),Vector2(x[1],ys[j]),Vector2(x[1],ys[j+1]),Vector2(x[0],ys[j+1])],shown)
 
 # 내린 셔터. 살 한 줄마다 둥글게 부풀고, 손과 짐에 부딪혀 조금씩 우그러졌다.
-func roller(x: float,w: float,low: float,high: float,z: float,tint: String,rail := "77756b",dent := .006,pitch := .074) -> void:
+func roller(x: float,w: float,low: float,high: float,z: float,tint: String,rail := "77756b",dent := .006,pitch := .074,groove := .35) -> void:
 	var paint := Color(tint)
 	var count := ceili((high-low)/pitch)
 	var cols := maxi(4,ceili(w/.24))
@@ -345,7 +346,7 @@ func roller(x: float,w: float,low: float,high: float,z: float,tint: String,rail 
 				var xb := x+w*(j+1)/cols
 				quad("tin",[Vector3(xa,ya,z+shape[m][1]+push.call(xa,ya)),Vector3(xb,ya,z+shape[m][1]+push.call(xb,ya)),
 					Vector3(xb,yb,z+shape[m+1][1]+push.call(xb,yb)),Vector3(xa,yb,z+shape[m+1][1]+push.call(xa,yb))],[slope,slope,slope,slope],
-					[Vector2(xa,ya),Vector2(xb,ya),Vector2(xb,yb),Vector2(xa,yb)],shown.darkened(.35) if m==0 else shown)
+					[Vector2(xa,ya),Vector2(xb,ya),Vector2(xb,yb),Vector2(xa,yb)],shown.darkened(groove) if m==0 else (shown.darkened(groove-.35) if m==3 else shown))
 	for side: float in [0.,1.]:
 		var out := -1. if side==0. else 1.
 		# ㄷ자 홈틀
@@ -502,8 +503,12 @@ func board_sign(x: float,y: float,z: float,w: float,h: float,d: float,tint: Stri
 
 # --- 묶기 --------------------------------------------------------------
 
+# 재질 이름의 뜻. 구역마다 제 벽 재질을 더하려면 이 함수를 덮어쓴다.
+func recipe(skin: String) -> Array:
+	return SKINS[skin]
+
 func skin_material(skin: String) -> ShaderMaterial:
-	var item: Array = SKINS[skin]
+	var item: Array = recipe(skin)
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/ShopSkin.gdshader")
 	mat.set_shader_parameter("kind",item[0])
@@ -521,7 +526,7 @@ func done(label: String,far := 140.) -> void:
 	for skin: String in tools:
 		var tool: SurfaceTool = tools[skin]
 		tool.index()
-		if SKINS[skin][0] in [2,3,5]:
+		if recipe(skin)[0] in [2,3,5,9,10]:
 			tool.generate_tangents()
 		if not skins.has(skin):
 			skins[skin] = skin_material(skin)

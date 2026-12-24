@@ -1,7 +1,7 @@
 shader_type spatial;
 // 가까이서 보는 상점가 앞면. 모양은 ShopKit.gd 가 만들고 여기서는 재질과 때를 입힌다.
 // UV 는 미터(나무는 U 가 결 방향), UV2 는 벽 좌표(가로, 바닥에서 높이), CUSTOM0 은 칠 색과 난수, COLOR.a 는 때가 앉는 정도.
-// 0 칠한 쇠, 1 나무, 2 타일, 3 모르타르, 4 플라스틱·종이, 5 무늬 유리, 6 천, 7 멀리서 보는 골판, 8 윤나는 타일
+// 0 칠한 쇠, 1 나무, 2 타일, 3 모르타르, 4 플라스틱·종이, 5 무늬 유리, 6 천, 7 멀리서 보는 골판, 8 윤나는 타일, 9 나뭇결을 누른 외장 판, 10 오돌토돌한 뿜칠벽
 uniform int kind;
 uniform float rust = 0.;
 uniform sampler2D grain : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -9,11 +9,15 @@ uniform sampler2D timber : source_color, repeat_enable, filter_linear_mipmap_ani
 uniform sampler2D skin : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D relief : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform float size = 1.;
+// 1이면 물자국을 굵고 부드러운 줄기로 흘린다. 눕힌 면에는 줄기를 그리지 않는다.
+uniform float soft = 0.;
+varying float upright;
 varying flat float seed;
 varying vec3 paint;
 
 void vertex() {
 	seed = CUSTOM0.a;
+	upright = 1.-smoothstep(.5,.8,abs((MODEL_NORMAL_MATRIX*NORMAL).y));
 	paint = OUTPUT_IS_SRGB ? pow(CUSTOM0.rgb,vec3(1./2.2)) : CUSTOM0.rgb;
 }
 
@@ -22,12 +26,29 @@ vec3 pattern(sampler2D map,vec2 q) {
 	return texture(map,q).rgb/max(textureLod(map,vec2(.5),12.).rgb,vec3(.02));
 }
 
+// 부드럽게 번지는 얼룩. 0~1
+float hashed(vec2 c) { return fract(sin(dot(c,vec2(127.1,311.7)))*43758.5453); }
+float blot(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f*f*(3.-2.*f);
+	return mix(mix(hashed(i),hashed(i+vec2(1.,0.)),f.x),mix(hashed(i+vec2(0.,1.)),hashed(i+1.),f.x),f.y);
+}
+
+// 가늘게 갈라지지 않도록 흐린 단계의 그림에서 읽는다.
+float runnel(vec2 q) {
+	float fade = max(4.4,log2(max(length(dFdx(q)),length(dFdy(q)))*1024.+1.));
+	return textureLod(grain,q,fade).g/max(textureLod(grain,vec2(.5),12.).g,.02);
+}
+
 void fragment() {
 	vec3 col = paint;
 	vec2 q = UV;
 	float soil = COLOR.a;
-	float fine = pattern(grain,UV2*1.9+seed).g;
-	float broad = pattern(grain,UV2.yx*.23+.37).g;
+	// 눕힌 면은 높이가 하나라 벽 좌표로 읽으면 줄무늬가 된다.
+	vec2 spread = soft>0. ? mix(UV,UV2,upright) : UV2;
+	float fine = pattern(grain,spread*1.9+seed).g;
+	float broad = pattern(grain,spread.yx*.23+.37).g;
 	// 벽을 타고 내린 물자국. 위아래로 길게 늘인다.
 	float streak = pattern(grain,vec2(UV2.x*2.6,UV2.y*.11)+seed).g;
 	float thin = pattern(grain,vec2(UV2.x*9.,UV2.y*.37)+.21).g;
@@ -59,7 +80,7 @@ void fragment() {
 		NORMAL_MAP_DEPTH = 1.2;
 		rough = .52;
 	} else if (kind==3) {
-		col *= mix(vec3(1.),pattern(skin,q/size),1.25)*mix(1.,fine,.30)*mix(1.,broad,.85);
+		col *= mix(vec3(1.),pattern(skin,q/size),mix(1.25,.72,soft))*mix(1.,fine,.30)*mix(1.,broad,.85);
 		NORMAL_MAP = texture(relief,q/size).rgb;
 		NORMAL_MAP_DEPTH = 1.1;
 		rough = .93;
@@ -72,6 +93,32 @@ void fragment() {
 		col *= mix(1.,broad,.16)*mix(1.,fine,.05);
 		rough = .34;
 		shine = .5;
+	} else if (kind==9) {
+		// 눌러 찍은 나뭇결. 빛을 받는 쪽만 밝아져 가까이서 골이 읽힌다.
+		vec2 g = vec2(q.x*1.9+seed*3.1,q.y*9.);
+		float deep = pattern(timber,g).g*.6+pattern(timber,g*vec2(2.3,1.9)+.37).g*.4;
+		float side = pattern(timber,g+vec2(.0,.030)).g*.6+pattern(timber,g*vec2(2.3,1.9)+vec2(.37,.427)).g*.4;
+		float show = clamp(1.5-fwidth(q.y)*220.,0.,1.);
+		NORMAL_MAP = vec3(.5,.5+clamp((deep-side)*.9,-.30,.30)*show,1.);
+		NORMAL_MAP_DEPTH = 1.;
+		col *= mix(1.,deep,.30*show)*mix(1.,broad,.75)*mix(1.,streak,.30)*mix(1.,thin,.12);
+		rough = .62;
+		shine = .4;
+	} else if (kind==10) {
+		// 콩알만 한 알갱이가 돋은 뿜칠. 빗물이 스민 자리가 세로로 어둡게 번진다.
+		float show = clamp(1.5-fwidth(q.y)*90.,0.,1.);
+		vec3 grit = pattern(skin,q/size)*pattern(skin,q.yx/(size*.43)+.31);
+		col *= mix(vec3(1.),grit,.60*show);
+		vec2 w = UV2+vec2(.06*sin(UV2.y*2.1),0.);
+		float damp = blot(w*vec2(2.4,.55))*.5+blot(w*vec2(6.5,1.1)+9.)*.3+blot(w*vec2(1.1,1.4)+3.)*.4;
+		float run = blot(w*vec2(17.,.8)+5.)*blot(w*vec2(3.1,.5)+11.);
+		col *= mix(1.08,.70,smoothstep(.42,.95,damp+.12*(blot(q*34.)-.5)))*(1.-.30*smoothstep(.30,.75,run));
+		col *= mix(1.,.80+.40*blot(q*95.),show)*(.94+.12*blot(q*21.));
+		col = mix(col,col*vec3(1.03,1.0,.94),smoothstep(.5,.9,blot(w*vec2(1.7,.8)+21.))*.7);
+		NORMAL_MAP = mix(vec3(.5,.5,1.),texture(relief,q/size).rgb,show);
+		NORMAL_MAP_DEPTH = 2.2;
+		rough = .95;
+		shine = .25;
 	} else if (kind==5) {
 		vec2 c = q/.021;
 		vec2 w = vec2(sin(c.x*2.1+sin(c.y*1.3)*1.7),sin(c.y*2.3+sin(c.x*1.1)*1.9));
@@ -87,6 +134,12 @@ void fragment() {
 	}
 	// 턱 아래와 바닥 가까이의 물때. 줄무늬로 갈라져 내린다.
 	float mark = clamp(soil*1.35-.42+(streak-1.)*1.5+(thin-1.)*.8,0.,1.);
+	if (soft>0.) {
+		float thick = runnel(vec2(UV2.x*1.9,UV2.y*.07)+seed);
+		float slim = runnel(vec2(UV2.x*5.3,UV2.y*.16)+.43);
+		float cloudy = runnel(UV2*.31+.7);
+		mark = clamp(soil*1.15-.34+((thick-1.)*2.6+(slim-1.)*1.7)*upright+(cloudy-1.)*1.8,0.,1.)*mix(.55,1.,upright);
+	}
 	col *= 1.-.52*smoothstep(0.,.75,mark);
 	if (rust>0.) {
 		float hot = clamp((soil-.52)*2.2+(thin-1.)*1.5+(fine-1.)*1.0,0.,1.)*rust;

@@ -727,6 +727,7 @@ import street_foot  # noqa: E402,F401  육교 계단 발치
 import street_row  # noqa: E402,F401  상점가 동쪽
 import street_ground  # noqa: E402,F401  길바닥
 import street_lane  # noqa: E402,F401  비탈 골목의 전봇대·쪽문·발
+import street_ridge  # noqa: E402,F401  고갯마루 비탈길
 import street_shop  # noqa: E402,F401  가게 앞과 골목 구석
 import street_shrine  # noqa: E402,F401  신사
 import street_signs  # noqa: E402,F401  거울·표지·자판기·우체통
@@ -734,6 +735,10 @@ import street_school  # noqa: E402,F401  학교 큰 계단 발치
 import street_tile  # noqa: E402,F401  학교 밑 타일 길
 import street_back  # noqa: E402,F401  타일 길 옆 골목
 import street_pass  # noqa: E402,F401  학교 뒤 타일 계단
+import street_garden  # noqa: E402,F401  학교 쪽 네 구간을 다시 다듬으며 더한 것
+import street_east  # noqa: E402,F401  본통 동쪽 절반
+import street_avenue  # noqa: E402,F401  참배길 건널목 앞 큰길
+import street_cars  # noqa: E402,F401  세워 둔 차
 
 
 def main():

@@ -164,7 +164,7 @@ void fragment() {
 	wedge.material_override = cement
 	add_child(wedge)
 
-# 건널목 동쪽. 갈색 강관 울타리, 회색 기기함 둘, 건널목 옆 신호기
+# 건널목 동쪽의 갈색 강관 울타리
 func east_side() -> void:
 	var line := PackedVector3Array()
 	var t := EAST.x+.9
@@ -181,78 +181,8 @@ func east_side() -> void:
 	for i in line.size()-1:
 		for k in 6:
 			feet.append(line[i].lerp(line[i+1],k/6.))
-	var turn := Basis(Vector3(AXIS.x,0,-AXIS.y),Vector3.UP,Vector3(AXIS.y,0,AXIS.x))
-	for at: float in [23.3,34.6]:
-		var foot := spot(at,reach(fence,at)+.78,.30)
-		if at>30.:
-			# 동쪽 것은 사람 키만 한 흰 상자다(N173·N181).
-			piece(foot+Vector3.UP*.10,Vector3(1.35,.36,.80),"8a857a",turn)
-			piece(foot+Vector3.UP*1.16,Vector3(1.18,1.80,.62),"d3d6d2",turn)
-			piece(foot+Vector3.UP*2.08,Vector3(1.26,.06,.70),"b9bdb9",turn)
-			piece(foot+Vector3.UP*1.16+turn.z*.315,Vector3(.02,1.66,.012),"8f9490",turn)
-			for x: float in [-.52,.52]:
-				piece(foot+Vector3.UP*1.3+turn*Vector3(x,0,.32),Vector3(.04,.16,.03),"5a5e5c",turn)
-			continue
-		piece(foot+Vector3.UP*.10,Vector3(.92,.30,.62),"8a857a",turn)
-		piece(foot+Vector3.UP*.80,Vector3(.78,1.12,.48),"b9bdb9",turn)
-		piece(foot+Vector3.UP*1.385,Vector3(.86,.05,.56),"a5a9a5",turn)
-		piece(foot+Vector3.UP*.82+turn.z*.246,Vector3(.70,1.0,.012),"c6cac5",turn)
-		piece(foot+Vector3.UP*.86+turn*Vector3(.27,0,.258),Vector3(.03,.14,.02),"5a5e5c",turn)
-	# 네 등짜리 철도 신호기와 뒤의 콘크리트 전봇대. 동쪽을 보고 위에서 둘째 붉은 등만 켜져 있다(N182).
-	var mast := spot(21.0,reach(fence,21.)+.62,.2)
-	piece(mast+Vector3.UP*2.5,Vector3(.10,5.0,.10),"7d817d")
-	piece(mast+Vector3.UP*4.72+turn.x*.10,Vector3(.10,1.42,.36),"1d2021",turn)
-	piece(mast+Vector3.UP*5.52+turn.x*.10,Vector3(.05,.22,.26),"83888a",turn)
-	var eyes := {}
-	var along := atan2(-AXIS.y,-AXIS.x)
-	for k in 4:
-		var eye := mast+Vector3.UP*(5.22-k*.335)+turn.x*.16
-		var round := Basis(Vector3.UP,PI-along)*Basis(Vector3.BACK,PI*.5)
-		for ring: Array in [[.155,.05,0.,"26292a"],[.115,.03,.02,"c8281f" if k==1 else "2b2c2a"]]:
-			if not eyes.has(ring[3]):
-				eyes[ring[3]] = []
-			eyes[ring[3]].append(Transform3D(round*Basis.from_scale(Vector3(ring[0],ring[1],ring[0])),eye+turn.x*ring[2]))
-		# 등 위쪽 반을 덮는 둥근 챙
-		for h in 7:
-			var a := PI*(h+.5)/7.
-			piece(eye+turn.x*.14+turn.z*cos(a)*.15+Vector3.UP*sin(a)*.15,Vector3(.24,.012,.072),"1d1f20",turn*Basis(Vector3.RIGHT,PI*.5-a))
-	finish_tubes(eyes,18)
-	for k in 12:
-		piece(mast-turn.x*.16+Vector3.UP*(.6+k*.36),Vector3(.28,.02,.02),"7d817d",turn)
-	barriers(turn)
-	warning_boards(turn)
-	var masts := {}
-	tube(masts,spot(20.2,reach(fence,20.2)+.75,4.0),.13,8.0,"8f8b80")
-	finish_tubes(masts,14)
-
-# 차단기 받침 둘. 여기서 오르내리는 차단봉과 붉은 경보등은 열차에 맞춰 Railway.gd가 움직인다.
-func barriers(turn: Basis) -> void:
-	for foot: Vector3 in gate_feet():
-		piece(foot+Vector3.UP*.45,Vector3(.42,.95,.40),"2f3130",turn)
-		for k in 4:
-			piece(foot+Vector3.UP*(.12+k*.22)+turn.z*.205,Vector3(.42,.11,.01),"d8a928",turn)
-		feet.append(foot)
-
-# 건널목 서쪽 울타리에 묶은 주황색 경고판과 뒷면이 보이는 흰 판(N186)
-func warning_boards(turn: Basis) -> void:
-	var gothic := HareFonts.of(HareFonts.GOTHIC)
-	var face := spot(14.55,reach(fence,14.55)-.07,.86)
-	piece(face,Vector3(.62,.74,.02),"b8691f",turn)
-	for y: float in [-.36,.36]:
-		piece(face+turn*Vector3(0,y,.012),Vector3(.62,.02,.006),"3a3026",turn)
-	for row: Array in [["危険",.17,.26],["線路内",-.06,.13],["立入禁止",-.22,.13]]:
-		var text := Label3D.new()
-		text.text = row[0]
-		text.font = gothic
-		text.font_size = 96
-		text.pixel_size = row[2]/96.
-		text.modulate = Color("2d241c")
-		text.outline_size = 0
-		text.shaded = true
-		text.double_sided = false
-		text.transform = Transform3D(turn,face+turn*Vector3(0,row[1],.014))
-		add_child(text)
-	piece(spot(13.3,reach(fence,13.3)-.06,.80),Vector3(.52,.50,.015),"c9ccc8",turn)
+	# 신호기, 제어함, 경고판과 차단기 상자는 AvenueGoods.gd가 놓는다.
+	feet.append_array(gate_feet())
 
 # 차단기 받침의 바닥. 서남쪽과 동북쪽 모서리다.
 static func gate_feet() -> Array[Vector3]:
@@ -331,6 +261,10 @@ func weeds(first: float,last: float,amount: int,key: int) -> void:
 		var kind := 0 if rng.randf()<.60 else (1 if rng.randf()<.40 else 2)
 		# 무더기 가운데가 높고 끝은 발목까지 낮아진다.
 		var size: float = rng.randf_range(.8,1.4)*[1.72,1.45,1.6][kind]*(.76+.30*clampf(patch+.6,0.,1.9))
+		# 기기함과 기둥 둘레는 사진처럼 풀을 베어 발목 높이만 남긴다.
+		for gear: Vector2 in [Vector2(20.6,.35),Vector2(21.75,.35),Vector2(23.4,.85),Vector2(37.4,1.05)]:
+			if absf(t-gear.x)<gear.y:
+				size *= .34
 		var p := spot(t,reach(fence,t)+out,.14)
 		(spots[kind] as Array).append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*size),p))
 	for kind in 3:
