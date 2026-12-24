@@ -203,7 +203,7 @@ void fragment() {
 		roughness = .78+.14*dust+.06*pits;
 		// N344~N359 와 큰 건널목 둘레(N312·N319). 사진처럼 골재가 드러난 옅은 회색이고, 결은 스캔에서 가져온다.
 		if (has_scan) {
-			float west = smoothstep(60.,74.,ground_pos.x)*(1.-smoothstep(150.,166.,ground_pos.x))*smoothstep(-64.,-58.,ground_pos.y)*(1.-smoothstep(-12.,-8.,ground_pos.y));
+			float west = smoothstep(60.,74.,ground_pos.x)*(1.-smoothstep(174.,188.,ground_pos.x))*smoothstep(-68.,-62.,ground_pos.y)*(1.-smoothstep(-12.,-8.,ground_pos.y));
 			float cross_road = 1.-smoothstep(24.,36.,distance(ground_pos,vec2(196.,-49.)));
 			float zone = max(west,cross_road);
 			if (zone>0.) {
