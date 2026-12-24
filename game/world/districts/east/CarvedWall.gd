@@ -20,6 +20,8 @@ var rise := .3
 var roundness := 1.
 ## 볕에 바랜 윗부분의 누런 빛. 0이면 없다.
 var sunned := 0.
+## 1이면 틈을 mud 빛깔의 모르타르로 거의 돌 앞면까지 메운다. 0이면 깊고 어두운 틈이다.
+var mortar := 0.
 ## 모서리에 물리는 큰 돌의 키와 긴 쪽, 짧은 쪽 폭
 var quoin := Vector3(.47,.86,.50)
 var facing: float
@@ -255,13 +257,13 @@ func stone(shape: PackedVector2Array,bulge: float) -> void:
 	if area<0.:
 		soft.reverse()
 	var tone := tone_of()
-	var dim := Color(tone.r*.42,tone.g*.40,tone.b*.36)
+	var dim := Color(tone.r*.42,tone.g*.40,tone.b*.36).lerp(mud,mortar)
 	var shift := Vector2(dice.randf(),dice.randf())*4.
 	var tilt := Vector2(dice.randf_range(-.07,.07),dice.randf_range(-.07,.07))*roundness
 	var high_of := bulge*dice.randf_range(.65,1.25)*clampf(sqrt(absf(area))/.36,.45,1.15)
 	# 고리마다 [안으로 들어간 거리, 솟은 정도, 색]
 	var rings := []
-	for ring: Array in [[0.,-.050,dim],[.004*roundness,high_of*.35,tone.lerp(dim,.22)],[.017*roundness,high_of*.82,tone],[.075,high_of,tone]]:
+	for ring: Array in [[0.,lerpf(-.050,-.012,mortar),dim],[.004*roundness,high_of*.35,tone.lerp(dim,.22)],[.017*roundness,high_of*.82,tone],[.075,high_of,tone]]:
 		var row := []
 		for q in soft:
 			var far := q.distance_to(mid)
@@ -288,7 +290,7 @@ func corner(r: Rect2,side: int,j: int,gap: float,bulge: float) -> void:
 	var tone := tone_of()
 	var shift := Vector2(dice.randf(),dice.randf())*4.
 	dice.state = dice_keep
-	var dim := Color(tone.r*.42,tone.g*.40,tone.b*.36)
+	var dim := Color(tone.r*.42,tone.g*.40,tone.b*.36).lerp(mud,mortar)
 	var us := [0.,.05,.25,.55,.80,.93,.985,1.]
 	var vs := [0.,.03,.11,.35,.65,.89,.97,1.]
 	var grid := []
@@ -326,7 +328,7 @@ func backing() -> void:
 					c.append(Vector2(q.x,lerpf(floor_at(q.x),top_at(q.x),q.y/6.)))
 				for q: Vector2 in [c[0],c[1],c[2],c[0],c[2],c[3]]:
 					var moss := smoothstep(-.05,.3,noise.get_noise_2d(q.x*3.,q.y*3.+9.))
-					put(q,-.045,mud.lerp(Color(.31,.36,.17),moss),Vector2.ZERO)
+					put(q,lerpf(-.045,-.008,mortar),mud.lerp(Color(.31,.36,.17),moss*(1.-.85*mortar)),Vector2.ZERO)
 
 func mesh() -> ArrayMesh:
 	tool.index()

@@ -115,8 +115,7 @@ func low_corner() -> void:
 	gear.put("pole_tube",turned(LOW_POLE,2.2))
 	feet.append(LOW_POLE)
 	var top := LOW_POLE+Vector3.UP*7.4
-	gear.wire(top,Vector3(228.6,38.6,-262.4),.5,.018)
-	bundle(top-Vector3.UP*.45,Vector3(228.6,38.2,-262.4),.6)
+	# 서쪽으로 가는 전선은 RidgeGoods 의 가로등 기둥에서 온다.
 	# 석축 옆 틈의 쪽문
 	gear.put("gate_slat",leaning(Vector3(242.6,34.2,-260.95),Vector3(243.75,34.2,-261.15),Vector3(243.15,34.2,-261.12)))
 	# 아랫집 마당 끝의 검은 살 난간
