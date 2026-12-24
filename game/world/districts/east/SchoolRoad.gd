@@ -34,8 +34,6 @@ func build_road(village: Node3D,height: Callable,home: Transform3D) -> void:
 	black_rail()
 	gutter(village)
 	road_cracks()
-	pines([[Vector3(230.55,14.05,-131.55),1.25],[Vector3(228.75,14.15,-131.75),.95]])
-	round_bush(Vector3(238.35,19.95,-156.75),.78)
 	finish_tubes(tubes,12)
 	close("SchoolRoadSmall_")
 	HareStepsMarks.build(self,home,CURB_FEET,CURB_TOPS,STONE_TOPS,height)
@@ -410,33 +408,3 @@ func slab(st: SurfaceTool,at: Array,lift: float,tone: Color,rng: RandomNumberGen
 			var j := (i+1)%4
 			face.call([rings[r][i],rings[r][j],rings[r+1][j],rings[r+1][i]],tone.darkened(.28-.18*r))
 	face.call(rings[2],tone)
-
-# 학교 옆길 낮은 단 위의 둥글게 깎은 나무(N129)
-func round_bush(at: Vector3,r: float) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 156
-	tube(tubes,at-Vector3.UP*r*1.15,.05,r*.9,"57483a")
-	var ball := SphereMesh.new()
-	ball.radius = r*.90
-	ball.height = r*1.72
-	ball.radial_segments = 20
-	ball.rings = 10
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("2f4a24")
-	mat.roughness = 1.
-	var node := MeshInstance3D.new()
-	node.name = "RoundBush"
-	node.mesh = ball
-	node.position = at
-	node.material_override = mat
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
-	needles(leaf_shade(150,.13),[Transform3D(Basis.from_scale(Vector3.ONE*r*.95),at)],"2f4a24",true)
-	# 상자 잎 대신 솔잎과 같은 가벼운 다발을 겉에 두른다.
-	var tufts := {"3f6230":[],"4b7038":[],"36562b":[],"6b8a48":[]}
-	for i in 900:
-		var out := Vector3(rng.randfn(),rng.randfn(),rng.randfn()).normalized()
-		var side := out.cross(Vector3(rng.randfn(),rng.randfn(),rng.randfn())).normalized()
-		tufts[tufts.keys()[i%4]].append(Transform3D(Basis(side,out,side.cross(out)).scaled_local(Vector3(1.9,1.,1.9)*rng.randf_range(.075,.11)),at+out*r*rng.randf_range(.84,.93)))
-	for tint: String in tufts:
-		needles(needle_tuft(),tufts[tint],tint,false)

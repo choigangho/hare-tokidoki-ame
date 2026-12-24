@@ -35,7 +35,7 @@ static func build(parent: Node3D,nodes: Array,gain:=1.) -> void:
 		section.append(Vector2(-.14,top-.25))
 		var ring := []
 		for q: Vector2 in section:
-			ring.append([Vector3(foot.x,q.y,foot.z)+out*q.x,Vector2(along,q.y),clampf((top-q.y)/maxf(top-seam,.1),0.,1.),q.y<seam+.11])
+			ring.append([Vector3(foot.x,q.y,foot.z)+out*q.x,Vector2(along,q.y+maxf(0.,FACE-.03-q.x)),clampf((top-q.y)/maxf(top-seam,.1),0.,1.),q.y<seam+.11])
 		profiles.append(ring)
 	for i in profiles.size()-1:
 		var a: Array = profiles[i]
