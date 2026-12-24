@@ -8,7 +8,7 @@ const BANK_TOP := [26.75,27.0,27.05,27.1,27.25,27.6]
 const PATH_MID := [Vector2(302.55,250.55),Vector2(301.95,251.9),Vector2(301.45,253.2),Vector2(301.0,254.5),Vector2(300.65,255.7),Vector2(300.42,256.66)]
 const END_LINE := [Vector2(346.6,258.25),Vector2(347.35,258.5),Vector2(347.95,259.3),Vector2(347.75,260.6),Vector2(347.35,262.2)]
 # 받아 둔 메가스캔(HareScans). 하나라도 없으면 이 구간은 그린 재질로 선다.
-const SCANS := ["concrete_wall","concrete_floor","mud_rocks","leaf_litter","forest_moss","fern_lady","fern_beech","elder","dead_shrub","curb_weeds","wild_grass"]
+const SCANS := ["concrete_wall","concrete_floor","mud_rocks","leaf_litter","forest_moss","fern_lady","fern_beech","elder","dead_shrub","curb_weeds","wild_grass","bilberry"]
 const LITTER := ["8a7347","a08a58","6d5a38","75713f"]
 
 var scanned := HareScans.ready(SCANS)
@@ -87,7 +87,8 @@ func cracked_path() -> void:
 		var way := Vector2.from_angle(dice.randf_range(-.5,.9))
 		for k in 5:
 			var next := m+way.rotated(dice.randf_range(-.6,.6))*.24
-			span(Vector3(m.x,path_y(m)+.063,-m.y),Vector3(next.x,path_y(next)+.063,-next.y),.012,.004,"2b2924")
+			if not scanned:
+				span(Vector3(m.x,path_y(m)+.063,-m.y),Vector3(next.x,path_y(next)+.063,-next.y),.012,.004,"2b2924")
 			m = next
 
 func bank_wall() -> void:
@@ -170,6 +171,9 @@ func scan_bank() -> void:
 			return [p,Vector2(run,-p.y),Color(soil,smoothstep(.80,1.,v*2.)*(.62+rough.get_noise_2d(run*55.,p.y*55.)*.6),damp*(.5+rough.get_noise_2d(run*40.,p.y*40.)))]
 		var d := v*2.-1.
 		return [p,Vector2(run,-p.y-d*2.7),Color(1.,.62+.33*smoothstep(0.,.12,d)+rough.get_noise_2d(p.x*30.,p.z*30.)*.5,.18+rough.get_noise_2d(p.x*22.+90.,p.z*22.)*.9)]
+	mat.set_shader_parameter("chip",1.)
+	mat.set_shader_parameter("stain",.8)
+	mat.set_shader_parameter("crack",.8)
 	HareScans.patch(self,"BackBankScan",175,84,at,mat)
 
 func scan_path() -> void:
@@ -186,6 +190,8 @@ func scan_path() -> void:
 		var rim := smoothstep(.20,0.,v)
 		var stir := rough.get_noise_2d(p.x*36.,p.y*36.)
 		return [Vector3(p.x,y,-p.y),Vector2(u*6.5,v*1.96),Color(foot*.75+stir*.45,foot*.55+stir*.5,rim*.62+foot*.25+stir*.4)]
+	mat.set_shader_parameter("stain",.35)
+	mat.set_shader_parameter("crack",1.)
 	HareScans.patch(self,"BackPathScan",110,34,at,mat)
 
 # 비탈의 고사리와 마른 떨기, 덤불 사이의 큰 잎, 벽 틈과 길가의 풀
@@ -195,7 +201,7 @@ func undergrowth() -> void:
 	var spot := func(u: float,v: float,size: float,tip: float) -> Transform3D:
 		var turn := Basis(Vector3.UP,luck.randf()*TAU).scaled(Vector3.ONE*size)
 		return Transform3D(Basis.from_euler(Vector3(luck.randf_range(-tip,tip),0,luck.randf_range(-tip,tip)))*turn,bank_at(u,v)-Vector3(0,.02,0))
-	for item: Array in [["fern_lady",12,.60,.80,.38,.60,"c4c79a"],["fern_beech",16,.57,.80,.45,.80,"c4c79a"],["dead_shrub",20,.54,.82,.5,.95,"d9c39a"],["wild_grass",34,.53,.80,.7,1.3,"d2cd9a"]]:
+	for item: Array in [["fern_lady",12,.60,.80,.38,.60,"c4c79a"],["fern_beech",16,.57,.80,.45,.80,"c4c79a"],["dead_shrub",34,.54,.95,.6,1.5,"d9c39a"],["wild_grass",34,.53,.80,.7,1.3,"d2cd9a"]]:
 		var spots: Array[Transform3D] = []
 		for i in item[1]:
 			spots.append(spot.call((i+luck.randf())/item[1],luck.randf_range(item[2],item[3]),luck.randf_range(item[4],item[5]),.22))
@@ -312,7 +318,10 @@ func thicket() -> void:
 		var p := (BANK_LINE[k] as Vector2).lerp(BANK_LINE[k+1],t).lerp((BANK_BACK[k] as Vector2).lerp(BANK_BACK[k+1],t),q[1])
 		var center := Vector3(p.x,q[2],-p.y)
 		var extent: Vector3 = q[3]
-		clumps.append(Transform3D(Basis.from_scale(extent*.60),center))
+		clumps.append(Transform3D(Basis.from_scale(extent*(.42 if scanned else .60)),center))
+		if scanned:
+			leafy(center,extent,(BANK_LINE[k] as Vector2).lerp(BANK_LINE[k+1],t).x+.05,q[4])
+			continue
 		for i in int(1500.*(extent.x*extent.y+extent.y*extent.z+extent.z*extent.x)/3.):
 			var out := Vector3(dice.randfn(),dice.randfn()+.25,dice.randfn()).normalized()
 			var rag := 1.+.13*sin(out.x*6.+center.z*3.)+.11*sin(out.z*8.+out.y*5.)
@@ -323,7 +332,7 @@ func thicket() -> void:
 			var face := out+Vector3(dice.randf_range(-.6,.6),dice.randf_range(-.2,.9),dice.randf_range(-.6,.6))
 			sprig(at,face,dice.randf()*TAU,dice.randf_range(.75,1.25),SPRIGS[q[4]][dice.randi()%4])
 	# 덤불 사이로 비스듬히 선 마른 대
-	for i in 46:
+	for i in 120 if scanned else 46:
 		var t := dice.randf()*4.9
 		var k := int(t)
 		var p := (BANK_LINE[k] as Vector2).lerp(BANK_LINE[k+1],t-k).lerp((BANK_BACK[k] as Vector2).lerp(BANK_BACK[k+1],t-k),dice.randf_range(.35,.8))
@@ -340,3 +349,24 @@ func thicket() -> void:
 	ball.material = core
 	sprig_batch(ball,clumps,"BackThicketCore",GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	finish_sprigs("BackThicket")
+	if scanned:
+		HareScans.scatter(self,"bilberry",bushes[0],70.,14.,"b3f7bc",[0,1,4,5],.03,2)
+		HareScans.scatter(self,"bilberry",bushes[1],70.,14.,"c6ff9c",[0,1,4,5],.03,1,2.)
+
+# 스캔한 떨기를 덤불 겉에 밖을 보게 둘러 심는다. 길 쪽으로는 옹벽 윗면을 넘지 않는다.
+var bushes: Array = [[] as Array[Transform3D],[] as Array[Transform3D]]
+func leafy(center: Vector3,extent: Vector3,edge: float,kind: int) -> void:
+	var count := int((extent.x*extent.y+extent.y*extent.z+extent.z*extent.x)*34.)
+	for i in count:
+		# 고르게 퍼지는 나선 자리
+		var y := 1.-1.55*(i+.5)/count
+		var turn := i*2.39996+center.z
+		var out := Vector3(cos(turn)*sqrt(1.-y*y),y,sin(turn)*sqrt(1.-y*y))
+		var at := center+out*extent*dice.randf_range(.58,.84)
+		var up := (out+Vector3(0,.45,0)).normalized()
+		at.x = maxf(at.x,edge+.12-minf(out.x*.25,0.))
+		if at.y<27.0:
+			continue
+		var side := up.cross(Vector3.FORWARD if absf(up.z)<.9 else Vector3.RIGHT).normalized()
+		var size := dice.randf_range(.75,1.15)*(.72 if kind==1 else 1.)
+		(bushes[kind] as Array[Transform3D]).append(Transform3D((Basis(side,up,side.cross(up))*Basis(Vector3.UP,dice.randf()*TAU)).scaled_local(Vector3.ONE*size),at))
