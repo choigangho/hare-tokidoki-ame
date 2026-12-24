@@ -122,6 +122,7 @@ func office() -> void:
 	garage_odds(w,DEEP,LIFT)
 	# 모퉁이 기둥에 붙은 굵은 빗물관
 	pipe([Vector3(w+.02,LIFT+.62,.08),Vector3(w+.02,.0,.08)],.060,"bdb8aa","steel",14)
+	HareWeatherSound.spout(self,wall*Vector3(w+.02,.1,.15))
 	solid("steel",w+.02,LIFT+.66,.07,.20,.16,.18,"b3ae9f",.010)
 	for y: float in [.5,1.7]:
 		solid("steel",w+.02,y,.05,.17,.03,.15,"8d897d",.003)

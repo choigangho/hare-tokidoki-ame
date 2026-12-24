@@ -31,6 +31,8 @@ TAKES = (
     ('tile','weather/650428_plastic-hq.mp3',1.,48.,'highpass=f=110,lowpass=f=2300,equalizer=f=700:t=q:w=1:g=4',.9,-25.,.6),
     # 잎에 듣는 비
     ('canopy','weather/536843_forest-hq.mp3',1.,52.,'highpass=f=260',.9,-26.,.5),
+    # 홈통을 타고 내려와 길에 쏟아지는 물
+    ('spout','weather/381418_spout-hq.mp3',2.,40.,'highpass=f=160,lowpass=f=7000',.8,-24.,.7),
     ('drops','weather/664162_drops-hq.mp3',.5,44.,'highpass=f=250',0.,-38.,0.12),
 )
 

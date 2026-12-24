@@ -30,6 +30,9 @@ const OPEN_AIR := 20500.
 # 나무마다 따로 들리는 거리(m)와 한꺼번에 우는 나무 수
 const TREE_FAR := 42.
 const TREES := 3
+# 홈통 끝의 물소리가 들리는 거리(m)와 한꺼번에 나는 수
+const SPOUT_FAR := 13.
+const SPOUTS := 3
 
 var town: Node3D
 ## 비 그림이 보일 때만 빗소리를 낸다(Air.gd).
@@ -38,6 +41,10 @@ var beds := {}
 var shares := {}
 var trees: Array[AudioStreamPlayer3D] = []
 var roots := PackedVector3Array()
+var drains: Array[AudioStreamPlayer3D] = []
+var feet := PackedVector3Array()
+## 홈통에 흐르는 물 0~1. 비보다 늦게 차고 늦게 마른다.
+var flow := 0.
 var asked := false
 var roofs: Image
 ## 지붕의 재질(Cover.gd). 없으면 모두 유리 지붕으로 친다.
@@ -65,15 +72,28 @@ func build(target: Node3D) -> void:
 		beds[file] = bed
 		shares[file] = 0.
 	for i in TREES:
-		var ear := AudioStreamPlayer3D.new()
-		ear.stream = beds.leaves.stream
-		ear.bus = bus
-		ear.unit_size = 7.
-		ear.max_distance = TREE_FAR
-		ear.max_db = -3.
-		ear.volume_db = SILENT
-		add_child(ear)
-		trees.append(ear)
+		trees.append(voice(beds.leaves.stream,7.,TREE_FAR))
+	var water := clip("spout")
+	for i in SPOUTS:
+		drains.append(voice(water,1.6,SPOUT_FAR))
+
+func voice(stream: AudioStream,near: float,far: float) -> AudioStreamPlayer3D:
+	var ear := AudioStreamPlayer3D.new()
+	ear.stream = stream
+	ear.bus = bus
+	ear.unit_size = near
+	ear.max_distance = far
+	ear.max_db = -3.
+	ear.volume_db = SILENT
+	add_child(ear)
+	return ear
+
+## 홈통이 길에 물을 쏟는 자리를 적어 둔다. 홈통을 만든 쪽에서 부른다.
+static func spout(parent: Node3D,at: Vector3) -> void:
+	var foot := Marker3D.new()
+	foot.position = at
+	foot.add_to_group("spouts")
+	parent.add_child(foot)
 
 static func clip(file: String) -> AudioStreamOggVorbis:
 	var stream := AudioStreamOggVorbis.load_from_file(ProjectSettings.globalize_path(FOLDER+file+".ogg"))
@@ -249,6 +269,8 @@ func _process(delta: float) -> void:
 		if village:
 			roots = village.camphors
 			crowns = village.crowns
+		for foot: Node3D in get_tree().get_nodes_in_group("spouts"):
+			feet.append(foot.global_position)
 	var sky: HareWeather = town.weather
 	var ear: Vector3 = town.camera.global_position
 	var room := []
@@ -277,6 +299,9 @@ func _process(delta: float) -> void:
 	# 다 열렸을 때는 거르지 않는다.
 	AudioServer.set_bus_effect_enabled(at,0,cutoff<OPEN_AIR*.97)
 	rustle(ear,sky,look,follow,room[1] if room else 0.)
+	var fed := rain*sky.pour
+	flow = move_toward(flow,fed,delta/(25. if fed>flow else 70.))
+	pour_out(ear,look,follow,room[1] if room else 0.)
 
 func resound(goal: Array,follow: float) -> void:
 	for i in 3:
@@ -293,28 +318,36 @@ func resound(goal: Array,follow: float) -> void:
 ## 가까운 녹나무마다 그 나무에 닿은 돌풍을 낸다. 바람이 나무에서 나무로 옮겨 가는 것이 들린다.
 func rustle(ear: Vector3,sky: HareWeather,look: bool,follow: float,out: float) -> void:
 	if look:
-		var near: Array[Vector3] = []
-		for root in roots:
-			if root.distance_to(ear)<TREE_FAR:
-				near.append(root+Vector3.UP*5.)
-		near.sort_custom(func(a: Vector3,b: Vector3) -> bool: return a.distance_squared_to(ear)<b.distance_squared_to(ear))
-		near = near.slice(0,TREES)
-		# 이미 우는 나무는 그대로 두고, 멀어진 자리만 다른 나무에 넘긴다.
-		for player in trees:
-			var kept := near.find(player.position)
-			if kept>=0:
-				near.remove_at(kept)
-				player.set_meta("tree",true)
-			else:
-				player.set_meta("tree",false)
-		for player in trees:
-			if near and not player.get_meta("tree") and not player.playing:
-				player.position = near.pop_front()
-				player.set_meta("tree",true)
+		seat(trees,roots,Vector3.UP*5.,ear,TREE_FAR)
 	for player in trees:
-		var loud := heard(clampf(24.*log10(maxf(sky.speed_at(player.position),.1)/6.)-6.+out,SILENT,0.)) if player.get_meta("tree",false) else 0.
-		var now := lerpf(heard(player.volume_db),loud,follow)
-		sound(player,now)
+		var loud := heard(clampf(24.*log10(maxf(sky.speed_at(player.position),.1)/6.)-6.+out,SILENT,0.)) if player.get_meta("on",false) else 0.
+		sound(player,lerpf(heard(player.volume_db),loud,follow))
+
+## 가까운 홈통 끝에서 물이 쏟아진다.
+func pour_out(ear: Vector3,look: bool,follow: float,out: float) -> void:
+	if look:
+		seat(drains,feet,Vector3.ZERO,ear,SPOUT_FAR)
+	for player in drains:
+		var loud := heard(clampf(-4.+linear_to_db(maxf(pow(flow,.7),.0001))+out,SILENT,0.)) if player.get_meta("on",false) else 0.
+		sound(player,lerpf(heard(player.volume_db),loud,follow))
+
+## 가까운 자리에 소리를 하나씩 앉힌다. 이미 나는 소리는 그대로 두고, 멀어진 것만 조용해진 뒤 다른 자리로 넘긴다.
+func seat(players: Array[AudioStreamPlayer3D],places: PackedVector3Array,lift: Vector3,ear: Vector3,far: float) -> void:
+	var near: Array[Vector3] = []
+	for place_at in places:
+		if place_at.distance_to(ear)<far:
+			near.append(place_at+lift)
+	near.sort_custom(func(a: Vector3,b: Vector3) -> bool: return a.distance_squared_to(ear)<b.distance_squared_to(ear))
+	near = near.slice(0,players.size())
+	for player in players:
+		var kept := near.find(player.position)
+		if kept>=0:
+			near.remove_at(kept)
+		player.set_meta("on",kept>=0)
+	for player in players:
+		if near and not player.get_meta("on") and not player.playing:
+			player.position = near.pop_front()
+			player.set_meta("on",true)
 
 static func heard(db: float) -> float:
 	return 0. if db<=SILENT else db_to_linear(db)

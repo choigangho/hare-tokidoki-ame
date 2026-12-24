@@ -171,6 +171,7 @@ func let(seconds: float) -> void:
 func playing() -> void:
 	sound.roots = PackedVector3Array([EAR+Vector3(9,-4,0),EAR+Vector3(80,-4,0)])
 	sound.asked = true
+	sound.feet = PackedVector3Array([EAR+Vector3(3,-1,0),EAR+Vector3(40,-1,0)])
 	await let(1.)
 	require(sound.beds.gale.playing and not sound.beds.rain_heavy.playing,"맑은 날의 바람")
 	require(sound.trees.filter(func(t: Node) -> bool: return t.playing).size()==1,"가까운 나무 한 그루만 울어야 함")
@@ -181,6 +182,7 @@ func playing() -> void:
 	await let(5.)
 	var open: float = sound.beds.rain_heavy.volume_db
 	require(sound.beds.rain_heavy.playing and open>-14.,"퍼붓는 빗소리")
+	require(sound.drains.filter(func(t: Node) -> bool: return t.playing).size()==1,"가까운 홈통 하나에서만 물이 쏟아져야 함")
 	stage.rooms.place = "gym"
 	await let(2.)
 	require(sound.ring[2]>.25 and AudioServer.is_bus_effect_enabled(AudioServer.get_bus_index("Place"),0),"체육관에서 울리지 않음")
