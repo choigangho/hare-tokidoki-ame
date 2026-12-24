@@ -4115,10 +4115,23 @@ func check_west_court() -> void:
 		return
 	for point: Vector3 in [corner+along*4.+out*Court.FRONT,corner+along*.27+out*1.57,corner+along*8.67+out*2.,
 			Vector3(177.57,0,-175.6),Vector3(177.49,0,-177.64),Vector3(177.38,0,-179.95),
-			Vector3(177.17,0,-182.05),Vector3(176.78,0,-184.02),Vector3(176.74,0,-186.12)]:
+			Vector3(177.17,0,-182.05),Vector3(177.03,0,-192.1),Vector3(177.2,0,-194.21)]:
 		var p := Vector2(point.x,point.z)
 		if not town.walker.hill.blocked(p,town.walker.height_at(p)):
 			push_error("[town] 학교 옥외 계단·자전거 경계 누락 "+str(p))
+			failed = true
+			return
+	# 난간 밖 주차 턱은 보행 지도가 끝난 자리다. 턱 윗면과 길 쪽 경계를 따로 확인한다.
+	for at: Vector2 in [Vector2(178.16,-184.43),Vector2(177.57,-184.52),Vector2(177.77,-186.08)]:
+		if not town.walker.hill.blocked(at,27.79):
+			push_error("[town] 교정 주차 턱 자전거·가로등 경계 누락 "+str(at))
+			failed = true
+			return
+	for z: float in [-184.,-185.,-186.]:
+		var foot := Vector2(176.99,z)
+		var h := town.walker.height_at(foot)
+		if not is_finite(h) or not town.walker.hill.blocked(foot,h) or town.walker.hill.blocked(Vector2(176.53,z),h):
+			push_error("[town] 교정 주차 턱 앞 경계 또는 통로 오류 "+str(foot))
 			failed = true
 			return
 	print("[town] 학교 옆길과 운동장 옥외 계단 앞 세 줄 왕복·자전거 경계 통과")
