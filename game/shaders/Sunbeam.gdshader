@@ -48,7 +48,8 @@ void fragment() {
 			vec3 q = a+b*t;
 			vec3 p = eye+ray*t;
 			float air = .55+.90*swirl(p*2.3+vec3(TIME*.05,-TIME*.03,TIME*.04));
-			sum += daylight(q)*air*each;
+			// 숲에서 줄기 속으로 걸어 들어가면 눈앞이 뿌옇게 덮이지 않게 가까운 몫을 뺀다
+			sum += daylight(q)*air*each*(leaves>0. ? smoothstep(.4,3.,t) : 1.);
 		}
 	}
 	// 볕을 마주 볼수록 먼지가 밝다

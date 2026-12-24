@@ -368,7 +368,7 @@ func thunder(ear: Vector3,delta: float,out: float) -> void:
 
 ## 거리(m)와 세기에 따른 천둥의 크기(dB). 낮은 소리라 벽을 잘 지난다.
 static func roar(far: float,power: float) -> float:
-	return -3.-22.*log10(maxf(far,900.)/900.)-8.*(1.-power)
+	return -2.-15.*log10(maxf(far,900.)/900.)-5.*(1.-power)
 
 ## 가까운 자리에 소리를 하나씩 앉힌다. 이미 나는 소리는 그대로 두고, 멀어진 것만 조용해진 뒤 다른 자리로 넘긴다.
 func seat(players: Array[AudioStreamPlayer3D],places: PackedVector3Array,lift: Vector3,ear: Vector3,far: float) -> void:
