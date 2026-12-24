@@ -453,4 +453,4 @@ func moor(town: Node) -> void:
 func _process(delta: float) -> void:
 	clock += delta
 	for i in floats.size():
-		floats[i].transform = rest[i]*HareAfloat.pose(clock,i*1.7)
+		floats[i].transform = rest[i]*HareAfloat.pose(clock,i*1.7,false,floats[i])
