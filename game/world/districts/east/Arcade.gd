@@ -3,8 +3,14 @@ extends "res://world/districts/east/HighStreet.gd"
 ## 눈높이 1.87 m로 다시 쟀다(PHOTO_METHOD.md 2.3절). X는 길을 따라 동쪽, Z는 남쪽 가게 쪽이고 원점은 N277이다.
 const WEST := -27.0
 const EAST := 88.0
-const PARTS := [WEST,-17.5,-8.,5.,20.,34.,48.,61.,74.5,EAST]
+const PARTS := [FLARE,-8.,5.,20.,34.,48.,61.,74.5,EAST]
 const EAVE := 6.6
+# 서쪽 끝 토막은 FLARE 에서 남쪽 처마가 조금씩 벌어지고, 길을 비스듬히 가로질러 끝난다(N297 H180·H225·H270, N296 H135).
+const FLARE := -17.5
+const WIDE_AT := -26.
+const SOUTH_WIDE := 4.5
+const END_NORTH := -28.9
+const END_SOUTH := -31.5
 const RIM := 8.7
 const CROWN := 9.25
 # 북쪽 처마, 유리 북쪽 끝, 용마루, 유리 남쪽 끝, 남쪽 처마
@@ -38,9 +44,15 @@ func build(_world: Dictionary,village: Node3D,height: Callable) -> void:
 	straight = wall
 	for k in PARTS.size()-1:
 		turn_at(PARTS[k])
-		section(PARTS[k]-(.0 if k==0 else .06),PARTS[k+1])
+		section(PARTS[k]-.06,PARTS[k+1])
 	turn_at(WEST)
+	mouth_roof()
+	var frame := wall
+	# 박공은 비스듬한 끝선 위에 세운다.
+	var mid := (NORTH+SOUTH_WIDE)*.5
+	wall = frame*Transform3D(Basis(Vector3.UP,-atan2(END_NORTH-END_SOUTH,SOUTH_WIDE-NORTH)),Vector3((END_NORTH+END_SOUTH)*.5,0,mid))*Transform3D(Basis.IDENTITY,Vector3(-WEST,0,-mid))
 	west_gable()
+	wall = frame
 	crossing()
 	stair_cover()
 	side_glass()
@@ -56,6 +68,87 @@ func turn_at(a: float) -> void:
 	wall = straight
 	if a<BEND-.1:
 		wall = straight*Transform3D(Basis.IDENTITY,Vector3(BEND,0,0))*Transform3D(Basis(Vector3.UP,-atan(LEAN)),Vector3.ZERO)*Transform3D(Basis.IDENTITY,Vector3(-BEND,0,0))
+
+func south_at(a: float) -> float:
+	return lerpf(SOUTH,SOUTH_WIDE,clampf((a-FLARE)/(WIDE_AT-FLARE),0.,1.))
+
+# 비스듬한 끝선 위에서 길 가로 z 에 해당하는 길 방향 자리
+func end_at(z: float) -> float:
+	return remap(z,NORTH,SOUTH_WIDE,END_NORTH,END_SOUTH)
+
+# 볼록한 판 하나. ring 은 [길 방향, 높이, 길 가로]를 차례로 돈다.
+func leaf(ring: Array,material: Material,title: String,up: bool,shadow := false) -> void:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(1,ring.size()-1):
+		var tri := [ring[0],ring[i],ring[i+1]]
+		var n: Vector3 = ((tri[2] as Vector3)-(tri[0] as Vector3)).cross((tri[1] as Vector3)-(tri[0] as Vector3)).normalized()
+		if (n.y>0)!=up:
+			tri.reverse()
+			n = -n
+		for q: Vector3 in tri:
+			tool.set_normal(wall.basis*n)
+			tool.set_uv(Vector2(q.x,q.z))
+			tool.add_vertex(wall*q)
+	tool.generate_tangents()
+	var node := MeshInstance3D.new()
+	node.name = title
+	node.mesh = tool.commit()
+	node.material_override = material
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+
+# 서쪽 끝 토막의 지붕
+func mouth_roof() -> void:
+	var soffit := part_material(SOFFIT)
+	var top := part_material("8b908f")
+	var solid := StandardMaterial3D.new()
+	solid.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var inside := HareLook.pane(grain)
+	var outside := glass_material(Color(.60,.65,.64,.86),0.)
+	var at := func(a: float,y: float,z: float,lift: float) -> Vector3: return Vector3(a,y+lift,z)
+	var rings := func(lift: float) -> Array:
+		return [[at.call(FLARE,RIM,GLASS_N,lift),at.call(FLARE,EAVE,NORTH,lift),at.call(END_NORTH,EAVE,NORTH,lift),at.call(end_at(GLASS_N),RIM,GLASS_N,lift)],
+			[at.call(FLARE,RIM,GLASS_S,lift),at.call(FLARE,EAVE,SOUTH,lift),at.call(WIDE_AT,EAVE,SOUTH_WIDE,lift),at.call(END_SOUTH,EAVE,SOUTH_WIDE,lift),at.call(end_at(GLASS_S),RIM,GLASS_S,lift)]]
+	for ring: Array in rings.call(-.03):
+		leaf(ring,soffit,"ArcadeMouthSoffit",false)
+	for ring: Array in rings.call(.07):
+		leaf(ring,top,"ArcadeMouthTop",true)
+		leaf(ring,solid,"ArcadeMouthShade",true,true)
+	for side: float in [-1.,1.]:
+		var edge := GLASS_N if side<0 else GLASS_S
+		var ring := [Vector3(FLARE,CROWN+.02,RIDGE),Vector3(FLARE,RIM+.03,edge),Vector3(end_at(edge),RIM+.03,edge),Vector3(end_at(RIDGE),CROWN+.02,RIDGE)]
+		leaf(ring,inside,"ArcadeGlass",false)
+		leaf(ring,outside,"ArcadeGlassTop",true)
+		leaf(ring,solid,"ArcadeGlassShade",true,true)
+	# 처마 보와 물받이
+	for line: Array in [[Vector3(FLARE,0,NORTH),Vector3(END_NORTH,0,NORTH),-1.],[Vector3(FLARE,0,SOUTH),Vector3(WIDE_AT,0,SOUTH_WIDE),1.],[Vector3(WIDE_AT,0,SOUTH_WIDE),Vector3(END_SOUTH,0,SOUTH_WIDE),1.]]:
+		var a: Vector3 = line[0]
+		var c: Vector3 = line[1]
+		var out := Vector3(0,0,line[2])
+		span(wall*(a+Vector3.UP*(EAVE-.03)),wall*(c+Vector3.UP*(EAVE-.03)),.14,.22,EDGE_TINT)
+		span(wall*(a+Vector3.UP*(EAVE-.10)+out*.21),wall*(c+Vector3.UP*(EAVE-.10)+out*.21),.34,.045,"5e675d")
+		span(wall*(a+Vector3.UP*(EAVE-.03)+out*.38),wall*(c+Vector3.UP*(EAVE-.03)+out*.38),.035,.18,"6b7469")
+	for z: float in [GLASS_N,GLASS_S]:
+		span(wall*Vector3(FLARE,RIM,z),wall*Vector3(end_at(z),RIM,z),.12,.14,FRAME)
+	span(wall*Vector3(FLARE,CROWN-.03,RIDGE),wall*Vector3(end_at(RIDGE),CROWN-.03,RIDGE),.09,.10,FRAME)
+	for z: float in [(GLASS_N+RIDGE)*.5,(GLASS_S+RIDGE)*.5]:
+		span(wall*Vector3(FLARE,(RIM+CROWN)*.5-.02,z),wall*Vector3(end_at(z),(RIM+CROWN)*.5-.02,z),.05,.05,FRAME)
+	for i in 14:
+		var a := FLARE-.03-i*.92
+		if a>end_at(GLASS_N):
+			bar(Vector3(a,RIM+.02,GLASS_N),Vector3(a,CROWN-.01,RIDGE),.035,"6f7f62")
+		if a>end_at(RIDGE):
+			bar(Vector3(a,CROWN-.01,RIDGE),Vector3(a,RIM+.02,GLASS_S),.035,"6f7f62")
+	for k in 3:
+		arch(WEST+.4+k*ARCH_STEP)
+	# 레일과 전선은 처마가 벌어지는 만큼 토막토막 따라간다.
+	const CUTS := [-28.8,-26.,-23.9,-21.8,-19.7,FLARE]
+	for i in CUTS.size()-1:
+		fittings(CUTS[i],CUTS[i+1])
+	close("ArcadeRoof%d_" % roundi(WEST))
+	clerestory(WEST,FLARE,[-1.])
+	tubes_of_light(WEST,FLARE-WEST)
 
 func section(west: float,east: float) -> void:
 	var mid := (west+east)*.5
@@ -117,7 +210,7 @@ func arch(at: float) -> void:
 
 # 천장 경사면 위의 점. t 는 처마(0)에서 유리(1)까지, down 은 면에서 아래로 띄운 거리다.
 func under(at: float,side: float,t: float,down: float) -> Vector3:
-	var from := Vector2(NORTH if side<0 else SOUTH,EAVE)
+	var from := Vector2(NORTH if side<0 else south_at(at),EAVE)
 	var to := Vector2(GLASS_N if side<0 else GLASS_S,RIM)
 	var n := (to-from).orthogonal().normalized()
 	if n.y>0:
@@ -137,8 +230,8 @@ func fittings(west: float,east: float) -> void:
 			span(wall*under(at,side,.02,.006),wall*under(at,side,.98,.006),.045,.012,"524838")
 			for i in 6:
 				piece(wall*under(at,side,.08+i*.168,.014),Vector3(.016,.010,.016),"8a8272",axes)
-			b(at+.4,EAVE-.135,(NORTH if side<0 else SOUTH)+side*.21,.028,.022,.39,"4a5349")
-			b(at+.4,EAVE-.06,(NORTH if side<0 else SOUTH)+side*.392,.028,.17,.014,"4a5349")
+			b(at+.4,EAVE-.135,(NORTH if side<0 else south_at(at+.4))+side*.21,.028,.022,.39,"4a5349")
+			b(at+.4,EAVE-.06,(NORTH if side<0 else south_at(at+.4))+side*.392,.028,.17,.014,"4a5349")
 		# 등 뒤로 끊이지 않고 이어지는 레일(ㄷ자)과 전선관
 		piece(wall*under(mid,side,.55,.022),Vector3(east-west,.030,.062),"776f60",axes)
 		for edge: float in [-1.,1.]:
@@ -171,9 +264,9 @@ func slab(x: float,run: float,from: Vector2,to: Vector2,tint: String) -> void:
 	piece(wall*Vector3(x,c.y,c.x),Vector3(run,.06,d.length()),tint,wall.basis*Basis(Vector3.RIGHT,-atan2(d.y,d.x)))
 
 # 처마와 가게 벽 사이로 하늘이 보이는 어두운 살 유리
-func clerestory(west: float,east: float) -> void:
+func clerestory(west: float,east: float,sides := [-1.,1.]) -> void:
 	var run := east-west
-	for side: float in [-1.,1.]:
+	for side: float in sides:
 		var z := NORTH if side<0 else SOUTH
 		var count := roundi(run/.9)
 		for i in count+1:
@@ -190,11 +283,11 @@ func clerestory(west: float,east: float) -> void:
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 # 세로 골판으로 막은 입구 박공과 바깥 간판(N297 서쪽, N272 남동쪽)
-func roof_at(z: float) -> float:
+func roof_at(z: float,south := SOUTH) -> float:
 	if z<GLASS_N: return remap(z,NORTH,GLASS_N,EAVE,RIM)
 	if z<RIDGE: return remap(z,GLASS_N,RIDGE,RIM,CROWN)
 	if z<GLASS_S: return remap(z,RIDGE,GLASS_S,CROWN,RIM)
-	return remap(z,GLASS_S,SOUTH,RIM,EAVE)
+	return remap(z,GLASS_S,south,RIM,EAVE)
 
 func mouth(at:=WEST,side:=-1.) -> void:
 	var count := 40
@@ -215,28 +308,36 @@ func west_gable() -> void:
 	# 사진처럼 낮고 넓게 보이도록 지붕보다 옆으로 내밀고, 뒤로 유리 지붕의 등이 조금 보이게 둔다.
 	const SIDE := 7.62
 	const PEAK := 9.02
-	const COUNT := 64
-	var from := NORTH-.95
-	var to := SOUTH+1.75
+	const COUNT := 128
+	var from := NORTH-.55
+	var to := SOUTH_WIDE+.60
 	var step := (to-from)/COUNT
 	for i in COUNT:
 		var z := from+(i+.5)*step
 		var top := lerpf(PEAK,SIDE,(RIDGE-z)/(RIDGE-from) if z<RIDGE else (z-RIDGE)/(to-RIDGE))
-		b(WEST-(.10 if i%2 else .12),(EAVE+top)*.5,z,.05,top-EAVE,step,"d3d5d2" if i%2 else "dcdedb")
+		# 양 끝은 아래가 안으로 접힌 사다리꼴이다(N296 H135).
+		var foot := EAVE+maxf(0.,.42-minf(z-from,to-z))*1.9
+		b(WEST-(.10 if (i>>1)%2 else .12),(foot+top)*.5,z,.05,top-foot,step,"d3d5d2" if (i>>1)%2 else "dcdedb")
 	for end: float in [from,to]:
 		bar(Vector3(WEST-.10,SIDE,end),Vector3(WEST-.10,PEAK,RIDGE),.13,"c3c7c4")
-		b(WEST-.10,(EAVE+SIDE)*.5,end,.13,SIDE-EAVE,.08,"c3c7c4")
-	b(WEST-.10,EAVE-.04,(from+to)*.5,.20,.20,to-from+.06,"5c7a55")
+		var inner := end+signf(RIDGE-end)*.42
+		bar(Vector3(WEST-.10,EAVE,inner),Vector3(WEST-.10,EAVE+.80,end),.09,"c3c7c4")
+		b(WEST-.10,(EAVE+.80+SIDE)*.5,end,.09,SIDE-EAVE-.80,.09,"c3c7c4")
+	b(WEST-.10,EAVE-.04,(from+to)*.5,.20,.20,to-from-.80,"3f5a45")
 	# 박공 뒤로 접혀 지붕에 닿는 양옆 막음판
 	for end: float in [from,to]:
-		b(WEST+.22,EAVE+.54,end,.62,1.08,.05,"b6bab6")
+		b(WEST+.22,EAVE+.91,end,.62,.22,.05,"b6bab6")
 	# 완만한 박공 위로 휘어 오른 유리 지붕의 끝을 안쪽에서 막는다(N297 H225·H270).
 	for i in COUNT:
-		var z := lerpf(NORTH,SOUTH,(i+.5)/COUNT)
-		var top := roof_at(z)-.02
-		b(WEST-.03-(.02 if i%2 else 0.),(EAVE+top)*.5,z,.04,top-EAVE,(SOUTH-NORTH)/COUNT,"b9bcaf" if i%2 else "aeb1a4")
+		# 끝선이 비스듬해 가로가 그만큼 길다.
+		var u := (i+.5)/COUNT
+		var stretch := Vector2(SOUTH_WIDE-NORTH,END_NORTH-END_SOUTH).length()/(SOUTH_WIDE-NORTH)
+		var mid := (NORTH+SOUTH_WIDE)*.5
+		var z := lerpf(NORTH,SOUTH_WIDE,u)
+		var top := roof_at(z,SOUTH_WIDE)-.02
+		b(WEST-.03-(.02 if (i>>1)%2 else 0.),(EAVE+top)*.5,mid+(z-mid)*stretch,.04,maxf(top-EAVE,.02),(SOUTH_WIDE-NORTH)*stretch/COUNT,"777b70" if (i>>1)%2 else "6d7166")
 	close("ArcadeMouth_")
-	bold("汐見本通り",wall*Vector3(WEST-.17,EAVE+.98,RIDGE+.35),1.12,"262c33",facing(-1.),160.,9)
+	bold("汐見本通り",wall*Vector3(WEST-.21,EAVE+.98,RIDGE+.10),1.12,"262c33",facing(-1.),160.,9)
 
 # 지붕이 끝나는 동쪽 입구. 안에서도 잘린 단면 대신 테두리와 살이 보이게 마감한다.
 func east_mouth() -> void:

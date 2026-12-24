@@ -108,6 +108,10 @@ func street_disc(foot: Vector3,out: Vector3) -> void:
 		load_type()
 	for side: float in [-1.,1.]:
 		letter("汐見\n本通り",foot+out*.42+Vector3.UP*3.05+Vector3(ALONG.x,0,ALONG.y)*side*.06,.100,"efeee6",atan2(ALONG.x*side,ALONG.y*side),32.)
+		# 획이 가늘어 몇 걸음만 떨어져도 끊겨 보인다. 같은 색으로 한 겹 굵힌다.
+		var words := get_child(get_child_count()-1) as Label3D
+		words.outline_size = 12
+		words.outline_modulate = words.modulate
 	var plate := foot+out*.42+Vector3.UP*3.05
 	# 기둥에서 뻗은 가는 쇠관 끝에 고리 둘로 매단 달걀꼴 판. 흰 테를 둘렀다(N297 H045).
 	var line := Vector3(ALONG.x,0,ALONG.y)
