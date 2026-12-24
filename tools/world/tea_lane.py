@@ -22,7 +22,6 @@ def spot(u,w):
     return AT+u*U+w*W
 
 
-LOWER_WALL = [(315.05,184.75),(315.72,181.72),(316.1,180.33),(316.6,178.97),(317.08,177.56),(317.59,176.14),(318.09,174.71),(318.6,173.29),(319.15,172.4)]
 STRIP = Polygon([spot(*p) for p in [(-1.95,.72),(7.55,.72),(7.55,-.02),(0,-.02),(0.,-1.04),(-1.76,-1.12),(-1.95,-.6)]])
 NORTH = Polygon([(303.2,187.15),(310.5,188.62),(310.42,189.2),(303.1,187.75)])
 # 언덕 아래 기와집 B2119의 서쪽과 남쪽 면
@@ -68,7 +67,7 @@ def paving(z,mask,x0,y0,scale):
     ramp = (x>308.4)&(x<310.2)&(y>199.9)&(y<203.1)
     z[iy[ramp],ix[ramp]] = np.interp(x[ramp],[308.4,310.1],[LOT_Z,20.62]); mask[iy[ramp],ix[ramp]] = False
     shut = np.zeros(x.shape,bool)
-    for line,r in [(LANE_WALL,.26),(HIGH_WALL,.45),(SIDE_WALL,.4),(EAST_WALL,.24),(LOWER_WALL,.3)]:
+    for line,r in [(LANE_WALL,.26),(HIGH_WALL,.45),(SIDE_WALL,.4),(EAST_WALL,.24)]:
         shut |= contains_xy(LineString(line).buffer(r,cap_style='flat'),x,y)
     e = np.stack([x,y],-1)-AT; u,w = e@U,e@W
     shut |= (u>-2.0)&(u<7.6)&(w>-1.2)&(w<.74)
@@ -85,7 +84,7 @@ def paving(z,mask,x0,y0,scale):
 
 def plants(path):
     rows = json.loads(path.read_text()); rng = np.random.default_rng(73)
-    zone = LOT.buffer(.35).union(STRIP.buffer(.3)).union(NORTH.buffer(.25)).union(LineString(EAST_WALL).buffer(.55)).union(LineString(LOWER_WALL).buffer(.85))
+    zone = LOT.buffer(.35).union(STRIP.buffer(.3)).union(NORTH.buffer(.25)).union(LineString(EAST_WALL).buffer(.55))
     keep = []
     for r in rows:
         x,y = r[1],-r[3]

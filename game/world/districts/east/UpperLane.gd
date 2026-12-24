@@ -1,6 +1,6 @@
 extends "res://world/districts/east/HillTerrace.gd"
 ## 참배 돌계단에서 동쪽으로 빠지는 집 앞길과 그 위 골목. N137·N127·N118·N113·N109·N105 사진에서 읽었다.
-## 옛 집 B2505의 앞벽과 동쪽 박공벽에 새 벽을 덧대고, 집 앞길(높이 14.35m)에서 위 골목까지 돌단 열한 개를 놓는다.
+## 옛 집 B2505의 앞벽에 새 벽을 덧대고(동쪽 박공벽과 위 골목은 GableLane.gd), 집 앞길(높이 14.35m)에서 위 골목까지 돌단 열한 개를 놓는다.
 ## x는 돌계단 쪽 모서리에서 동쪽으로, z는 언덕 아래쪽으로 잰다. 바닥 자리는 tools/world/upper_lane.py와 같다. 치수는 추정이다.
 const HOUSE_AT := Vector3(297.5,0,-156.4)
 const HOUSE_AXIS := Vector3(.9024,0,-.4309)
@@ -8,12 +8,7 @@ const PATH_Y := 14.35
 const BLACK_BRICK := "5#25272c"
 const GREY_BRICK := "5#6b706f"
 const RUSTY := "6#7a5138"
-const BROWN_SHEET := "6#5d3d2e"
-const GABLE_PINK := "2#b98874"
 const POST_RED := "5d3027"
-const LANE_LINE := [Vector3(313.54,18.72,-184.32),Vector3(314.32,18.36,-181.4),Vector3(314.73,18.19,-179.94),Vector3(315.24,17.91,-178.52),Vector3(315.74,17.49,-177.09),
-	Vector3(316.25,17.12,-175.67),Vector3(316.75,16.81,-174.24),Vector3(317.26,16.54,-172.82),Vector3(317.9,16.42,-171.75)]
-
 func build_lane(village: Node3D,height: Callable) -> void:
 	grain = village.surface_texture("Concrete048")
 	timber = village.surface_texture("Wood098")
@@ -29,12 +24,8 @@ func build_lane(village: Node3D,height: Callable) -> void:
 	veranda()
 	brown_part()
 	close("LaneHouse_")
-	east_gable()
-	close("LaneGable_")
 	wall = Transform3D.IDENTITY
 	path_stones()
-	block_wall()
-	paving_bits(height)
 	poles(height)
 	mesh_panels()
 	finish_tubes(tubes,12)
@@ -175,131 +166,18 @@ func brown_part() -> void:
 	bar(Vector3(15.95,PATH_Y+.1,1.76),Vector3(15.95,17.2,1.76),.05,"6b4a38")
 	hang("hang_towels",14.95,16.45,1.80)
 
-# 골목에서 보이는 분홍 박공벽과 그 앞의 갈색 골판(N109·N105)
-func east_gable() -> void:
-	frame(Vector3(317.72,0,-167.85),Vector3(-3.7,0,-7.4)/8.273)
-	const W := 8.27
-	const EAVE := 20.35
-	const PEAK := 21.95
-	b(W*.5,18.1,.10,W+.1,4.6,.14,GABLE_PINK)
-	for k in 8:
-		var t := (k+.5)/8.
-		b(W*.5,lerpf(EAVE,PEAK,t),.10,W*(1.-t),(PEAK-EAVE)/8.+.01,.14,GABLE_PINK)
-	for side: float in [-1.,1.]:
-		var turn := wall.basis*Basis(Vector3.BACK,-side*atan((PEAK-EAVE)/(W*.5)))
-		var center := Vector3(W*.5+side*W*.27,(EAVE+PEAK)*.5+.10,.34)
-		piece(wall*center,Vector3(W*.58,.10,.62),TILE,turn)
-		piece(wall*(center+Vector3(0,-.09,.24)),Vector3(W*.58,.14,.06),"6b4c39",turn)
-	b(W*.5,21.35,.19,.62,.18,.03,"4a4038")
-	for x: float in [2.75,5.5]:
-		b(x,18.4,.18,.014,3.9,.01,"a87a67")
-	# 붉은 창틀의 작은 창
-	pane(.95,2.05,18.75,19.65,.18,2,"7d4a3a")
-	b(1.5,19.80,.42,1.4,.05,.55,"6a5a4c")
-	# 갈색 골판 헛간과 회색 함석지붕. 골목 쪽으로 낮게 붙는다.
-	b(4.9,16.95,.26,5.6,2.0,.20,BROWN_SHEET)
-	for side: float in [-1.,1.]:
-		var turn := wall.basis*Basis(Vector3.BACK,-side*.34)
-		piece(wall*Vector3(4.9+side*1.48,18.42,.36),Vector3(3.15,.06,.80),"6#7f8a90",turn)
-		piece(wall*Vector3(4.9+side*1.48,18.36,.74),Vector3(3.15,.16,.05),"3b3836",turn)
-	# 지붕 기울기를 따라 잘게 나눠 벽 위 끝이 계단처럼 보이지 않게 한다.
-	for i in 28:
-		var x := 2.2+i*.2
-		var high := 18.88-absf(x-4.9)*.354
-		b(x,(17.9+high)*.5,.26,.202,high-17.9,.20,BROWN_SHEET)
-	hang("meter_dial",7.95,17.6,.18)
-	# 넓은 벽: 두 번째 창과 빨래 받침, 환기구, 덧바른 자국과 실금(추정)
-	pane(4.75,5.95,19.25,20.05,.18,2,"7d4a3a")
-	b(5.35,20.20,.42,1.5,.05,.55,"6a5a4c")
-	for x: float in [4.70,6.00]:
-		b(x,20.12,.30,.05,.12,.30,"5a4a3e")
-	var odds := HareHouseOdds.new(wall)
-	odds.frost(1.0,2.0,18.80,19.60,.198,2,51)
-	odds.frost(4.80,5.90,19.30,20.0,.198,2,53,"d8c9a2")
-	for i in 7:
-		odds.box(Vector3(4.80+i*.183,19.62,.30),Vector3(.022,.86,.022),"5a3a2c")
-	for y: float in [19.24,20.0]:
-		odds.box(Vector3(5.35,y,.30),Vector3(1.24,.03,.03),"5a3a2c")
-	odds.crack(Vector3(3.55,21.10,.175),Vector2(.2,-1.),1.9,56,"7a5546")
-	odds.crack(Vector3(3.80,20.05,.175),Vector2(.9,-.5),.7,57,"7a5546")
-	odds.crack(Vector3(6.85,20.15,.175),Vector2(-.15,-1.),1.3,58,"7a5546")
-	odds.patch(Vector3(3.15,19.35,.174),Vector2(.72,.50),59,"bd8e7a")
-	odds.patch(Vector3(7.25,19.10,.174),Vector2(.55,.80),60,"b4836f")
-	odds.done("GableOdds")
-	add_child(odds)
-	hang("vent_hood",2.55,20.05,.17)
-	hang("vent_round",6.55,19.75,.17)
-	gear.pipe([wall*Vector3(.18,20.30,.24),wall*Vector3(.18,17.2,.24)],.045,"6a4a3e")
-	gear.pipe([wall*Vector3(7.95,17.95,.20),wall*Vector3(7.95,19.9,.20),wall*Vector3(6.65,20.55,.20)],.014,"4a4038",false)
-
-# 골목 동쪽의 블록 담. 아래는 막돌이고 북쪽으로 갈수록 두 번 높아진다.
-func block_wall() -> void:
-	var line := []
-	for i in LANE_LINE.size():
-		var a: Vector3 = LANE_LINE[maxi(i-1,0)]
-		var c: Vector3 = LANE_LINE[mini(i+1,LANE_LINE.size()-1)]
-		var u := (c-a)*Vector3(1,0,1)
-		u = u.normalized()
-		var side := u.cross(Vector3.UP)*-1.
-		line.append((LANE_LINE[i] as Vector3)+side*1.42)
-	for i in line.size()-1:
-		var a: Vector3 = line[i]
-		var c: Vector3 = line[i+1]
-		var turn := turn_of(Vector2(a.x,-a.z),Vector2(c.x,-c.z))
-		var long := Vector2(c.x-a.x,c.z-a.z).length()
-		var mid := (a+c)*.5
-		var base := minf(a.y,c.y)-.25
-		var top := 19.25 if i>=4 else (19.85 if i>=2 else 20.40)
-		var rows := maxi(1,roundi((top-base)/.20))
-		piece(Vector3(mid.x,(base+top)*.5,mid.z),Vector3(long+.05,top-base,.15),"4a4842",turn)
-		var cols := maxi(1,roundi(long/.40))
-		for r in rows:
-			for k in cols:
-				var x := (k+.5)*long/cols-long*.5
-				piece(Vector3(mid.x,base+(r+.5)*(top-base)/rows,mid.z)+turn*Vector3(x,0,0),Vector3(long/cols-.012,(top-base)/rows-.012,.175),["4d4e49","474843","55564f","43443f"][(r*3+k*5+i)%4],turn)
-		piece(Vector3(mid.x,top+.04,mid.z),Vector3(long+.05,.08,.22),"67645c",turn)
-
-# 골목 바닥: 벽 밑의 검은 물길, 붉은 타일을 붙인 자리, 이음매
-func paving_bits(height: Callable) -> void:
-	var north := [Vector2(320.35,170.85),Vector2(322.3,171.05),Vector2(324.6,171.75),Vector2(327.0,172.85),Vector2(330.0,174.35),Vector2(333.0,175.85)]
-	for i in north.size()-1:
-		var from: Vector2 = north[i]
-		var to: Vector2 = north[i+1]
-		var n := maxi(1,roundi(from.distance_to(to)/.8))
-		for k in n:
-			var a := ground(from.lerp(to,float(k)/n),height)
-			var c := ground(from.lerp(to,(k+1.)/n),height)
-			if a.y>0. and c.y>0.:
-				span(a+Vector3.UP*.008,c+Vector3.UP*.008,.34,.02,"3b3c3d")
-	for item: Array in [[Vector2(320.55,170.35),.05],[Vector2(326.1,170.55),.45]]:
-		var p := ground(item[0],height)
-		if p.y<=0.:
-			continue
-		var turn := Basis(Vector3.UP,item[1])
-		for i in 5:
-			for j in 2:
-				piece(p+turn*Vector3((i-2)*.27,.014,(j-.5)*.27),Vector3(.255,.024,.255),["9a4a3c","8d4237","a55444"][(i+j)%3],turn)
-
-func ground(p: Vector2,height: Callable) -> Vector3:
-	var y: float = height.call(Vector2(p.x,-p.y))
-	return Vector3(p.x,y if is_finite(y) else -99.,-p.y)
-
-# 굽이와 골목을 따라가는 전봇대 셋과 전선, 볼록거울
-func poles(height: Callable) -> void:
-	var spots := [[Vector2(314.62,179.05),18.02,-1.25],[Vector2(322.35,168.75),16.28,-.62],[Vector2(334.6,174.25),15.08,-.48]]
+# 굽이와 골목을 따라가는 전봇대 둘과 전선, 볼록거울
+func poles(_height: Callable) -> void:
+	var spots := [[Vector2(322.35,168.75),16.28,-.62],[Vector2(334.6,174.25),15.08,-.48]]
 	var frames: Array[Transform3D] = []
 	for item: Array in spots:
 		var p: Vector2 = item[0]
 		frames.append(Transform3D(Basis(Vector3.UP,item[2]),Vector3(p.x,item[1],-p.y)))
 		feet.append(Vector3(p.x,item[1],-p.y))
-	for i in 3:
+	for i in 2:
 		gear.put("pole",frames[i])
-	gear.put("pole_trans",frames[1])
+	gear.put("pole_trans",frames[0])
 	gear.link(frames[0],frames[1])
-	gear.link(frames[1],frames[2])
 	# 거울은 굽이를 마주 본다.
 	gear.put("mirror",Transform3D(Basis(Vector3.UP,PI+.35),Vector3(321.55,16.33,-168.55)))
 	feet.append(Vector3(321.55,16.33,-168.55))
-	gear.put("scooter",Transform3D(Basis(Vector3.UP,1.12),Vector3(331.0,15.56,-172.95)),"e6e6e2")
-	for x: float in [-.5,0.,.5]:
-		feet.append(Vector3(331.0+x*.9,15.56,-172.95-x*.45))
