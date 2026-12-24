@@ -5,6 +5,8 @@ const STEMS := ["94805f","82694c","a99270","6f5a43","b5a07c"]
 const DRY := ["8a7150","9b825d","756045","ab956e"]
 const FRESH := ["66853a","789444","547232"]
 const STEP := .9
+const CELL := 8.
+const NEAR := 38.
 # 육교 동쪽 비탈. x, 밑동의 y, 밑동에서 북쪽으로 90 cm마다 잰 땅 높이(구운 땅에서 읽음)
 const SLOPE := [
 	[256.5,110.6,4.36,4.72,5.69,7.31,7.94,8.33,8.77],[258.0,111.6,4.36,4.87,5.79,6.84,7.68,8.2,8.58],[259.5,112.6,4.5,5.03,5.9,6.76,7.48,8.04,8.71],
@@ -33,11 +35,32 @@ func grow(bank: Node3D,height: Callable) -> void:
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.roughness = .95
 	mat.metallic_specular = .12
+	# 멀리서는 줄기를 줄인 모양으로 바꾸고, 그림자는 가까운 토막의 속 덩어리만 드리운다.
+	var shade := lump_only(mat)
+	var forms := []
 	for i in spots.size():
-		scatter("Tangle%d"%i,tangle(i==3,mat),spots[i],110.)
-	scatter("Tufts",preload("res://world/buildings/Border.gd").new().build(false,false),tufts,70.)
+		forms.append(tangle(i==3,mat))
+	var grass: Mesh = preload("res://world/buildings/Border.gd").new().build(false,false)
+	for i in spots.size():
+		var thin := tangle(i==3,mat,true)
+		for part: Array in split(spots[i]):
+			scatter("Tangle%d"%i,forms[i],part,0.,NEAR)
+			scatter("TangleFar%d"%i,thin,part,NEAR,110.)
+			scatter("TangleShade%d"%i,shade,part,0.,NEAR,GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+	for part: Array in split(tufts):
+		scatter("Tufts",grass,part,0.,70.)
 
-func scatter(label: String,mesh: Mesh,items: Array,far: float) -> void:
+# 비탈을 따라 토막 내어, 건물에 가리거나 눈길 밖인 토막은 그리지 않게 한다.
+func split(items: Array) -> Array:
+	var cells := {}
+	for item: Transform3D in items:
+		var key := floori(item.origin.x/CELL)
+		if not cells.has(key):
+			cells[key] = []
+		cells[key].append(item)
+	return cells.values()
+
+func scatter(label: String,mesh: Mesh,items: Array,near: float,far: float,shadow := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF) -> void:
 	var batch := MultiMesh.new()
 	batch.transform_format = MultiMesh.TRANSFORM_3D
 	batch.mesh = mesh
@@ -47,8 +70,10 @@ func scatter(label: String,mesh: Mesh,items: Array,far: float) -> void:
 	var node := MultiMeshInstance3D.new()
 	node.name = label
 	node.multimesh = batch
+	node.visibility_range_begin = near
 	node.visibility_range_end = far
-	add_child(node)
+	node.cast_shadow = shadow
+	add_child(node,true)
 
 func put(at: Vector3,out: Vector3,size: float,green: float) -> void:
 	var up := (Vector3.UP-out*out.y).normalized()
@@ -119,37 +144,49 @@ func over_west() -> void:
 		tufts.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*rng.randf_range(1.,1.9)),Vector3(x,y-.03,-(79.95+(x-212.)*.72+f*.35))))
 
 # 엉킨 덩굴 한 무더기. 어두운 속 위로 줄기가 휘어 늘어지고 마른 잎이 붙는다.
-func tangle(green: bool,mat: Material) -> Mesh:
+func tangle(green: bool,mat: Material,thin := false) -> Mesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	const N := 6
-	var lump := func(x: float,y: float) -> float:
-		return .17*(1.-smoothstep(.25,1.,Vector2(x/.72,y/.62).length()))-.05+.03*sin(x*9.+y*5.)
-	var core := Color("54462f") if not green else Color("3f4c26")
-	for i in N:
-		for j in N:
-			for q: Array in [[0,0],[0,1],[1,1],[0,0],[1,1],[1,0]]:
-				var x := lerpf(-.72,.72,float(i+q[0])/N)
-				var y := lerpf(-.62,.62,float(j+q[1])/N)
-				tool.set_color(core.lightened(.10*float((i*7+j*3)%5)/4.))
-				tool.set_normal(Vector3(x*.7,y*.7+.25,1.).normalized())
-				tool.add_vertex(Vector3(x,y,lump.call(x,y)))
-	for i in 40:
+	core(tool,Color("54462f") if not green else Color("3f4c26"),3 if thin else 6)
+	# 줄인 모양은 줄기 수를 셋에 하나로 하고 그만큼 굵게 한다.
+	for i in 14 if thin else 40:
 		var p := Vector2(rng.randf_range(-.6,.6),rng.randf_range(-.1,.65))
 		var way := Vector2(rng.randf_range(-1.,1.),-rng.randf_range(.3,1.4)).normalized()
 		var tint := Color(STEMS[rng.randi()%STEMS.size()])
-		var wide := rng.randf_range(.006,.013)
+		var wide := rng.randf_range(.006,.013)*(2.4 if thin else 1.)
 		var lift := rng.randf_range(.03,.13)
-		var before := Vector3(p.x,p.y,lump.call(p.x,p.y)+.02)
-		for s in 5:
+		var before := Vector3(p.x,p.y,lump(p.x,p.y)+.02)
+		var steps := 3 if thin else 5
+		for s in steps:
 			way = way.rotated(rng.randf_range(-.55,.55))
-			p += way*rng.randf_range(.12,.22)
-			var after := Vector3(p.x,p.y,lump.call(p.x,p.y)+.02+lift*sin(PI*(s+1)/5.))
-			strip(tool,before,after,wide*(1.-.12*s),tint)
+			p += way*rng.randf_range(.12,.22)*5./steps
+			var after := Vector3(p.x,p.y,lump(p.x,p.y)+.02+lift*sin(PI*(s+1)/float(steps)))
+			strip(tool,before,after,wide*(1.-.6*s/steps),tint)
 			if rng.randf()<.42:
-				for n in 3:
-					leaf(tool,before.lerp(after,rng.randf()),Color((FRESH if green and rng.randf()<.8 else DRY)[rng.randi()%3]).darkened(rng.randf()*.25))
+				for n in 2 if thin else 3:
+					leaf(tool,before.lerp(after,rng.randf()),Color((FRESH if green and rng.randf()<.8 else DRY)[rng.randi()%3]).darkened(rng.randf()*.25),1.7 if thin else 1.)
 			before = after
+	tool.set_material(mat)
+	return tool.commit()
+
+func lump(x: float,y: float) -> float:
+	return .17*(1.-smoothstep(.25,1.,Vector2(x/.72,y/.62).length()))-.05+.03*sin(x*9.+y*5.)
+
+func core(tool: SurfaceTool,tint: Color,count: int) -> void:
+	for i in count:
+		for j in count:
+			for q: Array in [[0,0],[0,1],[1,1],[0,0],[1,1],[1,0]]:
+				var x := lerpf(-.72,.72,float(i+q[0])/count)
+				var y := lerpf(-.62,.62,float(j+q[1])/count)
+				tool.set_color(tint.lightened(.10*float((i*7+j*3)%5)/4.))
+				tool.set_normal(Vector3(x*.7,y*.7+.25,1.).normalized())
+				tool.add_vertex(Vector3(x,y,lump(x,y)))
+
+# 그림자만 드리우는 속 덩어리
+func lump_only(mat: Material) -> Mesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	core(tool,Color.WHITE,4)
 	tool.set_material(mat)
 	return tool.commit()
 
@@ -160,9 +197,9 @@ func strip(tool: SurfaceTool,a: Vector3,c: Vector3,w: float,tint: Color) -> void
 		tool.set_normal(Vector3(0,.35,1.).normalized())
 		tool.add_vertex(v)
 
-func leaf(tool: SurfaceTool,at: Vector3,tint: Color) -> void:
+func leaf(tool: SurfaceTool,at: Vector3,tint: Color,size := 1.) -> void:
 	var turn := Basis(Vector3.BACK,rng.randf()*TAU)*Basis(Vector3.RIGHT,rng.randf_range(-1.,1.))
-	var long := rng.randf_range(.035,.075)
+	var long := rng.randf_range(.035,.075)*size
 	var n := (turn*Vector3.BACK+Vector3(0,.5,.8)).normalized()
 	for v: Vector3 in [Vector3.ZERO,Vector3(long*.45,long*.5,.008),Vector3(0,long*1.1,0),Vector3.ZERO,Vector3(0,long*1.1,0),Vector3(-long*.45,long*.5,.008)]:
 		tool.set_color(tint)

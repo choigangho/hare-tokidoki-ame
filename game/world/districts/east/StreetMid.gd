@@ -9,7 +9,7 @@ const TEAL := "2f5866"
 const OLIVE := "87836f"
 const MAUVE := "7f7274"
 const LATTICE := "a5382a"
-const TILE := "d3d0c6"
+const TILE := "b9b3a8"
 const SCREEN := "d6d3c8"
 var marks: HareMarks
 
@@ -74,7 +74,7 @@ func louvres(x0: float,x1: float,y0: float,y1: float,z: float,tint: String,pitch
 		solid("wood",(x0+x1)*.5,y0+(i+.5)*(y1-y0)/count,z+deep*.5,x1-x0,pitch*.86,.007,tint,.001,tilt)
 
 # 이음매가 보이는 큰 타일
-func tiles(area: Array,z: float,tint: String,holes := [],size := Vector2(.86,.74)) -> void:
+func tiles(area: Array,z: float,tint: String,holes := [],size := Vector2(.86,.74),skin := "tile") -> void:
 	var base := Color(tint)
 	for c: Array in open_columns(area,holes):
 		patch("plain",Vector3(c[0],c[2],z-.003),Vector3(c[1]-c[0],0,0),Vector3(0,c[3]-c[2],0),Color("6d685d"),.8)
@@ -85,7 +85,7 @@ func tiles(area: Array,z: float,tint: String,holes := [],size := Vector2(.86,.74
 				var y0 := maxf(c[2],area[2]+j*size.y+.0025)
 				var y1 := minf(c[3],area[2]+(j+1)*size.y-.0025)
 				if x1-x0>.004 and y1-y0>.004:
-					patch("tile",Vector3(x0,y0,z),Vector3(x1-x0,0,0),Vector3(0,y1-y0,0),base.darkened(.05*fposmod(sin(i*12.9+j*78.2)*43758.5,1.)),.3)
+					patch(skin,Vector3(x0,y0,z),Vector3(x1-x0,0,0),Vector3(0,y1-y0,0),base.darkened(.05*fposmod(sin(i*12.9+j*78.2)*43758.5,1.)),.3)
 
 # --- 남쪽: 흰 비늘판벽과 반원 살창, 나무 간판의 철판구이집 ---------------------
 
@@ -609,7 +609,7 @@ func tile_shop(w: float) -> void:
 	# 셔터 자리: 왼쪽 좁은 칸, 가운데 넓은 두 짝. 기둥은 타일 두께만큼 나온다.
 	var side := [.46,1.24,-.02,2.66]
 	var wide := [1.52,w-.34,-.02,HEAD]
-	tiles([.0,w,-.02,7.05],OUT,TILE,[side,wide],Vector2(.80,.78))
+	tiles([.0,w,-.02,7.05],OUT,TILE,[side,wide],Vector2(.80,.78),"gloss")
 	for hole: Array in [side,wide]:
 		for s in 2:
 			var x: float = hole[s]
