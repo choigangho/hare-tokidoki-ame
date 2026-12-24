@@ -32,6 +32,7 @@ static func build(hill: HareHill,rock: Texture2D) -> void:
 	hill.piece(BOARD+Vector3.UP*.64,Vector3(.346,.098,.036),"bbc5ba",frame)
 	bank(hill,rock)
 	loft(hill)
+	stair_gable(hill)
 
 # 옹벽에서 비스듬히 드러난 암반은 층마다 물러나고, 틈에서 잎이 자란다.
 static func bank(hill: HareHill,rock: Texture2D) -> void:
@@ -180,3 +181,47 @@ static func loft(hill: HareHill) -> void:
 	hill.piece(center+turn*Vector3(-1.45,-.75,.23),Vector3(1.12,.055,1.6),"554b43",lean)
 	for z: float in [-.36,.88]:
 		hill.span(center+turn*Vector3(-.91,-1.46,z),center+turn*Vector3(-1.83,-.88,z),.062,.063,"483b32")
+
+# B1970. 계단과 맞닿은 쪽은 기존 처마 안에 박공을 넣고 아래층 창에만 차양을 단다.
+static func stair_gable(hill: HareHill) -> void:
+	var along := Vector3(5.63,0,8.54).normalized()
+	var frame := Basis(along,Vector3.UP,along.cross(Vector3.UP))
+	var wall := Transform3D(frame,Vector3(160.26,39.84,-202.23))
+	var face := wall.translated_local(Vector3(2.58,1.165,-.44))
+	var roof := SurfaceTool.new()
+	roof.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tiles := preload("res://world/districts/west/LookoutBend.gd").tiles()
+	tiles.albedo_color = Color("adbac7")
+	roof.set_material(tiles)
+	for side: float in [-1.,1.]:
+		var last := Vector3.ZERO
+		for k in range(1,9):
+			var t := k/8.
+			var tip := Vector3(side*2.16*t,-1.29*t+.18*t*t,0)
+			for v: Vector3 in [last,tip,tip+Vector3.BACK*3.1,last,tip+Vector3.BACK*3.1,last+Vector3.BACK*3.1]:
+				roof.set_normal(frame*Vector3(side*(.60-.167*absf(v.x)/2.16),1,0).normalized())
+				roof.set_uv(Vector2(v.z*.68,absf(v.x)*.78))
+				roof.add_vertex(face*v)
+			hill.span(face*last,face*tip,.14,.13,"37383c")
+			hill.span(face*(last+Vector3.DOWN*.116),face*(tip+Vector3.DOWN*.116),.095,.107,"715848")
+			var soffit := Vector3(-side*.12,-.20,.21)
+			hill.span(face*(last+soffit),face*(tip+soffit),.36,.365,"453833")
+			last = tip
+		hill.span(face*last,face*(last+Vector3.BACK*.89),.094,.098,"393934")
+	roof.generate_tangents()
+	var cover := MeshInstance3D.new()
+	cover.mesh = roof.commit()
+	hill.add_child(cover)
+	for i in 11:
+		var drop := .135+i*.123
+		hill.piece(face*Vector3(0,-drop,.22),Vector3(minf(3.86,(drop-.1)*3.12),.127,.10),"4b4038" if i%2 else "534639",frame)
+	for i in 3:
+		hill.piece(face*Vector3(0,.025+.068*i,1.53),Vector3(.24-.044*i,.08,3.24),"3e4144",frame)
+	hill.piece(face*Vector3(0,.056,-.084),Vector3(.255,.28,.07),"33353a",frame)
+	var lean := frame*Basis(Vector3.RIGHT,-.46)
+	for i in 6:
+		var x := 5.27+i*.71
+		hill.piece(wall*Vector3(x,-.728,-.466),Vector3(.708,.043,1.08),"843d36" if i%3 else "7a3531",lean)
+		hill.piece(wall*Vector3(x-.35,-.702,-.466),Vector3(.022,.029,1.085),"652f28",lean)
+		if i==0 or i==5:
+			hill.span(wall*Vector3(x,-.32,0),wall*Vector3(x,-.903,-.88),.025,.025,"493b36")
