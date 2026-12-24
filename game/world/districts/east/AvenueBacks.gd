@@ -1,7 +1,7 @@
 extends "res://world/districts/east/HighStreet.gd"
 ## 육교 동쪽 큰길에서 보이는 본통 북쪽 집들의 뒷면과 보도 난간. N247·N230·N241·N226 사진에서 쟀다.
 ## 카메라는 집터 모서리 방향으로 맞췄다(N247 눈높이 약 2.0 m, N230 약 1.65 m, 추정).
-const MAUVE := "2#a8948b"
+const MAUVE := "2#989090"
 const BEIGE := "2#c6b7a6"
 const WHITE_TILE := "1#cfcdc6"
 const ALU := "b9bab3"
@@ -136,10 +136,9 @@ func greenery(w: float) -> void:
 	# 문 앞에 깐 푸른 발판
 	b(4.86,.024,.60,.46,.012,.28,"56666f")
 
-# N226 찻집 옆의 흰 3층집: 층마다 창 두 짝과 살 난간, 옥상 난간과 유리 지붕
+# N226 찻집 옆의 흰 3층집: 몸통과 실외기, 옥상 난간과 유리 지붕
 func white_block(house: Dictionary) -> void:
-	const WHITEWASH := "2#d3d2ca"
-	const FRAME := "8c8b85"
+	const WHITEWASH := "2#a9aba7"
 	const HIGH := 10.45
 	var ground := 3.95
 	var w := face(house,4,ground)
@@ -148,61 +147,18 @@ func white_block(house: Dictionary) -> void:
 	var corner := func(x: float,z: float) -> Vector2:
 		var p := wall*Vector3(x,0,z)
 		return Vector2(p.x,-p.z)
-	prism([corner.call(w,OUT),corner.call(0.,OUT),corner.call(0.,-6.),corner.call(w,-6.)],3.4,ground+HIGH,WHITEWASH)
-	b(w*.5,HIGH+.03,OUT-.05,w+.06,.09,.20,"b8b3a5")
-	var z := OUT+.03
-	b(w-.16,HIGH*.5,z,.34,HIGH,.10,"cbc5b5")
+	prism([corner.call(w,OUT-.06),corner.call(0.,OUT-.06),corner.call(0.,-6.),corner.call(w,-6.)],3.4,ground+HIGH,WHITEWASH)
+	var z := OUT+.11
 	# 찻집과의 틈으로 나온 옛 지붕 모서리를 덮는 기둥
-	b(w+.13,HIGH*.5,OUT-.33,.28,HIGH,.66,WHITEWASH)
+	b(w+.13,HIGH*.5,OUT-.39,.28,HIGH,.66,WHITEWASH)
 	# 약국과의 좁은 틈. 구워 둔 옆벽의 처마와 계량기가 비어져 나오지 않게 채운다. 사진에서도 두 집은 맞붙어 있다.
 	b(-.31,HIGH*.5,OUT-.34-2.9,.64,HIGH,5.8,WHITEWASH)
-	for y: float in [3.55,6.95]:
-		b(w*.5,y,z,w-.05,.03,.03,"aca696")
-	for y: float in [4.55,7.95]:
-		for x0: float in [.35,3.45]:
-			pane(x0,x0+2.75,y,y+1.05,z,4,FRAME)
-			curtain(x0,x0+2.75,y,y+1.05,z,4,"85796a" if x0<1. else "8f8e87",int(y*10.+x0))
-			# 창 아랫도리를 막은 쇠 난간
-			for i in 19:
-				b(x0+i*2.75/18.,y+.14,z+.17,.018,.50,.018,"564a43")
-			for at: float in [y-.10,y+.40]:
-				b(x0+1.375,at,z+.17,2.86,.03,.035,"564a43")
-			for x: float in [x0-.03,x0+2.78]:
-				b(x,y+.40,z+.09,.025,.025,.17,"564a43")
-				b(x,y-.10,z+.09,.025,.025,.17,"564a43")
-	# 아래층의 살창 둘, 문, 실외기, 우편함
-	for item: Array in [[.25,3.30],[4.65,6.15]]:
-		pane(item[0],item[1],1.38,2.25,z,3,FRAME)
-		var count := roundi((item[1]-item[0])/.12)
-		for i in count+1:
-			b(lerpf(item[0],item[1],float(i)/count),1.81,z+.09,.022,.95,.022,"8f8f8a")
-	b(4.05,1.05,z,.80,2.08,.05,"a7a69e")
-	b(4.05,1.42,z+.03,.58,1.05,.02,PANE)
-	b(4.05,.06,z+.20,1.0,.14,.42,"98958a")
+	# 창과 문, 홈통이 있는 앞판은 RoadBacks.gd에 있다.
 	cooler(2.55,3.10,z+.18)
-	# 살창에 드리운 발, 도장이 벗겨진 자국, 전기선과 계량기
-	b(1.55,1.80,z+.115,.92,.86,.02,"5b4c47")
-	b(2.40,1.80,z+.115,.50,.86,.02,"8c6f50")
-	b(5.05,.42,z+.02,.50,.62,.05,"8f8f8a")
-	b(5.05,.42,z+.05,.42,.54,.02,"2f3130")
-	for i in 6:
-		b(4.87+i*.072,.42,z+.065,.012,.54,.01,"6b6d6b")
-	place_prop("meter_box",Vector3(5.42,1.22,z))
+	place_prop("meter_dial",Vector3(5.42,1.44,z))
 	place_prop("vent_round",Vector3(4.70,2.62,z))
-	place_prop("vent_round",Vector3(.55,2.72,z))
-	for run: Array in [[Vector3(5.42,1.62,z+.03),Vector3(5.42,2.75,z+.03)],[Vector3(5.42,2.75,z+.03),Vector3(3.05,2.75,z+.03)],
-			[Vector3(5.42,.85,z+.03),Vector3(5.42,.10,z+.03)],[Vector3(3.10,3.0,z+.03),Vector3(3.35,3.0,z+.03)],
-			[Vector3(3.35,3.0,z+.03),Vector3(3.35,1.0,z+.03)],[Vector3(3.35,1.0,z+.03),Vector3(.30,1.0,z+.03)]]:
-		bar(run[0],run[1],.035,"c9c7be")
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 2493
-	for i in 9:
-		var from := Vector3(rng.randf_range(.4,w-.6),rng.randf_range(1.,9.8),z-.026)
-		for k in 5:
-			var to := from+Vector3(rng.randf_range(-.10,.10),-rng.randf_range(.10,.26),0.)
-			bar(from,to,.008,"9b978c")
-			from = to
-	b(w-.40,HIGH*.5,z+.09,.07,HIGH-.4,.07,"8c6f61")
+	place_prop("vent_round",Vector3(6.02,2.66,z))
+	place_prop("vent_round",Vector3(.42,2.58,z))
 	# 옥상 난간
 	var rail := "4b5257"
 	for run: Array in [[Vector3(.08,HIGH,OUT-.12),Vector3(w-.08,HIGH,OUT-.12)],[Vector3(w-.08,HIGH,OUT-.12),Vector3(w-.08,HIGH,-5.8)],[Vector3(.08,HIGH,OUT-.12),Vector3(.08,HIGH,-5.8)]]:
