@@ -419,6 +419,8 @@ void fragment() {
 	ROUGHNESS = mix(clamp(pow(2.*loose+.0006,.25),.10,.62),.85,white);
 	ROUGHNESS = mix(ROUGHNESS,.35,haze);
 	NORMAL = normalize((VIEW_MATRIX*vec4(n,0.)).xyz);
+	// 하늘이 트인 물 위다. AO 를 직접 적어 두면 Finish.gd 가 지붕 밑 그늘을 덧입히지 않는다.
+	AO = 1.;
 }
 
 // 햇빛은 물결 면의 기울기가 고르게 흩어진 만큼만 되비친다. 바람이 잔잔하면 좁고 눈부시고, 세면 넓고 엷다.

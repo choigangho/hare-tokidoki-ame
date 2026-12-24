@@ -158,6 +158,8 @@ void fragment() {
 	METALLIC = air/(air+dot(skin,vec3(.3333))+.0001);
 	SPECULAR = 0.;
 	ROUGHNESS = .3;
+	// 비침용으로 돌린 면이라 Finish.gd 의 지붕 밑 그늘을 받지 않게 한다.
+	AO = 1.;
 	// 시선 옆쪽 하늘 끝이 비치도록 면을 돌린다. 원래 면의 밝고 어두움은 plane_normal 로 셈한다.
 	vec3 eye = normalize(CAMERA_POSITION_WORLD-town);
 	vec3 beside = normalize(vec3(-eye.z,.30,eye.x));
