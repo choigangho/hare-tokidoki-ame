@@ -370,6 +370,8 @@ func apply() -> void:
 	mat.set_shader_parameter("ground_light",1. if town.fresh_look else 0.)
 	mat.set_shader_parameter("sun_at",toward(s.sun_up,s.sun_way))
 	mat.set_shader_parameter("moon_at",toward(s.up,s.way))
+	if town.sunbeams:
+		town.sunbeams.follow(s,toward(s.up,s.way),s.power/(HareLook.AIR[0][3] if town.fresh_look else 1.))
 	var film: ShaderMaterial = town.contact_material
 	if film:
 		film.set_shader_parameter("sun_ray",toward(s.up,s.way))
