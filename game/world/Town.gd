@@ -798,6 +798,10 @@ func _ready() -> void:
 		add_child(tin_row)
 		tin_row.build_row(village,walker.height_at)
 		walker.lamp_posts.append_array(tin_row.feet)
+		var lot_home := preload("res://world/districts/east/LotHome.gd").new()
+		lot_home.name = "LotHome"
+		add_child(lot_home)
+		lot_home.build_home(village,walker.height_at)
 		var gate_lane := preload("res://world/districts/east/GateLane.gd").new()
 		gate_lane.name = "GateLane"
 		add_child(gate_lane)

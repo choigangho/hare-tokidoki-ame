@@ -6,10 +6,11 @@ from shapely import LineString,Polygon,contains_xy
 
 LOT_Z = 20.40
 # 골목 북쪽의 블록담, 신사 밑 큰 석축, 윗집 쪽 담
-LANE_WALL = [(299.95,188.78),(300.9,189.35),(302.45,189.75),(305.0,189.95),(306.7,190.25),(308.3,190.9),(309.6,191.9),(310.1,193.3),(310.1,196.5),(310.05,199.8)]
+LANE_WALL = [(296.4,188.6),(297.9,189.08),(299.9,189.45),(300.45,189.78),(302.45,189.75),(305.0,189.95),(306.7,190.25),(308.3,190.9),(309.6,191.9),(310.1,193.3),(310.1,196.5),(310.05,199.8)]
 HIGH_WALL = [(292.3,203.7),(294.7,204.45),(298.7,205.75),(302.6,206.95),(305.8,208.2),(306.7,206.),(309.3,203.7)]
-SIDE_WALL = [(294.4,194.7),(292.9,198.6),(292.3,200.6),(292.3,203.7)]
-LOT = Polygon([*LANE_WALL,(310.05,203.2),*HIGH_WALL[::-1],*SIDE_WALL[::-1],(294.7,193.6),(295.1,192.7),(295.4,191.7),(295.8,190.8),(296.2,189.9),(296.3,189.2),(299.2,190.2)])
+# 흰 집을 받친 담. 골목 석축 끝에서 신사 밑까지 곧게 이어진다.
+SIDE_WALL = [(295.24,188.3),(294.75,189.6),(293.3,193.7),(292.0,197.3),(291.9,200.6),(292.3,203.7)]
+LOT = Polygon([*LANE_WALL,(310.05,203.2),*HIGH_WALL[::-1],*SIDE_WALL[::-1]])
 AT = np.array([312.39,181.43]); U = np.array([-.273,.962]); W = np.array([.962,.273])
 DOOR = (-1.62,-.12); SILL = 19.10
 STEPS = [(.34,1.0,18.46),(.06,.34,18.68),(-.22,.06,18.89),(-1.02,-.22,SILL)]
@@ -27,14 +28,18 @@ NORTH = Polygon([(301.7,186.85),(310.5,188.55),(310.45,188.80),(301.65,187.05)])
 # 문 앞 네 단. 옛 옹벽이 단 위로 비집고 나오지 않게 자른다.
 DOORSTEP = Polygon([spot(*p) for p in [(-1.80,1.0),(.04,1.0),(.04,-1.04),(-1.80,-1.10)]])
 # 함석집과 낮은 집(TinRow.gd)과 담 사이의 골목 바닥. 눈에 보이는 면은 TeaLane.gd의 lane_floor가 깐다.
-LANE = Polygon([(300.64,186.86),(302.0,186.9),(310.35,188.60),(310.35,191.9),*LANE_WALL[6::-1],(299.2,190.0)])
-LANE_X,LANE_H = [299.6,300.7,303.2,304,305,306,307,308,309,310.2],[19.52,19.49,19.40,19.45,19.55,19.67,19.75,19.81,19.86,19.88]
+LANE = Polygon([(297.72,186.0),(300.64,186.86),(302.0,186.9),(310.35,188.60),(310.35,191.9),*LANE_WALL[8::-1]])
+LANE_X,LANE_H = [296.4,299.6,300.7,303.2,304,305,306,307,308,309,310.2],[19.47,19.52,19.49,19.40,19.45,19.55,19.67,19.75,19.81,19.86,19.88]
 ROW = Polygon([(302.30,187.12),(300.73,187.80),(294.70,185.05),(295.5,183.3),(303.,186.)])
 # 언덕 아래 기와집 B2119의 서쪽과 남쪽 면
 FACES = [(np.array([314.86,192.75]),np.array([.409,-.912]),np.array([-.912,-.409]),11.11),(np.array([319.41,182.61]),np.array([.914,.405]),np.array([.405,-.914]),9.9)]
 
 # 공터 동쪽 집 B2113 앞의 낮은 채. 평평한 지붕과 앞벽을 걷고 TeaLane.gd의 lot_house가 박공과 헛간으로 짓는다.
 ANNEX = Polygon([(311.6,208.75),(312.75,208.2),(316.05,198.75),(316.4,198.1),(315.9,196.2),(311.6,196.2)])
+
+
+# 공터 옆 집 B2090. LotHome.gd가 사진의 흰 회벽 집으로 새로 짓는다.
+HOME = Polygon([(281.1,193.6),(291.8,197.8),(295.1,189.2),(284.4,185.1)])
 
 
 def raze(pos,tri):
@@ -49,6 +54,7 @@ def clear(name,pos,tri):
         return tri
     q = pos[tri]; x,y = q[...,0],-q[...,2]
     gone = contains_xy(TEA.buffer(1.35),x,y).all(1)&(q[...,1]>17.6).all(1)
+    gone |= contains_xy(HOME.buffer(1.45),x,y).all(1)&(q[...,1]>20.6).all(1)
     for a,u,n,size in FACES:
         e = np.stack([x,y],-1)-a; s,d = e@u,e@n
         hit = (s>-.4).all(1)&(s<size+.3).all(1)&(d>.03).all(1)&(d<1.7).all(1)&(q[...,1]>17.9).all(1)&(q[...,1]<23.3).all(1)
@@ -61,6 +67,24 @@ def clear(name,pos,tri):
     front |= name.startswith('H_wall')&(x<312.75).all(1)&(q[...,1]>20.9).all(1)
     gone |= near&(front|(q[...,1]>23.55).all(1))&(q[...,1]<24.7).all(1)
     return tri[~gone]
+
+
+def trim(groups):
+    """묶음으로 바로 들어간 창·계량기 가운데 헐린 B2090에 달렸던 것을 뺀다."""
+    zone = HOME.buffer(1.45); cut = 0
+    for key,rows in list(groups.items()):
+        if abs(key[0]*48+24-288)>48 or abs(key[1]*48+24+191)>48:
+            continue
+        for i,row in enumerate(rows):
+            verts,index = row[:2]
+            faces = np.asarray(index).reshape(-1,3); q = np.asarray(verts)[faces][...,:3]
+            gone = contains_xy(zone,q[...,0],-q[...,2]).all(1)&(q[...,1]>20.6).all(1)
+            if gone.any():
+                cut += gone.sum(); rows[i] = (verts,faces[~gone].ravel(),*row[2:])
+        groups[key] = [row for row in rows if len(row[1])]
+        if not groups[key]:
+            del groups[key]
+    print('[town12] 공터 옆 흰 집의 옛 창·계량기 삼각형',cut,'개 제거')
 
 
 def paving(z,mask,x0,y0,scale):
@@ -80,7 +104,7 @@ def paving(z,mask,x0,y0,scale):
     e = np.stack([x,y],-1)-AT; u,w = e@U,e@W
     shut |= (u>-2.0)&(u<7.6)&(w>-1.2)&(w<.74)
     shut |= contains_xy(NORTH.buffer(.02),x,y)
-    shut |= contains_xy(ROW,x,y)
+    shut |= contains_xy(ROW,x,y)|contains_xy(HOME,x,y)
     mask[iy[shut],ix[shut]] = True
     level = np.full(x.shape,np.nan)
     for lo,hi,h in STEPS:
