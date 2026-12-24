@@ -190,15 +190,22 @@ func drain_tiles() -> void:
 			var y: float = ground.call(Vector2(at.x,at.z))
 			if not is_finite(y):
 				y = front_y(at.x)
-			solid("skin_paint",at.x,y+.012,at.z,.292,.034,.36,["5e3a34","553530","67423a","4f332f"][(k*3+i)%4],.006,Basis(u,Vector3.UP,n))
+			# 비탈을 따라 눕혀 덮개끼리 틈 없이 잇는다.
+			var gap := a.distance_to(c)/roundi(a.distance_to(c)/.30)
+			var ahead: float = ground.call(Vector2(at.x+u.x*.3,at.z+u.z*.3))
+			var behind: float = ground.call(Vector2(at.x-u.x*.3,at.z-u.z*.3))
+			var fall := (ahead-behind)/.6 if is_finite(ahead) and is_finite(behind) and absf(ahead-behind)<.2 else -.11
+			var lie := (u+Vector3.UP*fall).normalized()
+			var turn := Basis(lie,n.cross(lie),n)
+			solid("skin_paint",at.x,y+.020,at.z,gap-.004,.034,.36,["5a2d28","522a26","612f2a","4c2824"][(k*3+i)%4],.004,turn)
 			for j in 7:
 				var r := at+n*(-.15+j*.05)
-				solid("skin_paint",r.x,y+.031,r.z,.27,.008,.016,"6b453d",.002,Basis(u,Vector3.UP,n))
+				solid("skin_paint",r.x,y+.039,r.z,gap-.02,.008,.016,"663630",.002,turn)
 	var s := (FRONT[0] as Vector2).lerp(FRONT[1],.93)
 	var n := Vector3(.47,0,.882)
 	var foot := Vector3(s.x,14.55,-s.y)+n*.19
 	var head := Vector3(s.x,17.06,-s.y)+n*.075
-	pipe([head-n*.10,head,foot],.034,"4c4f52","steel",14,.05)
+	pipe([head-n*.10,head,foot],.034,"a9aba6","steel",14,.05)
 	for t: float in [.12,.55,.9]:
 		var p := head.lerp(foot,t)
 		solid("steel",p.x,p.y,p.z,.10,.028,.085,"3a3c3e",.003,Basis(Vector3(.882,0,-.47),Vector3.UP,n))
