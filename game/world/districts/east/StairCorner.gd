@@ -56,7 +56,7 @@ func lane_mouth(house: Dictionary,height: Callable) -> void:
 # 계단 앞에 세워 둔 자전거와 스쿠터(N290 H000·H315). +x가 앞이다.
 # 원본의 빨간 자전거와 스쿠터는 계단 왼쪽 앞인데, 霧屋로 가는 길을 막아 셔터 앞으로 옮겼다.
 func parked(height: Callable) -> void:
-	for item: Array in [["mouth_bike_basket",Vector2(268.62,-77.40),2.10,"4b4a45"],["bike_city",Vector2(269.28,-77.98),1.86,"2f3b38"],
+	for item: Array in [["mouth_bike_basket",Vector2(268.62,-77.40),2.10,"141310"],["mouth_bike_dark",Vector2(269.28,-77.98),1.86,"0f100f"],
 			["bike_city",Vector2(263.60,-76.20),1.97,"b3323a"],["scooter",Vector2(264.32,-76.50),1.90,"3b3d40"]]:
 		var foot := spot(item[1],height)
 		gear.put(item[0],Transform3D(Basis(Vector3.UP,item[2]),foot),item[3])
