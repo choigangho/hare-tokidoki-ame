@@ -1,19 +1,18 @@
 extends "res://world/buildings/Shop.gd"
-## 금붕어 가게와 자주색 판벽 사이. N306 사진의 줄무늬 차양과 초록 디딤 자리다.
-const DOOR := 6.02
-const TOP := .40
-const HALF := .728
-const DEPTH := [.54,.77,1.,1.23]
+## 금붕어 가게와 자주색 판벽 사이. N306 사진의 초록 디딤 자리다. 줄무늬 차양은 RearGoods.gd에 있다.
+const DOOR := 5.25
+const TOP := .37
+const HALF := .76
+const DEPTH := [.55,1.]
+# 사진의 디딤은 두 단이라 문을 그만큼 낮춘다.
+const SINK := .26
 const RISE := .185
 # 금붕어 어항을 들여다보는 붉은 디딤 두 단(N306 H180). 높이는 골목 바닥에서 잰다.
 const RED_AT := 3.72
-const RED_BASE := -.155
+const RED_BASE := -.155+SINK
 const RED_DEPTH := [.74,1.03]
 const WOOD := "734632"
 const GLOW := "f2c98d"
-const STRIPE_BLUE := "3f6487"
-const STRIPE_PALE := "d9d3bd"
-const STRIPE_GOLD := "bf9a45"
 
 var concrete: Texture2D
 var center: Vector2
@@ -50,7 +49,7 @@ func part_material(tint: String) -> Material:
 func build(house: Dictionary) -> void:
 	var a: Array = house.poly[0]
 	var b: Array = house.poly[3]
-	position = Vector3(a[0],house.z,-float(a[1]))
+	position = Vector3(a[0],float(house.z)-SINK,-float(a[1]))
 	var axis := position.direction_to(Vector3(b[0],position.y,-float(b[1])))
 	basis = Basis(axis,Vector3.UP,axis.cross(Vector3.UP))
 	var door := to_global(Vector3(DOOR,0,.76))
@@ -72,7 +71,7 @@ func build(house: Dictionary) -> void:
 		var y := RED_BASE+(.36 if i==0 else .18)
 		piece(Vector3(RED_AT,(y-.5)*.5-.012,(front+back)*.5-.01),Vector3(1.21,y+.5,front-back),"8d2a2e")
 		piece(Vector3(RED_AT,y-.02,(front+back)*.5),Vector3(1.24,.04,front-back+.012),"b33a3c")
-	piece(Vector3(DOOR,1.483,.133),Vector3(1.24,2.06,.029),INK)
+	piece(Vector3(DOOR,1.468,.133),Vector3(1.24,2.09,.029),INK)
 	for i in range(17):
 		piece(Vector3(DOOR+(i-8)*.075,1.483,.168),Vector3(.046 if i%8==0 else .023,2.06,.035),WOOD)
 	for y: float in [.505,.846,1.55,2.32]:
@@ -101,13 +100,4 @@ func build(house: Dictionary) -> void:
 		curtain.extra_cull_margin = .18
 		curtain.visibility_range_end = 55.
 		add_child(curtain)
-	# 파랑과 노랑 줄무늬 차양
-	var tilt := Basis(Vector3.RIGHT,.36)
-	for i in 15:
-		var x := DOOR-1.32+i*.155
-		var stripe: String = [STRIPE_BLUE,STRIPE_PALE,STRIPE_GOLD][i%3]
-		piece(Vector3(x,2.93,.60),Vector3(.155,.022,.96),stripe,tilt)
-		piece(Vector3(x,2.68,1.045),Vector3(.155,.19,.014),stripe)
-	for x: float in [DOOR-1.38,DOOR+.90]:
-		span(Vector3(x,2.72,.15),Vector3(x,2.75,1.03),.025,.025,INK)
 	finish_parts()
