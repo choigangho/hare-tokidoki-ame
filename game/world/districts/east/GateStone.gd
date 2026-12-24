@@ -20,6 +20,9 @@ const ROAD_N := [213.3,215.5,218.,222.,224.15]
 const ROAD_Y := [22.90,22.78,22.66,22.60,22.58]
 const GREY := ["a0abb3","929da6","aeb4b8","9b9fa0","a8afb4","8a969f","a6a4a0","9aa7b0"]
 const RAIL := "3d2b26"
+## 북쪽 석축의 막돌. 푸른 회색 사이에 분홍과 갈색 돌이 섞여 있다.
+const RUBBLE := ["a3a7a8","9a9fa0","adaca7","a5a19a","a9a298","989ea1","a89f98","a0a4a4"]
+static var grit_code: Shader
 
 func build_stone(village: Node3D,height: Callable) -> void:
 	grain = village.surface_texture("Concrete048")
@@ -307,13 +310,16 @@ func exit_walls() -> void:
 	var n_low := north.map(func(_p: Vector2) -> float: return base)
 	var n_top := north.map(func(_p: Vector2) -> float: return CREST)
 	var a := CarvedWall.new(north,n_low,n_top,-1.,.24,1049,.16,[null,WEST_WALL[1]])
-	a.tones = ["a9b0b4","9ca5aa","b2b4b2","959da1","a9afb1"]
+	a.tones = ["b8b3a8","aeaba3","bdb5a6","a7a7a2","b3aa9c"]
 	a.roundness = .55
 	a.quoin = Vector3(.56,1.05,.62)
-	a.sway = Vector2(.10,2.6)
-	a.ashlar(.72,.50,.006,.034,[1])
+	a.mortar = .45
+	a.ragged = .007
+	a.chip = .012
+	a.mixed(.54,[1],.004,.034,.0)
 	a.backing()
 	face_up(a,"GateNorthStones")
+	stone_skin("GateNorthStones")
 	# 남쪽: 모서리에서 문까지
 	var south := [SOUTH_WALL[-1],at(2.4,1.06),at(1.2,1.06),at(.26,1.06)]
 	var c := CarvedWall.new(south,south.map(func(_p: Vector2) -> float: return base),south.map(func(_p: Vector2) -> float: return CREST),-1.,.16,1050,.18,[SOUTH_WALL[-2],null])
@@ -322,22 +328,109 @@ func exit_walls() -> void:
 	c.mud = Color(.30,.29,.25)
 	c.mortar = .5
 	c.quoin = Vector3(.50,.95,.55)
-	c.fill(.52,[0],.008,.040)
+	c.shade = Vector2(.76,1.10)
+	c.ragged = .007
+	c.chip = .014
+	c.mixed(.46,[0],.006,.040,.0)
 	c.backing()
 	face_up(c,"GateSouthStones")
+	stone_skin("GateSouthStones")
 
 # 가늘고 붉은 기가 도는 쇠 손잡이. 위에서는 한 번 굽어 기둥이 된다.
 func exit_rail() -> void:
 	var end := .45+COUNT*RUN
-	var top := Vector3(.36,TOP+.90,.62)
-	var foot := Vector3(end-.10,LOW+.98,.62)
-	pipe_at([Vector3(.36,TOP+.02,.62),top+Vector3.DOWN*.06,top+Vector3(.05,-.01,0),foot,foot+Vector3(.05,-.07,0),Vector3(end-.05,LOW-.02,.62)],.021,RAIL)
+	var top := Vector3(.36,TOP+.90,.45)
+	var foot := Vector3(end-.10,LOW+.98,.45)
+	pipe_at([Vector3(.36,TOP+.02,.45),top+Vector3.DOWN*.06,top+Vector3(.05,-.01,0),foot,foot+Vector3(.05,-.07,0),Vector3(end-.05,LOW-.02,.45)],.021,RAIL)
 	for t: float in [.28,.62]:
 		var p := top.lerp(foot,t)
 		pipe_at([p,Vector3(p.x,p.y-.95,p.z)],.018,RAIL)
 	for t: float in [0.,.28,.62,1.]:
 		var p := top.lerp(foot,t)
 		b(p.x if t>0. else .36,p.y-(.885 if t<1. else .955),p.z,.07,.02,.07,"4a3a33")
+
+# 스캔한 화강암과 자갈 섞인 흙이 있으면 그 요철을 쓰고, 없으면 그려 둔 돌결과 시멘트로 선다.
+# 세계 자리로 세 방향에서 입혀 디딤면과 챌면, 둥근 바위에서도 결이 늘어나지 않는다. grit_bump는 굵은 요철의 세기다.
+# face는 겉에 입힐 스캔 이름이고 grain은 그 얼룩이 드러나는 정도다. 스캔 빛깔은 쓰지 않고 밝고 어두운 자국만 옮긴다.
+func grit_skin(size: float,grit_bump: float,grit_streak := 0.,grit_coarse := 1.1,face := "granite",grain := .60) -> ShaderMaterial:
+	if not grit_code:
+		grit_code = Shader.new()
+		grit_code.code = """shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D skin : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D dents : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D pits : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D gravel : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float size = .4;
+uniform float grit_coarse = 1.1;
+uniform float grit_bump = 1.;
+uniform float grit_streak = 0.;
+uniform float grit_grain = .6;
+uniform vec3 tint = vec3(1.);
+varying vec3 pos;
+varying vec3 way;
+float hash(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float noise(vec2 c) {
+	vec2 i = floor(c);
+	vec2 f = fract(c);
+	f = f*f*(3.-2.*f);
+	return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);
+}
+void vertex() {
+	pos = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	way = normalize((MODEL_MATRIX*vec4(NORMAL,0.)).xyz);
+}
+float grey(sampler2D map,vec2 q) { return dot(texture(map,q).rgb,vec3(.333)); }
+vec2 slope(sampler2D map,vec2 q) { return texture(map,q).rg*2.-1.; }
+void fragment() {
+	vec3 w = pow(abs(normalize(way)),vec3(5.));
+	w /= w.x+w.y+w.z;
+	vec2 qx = pos.zy;
+	vec2 qy = pos.xz;
+	vec2 qz = pos.xy;
+	float mean = max(dot(textureLod(skin,vec2(.5),9.).rgb,vec3(.333)),.03);
+	float grit = (grey(skin,qx/size)*w.x+grey(skin,qy/size)*w.y+grey(skin,qz/size)*w.z)/mean;
+	float mean2 = max(dot(textureLod(gravel,vec2(.5),9.).rgb,vec3(.333)),.03);
+	float rough = (grey(gravel,qx/grit_coarse)*w.x+grey(gravel,qy/grit_coarse)*w.y+grey(gravel,qz/grit_coarse)*w.z)/mean2;
+	// 결의 요철과 굵은 요철을 더한다.
+	vec2 sx = slope(dents,qx/size)*1.6+slope(pits,qx/grit_coarse)*grit_bump;
+	vec2 sy = slope(dents,qy/size)*1.6+slope(pits,qy/grit_coarse)*grit_bump;
+	vec2 sz = slope(dents,qz/size)*1.6+slope(pits,qz/grit_coarse)*grit_bump;
+	vec3 push = vec3(0.,sx.y,sx.x)*w.x+vec3(sy.x,0.,-sy.y)*w.y+vec3(sz.x,sz.y,0.)*w.z;
+	float hollow = clamp((1.-rough)*.5*min(grit_bump,1.6),0.,.6);
+	vec3 col = COLOR.rgb*COLOR.rgb*tint*tint*mix(1.,grit,grit_grain)*mix(1.,rough,.22+.10*min(grit_bump,2.));
+	col *= .82+.36*noise(pos.xz*1.3+pos.y*1.7);
+	// 물이 흘러내린 검은 줄. 선 면에만 생긴다.
+	float upright = 1.-smoothstep(.45,.85,abs(way.y));
+	float line = noise(vec2((pos.x+pos.z*.8)*5.5,pos.y*.45))*.6+noise(vec2((pos.x-pos.z)*13.,pos.y*.8+4.))*.4;
+	col *= 1.-grit_streak*upright*smoothstep(.46,.72,line)*.72;
+	col = mix(col,col*vec3(1.22,1.18,1.05)+.02,grit_streak*upright*smoothstep(.62,.80,noise(vec2((pos.x+pos.z)*3.1+30.,pos.y*.35)))*.6);
+	ALBEDO = col*(1.-hollow*.45);
+	AO = 1.-hollow*.6;
+	ROUGHNESS = clamp(.86+.12*hollow-.10*(grit-1.),.62,.98);
+	SPECULAR = .35;
+	NORMAL = normalize(NORMAL+(VIEW_MATRIX*vec4(push,0.)).xyz);
+}"""
+	var scans := HareScans.ready(["granite","mud_rocks"])
+	if not HareScans.ready([face]):
+		face = "granite"
+	var mat := ShaderMaterial.new()
+	mat.shader = grit_code
+	mat.set_shader_parameter("skin",HareScans.picture(face,"Color") if scans else HarePictures.gen("p_stone_grain","Color"))
+	mat.set_shader_parameter("dents",HareScans.picture(face,"NormalGL") if scans else HarePictures.gen("p_stone_grain","NormalGL"))
+	mat.set_shader_parameter("pits",HareScans.picture("mud_rocks","NormalGL") if scans else HarePictures.gen("p_conc_pebbled","NormalGL"))
+	mat.set_shader_parameter("gravel",HareScans.picture("mud_rocks","Color") if scans else HarePictures.gen("p_conc_pebbled","Color"))
+	mat.set_shader_parameter("size",size)
+	mat.set_shader_parameter("grit_coarse",grit_coarse)
+	mat.set_shader_parameter("grit_bump",grit_bump)
+	mat.set_shader_parameter("grit_streak",grit_streak)
+	mat.set_shader_parameter("grit_grain",grain)
+	return mat
+
+# CarvedWall이 쌓은 돌에 거친 겉을 입힌다. 돌빛과 물때는 점 색에 이미 들어 있다.
+func stone_skin(title: String) -> void:
+	var node := get_node(title) as MeshInstance3D
+	node.material_override = grit_skin(.42,1.5,.12,.70)
 
 # --- 석축과 담 ------------------------------------------------------------------
 
@@ -366,15 +459,19 @@ func gate_wall() -> void:
 	line.append(WEST_WALL[-1])
 	var low := line.map(func(p: Vector2) -> float: return 22.35 if p.y<226. else road_y(p.y)-.28)
 	var top := line.map(func(p: Vector2) -> float: return crest_y(p.y))
-	var face := CarvedWall.new(line,low,top,-1.,.24,1046,.16,[at_exit(4.1,-1.10),null])
-	face.tones = GREY
+	var face := CarvedWall.new(line,low,top,-1.,.24,1046,.20,[at_exit(4.1,-1.10),null])
+	face.tones = RUBBLE
 	face.roundness = .60
-	face.quoin = Vector3(.56,1.05,.62)
+	face.quoin = Vector3(.66,1.10,.70)
 	face.mud = Color(.25,.235,.20)
-	face.sway = Vector2(.24,5.4)
-	face.ashlar(.50,.37,.008,.046,[0])
+	face.sunned = .75
+	face.shade = Vector2(.80,1.08)
+	face.ragged = .008
+	face.chip = .016
+	face.mixed(.42,[0],.005,.042)
 	face.backing()
 	face_up(face,"GateWestStones")
+	stone_skin("GateWestStones")
 	# 신사 쪽은 희게 칠한 담, 북쪽은 블록담
 	var white := stucco("e6e9ec",.17,.18,.98,.25)
 	plaster_run([at_exit(.26,-1.10),NORTH_CORNER]+WEST_WALL.slice(1,5),CREST,.98,white,Color(.27,.28,.29),"GateWhite",Color(.76,.765,.76))
@@ -391,7 +488,7 @@ func gate_wall() -> void:
 	blocks.shade = Vector2(.95,1.03)
 	blocks.mortar = .8
 	blocks.drip = .75
-	blocks.courses(.40,.20,.0035,.004)
+	blocks.courses(.48,.245,.0035,.004)
 	blocks.backing()
 	face_up(blocks,"GateTailBlocks","p_mortar_spray",.9)
 	var rear := shift(from,-.15)
@@ -434,9 +531,13 @@ func south_stones() -> void:
 	face.quoin = Vector3(.50,.95,.55)
 	face.mud = Color(.28,.26,.22)
 	face.sway = Vector2(.10,3.)
-	face.ashlar(.62,.44,.006,.034,[1])
+	face.shade = Vector2(.76,1.10)
+	face.ragged = .007
+	face.chip = .014
+	face.mixed(.46,[1],.005,.038,.0)
 	face.backing()
 	face_up(face,"GateSouthLaneStones")
+	stone_skin("GateSouthLaneStones")
 	for i in SOUTH_WALL.size()-2:
 		var a: Vector2 = SOUTH_WALL[i]
 		var c: Vector2 = SOUTH_WALL[i+1]
@@ -476,10 +577,10 @@ void fragment() {
 	float seam = 1.-smoothstep(gap,gap+.0022+px,min(e.x,e.y));
 	float fine = texture(grain,UV*1.9+luck).r;
 	float broad = noise(UV*.8)*.6+noise(UV*2.7)*.4;
-	vec3 col = mix(vec3(.235,.238,.240),vec3(.300,.298,.290),luck*.6+.4*broad)*(.86+1.0*(fine-.19));
-	col = mix(col,vec3(.36,.355,.335),.35*step(.93,luck));
+	vec3 col = mix(vec3(.176,.184,.192),vec3(.236,.240,.240),luck*.6+.4*broad)*(.86+1.0*(fine-.19));
+	col = mix(col,vec3(.30,.30,.29),.35*step(.93,luck));
 	float grime = clamp(COLOR.r*(.5+noise(UV*6.))+.35*smoothstep(.55,.85,broad),0.,1.);
-	col = mix(col,vec3(.105,.108,.080),grime*.62);
+	col = mix(col,vec3(.105,.108,.080),grime*.70);
 	col = mix(col,mix(vec3(.085,.082,.072),vec3(.075,.095,.040),smoothstep(.45,.7,noise(UV*1.7+5.))*COLOR.r),mix(.30,.85,near)*seam);
 	ALBEDO = col;
 	ROUGHNESS = .84;

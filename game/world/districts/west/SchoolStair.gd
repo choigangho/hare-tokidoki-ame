@@ -7,7 +7,6 @@ const BLACK_IRON := "15191b"
 ## 계단을 오르내리는 사람이 짚는 곳은 칠이 벗겨져 조금 밝다.
 const HAND_IRON := "2a2f31"
 const LAWN := ["5f8238","769844","8fa552","a5a860","688240"]
-static var grit_code: Shader
 static var road_code: Shader
 
 func build_stair(record: Dictionary,village: Node3D,height: Callable) -> void:
@@ -37,84 +36,6 @@ func build_stair(record: Dictionary,village: Node3D,height: Callable) -> void:
 	close("SchoolStair_")
 
 # 돌과 줄눈과 닳은 시멘트와 바위에 함께 쓰는 거친 겉. 빛깔은 점 색이 정하고 그림에서는 알갱이와 요철만 가져온다.
-# 스캔한 화강암과 자갈 섞인 흙이 있으면 그 요철을 쓰고, 없으면 그려 둔 돌결과 시멘트로 선다.
-# 세계 자리로 세 방향에서 입혀 디딤면과 챌면, 둥근 바위에서도 결이 늘어나지 않는다. grit_bump는 굵은 요철의 세기다.
-# face는 겉에 입힐 스캔 이름이고 grain은 그 얼룩이 드러나는 정도다. 스캔 빛깔은 쓰지 않고 밝고 어두운 자국만 옮긴다.
-func grit_skin(size: float,grit_bump: float,grit_streak := 0.,grit_coarse := 1.1,face := "granite",grain := .60) -> ShaderMaterial:
-	if not grit_code:
-		grit_code = Shader.new()
-		grit_code.code = """shader_type spatial;
-render_mode cull_disabled;
-uniform sampler2D skin : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D dents : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D pits : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D gravel : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform float size = .4;
-uniform float grit_coarse = 1.1;
-uniform float grit_bump = 1.;
-uniform float grit_streak = 0.;
-uniform float grit_grain = .6;
-uniform vec3 tint = vec3(1.);
-varying vec3 pos;
-varying vec3 way;
-float hash(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
-float noise(vec2 c) {
-	vec2 i = floor(c);
-	vec2 f = fract(c);
-	f = f*f*(3.-2.*f);
-	return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);
-}
-void vertex() {
-	pos = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
-	way = normalize((MODEL_MATRIX*vec4(NORMAL,0.)).xyz);
-}
-float grey(sampler2D map,vec2 q) { return dot(texture(map,q).rgb,vec3(.333)); }
-vec2 slope(sampler2D map,vec2 q) { return texture(map,q).rg*2.-1.; }
-void fragment() {
-	vec3 w = pow(abs(normalize(way)),vec3(5.));
-	w /= w.x+w.y+w.z;
-	vec2 qx = pos.zy;
-	vec2 qy = pos.xz;
-	vec2 qz = pos.xy;
-	float mean = max(dot(textureLod(skin,vec2(.5),9.).rgb,vec3(.333)),.03);
-	float grit = (grey(skin,qx/size)*w.x+grey(skin,qy/size)*w.y+grey(skin,qz/size)*w.z)/mean;
-	float mean2 = max(dot(textureLod(gravel,vec2(.5),9.).rgb,vec3(.333)),.03);
-	float rough = (grey(gravel,qx/grit_coarse)*w.x+grey(gravel,qy/grit_coarse)*w.y+grey(gravel,qz/grit_coarse)*w.z)/mean2;
-	// 결의 요철과 굵은 요철을 더한다.
-	vec2 sx = slope(dents,qx/size)*1.6+slope(pits,qx/grit_coarse)*grit_bump;
-	vec2 sy = slope(dents,qy/size)*1.6+slope(pits,qy/grit_coarse)*grit_bump;
-	vec2 sz = slope(dents,qz/size)*1.6+slope(pits,qz/grit_coarse)*grit_bump;
-	vec3 push = vec3(0.,sx.y,sx.x)*w.x+vec3(sy.x,0.,-sy.y)*w.y+vec3(sz.x,sz.y,0.)*w.z;
-	float hollow = clamp((1.-rough)*.5*min(grit_bump,1.6),0.,.6);
-	vec3 col = COLOR.rgb*COLOR.rgb*tint*tint*mix(1.,grit,grit_grain)*mix(1.,rough,.22+.10*min(grit_bump,2.));
-	col *= .82+.36*noise(pos.xz*1.3+pos.y*1.7);
-	// 물이 흘러내린 검은 줄. 선 면에만 생긴다.
-	float upright = 1.-smoothstep(.45,.85,abs(way.y));
-	float line = noise(vec2((pos.x+pos.z*.8)*5.5,pos.y*.45))*.6+noise(vec2((pos.x-pos.z)*13.,pos.y*.8+4.))*.4;
-	col *= 1.-grit_streak*upright*smoothstep(.46,.72,line)*.72;
-	col = mix(col,col*vec3(1.22,1.18,1.05)+.02,grit_streak*upright*smoothstep(.62,.80,noise(vec2((pos.x+pos.z)*3.1+30.,pos.y*.35)))*.6);
-	ALBEDO = col*(1.-hollow*.45);
-	AO = 1.-hollow*.6;
-	ROUGHNESS = clamp(.86+.12*hollow-.10*(grit-1.),.62,.98);
-	SPECULAR = .35;
-	NORMAL = normalize(NORMAL+(VIEW_MATRIX*vec4(push,0.)).xyz);
-}"""
-	var scans := HareScans.ready(["granite","mud_rocks"])
-	if not HareScans.ready([face]):
-		face = "granite"
-	var mat := ShaderMaterial.new()
-	mat.shader = grit_code
-	mat.set_shader_parameter("skin",HareScans.picture(face,"Color") if scans else HarePictures.gen("p_stone_grain","Color"))
-	mat.set_shader_parameter("dents",HareScans.picture(face,"NormalGL") if scans else HarePictures.gen("p_stone_grain","NormalGL"))
-	mat.set_shader_parameter("pits",HareScans.picture("mud_rocks","NormalGL") if scans else HarePictures.gen("p_conc_pebbled","NormalGL"))
-	mat.set_shader_parameter("gravel",HareScans.picture("mud_rocks","Color") if scans else HarePictures.gen("p_conc_pebbled","Color"))
-	mat.set_shader_parameter("size",size)
-	mat.set_shader_parameter("grit_coarse",grit_coarse)
-	mat.set_shader_parameter("grit_bump",grit_bump)
-	mat.set_shader_parameter("grit_streak",grit_streak)
-	mat.set_shader_parameter("grit_grain",grain)
-	return mat
-
 # 두 끝을 [오르는 사람의 오른쪽, 왼쪽]으로 맞춘다. 굽기 때 .035 안쪽으로 들인 만큼 되돌린다.
 func ends_of(lips: Array,widen := .03) -> Array:
 	return lips.map(func(lip: Array) -> Array:
@@ -331,11 +252,6 @@ func side_lane(lips: Array) -> void:
 	node.mesh = steps.mesh()
 	node.material_override = worn_skin(Color(.86,.865,.86))
 	add_child(node)
-
-# CarvedWall이 쌓은 돌에 거친 겉을 입힌다. 돌빛과 물때는 점 색에 이미 들어 있다.
-func stone_skin(title: String) -> void:
-	var node := get_node(title) as MeshInstance3D
-	node.material_override = grit_skin(.42,.9,.12,1.0)
 
 # 점 색이 없는 시멘트 면
 func tinted(tint: Color,grit_streak: float) -> ShaderMaterial:

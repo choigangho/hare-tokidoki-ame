@@ -88,7 +88,8 @@ def exit_steps(z,mask,x0,y0,scale):
     mask[iy[shut],ix[shut]] = True
     level = np.full(a.shape,np.nan)
     rise = (EXIT_TOP-EXIT_LOW)/EXIT_COUNT
-    lane = (abs(b)<.86)&(a>-.3)&(a<EXIT_END+.25)
+    # 손잡이(GateStone.gd exit_rail)는 남쪽 가장자리에서 떨어져 서므로 그 북쪽으로만 오르내린다.
+    lane = (b>-.27)&(b<.86)&(a>-.3)&(a<EXIT_END+.25)
     level[lane] = EXIT_TOP-rise*np.clip(np.floor((a[lane]-EXIT_AT)/EXIT_RUN)+1,0,EXIT_COUNT)
     deck = (abs(u)<2.2)&(abs(v)<2.6)&~shut
     level[deck] = 25.50
