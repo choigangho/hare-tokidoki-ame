@@ -16,7 +16,7 @@ varying float tone;
 
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
-	VERTEX += sway(VERTEX,MODEL_MATRIX,COLOR.g*bend,TIME+COLOR.b*.9);
+	VERTEX += sway(VERTEX,MODEL_MATRIX,COLOR.g*bend);
 	// 가지마다 따로 떠는 잔떨림
 	VERTEX.y += sin(TIME*(3.1+COLOR.b*2.)+COLOR.b*40.)*COLOR.g*bend*.10;
 	crown = normalize(mat3(MODELVIEW_MATRIX)*NORMAL);

@@ -1,7 +1,10 @@
 // 마을 전체가 함께 쓰는 마감. world/Finish.gd 가 구역 셰이더의 끝에 이어 붙인다.
 // 요철(r, g)과 결(b). 셋 다 .5 가 평균이다. 면마다 한 번만 읽도록 한 장에 모았다.
 uniform sampler2D finish_detail : filter_linear_mipmap, repeat_enable;
-uniform float finish_wet = 0.;
+// 날씨(world/weather/Weather.gd). 젖음, 비의 세기, 비가 내리는 중인지
+global uniform vec4 wx_wet;
+// 바람. 방향(동, 남)과 풍속
+global uniform vec4 wx_wind;
 // 풀과 흙, 자갈은 물이 스며들어 고이지도 번들거리지도 않는다(1).
 uniform float finish_drain = 0.;
 // 위에서 본 지붕 높이(16을 더한 값)와 그 넓이(서쪽, 북쪽, 폭의 역수)
@@ -9,6 +12,7 @@ uniform sampler2D finish_cover : filter_nearest, repeat_disable, hint_default_bl
 uniform vec4 finish_area = vec4(0.);
 // 빛을 셈할 때 쓰는 비침의 세기. fragment 끝에서 넘겨준다.
 varying float finish_shine;
+#include "res://shaders/Daylight.gdshaderinc"
 
 vec2 finish_plane(vec3 p,vec3 n) {
 	vec3 a = abs(n);
@@ -35,6 +39,25 @@ float finish_noise(vec2 p) {
 	return mix(mix(finish_hash(i),finish_hash(i+vec2(1.,0.)),f.x),mix(finish_hash(i+vec2(0.,1.)),finish_hash(i+1.),f.x),f.y);
 }
 
+// 빗방울이 떨어진 자리에서 퍼지는 물결의 기울기
+// 구역 셰이더의 uniform 과 이름이 겹치면 엔진이 잘못 읽으므로 앞에 ring_ 을 붙인다.
+vec2 finish_ring(vec2 q,float now) {
+	vec2 ring_slope = vec2(0.);
+	for (int i=0;i<2;i++) {
+		vec2 ring_cell = floor(q);
+		float ring_late = finish_hash(ring_cell+float(i)*17.);
+		float ring_beat = now*1.5+ring_late;
+		float ring_age = fract(ring_beat);
+		vec2 ring_drop = vec2(finish_hash(ring_cell+floor(ring_beat)*3.1),finish_hash(ring_cell.yx+floor(ring_beat)*5.3+7.))*.5+.25;
+		vec2 d = fract(q)-ring_drop;
+		float r = length(d);
+		float ring_off = (r-ring_age*.42)*26.;
+		ring_slope += d/max(r,.001)*sin(clamp(ring_off,-3.14,3.14)*2.)*step(abs(ring_off),3.14)*(1.-ring_age);
+		q = q*1.37+vec2(.43,.71);
+	}
+	return ring_slope;
+}
+
 // 비가 닿으면 1, 지붕 밑이면 0. 들이치는 비만큼 가장자리는 흐리다.
 float finish_open(vec3 p,vec3 n,float far) {
 	if (finish_area.z==0.) return 1.;
@@ -42,14 +65,22 @@ float finish_open(vec3 p,vec3 n,float far) {
 	if (far>.99) return step(textureLod(finish_cover,(at-finish_area.xy)*finish_area.z,0.).r-16.,p.y+1.7);
 	// 지붕이 높을수록 비가 멀리 들이쳐 마른 자리의 가장자리가 흐려진다.
 	float gap = textureLod(finish_cover,(at-finish_area.xy)*finish_area.z,0.).r-16.-p.y;
-	float spread = clamp(gap*.13,.2,1.1);
-	at += 2.*spread*(vec2(finish_noise(p.xz*2.1),finish_noise(p.zx*2.1+9.))-.5);
+	// 바람에 기운 비는 바람받이 쪽 처마 밑까지 들이치고, 반대쪽은 그만큼 더 마른다.
+	at -= wx_wind.xy*(wx_wind.z*.085*wx_wet.z*clamp(gap,0.,6.));
+	// 격자의 네 귀퉁이를 부드럽게 섞는다. 단계가 나뉘면 바닥에 등고선 같은 자국이 진다.
+	float fw_grid = gap>2.5 ? .8 : .3;
+	at += fw_grid*(vec2(finish_noise(p.xz*2.1),finish_noise(p.zx*2.1+9.))-.5);
+	at = at/fw_grid-.5;
+	vec2 fw_part = fract(at);
+	fw_part = fw_part*fw_part*(3.-2.*fw_part);
 	float open = 0.;
 	for (int i=0;i<4;i++) {
-		vec2 uv = (at+vec2(i%2==0 ? -spread : spread,i<2 ? -spread : spread)-finish_area.xy)*finish_area.z;
-		open += step(textureLod(finish_cover,uv,0.).r-16.,p.y+1.7);
+		vec2 fw_corner = vec2(float(i%2),float(i/2));
+		vec2 fw_share = mix(1.-fw_part,fw_part,fw_corner);
+		vec2 uv = ((floor(at)+fw_corner+.5)*fw_grid-finish_area.xy)*finish_area.z;
+		open += fw_share.x*fw_share.y*step(textureLod(finish_cover,uv,0.).r-16.,p.y+1.7);
 	}
-	return open*.25;
+	return open;
 }
 
 // 한 색으로 칠한 면의 손때와 빗자국. 평균 밝기는 바꾸지 않는다.
@@ -64,7 +95,10 @@ float finish_tone(vec3 p,vec3 n,float amount) {
 #include "res://shaders/FinishAge.gdshaderinc"
 #endif
 
-void finish_surface(vec3 vertex,vec3 view,mat4 to_world,mat4 to_view,inout vec3 normal,inout vec3 albedo,inout float rough,inout float specular) {
+void finish_surface(vec3 vertex,vec3 view,mat4 to_world,mat4 to_view,inout vec3 normal,inout vec3 albedo,inout float rough,inout float specular,float now) {
+	// 판석 바닥(StreetSlab)은 거칠기의 정수 자리에 이음매의 깊이를 실어 보낸다. 2는 판, 10은 이음매 한가운데.
+	float fw_slab = floor(rough+.002)-1.;
+	if (fw_slab>=1.) rough = fract(rough);
 	// 재질마다 들쭉날쭉하던 흑백의 끝을 실제 물건의 범위로 모은다.
 	float lum = dot(albedo,vec3(.2126,.7152,.0722));
 	albedo = mix(albedo,vec3(lum),.10*smoothstep(.25,.6,(max(albedo.r,max(albedo.g,albedo.b))-min(albedo.r,min(albedo.g,albedo.b)))));
@@ -73,9 +107,9 @@ void finish_surface(vec3 vertex,vec3 view,mat4 to_world,mat4 to_view,inout vec3 
 	// 멀고 마른 면은 결이 보이지 않으므로 여기서 끝낸다.
 #ifdef AGED
 	float fade = 1.-smoothstep(35.,60.,length(vertex));
-	if (fade<=0. && finish_wet<=0.) return;
+	if (fade<=0. && wx_wet.x<=0.) return;
 #else
-	if (near<=0. && finish_wet<=0.) return;
+	if (near<=0. && wx_wet.x<=0.) return;
 #endif
 	vec3 p = (to_world*vec4(vertex,1.)).xyz;
 	vec3 n = normalize(mat3(to_world)*normal);
@@ -96,24 +130,61 @@ void finish_surface(vec3 vertex,vec3 view,mat4 to_world,mat4 to_view,inout vec3 
 		rough = clamp(rough+detail.b*.12*near,.05,1.);
 	}
 	float far = smoothstep(8.,40.,length(vertex));
-	float wet = finish_wet;
-	if (wet>0.) wet *= finish_open(p,n,far);
+	float wet = wx_wet.x;
+	float fw_in = wet>0. ? finish_open(p,n,far) : 0.;
+	wet *= fw_in;
+	if (wet>0. && wet<.995) {
+		// 젖을 때는 얼룩얼룩 번지고, 마를 때는 도드라진 곳부터 하얗게 마른다. 웅덩이 둘레가 끝까지 남는다.
+		float fw_lag = .62*finish_noise(p.xz*.95+3.)+.38*finish_noise(p.xz*4.3+p.y);
+		float fw_low = smoothstep(.40,.62,.66*finish_noise(p.xz*.58)+.34*finish_noise(p.xz*1.9+7.))*smoothstep(.97,.995,lie);
+		fw_lag = clamp(fw_lag-.45*fw_low,0.,1.);
+		wet = mix(smoothstep(fw_lag*.5,fw_lag*.5+.5,wet),wet,far);
+	}
 	if (wet>0.) {
 		float flat_up = smoothstep(.55,.95,n.y);
 		// 낮고 평평한 곳에만 얕게 고인다. 벽은 세로로 젖은 줄이 진다.
 		// 지붕이나 비탈에는 고이지 않는다. 멀리서는 하얗게 뭉치므로 옅어진다.
 		float level = smoothstep(.975,.996,lie)*(1.-.85*far);
-		float pool = level*smoothstep(.35,1.,wet)*(1.-finish_drain);
-		if (pool>0.) pool *= smoothstep(.54,.66,.66*finish_noise(p.xz*.58)+.34*finish_noise(p.xz*1.9+7.));
+		float pool = level*smoothstep(.02,.35,wet)*(1.-finish_drain);
+		// 지붕 밑으로 들이친 비는 바닥을 적실 뿐 고이지 않는다.
+		pool *= smoothstep(.45,.95,fw_in);
+		// 물이 마를수록 웅덩이가 가운데로 줄어든다.
+		float fw_shrink = .30*(1.-smoothstep(0.,1.,wx_wet.x));
+		if (pool>0.) pool *= smoothstep(mix(.51,.36,wx_wet.y)+fw_shrink,mix(.71,.58,wx_wet.y)+fw_shrink,.66*finish_noise(p.xz*.58)+.34*finish_noise(p.xz*1.9+7.));
+		// 판석은 돌이 먼저 넓게 짙어지고 물은 낮은 이음매에만 고인다.
+		if (fw_slab>=1.) pool = level*fw_in*(1.-finish_drain)*smoothstep(.45,.9,wet)*(fw_slab-1.)/8.;
 		float streak = .35;
 		if (flat_up<.5 && far<.99) streak = smoothstep(.35,.75,finish_noise(q*vec2(6.,.5)));
 		streak *= 1.-step(.5,flat_up);
-		float damp = wet*(n.y<-.3 ? 0. : mix(.35+.4*streak,1.,flat_up));
+		float damp = wet*(n.y<-.3 ? 0. : mix(clamp(.35+.4*streak-dot(n.xz,wx_wind.xy)*wx_wind.z*.10*wx_wet.z,.1,1.),1.,flat_up));
 		// 물을 먹는 재질일수록 짙어진다.
 		albedo *= mix(1.,mix(.88,.60,coarse),damp);
 		rough = mix(rough,mix(rough*.6,mix(mix(.19,.50,far),.62,finish_drain),flat_up),damp);
 		rough = mix(rough,.07,pool);
 		n = normalize(mix(n,vec3(0.,1.,0.),pool*.93));
+		if (wx_wet.z>0. && level>.5) {
+			float close = 1.-smoothstep(5.,11.,length(vertex));
+			// 고이지 않은 젖은 바닥에도 얇은 물막이 있어 옅게 인다.
+			if (close>0.) {
+				vec2 wave = finish_ring(p.xz*5.,now)*close*wx_wet.z*wet*(1.-finish_drain);
+				n.xz += wave*mix(.10,.17,pool)*mix(1.,.45,wx_wet.y);
+				n = normalize(n);
+				// 물결마다 해가 하얗게 튀지 않게 조금 흐린다.
+				rough = max(rough,.24*min(1.,length(wave)*2.));
+			}
+		}
+		if (wx_wet.y>.3) {
+			// 센 비에는 비탈을 따라 얇은 물이 주름지며 흘러내린다. lie 는 결을 더하기 전 면의 기울기다.
+			vec2 fw_down = normalize((to_world*vec4(normal,0.)).xz+vec2(1e-5,0.));
+			vec2 fw_at = vec2(dot(p.xz,vec2(-fw_down.y,fw_down.x)),dot(p.xz,fw_down));
+			float fw_on = smoothstep(.9985,.988,lie)*flat_up*wet*(1.-finish_drain)*(1.-far)*smoothstep(.3,.9,wx_wet.y);
+			vec3 fw_wave = texture(finish_detail,vec2(fw_at.x*.9,fw_at.y*.28-now*.5)).rgb-.5;
+			n = normalize(n+vec3(fw_wave.x,0.,fw_wave.y)*.8*fw_on);
+			// 쏟아지는 비에 튄 물이 길을 희뿌옇게 덮어 거울 같은 비침이 사라진다.
+			float fw_churn = damp*flat_up*smoothstep(.45,1.,wx_wet.y);
+			rough = mix(rough,.40+fw_wave.b*.5,fw_churn*.75);
+			albedo = mix(albedo,vec3(.21,.215,.22),fw_churn*(.45+.3*fw_wave.b));
+		}
 		// 좁은 골목에서는 담만 비쳐 물이 검은 얼룩으로 보인다. 비스듬히 볼수록 흐린 하늘빛을 조금 섞는다.
 		float graze = 1.-max(dot(view,mat3(to_view)*n),0.);
 		albedo = mix(albedo,vec3(.24,.27,.30),.35*pool*graze*graze);

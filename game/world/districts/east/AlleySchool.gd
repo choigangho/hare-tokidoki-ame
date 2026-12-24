@@ -11,7 +11,7 @@ func build_glass(village: Node3D,house: Transform3D) -> void:
 	wall = house*Transform3D(Basis.IDENTITY,Vector3(0,FLOOR,0))
 	begin(159)
 	shade(0.,30.,3.6,1.3,.8)
-	for i in 10:
+	for i in 9:
 		var x0 := 1.4+i*2.75+.24
 		bay(x0,x0+2.27,i%2==0,i)
 	done("AlleySchool",60.)
@@ -20,6 +20,9 @@ func build_glass(village: Node3D,house: Transform3D) -> void:
 func bay(x0: float,x1: float,dado: bool,number: int) -> void:
 	const TOP := 3.30
 	const RAIL := 2.12
+	if number>=4:
+		wide_bay(x0,x1,number)
+		return
 	var c := (x0+x1)*.5
 	var w := x1-x0
 	var low := .98 if dado else .10
@@ -44,6 +47,23 @@ func bay(x0: float,x1: float,dado: bool,number: int) -> void:
 	var rows := 3 if dado else 5
 	for k in range(1,rows):
 		solid("bare",c,lerpf(low+.05,RAIL,float(k)/rows),Z+.050,w-.06,.018,.024,SASH,.002)
+
+# 골목 동쪽에서 보이는 네 칸(N126·N120). 바닥까지 내려오는 넓은 미닫이 뒤로 흰 커튼이 비친다.
+func wide_bay(x0: float,x1: float,number: int) -> void:
+	const TOP := 3.05
+	const RAIL := 1.92
+	var c := (x0+x1)*.5
+	var w := x1-x0
+	patch("plain",Vector3(x0,.0,Z-.012),Vector3(w,0,0),Vector3(0,TOP+.25,0),Color("3b3a36"),.8)
+	solid("mortar",c,TOP+.13,Z+.05,w,.26,.14,"b7ac93",.008)
+	pleats(x0+.02,x1-.02,RAIL,TOP,"b9b5a8",number)
+	pleats(x0+.02,x1-.02,.10,RAIL,["c3bfb2","bdb9ad"][number%2],number+3)
+	solid("mortar",c,.05,Z+.05,w,.10,.16,"9a978c",.008)
+	for y: float in [.13,RAIL,TOP-.02]:
+		solid("bare",c,y,Z+.055,w,.060,.075,"c6c8c5",.004)
+	for i in 5:
+		solid("bare",lerpf(x0+.03,x1-.03,i/4.),(.10+TOP)*.5,Z+.055,.052 if i%2==0 else .040,TOP-.10,.060,"c6c8c5",.004)
+	solid("bare",c,.92,Z+.050,w-.06,.032,.030,"c6c8c5",.002)
 
 # 무늬 유리 너머로 흐리게 보이는 커튼 주름
 func pleats(x0: float,x1: float,y0: float,y1: float,tint: String,number: int) -> void:
