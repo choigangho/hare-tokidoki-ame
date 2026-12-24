@@ -10,7 +10,7 @@ func build_goods(world: Dictionary,village: Node3D,height: Callable) -> void:
 	for house: Dictionary in world.houses:
 		if house.id=="B2498":
 			var w := face(house,0,3.36)
-			drop("scooter",w-1.05,.62,height,.12,"2c2f33",[-.5,0.,.5])
+			drop("mouth_scooter_basket",w-1.88,.80,height,PI+.03,"0d0b09",[-.6,0.,.6])
 			close("GoodsScooter_")
 	wall = Transform3D.IDENTITY
 

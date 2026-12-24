@@ -202,11 +202,11 @@ def _(p, far):
     with p.at(.17, .01, .028): rhapis(q, b, 1.14, 7, 815, .46)
 
 
-@prop('mouth_white_pots', '문구점 앞 흰 화분 둘. 폭 0.85 m, 높이 0.72 m')
+@prop('mouth_white_pots', '문구점 앞 흰 화분 둘. 하나는 흰 무늬 잎, 하나는 푸른 잎. 폭 1.15 m, 높이 0.80 m')
 def _(p, far):
-    a = white_pot(p, far, -.20, 0, .125, .235, 821); b = white_pot(p, far, .20, .04, .130, .250, 822); q = Plant(p, far, 823)
-    with p.at(-.20, 0, 0): shrub(q, a, .48, .20, 190, .075, [0, 1, 2, 4], .008)
-    with p.at(.20, .04, 0): shrub(q, b, .42, .21, 170, .080, [2, 3, 6, 1], .008)
+    a = white_pot(p, far, -.35, .02, .155, .270, 821); b = white_pot(p, far, .35, -.02, .150, .260, 822); q = Plant(p, far, 823)
+    with p.at(-.35, .02, 0): shrub(q, a, .56, .23, 210, .110, [0, 1, 2, 4], .007)
+    with p.at(.35, -.02, 0): shrub(q, b, .50, .22, 170, .095, [6, 3, 6, 6], .007)
 
 
 @prop('mouth_moon_tags', '격자에 매단 둥근 나무패 다섯과 물에 씻긴 나뭇가지. 폭 1.45 m. 벽면이 y=0, 가운데가 원점')
@@ -271,10 +271,10 @@ def _(p, far):
             j = rng.integers(0, 10); t = rng.random(); c = np.array(w[j]) * (1 - t) + np.array(w[j + 1]) * t; g = rng.uniform(0, 6.28); s = rng.uniform(.018, .042); e = np.array((math.cos(g), -.35, math.sin(g))) * s; f = np.array((-math.sin(g), .15, math.cos(g))) * s * .5; c[1] -= .012; p.add('leaf_dry', [c - f * .2, c + e * .5 - f, c + e, c + e * .5 + f], [0, 1, 2, 0, 2, 3], [(0, 0), (1, 0), (1, 1), (0, 1)])
 
 
-@prop('mouth_lamp_stationer', '문구점 세로 등간판 「こまどり文具店」. 벽에서 0.70 m 나오고 높이 1.95 m')
+@prop('mouth_lamp_stationer', '문구점 세로 등간판 「こまどり文具店」. 벽에서 0.72 m 나오고 높이 2.70 m')
 def _(p, far):
-    def art(d, k): d.rectangle([0, 0, 420 * k, 1420 * k], fill='#c9c6bb'); column(d, k, 'こまどり', 210, 150, 190, '#2b468c', 6, 1.0); column(d, k, '文具店', 210, 910, 190, '#2b468c', 6, 1.0)
-    light_box(p, far, .20, .58, 1.95, supersample((420, 1420), art, 2), '#bfbcb1', 881, .035)
+    def art(d, k): d.rectangle([0, 0, 420 * k, 1880 * k], fill='#c9c4bb'); column(d, k, 'こまどり文具店', 210, 160, 268, '#2b3f8c', 9, .97)
+    light_box(p, far, .20, .60, 2.70, supersample((420, 1880), art, 2), '#bfbcb1', 881, .035)
 
 
 @prop('mouth_stationer_plate', '박공 차양 밑 「こまどり文具店」 판. 1.36×0.34 m. 뒤가 y=0, 가운데가 원점')
