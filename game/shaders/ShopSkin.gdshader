@@ -11,11 +11,17 @@ uniform sampler2D relief : hint_normal, repeat_enable, filter_linear_mipmap_anis
 uniform float size = 1.;
 // 1이면 물자국을 굵고 부드러운 줄기로 흘린다. 눕힌 면에는 줄기를 그리지 않는다.
 uniform float soft = 0.;
+// 윤나는 흰 타일(13)에 비치는 상점가 지붕. 자리와 길 방향은 HighStreet.gd, 유리 밝기는 Look.gd 가 넣는다. 0이면 비침을 셈하지 않는다.
+uniform vec2 origin;
+uniform vec2 along = vec2(1.,0.);
+uniform float sky_glow = 0.;
+varying vec3 place;
 varying float upright;
 varying flat float seed;
 varying vec3 paint;
 
 void vertex() {
+	place = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	seed = CUSTOM0.a;
 	upright = 1.-smoothstep(.5,.8,abs((MODEL_NORMAL_MATRIX*NORMAL).y));
 	paint = OUTPUT_IS_SRGB ? pow(CUSTOM0.rgb,vec3(1./2.2)) : CUSTOM0.rgb;
@@ -108,6 +114,36 @@ void fragment() {
 		col *= mix(1.,broad,.16)*mix(1.,fine,.05);
 		rough = .34;
 		shine = .5;
+	} else if (kind==13) {
+		// 지붕의 천창과 형광등이 또렷이 비치는 타일. 장마다 조금씩 기울어 비친 줄이 이음매에서 어긋난다.
+		col *= mix(1.,broad,.12)*mix(1.,fine,.04);
+		rough = .22;
+		shine = .5;
+		if (sky_glow>0.) {
+			vec2 at = floor(UV2/vec2(.80,.78));
+			vec3 out_way = normalize(mat3(INV_VIEW_MATRIX)*NORMAL);
+			vec3 lean = vec3(hashed(at)-.5,hashed(at+7.)-.5,hashed(at+19.)-.5)*.016+vec3(0.,(fine-.8)*.006,0.);
+			vec3 to_eye = normalize(mat3(INV_VIEW_MATRIX)*VIEW);
+			vec3 way = reflect(-to_eye,normalize(out_way+lean));
+			vec3 seen = vec3(.10,.092,.080)*sky_glow;
+			if (way.y>.02) {
+				// 지붕 치수는 StreetSlab.gdshader 의 overhead()와 같다.
+				vec2 hit = place.xz+way.xz*(11.18-place.y)/way.y-origin;
+				vec2 roof = vec2(dot(hit,along),dot(hit,vec2(-along.y,along.x)));
+				roof.y -= .05*min(roof.x-5.,0.);
+				vec2 px = fwidth(roof)+.02;
+				float glass = smoothstep(-1.1-px.y,-1.1+px.y,roof.y)*(1.-smoothstep(2.2-px.y,2.2+px.y,roof.y));
+				vec2 bar = abs(fract(vec2(roof.x/.92,roof.y/.82))-.5)*vec2(.92,.82);
+				glass *= 1.-.55*max(smoothstep(.41-px.x,.44,bar.x),smoothstep(.36-px.y,.39,bar.y));
+				vec2 off = (vec2(roof.y)-vec2(-1.87,2.77))/max(.05,px.y);
+				float dash = 1.-smoothstep(1.2-px.x,1.2+px.x,abs(fract((roof.x+24.8)/5.5+.5)-.5)*5.5);
+				float tubes = dot(exp(-off*off),vec2(1.))*dash*.05/max(.05,px.y);
+				seen = mix(seen,mix(vec3(.16,.14,.115),vec3(.84,.87,.86),glass)*sky_glow+vec3(1.,.80,.55)*2.2*tubes,smoothstep(.02,.12,way.y));
+			}
+			float face = clamp(dot(to_eye,out_way),0.,1.);
+			EMISSION = seen*(.07+.93*pow(1.-face,5.))*3.2*(1.-soil*.7);
+			shine = .25;
+		}
 	} else if (kind==9) {
 		// 눌러 찍은 나뭇결. 빛을 받는 쪽만 밝아져 가까이서 골이 읽힌다.
 		vec2 g = vec2(q.x*1.9+seed*3.1,q.y*9.);
