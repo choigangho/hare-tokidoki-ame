@@ -1,7 +1,7 @@
 shader_type spatial;
 // 가까이서 보는 상점가 앞면. 모양은 ShopKit.gd 가 만들고 여기서는 재질과 때를 입힌다.
 // UV 는 미터(나무는 U 가 결 방향), UV2 는 벽 좌표(가로, 바닥에서 높이), CUSTOM0 은 칠 색과 난수, COLOR.a 는 때가 앉는 정도.
-// 0 칠한 쇠, 1 나무, 2 타일, 3 모르타르, 4 플라스틱·종이, 5 무늬 유리, 6 천, 7 멀리서 보는 골판, 8 윤나는 타일, 9 나뭇결을 누른 외장 판, 10 오돌토돌한 뿜칠벽, 20 내린 셔터의 살(번호는 뒷골목 재질과 겹치지 않게 띄움)
+// 0 칠한 쇠, 1 나무, 2 타일, 3 모르타르, 4 플라스틱·종이, 5 무늬 유리, 6 천, 7 멀리서 보는 골판, 8 윤나는 타일, 9 나뭇결을 누른 외장 판, 10 오돌토돌한 뿜칠벽, 14 잔자갈을 박아 뿌린 벽, 20 내린 셔터의 살(번호는 뒷골목 재질과 겹치지 않게 띄움)
 uniform int kind;
 uniform float rust = 0.;
 uniform sampler2D grain : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -107,6 +107,31 @@ void fragment() {
 		NORMAL_MAP = texture(relief,q/size).rgb;
 		NORMAL_MAP_DEPTH = 1.1;
 		rough = .93;
+		shine = .3;
+	} else if (kind==14) {
+		// 굵은 모래와 잔자갈을 뿌려 붙인 벽. 알마다 색이 다르고, 화소보다 작아지면 평균 색으로 돌아간다.
+		vec2 g = q/.021;
+		vec2 cell = floor(g);
+		float first = 9.;
+		float second = 9.;
+		vec2 toward = vec2(0.);
+		float own = 0.;
+		for (int j = -1; j<=1; j++) for (int i = -1; i<=1; i++) {
+			vec2 c = cell+vec2(float(i),float(j));
+			vec2 d = c+.5+(vec2(hashed(c),hashed(c+37.))-.5)*.8-g;
+			float far = dot(d,d);
+			if (far<first) { second = first; first = far; toward = d; own = hashed(c+91.); }
+			else if (far<second) second = far;
+		}
+		float px = max(fwidth(g.x),fwidth(g.y));
+		float close = 1.-smoothstep(.35,1.1,px);
+		float gap = 1.-smoothstep(.04,.34,sqrt(second)-sqrt(first));
+		vec3 stone = own<.30 ? vec3(.40,.34,.28) : (own<.62 ? vec3(1.,.93,.83) : (own<.84 ? vec3(.80,.80,.80) : vec3(1.85,1.80,1.70)));
+		stone *= .85+.3*fract(own*17.3);
+		col *= mix(vec3(.88),stone*(1.-.55*gap),mix(.35,.85,close))*mix(1.,broad,.45);
+		NORMAL_MAP = normalize(vec3(-toward*vec2(1.,1.)*.9,1.))*.5+.5;
+		NORMAL_MAP_DEPTH = close;
+		rough = .92;
 		shine = .3;
 	} else if (kind==4) {
 		col *= mix(1.,broad,.25);
