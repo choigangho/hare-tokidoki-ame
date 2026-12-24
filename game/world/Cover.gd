@@ -6,6 +6,8 @@ const WIDTH := 512.
 const PIXELS := 2048
 # 화면 전체를 덮는 그늘 판(Alley.gd). 반사와 지붕 지도에는 찍지 않는다.
 const SCREEN := 1<<17
+# 바다. 보는 사람을 따라다니는 반사 상자 대신 하늘을 바로 비춘다.
+const SEA := 1<<16
 # 이보다 좁은 물건은 비를 막지 않는다(m).
 const NARROW := .3
 

@@ -404,6 +404,11 @@ func _ready() -> void:
 			var boat_pos := dock.to_global(dock.berth)
 			var along := dock.global_basis.x
 			ferry.water.set_shader_parameter("berth",Vector4(boat_pos.x,boat_pos.z,along.x,along.z))
+			var afloat := HareAfloat.new()
+			afloat.name = "Afloat"
+			add_child(afloat)
+			# 매어 둔 배와 부표는 뒤에 놓이므로 마을을 다 지은 다음에 모은다.
+			afloat.build.call_deferred(self,ferry.water,dock)
 		walker.pots.append_array(walker.hill.porch_pots)
 		walker.ridge_porch = Walk.RidgePorch.new()
 		add_child(walker.ridge_porch)

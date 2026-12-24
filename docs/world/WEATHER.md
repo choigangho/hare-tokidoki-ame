@@ -47,3 +47,14 @@ GDScript에서는 `town.weather`의 `wind`, `pour`, `wet`, `speed_at(자리)`와
 자료: [평년값](https://www.data.jma.go.jp/stats/etrn/view/nml_sfc_ym.php?prec_no=67&block_no=47767&year=&month=&day=&view=), [2018-07-06](https://www.data.jma.go.jp/stats/etrn/view/hourly_s1.php?prec_no=67&block_no=47767&year=2018&month=7&day=6&view=), [2022-09-19](https://www.data.jma.go.jp/stats/etrn/view/hourly_s1.php?prec_no=67&block_no=47767&year=2022&month=9&day=19&view=)
 
 게임에 맞춰 줄이거나 바꾼 것: 소나기 한 차례는 9분, 태풍은 14분이다. 바닥이 마르는 데는 볕에서 7분쯤 걸린다. 태풍의 풍속은 관측보다 조금 센 9m/s로 두었다.
+
+## 바다
+
+`Channel.gdshader`(수면)와 `Coast.gdshader`(맞은편 뭍과 섬)는 `wx_wind`, `wx_run`, `wx_wet`과 하늘 그림, 해의 빛깔을 읽는다. 하늘이나 시각을 바꾸면 따로 손대지 않아도 바다가 따라간다.
+
+- 물결은 바람이 부는 물길을 1.5km로 잡은 SMB 식을 따른다. 유의파고는 풍속의 .02배쯤(3m/s에 6cm, 9m/s에 18cm)이고 가장 센 물결의 길이는 `.8*풍속^(2/3)`m다. 큰 바다의 너울은 없다.
+- 돌풍이 6m/s 안팎을 넘는 자리부터 흰 파도가 부서지고, 10m/s를 넘으면 거품이 바람을 따라 늘어진다. 굵은 비는 25cm보다 짧은 물결을 누른다.
+- 해가 약하면(빛의 세기 .5 아래) 수면의 햇빛 반짝임을 끈다. 달빛을 넣을 때는 `light()`의 `open_sun`을 함께 고친다.
+- 수면은 `HareCover.SEA` 층에 있어 보는 사람을 따라다니는 반사 상자를 받지 않는다.
+- 배와 등대, 맞은편 뭍이 물에 비친 모습은 `harbor/Afloat.gd`가 물 밑에서 올려다본 그림을 따로 찍어 만든다. 부두 둘레 70m 안에서만 켜지고, 멀리서는 셰이더의 어림으로 넘어간다. 바람이 멎을수록 또렷하고 세지면 부서진다.
+- 매어 둔 배와 부표는 `HareAfloat.pose()`를 따라 흔들린다. 구르는 폭이 풍속을 따라 커진다.
