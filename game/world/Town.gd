@@ -1000,6 +1000,11 @@ func _ready() -> void:
 		add_child(corner)
 		corner.build(world,village,walker.height_at)
 		walker.lamp_posts.append_array(corner.feet)
+		var bronze := preload("res://world/districts/east/BronzeRow.gd").new()
+		bronze.name = "BronzeRow"
+		add_child(bronze)
+		bronze.build_row(village,walker.height_at)
+		walker.lamp_posts.append_array(bronze.feet)
 		var avenue_goods := preload("res://world/districts/east/AvenueGoods.gd").new()
 		avenue_goods.name = "AvenueGoods"
 		add_child(avenue_goods)

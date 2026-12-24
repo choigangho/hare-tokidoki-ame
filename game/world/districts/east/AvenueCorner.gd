@@ -34,19 +34,23 @@ func extrude(points: Array,front: float,back: float,tint: String) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n := points.size()
+	# 엔진은 시계 방향으로 감긴 면을 앞으로 본다. 법선과 감는 방향이 어긋나면 검게 얼룩진다.
+	var put := func(p: Array,normal: Vector3) -> void:
+		var turned: Array = p if (p[1]-p[0]).cross(p[2]-p[0]).dot(normal)<0. else [p[0],p[2],p[1]]
+		st.set_normal(normal)
+		for v: Vector3 in turned:
+			st.add_vertex(v)
 	for z: float in [front,back]:
-		st.set_normal(Vector3.BACK if z==front else Vector3.FORWARD)
 		for i in range(1,n-1):
-			for k: int in [0,i,i+1]:
-				st.add_vertex(Vector3(points[k].x,points[k].y,z))
+			put.call([0,i,i+1].map(func(k: int) -> Vector3: return Vector3(points[k].x,points[k].y,z)),Vector3.BACK if z==front else Vector3.FORWARD)
 	for i in n:
 		var a: Vector2 = points[i]
 		var c: Vector2 = points[(i+1)%n]
 		var u := (c-a).normalized()
-		st.set_normal(Vector3(u.y,-u.x,0))
+		var side := Vector3(u.y,-u.x,0)
 		var q := [Vector3(a.x,a.y,front),Vector3(c.x,c.y,front),Vector3(c.x,c.y,back),Vector3(a.x,a.y,back)]
-		for k: int in [0,1,2,0,2,3]:
-			st.add_vertex(q[k])
+		put.call([q[0],q[1],q[2]],side)
+		put.call([q[0],q[2],q[3]],side)
 	var mat := part_material(tint).duplicate()
 	if mat is BaseMaterial3D:
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -127,18 +131,24 @@ func yard() -> void:
 		feet.append(wall*p)
 	close("CornerYard_")
 
-# 베이지색 건물 동쪽의 유료 주차장. 옆 벽돌집 이발소의 옆벽은 검붉은 골판이다.
-const LOT := [Vector2(333.75,124.1),Vector2(340.9,127.3),Vector2(344.7,119.0),Vector2(339.7,116.7),Vector2(336.2,118.9)]
+# 베이지색 건물 동쪽의 유료 주차장. 동쪽 끝은 구릿빛 삼층집(BronzeRow.gd)의 옆벽이다.
+const LOT := [Vector2(333.75,124.1),Vector2(344.72,129.05),Vector2(347.72,122.75),Vector2(347.65,121.05),Vector2(344.7,119.0),Vector2(339.7,116.7),Vector2(336.2,118.9)]
 const LOT_LEVEL := 4.50
 func parking(height: Callable) -> void:
 	prism(LOT,3.4,LOT_LEVEL,"2#5b5954")
 	var w := face({"poly":[[LOT[0].x,LOT[0].y],[LOT[1].x,LOT[1].y]]},0,LOT_LEVEL)
 	low()
-	# x는 동쪽 끝에서, z는 길 쪽으로 잰다.
+	b(w*.5,-.03,.12,w,.10,.30,"8a867b")
+	for i in 2:
+		b(2.6*i+.9,.012,-3.6,.10,.012,4.2,"d3d2ca")
+	for p: Vector3 in [Vector3(1.9,0,-1.6),Vector3(1.9,0,-3.4),Vector3(2.5,0,-2.5),Vector3(1.4,0,-2.5)]:
+		feet.append(wall*p)
+	# 아래의 칸과 안내판은 옛 동쪽 끝에서 x를 잰다. z는 길 쪽이다.
+	face({"poly":[[LOT[0].x,LOT[0].y],[340.9,127.3]]},0,LOT_LEVEL)
+	low()
 	for i in 3:
 		b(2.6*i+1.1,.012,-6.0,.10,.012,4.2,"d3d2ca")
 	b(3.7,.012,-3.9,5.4,.012,.10,"d3d2ca")
-	b(w*.5,-.03,.12,w,.10,.30,"8a867b")
 	for p: Vector3 in [Vector3(2.4,0,-4.6),Vector3(2.0,0,-5.4),Vector3(2.8,0,-5.4),Vector3(2.4,0,-6.6),Vector3(5.0,0,-4.7),Vector3(4.6,0,-5.5),Vector3(5.4,0,-5.5),Vector3(4.3,0,-1.6),Vector3(4.9,0,-1.2),Vector3(4.9,0,-2.0),Vector3(5.7,0,-1.2),Vector3(5.7,0,-2.0),Vector3(6.6,0,-1.6)]:
 		feet.append(wall*p)
 	# 파란 안내판
@@ -151,35 +161,28 @@ func parking(height: Callable) -> void:
 	block("うしお不動産",6.8,2.28,-3.26,.27,"f0f1ee",5)
 	block("空きあり",6.8,1.90,-3.26,.20,"f3d35a",4)
 	close("ParkingLot_")
-	# 이발소 옆벽의 골판
-	var side := face({"poly":[[344.62,120.42],[341.32,127.42]]},0,LOT_LEVEL)
-	low()
-	var tall := 6.3
-	for i in int(side/.155)+1:
-		b(i*.155,tall*.5,.24,.115,tall,.09,["4a3638","43312f","523c3e"][(i*5)%3])
-	b(side*.5,tall*.5,.14,side+.1,tall,.12,"3d2f30")
-	b(side*.5,tall+.05,.12,side+.2,.12,.42,"3a3331")
-	b(side*.62,4.6,.29,.9,.7,.05,"5d6669")
-	b(side*.62,4.6,.32,.05,.7,.04,"a9aca8")
-	for i in 20:
-		feet.append(wall*Vector3(side*i/19.,0,.05))
 	# 뒤쪽 끝의 낮은 담과 옆 건물의 갈색 골판 창고
-	face({"poly":[[LOT[4].x,LOT[4].y],[LOT[3].x,LOT[3].y]]},0,LOT_LEVEL)
+	face({"poly":[[LOT[6].x,LOT[6].y],[LOT[5].x,LOT[5].y]]},0,LOT_LEVEL)
 	low()
 	b(2.0,.55,-.05,4.2,1.1,.14,"2#8c877b")
-	face({"poly":[[LOT[3].x,LOT[3].y],[LOT[2].x,LOT[2].y]]},0,LOT_LEVEL)
+	face({"poly":[[LOT[5].x,LOT[5].y],[LOT[4].x,LOT[4].y]]},0,LOT_LEVEL)
 	low()
-	for i in 34:
-		b(.08+i*.16,2.1,-.20,.12,4.2,.10,["4f3d38","46352f","584540"][(i*7)%3])
-	b(2.7,4.25,-.20,5.7,.10,.30,"3a3331")
-	pane(1.6,2.8,2.4,3.3,-.13,2,"8e8f8a")
+	# 짙은 회색 가로살을 댄 차고 앞면. 아래는 비어 어둡다.
+	b(2.7,2.1,-.26,5.5,4.2,.06,"202224")
+	for i in 7:
+		b(.08+i*.88,2.1,-.17,.10,4.2,.12,"53575a")
+	for i in 26:
+		b(2.7,1.75+i*.092,-.19,5.4,.045,.03,["45494c","3d4144","4c5053"][i%3])
+	for y: float in [1.68,2.92,4.15]:
+		b(2.7,y,-.14,5.5,.09,.08,"5b5f62")
+	b(2.7,4.25,-.20,5.7,.10,.30,"3a3d40")
 	for i in 16:
 		feet.append(wall*Vector3(i*.36,0,-.1))
 	close("ParkingWall_")
 
 # 주차장 뒤로 보이는 벽돌색 5층 건물. 방위를 네 지점에서 맞췄고 높이는 추정이다.
 func brick_tower() -> void:
-	const CLAY := "2#9a4e39"
+	const CLAY := "2#733a2c"
 	const HIGH := 15.6
 	var foot := [Vector2(345.1,119.9),Vector2(352.0,123.0),Vector2(354.4,116.9),Vector2(347.4,114.0)]
 	var w := face({"poly":[[foot[0].x,foot[0].y],[foot[1].x,foot[1].y]]},0,3.9)
