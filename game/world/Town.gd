@@ -704,6 +704,10 @@ func _ready() -> void:
 		add_child(backs)
 		backs.build(world,village,walker.height_at)
 		walker.lamp_posts.append_array(backs.feet)
+		var road_backs := preload("res://world/districts/east/RoadBacks.gd").new()
+		road_backs.name = "RoadBacks"
+		add_child(road_backs)
+		road_backs.build(world,village,walker.height_at)
 		var shops := preload("res://world/districts/east/AvenueShops.gd").new()
 		shops.name = "AvenueShops"
 		add_child(shops)

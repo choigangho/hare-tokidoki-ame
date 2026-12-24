@@ -88,7 +88,7 @@ func on_bridge(bridge: HareBridge,height: Callable) -> void:
 	# 울타리에 기댄 팻말은 가운데 기둥 바로 서쪽에 있다(N254 H045).
 	var foot := frame*pier
 	stand("mouth_leaning_board",Vector2(foot.x-.92,foot.z+.33),Vector3(.52,0,.86),height,[0.],Vector2(.6,.4))
-	gear.put("mouth_deck_note",frame*Transform3D(Basis(Vector3.UP,PI).scaled(Vector3.ONE*.7),Vector3(length-2.9,8.78,HareBridge.HEAD_E-.185)))
+	gear.put("mouth_deck_note",frame*Transform3D(Basis(Vector3.UP,PI).scaled(Vector3.ONE*.7),Vector3(length-2.85,8.12,HareBridge.HEAD_E-HareBridge.SKIRT+.047)))
 
 # 계단 밑에 쌓아 둔 음료 상자와 울타리, 붉은 철제함(N247 H180·H225). 머리가 닿아 원래 걷지 못하는 자리다.
 func under_stairs(bridge: HareBridge) -> void:
@@ -111,7 +111,7 @@ func backs(world: Dictionary,height: Callable) -> void:
 		if house.id=="B2495":
 			var w := face(house,3,3.70)
 			low()
-			hang_on("mouth_town_red",w-.16,1.12,.155)
+			hang_on("mouth_town_red",w-.16,1.12,.170)
 			set_down("mouth_spiky_plant",3.02,.40,.6,height,[0.],Vector2(.7,.5))
 		elif house.id=="B2497":
 			var w := face(house,2,3.75)
@@ -120,7 +120,7 @@ func backs(world: Dictionary,height: Callable) -> void:
 			set_down("mouth_market_totem",w-.92,.86,-.10,height,[-.2,.2],Vector2(.9,.7))
 			set_down("mouth_nandina_pot",-.32,.48,0.,height,[0.],Vector2(.7,.6))
 			set_down("mouth_white_tub",.18,.46,.2,height,[0.,.3],Vector2(.9,.6))
-			hang_on("mouth_window_fan",1.72,5.86,.16)
+			hang_on("mouth_window_fan",1.98,5.86,.120)
 			set_down("mouth_twin_posts",-.05,2.55,0.,height,[-.18,.18],Vector2(.7,.4))
 		elif house.id=="B2492":
 			face(house,3,3.45)
