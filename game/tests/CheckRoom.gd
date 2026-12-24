@@ -70,6 +70,7 @@ func run() -> void:
 	await kiriya()
 	await gym()
 	await boiler()
+	await akiya()
 	town.free()
 	quit(1 if failed else 0)
 
@@ -251,3 +252,23 @@ func backstairs() -> void:
 	check(absf(rooms.foot_in())<.01,"아래 바닥 높이 %.2f" % rooms.foot_in())
 	push([Vector2(.6,.55)],Rect2(0,0,1.36,19.5))
 	rooms.stand(Vector3(.62,0,.55),Vector3(0,0,-1))
+
+# 빈집: 덧문이 떨어진 툇마루로 들어가 두 방을 지나 부엌문으로 나간다.
+func akiya() -> void:
+	region = Rect2i(-2,-2,104,58)
+	var before := get_node_count()
+	await come("akiya",0,"빈집 툇마루")
+	check(absf(rooms.foot_in()-.42)<.01,"툇마루 높이 %.2f" % rooms.foot_in())
+	walk(Vector2(5.0,.55),"툇마루 끝")
+	walk(Vector2(1.8,2.6),"여덟 장 방")
+	walk(Vector2(5.0,2.7),"여섯 장 방")
+	walk(Vector2(7.6,2.8),"부엌 흙바닥")
+	check(absf(rooms.foot_in())<.01,"부엌 바닥 높이 %.2f" % rooms.foot_in())
+	push([Vector2(7.6,2.8),Vector2(8.73,.6)],Rect2(-.2,-.1,10.2,5.5))
+	push([Vector2(1.8,2.6),Vector2(5.0,.55)],Rect2(-.2,-.1,10.2,5.5),.46)
+	rooms.stand(Vector3(7.6,0,2.8),Vector3(0,0,-1))
+	walk(Vector2(8.73,.5),"부엌문")
+	await go(1,before,"부엌문")
+	await come("akiya",1,"빈집 부엌문")
+	walk(Vector2(1.8,.45),"부엌에서 툇마루까지")
+	await go(0,before,"툇마루")

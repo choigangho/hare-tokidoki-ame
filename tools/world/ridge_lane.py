@@ -51,8 +51,8 @@ def raze(parts):
             continue
         q = p[t]
         gone = contains_xy(SITES,q[...,0],-q[...,2]).all(1)
-        if len(t)%2==0:
-            # 계량기처럼 네모를 두 장씩 세는 부품은 짝을 맞춰 걷는다.
+        if len(t)%2==0 and not k.startswith(('H_roof','H_soffit')):
+            # 계량기처럼 네모를 두 장씩 세는 부품은 짝을 맞춰 걷는다. 지붕은 세모로도 나뉘어 짝이 맞지 않는다.
             gone = np.repeat(gone.reshape(-1,2).all(1),2)
         if gone.any():
             parts[i] = k,rgb,p,n,uv,t[~gone]
