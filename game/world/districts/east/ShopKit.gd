@@ -470,8 +470,6 @@ func blinds(x0: float,x1: float,y0: float,y1: float,z: float,tint: String) -> vo
 
 # 두께가 있는 글자. 벽에서 띄워 붙인다.
 func cut_letters(words: String,x: float,y: float,z: float,metres: float,deep: float,tint: String,gap := 0.,heavy := .02) -> void:
-	if gothic.data.is_empty() and gothic.load_dynamic_font(ProjectSettings.globalize_path("res://assets/fonts/PretendardJP-Medium.otf").simplify_path())!=OK:
-		push_error("[town] 굵은 간판 글꼴을 읽지 못함")
 	var face_font := FontVariation.new()
 	face_font.base_font = gothic
 	face_font.spacing_glyph = int(gap*100.)
