@@ -1,6 +1,6 @@
 class_name HareAir extends Node3D
-## 비, 옅은 안개, 창 불빛. 사용자가 그림을 보고 고르기 전이라 기본은 꺼져 있다.
-## --mood 로 모두 켜고, --mood rain,haze 처럼 골라 켠다. 보기만 바꾸므로 걷는 길에는 영향이 없다.
+## 비, 옅은 안개, 창 불빛. 2026-12-24 사용자가 그림을 보고 셋 다 켜기로 정했다. 보기만 바꾸므로 걷는 길에는 영향이 없다.
+## 견줄 때는 --no-mood 로 모두 끄고, --mood rain,haze 처럼 골라 켠다.
 const NAMES := ["rain","haze","lamps"]
 # 날씨(맑음, 흐림, 비, 갠 뒤, 저녁)마다 안개의 짙기와 빛깔
 const HAZE := [[0.,"c6d6e2"],[.10,"b9c6cf"],[.30,"a3b3c0"],[.17,"cfdbe0"],[.11,"e9b48c"]]
@@ -18,10 +18,12 @@ var cover := []
 
 static func asked() -> PackedStringArray:
 	var args := OS.get_cmdline_user_args()
-	var i := args.find("--mood")
-	if i<0:
+	if "--no-mood" in args:
 		return []
-	return args[i+1].split(",") if i+1<args.size() and not args[i+1].begins_with("--") else PackedStringArray(NAMES)
+	var i := args.find("--mood")
+	if i>=0 and i+1<args.size() and not args[i+1].begins_with("--"):
+		return args[i+1].split(",")
+	return PackedStringArray(NAMES)
 
 func build(target: Node3D,coat: HareFinish) -> void:
 	town = target

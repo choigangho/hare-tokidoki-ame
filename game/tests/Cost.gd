@@ -76,7 +76,7 @@ func run() -> void:
 		["가장자리 다듬기",func() -> void: root.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED,func() -> void: root.screen_space_aa = aa],
 		["화소 절반",func() -> void: root.scaling_3d_scale = .707,func() -> void: root.scaling_3d_scale = 1.],
 	]
-	if not HareAir.wanted.is_empty():
+	if "--mood" in OS.get_cmdline_user_args():
 		var said := {"rain":"빗줄기와 물결","haze":"안개와 볕줄기","lamps":"창 불빛"}
 		parts.clear()
 		for part: String in HareAir.wanted:
