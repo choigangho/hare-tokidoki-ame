@@ -47,7 +47,6 @@ func build_lane(village: Node3D,height: Callable) -> void:
 	# 남쪽 집의 뒷벽. x는 동쪽 끝(s=10)에서 서쪽으로 잰다.
 	frame(FORK_AT+FORK_X*10.,BACK_X)
 	back_wall()
-	east_shed()
 	close("LaneHouse_")
 	wall = Transform3D.IDENTITY
 	finish_tubes(tubes,12)
@@ -205,7 +204,7 @@ func pavement() -> void:
 		var e := Vector3(from,y0,north.call(from))
 		cells.append([[a,c,d,e],[Vector2(a.x,a.z),Vector2(c.x,c.z),Vector2(d.x,d.z),Vector2(e.x,e.z)]])
 		from = to
-	sheet(cells,gen("p_mortar_old",2.2,true,"9c978b"),"LanePaving")
+	sheet(cells,gen("p_mortar_old",2.2,true,"8b8c89"),"LanePaving")
 	# 벽 밑 턱과 물길, 쇠 덮개
 	for i in 20:
 		var s := .25+i*.5
@@ -467,41 +466,6 @@ func vent(x: float,z: float,top: float,lean := 0.) -> void:
 	for h: float in [.35,.62]:
 		var p := foot.lerp(tip,h)
 		tube(tubes,wall*p,.058,.05,"8b7355")
-
-# 집 동쪽에 이어 붙은 낮은 채. 회벽과 붉은 함석지붕, 그 위로 녹슨 다락
-func east_shed() -> void:
-	frame(FORK_AT,FORK_X)
-	const E := 21.30
-	var front := func(s: float) -> float: return lerpf(.55,1.62,clampf((s-10.2)/6.8,0.,1.))
-	prism([at(10.15,front.call(10.15)),at(17.0,front.call(17.0)),at(17.0,2.0),at(10.15,2.0)],18.6,E+.1,"2#a8a596")
-	var cells := []
-	for i in 7:
-		var s0 := 10.0+i
-		var s1 := s0+1.0
-		cells.append([[Vector3(s0,E,front.call(s0)-.45),Vector3(s0,E+1.0,2.75),Vector3(s1,E+1.0,2.75),Vector3(s1,E,front.call(s1)-.45)],[Vector2(s0,0),Vector2(s0,-2.6),Vector2(s1,-2.6),Vector2(s1,0)]])
-	sheet(cells,gen("p_tin_rust",2.6,true,"b06a5c"),"LaneShedTin")
-	for i in 54:
-		var s := 10.05+i*.13
-		bar(Vector3(s,E+.012,front.call(s)-.45),Vector3(s,E+1.012,2.75),.040,["7a2f28","8a3a30","6a2a24"][i%3])
-	pipe_at([Vector3(10.1,E-.05,front.call(10.1)-.50),Vector3(17.0,E-.08,front.call(17.0)-.50)],.045,PVC)
-	# 창과 온수기, 실외기
-	for item: Array in [[12.4,20.35],[15.2,20.35]]:
-		var s: float = item[0]
-		var y: float = item[1]
-		b(s,y,front.call(s)-.03,1.0,.95,.12,"8f8c80")
-		b(s,y,front.call(s)-.08,.86,.82,.10,"3b4240")
-		for i in 6:
-			b(s-.40+i*.16,y,front.call(s)-.16,.022,.92,.022,"d3d1c8")
-	var turn := Basis(Vector3.UP,PI+.155)
-	gear.put("heater",wall*Transform3D(turn,Vector3(13.45,19.75,front.call(13.45)-.02)),"e8e6dd")
-	gear.put("ac_slat",wall*Transform3D(turn,Vector3(14.2,lane_y(14.2)+.02,front.call(14.2)-.30)),"dedcd2")
-	# 뒤채 위층을 감싼 녹슨 골함석
-	b(13.9,23.2,1.76,6.75,1.80,.06,"6#7f6450")
-	b(10.52,23.2,5.2,.06,1.85,6.9,"6#7f6450")
-	for s: float in [12.2,15.2]:
-		b(s,22.8,1.70,1.85,1.18,.08,"b9b4a4")
-		b(s,22.8,1.67,1.68,1.0,.06,"39413f")
-		b(s,22.8,1.64,.05,1.0,.04,"c9c5b8")
 
 # 잔가지를 색별로 모아 두었다가 한 번에 놓는다. 그림자는 네 가지에 하나만 드리운다.
 var sprigs := {}

@@ -2589,8 +2589,8 @@ func check_shrine_west() -> void:
 func check_stationery() -> void:
 	var walker := town.walker
 	var line := PackedVector2Array([Vector2(285.4,-168.17),Vector2(282.15,-180.92),
-		Vector2(283.69,-182.24),Vector2(285.13,-182.62),Vector2(293.70,-186.61),Vector2(295.88,-187.14),Vector2(297.02,-187.05),Vector2(298.82,-187.68),Vector2(300.29,-188.07),
-		Vector2(302.31,-188.13),Vector2(309.3,-189.36),Vector2(311.15,-190.17)])
+		Vector2(283.69,-182.24),Vector2(285.13,-182.62),Vector2(293.70,-186.61),Vector2(295.88,-187.14),Vector2(297.02,-187.05),Vector2(298.82,-187.75),Vector2(299.95,-188.22),Vector2(300.9,-188.32),
+		Vector2(302.31,-188.40),Vector2(309.3,-189.50),Vector2(311.15,-190.17)])
 	for offset: float in [0.,-.18,.18]:
 		var route := PackedVector3Array()
 		for i in range(line.size()):
