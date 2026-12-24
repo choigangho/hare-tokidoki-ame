@@ -29,6 +29,7 @@ func build(height: Callable) -> void:
 	lane_iron()
 	fence()
 	gym_wall()
+	west_tree()
 	wires()
 	gear.finish()
 	marks.finish()
@@ -123,12 +124,13 @@ func bike(key: String,x: float,z: float,yaw: float,tint := "ffffff",lean := 0.) 
 		feet.append(Vector3(p.x,foot.y,p.z))
 
 # 동쪽 석축 밑에 세운 자전거(N129·N136)와 기둥 옆 한 대(N116)
+# 자전거 칠은 화면에서 옅어지는 만큼 진하게 준다.
 func parked() -> void:
 	bike("school_bike_white",242.42,-156.35,1.42)
-	bike("bike_city",242.62,-158.25,1.70,"2f55b8")
-	bike("bike_city",242.62,-160.20,1.45,"d9a321")
+	bike("bike_city",242.62,-158.25,1.70,"07177a")
+	bike("bike_city",242.62,-160.20,1.45,"b35e04")
 	bike("school_bike_blue",242.42,-161.95,1.92)
-	bike("bike_city",242.72,-164.60,1.62,"3b4146")
+	bike("bike_city",242.72,-164.60,1.62,"0b0d10")
 
 # 길 가운데의 쇠 격자 뚜껑, 어귀 손잡이, 철망에 걸어 둔 공기 펌프
 func lane_iron() -> void:
@@ -162,6 +164,10 @@ func fence() -> void:
 	gear.put("school_fence_post",Transform3D(Basis(Vector3.UP,-PI*.5),Vector3(FENCE[0].x,FENCE_TOP,FENCE[0].y+.8)))
 	gear.put("school_banner",Transform3D(Basis(Vector3.UP,-PI*.5),Vector3(243.585,FENCE_TOP+.12,-161.15)))
 	gear.put("school_palm",Transform3D(Basis(Vector3.UP,.7).scaled(Vector3.ONE*1.08),Vector3(245.3,18.95,-156.9)))
+
+# 서쪽 석축 위에서 둥글게 다듬은 상록수(N129)
+func west_tree() -> void:
+	gear.put("school_round_tree",Transform3D(Basis(Vector3.UP,1.1).scaled(Vector3.ONE*1.12),Vector3(238.3,18.5,-155.1)))
 
 # 철사는 멀리서도 이어져 보이게 셰이더로 친다.
 func net(panels: Array[Transform3D]) -> void:

@@ -19,8 +19,7 @@ func build_big(records: Dictionary,village: Node3D,height: Callable) -> void:
 	prism([Vector2(231.6,135.6),Vector2(238.2,135.35),Vector2(239.1,136.7),Vector2(239.7,138.4),Vector2(231.6,137.6)],10.6,15.2,"s#6f6a5c")
 	close("BigSteps_")
 	apron(village)
-	# 길가 석축 위의 소나무는 SchoolRoad.gd에 있다.
-	pines([[Vector3(231.0,14.6,-137.4),1.1],[Vector3(235.3,15.2,-136.6),1.75],[Vector3(238.2,15.2,-137.2),1.45]])
+	# 석축 위의 소나무와 길가 소나무는 StepsProps.gd에 있다.
 	finish_tubes(tubes,14)
 	close("BigStepsFoot_")
 
