@@ -878,6 +878,7 @@ def build_glb(dest, groups):
     avenue_shops.trim(groups)
     avenue_corner.trim(groups)
     hill_terrace.trim(groups)
+    upper_lane.trim(groups)
     east_street.trim(groups)
     for (i,j,kind), parts in sorted(groups.items()):
         if kind not in slots:
