@@ -314,13 +314,12 @@ def sea_bend(source,world,dest):
     q = p[t]
     x,_,z = q.mean(1).T
     closed = unary_union([Polygon(a['poly']).buffer(.31) for a in world['houses']])
-    # 긴 계단에서 수로가 처음 열리는 굽이. 나무 사이 바다를 비워 두고 풀은 아래쪽에만 둔다.
-    ledge = Polygon([(134.2,185.7),(138.6,187.6),(141.3,194.5),(146.4,198.6),
-                     (150,201.65),(142,200.1),(138.35,198.6),(136,192)])
+    # 긴 계단 맨 위 굽이의 바깥은 맨바위다. 심은 풀과 귤나무를 걷고, 숲은 west/LookoutBrow.gd가 세운다.
     lane = next(l for l in world['lanes'] if l['id']=='LN036')
-    axis = LineString(np.array(lane['pts'])[:,:2])
-    shoulder = q[contains_xy(ledge,x,-z)&(q[:,:,1].mean(1)>43)]
-    scatter(shoulder,closed.union(axis.buffer(1.75)),np.random.default_rng(360),plants,'수로 전망 굽이',.016)
+    points = np.array(lane['pts'])[:,:2]
+    axis = LineString(points)
+    brow = LineString(points[(points[:,0]>126.5)&(points[:,0]<139.6)]).buffer(6.6,cap_style='flat')
+    plants = [plant for plant in plants if not contains_xy(brow,plant[1],-plant[3])]
     # 학교 길 굽이의 흙비탈. 낮은 쪽 지붕 위로는 수로가 보여야 한다.
     bank = Polygon([(151,208),(157.9,208),(158.8,215),(160,220),(162,224),
                     (165,227),(169,229),(166,232),(159,229),(153,220)])
