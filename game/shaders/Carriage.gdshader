@@ -110,6 +110,12 @@ void fragment() {
 		float film = smoothstep(.10,.22,base.r-base.g);
 		metal = mix(.46,.14,film);
 		mirror = mix(.72,.30,film);
+		// 앞을 보는 면은 옆면보다 은은하다. 비친 모습이 흐릿하게 번지는 만큼만 남긴다.
+		float front = smoothstep(.25,.75,n.x);
+		metal *= 1.-.55*front;
+		rough = mix(rough,.30,front);
+		mirror *= 1.-.4*front;
+		base *= 1.-.12*front;
 		blur = .045;
 		shine = 1.;
 		bend = vec3(sin(q.x*2.1+q.y*1.1),sin(q.y*2.7+q.x*.7),0.)*.0025;
