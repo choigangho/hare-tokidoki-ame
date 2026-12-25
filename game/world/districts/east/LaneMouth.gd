@@ -299,28 +299,9 @@ func fishmonger(height: Callable) -> void:
 		b(7.98+i*.135,1.26+h*.5,.27+rng.randf()*.05,rng.randf_range(.07,.12),h,.08,["a43b30","d8cdb2","71543a","c9893f","e6e2d6"][i%5])
 	b(8.12,1.56,.20,.26,.20,.012,"d9bd84")
 	paint("本日の魚",8.12,1.58,.21,.050,"4a2f1d")
-	# 유리 진열대
-	b(8.49,.23,.42,1.02,.50,.56,STEEL)
-	b(8.49,.03,.43,.98,.10,.56,"4a4d4b")
-	b(8.49,.79,.40,1.00,.62,.50,"cfd8d6")
-	b(8.49,1.12,.41,1.06,.05,.58,"c9ccc8")
-	for y: float in [.50,.80]:
-		b(8.49,y,.66,.98,.02,.03,"8f9694")
-		for i in 6:
-			b(8.08+i*.165,y+.045,.665,.14,.055,.02,"eceee9")
-			b(8.08+i*.165,y+.085,.668,.11,.035,.02,["9fb2b8","c77a5e","8197a1","d9b59a"][rng.randi()%4])
-	for x: float in [7.99,8.49,8.99]:
-		b(x,.80,.675,.020,.62,.02,STEEL)
-	# 흰 냉장고
-	b(9.37,.61,.42,.62,1.20,.54,"e2e3df")
-	for side: float in [-.145,.145]:
-		b(9.37+side,.72,.695,.26,.84,.012,"8d9d9b")
-		for k in 3:
-			b(9.37+side,.42+k*.27,.703,.24,.014,.008,"dfe3e0")
-			for i in 3:
-				b(9.37+side+(i-1)*.075,.485+k*.27,.703,.055,.11,.006,["c9533f","e7d9a7","5b7f6b","dad8cf"][rng.randi()%4])
-	b(9.37,.13,.695,.50,.14,.012,"55595a")
-	b(9.37,1.17,.695,.58,.07,.012,"c4473a")
+	# 유리 진열대와 흰 냉장고
+	HareStreetProps.attach(self,[["fish_showcase",wall*HareStreetProps.spot(Vector3(8.49,-.02,.13),Vector3(.98,1.,.97))],
+			["fish_cooler",wall*HareStreetProps.spot(Vector3(9.37,.0,.15))]])
 	# 나무문 세 짝
 	b(10.58,1.0,.17,1.76,2.10,.06,CHERRY)
 	for i in 3:
@@ -343,30 +324,10 @@ func fishmonger(height: Callable) -> void:
 	b(10.24,.040,.98,.07,.006,.10,"26272a")
 	b(9.80,.044,.93,.03,.006,.03,"d6d3c9")
 	# OPEN 판, 칠판을 올린 걸상 둘, 차림판, 의자 둘
-	b(10.56,.12,.66,.30,.17,.03,"211d1a")
-	block("OPEN",10.56,.12,.678,.085,"efe9da",3)
-	for i in 2:
-		var x := 10.86+i*.36
-		b(x,.44,.42,.30,.045,.28,["8a5a38","9c3f38"][i])
-		for lx: float in [-.11,.11]:
-			for lz: float in [-.10,.10]:
-				b(x+lx,.21,.42+lz,.03,.43,.03,"6e452b")
-		b(x,.62,.36,.24,.30,.02,"5d3d28")
-		b(x,.62,.372,.20,.25,.01,"242b29")
-		for k in 4:
-			b(x-.01,.70-k*.05,.379,.13-.02*(k%2),.010,.004,"b9c0b6")
-	b(11.56,.62,.27,.44,.92,.03,"7a5233")
-	b(11.56,.64,.288,.38,.80,.012,"d8cfae")
-	for i in 6:
-		b(11.47+(i%2)*.18,.90-(i/2)*.22,.297,.15,.13,.006,["a86a45","c3a05f","7f8c72"][i%3])
-	for i in 2:
-		var x := 11.30+i*.58
-		b(x,.45,.66,.40,.045,.38,"c9b49b")
-		b(x,.45,.66,.42,.025,.40,"3b3634")
-		b(x,.74,.46,.40,.16,.025,"8a5f3c")
-		for lx: float in [-.18,.18]:
-			bar(Vector3(x+lx,0.,.84),Vector3(x+lx,.44,.80),.022,"2f2d2c")
-			bar(Vector3(x+lx,0.,.44),Vector3(x+lx,.82,.45),.022,"2f2d2c")
+	HareStreetProps.attach(self,[["open_plank",wall*HareStreetProps.spot(Vector3(10.52,.0,.64),Vector3.ONE,.12)],
+			["stool_menu",wall*HareStreetProps.spot(Vector3(10.84,.0,.43),Vector3.ONE,.06)],["stool_notice",wall*HareStreetProps.spot(Vector3(11.23,.0,.43),Vector3.ONE,-.05)],
+			["menu_frame",wall*HareStreetProps.spot(Vector3(11.62,.0,.22))],
+			["pipe_chair",wall*HareStreetProps.spot(Vector3(11.36,.0,.72),Vector3.ONE,-.22)],["pipe_chair",wall*HareStreetProps.spot(Vector3(11.93,.0,.66),Vector3.ONE,.30)]])
 	b(12.02,1.18,.23,.20,.30,.16,"2b3436")
 	b(12.02,1.24,.315,.13,.03,.006,"8fa39f")
 	for at: Vector2 in [Vector2(8.25,.42),Vector2(8.75,.42),Vector2(9.37,.42),Vector2(11.04,.42),Vector2(11.30,.60),Vector2(11.88,.60)]:
