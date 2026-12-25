@@ -191,8 +191,15 @@ float shop_glow(vec3 from,vec3 way,float soft) {
 	return sum;
 }
 
+// 서쪽 어귀의 판은 길을 가로질러 놓인다. 치수는 Slabs.gd 의 JOIN·WIDE·START 와 같다.
+const float JOIN = -3.87;
+vec2 laid(vec2 q) {
+	return q.x<JOIN ? vec2(q.y-.02,q.x+13.97) : q;
+}
+
 // 이음매 가운데 1, 판 위 0. 모서리는 닳아 둥글다.
 float groove(vec2 q,vec2 size) {
+	q = laid(q);
 	float row = floor(q.y/size.y);
 	vec2 cell = vec2(q.x/size.x+mod(row,2.)*.5,q.y/size.y);
 	vec2 near = (.5-abs(fract(cell)-.5))*size;
@@ -209,8 +216,13 @@ void fragment() {
 	float bend = smoothstep(0.,21.,q.x);
 	float north = mix(mix(-3.10,-2.38,smoothstep(-13.,-4.,q.x)),-2.58,bend);
 	float south = mix(3.12,2.80,bend);
+	bool mouth = q.x<JOIN;
+	if (mouth) {
+		north = q.x>-12.3 ? -3.87 : -9.;
+		south = q.x>-12.3 ? 2.14 : 9.;
+	}
 	float side = max(step(south,q.y),step(q.y,north));
-	vec2 size = mix(vec2(.90,.60),vec2(.60,.60),side);
+	vec2 size = mouth ? vec2(1.06,.79) : mix(vec2(.90,.60),vec2(.60,.60),side);
 	// 계단 앞의 밝은 돌 띠. 제 길이대로 끊긴 돌이라 둘레 판의 줄눈이 지나가지 않는다.
 	float pale = 0.;
 	float cut = 9.;
@@ -245,13 +257,15 @@ void fragment() {
 		vec2 gap = vec2(.0022,0.);
 		lean = vec2(groove(q+gap.xy,size)-groove(q-gap.xy,size),groove(q+gap.yx,size)-groove(q-gap.yx,size))*close_by;
 	}
-	float row = floor(q.y/size.y);
-	vec2 cell = vec2(q.x/size.x+mod(row,2.)*.5,q.y/size.y);
+	vec2 set = laid(q);
+	float row = floor(set.y/size.y);
+	vec2 cell = vec2(set.x/size.x+mod(row,2.)*.5,set.y/size.y);
 	float id = fract(sin(dot(floor(cell),vec2(41.7,289.3)))*4371.);
 	vec2 near = (.5-abs(fract(cell)-.5))*size;
+	if (mouth) near = near.yx;
 	if (pale>.5) near = vec2(cut,9.);
 	// 입구(N297)는 기준 장면이라 그대로 두고, 그 안쪽부터 줄눈과 알갱이를 또렷하게 한다.
-	float inside = smoothstep(-6.,2.,q.x);
+	float inside = mouth ? .8 : smoothstep(-6.,2.,q.x);
 	float speck;
 	vec3 cast = vec3(1.);
 	vec2 bumps = vec2(0.);
@@ -343,6 +357,8 @@ void fragment() {
 	// 동쪽 N269·N265 는 사진처럼 누런 기를 남긴다.
 	vec3 inner = mix(vec3(1.90,1.88,1.82),vec3(2.15,2.02,1.80),smoothstep(5.,18.,q.x));
 	col *= mix(vec3(1.92,2.02,2.14),inner,smoothstep(-15.,-2.,q.x));
+	// 어귀의 돌은 등빛을 받아도 잿빛이다(N297 H225·H270).
+	col *= mix(vec3(.84,.93,1.08),vec3(1.),smoothstep(-7.,-1.5,q.x));
 	// 지붕 밑에서 오래 밟힌 돌은 때가 배어 한 톤 어둡다. 가게 쪽 가장자리가 조금 더 짙다.
 	col *= vec3(1.20,1.185,1.150)*(1.-.16*smoothstep(1.6,3.4,abs(q.y+.15)));
 	col *= mix(vec3(1.),vec3(1.06,1.,.86),east);
@@ -405,7 +421,7 @@ void fragment() {
 	}
 	// 이음매에는 군데군데 누런 모래가 차 있다.
 	float sand = (1.-smoothstep(.002,.007+px.x,min(near.x,near.y)))*smoothstep(.52,.72,cloud(q+41.,.45))*clamp(1.4-px.x*40.,0.,1.)*(1.-cover);
-	col = mix(col,vec3(.125,.105,.074)*(.6+.8*fine),sand*.65);
+	col = mix(col,vec3(.125,.105,.074)*(.6+.8*fine),sand*(mouth ? .22 : .65));
 	// 이웃보다 솟은 판의 옆면은 때가 끼어 어둡다.
 	col *= mix(1.,.40,step(.5,part)*step(part,1.5));
 	// 호환 렌더러는 색을 화면 값으로 셈한다. 확인용 그림에서만 쓰인다.
