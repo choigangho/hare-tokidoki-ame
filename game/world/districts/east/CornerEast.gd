@@ -311,42 +311,6 @@ func floor_sheet(cells: Array,title: String) -> void:
 	skin.vertex_color_use_as_albedo = true
 	sheet(rows,skin,title)
 
-# 한 계단: 발치, 오르는 쪽, 단 수, 아래와 위 높이, 참 길이
-func stone_flight(foot: Vector2,up: Vector2,count: int,low: float,top: float,rest: float,run := .30,wide := 1.0) -> void:
-	var across := Vector2(up.y,-up.x)
-	var turn := turn_of(Vector2.ZERO,across)
-	var rise := (top-low)/count
-	for k in range(1,count+1):
-		var y := low+rise*k
-		var long := run if k<count else rest
-		var p := foot+up*((k-1)*run+long*.5)
-		piece(Vector3(p.x,y-.62,-p.y),Vector3(wide,1.0,long+.02),"s#6f6858",turn)
-		# 한 단은 크기와 놓인 각도가 조금씩 다른 화강암 두 장이다. 발 높이는 그대로 둔다.
-		var cut := [.36,.62,.50,.44][k%4] as float
-		for part: Array in [[-.51,-.51+1.02*cut],[-.51+1.02*cut,.51]]:
-			var q: Vector2 = p+across*((part[0]+part[1])*.5*wide)+up*(.024+.008*sin(k*2.3+part[0]*5.))
-			var skew := turn*Basis(Vector3.UP,.022*sin(k*3.1+part[1]*7.))
-			piece(Vector3(q.x,y-.016-rise*.52,-q.y),Vector3((part[1]-part[0])*wide-.010,rise*1.04,long+.03),["s#7b776f","s#6e6a63","s#837f76","s#74706a"][(k*3+int(part[0]>-.5))%4],skew)
-
-	# 오래 밟혀 모가 닳은 화강암 디딤면을 덧씌운다.
-	var worn := WornSteps.new(int(foot.x*7.))
-	worn.wander = .035
-	worn.grime = .55
-	var left := -across*.495*wide
-	var right := across*.495*wide
-	var bend := foot+up*(count-1)*run
-	var last := bend+up*rest
-	worn.run([foot+right,foot+left],low-.018,[[bend+right,bend+left,count-1,top-rise-.018],[last+right,last+left,1,top-.018]])
-	var node := MeshInstance3D.new()
-	node.name = "EastWornSteps"
-	node.mesh = worn.mesh()
-	var skin := scan_skin("step_granite",1.5,1.0,"a19e97")
-	if not skin:
-		skin = gen("p_stone_grain",1.4,true,"a7a39b")
-		skin.vertex_color_use_as_albedo = true
-	node.material_override = skin
-	add_child(node)
-
 # 디딤돌 안쪽 틈에 난 작은 풀
 func step_weeds(foot: Vector2,up: Vector2,count: int,low: float,top: float) -> void:
 	var across := Vector2(up.y,-up.x)
@@ -640,8 +604,9 @@ func tan_house() -> void:
 	var end := Vector2(328.75,254.4)
 	frame(Vector3(end.x,0,-end.y),Vector3(along_v.x,0,-along_v.y))
 	for i in 26:
-		var x := 1.62+(i+.5)*.435
-		var top := 28.62+minf(x-1.0,13.55-x)*.44
+		var was := 1.62+(i+.5)*.435
+		var x := long_in(was)
+		var top := long_y(28.62+minf(was-1.0,13.55-was)*.44)
 		b(x,(25.0+top)*.5,-.05,.44,top-25.0,.08,["6#4a3b2f","6#433428"][i%2])
 	var u := (beside(334.0,0.)-beside(329.6,0.)).normalized()
 	var from := beside(329.5,2.75)
