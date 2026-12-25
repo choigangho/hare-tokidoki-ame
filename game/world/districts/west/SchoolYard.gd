@@ -252,7 +252,7 @@ func orange_side() -> void:
 # --- 마당 ----------------------------------------------------------------------
 
 func yard_soil() -> void:
-	beds = PackedVector2Array([plan(SOUTH+.05,FACE+.35),Vector2(217.4,139.9),Vector2(218.84,136.55),Vector2(218.95,135.45),Vector2(217.15,134.36),Vector2(212.3,131.98),Vector2(209.9,131.75),Vector2(207.05,139.24),plan(NORTH,-9.2),plan(SOUTH+.05,-9.2)])
+	beds = PackedVector2Array([plan(SOUTH+.05,FACE+.35),Vector2(217.4,139.9),Vector2(218.84,136.55),Vector2(218.95,135.45),Vector2(217.15,134.36),Vector2(212.3,131.98),Vector2(209.9,131.75),Vector2(207.05,139.24),plan(NORTH,-9.2),plan(NORTH,DEEP+.05),plan(SOUTH+.05,DEEP+.05)])
 	ground_sheet(beds,func(p: Vector2) -> float:
 		return SOIL+.05*wide_noise(at_world(p,0),1.3)+.02*wide_noise(at_world(p,0),5.),
 	func(v: Vector3) -> Color:
