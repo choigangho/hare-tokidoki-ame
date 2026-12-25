@@ -823,13 +823,11 @@ func lane_kerb() -> void:
 		return Vector3(x,maxf(27.30,lane_step(x)+q.y),-q.x),
 	func(_u: float,v: float) -> Vector3: return Vector3(0,1,-.2)*smoothstep(0.,.25,v),9831,Color(.52,.505,.46),.10,false,grit_skin(1.2,.8,.4,1.,"worn_cement",.7))
 	crag("SchoolLaneGutter",60,8,func(u: float,v: float) -> Vector3:
-		var x := lerpf(172.80,174.22,u)
-		# 아래 끝은 바닥까지 이끼 낀 앞면으로 떨어진다.
-		var fall := smoothstep(.93,1.,u)
-		return Vector3(minf(x,174.02),lerpf(lane_step(x)-.13+.05*absf(v-.5),27.30,fall),-lerpf(183.32,183.70,v)),
+		var x := lerpf(172.80,173.98,u)
+		return Vector3(x,lane_step(x)-.13+.05*absf(v-.5),-lerpf(183.32,183.70,v)),
 	func(_u: float,_v: float) -> Vector3: return Vector3.UP,9833,Color(.15,.15,.09),.30)
 	# 골의 아래 끝을 막은 이끼 낀 시멘트
-	piece(Vector3(173.84,27.86,-183.52),Vector3(.44,1.14,.42),"s#56543f")
+	piece(Vector3(173.80,27.89,-183.52),Vector3(.44,1.20,.42),"s#6d6a55")
 	# [동, 북, 윗면이 샛길 단코보다 높은 만큼]
 	const FACE := [Vector3(172.80,183.62,.46),Vector3(173.45,183.60,.40),Vector3(174.06,183.63,.36),Vector3(174.25,183.76,.32),Vector3(174.29,184.35,.12),Vector3(174.25,185.08,-.16)]
 	crag("SchoolLaneBank",96,26,func(u: float,v: float) -> Vector3:
