@@ -65,6 +65,7 @@ import occluders
 import shop_steps
 import car_park
 import garage_row
+import park_row
 import plaza
 import avenue_shops
 import avenue_corner
@@ -425,6 +426,7 @@ def carve(path, *, street=False, scatter=False):
             if not street:
                 pos,normals,uv,triangles = car_park.clear(m['name'],pos,normals,uv,triangles)
                 triangles = garage_row.clear(m['name'],pos,triangles)
+                triangles = park_row.clear(m['name'],pos,triangles)
                 pos,normals,uv,triangles = plaza.clear(m['name'],pos,normals,uv,triangles)
         yield m['name'], m['pbrMetallicRoughness']['baseColorFactor'][:3], pos, normals, uv, triangles
 

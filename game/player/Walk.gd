@@ -523,7 +523,7 @@ func near_obstacle(at: Vector2) -> bool:
 		return true
 	if track_garden and TrackGarden.AREA.has_point(at) and track_garden.blocked(at):
 		return true
-	if rail_yards and (RailYards.AREA.has_point(at) or RailYards.NORTH.has_point(at)) and rail_yards.occupied(at):
+	if rail_yards and RailYards.AREA.has_point(at) and rail_yards.occupied(at):
 		return true
 	if hill and MusicWindow.AREA.has_point(at) and MusicWindow.blocked(at):
 		return true
