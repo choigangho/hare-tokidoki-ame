@@ -184,7 +184,6 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			rails.append(rim)
 			limits.append(area.grow(.35))
 			tile_terraces(record.rails)
-			tile_porch.corner(tile_beds)
 		if record.lane=="bay_stairs":
 			bay_garden(record.rails[1])
 			bay_cut(record.rails[1])
