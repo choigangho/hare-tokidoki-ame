@@ -152,7 +152,11 @@ func coat(before: Material) -> ShaderMaterial:
 	if before is ShaderMaterial and before.shader and before.shader.resource_path.get_file().begins_with("Grove"):
 		if before not in coated:
 			coated.append(before)
-		leafy = true
+		# 흙바닥까지 빼면 그보다 낮은 옛 땅이 찍혀, 튀는 빗물이 낙엽 밑에 묻힌다.
+		if before.shader.resource_path.get_file()=="GroveFloor.gdshader":
+			glassy = true
+		else:
+			leafy = true
 		return null
 	if before is ShaderMaterial and before.shader==PANE:
 		glassy = true

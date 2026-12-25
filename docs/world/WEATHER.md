@@ -34,6 +34,8 @@ GDScript에서는 `town.weather`의 `wind`, `pour`, `wet`, `speed_at(자리)`와
 | `Finish.gdshaderinc` | 재질이 젖고 마르는 모습 |
 | `Puddle.gdshaderinc` | 물이 고이는 자리. 위의 셋이 함께 읽으므로 웅덩이 모양은 여기서만 고친다 |
 
+가까운 빗줄기는 폭 22m, 11m, 5.5m 상자 세 겹에 나눠 담아(`Air.gd`의 `sheet()`) 눈앞일수록 빽빽하다. 눈앞과 발밑의 비를 걷는 값은 `Rainfall.gdshader`의 `umbrella`이고 평소 0이다. 우산을 만들면 쓰는 동안 1로 올린다.
+
 보통 비는 웅덩이의 비침과 물결로, 센 비는 장막으로 보인다. 센 비에서 빗줄기를 굵게 하면 실제 폭우와 멀어진다.
 
 ## 소리
