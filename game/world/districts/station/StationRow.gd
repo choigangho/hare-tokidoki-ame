@@ -38,7 +38,11 @@ func build(house: Dictionary,wood: Texture2D,edges: PackedVector2Array) -> void:
 		"B2315":
 			position.y = 3.115
 			station_diner(edges)
-			west_upper_storeys()
+			# 식당 서쪽 B2314와 B2312 (N362)
+			var garages := preload("res://world/districts/west/GarageRow.gd").new()
+			add_child(garages)
+			garages.global_transform = Transform3D.IDENTITY
+			garages.build(edges)
 		"B2322":
 			home(edges)
 		"B2403":
@@ -287,29 +291,3 @@ func station_diner(edges: PackedVector2Array) -> void:
 		piece(Vector3(.46+k*.253,6.405-h*.5,.651),Vector3(.023,h,.012),"a57051")
 	piece(Vector3(.22,3.9,.698),Vector3(.42,3.55,.46),"814538")
 	piece(Vector3(.22,5.72,.87),Vector3(.44,.37,.76),"674437",Basis(Vector3.RIGHT,.34))
-
-# 식당 서쪽 B2314와 B2312. 사진에서 보이는 층수에 맞추고 뒤쪽 깊이는 기존 필지를 따른다.
-func west_upper_storeys() -> void:
-	var axes := basis.inverse()
-	for i in 2:
-		var x := 69.37 if i==0 else 63.37
-		var z := -27.74 if i==0 else -28.12
-		var w := 5.98 if i==0 else 4.88
-		var h := 11.95 if i==0 else 12.72
-		var base := to_local(Vector3(x,3.14,z))
-		var tint := "bb936b" if i==0 else "ddd2b9"
-		piece(base+axes*Vector3(0,(h+3.)*.5,-2.91),Vector3(w,h-3.,5.82),tint,axes)
-		piece(base+axes*Vector3(0,h,-2.91),Vector3(w+.14,.16,6.05),"706b63",axes)
-		for k in 3:
-			var y := 4.61+k*(h-3.)/3.
-			piece(base+axes*Vector3(0,y-1.31,.079),Vector3(w,.24,.17),"ac572f" if i else "947355",axes)
-			for j in 2:
-				var cx := w*(j-.5)*.484
-				var win := base+axes*Vector3(cx,y,.103)
-				piece(win,Vector3(w*.384,1.61,.16),"6a5c4c",axes)
-				piece(win+axes.z*.09,Vector3(w*.355,1.44,.024),"475353" if (k+j)%2 else "575857",axes)
-				piece(win+axes.z*.12,Vector3(.062,1.48,.07),"aaa497",axes)
-				piece(win+axes*Vector3(0,-.81,.08),Vector3(w*.4,.082,.25),"d4cbb9",axes)
-		if i==0:
-			for k in 44:
-				piece(base+axes*Vector3(0,3.14+.197*k,.007),Vector3(w,.012,.013),"976f50",axes)

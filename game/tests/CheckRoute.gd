@@ -258,6 +258,7 @@ func run() -> void:
 		check_net_lane()
 		check_entries()
 		check_door_paths(routes.get("shop_steps",{}))
+		check_garage_row()
 		check_stoops(routes.get("stoops",[]))
 		check_shrine()
 		check_gym()
@@ -5441,8 +5442,8 @@ func check_kiriya() -> void:
 	const NorthRow := preload("res://world/districts/west/NorthRow.gd")
 	var row := town.get_node("NorthRow") as NorthRow
 	# 역 앞길의 난간·울타리·3층집 경계는 StationWalks 가 센 만큼 더한다.
-	if row.first_edge!=40 or row.limits.is_empty() or not walker.station_walks or edges.size()!=row.first_edge+row.limits.size()+2+walker.station_walks.edge_count:
-		push_error("[town] 기존 20곳 진열창·역 북쪽 경계·꽃집 앞 난간 등록 확인 필요")
+	if row.first_edge!=44 or row.limits.is_empty() or not walker.station_walks or edges.size()!=row.first_edge+row.limits.size()+2+walker.station_walks.edge_count:
+		push_error("[town] 기존 22곳 진열창·역 북쪽 경계·꽃집 앞 난간 등록 확인 필요")
 		failed = true
 		return
 	walker.reset()
@@ -7180,7 +7181,7 @@ func check_door_paths(shops: Dictionary) -> void:
 		failed = true
 	var records := shops.duplicate()
 	records.merge(walker.hill.porch_paths)
-	for key: String in ["B2311","B2312","B2314","B2109","B2297.2","B2297.3","B2380",
+	for key: String in ["B2109","B2297.2","B2297.3","B2380",
 			"B1976","B2120","B2122","B2338","B2351","B2377","B2383.2","B2231","B2243"]:
 		if not records.has(key) or records[key].size()<2:
 			push_error("[town] 현관 계단 자료 누락 "+key)
@@ -7203,8 +7204,6 @@ func check_door_paths(shops: Dictionary) -> void:
 			if absf(walker.foot_y-path[i].y)>.025:
 				push_error("[town] 현관 계단 높이 불일치 %s %d단" % [key,i])
 				failed = true
-		if key=="B2311":
-			follow(PackedVector3Array([Vector3(64.995,4.006,-27.01),path[-1]]))
 		path.reverse()
 		follow(path)
 		if absf(walker.foot_y-base)>.09:
@@ -7232,7 +7231,33 @@ func check_door_paths(shops: Dictionary) -> void:
 			var past := path[0]+outward*1.08-along*1.12
 			follow(PackedVector3Array([corner,past,corner,start]))
 	if not failed:
-		print("[town] 비탈집 9곳·상점 계단 8곳과 앞 골목 12곳 왕복 통과")
+		print("[town] 비탈집 9곳·상점 계단 5곳과 앞 골목 12곳 왕복 통과")
+
+# N362. 덮밥집 서쪽 세 집 앞. 옛 앞마루와 계단이 있던 자리를 길 높이로 지나간다.
+func check_garage_row() -> void:
+	var walker := town.walker
+	for z: float in [-27.0,-26.0,-24.6]:
+		var path := PackedVector3Array()
+		for x: float in [54.4,58.,61.5,65.,68.5,71.6]:
+			path.append(Vector3(x,walker.height_at(Vector2(x,z)),z))
+			if absf(path[-1].y-3.02)>.2:
+				push_error("[town] 덮밥집 서쪽 세 집 앞 높이 확인 "+str(path[-1]))
+				failed = true
+				return
+		walker.reset()
+		walker.foot_y = path[0].y
+		walker.eye = path[0]+Vector3.UP*walker.EYE
+		follow(path)
+		path.reverse()
+		follow(path)
+		if failed:
+			return
+	for at: Vector2 in [Vector2(57.,-27.7),Vector2(63.4,-27.6),Vector2(69.,-27.5)]:
+		if not walker.near_obstacle(at):
+			push_error("[town] 덮밥집 서쪽 세 집 앞면 막힘 누락 "+str(at))
+			failed = true
+			return
+	print("[town] 덮밥집 서쪽 세 집 앞 세 줄 왕복과 앞면 막힘 통과")
 
 func check_cats() -> void:
 	var cats := town.get_node_or_null("Cats") as HareCats

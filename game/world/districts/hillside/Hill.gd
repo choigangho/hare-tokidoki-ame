@@ -100,16 +100,13 @@ func part_material(tint: String) -> Material:
 
 func build_neighbours(timber: Texture2D,cement: Texture2D) -> void:
 	school_door_rail()
-	var quay_shops := preload("res://world/districts/harbor/QuayShops.gd").new()
-	add_child(quay_shops)
-	quay_shops.build(timber)
 	add_child(rain_row)
 	rain_row.build(cement)
 	orchard_corner()
 	orchard_trail.bank(self,tile_beds)
 	add_child(thread_row)
 	thread_row.build_row(timber,cement,masonry,tile_beds)
-	quay_steps()
+	QuayRise.build(self)
 	# B2345 측구를 비켜 꺾은 현관. 길과 만나는 아래 참은 열어 둔다.
 	fence([[175.97,159.39,27.258],[175.97,160.245,27.258],
 		[175.97,161.055,26.772],[175.97,161.865,26.286]],true)
@@ -1081,30 +1078,6 @@ func harbor_yard() -> void:
 			plant.scale = Vector3.ONE*(.59+.16*sin(x*2.8+j))
 			plant.visibility_range_end = 43.
 			add_child(plant)
-
-# 해안길 두 가게 앞. 마루 양 끝은 길 쪽으로 꺾어 계단과 연결한다.
-func quay_steps() -> void:
-	QuayRise.build(self)
-	piece(Vector3(60.20,3.20,-26.394),Vector3(8.03,1.38,.105),"ridge_stone")
-	piece(Vector3(60.20,3.94,-26.359),Vector3(8.044,.125,.135),"938e80")
-	var pot := MeshInstance3D.new()
-	pot.mesh = preload("res://world/buildings/Border.gd").new().build(true)
-	pot.position = Vector3(60.55,4.006,-27.91)
-	pot.scale = Vector3.ONE*.85
-	add_child(pot)
-	porch_pots.append(pot.position)
-	var front := []
-	for i in 7:
-		front.append([lerpf(56.09,64.31,i/6.),26.49,4.006])
-	fence(front,false,false,false,false,true)
-	for at: Array in [[54.5,53.675,.19],[65.68,65.731,.163]]:
-		var x: float = at[0]
-		var line := [[at[1],27.98,4.006],[at[1],26.49,4.006]]
-		if x<55.:
-			line.append([x,26.49,4.006])
-		for i in [2,5]:
-			line.append([x,26.39-.32*(i-.5),4.006-i*at[2]])
-		fence(line,true)
 
 func school_door_rail() -> void:
 	var run := Vector3(-.19333,0,-.18845)
