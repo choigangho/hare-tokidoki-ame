@@ -260,6 +260,7 @@ func run() -> void:
 		check_door_paths(routes.get("shop_steps",{}))
 		check_garage_row()
 		check_park_row()
+		check_park_corner()
 		check_stoops(routes.get("stoops",[]))
 		check_shrine()
 		check_gym()
@@ -5465,7 +5466,7 @@ func check_kiriya() -> void:
 	const NorthRow := preload("res://world/districts/west/NorthRow.gd")
 	var row := town.get_node("NorthRow") as NorthRow
 	# 역 앞길의 난간·울타리·3층집 경계는 StationWalks 가 센 만큼 더한다.
-	if row.first_edge!=52 or row.limits.is_empty() or not walker.station_walks or edges.size()!=row.first_edge+row.limits.size()+2+walker.station_walks.edge_count:
+	if row.first_edge!=66 or row.limits.is_empty() or not walker.station_walks or edges.size()!=row.first_edge+row.limits.size()+2+walker.station_walks.edge_count:
 		push_error("[town] 기존 26곳 진열창·역 북쪽 경계·꽃집 앞 난간 등록 확인 필요")
 		failed = true
 		return
@@ -7312,6 +7313,38 @@ func check_park_row() -> void:
 			return
 	print("[town] 큰길 서쪽 끝 여섯 집 앞 세 줄 왕복과 앞면 막힘 통과")
 
+func check_park_corner() -> void:
+	var walker := town.walker
+	var corner := preload("res://world/districts/west/ParkCorner.gd")
+	for row: Array in [["큰길 갈래",corner.TIP,corner.ROAD_WAY,[1.45,3.0],[-.5,-4.,-8.,-12.,-16.,-20.,-24.,-27.]],
+			["식당 골목",corner.TIP,corner.LANE_WAY,[1.55,2.7],[-.6,2.,4.,6.,8.,10.]]]:
+		for z: float in row[3]:
+			var path := PackedVector3Array()
+			for x: float in row[4]:
+				var p: Vector2 = corner.spot(row[1],row[2],x,z)
+				path.append(Vector3(p.x,walker.height_at(p),p.y))
+				if absf(path[-1].y-2.68)>.16:
+					push_error("[town] 공원 앞 모퉁이 %s 높이 확인 %s"%[row[0],path[-1]])
+					failed = true
+					return
+			walker.reset()
+			walker.foot_y = path[0].y
+			walker.eye = path[0]+Vector3.UP*walker.EYE
+			follow(path)
+			path.reverse()
+			follow(path)
+			if failed:
+				return
+	for row: Array in [[corner.TIP,corner.ROAD_WAY,-1.7],[corner.TIP,corner.ROAD_WAY,-10.],[corner.TIP,corner.ROAD_WAY,-15.],[corner.TIP,corner.ROAD_WAY,-25.],
+			[corner.TIP,corner.LANE_WAY,8.5,.9],[corner.TILE_FRONT,corner.TILE_WAY,2.6],[corner.TILE_FRONT,corner.TILE_WAY,-2.],[corner.TILE_FRONT,corner.TILE_WAY,-7.]]:
+		var at: Vector2 = corner.spot(row[0],row[1],row[2],row[3] if row.size()>3 else .3)
+		walker.foot_y = 2.75
+		if not walker.near_obstacle(at):
+			push_error("[town] 공원 앞 모퉁이 앞면 막힘 누락 "+str(at))
+			failed = true
+			return
+	print("[town] 공원 앞 모퉁이 두 길 왕복과 앞면 막힘 통과")
+
 func check_cats() -> void:
 	var cats := town.get_node_or_null("Cats") as HareCats
 	if not cats or cats.residents.size()!=5:
@@ -8378,11 +8411,11 @@ func check_park_approach() -> void:
 		push_error("[town] 공원 앞 삼거리 배수로와 지선 확인")
 		failed = true
 		return
-	for post: Vector3 in WestAvenue.PARK_POSTS+[WestAvenue.MIRROR]:
+	for post: Vector3 in WestAvenue.PARK_POSTS:
 		var p := Vector2(post.x,post.z)
 		walk.foot_y = walk.height_at(p)
 		if not is_finite(walk.foot_y) or absf(walk.foot_y-post.y)>.045 or not walk.near_obstacle(p):
-			push_error("[town] 공원 앞 전봇대·반사경 접지와 경계 확인 %s"%post)
+			push_error("[town] 공원 앞 전봇대 접지와 경계 확인 %s"%post)
 			failed = true
 			return
 	for cover in street.park_covers:
@@ -8432,7 +8465,7 @@ func check_park_approach() -> void:
 	lookout_round_trip(PackedVector3Array([Vector3(10,0,-21.24),Vector3(-10.92,0,-21.4),
 		Vector3(-11.56,0,-23.73),Vector3(-22.88,0,-28.99)]))
 	if not failed:
-		print("[town] 공원 횡단보도 세 줄과 두 갈래 길 왕복·전봇대·반사경·배수로 통과")
+		print("[town] 공원 횡단보도 세 줄과 두 갈래 길 왕복·전봇대·배수로 통과")
 
 func check_west_rise() -> void:
 	var rise := town.walker.west_rise

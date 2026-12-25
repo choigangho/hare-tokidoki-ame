@@ -66,6 +66,7 @@ import shop_steps
 import car_park
 import garage_row
 import park_row
+import park_corner
 import plaza
 import avenue_shops
 import avenue_corner
@@ -427,6 +428,7 @@ def carve(path, *, street=False, scatter=False):
                 pos,normals,uv,triangles = car_park.clear(m['name'],pos,normals,uv,triangles)
                 triangles = garage_row.clear(m['name'],pos,triangles)
                 triangles = park_row.clear(m['name'],pos,triangles)
+                triangles = park_corner.clear(m['name'],pos,triangles)
                 pos,normals,uv,triangles = plaza.clear(m['name'],pos,normals,uv,triangles)
         yield m['name'], m['pbrMetallicRoughness']['baseColorFactor'][:3], pos, normals, uv, triangles
 
@@ -1001,6 +1003,7 @@ def bake(tmp):
     hillside.sea_bend(read(tmp/"SM_Terrain.glb"),world,trees)
     car_park.weed(trees)
     plaza.weed(trees)
+    park_corner.weed(trees)
     lane_shore.weed(trees)
     avenue_shops.weed(trees)
     avenue_corner.weed(trees)
