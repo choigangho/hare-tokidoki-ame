@@ -83,6 +83,7 @@ var port_windows: Array[Node3D] = []
 var shop_landings: Array[Dictionary] = []
 const TrackGarden := preload("res://world/districts/shopping/TrackGarden.gd")
 var track_garden: TrackGarden
+const StationWalks := preload("res://world/districts/station/StationWalks.gd")
 var station_walks: Node3D
 var market_store: Node3D
 var net_edge := PackedVector2Array()
@@ -241,6 +242,10 @@ func height_at(flat: Vector2) -> float:
 		var walk_top: float = station_walks.floor_at(flat)
 		if is_finite(walk_top):
 			return walk_top
+	if station_walks and StationWalks.CORNER_AREA.has_point(flat) and not is_finite(grid_height(flat)):
+		var eave_walk := StationWalks.corner_floor(flat)
+		if is_finite(eave_walk):
+			return eave_walk
 	if track_shops and Rect2(216.,-55.,14.,8.).has_point(flat):
 		var step_height: float = track_shops.floor_at(flat)
 		if is_finite(step_height):
