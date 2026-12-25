@@ -1,7 +1,7 @@
 extends "res://world/districts/east/HighStreet.gd"
 ## N272·N293·N268 본통 서쪽 도로. 흰 난간과 연석, 볼라드, 넓은 포장, 전봇대. 은행 앞 쉼터는 PlazaFront.gd에 있다.
 ## 자리는 다섯 지점 사진의 방위각을 함께 풀어 얻은 지도 좌표다. 높이와 굵기는 사진 비례로 추정했다.
-const WHITE := "e3e4e0"
+const WHITE := "bfc5c7"
 const KERB := "6d6b63"
 const POST := "64686b"
 # 골함석집 앞을 감싸는 난간. 이 앞에는 육교 쪽 큰길 연석을 따라온 난간이 이어진다.
@@ -71,12 +71,12 @@ func guard(height: Callable) -> void:
 		if i>0:
 			var along := prev.direction_to(p)
 			var out := Vector3(along.z,0,-along.x)
-			span(prev+Vector3.UP*.09,p+Vector3.UP*.09,.30,.22,KERB)
+			span(prev+Vector3.UP*.12,p+Vector3.UP*.12,.34,.28,KERB)
 			span(prev-out*.18+Vector3.UP*.02,p-out*.18+Vector3.UP*.02,.05,.05,"77756b")
 			# 골이 진 흰 판. 위아래 볼록한 두 줄 사이가 들어간다.
 			for y: float in [.60,.80]:
 				span(prev+Vector3.UP*y-out*.075,p+Vector3.UP*y-out*.075,.055,.115,WHITE)
-			span(prev+Vector3.UP*.70-out*.045,p+Vector3.UP*.70-out*.045,.03,.12,"cdcfca")
+			span(prev+Vector3.UP*.70-out*.045,p+Vector3.UP*.70-out*.045,.03,.12,"9fa6a9")
 			block_line(prev,p)
 		tube(tubes,p+Vector3.UP*.42,.057,.80,WHITE)
 		prev = p
