@@ -40,6 +40,49 @@ func build_lane_row(village: Node3D,height: Callable) -> void:
 	finish_tubes(tubes,16)
 	gear.finish()
 
+# "t#색"은 비바람에 삭은 각재. 결이 언제나 가장 긴 쪽으로 흐른다.
+static var beam_code: Shader
+func part_material(tint: String) -> Material:
+	if not tint.begins_with("t#"):
+		return super.part_material(tint)
+	if not beam_code:
+		beam_code = Shader.new()
+		beam_code.code = """shader_type spatial;
+uniform vec3 beam_tint : source_color;
+varying vec3 spot;
+varying vec3 size;
+varying flat float beam_seed;
+float hash(vec2 c) { return fract(sin(dot(c,vec2(127.1,311.7)))*43758.5453); }
+float noise(vec2 c) {
+	vec2 i = floor(c);
+	vec2 f = fract(c);
+	f = f*f*(3.-2.*f);
+	return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);
+}
+void vertex() {
+	size = vec3(length(MODEL_MATRIX[0].xyz),length(MODEL_MATRIX[1].xyz),length(MODEL_MATRIX[2].xyz));
+	spot = VERTEX*size;
+	beam_seed = fract(dot(MODEL_MATRIX[3].xyz,vec3(3.17,7.31,5.93)))*40.;
+}
+void fragment() {
+	vec2 way = size.x>=size.y && size.x>=size.z ? vec2(spot.x,spot.y+spot.z*1.3) : (size.y>=size.z ? vec2(spot.y,spot.x+spot.z*1.3) : vec2(spot.z,spot.x+spot.y*1.3));
+	way.y += .004*(noise(vec2(way.x*3.,beam_seed))-.5);
+	float close = 1.-smoothstep(.0015,.006,fwidth(way.y));
+	float broad = noise(vec2(way.x*1.7+beam_seed,way.y*24.+beam_seed));
+	float fine = noise(vec2(way.x*5.+beam_seed,way.y*260.));
+	float split = smoothstep(.80,.90,noise(vec2(way.x*2.6+beam_seed*2.,way.y*150.)))*close;
+	vec3 col = mix(beam_tint,vec3(dot(beam_tint,vec3(.4,.4,.2))),.22)*(.80+.34*broad+.22*(fine-.5)*close);
+	// 볕에 바랜 겉
+	col = mix(col,vec3(dot(col,vec3(.33)))*1.12,.30*smoothstep(.45,.8,noise(vec2(way.x*.9,way.y*9.+beam_seed))));
+	ALBEDO = col*(1.-.55*split);
+	ROUGHNESS = .88;
+	SPECULAR = .3;
+}"""
+	var mat := ShaderMaterial.new()
+	mat.shader = beam_code
+	mat.set_shader_parameter("beam_tint",Color(tint.get_slice("#",1)))
+	return mat
+
 func brow_y(z: float) -> float:
 	return BROW_Y+FALL*(BROW_Z-z)
 
@@ -54,14 +97,16 @@ func lane_roof() -> void:
 	var face := wall*Transform3D(Basis(Vector3.RIGHT,up,Vector3.RIGHT.cross(up)),Vector3(0,BROW_Y,BROW_Z))
 	var high := (BROW_Z-TOP_Z)*lean
 	var step := (BROW_Z-BACK_BROW)*lean
-	var strips := [[8.75,ROOF_END,0.,"4e281f",.20,"LaneRust",.12],[TURN_X-.12,8.75,0.,"472720",.13,"LaneRustEast",.1],[5.35,TURN_X-.12,step,"565e64",.06,"LaneBlue",.45],
-		[2.35,5.35,step,"7f7e78",.05,"LanePale",.5],[-.34,2.35,step+.02,"4a1f1c",.08,"LaneRed",.12]]
+	var strips := [[8.75,ROOF_END,0.,"3f241e",.12,"LaneRust",.12],[TURN_X-.12,8.75,0.,"3c241f",.10,"LaneRustEast",.1],[5.35,TURN_X-.12,step,"565e64",.06,"LaneBlue",.45],
+		[2.35,5.35,step,"7f7e78",.05,"LanePale",.5],[-.34,2.35,step+.02,"40221d",.08,"LaneRed",.12]]
 	for i in strips.size():
 		var item: Array = strips[i]
 		var old: float = item[4]
 		var low: float = item[2]
 		var lifted := face*Transform3D(Basis.IDENTITY,Vector3(0,0,.005*(i%2)))
-		ribbed(lifted,box_poly(item[0],low,item[1],high),[low-.02,low+1.55,low+3.2,low+4.85],ribbed_skin(item[3],GAP,.72,item[6],.8,.45),
+		var skin := ribbed_skin(item[3],GAP,.72,item[6],.8,.45)
+		skin.set_shader_parameter("tin_deep",.8)
+		ribbed(lifted,box_poly(item[0],low,item[1],high),[low-.02,low+1.55,low+3.2,low+4.85],skin,
 			func(x: float,r: int) -> float: return clampf(old+.09*sin(x*2.9+r*2.1)+.05*sin(x*7.+r),0.,1.),item[5],[],GAP,.0062)
 
 # 처마 밑: 서까래, 도리, 홈통
@@ -77,10 +122,10 @@ func lane_brow() -> void:
 	bar(Vector3(-.3,eave_y-.05,BACK_BROW-.03),Vector3(TURN_X-.02,eave_y-.05,BACK_BROW-.03),.04,"6b5745")
 	bar(Vector3(TURN_X-.02,BROW_Y-.05,BROW_Z-.03),Vector3(ROOF_END-.05,BROW_Y-.05,BROW_Z-.06),.035,"3f3025")
 	# 문 위의 굵은 도리와 벽 위를 막은 널
-	bar(Vector3(-.3,eave_y-.19,BACK_BROW-.13),Vector3(2.4,eave_y-.19,BACK_BROW-.13),.12,"4#4c3422")
-	b((TURN_X+2.4)*.5,brow_y(LINE)-.15,LINE+.012,TURN_X-2.4,.22,.025,"4#40322a")
-	b(1.0,brow_y(NOOK)-.21,NOOK+.012,2.7,.32,.025,"4#3a2d22")
-	b((TURN_X+ROOF_END-.55)*.5,BROW_Y+.10,.012,ROOF_END-.55-TURN_X,.14,.03,"4#4b3728")
+	bar(Vector3(-.3,eave_y-.19,BACK_BROW-.13),Vector3(2.4,eave_y-.19,BACK_BROW-.13),.12,"t#4c3422")
+	b((TURN_X+2.4)*.5,brow_y(LINE)-.15,LINE+.012,TURN_X-2.4,.22,.025,"t#40322a")
+	b(1.0,brow_y(NOOK)-.21,NOOK+.012,2.7,.32,.025,"t#3a2d22")
+	b((TURN_X+ROOF_END-.55)*.5,BROW_Y+.10,.012,ROOF_END-.55-TURN_X,.14,.03,"t#4b3728")
 	# 물러선 칸의 옆막이
 	b(TURN_X-.012,20.05,LINE*.5,.024,2.25,-LINE,"6#6b4a2c")
 	b(TURN_X-.03,20.02,LINE*.5-.02,.02,1.72,.50,"8d918c")
@@ -105,8 +150,9 @@ func lane_brow() -> void:
 	pipe_at([Vector3(9.98,BROW_Y-.24,BROW_Z+.03),Vector3(9.98,BROW_Y-.36,BROW_Z),Vector3(9.95,BROW_Y-.55,.08),Vector3(9.95,walk_y(9.95)+.02,.08)],.036,"646968")
 
 func wall_skin(tint: String) -> StandardMaterial3D:
-	var lime := gen("p_plaster_smooth",1.3,true,tint)
-	lime.normal_scale = 1.3
+	var lime := scan_skin("concrete_wall",1.4,.9,tint)
+	if not lime:
+		lime = gen("p_mortar_spray",1.3,true,tint)
 	lime.vertex_color_use_as_albedo = true
 	return lime
 
@@ -160,8 +206,8 @@ func lane_plaster() -> void:
 		var y := 20.08-i*.155
 		var skew := Basis(Vector3.BACK,.012*sin(i*4.))
 		piece(wall*Vector3(2.17+.02*sin(i*3.),y,LINE+.016+.004*(i%2)),Vector3(.94-.05*(i%3),.150,.020),["2#968f80","2#857c6b","2#9c9586","2#6f543d","2#8b8273"][i],wall.basis*skew)
-	b(2.66,20.12,LINE+.018,.075,1.95,.055,"4#55402f")
-	b(1.70,20.12,LINE+.018,.070,1.95,.055,"4#4f3b2b")
+	b(2.66,20.12,LINE+.018,.075,1.95,.055,"t#55402f")
+	b(1.70,20.12,LINE+.018,.070,1.95,.055,"t#4f3b2b")
 
 # 나무 테를 두른 작은 창. 안에 쌓아 둔 두루마리가 비친다.
 func wood_sash(h: Array) -> void:
@@ -170,18 +216,18 @@ func wood_sash(h: Array) -> void:
 	var y: float = (h[2]+h[3])*.5
 	flat_pane(h[0],h[2],h[1],h[3],LINE-.07,"39403c",.12)
 	for side: float in [h[0],h[1]]:
-		b(side,y,LINE+.0,.05,h[3]-h[2]+.08,.12,"4#"+FRAME_BROWN)
-	b(x,h[3]+.02,LINE,w+.10,.05,.12,"4#"+FRAME_BROWN)
-	b(x,h[2]-.025,LINE+.03,w+.18,.045,.17,"4#4a3323")
-	b(x+.02,y,LINE-.035,.035,h[3]-h[2],.03,"4#"+FRAME_BROWN)
+		b(side,y,LINE+.0,.05,h[3]-h[2]+.08,.12,"t#"+FRAME_BROWN)
+	b(x,h[3]+.02,LINE,w+.10,.05,.12,"t#"+FRAME_BROWN)
+	b(x,h[2]-.025,LINE+.03,w+.18,.045,.17,"t#4a3323")
+	b(x+.02,y,LINE-.035,.035,h[3]-h[2],.03,"t#"+FRAME_BROWN)
 
 func lattice(x0: float,x1: float,y0: float,y1: float,count: int) -> void:
 	b((x0+x1)*.5,(y0+y1)*.5,LINE+.012,x1-x0,y1-y0,.02,"2a2622")
 	for i in count:
 		var x := lerpf(x0+.02,x1-.02,float(i)/(count-1))
-		b(x,(y0+y1)*.5,LINE+.055,.030,y1-y0,.034,["4#46301f","4#3d2a1c","4#4d3625"][i%3])
+		b(x,(y0+y1)*.5,LINE+.055,.030,y1-y0,.034,["t#46301f","t#3d2a1c","t#4d3625"][i%3])
 	for y: float in [y0,y1]:
-		b((x0+x1)*.5,y,LINE+.05,x1-x0+.05,.040,.055,"4#3f2c1e")
+		b((x0+x1)*.5,y,LINE+.05,x1-x0+.05,.040,.055,"t#3f2c1e")
 
 # 갈대발. 가는 살을 하나씩 늘어놓고 끈으로 엮었다.
 func reed_blind(x0: float,x1: float,y0: float,y1: float,z: float) -> void:
@@ -217,7 +263,7 @@ func lane_windows() -> void:
 		var face := wall*Transform3D(Basis(Vector3.RIGHT,tilt,Vector3.RIGHT.cross(tilt)),Vector3(0,21.10,LINE+.24))
 		ribbed(face,box_poly(part[0],0.,part[1],.25),[0.],ribbed_skin("6f5a4b",.045,.75,.0,.5,.4),func(x: float,_r: int) -> float: return .45+.2*sin(x*5.),"LaneAwning",[],.045,.006)
 	# 창대 밑의 물 빠진 판
-	b(4.42,20.50,LINE+.02,1.2,.035,.05,"4#5b4836")
+	b(4.42,20.50,LINE+.02,1.2,.035,.05,"t#5b4836")
 
 # 움푹한 문간. 왼쪽은 위가 유리고 아래가 갈색 판인 문, 오른쪽은 은빛 테에 망을 친 덧문이다.
 func lane_door() -> void:
@@ -227,10 +273,10 @@ func lane_door() -> void:
 	b(-.17,20.1,NOOK+.01,.30,2.3,.05,"2#83857f")
 	var mid := (sill+top)*.5
 	for x: float in [.0,.78]:
-		b(x,mid,NOOK+.03,.065,top-sill,.10,"4#3f2d21")
-	b(.72,top+.03,NOOK+.03,1.95,.08,.12,"4#4a3526")
+		b(x,mid,NOOK+.03,.065,top-sill,.10,"t#3f2d21")
+	b(.72,top+.03,NOOK+.03,1.95,.08,.12,"t#4a3526")
 	flat_pane(.03,sill+.72,.75,top-.02,NOOK+.012,"33332f",.18)
-	b(.39,sill+.36,NOOK+.022,.70,.68,.022,"4f3024")
+	b(.39,sill+.36,NOOK+.022,.70,.68,.022,"3c2a23")
 	b(.39,sill+.72,NOOK+.032,.70,.050,.030,"3b281d")
 	b(.39,sill+.05,NOOK+.032,.70,.060,.030,"3b281d")
 	b(.695,sill+.80,NOOK+.045,.020,.12,.022,"a9aaa3")
@@ -297,15 +343,7 @@ func lane_pipes() -> void:
 
 # 벽과 골목 물길 사이의 낡은 시멘트 바닥. 깨진 판과 돌기둥, 세탁기, 접는 자전거가 놓였다.
 func lane_strip() -> void:
-	var rough := [Vector2(1.7,2.5),Vector2(2.5,3.6),Vector2(3.6,4.6),Vector2(4.6,5.9),Vector2(5.9,TURN_X)]
-	for i in rough.size():
-		var span_x: Vector2 = rough[i]
-		var x := (span_x.x+span_x.y)*.5
-		b(x,walk_y(x)-.02+.008*(i%2),LINE*.5+.02,span_x.y-span_x.x-.012,.10,-LINE+.02,["2#6f6c62","2#7b776c","2#68655b","2#747065","2#6c685d"][i])
-	# 벽 밑의 턱
-	for i in 11:
-		var x := 1.94+i*.50
-		b(x,walk_y(x)+.05,LINE+.07,.49,.14+.02*sin(i*2.),.14,["2#7f7b6f","2#726f64","2#87837a"][i%3])
+	mossy_strip()
 	# 짧은 돌기둥과 기대어 놓은 깨진 판
 	b(3.98,walk_y(4.)+.34,LINE+.30,.095,.72,.095,"2#8a8578")
 	for item: Array in [[3.72,.42,.05,-.35],[4.22,.36,.12,.28],[4.42,.25,.18,.12]]:
@@ -326,6 +364,64 @@ func lane_strip() -> void:
 	gear.put("broom_set",wall*Transform3D(Basis.IDENTITY,Vector3(6.95,walk_y(6.95)+.03,LINE+.12)))
 	for p: Vector2 in [Vector2(.6,-.25),Vector2(1.3,-.25),Vector2(2.46,-.22),Vector2(2.82,-.45),Vector2(3.98,-.32),Vector2(5.62,-.27),Vector2(6.34,-.08)]:
 		feet.append(wall*Vector3(p.x,19.,p.y))
+
+# 여러 번 덧발라 고르지 않은 검푸른 시멘트. 판마다 높이가 조금씩 다르고 깨진 금과 벽 밑에 이끼가 낀다.
+func mossy_strip() -> void:
+	const CELL := .055
+	const EDGE := .65
+	const SEAMS := [1.10,2.46,3.58,4.66,5.92,7.35,8.80]
+	var mould := FastNoiseLite.new()
+	mould.seed = 63
+	mould.frequency = 1.
+	var row_of := func(from: float,to: float) -> Array:
+		var count := ceili((to-from)/CELL)
+		return range(count+1).map(func(i: int) -> float: return lerpf(from,to,float(i)/count))
+	var xs: Array = row_of.call(.0,10.)
+	# 골목 쪽 끝은 물길 턱에서 옆으로 떨어진다.
+	var zs: Array = row_of.call(LINE,EDGE)
+	zs.append(EDGE+.005)
+	var grid := []
+	for x: float in xs:
+		var line := []
+		for z: float in zs:
+			var crack := INF
+			var slab := 0
+			for k in SEAMS.size():
+				var at_x: float = SEAMS[k]+.05*mould.get_noise_2d(z*3.,k*9.)+.018*mould.get_noise_2d(z*14.,k*5.)
+				crack = minf(crack,absf(x-at_x))
+				if x>at_x:
+					slab = k+1
+			# 판을 가로지르는 금 하나
+			crack = minf(crack,absf(z+.30+.10*mould.get_noise_1d(x*1.6)+.02*mould.get_noise_1d(x*11.))+(.0 if slab in [2,4] else 1.))
+			# 바깥쪽 반은 나중에 덧댄 판이라 길게 이음이 난다.
+			crack = minf(crack,absf(z-.06-.03*mould.get_noise_1d(x*1.3+50.)-.01*mould.get_noise_1d(x*9.)))
+			var gone := 1.-smoothstep(.004,.030,crack)
+			var foot := 1.-smoothstep(.0,.15,z-(LINE if x<TURN_X else 0.))
+			var y: float = walk_y(x)+.050+[.0,.008,-.004,.010,-.006,.006,.0,.008][slab]+.010*mould.get_noise_2d(x*2.6,z*3.)+.0035*mould.get_noise_2d(x*13.,z*13.)-.014*gone+.045*foot*foot
+			if z>EDGE+.001:
+				y = walk_y(x)-.05
+			var damp := clampf(.30+.9*mould.get_noise_2d(x*1.7+20.,z*3.)+.55*foot+.8*gone,0.,1.)
+			var v: float = .40+.09*mould.get_noise_2d(x*5.,z*6.)+.06*mould.get_noise_2d(x*19.,z*19.)+[.0,.02,.05,-.02,.03,.0,.04,-.02][slab]
+			var hue := Color(v*.98,v*.98,v*.95).lerp(Color(.205,.225,.155),.72*damp)
+			line.append([Vector3(x,y,z),hue*Color(1.-.35*gone,1.-.35*gone,1.-.35*gone)])
+		grid.append(line)
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in xs.size()-1:
+		for j in zs.size()-1:
+			for q: Array in [grid[i][j],grid[i+1][j],grid[i+1][j+1],grid[i][j],grid[i+1][j+1],grid[i][j+1]]:
+				tool.set_color(q[1])
+				tool.set_uv(Vector2(q[0].x,q[0].z))
+				tool.add_vertex(wall*(q[0] as Vector3))
+	tool.index()
+	tool.generate_normals()
+	tool.generate_tangents()
+	var node := MeshInstance3D.new()
+	node.name = "LaneMossyFloor"
+	node.mesh = tool.commit()
+	node.material_override = rough_cement()
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
 
 # --- 맞은편 석축 위의 블록담 -----------------------------------------------------
 
@@ -354,8 +450,9 @@ func fan_wall() -> void:
 			var y1 := BLOCK_TOP-j*FAN_TALL
 			var y0 := y1-FAN_TALL-(.10 if j==5 else 0.)
 			var k := floori(run/FAN_LONG-1.)
-			while (k+(.5 if j%2 else 0.))*FAN_LONG<run+long:
-				var from := (k+(.5 if j%2 else 0.))*FAN_LONG-run
+			# 세로 줄눈이 위아래로 이어진다.
+			while k*FAN_LONG<run+long:
+				var from := k*FAN_LONG-run
 				k += 1
 				var s0 := maxf(from,0.)
 				var s1 := minf(from+FAN_LONG,long)
@@ -377,8 +474,8 @@ func fan_wall() -> void:
 						var d := minf(minf(x-s0,s1-x),minf(y-y0,y1-y))
 						# 밑단의 회반죽. 윗선이 물결친다.
 						var smear := 1.-smoothstep(-.02,.02,y-TERRACE-.23-.07*mould.get_noise_1d(s*1.3)-.03*mould.get_noise_1d(s*6.))
-						var joint := (1.-smoothstep(.002,.008,d))*(1.-smear)*(.55+.45*smoothstep(-.3,.2,mould.get_noise_2d(s*2.,y*3.+7.)))
-						var lift := -.0045*joint+.006*smear+.0012*mould.get_noise_2d(s*9.,y*11.)
+						var joint := (1.-smoothstep(.0015,.0045,d))*(1.-smear)*(.55+.45*smoothstep(-.3,.2,mould.get_noise_2d(s*2.,y*3.+7.)))
+						var lift := -.0025*joint+.006*smear+.0012*mould.get_noise_2d(s*9.,y*11.)
 						# 갓에서 흘러내린 물때는 줄마다 길이가 다르다.
 						var deep := BLOCK_TOP-y
 						var streak := smoothstep(.0,.35,mould.get_noise_1d(s*5.3)+.45*mould.get_noise_1d(s*17.))*(1.-smoothstep(.05,.75+.4*mould.get_noise_1d(s*2.+40.),deep))
@@ -421,10 +518,10 @@ func fan_wall() -> void:
 
 # 줄눈 쪽은 촘촘하고 가운데는 성긴 눈금
 func grooved(from: float,to: float,parts: int) -> Array:
-	var row := [from,from+.002,from+.007,from+.013,from+.030]
+	var row := [from,from+.0015,from+.0045,from+.010,from+.030]
 	for i in range(1,parts):
 		row.append(lerpf(from+.030,to-.030,float(i)/parts))
-	row.append_array([to-.030,to-.013,to-.007,to-.002,to])
+	row.append_array([to-.030,to-.010,to-.0045,to-.0015,to])
 	return row
 
 # 물결 비늘 무늬로 뚫린 블록. 살은 둥근 띠 여섯 가닥이고 안은 어둡다.
@@ -434,8 +531,8 @@ func fan_hole(spot: Vector2,y: float) -> void:
 	const HALF_H := .097
 	b(spot.x,y,z-.11,FAN_LONG,FAN_TALL,.02,"1d1e1a")
 	for side: float in [-1.,1.]:
-		b(spot.x+side*(HALF_W-.008),y,z-.05,.016,FAN_TALL-.004,.10,"2#aaa594")
-		b(spot.x,y+side*(HALF_H-.007),z-.05,FAN_LONG-.006,.014,.10,"2#aaa594")
+		b(spot.x+side*(HALF_W-.008),y,z-.05,.016,FAN_TALL-.004,.10,"2#a09d92")
+		b(spot.x,y+side*(HALF_H-.007),z-.05,FAN_LONG-.006,.014,.10,"2#a09d92")
 	for scale_of: Array in [[-.098,-.092,.096],[.098,-.092,.096],[.0,.0,.096],[-.196,.0,.096],[.196,.0,.096],[-.098,-.092,.045],[.098,-.092,.045],[.0,.0,.045]]:
 		var ring: float = scale_of[2]
 		for k in 12:
@@ -444,4 +541,4 @@ func fan_hole(spot: Vector2,y: float) -> void:
 				ends_of.append(Vector2(float(scale_of[0])+cos(PI*t)*ring,float(scale_of[1])+sin(PI*t)*ring))
 			if ends_of.any(func(p: Vector2) -> bool: return absf(p.x)>HALF_W or absf(p.y)>HALF_H):
 				continue
-			span(wall*Vector3(spot.x+ends_of[0].x,y+ends_of[0].y,z-.035),wall*Vector3(spot.x+ends_of[1].x,y+ends_of[1].y,z-.035),.060,.013,"2#b1ac9b")
+			span(wall*Vector3(spot.x+ends_of[0].x,y+ends_of[0].y,z-.035),wall*Vector3(spot.x+ends_of[1].x,y+ends_of[1].y,z-.035),.060,.013,"2#a8a59a")
