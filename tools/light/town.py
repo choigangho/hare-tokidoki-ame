@@ -1,5 +1,5 @@
 """마을 길 둘레에서 벽과 바닥에 튕긴 빛을 굽는다. 결과는 game/generated/light/ 의 조각 파일(64 m 한 칸에 하나)이다.
-조각마다 바로 저장하고, 멈췄다 다시 켜면 남은 조각만 굽는다. 다 구우면 공유 폴더에 light.tgz 로 두어 bake.py 가 받아 쓴다.
+조각마다 바로 저장하고, 멈췄다 다시 켜면 남은 조각만 굽는다. 다 구우면 공유 폴더에 light-지문.tar 로 두어 bake.py 가 받아 쓴다.
 
 python3 tools/light/town.py                       마을 전체
 python3 tools/light/town.py --area 296 230 350 270   지도 좌표(동쪽, 북쪽)로 고른 넓이에 걸친 조각만

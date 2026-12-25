@@ -65,7 +65,7 @@ panes.set_material(HareInteriors.glass())
 
 바닥 돌은 `HareSlabs`(`game/world/Slabs.gd`)가 한 장씩 놓는다. 돌마다 높이와 기울기가 조금 다르고 길 가운데가 4cm 볼록하다. 걷는 높이(`Walk.gd`)도 같은 `lift()`를 더하므로, 이 길에 물건을 놓을 때는 고정 높이를 적지 말고 `height`로 받는다. 판 크기, 배수선, 흰 돌의 자리는 셰이더와 `Slabs.gd` 양쪽에 있으니 함께 고친다.
 
-## 7. 튕긴 빛(상점가)
+## 7. 튕긴 빛
 벽과 바닥에서 튕긴 빛을 미리 구워 `game/assets/light/arcade.bin`에 두었다. `HareBounce`(`game/world/Bounce.gd`)가 하늘, 천창, 형광등, 시각마다의 해를 따로 읽어 지금 빛깔로 섞으므로 날씨와 시각이 바뀌어도 다시 굽지 않는다. 엔진의 라이트맵과 달리 모형마다 펼친 그림이 필요 없다.
 
 - 상점가의 지붕이나 벽을 옮기거나 넓은 면의 빛깔을 크게 바꾸면 `python3 tools/light/bounce.py`로 다시 굽는다. 소품만 놓을 때는 그대로 둔다. 어긋나도 오류는 없고 옛 자리의 빛이 남을 뿐이다.
@@ -75,6 +75,15 @@ panes.set_material(HareInteriors.glass())
 - 견줄 때는 `--no-bounce`로 끈다. 지붕 밑의 노출과 번짐도 함께 예전으로 돌아간다.
 - 고화질에서는 `HareWideLamps`(`game/world/WideLamps.gd`)가 형광등과 가게 유리를 넓은 빛으로 바꾼다.
 - 고화질은 창 높이가 1080 이상이면 안쪽을 77%로 그려 FSR로 늘린다. `--full-scale`이면 줄이지 않는다. 작은 창에서도 줄이려면 `--render-scale .77`처럼 크기를 정한다. 67%부터 전선이 끊기고 50%는 간판 글씨가 뭉개졌다.
+
+### 마을 길의 튕긴 빛
+상점가 밖은 `HareTownLight`(`game/world/TownLight.gd`)가 맡는다. 걷는 길 둘레만 1 m 칸으로 구워 `game/generated/light/`에 두고, 걷는 사람 둘레 128 m만 그래픽카드가 지금 날씨와 시각의 빛깔로 섞는다. 상점가 상자 안에서는 더 촘촘한 `HareBounce`가 이긴다.
+
+- `python3 tools/world/bake.py`가 공유 폴더에 구워 둔 묶음을 함께 받는다. 묶음이 없으면 튕긴 빛 없이 예전 모습으로 돌아가며 오류는 아니다.
+- 길이나 집을 크게 바꾼 뒤에는 그 자리만 `python3 tools/light/town.py --area 서 남 동 북`(지도 좌표)으로 다시 굽는다. 64 m 한 칸에 1분 안팎이다. 소품만 놓을 때는 그대로 둔다. 마을 전체는 클라우드에서 한 시간 남짓 걸리고, 멈췄다 다시 켜면 남은 칸만 굽는다.
+- 처마 밑이 얼마나 어두운지는 `lift`와 `bend`, 볕이 튕긴 세기는 `sun_gain`, 밤의 세기는 `NIGHT`가 정한다. 굽지 않고 바꿀 수 있고, `tests/Shots.gd` 목록의 `mix=lift,bend,sun_gain`으로 먼저 견준다.
+- 켜고 끄는 것은 개발자 창(F1)의 "튕긴 빛", 목록의 `bounce=0`, `--no-bounce`다.
+- 기둥 밑이나 돌 틈처럼 칸보다 작은 그늘은 엔진의 화면 그림자가 채운다(F1 "닿는 자리 그림자", 목록의 `contact=0`).
 
 ## 보여 줄 때
 같은 자리와 화각에서 원본, 전, 후를 나란히 놓고 맑은 날과 비 오는 날을 모두 찍는다. 원본이 든 그림은 작업 채팅에만 올린다.
