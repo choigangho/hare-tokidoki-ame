@@ -221,6 +221,8 @@ func reflections() -> MeshInstance3D:
 
 ## 방 등의 빛깔. PaneLife.gdshaderinc 의 pane_bulb 와 같다.
 func bulb(dice: float) -> Color:
+	if not HareInteriors.on:
+		return Color(1.,.47,.15).lerp(Color(1.,.60,.27),fposmod(dice*59.17,1.))
 	var pick := fposmod(dice*157.3,1.)
 	if pick<.42:
 		return Color(1.,.50,.19).lerp(Color(1.,.62,.31),fposmod(dice*59.17,1.))

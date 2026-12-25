@@ -4,6 +4,7 @@ render_mode specular_schlick_ggx;
 #include "res://shaders/Interior.gdshaderinc"
 #include "res://shaders/PaneLife.gdshaderinc"
 #include "res://shaders/Drapery.gdshaderinc"
+#include "res://shaders/WindowPlain.gdshaderinc"
 
 uniform sampler2D skyline : filter_linear, repeat_disable;
 uniform float rows = 0.;
@@ -11,7 +12,7 @@ uniform float rows = 0.;
 uniform float room_dim = .26;
 // 저녁에 켜는 방 안의 불(world/Air.gd)
 uniform float lamp = 0.;
-// 밤에 비치는 텔레비전 불빛과 유리에 맺힌 빗방울. 0 이면 끈다.
+// 밤에 비치는 텔레비전 불빛과 유리에 맺힌 빗방울. 방을 켰을 때만 보이고 0 이면 끈다.
 uniform float stirring = 1.;
 // 불 켜진 창을 지나가는 사람. 넣을지 정할 때까지 꺼 둔다.
 uniform float passers = 0.;
@@ -117,10 +118,6 @@ vec3 drapes(vec2 uv, vec2 inner, vec2 size_m, float seed, float detail, float pi
 	seen = mix(seen,vec3(.36,.35,.32),rod);
 	through = mix(through,vec3(.03),rod);
 	cover = max(cover,rod);
-	if (rooms<=0.) {
-		seen += vec3(.031,.042,.048)*(1.-cover);
-		cover = 1.;
-	}
 	return seen/max(cover,.001);
 }
 
@@ -166,7 +163,7 @@ void fragment() {
 		float dist = length(VERTEX);
 		// 가까운 유리에 맺히고 흐르는 빗물. 방울 속은 뒤집혀 보이고 윗면이 하늘을 받는다.
 		vec3 water = vec3(0.);
-		if (stirring>0. && wx_wet.x>.05 && dist<9.) {
+		if (rooms>0. && stirring>0. && wx_wet.x>.05 && dist<9.) {
 			vec3 place = (INV_VIEW_MATRIX*vec4(VERTEX,1.)).xyz;
 			float share = stirring*pane_open(place,norm)*(1.-smoothstep(5.,9.,dist));
 			if (share>0.) {
@@ -186,7 +183,9 @@ void fragment() {
 		float open = fract(seed*59.17);
 		float dress = fract(seed*173.3);
 		float cover = 0.;
-		if (!shop && size_m.y>0.32 && size_m.x>0.42) {
+		if (rooms<=0.) {
+			if (!shop) inside = plain_inside(uv,at-.163*ray,size_m,seed,detail);
+		} else if (!shop && size_m.y>0.32 && size_m.x>0.42) {
 			if (dress<.16) {
 				// 걷어 올린 길이가 다른 가로 블라인드. 끝까지 내린 집은 드물다.
 				float edge = open>.90 ? .03 : mix(.90,.52,open);
@@ -200,7 +199,7 @@ void fragment() {
 				cover = smoothstep(edge-0.004,edge+0.004,uv.y);
 				inside = blind*band;
 				through = blind*mix(.45,1.,smoothstep(.55,1.,curve)*detail);
-			} else if (rooms>0. && dress<.30) {
+			} else if (dress<.30) {
 				// 한 짝만 열린 장지. 드물게 다 닫았다.
 				vec2 leaf = vec2(.5,1.)*size_m;
 				float side = step(.5,uv.x);
@@ -209,12 +208,11 @@ void fragment() {
 					through = inside;
 					cover = 1.;
 				}
-			} else if (dress<.88 || rooms<=0.) {
+			} else if (dress<.88) {
 				inside = drapes(uv,at-.163*ray,size_m,seed,detail,max(length(wide_x*size_m),length(wide_y*size_m)),cover,through);
 			}
 		}
 		through *= cover;
-		if (rooms<=0.) inside = mix(vec3(.035,.043,.052),inside,cover);
 		// 천 사이로 보이는 방
 		vec3 room_by_day = vec3(0.);
 		vec3 room_by_lamp = vec3(0.);
@@ -262,12 +260,16 @@ void fragment() {
 		} else if (lamp>0. && size_m.x>.42 && fract(seed*97.31)<.36) {
 			// 안이 밝으면 유리에 비친 하늘은 묻힌다.
 			// 등은 창 위쪽 어딘가에 있고, 거기서 멀어질수록 어둡다.
-			vec2 bulb = (uv-vec2(.3+.4*variant,.84))*size_m*vec2(.9,1.15);
+			vec2 bulb = (uv-vec2(.3+.4*variant,rooms>0. ? .84 : .16))*size_m*vec2(.9,1.15);
 			float high = .20+1.05*exp(-dot(bulb,bulb)*1.9);
 			// 바닥에 비치는 불빛은 WetGlow 가 따로 그린다. 반사 상자에는 옅게만 남긴다.
 			if ((CAMERA_VISIBLE_LAYERS&131072u)==0u) high *= .12;
 			vec3 warm = pane_bulb(seed);
 			ALBEDO *= .35;
+			if (rooms<=0.) {
+				warm = mix(vec3(1.,.47,.15),vec3(1.,.60,.27),open);
+				through = vec3(dot(inside,vec3(.33))*2.5+.10)/2.9;
+			}
 			EMISSION = EMISSION*.35+lamp*warm*(.05*cover+2.9*through)*high*frame*shade;
 			EMISSION += lamp*room_by_lamp*mix(warm,vec3(1.),.35)*frame;
 			// 불 켜진 방을 가끔 누가 지나간다. 커튼과 장지에는 그림자로, 트인 틈에는 검은 모습으로 보인다.
@@ -276,7 +278,7 @@ void fragment() {
 				float person = pane_person(vec2((uv.x-.5)*size_m.x,floor_up+uv.y*size_m.y),size_m.x*.5,PANE_NOW,seed);
 				EMISSION *= 1.-.87*person*passers;
 			}
-		} else if (stirring>0. && lamp>0. && size_m.x>.8 && size_m.y>.7 && fract(seed*97.31)<.46) {
+		} else if (rooms>0. && stirring>0. && lamp>0. && size_m.x>.8 && size_m.y>.7 && fract(seed*97.31)<.46) {
 			// 불을 끄고 텔레비전만 켜 둔 방
 			vec2 from_set = (uv-vec2(open<.5 ? .22 : .78,.12))*size_m;
 			vec3 glare = pane_screen(PANE_NOW,seed)*(.10+.95*exp(-dot(from_set,from_set)*.9));
