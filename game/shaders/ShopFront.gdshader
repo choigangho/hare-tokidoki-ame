@@ -87,7 +87,7 @@ void fragment() {
 		float leak = smoothstep(.40,.56,texture(grain,vec2(q.x*.42,q.y*.09)).r);
 		col = mix(col,col*vec3(.74,.64,.50),leak*.55);
 		// 안쪽 천장은 묵은 때로 누런 베이지색이 돈다(N222 H045·H090).
-		col *= mix(vec3(1.),vec3(.92,.88,.80),inner);
+		col *= mix(vec3(1.),vec3(.95,.94,.92),inner);
 		rough = .62;
 	}
 	// 바닥에서 튄 물자국
