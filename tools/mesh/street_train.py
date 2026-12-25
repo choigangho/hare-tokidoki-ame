@@ -23,7 +23,7 @@ CREW = (8.49, 8.955, 1.05, 2.876)   # 승무원 문
 BAYS = (-3.5, 3.5)
 PIVOT = (-7.05, 3.845)            # 집전 장치 아래 관절
 ARM = 1.30
-SILVER, PINK, SLATE, METAL = '#b9b9b7', '#dc7a80', '#3f4248', '#9f9c97'
+SILVER, PINK, SLATE, METAL = '#b9b9b7', '#dc7a80', '#3f4248', '#a4a5a7'
 
 SIDE = np.array([(.80, 1.37), (.97, 1.395), (1.20, 1.437), (1.50, 1.468), (1.80, 1.475), (2.30, 1.475), (2.70, 1.466), (3.15, 1.440)])
 
@@ -137,14 +137,6 @@ def shade(im, seed, streak=.05, dirt=.35):
     return Image.fromarray(a.clip(0, 255).astype(np.uint8))
 
 
-def grain(w=512, h=512):
-    """스테인리스의 가로 결과 판의 옅은 울렁임. 요철 그림이다."""
-    rng = np.random.default_rng(41); y = rng.random((h, 1)) + .5 * np.asarray(Image.fromarray((rng.random((h, 24)) * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC), float) / 255
-    n = np.asarray(Image.fromarray((rng.random((5, 40)) * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC), float) / 255
-    dx, dy = np.gradient(n, axis=1) * 1.3, (y - y.mean()) * .055 + np.gradient(n, axis=0) * 1.3; q = np.stack([-dx, dy, np.ones((h, w))], 2); q /= np.linalg.norm(q, axis=2, keepdims=True)
-    return Image.fromarray(((q * .5 + .5) * 255).astype(np.uint8))
-
-
 def film(w=1024, h=683):
     """앞유리에 앉은 먼지. 와이퍼가 닦은 자리는 맑고, 가장자리와 아래로 빗물 자국이 남는다."""
     rng = np.random.default_rng(17); S, Zz = np.meshgrid((np.linspace(0, 1, w) * 2 - 1) * SPAN, 3.75 - np.linspace(0, 1, h) * 3.); dust = np.full((h, w), .30)
@@ -152,22 +144,6 @@ def film(w=1024, h=683):
     for s, r in ((.60, .80), (.84, .80), (-.84, .80)): wiped = np.maximum(wiped, np.clip((r - np.hypot(S - s, Zz - 1.92)) / .02, 0, 1))
     dust = dust * (1 - .85 * wiped) * (.5 + noise(w, h, 60, rng)) + .16 * soft_columns(w, h, 160, rng) * (1 - .7 * wiped) + .25 * np.exp(-np.clip(Zz - GLASS_LOW, 0, 9) * 14); dust = np.clip(dust, 0, .5)[..., None]
     c = np.array([10., 17, 19]) * (1 - dust) + np.array([126., 120, 108]) * dust; return Image.fromarray(np.concatenate([c, 205 + 40 * dust], 2).clip(0, 255).astype(np.uint8), 'RGBA')
-
-
-def side_skin():
-    W, H = 2048, 1024; X = lambda x: (x - REAR) / (JOIN - REAR) * W; Z = lambda z: (SHOULDER - z) / (SHOULDER - LOW) * H
-    im = Image.new('RGB', (W, H), SILVER); d = ImageDraw.Draw(im)
-    a = np.asarray(im, float); rng = np.random.default_rng(3); a = a * (1 + .035 * (rng.random((H, 1)) - .5) + .02 * (rng.random((H, W)) - .5))[..., None]
-    im = Image.fromarray(a.clip(0, 255).astype(np.uint8)); d = ImageDraw.Draw(im)
-    # 창과 문 사이의 짙은 판. 창 밑의 가는 띠는 노랑에서 분홍으로 내려간다.
-    for c in BAYS:
-        for a, b in ((-2.78, -1.98), (1.98, 2.78)): d.rectangle([X(c + a), Z(2.95), X(c + b), Z(1.96)], fill='#54555a')
-    for i, tint in enumerate(('#dcae2c', '#dcae2c', '#d99a3e', '#d98a55', '#d97f6c', '#d97a78', '#d97a80', '#d98a90')): z = 1.84 - i * .049; d.rectangle([X(-7.72), Z(z + .010), W, Z(z - .008)], fill=tint)
-    for x in [REAR + .01] + [q + s for q in DOORS for s in (-.72, .72)]: d.line([(X(x), 0), (X(x), H)], fill='#8b8d8d', width=2)
-    for z in (1.13, 3.06): d.line([(0, Z(z)), (W, Z(z))], fill='#979999', width=2)
-    for c in BAYS:
-        for x in (c - 1.2, c + 1.4): d.rectangle([X(x), Z(1.40), X(x + .42), Z(1.22)], outline='#8f9191', width=2)
-    return shade(im, 11)
 
 
 def band_skin():
@@ -561,7 +537,7 @@ def cabin(p):
 
 
 def mats(p, far):
-    p.mat('side_skin', '#ffffff', .30, .68, tex=side_skin(), dents=None if far else grain()); p.mat('face_skin', '#ffffff', .27, .45, tex=face_skin())
+    p.mat('side_skin', '#bfc1c3', .30, .68); p.mat('face_skin', '#ffffff', .27, .45, tex=face_skin())
     p.mat('mask', '#ffffff', .27, .5, tex=paint(METAL, 27, 256, streak=.06, dirt=.12, edge=0, fade=.015)); p.mat('band', PINK, .35); p.mat('band_skin', '#ffffff', .35, tex=band_skin()); p.mat('roof', '#ffffff', .55, .25, tex=paint('#9a9b99', 9, 256, streak=.18, dirt=.1, edge=.0)); p.mat('ac', '#ffffff', .62, tex=paint('#d3d4cf', 12, 256, streak=.22, dirt=.1, edge=.03))
     p.mat('steel', '#b4b6b6', .32, .7); p.mat('ac_grey', '#9b9fa2', .5, .3); p.mat('dark', '#0f1517', .08); p.mat('tail_wall', '#9d9f9f', .5, .3); p.mat('bellows', '#3a3b3d', .9); p.mat('under', '#35363a', .85)
     p.mat('gear_skin', '#ffffff', .75, .1, tex=gear_skin())
