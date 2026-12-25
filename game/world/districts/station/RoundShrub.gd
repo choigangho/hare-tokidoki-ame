@@ -63,7 +63,8 @@ static func build(parent: Node3D,spots: Array,seed: int,low := "24381b",high := 
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mat.vertex_color_is_srgb = true
-	mat.roughness = .7
+	mat.roughness = .95
+	mat.metallic_specular = .12
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = batch

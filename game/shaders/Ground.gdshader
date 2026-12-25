@@ -421,7 +421,8 @@ void fragment() {
 			for (int i=1; i<11; i++) {
 				d = min(d,path_distance(p,station_path[i-1],station_path[i]));
 			}
-			worn = max(worn,1.-smoothstep(.43,1.17,d+.54*(noise-.27)));
+			// N371·N354. 풀이 반쯤 남은 옅은 발자국 길이다.
+			worn = max(worn,.52*(1.-smoothstep(.20,1.05,d+.54*(noise-.27))));
 		}
 		// 서쪽 공원 입구에서 녹나무까지, 그네 앞에서 옆길로 나가는 지름길.
 		if (ground_pos.x> -24. && ground_pos.x<1. && ground_pos.y> -20. && ground_pos.y<8.) {
