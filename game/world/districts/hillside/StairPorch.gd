@@ -77,14 +77,6 @@ func build(house: Dictionary,wood: Texture2D,grain: Texture2D,wall: Material) ->
 		piece(Vector3(x,2.175,.309),Vector3(.078,.063,.612),POST)
 	piece(Vector3(0,2.168,.279),Vector3(.32,.066,.156),DARK)
 	piece(Vector3(0,2.12,.279),Vector3(.265,.062,.141),"f6e8c9")
-	# 오른쪽 창 아래 우편함과 호출 단추.
-	piece(Vector3(1.119,1.198,.102),Vector3(.366,.281,.203),"843b30")
-	piece(Vector3(1.119,1.338,.112),Vector3(.392,.032,.236),"66352e",Basis(Vector3.RIGHT,.13))
-	piece(Vector3(1.119,1.269,.206),Vector3(.313,.032,.013),"392f28")
-	piece(Vector3(1.119,1.29,.219),Vector3(.331,.025,.044),"bd7053")
-	piece(Vector3(1.119,1.177,.209),Vector3(.146,.049,.012),"d0c5a7")
-	piece(Vector3(.86,1.33,.126),Vector3(.088,.162,.04),DARK)
-	piece(Vector3(.86,1.304,.149),Vector3(.048,.037,.012),"b3ac99")
-	for j in range(4):
-		piece(Vector3(.86,1.352+.01*j,.15),Vector3(.062,.004,.008),"948775")
+	# 문 옆 호출 단추. 오른쪽 창 아래 우편함은 집과 함께 구운 것이 있다.
+	HareStreetProps.attach(self,[["intercom",HareStreetProps.spot(Vector3(.86,1.33,.106),Vector3.ONE*1.15)]])
 	finish_parts()

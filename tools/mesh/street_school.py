@@ -156,6 +156,37 @@ def arch(w, top, r, n):
     return [(-w, None)] + [(-w * math.cos(a), top - r + r * math.sin(a)) for a in np.linspace(0, math.pi, n)] + [(w, None)]
 
 
+def telephone(p, far, s, m):
+    """상표 없는 초록 공중전화 한 대. 선반에 놓이는 바닥이 z=0. 재질 lime·grey·pale·rubber·steel 은 부르는 쪽에서 정한다."""
+    side = [(-.115, 0), (-.115, .13), (-.02, .43), (.16, .46), (.16, 0)]; V = []; w = .175
+    for x in (-w, w): V += [(x, y, z) for y, z in side]
+    p.add('lime', V, [0, 1, 2, 0, 2, 3, 0, 3, 4, 5, 7, 6, 5, 8, 7, 5, 9, 8], [(.5 + y, 1 - z * 2) for y, z in side] * 2)
+    for a, b in ((0, 1), (1, 2), (2, 3)): q = [side[a], side[b]]; p.add('lime', [(-w, *q[0]), (w, *q[0]), (w, *q[1]), (-w, *q[1])], [0, 1, 2, 0, 2, 3], [(0, 1), (1, 1), (1, 0), (0, 0)])
+    for x in (-w, w): p.path('lime', [(x, *side[0]), (x, *side[1]), (x, *side[2]), (x, *side[3])], .010, n=m, bend=.02)
+    # 비스듬한 앞면: 로컬 z 가 앞, y 가 위
+    tilt = math.degrees(math.atan2(.095, .30))
+    with p.at(0, -.067, .28, pitch=90 - tilt):
+        g = .002; p.rbox('grey', -.055, .160, -.135, .140, -.004, .006, r=.005, seg=s)
+        def lcd(d, k): d.rectangle([0, 0, 160 * k, 48 * k], fill='#8fa08a'); letters(d, k, 'カードまたは硬貨を', 80, 16, 15, '#26302a'); letters(d, k, '入れてください', 80, 34, 15, '#26302a')
+        p.mat('lcd', '#ffffff', .2, tex=supersample((160, 48), lcd), emit='#1c241c', emit_tex=True); p.rbox('rubber', -.040, .100, .078, .128, .004, .010, r=.003, seg=1); p.add('lcd', [(-.033, .084, .0106), (.093, .084, .0106), (.093, .122, .0106), (-.033, .122, .0106)], [0, 1, 2, 0, 2, 3], [(0, 1), (1, 1), (1, 0), (0, 0)])
+        def keys(d, k):
+            d.rectangle([0, 0, 192 * k, 256 * k], fill='#c9ccc5')
+            for i, t in enumerate('123456789*0#'): x, y = 32 + 64 * (i % 3), 32 + 64 * (i // 3); d.rounded_rectangle([(x - 25) * k, (y - 24) * k, (x + 25) * k, (y + 24) * k], 7 * k, fill='#eceee8', outline='#8c918b', width=2 * k); letters(d, k, t, x, y, 34, '#2c3234')
+        im = supersample((192, 256), keys); p.mat('keys', '#ffffff', .4, tex=im); p.rbox('pale', -.042, .068, -.100, .046, .004, .009, r=.003, seg=1)
+        for i in range(12):
+            x, y = -.020 + .033 * (i % 3), .028 - .034 * (i // 3); a, b = (i % 3) / 3, (i // 3) / 4; q = .0125; V = [(x - q, y - q, .0145), (x + q, y - q, .0145), (x + q, y + q, .0145), (x - q, y + q, .0145)]
+            p.box('pale', x - q, x + q, y - q, y + q, .008, .0144); p.add('keys', V, [0, 1, 2, 0, 2, 3], [(a + .06, b + .22), (a + .273, b + .22), (a + .273, b + .03), (a + .06, b + .03)])
+        p.rbox('steel', .088, .150, .030, .128, .004, .016, r=.004, seg=s); p.box('rubber', .114, .124, .055, .110, .0155, .0172); p.rbox('steel', .088, .150, -.060, .010, .004, .014, r=.004, seg=s); p.box('rubber', .094, .144, -.030, -.024, .0135, .0152); p.mat('red', '#a8322a', .4); p.lathe_at('red', .119, -.095, .006, [(.016, 0), (.016, .010), (.012, .013)], m)
+    p.rbox('rubber', .045, .130, -.121, -.110, .035, .095, r=.005, seg=s); p.rbox('grey', .055, .120, -.124, -.119, .042, .088, r=.004, seg=1)
+    # 왼쪽 거치대의 수화기와 꼬인 줄
+    with p.at(-.118, -.082, .275, pitch=-tilt):
+        for z in (-.10, .10): p.rbox('grey', -.036, .036, -.010, .010, z - .034, z + .034, r=.008, seg=s)
+        hand = [oval((0, -.024 - q, z), X, Y, a, b, 8 if far else 18, 2.8) for z, a, b, q in ((-.128, .020, .012, .0), (-.120, .031, .022, .004), (-.088, .031, .024, .006), (-.066, .021, .016, .022), (0, .019, .014, .030), (.066, .021, .016, .022), (.088, .031, .024, .006), (.120, .031, .022, .004), (.128, .020, .012, .0))]; p.loft('lime', hand)
+    t = np.linspace(0, 1, 14 if far else 150); path = np.stack([-.118 + .16 * t, -.115 - .03 * np.sin(math.pi * t), .125 - .30 * np.sin(math.pi * t) * (1 - .35 * t) - .06 * t], 1)
+    if not far: path = path + .0065 * np.stack([np.cos(t * 2 * math.pi * 26), np.sin(t * 2 * math.pi * 26), 0 * t], 1)
+    p.path('rubber', list(path), .0026, n=4, bend=0, steps=2)
+
+
 @prop('phone_box', '반투명 덮개 안의 초록 공중전화. 폭 0.72 m, 깊이 0.62 m, 높이 2.02 m. 상표 없음')
 def _(p, far):
     n = 9 if far else 25; s = 1 if far else 3; m = 6 if far else 14
@@ -192,34 +223,7 @@ def _(p, far):
     # 알림 종이: 글씨를 알아볼 수 없는 표
     p.mat('note', '#ffffff', .6, tex=sticker(192, 96, 424, '#3f7d4d')); p.plate('note', 0, B - .080, 1.52, .30, .085)
     # 전화기
-    with p.at(.015, .02, .862):
-        side = [(-.115, 0), (-.115, .13), (-.02, .43), (.16, .46), (.16, 0)]; V = []; w = .175
-        for x in (-w, w): V += [(x, y, z) for y, z in side]
-        p.add('lime', V, [0, 1, 2, 0, 2, 3, 0, 3, 4, 5, 7, 6, 5, 8, 7, 5, 9, 8], [(.5 + y, 1 - z * 2) for y, z in side] * 2)
-        for a, b in ((0, 1), (1, 2), (2, 3)): q = [side[a], side[b]]; p.add('lime', [(-w, *q[0]), (w, *q[0]), (w, *q[1]), (-w, *q[1])], [0, 1, 2, 0, 2, 3], [(0, 1), (1, 1), (1, 0), (0, 0)])
-        for x in (-w, w): p.path('lime', [(x, *side[0]), (x, *side[1]), (x, *side[2]), (x, *side[3])], .010, n=m, bend=.02)
-        # 비스듬한 앞면: 로컬 z 가 앞, y 가 위
-        tilt = math.degrees(math.atan2(.095, .30))
-        with p.at(0, -.067, .28, pitch=90 - tilt):
-            g = .002; p.rbox('grey', -.055, .160, -.135, .140, -.004, .006, r=.005, seg=s)
-            def lcd(d, k): d.rectangle([0, 0, 160 * k, 48 * k], fill='#8fa08a'); letters(d, k, 'カードまたは硬貨を', 80, 16, 15, '#26302a'); letters(d, k, '入れてください', 80, 34, 15, '#26302a')
-            p.mat('lcd', '#ffffff', .2, tex=supersample((160, 48), lcd), emit='#1c241c', emit_tex=True); p.rbox('rubber', -.040, .100, .078, .128, .004, .010, r=.003, seg=1); p.add('lcd', [(-.033, .084, .0106), (.093, .084, .0106), (.093, .122, .0106), (-.033, .122, .0106)], [0, 1, 2, 0, 2, 3], [(0, 1), (1, 1), (1, 0), (0, 0)])
-            def keys(d, k):
-                d.rectangle([0, 0, 192 * k, 256 * k], fill='#c9ccc5')
-                for i, t in enumerate('123456789*0#'): x, y = 32 + 64 * (i % 3), 32 + 64 * (i // 3); d.rounded_rectangle([(x - 25) * k, (y - 24) * k, (x + 25) * k, (y + 24) * k], 7 * k, fill='#eceee8', outline='#8c918b', width=2 * k); letters(d, k, t, x, y, 34, '#2c3234')
-            im = supersample((192, 256), keys); p.mat('keys', '#ffffff', .4, tex=im); p.rbox('pale', -.042, .068, -.100, .046, .004, .009, r=.003, seg=1)
-            for i in range(12):
-                x, y = -.020 + .033 * (i % 3), .028 - .034 * (i // 3); a, b = (i % 3) / 3, (i // 3) / 4; q = .0125; V = [(x - q, y - q, .0145), (x + q, y - q, .0145), (x + q, y + q, .0145), (x - q, y + q, .0145)]
-                p.box('pale', x - q, x + q, y - q, y + q, .008, .0144); p.add('keys', V, [0, 1, 2, 0, 2, 3], [(a + .06, b + .22), (a + .273, b + .22), (a + .273, b + .03), (a + .06, b + .03)])
-            p.rbox('steel', .088, .150, .030, .128, .004, .016, r=.004, seg=s); p.box('rubber', .114, .124, .055, .110, .0155, .0172); p.rbox('steel', .088, .150, -.060, .010, .004, .014, r=.004, seg=s); p.box('rubber', .094, .144, -.030, -.024, .0135, .0152); p.mat('red', '#a8322a', .4); p.lathe_at('red', .119, -.095, .006, [(.016, 0), (.016, .010), (.012, .013)], m)
-        p.rbox('rubber', .045, .130, -.121, -.110, .035, .095, r=.005, seg=s); p.rbox('grey', .055, .120, -.124, -.119, .042, .088, r=.004, seg=1)
-        # 왼쪽 거치대의 수화기와 꼬인 줄
-        with p.at(-.118, -.082, .275, pitch=-tilt):
-            for z in (-.10, .10): p.rbox('grey', -.036, .036, -.010, .010, z - .034, z + .034, r=.008, seg=s)
-            hand = [oval((0, -.024 - q, z), X, Y, a, b, 8 if far else 18, 2.8) for z, a, b, q in ((-.128, .020, .012, .0), (-.120, .031, .022, .004), (-.088, .031, .024, .006), (-.066, .021, .016, .022), (0, .019, .014, .030), (.066, .021, .016, .022), (.088, .031, .024, .006), (.120, .031, .022, .004), (.128, .020, .012, .0))]; p.loft('lime', hand)
-        t = np.linspace(0, 1, 14 if far else 150); path = np.stack([-.118 + .16 * t, -.115 - .03 * np.sin(math.pi * t), .125 - .30 * np.sin(math.pi * t) * (1 - .35 * t) - .06 * t], 1)
-        if not far: path = path + .0065 * np.stack([np.cos(t * 2 * math.pi * 26), np.sin(t * 2 * math.pi * 26), 0 * t], 1)
-        p.path('rubber', list(path), .0026, n=4, bend=0, steps=2)
+    with p.at(.015, .02, .862): telephone(p, far, s, m)
     # 선반 밑의 번호책 두 권
     p.rbox('pale', -.20, .02, .02, .20, .655, .690, r=.004, seg=1); p.rbox('grey', -.195, .015, .025, .195, .692, .722, r=.004, seg=1); p.rbox('steel', -.22, .22, .0, .22, .640, .652, r=.004, seg=1)
 

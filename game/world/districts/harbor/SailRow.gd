@@ -397,16 +397,11 @@ func market_office() -> void:
 	piece(Vector3(1.92,1.312,3.59),Vector3(.382,.036,.289),RUST,Basis(Vector3.RIGHT,.1))
 	piece(Vector3(2.7,2.31,3.537),Vector3(.66,.075,.134),LIGHT)
 	# 벽을 따라 놓인 접이식 운반 상자. 출입문 앞은 비워 둔다.
+	var crates := []
 	for i in 4:
 		for j in [3,2,1,3][i]:
-			var p := Vector3(-2.98+i*.716,.116+j*.23,3.784)
-			var tint := BLUE if (i+j)%3 else "6d908c"
-			piece(p,Vector3(.65,.221,.453),tint)
-			piece(p+Vector3.UP*.111,Vector3(.674,.033,.478),tint)
-			piece(p+Vector3.UP*.13,Vector3(.605,.014,.411),DARK)
-			piece(p+Vector3(0,.037,.228),Vector3(.155,.043,.012),DARK)
-			for dx: float in [-.272,-.212,.212,.272]:
-				piece(p+Vector3(dx,0,.232),Vector3(.019,.201,.016),tint)
+			crates.append(["fold_crate",HareStreetProps.spot(Vector3(-2.98+i*.716,.005+j*.23,3.784)),"3f718f" if (i+j)%3 else "8fb3b0"])
+	HareStreetProps.attach(self,crates)
 	# 2층 창틀과 처마 사이에 건 간판.
 	piece(Vector3(-.43,2.988,3.414),Vector3(3.46,.44,.114),BLUE)
 	letter("朝 霧 港　共 同 荷 捌 所",Vector3(-.43,2.988,3.484),.225,CLOTH,0.,55.)

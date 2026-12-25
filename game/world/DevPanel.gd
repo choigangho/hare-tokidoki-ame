@@ -139,6 +139,11 @@ func fill() -> void:
 	tick(ticks,"구석 그늘",func() -> bool: return town.camera.environment.ssao_enabled,func(on: bool) -> void:
 		if town.fresh_look and HareLook.deep:
 			town.fresh_look.depth(on))
+	tick(ticks,"튕긴 빛",func() -> bool: return town.fresh_look!=null and town.fresh_look.spread.made and town.fresh_look.spread.on,func(on: bool) -> void:
+		if town.fresh_look:
+			town.fresh_look.spread.on = on
+			town.fresh_look.spread.wear())
+	tick(ticks,"닿는 자리 그림자",func() -> bool: return town.sunlight.shadow_contact_shadows_allow,func(on: bool) -> void: town.sunlight.shadow_contact_shadows_allow = on)
 	tick(ticks,"화면 가장자리 흐림(FXAA)",func() -> bool: return view.screen_space_aa==Viewport.SCREEN_SPACE_AA_FXAA,func(on: bool) -> void:
 		view.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if on else Viewport.SCREEN_SPACE_AA_DISABLED)
 	for part: Array in [["rain","빗줄기와 비침"],["haze","낮은 안개"],["lamps","창 불빛과 번짐"]]:
@@ -151,6 +156,7 @@ func fill() -> void:
 		HareLamps.airy = on
 		if town.fresh_look:
 			town.fresh_look.lamps.set_airy(on))
+	tick(ticks,"유리에 비치는 둘레",func() -> bool: return HareLook.glass,HareLook.set_glass)
 	if town.sunbeams:
 		tick(ticks,"볕 줄기",func() -> bool: return town.sunbeams.visible,func(on: bool) -> void: town.sunbeams.visible = on)
 	tick(ticks,"화면 주사율에 맞추기",func() -> bool: return DisplayServer.window_get_vsync_mode()!=DisplayServer.VSYNC_DISABLED,func(on: bool) -> void:

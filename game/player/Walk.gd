@@ -41,7 +41,6 @@ const RailYards := preload("res://world/districts/west/RailYards.gd")
 var rail_yards: RailYards
 const SchoolParking := preload("res://world/districts/west/SchoolParking.gd")
 const SchoolBankSteps := preload("res://world/districts/west/SchoolBankSteps.gd")
-const StoneCourt := preload("res://world/districts/west/StoneCourt.gd")
 const MusicWindow := preload("res://world/districts/west/MusicWindow.gd")
 const ParkStop := preload("res://world/districts/west/ParkStop.gd")
 const ChimeLane := preload("res://world/districts/west/ChimeLane.gd")
@@ -108,6 +107,7 @@ var ridge_bounds := Rect2()
 var slope: Array[Plane] = []
 var outline := PackedVector2Array()
 var widths := PackedFloat32Array()
+var east_pagoda: HareEastPagodaWalk
 
 func point(p: Array) -> Vector3:
 	return Vector3(p[0],p[2],-p[1])
@@ -153,6 +153,13 @@ func load_map() -> void:
 				var front: Array = step.front
 				shop_landings.append({"origin":Vector2(at[0],at[2]),"normal":Vector2(front[0],front[2]),
 						"half":step.half-.22,"depth":step.landing,"top":at[1]-step.rise})
+	if HareEastPagodaWalk.OPEN:
+		open_east()
+
+## 삼층탑 쪽 확장 구역의 보행 지도를 잇는다.
+func open_east() -> void:
+	east_pagoda = HareEastPagodaWalk.new()
+	east_pagoda.load_map()
 
 func setup_first_road(world: Dictionary) -> void:
 	for road: Dictionary in world.roads:
@@ -223,6 +230,8 @@ func height_at(flat: Vector2) -> float:
 		var parking := preload("res://world/districts/west/NorthRow.gd").parking_floor(flat)
 		if is_finite(parking):
 			return parking
+	if hill and StepGate.PINK.has_point(flat):
+		return StepGate.PINK_LEVEL
 	if hill and StepGate.AREA.has_point(flat):
 		var gate_step := StepGate.floor_at(flat)
 		if is_finite(gate_step):
@@ -324,6 +333,8 @@ func height_at(flat: Vector2) -> float:
 	if hill and ParkStop.DECK.has_point(flat):
 		return ParkStop.height(flat)
 	var ground := grid_height(flat)
+	if not is_finite(ground) and east_pagoda:
+		ground = east_pagoda.grid_height(flat)
 	if station_garden and flat.x>140. and flat.x<175. and absf(flat.x+flat.y-150.)<3.6:
 		ground = station_garden.paving_height(flat,ground)
 	if railway and HareCrossing.CORNER_AREA.has_point(flat) and is_finite(ground):
@@ -351,8 +362,6 @@ func height_at(flat: Vector2) -> float:
 		ground = SchoolParking.floor_at(flat,ground)
 	if hill and SchoolBankSteps.AREA.has_point(flat):
 		ground = SchoolBankSteps.floor_at(flat,ground)
-	if hill and StoneCourt.AREA.has_point(flat):
-		ground = StoneCourt.floor_at(flat,ground)
 	if hill and ChimeLane.AREA.has_point(flat):
 		ground = ChimeLane.floor_at(flat,ground)
 	if park_cycles and ParkCycles.AREA.has_point(flat):
@@ -367,14 +376,10 @@ func height_at(flat: Vector2) -> float:
 		ground = west_rise.floor_at(flat,ground)
 	if hill and WestPark.ENTRY.has_point(flat):
 		return WestPark.threshold(flat.y)
-	if hill and absf(flat.x-14.55)<.9 and absf(flat.y+83.25)<.9:
-		ground = preload("res://world/districts/harbor/Coffee.gd").gate_floor(flat,ground)
 	if hill and HareHill.LemonBend.AREA.has_point(flat):
 		ground = HareHill.LemonBend.floor_at(flat,ground)
 	if hill and HareHill.PianoFoot.AREA.has_point(flat):
 		ground = HareHill.PianoFoot.floor_at(flat,ground)
-	if hill and HareHill.Boats.AREA.has_point(flat):
-		ground = HareHill.Boats.floor_at(flat,ground)
 	if hill and EavesWalk.AREA.has_point(flat):
 		ground = EavesWalk.floor_at(flat,ground)
 	if hill and PortPass.AREA.has_point(flat):
@@ -482,6 +487,8 @@ func move(direction: Vector3,dt: float) -> void:
 					h = hill.upper_floor(next,foot_y,h)
 				if bridge:
 					h = bridge.floor_for(next,foot_y,h)
+				if east_pagoda:
+					h = east_pagoda.floor_for(next,foot_y,h)
 				# 센티미터 정수 지도의 30 cm 단차는 부동소수점 반올림 오차를 허용한다.
 				if absf(h-foot_y)>0.30001:
 					continue
@@ -533,8 +540,6 @@ func near_obstacle(at: Vector2) -> bool:
 	if rail_yards and RailYards.AREA.has_point(at) and rail_yards.occupied(at):
 		return true
 	if hill and MusicWindow.AREA.has_point(at) and MusicWindow.blocked(at):
-		return true
-	if hill and StoneCourt.AREA.has_point(at) and StoneCourt.blocked(at):
 		return true
 	if hill and ParkStop.AREA.has_point(at) and ParkStop.blocked(at):
 		return true

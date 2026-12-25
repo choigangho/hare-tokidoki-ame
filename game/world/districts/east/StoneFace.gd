@@ -73,7 +73,8 @@ static func wall(parent: Node3D,village: Node3D,feet: Array,tops: Array,side: fl
 	var stones := SurfaceTool.new()
 	stones.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# 깬 돌의 각이 살도록 면마다 법선을 따로 둔다.
-	stones.set_smooth_group(-1)
+	# 낡은 막돌은 닳아 둥글다.
+	stones.set_smooth_group(0 if aged>0. else -1)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var low_y := INF
@@ -91,9 +92,11 @@ static func wall(parent: Node3D,village: Node3D,feet: Array,tops: Array,side: fl
 			var mine := tones
 			if form.has("fade"):
 				# 시작 쪽은 form.from의 빛깔, fade(m)를 지나면 tones의 빛깔이다. 사이에서는 섞인다.
-				if rng.randf()>smoothstep(.0,form.fade,part[0].x):
+				if rng.randf()>smoothstep(form.fade*.4,form.fade,part[0].x):
 					mine = form.from
-			old_stone(stones,part,spot,side,size,mine,rng,feet,tops,run,not form.has("plain"))
+			old_stone(stones,part,spot,side,size,mine,rng,feet,tops,run,not form.has("plain"),form.get("swell",1.),
+				# crag: [세기, 끝나는 자리(m)]. 떼어 낸 채로 쌓은 거친 앞면이 거기까지 옅어진다.
+				form.crag[0]*(1.-smoothstep(form.crag[1]-3.,form.crag[1],part[0].x)) if form.has("crag") else 0.)
 	else:
 		laid(stones,region,Vector2(low_y,high_y),run[-1],spot,side,size,tones,rng,seed_value,dome)
 	stones.generate_normals()
@@ -110,8 +113,11 @@ static func wall(parent: Node3D,village: Node3D,feet: Array,tops: Array,side: fl
 	var back := SurfaceTool.new()
 	back.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# 배가 나온 돌은 틈을 흙으로 얕게 메워 멀리서 검은 그물처럼 보이지 않게 한다.
-	back.set_color(Color("2a261f" if aged>0. else ("564d40" if dome>0. else "2f2b24")))
+	# form.mortar: 틈을 돌 앞면 가까이까지 메운 시멘트의 빛깔
+	back.set_color(Color(form.get("mortar","2a261f") if aged>0. else ("564d40" if dome>0. else "2f2b24")))
 	var sunk := -.036 if dome>0. else -.055
+	if form.has("mortar"):
+		sunk = -.007
 	for i in range(1,run.size()):
 		var q := [spot.call(Vector2(run[i-1],feet[i-1].y-.3),sunk),spot.call(Vector2(run[i-1],tops[i-1].y),sunk),
 			spot.call(Vector2(run[i],tops[i].y),sunk),spot.call(Vector2(run[i],feet[i].y-.3),sunk)]
@@ -243,7 +249,7 @@ static func trim(cell: PackedVector2Array,at: Vector2,away: Vector2) -> PackedVe
 
 # 비바람에 닳은 막돌 하나. 귀퉁이가 무디고 앞면이 울퉁불퉁하다.
 # UV는 벽을 펼친 자리(m), UV2는 벽 아래에서 위까지(0~1)와 돌마다 다른 값이다.
-static func old_stone(st: SurfaceTool,cell: PackedVector2Array,spot: Callable,side: float,size: float,tones: Array,rng: RandomNumberGenerator,feet: Array,tops: Array,run: Array,mixed:=true) -> void:
+static func old_stone(st: SurfaceTool,cell: PackedVector2Array,spot: Callable,side: float,size: float,tones: Array,rng: RandomNumberGenerator,feet: Array,tops: Array,run: Array,mixed:=true,swell:=1.,crag:=0.) -> void:
 	var center := Vector2.ZERO
 	var area := 0.
 	for i in cell.size():
@@ -261,21 +267,32 @@ static func old_stone(st: SurfaceTool,cell: PackedVector2Array,spot: Callable,si
 		# 귀퉁이는 무디게 깎인다. 가끔 크게 깨져 세모난 틈이 남는다.
 		var before := cell[(i+cell.size()-1)%cell.size()]
 		var cut := size*rng.randf_range(.02,.07)
-		var sunk := size*rng.randf_range(.04,.11) if rng.randf()<.20 else size*rng.randf_range(0.,.010)
+		var sunk := size*rng.randf_range(.04,.11) if rng.randf()<(.20 if crag<=.02 else .07) else size*rng.randf_range(0.,.010)
 		ring.append(a.move_toward(before,minf(cut,a.distance_to(before)*.3)).move_toward(center,sunk))
 		ring.append(a.move_toward(c,minf(cut,a.distance_to(c)*.3)).move_toward(center,sunk))
 		if a.distance_to(c)>size*.45:
 			ring.append(a.lerp(c,rng.randf_range(.38,.62)).move_toward(center,rng.randf_range(-.008,.016)*size))
 	if ring.size()<3:
 		return
+	if crag>.02:
+		# 거친 돌은 둘레도 잘게 떨어져 나가 들쭉날쭉하다.
+		var fine := PackedVector2Array()
+		for i in ring.size():
+			var a := ring[i]
+			var c := ring[(i+1)%ring.size()]
+			var n := maxi(1,roundi(a.distance_to(c)/.07))
+			for j in n:
+				fine.append(a.lerp(c,float(j)/n).move_toward(center,rng.randf_range(0.,.016)*crag if j>0 else 0.))
+		ring = fine
 	var tone := Color(tones[rng.randi()%tones.size()]).lightened(rng.randf_range(0.,.10)).darkened(rng.randf_range(0.,.18))
 	# 밝은 화강암은 아래쪽에 몇 개씩 모여 있다(N136 h270).
 	var pale := sin(center.x*.83+run[-1]*1.7)*sin(center.x*.31+center.y*1.9+.8)
 	var share := clampf((center.y-feet[0].y)/maxf(tops[0].y-feet[0].y,.5),0.,1.)
 	if mixed and pale>.30 and share<.62 and rng.randf()<.75:
 		tone = tone.lerp(Color("98989a"),rng.randf_range(.35,.72))
-	var tilt := Vector2(rng.randf_range(-.10,.10),rng.randf_range(-.10,.10))
-	var bulge := rng.randf_range(.016,.042)
+	# swell: 돌이 배가 나온 정도. 앞면을 다듬은 석축은 작게 준다.
+	var tilt := Vector2(rng.randf_range(-.10,.10),rng.randf_range(-.10,.10))*swell
+	var bulge := rng.randf_range(.016,.042)*swell
 	var own := rng.randf()
 	var tall := func(p: Vector2) -> float:
 		var i := 1
@@ -284,15 +301,46 @@ static func old_stone(st: SurfaceTool,cell: PackedVector2Array,spot: Callable,si
 		var t := clampf((p.x-run[i-1])/(run[i]-run[i-1]),0.,1.)
 		var low := lerpf(feet[i-1].y,feet[i].y,t)
 		return clampf((p.y-low)/maxf(lerpf(tops[i-1].y,tops[i].y,t)-low,.05),0.,1.)
+	# 깨진 면 두셋이 비스듬히 만난다. 가운데로 모이는 뾰족한 주름이 생기지 않게 가장 낮은 면을 따른다.
+	var chips := []
+	for k in 2+rng.randi()%2:
+		var way := Vector2.from_angle(rng.randf()*TAU)
+		chips.append([way,size*rng.randf_range(.02,.26),rng.randf_range(.16,.42)])
+	var broken := func(p: Vector2) -> float:
+		var cut := 0.
+		for chip: Array in chips:
+			cut = maxf(cut,((p-center).dot(chip[0])-chip[1])*chip[2])
+		return minf(cut,.045)*swell
+	# 정으로 쪼아 떼어 낸 앞면. 비스듬히 선 결을 따라 턱이 진다.
+	var chisel := FastNoiseLite.new()
+	chisel.seed = int(own*9999.)
+	chisel.frequency = 5.5
+	chisel.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+	chisel.fractal_octaves = 3
+	var lean := rng.randf_range(-.75,.15)
+	var rugged := func(p: Vector2) -> float:
+		if crag<=.02:
+			return 0.
+		var q := p.rotated(lean)
+		return chisel.get_noise_2d(q.x*1.5,q.y*.6)*.030*crag
+	var steps := [[.0,-.055,.40],[.010,-.004,.66],[.055,.60,.92],[.17,1.,1.],[.42,1.06,1.]]
+	if swell<.6:
+		# 납작하게 다듬은 돌은 틈이 가늘다.
+		steps = [[.0,-.055,.40],[.007,-.004,.74],[.034,.60,.95],[.17,1.,1.],[.42,1.06,1.]]
+	if crag>.02:
+		# 셋째 값 뒤의 수는 가운데까지 가는 몫이다.
+		steps = [[.0,-.055,.40],[.006,-.004,.76],[.036,.60,.96],[.0,1.,1.,.22],[.0,1.03,1.,.45],[.0,1.05,1.,.70]]
 	var rings := []
-	for step: Array in [[.0,-.055,.40],[.006,-.010,.62],[.030,.45,.88],[.085,.85,1.],[.36,1.,1.]]:
+	for step: Array in steps:
 		var row := []
 		for p: Vector2 in ring:
-			var q := p.move_toward(center,minf(step[0]*size*rng.randf_range(.7,1.4),p.distance_to(center)*.75))
-			var push: float = step[1] if step[1]<0. else bulge*step[1]+tilt.dot(q-center)*step[1]+rng.randf_range(-.008,.008)
+			var q := p.move_toward(center,minf(step[0]*size*rng.randf_range(.7,1.4),p.distance_to(center)*(.75 if crag<=.02 else .18)))
+			if step.size()>3:
+				q = p.lerp(center,step[3]+rng.randf_range(-.05,.05))
+			var push: float = step[1] if step[1]<0. else (bulge+.012-broken.call(q))*step[1]+tilt.dot(q-center)*step[1]+rng.randf_range(-.006,.006)+maxf(step[1],0.)*rugged.call(q)
 			row.append([spot.call(q,push),tone.darkened(1.-step[2]),q,Vector2(tall.call(q),own)])
 		rings.append(row)
-	var tip := [spot.call(center,bulge+rng.randf_range(-.010,.014)),tone,center,Vector2(tall.call(center),own)]
+	var tip := [spot.call(center,bulge+.012-broken.call(center)+rng.randf_range(-.006,.008)+rugged.call(center)),tone,center,Vector2(tall.call(center),own)]
 	var turn := (side>0.)==(area>0.)
 	var tri := func(a: Array,c: Array,d: Array) -> void:
 		for v: Array in ([a,c,d] if turn else [a,d,c]):
@@ -318,8 +366,15 @@ uniform sampler2D rock : source_color, filter_linear_mipmap_anisotropic, repeat_
 uniform sampler2D relief : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float aged = 1.;
+uniform float metres = .62;
+uniform float even = .29;
+uniform float dent = .9;
 varying vec3 tone;
+varying vec3 at_wall;
+varying vec3 facing;
 void vertex() {
+	at_wall = VERTEX;
+	facing = NORMAL;
 	tone = mix(pow((COLOR.rgb+.055)/1.055,vec3(2.4)),COLOR.rgb/12.92,lessThan(COLOR.rgb,vec3(.04045)));
 }
 void fragment() {
@@ -327,9 +382,16 @@ void fragment() {
 	vec2 shift = vec2(fract(UV2.y*7.13),fract(UV2.y*3.71));
 	float spin = UV2.y*6.283;
 	mat2 roll = mat2(vec2(cos(spin),sin(spin)),vec2(-sin(spin),cos(spin)));
-	vec2 at = roll*UV/.62+shift;
-	// 굵은 화강암 알갱이. 평균(.29)으로 나눠 돌 색을 지킨다.
-	float light = dot(texture(rock,at).rgb,vec3(.3,.5,.2))/.29;
+	// 앞면 자리로만 입히면 돌 옆면의 결이 털처럼 늘어난다. 세 방향에서 입혀 섞는다.
+	vec3 out_way = normalize(facing);
+	vec3 share = pow(abs(out_way),vec3(6.));
+	share /= share.x+share.y+share.z;
+	vec2 at_x = roll*at_wall.zy/metres+shift;
+	vec2 at_y = roll*at_wall.xz/metres+shift;
+	vec2 at_z = roll*at_wall.xy/metres+shift;
+	vec3 stuff = texture(rock,at_x).rgb*share.x+texture(rock,at_y).rgb*share.y+texture(rock,at_z).rgb*share.z;
+	// 굵은 화강암 알갱이. 평균으로 나눠 돌 색을 지킨다.
+	float light = dot(stuff,vec3(.3,.5,.2))/even;
 	// 콘크리트 그림은 밝기 폭이 좁아 평균에서 벗어난 만큼을 키워 얼룩으로 쓴다. 잔금이 비치지 않게 흐린 단계를 읽는다.
 	float mean = max(textureLod(grain,vec2(.5),12.).r,.02);
 	float broad = clamp(.5+(textureLod(grain,UV*.11+.3,4.).r/mean-1.)*3.3,0.,1.);
@@ -337,27 +399,39 @@ void fragment() {
 	float streak = clamp(.5+(textureLod(grain,vec2(UV.x*.55,UV.y*.05),5.).r/mean-1.)*3.3,0.,1.);
 	vec3 col = tone*mix(1.,light,.62)*vec3(.98,1.,1.04)*.98;
 	col *= .72+.55*patchy;
-	// 흰 지의류
-	float fleck = smoothstep(1.55,2.1,texture(rock,UV*.83+shift.yx).r/.29);
-	col = mix(col,vec3(.36,.36,.33),fleck*.45*smoothstep(.25,.75,UV2.y));
+	// 흰 지의류. 알갱이가 밝은 자리에 드문드문 앉는다.
+	float fleck = smoothstep(1.7,2.6,light)*smoothstep(.55,.80,broad*.6+patchy*.4);
+	col = mix(col,vec3(.30,.30,.28),fleck*.30*smoothstep(.25,.75,UV2.y));
 	// 윗변에서 흘러내린 물때와 밑동의 이끼
 	float soot = smoothstep(.52-.42*streak,1.05,UV2.x)*(.55+.6*patchy);
 	float moss = smoothstep(.42,.0,UV2.x)*smoothstep(.40,.72,broad*.6+patchy*.45);
 	col = mix(col,col*vec3(.46,.44,.41),clamp(soot,0.,1.)*aged*.8);
 	col = mix(col,vec3(.040,.044,.026)+col*.50,clamp(moss,0.,1.)*.45*aged);
 	ALBEDO = col;
-	vec3 bump = texture(relief,at).rgb;
-	bump.xy = ((bump.xy-.5)*roll)+.5;
-	NORMAL_MAP = bump;
-	NORMAL_MAP_DEPTH = .9;
+	vec2 dent_x = texture(relief,at_x).xy*2.-1.;
+	vec2 dent_y = texture(relief,at_y).xy*2.-1.;
+	vec2 dent_z = texture(relief,at_z).xy*2.-1.;
+	dent_x = vec2(dent_x.x,-dent_x.y)*roll*share.x;
+	dent_y = vec2(dent_y.x,-dent_y.y)*roll*share.y;
+	dent_z = vec2(dent_z.x,-dent_z.y)*roll*share.z;
+	vec3 lift = vec3(dent_y.x+dent_z.x,dent_x.y+dent_z.y,dent_x.x+dent_y.y)*dent;
+	NORMAL = normalize(mat3(VIEW_MATRIX)*mat3(MODEL_MATRIX)*(out_way+lift));
 	ROUGHNESS = .95;
 	SPECULAR = .2;
 }"""
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
 	mat.set_shader_parameter("aged",aged)
-	mat.set_shader_parameter("rock",HarePictures.gen("gravel","Color"))
-	mat.set_shader_parameter("relief",HarePictures.gen("gravel","NormalGL"))
+	if HareScans.ready(["bare_rock"]):
+		# 비바람에 거칠어진 화강암 바위의 스캔. 밝고 어두운 자국과 요철만 가져온다.
+		mat.set_shader_parameter("rock",HareScans.picture("bare_rock","Color"))
+		mat.set_shader_parameter("relief",HareScans.picture("bare_rock","NormalGL"))
+		mat.set_shader_parameter("metres",.95)
+		mat.set_shader_parameter("even",.094)
+		mat.set_shader_parameter("dent",1.3)
+	else:
+		mat.set_shader_parameter("rock",HarePictures.gen("gravel","Color"))
+		mat.set_shader_parameter("relief",HarePictures.gen("gravel","NormalGL"))
 	mat.set_shader_parameter("grain",village.surface_texture("Concrete048"))
 	skins[name] = mat
 	return mat

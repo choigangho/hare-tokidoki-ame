@@ -66,7 +66,8 @@ func mats() -> void:
 			piece(Vector3(x-.975+.65*j,4.94,.263),Vector3(.042,1.81,.043),DARK)
 		piece(Vector3(x,5.93,.248),Vector3(2.22,.12,.48),"706658")
 	# 서쪽 현관은 벽 뒤로 약 90cm 물린다.
-	for block: Vector2 in [Vector2(0,1.35),Vector2(4.41,13.36)]:
+	piece(Vector3(11.71,1.55,-.48),Vector3(3.30,3.55,1.04),stone)
+	for block: Vector2 in [Vector2(0,1.35),Vector2(4.41,10.06)]:
 		var x := (block.x+block.y)*.5
 		piece(Vector3(x,1.55,-.48),Vector3(block.y-block.x,3.55,1.04),"white_coat")
 	# 아랫벽의 세로 널. 폭과 튀어나온 정도가 조금씩 다르다.
@@ -132,29 +133,78 @@ func mats() -> void:
 			piece(Vector3(1.52+.301*j,.033,-.87+.245*k),Vector3(.292,.075,.238),"6d4538" if (j+k)%3 else "59382f")
 	piece(Vector3(1.77,1.53,-.932),Vector3(.56,.3,.079),DARK)
 	letter("小島畳店",Vector3(1.77,1.53,-.88),.117,"ecdfba")
-	for j in 4:
-		var x := 10.458+.823*j
-		piece(Vector3(x,1.59,.104),Vector3(.816,3.21,.14),"756550")
-		piece(Vector3(x,1.67,.192),Vector3(.746,1.44,.035),"4f565a")
-		piece(Vector3(x,2.81,.187),Vector3(.734,.51,.053),"696e70")
-		for k in 8:
-			piece(Vector3(x-.317+.09*k,1.36,.221),Vector3(.037,.73+.076*sin(k),.014),"989589")
-		piece(Vector3(x,1.84,.238),Vector3(.76,.047,.046),"927b60")
-		piece(Vector3(x,2.81,.229),Vector3(.039,.51,.037),"756550")
-	for j in 28:
-		piece(Vector3(.234+.477*j,.012,.292),Vector3(.463,.048,.47),"7a5f52" if j%4 else "8d8478")
+	mats_front()
 	# 동쪽 벽의 가는 창과 흰 문
 	for j in 2:
 		piece(Vector3(13.387,4.91,-1.05-.96*j),Vector3(.07,1.78,.89),"52545a")
-		piece(Vector3(13.399,1.27,-1.05-.96*j),Vector3(.08,2.39,.93),"d5d2c4")
 		for k in 4:
 			piece(Vector3(13.448,4.91,-.65-.96*j-.265*k),Vector3(.057,1.79,.048),"694337")
 		for y: float in [4.43,5.46]:
 			piece(Vector3(13.454,y,-1.05-.96*j),Vector3(.063,.053,.91),"694337")
-		piece(Vector3(13.45,1.31,-1.05-.96*j),Vector3(.033,2.36,.084),"9b958a")
+	# 흰 칠이 닳은 여닫이 두 짝. 위는 뿌연 유리, 아래는 거멓게 물든 판자다.
+	piece(Vector3(13.385,1.62,-1.32),Vector3(.06,3.12,2.02),"8f887a")
+	for j in 2:
+		var z := -.84-.94*j
+		piece(Vector3(13.42,1.16,z),Vector3(.05,2.24,.90),"c9c4b6")
+		piece(Vector3(13.449,1.55,z),Vector3(.012,1.26,.70),"a5adab")
+		piece(Vector3(13.449,.50,z),Vector3(.012,.60,.70),"b3ad9d")
+		for k in 5:
+			piece(Vector3(13.456,.50,z-.28+.14*k),Vector3(.005,.60,.008),"857f72")
+		piece(Vector3(13.451,.12,z),Vector3(.012,.17,.88),"8b8475")
+		piece(Vector3(13.47,1.08,z+(-.36 if j==0 else .36)),Vector3(.035,.13,.025),"6d675c")
+		piece(Vector3(13.42,2.76,z),Vector3(.03,.60,.86),"6b756e")
+		for dz: float in [-.24,.24]:
+			piece(Vector3(13.44,2.76,z+dz),Vector3(.014,.60,.013),"b8b3a2")
+	for y: float in [2.36,3.10]:
+		piece(Vector3(13.43,y,-1.31),Vector3(.09,.08,2.02),"9b958a")
 	for y: float in [3.32,3.99,4.65,5.31,5.97,6.62]:
 		piece(Vector3(13.371,y,-2.09),Vector3(.019,.021,4.2),"877f72")
 	piece(Vector3(13.5,5.91,-1.52),Vector3(.46,.11,2.34),"756b5a")
+
+# 다다미 가게 동쪽의 유리 미닫이 넉 짝. 위는 살을 댄 고창, 아래는 놋빛 판이고 유리 안에 색이 다른 커튼을 쳤다.
+func mats_front() -> void:
+	const FRAME := "7d6c55"
+	const PLATE := "8c7a61"
+	piece(Vector3(11.69,1.6,.05),Vector3(3.34,3.2,.06),"2b2a27")
+	piece(Vector3(10.03,1.62,.16),Vector3(.13,3.24,.22),"white_coat")
+	piece(Vector3(13.26,1.62,.10),Vector3(.24,3.24,.20),"panel_stone")
+	# 모퉁이 기둥의 붉은 표찰. 글자는 비운다.
+	piece(Vector3(13.28,2.02,.206),Vector3(.13,.62,.010),"9d4a3d")
+	piece(Vector3(13.28,2.02,.212),Vector3(.10,.55,.004),"b25b4a")
+	for y: float in [.05,2.30,2.46,3.16]:
+		piece(Vector3(11.62,y,.15),Vector3(3.06,.085,.17),FRAME)
+	for j in 5:
+		piece(Vector3(10.13+.745*j,2.82,.16),Vector3(.06,.68,.15),FRAME)
+	var cloths := [["6f6c5b","7f7b68"],["4d576d","404a5e"],["66807b","76918a"],["483f52","3b3345"]]
+	for j in 4:
+		var x := 10.503+.745*j
+		# 고창. 뿌연 유리에 가는 살이 한쪽으로 몰려 있다.
+		piece(Vector3(x,2.81,.115),Vector3(.69,.62,.012),"6b756e")
+		for dx: float in [-.20,.20]:
+			piece(Vector3(x+dx,2.81,.127),Vector3(.013,.62,.014),"b8b3a2")
+		for dy: float in [-.13,.13]:
+			piece(Vector3(x,2.81+dy,.127),Vector3(.69,.011,.014),"b8b3a2")
+		# 미닫이 두 줄이 앞뒤로 엇갈린다.
+		var z := .145+.05*(j%2)
+		piece(Vector3(x,.61,z),Vector3(.72,1.05,.028),PLATE)
+		piece(Vector3(x,1.70,z-.012),Vector3(.70,1.12,.010),"56605f")
+		for k in 14:
+			var bend := .5+.5*sin(k*2.4+j*1.9)
+			piece(Vector3(x-.325+.05*k,1.69,z-.006),Vector3(.052,1.12,.004+.004*bend),cloths[j][0 if bend>.45 else 1])
+		for dx: float in [-.352,.352]:
+			piece(Vector3(x+dx,1.17,z+.008),Vector3(.036,2.2,.04),FRAME)
+		for y: float in [.09,1.12,1.71,2.24]:
+			piece(Vector3(x,y,z+.008),Vector3(.72,.022 if y==1.71 else .045,.036),FRAME)
+		piece(Vector3(x+(.29 if j%2 else -.29),1.22,z+.030),Vector3(.018,.13,.012),"4a4035")
+	# 길가를 덮은 쇠판. 찻집 널벽 앞은 시멘트 뚜껑과 섞이고 유리문 앞은 짙은 녹빛이다.
+	for j in 10:
+		var x := .68+1.336*j
+		var mid := Vector3(x,.018,.31)
+		if j in [2,5]:
+			piece(mid,Vector3(1.31,.05,.46),"8a8478")
+			continue
+		piece(mid-Vector3.UP*.018,Vector3(1.32,.03,.47),"3f3029")
+		HareRowSkin.tread(self,mid+Vector3.UP*.006,1.318,.46,["6d5447","76604f","644839"][j%3] if j<7 else ["523127","5a362a","4b2d25"][j%3])
 
 func alley_windows(side: HareStructure) -> void:
 	# 골목으로 난 첫 창의 대발. 맞은편 우편함 쪽으로는 돌출되지 않는다.
@@ -176,23 +226,23 @@ func alley_windows(side: HareStructure) -> void:
 
 # N335 정면과 N326의 서북쪽에서 같이 보이는 집. X는 처마를 따라 동쪽, Z는 길 쪽.
 func sash(x: float,y: float,w: float,h: float,n: int,grille: bool) -> void:
-	piece(Vector3(x,y,.112),Vector3(w+.12,h+.12,.16),"443e38")
+	piece(Vector3(x,y,.112),Vector3(w+.12,h+.12,.16),"2b2622")
 	var step := w/n
 	for j in n:
 		var u := x-w*.5+(j+.5)*step
 		piece(Vector3(u,y,.207),Vector3(step-.041,h,.039),"lace")
-		piece(Vector3(u,y+h*.357,.24),Vector3(step,.048,.046),"413b36")
-		piece(Vector3(u-step*.5,y,.235),Vector3(.045,h,.05),"413b36")
+		piece(Vector3(u,y+h*.357,.24),Vector3(step,.048,.046),"302a25")
+		piece(Vector3(u-step*.5,y,.235),Vector3(.045,h,.05),"302a25")
 	if grille:
 		var low := y-h*.48
 		var high := low+(.94 if y<3. else .51)
 		for level: float in [low,high]:
-			piece(Vector3(x,level,.354),Vector3(w+.14,.038,.041),"433e37")
+			piece(Vector3(x,level,.354),Vector3(w+.14,.038,.041),"4b4640")
 		var count := ceili(w/(.083 if y<3. else .128))
 		for j in range(count+1):
-			piece(Vector3(x-w*.5+w*j/count,(low+high)*.5,.35),Vector3(.017,high-low,.022),"463e36")
+			piece(Vector3(x-w*.5+w*j/count,(low+high)*.5,.35),Vector3(.017,high-low,.022),"4b4640")
 
-func shutter(x: float,w: float,tint: String="a09b91") -> void:
+func shutter(x: float,w: float,tint: String="8e9294") -> void:
 	piece(Vector3(x,1.34,.087),Vector3(w+.14,2.73,.142),"4f4841")
 	piece(Vector3(x,1.35,.176),Vector3(w,2.6,.03),"slat_"+tint)
 	for side: float in [-.5,.5]:
@@ -223,42 +273,48 @@ func tea(edges: PackedVector2Array) -> void:
 	sash(1.93,4.25,1.86,1.65,2,true)
 	sash(7.86,4.25,7.25,1.65,8,true)
 	piece(Vector3(6.,2.94,.391),Vector3(12.25,.096,.91),"stucco",Basis(Vector3.RIGHT,.173))
-	piece(Vector3(6.,2.855,.827),Vector3(12.25,.06,.066),"7c5341")
+	piece(Vector3(6.,2.855,.827),Vector3(12.25,.05,.05),"5f463b")
 	shutter(1.63,2.75)
 	sash(5.57,1.76,3.77,1.57,4,true)
-	piece(Vector3(3.35,2.06,.241),Vector3(.244,.38,.183),"766958")
-	piece(Vector3(3.35,2.12,.342),Vector3(.135,.13,.043),"323633")
+	HareStreetProps.attach(self,[["meter_slim",HareStreetProps.spot(Vector3(3.35,1.84,.15)),"a7a79f"]])
 	# 2점에서 함께 보이는 실외기와 그 앞의 배수로.
 	for u: float in [5.38,6.13]:
 		piece(Vector3(u,.095,.384),Vector3(.12,.215,.42),"77726d")
-	piece(Vector3(5.76,.514,.349),Vector3(1.046,.676,.465),"c7c5be")
-	piece(Vector3(5.65,.516,.59),Vector3(.667,.55,.04),"686860")
-	for k in 19:
-		piece(Vector3(5.355+k*.033,.52,.623),Vector3(.014,.533,.026),"bdbbb1")
+	HareStreetProps.attach(self,[["ac_grid",HareStreetProps.spot(Vector3(5.76,.2,.17),Vector3(1.18,1.18,1.2)),"dedcd4"]])
 	for x: float in [5.21,6.31]:
 		var pt := to_global(Vector3(x,0,.625))
 		edges.append(Vector2(pt.x,pt.z))
-	for i in 12:
-		piece(Vector3(.5+i,.013,.89),Vector3(.99,.027,.198),"88837b")
-	for x: float in [2.6,6.95,10.21]:
-		piece(Vector3(x,.03,.89),Vector3(.55,.02,.21),"4a4944")
-		for k in 12:
-			piece(Vector3(x-.25+k*.045,.044,.89),Vector3(.019,.012,.19),"787571")
+	# 셔터부터 찻집 문 앞까지 한 줄로 이어진 녹슨 창살 덮개. 그 동쪽은 시멘트 뚜껑이다.
+	for i in 4:
+		piece(Vector3(8.3+i,.013,.89),Vector3(.99,.027,.198),"88837b")
+	piece(Vector3(3.75,.006,.89),Vector3(8.06,.022,.25),"2c2826")
+	for z: float in [.775,1.005]:
+		piece(Vector3(3.75,.026,z),Vector3(8.06,.018,.022),"6a5b50")
+	for k in 9:
+		piece(Vector3(-.27+k*1.005,.026,.89),Vector3(.03,.018,.23),"6a5b50")
+	for k in 9:
+		piece(Vector3(3.75,.024,.80+.0225*k),Vector3(8.04,.014,.008),["5d4f46","6b5a4e","53473f"][k%3])
 	piece(Vector3(8.48,1.33,.102),Vector3(1.36,2.74,.11),DARK)
 	for x: float in [8.18,8.78]:
-		piece(Vector3(x,1.22,.182),Vector3(.57,2.23,.06),"4c3a2b")
-		piece(Vector3(x,1.51,.221),Vector3(.48,1.24,.035),"20262a")
+		# 세로로 긴 유리 세 줄이 난 갈색 문짝. 아래는 두 칸 판이다.
+		piece(Vector3(x,1.17,.182),Vector3(.57,2.18,.06),"463426")
 		for j in 3:
-			piece(Vector3(x+.14*(j-1),1.51,.249),Vector3(.022,1.27,.033),DARK)
-		for k in 4:
-			piece(Vector3(x,1.14+k*.245,.252),Vector3(.49,.028,.03),DARK)
-		piece(Vector3(x,.51,.223),Vector3(.464,.54,.037),"3d2e22")
-		piece(Vector3(x,.51,.247),Vector3(.39,.46,.023),"4c3a2b")
+			piece(Vector3(x+.155*(j-1),1.56,.214),Vector3(.088,1.06,.008),"1d2428")
+			for y: float in [1.27,1.56,1.85]:
+				piece(Vector3(x+.155*(j-1),y,.220),Vector3(.09,.012,.012),"554130")
+		for y: float in [.34,.78]:
+			piece(Vector3(x,y,.215),Vector3(.44,.36 if y<.5 else .30,.014),"3a2b1f")
+			piece(Vector3(x,y,.222),Vector3(.36,.28 if y<.5 else .22,.012),"4b3829")
 		piece(Vector3(lerpf(x,8.48,.68),1.18,.29),Vector3(.026,.59,.048),"b29b70")
 	# 벽 밑의 시멘트 바닥
 	piece(Vector3(6.,.0,.27),Vector3(12.,.23,.54),"apron")
 	piece(Vector3(6.,.0,.67),Vector3(12.,.09,.3),"apron")
-	piece(Vector3(8.32,.092,.419),Vector3(1.81,.066,.76),"713c2f")
+	# 문 앞의 잔돌 박은 황토색 디딤판과 양옆으로 이어지는 녹슨 쇠판
+	piece(Vector3(8.48,.10,.40),Vector3(1.52,.08,.62),"857256")
+	for j in 60:
+		piece(Vector3(7.76+.0245*j,.141,.13+.55*fposmod(j*.618,1.)),Vector3(.022,.003,.017),["7a664b","b5a182","6b5a48"][j%3],Basis(Vector3.UP,j*1.1))
+	for j in 3:
+		HareRowSkin.tread(self,Vector3([7.0,8.48,9.4][j],.048 if j!=1 else .036,.67 if j!=1 else .86),[1.36,1.5,1.0][j],.30 if j!=1 else .24,["6d4538","59382f","644034"][j])
 	letter("山みち茶舗",Vector3(8.48,2.5,.18),.16,"dbccad")
 	sash(10.78,1.6,1.88,1.56,2,true)
 	var pine := preload("res://world/districts/station/PotPine.gd").new()
@@ -266,13 +322,13 @@ func tea(edges: PackedVector2Array) -> void:
 	pine.position = Vector3(10.36,.2,.50)
 	pine.build()
 	# 뿌리를 두른 자연석. 크기와 기울기가 제각각이다.
-	for j in 8:
-		var turn := Basis(Vector3.UP,.5*sin(j*2.1))*Basis(Vector3.RIGHT,.16*sin(j*3.7))
-		piece(Vector3(9.98+.135*j,.13+.03*sin(j*1.9),.70+.05*sin(j*2.7)),Vector3(.19,.24+.07*sin(j*1.3),.17),"apron",turn)
+	var stones := []
+	for j in 9:
+		var turn := Basis(Vector3.UP,j*2.1)*Basis(Vector3.RIGHT,.2*sin(j*3.7))
+		stones.append([["xing_rock_a","xing_rock_b","xing_rock_c"][j%3],Transform3D(turn.scaled(Vector3(1.,.9+.3*sin(j*1.3),.9)*.14),Vector3(9.94+.125*j,.13+.02*sin(j*1.9),.70+.05*sin(j*2.7))),["6f685b","5d584e","7a7263"][j%3]])
+	stones.append(["ac_slat",HareStreetProps.spot(Vector3(11.30,.11,.24),Vector3(.84,1.4,1.5)),"cfc9ba"])
+	HareStreetProps.attach(self,stones)
 	piece(Vector3(10.45,.13,.42),Vector3(1.02,.2,.5),"4c4033")
-	piece(Vector3(11.22,.46,.471),Vector3(.62,.77,.48),"cbc9c1")
-	for j in 15:
-		piece(Vector3(11.22,.21+.037*j,.722),Vector3(.49,.016,.033),"66635e")
 
 ## 벽에서 둥글게 내려오는 비닐 차양. 살마다 천이 조금 꺼지고 양 끝이 막혀 있다.
 func hood(from: float,to: float) -> void:
@@ -341,9 +397,7 @@ func print_shop() -> void:
 	for side: float in [-1.,1.]:
 		letter("青坂堂",Vector3(4.62+.119*side,6.88,.68),.276,BLUE,side*PI*.5)
 	# 인쇄소 동쪽 골목의 회색 계량기와 배선.
-	for j in 2:
-		var z := -.74-.44*j
-		piece(Vector3(5.18,1.73,z),Vector3(.218,.64,.418),"c3c3b8")
-		piece(Vector3(5.30,1.84,z),Vector3(.036,.17,.18),"4d5353")
-		piece(Vector3(5.112,2.71,z),Vector3(.044,1.46,.045),"767773")
+	HareStreetProps.attach(self,[["meter_four",HareStreetProps.spot(Vector3(5.075,1.38,-.96),Vector3.ONE,PI*.5),"e6e5de"]])
+	for z: float in [-.98,-1.04]:
+		tube(rounds,Vector3(5.115,2.77,z),.017,1.35,"b9b8b0")
 	piece(Vector3(5.104,3.45,-2.23),Vector3(.06,.065,4.48),"696962")

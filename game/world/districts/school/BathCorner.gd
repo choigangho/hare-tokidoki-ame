@@ -91,9 +91,7 @@ func trellis() -> void:
 	flowers.finish_vines()
 	flowers.finish_parts()
 	# 옛 계량기 자리의 끊긴 전선관에 새 계량함과 고정쇠를 잇는다.
-	piece(Vector3(-1.88,.74,.105),Vector3(.239,.289,.153),"a5aba2")
-	piece(Vector3(-1.88,.781,.189),Vector3(.171,.094,.02),DARK)
-	piece(Vector3(-1.88,.781,.202),Vector3(.111,.038,.009),"d4cdb6")
+	HareStreetProps.attach(self,[["meter_square",HareStreetProps.spot(Vector3(-1.88,.597,.029),Vector3.ONE*1.13),"b5bbb2"]])
 	piece(Vector3(-1.88,.41,.067),Vector3(.03,.421,.051),ZINC)
 	piece(Vector3(-1.88,.928,.087),Vector3(.032,.118,.175),ZINC)
 

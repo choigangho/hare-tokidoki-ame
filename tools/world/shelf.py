@@ -190,3 +190,35 @@ if __name__=='__main__':
         print(f'{kind}-{key(kind)}.tgz')
     for bundle in latest('pictures')[:1]:
         print(bundle.name)
+
+
+def lend_light():
+    """구운 튕긴 빛(tools/light/town.py)을 공유 폴더에 둔다. 마을이 조금 바뀌어도 그대로 쓰므로 재료의 지문을 견주지 않는다."""
+    parts = sorted((OUT/'light').glob('*.bin'))
+    if not parts or not SHELF.parent.is_dir():
+        return
+    SHELF.mkdir(exist_ok=True)
+    half = SHELF/f'.light-{os.getpid()}'
+    with tarfile.open(half,'w') as tar:
+        for path in parts:
+            tar.add(path,path.name)
+    os.replace(half,SHELF/f'light-{fingerprint([(path.name,path) for path in parts])}.tar')
+    for old in latest('light')[2:]:
+        old.unlink(missing_ok=True)
+    print('[bake] 튕긴 빛을 올림',len(parts),'조각')
+
+
+def borrow_light():
+    """공유 폴더에 새로 구운 튕긴 빛이 있으면 받는다. 없어도 마을은 그대로 켜진다."""
+    store, mark = OUT/'light', OUT/'light.key'
+    try:
+        for bundle in latest('light')[:1]:
+            if mark.is_file() and mark.read_text(encoding='utf-8')==bundle.name:
+                return
+            store.mkdir(parents=True,exist_ok=True)
+            with tarfile.open(bundle) as tar:
+                tar.extractall(store,filter='data')
+            mark.write_text(bundle.name,encoding='utf-8')
+            print('[bake] 튕긴 빛을 받음',bundle.name)
+    except (OSError,EOFError,tarfile.TarError) as error:
+        print('[bake] 튕긴 빛을 받지 못함',error)

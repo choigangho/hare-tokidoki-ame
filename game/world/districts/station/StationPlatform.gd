@@ -10,6 +10,24 @@ const AXIS := [Vector3(107.,FLOOR,-12.31),Vector3(100.,FLOOR,-8.5),
 	Vector3(90.,FLOOR,-3.07),Vector3(80.,FLOOR,2.31),Vector3(70.,FLOOR,7.56),
 	Vector3(60.,FLOOR,12.72),Vector3(50.,FLOOR,17.71),Vector3(40.,FLOOR,22.61),
 	Vector3(30.,FLOOR,27.41),Vector3(20.,FLOOR,32.1),Vector3(15.,FLOOR,34.35)]
+
+# 콘크리트 옆벽과 바닥에만 스캔한 결을 입힌다. 스캔이 없으면 뒤의 색으로 선다.
+func part_material(tint: String) -> Material:
+	const COATS := {
+		"wall":["concrete_wall",2.6,"7d776a","bdb5a3",Vector2(.10,.42),"a39c8d"],
+		"lip":["worn_cement",2.2,"98938a","cbc6ba",Vector2(.09,.30),"b9b4a8"],
+		"deck":["asphalt",1.9,"4c4b4a","6f6d6a",Vector2(.05,.24),"5b5a58"],
+	}
+	if not COATS.has(tint):
+		return super(tint)
+	var row: Array = COATS[tint]
+	if not HareScans.ready([row[0]]):
+		return super(row[5])
+	var mat := HareScans.wall(row[0],row[1],row[2],row[3],row[4])
+	mat.set_shader_parameter("grime",{"wall":.85,"lip":.5,"deck":.35}[tint])
+	mat.set_shader_parameter("rough",.93)
+	return mat
+
 static func under_roof(p: Vector3) -> bool:
 	if p.x<10. or p.x>112. or p.y>3.2:
 		return false
@@ -49,7 +67,7 @@ func ceiling(outline: Array) -> void:
 		span(a,b,.14,.18,BEAM)
 		span(a+Vector3.UP*.07,b+Vector3.UP*.07,.164,.041,LIGHT)
 
-func build(world: Dictionary) -> void:
+func build(_world: Dictionary) -> void:
 	# 지붕 동쪽은 선로가 모이므로 끝으로 갈수록 폭을 줄인다.
 	var start: Vector3 = AXIS[0]
 	var along := start.direction_to(Vector3(119.,FLOOR,-18.84))
@@ -68,30 +86,35 @@ func build(world: Dictionary) -> void:
 				piece(stain-Vector3.UP*(drop*.5-.1),Vector3(.074,drop,.02),"938f87",Basis(along,Vector3.UP,normal))
 			var stripe := a+normal*side*(w*.5-.39)+Vector3.UP*.008
 			span(stripe,stripe+along,.19,.014,"b8a66a")
-	for canopy: Dictionary in world.canopies:
-		if canopy.id=="B2325":
-			ceiling(canopy.poly)
-			break
+	# 큰 지붕은 StationRoof 가 세운다. 서쪽 끝에서 남쪽으로 꺾인 통로만 평평한 지붕.
+	var roof := preload("res://world/districts/station/StationRoof.gd").new()
+	add_child(roof)
+	roof.rise(AXIS)
+	ceiling([[21.36,-36.09],[26.02,-46.59],[21.24,-48.73],[15.18,-34.92],[21.36,-36.09]])
+	span(Vector3(18.27,ROOF+.03,35.5),Vector3(23.63,ROOF+.03,47.66),5.1,.12,"8d8a80")
 	for i in range(1,AXIS.size()):
 		var a: Vector3 = AXIS[i-1]
 		var b: Vector3 = AXIS[i]
 		var axis := a.direction_to(b)
 		var side := axis.cross(Vector3.UP)
 		var basis_deck := Basis(axis,Vector3.UP,side)
-		# 역 북쪽 길에서 보이는 밝은 처마와 승강장 끝의 보강재.
-		var ridge := (a+b)*.5+Vector3.UP*(ROOF-FLOOR)
-		for j in 13:
-			piece(ridge+side*(j-6)*.5-Vector3.UP*.084,Vector3(a.distance_to(b),.078,.052),BEAM,basis_deck)
-		for sign_z: float in [-1.,1.]:
-			piece(ridge+side*3.27*sign_z,Vector3(a.distance_to(b)+.08,.21,.14),"e3d7c3",basis_deck)
-		span(a-Vector3.UP*.62,b-Vector3.UP*.62,5.74,1.24,"b3afa4")
+		span(a-Vector3.UP*.62,b-Vector3.UP*.62,5.60,1.24,"wall")
 		# 낮은 자리마다 때가 밴 짙은 아스팔트
-		span(a+Vector3.UP*.004,b+Vector3.UP*.004,3.72,.016,"5b5a58")
+		span(a+Vector3.UP*.004,b+Vector3.UP*.004,3.72,.016,"deck")
 		if i>1:
-			piece(a-Vector3.UP*.63,Vector3(.26,1.24,5.74),"817f76",basis_deck)
+			piece(a-Vector3.UP*.63,Vector3(.10,1.24,5.62),"817f76",basis_deck)
+		# 두 자 반마다 거푸집 이음
+		var panels := roundi(a.distance_to(b)/2.2)
+		for j in panels:
+			var q := a.lerp(b,(j+.5)/panels)
+			piece(q-Vector3.UP*.66,Vector3(.022,1.10,5.612),"5f5b51",basis_deck)
 		for sign_side: float in [-1.,1.]:
 			var offset := side*sign_side
-			span(a+offset*2.87-Vector3.UP*.09,b+offset*2.87-Vector3.UP*.09,.24,.19,EDGE)
+			span(a+offset*2.87-Vector3.UP*.09,b+offset*2.87-Vector3.UP*.09,.24,.19,"lip")
+			if sign_side<0. and i>2:
+				# N414. 남쪽은 쓰지 않는 쪽이라 점자 띠 없이 바랜 콘크리트만
+				span(a+offset*2.36+Vector3.UP*.008,b+offset*2.36+Vector3.UP*.008,1.04,.022,"lip")
+				continue
 			# N380. 노란 점자 띠와 바깥쪽 콘크리트 판
 			span(a+offset*2.06+Vector3.UP*.013,b+offset*2.06+Vector3.UP*.013,.32,.023,"cca14c")
 			var slabs := roundi(a.distance_to(b)/.62)
@@ -100,32 +123,8 @@ func build(world: Dictionary) -> void:
 				piece(q,Vector3(a.distance_to(b)/slabs-.018,.022,.66),["a5a5a0","b0afa9","9b9b97"][(j*5+i)%3],basis_deck)
 				for m in 5:
 					piece(q+offset*.02+axis*(m-2)*.095+Vector3.UP*.012,Vector3(.030,.004,.36),"4f504e",basis_deck)
-		for j in 2:
-			var p := a.lerp(b,.15+.5*j)
-			var top := p+Vector3.UP*(ROOF-FLOOR-.07)
-			# 상아색 철기둥과 양쪽으로 뻗은 굵은 보. 만나는 자리에 리벳 박은 덧판을 댄다.
-			piece((top+p)*.5,Vector3(.24,top.y-p.y,.26),IVORY,basis_deck)
-			piece(p+Vector3.UP*.05,Vector3(.42,.10,.44),"55544f",basis_deck)
-			for sign_side: float in [-1.,1.]:
-				span(top-Vector3.UP*.20,top+side*sign_side*3.24-Vector3.UP*.02,.16,.24,IVORY)
-				var plate := top+side*sign_side*.46-Vector3.UP*.30
-				piece(plate,Vector3(.19,.44,.72),IVORY,basis_deck)
-				for m in 12:
-					var q := plate+side*(((m%4)-1.5)*.17)+Vector3.UP*((m/4-1)*.15)
-					for face: float in [-1.,1.]:
-						piece(q+axis*face*.10,Vector3(.018,.034,.034),"f0ead8",basis_deck)
-				# 기둥을 잇는 세로보와 빗물관
-				if j==0:
-					span(top+side*sign_side*1.62-Vector3.UP*.16,top+side*sign_side*1.62+axis*a.distance_to(b)-Vector3.UP*.16,.11,.16,IVORY)
-			if j==0:
-				span(top+side*.62-Vector3.UP*.30,top+side*.62+axis*a.distance_to(b)-Vector3.UP*.30,.20,.20,"3b3d3e")
 		var center := a.lerp(b,.40)
-		if i%3==1:
-			piece(center+Vector3.UP*1.45,Vector3(2.48,.67,.10),LIGHT,basis_deck)
-			piece(center+Vector3.UP*1.29,Vector3(2.49,.095,.12),"33706e",basis_deck)
-			for sign_x: float in [-1.,1.]:
-				piece(center+axis*sign_x+Vector3.UP*1.61,Vector3(.05,1.14,.05),BEAM,basis_deck)
-		elif i%3==2:
+		if i%3==2:
 			# 등받이가 낮은 회색 걸상 네 자리. 검은 쇠 다리에 얹혔다.
 			for j in 4:
 				var seat := center+axis*(j-1.5)*.52

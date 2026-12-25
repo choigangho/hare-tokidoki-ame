@@ -1,4 +1,4 @@
-"""돌계단 어귀 흰 3층집과 낮은 가게 세 채(N365). 옛 집 B2303·B2304·B2316을 걷는다.
+"""돌계단 어귀 흰 3층집과 낮은 가게 세 채(N365). 옛 집 B2303·B2304·B2316과 처마 B2302를 걷는다.
 
 새 집은 game/world/districts/west/StepCorner.gd가 짓는다. 땅과 뒤쪽 비탈은 그대로 둔다.
 """
@@ -13,6 +13,7 @@ from shapely.ops import unary_union
 import garage_row
 
 HOMES = ('B2303','B2304','B2316')
+ROOFS = ('B2302',)
 # 새 집 네 채와 돌계단이 덮는 자리 (x, z)
 # 돌계단 자리 (x0, x1, 북쪽 시작, 끝)
 LANE = [(49.10,53.62,25.76,33.95),(51.40,53.30,33.95,35.75)]
@@ -21,7 +22,9 @@ PLOTS = unary_union([box(33.,-34.2,49.4,-24.6),box(50.6,-34.,53.7,-26.6)])
 
 @cache
 def site():
-    rows = [Polygon(h['poly']) for h in json.loads(garage_row.MAP.read_text())['houses'] if h['id'] in HOMES]
+    town = json.loads(garage_row.MAP.read_text())
+    rows = [Polygon(h['poly']) for h in town['houses'] if h['id'] in HOMES]
+    rows += [Polygon(c['poly']) for c in town['canopies'] if c['id'] in ROOFS]
     return unary_union(rows).buffer(.95)
 
 

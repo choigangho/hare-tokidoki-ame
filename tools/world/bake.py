@@ -68,6 +68,7 @@ import garage_row
 import park_row
 import park_corner
 import step_corner
+import sea_corner
 import plaza
 import avenue_shops
 import avenue_corner
@@ -105,6 +106,8 @@ import bank_fork
 import hotel_yard
 # 서부 W02 N218
 import empty_house
+# 서부 W02 갈림길
+import shade_fork
 # [구역 E42]
 import shrine_west
 # [구역 끝]
@@ -295,6 +298,9 @@ def carve(path, *, street=False, scatter=False):
                 triangles = hotel_yard.walls(m['name'],pos,triangles)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,empty_house.AREA)
                 triangles = empty_house.walls(m['name'],pos,triangles)
+                if m['name'].startswith(('R_','T_ground')):
+                    pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,shade_fork.CUT)
+                triangles = shade_fork.walls(m['name'],pos,triangles)
                 # [구역 E42]
                 # [구역 끝]
             pos = east_climb.grade(path.with_name('world_v11.json'),m['name'],pos)
@@ -437,7 +443,9 @@ def carve(path, *, street=False, scatter=False):
                 triangles = park_row.clear(m['name'],pos,triangles)
                 triangles = park_corner.clear(m['name'],pos,triangles)
                 triangles = step_corner.clear(m['name'],pos,triangles)
+                triangles = sea_corner.clear(m['name'],pos,triangles)
                 pos,normals,uv,triangles = step_corner.lay(m['name'],pos,normals,uv,triangles,summit._cut_boxes)
+                triangles = shade_fork.raze(m['name'],pos,triangles)
                 pos,normals,uv,triangles = plaza.clear(m['name'],pos,normals,uv,triangles)
         yield m['name'], m['pbrMetallicRoughness']['baseColorFactor'][:3], pos, normals, uv, triangles
 
@@ -607,7 +615,6 @@ def surfaces(path,parts=None):
             yield descent.school_covers(road,world)
             yield bath_path.bath_drain(road)
             yield descent.ridge_covers(road,world)
-            yield piano_lane.drain(road,world)
             yield port_road.drain(road,world)
             yield port_fork.gutter(road,world)
             # 포장의 수직 단면은 수평 투영에서 한 줄로 늘어나므로 돌담 쪽 재질로 넘긴다.
@@ -694,7 +701,7 @@ def surfaces(path,parts=None):
                 yield from north_loop.wall(path.with_name("world_v11.json"))
                 yield east_ridge.bank(rgb)
                 pos,tris = blend_border(pos,tris)
-                yield from empty_house.brink(hotel_yard.brink(bank_fork.brink(vine_lane.brink(bamboo_turn.brink(stone_ridge.brink(closures(pos,normals,tris)))))))
+                yield from shade_fork.brink(empty_house.brink(hotel_yard.brink(bank_fork.brink(vine_lane.brink(bamboo_turn.brink(stone_ridge.brink(closures(pos,normals,tris))))))))
             # 기존 짧은 수직 흙띠가 높아진 옹벽 한가운데 네모로 끼지 않도록 잇는다.
             vertical = (normals[tris,1]==0).all(1)
             upright = vertical & (pos[tris,1].min(1)>15)
@@ -1070,7 +1077,7 @@ def bake(tmp):
     # [구역 끝]
     roof_lane.verge(tmp/"trees.json",read(tmp/"SM_Terrain.glb"))
     # 북쪽 비탈 세 채는 외관을 엔진에서 짓고 접지 그림자만 지도 윤곽에서 굽는다.
-    shaded = dict(world,houses=[h for h in world['houses'] if h['id'] not in ('B2490','B2396','B2256')]+north_loop.home_sites())
+    shaded = dict(world,houses=[h for h in world['houses'] if h['id'] not in ('B2490','B2396','B2256',*shade_fork.HOMES)]+north_loop.home_sites())
     bank = list(west_view.ridge_bank(read(tmp/"SM_Terrain.glb"),hillside.scatter))
     bank.extend(port_fork.banks(read(tmp/"SM_Terrain.glb"),world,hillside.scatter))
     bank.extend(port_road.garden(read(tmp/"SM_Terrain.glb"),world,hillside.scatter))
@@ -1087,20 +1094,22 @@ def bake(tmp):
     ridge_link.clear_verge(trees)
     trees.write_text(json.dumps(rail_walk.clear_plants(tmp/'world_v11.json',json.loads(trees.read_text())),separators=(',',':')))
     west_descent.garden(trees,read(tmp/"SM_Terrain.glb"),world,hillside.scatter)
-    trees.write_text(json.dumps(bank_fork.clear(vine_lane.clear(bamboo_turn.clear(json.loads(trees.read_text())),read(tmp/"SM_Terrain.glb"))),separators=(',',':')))
+    trees.write_text(json.dumps(shade_fork.clear(bank_fork.clear(vine_lane.clear(bamboo_turn.clear(json.loads(trees.read_text())),read(tmp/"SM_Terrain.glb")))),separators=(',',':')))
     ridge = vine_lane.grounds(read(tmp/"SM_Terrain.glb"),(58,96,250,292))
     trees.write_text(json.dumps(hotel_yard.plants(json.loads(trees.read_text()),ridge),separators=(',',':')))
     contact(shaded,tmp/"trees.json",tmp/"contact.bin",steps,read(tmp/"SM_Paths.glb"))
     west_garden(tmp/"trees.json")
     tread(tmp/"walk.bin",tmp/"tread.bin")
     occluders.bake(tmp,tmp/"occluders.bin")
-    extras = ("trail.bin","channel.bin","relief.bin","harbor.bin","west.bin","west_trees.json","shade.bin","window_view.bin","trees.json","walk.bin","tread.bin","occluders.bin","routes.json","hill.json","contact.bin","stoops.json")
+    import east_pagoda
+    east_pagoda.bake(build_glb,tmp)
+    extras = ("trail.bin","channel.bin","relief.bin","harbor.bin","west.bin","west_trees.json","shade.bin","window_view.bin","trees.json","walk.bin","tread.bin","occluders.bin","routes.json","hill.json","contact.bin","stoops.json","east_pagoda_walk.bin","east_pagoda_meta.json")
     for extra in extras:
         shutil.copyfile(tmp/extra,OUT/extra)
-    for name in [*files,"Coast"]:
+    for name in [*files,"Coast","EastPagoda"]:
         shutil.copyfile(tmp/f'{name}.glb',OUT/f'{name}.tmp')
         (OUT/f'{name}.tmp').replace(OUT/f'{name}.glb')
-    return [*extras,*[f'{name}.glb' for name in [*files,"Coast"]]]
+    return [*extras,*[f'{name}.glb' for name in [*files,"Coast","EastPagoda"]]]
 
 
 def forest():
@@ -1147,3 +1156,4 @@ if __name__ == '__main__':
     if not shelf.ready('cards',shelf.key('cards')):
         print('[bake] 먼 나무 그림이 없음. python3 tools/cards/cards.py 로 찍는다')
     shelf.pictures()
+    shelf.borrow_light()

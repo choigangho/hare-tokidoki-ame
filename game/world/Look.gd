@@ -21,6 +21,8 @@ const STEP := 9.
 const BOX := Vector3(32,18,32)
 # 여섯 면을 한 프레임에 하나씩 찍고 흐린 단계까지 만드는 데 드는 프레임
 const SHOOT := 9
+# 새 상자로 갈아타는 시간(초). 단번에 바꾸면 유리에 비친 풍경이 튄다.
+const MELT := .7
 const ALL := 0xFFFFF
 var finish := HareFinish.new()
 var air := HareAir.new()
@@ -28,11 +30,14 @@ var lamps := HareLamps.new()
 # 벽과 바닥에서 튕긴 빛과 넓은 면에서 나오는 빛(상점가)
 var bounced := HareBounce.new()
 var wide := HareWideLamps.new()
+# 마을 길 둘레의 튕긴 빛
+var spread := HareTownLight.new()
 var sky_map: HareSkyMap
 var probes: Array[ReflectionProbe] = []
 var town: Node3D
 var shown := 0
 var waited := -1
+var melted := 0.
 var stale := true
 # 화면 반사와 구석 그늘을 엔진이 해 주는 렌더러인지
 static var deep := RenderingServer.get_current_rendering_method()=="forward_plus"
@@ -57,8 +62,15 @@ static func pane(grain: Texture2D) -> ShaderMaterial:
 # 유리 너머로 보이는 가게 안(ShopKit.gd). 어두운 날에는 불이 더 밝아 보인다.
 static var rooms: Array[ShaderMaterial] = []
 
+## 맑은 유리와 집 창에 둘레가 비칠지(shaders/GlassGleam.gdshaderinc). 견줄 때 --no-glass 나 F1 창으로 끈다.
+static var glass := "--no-glass" not in OS.get_cmdline_user_args()
+static func set_glass(on: bool) -> void:
+	glass = on
+	RenderingServer.global_shader_parameter_set("wx_glass",float(on))
+
 func build(target: Node3D) -> void:
 	town = target
+	set_glass(glass)
 	arcade = town.get_node_or_null("Arcade")
 	for i in 2:
 		var probe := ReflectionProbe.new()
@@ -89,6 +101,9 @@ func build(target: Node3D) -> void:
 		add_child(bounced)
 		if "--no-bounce" in OS.get_cmdline_user_args() or not bounced.build(target):
 			bounced.raw.clear()
+		add_child(spread)
+		if "--no-bounce" not in OS.get_cmdline_user_args() and spread.build(target):
+			spread.wear()
 		add_child(wide)
 		wide.build(target)
 		wide.wear(town.fine_detail)
@@ -143,10 +158,12 @@ func shelter() -> void:
 		air.splash.set_skins(cover.skins)
 
 ## 두 상자가 번갈아 앞서간다. 새로 찍는 동안에는 앞의 것만 비친다.
+## 엔진은 눈에 가까운 상자부터 겹치고 모자란 몫만 뒤의 상자로 채운다. 새 상자가 늘 더 가까우므로 그 세기만 올리면 옛것 위로 고르게 번진다.
 func _process(delta: float) -> void:
 	if deep and wide.on!=town.fine_detail:
 		wide.wear(town.fine_detail)
 	var eye: Vector3 = town.camera.global_position
+	spread.move(eye)
 	# 어둑한 곳에 들어서면 눈이 천천히 익는다. 머리 위 6 m 가 막힌 지붕 밑은 등이 켜져 있어 덜 익는다.
 	if sky_map and exposure>0.:
 		var above := smoothstep(.62,.85,sky_map.open_at(eye+Vector3(0,6,0)))
@@ -171,9 +188,15 @@ func _process(delta: float) -> void:
 		return
 	waited += 1
 	if waited==SHOOT:
+		melted = 0.
+		probes[1-shown].intensity = 0.
 		probes[1-shown].reflection_mask = ALL&~HareCover.SEA
-	elif waited==SHOOT+5:
-		# 잠깐 겹쳐 보인 뒤 옛것을 끈다.
+	elif waited>SHOOT:
+		melted = minf(melted+delta/MELT,1.)
+		probes[1-shown].intensity = smoothstep(0.,1.,melted)
+		# 다섯 프레임은 겹쳐 보인 뒤에 옛것을 끈다.
+		if melted<1. or waited<SHOOT+5:
+			return
 		probes[shown].reflection_mask = 0
 		shown = 1-shown
 		waited = -1
@@ -190,6 +213,7 @@ func follow(s: Dictionary) -> void:
 	for lamp: OmniLight3D in town.get_tree().get_nodes_in_group("arcade_lamps"):
 		lamp.light_energy = lerpf(1.,.6,finish.day)
 		lamp.light_color = Color("ffe3bd").lerp(Color("fff6ea"),finish.day)
+	spread.follow(s)
 	if deep and lamp_one():
 		bounced.follow(s,lamp_one(),finish)
 		wide.follow(lamp_one(),s.lit_glow)

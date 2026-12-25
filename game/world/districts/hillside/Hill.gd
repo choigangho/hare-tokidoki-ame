@@ -4,7 +4,6 @@ const SchoolLanding := preload("res://world/districts/west/SchoolLanding.gd")
 const SchoolFork := preload("res://world/districts/west/SchoolFork.gd")
 const BayLane := preload("res://world/districts/hillside/BayLane.gd")
 const LemonBend := preload("res://world/districts/hillside/LemonBend.gd")
-const Boats := preload("res://world/districts/harbor/BoatWindow.gd")
 const PianoFoot := preload("res://world/districts/hillside/PianoFoot.gd")
 const QuayRise := preload("res://world/districts/west/QuayRise.gd")
 const BrowLine := preload("res://world/districts/west/BrowLine.gd")
@@ -192,10 +191,6 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			var bank := preload("res://world/nature/BankPlants.gd").new()
 			add_child(bank)
 			bank.port_wall(record.port_crest)
-			var coffee := preload("res://world/nature/BankPlants.gd").new()
-			add_child(coffee)
-			coffee.coffee_wall()
-			preload("res://world/districts/harbor/Coffee.gd").bank(self)
 		if record.has("porch_guard"):
 			var guard := PackedVector3Array()
 			var bounds := Rect2()
@@ -309,16 +304,16 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 		if record.lane=="piano_lane":
 			var yard := preload("res://world/districts/hillside/UpperGarden.gd").new()
 			add_child(yard)
-			yard.piano_yard(concrete,self,masonry)
+			yard.concrete = concrete
+			if masonry:
+				yard.fork_bank(masonry)
+				yard.finish_parts()
 			var school := preload("res://world/districts/hillside/PianoSchool.gd").new()
 			add_child(school)
 			school.build(timber)
 			var foot := PianoFoot.new()
 			add_child(foot)
 			foot.build(timber,concrete,tile_beds)
-			var boats := Boats.new()
-			add_child(boats)
-			boats.build(self,timber)
 			fence(record.porch_rail,false,false,false,false,true)
 		if record.lane=="north_loop":
 			thread_row.tie(record.rails[4])
@@ -896,10 +891,7 @@ func school_bridge() -> void:
 	house.piece(Vector3(1.64,1.728,.327),Vector3(.137,.172,.126),"e2d5ab")
 	house.piece(Vector3(1.64,1.638,.327),Vector3(.153,.025,.141),METAL)
 	# 작은 우편함과 도자기 문패
-	house.piece(Vector3(1.637,1.19,.211),Vector3(.369,.283,.151),"914537")
-	house.piece(Vector3(1.637,1.344,.217),Vector3(.397,.044,.192),"ad5743")
-	house.piece(Vector3(1.637,1.28,.291),Vector3(.295,.029,.014),DARK)
-	house.piece(Vector3(1.637,1.16,.29),Vector3(.142,.048,.012),"d6c9a6")
+	HareStreetProps.attach(house,[["mailbox",HareStreetProps.spot(Vector3(1.637,1.049,.137)),"ad5743"]])
 	house.piece(Vector3(1.346,1.636,.157),Vector3(.086,.212,.034),"d6c9a6")
 	# 위층 창의 덧살과 화분. 아래층의 처마선은 유지한다.
 	for y: float in [1.478,2.19]:
@@ -1633,8 +1625,6 @@ func blocked(at: Vector2,height: float) -> bool:
 		return true
 	if absf(height-LemonBend.SEAT.y)<.6 and LemonBend.blocked(at):
 		return true
-	if Boats.AREA.has_point(at) and absf(height-Boats.ROOT.y)<1.1 and Boats.blocked(at):
-		return true
 	if absf(height-33.)<.6 and preload("res://world/districts/hillside/EavesWalk.gd").PLINTH.grow(.135).has_point(at):
 		return true
 	if absf(height-33.)<1. and at.distance_squared_to(Vector2(PortPass.TREE.x,PortPass.TREE.z))<.36*.36:
@@ -1737,10 +1727,7 @@ func porch(last: Array) -> void:
 		for h: float in [.72,1.48]:
 			deck.piece(Vector3(x,h,z+.027),Vector3(.686,.037,.022),"694b36")
 		deck.piece(Vector3(x+(.334 if i==0 else -.334),.94,z+.035),Vector3(.024,.18,.025),"353e3f")
-	deck.piece(Vector3(-1.568,1.023,.112),Vector3(.386,.319,.212),"913f30")
-	deck.piece(Vector3(-1.568,1.19,.116),Vector3(.418,.042,.25),"73332c")
-	deck.piece(Vector3(-1.568,1.115,.225),Vector3(.303,.035,.014),"353e3f")
-	deck.piece(Vector3(-1.568,1.026,.225),Vector3(.121,.047,.014),"cdc1a2")
+	HareStreetProps.attach(deck,[["mailbox",HareStreetProps.spot(Vector3(-1.568,.863,.006),Vector3.ONE*1.06),"a34a38"]])
 	# 차양과 양쪽 받침쇠
 	deck.piece(Vector3(-.704,2.27,.574),Vector3(2.477,.079,1.22),"506866",Basis(Vector3.RIGHT,.115))
 	deck.piece(Vector3(-.704,2.197,1.177),Vector3(2.506,.098,.046),"394744")
