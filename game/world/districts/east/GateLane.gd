@@ -617,10 +617,10 @@ func cream_back_south() -> void:
 # 골목으로 박공을 낸 널집. x는 북쪽 끝에서 남쪽으로
 func wooden_house() -> void:
 	const MID := 1.75
-	const APEX := 29.05
+	const APEX := 28.35
 	const SLOPE := .52
 	const HALF := 2.45
-	var boards := gen("p_wood_vertical",1.8,true,"54392c")
+	var boards := gen("p_wood_vertical",1.8,true,"65483a")
 	var skin := func(points: Array,z: float) -> void:
 		sheet(turned([[points.map(func(p: Vector2) -> Vector3: return Vector3(p.x,p.y,z)),points.map(func(p: Vector2) -> Vector2: return Vector2(p.x,-p.y))]]),boards,"GateBoards")
 	skin.call([Vector2(-.35,22.7),Vector2(3.85,22.7),Vector2(3.85,APEX-SLOPE*2.1),Vector2(-.35,APEX-SLOPE*2.1)],.10)
@@ -651,28 +651,28 @@ func wooden_house() -> void:
 		b(x,APEX-SLOPE*absf(x-MID)-.12,.38,.11,.13,.70,TIMBER)
 	# 앞의 골판 차양과 나무틀, 홈통
 	var tilt := .24
-	var lid := wall*Transform3D(Basis(Vector3.RIGHT,Vector3(0,-sin(tilt),cos(tilt)),Vector3(0,cos(tilt),sin(tilt))),Vector3(0,26.42,.05))
+	var lid := wall*Transform3D(Basis(Vector3.RIGHT,Vector3(0,-sin(tilt),cos(tilt)),Vector3(0,cos(tilt),sin(tilt))),Vector3(0,25.96,.05))
 	ribbed(lid,box_poly(-.45,0.,3.95,.96),[0.],film_skin("87916a"),flat_age(0.),"GateWoodAwning",[],.034,.004)
 	for i in 10:
 		var x := -.35+i*.466
-		bar(Vector3(x,26.37,.08),Vector3(x,26.16,.92),.045,TIMBER)
-	bar(Vector3(-.45,26.14,.84),Vector3(3.95,26.14,.84),.11,TIMBER)
-	bar(Vector3(-.45,26.30,.45),Vector3(3.95,26.30,.45),.05,TIMBER)
-	pipe_at([Vector3(-.5,26.20,1.02),Vector3(4.0,26.15,1.02)],.045,"39332c")
+		bar(Vector3(x,25.91,.08),Vector3(x,25.70,.92),.045,TIMBER)
+	bar(Vector3(-.45,25.68,.84),Vector3(3.95,25.68,.84),.11,TIMBER)
+	bar(Vector3(-.45,25.84,.45),Vector3(3.95,25.84,.45),.05,TIMBER)
+	pipe_at([Vector3(-.5,25.74,1.02),Vector3(4.0,25.69,1.02)],.045,"39332c")
 	for x: float in [-.30,1.85,3.80]:
-		b(x,24.4,.22,.11,3.4,.11,TIMBER)
-		bar(Vector3(x,25.55,.24),Vector3(x+(.50 if x<3. else -.50),26.20,.40),.06,TIMBER)
-	bar(Vector3(2.35,25.75,.35),Vector3(2.95,25.10,.30),.045,"6d5a3c")
+		b(x,24.2,.22,.11,3.0,.11,TIMBER)
+		bar(Vector3(x,25.15,.24),Vector3(x+(.50 if x<3. else -.50),25.74,.40),.06,TIMBER)
+	bar(Vector3(2.35,25.55,.35),Vector3(2.95,25.00,.30),.045,"6d5a3c")
 
 # 집 앞의 초록 골판 울타리. 남쪽 끝은 뜯긴 누런 골판과 기대 세운 함석으로 이어진다.
 func green_fence() -> void:
-	var line := [Vector2(305.24,238.72),Vector2(305.10,239.6),Vector2(304.96,240.5),Vector2(304.88,241.35)]
+	var line := [Vector2(305.19,238.72),Vector2(305.05,239.6),Vector2(304.91,240.5),Vector2(304.83,241.35)]
 	for i in 3:
 		var a: Vector2 = line[i+1]
 		var c: Vector2 = line[i]
 		var face := Transform3D(turn_of(a,c),Vector3(a.x,0,-a.y))
-		var top: float = [25.10,25.12,25.20][i]
-		ribbed(face,box_poly(0.,22.85,a.distance_to(c)+.02,top),[22.85],film_skin(["50665a","596e60","4a6054"][i],.025,.22),flat_age(0.),"GateGreen",[],.025,.004)
+		var top: float = [24.98,25.00,25.08][i]
+		ribbed(face,box_poly(0.,22.85,a.distance_to(c)+.02,top),[22.85],film_skin(["64746a","6d7c6c","5b6d61"][i],.025,.22),flat_age(0.),"GateGreen",[],.025,.004)
 		for y: float in [23.35,24.75]:
 			piece(face*Vector3(a.distance_to(c)*.5,y,-.05),Vector3(a.distance_to(c),.06,.04),TIMBER,face.basis)
 		for k in 5:
@@ -770,9 +770,18 @@ func lamp_and_pole() -> void:
 	wall = Transform3D.IDENTITY
 	feet.append(box)
 	var far := CORNER_POLE
-	gear.put("pole",far)
+	steel_pole(far)
 	feet.append(far.origin)
 	gear.link(pole,far)
+
+# 매끈한 쇠기둥. 전선이 닿는 두 높이에 완금을 단다(N030·N025).
+func steel_pole(at: Transform3D) -> void:
+	gear.put("pole_steel",at*Transform3D(Basis.from_scale(Vector3(1.,1.25,1.)),Vector3.ZERO))
+	for y: float in [8.68,9.67]:
+		gear.pipe([at*Vector3(-.88,y,.12),at*Vector3(.88,y,.12)],.032,"8a8d8c",false)
+	for spot: Array in HareStreetProps.ANCHORS["pole"]:
+		if (spot[0] as Vector3).y>8.:
+			gear.pipe([at*(spot[0] as Vector3)-Vector3.UP*.07,at*(spot[0] as Vector3)+Vector3.UP*.02],.035,"d5d4cc",false)
 
 # 종 모양 갓
 func lamp_shade(top: Vector3) -> void:
