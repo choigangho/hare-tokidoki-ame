@@ -103,6 +103,10 @@ func again(names: Array) -> void:
 		return
 	place = listed(key)
 	toggle_look()
+	# 옛 빛과 재질이 다 비워진 뒤에 새로 짓는다. 겹치면 잠깐 메모리를 곱으로 쓴다.
+	for i in 4:
+		await get_tree().process_frame
+	ram("비운 뒤")
 	HareFinish.polished.clear()
 	HareFinish.windows.clear()
 	HareLook.rooms.clear()
@@ -118,6 +122,12 @@ func again(names: Array) -> void:
 	limit_distant_details()
 	toggle_look()
 	lap("다시 짓기",t)
+	ram("지은 뒤")
+
+func ram(when: String) -> void:
+	print("[ram] %s 자원 %d 노드 %d 떨어진 노드 %d 셈 %dMB 그림 %dMB 모형 %dMB" % [when,Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT),Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
+		Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT),Performance.get_monitor(Performance.MEMORY_STATIC)/1048576,
+		Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)/1048576,Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED)/1048576])
 
 func _exit_tree() -> void:
 	if walker.hill:
