@@ -249,7 +249,7 @@ func west_stones(village: Node3D) -> void:
 		var u := (line[mini(i+1,line.size()-1)]-line[maxi(i-1,0)]).normalized()
 		var out := Vector3(u.y,0,u.x)
 		nodes.append([Vector3(tops[i].x,0,tops[i].z)-out*.20,out,22.80,23.20])
-	HareAlleyWall.build(self,nodes,1.7)
+	HareAlleyWall.build(self,nodes,1.05)
 	StoneFace.weeds(self,bases,tops,1.,90,129)
 	# 교사 높이로 솟은 석축 뒤를 채운다. 뒤로 누운 돌면보다 앞으로 나오지 않게 물린다.
 	for i in range(1,3):
@@ -607,6 +607,7 @@ func yard_wall() -> void:
 	var shader := Shader.new()
 	shader.code = """
 shader_type spatial;
+#define PART_KIND 3
 varying vec3 at;
 uniform sampler2D grain: source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 float dice(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }

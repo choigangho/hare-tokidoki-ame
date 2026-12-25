@@ -98,9 +98,9 @@ void fragment() {
 		// 셔터와 판재, 함석은 쇠, 널과 살은 나무, 벽돌 타일은 시멘트, 미장은 회벽
 		float made = kind==2 ? 3. : kind==5 ? 2. : kind==3 || kind==4 ? 1. : 0.;
 		bool turned = kind==4;
-		vec4 look = part_look(parts,(turned ? q.yx : q)*(made==1. ? .8 : .62),made)*parts_on;
+		vec4 look = part_look(parts,turned ? q.yx : q,made);
 		if (turned) look.xy = look.yx;
-		ALBEDO *= 1.+clamp(look.z,-.45,.35);
+		SPECULAR *= look.z;
 		ROUGHNESS = clamp(rough+look.w,.18,1.);
 		vec3 rise = normalize((VIEW_MATRIX*(abs(face.y)<.7 ? vec4(0.,1.,0.,0.) : vec4(1.,0.,0.,0.))).xyz);
 		// q 의 세로는 위가 양수라 그림의 세로와 반대다.

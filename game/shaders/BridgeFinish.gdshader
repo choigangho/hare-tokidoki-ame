@@ -1,4 +1,6 @@
 shader_type spatial;
+// 재료의 결(PartCoat.gdshaderinc)
+#define PART_KIND (painted ? 0 : 2)
 // 부재마다 끊기지 않도록 육교의 공통 좌표를 사용한다.
 uniform sampler2D grain : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform mat4 bridge_inverse;
