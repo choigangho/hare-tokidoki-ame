@@ -39,15 +39,15 @@ func near_of(line: Array,from: int,to: int) -> Array:
 # 크기가 섞인 어두운 막돌. 틈이 깊고 군데군데 시멘트가 빠졌다.
 func masonry(line: Array,low: Array,high: Array,from: int,to: int,seed_index: int,corners: Array) -> void:
 	var face := CarvedWall.new(line.slice(from,to+1),low.slice(from,to+1),high.slice(from,to+1),-1.,.17,seed_index,.14,near_of(line,from,to))
-	face.tones = ["7a766f","6d6a64","857f74","65625d","7e7a72","737069","898277","6b6760"]
+	face.tones = ["73695b","665d51","7e7260","5d564d","776d5e","6b6358","82786a","625b51"]
 	face.roundness = .32
-	face.mortar = .6
-	face.mud = Color(.30,.295,.27)
-	face.ragged = .008
-	face.chip = .018
+	face.mortar = .35
+	face.mud = Color(.22,.205,.175)
+	face.ragged = .012
+	face.chip = .030
 	face.drip = .35
 	face.shade = Vector2(.78,1.08)
-	face.quoin = Vector3(.46,.80,.46)
+	face.quoin = Vector3(.27,.54,.32)
 	face.backing()
 	face.mixed(.31,corners,.008,.020,.20)
 	face_up(face,"TempleStone%d" % from)
