@@ -236,10 +236,10 @@ def post_skin(w, h, z0, z1):
 
 def stripes(w, h):
     """노랑과 검정이 번갈아 선 반사 띠. 볕 드는 쪽은 노랑이 하얗게 바랬다."""
-    rng = np.random.default_rng(86); y = (np.arange(h)[:, None] + .5) / h; u = (np.arange(w)[None, :] + .5) / w; t = (u * 16) % 1
-    m = (np.clip((.25 - np.abs(t - .5)) * w / 16 + .5, 0, 1) * np.clip((.42 - np.abs(y - .5)) * h + .5, 0, 1))[..., None]
-    fade = (np.clip(.5 + .75 * np.cos((u - .92) * 2 * np.pi), 0, 1) * np.ones((h, 1)))[..., None]
-    lit = np.array([204, 160, 48]) * (1 - fade) + np.array([205, 199, 176]) * fade; a = lit * m + np.array([39, 38, 36]) * (1 - m)
+    rng = np.random.default_rng(86); y = (np.arange(h)[:, None] + .5) / h; u = (np.arange(w)[None, :] + .5) / w; t = (u * 7) % 1
+    m = (np.clip((.27 - np.abs(t - .5)) * w / 7 + .5, 0, 1) * np.clip((.445 - np.abs(y - .5)) * h + .5, 0, 1))[..., None]
+    fade = (np.clip(.25 + .75 * np.cos((u - .92) * 2 * np.pi), 0, 1) * np.ones((h, 1)))[..., None]
+    lit = np.array([214, 164, 38]) * (1 - fade) + np.array([205, 199, 176]) * fade; a = lit * m + np.array([39, 38, 36]) * (1 - m)
     n = .5 * noise(w, h, 7, rng) + .5 * noise(w, h, 26, rng); a = a * (.80 + .28 * n)[..., None]; g = np.clip((n - .60) * 7, 0, 1)[..., None] * .55
     a = a * (1 - g) + np.array([120, 114, 98]) * g; return Image.fromarray(a.clip(0, 255).astype(np.uint8))
 
@@ -296,8 +296,8 @@ def _(p, far):
     p.mat('low', '#ffffff', .92, tex=post_skin(*((192, 576) if far else (512, 1536)), -.6, 2.8)); p.mat('shaft', '#ffffff', .92, tex=concrete(256, 1024, '#a5a299', 84))
     p.lathe('low', [(pole_r(z), z) for z in (-.6, 0, 1.4, 2.8)], n=N, cap0=False, cap1=False)
     # 밑동의 반사 띠. pole_guard 를 겹치면 그 안에 숨는다
-    p.mat('stripe', '#ffffff', .5, tex=stripes(512, 128)); f = lambda z, k: (pole_r(z) + k, z); p.lathe('stripe', [f(.74, .007), f(1.08, .007)], n=N, cap0=False, cap1=False)
-    for z in (.745, 1.075): p.lathe('black', [f(z - .013, .001), f(z - .013, .0105), f(z + .013, .0105), f(z + .013, .001)], n=N, cap0=False, cap1=False)
+    p.mat('stripe', '#ffffff', .5, tex=stripes(512, 256)); f = lambda z, k: (pole_r(z) + k, z); p.lathe('stripe', [f(.62, .007), f(1.30, .007)], n=N, cap0=False, cap1=False)
+    for z in (.625, 1.295): p.lathe('black', [f(z - .013, .001), f(z - .013, .0105), f(z + .013, .0105), f(z + .013, .001)], n=N, cap0=False, cap1=False)
     p.lathe('shaft', [(pole_r(z), z) for z in (2.8, 5.2, 7.7, POLE_H - .02)] + [(pole_r(POLE_H) - .012, POLE_H)], n=N, cap0=False)
     plates(p); steps(p, 3.05, 9.0)
     arm(p, 9.52, .95)
@@ -412,6 +412,7 @@ import street_meter  # noqa: E402,F401  계량기와 환기구
 import street_utility  # noqa: E402,F401  흰 가스 계량기, 소화기 통, 가스 조정기
 import street_scooter  # noqa: E402,F401  스쿠터
 import street_plants  # noqa: E402,F401  화분
+from street_plants import LEAN  # noqa: E402
 import street_harbor  # noqa: E402,F401  항구
 import street_home  # noqa: E402,F401  집 앞 물건
 import street_laundry  # noqa: E402,F401  빨래
@@ -452,7 +453,7 @@ def main():
     for name in sys.argv[1:] or PROPS:
         fn, note, two = PROPS[name]; row = {'note': note}
         for far in ((False, True) if two else (False,)):
-            p = Street(name); p.coarse = far; fn(p, far)
+            p = Street(name); p.coarse = far; p.lean = far and name in LEAN; fn(p, far and not p.lean)
             if far:  # 멀리 모델은 그림도 절반으로 줄인다.
                 for m in p.mats.values():
                     if m['tex'] is not None and min(m['tex'].size) >= 64: m['tex'] = m['tex'].resize([v // 2 for v in m['tex'].size], Image.LANCZOS)
