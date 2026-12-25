@@ -2279,11 +2279,29 @@ func check_upper_lane() -> void:
 # 돌문에서 마당을 지나 동쪽 문의 돌계단으로 골목까지, 그리고 手水舎 바닥까지 걷는다.
 func check_shrine_east() -> void:
 	var walker := town.walker
-	var ways := [[Vector2(275.2,193.2),Vector2(273.6,197.6),Vector2(272.0,202.0),Vector2(270.8,206.0),Vector2(276.4,210.9),Vector2(282.6,213.9),Vector2(287.8,216.1),Vector2(293.4,216.8),Vector2(300.4,218.35),Vector2(302.15,219.0),Vector2(303.0,219.75),Vector2(306.55,222.95),Vector2(307.35,223.35),Vector2(307.8,222.4),Vector2(307.8,221.0),Vector2(307.9,218.6)],
+	var ways := [[Vector2(275.2,193.2),Vector2(273.6,197.6),Vector2(272.0,202.0),Vector2(270.8,206.0),Vector2(276.4,210.9),Vector2(282.6,213.9),Vector2(287.8,216.1),Vector2(293.4,216.8),Vector2(300.4,218.35),Vector2(301.2,218.6),Vector2.ZERO,Vector2(307.35,223.35),Vector2(307.8,222.4),Vector2(307.8,221.0),Vector2(307.9,218.6)],
 		[Vector2(307.2,224.2),Vector2(306.7,226.0),Vector2(305.6,230.0),Vector2(304.4,235.4),Vector2(303.7,238.6),Vector2(303.55,241.0),Vector2(303.55,243.6),Vector2(303.8,245.2)],
 		[Vector2(297.4,217.3),Vector2(293.6,212.6),Vector2(292.5,210.9),Vector2(291.0,211.0)]]
+	# 돌계단은 가운데 손잡이의 양쪽을 따로 오르내린다.
+	var stair := preload("res://world/districts/east/GateStone.gd")
+	var foot := stair.EXIT_AT+stair.EXIT_AXIS*(.7+stair.COUNT*stair.RUN)
+	var across := stair.EXIT_AXIS.cross(Vector3.UP)
+	var past := ways.pop_front() as Array
+	var bend := past.find(Vector2.ZERO)
+	for side: float in [-.57,.53]:
+		var way := past.duplicate()
+		way.remove_at(bend)
+		for at: Vector3 in [foot+across*side,stair.EXIT_AT-stair.EXIT_AXIS*.4+across*side]:
+			way.insert(bend,Vector2(at.x,-at.z))
+		ways.append(way)
+	if is_finite(walker.height_at(Vector2(stair.EXIT_AT.x,stair.EXIT_AT.z)+Vector2(stair.EXIT_AXIS.x,stair.EXIT_AXIS.z)*3.)):
+		push_error("[town] 돌계단 손잡이를 뚫고 지나감")
+		failed = true
+		return
 	for way: Array in ways:
-		for shift: float in [-.2,0.,.2]:
+		# 손잡이 옆은 한 사람 폭이라 덜 비켜 걷는다.
+		var sway := .06 if way.size()>10 else .2
+		for shift: float in [-sway,0.,sway]:
 			var route := PackedVector3Array()
 			for p: Vector2 in way:
 				route.append(Vector3(p.x-shift*.35,0,-p.y-shift*.94))
