@@ -358,7 +358,8 @@ void fragment() {
 	vec3 inner = mix(vec3(1.90,1.88,1.82),vec3(2.15,2.02,1.80),smoothstep(5.,18.,q.x));
 	col *= mix(vec3(1.92,2.02,2.14),inner,smoothstep(-15.,-2.,q.x));
 	// 어귀의 돌은 등빛을 받아도 잿빛이다(N297 H225·H270).
-	col *= mix(vec3(.84,.93,1.08),vec3(1.),smoothstep(-7.,-1.5,q.x));
+	// 지붕 끝에 가까울수록 밟혀 바랜 돌이 하늘빛을 받아 밝고 푸르스름하다(N297 H270·H315).
+	col *= mix(mix(vec3(1.12,1.24,1.42),vec3(.92,.97,1.05),smoothstep(-13.,-8.,q.x)),vec3(1.),smoothstep(-7.,-1.5,q.x));
 	// 지붕 밑에서 오래 밟힌 돌은 때가 배어 한 톤 어둡다. 가게 쪽 가장자리가 조금 더 짙다.
 	col *= vec3(1.20,1.185,1.150)*(1.-.16*smoothstep(1.6,3.4,abs(q.y+.15)));
 	col *= mix(vec3(1.),vec3(1.06,1.,.86),east);
