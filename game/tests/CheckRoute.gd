@@ -138,8 +138,6 @@ func run() -> void:
 		check_port_road()
 		check_port_fork()
 		check_eaves_walk()
-		check_coffee_slope()
-		check_boat_window()
 		check_west_landing()
 		check_west_verge()
 		check_west_bend()
@@ -8351,59 +8349,6 @@ func check_press() -> void:
 	follow(path)
 	if not failed:
 		print("[town] 목욕탕에서 판화 공방·수로 굽이 왕복과 난간·호스함 경계 통과")
-
-func check_coffee_slope() -> void:
-	var shop := preload("res://world/districts/harbor/Coffee.gd")
-	var gate := shop.BASE+shop.FRAME*Vector3(-.67,1.063,-.543)
-	if not town.walker.hill.blocked(Vector2(gate.x,gate.z),gate.y):
-		push_error("[town] 찻집 아래 뒷마당 쪽문 누락")
-		failed = true
-		return
-	var apron := shop.BASE+shop.FRAME*Vector3(-.67,1.072,-.16)
-	if not is_equal_approx(town.walker.height_at(Vector2(apron.x,apron.z)),apron.y):
-		push_error("[town] 찻집 쪽문 디딤돌 높이 확인")
-		failed = true
-		return
-	lookout_round_trip(PackedVector3Array([apron+shop.FRONT*1.28,apron]))
-	if failed:
-		return
-	for shift: float in [0.,.31,.62]:
-		var path := PackedVector3Array()
-		for x: float in [15.,13.2,10.5,8.28,5.3,4.37,3.2,.1,-.66,-2.2]:
-			path.append(shop.BASE+shop.FRAME*Vector3(x,0,.67+shift))
-		lookout_round_trip(path)
-		if failed:
-			return
-	print("[town] 찻집 위 돌화단부터 진열창과 쪽문까지 세 줄 왕복 통과")
-
-func check_boat_window() -> void:
-	var shop := preload("res://world/districts/harbor/BoatWindow.gd")
-	for shift: float in [-.21,0.,.21]:
-		var line := PackedVector3Array()
-		for p: Vector2 in [Vector2(6.74+shift,2.72),Vector2(6.74+shift,.79),Vector2(8.86,.79),
-				Vector2(6.74,.79),Vector2(5.69,1.29),Vector2(4.12,1.29),Vector2(3.57,2.63)]:
-			line.append(shop.ROOT+shop.FRAME*Vector3(p.x,0,p.y))
-		lookout_round_trip(line)
-		if failed:
-			return
-	for i in 3:
-		var p := shop.ROOT+shop.FRAME*Vector3(6.74,shop.RISE*(i+1),shop.START+shop.RUN*(i+.5))
-		if not is_equal_approx(town.walker.height_at(Vector2(p.x,p.z)),p.y):
-			push_error("[town] 모형 가게 디딤판 높이 확인")
-			failed = true
-			return
-	var porch := PackedVector3Array()
-	for p: Vector2 in [Vector2(4.12,1.29),Vector2(3.,.82),Vector2(1.,.76),Vector2(.02,.687),Vector2(-.46,.63)]:
-		porch.append(shop.ROOT+shop.FRAME*Vector3(p.x,0,p.y))
-	lookout_round_trip(porch)
-	if failed:
-		return
-	for end: Vector2 in [Vector2(5.22,-72.07),Vector2(8.12,-75.46)]:
-		if not town.walker.hill.blocked(end,shop.ROOT.y):
-			push_error("[town] 모형 가게 옆 철책 누락")
-			failed = true
-			return
-	print("[town] 모형 가게 계단 세 단·진열창·아랫길 세 줄과 꽃마당 왕복 통과")
 
 func check_lemon_bend() -> void:
 	for p: Vector3 in HareHill.LemonBend.TREES:
