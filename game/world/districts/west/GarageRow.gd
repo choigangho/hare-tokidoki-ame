@@ -12,6 +12,7 @@ var pipes := {}
 # 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
 const GRAINS := {"plaster":["a9a597","c3c5c4"],
 	"cement":["7d7667","8a8272","77746c","8d7a64","6e695d"],
+	"pane":["56625f","49575a","616d68","a7a598","98968a","b3b1a4"],
 	"painted":["4b4f53","c9c9c4","8f9291","6d675c","8c3622","4c3428","d6d8da"]}
 
 func part_material(tint: String) -> Material:
@@ -24,9 +25,7 @@ func part_material(tint: String) -> Material:
 		mat.set_shader_parameter("tint",Color(tint.trim_prefix("tile_")))
 		return mat
 	if tint=="pane":
-		var pane := super.part_material("39444a") as StandardMaterial3D
-		pane.roughness = .14
-		return pane
+		return HarePartGrain.of("pane","39444a")
 	var skin := HareRowSkin.of(tint)
 	return skin if skin else super.part_material(tint)
 
@@ -66,7 +65,7 @@ func curtain_window(at: Vector3,size: Vector2,panes: int,frame: String) -> void:
 func brick_house() -> void:
 	const WIDE := 4.88
 	const HIGH := 12.72
-	const TILE := "tile_93703f"
+	const TILE := "tile_9f8c69"
 	const RIM := "4c3428"
 	var o := BRICK
 	piece(o+Vector3(0,HIGH*.5-.2,-3.05),Vector3(WIDE,HIGH+.4,6.3),TILE)
