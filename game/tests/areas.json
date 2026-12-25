@@ -48,5 +48,23 @@
 "N237": {"at": [31, -100], "reach": 60, "eye": 2.3, "parts": [
 	["ShadeFork", "res://world/districts/west/ShadeFork.gd", "build_shade", "vh", ""],
 	["EmptyHouse", "res://world/districts/west/EmptyHouse.gd", "build_house", "vh", ""],
-	["ShadeTop", "res://world/districts/west/ShadeTop.gd", "build_shade", "vh", ""]]}
+	["ShadeTop", "res://world/districts/west/ShadeTop.gd", "build_shade", "vh", ""]]},
+"E11": {"at": [318, -242], "reach": 75, "eye": 1.9, "parts": [
+	["ShrineYard", "res://world/districts/east/ShrineYard.gd", "build_yard", "vh", "feet"],
+	["ShrineEast", "res://world/districts/east/ShrineEast.gd", "build_east", "vh", "feet"],
+	["ShrineLane", "res://world/districts/east/ShrineLane.gd", "build_lane", "vh", "feet"],
+	["TeaLane", "res://world/districts/east/TeaLane.gd", "build_tea", "vh", "feet"],
+	["TinRow", "res://world/districts/east/TinRow.gd", "build_row", "vh", "feet"],
+	["LaneRow", "res://world/districts/east/LaneRow.gd", "build_lane_row", "vh", "feet"],
+	["LotHome", "res://world/districts/east/LotHome.gd", "build_home", "vh", ""],
+	["GateLane", "res://world/districts/east/GateLane.gd", "build_gate", "vh", "feet"],
+	["GateStone", "res://world/districts/east/GateStone.gd", "build_stone", "vh", "feet"],
+	["HillEnd", "res://world/districts/east/HillEnd.gd", "build_hill_end", "vh", "feet"],
+	["ShrineCorner", "res://world/districts/east/ShrineCorner.gd", "build_corner", "vh", "feet"],
+	["CornerEast", "res://world/districts/east/CornerEast.gd", "build_east", "vh", "feet"],
+	["LaneRise", "res://world/districts/east/LaneRise.gd", "build_rise", "vh", "feet"],
+	["ShrineBack", "res://world/districts/east/ShrineBack.gd", "build_back", "vh", ""],
+	["PassClimb", "res://world/districts/east/PassClimb.gd", "build_climb", "vh", "feet"],
+	["ShrineFork", "res://world/districts/east/ShrineFork.gd", "build_fork", "vh", "feet"],
+	["LaneGoods", "res://world/districts/east/LaneGoods.gd", "build", "h", "feet"]]}
 }

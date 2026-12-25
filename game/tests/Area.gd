@@ -49,6 +49,12 @@ func _ready() -> void:
 	t = lap("걷는 높이",t)
 	for part: Array in place.parts:
 		raise(part)
+	# 뽑아 둔 풀과 잎, 닿는 선(Sow.gd)도 본편과 같이 놓는다.
+	if not HareSow.off:
+		sow = HareSow.new()
+		sow.name = "Sow"
+		add_child(sow)
+		sow.build(self)
 	limit_distant_details()
 	trim()
 	t = Time.get_ticks_msec()
