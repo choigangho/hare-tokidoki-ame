@@ -219,15 +219,15 @@ func fan() -> void:
 						tool.set_uv(pts[m])
 						tool.add_vertex(world[m])
 	add_mesh(tool,tile(1),"PlazaFan",false)
-	# 잔돌과 넓은 돌판 사이의 밝은 테두리
-	for run: Array in [[Vector2(.4,4.08),Vector2(3.2,4.08)],[Vector2(3.2,4.08),Vector2(3.2,3.38)],[Vector2(3.2,3.38),Vector2(16.0,3.38)]]:
+	# 잔돌과 넓은 돌판 사이의 가는 테두리. 동쪽 끝은 테 없이 돌판과 맞닿는다(N295 H180·N296 H180).
+	for run: Array in [[Vector2(3.2,3.38),Vector2(16.0,3.38)]]:
 		var a: Vector2 = run[0]
 		var c: Vector2 = run[1]
 		var count := maxi(1,roundi(a.distance_to(c)/.9))
 		for i in count:
 			var p := a.lerp(c,float(i)/count)
 			var q := a.lerp(c,(i+1.)/count)
-			span(spot(p.x,p.y)+Vector3.UP*.016,spot(q.x,q.y)+Vector3.UP*.016,.10,.03,"8d897e")
+			span(spot(p.x,p.y)+Vector3.UP*.016,spot(q.x,q.y)+Vector3.UP*.016,.07,.03,"6f6d66")
 
 func stools() -> void:
 	for s: Vector2 in STOOLS:

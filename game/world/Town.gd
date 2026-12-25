@@ -140,10 +140,11 @@ func _ready() -> void:
 			var station_row := preload("res://world/districts/station/StationRow.gd").new()
 			add_child(station_row)
 			station_row.build(house,village.surface_texture("Wood098"),walker.shop_edges)
-		if full and house.id in ["B2293","B2294","B2296"]:
-			var park_shop := preload("res://world/districts/shopping/ParkShops.gd").new()
-			add_child(park_shop)
-			park_shop.build(house,village.surface_texture("Wood098"),walker.shop_edges)
+		if full and house.id=="B2292":
+			# 큰길 서쪽 끝 여섯 집 (N366·N369·N370)
+			var park_row := preload("res://world/districts/west/ParkRow.gd").new()
+			add_child(park_row)
+			park_row.build(walker.shop_edges,village.surface_texture("Wood098"))
 		if full and house.id in ["B2491","B2492"]:
 			var sides := [2,1,0] if house.id=="B2491" else [3,4]
 			for side: int in sides:
@@ -718,6 +719,10 @@ func _ready() -> void:
 		add_child(west_road)
 		west_road.build(world,village,walker.height_at)
 		walker.lamp_posts.append_array(west_road.feet)
+		var station_road := preload("res://world/districts/east/StationRoad.gd").new()
+		station_road.name = "StationRoad"
+		add_child(station_road)
+		station_road.build_road(village,walker.height_at)
 		var backs := preload("res://world/districts/east/AvenueBacks.gd").new()
 		backs.name = "AvenueBacks"
 		add_child(backs)

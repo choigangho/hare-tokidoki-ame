@@ -477,7 +477,19 @@ def _(p, far):
     framed(p, far, .44, 2.10, .10, 201); S = 384; names = (('正油そば', '八百円'), ('味玉そば', '九百円'), ('焼豚そば', '千百円'), ('みそそば', '九百円')); W = Image.new('RGB', (S, 4 * 480), '#a81f22')
     for i, (a, b) in enumerate(names):
         W.paste(bowl(S - 24, 210 + i * 7, i), (12, i * 480 + 12)); d = ImageDraw.Draw(W); d.rectangle([12, i * 480 + 372, S - 12, i * 480 + 466], fill='#151112'); word(d, 1, a, 26, i * 480 + 419, 54, '#f0e6d2', 1, anchor='lm', wide=210); word(d, 1, b, S - 26, i * 480 + 419, 40, '#e8b93c', 1, anchor='rm')
-    p.mat('photos', '#ffffff', .30, tex=wear(W, 202, .10, .12), emit='#161412', emit_tex=True); p.face('photos', (-.195, -.1015, .52), (1, 0, 0), (0, 0, 1), .39, 1.50, fit=True)
+    p.mat('photos', '#ffffff', .30, tex=wear(W, 202, .10, .12), emit='#161412', emit_tex=True)
+    if far: p.face('photos', (-.195, -.1015, .52), (1, 0, 0), (0, 0, 1), .39, 1.50, fit=True)
+    else:            # 사진 네 장은 따로 붙인 얇은 판이다. 가운데가 살짝 부르고 한 장은 아래 귀가 들떴다.
+        p.mat('rim', '#ffffff', .5, tex=paint('#7e1a1c', 204, 64, streak=.2, dirt=.4))
+        for i in range(4):
+            z1 = 2.02 - i * .375 - .008; z0 = z1 - .359; n = 6; rows = []
+            for k in range(n + 1):
+                b = k / n; rows.append([(-.189 + .378 * j / n, -.1055 - .004 * math.sin(math.pi * j / n) * math.sin(math.pi * b) - (.010 * max(0, j / n - .6) * max(0, .4 - b) / .16 if i == 2 else 0), z0 + (z1 - z0) * b) for j in range(n + 1)])
+            uv = lambda j, k: (.015 + .97 * j / n, (i + 1 - (.022 + .956 * k / n)) / 4)
+            for k in range(n):
+                for j in range(n): p.add('photos', [rows[k][j], rows[k][j + 1], rows[k + 1][j + 1], rows[k + 1][j]], [0, 1, 2, 0, 2, 3], [uv(j, k), uv(j + 1, k), uv(j + 1, k + 1), uv(j, k + 1)])
+            edge = rows[0] + [r[-1] for r in rows[1:]] + rows[-1][-2::-1] + [r[0] for r in rows[-2:0:-1]]
+            for a, b in zip(edge, edge[1:] + edge[:1]): p.add('rim', [(a[0], -.100, a[2]), (b[0], -.100, b[2]), b, a], [0, 1, 2, 0, 2, 3], [(0, 1), (1, 1), (1, 0), (0, 0)])
     def low(d, k): d.rectangle([0, 0, 390 * k, 440 * k], fill='#a81f22'); word(d, k, '中華そば', 195, 90, 82, '#efe3cc', 3, wide=350); word(d, k, '満天丸', 195, 212, 104, '#efe3cc', 4, wide=350); word(d, k, '昼 十一時〜三時', 195, 322, 40, '#e8b93c', wide=340); word(d, k, '夜 五時〜九時', 195, 380, 40, '#e8b93c', wide=340)
     p.mat('low', '#ffffff', .42, tex=wear(supersample((390, 440), low), 203, .10, .35, .1)); p.face('low', (-.195, -.1015, .06), (1, 0, 0), (0, 0, 1), .39, .44, fit=True)
     if not far:

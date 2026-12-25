@@ -70,7 +70,7 @@ const HydrangeaHouse := preload("res://world/districts/hillside/HydrangeaHouse.g
 var hydrangea_house: HydrangeaHouse
 
 func part_material(tint: String) -> Material:
-	if tint in ["school_rock","school_oak","school_ash","school_white","school_silver","school_grey"]:
+	if tint in ["school_rock","school_oak","school_ash","school_white","school_silver","school_grey","school_pale","school_tan"]:
 		return SchoolFork.surface(tint)
 	if tint=="ridge_stone" and masonry:
 		return masonry
@@ -1498,15 +1498,16 @@ func bay_parapet(post: Vector3) -> void:
 	wall_boundary(PackedVector3Array([Upper.point(3.5,4.1,.02),Upper.point(3.5,4.1,.71),
 		Upper.point(5.05,4.1,.71),Upper.point(6.6,4.1,.71),Upper.point(6.6,4.1,.02)]))
 	# 철제 계단 앞에서는 아랫집 옆벽이 드러나도록 난간 밑으로 낮아진다.
-	for i in range(7,edge.size()-1):
-		var a := edge[i-1]
-		var b := edge[i]
-		var ha := lerpf(.54,.10,(i-7.)/5.)
-		var hb := lerpf(.54,.10,(i-6.)/5.)
-		var left := a+Vector3.UP*ha
-		var right := b+Vector3.UP*hb
-		span(left-Vector3.UP,right-Vector3.UP,.148,2.,"71736e")
-		span(left,right,.16,.04,"989992")
+	var crest := []
+	for i in range(6,edge.size()-1):
+		crest.append(edge[i]+Vector3.UP*(lerpf(.54,.10,(i-6.)/5.)+.02))
+	for i in range(1,crest.size()):
+		span(crest[i-1]-Vector3.UP*1.08,crest[i]-Vector3.UP*1.08,.12,1.9,"71736e")
+	# 귀가 닳고 이끼가 앉은 낮은 콘크리트 담(N284 H225)
+	var wall := preload("res://world/districts/west/BambooTurn.gd").new()
+	add_child(wall)
+	wall.global_transform = Transform3D.IDENTITY
+	wall.low_wall(crest,1.2,.17,"BayLowWall",Color(.40,.39,.36))
 	# N284. 기존 도로 높이를 따라 철계단 바깥의 콘크리트와 묵은 돌 띠를 잇는다.
 	var curb := edge.slice(7,12)
 	curb.append(Vector3(112.12,29.95,-76.82))

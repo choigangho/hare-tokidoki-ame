@@ -18,16 +18,35 @@ def planks(tone, seed, size=256):
 # ---------------------------------------------------------------- 상자
 def crate(p, far, tone, seed, bottles):
     """병 스무 개들이 상자. 옆면에 손잡이 구멍과 살이 있다."""
-    w, d, h = .22, .17, .30; s = 1; m = 'crate_paint'; p.mat(m, '#ffffff', .55, tex=paint(tone, seed, 256, streak=.18, dirt=.35, edge=.06, fade=.14)); p.mat('hollow', '#ffffff', .9, tex=paint('#3a2f22', seed + 1, 64)); t = .008
+    w, d, h = .22, .17, .30; m = 'crate_paint'; t = .008; e = 1 if far else 2; p.mat('hollow', '#ffffff', .9, tex=paint('#3a2f22', seed + 1, 64)); r = np.random.default_rng(seed + 5)
+    im = np.asarray(paint(tone, seed, 256, streak=.16, dirt=.32, edge=0, fade=.05), float).copy()
+    for k in range(90):   # 서로 부딪고 끌려 허옇게 긁힌 자국
+        x, y = r.integers(0, 250, 2); L = int(r.integers(6, 46)); lean = r.uniform(-.35, .35); q = np.arange(L); X1 = np.clip(x + q, 0, 255); Y1 = np.clip((y + q * lean).astype(int), 0, 255); im[Y1, X1] = im[Y1, X1] * .80 + np.array([206, 190, 168]) * .20
+    p.mat(m, '#ffffff', .5, tex=Image.fromarray(im.clip(0, 255).astype(np.uint8)))
+    def wall(put, L):
+        """긴 쪽 L 의 옆면 한 장. put(a0, a1, 깊이0, 깊이1, z0, z1) 의 깊이는 바깥 면에서 안쪽으로 잰다."""
+        g = .055 if L > .2 else .05
+        for a, b, c, z in ((-L, L, .004, .185), (-L, -g, .180, h - .004), (g, L, .180, h - .004), (-g, g, .245, h - .004)): put(a, b, .0, t, c, z)
+        for z, k in ((.004, .011), (.176, .010), (h - .013, .013)): put(-L - .004, L + .004, -.005, .002, z, z + k)
+        if far: return
+        # 손잡이 구멍의 둥근 테, 위 칸의 세로 살, 아래 칸의 이중 살
+        put(-g - .006, g + .006, -.0045, t + .003, .181, .190); put(-g - .006, g + .006, -.0045, t + .010, .239, .249)
+        for a in (-1, 1): put(a * g - .004, a * g + .004, -.0045, t + .003, .186, .244)
+        for a in np.linspace(g + .030, L - .022, 3): [put(q * a - .0035, q * a + .0035, -.0042, .001, .186, h - .012) for q in (-1, 1)]
+        n = 7 if L > .2 else 5
+        for i in range(n):
+            x = -L + .020 + i * (2 * L - .040) / (n - 1); put(x - .0045, x + .0045, -.0046, .001, .014, .177)
+        for z in (.030, .150): put(-L + .02, L - .02, -.0024, .001, z, z + .004)
     for y in (-1, 1):
-        for a, b, c, e in ((-w, w, 0, .185), (-w, -.055, .185, h), (.055, w, .185, h), (-.055, .055, .245, h)): p.rbox(m, a, b, min(y * d, y * (d - t)), max(y * d, y * (d - t)), c, e, r=.002, seg=1)
-        for z in (.012, .180, h - .006): p.rbox(m, -w - .004, w + .004, min(y * (d + .005), y * (d - .002)), max(y * (d + .005), y * (d - .002)), z - .010, z + .006, r=.002, seg=1)
+        wall(lambda a0, a1, q0, q1, z0, z1: p.rbox(m, a0, a1, *sorted((y * (d - q0), y * (d - q1))), z0, z1, r=.002, seg=e if q1 > .005 else 1), w)
+        wall(lambda a0, a1, q0, q1, z0, z1: p.rbox(m, *sorted((y * (w - q0), y * (w - q1))), a0, a1, z0, z1, r=.002, seg=e if q1 > .005 else 1), d)
         if not far:
-            for k in range(7): x = -w + .02 + k * (2 * w - .04) / 6; p.box(m, x - .004, x + .004, y * (d + .0035) - .002, y * (d + .0035) + .002, .015, .172)
-    for x in (-1, 1):
-        for a, b, c, e in ((-d, d, 0, .185), (-d, -.05, .185, h), (.05, d, .185, h), (-.05, .05, .245, h)): p.rbox(m, min(x * w, x * (w - t)), max(x * w, x * (w - t)), a, b, c, e, r=.002, seg=1)
-        for z in (.012, .180, h - .006): p.rbox(m, min(x * (w + .005), x * (w - .002)), max(x * (w + .005), x * (w - .002)), -d - .004, d + .004, z - .010, z + .006, r=.002, seg=1)
-    p.box(m, -w + .004, w - .004, -d + .004, d - .004, .010, .020)
+            for x in (-1, 1):   # 둥근 모서리 기둥과 쌓을 때 물리는 굽
+                p.loft(m, [oval((x * (w - .006), y * (d - .006), z), X, Y, k, k, 16, 2.6) for z, k in ((.0, .008), (.002, .0105), (h - .006, .0105), (h - .003, .009))]); p.rbox(m, *sorted((x * (w - .012), x * (w - .055))), *sorted((y * (d - .012), y * (d - .040))), 0, .012, r=.003, seg=1)
+    if far: p.box(m, -w + .004, w - .004, -d + .004, d - .004, .010, .020)
+    else:   # 바닥은 물이 빠지는 격자
+        for x in np.linspace(-w + .010, w - .010, 16): p.box(m, x - .003, x + .003, -d + .004, d - .004, .010, .020)
+        for y in np.linspace(-d + .010, d - .010, 12): p.box(m, -w + .004, w - .004, y - .003, y + .003, .011, .019)
     for k in range(1, 5): x = -w + 2 * w * k / 5; p.box(m, x - .002, x + .002, -d + .004, d - .004, .02, .20)
     for k in range(1, 4): y = -d + 2 * d * k / 4; p.box(m, -w + .004, w - .004, y - .002, y + .002, .02, .20)
     if bottles:
@@ -38,6 +57,7 @@ def crate(p, far, tone, seed, bottles):
                 x, y = -w + 2 * w * (i + .5) / 5, -d + 2 * d * (j + .5) / 4; b = 'green' if rng.random() < .15 else 'bottle'; p.lathe_at(b, x, y, .021, [(.034, 0), (.036, .004), (.036, .165), (.030, .195), (.016, .235), (.0135, .285), (.0150, .288), (.0150, .298)], n)
                 if rng.random() < .3: p.lathe_at('cap', x, y, .315, [(.0165, 0), (.0155, .006), (.012, .008)], n)
     face = supersample((256, 80), lambda q, k: (q.rectangle([0, 0, 256 * k, 80 * k], fill=tone), letters(q, k, 'しおさい', 128, 40, 48, '#d8d2bf')), 2); p.mat('mark', '#ffffff', .55, tex=wear(face, seed + 2, .14, .2, .15))
+    if not far: [p.rbox(m, -.126, .126, *sorted((y * d, y * (d + .0056))), .049, .136, r=.002, seg=1) for y in (-1, 1)]
     for y in (-1, 1): p.face('mark', (-y * -.12 if y < 0 else .12, y * (d + .0062), .055), (1 if y < 0 else -1, 0, 0), Z, .24, .075, fit=True)
 
 

@@ -803,6 +803,17 @@ func rail_edge() -> void:
 	for i in poles.size():
 		var p: Vector3 = poles[i]
 		var lift := 2.86 if i==2 else 0.
+		if i==1:
+			# N347. 꽃집 모퉁이는 공용 콘크리트 전봇대. 완금이 길을 가로지르게 돌려 세운다.
+			var gear := HareStreetProps.new()
+			add_child(gear)
+			gear.put("pole",Transform3D(Basis(Vector3.UP,-PI*.5),p-Vector3.UP*.03))
+			gear.finish()
+			boundary(p.x-.12,p.z,p.x+.12,p.z)
+			for line in 4:
+				var arm := p+Vector3(0,8.71,[-.56,-.32,.32,.56][line])
+				hang(arm,poles[0]+Vector3(0,8.53-line*.48,line*.36-.56),.78,.021)
+			continue
 		tube(pipes,p+Vector3.UP*(4.5+lift*.5),.124,9.44+lift,"7b746a" if i==2 else POST)
 		boundary(p.x-.09,p.z,p.x+.09,p.z)
 		for h: float in [1.01,2.15,5.76,6.31,8.56]:
@@ -813,17 +824,15 @@ func rail_edge() -> void:
 			for k in 8:
 				var turn := k*PI*.25
 				piece(p+Vector3(.137*sin(turn),.96,.137*cos(turn)),Vector3(.051,.71,.014),"282823",Basis(Vector3.UP,turn))
-		if i==1:
-			post_wraps(p,pipes)
 		if i==2:
 			station_post(p,pipes)
-		if i==0 or i==2:
+		if i!=3:
 			continue
 		for line in 4:
 			var old := p
 			for k in 13:
 				var t := k/12.
-				var q := p.lerp(poles[i-1],t)+Vector3(0,8.53+(2.86*t if i==3 else 0.)-line*.48-3.1*t*(1.-t),line*.36-.56)
+				var q := p.lerp(poles[i-1],t)+Vector3(0,8.53+2.86*t-line*.48-3.1*t*(1.-t),line*.36-.56)
 				if k>0:
 					span(old,q,.021,.021,"26282b")
 				old=q
@@ -844,23 +853,6 @@ func rail_edge() -> void:
 		piece(cover+Vector3(.78*side,.021,0),Vector3(.044,.012,1.5),"a8a599")
 		piece(cover+Vector3(0,.021,.73*side),Vector3(1.6,.012,.044),"a8a599")
 	finish_tubes(pipes)
-
-# N347. 꽃집 모퉁이 전봇대. 아래는 빛바랜 노랑과 검정 세로띠, 위는 붙였다 뜯긴 벽보와 작은 관리표다.
-func post_wraps(p: Vector3,pipes: Dictionary) -> void:
-	tube(pipes,p+Vector3.UP*.79,.133,.40,"b3a27c")
-	for k in 12:
-		var turn := k*TAU/12.
-		piece(p+Vector3(.132*sin(turn),.79,.132*cos(turn)),Vector3(.034,.41,.008),"24231f",Basis(Vector3.UP,turn))
-	for h: float in [.585,.995]:
-		tube(pipes,p+Vector3.UP*h,.135,.018,"3a3934")
-	# [돌아간 각도, 높이, 폭, 길이, 색]
-	for scrap: Array in [[.05,3.69,.085,.34,"c3c3bd"],[.02,3.60,.05,.07,"6c7682"],[.52,3.30,.07,.10,"b4b1a7"],
-			[.10,2.12,.075,.30,"aaa496"],[.38,1.96,.07,.42,"b8b2a3"],[.16,1.80,.06,.17,"8a7460"],[.45,2.27,.05,.13,"8f7d69"],
-			[-.35,2.42,.06,.11,"bdbab0"],[.30,1.52,.05,.12,"a59f91"]]:
-		var turn: float = scrap[0]
-		var out := .1255 if scrap[4]!="6c7682" else .1275
-		piece(p+Vector3(out*sin(turn),scrap[1],out*cos(turn)),Vector3(scrap[2],scrap[3],.004),scrap[4],
-				Basis(Vector3.UP,turn)*Basis(Vector3.BACK,.03*sin(7.*scrap[1])))
 
 # N347·N350. 역 쪽 전봇대. 아래는 흰 칠에 빈 안내지를 감았고, 위에는 흰 변압기 함과 가로등, 겹 완금이 달린다.
 func station_post(p: Vector3,pipes: Dictionary) -> void:
