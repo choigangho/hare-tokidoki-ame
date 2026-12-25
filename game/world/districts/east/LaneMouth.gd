@@ -246,8 +246,7 @@ func fish_lane(height: Callable) -> void:
 	feet.append(wall*Vector3(4.95,0,.30))
 	# 위를 지나는 굵은 흰 관과 계량기 둘
 	pipe([Vector3(FROM+.05,2.44,.22),Vector3(6.70,2.36,.24)],.045,"d9dad6")
-	b(4.92,1.90,.24,.20,.26,.16,"c4c8c6")
-	disc(Vector3(4.92,1.96,.325),.075,.012,"e6e6df")
+	put("meter_square",4.92,1.79,FACE+.02,"e4dccb")
 	pipe([Vector3(4.92,2.04,.24),Vector3(4.92,2.34,.24)],.018,"b9bcb8")
 	put("meter_box",4.90,1.28,FACE+.02,"8a9193",0.,.82)
 	# 함석 굴뚝: 가운데는 곧고 아래는 비스듬히 좁아진다.
@@ -519,10 +518,8 @@ func bakery_lane(height: Callable) -> void:
 	# 온수기, 우편함, 노란 배관
 	put("heater",6.86,.72,FACE+.02)
 	disc(Vector3(6.76,2.12,.18),.09,.10,"77797a")
-	b(7.42,1.92,.18,.18,.26,.10,"d3c39c")
-	b(7.42,1.52,.18,.16,.20,.10,"d3c39c")
-	b(7.36,.98,.20,.20,.32,.14,"44677c")
-	b(7.36,1.18,.19,.22,.10,.10,"b98464")
+	put("wire_boxes",7.42,1.44,FACE+.02)
+	put("mailbox_blue",7.36,.80,FACE+.02)
 	const DUCT := "cdb98a"
 	pipe([Vector3(6.20,.62,.22),Vector3(7.72,.40,.22)],.034,DUCT)
 	pipe([Vector3(6.32,-.02,.24),Vector3(6.32,1.12,.24),Vector3(6.54,1.12,.26)],.034,DUCT)

@@ -29,8 +29,7 @@ func fit(wood: Texture2D,font: FontFile,edges: PackedVector2Array) -> void:
 	piece(Vector3(2.48,.05,.37),Vector3(1.82,.07,.05),"77756e")
 	for x: float in [1.54,3.42]:
 		piece(Vector3(x,1.34,.379),Vector3(.074,2.61,.081),"d3cec0")
-	piece(Vector3(.96,1.89,.34),Vector3(.58,.51,.21),"b59b75")
-	piece(Vector3(1.06,1.94,.455),Vector3(.16,.22,.03),"433f38")
+	HareStreetProps.attach(self,[["cover_box",HareStreetProps.spot(Vector3(.80,1.63,.24)),"cbb98c"],["meter_slim",HareStreetProps.spot(Vector3(1.12,1.64,.24)),"e9d8bf"]])
 	piece(Vector3(2.12,3.21,.32),Vector3(4.28,.36,.32),"53483b")
 	letter("紙あそび　風の輪",Vector3(2.13,3.21,.49),.19,"f1e6cf")
 	for i in 30:

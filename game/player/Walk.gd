@@ -41,10 +41,10 @@ const RailYards := preload("res://world/districts/west/RailYards.gd")
 var rail_yards: RailYards
 const SchoolParking := preload("res://world/districts/west/SchoolParking.gd")
 const SchoolBankSteps := preload("res://world/districts/west/SchoolBankSteps.gd")
-const StoneCourt := preload("res://world/districts/west/StoneCourt.gd")
 const MusicWindow := preload("res://world/districts/west/MusicWindow.gd")
 const ParkStop := preload("res://world/districts/west/ParkStop.gd")
 const ChimeLane := preload("res://world/districts/west/ChimeLane.gd")
+const StepGate := preload("res://world/districts/west/StepGate.gd")
 const ParkCycles := preload("res://world/districts/west/ParkCycles.gd")
 var park_cycles: ParkCycles
 const RailGarden := preload("res://world/railway/RailGarden.gd")
@@ -222,6 +222,12 @@ func height_at(flat: Vector2) -> float:
 		var parking := preload("res://world/districts/west/NorthRow.gd").parking_floor(flat)
 		if is_finite(parking):
 			return parking
+	if hill and StepGate.PINK.has_point(flat):
+		return StepGate.PINK_LEVEL
+	if hill and StepGate.AREA.has_point(flat):
+		var gate_step := StepGate.floor_at(flat)
+		if is_finite(gate_step):
+			return gate_step
 	if market_park and MarketPark.AREA.has_point(flat):
 		var stair := MarketPark.floor_at(flat)
 		if is_finite(stair):
@@ -346,8 +352,6 @@ func height_at(flat: Vector2) -> float:
 		ground = SchoolParking.floor_at(flat,ground)
 	if hill and SchoolBankSteps.AREA.has_point(flat):
 		ground = SchoolBankSteps.floor_at(flat,ground)
-	if hill and StoneCourt.AREA.has_point(flat):
-		ground = StoneCourt.floor_at(flat,ground)
 	if hill and ChimeLane.AREA.has_point(flat):
 		ground = ChimeLane.floor_at(flat,ground)
 	if park_cycles and ParkCycles.AREA.has_point(flat):
@@ -513,6 +517,8 @@ func near_obstacle(at: Vector2) -> bool:
 		return true
 	if market_park and MarketPark.AREA.has_point(at) and MarketPark.blocked(at):
 		return true
+	if hill and StepGate.AREA.has_point(at) and StepGate.blocked(at):
+		return true
 	if shore_entry and ShoreSteps.AREA.has_point(at) and ShoreSteps.blocked(at):
 		return true
 	if Rect2(216.,8.,5.,5.).has_point(at) and not net_edge.is_empty() and FlowerBoat.blocked(at):
@@ -526,8 +532,6 @@ func near_obstacle(at: Vector2) -> bool:
 	if rail_yards and RailYards.AREA.has_point(at) and rail_yards.occupied(at):
 		return true
 	if hill and MusicWindow.AREA.has_point(at) and MusicWindow.blocked(at):
-		return true
-	if hill and StoneCourt.AREA.has_point(at) and StoneCourt.blocked(at):
 		return true
 	if hill and ParkStop.AREA.has_point(at) and ParkStop.blocked(at):
 		return true

@@ -162,7 +162,7 @@ vec3 overhead(vec2 q,vec3 way,float soft) {
 	vec2 off = (vec2(z)-vec2(-1.87,2.77))/rod;
 	float dash = mix(1.-smoothstep(1.2-wide,1.2+wide,abs(fract((hit.x+24.8)/5.5+.5)-.5)*5.5),.44,clamp(wide*.5,0.,1.));
 	float tubes = dot(exp(-off*off),vec2(1.))*dash*.06/rod;
-	vec3 roof = mix(vec3(.045,.038,.030),vec3(.82,.84,.80)*sky_glow*mix(1.,.5,smoothstep(-6.,38.,hit.x)),glass)+vec3(1.,.55,.20)*1.6*tubes;
+	vec3 roof = mix(vec3(.045,.038,.030),vec3(.82,.84,.80)*sky_glow*mix(1.,.62,smoothstep(-6.,38.,hit.x)),glass)+vec3(1.,.55,.20)*1.6*tubes;
 	return mix(vec3(.62,.66,.68)*sky_glow,roof,inside);
 }
 
@@ -346,9 +346,11 @@ void fragment() {
 	// 지붕 밑에서 오래 밟힌 돌은 때가 배어 한 톤 어둡다. 가게 쪽 가장자리가 조금 더 짙다.
 	col *= vec3(1.20,1.185,1.150)*(1.-.16*smoothstep(1.6,3.4,abs(q.y+.15)));
 	col *= mix(vec3(1.),vec3(1.06,1.,.86),east);
+	// 상점가 끝(N222)의 돌은 누런 기가 없는 회색이다.
+	col *= mix(vec3(1.),vec3(.90,.97,1.17),smoothstep(48.,70.,q.x));
 	// 안쪽은 볕에 바래지 않고 때가 배어 더 짙다(N297 H090).
 	float deep = arcade_deep(g);
-	col *= mix(vec3(1.),vec3(.74,.72,.68),deep);
+	col *= mix(vec3(1.),vec3(.80,.79,.76),deep);
 	// 지붕이 끝난 바깥은 볕을 바로 받는다. 지붕 밑 밝기로 두면 하얗게 날아가므로 낮추고, 검은 알과 이음매를 살린다(N295).
 	float open_air = 1.-smoothstep(-17.5,-13.5,q.x);
 	col *= mix(vec3(1.),vec3(.42,.485,.58)*mix(.45,1.55,speck)*(1.-.45*seam*clamp(1.5-max(px.x,px.y)*30.,.25,1.)),open_air*(1.-cover));

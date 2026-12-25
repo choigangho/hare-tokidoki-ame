@@ -152,6 +152,10 @@ func fill() -> void:
 	tick(ticks,"텔레비전 불빛과 빗방울",func() -> bool: return HareInteriors.stirring,func(on: bool) -> void: HareInteriors.stir(on))
 	if town.sow:
 		tick(ticks,"잡초·낙엽·땅 이음",func() -> bool: return town.sow.shown,func(on: bool) -> void: town.sow.show_all(on))
+	tick(ticks,"가로등 빛 원뿔과 깜빡임",func() -> bool: return HareLamps.airy,func(on: bool) -> void:
+		HareLamps.airy = on
+		if town.fresh_look:
+			town.fresh_look.lamps.set_airy(on))
 	if town.sunbeams:
 		tick(ticks,"볕 줄기",func() -> bool: return town.sunbeams.visible,func(on: bool) -> void: town.sunbeams.visible = on)
 	tick(ticks,"화면 주사율에 맞추기",func() -> bool: return DisplayServer.window_get_vsync_mode()!=DisplayServer.VSYNC_DISABLED,func(on: bool) -> void:

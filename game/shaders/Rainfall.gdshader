@@ -168,11 +168,7 @@ void vertex() {
 		float luck = chance(cell);
 		float fed = wx_wet.z>0. ? mix(.7,1.,pour) : .55*smoothstep(.12,.75,wx_wet.x);
 		if (edge-low>1.4 && edge-low<9. && luck<fed) {
-			// 센 비에는 물방울이 이어져 가는 물줄기로 흘러내린다.
-			// 바람이 세면 물줄기가 이어지지 못하고 방울로 흩어진다.
-			float torn = smoothstep(1.5,6.,length(wx_rain.zw));
-			// 눈높이보다 낮은 옹벽 끝에서는 물이 벽을 타고 내리니 줄기를 세우지 않는다.
-			bool stream = wx_wet.z>0. && edge>eye.y+.4 && chance(cell+2.7)<smoothstep(.45,1.,pour)*mix(.75,.22,torn);
+			// 이어져 흐르는 물줄기는 Splash.gdshader 가 그린다.
 			float every = mix(.4,1.3,chance(cell+7.3))*(wx_wet.z>0. ? mix(1.25,.5,pour) : 3.2);
 			float t = mod(TIME+luck*9.,every);
 			// 처마 끝에 맺힌 동안에는 매달려 있다.
@@ -182,17 +178,7 @@ void vertex() {
 			// 처마를 떠난 굵은 방울도 떨어질수록 바람에 밀린다.
 			p.xz += wx_rain.zw*(.42*t*t);
 			float range_m = distance(p,eye);
-			if (stream) {
-				vec3 top = vec3(p.x,edge-.04,p.z);
-				float range_m = distance(vec3(top.x,eye.y,top.z),eye);
-				fall_len = min(top.y-low,mix(9.,1.1,torn));
-				mark = luck*37.;
-				round_drop = 3.;
-				seen = mix(.55,.38,torn)*close_by(range_m,.9,2.2)*(1.-smoothstep(10.,13.,range_m));
-				vec3 side = normalize(cross(vec3(0.,1.,0.),top-eye));
-				p = top+side*corner.x*max(mix(.004,.010,luck),pixel*range_m*.7)-vec3(0.,UV.y*fall_len,0.);
-				p.xz += wx_rain.zw*(.05*UV.y*UV.y*fall_len);
-			} else if (p.y>low) {
+			if (p.y>low) {
 				float wide = max(.0017,pixel*range_m*.5);
 				seen = .6*close_by(range_m,.7,2.6)*(1.-smoothstep(10.,13.,range_m));
 				vec3 side = normalize(cross(vec3(0.,1.,0.),p-eye));
@@ -231,13 +217,6 @@ void fragment() {
 		// 밑동이 넓고 끝에 방울이 맺힌 기둥. UV.y 는 위가 0
 		float stem = mix(.28,.75,UV.y*UV.y);
 		line = max((1.-smoothstep(stem*.5,stem,abs(q.x)))*.75,.7-.7*smoothstep(.4,.9,length(vec2(q.x,(UV.y-.12)*6.))));
-	} else if (round_drop>2.) {
-		// 떨어질수록 빨라지며 물줄기가 끊긴다. 위쪽은 이어져 있고 아래로 갈수록 방울진다.
-		float fell = UV.y*fall_len;
-		float since = sqrt(max(fell,0.)/4.9);
-		float bead = .5+.5*sin((TIME-since)*61.+mark+2.*sin((TIME-since)*17.+mark));
-		float thin = 1.-.45*smoothstep(0.,1.2,fell);
-		line = (1.-smoothstep(thin*.5,thin,abs(q.x+.25*sin(fell*9.-TIME*11.+mark))))*mix(1.,bead*bead*1.2,smoothstep(.15,1.1,fell))*(1.-smoothstep(.55,1.,UV.y));
 	}
 	// 방울은 하늘빛을 띠므로 밝은 하늘과 뿌연 먼 곳 앞에서는 묻히고 어두운 벽 앞에서만 드러난다.
 	float depth = textureLod(depth_map,SCREEN_UV,0.).r;

@@ -84,11 +84,11 @@ func notice_wall() -> void:
 # 하늘빛이 비치는 골판
 func veil(x0: float,x1: float,y0: float,y1: float,z: float) -> void:
 	var sheet := StandardMaterial3D.new()
-	sheet.albedo_color = Color(.86,.90,.93,.90)
+	sheet.albedo_color = Color(.74,.78,.82,.90)
 	sheet.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	sheet.emission_enabled = true
 	sheet.emission = Color(.74,.81,.88)
-	sheet.emission_energy_multiplier = .38
+	sheet.emission_energy_multiplier = .28
 	sheet.roughness = .5
 	lit(x0,x1,y0,y1,z,sheet)
 	# 골의 가는 그늘
