@@ -1,5 +1,6 @@
 extends "res://world/buildings/Structure.gd"
 ## 해협 계단 위 갈림길부터 염색집까지. x는 내리막 거리, +z는 바다 쪽.
+const CarvedWall := preload("res://world/districts/east/CarvedWall.gd")
 const F6 := preload("res://world/districts/hillside/F6Section.gd")
 const BRICK_START := F6.ORIGIN
 const BRICK_END := Vector3(107.29,30.22,-74.17)
@@ -136,7 +137,7 @@ static func brick_finish(tint: String) -> Material:
 	brick.uv1_triplanar = true
 	brick.uv1_world_triplanar = true
 	brick.uv1_scale = Vector3.ONE*(.82 if tint=="rose_tile" else .47)
-	brick.albedo_color = Color("bd7776" if tint=="rose_tile" else "c29378")
+	brick.albedo_color = Color("a96d6a" if tint=="rose_tile" else "c29378")
 	brick.roughness = .89
 	return brick
 
@@ -269,6 +270,11 @@ func terrace(beds: Array) -> PackedVector3Array:
 	const END := START+24*.4
 	var middle := (START+END)*.5
 	piece(Vector3(middle,29.22,(FACE+BACK)*.5),Vector3(END-START,2.4,FACE-BACK),"diamond_bank")
+	var foot: Array = []
+	for i in 9:
+		var x := lerpf(START,END,i/8.)
+		foot.append([to_global(Vector3(x,0,FACE+.012)),grade(x)-.25,30.42])
+	carve(foot,0.,2353,"TerraceStones")
 	var boundary := PackedVector3Array()
 	# 양 끝의 돌담 두께도 막는다.
 	for z: float in [BACK,-.9]:
@@ -311,6 +317,36 @@ func terrace(beds: Array) -> PackedVector3Array:
 			beds.append(["ajisai" if bloom else "shrub",p.x,p.y,p.z,.43+.087*cos(x*2+j),x*3+j])
 	return boundary
 
+# 마름모로 물린 돌 하나하나. rows는 윗선의 [자리, 밑 높이, 윗 높이]이고 길은 가는 방향의 오른쪽이다.
+# smear는 줄눈에 회색 모르타르를 덧바른 정도다. 벽면의 (거리, 높이)를 받는다.
+# corners에는 모서리 돌을 물릴 끝(0은 앞, 1은 뒤), near에는 그 너머 이웃한 면의 자리를 적는다.
+func carve(rows: Array,lean: float,index: int,label: String,smear := Callable(),corners := [],near := []) -> void:
+	var flat := rows.map(func(r: Array) -> Vector2: return Vector2(r[0].x,-r[0].z))
+	var face := CarvedWall.new(flat,rows.map(func(r: Array) -> float: return r[1]),rows.map(func(r: Array) -> float: return r[2]),-1.,lean,index,.38,near.map(func(r: Variant) -> Variant: return Vector2(r[0].x,-r[0].z) if r else null))
+	face.tones = ["464240","3e3b3a","4e4843","393838","504841","44413f","48433e","595149","413e3e","4e4b48","483f3a"]
+	face.mud = Color("76746f")
+	face.plaster = Color("72767b")
+	face.mortar = 1.
+	face.roundness = .32
+	face.ragged = .012
+	face.chip = .012
+	face.sunned = .4
+	face.drip = .30
+	face.shade = Vector2(.76,1.16)
+	face.smear = smear
+	face.quoin = Vector3(.42,.80,.48)
+	face.diamonds(.27,.011,.026,.21,corners)
+	face.backing()
+	var maker := preload("res://world/districts/east/GateStone.gd").new()
+	var node := MeshInstance3D.new()
+	node.name = label
+	node.mesh = face.mesh()
+	node.material_override = maker.grit_skin(.9,.9,.10,1.1,"step_granite",.85)
+	maker.free()
+	node.visibility_range_end = 160.
+	add_child(node)
+	node.global_transform = Transform3D.IDENTITY
+
 # 맞은편 골목은 B2354의 긴 벽을 따라 돌담이 다가왔다가 기와 계단 앞에서 물러난다.
 func west_bank(beds: Array) -> PackedVector3Array:
 	var axis := Vector3(9.53,0,-8.57).normalized()
@@ -343,28 +379,54 @@ func west_bank(beds: Array) -> PackedVector3Array:
 		var lean := Basis(Vector3.RIGHT,Vector3(0,1,-.18),Vector3.BACK)
 		var setback := (center.y-(a.y+b.y)*.5)*.18
 		var seam := .66 if i==1 else 0.
-		piece(local*(center-side*(.22+setback)-run.normalized()*seam*.5),Vector3(run.length()+seam+(.42 if i==4 else .095),1.9+lift,.44),"diamond_bank" if i<=4 else "ridge_stone",axes*lean*rake)
+		# 모서리 돌 뒤의 속채움은 모서리에서 물려 앞으로 비치지 않게 한다.
+		var shy: float = {4:.30,5:-.30}.get(i,0.)
+		piece(local*(center-side*(.22+setback)-run.normalized()*(seam*.5+shy)),Vector3(run.length()+seam+(-2.*absf(shy) if i>=4 else .095),1.9+lift,.44),"6a655d",axes*lean*rake)
 		piece(local*(center-side*(.31+setback+.09*lift)+Vector3.UP*(.958+.5*lift)),Vector3(run.length()+(.18 if i==4 else .118),.035,.244),"69645d",axes*rake)
 		if i<=3:
 			var top := local*(center-side*(.38+setback+.09*lift)+Vector3.UP*(1.05+.5*lift))
 			for j in 7:
 				var post := top+axes*rake*Vector3((j/6.-.5)*run.length(),0,0)
-				piece(post+Vector3.UP*.269,Vector3(.026,.608,.026),"794c3c",axes)
+				piece(post+Vector3.UP*.269,Vector3(.011,.608,.011),"4d211d",axes)
 				if j==0 and i>1:
 					for y: float in [.08,.56]:
-						span(last_post+Vector3.UP*y,post+Vector3.UP*y,.031,.031,"794c3c")
+						span(last_post+Vector3.UP*y,post+Vector3.UP*y,.013,.013,"4d211d")
 				last_post = post
 			for y: float in [.08,.56]:
-				piece(top+Vector3.UP*y,Vector3(run.length()+.018,.031,.031),"794c3c",axes*rake)
+				piece(top+Vector3.UP*y,Vector3(run.length()+.018,.013,.013),"4d211d",axes*rake)
 		if i==4:
 			var fence := local*(center-side*(.38+setback+.09*lift)+Vector3.UP*(.5*lift))
 			for y: float in [.08,.56]:
 				var start := fence+axes*rake*Vector3(-1.746,1.05+y,0)
-				span(last_post+Vector3.UP*y,start,.031,.031,"794c3c")
-			for j in 19:
-				piece(fence+axes*rake*Vector3((j-9)*.194,1.377,0),Vector3(.019,.732,.019),"794c3c",axes)
+				span(last_post+Vector3.UP*y,start,.013,.013,"4d211d")
+			for j in 27:
+				piece(fence+axes*rake*Vector3((j-13)*.134,1.377,0),Vector3(.010,.732,.010),"4d211d",axes)
 			for h: float in [1.117,1.73]:
-				piece(fence+Vector3.UP*h,Vector3(3.54,.033,.032),"794c3c",axes*rake)
+				piece(fence+Vector3.UP*h,Vector3(3.54,.018,.016),"4d211d",axes*rake)
+	# 돌은 하나씩 빚어 석축 앞면에 붙인다. 서쪽은 회색 모르타르를 두껍게 덧발라 돌이 조금만 보인다(N284 H270·H315).
+	const TOPS := [1.67,1.49,1.28,1.08,.88,.78]
+	var rows: Array = []
+	for k in 6:
+		var p: Vector3 = profile[k]
+		var before := (p-(profile[k-1] as Vector3)).slide(Vector3.UP).normalized() if k>0 else Vector3.ZERO
+		var after := ((profile[k+1] as Vector3)-p).slide(Vector3.UP).normalized() if k<5 else Vector3.ZERO
+		if k==0:
+			before = after
+		elif k==5:
+			after = before
+		var out := (before+after).normalized().cross(Vector3.UP)
+		out /= maxf(out.dot(after.cross(Vector3.UP)),.7)
+		var peak: float = 31.05+TOPS[k]
+		rows.append([frame*(p-out*(.18*(peak-p.y)-.012)),p.y-.28,peak])
+	# 서쪽 끝은 전주 뒤 석축까지 조금 더 간다.
+	var first: Array = rows[0]
+	var tail := ((rows[0][0] as Vector3)-(rows[1][0] as Vector3)).slide(Vector3.UP).normalized()
+	rows.push_front([(first[0] as Vector3)+tail*.66,first[1],first[2]])
+	var seam := .66+(((rows[1][0] as Vector3)-(rows[2][0] as Vector3))*Vector3(1,0,1)).length()*.50
+	carve(rows.slice(0,6),.50,284,"BankStones",func(q: Vector2) -> float:
+		return (1.-smoothstep(seam-.10,seam+.16,q.x+.10*sin(q.y*5.)))*lerpf(.22,1.,smoothstep(29.8,31.0,q.y)),[1],[null,rows[6]])
+	# 돌계단 쪽으로 꺾이는 옆면. 모서리에는 네모난 큰 돌이 두 면에 번갈아 물린다(N271 H270).
+	carve(rows.slice(5),.50,271,"BankReturn",Callable(),[0],[rows[4],null])
 	edge.append(frame*profile[-1])
 	piece(local*Vector3(7.375,30.07,-3.1),Vector3(3.65,1.9,1.37),"ridge_stone",local.basis)
 	for x: float in [5.82,6.11,6.36,7.98,8.43,8.81]:
@@ -384,7 +446,7 @@ func brick_bend(beds: Array,pipes: Dictionary,ground: Callable) -> PackedVector3
 	var rake := local.basis*Basis(Vector3(1.,slope_x,0.),Vector3.UP,Vector3.BACK)
 	var split := length-1.16
 	piece(local*Vector3(split*.5,30.12-F6.DROP+slope_x*split*.5,.045),Vector3(split,1.64,.222),"brick",rake)
-	piece(local*Vector3(length-.58,29.91-slope_x*.58,.045),Vector3(1.16,1.22,.222),"848587",rake)
+	piece(local*Vector3(length-.58,29.91-slope_x*.58,.045),Vector3(1.16,1.22,.222),"5d5b54",rake)
 	# 담 너머 비탈은 아래쪽 집을 가릴 만큼 자란 관목으로 잇는다.
 	for i in 24:
 		var crown := frame*Vector3(2.65+.094*i,30.08+.35*sin(i*1.9),1.55+.33*cos(i*2.56))
@@ -404,6 +466,11 @@ func brick_bend(beds: Array,pipes: Dictionary,ground: Callable) -> PackedVector3
 	# 전신주 뒤 모퉁이까지 높아지는 석축. 보행면 쪽 밑선은 기존 경계를 따른다.
 	var rising := Basis(Vector3(1.,.25,0.),Vector3.UP,Vector3.BACK)
 	piece(local*Vector3(5.64,30.87,-2.52),Vector3(4.16,2.67,1.34),"diamond_bank",local.basis*slope*rising)
+	var bend: Array = []
+	for x: float in [3.56,4.95,6.35,7.72]:
+		var peak := 32.205+.25*(x-5.64)
+		bend.append([frame*Vector3(x,0,-1.85-.17*(peak-30.87)+.012),29.78+.057*x,peak])
+	carve(bend,.43,291,"BendStones",func(q: Vector2) -> float: return lerpf(.2,.85,smoothstep(30.3,31.4,q.y)))
 	for i in 16:
 		var x := 3.68+i*.26
 		var root := frame*Vector3(x,31.68+.25*(x-3.55),-2.55-.23*sin(i))
@@ -951,7 +1018,7 @@ func west_paving(edge: PackedVector3Array,ground: Callable,east := false) -> voi
 					if east and i>=6:
 						shade = Color("6c6059")
 					if east and i==1:
-						shade = Color("70635a").lerp(Color("b9b19c"),smoothstep(97.2,100.2,q.x))
+						shade = Color("70635a").lerp(Color("6f6a62"),smoothstep(97.2,100.2,q.x))
 					# 담 쪽은 어둡고 굽이의 배수 덮개 쪽은 밝다.
 					if east and i<=3:
 						shade = shade.darkened(.16*(1.-smoothstep(96.,99.8,q.x)))
