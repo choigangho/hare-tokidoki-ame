@@ -2,8 +2,8 @@ extends "res://world/districts/west/LookoutStair.gd"
 ## 전망 계단을 끝까지 오른 굽이. N070·N080 사진에서 읽었다. 자리와 높이는 BrowLine.gd에 있다.
 ## 격자 틀 비탈 위쪽과 나무 뒤, 집 뒷벽은 사진에 가려 추정으로 이었다.
 const Line := preload("res://world/districts/west/BrowLine.gd")
-const FRAME_FROM := 10.45
-const FRAME_TO := 15.5
+const FRAME_FROM := 8.0
+const FRAME_TO := 13.25
 const FRAME_COLUMNS := 6
 const FRAME_ROW := .70
 ## 비탈의 단면. [바닥에서 높이, 안쪽으로 들어간 거리]
@@ -11,7 +11,7 @@ const BROW_FACE := [[-.6,-.24],[0.,0.],[.75,.30],[1.36,.58],[1.72,.86],[2.2,1.32
 const FRAME_BEAM := .062
 const FRAME_PROUD := .105
 ## 난간 밖 구운 땅의 높이. 동서 138, 남북 192에서 2m 간격
-const BROW_LOW := [[50.09,48.85,47.10,45.35,43.92,42.39],[49.71,48.76,47.18,45.58,44.15,42.62],[49.6,49.19,47.61,45.92,44.50,42.61],[49.5,48.90,47.97,46.54,45.00,43.57],[49.5,48.95,48.00,47.01,45.85,44.70]]
+const BROW_LOW := [[50.11,49.2,47.17,45.35,43.92,42.39],[49.74,49.28,47.44,45.58,44.15,42.61],[49.6,49.19,47.96,46.05,44.52,42.61],[49.5,48.95,47.97,46.89,45.09,43.59],[49.5,48.95,48.00,47.26,45.92,44.73]]
 const BROW_LITTER := ["6b5844","7d6a52","57493a","8d7a60","4d4136"]
 const BROW_WIDE := ["376b2b","4e8638","41782f","2a5824","63994a"]
 ## 물길 옆 나무는 볕을 받아 훨씬 밝다.
@@ -32,7 +32,7 @@ func build_brow(hill: HareHill,village: Node3D,height: Callable) -> void:
 	add_child(gear)
 	brow_floor(village)
 	brow_steps(hill.view_flight.lips[0])
-	drain(Line.side(func(s: float) -> float: return Line.foot(s)-.19,24.2,Line.LAMP.x+.31,.35))
+	drain(Line.side(func(s: float) -> float: return Line.foot(s)-.19,22.8,Line.LAMP.x+.31,.35))
 	grid_slope()
 	smooth_ends()
 	corner_bank()
@@ -95,7 +95,7 @@ func brow_floor(village: Node3D) -> void:
 	node.material_override = cement_road(false,Color(.62,.65,.68))
 	add_child(node)
 	# 계단 맨 위 참과 집 쪽으로 넓어지는 바닥도 같은 빛깔로 덮는다.
-	for box: AABB in [AABB(Vector3(138.2,48.6,-201.9),Vector3(2.7,.8,3.4)),AABB(Vector3(124.2,51.6,-186.6),Vector3(9.6,3.1,9.2))]:
+	for box: AABB in [AABB(Vector3(137.6,48.6,-201.9),Vector3(3.3,.8,6.4)),AABB(Vector3(124.2,51.6,-186.6),Vector3(9.6,3.1,9.2))]:
 		floor_cover(village,box,"BrowApron").material_override = node.material_override
 
 # 닳은 시멘트 단. 가운데가 패고 앞턱 이가 빠졌다.
@@ -130,7 +130,7 @@ func brow_steps(top: Array) -> void:
 	var last := Vector3.INF
 	for i in 9:
 		var t := i/8.
-		var p := Line.spot(lerpf(16.7,13.5,t),lerpf(-.75,.70,t))+Vector3.UP*.022
+		var p := Line.spot(lerpf(14.6,11.4,t),lerpf(-.75,.70,t))+Vector3.UP*.022
 		if last!=Vector3.INF:
 			span(last,p,.16+.03*sin(i*3.),.03,"s#454543")
 		last = p
@@ -257,8 +257,8 @@ func smooth_ends() -> void:
 		return upright.lerp(steep,smoothstep(FRAME_FROM-3.1,FRAME_FROM-.6,s)),
 		func(u: float,v: float) -> Vector3: return -Line.right_of(lerpf(0.,FRAME_FROM,u))+Vector3.UP*.4*v,7001,Color(.47,.47,.455),.22,true,skin)
 	var cement := func(u: float,v: float) -> Vector3:
-		var s := lerpf(FRAME_TO,24.9,u)
-		var tall := 2.35+.12*sin(s*1.7)-.35*smoothstep(20.,24.,s)
+		var s := lerpf(FRAME_TO,23.5,u)
+		var tall := 2.35+.12*sin(s*1.7)-.35*smoothstep(18.7,22.6,s)
 		var rise := minf(v/.62,1.)
 		var over := maxf(0.,v-.62)/.38
 		var back := .22*rise+2.2*over
@@ -268,7 +268,7 @@ func smooth_ends() -> void:
 		var p := Line.spot(s,Line.foot(s)+lerpf(back,inset_at(y+over*1.2)-.06,lean))
 		p.y = Line.floor_level(s)-.2+y+lean*over*1.2
 		return p
-	crag("BrowCement",170,34,cement,func(u: float,v: float) -> Vector3: return -Line.right_of(lerpf(FRAME_TO,24.9,u))*(1.-smoothstep(.6,.7,v))+Vector3.UP*.4*smoothstep(.6,.7,v),7002,Color(.55,.555,.54),.12,true,skin)
+	crag("BrowCement",170,34,cement,func(u: float,v: float) -> Vector3: return -Line.right_of(lerpf(FRAME_TO,23.5,u))*(1.-smoothstep(.6,.7,v))+Vector3.UP*.4*smoothstep(.6,.7,v),7002,Color(.55,.555,.54),.12,true,skin)
 	# 갈라진 틈과 떨어져 나간 자리
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -292,7 +292,7 @@ func smooth_ends() -> void:
 # 그 위로 나무가 길 쪽으로 쏟아져 비탈이 보이지 않는다.
 func corner_bank() -> void:
 	var foot_line := []
-	for q: Array in [[137.70,199.62,49.3],[138.45,200.56,49.2],[138.92,200.92,49.1],[139.62,201.18,48.95],[140.6,201.58,48.5],[142.1,202.16,47.8],[143.3,202.64,47.3],[144.5,203.05,46.8],[145.4,203.50,46.5]]:
+	for q: Array in [[137.96,196.96,49.3],[138.57,197.98,49.2],[139.01,198.44,49.1],[139.68,198.89,48.95],[140.65,199.71,48.5],[142.15,201.07,47.8],[143.34,202.03,47.3],[144.52,202.74,46.8],[145.41,203.34,46.5]]:
 		foot_line.append(Vector3(q[0],q[2]-.25,-float(q[1])))
 	var inward := func(u: float) -> Vector3:
 		var way := along_line(foot_line,minf(1.,u+.03))-along_line(foot_line,maxf(0.,u-.03))
@@ -384,7 +384,7 @@ func old_net(path: PackedVector3Array) -> void:
 func rock_below() -> void:
 	const DROP := [[0.,.18],[.3,.22],[2.4,.78],[4.4,2.15],[6.2,3.45],[7.6,4.7]]
 	var at := func(u: float,v: float) -> Vector3:
-		var s := lerpf(.7,18.2,u)
+		var s := lerpf(.7,16.6,u)
 		var out := 7.2*v
 		var fall := 0.
 		for i in DROP.size()-1:
@@ -395,10 +395,16 @@ func rock_below() -> void:
 		return p
 	crag("BrowRock",140,58,at,func(_u: float,v: float) -> Vector3: return Vector3(.35,.85,0)*smoothstep(0.,.10,v),7003,Color(.255,.265,.28),.42,false)
 	# 계단 난간 밖으로 이어지는 아래쪽
+	const NET := [Vector2(138.4,192.7),Vector2(140.,196.),Vector2(141.4,197.6),Vector2(142.8,199.05),Vector2(144.4,200.12),Vector2(146.3,201.),Vector2(148.6,201.66)]
 	var low := func(u: float,v: float) -> Vector3:
 		# 가운데에서는 위쪽 바위 밑으로 더 들어가 두 장 사이가 벌어지지 않는다.
 		var x := lerpf(139.7-1.35*smoothstep(.12,.45,v),148.6,u)-.5*v
-		var north := lerpf(199.05+(x-140.4)*.32,193.4,v)
+		# 난간 밑선(ridge_forks.SEA_BEND 와 계단 끝)을 따라 조금 밖에서 시작한다.
+		var rim := 192.2
+		for i in NET.size()-1:
+			if x>=NET[i].x:
+				rim = lerpf(NET[i].y,NET[i+1].y,clampf((x-NET[i].x)/(NET[i+1].x-NET[i].x),0.,1.))
+		var north := lerpf(rim-.12,minf(193.4,rim-2.2),v)
 		var at_x := clampf((x-138.)/2.,0.,4.99)
 		var at_n := clampf((north-192.)/2.,0.,3.99)
 		var i := int(at_x)
@@ -413,10 +419,11 @@ func rock_below() -> void:
 		var v := 1.-absf(dice.randf()-dice.randf())*(.35+.55*smoothstep(.55,1.,u))
 		leaf_mass((at.call(u,v) as Vector3)+Vector3.UP*.08,Vector3(.42,.16,.42),22,FERN if i%3 else WOODS,.35,.8)
 	# 집 앞의 우거진 떨기
-	for i in 80:
-		var s := dice.randf_range(16.8,21.)
-		var d := Line.net(s)-dice.randf_range(.55,2.5)
-		var p := Line.spot(s,d)+Vector3.UP*dice.randf_range(-.7,.8)
+	for i in 150:
+		# 집 모서리(s 15.3)부터는 벽과 철망 사이의 좁은 틈에만 난다.
+		var s := dice.randf_range(14.0,18.6)
+		var d := Line.net(s)-dice.randf_range(.45,lerpf(2.5,.75,smoothstep(14.6,15.6,s)))
+		var p := Line.spot(s,d)+Vector3.UP*dice.randf_range(-.9,lerpf(.25,.50,smoothstep(14.,15.4,s)))
 		leaf_mass(p,Vector3(.52,.46,.52),38,BROW_LIGHT if i%2 else BROW_WIDE,.6,1.2)
 
 # 물길 옆에 홀로 선 가는 나무. 큰 잎을 단 가지가 길 위로 늘어진다.
@@ -447,7 +454,7 @@ func lane_tree() -> void:
 		sprig(foot+Vector3(cos(a)*r,.045,sin(a)*r),Vector3(dice.randf_range(-.3,.3),1.,dice.randf_range(-.3,.3)),dice.randf()*TAU,dice.randf_range(.14,.30),BROW_LITTER[i%5] if i%3 else LAWN[i%5])
 	# 계단과 물길 구석에 쓸려 모인 낙엽
 	for i in 260:
-		var s := dice.randf_range(8.,23.)
+		var s := dice.randf_range(6.,21.6)
 		var near := dice.randf()
 		var d := Line.net(s)+.1+.55*near*near if i%3 else Line.rim(s)-.05-.4*near*near
 		sprig(Line.spot(s,d)+Vector3.UP*.022,Vector3(dice.randf_range(-.2,.2),1.,dice.randf_range(-.2,.2)),dice.randf()*TAU,dice.randf_range(.12,.26),BROW_LITTER[i%5])
@@ -460,7 +467,7 @@ func brow_wood() -> void:
 		return p
 	# 비탈 어깨를 덮은 덩굴과 떨기
 	for i in 210:
-		var s := -.5+25.5*fposmod(i*.618,1.)
+		var s := -.5+24.1*fposmod(i*.618,1.)
 		var framed := s>FRAME_FROM-1.2 and s<FRAME_TO+.6
 		var d := Line.foot(s)+(4.25 if framed else 1.0)+dice.randf_range(0.,2.2)
 		var p: Vector3 = ground.call(s,d)
@@ -471,20 +478,20 @@ func brow_wood() -> void:
 	for i in 90:
 		var s := -.6+7.8*fposmod(i*.618,1.)
 		var d := (2.3 if s<4. else 4.6)+4.2*fposmod((i+.5)/90.*5.,1.)
-		var p: Vector3 = ground.call(clampf(s,0.,24.),d)
+		var p: Vector3 = ground.call(clampf(s,0.,22.6),d)
 		leaf_mass(p+Vector3.UP*(.55+.75*(1.-smoothstep(1.5,4.5,s))),Vector3(.75,.55,.75),40,WOODS if i%3 else BROW_DARK,.7,1.5)
 	# 옹벽 너머로 늘어진 덩굴
 	for i in 34:
-		var s := dice.randf_range(FRAME_TO+1.,24.6)
-		var p := Line.spot(s,Line.foot(s)+.28)+Vector3.UP*(2.2-.35*smoothstep(20.,24.,s))
+		var s := dice.randf_range(FRAME_TO+1.,23.2)
+		var p := Line.spot(s,Line.foot(s)+.28)+Vector3.UP*(2.2-.35*smoothstep(18.7,22.6,s))
 		leaf_mass(p,Vector3(.40,.20,.34),24,BROW_DARK if i%2 else WOODS,.5,1.0)
 	for i in 74:
 		var s := -2.+28.*fposmod(i*.618+.3,1.)
 		var d := 5.2+5.6*fposmod((i+.5)/74.*3.,1.)
-		var p: Vector3 = ground.call(clampf(s,-.1,25.),d)
+		var p: Vector3 = ground.call(clampf(s,-.1,23.6),d)
 		var tall := dice.randf_range(2.6,5.4)
 		var crown := p+Vector3.UP*tall
-		var lean := -Line.right_of(clampf(s,0.,24.))*dice.randf_range(.2,1.1)
+		var lean := -Line.right_of(clampf(s,0.,22.6))*dice.randf_range(.2,1.1)
 		span(p-Vector3.UP*.3,crown+lean*.5,.14,.14,"2b2a22")
 		for k in 5:
 			var a := k*2.4+i
@@ -495,9 +502,9 @@ func brow_wood() -> void:
 	# 길 위로 솟은 숲. 줄기는 보이지 않고 잎 덩이가 층층이 쏟아져 하늘을 가린다.
 	for i in 46:
 		var s := -1.+26.*fposmod(i*.618+.15,1.)
-		var corner := s<9.6
+		var corner := s<7.2
 		var d := dice.randf_range(2.,4.2) if corner else dice.randf_range(6.4,8.6)
-		var p: Vector3 = ground.call(clampf(s,-.1,25.),d)
+		var p: Vector3 = ground.call(clampf(s,-.1,23.6),d)
 		var tall := dice.randf_range(6.,8.4) if corner else dice.randf_range(4.2,6.6)
 		for k in 9:
 			var up := (k+.6)/9.
