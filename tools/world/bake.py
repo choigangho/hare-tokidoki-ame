@@ -118,6 +118,7 @@ import west_lane
 import north_ridge
 import roof_lane
 import lookout_bend
+import lookout_fork
 import rooftops
 import window_view
 from thresholds import harbor_wall, slab, SLOPE, abutment, lower, landings, trim, lining, canopy
@@ -246,6 +247,8 @@ def carve(path, *, street=False, scatter=False):
         pos, normals, uv = [array(part['attributes'][name]).reshape(-1,dim)
                             for name,dim in [('POSITION',3),('NORMAL',3),('TEXCOORD_0',2)]]
         triangles = array(part['indices']).reshape(-1,3)
+        if path.name in ('SM_Terrain.glb','SM_Paths.glb','SM_Walls.glb') and not scatter:
+            pos,triangles = lookout_fork.grade(m['name'],pos,triangles)
         if path.name in ('SM_Houses.glb','SM_Paths.glb','SM_Walls.glb','SM_Terrain.glb'):
             triangles = lane_shore.trim(m['name'],pos,triangles)
         if path.name in ('SM_Terrain.glb','SM_Paths.glb','SM_Walls.glb') and not street:
@@ -956,6 +959,7 @@ def build_glb(dest, groups):
     upper_lane.trim(groups)
     east_street.trim(groups)
     big_crossing.trim(groups)
+    lookout_fork.trim(groups)
     for (i,j,kind), parts in sorted(groups.items()):
         if kind not in slots:
             slots[kind] = len(materials)
@@ -998,6 +1002,7 @@ def bake(tmp):
     files = {'Land':['Terrain','Walls','Buildings','Story'], 'Roads':['Paths'], 'Homes':['Houses']}
     OUT.mkdir(exist_ok=True)
     street_line.world(tmp/"world_v11.json")
+    lookout_fork.world(tmp/"world_v11.json")
     # 묘목 배치 순서는 굴착 전 지형을 기준으로 유지한다.
     plant(read(tmp/"SM_Terrain.glb",scatter=True), PLAN/"data", tmp/"trees.json")
     steps = []

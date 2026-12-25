@@ -39,7 +39,13 @@ func _ready() -> void:
 		walker.add_home(shape)
 	walker.load_map()
 	# 걷는 높이의 구역 규칙은 언덕이 있을 때만 켜진다. 언덕은 세우지 않고 규칙만 쓴다.
-	walker.hill = preload("res://world/districts/hillside/Hill.gd").new()
+	if place.get("hill",false):
+		# 전망길 구역은 난간과 참을 언덕(Hill.gd)이 세우므로 언덕까지 짓는다.
+		build_hills(village,-1,false)
+		walker.hill.name = "Hill"
+		sea()
+	else:
+		walker.hill = preload("res://world/districts/hillside/Hill.gd").new()
 	t = lap("걷는 높이",t)
 	for part: Array in place.parts:
 		raise(part)
@@ -50,10 +56,34 @@ func _ready() -> void:
 		add_child(sow)
 		sow.build(self)
 	limit_distant_details()
+	trim()
 	t = Time.get_ticks_msec()
 	preview = true
 	toggle_look()
 	lap("재질과 빛",t)
+
+## 비탈에서는 바다가 보인다. Districts.gd 가 온 마을에서만 까는 물을 배 없이 깐다.
+func sea() -> void:
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(7400,7400)
+	var channel := ShaderMaterial.new()
+	channel.shader = preload("res://shaders/Channel.gdshader")
+	channel.set_shader_parameter("shore",village.gray_map("channel.bin","CH12",456))
+	channel.set_shader_parameter("relief",village.gray_map("relief.bin","RF12",456))
+	channel.set_shader_parameter("ways",HareSwell.table())
+	plane.material = channel
+	var water := MeshInstance3D.new()
+	water.name = "Sea"
+	water.mesh = plane
+	water.layers = HareCover.SEA
+	water.position = Vector3(175,.25,400)
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(water)
+
+## 언덕은 마을 끝까지 짓는다. 둘레 밖의 작은 모양은 비워 메모리를 아낀다.
+func trim() -> void:
+	if place.get("hill",false):
+		print("[area] 비운 모양 ",preload("res://tests/Shots.gd").thin(self,[place.at] as Array[Vector2],float(place.near),.5))
 
 func lap(what: String,from: int) -> int:
 	took[what] = Time.get_ticks_msec()-from
@@ -91,7 +121,7 @@ func raise(part: Array) -> void:
 		given = [world.roads,walker,village.surfaces.get("Asphalt031")]
 	else:
 		for c: String in part[3]:
-			given.append({"w":world,"v":village,"h":walker.height_at,"b":own,"k":walker}[c])
+			given.append({"w":world,"v":village,"h":walker.height_at,"b":own,"k":walker,"l":walker.hill,"s":walker.hill.school_flight,"c":walker.hill.school_curb}[c])
 	node.callv(part[2],given)
 	if part[4]=="posts()":
 		node.set_meta("feet",node.posts(walker.height_at))
@@ -154,6 +184,7 @@ func again(names: Array) -> void:
 		if part[0] in names or names.is_empty():
 			raise(part)
 	limit_distant_details()
+	trim()
 	toggle_look()
 	lap("다시 짓기",t)
 	ram("지은 뒤")
@@ -164,6 +195,6 @@ func ram(when: String) -> void:
 		Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)/1048576,Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED)/1048576])
 
 func _exit_tree() -> void:
-	if walker.hill:
+	if walker.hill and not walker.hill.is_inside_tree():
 		walker.hill.free()
 		walker.hill = null

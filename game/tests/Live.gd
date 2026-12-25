@@ -63,7 +63,7 @@ func open_sky() -> Vector2:
 	for i in 256:
 		town.weather.cloud = Vector2(i%16,i/16)/16.
 		var shade := 0.
-		for at: Vector3 in [Vector3(250,5,-66),Vector3(268,5,-74),Vector3(284,5,-80),Vector3(300,5,-86),Vector3(330,5,-98)]:
+		for at: Vector3 in ([Vector3(place_at().x-8,42,place_at().y),Vector3(place_at().x,42,place_at().y),Vector3(place_at().x+10,34,place_at().y+12)] if town.place.get("hill",false) else [Vector3(250,5,-66),Vector3(268,5,-74),Vector3(284,5,-80),Vector3(300,5,-86),Vector3(330,5,-98)]):
 			shade += town.sky.passing(at)
 		if shade<least-.001:
 			least = shade
@@ -71,11 +71,14 @@ func open_sky() -> Vector2:
 	town.weather.cloud = best
 	return best
 
+func place_at() -> Vector2:
+	return town.place.at
+
 func stance(v: Array) -> Transform3D:
 	var flat := Vector2(float(v[0]),float(v[1]))
 	var ground: float = town.walker.height_at(flat)
 	return Transform3D(Basis.from_euler(Vector3(deg_to_rad(float(v[4])),-deg_to_rad(float(v[3])),0)),
-		Vector3(flat.x,(ground if is_finite(ground) else 3.3)+float(v[2]),flat.y))
+		Vector3(flat.x,float(str(v[2]).substr(1)) if str(v[2]).begins_with("=") else (ground if is_finite(ground) else 3.3)+float(v[2]),flat.y))
 
 func stand(v: Array) -> void:
 	town.camera.fov = float(v[5])
