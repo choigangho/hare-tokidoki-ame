@@ -46,7 +46,7 @@ func posts(height: Callable) -> PackedVector3Array:
 	var tubes := {}
 	for spot: Array in [[Vector2(269.93,-77.60),1.],[Vector2(280.75,-82.04),1.],[Vector2(291.63,-86.87),1.],[Vector2(273.44,-72.06),-1.],[MOUTH_POST,-1.]]:
 		var flat: Vector2 = spot[0]
-		var y := level(flat,height,{})
+		var y := level(flat,height,known)
 		if not is_finite(y):
 			push_error("[town] 상점가 기둥 자리의 바닥 높이 없음 "+str(flat))
 			continue
@@ -64,7 +64,7 @@ func posts(height: Callable) -> PackedVector3Array:
 func post_soil(feet: PackedVector3Array,height: Callable) -> void:
 	var soil := HareMarks.new(290)
 	soil.name = "PostSoil"
-	soil.ground = func(flat: Vector2) -> float: return crown(flat,height,{})+.015
+	soil.ground = func(flat: Vector2) -> float: return crown(flat,height,known)+.015
 	add_child(soil)
 	for foot in feet:
 		var base := PackedVector2Array()
@@ -163,7 +163,7 @@ func paving(village: Node3D,height: Callable) -> void:
 	var levels := {}
 	var node := MeshInstance3D.new()
 	node.name = "Paving"
-	node.mesh = HareSlabs.build(outline,crown.bind(height,levels))
+	node.mesh = HareSlabs.build(outline,crown.bind(height,levels),height,[preload("res://world/districts/east/HighStreet.gd")])
 	node.material_override = slab_material(village)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
@@ -186,6 +186,30 @@ func slab_material(village: Node3D) -> ShaderMaterial:
 	return mat
 
 # 칸 사이에서 땅이 볼록하면 포장을 뚫고 검게 비친다. 둘레의 높은 쪽에 맞추되 턱은 넘지 않는다.
+# 이 구역을 짓는 동안 한 번 물은 땅 높이. 자국마다 같은 자리를 되풀이해 묻는다.
+var known := {}
+var known_as := ""
+
+## 벽 속까지 땅 높이를 찾는 일이 오래 걸려, 지난번에 물은 답을 파일에서 꺼낸다. 다 지은 뒤 remember() 를 부른다.
+## 땅이 그대로인지는 보행 지도와 걷는 코드, 그리고 상점가 땅을 50cm 마다 견줘 정한다.
+func recall(height: Callable) -> void:
+	var level := PackedFloat32Array()
+	for x in range(490,740):
+		for z in range(-250,-100):
+			var p := Vector2(x,z)*.5
+			if absf(HareSlabs.along(p).y)<9.:
+				level.append(height.call(p))
+	known_as = HareVault.ticket([get_script(),HareSlabs,HareWalk,HareMarks],[level,FileAccess.get_md5("res://generated/walk.bin")])
+	var kept: Variant = HareVault.fetch(known_as) if known_as else null
+	if kept!=null:
+		known = kept
+		known_as = ""
+
+func remember() -> void:
+	if known_as:
+		HareVault.keep(known_as,known)
+		known_as = ""
+
 func crown(p: Vector2,height: Callable,cache: Dictionary) -> float:
 	var base := level(p,height,cache)
 	var most := base

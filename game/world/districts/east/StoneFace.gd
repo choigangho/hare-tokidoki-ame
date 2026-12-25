@@ -70,40 +70,43 @@ static func wall(parent: Node3D,village: Node3D,feet: Array,tops: Array,side: fl
 		elif t>.5 and i<run.size()-1:
 			out = out.lerp(normal_at(feet,i+1,side),t-.5).normalized()
 		return Vector3(at.x,p.y,at.z)+out*push
-	var stones := SurfaceTool.new()
-	stones.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# 깬 돌의 각이 살도록 면마다 법선을 따로 둔다.
-	# 낡은 막돌은 닳아 둥글다.
-	stones.set_smooth_group(0 if aged>0. else -1)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_value
-	var low_y := INF
-	var high_y := -INF
-	for p: Vector2 in region:
-		low_y = minf(low_y,p.y)
-		high_y = maxf(high_y,p.y)
-	if aged>0.:
-		var parts := []
-		if form.has("laid"):
-			laid(stones,region,Vector2(low_y,high_y),run[-1],spot,side,size,tones,rng,seed_value,dome,form.laid,parts)
+	var lay_stones := func() -> ArrayMesh:
+		var stones := SurfaceTool.new()
+		stones.begin(Mesh.PRIMITIVE_TRIANGLES)
+		# 깬 돌의 각이 살도록 면마다 법선을 따로 둔다.
+		# 낡은 막돌은 닳아 둥글다.
+		stones.set_smooth_group(0 if aged>0. else -1)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed_value
+		var low_y := INF
+		var high_y := -INF
+		for p: Vector2 in region:
+			low_y = minf(low_y,p.y)
+			high_y = maxf(high_y,p.y)
+		if aged>0.:
+			var parts := []
+			if form.has("laid"):
+				laid(stones,region,Vector2(low_y,high_y),run[-1],spot,side,size,tones,rng,seed_value,dome,form.laid,parts)
+			else:
+				parts = cobbles(region,size,rng)
+			for part: PackedVector2Array in parts:
+				var mine := tones
+				if form.has("fade"):
+					# 시작 쪽은 form.from의 빛깔, fade(m)를 지나면 tones의 빛깔이다. 사이에서는 섞인다.
+					if rng.randf()>smoothstep(form.fade*.4,form.fade,part[0].x):
+						mine = form.from
+				old_stone(stones,part,spot,side,size,mine,rng,feet,tops,run,not form.has("plain"),form.get("swell",1.),
+					# crag: [세기, 끝나는 자리(m)]. 떼어 낸 채로 쌓은 거친 앞면이 거기까지 옅어진다.
+					form.crag[0]*(1.-smoothstep(form.crag[1]-3.,form.crag[1],part[0].x)) if form.has("crag") else 0.)
 		else:
-			parts = cobbles(region,size,rng)
-		for part: PackedVector2Array in parts:
-			var mine := tones
-			if form.has("fade"):
-				# 시작 쪽은 form.from의 빛깔, fade(m)를 지나면 tones의 빛깔이다. 사이에서는 섞인다.
-				if rng.randf()>smoothstep(form.fade*.4,form.fade,part[0].x):
-					mine = form.from
-			old_stone(stones,part,spot,side,size,mine,rng,feet,tops,run,not form.has("plain"),form.get("swell",1.),
-				# crag: [세기, 끝나는 자리(m)]. 떼어 낸 채로 쌓은 거친 앞면이 거기까지 옅어진다.
-				form.crag[0]*(1.-smoothstep(form.crag[1]-3.,form.crag[1],part[0].x)) if form.has("crag") else 0.)
-	else:
-		laid(stones,region,Vector2(low_y,high_y),run[-1],spot,side,size,tones,rng,seed_value,dome)
-	stones.generate_normals()
-	stones.generate_tangents()
+			laid(stones,region,Vector2(low_y,high_y),run[-1],spot,side,size,tones,rng,seed_value,dome)
+		stones.generate_normals()
+		stones.generate_tangents()
+		return stones.commit()
 	var node := MeshInstance3D.new()
 	node.name = label
-	node.mesh = stones.commit()
+	# 똑같은 벽을 저장해 둔 것이 있으면 쌓지 않고 그것을 쓴다.
+	node.mesh = HareVault.mesh([load("res://world/districts/east/StoneFace.gd")],[feet,tops,side,size,tones,seed_value,dome,aged,form],lay_stones)
 	node.material_override = old_skin(village,aged) if aged>0. else skin(village,"Rock020",3.35,.8,2.6)
 	node.visibility_range_end = 160.
 	# 돌 하나하나 대신 뒤판이 그림자를 드리운다. 돌이 많아 그림자까지 그리면 학교 옆길이 느려진다.

@@ -198,7 +198,7 @@ func shutter(x: float,w: float,low: float,high: float,tint: String,z := .075) ->
 	solid("steel",x+w*.5,high+.012,z+.128,w+.01,.022,.012,"6e6d65",.003)
 
 func close(label: String) -> void:
-	if tools.is_empty() and panes_glass.is_empty():
+	if first.is_empty() and panes_glass.is_empty():
 		super.close(label)
 	else:
 		done(label)

@@ -93,6 +93,10 @@ def listed():
     yield project/'assets/light/arcade.bin'
     # 마을 길 둘레에서 튕긴 빛(TownLight.gd)
     yield from sorted((project/'generated/light').glob('*.bin'))
+    # 켜면서 지어 둔 모형. 없으면 처음 켤 때 짓는다.
+    listed = project/'generated/meshes/used.txt'
+    if listed.is_file():
+        yield from (path for name in listed.read_text(encoding='utf-8').split() if (path := project/'generated/meshes'/name).is_file())
     # 공통 마감(Finish.gd)의 요철
     yield project/'assets/sky/air.png'
     yield project/'assets/textures/gen/finish_detail.png'

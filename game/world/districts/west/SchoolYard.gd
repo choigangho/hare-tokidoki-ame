@@ -19,6 +19,8 @@ var beds := PackedVector2Array()
 ## 밑이 앞으로 나오는 거리가 자리마다 다른 담. 굽이를 돌며 비탈진 면이 선다.
 class LeaningWall extends CarvedWall:
 	var leans: Array[float] = []
+	func code_of() -> Array:
+		return [CarvedWall,load("res://world/districts/west/SchoolYard.gd")]
 	func spot(q: Vector2,lift: float) -> Vector3:
 		var i := part(q.x)
 		var f := clampf((q.x-ends[i])/(ends[i+1]-ends[i]),0.,1.)
