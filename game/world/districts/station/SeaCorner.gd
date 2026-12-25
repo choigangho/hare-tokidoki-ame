@@ -76,22 +76,24 @@ func front_wall() -> void:
 ## 상점가에서 이어지는 분홍 처마
 func cover() -> void:
 	const OUT := 2.58
-	block(-1.35,7.42,6.10,6.22,-.05,OUT,"b9aea6")
+	block(-1.35,7.42,6.10,6.22,-.05,OUT,"rib_5a4a42")
 	block(-1.40,7.45,6.42,7.32,OUT-.02,OUT+.12,"rib_d9cdd1")
 	for y: float in [6.40,7.36]:
 		block(-1.42,7.48,y-.035,y+.035,OUT-.05,OUT+.16,"b7aa9f")
 	block(7.33,7.47,6.42,7.32,-.65,OUT+.10,"rib_d9cdd1")
-	block(-1.40,7.44,6.22,6.42,OUT-.20,OUT+.04,"8d8078")
+	block(-1.40,7.44,6.22,6.42,OUT-.20,OUT+.04,"5a5049")
 	for i in 5:
 		var x := -.9+2.05*i
-		block(x-.05,x+.05,5.96,6.10,.0,OUT,"8d8078")
+		block(x-.05,x+.05,5.96,6.10,.0,OUT,"5a5049")
 	# 과자점 줄의 처마(ShoreRow)와 이어 샛길 위도 덮는다.
 	var near := home*Vector3(-1.38,6.90,OUT+.05)
 	var far := Vector3(168.75,7.0,-2.91)
-	span(near,far,.13,.97,"rib_d9cdd1")
+	# 골이 세로로 서도록 x 가 처마를 따라가게 놓는다.
+	var along := (far-near).normalized()
+	piece((near+far)*.5,Vector3(near.distance_to(far),.97,.13),"rib_d9cdd1",Basis(along,Vector3.UP,along.cross(Vector3.UP)).orthonormalized())
 	for y: float in [-.47,.47]:
 		span(near+Vector3.UP*y,far+Vector3.UP*y,.20,.07,"b7aa9f")
-	block(-3.55,-1.35,6.12,6.23,-.05,OUT,"b9aea6")
+	block(-3.55,-1.35,6.12,6.23,-.05,OUT,"rib_5a4a42")
 	for x: float in [.6,3.6,6.0]:
 		block(x-.62,x+.62,6.00,6.07,1.35,1.52,"f0ece0")
 

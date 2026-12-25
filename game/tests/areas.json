@@ -82,5 +82,17 @@
 	["StationRowB2315", "res://world/districts/station/StationRow.gd", "build", "boe", "", "B2315"],
 	["StationRowB2403", "res://world/districts/station/StationRow.gd", "build", "boe", "", "B2403"],
 	["Underpass", "res://world/roads/Underpass.gd", "build", "n", ""],
-	["WestAvenue", "res://world/roads/WestAvenue.gd", "build", "roads", ""]]}
+	["WestAvenue", "res://world/roads/WestAvenue.gd", "build", "roads", ""]]},
+"W06": {"at": [165, -14], "reach": 75, "eye": 1.6, "hill": true, "near": 65, "parts": [
+	["TrackGarden", "res://world/districts/shopping/TrackGarden.gd", "build", "bon", "", "B2432"],
+	["TrackShops", "res://world/districts/shopping/TrackShops.gd", "dress", "bone", "", "B2430"],
+	["StationGarden", "res://world/districts/station/StationGarden.gd", "build", "omqn", ""],
+	["StationEdge", "res://world/districts/station/StationEdge.gd", "build", "o", "POSTS"],
+	["CornerBank", "res://world/districts/station/CornerBank.gd", "build", "n", ""],
+	["SeaCorner", "res://world/districts/station/SeaCorner.gd", "build", "n", ""],
+	["StationStop", "res://world/districts/station/StationStop.gd", "build", "o", ""],
+	["ShoreRow", "res://world/districts/harbor/ShoreRow.gd", "build", "on", ""],
+	["Avenue", "res://world/roads/Avenue.gd", "build", "roads", ""],
+	["WestRoad", "res://world/districts/east/WestRoad.gd", "build", "wvh", "feet"],
+	["StationRoad", "res://world/districts/east/StationRoad.gd", "build_road", "vh", ""]]}
 }
