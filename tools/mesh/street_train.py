@@ -141,7 +141,7 @@ def grain(w=512, h=512):
     """스테인리스의 가로 결과 판의 옅은 울렁임. 요철 그림이다."""
     rng = np.random.default_rng(41); y = rng.random((h, 1)) + .5 * np.asarray(Image.fromarray((rng.random((h, 24)) * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC), float) / 255
     n = np.asarray(Image.fromarray((rng.random((5, 40)) * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC), float) / 255
-    dx, dy = np.gradient(n, axis=1) * 5, (y - y.mean()) * .055 + np.gradient(n, axis=0) * 5; q = np.stack([-dx, dy, np.ones((h, w))], 2); q /= np.linalg.norm(q, axis=2, keepdims=True)
+    dx, dy = np.gradient(n, axis=1) * 1.3, (y - y.mean()) * .055 + np.gradient(n, axis=0) * 1.3; q = np.stack([-dx, dy, np.ones((h, w))], 2); q /= np.linalg.norm(q, axis=2, keepdims=True)
     return Image.fromarray(((q * .5 + .5) * 255).astype(np.uint8))
 
 
