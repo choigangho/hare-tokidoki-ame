@@ -1,0 +1,125 @@
+extends "res://world/Town.gd"
+## 마을에서 한 구역만 세운다. Live.gd 가 게임을 켜 둔 채 구역을 올리고 내릴 때 쓴다.
+## 세우는 함수는 본편(Town.gd)의 것을 그대로 부르므로, 여기서 고친 모습이 본편과 같다.
+## 자리(x, z)와 둘레(m), 그 둘레에 드는 조각. 조각은 Town.gd 와 같은 차례로 적는다.
+## [이름, 파일, 세우는 함수, 넘길 값, 기둥 자리를 돌려주는 함수나 변수, 집 번호, 함께 다시 읽을 코드]
+## 목록은 tests/areas.json 에 있다. 켜 둔 채 고쳐도 again 이 다시 읽는다.
+static func listed(name: String) -> Dictionary:
+	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/areas.json"))
+	var one: Dictionary = all[name]
+	one.at = Vector2(one.at[0],one.at[1])
+	return one
+
+var key := "N297"
+var place: Dictionary
+var village: Districts
+# 조각마다 세우는 데 든 시간(ms)
+var took := {}
+
+func _ready() -> void:
+	place = listed(key)
+	var t := Time.get_ticks_msec()
+	build_alley(true,true)
+	read_world()
+	t = lap("지도",t)
+	village = Districts.new()
+	village.name = "Districts"
+	village.local_folder = ProjectSettings.globalize_path("res://generated/areas/"+key)
+	village.local_at = place.at
+	village.local_reach = place.reach
+	if not village.build():
+		push_error("[area] 잘라 둔 묶음이 없음. tools/world/cut_area.py 를 먼저 돌린다")
+		return
+	add_child(village)
+	t = lap("땅과 집",t)
+	for house: Dictionary in world.houses:
+		var shape := PackedVector2Array()
+		for p: Array in house.poly:
+			shape.append(Vector2(p[0],p[1]))
+		walker.add_home(shape)
+	walker.load_map()
+	# 걷는 높이의 구역 규칙은 언덕이 있을 때만 켜진다. 언덕은 세우지 않고 규칙만 쓴다.
+	walker.hill = preload("res://world/districts/hillside/Hill.gd").new()
+	t = lap("걷는 높이",t)
+	for part: Array in place.parts:
+		raise(part)
+	limit_distant_details()
+	t = Time.get_ticks_msec()
+	preview = true
+	toggle_look()
+	lap("재질과 빛",t)
+
+func lap(what: String,from: int) -> int:
+	took[what] = Time.get_ticks_msec()-from
+	return Time.get_ticks_msec()
+
+func raise(part: Array) -> void:
+	var t := Time.get_ticks_msec()
+	if part[3]=="kiriya":
+		var box := Node3D.new()
+		box.name = part[0]
+		add_child(box)
+		for house: Dictionary in world.houses:
+			if house.id in ["B2491","B2492"]:
+				for side: int in ([2,1,0] if house.id=="B2491" else [3,4]):
+					var shop: Node3D = load(part[1]).new()
+					box.add_child(shop)
+					shop.stone = village.surfaces.get("Concrete034")
+					shop.build(house,side)
+		lap(part[0],t)
+		return
+	var node: Node3D = load(part[1]).new()
+	node.name = part[0]
+	add_child(node)
+	var given := []
+	var own := {}
+	if part.size()>5:
+		for house: Dictionary in world.houses:
+			if house.id==part[5]:
+				own = house
+		if "timber" in node and not node.timber:
+			node.timber = village.surface_texture("Wood098")
+		if "concrete" in node and not node.concrete:
+			node.concrete = village.surfaces.get("Concrete034")
+	if part[3]=="roads":
+		given = [world.roads,walker,village.surfaces.get("Asphalt031")]
+	else:
+		for c: String in part[3]:
+			given.append({"w":world,"v":village,"h":walker.height_at,"b":own,"k":walker}[c])
+	node.callv(part[2],given)
+	if part[4]=="posts()":
+		node.set_meta("feet",node.posts(walker.height_at))
+	elif part[4]!="":
+		node.set_meta("feet",node.get(part[4]))
+	lap(part[0],t)
+
+## 고친 조각만 내리고 다시 세운다. 재질과 빛은 그 뒤에 한 번에 다시 입힌다.
+func again(names: Array) -> void:
+	var t := Time.get_ticks_msec()
+	var fresh: GDScript = load("res://tests/Fresh.gd")
+	fresh.source_code = FileAccess.get_file_as_string("res://tests/Fresh.gd")
+	fresh.reload(true)
+	if not fresh.read():
+		return
+	place = listed(key)
+	toggle_look()
+	HareFinish.polished.clear()
+	HareFinish.windows.clear()
+	HareLook.rooms.clear()
+	for part: Array in place.parts:
+		if part[0] in names or names.is_empty():
+			var old := get_node_or_null(NodePath(part[0]))
+			if old:
+				remove_child(old)
+				old.free()
+	for part: Array in place.parts:
+		if part[0] in names or names.is_empty():
+			raise(part)
+	limit_distant_details()
+	toggle_look()
+	lap("다시 짓기",t)
+
+func _exit_tree() -> void:
+	if walker.hill:
+		walker.hill.free()
+		walker.hill = null

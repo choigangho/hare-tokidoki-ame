@@ -230,26 +230,29 @@ func road_window(x: float,y: float,w: float,h: float) -> void:
 
 # 본통 쪽 앞면. N297 H000 사진의 칸 나눔을 따른다. 판 겉면은 벽에서 9 cm.
 func tin_front(house: Dictionary,top: float,z: float) -> void:
-	const PAINT := "5b584c"
-	const TRIM := "4a4840"
+	const PAINT := "6f6d5e"
+	const TRIM := "5f5d52"
 	const DARK := "43342a"
 	const F := .09
-	const PITCH := .072
+	const PITCH := .106
 	const DEEP := .74
 	var w := face(house,0,z)
 	begin(2491)
 	# 턱과 창 밑에서 흘러내린 때
-	ledge(0.,.62,2.78,1.1,.55)
-	ledge(3.42,w,2.66,.9,.5)
-	ledge(1.2,3.1,4.14,1.2,.62)
-	ledge(0.,1.25,4.08,1.0,.6)
+	ledge(0.,.62,2.78,1.1,.35)
+	ledge(3.42,w,2.66,.9,.3)
+	ledge(1.2,3.1,4.14,.7,.28)
+	ledge(0.,1.25,4.08,.8,.35)
 	ledge(.5,3.7,top,2.4,.5)
 	shade(0.,1.26,4.10,.45,.35)
 	shade(.55,3.45,2.52,.30,.55)
 	var bay := [1.16,3.06,4.20,5.72]
-	ribbed([0.,w,2.98,top],F,PAINT,[bay],PITCH,.010)
-	ribbed([0.,.55,-.16,2.98],F,PAINT,[],PITCH,.010)
-	ribbed([3.49,w,-.16,2.98],F,PAINT,[],PITCH,.010)
+	pressed([0.,w,2.98,6.4],F,PAINT,[bay],PITCH)
+	ribbed([0.,w,6.4,top],F,PAINT,[],PITCH,.010)
+	pressed([0.,.55,-.16,2.98],F,PAINT,[],PITCH)
+	pressed([3.49,w,-.16,2.98],F,PAINT,[],PITCH)
+	# 살 사이로 뒤가 비치지 않게 셔터 뒤를 막는다.
+	solid("plain",2.77,1.25,F-.075,1.34,2.62,.03,"1d1915",.002)
 	# 모서리 덮개와 판이 겹치는 턱
 	for x: float in [.012,w-.012]:
 		solid("tin",x,(top-.16)*.5,F-.014,.030,top+.16,.050,TRIM,.004)
@@ -258,9 +261,9 @@ func tin_front(house: Dictionary,top: float,z: float) -> void:
 	solid("tin",2.10,2.985,F+.022,2.98,.034,.075,TRIM,.004)
 	solid("tin",3.72,2.70,F+.012,.54,.030,.045,TRIM,.004)
 	# 간판 띠. 앞으로 조금 나오고 글자는 두께가 있다.
-	solid("tin",2.05,2.735,F+.018,3.02,.44,.085,"494844",.005)
+	solid("tin",2.05,2.735,F+.018,3.02,.44,.085,"63604f",.005)
 	solid("tin",2.05,2.522,F+.030,3.02,.020,.075,TRIM,.003)
-	cut_letters("しおみ荷物預り",2.02,2.735,F+.072,.265,.034,"d9d5c8",.05,.011)
+	cut_letters("しおみ荷物預り",2.02,2.735,F+.072,.265,.034,"cfcabb",.05,.011)
 	for i in 8:
 		stud(Vector3(.62+i*.408,2.93,F+.062),.007,Color(TRIM))
 	# 표 파는 기계가 놓이는 칸. 천장과 옆벽이 있고 뒤는 어두운 널이다.
@@ -280,14 +283,14 @@ func tin_front(house: Dictionary,top: float,z: float) -> void:
 	solid("plain",1.30,-.06,.06,1.49,.24,.12,"6a5f55",.006)
 	# 철기둥과 우그러진 셔터
 	for x: float in [2.075,3.455]:
-		solid("steel",x,1.18,F-.010,.075,2.70,.085,"5c6064",.006)
+		solid("steel",x,1.18,F-.010,.075,2.70,.085,"6c7177",.006)
 		solid("steel",x,.02,F-.006,.11,.10,.10,"4b4d4f",.005)
 	ledges.append([2.12,3.42,2.52,.75,.12])
-	roller(2.135,1.265,-.02,2.52,F-.018,"6d6555","5a5e63",.012,.074,.52,.013)
+	roller(2.135,1.265,-.02,2.52,F-.018,"8f8672","6a6f74",.012,.074,.52,.013)
 	ledges.pop_back()
 	solid("tin",2.77,-.06,F-.02,1.32,.08,.09,"6b3d30",.006)
 	# 바람막이 배관: 왼쪽 위에서 내려와 꺾여 모서리로 나간다.
-	pipe([Vector3(.42,3.82,F+.03),Vector3(.42,2.66,F+.03),Vector3(.30,2.60,F+.03),Vector3(-.10,2.60,F+.03)],.013,"6f6d66")
+	pipe([Vector3(.42,3.82,F+.03),Vector3(.42,2.66,F+.03),Vector3(.30,2.60,F+.03),Vector3(-.10,2.60,F+.03)],.009,"6a675c")
 	pipe([Vector3(-.05,2.86,F+.045),Vector3(.60,2.86,F+.045)],.010,"3f3e3a")
 	for y: float in [3.05,3.62]:
 		clip(.42,y,F+.02,.013,"8b887f")
@@ -302,16 +305,7 @@ func tin_front(house: Dictionary,top: float,z: float) -> void:
 	pipe([Vector3(w-.10,2.62,F+.03),Vector3(w-.10,2.30,F+.03),Vector3(w-.03,2.24,F+.03)],.009,"33322e")
 	# 2층: 나무 창틀에 누런 무늬유리
 	reveal("wood",bay,F,.020,"2f2720")
-	patch("amber",Vector3(bay[0],bay[2],.022),Vector3(1.90,0,0),Vector3(0,1.52,0),Color("5e4a24"),.35)
-	shade(1.1,3.1,5.730,.55,.45)
-	solid("wood",2.11,5.760,F+.018,2.06,.075,.085,"2b241e",.005)
-	solid("wood",2.11,4.165,F+.028,2.06,.055,.11,"2b241e",.005)
-	for side: float in [1.135,3.085]:
-		solid("wood",side,4.960,F+.014,.060,1.56,.075,"2b241e",.005)
-	for i in 5:
-		solid("wood",1.18+i*.465,4.960,.045,.058 if i==2 else .030,1.54,.036,"26201b",.003)
-	for y: float in [4.230,4.730,5.260,5.700]:
-		solid("wood",2.11,y,.043,1.90,.026 if y>4.4 and y<5.6 else .06,.030,"26201b",.003)
+	matt_window(bay,F)
 	# 밑이 좁아지는 나무 창살 돌출창
 	lattice(.02,1.12,4.110,5.730,F,.46)
 	# 위층 창
@@ -326,19 +320,93 @@ func tin_front(house: Dictionary,top: float,z: float) -> void:
 		marks.put(m[0],wall*Vector3(m[1],m[2],F),wall.basis.z,Vector2(m[3],m[4]),m[5],0.,Color(m[6]))
 	trodden([[1.0,F+.45,1.1,.7,.45],[2.35,F+.35,.9,.55,.4],[3.1,F+.8,1.3,.8,.3]])
 
+# 눌러 접은 좁은 골이 약 10 cm마다 선 함석판. 판 가운데가 손으로 눌린 듯 조금씩 울고, 골도 따라 휜다.
+func pressed(area: Array,z: float,tint: String,holes := [],pitch := .106) -> void:
+	var paint := Color(tint)
+	var bend := func(x: float,y: float) -> float:
+		var soft := exp(-pow((x-2.35)/.62,2.)-pow((y-3.55)/.50,2.))
+		return .026*soft*sin(y*7.3+x*3.1)+.0022*sin(y*2.7+x*5.)
+	var bulge := func(x: float,y: float) -> float:
+		var soft := exp(-pow((x-2.35)/.75,2.)-pow((y-3.55)/.55,2.))
+		return .0035*sin(x*3.3+y*1.9)*sin(y*2.6-x*.8)+.007*soft*sin(y*6.1+x*4.)
+	# [골에서 잰 거리, 깊이]: 골 바닥, 비탈, 살짝 솟은 턱, 넓은 판
+	var line := [[0.,-.011],[.007,-.011],[.012,.0025],[.018,0.],[pitch*.55,.0015],[pitch-.004,0.],[pitch,-.011]]
+	for c: Array in open_columns(area,holes):
+		patch("plain",Vector3(c[0],c[2],z-.024),Vector3(c[1]-c[0],0,0),Vector3(0,c[3]-c[2],0),paint.darkened(.72),.8)
+		var ys := [c[2]]
+		while ys[-1]<c[3]-.001:
+			ys.append(minf(c[3],ys[-1]+.14))
+		for k in range(floori(c[0]/pitch)-1,ceili(c[1]/pitch)+1):
+			var tone := 1.+.07*(fposmod(sin(floorf(k/6.)*12.9898)*43758.5453,1.)-.5)+.05*(fposmod(sin(k*7.31)*9173.,1.)-.5)
+			var shown := Color(paint.r*tone,paint.g*tone,paint.b*tone)
+			for m in line.size()-1:
+				var hue := shown.darkened(.62) if m==0 else (shown.darkened(.40) if m==5 else (shown.lightened(.10) if m==2 else shown))
+				for j in ys.size()-1:
+					var p := []
+					var n := []
+					for at: Array in [[m,j],[m+1,j],[m+1,j+1],[m,j+1]]:
+						var y: float = ys[at[1]]
+						var x: float = k*pitch+float(line[at[0]][0])
+						x += bend.call(x,y)
+						x = clampf(x,c[0],c[1])
+						p.append(Vector3(x,y,z+float(line[at[0]][1])+bulge.call(x,y)))
+						var side: float = (bulge.call(x+.02,y)-bulge.call(x-.02,y))/.04
+						var up: float = (bulge.call(x,y+.02)-bulge.call(x,y-.02))/.04
+						var fold := (float(line[m+1][1])-float(line[m][1]))/maxf(.001,float(line[m+1][0])-float(line[m][0]))
+						n.append(Vector3(-side-fold,-up,1.).normalized())
+					if p[1].x-p[0].x<.0004 and p[2].x-p[3].x<.0004:
+						continue
+					quad("tin",p,n,[Vector2(p[0].x,p[0].y),Vector2(p[1].x,p[1].y),Vector2(p[2].x,p[2].y),Vector2(p[3].x,p[3].y)],hue)
+			if k%3==0:
+				for y: float in [.42,1.30,2.20,3.12,3.92,4.80,5.68]:
+					var x := (k+.5)*pitch
+					var held: bool = y>c[2]+.03 and y<c[3]-.03 and x>c[0]+.02 and x<c[1]-.02
+					if held:
+						stud(Vector3(x,y,z+bulge.call(x,y)),.0055,paint.darkened(.35))
+
+# 미닫이 네 짝. 뒤에서 누런 천이 비치는 뿌연 유리라 무늬 없이 위쪽만 부옇게 밝다.
+func matt_window(bay: Array,f: float) -> void:
+	const TIMBER := "3a2a1f"
+	var w: float = bay[1]-bay[0]
+	var h: float = bay[3]-bay[2]
+	var mid: float = bay[0]+w*.5
+	for i in 4:
+		var x: float = bay[0]+w*i*.25
+		var z := .026 if i in [0,3] else .012
+		for j in 12:
+			var t := (j+.5)/12.
+			var tone := Color("4a3c22").lerp(Color("86693a"),smoothstep(.30,1.,t)*(.30+.23*i))
+			patch("plain",Vector3(x,bay[2]+h*j/12.,z),Vector3(w*.25,0,0),Vector3(0,h/12.,0),tone,.24)
+	# 짝마다 테두리와 가는 살. 가운데 두 짝은 한 겹 뒤에 있다.
+	for i in 2:
+		var x0: float = bay[0]+w*.5*i
+		for x: float in [x0+.022,x0+w*.5-.022]:
+			solid("wood",x,bay[2]+h*.5,.052,.044,h,.034,TIMBER,.004)
+		solid("wood",x0+w*.25,bay[2]+h*.5,.046,.022,h,.022,TIMBER,.003)
+		for y: float in [bay[2]+.030,bay[3]-.030]:
+			solid("wood",x0+w*.25,y,.052,w*.5,.055,.034,TIMBER,.004)
+		solid("wood",x0+w*.25,bay[2]+h*.36,.044,w*.5,.018,.020,TIMBER,.003)
+		solid("wood",x0+w*.25,bay[2]+h*.70,.044,w*.5,.018,.020,TIMBER,.003)
+	solid("wood",mid,bay[2]+h*.5,.064,.060,h,.030,"3a271b",.004)
+	# 함석을 접어 두른 겉틀과 물끊기
+	for x: float in [bay[0]-.022,bay[1]+.022]:
+		solid("tin",x,bay[2]+h*.5,f+.006,.050,h+.10,.050,"615e52",.004)
+	solid("tin",mid,bay[3]+.030,f+.020,w+.16,.050,.075,"615e52",.004)
+	solid("tin",mid,bay[2]-.018,f+.022,w+.14,.026,.085,"6d6a5c",.004)
+
 # 앞과 양옆에 세로 살을 촘촘히 댄 돌출창. 아래 한 뼘은 안으로 기운다.
 func lattice(x0: float,x1: float,y0: float,y1: float,z: float,out: float) -> void:
-	const BAR := "3b2a20"
+	const BAR := "54453a"
 	var w := x1-x0
 	var low := y0+.42
-	patch("wood",Vector3(x0,y0,z+.004),Vector3(w,0,0),Vector3(0,y1-y0,0),Color("18110e"),.4)
-	for y: float in [low,(low+y1)*.5,y1-.03]:
+	patch("wood",Vector3(x0,y0,z+.022),Vector3(w,0,0),Vector3(0,y1-y0,0),Color("18110e"),.4)
+	for y: float in [low,lerpf(low,y1,.36),lerpf(low,y1,.70),y1-.03]:
 		solid("wood",(x0+x1)*.5,y,z+out-.022,w,.050,.038,BAR,.004)
 		for x: float in [x0+.02,x1-.02]:
 			solid("wood",x,y,z+out*.5,.036,.050,out-.02,BAR,.004)
 	solid("wood",(x0+x1)*.5,y1+.03,z+out*.5+.03,w+.12,.045,out+.12,"33251d",.005)
 	solid("wood",(x0+x1)*.5,y1+.07,z+out*.5+.03,w+.16,.012,out+.17,"5b5f5f",.002)
-	var count := roundi(w/.075)
+	var count := roundi(w/.068)
 	for i in count+1:
 		var x := x0+.018+(w-.036)*i/count
 		solid("wood",x,(low+y1)*.5,z+out,.030,y1-low+.03,.022,BAR,.003)
