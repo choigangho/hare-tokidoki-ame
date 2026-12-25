@@ -7,6 +7,7 @@ const LemonBend := preload("res://world/districts/hillside/LemonBend.gd")
 const Boats := preload("res://world/districts/harbor/BoatWindow.gd")
 const PianoFoot := preload("res://world/districts/hillside/PianoFoot.gd")
 const QuayRise := preload("res://world/districts/west/QuayRise.gd")
+const BrowLine := preload("res://world/districts/west/BrowLine.gd")
 const PortPass := preload("res://world/districts/harbor/PortPass.gd")
 const FruitStand := preload("res://world/districts/shopping/FruitStand.gd")
 var wash := preload("res://world/districts/school/SchoolWash.gd").new()
@@ -54,6 +55,8 @@ var fork_flight := {}
 var view_flight := {}
 ## 전망 계단 왼쪽 철망이 서는 선(SchoolLanding.gd net). LookoutStair.gd가 읽는다.
 var view_net := PackedVector3Array()
+## 맨 위 굽이의 철망 밑선(west/BrowLine.gd)
+var brow_net := PackedVector3Array()
 var view_drain := PackedVector3Array()
 var view_rail := []
 var thread_row := preload("res://world/districts/shopping/ThreadRow.gd").new()
@@ -350,7 +353,8 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 				wall_boundary(edge_of(points))
 				continue
 			if record.lane=="sea_bend":
-				fence(points.slice(0,-17),false,false,false,false,true)
+				# 맨 위 굽이의 낡은 철망은 west/LookoutBrow.gd가 세운다.
+				BrowLine.bounds(self,edge_of(points.slice(0,-17)))
 				SchoolLanding.net(self,edge_of(points.slice(-18)))
 				continue
 			if record.lane=="LN023":
