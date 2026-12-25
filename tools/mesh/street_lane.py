@@ -161,7 +161,7 @@ def _(p, far):
 
 @prop('cable_loop', '전봇대에 걸어 둔 여분 전선 뭉치. 지름 0.40 m. 거는 자리가 원점이다')
 def _(p, far):
-    metals(p); coil(p, 'black', (0, -.02, 0), .15, .19, .0065, 2 if far else 5, 7, 9 if far else 22, 3 if far else 6)
+    metals(p); coil(p, 'black', (0, -.02, 0), .15, .19, .0065, 5, 7, 12 if far else 22, 3 if far else 6)
     if not far:
         for a in (0, 2.1, 4.2): x, z = .15 * math.sin(a), -.19 + .19 * math.cos(a); p.rbox('zinc', x - .015, x + .015, -.045, .025, z - .012, z + .012, r=.005, seg=1)
 

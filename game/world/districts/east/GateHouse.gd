@@ -695,7 +695,10 @@ void fragment() {
 	// 옆 골목과 도랑 가의 이끼 낀 자리
 	float gr_wet = 1.-smoothstep(.0,.42+.25*gr_patch,abs(gr_p.y-1.62)) ;
 	gr_wet = max(gr_wet*step(-.6,gr_p.x)*step(gr_p.x,11.6),(1.-smoothstep(-.6,1.6,gr_p.y))*.75);
-	col = mix(col,mix(vec3(.078,.074,.062),vec3(.060,.068,.040),smoothstep(.45,.7,gr_patch))*mix(1.,gr_sand,.5),gr_wet*.62);
+	// 처마 밑은 늘 젖어 있어 판의 경계도 묻히고 검푸르다.
+	float gr_eave = (1.-smoothstep(1.15,1.62,gr_p.y+.25*(gr_patch-.5)))*step(-.6,gr_p.x);
+	gr_wet = max(gr_wet,gr_eave*(1.05+.45*gr_patch));
+	col = mix(col,mix(vec3(.078,.074,.062),vec3(.060,.068,.040),smoothstep(.45,.7,gr_patch))*mix(1.,gr_sand,.5),min(gr_wet*.62,.93));
 	ALBEDO = OUTPUT_IS_SRGB ? pow(col,vec3(1./2.2)) : col;
 	NORMAL_MAP = texture(relief,gr_p/.31).rgb;
 	NORMAL_MAP_DEPTH = mix(.9,.35,gr_mend);

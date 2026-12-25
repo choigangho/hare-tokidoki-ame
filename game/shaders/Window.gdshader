@@ -1,8 +1,12 @@
 shader_type spatial;
 render_mode specular_schlick_ggx;
 
+#include "res://shaders/Interior.gdshaderinc"
+
 uniform sampler2D skyline : filter_linear, repeat_disable;
 uniform float rows = 0.;
+// 낮에 방 안이 바깥보다 어두운 몫. 유리가 큰 가게는 볕이 깊이 들어 더 밝다.
+uniform float room_dim = .26;
 // 저녁에 켜는 방 안의 불(world/Air.gd)
 uniform float lamp = 0.;
 // 한낮 1, 한밤 0. 유리에 비친 하늘은 낮에만 밝다.
@@ -18,14 +22,24 @@ void vertex() {
 	}
 }
 
-// 얇은 속커튼은 바깥 천보다 더 깊은 곳에 두고 유리창은 불투명하게 유지한다.
-vec3 drapes(vec2 uv, vec2 inner, vec2 size_m, float seed, float detail) {
+// 미닫이 장지. p 는 짝의 왼쪽 위에서 잰 자리(m)
+vec3 paper_door(vec2 p, vec2 size_m, float detail) {
+	vec2 cell = vec2(size_m.x/3.,size_m.y/max(2.,floor(size_m.y/.24)));
+	vec2 line = min(mod(p,cell),cell-mod(p,cell));
+	vec2 rim = min(p,size_m-p);
+	float bar = max(1.-smoothstep(.004,.007,min(line.x,line.y)),1.-smoothstep(.024,.028,min(rim.x,rim.y)));
+	return mix(vec3(.40,.375,.31),vec3(.135,.085,.05),bar*mix(.35,1.,detail));
+}
+
+// 얇은 속커튼은 바깥 천보다 더 깊은 곳에 두고 유리창은 불투명하게 유지한다. cover 는 천이 가린 몫이고 나머지로 방이 보인다.
+vec3 drapes(vec2 uv, vec2 inner, vec2 size_m, float seed, float detail, out float cover) {
 	float dye = fract(seed*31.73);
 	float pull = fract(seed*59.17);
 	float tie = fract(seed*13.61);
 	float center = .5+(dye-.5)*.13;
 	float y = uv.y-(.28+.23*tie);
-	float tuck = exp(-25.*y*y);
+	// 묶은 자리 위로는 비스듬히 벌어지고 아래로는 거의 그대로 늘어진다.
+	float tuck = exp(-(rooms>0. ? (y<0. ? 11. : 1.6) : 25.)*y*y);
 	float half_gap = .018+pull*.24;
 	float left = half_gap*(.72+.7*tie);
 	float right = half_gap*(1.42-.72*tie);
@@ -56,18 +70,25 @@ vec3 drapes(vec2 uv, vec2 inner, vec2 size_m, float seed, float detail) {
 		wave *= 1.-.39*ribbon*detail;
 	}
 	vec3 behind = vec3(.031,.042,.048);
-	if (tie>.24) {
+	float sheer = 0.;
+	if (tie>(rooms>0. ? .66 : .24)) {
 		float pleat = .76+.13*detail*sin(inner.x*size_m.x*74.);
 		float border = smoothstep(.005,.036,abs(inner.x-.5));
 		behind += vec3(.16,.173,.167)*pleat*border;
+		sheer = (.44+.30*pleat)*border;
 	}
-	return mix(behind,linen*wave,smoothstep(-.005,.005,edge));
+	float cloth = smoothstep(-.005,.005,edge);
+	cover = rooms>0. ? max(cloth,sheer) : 1.;
+	return mix(behind,linen*wave,cloth);
 }
 
 void fragment() {
 	float seed = COLOR.r;
+	// 화면 한 점의 폭은 갈래에 들기 전에 잰다.
+	vec2 wide_x = dFdx(UV);
+	vec2 wide_y = dFdy(UV);
 	// 창밖의 발은 가까이서만 엮은 끈과 대나무 살을 구분한다.
-	if (UV.x>3.5) {
+	if (UV.x>3.5 && UV.x<5.5) {
 		// 젖빛 유리와 세로 골 유리. 멀어지면 가는 골만 사라진다.
 		float x = (UV.x-4.)*COLOR.g*6.;
 		float grain = cos(x*297.)*(1.-smoothstep(.003,.013,fwidth(x)));
@@ -77,7 +98,7 @@ void fragment() {
 		EMISSION = vec3(.018,.026,.031)*wx_day;
 		ROUGHNESS = .56;
 		SPECULAR = .23;
-	} else if (UV.x>1.5) {
+	} else if (UV.x>1.5 && UV.x<3.5) {
 		vec2 p = (UV-vec2(2.5,0.0))*COLOR.gb*vec2(6.0,4.0);
 		vec2 pixel = fwidth(p);
 		float row = p.y*77.0;
@@ -91,14 +112,17 @@ void fragment() {
 		ROUGHNESS = .85;
 		SPECULAR = .12;
 	} else {
+		// 6부터는 가게의 큰 유리. 커튼 없이 정해 준 방이 보인다.
+		bool shop = UV.x>5.5;
+		vec2 at = UV-vec2(shop ? 6. : 0.,0.);
 		vec2 size_m = max(COLOR.gb * vec2(6.0,4.0),vec2(0.1));
 		vec3 eye = mat3(INV_VIEW_MATRIX)*VIEW;
 		vec3 norm = mat3(INV_VIEW_MATRIX)*NORMAL;
 		float facing = clamp(dot(VIEW,NORMAL),.12,1.);
 		vec3 right = cross(vec3(0.0,1.0,0.0),norm);
 		vec2 ray = vec2(dot(eye,right),eye.y)/(size_m*facing);
-		vec2 uv = UV - .085*ray;
-		vec2 border = min(UV,1.0-UV)*size_m;
+		vec2 uv = at - .085*ray;
+		vec2 border = min(at,1.0-at)*size_m;
 		float frame = 0.53+0.47*smoothstep(0.0,0.09,min(border.x,border.y));
 		float shade = 1.0-0.38*smoothstep(0.65,1.0,UV.y);
 		float dist = length(VERTEX);
@@ -106,7 +130,8 @@ void fragment() {
 		vec3 inside = vec3(0.035,0.043,0.052);
 		float variant = fract(seed*31.73);
 		float open = fract(seed*59.17);
-		if (size_m.y>0.32 && size_m.x>0.42) {
+		float cover = 0.;
+		if (!shop && size_m.y>0.32 && size_m.x>0.42) {
 			if (seed<0.24) {
 				// 내린 길이가 다른 가로 블라인드
 				float edge = 0.02+0.61*open;
@@ -114,10 +139,46 @@ void fragment() {
 				float band = .81+.19*detail*sin(slat*6.28318);
 				if (variant>.64) { band = .93-.21*detail*(1.-smoothstep(.008,.021,abs(slat-.38)*.052)); }
 				vec3 blind = mix(vec3(0.40,0.37,0.30),vec3(0.19,0.26,0.26),variant);
-				inside = mix(inside,blind*band,smoothstep(edge-0.006,edge+0.006,uv.y));
+				cover = smoothstep(edge-0.006,edge+0.006,uv.y);
+				inside = mix(inside,blind*band,cover);
+			} else if (rooms>0. && seed<.56 && variant>.45) {
+				// 한 짝만 열렸거나 다 닫은 장지
+				vec2 leaf = vec2(.5,1.)*size_m;
+				float side = step(.5,uv.x);
+				if (seed>=.39 || side==step(.5,open)) {
+					inside = paper_door(vec2(uv.x-.5*side,uv.y)*size_m,leaf,detail)*(.92+.08*side);
+					cover = 1.;
+				}
 			} else if (seed<0.87) {
-				inside = drapes(uv,UV-.163*ray,size_m,seed,detail);
+				inside = drapes(uv,at-.163*ray,size_m,seed,detail,cover);
 			}
+		}
+		// 천 사이로 보이는 방
+		vec3 room_by_day = vec3(0.);
+		vec3 room_by_lamp = vec3(0.);
+		if (rooms>0. && cover<.99) {
+			int id = int(seed*16.);
+			float where = fract(seed*16.);
+			if (!shop) {
+				where = fract(seed*211.7);
+				float pick = fract(seed*173.9);
+				// 바닥까지 트인 창은 거실과 다다미방, 작은 창은 부엌이나 복도인 때가 많다.
+				if (size_m.y>1.5) id = int[6](0,1,2,7,8,9)[int(pick*5.99)];
+				else if (size_m.x<1.1 || size_m.y<.8) id = int[4](3,4,5,6)[int(pick*3.99)];
+				else id = int(pick*9.99);
+			}
+			vec3 hall = room_size[id].xyz;
+			float fit = min(1.,(hall.x-.1)/size_m.x);
+			fit = min(fit,(hall.y-.1)/size_m.y);
+			vec2 pane_m = size_m*fit;
+			float sill = shop || size_m.y>1.5 ? .05 : clamp(2.02-pane_m.y,.3,1.25);
+			vec2 spot = vec2(hall.x*.5+(where-.5)*(hall.x-pane_m.x-.1)+(at.x-.5)*pane_m.x,sill+at.y*pane_m.y);
+			look_in(spot,vec3(-dot(eye,right),-eye.y,-facing),id,fract(seed*389.3)<.5 && !shop,wide_x*pane_m,wide_y*pane_m,int(mix(6.,36.,detail)),room_by_day,room_by_lamp);
+			// 같은 방이라도 집마다 벽지와 장판의 빛깔이 조금 다르다.
+			vec3 cast = shop ? vec3(1.) : mix(vec3(1.10,.98,.86),vec3(.90,1.,1.08),fract(seed*127.1))*mix(.72,1.12,fract(seed*71.3));
+			room_by_day *= cast*(1.-cover);
+			room_by_lamp *= cast*(1.-cover);
+			inside *= cover;
 		}
 		vec3 reflected = reflect(-eye,norm);
 		float sky = smoothstep(-.24,.5,reflected.y);
@@ -130,9 +191,12 @@ void fragment() {
 		}
 		float rim = pow(1.0-facing,3.0);
 		ALBEDO = inside*frame*shade;
-		EMISSION = mix(vec3(.009,.015,.019),vec3(.091,.136,.18),sky)*(.53+rim)*frame*wx_day;
+		EMISSION = room_by_day*room_dim*(shop ? 2.1 : 1.15)*wx_day*frame+mix(vec3(.009,.015,.019),vec3(.091,.136,.18),sky)*(.53+rim)*frame*wx_day;
 		// 셋에 하나쯤 불이 켜진다. 커튼에 막힌 만큼 어둡고 등 가까이가 밝다.
-		if (lamp>0. && size_m.x>.42 && fract(seed*97.31)<.36) {
+		if (shop) {
+			// 닫은 가게(11)만 밤에도 어둡다.
+			if (lamp>0. && int(seed*16.)!=11) EMISSION = EMISSION*.5+lamp*room_by_lamp*frame*1.1;
+		} else if (lamp>0. && size_m.x>.42 && fract(seed*97.31)<.36) {
 			// 안이 밝으면 유리에 비친 하늘은 묻힌다.
 			// 등은 창 위쪽 어딘가에 있고, 거기서 멀어질수록 어둡다.
 			vec2 bulb = (uv-vec2(.3+.4*variant,.16))*size_m*vec2(.9,1.15);
@@ -142,6 +206,7 @@ void fragment() {
 			vec3 warm = mix(vec3(1.,.47,.15),vec3(1.,.60,.27),open);
 			ALBEDO *= .35;
 			EMISSION = EMISSION*.35+lamp*warm*(.10+2.5*dot(inside,vec3(.33)))*high*frame*shade;
+			EMISSION += lamp*room_by_lamp*mix(warm,vec3(1.),.45)*frame;
 		}
 		ROUGHNESS = 0.39;
 		SPECULAR = 0.27;
