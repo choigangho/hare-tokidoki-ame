@@ -13,14 +13,14 @@ const AXIS := [Vector3(139.37,49.01,-199.86),Vector3(139.02,49.11,-199.48),Vecto
 const STEP := .7347
 const FROM := .02
 const TO := 24.36
-## 낮은 세 단과, 나무 옆에서 시작하는 긴 계단
-const LOW := [8.62,9.04,9.46]
-const HIGH := 15.10
-const GOING := .66
-const COUNT := 14
+## 격자 비탈 앞의 낮은 턱 하나와, 나무 옆에서 시작하는 긴 계단. 가로등·나무·격자는 두 사진에서 함께 잰 자리다.
+const LOW := [13.2]
+const HIGH := 17.0
+const GOING := .73
+const COUNT := 10
 const LIFT := .025
-const LAMP := Vector2(4.55,.46)
-const TREE := Vector2(14.55,.42)
+const LAMP := Vector2(10.0,.46)
+const TREE := Vector2(17.2,.62)
 
 static func along(s: float) -> Vector3:
 	var k := clampf(s/STEP,0.,AXIS.size()-1.001)
@@ -44,7 +44,7 @@ static func foot(s: float) -> float:
 
 static func rim(s: float) -> float:
 	# 가로등 받침이 나온 데서는 조금 더 물러난다.
-	return foot(s)-.52*smoothstep(3.7,4.15,s)+.12*smoothstep(4.95,5.3,s)
+	return foot(s)-.52*smoothstep(LAMP.x-.85,LAMP.x-.4,s)+.12*smoothstep(LAMP.x+.4,LAMP.x+.75,s)
 
 # 철망이 서는 바깥 선
 static func net(s: float) -> float:
@@ -61,11 +61,8 @@ static func floor_level(s: float) -> float:
 	if s<LOW[0] or s>=TO:
 		return base
 	if s<HIGH:
-		# 세 단 위에서는 덜 가파르게 이어져 다시 원래 비탈과 만난다.
-		var top := along(LOW[0]).y+LIFT
-		if s<LOW[2]:
-			return top+(.13 if s<LOW[1] else .26)
-		return maxf(base,top+.39+(s-LOW[2])*.10)
+		# 턱 위에서는 덜 가파르게 이어져 계단 앞에서 원래 비탈과 만난다.
+		return maxf(base,along(LOW[0]).y+LIFT+.13+(s-LOW[0])*.165)
 	var k := mini(floori((s-HIGH)/GOING),COUNT-1)
 	return along(HIGH+(k+1)*GOING).y+LIFT
 

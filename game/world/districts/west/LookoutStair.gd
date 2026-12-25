@@ -395,7 +395,7 @@ func landing_curb() -> void:
 	piece(Vector3(159.12,41.055,-206.6),Vector3(.58,.018,.52),"m#38261f",Basis(Vector3.UP,.42))
 
 # 골이 진 주물 밑동에 가는 기둥을 꽂은 가로등. 갓은 구리빛이고 그 밑에 둥근 유리가 달렸다.
-func cast_lamp(foot: Vector3) -> void:
+func cast_lamp(foot: Vector3,lean := Vector3(-.17,0,.10)) -> void:
 	const HUE := "9c6f69"
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -425,8 +425,12 @@ func cast_lamp(foot: Vector3) -> void:
 	add_child(node)
 	# 등은 기둥 끝에서 참 쪽으로 조금 나와 달린다.
 	tube(tubes,foot+Vector3.UP*.045,.222,.17,"77736b")
-	var head := foot+Vector3(-.17,4.10,.10)
-	gear.pipe([foot+Vector3.UP*3.98,foot+Vector3(-.03,4.14,.02),head+Vector3.UP*.10],.022,HUE,false)
+	var head := foot+lean+Vector3.UP*4.10
+	if lean.length()<.25:
+		gear.pipe([foot+Vector3.UP*3.98,foot+lean*.18+Vector3.UP*4.14,head+Vector3.UP*.10],.022,HUE,false)
+	else:
+		# 목이 길게 휘어 길 위로 나온다.
+		gear.pipe([foot+Vector3.UP*3.98,foot-lean*.08+Vector3.UP*4.14,foot+lean*.12+Vector3.UP*4.30,foot+lean*.55+Vector3.UP*4.37,head+Vector3.UP*.22,head+Vector3.UP*.12],.022,HUE,false)
 	round_shell(head,[[.13,.03],[.12,.07],[.075,.10],[.065,.17],[.04,.215],[.0,.225],[-.012,.215],[.02,.15]],"7d5a40",.42,.55)
 	var glass := round_shell(head,[[.02,.135],[-.05,.158],[-.12,.150],[-.19,.112],[-.235,.05],[-.245,.0]],"e9e6da",.12,0.)
 	(glass.material_override as StandardMaterial3D).rim_enabled = true
