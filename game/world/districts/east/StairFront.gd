@@ -79,8 +79,7 @@ func record_shop() -> void:
 		pipe([Vector3(x,6.2,OUT+.022),Vector3(x+.01*sin(i*2.),4.3,OUT+.026),Vector3(x,2.4+i*.13,OUT+.022)],.008+.003*(i%2),["2d2c2a","5c584e","34322f","77736a","2a2928"][i],"steel",6)
 	for y: float in [5.7,4.9,4.1,3.4]:
 		solid("steel",.085,y,OUT+.030,.17,.020,.030,"74716a",.003)
-	solid("steel",.05,2.18,OUT+.07,.17,.30,.13,"8d938f",.014)
-	solid("plain",.05,2.21,OUT+.138,.10,.11,.008,"cfd2cc",.003)
+	place_prop("meter_square",Vector3(.05,2.05,OUT+.005),0.,"b9beba")
 	pipe([Vector3(.05,2.03,OUT+.05),Vector3(.05,1.2,OUT+.03),Vector3(.05,.05,OUT+.03)],.016,"8a8c86")
 	# 기둥 가운데의 둥근 딱지
 	stud(Vector3(3.655,1.52,OUT+.004),.030,Color("d5d2c6"),"plain")
@@ -323,8 +322,7 @@ func tin_side(w: float) -> void:
 	pipe([Vector3(.3,3.04,OUT+.24),Vector3(w-.35,2.98,OUT+.24),Vector3(w-.35,2.70,OUT+.05),Vector3(w-.35,.05,OUT+.05)],.034,"a9a493")
 	# 굴뚝처럼 나온 계량기 둘과 빨간 소화기 함
 	for item: Array in [[w-.95,1.72,.30,.40],[w-1.60,1.86,.24,.34]]:
-		solid("steel",item[0],item[1],OUT+.09,item[2],item[3],.17,"6a7370",.018)
-		solid("plain",item[0],item[1]+.04,OUT+.178,item[2]*.62,item[3]*.40,.010,"a9b2ae",.004)
+		place_prop("meter_square",Vector3(item[0],item[1]-item[2]*.6,OUT+.005),0.,"7f8a86",item[2]/.21)
 		pipe([Vector3(item[0],item[1]+.18,OUT+.06),Vector3(item[0],2.9,OUT+.04)],.012,"3a3935")
 		pipe([Vector3(item[0]-.05,item[1]-.18,OUT+.06),Vector3(item[0]-.05,.9,OUT+.04),Vector3(item[0]-.20,.6,OUT+.04)],.012,"77756c")
 	done("StairTin_")
