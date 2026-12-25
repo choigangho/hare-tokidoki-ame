@@ -26,6 +26,8 @@ const SummitRest := preload("res://world/districts/hillside/SummitRest.gd")
 const RidgeDeck := preload("res://world/districts/hillside/RidgeDeck.gd")
 var ridge_decks: Array[RidgeDeck] = []
 var decks: Array[Dictionary] = []
+# 문 앞 상판은 아니지만 같은 규칙으로 발을 받치는 다리
+var bridges: Array[Dictionary] = []
 var limits: Array[Rect2] = []
 var shops: Array[Node3D] = []
 var landing_texture: Texture2D
@@ -1830,7 +1832,7 @@ func upper_floor(flat: Vector2,feet: float,ground: float) -> float:
 			return 40.27 if x>.4 else 40.087
 	for porch in ridge_decks:
 		ground = porch.floor_at(flat,feet,ground)
-	for deck: Dictionary in decks:
+	for deck: Dictionary in decks+bridges:
 		var origin: Vector3 = deck.origin
 		if absf(feet-origin.y)>.30001 or absf(flat.x-origin.x)>2.5 or absf(flat.y-origin.z)>2.5:
 			continue

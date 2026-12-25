@@ -642,6 +642,7 @@ void fragment() {
 		float r = .20+.24*hash(g+4.)+.10*(noise(p*3.4)-.5)+.03*(noise(p*13.)-.5);
 		dabs = max(dabs,1.-smoothstep(r-.004,r+.006+px,length(d)));
 	}
+	if (!lane) dabs = 0.;
 	if (lane) dabs = smoothstep(-.003-px*.5,.003+px*.5,COLOR.g-.5+fray);
 	float patchy = max(strip,dabs);
 	float comb = texture(broom,p/.9).r/max(textureLod(broom,p/.9,7.).r,.05);

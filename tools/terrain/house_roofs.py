@@ -250,7 +250,17 @@ def build(D, OUT, *, close_storeys=False):
             wmat = "H_wall_mortar_chalk"
             porch = Polygon([(164.02,205.89), (163.78,208.62), (166.04,208.82), (166.28,206.09)])
             PC.append(Piece(porch, "gable", 41.94, "H_roof_kawara_b", (.996, .088)))
+            # N062. 전망 참을 마주 보는 누런 박공집. 참 쪽 벽선을 앞으로 두고 용마루가 뒤로 뻗는다.
+            front = Polygon([(163.3,206.28), (166.9,203.22), (170.5,207.47), (166.9,210.53)])
+            PC.append(Piece(front, "gable", 41.96, "H_roof_kawara_b", (.647, .763)))
             PC.append(Piece(g.convex_hull, "hip", 38.94, "H_roof_kawara_a", (.6494, .7604)))
+        elif close_storeys and o["id"] == "B1968":
+            # N060·061 270도. 흰 이층은 언덕 쪽 절반뿐이고 나머지는 낮은 함석지붕이다. 폭은 두 사진의 방위로 쟀다.
+            along, out = np.array([.645, -.764]), np.array([.764, .645])
+            box = lambda a, b, c, d: Polygon([tuple(np.array([153.01, 199.21]) + along * s - out * t) for s, t in ((a, c), (b, c), (b, d), (a, d))])
+            PC.append(Piece(box(1.35, 6.5, 0., 3.85), "gable", 43.55, "H_roof_metal_brown", tuple(along)))
+            PC.append(Piece(g.difference(box(-1., 6.5, -1., 7.)).convex_hull, "gable", 40.75, "H_roof_metal_brown", tuple(along)))
+            PC.append(Piece(box(0., 1.35, 0., 3.85), "gable", 40.75, "H_roof_metal_brown", tuple(along)))
         elif close_storeys and o["id"] == "B1970":
             # N067에서 올려다본 윗집과 N060에서 내려다본 같은 집의 처마 높이.
             # 오목한 집터를 그대로 지붕으로 쓰면 앞쪽 기와 면이 뒤집혀 밑판이 보인다.

@@ -41,6 +41,7 @@ from thresholds import harbor_rail, rails as entry_rails, LOW_TURN, LOW_AXIS, LO
 from collections import defaultdict
 import numpy as np
 import bath_path
+import lookout_fork
 from shapely import LineString, Polygon, Point, union_all, line_merge
 from scipy.ndimage import gaussian_filter1d
 
@@ -98,7 +99,9 @@ def hill(world, read, src, routes, dest):
                     continue
                 if name=='LN053' and edges[0]==0 and i<lookout_bend.KEPT:
                     continue
-                z = z0+dz*(i+(dz>0))
+                z = raw = z0+dz*(i+(dz>0))
+                if name=='LN036':
+                    z = float(lookout_fork.lower([z])[0])
                 if name=='LN040' and z>84.2:
                     # 갈림길부터는 bamboo_turn.py의 새 바닥이다.
                     continue
@@ -135,7 +138,7 @@ def hill(world, read, src, routes, dest):
                             a,b = b,a
                         along = (b-a)/np.linalg.norm(b-a)
                         uphill = np.array([along[1],-along[0]])*np.sign(dz)
-                        h = max(z,z-dz)
+                        h = max(z,z-dz) if name!='LN036' else float(lookout_fork.lower([max(raw,raw-dz)])[0])
                         lips.append([*np.r_[a+along*.035,h],*np.r_[b-along*.035,h],*uphill])
                         end = b if name not in ('LN087','LN073','LN134','LN146') else a
                         lateral = normal if name not in ('LN087','LN073','LN134','LN146') else -normal
@@ -151,6 +154,9 @@ def hill(world, read, src, routes, dest):
                 result.append(loop)
                 result.append(north_rest.info(world,read(src),loop["rails"][2][-1]))
                 continue
+            if name=='LN023':
+                # 맨 윗단의 코는 이웃 면이 어긋나 반만 잡힌다. 사진에서 잰 두 끝으로 잇는다.
+                lips[0][:2],lips[0][3:5] = lookout_fork.TOP
             runs = []
             if len(rail)>6:
                 data = np.array(rail)

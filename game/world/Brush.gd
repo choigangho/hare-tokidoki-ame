@@ -1,10 +1,11 @@
 class_name HareBrush
 ## 거리 사진에 보이는 덤불을 직접 만든 모형. 잎 한 장 한 장이 면이다. 스캔 파일이 없어도 선다.
-## 종류: evergreen 잔잎 상록 떨기, round 가지 끝에 잎이 모이는 둥근 떨기, sasa 조릿대, dry 마른 대.
+## 종류: evergreen 잔잎 상록 떨기, round 가지 끝에 잎이 모이는 둥근 떨기, sasa 조릿대, dry 마른 대, maple 단풍 든 가지.
 const KINDS := {
 	"evergreen": {"leaf": [.044,.021], "tones": ["2c4a25","37592b","456a36","547a40","8b7a45"], "stem": "5a4a38"},
 	"round": {"leaf": [.050,.023], "tones": ["6a9336","7ea644","94b957","5b8230","a8743f"], "stem": "6b5a42"},
 	"sasa": {"leaf": [.19,.021], "tones": ["64873a","789a48","527431","93ad5c"], "stem": "8b9a55"},
+	"maple": {"leaf": [.052,.040], "tones": ["7d4c26","8f602e","6d3b25","5f5a30","a07a3e"], "stem": "5a4636"},
 	"dry": {"leaf": [.15,.015], "tones": ["a38d62","86734c","b5a077","75654a"], "stem": "94805a"},
 }
 static var made := {}
