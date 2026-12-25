@@ -109,7 +109,6 @@ func build(roads: Array, walker: Walk, asphalt: Texture2D) -> void:
 	station_road(roads,walker)
 	station_lights(walker)
 	florist_corner(walker)
-	shore_branch(roads,walker)
 	# 가게 쪽 점자 띠와 판석, 선로 쪽 보도
 	for i in 36:
 		south_kerb.append(point_at(i,-4.44-1.55*smoothstep(23.,26.,i)*(1.-smoothstep(32.,36.,i))))
@@ -305,6 +304,7 @@ func station_road(roads: Array,walker: Walk) -> void:
 			var da := station_offset(j)
 			var db := station_offset(j+1)
 			span(a-side*da+Vector3.UP*.015,b-next*db+Vector3.UP*.015,.20,.013,"a96f16")
+			island_paint(a,b,-side,-next,da,db)
 			# 가게 쪽 차로 한가운데를 따라가는 포장 이음
 			if j<4:
 				var wave := .02*sin(j*1.7)
@@ -352,7 +352,8 @@ func station_road(roads: Array,walker: Walk) -> void:
 				span(a+sa*da+Vector3.UP*.011,end+Vector3.UP*.011,.148,.012,SUN_PAINT)
 			if sign_side<0. and j>=4:
 				south_kerb.append(a+sa*4.286)
-			if (sign_side<0. or j<26) and (j<15 or j>=19):
+			# 은행 앞의 물받이는 StationEdge.bank_walk() 가 연석에 붙여 깐다.
+			if (sign_side<0. and j>-20 or sign_side>0. and j<26) and (j<15 or j>=19):
 				span(a+sa*4.02,b+sb*4.02,.37,.024,"565654")
 				span(a+sa*4.286+Vector3.UP*.021,b+sb*4.286+Vector3.UP*.021,.172,.085,"62625f")
 				if i%6==0:
@@ -397,41 +398,6 @@ func station_road(roads: Array,walker: Walk) -> void:
 		var base := points[cross_index]-axis*2.52*direction+Vector3.UP*.014
 		span(base+side*.12*direction,base+side*3.59*direction,.34,.008,SUN_PAINT)
 
-# 자전거 보관소 옆으로 내려가는 항구 지선. 건물 사이로 보이는 실제 도로의 경사를 따른다.
-func shore_branch(roads: Array,walker: Walk) -> void:
-	for road: Dictionary in roads:
-		var raw: Array = road.pts
-		if raw.size()!=23 or walker.point(raw[0]).distance_to(Vector3(157.26,2.91,.95))>.04:
-			continue
-		var side := Vector3(.931,0,-.364).normalized()
-		for i in range(6,raw.size()-1):
-			var a := walker.point(raw[i])
-			var b := walker.point(raw[i+1])
-			for sign_side: float in [-1.,1.]:
-				if sign_side>0. and i>=17:
-					continue
-				var offset := side*sign_side
-				span(a+offset*2.283+Vector3.UP*.012,b+offset*2.283+Vector3.UP*.012,.115,.012,SUN_PAINT)
-				span(a+offset*2.608,b+offset*2.608,.39,.022,"565654")
-				span(a+offset*2.892,b+offset*2.892,.171,.126,"62625f")
-		var stop := walker.point(raw[8])+Vector3.UP*.017
-		span(stop-side*.13,stop-side*2.24,.346,.014,SUN_PAINT)
-		var sign_node := StopMark.new()
-		add_child(sign_node)
-		sign_node.build(stop-side*2.95,Vector3(.364,0,.931).normalized())
-		# 보행 지도 밖의 글씨도 차선과 같은 지선 높이를 사용한다.
-		var rise := func(at: Vector2) -> float:
-			var along := Vector2(.364,.931)
-			var t := (at-Vector2(157.26,.95)).dot(along)/1.026
-			var k := clampi(floori(t),0,raw.size()-2)
-			return lerpf(float(raw[k][2]),float(raw[k+1][2]),t-k)
-		var paint := part_material(SUN_PAINT)
-		for i in 3:
-			var center := walker.point(raw[10+i*2])-side*1.126
-			sign_node.paint_glyph("止まれ"[i],center,paint,rise)
-		return
-
-# N379·N384. 유턴 금지 표시. 북동쪽에서 굽어 가게 쪽 다리 끝에 외날 화살촉이 달리고, 그 앞에 길게 늘인 가위표가 있다.
 func turn_ban(at: Vector3,forward: Vector3,side: Vector3) -> void:
 	const TINT := "a96f16"
 	const LONG := 3.9
@@ -451,8 +417,40 @@ func turn_ban(at: Vector3,forward: Vector3,side: Vector3) -> void:
 		var heart := bend-forward*(LONG+3.2)
 		span(heart-forward*1.75+side*.42*sign_side,heart+forward*1.75-side*.42*sign_side,.15,.012 if sign_side>0. else .013,TINT)
 
+# 은행 앞에서 주황 선 옆으로 벌어지는 흰 사선 구역(N389 H225, N391 H180). way 는 은행 쪽이다.
+const ISLAND_FROM := Vector2(153.6,5.2)
+const ISLAND_WAY := Vector2(-.695,.719)
+func island_wide(p: Vector3) -> float:
+	var t := (Vector2(p.x,p.z)-ISLAND_FROM).dot(ISLAND_WAY)
+	return lerpf(.24,1.35,clampf(t/20.,0.,1.)) if t>=0. and t<=36. else 0.
+
+func island_paint(a: Vector3,b: Vector3,way: Vector3,next: Vector3,da: float,db: float) -> void:
+	var wa := island_wide(a)
+	var wb := island_wide(b)
+	if wa==0. or wb==0.:
+		return
+	var up := Vector3.UP*.015
+	span(a+way*(da+wa)+up,b+next*(db+wb)+up,.15,.012,SUN_PAINT)
+	# 막대는 흰 선에서 주황 선 쪽으로, 은행에서 볼 때 앞으로 기운다.
+	var ta := (Vector2(a.x,a.z)-ISLAND_FROM).dot(ISLAND_WAY)
+	var tb := (Vector2(b.x,b.z)-ISLAND_FROM).dot(ISLAND_WAY)
+	for k in range(1,22):
+		var t := 1.6*k
+		if t<minf(ta,tb) or t>=maxf(ta,tb):
+			continue
+		var part := (t-ta)/(tb-ta)
+		var line_at := a.lerp(b,part)
+		var out := way.lerp(next,part)
+		var off := lerpf(da,db,part)
+		var wide := lerpf(wa,wb,part)
+		var lean := Vector3(ISLAND_WAY.x,0,ISLAND_WAY.y)*wide*.55
+		var from := line_at+out*(off+wide-.04)+up*.9
+		var to := line_at+out*(off+.20)-lean+up*.9
+		if wide>.34:
+			span(from,to,.42,.010,SUN_PAINT)
+
 func station_offset(j: int) -> float:
-	return 1.28*smoothstep(-43.,-28.,j)*(1.-smoothstep(4.,29.,j))
+	return 1.28*smoothstep(-56.,-22.,j)*(1.-smoothstep(4.,29.,j))
 
 func station_paving(a: Vector3,b: Vector3,side: Vector3,next: Vector3) -> void:
 	# 판석은 StationWalks.gd 의 station_side() 가 편다.
