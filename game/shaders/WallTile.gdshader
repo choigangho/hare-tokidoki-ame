@@ -1,6 +1,7 @@
 shader_type spatial;
 // 아파트 외벽에 붙인 가로 95 mm, 세로 45 mm 타일. 상자를 늘여 만든 벽이라 그림 자리는 세계 좌표에서 잡는다.
 uniform vec3 paint : source_color = vec3(.5,.37,.31);
+uniform vec3 mortar : source_color = vec3(.425,.394,.370);
 uniform sampler2D grime : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 varying vec3 place;
 varying vec3 facing;
@@ -33,7 +34,7 @@ void fragment() {
 	vec3 tint = paint*(1.+near*.04*(hash(id)-.5));
 	float cloud = texture(grime,at*.13).r;
 	if (wall) {
-		ALBEDO = mix(tint,vec3(.150,.128,.112),joint*.75);
+		ALBEDO = mix(tint,mortar,joint*.75);
 	} else {
 		ALBEDO = paint*(.72+.5*cloud);
 	}
