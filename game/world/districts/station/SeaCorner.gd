@@ -42,6 +42,7 @@ func build(concrete: Texture2D) -> void:
 	garland()
 	goods()
 	tower()
+	back_lane()
 	finish_parts()
 	finish_tubes(pipes,14)
 
@@ -322,6 +323,119 @@ func lid_over() -> void:
 	add_child(node)
 
 ## 유리 살을 겹친 좁은 들창
+## 골목 안쪽에 이어 선 흰 집들(N402 H135·H180, N416 H135). 걷는 길에서는 골목 너머로만 보인다. 깊이는 추정이다.
+const INNER := Vector2(170.35,22.75)
+const INNER_WAY := Vector2(.355,.935)
+func back_lane() -> void:
+	const WALL_A := "smooth_c2c0b8"
+	const WALL_B := "smooth_b4b7b8"
+	const RAIL := "coat_4a4644"
+	const FOOT_Y := 2.35
+	var deep := Vector2(INNER_WAY.y,-INNER_WAY.x)
+	var a := INNER
+	var b := INNER+INNER_WAY*6.6
+	var c := INNER+INNER_WAY*18.8
+	# 모퉁이의 4층집. 가로 골목 쪽 1층은 내린 셔터, 위는 난간 달린 넓은 창이다.
+	stand(a+deep*6.4,a)
+	var wide := [Rect2(1.5,6.15,3.4,1.25),Rect2(1.5,9.05,3.4,1.25)]
+	var gate := Rect2(1.7,FOOT_Y,3.5,2.75)
+	wall(.0,6.4,FOOT_Y,11.6,-.25,.0,wide+[gate],WALL_A)
+	block(gate.position.x,gate.end.x,FOOT_Y,gate.end.y,-.20,-.12,"rib_7f8894")
+	block(gate.position.x-.1,gate.end.x+.1,gate.end.y,gate.end.y+.26,-.05,.22,"coat_5b5f63")
+	for hole: Rect2 in wide:
+		wide_window(hole,4)
+		lane_rail(hole,RAIL)
+	block(.0,6.4,8.42,8.47,-.02,.02,"coat_a09e96")
+	stand(a,b)
+	var holes := [Rect2(1.6,6.2,1.35,1.2),Rect2(4.4,6.5,.95,.8),Rect2(1.6,9.1,1.35,1.2),Rect2(4.4,9.2,.6,1.1)]
+	var doors := [Rect2(.7,FOOT_Y,1.6,2.35),Rect2(3.9,FOOT_Y,.95,2.2)]
+	wall(.0,6.6,FOOT_Y,11.6,-.25,.0,holes+doors,WALL_A)
+	for i in 4:
+		wide_window(holes[i],3 if i%2==0 else 1)
+		if i%2==0:
+			lane_rail(holes[i],RAIL)
+	for door: Rect2 in doors:
+		block(door.position.x,door.end.x,FOOT_Y,door.end.y,-.18,-.12,"coat_3b3a3a")
+		block(door.position.x+.12,door.end.x-.12,FOOT_Y+1.0,door.end.y-.15,-.12,-.11,"pane_4c555a")
+		block(door.position.x-.1,door.end.x+.1,door.end.y+.04,door.end.y+.09,.0,.45,"coat_5b5f63")
+	tube(pipes,home*Vector3(6.35,7.,.07),.045,9.2,"a9a79f")
+	# 물러난 4층과 검게 젖은 옥상 턱
+	block(.9,6.6,11.6,14.0,-5.6,-1.2,"smooth_a3a098")
+	block(.0,6.6,11.5,11.6,-6.4,-.02,"8f8c84")
+	block(1.5,3.3,12.35,13.5,-1.2,-1.17,PANE)
+	for y: float in [11.98,12.38]:
+		span(home*Vector3(.05,y,-.12),home*Vector3(6.55,y,-.12),.04,.04,RAIL)
+	for i in 8:
+		block(.05+.925*i,.09+.925*i,11.6,12.4,-.14,-.10,RAIL)
+	# 띠창이 이어진 5층 사무실과 그 앞에 내민 차양
+	stand(b,c)
+	var bands := []
+	for level in 5:
+		bands.append(Rect2(.6,3.6+2.85*level if level else 3.5,10.9,1.45))
+	wall(.0,12.2,FOOT_Y,17.2,-.25,.0,bands,WALL_B)
+	for hole: Rect2 in bands:
+		block(hole.position.x,hole.end.x,hole.position.y,hole.end.y,-.16,-.12,"pane_46535c")
+		for i in 9:
+			var x := lerpf(hole.position.x+.025,hole.end.x-.025,i/8.)
+			block(x-.026,x+.026,hole.position.y,hole.end.y,-.12,.025,"coat_a9aeb0")
+		for y: float in [hole.position.y+.02,hole.position.y+.5,hole.end.y-.02]:
+			block(hole.position.x,hole.end.x,y-.03,y+.03,-.12,.03,"coat_a9aeb0")
+	block(.0,12.2,5.35,5.48,-.05,.95,"smooth_a9a9a4")
+	block(-.03,12.23,17.2,17.35,-.3,.08,"8f918c")
+	stand(b+deep*6.4,b)
+	block(.0,6.4,11.4,17.2,-.25,.0,WALL_B)
+	stand(c,c+deep*6.4)
+	block(.0,6.4,FOOT_Y,17.2,-.25,.0,WALL_B)
+	stand(c+deep*6.4,a+deep*6.4)
+	block(.0,18.8,FOOT_Y,11.6,-.25,.0,WALL_A)
+	block(.0,12.2,11.6,17.2,-.25,.0,WALL_B)
+	block(.0,12.2,17.1,17.2,-6.4,.0,"8f918c")
+	# 집 앞의 화분들
+	stand(a,b)
+	var spots := []
+	for i in 6:
+		var x: float = [.15,.5,2.7,3.1,3.5,5.3][i]
+		block(x-.15,x+.15,FOOT_Y+.1,FOOT_Y+.44,.18,.48,["7b5a45","8a8780","6d5140"][i%3])
+		spots.append(Vector3(x,FOOT_Y+.42,.33))
+	bush(spots,1.4)
+	# 벽 밑까지 이어지는 아스팔트
+	var out := -deep
+	tar([a+deep*6.5-INNER_WAY*2.4,a+out*1.9-INNER_WAY*2.4,c+out*1.9,c+deep*.1,a+deep*.1,a+deep*6.5],[2.50,2.50,2.50,2.64,2.64,2.64])
+
+func lane_rail(hole: Rect2,tint: String) -> void:
+	var x0 := hole.position.x-.08
+	var x1 := hole.end.x+.08
+	for y: float in [hole.position.y-.06,hole.position.y+.48]:
+		span(home*Vector3(x0,y,.26),home*Vector3(x1,y,.26),.03,.03,tint)
+	var many := int((x1-x0)/.16)
+	for i in many+1:
+		var x := lerpf(x0,x1,float(i)/many)
+		block(x-.008,x+.008,hole.position.y-.06,hole.position.y+.48,.252,.268,tint)
+	for x: float in [x0,x1]:
+		block(x-.014,x+.014,hole.position.y+.45,hole.position.y+.49,.0,.27,tint)
+
+## 바깥 가장자리는 길바닥 밑으로 살짝 숨겨 이음새가 보이지 않게 한다.
+func tar(ring: Array,heights: Array) -> void:
+	var points := PackedVector2Array(ring)
+	var order := Geometry2D.triangulate_polygon(points)
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in points.size():
+		tool.set_normal(Vector3.UP)
+		tool.set_color(Color(.0963,.0963,.1011))
+		tool.set_uv(Vector2(3.,-512.))
+		tool.add_vertex(Vector3(points[i].x,heights[i],points[i].y))
+	for i in range(0,order.size(),3):
+		var flip := (points[order[i+1]]-points[order[i]]).cross(points[order[i+2]]-points[order[i]])<0.
+		for n: int in ([0,2,1] if flip else [0,1,2]):
+			tool.add_index(order[i+n])
+	var node := MeshInstance3D.new()
+	node.name = "BackTar"
+	node.mesh = tool.commit()
+	node.material_override = road
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+
 func louver(hole: Rect2) -> void:
 	var a := hole.position
 	var b := hole.end
