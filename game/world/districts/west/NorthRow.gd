@@ -699,13 +699,7 @@ func rail_edge() -> void:
 		var axis := Basis(Vector3.UP,yaw)*Vector3.BACK*.87
 		boundary(loc.x-axis.x,loc.z-axis.z,loc.x+axis.x,loc.z+axis.z)
 	rail_weeds()
-	# N326 서쪽. 철망을 타고 오른 덩굴. 위쪽은 성기고 발치는 촘촘하다.
-	for k in 42:
-		var wx := 134.4+.233*k
-		var base := to_local(Vector3(wx,3.41+(wx-136.)*.009,-33.93-(wx-128.45)*.433))
-		var rise := .55+.55*absf(sin(k*.23))
-		for j in 4:
-			plant("shrub",base+Vector3(.07*cos(k+j),rise*(.08+.28*j),-.02),.20+.09*absf(sin(k*.37+j)),k*.8+j)
+	fence_vines()
 	var electric := to_local(Vector3(135.67,4.63,-36.84))
 	piece(electric,Vector3(.48,.53,.31),"c5c4bb")
 	piece(electric+Vector3.UP*.289,Vector3(.55,.046,.37),"b7b7b5")
@@ -758,17 +752,17 @@ func rail_edge() -> void:
 	# N326 남쪽 철망의 적색 소화전 표지.
 	var hydrant := to_local(Vector3(144.23,3.55,-41.15))
 	var signs := {}
-	tube(signs,hydrant+Vector3.UP*2.13,.032,4.36,"8e4034")
+	tube(signs,hydrant+Vector3.UP*2.13,.024,4.36,"7a4238")
 	var face := hydrant+Vector3(0,4.18,-.046)
 	var sign_basis := Basis(Vector3.UP,.58)
 	for layer in ["ecebe3","aa3b2e"]:
 		var outer: bool = layer=="ecebe3"
-		tube(signs,Vector3.ZERO,.355 if outer else .309,.062 if outer else .028,layer,0.,PI*.5)
-		signs[layer][0] = Transform3D(sign_basis,face-sign_basis.z*(0. if outer else .041))*signs[layer][0]
-	letter("消火栓",face-sign_basis.z*.062,.154,"eee5d5",PI+.58)
+		tube(signs,Vector3.ZERO,.355 if outer else .309,.030 if outer else .028,layer,0.,PI*.5)
+		signs[layer][0] = Transform3D(sign_basis,face-sign_basis.z*(0. if outer else .006))*signs[layer][0]
+	letter("消火栓",face-sign_basis.z*.024,.185,"f6f2e8",PI+.58)
 	finish_tubes(signs,28)
 	boundary(hydrant.x-.055,hydrant.z,hydrant.x+.055,hydrant.z)
-	letter("35",to_local(Vector3(152.72,6.45,-43.56)),.202,"342f2b",-PI*.5-.25)
+	letter("35",to_local(Vector3(152.72,6.45,-43.56)),.30,"191715",-PI*.5-.25)
 	# N326 찻집 화분. 양쪽 문 앞은 비워 둔다.
 	var planter := to_local(Vector3(144.69,4.02,-49.51))
 	for j in 5:
@@ -1056,6 +1050,61 @@ static func netting(rail: HareStructure,a: Vector3,b: Vector3) -> void:
 			var end := a+axis*right+Vector3.UP*(.605+slope*(right-origin-.27))
 			rail.span(start,end,.007,.007,"777a74")
 
+## 철망을 타고 오른 마른 덩굴과 발치의 콘크리트 턱(N326 H180, N335 H180).
+## 소화전 바로 서쪽만 잎이 남아 있고 더 서쪽은 갈색 줄기만 성기게 걸려 있다.
+func fence_vines() -> void:
+	var luck := RandomNumberGenerator.new()
+	luck.seed = 326
+	var twig := CylinderMesh.new()
+	twig.top_radius = .3
+	twig.bottom_radius = .5
+	twig.height = 1.
+	twig.radial_segments = 4
+	twig.rings = 1
+	var places: Array[Transform3D] = []
+	var tints: Array[Color] = []
+	for k in 3400:
+		var wx := luck.randf_range(126.5,144.)
+		var leafy := smoothstep(137.6,139.2,wx)
+		var clump := .5+.5*sin(wx*2.3+1.1)*sin(wx*.9)
+		if luck.randf()>lerpf(.12+.5*clump*clump,.95,leafy):
+			continue
+		var line := -34.01-(wx-128.45)*(.323 if wx<128.45 else .433)
+		var y := 3.41+(wx-136.)*.009+luck.randf_range(.12,1.26)
+		var at := to_local(Vector3(wx,y,line+luck.randf_range(-.07,.07)))
+		var turn := Basis(Vector3.UP,luck.randf_range(-.5,.5))*Basis(Vector3.BACK,luck.randf_range(-1.35,1.35))*Basis(Vector3.RIGHT,luck.randf_range(-.35,.35))
+		var thick := luck.randf_range(.006,.013)
+		places.append(Transform3D(turn*Basis.from_scale(Vector3(thick,luck.randf_range(.16,.46),thick)),at))
+		tints.append(Color("6b5039").lerp(Color("8d7355"),luck.randf()))
+		if luck.randf()<.03*leafy:
+			plant("shrub",at+Vector3(0,-.06,-.03),luck.randf_range(.09,.17),luck.randf()*TAU)
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.use_colors = true
+	batch.mesh = twig
+	batch.instance_count = places.size()
+	for i in places.size():
+		batch.set_instance_transform(i,places[i])
+		batch.set_instance_color(i,tints[i])
+	var bark := StandardMaterial3D.new()
+	bark.vertex_color_use_as_albedo = true
+	bark.vertex_color_is_srgb = true
+	bark.roughness = .95
+	var node := MultiMeshInstance3D.new()
+	node.name = "FenceVines"
+	node.multimesh = batch
+	node.material_override = bark
+	node.visibility_range_end = 60.
+	add_child(node)
+	for run: Array in [[118.,128.45],[128.45,150.4],[150.4,166.]]:
+		var ends := []
+		for x: float in run:
+			var z := -34.01-(x-128.45)*(.323 if x<128.45 else .433)
+			if x>150.4:
+				z = -43.05-.533*(x-150.4)
+			ends.append(to_local(Vector3(x,3.44+.0085*(x-128.),z-.20)))
+		span(ends[0],ends[1],.10,.07,"777984")
+
 # N338~N318. 철망 밑에서 길 안쪽까지 우거진 초록 풀. 선로 쪽이 크고 길 쪽은 낮게 눕는다.
 func rail_weeds() -> void:
 	var luck := RandomNumberGenerator.new()
@@ -1074,14 +1123,14 @@ func rail_weeds() -> void:
 		if x>166.:
 			z = -51.51-.616*(x-166.)
 		# 앞줄은 길 가장자리, 뒷줄은 철망 너머 자갈밭 앞까지 퍼진다.
-		var out := luck.randf_range(-.30,.55) if j%5<2 else luck.randf_range(.35,2.3)
+		var out := luck.randf_range(-.12,.55) if j%5<2 else luck.randf_range(.35,2.3)
 		var y := 3.40+.0085*(x-128.)-(.05*out if out>.35 else 0.)
 		var big := out>-.05 and luck.randf()<.66
 		var size := luck.randf_range(1.7,3.3)*(.7+.6*lush) if big else luck.randf_range(1.,2.)
 		if out<.45:
 			size *= .68
 		# 길 쪽 풀은 바깥으로 기운다.
-		var lean := Basis(Vector3.RIGHT,luck.randf_range(-.12,.10)-(.32 if out<0. else 0.))
+		var lean := Basis(Vector3.RIGHT,luck.randf_range(-.12,.10)-(.16 if out<0. else 0.))
 		var place := Transform3D((lean*Basis(Vector3.UP,luck.randf()*TAU)).scaled(Vector3.ONE*size),to_local(Vector3(x,y-.02,z+out)))
 		(tall if big else low).append(place)
 	if HareScans.ready(["curb_weeds"]):

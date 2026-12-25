@@ -551,7 +551,7 @@ func sheet(rows: Array,uvs: Array,mat: Material) -> void:
 	node.visibility_range_end = 110.
 	add_child(node)
 
-## 두껍게 우거진 긴 생울타리. 둥근 덩어리를 겹쳐 윗선이 고르지 않게 하고 새순은 붉다.
+## 두껍게 우거진 긴 생울타리. 둥근 덩어리를 겹쳐 윗선이 고르지 않다. 짙은 초록이고 사람 키의 두 배에 가깝다(N326 H180, N371 H315).
 func hedge(line: Array) -> void:
 	var spots := []
 	for i in line.size()-1:
@@ -561,10 +561,11 @@ func hedge(line: Array) -> void:
 		for k in n:
 			var at := footing(a.lerp(b,float(k)/n))
 			var s := .92+.14*sin(k*2.3+i*1.7)
-			spots.append([at,[[1.0*s,.78,0.,0.],[.98*s,1.62+.22*sin(k*1.9+i),.12*sin(k*3.1),.1*cos(k*2.)]]])
+			spots.append([at,[[1.0*s,.78,0.,0.],[.98*s,1.62+.22*sin(k*1.9+i),.12*sin(k*3.1),.1*cos(k*2.)],
+				[.74+.16*sin(k*2.9+i*2.1),2.35+.34*sin(k*1.3+i*.8),.3*sin(k*1.7),.2*cos(k*2.6)]]])
 		walker.shop_edges.append(a)
 		walker.shop_edges.append(b)
-	HareRoundShrub.build(self,spots,355,"39421c","7a6530",2.0)
+	HareRoundShrub.build(self,spots,355,"232d0e","5c6a22",2.0)
 
 ## N376·N379·N384. 정류장 아래 가게 줄의 곧은 보도. 연석은 StationEdge.shop_kerb() 가 놓는다.
 func corner_side() -> void:

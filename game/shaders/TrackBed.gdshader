@@ -25,8 +25,10 @@ void fragment() {
 	vec3 stone = mix(rock,vec3(luma),.44)*vec3(.96,.89,.84);
 	float patch_rust = .55+.45*smoothstep(.12,.42,texture(stones,ground*.13).g);
 	stone = mix(stone,vec3(luma)*vec3(1.22,.66,.34),east*patch_rust*.85);
+	// 역과 건널목 둘레의 자갈은 갈색이다. 육교 쪽은 위의 녹빛을 그대로 쓴다.
+	stone *= mix(tone,vec3(1.),east);
 	if (base) {
-		ALBEDO = stone*.75*tone;
+		ALBEDO = stone*.75;
 	} else {
 		float edge = max(abs(local_m.x)-.1065,abs(local_m.y)-1.04);
 		float oxide = 1.-smoothstep(.021,.24,abs(abs(local_m.y)-.5335));

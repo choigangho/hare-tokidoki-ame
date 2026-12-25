@@ -104,6 +104,29 @@ func raise(part: Array) -> void:
 					shop.build(house,side)
 		lap(part[0],t)
 		return
+	# 역 북쪽 길의 선로와 닫힌 사진관은 본편(Town.gd)에서 따로 세우므로 여기서도 같은 함수를 부른다.
+	if part[3]=="rails":
+		var yard := Node3D.new()
+		yard.name = part[0]
+		add_child(yard)
+		for rail_line: Dictionary in world.rails:
+			var tracks: Node3D = load(part[1]).new()
+			yard.add_child(tracks)
+			tracks.build(rail_line,Vector2(305,-135),village.ballast_texture())
+		var gate := HareCrossing.new()
+		yard.add_child(gate)
+		gate.build(world,village.ballast_texture(),[village.surfaces.get("Asphalt031"),village.surface_texture("Concrete048")])
+		lap(part[0],t)
+		return
+	if part[3]=="studio":
+		for house: Dictionary in world.houses:
+			if house.id==part[5]:
+				var hall: Node3D = load(part[1]).new()
+				hall.name = part[0]
+				add_child(hall)
+				hall.build(house,village.surface_texture("Wood098"),village.surface_texture("Concrete048"))
+		lap(part[0],t)
+		return
 	# "raise" 는 여러 채를 한꺼번에 세우는 함수라, 빈 마디 밑에 모아야 again 이 통째로 갈아 끼운다.
 	var many: bool = part[2]=="raise"
 	var node: Node3D = Node3D.new() if many else load(part[1]).new()
@@ -157,6 +180,11 @@ func raise(part: Array) -> void:
 		line.concrete = village.surface_texture("Concrete048")
 		line.build(node.PARK_POSTS,node.SHOP_HOOKS)
 		node.cool_posts(line)
+		var before := get_child_count()
+		road_fence(node.guard.slice(0,node.split),false,true)
+		road_fence(node.guard.slice(node.split),false,true)
+		for fence: Node in get_children().slice(before):
+			fence.reparent(node)
 	if part[4]=="posts()":
 		node.set_meta("feet",node.posts(walker.height_at))
 	elif part[4]!="":
