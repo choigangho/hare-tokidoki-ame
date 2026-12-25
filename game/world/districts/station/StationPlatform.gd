@@ -3,6 +3,7 @@ extends "res://world/buildings/Structure.gd"
 const EDGE := "aaa79c"
 const BEAM := "c1b49d"
 const LIGHT := "e1dfce"
+const IVORY := "d8cfb4"
 const FLOOR := 4.27
 const ROOF := 7.69
 const AXIS := [Vector3(107.,FLOOR,-12.31),Vector3(100.,FLOOR,-8.5),
@@ -39,7 +40,7 @@ func ceiling(outline: Array) -> void:
 		surface.add_vertex(Vector3(polygon[j].x,ROOF-.044,polygon[j].y))
 	var lid := MeshInstance3D.new()
 	lid.mesh = surface.commit()
-	var mat := part_material("bdbfb4") as StandardMaterial3D
+	var mat := part_material("cfc5a4") as StandardMaterial3D
 	lid.material_override = mat
 	add_child(lid)
 	for i in polygon.size():
@@ -84,20 +85,40 @@ func build(world: Dictionary) -> void:
 		for sign_z: float in [-1.,1.]:
 			piece(ridge+side*3.27*sign_z,Vector3(a.distance_to(b)+.08,.21,.14),"e3d7c3",basis_deck)
 		span(a-Vector3.UP*.62,b-Vector3.UP*.62,5.74,1.24,"b3afa4")
+		# 낮은 자리마다 때가 밴 짙은 아스팔트
+		span(a+Vector3.UP*.004,b+Vector3.UP*.004,3.72,.016,"5b5a58")
 		if i>1:
 			piece(a-Vector3.UP*.63,Vector3(.26,1.24,5.74),"817f76",basis_deck)
 		for sign_side: float in [-1.,1.]:
 			var offset := side*sign_side
 			span(a+offset*2.87-Vector3.UP*.09,b+offset*2.87-Vector3.UP*.09,.24,.19,EDGE)
-			span(a+offset*2.42+Vector3.UP*.013,b+offset*2.42+Vector3.UP*.013,.26,.023,"cca14c")
+			# N380. 노란 점자 띠와 바깥쪽 콘크리트 판
+			span(a+offset*2.06+Vector3.UP*.013,b+offset*2.06+Vector3.UP*.013,.32,.023,"cca14c")
+			var slabs := roundi(a.distance_to(b)/.62)
+			for j in slabs:
+				var q := a.lerp(b,(j+.5)/slabs)+offset*2.58+Vector3.UP*.010
+				piece(q,Vector3(a.distance_to(b)/slabs-.018,.022,.66),["a5a5a0","b0afa9","9b9b97"][(j*5+i)%3],basis_deck)
+				for m in 5:
+					piece(q+offset*.02+axis*(m-2)*.095+Vector3.UP*.012,Vector3(.030,.004,.36),"4f504e",basis_deck)
 		for j in 2:
 			var p := a.lerp(b,.15+.5*j)
 			var top := p+Vector3.UP*(ROOF-FLOOR-.07)
-			piece((top+p)*.5,Vector3(.21,top.y-p.y,.22),BEAM,basis_deck)
-			piece(p+Vector3.UP*.19,Vector3(.29,.38,.32),EDGE,basis_deck)
-			span(top-side*3.28,top+side*3.28,.114,.15,BEAM)
+			# 상아색 철기둥과 양쪽으로 뻗은 굵은 보. 만나는 자리에 리벳 박은 덧판을 댄다.
+			piece((top+p)*.5,Vector3(.24,top.y-p.y,.26),IVORY,basis_deck)
+			piece(p+Vector3.UP*.05,Vector3(.42,.10,.44),"55544f",basis_deck)
 			for sign_side: float in [-1.,1.]:
-				span(top-Vector3.UP*.66,top+side*sign_side*1.45,.076,.08,BEAM)
+				span(top-Vector3.UP*.20,top+side*sign_side*3.24-Vector3.UP*.02,.16,.24,IVORY)
+				var plate := top+side*sign_side*.46-Vector3.UP*.30
+				piece(plate,Vector3(.19,.44,.72),IVORY,basis_deck)
+				for m in 12:
+					var q := plate+side*(((m%4)-1.5)*.17)+Vector3.UP*((m/4-1)*.15)
+					for face: float in [-1.,1.]:
+						piece(q+axis*face*.10,Vector3(.018,.034,.034),"f0ead8",basis_deck)
+				# 기둥을 잇는 세로보와 빗물관
+				if j==0:
+					span(top+side*sign_side*1.62-Vector3.UP*.16,top+side*sign_side*1.62+axis*a.distance_to(b)-Vector3.UP*.16,.11,.16,IVORY)
+			if j==0:
+				span(top+side*.62-Vector3.UP*.30,top+side*.62+axis*a.distance_to(b)-Vector3.UP*.30,.20,.20,"3b3d3e")
 		var center := a.lerp(b,.40)
 		if i%3==1:
 			piece(center+Vector3.UP*1.45,Vector3(2.48,.67,.10),LIGHT,basis_deck)
@@ -105,9 +126,23 @@ func build(world: Dictionary) -> void:
 			for sign_x: float in [-1.,1.]:
 				piece(center+axis*sign_x+Vector3.UP*1.61,Vector3(.05,1.14,.05),BEAM,basis_deck)
 		elif i%3==2:
+			# 등받이가 낮은 회색 걸상 네 자리. 검은 쇠 다리에 얹혔다.
 			for j in 4:
-				var seat := center+axis*(j-1.5)*.54
-				piece(seat+Vector3.UP*.43,Vector3(.51,.10,.98),"668d91",basis_deck)
-				piece(seat+Vector3.UP*.66,Vector3(.51,.45,.11),"597e84",basis_deck)
-				piece(seat+Vector3.UP*.19,Vector3(.12,.38,.63),BEAM,basis_deck)
+				var seat := center+axis*(j-1.5)*.52
+				piece(seat+Vector3.UP*.42,Vector3(.46,.05,.42),"b6b7b4",basis_deck)
+				piece(seat+Vector3.UP*.66-side*.22,Vector3(.46,.36,.05),"c3c4c1",basis_deck*Basis(Vector3.RIGHT,-.18))
+				piece(seat+Vector3.UP*.63-side*.27,Vector3(.05,.44,.03),"232425",basis_deck)
+			piece(center+Vector3.UP*.36,Vector3(2.1,.05,.06),"232425",basis_deck)
+			for sign_x: float in [-1.,1.]:
+				piece(center+axis*sign_x*.82+Vector3.UP*.18,Vector3(.05,.34,.05),"232425",basis_deck)
+				piece(center+axis*sign_x*.82+Vector3.UP*.02,Vector3(.06,.04,.50),"232425",basis_deck)
+	# 북쪽 선로 쪽 처마에 매단 승강장 번호
+	var sign_axis: Vector3 = AXIS[1].direction_to(AXIS[2])
+	var sign_side := sign_axis.cross(Vector3.UP)
+	if sign_side.z>0.:
+		sign_side = -sign_side
+	var plaque: Vector3 = AXIS[1]+sign_side*3.05+Vector3.UP*2.72
+	var turned := Basis(sign_axis,Vector3.UP,sign_axis.cross(Vector3.UP))
+	piece(plaque,Vector3(.44,.62,.20),"d9d6c9",turned)
+	piece(plaque+Vector3.UP*.47,Vector3(.03,.36,.03),"6c6a62",turned)
 	finish_parts()

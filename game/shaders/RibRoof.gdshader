@@ -6,6 +6,8 @@ uniform vec2 size = vec2(6.,5.);
 uniform vec3 tint : source_color = vec3(.78,.82,.80);
 uniform float glow = .30;
 uniform float cover = .93;
+// 뼈대에서 번진 녹과 골을 타고 흐른 검은 때. 0이면 없다(N297 H045·H090)
+uniform float soot = 0.;
 uniform sampler2D grain : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 const float RIB = .076;
 const float LEAF = .66;
@@ -36,6 +38,14 @@ void fragment() {
 	// 낮은 끝에 모인 낙엽과 그을음
 	float low = smoothstep(.80,1.,UV.y)*smoothstep(.35,.6,1.-broad);
 	col *= 1.-.55*low;
+	if (soot>0.) {
+		float run = texture(grain,p*vec2(1.15,.07)).r*.6+texture(grain,p*vec2(3.1,.21)+.37).r*.4;
+		col *= mix(vec3(1.),vec3(.74,.64,.49),soot*.75);
+		float rust = (1.-smoothstep(.22,.42,run))*(.45+.55*smoothstep(.75,.15,abs(fract(p.y/1.05)-.5)*2.));
+		float black = (1.-smoothstep(.20,.40,texture(grain,p*vec2(1.6,.11)+.61).r))*(.45+.55*UV.y);
+		col = mix(col,col*vec3(.62,.38,.20),rust*soot*.85);
+		col = mix(col,col*vec3(.30,.27,.22),black*soot*.75);
+	}
 	NORMAL = normalize(NORMAL+across*cos(p.x/RIB*TAU)*.45*show);
 	ALBEDO = col;
 	EMISSION = (OUTPUT_IS_SRGB ? pow(col,vec3(1./2.2)) : col)*glow;
