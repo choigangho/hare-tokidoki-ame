@@ -14,7 +14,19 @@ const vec2 ROOM_GRID = vec2(4.,4.);
 const float ROOM_REACH = 3.; // 그림을 뽑은 눈의 자리. make.py 의 REACH 와 같다
 
 float room_depth(vec2 cell,vec2 p) {
-	return textureLod(room_deep,(cell+clamp(p,vec2(.003,.005),vec2(.997,.995)))/ROOM_GRID,0.).r;
+	// 네 점의 깊이를 그대로 섞으면 물건과 벽 사이가 이어져 버린다. 가까운 쪽과 먼 쪽을 가른 뒤
+	// 더 많이 차지한 쪽을 골라, 물건 가장자리가 그림의 네모난 칸을 따라 각지지 않게 한다.
+	vec2 at = (cell+clamp(p,vec2(.003,.005),vec2(.997,.995)))/ROOM_GRID*vec2(textureSize(room_deep,0))-.5;
+	ivec2 i = ivec2(floor(at));
+	vec2 f = at-floor(at);
+	vec4 d = vec4(texelFetch(room_deep,i,0).r,texelFetch(room_deep,i+ivec2(1,0),0).r,texelFetch(room_deep,i+ivec2(0,1),0).r,texelFetch(room_deep,i+ivec2(1,1),0).r);
+	vec4 share = vec4((1.-f.x)*(1.-f.y),f.x*(1.-f.y),(1.-f.x)*f.y,f.x*f.y);
+	float low = min(min(d.x,d.y),min(d.z,d.w));
+	float high = max(max(d.x,d.y),max(d.z,d.w));
+	if (high-low<.03) return dot(d,share);
+	vec4 near = share*step(d,vec4((low+high)*.5));
+	float sum = near.x+near.y+near.z+near.w;
+	return sum>.5 ? dot(d,near)/sum : dot(d,share-near)/(1.-sum);
 }
 
 // at 은 방 앞면의 왼쪽 아래에서 잰 자리(m), way 는 눈길(오른쪽, 위, 바깥). wide_x, wide_y 는 화면 한 점이 앞면에서 차지하는 폭.
@@ -68,6 +80,13 @@ void look_in(vec2 at,vec3 way,int id,bool turned,vec2 wide_x,vec2 wide_y,int ste
 		behind = true;
 	}
 	vec3 hit = mix(a,b,now);
+	if (!behind && now>=1.) {
+		// 벽 그림에서 앞 물건과 맞닿은 줄에는 물건 빛깔이 번져 있다. 물건 반대쪽으로 조금 비켜 읽는다.
+		vec2 rim = 1.6*ROOM_GRID/vec2(textureSize(room_deep,0));
+		float edge = hit.z-.05;
+		hit.x += rim.x*1.5*(step(room_depth(cell,hit.xy-vec2(rim.x,0.)),edge)-step(room_depth(cell,hit.xy+vec2(rim.x,0.)),edge));
+		hit.y += rim.y*1.5*(step(room_depth(cell,hit.xy-vec2(0.,rim.y)),edge)-step(room_depth(cell,hit.xy+vec2(0.,rim.y)),edge));
+	}
 	vec2 uv = (cell+clamp(hit.xy,low,1.-low))/ROOM_GRID;
 	float shrink = 1.-hit.z*size.z/(ROOM_REACH+size.z);
 	wide_x *= shrink/size.xy/ROOM_GRID;

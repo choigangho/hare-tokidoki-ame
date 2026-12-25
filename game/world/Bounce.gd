@@ -12,6 +12,8 @@ const STORE := "res://assets/light/arcade.bin"
 const GROUPS := 3+7
 # 튕긴 빛의 세기. 1이면 셈한 그대로다.
 const POWER := 1.
+# 안쪽으로 갈수록 천창에 때가 앉아 하늘빛과 볕이 덜 든다. 길을 따라 시작과 끝, 끝에서 남는 몫(ArcadeDeep.gdshaderinc)
+const DEEP := Vector3(-6.,38.,.40)
 var town: Node3D
 var raw: PackedByteArray
 var spans: PackedFloat32Array
@@ -97,6 +99,9 @@ func slice(z: int) -> void:
 			gain[256+v] = lit*w.g
 			gain[512+v] = lit*w.b
 		gains.append(gain)
+	var dim := PackedFloat32Array()
+	for x in CELLS.x:
+		dim.append(lerpf(1.,DEEP.z,smoothstep(DEEP.x,DEEP.y,(x+.5)*SIZE.x/CELLS.x-40.)))
 	var one := PackedFloat32Array()
 	var two := PackedFloat32Array()
 	one.resize(CELLS.x*CELLS.y*4)
@@ -113,9 +118,11 @@ func slice(z: int) -> void:
 			for n in use.size():
 				var k := from+use[n]*6
 				var gain := gains[n]
-				var r1 := gain[raw[k]]
-				var g1 := gain[256+raw[k+1]]
-				var b1 := gain[512+raw[k+2]]
+				# 형광등(2)의 빛은 안쪽에서도 그대로다.
+				var part := 1. if use[n]==2 else dim[x]
+				var r1 := gain[raw[k]]*part
+				var g1 := gain[256+raw[k+1]]*part
+				var b1 := gain[512+raw[k+2]]*part
 				r += r1
 				g += g1
 				b += b1

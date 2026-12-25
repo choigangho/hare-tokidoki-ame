@@ -120,19 +120,19 @@ def channel(p, mat, prof, x0, x1, lip=None):
     k = 2 if p.far else 3; skin(p, mat, [[(x, y, z) for y, z in prof] for x in np.linspace(x0, x1, k)], smooth=False, u=2.)
 
 
-OGEE = [(.0, .115), (.0, .006), (-.012, .0), (-.070, .0), (-.078, .008), (-.078, .034), (-.090, .046), (-.090, .070), (-.106, .088), (-.106, .118), (-.099, .122), (-.099, .114)]
+OGEE = [(.0, .115), (.0, .006), (-.012, .0), (-.070, .0), (-.078, .008), (-.078, .030), (-.093, .037), (-.093, .060), (-.104, .067), (-.104, .090), (-.117, .097), (-.117, .119), (-.109, .123), (-.109, .115)]
 
 
 @prop('gakko_gutter_brown', '갈색 각진 처마 홈통 한 토막. 단이 진 앞면과 받침쇠. 길이 1.00 m(로컬 x)라 늘리거나 이어 쓴다. 높이 0.12 m')
 def _(p, far):
-    p.far = far; p.mat('brown', '#ffffff', .42, tex=paint(BROWN, 1841, 512, streak=.22, dirt=.30, edge=.04), double=True); p.mat('iron', '#ffffff', .6, .3, tex=paint('#4a3f37', 1842, 128, rust=.5)); p.mat('silt', '#ffffff', 1., tex=paint('#4d4738', 1843, 128, streak=0, dirt=.4)); channel(p, 'brown', OGEE, -.5, .5)
+    p.far = far; p.mat('brown', '#ffffff', .42, tex=paint('#39322e', 1841, 512, streak=.05, dirt=.16, edge=.02), double=True); p.mat('iron', '#ffffff', .6, .3, tex=paint('#4a3f37', 1842, 128, rust=.5)); p.mat('silt', '#ffffff', 1., tex=paint('#4d4738', 1843, 128, streak=0, dirt=.4)); channel(p, 'brown', OGEE, -.5, .5)
     p.box('silt', -.5, .5, -.074, -.002, .004, .022, skip=('-x', '+x'))
     for x in (-.26, .26): p.path('iron', [(x, .03, .124), (x, -.050, .124), (x, -.106, .126)], .004, n=4, bend=.005); p.path('iron', [(x, .01, -.004), (x, -.074, -.004), (x, -.082, .010)], .004, n=4, bend=.005)
 
 
 @prop('gakko_rainhead_brown', '문양을 찍은 갈색 물받이 통과 꺾여 내려가는 선홈통. 통 윗면이 z=0 이고 관은 2.55 m 내려간다. 통은 벽에서 0.55 m 앞, 관은 벽에 붙는다')
 def _(p, far):
-    p.far = far; n = 10 if far else 26; s = 1 if far else 2; p.mat('brown', '#ffffff', .42, tex=paint(BROWN, 1851, 512, streak=.28, dirt=.25, edge=.06)); p.mat('pipe', '#ffffff', .42, tex=paint('#46382f', 1852, 512, streak=.30, dirt=.45, edge=0.)); p.mat('dark', '#15120f', .9); p.mat('zinc', '#77736a', .5, .4)
+    p.far = far; n = 10 if far else 26; s = 1 if far else 2; p.mat('brown', '#ffffff', .42, tex=paint('#3d3530', 1851, 512, streak=.08, dirt=.18, edge=.04)); p.mat('pipe', '#ffffff', .42, tex=paint('#3a322d', 1852, 512, streak=.12, dirt=.30, edge=0.)); p.mat('dark', '#15120f', .9); p.mat('zinc', '#77736a', .5, .4)
     with p.at(0, -.55, 0):
         # 위가 벌어진 통
         ring = lambda w, d, z: [(-w, -d, z), (w, -d, z), (w, d, z), (-w, d, z)]

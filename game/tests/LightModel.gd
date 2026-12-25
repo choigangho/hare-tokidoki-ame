@@ -5,6 +5,7 @@ const Town := preload("res://world/Town.gd")
 var plain := {}
 var out := StreamPeerBuffer.new()
 var count := 0
+var lost := 0
 
 func _initialize() -> void:
 	call_deferred("run")
@@ -56,7 +57,7 @@ func run() -> void:
 	var note := FileAccess.open(option("--out","/tmp/mouth_model.bin")+".json",FileAccess.WRITE)
 	note.store_string(JSON.stringify({"size":[HareBounce.SIZE.x,HareBounce.SIZE.y,HareBounce.SIZE.z],"cells":[HareBounce.CELLS.x,HareBounce.CELLS.y,HareBounce.CELLS.z],"lamps":lamps,"suns":suns,"triangles":count}))
 	note.close()
-	print("[light] 세모 ",count)
+	print("[light] 세모 ",count,", 자리가 깨져 뺀 것 ",lost)
 	OS.kill(OS.get_process_id())
 
 func pour(mesh: Mesh,place: Transform3D,node: GeometryInstance3D,near: AABB) -> void:
@@ -89,6 +90,10 @@ func pour(mesh: Mesh,place: Transform3D,node: GeometryInstance3D,near: AABB) -> 
 				continue
 			var q := place*spots[b]
 			var r := place*spots[c]
+			# 자리가 깨진 세모가 하나라도 섞이면 굽기가 멈춘다.
+			if not (p.is_finite() and q.is_finite() and r.is_finite()):
+				lost += 1
+				continue
 			for v: Vector3 in [p,q,r]:
 				out.put_float(v.x)
 				out.put_float(v.y)
