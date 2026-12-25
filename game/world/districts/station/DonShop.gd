@@ -218,38 +218,34 @@ func doorway() -> void:
 	block(5.71,6.07,1.31,2.15,0.820,0.823,"paint_a89c8a")
 	disc(5.92,1.80,.822,.14,"paint_7a4a34")
 
-# 사진의 햇살무늬 옛 음료 기계. 이름은 지어냈다.
+# 사진 자리의 옛 음료 기계. 무늬는 붉은 물결로 바꿨고 이름은 지어냈다.
 func drinks() -> void:
 	const X0 := 5.98
 	const X1 := 6.74
 	const Z := 1.28
 	block(X0,X1,.17,2.28,.62,Z,"paint_dedcd4")
-	# 가운데 흰 타원에서 퍼지는 붉은 햇살
-	var rays := SurfaceTool.new()
-	rays.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for field: Array in [[Rect2(X0+.02,.36,.72,1.26),Vector2(X0+.38,1.42),64,.21,.10],[Rect2(X0+.02,2.06,.72,.20),Vector2(X0+.38,2.15),48,.25,.06]]:
-		var area: Rect2 = field[0]
-		var box := PackedVector2Array([area.position,area.position+Vector2(area.size.x,0),area.end,area.position+Vector2(0,area.size.y)])
-		var hub: Vector2 = field[1]
-		for k: int in range(0,field[2],2):
-			var wedge := PackedVector2Array()
-			for a: float in [k*TAU/field[2],(k+1)*TAU/field[2]]:
-				var way := Vector2(cos(a),sin(a))
-				wedge.append(hub+Vector2(way.x*field[3],way.y*field[4]))
-				wedge.append(hub+way*3.)
-			var sector := PackedVector2Array([wedge[0],wedge[1],wedge[3],wedge[2]])
-			for shape: PackedVector2Array in Geometry2D.intersect_polygons(sector,box):
-				var order := Geometry2D.triangulate_polygon(shape)
-				for t in range(0,order.size(),3):
-					var tri := [shape[order[t]],shape[order[t+1]],shape[order[t+2]]]
-					if (tri[1]-tri[0]).cross(tri[2]-tri[0])>0.:
-						tri.reverse()
-					for p: Vector2 in tri:
-						rays.set_normal(Vector3.BACK)
-						rays.add_vertex(at(p.x,p.y,Z+.004))
+	# 붉은 물결 줄. 가운데 흰 타원 자리는 비워 둔다.
+	var waves := SurfaceTool.new()
+	waves.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for field: Array in [[.38,1.60,11,Vector2(X0+.38,1.42),Vector2(.24,.115)],[2.07,2.25,2,Vector2(X0+.38,2.155),Vector2(.27,.05)]]:
+		var step: float = (field[1]-field[0])/field[2]
+		var hub: Vector2 = field[3]
+		var gap: Vector2 = field[4]
+		for row in int(field[2]):
+			for k in 48:
+				var x0 := X0+.02+.015*k
+				var mid: float = field[0]+step*(row+.5)
+				if Vector2((x0+.0075-hub.x)/gap.x,(mid-hub.y)/gap.y).length()<1.:
+					continue
+				var a := mid+.016*sin(k*TAU/12.)
+				var b := mid+.016*sin((k+1)*TAU/12.)
+				var h := step*.24
+				for p: Vector2 in [Vector2(x0,a-h),Vector2(x0,a+h),Vector2(x0+.015,b+h),Vector2(x0,a-h),Vector2(x0+.015,b+h),Vector2(x0+.015,b-h)]:
+					waves.set_normal(Vector3.BACK)
+					waves.add_vertex(at(p.x,p.y,Z+.004))
 	var sheet := MeshInstance3D.new()
-	sheet.name = "DrinkRays"
-	sheet.mesh = rays.commit()
+	sheet.name = "DrinkWaves"
+	sheet.mesh = waves.commit()
 	sheet.material_override = HarePartGrain.of("painted","9a5a52")
 	add_child(sheet)
 	letter("ゆうなぎ",at((X0+X1)*.5,2.155,Z+.012),.125,"2f6a9c")
