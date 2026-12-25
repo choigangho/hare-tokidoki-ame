@@ -529,17 +529,17 @@ func fence_run(posts: PackedVector3Array,pipe: bool) -> void:
 func pipe_fence(posts: PackedVector3Array) -> void:
 	for i in posts.size():
 		var at := posts[i]
-		piece(at+Vector3.UP*.42,Vector3(.075,1.38,.075),"573f35")
-		piece(at+Vector3.UP*1.125,Vector3(.10,.035,.10),"63503f")
+		piece(at+Vector3.UP*.42,Vector3(.075,1.38,.075),"44322a")
+		piece(at+Vector3.UP*1.125,Vector3(.10,.035,.10),"4d3d31")
 		if i==0:
 			continue
 		var last := posts[i-1]
 		# 동쪽(N193)은 받침이 낮아 맨 아래 가로대가 발목 높이까지 내려온다.
 		var bare := minf(last.x,at.x)>284.
 		var sink := .43 if bare else .16
-		span(last-Vector3.UP*sink,at-Vector3.UP*sink,.16,.54,"6b665c" if bare else "514d44")
+		span(last-Vector3.UP*sink,at-Vector3.UP*sink,.16,.54,"6b665c" if bare else "47433b")
 		for y: float in ([.02,.53,1.05] if bare else [.30,.68,1.05]):
-			span(last+Vector3.UP*y,at+Vector3.UP*y,.045,.05,"5e4337")
+			span(last+Vector3.UP*y,at+Vector3.UP*y,.042,.045,"49342b")
 
 func wire_fence(posts: PackedVector3Array) -> void:
 	var panels: Array[Transform3D] = []

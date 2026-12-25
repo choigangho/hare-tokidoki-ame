@@ -86,6 +86,21 @@ func on_bridge(bridge: HareBridge,height: Callable) -> void:
 		var eye: Vector2 = item[2]
 		at.y = level(Vector2(at.x,at.z),height,{})+1.88
 		gear.put(item[0],Transform3D(toward(Vector3(eye.x-at.x,0,eye.y-at.z)),at))
+	# 흰 기둥 밑동에 튄 흙때(N253 H000)
+	var marks := HareMarks.new(37)
+	marks.name = "PierMarks"
+	add_child(marks)
+	for item: Array in [[pier,.36],[Vector3(length+near.x,0,near.y),HareBridge.COLUMN],[Vector3(length+far.x,0,far.y),HareBridge.COLUMN]]:
+		var base: Vector3 = frame*(item[0] as Vector3)
+		base.y = level(Vector2(base.x,base.z),height,{})
+		for i in 16:
+			var out := Vector3(cos(TAU*(i+.5)/16.),0,sin(TAU*(i+.5)/16.))
+			var ends := PackedVector3Array()
+			for k in 2:
+				var turn := TAU*(i+k)/16.
+				ends.append(base+Vector3(cos(turn),0,sin(turn))*(item[1]+.006))
+			marks.strip("foot",ends,out,.34+.12*sin(i*2.1),1.3)
+	marks.finish()
 	# 울타리에 기댄 팻말은 가운데 기둥 바로 서쪽에 있다(N254 H045).
 	var foot := frame*pier
 	stand("mouth_leaning_board",Vector2(foot.x-.92,foot.z+.33),Vector3(.52,0,.86),height,[0.],Vector2(.6,.4))
