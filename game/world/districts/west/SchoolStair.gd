@@ -6,7 +6,7 @@ const TOP_STEP := 33.55
 const BLACK_IRON := "15191b"
 ## 계단을 오르내리는 사람이 짚는 곳은 칠이 벗겨져 조금 밝다.
 const HAND_IRON := "2a2f31"
-var road_wave: FastNoiseLite
+var road_wave := ground_wave()
 const LAWN := ["5f8238","769844","8fa552","a5a860","688240"]
 static var road_code: Shader
 
@@ -455,6 +455,13 @@ func ground_marks(x: float,n: float) -> Vector3:
 				marks[k+1] = maxf(marks[k+1],-far*minf(q[2],q[3]))
 	return marks
 
+# 길의 굴곡. 길이 빈 채 켜져도 턱과 받침이 함께 쓰므로 처음부터 만들어 둔다.
+static func ground_wave() -> FastNoiseLite:
+	var wave := FastNoiseLite.new()
+	wave.seed = 9827
+	wave.frequency = .1
+	return wave
+
 # 오래 눌리고 꺼진 길의 완만한 굴곡에, 덧바른 데마다 얇은 턱을 더한 높이
 func ground_height(x: float,n: float) -> float:
 	var m := ground_marks(x,n)
@@ -468,9 +475,6 @@ func worn_ground(node: MeshInstance3D) -> void:
 	# 한곳만 찍을 때는 먼 길이 빈 채 켜진다.
 	if not node.mesh or node.mesh.get_surface_count()==0:
 		return
-	road_wave = FastNoiseLite.new()
-	road_wave.seed = 9827
-	road_wave.frequency = .1
 	var rows := node.mesh.surface_get_arrays(0)
 	var points: PackedVector3Array = rows[Mesh.ARRAY_VERTEX]
 	var stack: Array[PackedVector3Array] = []
