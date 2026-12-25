@@ -77,6 +77,23 @@ void fragment(){
 	SPECULAR=.42;
 }
 """
+# 칠한 널. 결도 무늬도 없이 매끈하고, 하늘이 흐릿하게 비친다. 먼지 낀 자리만 덜 비친다.
+const PAINTED := """
+shader_type spatial;
+uniform vec3 tint : source_color;
+varying vec3 spot;
+float chance(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float drift(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+	return mix(mix(chance(i),chance(i+vec2(1,0)),f.x),mix(chance(i+vec2(0,1)),chance(i+vec2(1,1)),f.x),f.y); }
+void vertex(){ spot=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
+void fragment(){
+	vec2 at=vec2(spot.x+spot.z,spot.y);
+	float dust=.6*drift(at*vec2(5.,1.3))+.4*drift(at*vec2(23.,7.));
+	ALBEDO=tint;
+	ROUGHNESS=mix(.40,.62,dust);
+	SPECULAR=.45;
+}
+"""
 const SAPLING := ["5d7f3b","76964c","4b6b31"]
 # 사진의 은빛 기와는 볕에서도 푸른빛 도는 짙은 회색이다.
 const SLATE_TILE := Color(.128,.166,.212)
@@ -84,6 +101,12 @@ const BOARD_DARK := "6#2e241c"
 
 # "x#색"은 하늘이 비치는 창유리다.
 func part_material(tint: String) -> Material:
+	if tint.begins_with("v#"):
+		var paint := ShaderMaterial.new()
+		paint.shader = Shader.new()
+		paint.shader.code = PAINTED
+		paint.set_shader_parameter("tint",Color(tint.get_slice("#",1)))
+		return paint
 	if tint.begins_with("x#"):
 		var pane := StandardMaterial3D.new()
 		pane.albedo_color = Color(tint.get_slice("#",1))
@@ -679,7 +702,7 @@ func board_house() -> void:
 	const FALL := .45
 	const OUT := .60
 	const TILE := Color(.130,.148,.176)
-	const WHITE := "2#e3e2da"
+	const WHITE := "v#e3e2da"
 	const DARK := "3a322c"
 	frame(Vector3(304.2,0,-262.1),Vector3(.961,0,-.276))
 	var base := wall
