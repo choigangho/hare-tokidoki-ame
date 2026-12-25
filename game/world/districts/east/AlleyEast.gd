@@ -630,7 +630,7 @@ func white_shed() -> void:
 	turn_back(keep)
 	# 처마 밑과 골함석 지붕. 동쪽 끝은 비스듬히 접힌 우진각이다.
 	flat_top("wood",X0-.3,X1+.32,EAVE-.005,-.2,.36,"4a3a2d",false)
-	solid("wood",(X0+X1)*.5,EAVE+.0,.345,X1-X0+.62,.085,.030,"3a2b22",.005)
+	solid("wood",(X0+X1)*.5,EAVE+.016,.345,X1-X0+.62,.117,.030,"3a2b22",.005)
 	for i in 9:
 		solid("wood",X0-.2+i*.53,EAVE-.03,.08,.045,.05,.52,"3f3026",.005)
 	tin_slope(X0-.32,X1+.32,.38,-2.25,EAVE+.05,3.42,1.55)
@@ -644,7 +644,7 @@ func white_shed() -> void:
 	var e := Vector3(X0-.32,EAVE+.05,-4.88)
 	var n := (a-e).cross(c-e).normalized()
 	for p: Vector3 in [e,c,a]:
-		dot_at(tool_for("tin"),p,n if n.y>0. else -n,Vector2(p.z,p.x),Color("5b544c"),0.)
+		dot_at(tool_for("tin"),p,n if n.y>0. else -n,Vector2(p.z,p.x),Color("505356"),0.)
 	solid("bare",(X0+1.23+X1+.32)*.5,3.455,-2.25,X1-X0-.91,.05,.26,"4a443f",.012)
 	solid("bare",(X0+1.23+X1+.32)*.5,3.485,-2.25,X1-X0-.91,.05,.12,"554e48",.018)
 	gable(X1+.004,EAVE,3.36,-.0,-4.5,"skin_siding","77766e",false)
@@ -675,7 +675,7 @@ func tin_slope(x0: float,x1: float,front_z: float,back_z: float,low_y: float,hig
 			hs.append(sin(t)*.010)
 			ns.append((n+Vector3(-cos(t)*.75,0,0)).normalized())
 		var sheet := floori((xs[0]-x0)/.76)
-		var tone := Color(["4f4942","49433d","544c45","443f3a"][sheet%4])
+		var tone := Color(["4a4d50","44474a","505355","404346"][sheet%4])
 		if fposmod(xs[0]-x0,.76)<PITCH*.34:
 			tone = tone.darkened(.35)
 		for j in 5:

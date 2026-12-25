@@ -414,7 +414,7 @@ def _(p, far):
     p.mat('frame', '#ffffff', .7, .2, tex=paint('#4b413a', 3231, 128, streak=.35, rust=.45, dirt=.3)); p.mat('wire', '#3b433f', .6, .3)
     p.rbox('frame', -.026, .026, -.026, .026, -.45, 1.17, r=.005, seg=1)
     for z in (.10, 1.13): p.rbox('frame', .02, 1.98, -.016, .016, z - .018, z + .018, r=.004, seg=1)
-    chain(p, .03, 1.97, .115, 1.115, .07 if not far else .22)
+    chain(p, .03, 1.97, .115, 1.115, .07)
 
 
 @prop('xing_turn_sign', '모퉁이 판석에 선 둥근 표지. 높이 3.05 m. 앞은 파란 바탕에 왼쪽 화살표, 뒤는 흰 알루미늄 판과 받침 레일. 앞이 -y')

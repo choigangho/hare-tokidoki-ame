@@ -99,8 +99,8 @@ def exit_steps(z,mask,x0,y0,scale):
     mask[iy[shut],ix[shut]] = True
     level = np.full(a.shape,np.nan)
     rise = (EXIT_TOP-EXIT_LOW)/EXIT_COUNT
-    # 손잡이(GateStone.gd exit_rail)는 남쪽 가장자리에서 떨어져 서므로 그 북쪽으로만 오르내린다.
-    lane = (b>-.27)&(b<.86)&(a>-.3)&(a<EXIT_END+.25)
+    # 손잡이(GateStone.gd exit_rail)가 가운데 서 있어 그 양쪽으로 따로 오르내린다.
+    lane = (((b>-.82)&(b<-.24))|((b>.28)&(b<.86)))&(a>-.3)&(a<EXIT_END+.25)
     level[lane] = EXIT_TOP-rise*np.clip(np.floor((a[lane]-EXIT_AT)/EXIT_RUN)+1,0,EXIT_COUNT)
     deck = (abs(u)<2.2)&(abs(v)<2.6)&~shut
     level[deck] = 25.50
@@ -139,6 +139,9 @@ def plants(path,source):
         for old,new,size in [((290.96,215.98),(296.3,221.9),.46),((301.05,216.96),(303.3,214.2),.62)]:
             if r[0]=='kaki' and abs(r[1]-old[0])<.1 and abs(-r[3]-old[1])<.1:
                 r[1],r[3],r[4] = new[0],-new[1],size
+        # 돌계단에서 올려다본 사진(N049)에는 이 자리에 큰 녹나무가 없고 키 작은 성긴 나무만 있다.
+        if r[0]=='kusu' and abs(r[1]-298.506)<.1 and abs(r[3]+209.74)<.1:
+            r[0],r[4] = 'kaki',.66
     for _ in range(150):
         x,y = rng.uniform([293.6,219.4],[302.4,226.3])
         if not contains_xy(FLOWERS,x,y) or np.hypot(x-298.19,y-223.92)<.9:

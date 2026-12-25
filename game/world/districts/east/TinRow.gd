@@ -87,6 +87,7 @@ func tin_walls() -> void:
 	# 문 높이까지는 푸른 흰 칠이 남았고, 그 위는 볕에 누렇게 바랬다.
 	var sunned := ribbed_skin("c5c2b7")
 	sunned.set_shader_parameter("tin_streak",.8)
+	sunned.set_shader_parameter("tin_long",.9)
 	sunned.set_shader_parameter("tin_dust",Color(.86,.84,.79))
 	ribbed(wall,box_poly(0,18.5,TIN_LONG,y+1.42),[18.5],white,front,"TinNorth",openings)
 	ribbed(wall*Transform3D(Basis.IDENTITY,Vector3(0,0,.004)),box_poly(0,y+1.32,TIN_LONG,25.05),[y+1.32,y+3.10],sunned,func(x: float,r: int) -> float: return front.call(x,r+1),"TinNorthHigh",openings)
@@ -241,10 +242,8 @@ func tin_details() -> void:
 	b(5.27,y+1.19,.222,.17,.028,.006,"241815")
 	b(5.27,y+1.09,.222,.13,.09,.004,"d9d4c6")
 	# 모서리의 전력 계량기. 동네 이름판은 넣지 않는다.
-	rounded(.17,y+2.12,.10,.25,.46,.16,.045,"8b9090",.4)
-	rounded(.17,y+2.20,.185,.15,.20,.03,.012,"2b3130",.12)
-	pipe_at([Vector3(.12,y+2.34,.08),Vector3(.12,25.0,.06)],.013,"77766e")
-	pipe_at([Vector3(.22,y+1.90,.08),Vector3(.22,y+1.72,.06),Vector3(.05,y+1.66,.05)],.012,"77766e")
+	gear.put("meter_box",wall*Transform3D(Basis.from_scale(Vector3(1.06,1.15,1.15)),Vector3(.17,y+2.12,.02)),"9aa1a9")
+	pipe_at([Vector3(.117,y+2.50,.07),Vector3(.117,25.0,.06)],.014,"77766e")
 	# 벽 밑의 시멘트 턱. 골목 바닥을 따라 서쪽으로 낮아진다.
 	for i in 22:
 		var x := .2+i*.4
@@ -287,7 +286,7 @@ func row_roof() -> void:
 	var corner := Vector2(-.57,v.call(-1.20))
 	var brow := Vector2(-.08,0.)
 	var last := Vector2(.08,top)
-	var parts := [[PackedVector2Array([tip,brow,Vector2(1.93,0),Vector2(1.93,top),last,corner]),ribbed_skin("6f6b6c",GAP,.58,.12,.7,.45),.06,"RowBrown"],
+	var parts := [[PackedVector2Array([tip,brow,Vector2(1.93,0),Vector2(1.93,top),last,corner]),ribbed_skin("564b46",GAP,.58,.12,.7,.45),.06,"RowBrown"],
 		[PackedVector2Array([Vector2(1.93,-.03),Vector2(2.95,-.03),Vector2(2.95,top),Vector2(1.93,top)]),ribbed_skin("a5a5a3",GAP,.40,.45,.6,.35),.05,"RowBright"],
 		[PackedVector2Array([Vector2(2.95,.02),Vector2(3.78,.02),Vector2(3.78,top),Vector2(2.95,top)]),ribbed_skin("453c3a",GAP,.66,.0,.6,.45),.34,"RowDark"],
 		[PackedVector2Array([Vector2(3.78,.0),Vector2(ROW_LONG+.12,.0),Vector2(ROW_LONG+.12,top),Vector2(3.78,top)]),ribbed_skin("42251e",GAP,.66,.0,.6,.45),.12,"RowRed"]]
@@ -300,7 +299,7 @@ func row_roof() -> void:
 	# 뒤 비탈
 	var down := Vector3(0,-ROW_PITCH,-1.).normalized()
 	var rear := wall*Transform3D(Basis(Vector3.LEFT,-down,Vector3.LEFT.cross(-down)),Vector3(0,row_y(ROW_RIDGE),ROW_RIDGE))
-	ribbed(rear,box_poly(-ROW_LONG-.12,-3.6*lean,-.08,0.),[-3.6*lean,-1.9],ribbed_skin("6f6b6c",GAP,.58,.12,.7,.45),func(x: float,_r: int) -> float: return .25+.2*sin(x*2.),"RowRear",[],GAP,.0085)
+	ribbed(rear,box_poly(-ROW_LONG-.12,-3.6*lean,-.08,0.),[-3.6*lean,-1.9],ribbed_skin("564b46",GAP,.58,.12,.7,.45),func(x: float,_r: int) -> float: return .25+.2*sin(x*2.),"RowRear",[],GAP,.0085)
 	# 접은 함석으로 덮은 용마루
 	for i in 8:
 		var x := .45+i*.83
@@ -324,9 +323,9 @@ func row_roof() -> void:
 	# 도리와 지붕 사이를 막은 널
 	b(ROW_LONG*.5,ROW_EAVE-.075,.06,ROW_LONG,.31,.03,"4#33291f")
 	# 짙은 홈통과 걸쇠, 모서리의 빗물받이
-	gutter(Vector3(-.02,ROW_EAVE-.055,.41),Vector3(2.98,ROW_EAVE-.085,.41),.052,"3b3c3b")
+	gutter(Vector3(-.02,ROW_EAVE-.055,.41),Vector3(2.98,ROW_EAVE-.085,.41),.046,"313231")
 	gutter(Vector3(3.3,ROW_EAVE-.065,.41),Vector3(ROW_LONG+.1,ROW_EAVE-.10,.41),.040,"6c716f")
-	gutter(Vector3(-1.36,row_y(-.94)-.05,-.88),Vector3(-.10,ROW_EAVE-.055,.41),.050,"4a5052")
+	gutter(Vector3(-1.36,row_y(-.94)-.05,-.88),Vector3(-.10,ROW_EAVE-.055,.41),.042,"33383a")
 	for i in 7:
 		var x := .35+i*.42
 		var hug := [Vector3(x,ROW_EAVE-.005,.30)]
@@ -462,9 +461,7 @@ func row_utilities() -> void:
 	pipe_at([Vector3(2.02,20.80,-.07),Vector3(1.97,20.66,-.02),Vector3(2.03,20.55,.01),Vector3(1.96,20.46,.02),Vector3(2.02,20.36,.02)],.006,"d5d0c2")
 	pipe_at([Vector3(2.05,20.80,-.07),Vector3(2.08,20.60,-.02),Vector3(1.99,20.50,.01),Vector3(2.04,20.36,.02)],.006,"c9c3b2")
 	# 소화기 통과 낡은 나무 상자
-	rounded(2.22,20.86,-.02,.15,.26,.13,.016,"a34238",.45)
-	rounded(2.22,21.04,-.02,.145,.14,.12,.03,"26282a",.35)
-	b(2.22,20.84,.047,.10,.075,.004,"e2ded2")
+	gear.put("extinguisher_case",wall*Transform3D(Basis.IDENTITY,Vector3(2.22,20.72,-.085)))
 	b(2.47,20.95,-.05,.27,.36,.16,"4a2a1c")
 	b(2.47,20.91,.034,.21,.22,.006,"5a3322")
 	# 온수기
@@ -475,15 +472,10 @@ func row_utilities() -> void:
 	# 가스 계량기와 회색 배관
 	const STEEL := "8a918f"
 	pipe_at([Vector3(2.44,19.48,-.02),Vector3(2.44,20.34,-.02),Vector3(2.72,20.34,-.02),Vector3(2.72,20.02,-.01)],.017,STEEL)
-	pipe_at([Vector3(2.52,20.02,-.01),Vector3(2.52,20.24,-.01),Vector3(2.62,20.24,-.01),Vector3(2.62,20.02,-.01)],.015,STEEL)
-	rounded(2.62,19.90,.0,.21,.25,.14,.03,"c9ccc8",.4)
-	rounded(2.62,19.95,.072,.13,.07,.012,.004,"d8dad6",.3)
-	b(2.62,19.95,.080,.095,.032,.004,"262a29")
-	b(2.53,19.80,.075,.075,.12,.003,"e8e5da")
-	# 전력 계량기와 전선관
-	rounded(2.86,20.98,-.01,.17,.27,.13,.022,"a7aca8",.35)
-	rounded(2.86,21.03,.058,.12,.12,.02,.012,"cfd6d2",.08)
-	b(2.86,20.885,.060,.12,.06,.008,"8c918d")
+	pipe_at([Vector3(2.52,19.48,-.01),Vector3(2.52,20.24,-.01),Vector3(2.62,20.24,-.01),Vector3(2.62,20.02,-.01)],.015,STEEL)
+	gear.put("gas_white",wall*Transform3D(Basis.IDENTITY,Vector3(2.67,19.775,-.08)))
+	# 주물 가스 조정기와 내려가는 두 관
+	gear.put("gas_cast",wall*Transform3D(Basis.IDENTITY,Vector3(2.86,20.79,-.08)))
 	pipe_at([Vector3(2.82,20.85,-.02),Vector3(2.82,19.48,-.02)],.018,STEEL)
 	pipe_at([Vector3(2.92,20.85,-.02),Vector3(2.92,20.55,-.02),Vector3(2.98,20.50,.02),Vector3(2.98,19.48,.02)],.021,"777d7b")
 	for y: float in [19.9,20.45]:

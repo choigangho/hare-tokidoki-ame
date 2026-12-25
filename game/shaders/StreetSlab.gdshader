@@ -145,6 +145,8 @@ float box(vec2 q,vec2 lo,vec2 hi) {
 	return a.x*a.y;
 }
 
+#include "ArcadeDeep.gdshaderinc"
+
 // 바닥에서 튕긴 눈길이 만나는 상점가 지붕의 밝기. 치수는 Arcade.gd 와 같다. soft 는 거칠기 때문에 번지는 각도.
 vec3 overhead(vec2 q,vec3 way,float soft) {
 	float base = floor_y-3.28;
@@ -160,7 +162,7 @@ vec3 overhead(vec2 q,vec3 way,float soft) {
 	vec2 off = (vec2(z)-vec2(-1.87,2.77))/rod;
 	float dash = mix(1.-smoothstep(1.2-wide,1.2+wide,abs(fract((hit.x+24.8)/5.5+.5)-.5)*5.5),.44,clamp(wide*.5,0.,1.));
 	float tubes = dot(exp(-off*off),vec2(1.))*dash*.06/rod;
-	vec3 roof = mix(vec3(.045,.038,.030),vec3(.82,.84,.80)*sky_glow,glass)+vec3(1.,.55,.20)*1.6*tubes;
+	vec3 roof = mix(vec3(.045,.038,.030),vec3(.82,.84,.80)*sky_glow*mix(1.,.5,smoothstep(-6.,38.,hit.x)),glass)+vec3(1.,.55,.20)*1.6*tubes;
 	return mix(vec3(.62,.66,.68)*sky_glow,roof,inside);
 }
 
@@ -344,6 +346,9 @@ void fragment() {
 	// 지붕 밑에서 오래 밟힌 돌은 때가 배어 한 톤 어둡다. 가게 쪽 가장자리가 조금 더 짙다.
 	col *= vec3(1.20,1.185,1.150)*(1.-.16*smoothstep(1.6,3.4,abs(q.y+.15)));
 	col *= mix(vec3(1.),vec3(1.06,1.,.86),east);
+	// 안쪽은 볕에 바래지 않고 때가 배어 더 짙다(N297 H090).
+	float deep = arcade_deep(g);
+	col *= mix(vec3(1.),vec3(.74,.72,.68),deep);
 	// 지붕이 끝난 바깥은 볕을 바로 받는다. 지붕 밑 밝기로 두면 하얗게 날아가므로 낮추고, 검은 알과 이음매를 살린다(N295).
 	float open_air = 1.-smoothstep(-17.5,-13.5,q.x);
 	col *= mix(vec3(1.),vec3(.42,.485,.58)*mix(.45,1.55,speck)*(1.-.45*seam*clamp(1.5-max(px.x,px.y)*30.,.25,1.)),open_air*(1.-cover));
@@ -376,10 +381,12 @@ void fragment() {
 		vec3 along_way = vec3(dot(way.xz,along),way.y,dot(way.xz,across));
 		float face = clamp(dot(to_eye,up),0.,1.);
 		float sheen = .04+.96*pow(1.-face,5.);
-		sheen *= mix(1.,.10,smoothstep(.15,.92,rough));
+		// 마른 돌은 비스듬히 봐도 거칠어서 천창을 옅게만 되비친다. 젖은 자리만 또렷하다.
+		sheen *= mix(1.,.10,smoothstep(.15,.92,rough))*mix(.12,1.,damp);
 		EMISSION = overhead(q,along_way,rough*rough*.55)*min(1.,sheen*mix(1.,1.7,damp))*(1.-joint*.8)*(1.-hollow_part);
 		EMISSION += vec3(1.,.56,.24)*lit_glow*shop_glow(spot,way,rough*rough*.5+.03)*min(1.,sheen*mix(1.,2.6,damp))*(1.-joint*.8)*(1.-hollow_part);
-		SPECULAR = .25;
+		// 비침은 위에서 셈했다. 엔진의 비침까지 세면 마른 바닥이 멀리서 하얗게 뜬다.
+		SPECULAR = mix(.08,.25,damp);
 	}
 	if (sunk>0.) {
 		// 홈 안은 빛이 덜 들고 모서리는 기울어 빛을 달리 받는다.

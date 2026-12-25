@@ -65,11 +65,13 @@ def cloud(p, far, rng, c, r, high):
     for j in range(nv):
         for i in range(nu): q = [j * (nu + 1) + i, j * (nu + 1) + i + 1, (j + 1) * (nu + 1) + i + 1, (j + 1) * (nu + 1) + i]; F += [q[0], q[1], q[2], q[0], q[2], q[3]]
     p.add('green', V, F, UV, smooth=True)
-    n = int((34 if far else 190) * (r / .5) ** 1.5); V, UV, F = [], [], []
+    n = int(190 * (r / .5) ** 1.5); V, UV, F = [], [], []
     for i in range(n):
-        v = 1 - (i + .5) / n; v = .04 + .96 * v ** 1.25; a = i * 2.39996 + rng.uniform(-.2, .2); b = at(a, v); e = unit(b * (1 / r ** 2, 1 / r ** 2, 1 / high ** 2)); root = c + b * .90; size = (.15 if far else .092) * rng.uniform(.8, 1.2); tone = rng.uniform(.05, .85)
-        for k in range(2 if far else 4):
-            w = unit(e + Z * .45 + rng.normal(size=3) * .55); s = unit(np.cross(w, rng.normal(size=3))) * (.028 if far else .0125); m = len(V)
+        v = 1 - (i + .5) / n; v = .04 + .96 * v ** 1.25; a = i * 2.39996 + rng.uniform(-.2, .2); b = at(a, v); e = unit(b * (1 / r ** 2, 1 / r ** 2, 1 / high ** 2)); root = c + b * .90; size = (.105 if far else .092) * rng.uniform(.8, 1.2); tone = rng.uniform(.05, .85)
+        for k in range(4):
+            w = unit(e + Z * .45 + rng.normal(size=3) * .55); s = unit(np.cross(w, rng.normal(size=3)))
+            if far and (i % 2 or k > 1): continue      # 먼 모델도 난수는 똑같이 써야 가지와 구름의 자리가 안 바뀐다
+            s = s * (.020 if far else .0125); m = len(V)
             V += [root - s * .55, root + s * .55, root + w * size * .6 + s, root + w * size * .6 - s, root + w * size]; UV += [(tone, .0), (tone + .02, .0), (tone + .02, .5), (tone, .5), (tone + .01, 1.)]; F += [m, m + 1, m + 2, m, m + 2, m + 3, m + 3, m + 2, m + 4]
     p.add('tuft', V, F, UV, smooth=False)
 
@@ -83,7 +85,7 @@ def tuft_tone(seed, w=128, h=64):
 def pine(p, far, seed, trunk, girth, limbs):
     """다듬은 정원 소나무. limbs 는 (줄기에서 나는 자리 0~1, 방향, 뻗는 길이, 올라가는 높이, 구름 반지름)."""
     rng = np.random.default_rng(seed); p.mat('bark', '#ffffff', .95, tex=bark(seed)); p.mat('green', '#ffffff', .95, tex=needles(seed + 1)); p.mat('tuft', '#ffffff', .85, tex=tuft_tone(seed + 2), double=True)
-    q = curve(trunk, 3 if far else 9); m = len(q); r = girth * (1 - .72 * np.linspace(0, 1, m) ** .8); r[:2] *= (1.35, 1.12); tube(p, 'bark', q, r, 7 if far else 18)
+    q = curve(trunk, 9); m = len(q); r = girth * (1 - .72 * np.linspace(0, 1, m) ** .8); r[:2] *= (1.35, 1.12); k = 3 if far else 1; tube(p, 'bark', q[::k], r[::k], 7 if far else 18)
     for t, turn, out, rise, size in limbs:
         a = q[int(t * (m - 1))]; d = np.array((math.cos(turn), math.sin(turn), 0.)); bend = np.array((-d[1], d[0], 0)) * rng.uniform(-.16, .16) * out; end = a + d * out + Z * rise
         path = curve([a, a + d * out * .30 + Z * (rise * .1 - .05) + bend, a + d * out * .66 + Z * (rise * .45 - .06) + bend * .4, end], 2 if far else 5); k = r[int(t * (m - 1))]; tube(p, 'bark', path, np.linspace(k * .52, .018, len(path)), 5 if far else 10)

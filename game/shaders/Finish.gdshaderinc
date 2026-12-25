@@ -10,10 +10,16 @@ uniform float finish_drain = 0.;
 // 위에서 본 지붕 높이(16을 더한 값)와 그 넓이(서쪽, 북쪽, 폭의 역수)
 uniform sampler2D finish_cover : filter_nearest, repeat_disable, hint_default_black;
 uniform vec4 finish_area = vec4(0.);
+// 담과 물건이 땅에 닿는 선(world/Sow.gd). 닿는 바닥의 높이, 벽까지의 거리, 축축한 정도, 비가 드는 정도
+uniform sampler2D finish_touch : filter_linear, repeat_disable, hint_default_white;
+// 그 그림의 서쪽과 북쪽 끝, 폭의 역수, 세기. 세기가 0이면 계산하지 않는다.
+global uniform vec4 wx_touch;
 // 빛을 셈할 때 쓰는 비침의 세기. fragment 끝에서 넘겨준다.
 varying float finish_shine;
 // 튕긴 빛. 빛 계산에서 땅에서 되비친 빛 차례에 더한다.
 varying vec4 finish_gi;
+// 해가 드는 몫. 그림자가 닿지 않는 먼 지붕 밑에서만 1보다 작다.
+varying float finish_sun;
 #define BOUNCED
 #include "res://shaders/Daylight.gdshaderinc"
 
@@ -95,6 +101,67 @@ float finish_tone(vec3 p,vec3 n,float amount) {
 #include "res://shaders/FinishAge.gdshaderinc"
 #endif
 
+// 비를 맞는 담의 윗선에서 넘쳐 벽을 타고 내린 검은 물때. 줄기마다 길이와 짙기가 다르다.
+void finish_runs(vec3 p,vec2 ft_at,float ft_fade,inout vec3 albedo,inout float rough) {
+	vec4 fr_map = textureLod(finish_touch,ft_at+vec2(.5,0.),0.);
+	if (fr_map.g+fr_map.a<=.01) return;
+	// 높이에는 정도가 곱해져 있다. 아랫단의 윗선보다 위에 있으면 윗단의 물때다.
+	fr_map.rb /= max(fr_map.ga,vec2(.001));
+	vec2 fr_top = fr_map.g>.01 && p.y<fr_map.r+.04 ? fr_map.rg : fr_map.ba;
+	float fr_down = fr_top.x-p.y;
+	if (fr_top.y<=.01 || fr_down<-.04 || fr_down>2.2) return;
+	float fr_wide = finish_noise(p.xz*1.7+3.1);
+	float fr_streak = finish_noise(p.xz*8.+vec2(0.,p.y*.35));
+	float fr_thin = finish_noise(p.xz*27.+vec2(p.y*.6,0.));
+	float fr_grain = texture(finish_detail,vec2(p.x+p.z,p.y)*.9).b-.5;
+	// 넓은 자리마다 물이 많이 넘치는 곳과 마른 곳이 갈린다.
+	float fr_much = smoothstep(.28,.72,fr_wide);
+	float fr_long = mix(.14,1.9,fr_much*smoothstep(.35,.85,.65*fr_streak+.35*fr_thin));
+	float fr_ink = (1.-smoothstep(.15,1.,fr_down/fr_long))*mix(.55,1.,fr_streak);
+	fr_ink = clamp(fr_ink*(1.+.9*fr_grain),0.,1.)*clamp(fr_top.y*1.7,0.,1.)*ft_fade;
+	albedo = mix(albedo,albedo*vec3(.36,.35,.32)+vec3(.006,.007,.005),fr_ink*.92);
+	rough = mix(rough,.92,fr_ink*.6);
+}
+
+// 비에 튄 흙과 고인 먼지, 그늘진 자리의 이끼로 땅과 벽의 이음선을 덮는다. 폭은 자리마다 들쭉날쭉하다.
+void finish_seam(vec3 p,vec2 q,float ft_fade,inout vec3 n,inout vec3 albedo,inout float rough,inout float specular) {
+	vec2 ft_at = (p.xz+n.xz*.07-wx_touch.xy)*wx_touch.z;
+	if (any(lessThan(ft_at,vec2(.01))) || any(greaterThan(ft_at,vec2(.99)))) return;
+	ft_at.x *= .5;
+	if (abs(n.y)<.6) finish_runs(p,ft_at,ft_fade,albedo,rough);
+	vec4 ft_map = textureLod(finish_touch,ft_at,0.);
+	float ft_high = p.y-ft_map.r;
+	// 뒤집혀 놓인 바닥판도 있어 위아래를 가리지 않는다.
+	float ft_up = smoothstep(.55,.85,abs(n.y));
+	if (ft_map.g>.6 || ft_high>.65 || ft_high<-.10) return;
+	// 윗면은 닿는 높이에 있는 것만 바닥으로 친다. 물건의 윗면에는 앉히지 않는다.
+	ft_fade *= mix(1.,1.-smoothstep(.05,.09,abs(ft_high)),ft_up);
+	float ft_grain = texture(finish_detail,q*1.9+.31).b-.5;
+	float ft_clump = texture(finish_detail,q*.43+.67).b-.5;
+	float ft_broad = finish_noise(p.xz*1.3+p.y)-.5;
+	float ft_broken = 1.5*ft_grain+1.7*ft_clump;
+	float ft_edge = max(mix(ft_high,ft_map.g,ft_up),0.);
+	float ft_wide = mix(.20,.34,ft_map.b)*mix(1.,.62,ft_up)*(1.+1.1*ft_broad);
+	float ft_soil = 1.-smoothstep(.15,1.,ft_edge/max(ft_wide*(1.+1.3*ft_broken),.015));
+	float ft_line = 1.-smoothstep(.006,.055,ft_edge+.03*ft_broken);
+	float ft_lum = dot(albedo,vec3(.2126,.7152,.0722));
+	// 밝은 벽에서는 같은 때도 도드라지므로 조금 덜 앉힌다.
+	float ft_most = mix(.72,.56,smoothstep(.25,.55,ft_lum))*mix(.7,1.,ft_map.a)*mix(1.,clamp(.72+1.1*ft_clump+.5*ft_broad,.2,1.),ft_up);
+	// 벽은 제 색이 비치게 물들고, 바닥은 고인 흙이 덮는다.
+	vec3 ft_mud = mix(albedo*vec3(.44,.39,.31)+vec3(.018,.014,.009),vec3(.082,.068,.048)*(1.+.9*ft_grain)+albedo*.24,.65*ft_up);
+	albedo = mix(albedo,ft_mud,ft_soil*ft_most*ft_fade);
+	albedo *= 1.-.42*ft_line*ft_fade;
+	// 이끼는 비가 들고 그늘진 이음선에 덩어리로 앉는다.
+	float ft_moss = smoothstep(.30,.75,ft_map.b)*ft_map.a*(1.-smoothstep(.25,.85,ft_edge/max(ft_wide,.02)));
+	ft_moss *= smoothstep(.02,.22,ft_broad+.9*ft_clump+.35*ft_grain);
+	albedo = mix(albedo,vec3(.066,.082,.030)*(1.+1.6*ft_grain),ft_moss*.72*ft_fade);
+	rough = mix(rough,.95,max(ft_soil*.8,ft_moss)*ft_fade);
+	// 흙이 덮인 자리는 하늘빛을 되비치지 않는다.
+	specular *= 1.-.8*max(ft_soil*ft_most,ft_moss)*ft_fade;
+	// 벽 밑동에 흙이 비스듬히 쌓여 날카로운 모서리가 무뎌진다.
+	n = normalize(n+vec3(0.,.8,0.)*ft_line*(1.-ft_up)*ft_fade);
+}
+
 void finish_surface(vec3 vertex,vec3 view,mat4 to_world,mat4 to_view,inout vec3 normal,inout vec3 albedo,inout float rough,inout float specular,float now) {
 	// 판석 바닥(StreetSlab)은 거칠기의 정수 자리에 이음매의 깊이를 실어 보낸다. 2는 판, 10은 이음매 한가운데.
 	float fw_slab = floor(rough+.002)-1.;
@@ -104,12 +171,13 @@ void finish_surface(vec3 vertex,vec3 view,mat4 to_world,mat4 to_view,inout vec3 
 	albedo = mix(albedo,vec3(lum),.10*smoothstep(.25,.6,(max(albedo.r,max(albedo.g,albedo.b))-min(albedo.r,min(albedo.g,albedo.b)))));
 	albedo = clamp(albedo,vec3(.018),vec3(.80));
 	float near = 1.-smoothstep(6.,18.,length(vertex));
+	float ft_fade = wx_touch.w>0. ? wx_touch.w*(1.-smoothstep(20.,32.,length(vertex))) : 0.;
 	// 멀고 마른 면은 결이 보이지 않으므로 여기서 끝낸다.
 #ifdef AGED
 	float fade = 1.-smoothstep(35.,60.,length(vertex));
-	if (fade<=0. && wx_wet.x<=0.) return;
+	if (fade<=0. && wx_wet.x<=0. && ft_fade<=0.) return;
 #else
-	if (near<=0. && wx_wet.x<=0.) return;
+	if (near<=0. && wx_wet.x<=0. && ft_fade<=0.) return;
 #endif
 	vec3 p = (to_world*vec4(vertex,1.)).xyz;
 	vec3 n = normalize(mat3(to_world)*normal);
@@ -120,6 +188,7 @@ void finish_surface(vec3 vertex,vec3 view,mat4 to_world,mat4 to_view,inout vec3 
 #ifdef AGED
 	if (fade>0.) finish_age(p,n,q,coarse,fade,albedo,rough,specular,bite);
 #endif
+	if (ft_fade>0.) finish_seam(p,q,ft_fade,n,albedo,rough,specular);
 	if (near>0.) {
 		// 거친 면일수록 결이 깊다. 매끈한 칠과 쇠는 거의 평평하게 둔다.
 		vec3 detail = texture(finish_detail,q*.83).rgb-.5;
