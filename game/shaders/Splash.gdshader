@@ -98,9 +98,9 @@ void vertex() {
 				float t = late*sqrt(UV.y);
 				p = top-vec3(0.,min(4.9*t*t,fall_len),0.);
 				p.xz += away*push*t+blown*t*t;
-				float real = mix(.002,.0062,full*mix(.5,1.,luck))*mix(1.,.62,UV.y);
+				float real = mix(.0013,.0040,full*mix(.5,1.,luck))*mix(1.,.62,UV.y);
 				float wide = max(real,pixel*range_m*.65);
-				seen = mix(.5,.8,full)*near*min(1.,real/wide*1.5);
+				seen = mix(.42,.66,full)*near*min(1.,real/wide*1.5);
 				p += normalize(cross(vec3(0.,1.,0.),p-eye))*corner.x*wide;
 			} else if (what<1.5) {
 				p = land;
