@@ -1149,3 +1149,4 @@ if __name__ == '__main__':
         renew('town',town,again)
         trees.result()
     shelf.pictures()
+    shelf.borrow_light()
