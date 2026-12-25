@@ -297,9 +297,7 @@ func entrance(w: float) -> void:
 	for i in 5:
 		b(5.95+i*1.25,.92-i*.055,1.30,.035,.64,.035,"a3a6a3")
 	# 앞에 놓인 긴 의자
-	b(7.1,.43,1.83,1.75,.06,.42,"4b3a30")
-	for x: float in [6.45,7.75]:
-		b(x,.21,1.83,.10,.40,.36,"5d5f5e")
+	HareStreetProps.attach(self,[["bench_iron",wall*HareStreetProps.spot(Vector3(7.1,.0,1.83))]])
 	line(Vector2(.85,1.45),Vector2(5.9,1.45))
 	line(Vector2(6.1,1.3),Vector2(10.9,1.3))
 	line(Vector2(6.3,1.83),Vector2(7.9,1.83))

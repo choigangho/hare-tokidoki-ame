@@ -717,14 +717,7 @@ func tea_house() -> void:
 	# 문가의 돌 수반과 우산꽂이
 	gear.put("umbrella_stand",wall*Transform3D(Basis.IDENTITY,Vector3(1.36,.0,.30)))
 	# 바깥에 내놓은 푸른 수납 상자
-	b(1.86,.18,.42,.62,.34,.38,"3f5f8c")
-	b(1.86,.375,.42,.70,.035,.46,"4a6c9c")
-	b(1.86,.40,.42,.60,.02,.36,"456694")
-	for x: float in [1.60,1.73,1.86,1.99,2.12]:
-		b(x,.17,.612,.022,.30,.014,"35527a")
-	for x: float in [1.66,2.06]:
-		b(x,.335,.625,.09,.07,.02,"d9d7ce")
-	b(1.86,.03,.42,.66,.04,.42,"35527a")
+	gear.put("tote_blue",wall*HareStreetProps.spot(Vector3(1.86,.0,.42)))
 	feet.append_array([wall*Vector3(1.4,0,.3),wall*Vector3(1.86,0,.42)])
 	close("TeaHouse_")
 

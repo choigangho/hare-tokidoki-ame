@@ -183,33 +183,14 @@ func sports_goods() -> void:
 		goods.box(Vector3(x,.42,-.27),Vector3(.03,.84,.32),"a89c82")
 	for i in 5:
 		goods.box(Vector3(.62+i*.33,.09,-.26),Vector3(.30,.13+.05*(i%2),.24),["d8743a","3a5d8f","e8e6de","2c2f33","b9483a"][i])
-	# 공을 담은 철망통
-	for i in 9:
-		var a := TAU*i/9.
-		goods.rod(Vector3(2.60+cos(a)*.27,0,-.28+sin(a)*.20),Vector3(2.60+cos(a)*.29,.62,-.28+sin(a)*.22),.007,.007,"a4a8a4",4)
-	for item: Array in [[-.12,.14,.02,.12,"f1efe8",""],[.12,.14,-.02,.12,"c8713a","3a2a22"],[.0,.35,.03,.12,"e5c84c","3a5d8f"],[-.11,.56,-.02,.12,"c8713a","3a2a22"],[.12,.57,.03,.12,"f1efe8","2f2f33"]]:
-		goods.ball(Vector3(2.60+item[0],item[1],-.28+item[2]),Vector3.ONE*(item[3] as float),item[4],item[5])
+	# 공을 담은 철망통과 길에 내놓은 특가 수레
+	HareStreetProps.attach(self,[["ball_cage",wall*HareStreetProps.spot(Vector3(2.60,.0,-.28))],["sale_cart",wall*HareStreetProps.spot(Vector3(3.02,.0,.29))]])
 	# 방망이통
 	goods.rod(Vector3(3.20,0,-.28),Vector3(3.20,.46,-.28),.15,.17,"4a5a4e",10)
 	for i in 5:
 		var a := TAU*i/5.
 		var top := Vector3(3.20+cos(a)*.16,.98+.03*(i%2),-.28+sin(a)*.10)
 		goods.rod(Vector3(3.20+cos(a)*.06,.40,-.28+sin(a)*.05),top,.018,.034,["c9a469","2c2f33","c9a469","b8bcbc","a33a30"][i])
-	# 길에 내놓은 특가 수레
-	for x: float in [2.74,3.30]:
-		for z: float in [.12,.46]:
-			goods.rod(Vector3(x,0,z),Vector3(x,.86 if z<.2 else .62,z),.013,.013,"8f9490",6)
-	for y: float in [.34,.62]:
-		goods.box(Vector3(3.02,y-.12,.29),Vector3(.58,.012,.36),"9aa09c")
-		for z: float in [.12,.46]:
-			goods.box(Vector3(3.02,y,z),Vector3(.58,.012,.012),"9aa09c")
-			goods.box(Vector3(3.02,y-.06,z),Vector3(.58,.010,.010),"9aa09c")
-	for i in 4:
-		goods.shoes(Vector3(2.82+i*.135,.51,.30),["3a5d8f","e8e6de","b9483a","2c2f33"][i])
-	for i in 8:
-		goods.ball(Vector3(2.80+(i%4)*.145,.27,.21+.15*(i/4)),Vector3.ONE*.062,["d9dc5a","f1efe8"][int(i%3==0)])
-	goods.paper(Vector3(3.02,.77,.13),Vector2(.44,.20),7,"e5c84c",1.2)
-	block("特価",3.02,.77,.142,.13,"b8322e",6)
 	goods.done("SportsGoods")
 	add_child(goods)
 
