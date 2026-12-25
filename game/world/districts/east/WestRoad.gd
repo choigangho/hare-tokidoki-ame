@@ -223,9 +223,18 @@ func railside(height: Callable,asphalt: Texture2D) -> void:
 				top.set_uv(Vector2(v.x,v.z)*.34)
 				top.add_vertex(v+Vector3.UP*.012)
 			if lid:
-				# 덮개는 한 장에 60 cm쯤이고 사이가 벌어져 있다.
+				# 덮개는 한 장에 60 cm쯤이고 이음만 가늘게 벌어져 있다. 육교 기둥 서쪽 한 칸은 쇠살 덮개다(N253 H000).
+				var grate := (a.x-251.4)*(c.x-251.4)<=0.
 				for part in 2:
-					span(a.lerp(c,part*.5+.02)+Vector3.UP*.012,a.lerp(c,part*.5+.48)+Vector3.UP*.012,.36,.03,"2#6f6c64")
+					var from_part := a.lerp(c,part*.5+.006)+Vector3.UP*.006
+					var to_part := a.lerp(c,part*.5+.494)+Vector3.UP*.006
+					span(from_part,to_part,.36,.03,"232321" if grate else "2#4f4d47" if (i+part)%3 else "2#57544d")
+					if grate:
+						for bar in 11:
+							var t := (bar+.5)/11.
+							var middle := from_part.lerp(to_part,t)+Vector3.UP*.006
+							var half := (to_part-from_part).normalized()*.008
+							span(middle-half,middle+half,.33,.03,"4b4a46")
 	var paint := StandardMaterial3D.new()
 	paint.albedo_texture = asphalt
 	paint.albedo_color = Color(.49,.505,.525)

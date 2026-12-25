@@ -37,8 +37,8 @@ void fragment() {
 	}
 	// 밑면은 하늘빛이 들지 않는다. 사진(N241·N247)은 57~70쯤인데 맥에서 .60이면 160, .27이면 113이 나왔다. 빛의 세기에 비례하므로 70쯤이 되게 맞춘다.
 	float under = smoothstep(.2,.8,-face.y);
-	float damp = smoothstep(.30,.42,.65*drip+.35*broad);
-	float joint = 1.-smoothstep(.008,.022,abs(fract(p.x/2.4)-.5)*2.4);
-	ALBEDO *= mix(vec3(1.),vec3(.108,.110,.118)*(.8+.45*broad)*(1.-.30*damp)*(1.-.35*joint),under);
+	// 매끈한 강판이라 잔결을 빼고 넓은 얼룩만 남긴다. 이음 줄과 녹은 Bridge.gd의 grime()이 놓는다(N253 H000).
+	float cloud = texture(grain,p.xz*.09).r*.6+texture(grain,p.zx*.23).r*.4;
+	ALBEDO = mix(ALBEDO,tint*vec3(.092,.081,.076)*(.82+.9*cloud),under);
 	SPECULAR = mix(.5,.1,under);
 }
