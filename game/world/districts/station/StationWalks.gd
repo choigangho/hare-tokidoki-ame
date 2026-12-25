@@ -31,7 +31,7 @@ const GRAINS := {
 	"pane":["87939a"],
 	"painted":["63472f","b4b8b7","dfe3e2","25282b","4a4d4e","a8958c","3f4243","8f9392","5c4c45","a9b4bd","b9bfc2","2f55a8","d8452f","d9772f","87a0a6","8fa087"],
 	"plaster":["ccd0ce","d9d5c9"],
-	"cement":["b9b5aa","9b9a95","8b8b86","74716b","807d76"]}
+	"cement":["b9b5aa","5f6264","9b9a95","8b8b86","74716b","807d76"]}
 
 func part_material(tint: String) -> Material:
 	var grained := HarePartGrain.pick(GRAINS,tint)
@@ -412,7 +412,7 @@ func rail_side() -> void:
 				tool.set_smooth_group(0)
 				tool.add_vertex(quad[n])
 		# 연석과 풀밭 쪽 경계석
-		span(deck_point(i,0.)-Vector3.UP*.05,deck_point(i+1,0.)-Vector3.UP*.05,.17,.13,"9b9a95")
+		span(deck_point(i,0.)-Vector3.UP*.05,deck_point(i+1,0.)-Vector3.UP*.05,.30,.13,"5f6264")
 		span(deck_point(i,1.)-Vector3.UP*.05,deck_point(i+1,1.)-Vector3.UP*.05,.09,.13,"8b8b86")
 		if reach[i]>2. and i%4==2 and reach[i]<9.45:
 			guard.append(deck_point(i,.24/depth(reach[i])))
@@ -442,6 +442,7 @@ func rail_side() -> void:
 	walker.shop_edges.append(from)
 	walker.shop_edges.append(to)
 	crossing_corner()
+	stop_corner()
 	lane_paint()
 	# 정류장 뒤 둥글게 깎은 큰 덤불(N342·N331). 옛 나무 자리에 심어 보행 경계는 그대로다.
 	var clump := footing(Vector2(174.,-32.))
@@ -948,13 +949,13 @@ func crossing_corner() -> void:
 		if rows:
 			gone += (rows[-1][1] as Vector3).distance_to(row[1])
 			# 낮은 경계석
-			span(rows[-1][0]-Vector3.UP*.135,row[0]-Vector3.UP*.135,.16,.28,"9b9a95")
+			span(rows[-1][0]-Vector3.UP*.135,row[0]-Vector3.UP*.135,.30,.28,"5f6264")
 			if i>CUTS*2:
 				span(rows[-1][2]-Vector3.UP*.04,row[2]-Vector3.UP*.04,.09,.12,"8b8b86")
 		rows.append(row)
 		var wide := (row[0] as Vector3).distance_to(row[1])
 		uvs.append([Vector2(gone,0.),Vector2(gone,wide),Vector2(gone,wide+(row[1] as Vector3).distance_to(row[2]))])
-	span(rows[-1][0]-Vector3.UP*.05,rows[-1][2]-Vector3.UP*.05,.12,.14,"9b9a95")
+	span(rows[-1][0]-Vector3.UP*.05,rows[-1][2]-Vector3.UP*.05,.12,.14,"5f6264")
 	sheet(rows,uvs,slab_skin("73797e",Vector2(.9,.45)))
 
 ## 보도판과 널 울타리 사이의 좁은 아스팔트(N342)
@@ -1008,6 +1009,70 @@ func board_fence(from: Vector2,to: Vector2) -> void:
 			span(last+Vector3.UP*h,next+Vector3.UP*h,.045,.10,"3f4243")
 		last = next
 
+## 건널목 쪽 보도판 끝과 정류장 보도 사이에 아스팔트가 드러난 세모 자리. 판석을 이어 깔고 잔디 턱은 풀로 덮는다(N355 H000·H315).
+func stop_corner() -> void:
+	const NEAR := Vector2(180.88,-29.95)
+	const BACK := Vector2(178.20,-32.43)
+	const TURF_A := Vector2(177.95,-32.62)
+	const TURF_B := Vector2(180.20,-35.30)
+	var last := spine.size()-1
+	var way := (spine[last]-spine[last-1]).normalized()
+	var rows := []
+	var uvs := []
+	for i in 5:
+		var row := []
+		var paint := []
+		for k in 5:
+			var at := (spine[last]+sides[last]*depth(reach[last])*k/4.).lerp(NEAR.lerp(BACK,k/4.),i/4.)
+			row.append(to_local(Vector3(at.x,3.03-.02*i/4.,at.y)))
+			paint.append(Vector2(reach[last]+(at-spine[last]).dot(way),(at-spine[last]).dot(sides[last])))
+		if rows:
+			span(rows[-1][0]-Vector3.UP*.05,row[0]-Vector3.UP*.05,.30,.13,"5f6264")
+		rows.append(row)
+		uvs.append(paint)
+	sheet(rows,uvs,slab_skin("73797e",Vector2(.9,.45)))
+	if not soil:
+		return
+	var grass := []
+	for i in range(1,spine.size()+1):
+		var a := BACK if i>last else spine[i]+sides[i]*(depth(reach[i])+.04)
+		var out := sides[mini(i,last)]
+		var hit: Variant = Geometry2D.line_intersects_line(a,out,TURF_A,TURF_B-TURF_A)
+		if hit==null:
+			continue
+		var wide := ((hit as Vector2)-a).dot(out)+.42
+		if wide<.42 or (i<=last and reach[i]<2.):
+			continue
+		var low := 3.0 if i>last else deck_height(reach[i],depth(reach[i]))-.012
+		var row := []
+		for part: float in [0.,.12,.27,.45,.66,1.]:
+			var at := a+out*wide*part
+			row.append(to_local(Vector3(at.x,3.188 if part>.9 else lerpf(low,3.224,smoothstep(0.,.62,part)),at.y)))
+		grass.append(row)
+	if grass.size()<2:
+		return
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(0)
+	for i in grass.size()-1:
+		for k in 5:
+			var quad: Array[Vector3] = [grass[i][k],grass[i+1][k],grass[i][k+1],grass[i+1][k+1]]
+			var order := [0,1,2,1,3,2]
+			if (quad[1]-quad[0]).cross(quad[2]-quad[0]).y>0.:
+				order = [0,2,1,1,2,3]
+			for n: int in order:
+				var ground_at := to_global(quad[n])
+				tool.set_color(Color(.14198,.16364,.07593))
+				tool.set_uv(Vector2(ground_at.x,ground_at.z)*.5)
+				tool.add_vertex(quad[n])
+	tool.index()
+	tool.generate_normals()
+	var node := MeshInstance3D.new()
+	node.name = "StopTurf"
+	node.mesh = tool.commit()
+	node.material_override = soil
+	add_child(node)
+
 ## 큰 횡단보도 앞 정지선과 선로 쪽 바깥 차선(N331·N342)
 func lane_paint() -> void:
 	for run: Array in [[Vector2(190.2,-35.25),Vector2(188.0,-37.7),.42],[Vector2(188.75,-38.35),Vector2(182.35,-31.1),.13]]:
@@ -1015,7 +1080,7 @@ func lane_paint() -> void:
 		var b: Vector2 = run[1]
 		var n := ceili(a.distance_to(b)/.8)
 		for i in n:
-			span(footing(a.lerp(b,float(i)/n))+Vector3.UP*.008,footing(a.lerp(b,(i+1.)/n))+Vector3.UP*.008,run[2],.012,"cfcfca")
+			span(footing(a.lerp(b,float(i)/n))+Vector3.UP*.008,footing(a.lerp(b,(i+1.)/n))+Vector3.UP*.008,run[2],.012,"9fa09d")
 	# 은행 골목 어귀를 가로지르는 두 줄 점선(N382 H135). 걷는 바닥 밖이라 구운 아스팔트 높이를 재서 놓는다.
 	for run: Array in [[Vector2(161.55,5.95),Vector2(157.55,7.75),2.778],[Vector2(161.05,5.05),Vector2(157.00,6.87),2.806]]:
 		var a: Vector2 = run[0]
@@ -1023,4 +1088,4 @@ func lane_paint() -> void:
 		for i in 6:
 			var p := a+way*(.05+.76*i)
 			var q := p+way*.42
-			span(to_local(Vector3(p.x,float(run[2])+.004,p.y)),to_local(Vector3(q.x,float(run[2])+.004,q.y)),.12,.012,"cfcfca")
+			span(to_local(Vector3(p.x,float(run[2])+.004,p.y)),to_local(Vector3(q.x,float(run[2])+.004,q.y)),.12,.012,"9fa09d")
