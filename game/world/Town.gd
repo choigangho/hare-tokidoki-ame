@@ -845,6 +845,10 @@ func _ready() -> void:
 		bank_fork.name = "BankFork"
 		add_child(bank_fork)
 		bank_fork.build_bank(village,walker.height_at)
+		var school_yard := preload("res://world/districts/west/SchoolYard.gd").new()
+		school_yard.name = "SchoolYard"
+		add_child(school_yard)
+		school_yard.build_yard(village,walker.height_at)
 		var school_terrace := preload("res://world/districts/west/SchoolTerrace.gd").new()
 		school_terrace.name = "SchoolTerrace"
 		add_child(school_terrace)

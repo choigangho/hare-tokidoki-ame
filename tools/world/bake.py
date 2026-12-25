@@ -72,6 +72,7 @@ import plaza
 import avenue_shops
 import avenue_corner
 import hill_terrace
+import school_yard
 import upper_lane
 import track_upper
 import gable_lane
@@ -936,6 +937,7 @@ def build_glb(dest, groups):
     avenue_corner.trim(groups)
     tea_lane.trim(groups)
     hill_terrace.trim(groups)
+    school_yard.trim(groups,dest.stem)
     upper_lane.trim(groups)
     east_street.trim(groups)
     big_crossing.trim(groups)
@@ -1039,6 +1041,7 @@ def bake(tmp):
     empty_house.verge(trees,read(tmp/"SM_Terrain.glb"),world,hillside.scatter)
     shrine.garden(tmp/"trees.json")
     hill_terrace.plants(trees)
+    school_yard.plants(trees)
     upper_lane.plants(trees)
     gable_lane.plants(trees)
     gym_lane.plants(trees)
