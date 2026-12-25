@@ -10,7 +10,7 @@ const BOARD := "3#5d3b2b"
 const MORTAR := "2#b39a6d"
 const RIB := "6#a5a397"
 const CLOTHS := "8f7f52"
-const YELLOW := "c79d2e"
+const YELLOW := "c8a544"
 const BLUE := "2f5f9e"
 # 육교 계단과 골함석집 사이의 나무 전봇대
 const POLE := Vector2(260.1,-84.36)
@@ -230,7 +230,7 @@ func guide(height: Callable) -> void:
 			elif run==GUIDE[1] and i>=count-5:
 				# 배수로 앞의 몇 장은 볕을 받아 더 바랬다.
 				tint = tint.lerp(Color("aa9c6c"),.55)
-			piece(at-Vector3.UP*.004,Vector3(step+.002,.010,.302),"4b4636",turn)
+			piece(at-Vector3.UP*.004,Vector3(step+.002,.010,.302),"7a6a38",turn)
 			piece(at,Vector3(.290,.012,.290),tint.to_html(false),turn)
 			for k in 4:
 				piece(at+turn.z*(-.108+k*.072)+Vector3.UP*.008,Vector3(.27,.008,.028),tint.lightened(.10).to_html(false),turn)
@@ -465,25 +465,30 @@ func matt_window(bay: Array,f: float) -> void:
 
 # 앞과 양옆에 세로 살을 촘촘히 댄 돌출창. 아래 한 뼘은 안으로 기운다.
 func lattice(x0: float,x1: float,y0: float,y1: float,z: float,out: float) -> void:
-	const BAR := "54453a"
+	const BAR := "54463c"
+	# 안으로 기운 아래쪽은 볕을 등져 거의 검다.
+	const UNDER := "1d1714"
 	var w := x1-x0
-	var low := y0+.42
-	patch("wood",Vector3(x0,y0,z+.022),Vector3(w,0,0),Vector3(0,y1-y0,0),Color("18110e"),.4)
-	for y: float in [low,lerpf(low,y1,.36),lerpf(low,y1,.70),y1-.03]:
-		solid("wood",(x0+x1)*.5,y,z+out-.022,w,.050,.038,BAR,.004)
+	var low := y0+.13
+	# 안쪽은 어두워 거의 안 보인다. 뒤판을 살 가까이 세워 틈으로 벽이 비치지 않게 한다.
+	solid("wood",(x0+x1)*.5,(y0+y1)*.5,z+out*.45,w-.05,y1-y0-.02,.012,"15100e",.002)
+	for k in 6:
+		var y := lerpf(low,y1-.03,k/5.)
+		solid("wood",(x0+x1)*.5,y,z+out-.026,w,.034,.030,BAR,.004)
 		for x: float in [x0+.02,x1-.02]:
-			solid("wood",x,y,z+out*.5,.036,.050,out-.02,BAR,.004)
+			solid("wood",x,y,z+out*.5,.030,.034,out-.02,BAR,.004)
 	solid("wood",(x0+x1)*.5,y1+.03,z+out*.5+.03,w+.12,.045,out+.12,"33251d",.005)
 	solid("wood",(x0+x1)*.5,y1+.07,z+out*.5+.03,w+.16,.012,out+.17,"5b5f5f",.002)
-	var count := roundi(w/.068)
+	var count := roundi(w/.054)
 	for i in count+1:
+		var tone := Color(BAR).lightened(.10*dice.randf()).darkened(.14*dice.randf()).to_html(false)
 		var x := x0+.018+(w-.036)*i/count
-		solid("wood",x,(low+y1)*.5,z+out,.030,y1-low+.03,.022,BAR,.003)
+		solid("wood",x,(low+y1)*.5,z+out,.026,y1-low+.03,.022,tone,.003)
 		# 안으로 기운 아랫부분
 		var a := Vector3(x,low,z+out)
 		var c := Vector3(x,y0,z+out*.52)
 		var tilt := Basis(Vector3.RIGHT,-atan2(a.z-c.z,a.y-c.y)*-1.)
-		solid("wood",x,(a.y+c.y)*.5,(a.z+c.z)*.5,.030,a.distance_to(c),.022,BAR,.003,tilt)
+		solid("wood",x,(a.y+c.y)*.5,(a.z+c.z)*.5,.026,a.distance_to(c),.022,UNDER,.003,tilt)
 	for i in 6:
 		var d := z+.03+(out-.05)*i/5.
 		var stop := y0 if d<z+out*.52 else lerpf(y0,low,(d-z-out*.52)/(out*.48))
