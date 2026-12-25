@@ -8,6 +8,7 @@
 벽 = 실제 윤곽 변(조각 처마 높이 중 가장 높은 것까지), 높은 조각이 낮은 조각과 맞닿는 안쪽 변은 낮은 처마 ~ 높은 처마만.
 python3 house_roofs.py [data 폴더] OUT폴더
 """
+from types import SimpleNamespace
 import sys, os, json, math, hashlib
 import numpy as np
 from shapely.geometry import Polygon, MultiPolygon, LineString, Point, box
@@ -30,7 +31,8 @@ WALLS_OLD = [("H_wall_mortar_a", 3), ("H_wall_mortar_c", 2), ("H_wall_mortar_b",
 # N142 모퉁이에서 8방향으로 보이는 집. 사진의 벽 색에 가장 가까운 재질을 고른다.
 # B2099는 신사 옆 텃밭 골목(N032~N035)의 오래된 나무집이다.
 FACADE = {"B2099": "H_wall_wood_a", "B2104": "H_wall_wood_b", "B2332": "H_wall_mortar_chalk", "B2338": "H_wall_mortar_chalk", "B2336": "H_wall_siding_rose",
-          "B2340": "H_wall_mortar_b", "B2343": "H_wall_mortar_c"}
+          "B2340": "H_wall_mortar_b", "B2343": "H_wall_mortar_c",
+          "B1948": "H_wall_mortar_chalk"}
 WALLS_NEW = [("H_wall_siding_c", 3), ("H_wall_siding_a", 2), ("H_wall_siding_b", 1.8), ("H_wall_siding_d", 0.8), ("H_wall_tile", 1.0), ("H_wall_mortar_a", 1.2)]
 WALLS_RC = [("B_rc", 3), ("H_wall_mortar_c", 1.5), ("H_wall_tile", 1.2), ("H_wall_siding_c", 0.8)]
 
@@ -260,6 +262,13 @@ def build(D, OUT, *, close_storeys=False):
             # N067에서 널담 너머로 한 면이 길게 보인다. 아래 점포와 계단은 그대로 둔다.
             canopy = Polygon([(169.87, 192.17), (173.81, 191.2), (174.26, 195.74), (169.96, 195.42)])
             PC.append(Piece(canopy, "gable", zf + FLOOR + o["lift"], "H_roof_metal_blue", (.055, .998)))
+        elif close_storeys and o["id"] == "B1948":
+            # N084·N065. 덩굴 비탈길 옆의 흰 단층집. 움푹한 집터까지 한 지붕으로 덮고 산울타리 위로 처마를 낸다.
+            # 갈림길에 붙은 북쪽만 처마를 접는다.
+            CTX_REF[0] = SimpleNamespace(blocked=lambda strip, *_: strip.centroid.y > 200.5)
+            roof = Piece(g.convex_hull, "hip", zf + FLOOR, mat, (-.8339, -.5519))
+            CTX_REF[0] = CTX
+            PC.append(roof)
         elif close_storeys and o["id"] == "B2356":
             # N240~249 윗길에서 눈높이와 처마가 가까우며 용마루까지 기와가 보인다.
             wmat = "H_wall_wood_b"
