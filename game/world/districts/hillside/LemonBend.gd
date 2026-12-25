@@ -47,7 +47,8 @@ static func floor_at(p: Vector2,ground: float) -> float:
 
 static func build(hill: Node3D,rail: Array,gate: Array) -> void:
 	hill.fence(rail.slice(0,FIRST+1),false,false,false,false,false,gate)
-	hill.fence(rail.slice(LAST))
+	# 굽이 위 비탈 포장의 바다 쪽은 흰 관 난간이다. west/ShadeFoot.gd가 세운다.
+	hill.wall_boundary(hill.edge_of(rail.slice(LAST)))
 	# 첫 디딤판은 본계단 코 선과 같은 각도로 접는다. 포장 면을 3~4 mm 낮춰 겹침을 피한다.
 	var entry: Array = PADS[0]
 	var x: float = (entry[0]+entry[1])*.5

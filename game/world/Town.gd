@@ -853,12 +853,10 @@ func _ready() -> void:
 		school_yard.name = "SchoolYard"
 		add_child(school_yard)
 		school_yard.build_yard(village,walker.height_at)
-		for part: Array in [["ShadeFork",preload("res://world/districts/west/ShadeFork.gd")],["ShadeHomes",preload("res://world/districts/west/ShadeHomes.gd")]]:
+		for part: Array in [["ShadeFork",preload("res://world/districts/west/ShadeFork.gd")],["ShadeHomes",preload("res://world/districts/west/ShadeHomes.gd")],["ShadeFoot",preload("res://world/districts/west/ShadeFoot.gd")]]:
 			var forked: Node3D = part[1].new()
 			forked.name = part[0]
 			add_child(forked)
-			if part[0]=="ShadeHomes" and walker.hill:
-				forked.hill_sides = walker.hill.shade_sides
 			forked.build_shade(village,walker.height_at)
 		var school_terrace := preload("res://world/districts/west/SchoolTerrace.gd").new()
 		school_terrace.name = "SchoolTerrace"

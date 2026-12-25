@@ -871,15 +871,7 @@ func field() -> void:
 		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for k in 3:
 			tuft(tool,Vector3(dice.randf_range(-.06,.06),0,dice.randf_range(-.06,.06)),[.42,.30,.54,.36][kind],.0)
-		var skin := StandardMaterial3D.new()
-		skin.vertex_color_use_as_albedo = true
-		skin.vertex_color_is_srgb = true
-		skin.albedo_color = [Color(.62,.80,.48),Color(.72,.86,.50),Color(.55,.74,.44),Color(.80,.86,.52)][kind]
-		skin.cull_mode = BaseMaterial3D.CULL_DISABLED
-		skin.roughness = .85
-		skin.backlight_enabled = true
-		skin.backlight = Color(.20,.28,.08)
-		tool.set_material(skin)
+		tool.set_material(grass_skin(kind))
 		var items: Array[Transform3D] = []
 		items.assign(spots[kind])
 		sprig_batch(tool.commit(),items,"ShadeField",GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
@@ -892,6 +884,17 @@ func field() -> void:
 		var size: float = q[2]
 		for k in 3:
 			leaf_mass(at_world(p+Vector2.from_angle(k*2.1)*size*.45,soil_y(p)+size*(.75+.25*k)),Vector3(size,size*.8,size)*.75,210,["4f8a35","6da647","3f7a2e","82b557"],.14,.28)
+
+func grass_skin(kind: int) -> StandardMaterial3D:
+	var skin := StandardMaterial3D.new()
+	skin.vertex_color_use_as_albedo = true
+	skin.vertex_color_is_srgb = true
+	skin.albedo_color = [Color(.62,.80,.48),Color(.72,.86,.50),Color(.55,.74,.44),Color(.80,.86,.52)][kind]
+	skin.cull_mode = BaseMaterial3D.CULL_DISABLED
+	skin.roughness = .85
+	skin.backlight_enabled = true
+	skin.backlight = Color(.20,.28,.08)
+	return skin
 
 func shade_litter() -> void:
 	dead_leaves()

@@ -1,6 +1,6 @@
 """숲 그늘 갈림길 N302·N278·N275·N237(ShadeFork.gd). 넓은 찻길을 사진처럼 석축과 흰 난간 사이의 좁은 비탈길로 바꾸고,
 가운데에서 오른쪽 숲으로 오르는 돌계단과 작은 돌집 앞자리를 낸다. 길가 두 집(B2253·B2254)과 아래의 3층집(B2252)은 걷고
-ShadeHomes.gd의 옛 2층집·낮은 기와집과 ShadeFork.gd의 덩굴 창고가 대신 선다. 자리와 높이는 ShadeFork.json을 함께 읽는다."""
+ShadeHomes.gd의 옛 2층집, ShadeFoot.gd의 갈색 헛간과 ShadeFork.gd의 덩굴 창고가 대신 선다. 자리와 높이는 ShadeFork.json을 함께 읽는다."""
 import json
 from functools import cache
 from pathlib import Path
@@ -25,6 +25,14 @@ def beyond(row,at,way):
     axis = np.array(row['axis'])[:,:2]; p = axis[at]; d = (axis[at]-axis[at-way])/np.linalg.norm(axis[at]-axis[at-way])
     side = np.array([d[1],-d[0]])*2.6
     return Polygon([p-side,p+side,p+side+d*3,p-side+d*3])
+
+
+# 비탈길 아래 끝에서 원본대로 다시 지은 두 집(ShadeFoot.gd). 터와 걷기 지도는 그대로 막아 둔다.
+REBUILT = ('B1655','B2290')
+# 서쪽 기와집과 풀밭 담 사이. 흙을 걷고 낮은 함석지붕을 덮는다.
+TIN = Polygon([(-5.35,59.85),(-3.2,62.0),(-3.4,62.58),(-4.3,63.32),(-5.3,64.2),(-6.6,65.08),(-8.,65.95),(-10.,67.35),(-11.9,68.9),(-13.98,65.85)])
+# 헛간 앞의 풀밭. 풀은 ShadeFoot.gd가 심는다.
+LOT = Polygon([(-1.6,62.4),(-3.2,62.0),(-12.4,69.2),(-6.7,78.),(.9,73.),(3.2,69.6),(.2,64.5)])
 
 
 ENDS = union_all([beyond(FORK['low'],0,-1),beyond(FORK['high'],-1,1)])
@@ -72,12 +80,12 @@ def paving(z,mask,x0,y0,scale):
 
 @cache
 def lots():
-    rows = {h['id']:Polygon(h['poly']) for h in json.loads(garage_row.MAP.read_text())['houses'] if h['id'] in (*HOMES,'B2250')}
-    return union_all([rows[k].buffer(.9 if k=='B2252' else 1.5) for k in HOMES]).difference(rows['B2250'].buffer(.12))
+    rows = {h['id']:Polygon(h['poly']) for h in json.loads(garage_row.MAP.read_text())['houses'] if h['id'] in (*HOMES,*REBUILT,'B2250')}
+    return union_all([rows[k].buffer(1.5 if k in ('B2253','B2254') else .9) for k in (*HOMES,*REBUILT)]).difference(rows['B2250'].buffer(.12))
 
 
 def raze(name,pos,tri):
-    """길가의 세 집"""
+    """길가의 세 집과 아래 끝의 두 집"""
     if not len(tri) or not name.startswith(('H_','B_')):
         return tri
     q = pos[tri]; a,b,c,d = lots().bounds
@@ -94,7 +102,7 @@ def walls(name,pos,tri):
     if not len(tri) or not name.startswith(('W_','T_terrace','R_','T_ground')):
         return tri
     q = pos[tri]; m = q.mean(1)
-    area = CUT.buffer(-.02) if name.startswith(('R_','T_ground')) else ZONE.difference(ENDS).buffer(.12)
+    area = CUT.union(TIN).buffer(-.02) if name.startswith(('R_','T_ground')) else ZONE.difference(ENDS).buffer(.12).union(TIN.buffer(.3))
     old = contains_xy(area,m[:,0],-m[:,2])
     if name=='T_ground':
         n = np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0])
@@ -105,10 +113,10 @@ def walls(name,pos,tri):
 def brink(parts):
     for name,rgb,pos,normals,uv,tri in parts:
         m = pos[tri].mean(1)
-        yield name,rgb,pos,normals,uv,tri[~contains_xy(ZONE.buffer(.2),m[:,0],-m[:,2])]
+        yield name,rgb,pos,normals,uv,tri[~contains_xy(ZONE.buffer(.2).union(TIN.buffer(.35)),m[:,0],-m[:,2])]
 
 
 def clear(rows):
     """새 길과 옛 집터의 풀과 나무를 걷는다. 숲은 ShadeFork.gd가 심는다."""
-    area = ZONE.buffer(.5)
+    area = union_all([ZONE.buffer(.5),TIN.buffer(.4),LOT,lots()])
     return [r for r in rows if not contains_xy(area,r[1],-r[3])]

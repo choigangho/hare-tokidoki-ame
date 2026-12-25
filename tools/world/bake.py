@@ -301,6 +301,7 @@ def carve(path, *, street=False, scatter=False):
                 triangles = empty_house.walls(m['name'],pos,triangles)
                 if m['name'].startswith(('R_','T_ground')):
                     pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,shade_fork.CUT)
+                    pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,shade_fork.TIN)
                 triangles = shade_fork.walls(m['name'],pos,triangles)
                 # [구역 E42]
                 # [구역 끝]

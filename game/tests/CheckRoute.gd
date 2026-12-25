@@ -159,7 +159,7 @@ func run() -> void:
 		check_east_branch("LN040","서쪽 항구 굽이부터 대숲 갈림길까지","descent",69,28,PackedVector2Array(),2)
 		check_lemon_bend()
 		check_piano_foot()
-		check_east_branch("piano_lane","피아노 교실 옆 77단과 윗집 돌담길","walk",79,77,
+		check_east_branch("piano_lane","피아노 교실 옆 43단과 비탈 포장, 윗집 돌담길","walk",79,43,
 			PackedVector2Array([Vector2(-5.43,-24),Vector2(-5.86,-30),Vector2(-6.32,-34.9)]),3)
 		check_east_branch("port_link","항구 내리막에서 피아노 골목까지","walk",18,14,
 			PackedVector2Array([Vector2(16.19,-59.93),Vector2(13.36,-56.99),Vector2(12.69,-56.79)]),2)
