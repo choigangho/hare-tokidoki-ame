@@ -1,0 +1,458 @@
+extends "res://world/buildings/Shop.gd"
+## N339·N331·N320. 역 앞 큰길 양쪽 보도. 가게 쪽은 회색 판석과 노란 점자 띠, 연석 난간이고 선로 쪽은 옅은 판석과 낮은 담이다.
+## 가게 쪽 자리는 아파트(TrackGarden)의 좌표로 잡는다: x 는 북동쪽, -z 는 차도 쪽.
+const IRON := "25282b"
+const GREY := "8f8a86"
+const POSTS := [-7.6,-3.4,2.95,6.9,10.9,14.9,23.7,27.2]
+# 선로 쪽 연석. 횡단보도 끝에서 정류장 앞까지(월드 x, z)
+const RAIL_EDGE := [Vector2(185.1,-40.75),Vector2(184.35,-39.75),Vector2(183.62,-36.5),Vector2(182.75,-33.2),Vector2(181.7,-30.9)]
+var garden: Node3D
+var walker: Walk
+var kerb := PackedVector2Array()
+var cement: Texture2D
+var rods := {}
+var spine := PackedVector2Array()
+var reach := PackedFloat32Array()
+var sides := PackedVector2Array()
+# 이 스크립트가 보행 경계에 넣은 점의 수
+var edge_count := 0
+const Walk := preload("res://player/Walk.gd")
+
+func part_material(tint: String) -> Material:
+	var skin := HareRowSkin.of(tint)
+	return skin if skin else super.part_material(tint)
+
+func build(foot: Walk,south: PackedVector3Array) -> void:
+	name = "StationWalks"
+	walker = foot
+	garden = foot.track_garden
+	if not garden or south.size()<2:
+		return
+	cement = garden.cement
+	for p: Vector3 in south:
+		var q := garden.to_local(p)
+		kerb.append(Vector2(q.x,q.z))
+	global_transform = garden.global_transform
+	var before := walker.shop_edges.size()
+	shop_side()
+	rails()
+	posts()
+	white_house()
+	rail_side()
+	edge_count = walker.shop_edges.size()-before
+	finish_parts()
+	finish_tubes(rods,14)
+
+## 연석 안쪽 면이 지나는 z
+func kerb_at(x: float) -> float:
+	for i in range(1,kerb.size()):
+		var a := kerb[i-1]
+		var b := kerb[i]
+		if x>=minf(a.x,b.x) and x<=maxf(a.x,b.x) and absf(b.x-a.x)>.001:
+			return lerpf(a.y,b.y,(x-a.x)/(b.x-a.x))+.10
+	return NAN
+
+func ground(p: Vector3) -> float:
+	var w := to_global(p)
+	var y := walker.height_at(Vector2(w.x,w.z))
+	return y-global_position.y if is_finite(y) else NAN
+
+func slab_skin(tint: String,size: Vector2,bumps := 0) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/WalkSlab.gdshader")
+	mat.set_shader_parameter("tint",Color(tint))
+	mat.set_shader_parameter("slab",size)
+	mat.set_shader_parameter("bumps",bumps)
+	mat.set_shader_parameter("grime",cement)
+	return mat
+
+## 점의 줄마다 높이를 땅에서 읽어 얇은 면을 편다. rows 의 한 줄은 안쪽으로 늘어선 점이다.
+func carpet(rows: Array,uvs: Array,lift: float,mat: Material) -> void:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var spots := []
+	for row: Array in rows:
+		var line := []
+		for p: Vector3 in row:
+			var y := ground(p)
+			line.append(Vector3(p.x,y+lift,p.z) if is_finite(y) else Vector3.INF)
+		spots.append(line)
+	for i in rows.size()-1:
+		for k in rows[i].size()-1:
+			var quad := [spots[i][k],spots[i+1][k],spots[i][k+1],spots[i+1][k+1]]
+			var paint := [uvs[i][k],uvs[i+1][k],uvs[i][k+1],uvs[i+1][k+1]]
+			if quad.any(func(p: Vector3) -> bool: return not p.is_finite()):
+				continue
+			var heights := quad.map(func(p: Vector3) -> float: return p.y)
+			if heights.max()-heights.min()>.12:
+				continue
+			var order := [0,1,2,1,3,2]
+			if (quad[1]-quad[0]).cross(quad[2]-quad[0]).y>0.:
+				order = [0,2,1,1,2,3]
+			for n: int in order:
+				tool.set_uv(paint[n])
+				tool.set_smooth_group(0)
+				tool.add_vertex(quad[n])
+	tool.index()
+	tool.generate_normals()
+	tool.generate_tangents()
+	var node := MeshInstance3D.new()
+	node.mesh = tool.commit()
+	node.material_override = mat
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.visibility_range_end = 90.
+	add_child(node)
+
+func strip_of(from: float,to: float,near: Callable,far: Callable,cuts: int,lift: float,mat: Material) -> void:
+	var rows := []
+	var uvs := []
+	var n := ceili((to-from)/.35)
+	for i in n+1:
+		var x := lerpf(from,to,float(i)/n)
+		var a: float = near.call(x)
+		var b: float = far.call(x)
+		var row := []
+		var paint := []
+		for k in cuts+1:
+			var z := lerpf(a,b,float(k)/cuts)
+			row.append(Vector3(x,0,z))
+			paint.append(Vector2(x,z-kerb_at(x)))
+		rows.append(row)
+		uvs.append(paint)
+	carpet(rows,uvs,lift,mat)
+
+func inner(x: float) -> float:
+	if x>2.05:
+		return -garden.fence_depth(clampf(x,2.25,18.81))-.10
+	if x>.2:
+		return -.95
+	if x> -.9:
+		return -2.08
+	if x> -2.6:
+		return -2.6
+	return -.32
+
+func shop_side() -> void:
+	var from := maxf(-7.7,minf(kerb[0].x,kerb[-1].x)+.1)
+	var to := minf(26.6,maxf(kerb[0].x,kerb[-1].x)-.1)
+	strip_of(from,to,kerb_at,inner,9,.022,slab_skin(GREY,Vector2(.6,.6)))
+	# 길을 따라가는 선형 띠. 횡단보도 앞에는 점형 판이 있고 짧은 띠로 잇는다.
+	var band := func(x: float) -> float: return kerb_at(x)+1.42
+	strip_of(from,to,band,func(x: float) -> float: return kerb_at(x)+1.72,1,.027,slab_skin("d0a02c",Vector2(.3,.3),2))
+	strip_of(-.6,2.5,func(x: float) -> float: return kerb_at(x)+.30,func(x: float) -> float: return kerb_at(x)+.90,2,.027,slab_skin("d0a02c",Vector2(.3,.3),1))
+	strip_of(.75,1.35,func(x: float) -> float: return kerb_at(x)+.90,func(x: float) -> float: return kerb_at(x)+1.42,2,.027,slab_skin("d0a02c",Vector2(.3,.3),1))
+
+## 양 끝이 둥글게 접힌 세 줄 난간. 보행 경계에도 넣는다.
+func rail(points: PackedVector3Array) -> void:
+	for i in points.size():
+		var p := points[i]
+		if i<points.size()-1:
+			var q := points[i+1]
+			for h: float in [.26,.52,.80]:
+				span(p+Vector3.UP*h,q+Vector3.UP*h,.046 if h>.7 else .034,.046 if h>.7 else .034,IRON)
+			var a := to_global(p)
+			var b := to_global(q)
+			walker.shop_edges.append(Vector2(a.x,a.z))
+			walker.shop_edges.append(Vector2(b.x,b.z))
+		tube(rods,p+Vector3.UP*.42,.036,.86,IRON)
+		tube(rods,p+Vector3.UP*.02,.062,.05,IRON)
+	for last: int in [0,points.size()-1]:
+		var p := points[last]
+		var out := (p-points[1 if last==0 else last-1]).normalized()
+		var before := p+Vector3.UP*.80
+		for k in range(1,9):
+			var t := PI*k/8.
+			var next := p+out*(.10+.13*sin(t))+Vector3.UP*(.53+.27*cos(t))
+			span(before,next,.044,.044,IRON)
+			before = next
+		span(before,p+Vector3.UP*.26,.044,.044,IRON)
+
+func rails() -> void:
+	for run: Vector2 in [Vector2(4.6,12.4),Vector2(-7.0,-1.9)]:
+		var line := PackedVector3Array()
+		var n := ceili((run.y-run.x)/1.95)
+		for i in n+1:
+			var x := lerpf(run.x,run.y,float(i)/n)
+			var p := Vector3(x,0,kerb_at(x)+.16)
+			p.y = ground(p)
+			if is_finite(p.y) and is_finite(p.z):
+				line.append(p)
+		if line.size()>1:
+			rail(line)
+
+## 지붕을 받치는 가는 쇠기둥. 연석에서 조금 들어온 줄에 서고, 위에서 가새와 가로보로 벽에 이어진다.
+func posts() -> void:
+	for x: float in POSTS:
+		var z := maxf(-4.52,kerb_at(x)+.42)
+		var p := Vector3(x,0,z)
+		p.y = ground(p)
+		if not is_finite(p.y):
+			continue
+		var top := 3.62
+		tube(rods,Vector3(x,(p.y+top)*.5,z),.056,top-p.y,"a8958c")
+		tube(rods,p+Vector3.UP*.03,.085,.06,"6f625b")
+		# 밑동의 녹과 벗겨진 칠
+		tube(rods,p+Vector3.UP*.13,.058,.2,"6b4a38")
+		span(Vector3(x,3.02,z),Vector3(x,3.58,z+.95),.045,.045,"6a5850")
+		walker.lamp_posts.append(to_global(p))
+	# 횡단보도 옆 난간 끝의 높은 전주. 푸른빛 도는 아연 도금이고 가운데가 조금 휘었다.
+	var foot := Vector3(4.25,0,kerb_at(4.25)+.20)
+	foot.y = ground(foot)
+	if is_finite(foot.y):
+		var before := foot
+		for i in range(1,19):
+			var h := .5*i
+			var next := foot+Vector3(.09*sin(h*.72),h,.03*sin(h*.5))
+			var mid := (before+next)*.5
+			var way := before.direction_to(next)
+			tube(rods,mid,.066,before.distance_to(next)+.012,"a9b4bd",-atan2(way.x,way.y),asin(way.z))
+			before = next
+		tube(rods,foot+Vector3.UP*.04,.10,.08,"7f8a92")
+		walker.lamp_posts.append(to_global(foot))
+	# 밑면의 작은 트러스 보
+	var x := -8.
+	while x<18.4:
+		for h: float in [3.30,3.56]:
+			span(Vector3(x,h,-.45),Vector3(x,h,-4.55),.04,.04,"5c4c45")
+		for k in 10:
+			span(Vector3(x,3.30 if k%2 else 3.56,-.45-.41*k),Vector3(x,3.56 if k%2 else 3.30,-.86-.41*k),.022,.022,"5c4c45")
+		x += 3.8
+
+## 아파트 옆 골목 건너의 3층 회벽집. 1층은 셔터와 유리문이고 지붕에 낮은 쇠난간이 있다. 깊이는 빈터의 크기에 맞춘 추정이다.
+func white_house() -> void:
+	const L := -7.35
+	const R := -2.95
+	const TOP := 9.7
+	var mid := (L+R)*.5
+	piece(Vector3(mid,TOP*.5-.2,3.35),Vector3(R-L,TOP+.4,7.1),"stucco")
+	piece(Vector3(mid,TOP+.12,3.35),Vector3(R-L+.16,.2,7.26),"b9b5aa")
+	piece(Vector3(mid,5.15,-.23),Vector3(R-L+.03,.05,.07),"a5a196")
+	for y: float in [5.35,7.95]:
+		for x: float in [L+1.15,R-1.15]:
+			if y<6.:
+				piece(Vector3(x,y+.17,-.235),Vector3(1.62,.82,.09),"5b5d5c")
+				piece(Vector3(x,y+.17,-.29),Vector3(1.52,.72,.03),"lace")
+			else:
+				piece(Vector3(x,y,-.235),Vector3(1.62,1.32,.09),"8f9392")
+				for side: float in [-.39,.39]:
+					piece(Vector3(x+side,y,-.29),Vector3(.74,1.22,.03),"lace")
+				piece(Vector3(x,y,-.31),Vector3(.05,1.26,.04),"8f9392")
+				piece(Vector3(x,y-.70,-.29),Vector3(1.74,.06,.17),"b9b5aa")
+	# 옆벽 창과 물받이관, 실외기
+	for y: float in [5.4,7.9]:
+		piece(Vector3(R+.035,y,2.2),Vector3(.09,1.1,1.5),"8f9392")
+		piece(Vector3(R+.075,y,2.2),Vector3(.03,1.0,1.4),"43505a")
+	tube(rods,Vector3(R+.07,4.7,.12),.045,9.2,"b3b0a6")
+	tube(rods,Vector3(L+.18,4.7,-.27),.045,9.2,"b3b0a6")
+	for h: float in [1.2,3.1,6.2,8.6]:
+		tube(rods,Vector3(L+.18,h,-.27),.056,.04,"8b8880")
+	# 지붕 난간
+	for run: Array in [[Vector3(L+.1,TOP+.2,-.1),Vector3(R-.1,TOP+.2,-.1)],[Vector3(R-.1,TOP+.2,-.1),Vector3(R-.1,TOP+.2,6.8)]]:
+		var a: Vector3 = run[0]
+		var b: Vector3 = run[1]
+		for h: float in [.35,.95]:
+			span(a+Vector3.UP*h,b+Vector3.UP*h,.035,.035,"7c8488")
+		var n := ceili(a.distance_to(b)/.24)
+		for i in n+1:
+			var p := a.lerp(b,float(i)/n)
+			piece(p+Vector3.UP*.48,Vector3(.018,.95,.018),"7c8488")
+	# 1층
+	piece(Vector3(mid,1.6,-.235),Vector3(R-L-.12,3.3,.09),"6d5a4b")
+	piece(Vector3(L+1.35,1.38,-.30),Vector3(2.3,2.74,.05),"slat_8d7a66")
+	piece(Vector3(L+1.35,2.83,-.33),Vector3(2.44,.2,.17),"6a5748")
+	for side: float in [-1.19,1.19]:
+		piece(Vector3(L+1.35+side,1.38,-.33),Vector3(.07,2.74,.1),"7a6654")
+	piece(Vector3(R-.92,1.2,-.30),Vector3(.98,2.3,.06),"4b3b30")
+	piece(Vector3(R-.92,1.5,-.338),Vector3(.74,1.4,.02),"20262a")
+	piece(Vector3(R-.92,.42,-.338),Vector3(.74,.5,.02),"door_board")
+	piece(Vector3(R-1.27,1.2,-.36),Vector3(.03,.5,.04),"a79a80")
+	piece(Vector3(R-.24,1.55,-.33),Vector3(.26,.42,.14),"b7b4aa")
+	piece(Vector3(R-.24,2.15,-.32),Vector3(.18,.26,.11),"8d8f8c")
+	piece(Vector3(mid,.05,-.3),Vector3(R-L,.16,.22),"apron")
+	for seg: Array in [[Vector3(L,0,-.3),Vector3(R,0,-.3)],[Vector3(R,0,-.3),Vector3(R,0,6.9)],[Vector3(L,0,6.9),Vector3(R,0,6.9)]]:
+		for p: Vector3 in seg:
+			var w := to_global(p)
+			walker.shop_edges.append(Vector2(w.x,w.z))
+
+## 선로 쪽 보도. 옅은 화강석 판이 정류장 앞까지 이어지고, 풀밭 쪽에는 회색 낮은 담과 까만 울타리가 선다.
+func rail_side() -> void:
+	for i in RAIL_EDGE.size()-1:
+		for k in 8:
+			spine.append((RAIL_EDGE[i] as Vector2).cubic_interpolate(RAIL_EDGE[i+1],RAIL_EDGE[maxi(0,i-1)],RAIL_EDGE[mini(i+2,RAIL_EDGE.size()-1)],k/8.))
+	spine.append(RAIL_EDGE[-1])
+	for i in spine.size():
+		reach.append(reach[i-1]+spine[i].distance_to(spine[i-1]) if i else 0.)
+		var way := (spine[mini(i+1,spine.size()-1)]-spine[maxi(i-1,0)]).normalized()
+		sides.append(Vector2(-way.y,way.x))
+	var guard := PackedVector3Array()
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in spine.size()-1:
+		for k in 9:
+			var quad := [deck_point(i,k/9.),deck_point(i+1,k/9.),deck_point(i,(k+1)/9.),deck_point(i+1,(k+1)/9.)]
+			var paint := [Vector2(reach[i],k/9.*depth(reach[i])),Vector2(reach[i+1],k/9.*depth(reach[i+1])),
+				Vector2(reach[i],(k+1)/9.*depth(reach[i])),Vector2(reach[i+1],(k+1)/9.*depth(reach[i+1]))]
+			var order := [0,1,2,1,3,2]
+			if ((quad[1] as Vector3)-quad[0]).cross(quad[2]-quad[0]).y>0.:
+				order = [0,2,1,1,2,3]
+			for n: int in order:
+				tool.set_uv(paint[n])
+				tool.set_smooth_group(0)
+				tool.add_vertex(quad[n])
+		# 연석과 풀밭 쪽 경계석
+		span(deck_point(i,0.)-Vector3.UP*.05,deck_point(i+1,0.)-Vector3.UP*.05,.17,.13,"9b9a95")
+		span(deck_point(i,1.)-Vector3.UP*.05,deck_point(i+1,1.)-Vector3.UP*.05,.09,.13,"8b8b86")
+		if reach[i]>2. and i%4==2 and reach[i]<9.45:
+			guard.append(deck_point(i,.24/depth(reach[i])))
+	span(deck_point(0,0.)-Vector3.UP*.07,deck_point(0,1.)-Vector3.UP*.07,.09,.14,"8b8b86")
+	tool.index()
+	tool.generate_normals()
+	tool.generate_tangents()
+	var node := MeshInstance3D.new()
+	node.mesh = tool.commit()
+	node.material_override = slab_skin("868989",Vector2(.9,.45))
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.visibility_range_end = 90.
+	add_child(node)
+	rail(guard)
+	walker.station_walks = self
+	# 풀밭 가장자리의 갈색 철망. 건널목 쪽 보도 뒤까지 잇는다.
+	var net := [Vector2(182.9,-41.0),Vector2(184.8,-43.3),Vector2(186.9,-45.4),Vector2(188.6,-47.4)]
+	for i in net.size()-1:
+		mesh_panel(footing(net[i]),footing(net[i+1]))
+		walker.shop_edges.append(net[i])
+		walker.shop_edges.append(net[i+1])
+	# N342. 보도 안쪽의 짙은 잿빛 널 울타리
+	var from := Vector2(178.2,-36.9)
+	var to: Vector2 = net[0]
+	board_fence(from,to)
+	asphalt_strip(from,to)
+	walker.shop_edges.append(from)
+	walker.shop_edges.append(to)
+	lane_paint()
+	# 정류장 뒤 둥글게 깎은 큰 덤불(N342·N331). 옛 나무 자리에 심어 보행 경계는 그대로다.
+	var clump := footing(Vector2(174.,-32.))
+	HareRoundShrub.build(self,[[clump,[[1.25,1.0,0.,0.],[1.45,1.55,.75,.35],[1.35,1.45,-.95,-.3],[1.1,1.9,-.1,.1],[.95,.85,1.6,.75],[.95,.8,-1.75,-.6]]]],342,"2b3018","5c5f2e",1.7)
+
+## 선로 쪽 보도판의 폭. 정류장 쪽에서는 풀밭 턱 앞에서 멈춘다.
+func depth(gone: float) -> float:
+	return lerpf(1.2,2.85,smoothstep(0.,1.25,gone))+.75*smoothstep(1.25,2.85,gone)-.55*smoothstep(3.05,4.85,gone)
+
+## 보도판 윗면(월드 높이). 건널목 쪽에서는 풀밭과 같은 높이이고 정류장 쪽 포장으로 완만하게 내려간다.
+func deck_height(gone: float,inward: float) -> float:
+	var low := lerpf(3.15,3.03,smoothstep(0.,5.75,gone))
+	var high := lerpf(3.265,3.03,smoothstep(3.45,7.05,gone))
+	return lerpf(low,high,smoothstep(.0,.9,inward))
+
+func deck_point(i: int,part: float) -> Vector3:
+	var inward := part*depth(reach[i])
+	var q := spine[i]+sides[i]*inward
+	return to_local(Vector3(q.x,deck_height(reach[i],inward),q.y))
+
+func floor_at(at: Vector2) -> float:
+	for i in spine.size()-1:
+		var way := spine[i+1]-spine[i]
+		var t := (at-spine[i]).dot(way)/way.length_squared()
+		if t<-.08 or t>1.08:
+			continue
+		var gone := lerpf(reach[i],reach[i+1],clampf(t,0.,1.))
+		var inward := (at-spine[i]).dot(sides[i])
+		if inward>=0. and inward<=depth(gone):
+			return deck_height(gone,inward)
+	# 건널목 쪽 보도와 풀밭 사이, 구운 보행 지도에 빈 실금을 양옆 높이로 메운다.
+	if at.x>184.6 and at.x<186.9 and at.y< -40.4 and not is_finite(walker.grid_height(at)):
+		var step := Vector2(.76,.65)*.36
+		var a := walker.grid_height(at-step)
+		var b := walker.grid_height(at+step)
+		if is_finite(a) and is_finite(b) and absf(a-b)<.2:
+			return (a+b)*.5
+	return NAN
+
+func footing(at: Vector2) -> Vector3:
+	var y := walker.height_at(at)
+	return to_local(Vector3(at.x,y if is_finite(y) else 3.1,at.y))
+
+## 마름모 철망 한 칸. 기둥은 녹슨 갈색이다.
+func mesh_panel(a: Vector3,b: Vector3) -> void:
+	const RUST := "5a4234"
+	var n := 2
+	for k in n+1:
+		tube(rods,a.lerp(b,float(k)/n)+Vector3.UP*.56,.026,1.14,RUST)
+	span(a+Vector3.UP*.05,b+Vector3.UP*.05,.12,.14,"8a8983")
+	for h: float in [.17,1.08]:
+		span(a+Vector3.UP*h,b+Vector3.UP*h,.03,.03,RUST)
+	var length := a.distance_to(b)
+	const RISE := .91
+	for i in range(-5,ceili(length/.1)):
+		for up: bool in [false,true]:
+			var left := i*.1
+			var from := maxf(0.,left)
+			var to := minf(length,left+.5)
+			if to-from<.02:
+				continue
+			var ya := (from-left)/.5*RISE
+			var yb := (to-left)/.5*RISE
+			if not up:
+				ya = RISE-ya
+				yb = RISE-yb
+			span(a.lerp(b,from/length)+Vector3.UP*(.17+ya),a.lerp(b,to/length)+Vector3.UP*(.17+yb),.006,.006,"6b4c39")
+
+## 보도판과 널 울타리 사이의 좁은 아스팔트(N342)
+func asphalt_strip(from: Vector2,to: Vector2) -> void:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var before := []
+	for i in spine.size():
+		if reach[i]<1.2:
+			continue
+		if reach[i]>4.75:
+			break
+		var hit: Variant = Geometry2D.line_intersects_line(spine[i],sides[i],from,to-from)
+		if hit==null:
+			break
+		var a := spine[i]+sides[i]*(depth(reach[i])+.02)
+		var row := [to_local(Vector3(a.x,3.262,a.y)),to_local(Vector3((hit as Vector2).x,3.272,(hit as Vector2).y))]
+		if before:
+			var quad := [before[0],row[0],before[1],row[1]]
+			var order := [0,1,2,1,3,2]
+			if ((quad[1] as Vector3)-quad[0]).cross(quad[2]-quad[0]).y>0.:
+				order = [0,2,1,1,2,3]
+			for n: int in order:
+				tool.set_uv(Vector2(quad[n].x,quad[n].z))
+				tool.set_smooth_group(0)
+				tool.add_vertex(quad[n])
+			span(before[0]-Vector3.UP*.04,row[0]-Vector3.UP*.04,.05,.09,"5a5a58")
+		before = row
+	span(before[0]-Vector3.UP*.04,before[1]-Vector3.UP*.04,.06,.09,"5a5a58")
+	tool.generate_normals()
+	tool.generate_tangents()
+	var node := MeshInstance3D.new()
+	node.mesh = tool.commit()
+	node.material_override = slab_skin("3f4143",Vector2(90.,90.))
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.visibility_range_end = 90.
+	add_child(node)
+
+func board_fence(from: Vector2,to: Vector2) -> void:
+	const DARK := "4a4d4e"
+	var n := ceili(from.distance_to(to)/.42)
+	var last := footing(from)
+	for i in range(1,n+1):
+		var next := footing(from.lerp(to,float(i)/n))
+		var way := last.direction_to(next)
+		var axes := Basis(Vector3(way.x,0,way.z).normalized(),Vector3.UP,Vector3(-way.z,0,way.x).normalized())
+		var mid := (last+next)*.5
+		piece(mid+Vector3.UP*.52,Vector3(.15,1.06,.11),DARK,axes)
+		piece(mid+Vector3.UP*1.06,Vector3(.19,.05,.15),"3c3f40",axes)
+		for h: float in [.22,.55,.88]:
+			span(last+Vector3.UP*h,next+Vector3.UP*h,.045,.10,"3f4243")
+		last = next
+
+## 큰 횡단보도 앞 정지선과 선로 쪽 바깥 차선(N331·N342)
+func lane_paint() -> void:
+	for run: Array in [[Vector2(190.2,-35.25),Vector2(188.0,-37.7),.42],[Vector2(188.75,-38.35),Vector2(182.35,-31.1),.13]]:
+		var a: Vector2 = run[0]
+		var b: Vector2 = run[1]
+		var n := ceili(a.distance_to(b)/.8)
+		for i in n:
+			span(footing(a.lerp(b,float(i)/n))+Vector3.UP*.008,footing(a.lerp(b,(i+1.)/n))+Vector3.UP*.008,run[2],.012,"cfcfca")
