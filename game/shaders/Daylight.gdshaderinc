@@ -22,3 +22,23 @@ float finish_daylight(vec3 vertex,vec3 normal,mat4 to_world) {
 	// 둘레에서 되비친 빛이 있어 새까맣지는 않다. 트인 길은 지금 밝기를 지킨다.
 	return mix(1.,mix(wx_under,finish_sky_curve.x,pow(clamp(fs_open/finish_sky_curve.y,0.,1.),.85)),finish_sky_on);
 }
+
+// 벽과 바닥에서 튕긴 빛(world/Bounce.gd). 상점가에만 있다. 세기가 0이면 쓰지 않는다.
+uniform sampler3D fb_light : filter_linear, repeat_disable;
+uniform sampler3D fb_lean : filter_linear, repeat_disable;
+uniform mat4 fb_frame;
+uniform float fb_on = 0.;
+const vec3 FB_SIZE = vec3(138.,11.25,22.5);
+
+// 튕긴 빛의 빛깔과, 이 그림을 믿는 정도(둘레로 갈수록 0)
+vec4 finish_bounced(vec3 vertex,vec3 normal,mat4 to_world) {
+	if (fb_on<=0.) return vec4(0.);
+	vec3 fb_n = normalize(mat3(to_world)*normal);
+	vec3 fb_p = (to_world*vec4(vertex,1.)).xyz+fb_n*.55;
+	vec3 fb_at = (fb_frame*vec4(fb_p,1.)).xyz/FB_SIZE;
+	if (any(lessThan(fb_at,vec3(0.))) || any(greaterThan(fb_at,vec3(1.)))) return vec4(0.);
+	vec4 fb_sum = textureLod(fb_light,fb_at,0.);
+	vec3 fb_way = textureLod(fb_lean,fb_at,0.).xyz;
+	float fb_face = max(1.+2.*dot(fb_way,mat3(fb_frame)*fb_n),.12);
+	return vec4(fb_sum.rgb*fb_face*fb_on,fb_sum.a);
+}
