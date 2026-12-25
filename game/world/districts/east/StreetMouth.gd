@@ -10,14 +10,18 @@ const BOARD := "3#5d3b2b"
 const MORTAR := "2#b39a6d"
 const RIB := "6#a5a397"
 const CLOTHS := "8f7f52"
-const YELLOW := "d9a520"
+const YELLOW := "c79d2e"
 const BLUE := "2f5f9e"
 # 육교 계단과 골함석집 사이의 나무 전봇대
 const POLE := Vector2(260.1,-84.36)
 const END_POST := Vector2(250.45,-64.15)
 var marks: HareMarks
 # 점자 줄: 남쪽 집 앞에서 어귀를 가로질러 북쪽 모퉁이로
-const GUIDE := [[Vector2(234.5,-58.31),Vector2(256.4,-67.5)],[Vector2(256.4,-67.5),Vector2(254.0,-73.6)]]
+const GUIDE := [[Vector2(234.5,-58.31),Vector2(256.4,-67.5)],[Vector2(256.4,-67.5),Vector2(253.9,-73.85)],
+	# 배수로 너머 아스팔트를 건너는 바랜 줄(N297 H315)
+	[Vector2(253.24,-75.05),Vector2(251.65,-78.6)]]
+# 본통 끝을 가로지르는 쇠 배수로 덮개
+const GUTTER := [Vector2(252.75,-73.62),Vector2(254.95,-74.55)]
 
 # 이 토막의 기둥은 눈앞에서 보인다. 쌍기둥에 빗물관, 조임쇠, 밑동 덮개와 전선을 붙인다.
 func column(tubes: Dictionary,foot: Vector3,high: float,out: Vector3) -> void:
@@ -193,7 +197,8 @@ func guide(height: Callable) -> void:
 		for i in count:
 			var flat := a+dir*(.15+i*.3)
 			var cache := {}
-			raw.append(crown(flat,height,cache))
+			# 배수로 너머는 옆 턱에 끌려 올라가지 않게 제자리 높이를 쓴다.
+			raw.append(level(flat,height,cache) if run==GUIDE[2] else crown(flat,height,cache))
 			found.append(not is_equal_approx(cache[flat],3.3))
 		for i in count:
 			if not found[i]:
@@ -211,11 +216,63 @@ func guide(height: Callable) -> void:
 						most = maxf(most,raw[m])
 				ground += most
 				used += 1
-			var at := Vector3(flat.x,ground/used+.021,flat.y)
-			piece(at,Vector3(.292,.012,.292),YELLOW if i%5 else "cb9b24",turn)
+			var at := Vector3(flat.x,ground/used+(.009 if run==GUIDE[2] else .021),flat.y)
+			# 장마다 닳고 때 탄 정도가 다르다. 건너편 줄은 더 바랬다.
+			var worn := fposmod(sin(i*12.9898+a.x)*43758.5453,1.)
+			var tint := Color(YELLOW).lerp(Color("8f7b45"),.10+.28*worn*worn)
+			if run==GUIDE[2]:
+				tint = Color("7d6b3a").lerp(Color("5e543a"),worn)
+			piece(at-Vector3.UP*.004,Vector3(.302,.010,.302),"4b4636",turn)
+			piece(at,Vector3(.290,.012,.290),tint.to_html(false),turn)
 			for k in 4:
-				piece(at+turn.z*(-.108+k*.072)+Vector3.UP*.008,Vector3(.27,.008,.028),"e2b437",turn)
+				piece(at+turn.z*(-.108+k*.072)+Vector3.UP*.008,Vector3(.27,.008,.028),tint.lightened(.10).to_html(false),turn)
+	gutter(height)
 	close("Guide_")
+
+# 쇠 배수로 덮개와, 그 너머 바랜 노랑·흰 정사각 블록 세 줄
+func gutter(height: Callable) -> void:
+	var a: Vector2 = GUTTER[0]
+	var c: Vector2 = GUTTER[1]
+	var dir := (c-a).normalized()
+	var turn := Basis(Vector3(dir.x,0,dir.y),Vector3.UP,Vector3(-dir.y,0,dir.x))
+	var long := a.distance_to(c)
+	var count := roundi(long/.5)
+	var level := func(flat: Vector2) -> float:
+		var most := -INF
+		for off: Vector2 in [Vector2.ZERO,Vector2(.15,0),Vector2(-.15,0),Vector2(0,.15),Vector2(0,-.15)]:
+			var h: float = height.call(flat+off)
+			if is_finite(h):
+				most = maxf(most,h)
+		return most
+	for i in count:
+		var flat := a+dir*(i+.5)*long/count
+		var y: float = level.call(flat)
+		if not is_finite(y):
+			continue
+		var mid := Vector3(flat.x,y+.010,flat.y)
+		var wide := long/count
+		piece(mid,Vector3(wide,.012,.27),"26282a",turn)
+		for side: float in [-.140,.140]:
+			piece(mid+turn.z*side+Vector3.UP*.004,Vector3(wide,.018,.022),"8d9294",turn)
+		for k in 7:
+			piece(mid+turn.z*(-.105+k*.035)+Vector3.UP*.004,Vector3(wide-.012,.014,.013),"767c80",turn)
+		for k in 5:
+			piece(mid+turn.x*wide*((k+.5)/5.-.5)+Vector3.UP*.002,Vector3(.010,.014,.25),"6b7073",turn)
+	var from := (a+c)*.5+Vector2(dir.y,-dir.x)*.34-dir*.28
+	for j in 2:
+		for i in 3:
+			var flat := from+dir*(i-1)*.302+Vector2(dir.y,-dir.x)*j*.302
+			var y: float = level.call(flat)
+			if not is_finite(y):
+				continue
+			var mid := Vector3(flat.x,y+.012,flat.y)
+			piece(mid-Vector3.UP*.003,Vector3(.302,.010,.302),"55524a",turn)
+			piece(mid,Vector3(.292,.012,.292),"98968d" if i==1 else "93834f",turn)
+			if i==1:
+				continue
+			for u in 5:
+				for v in 5:
+					piece(mid+turn.x*(-.112+u*.056)+turn.z*(-.112+v*.056)+Vector3.UP*.007,Vector3(.024,.007,.024),"a0905c",turn)
 
 # --- 골함석 3층집 --------------------------------------------------------
 
