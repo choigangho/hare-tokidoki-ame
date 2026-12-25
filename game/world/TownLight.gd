@@ -14,7 +14,7 @@ const GRID := Vector3i(72,20,72)
 # 걷는 사람 둘레에 두는 그림의 칸 수. 이만큼 움직이면 새로 섞는다.
 const WINDOW := Vector3i(128,48,128)
 const STEP := 8
-const FOLDER := "res://generated/light"
+const FOLDER := "res://generated/light/"
 const MIX := """#version 450
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 4) in;
 layout(set = 0, binding = 0, std430) readonly buffer Bricks { uint bricks[]; };
