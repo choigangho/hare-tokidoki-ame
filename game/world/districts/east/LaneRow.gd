@@ -246,9 +246,7 @@ func lane_door() -> void:
 
 func lane_pipes() -> void:
 	# 온수기 두 대와 배관
-	rounded(2.82,20.03,LINE+.125,.35,.56,.23,.012,"dedcd3",.35)
-	b(2.82,20.22,LINE+.243,.24,.034,.006,"232625")
-	b(2.86,19.90,LINE+.243,.09,.07,.003,"f0eee6")
+	gear.put("heater_slim",wall*Transform3D(Basis.from_scale(Vector3(.97,.93,1.)),Vector3(2.82,19.75,LINE+.01)))
 	for i in 3:
 		pipe_at([Vector3(2.73+i*.08,19.76,LINE+.10),Vector3(2.73+i*.08,19.55,LINE+.10),Vector3(2.73+i*.08,19.50,LINE+.02)],.012,["d9d4c4","9aa09d","d9d4c4"][i])
 	pipe_at([Vector3(3.06,19.45,LINE+.07),Vector3(3.06,20.10,LINE+.07),Vector3(3.16,20.18,LINE+.07),Vector3(3.20,20.18,LINE+.07),Vector3(3.24,20.10,LINE+.07),Vector3(3.24,19.45,LINE+.07)],.026,PIPE_CREAM)
@@ -315,11 +313,7 @@ func lane_strip() -> void:
 	# 세탁기
 	var at_y := walk_y(5.62)+.03
 	b(5.62,at_y+.03,-.27,.60,.06,.54,"2#77736a")
-	rounded(5.62,at_y+.50,-.27,.54,.84,.48,.035,"dfdfda",.38)
-	rounded(5.62,at_y+.945,-.27,.545,.07,.485,.030,"e8e8e4",.30)
-	rounded(5.62,at_y+.982,-.22,.46,.014,.32,.006,"cfd3d2",.25)
-	rounded(5.62,at_y+.995,-.44,.46,.05,.10,.018,"cfd1d0",.35)
-	pipe_at([Vector3(5.87,at_y+.9,-.50),Vector3(5.93,at_y+.7,-.52),Vector3(5.91,at_y+.1,-.45),Vector3(5.99,at_y+.03,-.2)],.013,"9ea3a1")
+	gear.put("washer",wall*Transform3D(Basis.from_scale(Vector3(1.,.97,1.)),Vector3(5.62,at_y+.06,-.27)))
 	# 자전거와 화분, 양동이
 	gear.put("bike_city",wall*Transform3D(Basis(Vector3.UP,.10),Vector3(1.02,walk_y(1.)+.05,-.20)),"dfe2e2")
 	gear.put("bucket_zinc",wall*Transform3D(Basis(Vector3.UP,.7),Vector3(4.92,walk_y(4.9)+.03,-.40)))
