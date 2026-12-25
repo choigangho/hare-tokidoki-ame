@@ -30,6 +30,9 @@ var bounced := HareBounce.new()
 var wide := HareWideLamps.new()
 var sky_map: HareSkyMap
 var probes: Array[ReflectionProbe] = []
+# 마을 전체를 한 번씩 찍는 지붕 지도와 하늘빛 지도가 끝나면 알린다. 그 뒤에야 먼 모형을 버릴 수 있다(Stream.gd).
+signal mapped
+var maps_left := 0
 var town: Node3D
 var shown := 0
 var waited := -1
@@ -123,14 +126,22 @@ func settle(under: float) -> void:
 			env.glow_hdr_threshold = lerpf(s.bloom_from,.85,under)
 
 func daylight() -> void:
+	maps_left += 1
 	sky_map = HareSkyMap.new()
 	add_child(sky_map)
 	var map := await sky_map.take(town,finish.airy)
 	if map and is_inside_tree():
 		finish.set_sky(map,1.)
 		stale = true
+	map_done()
+
+func map_done() -> void:
+	maps_left -= 1
+	if maps_left==0 and is_inside_tree():
+		mapped.emit()
 
 func shelter() -> void:
+	maps_left += 1
 	var cover := HareCover.new()
 	add_child(cover)
 	var map := await cover.take(town,finish.airy)
@@ -139,6 +150,7 @@ func shelter() -> void:
 		finish.set_cover(map,area)
 		air.set_cover(map,area)
 		air.sound.skins = cover.skins
+	map_done()
 
 ## 두 상자가 번갈아 앞서간다. 새로 찍는 동안에는 앞의 것만 비친다.
 func _process(delta: float) -> void:

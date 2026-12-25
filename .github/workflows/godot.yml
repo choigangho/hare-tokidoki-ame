@@ -55,7 +55,8 @@ jobs:
           "$HOME/godot/$BIN" --headless --path game --script res://tests/CheckStair.gd 2>&1 | tee stair.log
           "$HOME/godot/$BIN" --headless --path game --script res://tests/CheckRoom.gd 2>&1 | tee room.log
           "$HOME/godot/$BIN" --headless --path game --script res://tests/CheckSound.gd 2>&1 | tee sound.log
-          if grep -E 'ERROR:|SCRIPT ERROR|Parse Error|Compile Error|실패' import.log stair.log room.log sound.log; then exit 1; fi
+          "$HOME/godot/$BIN" --headless --path game --script res://tests/CheckStream.gd 2>&1 | tee stream.log
+          if grep -E 'ERROR:|SCRIPT ERROR|Parse Error|Compile Error|실패' import.log stair.log room.log sound.log stream.log; then exit 1; fi
       - name: 셰이더 번역 검사
         run: |
           sudo apt-get update -q

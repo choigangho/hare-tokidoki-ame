@@ -1170,6 +1170,8 @@ func _ready() -> void:
 		occluders.build(self)
 		if early:
 			toggle_look(early)
+		if HareSteady.wanted():
+			add_child(HareSteady.new())
 	preview = "--shot" in OS.get_cmdline_user_args()
 	reset()
 	if full and not preview and not agent_render and DisplayServer.get_name()!="headless":
@@ -1846,7 +1848,13 @@ var fresh_look: HareLook
 var sunbeams: HareSunbeams
 # 만드는 사람의 조작 화면(F1)
 var dev_panel: HareDevPanel
+# 먼 모형을 내려놓고 다가가면 불러오는 것(--stream)
+var stream: HareStream
 func toggle_look(ready_finish: HareFinish = null) -> void:
+	if stream:
+		# 재질을 갈아입히려면 모든 모형이 올라와 있어야 한다.
+		stream.leave()
+		stream = null
 	if fresh_look:
 		fresh_look.leave()
 		fresh_look = null
@@ -1856,6 +1864,12 @@ func toggle_look(ready_finish: HareFinish = null) -> void:
 			fresh_look.finish = ready_finish
 		add_child(fresh_look)
 		fresh_look.build(self)
+		if HareStream.wanted():
+			stream = HareStream.new()
+			add_child(stream)
+			fresh_look.mapped.connect(stream.open,CONNECT_ONE_SHOT)
+			# 매어 둔 배(Afloat.gd)처럼 이번 프레임 끝에 모형을 읽는 것이 먼저 끝나야 한다.
+			stream.fold.call_deferred(self,camera)
 	if not weather.is_inside_tree():
 		set_air(air_index)
 		return
