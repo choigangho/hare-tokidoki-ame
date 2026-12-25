@@ -20,6 +20,8 @@ STEP = 3.
 SINK = .15
 # 엔진이 노면을 내리는 구간(F6Section.gd). 굽은 자료와 화면이 다르므로 뺀다.
 LOWERED = ((95.4,-78.),(108.,-68.))
+# 역 지하도 양쪽 계단의 뚫린 자리(Underpass.gd). 땅으로 덮으면 계단에서 올려다볼 때 지상 물건이 사라진다.
+PITS = (((87.5,-21.8),(94.8,-19.9)),((87.5,19.4),(96.,21.3)))
 
 
 def meshes(path):
@@ -87,6 +89,10 @@ def bake(folder,dest):
                 area = np.linalg.norm(np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0]),axis=1)*.5
                 walls.append(tri[(area>AREA)&outside_lowered(tri).all(1)].reshape(-1,3))
     points,faces = ground(np.concatenate(soil),np.concatenate(floors))
+    low,high = points[faces][:,:,[0,2]].min(1),points[faces][:,:,[0,2]].max(1)
+    for start,end in PITS:
+        keep = ~((high>start)&(low<end)).all(1)
+        faces,low,high = faces[keep],low[keep],high[keep]
     sheet = points[faces.ravel()]
     every = np.concatenate([sheet,*walls]).astype('<f4')
     unique,index = np.unique(np.round(every,3),axis=0,return_inverse=True)
