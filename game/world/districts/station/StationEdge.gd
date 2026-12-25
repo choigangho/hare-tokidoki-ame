@@ -12,7 +12,7 @@ func part_material(tint: String) -> Material:
 	return skin if skin else super.part_material(tint)
 
 const POSTS := [Vector3(186.32,2.97,-22.5),Vector3(175.59,2.95,-10.61),Vector3(162.81,2.93,3.02),Vector3(158.72,2.99,11.18),
-	Vector3(143.,2.94,21.),Vector3(130.,2.90,36.)]
+	Vector3(143.42,2.98,22.94),Vector3(130.21,2.95,36.6)]
 const TREES := [
 	["shrub",159.,2.82,35.,1.18,.72],
 	["shrub",117.,2.96,26.,1.3,-.73],["kusu",120.,2.97,23.,1.15,-.61],

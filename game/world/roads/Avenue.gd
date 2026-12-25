@@ -24,6 +24,8 @@ var station_crossing := PackedVector3Array()
 var south_kerb := PackedVector3Array()
 # 선로 쪽 보도의 칸마다 [차선 중심, 바깥 방향, 번호]
 var rail_rows := []
+# 공원 쪽 판석 보도와 난간이 시작하는 큰길 구간(N399·N400 H225·H270)
+const PARK_FROM := -58
 # 보도 옆 풀밭 턱에 쓰는 흙 재질(Town 이 넘긴다)
 var soil: Material
 var grain: Texture2D
@@ -311,14 +313,14 @@ func station_road(roads: Array,walker: Walk) -> void:
 				span(a-side*(da+1.86+wave)+Vector3.UP*.006,b-next*(db+1.86+.02*sin((j+1)*1.7))+Vector3.UP*.006,.018,.012,"1c1c1d")
 		if j== -2:
 			turn_ban(a,a.direction_to(b),side)
-		if j>=-29 and j<27:
+		if j>=PARK_FROM and j<27:
 			rail_rows.append([a,side,j])
-		if j>=-29 and j<-4:
+		if j>=PARK_FROM and j<-4:
 			# N377 앞에서 연석을 떠나 남서쪽으로 이어지는 흰 선(N382 H225·H270)
 			var out_a := lerpf(3.02,3.50,smoothstep(-10.,-4.,j))
 			var out_b := lerpf(3.02,3.50,smoothstep(-10.,-4.,j+1.))
 			span(a+side*out_a+Vector3.UP*.012,b+next*out_b+Vector3.UP*.012,.14,.012,SUN_PAINT)
-		if j>=-29 and j<12:
+		if j>=PARK_FROM and j<12:
 			station_paving(a,b,side,next)
 			if walker.station_garden:
 				walker.station_garden.paving.append(a+side*5.68+Vector3.UP*.104)
