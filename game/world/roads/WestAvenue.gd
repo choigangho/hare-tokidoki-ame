@@ -1,5 +1,6 @@
 extends "res://world/roads/Avenue.gd"
 ## 공원에서 건널목까지. 선로 쪽 배수 덮개와 울타리도 같은 굽이를 따른다.
+const WORN_BITS := [Vector2(50.,63.75),Vector2(64.05,64.3),Vector2(64.6,64.74),Vector2(65.0,65.35),Vector2(65.6,66.),Vector2(66.4,66.85),Vector2(67.1,67.53),Vector2(67.8,68.3),Vector2(68.75,70.1),Vector2(70.4,72.),Vector2(72.35,72.95),Vector2(73.25,73.7),Vector2(74.1,75.)]
 const JOINS := [Vector2(9.18,21.24),Vector2(44.82,20.99),Vector2(127.03,37.78),Vector2(164.46,55.1)]
 # 선로와 난간 사이 흙면을 따라 심는다. 역 앞 시야에는 키 작은 풀만 둔다.
 const TREES := [
@@ -153,6 +154,15 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 				continue
 			if edge==shop_line and edge[i].x<50.:
 				worn_edge(edge[i-1],edge[i])
+				continue
+			if edge==shop_line and edge[i].x>63. and edge[i-1].x<72.:
+				# N362 사진에서 잰 토막. 벽돌집 앞까지는 이어지고 차고 앞에서 부스러진다.
+				for bit: Vector2 in WORN_BITS:
+					var a := maxf(bit.x,edge[i-1].x)
+					var b := minf(bit.y,edge[i].x)
+					if b-a>.02:
+						var wide := .145 if bit.y-bit.x>.42 else .075
+						span(edge[i-1].lerp(edge[i],inverse_lerp(edge[i-1].x,edge[i].x,a))+Vector3.UP*.009,edge[i-1].lerp(edge[i],inverse_lerp(edge[i-1].x,edge[i].x,b))+Vector3.UP*.009,wide,.012,"b9b7ae")
 				continue
 			if edge==shop_line and edge[i].x>63.5 and edge[i].x<79.:
 				var bits := maxi(1,roundi(edge[i-1].distance_to(edge[i])/.34))
