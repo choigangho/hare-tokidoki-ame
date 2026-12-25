@@ -595,9 +595,9 @@ static func surface(tint: String) -> Material:
 		mat.normal_texture = HareScans.picture("grey_planks","NormalGL")
 		mat.normal_scale = 1.6
 		mat.uv1_scale = Vector3.ONE*.5
-		mat.albedo_color = Color({"school_silver":"cfd2d3","school_grey":"b3b5b6","school_oak":"989795"}.get(tint,"a9aaab"))
+		mat.albedo_color = Color({"school_silver":"b3bcc6","school_grey":"939ca8","school_oak":"7b7f87"}.get(tint,"8b919a"))
 		if tint in ["school_pale","school_tan"]:
-			mat.albedo_color = Color(.88,.88,.87) if tint=="school_pale" else Color(.90,.79,.70)
+			mat.albedo_color = Color(.69,.72,.77) if tint=="school_pale" else Color(.90,.79,.70)
 	return mat
 
 # N067. 제본소 아래 출입구와 분리된 윗집의 박공면. 벽 두 모서리 사이에 창을 맞춘다.

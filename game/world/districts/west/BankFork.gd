@@ -556,17 +556,19 @@ func bank_cherry() -> void:
 		[.135,[Vector3(.05,1.0,.02),Vector3(.12,2.2,-.05),Vector3(.0,3.6,-.2),Vector3(-.3,5.1,-.3),Vector3(-.6,6.3,-.1)]],
 		[.120,[Vector3(-.20,1.1,-.08),Vector3(-.5,2.4,-.28),Vector3(-1.0,3.8,-.6),Vector3(-1.8,4.9,-1.0),Vector3(-2.8,5.6,-1.2)]],
 		[.105,[Vector3(.30,.9,.15),Vector3(.75,2.0,.45),Vector3(1.3,3.2,.8),Vector3(2.1,4.2,1.1),Vector3(3.0,4.9,1.3)]],
-		[.080,[Vector3(-.10,1.1,.25),Vector3(-.4,2.5,.7),Vector3(-1.0,3.8,1.3),Vector3(-1.8,4.8,2.0),Vector3(-2.7,5.3,2.7)]]]
+		[.080,[Vector3(-.10,1.1,.25),Vector3(-.4,2.5,.7),Vector3(-1.0,3.8,1.3),Vector3(-1.8,4.8,2.0),Vector3(-2.7,5.3,2.7)]],
+		[.075,[Vector3(.12,1.4,-.22),Vector3(.45,2.8,-.7),Vector3(1.0,4.2,-1.3),Vector3(1.7,5.2,-1.9),Vector3(2.4,5.7,-2.4)]],
+		[.070,[Vector3(.08,1.6,.18),Vector3(.25,3.2,.6),Vector3(.45,4.7,1.2),Vector3(.6,5.8,1.7),Vector3(.7,6.4,2.0)]]]
 	for limb: Array in limbs:
 		var line := [foot]
 		for q: Vector3 in limb[1]:
 			line.append(foot+q)
 		bark_limb(line,limb[0],float(limb[0])*.26)
-		for k in 22:
-			var t := .32+.68*k/21.
+		for k in 18:
+			var t := .36+.64*k/17.
 			var from := along_line(line,t)
 			var a := k*2.4+float(limb[0])*70.
-			var long := lerpf(1.6,.8,t)
+			var long := lerpf(1.9,1.15,t)
 			var tip := from+Vector3(cos(a)*long,dice.randf_range(.0,.5),sin(a)*long)
 			# 계단을 오르는 사람의 눈앞에는 잔가지를 두지 않는다.
 			if tip.y<44.5 and Vector2(tip.x,-tip.z).distance_to(Vector2(126.4,138.6))<1.9:
