@@ -55,9 +55,9 @@ bool above_glass(vec3 eye,vec3 p) {
 	return false;
 }
 
-// 눈에 닿을 듯한 것만 지운다. 우산 밑에서는 from 에서 to 까지 옅어진다.
+// 눈에 닿을 듯한 것은 화면을 가르는 막대로 보여 지운다. 우산 밑에서는 from 에서 to 까지 옅어진다.
 float close_by(float range_m,float from,float to) {
-	return smoothstep(.2,.55,range_m)*mix(1.,smoothstep(from,to,range_m),umbrella);
+	return smoothstep(.45,1.1,range_m)*mix(1.,smoothstep(from,to,range_m),umbrella);
 }
 
 float chance(vec2 p) {

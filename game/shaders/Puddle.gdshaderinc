@@ -14,9 +14,11 @@ float finish_noise(vec2 p) {
 
 // 클수록 낮아서 물이 먼저 고이고 늦게 마른다.
 float finish_basin(vec2 p) {
-	return .66*finish_noise(p*.58)+.34*finish_noise(p*1.9+7.);
+	// 두 번째 겹은 돌려 겹친다. 한 방향으로만 겹치면 칸을 따라 네모난 웅덩이가 길을 통째로 잇는다.
+	vec2 turned = vec2(p.x*.8-p.y*.6,p.x*.6+p.y*.8);
+	return .44*finish_noise(p*.58)+.44*finish_noise(turned*1.2+7.)+.12*finish_noise(p*2.9+3.);
 }
 // 웅덩이의 물가. finish_basin 이 이 값을 넘는 곳부터 물이 고인다. 많이 젖었던 길은 비가 그쳐도 한동안 넓게 고여 있다.
 float finish_shore(float wet,float pour) {
-	return mix(.56,.40,max(pour,.6*smoothstep(.6,1.,wet)))+.30*(1.-smoothstep(0.,1.,wet));
+	return mix(.58,.48,max(pour,.6*smoothstep(.6,1.,wet)))+.30*(1.-smoothstep(0.,1.,wet));
 }
