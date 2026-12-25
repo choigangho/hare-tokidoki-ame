@@ -5,9 +5,9 @@ const LEFT := 45.03
 const BASE := 2.65
 const LINE := -25.42
 const COATS := {
-	"lime_white":["dirty_plaster",2.8,"d6d4ce","eae8e2",Vector2(.14,.42),.30,"e2e0da"],
-	"gable_grey":["dirty_plaster",2.2,"a59d8b","c6beaa",Vector2(.14,.42),.62,"aea693"],
-	"foot_grey":["worn_cement",1.4,"6f695d","99917f",Vector2(.09,.26),.6,"877f70"],
+	"lime_white":["dirty_plaster",2.8,"e9e9e6","f6f6f4",Vector2(.14,.42),.08,"f0f0ed"],
+	"gable_grey":["dirty_plaster",2.2,"bdbab0","dad8ce",Vector2(.14,.42),.26,"cbc8be"],
+	"foot_grey":["worn_cement",1.4,"827d72","a8a294",Vector2(.09,.26),.4,"958f82"],
 	"pale_pink":["spray_mortar",2.6,"c5a797","d6bcad",Vector2(.14,.36),.36,"cfb3a3",.3],
 	"cream_front":["spray_mortar",2.4,"b9ae95","d2c9b2",Vector2(.14,.36),.5,"c7bda5",.35],
 	"blue_plate":["worn_cement",.9,"8a765c","a2c0cc",Vector2(.05,.15),.3,"98b5c1"],
@@ -99,9 +99,9 @@ func white_side() -> void:
 	block(.0,.15,-.2,2.77,-3.0,-.28,"lime_white")
 	# 층마다 두른 시멘트 띠와 세로 이음
 	for y: float in [2.80,5.98,9.05]:
-		flank(.0,8.2,y-.05,y+.05,.0,.05,"8d8674")
+		flank(.0,8.2,y-.05,y+.05,.0,.05,"b3afa3")
 	for d: float in [2.02,4.05,6.2]:
-		flank(d-.012,d+.012,2.85,9.0,-.002,.004,"877f6e")
+		flank(d-.012,d+.012,2.85,9.0,-.002,.004,"aaa69a")
 	# 창. 앞쪽 둘은 바깥에 낮은 난간이 있다.
 	for row: Array in [[2.30,3.20,7.10,8.50,true],[2.30,3.15,4.20,5.50,false],[4.40,6.00,7.35,8.35,true],[5.25,6.70,4.45,5.30,false],[.78,1.66,1.42,2.36,false]]:
 		flank(row[0]-.05,row[1]+.05,row[2]-.05,row[3]+.05,-.05,.012,"5a5c5a")
@@ -324,7 +324,7 @@ func stone_steps() -> void:
 	# 전봇대 밑의 노랑 검정 세로줄 띠
 	for k in 20:
 		var turn := Basis(Vector3.UP,TAU*k/20.)
-		piece(at(5.14,.92,.13)+turn*Vector3(0,0,.205),Vector3(.067,.56,.012),"c39a2b" if k%2 else "2b2a27",turn)
+		piece(at(5.14,.92,.13)+turn*Vector3(0,0,.160),Vector3(.052,.56,.012),"c39a2b" if k%2 else "2b2a27",turn)
 	# 돌계단 앞 흙에 돋은 풀
 	for i in 34:
 		var near := i%3==0
