@@ -56,7 +56,7 @@ panes.set_material(HareInteriors.glass())
 - 방을 고치거나 바꾸려면 `tools/windows/rooms.py`를 고치고 `python3 tools/windows/make.py`(10분쯤)로 다시 굽는다. 배치만 볼 때는 `--samples 6 --out /tmp/방`이면 30초다.
 - 전후 그림을 보고 정할 때까지 꺼져 있다. F1 창의 「창문 속 방」이나 `--window-rooms`로 켠다. `Shots.gd` 목록과 촬영 주문에서는 줄 끝에 `rooms=1`(켬)이나 `rooms=0`(끔)을 적는다.
 - 아래 커튼, 텔레비전, 빗방울은 방을 켰을 때만 보인다. 끄면 예전 창(`WindowPlain.gdshaderinc`) 그대로다.
-- 커튼은 `Drapery.gdshaderinc`가 셈한다. 주름, 고리와 레일, 아랫단, 짜임과 무늬, 비치는 속커튼이 창마다 다르고, 대부분 양옆으로 걷혀 방이 보인다. 다 가린 창은 열에 하나쯤이다.
+- 커튼은 진짜 메시다(`world/Curtains.gd`). 켤 때 걷은 것, 묶은 것, 다 친 것, 얇은 속커튼을 짜서 `Window.gdshader`를 쓰는 창마다 크기에 맞춰 건다. 창 뒤가 벽으로 막혀 있어 모습은 벽 속에 두고 깊이 값만 유리 앞으로 옮긴다(`CurtainHang.gdshaderinc`). 천의 무늬는 `Drapery.gdshaderinc`에 있다. 다 가린 창은 열에 하나가 안 된다. 색은 Forward+ 로 보고 정한다. gl_compatibility 에서는 훨씬 어둡게 나온다.
 - 방 등은 백열등 빛, 누런 흰빛, 형광등 세 가지다(`PaneLife.gdshaderinc`의 `pane_bulb`). 바꾸면 바닥에 비친 빛(`Air.gd`의 `bulb`)도 같이 바꾼다.
 - 밤에 몇 집은 텔레비전만 켜 둔다. 지나가는 사람 그림자는 정할 때까지 꺼 두었다(`passers`). 비 오는 날 가까운 유리에는 방울이 맺혀 흐르며, 처마 밑은 덜 젖고 상점가처럼 깊은 지붕 밑은 마른다(`PaneLife.gdshaderinc`). F1 창의 「텔레비전 불빛과 빗방울」이나 `--still-windows`로 끈다.
 
