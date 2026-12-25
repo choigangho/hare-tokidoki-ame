@@ -540,6 +540,9 @@ func fence_patchwork() -> void:
 				var h := tall+.05*sin(i*2.3)
 				piece(m+turn.x*((i+.5)*long/n-long*.5)+Vector3.UP*(h-tall)*.5,Vector3(long/n-.012,h,.025),["43352c","4a3b31","3e3129","503f35"][(i*3)%4],turn)
 			piece(m+turn.z*-.03,Vector3(long,.05,.05),"4a3a30",turn)
+			if item[3]=="tall":
+				# 널 밑에 드러난 시멘트 턱
+				piece(m+turn.z*.035+Vector3.DOWN*(tall*.5-.10),Vector3(long,.40,.05),"s#8b8c85",turn)
 		elif item[3]=="clear":
 			# 안쪽 나무 창틀이 비치는 골판. 밑에는 시멘트 블록 한 단이 드러난다.
 			var bends := [a]
@@ -550,6 +553,13 @@ func fence_patchwork() -> void:
 			var level := bends.map(func(q: Vector2) -> float: return turn_y(q.x))
 			var side := turn_out(a,c)
 			wave_fence(bends.map(func(q: Vector2) -> Vector2: return q-side*.09),level.map(func(h: float) -> float: return h+2.31),level.map(func(_h: float) -> float: return tall-.31),"CornerWave","",false)
+			# 골판 뒤로 어렴풋이 비치는 갈색 널
+			for k in bends.size()-1:
+				var from: Vector2 = bends[k]+side*.55
+				var to: Vector2 = bends[k+1]+side*.55
+				var middle := (from+to)*.5
+				piece(Vector3(middle.x,level[k]+2.72,-middle.y),Vector3(from.distance_to(to)+.02,.80,.03),"7a5233",turn_of(from,to))
+				piece(Vector3(middle.x,level[k]+2.42,-middle.y)+turn_of(from,to).z*.04,Vector3(from.distance_to(to)+.02,.16,.05),"33251d",turn_of(from,to))
 			# 골판을 가로질러 붙든 녹슨 쇠관
 			gear.pipe(range(bends.size()).map(func(k: int) -> Vector3: return Vector3(bends[k].x-side.x*.13,level[k]+2.86,-bends[k].y+side.y*.13)),.022,"5b4238",false)
 			strip_sheet(bends.map(func(q: Vector2) -> Vector2: return q-side*.05),level.map(func(h: float) -> float: return h+1.95),level.map(func(h: float) -> float: return h+2.34),-1.,0.,gen("p_block_stained",2.4,true,"8d908c"),"CornerSill")
