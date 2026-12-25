@@ -32,10 +32,20 @@ def _(p, far):
 def _(p, far):
     def art(d, k): d.rectangle([0, 0, 320 * k, 220 * k], fill='#d9dad6'); d.rectangle([0, 96 * k, 320 * k, 220 * k], fill='#2c5598'); word(d, k, '茶器', 160, 48, 62, '#2c5598', 2); word(d, k, '取扱注意', 160, 158, 54, '#d9dad6', 2, wide=270)
     p.mat('art', '#ffffff', .8, tex=wear(supersample((320, 220), art, 2), 711, .10, .30)); p.mat('lid', '#ffffff', .85, tex=paint('#d2d1c8', 712, 128, streak=0, dirt=.35)); p.mat('tape', '#b99a63', .4)
-    p.box('art', -.16, .16, -.12, .12, 0, .218, fit=('-y', '+y', '+x', '-x'), mats={'+z': 'lid', '-z': 'lid'}); p.box('tape', -.161, .161, -.024, .024, .2175, .2192)
-    if not far:
-        for s in (-1, 1): p.box('tape', s * .1612 - .0006, s * .1612 + .0006, -.024, .024, .160, .218)
-        p.box('lid', -.158, .158, -.003, .003, .2193, .2200)
+    if far:
+        p.box('art', -.16, .16, -.12, .12, 0, .218, fit=('-y', '+y', '+x', '-x'), mats={'+z': 'lid', '-z': 'lid'}); return
+    # 물건 무게로 옆이 배부르고 한쪽 귀가 눌린 상자. 윗날개 둘은 테이프 양옆에서 조금 들떴다.
+    n = 7
+    def skin(o, u, v, out, belly):
+        at = lambda a, b: tuple(np.array(o) + np.array(u) * a + np.array(v) * b + np.array(out) * belly * math.sin(math.pi * a) * math.sin(math.pi * b) - np.array(v) * .010 * max(0, a - .8) * 5 * b * (out[1] < 0))
+        for i in range(n):
+            for k in range(n):
+                q = [(i / n, k / n), ((i + 1) / n, k / n), ((i + 1) / n, (k + 1) / n), (i / n, (k + 1) / n)]; p.add('art', [at(*c) for c in q], [0, 1, 2, 0, 2, 3], [(a, 1 - b) for a, b in q])
+    H = .214; skin((-.16, -.12, 0), (.32, 0, 0), (0, 0, H), (0, -1, 0), .006); skin((.16, .12, 0), (-.32, 0, 0), (0, 0, H), (0, 1, 0), .004); skin((.16, -.12, 0), (0, .24, 0), (0, 0, H), (1, 0, 0), .005); skin((-.16, .12, 0), (0, -.24, 0), (0, 0, H), (-1, 0, 0), .005)
+    for s, lift in ((-1, .007), (1, .003)):
+        with p.at(0, s * .12, H, pitch=-s * math.degrees(lift / .12)): p.box('lid', -.160, .160, min(0, -s * .1185), max(0, -s * .1185), -.001, .0025)
+    p.box('tape', -.161, .161, -.024, .024, H + .0098, H + .0110)
+    for s in (-1, 1): p.box('tape', s * .1625 - .0006, s * .1625 + .0006, -.024, .024, .160, H + .0105)
 
 
 def noticeboard(seed, blocks, back, ink):

@@ -111,13 +111,14 @@ func stone_end() -> void:
 		b(6.36,y,front-.05,.17,.052,.16,"2#8e8a80")
 		b(8.93,y,(front-3.1)*.5,.10,.053,front+3.1,"2#6b6153")
 	b(7.65,12.2,-3.3,2.6,.07,.85,"2#77705f")
-	# 크고 울퉁불퉁한 검은 막돌(N198 H225·H270)
+	# 네모에 가깝게 맞물린 검은 막돌. 틈이 좁고 군데군데 흰 모르타르가 남았다(N198 H225·H270).
 	var face := masonry([Vector2(6.44,-2.86),Vector2(7.7,-2.86),Vector2(8.93,-2.86)],foot,func(_a: float) -> float: return 12.16,.50,198,
-		["6d6252","7d705a","5c5345","897b64","534b40","73674f"],Color(.20,.185,.16))
-	face.roundness = .75
+		["665b49","776951","554b3c","857659","4d4538","6c5f49"],Color(.27,.25,.215))
+	face.roundness = .45
 	face.chip = .03
+	face.mortar = .5
 	face.backing()
-	face.fill(.44,[],.010,.070)
+	face.mixed(.28,[],.006,.036,.0)
 	set_stones(face,"DarkMasonry")
 
 # 소화 호스를 넣는 빨간 철 상자
