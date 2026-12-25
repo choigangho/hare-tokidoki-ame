@@ -17,9 +17,31 @@ func _init(seed_value := 1) -> void:
 	luck.seed = seed_value
 	patchy.seed = seed_value
 	patchy.frequency = 1.4
-	# 온전한 잎 넷과 부서진 조각 둘. 휜 정도, 맥에서 접힌 정도, 남은 길이
-	for row: Array in [[.25,.35,1.],[.9,.8,1.],[-.5,1.5,1.],[1.7,.5,1.],[.3,.6,.55],[.5,.25,.35]]:
-		forms.append(curled_leaf(row[0],row[1],row[2]))
+	forms = shapes()
+
+## 온전한 잎 넷과 부서진 조각 둘. 길이는 1 이라 놓을 때 크기를 곱한다. Sow.gd 도 같은 잎을 쓴다.
+static var made: Array[Mesh] = []
+static func shapes() -> Array[Mesh]:
+	if made.is_empty():
+		# 휜 정도, 맥에서 접힌 정도, 남은 길이
+		for row: Array in [[.25,.35,1.],[.9,.8,1.],[-.5,1.5,1.],[1.7,.5,1.],[.3,.6,.55],[.5,.25,.35]]:
+			made.append(curled_leaf(row[0],row[1],row[2]))
+	return made
+
+## 0 은 젖어 삭은 잎, 1 은 희게 마른 잎
+static func shade(dry: float) -> Color:
+	return Color("3c2c22").lerp(Color("7d5f45"),smoothstep(0.,.45,dry)).lerp(Color("c2aa88"),smoothstep(.45,1.,dry))
+
+static func paint() -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.roughness = .82
+	mat.metallic_specular = .28
+	mat.backlight_enabled = true
+	mat.backlight = Color(.10,.06,.03)
+	return mat
 
 ## 부서진 잎과 흙이 깔린 층의 재질. slim 이 크면 침엽처럼 길쭉한 부스러기가 된다.
 static func mould(fresh: String,rotten: String,slim: float) -> ShaderMaterial:
@@ -91,21 +113,14 @@ func lay(floor_at: Vector3,deep: float) -> void:
 	var tilt := Basis(Vector3(luck.randfn(),0.,luck.randfn()+.001).normalized(),absf(luck.randfn(0.,.16+.42*rise)))
 	var at := floor_at+Vector3.UP*(.012+.050*rise*deep)
 	var dry := clampf(.18+.75*rise+luck.randfn(0.,.24)+.7*patchy.get_noise_3dv(at),0.,1.)
-	var tint := Color("3c2c22").lerp(Color("7d5f45"),smoothstep(0.,.45,dry)).lerp(Color("c2aa88"),smoothstep(.45,1.,dry))
+	var tint := shade(dry)
 	if luck.randf()<.05:
 		tint = Color(["a8823a","8f8a45","9a5530"][luck.randi()%3])
 	var key := Vector3i(form,floori(at.x/CELL),floori(at.z/CELL))
 	lots.get_or_add(key,[]).append([Transform3D(tilt*Basis(Vector3.UP,luck.randf()*TAU)*size,at),tint])
 
 func finish() -> void:
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = true
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.roughness = .82
-	mat.metallic_specular = .28
-	mat.backlight_enabled = true
-	mat.backlight = Color(.10,.06,.03)
+	var mat := paint()
 	for key: Vector3i in lots:
 		var group := MultiMesh.new()
 		group.transform_format = MultiMesh.TRANSFORM_3D
@@ -124,7 +139,7 @@ func finish() -> void:
 	lots.clear()
 
 ## 길이 1 의 마른 잎. 가운데 맥에서 접히고 길이로 말린다. whole 이 1 보다 작으면 그만큼만 남은 부서진 조각이다.
-func curled_leaf(curl: float,fold: float,whole: float) -> Mesh:
+static func curled_leaf(curl: float,fold: float,whole: float) -> Mesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	const HALF := [.0,.13,.19,.16,.0]
