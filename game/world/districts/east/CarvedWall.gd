@@ -34,6 +34,9 @@ var sway := Vector2(0.,1.)
 var run_off := 0.
 ## 돌마다 다른 밝기의 폭
 var shade := Vector2(.82,1.08)
+## 돌 둘레가 들쭉날쭉한 폭과, 앞면에 떼어 낸 자국이 파인 깊이. chip이 0이면 앞면은 매끈하게 부푼다.
+var ragged := .005
+var chip := 0.
 var facing: float
 var held := []
 var dice := RandomNumberGenerator.new()
@@ -178,6 +181,88 @@ func diamonds(size: float,gap := .012,bulge := .030) -> void:
 			var cell := PackedVector2Array([knot.call(j,k),knot.call(j+1,k),knot.call(j+1,k+1),knot.call(j,k+1)])
 			for shape: PackedVector2Array in Geometry2D.intersect_polygons(cell,region):
 				for inner: PackedVector2Array in Geometry2D.offset_polygon(shape,-gap,Geometry2D.JOIN_MITER):
+					stone(inner,bulge)
+
+## 키가 다른 줄을 물결치듯 쌓고 귀퉁이에 잔돌을 끼운 석축. size는 돌의 보통 키, top_band는 납작한 돌만 얹은 맨 윗줄의 키다.
+## 줄 위의 자리마다 크기를 주고 그 크기만큼 경계를 밀어(가중 보로노이) 네댓 모가 난 돌이 빈틈없이 맞물린다.
+func mixed(size: float,corners := [],gap := .005,bulge := .040,top_band := .20) -> void:
+	var total: float = ends[-1]
+	var region := PackedVector2Array()
+	var base := INF
+	var peak := -INF
+	for i in ends.size():
+		region.append(Vector2(ends[i],low[i]))
+		base = minf(base,low[i])
+		peak = maxf(peak,high[i])
+	for i in range(ends.size()-1,-1,-1):
+		region.append(Vector2(ends[i],high[i]))
+	var keys := quoins(corners,gap,bulge)
+	var sites: Array[Vector3] = []
+	var y := base-size
+	while y<peak+size:
+		var tall := size*dice.randf_range(.72,1.30)
+		var s := -size*dice.randf_range(1.,2.)
+		var swell := dice.randf()*90.
+		while s<total+size*2.:
+			var wide := tall*dice.randf_range(.72,1.62)
+			var at := Vector2(s+wide*.5,y+tall*.5+size*.42*noise.get_noise_2d(s*2.2,swell)+dice.randf_range(-.09,.09)*tall)
+			s += wide
+			if top_band>0. and at.y>top_at(clampf(at.x,0.,total))-top_band-tall*.28:
+				continue
+			var luck := dice.randf()
+			if luck<.15:
+				# 위아래로 나뉜 작은 돌 둘
+				var part_up := dice.randf_range(.34,.62)
+				sites.append(Vector3(at.x+dice.randf_range(-.05,.05),at.y-tall*(1.-part_up)*.5,tall*part_up*.5))
+				sites.append(Vector3(at.x+dice.randf_range(-.05,.05),at.y+tall*part_up*.5,tall*(1.-part_up)*.5))
+			else:
+				sites.append(Vector3(at.x,at.y,tall*.5*dice.randf_range(.86,1.14)))
+			if dice.randf()<.24:
+				# 귀퉁이에 박은 잔돌
+				sites.append(Vector3(at.x+wide*.5+dice.randf_range(-.03,.03),at.y+tall*.5*(1. if dice.randf()<.5 else -1.),dice.randf_range(.10,.22)*size))
+		y += tall
+	if top_band>0.:
+		var s := 0.
+		while s<total+.4:
+			var wide := top_band*dice.randf_range(1.1,2.9)
+			sites.append(Vector3(s+wide*.5,top_at(clampf(s,0.,total))-top_band*dice.randf_range(.38,.56),top_band*.5))
+			s += wide
+	var reach := size*2.
+	for a in sites:
+		var at := Vector2(a.x,a.y)
+		var cell := PackedVector2Array([at+Vector2(-reach,-reach),at+Vector2(reach,-reach),at+Vector2(reach,reach),at+Vector2(-reach,reach)])
+		for c in sites:
+			var way := Vector2(c.x-a.x,c.y-a.y)
+			var far := way.length()
+			if far>.0001 and far<reach*2. and not cell.is_empty():
+				cell = halve(cell,at+way/far*(far*far+a.z*a.z-c.z*c.z)/(2.*far),way)
+		if cell.size()<3:
+			continue
+		var shapes: Array = Geometry2D.intersect_polygons(cell,region)
+		for r in keys:
+			if not r.grow(reach).has_point(at):
+				continue
+			var left := []
+			for shape: PackedVector2Array in shapes:
+				left.append_array(Geometry2D.clip_polygons(shape,PackedVector2Array([r.position,r.position+Vector2(r.size.x,0),r.end,r.position+Vector2(0,r.size.y)])))
+			# 모서리돌에 깎여 ㄴ자로 남은 자리는 볼록한 돌 여럿으로 나눈다. 그대로 두면 뾰족하게 선다.
+			shapes = []
+			for shape: PackedVector2Array in left:
+				var clean := PackedVector2Array()
+				for q in shape:
+					if clean.is_empty() or (q.distance_to(clean[-1])>.012 and q.distance_to(clean[0])>.012):
+						clean.append(q)
+				if clean.size()>2:
+					shapes.append_array(Geometry2D.decompose_polygon_in_convex(clean))
+		for shape: PackedVector2Array in shapes:
+			for inner: PackedVector2Array in Geometry2D.offset_polygon(shape,-gap,Geometry2D.JOIN_MITER):
+				# 모서리돌 옆에 남는 부스러기는 돌로 세우지 않고 틈으로 둔다.
+				var area := 0.
+				var around := 0.
+				for n in inner.size():
+					area += inner[n].cross(inner[(n+1)%inner.size()])*.5
+					around += inner[n].distance_to(inner[(n+1)%inner.size()])
+				if absf(area)>maxf(.012,around*.028):
 					stone(inner,bulge)
 
 # 모서리에 물리는 큰 돌을 놓고 그 자리를 돌려준다.
@@ -356,7 +441,7 @@ func stone(shape: PackedVector2Array,bulge: float) -> void:
 			rim.append(a.lerp(c,float(k)/parts))
 	var soft := PackedVector2Array()
 	for i in rim.size():
-		soft.append(rim[i].lerp((rim[i-1]+rim[(i+1)%rim.size()])*.5,.20*roundness)+Vector2(dice.randf_range(-.005,.005),dice.randf_range(-.005,.005)))
+		soft.append(rim[i].lerp((rim[i-1]+rim[(i+1)%rim.size()])*.5,.20*roundness)+Vector2(dice.randf_range(-ragged,ragged),dice.randf_range(-ragged,ragged)))
 	if area<0.:
 		soft.reverse()
 	var tone := tone_of()
@@ -366,24 +451,36 @@ func stone(shape: PackedVector2Array,bulge: float) -> void:
 	var high_of := bulge*dice.randf_range(.65,1.25)*clampf(sqrt(absf(area))/.36,.45,1.15)
 	# 고리마다 [안으로 들어간 거리, 솟은 정도, 색]
 	var rings := []
-	for ring: Array in [[0.,lerpf(-.050,-.012,mortar),dim],[.004*roundness,high_of*.35,tone.lerp(dim,.22)],[.017*roundness,high_of*.82,tone],[.075,high_of,tone]]:
+	var steps := [[0.,lerpf(-.050,-.012,mortar),dim],[.004*roundness,high_of*.35,tone.lerp(dim,.22)],[.017*roundness,high_of*.82,tone],[.075,high_of,tone]]
+	if chip>0.:
+		# 앞면 안쪽에도 점을 두어 정으로 떼어 낸 자국을 실제로 파낸다. 셋째 값 뒤는 가운데까지의 비율이다.
+		steps.append([.0,high_of,tone,.55])
+		steps.append([.0,high_of,tone,.78])
+	for ring: Array in steps:
 		var row := []
 		for q in soft:
 			var far := q.distance_to(mid)
 			var p := q.move_toward(mid,minf(ring[0],far*.62))
+			if chip>0. and ring[0]>.05:
+				p = q.move_toward(mid,minf(.05,far*.34))
+			elif ring.size()>3:
+				p = q.lerp(mid,ring[3])
 			var rise: float = ring[1]
 			if rise>0.:
 				rise += (p-mid).dot(tilt)+.030*noise.get_noise_2d(p.x*13.+shift.x*9.,p.y*13.)
+				if chip>0. and ring[1]>=high_of:
+					rise += chip*(noise.get_noise_2d(p.x*24.+shift.y*31.,p.y*24.)+.7*noise.get_noise_2d(p.x*52.,p.y*52.+shift.x*31.))
 			# 옆면은 앞면의 그림이 늘어나지 않게 파고든 깊이만큼 그림 자리를 밀어 준다.
 			row.append([p,maxf(rise,.004) if ring[1]>0. else rise,ring[2],(q-mid).normalized()*(.06 if ring[1]<0. else .02 if ring[0]<.01 else 0.)])
 		rings.append(row)
-	for r in 3:
+	var last := rings.size()-1
+	for r in last:
 		for i in soft.size():
 			var j := (i+1)%soft.size()
 			for q: Array in [rings[r][i],rings[r][j],rings[r+1][j],rings[r][i],rings[r+1][j],rings[r+1][i]]:
 				put(q[0],q[1],q[2],shift,q[3])
 	for i in soft.size():
-		for q: Array in [rings[3][i],rings[3][(i+1)%soft.size()],[mid,high_of*1.04,tone]]:
+		for q: Array in [rings[last][i],rings[last][(i+1)%soft.size()],[mid,high_of*1.04,tone]]:
 			put(q[0],q[1],q[2],shift)
 
 # 모서리를 감싸는 네모난 돌의 한 면. 모서리 쪽은 옆면과 이어지도록 깎지 않는다.

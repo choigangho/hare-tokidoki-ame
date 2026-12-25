@@ -52,6 +52,9 @@ var school_steps := {}
 var school_flight := {}
 var fork_flight := {}
 var view_flight := {}
+## 전망 계단 왼쪽 철망이 서는 선(SchoolLanding.gd net). LookoutStair.gd가 읽는다.
+var view_net := PackedVector3Array()
+var view_drain := PackedVector3Array()
 var view_rail := []
 var thread_row := preload("res://world/districts/shopping/ThreadRow.gd").new()
 const PassHouse := preload("res://world/districts/hillside/PassHouse.gd")
