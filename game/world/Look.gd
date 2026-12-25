@@ -212,7 +212,7 @@ func follow(s: Dictionary) -> void:
 	# 한낮의 상점가는 천창의 흰빛이 이긴다. 어두울수록 형광등의 노란빛이 제 몫을 한다.
 	for lamp: OmniLight3D in town.get_tree().get_nodes_in_group("arcade_lamps"):
 		lamp.light_energy = lerpf(1.,.6,finish.day)
-		lamp.light_color = Color("ffe3bd").lerp(Color("fff6ea"),finish.day)
+		lamp.light_color = Color("ffe3bd").lerp(Color("ffeccf"),finish.day)
 	spread.follow(s)
 	if deep and lamp_one():
 		bounced.follow(s,lamp_one(),finish)
