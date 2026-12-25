@@ -33,7 +33,7 @@ func column(tubes: Dictionary,foot: Vector3,high: float,out: Vector3) -> void:
 	for x: float in [-.075,.075]:
 		pipe([Vector3(x,-.1,0),Vector3(x,high,0)],.055,GREEN,"steel",14)
 	# 빗물관은 처마 홈통에서 꺾여 내려와 밑동 옆에서 끝난다.
-	pipe([Vector3(.0,high-.06,.30),Vector3(.0,high-.42,.105),Vector3(.0,.42,.105),Vector3(.0,.30,.16)],.043,"2f5a49","steel",12)
+	pipe([Vector3(.0,high-.06,.30 if high<6.9 else .105),Vector3(.0,high-.42,.105),Vector3(.0,.42,.105),Vector3(.0,.30,.16)],.043,"2f5a49","steel",12)
 	HareWeatherSound.spout(self,wall*Vector3(.0,.2,.2))
 	for y: float in [1.35,3.0,4.6]:
 		if y<high-.6:
@@ -60,7 +60,7 @@ func column(tubes: Dictionary,foot: Vector3,high: float,out: Vector3) -> void:
 			line.append(Vector3(-.075+.064*sin(at)+.006*sin(y*2.3+i*1.7),y,.012+.064*cos(at)+.006*sin(y*1.9+i)))
 			y += .42
 		pipe(line,.0065 if i%2 else .009,["1d1e1c","33362f","24413a","4b4a43","1a1b1a"][i],"plain",6)
-	for i in int(high/.84):
+	for i in ceili((high-1.45)/.84):
 		pipe([Vector3(-.075,1.245+i*.84,.006),Vector3(-.075,1.257+i*.84,.006)],.074,"15161a","plain",14)
 	# 빗물관을 잇는 굵은 이음관
 	pipe([Vector3(.0,2.50,.105),Vector3(.0,2.66,.105)],.056,"8e948c","steel",14)
@@ -177,7 +177,7 @@ func posts(height: Callable) -> PackedVector3Array:
 			continue
 		feet.append(foot)
 		var north: bool = flat.y< -70.
-		column(tubes,foot,3.28+6.6-foot.y,Vector3(-ALONG.y,0,ALONG.x)*(1. if north else -1.))
+		column(tubes,foot,3.28+(7.02 if flat==END_POST else 6.6)-foot.y,Vector3(-ALONG.y,0,ALONG.x)*(1. if north else -1.))
 	feet.append(Vector3(POLE.x,height.call(POLE),POLE.y))
 	finish_tubes(tubes,12)
 	done("MouthPosts_")
