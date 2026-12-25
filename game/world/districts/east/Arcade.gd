@@ -19,8 +19,8 @@ const GLASS_N := -1.1
 const RIDGE := .6
 const GLASS_S := 2.2
 const SOUTH := 3.6
-# 사진의 천장은 그늘진 갈색이고 형광등만 밝다(N297 H045).
-const SOFFIT := "7#5a5043"
+# 사진의 천장은 회색 골판이다. N297은 그늘진 갈색, N290은 옅은 회색으로 찍혀 그 가운데(N277)에 맞춘다.
+const SOFFIT := "7#8c8276"
 const FRAME := "55733f"
 const EDGE_TINT := "667852"
 # 굵은 아치 뼈대와 형광등의 간격(m). N297 H045 사진에서 눈높이로 거리를 되짚어 쟀다.
@@ -235,10 +235,10 @@ func fittings(west: float,east: float) -> void:
 	for side: float in [-1.,1.]:
 		var axes := wall.basis*Basis(Vector3.RIGHT,-atan2(RIM-EAVE,(GLASS_N-NORTH) if side<0 else (GLASS_S-SOUTH)))
 		for t: float in [.012,.988]:
-			piece(wall*under(mid,side,t,.010),Vector3(east-west,.022,.05),"6b6152",axes)
+			piece(wall*under(mid,side,t,.010),Vector3(east-west,.022,.05),"857b6d",axes)
 		for k in range(ceili((west-WEST-1.3)/1.85),ceili((east-WEST-1.3)/1.85)):
 			var at := WEST+1.3+k*1.85
-			span(wall*under(at,side,.02,.006),wall*under(at,side,.98,.006),.045,.012,"524838")
+			span(wall*under(at,side,.02,.006),wall*under(at,side,.98,.006),.045,.012,"71675a")
 			for i in 6:
 				piece(wall*under(at,side,.08+i*.168,.014),Vector3(.016,.010,.016),"8a8272",axes)
 			b(at+.4,EAVE-.135,(NORTH if side<0 else south_at(at+.4))+side*.21,.028,.022,.39,"4a5349")
