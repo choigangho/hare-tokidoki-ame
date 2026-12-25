@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       full:
-        description: 전체 지도 생성과 보행 검사
+        description: 전체 지도 생성과 보행 검사(남에게 보여 주거나 배포하기 직전에만)
         type: boolean
         default: false
 
@@ -57,7 +57,6 @@ jobs:
           "$HOME/godot/$BIN" --headless --path game --script res://tests/CheckSound.gd 2>&1 | tee sound.log
           if grep -E 'ERROR:|SCRIPT ERROR|Parse Error|Compile Error|실패' import.log stair.log room.log sound.log; then exit 1; fi
       - name: 셰이더 번역 검사
-        if: inputs.full
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q xvfb libgl1-mesa-dri

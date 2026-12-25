@@ -29,7 +29,7 @@ EXTRA_COLS = {"H_wall_siding_rose": "#e3c9c1", "H_roof_kawara_blue": "#315575", 
 WALLS_OLD = [("H_wall_mortar_a", 3), ("H_wall_mortar_c", 2), ("H_wall_mortar_b", 1.5), ("H_wall_wood_a", 1.5), ("H_wall_wood_b", 1.2), ("H_wall_tin", 0.6)]
 # N142 모퉁이에서 8방향으로 보이는 집. 사진의 벽 색에 가장 가까운 재질을 고른다.
 # B2099는 신사 옆 텃밭 골목(N032~N035)의 오래된 나무집이다.
-FACADE = {"B2099": "H_wall_wood_a", "B2332": "H_wall_mortar_chalk", "B2338": "H_wall_mortar_chalk", "B2336": "H_wall_siding_rose",
+FACADE = {"B2099": "H_wall_wood_a", "B2104": "H_wall_wood_b", "B2332": "H_wall_mortar_chalk", "B2338": "H_wall_mortar_chalk", "B2336": "H_wall_siding_rose",
           "B2340": "H_wall_mortar_b", "B2343": "H_wall_mortar_c"}
 WALLS_NEW = [("H_wall_siding_c", 3), ("H_wall_siding_a", 2), ("H_wall_siding_b", 1.8), ("H_wall_siding_d", 0.8), ("H_wall_tile", 1.0), ("H_wall_mortar_a", 1.2)]
 WALLS_RC = [("B_rc", 3), ("H_wall_mortar_c", 1.5), ("H_wall_tile", 1.2), ("H_wall_siding_c", 0.8)]

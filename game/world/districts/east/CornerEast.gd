@@ -13,6 +13,16 @@ const SAPLING := ["5d7f3b","76964c","4b6b31"]
 const SLATE_TILE := Color(.095,.108,.130)
 const BOARD_DARK := "6#2e241c"
 
+# "x#색"은 하늘이 비치는 창유리다.
+func part_material(tint: String) -> Material:
+	if tint.begins_with("x#"):
+		var pane := StandardMaterial3D.new()
+		pane.albedo_color = Color(tint.get_slice("#",1))
+		pane.roughness = .10
+		pane.metallic_specular = .8
+		return pane
+	return super.part_material(tint)
+
 func build_east(village: Node3D,height: Callable) -> void:
 	grain = village.surface_texture("Concrete048")
 	timber = village.surface_texture("Wood098")
@@ -119,21 +129,43 @@ func east_walls() -> void:
 	cut_stones(m,over(m,-.12),over(m,2.45),.16,32,"EastStonesB",[],true)
 	coping(shifted(1.92,4,9),2.56,.42,.24,"s#a8a498")
 	# 동쪽 마당 뒤와 앞
-	var back := shifted(2.32,9,12)
-	granite(back,back.map(func(_p: Vector2) -> float: return 24.45),back.map(func(_p: Vector2) -> float: return 25.35),-1.,.05,2,"EastStonesC")
+	# 뒤 석축은 윗집으로 오르는 돌계단 자리(10~11번)만 트여 있다.
+	for part: Array in [[9,10],[11,12]]:
+		var back := shifted(2.32,part[0],part[1])
+		cut_stones(back,back.map(func(_p: Vector2) -> float: return 24.45),back.map(func(_p: Vector2) -> float: return 25.33),.05,41+part[0],"EastStonesC%d" % part[0])
+	var ending := [shifted(2.34,12,12)[0],shifted(1.02,12,12)[0]]
+	cut_stones(ending,[24.45,24.45],[25.12,25.12],.02,47,"EastStonesF")
 	var front := shifted(.92,8,12)
 	cut_stones(front,over(front,-.12),over(front,1.22),.12,33,"EastStonesD")
-	coping(front,1.29,.30,.14,"s#aaa69b")
+	coping(front,1.29,.30,.14,"s#8b8880")
+	# 돌계단 위 마당의 시멘트 바닥
+	var deck_in := shifted(.98,9,12)
+	var deck_out := shifted(2.36,9,12)
+	var cells := []
+	for i in deck_in.size()-1:
+		var cell := []
+		for p: Vector2 in [deck_in[i],deck_in[i+1],deck_out[i+1],deck_out[i]]:
+			cell.append([Vector3(p.x,24.574,-p.y),p*.6])
+		cells.append(cell)
+	floor_sheet(cells,"EastDeck")
 	var c := shifted(.92,12,17)
 	cut_stones(c,over(c,-.12),over(c,1.85),.14,37,"EastStonesE")
 	cement_cap(c,over(c,1.82),.20,.24,"EastCapE")
 	prism([Vector2(326.6,254.0),Vector2(327.35,253.95),Vector2(328.6,254.35),Vector2(328.2,255.5),Vector2(326.4,254.9)],21.6,24.9,"s#6b6860")
 	# 석축 뒤의 흙
-	var fills := [[shifted(.96,0,4),shifted(3.1,0,4),25.32],[shifted(2.0,4,9),shifted(3.0,4,9),25.75],[shifted(2.36,9,12),shifted(3.2,9,12),25.3],[shifted(.96,12,17),shifted(3.2,12,17),25.12],[shifted(.96,9,12),shifted(2.34,9,12),24.53]]
+	var fills := [[shifted(.96,0,4),shifted(3.1,0,4),25.32],[shifted(2.0,4,9),shifted(3.0,4,9),25.75],[shifted(2.36,9,10),shifted(3.2,9,10),25.3],[shifted(2.36,11,12),shifted(3.2,11,12),25.3],[shifted(3.02,10,11),shifted(3.4,10,11),25.24],[shifted(.96,12,17),shifted(3.2,12,17),25.12],[shifted(.96,9,12),shifted(2.34,9,12),24.53]]
 	for item: Array in fills:
 		var far: Array = item[1].duplicate()
 		far.reverse()
-		prism(item[0]+far,21.6,item[2],"s#8f8b80" if item[2]<24.6 else "s#5f5b45")
+		prism(item[0]+far,21.6,item[2],"s#8f8b80" if item[2]<24.6 or (item[2]>25.2 and item[2]<25.31) else "s#5f5b45")
+
+func floor_sheet(cells: Array,title: String) -> void:
+	var rows := []
+	for cell: Array in cells:
+		rows.append([cell.map(func(v: Array) -> Vector3: return v[0]),cell.map(func(v: Array) -> Vector2: return v[1]),cell.map(func(_v: Array) -> Color: return Color(.40,.39,.37))])
+	var skin := cement_skin(1.6)
+	skin.vertex_color_use_as_albedo = true
+	sheet(rows,skin,title)
 
 # 한 계단: 발치, 오르는 쪽, 단 수, 아래와 위 높이, 참 길이
 func stone_flight(foot: Vector2,up: Vector2,count: int,low: float,top: float,rest: float) -> void:
@@ -207,12 +239,23 @@ func east_steps() -> void:
 	# 마당에서 윗집으로 오르는 넓은 돌 세 단
 	var at := Vector2(337.2,257.95)
 	var turn := turn_of(Vector2.ZERO,Vector2(.966,.26))
+	var edge := shifted(2.24,10,11)
+	var spin := turn_of(edge[0],edge[1])
+	var deep: Vector2 = (shifted(3.24,10,11)[0]-edge[0])
 	for k in 3:
-		piece(Vector3(at.x-.26*k*.28,24.62+k*.24,-at.y-k*.28),Vector3(1.7,.26,.34),["s#a39e92","s#969185","s#aea99c"][k],turn)
+		var mid: Vector2 = (edge[0]+edge[1])*.5+deep*(.15+k*.29)
+		var top := 24.79+k*.22
+		# 단마다 크기가 다른 돌 둘
+		var part := [.58,.42,.64][k] as float
+		var long: float = edge[0].distance_to(edge[1])
+		for half in 2:
+			var w := long*(part if half==0 else 1.-part)
+			var x := (-long*.5+w*.5) if half==0 else (long*.5-w*.5)
+			piece(Vector3(mid.x,top-.13,-mid.y)+spin.x*x*signf(spin.x.x),Vector3(w-.012,.26,.32),["s#8d887c","s#7f7b70","s#969084"][(k+half)%3],spin)
 	# 윗집 어귀의 나무 기둥과 처마
 	for s: float in [-1.05,1.05]:
-		piece(Vector3(at.x-.2+s*.966,26.4,-at.y-.75-s*.26),Vector3(.13,2.6,.13),"6f543a",turn)
-	piece(Vector3(at.x-.2,27.7,-at.y-.80),Vector3(2.9,.09,1.2),"5b4a3a",turn*Basis(Vector3.RIGHT,.14))
+		piece(Vector3(at.x-.2+s*.966,26.4,-at.y-.75-s*.26),Vector3(.12,2.6,.12),"4a3d32",turn)
+	piece(Vector3(at.x-.2,27.7,-at.y-.80),Vector3(2.9,.09,1.2),"4#4f4236",turn*Basis(Vector3.RIGHT,.14))
 	piece(Vector3(at.x-.2,27.77,-at.y-.80),Vector3(2.95,.05,1.25),"43474b",turn*Basis(Vector3.RIGHT,.14))
 	var post := Vector3(335.15,24.3,-256.05)
 	var pole := Transform3D(Basis(Vector3.UP,1.871),post)
@@ -221,8 +264,11 @@ func east_steps() -> void:
 	gear.link(CORNER_POLE,pole)
 	for item: Array in [[pole,6.15,Vector3(337.75,28.05,-253.75),.10],[pole,5.78,Vector3(337.95,27.95,-253.80),.16],[CORNER_POLE,5.78,Vector3(332.45,28.15,-252.25),.85],[CORNER_POLE,5.30,Vector3(332.47,27.95,-252.05),1.0]]:
 		gear.wire(item[0]*Vector3(.22,item[1],0),item[2],item[3],.018)
-	for i in 5:
-		tube(tubes,post+Vector3.UP*(.75+i*.12),.19,.12,["d8b13a","26282a"][i%2])
+	# 검은 띠에 세로로 노란 줄
+	tube(tubes,post+Vector3.UP*1.06,.186,.56,"24262a")
+	for i in 11:
+		var facing := Basis(Vector3.UP,TAU*i/11.)
+		piece(post+Vector3.UP*1.06+facing*Vector3(0,0,.187),Vector3(.045,.44,.012),"c9a63c",facing)
 	feet.append(post)
 
 func fence_run(line: Array,rise: float,tall: float,tints: Array,back := 0.) -> void:
@@ -245,10 +291,76 @@ func east_fences() -> void:
 	wave_fence(brown,over(brown,1.86),[1.25,1.30,1.35,1.35,1.35],"EastWave")
 	var tan := shifted(2.02,4,8)
 	wave_fence(tan,over(tan,2.64),[1.45,1.5,1.5,1.45,1.4],"EastTan","7c6c5d")
-	fence_run(shifted(2.42,9,10)+[],1.95,1.25,["6#a08f78"])
-	fence_run(shifted(1.0,12,17),1.98,1.30,["4#4b4038","6#aeb0aa","r#b9bdb8","r#c2c5c0","r#b4b8b4"])
+	old_yard()
 	# 남쪽의 녹슨 골판. 아래는 길보다 낮은 마당이다.
 	rust_fence(shifted(-.96,0,7),-.35,1.78)
+
+# 돌계단 위 윗집 어귀. N030 사진에서 읽었다. 시멘트 블록 단 위에 바랜 함석을 이어 둘렀고,
+# 돌계단 끝에는 붉은 널문과 오래된 나무 기둥이 비스듬한 버팀목에 기대 서 있다.
+func old_yard() -> void:
+	var west := shifted(2.42,9,10)
+	block_course(west,24.95,.42)
+	wave_fence(west,west.map(func(_p: Vector2) -> float: return 25.36),[1.55,1.60],"EastTanB","7a6b5c")
+	var back := shifted(2.36,11,12)
+	back[0] += (back[1]-back[0]).normalized()*.30
+	block_course(back,25.30,.26)
+	wave_fence(back,[25.55,25.55],[1.45,1.42],"EastTanC","85796a")
+	var turn := [shifted(2.36,12,12)[0],shifted(1.05,12,12)[0]]
+	block_course(turn,25.10,.46)
+	wave_fence(turn,[25.55,25.45],[1.42,1.40],"EastTanD","7c7062")
+	# 골목을 따라 동쪽으로: 바랜 갈색, 붉은 갈색, 그을린 널, 흰 함석
+	var a := shifted(1.05,12,14)
+	wave_fence(a,over(a,1.96),[1.40,1.36,1.38],"EastTanE","84776a")
+	var c := shifted(1.05,14,15)
+	wave_fence(c,over(c,1.96),[1.32,1.30],"EastTanF","6f5142")
+	board_run(shifted(1.05,15,16),1.96,1.42,["5a5148","4c443c","655b50"])
+	var d := shifted(1.05,16,17)
+	wave_fence(d,over(d,1.96),[1.30,1.28],"EastTanG","aeb1ab")
+	# 널문
+	var u := Vector2(.966,.26)
+	var spin := turn_of(Vector2.ZERO,u)
+	var gate: Vector2 = shifted(3.10,10,11)[0]+u*.62
+	for i in 7:
+		var p := gate+u*(i*.135)
+		var h := 1.95+dice.randf_range(-.10,.08)
+		piece(Vector3(p.x,25.24+h*.5,-p.y-dice.randf()*.012),Vector3(.128,h,.022),["4d3a2e","564234","44342a"][i%3],spin*Basis(Vector3.BACK,dice.randf_range(-.012,.012)))
+	for y: float in [25.65,26.85]:
+		var mid := gate+u*.405-Vector2(-.26,.966)*.03
+		piece(Vector3(mid.x,y,-mid.y),Vector3(1.0,.07,.04),"3f2f24",spin)
+	# 기둥과 버팀목
+	var stand: Vector2 = shifted(2.50,11,11)[0]
+	var post := Vector3(stand.x+.08,25.0,-stand.y)
+	bar(post,post+Vector3(.05,3.9,0),.16,"4d3f33")
+	bar(post+Vector3(.02,3.35,.02),post+Vector3(-1.15,1.95,-.12),.09,"5f5040")
+	bar(post+Vector3(.02,2.2,.03),post+Vector3(.75,.75,.03),.07,"574838")
+	piece(post+Vector3(.03,2.75,.09),Vector3(.11,.30,.012),"8f897c")
+
+# 함석 울타리 밑의 시멘트 블록 단
+func block_course(line: Array,y: float,tall: float) -> void:
+	for i in line.size()-1:
+		var p: Vector2 = line[i]
+		var q: Vector2 = line[i+1]
+		var long := p.distance_to(q)
+		var count := maxi(1,roundi(long/.40))
+		for k in count:
+			var at := p.lerp(q,(k+.5)/count)
+			piece(Vector3(at.x,y+tall*.5,-at.y),Vector3(long/count-.008,tall,.13),["s#8c897f","s#7f7c73","s#949086"][(k+i)%3],turn_of(p,q))
+
+# 폭과 키가 조금씩 다른 세로 널을 이어 세운 울타리
+func board_run(line: Array,rise: float,tall: float,tints: Array) -> void:
+	for i in line.size()-1:
+		var p: Vector2 = line[i]
+		var q: Vector2 = line[i+1]
+		var turn := turn_of(p,q)
+		var long := p.distance_to(q)
+		var count := roundi(long/.13)
+		for k in count:
+			var at := p.lerp(q,(k+.5)/count)
+			var h := tall+dice.randf_range(-.07,.05)
+			piece(Vector3(at.x,east_y(at.x)+rise+h*.5,-at.y)+turn.z*dice.randf()*.01,Vector3(long/count-.006,h,.02),""+tints[dice.randi()%tints.size()],turn)
+		for y: float in [.3,1.1]:
+			var mid := (p+q)*.5
+			piece(Vector3(mid.x,east_y(mid.x)+rise+y,-mid.y)-turn.z*.03,Vector3(long,.06,.04),"43382f",turn)
 
 # 녹슨 골함석을 한 장씩 조금씩 어긋나게 세운다.
 func rust_fence(line: Array,rise: float,tall: float) -> void:
@@ -395,7 +507,7 @@ func torn_eave() -> void:
 	sheet(cells,skin,"EastTornEave")
 
 # 거친 뿜칠 벽에 앉은 때. 아래층은 밑동과 턱 밑이 검고, 가로 이음매가 한 자 반마다 지난다.
-func dirty_stucco(long: float,low: float,high: float,z: float) -> void:
+func dirty_stucco(long: float,low: float,high: float,z: float,title := "EastStucco") -> void:
 	var noise := FastNoiseLite.new()
 	noise.seed = 30
 	noise.frequency = .5
@@ -414,11 +526,11 @@ func dirty_stucco(long: float,low: float,high: float,z: float) -> void:
 			var y0 := lerpf(low,high,float(j)/up)
 			var y1 := lerpf(low,high,float(j+1)/up)
 			cells.append([[Vector3(x0,y0,z),Vector3(x1,y0,z),Vector3(x1,y1,z),Vector3(x0,y1,z)],[Vector2(x0,-y0),Vector2(x1,-y0),Vector2(x1,-y1),Vector2(x0,-y1)],[tone.call(x0,y0),tone.call(x1,y0),tone.call(x1,y1),tone.call(x0,y1)]])
-	var skin := scan_skin("pebbledash",1.6,1.3,"a89d8c")
+	var skin := scan_skin("pebbledash",1.6,1.3,"9c968c")
 	if not skin:
-		skin = gen("p_conc_pebbled",1.2,true,"a89d8c")
+		skin = gen("p_conc_pebbled",1.2,true,"9c968c")
 		skin.vertex_color_use_as_albedo = true
-	sheet(cells,skin,"EastStucco")
+	sheet(cells,skin,title)
 	for k in range(1,int((high-low)/.46)):
 		b(long*.5,low+k*.46,z+.001,long,.010,.006,"6d6558")
 
@@ -433,25 +545,35 @@ func mortar_house() -> void:
 		b(.06+i*(L-.12)/8.,27.50,.09,.11,1.40,.06,"3a2c22")
 	for y: float in [26.86,28.14]:
 		b(L*.5,y,.09,L,.12,.07,"3a2c22")
-	for x: float in [1.6,4.1,6.6]:
+	# 동쪽 셋째 칸까지는 회벽이 처마 밑까지 올라간다.
+	b(2.8,27.55,.10,5.6,1.34,.10,STAINED)
+	dirty_stucco(5.6,26.94,28.22,.154,"EastStuccoUp")
+	for x: float in [6.9]:
 		b(x,27.45,.12,1.7,1.0,.07,"6a4b30")
 		b(x,27.45,.16,1.56,.86,.03,"3d4744")
 		b(x,27.45,.18,.05,.86,.03,"6a4b30")
 	b(L*.5,22.95,.12,L,1.1,.14,"s#87837a")
 	# 위아래층 사이의 녹슨 물받이와 턱
 	b(L*.5,26.12,.24,L+.05,.07,.40,"8f8b80")
-	b(L*.5,26.02,.44,L+.05,.09,.09,"57302a")
-	# 유리문과 창
-	b(1.95,24.55,.12,1.62,2.12,.08,"6a4b30")
-	b(1.95,24.90,.17,1.36,1.22,.03,"56605c")
-	b(1.95,24.02,.17,1.36,.52,.03,"b59a6c")
-	b(1.95,25.80,.15,1.6,.30,.05,"4c5653")
-	for x: float in [1.95,1.27,2.63]:
-		b(x,24.55,.19,.05,2.05,.04,"7d5a39")
-	for item: Array in [[.55,25.05,.62,.52],[3.55,25.15,.72,.50],[5.05,25.05,1.35,.55],[6.75,24.95,.9,.7]]:
-		b(item[0],item[1],.12,item[2]+.12,item[3]+.12,.07,"6a4b30")
-		b(item[0],item[1],.16,item[2],item[3],.03,"58635f")
-		b(item[0],item[1],.18,.045,item[3],.03,"6a4b30")
+	b(L*.5,26.04,.44,L+.05,.055,.05,"4a2620")
+	# 유리문: 구릿빛 틀에 어두운 유리, 아래는 색 바랜 판. 위에는 살을 댄 고창이 있다.
+	b(1.95,24.55,.12,1.70,2.16,.08,"6f5d42")
+	b(1.95,25.80,.12,1.74,.42,.08,"3f2a1d")
+	b(1.95,25.80,.17,1.60,.28,.02,"x#2f3533")
+	for i in 15:
+		b(1.20+i*.107,25.80,.185,.014,.28,.014,"4d3423")
+	for x: float in [1.53,2.37]:
+		b(x,24.95,.17,.70,1.18,.02,"x#3a4341")
+		b(x,23.98,.17,.70,.60,.02,"7f7258")
+	for x: float in [1.13,1.95,2.77]:
+		b(x,24.55,.185,.055,2.08,.035,"6b5a40")
+	for y: float in [23.60,24.32,25.56]:
+		b(1.95,y,.185,1.66,.05,.035,"6b5a40")
+	for item: Array in [[.55,25.05,.62,.52],[3.62,25.35,.95,.55],[5.15,25.35,1.45,.55],[6.75,25.05,.9,.62]]:
+		b(item[0],item[1],.12,item[2]+.12,item[3]+.12,.07,"4f3524")
+		for side: float in [-.25,.25]:
+			b(item[0]+item[2]*side,item[1],.16,item[2]*.5-.02,item[3],.02,"x#6b7471")
+		b(item[0],item[1],.18,.045,item[3],.03,"5a3f2a")
 	# 급탕기와 배관, 마름모 살
 	b(5.35,24.35,.27,.42,.62,.28,"d9d9d2")
 	b(5.35,24.42,.42,.20,.10,.02,"a9aaa5")

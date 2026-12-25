@@ -381,8 +381,9 @@ func apply() -> void:
 	town.set_few_shadows(s.overcast>.6 and not town.fine_detail)
 	town.bounce.rotation_degrees = Vector3(68,360.-s.way,0)
 	town.bounce.light_color = s.back
-	town.bounce.light_energy = s.back_power
-	town.bounce.visible = s.back_power>.001
+	# 튕긴 빛(Bounce.gd)도 이 등의 차례에 더해지므로 밤에도 끄지 않는다.
+	town.bounce.visible = s.back_power>.001 or town.fresh_look!=null and town.fresh_look.bounced.made
+	town.bounce.light_energy = maxf(s.back_power,.0005)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY if town.fresh_look else Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_sky_contribution = s.share
 	env.ambient_light_color = s.sky
@@ -446,7 +447,7 @@ func apply() -> void:
 	town.fresh_look.air.rain.material_override.set_shader_parameter("tint",dimmed(RAIN_TINT,day))
 	if film:
 		film.set_shader_parameter("curtain_tint",dimmed(CURTAIN_TINT,day))
-	env.tonemap_exposure = s.exposure*town.fresh_look.used_to
+	env.tonemap_exposure = s.exposure*town.fresh_look.seen()
 	if bolt>=0.:
 		flash(bolt_power*flicker(bolt))
 	var bright: float = s.lamp if moods.lamps else 0.

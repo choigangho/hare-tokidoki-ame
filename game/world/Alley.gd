@@ -85,7 +85,10 @@ func set_fine_detail(enabled: bool) -> void:
 		previous_compact = compact_shadows
 	fine_detail = enabled
 	var viewport := get_viewport()
-	viewport.scaling_3d_scale = 1.5 if enabled and finest else 1.
+	# 고화질은 안쪽을 조금 작게 그려 늘린다. 77% 아래로는 전선이 끊기고 간판 글씨가 뭉개진다. --full-scale 이면 줄이지 않는다.
+	var small := enabled and HareLook.deep and not finest and get_window().size.y>=1080 and "--full-scale" not in OS.get_cmdline_user_args()
+	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if small else Viewport.SCALING_3D_MODE_BILINEAR
+	viewport.scaling_3d_scale = 1.5 if enabled and finest else .77 if small else 1.
 	viewport.mesh_lod_threshold = .5 if enabled else 1.
 	if HareLook.deep:
 		viewport.msaa_3d = Viewport.MSAA_4X if enabled else Viewport.MSAA_2X
