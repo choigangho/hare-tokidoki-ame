@@ -20,6 +20,8 @@ const ROAD_N := [213.3,215.5,218.,222.,224.15]
 const ROAD_Y := [22.90,22.78,22.66,22.60,22.58]
 const GREY := ["a0abb3","929da6","aeb4b8","9b9fa0","a8afb4","8a969f","a6a4a0","9aa7b0"]
 const RAIL := "3d2b26"
+## 돌계단 손잡이가 선 자리(계단 폭 -1.1~1.0 가운데)
+const RAIL_AT := -.02
 ## 북쪽 석축의 막돌. 푸른 회색 사이에 분홍과 갈색 돌이 섞여 있다.
 const RUBBLE := ["a3a7a8","9a9fa0","adaca7","a5a19a","a9a298","989ea1","a89f98","a0a4a4"]
 static var grit_code: Shader
@@ -310,13 +312,14 @@ func exit_walls() -> void:
 	var n_low := north.map(func(_p: Vector2) -> float: return base)
 	var n_top := north.map(func(_p: Vector2) -> float: return CREST)
 	var a := CarvedWall.new(north,n_low,n_top,-1.,.24,1049,.16,[null,WEST_WALL[1]])
-	a.tones = ["b8b3a8","aeaba3","bdb5a6","a7a7a2","b3aa9c"]
+	a.tones = ["bfb49c","b5ac98","c4b99f","aaa79b","b9aa90"]
 	a.roundness = .55
 	a.quoin = Vector3(.56,1.05,.62)
-	a.mortar = .45
+	a.mortar = .7
 	a.ragged = .007
 	a.chip = .012
-	a.mixed(.54,[1],.004,.034,.0)
+	a.sway = Vector2(.10,2.)
+	a.ashlar(.74,.47,.004,.022,[1])
 	a.backing()
 	face_up(a,"GateNorthStones")
 	stone_skin("GateNorthStones")
@@ -331,7 +334,7 @@ func exit_walls() -> void:
 	c.shade = Vector2(.76,1.10)
 	c.ragged = .007
 	c.chip = .014
-	c.mixed(.46,[0],.006,.040,.0)
+	c.rubble(.52,.40,[0],.005,.034)
 	c.backing()
 	face_up(c,"GateSouthStones")
 	stone_skin("GateSouthStones")
@@ -339,9 +342,9 @@ func exit_walls() -> void:
 # 가늘고 붉은 기가 도는 쇠 손잡이. 위에서는 한 번 굽어 기둥이 된다.
 func exit_rail() -> void:
 	var end := .45+COUNT*RUN
-	var top := Vector3(.36,TOP+.90,.45)
-	var foot := Vector3(end-.10,LOW+.98,.45)
-	pipe_at([Vector3(.36,TOP+.02,.45),top+Vector3.DOWN*.06,top+Vector3(.05,-.01,0),foot,foot+Vector3(.05,-.07,0),Vector3(end-.05,LOW-.02,.45)],.021,RAIL)
+	var top := Vector3(.36,TOP+.90,RAIL_AT)
+	var foot := Vector3(end-.10,LOW+.98,RAIL_AT)
+	pipe_at([Vector3(.36,TOP+.02,RAIL_AT),top+Vector3.DOWN*.06,top+Vector3(.05,-.01,0),foot,foot+Vector3(.05,-.07,0),Vector3(end-.05,LOW-.02,RAIL_AT)],.021,RAIL)
 	for t: float in [.28,.62]:
 		var p := top.lerp(foot,t)
 		pipe_at([p,Vector3(p.x,p.y-.95,p.z)],.018,RAIL)
@@ -468,7 +471,7 @@ func gate_wall() -> void:
 	face.shade = Vector2(.80,1.08)
 	face.ragged = .008
 	face.chip = .016
-	face.mixed(.42,[0],.005,.042)
+	face.rubble(.44,.34,[0],.005,.038)
 	face.backing()
 	face_up(face,"GateWestStones")
 	stone_skin("GateWestStones")
@@ -479,18 +482,19 @@ func gate_wall() -> void:
 	tail[0] = (tail[0] as Vector2)+Vector2(.02,-.10)
 	var from := line.filter(func(p: Vector2) -> bool: return p.y>=234.6)
 	from[0] = tail[0]
-	sweep(from,0.,[[.05,24.93],[.075,25.02],[.070,25.30],[.045,25.36],[-.02,25.37]],cement_skin(1.5),"GateTailCement",Color(.42,.435,.435),.018)
-	var blocks := CarvedWall.new(from,from.map(func(_p: Vector2) -> float: return 25.30),from.map(func(p: Vector2) -> float: return tail_top(p.y)),-1.,.0,1037,.0)
-	blocks.tones = ["989d9c","9b9f9c","949998"]
-	blocks.mud = Color(.60,.61,.59)
+	sweep(from,0.,[[.05,24.93],[.075,25.0],[.070,25.17],[.030,25.21],[-.02,25.22]],cement_skin(1.5),"GateTailCement",Color(.42,.435,.435),.018)
+	var blocks := CarvedWall.new(from,from.map(func(_p: Vector2) -> float: return 25.16),from.map(func(p: Vector2) -> float: return tail_top(p.y)),-1.,.0,1037,.0)
+	blocks.tones = ["a09c90","9a978c","a5a194"]
+	blocks.mud = Color(.36,.35,.32)
 	blocks.flat = true
 	blocks.bond = 0.
 	blocks.shade = Vector2(.95,1.03)
 	blocks.mortar = .8
 	blocks.drip = .75
-	blocks.courses(.48,.245,.0035,.004)
+	blocks.courses(.60,.29,.004,.004)
 	blocks.backing()
-	face_up(blocks,"GateTailBlocks","p_mortar_spray",.9)
+	face_up(blocks,"GateTailBlocks")
+	(get_node("GateTailBlocks") as MeshInstance3D).material_override = grit_skin(.30,.35,.75,.5)
 	var rear := shift(from,-.15)
 	strip_sheet(rear,rear.map(func(_p: Vector2) -> float: return 25.0),rear.map(func(p: Vector2) -> float: return tail_top(p.y)),1.,0.,gen("p_block_cmu",2.0,true,"a0a5a5"),"GateTailBack")
 	for i in from.size()-1:
@@ -534,7 +538,7 @@ func south_stones() -> void:
 	face.shade = Vector2(.76,1.10)
 	face.ragged = .007
 	face.chip = .014
-	face.mixed(.46,[1],.005,.038,.0)
+	face.rubble(.50,.38,[1],.005,.036)
 	face.backing()
 	face_up(face,"GateSouthLaneStones")
 	stone_skin("GateSouthLaneStones")
@@ -577,8 +581,8 @@ void fragment() {
 	float seam = 1.-smoothstep(gap,gap+.0022+px,min(e.x,e.y));
 	float fine = texture(grain,UV*1.9+luck).r;
 	float broad = noise(UV*.8)*.6+noise(UV*2.7)*.4;
-	vec3 col = mix(vec3(.176,.184,.192),vec3(.236,.240,.240),luck*.6+.4*broad)*(.86+1.0*(fine-.19));
-	col = mix(col,vec3(.30,.30,.29),.35*step(.93,luck));
+	vec3 col = mix(vec3(.128,.140,.152),vec3(.190,.200,.208),luck*.6+.4*broad)*(.86+1.0*(fine-.19));
+	col = mix(col,vec3(.25,.255,.255),.35*step(.93,luck));
 	float grime = clamp(COLOR.r*(.5+noise(UV*6.))+.35*smoothstep(.55,.85,broad),0.,1.);
 	col = mix(col,vec3(.105,.108,.080),grime*.70);
 	col = mix(col,mix(vec3(.085,.082,.072),vec3(.075,.095,.040),smoothstep(.45,.7,noise(UV*1.7+5.))*COLOR.r),mix(.30,.85,near)*seam);

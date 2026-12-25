@@ -101,6 +101,12 @@ static func thin_town(town: Node,eyes: Array[Vector2],near: float,big: float) ->
 				gone[0] += thin(old,eyes,near,big))
 	return gone
 
+## 게임은 비침 상자 자리를 둘만 잡는다(project.godot). 상자를 더 놓고 재는 시험은 마을을 세우기 전에 자리를 늘린다.
+static func more_probes(root: Window,count: int) -> void:
+	ProjectSettings.set_setting("rendering/reflections/reflection_atlas/reflection_count",count)
+	# 자리 수는 세계를 만들 때 한 번만 읽는다.
+	root.world_3d = World3D.new()
+
 func frames(count: int) -> void:
 	for i in count:
 		await RenderingServer.frame_post_draw

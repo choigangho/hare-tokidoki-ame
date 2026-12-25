@@ -35,6 +35,9 @@ func spend(frames: int) -> float:
 	return median(times)
 
 func run() -> void:
+	# 게임의 둘에 시험 상자 열둘(alley_boxes)
+	if "--trial" in OS.get_cmdline_user_args():
+		Shots.more_probes(root,14)
 	town = Town.new()
 	var at := option("--at","296.6,-264.2,250").split_floats(",")
 	var near := float(option("--near","0"))

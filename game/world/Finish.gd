@@ -14,7 +14,7 @@ const PANE := preload("res://shaders/NightPane.gdshader")
 const GRAIN := "res://assets/textures/gen/finish_grain.png"
 const DETAIL := "res://assets/textures/gen/finish_detail.png"
 # 살아 움직이는 것은 저마다의 털과 깃 표현을 지킨다.
-const ALIVE := ["Bird","BirdDown","CatEye","CatFur","CatSkin","Goldfish","HillCat","Kite","PaperKite","Plumage"]
+const ALIVE := ["Bird","BirdDown","CatEye","CatFur","CatSkin","Goldfish","HillCat","Kite","PaperKite","Plumage","Runnel"]
 # 등, 불 켠 가게 안, 제 빛을 따로 셈하는 바닥과 바다. 낮의 밝기를 곱하지 않는다.
 const LAMPLIT := ["Window","NightPane","SoupGlass","BathGlass","ShopPeek","PaperLight","Barber","Crust","StreetSlab","Channel","Goldfish","GoldfishFin","CatEye"]
 # 윤기의 단계(Finish.gdshaderinc). 적지 않은 셰이더는 제 거칠기로 어림한다. 이름 뒤의 숫자는 kind 다.
@@ -192,6 +192,8 @@ func coat(before: Material) -> ShaderMaterial:
 	if after and after not in fitted:
 		fitted[after] = true
 		after.set_shader_parameter("finish_detail",detail)
+		if not HareSow.off and not before.has_meta("own_edges"):
+			after.set_shader_parameter("finish_touch",HareSow.sheet_of())
 		if aged:
 			after.set_shader_parameter("finish_tread",ways)
 			after.set_shader_parameter("finish_ways",ways_area)

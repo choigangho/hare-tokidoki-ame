@@ -20,7 +20,7 @@ def fins(size=128, tone=(1., 1.03, 1.08)):
 def mats(p, tone, seed, rust):
     p.mat('body_paint', '#ffffff', .55, tex=paint(tone, seed, rust=rust, streak=.34, dirt=.5))
     p.mat('lid_paint', '#ffffff', .6, tex=paint(tone, seed + 1, rust=rust * .8, streak=.1, dirt=.12, fade=.1))
-    p.mat('dark', '#4c4d4a', .7); p.mat('black', '#141617', .85); p.mat('blade', '#33383a', .6, double=True); p.mat('fins', '#ffffff', .6, .35, tex=fins())
+    p.mat('dark', '#4c4d4a', .7); p.mat('black', '#141617', .85); p.mat('blade', '#33383a', .6, double=True); p.mat('fins', '#ffffff', .6, .35, tex=fins()); p.mat('deep', '#1d1f20', .8)
     p.mat('wrap', '#ffffff', .9, tex=paint('#c4bfae', seed + 6, 128, streak=.45, dirt=.5)); p.mat('drain', '#8f938e', .8); p.mat('putty', '#a9a08a', .95)
 
 
@@ -78,7 +78,7 @@ def fan(p, cx, cz, R, y, far):
     F = np.array(F).reshape(-1, 3); P = np.array(V)[F[0]]
     if np.cross(P[1] - P[0], P[2] - P[0]) @ (V3(cx, y, cz) - P[0]) < 0: F = F[:, ::-1]
     p.add('black', V, F, [(0, 0)] * len(V), smooth=True)
-    p.add('fins', [(cx, y + deep, cz)] + [(cx + R * math.cos(a), y + deep, cz + R * math.sin(a)) for a in A], sum(([0, i + 1, i + 2] for i in range(n)), []), [(.5, .5)] + [(.5 + math.cos(a), .5 + math.sin(a)) for a in A])
+    p.add('deep', [(cx, y + deep, cz)] + [(cx + R * math.cos(a), y + deep, cz + R * math.sin(a)) for a in A], sum(([0, i + 1, i + 2] for i in range(n)), []), [(.5, .5)] + [(.5 + math.cos(a), .5 + math.sin(a)) for a in A])
     nr, na = (3, 4) if far else (7, 12)
     for k in range(3):
         V = []; F = []
@@ -103,13 +103,11 @@ def bent(p, mat, line, w, t):
     p.add(mat, V, F, [(.5, .6)] * len(V))
 
 
-@prop('ac_round', '실외기. 왼쪽이 둥근 바람구멍에 플라스틱 살, 옆은 냉각핀 칸. 폭 0.80 m. 바닥에 놓을 때는 ac_blocks 위에 7.5 cm 올린다')
-def _(p, far):
-    w, d, h = .80, .29, .56; mats(p, '#bdbab0', 3, .14); b = feet(p, w, d, far); shell(p, w, d, h, b, far); pipes(p, w, d, h, b, far)
-    cx, cz, R, X = -w / 2 + .285, b + .262, .232, .215; x0, x1, z0, z1 = -w / 2 + .001, w / 2 - .001, b + .002, b + h - .020
-    hole = lambda a: R if math.cos(a) <= 1e-9 else min(R / max(abs(math.sin(a)), 1e-9), X / math.cos(a))
+def mouth(p, w, d, h, b, far, cx, cz, R, hole, corners):
+    """앞판에 hole(각) 모양으로 뚫은 바람구멍과 그 안의 날개."""
+    x0, x1, z0, z1 = -w / 2 + .001, w / 2 - .001, b + .002, b + h - .020
     out = lambda a: min(((x1 - cx) if math.cos(a) > 0 else (x0 - cx)) / (math.cos(a) or -1e-9), ((z1 - cz) if math.sin(a) > 0 else (z0 - cz)) / (math.sin(a) or -1e-9))
-    c = math.atan2(R, X); marks = [c, -c, math.pi / 2, -math.pi / 2] + [math.atan2(z - cz, x - cx) for x in (x0, x1) for z in (z0, z1)]
+    marks = corners + [math.atan2(z - cz, x - cx) for x in (x0, x1) for z in (z0, z1)]
     A = sorted({round(a % (2 * math.pi), 6) for a in list(np.linspace(0, 2 * math.pi, 24 if far else 56, endpoint=False)) + marks}); A.append(A[0] + 2 * math.pi)
     at = lambda a, r, y: (cx + r * math.cos(a), y, cz + r * math.sin(a)); uv = lambda v: ((v[0] - x0) / (x1 - x0), 1 - (v[2] - z0) / (z1 - z0))
     # 앞판에서 바람구멍 테까지 도톰하게 올라왔다가 안으로 꺾여 들어간다.
@@ -124,6 +122,14 @@ def _(p, far):
     k = -d + .013; V = [at(a, r, k) for a in A for r in (min(R * .97, hole(a)), hole(a))]; F = []
     for j in range(m - 1): F += [2 * j, 2 * j + 1, 2 * j + 3, 2 * j, 2 * j + 3, 2 * j + 2]
     p.add('black', V, F, [(0, 0)] * len(V)); fan(p, cx, cz, R * .97, k, far)
+
+
+@prop('ac_round', '실외기. 왼쪽이 둥근 바람구멍에 플라스틱 살, 옆은 냉각핀 칸. 폭 0.80 m. 바닥에 놓을 때는 ac_blocks 위에 7.5 cm 올린다')
+def _(p, far):
+    w, d, h = .80, .29, .56; mats(p, '#bdbab0', 3, .14); b = feet(p, w, d, far); shell(p, w, d, h, b, far); pipes(p, w, d, h, b, far)
+    cx, cz, R, X = -w / 2 + .285, b + .262, .232, .215
+    hole = lambda a: R if math.cos(a) <= 1e-9 else min(R / max(abs(math.sin(a)), 1e-9), X / math.cos(a))
+    c = math.atan2(R, X); mouth(p, w, d, h, b, far, cx, cz, R, hole, [c, -c, math.pi / 2, -math.pi / 2]); at = lambda a, r, y: (cx + r * math.cos(a), y, cz + r * math.sin(a))
     # 겹겹의 둥근 살과 소용돌이처럼 휜 살
     grid = lambda r: -d - .004 - .006 * (1 - min(1, r / R) ** 2); rings = 11 if far else 24
     for i in range(rings):
@@ -157,11 +163,9 @@ def front(p, w, d, h, b, far, x, seed, head):
     for i in range(4): p.box('black', x + .028 + i * .017, x + .039 + i * .017, -d - .0046, -d - .0038, b + .066, b + .082)
 
 
-@prop('ac_slat', '가로살 실외기. 누렇게 바랜 옛것. 폭 0.78 m')
-def _(p, far):
-    w, d, h = .78, .28, .54; mats(p, '#b5ab8b', 21, .55); b = feet(p, w, d, far); shell(p, w, d, h, b, far); pipes(p, w, d, h, b, far)
-    p.mat('slat_paint', '#ffffff', .6, tex=paint('#b5ab8b', 23, streak=.25, dirt=.3, edge=.05).crop((40, 0, 216, 256)))
-    x0, x1, z0, z1 = -w / 2 + .035, w / 2 - .215, b + .045, b + h - .055; m = (x0 + x1) / 2; s = z1 - z0; u = lambda x, z: ((x + w / 2) / w, 1 - (z - b) / h)
+def window(p, w, d, h, b, x0, x1, z0, z1, far):
+    """앞판에 네모 창을 뚫고 그 안에 둥근 구멍과 날개를 둔다."""
+    m = (x0 + x1) / 2; s = z1 - z0; u = lambda x, z: ((x + w / 2) / w, 1 - (z - b) / h)
     for a0, a1, c0, c1 in ((-w / 2 + .001, x0, b + .002, b + h - .02), (x1, w / 2 - .001, b + .002, b + h - .02), (x0, x1, b + .002, z0), (x0, x1, z1, b + h - .02)):
         p.face('body_paint', (a0, -d, c0), (1, 0, 0), (0, 0, 1), a1 - a0, c1 - c0, uv=[u(a0, c0), u(a1, c0), u(a1, c1), u(a0, c1)])
     # 창 안: 검은 판에 뚫린 둥근 구멍과 날개
@@ -175,6 +179,15 @@ def _(p, far):
         P = [V3(a[0], -d, a[1]), V3(c[0], -d, c[1]), V3(c[0], k, c[1]), V3(a[0], k, a[1])]; f = [0, 1, 2, 0, 2, 3]
         if np.cross(P[1] - P[0], P[2] - P[0]) @ (V3(m, -d, cz) - P[0]) < 0: f = [0, 2, 1, 0, 3, 2]
         p.add('body_paint', P, f, [(.02, .4), (.02, .6), (.05, .6), (.05, .4)])
+    return m, cz
+
+
+@prop('ac_slat', '가로살 실외기. 누렇게 바랜 옛것. 폭 0.78 m')
+def _(p, far):
+    w, d, h = .78, .28, .54; mats(p, '#b5ab8b', 21, .55); b = feet(p, w, d, far); shell(p, w, d, h, b, far); pipes(p, w, d, h, b, far)
+    p.mat('slat_paint', '#ffffff', .6, tex=paint('#b5ab8b', 23, streak=.25, dirt=.3, edge=.05).crop((40, 0, 216, 256)))
+    x0, x1, z0, z1 = -w / 2 + .035, w / 2 - .215, b + .045, b + h - .055
+    m, _ = window(p, w, d, h, b, x0, x1, z0, z1, far)
     n = 13 if far else 19
     for i in range(n):   # 앞 끝을 접은 살
         z = z0 + (i + .5) * (z1 - z0) / n; t = (z1 - z0) / n
@@ -183,3 +196,50 @@ def _(p, far):
             if not far: p.seg('slat_paint', (x0, -.011, -t * .06), (x1, -.011, -t * .06), t * .19, n=6, caps=False)
     for x in (x0 + .002, m, x1 - .002): p.box('slat_paint', x - .004, x + .004, -d - .004, -d + .020, z0, z1)
     front(p, w, d, h, b, far, x1 + .070, 8, '#7a4038')
+
+
+@prop('ac_ring', '깨끗한 흰 실외기. 네 귀를 누른 둥근 구멍에 가는 세로 철망. 폭 0.78 m. 큰길 서쪽 끝 이층(N366)')
+def _(p, far):
+    w, d, h = .78, .28, .54; mats(p, '#d3d2cb', 41, .0); b = feet(p, w, d, far); shell(p, w, d, h, b, far); pipes(p, w, d, h, b, far); p.mat('wire', '#8b8986', .5, .3)
+    cx, cz, R = -w / 2 + .275, b + .256, .236; flat = R * .915; hole = lambda a: min(R, flat / max(abs(math.cos(a)), abs(math.sin(a)), 1e-9))
+    c = math.acos(flat / R); mouth(p, w, d, h, b, far, cx, cz, R, hole, [q * math.pi / 2 + s * c for q in range(4) for s in (-1, 1)])
+    at = lambda a, r, y: (cx + r * math.cos(a), y, cz + r * math.sin(a)); y = -d - .006; T = np.linspace(0, 2 * math.pi, 33 if far else 73)
+    # 테 안쪽에 한 겹 더 도는 눌림과 가는 고리, 촘촘한 세로 철사
+    bent(p, 'lid_paint', [at(a, hole(a) - .012, y + .002) for a in T], .0028, .010)
+    for r in (.07, .125, .18): bent(p, 'wire', [at(a, r, y + .002) for a in T], .0013, .003)
+    n = 25 if far else 41
+    for i in range(n):
+        x = -flat + 2 * flat * (i + .5) / n; z = min(flat, math.sqrt(R * R - x * x)) - .006
+        p.box('wire', cx + x - (.0014 if far else .0010), cx + x + (.0014 if far else .0010), y, y + .003, cz - z, cz + z, skip=('+z', '-z', '+y'))
+    p.rbox('lid_paint', cx - .042, cx + .042, y - .004, y + .004, cz - .015, cz + .015, r=.005, seg=1 if far else 2)
+    front(p, w, d, h, b, far, w / 2 - .122, 9, '#5b6a6c')
+
+
+@prop('ac_grid', '깨끗한 흰 실외기. 앞 왼쪽 거의 전체가 촘촘한 네모 격자. 폭 0.80 m. 큰길 서쪽 끝 분홍 집 앞(N370)')
+def _(p, far):
+    w, d, h = .80, .29, .60; mats(p, '#d3d2cb', 51, .0); b = feet(p, w, d, far); shell(p, w, d, h, b, far); pipes(p, w, d, h, b, far); p.mat('wire', '#aeaca8', .5, .1)
+    x0, x1, z0, z1 = -w / 2 + .030, w / 2 - .262, b + .024, b + h - .062; m, cz = window(p, w, d, h, b, x0, x1, z0, z1, far); y = -d - .003
+    # 굵은 가로살 열두 줄과 그 앞의 가는 세로살
+    n = 12
+    for i in range(n + 1): z = z0 + (z1 - z0) * i / n; p.box('wire', x0, x1, y, y + .008, z - .0026, z + .0026, skip=('-x', '+x', '+y'))
+    n = 22 if far else 34
+    for i in range(n + 1): x = x0 + (x1 - x0) * i / n; p.box('wire', x - .0011, x + .0011, y - .002, y + .002, z0, z1, skip=('-z', '+z', '+y'))
+    for a0, a1, c0, c1 in ((x0 - .008, x0 + .004, z0 - .008, z1 + .008), (x1 - .004, x1 + .008, z0 - .008, z1 + .008), (x0, x1, z0 - .008, z0 + .004), (x0, x1, z1 - .004, z1 + .008)): p.box('lid_paint', a0, a1, y - .004, -d + .002, c0, c1)
+    p.rbox('lid_paint', m - .028, m + .028, y - .006, y + .002, cz - .058, cz - .010, r=.004, seg=1 if far else 2)
+    front(p, w, d, h, b, far, x1 + .022, 10, '#5b6a6c')
+
+
+@prop('ac_stand', '지붕 위 실외기를 받치는 가는 쇠 다리. 구멍 뚫린 앵글 넷과 바닥 가로대. 윗면 높이 0.32 m. 실외기를 그 위에 놓는다')
+def _(p, far):
+    p.mat('galva', '#ffffff', .5, .35, tex=paint('#c6c8c6', 61, 128, rust=.0, streak=.2, dirt=.3)); H = .32
+    for x in (-.265, .265):
+        s = 1 if x < 0 else -1
+        for y in (-.27, -.01):   # 앞면이 갈라진 두 줄로 보이는 긴 구멍
+            for a in (0, .025): p.box('galva', x + s * a, x + s * (a + .011), y - .0015, y + .0015, 0, H) if s > 0 else p.box('galva', x - a - .011, x - a, y - .0015, y + .0015, 0, H)
+            for z in ((0, .02), (H - .02, H)) if far else ((0, .02), (.095, .108), (.195, .208), (H - .02, H)): p.box('galva', min(x, x + s * .036), max(x, x + s * .036), y - .0015, y + .0015, *z)
+            q = min(x, x + s * .002); p.box('galva', q, q + .002, y, y + .030, 0, H)
+        p.box('galva', x - .018, x + .018, -.31, .03, H - .003, H); p.box('galva', min(x, x + s * .003), max(x, x + s * .003), -.31, .03, H - .032, H)
+        p.box('galva', x - .018, x + .018, -.31, .03, 0, .004)
+        if not far:
+            for y in (-.285, .012): p.cyl('galva', x, y, H, H + .009, .007, n=6)
+    for y in (-.255, -.025): p.box('galva', -.33, .33, y - .017, y + .017, -.004, 0); p.box('galva', -.33, .33, y - .017, y - .014, -.004, .024)

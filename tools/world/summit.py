@@ -2,7 +2,6 @@
 import numpy as np
 import west_view
 import west_lane
-import north_ridge
 import roof_lane
 import ridge_forks
 import descent
@@ -111,7 +110,6 @@ def corner_cap(slab):
 def paving(slab):
     yield from west_view.paving(slab)
     yield from west_lane.paving(slab)
-    yield from north_ridge.junction(slab)
     yield from roof_lane.paving(slab)
     yield from descent.bend(slab)
     yield from ridge_forks.paving(slab)

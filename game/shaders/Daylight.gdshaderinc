@@ -40,6 +40,8 @@ vec4 finish_bounced(vec3 vertex,vec3 normal,mat4 to_world) {
 	vec4 fb_sum = textureLod(fb_light,fb_at,0.);
 	vec3 fb_way = textureLod(fb_lean,fb_at,0.).xyz;
 	float fb_face = max(1.+2.*dot(fb_way,mat3(fb_frame)*fb_n),.12);
+	// 사진은 어디에 서서 찍어도 상점가의 먼 쪽이 어둑하게 가라앉는다(N297·N222).
+	fb_face *= mix(1.,.42,smoothstep(16.,75.,length(vertex)));
 	return vec4(fb_sum.rgb*fb_face*fb_on,fb_sum.a);
 }
 
