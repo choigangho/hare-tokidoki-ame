@@ -94,7 +94,30 @@ func raise(part: Array) -> void:
 	lap(part[0],t)
 
 ## 고친 조각만 내리고 다시 세운다. 재질과 빛은 그 뒤에 한 번에 다시 입힌다.
+## 바닥 돌과 자동 결을 끄고 켜며 그래픽카드가 한 장에 쓰는 시간을 잰다. 순서를 뒤집어 두 번씩 잰다.
+func clock() -> void:
+	var rid := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(rid,true)
+	var sums := {}
+	for turn: Array in [[0,0],[1,0],[0,1],[1,1],[1,1],[0,1],[1,0],[0,0]]:
+		for mat: ShaderMaterial in fresh_look.finish.coated:
+			mat.set_shader_parameter("chips_on",float(turn[0]))
+			mat.set_shader_parameter("parts_on",float(turn[1]))
+		for i in 20:
+			await get_tree().process_frame
+		var all: Array[float] = []
+		for i in 90:
+			await get_tree().process_frame
+			all.append(RenderingServer.viewport_get_measured_render_time_gpu(rid))
+		all.sort()
+		sums[str(turn)] = sums.get(str(turn),[])+[snappedf(all[45],.01)]
+	print("[clock] [바닥 돌, 자동 결] 가운데값 ms ",sums," 창 ",get_viewport().size)
+	RenderingServer.viewport_set_measure_render_time(rid,false)
+
 func again(names: Array) -> void:
+	if "clock" in names:
+		await clock()
+		return
 	var t := Time.get_ticks_msec()
 	var fresh: GDScript = load("res://tests/Fresh.gd")
 	fresh.source_code = FileAccess.get_file_as_string("res://tests/Fresh.gd")

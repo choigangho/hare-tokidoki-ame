@@ -151,10 +151,10 @@ float box(vec2 q,vec2 lo,vec2 hi) {
 
 #include "ArcadeDeep.gdshaderinc"
 
-// 잔돌이 드러난 돌을 새로 입혀 보는 자리(횡단보도 앞, 길 방향 m). 끝에서는 한 판에 걸쳐 옛 바닥으로 풀린다.
-const vec2 TRIAL = vec2(-9.6,-3.87);
+// 잔돌이 드러난 돌은 지붕 밑 바닥 전체에 깐다. 지붕 끝에서 옛 바닥으로 풀린다. 견줄 때 chips_on 을 0 으로 끈다.
+uniform float chips_on = 1.;
 float trial_at(vec2 q) {
-	return smoothstep(TRIAL.x-.5,TRIAL.x+.5,q.x)*(1.-step(TRIAL.y,q.x));
+	return smoothstep(-17.5,-13.5,q.x)*chips_on;
 }
 
 // 바닥에서 튕긴 눈길이 만나는 상점가 지붕의 밝기. 치수는 Arcade.gd 와 같다. soft 는 거칠기 때문에 번지는 각도.
@@ -336,6 +336,8 @@ void fragment() {
 	}
 	// 오래 밟힌 길이라 시멘트에는 때가 배어 잔돌보다 짙다.
 	kind *= mix(.34,1.,top)*mix(.90,1.08,clump.x)*(.92+.10*id+.12*(fine-.5));
+	// 안쪽(N277·N269·N265)의 돌은 어귀보다 밝다.
+	kind *= mix(1.,1.75,smoothstep(3.,20.,q.x));
 	col = mix(col,kind,trial);
 	// 판마다 돌 빛깔이 조금씩 다르다.
 	float id2 = fract(id*37.7);
@@ -409,7 +411,7 @@ void fragment() {
 	col *= mix(vec3(1.92,2.02,2.14),inner,smoothstep(-15.,-2.,q.x));
 	// 어귀의 돌은 등빛을 받아도 잿빛이다(N297 H225·H270).
 	// 지붕 끝에 가까울수록 밟혀 바랜 돌이 하늘빛을 받아 밝고 푸르스름하다(N297 H270·H315).
-	col *= mix(mix(vec3(1.12,1.24,1.42),vec3(.86,.80,.69),smoothstep(-13.,-8.,q.x)),vec3(1.),smoothstep(-7.,-1.5,q.x));
+	col *= mix(mix(vec3(1.12,1.24,1.42),vec3(.86,.80,.69),smoothstep(-13.,-8.,q.x)),vec3(1.),smoothstep(-7.,mix(-1.5,14.,trial),q.x));
 	// 지붕 밑에서 오래 밟힌 돌은 때가 배어 한 톤 어둡다. 가게 쪽 가장자리가 조금 더 짙다.
 	col *= vec3(1.20,1.185,1.150)*(1.-.16*smoothstep(1.6,3.4,abs(q.y+.15)));
 	col *= mix(vec3(1.),vec3(1.,1.,.96),east);
