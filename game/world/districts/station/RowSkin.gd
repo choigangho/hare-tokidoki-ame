@@ -32,7 +32,7 @@ static func of(tint: String) -> Material:
 	var mat: ShaderMaterial
 	match tint:
 		"stucco": mat = HareScans.wall("spray_mortar",1.6,"adaeac","d9dad8",Vector2(.19,.31))
-		"stucco_foot": mat = HareScans.wall("spray_mortar",1.6,"a59a8c","c8bdb0",Vector2(.19,.31))
+		"stucco_foot": mat = HareScans.wall("spray_mortar",1.6,"a19b93","c1bab0",Vector2(.19,.31))
 		"panel_stone": mat = HareScans.wall("worn_cement",2.7,"8d826f","c3b7a2",Vector2(.09,.26))
 		"white_coat": mat = HareScans.wall("dirty_plaster",2.4,"cdc4b3","eeeae0",Vector2(.14,.42))
 		"apron": mat = HareScans.wall("concrete_floor",2.2,"7c766b","aaa497",Vector2(.09,.125))
@@ -48,3 +48,13 @@ static func board(paint: String,bare: String,worn: float,splash := 0.) -> Shader
 	mat.set_shader_parameter("worn",worn)
 	mat.set_shader_parameter("splash",splash)
 	return mat
+
+## 점포와 차도 사이에 까는 녹슨 줄무늬 쇠판 한 장. 돋은 무늬는 서로 엇갈린 짧은 막대다.
+static func tread(host: HareStructure,mid: Vector3,length: float,depth: float,tone: String,axes := Basis.IDENTITY) -> void:
+	host.piece(mid,Vector3(length,.014,depth),tone,axes)
+	var across := int(length/.05)-1
+	var along := int(depth/.05)-1
+	for i in across:
+		for j in along:
+			var stud := Vector3((i-(across-1)*.5)*.05,.009,(j-(along-1)*.5)*.05)
+			host.piece(mid+axes*stud,Vector3(.031,.005,.009),"77564b",axes*Basis(Vector3.UP,.7 if (i+j)%2 else -.7))

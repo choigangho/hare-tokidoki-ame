@@ -22,6 +22,32 @@ const TRACED_WEST := [
 	[Vector2(26.1,-23.3),Vector2(26.3,-22.4),Vector2(28.2,-22.55)],
 	[Vector2(-.6,-22.2),Vector2(.4,-22.6),Vector2(1.3,-22.5),Vector2(2.7,-22.8)],
 	[Vector2(3.2,-18.2),Vector2(4.4,-18.9),Vector2(4.8,-19.9),Vector2(6.2,-20.4)]]
+# N338~N311. 다섯 사진을 바닥에 펴서 딴 자리. 흰 메움재로 때운 금과 검게 벌어진 금.
+const TRACED_EAST := [118.,168.5]
+const PALE := [
+	[Vector2(124.1,-35.4),Vector2(126.,-36.),Vector2(127.8,-36.7),Vector2(129.5,-37.4),Vector2(131.2,-37.95),Vector2(133.,-38.4),Vector2(134.,-38.85),Vector2(134.9,-39.2),Vector2(136.,-40.),Vector2(138.,-40.35),Vector2(139.8,-41.),Vector2(141.2,-41.5)],
+	[Vector2(130.75,-39.6),Vector2(131.1,-38.8),Vector2(131.2,-37.95),Vector2(131.2,-36.5)],
+	[Vector2(126.,-36.),Vector2(126.1,-34.8)],
+	[Vector2(129.5,-39.2),Vector2(130.1,-39.5),Vector2(130.75,-39.6),Vector2(130.8,-40.5)],
+	[Vector2(133.8,-39.),Vector2(134.3,-39.25),Vector2(134.6,-39.15),Vector2(134.8,-38.1)],
+	[Vector2(129.5,-36.9),Vector2(129.9,-37.),Vector2(130.,-36.3)],
+	[Vector2(139.4,-42.2),Vector2(139.7,-41.2),Vector2(139.8,-40.1)],
+	[Vector2(148.4,-46.4),Vector2(149.8,-47.),Vector2(151.2,-47.7)]]
+const OPEN := [
+	[Vector2(118.2,-37.2),Vector2(121.,-38.),Vector2(124.8,-39.3)],
+	[Vector2(119.8,-37.8),Vector2(120.2,-36.),Vector2(120.7,-34.4)],
+	[Vector2(120.4,-34.6),Vector2(122.2,-34.95),Vector2(124.1,-35.4)],
+	[Vector2(131.2,-41.3),Vector2(132.2,-41.7),Vector2(134.6,-42.2)],
+	[Vector2(143.,-44.2),Vector2(144.8,-44.8),Vector2(146.4,-45.4),Vector2(148.4,-46.4)],
+	[Vector2(147.6,-48.2),Vector2(147.9,-47.2),Vector2(148.4,-46.4)],
+	[Vector2(152.3,-49.7),Vector2(152.4,-48.9),Vector2(152.7,-48.1)],
+	[Vector2(150.7,-49.1),Vector2(152.3,-49.7),Vector2(154.,-50.7)],
+	[Vector2(153.3,-51.8),Vector2(153.5,-51.),Vector2(154.,-50.7)],
+	[Vector2(158.6,-53.4),Vector2(159.7,-54.),Vector2(160.5,-53.8),Vector2(161.2,-52.5),Vector2(162.6,-52.9),Vector2(164.,-53.5)],
+	[Vector2(160.1,-57.),Vector2(160.5,-56.),Vector2(161.3,-54.4),Vector2(160.5,-53.8)],
+	[Vector2(165.2,-56.2),Vector2(165.3,-55.1)],
+	[Vector2(162.9,-55.2),Vector2(165.2,-56.2),Vector2(168.,-57.8)]]
+var pen := false
 var tool := SurfaceTool.new()
 var dice := RandomNumberGenerator.new()
 var way := PackedVector3Array()
@@ -44,6 +70,9 @@ func spot(s: float,t: float) -> Vector3:
 
 func ribbon(points: PackedVector2Array,wide: float) -> void:
 	var thick := .8
+	# 사진에서 딴 구간에는 어림으로 친 금을 그리지 않는다. 난수는 그대로 써서 다른 구간이 바뀌지 않게 한다.
+	var first := spot(points[0].x,points[0].y).x
+	var mute := not pen and first>TRACED_EAST[0] and first<TRACED_EAST[1]
 	for i in points.size():
 		var before := points[maxi(0,i-1)]
 		var after := points[mini(points.size()-1,i+1)]
@@ -51,6 +80,8 @@ func ribbon(points: PackedVector2Array,wide: float) -> void:
 		var end := minf(i,points.size()-1-i)
 		# 굵기는 천천히 달라져야 젖은 날 가장자리가 톱니로 보이지 않는다.
 		thick = lerpf(thick,.45+.75*dice.randf(),.25)
+		if mute:
+			continue
 		var w := 1.7*wide*bold*thick*clampf(end/3.,.12,1.)
 		for side: float in [-.5,.5]:
 			var q := points[i]+out*w*side
@@ -154,7 +185,9 @@ func traced(trail: Array) -> void:
 			var p: Vector2 = trail[j].lerp(trail[j+1],k/8.)
 			points.append(on_way(p)+Vector2(dice.randf_range(-.03,.03),dice.randf_range(-.03,.03)))
 	points.append(on_way(trail[-1]))
+	pen = true
 	ribbon(points,.024)
+	pen = false
 
 func on_way(p: Vector2) -> Vector2:
 	var best := Vector2(0.,INF)
@@ -173,23 +206,21 @@ func pale_repair() -> void:
 	tool = SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	count = 0
-	var from := INF
-	var to := 0.
-	for i in way.size():
-		if way[i].x>=120. and way[i].x<=147.:
-			from = minf(from,run[i])
-			to = maxf(to,run[i])
-	var s := from
-	while s<to:
-		var long := dice.randf_range(2.,4.2)
-		crack(Vector2(s,1.12+.16*sin(s*.7)),0.,long,.021,.02,.20)
-		for k in 2:
-			crack(Vector2(s+dice.randf_range(0.,1.5),dice.randf_range(-1.1,.4)),dice.randf_range(-.4,.5)+(PI*.5 if dice.randf()<.5 else 0.),dice.randf_range(1.2,2.8),.022,.03,.24)
-		s += long*dice.randf_range(.9,1.3)
+	for trail: Array in PALE:
+		traced(trail)
+	pale_node("PaleRepair",Color("c4c2ba"))
+	tool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	count = 0
+	for trail: Array in OPEN:
+		traced(trail)
+	pale_node("OpenCracks",Color("2a2d30"))
+
+func pale_node(title: String,tint: Color) -> void:
 	var node := MeshInstance3D.new()
-	node.name = "PaleRepair"
+	node.name = title
 	node.mesh = tool.commit()
 	node.position.y = .001
-	node.material_override = seal(Color("9d9b94"))
+	node.material_override = seal(tint)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
