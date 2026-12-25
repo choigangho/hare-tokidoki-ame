@@ -12,7 +12,14 @@ var gravel: Texture2D
 var edge := PackedVector2Array()
 var fence_posts := PackedVector3Array()
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"cement":["868279","968b79","837c70","666762"],
+	"painted":["514035","92918b","463632","585754","483c35","52766b"]}
+
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
 	if tint==BED and gravel:
 		var mat := ShaderMaterial.new()
 		mat.shader = preload("res://shaders/TrackBed.gdshader")

@@ -55,6 +55,10 @@ const ORIGIN := Vector3(171.97,2.96,-26.03)
 const UPHILL := Vector3(-.7429,0,-.6694)
 const ALONG := Vector3(.6694,0,-.7429)
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"cement":["8b8577","a89d89","aca899"],
+	"painted":["373936","35625a"]}
+
 static func step_height(flat: Vector2) -> float:
 	var delta := Vector3(flat.x,0,flat.y)-ORIGIN
 	var d := delta.dot(UPHILL)
@@ -86,6 +90,9 @@ func exit_steps() -> void:
 
 
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
 	if tint==WOOD or tint==POST:
 		return joinery(tint)
 	if tint=="stone":

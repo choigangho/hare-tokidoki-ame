@@ -22,6 +22,8 @@ bin=~/Downloads/Godot.app/Contents/MacOS/Godot
 
 마을을 켜면 석축·돌바닥·꽃·가게 앞면처럼 오래 걸리는 모형을 `generated/meshes`에 남겼다가 다음에 그대로 읽는다(`world/Vault.gd`). 파일 이름이 만드는 코드와 넣은 값의 지문이라, 고친 것만 저절로 다시 짓는다. 처음 켤 때는 다 지어서 느리고 다음부터 빠르다. `bake.py`가 공유 폴더와 주고받는다. 새 모형에 쓸 때는 `HareVault.mesh([만드는 코드],[모양을 정하는 값 모두],만드는 함수)`로 감싼다. 땅 높이나 함수처럼 값에 담지 못한 것이 있으면 견줄 자리를 뽑아 값으로 넣는다. 빠뜨리면 고쳐도 옛 모양이 나온다. `-- --no-vault`는 저장한 것을 쓰지 않는다. 켜는 시간은 `godot --headless --path game --script res://tests/Boot.gd -- --slow`로 재고, `--list 파일`로 적은 두 목록을 `diff`로 견주면 모습이 바뀌었는지 안다(제본소 종이와 절 담 기와 다섯 개는 원래 켤 때마다 다르다).
 
+그림(`HarePictures`)과 거리 소품은 지난번에 읽은 차례를 게임의 사용자 데이터 폴더(`user://ahead.txt`)에 적어 두었다가, 마을을 짓는 동안 남는 코어가 미리 읽는다(`world/Ahead.gd`). 램이 차지 않게 40개까지만 앞서 읽는다. `-- --no-ahead`로 끈다.
+
 신사 뒤 숲의 먼 나무와 모든 나무 그림자는 나무마다 미리 찍어 둔 그림(`generated/cards`)이 맡는다. `bake.py`는 이것을 받기만 하고, 없으면 가벼운 모형이 대신 선다. 나무 모형이나 색을 바꾸면 `python3 tools/cards/cards.py`로 다시 찍는다(그래픽카드 없이 15분쯤). `--no-cards`로 켜면 그림 없이 견줄 수 있다.
 
 공유 폴더가 없는 컴퓨터에서는 `python tools/world/shelf.py`가 알려 주는 이름의 묶음을 한 폴더에 받고, 환경 변수 `HARE_SHELF`에 그 폴더를 적은 뒤 `bake.py`를 부른다.

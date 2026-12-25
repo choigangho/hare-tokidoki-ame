@@ -9,7 +9,15 @@ const IRON := "3a3d40"
 const ALU := "b9bab5"
 var pipes := {}
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"plaster":["a9a597","c3c5c4"],
+	"cement":["7d7667","8a8272","77746c","8d7a64","6e695d"],
+	"painted":["4b4f53","c9c9c4","8f9291","6d675c","8c3622","4c3428","d6d8da"]}
+
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
 	if tint.begins_with("tile_"):
 		var mat := ShaderMaterial.new()
 		mat.shader = preload("res://shaders/FaceBrick.gdshader")

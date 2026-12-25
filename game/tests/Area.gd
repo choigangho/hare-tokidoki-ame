@@ -39,15 +39,51 @@ func _ready() -> void:
 		walker.add_home(shape)
 	walker.load_map()
 	# 걷는 높이의 구역 규칙은 언덕이 있을 때만 켜진다. 언덕은 세우지 않고 규칙만 쓴다.
-	walker.hill = preload("res://world/districts/hillside/Hill.gd").new()
+	if place.get("hill",false):
+		# 전망길 구역은 난간과 참을 언덕(Hill.gd)이 세우므로 언덕까지 짓는다.
+		build_hills(village,-1,false)
+		walker.hill.name = "Hill"
+		sea()
+	else:
+		walker.hill = preload("res://world/districts/hillside/Hill.gd").new()
 	t = lap("걷는 높이",t)
 	for part: Array in place.parts:
 		raise(part)
+	# 뽑아 둔 풀과 잎, 닿는 선(Sow.gd)도 본편과 같이 놓는다.
+	if not HareSow.off:
+		sow = HareSow.new()
+		sow.name = "Sow"
+		add_child(sow)
+		sow.build(self)
 	limit_distant_details()
+	trim()
 	t = Time.get_ticks_msec()
 	preview = true
 	toggle_look()
 	lap("재질과 빛",t)
+
+## 비탈에서는 바다가 보인다. Districts.gd 가 온 마을에서만 까는 물을 배 없이 깐다.
+func sea() -> void:
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(7400,7400)
+	var channel := ShaderMaterial.new()
+	channel.shader = preload("res://shaders/Channel.gdshader")
+	channel.set_shader_parameter("shore",village.gray_map("channel.bin","CH12",456))
+	channel.set_shader_parameter("relief",village.gray_map("relief.bin","RF12",456))
+	channel.set_shader_parameter("ways",HareSwell.table())
+	plane.material = channel
+	var water := MeshInstance3D.new()
+	water.name = "Sea"
+	water.mesh = plane
+	water.layers = HareCover.SEA
+	water.position = Vector3(175,.25,400)
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(water)
+
+## 언덕은 마을 끝까지 짓는다. 둘레 밖의 작은 모양은 비워 메모리를 아낀다.
+func trim() -> void:
+	if place.get("hill",false):
+		print("[area] 비운 모양 ",preload("res://tests/Shots.gd").thin(self,[place.at] as Array[Vector2],float(place.near),.5))
 
 func lap(what: String,from: int) -> int:
 	took[what] = Time.get_ticks_msec()-from
@@ -85,7 +121,7 @@ func raise(part: Array) -> void:
 		given = [world.roads,walker,village.surfaces.get("Asphalt031")]
 	else:
 		for c: String in part[3]:
-			given.append({"w":world,"v":village,"h":walker.height_at,"b":own,"k":walker}[c])
+			given.append({"w":world,"v":village,"h":walker.height_at,"b":own,"k":walker,"l":walker.hill,"s":walker.hill.school_flight,"c":walker.hill.school_curb}[c])
 	node.callv(part[2],given)
 	if part[4]=="posts()":
 		node.set_meta("feet",node.posts(walker.height_at))
@@ -94,7 +130,35 @@ func raise(part: Array) -> void:
 	lap(part[0],t)
 
 ## 고친 조각만 내리고 다시 세운다. 재질과 빛은 그 뒤에 한 번에 다시 입힌다.
+## 바닥 돌과 자동 결을 끄고 켜며 그래픽카드가 한 장에 쓰는 시간을 잰다. 순서를 뒤집어 두 번씩 잰다.
+func clock() -> void:
+	var rid := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(rid,true)
+	var sums := {}
+	for turn: Array in [[0,0],[1,0],[0,1],[1,1],[1,1],[0,1],[1,0],[0,0]]:
+		for mat: ShaderMaterial in fresh_look.finish.coated:
+			mat.set_shader_parameter("chips_on",float(turn[0]))
+			mat.set_shader_parameter("parts_on",float(turn[1]))
+		for i in 20:
+			await get_tree().process_frame
+		var all: Array[float] = []
+		for i in 90:
+			await get_tree().process_frame
+			all.append(RenderingServer.viewport_get_measured_render_time_gpu(rid))
+		all.sort()
+		sums[str(turn)] = sums.get(str(turn),[])+[snappedf(all[45],.01)]
+	print("[clock] [바닥 돌, 자동 결] 가운데값 ms ",sums," 창 ",get_viewport().size)
+	RenderingServer.viewport_set_measure_render_time(rid,false)
+
 func again(names: Array) -> void:
+	# 다시 짓지 않고 재질 값 하나만 바꿔 앞뒤를 견준다: again set chips_on 0
+	if names.size()==3 and names[0]=="set":
+		for mat: ShaderMaterial in fresh_look.finish.coated:
+			mat.set_shader_parameter(names[1],float(names[2]))
+		return
+	if "clock" in names:
+		await clock()
+		return
 	var t := Time.get_ticks_msec()
 	var fresh: GDScript = load("res://tests/Fresh.gd")
 	fresh.source_code = FileAccess.get_file_as_string("res://tests/Fresh.gd")
@@ -103,6 +167,10 @@ func again(names: Array) -> void:
 		return
 	place = listed(key)
 	toggle_look()
+	# 옛 빛과 재질이 다 비워진 뒤에 새로 짓는다. 겹치면 잠깐 메모리를 곱으로 쓴다.
+	for i in 4:
+		await get_tree().process_frame
+	ram("비운 뒤")
 	HareFinish.polished.clear()
 	HareFinish.windows.clear()
 	HareLook.rooms.clear()
@@ -116,10 +184,17 @@ func again(names: Array) -> void:
 		if part[0] in names or names.is_empty():
 			raise(part)
 	limit_distant_details()
+	trim()
 	toggle_look()
 	lap("다시 짓기",t)
+	ram("지은 뒤")
+
+func ram(when: String) -> void:
+	print("[ram] %s 자원 %d 노드 %d 떨어진 노드 %d 셈 %dMB 그림 %dMB 모형 %dMB" % [when,Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT),Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
+		Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT),Performance.get_monitor(Performance.MEMORY_STATIC)/1048576,
+		Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)/1048576,Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED)/1048576])
 
 func _exit_tree() -> void:
-	if walker.hill:
+	if walker.hill and not walker.hill.is_inside_tree():
 		walker.hill.free()
 		walker.hill = null

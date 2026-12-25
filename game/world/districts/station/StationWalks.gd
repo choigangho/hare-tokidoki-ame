@@ -24,7 +24,15 @@ const BASE_FRONT := Vector2(183.795,-15.52)
 
 var snug := false
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"painted":["25282b","4a4d4e","a8958c","3f4243","8f9392","5c4c45","a9b4bd"],
+	"plaster":["d9d5c9"],
+	"cement":["b9b5aa","9b9a95","8b8b86"]}
+
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
 	var skin := HareRowSkin.of(tint)
 	return skin if skin else super.part_material(tint)
 

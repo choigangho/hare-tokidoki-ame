@@ -5,7 +5,14 @@ const CEDAR := "946346"
 const GLASS := "9daba0"
 const GLOW := "ffdc92"
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"wood":["503229","946346","80503b"],
+	"cement":["77716a"]}
+
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
 	var mat := super.part_material(tint) as StandardMaterial3D
 	if tint in [GLOW,GLASS,PAPER]:
 		mat.emission_enabled = true

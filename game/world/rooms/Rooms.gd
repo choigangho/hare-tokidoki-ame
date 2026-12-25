@@ -246,7 +246,7 @@ func foot_in() -> float:
 
 func blocked(flat: Vector2) -> bool:
 	var foot := foot_in()
-	for list: Array in [room.facts.solids,room.facts.walls,[room.facts.door] if room.door and not room.opened else []]:
+	for list: Array in [room.facts.solids,room.facts.walls]:
 		for r: Array in list:
 			# 뒤에 높이를 적은 것은 그 층에서만 막는다.
 			if r.size()>4 and (foot+STEP>r[5] or foot+1.6<r[4]):
@@ -307,9 +307,6 @@ func action() -> Array:
 	for s: Array in room.facts.switches:
 		var way := Vector2(s[3],s[4])
 		var to := Vector2(s[0],s[1])-flat
-		# 바라보는 쪽을 적지 않은 것(여닫는 문)은 그 자리를 보고 있으면 된다.
-		if way==Vector2.ZERO:
-			way = to.normalized()
 		if to.length()<s[2] and Vector2(ahead.x,ahead.z).dot(way)>.5:
 			return [s[5]]
 	return []
@@ -323,13 +320,8 @@ func use() -> bool:
 			enter(what[1],what[2])
 		"leave":
 			leave(what[1])
-		"door":
-			room.slide_door(not room.opened)
 		"light":
 			room.lights = not room.lights
-			room.refresh()
-		"dark":
-			room.dark_lamp = not room.dark_lamp
 			room.refresh()
 	return true
 

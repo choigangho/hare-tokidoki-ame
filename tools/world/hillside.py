@@ -332,7 +332,9 @@ def sea_bend(source,world,dest):
         distance = np.hypot(centers[:,0]-east,centers[:,2]+north)
         center = centers[distance.argmin()]
         if distance.min()<1 and not contains_xy(clear,center[0],-center[2]):
-            plants.append(['kusu',*np.round(center-[0,.16,0],3),size,round(rng.uniform(-3,3),3)])
+            # 흙길 왼쪽 나무 두 그루는 west/LookoutStair.gd deep_wood의 늘푸른 숲이 대신한다.
+            # 뒤이어 뿌리는 풀 자리가 바뀌지 않게 난수만 한 번 쓴다.
+            rng.uniform(-3,3)
     scatter(slope,clear,rng,plants,'학교 위 골목',.014)
     # LN027 끝에서 두 지붕 사이로 보이는 수로 앞은 비워 둔다.
     verge = Polygon([(177,229.25),(182,226),(186,226),(196,239),(194,243.4),

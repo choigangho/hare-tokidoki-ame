@@ -123,7 +123,8 @@ func slabs(stones: SurfaceTool,filler: SurfaceTool,front: Array,back: Array,low:
 	if deep>.62:
 		var parts := maxi(2,roundi(deep/.62))
 		courses = [[0.,.34]]
-		for k in parts-1:
+		# 널담 앞 참들은 앞턱만 돌이고 안쪽은 골재가 드러난 시멘트다(N067 315도).
+		for k in (0 if low>34. else parts-1):
 			courses.append([.34+(deep-.34)*k/(parts-1),.34+(deep-.34)*(k+1)/(parts-1)])
 	for c in courses.size():
 		var t := 0.
@@ -642,6 +643,7 @@ void fragment() {
 		float r = .20+.24*hash(g+4.)+.10*(noise(p*3.4)-.5)+.03*(noise(p*13.)-.5);
 		dabs = max(dabs,1.-smoothstep(r-.004,r+.006+px,length(d)));
 	}
+	if (!lane) dabs = 0.;
 	if (lane) dabs = smoothstep(-.003-px*.5,.003+px*.5,COLOR.g-.5+fray);
 	float patchy = max(strip,dabs);
 	float comb = texture(broom,p/.9).r/max(textureLod(broom,p/.9,7.).r,.05);

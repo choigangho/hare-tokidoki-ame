@@ -20,6 +20,19 @@ const LOW_BED := [Vector2(206.4,255.35),Vector2(209.0,256.8),Vector2(210.95,258.
 const RIM := [Vector2(212.95,256.35),Vector2(214.6,258.1),Vector2(216.2,259.55),Vector2(218.2,260.6),Vector2(220.2,261.55),Vector2(222.4,262.3),Vector2(224.9,263.15),Vector2(227.4,264.05),Vector2(231.9,265.45)]
 const GREENS := ["4f7a34","6a9a44","3f6630","86ad55"]
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"old_wood":["5a4736","6b5c4c"],
+	"cement":["8a8577"],
+	"painted":["70777b"],
+	"plaster":["d5cfc0"],
+	"pane":["1f2424"]}
+
+func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
+	return super.part_material(tint)
+
 func build_ridge(village: Node3D,height: Callable) -> void:
 	start(village,height,"RidgeGear",1827)
 	ridge_paving()

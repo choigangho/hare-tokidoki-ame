@@ -5,7 +5,17 @@ var rough: Texture2D
 const PLASTER := "807970"
 const WORN := "645f5b"
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"brick":["7c453a","673d33","593c34"],
+	"cement":["5b3931","706761","b3a998","9f9991"],
+	"plaster":["d2d1ce","e7e6e4","e0deda","dddcd6","dad9cf","deddd7","d5c5ad","cdcac4"],
+	"wood":["493129","392d29","483932","3b302c","362b26","613d3b"],
+	"painted":["352924","414545","655b4b","342921","76787a"]}
+
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
 	if tint=="blocks":
 		return blocks
 	var mat := super.part_material(tint) as StandardMaterial3D
@@ -187,13 +197,13 @@ func foot_lane(plants: Array) -> void:
 		var offset := Vector3(-.028,7.15+i*.082,.061)
 		for k in 7:
 			var extra := outward*(.124 if k<3 else .018)
-			var tint := "743f35" if (i+k)%3 else "874e40"
+			const CLAY := "7c453a"
 			if k>=3 and k<6 and i<29:
 				continue
-			span(corner.lerp(join,k/7.)+offset+extra,corner.lerp(join,(k+.94)/7.)+offset+extra,.17 if k<3 else .037,.074,tint)
+			span(corner.lerp(join,k/7.)+offset+extra,corner.lerp(join,(k+.94)/7.)+offset+extra,.17 if k<3 else .037,.074,CLAY)
 		for j in 15:
 			var t := 1.139+j*.249+(i%2)*.024
-			piece(Vector3(2.158,7.15+i*.082,-t),Vector3(.044,.074,.24),["794337","81483d","65352d","945648"][(i+j*3+i*j)%4])
+			piece(Vector3(2.158,7.15+i*.082,-t),Vector3(.044,.074,.24),"7c453a")
 	# 돌아선 면의 어두운 개구부와 곡선 인방. 벽등은 좌측 벽돌에 고정한다.
 	var face := corner.lerp(join,4.5/7.)+outward*.079
 	var along := corner.direction_to(join)

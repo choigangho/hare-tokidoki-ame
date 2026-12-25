@@ -10,7 +10,16 @@ const HOUSES := {"B2315":1,"B2320":2,"B2321":2,"B2322":1,"B2324":1,"B2400":3,"B2
 const DYES := ["934539","b38a48","466e66","506d8d","73566b","233955"]
 var rounds := {}
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"plaster":["b18b6d"],
+	"cement":["a17e58","a19682","8c8378","865544"],
+	"wood":["392820","332720","41342a","372d25","41271e"],
+	"painted":["413e3a","524c46"]}
+
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
 	if tint in DYES:
 		var fabric := ShaderMaterial.new()
 		fabric.shader = preload("res://shaders/DyedFabric.gdshader")

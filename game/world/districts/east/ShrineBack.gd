@@ -6,7 +6,6 @@ const BANK_LINE := [Vector2(303.30,250.35),Vector2(302.80,252.0),Vector2(302.35,
 const BANK_BACK := [Vector2(305.95,249.0),Vector2(305.4,251.1),Vector2(304.8,253.2),Vector2(304.25,255.3),Vector2(303.65,257.4),Vector2(303.15,259.4)]
 const BANK_TOP := [26.75,27.0,27.05,27.1,27.25,27.6]
 const PATH_MID := [Vector2(302.55,250.55),Vector2(301.95,251.9),Vector2(301.45,253.2),Vector2(301.0,254.5),Vector2(300.65,255.7),Vector2(300.42,256.66)]
-const END_LINE := [Vector2(346.6,258.25),Vector2(347.35,258.5),Vector2(347.95,259.3),Vector2(347.75,260.6),Vector2(347.35,262.2)]
 # 받아 둔 메가스캔(HareScans). 하나라도 없으면 이 구간은 그린 재질로 선다.
 const SCANS := ["concrete_wall","concrete_floor","mud_rocks","leaf_litter","forest_moss","curb_weeds","wild_grass"]
 const LITTER := ["8a7347","a08a58","6d5a38","75713f"]
@@ -35,7 +34,6 @@ func build_back(village: Node3D,height: Callable) -> void:
 	tin_side()
 	close("BackSide_")
 	wall = Transform3D.IDENTITY
-	wall_end()
 	under_steps()
 	bamboo()
 	thicket()
@@ -268,20 +266,8 @@ func white_gable() -> void:
 
 func tin_side() -> void:
 	const L := 4.3
-	b(L*.5,24.2,.05,L,4.4,.10,"6#5b5d5e")
-	b(L*.5,27.0,.05,L,1.25,.10,"r#aeb2ae")
-	piece(wall*Vector3(L*.5,26.38,.22),Vector3(L+.05,.05,.62),"6#7f8a90",wall.basis*Basis(Vector3.RIGHT,.24))
-	b(L*.5,26.28,.52,L+.05,.10,.05,"4c4e50")
+	b(L*.5,23.75,.05,L,3.5,.10,"6#5b5d5e")
 	tin_window(2.1,24.7,.10,1.3,.8)
-
-# 동쪽 석축이 사거리 계단에서 꺾여 들어가는 끝
-func wall_end() -> void:
-	granite(END_LINE,[23.35,23.3,23.3,23.6,24.6],[25.12,25.15,25.2,25.55,26.2],-1.,.08,4,"BackEndStones")
-	for i in END_LINE.size()-1:
-		var top := [25.22,25.25,25.30,25.65,26.3]
-		span(Vector3(END_LINE[i].x,top[i],-END_LINE[i].y),Vector3(END_LINE[i+1].x,top[i+1],-END_LINE[i+1].y),.30,.16,"s#a29e92")
-	prism([Vector2(345.35,258.35),Vector2(346.6,258.5),Vector2(347.25,258.75),Vector2(347.85,259.35),Vector2(347.65,260.6),Vector2(347.25,262.2),Vector2(345.0,261.8)],21.4,25.10,"s#5a5638")
-	prism([Vector2(347.0,258.2),Vector2(348.6,257.9),Vector2(348.9,259.0),Vector2(348.45,260.9),Vector2(347.5,260.9)],21.4,23.46,"s#87837a")
 
 # 신사 위로 오르는 계단들과 비탈 사이로 바다가 비치던 틈. 걷는 바닥보다 낮은 흙으로 받친다.
 func under_steps() -> void:
