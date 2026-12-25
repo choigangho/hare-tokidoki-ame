@@ -1,0 +1,76 @@
+diff --git a/game/world/Town.gd b/game/world/Town.gd
+index fd30d5a..e7df4ba 100644
+--- a/game/world/Town.gd
++++ b/game/world/Town.gd
+@@ -923,6 +923,10 @@ func _ready() -> void:
+ 			var heading := -24.
+ 			var args := OS.get_cmdline_user_args()
+ 			var angles := [Vector2(0,0),Vector2(315,-25),Vector2(0,-25),Vector2(45,-25)]
++			if "--west-fit" in args:
++				angles = [Vector2(270,0),Vector2(270,-25),Vector2(315,-25)]
++			if "--bed" in args:
++				angles = [Vector2(315,-25),Vector2(270,0)]
+ 			if "--ring" in args:
+ 				angles.clear()
+ 				for i in 8:
+@@ -930,7 +934,13 @@ func _ready() -> void:
+ 			elif "--sides" in args:
+ 				angles = [Vector2(270,0),Vector2(135,0),Vector2(0,0)]
+ 			for angle: Vector2 in angles:
+-				add_reference_view(flat,wrapf(heading+angle.x,0.,360.),angle.y)
++				add_reference_view(flat,wrapf(heading+angle.x,0.,360.),angle.y,31.20)
++			if "--bed" in args:
++				add_reference_view(Vector2(89.83,-73.49),103.,-48.)
++				add_reference_view(Vector2(93.05,-73.05),288.,-38.)
++			if "--west-fit" in args:
++				add_reference_view(Vector2(90.37,-71.27),268.,-18.)
++				add_reference_view(Vector2(85.39,-70.38),104.,-16.)
+ 			if "--landing" in args:
+ 				add_reference_view(Vector2(89.32,-73.48),96.,-25.)
+ 		if "--upper-fork" in OS.get_cmdline_user_args() and full:
+@@ -1121,15 +1131,43 @@ func _ready() -> void:
+ 				[Vector3(194,15,-62),Vector3(153,8,-87)],
+ 				[Vector3(88,94,-208),Vector3(188,1,-63)]])
+ 		var folder := OS.get_user_data_dir() if OS.get_name()=="Windows" else "/tmp"
++		var selection := OS.get_cmdline_user_args()
++		var pick := selection.find("--select-east")
++		var names := PackedStringArray()
++		if pick>=0:
++			if pick+2>=selection.size():
++				get_tree().quit(2)
++				return
++			folder = selection[pick+1]
++			if DirAccess.make_dir_absolute(folder)!=OK:
++				get_tree().quit(2)
++				return
++			views.clear()
++			camera.fov = 90.
++			for key in selection.slice(pick+2):
++				match key:
++					"F6_135_0": add_reference_view(Vector2(93.55,-72.09),111.,0.,31.20)
++					"F6_135_-25": add_reference_view(Vector2(93.55,-72.09),111.,-25.,31.20)
++					"F6_090_0": add_reference_view(Vector2(93.55,-72.09),66.,0.,31.20)
++					"F6_180_0": add_reference_view(Vector2(93.55,-72.09),156.,0.,31.20)
++					"inside": add_reference_view(Vector2(96.82,-72.16),82.,-16.)
++					"back": add_reference_view(Vector2(100.12,-72.47),270.,-12.)
++					_:
++						get_tree().quit(2)
++						return
++				names.append(key)
+ 		for i in range(views.size()):
+ 			if ferry_test:
+ 				village.get_node("Ferry").sample_time([43.,53.,43.,0.,36.,78.,132.][i%7])
+ 			if "--air-study" in OS.get_cmdline_user_args() and full:
+ 				set_air(floori(i*.5)%AIR.size())
+ 			show_view(i)
+-			await get_tree().create_timer(0.24).timeout
++			if pick<0:
++				await get_tree().create_timer(0.24).timeout
++			elif i==0:
++				await RenderingServer.frame_post_draw
+ 			await RenderingServer.frame_post_draw
+-			var result := get_viewport().get_texture().get_image().save_png(folder.path_join("hare-town-%d.png" % i))
++			var result := get_viewport().get_texture().get_image().save_png(folder.path_join(names[i]+".png" if pick>=0 else "hare-town-%d.png" % i))
+ 			if result != OK:
+ 				push_error("[town] 화면 저장 실패 " + folder)
+ 				get_tree().quit(1)
