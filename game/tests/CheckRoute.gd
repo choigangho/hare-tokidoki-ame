@@ -4549,7 +4549,10 @@ func check_citrus_loop() -> void:
 	var shop := Town.Citrus
 	var road := walker.east_avenue as EastAvenue
 	var path := PackedVector3Array([Vector3(310.77,0,-121.76),Vector3(361.83,0,-145.48),
-		Vector3(374.1,0,-115.65),Vector3(332.33,0,-99.76),Vector3(322.63,0,-95.73),Vector3(310.77,0,-121.76)])
+		Vector3(374.1,0,-115.65),
+		# 상점가 동쪽 끝 임시 가림막(ArcadeEnd.gd)의 꺾인 보행 통로
+		Vector3(363.06,0,-110.94),Vector3(360.90,0,-110.08),Vector3(359.86,0,-112.68),Vector3(357.28,0,-111.65),
+		Vector3(332.33,0,-99.76),Vector3(322.63,0,-95.73),Vector3(310.77,0,-121.76)])
 	walker.reset()
 	walker.foot_y = walker.height_at(Vector2(path[0].x,path[0].z))
 	walker.eye = path[0]+Vector3.UP*(walker.foot_y+walker.EYE)

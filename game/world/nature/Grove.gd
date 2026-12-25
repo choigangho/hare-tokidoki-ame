@@ -21,6 +21,9 @@ var trunks: Array[Vector3] = []   # x, z, 걸을 때 막는 반지름
 var camera: Camera3D
 var shade: ShaderMaterial
 var under := 0.
+var was_inside := false
+## 숲에 들고 날 때 한 번씩 부른다.
+var crossed: Callable
 var scans := scanned()
 var coats: Array[ShaderMaterial] = []
 var line := PackedVector2Array()
@@ -80,6 +83,9 @@ func blocks(at: Vector2) -> bool:
 func _process(delta: float) -> void:
 	if not camera or not shade: return
 	var inside := 1. if covers(Vector2(camera.global_position.x,camera.global_position.z)) else 0.
+	if was_inside!=(inside>0.):
+		was_inside = inside>0.
+		if crossed.is_valid(): crossed.call(was_inside)
 	if under==inside: return
 	under = move_toward(under,inside,delta*.8)
 	shade.set_shader_parameter("crease_most",lerpf(.52,.10,under))

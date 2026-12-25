@@ -378,7 +378,7 @@ func apply() -> void:
 	var sun: DirectionalLight3D = town.sunlight
 	sun.rotation_degrees = Vector3(-s.up,180.-s.way,0)
 	sun.light_color = s.sun
-	town.set_few_shadows(s.overcast>.6 and not town.fine_detail)
+	town.set_few_shadows(town.shadows_can_be_few())
 	town.bounce.rotation_degrees = Vector3(68,360.-s.way,0)
 	town.bounce.light_color = s.back
 	# 튕긴 빛(Bounce.gd)도 이 등의 차례에 더해지므로 밤에도 끄지 않는다.
