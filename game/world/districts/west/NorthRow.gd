@@ -12,6 +12,8 @@ var beds := []
 var setback := 0.
 var limits := PackedVector2Array()
 var first_edge := 0
+# 창유리와 가게 유리 뒤의 방
+var panes := SurfaceTool.new()
 var scanned := HareScans.ready(["patched_plaster","rust_panel","rust_spots"])
 
 func part_material(tint: String) -> Material:
@@ -82,6 +84,7 @@ func street(edges: PackedVector2Array,landings: Array[Dictionary]) -> void:
 	name = "NorthRow"
 	position = ORIGIN
 	rotation.y = .25
+	panes.begin(Mesh.PRIMITIVE_TRIANGLES)
 	first_edge = edges.size()
 	# 물러난 셔터와 가게 앞의 기존 보행 격자 빈칸을 경사에 따라 잇는다.
 	for j in 24:
@@ -95,6 +98,11 @@ func street(edges: PackedVector2Array,landings: Array[Dictionary]) -> void:
 	edges.append_array(limits)
 	skyline()
 	finish_parts()
+	panes.set_material(HareInteriors.glass())
+	var rooms := MeshInstance3D.new()
+	rooms.name = "RoomPanes"
+	rooms.mesh = panes.commit()
+	add_child(rooms)
 
 func boundary(x: float,z: float,end: float,far: float) -> void:
 	for p: Vector3 in [Vector3(x,0,z),Vector3(end,0,far)]:
@@ -108,7 +116,8 @@ func window(x: float,y: float,w: float,h: float,n: int,depth := .12) -> void:
 	panel(x,y,w+.12,h+.12,SASH,depth)
 	for i in n:
 		var cx := x-w*.5+w*(i+.5)/n
-		panel(cx,y,w/n-.042,h,GLASS if i%3 else "536066",depth+.036,.034)
+		var spot := Vector3(cx,y,FRONT+depth+.053-setback)
+		HareInteriors.pane(panes,Transform3D(Basis.IDENTITY,spot),Vector2(w/n-.042,h),fposmod(sin(cx*12.99+y*78.23)*437.58,1.))
 		panel(cx-w/n*.5,y,.028,h+.03,"b3b4ac",depth+.06)
 	panel(x,y-h*.5,w+.16,.056,"a7a59b",depth+.075,.16)
 
@@ -508,26 +517,25 @@ func store(x: float,w: float,blue: bool) -> void:
 
 func shop_front(x: float,w: float) -> void:
 	var gw := w-.39
-	# 불투명 유리판은 두지 않는다. 밝은 안벽 앞 얕은 칸에 소품을 넣는다.
-	panel(x,1.57,gw,2.63,"343834",.04)
-	for side: float in [-1.,1.]:
-		panel(x+side*1.25,.62,1.7,.05,"d9d4c8",.2,.26)
-	for k in 10:
-		var px := x-1.94+.43*k
-		if absf(px-x)<.4:
-			continue
-		panel(px,.75,.2,.2,["b9654a","e9e6dc","7c8f62","d9b25a"][k%4],.2,.18)
-		plant("shrub" if k%3 else "fern",Vector3(px,.85,FRONT+.2-setback),.19+.065*absf(sin(k*1.7)),k*1.3)
+	# 유리 바로 뒤의 화초는 가까이서 보이므로 모형이고, 그 뒤로 깊은 가게가 보인다.
+	HareInteriors.shop(panes,Transform3D(Basis.IDENTITY,Vector3(x,1.39,FRONT+.066-setback)),Vector2(gw,2.27),"florist")
+	panel(x,2.705,gw,.36,"343834",.04)
+	var gear := HareStreetProps.new()
+	add_child(gear)
+	var clay := Color("a5583a").srgb_to_linear().to_html(false)
+	# [이름, 가운데에서 잰 자리, 크기]. 여닫는 가운데 두 짝 앞은 비운다. 진열칸이 얕아 앞뒤로만 납작하게 줄인다.
+	var pots := [["pot_shrub",-1.98,1.12],["pot_camellia",-1.62,1.20],["pot_aloe",-1.30,.86],["pot_shrub",-1.02,.80],["pot_geranium",-.76,.78],
+			["pot_geranium",.80,.86],["pot_camellia",1.08,.94],["pot_sansevieria",1.38,1.05],["pot_shrub",1.68,.98],["pot_aloe",2.0,.90]]
+	for k in pots.size():
+		var item: Array = pots[k]
+		var grow: float = item[2]
+		gear.put(item[0],Transform3D(Basis.from_scale(Vector3(grow,grow,grow*.40))*Basis(Vector3.UP,k*1.7),Vector3(x+item[1],.30,FRONT+.212-setback)),clay)
+	gear.finish()
 	for dx: float in [-1.7,-.55,.7,1.8]:
 		plant("shrub",Vector3(x+dx,.26,FRONT+.22-setback),.38+.062*sin(dx*3.),dx*2.)
 	panel(x,1.38,gw-.08,2.18,"glass_shop",.358,.013)
 	for side: float in [-1.,1.]:
 		panel(x+side*.092,1.26,.028,.45,"bcbfbb",.466,.037)
-		panel(x+side*1.68,1.13,.85,.058,"b59568",.21,.258)
-		for j in 4:
-			var cx := x+side*(1.37+.205*j)
-			panel(cx,1.27,.148,.214,"c49b72" if j%2==0 else CREAM,.22,.137)
-			plant("fern",Vector3(cx,1.365,FRONT+.21-setback),.24+.06*sin(j),j*1.3)
 	var alu := "dddeda"
 	for i in 5:
 		panel(x+(gw-.07)*(i/4.-.5),1.39,.1 if i==2 else .07,2.27,alu,.39,.06)
@@ -567,8 +575,8 @@ func verge(x: float) -> float:
 	return 3.24-.019*x+1.90*smoothstep(-5.,0.,x)*(1.-smoothstep(7.,13.,x))
 
 # N344~N359. 사진처럼 바구니 달린 동네 자전거에 짐받이가 큰 것, 어린이 의자를 얹은 것, 일자 손잡이가 섞인다.
-const RIDES := ["bike_city","mouth_bike_dark","bike_city","mouth_bike_basket","bike_city","mouth_bike_old","bike_sport","bike_city","mouth_bike_old","mouth_bike_dark","bike_city","mouth_bike_basket"]
-const PAINTS := ["1b1e22","2a2f35","1c2742","33383b","24272b","3a4348","8f2a2c","5f2430","9a9fa2","23262b","7f868a","2e3338","1d2230"]
+const RIDES := ["bike_city","mouth_bike_dark","bike_city_turn","mouth_bike_basket","bike_city","mouth_bike_old","bike_sport","bike_city_turn","mouth_bike_dark_turn","mouth_bike_dark","bike_city","mouth_bike_dark_turn"]
+const PAINTS := ["1b1e22","2a2f35","1c2742","8fa0ae","24272b","b4babc","8f2a2c","5f2430","9a9fa2","23262b","c9cccb","2e3338","1d2230"]
 func bicycles(places := [],angles := [],_colors := [],_rises := PackedFloat32Array()) -> void:
 	var gear := HareStreetProps.new()
 	add_child(gear)
@@ -576,9 +584,10 @@ func bicycles(places := [],angles := [],_colors := [],_rises := PackedFloat32Arr
 	dice.seed = 344
 	for i in places.size():
 		var pick := dice.randi()%RIDES.size()
-		var lean := Basis(Vector3.RIGHT,.045*sin(i*2.9))
-		var turn := Basis(Vector3.UP,PI*.5+angles[i]+.09*sin(i*4.7))
-		var at: Vector3 = places[i]+Vector3(0,0,.10*sin(i*3.3))
+		# 받침다리로 세운 자전거는 대개 왼쪽으로 기울고, 줄도 간격도 맞지 않는다.
+		var lean := Basis(Vector3.RIGHT,.045*sin(i*2.9)+.035*sin(i*1.3+1.))
+		var turn := Basis(Vector3.UP,PI*.5+angles[i]+.10*sin(i*4.7)+.07*sin(i*1.9))
+		var at: Vector3 = places[i]+Vector3(0,0,.10*sin(i*3.3)+.05*sin(i*1.7))
 		# 어린이 의자를 단 것은 줄 전체에서 두 대뿐이다.
 		gear.put("school_bike_child" if i in [9,41] else RIDES[pick],Transform3D(turn*lean,at),Color(PAINTS[dice.randi()%PAINTS.size()]).srgb_to_linear().to_html(false))
 	gear.finish()
@@ -587,7 +596,7 @@ func rail_edge() -> void:
 	var places := []
 	var angles := []
 	for j in 93:
-		var x := -22.+.478*j+.026*sin(j*4.1)
+		var x := -22.+.478*j+.085*sin(j*2.3)+.05*sin(j*5.1)
 		# 기존 지하도 계단 진입부를 비운다.
 		if x> -11. and x< -6.8 or j in [0,1,58,65,69,71,74,75,77,80,81,82,84,86,89,90]:
 			continue

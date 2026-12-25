@@ -115,10 +115,10 @@ def _(p, far): crate(p, far, '#1f5f77', 1935, False)
 
 @prop('mouth_black_cage', '계단 밑을 막은 검은 쇠 울타리와 쪽문. 길이 2.40 m(가운데가 원점), 높이 0.98 m. 가는 살이 촘촘하고 오른쪽 문에 자물쇠가 걸렸다. 앞이 -y')
 def _(p, far):
-    n = 5 if far else 8; p.mat('iron', '#ffffff', .55, .2, tex=paint('#202325', 1941, 256, streak=.25, rust=.30, dirt=.30, edge=.05)); p.mat('brass', '#8a6d3c', .4, .4); p.mat('zinc', '#6d7171', .5, .4)
+    n = 3 if far else 8; p.mat('iron', '#ffffff', .55, .2, tex=paint('#202325', 1941, 256, streak=.25, rust=.30, dirt=.30, edge=.05)); p.mat('brass', '#8a6d3c', .4, .4); p.mat('zinc', '#6d7171', .5, .4)
     def leaf(a, b, y=0.):
         for z in (.10, .52, .94): p.bar('iron', (a, y, z), (b, y, z), .028, .028)
-        m = round((b - a) / (.16 if far else .075)); [p.seg('iron', (a + (b - a) * i / m, y, .10), (a + (b - a) * i / m, y, .94), .0055, n=n) for i in range(1, m)]
+        m = round((b - a) / .075); [p.seg('iron', (a + (b - a) * i / m, y, .10), (a + (b - a) * i / m, y, .94), .0055, n=n) for i in range(1, m)]
     for x in (-1.2, .28, 1.2): p.rbox('iron', x - .024, x + .024, -.024, .024, -.02, .99, r=.004, seg=1); p.rbox('iron', x - .06, x + .06, -.06, .06, -.02, .006, r=.003, seg=1)
     leaf(-1.176, .256); leaf(.33, 1.15, -.012); [p.bar('iron', (x, -.012, .10), (x, -.012, .94), .028, .028) for x in (.34, 1.14)]
     if not far:
