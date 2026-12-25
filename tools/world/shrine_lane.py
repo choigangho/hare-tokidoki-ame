@@ -7,7 +7,8 @@ from shapely import LineString,Polygon,contains_xy
 AT = np.array([285.14,181.28]); U = np.array([.91,.4147]); N = np.array([-.4147,.91])
 RISE_S,RISE_Z = [-3.4,0.,10.,13.,16.4],[18.72,19.00,19.42,19.46,19.52]
 # 걸을 수 있는 폭. 계단이 서는 동쪽에서는 낮은 집 쪽으로 붙는다.
-SIDE_S,SOUTH,NORTH = [-3.4,0.,8.6,9.9,10.47,10.6,12.6,15.1,16.7],[.53,.63,.60,.12,-.06,-.10,-.20,-.60,-.80],[1.97,2.07,2.05,2.03,2.03,.92,.92,.92,.92]
+# s 2.7~10은 벽이 60cm 물러서 있어 그 앞까지 들어간다(LaneRow.gd).
+SIDE_S,SOUTH,NORTH = [-3.4,0.,2.90,3.10,9.9,10.47,10.6,12.6,15.1,16.7],[.53,.63,.63,.04,.02,-.06,-.10,-.20,-.60,-.80],[1.97,2.07,2.06,2.06,2.03,2.03,.92,.92,.92,.92]
 FOOT,COUNT,RUN = 10.75,6,.26
 LANDING,GATE = 20.30,13.45
 
@@ -34,7 +35,19 @@ def raze(parts):
             print('[town12] 헐린 B2485·B2503의 부속',k,gone.sum(),'벌 제거')
 
 
+def sink(name,pos):
+    # 낮은 집(LaneRow.gd) 벽 안쪽에 남은 옛 마당 판을 땅 밑으로 내린다. 벽이 물러서면서 창 앞에 드러났다.
+    if not len(pos):
+        return pos
+    e = np.stack([pos[:,0],-pos[:,2]],-1)-AT; s,d = e@U,e@N
+    hit = (s>2.4)&(s<10.7)&(d>-3.5)&(d<.35)&(pos[:,1]>19.7)&(pos[:,1]<21.3)
+    if hit.any():
+        pos = pos.copy(); pos[hit,1] = 18.4
+    return pos
+
+
 def lower(name,pos):
+    pos = sink(name,pos)
     # 어귀에서 옛 계단 자리로 말려 올라가던 찻길과 흙을 새 포장 밑으로 눕힌다.
     if name not in ('R_roji','R_asphalt','R_conc_plain','T_ground','T_terrace','W_ishizumi') or not len(pos):
         return pos
