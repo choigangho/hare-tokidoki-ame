@@ -245,7 +245,7 @@ func pavement() -> void:
 		var e := Vector3(from,y0,north.call(from))
 		cells.append([[a,c,d,e],[Vector2(a.x,a.z),Vector2(c.x,c.z),Vector2(d.x,d.z),Vector2(e.x,e.z)]])
 		from = to
-	sheet(cells,gen("p_mortar_old",2.2,true,"7e8080"),"LanePaving")
+	sheet(cells,gen("p_mortar_old",2.2,true,"74797c"),"LanePaving")
 	# 물길과 쇠 덮개. 벽 밑의 이끼 낀 바닥은 LaneRow.gd가 깐다.
 	var from_s := .0
 	for i in 9:
@@ -272,21 +272,17 @@ func north_stones() -> void:
 	var line := flat([Vector2(-.55,-4.6),Vector2(-.35,-3.4),Vector2(.10,WALL_D+.26),Vector2(3.5,WALL_D+.26),Vector2(6.7,WALL_D+.26),Vector2(9.9,WALL_D+.26),Vector2(WALL_END,WALL_D+.26)])
 	var low := [19.15,19.0,lane_y(.1)-.12,lane_y(3.5)-.12,lane_y(6.7)-.12,lane_y(9.9)-.12,lane_y(WALL_END)-.12]
 	var face := CarvedWall.new(line,low,line.map(func(_p: Vector2) -> float: return TERRACE),-1.,.10,96,.22)
-	face.tones = ["a3a19b","b0aea6","979590","b7b3a8","a2a09b","aca79d","928f8a"]
-	face.mortar = 1.
-	face.mud = Color(.50,.48,.43)
+	face.tones = ["8b867f","969088","7d7a76","9d958a","88857f","918a80","757370"]
+	# 크고 납작한 돌 사이를 밝은 모르타르로 메웠고 군데군데 떨어져 나가 가는 틈이 검다.
+	face.mortar = .8
+	face.mud = Color(.70,.67,.60)
 	face.drip = .22
-	face.roundness = .35
+	face.roundness = .16
 	face.backing()
-	face.fill(.60,[],.009,.014)
+	face.fill(.60,[],.013,.007)
 	face_up(face,"LaneStones")
-	if HareScans.ready(["granite"]):
-		var grit := HareScans.skin("granite",.9)
-		grit.albedo_color = Color(1.12,1.23,1.36)
-		grit.vertex_color_use_as_albedo = true
-		grit.vertex_color_is_srgb = true
-		grit.normal_scale = .75
-		(get_child(-1) as MeshInstance3D).material_override = grit
+	# granite 스캔은 바위 표면이라 다듬은 돌이 울퉁불퉁한 바위로 보인다. 자잘한 결만 얹는다.
+	scan_over(get_child(-1),"step_granite",.9,.8)
 	# 모퉁이를 돌아 돌계단 쪽으로, 동쪽 끝은 윗마당 쪽으로 꺾인다.
 	stones(flat([Vector2(-.30,-4.6),Vector2(-.10,-3.4),Vector2(.32,WALL_D)]),func(_p: Vector2) -> float: return 19.6,top,1.,.05,"")
 	for i in 5:
@@ -359,7 +355,7 @@ func gate_leaf(a: Vector3,c: Vector3,low: float) -> void:
 func flowers() -> void:
 	# 돌 틈의 짙은 덩굴 잎. [자리, 높이, 반 너비, 반 높이]
 	var ivy := []
-	for bed: Array in [[8.30,20.18,.42,.78],[9.0,20.75,.50,.45],[9.60,20.95,.36,.50],[9.70,20.30,.34,.34],[10.62,20.50,.32,.42],[11.95,20.95,.28,.40],[6.4,19.50,.55,.28],[6.7,20.45,.46,.50],[4.8,19.35,.50,.28],[6.95,20.32,.34,.40]]:
+	for bed: Array in [[8.95,20.10,.40,.70],[9.0,20.75,.50,.45],[9.60,20.95,.36,.50],[9.70,20.30,.34,.34],[10.62,20.50,.32,.42],[11.95,20.95,.28,.40],[6.4,19.50,.55,.28],[6.7,20.45,.46,.50],[4.8,19.35,.50,.28],[6.95,20.32,.34,.40]]:
 		# 잎이 커지지 않도록 작은 덩이를 여럿 겹친다.
 		var many := maxi(3,ceili(bed[2]*bed[3]*17.))
 		for i in many:
@@ -371,11 +367,12 @@ func flowers() -> void:
 	HareFlowers.scatter(self,"creeper",ivy,60.,6.,17.)
 	# N096·N091 사진에서 자리와 높이를 잰 꽃. 어귀는 크림빛 소국, 그 옆 4.5m 를 보라 떨기가 블록담까지 덮는다.
 	var bushes := []
-	for q: Array in [[2.30,21.32,.98],[3.62,21.36,1.06],[4.95,21.24,.95]]:
+	for q: Array in [[2.20,21.30,.62],[2.95,21.34,.66],[3.75,21.28,.58],[4.55,21.22,.46]]:
 		bushes.append(wall*Transform3D(Basis(Vector3.UP,.12*sin(q[0]*7.)).scaled(Vector3.ONE*q[2]),Vector3(q[0],q[1],WALL_D+.28)))
 	HareFlowers.stand(self,"lantana",bushes,0,60.,5.,14.)
 	var beds := {}
-	for q: Array in [[.62,21.08,3,.95],[1.08,21.20,3,.95],[.80,20.72,3,.80],[.80,20.10,0,.42],[1.62,20.22,0,.45],[2.05,20.25,0,.50],[6.35,21.00,3,.85],[7.15,20.85,3,1.0],[7.22,20.86,0,.80],[7.44,20.80,0,.72],[7.32,20.98,0,.60],[9.72,21.10,0,.70],[10.16,21.14,0,.55],[9.70,20.66,0,.42],[10.86,21.24,3,.50],[11.06,21.22,3,.50],[10.96,21.08,3,.46]]:
+	# 보라 떨기 밑으로 크림빛 소국이 몇 무더기 이어진다(N096).
+	for q: Array in [[2.55,20.62,3,.72],[3.05,20.50,3,.80],[3.55,20.66,3,.76],[4.05,20.56,3,.82],[4.55,20.72,3,.78],[5.05,20.66,3,.70],[5.45,20.86,3,.66],[3.30,20.20,3,.50],[4.30,20.22,3,.52],[.62,21.08,3,.95],[1.08,21.20,3,.95],[.80,20.72,3,.80],[.80,20.10,0,.42],[1.62,20.22,0,.45],[2.05,20.25,0,.50],[6.35,21.00,3,.85],[7.15,20.85,3,1.0],[7.52,21.14,0,0.50],[7.29,21.18,0,0.42],[7.44,21.06,0,0.46],[7.58,21.22,0,0.55],[7.12,21.12,0,0.57],[7.71,21.07,0,0.49],[7.32,21.27,0,0.42],[7.24,21.01,0,0.47],[7.82,21.19,0,0.56],[7.01,21.20,0,0.57],[7.62,20.99,0,0.48],[7.57,21.31,0,0.42],[9.72,21.10,0,.70],[10.16,21.14,0,.55],[9.70,20.66,0,.42],[10.86,21.24,3,.50],[11.06,21.22,3,.50],[10.96,21.08,3,.46]]:
 		if not beds.has(q[2]):
 			beds[q[2]] = []
 		var turn := Basis(Vector3.UP,.18*sin(q[0]*5.)).scaled(Vector3.ONE*q[3])

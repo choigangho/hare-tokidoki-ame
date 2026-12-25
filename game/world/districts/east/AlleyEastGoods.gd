@@ -136,7 +136,6 @@ func orange_house() -> void:
 	var pipe := row*Transform3D(Basis.from_scale(Vector3(1,1.06,1)),Vector3(14.56,17.80,.66))
 	gear.put("gakko_drop_pipe",pipe)
 	feet.append(pipe.origin)
-	stand("gakko_clay_dog",8.72,.42,.5)
 	marks.put("rust",row*Vector3(13.35,20.10,.004),row.basis.z,Vector2(.12,.45),.7)
 
 # 흰 널벽 별채(N126): 가스 계량기, 온수기, 매단 문패
