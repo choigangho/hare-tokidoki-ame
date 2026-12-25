@@ -71,11 +71,7 @@ static func upper_siding(hill: Node3D,beds: Array) -> void:
 		hill.piece(f*Vector3(1.54,y,.084),Vector3(1.83,.066,.07),"ded8c9",frame)
 	hill.piece(f*Vector3(1.54,2.57,.16),Vector3(2.04,.07,.39),"655c50",frame*Basis(Vector3.RIGHT,.12))
 	# 창 아래 실외기와 그릴. 계단 위 차양과 닿지 않도록 벽에 붙인다.
-	hill.piece(f*Vector3(1.30,.747,.262),Vector3(.81,.514,.378),"c8c7bc",frame)
-	for j in 14:
-		hill.piece(f*Vector3(1.17,.555+.029*j,.458),Vector3(.466,.016,.025),"666864",frame)
-	for x: float in [.99,1.19,1.38]:
-		hill.piece(f*Vector3(x,.743,.478),Vector3(.014,.419,.014),"bdbdb0",frame)
+	HareStreetProps.attach(hill,[["ac_slat",f*HareStreetProps.spot(Vector3(1.30,.49,.13)),"dcdacd"]])
 	for x: float in [1.01,1.59]:
 		hill.piece(f*Vector3(x,.463,.24),Vector3(.09,.06,.46),"827f77",frame)
 		hill.span(f*Vector3(x,.19,.017),f*Vector3(x,.45,.394),.046,.04,"736c63")

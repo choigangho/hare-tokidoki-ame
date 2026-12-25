@@ -293,8 +293,7 @@ func porch_inside(end: float) -> void:
 	b(18.55,DECK+.06,-7.14,.03,.12,2.45,"2#8f8d84")
 	b(18.57,DECK+1.92,-7.75,.09,.24,.14,"e9e3cf")
 	b(18.56,DECK+2.06,-7.75,.12,.03,.18,BRONZE)
-	b(18.60,DECK+1.15,-6.65,.14,.30,.36,"4a4f50")
-	b(18.675,DECK+1.23,-6.65,.012,.03,.26,"c9c9c0")
+	HareStreetProps.attach(self,[["mailbox",wall*HareStreetProps.spot(Vector3(18.53,DECK+1.0,-6.65),Vector3.ONE,PI*.5),"5a5f60"]])
 	# 타일 바닥과 신발, 화분
 	for i in 6:
 		for k in 8:
