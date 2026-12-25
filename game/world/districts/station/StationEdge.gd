@@ -1,5 +1,16 @@
 extends "res://world/buildings/Shop.gd"
 ## 역 남서쪽 경계 밖의 B2416·B2412 지붕. 원래 네 모서리에 맞춰 지지대를 세운다.
+func part_material(tint: String) -> Material:
+	if tint.begins_with("rib_"):
+		var tin := ShaderMaterial.new()
+		tin.shader = preload("res://shaders/RibFascia.gdshader")
+		tin.set_shader_parameter("tint",Color(tint.trim_prefix("rib_")))
+		tin.set_shader_parameter("pitch",.17)
+		tin.set_shader_parameter("under",false)
+		return tin
+	var skin := HareRowSkin.of(tint)
+	return skin if skin else super.part_material(tint)
+
 const POSTS := [Vector3(186.32,2.97,-22.5),Vector3(175.59,2.95,-10.61),Vector3(162.81,2.93,3.02),Vector3(155.28,2.88,10.46),
 	Vector3(143.,2.94,21.),Vector3(130.,2.90,36.)]
 const TREES := [
@@ -115,24 +126,26 @@ func sea_shop() -> void:
 	# B2417의 좁은 삼각형 필지 안에서 차양을 한 번 꺾는다.
 	var cover := center+face*1.03
 	piece(cover+Vector3.UP*3.93,Vector3(8.12,.18,2.56),"716558",frame)
-	piece(cover+Vector3.UP*4.08+face*1.23,Vector3(8.22,.78,.155),"d9c5af",frame)
-	for i in 38:
-		piece(cover+Vector3.UP*4.08+face*1.32+right*(i-18.5)*.214,Vector3(.025,.76,.032),"b29e89",frame)
+	piece(cover+Vector3.UP*4.08+face*1.23,Vector3(8.22,.92,.155),"rib_d9cdd1",frame)
+	for h: float in [3.60,4.56]:
+		piece(cover+Vector3.UP*h+face*1.25,Vector3(8.26,.06,.20),"b7aa9f",frame)
 	var end := center+right*3.99
-	span(end+face*2.25+Vector3.UP*4.08,end-face*.81+Vector3.UP*4.08,.14,.78,"d9c5af")
+	span(end+face*2.25+Vector3.UP*4.08,end-face*.81+Vector3.UP*4.08,.14,.92,"rib_d9cdd1")
 	for x: float in [-3.88,3.76]:
 		piece(center+right*x+face*2.19+Vector3.UP*1.94,Vector3(.092,4.01,.092),"d1c7b9",frame)
-	piece(center+Vector3.UP*4.98-face*.83,Vector3(7.79,2.41,1.81),"926b4c",frame)
-	var attic := center+right*1.39-face*1.44+Vector3.UP*7.57
-	piece(attic,Vector3(3.93,3.06,2.19),"979fa2",frame)
-	piece(attic+Vector3.UP*1.56,Vector3(4.04,.11,2.26),"62605a",frame)
-	for j in 3:
-		piece(attic+right*(-1.49+j*.76)+face*1.12+Vector3.UP*.56,Vector3(.69,1.12,.075),"42484b",frame)
+	piece(center+Vector3.UP*4.98-face*.83,Vector3(7.79,2.41,1.81),"siding_cdd2d1",frame)
+	# N384. 옅은 비늘판을 붙인 3층 덩이와 왼쪽 위의 창 하나
+	var attic := center-face*1.30+Vector3.UP*8.35
+	piece(attic,Vector3(7.70,4.60,2.19),"siding_cdd2d1",frame)
+	piece(attic+Vector3.UP*2.34,Vector3(7.84,.12,2.30),"8b8f8e",frame)
+	piece(attic-right*2.55+face*1.10+Vector3.UP*.75,Vector3(1.75,1.08,.09),"8f9291",frame)
+	for j in 2:
+		piece(attic+right*(-2.97+j*.84)+face*(1.13+.02*j)+Vector3.UP*.75,Vector3(.80,.98,.05),"3c4449",frame)
 	piece(center+Vector3.UP*3.21+face*.38,Vector3(7.79,.91,.32),"473323",frame)
 	letter("浜 凪　鮮 魚 店",center+Vector3.UP*3.19+face*.57,.42,PAPER,turn,83.)
 	for i in 21:
 		var p := center+right*((i-10)*.352)+face*1.15+Vector3.UP*2.86
-		var tint := "c09553" if i%2 else "934624"
+		var tint := "cfa94a" if i%2 else "a8452c"
 		piece(p+Vector3.UP*.088,Vector3(.352,.078,1.21),tint,frame*Basis(Vector3.RIGHT,.19))
 		piece(p+face*.591-Vector3.UP*.092,Vector3(.352,.19,.055),tint,frame)
 		if i%2==0:
@@ -233,6 +246,8 @@ static func edge_height(at: Vector2) -> float:
 		return 2.92+.035*clampf(absf(at.x-157.)/16.,0.,1.)
 	return -INF
 
+# 생선가게 차양 기둥 둘(sea_shop)
+const SEA_POSTS := [Vector3(166.813,2.94,-0.833),Vector3(161.637,2.94,4.787)]
 const KERB_A := Vector2(162.89,2.31)
 const KERB_B := Vector2(175.45,-11.02)
 
@@ -244,14 +259,9 @@ func shop_kerb() -> void:
 	# 역 앞 두 골목 사이. 끝의 전봇대는 기존 해안선 전선에 연결한다.
 	var a := Vector3(KERB_A.x,2.94,KERB_A.y)
 	var b := Vector3(KERB_B.x,2.96,KERB_B.y)
-	var steel := "393635"
-	for k in 19:
-		span(a.lerp(b,k/19.),a.lerp(b,(k+.988)/19.),.28,.237,"b8aea0")
-	for j in 10:
-		var p := a.lerp(b,j/9.)
-		piece(p+Vector3.UP*.489,Vector3(.061,.87,.061),steel)
-	for h: float in [.35,.63,.91]:
-		span(a+Vector3.UP*h,b+Vector3.UP*h,.042,.042,steel)
+	# 난간과 판석, 물받이는 StationWalks.corner_side() 가 놓는다.
+	for k in 30:
+		span(a.lerp(b,k/30.),a.lerp(b,(k+.982)/30.),.22,.237,["8f8b84","99958d","87847e"][(k*7)%3])
 	var hub: Vector3 = POSTS[2]+Vector3.UP*6.42
 	piece(hub+Vector3(.24,0,0),Vector3(.29,.55,.35),"7c7c73")
 	for j in 3:
