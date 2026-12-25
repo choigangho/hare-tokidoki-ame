@@ -40,11 +40,11 @@ class Prop:
 
     # ---------------------------------------------------------------- 재질
     def mat(s, name, color="#888888", rough=0.8, metal=0.0, tex=None, alpha=1.0, mask=False,
-            emit=None, emit_tex=False, double=False, dents=None):
-        """tex: PIL 그림(RGBA 면 mask/alpha 에 씀). dents: 요철(노멀) 그림. emit: 발광 색(hex). alpha<1 → 반투명(BLEND)."""
+            emit=None, emit_tex=False, double=False):
+        """tex: PIL 그림(RGBA 면 mask/alpha 에 씀). emit: 발광 색(hex). alpha<1 → 반투명(BLEND)."""
         s.mats[name] = dict(color=hexc(color) if isinstance(color, str) else color, rough=rough, metal=metal,
                             tex=tex, alpha=alpha, mask=mask, emit=hexc(emit) if emit else None,
-                            emit_tex=emit_tex, double=double, dents=dents)
+                            emit_tex=emit_tex, double=double)
         return name
 
     @contextmanager
@@ -181,16 +181,6 @@ class Prop:
         P = np.concatenate([a[0] for a in s.arrays().values()])
         return P.min(0), P.max(0)
 
-    @staticmethod
-    def tangents(P, N, UV, F):
-        """요철 그림이 있는 재질에만 붙이는 접선. 그림의 가로 방향이다."""
-        a, b = P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]; u, v = UV[F[:, 1]] - UV[F[:, 0]], UV[F[:, 2]] - UV[F[:, 0]]
-        det = u[:, 0] * v[:, 1] - v[:, 0] * u[:, 1]; k = np.where(np.abs(det) < 1e-12, 0, 1 / np.where(np.abs(det) < 1e-12, 1, det))[:, None]
-        t, w = (a * v[:, 1:2] - b * u[:, 1:2]) * k, (b * u[:, 0:1] - a * v[:, 0:1]) * k; T, B = np.zeros_like(P), np.zeros_like(P)
-        for i in range(3): np.add.at(T, F[:, i], t); np.add.at(B, F[:, i], w)
-        T -= N * (T * N).sum(1, keepdims=True); n = np.linalg.norm(T, axis=1, keepdims=True); T = np.where(n < 1e-9, np.array([1., 0, 0]), T / np.maximum(n, 1e-9))
-        return T, np.where((np.cross(N, T) * B).sum(1) > 0, -1., 1.)   # 그림의 세로(v)는 아래로 간다
-
     def write_glb(s, path):
         bufs, views, accs, prims, mats, imgs, texs = [], [], [], [], [], [], []
         off = 0
@@ -217,7 +207,6 @@ class Prop:
                      dict(bufferView=vi, componentType=5125, count=len(idx), type="SCALAR")]
             M = s.mats.get(mname) or dict(color=(0.6, 0.6, 0.6), rough=0.8, metal=0.0, tex=None, alpha=1.0, mask=False,
                                          emit=None, emit_tex=False, double=False)
-            attr = dict(POSITION=len(accs) - 4, NORMAL=len(accs) - 3, TEXCOORD_0=len(accs) - 2); index = len(accs) - 1
             pbr = dict(baseColorFactor=[*M["color"], M["alpha"]], metallicFactor=M["metal"], roughnessFactor=M["rough"])
             md = dict(name=mname, pbrMetallicRoughness=pbr)
             if M["tex"] is not None:
@@ -228,18 +217,13 @@ class Prop:
                     texs.append(dict(source=len(imgs) - 1, sampler=0)); tex_ix[key] = len(texs) - 1
                 pbr["baseColorTexture"] = dict(index=tex_ix[key])
                 if M["emit_tex"]: md["emissiveTexture"] = dict(index=tex_ix[key])
-            if M.get("dents") is not None:
-                b = io.BytesIO(); M["dents"].save(b, "PNG"); imgs.append(dict(bufferView=add(b.getvalue()), mimeType="image/png", name=mname + "_dents"))
-                texs.append(dict(source=len(imgs) - 1, sampler=0)); md["normalTexture"] = dict(index=len(texs) - 1)
-                T, sign = s.tangents(P, N, UV, F); GT = np.stack([T[:, 0], T[:, 2], -T[:, 1], sign], 1).astype(np.float32)
-                accs.append(dict(bufferView=add(GT.tobytes(), 34962), componentType=5126, count=len(GT), type="VEC4")); attr["TANGENT"] = len(accs) - 1
             if M["emit"]: md["emissiveFactor"] = list(M["emit"])
             if M["alpha"] < 1.0: md["alphaMode"] = "BLEND"
             elif M["mask"]: md["alphaMode"] = "MASK"; md["alphaCutoff"] = 0.5
             if M["double"] is not None and (M["double"] or M["alpha"] < 1.0 or M["mask"]): md["doubleSided"] = True   # double=None 이면 언제나 한 면만
             mats.append(md)
-            prims.append(dict(attributes=attr,
-                              indices=index, material=len(mats) - 1))
+            prims.append(dict(attributes=dict(POSITION=len(accs) - 4, NORMAL=len(accs) - 3, TEXCOORD_0=len(accs) - 2),
+                              indices=len(accs) - 1, material=len(mats) - 1))
         gj = dict(asset=dict(version="2.0", generator="hare-tokidoki-ame tools/mesh/make_props.py"), scene=0,
                   scenes=[dict(nodes=[0])], nodes=[dict(name=s.name, mesh=0)],
                   meshes=[dict(name=s.name, primitives=prims)], materials=mats, accessors=accs, bufferViews=views,

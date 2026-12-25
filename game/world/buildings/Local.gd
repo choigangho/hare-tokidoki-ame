@@ -19,6 +19,43 @@ var nose := 1.
 
 static var shells: Array[ArrayMesh] = []
 
+const SKIN := preload("res://shaders/Carriage.gdshader")
+const GLASS := preload("res://shaders/CarriageGlass.gdshader")
+const GRIT := "res://assets/textures/gen/finish_detail.png"
+## 재질 이름마다 겉면의 종류(Carriage.gdshader 의 kind)
+const KINDS := {"side_skin":0,"tail_wall":0,"face_skin":1,"mask":1,"skirt":1,"hood":1,"frame":1,"step":1,"band":2,"band_skin":2,"fin_pink":2,"yellow":2,
+	"rubber":3,"bellows":3,"gear":4,"gear_skin":4,"under":4,"iron":4,"oil":4,"steel":5,"chrome":5,"sash":5,"tread":5,"roof":6,"ac":7,"ac_grey":7,"holes":7,"china":7}
+static var coats := {}
+
+## 색만 있던 재질을 전철 전용 겉면으로 바꾼다. 객실 안과 등, 글자판은 그대로 둔다.
+static func dress(shape: Mesh) -> Mesh:
+	for i in shape.get_surface_count():
+		var old := shape.surface_get_material(i) as BaseMaterial3D
+		if not old:
+			continue
+		var named := old.resource_name
+		var glass := named=="pane" or named=="cab_pane"
+		if not glass and not KINDS.has(named):
+			continue
+		var key := [named,old.albedo_color,old.albedo_texture]
+		if not coats.has(key):
+			var coat := ShaderMaterial.new()
+			coat.resource_name = named
+			coat.shader = GLASS if glass else SKIN
+			coat.set_shader_parameter("grit",HarePictures.file(ProjectSettings.globalize_path(GRIT)))
+			if glass:
+				coat.set_shader_parameter("body",.80 if named=="cab_pane" else .42)
+				coat.set_shader_parameter("filmed",old.albedo_texture!=null)
+				coat.set_shader_parameter("film",old.albedo_texture)
+			else:
+				coat.set_shader_parameter("kind",KINDS[named])
+				coat.set_shader_parameter("tint",old.albedo_color)
+				coat.set_shader_parameter("skinned",old.albedo_texture!=null)
+				coat.set_shader_parameter("skin",old.albedo_texture)
+			coats[key] = coat
+		shape.surface_set_material(i,coats[key])
+	return shape
+
 ## 유리는 그림자를 드리우지 않게 몸통에서 떼어 낸다.
 static func parted() -> Array[ArrayMesh]:
 	if shells.is_empty():
@@ -29,6 +66,8 @@ static func parted() -> Array[ArrayMesh]:
 			var to := shells[1 if mat.transparency!=BaseMaterial3D.TRANSPARENCY_DISABLED else 0]
 			to.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,whole.surface_get_arrays(i))
 			to.surface_set_material(to.get_surface_count()-1,mat)
+		for shell in shells:
+			dress(shell)
 	return shells
 
 func part(shape: Mesh,parent: Node3D,at := Vector3.ZERO) -> MeshInstance3D:
@@ -50,21 +89,21 @@ func build(front: bool) -> void:
 	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for node: MeshInstance3D in [solid,glass]:
 		node.visibility_range_end = REACH
-	var far := part(HareStreetProps.mesh("train_car_far"),shell)
+	var far := part(dress(HareStreetProps.mesh("train_car_far")),shell)
 	far.visibility_range_begin = REACH
 	var lamp := part(HareStreetProps.mesh("train_head" if front else "train_tail"),shell)
 	lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for end: float in [-1.,1.]:
-		var bogie := part(HareStreetProps.mesh("train_bogie"),self,Vector3(end*BOGIE,0,0))
+		var bogie := part(dress(HareStreetProps.mesh("train_bogie")),self,Vector3(end*BOGIE,0,0))
 		bogies.append(bogie)
 		for off: float in [-AXLE,AXLE]:
-			wheels.append(part(HareStreetProps.mesh("train_wheels"),bogie,Vector3(off,WHEEL,0)))
+			wheels.append(part(dress(HareStreetProps.mesh("train_wheels")),bogie,Vector3(off,WHEEL,0)))
 	if not front:
 		return
-	part(HareStreetProps.mesh("train_panto"),shell,PIVOT)
+	part(dress(HareStreetProps.mesh("train_panto")),shell,PIVOT)
 	for i in 2:
-		arms.append(part(HareStreetProps.mesh("train_arm"),shell,PIVOT))
-	shoe = part(HareStreetProps.mesh("train_shoe"),shell,PIVOT)
+		arms.append(part(dress(HareStreetProps.mesh("train_arm")),shell,PIVOT))
+	shoe = part(dress(HareStreetProps.mesh("train_shoe")),shell,PIVOT)
 	reach(4.9)
 
 ## 집전 장치의 머리를 레일에서 잰 전선 높이까지 올린다. 두 팔은 길이가 같아 머리가 관절 바로 위로 오르내린다.
