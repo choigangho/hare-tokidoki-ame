@@ -114,7 +114,7 @@ func sea_posts() -> void:
 const ARCADE := Vector3(155.63,2.90,11.10)
 const ALONG := Vector3(-.695,0,.719)
 const COVER := 38.
-const PINK := "rib_d9cdd1"
+const PINK := "rib_d3cbd4"
 const PALE_IRON := "d3c8c0"
 
 func bank_walk() -> void:
@@ -133,7 +133,7 @@ func bank_walk() -> void:
 			for h: float in [.48,.86]:
 				piece(line.call(x+1.45,h,.52),Vector3(2.9,.05,.05),"4c3d33",frame)
 	# 처마 천장과 가로보, 형광등
-	piece(line.call(COVER*.5,3.16,-1.28),Vector3(COVER,.10,2.62),"cfc6bf",frame)
+	piece(line.call(COVER*.5,3.16,-1.28),Vector3(COVER,.10,2.62),"rib_93868c",frame)
 	for k in 10:
 		var x := .12+4.1*k
 		piece(line.call(x,3.05,-1.28),Vector3(.09,.14,2.60),PALE_IRON,frame)
@@ -150,7 +150,7 @@ func bank_walk() -> void:
 	piece(mid+up*3.33,Vector3(3.36,.80,.14),PINK,wrap)
 	for h: float in [2.92,3.75]:
 		piece(mid+up*h,Vector3(3.42,.07,.19),"b7aa9f",wrap)
-	piece(mid+up*3.17-wrap.z*(-1. if wrap.z.z>0. else 1.)*1.14,Vector3(3.34,.10,2.26),"cfc6bf",wrap)
+	piece(mid+up*3.17-wrap.z*(-1. if wrap.z.z>0. else 1.)*1.14,Vector3(3.34,.10,2.26),"rib_93868c",wrap)
 	piece(mid-up*.03-wrap.z*(-1. if wrap.z.z>0. else 1.)*1.0,Vector3(3.6,.18,2.7),BASE,wrap)
 	# 차도로 팔을 뻗은 초록 가로등
 	var foot: Vector3 = line.call(1.7,0.,.95)

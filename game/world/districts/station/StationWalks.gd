@@ -2,7 +2,7 @@ extends "res://world/buildings/Shop.gd"
 ## N339·N331·N320. 역 앞 큰길 양쪽 보도. 가게 쪽은 회색 판석과 노란 점자 띠, 연석 난간이고 선로 쪽은 옅은 판석과 낮은 담이다.
 ## 가게 쪽 자리는 아파트(TrackGarden)의 좌표로 잡는다: x 는 북동쪽, -z 는 차도 쪽.
 const IRON := "25282b"
-const GREY := "8f8a86"
+const GREY := "7b7f84"
 const POSTS := [-7.6,-3.4,2.95,6.9,10.9,14.9,23.7,27.2]
 # 선로 쪽 연석. 횡단보도 끝에서 정류장 앞까지(월드 x, z)
 const RAIL_EDGE := [Vector2(185.1,-40.75),Vector2(184.35,-39.75),Vector2(183.62,-36.5),Vector2(182.75,-33.2),Vector2(181.7,-30.9)]
@@ -686,7 +686,7 @@ func corner_side() -> void:
 	if back.dot(Vector2(BASE_FRONT.x,BASE_FRONT.y)-a)<0.:
 		back = -back
 	var long := a.distance_to(b)
-	for part: Array in [[.10,3.30,8,0.,slab_skin(GREY,Vector2(.6,.6))],[1.12,1.42,1,.006,slab_skin("d0a02c",Vector2(.3,.3),2)]]:
+	for part: Array in [[.10,3.30,8,0.,slab_skin(GREY,Vector2(.6,.6))],[1.12,1.42,1,.006,slab_skin("b8923a",Vector2(.3,.3),2)]]:
 		var rows := []
 		var uvs := []
 		# 범포점 앞에서 북쪽 보도의 판석 밑으로 들어가 두 보도 사이의 빈 곳을 메운다.
@@ -722,10 +722,27 @@ func corner_side() -> void:
 	for k in 9:
 		gutter(from.lerp(to,k/9.),from.lerp(to,(k+.99)/9.),k in [2,6])
 	round_corner(a,way,back)
+	bank_floor()
 	pole_boards(way,back)
 	for s: float in [1.6,12.3,14.9,17.9]:
 		var at := a+way*s+back*.13
 		flower_box(to_local(Vector3(at.x,3.74,at.y)),way,s)
+
+## 은행 앞 처마 밑. StationEdge.bank_walk() 의 콘크리트 받침 위에 같은 잿빛 판석을 편다.
+func bank_floor() -> void:
+	var rows := []
+	var uvs := []
+	var face := StationEdge.ALONG.cross(Vector3.UP)
+	for i in 41:
+		var x := -1.78+(StationEdge.COVER+1.76)*i/40.
+		var row := []
+		var paint := []
+		for d: float in [0.,1.,2.,3.29]:
+			row.append(to_local(StationEdge.ARCADE+StationEdge.ALONG*x+face*(.63-d)+Vector3.UP*.085))
+			paint.append(Vector2(x,d))
+		rows.append(row)
+		uvs.append(paint)
+	sheet(rows,uvs,slab_skin(GREY,Vector2(.6,.6)))
 
 ## 은행 골목 어귀에서 둥글게 돌아드는 보도와 넓은 콘크리트 턱(N384 H180). 처마 기둥이 이 위에 선다.
 ## 한 줄은 연석선에서 잰 [길 따라, 안쪽으로, 높이]의 바깥 점과 가게 쪽 점이다.

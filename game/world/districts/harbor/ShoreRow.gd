@@ -13,6 +13,10 @@ const CREAM := "d2c19c"
 const GLASS := "363c42"
 const CURTAIN := "a9aaa3"
 const RAIL := "6d6f6c"
+# N388·N379. 처마 밑은 옅은 자줏빛 골판이고 도리와 보도 같은 칠이다.
+const SOFFIT := "93868c"
+const PURLIN := "968a8c"
+const TRUSS := "6f6665"
 const COLUMNS := [-7.1,-2.55,2.57,7.71,12.94,18.94]
 var pipes := {}
 var cement: Texture2D
@@ -22,7 +26,7 @@ const GRAINS := {"cement":["8d877a","6f695d","a39c8b","b7aa9f"],
 	"wood":["3a322c","24201d","6d5c4c","2c2521","4f3a2e","4a3f38","6a3329","5b2c24","453a33"],
 	"stone":["999183"],
 	"glazed":["3a424c"],
-	"painted":["b4b8b7","b3a49b","4c211d","4b463d","2e2f30","46685f","b9bab5","8f9291"]}
+	"painted":["b4b8b7",PURLIN,TRUSS,"b3a49b","4c211d","4b463d","2e2f30","46685f","b9bab5","8f9291"]}
 
 static func blocked(at: Vector2) -> bool:
 	var d := Vector3(at.x,0,at.y)-BASE
@@ -51,7 +55,7 @@ func part_material(tint: String) -> Material:
 	if tint.begins_with("rib_") or tint=="soffit":
 		var tin := ShaderMaterial.new()
 		tin.shader = preload("res://shaders/RibFascia.gdshader")
-		tin.set_shader_parameter("tint",Color("41352f" if tint=="soffit" else tint.trim_prefix("rib_")))
+		tin.set_shader_parameter("tint",Color(SOFFIT if tint=="soffit" else tint.trim_prefix("rib_")))
 		tin.set_shader_parameter("pitch",.11 if tint=="soffit" else .17)
 		tin.set_shader_parameter("under",tint=="soffit")
 		return tin
@@ -340,7 +344,7 @@ func frame(at: Vector3,extent: Vector2,tint: String) -> void:
 func arcade() -> void:
 	# 보행선과 골목 입구를 피해서 바깥쪽에만 기둥을 둔다.
 	piece(Vector3(6.1,3.64,1.19),Vector3(26.7,.18,3.04),"soffit")
-	piece(Vector3(6.1,4.06,2.66),Vector3(26.7,1.05,.14),"rib_d9cdd1")
+	piece(Vector3(6.1,4.06,2.66),Vector3(26.7,1.05,.14),"rib_d3cbd4")
 	for h: float in [3.53,4.59]:
 		piece(Vector3(6.1,h,2.68),Vector3(26.76,.065,.2),"b7aa9f")
 	for col: float in COLUMNS:
@@ -348,7 +352,7 @@ func arcade() -> void:
 		tube(pipes,Vector3(col,.081,2.52),.114,.46,"928578")
 	for i in 9:
 		var x := -7.11+3.29*i
-		piece(Vector3(x,3.48,1.29),Vector3(.114,.15,2.64),BEAM)
+		piece(Vector3(x,3.48,1.29),Vector3(.075,.13,2.64),PURLIN)
 		if i%3==0:
 			piece(Vector3(x+1.5,3.51,1.49),Vector3(1.31,.07,.21),"cfc8b8")
 	# 점포별로 높이가 달라지는 벽과 옥탑. 기존 셔터 앞은 얕은 진열창으로 쓴다.
@@ -374,9 +378,12 @@ func arcade() -> void:
 			piece(at+Vector3.BACK*.08,Vector3(w*.33,.8,.065),"4a4742")
 			piece(at+Vector3.BACK*.126,Vector3(.038,.82,.038),"c6bdaa")
 	# 윗단은 아랫단과 앞면이 거의 나란하고, 얇은 지붕이 서쪽으로 조금 오른다.
-	piece(Vector3(16.11,7.48,-1.50),Vector3(5.27,1.60,3.36),"dadfe3")
+	# 윗단은 푸른 잿빛 골판이고 가장자리를 짙은 테로 둘렀다(N379 H135).
+	piece(Vector3(16.11,7.48,-1.50),Vector3(5.27,1.60,3.36),"rib_8b949b")
+	for x: float in [13.50,18.72]:
+		piece(Vector3(x,7.48,.19),Vector3(.09,1.60,.05),"2e2f30")
 	piece(Vector3(16.11,8.37,-1.45),Vector3(5.75,.08,3.98),"2e2f30",Basis(Vector3.BACK,.035))
-	for y: float in [5.75,6.24,7.25,7.80]:
+	for y: float in [5.75,6.24]:
 		piece(Vector3(16.11,y,.281 if y<6.7 else .186),Vector3(5.2,.010,.010),"a39c8b")
 	sail_front()
 	maroon_front()
@@ -465,12 +472,19 @@ func plaque(at: Vector3) -> void:
 ## 처마 밑면의 어두운 골판 아래로 지나는 도리와 벽 쪽의 성근 철골. 매단 간판은 옆에서 읽힌다.
 func rafters() -> void:
 	for z: float in [.62,1.72]:
-		piece(Vector3(6.1,3.49,z),Vector3(26.6,.09,.06),"4a3f38")
-	piece(Vector3(6.1,3.27,.62),Vector3(26.6,.035,.035),"5a5049")
+		piece(Vector3(6.1,3.49,z),Vector3(26.6,.09,.06),PURLIN)
+	piece(Vector3(6.1,3.27,.62),Vector3(26.6,.035,.035),PURLIN)
+	# 차도 쪽 앞판 뒤로 숨은 철골보. 처마 밑에 서면 삼각 살이 줄지어 보인다(N388 H45·H225).
+	for y: float in [3.29,3.50]:
+		piece(Vector3(6.1,y,2.50),Vector3(26.6,.045,.05),TRUSS)
+	for i in 60:
+		var x := -7.1+.44*i
+		span(Vector3(x,3.30,2.50),Vector3(x+.22,3.49,2.50),.022,.022,TRUSS)
+		span(Vector3(x+.22,3.49,2.50),Vector3(x+.44,3.30,2.50),.022,.022,TRUSS)
 	for i in 88:
 		var x := -7.1+.30*i
-		span(Vector3(x,3.28,.62),Vector3(x+.15,3.46,.62),.014,.014,"5a5049")
-		span(Vector3(x+.15,3.46,.62),Vector3(x+.30,3.28,.62),.014,.014,"5a5049")
+		span(Vector3(x,3.28,.62),Vector3(x+.15,3.46,.62),.014,.014,PURLIN)
+		span(Vector3(x+.15,3.46,.62),Vector3(x+.30,3.28,.62),.014,.014,PURLIN)
 	for item: Array in [[-1.9,"汐月堂","6e2f28"],[4.75,"帆布","33302b"],[8.95,"波音","54463a"]]:
 		var x: float = item[0]
 		piece(Vector3(x,3.10,1.52),Vector3(.16,.44,.72),"d9d5c8")
@@ -611,6 +625,10 @@ func tired_front() -> void:
 		piece(Vector3(18.02+side*.09,1.10,F+.13),Vector3(.03,.30,.04),"b9bab5")
 	piece(Vector3(17.68,1.66,F+.114),Vector3(.30,.40,.004),"e8e3d4")
 	piece(Vector3(18.02,.03,F+.20),Vector3(2.0,.10,.34),"8e8a80")
+	# 셔터와 걸상 사이에 포개 둔 파란 상자(N379 H135)
+	for k in 2:
+		piece(Vector3(13.02+.03*k,.14+.25*k,F+.62),Vector3(.60,.23,.40),"3f78a0",Basis(Vector3.UP,.08*k))
+		piece(Vector3(13.02+.03*k,.24+.25*k,F+.62),Vector3(.64,.035,.44),"4b86ad",Basis(Vector3.UP,.08*k))
 	# 창 밑의 낮은 나무 걸상
 	for i in 13:
 		piece(Vector3(13.35+.155*i,.24,F+.40),Vector3(.145,.36,.03),"5b4030")
