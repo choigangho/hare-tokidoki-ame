@@ -7,6 +7,8 @@ const BLACK_IRON := "15191b"
 ## 계단을 오르내리는 사람이 짚는 곳은 칠이 벗겨져 조금 밝다.
 const HAND_IRON := "2a2f31"
 var road_wave: FastNoiseLite
+## 바위 겉에 번진 이끼 얼룩 [가운데, 반지름, 색]. crag 가 점 색에 섞는다.
+var blots := []
 const LAWN := ["5f8238","769844","8fa552","a5a860","688240"]
 static var road_code: Shader
 
@@ -886,6 +888,9 @@ func crag(title: String,across: int,up: int,at: Callable,push: Callable,seed_ind
 			var film := clampf(.35+.8*wave.get_noise_3dv(p*Vector3(1.3,.35,1.3)+Vector3.ONE*9.)+.25*(1.-ledge),0.,1.)
 			var hue := tone.lerp(tone*.55,film).lerp(tone*.35,.8*(1.-split))
 			hue = hue.lerp(Color(.27,.30,.18),.45*smoothstep(.15,.5,wave.get_noise_3dv(p*1.1+Vector3.ONE*70.)))
+			for blot: Array in blots:
+				var reach := p.distance_to(blot[0])/float(blot[1])+.55*wave.get_noise_3dv(p*4.+Vector3.ONE*30.)
+				hue = hue.lerp(blot[2],.85*(1.-smoothstep(.45,1.,reach)))
 			tool.set_color(hue)
 			tool.set_uv(Vector2(p.x,p.y))
 			tool.add_vertex(p)
