@@ -68,6 +68,10 @@ func _ready() -> void:
 	var fast := cells>=0 and "--f6-fast" in args_f6
 	measure_f6 = cells>=0
 	mark_f6("start")
+	var early: HareFinish = null
+	if cells<0 and DisplayServer.get_name()!="headless" and "--old-look" not in args_f6 and FileAccess.file_exists("res://generated/trees.json"):
+		early = HareFinish.new()
+		early.prepare()
 	build_alley(true,fast)
 	mark_f6("alley")
 	var village := Districts.new()
@@ -1185,8 +1189,10 @@ func _ready() -> void:
 		occluders.name = "Occluders"
 		add_child(occluders)
 		occluders.build(self)
-		if "--old-look" not in OS.get_cmdline_user_args():
-			toggle_look()
+		if early:
+			toggle_look(early)
+		if HareSteady.wanted():
+			add_child(HareSteady.new())
 	if full:
 		HareVault.close()
 	preview = "--shot" in OS.get_cmdline_user_args()
@@ -1866,14 +1872,28 @@ var sunbeams: HareSunbeams
 # 만드는 사람의 조작 화면(F1)
 var dev_panel: HareDevPanel
 var sow: HareSow
-func toggle_look() -> void:
+# 먼 모형을 내려놓고 다가가면 불러오는 것(--stream)
+var stream: HareStream
+func toggle_look(ready_finish: HareFinish = null) -> void:
+	if stream:
+		# 재질을 갈아입히려면 모든 모형이 올라와 있어야 한다.
+		stream.leave()
+		stream = null
 	if fresh_look:
 		fresh_look.leave()
 		fresh_look = null
 	else:
 		fresh_look = HareLook.new()
+		if ready_finish:
+			fresh_look.finish = ready_finish
 		add_child(fresh_look)
 		fresh_look.build(self)
+		if HareStream.wanted():
+			stream = HareStream.new()
+			add_child(stream)
+			fresh_look.mapped.connect(stream.open,CONNECT_ONE_SHOT)
+			# 매어 둔 배(Afloat.gd)처럼 이번 프레임 끝에 모형을 읽는 것이 먼저 끝나야 한다.
+			stream.fold.call_deferred(self,camera)
 	if not weather.is_inside_tree():
 		set_air(air_index)
 		return
