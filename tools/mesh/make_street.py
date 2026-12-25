@@ -409,6 +409,7 @@ import street_ac  # noqa: E402,F401  실외기
 import street_bike  # noqa: E402,F401  자전거. 이것을 몸통으로 쓰는 파일보다 먼저
 import street_heater  # noqa: E402,F401  온수기와 세탁기
 import street_meter  # noqa: E402,F401  계량기와 환기구
+import street_utility  # noqa: E402,F401  흰 가스 계량기, 소화기 통, 가스 조정기
 import street_scooter  # noqa: E402,F401  스쿠터
 import street_plants  # noqa: E402,F401  화분
 import street_harbor  # noqa: E402,F401  항구

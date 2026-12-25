@@ -254,12 +254,9 @@ func lane_pipes() -> void:
 	pipe_at([Vector3(3.40,19.98,LINE+.07),Vector3(3.70,20.02,LINE+.07),Vector3(4.30,20.12,LINE+.07),Vector3(4.34,20.16,LINE+.07),Vector3(4.34,20.48,LINE+.07)],.024,PIPE_CREAM)
 	pipe_at([Vector3(4.62,20.56,LINE+.06),Vector3(4.62,19.42,LINE+.06)],.026,"a4a69f")
 	# 흰 가스 계량기와 매단 쪽지
-	pipe_at([Vector3(3.56,21.0,LINE+.06),Vector3(3.56,20.50,LINE+.07)],.013,"70756f")
-	pipe_at([Vector3(3.70,20.86,LINE+.06),Vector3(3.70,20.50,LINE+.07)],.013,"70756f")
-	rounded(3.63,20.36,LINE+.11,.22,.25,.14,.045,"dcdcd6",.35)
-	rounded(3.63,20.41,LINE+.183,.13,.07,.012,.004,"eceae4",.3)
-	b(3.63,20.41,LINE+.191,.09,.030,.004,"262a29")
-	piece(wall*Vector3(3.55,20.30,LINE+.195),Vector3(.10,.15,.002),"efece2",wall.basis*Basis(Vector3.BACK,.25))
+	pipe_at([Vector3(3.58,21.0,LINE+.06),Vector3(3.58,20.49,LINE+.07)],.013,"70756f")
+	pipe_at([Vector3(3.68,20.86,LINE+.06),Vector3(3.68,20.49,LINE+.07)],.013,"70756f")
+	gear.put("gas_white",wall*Transform3D(Basis.IDENTITY,Vector3(3.63,20.235,LINE)))
 	# 골목 안쪽의 계량함과 빗자루
 	rounded(6.72,20.42,LINE+.10,.30,.40,.17,.012,"b7b3a4",.45)
 	b(6.72,20.46,LINE+.187,.14,.12,.004,"3b403e")
