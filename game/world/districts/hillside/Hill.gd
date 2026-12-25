@@ -184,7 +184,6 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			rails.append(rim)
 			limits.append(area.grow(.35))
 			tile_terraces(record.rails)
-			tile_porch.corner(tile_beds)
 		if record.lane=="bay_stairs":
 			bay_garden(record.rails[1])
 			bay_cut(record.rails[1])
@@ -401,6 +400,12 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 				continue
 			if record.lane=="LN011" and points==record.rails[0]:
 				harbor_door.connect_rail(self,points)
+				continue
+			if record.lane=="LN136":
+				# 아래 굽이는 난간 대신 석축이 막는다(BayLane.stair_corner).
+				wall_boundary(edge_of(points.slice(0,20) if points==record.rails[0] else points))
+				if points==record.rails[0]:
+					fence(points.slice(19))
 				continue
 			if record.lane=="LN143":
 				fence(points,false,false,false,false,true,[],true)
