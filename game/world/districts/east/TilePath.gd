@@ -205,7 +205,8 @@ func west_wall(village: Node3D) -> void:
 			for j in points:
 				var q := a.lerp(c,float(j)/points)
 				feet.append(Vector3(q.x,low,-q.y))
-	Stones.wall(self,village,bases,tops,1.,.32,Stones.OLD,"TileStoneWest",160,1.,1.)
+	# N160·N154. 갈색으로 묵은 둥근 막돌이고 밝은 화강암은 섞이지 않는다.
+	Stones.wall(self,village,bases,tops,1.,.36,["665a4f","5c5148","70635a","574e47","6b5d50","62574e","4f4842","756a5f"],"TileStoneWest",160,1.,1.,{"plain":true})
 	Stones.blocks_done(caps,self,village,"TileCrest")
 	# 갓돌 틈의 풀과 벽 위의 나무
 	Stones.weeds(self,crest,crest,1.,46,1791)
@@ -376,6 +377,37 @@ func south_end() -> void:
 	# 담 뒤에서 넘어온 단풍나무 가지
 	maple()
 
+# 납작한 막돌을 하나씩 놓고 틈을 시멘트로 넓게 메운 면
+func flat_stones(low: Array,high: Array,size: float,title: String,seed_index: int) -> void:
+	var line := low.map(func(p: Vector3) -> Vector2: return Vector2(p.x,-p.z))
+	var face: RefCounted = preload("res://world/districts/east/CarvedWall.gd").new(line,low.map(func(p: Vector3) -> float: return p.y),high.map(func(p: Vector3) -> float: return p.y),-1.,.03,seed_index,.18)
+	# 갈색과 풀빛 도는 잿빛 돌이 섞이고, 돌과 같은 높이로 메운 넓은 시멘트가 밝다(N160).
+	face.tones = ["6d6151","5f6157","7a6b58","555a52","82786a","665a4c","6f7064","594f45"]
+	face.mud = Color(.47,.475,.435)
+	face.mortar = 1.
+	face.roundness = .40
+	face.ragged = .010
+	face.drip = .30
+	face.fill(size,[],.017,.012)
+	face.backing()
+	var node := MeshInstance3D.new()
+	node.name = title
+	node.mesh = face.mesh()
+	var scanned := HareScans.ready(["step_granite"])
+	var skin := HareScans.skin("step_granite",1.3) if scanned else StandardMaterial3D.new()
+	if scanned:
+		skin.albedo_color = Color(1./.214,1./.187,1./.159).linear_to_srgb()
+	else:
+		skin.albedo_texture = HarePictures.gen("p_stone_grain","Color")
+		skin.normal_enabled = true
+		skin.normal_texture = HarePictures.gen("p_stone_grain","NormalGL")
+		skin.roughness = .9
+		skin.uv1_scale = Vector3(1./1.6,1./1.6,1.)
+	skin.vertex_color_use_as_albedo = true
+	skin.vertex_color_is_srgb = true
+	node.material_override = skin
+	add_child(node)
+
 # 집 기단과 그 아래 옛 옹벽의 앞면을 돌 하나하나로 덮는다. 막는 선은 그대로다.
 func base_stones() -> void:
 	var house := Transform3D(Basis(HOUSE_S,Vector3.UP,HOUSE_S.cross(Vector3.UP)),HOUSE_NW)
@@ -389,14 +421,14 @@ func base_stones() -> void:
 		var p := wall*Vector3(x,0,.27)
 		low.append(Vector3(p.x,12.95,p.z))
 		high.append(Vector3(p.x,14.40,p.z))
-	Stones.wall(self,surface_from,low,high,1.,.36,DUSK,"HouseBaseStone",2483,.6)
+	flat_stones(low,high,.40,"HouseBaseStone",2483)
 	Stones.weeds(self,low,high,1.,14,2484)
 	low.clear()
 	high.clear()
 	for p: Vector2 in [Vector2(243.35,-136.94),Vector2(244.85,-137.36),Vector2(246.6,-137.84),Vector2(249.45,-138.62),Vector2(251.5,-138.77)]:
 		low.append(Vector3(p.x,11.35,p.y))
 		high.append(Vector3(p.x,13.08,p.y))
-	Stones.wall(self,surface_from,low,high,1.,.40,DUSK,"HouseTerraceStone",2485,.6)
+	flat_stones(low,high,.44,"HouseTerraceStone",2485)
 	Stones.weeds(self,low,high,1.,16,2486)
 
 # 물결 골판 차양 한 장. 두 끝의 높이와 앞뒤 자리를 받는다.
