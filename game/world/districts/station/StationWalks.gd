@@ -501,8 +501,8 @@ func station_side(rows: Array) -> void:
 		var at := lawn_spot(rows,spot[0],spot[1])
 		if not is_finite(at.y):
 			continue
-		var near: Vector3 = rows[int(spot[0])+29][0]
-		var beyond: Vector3 = rows[int(spot[0])+30][0]
+		var near: Vector3 = rows[int(spot[0])-int(rows[0][2])][0]
+		var beyond: Vector3 = rows[int(spot[0])-int(rows[0][2])+1][0]
 		var way := beyond-near
 		way = (global_basis.inverse()*way).normalized()
 		var axes := Basis(Vector3(way.x,0,way.z).normalized(),Vector3.UP,Vector3(-way.z,0,way.x).normalized())
@@ -525,7 +525,7 @@ func station_side(rows: Array) -> void:
 		walker.shop_edges.append(Vector2(w.x+reach_out.x,w.z+reach_out.z))
 
 func lawn_spot(rows: Array,j: int,d: float) -> Vector3:
-	var row: Array = rows[j+29]
+	var row: Array = rows[j-int(rows[0][2])]
 	var p: Vector3 = row[0]+row[1]*d
 	var y := walker.height_at(Vector2(p.x,p.z))
 	return to_local(Vector3(p.x,y,p.z)) if is_finite(y) else Vector3(0,NAN,0)
