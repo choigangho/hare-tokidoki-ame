@@ -194,6 +194,7 @@ def main():
     tiles = {}
     for b in spots:
         tiles.setdefault((b[0]//TILE, b[2]//TILE), []).append(b)
+    whole = list(tiles)
     if given.area:
         w, s, e, n = given.area
         side = BRICK*TILE
@@ -248,7 +249,9 @@ def main():
             part.write_bytes(struct.pack('<I', len(bricks))+(work/'tight.bin').read_bytes())
             part.replace(dest)
             print(f'{dest.name} 조각 {len(bricks)}, 세모 {pick.sum()/1e6:.1f}백만, {dest.stat().st_size/1e6:.2f} MB', flush=True)
-    shelf.lend_light()
+    # 마을이 다 모였을 때만 나눠 쓴다.
+    if all((OUT/f'{x}_{z}.bin').exists() for x, z in whole):
+        shelf.lend_light()
 
 
 if __name__ == '__main__':
