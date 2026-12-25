@@ -13,6 +13,7 @@ const HOTEL_NAME := "HOTEL AMAYADORI"
 var plan: Dictionary
 var yard_poly := PackedVector2Array()
 var crack_wave: FastNoiseLite
+var yard_fill := {}
 
 func build_hotel(village: Node3D,height: Callable) -> void:
 	plan = JSON.parse_string(FileAccess.get_file_as_string("res://world/districts/west/HotelYard.json"))
@@ -63,18 +64,37 @@ func build_hotel(village: Node3D,height: Callable) -> void:
 	close("HotelYard_")
 
 ## 바닥 높이. 차 밑처럼 걷는 지도가 빈 자리는 둘레의 높이를 고르게 섞는다.
+## 앞마당의 높이. 차 밑처럼 걷지 못하게 막아 보행 지도가 빈 자리는 둘레 높이에 맞춘 평면으로 메운다.
 func yard_y(p: Vector2) -> float:
-	for r: float in [0.,.25,.5,.8,1.15,1.5]:
-		var sum := 0.
-		var count := 0
-		for k in (12 if r>0. else 1):
-			var y: float = level_of.call(Vector2(p.x,-p.y)+Vector2.RIGHT.rotated(k*TAU/12.)*r)
-			if is_finite(y):
-				sum += y
-				count += 1
-		if count>0:
-			return sum/count
-	return 102.5
+	var here: float = level_of.call(Vector2(p.x,-p.y))
+	if is_finite(here):
+		return here
+	var key := (p*50.).round()
+	if yard_fill.has(key):
+		return yard_fill[key]
+	# 무게를 둔 최소제곱 평면 y = a + b*동 + c*북
+	var m := Basis(Vector3.ZERO,Vector3.ZERO,Vector3.ZERO)
+	var sum := Vector3.ZERO
+	var count := 0
+	for r: float in [.2,.45,.75,1.1,1.5,2.,2.6,3.3]:
+		for k in 16:
+			var d := Vector2.RIGHT.rotated((k+r)*TAU/16.)*r
+			var y: float = level_of.call(Vector2(p.x+d.x,-p.y-d.y))
+			if not is_finite(y) or y<101.9 or y>103.9:
+				continue
+			var row := Vector3(1.,d.x,d.y)
+			var pull := 1./(.05+r*r)
+			m.x += row*pull
+			m.y += row*(d.x*pull)
+			m.z += row*(d.y*pull)
+			sum += row*(pull*(y-102.5))
+			count += 1
+	# 표본이 적거나 한 줄로 늘어서면 기울기를 누른다.
+	m.y.y += .05
+	m.z.z += .05
+	var found := 102.5+((m.inverse()*sum).x if count>2 else 0.)
+	yard_fill[key] = found
+	return found
 
 # --- 바닥 ----------------------------------------------------------------------
 
@@ -700,6 +720,18 @@ func on_yard(x: float,y: float) -> Vector3:
 func put_at(key: String,x: float,y: float,heading: float,tint := "ffffff") -> void:
 	gear.put(key,Transform3D(Basis(Vector3.UP,PI-deg_to_rad(heading)),on_yard(x,y)),tint)
 
+## 네 바퀴가 바닥에 닿도록 기운 차의 자세
+func park_pose(x: float,y: float,heading: float) -> Transform3D:
+	var h := deg_to_rad(heading)
+	var front := Vector2(sin(h),cos(h))
+	var side := Vector2(front.y,-front.x)
+	var at := Vector2(x,y)
+	var ahead := at_world(front*2.7,yard_y(at+front*1.35)-yard_y(at-front*1.35)).normalized()
+	var over := at_world(side*1.5,yard_y(at+side*.75)-yard_y(at-side*.75)).normalized()
+	var up := over.cross(ahead).normalized()
+	var wheels := (yard_y(at+front*1.35)+yard_y(at-front*1.35)+yard_y(at+side*.75)+yard_y(at-side*.75))/4.
+	return Transform3D(Basis(up.cross(ahead),up,ahead),at_world(at,wheels))
+
 func garden_chair(at_foot: Vector3,heading: float,tint: String) -> void:
 	var pose := Transform3D(Basis(Vector3.UP,PI-deg_to_rad(heading)),at_foot)
 	for s: float in [-1.,1.]:
@@ -767,8 +799,8 @@ func yard_goods() -> void:
 	# 주차장의 차. 바다 쪽 난간을 따라 뒤를 대고 선다.
 	var parked: Dictionary = plan.parked
 	wagon(Vector2(parked.wagon[0],parked.wagon[1]),parked.wagon[2],"8db3a2")
-	put_at("avenue_van_black",parked.van[0],parked.van[1],parked.van[2])
-	put_at("avenue_car_dark",parked.car[0],parked.car[1],parked.car[2])
+	gear.put("avenue_van_black",park_pose(parked.van[0],parked.van[1],parked.van[2]))
+	gear.put("avenue_car_dark",park_pose(parked.car[0],parked.car[1],parked.car[2]))
 	tuk_tuk(on_yard(parked.tuktuk[0],parked.tuktuk[1]),parked.tuktuk[2])
 	# 뒷난간 밑에 줄지어 놓은 헌 타이어
 	for k in 7:
@@ -796,7 +828,7 @@ func piece_tyre(foot: Vector3,r: float,w: float) -> void:
 func wagon(at_foot: Vector2,heading: float,paint: String) -> void:
 	var root := Node3D.new()
 	root.name = "HotelWagon"
-	root.transform = Transform3D(Basis(Vector3.UP,PI-deg_to_rad(heading)),on_yard(at_foot.x,at_foot.y))
+	root.transform = park_pose(at_foot.x,at_foot.y,heading)
 	add_child(root)
 	# [앞뒤, 윗면 높이, 허리 폭의 절반]
 	var body := [[2.72,.70,.80],[2.68,.80,.89],[2.45,.86,.945],[1.6,.90,.97],[.85,.935,.975],[-.9,.95,.975],[-2.2,.95,.96],[-2.58,.93,.92],[-2.68,.86,.86]]
