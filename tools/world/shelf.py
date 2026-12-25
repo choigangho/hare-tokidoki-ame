@@ -18,7 +18,9 @@ WEEKS = 14*24*3600
 PLAIN = ('.py','.json')
 # 굽는 데 읽는 파일. bake.py 가 여기 없는 저장소 파일을 열면 멈춘다(watch).
 SOURCES = {
-    'town': ('tools/world/**/*','tools/terrain/**/*','tools/mesh/**/*','tools/finish/*.py','game/world/**/*.json',
+    'town': ('tools/world/**/*','tools/terrain/**/*','tools/finish/*.py',
+             # 소품을 만드는 나머지 파일은 굽기가 읽지 않는다.
+             'tools/mesh/facade.py','tools/mesh/glb.py','tools/mesh/mat_plan.json','game/world/**/*.json',
              'game/assets/map/world_v11.json','game/assets/map/mesh/finish/SM_Finish_C1.glb'),
     'forest': ('tools/trees/*',),
 }
@@ -26,7 +28,7 @@ SOURCES = {
 
 def sources(kind):
     found = {path for pattern in SOURCES[kind] for path in ROOT.glob(pattern)}
-    return sorted(path.relative_to(ROOT).as_posix() for path in found 
+    return sorted(path.relative_to(ROOT).as_posix() for path in found
                   if path.is_file() and '__pycache__' not in path.parts and path!=Path(__file__).resolve())
 
 
