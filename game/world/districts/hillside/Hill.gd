@@ -4,7 +4,6 @@ const SchoolLanding := preload("res://world/districts/west/SchoolLanding.gd")
 const SchoolFork := preload("res://world/districts/west/SchoolFork.gd")
 const BayLane := preload("res://world/districts/hillside/BayLane.gd")
 const LemonBend := preload("res://world/districts/hillside/LemonBend.gd")
-const Boats := preload("res://world/districts/harbor/BoatWindow.gd")
 const PianoFoot := preload("res://world/districts/hillside/PianoFoot.gd")
 const QuayRise := preload("res://world/districts/west/QuayRise.gd")
 const BrowLine := preload("res://world/districts/west/BrowLine.gd")
@@ -192,10 +191,6 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			var bank := preload("res://world/nature/BankPlants.gd").new()
 			add_child(bank)
 			bank.port_wall(record.port_crest)
-			var coffee := preload("res://world/nature/BankPlants.gd").new()
-			add_child(coffee)
-			coffee.coffee_wall()
-			preload("res://world/districts/harbor/Coffee.gd").bank(self)
 		if record.has("porch_guard"):
 			var guard := PackedVector3Array()
 			var bounds := Rect2()
@@ -309,16 +304,16 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 		if record.lane=="piano_lane":
 			var yard := preload("res://world/districts/hillside/UpperGarden.gd").new()
 			add_child(yard)
-			yard.piano_yard(concrete,self,masonry)
+			yard.concrete = concrete
+			if masonry:
+				yard.fork_bank(masonry)
+				yard.finish_parts()
 			var school := preload("res://world/districts/hillside/PianoSchool.gd").new()
 			add_child(school)
 			school.build(timber)
 			var foot := PianoFoot.new()
 			add_child(foot)
 			foot.build(timber,concrete,tile_beds)
-			var boats := Boats.new()
-			add_child(boats)
-			boats.build(self,timber)
 			fence(record.porch_rail,false,false,false,false,true)
 		if record.lane=="north_loop":
 			thread_row.tie(record.rails[4])
@@ -1629,8 +1624,6 @@ func blocked(at: Vector2,height: float) -> bool:
 	if PianoFoot.AREA.has_point(at) and height<5. and PianoFoot.blocked(at):
 		return true
 	if absf(height-LemonBend.SEAT.y)<.6 and LemonBend.blocked(at):
-		return true
-	if Boats.AREA.has_point(at) and absf(height-Boats.ROOT.y)<1.1 and Boats.blocked(at):
 		return true
 	if absf(height-33.)<.6 and preload("res://world/districts/hillside/EavesWalk.gd").PLINTH.grow(.135).has_point(at):
 		return true
