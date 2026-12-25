@@ -1,7 +1,7 @@
 extends RefCounted
 class_name HareAlleyWall
 ## 학교 옹벽 위의 콘크리트 턱(N138·N139·N132·N128). 돌 위에 거친 모르타르 선반이 있고
-## 그 안쪽으로 물러선 턱은 윗변의 검은 물때와 흰 석회 자국으로 얼룩져 있다. 얼룩의 자리는 지어냈다.
+## 그 안쪽으로 물러선 턱은 윗변에서 검은 물때와 흰 석회가 조금 흘러내렸다. 바탕은 볕을 받은 쪽(N126 h000)의 밝은 회색이다. 얼룩의 자리는 지어냈다.
 const SHELF := .235
 const FACE := .135
 
@@ -90,6 +90,11 @@ static func skin() -> ShaderMaterial:
 	shader.code = """shader_type spatial;
 uniform float gain = 1.;
 uniform float worn = 0.;
+// 드러난 잔골재의 그림. 한 장이 덮는 길이, 평균 밝기, 빛깔에 섞는 몫, 요철의 깊이
+uniform float span = .34;
+uniform float sand_mean = .29;
+uniform float sand_mix = .34;
+uniform float dent = .9;
 uniform sampler2D grit : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D relief : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 varying float aw_up;
@@ -113,38 +118,45 @@ void fragment() {
 	float aw_patch = aw_cloud(UV*5.+6.);
 	float aw_run = aw_cloud(vec2(UV.x*2.6,UV.y*.25));
 	float aw_fine = aw_cloud(vec2(UV.x*13.+4.,UV.y*.8));
-	float aw_sand = texture(grit,UV/.34).r/.29;
-	vec3 col = mix(vec3(.074,.072,.067),vec3(.150,.143,.127),smoothstep(.3,.7,aw_broad))*mix(.75,1.2,aw_patch)*mix(1.,aw_sand,.34);
+	float aw_sand = dot(texture(grit,UV/span).rgb,vec3(.3333))/sand_mean;
+	vec3 col = mix(vec3(.172,.168,.158),vec3(.232,.225,.206),smoothstep(.3,.7,aw_broad))*mix(.94,1.05,aw_patch)*mix(1.,aw_sand,sand_mix);
 	// 윗변에서 흘러내린 검은 물때. 깊이는 자리마다 다르다.
-	float aw_depth = .12+1.5*smoothstep(.28,.78,aw_run);
+	float aw_depth = .10+.85*smoothstep(.36,.80,aw_run);
 	float aw_soot = (1.-smoothstep(aw_depth*.35,aw_depth,COLOR.r))*(.60+.70*aw_fine);
-	aw_soot = max(aw_soot,smoothstep(.50,.72,aw_broad*.45+aw_patch*.55)*.6);
-	col = mix(col,vec3(.030,.031,.028)*mix(1.,aw_sand,.4),clamp(aw_soot,0.,1.)*.82*(1.-COLOR.g*.45));
+	col = mix(col,vec3(.062,.061,.056)*mix(1.,aw_sand,.6),clamp(aw_soot,0.,1.)*.55*(1.-COLOR.g*.45));
 	// 흰 석회 자국
 	float aw_lime = smoothstep(.66,.80,aw_fine)*smoothstep(.05,.3,COLOR.r)*(1.-smoothstep(.55,1.,COLOR.r))*smoothstep(.45,.65,aw_run);
-	col = mix(col,vec3(.30,.295,.275),aw_lime*.45);
+	col = mix(col,vec3(.30,.295,.275),aw_lime*.18);
 	// 거푸집 이음. 1.8 m 간격
 	float aw_seam = abs(fract(UV.x/1.8+.5)-.5)*1.8;
 	col *= mix(.55,1.,smoothstep(.003,.012,aw_seam+COLOR.g));
 	// 볕과 비를 바로 받는 윗면은 밝고 이끼가 드문드문하다.
 	float aw_lid = smoothstep(.6,.95,aw_up);
-	col = mix(col,mix(vec3(.185,.178,.160),vec3(.055,.062,.032),smoothstep(.55,.9,aw_patch)*.75)*mix(1.,aw_sand,.4),aw_lid*.85);
+	col = mix(col,mix(vec3(.250,.242,.222),vec3(.055,.062,.032),smoothstep(.62,.9,aw_patch)*.6)*mix(1.,aw_sand,sand_mix),aw_lid*.85);
 	// 비에 씻겨 드러난 잔골재와 점점이 앉은 검은 지의류
 	float aw_near = clamp(1.5-max(fwidth(UV.x),fwidth(UV.y))*70.,0.,1.);
 	float aw_grain = mix(.5,aw_noise(UV*95.)*.55+aw_noise(UV*41.+3.)*.45,aw_near);
 	float aw_spot = smoothstep(.50,.66,aw_noise(UV*23.+11.)*.45+aw_noise(UV*9.+5.)*.30+aw_broad*.25)*(1.-.6*aw_lid);
 	vec3 aw_grey = vec3(dot(col,vec3(.35,.45,.20)))*vec3(.985,1.,.985);
-	aw_grey = mix(aw_grey,vec3(.034,.036,.034),aw_spot*.55)*mix(.52,1.50,aw_grain);
+	aw_grey = mix(aw_grey,vec3(.034,.036,.034),aw_spot*.12)*mix(.86,1.14,aw_grain);
 	col = mix(col,aw_grey,worn);
 	col *= gain;
 	ALBEDO = OUTPUT_IS_SRGB ? pow(col,vec3(1./2.2)) : col;
-	NORMAL_MAP = texture(relief,UV/.34).rgb;
-	NORMAL_MAP_DEPTH = mix(.45,1.1,COLOR.g);
+	NORMAL_MAP = texture(relief,UV/span).rgb;
+	NORMAL_MAP_DEPTH = dent*mix(1.,1.5,COLOR.g);
 	ROUGHNESS = .95;
 	SPECULAR = .2;
 }"""
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
+	if HareScans.ready(["aggregate"]):
+		mat.set_shader_parameter("grit",HareScans.picture("aggregate","Color"))
+		mat.set_shader_parameter("relief",HareScans.picture("aggregate","NormalGL"))
+		mat.set_shader_parameter("span",.8)
+		mat.set_shader_parameter("sand_mean",.20)
+		mat.set_shader_parameter("sand_mix",.8)
+		mat.set_shader_parameter("dent",2.6)
+		return mat
 	mat.set_shader_parameter("grit",HarePictures.gen("gravel","Color"))
 	mat.set_shader_parameter("relief",HarePictures.gen("gravel","NormalGL"))
 	return mat

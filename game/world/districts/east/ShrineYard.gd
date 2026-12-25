@@ -279,6 +279,7 @@ func stone_gate() -> void:
 func gate_stone() -> ShaderMaterial:
 	var code := Shader.new()
 	code.code = """shader_type spatial;
+#define PART_KIND 2
 uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 varying vec3 p;
 varying vec3 n;
