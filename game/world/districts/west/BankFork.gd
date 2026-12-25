@@ -7,7 +7,10 @@ const WHITE_PIPE := "d9dcd8"
 const SEDGE := ["2f5a26","3e6d2e","284f22","4b7a38","35622a"]
 const SIDING := ["3a2820","442f26","35251e","4b352a"]
 const KUDZU_TINTS := ["2f5421","3a6327","26471b","47732f","20401a","345a24"]
-const CHERRY_LIGHT := ["35682a","4a7d35","5f9443","3f7230","7da24e"]
+const CHERRY_LIGHT := ["4a7d35","5f9443","6fa04a","56863a","8fb058"]
+const FALLEN := ["c8763a","b35a2a","d99a55","9a4f28","a8703c","8a5a34"]
+const QUOIN_GREY := ["6a675f","74706a","5d5b54","7c776c","656860"]
+const BLOCK_CREAM := ["c4bda8","b8b09c","cdc5b0","aea794","bfb59d"]
 const YARD_TOP := 44.2
 const RUBBLE_LINE := [Vector2(116.75,135.32),Vector2(118.9,136.12),Vector2(120.95,137.02),Vector2(123.05,138.1),Vector2(124.1,138.62)]
 const QUOIN_LINE := [Vector2(124.1,138.62),Vector2(124.93,139.02),Vector2(124.92,139.8),Vector2(123.98,142.05),Vector2(122.97,144.42)]
@@ -237,12 +240,12 @@ func bank_soil() -> void:
 
 func stone_run(line: Array,low: Array,high: Array,title: String,seed_index: int,size: float,big := false) -> void:
 	var face := CarvedWall.new(line,low,high,-1.,.12,seed_index,.45)
-	face.tones = STONE_GREY
-	face.mud = Color(.62,.60,.54)
+	face.tones = QUOIN_GREY if big else STONE_GREY
+	face.mud = Color(.35,.34,.31) if big else Color(.62,.60,.54)
 	face.roundness = .40
 	face.mortar = .92
 	face.sunned = .10
-	face.drip = .5
+	face.drip = .8 if big else .5
 	if big:
 		face.ashlar(.62,.46,.012,.018)
 	else:
@@ -258,6 +261,24 @@ func masonry() -> void:
 	# 갈림길 모서리와 돌계단 옆은 크게 다듬은 돌이다.
 	stone_run(QUOIN_LINE,
 		[40.8,40.8,40.8,42.2,43.6],[44.2,44.2,44.2,44.32,44.9],"BankQuoins",1782,.5,true)
+	joint_weeds()
+
+## 석축 줄눈과 밑동에 뿌리내린 풀. 블록담 바로 밑의 한 포기는 어깨만큼 자랐다.
+func joint_weeds() -> void:
+	for k in 34:
+		var t := dice.randf()*2.9
+		var i := int(t)
+		var a: Vector2 = QUOIN_LINE[i+1] if i else RUBBLE_LINE[-2]
+		var b: Vector2 = QUOIN_LINE[i+2] if i else QUOIN_LINE[1]
+		var p := a.lerp(b,t-i)
+		var out := Vector2((b-a).y,-(b-a).x).normalized()
+		var foot := soil_y(p+out*.3) if i else 41.2
+		var high := pow(dice.randf(),1.7)
+		var y := lerpf(foot+.05,44.05,high)
+		var at := at_world(p+out*(.03+.12*(44.2-y)),y)
+		var size := lerpf(.22,.09,high)
+		leaf_mass(at,Vector3(size,size*.8,size),22,LAWN if k%3 else HEDGE,.18,.36)
+	leaf_mass(at_world(Vector2(123.72,138.30),44.02),Vector3(.26,.34,.22),190,HEDGE,.18,.34)
 
 ## 둑 밑동을 받친 울퉁불퉁한 시멘트 옹벽. 아래 길을 따라오다 돌계단 왼쪽으로 돌아 올라간다.
 func bank_retainer() -> void:
@@ -270,7 +291,7 @@ func bank_retainer() -> void:
 	for i in line.size()-1:
 		var a: Vector2 = line[i][0]
 		var b: Vector2 = line[i+1][0]
-		var cols := ceili(a.distance_to(b)/.09)
+		var cols := ceili(a.distance_to(b)/.045)
 		for k in cols:
 			var strips := []
 			for e in 2:
@@ -281,20 +302,24 @@ func bank_retainer() -> void:
 				var out := Vector2(way.y,-way.x).normalized()
 				var top: float = lerpf(line[i][1],line[i+1][1],t)
 				var strip := []
-				for j in 13:
+				for j in 25:
 					var p := a.lerp(b,t)
-					var y := lerpf(39.95,top,minf(j,10)/10.)
+					var y := lerpf(39.95,top,minf(j,20)/20.)
 					var lean := .10*(top-y)
-					var back := maxf(0.,j-10)*.09
+					var back := maxf(0.,j-20)*.09
 					var v := at_world(p+out*(lean-back),y)
-					var lump := .045*wide_noise(v,1.6)+.018*wide_noise(v,6.)
-					strip.append(at_world(p+out*(lean-back+lump),y+(.05*wide_noise(v,1.3) if j>8 else 0.)))
+					# 비스듬한 켜와 떨어져 나간 자리가 겹친 거친 겉
+					var bed := v.y*2.6+(v.x+v.z)*.35+.8*wide_noise(v,.9)
+					bed -= floorf(bed)
+					var lump := .10*wide_noise(v,1.3)+.05*(smoothstep(0.,.12,bed)*(1.-.6*bed)-.4)+.035*wide_noise(v,4.)+.016*wide_noise(v,11.)
+					strip.append(at_world(p+out*(lean-back+lump),y+(.05*wide_noise(v,1.3) if j>16 else 0.)))
 				strips.append(strip)
-			for j in 12:
+			for j in 24:
 				for q: Vector2i in [Vector2i(0,j),Vector2i(1,j+1),Vector2i(1,j),Vector2i(0,j),Vector2i(0,j+1),Vector2i(1,j+1)]:
 					var v: Vector3 = strips[q.x][q.y]
-					var tone := .34*(1.+.45*wide_noise(v,1.1)+.2*wide_noise(v,5.))
-					var moss := smoothstep(.1,.5,wide_noise(v+Vector3.ONE*9.,1.5)+.03*q.y)
+					var crack := smoothstep(0.,.05,absf(wide_noise(v*Vector3(1.,.6,1.)+Vector3.ONE*40.,1.9)))
+					var tone := .36*lerpf(.35,1.,crack)*(1.+.55*wide_noise(v,1.1)+.35*wide_noise(v,5.)+.3*wide_noise(v,13.))
+					var moss := smoothstep(.1,.5,wide_noise(v+Vector3.ONE*9.,1.5)+.015*q.y)
 					tool.set_color(Color(tone,tone*.985,tone*.94).lerp(Color(.13,.16,.08),moss*.7))
 					tool.set_uv(Vector2(run+v.x,v.y))
 					tool.add_vertex(v)
@@ -308,55 +333,65 @@ func bank_retainer() -> void:
 				continue
 			var drop := dice.randf()*.45
 			vines.put(at_world(p+out*(.05+.12*drop),lerpf(line[i][1],line[i+1][1],t)-drop),Vector3(out.x,.45,-out.y),dice.randf_range(.36,.62),KUDZU_TINTS[dice.randi()%6])
-	mould(tool,"BankRetainer",grit_skin(1.2,.8,.2,1.,"worn_cement",.7))
+	mould(tool,"BankRetainer",grit_skin(1.6,1.2,.8,1.6,"stained_rock",.95))
 
-## 구멍이 막힌 시멘트 블록담 한 토막. 앞뒤로 줄눈이 보이고 윗면은 덮개 블록이다.
-func block_run(a: Vector2,b: Vector2,low: float,high: float,seed_index: int,cap := true) -> void:
-	var way := (b-a).normalized()
-	var out := Vector2(way.y,-way.x)*.06
-	for side: Array in [[a+out,b+out],[b-out,a-out]]:
-		var face := CarvedWall.new(side,[low,low],[high,high],-1.,0.,seed_index,.5)
-		face.tones = ["aaa595","b5b0a0","9f9a8b","bcb6a4","a7a08c"]
-		face.mud = Color(.40,.39,.35)
+## 반듯한 시멘트 블록담. 꺾이는 자리도 한 줄로 이어 쌓고 앞뒤로 같은 줄눈이 보인다. highs는 점마다의 윗면이다.
+func block_line(points: Array,low: float,highs: Array,seed_index: int,cap := true) -> void:
+	for back: bool in [false,true]:
+		var side := []
+		for i in points.size():
+			side.append((points[i] as Vector2)+edge_out(points,i)*(-.06 if back else .06))
+		var tops := highs.duplicate()
+		if back:
+			side.reverse()
+			tops.reverse()
+		var face := CarvedWall.new(side,side.map(func(_p: Vector2) -> float: return low),tops,-1.,0.,seed_index,.35)
+		face.tones = BLOCK_CREAM
+		face.mud = Color(.36,.35,.31)
 		face.flat = true
-		face.mortar = .8
-		face.drip = .55
+		face.mortar = .7
+		face.drip = .5
 		face.sunned = .12
-		face.shade = Vector2(.84,1.05)
-		face.ashlar(.40,.20,.006,.004)
+		face.courses(.40,.20,.005,.006)
 		face.backing()
-		face_up(face,"BankBlocks%d_%d"%[seed_index,int(side[0]==b-out)])
-		stone_skin("BankBlocks%d_%d"%[seed_index,int(side[0]==b-out)])
-	var mid := (a+b)*.5
-	var turn := Basis(Vector3(way.x,0,-way.y),Vector3.UP,Vector3(way.x,0,-way.y).cross(Vector3.UP))
-	piece(at_world(mid,(low+high)*.5-.01),Vector3(a.distance_to(b),high-low-.03,.10),"s#7d796d",turn)
-	if cap:
-		piece(at_world(mid,high+.018),Vector3(a.distance_to(b)+.03,.055,.165),"s#9c9788",turn)
+		var title := "BankBlocks%d_%d"%[seed_index,int(back)]
+		face_up(face,title)
+		stone_skin(title)
+	for i in points.size()-1:
+		var a: Vector2 = points[i]
+		var b: Vector2 = points[i+1]
+		var way := (b-a).normalized()
+		var turn := Basis(Vector3(way.x,0,-way.y),Vector3.UP,Vector3(way.x,0,-way.y).cross(Vector3.UP))
+		var high: float = minf(highs[i],highs[i+1])
+		piece(at_world((a+b)*.5,(low+high)*.5-.02),Vector3(a.distance_to(b),high-low-.04,.09),"s#a39d8d",turn)
+		if cap:
+			piece(at_world((a+b)*.5,high+.018),Vector3(a.distance_to(b)+.03,.055,.165),"s#a8a291",turn)
+	if not cap:
+		# 갓이 없는 담은 맨 윗줄 위를 시멘트로 얇게 문질러 마감했다.
+		sweep(points,highs[0],[[.062,-.02],[.058,.012],[-.058,.014],[-.062,-.02]],cement_skin(),"BankBlockTop%d"%seed_index,Color(.52,.50,.45),.004)
 
 func block_walls() -> void:
 	# 석축 위에 다섯 줄. 앞은 고갯길 쪽으로 조금 돌아가 회벽과 만난다.
-	block_run(Vector2(123.3,138.38),Vector2(124.80,139.14),44.2,45.2,2001)
-	block_run(Vector2(124.80,139.14),Vector2(124.78,139.8),44.2,45.2,2002)
-	block_run(Vector2(124.78,139.8),Vector2(122.86,144.42),44.2,45.4,2003)
+	block_line([Vector2(123.3,138.38),Vector2(124.80,139.14),Vector2(124.78,139.8),Vector2(122.86,144.42)],44.2,[45.2,45.2,45.2,45.2],2001,false)
 	# 돌계단 바깥쪽 담은 한두 줄씩 층을 두고 낮아진다.
 	var line := [Vector2(125.55,143.25),Vector2(126.02,142.35),Vector2(126.50,141.55),Vector2(127.02,140.80),Vector2(127.52,140.05),Vector2(127.98,139.25),Vector2(128.40,138.35),Vector2(128.72,137.45)]
 	var tops := [44.7,44.05,43.4,42.95,42.5,42.15,41.85]
 	for i in line.size()-1:
-		block_run(line[i],line[i+1],minf(soil_y(line[i]),soil_y(line[i+1]))-.5,tops[i],2010+i)
+		block_line([line[i],line[i+1]],minf(soil_y(line[i]),soil_y(line[i+1]))-.5,[tops[i],tops[i]],2010+i)
 	# 마당 담과 굵은 문기둥. 길을 따라 둥글게 돈다.
 	var yard := [Vector2(129.55,137.0),Vector2(130.2,137.18),Vector2(130.85,137.62),Vector2(131.35,138.12),Vector2(131.75,138.62)]
 	for i in yard.size()-1:
-		block_run(yard[i],yard[i+1],40.0,41.42-.05*i,2030+i)
+		block_line([yard[i],yard[i+1]],40.0,[41.42-.05*i,41.42-.05*i],2030+i)
 	var post := []
 	for a: float in [0.,PI*.5,PI,PI*1.5,TAU]:
 		post.append(Vector2(129.42,136.98)+Vector2.from_angle(a-.54)*.29)
 	var stack := CarvedWall.new(post,[39.95,39.95,39.95,39.95,39.95],[41.69,41.69,41.69,41.69,41.69],-1.,0.,2050,.4)
-	stack.tones = ["a29d8d","ada897","97927f"]
+	stack.tones = BLOCK_CREAM
 	stack.mud = Color(.40,.39,.35)
 	stack.flat = true
 	stack.mortar = .8
 	stack.drip = .6
-	stack.ashlar(.41,.20,.006,.004)
+	stack.courses(.41,.20,.005,.006)
 	stack.backing()
 	face_up(stack,"BankGatePost")
 	stone_skin("BankGatePost")
@@ -476,7 +511,16 @@ func garden_shed() -> void:
 	const LONG := 1.75
 	const DEEP := .86
 	for q: Array in [[Vector3(LONG*.5,.65,0),Vector3(LONG,2.5,.03)],[Vector3(LONG*.5,.65,DEEP),Vector3(LONG,2.5,.03)],[Vector3(0,.65,DEEP*.5),Vector3(.03,2.5,DEEP)],[Vector3(LONG,.65,DEEP*.5),Vector3(.03,2.5,DEEP)]]:
-		piece(face*(q[0] as Vector3),q[1],"d6d9d6",face.basis)
+		piece(face*(q[0] as Vector3),q[1],"s#dfe2df",face.basis)
+	# 바깥벽은 흰 성형판을 세로로 이어 붙였다. 판 사이는 얇게 패고 이음마다 밑으로 때가 흘렀다.
+	for k in 7:
+		var u := LONG*k/6.
+		for v: float in [-.017,DEEP+.017]:
+			piece(face*Vector3(u,.65,v),Vector3(.010,2.5,.006),"8d928f",face.basis)
+			piece(face*Vector3(u+.012,.65,v),Vector3(.012,2.5,.010),"s#e6e9e6",face.basis)
+	for k in 4:
+		for u: float in [-.017,LONG+.017]:
+			piece(face*Vector3(u,.65,DEEP*k/3.),Vector3(.006,2.5,.010),"8d928f",face.basis)
 	var slope := func(u: float,v: float) -> Vector3:
 		return face*Vector3(u,2.02-.13*v/DEEP+.013*cos(u/.076*TAU),v)
 	var tool := SurfaceTool.new()
@@ -497,9 +541,9 @@ func garden_shed() -> void:
 		span(slope.call(q[0],q[1])+Vector3.DOWN*.02,slope.call(q[2],q[3])+Vector3.DOWN*.02,.06,.09,"5c7486")
 	for v: float in [.3,.66]:
 		span(slope.call(-.05,v)+Vector3.UP*.022,slope.call(LONG+.05,v)+Vector3.UP*.022,.035,.012,"c9c5b6")
-	for i in 420:
+	for i in 900:
 		var u := roundf(dice.randf_range(0.,LONG)/.076+.5)*.076-.038
-		sprig(slope.call(u,dice.randf_range(0.,DEEP))+Vector3.UP*.018,Vector3(dice.randf_range(-.3,.3),1.,dice.randf_range(-.3,.3)),dice.randf()*TAU,dice.randf_range(.10,.19),VINE_LITTER[i%5])
+		sprig(slope.call(u,dice.randf_range(0.,DEEP))+Vector3.UP*.018,Vector3(dice.randf_range(-.3,.3),1.,dice.randf_range(-.3,.3)),dice.randf()*TAU,dice.randf_range(.11,.21),FALLEN[i%6])
 
 # --- 나무와 덩굴 ------------------------------------------------------------------
 
@@ -518,8 +562,8 @@ func bank_cherry() -> void:
 		for q: Vector3 in limb[1]:
 			line.append(foot+q)
 		bark_limb(line,limb[0],float(limb[0])*.26)
-		for k in 17:
-			var t := .36+.64*k/16.
+		for k in 22:
+			var t := .32+.68*k/21.
 			var from := along_line(line,t)
 			var a := k*2.4+float(limb[0])*70.
 			var long := lerpf(1.6,.8,t)
@@ -527,7 +571,24 @@ func bank_cherry() -> void:
 			# 계단을 오르는 사람의 눈앞에는 잔가지를 두지 않는다.
 			if tip.y<44.5 and Vector2(tip.x,-tip.z).distance_to(Vector2(126.4,138.6))<1.9:
 				continue
-			leafy_limb([from,from.lerp(tip,.4)+Vector3(.05*sin(a*3.),.12,.05*cos(a*2.)),from.lerp(tip,.75)+Vector3(-.06*cos(a),.05,.05),tip+Vector3.DOWN*.10],.006,"3f372f",210,.85,CHERRY_LIGHT,.21,.40)
+			var branch := [from,from.lerp(tip,.4)+Vector3(.05*sin(a*3.),.12,.05*cos(a*2.)),from.lerp(tip,.75)+Vector3(-.06*cos(a),.05,.05),tip+Vector3.DOWN*.10]
+			cherry_twigs(branch,long)
+
+## 가지 하나와 거기서 갈라진 잔가지들. 잎은 모두 잔가지에 붙어 끝으로 갈수록 촘촘하다.
+func cherry_twigs(branch: Array,long: float) -> void:
+	gear.pipe(branch,.011,"453c33",false)
+	for k in 9:
+		var t := .22+.78*k/8.
+		var from := along_line(branch,t)
+		var a := k*2.4+from.x*3.
+		var reach := long*lerpf(.50,.30,t)
+		var tip := from+Vector3(cos(a)*reach,dice.randf_range(-.10,.30),sin(a)*reach)
+		var twig := [from,from.lerp(tip,.5)+Vector3.UP*.05,tip]
+		gear.pipe(twig,.0045,"4a4136",false)
+		for i in 38:
+			var s := sqrt(dice.randf_range(.03,1.))
+			var out := Vector3(dice.randf_range(-1.,1.),dice.randf_range(-.8,.6),dice.randf_range(-1.,1.))
+			sprig(along_line(twig,s)+out*.19,out+Vector3(0,.9,0),dice.randf()*TAU,dice.randf_range(.26,.46),CHERRY_LIGHT[dice.randi()%CHERRY_LIGHT.size()])
 
 ## 둑 아래의 마른 나무. 줄기를 덩굴이 끝까지 감고 올라갔다.
 func vine_trunk() -> void:
@@ -547,7 +608,7 @@ func bank_kudzu() -> void:
 	var bank := Rect2(116.6,131.0,18.,12.)
 	var placed := 0
 	var tries := 0
-	while placed<3900 and tries<50000:
+	while placed<6400 and tries<80000:
 		tries += 1
 		var p := bank.position+Vector2(dice.randf(),dice.randf())*bank.size
 		if not Geometry2D.is_point_in_polygon(p,bank_zone) or on_floor(p):
@@ -561,11 +622,19 @@ func bank_kudzu() -> void:
 		var e := .2
 		var out := Vector3(soil_y(p-Vector2(e,0))-soil_y(p+Vector2(e,0)),2.*e,soil_y(p+Vector2(0,e))-soil_y(p-Vector2(0,e))).normalized()
 		var mound := .08+.42*maxf(0.,.35+wide_noise(at_world(p,0),.55))
-		vines.put(at_world(p,soil_y(p)+mound*dice.randf()),out+Vector3(dice.randf_range(-.4,.4),.3,dice.randf_range(-.4,.4)),dice.randf_range(.42,.80),KUDZU_TINTS[dice.randi()%6])
+		# 두 길 사이 둑은 덤불이 눈높이 가까이 부풀고, 길가로 가면서 낮아진다.
+		if p.y>133.7 and p.x<127.0:
+			var room := 1.
+			for a: float in [0.,PI*.25,PI*.5,PI*.75,PI,PI*1.25,PI*1.5,PI*1.75]:
+				for r: float in [.35,.7]:
+					if on_floor(p+Vector2.from_angle(a)*r):
+						room = minf(room,r-.15)
+			mound = .10+room*(.62+.62*maxf(0.,.45+wide_noise(at_world(p,0),.75)))
+		vines.put(at_world(p,soil_y(p)+mound*sqrt(dice.randf())),out+Vector3(dice.randf_range(-.4,.4),.3,dice.randf_range(-.4,.4)),dice.randf_range(.42,.80),KUDZU_TINTS[dice.randi()%6])
 		# 칡 사이로 잔잎 덤불이 고개를 내민다.
 		if placed%26==0:
-			var size := dice.randf_range(.28,.5)
-			leaf_mass(at_world(p,soil_y(p)+mound*.7),Vector3(size,size*.8,size),70,HEDGE,.10,.22)
+			var size := dice.randf_range(.28,.5)*minf(1.,.4+mound)
+			leaf_mass(at_world(p,soil_y(p)+mound*.75),Vector3(size,size*.8,size),80,HEDGE,.24,.44)
 		placed += 1
 
 ## 길 아래 비탈에 무리 지은 시페루스. 곧은 줄기 끝에서 가는 잎이 우산살처럼 퍼진다.
@@ -622,15 +691,27 @@ func along_axis_y(x: float) -> float:
 	return axis[-1][1]
 
 func bank_litter() -> void:
-	# 가랑잎은 벚나무 아래와 단 안쪽, 길 가장자리에 몰린다.
-	for i in 2300:
+	# 갈색 가랑잎은 단의 안쪽 구석과 길 양 가장자리에 쓸려 쌓이고, 한가운데에는 드문드문 떨어져 있다.
+	for i in 26000:
 		var p := Vector2(dice.randf_range(124.,133.),dice.randf_range(132.5,144.8))
-		if not on_floor(p) or p.x<123.6:
+		if not on_floor(p):
 			continue
 		var y := float(level_of.call(Vector2(p.x,-p.y)))
 		if not is_finite(y):
 			continue
-		sprig(at_world(p,y+.030),Vector3(dice.randf_range(-.2,.2),1.,dice.randf_range(-.2,.2)),dice.randf()*TAU,dice.randf_range(.11,.24),VINE_LITTER[i%5])
+		var nook := 0.
+		for a: float in [0.,PI*.25,PI*.5,PI*.75,PI,PI*1.25,PI*1.5,PI*1.75]:
+			var q := p+Vector2.from_angle(a)*.13
+			if not on_floor(q):
+				nook = maxf(nook,.75)
+				continue
+			var next := float(level_of.call(Vector2(q.x,-q.y)))
+			if is_finite(next) and next-y>.08:
+				nook = 1.
+		nook *= smoothstep(-.35,.25,wide_noise(at_world(p,0),1.1))
+		if dice.randf()>.03+.9*nook:
+			continue
+		sprig(at_world(p,y+.022+.035*nook*dice.randf()),Vector3(dice.randf_range(-.35,.35),1.,dice.randf_range(-.35,.35)),dice.randf()*TAU,dice.randf_range(.15,.29),FALLEN[i%6])
 
 ## 길 아래 비탈을 뒤덮은 덤불과 칡. 멀리 바다가 보이게 낮게 둔다.
 func sea_thicket() -> void:

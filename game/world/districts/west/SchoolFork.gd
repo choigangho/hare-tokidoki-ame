@@ -226,8 +226,10 @@ const PORCH_Y := 39.81
 static func low_edge(hill: HareHill,path: PackedVector3Array) -> void:
 	if DisplayServer.get_name()=="headless":
 		return
+	# 겉모습은 거친 돌로 LookoutStair.gd rough_edges()가 쌓는다. 여기서는 속을 채운다.
 	for i in range(1,path.size()):
-		hill.span(path[i-1]-Vector3.UP*.17,path[i]-Vector3.UP*.17,.17,.36,"77736a")
+		hill.span(path[i-1]-Vector3.UP*.20,path[i]-Vector3.UP*.20,.12,.34,"6c675d")
+	hill.set_meta("rough_edges",hill.get_meta("rough_edges",[])+[path])
 
 static func school_entry(hill: HareHill,edge: PackedVector3Array) -> void:
 	var upper := edge.slice(0,4)
@@ -593,9 +595,9 @@ static func surface(tint: String) -> Material:
 		mat.normal_texture = HareScans.picture("grey_planks","NormalGL")
 		mat.normal_scale = 1.6
 		mat.uv1_scale = Vector3.ONE*.5
-		mat.albedo_color = Color({"school_silver":"b2bccb","school_grey":"929cae","school_oak":"70727c"}.get(tint,"7e828e"))
+		mat.albedo_color = Color({"school_silver":"cfd2d3","school_grey":"b3b5b6","school_oak":"989795"}.get(tint,"a9aaab"))
 		if tint in ["school_pale","school_tan"]:
-			mat.albedo_color = Color(.66,.68,.70) if tint=="school_pale" else Color(.90,.79,.70)
+			mat.albedo_color = Color(.88,.88,.87) if tint=="school_pale" else Color(.90,.79,.70)
 	return mat
 
 # N067. 제본소 아래 출입구와 분리된 윗집의 박공면. 벽 두 모서리 사이에 창을 맞춘다.
@@ -719,6 +721,27 @@ static func trailing_vines(hill: HareHill) -> void:
 				hill.span(root-Vector3.UP*radius*.42,at,.004,.004,"475431")
 			var color := Color("244220").lerp(Color("7b9439"),rng.randf())
 			small_leaf(vine,at,radius*rng.randf_range(.23,.5),color,sin(j),cos(j))
+	# 널담 바깥 비탈은 땅까지 덤불로 두툼하게 덮인다(N067 180도). 안쪽은 짙고 겉에 밝은 새잎이 난다.
+	for row in 3:
+		for i in 13:
+			var t := i/12.
+			var center := Vector3(168.02-2.35*t+.24*row,34.22+1.02*t-.46*row+.13*sin(i*1.9),-190.42+1.05*t+.27*row)
+			var wide := Vector3(.42,.38,.40)*(1.+.22*sin(i*2.7+row))
+			for j in 64:
+				var up := rng.randf_range(-.7,1.)
+				var a := rng.randf()*TAU
+				var out := Vector3(sqrt(1.-up*up)*cos(a),up,sqrt(1.-up*up)*sin(a))
+				var depth := .55+.5*sqrt(rng.randf())
+				var hue := Color("27431f").lerp(Color("7ea14c"),clampf((depth-.75)*2.6+.25*up,0.,1.)*rng.randf_range(.5,1.))
+				small_leaf(vine,center+out*wide*depth,rng.randf_range(.085,.15),hue,out.x+rng.randf_range(-.3,.3),out.z+rng.randf_range(-.3,.3))
+	# 난간 끝기둥 옆의 돌단까지 넘어온 무더기
+	for q: Vector4 in [Vector4(167.98,33.95,-190.42,.36),Vector4(167.72,33.92,-190.30,.34),Vector4(167.50,34.02,-190.16,.32),Vector4(168.12,33.50,-190.52,.34),Vector4(167.82,33.50,-190.48,.28)]:
+		for j in 110:
+			var up := rng.randf_range(-.8,1.)
+			var a := rng.randf()*TAU
+			var out := Vector3(sqrt(1.-up*up)*cos(a),up,sqrt(1.-up*up)*sin(a))
+			var hue := Color("2b4822").lerp(Color("7a9d48"),clampf(.3+.6*up,0.,1.)*rng.randf())
+			small_leaf(vine,Vector3(q.x,q.y,q.z)+out*q.w*(.6+.45*rng.randf()),rng.randf_range(.08,.14),hue,out.x,out.z)
 	vine.finish_vines()
 
 # N067 315도. 널담 너머 낮은 누런 집. 사진에 안 보이는 뒷벽은 윗집까지로 추정한다.
