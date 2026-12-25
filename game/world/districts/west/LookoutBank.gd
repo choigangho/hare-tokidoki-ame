@@ -163,35 +163,3 @@ static func stair_grain(grain: Texture2D) -> Texture2D:
 	return stone
 
 const BANK_TREE := Vector3(129.15,40.93,-138.55)
-
-# B2336 계단 쪽. 창 위 녹슨 골판 처마는 경사진 두 길 사이 집의 벽에만 고정한다.
-static func tin_eave(hill: Node3D) -> void:
-	var axis := Vector3(4.36,0,4.).normalized()
-	var frame := Transform3D(Basis(axis,Vector3.UP,axis.cross(Vector3.UP)),Vector3(128.26,44.09,-141.45))
-	var material := StandardMaterial3D.new()
-	var local := "res://assets/fab/RustyCorrugated/T_teckfepq_1k_B.png"
-	var fallback := "res://assets/textures/cc0/CorrugatedSteel005/CorrugatedSteel005_1K-JPG_Color.jpg"
-	var img := Image.new()
-	if not FileAccess.file_exists(local) or img.load(ProjectSettings.globalize_path(local))!=OK:
-		img.load(ProjectSettings.globalize_path(fallback))
-		material.albedo_color = Color("ae8068")
-	img.generate_mipmaps()
-	material.albedo_texture = ImageTexture.create_from_image(img)
-	material.roughness = .86
-	material.uv1_scale = Vector3(2.9,.71,1.)
-	var pitch := Basis(Vector3.RIGHT,.39)
-	var roof := MeshInstance3D.new()
-	var panel := PlaneMesh.new()
-	panel.size = Vector2(5.56,1.48)
-	panel.material = material
-	roof.mesh = panel
-	roof.transform = frame*Transform3D(pitch,Vector3(0,-.26,.64))
-	hill.add_child(roof)
-	hill.piece(frame*Vector3(0,-.305,.62),Vector3(5.54,.063,1.46),"594437",frame.basis*pitch)
-	hill.piece(frame*Vector3(0,-.59,1.32),Vector3(5.59,.101,.072),"61777b",frame.basis)
-	for i in 5:
-		var x := (i-2)*1.3
-		hill.span(frame*Vector3(x,-.97,.014),frame*Vector3(x,-.57,1.11),.063,.084,"533f34")
-	for i in 52:
-		var center := frame*Vector3((i-25.5)*.106,-.25,.64)
-		hill.piece(center,Vector3(.016,.014,1.476),"925a43" if i%5 else "796a5e",frame.basis*pitch)
