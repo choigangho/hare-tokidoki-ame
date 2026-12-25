@@ -95,51 +95,86 @@ func film_skin(tint: String,pitch := .034,gloss := .42) -> ShaderMaterial:
 
 # 북쪽 끝 칸. 아래는 붉은 함석지붕, 위는 난간을 두른 마루와 누런 골판 차양이다. x는 북쪽 끝에서 남쪽으로
 func balcony_bay() -> void:
-	b(1.20,26.9,.02,2.5,3.0,.06,"2b231d")
-	b(1.65,23.75,.02,3.4,3.4,.06,"3a2f28")
-	plaster_face(2.45,25.30,3.40,28.45,.10,stucco("938d82",0.,.75,3.15,.6),"GateBayWall")
-	# 문살과 초록 커튼이 비치는 유리문
-	for i in 4:
-		var x := .22+i*.56
-		b(x+.26,26.72,.055,.52,1.86,.03,TIMBER)
-		flat_pane(x+.05,25.98,x+.47,27.58,.074,["4d5a50","2f5a48","59635c","3f4a44"][i],.16)
-		for k in 3:
-			b(x+.26,26.35+k*.42,.080,.44,.022,.015,TIMBER)
-	b(1.18,27.72,.07,2.42,.10,.07,TIMBER)
+	# 골목 쪽 낮은 널벽. 북쪽 끝은 골판 울타리가 가린다.
+	b(1.55,23.45,.0,3.1,1.7,.05,"3a2f28")
+	# 이층의 북쪽 면은 옆집 경계에서 3.1m 들어가 있다. x는 골목 모서리에서 0, 동쪽으로 갈수록 작아진다.
+	var lane := wall
+	wall = Transform3D(Basis(Vector3(-.974,0,.227).normalized(),Vector3.UP,Vector3(-.227,0,-.974).normalized()),lane*Vector3(3.19,0,0))
+	const LEFT := -5.6
+	const EDGE := -1.36
+	plaster_face(EDGE,25.02,.13,28.45,.09,stucco("a9a18d",0.,.35,3.4,0.),"GateBayWall")
+	b(EDGE-.05,26.75,.10,.10,3.5,.10,TIMBER)
+	b((LEFT+EDGE)*.5,26.75,.04,EDGE-LEFT,3.6,.05,"33291f")
+	# 난간 안쪽의 널문, 초록 커튼이 비치는 유리문, 레이스를 친 창
+	var tints := ["5b4434","50382a","33584a","2f5a48","8b8f86","8b8f86"]
+	for i in 6:
+		var x := LEFT+.50+i*.62
+		if i<2:
+			b(x+.29,26.62,.085,.56,1.90,.03,tints[i])
+		else:
+			b(x+.29,26.62,.075,.58,1.90,.03,TIMBER)
+			flat_pane(x+.05,25.76,x+.53,27.50,.094,tints[i],.16)
+			for k in 3:
+				b(x+.29,26.15+k*.44,.100,.50,.022,.015,TIMBER)
+	b((LEFT+EDGE)*.5,27.64,.09,EDGE-LEFT,.10,.07,TIMBER)
 	# 마루와 난간
-	b(1.12,25.48,.42,2.60,.07,.78,TIMBER)
-	for i in 6:
-		b(.0+i*.46,25.39,.42,.06,.10,.80,"3b291d")
-	for y: float in [25.60,25.92,26.28]:
-		b(1.12,y,.80,2.62,.032,.032,BROWN)
-	for i in 14:
-		b(-.17+i*.199,25.93,.80,.020,.70,.020,BROWN)
-	for y: float in [25.60,26.28]:
-		b(-.18,y,.42,.032,.032,.78,BROWN)
-		b(2.42,y,.42,.032,.032,.78,BROWN)
-	# 차양과 비스듬한 버팀목
-	var tilt := .30
-	var lid := wall*Transform3D(Basis(Vector3.RIGHT,Vector3(0,-sin(tilt),cos(tilt)),Vector3(0,cos(tilt),sin(tilt))),Vector3(0,28.18,.02))
-	ribbed(lid,box_poly(-.35,0.,2.62,1.18),[0.],film_skin("9c8a52"),flat_age(0.),"GateBayAwning",[],.034,.004)
-	for i in 6:
-		var x := -.30+i*.575
-		bar(Vector3(x,28.13,.05),Vector3(x,27.80,1.10),.040,TIMBER)
-	for z: float in [.45,.80,1.12]:
-		bar(Vector3(-.36,28.155-z*.309,z),Vector3(2.63,28.155-z*.309,z),.034,TIMBER)
-	bar(Vector3(.62,24.98,.36),Vector3(1.35,28.10,1.16),.050,"8f8778")
-	bar(Vector3(2.05,24.92,.40),Vector3(2.28,27.92,1.14),.045,"99917f")
-	# 솔기를 접은 붉은 함석지붕
-	var drop := .34
-	var red := wall*Transform3D(Basis(Vector3.RIGHT,Vector3(0,sin(drop),-cos(drop)),Vector3(0,cos(drop),sin(drop))),Vector3(1.55,24.92,.34))
-	piece(red.origin,Vector3(3.55,.62,.022),"m#552c2c",red.basis)
+	var long := EDGE-LEFT-.10
+	var mid := LEFT+long*.5
+	b(mid,25.62,.42,long,.06,.72,TIMBER)
 	for i in 9:
-		piece(red*Vector3(-1.75+i*.4375,0,.018),Vector3(.018,.62,.028),"m#4c2526",red.basis)
-	b(1.55,24.80,.625,3.56,.06,.03,"m#482324")
-	b(1.55,25.16,.08,3.3,.12,.05,TIMBER)
+		b(LEFT+.08+i*(long-.16)/8.,25.53,.42,.06,.11,.74,"3b291d")
+	for y: float in [25.72,26.06,26.46]:
+		b(mid,y,.78,long,.034,.034,BROWN)
+	for i in 22:
+		b(LEFT+.03+i*(long-.06)/21.,26.08,.78,.020,.76,.020,BROWN)
+	for y: float in [25.72,26.06,26.46]:
+		for x: float in [LEFT+.02,EDGE-.12]:
+			b(x,y,.44,.034,.034,.68,BROWN)
+	for i in 3:
+		b(EDGE-.12,26.08,.24+i*.18,.020,.76,.020,BROWN)
+	# 마루 밑의 널띠
+	b(mid,25.22,.10,long,.52,.05,"4a3024")
+	for y: float in [25.02,25.24,25.44]:
+		b(mid,y,.14,long,.045,.05,"5b3528")
+	# 누런 골판 차양과 서까래, 밑에서 받친 장대 둘
+	var tilt := .24
+	const OUT := 1.30
+	var lid := wall*Transform3D(Basis(Vector3.RIGHT,Vector3(0,-sin(tilt),cos(tilt)),Vector3(0,cos(tilt),sin(tilt))),Vector3(0,28.36,.06))
+	ribbed(lid,box_poly(LEFT-.45,0.,EDGE+.20,OUT),[0.],fibre_skin("a8965a"),flat_age(0.),"GateBayAwning",[],.034,.004)
+	for i in 9:
+		var x := LEFT-.38+i*(EDGE-LEFT+.50)/8.
+		bar(Vector3(x,28.30,.08),Vector3(x,28.30-sin(tilt)*OUT,.06+cos(tilt)*OUT),.042,TIMBER)
+	for t: float in [.35,.80,1.24]:
+		bar(Vector3(LEFT-.45,28.335-sin(tilt)*t,.06+cos(tilt)*t),Vector3(EDGE+.20,28.335-sin(tilt)*t,.06+cos(tilt)*t),.034,TIMBER)
+	bar(Vector3(EDGE-1.75,24.62,.95),Vector3(EDGE+.05,28.22,1.26),.052,"8f8778")
+	bar(Vector3(EDGE-.42,24.62,.95),Vector3(EDGE-.05,27.98,1.20),.046,"a3a196")
+	# 솔기를 접은 붉은 함석 덧지붕. 벽에서 울타리 쪽으로 흘러내린다.
+	const FALL := .30
+	const DEEP := 2.95
+	const WIDE := 6.6
+	var run := DEEP/cos(FALL)
+	var red := wall*Transform3D(Basis(Vector3.RIGHT,Vector3(0,sin(FALL),-cos(FALL)),Vector3(0,cos(FALL),sin(FALL))),Vector3(.12-WIDE*.5,24.96-DEEP*tan(FALL)*.5,.08+DEEP*.5))
+	piece(red.origin,Vector3(WIDE,run,.022),"m#6b3034",red.basis)
+	for i in 16:
+		piece(red*Vector3(-WIDE*.5+.02+i*(WIDE-.04)/15.,0,.018),Vector3(.018,run,.030),"m#5c282c",red.basis)
+	b(.12-WIDE*.5,24.94-DEEP*tan(FALL),.08+DEEP,WIDE,.07,.03,"m#542528")
+	b(.12-WIDE*.5,24.99,.115,WIDE,.10,.05,"m#5c282c")
+	# 벽 밑을 두른 붉은 함석띠와 모서리의 물받이 관
+	b((EDGE+.16)*.5,25.14,.12,.16-EDGE,.26,.05,"m#6b3034")
+	pipe_at([Vector3(-.16,28.30,.56),Vector3(-.16,28.02,.17),Vector3(-.16,25.30,.17)],.036,"a59a86")
+	pipe_at([Vector3(EDGE-.1,28.33,.58),Vector3(.34,28.33,.58)],.040,"6e6353")
+	# 기와를 인 처마
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	pantiles(tool,wall*Vector3(.34,28.78,-.32),-wall.basis.x,wall.basis*Vector3(0,-.38,1.).normalized(),.34-LEFT+.4,.93,4,PackedVector2Array(),Color(.20,.21,.225),.30)
+	tiled(tool,"GateBayTiles",.62)
+	((get_child(-1) as MeshInstance3D).material_override as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
+	b((.34+LEFT-.4)*.5,28.37,.30,.34-LEFT+.4,.05,.44,"4b3526")
+	wall = lane
 
 # 얼룩진 모르타르 두 층. 밑에는 골함석 징두리와 이끼 낀 턱
 func mortar_house() -> void:
-	const FROM := 3.40
+	const FROM := 3.10
 	const TO := 8.30
 	var grey := stucco("a4a9aa",0.,.95,3.35,0.)
 	var holes := [Rect2(3.62,23.72,1.16,1.12),Rect2(5.42,23.66,2.52,1.22)]
@@ -149,7 +184,7 @@ func mortar_house() -> void:
 	b((FROM+TO)*.5,25.03,.13,TO-FROM,.045,.09,"5d5a53")
 	# 아래층 창. 낡은 나무 창틀 앞에 세로 쇠살. 뿌연 간유리라 방 안이 비치지 않는다.
 	var frost := StandardMaterial3D.new()
-	frost.albedo_color = Color("8f9793")
+	frost.albedo_color = Color("a3b3b3")
 	frost.normal_enabled = true
 	frost.normal_texture = HarePictures.gen("p_plaster_smooth","NormalGL")
 	frost.uv1_scale = Vector3(5.,5.,1.)
@@ -619,11 +654,11 @@ func cream_back_south() -> void:
 
 # 골목으로 박공을 낸 널집. 벽은 길에서 2m쯤 물러나 있고 그 앞을 골판 차양이 덮는다. x는 북쪽 끝에서 남쪽으로
 func wooden_house() -> void:
-	const MID := 2.40
-	const APEX := 27.80
-	const SLOPE := .43
-	const HALF := 3.20
-	const SIDE := 2.95
+	const MID := 1.62
+	const APEX := 27.72
+	const SLOPE := .47
+	const HALF := 2.42
+	const SIDE := 2.20
 	var boards := gen("p_wood_vertical",.95,true,"93694c")
 	var skin := func(points: Array,z: float) -> void:
 		sheet(turned([[points.map(func(p: Vector2) -> Vector3: return Vector3(p.x,p.y,z)),points.map(func(p: Vector2) -> Vector2: return Vector2(p.x,-p.y))]]),boards,"GateBoards")
@@ -652,7 +687,7 @@ func wooden_house() -> void:
 	((get_child(-1) as MeshInstance3D).material_override as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
 	b(MID,APEX+.20,(FRONT+BACK)*.5,.22,.12,FRONT-BACK+.06,"3c4043")
 	b(MID,APEX+.29,(FRONT+BACK)*.5,.15,.09,FRONT-BACK+.08,"484c4f")
-	for x: float in [MID-2.6,MID-1.3,MID,MID+1.3]:
+	for x: float in [MID-1.9,MID-.95,MID,MID+.95]:
 		b(x,APEX-SLOPE*absf(x-MID)-.12,.38,.11,.13,.70,TIMBER)
 	# 앞의 골판 차양과 나무틀, 홈통. 물매가 아주 뜨다.
 	const DEEP := 1.72
@@ -672,6 +707,10 @@ func wooden_house() -> void:
 	for s: float in [0.,1.]:
 		bar(Vector3(-.06,25.10,DEEP-.10-s*.7),Vector3(.55+s*.1,25.72,DEEP-.10-s*.7),.06,TIMBER)
 	bar(Vector3(2.45,25.75,.9),Vector3(3.05,24.85,1.3),.055,"8b7650")
+	# 마당 안쪽을 막은 초록 골판
+	var back := wall*Transform3D(Basis(Vector3.BACK,Vector3.UP,Vector3.LEFT),Vector3(3.50,0,.12))
+	ribbed(back,box_poly(0.,22.95,1.58,24.95),[22.95],fibre_skin("4c6355"),flat_age(0.),"GateYardGreen",[],.076,.010)
+	cooler(2.75,23.36,.34)
 
 static var fibre_code: Shader
 
@@ -740,7 +779,7 @@ func green_fence() -> void:
 	var to := Vector2(305.10,237.70)
 	var torn := Transform3D(turn_of(from,to),Vector3(from.x,0,-from.y))
 	var wide := from.distance_to(to)
-	ribbed(torn,PackedVector2Array([Vector2(0,23.45),Vector2(wide,23.25),Vector2(wide,24.42),Vector2(.55,24.50),Vector2(0,24.86)]),[23.25],fibre_skin("6d6547"),flat_age(0.),"GateTorn",[],.034,.0045)
+	ribbed(torn,PackedVector2Array([Vector2(0,23.45),Vector2(wide,23.25),Vector2(wide,24.42),Vector2(.55,24.50),Vector2(0,24.86)]),[23.25],fibre_skin("5b553f"),flat_age(0.),"GateTorn",[],.034,.0045)
 	ribbed(torn*Transform3D(Basis.IDENTITY,Vector3(0,0,-.03)),box_poly(.05,22.75,wide,23.52),[22.75],film_skin("a3abad"),flat_age(0.),"GateTornLow",[],.034,.004)
 	curled_flap(torn)
 	piece(torn*Vector3(-.02,23.65,-.03),Vector3(.075,1.95,.075),TIMBER,torn.basis)
@@ -769,30 +808,35 @@ func lattice() -> void:
 func curled_flap(face: Transform3D) -> void:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	const ACROSS := 60
-	const DOWN := 10
+	const ACROSS := 28
+	const DOWN := 96
+	const PITCH := .052
 	var spot := func(i: int,j: int) -> Vector3:
 		var u := float(i)/ACROSS
 		var v := float(j)/DOWN
-		var taper := 1.-.45*v*v
-		var x := .10+(.5+(u-.5)*taper)*.56
-		var y := 24.80-.20*u-.66*v
-		var out := .035+.13*sin(v*2.4)*(1.-.3*u)
-		return face*Vector3(x,y+.006*cos(v*TAU*11.),out+.007*cos(v*TAU*11.))
+		# 위 가장자리는 울타리 위를 따라 비스듬하고, 아래 끝은 둥글게 닳았다.
+		var round := sqrt(maxf(0.,1.-pow(maxf(0.,(v-.42)/.58),2.)))
+		var x := .05+.24+(u-.5)*.46*lerpf(.30,1.,round)*(1.-.16*v)
+		var down := v*.64
+		var y := 24.90-.30*x-down+.05*sin(PI*minf(1.,v*5.))
+		var out := .03+.115*sin(PI*minf(1.,v*1.15))
+		var wave := .010*cos(down*TAU/PITCH)
+		return face*Vector3(x,y,out+wave)
 	for i in ACROSS:
-		for j in DOWN*1:
+		for j in DOWN:
 			for q: Array in [[i,j],[i+1,j+1],[i+1,j],[i,j],[i,j+1],[i+1,j+1]]:
-				tool.set_uv(Vector2(float(q[1])/DOWN*.70,float(q[0])/ACROSS*.5))
-				tool.set_uv2(Vector2(.5,.5))
-				tool.set_color(Color(.4,0.,.5))
+				tool.set_uv(Vector2(float(q[1])/DOWN*.74,float(q[0])/ACROSS*.58))
 				tool.add_vertex(spot.call(q[0],q[1]))
 	tool.index()
 	tool.generate_normals()
 	var node := MeshInstance3D.new()
 	node.name = "GateTornFlap"
 	node.mesh = tool.commit()
-	node.material_override = fibre_skin("6d6547")
+	node.material_override = fibre_skin("5f5d52")
 	add_child(node)
+	# 울타리 위로 젖혀져 북쪽으로 삐져나온 자락
+	var lid := face*Transform3D(Basis(Vector3.RIGHT,Vector3(0,sin(.25),-cos(.25)),Vector3(0,cos(.25),sin(.25)))*Basis(Vector3.BACK,-.16),Vector3(-.30,24.88,.14))
+	ribbed(lid,box_poly(0.,0.,.46,.34),[0.],fibre_skin("6b6347"),flat_age(0.),"GateTornLid",[],.034,.0045)
 
 # 갓을 쓴 가로등, 글 없는 돌기둥, 전봇대와 붉은 소화전함
 func lamp_and_pole() -> void:
