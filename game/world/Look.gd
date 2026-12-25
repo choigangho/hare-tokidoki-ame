@@ -30,6 +30,8 @@ var lamps := HareLamps.new()
 # 벽과 바닥에서 튕긴 빛과 넓은 면에서 나오는 빛(상점가)
 var bounced := HareBounce.new()
 var wide := HareWideLamps.new()
+# 마을 길 둘레의 튕긴 빛
+var spread := HareTownLight.new()
 var sky_map: HareSkyMap
 var probes: Array[ReflectionProbe] = []
 var town: Node3D
@@ -99,6 +101,9 @@ func build(target: Node3D) -> void:
 		add_child(bounced)
 		if "--no-bounce" in OS.get_cmdline_user_args() or not bounced.build(target):
 			bounced.raw.clear()
+		add_child(spread)
+		if "--no-bounce" not in OS.get_cmdline_user_args() and spread.build(target):
+			spread.wear()
 		add_child(wide)
 		wide.build(target)
 		wide.wear(town.fine_detail)
@@ -158,6 +163,7 @@ func _process(delta: float) -> void:
 	if deep and wide.on!=town.fine_detail:
 		wide.wear(town.fine_detail)
 	var eye: Vector3 = town.camera.global_position
+	spread.move(eye)
 	# 어둑한 곳에 들어서면 눈이 천천히 익는다. 머리 위 6 m 가 막힌 지붕 밑은 등이 켜져 있어 덜 익는다.
 	if sky_map and exposure>0.:
 		var above := smoothstep(.62,.85,sky_map.open_at(eye+Vector3(0,6,0)))
@@ -207,6 +213,7 @@ func follow(s: Dictionary) -> void:
 	for lamp: OmniLight3D in town.get_tree().get_nodes_in_group("arcade_lamps"):
 		lamp.light_energy = lerpf(1.,.6,finish.day)
 		lamp.light_color = Color("ffe3bd").lerp(Color("fff6ea"),finish.day)
+	spread.follow(s)
 	if deep and lamp_one():
 		bounced.follow(s,lamp_one(),finish)
 		wide.follow(lamp_one(),s.lit_glow)

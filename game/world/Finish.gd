@@ -129,6 +129,12 @@ func set_sky(map: Texture3D,strength: float) -> void:
 			mat.set_shader_parameter("finish_sky",map)
 		mat.set_shader_parameter("finish_sky_on",strength)
 
+## 돌벽 줄눈의 깊이(Carve.gdshaderinc). 게임에서는 늘 1이고, 견주거나 잴 때만 0으로 끈다.
+func set_carve(depth: float) -> void:
+	for mat in coated:
+		if mat.shader.code.contains("Carve.gdshaderinc"):
+			mat.set_shader_parameter("carve",depth)
+
 func undo() -> void:
 	set_day(1.)
 	for i in range(restore.size()-1,-1,-1):
@@ -310,7 +316,7 @@ func joined(code: String,folder: String) -> Shader:
 	if end<0:
 		return null
 	var glossy := not code.contains("ROUGHNESS")
-	var tail := "\n\tfinish_surface(VERTEX,VIEW,INV_VIEW_MATRIX,VIEW_MATRIX,NORMAL,ALBEDO,ROUGHNESS,SPECULAR,TIME);\n\tfinish_shine = SPECULAR;\n\tfinish_day = finish_daylight(VERTEX,NORMAL,INV_VIEW_MATRIX);\n\tfinish_gi = finish_bounced(VERTEX,NORMAL,INV_VIEW_MATRIX);\n\tAO = finish_day*(1.-.85*finish_gi.a);\n\tRADIANCE = finish_gi;\n\tfinish_sun = finish_sunlit(VERTEX,finish_mirrored(VIEWPORT_SIZE,PROJECTION_MATRIX),finish_day,finish_gi.a);\n\tALBEDO *= mix(vec3(1.),finish_bounce,clamp(1.-finish_day,0.,1.)*finish_sky_on);\n"
+	var tail := "\n\tfinish_surface(VERTEX,VIEW,INV_VIEW_MATRIX,VIEW_MATRIX,NORMAL,ALBEDO,ROUGHNESS,SPECULAR,TIME);\n\tfinish_shine = SPECULAR;\n\tfinish_day = finish_daylight(VERTEX,NORMAL,INV_VIEW_MATRIX);\n\tvec4 finish_roofed;\n\tfinish_gi = finish_bounced(VERTEX,NORMAL,INV_VIEW_MATRIX,finish_roofed);\n\tAO = finish_day*(1.-.85*finish_gi.a);\n\tRADIANCE = finish_roofed;\n\tfinish_sun = finish_sunlit(VERTEX,finish_mirrored(VIEWPORT_SIZE,PROJECTION_MATRIX),finish_day,finish_roofed.a);\n\tALBEDO *= mix(vec3(1.),finish_bounce,clamp(1.-finish_day,0.,1.)*finish_sky_on);\n"
 	var text := code.substr(0,end)+("\n\tROUGHNESS = .85;" if glossy else "")+tail+code.substr(end)
 	var head := text.find(";",text.find("shader_type"))+1
 	text = text.substr(0,head)+("\n#define AGED" if aged else "")+"\n#include \"%s\"\n" % SHARED+text.substr(head)+"\n#include \"%s\"\n" % LIGHT

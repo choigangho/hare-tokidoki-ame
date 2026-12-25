@@ -85,9 +85,8 @@ func brick_house() -> void:
 	piece(o+Vector3(1.50,1.15,.23),Vector3(.03,.24,.05),ALU)
 	piece(o+Vector3(0,.06,.36),Vector3(WIDE,.16,.62),"apron")
 	# 실외기, 배수관, 두꺼비집
-	piece(o+Vector3(-2.02,.44,.52),Vector3(.74,.58,.28),"d3d2cb")
-	for k in 9:
-		piece(o+Vector3(-2.02,.24+.05*k,.665),Vector3(.44,.012,.01),"8f908b")
+	HareStreetProps.attach(self,[["ac_slat",HareStreetProps.spot(o+Vector3(-2.02,.15,.38)),"dedcd3"]])
+	piece(o+Vector3(-2.04,.72,.54),Vector3(.90,.025,.44),"b0a68f",Basis(Vector3.BACK,-.03))
 	tube(pipes,o+Vector3(2.36,6.2,.20),.05,12.3,"b7a68c")
 	for k in 7:
 		tube(pipes,o+Vector3(2.36,.8+1.8*k,.20),.062,.05,"8f7f68")
@@ -146,13 +145,12 @@ func garage_house() -> void:
 				piece(seat+Vector3(x,-.21,z),Vector3(.03,.40,.03),"3f3b36")
 	# 현관 쪽 벽
 	piece(o+Vector3(2.52,1.4,-3.0),Vector3(.94,3.1,5.9),"7d7667")
-	piece(o+Vector3(1.96,1.62,.29),Vector3(.20,.34,.04),"8a8d8c")
 	# 검은 현관문과 우편함
 	piece(o+Vector3(2.64,1.50,.08),Vector3(1.18,3.40,.22),"8f8a80")
 	piece(o+Vector3(2.52,1.26,.21),Vector3(.78,2.34,.05),"26282a")
 	piece(o+Vector3(2.52,1.26,.24),Vector3(.10,2.10,.012),"46494b")
 	piece(o+Vector3(2.24,1.18,.27),Vector3(.03,.42,.05),ALU)
-	piece(o+Vector3(-2.83,1.40,.31),Vector3(.24,.32,.12),"a8402f")
+	HareStreetProps.attach(self,[["mailbox_redcap",HareStreetProps.spot(o+Vector3(-2.83,1.20,.27))],["meter_slim",HareStreetProps.spot(o+Vector3(1.96,1.42,.27),Vector3.ONE*.88),"d9cfb4"]])
 	# 두 집 사이의 좁은 틈은 때 탄 시멘트로 막혔다.
 	piece(o+Vector3(-3.17,3.0,-.55),Vector3(.44,6.4,.10),"6f6c64")
 	piece(o+Vector3(-3.17,9.2,-.55),Vector3(.44,6.4,.10),"6f6c64")
@@ -219,9 +217,10 @@ func office() -> void:
 	piece(o+Vector3(1.98,1.02,.17),Vector3(.03,.52,.05),"d4d6d5")
 	# 문 앞 시멘트 턱, 잿빛 물건함
 	piece(o+Vector3(0,.0,.42),Vector3(WIDE,.20,.74),"apron")
-	piece(o+Vector3(-.32,.36,.46),Vector3(.72,.50,.36),"8c9294")
-	piece(o+Vector3(-.32,.63,.46),Vector3(.77,.05,.40),"a2a7a8")
+	HareStreetProps.attach(self,[["step_box",HareStreetProps.spot(o+Vector3(-.32,.10,.46))]])
 	# 벽돌집과 맞닿은 자리의 계량기
-	for k in 2:
-		piece(o+Vector3(3.42,1.45+.42*k,.16),Vector3(.24,.32,.16),"54585a")
-		piece(o+Vector3(3.42,1.48+.42*k,.245),Vector3(.15,.13,.01),"c4cccb")
+	var dark := "7d7f7a"
+	HareStreetProps.attach(self,[["meter_slim",HareStreetProps.spot(o+Vector3(3.42,1.18,.09)),dark],["meter_square",HareStreetProps.spot(o+Vector3(3.42,1.66,.09)),dark],
+			["meter_square",HareStreetProps.spot(o+Vector3(3.42,1.93,.09)),dark],["meter_two",HareStreetProps.spot(o+Vector3(2.98,1.28,.10)),"d4d8dc"]])
+	for x: float in [2.92,3.02,3.40,3.45]:
+		tube(pipes,o+Vector3(x,2.94,.13),.018,1.56,"c9cac7")

@@ -1,18 +1,21 @@
 extends RefCounted
-## B2311 옆에서 B2297.1 아래까지. 수국 화단 사이 계단과 지장당 위 산책로는 연출이다.
+## 흰 3층집 옆 돌계단(N365)과 그 끝에서 이어지는 가게 뒤 윗길. 산책로는 연출이다.
+## 돌계단의 모양과 아래 어귀는 StepCorner.gd, 어귀의 바닥과 막힘은 StepGate.gd 가 맡는다.
 const AREA := Rect2(33.8,-39.7,19.65,14.25)
-const X := 51.51
-const HALF := .77
+const X := 52.32
+const HALF := .69
 const SIDE := X-HALF
 const END := 34.04
-const START := 25.86
-const BASE := 2.82
-const RISE := .185
-const FLIGHTS := [[START,.28,8,0],[29.05,.27,24,8]]
-const TOP := BASE+32*RISE
+const START := 27.60
+const BASE := 3.04
+const RISE := .19
+const RUN := .281
+const COUNT := 29
+const FLIGHTS := [[START,RUN,COUNT,0]]
+const TOP := BASE+(COUNT+1)*RISE
 const TURN := 35.75
 const DEPTH := 1.6
-const BIAS := .123
+const BIAS := .1168
 const CAP := "938e80"
 const WALL := "ridge_stone"
 const PAVE := "west_landing"
@@ -38,49 +41,11 @@ static func floor_at(p: Vector2) -> float:
 static func blocked(p: Vector2,height: float) -> bool:
 	if -p.y<START-.13 or -p.y>TURN:
 		return false
-	# 아래 주택 통로에서 화단 뒤의 높은 계단으로 들어가지 않게 한다.
 	if height<floor_at(p)-.31:
 		return true
-	return (p.x>49.94 and p.x<SIDE) or (p.x>X+HALF and p.x<53.37)
+	return (p.x>49.94 and p.x<SIDE+.15) or (p.x>X+HALF-.15 and p.x<53.37)
 
 static func build(hill: HareHill) -> void:
-	var flower := HareBorder.new().build(true,false)
-	var green := HareBorder.new().build(false,false)
-	for i in FLIGHTS.size():
-		var run: Array = FLIGHTS[i]
-		var start: float = run[0]
-		var tread: float = run[1]
-		var count: int = run[2]
-		var stop: float = FLIGHTS[i+1][0] if i+1<FLIGHTS.size() else TURN
-		for j in count:
-			var n := start+j*tread
-			var y: float = BASE+RISE*(run[3]+j+1)
-			var depth := tread if j<count-1 else stop-n
-			var front := Vector3(X,y,-n)
-			hill.piece(front+Vector3(0,-.435,-depth*.5),Vector3(HALF*2,.87,depth),PAVE)
-			hill.piece(front+Vector3(0,-.029,-.056),Vector3(1.51,.058,.119),"nosing")
-			for k in 2:
-				hill.piece(front+Vector3(0,.001,-.032-k*.026),Vector3(1.34,.003,.009),"6e6b63")
-		for sign_x: float in [-1.,1.]:
-			var offset := .376 if sign_x<0. else .46
-			var x := X+sign_x*(HALF+offset)
-			# 네 단마다 한 줄씩 올려 세운 화단. 위 골목으로 돌아서는 안쪽 모서리는 낮게 둔다.
-			for j in range(0,count,4):
-				var n := start+j*tread
-				var end := n+4*tread if j+4<count else stop
-				var top: float = BASE+RISE*(run[3]+j+3)+.126
-				var at := Vector3(x,top,-(n+end)*.5)
-				hill.piece(at-Vector3.UP*(top-2.31)*.5,Vector3(offset*2,top-2.31,end-n),WALL)
-				hill.piece(at,Vector3(offset*2+.04,.083,end-n+.006),CAP)
-				hill.piece(at+Vector3.UP*.046,Vector3(offset*2-.09,.022,end-n-.097),"594734")
-				for k in 3:
-					var shrub := MeshInstance3D.new()
-					shrub.mesh = flower if (k+i+j+int(sign_x))%3!=0 else green
-					shrub.position = at+Vector3(.122*sin(j+k*2.7),.053,(k-1)*(end-n)*.286)
-					shrub.rotation.y = j*.41+k*2.38+sign_x
-					shrub.scale = Vector3.ONE*(1.19+.24*cos(k*2.7+j))
-					shrub.visibility_range_end = 53.
-					hill.add_child(shrub)
 	terrace(hill)
 	rails(hill)
 	upper_gardens(hill)
@@ -104,11 +69,6 @@ static func rails(hill: HareHill) -> void:
 	for sign_x: float in [-1.,1.]:
 		var x := X+sign_x*HALF
 		var line := []
-		for run: Array in FLIGHTS:
-			var count: int = run[2]
-			for j in range(0,count,4):
-				line.append([x,run[0]+(j+.5)*run[1],BASE+RISE*(run[3]+j+1)])
-			line.append([x,run[0]+(count-.5)*run[1],BASE+RISE*(run[3]+count)])
 		if sign_x<0.:
 			line.append([x,TURN,TOP])
 			for i in range(1,16):
@@ -116,7 +76,7 @@ static func rails(hill: HareHill) -> void:
 				line.append([px,lip(px),TOP])
 			line.append([END,lip(END)+DEPTH,TOP])
 		else:
-			line.append([x,TURN+.54,TOP])
+			line.append([x,TURN,TOP])
 			line.append([x,TURN+DEPTH,TOP])
 			line.append([SIDE,TURN+DEPTH,TOP])
 		hill.fence(line,true)

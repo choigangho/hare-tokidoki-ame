@@ -112,7 +112,7 @@ func rail_cafe(house: Dictionary) -> void:
 		shop.piece(Vector3(-5.013+j*.071,.714,.317),Vector3(.063,2.284,.029),wood)
 	shop.piece(Vector3(-4.66,1.99,.233),Vector3(.88,.244,.051),"536260")
 	shop.piece(Vector3(-4.66,2.196,.325),Vector3(1.245,.084,.51),IRON)
-	shop.piece(Vector3(-5.47,1.19,.234),Vector3(.263,.382,.103),PAINT)
+	HareStreetProps.attach(shop,[["meter_square",HareStreetProps.spot(Vector3(-5.47,1.0,.183),Vector3(1.25,1.45,1.)),PAINT]])
 	for x: float in [-5.54,-5.41]:
 		shop.tube(pipes,Vector3(x,.33,.232),.018,1.36,PIPE)
 	# 원래 경사지 위의 돌기초를 흰 타일로 감싸고 셔터 아래까지 내린다.
