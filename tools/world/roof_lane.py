@@ -81,7 +81,7 @@ def paving(slab):
         yield quad_slab(slab,back,lip,TOP_Z,6.63)
     for i,(start,end) in enumerate(zip(BEND[:-1],BEND[1:]),1):
         # 앞판 밑을 이웃 단까지 겹쳐 틈을 막는다.
-        yield quad_slab(slab,start+(start-end)*.09,end,LEVELS[i],LEVELS[i]-26.92)
+        yield quad_slab(slab,start+(start-end)*.09,end,LEVELS[i],LEVELS[i]-26.92,RISE[i])
     # 옆문 단에서 문 앞 발판까지 같은 높이로 잇는다.
     yield quad_slab(slab,[[170.30,188.85],[170.67,188.53]],[[170.78,187.90],[171.27,187.96]],DOOR_Z,4.2)
     flight = exits()
@@ -163,19 +163,19 @@ EAST = np.array([.638,.77])
 DOOR = 12
 DOOR_Z = 31.128
 TOP_Z,ROAD_Z = 33.55,27.67
-# 사진에는 길에서 여섯 단을 오른 곳에 가장 넓은 참이, 세 단 더 오른 곳에 참이 있다. 그 위 참은 옆문 앞이 맡는다.
+# 사진에는 낮은 단 대여섯을 오른 곳에 깊이 2m쯤의 넓은 참이, 세 단 더 오른 곳에 참이 있고 둘 다 위로 갈수록 조금씩 높아진다.
+# 그 위 참은 옆문 앞이 맡는다. 지도의 계단이 사진보다 짧아 참은 1.7m까지만 늘렸다.
 FLIGHT_KEYS = np.array([
     # 단, 서쪽 끝 s·d, 동쪽 끝 s·d
     [0,0.,-.55,0.,.95],
     [DOOR-1,2.95,-.72,2.95,1.25],
     [DOOR,3.75,-.76,3.65,1.27],
-    [15,4.45,-.79,4.31,1.26],
-    [18,5.15,-.83,4.98,1.24],
-    [19,5.98,-.87,5.72,1.19],
-    [21,6.45,-.90,6.17,1.14],
-    [22,7.72,-.95,7.37,1.05],
-    [27,8.78,-.98,8.42,.95]])
-COUNT = 28
+    [18,5.12,-.83,4.95,1.24],
+    [19,5.67,-.87,5.46,1.19],
+    [21,6.14,-.90,5.89,1.14],
+    [22,7.74,-.95,7.39,1.05],
+    [26,8.92,-.98,8.56,.95]])
+COUNT = 27
 
 
 def flight_at(s,d):
@@ -191,7 +191,21 @@ def _bend():
 
 
 BEND = _bend()
-LEVELS = np.r_[np.linspace(TOP_Z,DOOR_Z,DOOR+1),np.linspace(DOOR_Z,ROAD_Z,COUNT-DOOR+1)[1:-1]]
+# 단 번호마다 앞턱에서 안쪽 끝까지 비스듬히 높아지는 정도. 두 참만 기운다.
+REST = 22
+RISE = np.zeros(COUNT)
+RISE[[19,REST]] = .10,.30
+REST_Z = 28.52
+
+
+def _levels():
+    # 참의 기운 몫을 뺀 나머지를 단마다 고르게 나눈다.
+    step = (DOOR_Z-REST_Z-RISE.sum())/(REST-DOOR)
+    upper = DOOR_Z-step*np.arange(1,REST-DOOR+1)-np.cumsum(RISE[DOOR+1:REST+1])
+    return np.r_[np.linspace(TOP_Z,DOOR_Z,DOOR+1),upper,np.linspace(REST_Z,ROAD_Z,COUNT-REST+1)[1:-1]]
+
+
+LEVELS = _levels()
 
 
 def exits():
@@ -201,14 +215,15 @@ def exits():
     return short
 
 
-def quad_slab(slab,back,lip,h,depth):
-    """back과 lip은 [서쪽 끝, 동쪽 끝]. 네 모서리를 그대로 쓰는 덩어리 한 장."""
+def quad_slab(slab,back,lip,h,depth,rise=0.):
+    """back과 lip은 [서쪽 끝, 동쪽 끝]. 네 모서리를 그대로 쓰는 덩어리 한 장. rise만큼 안쪽이 높다."""
     back,lip = np.asarray(back,float),np.asarray(lip,float)
     name,rgb,p,_,uv,t = slab([0,0,0],[0,0,1],0,1,-1,0,h,depth)
     u = p[:,0,None]
     v = -p[:,2,None]
     edge = back[0]+v*(back[1]-back[0])
     front = lip[0]+v*(lip[1]-lip[0])
+    p[:,1] += rise*(1-p[:,0])
     p[:,[0,2]] = (edge+u*(front-edge))*[1,-1]
     a,b,c = p[t].transpose(1,0,2)
     face = np.cross(b-a,c-a)
@@ -264,7 +279,7 @@ def exit_details():
             lips.append([b-.014,c+.035,z,b-.014,d-.035,z,-1,0])
             low.append([b-.045,c+.105,z])
             high.append([b-.045,d-.105,z])
-    return dict(lane='LN114',rails=[outside,upper,low,high,lower],lips=lips)
+    return dict(lane='LN114',rails=[outside,upper,low,high,lower],lips=lips,rise=RISE.tolist())
 
 
 def verge(path, terrain):
