@@ -28,7 +28,7 @@ const LAMPLIT := ["Window","NightPane","SoupGlass","BathGlass","ShopPeek","Paper
 # 윤기의 단계(Finish.gdshaderinc). 적지 않은 셰이더는 제 거칠기로 어림한다. 이름 뒤의 숫자는 kind 다.
 const SHEEN := {"Joinery":2.,"AgedBoard":2.,"SplitSiding":2.,"Facade":2.,"Roof":2.,"FaceBrick":2.,"RainRow":2.,"TailorShutter":2.5,"StairTile":2.5,
 	"ShopFront#3":2.,"ShopFront#4":2.,"ShopFront#7":2.,"ShopSkin#1":2.,"ShopSkin#9":2.4,
-	"Appliance":3.,"WallTile":3.,"NorthShutter":0.,"ShopSkin#0":3.,"ShopSkin#2":3.,"ShopSkin#4":3.,"ShopSkin#8":3.,"ShopSkin#20":3.,
+	"Appliance":3.,"WallTile":-1.,"NorthShutter":0.,"ShopSkin#0":3.,"ShopSkin#2":3.,"ShopSkin#4":3.,"ShopSkin#8":3.,"ShopSkin#20":3.,
 	"StreetSlab":-1.,"Laundry":-1.,"DyedCloth":-1.,"Indigo":-1.,"Pennant":-1.,"StitchedShade":-1.,"LemonCloth":-1.,"ShopSkin#6":-1.,"Petals":-1.,"Print":-1.}
 # 세월의 흔적을 더한 판. 한 골목에서 견주어 보는 중이라 --aged 로만 켠다.
 static var aged := "--aged" in OS.get_cmdline_user_args()
