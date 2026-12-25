@@ -7,6 +7,10 @@ global uniform vec4 wx_wet;
 global uniform vec4 wx_wind;
 // 풀과 흙, 자갈은 물이 스며들어 고이지도 번들거리지도 않는다(1).
 uniform float finish_drain = 0.;
+// 윤기의 단계. 0이면 거칠기로 어림하고, 1 약하게(흙·녹·시멘트·맨돌), 2 중간(나무·벽돌·기와·칠한 벽), 3 강하게(칠한 쇠·타일·간판·차), -1 없음(천)
+uniform float finish_sheen = 0.;
+// 견줄 때 0으로 끈다.
+uniform float finish_sheen_on = 1.;
 // 위에서 본 지붕 높이(16을 더한 값)와 그 넓이(서쪽, 북쪽, 폭의 역수)
 uniform sampler2D finish_cover : filter_nearest, repeat_disable, hint_default_black;
 uniform vec4 finish_area = vec4(0.);
@@ -93,6 +97,23 @@ float finish_tone(vec3 p,vec3 n,float amount) {
 	return 1.+amount*clamp(mark*1.25,-.3,.25);
 }
 
+// 마른 면의 윤기. 칠이 남은 자리와 손발이 닿은 자리는 매끈하고 삭은 자리는 무디다.
+// 비스듬히 볼수록 조금 더 비친다. 시멘트와 흙은 이 정도만 받아 맑은 날 젖어 보이지 않는다.
+void finish_gloss(vec2 q,float facing,float dist,inout float rough,inout float specular) {
+	if (finish_sheen_on<=0. || finish_sheen<0. || specular<=0.) return;
+	float fg_tier = finish_sheen>0. ? (finish_sheen-1.)*.5 : smoothstep(.90,.50,rough);
+	float fg_worn = 0.;
+	if (dist<45.) {
+		fg_worn = (texture(finish_detail,q*.21+.3).b-.5)*4.2+(texture(finish_detail,q*.57+.7).b-.5)*3.;
+		fg_worn = clamp(fg_worn,-1.,1.)*(1.-smoothstep(25.,45.,dist));
+	}
+	// 단계마다 목표로 하는 거칠기. 이미 더 매끈한 재질은 그대로 둔다.
+	float fg_goal = mix(mix(.80,.50,min(fg_tier*2.,1.)),.27,max(fg_tier*2.-1.,0.))-mix(.08,.20,fg_tier)*fg_worn;
+	fg_goal -= mix(.20,.06,fg_tier)*pow(1.-facing,4.);
+	rough = mix(rough,min(rough,max(fg_goal,.14)),finish_sheen_on);
+	specular = mix(specular,max(specular,.62),fg_tier*finish_sheen_on);
+}
+
 #ifdef AGED
 #include "res://shaders/FinishAge.gdshaderinc"
 #endif
@@ -105,7 +126,13 @@ void finish_surface(vec3 vertex,vec3 view,mat4 to_world,mat4 to_view,inout vec3 
 	float lum = dot(albedo,vec3(.2126,.7152,.0722));
 	albedo = mix(albedo,vec3(lum),.10*smoothstep(.25,.6,(max(albedo.r,max(albedo.g,albedo.b))-min(albedo.r,min(albedo.g,albedo.b)))));
 	albedo = clamp(albedo,vec3(.018),vec3(.80));
-	float near = 1.-smoothstep(6.,18.,length(vertex));
+	float dist = length(vertex);
+	float near = 1.-smoothstep(6.,18.,dist);
+	float coarse = smoothstep(.45,.92,rough);
+	vec3 p = (to_world*vec4(vertex,1.)).xyz;
+	vec3 n = normalize(mat3(to_world)*normal);
+	vec2 q = finish_plane(p,n);
+	finish_gloss(q,clamp(dot(view,normal),0.,1.),dist,rough,specular);
 	// 멀고 마른 면은 결이 보이지 않으므로 여기서 끝낸다.
 #ifdef AGED
 	float fade = 1.-smoothstep(35.,60.,length(vertex));
@@ -113,11 +140,7 @@ void finish_surface(vec3 vertex,vec3 view,mat4 to_world,mat4 to_view,inout vec3 
 #else
 	if (near<=0. && wx_wet.x<=0.) return;
 #endif
-	vec3 p = (to_world*vec4(vertex,1.)).xyz;
-	vec3 n = normalize(mat3(to_world)*normal);
-	vec2 q = finish_plane(p,n);
 	float lie = n.y;
-	float coarse = smoothstep(.45,.92,rough);
 	float bite = 1.;
 #ifdef AGED
 	if (fade>0.) finish_age(p,n,q,coarse,fade,albedo,rough,specular,bite);
