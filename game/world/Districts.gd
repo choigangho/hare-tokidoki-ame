@@ -90,6 +90,8 @@ func read_part(path: String) -> bool:
 		node.mesh = (meshes[i] as GLTFMesh).mesh.get_mesh()
 		if kind in ["Paving","Masonry","Soil"]:
 			node.mesh = preload("res://world/districts/hillside/F6Section.gd").lower_surface(node.mesh)
+		if path.ends_with("Homes.glb"):
+			node.mesh = preload("res://world/districts/west/SlopeHome.gd").strip(node.mesh)
 		node.material_override = finish(kind)
 		if label in ["Paving_3_-4","Paving_4_-4"]:
 			preload("res://world/districts/west/SchoolSideGate.gd").pave(node,materials)
