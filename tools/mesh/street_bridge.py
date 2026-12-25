@@ -44,12 +44,12 @@ def leaf_outline(w, h, n):
     q += [tuple((1 - t) ** 2 * end + 2 * t * (1 - t) * c0 + t * t * tip) for t in np.linspace(0, 1, k)[1:]]; q += [tuple((1 - t) ** 2 * tip + 2 * t * (1 - t) * c1 + t * t * start) for t in np.linspace(0, 1, k)[1:-1]]; return q
 
 
-@prop('mouth_bus_stop', '큰길 정류장 「山手小径口」. 자줏빛 머리의 세로판(폭 0.44 m)과 잎 모양 표지. 높이 2.75 m, 양면. 바닥 가운데가 원점')
+@prop('mouth_bus_stop', '큰길 정류장 「山手小径口」. 가는 관 두 줄 사이에 끼운 자줏빛 머리의 세로판(폭 0.38 m, 밑은 비어 있다)과 비스듬히 돌아선 잎 모양 표지. 높이 2.75 m, 양면. 바닥 가운데가 원점')
 def _(p, far):
     p.far = far; s = 1 if far else 3; p.mat('body', '#ffffff', .45, tex=paint('#3a2b2c', 1701, 256, streak=.20, dirt=.30, edge=.06, fade=.10)); p.mat('rod', '#ffffff', .5, .2, tex=paint('#b3b4ae', 1702, 128, streak=.2, dirt=.3)); p.mat('zinc', '#8b8f8e', .5, .4)
-    p.mat('footing', '#ffffff', .95, tex=paint('#7c7a73', 1703, 256, streak=.1, dirt=.5)); W, T, H = .22, .045, 1.98
+    p.mat('footing', '#ffffff', .95, tex=paint('#7c7a73', 1703, 256, streak=.1, dirt=.5)); W, T, H, B = .19, .014, 1.98, .42; X = lambda v: v * .38 / 440 - W
     def art(d, k):
-        w, h = 440, 1900; R = lambda a, b, c, e, f, r=0: d.rounded_rectangle([a * k, b * k, c * k, e * k], r * k, fill=f)
+        w, h = 440, 1560; R = lambda a, b, c, e, f, r=0: d.rounded_rectangle([a * k, b * k, c * k, e * k], r * k, fill=f)
         R(0, 0, w, h, '#3a2b2c'); R(0, 0, w, 380, WINE); d.arc([90 * k, 70 * k, 620 * k, 560 * k], 180, 268, fill='#e4dfd6', width=20 * k); d.line([(60 * k, 250 * k), (330 * k, 250 * k)], fill='#e4dfd6', width=20 * k); d.line([(200 * k, 150 * k), (200 * k, 312 * k)], fill='#e4dfd6', width=12 * k)
         word(d, k, 'うみべ循環', 150, 338, 40, '#e4dfd6', .5)
         R(30, 420, 410, 620, '#dedcd2', 6); word(d, k, '山手小径口', 220, 490, 66, '#2a2527', 1.2, wide=350); word(d, k, 'やまてこみちぐち', 220, 566, 32, '#54494a', .3, wide=330); d.rectangle([30 * k, 600 * k, 410 * k, 620 * k], fill=WINE)
@@ -58,20 +58,37 @@ def _(p, far):
             for i in range(9):
                 y = y0 + 72 + i * (y1 - y0 - 90) / 9; word(d, k, str(7 + i), x0 + 24, y + 8, 20, '#33383a', .2); d.line([(x0 + 10) * k, (y + 24) * k, (x1 - 10) * k, (y + 24) * k], fill='#a3a39a', width=k)
                 for j in range(1 + (i * 7 + x0) % 3): word(d, k, str((i * 13 + j * 17 + x0) % 50 + 10), x0 + 62 + j * 36, y + 8, 18, '#4a4f50')
-        R(30, 1060, 410, 1140, '#d9d8cd', 4); word(d, k, '運賃は降りるときに', 220, 1100, 30, '#4b5052', .2, wide=350)
-        R(30, 1190, 410, 1760, '#dcdcd5', 4); word(d, k, '坂のまち案内', 220, 1240, 42, '#3b4a63', .8, wide=340)      # 바다와 비탈을 그린 안내지
-        d.polygon([(60 * k, 1500 * k), (150 * k, 1370 * k), (230 * k, 1440 * k), (300 * k, 1330 * k), (380 * k, 1500 * k)], fill='#5e7391'); d.rectangle([60 * k, 1500 * k, 380 * k, 1590 * k], fill='#8fa9b8'); [d.arc([(70 + i * 60) * k, 1520 * k, (130 + i * 60) * k, 1560 * k], 200, 340, fill='#dfe5e5', width=5 * k) for i in range(5)]
-        for i in range(5): d.rectangle([64 * k, (1622 + i * 24) * k, (370 - (i * 53) % 110) * k, (1630 + i * 24) * k], fill='#8b8d8a')
-    board(p, 'art', (440, 1900), art, 1704, .08, .16)
-    C = [(-W, .08), (W, .08), (W, H - .20)] + [(W - .20 + .20 * math.cos(a), H - .20 + .20 * math.sin(a)) for a in np.linspace(0, math.pi / 2, 4 if far else 12)[1:]] + [(-W, H)]
+        R(30, 1040, 410, 1530, '#dcdcd5', 4); word(d, k, '坂のまち案内', 220, 1090, 42, '#3b4a63', .8, wide=340)      # 바다와 비탈을 그린 안내지
+        d.polygon([(60 * k, 1350 * k), (150 * k, 1220 * k), (230 * k, 1290 * k), (300 * k, 1180 * k), (380 * k, 1350 * k)], fill='#5e7391'); d.rectangle([60 * k, 1350 * k, 380 * k, 1430 * k], fill='#8fa9b8'); [d.arc([(70 + i * 60) * k, 1366 * k, (130 + i * 60) * k, 1406 * k], 200, 340, fill='#dfe5e5', width=5 * k) for i in range(5)]
+        for i in range(3): d.rectangle([64 * k, (1452 + i * 24) * k, (370 - (i * 53) % 110) * k, (1460 + i * 24) * k], fill='#8b8d8a')
+    board(p, 'art', (440, 1560), art, 1704, .08, .16)
+    C = [(-W, B), (W, B), (W, H - .20)] + [(W - .20 + .20 * math.cos(a), H - .20 + .20 * math.sin(a)) for a in np.linspace(0, math.pi / 2, 4 if far else 12)[1:]] + [(-W, H)]
     panel(p, far, C, -T, .003, 'art', 'body'); panel(p, far, C, -T + .003, 2 * T - .006, 'body', 'body')
     with p.at(0, 0, 0, yaw=180): panel(p, far, [(-x, z) for x, z in C][::-1], -T, .003, 'art', 'body')
-    p.rbox('footing', -.30, .30, -.20, .20, -.05, .075, r=.02, seg=s); bolts(p, 'zinc', [(x, -T - .001, z) for x in (-.195, .195) for z in (.13, 1.02)], .006)
-    n = 8 if far else 18; p.lathe('rod', [(.014, H - .02), (.014, 2.36)], n=n, cap0=False); p.lathe('zinc', [(.030, H), (.030, H + .012), (.015, H + .018)], n=n, cap0=False)
+    if not far:      # 시각표와 안내지는 납작한 알루미늄 테에 끼워 판에서 조금 띄운다. 테 밑에는 빗물이 고이는 턱이 있다.
+        p.mat('trim', '#a9aba6', .42, .55)
+        for yaw in (0, 180):
+            with p.at(0, 0, 0, yaw=yaw):
+                for a, b, c, e in ((30, 215, 660, 1010), (232, 410, 660, 960), (30, 410, 420, 620), (30, 410, 1040, 1530)):
+                    x0, x1, z0, z1 = X(a), X(b), H - e / 1000, H - c / 1000; g, y0, y1 = .007, -T - .009, -T + .001
+                    for q in ((x0 - g, x0, z0 - g, z1 + g), (x1, x1 + g, z0 - g, z1 + g), (x0, x1, z1, z1 + g), (x0, x1, z0 - g, z0)): p.box('trim', q[0], q[1], y0, y1, q[2], q[3])
+                    p.box('trim', x0 - g, x1 + g, y0 - .004, y0, z0 - g, z0 - g + .003)
+                    bolts(p, 'zinc', [(x, y0 - .0005, z1 + g / 2) for x in (x0 + .015, x1 - .015)], .003)
+    p.mat('tube', '#ffffff', .5, .2, tex=paint('#3f2f31', 1706, 128, streak=.3, dirt=.4, rust=.35)); e = W + .012
+    bow = [(e, 0, -.05), (e, 0, H - .20)] + [(e - .212 + .212 * math.cos(a), 0, H - .20 + .212 * math.sin(a)) for a in np.linspace(0, math.pi / 2, 4 if far else 10)[1:]] + [(-e, 0, H + .012)]
+    p.path('tube', bow, .013, n=6 if far else 12); p.path('tube', [(-e, 0, -.05), (-e, 0, H + .03)], .013, n=6 if far else 12)
+    for x in (-e, e): p.rbox('footing', x - .065, x + .065, -.065, .065, -.05, .022, r=.012, seg=s)
+    if not far:
+        for x in (-e, e):
+            for z in (B + .06, 1.15, 1.70): p.box('zinc', x - .017, x + .017, -T - .004, T + .004, z, z + .022)
+    n = 8 if far else 18; p.lathe_at('rod', -e, 0, 0, [(.010, H - .02), (.010, 2.36)], n); p.lathe_at('zinc', -e, 0, 0, [(.019, H + .02), (.019, H + .05), (.010, H + .056)], n)
     def leaf(d, k):
         d.rectangle([0, 0, 360 * k, 480 * k], fill=WINE); q = lambda e: [((180 + x * 360 / .36 * e) * k, (480 - ((z - .24) * e + .24) * 480 / .48) * k) for x, z in leaf_outline(.36, .48, 40)]; d.polygon(q(1.0), fill='#dfd9cf'); d.polygon(q(.93), fill='#a5202c'); word(d, k, 'バス', 180, 128, 92, '#ece7dc', 2); word(d, k, 'のりば', 180, 216, 58, '#ece7dc', 1)
-    board(p, 'drop', (360, 480), leaf, 1705, .10, .14); q = [(x, z + 2.27) for x, z in leaf_outline(.36, .48, 14 if far else 40)]; panel(p, far, q, -.018, .003, 'drop', 'rod'); panel(p, far, q, -.015, .030, 'rod', 'rod')
-    with p.at(0, 0, 0, yaw=180): panel(p, far, [(-x, z) for x, z in q][::-1], -.018, .003, 'drop', 'rod')
+    board(p, 'drop', (360, 480), leaf, 1705, .10, .14); q = [(x, z + 2.27) for x, z in leaf_outline(.36, .48, 14 if far else 40)]
+    for turn, thick in ((38, True), (218, False)):
+        with p.at(-e, 0, 0, yaw=turn):
+            panel(p, far, q, -.018, .003, 'drop', 'rod')
+            if thick: panel(p, far, q, -.015, .030, 'rod', 'rod')
 
 
 # ---------------------------------------------------------------- 표지

@@ -4,13 +4,13 @@ extends "res://world/districts/east/HighStreet.gd"
 const WHITE := "e3e4e0"
 const KERB := "6d6b63"
 const POST := "64686b"
-const GRID := "464846"
 # 골함석집 앞을 감싸는 난간. 이 앞에는 육교 쪽 큰길 연석을 따라온 난간이 이어진다.
 const RAIL := [Vector2(248.35,-79.05),Vector2(248.3,-78.1),Vector2(248.65,-77.0),Vector2(249.35,-75.85),
 	Vector2(250.35,-74.8),Vector2(251.6,-73.95)]
 const BOLLARDS := [Vector2(243.05,-71.2),Vector2(241.1,-70.15),Vector2(239.1,-68.95),Vector2(237.1,-67.6),
 	Vector2(235.15,-66.2),Vector2(233.2,-64.75),Vector2(231.25,-63.3),Vector2(229.3,-61.85)]
-const PLAZA := [Vector2(253.6,72.9),Vector2(249.9,71.35),Vector2(246.3,69.7),Vector2(244.35,68.95),
+# 길 쪽 모서리는 StationRoad.gd의 쇠살 덮개 밑에서 끝난다(N295 H225·H270).
+const PLAZA := [Vector2(253.6,72.9),Vector2(249.1,69.85),Vector2(244.75,67.0),Vector2(244.35,68.95),
 	Vector2(230.9,59.95),Vector2(232.4,54.2),Vector2(234.0,54.9),Vector2(247.35,60.98),
 	Vector2(249.75,62.35),Vector2(255.15,64.5)]
 const POLE := Vector2(248.95,-63.35)
@@ -31,7 +31,6 @@ func build(_world: Dictionary,village: Node3D,height: Callable) -> void:
 	guard(height)
 	bollards(height)
 	paving(village,height)
-	drain(height)
 	pole(height)
 	tower_slab(height)
 	railside(height,village.surfaces.get("Asphalt031"))
@@ -94,21 +93,6 @@ func bollards(height: Callable) -> void:
 		piece(p+Vector3.UP*.004,Vector3(.31,.03,.29),"4d4a41",Basis(Vector3.UP,.35+turn))
 		piece(p+Vector3.UP*.007,Vector3(.23,.03,.25),"565248",Basis(Vector3.UP,.75+turn))
 		feet.append(p)
-
-# 포장과 차도 사이의 쇠 배수 덮개
-func drain(height: Callable) -> void:
-	for i in 3:
-		var a: Vector2 = PLAZA[i]
-		var c: Vector2 = PLAZA[i+1]
-		var count := roundi(a.distance_to(c)/.5)
-		for k in count:
-			var p := at(Vector2(a.lerp(c,float(k)/count).x,-a.lerp(c,float(k)/count).y),height)+Vector3.UP*.012
-			var q := at(Vector2(a.lerp(c,(k+1.)/count).x,-a.lerp(c,(k+1.)/count).y),height)+Vector3.UP*.012
-			span(p,q,.42,.02,GRID)
-			var u := p.direction_to(q)
-			for j in 7:
-				var m := p.lerp(q,(j+.5)/7.)+Vector3.UP*.012
-				piece(m,Vector3(.40,.01,.022),"85877e",Basis.looking_at(u))
 
 func pole(height: Callable) -> void:
 	var p := at(POLE,height)

@@ -8,6 +8,20 @@ const TRACED := [
 	[Vector2(101.2,-28.8),Vector2(99.9,-28.3),Vector2(99.2,-28.45),Vector2(98.4,-28.),Vector2(95.8,-27.15),Vector2(92.4,-26.2)],
 	[Vector2(99.9,-26.5),Vector2(98.8,-26.7),Vector2(99.2,-27.8),Vector2(99.2,-28.45),Vector2(98.4,-30.15)],
 	[Vector2(98.4,-28.),Vector2(97.3,-28.9),Vector2(96.7,-29.8)]]
+# N366·N369·N370 앞에서 거미줄처럼 이어진 금
+const TRACED_WEST := [
+	[Vector2(7.1,-22.3),Vector2(9.6,-22.5),Vector2(12.3,-22.1),Vector2(13.7,-21.9),Vector2(14.1,-23.2),Vector2(15.3,-23.15)],
+	[Vector2(18.6,-20.1),Vector2(18.8,-20.8),Vector2(19.9,-20.9),Vector2(20.5,-22.),Vector2(19.7,-22.6)],
+	[Vector2(19.06,-20.5),Vector2(18.8,-20.8)],
+	[Vector2(20.2,-19.3),Vector2(20.0,-20.1),Vector2(19.9,-20.9)],
+	[Vector2(20.5,-21.4),Vector2(21.45,-22.4),Vector2(22.6,-22.2),Vector2(23.55,-23.24)],
+	[Vector2(21.45,-22.4),Vector2(22.47,-23.4),Vector2(22.6,-24.0)],
+	[Vector2(22.6,-22.2),Vector2(23.4,-21.3),Vector2(23.2,-20.2),Vector2(24.3,-19.4)],
+	[Vector2(13.7,-21.9),Vector2(13.1,-20.7),Vector2(13.6,-19.6),Vector2(13.0,-18.4)],
+	[Vector2(28.5,-21.6),Vector2(29.6,-21.5),Vector2(30.5,-21.56),Vector2(32.2,-21.3)],
+	[Vector2(26.1,-23.3),Vector2(26.3,-22.4),Vector2(28.2,-22.55)],
+	[Vector2(-.6,-22.2),Vector2(.4,-22.6),Vector2(1.3,-22.5),Vector2(2.7,-22.8)],
+	[Vector2(3.2,-18.2),Vector2(4.4,-18.9),Vector2(4.8,-19.9),Vector2(6.2,-20.4)]]
 var tool := SurfaceTool.new()
 var dice := RandomNumberGenerator.new()
 var way := PackedVector3Array()
@@ -120,6 +134,9 @@ func sealed() -> void:
 		crack(Vector2(s,-1.9),PI*.5+dice.randf_range(-.45,.45),dice.randf_range(3.,5.4),.022,.0,.22)
 	if way[0].x<95. and way[-1].x>105.:
 		for trail: Array in TRACED:
+			traced(trail)
+	if way[0].x<10.:
+		for trail: Array in TRACED_WEST:
 			traced(trail)
 	var node := MeshInstance3D.new()
 	node.name = "SealedCracks"

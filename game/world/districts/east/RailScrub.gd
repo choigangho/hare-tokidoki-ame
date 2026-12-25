@@ -31,8 +31,9 @@ var tufts: Array[Transform3D] = []
 
 func grow(bank: Node3D,height: Callable) -> void:
 	rng.seed = 315
-	over_wall(bank,height)
+	# 옹벽 위와 비탈의 덤불은 잎이 진 붉은 갈색이다(N253 H000, N247 H315).
 	ruddy = true
+	over_wall(bank,height)
 	over_slope()
 	ruddy = false
 	over_west()
