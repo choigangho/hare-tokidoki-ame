@@ -52,7 +52,7 @@ void main() {
 	float open = plane(base,0)/255.;
 	open = open*open*1.2;
 	// 눈은 그늘에 익으므로 하늘이 조금만 보이는 곳도 셈한 것보다 밝게 본다.
-	float lit = mix(now.share_b.z,1.05,pow(min(open/.72,1.),now.share_b.w))*smoothstep(0.,.03,open);
+	float lit = mix(now.share_b.z,1.05,pow(min(open/.72,1.),now.share_b.w))*smoothstep(0.,.01,open);
 	vec3 sum = now.sky.rgb*tint(plane(base,1),plane(base,2))*lit;
 	float total = dot(sum,vec3(1.));
 	vec3 lead = (vec3(plane(base,3),plane(base,4),plane(base,5))-128.)/127.*total;
@@ -74,10 +74,10 @@ void main() {
 }
 """ % (PLANES*512)
 ## 하늘이 거의 안 보이는 곳을 얼마까지 밝게 볼지, 그 굽이, 해가 튕긴 몫에 곱하는 값
-var lift := .08
+var lift := .16
 var bend := 1.
 var sun_gain := 2.
-const NIGHT := 1.7
+const NIGHT := .65
 var on := true
 var town: Node3D
 var made := false
