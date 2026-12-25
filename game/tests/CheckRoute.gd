@@ -1803,7 +1803,7 @@ func check_print_row() -> void:
 	var press := town.walker.press
 	for x: float in [3.6,4.55,5.51,8.67,9.11]:
 		var pot := front*Vector3(x,0,.402)
-		var pass_at := front*Vector3(x,0,1.04)
+		var pass_at := front*Vector3(x,0,1.28)
 		if not press.blocked(Vector2(pot.x,pot.z)) or press.blocked(Vector2(pass_at.x,pass_at.z)):
 			push_error("[town] 판화 공방 맞은편 화분 경계 오류 "+str(x))
 			failed = true

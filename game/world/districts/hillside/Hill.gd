@@ -20,6 +20,7 @@ var orchard_trail := preload("res://world/districts/hillside/OrchardTrail.gd").n
 var farm_trees := PackedVector2Array()
 var lemon_trees := PackedVector2Array()
 var porch_paths: Dictionary = {}
+var grey_flight: Dictionary = {}
 var porch_pots := PackedVector3Array()
 var hydrangea: ArrayMesh
 const SummitRest := preload("res://world/districts/hillside/SummitRest.gd")
@@ -400,6 +401,11 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 				continue
 			if record.lane=="LN011" and points==record.rails[0]:
 				harbor_door.connect_rail(self,points)
+				continue
+			if record.lane=="LN119":
+				# 돌계단 옆은 난간 대신 석축과 돌턱이 막는다(west/GreyHome.gd).
+				grey_flight = record
+				wall_boundary(edge_of(points))
 				continue
 			if record.lane=="LN136":
 				# 아래 굽이는 난간 대신 석축이 막는다(BayLane.stair_corner).
