@@ -122,13 +122,16 @@ void vertex() {
 	NORMAL = normalize(out_way+along*DEEP*6.2832/PITCH*keep*UV.y);
 }
 void fragment() {
+	// 볕에 바랜 플라스틱이라 뒤가 어렴풋이 비친다. 비스듬히 보거나 골의 옆면일수록 짙다.
+	float edge = 1.-abs(dot(normalize(NORMAL),normalize(VIEW)));
 	ALBEDO = tint.rgb*COLOR.rgb;
 	ROUGHNESS = .24;
 	SPECULAR = .55;
+	ALPHA = mix(.60,.96,smoothstep(.05,.85,edge));
 }
 """
 # 갈색 골판 울타리. 세로 골을 실제로 접고 위에 녹슨 쇠관을 얹는다. foot와 tall은 점마다의 밑 높이와 키다.
-func wave_fence(line: Array,foot: Array,tall: Array,title: String) -> void:
+func wave_fence(line: Array,foot: Array,tall: Array,title: String,tin := "") -> void:
 	const PITCH := .064
 	const FOLDS := 6
 	var tool := SurfaceTool.new()
@@ -176,8 +179,13 @@ func wave_fence(line: Array,foot: Array,tall: Array,title: String) -> void:
 		run += long
 	var shader := Shader.new()
 	shader.code = FENCE_WAVE
+	if tin:
+		# 비치지 않는 함석. 바랜 칠이라 덜 반짝인다.
+		shader.code = FENCE_WAVE.replace("ALPHA =","float unused_edge =").replace("ROUGHNESS = .24","ROUGHNESS = .62").replace("SPECULAR = .55","SPECULAR = .35")
 	var skin := ShaderMaterial.new()
 	skin.shader = shader
+	if tin:
+		skin.set_shader_parameter("tint",Color(tin))
 	var node := MeshInstance3D.new()
 	node.name = title
 	node.mesh = tool.commit()
@@ -199,6 +207,13 @@ func wave_fence(line: Array,foot: Array,tall: Array,title: String) -> void:
 		for v: Vector3 in [p,q,q_top,p,q_top,p_top]:
 			flat.add_vertex(v)
 	bolts(line,foot,title)
+	if not tin:
+		# 비치는 골판 뒤에 선 시멘트 블록 한 단 반
+		var inner := []
+		for i in line.size():
+			var u: Vector2 = ((line[mini(i+1,line.size()-1)] as Vector2)-line[maxi(i-1,0)]).normalized()
+			inner.append((line[i] as Vector2)+Vector2(-u.y,u.x)*.13)
+		strip_sheet(inner,foot.map(func(y: float) -> float: return y-.12),foot.map(func(y: float) -> float: return y+.46),-1.,0.,gen("p_block_stained",2.4,true),title+"Blocks")
 	var shade := MeshInstance3D.new()
 	shade.name = title+"Shade"
 	shade.mesh = flat.commit()
@@ -340,14 +355,14 @@ func cut_stones(line: Array,low: Array,high: Array,lean: float,seed_index: int,t
 	face.shade = Vector2(.80,1.10)
 	face.roundness = .42
 	if rough:
-		face.tones = ["a89a80","9c927e","b3a68a","8f897c","a9987a"]
+		face.tones = ["9a8f7d","8a8171","a1957f","8f8576","7f7a70","a08e74"]
 		face.mortar = .55
-		face.mud = Color(.52,.49,.42)
+		face.mud = Color(.47,.45,.41)
 	# 갓을 얹지 않은 담에는 녹물이 흐르지 않는다.
 	face.run_off = 0. if rough else STAIN_DEEP
 	face.backing()
 	if rough:
-		face.fill(.40,[],.014,.030)
+		face.diamonds(.40,.013,.028)
 	else:
 		face.ashlar(.66,.44,.005,.040)
 	face_up(face,title)
@@ -680,7 +695,9 @@ func garden_soil() -> void:
 			# 젖은 자리는 짙고 마른 자리는 옅다.
 			var damp := .5+.3*sin(x*1.7+sin(z*1.3)*1.4)+.2*sin(z*3.1+x*2.3)
 			var tone := lerpf(.62,1.,clampf(damp,0.,1.))*(.88+.12*dice.randf())
-			tool.set_color(Color(tone,tone*.985,tone*.96))
+			# 밭이랑을 뺀 마당에는 이끼와 짧은 풀이 앉아 푸르스름하다.
+			var green := .55*smoothstep(247.6,246.4,z)*smoothstep(321.,319.6,x)*(.6+.4*sin(x*2.1+z*1.3))
+			tool.set_color(Color(tone,tone*.985,tone*.96).lerp(Color(tone*.80,tone*.98,tone*.62),green))
 			tool.set_uv(Vector2(x,z))
 			# 붉은 집 옆구리는 구운 땅이 더 높아 흙을 조금 돋운다.
 			tool.add_vertex(Vector3(x,soil_y(x,z)+.10*smoothstep(315.4,314.4,x),-z))
@@ -711,6 +728,110 @@ func garden_soil() -> void:
 			continue
 		var dry := k%3>0
 		card(Vector3(x,soil_y(x,z)+(.006 if dry else .025),-z),Vector3(.012 if dry else .02,.07 if dry else .06,.004),["66793f","9a8a62","7f6f4c"][k%3],Basis.from_euler(Vector3(-PI*.5+dice.randf_range(-.2,.2) if dry else dice.randf_range(-.6,.6),dice.randf()*TAU,0)))
+
+# 말뚝 넷에 걸쳐 축 늘어진 초록 그물. 서쪽 자락은 아래로 흘러내린다.
+func garden_net() -> void:
+	const ACROSS := 26
+	const DOWN := 16
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in DOWN+1:
+		for i in ACROSS+1:
+			var u := float(i)/ACROSS
+			var v := float(j)/DOWN
+			# 앞의 네 칸은 말뚝 너머로 드리운 자락이다.
+			var over := maxf(0.,.16-u)/.16
+			var t := maxf(0.,(u-.16)/.84)
+			var sag := .20*sin(PI*t)*(.55+.45*sin(PI*v))+.05*sin(v*13.+u*5.)*(1.-over)*sin(PI*t)
+			tool.set_uv(Vector2(u*2.1,v*1.2))
+			tool.add_vertex(Vector3(318.58+1.75*t-.05*over+.03*over*sin(v*17.),23.28-sag-over*(.42+.14*sin(v*9.+1.)),-244.58-1.14*v))
+	for j in DOWN:
+		for i in ACROSS:
+			var q := j*(ACROSS+1)+i
+			for n: int in [q,q+1,q+ACROSS+1,q+1,q+ACROSS+2,q+ACROSS+1]:
+				tool.add_index(n)
+	tool.generate_normals()
+	var shader := Shader.new()
+	shader.code = """shader_type spatial;
+render_mode cull_disabled;
+void fragment() {
+	// 그물코는 2 cm다. 멀면 평균만 남긴다.
+	vec2 cell = UV/.02;
+	vec2 px = fwidth(cell);
+	vec2 near_line = smoothstep(vec2(.36)-px,vec2(.36)+px,abs(fract(cell)-.5));
+	float knit = mix(max(near_line.x,near_line.y),.5,smoothstep(.25,.8,max(px.x,px.y)));
+	ALBEDO = vec3(.035,.36,.235);
+	ROUGHNESS = .75;
+	ALPHA = mix(.18,.92,knit);
+}
+"""
+	var skin := ShaderMaterial.new()
+	skin.shader = shader
+	var node := MeshInstance3D.new()
+	node.name = "GardenNet"
+	node.mesh = tool.commit()
+	node.material_override = skin
+	add_child(node)
+
+# 벽에 기대 감아 둔 굵은 호스
+func hose_coil(at: Vector3) -> void:
+	var tool := SurfaceTool.new()
+	for i in 6:
+		var ring := TorusMesh.new()
+		ring.inner_radius = .150+.008*(i%2)
+		ring.outer_radius = .196+.008*(i%2)
+		ring.rings = 28
+		ring.ring_segments = 8
+		var lean := Basis(Vector3.UP,.7)*Basis(Vector3.RIGHT,1.15+.03*sin(i*2.1))
+		tool.append_from(ring,0,Transform3D(lean,at+lean.y*(i*.036)+Vector3(.006*sin(i*3.),0,0)))
+	var node := MeshInstance3D.new()
+	node.name = "GardenHose"
+	node.mesh = tool.commit()
+	node.material_override = part_material("c4b99c")
+	add_child(node)
+
+# 밟혀 성긴 마당 풀. 볕이 드는 가운데에 이끼 섞인 짧은 풀이 군데군데 남았다.
+func turf() -> void:
+	var tuft := SurfaceTool.new()
+	tuft.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 9:
+		var turn := Basis(Vector3.UP,i*2.4)
+		var root := turn*Vector3(.004+.0035*i,0,0)
+		var tip := root+turn*Vector3(.020+.004*(i%4),.022+.009*(i%3),0)
+		var side := turn*Vector3(0,0,.0032)
+		for v: Vector3 in [root-side,root+side,tip]:
+			tuft.set_normal(Vector3.UP)
+			tuft.add_vertex(v)
+	var skin := StandardMaterial3D.new()
+	skin.vertex_color_use_as_albedo = true
+	skin.vertex_color_is_srgb = true
+	skin.roughness = .9
+	skin.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var spots: Array[Transform3D] = []
+	var noise := FastNoiseLite.new()
+	noise.seed = 35
+	noise.frequency = .55
+	for k in 9000:
+		var x := dice.randf_range(315.3,320.4)
+		var z := dice.randf_range(242.1,247.6)
+		if z>along(TURN_SOUTH,x)-.5 or noise.get_noise_2d(x,z)+dice.randf_range(-.35,.35)<-.08:
+			continue
+		spots.append(Transform3D(Basis(Vector3.UP,dice.randf()*TAU).scaled(Vector3.ONE*dice.randf_range(.7,1.5)),Vector3(x,soil_y(x,z)-.002,-z)))
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.use_colors = true
+	many.mesh = tuft.commit()
+	many.instance_count = spots.size()
+	for i in spots.size():
+		many.set_instance_transform(i,spots[i])
+		many.set_instance_color(i,Color(["4c5832","595f3a","6b6846","424f2c"][i%4] as String))
+	var node := MultiMeshInstance3D.new()
+	node.name = "GardenTurf"
+	node.multimesh = many
+	node.material_override = skin
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.visibility_range_end = 28.
+	add_child(node)
 
 # 골목보다 낮은 텃밭. 말뚝에 줄을 매고 화분과 초록 그물을 두었다.
 func kitchen_garden() -> void:
@@ -760,11 +881,16 @@ func kitchen_garden() -> void:
 	for i in 2:
 		for k in 2:
 			piece(Vector3(318.6+i*1.7,22.7,-244.6-k*1.1),Vector3(.04,1.2,.04),"9a8b6a")
-	for i in 12:
-		span(Vector3(318.6+i*.155,23.1-.10*sin(i*.26),-244.6),Vector3(318.6+i*.155,23.1-.10*sin(i*.26+.5),-245.7),.01,.01,"4aa884")
-	for i in 8:
-		span(Vector3(318.6,23.06,-244.6-i*.157),Vector3(320.3,23.06,-244.6-i*.157),.01,.01,"4aa884")
+	garden_net()
+	hose_coil(Vector3(316.0,22.34,-245.75))
+	var shrubs: Array[Transform3D] = []
+	for q: Array in [[321.15,247.7,.42],[321.25,246.6,.50],[321.2,245.4,.38],[321.1,248.6,.34],[320.6,249.0,.30]]:
+		shrubs.append(Transform3D(Basis(Vector3.UP,q[0]*5.+q[1]*3.).scaled(Vector3.ONE*q[2]),Vector3(q[0],soil_y(q[0],q[1])-.03,-q[1])))
+	HareBrush.scatter(self,"round",shrubs,40.,8.)
+	turf()
 	gear.put("watering_can",Transform3D(Basis(Vector3.UP,1.1),Vector3(320.55,22.12,-247.15)),"3f8f6a")
+	for q: Vector2 in [Vector2(320.35,-246.75),Vector2(320.75,-246.2)]:
+		gear.put("bucket",Transform3D(Basis.IDENTITY.scaled(Vector3(1.15,.62,1.15)),Vector3(q.x,22.12,q.y)),"3a9c78")
 	gear.put("bucket",Transform3D(Basis.IDENTITY,Vector3(320.15,22.12,-247.45)),"4a86b4")
 
 # 전봇대(GateLane.gd)에 단 볼록거울과 글 없는 돌기둥, 담에 붙인 붉은 널

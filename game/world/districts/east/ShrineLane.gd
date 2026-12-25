@@ -113,6 +113,7 @@ const SCAN_MEAN := {"step_granite":Color(0.214,0.187,0.159),
 	"red_corrugated":Color(0.154,0.051,0.023),
 	"aggregate":Color(0.217,0.194,0.184),
 	"spray_mortar":Color(0.366,0.224,0.057),
+	"pebbledash":Color(0.213,0.188,0.161),
 	"granite":Color(0.301,0.273,0.247),
 	"moss_grit":Color(0.160,0.125,0.074),
 	"rough_concrete_dark":Color(0.183,0.143,0.101)}

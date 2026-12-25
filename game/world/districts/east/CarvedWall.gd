@@ -151,6 +151,35 @@ func fill(size: float,corners := [],gap := .006,bulge := .034) -> void:
 			for inner: PackedVector2Array in Geometry2D.offset_polygon(shape,-gap,Geometry2D.JOIN_MITER):
 				stone(inner,bulge)
 
+## 모난 돌을 마름모로 세워 비스듬히 물린 쌓기(谷積み). size는 돌 한 변이다.
+func diamonds(size: float,gap := .012,bulge := .030) -> void:
+	var total: float = ends[-1]
+	var region := PackedVector2Array()
+	for i in ends.size():
+		region.append(Vector2(ends[i],low[i]))
+	for i in range(ends.size()-1,-1,-1):
+		region.append(Vector2(ends[i],high[i]))
+	var base: float = low.min()
+	var tall: float = high.max()-base
+	var half := size*.7071
+	var spots := {}
+	var knot := func(j: int,k: int) -> Vector2:
+		var key := Vector2i(j,k)
+		if not spots.has(key):
+			spots[key] = Vector2((j-k)*half,base+(j+k)*half)+Vector2(dice.randf_range(-.17,.17),dice.randf_range(-.15,.15))*size
+		return spots[key]
+	var reach := ceili((total+tall)/half)+2
+	for j in range(-reach,reach):
+		for k in range(-reach,reach):
+			var x := (j-k)*half
+			var y := (j+k)*half
+			if x<-size or x>total+size or y<-2.*size or y>tall+size:
+				continue
+			var cell := PackedVector2Array([knot.call(j,k),knot.call(j+1,k),knot.call(j+1,k+1),knot.call(j,k+1)])
+			for shape: PackedVector2Array in Geometry2D.intersect_polygons(cell,region):
+				for inner: PackedVector2Array in Geometry2D.offset_polygon(shape,-gap,Geometry2D.JOIN_MITER):
+					stone(inner,bulge)
+
 # 모서리에 물리는 큰 돌을 놓고 그 자리를 돌려준다.
 func quoins(corners: Array,gap: float,bulge: float) -> Array[Rect2]:
 	var total: float = ends[-1]

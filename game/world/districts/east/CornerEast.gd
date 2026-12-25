@@ -148,9 +148,28 @@ func stone_flight(foot: Vector2,up: Vector2,count: int,low: float,top: float,res
 		# 한 단은 크기와 놓인 각도가 조금씩 다른 화강암 두 장이다. 발 높이는 그대로 둔다.
 		var cut := [.36,.62,.50,.44][k%4] as float
 		for part: Array in [[-.51,-.51+1.02*cut],[-.51+1.02*cut,.51]]:
-			var q: Vector2 = p+across*((part[0]+part[1])*.5)-up*(.012+.012*sin(k*2.3+part[0]*5.))
+			var q: Vector2 = p+across*((part[0]+part[1])*.5)+up*(.024+.008*sin(k*2.3+part[0]*5.))
 			var skew := turn*Basis(Vector3.UP,.022*sin(k*3.1+part[1]*7.))
-			piece(Vector3(q.x,y+.008-rise*.52,-q.y),Vector3(part[1]-part[0]-.010,rise*1.04,long+.03),["s#94897a","s#857c6d","s#a0957f","s#8c8576"][(k*3+int(part[0]>-.5))%4],skew)
+			piece(Vector3(q.x,y-.016-rise*.52,-q.y),Vector3(part[1]-part[0]-.010,rise*1.04,long+.03),["s#7d7364","s#6f675a","s#857b69","s#756e61"][(k*3+int(part[0]>-.5))%4],skew)
+
+	# 오래 밟혀 모가 닳은 화강암 디딤면을 덧씌운다.
+	var worn := WornSteps.new(int(foot.x*7.))
+	worn.wander = .035
+	worn.grime = .55
+	var left := -across*.495
+	var right := across*.495
+	var bend := foot+up*(count-1)*.30
+	var last := bend+up*rest
+	worn.run([foot+right,foot+left],low-.018,[[bend+right,bend+left,count-1,top-rise-.018],[last+right,last+left,1,top-.018]])
+	var node := MeshInstance3D.new()
+	node.name = "EastWornSteps"
+	node.mesh = worn.mesh()
+	var skin := scan_skin("step_granite",1.5,1.0,"a0968a")
+	if not skin:
+		skin = gen("p_stone_grain",1.4,true,"a79c8a")
+		skin.vertex_color_use_as_albedo = true
+	node.material_override = skin
+	add_child(node)
 
 # 디딤돌 안쪽 틈에 난 작은 풀
 func step_weeds(foot: Vector2,up: Vector2,count: int,low: float,top: float) -> void:
@@ -224,7 +243,8 @@ func east_fences() -> void:
 	# 서쪽 울타리(ShrineCorner.gd)의 끝에서 바로 이어 받는다.
 	brown[0] = Vector2(321.3,along(TURN_NORTH,321.3)-.08)
 	wave_fence(brown,over(brown,1.86),[1.25,1.30,1.35,1.35,1.35],"EastWave")
-	fence_run(shifted(2.02,4,8),2.66,1.05,["6#a08f78","6#978670"])
+	var tan := shifted(2.02,4,8)
+	wave_fence(tan,over(tan,2.64),[1.45,1.5,1.5,1.45,1.4],"EastTan","7c6c5d")
 	fence_run(shifted(2.42,9,10)+[],1.95,1.25,["6#a08f78"])
 	fence_run(shifted(1.0,12,17),1.98,1.30,["4#4b4038","6#aeb0aa","r#b9bdb8","r#c2c5c0","r#b4b8b4"])
 	# 남쪽의 녹슨 골판. 아래는 길보다 낮은 마당이다.
@@ -339,15 +359,80 @@ func low_house() -> void:
 	var down := Vector3(0,-sin(lean),-cos(lean))
 	pantiles(tool,wall*(Vector3(15.04,25.47,-17.70)-down*1.03),wall.basis*Vector3.RIGHT,wall.basis*down,3.72,2.10,6,PackedVector2Array(),SLATE_TILE,.45)
 	tiled(tool,"EastLeanRoof")
+	torn_eave()
 	# 앞뜰과 텃밭 쪽 바닥
 	prism([low_at(7.6,10.2),low_at(9.8,10.2),low_at(9.8,17.4),low_at(7.6,17.4)],20.6,22.08,"s#5a5040")
 	prism([low_at(8.3,16.9),low_at(18.6,16.9),low_at(18.6,18.9),low_at(8.3,18.9)],20.8,22.3,"s#6b6860")
+
+# 곁채 처마 끝에 덧댄 흰 골함석. 끝이 삭아 들쭉날쭉하고 못 자리마다 녹이 번졌다.
+func torn_eave() -> void:
+	const PITCH := .076
+	var noise := FastNoiseLite.new()
+	noise.seed = 31
+	noise.frequency = 1.
+	var cells := []
+	var n := int(3.8/PITCH*6.)
+	var at := func(i: int,j: int) -> Array:
+		var x := 15.0+3.8*i/n
+		# 겹친 판의 이음매마다 끝선이 달라지고, 삭은 자리는 깊게 파인다.
+		var plate := floorf((x-15.)/.66)
+		var reach := .40+.05*sin(plate*2.6)+.035*noise.get_noise_1d(x*9.)-.22*smoothstep(.28,.5,noise.get_noise_1d(x*2.3+40.))
+		var s := reach*j/4.
+		var spot := Vector3(x,25.115-s*.42+.009*cos((x-15.)/PITCH*TAU)+.004*fposmod(plate,2.),-18.58-s*.90)
+		var rust := clampf(smoothstep(.05,.5,noise.get_noise_2d(x*3.,s*6.))*.7+smoothstep(.55,1.,j/4.)*.35*(.6+noise.get_noise_1d(x*7.)),0.,.85)
+		var tone := .92+.12*noise.get_noise_2d(x*1.5,s*2.+9.)-.10*fposmod(plate,2.)
+		return [spot,Vector2(x,s),Color(tone,tone,tone*.98).lerp(Color(.47,.30,.20),rust)]
+	for i in n:
+		for j in 4:
+			var ring := [at.call(i,j),at.call(i+1,j),at.call(i+1,j+1),at.call(i,j+1)]
+			cells.append([ring.map(func(q: Array) -> Vector3: return q[0]),ring.map(func(q: Array) -> Vector2: return q[1]),ring.map(func(q: Array) -> Color: return q[2])])
+	var skin := StandardMaterial3D.new()
+	skin.albedo_color = Color("c9c8c2")
+	skin.roughness = .55
+	skin.vertex_color_use_as_albedo = true
+	skin.vertex_color_is_srgb = true
+	skin.cull_mode = BaseMaterial3D.CULL_DISABLED
+	sheet(cells,skin,"EastTornEave")
+
+# 거친 뿜칠 벽에 앉은 때. 아래층은 밑동과 턱 밑이 검고, 가로 이음매가 한 자 반마다 지난다.
+func dirty_stucco(long: float,low: float,high: float,z: float) -> void:
+	var noise := FastNoiseLite.new()
+	noise.seed = 30
+	noise.frequency = .5
+	var tone := func(x: float,y: float) -> Color:
+		var drip := maxf(0.,noise.get_noise_2d(x*5.,y*.5))
+		var dark := .30*smoothstep(.9,0.,y-low)+.42*drip*smoothstep(1.6,0.,high-y)+.22*maxf(0.,noise.get_noise_2d(x*1.6+50.,y*1.6))
+		return Color(1.-dark,1.-dark*.97,1.-dark*.92)
+	var cells := []
+	const STEP := .2
+	var across := int(ceil(long/STEP))
+	var up := int(ceil((high-low)/STEP))
+	for i in across:
+		for j in up:
+			var x0 := long*i/across
+			var x1 := long*(i+1)/across
+			var y0 := lerpf(low,high,float(j)/up)
+			var y1 := lerpf(low,high,float(j+1)/up)
+			cells.append([[Vector3(x0,y0,z),Vector3(x1,y0,z),Vector3(x1,y1,z),Vector3(x0,y1,z)],[Vector2(x0,-y0),Vector2(x1,-y0),Vector2(x1,-y1),Vector2(x0,-y1)],[tone.call(x0,y0),tone.call(x1,y0),tone.call(x1,y1),tone.call(x0,y1)]])
+	var skin := scan_skin("pebbledash",1.6,1.3,"a89d8c")
+	if not skin:
+		skin = gen("p_conc_pebbled",1.2,true,"a89d8c")
+		skin.vertex_color_use_as_albedo = true
+	sheet(cells,skin,"EastStucco")
+	for k in range(1,int((high-low)/.46)):
+		b(long*.5,low+k*.46,z+.001,long,.010,.006,"6d6558")
 
 # 회벽 이층집의 길 쪽 면. x는 동쪽 끝에서 서쪽으로
 func mortar_house() -> void:
 	const L := 8.2
 	b(L*.5,24.6,.05,L,4.7,.10,STAINED)
-	b(L*.5,27.50,.05,L,1.40,.10,BOARD_DARK)
+	dirty_stucco(L,22.3,26.94,.104)
+	# 위층은 누런 흙벽 사이로 짙은 기둥과 인방이 드러난다.
+	b(L*.5,27.50,.05,L,1.40,.10,"2#a48b60")
+	for i in 9:
+		b(.06+i*(L-.12)/8.,27.50,.09,.11,1.40,.06,"3a2c22")
+	for y: float in [26.86,28.14]:
+		b(L*.5,y,.09,L,.12,.07,"3a2c22")
 	for x: float in [1.6,4.1,6.6]:
 		b(x,27.45,.12,1.7,1.0,.07,"6a4b30")
 		b(x,27.45,.16,1.56,.86,.03,"3d4744")
@@ -355,7 +440,7 @@ func mortar_house() -> void:
 	b(L*.5,22.95,.12,L,1.1,.14,"s#87837a")
 	# 위아래층 사이의 녹슨 물받이와 턱
 	b(L*.5,26.12,.24,L+.05,.07,.40,"8f8b80")
-	b(L*.5,26.02,.44,L+.05,.09,.09,"7d3b26")
+	b(L*.5,26.02,.44,L+.05,.09,.09,"57302a")
 	# 유리문과 창
 	b(1.95,24.55,.12,1.62,2.12,.08,"6a4b30")
 	b(1.95,24.90,.17,1.36,1.22,.03,"56605c")
