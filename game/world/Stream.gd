@@ -30,6 +30,10 @@ class Piece:
 	var state := 0
 	var paints: Array[Material] = []
 	var shadow: ArrayMesh
+	# 마감(Finish.gd)을 벗길 때 되돌릴 재질 [면, 재질]
+	var bare: Array = []
+	# 이 모형을 이름으로 찾아 나눠 쓰는 모음 [모음, 이름]
+	var names: Array = []
 	var bounds := AABB()
 	var near := 0.
 	# [물체, 겉에 덧입힌 재질들]
@@ -47,6 +51,7 @@ var settled := false
 var curtain := CanvasLayer.new()
 var pieces: Array[Piece] = []
 var eye: Camera3D
+var finish: HareFinish
 var path := ""
 var next := 0
 var was := Vector3.INF
@@ -71,6 +76,9 @@ static func wanted() -> bool:
 ## 지붕 지도와 하늘빛 지도(Cover.gd, SkyMap.gd)는 이미 자기 세계에 본을 세워 두어 떼어도 그대로 찍힌다.
 func fold(town: Node3D,camera: Camera3D) -> void:
 	eye = camera
+	finish = town.fresh_look.finish if town.get("fresh_look") else null
+	if finish:
+		town.fresh_look.air.survey()
 	collect(town)
 	for piece in pieces:
 		detach(piece)
@@ -148,11 +156,18 @@ func collect(town: Node3D) -> void:
 		area = args[i+1].split_floats(",")
 	var found := {}
 	var stay := {}
+	# 물에 비친 모습이 같은 모형을 빌려 쓴다(Afloat.gd).
+	var afloat := town.get_node_or_null("Afloat")
+	var floating: Array = afloat.sources if afloat else []
 	var shared := 0
 	for node: GeometryInstance3D in town.find_children("*","GeometryInstance3D",true,false):
 		var group: MultiMesh = node.multimesh if node is MultiMeshInstance3D else null
 		var mesh := (node.mesh if node is MeshInstance3D else group.mesh if group else null) as ArrayMesh
 		if not mesh or stay.has(mesh):
+			continue
+		if node in floating:
+			stay[mesh] = true
+			found.erase(mesh)
 			continue
 		var box := node.global_transform*node.get_aabb()
 		var middle := box.get_center()
@@ -169,6 +184,7 @@ func collect(town: Node3D) -> void:
 			piece.groups.append([node,group])
 		else:
 			piece.singles.append([node,[]])
+	let_go(found)
 	for mesh: ArrayMesh in found:
 		var piece: Piece = found[mesh]
 		# 다른 곳에서도 쥐고 있는 모형은 놓아도 램이 비지 않고, 쥔 쪽이 고쳐 쓸 수도 있다.
@@ -184,6 +200,31 @@ func collect(town: Node3D) -> void:
 		pieces.append(piece)
 	if shared:
 		print("[stream] 다른 곳에서도 쥐고 있어 램에 남긴 모형 ",shared>>20," MB")
+
+# 마감은 되돌릴 때 쓰려고 모형을 쥐고 있다. 그대로 두면 내려놓아도 램이 비지 않아 재질만 받아 둔다.
+func let_go(found: Dictionary) -> void:
+	if finish:
+		finish.restore = finish.restore.filter(func(item: Array) -> bool:
+			if not (item[0] is ArrayMesh and found.has(item[0])):
+				return true
+			(found[item[0]] as Piece).bare.append([item[1],item[2]])
+			return false)
+	# 소품과 꽃의 모음도 켜는 동안에만 쓴다. 그 뒤에 또 찾으면 새로 만든다.
+	for shelf: Dictionary in [HareStreetProps.meshes,HareFlowers.made]:
+		for key: Variant in shelf.keys():
+			if shelf[key] is ArrayMesh and found.has(shelf[key]):
+				(found[shelf[key]] as Piece).names.append([shelf,key])
+				shelf.erase(key)
+
+func give_back(piece: Piece) -> void:
+	var mesh: Mesh = piece.groups[0][1].mesh if piece.groups else piece.singles[0][0].mesh if is_instance_valid(piece.singles[0][0]) else null
+	if not mesh:
+		return
+	for one: Array in piece.names:
+		one[0][one[1]] = mesh
+	if finish:
+		for item: Array in piece.bare:
+			finish.restore.append([mesh,item[0],item[1]])
 
 ## 배나 열차처럼 움직이는 것에 딸린 물건은 자리가 바뀌므로 맡지 않는다.
 static func moves(node: Node,town: Node) -> bool:
@@ -387,6 +428,8 @@ func leave() -> void:
 		if piece.state==1:
 			ask(piece)
 	wait()
+	for piece in pieces:
+		give_back(piece)
 	queue_free()
 
 func _exit_tree() -> void:
