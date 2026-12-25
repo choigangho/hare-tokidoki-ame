@@ -2,7 +2,7 @@
 GateLane.gd의 낮춘 길을 그대로 이어 모퉁이를 돌고, 북쪽 윗길(LN004)은 열다섯 단으로 오른다."""
 import json
 import numpy as np
-from shapely import LineString,Point,Polygon,contains_xy
+from shapely import LineString,Polygon,contains_xy,distance,points
 
 NORTH = [(304.80,246.85),(306.0,247.72),(306.85,248.00),(308.35,248.20),(309.75,248.40),(311.25,248.80),(312.65,249.20),(314.15,249.60),(315.55,250.00),(317.05,250.50),(318.45,250.90),(319.95,251.30),(321.35,251.70)]
 SOUTH = [(304.95,243.90),(305.88,245.22),(313.57,247.06),(314.65,248.00),(316.05,248.65),(317.55,249.15),(318.95,249.60),(320.45,250.00),(321.85,250.40)]
@@ -56,25 +56,29 @@ SHED_NEXT = Polygon([(317.94,229.36),(313.15,228.21),(313.28,227.47),(307.99,226
 SHED_BACK,SHED_DEEP,SHED_EAVE = 1.97,9.3,26.3
 
 
-def shrink(groups):
-    """붉은 집을 물리고 이층을 눌러 없앤다. 옆집(B2108)에 걸친 조각은 덩어리째 가려 둔다."""
+def pieces(verts,index,zone):
+    """이어진 덩어리마다 번호를 매기고, 덩어리가 통째로 zone 안인지와 옆집보다 붉은 집에 가까운 정도(음수면 붉은 집)를 돌려준다."""
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components
+    x,y = verts[:,0],-verts[:,2]
+    _,weld = np.unique(verts[:,:3].round(3),axis=0,return_inverse=True); weld = weld.ravel()
+    tri = weld[np.asarray(index).reshape(-1,3)]
+    a,b = tri[:,[0,1]].ravel(),tri[:,[1,2]].ravel()
+    label = connected_components(coo_matrix((np.ones(len(a)),(a,b)),shape=(weld.max()+1,)*2),directed=False)[1][weld]
+    total = np.bincount(label); p = points(x,y)
+    return label,np.bincount(label,contains_xy(zone,x,y),len(total))>=total,np.bincount(label,distance(SHED,p)-distance(SHED_NEXT,p))
+
+
+def shrink(groups):
+    """붉은 집을 물리고 이층을 눌러 없앤다. 옆집(B2108)에 걸친 조각은 덩어리째 가려 둔다."""
     zone = SHED.buffer(1.0,join_style=2); near = SHED.buffer(3.); u,w = np.array([.219,-.976]),np.array([.976,.219]); count = 0
     for parts in groups.values():
         for k,(verts,index) in enumerate(parts):
             x,y = verts[:,0],-verts[:,2]
             if not contains_xy(near,x,y).any():
                 continue
-            _,weld = np.unique(verts[:,:3].round(3),axis=0,return_inverse=True); weld = weld.ravel()
-            tri = weld[np.asarray(index).reshape(-1,3)]
-            a,b = tri[:,[0,1]].ravel(),tri[:,[1,2]].ravel()
-            label = connected_components(coo_matrix((np.ones(len(a)),(a,b)),shape=(weld.max()+1,)*2),directed=False)[1][weld]
-            total = np.bincount(label)
-            inside = np.bincount(label,contains_xy(zone,x,y),len(total))>=total
-            mx,my = np.bincount(label,x)/total,np.bincount(label,y)/total
-            here = np.array([bool(i) and SHED.distance(Point(p,q))<=SHED_NEXT.distance(Point(p,q)) for i,p,q in zip(inside,mx,my)])
-            ours = here[label]
+            label,inside,lean = pieces(verts,index,zone)
+            ours = (inside&(lean<=0))[label]
             if not ours.any():
                 continue
             e = np.stack([x,y],1)-[305.12,241.51]; d = e@w; front = np.where(e@u>-.02,0.,1.5)
@@ -84,6 +88,38 @@ def shrink(groups):
             verts[ours,1] = np.where(high>SHED_EAVE,SHED_EAVE+(high-SHED_EAVE)*.09,high)[ours]
             parts[k] = verts,index
     print('[town12] 모퉁이 붉은 집을 물리고 낮춤',count,'점')
+
+
+# 남쪽 옆집(B2108). 사진(N037)에는 이층의 북쪽 벽이 3.2m 남쪽에 있고, 그 앞은 붉은 함석을 인 낮은 덧지붕이다(GateLane.gd balcony_bay).
+NEXT_BACK,NEXT_FRONT,NEXT_DEEP = 3.2,1.0,8.2
+
+
+def retreat(groups):
+    """옆집의 북쪽 벽을 남쪽으로 물린다. 골목 쪽과 남쪽 벽은 제자리다."""
+    zone = SHED_NEXT.buffer(1.0,join_style=2); near = SHED_NEXT.buffer(3.); v = np.array([.227,-.974]); count = 0
+    for parts in groups.values():
+        for k,(verts,index) in enumerate(parts):
+            x,y = verts[:,0],-verts[:,2]
+            if not contains_xy(near,x,y).any():
+                continue
+            label,inside,lean = pieces(verts,index,zone)
+            ours = (inside&(lean>0))[label]
+            if not ours.any():
+                continue
+            d = (np.stack([x,y],1)-[305.28,237.95])@v
+            move = NEXT_BACK*(1-np.clip((d-NEXT_FRONT)/(NEXT_DEEP-NEXT_FRONT),0,1))
+            verts = verts.copy(); count += int(ours.sum())
+            verts[ours,0] += (move*v[0])[ours]; verts[ours,2] -= (move*v[1])[ours]
+            parts[k] = verts,index
+    # 붉은 집의 옛 이층 처마에서 떨어져 남은 조각. 지붕을 낮춘 뒤라 27.5m 위에는 아무것도 없어야 한다.
+    lot = SHED.buffer(.9,join_style=2); left = 0
+    for parts in groups.values():
+        for k,(verts,index) in enumerate(parts):
+            high = contains_xy(lot,verts[:,0],-verts[:,2])&(verts[:,1]>27.5)
+            if high.any():
+                tri = np.asarray(index).reshape(-1,3); gone = high[tri].all(1)
+                left += int(gone.sum()); parts[k] = verts,tri[~gone].ravel()
+    print('[town12] 널집 남쪽 옆집의 북쪽 벽을 물림',count,'점, 허공에 남은 처마',left,'면 정리')
 
 
 # 물러난 자리에 생긴 시멘트 마당. 옛 집터 턱과 계단이 여기 솟아 있었다.

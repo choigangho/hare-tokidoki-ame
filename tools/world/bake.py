@@ -965,6 +965,7 @@ def build_glb(dest, groups):
     if dest.stem=='Homes':
         shrine_corner.set_back(groups)
         shrine_corner.shrink(groups)
+        shrine_corner.retreat(groups)
     for (i,j,kind), parts in sorted(groups.items()):
         if kind not in slots:
             slots[kind] = len(materials)
