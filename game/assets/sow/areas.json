@@ -6,6 +6,15 @@
 		"stone": ["*Stone*", "*/Masonry*", "*Blocks*", "*/Blockwork*", "*Bank*", "*Steps*", "*/Soil*"],
 		"stained": ["*/CornerBlocks", "*/BackBankScan"],
 		"avoid": [[304, -240, 3]],
-		"amount": {"foot": 0.35, "ledge": 0.5, "joint": 0.15, "leaves": 0.6, "runs": 0.9}
+		"amount": {"foot": 0.35, "ledge": 0.5, "joint": 0.24, "leaves": 0.6, "runs": 0.9}
+	},
+	"E05": {
+		"about": "찻집 골목 공터 N073~N081",
+		"seed": 581,
+		"box": [286, -206, 322, -176],
+		"stone": ["*Stone*", "*/Masonry*", "*Blocks*", "*/Blockwork*", "*Bank*", "*Steps*", "*/Soil*", "*/TeaHighWall", "*/TeaSlopeWall", "*/TeaLaneRock", "*/TeaRockStep", "EastMason/*"],
+		"stained": ["*/Soil*", "*/FanBlocks", "*/TeaHomeBlocks"],
+		"avoid": [],
+		"amount": {"foot": 0.2, "ledge": 0.2, "joint": 0.08, "leaves": 0.3, "runs": 0.7}
 	}
 }
