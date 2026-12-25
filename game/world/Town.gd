@@ -1158,6 +1158,12 @@ func _ready() -> void:
 		swarm.name = "Swarm"
 		add_child(swarm)
 		swarm.build(walker)
+	# 잡초와 마른 잎, 땅에 닿는 선. 집과 담이 모두 선 뒤에 놓는다.
+	if full and not HareSow.off:
+		sow = HareSow.new()
+		sow.name = "Sow"
+		add_child(sow)
+		sow.build(self)
 	if full and DisplayServer.get_name()!="headless":
 		limit_distant_details()
 		var occluders := HareOccluders.new()
@@ -1842,6 +1848,7 @@ var fresh_look: HareLook
 var sunbeams: HareSunbeams
 # 만드는 사람의 조작 화면(F1)
 var dev_panel: HareDevPanel
+var sow: HareSow
 func toggle_look() -> void:
 	if fresh_look:
 		fresh_look.leave()

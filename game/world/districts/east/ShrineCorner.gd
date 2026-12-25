@@ -173,6 +173,8 @@ func lane_tiles(rows: Array,title: String) -> void:
 	var skin := ShaderMaterial.new()
 	skin.shader = lane_code
 	skin.set_shader_parameter("grain",grain)
+	# 가장자리 흙때를 스스로 그리므로 공통 이음선(Sow.gd)은 바닥에 덧그리지 않는다.
+	skin.set_meta("own_edges",true)
 	node.material_override = skin
 
 # 전봇대에 두른 띠. 검은 바탕에 세로로 노란 줄이 선다.
