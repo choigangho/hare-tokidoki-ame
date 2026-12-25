@@ -6,7 +6,7 @@ const ORANGE := "83512a"
 const OLIVEWOOD := "75592f"
 const BOARD := "d9d8d2"
 const LEAFGREEN := "245a3b"
-const COCOA := "4e3b30"
+const COCOA := "704c3b"
 const SHOPGREEN := "4d8d74"
 const PEBBLE := "989182"
 
@@ -143,7 +143,7 @@ func tea_house(w: float) -> void:
 	done("TeaShutter_")
 	rubble(.18,w-.18,OUT+.16,.16)
 	done("TeaStep_")
-	place_prop("ac_round",Vector3(7.62,SIGN1+.10,OUT+.24),0.,"ddd8ca")
+	place_prop("ac_round",Vector3(7.62,SIGN1+.10,OUT+.24),0.,"d8d0bf",1.28)
 	for s: float in [-.30,.30]:
 		b(7.62+s,SIGN1+.05,OUT+.24,.04,.06,.44,IRON)
 	close("TeaCooler_")
@@ -276,49 +276,54 @@ func moon_shop() -> void:
 	roller(1.53,1.29,.0,2.18,.075,"665b4e","4a4238",.012)
 	solid("steel",1.49,1.10,.12,.085,2.24,.07,"5a4f43",.006)
 	solid("wood",.05,1.15,OUT+.02,.11,2.32,.10,"4a3527",.008)
-	solid("wood",2.90,1.15,OUT+.02,.13,2.32,.10,"4a3527",.008)
-	# 널 간판 상자: 두꺼운 테와 빗살, 그 뒤의 거울 같은 판
-	solid("wood",W*.5,2.74,OUT+.10,W+.06,.92,.20,COCOA,.010)
-	solid("wood",W*.5,3.17,OUT+.19,W+.14,.14,.38,"613b2b",.014)
-	solid("wood",W*.5,2.31,OUT+.18,W+.12,.13,.34,"5d3829",.012)
-	for x: float in [.05,W-.05]:
-		solid("wood",x,2.74,OUT+.18,.15,.74,.30,COCOA,.010)
-	patch("tile",Vector3(.13,2.38,OUT+.205),Vector3(W-.26,0,0),Vector3(0,.72,0),Color("8d8064"),.3)
-	const X0 := .14
-	const X1 := W-.14
-	const Y0 := 2.385
-	const Y1 := 3.095
-	const RUN := .52
+	solid("wood",2.90,1.15,OUT+.02,.13,2.32,.10,"6b5f50",.008)
+	# 납작한 갈색 테 간판. 안쪽 유리판 앞에 가늘고 납작한 쇠 마름모가 걸려 있다.
+	const FACE := OUT+.24
+	const X0 := .19
+	const X1 := W-.19
+	const Y0 := 2.44
+	const Y1 := 3.06
+	solid("wood",W*.5,3.135,FACE-.10,W+.06,.15,.24,COCOA,.006)
+	solid("wood",W*.5,2.365,FACE-.10,W+.06,.15,.24,COCOA,.006)
+	for x: float in [.08,W-.08]:
+		solid("wood",x,2.75,FACE-.10,.22,.64,.24,COCOA,.006)
+	solid("wood",W*.5,3.225,FACE-.07,W+.14,.030,.32,"5a3e31",.005)
+	solid("wood",W*.5,2.755,OUT+.06,X1-X0+.04,Y1-Y0+.04,.03,"4a4336",.004)
+	patch("plain",Vector3(X0,Y0,FACE-.055),Vector3(X1-X0,0,0),Vector3(0,Y1-Y0,0),Color("6a6454"),.2)
+	# 맞은편 거리가 흐리게 비친 유리
+	for item: Array in [[.10,.13,"837c6a"],[.27,.07,"5f5d4c"],[.40,.16,"8c8471"],[.62,.10,"5b6350"],[.80,.12,"7f7967"]]:
+		patch("plain",Vector3(X0+(X1-X0)*item[0],Y0+.05,FACE-.053),Vector3((X1-X0)*item[1],0,0),Vector3(0,Y1-Y0-.10,0),Color(item[2]),.2)
+	const RUN := 1.16
 	for turned: bool in [false,true]:
 		var s := X0-RUN
 		while s<X1:
 			# 칸 밖으로 나가는 살은 테에서 자른다.
 			var t0 := maxf(0.,(X0-s)/RUN)
 			var t1 := minf(1.,(X1-s)/RUN)
-			if t1-t0>.05:
+			if t1-t0>.03:
 				var ya := lerpf(Y0,Y1,t0) if not turned else lerpf(Y1,Y0,t0)
 				var yb := lerpf(Y0,Y1,t1) if not turned else lerpf(Y1,Y0,t1)
-				var a := Vector2(s+RUN*t0,ya)
-				var c := Vector2(s+RUN*t1,yb)
-				var d := c-a
-				solid("wood",(a.x+c.x)*.5,(a.y+c.y)*.5,OUT+(.275 if turned else .288),d.length(),.020,.013,"4b3022",.002,Basis(Vector3.BACK,d.angle()))
-			s += .148
+				var z := FACE-(.020 if turned else .008)
+				pipe([Vector3(s+RUN*t0,ya,z),Vector3(s+RUN*t1,yb,z)],.0065,"33271f","steel",6)
+			s += .232
 	done("MoonSign_")
 	# 2층: 뿌린 회벽과 베이지 나무 틀, 흰 새시 창
 	var win := [1.10,2.93,3.40,4.30]
 	plaster("mortar",[0.,W,3.20,TOP],OUT-.03,"c6bda8",[win],.08)
 	patch("plain",Vector3(win[0],win[2],.112),Vector3(win[1]-win[0],0,0),Vector3(0,win[3]-win[2],0),Color("39403f"),.5)
-	blinds(win[0]+.06,win[1]-.06,win[3]-.34,win[3]-.03,.120,"8d8d84")
+	# 안에 내린 짙은 차광막. 아래 틈에만 바깥이 푸르게 비친다.
+	patch("plain",Vector3(win[0]+.04,win[2]+.24,.118),Vector3(win[1]-win[0]-.08,0,0),Vector3(0,win[3]-win[2]-.24,0),Color("3f3b33"),.4)
+	patch("plain",Vector3(win[0]+.04,win[2],.117),Vector3(win[1]-win[0]-.08,0,0),Vector3(0,.24,0),Color("70809a"),.4)
 	frame((win[0]+win[1])*.5,(win[2]+win[3])*.5,OUT-.012,win[1]-win[0]-.08,win[3]-win[2]-.08,[.25,.5,.75],"d6d5cd","bare",.050)
 	solid("bare",(win[0]+win[1])*.5,win[2]-.02,OUT+.03,win[1]-win[0]+.10,.045,.16,"d0cfc6",.006)
 	# 창 위의 붉은 돌판 띠
 	for i in 5:
-		solid("tile",1.10+.366*(i+.5),4.41,OUT-.02,.360,.17,.030,["5d3a30","66433a","573730","614038","5a3b33"][i],.004)
+		solid("tile",1.10+.366*(i+.5),4.41,OUT-.02,.360,.17,.030,["56392c","5e4033","52372b","5a3d31","55392d"][i],.004)
 	for x: float in [.16,.98,2.90]:
-		solid("wood",x,5.55 if x>.5 else 4.90,OUT+.005,.15,2.10 if x>.5 else 3.38,.075,"9a8a6c",.010)
-	solid("wood",1.94,4.58,OUT+.010,1.92,.15,.085,"9a8a6c",.010)
-	solid("wood",1.94,5.60,OUT+.006,.13,1.95,.070,"93836a",.008)
-	solid("wood",W*.5,6.50,OUT+.010,W,.16,.10,"93836a",.010)
+		solid("wood",x,5.55 if x>.5 else 4.90,OUT+.005,.15,2.10 if x>.5 else 3.38,.075,"837358",.010)
+	solid("wood",1.94,4.58,OUT+.010,1.92,.15,.085,"837358",.010)
+	solid("wood",1.94,5.60,OUT+.006,.13,1.95,.070,"7d6d54",.008)
+	solid("wood",W*.5,6.50,OUT+.010,W,.16,.10,"7d6d54",.010)
 	# 간판을 걸던 쇠팔 셋
 	for y: float in [5.65,4.70,3.72]:
 		# 위아래로 길쭉한 고리가 벽에서 비스듬히 내려온다.
