@@ -1121,6 +1121,19 @@ def _grid_height(grid: np.ndarray, fx: np.ndarray, fy: np.ndarray) -> np.ndarray
     return np.where(u >= v, a + (b - a) * u + (c - b) * v, a + (c - d) * u + (d - a) * v)
 
 
+def on_path(origin: np.ndarray, u: np.ndarray, v: np.ndarray) -> np.ndarray:
+    """새 길 위에 바닥이 걸치는 원경 집. origin은 중심, u·v는 반변 벡터(Godot 좌표)다."""
+    wy, wx = np.nonzero(_surface()['z_walk'][::4, ::4] > WALK_VOID)
+    p = np.column_stack([WALK_X0 + wx * 4 / WALK_SCALE, -(WALK_Y0 + wy * 4 / WALK_SCALE)])
+    out = np.zeros(len(origin), bool)
+    box_lo, box_hi = p.min(0) - 60.0, p.max(0) + 60.0
+    for i in np.flatnonzero(((origin[:, [0, 2]] > box_lo) & (origin[:, [0, 2]] < box_hi)).all(1)):
+        d = p - origin[i, [0, 2]]
+        a, b = u[i, [0, 2]], v[i, [0, 2]]
+        out[i] = ((np.abs(d @ a) <= a @ a) & (np.abs(d @ b) <= b @ b)).any()
+    return out
+
+
 def lower_coast(x: np.ndarray, y: np.ndarray, z: np.ndarray) -> np.ndarray:
     """10m 원경 땅이 새 길과 흙을 덮는 칸만 그 아래로 낮춘다. 덮지 않는 칸의 높이는 그대로 둔다."""
     s = _surface()
