@@ -1161,4 +1161,5 @@ if __name__ == '__main__':
     if not shelf.ready('cards',shelf.key('cards')):
         print('[bake] 먼 나무 그림이 없음. python3 tools/cards/cards.py 로 찍는다')
     shelf.pictures()
+    shelf.meshes()
     shelf.borrow_light()

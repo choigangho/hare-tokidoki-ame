@@ -12,7 +12,7 @@ func build(world: Dictionary,village: Node3D,height: Callable) -> void:
 	load_type()
 	marks = HareMarks.new(290)
 	marks.name = "StairMarks"
-	marks.ground = func(flat: Vector2) -> float: return level(flat,height,{})+.010
+	marks.ground = func(flat: Vector2) -> float: return level(flat,height,known)+.010
 	add_child(marks)
 	for house: Dictionary in world.houses:
 		if house.id=="B2566":

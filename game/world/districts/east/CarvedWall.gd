@@ -49,12 +49,15 @@ var held := []
 var dice := RandomNumberGenerator.new()
 var noise := FastNoiseLite.new()
 var tool := SurfaceTool.new()
+# 쌓으라고 시킨 일. mesh() 를 부를 때 똑같은 벽을 저장해 둔 것이 있으면 쌓지 않고 그것을 쓴다(Vault.gd).
+var jobs := []
+var laying := false
 
 ## line은 (x, -z) 점들, inward는 담 쪽 방향의 부호, lean은 밑이 앞으로 나오는 거리다. near는 앞뒤로 이어지는 점이다.
 func _init(points: Array,bottom: Array,top: Array,inward: float,slant: float,seed_index: int,dark := 0.,near := []) -> void:
-	line = points
-	low = bottom
-	high = top
+	line = points.duplicate()
+	low = bottom.duplicate()
+	high = top.duplicate()
 	lean = slant
 	soot = dark
 	facing = inward
@@ -127,6 +130,8 @@ func put(q: Vector2,lift: float,tone: Color,shift: Vector2,over := Vector2.ZERO)
 
 ## corners에는 모서리가 있는 끝(0은 앞, 1은 뒤)을 적는다. 그 자리에는 네모난 큰 돌이 번갈아 물린다.
 func fill(size: float,corners := [],gap := .006,bulge := .034) -> void:
+	if later(&"fill",[size,corners,gap,bulge]):
+		return
 	var total: float = ends[-1]
 	var region := PackedVector2Array()
 	for i in ends.size():
@@ -166,6 +171,8 @@ func fill(size: float,corners := [],gap := .006,bulge := .034) -> void:
 ## 모난 돌을 마름모로 세워 비스듬히 물린 쌓기(谷積み). size는 돌 한 변이다.
 ## crown을 주면 맨 윗줄은 그 키만큼 네모난 돌을 세워 눕힌다. smear가 있으면 그 자리의 줄눈에 모르타르를 덧바른다.
 func diamonds(size: float,gap := .012,bulge := .030,crown := 0.,corners := []) -> void:
+	if later(&"diamonds",[size,gap,bulge,crown,corners]):
+		return
 	var total: float = ends[-1]
 	var region := PackedVector2Array()
 	for i in ends.size():
@@ -266,6 +273,8 @@ func trowel(shape: PackedVector2Array) -> void:
 ## 키가 다른 줄을 물결치듯 쌓고 귀퉁이에 잔돌을 끼운 석축. size는 돌의 보통 키, top_band는 납작한 돌만 얹은 맨 윗줄의 키다.
 ## 줄 위의 자리마다 크기를 주고 그 크기만큼 경계를 밀어(가중 보로노이) 네댓 모가 난 돌이 빈틈없이 맞물린다.
 func mixed(size: float,corners := [],gap := .005,bulge := .040,top_band := .20) -> void:
+	if later(&"mixed",[size,corners,gap,bulge,top_band]):
+		return
 	var total: float = ends[-1]
 	var region := PackedVector2Array()
 	var base := INF
@@ -348,6 +357,8 @@ func mixed(size: float,corners := [],gap := .005,bulge := .040,top_band := .20) 
 ## 네모지게 거칠게 깬 막돌을 줄이 물결치듯 쌓은 석축. mixed보다 줄이 살아 있고 벌집처럼 여섯모가 나지 않는다.
 ## long과 tall은 돌의 보통 크기다. 큰 돌 사이에 둘로 쪼갠 돌과 귀퉁이에 박은 잔돌이 섞인다.
 func rubble(long: float,tall: float,corners := [],gap := .005,bulge := .035) -> void:
+	if later(&"rubble",[long,tall,corners,gap,bulge]):
+		return
 	var total: float = ends[-1]
 	var region := PackedVector2Array()
 	var base := INF
@@ -432,6 +443,8 @@ func quoins(corners: Array,gap: float,bulge: float) -> Array[Rect2]:
 
 ## 네모난 블록을 반씩 어긋나게 쌓은 면. long과 tall은 블록 하나의 크기다.
 func courses(long: float,tall: float,gap := .004,bulge := .012) -> void:
+	if later(&"courses",[long,tall,gap,bulge]):
+		return
 	var region := PackedVector2Array()
 	var base := INF
 	var peak := -INF
@@ -462,6 +475,8 @@ func courses(long: float,tall: float,gap := .004,bulge := .012) -> void:
 ## 앞면을 거칠게 떼어 낸 네모난 돌을 줄 맞춰 쌓은 석축. 줄마다 키가 다르고 돌마다 길이가 다르다.
 ## 줄의 높이는 절대 높이로 정해 모서리의 두 면이 이어진다.
 func ashlar(long: float,tall: float,gap := .006,bulge := .035,corners := []) -> void:
+	if later(&"ashlar",[long,tall,gap,bulge,corners]):
+		return
 	var keys := quoins(corners,gap,bulge)
 	var region := PackedVector2Array()
 	var base := INF
@@ -572,6 +587,8 @@ func tone_of() -> Color:
 
 # 둘레를 잘게 나누고 뾰족한 귀를 깎아, 틈에서 솟아 가운데가 부푼 돌을 만든다.
 func stone(shape: PackedVector2Array,bulge: float) -> void:
+	if later(&"stone",[shape,bulge]):
+		return
 	var area := 0.
 	var mid := Vector2.ZERO
 	for i in shape.size():
@@ -667,6 +684,8 @@ func corner(r: Rect2,side: int,j: int,gap: float,bulge: float) -> void:
 
 ## 돌 뒤로 물러나 틈을 채우는 흙과 이끼
 func backing() -> void:
+	if later(&"backing",[]):
+		return
 	for i in ends.size()-1:
 		var parts := maxi(1,roundi((ends[i+1]-ends[i])/.5))
 		for k in parts:
@@ -680,7 +699,59 @@ func backing() -> void:
 					var moss := smoothstep(-.05,.3,noise.get_noise_2d(q.x*3.,q.y*3.+9.))
 					put(q,lerpf(-.045,-.008,mortar),mud.lerp(Color(.31,.36,.17),moss*(1.-.85*mortar)),Vector2.ZERO)
 
+# 벽을 쌓는 일을 바로 하지 않고 그때의 설정과 함께 적어 둔다.
+func later(work: StringName,given: Array) -> bool:
+	if laying:
+		return false
+	jobs.append([work,given.duplicate(true),settings()])
+	return true
+
+# 물려받은 벽이 더한 것까지, 모양을 정하는 값 모두
+func settings() -> Dictionary:
+	var all := {}
+	for item: Dictionary in get_property_list():
+		if item.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and not item.name in ["tool","noise","dice","held","jobs","laying"]:
+			var now: Variant = get(item.name)
+			all[item.name] = now.duplicate() if now is Array else now
+	return all
+
+# 덧바른 자리는 함수로 받으므로 벽면을 10cm 마다 불러 본 값과 그 함수가 있는 코드로 견준다.
+func smeared(patch: Callable) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	var base: float = low.min()
+	for i in ceili(ends[-1]*10.)+1:
+		for j in ceili((float(high.max())-base)*10.)+1:
+			out.append(patch.call(Vector2(i*.1,base+j*.1)))
+	return out
+
+# 다른 파일 안에서 물려받은 벽은 제 글을 모르므로 그 파일을 더해 돌려준다.
+func code_of() -> Array:
+	return [get_script()]
+
 func mesh() -> ArrayMesh:
+	var code := code_of()
+	var given := [dice.seed,dice.state,noise.seed,noise.frequency]
+	for job: Array in jobs:
+		var had: Dictionary = job[2].duplicate()
+		var patch: Callable = had.smear
+		had.erase("smear")
+		if patch.is_valid():
+			var owner := patch.get_object()
+			if not owner or not owner.get_script():
+				return lay_all()
+			if not owner.get_script() in code:
+				code.append(owner.get_script())
+			had["smeared"] = smeared(patch)
+		given.append([job[0],job[1],had])
+	return HareVault.mesh(code,given,lay_all)
+
+func lay_all() -> ArrayMesh:
+	laying = true
+	for job: Array in jobs:
+		for name: String in job[2]:
+			set(name,job[2][name])
+		callv(job[0],job[1])
+	jobs.clear()
 	tool.index()
 	tool.generate_normals()
 	tool.generate_tangents()

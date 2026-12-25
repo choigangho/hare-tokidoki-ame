@@ -172,6 +172,10 @@ static func feet_of(mesh: Mesh) -> Array:
 		return []
 	var faces := mesh.get_faces()
 	var low := mesh.get_aabb().position.y
+	feet[mesh] = HareVault.value([HareMarks],[faces,low],grouped.bind(faces,low))
+	return feet[mesh]
+
+static func grouped(faces: PackedVector3Array,low: float) -> Array:
 	var linked := {}
 	var spots := {}
 	for i in range(0,faces.size(),3):
@@ -208,8 +212,7 @@ static func feet_of(mesh: Mesh) -> Array:
 			else:
 				i += 1
 		found.append([box,points])
-	feet[mesh] = found.map(func(item: Array) -> PackedVector3Array: return item[1])
-	return feet[mesh]
+	return found.map(func(item: Array) -> PackedVector3Array: return item[1])
 
 static func root_of(linked: Dictionary,key: Vector2i) -> Vector2i:
 	while linked[key]!=key:

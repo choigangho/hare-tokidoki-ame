@@ -10,7 +10,7 @@ const POST := Vector2(264.18,-68.07)
 func build_rear(world: Dictionary,height: Callable) -> void:
 	add_child(gear)
 	marks.name = "RearMarks"
-	marks.ground = func(flat: Vector2) -> float: return level(flat,height,{})+.006
+	marks.ground = func(flat: Vector2) -> float: return level(flat,height,known)+.006
 	add_child(marks)
 	for house: Dictionary in world.houses:
 		if house.id=="B2559":
@@ -87,14 +87,14 @@ func plaster(height: Callable) -> void:
 # 골목 어귀: 기둥의 보행자 표지, 세워 둔 자전거 셋, 지붕 밑 거리 깃발
 func entry(height: Callable) -> void:
 	var out := Vector3(.30,0,.95).normalized()
-	var y: float = level(POST,height,{})
+	var y: float = level(POST,height,known)
 	gear.put("mouth_walk_round",Transform3D(Basis(Vector3.UP.cross(out),Vector3.UP,out),Vector3(POST.x,y+3.62,POST.y)))
 	# 지붕 밑 거리 깃발(N301 H270). 동쪽을 본다.
 	gear.put("mouth_street_banner",Transform3D(Basis(Vector3.UP,PI*.5),Vector3(262.14,BASE+4.55,-69.17)))
 	# 바퀴가 바닥에 닿은 자리를 사진(N301 H270)에서 쟀다. 앞바퀴가 벽 끝 쪽을 본다.
 	for item: Array in [["mouth_bike_old",Vector2(263.42,-68.33),-1.414,"2f2d2c"],["mouth_bike_draped",Vector2(262.98,-68.30),-1.182,"3a3533"],["mouth_bike_dark",Vector2(262.20,-67.80),-.832,"33353a"]]:
 		var flat: Vector2 = item[1]
-		y = level(flat,height,{})+.014
+		y = level(flat,height,known)+.014
 		var turn := Basis(Vector3.UP,item[2])
 		gear.put(item[0],Transform3D(turn,Vector3(flat.x,y,flat.y)),item[3])
 		for d: float in [-.5,0.,.5]:

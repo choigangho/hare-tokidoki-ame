@@ -3,9 +3,10 @@ extends "res://world/districts/east/MidGoods.gd"
 ## 자리는 N269 카메라(289.1, 82.1, 눈높이 1.87 m)에서 본 방위와 발치 높이로 구했다. 모양은 tools/mesh/street_row.py가 만든다. 글과 그림은 모두 지어냈다.
 
 func build_east(world: Dictionary,height: Callable) -> void:
+	recall(height)
 	add_child(gear)
 	marks.name = "EastMarks"
-	marks.ground = func(flat: Vector2) -> float: return crown(flat,height,{})+.015
+	marks.ground = func(flat: Vector2) -> float: return crown(flat,height,known)+.015
 	add_child(marks)
 	for house: Dictionary in world.houses:
 		match house.id:
@@ -27,6 +28,7 @@ func build_east(world: Dictionary,height: Callable) -> void:
 	marks.rest(gear,.20,1.4,"foot",Color("0f0d0a"))
 	gear.finish()
 	marks.finish()
+	remember()
 	wall = Transform3D.IDENTITY
 
 ## 벽에 거는 것. 높이는 벽 원점에서 잰 실제 미터다.
@@ -71,4 +73,4 @@ func stationer(height: Callable) -> void:
 func banner(height: Callable) -> void:
 	var at := Vector2(289.1,-82.1)+ALONG*9.
 	var x := Vector3(-ALONG.y,0,ALONG.x)
-	gear.put("mouth_town_banner",Transform3D(Basis(x,Vector3.UP,x.cross(Vector3.UP)),Vector3(at.x,level(at,height,{})+6.24,at.y)))
+	gear.put("mouth_town_banner",Transform3D(Basis(x,Vector3.UP,x.cross(Vector3.UP)),Vector3(at.x,level(at,height,known)+6.24,at.y)))

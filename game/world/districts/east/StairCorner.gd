@@ -10,7 +10,7 @@ var marks := HareMarks.new(290)
 func build(world: Dictionary,_village: Node3D,height: Callable) -> void:
 	add_child(gear)
 	marks.name = "StairMarks"
-	marks.ground = func(flat: Vector2) -> float: return level(flat,height,{})+.020
+	marks.ground = func(flat: Vector2) -> float: return level(flat,height,known)+.020
 	add_child(marks)
 	post_signs(height)
 	for house: Dictionary in world.houses:
@@ -27,12 +27,12 @@ func build(world: Dictionary,_village: Node3D,height: Callable) -> void:
 	wall = Transform3D.IDENTITY
 
 func spot(flat: Vector2,height: Callable) -> Vector3:
-	return Vector3(flat.x,level(flat,height,{})+.014,flat.y)
+	return Vector3(flat.x,level(flat,height,known)+.014,flat.y)
 
 # 돌 윗면. 덮개 폭만큼 앞뒤를 보아 높은 쪽에 맞춘다.
 func on_stone(flat: Vector2,height: Callable) -> Vector3:
 	var out := Vector2(-ALONG.y,ALONG.x)*.3
-	var top := maxf(crown(flat-out,height,{}),crown(flat+out,height,{}))
+	var top := maxf(crown(flat-out,height,known),crown(flat+out,height,known))
 	return Vector3(flat.x,top+HareSlabs.OVER,flat.y)
 
 ## 네거리에서 보이는 남서쪽을 향한다. 안내판은 표지 뒤에서 오른쪽으로 나온다.

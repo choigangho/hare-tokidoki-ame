@@ -13,9 +13,10 @@ var gear := HareStreetProps.new()
 var marks := HareMarks.new(297)
 
 func build_mouth(world: Dictionary,height: Callable) -> void:
+	recall(height)
 	add_child(gear)
 	marks.name = "MouthMarks"
-	marks.ground = func(flat: Vector2) -> float: return crown(flat,height,{})+.015
+	marks.ground = func(flat: Vector2) -> float: return crown(flat,height,known)+.015
 	add_child(marks)
 	street(height)
 	posts_gear(height)
@@ -28,11 +29,12 @@ func build_mouth(world: Dictionary,height: Callable) -> void:
 	marks.rest(gear,.20,1.4,"foot",Color("0f0d0a"))
 	gear.finish()
 	marks.finish()
+	remember()
 	wall = Transform3D.IDENTITY
 
 ## out 은 물건의 앞(+Z)이 바라보는 쪽이다. blocks 는 걸을 때 막을 자리(물건의 좌우 거리)다.
 func stand(key: String,flat: Vector2,out: Vector2,height: Callable,blocks: Array,lift := 0.,tint := "ffffff",size := Vector3.ONE) -> void:
-	var foot := Vector3(flat.x,level(flat,height,{})+.014,flat.y)
+	var foot := Vector3(flat.x,level(flat,height,known)+.014,flat.y)
 	var turn := Basis(Vector3.UP,atan2(out.x,out.y))
 	gear.put(key,Transform3D(turn*Basis.from_scale(size),foot+Vector3.UP*lift),tint)
 	for x: float in blocks:
@@ -76,7 +78,7 @@ func posts_gear(height: Callable) -> void:
 	stand("post_notice",NORTH_POST,Vector2(.80,.60),height,[])
 	stand("post_notice",FLAG_POST,Vector2(-.25,.97),height,[])
 	# 남쪽 기둥에 묶은 계량기 상자와 관(N295 H090)
-	var foot := Vector3(SOUTH_POST.x,level(SOUTH_POST,height,{}),SOUTH_POST.y)
+	var foot := Vector3(SOUTH_POST.x,level(SOUTH_POST,height,known),SOUTH_POST.y)
 	var side := Vector3(west.x,0,west.y)
 	var turn := Basis(Vector3.UP,atan2(west.x,west.y))
 	gear.put("meter_box",Transform3D(turn,foot+side*.13+Vector3.UP*2.25),"e6e6de")

@@ -49,19 +49,23 @@ static func stand(parent: Node3D,kind: String,mine: Array,look: int,reach := 43.
 static func shape(kind: String,look: int,step: int) -> ArrayMesh:
 	var ticket := [kind,look,step]
 	if not made.has(ticket):
-		var maker := new()
-		maker.tier = step
-		maker.luck.seed = hash([kind,look])
-		maker.tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-		maker.call(kind,look)
 		if not coat:
 			coat = ShaderMaterial.new()
 			coat.shader = preload("res://shaders/Flower.gdshader")
-		maker.tool.set_material(coat)
-		# 똑같은 꼭짓점을 나눠 써 그래픽 메모리를 아낀다.
-		maker.tool.index()
-		made[ticket] = maker.tool.commit()
+		var plant: ArrayMesh = HareVault.mesh([HareFlowers],ticket,grow.bind(kind,look,step))
+		plant.surface_set_material(0,coat)
+		made[ticket] = plant
 	return made[ticket]
+
+static func grow(kind: String,look: int,step: int) -> ArrayMesh:
+	var maker := new()
+	maker.tier = step
+	maker.luck.seed = hash([kind,look])
+	maker.tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	maker.call(kind,look)
+	# 똑같은 꼭짓점을 나눠 써 그래픽 메모리를 아낀다.
+	maker.tool.index()
+	return maker.tool.commit()
 
 func dot(at: Vector3,n: Vector3,uv: Vector2,mark: Vector2,tone: Color) -> void:
 	tool.set_color(tone)

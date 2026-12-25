@@ -6,7 +6,7 @@ extends "res://world/districts/east/MidGoods.gd"
 func build_bridge(world: Dictionary,bridge: HareBridge,posts: PackedVector3Array,height: Callable) -> void:
 	add_child(gear)
 	marks.name = "BridgeMarks"
-	marks.ground = func(flat: Vector2) -> float: return level(flat,height,{})+.006
+	marks.ground = func(flat: Vector2) -> float: return level(flat,height,known)+.006
 	add_child(marks)
 	roadside(height)
 	trackside(posts)
@@ -22,7 +22,7 @@ func build_bridge(world: Dictionary,bridge: HareBridge,posts: PackedVector3Array
 
 ## 발밑에 세우고 앞이 out 을 보게 한다.
 func stand(key: String,flat: Vector2,out: Vector3,height: Callable,blocks := [0.],dirt := Vector2(.34,.34)) -> void:
-	var foot := Vector3(flat.x,level(flat,height,{}),flat.y)
+	var foot := Vector3(flat.x,level(flat,height,known),flat.y)
 	var turn := toward(out)
 	gear.put(key,Transform3D(turn,foot))
 	for d: float in blocks:
@@ -45,17 +45,17 @@ func roadside(height: Callable) -> void:
 	# 난간 뒤에 세워 둔 자전거(N247 H225)
 	var flat := Vector2(261.05,-87.95)
 	var turn := Basis(Vector3.UP,-.52)
-	var foot := Vector3(flat.x,level(flat,height,{}),flat.y)
+	var foot := Vector3(flat.x,level(flat,height,known),flat.y)
 	gear.put("mouth_bike_dark",Transform3D(turn,foot),"3a3d42")
 	for d: float in [-.5,0.,.5]:
 		feet.append(foot+turn*Vector3(d,0,0))
 	# 차도의 맨홀
 	flat = Vector2(266.25,-96.40)
-	gear.put("mouth_manhole_sea",Transform3D(Basis(Vector3.UP,1.9),Vector3(flat.x,level(flat,height,{})+.004,flat.y)))
+	gear.put("mouth_manhole_sea",Transform3D(Basis(Vector3.UP,1.9),Vector3(flat.x,level(flat,height,known)+.004,flat.y)))
 	# 난간이 끊기는 자리의 연석 반사판. 연석 윗면은 땅에서 15 cm 다.
 	for at: Array in [[Vector2(268.60,-92.86),.48],[Vector2(264.42,-90.68),.48]]:
 		flat = at[0]
-		gear.put("mouth_kerb_marker",Transform3D(Basis(Vector3.UP,-at[1]),Vector3(flat.x,level(flat,height,{})+.150,flat.y)))
+		gear.put("mouth_kerb_marker",Transform3D(Basis(Vector3.UP,-at[1]),Vector3(flat.x,level(flat,height,known)+.150,flat.y)))
 
 # 선로 너머의 신호 작업대와 전차선 기둥
 func trackside(posts: PackedVector3Array) -> void:
@@ -200,7 +200,7 @@ func silver_pole(height: Callable) -> void:
 	var west := (-east*Vector3(1,0,1)).normalized()
 	for item: Array in [[3.75,7.9],[4.30,8.7]]:
 		var flat := Vector2(foot.x,foot.z)+Vector2(west.x,west.z)*float(item[0])
-		var peg := Vector3(flat.x,level(flat,height,{}),flat.y)
+		var peg := Vector3(flat.x,level(flat,height,known),flat.y)
 		var top := foot+Vector3.UP*float(item[1])+west*.12
 		var way := (top-peg).normalized()
 		gear.wire(top,peg,0.,.014)

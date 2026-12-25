@@ -21,7 +21,7 @@ func build(world: Dictionary,village: Node3D,height: Callable) -> void:
 	timber = village.surface_texture("Wood098")
 	marks = HareMarks.new(301)
 	marks.name = "RearMarks"
-	marks.ground = func(flat: Vector2) -> float: return level(flat,height,{})+.055
+	marks.ground = func(flat: Vector2) -> float: return level(flat,height,known)+.055
 	add_child(marks)
 	for house: Dictionary in world.houses:
 		if house.id=="B2559":
