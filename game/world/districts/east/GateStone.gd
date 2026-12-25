@@ -83,13 +83,17 @@ func sweep(line: Array,y: float,profile: Array,mat: Material,title: String,base 
 		run += a.distance_to(c)
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# 단면을 따라 잰 길이. 키가 큰 면에서도 결이 늘어나지 않는다.
+	var depth := [0.]
+	for j in range(1,profile.size()):
+		depth.append(depth[-1]+Vector2(profile[j][0],profile[j][1]).distance_to(Vector2(profile[j-1][0],profile[j-1][1])))
 	var put_at := func(row: Array,j: int) -> void:
 		var spot: Array = profile[j]
 		var s: float = row[2]
 		var q: Vector2 = row[0]+row[1]*(float(spot[0])+wobble*wave.get_noise_2d(s*2.3,j*3.))
 		var v := 1.+.22*wave.get_noise_2d(s*1.6,j*.4)+.14*wave.get_noise_2d(s*7.,j*2.)
 		tool.set_color(Color(base.r*v,base.g*v,base.b*v))
-		tool.set_uv(Vector2(s,j*.07))
+		tool.set_uv(Vector2(s,depth[j]))
 		tool.add_vertex(Vector3(q.x,y+float(spot[1])+wobble*wave.get_noise_2d(s*1.9+40.,j*3.),-q.y))
 	for i in rows.size()-1:
 		for j in profile.size()-1:
@@ -234,10 +238,10 @@ func plaster_run(line: Array,y: float,high: float,skin: Material,tiles: Color,ti
 
 func exit_steps() -> void:
 	var rise := (TOP-LOW)/COUNT
-	# 속을 채우는 몸체. 닳은 돌면보다 3cm 안쪽에 있다.
+	# 속을 채우는 몸체. 닳은 돌의 앞면과 윗면보다 3cm 안쪽에 있다.
 	for k in range(1,COUNT+1):
 		var y := TOP-rise*k
-		b(.45+(k-.5)*RUN+.03,y-.42,-.05,RUN+.02,.80,2.20,"s#6d6b64")
+		b(.45+(k-.5)*RUN-.04,y-.43,-.05,RUN+.02,.80,2.20,"s#6d6b64")
 	var steps := WornSteps.new(16)
 	steps.wander = .020
 	steps.grime = 1.35
@@ -249,7 +253,7 @@ func exit_steps() -> void:
 	var skin := gen("p_stone_grain",1.3,true)
 	skin.vertex_color_use_as_albedo = true
 	skin.normal_scale = 1.5
-	skin.albedo_color = Color(.64,.635,.615)
+	skin.albedo_color = Color(.57,.59,.60)
 	skin.cull_mode = BaseMaterial3D.CULL_DISABLED
 	node.material_override = skin
 	add_child(node)
@@ -298,7 +302,7 @@ func exit_steps() -> void:
 	var curb := MeshInstance3D.new()
 	curb.name = "GateStepKerb"
 	curb.mesh = tool.commit()
-	curb.material_override = cement_skin(.9)
+	curb.material_override = grit_skin(.36,.8,.45,.6)
 	add_child(curb)
 	b(first+.20,LOW+.02,1.03,.10,.36,.34,"s#7a776c")
 	# 계단 밑 디딤돌
@@ -463,7 +467,7 @@ func gate_wall() -> void:
 	var low := line.map(func(p: Vector2) -> float: return 22.35 if p.y<226. else road_y(p.y)-.28)
 	var top := line.map(func(p: Vector2) -> float: return crest_y(p.y))
 	var face := CarvedWall.new(line,low,top,-1.,.24,1046,.20,[at_exit(4.1,-1.10),null])
-	face.tones = RUBBLE
+	face.tones = ["9fa5a8","959c9f","a6a8a6","8f979b","a29f99","9aa1a5"]
 	face.roundness = .60
 	face.quoin = Vector3(.66,1.10,.70)
 	face.mud = Color(.25,.235,.20)
@@ -471,7 +475,7 @@ func gate_wall() -> void:
 	face.shade = Vector2(.80,1.08)
 	face.ragged = .008
 	face.chip = .016
-	face.rubble(.44,.34,[0],.005,.038)
+	face.rubble(.70,.42,[0],.006,.038)
 	face.backing()
 	face_up(face,"GateWestStones")
 	stone_skin("GateWestStones")
@@ -482,7 +486,7 @@ func gate_wall() -> void:
 	tail[0] = (tail[0] as Vector2)+Vector2(.02,-.10)
 	var from := line.filter(func(p: Vector2) -> bool: return p.y>=234.6)
 	from[0] = tail[0]
-	sweep(from,0.,[[.05,24.93],[.075,25.0],[.070,25.17],[.030,25.21],[-.02,25.22]],cement_skin(1.5),"GateTailCement",Color(.42,.435,.435),.018)
+	sweep(from,0.,[[.05,24.90],[.072,24.97],[.066,25.03],[.071,25.09],[.062,25.14],[.040,25.185],[-.02,25.21]],grit_skin(.36,.8,.55,.6),"GateTailCement",Color(.60,.615,.61),.018)
 	var blocks := CarvedWall.new(from,from.map(func(_p: Vector2) -> float: return 25.16),from.map(func(p: Vector2) -> float: return tail_top(p.y)),-1.,.0,1037,.0)
 	blocks.tones = ["a09c90","9a978c","a5a194"]
 	blocks.mud = Color(.36,.35,.32)
