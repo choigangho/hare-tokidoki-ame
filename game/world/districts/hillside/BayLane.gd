@@ -236,7 +236,7 @@ func terrace(beds: Array) -> PackedVector3Array:
 	# 마름모 돌 위에 네모난 큰 돌 한 켜가 얹힌다(N267 H315).
 	carve(foot,0.,2353,"TerraceStones",Callable(),[],[],true)
 	# 검은 판벽 집 밑의 담은 줄눈이 밝고, 계단 모퉁이까지 휘어 이어진다(N255 N249).
-	var turn := [Vector2(8.25,FACE),Vector2(9.4,FACE),Vector2(10.65,FACE),Vector2(12.,-.26),Vector2(13.4,-.64),Vector2(14.8,-1.08),Vector2(16.2,-1.52)]
+	var turn := [Vector2(8.25,FACE),Vector2(9.4,FACE),Vector2(10.65,FACE),Vector2(12.,-.26),Vector2(13.4,-.64),Vector2(14.8,-.90),Vector2(16.2,-1.20)]
 	var next: Array = []
 	for p: Vector2 in turn:
 		next.append([to_global(Vector3(p.x,0,p.y+.012)),grade(p.x)-.35,30.645])
@@ -256,7 +256,7 @@ func terrace(beds: Array) -> PackedVector3Array:
 		boundary.append(to_global(Vector3(x,grade(x),FACE)))
 	for i in range(3,turn.size()):
 		boundary.append(to_global(Vector3(turn[i].x,grade(turn[i].x),turn[i].y)))
-	boundary.append(to_global(Vector3(16.2,grade(16.2),-2.4)))
+	boundary.append_array(stair_corner(beds))
 	# 이음새 너머로 하늘이 새지 않도록 줄눈을 블록 면보다 안쪽에 둔다.
 	piece(Vector3((START+PARAPET)*.5,30.89,FACE-.146),Vector3(PARAPET-START-.02,.48,.125),"5a5a5b")
 	piece(Vector3(START+.146,30.89,-1.85),Vector3(.125,.48,3.4),"5a5a5b")
@@ -300,6 +300,49 @@ func terrace(beds: Array) -> PackedVector3Array:
 		var p := to_global(Vector3(14.75+.17*j,30.72-.16*(j%3),-1.22-.054*j+.12*(j%2)))
 		beds.append(["fern" if j%3==2 else "shrub",p.x,p.y,p.z,.34+.10*cos(j*2.1),j*1.7])
 	return boundary
+
+## 돌담이 모퉁이를 지나 계단 아래 굽이를 감싸고, 안쪽 면은 위 계단을 따라 오른다(N249 N243). 난간이 없는 대신 담이 막는다.
+func stair_corner(beds: Array) -> PackedVector3Array:
+	const TOP := 30.645
+	var out := Vector3(.571,0,.821)
+	var line := [Vector3(128.17,0,-97.42),Vector3(129.14,0,-98.10),Vector3(129.80,0,-98.56),Vector3(130.22,0,-98.85),Vector3(130.52,0,-99.06)]
+	var high := [TOP,TOP,TOP,30.05,28.6]
+	var front := []
+	for i in line.size():
+		# 첫 점은 돌담이 끝난 자리 그대로라 틈이 나지 않는다.
+		front.append([line[i]+out*.27 if i>0 else Vector3(128.41,0,-97.24),26.7,high[i]])
+	carve(front,0.,136,"StairCorner",func(_p: Vector2) -> float: return .8,[],[],true)
+	var inner := []
+	for i in [3,2,1,0]:
+		inner.append([line[i]+out*.03,27.6,high[i]])
+	inner.append([Vector3(128.14,0,-97.45),28.6,TOP])
+	for p: Vector2 in [Vector2(127.60,98.14),Vector2(126.82,99.12),Vector2(126.07,99.87),Vector2(125.12,100.83),Vector2(124.6,101.35)]:
+		inner.append([Vector3(p.x,0,-p.y),28.8,TOP])
+	carve(inner,0.,137,"StairInner",func(_p: Vector2) -> float: return .8,[],[],true)
+	for i in 3:
+		var a: Vector3 = line[i]+out*.10
+		var b: Vector3 = line[i+1]+out*.10
+		var top: float = minf(high[i],high[i+1])-.03
+		var axes := basis.inverse()*Basis((b-a).normalized(),Vector3.UP,(b-a).normalized().cross(Vector3.UP))
+		piece(to_local((a+b)*.5+Vector3.UP*(26.7+top)*.5),Vector3(a.distance_to(b)+.02,top-26.7,.20),"6b6966",axes)
+	for i in range(4,inner.size()-1):
+		var a: Vector3 = inner[i][0]
+		var b: Vector3 = inner[i+1][0]
+		var way := (b-a).normalized()
+		var axes := Basis(way,Vector3.UP,way.cross(Vector3.UP))
+		piece(to_local((a+b)*.5-axes.z*.22+Vector3.UP*29.65),Vector3(a.distance_to(b)+.02,1.93,.36),"6b6966",basis.inverse()*axes)
+	# 담에 기대 선 잘린 콘크리트 전주(N249 H000)
+	var stump := {}
+	tube(stump,Vector3(15.30,28.50,-.74),.13,3.3,"6a655d",-.045,-.07)
+	finish_tubes(stump,16)
+	# 담 위 화단에서 넘어온 덤불
+	for j in 9:
+		var p := (line[0] as Vector3).lerp(line[2],j/8.)+out*(.20 if j%2 else .05)
+		beds.append(["fern" if j%3==1 else "shrub",p.x,TOP-.02-.10*(j%3),p.z,.30+.09*cos(j*2.6),j*1.3])
+	var edge := PackedVector3Array()
+	for p: Vector3 in [line[0]+out*.27,line[4]+out*.27,line[4]]:
+		edge.append(Vector3(p.x,27.2,p.z))
+	return edge
 
 # 마름모로 물린 돌 하나하나. rows는 윗선의 [자리, 밑 높이, 윗 높이]이고 길은 가는 방향의 오른쪽이다.
 # smear는 줄눈에 회색 모르타르를 덧바른 정도다. 벽면의 (거리, 높이)를 받는다.
