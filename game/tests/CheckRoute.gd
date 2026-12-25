@@ -138,6 +138,7 @@ func run() -> void:
 		check_port_road()
 		check_port_fork()
 		check_eaves_walk()
+		check_shade_fork()
 		check_west_landing()
 		check_west_verge()
 		check_west_bend()
@@ -3263,7 +3264,8 @@ func check_port_fork() -> void:
 		return
 	print("[town] 항구 삼거리 전봇대 세 곳 접지와 충돌·반사경 윗길 왕복 통과")
 	# 중심선만 따라가면 지나치던 배수구 쪽 급경사를 12.5 cm 보행 격자로 검사한다.
-	for row in range(1,5):
+	# 첫 줄(-98.125)은 좁아진 비탈길(ShadeFork)의 담 자리라 그 옆 줄부터 본다.
+	for row in range(2,5):
 		var prev := town.walker.height_at(Vector2(28.875,-98.-row*.125))
 		for i in range(1,8):
 			var at := Vector2(28.875+i*.125,-98.-row*.125)
@@ -8349,6 +8351,47 @@ func check_press() -> void:
 	follow(path)
 	if not failed:
 		print("[town] 목욕탕에서 판화 공방·수로 굽이 왕복과 난간·호스함 경계 통과")
+
+func check_shade_fork() -> void:
+	# 자리와 높이는 굽기와 같은 ShadeFork.json에서 온다.
+	var fork: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world/districts/west/ShadeFork.json"))
+	var lane := PackedVector2Array()
+	for row: Array in [fork.low.axis,[fork.steps.foot,fork.steps.top],fork.high.axis]:
+		for p: Array in row:
+			if lane.is_empty() or lane[-1].distance_to(Vector2(p[0],p[1]))>.05:
+				lane.append(Vector2(p[0],p[1]))
+	var foot := Vector2(fork.wood.foot[0],fork.wood.foot[1])
+	var top := Vector2(fork.wood.top[0],fork.wood.top[1])
+	var up := foot.direction_to(top)
+	var branch := PackedVector2Array([lane[36],foot-up*.25,foot,top,top+up*.55])
+	for run: PackedVector2Array in [lane,branch]:
+		for shift: float in [0.,-.3,.3]:
+			var line := PackedVector3Array()
+			for i in run.size():
+				var way := (run[mini(i+1,run.size()-1)]-run[maxi(i-1,0)]).normalized()
+				var p := run[i]+Vector2(way.y,-way.x)*(shift if run==lane or i>0 else 0.)
+				line.append(Vector3(p.x,0,-p.y))
+			lookout_round_trip(line)
+			if failed:
+				push_error("[town] 숲 그늘 갈림길 왕복 확인")
+				return
+	for row: Dictionary in [fork.steps,fork.wood]:
+		for i in int(row.count):
+			var p := Vector2(row.foot[0],row.foot[1]).lerp(Vector2(row.top[0],row.top[1]),(i+.5)/float(row.count))
+			var want := lerpf(row.foot[2],row.top[2],(i+1.)/float(row.count))
+			if absf(town.walker.height_at(Vector2(p.x,-p.y))-want)>.03:
+				push_error("[town] 숲 그늘 갈림길 단 높이 확인")
+				failed = true
+				return
+	# 난간 밖, 돌집, 계단 끝 널문 너머로는 나가지 않는다.
+	var middle := lane[30]
+	var side := (lane[31]-lane[29]).normalized()
+	for p: Vector2 in [middle+Vector2(-side.y,side.x)*1.25,Vector2(fork.shrine[0][0]+fork.shrine[2][0],fork.shrine[0][1]+fork.shrine[2][1])*.5,top+up*1.4]:
+		if is_finite(town.walker.height_at(Vector2(p.x,-p.y))):
+			push_error("[town] 숲 그늘 갈림길 경계 누락")
+			failed = true
+			return
+	print("[town] 숲 그늘 갈림길 세 줄 왕복, 돌계단과 돌집 앞, 난간 경계 통과")
 
 func check_lemon_bend() -> void:
 	for p: Vector3 in HareHill.LemonBend.TREES:

@@ -76,6 +76,7 @@ import bank_fork
 import hotel_yard
 # 서부 W02 N218
 import empty_house
+import shade_fork
 # [구역 E42]
 # [구역 끝]
 from shapely import contains_xy, prepare
@@ -214,7 +215,7 @@ def build_walk(read, tmp, plan, dest, additions):
             draw(z,v,tri)
     court = shrine.court()
     homes = unary_union([Polygon(a['poly']).buffer(.24).difference(court) if a['id']=='B2086'
-                         else Polygon(a['poly']).buffer(.24) for a in world['houses'] if a['id'] not in ('B2490','B2396')])
+                         else Polygon(a['poly']).buffer(.24) for a in world['houses'] if a['id'] not in ('B2490','B2396',*shade_fork.HOMES)])
     def polygons(key):
         return unary_union([Polygon(p['ext'],p.get('holes',[])).buffer(0) for p in network[key]])
     no_rail = polygons('rail').difference(polygons('crossings').buffer(.18))
@@ -320,6 +321,7 @@ def build_walk(read, tmp, plan, dest, additions):
     bank_fork.paving(z,obstacles,X0,Y0,SCALE)
     hotel_yard.paving(z,obstacles,X0,Y0,SCALE)
     empty_house.paving(z,obstacles,X0,Y0,SCALE)
+    shade_fork.paving(z,obstacles,X0,Y0,SCALE)
     # [구역 E42]
     # [구역 끝]
     rail_lane.paving(z,obstacles,X0,Y0,SCALE)

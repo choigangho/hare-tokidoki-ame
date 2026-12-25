@@ -304,7 +304,10 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 		if record.lane=="piano_lane":
 			var yard := preload("res://world/districts/hillside/UpperGarden.gd").new()
 			add_child(yard)
-			yard.piano_yard(concrete,self,masonry)
+			yard.concrete = concrete
+			if masonry:
+				yard.fork_bank(masonry)
+				yard.finish_parts()
 			var school := preload("res://world/districts/hillside/PianoSchool.gd").new()
 			add_child(school)
 			school.build(timber)
