@@ -225,22 +225,9 @@ func east_walls() -> void:
 	var ending := [shifted(2.34,12,12)[0],shifted(1.02,12,12)[0]]
 	cut_stones(ending,[24.45,24.45],[25.12,25.12],.02,47,"EastStonesF")
 	var front := shifted(.92,8,12)
-	# 갓 없이 큰 막돌이 마당보다 한 뼘 솟아 윗선이 들쭉날쭉하다(N030).
-	var rough_edge := []
-	for i in front.size()-1:
-		for k in 3:
-			rough_edge.append((front[i] as Vector2).lerp(front[i+1],k/3.))
-	rough_edge.append(front[-1])
-	var crest := []
-	for i in rough_edge.size():
-		crest.append(east_y(rough_edge[i].x)+1.34+.11*sin(i*2.1)+.05*sin(i*5.3))
-	cut_stones(rough_edge,over(rough_edge,-.12),crest,.12,33,"EastStonesD",[],false,false,true)
-	# 돌과 마당 바닥 사이를 메운 흙
-	var fill := shifted(1.04,9,12)
-	for i in fill.size()-1:
-		var from: Vector2 = fill[i]
-		var to: Vector2 = fill[i+1]
-		piece(Vector3((from.x+to.x)*.5,24.52,-(from.y+to.y)*.5),Vector3(from.distance_to(to)+.04,.24,.26),"s#5f5b4c",turn_of(from,to))
+	# 서쪽 끝은 갓 없이 큰 막돌이 그대로 드러나고, 마당 앞부터 낡은 시멘트가 덮인다.
+	cut_stones(front,over(front,-.12),over(front,1.22),.12,33,"EastStonesD",[],false,false,true)
+	coping(shifted(.95,9,12),1.27,.30,.12,"s#6f6d66")
 	# 돌계단 위 마당의 시멘트 바닥
 	var deck_in := shifted(.98,9,12)
 	var deck_out := shifted(2.36,9,12)
