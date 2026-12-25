@@ -107,11 +107,11 @@ func leaf(ring: Array,material: Material,title: String,up: bool,shadow := false)
 # 서쪽 끝 토막의 지붕
 func mouth_roof() -> void:
 	var soffit := part_material(SOFFIT)
-	var top := part_material("8b908f")
+	var top := roof_skin(BESIDE,.9)
 	var solid := StandardMaterial3D.new()
 	solid.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var inside := HareLook.pane(grain)
-	var outside := glass_material(Color(.60,.65,.64,.86),0.)
+	var outside := roof_skin(MIDDLE,.8)
 	for side: float in [-1.,1.]:
 		var inner := GLASS_N if side<0 else GLASS_S
 		for i in CURVE.size()-1:
@@ -170,6 +170,7 @@ func mouth_roof() -> void:
 	# 비스듬한 박공에 잘리는 마지막 살(N297 H270)
 	bar(Vector3(-29.72,CROWN-.03,RIDGE),Vector3(-29.72,lerpf(CROWN,RIM,.51)-.03,-.27),.075,FRAME)
 	joints(WEST-3.,FLARE)
+	battens(END_NORTH,FLARE)
 	span(wall*Vector3(FLARE,CROWN-.10,RIDGE+.115),wall*Vector3(end_at(RIDGE),CROWN-.10,RIDGE+.115),.05,.075,"cfcbb6")
 	for k in 3:
 		arch(WEST+.4+k*ARCH_STEP)
@@ -191,6 +192,62 @@ func within(p: Vector3) -> float:
 		return 0.
 	var edge := minf(minf(q.x-end_at(q.z),EAST-q.x),minf(q.z-NORTH,south_at(q.x)-q.z))
 	return smoothstep(-1.,1.,edge)
+
+## 언덕과 육교에서 내려다보이는 윗면. 가운데 유리는 바랜 크림색이고 양옆 판은 때가 더 탔다(항공사진).
+const MIDDLE := Color("b3af94")
+const BESIDE := Color("7e7b6c")
+func roof_skin(tint: Color,dirt: float,size := Vector2.ONE) -> ShaderMaterial:
+	var skin := ShaderMaterial.new()
+	skin.shader = preload("res://shaders/RoofTop.gdshader")
+	skin.set_shader_parameter("grain",grain)
+	skin.set_shader_parameter("tint",tint)
+	skin.set_shader_parameter("dirt",dirt)
+	skin.set_shader_parameter("size",size)
+	return skin
+
+# 양옆 굽은 판의 윗면을 토막마다 한 덩어리로 덮는다.
+func upper(west: float,east: float) -> void:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side: float in [-1.,1.]:
+		var eave := NORTH if side<0 else SOUTH
+		var inner := GLASS_N if side<0 else GLASS_S
+		for i in CURVE.size()-1:
+			var ring := []
+			for c: Array in [[CURVE[i],west],[CURVE[i],east],[CURVE[i+1],east],[CURVE[i+1],west]]:
+				ring.append(Vector3(c[1],c[0].y+.125,lerpf(eave,inner,c[0].x)))
+			for t: Array in [[0,1,2],[0,2,3]]:
+				var tri := [ring[t[0]],ring[t[1]],ring[t[2]]]
+				var n: Vector3 = ((tri[2] as Vector3)-(tri[0] as Vector3)).cross((tri[1] as Vector3)-(tri[0] as Vector3)).normalized()
+				if n.y<0.:
+					tri.reverse()
+					n = -n
+				for q: Vector3 in tri:
+					tool.set_normal(wall.basis*n)
+					tool.set_uv(Vector2(q.x,q.z))
+					tool.add_vertex(wall*q)
+	tool.generate_tangents()
+	var node := MeshInstance3D.new()
+	node.name = "ArcadeUpper"
+	node.mesh = tool.commit()
+	node.material_override = roof_skin(BESIDE,.9)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+
+# 유리를 누르는 쫄대. 네 칸마다 굵은 이음이 지붕을 가로지른다.
+func battens(west: float,east: float) -> void:
+	for k in range(ceili((west-WEST-.4)/ARCH_STEP*2.),ceili((east-WEST-.4)/ARCH_STEP*2.)):
+		var at := WEST+.4+k*ARCH_STEP*.5
+		var thick := posmod(k,8)==0
+		var wide := .16 if thick else .055
+		var tint := "6d6854" if thick else "8f8a70"
+		if at<=end_at(GLASS_N)+.1 or at<=end_at(GLASS_S)+.1:
+			continue
+		span(wall*Vector3(at,RIM+.05,GLASS_N),wall*Vector3(at,CROWN+.04,RIDGE),wide,.035,tint)
+		span(wall*Vector3(at,CROWN+.04,RIDGE),wall*Vector3(at,RIM+.05,GLASS_S),wide,.035,tint)
+	for z: float in [GLASS_N,GLASS_S]:
+		b((west+east)*.5,RIM+.055,z,east-west,.03,.10,"b9b49c")
+	b((west+east)*.5,CROWN+.055,RIDGE,east-west,.05,.24,"a9a488")
 
 func section(west: float,east: float) -> void:
 	var mid := (west+east)*.5
@@ -224,6 +281,8 @@ func section(west: float,east: float) -> void:
 	b(mid,CROWN-.07,RIDGE,run,.17,.17,FRAME)
 	b(mid,CROWN-.10,RIDGE+.115,run,.075,.05,"cfcbb6")
 	joints(west,east)
+	upper(west,east)
+	battens(west,east)
 	for z: float in [(GLASS_N+RIDGE)*.5,(GLASS_S+RIDGE)*.5]:
 		b(mid,(RIM+CROWN)*.5-.02,z,run,.05,.05,FRAME)
 	# 유리 칸을 나누는 가는 살
@@ -705,7 +764,7 @@ func sheet(from: Vector2,to: Vector2,x: float,run: float,material: Material,titl
 
 func panes(x: float,run: float) -> void:
 	var inside := HareLook.pane(grain)
-	var outside := glass_material(Color(.60,.65,.64,.86),0.)
+	var outside := roof_skin(MIDDLE,.8,Vector2(run,2.))
 	for pair: Array in [[Vector2(GLASS_N,RIM+.03),Vector2(RIDGE,CROWN+.02)],[Vector2(RIDGE,CROWN+.02),Vector2(GLASS_S,RIM+.03)]]:
 		sheet(pair[0],pair[1],x,run,inside,"ArcadeGlass",true)
 		sheet(pair[0],pair[1],x,run,outside,"ArcadeGlassTop",false)
