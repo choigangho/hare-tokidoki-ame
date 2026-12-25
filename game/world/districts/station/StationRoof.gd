@@ -83,7 +83,7 @@ func sheets(long: float) -> void:
 	mat.roughness = .93
 	var step := WAVE/4.
 	var count := int(long/step)
-	var us: Array[float] = [.03,1.62,1.68,EAVE]
+	var us: Array[float] = [0.,1.62,1.68,EAVE]
 	var chunk := count/4+1
 	for part in 4:
 		for side: float in [-1.,1.]:
@@ -95,10 +95,10 @@ func sheets(long: float) -> void:
 				var s := k*step
 				var wave: float = [0.,.021,0.,-.021][k%4]
 				var plate := int(s/.8)
-				var tone := .90+.20*fposmod(sin(plate*12.9898+side*4.1)*43758.5,1.)
+				var tone := .78+.22*fposmod(sin(plate*12.9898+side*4.1)*43758.5,1.)
 				var streak := .93+.14*fposmod(sin((k/4)*7.233+side)*9631.7,1.)
 				for j in us.size():
-					var tint := Color("8f7f67").lerp(Color("b3a386"),clampf(us[j]/EAVE,0.,1.))*tone*streak
+					var tint := Color("857b6a").lerp(Color("a99f8b"),clampf(us[j]/EAVE,0.,1.))*tone*streak
 					if j==1 or j==2:
 						tint *= .72 if j==1 else .92
 					if wave<0.:
@@ -127,7 +127,7 @@ func frame(s: float,k: int) -> void:
 		box(s,u,1.33,Vector3(.05,2.66,.13),SHADE)
 		for face: float in [-1.,1.]:
 			box(s,u+face*.066,1.33,Vector3(.125,2.66,.018),IVORY)
-		box(s,u,.05,Vector3(.24,.10,.26),"6b675d")
+		box(s,u,.03,Vector3(.17,.06,.17),"9a927c")
 		cut.call(Vector2(0,RIDGE),Vector2(EAVE*side,pitch(EAVE)),.06,.11,IVORY)
 		# 기둥 사이 둥근 보와 바깥 처마를 받치는 굽은 까치발
 		for j in 5:
@@ -135,12 +135,12 @@ func frame(s: float,k: int) -> void:
 			var b := PI*.5*(j+1)/5.
 			cut.call(Vector2(POST*cos(a)*side,2.52+.95*sin(a)),Vector2(POST*cos(b)*side,2.52+.95*sin(b)),.055,.09,IVORY)
 			cut.call(Vector2((POST+1.25*(1.-cos(a)))*side,2.02+.88*sin(a)),Vector2((POST+1.25*(1.-cos(b)))*side,2.02+.88*sin(b)),.05,.05,IVORY)
-		cut.call(Vector2(.95*side,3.32),Vector2(.95*side,pitch(.95)),.045,.05,IVORY)
+		box(s,.95*side,(3.32+pitch(.95))*.5,Vector3(.045,pitch(.95)-3.32,.05),IVORY)
 		box(s,u,2.60,Vector3(.15,.30,.20),IVORY)
 		if k%3==0:
 			box(s,u+.09*side,1.62,Vector3(.16,.34,.09),"d9d8d0")
 			pole(on(s,u+.08*side,1.8),on(s,u+.08*side,2.6),.014,"8d8b84")
-	cut.call(Vector2(0,3.46),Vector2(0,RIDGE),.05,.06,IVORY)
+	box(s,0.,(3.46+RIDGE)*.5,Vector3(.05,RIDGE-3.46,.06),IVORY)
 	if k%4==1:
 		box(s,POST-.12,1.12,Vector3(.15,.21,.13),"d9a92b")
 		box(s,POST-.12,1.55,Vector3(.17,.17,.05),"e6e2d8")
@@ -152,6 +152,9 @@ func run(from: float,to: float,k: int) -> void:
 	var bar := func(u: float,v: float,w: float,h: float,tint: String) -> void:
 		span(on(from,u,v),on(to,u,v),w,h,tint)
 	for side: float in [-1.,1.]:
+		# 물결을 덮는 용마루 덮개
+		var cap := (on(from,.11*side,RIDGE+.125)+on(to,.11*side,RIDGE+.125))*.5
+		piece(cap,Vector3(on(from,0,0).distance_to(on(to,0,0))+.02,.02,.26),"a0977f",way((from+to)*.5)*Basis(Vector3.RIGHT,atan(FALL)*side))
 		for u: float in [.14,1.12,2.14,3.12]:
 			bar.call(u*side,pitch(u)+.067,.045,.055,SHADE)
 		bar.call(POST*side,2.77,.10,.13,IVORY)

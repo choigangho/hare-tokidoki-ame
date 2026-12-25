@@ -10,6 +10,24 @@ const AXIS := [Vector3(107.,FLOOR,-12.31),Vector3(100.,FLOOR,-8.5),
 	Vector3(90.,FLOOR,-3.07),Vector3(80.,FLOOR,2.31),Vector3(70.,FLOOR,7.56),
 	Vector3(60.,FLOOR,12.72),Vector3(50.,FLOOR,17.71),Vector3(40.,FLOOR,22.61),
 	Vector3(30.,FLOOR,27.41),Vector3(20.,FLOOR,32.1),Vector3(15.,FLOOR,34.35)]
+
+# 콘크리트 옆벽과 바닥에만 스캔한 결을 입힌다. 스캔이 없으면 뒤의 색으로 선다.
+func part_material(tint: String) -> Material:
+	const COATS := {
+		"wall":["concrete_wall",2.6,"7d776a","bdb5a3",Vector2(.10,.42),"a39c8d"],
+		"lip":["worn_cement",2.2,"98938a","cbc6ba",Vector2(.09,.30),"b9b4a8"],
+		"deck":["asphalt",1.9,"4c4b4a","6f6d6a",Vector2(.05,.24),"5b5a58"],
+	}
+	if not COATS.has(tint):
+		return super(tint)
+	var row: Array = COATS[tint]
+	if not HareScans.ready([row[0]]):
+		return super(row[5])
+	var mat := HareScans.wall(row[0],row[1],row[2],row[3],row[4])
+	mat.set_shader_parameter("grime",{"wall":.85,"lip":.5,"deck":.35}[tint])
+	mat.set_shader_parameter("rough",.93)
+	return mat
+
 static func under_roof(p: Vector3) -> bool:
 	if p.x<10. or p.x>112. or p.y>3.2:
 		return false
@@ -80,14 +98,23 @@ func build(_world: Dictionary) -> void:
 		var axis := a.direction_to(b)
 		var side := axis.cross(Vector3.UP)
 		var basis_deck := Basis(axis,Vector3.UP,side)
-		span(a-Vector3.UP*.62,b-Vector3.UP*.62,5.74,1.24,"b3afa4")
+		span(a-Vector3.UP*.62,b-Vector3.UP*.62,5.60,1.24,"wall")
 		# 낮은 자리마다 때가 밴 짙은 아스팔트
-		span(a+Vector3.UP*.004,b+Vector3.UP*.004,3.72,.016,"5b5a58")
+		span(a+Vector3.UP*.004,b+Vector3.UP*.004,3.72,.016,"deck")
 		if i>1:
-			piece(a-Vector3.UP*.63,Vector3(.26,1.24,5.74),"817f76",basis_deck)
+			piece(a-Vector3.UP*.63,Vector3(.10,1.24,5.62),"817f76",basis_deck)
+		# 두 자 반마다 거푸집 이음
+		var panels := roundi(a.distance_to(b)/2.2)
+		for j in panels:
+			var q := a.lerp(b,(j+.5)/panels)
+			piece(q-Vector3.UP*.66,Vector3(.022,1.10,5.612),"5f5b51",basis_deck)
 		for sign_side: float in [-1.,1.]:
 			var offset := side*sign_side
-			span(a+offset*2.87-Vector3.UP*.09,b+offset*2.87-Vector3.UP*.09,.24,.19,EDGE)
+			span(a+offset*2.87-Vector3.UP*.09,b+offset*2.87-Vector3.UP*.09,.24,.19,"lip")
+			if sign_side<0. and i>2:
+				# N414. 남쪽은 쓰지 않는 쪽이라 점자 띠 없이 바랜 콘크리트만
+				span(a+offset*2.36+Vector3.UP*.008,b+offset*2.36+Vector3.UP*.008,1.04,.022,"lip")
+				continue
 			# N380. 노란 점자 띠와 바깥쪽 콘크리트 판
 			span(a+offset*2.06+Vector3.UP*.013,b+offset*2.06+Vector3.UP*.013,.32,.023,"cca14c")
 			var slabs := roundi(a.distance_to(b)/.62)
