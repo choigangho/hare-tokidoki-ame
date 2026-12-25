@@ -81,6 +81,9 @@ func read_ways() -> void:
 ## 첫 화면에서 함께 램에 올라 있다. 빈 화면을 세 번 넘겨 원본을 그 자리에서 비운다.
 func prepare() -> void:
 	for file in DirAccess.get_files_at("res://shaders/"):
+		# 학교 옆문 길의 덧칠(SchoolSideGate.gd pave)은 마감 없이 그대로 그린다.
+		if file=="SchoolSlope.gdshader":
+			continue
 		if file.get_extension()=="gdshader" and ResourceLoader.has_cached("res://shaders/"+file):
 			var trial := ShaderMaterial.new()
 			trial.shader = load("res://shaders/"+file)
