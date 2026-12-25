@@ -302,7 +302,7 @@ func exit_steps() -> void:
 	var curb := MeshInstance3D.new()
 	curb.name = "GateStepKerb"
 	curb.mesh = tool.commit()
-	curb.material_override = cement_skin(.9)
+	curb.material_override = grit_skin(.36,.8,.45,.6)
 	add_child(curb)
 	b(first+.20,LOW+.02,1.03,.10,.36,.34,"s#7a776c")
 	# 계단 밑 디딤돌
