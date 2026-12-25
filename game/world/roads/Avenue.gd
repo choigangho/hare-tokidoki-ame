@@ -6,7 +6,7 @@ const PAINT := "d7d3bc"
 const WORN_PAINT := "66676a"
 const STEEL := "626963"
 const BRANCH := Vector3(.653,0,.7574)
-const STOP_AT := Vector2(251.17,-73.87)
+const STOP_AT := Vector2(251.69,-72.57)
 # 본통 어귀 앞에서 차로가 달라지는 구간
 const OPEN := Vector2i(36,117)
 const KERB_BACK := 60

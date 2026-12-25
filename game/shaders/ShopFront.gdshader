@@ -6,6 +6,9 @@ uniform int kind;
 uniform vec3 tint : source_color;
 uniform mat4 wall_inverse;
 uniform sampler2D grain : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+// 쇠, 나무, 시멘트, 회벽의 요철과 거칠기(PartLook.gdshaderinc). Finish.gd 가 넣고 parts_on 을 켠다.
+uniform sampler2DArray parts : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float parts_on = 0.;
 varying vec3 p;
 varying vec3 face;
 // 상점가 안으로 들어간 정도. 천장판(7)만 쓴다.
@@ -18,6 +21,8 @@ void vertex() {
 	p = (axis*vec4(VERTEX,1.)).xyz;
 	face = normalize(mat3(axis)*NORMAL);
 }
+
+#include "res://shaders/PartLook.gdshaderinc"
 
 float groove(float x,float pitch,float width) {
 	float q = abs(fract(x/pitch)-.5)*pitch;
@@ -82,13 +87,25 @@ void fragment() {
 		float leak = smoothstep(.40,.56,texture(grain,vec2(q.x*.42,q.y*.09)).r);
 		col = mix(col,col*vec3(.74,.64,.50),leak*.55);
 		// 안쪽 천장은 묵은 때로 누런 베이지색이 돈다(N222 H045·H090).
-		col *= mix(vec3(1.),vec3(.80,.75,.65),inner);
+		col *= mix(vec3(1.),vec3(.92,.88,.80),inner);
 		rough = .62;
 	}
 	// 바닥에서 튄 물자국
 	col *= mix(.72,1.,smoothstep(-.2,.42,q.y+broad*.3));
 	ALBEDO = col;
 	ROUGHNESS = rough;
+	if (parts_on>0.) {
+		// 셔터와 판재, 함석은 쇠, 널과 살은 나무, 벽돌 타일은 시멘트, 미장은 회벽
+		float made = kind==2 ? 3. : kind==5 ? 2. : kind==3 || kind==4 ? 1. : 0.;
+		bool turned = kind==4;
+		vec4 look = part_look(parts,(turned ? q.yx : q)*(made==1. ? .8 : .62),made)*parts_on;
+		if (turned) look.xy = look.yx;
+		ALBEDO *= 1.+clamp(look.z,-.45,.35);
+		ROUGHNESS = clamp(rough+look.w,.18,1.);
+		vec3 rise = normalize((VIEW_MATRIX*(abs(face.y)<.7 ? vec4(0.,1.,0.,0.) : vec4(1.,0.,0.,0.))).xyz);
+		// q 의 세로는 위가 양수라 그림의 세로와 반대다.
+		NORMAL = normalize(NORMAL+normalize(cross(rise,NORMAL))*look.x-rise*look.y);
+	}
 	if (abs(bump)>.001 && abs(face.y)<.5) {
 		vec3 up = normalize((VIEW_MATRIX*vec4(0.,1.,0.,0.)).xyz);
 		NORMAL = normalize(NORMAL+up*bump);
