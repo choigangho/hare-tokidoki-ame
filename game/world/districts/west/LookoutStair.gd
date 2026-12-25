@@ -2,8 +2,8 @@ extends "res://world/districts/west/SchoolStair.gd"
 ## 전망 계단 갈림과 그 아래 석축 모서리. N060·N067 사진에서 읽었다.
 ## 계단 자리와 단 높이는 hill.json의 LN023·LN036·ridge_forks에서 온다. 나무 뒤 바위의 깊이는 추정이다.
 ## 석축 줄은 SchoolFork.buttress의 받침과 같다. 북쪽으로 가며 오른쪽이 길이다.
-const CORNER := [Vector2(163.78,190.76),Vector2(164.78,191.65),Vector2(165.94,192.62),Vector2(166.26,193.56),Vector2(165.82,194.22),Vector2(165.43,195.58),Vector2(164.65,197.06)]
-const CORNER_LOW := [35.80,35.30,34.20,33.60,33.95,34.45,35.20]
+const CORNER := [Vector2(163.78,190.76),Vector2(164.78,191.65),Vector2(165.60,192.86),Vector2(166.20,193.55),Vector2(165.43,195.58),Vector2(164.65,197.06)]
+const CORNER_LOW := [35.80,35.30,34.20,33.55,34.30,35.20]
 ## 제본소 뒤로 오르는 샛계단. 위에서 아래로 [길 쪽 끝, 석축 쪽 끝]
 const SIDE_STEPS := [[164.206,191.177,164.907,189.665],[164.593,191.522,165.341,189.884],[164.871,191.827,165.682,190.056],[165.080,192.124,166.030,190.128],
 	[165.258,192.376,166.335,190.140],[165.447,192.645,166.612,190.150],[165.590,192.944,166.861,190.160],[165.830,192.998,167.121,190.170],
@@ -70,7 +70,7 @@ func build_top(hill: HareHill,village: Node3D,height: Callable) -> void:
 
 # 윗참에서 석축 모서리까지 이어지는 큰 계단과, 석축 옆으로 갈라지는 샛계단
 func old_steps(lips: Array) -> void:
-	stone_flight(lips,levels_of(lips,33.55),1,.55,["76787d","6b6e74","808286","62656a","7a7977"],"LookoutFlight",2301)
+	stone_flight(lips,levels_of(lips,33.55),1,.40,["767b78","6a706c","82857f","616763","7b7d76"],"LookoutFlight",2301)
 	var side := []
 	for i in SIDE_STEPS.size():
 		var q: Array = SIDE_STEPS[i]
@@ -97,14 +97,15 @@ func corner_wall() -> void:
 	var line := shift(CORNER,.115)
 	var tops := CORNER.map(func(_p: Vector2) -> float: return 37.03)
 	var face := CarvedWall.new(line,CORNER_LOW,tops,-1.,.06,6731,.25)
-	face.tones = ["d9cdaf","c3b18c","cfc3a6","b7a988","c9bc9c","bcb6a6","d6cfbd","ad9d7c"]
+	face.tones = ["d9d0b8","c9b78f","cfc6ae","bfb292","cdc2a6","bdb9ad","d8d3c4","b8a987","c8c5ba"]
 	face.mud = Color(.92,.90,.85)
 	face.roundness = .55
 	face.mortar = .9
 	face.shade = Vector2(.80,1.06)
 	face.drip = .22
 	face.sway = Vector2(.05,2.2)
-	face.ashlar(.46,.30,.030,.034)
+	face.quoin = Vector3(.44,.62,.40)
+	face.rubble(.33,.225,[],.017,.036)
 	face.backing()
 	face_up(face,"LookoutCornerStones")
 	stone_skin("LookoutCornerStones")
@@ -158,7 +159,7 @@ func rough_edges(paths: Array) -> void:
 			var tall := (.055+.05*wave.get_noise_1d(floorf(s+.5)*7.3))*seam-.03*(1.-seam)
 			var a := v*PI
 			return p+right*cos(a)*(.115+.012*seam)+Vector3.UP*(tall if v>.2 and v<.8 else lerpf(-.42,tall,minf(v,1.-v)/.2)),
-		func(_u: float,v: float) -> Vector3: return Vector3.UP,6700+n,Color(.44,.43,.40),.16,false,grit_skin(1.3,.9,.2,1.2,"granite",.7))
+		func(_u: float,v: float) -> Vector3: return Vector3.UP,6700+n,Color(.33,.33,.31),.16,false,grit_skin(1.3,.9,.2,1.2,"granite",.7))
 
 # 갈림의 층계참은 골재가 드러난 시멘트 하나로 잇고, 북쪽 길은 흙이다.
 func fork_floor_skin(village: Node3D) -> void:
@@ -845,19 +846,30 @@ func ridge_caps(a: Vector3,c: Vector3,luck: RandomNumberGenerator) -> void:
 # 사진에는 없는 윗문은 왼쪽 박공 밑에 그대로 두어 다리로 드나든다.
 func yellow_gable() -> void:
 	const TALL := 1.04
-	const HUE := "dccb9b"
-	var a := Vector3(163.3,0,-206.28)
-	var c := Vector3(166.9,0,-203.22)
+	const HUE := "e4c681"
+	var a := Vector3(163.4,0,-207.68)
+	var c := Vector3(167.0,0,-204.62)
 	var u := a.direction_to(c)
 	var out := Vector3(-u.z,0,u.x)
 	var wide := a.distance_to(c)
 	var spot := func(x: float,y: float,z: float) -> Vector3: return a+u*x+out*z+Vector3.UP*y
 	var faces := []
-	for q: Array in [[[1.06,38.2],[wide+.62,38.2],[wide+.62,41.97],[1.06,41.97]],[[0.,41.97],[wide*.5,41.97],[wide*.5,41.97+TALL],[0.,41.97]],[[wide*.5,41.97],[wide,41.97],[wide,41.97],[wide*.5,41.97+TALL]]]:
-		faces.append([q.map(func(p: Array) -> Vector3: return spot.call(p[0],p[1],.035)),q.map(func(p: Array) -> Vector2: return Vector2(p[0],p[1]-41.))])
-	sheet(faces,stucco(HUE,0.,.28,.6,.4),"LookoutGable")
+	for q: Array in [[[1.06,38.2],[wide+.62,38.2],[wide+.62,41.37],[1.06,41.37]],[[0.,41.37],[wide*.5,41.37],[wide*.5,41.37+TALL],[0.,41.37]],[[wide*.5,41.37],[wide,41.37],[wide,41.37],[wide*.5,41.37+TALL]]]:
+		faces.append([q.map(func(p: Array) -> Vector3: return spot.call(p[0],p[1],.035)),q.map(func(p: Array) -> Vector2: return Vector2(p[0],p[1]-37.9))])
+	# 널담 갈림길에서 올려다보이는 옆벽(N067 0·315도)
+	var flank := [[-.05,38.4],[-5.4,38.4],[-5.4,41.34],[-.05,41.34]]
+	faces.append([flank.map(func(p: Array) -> Vector3: return spot.call(wide+.06,p[1],p[0])),flank.map(func(p: Array) -> Vector2: return Vector2(p[0],p[1]-37.9))])
+	# 바깥이 앞면이 되도록 꼭짓점을 돌린다. 뒤집히면 벽 가운데가 그늘처럼 검어진다.
+	for face: Array in faces:
+		face[0].reverse()
+		face[1].reverse()
+	sheet(faces,stucco(HUE,0.,.16,4.5,.4),"LookoutGable")
+	var turn := Basis(out,Vector3.UP,out.cross(Vector3.UP))
+	piece(spot.call(wide+.09,40.35,-3.6),Vector3(1.72,1.02,.07),"6d655a",turn)
+	for side: float in [-1.,1.]:
+		piece(spot.call(wide+.13,40.35,-3.6+side*.41),Vector3(.76,.90,.02),"m#7d8a8c",turn)
 	var tone := Color(.30,.335,.39)
-	for row: Array in [[-.42,42.02,.86,.46],[1.12,41.27,.80,.50]]:
+	for row: Array in [[-.42,41.42,.86,.46],[1.12,40.67,.80,.50]]:
 		var tool := SurfaceTool.new()
 		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var p: Vector3 = spot.call(row[0],row[1],.03)
@@ -878,14 +890,14 @@ func yellow_gable() -> void:
 			span(s-Vector3.UP*.06,s+fall*.94-Vector3.UP*.05,.045,.055,"9c8a6c")
 	# 박공널과 바람구멍
 	for side: float in [-1.,1.]:
-		var foot: Vector3 = spot.call(wide*.5+side*(wide*.5+.30),41.97-.14,.34)
-		var peak: Vector3 = spot.call(wide*.5,41.97+TALL+.0,.34)
+		var foot: Vector3 = spot.call(wide*.5+side*(wide*.5+.30),41.37-.14,.34)
+		var peak: Vector3 = spot.call(wide*.5,41.37+TALL+.0,.34)
 		span(foot-Vector3.UP*.04,peak-Vector3.UP*.04,.045,.17,"cdbd93")
 		span(foot+Vector3.UP*.07,peak+Vector3.UP*.07,.24,.07,"3d4044")
-	piece(spot.call(wide*.5,42.50,.05),Vector3(.34,.20,.03),"4c4538",Basis(u,Vector3.UP,u.cross(Vector3.UP)))
+	piece(spot.call(wide*.5,41.90,.05),Vector3(.34,.20,.03),"4c4538",Basis(u,Vector3.UP,u.cross(Vector3.UP)))
 	for i in 5:
-		piece(spot.call(wide*.5-.14+.07*i,42.50,.07),Vector3(.022,.20,.02),"b7a780",Basis(u,Vector3.UP,u.cross(Vector3.UP)))
-	piece(spot.call(wide*.5,43.10,.36),Vector3(.30,.30,.12),"34373b",Basis(u,Vector3.UP,u.cross(Vector3.UP)))
+		piece(spot.call(wide*.5-.14+.07*i,41.90,.07),Vector3(.022,.20,.02),"b7a780",Basis(u,Vector3.UP,u.cross(Vector3.UP)))
+	piece(spot.call(wide*.5,42.52,.36),Vector3(.30,.30,.12),"34373b",Basis(u,Vector3.UP,u.cross(Vector3.UP)))
 	# 아래 벽의 작은 창과 왼쪽 모서리의 홈통
 	var frame := Basis(u,Vector3.UP,u.cross(Vector3.UP))
 	piece(spot.call(2.05,39.75,.06),Vector3(.95,.80,.05),"3a332e",frame)

@@ -78,6 +78,8 @@ def grade(name,pos,triangles):
     if not name.startswith(('T_','W_')):
         foot = contains_xy(Polygon(FOOT),pos[:,0],-pos[:,2])
         pos[foot,1] = lower(pos[foot,1])
+    if name=='R_conc_stair':
+        triangles = school_old(pos,triangles)
     return pos,triangles
 
 
@@ -91,6 +93,57 @@ def lower(heights):
     for old,new in LEVELS.items():
         out[np.abs(np.asarray(heights)-old)<.02] = new
     return out
+
+
+# 널담 갈림길(N067). 짧은 참부터 아래 열한 단은 지도에서 부챗살로 휘어 있지만 사진에서는 위 계단과 나란히 곧게 내려간다.
+# 위 계단의 끝 단 가운데에서 내려오며 잰 거리와, 길 가운데에서 왼쪽·오른쪽 끝까지의 폭이다. 맨 위 줄은 그대로 두는 단이다.
+UP,ACROSS = np.array((-.423,.906)),np.array((.906,.423))
+HEAD = np.array((165.90,197.73))
+SCHOOL = [(0.,1.50,1.50,35.5486),(.33,1.40,1.45,35.3817),(1.08,1.30,1.35,35.2149),(1.37,1.28,1.35,35.0480),(1.66,1.25,1.35,34.8812),(1.95,1.22,1.35,34.7143),
+          (2.24,1.20,1.38,34.5475),(3.64,1.10,1.50,34.3806),(3.95,1.06,1.56,34.2138),(4.26,1.02,1.62,34.0469),(4.57,.98,1.68,33.8800),(4.88,.95,1.75,33.7132)]
+SCHOOL_FLOOR = 33.55
+# 계단 왼쪽의 석축과 아래 길의 앞선
+WALL = LineString([(163.9,198.3),(164.65,197.06),(165.43,195.58),(166.2,193.55),(166.62,192.75)])
+SCHOOL_FOOT = [(166.62,192.72),(169.55,192.35)]
+
+
+def school_ends():
+    """단마다 [왼쪽 끝, 오른쪽 끝, 높이]. 위에서 아래로."""
+    return [(HEAD-UP*d-ACROSS*a,HEAD-UP*d+ACROSS*b,z) for d,a,b,z in SCHOOL]
+
+
+def school_lips():
+    return [[*(a+ACROSS*.035),z,*(b-ACROSS*.035),z,*UP] for a,b,z in school_ends()]
+
+
+def school_rail():
+    return [[*(b-ACROSS*.12),z] for _,b,z in school_ends()]
+
+
+def school_steps(slab):
+    """단 돌은 LookoutStair.gd가 놓는다. 여기서는 석축과 널담까지 닿는 바닥을 단마다 깐다."""
+    from roof_lane import quad_slab
+    rows = school_ends()
+    edges = []
+    for a,b,_ in rows:
+        ray = LineString([a+ACROSS*.2,a-ACROSS*2.])
+        hit = ray.intersection(WALL)
+        left = a-ACROSS*.12 if hit.is_empty else np.array(hit.coords[0])-ACROSS*.05
+        edges.append((left,b+ACROSS*.30))
+    edges.append(tuple(np.array(p) for p in SCHOOL_FOOT))
+    levels = [z for *_,z in rows[1:]]+[SCHOOL_FLOOR]
+    for back,lip,z in zip(edges,edges[1:],levels):
+        back = [np.asarray(p)+UP*.03 for p in back]
+        yield quad_slab(slab,back,lip,z,z-27.)
+
+
+def school_old(pos,triangles):
+    """지도에서 온 옛 단을 걷어낸다."""
+    q = pos[triangles]
+    x,_,z = q.mean(1).T
+    zone = Polygon([(164.4,197.2),(167.45,198.75),(168.9,196.2),(170.0,194.4),(169.85,192.55),(167.0,192.2),(165.4,193.1),(165.2,195.2)])
+    y = q[:,:,1]
+    return triangles[~(contains_xy(zone,x,-z)&(y.max(1)<35.40)&(y.max(1)>33.60))]
 
 
 def trim(groups):

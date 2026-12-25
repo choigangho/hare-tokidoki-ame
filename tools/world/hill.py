@@ -100,6 +100,9 @@ def hill(world, read, src, routes, dest):
                 if name=='LN053' and edges[0]==0 and i<lookout_bend.KEPT:
                     continue
                 z = raw = z0+dz*(i+(dz>0))
+                if name=='LN023' and z<35.5:
+                    # 짧은 참부터 아래는 lookout_fork.py가 놓은 새 단이다.
+                    break
                 if name=='LN036':
                     z = float(lookout_fork.lower([z])[0])
                 if name=='LN040' and z>84.2:
@@ -157,6 +160,7 @@ def hill(world, read, src, routes, dest):
             if name=='LN023':
                 # 맨 윗단의 코는 이웃 면이 어긋나 반만 잡힌다. 사진에서 잰 두 끝으로 잇는다.
                 lips[0][:2],lips[0][3:5] = lookout_fork.TOP
+                lips.extend(lookout_fork.school_lips())
             runs = []
             if len(rail)>6:
                 data = np.array(rail)
@@ -178,6 +182,8 @@ def hill(world, read, src, routes, dest):
                     run.append([*p,data[j,5]])
                 if len(run)>=4:
                     runs.append(run)
+            if name=='LN023':
+                runs = [[p for run in runs for p in run if p[2]>35.5]+lookout_fork.school_rail()]
             if name=='LN135':
                 # 서쪽 흙비탈을 따라 한 줄. 지붕이 닿는 안쪽은 비운다.
                 if len(lips)!=segment['steps']-1:
