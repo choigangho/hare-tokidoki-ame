@@ -85,7 +85,7 @@ func tin_walls() -> void:
 			return [.62,.34,.22,.20,.40,.38,.42,.44,.40,.52,.46,.62,.50,.50,.62][clampi(int(x/.608),0,14)]
 		return [.30,.12,.10,.12,.30,.46,.52,.90,.36,.22,.30,.18,.24,.42,.52][clampi(int(x/.608),0,14)]
 	# 문 높이까지는 푸른 흰 칠이 남았고, 그 위는 볕에 누렇게 바랬다.
-	var sunned := ribbed_skin("bdb9ab")
+	var sunned := ribbed_skin("c5c2b7")
 	sunned.set_shader_parameter("tin_streak",.8)
 	sunned.set_shader_parameter("tin_dust",Color(.86,.84,.79))
 	ribbed(wall,box_poly(0,18.5,TIN_LONG,y+1.42),[18.5],white,front,"TinNorth",openings)

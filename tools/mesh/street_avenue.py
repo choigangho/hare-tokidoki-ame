@@ -230,7 +230,8 @@ def _(p, far):
 
 
 def cabinet(p, far, W, D, H, doors, seed, tone):
-    p.far = far; stripe_mats(p, seed); footing(p, W + .16, D + .16, .18, seed + 3, -.95); s = 1 if far else 2; p.mat('shell', '#ffffff', .5, .05, tex=paint(tone, seed + 4, 512, streak=.45, rust=.05, dirt=.55, edge=.06, fade=.10)); p.mat('door', '#ffffff', .5, .05, tex=paint(tone, seed + 5, 512, streak=.38, rust=.03, dirt=.45, edge=.14, fade=.10)); f = -D / 2
+    # 원본(N168·N173·N184)의 두 함은 통풍 살과 딱지가 없는 매끈한 상자다.
+    p.far = far; stripe_mats(p, seed); footing(p, W + .16, D + .16, .18, seed + 3, -.95); s = 1 if far else 2; p.mat('shell', '#ffffff', .5, .05, tex=paint(tone, seed + 4, 512, streak=.28, rust=0., dirt=.40, edge=.08, fade=.06)); p.mat('door', '#ffffff', .5, .05, tex=paint(tone, seed + 5, 512, streak=.24, rust=0., dirt=.32, edge=.12, fade=.06)); f = -D / 2
     p.rbox('shell', -W / 2, W / 2, f, D / 2, .18, .18 + H, r=.012, seg=s)
     top = .18 + H; V = [(-W / 2 - .05, f - .06, top), (W / 2 + .05, f - .06, top), (W / 2 + .05, D / 2 + .04, top), (-W / 2 - .05, D / 2 + .04, top)]; up = [(x, y, z + (.045 if y < 0 else .020)) for x, y, z in V]; q = V + up; F = [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7]
     for i in range(4): j = (i + 1) % 4; F += [i, j, 4 + j, i, 4 + j, 4 + i]
@@ -241,29 +242,26 @@ def cabinet(p, far, W, D, H, doors, seed, tone):
         if far: continue
         for z in (.30, .18 + H * .5, top - .14): x = a + (.012 if m > 0 else w - .012); p.seg('zinc', (x, f - .022, z - .04), (x, f - .022, z + .04), .008, n=8)
         z = .18 + H * .52; p.rbox('zinc', hx - .018, hx + .018, f - .030, f - .015, z - .075, z + .075, r=.006, seg=1); p.rbox('dark', hx - .009, hx + .009, f - .052, f - .028, z - .05, z + .02, r=.005, seg=1)
-        for t in (.30, top - .22):
-            for k in range(6): zz = t + .02 * k; p.box('dark', a + w * .5 - .10, a + w * .5 + .10, f - .0195, f - .017, zz, zz + .006); p.bar('door', (a + w * .5 - .105, f - .024, zz + .010), (a + w * .5 + .105, f - .024, zz + .010), .012, .004)
     if not far:
         for s_ in (-1, 1):
             for x in (-.6, .6): p.ring('zinc', (x * W / 2, s_ * D * .3, top + .052), .018, .005, axis='x', n=12, m=5)
     return top
 
 
-def warn_label(d, k):
-    d.rectangle([0, 0, 200 * k, 130 * k], fill='#c79a22'); d.polygon([(38 * k, 100 * k), (72 * k, 36 * k), (106 * k, 100 * k)], outline='#20201f', width=5 * k); d.line([(75 * k, 52 * k), (67 * k, 74 * k), (77 * k, 74 * k), (69 * k, 93 * k)], fill='#20201f', width=5 * k); word(d, k, '高圧', 150, 50, 36, '#20201f', .5); word(d, k, '危険', 150, 92, 36, '#a5231b', .6)
-
-
-@prop('avenue_relay_box', '선로 옆 잿빛 제어함. 0.84×0.52 m, 높이 1.42 m. 문 둘, 콘크리트 받침. 앞이 -y')
+@prop('avenue_relay_box', '선로 옆 푸른 잿빛 제어함. 0.84×0.50 m, 높이 1.42 m. 문 둘, 콘크리트 받침. 앞이 -y')
 def _(p, far):
-    cabinet(p, far, .84, .50, 1.18, 2, 1551, '#9ea29f'); writing(p, 'warn', (200, 130), warn_label, 1557); p.face('warn', (.12, -.2695, .98), X, Z, .19, .124, fit=True); p.rbox('shell', -.56, -.42, -.12, .12, .55, 1.0, r=.012, seg=1); p.path('ink', [(-.49, 0, -.02), (-.49, 0, .56)], .024, n=8)
-    def tag(d, k): d.rectangle([0, 0, 220 * k, 80 * k], fill='#d6d4c9'); word(d, k, '参道踏切 制御', 110, 40, 28, '#26282a', .4, wide=200)
-    writing(p, 'tag', (220, 80), tag, 1558); p.face('tag', (-.32, -.2695, .96), X, Z, .22, .08, fit=True)
+    top = cabinet(p, far, .84, .50, 1.18, 2, 1551, '#9aa3a8')
+    if not far:
+        # 뚜껑 앞을 눌러 잠그는 작은 걸쇠
+        for x in (-.24, .24): p.rbox('dark', x - .022, x + .022, -.324, -.262, top - .062, top + .012, r=.005, seg=2); p.rbox('zinc', x - .012, x + .012, -.330, -.318, top - .050, top - .006, r=.003, seg=1)
 
 
-@prop('avenue_relay_tall', '선로 옆 흰 기기함. 1.30×0.72 m, 높이 2.05 m. 문 둘. 앞이 -y')
+@prop('avenue_relay_tall', '선로 옆 흰 기기함. 1.30×0.70 m, 높이 2.05 m. 문 둘, 양옆에 검은 걸쇠. 앞이 -y')
 def _(p, far):
-    cabinet(p, far, 1.30, .70, 1.80, 2, 1561, '#c3c3ba'); writing(p, 'warn', (200, 130), warn_label, 1567); p.face('warn', (.20, -.3695, 1.45), X, Z, .24, .156, fit=True)
-    for x in (.0,): p.path('ink', [(.45, .38, -.02), (.45, .38, .55)], .03, n=8); p.path('ink', [(.33, .38, -.02), (.33, .38, .55)], .03, n=8)
+    cabinet(p, far, 1.30, .70, 1.80, 2, 1561, '#c6c8c4')
+    for x in (-.655, .655): p.rbox('dark', x - .014, x + .014, -.372, -.300, 1.20, 1.29, r=.006, seg=1 if far else 2)
+    if not far:
+        for x in (.33, .45): p.path('ink', [(x, .38, -.02), (x, .38, .55)], .03, n=8)
 
 
 @prop('avenue_mark_post', '선로 옆의 노랑 검정 짧은 표지봉. 높이 0.95 m')

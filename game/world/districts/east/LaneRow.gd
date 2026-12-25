@@ -401,8 +401,8 @@ func mossy_strip() -> void:
 			if z>EDGE+.001:
 				y = walk_y(x)-.05
 			var damp := clampf(.30+.9*mould.get_noise_2d(x*1.7+20.,z*3.)+.55*foot+.8*gone,0.,1.)
-			var v: float = .40+.09*mould.get_noise_2d(x*5.,z*6.)+.06*mould.get_noise_2d(x*19.,z*19.)+[.0,.02,.05,-.02,.03,.0,.04,-.02][slab]
-			var hue := Color(v*.98,v*.98,v*.95).lerp(Color(.205,.225,.155),.72*damp)
+			var v: float = .50+.08*mould.get_noise_2d(x*5.,z*6.)+.06*mould.get_noise_2d(x*19.,z*19.)+[.0,.02,.05,-.02,.03,.0,.04,-.02][slab]
+			var hue := Color(v*1.02,v*.98,v*.89).lerp(Color(.285,.285,.195),.66*damp)
 			line.append([Vector3(x,y,z),hue*Color(1.-.35*gone,1.-.35*gone,1.-.35*gone)])
 		grid.append(line)
 	var tool := SurfaceTool.new()
