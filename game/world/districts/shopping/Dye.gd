@@ -9,6 +9,18 @@ const SILL := "927660"
 const ZINC := "586964"
 const BLUE := "254665"
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"painted":["777d85","858990","898c92","586964"],
+	"cement":["908879","aea390"],
+	"plaster":["463d34"],
+	"old_wood":["372f2a","664938","211d1b"]}
+
+func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
+	return super.part_material(tint)
+
 func build(house: Dictionary) -> void:
 	var origin: Array = house.poly[5]
 	var end: Array = house.poly[4]
@@ -17,7 +29,7 @@ func build(house: Dictionary) -> void:
 	basis = Basis(along,Vector3.UP,along.cross(Vector3.UP))
 	apron()
 	# N240·243·249에서는 천 대신 닫힌 갈색 뒷벽과 좁은 세로 창이 보인다.
-	piece(Vector3(6.17,27.44,.026),Vector3(12.34,2.94,.074),"50392b")
+	piece(Vector3(6.17,27.44,.026),Vector3(12.34,2.94,.074),"463d34")
 	for x: float in [3.91,8.19]:
 		piece(Vector3(x,28.12,.082),Vector3(.59,.731,.036),"211d1b")
 		for i in 6:

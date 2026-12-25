@@ -16,6 +16,15 @@ const JOIN := 19.29
 const AXIS := Vector3(.95152,0,-.30759)
 const OUT := Vector3(.30759,0,.95152)
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"cement":["6c675f","43433d"]}
+
+func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
+	return super.part_material(tint)
+
 # N202의 아래 참과 도로의 횡경사를 같은 단면으로 잇는다.
 static func exit_height(u: float,v: float) -> float:
 	var t := clampf((u-TURN)/(JOIN-TURN),0.,1.)

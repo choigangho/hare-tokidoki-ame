@@ -2,12 +2,22 @@ extends "res://world/buildings/Structure.gd"
 ## N152. B2377의 길 쪽 한 층. 현관은 남겨 두고 옆벽에 세로 널을 댄다.
 const DARK := "483732"
 const TRIM := "674535"
-const SIDING := ["a47c55","9f7650","a98259","9b7450"]
+# 원본 널벽의 누런 황토빛. 널마다 색을 달리하지 않는다.
+const SIDING := "a19666"
 var wood: Texture2D
 var grain: Texture2D
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"old_wood":["483732","564e43","635751","474943","655446","765344"],
+	"cement":["716c62"],
+	"painted":["584640","624946","b6b4a7","ada494"],
+	"pane":["66736a","4c5956","425354","2f3c3c"]}
+
 func part_material(tint: String) -> Material:
-	if tint not in SIDING and tint!=TRIM:return super.part_material(tint)
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
+	if tint!=SIDING and tint!=TRIM:return super.part_material(tint)
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/Patina.gdshader")
 	mat.set_shader_parameter("grain",wood)
@@ -28,7 +38,7 @@ func build(hill: Node3D,timber: Texture2D) -> void:
 		var x := 1.1+.16*i
 		var base := 19.43-.15*x
 		var mid := (22.58+base)*.5
-		piece(Vector3(x,mid,-.61),Vector3(.157,22.58-base,.037),SIDING[(i*17+floori(i/5.))%4])
+		piece(Vector3(x,mid,-.61),Vector3(.157,22.58-base,.037),SIDING)
 		piece(Vector3(x-.077,mid,-.633),Vector3(.012,22.58-base,.015),TRIM)
 	for x: float in [1.024,7.90]:
 		piece(Vector3(x,20.45,-.31),Vector3(.054,4.26,.655),TRIM)
@@ -104,8 +114,8 @@ func east_side(hill: Node3D) -> void:
 	wall.piece(Vector3(7.93,1.292,.426),Vector3(3.88,.246,.105),"80776a",Basis(Vector3(1.,.064,0),Vector3.UP,Vector3.BACK))
 	for i in 31:
 		var x := 5.04+i*.16
-		piece(face*Vector3(x,2.23,.374),Vector3(.156,2.32,.044),SIDING[(i*7)%4],face.basis)
-		piece(face*Vector3(x,3.73,.688),Vector3(.157,1.096,.059),SIDING[(i*9+floori(i/3.))%4],face.basis)
+		piece(face*Vector3(x,2.23,.374),Vector3(.156,2.32,.044),SIDING,face.basis)
+		piece(face*Vector3(x,3.73,.688),Vector3(.157,1.096,.059),SIDING,face.basis)
 	wall.piece(Vector3(7.44,3.2,.49),Vector3(5.04,.094,.628),DARK)
 	wall.piece(Vector3(7.44,3.88,.724),Vector3(4.97,.024,.021),TRIM)
 	for x: float in [4.98,9.9]:

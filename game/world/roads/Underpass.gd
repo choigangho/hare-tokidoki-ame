@@ -24,6 +24,10 @@ const TREES := [
 	["ajisai",91.5,3.92,22.71,1.35,1.46],["shrub",87.08,3.64,22.32,.89,-.06]]
 var grain: Texture2D
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"cement":["988e7d"],
+	"painted":["486466","b9b8a8"]}
+
 static func by_seat(eye: Vector3) -> bool:
 	var d := eye-BENCH
 	return absf(d.y-1.56)<.3 and absf(d.x)<1.05 and d.z<-.24 and d.z> -1.36
@@ -62,6 +66,9 @@ static func blocked(at: Vector2) -> bool:
 	return absf(at.x-X)<1.12 and at.y> -19.9 and at.y<19.45
 
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
 	if tint in [WALL,FLOOR,LID]:
 		var surface := ShaderMaterial.new()
 		surface.shader = preload("res://shaders/Underpass.gdshader")

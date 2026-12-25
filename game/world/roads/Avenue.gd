@@ -25,7 +25,14 @@ var grain: Texture2D
 # 선로 쪽 연석이 곧게 뻗기 시작하는 칸
 const RAIL_START := 11
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"cement":["847d72","a8a194"],
+	"painted":["626963","787f79"]}
+
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
 	if not grain or tint not in [PAINT,WORN_PAINT,"c67c26","88867c","b2ae9e","6b665b","305671","476575"]:
 		return super.part_material(tint)
 	var mat := ShaderMaterial.new()

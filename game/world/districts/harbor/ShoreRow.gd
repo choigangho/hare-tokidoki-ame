@@ -17,6 +17,13 @@ const COLUMNS := [-7.1,-2.55,2.57,7.71,12.94,18.94]
 var pipes := {}
 var cement: Texture2D
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"cement":["8d877a","6f695d","a39c8b","b7aa9f"],
+	"wood":["3a322c","24201d","6d5c4c","2c2521","4f3a2e","4a3f38","6a3329","5b2c24","453a33"],
+	"stone":["999183"],
+	"glazed":["3a424c"],
+	"painted":["b3a49b","4c211d","4b463d","2e2f30","46685f","b9bab5","8f9291"]}
+
 static func blocked(at: Vector2) -> bool:
 	var d := Vector3(at.x,0,at.y)-BASE
 	var x := d.dot(RIGHT)
@@ -36,6 +43,9 @@ static func blocked(at: Vector2) -> bool:
 	return (absf(x)<3.12 and z<.62) or (absf(x)<1.26 and z<1.29) or (absf(x)>1.49 and absf(x)<2.91 and z<.94)
 
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
 	if tint in [BEAM,CEDAR]:
 		return joinery(tint)
 	if tint.begins_with("rib_") or tint=="soffit":

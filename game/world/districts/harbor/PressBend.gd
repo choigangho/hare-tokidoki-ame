@@ -7,7 +7,14 @@ var finish: Callable
 var pipes := {}
 var screen_edge := PackedVector3Array()
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"painted":["859396","747e80","7d898b"],
+	"glazed":["444d4c","505654","474c4a"]}
+
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
 	if tint=="press_plaster":
 		var cement := finish.call("938e80") as ShaderMaterial
 		if not cement:

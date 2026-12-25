@@ -20,6 +20,12 @@ var pipes := {}
 var setback := 0.
 var gear := HareStreetProps.new()
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"plaster":["cbc6b9","d0cbbf"],
+	"cement":["6a5d4d","857c66","a7a295","776b5b","a39d8e","aaa596"],
+	"wood":["4a3227","3a2d24","4b3c30","5a4c3f","5b3626","55392c","2a221e","5b4a3c","2e2720"],
+	"painted":["3d3129","b4b6b2","d3d5d1","cdc8bb"]}
+
 static func wall_coat(row: Array) -> Material:
 	if not HareScans.ready([row[0]]):
 		var flat := StandardMaterial3D.new()
@@ -33,6 +39,9 @@ static func wall_coat(row: Array) -> Material:
 	return coat
 
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
 	if WALLS.has(tint):
 		return wall_coat(WALLS[tint])
 	if tint in ["rust","brown_tin"]:

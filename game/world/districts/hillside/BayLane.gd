@@ -10,6 +10,14 @@ const LEVELS := [29.13,29.12,29.11,29.08,29.05,28.99,28.90,28.78,28.65,28.50,28.
 const PAINT := "819792"
 const IRON := "444d4c"
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"old_wood":["493c31","584436","68503d","453d35","514d48","494743","514139","473934","473f39","53473d","694327","704e31","4c4036","443a35","695344","55453b","503d35"],
+	"cement":["6a655d","58483d","827f76","857970","554f49","595451","665e55","5d5b54","918e85"],
+	"plaster":["d0cfcc"],
+	"painted":["b5b2a4","9a9995","444d4c","939699","85888a","747c83","808991","794c3c"],
+	"brick":["7b4c3e"],
+	"pane":["495d68","354044"]}
+
 func grade(x: float) -> float:
 	var t := x*(LEVELS.size()-1)/RUN.length()
 	var i := clampi(floori(t),0,LEVELS.size()-2)
@@ -66,6 +74,9 @@ void fragment(){
 	return mat
 
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
 	if tint=="diamond_bank":
 		return diamond_bank()
 	if tint in ["west_block","bend_plaster"] or tint.begins_with("west_wood_"):
@@ -452,9 +463,8 @@ func brick_bend(beds: Array,pipes: Dictionary,ground: Callable) -> PackedVector3
 		beds.append(["shrub",crown.x,crown.y,crown.z,1.02+.16*cos(i),i*1.37])
 	var cap := length/31.
 	for i in 31:
-		var color: String = ["734639","794c3c","865344"][(i*7+i/4)%3]
 		if (i+.5)*cap<split:
-			piece(local*Vector3((i+.5)*cap,30.963+.003*sin(i)-F6.DROP*(1.-(i+.5)/31.),.045),Vector3(cap-.005,.072,.264),color,rake)
+			piece(local*Vector3((i+.5)*cap,30.963+.003*sin(i)-F6.DROP*(1.-(i+.5)/31.),.045),Vector3(cap-.005,.072,.264),"7b4c3e",rake)
 	if ground.is_valid():
 		brick_verge(local,frame,ground,length)
 	# 굽이 안쪽 돌담과 철책. 양 끝은 집 쪽으로 되접는다.
@@ -901,7 +911,7 @@ func bend_eaves() -> void:
 	var along := axes.x
 	var back := axes.z
 	var up := Vector3.UP
-	piece(origin+along*.91+back*.53+up*1.37,Vector3(5.02,2.84,1.06),"afa9a3",axes)
+	piece(origin+along*.91+back*.53+up*1.37,Vector3(5.02,2.84,1.06),"d0cfcc",axes)
 	for x: float in [-1.6,-.73,.14,.98,1.79,2.49,3.42]:
 		piece(origin+along*x+up*1.44,Vector3(.071,2.9,.074),"473934",axes)
 	var window := origin+along*2.14+up*1.94
@@ -921,7 +931,7 @@ func bend_eaves() -> void:
 			piece(edge-up*.10,Vector3(.063,.082,1.57),"514139",roof)
 	# 골판담 안쪽으로 돌아 나온 작은 방. 지붕 뒤 깊이는 추정.
 	var wing := origin-along*1.82-back*.94
-	piece(wing+back*.98+up*1.36,Vector3(1.49,2.84,1.96),"b2aca4",axes)
+	piece(wing+back*.98+up*1.36,Vector3(1.49,2.84,1.96),"d0cfcc",axes)
 	piece(wing+back*.94+up*2.83,Vector3(1.89,.101,2.31),"53473d",axes)
 	for j in 19:
 		piece(wing+back*.94+up*2.89+along*(j*.099-.89),Vector3(.038,.034,2.32),"473f39",axes)

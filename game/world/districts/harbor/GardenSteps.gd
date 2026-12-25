@@ -26,6 +26,11 @@ const SECOND := START+FLIGHT*DEPTH+REST
 const END := SECOND+FLIGHT*DEPTH
 const EXIT := 11.14
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"old_wood":["584739","685447"],
+	"cement":["3c3833"],
+	"glazed":["444d4c","535c60"]}
+
 static func upper_height(x: float) -> float:
 	var count := 0
 	for start: float in [START,SECOND]:
@@ -68,6 +73,9 @@ static func blocked(at: Vector2) -> bool:
 	return (across>.49 and across<.90) or (across<-.49 and across>=-.79) or (along>LENGTH+.78 and absf(across)<=.49)
 
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
 	if tint=="garden_bank":
 		var stone := finish.call("ridge_stone") as ShaderMaterial
 		if not stone:

@@ -8,7 +8,17 @@ const STONE := "928d82"
 var grain: Texture2D
 var flowers := preload("res://world/districts/shopping/FlowerBuckets.gd").new()
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const TRACK_SHOPS_GRAINS := {"plaster":["bfb4a5"],
+	"old_wood":["544239","51433e"],
+	"painted":["315c59","be5726"],
+	"painted_wood":["59645a","556158"],
+	"pane":["263b3a","293a39","333733"]}
+
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(TRACK_SHOPS_GRAINS,tint)
+	if grained:
+		return grained
 	if tint==GLOW:
 		var lit := StandardMaterial3D.new()
 		lit.albedo_color = Color(GLOW)

@@ -15,7 +15,13 @@ const COATS := {
 	"bank_soil":["dirty_plaster",1.2,"4b4334","6e634d",Vector2(.14,.42),.6,"5c5240"],
 	"stair_grey":["worn_cement",1.5,"6b665a","989181",Vector2(.09,.26),.7,"85806f"]}
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const STEP_CORNER_GRAINS := {"cement":["a7a396"]}
+
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(STEP_CORNER_GRAINS,tint)
+	if grained:
+		return grained
 	if COATS.has(tint):
 		return wall_coat(COATS[tint])
 	return super.part_material(tint)
