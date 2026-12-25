@@ -1,8 +1,8 @@
 extends "res://world/districts/east/HighStreet.gd"
 ## 본통 서쪽 어귀의 흰 건물(B2557). 유리 벽, 앞으로 나온 2층 띠, 서쪽 끝의 높은 탑.
 ## 앞면 치수는 N264·N268·N272·N293·N295 사진에서 읽었다. 옆면과 뒷면의 창은 추정이다.
-const WHITE := "2#e2e0d9"
-const SHADE := "2#c9c7c0"
+const WHITE := "2#aeb4b9"
+const SHADE := "2#979c9f"
 const BRONZE := "2b2320"
 const GLASS := "glass"
 const STONE := "2#8d8b85"
@@ -12,8 +12,13 @@ const TOWER := 19.4
 const EAVE := 7.2
 const LIP := 8.05
 const REACH := 1.5
+# 서쪽 탑의 가운데와 폭(N293 H135)
+const TOWER_X := 13.1
+const TOWER_W := 3.2
+const FRAME := "3a312d"
 const LEFT := 1.0
 var feet := PackedVector3Array()
+var marks: HareMarks
 
 func part_material(tint: String) -> Material:
 	if tint!=GLASS:
@@ -35,6 +40,7 @@ func build(world: Dictionary,village: Node3D,_height: Callable) -> void:
 			front(w)
 			tower()
 			entrance(w)
+			weather(w)
 			close("WhiteHall_")
 			return
 	push_error("[town] 흰 건물 집터 B2557 없음")
@@ -87,9 +93,9 @@ func front(w: float) -> void:
 	b(w*.5,EAVE-.12,.20,w,.28,.36,BRONZE)
 	for i in 7:
 		b(LEFT+bay*i,(EAVE+.5)*.5,.17,.09,EAVE-.5,.14,BRONZE)
-	for y: float in [.56,3.05,4.62]:
+	for y: float in [.56,1.02,3.05,4.62]:
 		b(LEFT+span_w*.5,y,.16,span_w,.08,.12,BRONZE)
-	const FOLDS := ["8f9b8b","98a494","86927f","939f8f"]
+	const FOLDS := ["788177","838c81","6a7369","7d867c"]
 	for i in 6:
 		for row: Array in [[4.66,EAVE-.26],[.60,3.01]]:
 			# 문이 있는 두 칸은 아래를 비운다.
@@ -101,9 +107,7 @@ func front(w: float) -> void:
 	# 문 왼쪽은 집터에 딸린 옛 나무벽이 튀어나와 있어 어두운 유리 상자로 감싼다.
 	b(1.66,1.80,.22,1.30,2.46,.34,GLASS)
 	b(1.66,.60,.405,1.30,.08,.03,BRONZE)
-	# 가운데 단에 비친 건너편 집들
-	for i in 6:
-		b(LEFT+bay*(i+.5),3.42+.10*(i%3),.124,bay-.09,.62+.20*(i%3),.008,["3b3a31","454238","35372f"][i%3])
+	reflections(bay)
 	# 앞으로 나온 2층 띠
 	var z := REACH*.5+.05
 	band(w)
@@ -113,9 +117,11 @@ func front(w: float) -> void:
 	var high := TOP-1.05
 	b(from+wide*.5,(low+high)*.5,REACH+.055,wide,high-low,.02,GLASS)
 	for i in 48:
-		b(from+wide*(i+.5)/48.,(low+high)*.5-.02,REACH+.067,wide/48.-.02,high-low-.1,.006,["b3b9b4","a7ada8","bbc0bb"][i%3])
+		b(from+wide*(i+.5)/48.,(low+high)*.5-.02,REACH+.067,wide/48.-.02,high-low-.1,.006,["8f9994","7f8a85","98a29d"][i%3])
 	for i in 10:
-		b(from+wide*i/9.,(low+high)*.5,REACH+.08,.055,high-low,.06,"5d6262")
+		b(from+wide*i/9.,(low+high)*.5,REACH+.08,.055,high-low,.06,FRAME)
+	for y: float in [low+.03,high-.03]:
+		b(from+wide*.5,y,REACH+.08,wide,.07,.07,FRAME)
 	b(from+wide*.5,low-.02,REACH+.10,wide,.06,.14,SHADE)
 	b(w*.5,TOP+.03,z,w+.04,.06,REACH+.04,SHADE)
 
@@ -143,7 +149,7 @@ func band(w: float) -> void:
 	# 그늘지는 아랫면
 	var slope := side[1] as Vector2-(side[0] as Vector2)
 	var turn := wall.basis*Basis(Vector3.RIGHT,-atan2(slope.y,slope.x))
-	piece(wall*Vector3(w*.5,(EAVE+LIP)*.5-.01,z*.5+.02),Vector3(w,.04,slope.length()),"2#8f8d87",turn)
+	piece(wall*Vector3(w*.5,(EAVE+LIP)*.5-.01,z*.5+.02),Vector3(w,.04,slope.length()),"2#7b8186",turn)
 
 func quad(tool: SurfaceTool,local: Array,out: Vector3) -> void:
 	var order := [0,1,2,0,2,3]
@@ -153,26 +159,85 @@ func quad(tool: SurfaceTool,local: Array,out: Vector3) -> void:
 		tool.set_normal(wall.basis*out)
 		tool.add_vertex(wall*(local[k] as Vector3))
 
+# 가리개가 없는 가운데 단은 속이 어둡고, 건너편 집들이 갈색으로 비친다(N293 H135·H180).
+func reflections(bay: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2557
+	for i in 6:
+		var x := LEFT+bay*(i+.5)
+		b(x,3.835,.124,bay-.09,1.49,.006,"3a332d")
+		var at := x-bay*.5+.06
+		while at<x+bay*.5-.30:
+			var wide := minf(rng.randf_range(.42,.85),x+bay*.5-.05-at)
+			var tall := rng.randf_range(.55,1.05)
+			var middle := at+wide*.5
+			b(middle,3.10+tall*.5,.128,wide-.03,tall,.004,["463e36","4d463e","423b34"][rng.randi()%3])
+			b(middle,3.12+tall,.129,wide+.02,.06,.004,"312b27")
+			for k in 2:
+				b(at+wide*(.30+.40*k),3.10+tall*.62,.131,wide*.22,.20,.003,"5a544a" if rng.randf()<.6 else "322d29")
+			at += wide
+	# 서쪽 끝 칸에는 밝은 집 한 채가 크게 비친다.
+	var last := LEFT+bay*5.5
+	b(last,3.80,.133,bay-.12,1.10,.004,"5f594f")
+	b(last+.05,3.86,.136,.74,.44,.003,"77756c")
+	for k in 2:
+		b(last-.13+.36*k,3.86,.138,.31,.38,.003,"302e2c")
+
 func tower() -> void:
-	var x := 13.42
-	var w := 3.72
+	var x := TOWER_X
+	var w := TOWER_W
 	b(x,(TOWER-.4)*.5,-3.55,w,TOWER+.4,7.4,WHITE)
 	b(x,TOWER+.23,-3.55,w+.06,.06,7.46,SHADE)
+	# 층마다 끊어 친 벽의 이음 줄
+	for y: float in [4.05,7.95,12.0]:
+		b(x,y,.146,w,.018,.012,"8c9092")
 	# 지붕 위로 보이는 동쪽 옆면의 세로 창
 	b(x-w*.5-.01,15.6,-3.4,.03,4.6,1.1,GLASS)
 	for z: float in [-3.95,-2.85]:
 		b(x-w*.5-.02,15.6,z,.06,4.7,.06,"77797a")
-	# 글자를 비운 세로 간판과 안내판
-	b(11.36,5.0,.72,.10,4.3,.62,TEAL)
-	for y: float in [3.2,6.8]:
-		b(11.46,y,.35,.05,.05,.5,BRONZE)
-	b(13.5,1.55,.24,1.7,1.05,.10,"8e9290")
-	b(13.5,1.55,.295,1.56,.91,.02,"d9d8cf")
-	for i in 5:
-		b(12.2+i*.62,.30,.42,.50,.42+.08*(i%3),.42,["4f6638","5f7541","6d7d49"][i%3])
-	b(13.42,.08,.42,3.3,.26,.56,STONE)
-	line(Vector2(11.7,.30),Vector2(15.2,.30))
-	line(Vector2(15.25,.1),Vector2(15.25,-1.7))
+	# 은빛 기둥에 단 세로 간판. 이름은 지어냈다.
+	bar(Vector3(11.62,.10,.80),Vector3(11.62,7.05,.80),.055,"9a9e9f")
+	b(11.62,5.0,.80,.36,3.9,.30,TEAL)
+	b(11.62,6.98,.80,.40,.06,.34,"9a9e9f")
+	for i in 6:
+		raised("汐見信用金庫"[i],11.62,6.45-i*.56,.955,.27,"b9c9c4")
+	# 유리 덮은 게시판과 벽에 붙은 길 안내
+	b(13.25,1.56,.34,2.10,1.10,.10,"8a8678")
+	b(13.25,1.56,.395,1.96,.96,.012,"c9cbc4")
+	b(13.52,1.55,.404,1.24,.80,.006,"8fa3bd")
+	for i in 14:
+		b(12.98+(i*7%13)*.085,1.24+(i*5%9)*.075,.409,.15,.10,.004,["dfe5ea","5f78a0","a9b9cc","c98f8a","6f8a78"][i%5])
+	for k in 6:
+		b(12.58,1.88-k*.11,.404,.42-.06*(k%3),.028,.006,"6c7370")
+	for side in 2:
+		b(12.55+side*1.4,.62,.34,.08,.90,.08,"77766e")
+	b(14.02,2.52,.18,1.16,.72,.05,"dfe2e1")
+	b(14.02,2.19,.208,1.16,.05,.006,"3f6f86")
+	b(14.02,2.77,.208,.96,.07,.006,"53809a")
+	for part: Array in [[13.98,2.45,.86,.035,"4a4e50"],[13.80,2.53,.035,.30,"4a4e50"],[14.22,2.46,.035,.34,"b0493f"],[13.62,2.36,.14,.09,"4a4e50"],[14.40,2.58,.13,.08,"6d8a72"]]:
+		b(part[0],part[1],.209,part[2],part[3],.008,part[4])
+	b(TOWER_X,.10,.46,3.1,.32,.62,"2#6f665c")
+	b(TOWER_X,.27,.46,2.94,.03,.48,"3b3128")
+	line(Vector2(11.5,.45),Vector2(14.75,.45))
+	line(Vector2(14.8,.1),Vector2(14.8,-1.7))
+
+# 빗물이 난간과 창턱에서 흘러내린 자국. 사진에서는 옅고 가늘다.
+func weather(w: float) -> void:
+	marks = HareMarks.new(2557)
+	marks.name = "HallMarks"
+	add_child(marks)
+	var out := wall.basis.z
+	var face_z := REACH+.055
+	marks.strip("cap",PackedVector3Array([wall*Vector3(.02,TOP,face_z),wall*Vector3(w-.02,TOP,face_z)]),out,.34,.7)
+	marks.strip("cap",PackedVector3Array([wall*Vector3(.02,TOWER+.18,.155),wall*Vector3(TOWER_X+TOWER_W*.5,TOWER+.18,.155)]),out,.5,.4)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 78
+	for i in 16:
+		marks.put("drip",wall*Vector3(rng.randf_range(.5,w-.4),LIP+1.16,face_z),out,Vector2(rng.randf_range(.25,.6),rng.randf_range(.5,1.0)),rng.randf_range(.18,.38))
+	for i in 12:
+		marks.put("drip",wall*Vector3(rng.randf_range(11.8,14.4),rng.randf_range(5.,TOWER),.155),out,Vector2(rng.randf_range(.4,.9),rng.randf_range(1.2,3.2)),rng.randf_range(.12,.28))
+	marks.strip("foot",PackedVector3Array([wall*Vector3(11.6,.27,.155),wall*Vector3(14.65,.27,.155)]),out,.7,.6)
+	marks.finish()
 
 func line(from: Vector2,to: Vector2) -> void:
 	var count := maxi(1,ceili(from.distance_to(to)/.4))

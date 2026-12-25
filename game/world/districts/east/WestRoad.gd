@@ -3,7 +3,7 @@ extends "res://world/districts/east/HighStreet.gd"
 ## 자리는 다섯 지점 사진의 방위각을 함께 풀어 얻은 지도 좌표다. 높이와 굵기는 사진 비례로 추정했다.
 const WHITE := "e3e4e0"
 const KERB := "6d6b63"
-const POST := "7f8180"
+const POST := "64686b"
 const GRID := "464846"
 # 골함석집 앞을 감싸는 난간. 이 앞에는 육교 쪽 큰길 연석을 따라온 난간이 이어진다.
 const RAIL := [Vector2(248.35,-79.05),Vector2(248.3,-78.1),Vector2(248.65,-77.0),Vector2(249.35,-75.85),
@@ -86,10 +86,13 @@ func guard(height: Callable) -> void:
 func bollards(height: Callable) -> void:
 	for flat: Vector2 in BOLLARDS:
 		var p := at(flat,height)
-		tube(tubes,p+Vector3.UP*.40,.10,.80,POST)
-		tube(tubes,p+Vector3.UP*.70,.103,.05,"9a9c99")
-		tube(tubes,p+Vector3.UP*.815,.085,.03,"73756f")
-		piece(p+Vector3.UP*.012,Vector3(.42,.035,.42),"8d8b80",Basis(Vector3.UP,.60))
+		tube(tubes,p+Vector3.UP*.40,.082,.80,POST)
+		tube(tubes,p+Vector3.UP*.745,.076,.018,"3e4042")
+		tube(tubes,p+Vector3.UP*.79,.084,.07,"7f8385")
+		# 기둥을 심고 되메운 모르타르. 깨지고 때 타서 크기와 각도가 조금씩 다르다.
+		var turn := fposmod(flat.x*3.7+flat.y*1.9,.7)
+		piece(p+Vector3.UP*.004,Vector3(.31,.03,.29),"4d4a41",Basis(Vector3.UP,.35+turn))
+		piece(p+Vector3.UP*.007,Vector3(.23,.03,.25),"565248",Basis(Vector3.UP,.75+turn))
 		feet.append(p)
 
 # 포장과 차도 사이의 쇠 배수 덮개

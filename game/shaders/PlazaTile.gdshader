@@ -34,15 +34,19 @@ void fragment() {
 		vec2 id = floor(q);
 		vec2 near = (.5-abs(fract(q)-.5))*cell;
 		vec2 px = max(fwidth(UV),vec2(.0004));
-		joint = max(1.-smoothstep(.0015,.003+px.x,near.x),1.-smoothstep(.0015,.003+px.y,near.y));
-		joint *= clamp(1.2-max(px.x,px.y)*24.,.12,1.);
+		joint = max(1.-smoothstep(.0035,.006+px.x,near.x),1.-smoothstep(.0035,.006+px.y,near.y));
+		joint *= clamp(1.25-max(px.x,px.y)*16.,.16,1.);
 		float pick = hash(id);
-		col = mix(vec3(.36,.35,.325),vec3(.60,.59,.555),pick*.75+.25*fine);
+		col = mix(vec3(.27,.265,.25),vec3(.52,.515,.49),pick*.75+.25*fine);
+		// 윗면 가장자리에서 흘러내려 앞면에 얼룩덜룩 밴 검은 때(N293 H135·H180). 윗면은 비교적 하얗다.
+		float soot = smoothstep(.42,.70,.6*cloud(vec2(UV.x*3.1,UV2.x*1.6))+.4*cloud(vec2(UV.x*11.,UV2.x*4.)));
+		col *= 1.-.52*soot*step(UV2.x,.498);
+		col *= 1.+.30*step(.4999,UV2.x);
 		// 빗물이 고이는 밑동과 줄눈 둘레의 때. UV2.x 는 바닥에서 잰 높이다.
 		float low = 1.-smoothstep(.02,.24,UV2.x);
 		col *= mix(1.,.50+.30*broad,low);
 		col *= .70+.52*broad;
-		col = mix(col,vec3(.115,.11,.098),joint*.8);
+		col = mix(col,vec3(.062,.058,.050),joint*.92);
 		ROUGHNESS = .55+.3*joint;
 	} else if (kind==2) {
 		// UV 는 바위의 가로·세로 비율(0~1), COLOR.r 은 큰 굴곡이다.

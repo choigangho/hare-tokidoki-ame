@@ -15,9 +15,11 @@ const ROCK := [Vector2(244.40,-68.62),Vector2(241.55,-66.70),Vector2(242.45,-65.
 const FAN := [Vector2(.4,.86),Vector2(16.0,.86),Vector2(16.0,3.35),Vector2(3.2,3.35),Vector2(3.2,4.05),Vector2(.4,4.05)]
 const STOOLS := [Vector2(3.95,2.25),Vector2(6.35,1.25),Vector2(7.1,1.75)]
 # 담을 따라 서쪽으로 간 거리, 담에서 안쪽 거리, 심은 것
-const POTS := [[4.55,3.10,"flower"],[6.45,3.05,"tree"],[7.75,2.75,"flower"],[8.85,2.35,"tree"],
-	[10.8,2.45,"tree"],[12.3,2.35,"tree"],[9.75,1.45,"flower"]]
+const POTS := [[4.55,3.10,"flower"],[6.45,3.05,"grass"],[7.75,2.75,"flower"],[8.85,2.35,"grass"],
+	[10.8,2.45,"flower"],[12.3,2.35,"grass"],[9.75,1.45,"flower"]]
 const BOOTH := Vector2(15.35,1.75)
+const WORN := "626367"
+const FAINT := "56575a"
 const SCOOTER := Vector2(3.75,3.35)
 const GRANITE := ["8e8c84","858279","979489"]
 var pave: Texture2D
@@ -72,10 +74,10 @@ func tile(kind: int) -> ShaderMaterial:
 	mat.set_shader_parameter("grain",pave)
 	return mat
 
-# 네 점은 바깥에서 보아 시계 방향이다. UV는 미터, UV2.x는 바닥에서 잰 높이.
+# 네 점은 바깥에서 보아 반시계 방향으로 받는다. 엔진은 시계 방향을 앞면으로 그리므로 뒤집어 넣는다. UV는 미터, UV2.x는 바닥에서 잰 높이.
 func quad(tool: SurfaceTool,p: Array,uv: Array,rise: Array) -> void:
-	var normal: Vector3 = ((p[2] as Vector3)-(p[0] as Vector3)).cross((p[1] as Vector3)-(p[0] as Vector3)).normalized()
-	for k: int in [0,1,2,0,2,3]:
+	var normal: Vector3 = ((p[1] as Vector3)-(p[0] as Vector3)).cross((p[2] as Vector3)-(p[0] as Vector3)).normalized()
+	for k: int in [0,2,1,0,3,2]:
 		tool.set_normal(normal)
 		tool.set_uv(uv[k])
 		tool.set_uv2(Vector2(rise[k],0))
@@ -255,34 +257,34 @@ func pots() -> void:
 			for k in 120:
 				var v := Vector2.from_angle(rng.randf()*TAU)*sqrt(rng.randf())*r*1.0
 				var q := p+Vector3(v.x,.47+rng.randf()*.17*(1.-v.length()/r*.5),v.y)
-				var bloom := rng.randf()<.42
+				var bloom := rng.randf()<.22
 				card(q,Vector3(.055,.05,.004) if bloom else Vector3(.05,.10,.004),
 					["e2b32e","edc64a","d98a2b"][rng.randi()%3] if bloom else ["46602f","577338","394f29"][rng.randi()%3],
 					Basis(Vector3.UP,rng.randf()*TAU)*Basis(Vector3.RIGHT,rng.randf_range(-1.3,.2)))
 			continue
-		var tall := rng.randf_range(.95,1.25)
-		tube(tubes,p+Vector3.UP*.62,.022,.34,"54412f")
-		# 원뿔 침엽수. 속은 어두운 원뿔이 막고 겉은 짧은 잎이 덮는다.
-		var cone := CylinderMesh.new()
-		cone.top_radius = .01
-		cone.bottom_radius = r*.86
-		cone.height = tall*.95
-		cone.radial_segments = 12
-		var dark := StandardMaterial3D.new()
-		dark.albedo_color = Color("20301c")
-		cone.material = dark
-		var core := MeshInstance3D.new()
-		core.mesh = cone
-		core.position = p+Vector3.UP*(.58+tall*.475)
-		core.visibility_range_end = 120.
-		add_child(core)
-		for k in 1500:
-			var t := 1.-sqrt(rng.randf())
-			var angle := rng.randf()*TAU
-			var wide := r*.98*(1.-t)*rng.randf_range(.84,1.10)+.015
-			var q := p+Vector3(cos(angle)*wide,.56+t*tall,sin(angle)*wide)
-			card(q,Vector3(.020,.060,.002),["2f4a26","3d5c2f","4b6b38","294021"][rng.randi()%4],
-				Basis(Vector3.UP,-angle+PI*.5+rng.randf_range(-.5,.5))*Basis(Vector3.RIGHT,rng.randf_range(-.75,.1)))
+		# 꽃이 거의 진 화분. 가는 잎만 성글게 서 있다(N293 H180).
+		for k in 150:
+			var v := Vector2.from_angle(rng.randf()*TAU)*sqrt(rng.randf())*r*.9
+			var tall := rng.randf_range(.10,.26)
+			var lean := Basis(Vector3.UP,rng.randf()*TAU)*Basis(Vector3.RIGHT,rng.randf_range(-.6,.6))
+			card(p+Vector3(v.x,.46+tall*.5,v.y),Vector3(.022,tall,.003),["46552f","5b6638","6f6a42","39472a"][rng.randi()%4],lean)
+	bank_bed(rng)
+
+# 은행 탑 밑 화단의 성근 떨기나무. 게시판 다리 사이로 잔가지와 잎이 비어져 나온다(N293 H135).
+func bank_bed(rng: RandomNumberGenerator) -> void:
+	for item: Array in [[11.75,.58,.62],[12.15,.52,.80],[12.95,.55,.40],[13.75,.56,.46],[14.35,.56,.62]]:
+		var x: float = item[0]
+		var d: float = item[1]
+		var tall: float = item[2]
+		var flat := Vector2(247.39-.915*x-.403*d,-60.97+.403*x-.915*d)
+		var p := Vector3(flat.x,level(flat,ground,levels)+.24,flat.y)
+		for k in 9:
+			var tip := p+Vector3(rng.randf_range(-.34,.34),tall*rng.randf_range(.65,1.),rng.randf_range(-.16,.16))
+			span(p+Vector3(rng.randf_range(-.06,.06),0,0),tip,.012,.012,"4a3d2f")
+			for j in 22:
+				var q := p.lerp(tip,rng.randf_range(.35,1.05))+Vector3(rng.randfn(0.,.055),rng.randfn(0.,.05),rng.randfn(0.,.05))
+				card(q,Vector3(.034,.062,.002),["3d4a2a","4f5a33","5e5636","333f26"][rng.randi()%4],
+					Basis(Vector3.UP,rng.randf()*TAU)*Basis(Vector3.RIGHT,rng.randf_range(-1.2,.6)))
 
 # 어두운 갈색 틀의 전화 부스. 안에 회색 전화기와 선반이 있다.
 func booth() -> void:
@@ -396,7 +398,8 @@ func fence_foot(posts: PackedVector3Array) -> void:
 # 볼라드 바깥을 따라가다 어귀 쪽으로 감아 드는 흰 선
 func white_line() -> void:
 	var posts: Array = preload("res://world/districts/east/WestRoad.gd").BOLLARDS
-	var line := PackedVector2Array([Vector2(245.15,-69.75),Vector2(244.95,-71.1),Vector2(244.1,-72.05),Vector2(243.05,-72.25)])
+	# 동쪽 끝은 닳아 없어졌다(N282 H180).
+	var line := PackedVector2Array()
 	for i in range(1,posts.size()):
 		var u: Vector2 = ((posts[mini(i+1,posts.size()-1)] as Vector2)-(posts[i-1] as Vector2)).normalized()
 		var out := Vector2(-u.y,u.x)
@@ -408,7 +411,23 @@ func white_line() -> void:
 		for k in count:
 			var p := line[i].lerp(line[i+1],float(k)/count)
 			var q := line[i].lerp(line[i+1],(k+1.)/count)
-			span(Vector3(p.x,level(p,ground,levels)+.012,p.y),Vector3(q.x,level(q,ground,levels)+.012,q.y),.13,.012,"cfcec6")
+			span(Vector3(p.x,level(p,ground,levels)+.012,p.y),Vector3(q.x,level(q,ground,levels)+.012,q.y),.12,.012,WORN)
+	# 담 밑을 따라 희미하게 남은 가는 선(N293 H180)
+	var count := ceili(length/.6)
+	for k in count:
+		var a := length*k/count
+		var c := length*(k+1.)/count
+		span(spot(a,-.36)+Vector3.UP*.012,spot(c,-.36)+Vector3.UP*.012,.06,.012,FAINT)
+
+# 바퀴에 쓸려 가장자리가 해진 선
+func part_material(tint: String) -> Material:
+	if tint not in [WORN,FAINT]:
+		return super.part_material(tint)
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/WornLetters.gdshader")
+	mat.set_shader_parameter("tint",Color(tint))
+	mat.set_shader_parameter("worn",.33 if tint==WORN else .46)
+	return mat
 
 func at_level(x: float,z: float) -> Vector3:
 	return Vector3(x,level(Vector2(x,z),ground,levels)+.02,z)
