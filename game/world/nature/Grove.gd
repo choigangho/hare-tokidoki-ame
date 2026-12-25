@@ -12,6 +12,10 @@ const WIDE := 235
 const DEEP := 262
 ## 고운 모형이 서는 거리. 그 너머는 가벼운 모형이 선다.
 const NEAR := 34.
+## 껍질 굴곡까지 있는 줄기가 서는 거리. 나무 한가운데까지 잰다.
+const TOUCH := 11.5
+## 풀과 대나무, 낙엽이 잎을 휘지 않은 판(_thin)으로 바뀌는 거리. 묶음 한가운데까지 잰다.
+const THIN := {"take":17.,"shrub":15.,"tuft":14.,"litter":13.,"stone":18.}
 var land := PackedFloat32Array()
 var trunks: Array[Vector3] = []   # x, z, 걸을 때 막는 반지름
 var camera: Camera3D
@@ -131,6 +135,10 @@ func model(kind: String) -> ArrayMesh:
 		mesh.surface_set_material(i,both[0 if mesh.surface_get_material(i).resource_name=="wood" else 1])
 	return mesh
 
+# 다시 굽지 않은 컴퓨터에는 가벼운 모형이 없다. 그때는 고운 모형을 그대로 쓴다.
+func light(kind: String,plain: ArrayMesh) -> ArrayMesh:
+	return model(kind+"_thin") if FileAccess.file_exists(ProjectSettings.globalize_path("res://generated/forest/%s_thin.glb" % kind)) else plain
+
 func many(kind: String,at: Array[Transform3D],reach := 0.,casts := true,skin: ArrayMesh = null,from := 0.,only_shade := false) -> void:
 	if at.is_empty(): return
 	var group := MultiMesh.new(); group.transform_format = MultiMesh.TRANSFORM_3D; group.mesh = skin if skin else model(kind); group.instance_count = at.size()
@@ -183,14 +191,17 @@ func plant() -> void:
 	for kind: String in lots:
 		var near := model(kind); var far := model(kind+"_far"); var cells := {}
 		for t: Transform3D in lots[kind]: cells.get_or_add(Vector2i((Vector2(t.origin.x,t.origin.z)/14.).floor()),[] as Array[Transform3D]).append(t)
+		# 그림자는 잎의 수와 자리가 같고 면만 줄인 모형이 대신 드리운다.
+		var thin := light(kind,near)
 		var pine := kind.begins_with("sugi") or kind.begins_with("oak") or kind.begins_with("matsu"); var close: ArrayMesh = model(kind+"_close") if pine else null
 		for c: Vector2i in cells:
-			# 큰 나무 줄기는 눈앞에서 껍질 굴곡까지 있는 모형으로 바뀐다. 거리는 나무 한가운데(10m 위)까지 잰다.
+			# 큰 나무 줄기는 눈앞에서 껍질 굴곡까지 있는 모형으로 바뀐다.
 			if pine:
-				# 눈앞의 모형은 삼각형이 열 배라, 그림자는 껍질 굴곡이 없는 모형이 대신 드리운다.
-				for t: Transform3D in cells[c]: many(kind+"_close",[t] as Array[Transform3D],16.,false,close); many(kind,[t] as Array[Transform3D],16.,true,near,0.,true); many(kind,[t] as Array[Transform3D],NEAR+3.,true,near,16.)
+				for t: Transform3D in cells[c]:
+					var one: Array[Transform3D] = [t]
+					many(kind+"_close",one,TOUCH,false,close); many(kind,one,NEAR+3.,false,near,TOUCH); many(kind+"_thin",one,NEAR+3.,true,thin,0.,true)
 				many(kind+"_far",cells[c],470.,true,far,NEAR); continue
-			many(kind,cells[c],NEAR,true,near); many(kind+"_far",cells[c],470.,true,far,NEAR)
+			many(kind,cells[c],NEAR,false,near); many(kind+"_thin",cells[c],NEAR,true,thin,0.,true); many(kind+"_far",cells[c],470.,true,far,NEAR)
 
 func scatter() -> void:
 	var lots := {}
@@ -223,7 +234,12 @@ func scatter() -> void:
 		var casts := not (kind.begins_with("litter") or kind.begins_with("tuft") or kind.begins_with("twigs"))
 		var shape := model(kind); var cells := {}
 		for t: Transform3D in lots[kind]: cells.get_or_add(Vector2i((Vector2(t.origin.x,t.origin.z)/10.).floor()),[] as Array[Transform3D]).append(t)
-		for c: Vector2i in cells: many(kind,cells[c],reach,casts,shape)
+		var small := kind.rstrip("0123456789"); var turn: float = THIN.get(small,0.)
+		var thin := light(kind,shape) if turn>0. else null
+		for c: Vector2i in cells:
+			many(kind,cells[c],turn if turn>0. else reach,casts and not thin,shape)
+			if turn>0.: many(kind+"_thin",cells[c],reach,false,thin,turn)
+			if casts and thin: many(kind+"_thin",cells[c],reach,true,thin,0.,true)
 
 func lay_floor() -> void:
 	var from := CORNER; var wide := WIDE; var deep := DEEP

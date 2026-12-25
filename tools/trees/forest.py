@@ -13,6 +13,7 @@ from make_trees import write_glb, nz, UP
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FAR = False      # 먼 자리에 세울 가벼운 모형을 만드는 중인지
+THIN = False     # 그림자를 드리우고 몇 걸음 밖에 설 모형인지. 잎의 수와 자리는 그대로 두고 면만 줄인다
 RELIEF = None     # 바로 앞에 설 줄기를 만드는 중이면 껍질 높이 그림
 
 
@@ -56,6 +57,10 @@ def tube(m, pts, rad, sides, wrap, tall, shape=None, sway=0., phase=0., ao=1.):
     if FAR:
         if rad[0] < .022: return
         sides = max(4, sides // 6); keep = np.unique(np.r_[np.arange(0, len(pts), 3), len(pts) - 1]); pts, rad = pts[keep], rad[keep]
+    elif THIN:
+        # 나무의 잔가지는 잎에 가린다. 대나무와 잔나무 줄기는 가늘어도 남긴다.
+        if rad[0] < .008 and wrap > .2: return
+        sides = max(3, sides // 3); keep = np.unique(np.r_[np.arange(0, len(pts), 2 if len(pts) < 12 else 3), len(pts) - 1]); pts, rad = pts[keep], rad[keep]
     n = len(pts)
     t = unit(np.gradient(pts, axis=0)); a = np.zeros_like(t)
     a[0] = nz(np.cross(t[0], [.3, .1, 1.] if abs(t[0][2]) < .9 else [1., 0, 0]))
@@ -83,6 +88,7 @@ def cards(m, at, up, right, size, wide, cell, droop, centre, squash, rng, sway, 
         # 석 장에 한 장만 남기고 키워 멀리서 같은 두께로 보이게 한다.
         size, droop, sway = [np.broadcast_to(x, (k,))[::3] for x in (size, droop, sway)]; size = size * 1.55
         at, up, right, cell = at[::3], up[::3], right[::3], np.asarray(cell)[::3]; k = len(at); nx, ny = 1, 2
+    if THIN: nx, ny = 1, 1 if ny < 7 else 3
     right = unit(right - up * np.sum(up * right, -1, keepdims=True)); face = np.cross(right, up)
     u = np.linspace(-1, 1, nx + 1); v = np.linspace(0, 1, ny + 1); U, V = np.meshgrid(u, v); U, V = U.ravel(), V.ravel(); g = len(U)
     size = np.broadcast_to(size, (k,))[:, None, None]; droop = np.broadcast_to(droop, (k,))[:, None, None]
@@ -254,7 +260,8 @@ def tussock(seed, n, L, w):
         for j in range(6):
             t = j / 5; g = e - t * rng.uniform(1.5, 1.9) * (1.15 - e * .3); p = root if j == 0 else p + (o * math.cos(g) + UP * math.sin(g)) * l / 5; p = np.array([p[0], max(p[1], .006), p[2]]); f = nz(UP * math.cos(g) - o * math.sin(g) + UP * .4)
             for sd in (-1, 1): P.append(p + side * sd * w * (1 - t ** 2.5 * .92)); N.append(nz(f + side * sd * .35)); UV.append((.5 + .42 * sd, .98 - .96 * t)); C.append((.35 + .65 * t, t * .5, ph, 1.))
-        I = [i for j in range(5) for i in (2 * j, 2 * j + 1, 2 * j + 2, 2 * j + 1, 2 * j + 3, 2 * j + 2)]; m.add(np.array(P), np.array(N), np.array(UV), np.array(C), I)
+        if THIN: P, N, UV, C = [[x[i] for i in (0, 1, 4, 5, 10, 11)] for x in (P, N, UV, C)]
+        I = [i for j in range(2 if THIN else 5) for i in (2 * j, 2 * j + 1, 2 * j + 2, 2 * j + 1, 2 * j + 3, 2 * j + 2)]; m.add(np.array(P), np.array(N), np.array(UV), np.array(C), I)
     return m
 
 
@@ -304,7 +311,8 @@ def leaflitter(seed, n, spread):
                 P.append(c + u * (v - .5) * L + w * h * L * .5 + f * (abs(h) * cup + (v - .5) ** 2 * cup * 1.6)); N.append(nz(f - w * h * cup / L * 1.4))
                 UV.append(((cell % 4 + .5 + h * .48) / 4, (cell // 4 + .985 - v * .97) / 4))
         C = np.tile([rng.uniform(.6, 1.), 0, rng.uniform(), 1.], (9, 1)); I = []
-        for y in range(2):
+        if THIN: P, N, UV, C, I = [P[i] for i in (0, 2, 6, 8)], [N[4]] * 4, [UV[i] for i in (0, 2, 6, 8)], C[:4], [0, 1, 2, 1, 3, 2]
+        for y in range(0 if THIN else 2):
             for x in range(2): o = y * 3 + x; I += [o, o + 1, o + 3, o + 1, o + 4, o + 3]
         m.add(np.array(P), np.array(N), np.array(UV), C, I)
     return m
@@ -323,7 +331,7 @@ def twigs(seed, n, spread):
 
 def stone(seed, size, flat):
     """이끼 낄 바위. 여러 평면으로 깎아 모를 남기고 굵은 결을 얹는다."""
-    rng = np.random.default_rng(seed); n = 48; th, ph = np.meshgrid(np.linspace(0, 2 * math.pi, 2 * n + 1), np.linspace(0, math.pi, n + 1))
+    rng = np.random.default_rng(seed); n = 14 if THIN else 48; th, ph = np.meshgrid(np.linspace(0, 2 * math.pi, 2 * n + 1), np.linspace(0, math.pi, n + 1))
     D = np.stack([np.sin(ph) * np.cos(th), np.cos(ph), np.sin(ph) * np.sin(th)], -1); r = np.full(th.shape, 9.)
     for k in range(22):
         q = nz(rng.normal(0, 1, 3)); h = rng.uniform(.74, 1.02); c = D @ q; r = np.where(c > .05, -np.log(np.exp(-r * 22) + np.exp(-h / np.maximum(c, .05) * 22)) / 22, r)
@@ -337,9 +345,9 @@ def stone(seed, size, flat):
     m.add(P.reshape(-1, 3), N.reshape(-1, 3), UV.reshape(-1, 2), C.reshape(-1, 4), np.stack([q, q + 1, s, q + 1, s + 1, s], -1)); return m
 
 
-def grow(out, far, close=False):
-    global FAR, RELIEF
-    FAR = far; RELIEF = None
+def grow(out, far, close=False, thin=False):
+    global FAR, RELIEF, THIN
+    FAR = far; RELIEF = None; THIN = thin
     if close:
         # 껍질 그림(floor.py)의 투명 칸이 높이다. 한 칸보다 작은 결은 법선 그림이 맡으므로 뭉갠다.
         RELIEF = {k: np.asarray(Image.open(os.path.join(out, k + "_Color.png")).getchannel("A").filter(ImageFilter.BoxBlur(3)), float) / 255 for k in ("bark_sugi", "bark_shii", "bark_matsu")}
@@ -362,8 +370,9 @@ def grow(out, far, close=False):
         for k in range(3): things["litter%d" % k] = (None, leaflitter(600 + k, 60, .85))
         things["twigs0"] = (twigs(700, 14, 1.1), None); things["twigs1"] = (twigs(701, 9, .9), None)
         for k in range(3): things["stone%d" % k] = (stone(800 + k, .42, [.62, .8, .5][k]), None)
+    if thin: things = {name: pair for name, pair in things.items() if not name.startswith(("fern", "twigs"))}
     for name, (wood, leaf) in things.items():
-        name += "_far" if far else ("_close" if close else ""); prims = [(j, x.done()) for j, x in enumerate((wood, leaf)) if x]
+        name += "_far" if far else "_close" if close else "_thin" if thin else ""; prims = [(j, x.done()) for j, x in enumerate((wood, leaf)) if x]
         write_glb(os.path.join(out, name + ".glb"), [(name, prims)], [], [dict(name="wood"), dict(name="leaf", doubleSided=True)])
         print(name, sum(len(p[1][4]) // 3 for p in prims))
 
@@ -371,7 +380,7 @@ def grow(out, far, close=False):
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "game/generated/forest")
     os.makedirs(out, exist_ok=True)
-    grow(out, False); grow(out, True); grow(out, False, True)
+    grow(out, False); grow(out, True); grow(out, False, True); grow(out, False, thin=True)
 
 
 if __name__ == "__main__":
