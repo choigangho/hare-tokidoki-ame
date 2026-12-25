@@ -345,7 +345,7 @@ func garden_side() -> void:
 # --- 울타리와 난간 -----------------------------------------------------------------
 
 ## 붉은 골함석 한 칸. from에서 to까지, 위아래 선은 땅의 기울기를 따른다.
-func tin_panel(from: Vector2,to: Vector2,low_a: float,low_b: float,tall_a: float,tall_b: float,index: int,out_side: float) -> void:
+func tin_panel(from: Vector2,to: Vector2,low_a: float,low_b: float,tall_a: float,tall_b: float,index: int,out_side: float,hue := "") -> void:
 	var way := Vector3(to.x-from.x,0,-(to.y-from.y))
 	var long := way.length()
 	way /= long
@@ -362,7 +362,7 @@ func tin_panel(from: Vector2,to: Vector2,low_a: float,low_b: float,tall_a: float
 	face.origin.y = minf(a,c)
 	var base := minf(a,c)
 	ribbed(face,PackedVector2Array([Vector2(0,a-base),Vector2(long,c-base),Vector2(long,c-base+tc),Vector2(0,a-base+ta)]),[0.],
-		ribbed_skin([TIN_ROSE,"6b5651","5e4a47","6a544c"][index%4],.076,.75,0.,1.,.5),func(_x: float,_r: int) -> float: return .16+.12*sin(index*1.7),"ShadeTin%d"%index)
+		ribbed_skin(hue if hue else [TIN_ROSE,"6b5651","5e4a47","6a544c"][index%4],.076,.75,0.,1.,.5),func(_x: float,_r: int) -> float: return .16+.12*sin(index*1.7),"ShadeTin%d"%index)
 	for q: Array in [[from,low_a,tall_a],[to,low_b,tall_b]]:
 		var foot := at_world(q[0],q[1])-out*.05
 		piece(foot+Vector3.UP*(float(q[2])*.5-.1),Vector3(.055,float(q[2])+.15,.055),"w#4c3b2f",Basis(x,Vector3.UP,out))
@@ -380,7 +380,7 @@ func tin_fences() -> void:
 		tin_panel(way_spot(next,1.50+.03*sin(i*1.3)),way_spot(u,1.50+.03*sin(i*1.9)),way_rise(next)+.02,way_rise(u)+.02,tall+.05,tall-.03,i,-1.)
 		u = next
 		i += 1
-	# 위쪽 갈림길 모퉁이의 울타리. 계단 옆에서는 단을 따라 낮아진다.
+	# 위쪽 갈림길 모퉁이의 울타리는 west/ShadeTop.gd가 세운다. 여기서는 그 아래 내리막만 두른다.
 	u = 38.4
 	while u>31.2:
 		var next := maxf(u-1.62,31.0)

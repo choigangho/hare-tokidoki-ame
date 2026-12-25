@@ -3,6 +3,7 @@ class_name HareHill extends "res://world/buildings/Structure.gd"
 const SchoolLanding := preload("res://world/districts/west/SchoolLanding.gd")
 const SchoolFork := preload("res://world/districts/west/SchoolFork.gd")
 const BayLane := preload("res://world/districts/hillside/BayLane.gd")
+const ShadeTop := preload("res://world/districts/west/ShadeTop.gd")
 const LemonBend := preload("res://world/districts/hillside/LemonBend.gd")
 const PianoFoot := preload("res://world/districts/hillside/PianoFoot.gd")
 const QuayRise := preload("res://world/districts/west/QuayRise.gd")
@@ -435,6 +436,12 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			if record.lane=="four_steps" and points in [record.rails[4],record.rails[5]]:
 				wall_boundary(edge_of(points.slice(0,-1)))
 				continue
+			if record.lane=="port_road" and absf(points[0][0]-30.61)<.1:
+				# 삼거리에서 굽이까지는 함석 울타리(west/ShadeTop.gd)가 난간을 대신한다. 맞은편은 앞으로 나온 석축 밑동을 막는다.
+				wall_boundary(edge_of([[29.5,98.75,28.42]]+points.slice(0,12)))
+				port_barrier(points.slice(11))
+				wall_boundary(edge_of(ShadeTop.FOOT))
+				continue
 			if record.lane=="port_road":
 				port_barrier(points)
 				continue
@@ -448,8 +455,8 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 				preload("res://world/districts/hillside/EavesWalk.gd").route(self,points,record.gates[0])
 				continue
 			if record.lane=="upper_bend" and points!=record.rails[-1]:
-				# 빈집 마당(EmptyHouse.gd)으로 들어가는 어귀는 튼다.
-				fence(points.slice(0,record.gates[1][0]+1),false,false,false,false,true)
+				# 빈집 마당(EmptyHouse.gd)으로 들어가는 어귀는 튼다. 그 아래는 석축과 블록 담(west/ShadeTop.gd)이다.
+				wall_boundary(edge_of(points.slice(0,record.gates[1][0]+1)))
 				fence(points.slice(record.gates[1][1]),false,false,false,false,true)
 				continue
 			if record.lane=="piano_lane" and points==record.rails[0]:

@@ -37,5 +37,9 @@
 "N302": {"at": [4.6, -68.3], "reach": 60, "eye": 1.72, "parts": [
 	["ShadeFork", "res://world/districts/west/ShadeFork.gd", "build_shade", "vh", ""],
 	["ShadeHomes", "res://world/districts/west/ShadeHomes.gd", "build_shade", "vh", ""],
-	["ShadeFoot", "res://world/districts/west/ShadeFoot.gd", "build_shade", "vh", ""]]}
+	["ShadeFoot", "res://world/districts/west/ShadeFoot.gd", "build_shade", "vh", ""]]},
+"N237": {"at": [31, -100], "reach": 60, "eye": 2.3, "parts": [
+	["ShadeFork", "res://world/districts/west/ShadeFork.gd", "build_shade", "vh", ""],
+	["EmptyHouse", "res://world/districts/west/EmptyHouse.gd", "build_house", "vh", ""],
+	["ShadeTop", "res://world/districts/west/ShadeTop.gd", "build_shade", "vh", ""]]}
 }
