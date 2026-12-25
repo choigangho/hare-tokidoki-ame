@@ -3301,7 +3301,7 @@ func check_port_fork() -> void:
 			for row: Array in record.walk:
 				loop.append(Vector3(row[0],0,-row[1]))
 	loop.append_array(PackedVector3Array([Vector3(.62,0,-61.66),Vector3(-.06,0,-62.25),
-		Vector3(2.65,0,-65.67),Vector3(4.03,0,-67.71),Vector3(16.69,0,-83.79)]))
+		Vector3(2.65,0,-65.67),Vector3(4.38,0,-67.43),Vector3(16.69,0,-83.79)]))
 	west.reverse()
 	loop.append_array(west)
 	walker.reset()

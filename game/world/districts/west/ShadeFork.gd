@@ -18,6 +18,7 @@ const HUT_END := 24.7
 const HUT_FLOOR := 21.28
 const HUT_EAVE := 23.72
 const YARD := 19.60
+var foliage: SurfaceTool
 
 func build_shade(village: Node3D,height: Callable) -> void:
 	if DisplayServer.get_name()=="headless":
@@ -50,6 +51,7 @@ func build_shade(village: Node3D,height: Callable) -> void:
 	side_rails()
 	vine_hut()
 	shade_trees()
+	close_canopy()
 	junipers()
 	shade_green()
 	shade_litter()
@@ -152,10 +154,13 @@ func shade_soil() -> void:
 # --- 돌담과 시멘트 ----------------------------------------------------------------
 
 ## 손으로 빚은 시멘트 띠. 담 덮개, 난간벽, 계단 옆막이에 함께 쓴다. 줄의 가운데를 따라 앞·위·뒤를 두른다.
-func cast_strip(line: Array,tops: Array,lows: Array,thick: float,title: String,light := .36,moss := .55) -> void:
+func cast_strip(line: Array,tops: Array,lows: Array,thick: float,title: String,light := .36,moss := .55,crisp := false) -> void:
+	# crisp는 거푸집으로 곧게 친 얇은 벽이다. 모서리가 서고 면이 울지 않는다.
+	var shake := .22 if crisp else 1.
+	var bevel := .008 if crisp else .022
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	tool.set_smooth_group(0)
+	tool.set_smooth_group(-1 if crisp else 0)
 	var rows := []
 	for i in line.size()-1:
 		var a: Vector2 = line[i]
@@ -173,10 +178,10 @@ func cast_strip(line: Array,tops: Array,lows: Array,thick: float,title: String,l
 	var skin := func(row: Array) -> Array:
 		var ring := []
 		var tall: float = row[2]-row[3]
-		for q: Vector2 in [Vector2(half,0.),Vector2(half,.5),Vector2(half,1.-minf(.03/tall,.2)),Vector2(half-.022,1.),Vector2(0,1.),Vector2(-half+.022,1.),Vector2(-half,1.-minf(.03/tall,.2)),Vector2(-half,.5),Vector2(-half,0.)]:
+		for q: Vector2 in [Vector2(half,0.),Vector2(half,.5),Vector2(half,1.-minf(bevel*1.4/tall,.2)),Vector2(half-bevel,1.),Vector2(0,1.),Vector2(-half+bevel,1.),Vector2(-half,1.-minf(bevel*1.4/tall,.2)),Vector2(-half,.5),Vector2(-half,0.)]:
 			var v := at_world(row[0]+(row[1] as Vector2)*q.x,lerpf(row[3],row[2],q.y))
-			var push := .012*wide_noise(v,2.2)+.006*wide_noise(v,8.)
-			ring.append(v+Vector3((row[1] as Vector2).x,0,-(row[1] as Vector2).y)*push*signf(q.x)+Vector3.UP*(.012*wide_noise(v,1.5) if q.y>.9 else 0.))
+			var push := (.012*wide_noise(v,2.2)+.006*wide_noise(v,8.))*shake
+			ring.append(v+Vector3((row[1] as Vector2).x,0,-(row[1] as Vector2).y)*push*signf(q.x)+Vector3.UP*(.012*shake*wide_noise(v,1.5) if q.y>.9 else 0.))
 		return ring
 	var put := func(v: Vector3,top: float) -> void:
 		var tone := light*(1.+.30*wide_noise(v,1.1)+.14*wide_noise(v,6.))
@@ -286,11 +291,13 @@ func garden_side() -> void:
 	var line := []
 	var tops := []
 	var lows := []
-	for u: float in [1.2,2.5,4.,5.5,6.9]:
-		line.append(way_spot(u,-.42 if u>3. else -.42-.45*(3.-u)))
+	for u: float in [1.,2.5,4.,5.5,6.9]:
+		line.append(way_spot(u,-.42))
 		tops.append(way_rise(u)+lerpf(.62,.78,u/7.))
 		lows.append(way_rise(u)-2.6)
-	cast_strip(line,tops,lows,.16,"ShadeParapet",.40,.35)
+	cast_strip(line,tops,lows,.115,"ShadeParapet",.40,.30,true)
+	# 벽이 끝나는 곳에서 옛 넓은 길의 끝을 막은 낮은 턱
+	cast_strip([way_spot(1.02,-1.9),way_spot(1.02,-1.2),way_spot(1.02,-.36)],[way_rise(1.)+.13,way_rise(1.)+.13,way_rise(1.)+.13],[14.5,14.5,14.5],.14,"ShadeParapetFoot",.38,.45,true)
 	# 옛집 터의 석축. 길 옆은 길을 따라 묻히고, 아래쪽은 텃밭을 내려다본다.
 	stone_run([way_spot(6.75,-10.6),way_spot(6.75,-4.6),way_spot(6.75,-.40),way_spot(8.4,-.40),way_spot(10.2,-.40),way_spot(12.2,-.40)],
 		[16.,16.,17.2,way_rise(8.4)-.4,way_rise(10.2)-.4,way_rise(12.2)-.4],
@@ -622,7 +629,7 @@ func shade_trees() -> void:
 	var side := way_spot(15.,0.)-way_spot(15.,1.)
 	var lean := func(u: float,y: float,v: float) -> Vector3: return Vector3(up.x*u+side.x*v,y,-(up.y*u+side.y*v))
 	var limbs := [
-		[.150,[lean.call(.0,1.0,.05),lean.call(.05,2.3,.1),lean.call(-.2,3.3,.5),lean.call(-.7,4.2,1.3),lean.call(-1.5,4.8,2.4),lean.call(-2.3,5.1,3.4)]],
+		[.150,[lean.call(.0,1.0,.05),lean.call(.05,2.3,.1),lean.call(-.2,3.4,.5),lean.call(-.7,4.5,1.3),lean.call(-1.5,5.4,2.4),lean.call(-2.4,6.0,3.6)]],
 		[.115,[lean.call(.10,1.1,-.1),lean.call(.25,2.6,-.2),lean.call(.6,4.0,.0),lean.call(1.3,5.2,.5),lean.call(2.3,5.9,1.1)]],
 		[.085,[lean.call(-.05,1.4,.0),lean.call(-.5,2.9,-.3),lean.call(-1.3,4.2,-.5),lean.call(-2.3,5.2,-.4)]],
 		[.070,[lean.call(.0,2.0,.1),lean.call(.4,3.1,.9),lean.call(.9,4.1,1.9),lean.call(1.4,4.6,3.0)]]]
@@ -630,8 +637,8 @@ func shade_trees() -> void:
 		var line := [foot]
 		for q: Vector3 in limb[1]:
 			line.append(foot+q)
-		bark_limb(line,limb[0],float(limb[0])*.24)
-		crown_leaves(line,limb[0],17,GLOSS_LEAF,125,1.5)
+		bark_limb(line,limb[0],float(limb[0])*.24,.12,.30)
+		canopy(line,limb[0],11,1.6,.44,2)
 	# 숲 계단을 덮은 어두운 상록수. 석축 위와 계단 오른쪽에 선다.
 	for q: Array in [[wood_spot(3.2,-2.0),4.4,.16],[wood_spot(6.0,-2.1),5.6,.15],[wood_spot(2.8,2.6),5.4,.15],[wood_spot(5.6,2.9),5.8,.17],[wood_spot(8.9,.3),5.0,.15],[way_spot(24.3,2.8),4.6,.13],[way_spot(27.6,2.7),4.4,.13]]:
 		var at_foot := at_world(q[0],soil_y(q[0])-.2)
@@ -639,22 +646,76 @@ func shade_trees() -> void:
 		var line := [at_foot]
 		for k in 5:
 			line.append(at_foot+Vector3(.22*sin(k*1.9+tall*7.),tall*(k+1)/5.,.22*cos(k*2.3+tall*5.)))
-		bark_limb(line,q[2],float(q[2])*.35)
-		crown_leaves(line,q[2],20,SHADE_LEAF,230,1.9)
+		bark_limb(line,q[2],float(q[2])*.35,.2,.24)
+		canopy(line,q[2],22,2.0,.30)
 
-func crown_leaves(line: Array,thick: float,count: int,tints: Array,leaves: int,reach: float) -> void:
+## 가지 하나에서 갈라져 나온 잔가지와 잎. 굵은 가지는 드러내고, 잎은 잔가지 끝 쪽에만 얹어 사이로 하늘이 비치게 한다.
+func canopy(line: Array,thick: float,count: int,reach: float,start: float,sprays := 3) -> void:
 	for k in count:
-		var t := .30+.70*k/(count-1.)
+		var t := start+(1.-start)*(k+.5)/count
 		var from := along_line(line,t)
-		var a := k*2.4+thick*70.
-		var long := lerpf(reach,reach*.55,t)
-		var tip := from+Vector3(cos(a)*long,dice.randf_range(-.05,.55),sin(a)*long)
-		# 길을 걷는 눈높이에는 가지를 내지 않는다.
+		var a := k*2.39996+thick*70.
+		var long := lerpf(reach,reach*.5,t)*dice.randf_range(.75,1.2)
+		var out := Vector3(cos(a),0,sin(a))
+		var tip := from+out*long+Vector3.UP*long*dice.randf_range(.10,.55)
 		var under := Vector2(tip.x,-tip.z)
 		var near := along_path(fork.low,under)
-		if absf(near.z)<2.4 and tip.y<near.x+2.5:
+		# 길을 걷는 눈높이에는 가지를 내지 않는다.
+		if absf(near.z)<2.4 and tip.y<near.x+2.7:
 			continue
-		leafy_limb([from,from.lerp(tip,.4)+Vector3(.05*sin(a*3.),.12,.05*cos(a*2.)),from.lerp(tip,.75)+Vector3(-.06*cos(a),.05,.05),tip+Vector3.DOWN*.10],.007,"3b332b",leaves,.85,tints,.55,1.05)
+		var side := out.cross(Vector3.UP)*dice.randf_range(-.22,.22)*long
+		var bough := [from,from.lerp(tip,.35)+side*.5+Vector3.UP*long*.06,from.lerp(tip,.7)+side,tip]
+		var r := lerpf(thick*.20,.010,t)
+		gear.pipe(bough.slice(0,3),r,"54493b",false,7)
+		gear.pipe(bough.slice(2),r*.6,"4d4437",false,6)
+		var twigs := 6
+		for m in twigs:
+			var at_twig := along_line(bough,lerpf(.38,1.,float(m)/(twigs-1)))
+			var turn := (1. if m%2 else -1.)*dice.randf_range(.5,1.05)*(0. if m==twigs-1 else 1.)
+			var way := (out.rotated(Vector3.UP,turn)+Vector3.UP*dice.randf_range(-.10,.35)).normalized()
+			var size := dice.randf_range(.42,.68)
+			gear.pipe([at_twig,at_twig+way*size*.6],.0045,"4d4437",false,5)
+			for leaf in sprays:
+				spray(at_twig+way*size*(.10+.38*leaf),way.rotated(Vector3.UP,[-.55,.55,0.][leaf]),size*[.85,.85,1.][leaf],lerpf(.55,1.,float(m)/twigs))
+
+## 잔가지 한 장. 가운데 줄기에서 양쪽으로 살짝 꺾이고 끝이 처진다.
+func spray(root: Vector3,way: Vector3,long: float,open: float) -> void:
+	if not foliage:
+		foliage = SurfaceTool.new()
+		foliage.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var side := way.cross(Vector3.UP)
+	side = (side.normalized() if side.length()>.05 else Vector3.RIGHT).rotated(way,dice.randf_range(-.6,.6))
+	var top := side.cross(way)
+	var cell := Vector2(dice.randi()%2,dice.randi()%2)*.5
+	var hue := dice.randf()
+	var put := func(q: Vector2) -> void:
+		foliage.set_color(Color(lerpf(.6,1.,open),q.y*.8,hue))
+		foliage.set_normal((top+way*.25+side*q.x*.3+Vector3.UP*.3).normalized())
+		foliage.set_uv(cell+Vector2(.25+q.x*.245,.495-q.y*.49))
+		foliage.add_vertex(root+way*long*q.y+side*long*.5*q.x-top*long*(.10*absf(q.x)+.16*q.y*q.y))
+	for sx: float in [-1.,1.]:
+		for y: float in [0.,.5]:
+			for q: Vector2 in [Vector2(0,y),Vector2(sx,y),Vector2(sx,y+.5),Vector2(0,y),Vector2(sx,y+.5),Vector2(0,y+.5)]:
+				put.call(q)
+
+func close_canopy() -> void:
+	var node := MeshInstance3D.new()
+	node.name = "ShadeCanopy"
+	node.mesh = foliage.commit()
+	var skin := grove_leaf("shii0")
+	# 볕에 누렇게 뜨지 않고 풀빛으로 비치게 한다.
+	skin.set_shader_parameter("tint",Color(.98,1.22,1.02))
+	node.material_override = skin
+	node.visibility_range_end = 160.
+	add_child(node)
+	foliage = null
+
+## 신사 숲의 잎 재질을 함께 쓴다. 잎마다 기울기와 햇빛 비침이 들어 있다.
+func grove_leaf(kind: String) -> ShaderMaterial:
+	var grove := HareGrove.new()
+	var skin := grove.skins(kind)[1]
+	grove.free()
+	return skin
 
 ## 아래쪽 옹벽 위의 향나무. 불꽃처럼 비틀려 치솟은 가지 뭉치가 담 위까지 빽빽하고, 길 위로도 뻗는다.
 func junipers() -> void:
@@ -667,7 +728,7 @@ func junipers() -> void:
 		var tall := 5.2+1.5*back+.8*sin(i*1.7)
 		var lane := (way_spot(u,0.)-way_spot(u,1.)).normalized()
 		var toward := Vector3(lane.x,0,-lane.y)
-		bark_limb([foot,foot+Vector3(.08,tall*.4,.05),foot+toward*.25+Vector3(-.05,tall*.85,.0)],.10,.02)
+		bark_limb([foot,foot+Vector3(.08,tall*.4,.05),foot+toward*.25+Vector3(-.05,tall*.85,.0)],.10,.02,.15,.22)
 		for k in 170:
 			var t := (k+.5)/170.
 			var y := lerpf(.10,1.,t)*tall
@@ -712,13 +773,13 @@ func plume_mesh(kind: int) -> Mesh:
 		var cell := Vector2(k%2,(k/2)%2)*.5
 		var soft := (out*.8+Vector3.UP*.5).normalized()
 		for q: Vector2 in [Vector2(-1,0),Vector2(1,0),Vector2(1,1),Vector2(-1,0),Vector2(1,1),Vector2(-1,1)]:
+			tool.set_color(Color(lerpf(.45,1.,t),q.y*.5,luck.randf()))
 			tool.set_normal((soft+side*q.x*.35).normalized())
 			tool.set_uv(cell+Vector2(.25+q.x*.18,.485-q.y*.47))
 			tool.add_vertex(root+side*wide*q.x+way*long*q.y)
-	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://shaders/Sprig.gdshader")
-	mat.set_shader_parameter("foliage",HarePictures.file(ProjectSettings.globalize_path("res://generated/forest/twig_sugi_Color.png"),false))
-	mat.set_shader_parameter("tint",[Vector3(1.25,1.35,1.0),Vector3(1.6,1.62,1.05),Vector3(.95,1.08,.85),Vector3(2.1,2.0,1.15)][kind])
+	var mat := grove_leaf("sugi0")
+	mat.set_shader_parameter("tint",[Color(.98,1.16,.86),Color(1.25,1.38,.88),Color(.76,.95,.76),Color(1.65,1.68,.92)][kind])
+	mat.set_shader_parameter("glow",.75)
 	tool.set_material(mat)
 	return tool.commit()
 
@@ -832,30 +893,101 @@ func field() -> void:
 			leaf_mass(at_world(p+Vector2.from_angle(k*2.1)*size*.45,soil_y(p)+size*(.75+.25*k)),Vector3(size,size*.8,size)*.75,210,["4f8a35","6da647","3f7a2e","82b557"],.14,.28)
 
 func shade_litter() -> void:
-	# 가랑잎은 길 가장자리와 계단 안쪽, 돌집 앞에 몰린다.
-	for i in 9500:
-		var u := dice.randf_range(6.,37.)
-		var near := dice.randf()
-		var v := (-.24+.75*near*near) if i%3 else (1.24-.75*near*near)
-		if i%5==0:
-			u = dice.randf_range(16.8,20.4)
-			v = dice.randf_range(1.2,3.0)
-		var p := way_spot(u,v)
-		if i%2:
-			p = wood_spot(dice.randf_range(0.,6.6),dice.randf_range(-.84,.84))
-		if not on_floor(p):
-			continue
-		var y := float(level_of.call(Vector2(p.x,-p.y)))
-		if not is_finite(y):
-			continue
-		sprig(at_world(p,y+.030),Vector3(dice.randf_range(-.2,.2),1.,dice.randf_range(-.2,.2)),dice.randf()*TAU,dice.randf_range(.20,.40),DEAD_LEAF[i%6])
+	dead_leaves()
 	# 향나무 밑에는 주황색 마른 잎이 길 오른쪽 가장자리와 금을 따라 두껍게 쌓인다.
-	for i in 24000:
+	for i in 46000:
 		var u := dice.randf_range(1.,11.5)
 		var near := dice.randf()
 		var v := 1.27-1.35*near*near*near if i%5 else dice.randf_range(-.24,1.25)
 		var p := way_spot(u,v)
-		if wide_noise(at_world(p,0.),1.3)<-.12+.30*(1.27-v) or not on_floor(p):
+		if wide_noise(at_world(p,0.),1.3)<-.34+.40*(1.27-v) or not on_floor(p):
 			continue
 		var y := along_path(fork.low,p).x+roll(at_world(p,0.))
-		sprig(at_world(p,y+.012+.008*(i%3)),Vector3(dice.randf_range(-.25,.25),1.,dice.randf_range(-.25,.25)),dice.randf()*TAU,dice.randf_range(.05,.13),["b8784a","9c5f38","c58a56","84523a"][i%4])
+		sprig(at_world(p,y+.012+.008*(i%3)),Vector3(dice.randf_range(-.25,.25),1.,dice.randf_range(-.25,.25)),dice.randf()*TAU,dice.randf_range(.06,.15),["c07a42","a8653a","cf8d50","8e573a"][i%4])
+
+## 석축 밑과 돌계단에 수북이 쌓인 마른 잎(N278 H045·H090). 잎마다 말린 모양이 다르고, 벽 쪽으로 갈수록 겹겹이 높아진다.
+func dead_leaves() -> void:
+	var luck := RandomNumberGenerator.new()
+	luck.seed = 278
+	var forms: Array[Mesh] = []
+	for k in 4:
+		forms.append(curled_leaf([.35,.75,1.2,-.6][k],[.5,.9,.3,.7][k]))
+	var lots := {}
+	var lay := func(p: Vector2,heap: float) -> void:
+		if not on_floor(p):
+			return
+		var y := float(level_of.call(Vector2(p.x,-p.y)))
+		if not is_finite(y):
+			return
+		var tilt := Basis(Vector3(luck.randfn(),0.,luck.randfn()).normalized(),luck.randf_range(0.,.35+3.*heap))
+		var size := luck.randf_range(.055,.115)
+		var turn := tilt*Basis(Vector3.UP,luck.randf()*TAU)
+		var at := at_world(p,y+.012+heap*luck.randf())
+		var key := Vector3i(luck.randi()%4,floori(at.x/5.),floori(at.z/5.))
+		var tint: Color = Color(["a5825c","8a6544","bb9870","6d4d36","977250","7b5a40","a08a52"][luck.randi()%7]).darkened(luck.randf()*.22)
+		lots.get_or_add(key,[]).append([Transform3D(turn*size,at),tint])
+	# 갈림길 석축 밑에서 길 안쪽으로 흘러내린 더미
+	for i in 12500:
+		var near := pow(luck.randf(),1.9)
+		var u := 18.6+8.9*pow(luck.randf(),1.35)
+		lay.call(way_spot(u,1.27-1.15*near),.11*(1.-near)*(1.-near))
+	# 돌계단. 디딤마다 안쪽 구석과 양옆에 더 쌓인다.
+	for i in 11000:
+		var side := luck.randf_range(-1.,1.)
+		side = signf(side)*pow(absf(side),.75)*.84
+		var step := luck.randi_range(-1,17)
+		lay.call(wood_spot((step+1.-pow(luck.randf(),1.35))*.35,side),.045)
+	# 계단 발치와 돌집 앞마당
+	for i in 3000:
+		lay.call(way_spot(luck.randf_range(16.8,20.9),luck.randf_range(.75,3.1)),.05)
+	# 나머지 길은 양쪽 가장자리로 쓸려 가고 가운데에는 드문드문 남는다.
+	for i in 5200:
+		var near := pow(luck.randf(),2.2)
+		var u := luck.randf_range(9.5,37.)
+		lay.call(way_spot(u,-.26+.85*near if i%2 else 1.25-.85*near),.03*(1.-near))
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.roughness = .82
+	mat.metallic_specular = .28
+	mat.backlight_enabled = true
+	mat.backlight = Color(.10,.06,.03)
+	for key: Vector3i in lots:
+		var group := MultiMesh.new()
+		group.transform_format = MultiMesh.TRANSFORM_3D
+		group.use_colors = true
+		group.mesh = forms[key.x]
+		group.instance_count = lots[key].size()
+		for i in lots[key].size():
+			group.set_instance_transform(i,lots[key][i][0])
+			group.set_instance_color(i,lots[key][i][1])
+		var node := MultiMeshInstance3D.new()
+		node.name = "ShadeDeadLeaves"
+		node.multimesh = group
+		node.material_override = mat
+		node.visibility_range_end = 45.
+		add_child(node,true)
+
+## 길이 1 의 마른 잎. 가운데 맥에서 접히고 길이로 말린다.
+func curled_leaf(curl: float,fold: float) -> Mesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const HALF := [.0,.17,.24,.19,.0]
+	var rows := []
+	for i in 5:
+		var t := i/4.
+		var spine := Vector3(0,curl*.42*(t-.5)*(t-.5)*2.,t-.5)
+		var wide: float = HALF[i]
+		rows.append([spine+Vector3(-wide,wide*fold,0),spine,spine+Vector3(wide,wide*fold*1.25,0)])
+	for i in 4:
+		for k in 2:
+			var quad := [rows[i][k],rows[i][k+1],rows[i+1][k+1],rows[i][k],rows[i+1][k+1],rows[i+1][k]]
+			for n: int in 6:
+				# 맥 둘레는 조금 옅고 가장자리는 짙게 마른다.
+				var rim := absf((quad[n] as Vector3).x)/.24
+				tool.set_color(Color.WHITE.lerp(Color(.62,.55,.50),rim*.8))
+				tool.set_smooth_group(k)
+				tool.add_vertex(quad[n])
+	tool.generate_normals()
+	return tool.commit()

@@ -691,7 +691,8 @@ func slab_rock(center: Vector3,size: Vector3,turn: Basis,seed_index: int) -> voi
 	mould_plain(tool,"VineRock",grit_skin(.9,.6,.5,1.1,"granite",.7))
 
 # 껍질이 튼 나무줄기. 끝으로 갈수록 가늘고, 벚나무처럼 가로로 짧은 주름이 돈다.
-func bark_limb(points: Array,from: float,to: float) -> void:
+## rings는 껍질을 가로지르는 마디의 세기, light는 껍질 밝기. 매끈한 나무는 마디를 줄인다.
+func bark_limb(points: Array,from: float,to: float,rings := 1.,light := .235) -> void:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var long := 0.
@@ -713,9 +714,9 @@ func bark_limb(points: Array,from: float,to: float) -> void:
 			var a := TAU*(k%ROUND)/ROUND
 			var out := x*cos(a)+y*sin(a)
 			var r := lerpf(from,to,t)
-			r *= 1.+.10*wide_noise(p+out*r,5.)+.05*wide_noise(p+out*r,16.)+.025*ring
+			r *= 1.+.10*wide_noise(p+out*r,5.)+.05*wide_noise(p+out*r,16.)+.025*ring*rings
 			var q := p+out*r
-			var tone := .235*(1.+.45*wide_noise(q,7.))*(.82+.25*ring)
+			var tone := light*(1.+.45*wide_noise(q,7.))*lerpf(.945,.82+.25*ring,rings)
 			tool.set_color(Color(tone*1.06,tone*.98,tone*.86).lerp(Color(.24,.28,.17),.55*smoothstep(.12,.5,wide_noise(q+Vector3.ONE*3.,2.6))))
 			tool.set_uv(Vector2(a,t*long))
 			tool.add_vertex(q)
