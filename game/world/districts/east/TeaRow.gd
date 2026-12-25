@@ -2,11 +2,11 @@ extends "res://world/districts/east/StreetMid.gd"
 ## 상점가 동쪽(N269)의 앞면. 북쪽 긴 간판 찻집, 남쪽 널 간판 잡화점과 찻집 어귀, 초록 덧창 문구점.
 ## 칸과 높이는 N269 H000·H135·H180·H315 사진을 벽면에 투영해 쟀다. 상호는 모두 지어냈다.
 const PLANK := "c3bcab"
-const ORANGE := "8d5427"
+const ORANGE := "83512a"
 const OLIVEWOOD := "75592f"
 const BOARD := "d9d8d2"
 const LEAFGREEN := "245a3b"
-const COCOA := "583527"
+const COCOA := "4e3b30"
 const SHOPGREEN := "4d8d74"
 const PEBBLE := "989182"
 
@@ -49,26 +49,28 @@ func bay_lattice(x0: float,x1: float,y0: float,y1: float,z: float) -> void:
 	const PROUD := .24
 	var m := (x0+x1)*.5
 	var w := x1-x0
-	patch("plain",Vector3(x0,y0,z+.012),Vector3(w,0,0),Vector3(0,y1-y0,0),Color("85908f"),.5)
+	patch("plain",Vector3(x0,y0,z+.012),Vector3(w,0,0),Vector3(0,y1-y0,0),Color("c3c8c4"),.5)
 	# 안쪽 미닫이 틀
 	for i in 5:
-		solid("wood",lerpf(x0+.03,x1-.03,i/4.),(y0+y1)*.5,z+.035,.045,y1-y0,.035,"4a372a",.004)
-	solid("wood",m,y0+(y1-y0)*.52,z+.035,w,.035,.030,"4a372a",.003)
+		solid("wood",lerpf(x0+.03,x1-.03,i/4.),(y0+y1)*.5,z+.035,.045,y1-y0,.035,"5b4a39",.004)
+	solid("wood",m,y0+(y1-y0)*.52,z+.035,w,.035,.030,"5b4a39",.003)
 	pane(m,(y0+y1)*.5,z+.024,w-.06,y1-y0-.06)
-	# 아래쪽 비늘살 널
+	# 아래쪽 비늘살 널. 틈으로 안의 불빛이 조금 샌다.
+	for part: Array in [[.10,.17],[.62,.22]]:
+		patch("amber",Vector3(x0+w*part[0],y0+.30,z+.060),Vector3(w*part[1],0,0),Vector3(0,.075,0),Color("d9a765"),.3)
 	for i in 6:
-		solid("wood",m,y0+.05+i*.062,z+.10,w-.04,.050,.012,["6d4327","75492b","673f26"][i%3],.002,Basis(Vector3.RIGHT,.45))
+		solid("wood",m,y0+.05+i*.062,z+.10,w-.04,.050,.012,["6b5a47","756350","62523f"][i%3],.002,Basis(Vector3.RIGHT,.45))
 	# 가로대와 세로살
-	for y: float in [y0+.03,y0+.42,y0+(y1-y0)*.55,y1-.30]:
-		solid("wood",m,y,z+PROUD-.035,w,.042,.034,"5b3d29",.004)
+	for y: float in [y0+.03,y0+.42,y1-.30,y1-.20]:
+		solid("wood",m,y,z+PROUD-.035,w,.042,.034,"6a5846",.004)
 	var count := roundi(w/.118)
 	for i in count+1:
 		var x := lerpf(x0+.018,x1-.018,float(i)/count)
 		var bent := .010*sin(i*1.9)
-		solid("wood",x,(y0+y1)*.5,z+PROUD+bent*.4,.034,y1-y0,.030,["654530","5e402c","6c4a33"][i%3],.005,Basis(Vector3.BACK,bent*.35))
+		solid("wood",x,(y0+y1)*.5,z+PROUD+bent*.4,.034,y1-y0,.030,["7b6953","716049","857259"][i%3],.005,Basis(Vector3.BACK,bent*.35))
 	for s: float in [x0,x1]:
-		solid("wood",s,(y0+y1)*.5,z+PROUD*.5,.045,y1-y0+.02,PROUD+.03,"553927",.006)
-	solid("wood",m,y0-.025,z+PROUD*.5+.01,w+.10,.050,PROUD+.06,"553927",.006)
+		solid("wood",s,(y0+y1)*.5,z+PROUD*.5,.045,y1-y0+.02,PROUD+.03,"66543f",.006)
+	solid("wood",m,y0-.025,z+PROUD*.5+.01,w+.10,.050,PROUD+.06,"66543f",.006)
 	solid("wood",m,y1+.05,z+PROUD*.5+.05,w+.24,.10,PROUD+.20,"33241b",.010)
 	solid("wood",m,y1+.12,z+PROUD*.5+.03,w+.18,.045,PROUD+.14,"2b1e17",.008)
 
@@ -134,7 +136,7 @@ func tea_house(w: float) -> void:
 	for i in 4:
 		var x: float = bays[i][0]
 		var wide: float = bays[i][1]-x
-		roller(x+.02,wide-.04,.17,2.50,OUT+.01,["b9ae96","b3a78e","bab097","ada289"][i],"8a7c66",.014)
+		roller(x+.02,wide-.04,.17,2.50,OUT+.01,["bbad8a","b5a682","bcae8b","afa07e"][i],"8a7c66",.014)
 		solid("steel",x+wide*.5,2.56,OUT+.06,wide,.10,.12,"8b7f6b",.006)
 	for x: float in [4.89,6.55]:
 		solid("steel",x,1.32,OUT+.045,.075,2.36,.06,"9a8c74",.006)
@@ -244,7 +246,7 @@ func drug_shell(w: float) -> void:
 # 모양이 제각각인 돌조각을 촘촘히 박은 낮은 턱
 func rubble(x0: float,x1: float,z: float,high: float) -> void:
 	solid("old",(x0+x1)*.5,high*.5-.01,z-.09,x1-x0,high,.20,"7e7565",.008)
-	var tints := ["c9bfa6","a98d62","d5cfc0","8f7a58","b7a98c","6f6252"]
+	var tints := ["b5aa92","9d8a6c","bdb39f","8d7d64","a99c82","7d725f"]
 	var x := x0
 	while x<x1-.04:
 		var wide := minf(dice.randf_range(.07,.17),x1-x)
@@ -334,7 +336,7 @@ func moon_shop() -> void:
 
 func coffee_mouth() -> void:
 	const A := 2.98
-	const Z := 5.32
+	const Z := 4.98
 	const OUT := .30
 	const TOP := 6.6
 	begin(2512)
@@ -345,16 +347,16 @@ func coffee_mouth() -> void:
 	patch("plain",Vector3(A,.012,OUT+.02),Vector3(Z-A,0,0),Vector3(0,0,-OUT+.03),Color("6b5137"),.3)
 	solid("old",A+.04,1.08,OUT*.5+.05,.09,2.22,OUT-.02,"5b5246",.008)
 	# 계량기가 붙는 흰 벽기둥(계량기는 EastGoods.gd)
-	solid("plain",4.775,1.13,.24,.95,2.32,.40,"c4c1b6",.014)
-	solid("plain",4.775,.09,.245,.97,.20,.41,"8f8a7e",.010)
-	pipe([Vector3(4.22,2.1,.12),Vector3(4.24,1.5,.13),Vector3(4.24,.05,.12)],.020,"77705f")
+	solid("plain",4.31,1.13,.24,.70,2.32,.40,"c4c1b6",.014)
+	solid("plain",4.31,.09,.245,.72,.20,.41,"8f8a7e",.010)
+	pipe([Vector3(4.80,2.1,.12),Vector3(4.78,1.5,.13),Vector3(4.78,.05,.12)],.020,"77705f")
 	done("MouthDoor_")
 	# 큰 천막 간판 뒤의 검은 벽. 간판과 전구는 EastGoods.gd가 단다.
 	patch("plain",Vector3(A-.02,2.12,.125),Vector3(Z-A+.02,0,0),Vector3(0,TOP-2.12,0),Color("2b2825"),.5)
 	solid("wood",(A+Z)*.5,2.14,.20,Z-A,.07,.26,"2c2622",.008)
 	done("MouthBack_")
-	soil([["drip",4.6,2.1,.44,.5,.9,.4],["drip",5.05,2.1,.44,.4,.8,.4]])
-	hem([["foot",4.31,5.24,.0,.452,.35,.8],["foot",A+.1,A+1.15,.0,.10,.3,.6]])
+	soil([["drip",4.16,2.1,.44,.4,.9,.4],["drip",4.50,2.1,.44,.3,.8,.4]])
+	hem([["foot",3.98,4.64,.0,.452,.35,.8],["foot",A+.1,A+1.15,.0,.10,.3,.6]])
 
 # --- 남쪽: 초록 덧창 문구점 ----------------------------------------------------
 

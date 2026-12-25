@@ -5,7 +5,7 @@ const TIMBER := "503223"
 const SIDING := "cbc5b4"
 const FASCIA := "c09a68"
 const DOOR := "b78c5a"
-const TEAL := "2f5866"
+const TEAL := "46656f"
 const OLIVE := "87836f"
 const MAUVE := "7f7274"
 const LATTICE := "a5382a"
@@ -349,58 +349,136 @@ func scallop(x0: float,x1: float,y: float,z: float) -> void:
 		quad("wood",[Vector3(xa,ya,z),Vector3(xe,ye,z),Vector3(xe,ye,z+.03),Vector3(xa,ya,z+.03)],[n,n,n,n],
 			[Vector2(xa,0),Vector2(xe,0),Vector2(xe,.03),Vector2(xa,.03)],paint.darkened(.3),.3)
 
-# --- 푸른 셔터 석 짝과 나무 간판, 미닫이 창의 과일 가게 ----------------------
+# --- 푸른 셔터와 좁은 널 간판, 위층 유리창 줄의 과일 가게 ---------------------
 
+# 높이는 N269 남쪽 사진에서 바닥선을 기준으로 쟀다. 왼쪽 끝의 좁은 셔터 한 장은 세로 간판에 가려 있다(N269 H225).
 func fruit() -> void:
-	const L := 5.35
+	const L := 4.99
 	const R := 8.32
 	const F := .16
+	const POST := .26
+	const GREY := "857c69"
 	var m := (L+R)*.5
 	var w := R-L
+	var right := R-POST
 	begin(2773)
 	ledge(L,R,7.05,1.8,.8)
-	ledge(L+.2,R-.2,3.78,.5,.8)
+	ledge(L,right,4.79,.35,.8)
 	shade(L,R,7.05,1.0,.45)
-	shade(L,R,2.52,.35,.45)
-	var hole := [L+.22,R-.42,3.86,5.02]
-	plaster("mortar",[L,R,2.50,5.24],F-.02,"8f8a7a",[hole],.07)
-	patch("plain",Vector3(hole[0],hole[2],.056),Vector3(hole[1]-hole[0],0,0),Vector3(0,hole[3]-hole[2],0),Color("22211e"),.5)
-	curtain(hole[0]+.04,hole[0]+.92,hole[2]+.03,hole[3]-.02,.074,"b7ad95",.10,.008)
-	curtain(hole[1]-.70,hole[1]-.04,hole[2]+.03,hole[3]-.02,.074,"b7ad95",.09,.008,2.)
-	frame((hole[0]+hole[1])*.5,(hole[2]+hole[3])*.5,F-.045,hole[1]-hole[0]-.07,hole[3]-hole[2]-.07,[.25,.5,.75],"8f918c")
-	# 창 아래 낮은 쇠 난간
-	for y: float in [3.90,4.20]:
-		pipe([Vector3(hole[0]-.04,y,F+.17),Vector3(hole[1]+.04,y,F+.17)],.012,"5f5a4c","steel",8)
-	for i in 17:
-		var x: float = lerpf(hole[0],hole[1],i/16.)
-		pipe([Vector3(x,3.80,F+.17),Vector3(x,4.20,F+.17)],.0065,"5f5a4c","steel",6)
-	# 위쪽 갈색 세로 널
-	var seen := 0
-	var x := L
-	while x<R-.02:
-		var stop := minf(R,x+dice.randf_range(.13,.17))
-		solid("wood",(x+stop)*.5,6.17,F-.010,stop-x-.006,1.80,.030,["7d5b3b","86643f","735135"][seen%3],.003)
+	shade(L,right,4.79,.40,.6)
+	shade(L,right,2.12,.35,.45)
+	# 양쪽 기둥과 가로보
+	solid("mortar",R-POST*.5,3.52,F-.05,POST,7.06,.20,GREY,.012)
+	solid("mortar",L+.06,3.52,F-.05,.12,7.06,.20,GREY,.012)
+	solid("mortar",(L+right)*.5,4.955,F-.03,right-L,.33,.20,GREY,.012)
+	solid("wood",(L+right)*.5,5.14,F-.01,right-L,.045,.13,"675b47",.005)
+	# 위쪽의 가는 대나무빛 널
+	patch("wood",Vector3(L+.12,5.12,.03),Vector3(right-L-.12,0,0),Vector3(0,1.90,0),Color("4d3a24"),.4)
+	var x := L+.12
+	var tones := ["7a532c","865d33","6c4926","8f683a","755028"]
+	while x<right-.01:
+		var stop := minf(right,x+dice.randf_range(.050,.072))
+		solid("wood",(x+stop)*.5,6.08,.055+dice.randf_range(0.,.006),stop-x-.004,1.86,.030,tones[dice.randi()%5],.005)
 		x = stop
-		seen += 1
-	solid("wood",m,5.255,F+.02,w,.075,.12,"5f4630",.006)
-	# 널빤지 간판
-	for i in 13:
-		var a := L+.05+i*(w-.10)/13.
-		solid("wood",a+(w-.10)/26.,2.88,F+.055,(w-.10)/13.-.005,.60,.050,["8d693f","96724a","83603a"][(i*2)%3],.004)
-	for y: float in [2.62,3.14]:
-		solid("wood",m,y,F+.085,w-.06,.040,.030,"5d4329",.004)
-	cut_letters("くだもの日和",m+.02,2.88,F+.088,.30,.022,"ece6d4",.02,.014)
+	# 뿌연 유리창 줄
+	var low := 2.98
+	patch("plain",Vector3(L+.12,low,.030),Vector3(right-L-.12,0,0),Vector3(0,4.79-low,0),Color("6b6355"),.4)
+	frame((L+.12+right)*.5,(low+4.79)*.5,F-.075,right-L-.20,4.79-low-.08,[.27,.52,.76],"8f8671","wood",.045,[.52])
+	# 쇠 난간: 엇갈린 마름모 살
+	const IRONS := "3c352a"
+	var out := F+.20
+	for y: float in [3.00,3.86,3.93]:
+		pipe([Vector3(L+.10,y,out),Vector3(right+.06,y,out)],.012 if y<3.9 else .016,IRONS,"steel",8)
+	for s: float in [L+.10,(L+right)*.5,right+.06]:
+		pipe([Vector3(s,2.96,out),Vector3(s,3.95,out)],.013,IRONS,"steel",8)
+	for s: float in [L+.12,right+.05]:
+		for y: float in [3.00,3.93]:
+			pipe([Vector3(s,y,F-.04),Vector3(s,y,out)],.011,IRONS,"steel",6)
+	for lean: float in [-1.,1.]:
+		var start := L-.32
+		while start<right+.40:
+			# 난간 양 끝을 넘는 살은 끝에서 자른다.
+			var from := 0.
+			var to := 1.
+			var end := start+lean*.42
+			for side: float in [L+.10,right+.06]:
+				var t := (side-start)/(end-start)
+				if (start<side)==(side<(L+right)*.5) and (end<side)==(side<(L+right)*.5):
+					from = 2.
+				elif t>0. and t<1.:
+					if (start<side)==(side<(L+right)*.5):
+						from = maxf(from,t)
+					else:
+						to = minf(to,t)
+			if from<to:
+				pipe([Vector3(lerpf(start,end,from),lerpf(3.00,3.86,from),out+lean*.006),Vector3(lerpf(start,end,to),lerpf(3.00,3.86,to),out+lean*.006)],.0055,IRONS,"steel",5)
+			start += .125
+	# 난간 앞에 매단 주황 등 셋
+	for ball: Array in [[L+.62,3.42],[L+1.50,3.36],[R-.52,3.33]]:
+		pipe([Vector3(ball[0],3.93,out+.02),Vector3(ball[0],ball[1]+.10,out+.13)],.004,"2c2721","steel",5)
+		orange(Vector3(ball[0],ball[1],out+.13),.112,"b58235")
 	done("Fruit_")
+	# 가는 널을 이은 간판. 아래 끝은 들쭉날쭉하다.
+	x = L+.04
+	while x<right+.02:
+		var stop := minf(right+.03,x+dice.randf_range(.045,.085))
+		var drop := dice.randf_range(0.,.035)
+		solid("wood",(x+stop)*.5,2.54-drop*.5,F+.050+dice.randf_range(0.,.008),stop-x-.004,.84-drop,.030,["9c7a50","8f6b43","a58559","88653f"][dice.randi()%4],.004)
+		x = stop
+	solid("wood",(L+right)*.5,2.54,F+.018,right-L-.04,.74,.030,"4a3826",.004)
+	cut_letters("くだもの",m-.62,2.62,F+.078,.26,.022,"3f5a35",.02,.014)
+	cut_letters("日和",m+.50,2.56,F+.078,.32,.030,"e9e4d6",.03,.020)
+	done("FruitSign_")
+	roller(L+.13,.30,-.02,2.09,F-.04,"466572","4a4840",.008)
+	var sw := (right-L-.48)/3.
 	for i in 3:
-		var sw := (w-.34)/3.
-		roller(L+.20+i*sw,sw-.05,-.02,2.42,F-.02,"2b4d60","56656a",.008)
-	solid("wood",m,2.49,F+.02,w-.08,.10,.12,"54422f",.006)
+		roller(L+.48+i*sw,sw-.05,-.02,2.09,F-.04,"466572","4a4840",.008)
+	solid("plain",L+.48+sw*1.5,.80,F-.018,sw-.06,.055,.014,"b3b1a5",.003)
+	solid("steel",(L+right)*.5,2.115,F-.01,right-L,.06,.12,"4a4236",.005)
 	solid("plain",m,-.02,F+.01,w,.07,.16,"77746a",.006)
-	for s: float in [L+.07,R-.05]:
-		solid("mortar",s,1.22,F-.01,.13 if s<m else .09,2.46,.09,"827c6e",.008)
 	done("FruitShutter_")
-	soil([["rust",L+.22,.60,F+.03,.14,.45,.8],["rust",L+1.1,1.4,F+.02,.16,.6,.5],["drip",L+.6,3.80,F-.02,.7,.6,.6],["drip",R-.6,3.80,F-.02,.8,.6,.6]])
-	hem([["cap",L,R,5.22,F-.02,.5,.7]])
+	fruit_plate(R)
+	soil([["rust",L+.22,.60,F+.01,.14,.45,.8],["rust",L+1.1,1.4,F+.0,.16,.6,.5],["drip",R-.13,4.6,F+.055,.24,1.4,.5],["drip",L+1.0,4.80,F+.075,1.0,.3,.5],["drip",R-.13,1.9,F+.055,.24,.9,.5]])
+	hem([["cap",L,right,5.13,F+.02,.5,.7],["foot",right,R,.0,F+.055,.4,.8]])
+
+# 감귤 모양의 둥근 등
+func orange(c: Vector3,r: float,tint: String) -> void:
+	const AROUND := 14
+	const UP := 8
+	var spot := func(i: int,k: int) -> Vector3:
+		var a := PI*k/UP
+		var t := TAU*i/AROUND
+		return Vector3(sin(a)*sin(t),cos(a)*.93,sin(a)*cos(t))
+	for k in UP:
+		for i in AROUND:
+			var n: Array = [spot.call(i,k+1),spot.call(i+1,k+1),spot.call(i+1,k),spot.call(i,k)]
+			quad("plain",n.map(func(v: Vector3) -> Vector3: return c+v*r),n.map(func(v: Vector3) -> Vector3: return v.normalized()),
+				n.map(func(v: Vector3) -> Vector2: return Vector2(v.x+v.z,v.y)*r),Color(tint),.3)
+	solid("wood",c.x,c.y+r*.95,c.z,.03,.03,.03,"4a4326",.006)
+
+# 이웃 가방 가게 쪽으로 내민 연둣빛 작은 간판. 위에는 귤나무 화분 모양을 얹었다.
+func fruit_plate(at: float) -> void:
+	const OUT := .78
+	const FROM := .24
+	solid("plain",at,2.94,FROM+OUT*.5,.090,.46,OUT,"9cc096",.008)
+	for y: float in [2.72,3.16]:
+		solid("steel",at,y,FROM+OUT*.5,.100,.022,OUT+.01,"6f8a68",.004)
+	solid("wood",at,3.215,FROM+OUT*.5,.13,.075,OUT-.06,"b07a4c",.008)
+	solid("wood",at,3.285,FROM+OUT*.42,.11,.050,OUT*.55,"a56f45",.008)
+	for item: Array in [[.26,.055],[.40,.060],[.55,.050]]:
+		orange(Vector3(at-.035,3.345,FROM+item[0]),item[1],"c07f33")
+	for i in 9:
+		var turn := Basis(Vector3.UP,dice.randf()*TAU)*Basis(Vector3.RIGHT,dice.randf_range(.3,1.1))
+		solid("plain",at+dice.randf_range(-.04,.04),3.36+dice.randf()*.05,FROM+.18+i*.055,.045,.006,.095,["4c6a34","5b7a3c","405a2e"][i%3],.002,turn)
+	for y: float in [2.80,3.08]:
+		pipe([Vector3(at,y,.0),Vector3(at,y,FROM+.02)],.014,"5f5b4c","steel",8)
+	var kept := wall
+	for side: float in [-1.,1.]:
+		wall = kept*Transform3D(Basis(Vector3.UP,side*PI*.5),Vector3(at+side*.046,0,FROM+OUT*.5))
+		cut_letters("くだもの",-.08,3.03,0.,.150,.006,"23402c",.0,.012)
+		cut_letters("日和",.14,2.84,0.,.165,.006,"23402c",.02,.012)
+	wall = kept
+	done("FruitPlate_")
 
 # --- 자료관: 검은 기와 차양, 흰 벽의 살창 셋, 갈색 세로 살 --------------------
 
