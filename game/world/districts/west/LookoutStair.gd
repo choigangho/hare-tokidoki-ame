@@ -140,46 +140,6 @@ func fork_floor_skin(village: Node3D) -> void:
 		path.material_override.uv1_scale = Vector3.ONE/2.
 		path.material_override.normal_scale = 1.5
 
-# 가로 across칸, 세로 up칸으로 나눈 바위 겉. at(u, v)는 자리만 돌려주고, 튀어나온 결과 갈라진 틈은 여기서 새긴다.
-# push(u, v)는 그 자리에서 바위가 자라는 쪽이다.
-func crag(title: String,across: int,up: int,at: Callable,push: Callable,seed_index: int,tone: Color,rough := 1.,turned := false,skin: Material = null) -> void:
-	var wave := FastNoiseLite.new()
-	wave.seed = seed_index
-	wave.frequency = 1.
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for j in up+1:
-		for i in across+1:
-			var u := float(i)/across
-			var v := float(j)/up
-			var p: Vector3 = at.call(u,v)
-			# 큰 배부름, 비스듬히 갈라진 켜, 잔 요철을 겹친다.
-			var big := wave.get_noise_3dv(p*.55)
-			var tilt := p.y*1.15+p.x*.42-p.z*.25+.55*wave.get_noise_3dv(p*.6+Vector3.ONE*20.)
-			var bed := tilt-floorf(tilt)
-			var ledge := smoothstep(0.,.10,bed)*(1.-.55*bed)
-			var split := smoothstep(0.,.045,absf(wave.get_noise_3dv(p*Vector3(.85,.35,.85)+Vector3.ONE*50.)))
-			var fine := wave.get_noise_3dv(p*3.1)*.055+wave.get_noise_3dv(p*8.)*.022
-			var hold := minf(minf(u,1.-u)*across*.34,1.)
-			p += (push.call(u,v) as Vector3)*(big*.42+(ledge-.5)*.24-(1.-split)*.12+fine)*rough*hold
-			var film := clampf(.35+.8*wave.get_noise_3dv(p*Vector3(1.3,.35,1.3)+Vector3.ONE*9.)+.25*(1.-ledge),0.,1.)
-			var hue := tone.lerp(tone*.55,film).lerp(tone*.35,.8*(1.-split))
-			hue = hue.lerp(Color(.27,.30,.18),.45*smoothstep(.15,.5,wave.get_noise_3dv(p*1.1+Vector3.ONE*70.)))
-			tool.set_color(hue)
-			tool.set_uv(Vector2(p.x,p.y))
-			tool.add_vertex(p)
-	for j in up:
-		for i in across:
-			var k := j*(across+1)+i
-			for n: int in ([k,k+1,k+across+1,k+1,k+across+2,k+across+1] if turned else [k,k+across+1,k+1,k+1,k+across+1,k+across+2]):
-				tool.add_index(n)
-	tool.generate_normals()
-	var node := MeshInstance3D.new()
-	node.name = title
-	node.mesh = tool.commit()
-	node.material_override = skin if skin else grit_skin(1.9,1.1,.9,1.6,"stained_rock",.95)
-	add_child(node)
-
 # 점들을 거리에 맞춰 잇는 부드러운 줄
 func along_line(points: Array,t: float) -> Vector3:
 	var k := t*(points.size()-1)
