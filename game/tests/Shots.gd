@@ -6,6 +6,9 @@ extends SceneTree
 ##   덧붙임: tilt=방위,위아래,기울기 (tools/photo/pose.py 의 값)  frames=30 (이어지는 프레임)  step=2 (몇 프레임마다)  rooms=1 (창문 속 방을 켬. 0 은 끔)  lamp_air=0 (가로등 빛 원뿔과 깜빡임을 끔)  carve=0 (돌벽 줄눈의 깊이를 끔)  glass=0 (유리에 비치는 둘레를 끔)
 ##   bounce=0 (마을 튕긴 빛 끄기)  mix=.2,.7,4 (튕긴 빛의 lift, bend, sun_gain. TownLight.gd)  contact=0 (닿는 자리 그림자 끄기)
 ## --near 는 자리 둘레 몇 m 를 남길지, --big 은 큰 물건을 제 크기의 몇 배 거리까지 더 남길지. --near 0 이면 다 남긴다.
+## --stay 폴더 를 주면 한 번 켠 채로 모든 묶음을 이어 찍는다. 자리를 옮길 때마다 둘레의 모형만 올리고 나머지는 디스크에 내려놓는다(Roam.gd).
+##   목록을 다 찍으면 그 폴더에 새로 들어온 .txt 목록을 이어 받는다. stop 이라는 파일이 생기거나 --idle 초(기본 600) 동안 새 목록이 없으면 끝낸다.
+##   --room 2048 은 남겨 둘 램(MB). 모자라면 스스로 끝내고 남은 자리는 다음에 켤 때 이어 찍는다.
 ## 이미 찍은 자리는 건너뛴다. 찍다가 꺼진 자리는 이름.try 가 남아 다음에 켤 때 맨 뒤로 간다.
 const FAR := 9999.
 var town: Node3D
@@ -13,6 +16,7 @@ var folder := ""
 var near := 0.
 var big := .5
 var eyes: Array[Vector2] = []
+var roam: HareRoam
 
 func _initialize() -> void:
 	call_deferred("run")
@@ -36,6 +40,27 @@ func leave(text: String) -> void:
 
 func ending() -> String:
 	return ".png" if flag("--png") else ".jpg"
+
+## 폴더에 새로 들어온 목록을 이름 차례로 하나 받는다. 받은 것은 .taken, 다 찍은 것은 .done 을 붙인다.
+## 도중에 꺼졌으면 다시 켰을 때 .taken 부터 이어 찍는다.
+var in_hand := ""
+func orders(from: String) -> Array[Dictionary]:
+	if in_hand!="":
+		DirAccess.rename_absolute(in_hand,in_hand.trim_suffix(".taken")+".done")
+		in_hand = ""
+	var files := Array(DirAccess.get_files_at(from))
+	files.sort()
+	for file: String in files.filter(func(f: String) -> bool: return f.ends_with(".txt.taken"))+files.filter(func(f: String) -> bool: return f.ends_with(".txt")):
+		var path := from.path_join(file)
+		in_hand = path.trim_suffix(".taken")+".taken"
+		if path!=in_hand and DirAccess.rename_absolute(path,in_hand)!=OK:
+			# 아직 쓰는 중인 파일은 다음에 받는다.
+			in_hand = ""
+			continue
+		var got := read(in_hand)
+		say("새 목록 %s, 찍을 자리 %d" % [file,got.size()])
+		return got
+	return []
 
 func read(path: String) -> Array[Dictionary]:
 	var group := option("--group","")
@@ -154,11 +179,12 @@ func run() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	near = float(option("--near","45"))
 	big = float(option("--big",".5"))
+	var stay := option("--stay","")
 	var list := read(option("--list",""))
-	if not FileAccess.file_exists(option("--list","")):
+	if stay=="" and not FileAccess.file_exists(option("--list","")):
 		leave("목록 파일이 없음: "+option("--list",""))
 		return
-	if list.is_empty():
+	if list.is_empty() and stay=="":
 		leave("찍을 자리가 없음")
 		return
 	for s in list:
@@ -178,8 +204,17 @@ func run() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	var began := Time.get_ticks_msec()
 	town = load("res://world/Town.gd").new()
-	var gone: Array[int] = thin_town(town,eyes,near,big) if near>0. else [0]
+	var gone: Array[int] = [0]
+	if near>0. and stay=="":
+		gone = thin_town(town,eyes,near,big)
 	root.add_child(town)
+	if stay!="":
+		roam = HareRoam.new()
+		roam.reach = near if near>0. else FAR
+		roam.big = big
+		town.add_child(roam)
+		# 매어 둔 배가 이번 프레임 끝에 모형을 읽은 다음, 첫 화면 전에 모두 떼어 둔다.
+		roam.fold.call_deferred(town,town.camera)
 	town.preview = true
 	town.set_physics_process(false)
 	# 첫 그림 전에 날씨와 하늘을 정해 두어, 쓰지 않을 모습의 셰이더까지 준비하느라 메모리를 쓰지 않게 한다.
@@ -194,13 +229,34 @@ func run() -> void:
 	var look: HareLook = town.fresh_look
 	while look and look.sky_map and not look.sky_map.image and Time.get_ticks_msec()-began<300000:
 		await process_frame
+	if roam:
+		while look and look.maps_left>0:
+			await process_frame
+		roam.open()
+		if not roam.settled:
+			leave("모형을 내려놓을 디스크가 모자람")
+			return
 	var limit := float(option("--limit","25"))
 	var shown := HareInteriors.on
 	var kind := ""
 	var hour := FAR
 	var last := Vector2(FAR,FAR)
 	var done := 0
-	for s in list:
+	var idle := Time.get_ticks_msec()
+	while not list.is_empty() or stay!="":
+		if list.is_empty():
+			list = orders(stay)
+			if list.is_empty() and in_hand=="":
+				if FileAccess.file_exists(stay.path_join("stop")) or Time.get_ticks_msec()-idle>1000.*float(option("--idle","600")):
+					break
+				await create_timer(.5).timeout
+			continue
+		var s: Dictionary = list.pop_front()
+		idle = Time.get_ticks_msec()
+		var room: int = OS.get_memory_info().available>>20
+		if roam and room<int(option("--room","2048")):
+			say("남은 램이 %d MB 라 여기서 끝냄. 남은 자리 %d곳은 다시 켜서 이어 찍음" % [room,list.size()+1])
+			break
 		var t := Time.get_ticks_msec()
 		var note := FileAccess.open(folder.path_join(s.name+".try"),FileAccess.WRITE)
 		note.store_string(Time.get_datetime_string_from_system())
@@ -208,6 +264,14 @@ func run() -> void:
 		if not aim(s):
 			say("%s 바닥을 찾지 못해 건너뜀" % s.name)
 			continue
+		if roam and s.at!=roam.at:
+			var moved := roam.stand(s.at)
+			say("자리 옮김: 모형 %d개 올리고 %d개 내림, %.1f초, 남은 램 %d MB" % [moved[0],moved[1],(Time.get_ticks_msec()-t)*.001,room])
+			if look:
+				look.stale = true
+		# 이 자리를 그리는 동안 다음 자리의 모형을 뒤에서 읽는다.
+		if roam and not list.is_empty() and list[0].at!=s.at:
+			roam.ahead(list[0].at)
 		still(false)
 		if s.kind!=kind:
 			kind = s.kind
@@ -253,6 +317,7 @@ func run() -> void:
 			save(s.name)
 		DirAccess.remove_absolute(folder.path_join(s.name+".try"))
 		done += 1
+		idle = Time.get_ticks_msec()
 		var took := (Time.get_ticks_msec()-t)*.001
 		say("%s %.1f초, 그래픽 메모리 %d MB%s" % [s.name,took,RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED)>>20,"  늦음" if took>limit and done>1 else ""])
 	DirAccess.remove_absolute(mark)
