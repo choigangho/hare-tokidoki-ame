@@ -4,6 +4,7 @@ import west_view
 import west_lane
 import roof_lane
 import ridge_forks
+import lookout_fork
 import descent
 
 WEST, EAST = 122.40, 124.90
@@ -113,6 +114,7 @@ def paving(slab):
     yield from roof_lane.paving(slab)
     yield from descent.bend(slab)
     yield from ridge_forks.paving(slab)
+    yield from lookout_fork.school_steps(slab)
     for i,(x,h) in enumerate(LOWER):
         left = LOWER[i+1][0]-.04 if i+1<len(LOWER) else INNER
         yield slab([0,0,0],[0,0,1],left,x,-WALL,-CLIFF,h,2.45)
