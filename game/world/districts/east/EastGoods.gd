@@ -18,8 +18,8 @@ func build_east(world: Dictionary,height: Callable) -> void:
 			"B2501":
 				face(house,4,3.24)
 				moonlight(height)
-				hang("mouth_harbor_sign",4.15,2.32,.30)
-				hang("mouth_meters_cluster",4.78,1.36,.46)
+				hang("mouth_harbor_sign",3.55,2.32,.30)
+				hang("mouth_meters_cluster",4.32,1.36,.46)
 			"B2527":
 				face(house,4,3.12)
 				stationer(height)
