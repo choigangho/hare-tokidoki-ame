@@ -64,7 +64,7 @@ gear.finish()
 - 신사: `torii`(안쪽 폭 3.0m), `torii_red`(1.25m), `lantern_stone`, `komainu_a`(입을 벌림, 참배객이 볼 때 오른쪽), `komainu_un`(다문 입, 왼쪽), `chozu`, `ema_rack`, `offering_box`, `shimenawa`, `nobori`, `jizo`, `fence_stone`(1.50m 간격으로 이음). 현판과 깃발의 신사 이름은 지어낸 朝霧社다.
 - 항구: `rope_coil`, `net_pile`, `buoys`, `octopus_pots`, `fish_box`(0.20m 간격으로 쌓음), `fish_rack`, `bollard_sea`, `tire_fender`(안벽 윗모서리가 원점), `lifebuoy`.
 - 13m(전봇대는 약 23m)보다 멀면 가벼운 모델로 바뀐다. 한 파일에서 `finish`는 한 번만 부르면 된다.
-- 모양을 고칠 때는 `tools/mesh/make_street.py`(화분은 `street_plants.py`, 표지와 자판기는 `street_signs.py`, 집 앞 물건은 `street_home.py`, 빨래는 `street_laundry.py`, 가게 앞은 `street_shop.py`, 길바닥은 `street_ground.py`, 신사는 `street_shrine.py`, 항구는 `street_harbor.py`)를 고치고 `python3 tools/mesh/make_street.py 이름`으로 다시 만든다. 자전거는 `street_bike.py`에 있고 `mouth_bike_`와 `school_bike_`도 그 몸통을 쓰니 함께 다시 만든다. 치수는 흔한 규격이며 사진을 잰 값이 아니다.
+- 모양을 고칠 때는 `tools/mesh/make_street.py`(화분은 `street_plants.py`, 표지와 자판기는 `street_signs.py`, 집 앞 물건은 `street_home.py`, 빨래는 `street_laundry.py`, 가게 앞은 `street_shop.py`, 길바닥은 `street_ground.py`, 신사는 `street_shrine.py`, 항구는 `street_harbor.py`)를 고치고 `python3 tools/mesh/make_street.py 이름`으로 다시 만든다. 자전거는 `street_bike.py`에 있고 `mouth_bike_`와 `school_bike_`도 그 몸통을 쓰니 함께 다시 만든다. 실외기는 `street_ac.py`, 스쿠터는 `street_scooter.py`, 계량기와 환기구는 `street_meter.py`에 있다. 치수는 흔한 규격이며 사진을 잰 값이 아니다.
 
 ## 맥에서 다른 작업을 하면서 화면 감수하기
 

@@ -150,64 +150,6 @@ def _(p, far): gas_set(p, far, (-.21, .21))
 def _(p, far): gas_set(p, far, (0.,))
 
 
-# ---------------------------------------------------------------- 계량기
-
-@prop('meter_dial', '둥근 유리 전기 계량기와 나무 판. 가운데 높이에 맞춰 놓는다')
-def _(p, far):
-    p.mat('board', '#ffffff', .85, tex=paint('#6d5a47', 61, 128, streak=.5, dirt=.3, fade=.2)); p.mat('case_paint', '#ffffff', .5, tex=paint('#8b8f8d', 62, 128, rust=.2))
-    def dial(d, k):
-        d.rectangle([0, 0, 256 * k, 256 * k], fill='#2f3232'); d.ellipse([10 * k, 10 * k, 246 * k, 246 * k], fill='#d6d3c6')
-        d.rectangle([62 * k, 66 * k, 194 * k, 104 * k], fill='#1c1e1f')
-        for i, t in enumerate('04718'): d.text(((68 + 25 * i) * k, 70 * k), t, font=font(29 * k), fill='#e9e6da' if i < 4 else '#d96a55')
-        d.rectangle([48 * k, 136 * k, 208 * k, 146 * k], fill='#7e8283'); d.rectangle([110 * k, 136 * k, 124 * k, 146 * k], fill='#23282a')
-        d.text((86 * k, 160 * k), '単相3線式', font=font(17 * k), fill='#4c4e4d')
-        for i in range(3): d.line([(70 * k, (188 + i * 9) * k), ((150 + 12 * i) * k, (188 + i * 9) * k)], fill='#777a78', width=2 * k)
-    p.mat('dial', '#ffffff', .35, tex=supersample((256, 256), dial, 2)); p.mat('glass', '#c7d6d8', .06, alpha=.16)
-    p.mat('wire', '#2a2b2b', .7)
-    n = 16 if far else 32
-    p.rbox('board', -.13, .13, -.022, 0, -.20, .20, r=.004, seg=1)
-    p.rbox('case_paint', -.085, .085, -.075, -.022, -.165, -.035, r=.012, seg=1 if far else 2)
-    with p.at(0, -.022, .045, pitch=90):
-        p.lathe('case_paint', [(.088, 0), (.088, .045), (.082, .052), (.074, .052)], n=n, cap0=False, cap1=False)
-        if not far: p.lathe('glass', [(.074, .052), (.074, .085), (.066, .098), (.04, .104), (.002, .105)], n=n, cap0=False)
-    p.add('dial', [(0, -.075, .045)] + [(.076 * math.cos(a), -.075, .045 + .076 * math.sin(a)) for a in np.linspace(0, 6.2832, n + 1)],
-          sum(([0, i + 1, i + 2] for i in range(n)), []), [(.5, .5)] + [(.5 + .5 * math.cos(a), .5 - .5 * math.sin(a)) for a in np.linspace(0, 6.2832, n + 1)])
-    for x in (-.045, .045): p.path('wire', [(x, -.045, -.16), (x, -.045, -.22), (x * .4, -.012, -.27), (x * .4, -.012, -.34)], .008, n=6)
-
-
-@prop('meter_box', '창이 달린 전기 계량기 상자. 폭 0.23 m')
-def _(p, far):
-    p.mat('case_paint', '#ffffff', .5, tex=paint('#c4c1b4', 65, 256, streak=.35, dirt=.2)); p.mat('black', '#202324', .8); p.mat('pipe_paint', '#ffffff', .55, tex=paint('#b3b0a4', 66, 128))
-    def lcd(d, k):
-        d.rectangle([0, 0, 160 * k, 160 * k], fill='#c9c8bd'); d.rectangle([22 * k, 30 * k, 138 * k, 74 * k], fill='#8b9a86')
-        d.text((40 * k, 34 * k), '3052.6', font=font(28 * k), fill='#20261f')
-        for i in range(4): d.line([(26 * k, (96 + 11 * i) * k), ((70 + 13 * (i % 3) * 2) * k, (96 + 11 * i) * k)], fill='#6d6f6b', width=3 * k)
-    p.mat('lcd', '#ffffff', .3, tex=supersample((160, 160), lcd, 2)); s = 1 if far else 3
-    p.rbox('case_paint', -.115, .115, -.125, 0, -.19, .19, r=.018, seg=s)
-    p.rbox('case_paint', -.122, .122, -.137, .0, .172, .200, r=.010, seg=s)
-    p.plate('lcd', 0, -.1262, -.01, .13, .13)
-    for x0, x1, z0, z1 in ((-.075, -.063, -.022, .132), (.063, .075, -.022, .132), (-.063, .063, .120, .132), (-.063, .063, -.022, -.010)): p.box('black', x0, x1, -.131, -.124, z0, z1)
-    p.path('pipe_paint', [(.05, -.045, -.18), (.05, -.045, -.42)], .017, n=8); p.path('pipe_paint', [(-.05, -.045, .19), (-.05, -.045, .36), (-.05, 0, .42)], .014, n=8, bend=.05)
-
-
-@prop('meter_gas', '가스 계량기와 이어진 관. 바닥에서 0.9 m 높이까지')
-def _(p, far):
-    p.mat('case_paint', '#ffffff', .5, tex=paint('#bdbcae', 71, 256, rust=.35, streak=.4)); p.mat('pipe_paint', '#ffffff', .55, tex=paint('#a9a08a', 72, 128, rust=.5, streak=.4)); p.mat('brass', '#8b7447', .4, .7)
-    def face(d, k):
-        d.rectangle([0, 0, 192 * k, 72 * k], fill='#d9d8cd'); d.rectangle([14 * k, 14 * k, 150 * k, 46 * k], fill='#191b1c')
-        for i, t in enumerate('0263518'): d.text(((17 + 19 * i) * k, 17 * k), t, font=font(25 * k), fill='#e8e6dc' if i < 5 else '#dd6b58')
-        d.text((156 * k, 24 * k), 'm³', font=font(18 * k), fill='#333'); d.line([(16 * k, 58 * k), (120 * k, 58 * k)], fill='#7b7d78', width=3 * k)
-    p.mat('count', '#ffffff', .3, tex=supersample((192, 72), face, 2)); s = 1 if far else 3; b = .46; y = -.09
-    p.rbox('case_paint', -.105, .105, -.155, -.025, b, b + .15, r=.028, seg=s); p.rbox('case_paint', -.095, .095, -.145, -.035, b + .135, b + .225, r=.018, seg=s)
-    p.box('case_paint', -.109, .109, -.159, -.021, b + .138, b + .144); p.plate('count', 0, -.1462, b + .165, .13, .048)
-    m = 6 if far else 10
-    p.path('pipe_paint', [(-.062, y, b + .21), (-.062, y, b + .33), (-.19, y, b + .33), (-.19, y, .06), (-.19, 0, .06)], .014, n=m, bend=.03)
-    p.path('pipe_paint', [(.062, y, b + .21), (.062, y, b + .40), (.062, -.02, b + .44), (.062, 0, b + .44)], .014, n=m, bend=.03)
-    for x in (-.062, .062): p.cyl('brass', x, y, b + .222, b + .262, .023, n=6)
-    if not far:
-        p.rbox('brass', -.215, -.165, y - .022, y + .022, .30, .345, r=.006, seg=1); p.bar('brass', (-.19, y - .034, .285), (-.19, y - .034, .37), .010, .016)
-
-
 # ---------------------------------------------------------------- 전봇대
 # 지름과 높이는 흔한 10~12 m 콘크리트 전주를 땅에 묻은 모습으로 잡았다. 완금은 로컬 x, 전선은 앞뒤(Godot z)로 지난다.
 # 전선이 닿는 자리는 StreetProps.gd 의 ANCHORS 와 같아야 한다.
@@ -386,32 +328,9 @@ def _(p, far):
     p.rbox('black', .02, .16, -.24, -.115, 5.2, 5.5, r=.015, seg=1)
 
 
-# ---------------------------------------------------------------- 환기구
-
-@prop('vent_round', '스테인리스 둥근 환기구. 지름 0.17 m')
-def _(p, far):
-    p.mat('steel', '#a9acab', .32, .75); p.mat('black', '#17191a', .85); n = 14 if far else 32
-    with p.at(0, 0, 0, pitch=90): p.lathe('steel', [(.092, 0), (.092, .006), (.078, .010), (.078, .055), (.070, .078), (.045, .094), (.002, .099)], n=n, cap0=False)
-    p.box('black', -.055, .055, -.076, -.012, -.0795, -.060)
-    if not far:
-        for i in range(6): p.box('steel', -.055, .055, -.070 + .010 * i, -.067 + .010 * i, -.0815, -.062)
-
-
-@prop('vent_hood', '부엌 환풍기 네모 덮개. 폭 0.32 m')
-def _(p, far):
-    p.mat('steel_paint', '#ffffff', .5, .3, tex=paint('#a3a49e', 75, 256, rust=.5, streak=.5, dirt=.6)); p.mat('black', '#17191a', .85)
-    p.box('steel_paint', -.175, .175, -.008, 0, -.17, .17)
-    V = [(-.16, -.008, .16), (.16, -.008, .16), (.16, -.10, .13), (-.16, -.10, .13), (.16, -.20, -.10), (-.16, -.20, -.10), (.16, -.008, -.10), (-.16, -.008, -.10)]
-    for q, uv in (((3, 2, 1, 0), None), ((5, 4, 2, 3), None), ((1, 2, 4, 6), None), ((0, 7, 5, 3), None)):
-        P = [V[i] for i in q]; p.add('steel_paint', P, [0, 1, 2, 0, 2, 3], [(0, 1), (1, 1), (1, 0), (0, 0)] if q[0] in (3, 5) else [(0, 0), (.4, 0), (.8, 1), (0, 1)])
-    p.face('black', (-.158, -.010, -.085), (1, 0, 0), (0, -1, 0), .316, .188)
-    if not far:
-        for i in range(6): p.bar('steel_paint', (-.158, -.03 - .03 * i, -.095), (.158, -.03 - .03 * i, -.095), .018, .002)
-        p.bar('steel_paint', (-.162, -.20, -.10), (.162, -.20, -.10), .006, .014)
-
-
 import street_ac  # noqa: E402,F401  실외기
 import street_bike  # noqa: E402,F401  자전거. 이것을 몸통으로 쓰는 파일보다 먼저
+import street_meter  # noqa: E402,F401  계량기와 환기구
 import street_scooter  # noqa: E402,F401  스쿠터
 import street_plants  # noqa: E402,F401  화분
 import street_harbor  # noqa: E402,F401  항구
