@@ -69,8 +69,8 @@ void fragment(){
 		box.set_shader_parameter("grime",.4)
 		return box
 	if tint=="rust_sign":
-		var sign := HareScans.wall("rust_spots",.9,"6b3519","b39373",Vector2(.05,.36))
-		sign.set_shader_parameter("grime",.5)
+		var sign := ShaderMaterial.new()
+		sign.shader = preload("res://shaders/RustPlate.gdshader")
 		return sign
 	if tint!="washed_render":
 		return super.part_material(tint)
@@ -560,8 +560,8 @@ func verge(x: float) -> float:
 	return 3.24-.019*x+1.90*smoothstep(-5.,0.,x)*(1.-smoothstep(7.,13.,x))
 
 # N344~N359. 사진처럼 바구니 달린 동네 자전거에 짐받이가 큰 것, 어린이 의자를 얹은 것, 일자 손잡이가 섞인다.
-const RIDES := ["bike_city","mouth_bike_dark","bike_city","mouth_bike_basket","bike_city","mouth_bike_old","bike_sport","bike_city","school_bike_child","mouth_bike_dark","bike_city","mouth_bike_basket"]
-const PAINTS := ["1b1e22","2a2f35","1c2742","33383b","24272b","3a4348","8f2a2c","5f2430","9a9fa2","b4b7b6","7f868a","c2bba9","d2d2ce"]
+const RIDES := ["bike_city","mouth_bike_dark","bike_city","mouth_bike_basket","bike_city","mouth_bike_old","bike_sport","bike_city","mouth_bike_old","mouth_bike_dark","bike_city","mouth_bike_basket"]
+const PAINTS := ["1b1e22","2a2f35","1c2742","33383b","24272b","3a4348","8f2a2c","5f2430","9a9fa2","23262b","7f868a","2e3338","1d2230"]
 func bicycles(places := [],angles := [],_colors := [],_rises := PackedFloat32Array()) -> void:
 	var gear := HareStreetProps.new()
 	add_child(gear)
@@ -572,7 +572,8 @@ func bicycles(places := [],angles := [],_colors := [],_rises := PackedFloat32Arr
 		var lean := Basis(Vector3.RIGHT,.045*sin(i*2.9))
 		var turn := Basis(Vector3.UP,PI*.5+angles[i]+.09*sin(i*4.7))
 		var at: Vector3 = places[i]+Vector3(0,0,.10*sin(i*3.3))
-		gear.put(RIDES[pick],Transform3D(turn*lean,at),Color(PAINTS[dice.randi()%PAINTS.size()]).srgb_to_linear().to_html(false))
+		# 어린이 의자를 단 것은 줄 전체에서 두 대뿐이다.
+		gear.put("school_bike_child" if i in [9,41] else RIDES[pick],Transform3D(turn*lean,at),Color(PAINTS[dice.randi()%PAINTS.size()]).srgb_to_linear().to_html(false))
 	gear.finish()
 
 func rail_edge() -> void:
@@ -827,9 +828,7 @@ func rail_edge() -> void:
 	var board := Vector3(-3.14,1.84,verge(-3.14)-.08)
 	for dx: float in [-.25,.25]:
 		tube(pipes,Vector3(board.x+dx,1.08,board.z+.03),.028,2.49,"9a5a32")
-	piece(board,Vector3(.83,.69,.048),"rust_sign" if scanned else "7a4f36")
-	for k in 0 if scanned else 5:  # 벗겨진 흰 얼룩
-		piece(board+Vector3(-.3+.15*k,.25*sin(k*2.1),-.027),Vector3(.1+.05*(k%2),.12+.06*(k%3),.01),"c8bca8")
+	piece(board,Vector3(.83,.69,.048),"rust_sign")
 	var cover := Vector3(-10.5,-.058,-.18)
 	piece(cover,Vector3(1.58,.035,1.48),"444854")
 	for side: float in [-1.,1.]:
@@ -859,6 +858,16 @@ func station_post(p: Vector3,pipes: Dictionary) -> void:
 	piece(p+Vector3(-.36,4.62,-.10),Vector3(.62,.035,.035),"8b8f90",Basis(Vector3.BACK,-.35))
 	piece(p+Vector3(-.80,4.77,-.10),Vector3(.52,.075,.19),"d9dad6",Basis(Vector3.BACK,-.22))
 	piece(p+Vector3(-.80,4.73,-.10),Vector3(.44,.03,.15),"f1efe2",Basis(Vector3.BACK,-.22))
+	# 길을 따라 멀어지는 고압선 넷, 길 건너 집들로 갈라지는 굵기가 다른 통신선과 인입선(N350)
+	for k in 4:
+		hang(p+Vector3(-.15,11.43,-1.0+.53*k),Vector3(-40.,12.45-.62*(k%2),2.6+.55*k),.9,.017)
+	for k in 3:
+		hang(p+Vector3(-.12,7.72-.34*k,-.05),Vector3(-21.04,7.55-.30*k,-2.89),.7+.16*k,[.034,.022,.026][k])
+	hang(p+Vector3(0,8.45,-.1),Vector3(-15.2,6.15,-3.95),.55,.019)
+	hang(p+Vector3(0,8.20,-.1),Vector3(-3.4,8.9,-5.2),.42,.016)
+	hang(p+Vector3(0,7.95,-.1),Vector3(4.53,7.9,-3.31),.95,.038)
+	hang(p+Vector3(0,7.62,-.1),Vector3(4.53,7.2,-3.31),1.15,.020)
+	tube(pipes,p+Vector3(-.17,7.45,-.05),.055,.46,"2c2d2e")
 	# 겹 완금과 애자, 늘어진 인입선
 	for dx: float in [-.15,.15]:
 		piece(p+Vector3(dx,11.25,-.2),Vector3(.07,.08,1.9),"a7a9a6")
@@ -876,6 +885,15 @@ func station_post(p: Vector3,pipes: Dictionary) -> void:
 			var q := from.lerp(to,u)+Vector3(.10*sin(u*PI),-.35*sin(u*PI),-.12*sin(u*PI))
 			span(old,q,.016,.016,"26282b")
 			old = q
+
+func hang(a: Vector3,b: Vector3,sag: float,thick: float) -> void:
+	var n := clampi(ceili(a.distance_to(b)/1.6),8,24)
+	var old := a
+	for k in n:
+		var t := (k+1.)/n
+		var q := a.lerp(b,t)-Vector3.UP*4.*sag*t*(1.-t)
+		span(old,q,thick,thick,"26282b")
+		old = q
 
 # 역 뒤 저층부와 옥탑. 선로에서 보이는 면 외의 깊이와 뒷면은 추정.
 func skyline() -> void:
