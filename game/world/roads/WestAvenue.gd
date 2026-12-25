@@ -233,7 +233,7 @@ const PARK_WEST := Vector2(-10.92,21.4)
 const PARK_X := -4.62
 const PARK_POSTS := [
 	Vector3(-12.46,2.74,-25.63),
-	Vector3(17.72,2.67,-24.42),Vector3(34.21,2.68,-23.69),Vector3(50.17,2.72,-25.29)]
+	Vector3(17.72,2.67,-24.42),Vector3(34.21,2.68,-23.69),Vector3(50.17,2.78,-25.29)]
 const SHOP_HOOKS := [
 	Vector3(-13.1,7.07,-26.7),
 	Vector3(16.68,7.61,-26.34),Vector3(32.09,7.33,-25.4),Vector3(48.95,8.4,-25.9)]
