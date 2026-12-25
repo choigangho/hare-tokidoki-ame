@@ -686,6 +686,7 @@ func _ready() -> void:
 		underpass.build(village.surface_texture("Concrete048"))
 		walker.station_garden = StationGarden.new()
 		add_child(walker.station_garden)
+		walker.station_garden.soil = village.finish("Soil")
 		walker.station_garden.build(village.surface_texture("Wood098"),village.finish("Masonry"),walker.grid_height,village.surface_texture("Concrete048"))
 		var station_edge := preload("res://world/districts/station/StationEdge.gd").new()
 		add_child(station_edge)

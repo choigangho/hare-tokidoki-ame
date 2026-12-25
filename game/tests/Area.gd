@@ -142,11 +142,11 @@ func raise(part: Array) -> void:
 			node.timber = village.surface_texture("Wood098")
 		if "concrete" in node and not node.concrete:
 			node.concrete = village.surfaces.get("Concrete034")
+	if part[0] in ["Avenue","StationGarden"]:
+		node.soil = village.finish("Soil")
 	if part[3]=="roads":
 		if part[0]=="WestAvenue":
 			node.road_material = village.finish("Paving")
-		if part[0]=="Avenue":
-			node.soil = village.finish("Soil")
 		given = [world.roads,walker,village.surfaces.get("Asphalt031")]
 	else:
 		for c: String in part[3]:

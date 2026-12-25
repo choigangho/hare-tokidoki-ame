@@ -4904,8 +4904,8 @@ func check_station_garden() -> void:
 		failed = true
 		return
 	var bank := garden.get_node_or_null("StationBank") as MeshInstance3D
-	var east_bank := garden.get_node_or_null("StationBankEast") as MeshInstance3D
-	if not bank or not east_bank or not closed_bank(bank.mesh) or not closed_bank(east_bank.mesh):
+	# 계단 양옆은 돌담 대신 풀 둔덕이다(N382 H270).
+	if not bank or not garden.get_node_or_null("TurfMounds") or not closed_bank(bank.mesh):
 		push_error("[town] 역 남쪽 돌담이나 갓돌의 열린 이음매")
 		failed = true
 		return

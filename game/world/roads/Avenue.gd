@@ -144,7 +144,7 @@ func edge(i: int,sign_side: float) -> void:
 		if i%3!=1:
 			strip(i,3.19,.112,.011,.014,PAINT)
 	elif sign_side<0:
-		span(point_at(i,south_paint(i))+Vector3.UP*.011,point_at(i+1,south_paint(i+1))+Vector3.UP*.011,.14,.014,PAINT if i<14 else WORN_PAINT)
+		span(point_at(i,south_paint(i))+Vector3.UP*.011,point_at(i+1,south_paint(i+1))+Vector3.UP*.011,.14,.014,SUN_PAINT if i<14 else WORN_PAINT)
 	else:
 		strip(i,sign_side*3.83,0.12,0.011,0.014,PAINT)
 	if sign_side<0 and i>=23 and i<36:
@@ -159,7 +159,7 @@ func edge(i: int,sign_side: float) -> void:
 	elif sign_side>0 and i<35:
 		strip(i,4.16,.21,.003,.016,"625f59")
 	else:
-		strip(i,sign_side*4.16,0.38,0.003,0.016,"88867c")
+		strip(i,sign_side*4.16,0.38,0.003,0.016,"565654" if i<14 else "88867c")
 	if sign_side>0 and i>=25:
 		# N298. 육교 쪽 두꺼운 연석으로 이어지는 마지막 세 칸은 조금씩 높아진다.
 		var left := rail_kerb(i)
@@ -170,7 +170,7 @@ func edge(i: int,sign_side: float) -> void:
 			var mark := left.lerp(right,t)+Vector3.UP*.052
 			span(mark-sides[i]*.093,mark+sides[i]*.093,.012,.004,"625f59")
 	else:
-		strip(i,sign_side*4.44,0.19,0.026,0.103,"b2ae9e")
+		strip(i,sign_side*4.44,0.19,0.026,0.103,"62625f" if i<14 else "b2ae9e")
 	if i%6==2 and (sign_side<0 or i>=16):
 		var mid := point_at(i,sign_side*4.16)
 		drain_lid(mid,mid.lerp(point_at(i+1,sign_side*4.16),0.5),i)
@@ -313,6 +313,11 @@ func station_road(roads: Array,walker: Walk) -> void:
 			turn_ban(a,a.direction_to(b),side)
 		if j>=-29 and j<27:
 			rail_rows.append([a,side,j])
+		if j>=-29 and j<-4:
+			# N377 앞에서 연석을 떠나 남서쪽으로 이어지는 흰 선(N382 H225·H270)
+			var out_a := lerpf(3.02,3.50,smoothstep(-10.,-4.,j))
+			var out_b := lerpf(3.02,3.50,smoothstep(-10.,-4.,j+1.))
+			span(a+side*out_a+Vector3.UP*.012,b+next*out_b+Vector3.UP*.012,.14,.012,SUN_PAINT)
 		if j>=-29 and j<12:
 			station_paving(a,b,side,next)
 			if walker.station_garden:
@@ -680,8 +685,8 @@ func rail_corner(walker: Walk) -> void:
 	var end := HareCrossing.local_at(point_at(RAIL_START,4.44))
 	var stripe := HareCrossing.local_at(point_at(RAIL_START,3.83))
 	for part: Array in [
-		[[Vector2(4.7,-3.5),Vector2(5.8,-4.55),Vector2(7.3,-5.45),Vector2(8.9,-5.98),end],.17,.05,.020,"b2ae9e"],
-		[[Vector2(4.9,-4.75),Vector2(6.0,-5.6),Vector2(7.5,-6.35),Vector2(9.1,-6.72),stripe],.12,.014,.011,PAINT]]:
+		[[Vector2(4.7,-3.5),Vector2(5.8,-4.55),Vector2(7.3,-5.45),Vector2(8.9,-5.98),end],.17,.05,.020,"62625f"],
+		[[Vector2(4.9,-4.75),Vector2(6.0,-5.6),Vector2(7.5,-6.35),Vector2(9.1,-6.72),stripe],.12,.014,.011,SUN_PAINT]]:
 		var line_points: Array = part[0]
 		var before := Vector3.INF
 		for i in (line_points.size()-1)*5+1:
