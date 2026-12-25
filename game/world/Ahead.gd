@@ -1,7 +1,7 @@
 class_name HareAhead
 ## 지난번에 켤 때 읽은 그림과 소품을, 마을을 짓는 동안 남는 코어가 같은 차례로 미리 읽어 둔다.
 ## 차례가 달라지거나 목록에 없는 것은 쓰는 쪽이 전처럼 스스로 읽는다. 끌 때는 --no-ahead
-const LIST := "res://generated/ahead.txt"
+const LIST := "user://ahead.txt"
 # 읽어 두고 아직 쓰지 않은 것이 이만큼 쌓이면 쉰다. 한꺼번에 올려 램을 채우지 않게 한다.
 const ROOM := 40
 # 앞질러 읽지 못한 것 / 읽는 중 / 다 읽음 / 가져감
@@ -49,7 +49,7 @@ static func work() -> void:
 		states[i] = READING
 		lock.unlock()
 		var parts := names[i].split("|")
-		var what: Variant = HarePictures.read(parts[1],parts[2]=="n") if parts[0]=="그림" else HareStreetProps.read(parts[1])
+		var what: Variant = HarePictures.read(ProjectSettings.globalize_path(parts[1]),parts[2]=="n") if parts[0]=="그림" else HareStreetProps.read(parts[1])
 		lock.lock()
 		found[i] = what
 		states[i] = READY

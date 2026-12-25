@@ -18,7 +18,7 @@ static func file(path: String,normals := false) -> ImageTexture:
 	var ready := known(key)
 	if ready:
 		return ready
-	var ahead: Variant = HareAhead.take("그림|"+path+("|n" if normals else "|"))
+	var ahead: Variant = HareAhead.take("그림|"+ProjectSettings.localize_path(path)+("|n" if normals else "|"))
 	var got: Array = ahead if ahead else read(path,normals)
 	if not got[0]:
 		return null
