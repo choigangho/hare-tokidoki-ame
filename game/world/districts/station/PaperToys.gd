@@ -126,12 +126,17 @@ static var parked := PackedVector3Array()
 
 func bindery_front() -> void:
 	parked.clear()
-	piece(Vector3(-2.29,3.97,.07),Vector3(4.46,8.24,.29),PANEL)
-	for y: float in [3.72,4.36,6.42,7.38]:
-		piece(Vector3(-2.29,y,.217),Vector3(4.45,.016,.006),JOINT)
+	# 앞면은 흰 옆벽과 같은 높이까지 올라가고 간판 띠와 거의 한 면이다.
+	piece(Vector3(-2.29,1.45,.07),Vector3(4.46,3.2,.29),PANEL)
+	piece(Vector3(-2.29,6.95,.17),Vector3(4.46,8.2,.49),PANEL)
+	# 뒤로 이어진 몸채
+	piece(Vector3(-2.20,5.42,-3.6),Vector3(4.2,11.1,7.1),PANEL)
+	for y: float in [3.72,4.36,6.42,7.02,9.06,10.1]:
+		piece(Vector3(-2.29,y,.417),Vector3(4.45,.016,.006),JOINT)
 	for x: float in [-3.62,-2.15,-.66]:
-		piece(Vector3(x,5.9,.217),Vector3(.016,4.38,.006),JOINT)
-	bindery_window()
+		piece(Vector3(x,7.35,.417),Vector3(.016,7.3,.006),JOINT)
+	bindery_window(5.33)
+	bindery_window(8.02)
 	# 간판 띠와 기둥은 같은 잔 타일
 	piece(Vector3(-2.29,3.286,.432),Vector3(4.44,.80,.47),"a29d94")
 	for j in 8:
@@ -213,21 +218,20 @@ func bindery_front() -> void:
 			parked.append(to_global(stand*Vector3(0,0,end)))
 
 # 세 칸 창. 왼쪽은 가는 가로발, 가운데는 베이지 가림천, 오른쪽은 짙은 푸른 유리만 비친다.
-func bindery_window() -> void:
-	const Y := 5.33
-	piece(Vector3(-2.42,Y,.222),Vector3(2.42,1.42,.03),"d2d6d6")
+func bindery_window(Y: float) -> void:
+	piece(Vector3(-2.42,Y,.427),Vector3(2.42,1.42,.03),"d2d6d6")
 	for k in 3:
 		var x := -3.20+.78*k
-		piece(Vector3(x,Y,.238),Vector3(.70,1.30,.02),["2b3034","b1a28b","1f2b4a"][k])
+		piece(Vector3(x,Y,.443),Vector3(.70,1.30,.02),["2b3034","b1a28b","1f2b4a"][k])
 		if k==0:
 			for j in 26:
-				piece(Vector3(x,Y-.62+.05*j,.250),Vector3(.68,.010,.012),"585d60")
+				piece(Vector3(x,Y-.62+.05*j,.455),Vector3(.68,.010,.012),"585d60")
 		if k==1:
-			piece(Vector3(x,Y+.62,.252),Vector3(.68,.05,.02),"9c8e78")
+			piece(Vector3(x,Y+.62,.457),Vector3(.68,.05,.02),"9c8e78")
 	for x: float in [-3.62,-2.81,-2.03,-1.22]:
-		piece(Vector3(x,Y,.262),Vector3(.045,1.43,.06),"dfe2e1")
-	piece(Vector3(-2.42,Y+.70,.262),Vector3(2.44,.045,.06),"dfe2e1")
-	piece(Vector3(-2.42,Y-.715,.285),Vector3(2.50,.045,.11),"c9cdcc")
+		piece(Vector3(x,Y,.467),Vector3(.045,1.43,.06),"dfe2e1")
+	piece(Vector3(-2.42,Y+.70,.467),Vector3(2.44,.045,.06),"dfe2e1")
+	piece(Vector3(-2.42,Y-.715,.490),Vector3(2.50,.045,.11),"c9cdcc")
 
 func paper(at: Vector3,size: Vector2,tone: String,rows: int) -> void:
 	piece(at,Vector3(size.x,size.y,.004),tone)

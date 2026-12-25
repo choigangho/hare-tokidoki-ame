@@ -65,6 +65,7 @@ import occluders
 import shop_steps
 import car_park
 import garage_row
+import lot_side
 import park_row
 import park_corner
 import step_corner
@@ -91,7 +92,6 @@ import school_road
 import shrine_corner
 import corner_east
 import shrine_back
-import hill_path
 # [구역 E14]
 import east_street
 # [구역 E15]
@@ -255,7 +255,6 @@ def carve(path, *, street=False, scatter=False):
         if path.name in ('SM_Terrain.glb','SM_Paths.glb','SM_Walls.glb') and not street:
             triangles = school_front.trim(m['name'],pos,sando.trim(m['name'],pos,trim(path.name,m['name'],pos,normals,triangles)))
             triangles = gate_lane.curb(m['name'],pos,triangles)
-            pos = hill_path.lower(m['name'],pos); triangles = hill_path.clear(m['name'],pos,triangles)
             if not scatter:
                 pos = avenue_corner.lower(m['name'],pos)
                 pos = school_front.lower(m['name'],sando.lower(m['name'],rail_side.lower(m['name'],lane_shore.lower(m['name'],pos))))
@@ -450,6 +449,7 @@ def carve(path, *, street=False, scatter=False):
             if not street:
                 pos,normals,uv,triangles = car_park.clear(m['name'],pos,normals,uv,triangles)
                 triangles = garage_row.clear(m['name'],pos,triangles)
+                triangles = lot_side.clear(m['name'],pos,triangles)
                 triangles = park_row.clear(m['name'],pos,triangles)
                 triangles = park_corner.clear(m['name'],pos,triangles)
                 triangles = step_corner.clear(m['name'],pos,triangles)
@@ -800,7 +800,6 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
                 # [구역 E42]
                 # [구역 끝]
             # E11은 모든 묶음의 옛 옹벽을 걷으므로 위 갈래 밖에 둔다.
-            triangles = hill_path.pads(name,pos,triangles)
             triangles = shrine_back.clear(name,pos,corner_east.clear(name,pos,shrine_corner.clear(name,pos,triangles)))
             if path.name=='SM_Paths.glb' and name.startswith('R_'):
                 # 층계로 따로 짓는 옛 단(pads)도 새 오르막 자리에서는 걷는다.
