@@ -96,6 +96,21 @@ func _process(delta: float) -> void:
 func picture(name: String,normal := false) -> ImageTexture:
 	return HarePictures.file(ProjectSettings.globalize_path("res://%s" % (name.replace("forest/","generated/forest/") if name.begins_with("forest/") else "assets/textures/"+name)),normal)
 
+## 잎의 얇기는 법선 그림의 파란 칸에 담겨 있다. 법선을 압축하면 그 칸이 사라지므로 절반 크기로 따로 떼어 둔다. 한 장에 0.2MB 가 안 된다.
+func thinness(name: String) -> ImageTexture:
+	var path := ProjectSettings.globalize_path("res://%s" % name.replace("forest/","generated/forest/"))
+	var held := HarePictures.known(path+"|thin")
+	if held: return held
+	var image := Image.load_from_file(path)
+	if not image: return null
+	image.convert(Image.FORMAT_RGB8)
+	# 두 칸을 밀어 파란 칸이 첫 칸에 오게 한다. 한 칸만 담는 압축은 첫 칸을 쓴다.
+	var raw := image.get_data().slice(2); raw.append_array(PackedByteArray([0,0]))
+	image = Image.create_from_data(image.get_width(),image.get_height(),false,Image.FORMAT_RGB8,raw)
+	image.resize(image.get_width()/2,image.get_height()/2,Image.INTERPOLATE_BILINEAR); image.generate_mipmaps()
+	if HarePictures.fits(image) and not HarePictures.plain: image.compress_from_channels(Image.COMPRESS_S3TC,Image.USED_CHANNELS_R)
+	return HarePictures.keep(path+"|thin",image)
+
 func away(p: Vector2,way: PackedVector2Array) -> float:
 	var best := INF
 	for i in way.size()-1:
@@ -119,6 +134,7 @@ func coat(shader: Shader,values: Dictionary) -> ShaderMaterial:
 	coats.append(m)
 	return m
 
+# 역광에서 비치는 세기(glow)는 해가 나무 바로 뒤에 있는 거리 사진에 맞췄다. 상록수의 두꺼운 잎은 거의 검고 단풍과 대나무는 환하다.
 # 나무의 색을 바꾸면 먼 나무 그림도 다시 찍는다(tools/cards/cards.py --again).
 func skins(kind: String) -> Array[ShaderMaterial]:
 	var pine := kind.begins_with("sugi"); var rock := kind.begins_with("stone"); var maple := kind.begins_with("momiji"); var red := kind.begins_with("matsu"); var needle := pine or red
@@ -130,11 +146,11 @@ func skins(kind: String) -> Array[ShaderMaterial]:
 		"moss":picture("forest/moss_Color.png"),"moss_way":picture("forest/moss_Normal.png",true),"triplanar":1. if rock else 0.,
 		"cover":0. if kind.begins_with("twigs") or cane else .95 if rock else (.62 if pine else (.2 if red else .55)),"foot":1.1 if pine else .8,"tint":Color(.55,.54,.50) if rock else (Color(.74,.92,.46) if cane else (Color.WHITE if needle or maple else Color(.80,.77,.72)))})
 	if kind.begins_with("litter"):
-		return [wood,coat(preload("res://shaders/GroveLeaf.gdshader"),{"foliage":picture("forest/litter_Color.png"),"facing":picture("forest/litter_Normal.png",true),"bend":0.,"glow":.35,"gloss":.35})]
+		return [wood,coat(preload("res://shaders/GroveLeaf.gdshader"),{"foliage":picture("forest/litter_Color.png"),"facing":picture("forest/litter_Normal.png",true),"thin":thinness("forest/litter_Normal.png"),"bend":0.,"glow":.35,"gloss":.35})]
 	if tuft:
-		return [wood,coat(preload("res://shaders/GroveLeaf.gdshader"),{"foliage":picture("forest/blade_Color.png"),"facing":picture("forest/blade_Normal.png",true),"bend":.02,"glow":.9,"gloss":.42})]
-	return [wood,coat(preload("res://shaders/GroveLeaf.gdshader"),{"foliage":picture("forest/twig_%s_Color.png" % twig),"facing":picture("forest/twig_%s_Normal.png" % twig,true),
-		"deep":1. if kind.begins_with("fern") else 0.,"bend":.05 if needle else (.02 if kind.begins_with("fern") else .035),"glow":1.3 if needle else (2.2 if maple else (.8 if kind.begins_with("fern") else 1.6)),"gloss":.3 if needle else (.12 if kind.begins_with("fern") else .36),"tint":Color(1.35,1.32,1.2) if needle else (Color(1.2,1.2,1.1) if maple else (Color(.86,.92,.62) if kind.begins_with("fern") else Color(1.22,1.2,1.02)))})]
+		return [wood,coat(preload("res://shaders/GroveLeaf.gdshader"),{"foliage":picture("forest/blade_Color.png"),"facing":picture("forest/blade_Normal.png",true),"thin":thinness("forest/blade_Normal.png"),"bend":.02,"glow":.6,"gloss":.42})]
+	return [wood,coat(preload("res://shaders/GroveLeaf.gdshader"),{"foliage":picture("forest/twig_%s_Color.png" % twig),"facing":picture("forest/twig_%s_Normal.png" % twig,true),"thin":thinness("forest/twig_%s_Normal.png" % twig),
+		"deep":1. if kind.begins_with("fern") else 0.,"bend":.05 if needle else (.02 if kind.begins_with("fern") else .035),"glow":.4 if needle else (1. if maple else (.9 if cane else (.5 if kind.begins_with("fern") else .55))),"gloss":.3 if needle else (.12 if kind.begins_with("fern") else .36),"tint":Color(1.35,1.32,1.2) if needle else (Color(1.2,1.2,1.1) if maple else (Color(.86,.92,.62) if kind.begins_with("fern") else Color(1.22,1.2,1.02)))})]
 
 func model(kind: String) -> ArrayMesh:
 	var doc := GLTFDocument.new(); var state := GLTFState.new()
