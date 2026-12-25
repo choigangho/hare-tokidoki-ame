@@ -396,14 +396,15 @@ func rock_below() -> void:
 	crag("BrowRock",140,58,at,func(_u: float,v: float) -> Vector3: return Vector3(.35,.85,0)*smoothstep(0.,.10,v),7003,Color(.255,.265,.28),.42,false)
 	# 계단 난간 밖으로 이어지는 아래쪽
 	var low := func(u: float,v: float) -> Vector3:
-		var x := lerpf(139.7,148.6,u)-.5*v
+		# 가운데에서는 위쪽 바위 밑으로 더 들어가 두 장 사이가 벌어지지 않는다.
+		var x := lerpf(139.7-1.35*smoothstep(.12,.45,v),148.6,u)-.5*v
 		var north := lerpf(199.05+(x-140.4)*.32,193.4,v)
 		var at_x := clampf((x-138.)/2.,0.,4.99)
 		var at_n := clampf((north-192.)/2.,0.,3.99)
 		var i := int(at_x)
 		var j := int(at_n)
 		var y := lerpf(lerpf(BROW_LOW[j][i],BROW_LOW[j][i+1],at_x-i),lerpf(BROW_LOW[j+1][i],BROW_LOW[j+1][i+1],at_x-i),at_n-j)
-		return Vector3(x,y+.22,-north)
+		return Vector3(x,y+.22+.45*exp(-pow((x-146.6)/1.6,2.)-pow(v/.35,2.))-.55*(1.-smoothstep(.04,.24,v))*(1.-smoothstep(.02,.16,u)),-north)
 	crag("BrowRockLow",80,60,low,func(_u: float,v: float) -> Vector3: return Vector3(.3,.85,0)*smoothstep(0.,.06,v),7005,Color(.255,.265,.28),.42,false)
 	for i in 40:
 		leaf_mass((low.call(dice.randf_range(.2,1.),dice.randf()) as Vector3)+Vector3.UP*.08,Vector3(.42,.16,.42),22,FERN if i%3 else WOODS,.35,.8)
