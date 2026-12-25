@@ -151,11 +151,9 @@ float box(vec2 q,vec2 lo,vec2 hi) {
 
 #include "ArcadeDeep.gdshaderinc"
 
-// 잔돌이 드러난 돌은 지붕 밑 바닥 전체에 깐다. 지붕 끝에서 옛 바닥으로 풀린다. 견줄 때 chips_on 을 0 으로 끈다.
+// 잔돌이 드러난 돌은 이 길 전체에 깐다. 도중에 옛 바닥과 만나는 줄이 없다. 견줄 때 chips_on 을 0 으로 끈다.
 uniform float chips_on = 1.;
-float trial_at(vec2 q) {
-	return smoothstep(-17.5,-13.5,q.x)*chips_on;
-}
+const vec3 STONE = vec3(.43,.44,.44);
 
 // 바닥에서 튕긴 눈길이 만나는 상점가 지붕의 밝기. 치수는 Arcade.gd 와 같다. soft 는 거칠기 때문에 번지는 각도.
 vec3 overhead(vec2 q,vec3 way,float soft) {
@@ -315,7 +313,7 @@ void fragment() {
 	col *= mix(vec3(1.),shade,raw*(mouth ? .58 : 1.));
 	// 새 돌: 잔돌 하나하나가 볼록하고 틈은 파였다(N297 P-25). 색은 돌의 종류만 정하고 나머지는 빛이 만든다.
 	// top 은 드러난 잔돌 1, 사이의 시멘트 0.
-	float trial = trial_at(q)*(1.-pale)*(1.-step(1.5,floor(sag.y+.5)));
+	float trial = chips_on*(1.-pale)*(1.-step(1.5,floor(sag.y+.5)));
 	float top = 1.-bead.y;
 	vec2 dome = bead.zw*.5;
 	vec3 kind = mix(vec3(.105,.098,.090),vec3(.215,.190,.156),smoothstep(.10,.8,bead.x));
@@ -331,14 +329,13 @@ void fragment() {
 		float tint = max(seen.r,max(seen.g,seen.b))-min(seen.r,min(seen.g,seen.b));
 		top = clamp(smoothstep(.20,.15,bright)+smoothstep(.05,.09,tint)+smoothstep(.16,.50,length(dome))*.7,0.,1.);
 		flint = smoothstep(.11,.05,bright);
-		// 찍은 돌은 시멘트가 밝다. 원본은 틈이 검고 돌이 밝으므로 밝기의 차이를 돌마다 새로 매긴다.
-		kind = seen/max(bright,.02)*mix(.17,.085,flint)*mix(.80,1.35,smoothstep(.10,.85,bead.x))*vec3(1.04,1.16,1.30);
+		// 돌의 빛깔은 옅게만 남긴다.
+		kind = mix(vec3(1.),clamp(seen/max(bright,.02),.7,1.3),.30);
+	} else {
+		kind = vec3(1.);
 	}
-	// 오래 밟힌 길이라 시멘트에는 때가 배어 잔돌보다 짙다.
-	kind *= mix(.34,1.,top)*mix(.90,1.08,clump.x)*(.92+.10*id+.12*(fine-.5));
-	// 안쪽(N277·N269·N265)의 돌은 어귀보다 밝다.
-	kind *= mix(vec3(1.),vec3(1.70,1.62,1.46),smoothstep(3.,20.,q.x));
-	col = mix(col,kind,trial);
+	// 깨끗한 돌: 어디서나 같은 잿빛이고 돌과 틈의 밝기만 조금 다르다. 때와 얼룩, 누런 기는 넣지 않는다. 누런 느낌은 천창과 등의 빛이 만든다.
+	kind *= STONE*mix(1.,.84,flint)*mix(.94,1.06,smoothstep(.10,.85,bead.x))*mix(.62,1.,top)*(.97+.06*id);
 	// 판마다 돌 빛깔이 조금씩 다르다.
 	float id2 = fract(id*37.7);
 	col *= mix(vec3(.98,1.,1.03),vec3(1.02,1.,.975),id2);
@@ -423,6 +420,11 @@ void fragment() {
 	// 지붕이 끝난 바깥은 볕을 바로 받는다. 지붕 밑 밝기로 두면 하얗게 날아가므로 낮추고, 검은 알과 이음매를 살린다(N295).
 	float open_air = 1.-smoothstep(-17.5,-13.5,q.x);
 	col *= mix(vec3(1.),vec3(.42,.485,.58)*mix(.45,1.55,speck)*(1.-.45*seam*clamp(1.5-max(px.x,px.y)*30.,.25,1.)),open_air*(1.-cover));
+	// 새 돌은 위의 자리마다 다른 빛깔과 때를 받지 않고 이음매만 남긴다. 볕을 바로 받는 바깥만 하얗게 날지 않게 천천히 낮춘다.
+	kind *= 1.-.45*seam*clamp(1.5-max(px.x,px.y)*30.,.25,1.);
+	kind *= 1.-.45*rim*clamp(1.4-px.x*25.,.2,1.);
+	kind *= mix(.46,1.,smoothstep(-20.,14.,q.x));
+	col = mix(col,kind,trial);
 	// 사람이 많이 다닌 가운데는 닳아 조금 매끈하다.
 	float worn = (1.-smoothstep(.5,2.3,abs(q.y+.15)))*(.75+.5*broad);
 	float rough = clamp(mix(.90,.50,clamp(worn*(.55+.75*wide),0.,1.))-.10*spill+.25*(fine-.5),.32,.95);
@@ -484,7 +486,7 @@ void fragment() {
 	}
 	// 이음매에는 군데군데 누런 모래가 차 있다.
 	float sand = (1.-smoothstep(.002,.007+px.x,min(near.x,near.y)))*smoothstep(.52,.72,cloud(q+41.,.45))*clamp(1.4-px.x*40.,0.,1.)*(1.-cover);
-	col = mix(col,vec3(.125,.105,.074)*(.6+.8*fine),sand*(mouth ? .22 : .65));
+	col = mix(col,vec3(.125,.105,.074)*(.6+.8*fine),sand*(mouth ? .22 : .65)*(1.-trial));
 	// 이웃보다 솟은 판의 옆면은 때가 끼어 어둡다.
 	col *= mix(1.,.40,step(.5,part)*step(part,1.5));
 	// 호환 렌더러는 색을 화면 값으로 셈한다. 확인용 그림에서만 쓰인다.

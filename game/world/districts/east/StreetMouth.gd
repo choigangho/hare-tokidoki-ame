@@ -126,7 +126,6 @@ func build(world: Dictionary,village: Node3D,height: Callable) -> void:
 			road_pole(height)
 		elif house.id=="B2559":
 			south_row(house)
-	floor_soil()
 	marks.finish()
 	guide(height)
 
@@ -139,31 +138,6 @@ func soil(items: Array) -> void:
 func hem(items: Array) -> void:
 	for m: Array in items:
 		marks.strip(m[0],PackedVector3Array([wall*Vector3(m[1],m[3],m[4]),wall*Vector3(m[2],m[3],m[4])]),wall.basis.z,m[5],m[6])
-
-# 가게 앞 바닥에 밴 얼룩. [x, 벽에서 나온 거리, 폭, 깊이, 짙기]
-func trodden(items: Array) -> void:
-	for m: Array in items:
-		marks.put("stain",wall*Vector3(m[0],.0,m[1]),Vector3.UP,Vector2(m[2],m[3]),m[4]*.7,m[0]*2.3)
-
-# 어귀 바닥에 밴 때. 사람이 밟고 다니는 가운데는 옅고 처마 물이 떨어지는 끝과 기둥 둘레가 짙다.
-func floor_soil() -> void:
-	var luck := RandomNumberGenerator.new()
-	luck.seed = 2970
-	# 비스듬한 지붕 끝에서 물이 떨어지는 줄
-	for i in 13:
-		var p := Vector2(250.6,-71.2).lerp(Vector2(250.6,-64.0),i/12.)+Vector2(luck.randf_range(-.25,.25),0)
-		marks.put("stain",Vector3(p.x,0,p.y),Vector3.UP,Vector2(luck.randf_range(.7,1.3),luck.randf_range(.5,.9)),luck.randf_range(.18,.34),luck.randf()*TAU,Color("3d3a33"))
-	# 자전거와 손수레가 다니며 끌린 자국, 쏟은 물이 마른 자리
-	for i in 22:
-		var p := Vector2(luck.randf_range(252.5,266.),0)
-		p.y = -71.2-(p.x-257.5)*.40+luck.randf_range(-3.0,3.4)
-		marks.put("stain",Vector3(p.x,0,p.y),Vector3.UP,Vector2(luck.randf_range(.25,.75),luck.randf_range(.18,.5)),luck.randf_range(.16,.36),luck.randf()*TAU,Color(["37332c","453d31","2f2d2a"][i%3]))
-	# 눌어붙은 껌
-	for i in 70:
-		var p := Vector2(luck.randf_range(251.5,268.),0)
-		p.y = -71.2-(p.x-257.5)*.40+luck.randf_range(-3.6,3.8)
-		var wide := luck.randf_range(.025,.055)
-		marks.put("stain",Vector3(p.x,0,p.y),Vector3.UP,Vector2(wide,wide*luck.randf_range(.7,1.)),.9,luck.randf()*TAU,Color("26241f" if i%4 else "8d877a"))
 
 func posts(height: Callable) -> PackedVector3Array:
 	var feet := PackedVector3Array()
@@ -396,7 +370,6 @@ func tin_front(house: Dictionary,top: float,z: float) -> void:
 	for m: Array in [["stain",2.77,2.26,1.30,.62,1.,"241812"],["drip",2.45,2.42,.55,.85,.7,"1f1511"],["drip",3.10,2.42,.62,.95,.8,"26160f"],
 			["stain",2.70,.12,1.25,.42,.7,"3a3328"],["stain",2.55,.92,.7,.5,.35,"3b352b"]]:
 		marks.put(m[0],wall*Vector3(m[1],m[2],F),wall.basis.z,Vector2(m[3],m[4]),m[5],0.,Color(m[6]))
-	trodden([[1.0,F+.45,1.1,.7,.45],[2.35,F+.35,.9,.55,.4],[3.1,F+.8,1.3,.8,.3]])
 
 # 눌러 접은 좁은 골이 약 10 cm마다 선 함석판. 골과 판은 곧다. 사진에서 휘어 보이는 것은 360도 카메라의 이음매 오류다(사용자 확인).
 func pressed(area: Array,z: float,tint: String,holes := [],pitch := .106) -> void:
@@ -865,7 +838,6 @@ func south_row(house: Dictionary) -> void:
 	soil([["crack",6.80,5.10,F,1.0,1.3,.8],["crack",3.55,6.38,F,.8,.6,.7],["crack",5.75,6.35,F,.9,.7,.6],["drip",3.45,4.50,F,.5,.30,.45],
 		["drip",6.40,4.50,F,.6,1.0,.4],["drip",6.90,5.60,F,.6,1.3,.4],["rust",7.02,4.60,F,.15,.6,.8]])
 	hem([["cap",m+.05,w,TOP-.06,F,.55,.45],["foot",7.28,w,-.05,F,.5,1.]])
-	trodden([[m+1.0,F+.5,1.2,.75,.45],[m+2.3,F+.45,1.0,.6,.4],[m+3.2,F+1.0,1.4,.9,.3]])
 
 func sewing(m: float,top: float,f: float) -> void:
 	const BOARD_TINT := "6b5040"
