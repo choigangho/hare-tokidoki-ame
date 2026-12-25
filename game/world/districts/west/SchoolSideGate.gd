@@ -396,7 +396,7 @@ static func court(hill: HareStructure,line: PackedVector3Array,panels: Array[Tra
 	var tubes := {}
 	# N098 270·315도에서 가로등은 높은 그물 끝보다 길 쪽이고, 자전거는 그 뒤에 선다.
 	# 기존 보행 경계 밖으로 받침을 내밀어 운동장 쪽 비탈에 묻는다.
-	var lamp := Vector3(177.77,27.79,-186.08)
+	var lamp := Vector3(178.20,27.79,-186.05)
 	var pad := Vector3(177.94,27.79,-184.78)
 	hill.piece(pad-Vector3.UP*1.87,Vector3(1.63,3.55,3.29),"ridge_stone")
 	hill.piece(pad-Vector3.UP*.064,Vector3(1.72,.128,3.37),"787369")
@@ -409,7 +409,7 @@ static func court(hill: HareStructure,line: PackedVector3Array,panels: Array[Tra
 	line[8] = Vector3(178.59,27.79,-186.35)
 	line.insert(9,Vector3(177.18,27.68,-186.35))
 	line.insert(7,turn)
-	const NET_TOP := 3.37
+	const NET_TOP := 5.0
 	const LINK := "87939b"
 	hill.set("school_curb",line)
 	var links: Array[Transform3D] = []
@@ -423,8 +423,9 @@ static func court(hill: HareStructure,line: PackedVector3Array,panels: Array[Tra
 		# 굽이의 기둥 몇 개는 가로대를 댄 자리와 밑동부터 칠이 터져 녹이 났다.
 		if i in [10,11,13,14]:
 			rusty(hill,p+Vector3.UP*.02,p+Vector3.UP*1.115,.0285,.0)
-		if i in [0,3,5,6,7,8,9]:
-			hill.tube(tubes,p+Vector3(.07,NET_TOP*.5,0),.065,NET_TOP,"d2c8a4")
+		if i in [0,3,6,9]:
+			hill.tube(tubes,p+Vector3(.07,NET_TOP*.5,0),.082,NET_TOP,"ddd8c4")
+			hill.tube(tubes,p+Vector3(.07,NET_TOP-.02,0),.093,.10,"cfcab8")
 		if i==0:
 			continue
 		var a := line[i-1]
@@ -447,11 +448,15 @@ static func court(hill: HareStructure,line: PackedVector3Array,panels: Array[Tra
 						rusty(hill,joint+way*.075,joint+way*.42,.0216,-.12)
 					else:
 						pipes.pipe([joint,joint+way*.045],.0262,PAINT,false)
-		if i<=9:
+		# 높은 그물은 자전거 자리를 돌아가지 않고 큰 기둥끼리 곧게 잇는다(N098 0·315도).
+		if i<=6 or i==9:
+			if i==9:
+				a = line[6]
+			var foot := .16 if i<=6 else 1.12
 			var run := p-a
-			var center := (a+p)*.5+Vector3(.07,(NET_TOP+.16)*.5,0)
-			panels.append(Transform3D(Basis(run,Vector3.UP*(NET_TOP-.16),run.cross(Vector3.UP).normalized()),center))
-			hill.span(a+Vector3(.07,NET_TOP,0),p+Vector3(.07,NET_TOP,0),.05,.05,"d2c8a4")
+			var center := (a+p)*.5+Vector3(.07,(NET_TOP+foot)*.5,0)
+			panels.append(Transform3D(Basis(run,Vector3.UP*(NET_TOP-foot),run.cross(Vector3.UP).normalized()),center))
+			hill.span(a+Vector3(.07,NET_TOP,0),p+Vector3(.07,NET_TOP,0),.085,.085,"ddd8c4")
 	pipes.finish()
 	mesh_panels(hill,links,false,Vector3(.36,.40,.42))
 	# 받침 위에 주철 기둥의 밑동과 고리를 포갠다.

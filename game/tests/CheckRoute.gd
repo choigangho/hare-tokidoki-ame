@@ -4273,7 +4273,7 @@ func check_west_court() -> void:
 			failed = true
 			return
 	# 난간 밖 주차 턱은 보행 지도가 끝난 자리다. 턱 윗면과 길 쪽 경계를 따로 확인한다.
-	for at: Vector2 in [Vector2(178.37,-184.17),Vector2(177.99,-184.86),Vector2(177.77,-186.08)]:
+	for at: Vector2 in [Vector2(178.37,-184.17),Vector2(177.99,-184.86),Vector2(178.20,-186.05)]:
 		if not town.walker.hill.blocked(at,27.79):
 			push_error("[town] 교정 주차 턱 자전거·가로등 경계 누락 "+str(at))
 			failed = true
