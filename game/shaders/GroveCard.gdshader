@@ -110,5 +110,5 @@ void fragment() {
 	ROUGHNESS = mix(mix(.92,1.-gloss,leaf),mix(.38,.24,leaf),finish_wet*.7);
 	SPECULAR = mix(.27,.45,finish_wet*leaf);
 	AO = dim; AO_LIGHT_AFFECT = .45;
-	BACKLIGHT = c*vec3(1.25,1.45,.42)*glow*leaf*mix(.55,1.,dim);
+	BACKLIGHT = c*vec3(1.5,1.35,.55)*glow*leaf*mix(.55,1.,dim);
 }

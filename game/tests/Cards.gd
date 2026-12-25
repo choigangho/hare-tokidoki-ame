@@ -10,7 +10,7 @@ const CURVE := "vec4 card_light(vec4 c) { return vec4(mix(c.rgb/12.92,pow((c.rgb
 const TAIL := "
 	vec3 said = ALBEDO;
 	if (card_part==1) said = vec3(normalize(NORMAL).xy*.5+.5,clamp((VERTEX.z+card_reach*2.)/card_reach*.5+.5,0.,1.));
-	if (card_part==2) said = vec3(AO,card_leaf,clamp(dot(card_back,vec3(1.))/max(dot(ALBEDO,vec3(1.25,1.45,.42)),.001)*.4,0.,1.));
+	if (card_part==2) said = vec3(AO,card_leaf,clamp(dot(card_back,vec3(1.))/max(dot(ALBEDO,vec3(1.5,1.35,.55)),.001)/mix(.55,1.,AO)*.4,0.,1.));
 	if (card_part==0) said = mix(said*12.92,1.055*pow(max(said,vec3(0.)),vec3(1./2.4))-.055,step(.0031308,said));
 	ALBEDO = said;
 "
