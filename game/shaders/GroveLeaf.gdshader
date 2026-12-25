@@ -7,6 +7,8 @@ uniform sampler2D foliage : source_color, filter_linear_mipmap_anisotropic, repe
 uniform sampler2D facing : filter_linear_mipmap_anisotropic, repeat_disable;
 // 잎의 얇기. 잎맥과 줄기는 두껍다.
 uniform sampler2D thin : hint_default_black, filter_linear_mipmap, repeat_disable;
+// 얇기 그림에서 잎이 없는 빈 칸의 값
+uniform float thin_blank = 0.;
 uniform float bend = .05;
 uniform float glow = 1.;
 uniform float gloss = .5;
@@ -55,5 +57,7 @@ void fragment() {
 	ROUGHNESS = mix(1.-gloss,.24,finish_wet*.7);
 	SPECULAR = mix(.24,.45,finish_wet);
 	AO = COLOR.r; AO_LIGHT_AFFECT = .25;
-	BACKLIGHT = c*vec3(1.5,1.35,.55)*texture(thin,UV).r*glow*mix(.55,1.,COLOR.r);
+	// 멀어지면 빈 칸이 섞여 얇기가 낮아진다. 잎이 덮은 만큼으로 되돌려 멀리서도 비치게 한다.
+	float clear = clamp((texture(thin,UV).r-thin_blank*(1.-texel.a))/max(texel.a,.2),0.,1.);
+	BACKLIGHT = c*vec3(1.5,1.35,.55)*clear*glow*mix(.55,1.,COLOR.r);
 }

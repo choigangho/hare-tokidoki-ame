@@ -149,7 +149,7 @@ func skins(kind: String) -> Array[ShaderMaterial]:
 		return [wood,coat(preload("res://shaders/GroveLeaf.gdshader"),{"foliage":picture("forest/litter_Color.png"),"facing":picture("forest/litter_Normal.png",true),"thin":thinness("forest/litter_Normal.png"),"bend":0.,"glow":.35,"gloss":.35})]
 	if tuft:
 		return [wood,coat(preload("res://shaders/GroveLeaf.gdshader"),{"foliage":picture("forest/blade_Color.png"),"facing":picture("forest/blade_Normal.png",true),"thin":thinness("forest/blade_Normal.png"),"bend":.02,"glow":.6,"gloss":.42})]
-	return [wood,coat(preload("res://shaders/GroveLeaf.gdshader"),{"foliage":picture("forest/twig_%s_Color.png" % twig),"facing":picture("forest/twig_%s_Normal.png" % twig,true),"thin":thinness("forest/twig_%s_Normal.png" % twig),
+	return [wood,coat(preload("res://shaders/GroveLeaf.gdshader"),{"foliage":picture("forest/twig_%s_Color.png" % twig),"facing":picture("forest/twig_%s_Normal.png" % twig,true),"thin":thinness("forest/twig_%s_Normal.png" % twig),"thin_blank":.354 if needle else 0.,
 		"deep":1. if kind.begins_with("fern") else 0.,"bend":.05 if needle else (.02 if kind.begins_with("fern") else .035),"glow":.4 if needle else (1. if maple else (.9 if cane else (.5 if kind.begins_with("fern") else .55))),"gloss":.3 if needle else (.12 if kind.begins_with("fern") else .36),"tint":Color(1.35,1.32,1.2) if needle else (Color(1.2,1.2,1.1) if maple else (Color(.86,.92,.62) if kind.begins_with("fern") else Color(1.22,1.2,1.02)))})]
 
 func model(kind: String) -> ArrayMesh:
