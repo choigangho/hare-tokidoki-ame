@@ -254,6 +254,8 @@ func finish(kind: String) -> Material:
 		if mat.albedo_texture:
 			mat.albedo_color = Color(1.35,1.35,1.35)
 			mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	if kind=="Detail":
+		mat.set_meta("part",-2.)
 	materials[kind] = mat
 	return mat
 

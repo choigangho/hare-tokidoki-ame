@@ -778,6 +778,7 @@ void fragment() {
 func rust_skin() -> ShaderMaterial:
 	var shader := Shader.new()
 	shader.code = """shader_type spatial;
+#define PART_KIND 0
 varying vec4 rs_paint;
 void vertex() {
 	rs_paint = CUSTOM0;

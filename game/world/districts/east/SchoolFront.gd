@@ -257,7 +257,7 @@ func run_wall(line: Array,rough: bool) -> void:
 		var ends: Array = parapet[-1].duplicate()
 		ends[0] = Vector3(tail.x,0,-tail.y)
 		parapet.append(ends)
-		HareAlleyWall.build(self,parapet,.86,1.)
+		HareAlleyWall.build(self,parapet,.95,1.)
 		Stones.wall(self,ground_skin,bases,tops,1.,.25,SLATE,"SchoolStoneFace",139,1.,1.,{"plain":true,"crag":[1.2,99.],"swell":.3,"mortar":"2e2d2b"})
 		Stones.wall(self,ground_skin,corner_bases,corner_tops,1.,.40,["6a625b","5c5650","756b62","625e59","6e6157","545049"],"SchoolCornerStones",140,1.,.9,{"laid":-1.,"plain":true})
 	preload("res://world/districts/east/AlleyEastGoods.gd").fence(self,rails,"SchoolFence" if rough else "SchoolRest")

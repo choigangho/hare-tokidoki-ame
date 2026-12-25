@@ -125,6 +125,7 @@ func pavement(outer: float,inner: float,side: float,height: Callable) -> void:
 func pavers() -> ShaderMaterial:
 	var shader := Shader.new()
 	shader.code = """shader_type spatial;
+#define PART_KIND 2
 varying vec2 at;
 uniform float last = 1000.;
 float hash(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }

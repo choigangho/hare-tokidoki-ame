@@ -6,6 +6,7 @@ class_name HareFinish extends RefCounted
 const DAY_LOW := .32
 const NIGHT_LOW := .60
 const SHARED := "res://shaders/Finish.gdshaderinc"
+const COAT := "res://shaders/PartCoat.gdshaderinc"
 # 마감한 글 끝에 붙이는 표시
 const MARK := "// hare-finish "
 const DAYLIGHT := "res://shaders/Daylight.gdshaderinc"
@@ -17,6 +18,8 @@ const GRAIN := "res://assets/textures/gen/finish_grain.png"
 const DETAIL := "res://assets/textures/gen/finish_detail.png"
 const PARTS := "res://assets/textures/gen/finish_parts.webp"
 # 메가스캔을 받은 컴퓨터에서 대신 쓰는 것
+# 재료의 결을 입힌 면에는 공통 잔 요철을 이만큼만 남긴다. 다 얹으면 쇠와 시멘트에도 나뭇결 같은 세로 줄이 진다.
+const PLAIN := .2
 const PARTS_SCAN := "finish_parts.webp"
 # 살아 움직이는 것은 저마다의 털과 깃 표현을 지킨다.
 const ALIVE := ["Bird","BirdDown","CatEye","CatFur","CatSkin","Goldfish","HillCat","Kite","PaperKite","Plumage","Runnel"]
@@ -308,10 +311,13 @@ func extend(source: ShaderMaterial) -> ShaderMaterial:
 	# 풀밭과 자갈 마당, 선로 바닥에는 물이 고이지 않는다.
 	if kind in ["Court","TrackBed"] or kind=="Ground" and source.get_shader_parameter("soil"):
 		source.set_shader_parameter("finish_drain",1.)
-	if source.shader.code.contains("parts_on"):
+	var parts: Variant = source.get_shader_parameter("kind")
+	if source.shader.code.contains("parts_on") or source.shader.code.contains("#define PART_KIND"):
 		source.set_shader_parameter("parts",grains())
 		source.set_shader_parameter("parts_on",1. if grained else 0.)
-	var parts: Variant = source.get_shader_parameter("kind")
+		if kind!="ShopSkin" or parts in [0,1,4,7,20]:
+			source.set_meta("plain",true)
+			source.set_shader_parameter("finish_relief",PLAIN if grained else 1.)
 	source.set_shader_parameter("finish_sheen",SHEEN.get("%s#%s" % [kind,parts],SHEEN.get(kind,0.)))
 	# 고르게 칠한 무광 철판(ShopKit.gd satin)
 	if source.get_shader_parameter("neat"):
@@ -398,10 +404,12 @@ func joined(code: String,folder: String) -> String:
 	if end<0:
 		return ""
 	var glossy := not code.contains("ROUGHNESS")
-	var tail := "\n\tfinish_surface(VERTEX,VIEW,INV_VIEW_MATRIX,VIEW_MATRIX,NORMAL,ALBEDO,ROUGHNESS,SPECULAR,TIME);\n\tfinish_shine = SPECULAR;\n\tfinish_day = finish_daylight(VERTEX,NORMAL,INV_VIEW_MATRIX);\n\tvec4 finish_roofed;\n\tvec4 finish_street;\n\tfinish_gi = finish_bounced(VERTEX,NORMAL,INV_VIEW_MATRIX,finish_roofed,finish_street);\n\tAO = min(finish_day*(1.-.85*finish_roofed.a),1.);\n\tIRRADIANCE = vec4(finish_street.rgb/max(AO,.1),finish_street.a);\n\tRADIANCE = finish_roofed;\n\tfinish_sun = finish_sunlit(VERTEX,finish_mirrored(VIEWPORT_SIZE,PROJECTION_MATRIX),finish_day,finish_roofed.a);\n\tALBEDO *= mix(vec3(1.),finish_bounce,clamp(1.-finish_day,0.,1.)*finish_sky_on);\n"
+	# 평평한 구역 셰이더에 재료의 결을 더한다(PartCoat.gdshaderinc).
+	var part := code.contains("#define PART_KIND")
+	var tail := ("\n\tfinish_part(int(PART_KIND),VERTEX,INV_VIEW_MATRIX,VIEW_MATRIX,NORMAL,ROUGHNESS,SPECULAR);" if part else "")+"\n\tfinish_surface(VERTEX,VIEW,INV_VIEW_MATRIX,VIEW_MATRIX,NORMAL,ALBEDO,ROUGHNESS,SPECULAR,TIME);\n\tfinish_shine = SPECULAR;\n\tfinish_day = finish_daylight(VERTEX,NORMAL,INV_VIEW_MATRIX);\n\tvec4 finish_roofed;\n\tvec4 finish_street;\n\tfinish_gi = finish_bounced(VERTEX,NORMAL,INV_VIEW_MATRIX,finish_roofed,finish_street);\n\tAO = min(finish_day*(1.-.85*finish_roofed.a),1.);\n\tIRRADIANCE = vec4(finish_street.rgb/max(AO,.1),finish_street.a);\n\tRADIANCE = finish_roofed;\n\tfinish_sun = finish_sunlit(VERTEX,finish_mirrored(VIEWPORT_SIZE,PROJECTION_MATRIX),finish_day,finish_roofed.a);\n\tALBEDO *= mix(vec3(1.),finish_bounce,clamp(1.-finish_day,0.,1.)*finish_sky_on);\n"
 	var text := code.substr(0,end)+("\n\tROUGHNESS = .85;" if glossy else "")+tail+code.substr(end)
 	var head := text.find(";",text.find("shader_type"))+1
-	text = text.substr(0,head)+("\n#define AGED" if aged else "")+"\n#include \"%s\"\n" % SHARED+text.substr(head)+"\n#include \"%s\"\n" % LIGHT
+	text = text.substr(0,head)+("\n#define AGED" if aged else "")+"\n#include \"%s\"\n" % SHARED+("#include \"%s\"\n" % COAT if part else "")+text.substr(head)+"\n#include \"%s\"\n" % LIGHT
 	return rooted(text,folder)
 
 # 색 하나로 칠한 면은 공통 셰이더로 바꾼다. 유리는 색과 매끈함으로 가려낸다.
@@ -428,6 +436,9 @@ func replace(source: StandardMaterial3D) -> ShaderMaterial:
 			needs.append("DENTS")
 			after.set_shader_parameter("dents",source.normal_texture)
 			after.set_shader_parameter("dent_depth",source.normal_scale)
+		elif grained and source.metallic_specular>0. and is_mortar(source.albedo_texture):
+			# 색 그림만 있고 평평한 시멘트와 회벽(학교, 신사, 담)
+			grade(after,needs,source)
 		var kept := marks_of(source.albedo_texture) if aged else null
 		if kept:
 			needs.append("MARKS")
@@ -436,9 +447,7 @@ func replace(source: StandardMaterial3D) -> ShaderMaterial:
 		needs.append("GLASS")
 	elif grained and source.metallic_specular>0.:
 		# 색만 있는 부재. 털과 천처럼 비침을 꺼 둔 것은 뺀다.
-		needs.append("PARTS")
-		after.set_shader_parameter("parts",grains())
-		after.set_shader_parameter("part",source.get_meta("part",-1.))
+		grade(after,needs,source)
 	after.shader = surface(needs,source.cull_mode==BaseMaterial3D.CULL_DISABLED)
 	if soaks(source.albedo_texture):
 		after.set_shader_parameter("finish_drain",1.)
@@ -450,6 +459,19 @@ func replace(source: StandardMaterial3D) -> ShaderMaterial:
 	after.set_shader_parameter("vertex_tint",source.vertex_color_use_as_albedo)
 	after.set_shader_parameter("vertex_srgb",source.vertex_color_is_srgb)
 	return after
+
+# 재료의 결을 더한다. 어느 재료인지는 메타 "part" 로 정하고, 없으면 Surface.gdshader 가 색과 크기로 고른다.
+func grade(after: ShaderMaterial,needs: PackedStringArray,source: StandardMaterial3D) -> void:
+	needs.append("PARTS")
+	after.set_shader_parameter("parts",grains())
+	after.set_shader_parameter("part",source.get_meta("part",-1.))
+	after.set_meta("plain",true)
+	after.set_shader_parameter("finish_relief",PLAIN)
+
+const MORTAR := ["concrete","plaster","mortar","p_conc"]
+static func is_mortar(picture: Texture2D) -> bool:
+	var name: String = (picture.get_meta("file","") as String).get_file().to_lower()
+	return MORTAR.any(func(word: String) -> bool: return name.contains(word))
 
 # 나무 그림은 바탕값이 무뎌도 중간 윤기를 준다. 털과 천처럼 비침을 꺼 둔 것은 그대로 둔다.
 static func sheen_of(source: StandardMaterial3D) -> float:
@@ -468,8 +490,10 @@ func set_sheen(strength: float) -> void:
 ## 색만 있는 부재의 결을 켜고 끈다(0~1). 견주거나 잴 때 쓴다.
 func set_grain(strength: float) -> void:
 	for mat in coated:
-		if mat.shader.code.contains("parts_on"):
+		if mat.get_shader_parameter("parts"):
 			mat.set_shader_parameter("parts_on",strength)
+		if mat.has_meta("plain"):
+			mat.set_shader_parameter("finish_relief",lerpf(1.,PLAIN,strength))
 
 # 흙과 자갈, 낙엽과 풀의 그림. 빗물이 스며들어 고이지도 거울처럼 비치지도 않는다.
 const SOAKING := ["soil","mud","gravel","litter","moss","grass","earth"]
