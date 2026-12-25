@@ -146,7 +146,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	var extension: Array = []
 	var turn: Array = []
 	for record: Dictionary in records:
-		if f6_only and record.lane not in ["bay_stairs","port_link","LN011_port","tile_pass"]:
+		if f6_only and record.lane not in ["bay_stairs","LN011_port","tile_pass"]:
 			continue
 		if record.lane=="ridge_link":
 			var gable := preload("res://world/districts/hillside/RidgeGable.gd").new()
@@ -185,8 +185,6 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			for i in record.setback.size()-1:
 				var xy: Array = record.setback[i]
 				bay_house.append(Vector2(xy[0],xy[1]))
-		if record.lane=="port_link":
-			port_bank(record.bank)
 		if record.has("port_crest"):
 			var bank := preload("res://world/nature/BankPlants.gd").new()
 			add_child(bank)
@@ -457,8 +455,13 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			if record.lane=="piano_lane" and points==record.rails[0]:
 				LemonBend.build(self,points,record.gate)
 				continue
+			if record.lane=="piano_lane":
+				# 굽이 위 비탈 포장은 사진처럼 바다 쪽이 흰 관 난간, 집 쪽이 낮은 시멘트 턱이다. west/ShadeFoot.gd가 세운다.
+				fence(points.slice(0,LemonBend.LAST+1),false,false,false,false,true)
+				wall_boundary(edge_of(points.slice(LemonBend.LAST)))
+				continue
 			sunk_base = record.lane=="four_steps"
-			fence(points,record.get("entry",false),record.lane in ["gym_bank","lemon_edge"],record.lane=="orchard_path",record.lane=="LN074",record.lane in ["LN040","west_loop","north_rest","ridge_link","tile_pass","bay_stairs","port_link","upper_bend","sea_bend","east_steps","east_climb","east_spur","east_ridge","east_upper","north_loop","LN029","LN098","LN041","four_steps"])
+			fence(points,record.get("entry",false),record.lane in ["gym_bank","lemon_edge"],record.lane=="orchard_path",record.lane=="LN074",record.lane in ["LN040","west_loop","north_rest","ridge_link","tile_pass","bay_stairs","upper_bend","sea_bend","east_steps","east_climb","east_spur","east_ridge","east_upper","north_loop","LN029","LN098","LN041","four_steps"])
 			sunk_base = false
 		if record.lane=="east_ridge":
 			var ridge_seat := preload("res://world/districts/hillside/RidgeSeat.gd").new()

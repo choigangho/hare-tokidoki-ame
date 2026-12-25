@@ -21,6 +21,8 @@ def courses(path):
     # 0은 경사판. 마지막 다섯 단은 두 도로의 표고차를 흡수한다.
     heights = [2.76,2.78,2.97,3.67,4.86,5.71,5.71,6.39,7.22,7.56,9.23,9.9,10.23,13.12,14.52,15.27,16.11]
     steps = [0,0,0,4,7,5,0,4,5,2,10,4,2,17,8,4,5]
+    # 굽이 위의 네 구간은 사진처럼 단이 없는 비탈 포장이다. 줄 수와 높이는 port_link와 난간이 읽으므로 그대로 둔다.
+    ramp = 13
     widths = [1.66,1.47,1.07,.96,.96,.87,.87,.87,.9,.91,.92,.89,.88,.89,.9,.96,1.07]
     t = np.r_[0,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))]
     curve = CubicSpline(t,p,bc_type='natural')
@@ -36,7 +38,7 @@ def courses(path):
         for a,b,h,k in zip(edges,edges[1:],levels,levels[1:]):
             if not Polygon([*a,*b[::-1]]).is_valid or np.min(np.linalg.norm(b-a,axis=1))<.085:
                 raise ValueError(('피아노 골목 계단 모서리 교차',i,a,b))
-            rows.append((a,b,h,k,bool(steps[i])))
+            rows.append((a,b,h,k,bool(steps[i]) and i<ramp))
     # 왼쪽 미닫이문까지 같은 높이로 포장을 넓혀 뾰족하게 남던 도로 끝을 덮는다.
     for a,b,h,k,step in rows:
         if a[1,1]>=34:
@@ -137,7 +139,7 @@ def info(path):
         walk.append([*((a+b)*.5).mean(0),k if step else (h+k)*.5])
     for side in range(2):
         rails[side].append([*(b[side]+cross*(.105 if not side else -.105)),k])
-    landing = [i for i,row in enumerate(rows) if not row[4]]
+    landing = [i for i,row in enumerate(rows) if not row[4] and row[2]==row[3]]
     return dict(lane='piano_lane',rails=rails,lips=lips,walk=walk,
                 gate=[landing[0],landing[-1]+1],
                 porch_rail=[[-4.52,41.36,5.71],[-4.2,41.36,5.79],[-3.89,41.36,5.95],

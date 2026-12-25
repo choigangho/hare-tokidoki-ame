@@ -12,6 +12,14 @@ void vertex() {
 	place = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 }
 
+float speck(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f*f*(3.-2.*f);
+	vec4 h = fract(sin(vec4(dot(i,vec2(127.1,311.7)),dot(i+vec2(1.,0.),vec2(127.1,311.7)),dot(i+vec2(0.,1.),vec2(127.1,311.7)),dot(i+vec2(1.,1.),vec2(127.1,311.7))))*4375.85);
+	return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);
+}
+
 void fragment() {
 	vec2 q = place.xz;
 	// 빗물에 쓸린 때가 고르지 않게 남고, 유리 장마다 때 탄 정도가 다르다.
@@ -21,6 +29,11 @@ void fragment() {
 	float sheet_tone = fract(sin(dot(floor(q/vec2(1.6,1.6)),vec2(41.7,289.3)))*4371.);
 	vec3 col = sky_tint*day*mix(.62,1.06,1.-dirt)*mix(.86,1.04,sheet_tone);
 	col = mix(col,col*vec3(.93,.95,.80),dirt*.8);
+	// 우툴두툴한 불투명 유리라 속이 자잘하게 얼룩진다(N297 H270·H045). 멀어지면 고르게 풀어 반짝임을 막는다.
+	float blur = max(length(dFdx(q)),length(dFdy(q)));
+	float rough = (speck(q*24.)-.5)*.62*(1.-smoothstep(.012,.035,blur))+(speck(q*52.+7.)-.5)*.46*(1.-smoothstep(.006,.018,blur))+(speck(q*vec2(6.5,8.))-.5)*.20*(1.-smoothstep(.05,.14,blur));
+	col *= .74+rough*.95;
+	col = mix(col,col*vec3(.90,.97,.95),.7);
 	// 안쪽 천창은 때가 두껍게 앉아 빛이 덜 든다. 입구에서 보면 안으로 갈수록 어둑하다. 유리는 때 탄 회색이다(N222).
 	col *= mix(1.,.62,arcade_deep(q))*mix(1.,.60,smoothstep(16.,75.,length(VERTEX)));
 	if (wx_wet.x>.05) {

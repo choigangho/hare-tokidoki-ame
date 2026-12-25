@@ -11,8 +11,14 @@ const WIDE_AT := -26.
 const SOUTH_WIDE := 4.5
 const END_NORTH := -28.9
 const END_SOUTH := -31.5
-const RIM := 8.7
-const CROWN := 9.25
+# 유리 지붕은 천장 안쪽 끝(INNER)에서 세로 테만큼 올라앉는다. N297 H270·H045 사진의 점을 끝 박공 면에 되짚어 쟀다.
+const INNER := 7.80
+const RIM := 8.16
+const CROWN := 8.60
+# 천장의 휜 단면. 처마(0)에서 유리(1)까지의 가로 자리와 높이. 처마 쪽에서 가파르고 안쪽은 거의 눕는다.
+const CURVE := [Vector2(0.00,6.950),Vector2(0.06,7.049),Vector2(0.13,7.157),Vector2(0.21,7.270),Vector2(0.30,7.383),Vector2(0.40,7.494),Vector2(0.51,7.596),Vector2(0.64,7.690),Vector2(0.80,7.766),Vector2(1,INNER)]
+const UPSTAND := "76805f"
+const CAP := "b5a98a"
 # 북쪽 처마, 유리 북쪽 끝, 용마루, 유리 남쪽 끝, 남쪽 처마
 const NORTH := -2.95
 const GLASS_N := -1.1
@@ -20,8 +26,8 @@ const RIDGE := .6
 const GLASS_S := 2.2
 const SOUTH := 3.6
 # 사진의 천장은 회색 골판이다. N297은 그늘진 갈색, N290은 옅은 회색으로 찍혀 그 가운데(N277)에 맞춘다.
-const SOFFIT := "7#8d8276"
-const FRAME := "55733f"
+const SOFFIT := "7#86837f"
+const FRAME := "5f7a43"
 const EDGE_TINT := "6c7365"
 # 굵은 아치 뼈대와 형광등의 간격(m). N297 H045 사진에서 눈높이로 거리를 되짚어 쟀다.
 const ARCH_STEP := 3.7
@@ -101,20 +107,37 @@ func leaf(ring: Array,material: Material,title: String,up: bool,shadow := false)
 # 서쪽 끝 토막의 지붕
 func mouth_roof() -> void:
 	var soffit := part_material(SOFFIT)
-	var top := part_material("8b908f")
+	var top := roof_skin(BESIDE,.9)
 	var solid := StandardMaterial3D.new()
 	solid.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var inside := HareLook.pane(grain)
-	var outside := glass_material(Color(.60,.65,.64,.86),0.)
-	var at := func(a: float,y: float,z: float,lift: float) -> Vector3: return Vector3(a,y+lift,z)
-	var rings := func(lift: float) -> Array:
-		return [[at.call(FLARE,RIM,GLASS_N,lift),at.call(FLARE,EAVE,NORTH,lift),at.call(END_NORTH,EAVE,NORTH,lift),at.call(end_at(GLASS_N),RIM,GLASS_N,lift)],
-			[at.call(FLARE,RIM,GLASS_S,lift),at.call(FLARE,EAVE,SOUTH,lift),at.call(WIDE_AT,EAVE,SOUTH_WIDE,lift),at.call(END_SOUTH,EAVE,SOUTH_WIDE,lift),at.call(end_at(GLASS_S),RIM,GLASS_S,lift)]]
-	for ring: Array in rings.call(-.03):
-		leaf(ring,soffit,"ArcadeMouthSoffit",false)
-	for ring: Array in rings.call(.07):
-		leaf(ring,top,"ArcadeMouthTop",true)
-		leaf(ring,solid,"ArcadeMouthShade",true,true)
+	var outside := roof_skin(MIDDLE,.8)
+	for side: float in [-1.,1.]:
+		var inner := GLASS_N if side<0 else GLASS_S
+		for i in CURVE.size()-1:
+			var p: Vector2 = CURVE[i]
+			var r: Vector2 = CURVE[i+1]
+			var cuts := [FLARE,END_NORTH] if side<0 else [FLARE,WIDE_AT,END_SOUTH]
+			for k in cuts.size()-1:
+				var last: bool = k==cuts.size()-2
+				var ring := func(lift: float) -> Array:
+					var out := []
+					for c: Array in [[r,k],[p,k],[p,k+1],[r,k+1]]:
+						var to: Vector2 = c[0]
+						var a: float = cuts[c[1]]
+						var z := lerpf(NORTH if side<0 else south_at(a),inner,to.x)
+						if last and c[1]==k+1:
+							z = lerpf(NORTH if side<0 else SOUTH_WIDE,inner,to.x)
+							a = end_at(z)
+						out.append(Vector3(a,to.y+lift,z))
+					return out
+				leaf(ring.call(-.02),soffit,"ArcadeMouthSoffit",false)
+				leaf(ring.call(.07),top,"ArcadeMouthTop",true)
+				leaf(ring.call(.07),solid,"ArcadeMouthShade",true,true)
+		# 천장 끝에 세운 테와 크림색 아랫단
+		span(wall*Vector3(FLARE,(INNER+RIM)*.5,inner),wall*Vector3(end_at(inner),(INNER+RIM)*.5,inner),.045,RIM-INNER+.04,UPSTAND)
+		span(wall*Vector3(FLARE,INNER-.02,inner+side*.02),wall*Vector3(end_at(inner),INNER-.02,inner+side*.01),.065,.030,CAP)
+		span(wall*Vector3(FLARE,INNER-.02,inner+side*.055),wall*Vector3(end_at(inner),INNER-.02,inner+side*.055),.022,.022,"3b3a30")
 	for side: float in [-1.,1.]:
 		var edge := GLASS_N if side<0 else GLASS_S
 		var ring := [Vector3(FLARE,CROWN+.02,RIDGE),Vector3(FLARE,RIM+.03,edge),Vector3(end_at(edge),RIM+.03,edge),Vector3(end_at(RIDGE),CROWN+.02,RIDGE)]
@@ -127,21 +150,28 @@ func mouth_roof() -> void:
 		var c: Vector3 = line[1]
 		var out := Vector3(0,0,line[2])
 		span(wall*(a+Vector3.UP*(EAVE-.03)),wall*(c+Vector3.UP*(EAVE-.03)),.14,.22,EDGE_TINT)
+		span(wall*(a+Vector3.UP*(EAVE+.26)-out*.03),wall*(c+Vector3.UP*(EAVE+.26)-out*.03),.17,.46,EDGE_TINT)
+		span(wall*(a+Vector3.UP*(EAVE+.32)-out*.09),wall*(c+Vector3.UP*(EAVE+.32)-out*.09),.05,.34,"6b745b")
 		span(wall*(a+Vector3.UP*(EAVE-.10)+out*.21),wall*(c+Vector3.UP*(EAVE-.10)+out*.21),.34,.045,"5e675d")
 		span(wall*(a+Vector3.UP*(EAVE-.03)+out*.38),wall*(c+Vector3.UP*(EAVE-.03)+out*.38),.035,.18,"6b7469")
 	for z: float in [GLASS_N,GLASS_S]:
-		span(wall*Vector3(FLARE,RIM,z),wall*Vector3(end_at(z),RIM,z),.12,.14,FRAME)
+		span(wall*Vector3(FLARE,RIM,z),wall*Vector3(end_at(z),RIM,z),.08,.07,FRAME)
 	span(wall*Vector3(FLARE,CROWN-.03,RIDGE),wall*Vector3(end_at(RIDGE),CROWN-.03,RIDGE),.17,.17,FRAME)
 	for z: float in [(GLASS_N+RIDGE)*.5,(GLASS_S+RIDGE)*.5]:
 		span(wall*Vector3(FLARE,(RIM+CROWN)*.5-.02,z),wall*Vector3(end_at(z),(RIM+CROWN)*.5-.02,z),.05,.05,FRAME)
 	for i in 4:
-		var a := WEST+.4+(i*2-1)*ARCH_STEP*.5
+		var a := WEST+(.4+(i*2-1)*ARCH_STEP*.5 if i else -1.85)
 		if a>FLARE:
 			continue
 		if a>end_at(GLASS_N):
 			bar(Vector3(a,RIM+.02,GLASS_N),Vector3(a,CROWN-.01,RIDGE),.035,"6f7f62")
 		if a>end_at(RIDGE):
 			bar(Vector3(a,CROWN-.01,RIDGE),Vector3(a,RIM+.02,GLASS_S),.035,"6f7f62")
+	# 비스듬한 박공에 잘리는 마지막 살(N297 H270)
+	bar(Vector3(-29.72,CROWN-.03,RIDGE),Vector3(-29.72,lerpf(CROWN,RIM,.51)-.03,-.27),.075,FRAME)
+	joints(WEST-3.,FLARE)
+	battens(END_NORTH,FLARE)
+	span(wall*Vector3(FLARE,CROWN-.10,RIDGE+.115),wall*Vector3(end_at(RIDGE),CROWN-.10,RIDGE+.115),.05,.075,"cfcbb6")
 	for k in 3:
 		arch(WEST+.4+k*ARCH_STEP)
 	# 레일과 전선은 처마가 벌어지는 만큼 토막토막 따라간다.
@@ -163,27 +193,96 @@ func within(p: Vector3) -> float:
 	var edge := minf(minf(q.x-end_at(q.z),EAST-q.x),minf(q.z-NORTH,south_at(q.x)-q.z))
 	return smoothstep(-1.,1.,edge)
 
+## 언덕과 육교에서 내려다보이는 윗면. 가운데 유리는 바랜 크림색이고 양옆 판은 때가 더 탔다(항공사진).
+const MIDDLE := Color("b3af94")
+const BESIDE := Color("7e7b6c")
+func roof_skin(tint: Color,dirt: float,size := Vector2.ONE) -> ShaderMaterial:
+	var skin := ShaderMaterial.new()
+	skin.shader = preload("res://shaders/RoofTop.gdshader")
+	skin.set_shader_parameter("grain",grain)
+	skin.set_shader_parameter("tint",tint)
+	skin.set_shader_parameter("dirt",dirt)
+	skin.set_shader_parameter("size",size)
+	return skin
+
+# 양옆 굽은 판의 윗면을 토막마다 한 덩어리로 덮는다.
+func upper(west: float,east: float) -> void:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side: float in [-1.,1.]:
+		var eave := NORTH if side<0 else SOUTH
+		var inner := GLASS_N if side<0 else GLASS_S
+		for i in CURVE.size()-1:
+			var ring := []
+			for c: Array in [[CURVE[i],west],[CURVE[i],east],[CURVE[i+1],east],[CURVE[i+1],west]]:
+				ring.append(Vector3(c[1],c[0].y+.125,lerpf(eave,inner,c[0].x)))
+			for t: Array in [[0,1,2],[0,2,3]]:
+				var tri := [ring[t[0]],ring[t[1]],ring[t[2]]]
+				var n: Vector3 = ((tri[2] as Vector3)-(tri[0] as Vector3)).cross((tri[1] as Vector3)-(tri[0] as Vector3)).normalized()
+				if n.y<0.:
+					tri.reverse()
+					n = -n
+				for q: Vector3 in tri:
+					tool.set_normal(wall.basis*n)
+					tool.set_uv(Vector2(q.x,q.z))
+					tool.add_vertex(wall*q)
+	tool.generate_tangents()
+	var node := MeshInstance3D.new()
+	node.name = "ArcadeUpper"
+	node.mesh = tool.commit()
+	node.material_override = roof_skin(BESIDE,.9)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+
+# 유리를 누르는 쫄대. 네 칸마다 굵은 이음이 지붕을 가로지른다.
+func battens(west: float,east: float) -> void:
+	for k in range(ceili((west-WEST-.4)/ARCH_STEP*2.),ceili((east-WEST-.4)/ARCH_STEP*2.)):
+		var at := WEST+.4+k*ARCH_STEP*.5
+		var thick := posmod(k,8)==0
+		var wide := .16 if thick else .055
+		var tint := "6d6854" if thick else "8f8a70"
+		if at<=end_at(GLASS_N)+.1 or at<=end_at(GLASS_S)+.1:
+			continue
+		span(wall*Vector3(at,RIM+.05,GLASS_N),wall*Vector3(at,CROWN+.04,RIDGE),wide,.035,tint)
+		span(wall*Vector3(at,CROWN+.04,RIDGE),wall*Vector3(at,RIM+.05,GLASS_S),wide,.035,tint)
+	for z: float in [GLASS_N,GLASS_S]:
+		b((west+east)*.5,RIM+.055,z,east-west,.03,.10,"b9b49c")
+	b((west+east)*.5,CROWN+.055,RIDGE,east-west,.05,.24,"a9a488")
+
 func section(west: float,east: float) -> void:
 	var mid := (west+east)*.5
 	var run := east-west
-	slab(mid,run,Vector2(NORTH,EAVE),Vector2(GLASS_N,RIM),SOFFIT)
-	slab(mid,run,Vector2(GLASS_S,RIM),Vector2(SOUTH,EAVE),SOFFIT)
-	# 위에서 보이는 바깥 지붕판
-	slab(mid,run,Vector2(NORTH-.06,EAVE+.07),Vector2(GLASS_N-.02,RIM+.08),"8b908f")
-	slab(mid,run,Vector2(GLASS_S+.02,RIM+.08),Vector2(SOUTH+.06,EAVE+.07),"8b908f")
+	for side: float in [-1.,1.]:
+		var eave := NORTH if side<0 else SOUTH
+		var inner := GLASS_N if side<0 else GLASS_S
+		for i in CURVE.size()-1:
+			var p := Vector2(lerpf(eave,inner,CURVE[i].x),CURVE[i].y)
+			var r := Vector2(lerpf(eave,inner,CURVE[i+1].x),CURVE[i+1].y)
+			if side<0:
+				slab(mid,run,p,r,SOFFIT)
+				slab(mid,run,p+Vector2(0,.08),r+Vector2(0,.08),"8b908f")
+			else:
+				slab(mid,run,r,p,SOFFIT)
+				slab(mid,run,r+Vector2(0,.08),p+Vector2(0,.08),"8b908f")
+		b(mid,(INNER+RIM)*.5,inner,run,RIM-INNER+.04,.045,UPSTAND)
+		b(mid,INNER-.045,inner+side*.01,run,.030,.065,CAP)
+		b(mid,INNER-.045,inner+side*.055,run,.022,.022,"3b3a30")
 	# 등을 매단 레일과, 처마 밖으로 넓게 붙은 회록색 물받이(N290 H270, N295 H090)
 	for k in 2:
 		var side := -1. if k==0 else 1.
 		var eave := NORTH if k==0 else SOUTH
-		var glass := GLASS_N if k==0 else GLASS_S
-		b(mid,lerpf(EAVE,RIM,.55)-.045,lerpf(eave,glass,.55)-side*.035,run,.035,.05,"b9b2a4")
 		b(mid,EAVE-.10,eave+side*.21,run,.045,.34,"5e675d")
 		b(mid,EAVE-.03,eave+side*.38,run,.18,.035,"6b7469")
 	for z: float in [NORTH,SOUTH]:
-		b(mid,EAVE-.03,z,run,.22,.14,EDGE_TINT)
+		b(mid,EAVE+.18,z,run,.64,.15,EDGE_TINT)
+		b(mid,EAVE+.32,z+(.09 if z<0. else -.09),run,.34,.05,"6b745b")
 	for z: float in [GLASS_N,GLASS_S]:
-		b(mid,RIM,z,run,.14,.12,FRAME)
+		b(mid,RIM,z,run,.07,.08,FRAME)
 	b(mid,CROWN-.07,RIDGE,run,.17,.17,FRAME)
+	b(mid,CROWN-.10,RIDGE+.115,run,.075,.05,"cfcbb6")
+	joints(west,east)
+	upper(west,east)
+	battens(west,east)
 	for z: float in [(GLASS_N+RIDGE)*.5,(GLASS_S+RIDGE)*.5]:
 		b(mid,(RIM+CROWN)*.5-.02,z,run,.05,.05,FRAME)
 	# 유리 칸을 나누는 가는 살
@@ -208,7 +307,7 @@ func arch(at: float) -> void:
 	for i in COUNT+1:
 		var u := 2.*i/COUNT-1.
 		var z := (GLASS_N+GLASS_S)*.5+u*(GLASS_S-GLASS_N)*.5
-		var y := lerpf(CROWN-.14,RIM-.02,pow(absf(u),1.5))
+		var y := lerpf(CROWN-.14,RIM-.02,(sqrt(u*u+.05)-.2236)/.8011)
 		var now := [Vector3(at,y,z),Vector3(at,y-.135,z),Vector3(at,y-.27,z)]
 		if last:
 			span(wall*(last[0] as Vector3),wall*(now[0] as Vector3),.18,.022,FRAME)
@@ -218,32 +317,55 @@ func arch(at: float) -> void:
 	# 처마 쪽 받침판과 볼트
 	for side: float in [-1.,1.]:
 		var z := GLASS_N if side<0 else GLASS_S
-		b(at,RIM-.13,z-side*.045,.22,.27,.016,FRAME)
+		b(at,RIM-.16,z-side*.032,.24,.30,.016,FRAME)
 		for p: Vector2 in [Vector2(-.08,-.05),Vector2(.08,-.05),Vector2(-.08,-.21),Vector2(.08,-.21)]:
-			b(at+p.x,RIM+p.y,z-side*.060,.026,.026,.018,"3c4a30")
+			b(at+p.x,RIM+p.y-.03,z-side*.046,.026,.026,.018,"3c4a30")
 
 # 천장 경사면 위의 점. t 는 처마(0)에서 유리(1)까지, down 은 면에서 아래로 띄운 거리다.
 func under(at: float,side: float,t: float,down: float) -> Vector3:
-	var from := Vector2(NORTH if side<0 else south_at(at),EAVE)
-	var to := Vector2(GLASS_N if side<0 else GLASS_S,RIM)
-	var n := (to-from).orthogonal().normalized()
-	if n.y>0:
-		n = -n
-	var p := from.lerp(to,t)+n*(.03+down)
-	return Vector3(at,p.y,p.x)
+	var eave := NORTH if side<0 else south_at(at)
+	var inner := GLASS_N if side<0 else GLASS_S
+	var i := 0
+	while i<CURVE.size()-2 and t>CURVE[i+1].x:
+		i += 1
+	var y := remap(t,CURVE[i].x,CURVE[i+1].x,CURVE[i].y,CURVE[i+1].y)
+	var turn := tilt(side,t)
+	return Vector3(at,y-cos(turn)*(.03+down),lerpf(eave,inner,t)+sin(-turn)*(.03+down))
+
+# 천장 그 자리의 기울기. 길 방향 축으로 돌리는 각이다.
+func tilt(side: float,t: float) -> float:
+	var i := 0
+	while i<CURVE.size()-2 and t>CURVE[i+1].x:
+		i += 1
+	var run := (GLASS_N-NORTH) if side<0 else (SOUTH-GLASS_S)
+	var steep := atan2(CURVE[i+1].y-CURVE[i].y,run*(CURVE[i+1].x-CURVE[i].x))
+	return -steep if side<0 else steep
+
+# 유리 칸 가운데에서 살이 만나는 둥근 이음쇠, 용마루 띠의 못, 아치 어깨의 받침
+func joints(west: float,east: float) -> void:
+	for k in range(ceili((west-WEST-.4)/ARCH_STEP*2.),ceili((east-WEST-.4)/ARCH_STEP*2.)):
+		var at := WEST+.4+k*ARCH_STEP*.5
+		for z: float in [(GLASS_N+RIDGE)*.5,(GLASS_S+RIDGE)*.5]:
+			b(at,(RIM+CROWN)*.5-.055,z,.10,.035,.10,"4c6638")
+			b(at,(RIM+CROWN)*.5-.080,z,.045,.03,.045,"3a4e2c")
+		b(at,CROWN-.165,RIDGE,.26 if posmod(k,2) else .34,.016,.21,"4f6a3a")
+	for k in range(ceili((west-WEST)/.62),ceili((east-WEST)/.62)):
+		b(WEST+k*.62,CROWN-.10,RIDGE+.142,.022,.022,.010,"8d8a78")
 
 # 올려다보면 바로 보이는 것들: 판을 누르는 쫄대와 나사, 등을 단 긴 레일, 전선관과 늘어진 전선, 물받이 걸이
 func fittings(west: float,east: float) -> void:
 	var mid := (west+east)*.5
 	for side: float in [-1.,1.]:
-		var axes := wall.basis*Basis(Vector3.RIGHT,-atan2(RIM-EAVE,(GLASS_N-NORTH) if side<0 else (GLASS_S-SOUTH)))
-		for t: float in [.012,.988]:
-			piece(wall*under(mid,side,t,.010),Vector3(east-west,.022,.05),"7d7568",axes)
+		var axes := wall.basis*Basis(Vector3.RIGHT,tilt(side,.55))
+		piece(wall*under(mid,side,.012,.010),Vector3(east-west,.022,.05),"7d7568",wall.basis*Basis(Vector3.RIGHT,tilt(side,.012)))
 		for k in range(ceili((west-WEST-1.3)/1.85),ceili((east-WEST-1.3)/1.85)):
 			var at := WEST+1.3+k*1.85
-			span(wall*under(at,side,.02,.006),wall*under(at,side,.98,.006),.030,.010,"70685d")
+			for i in CURVE.size()-1:
+				var from: float = lerpf(CURVE[i].x,CURVE[i+1].x,.001)
+				var to: float = lerpf(CURVE[i].x,CURVE[i+1].x,.999)
+				span(wall*under(at,side,from,.006),wall*under(at,side,to,.006),.022,.008,"776e63")
 			for i in 6:
-				piece(wall*under(at,side,.08+i*.168,.014),Vector3(.016,.010,.016),"8a8272",axes)
+				piece(wall*under(at,side,.08+i*.168,.014),Vector3(.016,.010,.016),"8a8272",wall.basis*Basis(Vector3.RIGHT,tilt(side,.08+i*.168)))
 			b(at+.4,EAVE-.135,(NORTH if side<0 else south_at(at+.4))+side*.21,.028,.022,.39,"4a5349")
 			b(at+.4,EAVE-.06,(NORTH if side<0 else south_at(at+.4))+side*.392,.028,.17,.014,"4a5349")
 		# 등 뒤로 끊이지 않고 이어지는 레일(ㄷ자)과 전선관
@@ -301,10 +423,17 @@ func clerestory(west: float,east: float,sides := [-1.,1.]) -> void:
 
 # 세로 골판으로 막은 입구 박공과 바깥 간판(N297 서쪽, N272 남동쪽)
 func roof_at(z: float,south := SOUTH) -> float:
-	if z<GLASS_N: return remap(z,NORTH,GLASS_N,EAVE,RIM)
+	if z<GLASS_N: return curve_at(inverse_lerp(NORTH,GLASS_N,z))
 	if z<RIDGE: return remap(z,GLASS_N,RIDGE,RIM,CROWN)
 	if z<GLASS_S: return remap(z,RIDGE,GLASS_S,CROWN,RIM)
-	return remap(z,GLASS_S,south,RIM,EAVE)
+	return curve_at(inverse_lerp(south,GLASS_S,z))
+
+func curve_at(t: float) -> float:
+	t = clampf(t,0.,1.)
+	for i in CURVE.size()-1:
+		if t<=CURVE[i+1].x:
+			return remap(t,CURVE[i].x,CURVE[i+1].x,CURVE[i].y,CURVE[i+1].y)
+	return INNER
 
 func mouth(at:=WEST,side:=-1.) -> void:
 	var count := 40
@@ -353,12 +482,22 @@ func west_gable() -> void:
 		var u := (i+.5)/FINE
 		var z := lerpf(NORTH,SOUTH_WIDE,u)
 		var top := roof_at(z,SOUTH_WIDE)+.03
-		b(WEST-.03-(0. if i%4 else .022),(EAVE+top)*.5,mid+(z-mid)*stretch,.04,maxf(top-EAVE,.02),(SOUTH_WIDE-NORTH)*stretch/FINE,"8b887f" if i%4 else "5f5d57")
-	var fold := [NORTH,GLASS_N,RIDGE,GLASS_S,SOUTH_WIDE]
-	for i in 4:
-		var a := Vector3(WEST+.012,roof_at(fold[i],SOUTH_WIDE)-.065,mid+(fold[i]-mid)*stretch)
-		var c := Vector3(WEST+.012,roof_at(fold[i+1],SOUTH_WIDE)-.065,mid+(fold[i+1]-mid)*stretch)
-		bar(a,c,.055,"8f8c83" if i in [0,3] else FRAME)
+		var out := mid+(z-mid)*stretch
+		var step_wide := (SOUTH_WIDE-NORTH)*stretch/FINE
+		var low := minf(top,INNER+.02)
+		b(WEST-.03-(0. if i%4 else .022),(EAVE+low)*.5,out,.04,maxf(low-EAVE,.02),step_wide,"7d7d75" if i%4 else "4f4f4a")
+		if top>INNER+.03:
+			b(WEST-.075-(0. if (i+2)%4 else .012),(INNER+top)*.5,out,.03,top-INNER,step_wide,"8e8a79" if (i+2)%4 else "6b685b")
+	# 천장과 만나는 곳의 붉은 갈색 몰딩, 유리와 만나는 곳의 검은 틈막이
+	for side: float in [-1.,1.]:
+		var eave := NORTH if side<0 else SOUTH_WIDE
+		var inner := GLASS_N if side<0 else GLASS_S
+		for i in CURVE.size()-1:
+			var za := lerpf(eave,inner,CURVE[i].x)
+			var zc := lerpf(eave,inner,CURVE[i+1].x)
+			bar(Vector3(WEST+.012,CURVE[i].y-.05,mid+(za-mid)*stretch),Vector3(WEST+.012,CURVE[i+1].y-.05,mid+(zc-mid)*stretch),.042,"6b625a")
+		bar(Vector3(WEST-.03,RIM-.03,mid+(inner-mid)*stretch),Vector3(WEST-.03,CROWN-.03,mid+(RIDGE-mid)*stretch),.06,"22241f")
+		bar(Vector3(WEST+.0,RIM-.08,mid+(inner-mid)*stretch),Vector3(WEST+.0,CROWN-.08,mid+(RIDGE-mid)*stretch),.025,"8f8a76")
 	# 안에서 보이는 아랫단은 바깥의 초록 보를 감싼 회색 판이다.
 	b(WEST+.035,EAVE-.03,mid,.05,.26,(SOUTH_WIDE-NORTH)*stretch,"85847d")
 	b(WEST-.07,EAVE-.155,mid,.26,.03,(SOUTH_WIDE-NORTH)*stretch,"7d7c75")
@@ -371,7 +510,7 @@ func east_mouth() -> void:
 	for z: float in [-1.7,RIDGE,2.4]:
 		b(EAST-.06,(EAVE+roof_at(z))*.5,z,.06,roof_at(z)-EAVE,.07,FRAME)
 	b(EAST-.06,EAVE+.12,(NORTH+SOUTH)*.5,.07,.08,SOUTH-NORTH,FRAME)
-	b(EAST-.06,RIM-.05,(GLASS_N+GLASS_S)*.5,.07,.08,GLASS_S-GLASS_N,FRAME)
+	b(EAST-.06,INNER-.05,(GLASS_N+GLASS_S)*.5,.07,.08,GLASS_S-GLASS_N,FRAME)
 	# 처마와 양쪽 가게 사이로 드러나던 틈
 	for side: float in [-1.,1.]:
 		var z := NORTH if side<0 else SOUTH
@@ -450,14 +589,16 @@ func hang_ring(X: float) -> void:
 		b(X+dir.x*.7,7.6+high*.5,RIDGE+dir.z*.7,.02,high,.02,"7d8783")
 	close("ArcadePendant_")
 
-# 육교 계단 앞을 덮는 물결 투명판과 갈색 뼈대(N290 북쪽)
+# 육교 계단 앞을 덮는 물결 투명판과 갈색 뼈대(N290 북쪽). 환전집 처마 밑 높이에서 골목 안쪽으로 낮아진다.
+# 길 쪽 끝은 환전집 앞면과 한 줄이고, 그 위를 허연 골판 벽이 막는다. 자리와 기울기는 N297 H045 와 N290 H315 에서 쟀다.
 func stair_cover() -> void:
-	const A := -14.6
+	const A := -15.2
 	const Z := -8.7
-	const NEAR := Vector2(NORTH-.05,6.2)
-	const FAR := Vector2(-7.9,5.55)
+	const NEAR := Vector2(-3.46,5.08)
+	const FAR := Vector2(-7.2,4.05)
+	const TOP := 6.42
 	var brown := "352b26"
-	var pale := "9b8152"
+	var pale := "7d6a48"
 	var run := Z-A
 	# 골이 흐르는 쪽의 굵은 보 셋. 한쪽에 누런 각목이 덧붙어 있다.
 	for t: float in [.0,.31,.66,1.]:
@@ -481,32 +622,40 @@ func stair_cover() -> void:
 			bar(Vector3(a,p.y-.10,p.x),Vector3(c,q.y-.10,q.x),.012,"1f1c1a")
 	# 낮은 끝의 물받이와 앞끝 함석 띠
 	b((A+Z)*.5,FAR.y-.05,FAR.x-.09,run+.1,.10,.11,"5b5148")
-	b((A+Z)*.5,NEAR.y+.13,NEAR.x-.02,run,.14,.05,"5a4a3f")
 	close("StairCover_")
 	var tin := ShaderMaterial.new()
 	tin.shader = preload("res://shaders/RibRoof.gdshader")
 	tin.set_shader_parameter("size",Vector2(run,NEAR.distance_to(FAR)))
-	tin.set_shader_parameter("tint",Color("9b9d98"))
+	tin.set_shader_parameter("tint",Color("b4b9b4"))
 	tin.set_shader_parameter("glow",.20)
 	tin.set_shader_parameter("soot",.95)
 	tin.set_shader_parameter("grain",grain)
 	sheet(NEAR+Vector2(0,.06),FAR+Vector2(0,.06),(A+Z)*.5,run,tin,"StairCoverSheet",false)
 	sheet(NEAR+Vector2(0,.06),FAR+Vector2(0,.06),(A+Z)*.5,run,tin,"StairCoverSheet",true)
-	# 덮개와 아케이드 처마 사이로 하늘이 보이지 않게 세워 막은 누런 골판과 붉은 녹이 슨 뼈대(N297 H045)
-	const LEFT := -17.0
+	# 덮개 위로 아케이드 처마 밑까지 세워 막은 허연 골판과 녹슨 뼈대
 	var wall_tin := ShaderMaterial.new()
 	wall_tin.shader = preload("res://shaders/RibRoof.gdshader")
-	wall_tin.set_shader_parameter("size",Vector2(Z-LEFT,1.55))
-	wall_tin.set_shader_parameter("tint",Color("c9c3a4"))
-	wall_tin.set_shader_parameter("soot",1.)
+	wall_tin.set_shader_parameter("size",Vector2(Z-A,TOP-NEAR.y))
+	wall_tin.set_shader_parameter("tint",Color("cfcdc0"))
+	wall_tin.set_shader_parameter("glow",.16)
+	wall_tin.set_shader_parameter("soot",.75)
 	wall_tin.set_shader_parameter("grain",grain)
 	for under: bool in [false,true]:
-		sheet(Vector2(NORTH-.16,EAVE+.78),Vector2(NORTH-.10,NEAR.y-.02),(LEFT+Z)*.5,Z-LEFT,wall_tin,"StairCoverWall",under)
+		sheet(Vector2(NEAR.x+.02,TOP),Vector2(NEAR.x,NEAR.y),(A+Z)*.5,Z-A,wall_tin,"StairCoverWall",under)
 	for i in 6:
-		var at := lerpf(LEFT,Z,i/5.)
-		bar(Vector3(at,EAVE+.78,NORTH-.09),Vector3(at,NEAR.y-.06,NORTH-.06),.045,"5b3b2c")
-	for y: float in [NEAR.y-.02,EAVE+.30]:
-		b((LEFT+Z)*.5,y,NORTH-.07,Z-LEFT,.05,.045,"5b3b2c")
+		var at := lerpf(A+.03,Z-.03,i/5.)
+		bar(Vector3(at,TOP,NEAR.x+.05),Vector3(at,NEAR.y-.04,NEAR.x+.03),.075 if i==0 else .028,"5b3b2c" if i==0 else "8a6a50")
+	# 가운데를 가로지르는 가는 관과 위아래 테
+	b((A+Z)*.5,lerpf(NEAR.y,TOP,.52),NEAR.x+.055,Z-A,.022,.022,"5b3b2c")
+	b((A+Z)*.5,TOP-.01,NEAR.x+.04,Z-A,.035,.04,"3f3a30")
+	b((A+Z)*.5,NEAR.y-.02,NEAR.x+.03,Z-A,.09,.08,"3a2c25")
+	# 처마와 골판 벽, 환전집 뿌연 유리 사이를 잇는 어두운 올리브빛 막이
+	const LEFT := -19.2
+	var lip := StandardMaterial3D.new()
+	lip.albedo_color = Color("4c5138")
+	lip.roughness = .85
+	for under: bool in [false,true]:
+		sheet(Vector2(NORTH-.12,EAVE+.05),Vector2(NEAR.x+.03,TOP-.01),(LEFT+Z)*.5,Z-LEFT,lip,"StairCoverLip",under)
 	close("StairCoverWall_")
 
 # 처마 끝에서 가게 지붕 위로 비스듬히 올라가는 뿌연 골판. 낮은 가게 위와 샛길 어귀로 하늘이 새지 않게 한다.
@@ -615,7 +764,7 @@ func sheet(from: Vector2,to: Vector2,x: float,run: float,material: Material,titl
 
 func panes(x: float,run: float) -> void:
 	var inside := HareLook.pane(grain)
-	var outside := glass_material(Color(.60,.65,.64,.86),0.)
+	var outside := roof_skin(MIDDLE,.8,Vector2(run,2.))
 	for pair: Array in [[Vector2(GLASS_N,RIM+.03),Vector2(RIDGE,CROWN+.02)],[Vector2(RIDGE,CROWN+.02),Vector2(GLASS_S,RIM+.03)]]:
 		sheet(pair[0],pair[1],x,run,inside,"ArcadeGlass",true)
 		sheet(pair[0],pair[1],x,run,outside,"ArcadeGlassTop",false)
@@ -643,12 +792,12 @@ func tubes_of_light(west: float,run: float) -> void:
 	for k in range(ceili((west-WEST-2.2)/LAMP_STEP),ceili((west+run-WEST-2.2)/LAMP_STEP)):
 		var at := WEST+2.2+k*LAMP_STEP
 		for side: float in [-1.,1.]:
-			var axes := wall.basis*Basis(Vector3.RIGHT,-atan2(RIM-EAVE,(GLASS_N-NORTH) if side<0 else (GLASS_S-SOUTH)))
+			var axes := wall.basis*Basis(Vector3.RIGHT,tilt(side,.55))
 			# 흰 갓 하나에 등 두 개가 한 줄로 이어진다. 등 양 끝에 소켓이 있다.
 			piece(wall*under(at,side,.55,.062),Vector3(LAMP_LONG+.06,.020,.105),"b9b2a0",axes)
 			for edge: float in [-1.,1.]:
 				piece(wall*under(at,side,.55+edge*.0185,.072),Vector3(LAMP_LONG+.06,.030,.006),"d9d4c6",axes)
-			halos.append(wall*Transform3D(Basis(Vector3.RIGHT,-atan2(RIM-EAVE,(GLASS_N-NORTH) if side<0 else (GLASS_S-SOUTH))),under(at,side,.55,.028)))
+			halos.append(wall*Transform3D(Basis(Vector3.RIGHT,tilt(side,.55)),under(at,side,.55,.028)))
 			for part: float in [-1.,1.]:
 				var x := at+part*LAMP_LONG*.25
 				var place := Transform3D(wall.basis*Basis(Vector3.BACK,PI*.5),wall*under(x,side,.55,.102))
@@ -675,6 +824,7 @@ func tubes_of_light(west: float,run: float) -> void:
 	# 등 둘레의 천장에 번지는 빛
 	var leaf := PlaneMesh.new()
 	leaf.size = Vector2(LAMP_LONG+1.4,1.5)
+	leaf.subdivide_depth = 7
 	leaf.flip_faces = true
 	var warm := ShaderMaterial.new()
 	warm.shader = preload("res://shaders/TubeHalo.gdshader")

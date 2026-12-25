@@ -64,6 +64,11 @@ func build(world: Dictionary,village: Node3D,height: Callable) -> void:
 	ledge(height)
 	chalkboard(height)
 	skins()
+	# 골목 서쪽 빈터에 낮은 집을 채운다.
+	var sheds := preload("res://world/districts/east/BackSheds.gd").new()
+	sheds.name = "BackSheds"
+	add_child(sheds)
+	sheds.raise_sheds(village)
 
 # --- 동쪽 ---------------------------------------------------------------
 

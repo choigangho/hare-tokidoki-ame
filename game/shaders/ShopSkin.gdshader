@@ -4,6 +4,8 @@ shader_type spatial;
 // 0 칠한 쇠, 1 나무, 2 타일, 3 모르타르, 4 플라스틱·종이, 5 무늬 유리, 6 천, 7 멀리서 보는 골판, 8 윤나는 타일, 9 나뭇결을 누른 외장 판, 10 오돌토돌한 뿜칠벽, 14 잔자갈을 박아 뿌린 벽, 15 같은 벽에 한 색으로 칠한 것, 20 내린 셔터의 살(번호는 뒷골목 재질과 겹치지 않게 띄움)
 uniform int kind;
 uniform float rust = 0.;
+// 1이면 칠이 고르고 덜 번들거리는 새 철판. 얼룩과 물자국, 녹이 옅다.
+uniform float neat = 0.;
 uniform sampler2D grain : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D timber : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D skin : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -79,9 +81,10 @@ void fragment() {
 			float line = 1.-smoothstep(.006-px*.5,.006+px*.5,near);
 			col *= 1.-.42*mix(.012/seed,line,clamp(1.7-px*2.4/seed,0.,1.));
 		}
-		col *= mix(1.,fine,.22)*mix(1.,broad,.45);
-		rough = .50+.22*(fine-1.);
-		metal = .12;
+		col *= mix(1.,fine,mix(.22,.05,neat))*mix(1.,broad,mix(.45,.16,neat));
+		rough = mix(.50+.22*(fine-1.),.70+.05*(broad-1.),neat);
+		metal = mix(.12,0.,neat);
+		shine = mix(.5,.38,neat);
 	} else if (kind==20) {
 		// 볕에 바랜 얼룩, 손이 닿는 높이의 손때, 짐에 긁힌 가로줄. 살의 턱에는 먼지가 앉는다.
 		float fade = pattern(grain,UV2*vec2(.31,.19)+.6).g;
@@ -281,12 +284,13 @@ void fragment() {
 	}
 	if (kind==0 || kind==3 || kind==7 || kind==2) {
 		// 턱이 없는 맨 벽에도 빗물이 흐른 길이 남고, 바닥에서 튄 흙이 무릎 높이까지 앉는다.
-		float trail = (soft>0. ? .5 : 1.)*smoothstep(1.06,1.42,streak*.55+thin*.45)*(.45+.55*smoothstep(.8,1.25,broad));
+		float trail = (soft>0. ? .5 : 1.)*smoothstep(1.06,1.42,streak*.55+thin*.45)*(.45+.55*smoothstep(.8,1.25,broad))*(1.-.75*neat);
 		float splash = (1.-smoothstep(.04,.62+.35*(broad-1.),UV2.y))*clamp(.35+(fine-.8)*1.1,0.,1.);
 		col *= 1.-.34*trail;
 		col = mix(col,vec3(dot(col,vec3(.36)))*vec3(.86,.78,.66)*.72,.60*splash);
 		mark = max(mark,.5*trail);
 	}
+	mark *= 1.-.55*neat;
 	col *= 1.-.52*smoothstep(0.,.75,mark);
 	if (rust>0.) {
 		float hot = clamp((soil-.52)*2.2+(thin-1.)*1.5+(fine-1.)*1.0,0.,1.)*rust;
