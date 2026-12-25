@@ -320,10 +320,10 @@ static func ridge(hill: HareHill,edge: PackedVector3Array) -> void:
 			if weathered:
 				height -= .10
 			var extra := .61 if i>=edge.size() else .0
-			var size := Vector3(.032,height+extra,flat.length()/n-.013)
+			var size := Vector3(.032,height+extra,flat.length()/n-(rng.randf_range(.016,.034) if weathered else .013))
 			var wood: String = ["school_oak","school_grey","school_ash"][rng.randi_range(0,2)]
 			if weathered:
-				wood = ["school_grey","school_ash","school_grey","school_oak"][rng.randi_range(0,3)]
+				wood = ["school_pale","school_silver","school_pale","school_grey"][rng.randi_range(0,3)]
 			var board := basis*Basis(Vector3.RIGHT,rng.randf_range(-.034,.034))
 			var center := p+Vector3.UP*((height-extra)*.5-.22)-basis.x*.033
 			hill.piece(center,size,wood,board)
@@ -435,10 +435,10 @@ static func buttress(hill: HareHill) -> void:
 			var reach := .30+.05*sin(j*4.+i)
 			hill.piece(Vector3(at.x,37.06,at.y),Vector3(reach,.075,dir.length()/count-.012),"school_rock",
 				frame*Basis(Vector3.RIGHT,.036*sin(j+i*3.)))
-	# LN023 쪽에서는 돌모서리 옆에서 손잡이가 시작되고 빗물관 아래를 비운다.
-	handrail(hill,PackedVector3Array([Vector3(166.79,33.88,-193.03),Vector3(166.58,34.21,-193.68),
-		Vector3(166.36,34.38,-194.33),Vector3(165.99,34.38,-195.24),
-		Vector3(165.57,35.21,-196.42),Vector3(165.23,35.38,-197.19)]),true)
+	# LN023 쪽에서는 손잡이가 석축 모서리에 바짝 붙어 오르고 빗물관 아래를 비운다.
+	handrail(hill,PackedVector3Array([Vector3(166.42,33.88,-193.13),Vector3(166.48,34.21,-193.64),
+		Vector3(166.08,34.38,-194.33),Vector3(165.82,34.38,-195.19),
+		Vector3(165.37,35.21,-196.33),Vector3(165.03,35.38,-197.09)]),true)
 
 	if DisplayServer.get_name()!="headless":
 		stair_wear(hill,trace)
@@ -585,6 +585,8 @@ static func surface(tint: String) -> Material:
 	mat.albedo_color = Color(1.48,1.41,1.27) if rock else Color("676366" if tint=="school_oak" else "514d50")
 	if tint in ["school_silver","school_grey"]:
 		mat.albedo_color = Color("828d96" if tint=="school_silver" else "707a83")
+	elif tint in ["school_pale","school_tan"]:
+		mat.albedo_color = Color(.62,.64,.65) if tint=="school_pale" else Color(.78,.66,.56)
 	# 볕에 바랜 널. 스캔한 회색 널이 있으면 그 결을 쓴다.
 	if not rock and HareScans.ready(["grey_planks"]):
 		mat.albedo_texture = HareScans.picture("grey_planks","Color")
@@ -592,6 +594,8 @@ static func surface(tint: String) -> Material:
 		mat.normal_scale = 1.6
 		mat.uv1_scale = Vector3.ONE*.5
 		mat.albedo_color = Color({"school_silver":"b2bccb","school_grey":"929cae","school_oak":"70727c"}.get(tint,"7e828e"))
+		if tint in ["school_pale","school_tan"]:
+			mat.albedo_color = Color(.66,.68,.70) if tint=="school_pale" else Color(.90,.79,.70)
 	return mat
 
 # N067. 제본소 아래 출입구와 분리된 윗집의 박공면. 벽 두 모서리 사이에 창을 맞춘다.
@@ -636,6 +640,13 @@ static func upper_window(hill: HareHill) -> void:
 	hill.piece(hopper,Vector3(.145,.129,.163),"b6b5a6",frame)
 
 # 두 골목의 높이차로 드러난 옆벽에서 자라서 낮은 지붕 쪽으로 처진다.
+# 큰 잎 한 장 자리에 잔잎 넷을 흩어 빽빽한 덤불로 보이게 한다.
+static func small_leaf(vine: Object,at: Vector3,size: float,color: Color,side: float,turn: float) -> void:
+	var rng: RandomNumberGenerator = vine.leaves.rng
+	for k in 4:
+		var off := Vector3(rng.randf_range(-1.,1.),rng.randf_range(-.8,.8),rng.randf_range(-1.,1.))*size*.95
+		vine.heart(at+off,size*rng.randf_range(.36,.56),color.darkened(rng.randf()*.28),side+rng.randf_range(-.6,.6),turn+rng.randf_range(-.9,.9))
+
 static func trailing_vines(hill: HareHill) -> void:
 	var vine := preload("res://world/nature/Glory.gd").new()
 	hill.add_child(vine)
@@ -650,13 +661,13 @@ static func trailing_vines(hill: HareHill) -> void:
 			var theta := k*2.4
 			var r := radius*sqrt(rng.randf())
 			var at := root+Vector3(cos(theta)*r,rng.randf_range(-.21,.31),sin(theta)*r)
-			vine.heart(at,rng.randf_range(.067,.145),color.lightened(rng.randf()*.07),cos(theta),sin(theta))
+			small_leaf(vine,at,rng.randf_range(.067,.145),color.lightened(rng.randf()*.07),cos(theta),sin(theta))
 		if i%2==0:
 			var length := rng.randf_range(.74,1.61)
 			for j in 22:
 				var f := j/21.
 				var at := root+Vector3(.1*sin(7.*f+i),-f*length,-.15-.04*f)
-				vine.heart(at,.136-.064*f,color,cos(j),sin(j)*.79)
+				small_leaf(vine,at,.136-.064*f,color,cos(j),sin(j)*.79)
 	# 널담 바깥 덩굴은 아래로 처지고, 일부 새순만 손잡이 위로 올라온다.
 	for i in 18:
 		var t := i/17.
@@ -667,7 +678,7 @@ static func trailing_vines(hill: HareHill) -> void:
 			var angle := 2.4*j
 			var r := radius*sqrt(rng.randf())
 			var at := center+Vector3(cos(angle)*r,rng.randf_range(-.44,.29),sin(angle)*r)
-			vine.heart(at,rng.randf_range(.052,.123),shade.lightened(.08*maxf(0.,at.y-center.y)),cos(angle),sin(angle))
+			small_leaf(vine,at,rng.randf_range(.052,.123),shade.lightened(.08*maxf(0.,at.y-center.y)),cos(angle),sin(angle))
 	# 창 아래를 비우고 널담 뒤로 수풀의 높낮이를 나눈다.
 	for i in 13:
 		var t := i/12.
@@ -684,7 +695,7 @@ static func trailing_vines(hill: HareHill) -> void:
 			for k in 21:
 				var d := sqrt(rng.randf())*.24
 				var at := end+Vector3(d*cos(2.4*k),rng.randf_range(-.19,.21),d*sin(2.4*k))
-				vine.heart(at,rng.randf_range(.043,.094),green,cos(k),sin(k))
+				small_leaf(vine,at,rng.randf_range(.043,.094),green,cos(k),sin(k))
 	# 낮은 지붕 모서리에서 계단 옆으로 흘러내리는 잎은 손잡이 뒤에 둔다.
 	for i in 15:
 		var start := Vector3(166.54+.111*i,34.52+.13*sin(i),-189.41-.053*i)
@@ -693,7 +704,7 @@ static func trailing_vines(hill: HareHill) -> void:
 			var t := j/30.
 			var at := start+Vector3(rng.randf_range(-.12,.12),-length*t,rng.randf_range(-.14,.07))
 			var color := Color("4a7434").lerp(Color("84a94f"),rng.randf()*.72)
-			vine.heart(at,.141-.058*t,color,sin(j),cos(j)*.85)
+			small_leaf(vine,at,.141-.058*t,color,sin(j),cos(j)*.85)
 	# 맨 아래 기둥 뒤로 늘어진 덩굴과 빗물관 밑 돌 틈에서 자란 작은 잎.
 	for root: Vector3 in [Vector3(167.49,34.12,-190.75),Vector3(167.23,34.45,-190.62),
 			Vector3(166.97,34.59,-190.45),Vector3(165.58,35.02,-191.91),
@@ -707,7 +718,7 @@ static func trailing_vines(hill: HareHill) -> void:
 			if not hedge or j%3==0:
 				hill.span(root-Vector3.UP*radius*.42,at,.004,.004,"475431")
 			var color := Color("244220").lerp(Color("7b9439"),rng.randf())
-			vine.heart(at,radius*rng.randf_range(.23,.5),color,sin(j),cos(j))
+			small_leaf(vine,at,radius*rng.randf_range(.23,.5),color,sin(j),cos(j))
 	vine.finish_vines()
 
 # N067 315도. 널담 너머 낮은 누런 집. 사진에 안 보이는 뒷벽은 윗집까지로 추정한다.
@@ -819,7 +830,7 @@ static func upper_tiles(hill: HareHill) -> void:
 	# 윗창과 처마 아래 세로 판벽.
 	for i in 35:
 		var x := (i-17)*.133
-		hill.piece(face*Vector3(x,-1.54,-.241),Vector3(.132,2.69,.078),"school_ash" if i%9==1 else "school_oak",frame)
+		hill.piece(face*Vector3(x,-1.54,-.241),Vector3(.132,2.69,.078),"school_tan" if i%4 else "school_pale",frame)
 	var window := face*Vector3(-.65,-1.12,-.147)
 	hill.piece(window,Vector3(1.08,.69,.123),"877d6c",frame)
 	hill.piece(window+frame.z*.067,Vector3(.972,.571,.038),"495656",frame)

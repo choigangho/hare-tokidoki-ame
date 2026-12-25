@@ -29,6 +29,15 @@ var shop_line := PackedVector3Array()
 var track_line := PackedVector3Array()
 
 func part_material(tint: String) -> Material:
+	if tint==PAINT:
+		# 자동차가 밟아 군데군데 벗겨진 흰 선
+		var worn := ShaderMaterial.new()
+		worn.shader = preload("res://shaders/Avenue.gdshader")
+		worn.set_shader_parameter("grain",grain)
+		worn.set_shader_parameter("paint",Color("c9c7bf"))
+		worn.set_shader_parameter("stripe",true)
+		worn.set_shader_parameter("peel",1.)
+		return worn
 	if tint!="north_lot":
 		return super.part_material(tint)
 	var mat := ShaderMaterial.new()
@@ -63,7 +72,8 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 		var side := (u+v)/(1.+u.dot(v))
 		var pinch := smoothstep(41.,60.,p.x)*(1.-smoothstep(68.,81.,p.x))
 		var width := lerpf(2.22,2.62,smoothstep(116.,141.,p.x))
-		var lot := smoothstep(107.,112.,p.x)*(1.-smoothstep(122.,125.,p.x))
+		# N347 꽃집 앞은 전봇대에서 한 뼘 반 떨어져 곧게 지난다.
+		var lot := lerpf(.47*smoothstep(90.,105.,p.x),1.,smoothstep(107.,112.,p.x))*(1.-smoothstep(122.,125.,p.x))
 		# N362. 세 집 앞에서는 흰 선이 처마 쪽으로 붙는다.
 		var inn := smoothstep(48.,59.,p.x)*(1.-smoothstep(73.,82.,p.x))
 		shop_line.append(p+side*(width+1.05*inn-.79*lot+.98*smoothstep(150.,152.8,p.x)))
@@ -134,8 +144,6 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 	var west_cracks := preload("res://world/roads/RoadCracks.gd").new()
 	add_child(west_cracks)
 	west_cracks.shelf = .0105
-	west_cracks.bold = 1.7
-	west_cracks.position.y = .004
 	west_cracks.resin = Color("34393e")
 	west_cracks.build(line,53.,79.)
 	# 철망 너머 주차 공터. 선로로 갈수록 폭이 줄어드는 삼각형 땅.

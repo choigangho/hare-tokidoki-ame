@@ -615,6 +615,12 @@ func _ready() -> void:
 		add_child(arcade)
 		arcade.build(world,village,walker.height_at)
 		walker.lamp_posts.append_array(arcade.feet)
+		# 상점가 동쪽 끝 임시 가림막. 상점가를 더 이으면 이 다섯 줄과 ArcadeEnd.gd 를 지운다.
+		var arcade_end := preload("res://world/districts/east/ArcadeEnd.gd").new()
+		arcade_end.name = "ArcadeEnd"
+		add_child(arcade_end)
+		arcade_end.stand(village,walker.height_at,walker.hill)
+		walker.lamp_posts.append_array(arcade_end.feet)
 		sunbeams = HareSunbeams.new()
 		add_child(sunbeams)
 		sunbeams.build(walker.grove,arcade)
@@ -834,6 +840,10 @@ func _ready() -> void:
 		vine_lane.name = "VineLane"
 		add_child(vine_lane)
 		vine_lane.build_vine(walker.hill,village,walker.height_at)
+		var bank_fork := preload("res://world/districts/west/BankFork.gd").new()
+		bank_fork.name = "BankFork"
+		add_child(bank_fork)
+		bank_fork.build_bank(village,walker.height_at)
 		var school_terrace := preload("res://world/districts/west/SchoolTerrace.gd").new()
 		school_terrace.name = "SchoolTerrace"
 		add_child(school_terrace)
@@ -1542,6 +1552,7 @@ func build_hills(village: Districts,bay_index: int,local_shot: bool) -> void:
 	mark_f6("hill")
 	if HareGrove.ready():
 		walker.grove = HareGrove.new()
+		walker.grove.crossed = enter_wood
 		add_child(walker.grove)
 		walker.grove.build(village.find_children("Soil*","MeshInstance3D",true,false))
 		walker.grove.camera = camera

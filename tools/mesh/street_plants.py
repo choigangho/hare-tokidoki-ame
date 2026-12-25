@@ -44,7 +44,7 @@ class Plant:
         cross = np.cross(way, up); V, UV, F = [], [], []; pos = np.asarray(root, float); ang = 0.
         for i in range(seg + 1):
             t = i / seg
-            w = {'broad': math.sin(math.pi * min(.98, .08 + .9 * t ** .8)), 'blade': (1 - t ** 3) * (.75 + .5 * t * (1 - t)), 'round': math.sqrt(max(0, 1 - (2 * t - 1) ** 2)) * .98 + .02}[shape] * W / 2
+            w = {'broad': math.sin(math.pi * min(.98, .08 + .9 * t ** .8)), 'blade': (1 - t ** 3) * (.75 + .5 * t * (1 - t)), 'round': math.sqrt(max(0, 1 - (2 * t - 1) ** 2)) * .98 + .02, 'petal': (.30 + .70 * math.sin(min(1, t * 1.35) * math.pi / 2)) * (1 - .42 * max(0, (t - .74) / .26) ** 2)}[shape] * W / 2
             d = way * math.cos(ang) - up * math.sin(ang); q = up * math.cos(ang) + way * math.sin(ang)
             for side in (-1, 0, 1): V.append(pos + cross * side * w + q * abs(side) * w * fold); UV.append(s.uv(col, row, side, t))
             pos = pos + d * L / seg; ang += droop / seg
@@ -67,10 +67,35 @@ class Plant:
             z = low + (high - low) * (i + .5) / n; a = i * 2.39996 + s.rng.uniform(-.3, .3); k = math.sqrt(max(0, 1 - z * z)); yield np.array([k * math.cos(a), k * math.sin(a), z])
 
 
+def loam(size=256):
+    """마른 흙. 알갱이와 잔돌, 나무 부스러기가 섞여 보인다."""
+    r = np.random.default_rng(3); n = .45 * noise(size, size, 40, r) + .3 * noise(size, size, 9, r) + .25 * r.random((size, size)); a = np.array([74, 58, 44.]) * (.48 + .95 * n)[..., None]
+    for k in range(260):
+        x, y = r.integers(2, size - 6, 2); q = r.random(); c = (np.array([150, 144, 130]) if q < .12 else np.array([112, 84, 56]) if q < .45 else np.array([34, 27, 21])) * r.uniform(.7, 1.05); w, h = r.integers(1, 5, 2); a[y:y + h, x:x + w] = a[y:y + h, x:x + w] * .3 + c * .7
+    return Image.fromarray(a.clip(0, 255).astype(np.uint8))
+
+
+LOAM = loam()
+
+
+def crumbs(p, spots, seed, size=.006):
+    """흙 위에 구르는 덩이. 반쯤 묻힌 뾰족한 팔면체다."""
+    r = np.random.default_rng(seed); F = [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)]
+    for x, y, z in spots:
+        k = size * r.uniform(.5, 1.5); t = r.uniform(0, 1.57); u = r.random(2) * .8 + .1; V = [(x + k * r.uniform(.7, 1.2) * math.cos(t + i * 1.5708), y + k * r.uniform(.7, 1.2) * math.sin(t + i * 1.5708), z - k * .25) for i in range(4)] + [(x + k * r.uniform(-.3, .3), y + k * r.uniform(-.3, .3), z + k * r.uniform(.5, .9))]
+        p.add('soil', V, F, [(u[0] + .03 * a, u[1] + .03 * b) for a, b in ((0, 0), (1, 0), (1, 1), (0, 1), (.5, .5))])
+
+
 def soil(p, r, z, sx=1., sy=1.):
-    p.mat('soil', '#ffffff', 1., tex=paint('#4a3a2c', 3, 128, streak=0, dirt=0, edge=.2, fade=.35))
-    n = 20; V = [(0, 0, z + .008)] + [(r * sx * math.cos(a), r * sy * math.sin(a), z) for a in np.linspace(0, 6.28319, n + 1)]
-    p.add('soil', V, sum(([0, i + 1, i + 2] for i in range(n)), []), [(.5, .5)] + [(.5 + .5 * v[0] / (r * sx), .5 + .5 * v[1] / (r * sy)) for v in V[1:]], smooth=True)
+    """둥근 화분의 흙. 가운데가 조금 솟고 울퉁불퉁하다. 가까운 모델만 잘게 나눈다."""
+    p.mat('soil', '#ffffff', 1., tex=LOAM); far = getattr(p, 'coarse', False); n, m = (20, 1) if far else (36, 6); g = np.random.default_rng(int(r * 9999)); V = [(0, 0, z + .008)]; F = []
+    for i in range(1, m + 1):
+        for a in np.linspace(0, 2 * math.pi, n, endpoint=False): t = i / m; V.append((r * sx * t * math.cos(a), r * sy * t * math.sin(a), z + .008 * (1 - t * t) + (0 if i == m else g.uniform(-.0035, .0035) * min(1, r / .1))))
+    for j in range(n): F.append((0, 1 + j, 1 + (j + 1) % n))
+    for i in range(m - 1):
+        for j in range(n): a, b = 1 + i * n + j, 1 + i * n + (j + 1) % n; F += [(a, a + n, b + n), (a, b + n, b)]
+    p.add('soil', V, F, [(.5 + .5 * v[0] / (r * sx), .5 + .5 * v[1] / (r * sy)) for v in V], smooth=True)
+    if not far: crumbs(p, [(r * sx * k * math.cos(a), r * sy * k * math.sin(a), z + .006 * (1 - k * k)) for k, a in zip(np.sqrt(g.random(26)) * .92, g.uniform(0, 6.283, 26))], int(r * 999), min(.006, r * .05))
 
 
 def terra(p, far, r, h):
@@ -90,15 +115,29 @@ def glazed(p, far, r, h, tone, seed, belly=1.08):
 
 
 def trough(p, far, w, d, h, tone, seed, rough=.6, ribs=True):
-    """긴 플라스틱 화분. 위로 갈수록 넓다."""
-    p.mat('pot_paint', '#ffffff', rough, tex=paint(tone, seed, 256, streak=.25, dirt=.45, edge=.08)); n = 20 if far else 40; X, Y = (1, 0, 0), (0, 1, 0)
-    ring = lambda k, z: oval((0, 0, z), X, Y, w / 2 * k, d / 2 * k, n, 9)
-    p.loft('pot_paint', [ring(.88, .012), ring(.98, h - .03), ring(1.04, h - .028), ring(1.05, h - .004), ring(1.03, h), ring(.97, h - .004), ring(.95, h - .05)], caps=False)
-    p.loft('pot_paint', [ring(.88, .012), ring(.86, .010)]) if not far else None
-    if ribs and not far:
-        for i in range(-3, 4):
-            for s in (-1, 1): p.bar('pot_paint', (i * w * .13 * .9, s * d * .445, .02), (i * w * .13, s * d * .492, h - .035), .012, .008)
-    p.mat('soil', '#ffffff', 1., tex=paint('#4a3a2c', 3, 128, streak=0, dirt=0, edge=.2, fade=.35)); p.box('soil', -w * .47, w * .47, -d * .46, d * .46, h - .055, h - .045, fit=('+z',)); return h - .045
+    """긴 플라스틱 화분. 위로 갈수록 넓고, 세로 골은 옆면과 한 몸으로 찍혀 나온다. 흙 윗면 높이를 돌려준다."""
+    p.mat('pot_paint', '#ffffff', rough, tex=paint(tone, seed, 256, streak=.25, dirt=.45, edge=.08)); k = 2 if far else 6; ribs = ribs and not far; g = w * .018
+    xs = sorted(sum(([c - g, c - g * .55, c + g * .55, c + g] for c in np.linspace(-.80, .80, 9) * w * .44), [])) if ribs else [0.]
+    def ring(t, z, out=0.):
+        a, b = w / 2 * t, d / 2 * t; r = min(.024, b * .4) * t; P = []
+        for sx, sy, t0 in ((1, -1, -90), (1, 1, 0), (-1, 1, 90), (-1, -1, 180)):
+            P += [(sx * (a - r) + r * math.cos(q), sy * (b - r) + r * math.sin(q), z) for q in np.radians(np.linspace(t0, t0 + 90, k + 1))]
+            if t0 in (0, 180):   # 긴 옆면에는 골이 도톰하게 나온다.
+                for i, x in enumerate(xs if sy < 0 else xs[::-1]): P.append((x * t, sy * (b + (out if ribs and i % 4 in (1, 2) else 0)), z))
+        return np.array(P)
+    e = .0045; body = [ring(.86, .0), ring(.88, .003), ring(.885, .014), ring(.89, .020, e), ring(.975, h - .044, e), ring(.98, h - .036), ring(.982, h - .031), ring(1.035, h - .029), ring(1.048, h - .025), ring(1.052, h - .008), ring(1.044, h - .001), ring(1.030, h), ring(.985, h), ring(.968, h - .004), ring(.955, h - .060)]
+    p.loft('pot_paint', [body[i] for i in (1, 6, 7, 9, 11, 12, 14)] if far else body, caps=False); top = h - .045
+    if ribs:
+        for s in (-1, 1):   # 물 빠짐 마개와 바닥 굽
+            with p.at(s * w * .36, -d * .438, .034, pitch=90): p.lathe('pot_paint', [(.011, -.004), (.011, .005), (.008, .007), (.006, .004), (.001, .004)], n=14)
+    r = np.random.default_rng(seed); nx, ny = (2, 2) if far else (34, 12); p.mat('soil', '#ffffff', 1., tex=LOAM); a, b = w * .478, d * .478; H = noise(nx + 1, ny + 1, 4, r) * .010 + r.random((ny + 1, nx + 1)) * .004 - .006; V = []; F = []
+    for j in range(ny + 1):
+        for i in range(nx + 1): u, v = 2 * i / nx - 1, 2 * j / ny - 1; V.append((a * u, b * v, top + (0 if far else H[j, i] * (1 - max(abs(u), abs(v)) ** 6) - .004 * max(abs(u), abs(v)) ** 6)))
+    for j in range(ny):
+        for i in range(nx): q = j * (nx + 1) + i; F += [(q, q + 1, q + nx + 2), (q, q + nx + 2, q + nx + 1)]
+    p.add('soil', V, F, [(.5 + v[0] / w, .5 + v[1] / w) for v in V], smooth=True)
+    if not far: crumbs(p, [(a * x * .95, b * y * .92, top + .001) for x, y in r.uniform(-1, 1, (70, 2))], seed)
+    return top
 
 
 def flower(q, at, way, size, col, petals=5, layers=1):
@@ -106,7 +145,15 @@ def flower(q, at, way, size, col, petals=5, layers=1):
     for k in range(layers):
         for i in range(petals):
             t = 2 * math.pi * (i + .5 * (k % 2)) / petals; out = a * math.cos(t) + b * math.sin(t)
-            q.leaf(np.asarray(at) + way * .002 * k, out + way * (.25 + .55 * k), way, size * (1 - .22 * k), size * 1.25 * (1 - .15 * k) * min(1, 5 / petals), .5, .10, col, 2, 'round', 2)
+            q.leaf(np.asarray(at) + way * .002 * k, out + way * (.25 + .55 * k), way, size * (1 - .22 * k), size * 1.25 * (1 - .15 * k) * min(1, 5 / petals), .5, .10, col, 2, 'round', 4)
+
+
+def marigold(q, at, way, size, col):
+    """겹꽃. 바깥 꽃잎은 눕고 안으로 갈수록 서면서 짧아진다."""
+    way = np.asarray(way, float) / np.linalg.norm(way); a = np.cross(way, (1., 0, 0)); a /= np.linalg.norm(a); b = np.cross(way, a); at = np.asarray(at, float)
+    for k, (n, up, L, W) in enumerate(((7, .1, 1., .62), (5, .9, .6, .55)) if q.far else ((11, -.10, 1., .50), (10, .28, .88, .48), (8, .75, .68, .46), (6, 1.7, .46, .40))):
+        for i in range(n): t = 2 * math.pi * (i + .37 * k) / n + q.rng.uniform(-.09, .09); out = a * math.cos(t) + b * math.sin(t); q.leaf(at + way * .0022 * k + out * size * .06, out + way * (up + q.rng.uniform(-.08, .08)), way, size * L, size * W, .45, .22, col, 2, 'petal', 4)
+    if not q.far: q.stem([at - way * .012, at - way * .004, at + way * .001], size * .20, 0)
 
 
 @prop('pot_geranium', '토분에 심은 빨간 제라늄. 높이 0.45 m')
@@ -116,7 +163,7 @@ def _(p, far):
         base = np.array((d[0] * .03, d[1] * .03, top)); tip = np.array((d[0] * .15, d[1] * .15, top + .06 + .13 * max(d[2], 0)))
         q.stem([base, base * .4 + tip * .6 + (0, 0, .03), tip], .0025, 0)
         # 둥근 잎은 꼭지에서 옆으로 펼쳐진다.
-        q.leaf(tip - d * .02, (d[0], d[1], .25), (0, 0, 1), q.rng.uniform(.055, .08), q.rng.uniform(.065, .09), .7, .22, int(q.rng.choice([1, 2, 3, 6])), 0, 'round', 4)
+        q.leaf(tip - d * .02, (d[0], d[1], .25), (0, 0, 1), q.rng.uniform(.055, .08), q.rng.uniform(.065, .09), .7, .22, int(q.rng.choice([1, 2, 3, 6])), 0, 'round', 7)
     for i in range(4):
         a = i * 1.7; top2 = np.array((math.cos(a) * .07, math.sin(a) * .07, top + .23 + .035 * (i % 3))); q.stem([(0, 0, top), (top2[0] * .6, top2[1] * .6, top + .12), top2], .003, 0)
         for d in q.dirs(6 if far else 13, -.2, 1.): flower(q, top2 + d * .026, d, .016, int(i == 3), 5)
@@ -186,14 +233,20 @@ def _(p, far):
             a = k * 2.1 + i; at = c + (math.cos(a) * .045, math.sin(a) * .045, .10 + .022 * k); q.stem([c, at], .0022, 0); d = np.array((math.cos(a) * .5, math.sin(a) * .5 - .4, 1.))
             col = [2, 3, 5, 2, 4, 3, 2][i]
             if col in (5, 4): flower(q, at, d, .026, col, 5); flower(q, at + d * .004, d, .008, 3, 4)
-            else: flower(q, at, d, .024, col, 7, 1 if far else 3)
+            else: marigold(q, at, d, .025, col)
 
 
 @prop('planter_empty', '흙만 남은 긴 플라스틱 화분. 마른 줄기 몇 개')
 def _(p, far):
     top = trough(p, far, .62, .21, .18, '#4c5a48', 19); q = Plant(p, far, 19)
-    for i in range(9): x = q.rng.uniform(-.26, .26); y = q.rng.uniform(-.06, .06); q.stem([(x, y, top), (x + .02, y, top + .07), (x + q.rng.uniform(-.07, .07), y + q.rng.uniform(-.05, .05), top + q.rng.uniform(.09, .20))], .002, 5)
-    for i in range(14): a = q.rng.uniform(0, 6.28); q.leaf((q.rng.uniform(-.27, .27), q.rng.uniform(-.07, .07), top + .004), (math.cos(a), math.sin(a), .35), (0, 0, 1), .07, .009, .9, .3, int(q.rng.choice([7, 5])), 1, 'blade', 3)
+    for i in range(9):   # 마른 줄기. 굽어 오르다 몇은 꺾이고 잔가지가 남는다.
+        x = q.rng.uniform(-.26, .26); y = q.rng.uniform(-.06, .06); h = q.rng.uniform(.06, .19); a = q.rng.uniform(0, 6.28); lean = q.rng.uniform(.01, .06); at = lambda t: np.array((x + math.cos(a) * lean * t ** 2 + .003 * math.sin(9 * t + i), y + math.sin(a) * lean * t ** 2, top - .004 + h * t))
+        q.stem([at(t) for t in ((0, .5, 1) if far else np.linspace(0, 1, 6))], .0021, 5)
+        if i % 3 == 0: b = at(1); q.stem([b, b + (math.cos(a) * .035, math.sin(a) * .035, -.018), b + (math.cos(a) * .050, math.sin(a) * .050, -.045)], .0015, 5)
+        if not far:
+            for t in q.rng.uniform(.25, .9, 2): b = at(t); c = a + q.rng.uniform(1, 5); q.stem([b, b + (math.cos(c) * .012, math.sin(c) * .012, .008), b + (math.cos(c) * .022, math.sin(c) * .022, .024)], .0011, 5)
+            q.leaf(at(.8), (math.cos(a + 2), math.sin(a + 2), -.5), (0, 0, 1), .035, .012, 1.4, .5, 7, 0, 'broad', 4)
+    for i in range(14): a = q.rng.uniform(0, 6.28); q.leaf((q.rng.uniform(-.23, .23), q.rng.uniform(-.045, .045), top + .004), (math.cos(a), math.sin(a), .35), (0, 0, 1), .07, .009, .9, .3, int(q.rng.choice([7, 5])), 1, 'blade', 3)
 
 
 @prop('foam_box', '스티로폼 생선 상자에 심은 파. 폭 0.52 m')

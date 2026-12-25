@@ -423,7 +423,7 @@ static func court(hill: HareStructure,line: PackedVector3Array,panels: Array[Tra
 		# 굽이의 기둥 몇 개는 가로대를 댄 자리와 밑동부터 칠이 터져 녹이 났다.
 		if i in [10,11,13,14]:
 			rusty(hill,p+Vector3.UP*.02,p+Vector3.UP*1.115,.0285,.0)
-		if i in [0,3,5,6,8,9]:
+		if i in [0,3,5,6,7,8,9]:
 			hill.tube(tubes,p+Vector3(.07,NET_TOP*.5,0),.065,NET_TOP,"d2c8a4")
 		if i==0:
 			continue
@@ -476,7 +476,7 @@ static func court(hill: HareStructure,line: PackedVector3Array,panels: Array[Tra
 	var bikes := [
 		[Vector3(177.57,27.223,-175.6),.06,0.,"bike_city","2b2a26"],[Vector3(177.49,27.228,-177.64),-.04,.03,"bike_city","2f5f68"],
 		[Vector3(177.38,27.313,-179.95),.07,.06,"bike_city","6e1a18"],[Vector3(177.17,27.483,-182.05),.18,.12,"school_bike_blue","ffffff"],
-		[Vector3(178.16,27.803,-184.43),3.07,0.,"bike_city","b97a10"],[Vector3(177.57,27.803,-184.52),3.22,0.,"bike_city","8a9196"],
+		[Vector3(178.37,27.803,-184.17),3.10,0.,"bike_city","b97a10"],[Vector3(177.99,27.803,-184.86),3.26,0.,"bike_city","8a9196"],
 		[Vector3(177.03,27.558,-192.1),-.06,-.03,"bike_city","15171a"],[Vector3(177.2,27.518,-194.21),.12,-.01,"school_bike_white","ffffff"]]
 	for bike: Array in bikes:
 		# 받침다리로 선 만큼 살짝 기운다.

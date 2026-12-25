@@ -123,10 +123,21 @@ def _(p, far):
 
 @prop('bucket', '플라스틱 양동이. 지름 0.30 m, 높이 0.28 m. 색을 주면 몸통에 곱한다')
 def _(p, far):
-    p.mat('bucket_paint', '#ffffff', .5, tex=paint('#5d7f93', 146, 256, streak=.25, dirt=.45, edge=0, fade=.08)); p.mat('inside_paint', '#ffffff', .6, tex=paint('#466170', 147, 128, streak=.3, dirt=.7, edge=0)); p.mat('steel', '#8b8f8e', .35, .5); p.mat('grip', '#c7c5bb', .5); n = 18 if far else 40
-    shell(p, 'bucket_paint', 'inside_paint', [(.100, 0), (.103, .004), (.106, .03), (.137, .225), (.144, .227), (.147, .258), (.150, .262), (.150, .270)], n)
-    for x in (-1, 1): p.rbox('bucket_paint', x * .152 - .012, x * .152 + .012, -.016, .016, .225, .262, r=.005, seg=1)
-    A = arc((0, 0, .246), X, (0, -.985, .17), .160, .165, 0, 180, 9 if far else 19); p.path('steel', A, .0028, n=5 if far else 8, bend=.01); m = len(A) // 2; p.path('grip', A[m - 1:m + 2] if far else A[m - 2:m + 3], .0085, n=6 if far else 12, bend=.01)
+    r = np.random.default_rng(146); im = np.asarray(paint('#5d7f93', 146, 256, streak=.10, dirt=.40, edge=0, fade=.04), float).copy()
+    for k in range(70):   # 끌리고 부딪힌 긁힌 자국. 아래쪽에 많다.
+        x = int(r.integers(0, 256)); y = int(255 * r.random() ** .5); L = int(r.integers(4, 30)); q = np.arange(L); c = r.uniform(-.5, .5); u, v = (x + q) % 256, np.clip((y + q * c).astype(int), 0, 255); im[v, u] = im[v, u] * .84 + np.array([190, 196, 196]) * .16
+    p.mat('bucket_paint', '#ffffff', .42, tex=Image.fromarray(im.clip(0, 255).astype(np.uint8))); p.mat('inside_paint', '#ffffff', .6, tex=paint('#466170', 147, 128, streak=.3, dirt=.7, edge=0)); p.mat('steel', '#8b8f8e', .35, .5); p.mat('grip', '#c7c5bb', .5); n = 18 if far else 56
+    prof = [(.100, 0), (.103, .004), (.106, .03), (.137, .225), (.144, .227), (.147, .258), (.150, .262), (.150, .270)] if far else [(.096, .003), (.100, .0), (.1035, .001), (.105, .006), (.1055, .016), (.1035, .018), (.105, .030), (.1165, .100), (.1180, .102), (.1185, .106), (.1175, .108), (.1355, .214), (.1370, .217), (.1445, .2185), (.1455, .221), (.1475, .254), (.1500, .257), (.1520, .260), (.1525, .265), (.1510, .269), (.1485, .270)]
+    shell(p, 'bucket_paint', 'inside_paint', prof, n)
+    if not far:
+        for i in range(24):   # 테 밑을 받치는 세로 살
+            a = 2 * math.pi * (i + .5) / 24; u = np.array((math.cos(a), math.sin(a), 0)); p.bar('bucket_paint', u * .1355 + (0, 0, .200), u * .1420 + (0, 0, .2195), .003, .006)
+        p.rbox('bucket_paint', -.016, .016, -.166, -.146, .258, .269, r=.004, seg=2)   # 물 따르는 부리 밑 덧살
+    for x in (-1, 1):
+        p.rbox('bucket_paint', x * .152 - .012, x * .152 + .012, -.016, .016, .225, .262, r=.005, seg=1 if far else 3)
+        if not far: p.seg('steel', (x * .163, 0, .246), (x * .168, 0, .246), .006, n=12)
+    A = arc((0, 0, .246), X, (0, -.985, .17), .160, .165, 0, 180, 9 if far else 25); p.path('steel', A, .0028, n=5 if far else 8, bend=.01); m = len(A) // 2; g = A[m - 1:m + 2] if far else A[m - 3:m + 4]; p.path('grip', g, .0085, n=6 if far else 14, bend=.01)
+    if not far: [p.path('grip', [(1 - t) * np.array(g[k]) + t * np.array(g[k + 1]) for t in (.42, .58)], .0098, n=14) for k in range(6)]
 
 
 @prop('bucket_zinc', '함석 양동이. 지름 0.31 m, 높이 0.27 m')

@@ -58,9 +58,9 @@ void fragment(){
 		return enamel
 	if tint=="washed_render" and scanned:
 		# 벗겨진 회벽. 색은 N350·N357 사진에 맞추고 결은 스캔에서 가져온다.
-		var wall := HareScans.wall("patched_plaster",4.3,"a39483","c0bdb3",Vector2(.50,.64))
+		var wall := HareScans.wall("patched_plaster",4.3,"ab9a80","8b8f8b",Vector2(.50,.64))
 		wall.set_shader_parameter("patchy",1.)
-		wall.set_shader_parameter("grime",.5)
+		wall.set_shader_parameter("grime",.36)
 		return wall
 	if tint=="rust_box":
 		# 셔터 상자. 옅은 칠 위로 녹물이 세로로 흘렀다.
@@ -126,7 +126,7 @@ func balcony(x: float,w: float,base := 4.75) -> void:
 		panel(x+w*(float(i)/count-.5),base+.59,.016,.89,"9caaa9",.311)
 
 func shops() -> void:
-	for item in [[-16.75,7.55,6.35,"e7e2d7"],[-6.51,9.74,10.1,"washed_render"],[1.39,6.01,13.85,"554339"],[7.37,5.96,10.6,"919599"]]:
+	for item in [[-16.75,7.55,6.35,"e7e2d7"],[-6.51,9.74,10.1,"washed_render"],[1.39,6.01,13.85,"41332d"],[7.37,5.96,10.6,"7d8794"]]:
 		var x: float = item[0]
 		var w: float = item[1]
 		var h: float = item[2]
@@ -157,9 +157,9 @@ func shops() -> void:
 			if i==1:
 				window(x,8.16,1.78,1.55,3)
 			else:
-				panel(x+.18,4.87,1.76,1.92,"885e45",.24)
+				panel(x+.18,4.87,1.76,1.92,"8b5a39",.24)
 				for k in 31:
-					panel(x+.18,3.97+.06*k,1.77,.017,"573e32",.27)
+					panel(x+.18,3.97+.06*k,1.77,.017,"6b4227",.27)
 	var drains := {}
 	tube(drains,Vector3(-11.18,4.94,FRONT-1.09),.052,10.04,"786a5b")
 	for j in 8:
@@ -175,7 +175,7 @@ func shops() -> void:
 	panel(-3.45,1.28,1.02,2.47,"767a77",.18)
 	panel(-3.45,1.22,.88,2.21,"929fa4",.22)
 	for k in 3:
-		panel(-2.79,.98+.34*k,.17,.24,"81796f",.21,.26)
+		panel(-2.79,.98+.34*k,.17,.24,"4a4d4f",.21,.26)
 	setback = 1.4
 	shutter(8.16,3.91,"858990")
 	for j in 48:
@@ -192,7 +192,7 @@ func shops() -> void:
 	window(7.96,5.3,3.91,1.5,4,.21)
 	window(7.96,8.79,3.91,1.98,4)
 	for j in 94:
-		panel(4.43+.063*j,6.66,.017,7.14,"777e85",.078,.033)
+		panel(4.43+.063*j,6.66,.017,7.14,"626c78",.078,.033)
 	setback = 1.24
 	panel(1.39,8.62,6.01,10.48,CREAM,.06)
 	for j in 63:
@@ -379,12 +379,12 @@ func north_parking() -> void:
 func store(x: float,w: float,blue: bool) -> void:
 	if blue:
 		shop_front(x,w)
-		panel(x,.056,w+.5,.183,"8d7a68",.81,.41)
-		panel(x,3.38,w+1.14,.98,"524641",.38,.34)
+		panel(x,.056,w+.5,.183,"6d584b",.81,.41)
+		panel(x,3.38,w+1.14,.98,"3c3230",.38,.34)
 		panel(x,3.9,w+1.18,.06,"4a4340",.37,.56)
 		for j in 83:
 			var tall := absi(j-41)>33
-			panel(x+(j-41)*.066,1.98 if tall else 3.38,.021,3.74 if tall else .94,"544b48",.56)
+			panel(x+(j-41)*.066,1.98 if tall else 3.38,.021,3.74 if tall else .94,"413734",.56)
 	else:
 		# 흰 벽면. 가로 널 줄은 문과 작은 창 사이 좁은 기둥에만 둔다.
 		panel(x+.12,1.24,5.84,2.5,"f0f0ec",.03)
@@ -462,11 +462,12 @@ func store(x: float,w: float,blue: bool) -> void:
 			var base := Vector3(x+3.1+.13*sin(k*2.4),.44,FRONT+.92+.13*cos(k*2.4))
 			span(base,base+Vector3(.16*sin(k*1.7),.22+.14*absf(cos(k)),.12*cos(k*2.9)),.014,.014,straw[k%3])
 	if blue:
-		panel(x,.075,w+.3,.36,"a28973",.36,.94)
+		panel(x,.075,w+.3,.36,"755f51",.36,.94)
 		for i in 21:
-			panel(x+(i-10)*.25,.173,.242,.14,"ae9077",.842,.022)
+			panel(x+(i-10)*.25,.173,.242,.14,"84695a",.842,.022)
+			panel(x+(i-10)*.25+.012*sin(i*3.),.066,.242,.142,["7b6254","84695a","76604f"][i%3],1.027,.022)
 		for side: float in [-1.,1.]:
-			panel(x+side*2.48,1.98,.51,3.78,"665c58",.32,.46)
+			panel(x+side*2.48,1.98,.51,3.78,"463b38",.32,.46)
 		var jars := {}
 		for j in 9:
 			var px := x+(-1.8+.2*j if j<5 else 1.2+.22*(j-5))
@@ -481,17 +482,17 @@ func store(x: float,w: float,blue: bool) -> void:
 		plant("shrub",Vector3(x-2.5,.031,FRONT+.61),.7,2.5)
 	boundary(x-w*.5,FRONT+.82-setback,x+w*.5,FRONT+.82-setback)
 	if blue:
-		piece(Vector3(x,2.77,FRONT+.59-setback),Vector3(w+.43,.081,1.18),"7597a1",Basis(Vector3.RIGHT,.21))
+		piece(Vector3(x,2.77,FRONT+.59-setback),Vector3(w+.43,.081,1.18),"567f90",Basis(Vector3.RIGHT,.21))
 		# 앞자락은 한 뼘 남짓한 둥근 물결로 늘어지고, 볕에 바래 칸마다 빛깔이 조금 다르다.
 		for j in 19:
 			var cx := x+(j-9)*.281
-			var tone := Color("7fb0b8").lerp(Color("8f9a7c"),.10+.13*absf(sin(j*2.7))).to_html(false)
+			var tone := Color("5f93a6").lerp(Color("84927f"),.10+.13*absf(sin(j*2.7))).to_html(false)
 			panel(cx,2.615,.283,.12,tone,1.16,.012)
 			for k in 5:
 				var u := (k-2)*.0565
 				var drop := .115*sqrt(maxf(0.,1.-pow(u/.15,2.)))
 				panel(cx+u,2.556-drop*.5,.0567,drop,tone,1.16,.012)
-		piece(Vector3(x,2.655,FRONT+1.135-setback),Vector3(w+.45,.03,.05),"b9cfd0")
+		piece(Vector3(x,2.655,FRONT+1.135-setback),Vector3(w+.45,.03,.05),"8fb0b8")
 	else:
 		panel(x+.12,2.97,5.84,1.02,"f0f0ec",.5,.82)
 		for j in 6:
@@ -540,8 +541,14 @@ func flower_step() -> void:
 	var clay := Color("a5583a").srgb_to_linear().to_html(false)
 	piece(Vector3(-1.28,.10,-3.98),Vector3(.74,.19,.25),"e6e4dc")
 	piece(Vector3(-1.28,.20,-3.98),Vector3(.79,.03,.30),"efede6")
+	piece(Vector3(-1.28,.214,-3.98),Vector3(.71,.012,.225),"453a30")
 	for k in 6:
 		plant("fern" if k%3 else "shrub",Vector3(-1.56+.11*k,.20,-3.98+.04*sin(k*2.)),.20+.05*sin(k*1.9),k*1.7)
+	# 사진의 흰 화분에는 보랏빛 이삭 꽃이 몇 대 올라와 있다.
+	var spikes: Array[Transform3D] = []
+	for k in 3:
+		spikes.append(Transform3D(Basis(Vector3.UP,k*2.1).scaled(Vector3.ONE*(.40+.05*(k%2))),Vector3(-1.50+.23*k,.20,-3.99)))
+	HareFlowers.scatter(self,"sage",spikes,40.,5.,14.,2)
 	var pots := [["pot_jade",3.62,-3.86],["pot_shrub",3.92,-3.74],["pot_geranium",4.86,-3.72],["pot_shrub",5.08,-3.86],["pot_sansevieria",4.72,-3.98]]
 	for k in pots.size():
 		var item: Array = pots[k]
@@ -806,6 +813,8 @@ func rail_edge() -> void:
 			for k in 8:
 				var turn := k*PI*.25
 				piece(p+Vector3(.137*sin(turn),.96,.137*cos(turn)),Vector3(.051,.71,.014),"282823",Basis(Vector3.UP,turn))
+		if i==1:
+			post_wraps(p,pipes)
 		if i==2:
 			station_post(p,pipes)
 		if i==0 or i==2:
@@ -835,6 +844,23 @@ func rail_edge() -> void:
 		piece(cover+Vector3(.78*side,.021,0),Vector3(.044,.012,1.5),"a8a599")
 		piece(cover+Vector3(0,.021,.73*side),Vector3(1.6,.012,.044),"a8a599")
 	finish_tubes(pipes)
+
+# N347. 꽃집 모퉁이 전봇대. 아래는 빛바랜 노랑과 검정 세로띠, 위는 붙였다 뜯긴 벽보와 작은 관리표다.
+func post_wraps(p: Vector3,pipes: Dictionary) -> void:
+	tube(pipes,p+Vector3.UP*.79,.133,.40,"b3a27c")
+	for k in 12:
+		var turn := k*TAU/12.
+		piece(p+Vector3(.132*sin(turn),.79,.132*cos(turn)),Vector3(.034,.41,.008),"24231f",Basis(Vector3.UP,turn))
+	for h: float in [.585,.995]:
+		tube(pipes,p+Vector3.UP*h,.135,.018,"3a3934")
+	# [돌아간 각도, 높이, 폭, 길이, 색]
+	for scrap: Array in [[.05,3.69,.085,.34,"c3c3bd"],[.02,3.60,.05,.07,"6c7682"],[.52,3.30,.07,.10,"b4b1a7"],
+			[.10,2.12,.075,.30,"aaa496"],[.38,1.96,.07,.42,"b8b2a3"],[.16,1.80,.06,.17,"8a7460"],[.45,2.27,.05,.13,"8f7d69"],
+			[-.35,2.42,.06,.11,"bdbab0"],[.30,1.52,.05,.12,"a59f91"]]:
+		var turn: float = scrap[0]
+		var out := .1255 if scrap[4]!="6c7682" else .1275
+		piece(p+Vector3(out*sin(turn),scrap[1],out*cos(turn)),Vector3(scrap[2],scrap[3],.004),scrap[4],
+				Basis(Vector3.UP,turn)*Basis(Vector3.BACK,.03*sin(7.*scrap[1])))
 
 # N347·N350. 역 쪽 전봇대. 아래는 흰 칠에 빈 안내지를 감았고, 위에는 흰 변압기 함과 가로등, 겹 완금이 달린다.
 func station_post(p: Vector3,pipes: Dictionary) -> void:
