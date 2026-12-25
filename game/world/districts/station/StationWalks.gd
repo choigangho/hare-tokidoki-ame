@@ -22,7 +22,7 @@ func part_material(tint: String) -> Material:
 	var skin := HareRowSkin.of(tint)
 	return skin if skin else super.part_material(tint)
 
-func build(foot: Walk,south: PackedVector3Array) -> void:
+func build(foot: Walk,south: PackedVector3Array,rows: Array) -> void:
 	name = "StationWalks"
 	walker = foot
 	garden = foot.track_garden
@@ -39,6 +39,7 @@ func build(foot: Walk,south: PackedVector3Array) -> void:
 	posts()
 	white_house()
 	rail_side()
+	station_side(rows)
 	edge_count = walker.shop_edges.size()-before
 	finish_parts()
 	finish_tubes(rods,14)
@@ -130,10 +131,13 @@ func inner(x: float) -> float:
 		return -2.08
 	if x> -2.6:
 		return -2.6
-	return -.32
+	if x> -7.7:
+		return -.32
+	# ShoreRow 의 가게 앞면을 따라간다.
+	return minf(-.32,-.44+.1188*(-18.58-x))
 
 func shop_side() -> void:
-	var from := maxf(-7.7,minf(kerb[0].x,kerb[-1].x)+.1)
+	var from := minf(kerb[0].x,kerb[-1].x)+.1
 	var to := minf(26.6,maxf(kerb[0].x,kerb[-1].x)-.1)
 	strip_of(from,to,kerb_at,inner,9,.022,slab_skin(GREY,Vector2(.6,.6)))
 	# 길을 따라가는 선형 띠. 횡단보도 앞에는 점형 판이 있고 짧은 띠로 잇는다.
@@ -168,7 +172,7 @@ func rail(points: PackedVector3Array) -> void:
 		span(before,p+Vector3.UP*.26,.044,.044,IRON)
 
 func rails() -> void:
-	for run: Vector2 in [Vector2(4.6,12.4),Vector2(-7.0,-1.9)]:
+	for run: Vector2 in [Vector2(4.6,12.4),Vector2(-7.0,-1.9),Vector2(-14.6,-8.4),Vector2(-34.4,-22.2)]:
 		var line := PackedVector3Array()
 		var n := ceili((run.y-run.x)/1.95)
 		for i in n+1:
@@ -256,16 +260,23 @@ func white_house() -> void:
 		for i in n+1:
 			var p := a.lerp(b,float(i)/n)
 			piece(p+Vector3.UP*.48,Vector3(.018,.95,.018),"7c8488")
-	# 1층
-	piece(Vector3(mid,1.6,-.235),Vector3(R-L-.12,3.3,.09),"6d5a4b")
-	piece(Vector3(L+1.35,1.38,-.30),Vector3(2.3,2.74,.05),"slat_8d7a66")
-	piece(Vector3(L+1.35,2.83,-.33),Vector3(2.44,.2,.17),"6a5748")
-	for side: float in [-1.19,1.19]:
-		piece(Vector3(L+1.35+side,1.38,-.33),Vector3(.07,2.74,.1),"7a6654")
-	piece(Vector3(R-.92,1.2,-.30),Vector3(.98,2.3,.06),"4b3b30")
-	piece(Vector3(R-.92,1.5,-.338),Vector3(.74,1.4,.02),"20262a")
-	piece(Vector3(R-.92,.42,-.338),Vector3(.74,.5,.02),"door_board")
-	piece(Vector3(R-1.27,1.2,-.36),Vector3(.03,.5,.04),"a79a80")
+	# 1층. 나무판을 두른 두 짝 셔터와 가운데 좁은 문, 위에 둥근 표가 있는 닫힌 가게(N348)
+	piece(Vector3(mid,1.6,-.235),Vector3(R-L-.12,3.3,.09),"d9d5c9")
+	var hut := mid-.18
+	piece(Vector3(hut,1.72,-.27),Vector3(3.66,3.30,.07),"door_board")
+	piece(Vector3(hut,2.98,-.32),Vector3(3.62,.66,.05),"9c5f2f")
+	for i in 14:
+		piece(Vector3(hut-1.75+.269*i,2.98,-.348),Vector3(.012,.66,.012),"63391c")
+	for side: float in [-1.,1.]:
+		piece(Vector3(hut+side*1.02,1.32,-.32),Vector3(1.40,2.56,.04),"slat_a79a80")
+		piece(Vector3(hut+side*1.76,1.32,-.34),Vector3(.09,2.60,.09),"6a4326")
+		piece(Vector3(hut+side*.29,1.32,-.34),Vector3(.07,2.60,.09),"3a332d")
+	piece(Vector3(hut,1.32,-.32),Vector3(.52,2.56,.04),"26282a")
+	for y: float in [1.95,1.55,.85]:
+		piece(Vector3(hut,y,-.345),Vector3(.40,.27,.01),"cfcabb")
+	tube(rods,Vector3(hut,3.0,-.36),.25,.04,"e6e1d3",0.,PI*.5)
+	tube(rods,Vector3(hut,3.0,-.385),.205,.02,"4a3a2c",0.,PI*.5)
+	tube(rods,Vector3(hut,3.0,-.40),.165,.02,"e6e1d3",0.,PI*.5)
 	piece(Vector3(R-.24,1.55,-.33),Vector3(.26,.42,.14),"b7b4aa")
 	piece(Vector3(R-.24,2.15,-.32),Vector3(.18,.26,.11),"8d8f8c")
 	piece(Vector3(mid,.05,-.3),Vector3(R-L,.16,.22),"apron")
@@ -333,6 +344,127 @@ func rail_side() -> void:
 	# 정류장 뒤 둥글게 깎은 큰 덤불(N342·N331). 옛 나무 자리에 심어 보행 경계는 그대로다.
 	var clump := footing(Vector2(174.,-32.))
 	HareRoundShrub.build(self,[[clump,[[1.25,1.0,0.,0.],[1.45,1.55,.75,.35],[1.35,1.45,-.95,-.3],[1.1,1.9,-.1,.1],[.95,.85,1.6,.75],[.95,.8,-1.75,-.6]]]],342,"2b3018","5c5f2e",1.7)
+
+## N355·N368·N371. 정류장 앞에서 남서쪽으로 이어지는 선로 쪽 보도와 난간, 잔디 뒤 긴 생울타리.
+func station_side(rows: Array) -> void:
+	var skin := slab_skin("868989",Vector2(.9,.45))
+	var raised := []
+	var flat := []
+	var raised_uv := []
+	var flat_uv := []
+	var gone := 0.
+	var guard := PackedVector3Array()
+	for i in rows.size():
+		var a: Vector3 = rows[i][0]
+		var side: Vector3 = rows[i][1]
+		var j: int = rows[i][2]
+		if i:
+			gone += a.distance_to(rows[i-1][0])
+		var row := []
+		var paint := []
+		for k in 10:
+			var d := 4.17+.34*k if j<=12 else 4.42+.34*k
+			var p := to_local(a+side*d)
+			p.y += .108
+			row.append(p)
+			paint.append(Vector2(gone,.34*k))
+		if j<=12:
+			raised.append(row)
+			raised_uv.append(paint)
+			if j<=11 and i%3==0:
+				guard.append(to_local(a+side*4.36+Vector3.UP*.10))
+		if j>=12:
+			flat.append(row)
+			flat_uv.append(paint)
+	sheet(raised,raised_uv,skin)
+	carpet(flat,flat_uv,.022,skin)
+	rail(guard)
+	hedge([Vector2(138.4,-11.7),Vector2(143.2,-15.4),Vector2(147.3,-17.8),Vector2(152.9,-22.0),Vector2(157.1,-24.5),Vector2(160.6,-27.2),Vector2(165.4,-30.6),Vector2(169.6,-33.6),Vector2(173.6,-36.2)])
+	# 잔디의 공원등과 나무 화분대
+	for spot: Array in [[-8,10.9],[4,11.4]]:
+		var at := lawn_spot(rows,spot[0],spot[1])
+		if not is_finite(at.y):
+			continue
+		tube(rods,at+Vector3.UP*1.95,.045,3.9,IRON)
+		tube(rods,at+Vector3.UP*.12,.08,.24,IRON)
+		for k in 5:
+			tube(rods,at+Vector3.UP*(3.92+.055*k),.30-.055*k,.056,"3a3b38")
+		tube(rods,at+Vector3.UP*3.84,.10,.12,"e6dfc8")
+		walker.lamp_posts.append(to_global(at))
+	for spot: Array in [[-14,8.4],[-3,8.3]]:
+		var at := lawn_spot(rows,spot[0],spot[1])
+		if not is_finite(at.y):
+			continue
+		var near: Vector3 = rows[int(spot[0])+29][0]
+		var beyond: Vector3 = rows[int(spot[0])+30][0]
+		var way := beyond-near
+		way = (global_basis.inverse()*way).normalized()
+		var axes := Basis(Vector3(way.x,0,way.z).normalized(),Vector3.UP,Vector3(-way.z,0,way.x).normalized())
+		for side: float in [-.3,.3]:
+			piece(at+axes*Vector3(side,.22,0),Vector3(.07,.46,.30),"5d4a38",axes)
+		for k in 3:
+			for side: float in [-1.,1.]:
+				piece(at+axes*Vector3(0,.48+.075*k,side*(.20+.02*k)),Vector3(1.05,.068,.03),"8a7358",axes)
+		piece(at+axes*Vector3(0,.58,0),Vector3(1.0,.14,.38),"3a2f25",axes)
+		var dice := RandomNumberGenerator.new()
+		dice.seed = 368+int(spot[0])
+		var blooms := []
+		for k in 46:
+			blooms.append(at+axes*Vector3(dice.randf_range(-.46,.46),dice.randf_range(.68,.76),dice.randf_range(-.17,.17)))
+		for k in blooms.size():
+			piece(blooms[k],Vector3(.055,.03,.055),["c98a1c","b8541a","4d6a2c"][k%3],Basis(Vector3.UP,k*1.3)*Basis(Vector3.RIGHT,.5*sin(k*2.)))
+		var w := to_global(at)
+		var reach_out := global_basis*axes.x*.5
+		walker.shop_edges.append(Vector2(w.x-reach_out.x,w.z-reach_out.z))
+		walker.shop_edges.append(Vector2(w.x+reach_out.x,w.z+reach_out.z))
+
+func lawn_spot(rows: Array,j: int,d: float) -> Vector3:
+	var row: Array = rows[j+29]
+	var p: Vector3 = row[0]+row[1]*d
+	var y := walker.height_at(Vector2(p.x,p.z))
+	return to_local(Vector3(p.x,y,p.z)) if is_finite(y) else Vector3(0,NAN,0)
+
+## 높이가 정해진 줄들을 그대로 잇는다.
+func sheet(rows: Array,uvs: Array,mat: Material) -> void:
+	if rows.size()<2:
+		return
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in rows.size()-1:
+		for k in rows[i].size()-1:
+			var quad := [rows[i][k],rows[i+1][k],rows[i][k+1],rows[i+1][k+1]]
+			var paint := [uvs[i][k],uvs[i+1][k],uvs[i][k+1],uvs[i+1][k+1]]
+			var order := [0,1,2,1,3,2]
+			if ((quad[1] as Vector3)-quad[0]).cross(quad[2]-quad[0]).y>0.:
+				order = [0,2,1,1,2,3]
+			for n: int in order:
+				tool.set_uv(paint[n])
+				tool.set_smooth_group(0)
+				tool.add_vertex(quad[n])
+	tool.index()
+	tool.generate_normals()
+	tool.generate_tangents()
+	var node := MeshInstance3D.new()
+	node.mesh = tool.commit()
+	node.material_override = mat
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.visibility_range_end = 110.
+	add_child(node)
+
+## 두껍게 우거진 긴 생울타리. 둥근 덩어리를 겹쳐 윗선이 고르지 않게 하고 새순은 붉다.
+func hedge(line: Array) -> void:
+	var spots := []
+	for i in line.size()-1:
+		var a: Vector2 = line[i]
+		var b: Vector2 = line[i+1]
+		var n := ceili(a.distance_to(b)/1.15)
+		for k in n:
+			var at := footing(a.lerp(b,float(k)/n))
+			var s := .92+.14*sin(k*2.3+i*1.7)
+			spots.append([at,[[1.0*s,.78,0.,0.],[.98*s,1.62+.22*sin(k*1.9+i),.12*sin(k*3.1),.1*cos(k*2.)]]])
+		walker.shop_edges.append(a)
+		walker.shop_edges.append(b)
+	HareRoundShrub.build(self,spots,355,"39421c","7a6530",2.0)
 
 ## 선로 쪽 보도판의 폭. 정류장 쪽에서는 풀밭 턱 앞에서 멈춘다.
 func depth(gone: float) -> float:

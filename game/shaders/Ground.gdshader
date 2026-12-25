@@ -217,9 +217,19 @@ void fragment() {
 				db = mat2(vec2(.8,.6),vec2(-.6,.8))*db;
 				vec2 slope = mix(da,db,pick)*vec2(1.,-1.);
 				vec3 stone = tex/vec3(.143,.132,.122);
-				vec3 worn = vec3(.056,.057,.058)*mix(vec3(1.),vec3(dot(stone,vec3(.333)))*.7+stone*.3,1.9);
+				vec3 worn = vec3(.034,.038,.043)*max(vec3(.10),mix(vec3(1.),vec3(dot(stone,vec3(.333)))*.7+stone*.3,has_grit ? .75 : 1.9));
+				// 드러난 밝은 잔돌. 상점가 앞과 같은 굵은 잔자갈 스캔에서 알갱이의 밝기만 가져온다.
+				if (has_grit) {
+					vec2 ga = ground_pos/1.5;
+					vec2 gb = rotated/1.9+.37;
+					float pebble = dot(mix(texture(grit_skin,ga).rgb,texture(grit_skin,gb).rgb,pick),vec3(3.19));
+					worn *= max(.16,1.+1.55*(pebble-1.));
+					vec2 ea = texture(grit_dent,ga).xy*2.-1.;
+					vec2 eb = mat2(vec2(.8,.6),vec2(-.6,.8))*(texture(grit_dent,gb).xy*2.-1.);
+					slope = slope*.35+mix(ea,eb,pick)*vec2(1.,-1.)*.45;
+				}
 				// 건널목 앞 큰길은 새로 깐 지 얼마 안 돼 더 짙다.
-				worn *= (.84+.30*film+.30*(mottling-.36))*mix(vec3(1.),vec3(.66,.72,.79),cross_road);
+				worn *= (.74+.42*film+.85*(mottling-.36))*mix(vec3(1.),vec3(.66,.72,.79),cross_road);
 				worn = mix(worn,vec3(.128,.104,.08)*(.5+grain),shoulder*.55);
 				base = mix(base,max(worn,vec3(.012)),zone);
 				lift = mix(lift,.12,zone);
@@ -607,6 +617,17 @@ void fragment() {
 		float blend = smoothstep(.06,.96,worn+(noise-.28)*1.05+(grain-.27)*.76);
 		vec3 earth = vec3(.367,.283,.208)*(.21+rough*.77+grit*.48);
 		base = mix(base,earth,blend*upward*min(1.,worn*6.));
+		// N344~N359 자전거 줄과 철망 밑. 겨울 사진처럼 마른 흙에 시든 풀 부스러기와 잔돌이 섞인다.
+		vec2 rack = ground_pos-vec2(102.1,-29.6);
+		float inward = dot(rack,vec2(.247,.969));
+		float westing = dot(rack,vec2(.969,-.247));
+		float verge_zone = smoothstep(1.2,1.6,inward)*(1.-smoothstep(5.6,7.,inward+1.6*(noise-.28)))*smoothstep(-27.,-24.,westing)*(1.-smoothstep(20.,24.,westing));
+		if (verge_zone>0.) {
+			float litter = texture(earth_tex,ground_pos*vec2(1.9,1.1)).g;
+			float clod = texture(earth_tex,ground_pos*.61+.3).r;
+			vec3 parched = mix(vec3(.105,.078,.054),vec3(.215,.158,.092),smoothstep(.20,.46,litter+.35*(noise-.28)))*(.50+1.05*clod+.55*grain);
+			base = mix(base,parched,verge_zone*upward*.94);
+		}
 		// N149. 교문에서 넓어지는 다진 흙 운동장. 관찰원과 벤치 아래는 잔디를 남긴다.
 		if (ground_pos.x>181. && ground_pos.x<229. && ground_pos.y< -152. && ground_pos.y> -207. && bank_profile.x>22.8) {
 			vec2 yard_m = vec2(ground_pos.x,-ground_pos.y);

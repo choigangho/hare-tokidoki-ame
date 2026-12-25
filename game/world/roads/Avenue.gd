@@ -2,6 +2,8 @@ class_name HareAvenue extends "res://world/buildings/Structure.gd"
 ## 건널목부터 육교 너머까지. 도로 중심은 지도 좌표, 차선과 거리 시설 배치는 연출이다.
 const Walk := preload("res://player/Walk.gd")
 const PAINT := "d7d3bc"
+# 바퀴에 오래 밟혀 회색이 된 남쪽 가장자리 선(N293·N282)
+const WORN_PAINT := "66676a"
 const STEEL := "626963"
 const BRANCH := Vector3(.653,0,.7574)
 const STOP_T := 10.55
@@ -17,19 +19,21 @@ var sides := PackedVector3Array()
 var station_crossing := PackedVector3Array()
 # 역 앞 가게 쪽 연석. 서쪽에서 동쪽으로
 var south_kerb := PackedVector3Array()
+# 선로 쪽 보도의 칸마다 [차선 중심, 바깥 방향, 번호]
+var rail_rows := []
 var grain: Texture2D
 
 # 선로 쪽 연석이 곧게 뻗기 시작하는 칸
 const RAIL_START := 11
 
 func part_material(tint: String) -> Material:
-	if not grain or tint not in [PAINT,"c67c26","88867c","b2ae9e","6b665b","305671","476575"]:
+	if not grain or tint not in [PAINT,WORN_PAINT,"c67c26","88867c","b2ae9e","6b665b","305671","476575"]:
 		return super.part_material(tint)
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/Avenue.gdshader")
 	mat.set_shader_parameter("grain",grain)
 	mat.set_shader_parameter("paint",Color(tint))
-	mat.set_shader_parameter("stripe",tint in [PAINT,"c67c26","305671","476575"])
+	mat.set_shader_parameter("stripe",tint in [PAINT,WORN_PAINT,"c67c26","305671","476575"])
 	return mat
 
 func build(roads: Array, walker: Walk, asphalt: Texture2D) -> void:
@@ -93,7 +97,7 @@ func build(roads: Array, walker: Walk, asphalt: Texture2D) -> void:
 		south_kerb.append(point_at(i,-4.44))
 	var walks := preload("res://world/districts/station/StationWalks.gd").new()
 	add_child(walks)
-	walks.build(walker,south_kerb)
+	walks.build(walker,south_kerb,rail_rows)
 	finish_parts()
 
 func point_at(i: int,d: float) -> Vector3:
@@ -178,7 +182,7 @@ func lane_strip(i: int,which: int,shift: float,w: float,y: float,h: float,tint: 
 
 func wide(i: int) -> void:
 	lane_strip(i,0,0.,0.19,0.011,0.014,"c67c26")
-	lane_strip(i,-1,0.,0.13,0.011,0.014,PAINT)
+	lane_strip(i,-1,0.,0.13,0.011,0.014,WORN_PAINT)
 	if i<80 and i%4<2:
 		lane_strip(i,1,0.,0.13,0.011,0.014,PAINT)
 	if i<44:
@@ -281,12 +285,14 @@ func station_road(roads: Array,walker: Walk) -> void:
 			for sign_side: float in [-1.,1.]:
 				var tip := bend+side*.42*sign_side
 				span(tip,tip-forward*2.47,.123,.012,"c67c26")
+		if j>=-29 and j<27:
+			rail_rows.append([a,side,j])
 		if j>=-29 and j<12:
 			station_paving(a,b,side,next)
 			if walker.station_garden:
-				walker.station_garden.paving.append(a+side*5.22+Vector3.UP*.104)
+				walker.station_garden.paving.append(a+side*5.68+Vector3.UP*.104)
 				if j==11:
-					walker.station_garden.paving.append(b+next*5.22+Vector3.UP*.104)
+					walker.station_garden.paving.append(b+next*5.68+Vector3.UP*.104)
 		for sign_side: float in [-1.,1.]:
 			if sign_side<0. and (j>=-19 and j<=3):
 				continue
@@ -308,7 +314,7 @@ func station_road(roads: Array,walker: Walk) -> void:
 			if sign_side>0. and j==35:
 				end = Vector3(184.684,3.025,-40.072)
 			span(a+sa*da+Vector3.UP*.011,end+Vector3.UP*.011,.148,.012,PAINT)
-			if sign_side<0. and j>=19:
+			if sign_side<0. and j>=4:
 				south_kerb.append(a+sa*4.286)
 			if (sign_side<0. or j<26) and (j<15 or j>=19):
 				span(a+sa*4.02,b+sb*4.02,.37,.024,"88867c")
@@ -377,13 +383,8 @@ func station_offset(j: int) -> float:
 	return 1.28*smoothstep(-43.,-28.,j)*(1.-smoothstep(4.,29.,j))
 
 func station_paving(a: Vector3,b: Vector3,side: Vector3,next: Vector3) -> void:
-	for k in 4:
-		var d := 4.47+k*.602
-		span(a+side*d+Vector3.UP*.045,b+next*d+Vector3.UP*.045,.598,.099,"847d72")
-		for j in 2:
-			var low := (a+side*d).lerp(b+next*d,j*.5+.012)
-			var high := (a+side*d).lerp(b+next*d,(j+1)*.5-.012)
-			span(low+Vector3.UP*.09,high+Vector3.UP*.09,.585,.027,"a59f94" if (k+j)%3 else "999086")
+	# 판석은 StationWalks.gd 의 station_side() 가 편다.
+	span(a+side*5.71+Vector3.UP*.035,b+next*5.71+Vector3.UP*.035,3.08,.10,"847d72")
 	span(a+side*3.78+Vector3.UP*.045,b+next*3.78+Vector3.UP*.045,.37,.204,"a8a194")
 
 func station_sign(foot: Vector3) -> void:

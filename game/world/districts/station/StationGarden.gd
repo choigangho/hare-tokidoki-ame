@@ -14,23 +14,7 @@ const TRIM := "c2d2b5"
 const SHADE := "2e4844"
 const ZINC := "828b81"
 const TREES := [
-	# 선로 철망과 산책로 사이의 생울타리.
-	["shrub",139.00,3.41,-12.07,2.48,0.00],
-	["shrub",140.39,3.41,-13.12,2.74,0.80],
-	["shrub",141.78,3.41,-14.28,2.18,1.60],
-	["shrub",143.17,3.41,-15.35,2.58,2.40],
-	["shrub",144.56,3.41,-16.23,2.67,3.20],
-	["shrub",145.95,3.41,-16.99,2.16,4.00],
-	["shrub",147.34,3.41,-17.80,2.67,4.80],
-	["shrub",148.73,3.41,-18.80,2.58,5.60],
-	["shrub",150.12,3.41,-19.94,2.18,6.40],
-	["shrub",151.51,3.41,-21.06,2.74,7.20],
-	["shrub",152.90,3.41,-22.00,2.48,8.00],
-	["shrub",154.29,3.41,-22.77,2.22,8.80],
-	["shrub",155.68,3.41,-23.55,2.79,9.60],
-	["shrub",157.07,3.41,-24.49,2.38,10.40],
-	["shrub",158.46,3.41,-25.61,2.30,11.20],
-	["shrub",159.85,3.41,-26.75,2.80,12.00],
+	# 선로 철망과 산책로 사이의 긴 생울타리는 StationWalks.gd 의 hedge() 가 만든다.
 	["kaki",76.51,3.41,26.23,.92,.14],["kusu",81.5,3.52,25.96,.94,2.32],
 	["kaki",85.97,3.72,26.42,1.07,2.35],["kusu",89.18,3.85,26.13,.77,1.28],
 	["kaki",96.44,4.04,26.07,.94,1.56],["kaki",99.7,3.91,26.33,.74,.08],
@@ -46,10 +30,7 @@ const TREES := [
 	["shrub",115.98,3.09,18.34,1.07,2.01],["shrub",116.91,3.08,17.83,1.16,1.01],
 	["shrub",132.,3.75,-6.,.79,.36],["kaki",137.,3.68,-10.,.81,1.9],
 	["shrub",139.,4.08,-3.,.86,.51],["kusu",143.,4.13,-5.,.74,-1.3],
-	["kaki",154.,3.33,-12.,.86,.82],
-	["shrub",155.,3.45,-23.,.83,.21],["shrub",157.,3.47,-24.,1.1,1.34],
-	["kaki",161.,3.61,-24.,.78,1.71],["shrub",164.,3.57,-26.,.77,.54],
-	["shrub",168.,3.34,-30.,.68,.71],["shrub",170.,3.26,-31.,.9,1.61],
+	["kaki",161.,3.61,-24.,.78,1.71],
 	["shrub",112.04,4.06,11.48,.76,.45],["ajisai",110.29,4.06,12.08,1.16,.79]]
 const TRACK := [Vector2(72.4,25.16),Vector2(85.,18.31),Vector2(110.,3.92),Vector2(126.,-4.91),
 	Vector2(149.,-20.95),Vector2(160.,-28.57),Vector2(175.8,-39.48)]
@@ -60,14 +41,11 @@ var tubes := {}
 var bounds: Array[PackedVector2Array] = []
 var posts := PackedVector3Array()
 var paving := PackedVector3Array()
-# 흙길 가운데로 자란 두 그루는 같은 비탈의 길 가장자리로 옮긴다.
+# 구운 보행 지도에 줄기 자국만 남은 옛 감나무(사진 N368 에는 없어 심지 않는다)
 const OLD_PERSIMMON := Vector3(166.489,3.48,-25.619)
-const PERSIMMON := Vector3(164.5,3.32,-28.5)
-const BUSH := Vector3(163.78,3.49,-20.1)
 const TRUNKS := [Vector2(126.022,5.586),Vector2(112.421,6.514),Vector2(120.473,16.584),Vector2(93.23,16.33),
-	Vector2(134.848,-5.833),Vector2(152.124,-18.434),Vector2(168.025,-34.377),
-	Vector2(141.127,-14.871),Vector2(146.72,-9.825),Vector2(BUSH.x,BUSH.z),
-	Vector2(PERSIMMON.x,PERSIMMON.z),Vector2(174.,-32.),Vector2(163.,-34.)]
+	Vector2(134.848,-5.833),Vector2(152.124,-18.434),
+	Vector2(141.127,-14.871),Vector2(146.72,-9.825),Vector2(174.,-32.)]
 
 # 흙길 셰이더와 왕복 검사가 같은 굽이를 사용한다.
 const TRAIL := [Vector2(131.,1.41),Vector2(134.,-.25),Vector2(137.9,-5.),Vector2(142.8,-9.76),
@@ -192,7 +170,8 @@ func flower_bank(height_at: Callable) -> void:
 			var h: float = height_at.call(xy)
 			if not is_finite(h) or h<3.12:
 				continue
-			var k := 1 if rng.randf()<.38 else 0
+			# 정류장 둘레 사진(N355·N368)에는 꽃이 없다.
+			var k := 1 if rng.randf()<.38 or xy.x>150. else 0
 			if xy.x>146. and xy.y> -12.:
 				continue
 			var axes := Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*rng.randf_range(1.03,1.63))
@@ -497,6 +476,6 @@ func paving_height(at: Vector2,ground: float) -> float:
 		var d := Vector2(b.x-a.x,b.z-a.z)
 		var p := at-Vector2(a.x,a.z)
 		var t := p.dot(d)/d.length_squared()
-		if t>=0. and t<=1. and (p-d*t).length_squared()<1.44:
+		if t>=0. and t<=1. and (p-d*t).length_squared()<2.4:
 			return lerpf(a.y,b.y,t)
 	return ground

@@ -18,12 +18,15 @@ func spot(s: float,t: float) -> Vector3:
 	return p+side*t+Vector3.UP*(.027 if t>1.44 else .0105)
 
 func ribbon(points: PackedVector2Array,wide: float) -> void:
+	var thick := .8
 	for i in points.size():
 		var before := points[maxi(0,i-1)]
 		var after := points[mini(points.size()-1,i+1)]
 		var out := (after-before).orthogonal().normalized()
 		var end := minf(i,points.size()-1-i)
-		var w := wide*(.45+.75*dice.randf())*clampf(end/3.,.12,1.)
+		# 굵기는 천천히 달라져야 젖은 날 가장자리가 톱니로 보이지 않는다.
+		thick = lerpf(thick,.45+.75*dice.randf(),.25)
+		var w := wide*thick*clampf(end/3.,.12,1.)
 		for side: float in [-.5,.5]:
 			var q := points[i]+out*w*side
 			tool.set_normal(Vector3.UP)
@@ -68,23 +71,24 @@ func build(line: PackedVector3Array) -> void:
 	var s := .5
 	while s<total-1.:
 		var piece := dice.randf_range(3.,9.)
-		crack(Vector2(s,1.05+.10*sin(s*.31)),.0,piece,.030,.012)
-		s += piece*dice.randf_range(.92,1.25)
+		crack(Vector2(s,1.05+.10*sin(s*.31)),.0,piece,.014,.006,.20)
+		s += piece*dice.randf_range(1.3,2.4)
 	# 길을 가로지르는 금
 	s = 1.8
 	while s<total-1.:
 		var slant := dice.randf_range(-.30,.30)
-		crack(Vector2(s,-2.0),PI*.5+slant,dice.randf_range(2.6,6.2),.036,.035)
-		s += dice.randf_range(2.2,5.2)
+		crack(Vector2(s,-2.0),PI*.5+slant,dice.randf_range(2.6,6.2),.014,.008,.26)
+		s += dice.randf_range(6.,14.)
 	# N347 앞처럼 거북등으로 갈라진 자리
-	for j in 7:
-		var heart := Vector2(total*(j+.5)/7.+dice.randf_range(-2.,2.),dice.randf_range(-.9,1.8))
+	for j in 3:
+		var heart := Vector2(total*(j+.5)/3.+dice.randf_range(-2.,2.),dice.randf_range(-.9,1.8))
 		for k in 5:
-			crack(heart+Vector2(dice.randf_range(-.6,.6),dice.randf_range(-.5,.5)),k*TAU/5.+dice.randf_range(-.4,.4),dice.randf_range(.8,2.4),.032,.07)
+			crack(heart+Vector2(dice.randf_range(-.6,.6),dice.randf_range(-.5,.5)),k*TAU/5.+dice.randf_range(-.4,.4),dice.randf_range(.5,1.5),.013,.05)
 	mesh = tool.commit()
 	material_override = seal(Color("1b1b1c"))
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	pale_repair()
+	sealed()
 
 func seal(tint: Color) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
@@ -92,6 +96,22 @@ func seal(tint: Color) -> StandardMaterial3D:
 	mat.roughness = .95
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return mat
+
+## N350·N347. 가로지르는 금 위에 푸르스름한 실란트를 가늘게 부은 자리 몇 군데
+func sealed() -> void:
+	tool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	count = 0
+	for j in 6:
+		var s := run[-1]*(j+.45)/6.*.52
+		crack(Vector2(s,-1.9),PI*.5+dice.randf_range(-.45,.45),dice.randf_range(3.,5.4),.042,.0,.22)
+	var node := MeshInstance3D.new()
+	node.name = "SealedCracks"
+	node.mesh = tool.commit()
+	node.position.y = .0015
+	node.material_override = seal(Color("4d565e"))
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
 
 ## N338~N326. 금을 흰 메움재로 때운 자리. 길을 따라 길게 이어지고 몇 군데서 가로로 뻗는다.
 func pale_repair() -> void:

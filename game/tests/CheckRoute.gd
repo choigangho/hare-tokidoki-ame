@@ -4535,7 +4535,7 @@ func check_white_hall() -> void:
 		lookout_round_trip(route)
 		if failed:
 			return
-	for at: Vector2 in [Vector2(1.2,1.45),Vector2(3.4,1.45),Vector2(5.8,1.45),Vector2(8.6,1.3),Vector2(10.8,1.3),Vector2(12.,.3),Vector2(15.1,.3)]:
+	for at: Vector2 in [Vector2(1.2,1.45),Vector2(3.4,1.45),Vector2(5.8,1.45),Vector2(8.6,1.3),Vector2(10.8,1.3),Vector2(12.,.3),Vector2(14.6,.3)]:
 		var p := base*Vector3(at.x,0,at.y)
 		if not walker.near_obstacle(Vector2(p.x,p.z)):
 			push_error("[town] 흰 건물 계단·탑 충돌 누락 "+str(at))

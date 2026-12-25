@@ -283,6 +283,8 @@ func shutter_floor(village: Node3D,x0: float,x1: float,sill: float,out := .62) -
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	tool.set_normal(Vector3.UP)
+	# 벽 밑 때(Slabs.gd 의 wall_gap)를 입히지 않는다.
+	tool.set_uv2(Vector2(2,0))
 	for i in count:
 		for j in lanes.size()-1:
 			for p: Vector3 in [tops[i][j],tops[i+1][j+1],tops[i+1][j],tops[i][j],tops[i][j+1],tops[i+1][j+1]]:

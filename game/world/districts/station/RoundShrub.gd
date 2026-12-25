@@ -12,8 +12,13 @@ static func build(parent: Node3D,spots: Array,seed: int,low := "24381b",high := 
 	var places: Array[Transform3D] = []
 	var tints: Array[Color] = []
 	var core := StandardMaterial3D.new()
-	core.albedo_color = Color(low).darkened(.35)
+	core.albedo_color = Color(low).darkened(.35) if leaf_size<1.5 else Color(low).lerp(Color(high),.22)
 	core.roughness = 1.
+	# 이웃한 덩어리 속에 묻힌 잎은 심지 않는다.
+	var balls := []
+	for spot: Array in spots:
+		for ball: Array in spot[1]:
+			balls.append([spot[0]+Vector3(ball[2],ball[1],ball[3]),ball[0]])
 	for spot: Array in spots:
 		var foot: Vector3 = spot[0]
 		# 공을 두세 개 쌓은 윤곽: 반지름, 높이
@@ -31,11 +36,14 @@ static func build(parent: Node3D,spots: Array,seed: int,low := "24381b",high := 
 			inside.position = heart
 			inside.visibility_range_end = 74.
 			parent.add_child(inside)
+			var beside := balls.filter(func(b: Array) -> bool: return b[0]!=heart and heart.distance_to(b[0])<r+b[1])
 			for i in int(1500.*r*r/(.16*leaf_size)):
 				var y := dice.randf_range(-1.,1.)
 				var t := dice.randf()*TAU
 				var out := Vector3(cos(t)*sqrt(1.-y*y),y,sin(t)*sqrt(1.-y*y))
 				var at := heart+out*r*dice.randf_range(.88,1.04)*(1.+.05*sin(t*5.+y*7.))
+				if at.y<foot.y or beside.any(func(b: Array) -> bool: return at.distance_to(b[0])<.84*b[1]):
+					continue
 				# 잎면이 대체로 바깥을 보게 눕혀야 햇빛을 고르게 받는다.
 				var face := (out+Vector3(dice.randf_range(-1.,1.),dice.randf_range(-.5,1.),dice.randf_range(-1.,1.))*.62).normalized()
 				var way := face.cross(Vector3(dice.randf_range(-1.,1.),dice.randf_range(-1.,1.),dice.randf_range(-1.,1.))).normalized()

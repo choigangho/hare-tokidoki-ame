@@ -57,7 +57,21 @@ func posts(height: Callable) -> PackedVector3Array:
 		column(tubes,foot,3.28+6.6-y,out)
 	finish_tubes(tubes,12)
 	close("Posts_")
+	post_soil(feet,height)
 	return feet
+
+# 기둥 밑동의 시멘트 둘레에 앉은 흙때(N290 H045·N277 H135)
+func post_soil(feet: PackedVector3Array,height: Callable) -> void:
+	var soil := HareMarks.new(290)
+	soil.name = "PostSoil"
+	soil.ground = func(flat: Vector2) -> float: return crown(flat,height,{})+.015
+	add_child(soil)
+	for foot in feet:
+		var base := PackedVector2Array()
+		for i in 10:
+			base.append(Vector2(foot.x,foot.z)+Vector2.from_angle(TAU*i/10.)*.165)
+		soil.ring("foot",base,foot.y,.30,2.2,Color("0f0d0a"))
+	soil.finish()
 
 # 지붕을 받치는 쌍기둥
 func column(tubes: Dictionary,foot: Vector3,high: float,out: Vector3) -> void:
@@ -146,33 +160,10 @@ func paving(village: Node3D,height: Callable) -> void:
 	var outline := PackedVector2Array()
 	for p: Vector2 in outline_points():
 		outline.append(Vector2(p.x,-p.y))
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	tool.set_normal(Vector3.UP)
-	const CELL := .5
 	var levels := {}
-	var least := outline[0]
-	var most := outline[0]
-	for p: Vector2 in outline:
-		least = least.min(p)
-		most = most.max(p)
-	for i in range(floori(least.x/CELL),ceili(most.x/CELL)):
-		for j in range(floori(least.y/CELL),ceili(most.y/CELL)):
-			var a := Vector2(i,j)*CELL
-			var square := PackedVector2Array([a,a+Vector2(CELL,0),a+Vector2(CELL,CELL),a+Vector2(0,CELL)])
-			for part: PackedVector2Array in Geometry2D.intersect_polygons(square,outline):
-				var tri := Geometry2D.triangulate_polygon(part)
-				for k in range(0,tri.size(),3):
-					var pts := [part[tri[k]],part[tri[k+1]],part[tri[k+2]]]
-					# 위에서 보아 시계 방향이 앞면이다.
-					if (pts[1]-pts[0]).cross(pts[2]-pts[0])<0:
-						pts.reverse()
-					for p: Vector2 in pts:
-						tool.set_normal(Vector3.UP)
-						tool.add_vertex(Vector3(p.x,crown(p,height,levels)+.014,p.y))
 	var node := MeshInstance3D.new()
 	node.name = "Paving"
-	node.mesh = tool.commit()
+	node.mesh = HareSlabs.build(outline,crown.bind(height,levels))
 	node.material_override = slab_material(village)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
@@ -184,7 +175,7 @@ func slab_material(village: Node3D) -> ShaderMaterial:
 	mat.set_shader_parameter("stone",grain)
 	mat.set_shader_parameter("origin",ORIGIN)
 	mat.set_shader_parameter("along",ALONG)
-	mat.set_shader_parameter("iron",ORIGIN+Vector2(2.,1.75))
+	mat.set_shader_parameter("iron",ORIGIN+HareSlabs.LID)
 	var stone := ProjectSettings.globalize_path("res://assets/fab/scans/%s_Color.jpg" % "granite")
 	var bumps := ProjectSettings.globalize_path("res://assets/fab/scans/%s_NormalGL.jpg" % "granite")
 	if FileAccess.file_exists(stone) and FileAccess.file_exists(bumps):

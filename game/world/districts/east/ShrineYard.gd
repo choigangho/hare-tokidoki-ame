@@ -6,17 +6,19 @@ extends "res://world/districts/east/SchoolFront.gd"
 const GATE_AT := Vector3(274.55,0,-194.9)
 const GATE_AXIS := Vector3(.9375,0,-.3481)
 const TREADS := [[-1.75,-1.40,23.55],[-1.40,-1.05,23.70],[-1.05,1.0,23.90],[1.0,5.9,24.08],[5.9,6.26,24.238],[6.26,6.62,24.396],[6.62,6.98,24.554],[6.98,7.34,24.712],[7.34,7.70,24.87],[7.70,8.2,25.03]]
-const SLABS := ["s#8d8b84","s#86847d","s#95938b","s#7f7d76"]
+const SLABS := ["g#73726d","g#6a6964","g#7a7871","g#62615d"]
 const WAYS := [
 	[Vector2(271.75,202.5),Vector2(270.5,206.0)],
 	[Vector2(270.5,206.0),Vector2(272.3,208.7),Vector2(276.4,210.9),Vector2(282.6,213.6),Vector2(286.9,217.4),Vector2(289.0,220.4)],
 	[Vector2(270.5,206.0),Vector2(266.8,208.9),Vector2(263.4,212.7)]]
 const NEEDLES := ["3d5c2e","4a6e36","34532a","5a7c40"]
+const OLD_NEEDLES := ["2c4526","365430","263c22","42623a"]
 const PineBark := preload("res://world/districts/east/PineBark.gd")
 var pine_bark: ShaderMaterial
 ## 마당에 선 녹나무 세 그루의 밑동과 줄기 굵기. 자리는 game/generated/trees.json과 같다.
 const CAMPHORS := [[Vector3(273.758,25.035,-205.908),.46],[Vector3(298.506,25.318,-209.74),.54],[Vector3(298.19,25.36,-223.92),.60]]
 var rng := RandomNumberGenerator.new()
+var court: Node3D
 
 func build_yard(village: Node3D,height: Callable) -> void:
 	grain = village.surface_texture("Concrete048")
@@ -30,6 +32,13 @@ func build_yard(village: Node3D,height: Callable) -> void:
 	mason.grain = grain
 	mason.timber = timber
 	mason.rubble = rubble
+	court = preload("res://world/districts/east/GateCourt.gd").new()
+	court.name = "GateCourt"
+	add_child(court)
+	court.grain = grain
+	court.timber = timber
+	court.rubble = rubble
+	court.lay(height)
 	frame(GATE_AT,GATE_AXIS)
 	stone_gate()
 	steps_up()
@@ -38,14 +47,15 @@ func build_yard(village: Node3D,height: Callable) -> void:
 	wall = Transform3D.IDENTITY
 	for i in WAYS.size():
 		slab_way(WAYS[i],.012*i)
-	slab_way([Vector2(276.1,190.9),Vector2(275.15,193.1)])
+	slab_way([Vector2(276.1,190.9),Vector2(275.15,193.1)],-.036)
+	slab_way([Vector2(271.45,191.95),Vector2(272.9,191.45),Vector2(275.35,192.15)],-.028)
 	for tree: Array in CAMPHORS:
 		camphor_foot(tree[0],tree[1])
 	finish_cards("YardLitter",38.,{"8a6a35":"leaf","6f4a26":"leaf","9a8a3e":"leaf","5d7a35":"leaf"})
 	front_lamp()
 	notice_board()
 	close("YardStone_")
-	garden_pines([[Vector3(278.6,22.9,-192.8),1.0],[Vector3(263.4,25.0,-198.9),1.35],[Vector3(255.8,25.0,-204.9),1.1],[Vector3(276.7,25.05,-206.4),1.25]])
+	garden_pines([[Vector3(280.15,22.75,-190.7),1.2,1.75],[Vector3(263.4,25.0,-198.9),1.35],[Vector3(255.8,25.0,-204.9),1.1],[Vector3(276.7,25.05,-206.4),1.25]])
 	feet.append_array([Vector3(263.4,25.,-198.9),Vector3(255.8,25.,-204.9),Vector3(276.7,25.05,-206.4)])
 	finish_tubes(tubes,12)
 	close("YardSmall_")
@@ -83,14 +93,12 @@ func side_walls(mason: Node3D) -> void:
 	var line := func(points: Array) -> Array: return points.map(func(p: Vector2) -> Vector2: return at(p.x,-p.y))
 	# 안마당 양옆의 낮은 석축. 서쪽은 숲 바닥, 동쪽은 神輿庫 앞을 받친다.
 	var west: Array = line.call([Vector2(-2.95,1.15),Vector2(-2.95,3.6),Vector2(-2.95,6.0),Vector2(-2.95,8.3)])
-	mason.stones(west,func(_p: Vector2) -> float: return 24.0,func(_p: Vector2) -> float: return 25.12,1.,.05,"s#8a867b")
+	court.low_wall(west,25.44,1109)
 	var east: Array = line.call([Vector2(2.95,8.3),Vector2(2.95,6.0),Vector2(2.95,3.6),Vector2(2.95,1.15)])
-	mason.stones(east,func(_p: Vector2) -> float: return 24.0,func(_p: Vector2) -> float: return 24.86,1.,.05,"s#8a867b")
-	# 돌문 동쪽으로 이어지는 흙벽 담
+	court.low_wall(east,25.18,1110)
+	# 돌문 동쪽으로 이어지는 담(GateCourt.gd). 서쪽 담은 체육관 뒤 길에서 돌문까지 GymLane.gd가 잇는다.
 	var front: Array = line.call([Vector2(2.05,.15),Vector2(4.4,.25),Vector2(6.9,.35),Vector2(9.4,.45)])
-	mason.plaster_wall(front,func(_p: Vector2) -> float: return 23.4,func(p: Vector2) -> float: return lerpf(24.55,24.95,clampf((p.x-276.5)/7.,0.,1.)),1.)
-	# 서쪽은 체육관 북쪽 길의 담 끝과 돌문 사이를 막는다.
-	mason.plaster_wall([Vector2(270.95,194.32),Vector2(272.55,194.22)],func(_p: Vector2) -> float: return 23.2,func(_p: Vector2) -> float: return 25.72,1.)
+	court.east_wall(front,func(p: Vector2) -> float: return lerpf(24.55,24.95,clampf((p.x-276.5)/7.,0.,1.)))
 	mason.close("YardWall_")
 	mason.wall = Transform3D.IDENTITY
 	for points: Array in [west,east,front]:
@@ -98,6 +106,21 @@ func side_walls(mason: Node3D) -> void:
 			for k in 7:
 				var p: Vector2 = (points[i] as Vector2).lerp(points[i+1],k/7.)
 				feet.append(Vector3(p.x,24.,-p.y))
+
+# "g#색"은 자잘한 알이 보이는 화강암 판석. 스캔이 없으면 그린 결로 선다.
+func part_material(tint: String) -> Material:
+	if not tint.begins_with("g#"):
+		return super.part_material(tint)
+	var want := tint.get_slice("#",1)
+	if not HareScans.ready(["step_granite"]):
+		return super.part_material("s#"+want)
+	var skin := HareScans.skin("step_granite",1.35)
+	var tone := Color(want).srgb_to_linear()
+	skin.albedo_color = Color(tone.r/.214,tone.g/.187,tone.b/.159).linear_to_srgb()
+	skin.uv1_triplanar = true
+	skin.uv1_world_triplanar = true
+	skin.uv1_scale = Vector3.ONE/1.35
+	return skin
 
 # 바닥을 못 읽는 자리는 바로 앞 자리의 높이를 쓴다.
 var last_y := 25.05
@@ -275,7 +298,7 @@ void fragment() {
 	float step_size = length(fwidth(p));
 	float near = 1.-smoothstep(.003,.014,step_size);
 	float broad = .55*noise(p*1.3+3.)+.30*noise(p*3.7)+.15*noise(p*9.);
-	vec3 col = mix(vec3(.205,.182,.142),vec3(.285,.262,.215),smoothstep(.25,.75,broad));
+	vec3 col = mix(vec3(.098,.089,.072),vec3(.160,.148,.124),smoothstep(.25,.75,broad));
 	col *= .72+1.5*fine;
 	col *= mix(1.,mix(.62,1.34,hash(floor(p*150.))),.55*near);
 	float pit = smoothstep(.70,.80,noise(p*vec3(26.,19.,26.)));
@@ -286,7 +309,7 @@ void fragment() {
 	stain = max(stain,smoothstep(.3,.9,n.y)*.85);
 	col = mix(col,vec3(.060,.055,.044),stain*.5);
 	// 희끗한 지의류와 밑동의 이끼
-	col = mix(col,vec3(.43,.43,.37),smoothstep(.66,.80,noise(p*11.+9.))*.28*(1.-stain));
+	col = mix(col,vec3(.32,.32,.28),smoothstep(.66,.80,noise(p*11.+9.))*.11*(1.-stain));
 	col = mix(col,vec3(.085,.095,.045),smoothstep(.55,.85,noise(p*4.+5.)+.5*(1.-smoothstep(.55,1.3,p.y)))*.35);
 	ALBEDO = col;
 	ROUGHNESS = .95;
@@ -301,38 +324,40 @@ func garden_pines(trees: Array) -> void:
 	for tree: Array in trees:
 		var foot: Vector3 = tree[0]
 		var size: float = tree[1]
+		# 셋째 값을 주면 가지가 그만큼 옆으로 퍼진 노송이 된다.
+		var spread: float = tree[2] if tree.size()>2 else 1.
 		var bend := rng.randf()*TAU
 		var spine := [foot-Vector3.UP*.3]
 		for k in 5:
 			var side := Vector3(cos(bend+k*2.4),0,sin(bend+k*2.4))*.24
 			spine.append(foot+(Vector3.UP*(.75+k*.78)+side)*size)
-		pine_trunk(spine,.155*size,.045*size)
+		pine_trunk(spine,.155*size*sqrt(spread),.045*size*spread)
 		for k in 13:
-			var t := .34+k*.054
+			var t := .34+k*.054 if spread==1. else .52+k*.040
 			var level: float = t*(spine.size()-1)
 			var i := mini(int(level),spine.size()-2)
 			var root: Vector3 = (spine[i] as Vector3).lerp(spine[i+1],level-i)
 			var angle := bend+k*2.4
-			var reach := lerpf(1.45,.35,smoothstep(.3,1.,t))*size*rng.randf_range(.85,1.1)
+			var reach := lerpf(1.45,.35,smoothstep(.3,1.,t))*size*spread*rng.randf_range(.85,1.1)
 			if k==12:
 				reach = .05
 			var tip := root+Vector3(cos(angle)*reach,.16*size,sin(angle)*reach)
 			span(root,tip,.055*size,.055*size,"54463a")
-			for m in 4:
-				var off := Vector3(cos(m*1.9+k),0,sin(m*1.9+k))*(.30*size if m else 0.)
+			for m in (4 if spread==1. else 10):
+				var off := Vector3(cos(m*1.9+k),0,sin(m*1.9+k))*((.30 if m<5 else .62)*size if m else 0.)
 				var r := rng.randf_range(.27,.38)*size
 				var center := tip+off+Vector3.UP*rng.randf_range(-.03,.06)*size
 				# 솔잎은 다발째 위와 바깥으로 벌어진다. 올려다보면 드러나던 속의 공은 빼고 옆과 아래에도 두른다.
-				for q in 52:
+				for q in (52 if spread==1. else 84):
 					var a := rng.randf()*TAU
 					var h := sqrt(rng.randf())
 					var up := sqrt(maxf(0.,1.-h*h))*(1. if q%5<3 else -.8)
 					var out := Vector3(cos(a)*maxf(h,.35),up*.9+.25 if up>0. else up*.35,sin(a)*maxf(h,.35)).normalized()
 					var side := out.cross(Vector3(sin(a*3.),.1,cos(a*3.))).normalized()
-					var tuft := rng.randf_range(.095,.145)*size
-					card(center+Vector3(cos(a)*h*r*.92,up*r*.38,sin(a)*h*r*.92),Vector3(tuft,tuft,tuft),NEEDLES[q%4],Basis(side,out,side.cross(out)))
+					var tuft := rng.randf_range(.095,.145)*size*(1. if spread==1. else .80)
+					card(center+Vector3(cos(a)*h*r*.92,up*r*.38,sin(a)*h*r*.92),Vector3(tuft,tuft,tuft),NEEDLES[q%4] if spread==1. else OLD_NEEDLES[q%4],Basis(side,out,side.cross(out)))
 	var shapes := {}
-	for tint in NEEDLES:
+	for tint: String in NEEDLES+OLD_NEEDLES:
 		shapes[tint] = "needles"
 	finish_cards("PineNeedles",80.,shapes)
 
@@ -396,19 +421,24 @@ func pine_trunk(spine: Array,low: float,high: float) -> void:
 
 # 접시 갓을 씌운 가로등과 글 없는 돌기둥
 func front_lamp() -> void:
-	var foot := Vector3(277.55,23.0,-194.35)
-	tube(tubes,foot+Vector3.UP*2.3,.055,4.6,"2f3234")
-	tube(tubes,foot+Vector3.UP*.5,.09,1.0,"2f3234")
+	var foot := Vector3(279.9,23.0,-193.4)
+	tube(tubes,foot+Vector3.UP*2.3,.040,4.6,"2f3234")
+	tube(tubes,foot+Vector3.UP*.5,.065,1.0,"2f3234")
 	span(foot+Vector3.UP*4.5,foot+Vector3(-.45,4.72,.12),.045,.045,"2f3234")
-	tube(tubes,foot+Vector3(-.50,4.66,.13),.34,.07,"b58f45")
+	tube(tubes,foot+Vector3(-.50,4.66,.13),.34,.07,"8a6c42")
 	tube(tubes,foot+Vector3(-.50,4.72,.13),.20,.10,"8d6d35")
 	tube(tubes,foot+Vector3(-.50,4.57,.13),.09,.14,"efe6c8")
 	HareLamps.mark(self,foot+Vector3(-.50,4.55,.13),Vector3(.18,.14,.18))
 	feet.append(foot)
-	var post := Vector3(277.0,23.0,-193.0)
+	var post := Vector3(278.75,23.1,-193.9)
 	piece(post+Vector3.UP*.95,Vector3(.24,1.9,.24),"s#8f8c84",Basis(Vector3.UP,.36))
 	piece(post+Vector3.UP*1.93,Vector3(.17,.08,.17),"s#97948b",Basis(Vector3.UP,.36))
 	feet.append(post)
+	# 돌계단 머리에 선 흰 나무 기둥. 글은 쓰지 않는다.
+	var sign_post := Vector3(273.75,23.2,-190.35)
+	piece(sign_post+Vector3.UP*1.15,Vector3(.15,2.3,.15),"s#a9a69b",Basis(Vector3.UP,.36))
+	piece(sign_post+Vector3.UP*2.33,Vector3(.19,.05,.19),"s#77746b",Basis(Vector3.UP,.36))
+	feet.append(sign_post)
 
 # 지붕을 얹은 나무 알림판. 종이는 색만 있고 글은 읽을 수 없다.
 func notice_board() -> void:
