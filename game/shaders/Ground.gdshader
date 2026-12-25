@@ -184,6 +184,8 @@ void fragment() {
 		float wear = texture(weathering,rotated*.128).r;
 		float mottling = texture(surface_tex,rotated*.27).g;
 		float shoulder = 1.-smoothstep(.02,.57,UV.x+.51*(grain-.19)+.55*(mottling-.38));
+		// 선로 위 주차장 앞은 옛 길가가 찻길 가운데로 들어와 흙먼지 띠가 어울리지 않는다(N223·N238).
+		if (ground_pos.x>222. && ground_pos.x<250. && ground_pos.y> -113. && ground_pos.y< -94.) shoulder *= .12;
 		// 길게 갈라진 자리와 새로 메운 골재. 원거리에서 작은 돌의 대비만 낮춘다.
 		float px = max(.0005,length(fwidth(ground_pos)));
 		float film = smoothstep(.016,.053,wear);
@@ -205,7 +207,9 @@ void fragment() {
 		if (has_scan) {
 			float west = smoothstep(60.,74.,ground_pos.x)*(1.-smoothstep(174.,188.,ground_pos.x))*smoothstep(-68.,-62.,ground_pos.y)*(1.-smoothstep(-12.,-8.,ground_pos.y));
 			float cross_road = 1.-smoothstep(24.,36.,distance(ground_pos,vec2(196.,-49.)));
-			float zone = max(west,cross_road);
+			// 정류장에서 역 앞 모퉁이까지(N371~N384)
+			float shore_road = (1.-smoothstep(9.,12.,path_distance(ground_pos,vec2(178.,-22.),vec2(150.,7.))))*smoothstep(146.,152.,ground_pos.x-.4*ground_pos.y);
+			float zone = max(max(west,cross_road),shore_road);
 			if (zone>0.) {
 				// 2 m 그림을 방향과 크기를 달리해 두 번 겹쳐 되풀이를 지운다.
 				vec2 ua = ground_pos/2.;
@@ -223,7 +227,7 @@ void fragment() {
 					vec2 ga = ground_pos/1.5;
 					vec2 gb = rotated/1.9+.37;
 					float pebble = dot(mix(texture(grit_skin,ga).rgb,texture(grit_skin,gb).rgb,pick),vec3(3.19));
-					worn *= max(.16,1.+1.55*(pebble-1.));
+					worn *= max(.16,1.+1.25*(pebble-1.));
 					vec2 ea = texture(grit_dent,ga).xy*2.-1.;
 					vec2 eb = mat2(vec2(.8,.6),vec2(-.6,.8))*(texture(grit_dent,gb).xy*2.-1.);
 					slope = slope*.35+mix(ea,eb,pick)*vec2(1.,-1.)*.45;

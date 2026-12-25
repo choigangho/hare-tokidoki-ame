@@ -17,6 +17,10 @@ var sides := PackedVector2Array()
 # 이 스크립트가 보행 경계에 넣은 점의 수
 var edge_count := 0
 const Walk := preload("res://player/Walk.gd")
+const StationEdge := preload("res://world/districts/station/StationEdge.gd")
+const ShoreRow := preload("res://world/districts/harbor/ShoreRow.gd")
+# 과자점 문 앞(ShoreRow 의 원점)
+const BASE_FRONT := Vector2(183.795,-15.52)
 
 func part_material(tint: String) -> Material:
 	var skin := HareRowSkin.of(tint)
@@ -40,6 +44,7 @@ func build(foot: Walk,south: PackedVector3Array,rows: Array) -> void:
 	white_house()
 	rail_side()
 	station_side(rows)
+	corner_side()
 	edge_count = walker.shop_edges.size()-before
 	finish_parts()
 	finish_tubes(rods,14)
@@ -465,6 +470,74 @@ func hedge(line: Array) -> void:
 		walker.shop_edges.append(a)
 		walker.shop_edges.append(b)
 	HareRoundShrub.build(self,spots,355,"39421c","7a6530",2.0)
+
+## N376·N379·N384. 정류장 아래 가게 줄의 곧은 보도. 연석은 StationEdge.shop_kerb() 가 놓는다.
+func corner_side() -> void:
+	var a := StationEdge.KERB_A
+	var b := StationEdge.KERB_B
+	var way := (b-a).normalized()
+	var back := Vector2(-way.y,way.x)
+	if back.dot(Vector2(BASE_FRONT.x,BASE_FRONT.y)-a)<0.:
+		back = -back
+	var long := a.distance_to(b)
+	for part: Array in [[.10,3.30,8,0.,slab_skin(GREY,Vector2(.6,.6))],[1.12,1.42,1,.006,slab_skin("d0a02c",Vector2(.3,.3),2)]]:
+		var rows := []
+		var uvs := []
+		var n := ceili((long+1.4)/.4)
+		for i in n+1:
+			var along := (long+1.4)*i/n-.6
+			var row := []
+			var paint := []
+			for k in int(part[2])+1:
+				var d := lerpf(part[0],part[1],float(k)/int(part[2]))
+				var at := a+way*along+back*d
+				row.append(to_local(Vector3(at.x,CORNER_TOP+part[3],at.y)))
+				paint.append(Vector2(along,d))
+			rows.append(row)
+			uvs.append(paint)
+		sheet(rows,uvs,part[4])
+	var guard := PackedVector3Array()
+	for i in 10:
+		var at := a.lerp(b,(i+.35)/9.7)+back*.03
+		guard.append(to_local(Vector3(at.x,3.05,at.y)))
+	rail(guard)
+	# 가게 앞면과 처마 기둥
+	for pair: Array in [[-.55,2.12,19.3,2.12],[19.3,2.12,19.3,3.0]]:
+		for k in 2:
+			walker.shop_edges.append(a+way*float(pair[k*2])+back*float(pair[k*2+1]))
+	for post: Vector3 in StationEdge.SEA_POSTS:
+		walker.lamp_posts.append(post)
+	# 연석 바깥의 넓은 콘크리트 물받이와 쇠 덮개
+	var out := Vector3(-back.x,0,-back.y)
+	var from := Vector3(a.x,2.915,a.y)+out*.36
+	var to := Vector3(b.x,2.935,b.y)+out*.36
+	for k in 9:
+		gutter(from.lerp(to,k/9.),from.lerp(to,(k+.99)/9.),k in [2,6])
+
+func gutter(p: Vector3,q: Vector3,grate: bool) -> void:
+	var u := to_local(p)
+	var v := to_local(q)
+	span(u,v,.44,.03,"77746e")
+	if grate:
+		var mid := (u+v)*.5+Vector3.UP*.017
+		var along := u.direction_to(v)
+		var side := along.cross(Vector3.UP)
+		span(mid-along*.36,mid+along*.36,.36,.010,"2f3130")
+		for k in 12:
+			var bar := mid+along*(-.33+.06*k)+Vector3.UP*.007
+			span(bar-side*.17,bar+side*.17,.018,.012,"5b5e5c")
+
+## 처마 밑 보도의 바닥. 구운 보행 지도가 비어 있던 자리만 채운다.
+const CORNER_AREA := Rect2(159.5,-17.,22.,23.)
+const CORNER_TOP := 2.968
+static func corner_floor(at: Vector2) -> float:
+	var a := StationEdge.KERB_A
+	var way := (StationEdge.KERB_B-a).normalized()
+	var s := (at-a).dot(way)
+	var d := (at-a).dot(Vector2(way.y,-way.x).abs())
+	if s>-2.3 and s<23.5 and d>-.12 and d<2.6:
+		return CORNER_TOP
+	return NAN
 
 ## 선로 쪽 보도판의 폭. 정류장 쪽에서는 풀밭 턱 앞에서 멈춘다.
 func depth(gone: float) -> float:

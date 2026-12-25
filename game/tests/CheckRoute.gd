@@ -4987,6 +4987,12 @@ func check_station_loop(north: Array) -> void:
 	follow(south)
 	south.reverse()
 	follow(south)
+	# N379·N384. 생선가게 모퉁이 전봇대를 돌아 처마 밑 보도로 과자점 앞까지 간다.
+	var eaves := PackedVector3Array([Vector3(176.,0,-13.),Vector3(167.,0,-4.),Vector3(160.,0,3.),Vector3(160.6,0,3.4),Vector3(161.9,0,3.7),Vector3(162.75,0,4.2),Vector3(164.6,0,2.4),
+			Vector3(170.4,0,-3.8),Vector3(175.3,0,-9.0),Vector3(178.5,0,-12.4)])
+	follow(eaves)
+	eaves.reverse()
+	follow(eaves)
 	follow(PackedVector3Array([across,stop_front,stop.BASE+stop.FACE*.58]))
 	for post: Vector3 in preload("res://world/districts/station/StationEdge.gd").POSTS:
 		var flat := Vector2(post.x,post.z)
@@ -5440,9 +5446,10 @@ func check_kiriya() -> void:
 		failed = true
 		return
 	walker.reset()
-	# 역 북쪽 경계를 등록한 뒤 붙는 꽃집 앞 난간 양 끝과 가운데.
+	# 역 북쪽 경계 뒤, 역 앞길(StationWalks) 앞에 붙는 꽃집 앞 난간 양 끝과 가운데.
+	var florist: int = edges.size()-walker.station_walks.edge_count-2
 	for t: float in [.05,.5,.95]:
-		var guard := edges[-2].lerp(edges[-1],t)
+		var guard := edges[florist].lerp(edges[florist+1],t)
 		walker.foot_y = walker.height_at(guard)
 		if not is_finite(walker.foot_y) or not walker.near_obstacle(guard):
 			push_error("[town] 꽃집 앞 난간 접지·충돌 누락 "+str(guard))

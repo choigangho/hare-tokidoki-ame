@@ -39,6 +39,7 @@ func lay(village: Node3D) -> void:
 	axes = Basis(along,Vector3.UP,along.cross(Vector3.UP))
 	wall = wall_frame()
 	stone_end()
+	setts()
 	hose_box()
 	hoop()
 	guard()
@@ -71,11 +72,34 @@ func lay(village: Node3D) -> void:
 		rear.y = yard(rear)
 		van.transform = Transform3D(Basis.looking_at((front-rear).normalized()),(front+rear)*.5)
 
+# 돌을 하나씩 놓은 바닥. 높이는 plaza.py의 paved()와 같다.
+func setts() -> void:
+	var frame := wall_frame()
+	var at := func(o: float,s: float,up: float) -> Vector3:
+		var left := clampf((-o-.3)/2.6,0.,1.)
+		var right := clampf(o/1.5,0.,1.)
+		var y := ground(maxf(s,0.),0.)-slope(s,[0.,2.4,3.7,6.3],[.20,.14,.07,0.])*left
+		y += slope(s,[15.6,17.2,20.1],[0.,.07,.15])*left+slope(s,[15.6,16.4,18.,20.],[0.,.08,.10,.05])*right
+		return frame*Vector3(s,y+up,o)
+	var node := MeshInstance3D.new()
+	node.name = "Setts"
+	node.mesh = (preload("res://world/roads/PlazaSetts.gd").new()).build(at)
+	node.material_override = rough_stone(.8)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.visibility_range_end = 90.
+	add_child(node)
+
+func slope(s: float,knots: Array,values: Array) -> float:
+	for i in range(1,knots.size()):
+		if s<knots[i]:
+			return lerpf(values[i-1],values[i],clampf((s-knots[i-1])/(knots[i]-knots[i-1]),0.,1.))
+	return values[-1]
+
 # 주차장 옹벽 끝에 남은 검은 막돌 담. 단면은 회색 콘크리트로 마감했다.
 func stone_end() -> void:
 	var foot := func(a: float) -> float: return ground(a,0.)-.25
 	var top := func(_a: float) -> float: return 12.18
-	skin(6.42,8.95,[[foot,-2.42],[top,-2.92]],false,.075,"DarkStones")
+	skin(6.42,8.95,[[foot,-2.56],[top,-3.06]],false,.0,"DarkStones")
 	var dark := get_child(-1).material_override as ShaderMaterial
 	dark.set_shader_parameter("rock_dark",Vector3(.19,.172,.15))
 	dark.set_shader_parameter("rock_light",Vector3(.40,.36,.30))
@@ -87,6 +111,14 @@ func stone_end() -> void:
 		b(6.36,y,front-.05,.17,.052,.16,"2#8e8a80")
 		b(8.93,y,(front-3.1)*.5,.10,.053,front+3.1,"2#6b6153")
 	b(7.65,12.2,-3.3,2.6,.07,.85,"2#77705f")
+	# 크고 울퉁불퉁한 검은 막돌(N198 H225·H270)
+	var face := masonry([Vector2(6.44,-2.86),Vector2(7.7,-2.86),Vector2(8.93,-2.86)],foot,func(_a: float) -> float: return 12.16,.50,198,
+		["6d6252","7d705a","5c5345","897b64","534b40","73674f"],Color(.20,.185,.16))
+	face.roundness = .75
+	face.chip = .03
+	face.backing()
+	face.fill(.44,[],.010,.070)
+	set_stones(face,"DarkMasonry")
 
 # 소화 호스를 넣는 빨간 철 상자
 func hose_box() -> void:
@@ -200,7 +232,7 @@ func mesh_run(point: Callable,posts_n: int,bars: int,high: float,tint: String,ga
 		b(p.x,p.y+high*.5,p.z,.055,high+.04,.055,tint)
 	for i in bars+1:
 		var p: Vector3 = point.call(float(i)/bars)
-		b(p.x,p.y+high*.5,p.z,.009,high-.06,.006,tint)
+		b(p.x,p.y+high*.5,p.z,.011,high-.06,.008,tint)
 	var rows := roundi((high-.06)/gap)
 	for i in posts_n:
 		var p: Vector3 = point.call(float(i)/posts_n)
@@ -218,7 +250,7 @@ func boards() -> void:
 	paint("駐車場管理組合",-6.86,y-.255,-FENCE+.068,.034,"f4f0e8")
 	disc_sign(-6.36,y-.175)
 	y = ground(3.3,0.)+.72
-	b(-3.3,y,-FENCE+.05,.92,.60,.02,"ebe9e4")
+	b(-3.3,y,-FENCE+.05,.92,.60,.02,"b5b3ae")
 	block("駐車禁止",-3.3,y+.12,-FENCE+.068,.19,"cc3350",12)
 	paint("広場への駐車はご遠慮ください",-3.3,y-.08,-FENCE+.068,.055,"b03a50")
 	paint("坂の上町内会",-3.08,y-.22,-FENCE+.068,.045,"2e2e30")

@@ -25,9 +25,8 @@ static func blocked(at: Vector2) -> bool:
 		for col: float in COLUMNS:
 			if absf(x-col)<.37:
 				return true
-	if absf(x-16.78)<1.88 and z>0. and z<1.42:
-		return true
-	if absf(x-9.56)<.8 and z>-.1 and z<1.79:
+	# 찻집 계산대와 입간판, 셔터, 양재점 앞면
+	if x>7.6 and x<19.6 and z>0. and z<(1.72 if x<10.2 else 1.42):
 		return true
 	if z<-.1:
 		return false
@@ -291,7 +290,8 @@ func arcade() -> void:
 	for i in 9:
 		var x := -7.11+3.29*i
 		piece(Vector3(x,3.48,1.29),Vector3(.114,.15,2.64),BEAM)
-		piece(Vector3(x+1.5,3.51,1.49),Vector3(1.31,.07,.21),"eee3cc")
+		if i%3==0:
+			piece(Vector3(x+1.5,3.51,1.49),Vector3(1.31,.07,.21),"cfc8b8")
 	# 점포별로 높이가 달라지는 벽과 옥탑. 기존 셔터 앞은 얕은 진열창으로 쓴다.
 	# 갈색 판벽집, 창 없는 회색 골판집, 검은 지붕의 흰 집(N355·N368)
 	for section in [[6.16,6.35,7.30,"lap_8a5a35"],[11.39,4.11,7.55,"rib_a7a8a3"],[16.11,5.33,6.83,"rib_d5d6d2"]]:
@@ -315,22 +315,103 @@ func arcade() -> void:
 			piece(at+Vector3.BACK*.126,Vector3(.038,.82,.038),"c6bdaa")
 	piece(Vector3(15.95,7.51,-1.79),Vector3(4.59,1.66,2.96),"rib_d5d6d2")
 	piece(Vector3(15.95,8.39,-1.79),Vector3(4.97,.16,3.49),"2e2f30")
-	for side in 2:
-		var x := 5.8 if side==0 else 16.78
-		var width := 4.42 if side==0 else 3.24
-		# B2423은 모서리가 보도 쪽으로 나온다.
-		var front := .234 if side==0 else 1.04
-		piece(Vector3(x,1.66,front),Vector3(width,2.28,.125),"493b31")
-		for j in 3:
-			var mid := x+(j-1)*width/3.
-			piece(Vector3(mid,1.73,front+.081),Vector3(width/3.-.09,1.83,.068),"705441" if side==0 else "aba76b")
-			if side==0:
-				for k in 3:
-					piece(Vector3(mid,.9+.46*k,.397),Vector3(1.4,.047,.21),CEDAR)
-					for n in 5:
-						var height := .21+.12*sin(n+2*k+j)
-						piece(Vector3(mid+(n-2)*.242,.93+.46*k+height*.5,.403),Vector3(.196,height,.14),["c8944f","b45931","e2c596"][(n+k+j)%3])
-		for offset: float in [-1.,1.]:
-			piece(Vector3(x+offset,3.32,1.64),Vector3(.035,.42,.035),BEAM)
-		piece(Vector3(x,2.97,1.64),Vector3(width,.47,.15),BEAM)
-		letter("潮路 帆布店" if side==0 else "凪原 洋裁室",Vector3(x,2.98,1.726),.31,"f8e5bb")
+	sail_front()
+	tired_front()
+
+func sail_front() -> void:
+	const X := 5.8
+	const WIDE := 4.42
+	piece(Vector3(X,1.66,.234),Vector3(WIDE,2.28,.125),"493b31")
+	for j in 3:
+		var mid := X+(j-1)*WIDE/3.
+		piece(Vector3(mid,1.73,.315),Vector3(WIDE/3.-.09,1.83,.068),"705441")
+		for k in 3:
+			piece(Vector3(mid,.9+.46*k,.397),Vector3(1.4,.047,.21),CEDAR)
+			for n in 5:
+				var height := .21+.12*sin(n+2*k+j)
+				piece(Vector3(mid+(n-2)*.242,.93+.46*k+height*.5,.403),Vector3(.196,height,.14),["c8944f","b45931","e2c596"][(n+k+j)%3])
+	for offset: float in [-1.,1.]:
+		piece(Vector3(X+offset,3.32,1.64),Vector3(.035,.42,.035),BEAM)
+	piece(Vector3(X,2.97,1.64),Vector3(WIDE,.47,.15),BEAM)
+	letter("潮路 帆布店",Vector3(X,2.98,1.726),.31,"f8e5bb")
+
+# N379·N388. 처마 밑의 낡은 앞면 셋: 유리문 찻집, 내린 셔터, 아래를 짙은 타일로 댄 회벽 양재점.
+func tired_front() -> void:
+	const F := 1.06
+	const COAT := "white_coat"
+	const TILE := "3a424c"
+	const FRAME := "4f3a2e"
+	piece(Vector3(13.6,1.70,F-.10),Vector3(11.4,3.62,.14),"8d877a")
+	for x: float in [7.9,19.3]:
+		piece(Vector3(x,1.70,F-.42),Vector3(.10,3.62,.86),COAT)
+	# 찻집 7.95~10.7
+	piece(Vector3(9.32,1.42,F),Vector3(2.75,2.62,.05),"2a2521")
+	for i in 3:
+		var x := 8.42+.91*i
+		piece(Vector3(x,1.36,F+.05),Vector3(.80,2.36,.03),GLASS)
+		for side: float in [-.44,.44]:
+			piece(Vector3(x+side,1.36,F+.07),Vector3(.05,2.46,.06),"b9bab5")
+		piece(Vector3(x,2.05,F+.08),Vector3(.86,.045,.05),"b9bab5")
+		piece(Vector3(x,.17,F+.08),Vector3(.86,.10,.05),"b9bab5")
+	piece(Vector3(9.32,2.93,F+.20),Vector3(2.85,.52,.50),"d8cdb0",Basis(Vector3.RIGHT,.20))
+	letter("喫茶 　波 音",Vector3(9.32,2.90,F+.475),.23,"54463a")
+	for i in 3:
+		piece(Vector3(8.3+.32*i,1.62,F+.068),Vector3(.20,.27,.006),["c9b48c","a85a42","e3ddcc"][i])
+	piece(Vector3(8.45,.50,F+.24),Vector3(.95,.98,.42),"7d5642")
+	piece(Vector3(8.45,1.01,F+.25),Vector3(1.02,.05,.48),"a07a5c")
+	for i in 5:
+		piece(Vector3(8.10+.17*i,1.10,F+.24),Vector3(.09,.14+.04*(i%2),.09),["d9d4c6","6f8a74","c9a35a"][i%3])
+	for side: float in [-1.,1.]:
+		piece(Vector3(9.75,.42,F+.30+side*.10),Vector3(.44,.82,.025),"6a3328",Basis(Vector3.RIGHT,-.24*side))
+	piece(Vector3(9.75,.46,F+.425),Vector3(.36,.60,.008),"26302b",Basis(Vector3.RIGHT,-.24))
+	# 내린 셔터 10.8~12.7
+	piece(Vector3(10.78,1.70,F+.03),Vector3(.22,3.50,.20),COAT)
+	piece(Vector3(11.78,1.42,F),Vector3(1.80,2.78,.05),"slat_cfcdc6")
+	piece(Vector3(11.78,2.95,F+.08),Vector3(1.86,.30,.26),"b9b6ad")
+	piece(Vector3(12.78,1.70,F+.03),Vector3(.22,3.50,.20),COAT)
+	# 양재점 회벽 12.9~19.3
+	piece(Vector3(16.1,2.16,F),Vector3(6.42,2.62,.10),COAT)
+	piece(Vector3(16.1,.42,F+.02),Vector3(6.42,.86,.12),TILE)
+	for row in 5:
+		piece(Vector3(16.1,.16+.16*row,F+.083),Vector3(6.42,.008,.004),"23282e")
+	for k in 21:
+		piece(Vector3(13.05+.305*k,.42,F+.083),Vector3(.007,.84,.004),"23282e")
+	piece(Vector3(16.1,.87,F+.05),Vector3(6.42,.05,.14),"2b3037")
+	piece(Vector3(15.0,1.84,F+.06),Vector3(2.36,1.86,.07),FRAME)
+	piece(Vector3(15.0,2.50,F+.09),Vector3(2.18,.42,.03),"1f2423")
+	for side: float in [-1.,1.]:
+		piece(Vector3(15.0+side*.55,1.60,F+.09),Vector3(1.04,1.22,.03),"62734a")
+		piece(Vector3(15.0+side*.55,1.04,F+.108),Vector3(1.04,.14,.008),"d8d2c0")
+	piece(Vector3(15.0,2.25,F+.11),Vector3(2.26,.05,.05),FRAME)
+	piece(Vector3(15.0,1.62,F+.11),Vector3(.05,1.26,.05),FRAME)
+	for i in 5:
+		piece(Vector3(16.52+.26*(i%2),1.25+.34*floorf(i/2.),F+.055),Vector3(.21,.28,.006),["e8e3d4","d7c9a4","c7d0cf","e9e4d8","b9705a"][i])
+	# 처마 밑으로 내려온 어두운 인방. 뒤에 남은 옛 차양을 가린다.
+	piece(Vector3(15.9,3.22,F+.22),Vector3(6.9,.60,.56),"453a33")
+	piece(Vector3(15.9,2.90,F+.30),Vector3(6.94,.05,.70),"6b5a4e")
+	# 알루미늄 문 두 짝
+	piece(Vector3(18.05,1.18,F+.05),Vector3(1.62,2.38,.08),FRAME)
+	for side: float in [-1.,1.]:
+		piece(Vector3(18.05+side*.38,1.55,F+.10),Vector3(.60,1.30,.03),"39403f")
+		piece(Vector3(18.05+side*.38,.50,F+.10),Vector3(.60,.62,.03),"5d4738")
+		piece(Vector3(18.05+side*.09,1.10,F+.13),Vector3(.03,.30,.04),"b9bab5")
+	piece(Vector3(18.05,.03,F+.20),Vector3(1.8,.10,.34),"8e8a80")
+	# 세로 널 걸상과 빗물관, 벽에 붙은 실외기
+	for i in 13:
+		piece(Vector3(13.35+.155*i,.24,F+.40),Vector3(.145,.36,.03),["7c4632","8f5a3d","6b3c2c"][(i*5)%3])
+	piece(Vector3(14.28,.45,F+.26),Vector3(2.08,.05,.36),"8a6a4e")
+	for x: float in [13.0,19.05]:
+		tube(pipes,Vector3(x,1.72,F+.14),.048,3.5,"a8958c")
+		for h: float in [.5,2.2]:
+			tube(pipes,Vector3(x,h,F+.14),.058,.05,"7d6d65")
+	# 처마에 매단 흰 간판
+	for x: float in [16.9]:
+		for dz: float in [-.42,.42]:
+			tube(pipes,Vector3(x,3.36,F+1.0+dz),.012,.34,RAIL)
+		piece(Vector3(x,3.02,F+1.0),Vector3(.07,.36,1.16),"dcd8cc")
+		for side: float in [-1.,1.]:
+			letter("凪原 洋裁室",Vector3(x+side*.04,3.02,F+1.0),.17,"3d3a36",side*PI/2,42.)
+	var gear := HareStreetProps.new()
+	add_child(gear)
+	gear.put("bike_city",Transform3D(Basis(Vector3.UP,.10),Vector3(11.75,.02,F+.32)),"3b4348")
+	gear.finish()
