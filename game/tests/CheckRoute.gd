@@ -7667,7 +7667,7 @@ func check_train() -> void:
 			rail.advance(1./30.,waiting)
 			rail.present_cars(.5)
 			var midpoint := (before+rail.distance)*.5
-			var expected := (rail.line.sample_baked(midpoint-6.09)+rail.line.sample_baked(midpoint+6.09))*.5
+			var expected := (rail.line.sample_baked(midpoint-rail.Car.BOGIE)+rail.line.sample_baked(midpoint+rail.Car.BOGIE))*.5
 			if rail.cars[0].position.distance_to(expected)>.001:
 				push_error("[town] 열차 중간 시점 선로 이탈")
 				failed = true
@@ -7681,7 +7681,7 @@ func check_train() -> void:
 					failed = true
 					return
 			for car: Node3D in rail.cars:
-				for offset: float in [-6.09,6.09]:
+				for offset: float in [-rail.Car.BOGIE,rail.Car.BOGIE]:
 					var wheel := car.to_global(Vector3(offset,0,0))
 					if wheel.distance_to(rail.line.get_closest_point(wheel))>.055:
 						push_error("[town] 열차 대차 중심 이탈")
