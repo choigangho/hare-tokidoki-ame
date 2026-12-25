@@ -418,6 +418,7 @@ func raise(scale: float,edge: int) -> bool:
 	if not warned.is_empty():
 		told = 0.
 	warned = []
+	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if scale<1. else Viewport.SCALING_3D_MODE_BILINEAR
 	view.scaling_3d_scale = scale
 	view.msaa_3d = edge as Viewport.MSAA
 	return true
@@ -450,6 +451,7 @@ func light() -> void:
 	town.finest = first.finest
 	town.set_fine_detail(false)
 	town.set_compact_shadows(true)
+	get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	get_viewport().scaling_3d_scale = 1.
 	get_viewport().msaa_3d = Viewport.MSAA_2X
 
