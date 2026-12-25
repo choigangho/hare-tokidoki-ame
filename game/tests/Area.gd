@@ -126,10 +126,13 @@ func raise(part: Array) -> void:
 	else:
 		for c: String in part[3]:
 			given.append({"w":world,"v":village,"h":walker.height_at,"b":own,"k":walker,"l":walker.hill,"s":walker.hill.school_flight,"c":walker.hill.school_curb,
-				"e":walker.shop_edges,"o":village.surface_texture("Wood098"),"n":village.surface_texture("Concrete048")}[c])
+				"e":walker.shop_edges,"g":walker.shop_landings,"o":village.surface_texture("Wood098"),"n":village.surface_texture("Concrete048")}[c])
 	var beds: Variant = load(part[1]).callv("raise",[node]+given) if many else node.callv(part[2],given)
+	# 역 북쪽 가게 줄은 화단 자리를 들고 있다.
+	if part[0]=="NorthRow":
+		beds = node.beds
 	# 화단 자리를 돌려주는 조각은 본편처럼 그 자리에 심는다.
-	if beds is Array and "n" in part[3]:
+	if beds is Array and ("n" in part[3] or part[0]=="NorthRow"):
 		village.plant_groups(beds)
 	# 큰길 서쪽은 본편처럼 전봇대와 전선, 철길 쪽 철망을 함께 세운다.
 	if part[0]=="WestAvenue":
