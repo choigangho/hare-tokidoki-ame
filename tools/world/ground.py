@@ -12,7 +12,6 @@ import west_descent
 import west_loop
 import north_rest
 import needle_lane
-import port_link
 import upper_bend
 import car_park
 import plaza
@@ -190,7 +189,6 @@ def build_walk(read, tmp, plan, dest, additions):
     east_climb.pave_rows(paths,X0,Y0,SCALE,upper_bend.courses(tmp/"world_v11.json"))
     east_climb.pave_rows(paths,X0,Y0,SCALE,port_steps.courses())
     east_climb.pave_rows(paths,X0,Y0,SCALE,port_road.courses())
-    east_climb.pave_rows(paths,X0,Y0,SCALE,port_link.courses(tmp/"world_v11.json"))
     twin = north_loop.twin(tmp/"world_v11.json")
     east_climb.pave_rows(paths,X0,Y0,SCALE,twin)
     east_climb.pave_rows(paths,X0,Y0,SCALE,bay_stairs.courses(tmp/"world_v11.json"))

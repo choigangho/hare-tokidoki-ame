@@ -1,10 +1,9 @@
-"""항구 내리막 막다른 끝과 LN130의 넓은 디딤판을 잇는 창작 샛계단."""
+"""흰 기와집과 흙 벼랑 사이의 골. 사진에 없던 창작 샛계단은 걷고, 그 자리로 낮춘 땅만 남긴다(2026-12-25 사용자)."""
 from functools import lru_cache
 import numpy as np
 from shapely import Polygon, points, distance, contains_xy
 from scipy.spatial import cKDTree
 import piano_lane
-import east_climb
 
 
 def junction(path):
@@ -15,7 +14,6 @@ def junction(path):
 @lru_cache(maxsize=2)
 def courses(path):
     a,b,_,top,_ = piano_lane.stairs(path)[junction(path)]
-    # 처음에는 목조집과 나란히 오르고, 두 번째 참에서 산 쪽으로 방향을 튼다.
     def section(x,y,slope):
         return np.array([x,y])+np.outer([.81,-.81],[slope,1.])/np.hypot(1,slope)
     start = 12.39
@@ -37,10 +35,6 @@ def courses(path):
             h = start+(i+n)*rise
             rows.append((left,right,h,h+(rise if j>i else 0),j>i))
     return rows
-
-
-def pads(path):
-    yield from east_climb.slabs(courses(path),depth=4.6)
 
 
 @lru_cache(maxsize=2)
@@ -81,59 +75,8 @@ def grade(path,kind,v):
     return v
 
 
-def details(path):
-    rows = courses(path)
-    lips,walk = [],[]
-    rails = [[],[]]
-    for a,b,h,k,step in rows:
-        cross = a[1]-a[0]
-        cross /= np.linalg.norm(cross)
-        if step:
-            lips.append([*(a[0]+cross*.12),k,*(a[1]-cross*.12),k,cross[1],-cross[0]])
-        for side in range(2):
-            rails[side].append([*(a[side]+cross*(.09 if not side else -.09)),(h+k)*.5])
-        walk.append([*((a+b)*.5).mean(0),k])
-    # 위층 계단 난간의 양 끝점까지 손잡이를 이어 붙인다.
-    rail = piano_lane.info(path)['rails'][0]
-    i = junction(path)
-    rails[0].append(rail[i+1])
-    rails[1].append(rail[i])
-    for side,line in enumerate(rails):
-        posts = [line[0]]
-        for left,right in zip(line,line[1:]):
-            if np.linalg.norm(np.subtract(right,left))>1.4:
-                posts.append(np.mean([left,right],axis=0).tolist())
-            posts.append(right)
-        rails[side] = posts
-    return dict(lane='port_link',rails=rails,lips=lips,walk=walk,bank=bank(path).tolist())
-
-
-def bank(path):
-    # 돌담을 길 가장자리에서 물린다. 낮은 쪽의 보행 진입부와 위쪽 계단참은 비운다.
-    line = []
-    for i,(a,b,h,k,step) in enumerate(courses(path)):
-        normal = a[0]-a[1]
-        normal /= np.linalg.norm(normal)
-        height = np.interp(i,[0,1,6,7,13,15,17],[1.17,1.47,1.82,1.83,1.54,1.38,.78])
-        line.append([*(a[0]+.18*normal),h+height,*normal])
-    return np.array(line)
-
-
 def clear(trees,path):
+    """골의 옛 풀을 걷는다. 덤불은 ShadeFoot.gd가 심는다."""
     shape = corridor(path)[0].buffer(.32)
     xy = np.array([[r[1],-r[3]] for r in trees])
-    keep = [row for row,inside in zip(trees,contains_xy(shape,*xy.T)) if not inside]
-    rng = np.random.default_rng(13031)
-    edge = bank(path)
-    for i,(a,b) in enumerate(zip(edge,edge[1:])):
-        length = np.linalg.norm(a[:2]-b[:2])
-        count = round(6*length)
-        for t in (np.arange(count)+.5)/count:
-            x,y,h,nx,ny = (1-t)*a+t*b
-            depth = rng.uniform(.24,.55)
-            species = 'fern' if rng.random()<.63 else 'sedge'
-            if i in (0,1,5,6,11,14) and abs(t-.5)<.14:
-                species = 'ajisai'
-            scale = rng.uniform(.8,1.25)
-            keep.append([species,x+nx*depth,h-.13,-y-ny*depth,scale,rng.uniform(-3,3)])
-    return keep
+    return [row for row,inside in zip(trees,contains_xy(shape,*xy.T)) if not inside]
