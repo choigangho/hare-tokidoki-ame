@@ -340,7 +340,7 @@ func next_block() -> void:
 	var front := Vector2(142.2,29.3)
 	stand(ROAD_END,front)
 	var gap := ROAD_END.distance_to(front)
-	block(.1,gap,BASE,6.1,-6.,-.35,"chalk_b9b4a8")
+	block(.1,gap,BASE,6.1,-6.,-.35,"smooth_8f9296")
 	block(.1,gap,6.1,6.25,-6.05,-.28,"8f8a80")
 	for i in 3:
 		window(Rect2(.9+2.9*i,3.35,2.1,1.95),-.10,3,[])
@@ -348,22 +348,29 @@ func next_block() -> void:
 	var side := front+DEEP*11.
 	stand(side,front)
 	var holes := []
-	for x: float in [2.4,5.5,8.6]:
+	# 가로로 긴 두 짝 창과 그 앞의 쇠 난간(N399 H225, N400 H180)
+	for x: float in [1.9,5.2,8.4]:
 		for level in 4:
-			holes.append(Rect2(x-.52,6.75+2.72*level,1.04,1.18))
-	wall(.0,11.,BASE,17.7,-.3,.0,holes,"chalk_c3c4bd")
+			holes.append(Rect2(x-.80,6.75+2.72*level,1.60,1.18))
+	wall(.0,11.,BASE,17.7,-.3,.0,holes,"smooth_a3a7ab")
 	for i in holes.size():
 		window(holes[i],.03,2,[],[.0,.4,.25,.6,.1][i*3%5])
+		var hole: Rect2 = holes[i]
+		for k in 2:
+			block(hole.position.x-.04,hole.end.x+.04,hole.position.y+.12+.26*k,hole.position.y+.15+.26*k,.12,.15,"4b4f52")
+		for k in 3:
+			var x := hole.position.x+.80*k
+			block(x-.015,x+.015,hole.position.y-.05,hole.position.y+.41,.0,.15,"4b4f52")
 	block(-.05,11.08,17.7,17.86,-.35,.07,"8f918c")
 	tube(pipes,home*Vector3(10.2,10.3,.08),.05,14.8,"a9aaa3")
 	stand(front,front+ROAD*9.5)
-	block(.0,9.5,BASE,17.7,-.3,.0,"chalk_b9bab3")
+	block(.0,9.5,BASE,17.7,-.3,.0,"smooth_9a9ea2")
 	for level in 4:
 		var y := 6.35+2.72*level
-		block(-.02,9.5,y-.16,y,-.05,1.12,"chalk_c9cac4")
-		block(-.02,9.5,y,y+1.02,1.00,1.12,"chalk_d0d1ca")
+		block(-.02,9.5,y-.16,y,-.05,1.12,"smooth_aaaeb2")
+		block(-.02,9.5,y,y+1.02,1.00,1.12,"smooth_a5a9ad")
 		for x: float in [-.02,4.7,9.38]:
-			block(x,x+.12,y,y+(2.56 if x==4.7 else 1.02),.0,1.10,"chalk_c9cac4")
+			block(x,x+.12,y,y+(2.56 if x==4.7 else 1.02),.0,1.10,"smooth_aaaeb2")
 		for x: float in [.6,2.7,5.3,7.4]:
 			block(x,x+1.75,y+.08,y+2.05,.0,.03,PANE)
 			for k in 3:
@@ -371,7 +378,7 @@ func next_block() -> void:
 	block(-.05,9.6,17.7,17.86,-.35,1.14,"8f918c")
 	block(.0,9.5,17.4,17.7,-10.9,-.25,"8f918c")
 	stand(front+ROAD*9.5,side+ROAD*9.5)
-	block(.0,11.,BASE,17.7,-.3,.0,"chalk_b3b4ad")
+	block(.0,11.,BASE,17.7,-.3,.0,"smooth_969a9e")
 
 ## 은행 모퉁이 앞마당(N402 H180·H225). 골목에서 두 단을 올라 타일 마당에 서고, 전봇대와 나무가 든
 ## 세모 화단이 보도와 마당을 가른다. x 는 벽 모서리에서 큰길 쪽, z 는 골목 쪽 거리다.
