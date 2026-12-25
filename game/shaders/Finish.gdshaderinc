@@ -18,6 +18,8 @@ global uniform vec4 wx_touch;
 varying float finish_shine;
 // 튕긴 빛. 빛 계산에서 땅에서 되비친 빛 차례에 더한다.
 varying vec4 finish_gi;
+// 해가 드는 몫. 그림자가 닿지 않는 먼 지붕 밑에서만 1보다 작다.
+varying float finish_sun;
 #define BOUNCED
 #include "res://shaders/Daylight.gdshaderinc"
 
