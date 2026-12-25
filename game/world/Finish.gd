@@ -29,7 +29,10 @@ var fitted: Dictionary = {}
 var detail := relief()
 var ways: Texture2D
 var ways_area := Vector4()
+# 원래 글마다 마감을 덧입힌 셰이더. 바꿀 것이 없는 글은 null
 var codes: Dictionary = {}
+# 글을 그 자리에서 바꾼 셰이더와 그것을 만든 묶음(codes 나 dimmed)
+var refitted: Dictionary = {}
 var restore: Array = []
 # 반투명 골판과 그물의 낮 밝기
 var veils: Dictionary = {}
@@ -130,7 +133,9 @@ func undo() -> void:
 		var item: Array = restore[i]
 		if not is_instance_valid(item[0]):
 			continue
-		if item[0] is ShaderMaterial:
+		if item[0] is Shader:
+			item[0].code = item[2]
+		elif item[0] is ShaderMaterial:
 			item[0].shader = item[2]
 		elif item[0] is Mesh:
 			item[0].surface_set_material(-2-int(item[1]),item[2])
@@ -139,6 +144,9 @@ func undo() -> void:
 		else:
 			item[0].set_surface_override_material(item[1],item[2])
 	restore.clear()
+	refitted.clear()
+	codes.clear()
+	dimmed.clear()
 
 func coat(before: Material) -> ShaderMaterial:
 	if not before:
@@ -232,40 +240,51 @@ static func daylit(source: Shader,code: String) -> String:
 func extend(source: ShaderMaterial) -> ShaderMaterial:
 	if not source.shader:
 		return null
-	var code := source.shader.code
-	if not codes.has(code):
-		codes[code] = null if source.shader.resource_path.get_file().get_basename() in ALIVE else joined(daylit(source.shader,code),source.shader.resource_path.get_base_dir())
-	if not codes[code]:
+	if not refit(source,codes,func(code: String) -> String:
+			return "" if source.shader.resource_path.get_file().get_basename() in ALIVE else joined(daylit(source.shader,code),source.shader.resource_path.get_base_dir())):
 		return null
 	# 풀밭과 자갈 마당, 선로 바닥에는 물이 고이지 않는다.
 	var kind := source.shader.resource_path.get_file().get_basename()
 	if kind in ["Court","TrackBed"] or kind=="Ground" and source.get_shader_parameter("soil"):
 		source.set_shader_parameter("finish_drain",1.)
-	restore.append([source,0,source.shader])
-	source.shader = codes[code]
 	return source
+
+# 셰이더의 글을 그 자리에서 바꾼다. 새 셰이더를 따로 만들면 아무도 쓰지 않는 원본의 번역본이
+# 하나에 6 MB씩 램에 남는다. 글이 똑같은 셰이더는 처음 것 하나를 나눠 쓴다. 바꿀 것이 없으면 false
+func refit(source: ShaderMaterial,made: Dictionary,write: Callable) -> bool:
+	var shader := source.shader
+	if refitted.has(shader):
+		return refitted[shader]==made
+	var code := shader.code
+	if not made.has(code):
+		var text: String = write.call(code)
+		made[code] = shader if text!="" else null
+		if text!="":
+			restore.append([shader,0,code])
+			shader.code = text
+			refitted[shader] = made
+			return true
+	if not made[code]:
+		return false
+	restore.append([source,0,shader])
+	source.shader = made[code]
+	return true
 
 # 마감을 입히지 못하는 셰이더에도 하늘빛이 드는 정도만 이어 붙인다.
 func dim(source: ShaderMaterial) -> void:
 	if not source.shader or source in shaded:
 		return
-	var code := source.shader.code
-	if not dimmed.has(code):
-		dimmed[code] = null
-		var end := last_line(code)
-		var plain := not code.contains("unshaded") and not code.contains("shader_type sky") and not code.contains("shader_type canvas_item")
-		if end>=0 and plain and not code.contains("AO") and not code.contains("finish_day"):
+	if refit(source,dimmed,func(code: String) -> String:
+			var end := last_line(code)
+			var plain := not code.contains("unshaded") and not code.contains("shader_type sky") and not code.contains("shader_type canvas_item")
+			if end<0 or not plain or code.contains("AO") or code.contains("finish_day"):
+				return ""
 			var lit := daylit(source.shader,code)
 			end = last_line(lit)
 			var text := lit.substr(0,end)+"\n\tAO = finish_daylight(VERTEX,NORMAL,INV_VIEW_MATRIX);\n"+lit.substr(end)
 			var head := text.find(";",text.find("shader_type"))+1
 			text = text.substr(0,head)+"\n#include \"%s\"\n" % DAYLIGHT+text.substr(head)
-			var shader := Shader.new()
-			shader.code = rooted(text,source.shader.resource_path.get_base_dir())
-			dimmed[code] = shader
-	if dimmed[code]:
-		restore.append([source,0,source.shader])
-		source.shader = dimmed[code]
+			return rooted(text,source.shader.resource_path.get_base_dir())):
 		shaded.append(source)
 
 # fragment 가 끝나는 중괄호의 자리
@@ -289,21 +308,19 @@ static func rooted(text: String,folder: String) -> String:
 		return text
 	return RegEx.create_from_string('#include "(?!res://)').sub(text,'#include "'+folder+"/",true)
 
-func joined(code: String,folder: String) -> Shader:
+func joined(code: String,folder: String) -> String:
 	for word: String in ["unshaded","ALPHA","BACKLIGHT","TIME","shader_type sky","light()","Breeze.gdshaderinc","blend_"]:
 		if code.contains(word):
-			return null
+			return ""
 	var end := last_line(code)
 	if end<0:
-		return null
+		return ""
 	var glossy := not code.contains("ROUGHNESS")
 	var tail := "\n\tfinish_surface(VERTEX,VIEW,INV_VIEW_MATRIX,VIEW_MATRIX,NORMAL,ALBEDO,ROUGHNESS,SPECULAR,TIME);\n\tfinish_shine = SPECULAR;\n\tfinish_day = finish_daylight(VERTEX,NORMAL,INV_VIEW_MATRIX);\n\tfinish_gi = finish_bounced(VERTEX,NORMAL,INV_VIEW_MATRIX);\n\tAO = finish_day*(1.-.85*finish_gi.a);\n\tALBEDO *= mix(vec3(1.),finish_bounce,clamp(1.-finish_day,0.,1.)*finish_sky_on);\n"
 	var text := code.substr(0,end)+("\n\tROUGHNESS = .85;" if glossy else "")+tail+code.substr(end)
 	var head := text.find(";",text.find("shader_type"))+1
 	text = text.substr(0,head)+("\n#define AGED" if aged else "")+"\n#include \"%s\"\n" % SHARED+text.substr(head)+"\n#include \"%s\"\n" % LIGHT
-	var shader := Shader.new()
-	shader.code = rooted(text,folder)
-	return shader
+	return rooted(text,folder)
 
 # 색 하나로 칠한 면은 공통 셰이더로 바꾼다. 유리는 색과 매끈함으로 가려낸다.
 func replace(source: StandardMaterial3D) -> ShaderMaterial:
