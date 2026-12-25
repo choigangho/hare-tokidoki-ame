@@ -227,6 +227,7 @@ func finish(kind: String) -> Material:
 		if horizon:
 			glass.set_shader_parameter("skyline",horizon)
 			glass.set_shader_parameter("rows",float(horizon.get_height()))
+		HareInteriors.wire(glass)
 		materials[kind] = glass
 		return glass
 	if kind == "Facade":

@@ -689,7 +689,7 @@ func path_floor() -> void:
 	# 사진의 길은 금이 가늘다.
 	var coat := lane_coat()
 	var thin := Shader.new()
-	thin.code = coat.shader.code.replace("col *= 1.-.62*max(","col *= 1.-.34*max(")
+	thin.code = HareSwap.text(coat.shader.code,["col *= 1.-.62*max(","col *= 1.-.34*max("])
 	coat.shader = thin
 	node.material_override = coat
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -725,7 +725,7 @@ func skin_material(skin: String) -> ShaderMaterial:
 		return super.skin_material(skin)
 	var made := super.skin_material("pebble").duplicate() as ShaderMaterial
 	var shader := Shader.new()
-	shader.code = made.shader.code.replace("UV*62.","UV*21.").replace("pg_slope.x*1.6-pg_slope.y*2.2,-.55,1.2","pg_slope.x*.45-pg_slope.y*.6,-.25,.4").replace("NORMAL_MAP_DEPTH = .8","NORMAL_MAP_DEPTH = .45").replace("ROUGHNESS = .22","ROUGHNESS = .10")
+	shader.code = HareSwap.text(made.shader.code,["UV*62.","UV*21.","pg_slope.x*1.6-pg_slope.y*2.2,-.55,1.2","pg_slope.x*.45-pg_slope.y*.6,-.25,.4","NORMAL_MAP_DEPTH = .8","NORMAL_MAP_DEPTH = .45","ROUGHNESS = .22","ROUGHNESS = .10"])
 	made.shader = shader
 	return made
 

@@ -249,7 +249,7 @@ def _(p, far): grating(p, far, 1.30, .24, 612)
 def _(p, far):
     PROPS['bike_city'][0](p, far); rng = np.random.default_rng(621); w, h = 256, 128; y, x = np.mgrid[0:h, 0:w]
     weave = np.where(((x // 16 + y // 8) % 2) == 0, .78 + .22 * np.sin((y % 8) / 8 * math.pi), .52 + .30 * np.sin((x % 16) / 16 * math.pi)) * (.85 + .3 * noise(w, h, 24, rng)); im = Image.fromarray((weave[..., None] * np.array([112, 76, 50])).clip(0, 255).astype(np.uint8))
-    p.mat('rattan', '#ffffff', .8, tex=im, double=True); p.mat('white', '#cfcec6', .4, .1); p.mat('seat', '#6e4128', .6)
+    p.mat('rattan', '#ffffff', .8, tex=im, double=True); p.mat('white', '#a9aaa4', .4, .1); p.mat('seat', '#6e4128', .6)
     x0, x1, z0, z1 = BASKET; ring = lambda t, g: [(x0 + (x1 - x0) * (.5 + (u - .5)) + (u - .5) * .07 * t + g * (1 if u else -1), v * (W0 * (.84 + .16 * t) + g), z0 + (z1 - z0) * t) for u, v in ((0, -1), (1, -1), (1, 1), (0, 1))]
     lo, hi = ring(-.02, .006), ring(1.0, .008)
     for i in range(4): j = (i + 1) % 4; L = 1.6 if i % 2 == 0 else 1.2; p.add('rattan', [lo[i], lo[j], hi[j], hi[i]], [0, 1, 2, 0, 2, 3], [(0, 1), (L, 1), (L, 0), (0, 0)])

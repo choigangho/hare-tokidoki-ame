@@ -1,0 +1,10 @@
+# 유리 너머로 방이 보이는지, 낮에 안이 너무 밝거나 까맣지 않은지, 밤에 불 켜진 방이 자연스러운지. 끈 것과 켠 것을 견준다
+# 이름 x z 눈높이 방위 위아래 화각 날씨 시각 rooms(0 끔, 1 켬)
+N350_h000_off_clear_13 102.1 -29.6 =4.9 0 0 90 clear 13 rooms=0
+N350_h000_on_clear_13 102.1 -29.6 =4.9 0 0 90 clear 13 rooms=1
+N350_h000_off_clear_20 102.1 -29.6 =4.9 0 0 90 clear 20 rooms=0
+N350_h000_on_clear_20 102.1 -29.6 =4.9 0 0 90 clear 20 rooms=1
+tea_house_off_clear_13 262.62 -160.64 1.6 130 4 40 clear 13 rooms=0
+tea_house_on_clear_13 262.62 -160.64 1.6 130 4 40 clear 13 rooms=1
+tea_house_off_clear_20 262.62 -160.64 1.6 130 4 40 clear 20 rooms=0
+tea_house_on_clear_20 262.62 -160.64 1.6 130 4 40 clear 20 rooms=1
