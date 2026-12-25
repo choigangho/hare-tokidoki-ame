@@ -101,10 +101,34 @@ float finish_tone(vec3 p,vec3 n,float amount) {
 #include "res://shaders/FinishAge.gdshaderinc"
 #endif
 
+// 비를 맞는 담의 윗선에서 넘쳐 벽을 타고 내린 검은 물때. 줄기마다 길이와 짙기가 다르다.
+void finish_runs(vec3 p,vec2 ft_at,float ft_fade,inout vec3 albedo,inout float rough) {
+	vec4 fr_map = textureLod(finish_touch,ft_at+vec2(.5,0.),0.);
+	if (fr_map.g+fr_map.a<=.01) return;
+	// 높이에는 정도가 곱해져 있다. 아랫단의 윗선보다 위에 있으면 윗단의 물때다.
+	fr_map.rb /= max(fr_map.ga,vec2(.001));
+	vec2 fr_top = fr_map.g>.01 && p.y<fr_map.r+.04 ? fr_map.rg : fr_map.ba;
+	float fr_down = fr_top.x-p.y;
+	if (fr_top.y<=.01 || fr_down<-.04 || fr_down>2.2) return;
+	float fr_wide = finish_noise(p.xz*1.7+3.1);
+	float fr_streak = finish_noise(p.xz*8.+vec2(0.,p.y*.35));
+	float fr_thin = finish_noise(p.xz*27.+vec2(p.y*.6,0.));
+	float fr_grain = texture(finish_detail,vec2(p.x+p.z,p.y)*.9).b-.5;
+	// 넓은 자리마다 물이 많이 넘치는 곳과 마른 곳이 갈린다.
+	float fr_much = smoothstep(.28,.72,fr_wide);
+	float fr_long = mix(.14,1.9,fr_much*smoothstep(.35,.85,.65*fr_streak+.35*fr_thin));
+	float fr_ink = (1.-smoothstep(.15,1.,fr_down/fr_long))*mix(.55,1.,fr_streak);
+	fr_ink = clamp(fr_ink*(1.+.9*fr_grain),0.,1.)*clamp(fr_top.y*1.7,0.,1.)*ft_fade;
+	albedo = mix(albedo,albedo*vec3(.36,.35,.32)+vec3(.006,.007,.005),fr_ink*.92);
+	rough = mix(rough,.92,fr_ink*.6);
+}
+
 // 비에 튄 흙과 고인 먼지, 그늘진 자리의 이끼로 땅과 벽의 이음선을 덮는다. 폭은 자리마다 들쭉날쭉하다.
 void finish_seam(vec3 p,vec2 q,float ft_fade,inout vec3 n,inout vec3 albedo,inout float rough,inout float specular) {
 	vec2 ft_at = (p.xz+n.xz*.07-wx_touch.xy)*wx_touch.z;
 	if (any(lessThan(ft_at,vec2(.01))) || any(greaterThan(ft_at,vec2(.99)))) return;
+	ft_at.x *= .5;
+	if (abs(n.y)<.6) finish_runs(p,ft_at,ft_fade,albedo,rough);
 	vec4 ft_map = textureLod(finish_touch,ft_at,0.);
 	float ft_high = p.y-ft_map.r;
 	// 뒤집혀 놓인 바닥판도 있어 위아래를 가리지 않는다.

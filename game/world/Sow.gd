@@ -3,7 +3,7 @@ class_name HareSow extends Node3D
 ## 자리는 tests/Sow.gd 가 뽑아 assets/sow/구역.bin 에 둔다. 규칙과 쓰는 법은 docs/world/SOW.md.
 ## 걷는 판정은 만들지 않는다. 셰이더도 새로 만들지 않는다. 풀은 ScanLeaf·Flower, 잎은 공통 칠, 닿는 선은 공통 마감이 그린다.
 const HOME := "res://assets/sow/"
-const MAGIC := "SOW2"
+const MAGIC := "SOW3"
 # 한 덩어리로 묶는 넓이(m). 카메라 밖의 덩어리는 그리지 않는다.
 const TILE := 14.
 # 이보다 먼 풀과 잎은 그리지 않는다(m).
@@ -21,6 +21,7 @@ static var off := "--no-sow" in OS.get_cmdline_user_args()
 static var trace: ImageTexture
 var town: Node3D
 var feet: Array[PackedFloat32Array] = []
+var runs: Array[PackedFloat32Array] = []
 var boxes: Array[Rect2] = []
 var center := Vector2(INF,INF)
 var shown := true
@@ -50,9 +51,9 @@ static func unpack(raw: PackedByteArray,wide: int,from: Vector3) -> PackedFloat3
 		out[i] = raw.decode_s16(i*2)*.002+from[k] if k<3 else raw.decode_s16(i*2)/16000.
 	return out
 
-## data 는 {feet: 닿는 선(x y z 바깥x 바깥z 축축함 트임), spots: {종류: x y z 위x 위y 위z 크기 난수}}
+## data 는 {feet: 닿는 선(x y z 바깥x 바깥z 축축함 트임), runs: 물이 넘쳐 흐르는 담 윗선(x y z 바깥x 바깥z 정도), spots: {종류: x y z 위x 위y 위z 크기 난수}}
 static func write(key: String,data: Dictionary,from: Vector3) -> void:
-	var small := {"from":from,"feet":pack(data.feet,7,from),"spots":{}}
+	var small := {"from":from,"feet":pack(data.feet,7,from),"runs":pack(data.runs,6,from),"spots":{}}
 	for kind: String in data.spots:
 		small.spots[kind] = pack(data.spots[kind],8,from)
 	var raw := var_to_bytes(small)
@@ -67,7 +68,7 @@ static func read(key: String) -> Dictionary:
 		push_error("[sow] 읽을 수 없음: "+key)
 		return {}
 	var small: Dictionary = bytes_to_var(raw.slice(8).decompress(raw.decode_u32(4),FileAccess.COMPRESSION_DEFLATE))
-	var data := {"feet":unpack(small.feet,7,small.from),"spots":{}}
+	var data := {"feet":unpack(small.feet,7,small.from),"runs":unpack(small.runs,6,small.from),"spots":{}}
 	for kind: String in small.spots:
 		data.spots[kind] = unpack(small.spots[kind],8,small.from)
 	return data
@@ -87,6 +88,7 @@ func build(target: Node3D) -> void:
 			for i in range(0,row.size(),7):
 				span = span.expand(Vector2(row[i],row[i+2]))
 			feet.append(row)
+			runs.append(data.runs)
 			boxes.append(span.grow(1.))
 		for kind: String in data.spots:
 			count += data.spots[kind].size()/8
@@ -219,10 +221,12 @@ static func leaf_shape(look: int) -> ArrayMesh:
 
 # ── 땅에 닿는 선 ───────────────────────────────────────────────
 
-## 공통 마감이 읽는 그림. 붉은 칸은 닿는 바닥의 높이, 푸른 칸은 벽까지의 거리, 파란 칸은 축축한 정도, 알파는 비가 드는지.
+## 공통 마감이 읽는 그림. 왼쪽 절반은 닿는 선, 오른쪽 절반은 물때다.
+## 닿는 선: 붉은 칸은 닿는 바닥의 높이, 푸른 칸은 벽까지의 거리, 파란 칸은 축축한 정도, 알파는 비가 드는지.
+## 물때: 담 윗선의 높이와 흐르는 정도를 두 단까지. 석축 위에 담이 한 단 더 선 자리가 있다.
 static func sheet_of() -> ImageTexture:
 	if not trace:
-		var blank := Image.create_empty(PIXELS,PIXELS,false,Image.FORMAT_RGBAH)
+		var blank := Image.create_empty(PIXELS*2,PIXELS,false,Image.FORMAT_RGBAH)
 		blank.fill(Color(-99.,9.,0.,0.))
 		trace = ImageTexture.create_from_image(blank)
 	return trace
@@ -258,12 +262,14 @@ func _exit_tree() -> void:
 # 닿는 점마다 둘레 칸에 벽까지의 거리를 적는다. 가까운 벽이 이긴다.
 func draw_sheet() -> void:
 	var view := Rect2(corner,Vector2.ONE*PIXELS*STEP)
-	var blank := Image.create_empty(PIXELS,PIXELS,false,Image.FORMAT_RGBAF)
+	var blank := Image.create_empty(PIXELS*2,PIXELS,false,Image.FORMAT_RGBAF)
 	blank.fill(Color(-99.,9.,0.,0.))
+	blank.fill_rect(Rect2i(PIXELS,0,PIXELS,PIXELS),Color(0.,0.,0.,0.))
 	var data := blank.get_data().to_float32_array()
 	for n in feet.size():
 		if not view.intersects(boxes[n]):
 			continue
+		draw_runs(runs[n],data)
 		var row := feet[n]
 		for k in range(0,row.size(),7):
 			var at := Vector2(row[k],row[k+2])
@@ -279,11 +285,39 @@ func draw_sheet() -> void:
 					var beside := maxf(0.,absf(way.dot(Vector2(-out.y,out.x)))-.05)
 					# 벽 속으로는 한 칸만 적는다. 얇은 담 너머의 바닥까지 이 높이로 덮지 않게 한다.
 					var gap := absf(ahead)+beside if ahead>-.12 else 9.
-					var j := (y*PIXELS+x)*4
+					var j := (y*PIXELS*2+x)*4
 					if gap<data[j+1]:
 						data[j] = row[k+1]
 						data[j+1] = gap
 						data[j+2] = row[k+5]
 						data[j+3] = clampf(row[k+6]*1.4,0.,1.)
-	sheet = Image.create_from_data(PIXELS,PIXELS,false,Image.FORMAT_RGBAF,data.to_byte_array())
+	sheet = Image.create_from_data(PIXELS*2,PIXELS,false,Image.FORMAT_RGBAF,data.to_byte_array())
 	sheet.convert(Image.FORMAT_RGBAH)
+
+# 담의 두께 쪽으로 두 뼘 칠한다. 뒤로 기운 석축은 위로 갈수록 벽이 물러난다.
+func draw_runs(row: PackedFloat32Array,data: PackedFloat32Array) -> void:
+	for k in range(0,row.size(),6):
+		var spot := (Vector2(row[k],row[k+2])-corner)/STEP-Vector2.ONE*.5
+		var out := Vector2(row[k+3],row[k+4])
+		var side := Vector2(-out.y,out.x)
+		if spot.x<9. or spot.y<9. or spot.x>PIXELS-10. or spot.y>PIXELS-10.:
+			continue
+		for a in range(-2,6):
+			for b in range(-1,2):
+				var c := Vector2i((spot+out*a+side*b).round())
+				var j := (c.y*PIXELS*2+c.x+PIXELS)*4
+				var top := row[k+1]
+				# 낮은 단을 앞 칸에, 높은 단을 뒤 칸에 둔다. 칸 사이가 섞여도 높이가 틀어지지 않게 정도를 곱해 적는다.
+				var flow := row[k+5]
+				var low := data[j]/data[j+1] if data[j+1]>0. else top
+				if absf(low-top)<.3:
+					data[j+1] = maxf(data[j+1],flow)
+					data[j] = top*data[j+1]
+				elif top>low:
+					data[j+3] = maxf(data[j+3],flow)
+					data[j+2] = top*data[j+3]
+				else:
+					data[j+2] = data[j]
+					data[j+3] = data[j+1]
+					data[j] = top*flow
+					data[j+1] = flow
