@@ -598,8 +598,21 @@ func long_roof(u0: float,u1: float,v0: float,v1: float,eave: float,peak: float,o
 			var h := (peak-eave)/9.
 			b(u,eave+(i+.5)*h,-mid,.10,h+.01,(v1-v0)*(1.-(i+.45)/9.),board)
 
+# 물러난 집과 집 사이의 바닥. 언덕 위에서 내려다보면 땅이 빈 자리로 하늘이 비쳤다.
+func lot_floors() -> void:
+	var front := []
+	for t: float in [.2,6.,11.,15.6]:
+		front.append(Vector2(306.28,248.64)+Vector2(.943,.332)*t)
+	for x: float in [323.5,326.4,329.2,332.,335.,338.,341.,344.]:
+		front.append(beside(x,BACK+.30))
+	for i in front.size()-1:
+		prism([front[i],front[i]+Vector2(-.332,.943)*14.,front[i+1]+Vector2(-.332,.943)*14.,front[i+1]],24.0,24.66,"s#77736a")
+	prism([Vector2(305.4,238.1),Vector2(315.6,240.4),Vector2(316.4,237.1),Vector2(306.1,234.8)],21.6,22.5,"s#77736a")
+	prism([Vector2(316.5,237.),Vector2(317.5,247.),Vector2(322.,249.2),Vector2(332.4,251.6),Vector2(334.,246.),Vector2(331.,238.)],21.2,21.86,"s#77736a")
+
 # 계단 뒤 울타리 너머의 낮은 황갈색 지붕 집. 그 서쪽에는 긴 집(B2099)의 잘린 끝을 널벽으로 막는다(corner_east.py의 FELL).
 func tan_house() -> void:
+	lot_floors()
 	var along_v := Vector2(-.307,.952)
 	var end := Vector2(328.75,254.4)
 	frame(Vector3(end.x,0,-end.y),Vector3(along_v.x,0,-along_v.y))

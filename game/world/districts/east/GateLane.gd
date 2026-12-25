@@ -151,12 +151,12 @@ func balcony_bay() -> void:
 	# 솔기를 접은 붉은 함석 덧지붕. 벽에서 울타리 쪽으로 흘러내린다.
 	const FALL := .30
 	const DEEP := 2.95
-	const WIDE := 6.6
+	const WIDE := 10.4
 	var run := DEEP/cos(FALL)
 	var red := wall*Transform3D(Basis(Vector3.RIGHT,Vector3(0,sin(FALL),-cos(FALL)),Vector3(0,cos(FALL),sin(FALL))),Vector3(.12-WIDE*.5,24.96-DEEP*tan(FALL)*.5,.08+DEEP*.5))
 	piece(red.origin,Vector3(WIDE,run,.022),"m#6b3034",red.basis)
-	for i in 16:
-		piece(red*Vector3(-WIDE*.5+.02+i*(WIDE-.04)/15.,0,.018),Vector3(.018,run,.030),"m#5c282c",red.basis)
+	for i in 25:
+		piece(red*Vector3(-WIDE*.5+.02+i*(WIDE-.04)/24.,0,.018),Vector3(.018,run,.030),"m#5c282c",red.basis)
 	b(.12-WIDE*.5,24.94-DEEP*tan(FALL),.08+DEEP,WIDE,.07,.03,"m#542528")
 	b(.12-WIDE*.5,24.99,.115,WIDE,.10,.05,"m#5c282c")
 	# 벽 밑을 두른 붉은 함석띠와 모서리의 물받이 관
@@ -772,7 +772,7 @@ func green_fence() -> void:
 		for k in 5:
 			piece(face*Vector3((k+.5)*a.distance_to(c)/5.,top-.09,.012),Vector3(.014,.014,.010),"m#7d837c",face.basis)
 	var kerb := [Vector2(304.80,243.1),Vector2(304.82,241.4),Vector2(304.98,240.0),Vector2(305.14,238.75)]
-	sweep(kerb,0.,[[.20,22.75],[.19,23.10],[.17,23.13],[-.06,23.14]],cement_skin(.9),"GateFenceKerb",Color(.46,.45,.42),.008)
+	sweep(kerb,0.,[[.20,22.75],[.19,23.10],[.17,23.13],[-.06,23.14]],cement_skin(.9),"GateFenceKerb",Color(.36,.38,.40),.008)
 	lattice()
 	# 뜯긴 골판: 위가 비스듬히 꺼지고 한 장이 말려 넘어왔다.
 	var from := Vector2(305.20,238.64)
@@ -785,8 +785,8 @@ func green_fence() -> void:
 	piece(torn*Vector3(-.02,23.65,-.03),Vector3(.075,1.95,.075),TIMBER,torn.basis)
 	piece(torn*Vector3(-.13,23.25,-.01),Vector3(.20,1.05,.03),"6a5145",torn.basis)
 	# 기대 세운 잿빛 함석 한 장
-	var lean := Transform3D(turn_of(Vector2(305.10,237.70),Vector2(305.22,236.70))*Basis(Vector3.RIGHT,-.045),Vector3(304.98,22.80,-237.70))
-	ribbed(lean,PackedVector2Array([Vector2(0,0),Vector2(1.03,.02),Vector2(1.03,2.20),Vector2(.45,2.38),Vector2(0,2.46)]),[0.],film_skin("98a2aa"),flat_age(0.),"GateLeanTin",[],.034,.0045)
+	var lean := Transform3D(turn_of(Vector2(305.10,237.70),Vector2(305.12,235.75))*Basis(Vector3.RIGHT,-.045),Vector3(304.98,22.80,-237.70))
+	ribbed(lean,PackedVector2Array([Vector2(0,0),Vector2(1.72,.02),Vector2(1.72,2.16),Vector2(.98,2.32),Vector2(.98,2.38),Vector2(0,2.48)]),[0.],film_skin("a9b4bf"),flat_age(0.),"GateLeanTin",[],.034,.0045)
 	feet.append(Vector3(305.15,22.9,-237.2))
 
 # 초록 울타리 북쪽의 낡은 나무 격자 울
@@ -853,16 +853,18 @@ func lamp_and_pole() -> void:
 	piece(Vector3(308.78,23.46,-222.62),Vector3(.205,.20,.205),"s#75736b",turn)
 	piece(Vector3(308.78,23.575,-222.62),Vector3(.15,.035,.15),"s#7a7870",turn)
 	feet.append(Vector3(308.78,22.6,-222.62))
-	var pole := Transform3D(Basis(Vector3.UP,.23),Vector3(302.98,road_y(237.7),-237.7))
-	gear.put("pole",pole)
+	var pole := Transform3D(Basis(Vector3.UP,.23),Vector3(302.88,road_y(238.1),-238.1))
+	steel_pole(pole)
+	# 글 없는 밤색 동네 표지
+	piece(pole.origin+Vector3(.083,1.40,-.097),Vector3(.15,1.05,.012),"5c4136",Basis(Vector3.UP,atan2(.65,-.76)))
 	feet.append(pole.origin)
 	# 녹슨 소화전함. 앞면은 문짝과 손잡이
-	var box := Vector3(303.12,road_y(236.85),-236.85)
+	var box := Vector3(303.00,road_y(237.62),-237.62)
 	var axes := Basis(Vector3.UP,PI*.5+.23)
 	wall = Transform3D(axes,box)
-	rounded(0,.45,0,.52,.88,.28,.02,"4c241d",.85)
-	rounded(0,.915,.0,.56,.05,.34,.015,"43201a",.85)
-	b(0,.45,.145,.44,.74,.012,"54281f")
+	rounded(0,.45,0,.52,.88,.28,.02,"4e3029",.85)
+	rounded(0,.915,.0,.56,.05,.34,.015,"452a24",.85)
+	b(0,.45,.145,.44,.74,.012,"553530")
 	b(.16,.47,.158,.03,.09,.02,"3b2a26")
 	for x: float in [-.17,.17]:
 		b(x,.01,0,.08,.06,.24,"3b2a26")
