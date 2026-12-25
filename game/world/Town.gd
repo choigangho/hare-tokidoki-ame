@@ -1187,6 +1187,8 @@ func _ready() -> void:
 		occluders.build(self)
 		if "--old-look" not in OS.get_cmdline_user_args():
 			toggle_look()
+	if full:
+		HareVault.close()
 	preview = "--shot" in OS.get_cmdline_user_args()
 	reset()
 	if full and not preview and not agent_render and DisplayServer.get_name()!="headless":

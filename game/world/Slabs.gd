@@ -101,7 +101,24 @@ static func ends(x: float) -> float:
 	return smoothstep(FROM,FROM+3.,x)*(1.-smoothstep(TO-5.,TO,x))
 
 ## outline 은 게임 x, z. height 는 lift 가 든 바닥 높이, top 은 땅이 뚫고 나오지 않는 높이를 돌려준다.
-static func build(outline: PackedVector2Array,top: Callable) -> ArrayMesh:
+## ground 는 걷는 높이 그대로다. 저장해 둔 바닥을 써도 되는지는 길 둘레의 땅 높이를 12.5cm 마다 견줘 정한다.
+static func build(outline: PackedVector2Array,top: Callable,ground: Callable,code: Array) -> ArrayMesh:
+	var box := Rect2(outline[0],Vector2.ZERO)
+	for p in outline:
+		box = box.expand(p)
+	box = box.grow(2.)
+	var near: PackedVector2Array = Geometry2D.offset_polygon(outline,2.)[0]
+	var level := PackedFloat32Array()
+	for i in range(floori(box.position.x*8.),ceili(box.end.x*8.)):
+		# 이 줄에서 길 둘레에 드는 구간만 본다.
+		for run in Geometry2D.intersect_polyline_with_polygon([Vector2(i*.125,box.position.y),Vector2(i*.125,box.end.y)],near):
+			var from := minf(run[0].y,run[-1].y)
+			var to := maxf(run[0].y,run[-1].y)
+			for j in range(ceili(from*8.),floori(to*8.)+1):
+				level.append(ground.call(Vector2(i,j)*.125))
+	return HareVault.mesh([HareSlabs]+code,[outline,level],lay_out.bind(outline,top))
+
+static func lay_out(outline: PackedVector2Array,top: Callable) -> ArrayMesh:
 	var edge := PackedVector2Array()
 	var least := Vector2(INF,INF)
 	var most := -least

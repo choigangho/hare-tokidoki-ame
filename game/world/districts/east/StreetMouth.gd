@@ -115,7 +115,7 @@ func build(world: Dictionary,village: Node3D,height: Callable) -> void:
 	marks = HareMarks.new(297)
 	marks.name = "MouthMarks"
 	# 상점가 포장은 땅보다 1.4 cm 높고 돌마다 기운다. 그대로 두면 얼룩이 판석에 묻혀 잘린다.
-	marks.ground = func(flat: Vector2) -> float: return crown(flat,height,{})+.015
+	marks.ground = func(flat: Vector2) -> float: return crown(flat,height,known)+.015
 	add_child(marks)
 	for house: Dictionary in world.houses:
 		if house.id=="B2491":
