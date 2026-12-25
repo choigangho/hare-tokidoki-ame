@@ -65,6 +65,7 @@ import occluders
 import shop_steps
 import car_park
 import garage_row
+import lot_side
 import park_row
 import park_corner
 import step_corner
@@ -448,6 +449,7 @@ def carve(path, *, street=False, scatter=False):
             if not street:
                 pos,normals,uv,triangles = car_park.clear(m['name'],pos,normals,uv,triangles)
                 triangles = garage_row.clear(m['name'],pos,triangles)
+                triangles = lot_side.clear(m['name'],pos,triangles)
                 triangles = park_row.clear(m['name'],pos,triangles)
                 triangles = park_corner.clear(m['name'],pos,triangles)
                 triangles = step_corner.clear(m['name'],pos,triangles)

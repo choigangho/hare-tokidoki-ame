@@ -26,18 +26,19 @@ const GRAINS := {"plaster":["41332d","7d8794","e7e2d7","e2e2de","fafaf6","e3ded3
 	"painted":["9d9ba4","90929a","7b7f84","adb2b5","c9cccd","83888c","75797c","6f757a","55504b","626c78","3c3230","413734","463b38","c4bfb9","e1e1dc","544f48","859698","534d49","383a3b","b6babd","a7a59b","e3e0d7","494644","655344","dddeda"],
 	"old_wood":["49382f","8b5a39"],
 	"glazed":["54574c","636250","7d7967"],
-	"brick":["84352d","9f4f42","916c56"]}
+	"brick":["2f2321","5e2520","84352d","9f4f42","916c56"]}
 
 func part_material(tint: String) -> Material:
 	var grained := HarePartGrain.pick(GRAINS,tint)
 	if grained:
 		return grained
-	if tint=="net_wall" or tint=="lot":
+	if tint in ["net_wall","lot","apron"]:
 		var material := ShaderMaterial.new()
 		var shader := Shader.new()
 		shader.code = """
 shader_type spatial;
 uniform bool net;
+uniform vec3 tar = vec3(.017,.0165,.017);
 varying vec3 pos;
 void vertex(){pos = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
 float rnd(vec2 p){return fract(sin(dot(p,vec2(31.1,72.7)))*4361.7);}
@@ -49,7 +50,7 @@ void fragment(){
 	vec2 p=net?vec2(dot(pos.xz,vec2(.969,-.247)),pos.y):pos.xz;
 	float wet=grain(p*vec2(1.35,.6))*.55+grain(p*4.)*.3+grain(p*13.)*.15;
 	float grit=grain(p*185.);
-	vec3 c=net?mix(vec3(.032,.066,.052),vec3(.14,.21,.17),smoothstep(.3,.69,wet)):vec3(.049,.05,.052);
+	vec3 c=net?mix(vec3(.032,.066,.052),vec3(.085,.135,.115),smoothstep(.3,.69,wet)):tar;
 	ALBEDO=c*(.36+.63*wet+.57*grit);
 	if(net){
 		vec2 uv=p*vec2(12.,14.)+vec2(.34*sin(p.y*1.8),.78*sin(p.x*2.+wet));
@@ -61,6 +62,9 @@ void fragment(){
 """
 		material.shader = shader
 		material.set_shader_parameter("net",tint=="net_wall")
+		if tint=="apron":
+			# 덮개 앞은 큰길과 같은 밝기의 아스팔트
+			material.set_shader_parameter("tar",Vector3(.034,.034,.035))
 		return material
 	if tint=="glass_shop":
 		var pane := StandardMaterial3D.new()
@@ -369,9 +373,90 @@ static func shutter_outline() -> PackedVector2Array:
 		shape.append(Vector2(pos.x,-pos.y))
 	return shape
 
+## 주차장 오른쪽 흰 집의 옆벽. N344 의 0도와 45도, N338 의 270도 사진이 만나는 자리로 비스듬히 세운다.
+func white_flank() -> void:
+	const A := Vector2(19.4,-15.8)
+	const B := Vector2(21.17,-5.86)
+	var along := Vector3(B.x-A.x,0,B.y-A.y)
+	var long := along.length()
+	var way := along/long
+	# 벽 바깥은 주차장 쪽이다. 지붕은 뒤에서 앞으로 오르고 가운데에 옥탑이 솟는다.
+	var turn := Basis(way,Vector3.UP,way.cross(Vector3.UP))
+	if turn.z.x>0.:
+		turn = Basis(-way,Vector3.UP,(-way).cross(Vector3.UP))
+	var spot := func(s: float,y: float,out: float) -> Vector3:
+		return Vector3(A.x,y,A.y)+way*(s*long)+turn.z*out
+	const TOPS := [[0.,9.9],[.45,11.25],[.4501,13.0],[.76,13.0],[.7601,11.2],[1.,11.2]]
+	var skin := SurfaceTool.new()
+	skin.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var quad := func(a: Vector3,b: Vector3,c: Vector3,d: Vector3,normal: Vector3) -> void:
+		var order := [a,b,c,a,c,d]
+		if (b-a).cross(c-a).dot(normal)>0.:
+			order = [a,c,b,a,d,c]
+		for v: Vector3 in order:
+			skin.set_normal(normal)
+			skin.add_vertex(v)
+	for k in TOPS.size()-1:
+		var p: Array = TOPS[k]
+		var q: Array = TOPS[k+1]
+		quad.call(spot.call(p[0],-.4,0.),spot.call(q[0],-.4,0.),spot.call(q[0],q[1],0.),spot.call(p[0],p[1],0.),turn.z)
+		var up: Vector3 = Vector3.UP if q[0]-p[0]>.01 else way*(-1. if q[1]>p[1] else 1.)
+		quad.call(spot.call(p[0],p[1],0.),spot.call(q[0],q[1],0.),spot.call(q[0],q[1],-3.4),spot.call(p[0],p[1],-3.4),up)
+	for s: float in [0.,1.]:
+		var h := 9.9 if s==0. else 11.2
+		quad.call(spot.call(s,-.4,0.),spot.call(s,-.4,-3.4 if s==0. else -.25),spot.call(s,h,-3.4 if s==0. else -.25),spot.call(s,h,0.),way*(1. if s==1. else -1.))
+	var wall := MeshInstance3D.new()
+	wall.name = "WhiteFlank"
+	wall.mesh = skin.commit()
+	wall.material_override = part_material("e2e2de")
+	add_child(wall)
+	# 아래 절반은 매끈하고 위쪽만 가로 널 이음이 보인다.
+	for j in 14:
+		var y := 4.50+.50*j
+		var from := 0. if y<9.9 else (.45*(y-9.9)/1.35 if y<11.2 else .45)
+		var to := 1. if y<11.2 else .76
+		if y<12.95:
+			piece(spot.call((from+to)*.5,y,.004),Vector3((to-from)*long,.012,.010),"9d9e9c",turn)
+	for hole: Array in [[.32,7.9,.42,.98],[.70,8.12,.52,1.06]]:
+		piece(spot.call(hole[0],hole[1],.02),Vector3(hole[2]+.12,hole[3]+.12,.06),"a7a7a1",turn)
+		piece(spot.call(hole[0],hole[1],.052),Vector3(hole[2],hole[3],.02),GLASS,turn)
+	# 옥상에 남은 쇠틀
+	for k in 6:
+		span(spot.call(.76,12.85,-.4*k-.1),spot.call(1.,12.25,-.4*k-.1),.05,.07,"d6d7d4")
+	span(spot.call(1.,11.2,-.1),spot.call(1.,12.3,-.1),.06,.06,"d6d7d4")
+	span(spot.call(1.,12.25,-.05),spot.call(1.,12.25,-2.15),.06,.08,"d6d7d4")
+
+## 그물 위에 드러난 막돌 석축. 돌을 하나씩 쌓는다.
+func rough_wall() -> void:
+	var line := []
+	for k in 6:
+		var p := to_global(Vector3(20.6-2.05*k,0,-15.52+.05*sin(k*2.)))
+		line.append(Vector2(p.x,-p.z))
+	line.reverse()
+	var carved := preload("res://world/districts/east/CarvedWall.gd")
+	var face := carved.new(line,line.map(func(_p: Vector2) -> float: return 9.15),line.map(func(_p: Vector2) -> float: return 12.75),-1.,.22,3441,.30)
+	face.tones = carved.SHRINE_GRANITE
+	face.mud = Color(.40,.37,.30)
+	face.mortar = .6
+	face.snug = true
+	face.shade = Vector2(.80,1.02)
+	face.ragged = .010
+	face.chip = .018
+	face.rubble(.30,.22,[],.010,.034)
+	face.backing()
+	var stones := MeshInstance3D.new()
+	stones.name = "LotStones"
+	stones.mesh = face.mesh()
+	add_child(stones)
+	stones.global_transform = Transform3D.IDENTITY
+	# 동쪽 석축과 같은 돌결을 빌려 쓴다.
+	var mason := preload("res://world/districts/east/GateStone.gd").new()
+	stones.material_override = mason.grit_skin(.42,1.5,.12,.70)
+	mason.free()
+
 static func parking_floor(flat: Vector2) -> float:
 	var local := (flat-Vector2(ORIGIN.x,ORIGIN.z)).rotated(.25)
-	if local.x<10.36 or local.x>19.38 or local.y< -14.87 or local.y> -2.84:
+	if local.x<10.36 or local.x>(21.9 if local.y> -4.10 else 21.2) or local.y< -14.87 or local.y> -2.84:
 		return -INF
 	if local.y> -4.10:
 		return ORIGIN.y+.184-.16*(local.y+3.48)
@@ -385,29 +470,21 @@ func north_parking() -> void:
 	for k in 3:
 		plant("kaki",Vector3(11.4+k*2.6,8.67,-17.),1.42-.09*k,1.51*k)
 	piece(Vector3(10.32,4.86,-9.60),Vector3(.12,11.4,10.02),"fafaf6")
-	piece(Vector3(21.67,5.96,-11.42),Vector3(4.58,13.28,8.78),"e2e2de")
-	# N338 쪽 전면은 PaperToys에서 옆집과 같은 축으로 세운다.
-	for j in 19:
-		piece(Vector3(19.37,3.98+j*.45,-11.42),Vector3(.025,.014,8.75),"afafaa")
-	for z: float in [-9.7,-13.71]:
-		piece(Vector3(19.32,7.61,z),Vector3(.14,.9,.84),"a7a7a1")
-		piece(Vector3(19.24,7.61,z),Vector3(.03,.73,.69),GLASS)
-	for level in [7.4,10.15]:
-		setback = 2.95
-		window(22.26,level,2.7,1.66,3)
+	white_flank()
 	setback = 1.96
 	boundary(10.36,FRONT+.29-GREY_WALL,10.36,-14.87)
-	boundary(19.38,-14.87,19.38,-6.96)
-	boundary(19.38,-6.96,20.6,-6.96)
-	boundary(20.6,-6.96,20.6,-5.83)
-	boundary(20.6,-5.83,23.94,-5.83)
-	boundary(10.36,-14.87,19.38,-14.87)
+	boundary(19.52,-14.87,21.17,-5.83)
+	boundary(21.17,-5.83,23.94,-5.83)
+	boundary(10.36,-14.87,19.52,-14.87)
 	var grade := Basis(Vector3.RIGHT,.043)
 	piece(Vector3(15.48,.401,-9.54),Vector3(10.24,.24,10.91),"lot",grade)
 	for k in 3:
 		piece(Vector3(12.67+2.3*k,.602,-11.25),Vector3(.089,.012,5.46),"c1c0b6",grade)
 	for j in 8:
 		piece(Vector3(10.94+j*1.15,.76,-14.03),Vector3(.57,.134,.18),"aaa9a3",grade)
+	# 제본소 옆 모서리까지 이어진 바닥과 낮은 콘크리트 턱
+	piece(Vector3(20.86,.264,-4.98),Vector3(.56,.24,1.80),"lot",grade)
+	piece(Vector3(21.19,.20,-4.98),Vector3(.11,.42,1.80),"989692",grade)
 	var car := preload("res://world/roads/KeiVan.gd").new()
 	add_child(car)
 	car.build(Color("292b3c"))
@@ -415,9 +492,13 @@ func north_parking() -> void:
 	boundary(17.64,-10.45,19.21,-10.45)
 	boundary(17.64,-10.45,17.64,-13.92)
 	boundary(17.64,-13.92,19.21,-13.92)
-	piece(Vector3(15.48,.091,-3.48),Vector3(10.24,.186,1.29),"lot",Basis(Vector3.RIGHT,.16))
-	for j in 16:
-		piece(Vector3(10.69+.64*j,.205+.001*j,-3.55),Vector3(.626,.056,.59),"463a36" if j<4 else "84352d",Basis(Vector3.RIGHT,.16))
+	piece(Vector3(16.12,.091,-3.48),Vector3(11.54,.186,1.29),"apron",Basis(Vector3.RIGHT,.16))
+	# 제본소 앞으로 스러지는 끝
+	piece(Vector3(22.13,.005,-3.48),Vector3(.62,.18,1.29),"apron",Basis(Vector3.RIGHT,.16)*Basis(Vector3.BACK,-.30))
+	for j in 18:
+		piece(Vector3(10.69+.64*j,.205+.001*j,-3.55),Vector3(.630,.056,.59),"2f2321" if j<4 else "5e2520",Basis(Vector3.RIGHT,.16))
+		if j>5 and j%2==0:
+			piece(Vector3(10.37+.64*j,.2345+.001*j,-3.62),Vector3(.045,.004,.15),"231d1b",Basis(Vector3.RIGHT,.16))
 	piece(Vector3(15.47,2.99,-15.26),Vector3(10.3,6.18,.55),"net_wall")
 	for j in 8:
 		var x := 10.67+1.31*j
@@ -425,13 +506,11 @@ func north_parking() -> void:
 		span(Vector3(x,y,-14.93),Vector3(x+1.31,6.04+.14*sin(2.2*(j+1)),-14.93),.065,.08,"345044")
 		for k in 6:
 			plant("fern",Vector3(x+.18*sin(k*1.7),y-.21*k,-14.9),.19+.08*cos(j+k),k*1.2)
-	piece(Vector3(15.47,7.62,-16.04),Vector3(10.27,3.5,.38),"57564e")
-	for j in 11:
-		var start := 10.06+.31*sin(5.1*j)
-		for k in 18:
-			var w := .61+.1*sin(4.7*k+j)
-			piece(Vector3(start+w*.5,6.21+j*.294,-15.61+.064*sin(k*j)),Vector3(w-.007,.31,.58),["636250","7d7967","54574c"][(k+2*j)%3],Basis(Vector3.BACK,.094*sin(k+j)))
-			start += w
+	piece(Vector3(15.47,7.62,-16.24),Vector3(10.27,3.5,.38),"57564e")
+	rough_wall()
+	# 그물 앞을 타고 내려온 홈통 둘
+	for x: float in [14.72,14.92]:
+		piece(Vector3(x,3.15,-14.93),Vector3(.085,5.5,.07),"3a4a42")
 	for k in 19:
 		var x := 10.39+k*.56
 		plant("shrub",Vector3(x,8.81+.6*sin(k),-15.55),1.22+.32*sin(4.*k),k*1.5)
