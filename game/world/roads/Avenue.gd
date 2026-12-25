@@ -573,17 +573,23 @@ func florist_corner(walker: Walk) -> void:
 		span(a+Vector3.UP*h,b+Vector3.UP*h,.043,.042,"464039")
 	for i in 5:
 		tube(tubes,a.lerp(b,i*.25)+Vector3.UP*.38,.032,.84,"494438")
-	var at := a+Vector3.UP*2.69
+	var at := a+Vector3.UP*2.69+normal*.055
 	tube(tubes,a+Vector3.UP*1.37,.032,2.78,"dedacf")
-	tube(tubes,Vector3.ZERO,.343,.053,"32669b",0.,PI*.5)
-	tubes["32669b"][-1] = Transform3D(frame,at)*tubes["32669b"][-1]
-	var arrow := at+normal*.035
-	var tip := arrow-frame.x*.216+Vector3.UP*.093
-	var elbow := arrow+frame.x*.077+Vector3.UP*.093
-	span(elbow,elbow-Vector3.UP*.292,.059,.061,"f7f3df")
-	span(tip,elbow,.06,.061,"f7f3df")
-	for side: float in [-1.,1.]:
-		span(tip,tip+frame.x*.121+Vector3.UP*.119*side,.061,.06,"f7f3df")
+	for ring: Array in [[.343,.0,"e0dfd1"],[.316,.008,"32669b"]]:
+		tube(tubes,Vector3.ZERO,ring[0],.045,ring[2],0.,PI*.5)
+		tubes[ring[2]][-1] = Transform3D(frame,at+normal*float(ring[1]))*tubes[ring[2]][-1]
+	bent_arrow(frame,at+normal*.033,.316)
+	piece(at+normal*.012-Vector3.UP*.45,Vector3(.40,.145,.03),"f7f3df",frame)
+	var note := Label3D.new()
+	note.text = "二輪を除く"
+	note.font = HareFonts.of(HareFonts.GOTHIC)
+	note.font_size = 48
+	note.pixel_size = .00145
+	note.outline_size = 0
+	note.modulate = Color("2d3a5c")
+	note.visibility_range_end = 24.
+	note.transform = Transform3D(frame,at+normal*.031-Vector3.UP*.45)
+	add_child(note)
 	finish_tubes(tubes,24)
 	bicycle_lane(walker)
 	var wear := HareAvenueWear.new()
@@ -594,6 +600,30 @@ func florist_corner(walker: Walk) -> void:
 	# B2432 차양 북동쪽 끝. 샛길 입구를 막지 않는 기둥 한 곳.
 	if walker.track_garden:
 		walker.lamp_posts.append(walker.track_garden.canopy_post)
+
+## 아래에서 올라와 왼쪽으로 굽는 흰 화살표. 둥근 표지 한 장에 납작한 한 면으로 붙인다.
+func bent_arrow(frame: Basis,at: Vector3,radius: float) -> void:
+	var outline := PackedVector2Array([Vector2(-.05,-.06),Vector2(-.78,.29),Vector2(-.05,.62),Vector2(-.05,.44)])
+	for k in 9:
+		outline.append(Vector2(.17,-.10)+Vector2.from_angle(PI*.5*(1.-k/8.))*Vector2(.52,.54))
+	outline.append_array([Vector2(.69,-.62),Vector2(.40,-.62)])
+	for k in 9:
+		outline.append(Vector2(.17,-.10)+Vector2.from_angle(PI*.5*k/8.)*Vector2(.23,.25))
+	outline.append(Vector2(-.05,.15))
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_normal(frame.z)
+	var order := Geometry2D.triangulate_polygon(outline)
+	# 앞뒤 어느 쪽으로 감겨도 보이게 뒤집어 한 번 더 넣는다.
+	var back := order.duplicate()
+	back.reverse()
+	for k: int in order+back:
+		tool.add_vertex(at+frame*Vector3(outline[k].x*radius,outline[k].y*radius,0))
+	var node := MeshInstance3D.new()
+	node.mesh = tool.commit()
+	node.material_override = part_material("f7f3df")
+	node.visibility_range_end = 120.
+	add_child(node)
 
 # N305·N307. 보도 끝 반사봉과 그 뒤의 선로 철기둥은 서로 떨어져 있다.
 func cycle_posts(walker: Walk) -> void:

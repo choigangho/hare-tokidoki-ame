@@ -8,10 +8,10 @@ const BOARDS := ["79634d","725b46","876e54"]
 const SIDE := Rect2(-2.54,-1.94,1.68,4.5)
 const ENTRY := Rect2(.215,0.,1.94,2.58)
 ## B2432 외벽의 45×95 mm 타일. 햇빛에서 붉은 갈색, 발코니 안쪽은 한 단 어둡다.
-const BRICK := "76533f"
+const BRICK := "7c5b46"
 const DARK := "4a342b"
 # 옆벽도 앞면과 같은 벽돌이다. 사진마다 달라 보이는 것은 볕과 그늘이다(N312·N319).
-const RUSSET := "76533f"
+const RUSSET := "7c5b46"
 # 보도 지붕의 골함석 앞판과 밑면, 화단의 낮은 벽돌담
 const SKIN := "d9cdd1"
 const CEILING := "55473f"
@@ -177,8 +177,8 @@ func fence() -> void:
 	for i in 13:
 		var x := 2.25+1.38*i
 		var p := Vector3(x,.012+i*.008,-fence_depth(x))
-		if i==11:
-			continue # 자판기 앞 한 칸은 보도에서 열어 둔다.
+		if i in [10,11]:
+			continue # 자판기 앞 두 칸은 보도에서 열어 둔다.
 		if i==12:
 			piece(p+Vector3(0,.16,1.39),Vector3(.14,.5,2.8),EDGING)
 			break
@@ -204,7 +204,7 @@ func beds() -> void:
 		batch.append(Transform3D(Basis(Vector3.UP,i*1.7)*1.13,pos))
 	for i in 34:
 		var x := 2.87+i*.465
-		if absf(x-6.06)<.56 or x>17.35:
+		if absf(x-6.06)<.56 or x>15.9:
 			continue
 		var batch := leaves
 		var rot := Basis(Vector3.UP,i*2.39)*(1.45+.44*sin(i*1.37))
@@ -399,10 +399,20 @@ func covered_walk() -> void:
 func frontage() -> void:
 	var gear := HareStreetProps.new()
 	add_child(gear)
-	gear.put("vending",Transform3D(Basis(Vector3.UP,PI),Vector3(18.11,.11,-2.27)),"284a96")
+	gear.put("vending",Transform3D(Basis(Vector3.UP,PI),Vector3(17.42,.11,-2.27)),"17246e")
+	# 전봇대와 자판기 둘레의 바닥과 낮은 흰 난간, 파란 통(N313 H135·N314 H135)
+	piece(Vector3(17.42,.02,-1.46),Vector3(2.62,.16,2.92),STONE)
+	for rail: Array in [[17.98,18.52],[16.42,16.88]]:
+		for x: float in rail:
+			tube(pipes,Vector3(x,.62,-2.02),.019,1.06,"cfcdc4")
+		for k in 7:
+			var h := .30+.135*k
+			span(Vector3(rail[0],h,-2.02),Vector3(rail[1],h,-2.02),.016,.016,"cfcdc4")
+	tube(pipes,Vector3(16.50,.44,-1.52),.245,.68,"2f6f96")
+	tube(pipes,Vector3(16.50,.80,-1.52),.262,.05,"3a7ea6")
 	# 두 그루씩 짝지은 둥근 정원수
 	var shrubs := []
-	for x: float in [4.35,5.45,8.1,9.15,11.9,12.95,15.2,16.2]:
+	for x: float in [4.35,5.45,8.1,9.15,11.6,12.65,14.5,15.5]:
 		var s := .98+.10*sin(x*3.1)
 		shrubs.append([Vector3(x,.12,-1.25),[[.50*s,.50*s,.0,.0],[.74*s,1.62*s,.10*sin(x),.0],[.60*s,2.06*s,-.16*cos(x),.05],[.52*s,1.30*s,.30*cos(x),-.05]]])
 	var first := get_child_count()
@@ -419,7 +429,7 @@ func frontage() -> void:
 		gear.wire(pole*Vector3(.22,h,0),corner+Vector3.UP*h,.09,.021)
 	gear.finish()
 	# 녹색 세로 깃발과 잎사귀 무늬
-	var post := Vector3(17.13,.09,-2.72)
+	var post := Vector3(14.9,.09,-2.96)
 	tube(pipes,post+Vector3.UP*1.35,.021,2.7,"dbd8c9")
 	piece(post+Vector3(.28,1.69,0),Vector3(.52,1.91,.026),"528642")
 	for k in 4:
