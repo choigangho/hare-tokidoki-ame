@@ -219,7 +219,7 @@ void fragment() {
 				vec3 stone = tex/vec3(.143,.132,.122);
 				vec3 worn = vec3(.056,.057,.058)*mix(vec3(1.),vec3(dot(stone,vec3(.333)))*.7+stone*.3,1.9);
 				// 건널목 앞 큰길은 새로 깐 지 얼마 안 돼 더 짙다.
-				worn *= (.84+.30*film+.30*(mottling-.36))*mix(1.,.76,cross_road);
+				worn *= (.84+.30*film+.30*(mottling-.36))*mix(vec3(1.),vec3(.66,.72,.79),cross_road);
 				worn = mix(worn,vec3(.128,.104,.08)*(.5+grain),shoulder*.55);
 				base = mix(base,max(worn,vec3(.012)),zone);
 				lift = mix(lift,.12,zone);
