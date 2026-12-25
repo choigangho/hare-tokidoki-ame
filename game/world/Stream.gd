@@ -289,7 +289,7 @@ static func weigh(mesh: ArrayMesh) -> int:
 	return bytes
 
 ## 그리는 거리의 끝에서 얼마나 떨어져 있는지. 0보다 작으면 보일 수 있다.
-static func gap(piece: Piece,from: Vector3) -> float:
+func gap(piece: Piece,from: Vector3) -> float:
 	var least := INF
 	for spot in piece.spots:
 		least = minf(least,from.distance_to(Vector3(spot.x,spot.y,spot.z))-spot.w)
