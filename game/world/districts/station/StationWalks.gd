@@ -25,8 +25,10 @@ const BASE_FRONT := Vector2(183.795,-15.52)
 var snug := false
 
 # 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
-const GRAINS := {"painted":["25282b","4a4d4e","a8958c","3f4243","8f9392","5c4c45","a9b4bd"],
-	"plaster":["d9d5c9"],
+const GRAINS := {
+	"pane":["87939a"],
+	"painted":["63472f","b4b8b7","dfe3e2","25282b","4a4d4e","a8958c","3f4243","8f9392","5c4c45","a9b4bd"],
+	"plaster":["ccd0ce","d9d5c9"],
 	"cement":["b9b5aa","9b9a95","8b8b86"]}
 
 func part_material(tint: String) -> Material:
@@ -261,20 +263,20 @@ func white_house() -> void:
 	const R := -2.95
 	const TOP := 9.7
 	var mid := (L+R)*.5
-	piece(Vector3(mid,TOP*.5-.2,3.35),Vector3(R-L,TOP+.4,7.1),"stucco")
-	piece(Vector3(mid,TOP+.12,3.35),Vector3(R-L+.16,.2,7.26),"b9b5aa")
-	piece(Vector3(mid,5.15,-.23),Vector3(R-L+.03,.05,.07),"a5a196")
+	piece(Vector3(mid,TOP*.5-.2,3.35),Vector3(R-L,TOP+.4,7.1),"ccd0ce")
+	piece(Vector3(mid,TOP+.12,3.35),Vector3(R-L+.16,.2,7.26),"b4b8b7")
+	piece(Vector3(mid,5.15,-.23),Vector3(R-L+.03,.05,.07),"9da2a1")
 	for y: float in [5.35,7.95]:
 		for x: float in [L+1.15,R-1.15]:
 			if y<6.:
 				piece(Vector3(x,y+.17,-.235),Vector3(1.62,.82,.09),"5b5d5c")
-				piece(Vector3(x,y+.17,-.29),Vector3(1.52,.72,.03),"lace")
+				piece(Vector3(x,y+.17,-.29),Vector3(1.52,.72,.03),"87939a")
 			else:
-				piece(Vector3(x,y,-.235),Vector3(1.62,1.32,.09),"8f9392")
+				piece(Vector3(x,y,-.235),Vector3(1.66,1.36,.09),"dfe3e2")
 				for side: float in [-.39,.39]:
-					piece(Vector3(x+side,y,-.29),Vector3(.74,1.22,.03),"lace")
-				piece(Vector3(x,y,-.31),Vector3(.05,1.26,.04),"8f9392")
-				piece(Vector3(x,y-.70,-.29),Vector3(1.74,.06,.17),"b9b5aa")
+					piece(Vector3(x+side,y,-.29),Vector3(.74,1.22,.03),"87939a")
+				piece(Vector3(x,y,-.31),Vector3(.06,1.26,.04),"dfe3e2")
+				piece(Vector3(x,y-.70,-.29),Vector3(1.74,.06,.17),"b4b8b7")
 	# 옆벽 창과 물받이관, 실외기
 	for y: float in [5.4,7.9]:
 		piece(Vector3(R+.035,y,2.2),Vector3(.09,1.1,1.5),"8f9392")
@@ -294,12 +296,12 @@ func white_house() -> void:
 			var p := a.lerp(b,float(i)/n)
 			piece(p+Vector3.UP*.48,Vector3(.018,.95,.018),"7c8488")
 	# 1층. 나무판을 두른 두 짝 셔터와 가운데 좁은 문, 위에 둥근 표가 있는 닫힌 가게(N348)
-	piece(Vector3(mid,1.6,-.235),Vector3(R-L-.12,3.3,.09),"d9d5c9")
+	piece(Vector3(mid,1.6,-.235),Vector3(R-L-.12,3.3,.09),"ccd0ce")
 	var hut := mid-.18
 	piece(Vector3(hut,1.72,-.27),Vector3(3.66,3.30,.07),"door_board")
-	piece(Vector3(hut,2.98,-.32),Vector3(3.62,.66,.05),"9c5f2f")
+	piece(Vector3(hut,2.98,-.32),Vector3(3.62,.66,.05),"63472f")
 	for i in 14:
-		piece(Vector3(hut-1.75+.269*i,2.98,-.348),Vector3(.012,.66,.012),"63391c")
+		piece(Vector3(hut-1.75+.269*i,2.98,-.348),Vector3(.012,.66,.012),"3f2618")
 	for side: float in [-1.,1.]:
 		piece(Vector3(hut+side*1.02,1.32,-.32),Vector3(1.40,2.56,.04),"slat_a79a80")
 		piece(Vector3(hut+side*1.76,1.32,-.34),Vector3(.09,2.60,.09),"6a4326")
