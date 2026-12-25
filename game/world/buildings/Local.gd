@@ -23,8 +23,8 @@ const SKIN := preload("res://shaders/Carriage.gdshader")
 const GLASS := preload("res://shaders/CarriageGlass.gdshader")
 const GRIT := "res://assets/textures/gen/finish_detail.png"
 ## 재질 이름마다 겉면의 종류(Carriage.gdshader 의 kind)
-const KINDS := {"side_skin":0,"tail_wall":0,"face_skin":1,"mask":1,"skirt":1,"hood":1,"frame":1,"step":1,"band":2,"band_skin":2,"fin_pink":2,"yellow":2,
-	"rubber":3,"bellows":3,"gear":4,"gear_skin":4,"under":4,"iron":4,"oil":4,"steel":5,"chrome":5,"sash":5,"tread":5,"roof":6,"ac":7,"ac_grey":7,"holes":7,"china":7}
+const KINDS := {"side_skin":0,"tail_wall":0,"face_skin":1,"mask":1,"skirt":1,"hood":1,"frame":1,"step":1,"band":2,"band_skin":2,"fin_pink":2,"dark":2,"yellow":2,
+	"rubber":3,"cable":3,"bellows":3,"gear":4,"gear_skin":4,"grille":4,"label":7,"sign_blue":2,"tag_ps":2,"under":4,"iron":4,"oil":4,"chock":7,"socket":7,"brass":5,"steel":5,"chrome":5,"sash":5,"tread":5,"roof":6,"ac":7,"ac_grey":7,"holes":7,"china":7}
 static var coats := {}
 
 ## 색만 있던 재질을 전철 전용 겉면으로 바꾼다. 객실 안과 등, 글자판은 그대로 둔다.
@@ -49,6 +49,8 @@ static func dress(shape: Mesh) -> Mesh:
 				coat.set_shader_parameter("film",old.albedo_texture)
 			else:
 				coat.set_shader_parameter("kind",KINDS[named])
+				if KINDS[named] in [0,1,2,5]:
+					coat.set_shader_parameter("finish_relief",.08)
 				coat.set_shader_parameter("tint",old.albedo_color)
 				coat.set_shader_parameter("skinned",old.albedo_texture!=null)
 				coat.set_shader_parameter("skin",old.albedo_texture)
@@ -96,6 +98,8 @@ func build(front: bool) -> void:
 	for end: float in [-1.,1.]:
 		var bogie := part(dress(HareStreetProps.mesh("train_bogie")),self,Vector3(end*BOGIE,0,0))
 		bogies.append(bogie)
+		if end==nose:
+			part(dress(HareStreetProps.mesh("train_lead")),bogie).rotation.y = shell.rotation.y
 		for off: float in [-AXLE,AXLE]:
 			wheels.append(part(dress(HareStreetProps.mesh("train_wheels")),bogie,Vector3(off,WHEEL,0)))
 	if not front:

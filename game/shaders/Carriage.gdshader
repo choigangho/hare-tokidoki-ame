@@ -57,13 +57,15 @@ void fragment() {
 		float show = clamp(1.6-w.y/.0016,0.,1.)*near;
 		float line = mark(vec2(at.x*.10,at.y*7.3))*.6+mark(vec2(at.x*.23,at.y*17.))*.4-.5;
 		base *= 1.+line*(.10+.26*show);
-		rough = .24+.10*cloud+line*.16;
-		metal = .72;
+		rough = .19+.05*cloud+line*.10;
+		base *= .92;
+		metal = .62;
+		shine = .9;
 		mirror = .62;
 		blur = .10;
 		// 얇은 판이 살짝 우는 모양. 비친 그림자가 물결친다.
-		vec2 wave = vec2(soft(vec2(at.x*.055,at.y*.03+.3)),soft(vec2(at.x*.08+.5,at.y*.07)))-.5;
-		bend = vec3(wave.x*.022,wave.y*.040+line*.03*show,0.);
+		vec2 wave = vec2(sin(at.x*1.7+sin(at.y*1.3)*1.4),sin(at.x*.9+at.y*3.1+sin(at.x*2.3)*.8))*.5;
+		bend = vec3(wave.x*.010,wave.y*.014+line*.012*show,0.);
 		if (kind==0) {
 			// 창 사이의 짙은 판
 			float panel = 0.;
@@ -102,22 +104,30 @@ void fragment() {
 	} else if (kind==1) {
 		// 은빛 도장. 잔 금속 알이 반짝이고 겉은 매끈하다.
 		float fleck = smoothstep(.60,.85,mark(q*21.))*clamp(1.4-w.y/.0012,0.,1.)*near;
-		base *= .97+.05*cloud+.16*fleck;
-		rough = .13+.07*cloud;
+		base *= .92+.05*cloud+.14*fleck;
+		rough = .085+.04*cloud;
 		// 앞얼굴의 분홍은 금속이 아니라 칠이다.
 		float film = smoothstep(.10,.22,base.r-base.g);
-		metal = mix(.50,0.,film);
+		metal = mix(.46,.14,film);
 		mirror = mix(.72,.30,film);
+		// 앞을 보는 면은 옆면보다 은은하다. 비친 모습이 흐릿하게 번지는 만큼만 남긴다.
+		float front = smoothstep(.25,.75,n.x);
+		metal *= 1.-.55*front;
+		rough = mix(rough,.30,front);
+		mirror *= 1.-.4*front;
+		base *= 1.-.12*front;
 		blur = .045;
-		bend = vec3((mark(q*1.7)-.5)*.010,(mark(q*1.7+.4)-.5)*.010,0.);
+		shine = 1.;
+		bend = vec3(sin(q.x*2.1+q.y*1.1),sin(q.y*2.7+q.x*.7),0.)*.0025;
 		base = mix(base,base*vec3(.70,.69,.67),run*.16*smoothstep(3.6,2.2,at.y));
 	} else if (kind==2) {
-		rough = .13+.09*cloud;
+		rough = .08+.04*cloud;
+		metal = .14;
 		mirror = .34;
 		blur = .05;
-		shine = .68;
-		bend = vec3((mark(vec2(at.x*.4,at.y*.3))-.5)*.018,(mark(vec2(at.x*.21,at.y*.9))-.5)*.030,0.);
-		base *= .96+.08*cloud;
+		shine = 1.;
+		bend = vec3(sin(at.x*2.4+at.y*1.6)*.004,sin(at.y*3.3+at.x*1.2)*.006,0.);
+		base *= .84+.08*cloud;
 		base = mix(base,base*vec3(.80,.74,.69),run*.22);
 	} else if (kind==3) {
 		// 볕에 바랜 고무. 윗면과 모서리에 먼지가 앉는다.
@@ -136,7 +146,7 @@ void fragment() {
 		float cake = clamp(.10+.44*cloud+.34*smoothstep(.2,.9,n.y),0.,.86);
 		base = mix(base,dust*(.95+.6*fine),cake*.55);
 		float oil = smoothstep(.72,.92,soft(q*.43+.83));
-		base = mix(base,vec3(.022,.020,.018),oil*.62);
+		base = mix(base,vec3(.022,.020,.018),oil*.34);
 		rough = mix(rough,.34,oil*.7);
 		bend = vec3((fine-.5)*.16*near,(mark(q*2.3+.5)-.5)*.16*near,0.);
 	} else if (kind==5) {
@@ -150,7 +160,7 @@ void fragment() {
 		base = mix(base,vec3(.26,.245,.22),clamp(cloud*.28+run*.16,0.,.5));
 	}
 	if (kind!=4 && kind!=7) {
-		float haze = low*(kind==1 || kind==5 ? .55 : 1.)*(.02+.15*cloud+.08*run)*(.55+.65*wheel);
+		float haze = low*(kind==1 || kind==2 || kind==5 ? .35 : .7)*(.02+.15*cloud+.08*run)*(.55+.65*wheel);
 		haze = clamp(haze*(kind==3 ? .8 : 1.)+(kind==5 ? .08 : 0.),0.,.62);
 		base = mix(base,vec3(.21,.185,.155),haze);
 		rough = mix(rough,.80,haze);
@@ -167,7 +177,9 @@ void fragment() {
 		float sky = smoothstep(roofs-blur,roofs+blur,seen.y);
 		float ground = smoothstep(-.02-blur,-.10-blur*2.,seen.y);
 		vec3 town = mix(vec3(.42,.43,.445),vec3(.74,.74,.735),ground);
-		base *= mix(vec3(1.10),town,(1.-sky)*mirror);
+		// 걷는 사람 둘레에서는 반사 상자(world/Look.gd)가 진짜 풍경을 비추니 어림한 비침은 물러난다.
+		float guess = smoothstep(8.,15.,dist);
+		base *= mix(vec3(1.),mix(vec3(1.10),town,(1.-sky)*mirror),guess);
 	}
 	ALBEDO = base;
 	ROUGHNESS = clamp(rough,.08,1.);
