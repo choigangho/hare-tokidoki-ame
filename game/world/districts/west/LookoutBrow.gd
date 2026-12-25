@@ -507,6 +507,12 @@ func brow_wood() -> void:
 
 # --- 흰 골함석 집 ---------------------------------------------------------------
 
+## 지붕마루의 자리(앞면 왼쪽 끝에서)와 높이. 벽 머리는 tools/world/lookout_fork.py 가 여기에 맞춰 낮춘다.
+const ROOF_MID := 2.45
+const ROOF_PEAK := 56.75
+const LANE_FALL := .355
+const SEA_FALL := .255
+
 # 비탈 아래 집의 두 면을 흰 세로 골함석으로 두르고, 앞면 창 아래에 주황 기와 눈썹지붕을 단다.
 func tin_house() -> void:
 	const TIN := "ccd3da"
@@ -525,8 +531,8 @@ func tin_house() -> void:
 	if face.basis.determinant()<0.:
 		u = -u
 		face = Transform3D(Basis(u,Vector3.UP,out),corner+out*.17)
-	var hole := Rect2(wide*.5-.95,53.72,1.9,1.18)
-	ribbed(face,PackedVector2Array([Vector2(-.06,50.75),Vector2(wide+.06,50.75),Vector2(wide+.06,56.12),Vector2(wide*.5,56.80),Vector2(-.06,56.12)]),[50.75,53.4],skin,age,"BrowTinGable",[hole],.105,.011)
+	var hole := Rect2(1.18,53.90,1.34,.90)
+	ribbed(face,PackedVector2Array([Vector2(-.06,50.75),Vector2(wide+.06,50.75),Vector2(wide+.06,55.80),Vector2(ROOF_MID,56.67),Vector2(-.06,55.78)]),[50.75,53.4],skin,age,"BrowTinGable",[hole],.105,.011)
 	# 옆면
 	var u2 := back_end.direction_to(corner)
 	var out2 := u2.cross(Vector3.UP).normalized()
@@ -542,8 +548,8 @@ func tin_house() -> void:
 	for q: Array in [[7.20,54.46,1.73,1.18],[10.87,54.86,.83,.68]]:
 		var x: float = q[0] if from==corner else long-float(q[0])-float(q[2])
 		holes.append(Rect2(x,q[1],q[2],q[3]))
-	ribbed(Transform3D(Basis(u2,Vector3.UP,out2),from+out2*.05),box_poly(-.05,50.75,long+.05,56.14),[50.75,53.4],skin,age,"BrowTinSide",holes,.105,.011)
-	piece(corner+out*.13+out2*.04+Vector3.UP*53.45,Vector3(.10,5.35,.10),"m#c4c6c3",face.basis)
+	ribbed(Transform3D(Basis(u2,Vector3.UP,out2),from+out2*.05),box_poly(-.05,50.75,long+.05,55.80),[50.75,53.4],skin,age,"BrowTinSide",holes,.105,.011)
+	piece(corner+out*.13+out2*.04+Vector3.UP*53.28,Vector3(.10,5.06,.10),"m#c4c6c3",face.basis)
 	# 창과 검은 난간
 	var spot := func(x: float,y: float,z: float) -> Vector3: return face*Vector3(x,y,z)
 	var axes := face.basis
@@ -553,26 +559,55 @@ func tin_house() -> void:
 		piece(spot.call(x,mid.y,.012),Vector3(.045,hole.size.y+.05,.05),"m#4a4c4c",axes)
 	for y: float in [hole.position.y,hole.end.y]:
 		piece(spot.call(mid.x,y,.012),Vector3(hole.size.x+.05,.045,.06),"m#4a4c4c",axes)
-	piece(spot.call(mid.x,hole.end.y+.16,.20),Vector3(hole.size.x+.36,.035,.46),"5c4b40",axes*Basis(Vector3.RIGHT,.22))
+	piece(spot.call(2.05,hole.end.y+.14,.20),Vector3(2.3,.035,.46),"5c4b40",axes*Basis(Vector3.RIGHT,.22))
 	for y: float in [.06,.34]:
 		piece(spot.call(mid.x,hole.position.y+y,.22),Vector3(hole.size.x+.14,.026,.026),"m#2f2c2b",axes)
-	for k in 9:
-		piece(spot.call(hole.position.x-.05+(hole.size.x+.1)*k/8.,hole.position.y+.19,.22),Vector3(.016,.30,.016),"m#2f2c2b",axes)
+	for k in 3:
+		piece(spot.call(hole.position.x-.05+(hole.size.x+.1)*k/2.,hole.position.y+.19,.22),Vector3(.016,.30,.016),"m#2f2c2b",axes)
 	for x: float in [hole.position.x-.05,hole.end.x+.05]:
 		piece(spot.call(x,hole.position.y+.20,.11),Vector3(.026,.026,.24),"m#2f2c2b",axes)
 	# 주황 기와 눈썹지붕
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var down := (out*.90-Vector3.UP*.44).normalized()
-	pantiles(tool,spot.call(-.30,53.38,.0),u,down,wide+.6,1.45,4,PackedVector2Array(),Color(.84,.44,.22),.6)
-	tiled(tool,"BrowOrangeTiles",.62)
-	span(spot.call(-.30,53.42,.04),spot.call(wide+.30,53.42,.04),.16,.12,"b8562c")
-	span(spot.call(-.28,52.70,1.27),spot.call(wide+.28,52.70,1.27),.05,.10,"5a3d30")
-	for i in 10:
-		var x := -.24+(wide+.48)*i/9.
-		span(spot.call(x,53.27,.02),spot.call(x,52.69,1.24),.045,.06,"4a3a30")
-	# 앞면 처마 널
-	for side: Array in [[-.12,wide*.5],[wide*.5,wide+.12]]:
-		var a: Vector3 = spot.call(side[0],56.16 if side[0]<0. else 56.86,.12)
-		var c: Vector3 = spot.call(side[1],56.86 if side[0]<0. else 56.16,.12)
-		span(a,c,.05,.17,"54443a")
+	# 오른쪽 모서리까지 가지 않고 한 걸음 못 미쳐 끝난다.
+	var down := (out*.945-Vector3.UP*.33).normalized()
+	var edge := func(z: float) -> float: return 53.46-z*.33/.945
+	pantiles(tool,spot.call(.25,53.46,.0),u,down,3.83,1.30,4,PackedVector2Array(),Color(.80,.37,.135),.6)
+	tiled(tool,"BrowOrangeTiles",.8)
+	span(spot.call(.25,53.50,.04),spot.call(4.08,53.50,.04),.16,.12,"a9502b")
+	span(spot.call(.27,edge.call(1.2)-.07,1.2),spot.call(4.06,edge.call(1.2)-.07,1.2),.05,.10,"d2cfc6")
+	for n in 8:
+		var x := .29+3.75*n/7.
+		span(spot.call(x,edge.call(.02)-.07,.02),spot.call(x,edge.call(1.18)-.07,1.18),.045,.06,"4a3a30")
+	# 그 옆 모서리에 덧댄 낮은 함석
+	piece(spot.call(4.52,53.06,.27),Vector3(.90,.03,.56),"6d4032",axes*Basis(Vector3.RIGHT,.30))
+	span(spot.call(4.08,52.96,.54),spot.call(4.97,52.96,.54),.04,.07,"54443a")
+	tin_roof(gable_end,-u2 if from==back_end else u2,out2,long)
+
+# 주황 기와 맞배지붕. 앞면 박공은 두 쪽이 같고, 뒤로 넓어지는 바다 쪽은 조금 더 눕는다.
+func tin_roof(from: Vector3,back: Vector3,lane: Vector3,long: float) -> void:
+	var at := func(s: float,l: float,y: float) -> Vector3: return from+lane*s+back*l+Vector3.UP*y
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# [방향, 기울기, 벽에서 내민 끝, 앞, 뒤]
+	for q: Array in [[1.,LANE_FALL,5.32,-.38,long+.35],[-1.,LANE_FALL,-.42,-.38,.62],[-1.,SEA_FALL,-1.50,.62,long+.35]]:
+		var run := absf(float(q[2])-ROOF_MID)
+		var fall: float = q[1]
+		var down := (lane*float(q[0])-Vector3.UP*fall).normalized()
+		var deep := run*sqrt(1.+fall*fall)
+		var far: float = q[4]-q[3]
+		pantiles(tool,at.call(ROOF_MID,q[3],ROOF_PEAK),back,down,far,deep,4,PackedVector2Array(),Color(.80,.37,.135),.6)
+		var up := down.cross(back).normalized()
+		if up.y<0.:
+			up = -up
+		var middle: Vector3 = at.call((ROOF_MID+float(q[2]))*.5,(q[3]+q[4])*.5,ROOF_PEAK-run*fall*.5)
+		piece(middle-up*.045,Vector3(far,.05,deep),"5b4a3e",Basis(back,up,back.cross(up)))
+		var low := ROOF_PEAK-run*fall
+		span(at.call(q[2],q[3],low-.07),at.call(q[2],q[4],low-.07),.05,.11,"54443a")
+		for l: float in ([q[3],q[4]] if far>2. else [q[3]]):
+			span(at.call(ROOF_MID,l,ROOF_PEAK-.07),at.call(q[2],l,low-.07),.05,.17,"54443a")
+	tiled(tool,"BrowTinRoof",.8)
+	# 지붕마루와 앞뒤 끝의 막음 기와
+	span(at.call(ROOF_MID,-.40,ROOF_PEAK+.06),at.call(ROOF_MID,long+.37,ROOF_PEAK+.06),.20,.13,"a04a28")
+	for l: float in [-.40,long+.37]:
+		piece(at.call(ROOF_MID,l,ROOF_PEAK+.12),Vector3(.10,.20,.24),"94442a",Basis(back,Vector3.UP,back.cross(Vector3.UP)))
