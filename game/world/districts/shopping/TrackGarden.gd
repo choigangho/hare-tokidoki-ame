@@ -8,8 +8,15 @@ const BOARDS := ["79634d","725b46","876e54"]
 const SIDE := Rect2(-2.54,-1.94,1.68,4.5)
 const ENTRY := Rect2(.215,0.,1.94,2.58)
 ## B2432 외벽의 45×95 mm 타일. 햇빛에서 붉은 갈색, 발코니 안쪽은 한 단 어둡다.
-const BRICK := "7f6053"
-const DARK := "6b5047"
+const BRICK := "8a6d63"
+const DARK := "5d4a43"
+# 보도 지붕의 골함석 앞판과 밑면, 화단의 낮은 벽돌담
+const SKIN := "d9cdd1"
+const CEILING := "55473f"
+# 발코니 천장. 아래에서 올려다보는 면이라 바닥에서 튄 빛을 받아도 그늘로 남게 짙게 둔다.
+const SOFFIT := "4b4039"
+const EDGING := "8a7a6c"
+const ASHLAR := "85868a"
 var cement: Texture2D
 var timber: Texture2D
 var pipes := {}
@@ -22,12 +29,19 @@ func part_material(tint: String) -> Material:
 		mat.set_shader_parameter("paint",Color(tint))
 		mat.set_shader_parameter("timber",timber)
 		return mat
-	if tint in [BRICK,DARK]:
+	if tint in [BRICK,DARK,EDGING]:
 		var tile := ShaderMaterial.new()
 		tile.shader = preload("res://shaders/WallTile.gdshader")
 		tile.set_shader_parameter("paint",Color(tint))
 		tile.set_shader_parameter("grime",cement)
 		return tile
+	if tint in [SKIN,CEILING]:
+		var tin := ShaderMaterial.new()
+		tin.shader = preload("res://shaders/RibFascia.gdshader")
+		tin.set_shader_parameter("tint",Color(tint))
+		tin.set_shader_parameter("pitch",.17 if tint==SKIN else .11)
+		tin.set_shader_parameter("under",tint==CEILING)
+		return tin
 	var material := super.part_material(tint) as StandardMaterial3D
 	if tint in [STONE,"896151","684a40"]:
 		material.albedo_texture = cement
@@ -105,16 +119,41 @@ func entrance() -> void:
 		for j in 6:
 			var at := Vector3(ENTRY.position.x+(i+.5)*ENTRY.size.x/3.,-.104 if j<4 else -.121,-(j+.5)*.43)
 			piece(at,Vector3(ENTRY.size.x/3.-.007,.236,.424),STONE)
-	# 차양의 양 끝은 우편함과 계량기 사이에서 받친다.
-	var slope := Basis(Vector3.RIGHT,-.156)
-	var roof := Vector3(1.13,2.29,-.478)
-	piece(roof,Vector3(2.124,.061,1.05),RAIL,slope)
-	for i in 9:
-		piece(roof+slope*Vector3((i-4)*.254,.039,0),Vector3(.018,.033,1.06),POST,slope)
-	for x: float in [.236,2.12]:
-		span(Vector3(x,2.318,0),Vector3(x,2.153,-.955),.061,.07,POST)
-		span(Vector3(x,1.935,0),Vector3(x,2.205,-.62),.052,.057,POST)
-	piece(Vector3(1.13,2.19,-.994),Vector3(2.17,.092,.064),POST)
+	# 잿빛 돌벽돌 현관. 가는 창 셋과 두 짝 유리문, 문 양쪽의 벽등.
+	for row in 8:
+		var y := .2+.395*row
+		for col in 6:
+			var from := .10+.62*col-(.31 if row%2 else 0.)
+			var to := minf(from+.612,3.62)
+			from = maxf(from,-.12)
+			if to-from<.05:
+				continue
+			# 문과 창 자리는 비운다.
+			var cut := to
+			if y<2.45 and to>.42 and from<1.92:
+				if from<.42:
+					cut = .42
+				elif to>1.92:
+					from = 1.92
+				else:
+					continue
+			piece(Vector3((from+cut)*.5,y,-.20),Vector3(cut-from-.012,.383,.34+.006*sin(row*3.+col*5.)),ASHLAR)
+	piece(Vector3(1.75,1.7,-.12),Vector3(3.72,3.4,.24),"55565a")
+	for x: float in [2.25,2.72,3.19]:
+		piece(Vector3(x,1.55,-.385),Vector3(.17,1.45,.03),"222a2e")
+		piece(Vector3(x,.80,-.39),Vector3(.22,.05,.06),RAIL)
+	piece(Vector3(1.17,1.25,-.27),Vector3(1.5,2.5,.05),"232c31")
+	piece(Vector3(1.17,2.42,-.33),Vector3(1.54,.11,.12),"b9bcbb")
+	for x: float in [.44,1.17,1.90]:
+		piece(Vector3(x,1.22,-.33),Vector3(.055,2.4,.1),"b9bcbb")
+	for x: float in [1.05,1.29]:
+		piece(Vector3(x,1.2,-.39),Vector3(.025,.95,.03),"d0d2d0")
+	for h: float in [.85,1.02,1.62]:
+		piece(Vector3(1.17,h,-.30),Vector3(1.42,.035,.012),"6f7a7c")
+	for x: float in [.24,2.07]:
+		piece(Vector3(x,2.17,-.44),Vector3(.13,.27,.13),"efe0b8")
+		piece(Vector3(x,2.34,-.44),Vector3(.19,.05,.19),POST)
+		piece(Vector3(x,2.01,-.44),Vector3(.10,.05,.10),POST)
 	var pot := MeshInstance3D.new()
 	pot.mesh = HareBorder.new().build(true)
 	pot.position = Vector3(2.262,.378,-.56)
@@ -126,20 +165,14 @@ func fence() -> void:
 	for i in 13:
 		var x := 2.25+1.38*i
 		var p := Vector3(x,.012+i*.008,-fence_depth(x))
-		piece(p+Vector3.UP*.376,Vector3(.079,.904,.079),POST)
-		piece(p+Vector3.UP*.834,Vector3(.091,.026,.091),RAIL)
 		if i==11:
 			continue # 자판기 앞 한 칸은 보도에서 열어 둔다.
 		if i==12:
-			for j in 3:
-				piece(p+Vector3(0,.19+j*.23,1.39),Vector3(.046,.113,2.8),BOARDS[j])
-			piece(p+Vector3(0,.36,2.62),Vector3(.084,.92,.084),POST)
+			piece(p+Vector3(0,.16,1.39),Vector3(.14,.5,2.8),EDGING)
 			break
 		var q := Vector3(x+1.38,p.y,-fence_depth(x+1.38))
-		span(p-Vector3.UP*.108,q-Vector3.UP*.108,.144,.336,STONE)
-		for j in 3:
-			var shift := Vector3(0,.19+j*.23,-.049)
-			span(p+shift,q+shift,.037,.112,BOARDS[(i+j)%3])
+		span(p+Vector3.UP*.11,q+Vector3.UP*.11,.17,.50,EDGING)
+		span(p+Vector3.UP*.375,q+Vector3.UP*.375,.20,.05,"9b8b7c")
 	# 입구 옆은 창을 가리지 않는 낮은 돌기둥과 작은 돌담.
 	piece(Vector3(2.262,.152,-1.12),Vector3(.199,.451,2.22),STONE)
 	piece(Vector3(2.262,.354,-2.17),Vector3(.236,.89,.23),STONE)
@@ -152,21 +185,19 @@ func beds() -> void:
 		piece(Vector3(x,.021,-1.07),Vector3(.096,.33,1.983),STONE)
 	for z: float in [-.131,-2.008]:
 		piece(Vector3(-.33,.021,z),Vector3(.833,.33,.096),STONE)
-	var blooms: Array[Transform3D] = []
 	var leaves: Array[Transform3D] = []
 	for i in 5:
 		var pos := Vector3(-.33+.113*sin(i*4.),.111,-.42-.32*i)
-		var batch := blooms if i in [0,1,4] else leaves
+		var batch := leaves
 		batch.append(Transform3D(Basis(Vector3.UP,i*1.7)*1.13,pos))
 	for i in 34:
 		var x := 2.87+i*.465
 		if absf(x-6.06)<.56 or x>17.35:
 			continue
-		var batch := blooms if i%11 in [0,1,2,6,7] else leaves
+		var batch := leaves
 		var rot := Basis(Vector3.UP,i*2.39)*(1.45+.44*sin(i*1.37))
 		var pos := Vector3(x,-.117+.054*sin((x-5.)*.37),-fence_depth(x)+.656+.098*sin(i*1.61))
 		batch.append(Transform3D(rot,pos))
-	plant_group(HareBorder.new().build(true,false),blooms)
 	plant_group(HareBorder.new().build(false,false),leaves)
 	for x: float in [5.698,17.243]:
 		tube(pipes,Vector3(x,2.956,-.096),.051,6.07,RAIL)
@@ -201,6 +232,7 @@ func balcony() -> void:
 	for floor_id in 6:
 		var y := 4.06+floor_id*STEP
 		piece(Vector3(8.59,y,-1.02),Vector3(17.46,.23,2.18),BRICK)
+		piece(Vector3(8.59,y-.124,-1.0),Vector3(17.40,.02,2.08),SOFFIT)
 		piece(Vector3(8.59,y+1.15,-2.045),Vector3(17.46,.07,.17),"c3b0a0")
 		piece(Vector3(.018,y+STEP*.5,-.94),Vector3(.21,STEP,1.95),DARK)
 		for bay in 4:
@@ -230,7 +262,6 @@ func covered_walk() -> void:
 	# 서쪽 ShoreRow 차양과 끝만 겹치고 꽃집 앞은 기존 벽 기울기를 따른다.
 	const LENGTH := 53.2
 	const MID := 14.86
-	const SKIN := "dacbc5"
 	# 전봇대 뒤 이음에서 식당 쪽 앞판과 밑면이 한 단 낮아진다.
 	const DROP := .76
 	const JOINT := 30.06
@@ -240,7 +271,7 @@ func covered_walk() -> void:
 		var end := MID+LENGTH*.5 if east else JOINT
 		var x := (start+end)*.5
 		var drop := DROP if east else 0.
-		piece(Vector3(x,3.78-drop,-2.48),Vector3(end-start,.177,4.51),"887971")
+		piece(Vector3(x,3.78-drop,-2.48),Vector3(end-start,.10,4.51),CEILING)
 		var cut := TRIM if east else 0.
 		piece(Vector3(x,4.09-drop-cut*.5,-4.73),Vector3(end-start,1.02-cut,.146),SKIN)
 		for h: float in [3.58,4.6-cut]:
@@ -254,10 +285,6 @@ func covered_walk() -> void:
 	piece(cap+Vector3(-.158,1.73,-.024),Vector3(.072,3.48,.079),"944232")
 	for y: float in [.36,2.52,3.27]:
 		piece(cap+Vector3(-.073,y,-.024),Vector3(.257,.036,.111),"827870")
-	for j in 266:
-		var x := -11.63+j*.2
-		var cut := TRIM if x>=JOINT else 0.
-		piece(Vector3(x,4.09-(DROP if x>=JOINT else 0.)-cut*.5,-4.814),Vector3(.023,.98-cut,.027),"bdada9")
 	for j in 14:
 		var x := -10.95+j*3.8
 		var dy := DROP if x>=JOINT else 0.
@@ -266,30 +293,32 @@ func covered_walk() -> void:
 		if j>=10:
 			span(Vector3(x,3.62-dy,-4.61),Vector3(x,4.92-dy,-.36),.053,.054,"625a53")
 			piece(Vector3(x,4.37-dy,-.36),Vector3(.135,1.36,.118),"625a53")
-	for j in range(0,13,3):
-		var x := 2.25+1.38*j
-		var z := -fence_depth(x)
-		if j!=12:
-			piece(Vector3(x,1.87,z),Vector3(.121,3.72,.121),"81766d")
-		span(Vector3(x,2.78,z),Vector3(x,3.62,-4.58),.098,.1,"81766d")
-	# 깊은 창틀과 유리문은 기존 화단 뒤 벽 쪽에만 둔다.
-	for j in 5:
-		var x := 4.12+j*3.25
-		piece(Vector3(x,1.81,-.24),Vector3(3.25,3.54,.20),"54453e")
-		piece(Vector3(x,1.64,-.366),Vector3(3.08,2.31,.064),"293537")
-		piece(Vector3(x,2.98,-.39),Vector3(3.15,.24,.12),"907968")
-		for k in 4:
-			piece(Vector3(x+(k-1.5)*.998,1.62,-.423),Vector3(.049,2.37,.055),"ae9c85")
-		piece(Vector3(x,1.02,-.412),Vector3(3.11,.052,.062),"79675a")
+	# 화단 뒤는 그늘진 벽돌벽이다. 정원수 사이에 구멍 뚫린 누런 블록을 낮게 쌓은 통풍창이 있다.
+	piece(Vector3(10.62,1.81,-.24),Vector3(16.25,3.54,.20),DARK)
+	piece(Vector3(10.62,3.05,-.36),Vector3(16.2,.10,.10),"453a35")
+	for x: float in [6.75,10.5,14.1]:
+		piece(Vector3(x,1.02,-.345),Vector3(1.30,.62,.02),"241d19")
+		for row in 4:
+			for col in 9:
+				var at := x-.62+.15*col+(.075 if row%2 else 0.)
+				if at<x+.62:
+					piece(Vector3(at,.785+.155*row,-.385),Vector3(.095,.085,.09),"a98d5e")
+		for row in 5:
+			piece(Vector3(x,.71+.155*row,-.385),Vector3(1.30,.03,.09),"9b8157")
+		for side: float in [-.66,.66]:
+			piece(Vector3(x+side,1.02,-.385),Vector3(.04,.66,.10),"8d7650")
 
 # 차양 아래 마지막 칸은 자판기 전면까지 기존 화단 경계 안에 둔다.
 func frontage() -> void:
 	var gear := HareStreetProps.new()
 	add_child(gear)
 	gear.put("vending",Transform3D(Basis(Vector3.UP,PI),Vector3(18.11,.11,-2.27)),"284a96")
-	for x: float in [4.1,7.65,8.87,11.96,14.01,15.21]:
-		var crown := Basis(Vector3.UP,x).scaled(Vector3(1.56,2.7+.44*sin(x),1.56))
-		gear.put("pot_shrub",Transform3D(crown,Vector3(x,.04,-1.32)))
+	# 두 그루씩 짝지은 둥근 정원수
+	var shrubs := []
+	for x: float in [4.35,5.45,8.1,9.15,11.9,12.95,15.2,16.2]:
+		var s := .93+.10*sin(x*3.1)
+		shrubs.append([Vector3(x,.12,-1.25),[[.50*s,.55*s,0.,0.],[.54*s,1.12*s,.05*sin(x),0.],[.42*s,1.68*s,.04*cos(x),0.]]])
+	HareRoundShrub.build(self,shrubs,339)
 	# N314. 골목 입구는 비워 두고 마지막 기둥을 변압기 지지대로 쓴다.
 	var pole := Transform3D(Basis(Vector3.UP,PI*.5)*1.07,Vector3(18.81,.11,-fence_depth(18.81)))
 	gear.put("pole",pole)

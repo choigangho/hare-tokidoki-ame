@@ -12,6 +12,9 @@ uniform sampler2D finish_cover : filter_nearest, repeat_disable, hint_default_bl
 uniform vec4 finish_area = vec4(0.);
 // 빛을 셈할 때 쓰는 비침의 세기. fragment 끝에서 넘겨준다.
 varying float finish_shine;
+// 튕긴 빛. 빛 계산에서 땅에서 되비친 빛 차례에 더한다.
+varying vec4 finish_gi;
+#define BOUNCED
 #include "res://shaders/Daylight.gdshaderinc"
 
 vec2 finish_plane(vec3 p,vec3 n) {

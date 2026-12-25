@@ -132,7 +132,8 @@ void fragment() {
 	return mat
 
 # 갈림 바닥과 비탈의 네모 타일(N102 h045). 한 변이 20 cm이고 줄눈이 어둡다.
-static func floor_skin(grain: Texture2D) -> ShaderMaterial:
+# worn는 비를 맞아 회색으로 때가 탄 작은 정사각 타일(N099·N082)
+static func floor_skin(grain: Texture2D,worn := false) -> ShaderMaterial:
 	var shader := Shader.new()
 	shader.code = """shader_type spatial;
 render_mode cull_disabled;
@@ -157,6 +158,10 @@ void fragment() {
 	SPECULAR = .25;
 	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
 }"""
+	if worn:
+		shader.code = shader.code.replace("SIZE = .20","SIZE = .125").replace("smoothstep(.004,.007+px","smoothstep(.0025,.0055+px")
+		shader.code = shader.code.replace("smoothstep(.022,.0,min(e.x,e.y))*.35","smoothstep(.012,.0,min(e.x,e.y))*.18")
+		shader.code = shader.code.replace("col *= mix(1.,.40,seam);","col *= mix(vec3(.60,.62,.62),vec3(.36,.355,.325),smoothstep(.25,.8,cloud(UV*vec2(.55,1.9)+3.)))*mix(1.,.62,seam);")
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
 	mat.set_shader_parameter("grain",grain)

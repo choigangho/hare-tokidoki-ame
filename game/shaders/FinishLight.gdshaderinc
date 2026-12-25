@@ -9,7 +9,14 @@ void light() {
 	float fl_lh = clamp(dot(LIGHT,fl_h),0.,1.);
 	vec3 fl_power = LIGHT_COLOR*ATTENUATION*fl_nl;
 	// 그림자도 반짝임도 없는 큰 빛은 땅에서 되비친 빛이다. 하늘빛처럼 지붕 밑까지 들지 않는다.
-	if (LIGHT_IS_DIRECTIONAL && SPECULAR_AMOUNT<=0.) fl_power *= finish_day;
+	if (LIGHT_IS_DIRECTIONAL && SPECULAR_AMOUNT<=0.) {
+#ifdef BOUNCED
+		fl_power *= finish_day*(1.-finish_gi.a);
+		DIFFUSE_LIGHT += finish_gi.rgb*finish_gi.a;
+#else
+		fl_power *= finish_day;
+#endif
+	}
 	float fl_edge = 2.*fl_lh*fl_lh*ROUGHNESS-.5;
 	float fl_grown = (1.+fl_edge*pow(1.-fl_nv,5.))*(1.+fl_edge*pow(1.-fl_nl,5.));
 	vec3 fl_lit = DIFFUSE_LIGHT+fl_power*fl_grown/PI;
