@@ -15,11 +15,11 @@
 2. **찍기(촬영 컴퓨터)**: main에 합쳐진 주문만 읽는다. 사흘 안의 주문에서 이미 찍은 것을 빼고, 마을을 최신 main으로 맞춘 뒤 `orders.txt`에 줄을 더한다. 한 번에 24장까지다.
 
    ```sh
-   python export\bench\line\tools\photo\order.py line --bench export\bench --godot 고도실행파일
+   python export\bench\line\tools\photo\order.py line --bench export\bench
    python export\bench\line\tools\photo\order.py pack --bench export\bench
    ```
 
-   처음 한 번은 `git worktree add --detach export/bench/line origin/main`으로 폴더를 만든다. `--dry`를 붙이면 무엇을 찍을지만 보여 준다. 굽지는 않으며, 구운 묶음이 없으면 받을 이름을 알려 주고 멈춘다. 줄을 도는 일과 남은 램을 지키는 일은 그 컴퓨터의 스크립트가 맡는다. `pack`은 새로 찍은 그림만 20MB 아래로 묶는다.
+   처음에는 `git show origin/main:tools/photo/order.py`로 꺼낸 파일을 쓰고, `--from`에 지금 쓰는 마을 폴더를 적어 재질과 구운 자료를 가져온다. 그 뒤로는 `line` 폴더를 새 판으로 덮어 쓴다. 가져오기(`--import`)는 `quiet2.ps1`로 켜서 램과 디스크 선을 지킨다. `--dry`를 붙이면 무엇을 찍을지만 보여 준다. 굽지는 않으며, 구운 묶음이 없으면 받을 이름을 알려 주고 멈춘다. 줄을 도는 일과 남은 램을 지키는 일은 그 컴퓨터의 스크립트가 맡는다. `pack`은 새로 찍은 그림만 20MB 아래로 묶는다.
 
 3. **견주기(클라우드)**: 공유 폴더 맨 위에 올라온 묶음을 원본, 전, 후로 붙이고 원본과 밝기나 색이 다른 곳을 상자와 숫자로 짚는다.
 

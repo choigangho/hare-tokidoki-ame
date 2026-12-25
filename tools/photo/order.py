@@ -17,6 +17,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tarfile
 from tempfile import TemporaryDirectory
 import time
 import zipfile
@@ -100,11 +101,16 @@ def add(options):
 
 # ── 촬영 PC ──
 
-def git(*args, cwd=ROOT):
-    return subprocess.run(["git", "-c", "core.quotepath=off", *args], cwd=cwd, check=True, capture_output=True, encoding="utf-8").stdout
+def store(bench):
+    """git 은 저장소 맨 위에서 부른다. 안쪽 폴더에서 부르면 경로가 어긋나 주문을 못 찾는다."""
+    top = Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=bench, check=True, capture_output=True, encoding="utf-8").stdout.strip())
+
+    def git(*args):
+        return subprocess.run(["git", "-c", "core.quotepath=off", *args], cwd=top, check=True, capture_output=True, encoding="utf-8").stdout
+    return git
 
 
-def asked(main, days):
+def asked(git, main, days):
     """main 에 있는 주문. 같은 이름의 그림은 나중 주문만 남긴다. 이름 → (줄, 주문한 커밋)"""
     out = {}
     files = [f for f in git("ls-tree", "-r", "--name-only", "-z", main, "--", ASKS).split("\0") if f.endswith(".txt")]
@@ -137,23 +143,33 @@ def groups(lines, reach=16., most=8):
     return out
 
 
-def town(bench, main):
+def town(git, bench, main, old):
     """찍을 마을을 main 으로 맞춘다. 굽지는 않고 구운 묶음을 받아 쓴다. 준비가 안 되면 까닭을 말하고 거짓."""
     folder = bench/"line"
-    if not folder.exists():
-        git("worktree", "add", "--detach", str(folder), main)
-    elif git("rev-parse", "HEAD", cwd=folder).strip() != main:
-        git("checkout", "--detach", main, cwd=folder)
-    # 저장소에 없는 재질, 설정, 압축한 그림은 쓰던 마을에서 한 번만 가져온다
-    mark = folder/"game/.godot/line.ready"
-    if not mark.is_file():
+    mark = folder/"main.txt"      # 풀기를 끝낸 뒤에만 적는다
+    was = mark.read_text(encoding="utf-8").strip() if mark.is_file() else ""
+    if not was:
+        # 저장소에 없는 재질, 설정, 압축한 그림은 쓰던 마을에서 한 번만 가져온다
+        if not old or not (old/"game/generated").is_dir():
+            print("[주문] 처음에는 지금 쓰는 마을 폴더를 --from 으로 알려 주세요")
+            return False
         for name in ("game/assets/fab", "game/generated", "game/.godot"):
-            if (bench/"town"/name).is_dir():
-                shutil.copytree(bench/"town"/name, folder/name, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".gitignore", ".gdignore"))
-        if (bench/"town/game/override.cfg").is_file():
-            shutil.copy2(bench/"town/game/override.cfg", folder/"game/override.cfg")
-        mark.parent.mkdir(exist_ok=True)
-        mark.touch()
+            if (old/name).is_dir():
+                shutil.copytree(old/name, folder/name, dirs_exist_ok=True)
+        if (old/"game/override.cfg").is_file():
+            shutil.copy2(old/"game/override.cfg", folder/"game/override.cfg")
+    if was != main:
+        with TemporaryDirectory(dir=bench) as scratch:
+            bundle = Path(scratch)/"main.tar"
+            git("archive", "--format=tar", "-o", str(bundle), main, "game", "tools")
+            # 가져오기가 고친 추적 파일(prints/*.import 등)도 새 판 것으로 덮인다
+            with tarfile.open(bundle) as tar:
+                tar.extractall(folder, filter="data")
+        if was:
+            for name in git("diff", "--name-only", "--no-renames", "--diff-filter=D", "-z", was, main, "--", "game", "tools").split("\0"):
+                if name:
+                    (folder/name).unlink(missing_ok=True)
+        mark.write_text(main, encoding="utf-8")
     env = dict(os.environ, PYTHONUTF8="1", HARE_SHELF=str(bench.parent/"bake"))
     work = folder/"tools/world"
     names = subprocess.run([sys.executable, "shelf.py"], cwd=work, env=env, check=True, capture_output=True, encoding="utf-8").stdout.split()
@@ -172,12 +188,24 @@ def town(bench, main):
     return True
 
 
+def prepare(bench, quiet):
+    """새 자료를 엔진에 들인다. 램, 디스크, 온도 선과 낮은 우선순위는 그 컴퓨터의 quiet2.ps1 이 지킨다."""
+    said = lambda path: "'"+str(path).replace("'", "''")+"'"
+    order = ("[Console]::OutputEncoding=[Text.Encoding]::UTF8; "
+             f"& ([scriptblock]::Create((Get-Content -LiteralPath {said(quiet)} -Raw -Encoding UTF8))) "
+             f"-Base {said(bench/'line')} -Log {said(bench/'out/line_import.log')} -Plain '--headless --import' -Cap 0 -Limit 600")
+    told = subprocess.run(["powershell", "-NoProfile", "-Command", order], capture_output=True, encoding="utf-8", errors="replace").stdout
+    print(told.strip())
+    return any(s.startswith("끝남") for s in told.splitlines())
+
+
 def line(options):
     bench = options.bench.resolve()
+    git = store(bench)
     git("fetch", "origin", "main")
     main = git("rev-parse", "origin/main").strip()
     done = taken(bench)
-    todo = {name: (text, commit) for name, (text, commit) in asked(main, options.days).items() if (name, commit) not in done}
+    todo = {name: (text, commit) for name, (text, commit) in asked(git, main, options.days).items() if (name, commit) not in done}
     if not todo:
         print("[주문] 새로 찍을 것이 없음")
         return
@@ -196,9 +224,14 @@ def line(options):
         print(f"  {commit[:8]} {name}")
     if options.dry:
         return
-    if not town(bench, main):
+    quiet = options.quiet or bench/"quiet2.ps1"
+    if not quiet.is_file():
+        sys.exit(f"[주문] 조용히 켜는 스크립트가 없음: {quiet}")
+    if not town(git, bench, main, options.old):
         sys.exit(3)
-    subprocess.run([options.godot, "--headless", "--path", str(bench/"line/game"), "--import"], check=True, stdout=subprocess.DEVNULL)
+    (bench/"out").mkdir(exist_ok=True)
+    if not prepare(bench, quiet):
+        sys.exit("[주문] 가져오기를 끝내지 못해 줄을 더하지 않음. 자리가 나면 다시 실행하세요")
     label = f"line_{main[:8]}"
     out = bench/"out"/label
     out.mkdir(parents=True, exist_ok=True)
@@ -311,7 +344,8 @@ def main():
         p.add_argument("--bench", type=Path, default=ROOT/"export/bench")
         p.set_defaults(run=run)
         if name == "line":
-            p.add_argument("--godot", default=str(ROOT.parent/"Godot_v4.8-stable_win64.exe"))
+            p.add_argument("--from", dest="old", type=Path, help="처음 한 번, 재질과 구운 자료를 가져올 쓰던 마을 폴더")
+            p.add_argument("--quiet", type=Path, help="게임을 조용히 켜는 스크립트. 기본은 bench 의 quiet2.ps1")
             p.add_argument("--days", type=float, default=3., help="이보다 오래된 주문은 보지 않는다")
             p.add_argument("--most", type=int, default=RUN_MOST, choices=range(1, RUN_MOST+1), metavar=f"1~{RUN_MOST}")
             p.add_argument("--dry", action="store_true", help="무엇을 찍을지만 본다")
