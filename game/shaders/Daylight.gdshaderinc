@@ -36,10 +36,10 @@ uniform float tl_on = 0.;
 global uniform vec4 wx_light_at;
 const vec3 TL_SIZE = vec3(128.,48.,128.);
 
-// 튕긴 빛의 빛깔(믿는 정도를 곱한 값)과 믿는 정도. 둘레로 갈수록 0. roofed 는 그 가운데 상점가 그림의 몫이다.
-vec4 finish_bounced(vec3 vertex,vec3 normal,mat4 to_world,out float roofed) {
+// 튕긴 빛의 빛깔(믿는 정도를 곱한 값)과 믿는 정도. 둘레로 갈수록 0. roofed 는 그 가운데 상점가 그림의 것이다(빛깔에 믿는 정도를 곱하지 않음).
+vec4 finish_bounced(vec3 vertex,vec3 normal,mat4 to_world,out vec4 roofed) {
 	vec4 fb_out = vec4(0.);
-	roofed = 0.;
+	roofed = vec4(0.);
 	if (fb_on<=0. && tl_on<=0.) return fb_out;
 	vec3 fb_n = normalize(mat3(to_world)*normal);
 	vec3 fb_p = (to_world*vec4(vertex,1.)).xyz+fb_n*.55;
@@ -49,8 +49,8 @@ vec4 finish_bounced(vec3 vertex,vec3 normal,mat4 to_world,out float roofed) {
 			vec4 fb_sum = textureLod(fb_light,fb_at,0.);
 			vec3 fb_way = textureLod(fb_lean,fb_at,0.).xyz;
 			float fb_face = max(1.+2.*dot(fb_way,mat3(fb_frame)*fb_n),.12);
-			fb_out = vec4(fb_sum.rgb*(fb_face*fb_on*fb_sum.a),fb_sum.a);
-			roofed = fb_sum.a;
+			roofed = vec4(fb_sum.rgb*fb_face*fb_on,fb_sum.a);
+			fb_out = vec4(roofed.rgb*roofed.a,roofed.a);
 		}
 	}
 	if (tl_on>0. && fb_out.a<.99) {

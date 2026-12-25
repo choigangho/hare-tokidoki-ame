@@ -227,8 +227,7 @@ func run() -> void:
 				part.sun_gain = v[2]
 				part.follow(town.sky.state)
 			part.wear()
-		if s.has("contact"):
-			town.sunlight.shadow_contact_shadows_allow = s.contact!="0"
+		town.sunlight.shadow_contact_shadows_allow = s.get("contact","1")!="0"
 		HareInteriors.turn(s.rooms!="0" if s.has("rooms") else shown)
 		root.disable_3d = false
 		# 비침 상자가 새 자리에서 다시 찍히고 눈이 그 자리 밝기에 익을 때까지
