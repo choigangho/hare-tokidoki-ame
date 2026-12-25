@@ -1,8 +1,9 @@
 extends RefCounted
 ## N098 학교 길. 두 계단 사이 좁은 삼각형에 낮은 돌과 덩굴이 붙어 있다.
 const PIPE := "171b1c"
+const ROSE := "96605a"
 
-static func handrail(hill: HareHill,edge: PackedVector3Array,on_steps := false,shared_start := false) -> void:
+static func handrail(hill: HareHill,edge: PackedVector3Array,on_steps := false,shared_start := false,tint := PIPE) -> void:
 	hill.wall_boundary(edge)
 	# 윗참의 마지막 한 단에 기둥 두 개가 몰리지 않게 양 끝 사이를 고르게 나눈다.
 	var upper := on_steps and edge[0].y>33.
@@ -21,12 +22,12 @@ static func handrail(hill: HareHill,edge: PackedVector3Array,on_steps := false,s
 			if landing:
 				hill.tube(posts,p-Vector3.UP*.148,.043,.46,"353b3d")
 				hill.tube(posts,p+Vector3.UP*.38,.031,.044,"414746")
-			hill.tube(posts,p+Vector3.UP*.415,.021 if upper else .028,.93,PIPE)
+			hill.tube(posts,p+Vector3.UP*.415,.021 if upper else .028,.93,tint)
 			hill.tube(posts,p+Vector3.UP*.085,.052,.09,"424440")
 			# 단코 위에 걸친 기둥은 아래 단 앞판까지 매입한다.
 			if on_steps:
-				hill.tube(posts,p-Vector3.UP*.083,.034,.26,PIPE)
-			hill.tube(posts,p+Vector3.UP*.868,.029 if upper else .042,.056,PIPE)
+				hill.tube(posts,p-Vector3.UP*.083,.034,.26,tint)
+			hill.tube(posts,p+Vector3.UP*.868,.029 if upper else .042,.056,tint)
 			if upper:
 				hill.tube(posts,p+Vector3.UP*.897,.022,.008,"58605c")
 		if i>0:
@@ -35,9 +36,9 @@ static func handrail(hill: HareHill,edge: PackedVector3Array,on_steps := false,s
 				if landing or (not on_steps and p.z < -192.6):
 					var d := p-edge[i-1]
 					hill.tube(posts,p-d*.5+Vector3.UP*h,.019 if h>.5 else .014,d.length()+.009,
-						PIPE,atan2(-d.x,d.y),asin(d.normalized().z))
+						tint,atan2(-d.x,d.y),asin(d.normalized().z))
 				else:
-					hill.span(edge[i-1]+Vector3.UP*h,p+Vector3.UP*h,width,width,PIPE)
+					hill.span(edge[i-1]+Vector3.UP*h,p+Vector3.UP*h,width,width,tint)
 	hill.finish_tubes(posts,14 if upper else 9)
 
 # N098 180·225도. 전봇대 뒤 격자창과 맞배를 계단 옆 돌기단에 얹는다.
@@ -238,17 +239,23 @@ static func school_entry(hill: HareHill,edge: PackedVector3Array) -> void:
 		Vector3(163.01,PORCH_Y,-206.89),Vector3(163.01,PORCH_Y,-207.69),Vector3(163.87,PORCH_Y,-207.69)])
 	var foot := PackedVector3Array([lower[0],Vector3(164.015,PORCH_Y,-205.17),
 		Vector3(164.015,PORCH_Y,-205.88)])
-	handrail(hill,upper)
-	handrail(hill,lower)
-	handrail(hill,door_side,false,true)
-	handrail(hill,foot,false,true)
+	# 참의 둥근 난간 끝에서 끊기지 않게 잇는다.
+	handrail(hill,PackedVector3Array([Vector3(162.14,41.04,-204.75)])+upper,false,false,ROSE)
+	# 위쪽만 분홍이고 노란 집을 지나면 검은 난간이다(N062 45도, N067 0도).
+	var turn := 0
+	while turn<lower.size()-2 and lower[turn].z < -200.9:
+		turn += 1
+	handrail(hill,lower.slice(0,turn+1),false,false,ROSE)
+	handrail(hill,lower.slice(turn),false,true)
+	handrail(hill,door_side,false,true,"4b4a46")
+	handrail(hill,foot,false,true,"4b4a46")
 	low_edge(hill,upper)
 	low_edge(hill,lower)
 	hill.wall_boundary(PackedVector3Array([Vector3(164.04,PORCH_Y,-205.64),Vector3(163.83,PORCH_Y,-207.71)]))
 	if DisplayServer.get_name()=="headless":
 		return
 	var middle := PORCH.get_center()
-	hill.piece(Vector3(middle.x,PORCH_Y-.095,middle.y),Vector3(PORCH.size.x,.19,PORCH.size.y),"91897e")
+	hill.piece(Vector3(middle.x,PORCH_Y-.095,middle.y),Vector3(PORCH.size.x,.19,PORCH.size.y),"6b675f")
 	# 모서리의 기둥은 옛 다리 끝이 아닌 새 받침에 고정한다.
 	hill.piece(Vector3(163.99,39.707,-205.215),Vector3(.164,.19,.279),"746e65")
 	hill.piece(Vector3(163.024,39.846,-206.81),Vector3(.085,.072,1.83),"786f63")

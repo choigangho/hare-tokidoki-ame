@@ -53,12 +53,32 @@ func air(kind: String,hour: float) -> void:
 	town.set_weather(kind)
 	town.weather.settle()
 	town.sky.set_hour(hour,true)
+	still = open_sky()
+
+## 구름이 지나가면 같은 자리도 찍을 때마다 밝기가 다르다. 상점가에 볕이 가장 잘 드는 구름 자리를 찾아 찍을 때마다 그리로 되돌린다.
+var still := Vector2.ZERO
+func open_sky() -> Vector2:
+	var best := Vector2.ZERO
+	var least := INF
+	for i in 256:
+		town.weather.cloud = Vector2(i%16,i/16)/16.
+		var shade := 0.
+		for at: Vector3 in ([Vector3(place_at().x-8,42,place_at().y),Vector3(place_at().x,42,place_at().y),Vector3(place_at().x+10,34,place_at().y+12)] if town.place.get("hill",false) else [Vector3(250,5,-66),Vector3(268,5,-74),Vector3(284,5,-80),Vector3(300,5,-86),Vector3(330,5,-98)]):
+			shade += town.sky.passing(at)
+		if shade<least-.001:
+			least = shade
+			best = town.weather.cloud
+	town.weather.cloud = best
+	return best
+
+func place_at() -> Vector2:
+	return town.place.at
 
 func stance(v: Array) -> Transform3D:
 	var flat := Vector2(float(v[0]),float(v[1]))
 	var ground: float = town.walker.height_at(flat)
 	return Transform3D(Basis.from_euler(Vector3(deg_to_rad(float(v[4])),-deg_to_rad(float(v[3])),0)),
-		Vector3(flat.x,(ground if is_finite(ground) else 3.3)+float(v[2]),flat.y))
+		Vector3(flat.x,float(str(v[2]).substr(1)) if str(v[2]).begins_with("=") else (ground if is_finite(ground) else 3.3)+float(v[2]),flat.y))
 
 func stand(v: Array) -> void:
 	town.camera.fov = float(v[5])
@@ -66,6 +86,7 @@ func stand(v: Array) -> void:
 
 func shoot(path: String,big: int,count: int) -> void:
 	var was := root.size
+	town.weather.cloud = still
 	# 창 크기와 상관없이 정한 크기로 그린다.
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP

@@ -34,6 +34,13 @@
 	["MidGoods", "res://world/districts/east/MidGoods.gd", "build_mid", "wh", "feet"],
 	["EastGoods", "res://world/districts/east/EastGoods.gd", "build_east", "wh", "feet"],
 	["RearGoods", "res://world/districts/east/RearGoods.gd", "build_rear", "wh", "feet"]]},
+"N060": {"at": [160, -204], "reach": 120, "eye": 1.6, "hill": true, "near": 60, "parts": [
+	["SchoolStair", "res://world/districts/west/SchoolStair.gd", "build_stair", "svhc", ""],
+	["LookoutStair", "res://world/districts/west/LookoutStair.gd", "build_top", "lvh", ""],
+	["LookoutBrow", "res://world/districts/west/LookoutBrow.gd", "build_brow", "lvh", ""],
+	["BankFork", "res://world/districts/west/BankFork.gd", "build_bank", "vh", ""],
+	["SchoolYard", "res://world/districts/west/SchoolYard.gd", "build_yard", "vh", ""],
+	["SchoolTerrace", "res://world/districts/west/SchoolTerrace.gd", "build_terrace", "lvh", ""]]},
 "N302": {"at": [4.6, -68.3], "reach": 60, "eye": 1.72, "parts": [
 	["ShadeFork", "res://world/districts/west/ShadeFork.gd", "build_shade", "vh", ""],
 	["ShadeHomes", "res://world/districts/west/ShadeHomes.gd", "build_shade", "vh", ""],
