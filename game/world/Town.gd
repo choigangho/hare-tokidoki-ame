@@ -68,6 +68,8 @@ func _ready() -> void:
 	var fast := cells>=0 and "--f6-fast" in args_f6
 	measure_f6 = cells>=0
 	mark_f6("start")
+	if cells<0:
+		HareAhead.start()
 	var early: HareFinish = null
 	if cells<0 and DisplayServer.get_name()!="headless" and "--old-look" not in args_f6 and FileAccess.file_exists("res://generated/trees.json"):
 		early = HareFinish.new()
@@ -1195,6 +1197,7 @@ func _ready() -> void:
 			add_child(HareSteady.new())
 	if full:
 		HareVault.close()
+		HareAhead.close()
 	preview = "--shot" in OS.get_cmdline_user_args()
 	reset()
 	if full and not preview and not agent_render and DisplayServer.get_name()!="headless":
