@@ -230,7 +230,7 @@ func walk_signals() -> void:
 	if not is_finite(near.y):
 		near.y = 0.
 	walk_signal(near,Vector3.FORWARD,true)
-	var far := to_local(Vector3(187.6,3.27,-43.85))
+	var far := to_local(Vector3(187.25,3.30,-43.85))
 	walk_signal(far,Vector3.BACK,false)
 
 func walk_signal(foot: Vector3,face: Vector3,speaker: bool) -> void:
@@ -439,6 +439,7 @@ func rail_side() -> void:
 	asphalt_strip(from,to)
 	walker.shop_edges.append(from)
 	walker.shop_edges.append(to)
+	crossing_corner()
 	lane_paint()
 	# 정류장 뒤 둥글게 깎은 큰 덤불(N342·N331). 옛 나무 자리에 심어 보행 경계는 그대로다.
 	var clump := footing(Vector2(174.,-32.))
@@ -697,6 +698,40 @@ func mesh_panel(a: Vector3,b: Vector3) -> void:
 				ya = RISE-ya
 				yb = RISE-yb
 			span(a.lerp(b,from/length)+Vector3.UP*(.17+ya),a.lerp(b,to/length)+Vector3.UP*(.17+yb),.006,.006,"6b4c39")
+
+## 횡단보도 끝에서 건널목 모퉁이까지 이어지는 보도(N339 H000·H315). 구운 풀밭 위에 판석만 얇게 덮어 걷는 높이는 그대로다.
+## 한 줄은 차도 쪽 끝, 가운데, 철망 밑이며 y 는 풀밭을 재서 2~4 cm 올린 높이다.
+func crossing_corner() -> void:
+	const ROWS := [
+		[Vector3(184.02,3.155,-38.4),Vector3(183.28,3.27,-38.6),Vector3(182.35,3.27,-39.3)],
+		[Vector3(184.4,3.18,-39.65),Vector3(183.8,3.283,-40.1),Vector3(182.95,3.283,-40.85)],
+		[Vector3(185.2,3.23,-40.9),Vector3(184.5,3.292,-41.5),Vector3(183.9,3.294,-42.15)],
+		[Vector3(186.35,3.265,-42.35),Vector3(185.7,3.335,-42.95),Vector3(185.05,3.36,-43.55)],
+		[Vector3(187.66,3.295,-43.66),Vector3(187.,3.365,-44.3),Vector3(186.35,3.385,-44.9)],
+		[Vector3(189.04,3.32,-45.),Vector3(188.3,3.375,-45.7),Vector3(187.6,3.385,-46.2)],
+		[Vector3(189.95,3.35,-46.),Vector3(189.1,3.395,-46.7),Vector3(188.5,3.40,-47.3)],
+		[Vector3(190.45,3.40,-47.1),Vector3(189.7,3.42,-47.6),Vector3(189.,3.42,-48.)],
+		[Vector3(190.6,3.45,-48.3),Vector3(190.,3.45,-48.5),Vector3(189.4,3.44,-48.7)]]
+	const CUTS := 5
+	var rows := []
+	var uvs := []
+	var gone := 0.
+	for i in (ROWS.size()-1)*CUTS+1:
+		var k := mini(i/CUTS,ROWS.size()-2)
+		var row := []
+		for c in 3:
+			row.append(to_local((ROWS[k][c] as Vector3).cubic_interpolate(ROWS[k+1][c],ROWS[maxi(k-1,0)][c],ROWS[mini(k+2,ROWS.size()-1)][c],float(i)/CUTS-k)))
+		if rows:
+			gone += (rows[-1][1] as Vector3).distance_to(row[1])
+			# 낮은 경계석
+			span(rows[-1][0]-Vector3.UP*.135,row[0]-Vector3.UP*.135,.16,.28,"9b9a95")
+			if i>CUTS*2:
+				span(rows[-1][2]-Vector3.UP*.04,row[2]-Vector3.UP*.04,.09,.12,"8b8b86")
+		rows.append(row)
+		var wide := (row[0] as Vector3).distance_to(row[1])
+		uvs.append([Vector2(gone,0.),Vector2(gone,wide),Vector2(gone,wide+(row[1] as Vector3).distance_to(row[2]))])
+	span(rows[-1][0]-Vector3.UP*.05,rows[-1][2]-Vector3.UP*.05,.12,.14,"9b9a95")
+	sheet(rows,uvs,slab_skin("868989",Vector2(.9,.45)))
 
 ## 보도판과 널 울타리 사이의 좁은 아스팔트(N342)
 func asphalt_strip(from: Vector2,to: Vector2) -> void:

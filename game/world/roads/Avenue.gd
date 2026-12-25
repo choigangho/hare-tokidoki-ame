@@ -504,8 +504,11 @@ func station_lights(walker: Walk) -> void:
 	add_child(gear)
 	var poles: Array[Transform3D] = []
 	for side: float in [-1.,1.]:
-		var base := center+across*side*6.94+along*(1.87 if side<0. else -10.8)
+		var base := center+across*side*(7.5 if side<0. else 6.94)+along*(1.87 if side<0. else -10.8)
 		base.y = walker.height_at(Vector2(base.x,base.z))
+		if side<0. and not is_finite(base.y):
+			# 구운 보행 지도에서 풀밭과 차도 사이가 비는 자리다. 보도(StationWalks) 높이에 세운다.
+			base.y = 3.31
 		if not is_finite(base.y):
 			push_error("N319 신호등 바닥 누락")
 			continue
