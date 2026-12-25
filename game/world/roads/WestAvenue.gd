@@ -61,11 +61,12 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 		var u := (p-line[maxi(0,i-1)]).cross(Vector3.DOWN).normalized()
 		var v := (line[i+1]-p).cross(Vector3.DOWN).normalized()
 		var side := (u+v)/(1.+u.dot(v))
-		# 얼음 가게 계단 앞에서 보행 폭을 확보하고 건널목의 기존 도색으로 돌아간다.
 		var pinch := smoothstep(41.,60.,p.x)*(1.-smoothstep(68.,81.,p.x))
-		var width := lerpf(2.22,2.62,smoothstep(116.,141.,p.x))-.53*pinch
+		var width := lerpf(2.22,2.62,smoothstep(116.,141.,p.x))
 		var lot := smoothstep(107.,112.,p.x)*(1.-smoothstep(122.,125.,p.x))
-		shop_line.append(p+side*(width-.79*lot+.98*smoothstep(150.,152.8,p.x)))
+		# N362. 세 집 앞에서는 흰 선이 처마 쪽으로 붙는다.
+		var inn := smoothstep(48.,59.,p.x)*(1.-smoothstep(73.,82.,p.x))
+		shop_line.append(p+side*(width+1.05*inn-.79*lot+.98*smoothstep(150.,152.8,p.x)))
 		if p.x<148.:
 			track_line.append(p-side*(3.11+.18*pinch+.73*smoothstep(141.,149.,p.x)))
 		if p.x>=57. and p.x<149.:
@@ -85,7 +86,7 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 				guard.append(foot)
 		if p.x<142.:
 			var cover := p-side*3.65
-			if i>0 and (p.x<80. or (p.x>117. and p.x<130.)):
+			if i>0 and (p.x<56. or (p.x>117. and p.x<130.)):
 				channel(covers[-1],cover,i)
 			covers.append(cover)
 	shop_line.append(Vector3(151.248,3.692,-51.14))
@@ -117,11 +118,26 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 		for i in range(1,edge.size()):
 			if edge==track_line and ((edge[i].x>80. and edge[i].x<117.) or edge[i].x>131.):
 				continue
+			# N362. 덮밥집에서 벽돌집 사이는 칠이 닳아 토막만 남았다.
+			if edge==shop_line and edge[i].x>63.5 and edge[i].x<79.:
+				var bits := maxi(1,roundi(edge[i-1].distance_to(edge[i])/.34))
+				for k in bits:
+					if (k*7+i*3)%5<3:
+						span(edge[i-1].lerp(edge[i],float(k)/bits)+Vector3.UP*.009,edge[i-1].lerp(edge[i],(k+.55+.09*((k*5+i)%5))/bits)+Vector3.UP*.009,.115+.02*((k+i)%2),.012,"b9b7ae")
+				continue
 			span(edge[i-1]+Vector3.UP*.009,edge[i]+Vector3.UP*.009,.145,.012,PAINT)
 	parking_strip()
 	var cracks := preload("res://world/roads/RoadCracks.gd").new()
 	add_child(cracks)
 	cracks.build(line)
+	# N362. 덮밥집 서쪽 세 집 앞
+	var west_cracks := preload("res://world/roads/RoadCracks.gd").new()
+	add_child(west_cracks)
+	west_cracks.shelf = .0105
+	west_cracks.bold = 1.7
+	west_cracks.position.y = .004
+	west_cracks.resin = Color("34393e")
+	west_cracks.build(line,53.,79.)
 	# 철망 너머 주차 공터. 선로로 갈수록 폭이 줄어드는 삼각형 땅.
 	for j in 13:
 		var x := 59.+j

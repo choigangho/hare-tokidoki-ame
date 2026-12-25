@@ -17,7 +17,7 @@ const POLE := Vector2(260.1,-84.36)
 const END_POST := Vector2(250.45,-64.15)
 var marks: HareMarks
 # 점자 줄: 남쪽 집 앞에서 어귀를 가로질러 북쪽 모퉁이로
-const GUIDE := [[Vector2(244.6,-62.55),Vector2(256.4,-67.5)],[Vector2(256.4,-67.5),Vector2(254.0,-73.6)]]
+const GUIDE := [[Vector2(234.5,-58.31),Vector2(256.4,-67.5)],[Vector2(256.4,-67.5),Vector2(254.0,-73.6)]]
 
 # 이 토막의 기둥은 눈앞에서 보인다. 쌍기둥에 빗물관, 조임쇠, 밑동 덮개와 전선을 붙인다.
 func column(tubes: Dictionary,foot: Vector3,high: float,out: Vector3) -> void:
@@ -176,9 +176,12 @@ func guide(height: Callable) -> void:
 		var turn := Basis(Vector3(dir.x,0,dir.y),Vector3.UP,Vector3(-dir.y,0,dir.x))
 		for i in count:
 			var flat := a+dir*(.15+i*.3)
-			if not is_finite(height.call(flat)):
+			# 전봇대나 화분 둘레처럼 보행 지도가 빈 자리에서도 띠가 끊기지 않게 가까운 높이를 잇는다.
+			var cache := {}
+			var ground := crown(flat,height,cache)
+			if is_equal_approx(cache[flat],3.3):
 				continue
-			var at := Vector3(flat.x,crown(flat,height,{})+.021,flat.y)
+			var at := Vector3(flat.x,ground+.021,flat.y)
 			piece(at,Vector3(.292,.012,.292),YELLOW if i%5 else "cb9b24",turn)
 			for k in 4:
 				piece(at+turn.z*(-.108+k*.072)+Vector3.UP*.008,Vector3(.27,.008,.028),"e2b437",turn)
@@ -338,8 +341,8 @@ func lattice(x0: float,x1: float,y0: float,y1: float,z: float,out: float) -> voi
 
 # N297 H000·H045 와 N290 H270 사진. 긴 타일 띠와 기둥, 짧은 널, 앞으로 나온 갈색 처마, 흰 관을 엮은 틀.
 func exchange(house: Dictionary) -> void:
-	const TILE := "a8966b"
-	const LAPS := "33261e"
+	const TILE := "bdb8aa"
+	const LAPS := "41342b"
 	const EAVE := "4b3423"
 	const WHITE := "cfcabb"
 	const F := .12
@@ -444,6 +447,19 @@ func exchange(house: Dictionary) -> void:
 				["drip",.55,2.98,F,.6,.5,.6],["paper",.20,1.72,F,.22,.26,.8]])
 			hem([["foot",.0,.34,-.16,F,.55,1.],["foot",w-.42,w,-.16,F,.55,1.]])
 		else:
+			# 말아 올린 통 밑에서 셔터로 번진 녹물과 살마다 앉은 때(N290 H270)
+			var left: float = door[0]+.08
+			var right: float = door[1]-.08
+			hem([["cap",left,right,2.33,.090,.30,1.2],["foot",left,right,-.02,.090,.50,1.2]])
+			soil([["rust",left+.18,2.33,.092,.42,.36,1.5],["rust",left+.50,2.33,.092,.35,.26,1.2],["stain",left+.30,2.24,.092,.60,.20,1.0],
+				["rust",lerpf(left,right,.48),2.33,.092,.18,.20,.9],["rust",lerpf(left,right,.72),2.33,.092,.26,.30,1.],["rust",right-.15,2.33,.092,.30,.42,1.2]])
+			for i in 16:
+				var t := (i+.5)/16.
+				soil([["drip",lerpf(left,right,t),2.10-.12*(i*5%7),.092,.34,.55+.3*absf(sin(i*2.3)),.14]])
+				if i%2==0:
+					soil([["rust",lerpf(left,right,t),1.9-.22*(i*3%8),.092,.12,.14,1.1]])
+			for i in 7:
+				soil([["rust",lerpf(1.62-(w-.42)*.5+.1,1.62+(w-.42)*.5-.1,i/6.),2.60,.326,.22,.20,.9]])
 			soil([["rust",w*.45,2.99,.12,.16,.45,.8],["rust",w-.2,2.99,.12,.15,.40,.8],["drip",w*.7,2.99,.12,.8,.55,.7]])
 
 # 처마와 아케이드 지붕 사이를 막은 붉은 쇠살의 뿌연 유리
@@ -481,7 +497,7 @@ func glazing(w: float) -> void:
 # 길이가 한 자쯤 되는 널을 벽돌처럼 어긋나게 붙인 벽
 func shingles(area: Array,z: float,tint: String,holes := []) -> void:
 	const HIGH := .105
-	const LONG := 1.42
+	const LONG := .46
 	var base := Color(tint)
 	for i in ceili((area[3]-area[2])/HIGH):
 		var y0: float = area[2]+i*HIGH
@@ -489,8 +505,12 @@ func shingles(area: Array,z: float,tint: String,holes := []) -> void:
 		var x: float = area[0]-LONG*fposmod(i*.381,1.)
 		while x<area[1]:
 			var a := maxf(area[0],x)
-			var c := minf(area[1],x+LONG)
-			x += LONG
+			# 널마다 폭이 다르다(N290 H270).
+			var long := LONG*dice.randf_range(.55,1.15)
+			var c := minf(area[1],x+long)
+			x += long
+			if c-a<.01:
+				continue
 			var parts := [[a,c]]
 			for hole: Array in holes:
 				if y1<=hole[2]+.02 or y0>=hole[3]-.02:
@@ -505,7 +525,7 @@ func shingles(area: Array,z: float,tint: String,holes := []) -> void:
 			for p: Array in parts:
 				if p[1]-p[0]<.012:
 					continue
-				var tone := 1.+.11*(dice.randf()*2.-1.)
+				var tone := 1.+.12*(dice.randf()*2.-1.)
 				var shown := Color(base.r*tone,base.g*tone,base.b*tone)
 				var seed := dice.randf()
 				var lift := z+dice.randf_range(0.,.004)

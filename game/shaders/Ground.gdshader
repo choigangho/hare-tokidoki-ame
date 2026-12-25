@@ -203,9 +203,9 @@ void fragment() {
 		base *= vec3(.32,.35,.38);
 		lift = .45;
 		roughness = .78+.14*dust+.06*pits;
-		// N344~N359 와 큰 건널목 둘레(N312·N319). 사진처럼 골재가 드러난 옅은 회색이고, 결은 스캔에서 가져온다.
+		// N344~N362 와 큰 건널목 둘레(N312·N319). 사진처럼 골재가 드러난 옅은 회색이고, 결은 스캔에서 가져온다.
 		if (has_scan) {
-			float west = smoothstep(60.,74.,ground_pos.x)*(1.-smoothstep(174.,188.,ground_pos.x))*smoothstep(-68.,-62.,ground_pos.y)*(1.-smoothstep(-12.,-8.,ground_pos.y));
+			float west = smoothstep(40.,50.,ground_pos.x)*(1.-smoothstep(174.,188.,ground_pos.x))*smoothstep(-68.,-62.,ground_pos.y)*(1.-smoothstep(-12.,-8.,ground_pos.y));
 			float cross_road = 1.-smoothstep(24.,36.,distance(ground_pos,vec2(196.,-49.)));
 			// 정류장에서 역 앞 모퉁이까지(N371~N384)
 			float shore_road = (1.-smoothstep(9.,12.,path_distance(ground_pos,vec2(178.,-22.),vec2(150.,7.))))*smoothstep(146.,152.,ground_pos.x-.4*ground_pos.y);

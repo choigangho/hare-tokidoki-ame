@@ -471,6 +471,7 @@ func stair_cover() -> void:
 	var tin := ShaderMaterial.new()
 	tin.shader = preload("res://shaders/RibRoof.gdshader")
 	tin.set_shader_parameter("size",Vector2(run,NEAR.distance_to(FAR)))
+	tin.set_shader_parameter("soot",.55)
 	tin.set_shader_parameter("grain",grain)
 	sheet(NEAR+Vector2(0,.06),FAR+Vector2(0,.06),(A+Z)*.5,run,tin,"StairCoverSheet",false)
 	sheet(NEAR+Vector2(0,.06),FAR+Vector2(0,.06),(A+Z)*.5,run,tin,"StairCoverSheet",true)
@@ -480,6 +481,7 @@ func stair_cover() -> void:
 	wall_tin.shader = preload("res://shaders/RibRoof.gdshader")
 	wall_tin.set_shader_parameter("size",Vector2(Z-LEFT,1.55))
 	wall_tin.set_shader_parameter("tint",Color("c9c3a4"))
+	wall_tin.set_shader_parameter("soot",1.)
 	wall_tin.set_shader_parameter("grain",grain)
 	for under: bool in [false,true]:
 		sheet(Vector2(NORTH-.16,EAVE+.78),Vector2(NORTH-.10,NEAR.y-.02),(LEFT+Z)*.5,Z-LEFT,wall_tin,"StairCoverWall",under)
@@ -536,6 +538,7 @@ func lane_cover() -> void:
 	tin.shader = preload("res://shaders/RibRoof.gdshader")
 	tin.set_shader_parameter("size",Vector2(Z-A,NEAR.distance_to(FAR)))
 	tin.set_shader_parameter("tint",Color("cdc3a0"))
+	tin.set_shader_parameter("soot",.8)
 	tin.set_shader_parameter("grain",grain)
 	for under: bool in [true,false]:
 		sheet(NEAR,FAR,(A+Z)*.5,Z-A,tin,"LaneCoverSheet",under)
