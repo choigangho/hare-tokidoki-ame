@@ -569,6 +569,8 @@ func near_obstacle(at: Vector2) -> bool:
 		return true
 	if station_garden and Rect2(166.,-25.,27.,28.).has_point(at) and preload("res://world/districts/harbor/ShoreRow.gd").blocked(at):
 		return true
+	if station_garden and Rect2(161.,1.,14.,17.).has_point(at) and preload("res://world/districts/station/SeaCorner.gd").blocked(at):
+		return true
 	if station_garden and absf(at.x-177.54)<4. and absf(at.y+30.43)<4. and preload("res://world/districts/station/StationStop.gd").blocked(at):
 		return true
 	if station_garden and foot_y>2.65 and at.x>68. and at.x<177. and at.y> -40. and at.y<28. and station_garden.blocked(at):

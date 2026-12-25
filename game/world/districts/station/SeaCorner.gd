@@ -3,13 +3,19 @@ extends "res://world/districts/station/CornerBank.gd"
 ## 겨자빛 앞벽이 분홍 처마 위로 올라오고, 처마 밑은 뿌연 유리 미닫이와 띠창 아래 갈색 널벽, 줄무늬 차양의 가게다(N384 H135·H180). 뒤쪽 깊이는 추정이다.
 const LEFT_FRONT := Vector2(168.20,1.38)
 const RIGHT_FRONT := Vector2(163.38,6.62)
-const TOWER_NEAR := Vector2(165.20,9.80)
+## 골목을 따라 이어지는 비늘벽집의 네 귀(N402 H045·H090). 앞면은 RIGHT_FRONT 에서 LANE_END_NEAR 까지 한 줄로 곧다.
+const LANE_END_NEAR := Vector2(167.45,16.45)
+const LANE_END_FAR := Vector2(173.45,12.20)
+const HOUSE_BACK := Vector2(169.68,3.72)
 const TOWER_FAR := Vector2(171.50,6.90)
 const FLOOR := 2.93
 const MUSTARD := "band_998b72"
 const SIDING := "siding_c6cccb"
 const DARK := "2b2520"
 const SASHES := "coat_c5beaa"
+
+## 골목 바닥과 같은 아스팔트. 마을이 건넨다.
+var road: Material
 
 func part_material(tint: String) -> Material:
 	if tint.begins_with("band_"):
@@ -50,23 +56,12 @@ func front_wall() -> void:
 	block(.0,l,6.95,7.10,.0,.03,"6e5a3a")
 	for x: float in [1.7,4.9]:
 		block(x-.03,x+.03,5.8,TOP,.0,.025,"8b754c")
-	stand(RIGHT_FRONT,TOWER_NEAR)
-	var side := RIGHT_FRONT.distance_to(TOWER_NEAR)
-	block(.0,side,FLOOR-.2,TOP,-.22,.0,MUSTARD)
-	block(-.05,side,TOP,TOP+.09,-.28,.07,"57452f")
-	block(.0,side,FLOOR-.2,FLOOR+.75,.0,.05,"8d877a")
-	# 골목 쪽으로 늘어뜨린 주황 줄무늬 천
-	for i in 13:
-		block(.18+.17*i,.35+.17*i,5.10+.03*sin(i*1.7),6.25,.10,.125,"d9772f" if i%2 else "efe0c2")
-	span(home*Vector3(.12,6.27,.11),home*Vector3(2.46,6.27,.11),.035,.035,IRON)
-	window(Rect2(1.1,4.0,1.3,.8),.05,2,[])
-	tube(pipes,home*Vector3(3.2,5.9,.10),.045,6.4,"a99f8c")
 	stand(TOWER_FAR,LEFT_FRONT)
 	block(.0,TOWER_FAR.distance_to(LEFT_FRONT),FLOOR-.2,TOP,-.22,.0,MUSTARD)
 	var lid := SurfaceTool.new()
 	lid.begin(Mesh.PRIMITIVE_TRIANGLES)
 	lid.set_normal(Vector3.UP)
-	for p: Vector2 in [LEFT_FRONT,TOWER_FAR,TOWER_NEAR,LEFT_FRONT,TOWER_NEAR,RIGHT_FRONT]:
+	for p: Vector2 in [LEFT_FRONT,TOWER_FAR,RIGHT_FRONT]:
 		lid.add_vertex(Vector3(p.x,TOP-.12,p.y))
 	var node := MeshInstance3D.new()
 	node.mesh = lid.commit()
@@ -224,32 +219,308 @@ func goods() -> void:
 	tube(pipes,home*Vector3(.10,FLOOR+.15,.28),.12,.30,"4d6470")
 	tube(pipes,home*Vector3(5.98,FLOOR+.62,.12),.055,.42,"b9b6aa")
 
-## 처마 뒤로 솟은 옅은 비늘판 3층집
+## 골목 쪽으로 길게 놓인 옅은 비늘판 3층집(N402 H045·H090, N391 H090·H135). 1층은 낡은 널판을 두른 식당이고
+## 큰길 쪽 끝에 비스듬한 지붕의 계단실이 솟는다. 뒤쪽 깊이는 추정이다.
+const EAVE := 12.2
+const STAIR := 1.55
+const PLANK_TOP := 5.98
+const PLANK := "oak_40332b"
 func tower() -> void:
-	const TOP := 15.3
-	stand(TOWER_FAR,TOWER_NEAR)
-	var l := TOWER_FAR.distance_to(TOWER_NEAR)
-	var hole := Rect2(.42,11.75,2.25,1.45)
-	wall(.0,l,FLOOR-.3,TOP,-.25,.0,[hole],SIDING)
-	pair_window(hole)
-	block(-.06,l+.06,TOP,TOP+.10,-.32,.07,"8d9191")
-	for x: float in [.0,l*.52,l]:
-		block(x-.035,x+.035,FLOOR,TOP,-.02,.022,"a9afae")
-	var lane := Vector2(.355,.935).normalized()
-	stand(TOWER_NEAR,TOWER_NEAR+lane*5.4)
-	var holes := [Rect2(1.0,6.2,1.5,1.2),Rect2(1.0,9.0,1.5,1.2),Rect2(1.0,11.8,1.5,1.2),Rect2(3.5,9.0,.8,.9),Rect2(3.5,11.8,.8,.9)]
-	wall(.0,5.4,FLOOR-.3,TOP,-.25,.0,holes,SIDING)
-	for rect: Rect2 in holes:
-		pair_window(rect)
-	block(-.06,5.46,TOP,TOP+.10,-.32,.07,"8d9191")
-	tube(pipes,home*Vector3(.35,9.0,.07),.045,12.4,"b9bdbb")
-	block(2.9,4.5,FLOOR,FLOOR+2.1,.0,.05,"7a7f7d")
-	stand(TOWER_FAR+lane*5.4,TOWER_FAR)
-	block(.0,5.4,FLOOR-.3,TOP,-.25,.0,SIDING)
-	stand(TOWER_NEAR+lane*5.4,TOWER_FAR+lane*5.4)
-	block(.0,l,FLOOR-.3,TOP,-.25,.0,SIDING)
-	stand(TOWER_FAR,TOWER_NEAR)
-	block(.1,l-.1,TOP-.20,TOP-.10,-5.3,-.1,"8f908c")
+	const PEAK := 15.2
+	const LOW := 13.1
+	stand(HOUSE_BACK,RIGHT_FRONT)
+	var depth := HOUSE_BACK.distance_to(RIGHT_FRONT)
+	block(.0,depth,FLOOR-.3,EAVE,-.25,.0,SIDING)
+	stair_top(depth,LOW,PEAK)
+	var frame := home
+	home = Transform3D(home.basis,home*Vector3(0,0,.13))
+	pair_window(Rect2(.35,11.3,1.35,1.15))
+	home = frame
+	stand(LANE_END_NEAR,LANE_END_FAR)
+	block(.0,LANE_END_NEAR.distance_to(LANE_END_FAR),FLOOR-.5,EAVE,-.25,.0,SIDING)
+	for run: Array in [[LANE_END_FAR,TOWER_FAR],[TOWER_FAR,HOUSE_BACK]]:
+		stand(run[0],run[1])
+		block(.0,(run[0] as Vector2).distance_to(run[1]),FLOOR-.5,EAVE,-.25,.0,SIDING)
+	stand(RIGHT_FRONT,LANE_END_NEAR)
+	var l := RIGHT_FRONT.distance_to(LANE_END_NEAR)
+	var holes := [Rect2(.75,7.0,.72,1.05),Rect2(3.75,6.95,.80,1.10),Rect2(6.70,7.0,2.9,1.12),
+		Rect2(.75,9.65,.75,1.05),Rect2(3.5,9.55,1.7,1.35),Rect2(7.3,9.55,1.7,1.35)]
+	wall(.0,l,PLANK_TOP+.08,EAVE,-.25,.0,holes,SIDING)
+	for i in holes.size():
+		if i in [2,4,5]:
+			wide_window(holes[i],4 if i==2 else 2)
+		else:
+			louver(holes[i])
+	# 판을 잇는 세로 줄과 3층, 2층 창 위로 길게 내민 얇은 처마
+	for x: float in [2.95,6.05]:
+		block(x-.022,x+.022,PLANK_TOP+.08,EAVE,-.02,.014,"coat_b9bebd")
+	for eave: Array in [[5.6,l,8.62],[2.9,l,11.45]]:
+		block(eave[0],eave[1],eave[2],float(eave[2])+.06,.0,.42,"coat_5b524b")
+	block(.0,l+.05,PLANK_TOP,PLANK_TOP+.08,-.05,.06,"coat_2f2e30")
+	lid_over()
+	# 옥상의 난간과 계단실에 붙은 유리 방
+	for y: float in [EAVE+.48,EAVE+.92]:
+		span(home*Vector3(3.3,y,-.12),home*Vector3(l-.1,y,-.12),.045,.045,"coat_6a4338")
+	for i in 8:
+		var x := 3.3+(l-3.4)*i/7.
+		block(x-.022,x+.022,EAVE,EAVE+.92,-.142,-.098,"coat_6a4338")
+	block(STAIR,3.2,EAVE,14.35,-2.6,-.30,"pane_55524c")
+	for x: float in [STAIR+.03,2.38,3.17]:
+		block(x-.04,x+.04,EAVE,14.4,-.33,-.25,"coat_6a4338")
+	for y: float in [EAVE+.05,13.3,14.38]:
+		block(STAIR,3.24,y-.04,y+.04,-2.64,-.25,"coat_6a4338")
+	# 앞 모서리의 푸른 잿빛 기둥
+	block(-.44,-.03,FLOOR-.3,9.45,-.30,.12,"coat_8d98a3")
+	block(-.31,-.20,FLOOR+1.42,FLOOR+1.60,.12,.125,DARK)
+	restaurant(l)
+	lane_floor(l)
+
+## 계단실. 골목 쪽이 높고 뒤로 가며 비스듬히 낮아진다. home 은 큰길 쪽 옆벽이다.
+func stair_top(depth: float,low: float,peak: float) -> void:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var near := [Vector2(.0,EAVE),Vector2(depth,EAVE),Vector2(depth,peak),Vector2(.0,low)]
+	var way := home.basis.inverse()*Vector3((LANE_END_NEAR-RIGHT_FRONT).normalized().x,0.,(LANE_END_NEAR-RIGHT_FRONT).normalized().y)*STAIR
+	var front := near.map(func(p: Vector2) -> Vector3: return home*Vector3(p.x,p.y,0.))
+	var back := near.map(func(p: Vector2) -> Vector3: return home*(Vector3(p.x,p.y,0.)+way))
+	var middle := Vector3.ZERO
+	for i in 4:
+		middle += (front[i]+back[i])*.125
+	var faces := [front,back]
+	for i in 4:
+		faces.append([front[i],front[(i+1)%4],back[(i+1)%4],back[i]])
+	for f: Array in faces:
+		var n: Vector3 = (f[1]-f[0]).cross(f[2]-f[0]).normalized()
+		var flip: bool = n.dot((f[0]+f[2])*.5-middle)<0.
+		if flip:
+			n = -n
+		for k: int in ([0,1,2,0,2,3] if flip else [0,2,1,0,3,2]):
+			tool.set_normal(n)
+			tool.add_vertex(f[k])
+	var node := MeshInstance3D.new()
+	node.name = "StairTop"
+	node.mesh = tool.commit()
+	node.material_override = part_material(SIDING)
+	add_child(node)
+	span(front[2]+Vector3.UP*.04,front[3]+Vector3.UP*.04,.16,.07,"coat_8d9191")
+
+func lid_over() -> void:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_normal(Vector3.UP)
+	var ring := [RIGHT_FRONT,HOUSE_BACK,TOWER_FAR,LANE_END_FAR,LANE_END_NEAR]
+	for i in range(1,4):
+		for p: Vector2 in [ring[0],ring[i],ring[i+1]]:
+			tool.add_vertex(Vector3(p.x,EAVE-.05,p.y))
+	var node := MeshInstance3D.new()
+	node.mesh = tool.commit()
+	var tar := StandardMaterial3D.new()
+	tar.albedo_color = Color("77756f")
+	tar.roughness = .95
+	tar.cull_mode = BaseMaterial3D.CULL_DISABLED
+	node.material_override = tar
+	add_child(node)
+
+## 유리 살을 겹친 좁은 들창
+func louver(hole: Rect2) -> void:
+	var a := hole.position
+	var b := hole.end
+	block(a.x,b.x,a.y,b.y,-.16,-.12,"pane_2c3c4c")
+	for i in 9:
+		var y := lerpf(a.y,b.y,(i+.5)/9.)
+		piece(home*Vector3((a.x+b.x)*.5,y,-.085),Vector3(b.x-a.x,.010,.085),"pane_4a6076",home.basis*Basis(Vector3.RIGHT,.9))
+	for x: float in [a.x+.02,b.x-.02]:
+		block(x-.035,x+.035,a.y-.03,b.y+.03,-.14,.03,"coat_c9ccca")
+	for y: float in [a.y+.005,b.y-.005]:
+		block(a.x,b.x,y-.03,y+.03,-.14,.03,"coat_c9ccca")
+
+func wide_window(hole: Rect2,across: int) -> void:
+	var a := hole.position
+	var b := hole.end
+	block(a.x,b.x,a.y,b.y,-.16,-.12,"pane_39434a")
+	# 안쪽에 반쯤 드리운 커튼
+	block(a.x+.06,lerpf(a.x,b.x,.48),a.y+.05,b.y-.05,-.12,-.115,"d2d2ca")
+	for i in across+1:
+		var x := lerpf(a.x+.025,b.x-.025,float(i)/across)
+		block(x-.026,x+.026,a.y,b.y,-.12,.025,"coat_c9ccca")
+	for y: float in [a.y+.02,b.y-.02]:
+		block(a.x-.02,b.x+.02,y-.035,y+.035,-.12,.04,"coat_c9ccca")
+	if across==2:
+		# 3층 창의 낮은 난간
+		for y: float in [a.y+.12,a.y+.46]:
+			span(home*Vector3(a.x-.05,y,.20),home*Vector3(b.x+.05,y,.20),.025,.025,"coat_4a4644")
+		for i in 9:
+			var x := lerpf(a.x-.04,b.x+.04,i/8.)
+			block(x-.008,x+.008,a.y+.12,a.y+.46,.192,.208,"coat_4a4644")
+		for x: float in [a.x-.04,b.x+.04]:
+			block(x-.012,x+.012,a.y+.44,a.y+.47,.0,.21,"coat_4a4644")
+
+## 낡은 널판을 두른 1층 식당. 상호는 지어냈다.
+func restaurant(l: float) -> void:
+	const HEAD := FLOOR+2.32
+	var gaps := [Rect2(.72,FLOOR+.05,.44,2.0),Rect2(3.38,FLOOR+.42,2.05,HEAD-FLOOR-.42),Rect2(6.02,FLOOR,3.5,HEAD-FLOOR)]
+	wall(.0,l,FLOOR-.45,FLOOR+.10,-.25,.03,[Rect2(6.02,FLOOR,3.5,.5)],"smooth_9a9b98")
+	# 널은 모두 같은 나무다. 사이마다 어두운 틈을 둔다.
+	wall(.0,l,FLOOR+.10,PLANK_TOP,-.25,-.02,gaps,DARK)
+	var n := roundi(l/.19)
+	for i in n:
+		var from := l*i/n+.004
+		var to := l*(i+1)/n-.004
+		var low := FLOOR+.10
+		for gap: Rect2 in gaps:
+			if to>gap.position.x and from<gap.end.x:
+				var mid := (from+to)*.5
+				if mid<gap.position.x:
+					to = minf(to,gap.position.x)
+				elif mid>gap.end.x:
+					from = maxf(from,gap.end.x)
+				else:
+					if gap.position.y>low+.1:
+						block(from,to,low,gap.position.y,-.02,.022,PLANK)
+					low = gap.end.y
+		block(from,to,low,PLANK_TOP,-.02,.022,PLANK)
+	# 왼쪽의 뿌연 유리문
+	block(.72,1.16,FLOOR+.05,FLOOR+2.05,-.12,-.10,"pane_b9beb6")
+	for x: float in [.74,1.14]:
+		block(x-.03,x+.03,FLOOR+.05,FLOOR+2.08,-.12,.03,"oak_42312a")
+	block(.70,1.18,FLOOR+1.02,FLOOR+1.10,-.11,-.05,"oak_42312a")
+	# 큰 유리창과 어귀
+	block(3.38,5.43,FLOOR+.42,HEAD,-.90,-.86,"241d19")
+	block(6.02,9.52,FLOOR,HEAD,-1.60,-1.56,"241d19")
+	block(3.38,5.43,FLOOR+.42,HEAD,-.10,-.09,"pane_252b2d")
+	block(7.42,9.52,FLOOR+.02,HEAD,-.62,-.61,"pane_252b2d")
+	block(6.02,9.52,FLOOR-.30,FLOOR,-1.6,.02,"smooth_8d8e8c")
+	for x: float in [3.41,4.40,5.40]:
+		block(x-.03,x+.03,FLOOR+.42,HEAD,-.12,-.02,"oak_3b2c24")
+	for y: float in [FLOOR+.45,HEAD-.03]:
+		block(3.38,5.43,y-.035,y+.035,-.12,.03,"oak_3b2c24")
+	for x: float in [6.05,9.49]:
+		block(x-.04,x+.04,FLOOR,HEAD,-1.6,.02,"oak_3b2c24")
+	for x: float in [7.42,8.46,9.44]:
+		block(x-.035,x+.035,FLOOR,HEAD,-.66,-.56,"oak_3b2c24")
+	block(6.02,9.52,HEAD-.05,HEAD+.02,-1.6,.02,"oak_3b2c24")
+	# 붉은 나무문
+	block(6.36,7.36,FLOOR+.03,HEAD-.05,-.66,-.61,"oak_6b3f2c")
+	block(6.05,6.36,FLOOR,HEAD,-.66,-.61,"oak_42312a")
+	for x: float in [6.52,6.95]:
+		block(x,x+.27,FLOOR+.95,FLOOR+2.0,-.61,-.60,"pane_2f383d")
+	for x: float in [6.50,6.93]:
+		block(x,x+.31,FLOOR+.20,FLOOR+.80,-.61,-.59,"oak_5b3525")
+	block(7.27,7.30,FLOOR+.95,FLOOR+1.25,-.61,-.55,IRON)
+	# 분필로 쓴 차림표
+	var turn := atan2(home.basis.z.x,home.basis.z.z)
+	for board: Array in [[1.72,2.46,FLOOR+1.15,FLOOR+1.95,"石窯ピザ\nマルゲリータ\nしらすとレモン\nきのこ",.082],[1.80,2.44,FLOOR+.52,FLOOR+1.08,"珈琲\nレモネード\n麦酒",.078],[2.66,3.16,FLOOR+1.12,FLOOR+1.95,"お持ち帰り\n出来ます",.082],[5.50,5.94,FLOOR+.55,FLOOR+2.0,"本日の\n石窯\nー\n昼 十一時\n夜 五時",.085]]:
+		block(board[0],board[1],board[2],board[3],.022,.045,"coat_262b2c")
+		letter(board[4],home*Vector3((float(board[0])+float(board[1]))*.5,(float(board[2])+float(board[3]))*.5,.049),board[5],"d8d8d0",turn,26.)
+	piece(home*Vector3(2.1,FLOOR+2.12,.17),Vector3(.92,.02,.34),"coat_8b8f90",home.basis*Basis(Vector3.RIGHT,.5))
+	block(2.72,2.90,FLOOR+.35,FLOOR+.92,.022,.10,"coat_6f7577")
+	# 간판. 도톰한 흰 글자와 레몬 한 조각
+	raised("SHIOBE",7.45,5.62,.36)
+	raised("PIZZA",7.45,5.33,.15)
+	for part: Array in [[6.40,7.02],[7.88,8.50]]:
+		block(part[0],part[1],5.30,5.36,.022,.06,"coat_e3e3dd")
+	for ring: Array in [[.24,.05,"coat_c79a2e"],[.20,.06,"coat_e8dcae"],[.17,.066,"coat_d8b23c"]]:
+		tube(pipes,Vector3.ZERO,1.,1.,ring[2])
+		pipes[ring[2]][-1] = Transform3D(home.basis*Basis(Vector3.RIGHT,PI*.5)*Basis.from_scale(Vector3(ring[0],ring[1],ring[0])),home*Vector3(5.92,5.52,.05))
+	for k in 4:
+		piece(home*Vector3(5.92,5.52,.085),Vector3(.33,.014,.006),"coat_e8dcae",home.basis*Basis(Vector3.BACK,k*PI*.25))
+	# 널로 짠 화분과 디딤돌, 문가의 흰 화분
+	for box: Array in [[3.25,5.72],[8.25,9.95]]:
+		planter(box[0],box[1])
+	block(5.95,8.20,2.45,FLOOR-.02,.02,.66,"smooth_9a9b98")
+	tube(pipes,home*Vector3(5.86,FLOOR+.02,.86),.13,.30,"coat_d9d9d3")
+	bush([Vector3(5.86,FLOOR+.16,.86)],1.5)
+	tube(pipes,home*Vector3(.62,FLOOR+.10,.25),.13,.34,"oak_5d483a")
+	# 벽 밑 배수로의 붉은 띠
+	for i in 6:
+		var a := l*i/6.
+		var b := l*(i+1)/6.
+		span(home*Vector3(a,lane_height(a)+.082,.80),home*Vector3(b,lane_height(b)+.082,.80),.20,.05,"smooth_33201e")
+
+func raised(words: String,x: float,y: float,tall: float) -> void:
+	var text := TextMesh.new()
+	text.font = HareFonts.of(HareFonts.GOTHIC)
+	text.font_size = 64
+	text.pixel_size = tall/46.
+	text.depth = .045
+	text.text = words
+	text.curve_step = 1.
+	var node := MeshInstance3D.new()
+	node.name = "SignLetters"
+	node.mesh = text
+	node.material_override = part_material("coat_e3e3dd")
+	node.transform = Transform3D(home.basis,home*Vector3(x,y,.045))
+	node.visibility_range_end = 70.
+	add_child(node)
+
+func planter(x0: float,x1: float) -> void:
+	const TOP := 3.24
+	for k in 3:
+		var y := 2.55+.232*k
+		block(x0,x1,y,y+.222,.60,.635,"oak_7a7c79")
+		for x: float in [x0,x1-.035]:
+			block(x,x+.035,y,y+.222,.08,.60,"oak_7a7c79")
+	block(x0+.03,x1-.03,2.55,TOP-.09,.05,.60,"smooth_4b3d31")
+	var spots := []
+	var n := roundi((x1-x0)/.34)
+	for i in n:
+		spots.append(Vector3(x0+.2+(x1-x0-.4)*i/maxf(1.,n-1.),TOP-.10,.33+.08*sin(i*2.3)))
+	bush(spots,1.9)
+
+func bush(spots: Array,tall: float) -> void:
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.mesh = HareBorder.new().build(false,false)
+	batch.instance_count = spots.size()
+	for i in spots.size():
+		batch.set_instance_transform(i,Transform3D(Basis(Vector3.UP,i*2.39)*Basis.from_scale(Vector3(tall*.8,tall*(1.+.25*sin(i*1.9)),tall*.8)),home*(spots[i] as Vector3)))
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = batch
+	node.visibility_range_end = 60.
+	add_child(node)
+
+## 집 앞까지 이어진 골목 바닥. 구운 땅은 여기가 풀밭이라 얇은 아스팔트로 덮는다. 높이는 구운 바닥에서 쟀다.
+func lane_height(x: float) -> float:
+	return lerpf(2.735,2.572,clampf(x/10.6,0.,1.))
+
+func lane_floor(l: float) -> void:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const N := 12
+	for i in N+1:
+		var x := lerpf(-.3,l+1.3,float(i)/N)
+		for row: Array in [[-.05,.105],[1.55,.085],[LANE_WIDE,.004]]:
+			var p := home*Vector3(x,lane_height(x)+float(row[1]),row[0])
+			tool.set_normal(Vector3.UP)
+			# 구운 골목 바닥과 같은 색과 표시값
+			tool.set_color(Color(.0963,.0963,.1011))
+			tool.set_uv(Vector2(3.,-512.))
+			tool.add_vertex(p)
+	for i in N:
+		for k in 2:
+			var a := i*3+k
+			for n: int in [a,a+3,a+1,a+1,a+3,a+4]:
+				tool.add_index(n)
+	var node := MeshInstance3D.new()
+	node.name = "LaneTar"
+	node.mesh = tool.commit()
+	node.material_override = road
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+const LANE_WIDE := 2.45
+
+## 비늘벽집과 그 앞 화분. 걷는 쪽에서 묻는다.
+static func blocked(at: Vector2) -> bool:
+	var ring := PackedVector2Array([RIGHT_FRONT,HOUSE_BACK,TOWER_FAR,LANE_END_FAR,LANE_END_NEAR])
+	if Geometry2D.is_point_in_polygon(at,ring):
+		return true
+	for i in 5:
+		if at.distance_squared_to(Geometry2D.get_closest_point_to_segment(at,ring[i],ring[(i+1)%5]))<.28*.28:
+			return true
+	var way := (LANE_END_NEAR-RIGHT_FRONT).normalized()
+	var x := (at-RIGHT_FRONT).dot(way)
+	var out := (at-RIGHT_FRONT).dot(Vector2(-way.y,way.x))
+	return out>0. and out<.90 and ((x>3.0 and x<6.1) or (x>8.0 and x<10.2))
 
 func pair_window(hole: Rect2) -> void:
 	var x0 := hole.position.x

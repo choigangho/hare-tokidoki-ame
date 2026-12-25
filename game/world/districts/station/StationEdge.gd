@@ -208,8 +208,8 @@ func lane_houses() -> void:
 	var along := Vector3(.355,0,.935).normalized()
 	var face := along.cross(Vector3.UP)
 	var frame := Basis(along,Vector3.UP,face)
-	# 첫 집 자리는 SeaCorner.gd 의 비늘판 3층집이 대신한다.
-	for i in range(1,4):
+	# 앞의 두 집 자리는 SeaCorner.gd 의 비늘판 3층집이 대신한다.
+	for i in range(2,4):
 		# 17~23m 사이의 가로 지선을 가리지 않는다.
 		var start := Vector3(163.94,2.41,7.02) if i<2 else Vector3(170.46,2.41,22.79)
 		var place := start+along*(2.51+(i%2)*5.1)

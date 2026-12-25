@@ -144,6 +144,8 @@ func raise(part: Array) -> void:
 			node.concrete = village.surfaces.get("Concrete034")
 	if part[0] in ["Avenue","StationGarden"]:
 		node.soil = village.finish("Soil")
+	if part[0]=="SeaCorner":
+		node.road = village.finish("Paving")
 	if part[3]=="roads":
 		if part[0]=="WestAvenue":
 			node.road_material = village.finish("Paving")
