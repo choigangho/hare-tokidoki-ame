@@ -1542,6 +1542,7 @@ func build_hills(village: Districts,bay_index: int,local_shot: bool) -> void:
 	mark_f6("hill")
 	if HareGrove.ready():
 		walker.grove = HareGrove.new()
+		walker.grove.crossed = enter_wood
 		add_child(walker.grove)
 		walker.grove.build(village.find_children("Soil*","MeshInstance3D",true,false))
 		walker.grove.camera = camera
