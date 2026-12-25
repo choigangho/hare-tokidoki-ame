@@ -119,3 +119,14 @@ float pane_person(vec2 m,float half_wide,float now,float seed) {
 	float neck = max(abs(m.x)-.058,abs(m.y-tall+.23)-.06);
 	return 1.-smoothstep(-soft,soft,min(head,min(body,neck)));
 }
+
+// 같은 방이라도 집마다 벽지와 장판의 빛깔이 조금 다르다. 먼 창의 그림(Window)과 가까운 창의 모형(Curtain)이 함께 쓴다.
+vec3 pane_cast(float seed) {
+	return mix(vec3(1.10,.98,.86),vec3(.90,1.,1.08),fract(seed*127.1))*mix(.72,1.12,fract(seed*71.3));
+}
+
+// 볕이 드는 바깥에 견주면 방은 어둡고 푸르스름하다. 떨어져 보면 하늘이 비쳐 안이 묻히고 다가서면 드러난다.
+vec3 pane_day(vec3 seen,float seed,float dist) {
+	seen = mix(vec3(dot(seen,vec3(.3,.59,.11))),seen,.72)*vec3(.90,1.,1.10);
+	return seen*mix(1.,.48,smoothstep(4.,17.,dist))*mix(.62,1.12,fract(seed*53.9));
+}

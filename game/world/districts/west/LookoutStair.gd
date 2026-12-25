@@ -39,6 +39,7 @@ func build_top(hill: HareHill,village: Node3D,height: Callable) -> void:
 	cast_lamp(Landing.LAMP)
 	bank_wall()
 	drain(hill.view_drain)
+	rough_edges(hill.get_meta("rough_edges",[]))
 	board_sign()
 	net_run(hill.view_net)
 	rusty_loft()
@@ -127,6 +128,27 @@ func view_steps(source: Array) -> void:
 	node.mesh = steps.mesh()
 	node.material_override = worn_skin(Color(.64,.655,.67))
 	add_child(node)
+
+# 난간 밑동을 받친 거친 돌턱. 돌마다 길이와 높이가 조금씩 다르고 사이가 패였다.
+func rough_edges(paths: Array) -> void:
+	for n in paths.size():
+		var line: Array = Array(paths[n])
+		var long := 0.
+		for i in line.size()-1:
+			long += (line[i] as Vector3).distance_to(line[i+1])
+		var wave := FastNoiseLite.new()
+		wave.seed = 6700+n
+		wave.frequency = 1.
+		crag("LookoutRoughEdge%d"%n,maxi(8,roundi(long/.05)),16,func(u: float,v: float) -> Vector3:
+			var p := along_line(line,u)
+			var way := along_line(line,minf(1.,u+.02))-along_line(line,maxf(0.,u-.02))
+			var right := Vector3(-way.z,0,way.x).normalized()
+			var s := u*long/.46
+			var seam := smoothstep(0.,.10,absf(s-roundf(s)))
+			var tall := (.055+.05*wave.get_noise_1d(floorf(s+.5)*7.3))*seam-.03*(1.-seam)
+			var a := v*PI
+			return p+right*cos(a)*(.115+.012*seam)+Vector3.UP*(tall if v>.2 and v<.8 else lerpf(-.42,tall,minf(v,1.-v)/.2)),
+		func(_u: float,v: float) -> Vector3: return Vector3.UP,6700+n,Color(.44,.43,.40),.16,false,grit_skin(1.3,.9,.2,1.2,"granite",.7))
 
 # 갈림의 층계참은 골재가 드러난 시멘트 하나로 잇고, 북쪽 길은 흙이다.
 func fork_floor_skin(village: Node3D) -> void:

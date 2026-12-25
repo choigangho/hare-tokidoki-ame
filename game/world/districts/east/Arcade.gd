@@ -20,7 +20,7 @@ const RIDGE := .6
 const GLASS_S := 2.2
 const SOUTH := 3.6
 # 사진의 천장은 회색 골판이다. N297은 그늘진 갈색, N290은 옅은 회색으로 찍혀 그 가운데(N277)에 맞춘다.
-const SOFFIT := "7#8f897e"
+const SOFFIT := "7#8f8573"
 const FRAME := "55733f"
 const EDGE_TINT := "667852"
 # 굵은 아치 뼈대와 형광등의 간격(m). N297 H045 사진에서 눈높이로 거리를 되짚어 쟀다.
@@ -606,6 +606,9 @@ func panes(x: float,run: float) -> void:
 		sheet(pair[0],pair[1],x,run,outside,"ArcadeGlassTop",false)
 
 # 경사 천장 가운데 두 줄. 등은 1.2 m 길이로 끊어 단다.
+# 이따금 깜빡이는 형광등의 차례(서쪽 끝부터)와 줄(-1 북쪽, 1 남쪽). 두 등 가운데 동쪽 것이다.
+const TIRED_TUBE := Vector2i(6,1)
+
 func tubes_of_light(west: float,run: float) -> void:
 	var glow := StandardMaterial3D.new()
 	glow.albedo_color = Color("8a7a60")
@@ -633,7 +636,11 @@ func tubes_of_light(west: float,run: float) -> void:
 			halos.append(wall*Transform3D(Basis(Vector3.RIGHT,-atan2(RIM-EAVE,(GLASS_N-NORTH) if side<0 else (GLASS_S-SOUTH))),under(at,side,.55,.028)))
 			for part: float in [-1.,1.]:
 				var x := at+part*LAMP_LONG*.25
-				spots.append(Transform3D(wall.basis*Basis(Vector3.BACK,PI*.5),wall*under(x,side,.55,.102)))
+				var place := Transform3D(wall.basis*Basis(Vector3.BACK,PI*.5),wall*under(x,side,.55,.102))
+				if k==TIRED_TUBE.x and side==TIRED_TUBE.y and part>0.:
+					HareLamps.tire_tube(self,rod,glow,place)
+				else:
+					spots.append(place)
 				for end: float in [-1.,1.]:
 					piece(wall*under(x+end*(LAMP_LONG*.25-.014),side,.55,.092),Vector3(.022,.058,.054),"e4e0d3",axes)
 	close("ArcadeLamps%d_" % roundi(west))

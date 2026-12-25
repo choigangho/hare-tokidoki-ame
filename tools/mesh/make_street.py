@@ -410,6 +410,7 @@ import street_bike  # noqa: E402,F401  자전거. 이것을 몸통으로 쓰는 
 import street_heater  # noqa: E402,F401  온수기와 세탁기
 import street_meter  # noqa: E402,F401  계량기와 환기구
 import street_utility  # noqa: E402,F401  흰 가스 계량기, 소화기 통, 가스 조정기
+import street_wallbox  # noqa: E402,F401  골목 벽의 계량기, 우편함, 단자함
 import street_scooter  # noqa: E402,F401  스쿠터
 import street_plants  # noqa: E402,F401  화분
 from street_plants import LEAN  # noqa: E402
@@ -445,6 +446,7 @@ import street_bridge  # noqa: E402,F401  육교 가운데와 북쪽 끝의 길�
 import street_bridge_back  # noqa: E402,F401  같은 구간의 집 뒷면과 계단 밑
 import street_tea  # noqa: E402,F401  찻집 뒷벽 밑의 화분과 통
 import street_crossing  # noqa: E402,F401  서부 큰 건널목
+import street_train  # noqa: E402,F401  바닷가 본선의 전철
 
 
 def main():

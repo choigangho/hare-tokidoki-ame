@@ -86,6 +86,8 @@ func rise_steps() -> void:
 func side_wall() -> void:
 	const SEAM := RISE_LOW+2.02
 	const HEAD := RISE_LOW+3.21
+	# 턱이 지나는 자리를 촘촘히 나눈다.
+	const VEIN := [0.,.05,.10,.15,.17,.19,.21,.25,.30,.36,.43,.50,.57,.64,.71,.78,.85,.92,1.]
 	var slope := (RISE_TOP-RISE_LOW)/(RISE_COUNT*RISE_RUN)
 	var level := func(s: float) -> float: return RISE_LOW+slope*maxf(s,0.)
 	# 길 쪽 끝, 계단을 보는 면, 안쪽 끝을 한 줄로 두른다.
@@ -98,14 +100,17 @@ func side_wall() -> void:
 	var head := at_s.map(func(s: float) -> float: return maxf(HEAD,level.call(s)+.16))
 	var face := grey_stones(line,foot,seam,1.,.05,971)
 	# 볕을 바로 받는 면이라 빛깔을 더 낮추고 돌마다 차이를 키운다.
-	face.tones = ["4e4c46","5d5648","43453f","655c4d","555047","3f3f3b","5e5a50","6b5f4c"]
-	face.mud = Color(.27,.265,.24)
-	face.shade = Vector2(.75,1.15)
-	face.fill(.40,[],.008,.020)
+	face.tones = ["4b4e4a","555750","434743","5c5a50","50524c","3f4341","585b56","625c4e"]
+	# 모르타르가 돌과 비슷한 빛깔로 넓게 번져 돌 둘레가 또렷하지 않다.
+	face.mud = Color(.30,.31,.295)
+	face.mortar = .9
+	face.shade = Vector2(.80,1.12)
+	face.ragged = .012
+	face.fill(.25,[],.011,.014)
 	face.backing()
 	face_up(face,"HillSideStone")
 	scan_over(get_child(-1),"step_granite",1.3,1.)
-	# 빗물이 흘러내린 시멘트. 밑은 돌 위로 얇게 번졌다.
+	# 평평하게 바른 시멘트. 밑에서 한 뼘 위로 이어 바른 턱이 지나가고, 그 아래는 돌 위로 얇게 번졌다.
 	var cells := []
 	var near := -rise_at(1.,0.)+rise_at(0.,0.)
 	for i in line.size()-1:
@@ -121,18 +126,21 @@ func side_wall() -> void:
 				var hues := []
 				for q: Array in [[0,0],[1,0],[1,1],[0,1]]:
 					var u: float = (k+q[0])/14.
-					var v: float = (j+q[1])/18.
-					var g := a.lerp(c,u)+push_a.lerp(push_c,u)*.028*(1.+.10*stain.get_noise_2d((i+u)*9.,v*5.))
-					var y0: float = lerpf(seam[i],seam[i+1],u)-.03+.05*stain.get_noise_2d((i+u)*14.,7.)
+					var v: float = VEIN[j+q[1]]
+					var y0: float = lerpf(seam[i],seam[i+1],u)-.05
 					var y1: float = lerpf(head[i],head[i+1],u)
-					var y := lerpf(y0,y1,v)
-					var run := (1.-smoothstep(.1,.9+.6*stain.get_noise_1d((i+u)*11.),y1-y))*smoothstep(-.05,.3,stain.get_noise_2d((i+u)*13.,y*1.5))
-					var tone := .35+.11*stain.get_noise_2d((i+u)*5.,y*5.)+.07*stain.get_noise_2d((i+u)*17.,y*15.)-.17*run
+					var ledge := smoothstep(.16,.20,v)
+					var g := a.lerp(c,u)+push_a.lerp(push_c,u)*lerpf(.006+.045*v,.026,ledge)
+					# 턱은 곧고, 돌 위로 번진 밑단만 들쭉날쭉하다.
+					var y := lerpf(y0,y1,v)+.05*stain.get_noise_2d((i+u)*30.,7.)*(1.-smoothstep(0.,.12,v))
+					# 물때는 갓 밑과 턱 위에 넓게 앉고, 흘러내린 줄은 옅다.
+					var damp := .05*(1.-smoothstep(.0,.35,y1-y))+.045*(1.-smoothstep(.0,.12,absf(v-.21)))
+					var tone := .335+.022*stain.get_noise_2d((i+u)*5.,y*4.)+.020*stain.get_noise_2d((i+u)*16.,y*7.)-damp-.02*(1.-ledge)
 					spots.append(Vector3(g.x,y,-g.y))
 					pts.append(Vector2((i+u)*1.05,-y))
-					hues.append(Color(tone*.97,tone,tone*1.03))
+					hues.append(Color(tone*.96,tone,tone*1.02))
 				cells.append([spots,pts,hues])
-	var coat := scan_skin("aggregate",1.1,1.1)
+	var coat := scan_skin("concrete_wall",1.6,1.5)
 	if coat:
 		coat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	sheet(cells,coat if coat else rough_cement(),"HillSideCement")
@@ -278,7 +286,9 @@ func carpet(near: Array,far: Array,mat: Material,title: String,lift := .020,pain
 
 func bank_stones() -> void:
 	var face := grey_stones(HIGH_LINE_E,HIGH_LOW_E,HIGH_TOP_E,-1.,.30,972)
-	face.fill(.38,[],.008,.024)
+	face.tones = ["565954","62635b","4b4f4a","68655a","5b5a52","474a47","605f57"]
+	face.mud = Color(.29,.295,.27)
+	face.fill(.27,[],.008,.020)
 	face.backing()
 	face_up(face,"HillBank")
 	scan_over(get_child(-1),"step_granite",1.3,1.)
