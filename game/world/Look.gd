@@ -78,6 +78,7 @@ func build(target: Node3D) -> void:
 		probes.append(probe)
 	if deep:
 		depth(true)
+	HareLamps.measure()
 	var count := finish.apply(target)
 	print("[look] 재질 ",count,"곳을 공통 마감 ",finish.coated.size(),"종으로 바꿈")
 	add_child(air)
