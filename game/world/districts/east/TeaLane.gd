@@ -4,7 +4,7 @@ extends "res://world/districts/east/ShrineLane.gd"
 ## 북쪽에 붙은 두 층 함석집과 그 서쪽의 낮은 집은 TinRow.gd가 짓는다. 찻집은 갈색 골함석이고 비탈길 쪽 처마 밑에 무늬유리 미닫이가 있다.
 ## 바닥 자리와 담의 줄은 tools/world/tea_lane.py와 같다.
 const LOT_Y := 20.40
-const LANE_EDGE := [Vector2(296.4,188.6),Vector2(297.9,189.08),Vector2(299.9,189.45),Vector2(300.45,189.78),Vector2(302.45,189.75),Vector2(305.0,189.95),Vector2(306.7,190.25),Vector2(308.3,190.9),Vector2(309.6,191.9),Vector2(310.1,193.3),Vector2(310.1,196.5),Vector2(310.05,199.8)]
+const LANE_EDGE := [Vector2(296.4,188.6),Vector2(297.9,189.08),Vector2(299.9,189.80),Vector2(301.3,190.12),Vector2(302.5,190.22),Vector2(304.5,190.08),Vector2(305.65,189.93),Vector2(308.3,190.9),Vector2(309.6,191.9),Vector2(310.1,193.3),Vector2(310.1,196.5),Vector2(310.05,199.8)]
 const HIGH_EDGE := [Vector2(291.9,200.6),Vector2(292.3,203.7),Vector2(294.7,204.45),Vector2(298.7,205.75),Vector2(302.6,206.95),Vector2(305.8,208.2),Vector2(306.7,206.),Vector2(309.3,203.7)]
 const HIGH_TOP := [24.75,25.2,25.2,25.2,25.2,25.2,24.6,20.9]
 const HOME_EDGE := [Vector2(295.24,188.3),Vector2(294.75,189.6),Vector2(293.3,193.7),Vector2(292.0,197.3),Vector2(291.9,200.6)]
@@ -569,7 +569,7 @@ func relief_blocks(line: Array,low: Callable,top: float,off: float) -> void:
 						if d<.0005:
 							lift = -.045
 						var q := p+out*lift
-						row.append([Vector3(q.x,y,-q.y),Color(v*lerpf(.90,.94,tea),v*lerpf(.895,.89,tea),v*lerpf(.865,.82,tea)),Vector2(run+x,-y)])
+						row.append([Vector3(q.x,y,-q.y),Color(v*lerpf(.72,.72,tea),v*lerpf(.765,.75,tea),v*lerpf(.79,.755,tea)),Vector2(run+x,-y)])
 					grid.append(row)
 				for m in ys.size()-1:
 					for h in xs.size()-1:
@@ -632,7 +632,7 @@ func smeared_cap(line: Array,top: float) -> void:
 				# 윗면과 앞면이 만나는 모서리가 뭉개지지 않게 면마다 따로 다듬는다.
 				tool.set_smooth_group([0,0,1,1,2,3,3,3][k])
 				var v := .47+.07*wave.get_noise_2d(q[h][0][1]*1.4,q[h][1]*.35)+.09*wave.get_noise_2d(q[h][0][1]*6.,q[h][1]*1.7)+(.07 if q[h][1] in [3,4,5] else 0.)
-				tool.set_color(Color(v*.895,v*.915,v*.91))
+				tool.set_color(Color(v*.79,v*.835,v*.855))
 				tool.set_uv(Vector2(q[h][0][1],[0.,.03,.11,.12,.13,.355,.40,.41,.53][q[h][1]]))
 				tool.add_vertex(spot)
 	tool.index()
@@ -654,13 +654,14 @@ func wall_end() -> void:
 
 # 담 밑에서 골목으로 튀어나온 바위 턱(N077·N073)
 func rock_step() -> void:
-	const EDGE := [Vector2(303.55,189.78),Vector2(303.72,189.42),Vector2(304.55,189.36),Vector2(305.35,189.55),Vector2(305.55,189.95)]
+	const EDGE := [Vector2(303.92,190.08),Vector2(304.02,189.40),Vector2(304.68,189.26),Vector2(305.50,189.50),Vector2(305.72,189.95)]
 	var face := CarvedWall.new(EDGE,EDGE.map(func(_p: Vector2) -> float: return 19.1),[19.94,19.90,19.98,19.86,19.84],-1.,.07,812,.12)
-	face.tones = ["8f8779","9c9283","857f74","a59a88"]
-	face.roundness = .8
-	face.mortar = .5
-	face.mud = Color(.36,.34,.30)
-	face.fill(.42,[],.012,.06)
+	face.tones = ["615f5b","6a6762","5a5855","6e6a64"]
+	face.roundness = .28
+	face.mortar = .6
+	face.mud = Color(.30,.295,.28)
+	face.chip = .03
+	face.fill(.62,[],.012,.05)
 	face.backing()
 	face_up(face,"TeaRockStep")
 	var top := [19.94,19.90,19.98,19.86,19.84]
@@ -668,10 +669,12 @@ func rock_step() -> void:
 	for i in EDGE.size()-1:
 		var a: Vector2 = EDGE[i]
 		var c: Vector2 = EDGE[i+1]
-		var m := Vector2(304.5,189.95)
+		var m := Vector2(304.8,190.0)
 		cells.append([[Vector3(a.x,top[i]-.05,-a.y),Vector3(c.x,top[i+1]-.05,-c.y),Vector3(m.x+.3,19.99,-m.y),Vector3(m.x-.3,20.0,-m.y)],[Vector2(a.x,-a.y),Vector2(c.x,-c.y),Vector2(m.x+.3,-m.y),Vector2(m.x-.3,-m.y)]])
-	var skin := gen("p_stone_grain",1.1,true,"a59a88")
-	skin.normal_scale = 1.8
+	var skin := scan_skin("step_granite",1.3,1.6,"6b6966")
+	if not skin:
+		skin = gen("p_stone_grain",1.1,true,"6b6966")
+		skin.normal_scale = 1.8
 	sheet(turned(cells),skin,"TeaRockTop")
 	for p: Vector2 in [Vector2(304.1,189.62),Vector2(304.9,189.66)]:
 		feet.append(Vector3(p.x,19.6,-p.y))
@@ -688,12 +691,12 @@ func part_material(tint: String) -> Material:
 
 # 세로줄 끝이 위에서 세모로 말리고 밑에서 살짝 휜 철망. 가까이서는 철사를 하나씩, 멀리서는 무늬 판으로 그린다.
 func curl_fence(line: Array,base: float) -> void:
-	const TALL := 1.36
+	const TALL := 1.78
 	const STEP := .07
 	const NEAR := 13.
 	const POST := "m#6c706d"
 	var steel := StandardMaterial3D.new()
-	steel.albedo_color = Color("747a79")
+	steel.albedo_color = Color("545a5c")
 	steel.roughness = .5
 	steel.metallic = .45
 	var curl := [Vector2(.012,.022),Vector2(.0,.060),Vector2(0,TALL-.10),Vector2(.012,TALL-.04),Vector2(.075,TALL+.035),Vector2(.088,TALL+.015),Vector2(.080,TALL-.035),Vector2(.012,TALL-.055)]
@@ -715,11 +718,11 @@ func curl_fence(line: Array,base: float) -> void:
 			var wires := roundi(long/STEP)
 			for w in wires+1:
 				var s := long*w/wires
-				wire(tool,curl.map(func(v: Vector2) -> Vector3: return spot.call(s,v.x,v.y)),.0026)
-			for y: float in [.030,.10,.32,.54,.76,.98,1.20]:
-				wire(tool,[spot.call(0.,.004,y),spot.call(long,.004,y)],.0026)
+				wire(tool,curl.map(func(v: Vector2) -> Vector3: return spot.call(s,v.x,v.y)),.0031)
+			for y: float in [.030,.12,.36,.60,.84,1.08,1.32,1.56]:
+				wire(tool,[spot.call(0.,.004,y),spot.call(long,.004,y)],.0031)
 			for v: Vector2 in [curl[4],curl[6]]:
-				wire(tool,[spot.call(0.,v.x,v.y),spot.call(long,v.x,v.y)],.0026)
+				wire(tool,[spot.call(0.,v.x,v.y),spot.call(long,v.x,v.y)],.0031)
 			var node := MeshInstance3D.new()
 			node.name = "TeaCurlWire"
 			node.mesh = tool.commit()
@@ -786,7 +789,7 @@ void fragment() {
 	float cover = max(wire.x,wire.y)*(1.-smoothstep(.55,1.3,max(w.x,w.y)));
 	if (cover<.42) discard;
 	if (!FRONT_FACING) NORMAL = -NORMAL;
-	ALBEDO = vec3(.27,.285,.28);
+	ALBEDO = vec3(.135,.145,.148);
 	ROUGHNESS = .6;
 	METALLIC = .3;
 }"""
@@ -843,18 +846,21 @@ func lane_floor() -> void:
 						var house := (p-Vector2(310.34,188.65)).dot(Vector2(-.1975,.98))
 						var damp := maxf(1.-smoothstep(.0,.40,wall_near),(1.-smoothstep(.12,.42,house))*(1. if p.x>302. else 0.))
 						# 거칠고 어두운 녹회색. 문 앞에 따로 친 판은 더 짙고, 벽 밑에는 이끼가 낀다.
-						var v := .64+.10*smoothstep(308.4,310.2,p.x)+.11*blotch.get_noise_2d(p.x*3.,p.y*3.)+.08*blotch.get_noise_2d(p.x*11.,p.y*11.)-.17*damp
+						var v := .35+.18*smoothstep(308.4,310.2,p.x)+.11*blotch.get_noise_2d(p.x*3.,p.y*3.)+.08*blotch.get_noise_2d(p.x*11.,p.y*11.)-.17*damp
 						if Geometry2D.is_point_in_polygon((tri[0]+tri[1]+tri[2])/3.,DOOR_SLAB):
 							v -= .09
-						tool.set_color(Color(v*.94,v*.98,v*1.02).lerp(Color(.27,.31,.20),.45*damp*clampf(.5+blotch.get_noise_2d(p.x*5.,p.y*5.),0.,1.)))
+						tool.set_color(Color(v*.90,v*.97,v*.98).lerp(Color(.27,.31,.20),.45*damp*clampf(.5+blotch.get_noise_2d(p.x*5.,p.y*5.),0.,1.)))
 						tool.set_uv(p)
 						tool.set_normal(Vector3.UP)
 						tool.set_tangent(Plane(1,0,0,1))
 						tool.add_vertex(Vector3(p.x,lane_level(p)+.012+.006*blotch.get_noise_2d(p.x*6.,p.y*6.),-p.y))
-	var skin := gen("p_conc_pebbled",1.2,true)
-	skin.vertex_color_use_as_albedo = true
-	skin.vertex_color_is_srgb = true
-	skin.normal_scale = 1.6
+	# 잔돌이 드러난 거친 시멘트
+	var skin := scan_skin("pitted_concrete",1.15,1.7)
+	if not skin:
+		skin = gen("p_conc_pebbled",1.2,true)
+		skin.vertex_color_use_as_albedo = true
+		skin.vertex_color_is_srgb = true
+		skin.normal_scale = 1.6
 	skin.roughness = .95
 	var node := MeshInstance3D.new()
 	node.name = "TeaLaneFloor"
@@ -863,9 +869,9 @@ func lane_floor() -> void:
 	add_child(node)
 	# 판을 나눈 줄눈(이끼가 낀 것은 넓고 푸르다)과 마른 금
 	for line: Array in [
-		[Vector2(302.6,188.25),Vector2(305.5,187.98),.014,"s#3b3f30"],[Vector2(302.6,188.25),Vector2(303.3,187.32),.020,"s#454d2c"],
-		[Vector2(301.0,187.0),Vector2(302.6,188.25),.018,"s#454d2c"],[Vector2(302.6,188.25),Vector2(302.45,189.6),.012,"s#3c3e34"],
-		[Vector2(305.5,187.98),Vector2(305.2,189.85),.012,"s#3c3e34"],[Vector2(308.3,188.42),Vector2(308.1,190.7),.012,"s#3c3e34"],
+		[Vector2(302.6,188.25),Vector2(303.3,187.32),.020,"s#353a28"],
+		[Vector2(301.0,187.0),Vector2(302.6,188.25),.018,"s#353a28"],[Vector2(302.6,188.25),Vector2(302.45,189.6),.012,"s#3c3e34"],
+		[Vector2(308.3,188.42),Vector2(308.1,190.7),.012,"s#3c3e34"],
 		[Vector2(303.4,188.7),Vector2(304.9,189.3),.005,"s#33342d"],[Vector2(306.4,188.6),Vector2(307.5,189.9),.005,"s#33342d"],[Vector2(306.9,189.2),Vector2(306.7,190.15),.004,"s#33342d"],[Vector2(308.6,189.0),Vector2(309.9,190.4),.006,"s#33342d"]]:
 		var a: Vector2 = line[0]
 		var c: Vector2 = line[1]
@@ -959,10 +965,13 @@ func slope_road(village: Node3D) -> void:
 	if node.mesh.get_surface_count()==0:
 		node.free()
 		return
-	var skin := gen("p_conc_pebbled",1.2,true)
-	skin.vertex_color_use_as_albedo = true
-	skin.vertex_color_is_srgb = true
-	skin.normal_scale = 1.6
+	# 잔돌이 드러난 거친 시멘트
+	var skin := scan_skin("pitted_concrete",1.15,1.7)
+	if not skin:
+		skin = gen("p_conc_pebbled",1.2,true)
+		skin.vertex_color_use_as_albedo = true
+		skin.vertex_color_is_srgb = true
+		skin.normal_scale = 1.6
 	skin.roughness = .95
 	node.material_override = skin
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
