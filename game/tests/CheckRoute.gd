@@ -1977,10 +1977,10 @@ func check_east_branch(lane: String,title: String,key: String,count: int,rises: 
 		points.append(Vector2(2.65,-65.67))
 	if lane=="piano_lane":
 		# 마지막 단에서 돌담 끝까지 도로와 난간이 만나는 구간도 왕복한다.
-		points.append(Vector2(4.03,-67.71))
-		points.append(Vector2(9.09,-74.14))
-		points.append(Vector2(16.69,-83.79))
-		points.append(Vector2(28.85,-100.37))
+		# 좁아진 비탈길(ShadeFork)의 가운데와 돌계단을 따라 오른다.
+		for p: Vector2 in [Vector2(4.38,-67.43),Vector2(9.37,-73.69),Vector2(17.11,-83.52),Vector2(20.37,-87.96),
+				Vector2(25.93,-95.54),Vector2(27.22,-97.53),Vector2(28.85,-100.37)]:
+			points.append(p)
 	for offset: float in [0.,-.24,.24]:
 		var path := PackedVector3Array()
 		for i in range(points.size()):

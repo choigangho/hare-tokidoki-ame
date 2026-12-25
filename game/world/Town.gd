@@ -684,6 +684,14 @@ func _ready() -> void:
 		var station_edge := preload("res://world/districts/station/StationEdge.gd").new()
 		add_child(station_edge)
 		station_edge.build(village.surface_texture("Wood098"))
+		var corner_bank := preload("res://world/districts/station/CornerBank.gd").new()
+		corner_bank.name = "CornerBank"
+		add_child(corner_bank)
+		corner_bank.build(village.surface_texture("Concrete048"))
+		var sea_corner := preload("res://world/districts/station/SeaCorner.gd").new()
+		sea_corner.name = "SeaCorner"
+		add_child(sea_corner)
+		sea_corner.build(village.surface_texture("Concrete048"))
 		var coast_line := PowerLine.new()
 		add_child(coast_line)
 		coast_line.concrete = village.surface_texture("Concrete048")
