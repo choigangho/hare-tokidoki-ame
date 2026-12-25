@@ -37,7 +37,8 @@ func part_material(tint: String) -> Material:
 const AGAIN := [
 	[[Vector2(120.52,-83.86),Vector2(126.50,-90.19),Vector2(130.11,-86.66),Vector2(124.25,-80.47)],25.35,.85],
 	[[Vector2(121.43,-91.24),Vector2(116.07,-85.17),Vector2(109.09,-91.60),Vector2(114.46,-97.31)],29.0,.85],
-	[[Vector2(127.28,-97.93),Vector2(121.43,-91.24),Vector2(114.46,-97.31),Vector2(118.49,-101.89),Vector2(118.98,-101.40),Vector2(120.81,-103.51)],29.0,.8]]
+	[[Vector2(127.28,-97.93),Vector2(121.43,-91.24),Vector2(114.46,-97.31),Vector2(118.49,-101.89),Vector2(118.98,-101.40),Vector2(120.81,-103.51)],29.0,.8],
+	[[Vector2(144.33,-106.94),Vector2(136.95,-104.65),Vector2(130.95,-100.54),Vector2(128.46,-103.22),Vector2(138.58,-114.12)],26.9,.75]]
 static func strip(src: Mesh) -> Mesh:
 	var result := src
 	for home: Array in AGAIN:
