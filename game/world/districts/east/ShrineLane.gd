@@ -279,7 +279,7 @@ func north_stones() -> void:
 	face.drip = .22
 	face.roundness = .16
 	face.backing()
-	face.fill(.60,[],.013,.007)
+	face.fill(.46,[],.012,.008)
 	face_up(face,"LaneStones")
 	# granite 스캔은 바위 표면이라 다듬은 돌이 울퉁불퉁한 바위로 보인다. 자잘한 결만 얹는다.
 	scan_over(get_child(-1),"step_granite",.9,.8)
