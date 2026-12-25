@@ -186,16 +186,7 @@ func book_carts(w: float) -> void:
 	var span_x := w-.04-right
 	if span_x>.34:
 		var c := right+span_x*.5
-		for x: float in [c-span_x*.44,c+span_x*.44]:
-			for z: float in [.17,.45]:
-				goods.rod(Vector3(x,0,z),Vector3(x,.70,z),.016,.016,"6a4a30",6)
-		goods.box(Vector3(c,.52,.31),Vector3(span_x*.94,.02,.32),"8a6440")
-		for z: float in [.155,.465]:
-			goods.box(Vector3(c,.60,z),Vector3(span_x*.94,.16,.016),"a07a4e")
-		goods.books(Vector3(c-span_x*.42,.53,.24),span_x*.84,.24,31,.12)
-		goods.books(Vector3(c-span_x*.42,.53,.38),span_x*.84,.22,32,.12)
-		goods.paper(Vector3(c,.60,.476),Vector2(minf(.26,span_x*.8),.13),5,"efe6cc",1.2)
-		block("百円",c,.60,.488,.085,"8a2f28",4)
+		HareStreetProps.attach(self,[["book_cart",wall*HareStreetProps.spot(Vector3(c,.0,.31),Vector3(minf(1.,span_x*.94/.70),1.,1.))]])
 		stand([Vector3(c,0,.34)])
 	# 문에 건 영업 패와 손잡이, 유리 안쪽에 비치는 책장
 	for i in 3:

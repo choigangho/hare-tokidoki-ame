@@ -235,7 +235,6 @@ func balcony() -> void:
 		piece(Vector3(8.59,y,-1.02),Vector3(17.46,.23,2.18),BRICK)
 		piece(Vector3(8.59,y-.124,-1.0),Vector3(17.40,.02,2.08),SOFFIT)
 		piece(Vector3(8.59,y+1.15,-2.045),Vector3(17.46,.07,.17),"8d786c")
-		piece(Vector3(.018,y+STEP*.5,-.94),Vector3(.21,STEP,1.95),DARK)
 		for bay in 4:
 			var x := 2.15+4.31*bay
 			piece(Vector3(x,y+.573,-2.015),Vector3(4.265,1.104,.125),BRICK)
@@ -246,9 +245,7 @@ func balcony() -> void:
 			piece(Vector3(x,y+1.49,9.49),Vector3(1.57,1.04,.092),PANE)
 			if bay:
 				piece(Vector3(x-2.15,y+1.33,-.78),Vector3(.089,2.41,1.42),"94806c")
-		for j in 3:
-			piece(Vector3(-.04,y+1.53,1.42+j*3.),Vector3(.094,1.17,1.52),FRAME)
-			piece(Vector3(-.095,y+1.53,1.42+j*3.),Vector3(.044,1.04,1.39),PANE)
+		corner_balcony(y,STEP)
 		# 옆벽 뒤쪽 끝으로 살짝 보이는 작은 발코니
 		piece(Vector3(19.05,y+.55,9.93),Vector3(1.9,1.06,.95),RUSSET)
 		piece(Vector3(19.05,y+.02,9.93),Vector3(1.96,.12,1.0),"6f5140")
@@ -257,6 +254,7 @@ func balcony() -> void:
 		else:
 			side_pane(Vector3(20.11,y+1.66,7.0),1.95,.84,.30)
 			side_pane(Vector3(20.11,y+1.66,3.55),1.95,.84,.30)
+	corner_shell(roof)
 	# 층마다 가로 줄눈 한 줄과 앞 모서리의 홈통
 	for floor_id in range(1,6):
 		piece(Vector3(20.115,4.06+floor_id*STEP,4.62),Vector3(.012,.03,9.68),"6b4633")
@@ -268,6 +266,70 @@ func balcony() -> void:
 		piece(pane,Vector3(1.18,.64,.094),FRAME)
 		piece(pane-Vector3.BACK*.062,Vector3(1.09,.54,.046),"787573")
 		piece(pane-Vector3.BACK*.1,Vector3(.044,.54,.042),FRAME)
+
+# N354·N371. 남쪽 옆벽으로 돌아가는 발코니 두 줄. 가운데는 벽기둥이고 뒤쪽 끝은 비스듬히 깎인 벽이다.
+const WING := 1.55
+const PIER := Vector2(2.35,3.20)
+const BEVEL := Vector2(4.75,8.10)
+func corner_balcony(y: float,step: float) -> void:
+	for run: Vector2 in [Vector2(-2.11,PIER.x),Vector2(PIER.y,BEVEL.x)]:
+		var mid := (run.x+run.y)*.5
+		var l := run.y-run.x
+		piece(Vector3(-WING*.5,y,mid),Vector3(WING,.23,l),RUSSET)
+		piece(Vector3(-WING*.5,y-.124,mid),Vector3(WING-.06,.02,l-.06),SOFFIT)
+		piece(Vector3(-WING+.0625,y+.573,mid),Vector3(.125,1.104,l),RUSSET)
+		piece(Vector3(-WING+.07,y+1.15,mid),Vector3(.17,.07,l),"8d786c")
+	piece(Vector3(-WING*.5,y+.573,-2.045),Vector3(WING,1.104,.125),RUSSET)
+	piece(Vector3(-WING*.5,y+1.15,-2.04),Vector3(WING,.07,.17),"8d786c")
+	# 발코니 안쪽의 유리문과 칸막이, 처마 밑 등
+	for item: Array in [[.35,1.72],[3.98,1.30]]:
+		var z: float = item[0]
+		var w: float = item[1]
+		piece(Vector3(-.03,y+1.22,z),Vector3(.10,2.18,w+.14),"604d47")
+		piece(Vector3(-.09,y+1.22,z),Vector3(.05,2.04,w),"35373b")
+		piece(Vector3(-.12,y+1.22,z),Vector3(.045,2.06,.046),"b49c86")
+		piece(Vector3(-WING*.5,y+step-.17,z),Vector3(.24,.08,.24),"c2af91")
+	piece(Vector3(-WING*.5,y+step-.32,-1.02),Vector3(WING-.3,.36,.16),RUSSET)
+
+func corner_shell(roof: float) -> void:
+	var low := 3.94
+	piece(Vector3(-WING*.5-.01,(roof+low)*.5,(PIER.x+PIER.y)*.5),Vector3(WING+.02,roof-low,PIER.y-PIER.x),RUSSET)
+	prism(PackedVector2Array([Vector2(.02,BEVEL.x),Vector2(-WING,BEVEL.x),Vector2(-WING,BEVEL.x+.35),Vector2(.02,BEVEL.y)]),low,roof,RUSSET)
+	for band: Array in [[-.145,.145,.12,BRICK],[.14,.225,.17,"7d5a47"]]:
+		var lip: float = band[2]
+		prism(PackedVector2Array([Vector2(.02,-2.14-lip),Vector2(-WING-lip,-2.14-lip),Vector2(-WING-lip,BEVEL.x+.40),Vector2(.02,BEVEL.y+lip*1.6)]),roof+float(band[0]),roof+float(band[1]),band[3])
+	piece(Vector3(-.02,(roof+low)*.5,8.9),Vector3(.06,roof-low,1.36),RUSSET)
+	# 앞뒤로 내려오는 흰 물받이관
+	for at: Vector2 in [Vector2(2.2,-2.17),Vector2(10.9,-2.17),Vector2(-WING-.07,PIER.x+.1)]:
+		tube(pipes,Vector3(at.x,(roof+low)*.5,at.y),.042,roof-low,"cfc4b8")
+		for k in 6:
+			tube(pipes,Vector3(at.x,low+.9+2.69*k,at.y),.055,.05,"9c8f84")
+
+## 위에서 본 모양을 그대로 세운 기둥. outline 은 (x, z)이고 low 에서 high 까지 올린다.
+func prism(outline: PackedVector2Array,low: float,high: float,tint: String) -> void:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	if Geometry2D.is_polygon_clockwise(outline):
+		outline.reverse()
+	var n := outline.size()
+	for i in n:
+		var a := outline[i]
+		var b := outline[(i+1)%n]
+		var out := Vector3(b.y-a.y,0,a.x-b.x).normalized()
+		tool.set_normal(out)
+		for p: Vector3 in [Vector3(a.x,low,a.y),Vector3(b.x,low,b.y),Vector3(b.x,high,b.y),Vector3(a.x,low,a.y),Vector3(b.x,high,b.y),Vector3(a.x,high,a.y)]:
+			tool.add_vertex(p)
+	for i in range(1,n-1):
+		tool.set_normal(Vector3.UP)
+		for k: int in [0,i,i+1]:
+			tool.add_vertex(Vector3(outline[k].x,high,outline[k].y))
+		tool.set_normal(Vector3.DOWN)
+		for k: int in [0,i+1,i]:
+			tool.add_vertex(Vector3(outline[k].x,low,outline[k].y))
+	var node := MeshInstance3D.new()
+	node.mesh = tool.commit()
+	node.material_override = part_material(tint)
+	add_child(node)
 
 # 옆벽의 창. 꼭대기 층은 벽에서 상자처럼 내민 틀 안에 들어 있다.
 func side_pane(at: Vector3,w: float,h: float,deep: float) -> void:

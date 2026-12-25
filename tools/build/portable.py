@@ -39,7 +39,7 @@ def listed():
     for name in ('main.tscn','project.godot','generated/.gdignore','assets/.gdignore'):
         yield project/name
     yield ROOT/'docs/world/README.md'
-    for name in ('Land.glb','Coast.glb','Roads.glb','Homes.glb','trees.json','walk.bin','tread.bin','occluders.bin','routes.json','stoops.json','hill.json','contact.bin','channel.bin','relief.bin','harbor.bin','west.bin','west_trees.json','shade.bin','window_view.bin','trail.bin'):
+    for name in ('Land.glb','Coast.glb','EastPagoda.glb','Roads.glb','Homes.glb','trees.json','walk.bin','east_pagoda_walk.bin','east_pagoda_meta.json','tread.bin','occluders.bin','routes.json','stoops.json','hill.json','contact.bin','channel.bin','relief.bin','harbor.bin','west.bin','west_trees.json','shade.bin','window_view.bin','trail.bin'):
         yield project/'generated'/name
     # 신사 뒤 숲(Grove.gd)
     for name in ('oak0','oak1','oak2','oak3','matsu0','matsu1','sugi0','sugi1','sugi2'):
@@ -91,6 +91,8 @@ def listed():
     yield from sorted((project/'assets/audio/weather').iterdir())
     # 상점가에서 튕긴 빛(Bounce.gd)
     yield project/'assets/light/arcade.bin'
+    # 마을 길 둘레에서 튕긴 빛(TownLight.gd)
+    yield from sorted((project/'generated/light').glob('*.bin'))
     # 공통 마감(Finish.gd)의 요철
     yield project/'assets/sky/air.png'
     yield project/'assets/textures/gen/finish_detail.png'

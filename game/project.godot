@@ -9,7 +9,9 @@ window/size/viewport_height=648
 renderer/rendering_method="forward_plus"
 anti_aliasing/quality/screen_space_aa=1
 anti_aliasing/quality/msaa_3d=1
+lights_and_shadows/contact_shadow/enabled=true
 reflections/reflection_atlas/reflection_count=2
+reflections/reflection_atlas/reflection_size=512
 [shader_globals]
 wx_wind={
 "type": "vec4",
@@ -39,11 +41,19 @@ wx_under={
 "type": "float",
 "value": 0.32
 }
+wx_glass={
+"type": "float",
+"value": 1.0
+}
 wx_touch={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
 wx_wet={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+wx_light_at={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }

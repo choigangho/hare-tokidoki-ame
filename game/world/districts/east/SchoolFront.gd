@@ -19,7 +19,7 @@ const REST_LINE := [Vector2(278.75,178.35),Vector2(277.1,181.3),Vector2(276.3,18
 const GATE := [Vector2(279.52,176.62),Vector2(278.80,177.95)]
 const Stones := preload("res://world/districts/east/StoneFace.gd")
 # 묵은 잿빛에 갈색이 섞인 거친 돌(N139·N138·N128)
-const SLATE := ["62615f","55544f","6b6661","5d5d5e","75706a","4c4c4b","666059","585856","706a63"]
+const SLATE := ["47494b","3d3f40","4c4b4a","424547","525150","36393b","494745","3f4244","504e4c"]
 var level_of: Callable
 var ground_skin: Node3D
 var rubble: Material
@@ -258,7 +258,7 @@ func run_wall(line: Array,rough: bool) -> void:
 		ends[0] = Vector3(tail.x,0,-tail.y)
 		parapet.append(ends)
 		HareAlleyWall.build(self,parapet,.86,1.)
-		Stones.wall(self,ground_skin,bases,tops,1.,.30,SLATE,"SchoolStoneFace",139,1.,1.)
+		Stones.wall(self,ground_skin,bases,tops,1.,.25,SLATE,"SchoolStoneFace",139,1.,1.,{"plain":true,"crag":[1.2,99.],"swell":.3,"mortar":"2e2d2b"})
 		Stones.wall(self,ground_skin,corner_bases,corner_tops,1.,.40,["6a625b","5c5650","756b62","625e59","6e6157","545049"],"SchoolCornerStones",140,1.,.9,{"laid":-1.,"plain":true})
 	preload("res://world/districts/east/AlleyEastGoods.gd").fence(self,rails,"SchoolFence" if rough else "SchoolRest")
 
