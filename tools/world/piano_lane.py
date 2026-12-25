@@ -164,13 +164,6 @@ def bank(path):
     h -= np.maximum(0,y-58)*1.77
     yield soil(x,y,h)
 
-    # 윗집 축대가 곧아지면서 남은 반 칸씩의 빈 절토면을 비탈로 잇는다.
-    x,y = np.meshgrid(np.arange(-.5,6.1,.25),np.arange(69,78.6,.25))
-    reach = x+y-77.29
-    h = 18.76-.083*x+.84*reach
-    h -= 2.4*np.maximum.reduce([np.zeros_like(x),.65-x,x-5.14,reach-.16,-reach-1.3])
-    yield soil(x,y,h)
-
     yield from porch(path)
 
 
@@ -221,16 +214,6 @@ def upper_road(world):
     first = roads[4.03,67.71]
     second = roads[tuple(first['pts'][0][:2])]
     return np.array(first['pts'][::-1]+second['pts'][-2::-1]),first['w']*.5
-
-
-def drain(road,world):
-    from descent import project
-    line,half = upper_road(world)
-    xy = line[1:-1,:2]
-    right = np.gradient(xy,axis=0)[:,::-1]*[1,-1]
-    xy = xy+right/np.linalg.norm(right,axis=1)[:,None]*(half-.285)
-    x,h,z = road.mean(1).T
-    return project(road[(x>2)&(x<32)&(z<-65)&(z>-103)&(h>14)].astype(float),xy,half=.168)
 
 
 def garden(path,terrain,world):

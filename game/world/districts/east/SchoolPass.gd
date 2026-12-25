@@ -30,7 +30,7 @@ const DOOR_AT := Vector3(245.3,0,-170.26)
 const DOOR_X := Vector3(-.9648,0,.263)
 const CONCRETE := "s#6f6b62"
 const DARK_CONCRETE := "pass_concrete"
-const SLATE_STONE := ["555657","494a4a","5c5a58","505253","636160","424445","585552","4c4e4f","605e5b"]
+const SLATE_STONE := ["47494b","3d3f40","4c4b4a","424547","525150","36393b","494745","3f4244","504e4c"]
 const GYM_BEIGE := "2#a8947c"
 const CREAM_STEEL := "cfc5a4"
 const PALE_GREEN := "8fb59a"
@@ -284,7 +284,7 @@ func east_ledge(village: Node3D) -> void:
 	const TOP := 19.5
 	const LEAN_EAST := .075
 	# 어귀의 굽은 담(SchoolFront.gd)까지 같은 돌로 잇는다.
-	var line: Array[Vector2] = [Vector2(247.9,154.68),Vector2(245.95,153.87),Vector2(244.5,153.40),Vector2(243.48,153.82),Vector2(243.01,155.1),Vector2(242.93,156.2)]
+	var line: Array[Vector2] = [Vector2(247.62,154.69),Vector2(245.95,153.87),Vector2(244.5,153.40),Vector2(243.48,153.82),Vector2(243.01,155.1),Vector2(242.93,156.2)]
 	for i in EAST_LINE.size()-1:
 		line.append(EAST_LINE[i])
 		line.append(((EAST_LINE[i] as Vector2)+EAST_LINE[i+1])*.5)
@@ -299,7 +299,7 @@ func east_ledge(village: Node3D) -> void:
 		bases.append(Vector3(p.x-.32*smoothstep(156.4,156.9,p.y)*(1.-smoothstep(157.5,160.,p.y)),y0,-p.y))
 		tops.append((bases[i] as Vector3)+Vector3(u.y,0,u.x)*lerpf(.022,LEAN_EAST,smoothstep(157.,159.5,p.y))*(y1-y0)+Vector3.UP*(y1-y0))
 	# 골목 쪽은 짙은 잿빛이고(N138) 통로로 돌아들면 갈색으로 묵었다(N129).
-	StoneFace.wall(self,village,bases,tops,-1.,.29,StoneFace.RUST,"PassStoneEast",130,1.,1.,{"fade":6.,"from":SLATE_STONE})
+	StoneFace.wall(self,village,bases,tops,-1.,.24,StoneFace.RUST,"PassStoneEast",130,1.,1.,{"fade":6.,"from":SLATE_STONE,"crag":[1.2,11.],"swell":.3,"mortar":"2e2d2b"})
 	StoneFace.weeds(self,bases,tops,-1.,26,130)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
