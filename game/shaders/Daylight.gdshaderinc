@@ -45,8 +45,15 @@ vec4 finish_bounced(vec3 vertex,vec3 normal,mat4 to_world) {
 	return vec4(fb_sum.rgb*fb_face*fb_on,fb_sum.a);
 }
 
+// 반사 상자의 한 면을 찍는 중인지. 상자에서는 CAMERA_VISIBLE_LAYERS 가 온통 켜져 있어 층으로는 가려지지 않고, 작은 정사각형에 90도로 찍는 것은 상자뿐이다.
+bool finish_mirrored(vec2 canvas,mat4 lens) {
+	return canvas.x==canvas.y && canvas.x<=1024. && abs(abs(lens[0][0])-1.)<.001;
+}
+
 // 해의 그림자는 화질에 따라 48~90 m 까지만 그리고 끝에서 차츰 옅어진다(Alley.gd). 그 너머의 지붕 밑 바닥에 볕이 그대로 들면 상점가 끝이 하얗게 뜨므로
 // 하늘이 덜 보이는 만큼 해를 가린다. trust 는 튕긴 빛 그림을 믿는 정도로, 상점가 밖은 건드리지 않는다.
-float finish_sunlit(vec3 vertex,float open_sky,float trust) {
-	return 1.-smoothstep(34.,44.,length(vertex))*trust*(1.-smoothstep(.65,1.,open_sky));
+float finish_sunlit(vec3 vertex,bool mirrored,float open_sky,float trust) {
+	// 반사 상자는 그림자 없이 찍는다. 가까운 지붕 밑도 가려진 것으로 보아야 볕 든 바닥이 비치지 않는다.
+	float shadowless = mirrored ? 1. : smoothstep(34.,44.,length(vertex));
+	return 1.-shadowless*trust*(1.-smoothstep(.65,1.,open_sky));
 }

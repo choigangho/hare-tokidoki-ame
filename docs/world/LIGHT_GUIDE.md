@@ -78,5 +78,13 @@ panes.set_material(HareInteriors.glass())
 - 고화질에서는 `HareWideLamps`(`game/world/WideLamps.gd`)가 형광등과 가게 유리를 넓은 빛으로 바꾼다.
 - 고화질은 창 높이가 1080 이상이면 안쪽을 77%로 그려 FSR로 늘린다. `--full-scale`이면 줄이지 않는다. 작은 창에서도 줄이려면 `--render-scale .77`처럼 크기를 정한다. 67%부터 전선이 끊기고 50%는 간판 글씨가 뭉개졌다.
 
+## 8. 유리에 비치는 둘레
+
+- 집 창(`Window.gdshader`)과 가게의 맑은 유리(`NightPane.gdshader`)는 걷는 사람을 따라다니는 반사 상자(`Look.gd`)를 또렷이 받는다. 셈은 `GlassGleam.gdshaderinc`가 함께 맡고, 새 그림은 굽지 않는다. 8~15m에서 예전처럼 어림한 하늘빛으로 돌아간다.
+- 상자는 512 크기로 두 개만 쓴다. 더 놓으려면 `project.godot`의 `reflection_count`도 늘린다. 새로 찍은 상자는 0.7초에 걸쳐 스며든다.
+- 상자는 그림자 없이 찍는다. 상점가 지붕 밑의 볕은 `Daylight.gdshaderinc`의 `finish_mirrored()`로 가려낸다. 상자 안에서는 `CAMERA_VISIBLE_LAYERS`가 온통 켜져 있어 층으로 가릴 수 없다.
+- 거칠기 .03 아래인 면에는 공통 마감이 결을 얹지 않는다. 얹으면 비친 풍경이 뭉개진다.
+- 견줄 때는 F1 창의 「유리에 비치는 둘레」나 `--no-glass`, 촬영 주문의 `glass=0`으로 끈다.
+
 ## 보여 줄 때
 같은 자리와 화각에서 원본, 전, 후를 나란히 놓고 맑은 날과 비 오는 날을 모두 찍는다. 원본이 든 그림은 작업 채팅에만 올린다.
