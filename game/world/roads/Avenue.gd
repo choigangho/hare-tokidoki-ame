@@ -3,6 +3,8 @@ class_name HareAvenue extends "res://world/buildings/Structure.gd"
 const Walk := preload("res://player/Walk.gd")
 const PAINT := "d7d3bc"
 # 바퀴에 오래 밟혀 회색이 된 남쪽 가장자리 선(N293·N282)
+# 가게 쪽 흰 선이 중심선에서 떨어진 거리
+const SHOP_LINE := 2.87
 const WORN_PAINT := "66676a"
 const STEEL := "626963"
 const BRANCH := Vector3(.653,0,.7574)
@@ -136,8 +138,8 @@ func edge(i: int,sign_side: float) -> void:
 	if sign_side>0 and i>=25 and i<36:
 		if i%3!=1:
 			strip(i,3.19,.112,.011,.014,PAINT)
-	elif sign_side<0 and i>=14:
-		span(point_at(i,south_paint(i))+Vector3.UP*.011,point_at(i+1,south_paint(i+1))+Vector3.UP*.011,.14,.014,WORN_PAINT)
+	elif sign_side<0:
+		span(point_at(i,south_paint(i))+Vector3.UP*.011,point_at(i+1,south_paint(i+1))+Vector3.UP*.011,.14,.014,PAINT if i<14 else WORN_PAINT)
 	else:
 		strip(i,sign_side*3.83,0.12,0.011,0.014,PAINT)
 	if sign_side<0 and i>=23 and i<36:
@@ -170,7 +172,9 @@ func edge(i: int,sign_side: float) -> void:
 
 # 가게 쪽 흰 선의 가로 자리. 점포 앞에서 볼라드 앞까지 거의 곧게 이어진다(N303 H090·H180, N282 H180).
 func south_paint(i: int) -> float:
-	return lerpf(-3.83,-2.42,smoothstep(14,36,i)*(1.-smoothstep(48,56,i)))
+	if i<42:
+		return lerpf(-SHOP_LINE,-2.42,smoothstep(14,36,i))
+	return lerpf(-2.42,-3.83,smoothstep(48,56,i))
 
 func drain_lid(a: Vector3,b: Vector3,i: int) -> void:
 	span(a,b,0.305,0.033,"464846")
@@ -323,14 +327,19 @@ func station_road(roads: Array,walker: Walk) -> void:
 			var db := d+3.86*smoothstep(26,36,j+1) if sign_side>0. else d
 			# 두 중심선의 접점에서 끝점을 공유해 연석 틈을 없앤다.
 			if sign_side<0. and i==points.size()-2:
-				span(a+sa*da+Vector3.UP*.011,point_at(0,-3.83)+Vector3.UP*.011,.148,.012,PAINT)
+				span(a+sa*SHOP_LINE+Vector3.UP*.011,point_at(0,-SHOP_LINE)+Vector3.UP*.011,.14,.014,PAINT)
 				span(a+sa*4.02,point_at(0,-4.16),.37,.024,"88867c")
 				span(a+sa*4.286+Vector3.UP*.021,point_at(0,-4.44)+Vector3.UP*.026,.172,.085,"b2ae9e")
 				continue
 			var end := b+sb*db
 			if sign_side>0. and j==35:
 				end = Vector3(184.684,3.025,-40.072)
-			span(a+sa*da+Vector3.UP*.011,end+Vector3.UP*.011,.148,.012,PAINT)
+			# 가게 쪽 흰 선은 연석에서 1 m 넘게 들어온 자리를 지나고 횡단보도에서 끊긴다(N339 H225·N355 H045·N313 H090).
+			if sign_side<0. and j>=4:
+				da = lerpf(3.72,SHOP_LINE,smoothstep(4.,9.,j))
+				end = b+sb*lerpf(3.72,SHOP_LINE,smoothstep(4.,9.,j+1))
+			if sign_side>0. or j<4 or zebra.length()>1.9:
+				span(a+sa*da+Vector3.UP*.011,end+Vector3.UP*.011,.148,.012,PAINT)
 			if sign_side<0. and j>=4:
 				south_kerb.append(a+sa*4.286)
 			if (sign_side<0. or j<26) and (j<15 or j>=19):
@@ -351,6 +360,18 @@ func station_road(roads: Array,walker: Walk) -> void:
 			else:
 				lamp(foot,-side*sign_side)
 			walker.lamp_posts.append(foot)
+	# 역 쪽으로 가는 차로의 주황 제한 속도 글자(N355 H045·N339 H225). 사진은 횡단보도에서 20 m쯤이나 둘째 횡단보도를 비켜 16 m에 둔다.
+	var spot := 0
+	for i in range(first,points.size()-1):
+		if Vector2(points[i].x,points[i].z).distance_to(Vector2(181.8,-25.7))<Vector2(points[spot].x,points[spot].z).distance_to(Vector2(181.8,-25.7)):
+			spot = i
+	var back := points[spot].direction_to(points[spot+1])
+	var limit := StopMark.new()
+	add_child(limit)
+	var heart := points[spot]-sides_at[spot]*(station_offset(spot-first)+SHOP_LINE)*.5
+	limit.global_transform = Transform3D(Basis(back.cross(Vector3.UP).normalized()*-.72,Vector3.UP,back*2.5),heart)
+	for k in 2:
+		limit.paint_glyph("40"[k],heart+limit.global_basis.x*(k-.5)*1.22,part_material("c67c26"),func(at: Vector2) -> float: return lerpf(points[spot].y,points[spot+1].y,(at-Vector2(points[spot].x,points[spot].z)).dot(Vector2(back.x,back.z))/points[spot].distance_to(points[spot+1])))
 	# 세 단 앞에서 건너편 상점으로 이어지는 횡단보도.
 	var cross_index := first+17
 	var axis := points[cross_index].direction_to(points[cross_index+1])

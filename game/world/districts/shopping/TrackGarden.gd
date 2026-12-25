@@ -406,7 +406,7 @@ func frontage() -> void:
 		var s := .98+.10*sin(x*3.1)
 		shrubs.append([Vector3(x,.12,-1.25),[[.50*s,.50*s,.0,.0],[.74*s,1.62*s,.10*sin(x),.0],[.60*s,2.06*s,-.16*cos(x),.05],[.52*s,1.30*s,.30*cos(x),-.05]]])
 	var first := get_child_count()
-	HareRoundShrub.build(self,shrubs,339,"3a4316","8a8d3c",1.5)
+	HareRoundShrub.build(self,shrubs,339,"2c3312","626a2c",1.5)
 	# 그늘에서 잎이 하늘빛을 되비쳐 파랗게 뜨지 않게 한다.
 	for i in range(first,get_child_count()):
 		((get_child(i) as GeometryInstance3D).material_override as StandardMaterial3D).metallic_specular = .05
