@@ -9,12 +9,14 @@ const IRON := "2b2c2b"
 const TIMBER := "3a2d24"
 ## 스캔을 입히는 벽 [스캔, 크기(m), 어두운 색, 밝은 색, 원본 밝기 폭, 때, 스캔이 없을 때의 색]
 const WALLS := {
-	"clay_wall":["spray_mortar",1.6,"494f55","5a6067",Vector2(.14,.36),.15,"51575d",.35],
+	"white_wall":["spray_mortar",1.9,"d6d6d0","e8e8e3",Vector2(.19,.31),.05,"dfdfd9"],
+	"clay_wall":["spray_mortar",1.6,"4a525b","5b646d",Vector2(.14,.36),.15,"51575d",.35],
 	"rose_wall":["spray_mortar",2.6,"dcc9be","e6d7cd",Vector2(.14,.36),.05,"e0cfc4",.12],
-	"cream_wall":["spray_mortar",1.9,"c9c199","dcd5b0",Vector2(.19,.31),.08,"d3cba5"],
+	"cream_wall":["spray_mortar",1.9,"c4c4a6","d8d8bc",Vector2(.19,.31),.08,"d3cba5"],
 	"rough_wall":["spray_mortar",1.1,"8c897c","aaa696",Vector2(.19,.31),.10,"9b9889"],
 	"pale_stone":["dirty_plaster",2.7,"e4e4e0","f3f3f0",Vector2(.14,.42),.08,"ecece8"],
-	"worn_plate":["worn_cement",1.3,"3a2721","633d33",Vector2(.09,.26),.4,"51332b"]}
+	"concrete_strip":["worn_cement",1.6,"7d7c76","979690",Vector2(.09,.26),.10,"8a8983"],
+	"worn_plate":["worn_cement",1.3,"38291f","4d382d",Vector2(.09,.26),.12,"51332b"]}
 var pipes := {}
 ## 줄에서 물러나 지은 집의 거리
 var setback := 0.
@@ -74,7 +76,9 @@ func part_material(tint: String) -> Material:
 		slats.set_shader_parameter("ground",FLOOR)
 		return slats
 	if tint=="orange_board":
-		return HareRowSkin.board("5f3a24","7d5236",.10)
+		return HareRowSkin.board("7a4526","9c6238",.10)
+	if tint.begins_with("canvas_"):
+		return HarePartGrain.of("painted",tint.trim_prefix("canvas_"))
 	var skin := HareRowSkin.of(tint)
 	return skin if skin else super.part_material(tint)
 
@@ -132,7 +136,7 @@ func sash(x0: float,x1: float,y0: float,y1: float,z: float,veils: Array,frame: S
 		block(x0,x1,y-.02,y+.02,z+.03,z+.075,frame)
 
 ## 가는 나무살을 엮은 발. 아래로 갈수록 조금 처지고 군데군데 살이 빠져 있다.
-func reed(x0: float,x1: float,y0: float,y1: float,z: float,torn := 0.,tones := ["4c4034","5a4c3d","41372e","534536"]) -> void:
+func reed(x0: float,x1: float,y0: float,y1: float,z: float,torn := 0.,tones := ["62564a","6f6254","574c41","685b4d"]) -> void:
 	var rows := ceili((y1-y0)/.024)
 	block(x0,x1-.5*torn*(x1-x0),lerpf(y0,y1,.5*minf(1.,torn*1.4)),y1,z-.004,z,"2e2720")
 	for k in rows:
@@ -166,11 +170,11 @@ func tiled_eave(x0: float,x1: float,y: float,reach: float,drop: float) -> void:
 		var x := x0+(x1-x0)*(i+.5)/count
 		for k in 4:
 			var t := (k+.5)/4.
-			var tone: String = ["3c4143","33393b","464b4c","383d3f"][(i*5+k*3)%4]
+			var tone: String = ["2f3438","292e32","383e42","2c3135"][(i*5+k*3)%4]
 			# 암키와는 위 장이 아래 장을 덮어 줄마다 턱이 생긴다.
 			piece(at(x,y+drop*(1.-t)+.012,reach*t),Vector3(.20,.022,size*.27),tone,Basis(Vector3.RIGHT,slope+.05))
 			tube(pipes,at(x+.093,y+drop*(1.-t)+.035,reach*t),.036,size*.262,tone,0.,PI*.5+slope+.03)
-		tube(pipes,at(x+.093,y+.035,reach+.012),.043,.03,"4c5254",0.,PI*.5)
+		tube(pipes,at(x+.093,y+.035,reach+.012),.043,.03,"62696d",0.,PI*.5)
 		block(x-.08,x+.05,y-.032,y+.02,reach-.01,reach+.012,"3e4446")
 	# 처마 밑 서까래
 	for i in ceili((x1-x0)/.42):
@@ -194,55 +198,65 @@ func yellow_house() -> void:
 	# 위층 외벽은 가로로 긴 돌결 판을 한 줄씩 어긋나게 붙였다.
 	for k in 8:
 		var y := 2.70+.172*k
-		block(-3.1,2.5,y-.006,y+.006,0.,.006,"8c8463")
+		block(-3.1,2.5,y-.006,y+.006,0.,.006,"a39b76")
 		for i in 9:
 			var x := -3.0+.68*i+.34*(k%2)
-			if x<2.45 and not (x>-.72 and x<.45 and y<3.6 and y>2.74):
-				block(x-.004,x+.004,y,y+.17,0.,.005,"938b69")
-	sash(-.62,.32,2.80,3.56,.02,["6d7a7c","82908f"],ALU)
+			if (i*5+k*3)%4==0 and x<2.45 and not (x>-.72 and x<.45 and y<3.6 and y>2.74):
+				block(x-.004,x+.004,y,y+.17,0.,.005,"a39b76")
+	sash(-.62,.32,2.80,3.56,.02,["7b878c","929da0"],ALU)
 	block(-.72,.42,2.70,2.75,.0,.12,ALU)
 	# 갈색 비닐 차양
-	piece(at(-.30,2.45,.36),Vector3(5.30,.02,.86),"584740",Basis(Vector3.RIGHT,.55))
-	block(-2.95,2.35,2.18,2.24,.70,.74,"4a3b35")
-	for x: float in [-2.95,2.35]:
-		piece(at(x,2.34,.36),Vector3(.02,.30,.74),"51413a")
+	piece(at(-.34,2.45,.36),Vector3(5.30,.012,.86),"canvas_4a3a36",Basis(Vector3.RIGHT,.55))
+	# 천 끝을 말아 감은 희끗한 파이프와 양옆 살
+	bar(-2.99,2.31,2.225,.725,.014,"d3d5d1")
+	for x: float in [-2.99,-1.22,.55,2.31]:
+		span(at(x,2.665,.02),at(x,2.225,.72),.018,.018,"d3d5d1")
 	# 왼쪽 잿빛 알루미늄 문 두 짝, 크림빛 벽, 나무 문
 	block(-2.98,-1.18,.0,2.02,.0,.05,"7d8485")
 	for i in 2:
 		block(-2.90+.88*i,-2.10+.88*i,.06,1.96,.05,.075,"9aa1a1")
 		block(-2.80+.88*i,-2.20+.88*i,1.02,1.84,.075,.082,"56646a")
-	block(-1.15,-.44,.0,2.05,.0,.045,"d3cfb9")
+	block(-1.15,-.44,.0,2.05,.0,.02,"white_wall")
 	block(-1.12,-.62,1.70,1.96,.05,.16,"dfe6ea")
 	letter("凪の戸",at(-.87,1.83,.168),.15,"2f5b9c")
 	block(-.42,.26,.0,2.03,.0,.07,"4c3324")
 	block(-.36,.20,.04,1.97,.07,.105,"orange_board")
-	block(-.26,.10,1.40,1.84,.105,.112,"5b5f52")
-	block(.12,.15,.92,1.12,.105,.15,ALU)
-	block(.76,1.02,1.02,1.86,.0,.06,"4b3a2c")
-	block(.80,.98,1.07,1.81,.06,.067,"2f3836")
+	for q: Array in [[-.28,-.24,.12,1.92],[.08,.12,.12,1.92]]:
+		block(q[0],q[1],q[2],q[3],.105,.116,"orange_board")
+	for h: float in [.12,.72,1.30,1.88]:
+		block(-.28,.12,h,h+.05,.105,.116,"orange_board")
+	block(-.24,.08,1.35,1.88,.105,.109,"8b979c")
+	tube(pipes,at(-.31,1.02,.125),.026,.04,"8b7a4e",0.,PI*.5)
+	block(.76,1.02,1.02,1.86,.0,.06,"5a3c28")
+	block(.80,.98,1.07,1.81,.06,.067,"8a7f55")
+	block(.88,.90,1.07,1.81,.066,.072,"5a3c28")
 	# 오른쪽으로 물러난 벽감과 붉은 긴 화분
 	block(1.10,2.34,.02,2.12,.0,.012,WALL)
 	for y in 11:
 		block(1.10,2.34,.16+.18*y,.168+.18*y,.012,.016,"a9a27c")
-	block(1.06,1.12,.0,2.16,.0,.15,TRIM)
-	block(2.32,2.50,.0,2.16,.0,.15,WALL)
-	trough(1.62,.03,.14,.66,"8f2f25")
-	for i in 3:
-		gear.put("lane_tuft",Transform3D(Basis.from_scale(Vector3(.35,.35,.35)),at(1.42+.2*i,.22,.14)))
-	block(-3.1,2.5,-.02,.09,.0,.10,"6b5a4a")
-	block(-3.1,2.5,-.12,.085,.10,.62,"apron")
+	# 벽감 왼쪽 위의 층진 까치발. 사진에는 기둥이 없다.
+	for k in 4:
+		block(1.10,1.44-.09*k,2.10-.11*k,2.20-.11*k,.0,.30-.06*k,WALL)
+	block(2.24,2.50,.0,2.20,.0,.15,WALL)
+	trough(1.62,.03,.16,.54,"a8382c")
+	block(-1.15,1.10,.0,.15,.02,.045,"4a3a30")
+	block(2.24,2.50,.0,.15,.15,.165,"4a3a30")
+	block(-3.1,2.5,-.12,.060,.0,.62,"concrete_strip")
 	# 옥상의 파란 빛 골판 지붕과 접시 안테나
-	piece(at(-1.10,4.60,-1.15),Vector3(3.4,.02,2.3),"7f97a3",Basis(Vector3.RIGHT,-.26))
-	for i in 9:
-		piece(at(-2.75+.41*i,4.62,-1.15),Vector3(.03,.05,2.34),"55595a",Basis(Vector3.RIGHT,-.26))
+	clear_roof(at(-1.10,4.62,-1.15),Vector2(3.4,2.3),-.26)
+	for i in 6:
+		piece(at(-2.75+.66*i,4.595,-1.15),Vector3(.035,.035,2.34),"4d5253",Basis(Vector3.RIGHT,-.26))
+	for z: float in [-1.08,0.,1.08]:
+		piece(at(-1.10,4.575+z*.262,-1.15+z*.966),Vector3(3.4,.04,.035),"4d5253")
 	for x: float in [-2.7,.5]:
 		pole(x,4.1,4.38,-.12,.025,"55595a")
 		pole(x,4.1,4.86,-2.15,.025,"55595a")
-	gear.put("dish",Transform3D(Basis(Vector3.UP,.5).scaled(Vector3.ONE*1.15),at(1.25,4.22,-.1)))
+	gear.put("dish",Transform3D((Basis(Vector3.UP,.35)*Basis(Vector3.BACK,1.38)).scaled(Vector3.ONE*1.05),at(1.52,4.50,-.05)))
 	# 틈 쪽 모서리의 배수관
 	for x: float in [2.60,2.70]:
-		pole(x,.05,3.4+4.*(x-2.6),-.15,.04,TRIM)
-	bar(2.4,2.72,2.05,.02,.04,TRIM)
+		pole(x,.05,2.3+14.*(x-2.6),-.15,.027,"d3cba5")
+	bar(2.4,2.72,2.05,.02,.03,"d3cba5")
+	block(2.52,2.74,2.28,2.46,-.24,-.04,"d3cba5")
 	block(2.52,2.86,-.1,.02,-3.,.30,"776f60")
 
 func black_house() -> void:
@@ -255,25 +269,25 @@ func black_house() -> void:
 	block(X1,X1+.04,4.0,7.1,-8.7,-.05,"brown_tin")
 	# 1층: 셔터, 창살 친 창, 널문
 	block(X0,X1,-.12,.06,.0,.95,"apron")
-	block(3.72,5.50,.06,2.12,.0,.05,"slat_7d5f5b")
-	block(3.66,5.56,2.12,2.36,.0,.16,"574036")
-	for x: float in [3.68,5.54]:
+	block(3.72,5.28,.06,2.12,.0,.05,"slat_7d5f5b")
+	block(3.66,5.34,2.12,2.36,.0,.16,"574036")
+	for x: float in [3.68,5.32]:
 		block(x-.035,x+.035,.06,2.4,.0,.08,"4a332a")
-	sash(5.78,7.30,1.18,1.92,.02,["46504f","3b4546","4b5554"],BRONZE)
+	sash(5.46,6.84,1.36,2.04,.02,["46504f","3b4546","4b5554"],BRONZE)
 	for k in 14:
-		block(5.76+.118*k,5.776+.118*k,1.10,2.02,.13,.146,"6f675a")
-	for y: float in [1.18,1.55,1.94]:
-		block(5.72,7.34,y-.014,y+.014,.118,.132,"6f675a")
-	block(7.62,8.42,.06,2.05,.0,.05,TIMBER)
-	block(7.68,8.36,.10,2.0,.05,.08,"char_board")
+		block(5.44+.107*k,5.456+.107*k,1.28,2.12,.13,.146,"6f675a")
+	for y: float in [1.36,1.70,2.05]:
+		block(5.40,6.90,y-.014,y+.014,.118,.132,"6f675a")
+	block(7.12,7.92,.06,2.05,.0,.05,TIMBER)
+	block(7.18,7.86,.10,2.0,.05,.08,"char_board")
 	for k in 6:
-		block(7.72+.11*k,7.735+.11*k,.14,1.96,.08,.09,"231d19")
-	block(6.86,7.14,.92,.98,.0,.03,ALU)
-	block(8.75,9.35,.06,2.0,.0,.04,"2f3130")
+		block(7.22+.11*k,7.235+.11*k,.14,1.96,.08,.09,"231d19")
+	block(6.36,6.64,1.06,1.12,.0,.03,ALU)
+	block(8.22,8.84,.06,2.0,.0,.04,"2f3130")
 	# 쇠기둥 차양
 	piece(at((X0+X1)*.5,2.47,.50),Vector3(X1-X0+.05,.03,1.06),"6f655a",Basis(Vector3.RIGHT,.09))
-	block(X0,X1,2.34,2.42,.98,1.02,"8d8376")
-	for x: float in [2.92,5.92,10.05]:
+	block(X0,X1,2.34,2.42,.98,1.02,"564a42")
+	for x: float in [2.92,5.06,7.60,10.05]:
 		block(x-.035,x+.035,.0,2.38,.90,.97,"40352f")
 	for k in 8:
 		piece(at(X0+.1+.92*k,2.42,.50),Vector3(.035,.045,1.02),"574a40",Basis(Vector3.RIGHT,.09))
@@ -284,14 +298,15 @@ func black_house() -> void:
 		var top := floor_y>5.
 		var x0 := 4.35
 		block(x0-.10,9.85,floor_y-.10,floor_y+1.28,.0,.05,TIMBER)
-		sash(x0,9.75,floor_y,floor_y+1.18,.05,["천","천","3b3f3b","444a45","353b38","3f4440"],"4b3c30")
+		sash(x0,9.75,floor_y,floor_y+1.18,.05,["천","3b3f3b","444a45","353b38","3f4440","353b38","444a45","3f4440"],"4b3c30")
 		block(x0-.14,9.89,floor_y+1.26,floor_y+1.34,.0,.24,TIMBER)
-		for i in 4:
-			var a := x0+.98+1.05*i
+		for i in 5:
+			var a := x0+.70+.94*i
 			if top and i==1:
-				reed(a,a+.97,floor_y+.42,floor_y+1.16,.17,.9)
+				reed(a,a+.86,floor_y+.42,floor_y+1.16,.17,.9)
 			else:
-				reed(a,a+1.01,floor_y+.10+.10*(i%2),floor_y+1.18,.16+.012*(i%2),.3 if i==3 else 0.)
+				reed(a,a+.90,floor_y+.10+.10*(i%2),floor_y+1.18,.16+.012*(i%2),.3 if i==4 else 0.)
+			block(a+.90,a+.94,floor_y+.10,floor_y+1.18,.13,.17,"6b5a48")
 		balustrade(x0-.05,9.89,floor_y-.12,floor_y+.34,.36,.105,"5b4a3c")
 		for x: float in [x0,7.1,9.85]:
 			block(x-.03,x+.03,floor_y-.2,floor_y+.42,.33,.39,"5b4a3c")
@@ -309,8 +324,8 @@ func black_house() -> void:
 	for x: float in [X0,X1]:
 		piece(at(x,7.34,-3.9),Vector3(.05,1.0,3.4),"brown_tin")
 	# 처마 위 실외기, 벽을 타는 관과 전선
-	gear.put("ac_ring",Transform3D(Basis(),at(3.78,3.16,.34)))
-	gear.put("ac_stand",Transform3D(Basis(),at(3.78,2.84,.34)))
+	gear.put("ac_ring",Transform3D(Basis.from_scale(Vector3(.84,.84,1.)),at(3.94,3.06,.34)))
+	gear.put("ac_stand",Transform3D(Basis(),at(3.94,2.76,.34)))
 	gear.put("dish",Transform3D(Basis(Vector3.UP,-.3),at(9.7,3.05,.45)),"8f8c84")
 	gear.pipe([at(4.18,3.2,.08),at(4.18,4.62,.08),at(5.3,4.62,.08)],.035,"6b5b49")
 	pole(X1-.10,.1,4.7,.06,.03,"8a7a66")
@@ -318,21 +333,44 @@ func black_house() -> void:
 		block(9.95,10.15,y,y+.32,.04,.17,"9a9a92")
 	block(9.68,9.9,1.05,1.45,.04,.2,"8a2f26")
 	# 흰 긴 화분과 블록, 노란 바구니를 얹은 배달 오토바이
-	trough(4.10,.06,.78,.70,"b9b8b0")
-	for i in 4:
-		var spot := at([3.58,4.62,4.78,3.70][i],.06,[.80,.76,.60,.62][i])
-		tube(pipes,spot+Vector3.UP*.07,.075,.14,"8d4a31")
-		tube(pipes,spot+Vector3.UP*.145,.092,.035,"9c5538")
-		tube(pipes,spot+Vector3.UP*.164,.078,.004,"3a2f27")
+	trough(3.58,.06,.80,.52,"d3d5d1")
+	# 화분은 긴 화분 위에 뉘어 놓고, 둘은 옆에 기대 세웠다.
+	for q: Array in [[3.46,.33,.80,1.35],[3.66,.33,.78,1.65],[3.96,.14,.82,.45],[4.08,.13,.70,.0]]:
+		var pot := at(q[0],q[1],q[2])
+		tube(pipes,pot,.068,.15,"9a5236",0.,q[3])
+		tube(pipes,pot+Vector3(sin(q[3])*.075,cos(q[3])*.075,0),.080,.03,"a85f40",0.,q[3])
 	for k in 2:
 		block(3.0,3.2,.06+.2*k,.25+.2*k,.55,.93,"9a958a")
-	var bike := Transform3D(Basis(Vector3.UP,PI+.14),at(7.05,.06,.52))
+	var bike := Transform3D(Basis(Vector3.UP,PI+.14),at(6.08,.06,.52))
 	gear.put("mouth_delivery_bike",bike,"233c86")
 	gear.put("mouth_load_crate",bike*Transform3D(Basis.IDENTITY,Vector3(-.66,.76,0)),"e8a81c")
 	gear.put("mouth_load_crate",bike*Transform3D(Basis.from_scale(Vector3(.72,.9,.95)),Vector3(.62,.80,0)),"e0901c")
 	# 도랑을 덮은 무늬 쇠판
-	for k in 8:
-		block(X0+.96*k,X0+.945+.96*k,-.02,.066,.97,1.27,"worn_plate" if k<4 else ["2a2b2a","313130","262726"][k%3])
+	for k in 3:
+		block(2.08+.98*k,3.045+.98*k,-.02,.066,.97,1.27,"worn_plate")
+	for k in 100:
+		block(5.04+.052*k,5.068+.052*k,-.02,.060,.99,1.25,"2f3130")
+	for z: float in [.98,1.26]:
+		block(5.02,10.2,-.02,.066,z-.012,z+.012,"2f3130")
+
+## 볕이 비치는 푸르스름한 골판 지붕(shaders/RibRoof.gdshader)
+func clear_roof(middle: Vector3,size: Vector2,rise: float) -> void:
+	var sheet := ShaderMaterial.new()
+	sheet.shader = preload("res://shaders/RibRoof.gdshader")
+	sheet.set_shader_parameter("size",size)
+	sheet.set_shader_parameter("tint",Color("5b7f9c"))
+	sheet.set_shader_parameter("glow",.10)
+	sheet.set_shader_parameter("cover",.66)
+	sheet.set_shader_parameter("grain",HarePictures.gen("p_stone_grain","Color"))
+	for side: float in [1.,-1.]:
+		var plane := PlaneMesh.new()
+		plane.size = size
+		plane.material = sheet
+		var node := MeshInstance3D.new()
+		node.mesh = plane
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.transform = Transform3D(Basis(Vector3.RIGHT,rise)*Basis(Vector3.BACK,0. if side>0. else PI),middle)
+		add_child(node)
 
 ## 흙만 남은 긴 화분
 func trough(x: float,y: float,z: float,wide: float,tint: String) -> void:
