@@ -68,10 +68,6 @@ def heater(p, far, w, d, h, tone, seed, rust, old):
             with p.at(x, -d, b + .03, pitch=90): p.lathe('steel', [(.006, 0), (.006, .003), (.003, .004)], n=8, cap0=False)
 
 
-@prop('heater', '벽걸이 가스 온수기. 본체 0.47×0.60 m, 아래 배관 0.34 m 포함')
-def _(p, far): heater(p, far, .47, .24, .60, '#c2bfb3', 41, .08, False)
-
-
 @prop('heater_old', '작고 녹슨 옛 온수기. 본체 0.36×0.52 m, 아래 배관 포함')
 def _(p, far): heater(p, far, .36, .17, .52, '#bdb39a', 47, 1., True)
 
@@ -411,6 +407,7 @@ def _(p, far):
 
 import street_ac  # noqa: E402,F401  실외기
 import street_bike  # noqa: E402,F401  자전거. 이것을 몸통으로 쓰는 파일보다 먼저
+import street_heater  # noqa: E402,F401  온수기와 세탁기
 import street_meter  # noqa: E402,F401  계량기와 환기구
 import street_scooter  # noqa: E402,F401  스쿠터
 import street_plants  # noqa: E402,F401  화분
