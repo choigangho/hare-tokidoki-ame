@@ -191,9 +191,8 @@ func bank_floor() -> void:
 		"Bank"+str(q[0]).capitalize(),worn)
 
 ## 닳은 돌계단. 위에서부터 코를 늘어놓아 stone_flight에 넘긴다.
-func bank_steps() -> void:
-	var seed_index := 1670
-	for name_of: String in ["upper","lower","gate"]:
+func bank_steps(flights := ["upper","lower","gate"],seed_index := 1670) -> void:
+	for name_of: String in flights:
 		var q: Dictionary = fork[name_of]
 		var foot := Vector2(q.foot[0],q.foot[1])
 		var top := Vector2(q.top[0],q.top[1])
