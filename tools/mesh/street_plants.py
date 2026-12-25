@@ -30,6 +30,13 @@ def atlas(size=512):
 ATLAS = atlas()
 
 
+# 먼 모델도 잎을 한 장도 빼지 않는 것들. 잎 수를 줄이면 13 m 에서 바뀌는 순간 덤불이 갑자기 성겨진다.
+# 가까운 모델과 같은 자리에 같은 색 잎을 놓고, 잎 한 장을 삼각형 둘로, 줄기를 세모 관으로만 줄인다.
+LEAN = set('''lane_creeper_dry lane_ivy_wall lane_ivy_mat lane_sasa_clump lane_squash_climb lane_squash_mound lane_kudzu_bank lane_litter_patch
+lane_citrus lane_dry_canes lane_tuft lane_bed_feather lane_bed_iris lane_fig_vine lane_weed_spill hill_wisteria hill_wall_vine hill_wall_vine_pink hill_red_bush hill_dry_bush
+gakko_wall_grass school_round_tree pot_ivy pot_shrub pot_camellia tea_red_leaf tea_tall_canes tea_thin_canes tea_nandina tea_navy_shrub tea_yellow_shrub'''.split())
+
+
 class Plant:
     def __init__(s, p, far, seed):
         s.p, s.far, s.rng = p, far, np.random.default_rng(seed)
@@ -42,6 +49,9 @@ class Plant:
         seg = max(2, seg // 2) if s.far else seg
         way = np.asarray(way, float); way /= np.linalg.norm(way); up = np.asarray(up, float); up = up - way * (up @ way); up /= max(np.linalg.norm(up), 1e-6)
         cross = np.cross(way, up); V, UV, F = [], [], []; pos = np.asarray(root, float); ang = 0.
+        if getattr(s.p, 'lean', False):  # 마름모 한 장. 가장 넓은 자리만 남긴다.
+            t, k = {'broad': (.45, .62), 'blade': (.30, .55), 'round': (.5, .62), 'petal': (.6, .5)}[shape]; g = 1. if shape == 'blade' else .8; m = pos + (way - up * droop * t * .25) * L * t + up * fold * W * .25; b = droop * (seg - 1) / 2 / seg; e = pos + (way * math.cos(b) - up * math.sin(b)) * L * .98
+            s.p.add('leaf', [pos, m + cross * W * k, e, m - cross * W * k], [0, 1, 3, 1, 2, 3], [s.uv(col, row, *q) for q in ((0, .04), (g, t), (0, .96), (-g, t))], smooth=True); return
         for i in range(seg + 1):
             t = i / seg
             w = {'broad': math.sin(math.pi * min(.98, .08 + .9 * t ** .8)), 'blade': (1 - t ** 3) * (.75 + .5 * t * (1 - t)), 'round': math.sqrt(max(0, 1 - (2 * t - 1) ** 2)) * .98 + .02, 'petal': (.30 + .70 * math.sin(min(1, t * 1.35) * math.pi / 2)) * (1 - .42 * max(0, (t - .74) / .26) ** 2)}[shape] * W / 2
@@ -56,7 +66,8 @@ class Plant:
     def stem(s, pts, r, col=0):
         """줄기. 관을 만든 뒤 그림 자리를 줄기 칸으로 옮긴다."""
         before = len(s.p.parts.get('leaf', [[], [], []])[2])
-        s.p.path('leaf', pts, r, n=4 if s.far else 7, caps=False)
+        if getattr(s.p, 'lean', False): s.p.path('leaf', pts, r, n=3, caps=False, bend=0, steps=1)
+        else: s.p.path('leaf', pts, r, n=4 if s.far else 7, caps=False)
         part = s.p.parts['leaf'][2]
         for i in range(before, len(part)):
             part[i] = np.stack([(col + .1 + .8 * (part[i][:, 0] % 1.0001)) / 8, (3.1 + .8 * np.abs((part[i][:, 1] * 3) % 2 - 1)) / 4], 1)

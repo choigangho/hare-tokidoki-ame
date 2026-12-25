@@ -575,8 +575,8 @@ func verge(x: float) -> float:
 	return 3.24-.019*x+1.90*smoothstep(-5.,0.,x)*(1.-smoothstep(7.,13.,x))
 
 # N344~N359. 사진처럼 바구니 달린 동네 자전거에 짐받이가 큰 것, 어린이 의자를 얹은 것, 일자 손잡이가 섞인다.
-const RIDES := ["bike_city","mouth_bike_dark","bike_city","mouth_bike_basket","bike_city","mouth_bike_old","bike_sport","bike_city","mouth_bike_old","mouth_bike_dark","bike_city","mouth_bike_basket"]
-const PAINTS := ["1b1e22","2a2f35","1c2742","33383b","24272b","3a4348","8f2a2c","5f2430","9a9fa2","23262b","7f868a","2e3338","1d2230"]
+const RIDES := ["bike_city","mouth_bike_dark","bike_city_turn","mouth_bike_basket","bike_city","mouth_bike_old","bike_sport","bike_city_turn","mouth_bike_dark_turn","mouth_bike_dark","bike_city","mouth_bike_dark_turn"]
+const PAINTS := ["1b1e22","2a2f35","1c2742","8fa0ae","24272b","b4babc","8f2a2c","5f2430","9a9fa2","23262b","c9cccb","2e3338","1d2230"]
 func bicycles(places := [],angles := [],_colors := [],_rises := PackedFloat32Array()) -> void:
 	var gear := HareStreetProps.new()
 	add_child(gear)
@@ -584,9 +584,10 @@ func bicycles(places := [],angles := [],_colors := [],_rises := PackedFloat32Arr
 	dice.seed = 344
 	for i in places.size():
 		var pick := dice.randi()%RIDES.size()
-		var lean := Basis(Vector3.RIGHT,.045*sin(i*2.9))
-		var turn := Basis(Vector3.UP,PI*.5+angles[i]+.09*sin(i*4.7))
-		var at: Vector3 = places[i]+Vector3(0,0,.10*sin(i*3.3))
+		# 받침다리로 세운 자전거는 대개 왼쪽으로 기울고, 줄도 간격도 맞지 않는다.
+		var lean := Basis(Vector3.RIGHT,.045*sin(i*2.9)+.035*sin(i*1.3+1.))
+		var turn := Basis(Vector3.UP,PI*.5+angles[i]+.10*sin(i*4.7)+.07*sin(i*1.9))
+		var at: Vector3 = places[i]+Vector3(0,0,.10*sin(i*3.3)+.05*sin(i*1.7))
 		# 어린이 의자를 단 것은 줄 전체에서 두 대뿐이다.
 		gear.put("school_bike_child" if i in [9,41] else RIDES[pick],Transform3D(turn*lean,at),Color(PAINTS[dice.randi()%PAINTS.size()]).srgb_to_linear().to_html(false))
 	gear.finish()
@@ -595,7 +596,7 @@ func rail_edge() -> void:
 	var places := []
 	var angles := []
 	for j in 93:
-		var x := -22.+.478*j+.026*sin(j*4.1)
+		var x := -22.+.478*j+.085*sin(j*2.3)+.05*sin(j*5.1)
 		# 기존 지하도 계단 진입부를 비운다.
 		if x> -11. and x< -6.8 or j in [0,1,58,65,69,71,74,75,77,80,81,82,84,86,89,90]:
 			continue

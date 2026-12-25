@@ -207,7 +207,7 @@ func bank_stones() -> void:
 
 func hang_meter() -> void:
 	var turn := Basis(Vector3.UP,.72)
-	gear.put("meter_box",Transform3D(turn,Vector3(346.25,15.1,-182.98)),"c9cdcc")
+	gear.put("meter_dial",Transform3D(turn,Vector3(346.25,15.1,-182.98)),"c9cdcc")
 	gear.pipe([Vector3(346.25,14.7,-182.95),Vector3(346.32,13.1,-182.80)],.028,"5a5c5a",false)
 
 # 계단과 집터 옆으로 땅속이 비치던 틈을 받친다.

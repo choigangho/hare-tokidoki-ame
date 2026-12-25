@@ -435,10 +435,10 @@ def _(p, far):
 def _(p, far):
     rng = np.random.default_rng(191); p.mat('cord', '#1d1f21', .55); p.mat('tie', '#8d8f8a', .5); p.mat('steel', '#8b8e8d', .4, .6); p.mat('grey', '#55595b', .55)
     p.path('steel', [(0, 0, .02), (0, -.05, .02), (0, -.07, .0), (0, -.05, -.02)], .007, n=6 if far else 10, bend=.03)
-    for i in range(3 if far else 8):
+    for i in range(8):
         a, b, t = rng.uniform(.13, .20), rng.uniform(.24, .36), rng.uniform(-.25, .25); y = -.045 - rng.uniform(0, .045); q = []
         for u in np.linspace(0, math.tau, 13 if far else 30): q.append((a * math.sin(u) * (1 + .12 * math.sin(2 * u + i)) + t * b * (1 - math.cos(u)) * .5, y + .012 * math.sin(3 * u + i), -b * (1 - math.cos(u))))
-        p.path('grey' if i == 2 else 'cord', q, rng.uniform(.005, .010), n=5 if far else 7, bend=.01, steps=2, caps=False)
+        p.path('grey' if i == 2 else 'cord', q, rng.uniform(.005, .010), n=3 if far else 7, bend=.01, steps=1 if far else 2, caps=False)
     for x, z in ((.0, -.03), (.02, -.50)): p.ring('tie', (x, -.065, z), .045, .004, axis='x', n=10 if far else 18, m=5)
     p.path('cord', [(.02, -.06, -.02), (.05, -.05, .40), (.02, -.03, 1.10)], .012, n=6 if far else 10, bend=.2); p.path('cord', [(-.05, -.06, -.55), (-.09, -.05, -.78), (.02, -.03, -1.0)], .008, n=6 if far else 8, bend=.10)
 

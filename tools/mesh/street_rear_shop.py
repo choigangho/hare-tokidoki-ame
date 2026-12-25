@@ -149,10 +149,12 @@ def wire_basket(p, far, mat, x0, x1, z0, z1, w0, w1, rows, cols, r=.0022, seed=1
         a, b = np.array(P[i]), np.array(P[(i + 1) % 4]); q = a + (b - a) * s / L[i]; return (*q, z0 + (z1 - z0) * v)
     # 옆면은 곧으니 모서리 둘레에만 점을 둔다.
     c = np.cumsum([x1 - x0, 2 * w0, x1 - x0, 2 * w0]) / (2 * (x1 - x0) + 4 * w0); T = [0] + [c[k] + d for k in range(4) for d in ((0,) if far else (-.012, 0, .012)) if c[k] + d <= 1]
-    for i in range(rows + 1): v = i / rows; p.path(mat, [at(t, v) for t in T], r * (2.0 if i in (0, rows) else 1), n=4 if far else 5, bend=.001, steps=2)
-    for j in range(cols): t = j / cols; p.path(mat, [at(t, 0), at(t + rng.uniform(-.002, .002), .5), at(t, 1)], r, n=4, bend=.001, steps=2)
-    for i in range(1, 7): x = x0 + (x1 - x0) * i / 7; p.seg(mat, (x, -w0, z0), (x, w0, z0), r, n=4)
-    for i in range(1, 6): y = -w0 + 2 * w0 * i / 6; p.seg(mat, (x0, y, z0), (x1, y, z0), r, n=4)
+    for i in range(rows + 1): v = i / rows; p.path(mat, [at(t, v) for t in T], r * (2.0 if i in (0, rows) else 1), n=3 if far else 5, bend=.001, steps=1 if far else 2)
+    if far:  # 철사 수는 그대로 두고 가운데 꺾임만 뺀다. 줄이면 13 m 에서 바뀌는 순간이 보인다.
+        for j in range(cols): p.seg(mat, at(j / cols, 0), at(j / cols, 1), r, n=3, caps=False)
+    for j in range(0 if far else cols): t = j / cols; p.path(mat, [at(t, 0), at(t + rng.uniform(-.002, .002), .5), at(t, 1)], r, n=4, bend=.001, steps=2)
+    for i in range(1, 7): x = x0 + (x1 - x0) * i / 7; p.seg(mat, (x, -w0, z0), (x, w0, z0), r, n=3 if far else 4)
+    for i in range(1, 6): y = -w0 + 2 * w0 * i / 6; p.seg(mat, (x0, y, z0), (x1, y, z0), r, n=3 if far else 4)
 
 
 def bare_bike(p, far):
@@ -168,18 +170,18 @@ def _(p, far):
     bare_bike(p, far); p.mat('seat', '#6b4530', .55); n = 5 if far else 8
     for y in (-.095, .095): p.path('steel', [(-.38, y * .6, .762), (-.42, y, .770), (-.86, y, .770), (-.88, y * .8, .790)], .006, n=n)
     for x in (-.45, -.58, -.71, -.84): p.seg('steel', (x, -.095, .770), (x, .095, .770), .005, n=n)
-    p.mat('rusty', '#ffffff', .7, .1, tex=paint('#6a4f3c', 1161, 128, rust=.8)); wire_basket(p, far, 'rusty', .43, .75, .700, .985, .165, .215, 4 if far else 10, 16 if far else 52, .0027, 1162)
+    p.mat('rusty', '#ffffff', .7, .1, tex=paint('#6a4f3c', 1161, 128, rust=.8)); wire_basket(p, far, 'rusty', .43, .75, .700, .985, .165, .215, 10, 52, .0027, 1162)
 
 
 @prop('mouth_bike_dark', '검은 철망 앞바구니를 단 자전거. 길이 1.80 m. 색을 주면 차체에 곱한다')
 def _(p, far):
-    bare_bike(p, far); p.mat('seat', '#2a2725', .55); p.mat('mesh', '#1f2021', .55, .2); wire_basket(p, far, 'mesh', .43, .73, .700, .960, .155, .200, 5 if far else 12, 18 if far else 46, .0022, 1163)
+    bare_bike(p, far); p.mat('seat', '#2a2725', .55); p.mat('mesh', '#1f2021', .55, .2); wire_basket(p, far, 'mesh', .43, .73, .700, .960, .155, .200, 12, 46, .0022, 1163)
 
 
 @prop('mouth_bike_draped', '앞바구니에 검은 겉옷을 걸치고 짐받이에 방석 깐 바구니를 단 자전거. 길이 1.80 m. 색을 주면 차체에 곱한다')
 def _(p, far):
     bare_bike(p, far); p.mat('seat', '#2b2926', .55); p.mat('mesh', '#1f2021', .55, .2); p.mat('pad', '#8b8272', .9)
-    wire_basket(p, far, 'mesh', .43, .73, .700, .945, .155, .200, 4 if far else 8, 16 if far else 40, .0022, 1164); wire_basket(p, far, 'mesh', -.84, -.46, .765, 1.045, .170, .205, 5 if far else 12, 18 if far else 52, .0024, 1165); p.rbox('pad', -.815, -.485, -.150, .150, .772, .822, r=.020, seg=1 if far else 4)
+    wire_basket(p, far, 'mesh', .43, .73, .700, .945, .155, .200, 8, 40, .0022, 1164); wire_basket(p, far, 'mesh', -.84, -.46, .765, 1.045, .170, .205, 12, 52, .0024, 1165); p.rbox('pad', -.815, -.485, -.150, .150, .772, .822, r=.020, seg=1 if far else 4)
     rng = np.random.default_rng(1171); w, h = (14, 14) if far else (60, 60); a = np.asarray(paint('#26282b', 1172, 256, streak=.05, dirt=.15), float); p.mat('coat', '#ffffff', .95, tex=Image.fromarray(a.astype(np.uint8)), double=True); H = noise(w + 1, h + 1, max(2, w // 8), rng) + .5 * noise(w + 1, h + 1, max(2, w // 18), rng); V, UV, F = [], [], []
     for j in range(h + 1):
         for i in range(w + 1):
