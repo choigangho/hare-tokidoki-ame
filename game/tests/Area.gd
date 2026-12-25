@@ -32,16 +32,21 @@ func _ready() -> void:
 		return
 	add_child(village)
 	t = lap("땅과 집",t)
+	# 비탈길 구역은 본편처럼 해협 계단 집의 윤곽과 그 둘레 풀까지 언덕이 놓는다.
+	var bay_index := -1
 	for house: Dictionary in world.houses:
+		if house.id=="B2367" and place.get("bay",false):
+			bay_index = house_polys.size()
 		var shape := PackedVector2Array()
 		for p: Array in house.poly:
 			shape.append(Vector2(p[0],p[1]))
+		house_polys.append(shape)
 		walker.add_home(shape)
 	walker.load_map()
 	# 걷는 높이의 구역 규칙은 언덕이 있을 때만 켜진다. 언덕은 세우지 않고 규칙만 쓴다.
 	if place.get("hill",false):
 		# 전망길 구역은 난간과 참을 언덕(Hill.gd)이 세우므로 언덕까지 짓는다.
-		build_hills(village,-1,false)
+		build_hills(village,bay_index,false)
 		walker.hill.name = "Hill"
 		sea()
 	else:
@@ -125,6 +130,21 @@ func raise(part: Array) -> void:
 				hall.name = part[0]
 				add_child(hall)
 				hall.build(house,village.surface_texture("Wood098"),village.surface_texture("Concrete048"))
+		lap(part[0],t)
+		return
+	# 역 북쪽 비탈길에서 본편(Town.gd)이 따로 세우는 앞면과 전선, 염색집 굽이.
+	if part[3]=="slope":
+		port_facades(village)
+		port_houses(village)
+		for upper: bool in [true,false]:
+			var ledge: Node3D = load(part[1]).new()
+			add_child(ledge)
+			ledge.ledge(upper)
+		var port_line := PowerLine.new()
+		add_child(port_line)
+		port_line.concrete = village.surface_texture("Concrete048")
+		port_line.build(PowerLine.PORT_POSTS,PowerLine.PORT_HOMES)
+		plant(ProjectSettings.globalize_path("res://assets/map/").simplify_path()+"/","kaki",Vector3(143.875,22.59,-100.875),.69)
 		lap(part[0],t)
 		return
 	# "raise" 는 여러 채를 한꺼번에 세우는 함수라, 빈 마디 밑에 모아야 again 이 통째로 갈아 끼운다.

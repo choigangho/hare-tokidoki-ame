@@ -68,6 +68,11 @@
 	["PassClimb", "res://world/districts/east/PassClimb.gd", "build_climb", "vh", "feet"],
 	["ShrineFork", "res://world/districts/east/ShrineFork.gd", "build_fork", "vh", "feet"],
 	["LaneGoods", "res://world/districts/east/LaneGoods.gd", "build", "h", "feet"]]},
+"W05": {"at": [112, -84], "reach": 75, "eye": 1.6, "hill": true, "bay": true, "near": 65, "parts": [
+	["Slope", "res://world/districts/shopping/DyeBend.gd", "", "slope", ""],
+	["StairPorch", "res://world/districts/hillside/StairPorch.gd", "build", "bonm", "", "B2350"],
+	["Dye", "res://world/districts/shopping/Dye.gd", "build", "b", "", "B2356"],
+	["SlopeHome", "res://world/districts/west/SlopeHome.gd", "build", "n", ""]]},
 "W12": {"at": [28, -26], "reach": 80, "eye": 1.6, "hill": true, "near": 70, "parts": [
 	["GarageRow", "res://world/districts/west/GarageRow.gd", "build", "e", ""],
 	["ParkRow", "res://world/districts/west/ParkRow.gd", "build", "eo", ""],

@@ -182,14 +182,7 @@ func build(beds: Array, material_for: Callable, ground: Callable) -> Array[Packe
 		edge.append(to_global(foot))
 		if not prev.is_zero_approx():
 			span(prev-Vector3.UP*.24,foot-Vector3.UP*.24,.224,.63,"827f76")
-			for h: float in [.32,.59,.88]:
-				var delta := foot-prev
-				tube(pipes,(foot+prev)*.5+Vector3.UP*h,.028 if h>.8 else .017,delta.length(),PAINT,-delta.angle_to(Vector3.UP))
-		piece(foot+Vector3.UP*.08,Vector3(.143,.039,.143),IRON)
-		tube(pipes,foot+Vector3.UP*.49,.038,.85,PAINT)
-		tube(pipes,foot+Vector3.UP*.917,.042,.016,IRON)
 		prev = foot
-	window_guards()
 	# 밭 위 담 바로 뒤로 보이는 가는 인입주. 발은 석축 안쪽에 둔다.
 	var mast := Vector3(113.79,29.76,-79.92)
 	tube(pipes,to_local(mast+Vector3.UP*3.8),.062,7.6,"716c65")
@@ -199,9 +192,9 @@ func build(beds: Array, material_for: Callable, ground: Callable) -> Array[Packe
 	for i in 2:
 		var x := 10.015+.95*i
 		var panel := Vector3(x,grade(x)+.627,1.49)
-		piece(panel,Vector3(.953,1.219,.038),"747c83")
+		piece(panel,Vector3(.953,1.219,.038),"8794a0")
 		for j in 19:
-			piece(panel+Vector3((j-9)*.05,0,-.023),Vector3(.017,1.206,.017),"808991")
+			piece(panel+Vector3((j-9)*.05,0,-.023),Vector3(.017,1.206,.017),"909da9")
 	# N255의 담 끝 실외기와 관은 길 바깥쪽으로 물린다.
 	var gear := HareStreetProps.new()
 	add_child(gear)
@@ -219,58 +212,9 @@ func build(beds: Array, material_for: Callable, ground: Callable) -> Array[Packe
 	var bend := brick_bend(beds,pipes,ground)
 	var borders := shaded_turn(beds,ground)
 	var alley := stone_alley(beds,ground)
-	eaves(pipes)
 	finish_tubes(pipes)
 	finish_parts()
 	return [edge,wall,west,bend,borders[0],borders[1],alley[0],alley[1]]
-
-func window_guards() -> void:
-	# 윗층 창턱이 골목 높이에 닿는 두 칸. 벽이 길에서 조금씩 멀어진다.
-	var frame := Basis(Vector3.UP,-.03)
-	for x: float in [2.19,4.08]:
-		var sill := Vector3(x,29.15,1.769+.03*x)
-		for j in 10:
-			piece(sill+frame*Vector3((j-4.5)*.082,.435,-.173),Vector3(.024,.83,.032),"695344",frame)
-		for h: float in [.104,.786]:
-			piece(sill+frame*Vector3(0,h,-.15),Vector3(.91,.051,.046),"493a32",frame)
-			for u: float in [-.408,.408]:
-				piece(sill+frame*Vector3(u,h,-.07),Vector3(.042,.051,.164),IRON,frame)
-		piece(sill+frame*Vector3(0,.865,-.17),Vector3(.942,.038,.074),"806653",frame)
-
-func eaves(pipes: Dictionary) -> void:
-	var frame := Basis(Vector3.UP,-.03)
-	# 두 창 위에 이은 얇은 함석 차양과 벽을 타고 측구로 내려오는 홈통.
-	# N267의 배관에서 N255 모서리까지 이어진 차양. 난간 쪽 통로는 비운다.
-	var sill := Vector3(6.75,29.79,1.971)
-	var slope := frame*Basis(Vector3.RIGHT,-.16)
-	piece(sill+frame*Vector3(0,0,-.19),Vector3(5.33,.042,.45),"857970",slope)
-	piece(sill+frame*Vector3(0,-.044,-.41),Vector3(5.34,.054,.027),"55453b",frame)
-	for j in 9:
-		piece(sill+frame*Vector3(-2.61+j*.65,.023,-.19),Vector3(.017,.021,.448),IRON,slope)
-	for i in 86:
-		piece(sill+frame*Vector3((i-42.5)*.06,-.445,-.143),Vector3(.059,.826,.036),"694327" if i%5 else "704e31",frame)
-	var vent := Vector3(7.14,29.995,1.944)
-	piece(vent,Vector3(.345,.341,.083),"342b28",frame)
-	for j in 4:
-		piece(vent+frame*Vector3(0,.115-j*.077,-.055),Vector3(.29,.061,.036),"242324",slope)
-	piece(vent+frame*Vector3(0,.19,-.073),Vector3(.429,.034,.224),"6b5648",slope)
-	var window := Vector3(5.555,30.934,1.909)
-	piece(window,Vector3(2.045,.482,.092),"9a9995",frame)
-	for side: float in [-1.,1.]:
-		piece(window+frame*Vector3(side*.497,0,-.061),Vector3(.957,.402,.036),"495d68",frame)
-	piece(window+frame*Vector3(0,-.252,-.071),Vector3(2.067,.044,.167),"848582",frame)
-	var base := Vector3(4.316,grade(4.316),1.591)
-	tube(pipes,base+Vector3.UP*1.017,.053,1.957,"9b9996")
-	for h: float in [.32,1.12,1.92]:
-		tube(pipes,base+Vector3.UP*h,.062,.047,IRON)
-		piece(base+Vector3(0,h,.154),Vector3(.038,.034,.326),IRON)
-	tube(pipes,base+Vector3(0,1.99,.142),.063,.343,"908a7e",0.,PI/2)
-	tube(pipes,base+Vector3(0,1.99,.271),.122,.065,"504539",0.,PI/2)
-	tube(pipes,base+Vector3(0,.075,-.083),.051,.218,"918e85",0.,PI/2)
-	for x: float in [2.95,5.02,6.55,8.53]:
-		piece(Vector3(x,30.69,1.751+.03*x),Vector3(.008,3.23,.019),"736960",frame)
-	piece(Vector3(5.3,30.106,1.75+.03*5.3),Vector3(8.59,.009,.021),"736960",frame)
-	span(vent+Vector3.UP*.15,base+Vector3.UP*1.82,.011,.011,"433b36")
 
 func terrace(beds: Array) -> PackedVector3Array:
 	# 갈림길에서 염색집까지 돌담 위로 바람구멍이 난 블록담이 이어진다.
@@ -279,12 +223,13 @@ func terrace(beds: Array) -> PackedVector3Array:
 	const START := 1.05
 	const END := START+24*.4
 	var middle := (START+END)*.5
-	piece(Vector3(middle,29.22,(FACE+BACK)*.5),Vector3(END-START,2.4,FACE-BACK),"diamond_bank")
+	piece(Vector3(middle,29.31,(FACE+BACK)*.5),Vector3(END-START,2.6,FACE-BACK),"diamond_bank")
 	var foot: Array = []
 	for i in 9:
 		var x := lerpf(START,END,i/8.)
-		foot.append([to_global(Vector3(x,0,FACE+.012)),grade(x)-.25,30.42])
-	carve(foot,0.,2353,"TerraceStones")
+		foot.append([to_global(Vector3(x,0,FACE+.012)),grade(x)-.25,30.645])
+	# 크기가 섞인 돌 위에 네모난 큰 돌 한 켜가 얹힌다(N267 H315).
+	carve(foot,0.,2353,"TerraceStones",Callable(),[],[],true)
 	var boundary := PackedVector3Array()
 	# 양 끝의 돌담 두께도 막는다.
 	for z: float in [BACK,-.9]:
@@ -295,23 +240,21 @@ func terrace(beds: Array) -> PackedVector3Array:
 	for z: float in [-.9,BACK]:
 		boundary.append(to_global(Vector3(END,grade(END),z)))
 	# 이음새 너머로 하늘이 새지 않도록 줄눈을 블록 면보다 안쪽에 둔다.
-	piece(Vector3(middle,30.535,FACE-.126),Vector3(END-START,.23,.201),"ridge_stone")
 	piece(Vector3(middle-1.399,30.89,FACE-.146),Vector3(END-START-2.81,.48,.125),"554f49")
-	for i in 17:
-		var x := START+.2+i*.4
-		for row in 4:
-			var tint := "665e55" if (i+row*3)%7==1 else "595451"
-			var at := Vector3(x,30.73+row*.16,FACE-.119)
+	# 앞면 가운데가 도드라진 블록. 켜와 블록 사이의 줄눈은 물러나 있고 맨 위 켜는 하나 걸러 비운다(N267 H315).
+	const BLOCK := "807c79"
+	for row in 5:
+		var shift := .2*(row%2)
+		for i in 18:
+			var x0 := maxf(START,START-shift+i*.4)
+			var x1 := minf(START+17*.4,START-shift+(i+1)*.4)
 			if row==3:
-				piece(at,Vector3(.202,.154,.16),tint)
-			elif row==1:
-				piece(at+Vector3(.1,0,0),Vector3(.195,.154,.16),tint)
-				piece(at-Vector3(.1,0,0),Vector3(.195,.154,.16),tint)
-			else:
-				piece(at,Vector3(.395,.154,.16),tint)
-		if i%2==0 and i<16:
-			piece(Vector3(x+.2,31.326,FACE-.119),Vector3(.796,.072,.217),"55514c")
-	piece(Vector3(7.65,31.326,FACE-.119),Vector3(.397,.072,.217),"55514c")
+				x1 -= .11
+			if x1-x0<.05:
+				continue
+			var mid := Vector3((x0+x1)*.5,30.73+row*.16,FACE-.119)
+			piece(mid,Vector3(x1-x0-.012,.150,.15),"6f6c6a")
+			piece(mid+Vector3(0,0,.078),Vector3(x1-x0-.05,.114,.02),BLOCK)
 	for x: float in [1.73,2.04,4.79,7.86,8.02,8.32,9.21]:
 		var p := to_global(Vector3(x,grade(x)-.036,FACE+.043))
 		beds.append(["fern",p.x,p.y,p.z,.39+.13*sin(x*3.),x*4.])
@@ -330,22 +273,25 @@ func terrace(beds: Array) -> PackedVector3Array:
 # 마름모로 물린 돌 하나하나. rows는 윗선의 [자리, 밑 높이, 윗 높이]이고 길은 가는 방향의 오른쪽이다.
 # smear는 줄눈에 회색 모르타르를 덧바른 정도다. 벽면의 (거리, 높이)를 받는다.
 # corners에는 모서리 돌을 물릴 끝(0은 앞, 1은 뒤), near에는 그 너머 이웃한 면의 자리를 적는다.
-func carve(rows: Array,lean: float,index: int,label: String,smear := Callable(),corners := [],near := []) -> void:
+func carve(rows: Array,lean: float,index: int,label: String,smear := Callable(),corners := [],near := [],varied := false) -> void:
 	var flat := rows.map(func(r: Array) -> Vector2: return Vector2(r[0].x,-r[0].z))
 	var face := CarvedWall.new(flat,rows.map(func(r: Array) -> float: return r[1]),rows.map(func(r: Array) -> float: return r[2]),-1.,lean,index,.38,near.map(func(r: Variant) -> Variant: return Vector2(r[0].x,-r[0].z) if r else null))
-	face.tones = ["464240","3e3b3a","4e4843","393838","504841","44413f","48433e","595149","413e3e","4e4b48","483f3a"]
-	face.mud = Color("76746f")
+	face.tones = ["7b7875","767471","827e79","72716f","807b75","797672","7d7974","87817a","757371","7f7c78","7b7570"]
+	face.mud = Color("6b6966")
 	face.plaster = Color("72767b")
 	face.mortar = 1.
 	face.roundness = .32
 	face.ragged = .012
 	face.chip = .012
-	face.sunned = .4
+	face.sunned = .22
 	face.drip = .30
-	face.shade = Vector2(.76,1.16)
+	face.shade = Vector2(.86,1.10)
 	face.smear = smear
 	face.quoin = Vector3(.42,.80,.48)
-	face.diamonds(.27,.011,.026,.21,corners)
+	if varied:
+		face.mixed(.31,corners,.008,.030,.32)
+	else:
+		face.diamonds(.27,.011,.026,.21,corners)
 	face.backing()
 	var maker := preload("res://world/districts/east/GateStone.gd").new()
 	var node := MeshInstance3D.new()
