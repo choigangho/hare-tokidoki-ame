@@ -310,12 +310,8 @@ func plant_groups(trees: Array) -> void:
 		# 공원에서 피아노 골목으로 올라가는 측구 위의 옛 풀 두 포기.
 		if species=="sedge" and absf(p.x+4.22)<.05 and absf(p.z+27.62)<.06:
 			continue
-		if species=="kaki" and p.distance_squared_to(preload("res://world/districts/station/StationGarden.gd").OLD_PERSIMMON)<.01:
-			p = preload("res://world/districts/station/StationGarden.gd").PERSIMMON
-		elif species=="shrub" and p.distance_squared_to(Vector3(72.157,36.462,-91.078))<.01:
+		if species=="shrub" and p.distance_squared_to(Vector3(72.157,36.462,-91.078))<.01:
 			p.x += .43
-		elif species=="shrub" and p.distance_squared_to(Vector3(163.487,3.67,-21.882))<.01:
-			p = preload("res://world/districts/station/StationGarden.gd").BUSH
 		if species=="sedge" and p.x>293. and p.x<364. and p.z< -265.:
 			var patch := sin(p.x*1.37+p.z*.72)+cos(p.z*1.14-p.x*.51)
 			if patch<-.45:

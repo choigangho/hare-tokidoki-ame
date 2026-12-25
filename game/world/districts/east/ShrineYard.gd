@@ -93,9 +93,9 @@ func side_walls(mason: Node3D) -> void:
 	var line := func(points: Array) -> Array: return points.map(func(p: Vector2) -> Vector2: return at(p.x,-p.y))
 	# 안마당 양옆의 낮은 석축. 서쪽은 숲 바닥, 동쪽은 神輿庫 앞을 받친다.
 	var west: Array = line.call([Vector2(-2.95,1.15),Vector2(-2.95,3.6),Vector2(-2.95,6.0),Vector2(-2.95,8.3)])
-	mason.stones(west,func(_p: Vector2) -> float: return 24.0,func(_p: Vector2) -> float: return 25.12,1.,.05,"s#8a867b")
+	court.low_wall(west,25.44,1109)
 	var east: Array = line.call([Vector2(2.95,8.3),Vector2(2.95,6.0),Vector2(2.95,3.6),Vector2(2.95,1.15)])
-	mason.stones(east,func(_p: Vector2) -> float: return 24.0,func(_p: Vector2) -> float: return 24.86,1.,.05,"s#8a867b")
+	court.low_wall(east,25.18,1110)
 	# 돌문 동쪽으로 이어지는 담(GateCourt.gd). 서쪽 담은 체육관 뒤 길에서 돌문까지 GymLane.gd가 잇는다.
 	var front: Array = line.call([Vector2(2.05,.15),Vector2(4.4,.25),Vector2(6.9,.35),Vector2(9.4,.45)])
 	court.east_wall(front,func(p: Vector2) -> float: return lerpf(24.55,24.95,clampf((p.x-276.5)/7.,0.,1.)))

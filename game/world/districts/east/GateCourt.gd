@@ -2,6 +2,7 @@ extends "res://world/districts/east/TempleWall.gd"
 ## 돌문 앞마당. 모래흙 바닥, 돌문 동쪽 담, 화단 떨기. N066·N069·N064 사진에서 읽었다. 높이와 자리는 추정이다.
 ## 바닥 높이는 tools/world/shrine_yard.py의 FRONT와 같다.
 const YARD := [Vector2(271.35,192.5),Vector2(271.3,191.3),Vector2(273.3,190.1),Vector2(274.4,189.95),Vector2(278.95,191.35),Vector2(280.3,191.7),Vector2(283.2,196.7),Vector2(282.4,197.95),Vector2(277.25,196.25),Vector2(278.0,194.3),Vector2(272.33,192.18)]
+const INNER := [Vector2(255.6,206.5),Vector2(255.6,196.8),Vector2(269.0,196.8),Vector2(269.0,200.6),Vector2(271.2,201.9),Vector2(274.2,203.4),Vector2(276.8,204.8),Vector2(277.0,209.3),Vector2(279.6,211.3),Vector2(287.8,213.4),Vector2(291.0,219.2),Vector2(287.6,221.4),Vector2(279.0,216.2),Vector2(270.2,212.9),Vector2(263.8,214.3),Vector2(259.4,209.6)]
 # 돌단이 놓인 자리(돌문에서 잰 옆과 안쪽)
 const GATE := Vector2(274.55,194.9)
 const ACROSS := Vector2(.9375,.3481)
@@ -9,6 +10,7 @@ const ACROSS := Vector2(.9375,.3481)
 func lay(height: Callable) -> void:
 	wall = Transform3D.IDENTITY
 	sand(height)
+	inner_sand(height)
 	shrubs()
 
 # 돌문 동쪽 담. 다듬은 큰 돌을 석 줄 쌓고 회벽과 기와를 얹었다.
@@ -31,45 +33,92 @@ func east_wall(line: Array,top: Callable) -> void:
 	lime_top(line,tops,0)
 	close("CourtWall_")
 
+# 돌문 안마당 양옆의 낮은 석축. 다듬은 큰 돌 위에 길게 켠 갓돌을 얹었다(N063).
+func low_wall(line: Array,top: float,seed_index: int) -> void:
+	wall = Transform3D.IDENTITY
+	var stone := line.map(func(_p: Vector2) -> float: return top-.15)
+	var cut := CarvedWall.new(pushed(line,.17),line.map(func(_p: Vector2) -> float: return 23.9),stone,-1.,.05,seed_index,.10)
+	cut.tones = ["7b766b","6d685e","88816f","655f55","747064"]
+	cut.roundness = .35
+	cut.mortar = .5
+	cut.mud = Color(.27,.26,.23)
+	cut.ragged = .006
+	cut.chip = .012
+	cut.ashlar(.66,.42,.006,.024)
+	cut.backing()
+	face_up(cut,"YardLowStones")
+	scan_over(get_child(-1),"step_granite",1.35,1.35)
+	for i in line.size()-1:
+		var a := Vector3(line[i].x,top-.075,-line[i].y)
+		var c := Vector3(line[i+1].x,top-.075,-line[i+1].y)
+		var n := maxi(1,roundi(a.distance_to(c)/1.3))
+		for k in n:
+			span(a.lerp(c,float(k)/n),a.lerp(c,(k+.994)/n),.50,.15,["w#7d7a71","w#75726a","w#858279"][(i+k)%3])
+	close("YardLowCap_")
+
 # 모래와 잔돌이 섞인 바닥. 가장자리로 갈수록 이끼가 끼어 어둡다.
 func sand(height: Callable) -> void:
+	drape(YARD,Vector2(270.,189.),Vector2i(56,40),front_y.bind(height),.045,"CourtSand")
+
+# 돌문 안 마당. 자리는 tools/world/shrine_yard.py의 WEST_COURT에서 가장자리를 조금 들이고, 남서쪽은 소나무 밑까지 넓혔다.
+func inner_sand(height: Callable) -> void:
+	var ring: PackedVector2Array = Geometry2D.offset_polygon(PackedVector2Array(INNER),-.25)[0]
+	var level := func(p: Vector2) -> float:
+		var y: float = height.call(Vector2(p.x,-p.y))
+		# 석축 끝처럼 설 수 없는 자리는 바로 옆 마당 높이로 잇는다.
+		for k in 16:
+			if is_finite(y):
+				break
+			var near := p+Vector2.from_angle(TAU*k/8.)*.3*(1+k/8)
+			var beside: float = height.call(Vector2(near.x,-near.y))
+			if beside>24.95:
+				y = beside
+		return y if y>24.7 else NAN
+	drape(ring,Vector2(255.,196.),Vector2i(148,104),level,.020,"InnerSand")
+
+func front_y(p: Vector2,height: Callable) -> float:
+	# 돌단 밑은 돌단 바로 앞의 높이로 잇는다.
+	var a := (p-GATE).dot(ACROSS)
+	var b1 := (p-GATE).dot(Vector2(-ACROSS.y,ACROSS.x))
+	var foot := p-Vector2(-ACROSS.y,ACROSS.x)*maxf(0.,b1+1.98) if a<3.0 else p
+	var y: float = height.call(Vector2(foot.x,-foot.y))
+	for k in 24:
+		if is_finite(y) or p.x>276.8:
+			break
+		var near := foot+Vector2.from_angle(TAU*k/8.)*.35*(1+k/8)
+		y = height.call(Vector2(near.x,-near.y))
+	if is_finite(y):
+		y = minf(y,23.46)
+	else:
+		# 걷지 못하는 화단은 고른 높이로 잇는다.
+		y = lerpf(23.27,23.60,clampf((p.y-192.)/6.,0.,1.)) if p.x>276.8 else NAN
+	# 구운 흙이 비쳐 나오지 않게 돌단 옆은 그 위로 올린다.
+	if p.x>275.6 and p.x<278.6 and p.y>191.9:
+		y = maxf(y,lerpf(23.16,23.36,clampf((p.y-192.)/1.4,0.,1.)))
+	return y
+
+# 땅 높이를 따라 얇은 모래흙을 편다. rise는 자리의 높이, lift는 땅에서 띄우는 두께다.
+func drape(outline: Array,from: Vector2,count: Vector2i,rise: Callable,lift: float,title: String) -> void:
 	const STEP := .25
-	var ring := PackedVector2Array(YARD)
+	var ring := PackedVector2Array(outline)
 	var level := {}
 	var at := func(i: int,j: int) -> float:
 		var key := Vector2i(i,j)
 		if not level.has(key):
-			var p := Vector2(270.+i*STEP,189.+j*STEP)
-			# 돌단 밑은 돌단 바로 앞의 높이로 잇는다.
-			var a := (p-GATE).dot(ACROSS)
-			var b1 := (p-GATE).dot(Vector2(-ACROSS.y,ACROSS.x))
-			var foot := p-Vector2(-ACROSS.y,ACROSS.x)*maxf(0.,b1+1.98) if a<3.0 else p
-			var y: float = height.call(Vector2(foot.x,-foot.y))
-			for k in 24:
-				if is_finite(y) or p.x>276.8:
-					break
-				var near := foot+Vector2.from_angle(TAU*k/8.)*.35*(1+k/8)
-				y = height.call(Vector2(near.x,-near.y))
-			if is_finite(y):
-				y = minf(y,23.46)
-			# 걷지 못하는 화단은 고른 높이로 잇는다.
-			level[key] = y if is_finite(y) else (lerpf(23.27,23.60,clampf((p.y-192.)/6.,0.,1.)) if p.x>276.8 else NAN)
-			# 구운 흙이 비쳐 나오지 않게 돌단 옆은 그 위로 올린다.
-			if p.x>275.6 and p.x<278.6 and p.y>191.9:
-				level[key] = maxf(level[key],lerpf(23.16,23.36,clampf((p.y-192.)/1.4,0.,1.)))
+			level[key] = rise.call(from+Vector2(i,j)*STEP)
 		return level[key]
 	var noise := FastNoiseLite.new()
 	noise.seed = 66
 	noise.frequency = .55
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 56:
-		for j in 40:
+	for i in count.x:
+		for j in count.y:
 			for q: Array in [[Vector2i(0,0),Vector2i(1,1),Vector2i(1,0)],[Vector2i(0,0),Vector2i(0,1),Vector2i(1,1)]]:
 				var tri := PackedVector2Array()
 				var ys := []
 				for k: Vector2i in q:
-					tri.append(Vector2(270.+(i+k.x)*STEP,189.+(j+k.y)*STEP))
+					tri.append(from+Vector2(i+k.x,j+k.y)*STEP)
 					ys.append(at.call(i+k.x,j+k.y))
 				if ys.any(func(y: float) -> bool: return is_nan(y)) or ys.max()-ys.min()>.30:
 					continue
@@ -87,10 +136,10 @@ func sand(height: Callable) -> void:
 						tool.set_color(Color(.68,.665,.63).lerp(Color(.33,.35,.25),moss)*Color(tone,tone,tone))
 						tool.set_uv(p)
 						tool.set_normal(Vector3.UP)
-						tool.add_vertex(Vector3(p.x,y+.045,-p.y))
+						tool.add_vertex(Vector3(p.x,y+lift,-p.y))
 	tool.generate_tangents()
 	var node := MeshInstance3D.new()
-	node.name = "CourtSand"
+	node.name = title
 	node.mesh = tool.commit()
 	node.visibility_range_end = 140.
 	var skin: StandardMaterial3D

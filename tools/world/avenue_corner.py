@@ -99,8 +99,8 @@ def paving(z,mask,x0,y0,scale):
 def weed(path):
     rows = json.loads(path.read_text())
     zone = unary_union([LOT.buffer(.5),TILE.buffer(.6),NEWS.buffer(.6),PARK.buffer(.6)])
-    # 역 앞 아파트 화단과 그 옆 3층집 자리(N339·N331). 정원수는 TrackGarden 이, 정류장 뒤 큰 덤불은 StationWalks 가 심는다.
-    old = lambda r: 193<r[1]<210 and -40<r[3]<-20.5 or r[0]=='kusu' and abs(r[1]-174)+abs(r[3]+32)<.1
+    # 역 앞 아파트 화단과 그 옆 3층집 자리(N339·N331). 정원수는 TrackGarden 이, 정류장 뒤 큰 덤불과 긴 생울타리는 StationWalks 가 심는다(N355·N368 잔디에는 나무가 없다).
+    old = lambda r: 193<r[1]<210 and -40<r[3]<-20.5 or any(abs(r[1]-x)+abs(r[3]-z)<.1 for x,z in ((174,-32),(163,-34),(168.025,-34.377),(163.487,-21.882),(166.489,-25.619)))
     keep = [r for r in rows if not contains_xy(zone,r[1],-r[3]) and not old(r)]
     print('[town12] 샛길 모퉁이 주차 칸의 식물',len(rows)-len(keep),'포기 제거')
     path.write_text(json.dumps(keep,separators=(',',':')))
