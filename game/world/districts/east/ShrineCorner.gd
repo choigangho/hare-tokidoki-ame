@@ -330,23 +330,39 @@ func nook_steps() -> void:
 	cut_stones(right,[25.3,23.7,22.9,22.9],[26.02,25.12,24.96,24.78],.08,36,"NookRight",[null,TURN_NORTH[1]])
 	for i in 3:
 		span(Vector3(right[i].x,[26.06,25.18,25.02][i],-right[i].y),Vector3(right[i+1].x,[25.18,25.02,24.90][i],-right[i+1].y),.17,.10,"s#7f7b71")
-	# 담 너머로 늘어진 억새
-	for i in 1300:
-		# 포기 가운데는 곧게, 가장자리는 길 쪽으로 활처럼 늘어진다. 두 마디로 꺾어 휘었다.
-		var root := Vector3(302.12+dice.randf()*.30,26.02,-243.55-dice.randf()*1.9)
-		var tall := dice.randf_range(.55,.98)
-		var lean := Vector3(dice.randf_range(-.10,.62),0,dice.randf_range(-.42,.42))
-		var tint: String = ["b9a878","9c9a5c","7f8a48","c9bb90","8d9450"][i%5]
-		var from := root
-		for part in 2:
-			var way := (Vector3.UP+lean*(.55 if part==0 else 1.9)).normalized()
-			var long := tall*(1. if part==0 else .72)
-			var side := way.cross(Vector3(.3,.1,1.)).normalized()
-			card(from+way*long*.5,Vector3(.022 if part==0 else .014,long,.007),tint,Basis(side,way,side.cross(way)))
-			from += way*long
+	silver_grass()
 	for k in 14:
 		var p := nook_at(-.92,1.55)
 		piece(Vector3(p.x,26.45+k*.16,-p.y),Vector3(.12,.13,3.5),["6a5644","7b6852","57473a"][k%3],turn)
+
+# 담 위의 억새. 어른 키만 한 포기 다섯이 이어져 있고, 밑동은 푸르고 끝은 볏짚빛이다(N036 270도).
+# 잎은 포기 가운데서 곧게 서고 가장자리로 갈수록 눕는다. 네 마디로 꺾어 활처럼 휜다.
+func silver_grass() -> void:
+	const GREEN := ["66753f","74814a","59693a","7f8a55"]
+	const STRAW := ["b9a878","a89f6c","c9bb90","99965e"]
+	for i in 1900:
+		var clump := i%5
+		var turn := dice.randf()*TAU
+		var out := sqrt(dice.randf())
+		var root := Vector3(301.98+.06*(clump%2)+cos(turn)*out*.20,25.98,-243.75-clump*.56+sin(turn)*out*.27)
+		var tall := dice.randf_range(1.30,2.55)*(1.-.20*out)
+		var lean := Vector3(cos(turn),0,sin(turn))*(.04+.30*out)+Vector3(dice.randf_range(-.08,.12),0,dice.randf_range(-.10,.10))
+		var droop := dice.randf_range(.10,.62)+(.7 if dice.randf()<.16 else 0.)
+		var dry := dice.randf()<.45
+		var from := root
+		for part in 4:
+			var way := (Vector3.UP*(1.-.22*part*droop)+lean*(1.+part*.9*droop)).normalized()
+			var long := tall*[.34,.28,.22,.16][part] as float
+			var side := way.cross(Vector3(.3,.1,1.)).normalized()
+			var tint: String = STRAW[i%4] if dry or part==3 else GREEN[(i+part)%4]
+			card(from+way*long*.5,Vector3([.023,.022,.018,.010][part],long*1.04,.004),tint,Basis(side,way,side.cross(way)))
+			from += way*long
+		# 드문드문 핀 이삭
+		if i%60==0:
+			for q in 9:
+				var way := Vector3(lean.x*.6+dice.randf_range(-.35,.35),1.,lean.z*.6+dice.randf_range(-.35,.35)).normalized()
+				var side := way.cross(Vector3(.3,.1,1.)).normalized()
+				card(from+way*.09,Vector3(.008,.20,.004),"c9c0aa",Basis(side,way,side.cross(way)))
 
 # 한 계단: 발치, 오르는 쪽, 단 수, 아래와 위 높이, 참 길이
 func stone_flight(foot: Vector2,up: Vector2,count: int,low: float,top: float,rest: float,run := .30,wide := 1.0) -> void:
