@@ -12,141 +12,7 @@ from street_lib import PROPS, Street, oval, prop, paint, sticker, supersample, n
 
 OUT = Path(__file__).resolve().parents[2] / 'game/assets/props/street'
 
-# ---------------------------------------------------------------- 실외기
-
-def fan_disc(size=384, grille=False, seed=0):
-    k = 2; n = size * k
-    y, x = np.mgrid[0:n, 0:n]; x = (x + .5) / n * 2 - 1; y = (y + .5) / n * 2 - 1
-    r = np.hypot(x, y); a = np.arctan2(y, x)
-    sweep = (a + 1.5 * r + seed) % (2 * math.pi / 3) / (2 * math.pi / 3)
-    blade = np.clip((sweep - .05) * 40, 0, 1) * np.clip((.74 - sweep) * 40, 0, 1) * (r < .93)
-    c = 17 + blade * (44 + 38 * (1 - sweep) + 14 * r) + 10 * (r > .95)
-    c = np.where(r < .27, 52 + 34 * np.clip(1 - r / .27, 0, 1) - 24 * (r > .245), c)
-    c = c * (1 - .42 * np.clip(-y * .9 + .1, 0, 1))
-    img = np.stack([c, c * 1.03, c * 1.03], -1)
-    if grille:
-        wire = np.zeros_like(r)
-        for q in np.linspace(.16, .97, 13): wire = np.maximum(wire, np.clip(1.5 - np.abs(r - q) * n / 6, 0, 1))
-        for q in range(6):
-            t = q * math.pi / 3 + .52; d = np.abs(x * math.sin(t) - y * math.cos(t))
-            wire = np.maximum(wire, np.clip(1.5 - d * n / 8, 0, 1) * (x * math.cos(t) + y * math.sin(t) > .1) * (r < .97))
-        img = img * (1 - .85 * wire[..., None]) + np.array([158, 156, 146]) * .85 * wire[..., None]
-    return Image.fromarray(img.clip(0, 255).astype(np.uint8)).resize((size, size), Image.LANCZOS)
-
-
-def fins(size=128):
-    a = np.zeros((size, size, 3)) + 62
-    a[:, ::3] = 118; a[::16] = 40
-    return Image.fromarray((a * (.8 + .3 * noise(size, size, 30, np.random.default_rng(4)))[..., None]).clip(0, 255).astype(np.uint8))
-
-
-def holed(p, mat, x0, x1, z0, z1, y, cx, cz, R, n=48):
-    """원을 뚫은 앞판."""
-    V, UV = [], []
-    for i in range(n + 1):
-        a = 2 * math.pi * i / n; c, s = math.cos(a), math.sin(a)
-        lim = [((x1 - cx) if c > 0 else (x0 - cx)) / c if abs(c) > 1e-9 else 9, ((z1 - cz) if s > 0 else (z0 - cz)) / s if abs(s) > 1e-9 else 9]
-        for t in (R, min(lim)): V.append((cx + c * t, y, cz + s * t))
-    # 네모 모서리가 비지 않게 가장 가까운 바깥 점을 모서리로 옮긴다.
-    for q in [(x0, z0), (x1, z0), (x0, z1), (x1, z1)]:
-        i = min(range(1, 2 * n + 2, 2), key=lambda j: math.hypot(V[j][0] - q[0], V[j][2] - q[1]))
-        V[i] = (q[0], y, q[1])
-        if i in (1, 2 * n + 1): V[1] = V[2 * n + 1] = V[i]
-    for v in V: UV.append(((v[0] - x0) / (x1 - x0), 1 - (v[2] - z0) / (z1 - z0)))
-    F = []
-    for i in range(n):
-        a = 2 * i; F += [a, a + 1, a + 3, a, a + 3, a + 2]
-    p.add(mat, V, F, UV, smooth=True)
-
-
-def ac_feet(p, w, d):
-    for s in (-1, 1):
-        x = s * w * .34
-        p.box('dark', x - .022, x + .022, -d - .03, .02, 0, .012)
-        p.box('dark', x - .022, x - .018, -d - .03, .02, .012, .03)
-    return .012
-
-
-def ac_common(p, tone, seed, rust):
-    p.mat('body_paint', '#ffffff', .55, tex=paint(tone, seed, rust=rust, streak=.34, dirt=.5))
-    p.mat('lid_paint', '#ffffff', .6, tex=paint(tone, seed + 1, rust=rust * .8, streak=.1, dirt=.1, fade=.1))
-    p.mat('dark', '#4c4d4a', .7); p.mat('black', '#141617', .8)
-    p.mat('fins', '#ffffff', .75, tex=fins())
-
-
-def ac_sides(p, w, d, h, b, far):
-    """뚜껑, 이음선, 옆 손잡이와 배관 덮개."""
-    p.rbox('body_paint', -w / 2, w / 2, -d, 0, b, b + h - .012, r=.012, seg=1 if far else 2, skip=('-y', '+z'), mats={'+y': 'fins', '-x': 'body_paint'})
-    p.rbox('lid_paint', -w / 2 - .006, w / 2 + .006, -d - .008, .006, b + h - .03, b + h, r=.010, seg=1 if far else 2)
-    if far: return
-    p.box('black', w / 2 - .19, w / 2 - .187, -d - .0012, -d, b + .01, b + h - .03)
-    for x, z in ((-w / 2 + .022, b + .03), (w / 2 - .022, b + .03), (-w / 2 + .022, b + h - .05), (w / 2 - .022, b + h - .05)):
-        with p.at(x, -d, z, pitch=90): p.lathe('dark', [(.005, 0), (.005, .003), (.0025, .0042)], n=8, cap0=False)
-    # 왼쪽 옆 흡입 살
-    for i in range(9):
-        z = b + .10 + i * .045
-        p.box('black', -w / 2 - .0015, -w / 2, -d * .80, -d * .22, z, z + .017)
-        p.bar('lid_paint', (-w / 2 - .003, -d * .80, z + .019), (-w / 2 - .003, -d * .22, z + .019), .009, .005)
-
-
-def ac_pipes(p, w, d, b, far):
-    """오른쪽 아래의 배관 덮개와 보온재를 감은 관 두 줄."""
-    x = w / 2
-    p.rbox('lid_paint', x - .002, x + .045, -d * .78, -d * .26, b + .07, b + .25, r=.012, seg=1 if far else 2)
-    for y, r in ((-d * .62, .019), (-d * .40, .015)):
-        p.path('wrap', [(x + .024, y, b + .10), (x + .024, y, .030), (x + .06, -.02, .028), (x + .06, .06, .028)], r, n=6 if far else 10)
-
-
-@prop('ac_round', '둥근 철망 실외기. 폭 0.80 m. 바닥에 놓을 때는 ac_blocks 위에 7.5 cm 올린다')
-def _(p, far):
-    w, d, h = .80, .29, .56; ac_common(p, '#c6c3b7', 3, .16); b = ac_feet(p, w, d)
-    p.mat('wrap', '#ffffff', .9, tex=paint('#c9c4b2', 9, 128, streak=.4, dirt=.5))
-    p.mat('fan', '#ffffff', .7, tex=fan_disc(grille=far))
-    ac_sides(p, w, d, h, b, far); ac_pipes(p, w, d, b, far)
-    cx, cz, R = -w / 2 + .295, b + .262, .235; n = 24 if far else 48
-    holed(p, 'body_paint', -w / 2 + .010, w / 2 - .010, b + .008, b + h - .02, -d, cx, cz, R, n)
-    deep = .012 if far else .062
-    with p.at(cx, -d, cz, pitch=90):
-        p.lathe('lid_paint', [(R + .014, 0), (R + .011, .009), (R, .012), (R - .008, 0)], n=n, cap0=False, cap1=False)
-        p.lathe('black', [(R - .008, 0), (R - .006, -deep)][::-1], n=n, cap0=False, cap1=False)
-    # 안쪽 벽은 안을 보게 뒤집는다.
-    P, F, UV, k = p.parts['black']; F[-1] = F[-1][:, ::-1]
-    V = [(cx, -d + deep, cz)] + [(cx + R * math.cos(a), -d + deep, cz + R * math.sin(a)) for a in np.linspace(0, 2 * math.pi, n + 1)]
-    p.add('fan', V, sum(([0, i + 1, i + 2] for i in range(n)), []), [(.5, .5)] + [(.5 + .5 * (v[0] - cx) / R, .5 - .5 * (v[2] - cz) / R) for v in V[1:]])
-    if not far:
-        p.mat('wire', '#b9b6aa', .5, .2)
-        for i, r in enumerate(np.linspace(.040, R + .004, 12)):
-            bow = .016 * (1 - (r / R) ** 2)
-            p.ring('wire', (cx, -d - .008 - bow, cz), r, .0014, n=40, m=3)
-        for i in range(6):
-            a = i * math.pi / 3 + .52; c, s = math.cos(a), math.sin(a)
-            p.path('wire', [(cx + c * r, -d - .006 - .016 * (1 - (r / R) ** 2), cz + s * r) for r in (.03, .10, .17, R + .008)], .0022, n=4)
-        with p.at(cx, -d - .020, cz, pitch=90): p.lathe('lid_paint', [(.040, 0), (.038, .007), (.028, .010)], n=20)
-        p.mat('label', '#ffffff', .5, tex=sticker(96, 128, 5)); p.plate('label', w / 2 - .095, -d - .001, b + .36, .075, .10)
-        for i in range(7): p.box('black', w / 2 - .155, w / 2 - .035, -d - .001, -d, b + .10 + i * .021, b + .109 + i * .021)
-
-
-@prop('ac_slat', '가로살 실외기. 누렇게 바랜 옛것. 폭 0.78 m')
-def _(p, far):
-    w, d, h = .78, .28, .54; ac_common(p, '#beb493', 21, .55); b = ac_feet(p, w, d)
-    p.mat('wrap', '#ffffff', .9, tex=paint('#b9ad93', 29, 128, streak=.5, dirt=.6))
-    ac_sides(p, w, d, h, b, far); ac_pipes(p, w, d, b, far)
-    x0, x1, z0, z1 = -w / 2 + .035, w / 2 - .215, b + .045, b + h - .055
-    # 살이 놓일 창 둘레
-    for a0, a1, c0, c1 in ((-w / 2 + .008, x0, b + .008, b + h - .02), (x1, w / 2 - .008, b + .008, b + h - .02), (x0, x1, b + .008, z0), (x0, x1, z1, b + h - .02)):
-        u0, u1 = (a0 + w / 2) / w, (a1 + w / 2) / w; v0, v1 = 1 - (c0 - b) / h, 1 - (c1 - b) / h
-        p.face('body_paint', (a0, -d, c0), (1, 0, 0), (0, 0, 1), a1 - a0, c1 - c0, uv=[(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
-    p.mat('fan', '#ffffff', .75, tex=fan_disc(256, seed=1.)); s = z1 - z0; m = (x0 + x1) / 2
-    p.box('black', x0, x1, -d + .03, -d + .034, z0, z1)
-    p.face('fan', (m - s / 2, -d + .028, z0), (1, 0, 0), (0, 0, 1), s, s, fit=True)
-    n = 13 if far else 19
-    for i in range(n):
-        z = z0 + (i + .5) * (z1 - z0) / n; t = (z1 - z0) / n
-        with p.at(0, -d + .006, z, pitch=28): p.box('lid_paint', x0, x1, -.011, .011, -t * .17, t * .17, skip=('-x', '+x'))
-    for x in (x0 + .002, m, x1 - .002): p.box('lid_paint', x - .004, x + .004, -d - .004, -d + .020, z0, z1)
-    if not far:
-        p.mat('label', '#ffffff', .5, tex=sticker(96, 128, 8, '#7a4038')); p.plate('label', w / 2 - .10, -d - .001, b + .34, .07, .095)
-
+# ---------------------------------------------------------------- 실외기 받침. 실외기는 street_ac.py
 
 @prop('ac_blocks', '실외기 밑에 까는 콘크리트 받침 두 개. 높이 7.5 cm', far=False)
 def _(p, far):
@@ -603,6 +469,7 @@ def _(p, far):
         p.bar('steel_paint', (-.162, -.20, -.10), (.162, -.20, -.10), .006, .014)
 
 
+import street_ac  # noqa: E402,F401  실외기
 import street_bike  # noqa: E402,F401  자전거. 이것을 몸통으로 쓰는 파일보다 먼저
 import street_plants  # noqa: E402,F401  화분
 import street_harbor  # noqa: E402,F401  항구
