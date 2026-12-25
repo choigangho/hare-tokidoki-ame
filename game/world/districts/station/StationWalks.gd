@@ -168,6 +168,9 @@ func inner(x: float) -> float:
 	# ShoreRow 의 가게 앞면을 따라간다.
 	return minf(-.32,-.44+.1188*(-18.58-x))
 
+# 처마 밖 햇빛을 받는 점형 판. 띠와 같은 색이면 허옇게 떠서 짙게 잡는다.
+const PAD := "b8930a"
+
 func shop_side() -> void:
 	var from := minf(kerb[0].x,kerb[-1].x)+.1
 	var to := 45.9
@@ -178,8 +181,8 @@ func shop_side() -> void:
 	# 길을 따라가는 선형 띠. 횡단보도 앞에는 점형 판이 있고 짧은 띠로 잇는다.
 	var band := func(x: float) -> float: return kerb_at(x)+1.42
 	strip_of(from,to,band,func(x: float) -> float: return kerb_at(x)+1.72,1,.036,slab_skin("d0a02c",Vector2(.3,.3),2))
-	strip_of(-.6,2.5,func(x: float) -> float: return kerb_at(x)+.30,func(x: float) -> float: return kerb_at(x)+.90,2,.036,slab_skin("d0a02c",Vector2(.3,.3),1))
-	strip_of(.75,1.35,func(x: float) -> float: return kerb_at(x)+.90,func(x: float) -> float: return kerb_at(x)+1.42,2,.036,slab_skin("d0a02c",Vector2(.3,.3),1))
+	strip_of(-.6,2.5,func(x: float) -> float: return kerb_at(x)+.30,func(x: float) -> float: return kerb_at(x)+.90,2,.036,slab_skin(PAD,Vector2(.3,.3),1))
+	strip_of(.75,1.35,func(x: float) -> float: return kerb_at(x)+.90,func(x: float) -> float: return kerb_at(x)+1.42,2,.036,slab_skin(PAD,Vector2(.3,.3),1))
 
 ## 양 끝이 둥글게 접힌 세 줄 난간. 보행 경계에도 넣는다.
 func rail(points: PackedVector3Array) -> void:
