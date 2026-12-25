@@ -415,7 +415,7 @@ func restaurant(l: float) -> void:
 	piece(home*Vector3(2.1,FLOOR+2.12,.17),Vector3(.92,.02,.34),"coat_8b8f90",home.basis*Basis(Vector3.RIGHT,.5))
 	block(2.72,2.90,FLOOR+.35,FLOOR+.92,.022,.10,"coat_6f7577")
 	# 간판. 도톰한 흰 글자와 레몬 한 조각
-	raised("MINAMO",7.45,5.62,.36)
+	raised("SHIOBE",7.45,5.62,.36)
 	raised("PIZZA",7.45,5.33,.15)
 	for part: Array in [[6.40,7.02],[7.88,8.50]]:
 		block(part[0],part[1],5.30,5.36,.022,.06,"coat_e3e3dd")
