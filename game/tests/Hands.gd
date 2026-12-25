@@ -119,7 +119,7 @@ func work(lines: PackedStringArray) -> void:
 			"air":
 				live.air(p[1],float(p[2]))
 			"again":
-				live.town.again(Array(p.slice(1)))
+				await live.town.again(Array(p.slice(1)))
 				live.air(live.now.kind,live.now.hour)
 				await live.frames(2)
 			"area":

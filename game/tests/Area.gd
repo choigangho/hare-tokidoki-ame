@@ -94,7 +94,35 @@ func raise(part: Array) -> void:
 	lap(part[0],t)
 
 ## 고친 조각만 내리고 다시 세운다. 재질과 빛은 그 뒤에 한 번에 다시 입힌다.
+## 바닥 돌과 자동 결을 끄고 켜며 그래픽카드가 한 장에 쓰는 시간을 잰다. 순서를 뒤집어 두 번씩 잰다.
+func clock() -> void:
+	var rid := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(rid,true)
+	var sums := {}
+	for turn: Array in [[0,0],[1,0],[0,1],[1,1],[1,1],[0,1],[1,0],[0,0]]:
+		for mat: ShaderMaterial in fresh_look.finish.coated:
+			mat.set_shader_parameter("chips_on",float(turn[0]))
+			mat.set_shader_parameter("parts_on",float(turn[1]))
+		for i in 20:
+			await get_tree().process_frame
+		var all: Array[float] = []
+		for i in 90:
+			await get_tree().process_frame
+			all.append(RenderingServer.viewport_get_measured_render_time_gpu(rid))
+		all.sort()
+		sums[str(turn)] = sums.get(str(turn),[])+[snappedf(all[45],.01)]
+	print("[clock] [바닥 돌, 자동 결] 가운데값 ms ",sums," 창 ",get_viewport().size)
+	RenderingServer.viewport_set_measure_render_time(rid,false)
+
 func again(names: Array) -> void:
+	# 다시 짓지 않고 재질 값 하나만 바꿔 앞뒤를 견준다: again set chips_on 0
+	if names.size()==3 and names[0]=="set":
+		for mat: ShaderMaterial in fresh_look.finish.coated:
+			mat.set_shader_parameter(names[1],float(names[2]))
+		return
+	if "clock" in names:
+		await clock()
+		return
 	var t := Time.get_ticks_msec()
 	var fresh: GDScript = load("res://tests/Fresh.gd")
 	fresh.source_code = FileAccess.get_file_as_string("res://tests/Fresh.gd")
@@ -103,6 +131,10 @@ func again(names: Array) -> void:
 		return
 	place = listed(key)
 	toggle_look()
+	# 옛 빛과 재질이 다 비워진 뒤에 새로 짓는다. 겹치면 잠깐 메모리를 곱으로 쓴다.
+	for i in 4:
+		await get_tree().process_frame
+	ram("비운 뒤")
 	HareFinish.polished.clear()
 	HareFinish.windows.clear()
 	HareLook.rooms.clear()
@@ -118,6 +150,12 @@ func again(names: Array) -> void:
 	limit_distant_details()
 	toggle_look()
 	lap("다시 짓기",t)
+	ram("지은 뒤")
+
+func ram(when: String) -> void:
+	print("[ram] %s 자원 %d 노드 %d 떨어진 노드 %d 셈 %dMB 그림 %dMB 모형 %dMB" % [when,Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT),Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
+		Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT),Performance.get_monitor(Performance.MEMORY_STATIC)/1048576,
+		Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)/1048576,Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED)/1048576])
 
 func _exit_tree() -> void:
 	if walker.hill:
