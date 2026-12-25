@@ -7001,8 +7001,6 @@ func check_hill() -> void:
 			for j in range(rail.size()):
 				var dir := rail[mini(j+1,rail.size()-1)]-rail[maxi(j-1,0)]
 				var p := rail[j]
-				# 철망 아래쪽은 바위가 앉은 만큼 계단 안으로 들어와 있다.
-				p.z -= preload("res://world/districts/west/LookoutStair.gd").inset(p.x)
 				var flat := Vector2(p.x,p.z)+Vector2(dir.z,-dir.x).normalized()*.51
 				var h := town.walker.height_at(flat)
 				if not is_finite(h) or absf(h-p.y)>.24 or hill.blocked(flat,h):
