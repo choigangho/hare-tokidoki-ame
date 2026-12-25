@@ -14,7 +14,7 @@ const PANE := preload("res://shaders/NightPane.gdshader")
 const GRAIN := "res://assets/textures/gen/finish_grain.png"
 const DETAIL := "res://assets/textures/gen/finish_detail.png"
 # 살아 움직이는 것은 저마다의 털과 깃 표현을 지킨다.
-const ALIVE := ["Bird","BirdDown","CatEye","CatFur","CatSkin","Goldfish","HillCat","Kite","PaperKite","Plumage"]
+const ALIVE := ["Bird","BirdDown","CatEye","CatFur","CatSkin","Goldfish","HillCat","Kite","PaperKite","Plumage","Runnel"]
 # 등, 불 켠 가게 안, 제 빛을 따로 셈하는 바닥과 바다. 낮의 밝기를 곱하지 않는다.
 const LAMPLIT := ["Window","NightPane","SoupGlass","BathGlass","ShopPeek","PaperLight","Barber","Crust","StreetSlab","Channel","Goldfish","GoldfishFin","CatEye"]
 # 세월의 흔적을 더한 판. 한 골목에서 견주어 보는 중이라 --aged 로만 켠다.

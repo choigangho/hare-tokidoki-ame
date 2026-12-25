@@ -42,6 +42,8 @@ var gust := .55
 var heading := toward(200.)
 ## 마을이 젖은 정도. 비를 맞으면 1, 다 마르면 0
 var wet := 0.
+## 홈통과 도랑에 흐르는 물 0~1. 비보다 늦게 차고 늦게 마른다.
+var flow := 0.
 var run := Vector2.ZERO
 var clock := 0.
 var spin := 0.
@@ -93,6 +95,7 @@ func settle() -> void:
 	if not steady_pour:
 		pour = now.pour if not town.preview else .35
 	wet = 1. if raining() else .62 if kind=="after" else .12 if kind=="cloudy" else 0.
+	flow = pour if raining() else .12 if kind=="after" else 0.
 
 ## 지금 날씨가 흘러가는 자리. 소나기는 돌풍이 먼저 오고, 태풍은 눈이 지나면 바람이 돌아선다.
 func course() -> Dictionary:
@@ -145,6 +148,9 @@ func _process(delta: float) -> void:
 
 ## 비를 맞으면 금세 젖고, 해와 바람이 말린다. 실제로 한 시간쯤 걸리는 일을 볕에서 7분, 흐린 날 15분으로 줄였다.
 func soak(delta: float) -> void:
+	var fed := pour if raining() else 0.
+	if fed>flow or not town.preview:
+		flow = move_toward(flow,fed,delta/(25. if fed>flow else 90.))
 	if raining():
 		wet = move_toward(wet,1.,delta*(.004+.05*pour))
 	elif not town.preview:
@@ -157,7 +163,7 @@ func publish() -> void:
 	put("wx_run",Vector4(run.x,run.y,clock,spin))
 	put("wx_rain",Vector4(fallen.x,fallen.y,here.x,here.y))
 	put("wx_cloud",Vector4(cloud.x,cloud.y,0.,0.))
-	put("wx_wet",Vector4(wet,pour if raining() else 0.,1. if raining() else 0.,0.))
+	put("wx_wet",Vector4(wet,pour if raining() else 0.,1. if raining() else 0.,flow))
 
 static func put(key: StringName,value: Vector4) -> void:
 	RenderingServer.global_shader_parameter_set(key,value)
