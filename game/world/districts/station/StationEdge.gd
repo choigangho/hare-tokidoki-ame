@@ -112,7 +112,7 @@ func sea_posts() -> void:
 # 모퉁이 은행은 CornerBank.gd 가 짓는다. 여기서는 그 앞 보도와 분홍 골판 처마(N382)를 맡는다.
 const ARCADE := Vector3(155.63,2.90,11.10)
 const ALONG := Vector3(-.695,0,.719)
-const COVER := 38.
+const COVER := 41.3
 # 골목 쪽 끝 기둥(N402 H225). 세모 화단의 뾰족한 끝에 선다.
 const LANE_POST := Vector3(158.66,2.90,10.12)
 const PINK := "rib_d3cbd4"
@@ -125,24 +125,26 @@ func bank_walk() -> void:
 	var line := func(x: float,y: float,z: float) -> Vector3: return ARCADE+ALONG*x+up*y+face*z
 	# 보도와 연석, 갈색 난간
 	piece(line.call(COVER*.5-.9,-.02,-1.02),Vector3(COVER+1.8,.20,3.35),BASE,frame)
-	for k in 38:
+	for k in 41:
 		piece(line.call(-.4+k*1.,-.02,.75),Vector3(.985,.26,.20),["8f8b84","99958d","87847e"][(k*7)%3],frame)
 	# 연석에 붙은 콘크리트 물받이(N400 H135)
-	for k in 38:
+	for k in 41:
 		piece(line.call(-.4+k*1.,.030,1.06),Vector3(.985,.05,.42),["85827b","7f7c75","8a877f"][(k*5)%3],frame)
-	for k in 13:
+	for k in 14:
 		var x := .6+k*2.9
 		piece(line.call(x,.50,.52),Vector3(.075,.90,.075),"2b2d30",frame)
-		if k<12:
+		if k<13:
 			for h: float in [.48,.86]:
 				piece(line.call(x+1.45,h,.52),Vector3(2.9,.05,.05),"2b2d30",frame)
 	# 처마 천장과 가로보, 형광등
 	piece(line.call(COVER*.5,3.16,-1.28),Vector3(COVER,.10,2.62),"rib_93868c",frame)
-	for k in 10:
+	for k in 11:
 		var x := .12+4.1*k
 		piece(line.call(x,3.05,-1.28),Vector3(.09,.14,2.60),PALE_IRON,frame)
 		piece(line.call(x,1.50,-.12),Vector3(.105,3.10,.105),PALE_IRON,frame)
 		piece(line.call(x,.12,-.12),Vector3(.20,.20,.20),"9b938a",frame)
+		if k==10:
+			break
 		piece(line.call(x+2.05,3.05,-1.35),Vector3(1.25,.07,.17),"efece2",frame)
 	piece(line.call(COVER*.5,3.33,.0),Vector3(COVER,.80,.14),PINK,frame)
 	for h: float in [2.92,3.75]:

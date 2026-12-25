@@ -63,6 +63,7 @@ func build(concrete: Texture2D) -> void:
 	crown()
 	sign_board()
 	next_block()
+	brown_house()
 	forecourt()
 	finish_parts()
 	finish_tubes(pipes,14)
@@ -364,7 +365,11 @@ func next_block() -> void:
 	block(-.05,11.08,17.7,17.86,-.35,.07,"8f918c")
 	tube(pipes,home*Vector3(10.2,10.3,.08),.05,14.8,"a9aaa3")
 	stand(front,front+ROAD*9.5)
-	block(.0,9.5,BASE,17.7,-.3,.0,"smooth_9a9ea2")
+	# 처마 밑은 넓은 셔터를 내린 술집 자리다(N433 H135).
+	wall(.0,9.5,BASE,17.7,-.3,.0,[Rect2(.9,BASE,6.6,2.55)],"smooth_9a9ea2")
+	block(.9,7.5,BASE,BASE+2.55,-.26,-.18,"rib_a39a80")
+	block(.7,7.7,BASE+2.55,BASE+3.0,-.05,.16,"4a3a2c")
+	block(8.0,9.2,BASE+.2,BASE+2.3,.0,.05,"3b3a3a")
 	for level in 4:
 		var y := 6.35+2.72*level
 		block(-.02,9.5,y-.16,y,-.05,1.12,"smooth_aaaeb2")
@@ -379,6 +384,74 @@ func next_block() -> void:
 	block(.0,9.5,17.4,17.7,-10.9,-.25,"8f918c")
 	stand(front+ROAD*9.5,side+ROAD*9.5)
 	block(.0,11.,BASE,17.7,-.3,.0,"smooth_969a9e")
+
+## 5층 건물 다음의 갈색 3층집(N423 H180·H225, N433 H180). 세로 기둥 사이에 좁은 창이 두 짝씩 들고,
+## 먼 쪽 모서리는 둥글게 돈다. 뒤쪽 깊이는 추정이다.
+func brown_house() -> void:
+	const TOP := 13.2
+	const DOWN := .6
+	const BROWN := "smooth_6d6461"
+	const DEEPER := "smooth_5d5653"
+	const RIM := "smooth_7d7470"
+	const LONG := 11.0
+	const ROUND := 1.6
+	var a := Vector2(142.2,29.3)+ROAD*10.3
+	var b := a+ROAD*LONG
+	stand(a,b)
+	var holes := []
+	for i in 4:
+		for y: float in [6.45,9.55]:
+			holes.append(Rect2(.75+2.6*i,y,.82,2.05))
+			holes.append(Rect2(1.77+2.6*i,y,.82,2.05))
+	var shops := [Rect2(.7,2.4,4.2,2.6),Rect2(5.6,2.4,4.4,2.6)]
+	wall(.0,LONG,DOWN,TOP,-.34,.0,holes+shops,BROWN)
+	for i in holes.size():
+		var hole: Rect2 = holes[i]
+		window(hole,-.12,1,[.62],[.0,.35,.0,.5,.2][i*2%5])
+		block(hole.position.x-.05,hole.end.x+.05,hole.position.y-.09,hole.position.y,-.1,.10,RIM)
+	# 창 두 짝마다 세로로 선 기둥과 위아래를 묶는 띠
+	for i in 5:
+		var x := .37+2.6*i
+		block(x-.17,x+.17,5.85,12.05,.0,.13,BROWN)
+	for band: Array in [[5.55,5.85,.18],[12.05,12.3,.20],[12.95,13.28,.24]]:
+		block(-.05,LONG,band[0],band[1],-.1,band[2],RIM)
+	# 1층의 나무 격자문 집과 유리문 가게
+	block(.7,4.9,2.4,5.0,-.26,-.20,"3a302a")
+	for i in 22:
+		block(.78+.19*i,.83+.19*i,2.6,4.4,-.2,-.13,"5a4334")
+	block(.7,4.9,4.45,5.0,-.2,-.05,"c9c6bb")
+	block(5.6,10.0,2.4,5.0,-.26,-.20,PANE)
+	for i in 5:
+		block(5.6+1.09*i,5.66+1.09*i,2.4,5.0,-.2,-.10,"6a6d6e")
+	block(5.5,10.1,4.55,4.75,-.1,.85,"3f5a72")
+	# 둥근 모서리
+	var last := b
+	var heart := b+DEEP*ROUND
+	for i in range(1,7):
+		var turn := PI*.5*i/6.
+		var next := heart-DEEP*ROUND*cos(turn)+ROAD*ROUND*sin(turn)
+		stand(last,next)
+		var w := last.distance_to(next)
+		block(-.02,w+.02,DOWN,TOP,-.3,.0,BROWN)
+		for band: Array in [[5.55,5.85,.18],[12.05,12.3,.20],[12.95,13.28,.24]]:
+			block(-.03,w+.03,band[0],band[1],-.1,band[2],RIM)
+		last = next
+	var far := a+DEEP*10.
+	var end := last+DEEP*8.4
+	stand(last,end)
+	var sides := []
+	for i in 3:
+		for y: float in [6.45,9.55]:
+			sides.append(Rect2(.9+2.6*i,y,1.3,2.05))
+	wall(.0,8.4,DOWN,TOP,-.3,.0,sides,BROWN)
+	for hole: Rect2 in sides:
+		window(hole,-.12,2,[.62])
+	stand(end,far)
+	block(.0,end.distance_to(far),DOWN,TOP,-.3,.0,DEEPER)
+	stand(far,a)
+	block(.0,10.,DOWN,TOP,-.3,.0,DEEPER)
+	stand(a,b)
+	block(.0,LONG+ROUND-.3,TOP-.3,TOP-.1,-9.9,-.2,"6f6a66")
 
 ## 은행 모퉁이 앞마당(N402 H180·H225). 골목에서 두 단을 올라 타일 마당에 서고, 전봇대와 나무가 든
 ## 세모 화단이 보도와 마당을 가른다. x 는 벽 모서리에서 큰길 쪽, z 는 골목 쪽 거리다.
