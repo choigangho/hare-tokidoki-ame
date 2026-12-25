@@ -67,15 +67,15 @@ VIADUCT_DECK_Z = 10.65
 UNDERPASS_LINE = LineString([(648.0, 312.2), (643.6, 319.3), (639.3, 326.4)])
 UNDERPASS_Z = (6.50, 6.10, 8.40)
 
-# 철길 육교 (OSM way 307662540 / 307662547 / 307662531 / 680062757 실측 평면 좌표, 상판 높이 11.5m 추정)
+# 철길 육교 (OSM way 307662540 / 307662547 / 307662531 / 680062757 실측 평면 좌표, 높이·폭 투영 계측 보정)
 OVERPASS_SPEC = {
     'south_foot': [498.60, 204.63],
     'south_top': [487.38, 198.02],
     'mid_top': [478.67, 208.76],
     'north_top': [473.65, 206.63],
     'north_foot': [470.55, 214.58],
-    'deck_z': 11.50,
-    'half_width': 1.25,
+    'deck_z': 11.10,
+    'half_width': 1.05,
 }
 
 # 건널목 (삼층탑 석단 계단 아래, OSM node 6939231460)
@@ -365,41 +365,41 @@ def _emit_box_oriented(groups: dict, center_xy: tuple[float, float], z_bot: floa
 
 def _emit_pagoda(groups: dict, pagoda: dict, hz_fn) -> Polygon:
     """삼층탑 단순 덩어리(기단 + 3층 체감 몸체 + 3단 모임지붕 + 상륜 기둥).
-    위치·바닥높이·방향·밑면 크기는 OSM/GSI/1m DEM 기준, 층별 비례·높이는 추정."""
+    위치·바닥높이·방향·밑면 크기는 OSM/GSI/1m DEM 기준, 층별 비례·색·기단은 현장 참조 계측 보정."""
     cx, cy = pagoda['center']
     gz = float(pagoda['ground_z'])
     ang = math.radians(float(pagoda['angle_deg']))
-    # 1m DEM 최저 바닥 아래 2.5m까지 석축 기단 매립
+    # 1m DEM 최저 바닥 아래 2.5m까지 석축 기단 매립 (지상 노출 약 0.90m 밝은 화강석 기단)
     z_min = float(pagoda['ground_z_range'][0])
-    plinth_top = gz + 0.45
+    plinth_top = gz + 0.90
 
-    # 석축 기단 (밑면 약 11.4 x 10.8m)
+    # 석축 기단 (밑면 약 11.5 x 10.6m)
     sx0, sy0 = pagoda['footprint_size']
     base_s = min(sx0, sy0)
     _emit_box_oriented(groups, (cx, cy), z_min - 2.5, plinth_top,
-                       sx0 + 0.4, sy0 + 0.4, ang, 'Masonry', [0.54, 0.52, 0.48])
+                       sx0 + 0.3, sy0 + 0.3, ang, 'Masonry', [0.64, 0.62, 0.58])
 
-    # 3층 단순 덩어리 (전체 높이 약 23m 추정: 1층~3층 몸체+지붕 + 상륜)
-    vermilion = [0.68, 0.25, 0.19]   # OSM colour=#e34234 및 국토지리원 정사영상 붉은 목부
-    roof_dark = [0.27, 0.28, 0.30]   # 기와지붕 암회색
-    spire_col = [0.36, 0.34, 0.30]
+    # 3층 단순 덩어리 (전체 높이 약 20.1m: 기단 0.9m + 지붕 정상 14.15m + 상륜 6.0m)
+    timber_dark = [0.27, 0.21, 0.17]   # 실제 고목 암갈색 목부(OSM 붉은색 태그 교정)
+    roof_dark = [0.23, 0.25, 0.28]     # 기와지붕 암회청색
+    spire_col = [0.28, 0.27, 0.24]
 
     tiers = [
-        # (body_w, body_h, roof_base_w, roof_top_w, roof_h) — 추정 비례
-        (base_s * 0.58, 4.1, base_s * 1.02, base_s * 0.54, 2.0),
-        (base_s * 0.50, 3.3, base_s * 0.89, base_s * 0.46, 1.8),
-        (base_s * 0.42, 2.9, base_s * 0.78, 0.55, 2.3),
+        # (body_w, body_h, roof_base_w, roof_top_w, roof_h) — 투영 계측 보정 비례
+        (base_s * 0.56, 2.60, base_s * 1.02, base_s * 0.52, 2.50),
+        (base_s * 0.48, 1.90, base_s * 0.90, base_s * 0.44, 2.10),
+        (base_s * 0.40, 1.75, base_s * 0.78, 0.65, 2.35),
     ]
     z = plinth_top
     for bw, bh, rbw, rtw, rh in tiers:
-        _emit_box_oriented(groups, (cx, cy), z, z + bh, bw, bw, ang, 'Pagoda', vermilion)
+        _emit_box_oriented(groups, (cx, cy), z, z + bh, bw, bw, ang, 'Pagoda', timber_dark)
         z += bh
-        _emit_box_oriented(groups, (cx, cy), z - 0.15, z + rh, rbw, rbw, ang, 'Roof', roof_dark,
+        _emit_box_oriented(groups, (cx, cy), z - 0.18, z + rh, rbw, rbw, ang, 'Roof', roof_dark,
                            top_sx=rtw, top_sy=rtw)
         z += rh
-    # 상륜 단순 기둥 (추정 높이 5.5m)
-    _emit_box_oriented(groups, (cx, cy), z - 0.2, z + 5.5, 0.36, 0.36, ang, 'Pagoda', spire_col,
-                       top_sx=0.14, top_sy=0.14)
+    # 상륜 단순 기둥 (계측 보정 높이 6.0m)
+    _emit_box_oriented(groups, (cx, cy), z - 0.2, z + 6.0, 0.34, 0.34, ang, 'Pagoda', spire_col,
+                       top_sx=0.12, top_sy=0.12)
 
     return Polygon(pagoda['poly']).buffer(0.45)
 
@@ -826,12 +826,12 @@ def bake(build_glb, tmp: Path) -> list[str]:
             _emit_ribbon(groups, walk_tris, seg3, 1.25, 'Paving', [0.56, 0.54, 0.50])
         road_footprints.append(LineString(p3[:, :2]).buffer(1.5))
 
-    # 로프웨이 하부역 (EPL_ROPEWAY_LOWER) 및 앞 광장
+    # 로프웨이 하부역 (EPL_ROPEWAY_LOWER) 및 앞 광장 (정면 3층 승강장 구조, 높이 10.0m 보정)
     rw_info = feat['ropeway_station']
     rw_poly = Polygon(rw_info['poly'])
     rw_gz = float(rw_info['ground_z'])
-    _emit_prism(groups, rw_poly, min(rw_info['ground_z_range']) - 1.5, rw_gz + float(rw_info['estimated_height_m']),
-                'Facade', [0.80, 0.79, 0.76], 'Roof', [0.44, 0.45, 0.46])
+    _emit_prism(groups, rw_poly, min(rw_info['ground_z_range']) - 1.5, rw_gz + 10.0,
+                'Facade', [0.80, 0.80, 0.78], 'Roof', [0.44, 0.45, 0.46])
     # 로프웨이 역 동쪽/남쪽 진입 광장 (OSM way 599997417/454313736/599997418과 연결)
     rw_plaza = Polygon([
         (778.0, 601.0), (812.0, 601.0), (816.0, 620.0), (790.0, 620.0), (778.0, 610.0)
@@ -985,11 +985,11 @@ def bake(build_glb, tmp: Path) -> list[str]:
     op_n_stairs = np.array([[*op['north_top'], dk_z], [*op['north_foot'], nf_z]], dtype=np.float64)
     # 육교는 2층 구조체이므로 walk_tris(1층 격자)에 넣지 않고 EastPagodaWalk.gd가 floor_for()로 처리!
     stair_count_total += _emit_stairs(groups, walk_tris, op_s_stairs, hw_op, max_riser=0.18, skirt_depth=0.4, walkable=False)
-    _emit_ribbon(groups, walk_tris, op_deck, hw_op, 'Wall', [0.64, 0.65, 0.66], skirt_kind='Wall', skirt_depth=0.55, walkable=False)
+    _emit_ribbon(groups, walk_tris, op_deck, hw_op, 'Wall', [0.70, 0.74, 0.77], skirt_kind='Wall', skirt_depth=0.55, walkable=False)
     stair_count_total += _emit_stairs(groups, walk_tris, op_n_stairs, hw_op, max_riser=0.18, skirt_depth=0.4, walkable=False)
     # 육교 교각 3개 (단순 사각 기둥)
     for px, py in (op['south_top'], op['mid_top'], op['north_top']):
-        _emit_box_oriented(groups, (px, py), hz_mod(px, py) - 1.5, dk_z - 0.4, 0.85, 0.85, 0.0, 'Wall', [0.58, 0.58, 0.57])
+        _emit_box_oriented(groups, (px, py), hz_mod(px, py) - 1.5, dk_z - 0.4, 0.80, 0.80, 0.0, 'Wall', [0.68, 0.71, 0.73])
 
     # 4. JR 산요 본선 철도 도상(Ballast) 및 고가교/지하도 상판
     rail_polys_ground = []
@@ -1006,14 +1006,14 @@ def bake(build_glb, tmp: Path) -> list[str]:
                 continue
             xy = _resample_line(list(sub.coords), 2.5)
             if rl.get('elevated'):
-                # 동쪽 철도 고가교 상판 (z=10.65m, 두께 0.95m, 아래로 도로 통과!)
+                # 동쪽 철도 고가교 상판 (z=10.65m, 두께 0.95m, 하부 도로 여유 ~3.6m, 실제 통과 높이 표지 3.5m 일치)
                 zs = np.full(len(xy), VIADUCT_DECK_Z, dtype=np.float64)
                 _emit_ribbon(groups, walk_tris, np.column_stack([xy, zs]), 3.6, 'Ballast', [0.46, 0.44, 0.41],
-                             skirt_kind='Wall', skirt_rgb=[0.56, 0.56, 0.55], skirt_depth=0.95, walkable=False)
-                # 양쪽 교대 (고가 시작·끝 지점)
+                             skirt_kind='Wall', skirt_rgb=[0.50, 0.51, 0.50], skirt_depth=0.95, walkable=False)
+                # 양쪽 석축 교대 (고가 시작·끝 지점)
                 for ex, ey in (xy[0], xy[-1]):
                     _emit_box_oriented(groups, (ex, ey), hz_mod(ex, ey) - 1.5, VIADUCT_DECK_Z - 0.2,
-                                       2.5, 7.6, math.radians(-30.0), 'Wall', [0.55, 0.55, 0.54])
+                                       2.5, 7.6, math.radians(-30.0), 'Masonry', [0.54, 0.52, 0.48])
             else:
                 # 지상 철길 도상 (건널목·고가 구간은 비움)
                 zs = np.array([hz_mod(p[0], p[1]) + 0.14 for p in xy], dtype=np.float64)
@@ -1084,6 +1084,12 @@ def bake(build_glb, tmp: Path) -> list[str]:
         [0.46, 0.45, 0.43],
     ])
 
+    arcade_frontage = unary_union([
+        LineString(r['pts']).buffer(7.5)
+        for r in feat['roads'] if r['kind'] == 'arcade'
+    ])
+    prepare(arcade_frontage)
+
     built_polys: list[Polygon] = [pagoda_plinth_poly, rw_poly.buffer(0.20)]
     built_count = 0
     osm_height_count = 0
@@ -1113,6 +1119,9 @@ def bake(build_glb, tmp: Path) -> list[str]:
         if lvl is not None and lvl > 0:
             height = float(lvl) * 3.0 + 0.5
             osm_height_count += 1
+        elif arcade_frontage.intersects(poly):
+            # 상점가 양옆 연립 상가(2~3층 확인): 좁은 필지도 1층으로 낮아지지 않게 2~3층 높이 부여
+            height = 9.0 if (ft == 3102 or poly.area > 90.0) else 6.6
         elif ft == 3102:
             height = 9.5 if poly.area > 120.0 else 6.8
         else:
