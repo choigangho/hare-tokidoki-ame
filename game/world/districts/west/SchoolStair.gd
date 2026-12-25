@@ -18,7 +18,10 @@ func build_stair(record: Dictionary,village: Node3D,height: Callable,curb := Pac
 	grain = village.surface_texture("Concrete048")
 	timber = village.surface_texture("Wood098")
 	rubble = village.finish("Masonry")
-	level_of = height
+	# 아래 좌표는 모두 옮기기 전 것이다(SchoolTurn.gd). 다 지은 뒤 마지막에 옮긴다.
+	level_of = func(flat: Vector2) -> float:
+		var now := HareSchoolTurn.moved(Vector3(flat.x,0,flat.y))
+		return height.call(Vector2(now.x,now.z))
 	dice.seed = 98
 	wall = Transform3D.IDENTITY
 	gear = HareStreetProps.new()
@@ -40,6 +43,7 @@ func build_stair(record: Dictionary,village: Node3D,height: Callable,curb := Pac
 	finish_sprigs("SchoolStairLeaves")
 	gear.finish()
 	close("SchoolStair_")
+	HareSchoolTurn.apply(self)
 
 # 돌과 줄눈과 닳은 시멘트와 바위에 함께 쓰는 거친 겉. 빛깔은 점 색이 정하고 그림에서는 알갱이와 요철만 가져온다.
 # 두 끝을 [오르는 사람의 오른쪽, 왼쪽]으로 맞춘다. 굽기 때 .035 안쪽으로 들인 만큼 되돌린다.
@@ -316,8 +320,10 @@ func stair_pole() -> void:
 		piece(foot+Vector3.UP*h+turn.z*.05,Vector3(.10,.03,.10),"8b9194",turn)
 	piece(foot+Vector3.UP*1.05+turn.z*.08,Vector3(.15,.24,.07),"c08a2a",turn)
 	# 길 쪽으로 뻗은 등
-	span(foot+Vector3.UP*5.9,foot+Vector3(-.10,6.15,.55),.04,.04,"a9b0b4")
-	piece(foot+Vector3(-.12,6.17,.86),Vector3(.17,.09,.62),"m#cfd3d3",Basis(Vector3.UP,.18))
+	# 기둥과 멀어 따로 옮겨지면 떨어지므로 기둥이 옮겨질 자리에서 거꾸로 잡는다.
+	var beside := func(off: Vector3) -> Vector3: return HareSchoolTurn.before(HareSchoolTurn.moved(foot)+HareSchoolTurn.turn_at(foot)*off)
+	span(foot+Vector3.UP*5.9,beside.call(Vector3(-.10,6.15,.55)),.04,.04,"a9b0b4")
+	piece(beside.call(Vector3(-.12,6.17,.86)),Vector3(.17,.09,.62),"m#cfd3d3",Basis(Vector3.UP,.18))
 
 # 오른쪽 격자문 집 앞의 세모난 화단. 계단 옆면은 막돌이고 위에 둥근 관목이 덮는다.
 func garden_corner() -> void:
@@ -355,7 +361,7 @@ func round_bush(center: Vector3,size: Vector3,count: int) -> void:
 func school_ground(village: Node3D) -> void:
 	var node := floor_cover(village,AABB(Vector3(173,26.6,-214),Vector3(13,1.4,54)),"SchoolGround",
 		# 계단 맨 아래 단도 길바닥 재질이라 겉이 돌 위를 덮는다.
-		func(p: Vector3) -> bool: return p.y<27.8 or p.x>176. or absf(p.z+186.)>2.)
+		func(p: Vector3) -> bool: return p.y<27.8 or p.x>176. or absf(p.z+186.)>2.,.7,true)
 	node.material_override = cement_road(true,Color(.80,.80,.80))
 	worn_ground(node)
 
@@ -535,7 +541,7 @@ func worn_ground(node: MeshInstance3D) -> void:
 	node.mesh = tool.commit()
 
 # 상자 안의 길바닥 가운데 위를 보는 삼각형만 살짝 띄워 한 장으로 모은다.
-func floor_cover(village: Node3D,box: AABB,title: String,keep := Callable(),steep := .7) -> MeshInstance3D:
+func floor_cover(village: Node3D,box: AABB,title: String,keep := Callable(),steep := .7,turned_back := false) -> MeshInstance3D:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for part: Node in village.find_children("*","MeshInstance3D",true,false):
@@ -544,7 +550,7 @@ func floor_cover(village: Node3D,box: AABB,title: String,keep := Callable(),stee
 		if not skin or skin.shader.resource_path!="res://shaders/Ground.gdshader" or skin.get_shader_parameter("soil"):
 			continue
 		var mesh: Mesh = (part as MeshInstance3D).mesh
-		if not mesh.get_aabb().intersects(box):
+		if not mesh.get_aabb().intersects(box.grow(4.) if turned_back else box):
 			continue
 		for surface in mesh.get_surface_count():
 			var rows := mesh.surface_get_arrays(surface)
@@ -554,6 +560,11 @@ func floor_cover(village: Node3D,box: AABB,title: String,keep := Callable(),stee
 				var a := points[order[i]]
 				var b := points[order[i+1]]
 				var c := points[order[i+2]]
+				if turned_back:
+					# 구운 길은 이미 새 자리에 있다.
+					a = HareSchoolTurn.before(a)
+					b = HareSchoolTurn.before(b)
+					c = HareSchoolTurn.before(c)
 				var mid := (a+b+c)/3.
 				if not box.has_point(mid):
 					continue

@@ -119,6 +119,7 @@ import north_ridge
 import roof_lane
 import lookout_bend
 import lookout_fork
+import school_turn
 import rooftops
 import window_view
 from thresholds import harbor_wall, slab, SLOPE, abutment, lower, landings, trim, lining, canopy
@@ -966,6 +967,9 @@ def build_glb(dest, groups):
         shrine_corner.set_back(groups)
         shrine_corner.shrink(groups)
         shrine_corner.retreat(groups)
+    # 다른 다듬기가 모두 끝난 뒤에 옮긴다.
+    if dest.stem in ('Land','Roads','Homes'):
+        school_turn.pack(groups,dest.stem=='Homes')
     for (i,j,kind), parts in sorted(groups.items()):
         if kind not in slots:
             slots[kind] = len(materials)
@@ -1121,6 +1125,7 @@ def bake(tmp):
     trees.write_text(json.dumps(hotel_yard.plants(json.loads(trees.read_text()),ridge),separators=(',',':')))
     contact(shaded,tmp/"trees.json",tmp/"contact.bin",steps,read(tmp/"SM_Paths.glb"))
     west_garden(tmp/"trees.json")
+    school_turn.after(tmp)
     tread(tmp/"walk.bin",tmp/"tread.bin")
     occluders.bake(tmp,tmp/"occluders.bin")
     import east_pagoda
