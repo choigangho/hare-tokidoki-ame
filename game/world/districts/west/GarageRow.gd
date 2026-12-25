@@ -24,9 +24,7 @@ func part_material(tint: String) -> Material:
 		mat.set_shader_parameter("tint",Color(tint.trim_prefix("tile_")))
 		return mat
 	if tint=="pane":
-		var pane := super.part_material("39444a") as StandardMaterial3D
-		pane.roughness = .14
-		return pane
+		return HarePartGrain.of("pane","39444a")
 	var skin := HareRowSkin.of(tint)
 	return skin if skin else super.part_material(tint)
 
@@ -66,7 +64,7 @@ func curtain_window(at: Vector3,size: Vector2,panes: int,frame: String) -> void:
 func brick_house() -> void:
 	const WIDE := 4.88
 	const HIGH := 12.72
-	const TILE := "tile_93703f"
+	const TILE := "tile_9f8c69"
 	const RIM := "4c3428"
 	var o := BRICK
 	piece(o+Vector3(0,HIGH*.5-.2,-3.05),Vector3(WIDE,HIGH+.4,6.3),TILE)
