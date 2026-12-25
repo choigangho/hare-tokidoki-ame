@@ -684,6 +684,20 @@ func lights() -> void:
 		lamp.add_to_group("arcade_lamps")
 		add_child(lamp)
 
+# 찻집 어귀의 기둥만 굵은 관 하나다. 시멘트 밑동과 거리 이름판이 없고 가는 전선관이 붙어 있다(N269 H180).
+func stout(tubes: Dictionary,foot: Vector3,high: float) -> void:
+	var along := Vector3(ALONG.x,0,ALONG.y)
+	tube(tubes,foot+Vector3.UP*high*.5,.19,high,"17433a")
+	tube(tubes,foot+Vector3.UP*.02,.215,.04,"3a4a40")
+	tube(tubes,foot+Vector3.UP*4.35,.197,.035,"17433a")
+	tube(tubes,foot+along*.235+Vector3.UP*high*.5,.024,high,"17433a")
+	for y: float in [1.1,2.6,4.3,5.6]:
+		tube(tubes,foot+Vector3.UP*y,.194,.014,"2f5a48")
+		piece(foot+along*.215+Vector3.UP*y,Vector3(.09,.022,.055),"2f5a48",Basis(Vector3.UP,atan2(-along.z,along.x)))
+	# 전단을 붙였던 흰 테이프
+	for y: float in [2.90,3.06]:
+		tube(tubes,foot+Vector3.UP*y,.1925,.022,"c9cbc2")
+
 func columns(height: Callable) -> void:
 	var saved := wall
 	var tubes := {}
@@ -701,7 +715,11 @@ func columns(height: Callable) -> void:
 			continue
 		p.y = y
 		feet.append(p)
-		column(tubes,p,saved.origin.y+maxf(EAVE,roof_at(spot.z)-.04)-y,saved.basis.z*(-1. if spot.z>0 else 1.))
+		var high := saved.origin.y+maxf(EAVE,roof_at(spot.z)-.04)-y
+		if is_equal_approx(spot.x,8.7):
+			stout(tubes,p,high)
+		else:
+			column(tubes,p,high,saved.basis.z*(-1. if spot.z>0 else 1.))
 	wall = Transform3D.IDENTITY
 	finish_tubes(tubes,12)
 	close("ArcadePosts_")

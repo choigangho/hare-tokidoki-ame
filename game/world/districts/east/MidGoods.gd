@@ -73,5 +73,5 @@ func north(height: Callable) -> void:
 
 func signs() -> void:
 	gear.put("mouth_lamp_red",Transform3D(wall.basis,wall*Vector3(11.92,3.62,.10)))
-	gear.put("mouth_lamp_bag",Transform3D(wall.basis,wall*Vector3(8.20,3.75,.10)))
-	gear.put("mouth_lamp_fruit",Transform3D(wall.basis,wall*Vector3(5.33,2.88,.08)))
+	gear.put("mouth_lamp_bag",Transform3D(wall.basis.scaled(Vector3.ONE*.92),wall*Vector3(8.20,3.47,.10)))
+	gear.put("mouth_lamp_fruit",Transform3D(wall.basis,wall*Vector3(5.00,2.88,.08)))
