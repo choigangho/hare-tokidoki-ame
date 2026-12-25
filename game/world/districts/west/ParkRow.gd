@@ -4,17 +4,17 @@ extends "res://world/buildings/Shop.gd"
 const FLOOR := 2.67
 const FRONT := -25.30
 const ALU := "b4b6b2"
-const BRONZE := "3d3129"
+const BRONZE := "3a332e"
 const IRON := "2b2c2b"
 const TIMBER := "3a2d24"
 ## 스캔을 입히는 벽 [스캔, 크기(m), 어두운 색, 밝은 색, 원본 밝기 폭, 때, 스캔이 없을 때의 색]
 const WALLS := {
-	"clay_wall":["spray_mortar",1.6,"4d5052","5f6263",Vector2(.14,.36),.30,"565959",.35],
-	"rose_wall":["spray_mortar",2.6,"d8c5b8","e2d2c6",Vector2(.14,.36),.18,"dccbbe",.18],
-	"cream_wall":["spray_mortar",1.9,"b8ae80","cfc698",Vector2(.19,.31),.22,"c6bd8c"],
-	"rough_wall":["spray_mortar",1.1,"746f63","98948a",Vector2(.19,.31),.5,"8b867a"],
-	"pale_stone":["dirty_plaster",2.7,"d9d6cf","ebe9e4",Vector2(.14,.42),.26,"e3e0da"],
-	"worn_plate":["worn_cement",1.3,"43302a","7a4c40",Vector2(.09,.26),.85,"5f4036"]}
+	"clay_wall":["spray_mortar",1.6,"494f55","5a6067",Vector2(.14,.36),.15,"51575d",.35],
+	"rose_wall":["spray_mortar",2.6,"dcc9be","e6d7cd",Vector2(.14,.36),.05,"e0cfc4",.12],
+	"cream_wall":["spray_mortar",1.9,"c9c199","dcd5b0",Vector2(.19,.31),.08,"d3cba5"],
+	"rough_wall":["spray_mortar",1.1,"8c897c","aaa696",Vector2(.19,.31),.10,"9b9889"],
+	"pale_stone":["dirty_plaster",2.7,"e4e4e0","f3f3f0",Vector2(.14,.42),.08,"ecece8"],
+	"worn_plate":["worn_cement",1.3,"3a2721","633d33",Vector2(.09,.26),.4,"51332b"]}
 var pipes := {}
 ## 줄에서 물러나 지은 집의 거리
 var setback := 0.
@@ -24,7 +24,7 @@ var gear := HareStreetProps.new()
 const GRAINS := {"plaster":["cbc6b9","d0cbbf"],
 	"cement":["6a5d4d","857c66","a7a295","776b5b","a39d8e","aaa596"],
 	"wood":["4a3227","3a2d24","4b3c30","5a4c3f","5b3626","55392c","2a221e","5b4a3c","2e2720"],
-	"painted":["3d3129","b4b6b2","d3d5d1","cdc8bb"]}
+	"painted":["3d3129","c9ccc9","4a4038","564a42","3a332e","5a5650","d9dad6","dcdcd6","b4b6b2","d3d5d1","cdc8bb"]}
 
 static func wall_coat(row: Array) -> Material:
 	if not HareScans.ready([row[0]]):
@@ -48,9 +48,13 @@ func part_material(tint: String) -> Material:
 		var tin := ShaderMaterial.new()
 		tin.shader = preload("res://shaders/RustSheet.gdshader")
 		if tint=="brown_tin":
-			tin.set_shader_parameter("paint",Color("9a5f47"))
-			tin.set_shader_parameter("rust",Color("6f4433"))
+			tin.set_shader_parameter("paint",Color("7f5747"))
+			tin.set_shader_parameter("rust",Color("5d4034"))
 			tin.set_shader_parameter("decay",.16)
+		else:
+			tin.set_shader_parameter("paint",Color("955b3b"))
+			tin.set_shader_parameter("rust",Color("5f3927"))
+			tin.set_shader_parameter("decay",.54)
 		return tin
 	if tint=="chip":
 		var chips := ShaderMaterial.new()
@@ -119,7 +123,7 @@ func sash(x0: float,x1: float,y0: float,y1: float,z: float,veils: Array,frame: S
 			var folds := ceili(unit/.085)
 			for k in folds:
 				var w := (unit-.09)/folds
-				block(a+.045+w*k,a+.045+w*(k+1),y0+.06,y1-.04,deep-.012,deep-.004+.006*(k%2),["b9b8b0","a6a59d","c6c5bd","b0afa7"][(k*3+i)%4])
+				block(a+.045+w*k,a+.045+w*(k+1),y0+.06,y1-.04,deep-.012,deep-.004+.006*(k%2),["dcdbd5","d0cfc8","e4e3dd","d6d5ce"][(k*3+i)%4])
 		else:
 			block(a+.03,a+unit-.03,y0+.03,y1-.03,z+.03,deep-.006,veils[i])
 		for x: float in [a+.02,a+unit-.02]:
@@ -146,10 +150,10 @@ func reed(x0: float,x1: float,y0: float,y1: float,z: float,torn := 0.,tones := [
 ## 세로 살 난간. 기둥 사이를 span 으로 나누지 않고 살마다 세운다.
 func balustrade(x0: float,x1: float,y0: float,y1: float,z: float,gap: float,tint: String) -> void:
 	for y: float in [y0,y1]:
-		block(x0,x1,y-.028,y+.028,z-.03,z+.03,tint)
+		block(x0,x1,y-.018,y+.018,z-.018,z+.018,tint)
 	for k in ceili((x1-x0)/gap):
 		var x := x0+.03+gap*k
-		block(x-.012,x+.012,y0,y1,z-.012,z+.012,tint)
+		block(x-.009,x+.009,y0,y1,z-.009,z+.009,tint)
 
 ## 기와를 얹은 처마. 앞줄 막새와 등이 둥근 숫키와를 한 줄씩 놓는다.
 func tiled_eave(x0: float,x1: float,y: float,reach: float,drop: float) -> void:
@@ -217,9 +221,9 @@ func yellow_house() -> void:
 	block(.76,1.02,1.02,1.86,.0,.06,"4b3a2c")
 	block(.80,.98,1.07,1.81,.06,.067,"2f3836")
 	# 오른쪽으로 물러난 벽감과 붉은 긴 화분
-	block(1.10,2.34,.02,2.12,.0,.012,"8f8a6c")
+	block(1.10,2.34,.02,2.12,.0,.012,WALL)
 	for y in 11:
-		block(1.10,2.34,.16+.18*y,.168+.18*y,.012,.02,"736f57")
+		block(1.10,2.34,.16+.18*y,.168+.18*y,.012,.016,"a9a27c")
 	block(1.06,1.12,.0,2.16,.0,.15,TRIM)
 	block(2.32,2.50,.0,2.16,.0,.15,WALL)
 	trough(1.62,.03,.14,.66,"8f2f25")
@@ -251,15 +255,15 @@ func black_house() -> void:
 	block(X1,X1+.04,4.0,7.1,-8.7,-.05,"brown_tin")
 	# 1층: 셔터, 창살 친 창, 널문
 	block(X0,X1,-.12,.06,.0,.95,"apron")
-	block(3.72,5.50,.06,2.12,.0,.05,"slat_8f6a5c")
+	block(3.72,5.50,.06,2.12,.0,.05,"slat_7d5f5b")
 	block(3.66,5.56,2.12,2.36,.0,.16,"574036")
 	for x: float in [3.68,5.54]:
 		block(x-.035,x+.035,.06,2.4,.0,.08,"4a332a")
 	sash(5.78,7.30,1.18,1.92,.02,["46504f","3b4546","4b5554"],BRONZE)
 	for k in 14:
-		block(5.76+.118*k,5.776+.118*k,1.10,2.02,.13,.146,"8e7e58")
+		block(5.76+.118*k,5.776+.118*k,1.10,2.02,.13,.146,"6f675a")
 	for y: float in [1.18,1.55,1.94]:
-		block(5.72,7.34,y-.014,y+.014,.118,.132,"8e7e58")
+		block(5.72,7.34,y-.014,y+.014,.118,.132,"6f675a")
 	block(7.62,8.42,.06,2.05,.0,.05,TIMBER)
 	block(7.68,8.36,.10,2.0,.05,.08,"char_board")
 	for k in 6:
@@ -346,11 +350,11 @@ func white_hall() -> void:
 	for k in 9:
 		var y := .62+.44*k
 		if y<3.8:
-			block(X0,X1,y-.011,y+.011,Z,Z+.004,"85806f")
+			block(X0,X1,y-.011,y+.011,Z,Z+.004,"aaa69b")
 			for i in 7:
 				var x := X0+.55+1.1*i+.55*(k%2)
 				if x<X1-.1:
-					block(x-.009,x+.009,y,minf(y+.44,3.85),Z,Z+.003,"8c8776")
+					block(x-.009,x+.009,y,minf(y+.44,3.85),Z,Z+.003,"b0aca1")
 	block(X0-.02,X1+.02,-.1,.55,Z,Z+.07,"a39d8e")
 	# 처마 돌림띠 세 단과 옥상 난간
 	for row: Array in [[3.82,3.98,.12],[3.98,4.22,.05],[4.22,4.32,.22],[4.32,4.46,.30],[4.46,4.60,.18]]:
@@ -365,10 +369,10 @@ func white_hall() -> void:
 		pole(X1+.08,4.6,5.16,Z-.7*k,.02,"d9dad6")
 	# 노란 블라인드를 내린 창. 앞에 낮은 쇠살을 댔다.
 	for x: float in [11.55,14.95,16.42]:
-		block(x-.46,x+.46,1.76,3.46,Z,Z+.05,"aaa596")
-		block(x-.38,x+.38,1.86,3.36,Z+.05,Z+.06,"9a9253")
+		block(x-.46,x+.46,1.76,3.46,Z,Z+.05,"cdc8bb")
+		block(x-.38,x+.38,1.86,3.36,Z+.05,Z+.06,"b3ae72")
 		for k in 24:
-			block(x-.37,x+.37,1.88+.061*k,1.892+.061*k,Z+.06,Z+.066,"857c3f")
+			block(x-.37,x+.37,1.88+.061*k,1.892+.061*k,Z+.06,Z+.066,"9c975c")
 		for bx: float in [-.38,0.,.38]:
 			block(x+bx-.025,x+bx+.025,1.84,3.38,Z+.05,Z+.09,"d6d6d0")
 		for y: float in [1.86,2.62,3.36]:
@@ -402,10 +406,10 @@ func white_hall() -> void:
 	for k in 4:
 		block(X0,14.42,.30,.303,-.78+.31*k,-.772+.31*k,"5d5346")
 	for x: float in [10.42,11.2,11.9,12.42,14.4,15.6,16.4,17.2]:
-		pole(x,.0,1.22-(.05*(x-14.) if x>14. else 0.),.50,.024,"5c4b40")
+		pole(x,.0,1.22-(.05*(x-14.) if x>14. else 0.),.50,.024,"5a5650")
 	for y: float in [.78,1.2]:
-		bar(10.42,12.42,y,.50,.022,"5c4b40")
-		span(at(14.4,y-.03,.50),at(17.2,y-.17,.50),.042,.042,"5c4b40")
+		bar(10.42,12.42,y,.50,.022,"5a5650")
+		span(at(14.4,y-.03,.50),at(17.2,y-.17,.50),.042,.042,"5a5650")
 		bar(12.42,14.4,y-.12,.50,.012,"8b8f8e")
 	gear.put("bench",Transform3D(Basis(),at(11.4,.34,-.35)),"8d7a66")
 	for k in 9:
@@ -478,19 +482,19 @@ func tin_shop() -> void:
 	for k in 9:
 		block(X0+.5*k,X0+.03+.5*k,5.07,5.11,-8.2,.06,"6b3f2a")
 	# 큰 알루미늄 창과 그 위의 녹슨 눈썹 차양
-	sash(19.2,20.98,3.28,4.52,.03,["52646c","6d7d80"],ALU)
-	piece(at(20.09,4.68,.19),Vector3(2.45,.03,.42),"5c2f20",Basis(Vector3.RIGHT,.24))
-	block(18.88,21.30,4.58,4.65,.36,.40,"4a271c")
+	sash(18.92,20.64,3.32,4.46,.03,["3b4d5e","465a6d"],ALU)
+	piece(at(19.78,4.66,.17),Vector3(2.25,.03,.36),"5c2f20",Basis(Vector3.RIGHT,.24))
+	block(18.66,20.90,4.57,4.63,.32,.35,"4a271c")
 	# 칠이 벗겨진 그림판. 고양이 실루엣만 옅게 남았다.
-	block(19.26,20.92,2.32,3.10,.02,.06,"54483a")
+	block(18.98,20.62,2.32,3.12,.02,.06,"54483a")
 	for k in 13:
-		var x := 19.39+.115*k
+		var x := 19.10+.112*k
 		block(x,x+.09+.05*sin(k*3.1),2.40+.13*(k%3),2.62+.17*((k*2)%3),.06,.064,["8d8473","3b3a36","6e5a41","a09886","46362b"][k%5])
 	for i in 2:
-		tube(pipes,at(19.64+.55*i,2.62,.066),.13,.008,"b7b1a1",0.,PI*.5)
-		tube(pipes,at(19.64+.55*i,2.79,.066),.08,.008,"b7b1a1",0.,PI*.5)
+		tube(pipes,at(19.42+.55*i,2.62,.066),.13,.008,"b7b1a1",0.,PI*.5)
+		tube(pipes,at(19.42+.55*i,2.79,.066),.08,.008,"b7b1a1",0.,PI*.5)
 		for s: float in [-1.,1.]:
-			piece(at(19.64+.55*i+s*.05,2.87,.066),Vector3(.05,.05,.008),"b7b1a1",Basis(Vector3.BACK,PI*.25))
+			piece(at(19.42+.55*i+s*.05,2.87,.066),Vector3(.05,.05,.008),"b7b1a1",Basis(Vector3.BACK,PI*.25))
 	# 빛바랜 비닐 차양. 왼쪽은 옥색, 오른쪽은 붉은 줄무늬.
 	for k in 22:
 		var x := X0+.02+.2*k
@@ -542,13 +546,13 @@ func rose_house() -> void:
 		block(x-.006,x+.006,2.50,5.6,.0,.004,"97857a")
 	block(X0,X1,4.88,4.90,.0,.005,"97857a")
 	sash(23.30,26.10,3.35,4.38,.03,["천","천","천","천"],BRONZE)
-	piece(at(24.70,4.66,.18),Vector3(3.15,.035,.40),"6b5136",Basis(Vector3.RIGHT,.16))
-	block(23.12,26.28,4.52,4.60,.0,.34,"4c3a2b")
-	balustrade(23.08,26.24,3.22,3.72,.30,.105,"4b3629")
-	bar(23.0,26.32,3.12,.30,.02,"4b3629")
+	piece(at(24.70,4.63,.12),Vector3(3.10,.03,.27),"6b5136",Basis(Vector3.RIGHT,.16))
+	block(23.14,26.26,4.53,4.58,.0,.23,"4c3a2b")
+	balustrade(23.08,26.24,3.22,3.72,.30,.105,"3a332e")
+	bar(23.0,26.32,3.12,.30,.02,"3a332e")
 	for x: float in [23.08,26.24]:
-		block(x-.02,x+.02,3.18,3.22,.0,.30,"4b3629")
-		block(x-.02,x+.02,3.70,3.74,.0,.30,"4b3629")
+		block(x-.02,x+.02,3.18,3.22,.0,.30,"3a332e")
+		block(x-.02,x+.02,3.70,3.74,.0,.30,"3a332e")
 	# 층 사이의 적갈색 물끊기
 	block(X0-.02,X1+.02,2.40,2.46,.0,.12,"6a3b2c")
 	block(X0,X1,1.98,2.40,.0,.02,"b3a48a")
@@ -557,7 +561,7 @@ func rose_house() -> void:
 	block(22.94,24.18,1.94,2.24,.05,.058,"2f3432")
 	for i in 2:
 		var x := 22.94+.62*i
-		block(x,x+.62,.06,1.90,.05,.075+.02*i,"463730")
+		block(x,x+.62,.06,1.90,.05,.075+.02*i,"4a4038")
 		for j in 2:
 			block(x+.07+.26*j,x+.29+.26*j,.80,1.80,.075+.02*i,.082+.02*i,"2e3634")
 			block(x+.07+.26*j,x+.29+.26*j,.14,.76,.075+.02*i,.082+.02*i,"b3b2a9")
@@ -581,8 +585,8 @@ func rose_house() -> void:
 	block(26.60,27.32,2.55,4.95,-.18,-.12,"8f9084")
 	for k in 10:
 		block(26.62+.07*k,26.645+.07*k,2.55,4.95,-.12,-.10,"a9aa9d")
-	block(26.62,27.30,.0,1.62,-.42,-.36,"4a3329")
-	block(26.70,27.22,.08,1.54,-.36,-.345,"5a4034")
+	block(26.62,27.30,.0,1.62,-.42,-.36,"4a4038")
+	block(26.70,27.22,.08,1.54,-.36,-.345,"564a42")
 	block(26.58,27.34,-.3,2.5,-1.8,-1.7,"4d4a43")
 	block(26.62,27.32,-.12,.03,-1.7,.1,"6e675c")
 	pole(27.20,.0,2.7,-.06,.04,"b9a98c")
@@ -596,28 +600,30 @@ func rough_block() -> void:
 	setback = .55
 	block(X0,X1,-.3,11.8,-10.1,0.,W)
 	block(X0-.04,X1+.04,11.8,11.92,-10.14,.05,"857c66")
-	for x0: float in [28.0,30.5]:
-		sash(x0,x0+2.16,9.70,10.70,.02,["56656a","66757a","74817f","4c5a60"],"d3d5d1")
-		sash(x0,x0+2.16,4.22,5.32,.02,["66757a","4c5a60","7a8788","56656a"],"d3d5d1")
-		sash(x0,x0+2.16,7.10,8.16,.02,["4c5a60","74817f","56656a","66757a"],"d3d5d1")
-		for y: float in [4.02,7.0,9.6]:
-			block(x0-.1,x0+2.24,y-.03,y+.03,.0,.12,"b8b8b1")
-	block(X0,X1,2.62,2.74,.0,.07,"8f8569")
-	# 유리문과 넓은 흰 셔터
-	block(27.62,28.58,.05,2.45,.0,.05,"c9ccc9")
-	block(27.70,28.28,1.92,2.38,.05,.056,"4c5b55")
-	block(27.70,28.28,1.02,1.82,.05,.056,"394a44")
-	block(27.70,28.28,.18,.92,.05,.056,"394a44")
-	block(28.34,28.52,.18,2.38,.05,.056,"5a6a63")
-	block(28.22,28.25,.95,1.25,.056,.12,"e4e6e3")
-	block(28.02,28.12,2.44,2.54,.05,.12,"a33a2e")
-	block(28.90,32.60,.03,2.38,.0,.05,"slat_a9aba9")
-	block(28.82,32.68,2.38,2.52,.0,.10,"b0ab98")
-	block(27.40,27.56,1.35,1.62,.0,.03,"24282a")
-	block(28.62,28.76,2.24,2.40,.0,.16,"2b2d2d")
-	block(X0,X1,-.12,.055,.0,.32,"apron")
+	# 층마다 두 짝 창 셋이 틈 없이 이어진다. 자리는 N370 사진 0도와 45도에서 쟀다.
+	for y0: float in [4.50,7.22,9.94]:
+		for i in 3:
+			var x0 := 28.08+1.56*i
+			sash(x0+.05,x0+1.51,y0+.05,y0+1.22,.02,["4b5956","76889a"],"d3d5d1")
+		block(28.02,32.82,y0-.05,y0-.01,.0,.08,"d3d5d1")
+	block(X0,X1,2.90,2.98,.0,.09,"a39d8e")
+	# 흰 틀 유리문. 왼쪽은 넓은 문짝, 오른쪽은 좁은 붙박이창이고 위에 가로창이 있다.
+	block(27.90,29.10,.05,2.56,.0,.05,"c9ccc9")
+	block(27.96,28.72,2.12,2.50,.05,.056,"4c5b55")
+	block(28.80,29.04,2.12,2.50,.05,.056,"4c5b55")
+	block(27.99,28.69,1.02,2.00,.05,.056,"394a44")
+	block(27.99,28.69,.16,.92,.05,.056,"394a44")
+	for y: float in [.16,.72,1.24,1.66]:
+		block(28.82,29.02,y,y+(.50 if y<.7 else .46 if y<1.2 else .36),.05,.056,"4a5a53")
+	block(28.72,28.75,.85,1.25,.05,.11,"e4e6e3")
+	block(28.52,28.60,2.48,2.58,.05,.12,"a33a2e")
+	block(29.26,32.72,.03,2.52,.0,.05,"slat_b6b8b7")
+	block(29.20,32.78,2.52,2.57,.0,.07,"a39d8e")
+	block(27.58,27.76,1.30,1.62,.0,.03,"24282a")
+	block(29.12,29.24,2.28,2.42,.0,.16,"c9ccc9")
+	block(X0,X1,-.12,.055,.0,.30,"apron")
 	for k in 6:
-		block(X0+.86*k,X0+.845+.86*k,-.03,.050,.45,.92,["39352f","423c35","322f2a"][k%3])
+		block(X0+.86*k,X0+.845+.86*k,-.03,.050,.44,.90,["39352f","423c35","322f2a"][k%3])
 	# 세로로 내건 흰 간판. 글자는 비우고 옅은 줄만 남긴다.
 	for y0: float in [4.0,6.4]:
 		block(33.08,33.14,y0,y0+2.1,.10,.62,"cfd3d0")
@@ -630,4 +636,4 @@ func rough_block() -> void:
 		pole(X0+.05+.70*k,11.9,12.92,-.1,.022,"d1d3cf")
 	gear.pipe([at(27.44,11.6,.06),at(27.44,2.9,.06),at(27.44,.1,.06)],.04,"9d927a")
 	setback = 0.
-	block(X0,X1,-.12,.055,-.56,.32,"apron")
+	block(X0,X1,-.12,.048,-.30,-.10,"apron")
