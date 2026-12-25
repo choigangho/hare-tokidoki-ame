@@ -1,7 +1,8 @@
 class_name HareInteriors
 ## 창문 속 방(shaders/Interior.gdshaderinc). 집의 창과 가게 유리가 같은 셰이더와 같은 그림 다섯 장을 나눠 쓴다.
 ## 방의 모양은 tools/windows/rooms.py 에 있고, 끄고 견줄 때는 --no-window-rooms 나 F1 창을 쓴다.
-const FOLDER := "res://assets/rooms/panes"
+const FACTS := "res://assets/rooms/panes.json"
+const PICTURE := "res://assets/rooms/panes_%s.png"
 # 가게 유리에 고르는 방. 차례는 rooms.py 의 ROOMS 와 같다.
 const SHOPS := {"florist":10,"closed":11,"grocer":12,"books":13,"office":14,"cafe":15}
 static var on := "--no-window-rooms" not in OS.get_cmdline_user_args()
@@ -12,7 +13,7 @@ static var plain: ShaderMaterial
 ## Window.gdshader 를 쓰는 재질에 방 그림을 넣는다.
 static func wire(glass: ShaderMaterial) -> ShaderMaterial:
 	if sizes.is_empty():
-		var facts: Variant = JSON.parse_string(FileAccess.get_file_as_string(FOLDER+".json"))
+		var facts: Variant = JSON.parse_string(FileAccess.get_file_as_string(FACTS))
 		if not facts is Dictionary:
 			push_warning("[panes] 창문 속 방 그림이 없음")
 			return glass
@@ -21,7 +22,7 @@ static func wire(glass: ShaderMaterial) -> ShaderMaterial:
 			# 잎이 무성한 꽃집은 물건을 두껍게 쳐야 잎 사이가 점점이 뚫리지 않는다.
 			sizes.append(Vector4(size[0],size[1],size[2],.55 if i==SHOPS.florist else .2))
 	for part: String in ["day","lamp","day_back","lamp_back","deep"]:
-		glass.set_shader_parameter("room_"+part,HarePictures.file(ProjectSettings.globalize_path("%s_%s.png" % [FOLDER,part])))
+		glass.set_shader_parameter("room_"+part,HarePictures.file(ProjectSettings.globalize_path(PICTURE % part)))
 	glass.set_shader_parameter("room_size",sizes)
 	glass.set_shader_parameter("rooms",float(on))
 	wired.append(weakref(glass))

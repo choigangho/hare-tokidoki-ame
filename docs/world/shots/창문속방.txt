@@ -1,0 +1,10 @@
+# 꽃집과 찻집 골목 집의 유리 너머로 방이 보이는지, 낮에 안이 너무 밝거나 까맣지 않은지, 밤에 불 켜진 방이 자연스러운지
+# 이름 x z 눈높이 방위 위아래 화각 날씨 시각
+N350_h000_a_clear_13 102.1 -29.6 =4.9 0 0 90 clear 13
+N350_h000_a_clear_20 102.1 -29.6 =4.9 0 0 90 clear 20
+N347_h315_a_clear_13 106.3 -30.7 =4.9 315 0 90 clear 13
+flower_shop_near_clear_13 101.5 -30.6 =4.9 5 0 65 clear 13
+flower_shop_near_clear_20 101.5 -30.6 =4.9 5 0 65 clear 20
+tea_house_clear_13 262.62 -160.64 1.6 130 4 40 clear 13
+tea_house_clear_20 262.62 -160.64 1.6 130 4 40 clear 20
+tea_green_clear_13 275.83 -164.8 1.6 262 4 40 clear 13
