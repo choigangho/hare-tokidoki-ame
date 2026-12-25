@@ -303,9 +303,8 @@ func lane_pipes() -> void:
 	pipe_at([Vector3(3.58,21.0,LINE+.06),Vector3(3.58,20.49,LINE+.07)],.013,"70756f")
 	pipe_at([Vector3(3.68,20.86,LINE+.06),Vector3(3.68,20.49,LINE+.07)],.013,"70756f")
 	gear.put("gas_white",wall*Transform3D(Basis.IDENTITY,Vector3(3.63,20.235,LINE)))
-	# 골목 안쪽의 계량함과 빗자루
-	rounded(6.72,20.42,LINE+.10,.30,.40,.17,.012,"b7b3a4",.45)
-	b(6.72,20.46,LINE+.187,.14,.12,.004,"3b403e")
+	# 골목 안쪽의 온수기와 빗자루
+	gear.put("heater_slim",wall*Transform3D(Basis.from_scale(Vector3(.80,.80,.80)),Vector3(6.72,20.22,LINE)),"dcd2b4")
 	pipe_at([Vector3(6.66,20.22,LINE+.06),Vector3(6.66,19.40,LINE+.06)],.018,"8d918c")
 	pipe_at([Vector3(6.80,20.22,LINE+.06),Vector3(6.80,19.75,LINE+.06),Vector3(7.05,19.66,LINE+.06),Vector3(7.05,19.35,LINE+.06)],.018,PIPE_CREAM)
 	# 갈색 칸을 따라 꺾여 내려가는 두 줄 하수관

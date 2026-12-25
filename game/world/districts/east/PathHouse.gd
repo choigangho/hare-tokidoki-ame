@@ -173,8 +173,7 @@ func cream_house() -> void:
 	solid("steel",1.19,1.24,CREAM_Z+.018,.085,2.26,.05,"9b998f",.004)
 	solid("skin_paint",.55,1.462,CREAM_Z+.016,1.18,.026,.035,"9b998f",.003)
 	# 계량기
-	solid("plain",.40,1.70,CREAM_Z+.055,.21,.29,.11,"6e6a5e",.022)
-	solid("plain",.40,1.735,CREAM_Z+.113,.12,.12,.008,"4b4d49",.006)
+	gear.put("meter_square",wall*Transform3D(Basis.from_scale(Vector3.ONE*1.12),Vector3(.40,1.55,CREAM_Z)),"9c8f82")
 	pipe([Vector3(.40,1.84,CREAM_Z+.04),Vector3(.40,3.44,CREAM_Z+.04)],.013,"8a8474","steel",8)
 	# 처마: 미장한 밑면, 갈색 홈통
 	flat_top("calm_stucco",-.22,5.32,3.47,-1.6,-.46,"7f776a",false)
@@ -562,16 +561,12 @@ func entrance() -> void:
 			pipe(pts,.0115,"bdb8ac","steel",10,.05)
 	solid("steel",(x0+x1)*.5+.055,.76,z+.050,.030,.13,.012,"8c8a80",.004)
 	# 붉은 우편함, 노란 표지, 계량기와 전선관
-	solid("plain",14.24,1.33,BROWN_Z+.068,.40,.26,.11,"663a30",.018)
-	solid("plain",14.24,1.452,BROWN_Z+.080,.42,.022,.13,"704236",.008)
-	for x: float in [14.14,14.34]:
-		solid("plain",x,1.245,BROWN_Z+.125,.085,.026,.004,"150f0d",.001)
+	gear.put("mailbox_twin",wall*Transform3D(Basis.IDENTITY,Vector3(14.24,1.20,BROWN_Z+.012)))
 	solid("skin_paint",14.47,1.93,BROWN_Z+.030,.105,.52,.022,"9a6c1c",.004)
 	solid("skin_paint",14.47,1.90,BROWN_Z+.034,.107,.075,.024,"1d1b18",.004)
 	for i in 5:
 		solid("skin_paint",14.43+i*.020,2.07,BROWN_Z+.043,.006,.22,.003,"7d5615",.001)
-	solid("plain",13.86,1.60,BROWN_Z+.075,.20,.27,.13,"6c6d62",.030)
-	solid("plain",13.86,1.63,BROWN_Z+.143,.12,.12,.010,"454a48",.010)
+	gear.put("meter_square",wall*Transform3D(Basis.from_scale(Vector3.ONE*1.05),Vector3(13.86,1.47,BROWN_Z+.01)),"a9ae9f")
 	var white := "a3a49e"
 	pipe([Vector3(13.99,1.48,BROWN_Z+.035),Vector3(13.99,2.30,BROWN_Z+.035)],.017,white,"steel",10)
 	pipe([Vector3(13.6,2.31,BROWN_Z+.035),Vector3(17.56,2.40,BROWN_Z+.035)],.014,white,"steel",10)

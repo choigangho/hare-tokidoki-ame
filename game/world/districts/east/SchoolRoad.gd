@@ -283,10 +283,7 @@ func house_ledge(village: Node3D,home: Transform3D) -> void:
 	# 계량기와 배관은 뒷벽의 창고 쪽 끝에 붙는다.
 	x = home.basis.z*-1.
 	wall = Transform3D(Basis(x,Vector3.UP,home.basis.x),home*Vector3(20.44,0,-5.0))
-	b(.62,13.40,.13,.20,.30,.15,"b9bab2")
-	b(.62,13.40,.21,.17,.02,.01,"8f918a")
-	b(.62,13.47,.208,.12,.08,.012,"3a3f3f")
-	b(.62,13.31,.208,.07,.05,.01,"e4e3da")
+	place_prop("gas_white",Vector3(.62,13.26,.055))
 	wall = home
 	for pipe: Array in [[-5.55,13.10,13.62],[-5.69,13.55,13.62],[-5.83,13.12,13.62]]:
 		rod(home*Vector3(20.55,pipe[1],pipe[0]),home*Vector3(20.55,pipe[2],pipe[0]),.016,"b3aa98")

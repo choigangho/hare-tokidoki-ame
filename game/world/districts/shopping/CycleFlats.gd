@@ -171,21 +171,10 @@ func outdoor_unit(walker: HareWalk) -> void:
 		if dx!=0.:
 			piece(p+Vector3(dx,.035,0),Vector3(.114,.13,.432),CEMENT)
 			piece(p+Vector3(dx,.104,0),Vector3(.128,.021,.317),STEEL)
-	piece(p+Vector3.UP*.401,Vector3(.839,.576,.335),LIGHT)
-	piece(p+Vector3.UP*.692,Vector3(.862,.031,.354),"d3d2c7")
-	var hub := p+Vector3(-.123,.401,.174)
-	tube(pipes,hub,.239,.028,STEEL,0.,PI/2.)
-	tube(pipes,hub+Vector3.BACK*.015,.22,.017,"32393a",0.,PI/2.)
-	tube(pipes,hub+Vector3.BACK*.028,.054,.012,LIGHT,0.,PI/2.)
-	for i in range(-8,9):
-		var v := i*.025
-		var w := 2.*sqrt(.222*.222-v*v)
-		piece(hub+Vector3(0,v,.036),Vector3(w,.006,.007),LIGHT)
-		if i%4==0:
-			piece(hub+Vector3(v,0,.039),Vector3(.008,w,.009),LIGHT)
-	for i in 6:
-		piece(p+Vector3(.268,.316+.026*i,.171),Vector3(.157,.01,.014),STEEL)
-	piece(p+Vector3(.263,.598,.171),Vector3(.176,.031,.016),GREEN)
+	var gear := HareStreetProps.new()
+	add_child(gear)
+	gear.put("ac_round",Transform3D(Basis.from_scale(Vector3(1.04,1.03,1.1)),p+Vector3(0,.113,-.165)),"dedccf")
+	gear.finish()
 	# 1층 창과 처마 옆을 비켜서 벽 고정 덮개를 타고 내려온다.
 	piece(Vector3(8.351,1.239,.066),Vector3(.089,1.792,.107),LIGHT)
 	piece(Vector3(8.351,2.141,.061),Vector3(.121,.164,.136),LIGHT)
