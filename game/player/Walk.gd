@@ -337,6 +337,13 @@ func height_at(flat: Vector2) -> float:
 		ground = east_pagoda.grid_height(flat)
 	if station_garden and flat.x>140. and flat.x<175. and absf(flat.x+flat.y-150.)<3.6:
 		ground = station_garden.paving_height(flat,ground)
+	if station_walks and flat.x>128. and flat.x<175. and absf(flat.x+flat.y-146.5)<4.:
+		ground = station_walks.turf_floor(flat,ground)
+	if station_garden and StationGarden.MOUND_AREA.has_point(flat):
+		if not is_finite(ground):
+			ground = StationGarden.mound_ground(flat,grid_height)
+		if is_finite(ground):
+			ground += StationGarden.mound_rise(flat)
 	if railway and HareCrossing.CORNER_AREA.has_point(flat) and is_finite(ground):
 		ground = HareCrossing.corner_floor(flat,ground)
 	if station_garden and StationGarden.LAWN_AREA.has_point(flat):

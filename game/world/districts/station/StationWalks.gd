@@ -11,6 +11,7 @@ var walker: Walk
 var kerb := PackedVector2Array()
 var cement: Texture2D
 var soil: Material
+var turf := []
 var rods := {}
 var spine := PackedVector2Array()
 var reach := PackedFloat32Array()
@@ -495,7 +496,7 @@ func station_side(rows: Array) -> void:
 			tube(rods,at+Vector3.UP*(3.92+.055*k),.30-.055*k,.056,"3a3b38")
 		tube(rods,at+Vector3.UP*3.84,.10,.12,"e6dfc8")
 		walker.lamp_posts.append(to_global(at))
-	for spot: Array in [[-14,8.4],[-3,8.3]]:
+	for spot: Array in [[-23,8.9],[-3,8.3]]:
 		var at := lawn_spot(rows,spot[0],spot[1])
 		if not is_finite(at.y):
 			continue
@@ -556,6 +557,15 @@ func sheet(rows: Array,uvs: Array,mat: Material) -> void:
 	add_child(node)
 
 ## N371 H315. 보도 판석 끝에서 잔디로 올라가는 짧은 풀 비탈. 구운 땅의 흙 옆면을 덮는다.
+func turf_floor(at: Vector2,ground: float) -> float:
+	for row: Array in turf:
+		var delta := at-(row[0] as Vector2)
+		var way: Vector2 = row[1]
+		var d := delta.dot(way)-(row[2] as float)
+		if absf(delta.dot(way.orthogonal()))<.9 and d>0. and d<row[3]:
+			return lerpf(row[4],row[5],smoothstep(-.04,.49,d/(row[3] as float)))
+	return ground
+
 func turf_edge(rows: Array) -> void:
 	if not soil:
 		return
@@ -568,16 +578,27 @@ func turf_edge(rows: Array) -> void:
 		var side: Vector3 = row[1]
 		var j: int = row[2]
 		var edge := 7.20 if j<=12 else 7.45
-		var far := a+side*(edge+.55)
+		# 남서쪽으로 갈수록 판석과 잔디 사이가 벌어진다. 땅이 올라서는 자리를 찾아 거기까지 잇는다.
+		var wide := .55
+		var far := a+side*(edge+wide)
 		var top: float = walker.grid_height(Vector2(far.x,far.z))
+		while wide<3.2 and top<a.y+.16:
+			wide += .1
+			far = a+side*(edge+wide)
+			top = walker.grid_height(Vector2(far.x,far.z))
+		if wide>.6:
+			wide += .30
+			far = a+side*(edge+wide)
+			top = walker.grid_height(Vector2(far.x,far.z))
 		var low: float = a.y+.09
 		var line := []
-		var steps: bool = walker.station_garden and (is_finite(walker.station_garden.step_height(Vector2(far.x,far.z))) or is_finite(walker.station_garden.lawn_height(Vector2(far.x,far.z))))
+		var steps: bool = walker.station_garden and is_finite(walker.station_garden.step_height(Vector2(far.x,far.z)))
 		if is_finite(top) and not steps and top>low and top-low<.9:
-			for d: float in [0.,.05,.10,.16,.22,.30,.55]:
-				var p := a+side*(edge+d)
-				p.y = lerpf(low,top+.018,smoothstep(-.02,.27,d))
+			for part: float in [0.,.09,.18,.29,.40,.55,1.]:
+				var p := a+side*(edge+wide*part)
+				p.y = lerpf(low,top+.018,smoothstep(-.04,.49,part))
 				line.append(to_local(p))
+			turf.append([Vector2(a.x,a.z),Vector2(side.x,side.z).normalized(),edge,wide,low,top])
 		if line and before:
 			for k in line.size()-1:
 				var quad: Array[Vector3] = [before[k],line[k],before[k+1],line[k+1]]
@@ -586,7 +607,8 @@ func turf_edge(rows: Array) -> void:
 					order = [0,2,1,1,2,3]
 				for n: int in order:
 					tool.set_color(Color(.14198,.16364,.07593))
-					tool.set_uv(Vector2.ZERO)
+					var ground := to_global(quad[n])
+					tool.set_uv(Vector2(ground.x,ground.z)*.5)
 					tool.add_vertex(quad[n])
 		before = line
 	tool.index()
