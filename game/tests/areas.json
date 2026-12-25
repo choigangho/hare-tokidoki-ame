@@ -38,6 +38,7 @@
 	["SchoolStair", "res://world/districts/west/SchoolStair.gd", "build_stair", "svhc", ""],
 	["LookoutStair", "res://world/districts/west/LookoutStair.gd", "build_top", "lvh", ""],
 	["LookoutBrow", "res://world/districts/west/LookoutBrow.gd", "build_brow", "lvh", ""],
+	["LowerRoofs", "res://world/districts/west/LowerRoofs.gd", "build_roofs", "lvh", ""],
 	["BankFork", "res://world/districts/west/BankFork.gd", "build_bank", "vh", ""],
 	["SchoolYard", "res://world/districts/west/SchoolYard.gd", "build_yard", "vh", ""],
 	["SchoolTerrace", "res://world/districts/west/SchoolTerrace.gd", "build_terrace", "lvh", ""]]},
