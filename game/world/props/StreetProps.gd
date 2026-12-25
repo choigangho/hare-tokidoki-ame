@@ -36,6 +36,18 @@ func put(key: String,at: Transform3D,tint := "ffffff") -> void:
 		placed[id] = []
 	placed[id].append([at,Color(tint)])
 
+## 소품 몇 개만 붙일 때. items 는 [이름, 자리, 색(생략하면 만든 색)] 목록이고 자리는 host 기준이다.
+static func attach(host: Node3D,items: Array) -> void:
+	var gear := HareStreetProps.new()
+	host.add_child(gear)
+	for q: Array in items:
+		gear.put(q[0],q[1],q[2] if q.size()>2 else "ffffff")
+	gear.finish()
+
+## attach 에 넘길 자리. size 는 크기 배율, turn 은 세로축 회전이다.
+static func spot(at: Vector3,size := Vector3.ONE,turn := 0.) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP,turn)*Basis.from_scale(size),at)
+
 ## 벽 밑을 따라 화분을 늘어놓는다. out 은 벽에서 바깥으로 향하는 방향, fill 은 채우는 정도다.
 ## 같은 seed 는 늘 같은 배치를 만든다. 놓은 자리의 [위치, 반지름] 목록을 돌려주니 걷는 판정에 쓴다.
 func row(a: Vector3,b: Vector3,out: Vector3,seed: int,fill := .8,kinds := ROW) -> Array:
