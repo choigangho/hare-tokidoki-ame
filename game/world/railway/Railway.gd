@@ -1,5 +1,5 @@
 class_name HareRailway extends Node3D
-## 역 쪽에서 오는 보통열차. 앞뒤 대차가 닿는 선로 두 점으로 각 칸의 방향을 잡는다.
+## 역 쪽에서 오는 보통전철. 앞뒤 대차가 닿는 선로 두 점으로 각 칸의 방향을 잡는다.
 const Sound := preload("res://world/railway/RailSound.gd")
 const Car := preload("res://world/buildings/Local.gd")
 const RailWalk := preload("res://world/districts/east/RailWalk.gd")
@@ -11,6 +11,8 @@ const WIDTH := [4.52,1.52]
 const DEPTH := [5.91,4.64]
 # 참배길 경보등의 렌즈 여섯: 옆, 높이, 돌린 각, 켜지는 차례. tools/mesh/street_avenue.py의 LAMPS와 같다.
 const LAMPS := [[-.27,3.12,0.,0],[.27,3.12,0.,1],[-.27,2.46,-58.,0],[.27,2.46,-58.,1],[-.27,3.12,180.,1],[.27,3.12,180.,0]]
+# 전차선의 높이. 선로를 따라 잰 거리와 레일 윗면에서의 높이로, 마을을 세워 놓고 잰 값이다.
+const WIRE := [Vector2(0,5.04),Vector2(718,5.05),Vector2(740,5.15),Vector2(762,5.17),Vector2(770,5.0),Vector2(808,4.),Vector2(854,4.),Vector2(884,4.86),Vector2(942,4.87),Vector2(954,4.98),Vector2(966,4.86),Vector2(980,5.24),Vector2(992,4.82),Vector2(1006,4.59),Vector2(1036,4.64),Vector2(1048,4.8)]
 var cars: Array[Car] = []
 var line := Curve3D.new()
 var crossings := PackedFloat32Array()
@@ -148,7 +150,7 @@ func advance(dt: float,eye: Vector3) -> void:
 	previous_distance = distance if rolling and next-distance<=dt*SPEED+.001 else next
 	distance = next
 	for i in range(2):
-		var at := distance-(Car.LENGTH+.36)*i
+		var at := distance-Car.LENGTH*i
 		var car := cars[i]
 		car.visible = at>10. and at<line.get_baked_length()-10.
 		if not motors.is_empty():
@@ -167,9 +169,17 @@ func present_cars(fraction: float) -> void:
 		var car := cars[i]
 		if not car.visible:
 			continue
-		var at := front-(Car.LENGTH+.36)*i
-		var a := line.sample_baked(at-6.09)
-		var b := line.sample_baked(at+6.09)
+		var at := front-Car.LENGTH*i
+		var a := line.sample_baked(at-Car.BOGIE)
+		var b := line.sample_baked(at+Car.BOGIE)
 		var along := a.direction_to(b)
 		var side := along.cross(Vector3.UP).normalized()
 		car.transform = Transform3D(Basis(along,side.cross(along),side),(a+b)*.5)
+		car.roll(line,at)
+		car.reach(wire_height(at+Car.PIVOT.x))
+
+static func wire_height(at: float) -> float:
+	for i in range(1,WIRE.size()):
+		if at<WIRE[i].x:
+			return lerpf(WIRE[i-1].y,WIRE[i].y,clampf(inverse_lerp(WIRE[i-1].x,WIRE[i].x,at),0.,1.))
+	return WIRE[-1].y

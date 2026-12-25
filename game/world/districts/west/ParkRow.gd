@@ -16,6 +16,8 @@ const WALLS := {
 	"pale_stone":["dirty_plaster",2.7,"d9d6cf","ebe9e4",Vector2(.14,.42),.26,"e3e0da"],
 	"worn_plate":["worn_cement",1.3,"43302a","7a4c40",Vector2(.09,.26),.85,"5f4036"]}
 var pipes := {}
+## 줄에서 물러나 지은 집의 거리
+var setback := 0.
 var gear := HareStreetProps.new()
 
 static func wall_coat(row: Array) -> Material:
@@ -61,7 +63,7 @@ func part_material(tint: String) -> Material:
 		slats.set_shader_parameter("ground",FLOOR)
 		return slats
 	if tint=="orange_board":
-		return HareRowSkin.board("8a4a26","a8693d",.12)
+		return HareRowSkin.board("5f3a24","7d5236",.10)
 	var skin := HareRowSkin.of(tint)
 	return skin if skin else super.part_material(tint)
 
@@ -86,7 +88,7 @@ func build(edges: PackedVector2Array,wood: Texture2D) -> void:
 
 ## x는 월드, y는 집 바닥에서, z는 앞면에서 바깥으로 잰 자리.
 func at(x: float,y: float,z: float) -> Vector3:
-	return Vector3(x,FLOOR+y,FRONT+z)
+	return Vector3(x,FLOOR+y,FRONT+z-setback)
 
 ## 양 끝과 위아래로 적는 상자
 func block(x0: float,x1: float,y0: float,y1: float,z0: float,z1: float,tint: String) -> void:
@@ -148,17 +150,17 @@ func tiled_eave(x0: float,x1: float,y: float,reach: float,drop: float) -> void:
 	var size := Vector2(reach,drop).length()
 	var tilt := Basis(Vector3.RIGHT,slope)
 	piece(at((x0+x1)*.5,y+drop*.5-.05,reach*.5),Vector3(x1-x0,.05,size),TIMBER,tilt)
-	var count := roundi((x1-x0)/.232)
+	var count := roundi((x1-x0)/.205)
 	for i in count:
 		var x := x0+(x1-x0)*(i+.5)/count
 		for k in 4:
 			var t := (k+.5)/4.
-			var tone: String = ["4b5153","3f4547","565c5d","454b4d"][(i*5+k*3)%4]
+			var tone: String = ["3c4143","33393b","464b4c","383d3f"][(i*5+k*3)%4]
 			# 암키와는 위 장이 아래 장을 덮어 줄마다 턱이 생긴다.
-			piece(at(x,y+drop*(1.-t)+.012,reach*t),Vector3(.226,.022,size*.27),tone,Basis(Vector3.RIGHT,slope+.05))
-			tube(pipes,at(x+.105,y+drop*(1.-t)+.035,reach*t),.046,size*.262,tone,0.,PI*.5+slope+.03)
-		tube(pipes,at(x+.105,y+.035,reach+.012),.054,.03,"5e6465",0.,PI*.5)
-		block(x-.09,x+.055,y-.035,y+.022,reach-.01,reach+.012,"4d5354")
+			piece(at(x,y+drop*(1.-t)+.012,reach*t),Vector3(.20,.022,size*.27),tone,Basis(Vector3.RIGHT,slope+.05))
+			tube(pipes,at(x+.093,y+drop*(1.-t)+.035,reach*t),.036,size*.262,tone,0.,PI*.5+slope+.03)
+		tube(pipes,at(x+.093,y+.035,reach+.012),.043,.03,"4c5254",0.,PI*.5)
+		block(x-.08,x+.05,y-.032,y+.02,reach-.01,reach+.012,"3e4446")
 	# 처마 밑 서까래
 	for i in ceili((x1-x0)/.42):
 		piece(at(x0+.12+.42*i,y+drop*.5-.10,reach*.5),Vector3(.045,.06,size),"32271f",tilt)
@@ -319,7 +321,7 @@ func black_house() -> void:
 	gear.put("mouth_load_crate",bike*Transform3D(Basis.from_scale(Vector3(.72,.9,.95)),Vector3(.62,.80,0)),"e0901c")
 	# 도랑을 덮은 무늬 쇠판
 	for k in 8:
-		block(X0+.96*k,X0+.945+.96*k,-.02,.040,1.0,1.27,"worn_plate" if k<4 else ["2a2b2a","313130","262726"][k%3])
+		block(X0+.96*k,X0+.945+.96*k,-.02,.066,.97,1.27,"worn_plate" if k<4 else ["2a2b2a","313130","262726"][k%3])
 
 ## 흙만 남은 긴 화분
 func trough(x: float,y: float,z: float,wide: float,tint: String) -> void:
@@ -582,14 +584,16 @@ func rose_house() -> void:
 
 func rough_block() -> void:
 	const X0 := 27.34
-	const X1 := 32.50
+	const X1 := 33.10
 	const W := "rough_wall"
-	block(X0,X1,-.3,9.2,-10.1,0.,W)
-	block(X0-.04,X1+.04,9.2,9.32,-10.14,.05,"857c66")
-	for x0: float in [27.92,30.22]:
+	setback = .55
+	block(X0,X1,-.3,11.8,-10.1,0.,W)
+	block(X0-.04,X1+.04,11.8,11.92,-10.14,.05,"857c66")
+	for x0: float in [28.0,30.5]:
+		sash(x0,x0+2.16,9.70,10.70,.02,["56656a","66757a","74817f","4c5a60"],"d3d5d1")
 		sash(x0,x0+2.16,4.22,5.32,.02,["66757a","4c5a60","7a8788","56656a"],"d3d5d1")
 		sash(x0,x0+2.16,7.10,8.16,.02,["4c5a60","74817f","56656a","66757a"],"d3d5d1")
-		for y: float in [4.02,7.0]:
+		for y: float in [4.02,7.0,9.6]:
 			block(x0-.1,x0+2.24,y-.03,y+.03,.0,.12,"b8b8b1")
 	block(X0,X1,2.62,2.74,.0,.07,"8f8569")
 	# 유리문과 넓은 흰 셔터
@@ -600,8 +604,8 @@ func rough_block() -> void:
 	block(28.34,28.52,.18,2.38,.05,.056,"5a6a63")
 	block(28.22,28.25,.95,1.25,.056,.12,"e4e6e3")
 	block(28.02,28.12,2.44,2.54,.05,.12,"a33a2e")
-	block(28.82,32.02,.03,2.38,.0,.05,"slat_a9aba9")
-	block(28.74,32.10,2.38,2.52,.0,.10,"b0ab98")
+	block(28.90,32.60,.03,2.38,.0,.05,"slat_a9aba9")
+	block(28.82,32.68,2.38,2.52,.0,.10,"b0ab98")
 	block(27.40,27.56,1.35,1.62,.0,.03,"24282a")
 	block(28.62,28.76,2.24,2.40,.0,.16,"2b2d2d")
 	block(X0,X1,-.12,.055,.0,.32,"apron")
@@ -609,12 +613,14 @@ func rough_block() -> void:
 		block(X0+.86*k,X0+.845+.86*k,-.03,.050,.45,.92,["39352f","423c35","322f2a"][k%3])
 	# 세로로 내건 흰 간판. 글자는 비우고 옅은 줄만 남긴다.
 	for y0: float in [4.0,6.4]:
-		block(32.48,32.54,y0,y0+2.1,.10,.62,"cfd3d0")
+		block(33.08,33.14,y0,y0+2.1,.10,.62,"cfd3d0")
 		for k in 6:
-			block(32.475,32.545,y0+.25+.27*k,y0+.36+.27*k,.28,.44,"5c7a72")
+			block(33.075,33.145,y0+.25+.27*k,y0+.36+.27*k,.28,.44,"5c7a72")
 	# 옥상 난간
-	for y: float in [9.62,9.95,10.3]:
+	for y: float in [12.22,12.55,12.9]:
 		bar(X0,X1,y,-.1,.02,"d1d3cf")
-	for k in 8:
-		pole(X0+.05+.72*k,9.3,10.32,-.1,.022,"d1d3cf")
-	gear.pipe([at(27.44,9.0,.06),at(27.44,2.9,.06),at(27.44,.1,.06)],.04,"9d927a")
+	for k in 9:
+		pole(X0+.05+.70*k,11.9,12.92,-.1,.022,"d1d3cf")
+	gear.pipe([at(27.44,11.6,.06),at(27.44,2.9,.06),at(27.44,.1,.06)],.04,"9d927a")
+	setback = 0.
+	block(X0,X1,-.12,.055,-.56,.32,"apron")
