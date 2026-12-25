@@ -61,9 +61,7 @@ func part_material(tint: String) -> Material:
 	if skin:
 		return skin
 	if tint in [GLASS,CURTAIN]:
-		var pane := super.part_material(tint) as StandardMaterial3D
-		pane.roughness = .16
-		return pane
+		return HarePartGrain.of("pane",tint)
 	if tint in [MORTAR,CREAM,"d6cfb8"] and cement:
 		var wall := super.part_material(tint) as StandardMaterial3D
 		wall.albedo_texture = cement

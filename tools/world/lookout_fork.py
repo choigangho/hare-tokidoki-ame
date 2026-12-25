@@ -10,6 +10,8 @@ from scipy.interpolate import RBFInterpolator
 import shapely
 from shapely import LineString, Point, Polygon, contains_xy
 
+from garage_row import MAP
+
 # [지도 자리, 사진 자리] (동서, 남북)
 MOVED = [
     # 전망 계단. 남쪽 끝(철망)은 두고 북쪽 끝(물길)만 들인다.
@@ -221,8 +223,91 @@ def school_old(pos,triangles):
     return triangles[~(contains_xy(zone,x,-z)&(y.max(1)<35.40)&(y.max(1)>33.60))]
 
 
+# 지붕을 새로 얹는 두 집. [윤곽, 지붕마루의 한 점, 옆으로 재는 방향, 마루 높이, 오른쪽·왼쪽 기울기, 이 위의 옛 지붕을 걷는다]
+# LookoutBrow.gd tin_roof, LowerRoofs.gd tile_house 와 같은 값이다.
+ROOFS = (
+    (Polygon([(136.95,178.55),(136.33,178.17),(136.96,177.32),(131.83,172.73),(132.2,172.24),(128.29,168.89),(124.29,173.63),(133.82,182.32)]),
+     (135.299,180.360),(-.6738,.7389),56.75,.355,.255,(55.6,55.9)),
+    (Polygon([(144.09,178.99),(145.65,183.79),(149.17,188.86),(149.78,189.72),(150.77,188.88),(154.38,185.84),(148.92,177.69),(147.8,178.53),(146.83,177.05)]),
+     (150.8,185.8),(.825,-.565),45.60,.42,.42,(44.3,44.4)),
+)
+# 아랫동네 지붕의 갈래(기와 1, 골판 2)와 색. 색은 선형값이다.
+PAINTS = {'B1968':(2,(.105,.088,.085)),'B2341':(2,(.045,.17,.13)),'B2342':(None,(.21,.062,.05)),'B2232':(2,(.115,.08,.06))}
+# 갈색 집(B1968)의 위층. 계단에서 보이는 벽(N060)은 그대로 두고 비탈 쪽 벽만 아래층 벽 위까지 내민다(N070).
+UPPER = Polygon([(151.42,195.12),(154.26,191.76),(157.2,194.24),(153.88,198.18),(150.96,195.71)]).buffer(.72)
+UPPER_FLOOR,UPPER_DEEP,UPPER_GROW = 40.7,3.85,1.85
+UPPER_FROM,UPPER_OUT = np.array([157.2,194.24]),np.array([-.764,-.645])
+
+
+def bare_house(groups):
+    """옛 지붕과 물받이를 걷고 벽 머리를 새 지붕 밑으로 낮춘다."""
+    for key,rows in groups.items():
+        if key[2] not in ('Body','Detail','Roof','Facade'):
+            continue
+        for home,ridge,side,peak,right,left,(low,high) in ROOFS:
+            zone = home.buffer(1.3)
+            for i,row in enumerate(rows):
+                verts,index = np.asarray(row[0]),np.asarray(row[1]).reshape(-1,3)
+                if not len(index):
+                    continue
+                q = verts[index][...,:3]
+                mine = contains_xy(zone,q[...,0].ravel(),-q[...,2].ravel()).reshape(-1,3).all(1)
+                if not mine.any():
+                    continue
+                if key[2]=='Facade':
+                    own = np.unique(index[mine])
+                    verts = verts.copy()
+                    s = (np.stack([verts[own,0],-verts[own,2]],1)-ridge)@np.array(side)
+                    verts[own,1] = np.minimum(verts[own,1],peak-.12-np.where(s>0,right,left)*np.abs(s))
+                    rows[i] = (verts,row[1],*row[2:])
+                else:
+                    gone = mine&(q[...,1].min(1)>low)&(q[...,1].max(1)>high)
+                    rows[i] = (row[0],index[~gone].ravel(),*row[2:])
+
+
+def lower_town(groups):
+    """위쪽 굽이에서 내려다보이는 집들의 지붕 색과 갈색 집 위층의 깊이"""
+    homes = {h['id']:Polygon(h['poly']) for h in json.loads(MAP.read_text())['houses'] if h['id'] in PAINTS}
+    for key,rows in groups.items():
+        for i,row in enumerate(rows):
+            verts,index = np.asarray(row[0]),np.asarray(row[1]).reshape(-1,3)
+            if not len(index):
+                continue
+            q = verts[index][...,:3]
+            x,n = q[...,0],-q[...,2]
+            if key[2]=='Roof':
+                flat = verts[index][:,0,8:11]
+                for name,(kind,tint) in PAINTS.items():
+                    own = contains_xy(homes[name],x.mean(1),n.mean(1))&(flat.max(1)<.26)
+                    if own.any():
+                        verts,index = _apart(verts,index,own)
+                        ids = index[own].ravel()
+                        verts[ids,8:11] = tint
+                        if kind is not None:
+                            verts[ids,6] = kind
+            move = contains_xy(UPPER,x.ravel(),n.ravel()).reshape(-1,3).all(1)&(q[...,1].min(1)>UPPER_FLOOR)
+            if move.any():
+                verts,index = _apart(verts,index,move)
+                ids = index[move].ravel()
+                far = (np.stack([verts[ids,0],-verts[ids,2]],1)-UPPER_FROM)@UPPER_OUT
+                grow = UPPER_GROW*np.clip(far/UPPER_DEEP,0,1)
+                verts[ids,0] += grow*UPPER_OUT[0]
+                verts[ids,2] -= grow*UPPER_OUT[1]
+            rows[i] = (verts,index.ravel(),*row[2:])
+
+
+def _apart(verts,index,own):
+    """고른 면만 꼭짓점을 따로 가진다."""
+    fresh = verts[index[own].ravel()]
+    index = index.copy()
+    index[own] = np.arange(len(fresh)).reshape(-1,3)+len(verts)
+    return np.concatenate([verts,fresh]),index
+
+
 def trim(groups):
     """땅이 끊긴 자리를 메운 돌벽 가운데 새 바위벽 앞으로 나온 것을 뺀다."""
+    bare_house(groups)
+    lower_town(groups)
     zone = shapely.union_all([Polygon(p).buffer(.4) for p in (NORTH,SOUTH)])
     for key,rows in groups.items():
         if key[2]!='Masonry':

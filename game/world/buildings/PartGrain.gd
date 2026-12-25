@@ -24,7 +24,7 @@ const KINDS := {
 	# 칠한 철판과 쇠붙이. 칠의 잔물결에 볕이 고르지 않게 비친다.
 	"painted":["thick_paint","p_paint_metal",.8,.8,.35,.06,.42,.5,.55,false],
 	# 유약 바른 기와와 타일
-	"glazed":["enamel_metal","p_tile_square",.6,.6,1.6,.12,.30,.8,.60,false],
+	"glazed":["enamel_metal","p_tile_square",.6,.6,1.6,.12,.46,.8,.48,false],
 	# 불투명하게 칠한 창유리. 결 없이 매끈하게 비친다.
 	"pane":["thick_paint","p_paint_metal",1.6,1.6,.04,0.,.16,.1,.60,false],
 }
