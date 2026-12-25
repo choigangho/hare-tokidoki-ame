@@ -387,6 +387,8 @@ func tin_fences() -> void:
 		tin_panel(way_spot(next,1.56),way_spot(u,1.56),way_rise(next)+.12,way_rise(u)+.12,1.50,1.42,i,-1.)
 		u = next
 		i += 1
+	# 계단 끝과 지장당 바닥 사이를 메우는 낮은 시멘트 턱
+	cast_strip([Vector2(16.72,81.46),Vector2(17.25,81.27),Vector2(17.95,81.03),Vector2(18.75,80.72)],[21.13,21.24,21.30,21.33],[20.4,20.4,20.4,20.4],.34,"ShadeToe",.30,.6)
 	# 돌집과 울타리 사이에 놓인 이끼 낀 돌막대
 	cast_strip([way_spot(16.72,1.6),way_spot(16.98,4.2)],[fork.niche_level+.17,fork.niche_level+.20],[20.4,20.4],.20,"ShadeBeam",.27,.9)
 
@@ -518,8 +520,7 @@ func stair_sides() -> void:
 	gear.pipe(hand,.022,IRON_RED,false)
 	gear.pipe(hand.map(func(p: Vector3) -> Vector3: return p+Vector3.DOWN*.26),.014,"54332a",false)
 	# 왼쪽 첫 단 옆에 비스듬히 박힌 디딤돌과 기대 둔 대비
-	for q: Array in [[way_spot(20.35,1.28),Vector3(.50,.16,.34),.4],[way_spot(19.05,1.42),Vector3(.46,.14,.30),-.5]]:
-		slab_rock(at_world(q[0],way_rise(19.7)-.09),q[1],Basis(Vector3.UP,q[2]),int(float(q[2])*100.)+300)
+	slab_rock(at_world(way_spot(20.35,1.28),way_rise(19.7)-.09),Vector3(.50,.16,.34),Basis(Vector3.UP,.4),340)
 	var lean := at_world(wood_spot(.55,-.72),wood_rise(.55)+.10)
 	gear.pipe([lean,lean+Vector3(-.10,.62,-.16)],.011,"c9c6bb",false)
 	piece(lean+Vector3(.01,.02,.02),Vector3(.20,.07,.05),"3f7fb0",Basis(Vector3.UP,.6))
@@ -894,100 +895,93 @@ func field() -> void:
 
 func shade_litter() -> void:
 	dead_leaves()
-	# 향나무 밑에는 주황색 마른 잎이 길 오른쪽 가장자리와 금을 따라 두껍게 쌓인다.
-	for i in 46000:
-		var u := dice.randf_range(1.,11.5)
-		var near := dice.randf()
-		var v := 1.27-1.35*near*near*near if i%5 else dice.randf_range(-.24,1.25)
-		var p := way_spot(u,v)
-		if wide_noise(at_world(p,0.),1.3)<-.34+.40*(1.27-v) or not on_floor(p):
+	needle_carpet()
+
+## 비탈길에 낙엽이 쌓인 정도(0~1). 석축 밑에 띠로 몰리고 그 폭이 들쭉날쭉하며, 발길이 닿는 가운데는 비어 있다(N275 H045, N278 H000).
+func lane_heap(u: float,v: float) -> float:
+	var at := Vector3(u,0,v)
+	var slow := wide_noise(at+Vector3.ONE*9.,.55)
+	var rough := wide_noise(at+Vector3.ONE*4.,2.6)
+	# 갈림길 어귀에서는 계단에서 흘러내린 잎이 길 안쪽까지 퍼진다.
+	var mouth := smoothstep(15.6,17.6,u)*(1.-smoothstep(20.4,21.9,u))
+	var wide := maxf(.05,.17+.30*slow+.62*mouth)+.20*rough
+	var right := (1.-smoothstep(wide*.35,wide+.10,1.27-v))*lerpf(clampf(.62+1.3*slow,.12,1.),1.,mouth)
+	var left := (1.-smoothstep(.02,maxf(.05,.10+.28*slow)+.08,v+.27))*clampf(.35+1.6*wide_noise(at+Vector3.ONE*21.,.8),.0,.8)
+	return clampf(maxf(right,left)*(1.+.9*wide_noise(at+Vector3.ONE*2.,5.)),0.,1.)*smoothstep(9.,11.,u)
+
+## 돌계단에 쌓인 정도. 디딤 안쪽 구석과 석축 쪽에 두껍고 앞 모서리는 돌이 드러난다. 단마다 남은 양이 다르다.
+func stair_heap(a: float,b: float) -> float:
+	var step := floorf(a/.35)
+	var deep := a/.35-step
+	var at := Vector3(a,0,b)
+	var own := fposmod(sin(step*12.9898)*43758.5,1.)
+	var shift := wide_noise(at+Vector3(step*3.1,0,0),1.9)
+	# 석축 쪽(왼쪽)은 단이 묻힐 만큼, 오른쪽 난간 쪽은 구석에만 남는다.
+	var corner := smoothstep(-.25,-.85,b)*.55+smoothstep(.62,.85,b)*.25
+	var worn := (1.-smoothstep(.10,.42,absf(b-.18-.15*own)))*.26
+	var edge := .16-.60*shift-.35*corner+.34*(own-.5)
+	return clampf(smoothstep(edge-.12,edge+.42,deep)*(.74+.45*own)+corner*.65-worn+.55*wide_noise(at+Vector3.ONE*7.,4.),0.,1.) if step>=0. and step<18. else 0.
+
+## 계단 발치와 돌집 앞마당
+func yard_heap(u: float,v: float) -> float:
+	var at := Vector3(u,0,v)
+	return clampf(.80+1.1*wide_noise(at+Vector3.ONE*13.,.9)+.5*wide_noise(at,3.7),0.,1.)*smoothstep(.75,1.25,v)
+
+## 눈에 보이는 길바닥 높이. 걷는 높이에 shade_floor 와 같은 굴곡을 더해야 얇은 잎이 바닥에 묻히지 않는다.
+func seen_y(p: Vector2) -> float:
+	for row: Dictionary in [fork.low,fork.high]:
+		var q := along_path(row,p)
+		if absf(q.z)<1.12 and q.y>.001 and q.y<Vector2(row.axis[0][0],row.axis[0][1]).distance_to(Vector2(row.axis[-1][0],row.axis[-1][1]))-.02:
+			return q.x+(end_tilt(p) if row==fork.high else 0.)+roll(at_world(p,q.x))+.03*smoothstep(.85,1.15,absf(q.z))
+	var y := float(level_of.call(Vector2(p.x,-p.y)))
+	return y+maxf(0.,roll(at_world(p,y)))
+
+## 잎이 놓일 수 있는 자리의 높이. 길 밖이면 NAN 이다.
+func leaf_floor(p: Vector2) -> float:
+	return seen_y(p) if on_floor(p) else NAN
+
+## 향나무 밑의 주황색 마른 잎. 길 오른쪽과 금을 따라 융단처럼 뭉쳐 있고 가운데는 비어 있다(N302 H000·H045).
+func needle_heap(u: float,v: float) -> float:
+	var at := Vector3(u,0,v)
+	var slow := wide_noise(at+Vector3.ONE*31.,.5)
+	var wide := maxf(.10,.42+.95*slow)+.30*wide_noise(at+Vector3.ONE*3.,2.2)
+	var drift := 1.-smoothstep(wide*.45,wide+.12,1.27-v)
+	# 길 가운데에 따로 떨어진 작은 무더기
+	var lump := smoothstep(.20,.36,wide_noise(at+Vector3.ONE*17.,1.1))*.8
+	return clampf(maxf(drift,lump)*(1.+.8*wide_noise(at,6.)),0.,1.)*smoothstep(12.4,10.2,u)
+
+func needle_carpet() -> void:
+	var carpet := HareFallenLeaves.new(302)
+	add_child(carpet)
+	carpet.bed("Needles",way_spot,needle_heap,leaf_floor,Vector2(1.,-.28),Vector2(12.4,1.28),.1,HareFallenLeaves.mould("a8744a","5e3d28",4.5))
+	for i in 26000:
+		var u := dice.randf_range(1.,12.3)
+		var v := dice.randf_range(-.26,1.27)
+		var heap := needle_heap(u,v)
+		if dice.randf()>.012+heap*heap*.9:
 			continue
-		var y := along_path(fork.low,p).x+roll(at_world(p,0.))
-		sprig(at_world(p,y+.012+.008*(i%3)),Vector3(dice.randf_range(-.25,.25),1.,dice.randf_range(-.25,.25)),dice.randf()*TAU,dice.randf_range(.06,.15),["c07a42","a8653a","cf8d50","8e573a"][i%4])
+		var p := way_spot(u,v)
+		if not on_floor(p):
+			continue
+		var y := seen_y(p)+.004
+		sprig(at_world(p,y+.010+.022*heap*dice.randf()),Vector3(dice.randf_range(-.3,.3),1.,dice.randf_range(-.3,.3)),dice.randf()*TAU,dice.randf_range(.035,.10),["b8713d","9a5a33","c68950","7a472d","8b6a4c"][dice.randi()%5])
 
 ## 석축 밑과 돌계단에 수북이 쌓인 마른 잎(N278 H045·H090). 잎마다 말린 모양이 다르고, 벽 쪽으로 갈수록 겹겹이 높아진다.
 func dead_leaves() -> void:
-	var luck := RandomNumberGenerator.new()
-	luck.seed = 278
-	var forms: Array[Mesh] = []
-	for k in 4:
-		forms.append(curled_leaf([.35,.75,1.2,-.6][k],[.5,.9,.3,.7][k]))
-	var lots := {}
-	var lay := func(p: Vector2,heap: float) -> void:
-		if not on_floor(p):
-			return
+	var pile := HareFallenLeaves.new(278)
+	add_child(pile)
+	var skin := HareFallenLeaves.mould("8f7a62","33281f",1.9)
+	for part: Array in [["Lane",way_spot,lane_heap,Vector2(9.,-.28),Vector2(26.2,1.28),.1],["High",way_spot,lane_heap,Vector2(26.2,-.28),Vector2(38.,1.28),.07],
+			["Stair",wood_spot,stair_heap,Vector2(0.,-.84),Vector2(6.3,.84),.05],["Yard",way_spot,yard_heap,Vector2(16.7,.75),Vector2(20.9,4.),.1]]:
+		pile.bed("Mould"+str(part[0]),part[1],part[2],leaf_floor,part[3],part[4],part[5],skin)
+	pile.scatter(9000,way_spot,lane_heap,leaf_floor,Vector2(9.2,-.27),Vector2(37.8,1.27),.008)
+	pile.scatter(6000,way_spot,lane_heap,leaf_floor,Vector2(15.8,-.27),Vector2(22.,1.27),.008)
+	pile.scatter(24000,wood_spot,stair_heap,leaf_floor,Vector2(0.,-.84),Vector2(6.3,.84),.01)
+	pile.scatter(6500,way_spot,yard_heap,leaf_floor,Vector2(16.8,.8),Vector2(20.9,4.),0.)
+	pile.finish()
+	# 돌 틈에서 올라온 풀. 단마다가 아니라 구석 몇 군데에만 난다.
+	for q: Array in [[.58,.42,.20],[1.00,.30,.17],[1.33,-.08,.15],[2.04,.52,.26],[2.40,-.70,.34],[2.74,.60,.17],[3.10,.10,.24],[3.80,.60,.20],[4.50,-.68,.30],[5.55,.25,.22]]:
+		var p := wood_spot(q[0],q[1])
 		var y := float(level_of.call(Vector2(p.x,-p.y)))
-		if not is_finite(y):
-			return
-		var tilt := Basis(Vector3(luck.randfn(),0.,luck.randfn()).normalized(),luck.randf_range(0.,.35+3.*heap))
-		var size := luck.randf_range(.055,.115)
-		var turn := tilt*Basis(Vector3.UP,luck.randf()*TAU)
-		var at := at_world(p,y+.012+heap*luck.randf())
-		var key := Vector3i(luck.randi()%4,floori(at.x/5.),floori(at.z/5.))
-		var tint: Color = Color(["a5825c","8a6544","bb9870","6d4d36","977250","7b5a40","a08a52"][luck.randi()%7]).darkened(luck.randf()*.22)
-		lots.get_or_add(key,[]).append([Transform3D(turn*size,at),tint])
-	# 갈림길 석축 밑에서 길 안쪽으로 흘러내린 더미
-	for i in 12500:
-		var near := pow(luck.randf(),1.9)
-		var u := 18.6+8.9*pow(luck.randf(),1.35)
-		lay.call(way_spot(u,1.27-1.15*near),.11*(1.-near)*(1.-near))
-	# 돌계단. 디딤마다 안쪽 구석과 양옆에 더 쌓인다.
-	for i in 11000:
-		var side := luck.randf_range(-1.,1.)
-		side = signf(side)*pow(absf(side),.75)*.84
-		var step := luck.randi_range(-1,17)
-		lay.call(wood_spot((step+1.-pow(luck.randf(),1.35))*.35,side),.045)
-	# 계단 발치와 돌집 앞마당
-	for i in 3000:
-		lay.call(way_spot(luck.randf_range(16.8,20.9),luck.randf_range(.75,3.1)),.05)
-	# 나머지 길은 양쪽 가장자리로 쓸려 가고 가운데에는 드문드문 남는다.
-	for i in 5200:
-		var near := pow(luck.randf(),2.2)
-		var u := luck.randf_range(9.5,37.)
-		lay.call(way_spot(u,-.26+.85*near if i%2 else 1.25-.85*near),.03*(1.-near))
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = true
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.roughness = .82
-	mat.metallic_specular = .28
-	mat.backlight_enabled = true
-	mat.backlight = Color(.10,.06,.03)
-	for key: Vector3i in lots:
-		var group := MultiMesh.new()
-		group.transform_format = MultiMesh.TRANSFORM_3D
-		group.use_colors = true
-		group.mesh = forms[key.x]
-		group.instance_count = lots[key].size()
-		for i in lots[key].size():
-			group.set_instance_transform(i,lots[key][i][0])
-			group.set_instance_color(i,lots[key][i][1])
-		var node := MultiMeshInstance3D.new()
-		node.name = "ShadeDeadLeaves"
-		node.multimesh = group
-		node.material_override = mat
-		node.visibility_range_end = 45.
-		add_child(node,true)
-
-## 길이 1 의 마른 잎. 가운데 맥에서 접히고 길이로 말린다.
-func curled_leaf(curl: float,fold: float) -> Mesh:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	const HALF := [.0,.17,.24,.19,.0]
-	var rows := []
-	for i in 5:
-		var t := i/4.
-		var spine := Vector3(0,curl*.42*(t-.5)*(t-.5)*2.,t-.5)
-		var wide: float = HALF[i]
-		rows.append([spine+Vector3(-wide,wide*fold,0),spine,spine+Vector3(wide,wide*fold*1.25,0)])
-	for i in 4:
-		for k in 2:
-			var quad := [rows[i][k],rows[i][k+1],rows[i+1][k+1],rows[i][k],rows[i+1][k+1],rows[i+1][k]]
-			for n: int in 6:
-				# 맥 둘레는 조금 옅고 가장자리는 짙게 마른다.
-				var rim := absf((quad[n] as Vector3).x)/.24
-				tool.set_color(Color.WHITE.lerp(Color(.62,.55,.50),rim*.8))
-				tool.set_smooth_group(k)
-				tool.add_vertex(quad[n])
-	tool.generate_normals()
-	return tool.commit()
+		if is_finite(y):
+			leaf_mass(at_world(p,y+.10),Vector3(q[2],float(q[2])*.7,float(q[2])*.6),70,["5c8f36","7aa844","4b7a30","93b557"],.09,.17)
