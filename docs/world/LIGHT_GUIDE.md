@@ -42,6 +42,20 @@ room(3.16, 6.34, -.10, 2.56, .018)   # 라멘집. 왼쪽, 오른쪽, 아래, 위
 
 지금은 라멘집 모양 하나뿐이다. 다른 업종에 그대로 쓰면 같은 가게가 되풀이되니, 필요한 업종을 재질·조명 담당에게 알린다.
 
+### 집 창과 다른 가게의 유리
+집 창(`Window.gdshader`)의 커튼과 장지 사이로는 미리 구운 방이 보인다. 다다미방, 부엌, 복도, 창고 등 열 가지 가운데 창 크기에 맞는 것이 골라지고, 좌우와 빛깔이 창마다 다르다. 공용 창을 쓰는 집은 손댈 것이 없다. 구역 파일에서 창을 따로 세울 때만 아래처럼 쓴다. 모두 한 셰이더와 한 재질을 나눠 쓰므로 새 유리 셰이더를 만들지 않는다.
+
+```gdscript
+panes.begin(Mesh.PRIMITIVE_TRIANGLES)                       # SurfaceTool 하나에 모은다
+HareInteriors.pane(panes, 자리, Vector2(폭, 높이), 0~1의 수)   # 집 창. 수가 같으면 같은 방
+HareInteriors.shop(panes, 자리, Vector2(폭, 높이), "florist")  # 가게 유리. closed grocer books office cafe
+panes.set_material(HareInteriors.glass())
+```
+
+- 자리의 +z 가 길 쪽이다. 진열한 모형이 있으면 그 뒤에 둔다. 들어갈 수 있는 방이나 모형으로 만든 가게 안에는 쓰지 않는다.
+- 방을 고치거나 바꾸려면 `tools/windows/rooms.py`를 고치고 `python3 tools/windows/make.py`(10분쯤)로 다시 굽는다. 배치만 볼 때는 `--samples 6 --out /tmp/방`이면 30초다.
+- 견줄 때는 F1 창의 「창문 속 방」이나 `--no-window-rooms`로 끈다. `Shots.gd` 목록에서는 줄 끝에 `rooms=0`을 적는다.
+
 ## 6. 바닥 비침
 상점가 돌바닥(`StreetSlab.gdshader`)은 천창, 등, 가게 유리가 비치는 모양을 직접 셈한다. 지붕 치수를 셰이더에 적어 두었으니 `Arcade.gd`의 높이나 폭을 바꾸면 `overhead()`도 함께 고친다. 다른 길에는 쓰지 못한다.
 

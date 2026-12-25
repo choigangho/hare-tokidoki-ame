@@ -12,6 +12,8 @@ var beds := []
 var setback := 0.
 var limits := PackedVector2Array()
 var first_edge := 0
+# 창유리와 가게 유리 뒤의 방
+var panes := SurfaceTool.new()
 var scanned := HareScans.ready(["patched_plaster","rust_panel","rust_spots"])
 
 func part_material(tint: String) -> Material:
@@ -82,6 +84,7 @@ func street(edges: PackedVector2Array,landings: Array[Dictionary]) -> void:
 	name = "NorthRow"
 	position = ORIGIN
 	rotation.y = .25
+	panes.begin(Mesh.PRIMITIVE_TRIANGLES)
 	first_edge = edges.size()
 	# 물러난 셔터와 가게 앞의 기존 보행 격자 빈칸을 경사에 따라 잇는다.
 	for j in 24:
@@ -95,6 +98,11 @@ func street(edges: PackedVector2Array,landings: Array[Dictionary]) -> void:
 	edges.append_array(limits)
 	skyline()
 	finish_parts()
+	panes.set_material(HareInteriors.glass())
+	var rooms := MeshInstance3D.new()
+	rooms.name = "RoomPanes"
+	rooms.mesh = panes.commit()
+	add_child(rooms)
 
 func boundary(x: float,z: float,end: float,far: float) -> void:
 	for p: Vector3 in [Vector3(x,0,z),Vector3(end,0,far)]:
@@ -108,7 +116,8 @@ func window(x: float,y: float,w: float,h: float,n: int,depth := .12) -> void:
 	panel(x,y,w+.12,h+.12,SASH,depth)
 	for i in n:
 		var cx := x-w*.5+w*(i+.5)/n
-		panel(cx,y,w/n-.042,h,GLASS if i%3 else "536066",depth+.036,.034)
+		var spot := Vector3(cx,y,FRONT+depth+.053-setback)
+		HareInteriors.pane(panes,Transform3D(Basis.IDENTITY,spot),Vector2(w/n-.042,h),fposmod(sin(cx*12.99+y*78.23)*437.58,1.))
 		panel(cx-w/n*.5,y,.028,h+.03,"b3b4ac",depth+.06)
 	panel(x,y-h*.5,w+.16,.056,"a7a59b",depth+.075,.16)
 
@@ -508,8 +517,9 @@ func store(x: float,w: float,blue: bool) -> void:
 
 func shop_front(x: float,w: float) -> void:
 	var gw := w-.39
-	# 불투명 유리판은 두지 않는다. 밝은 안벽 앞 얕은 칸에 소품을 넣는다.
-	panel(x,1.57,gw,2.63,"343834",.04)
+	# 앞줄의 화초는 모형이고, 그 뒤로 화초와 상자가 놓인 깊은 가게가 보인다.
+	HareInteriors.shop(panes,Transform3D(Basis.IDENTITY,Vector3(x,1.39,FRONT+.066-setback)),Vector2(gw,2.27),"florist")
+	panel(x,2.705,gw,.36,"343834",.04)
 	for side: float in [-1.,1.]:
 		panel(x+side*1.25,.62,1.7,.05,"d9d4c8",.2,.26)
 	for k in 10:

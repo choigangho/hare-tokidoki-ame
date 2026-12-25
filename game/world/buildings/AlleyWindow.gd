@@ -1,7 +1,7 @@
 extends RefCounted
 ## 첫 골목 다섯 집. 창 한 칸의 부재를 한 메시로 묶고 창별 외곽은 계단 검사에 남긴다.
 var trim := StandardMaterial3D.new()
-var glass := ShaderMaterial.new()
+var glass := HareInteriors.glass()
 var cube := BoxMesh.new().surface_get_arrays(0)
 var wood := SurfaceTool.new()
 var panes := SurfaceTool.new()
@@ -9,7 +9,6 @@ var panes := SurfaceTool.new()
 func _init() -> void:
 	trim.vertex_color_use_as_albedo = true
 	trim.roughness = .72
-	glass.shader = preload("res://shaders/Window.gdshader")
 
 func bar(x: float,y: float,z: float,w: float,h: float,d: float,tint: String) -> void:
 	var scale := Vector3(w,h,d)
