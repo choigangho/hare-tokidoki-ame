@@ -124,7 +124,7 @@ func run() -> void:
 		check_rail_shade()
 		check_chime_lane()
 		check_park_stop()
-		check_stone_court()
+		check_pink_front()
 		check_quay_rise()
 		check_music_window()
 		check_view_junction()
@@ -8727,40 +8727,33 @@ func check_park_stop() -> void:
 	if not failed:
 		print("[town] 풍경 가게 계단에서 상점길로 세 줄 왕복과 서쪽 정류장 착석 통과")
 
-func check_stone_court() -> void:
-	const Court := preload("res://world/districts/west/StoneCourt.gd")
-	var walk := town.walker
+func check_pink_front() -> void:
+	const Corner := preload("res://world/districts/west/StepCorner.gd")
 	const Roof := preload("res://world/districts/station/StationPlatform.gd")
+	var walk := town.walker
 	var count := 0
 	for parent in town.get_children():
-		if parent is Court or parent is HareWalk.ChimeLane or parent is HareWalk.ParkCycles:
+		if parent is HareWalk.ChimeLane or parent is HareWalk.ParkCycles:
 			for child in parent.get_children():
 				if child is Roof and child.pieces.is_empty() and child.get_child_count()>=3:
 					count += 1
-	if count!=3:
-		push_error("[town] 서쪽 지붕 세 곳 밑면·테두리 누락")
+	if count!=2:
+		push_error("[town] 서쪽 지붕 두 곳 밑면·테두리 누락")
 		failed = true
 		return
-	for q: Vector2 in Court.POSTS+[Vector2(34.53,-34.4),Vector2(33.38,-32.4),Vector2(35.72,-32.4)]:
-		if not walk.near_obstacle(q):
-			push_error("[town] 지장당과 처마 경계 누락 %s"%q)
+	for x: float in [33.6,35.2,37.2]:
+		var p := Vector2(x,Corner.LINE)
+		walk.foot_y = walk.height_at(p+Vector2(0,.9))
+		if not is_finite(walk.foot_y) or not walk.near_obstacle(p):
+			push_error("[town] 분홍 차고 앞 경계 누락 %s"%p)
 			failed = true
 			return
-	for delta: float in [0.,-.37,.37]:
-		var x := Court.CENTER+delta
-		var path := PackedVector3Array([Vector3(28.68+delta,0,-13.1),Vector3(28.68+delta,0,-18.7),
-			Vector3(33.26+delta,0,-21.88),Vector3(35.17+delta,0,-23.58),
-			Vector3(35.05+delta,0,-25.55),Vector3(x,0,-27.6),Vector3(x,0,-33.19)])
-		lookout_round_trip(path)
+	for delta: float in [0.,-.3,.3]:
+		lookout_round_trip(PackedVector3Array([Vector3(28.68+delta,0,-13.1),Vector3(28.68+delta,0,-18.7),
+			Vector3(33.26+delta,0,-21.88),Vector3(35.4+delta,0,-23.6),Vector3(38.6,0,-23.6+delta)]))
 		if failed:
 			return
-		for j in 4:
-			var h := walk.height_at(Vector2(x,-30.84-j*.4))
-			if not is_finite(h) or absf(h-Court.LEVEL-Court.RISE*j)>.004:
-				push_error("[town] 지장당 앞 디딤 높이 확인")
-				failed = true
-				return
-	print("[town] 정류장부터 B2302 처마와 지장당 세 단까지 세 줄 왕복 통과")
+	print("[town] 정류장에서 분홍 차고 앞까지 세 줄 왕복 통과")
 
 func check_quay_rise() -> void:
 	const Rise := preload("res://world/districts/west/QuayRise.gd")
@@ -8789,10 +8782,10 @@ func check_quay_rise() -> void:
 			return
 	for x: float in [50.74,48.1,42.83,35.2,34.04]:
 		if not walker.hill.blocked(Vector2(x,-Rise.lip(x)),Rise.TOP):
-			push_error("[town] 지장당 윗길 바깥 난간 누락 %s"%x)
+			push_error("[town] 가게 뒤 윗길 바깥 난간 누락 %s"%x)
 			failed = true
 			return
-	print("[town] 흰 3층집 옆 돌계단 30단과 지장당 위 굽이 세 줄 왕복 통과")
+	print("[town] 흰 3층집 옆 돌계단 30단과 가게 뒤 윗길 세 줄 왕복 통과")
 
 func check_music_window() -> void:
 	const Music := preload("res://world/districts/west/MusicWindow.gd")
