@@ -93,9 +93,23 @@ func cover() -> void:
 	piece((near+far)*.5,Vector3(near.distance_to(far),.97,.13),"rib_d9cdd1",Basis(along,Vector3.UP,along.cross(Vector3.UP)).orthonormalized())
 	for y: float in [-.47,.47]:
 		span(near+Vector3.UP*y,far+Vector3.UP*y,.20,.07,"b7aa9f")
-	block(-3.55,-1.35,6.12,6.23,-.05,OUT,"rib_5a4a42")
+	# 앞판 뒤에 바로 붙는 지붕판. 양쪽 처마와 겹쳐 사이로 하늘이 비치지 않는다.
+	var turn := Basis(along,Vector3.UP,along.cross(Vector3.UP)).orthonormalized()
+	piece((near+far)*.5+Vector3(0,-.42,0)+turn.z*1.42,Vector3(near.distance_to(far)+.5,.07,2.9),"rib_5a4a42",turn)
+	tailor_side()
 	for x: float in [.6,3.6,6.0]:
 		block(x-.62,x+.62,6.00,6.07,1.35,1.52,"f0ece0")
+
+## 양재점의 샛길 쪽 옆벽(N384 H090·H135). 거친 돌벽을 매끈한 흰 회벽과 짙은 밑동으로 덮는다.
+func tailor_side() -> void:
+	const PLASTER := "smooth_cbc8be"
+	const LOW_WALL := "smooth_3f4448"
+	for run: Array in [[Vector2(170.43,-1.39),Vector2(171.19,.57)],[Vector2(171.19,.57),Vector2(179.30,-2.34)]]:
+		stand(run[0],run[1])
+		var l: float = (run[0] as Vector2).distance_to(run[1])
+		block(-.04,l+.12,3.75,6.62,-.05,.13,PLASTER)
+		block(-.04,l+.14,2.60,3.75,-.05,.15,LOW_WALL)
+	stand(LEFT_FRONT,RIGHT_FRONT)
 
 func shop() -> void:
 	# 어두운 안쪽 벽과 바닥 턱
