@@ -37,6 +37,8 @@ static func hang(root: Node) -> int:
 			if glass and HareInteriors.wired.any(func(held: WeakRef) -> bool: return held.get_ref()==glass):
 				node.set_meta("curtains",true)
 				count += dress(node,s,glass)
+	if count and not HarePaneRooms.stage:
+		root.add_child(HarePaneRooms.new())
 	return count
 
 static func show(value: bool) -> void:
@@ -50,8 +52,8 @@ static func show(value: bool) -> void:
 static func tell(key: StringName,value: float) -> void:
 	told[key] = value
 	if cloth:
-		cloth.set_shader_parameter(key,value)
-		lace.set_shader_parameter(key,value)
+		for paint: ShaderMaterial in [cloth,lace,HarePaneRooms.paint,HarePaneRooms.drops]:
+			paint.set_shader_parameter(key,value)
 
 static func dress(node: MeshInstance3D,surface: int,glass: ShaderMaterial) -> int:
 	var data := node.mesh.surface_get_arrays(surface)
@@ -96,9 +98,12 @@ static func dress(node: MeshInstance3D,surface: int,glass: ShaderMaterial) -> in
 		seen[spot] = true
 		var code := tint[order[i]]
 		var size := Vector2(code.g*6.,code.b*4.)
-		if absf(out.y)>.2 or size.y<=.32 or size.x<=.42:
+		if absf(out.y)>.2:
 			continue
 		var side := Vector3.UP.cross(out).normalized()
+		HarePaneRooms.note(node,Basis(side,out.cross(side),out),sum,size,roundi(code.r*255.),row)
+		if size.y<=.32 or size.x<=.42:
+			continue
 		pick(piles,Basis(side,out.cross(side),out),sum,size,roundi(code.r*255.),row)
 	for key: int in piles:
 		var pile: Array = piles[key]
@@ -121,7 +126,7 @@ static func dress(node: MeshInstance3D,surface: int,glass: ShaderMaterial) -> in
 		hung.append(weakref(row))
 	# 비치는 하늘은 그 창의 유리와 같은 지도를 읽는다.
 	if glass.get_shader_parameter("rows"):
-		for paint: ShaderMaterial in [cloth,lace]:
+		for paint: ShaderMaterial in [cloth,lace,HarePaneRooms.paint]:
 			paint.set_shader_parameter("skyline",glass.get_shader_parameter("skyline"))
 			paint.set_shader_parameter("rows",glass.get_shader_parameter("rows"))
 	return piles.size()
@@ -187,6 +192,7 @@ static func weave() -> void:
 	cloth.shader = preload("res://shaders/Curtain.gdshader")
 	lace = ShaderMaterial.new()
 	lace.shader = preload("res://shaders/CurtainLace.gdshader")
+	HarePaneRooms.mix()
 	told["stirring"] = float(HareInteriors.stirring)
 	for key: String in told:
 		tell(key,told[key])

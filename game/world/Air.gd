@@ -64,6 +64,7 @@ func set_cover(map: Texture2D,area: Vector4) -> void:
 	pane.material_override.set_shader_parameter("finish_area",area)
 	hang_tips()
 	litter.set_cover(map,area)
+	HarePaneRooms.set_cover(map,area)
 	cover = [map,area]
 	sound.set_cover(map.get_image(),area)
 	if town.contact_material:

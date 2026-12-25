@@ -54,6 +54,7 @@ panes.set_material(HareInteriors.glass())
 
 - 자리의 +z 가 길 쪽이다. 진열한 모형이 있으면 그 뒤에 둔다. 들어갈 수 있는 방이나 모형으로 만든 가게 안에는 쓰지 않는다.
 - 방을 고치거나 바꾸려면 `tools/windows/rooms.py`를 고치고 `python3 tools/windows/make.py`(10분쯤)로 다시 굽는다. 배치만 볼 때는 `--samples 6 --out /tmp/방`이면 30초다.
+- 8~10m 안으로 다가선 창에는 그림 대신 같은 방의 모형이 선다(`world/PaneRooms.gd`). 한 번에 열네 칸까지이고, 방 열 가지가 재질 하나와 겹 그림 두 장을 나눠 쓴다. 집의 방을 고치면 `python3 tools/windows/solid.py`(15분쯤, `--only 방이름`은 1분 남짓)도 다시 돌린다. 발과 장지가 있는 창, 가게 유리는 가까이서도 그림이다.
 - 전후 그림을 보고 정할 때까지 꺼져 있다. F1 창의 「창문 속 방」이나 `--window-rooms`로 켠다. `Shots.gd` 목록과 촬영 주문에서는 줄 끝에 `rooms=1`(켬)이나 `rooms=0`(끔)을 적는다.
 - 아래 커튼, 텔레비전, 빗방울은 방을 켰을 때만 보인다. 끄면 예전 창(`WindowPlain.gdshaderinc`) 그대로다.
 - 커튼은 진짜 메시다(`world/Curtains.gd`). 켤 때 걷은 것, 묶은 것, 다 친 것, 얇은 속커튼을 짜서 `Window.gdshader`를 쓰는 창마다 크기에 맞춰 건다. 창 뒤가 벽으로 막혀 있어 모습은 벽 속에 두고 깊이 값만 유리 앞으로 옮긴다(`CurtainHang.gdshaderinc`). 천의 무늬는 `Drapery.gdshaderinc`에 있다. 다 가린 창은 열에 하나가 안 된다. 색은 Forward+ 로 보고 정한다. gl_compatibility 에서는 훨씬 어둡게 나온다.

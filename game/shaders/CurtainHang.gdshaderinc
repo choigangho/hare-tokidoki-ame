@@ -1,4 +1,4 @@
-// 창 안에 건 천(Curtain, CurtainLace)이 함께 쓰는 자리와 빛. PaneLife.gdshaderinc 다음에 넣는다.
+// 창 안의 모형(Curtain, CurtainLace)이 함께 쓰는 자리와 빛. 천과 방, 유리의 물방울이 같은 셈을 쓴다. PaneLife.gdshaderinc 다음에 넣는다.
 // 창 뒤는 벽으로 막혀 있다. 모습은 벽 속의 제자리에 두고 깊이 값만 유리 바로 앞으로 옮겨, 비스듬히 보면 창틀에 가려지고 방과 어긋나 보인다.
 uniform sampler2D skyline : filter_linear, repeat_disable;
 uniform float rows = 0.;
@@ -7,6 +7,8 @@ uniform float stirring = 1.;
 // 천이 물러난 깊이 가운데 가장 깊은 곳(m)
 const float DEEP = .16;
 const float RAIL = .03;
+// 1 이면 천 대신 방의 모형(Curtain), 2 이면 유리에 맺힌 물(CurtainLace)이다. 셰이더를 늘리지 않으려고 한데 둔다.
+uniform float solid = 0.;
 varying vec3 hang_at;
 varying flat vec3 hang_eye;
 varying flat vec4 hang_code;
@@ -22,6 +24,7 @@ varying vec3 hang_norm;
 	float flip = sign(dot(MODEL_MATRIX[0].xyz,hang_side)); \
 	hang_code = INSTANCE_CUSTOM; \
 	vec3 corner = vec3(-.5*flip*hang_code.y,.5*hang_code.z+RAIL,-gap); \
+	if (solid>0.) corner = vec3(-COLOR.r*flip*size.x,-COLOR.g*size.y,0.); \
 	hang_at = corner+VERTEX*size*vec3(flip,1.,1.); \
 	hang_norm = normalize(NORMAL/size*vec3(flip,1.,1.)); \
 	vec3 middle = MODEL_MATRIX[3].xyz-hang_side*corner.x-vec3(0.,corner.y,0.)-hang_out*corner.z; \
@@ -29,7 +32,7 @@ varying vec3 hang_norm;
 	hang_eye = vec3(dot(from,hang_side),from.y,dot(from,hang_out)); \
 	vec3 world = middle+hang_side*hang_at.x+vec3(0.,hang_at.y,0.)+hang_out*hang_at.z; \
 	POSITION = PROJECTION_MATRIX*(VIEW_MATRIX*vec4(world,1.)); \
-	float thin = .002+.004*clamp((hang_at.z+DEEP)/DEEP,0.,1.); \
+	float thin = solid>1.5 ? .020 : solid>0. ? .001+.011/(1.-min(hang_at.z,0.)) : .014+.004*clamp((hang_at.z+DEEP)/DEEP,0.,1.); \
 	float share = (hang_eye.z-thin)/max(hang_eye.z-hang_at.z,.001); \
 	vec4 near = PROJECTION_MATRIX*(VIEW_MATRIX*vec4(mix(CAMERA_POSITION_WORLD,world,share),1.)); \
 	POSITION.z = near.z/near.w*POSITION.w;

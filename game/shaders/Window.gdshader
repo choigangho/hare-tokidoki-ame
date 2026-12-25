@@ -148,8 +148,7 @@ void fragment() {
 			float sill = shop || size_m.y>1.5 ? .05 : clamp(2.02-pane_m.y,.3,1.25);
 			vec2 spot = vec2(hall.x*.5+(where-.5)*(hall.x-pane_m.x-.1)+(at.x+bend.x-.5)*pane_m.x,sill+(at.y+bend.y)*pane_m.y);
 			look_in(spot,vec3(-dot(eye,right),-eye.y,-facing),id,fract(seed*389.3)<.5 && !shop,wide_x*pane_m,wide_y*pane_m,int(mix(6.,36.,detail)),room_by_day,room_by_lamp);
-			// 같은 방이라도 집마다 벽지와 장판의 빛깔이 조금 다르다.
-			vec3 cast = shop ? vec3(1.) : mix(vec3(1.10,.98,.86),vec3(.90,1.,1.08),fract(seed*127.1))*mix(.72,1.12,fract(seed*71.3));
+			vec3 cast = shop ? vec3(1.) : pane_cast(seed);
 			room_by_day *= cast*(1.-cover);
 			room_by_lamp *= cast*(1.-cover);
 			inside *= cover;
@@ -167,10 +166,7 @@ void fragment() {
 		float rim = pow(1.0-facing,3.0);
 		ALBEDO = inside*frame*shade;
 		if (!shop && rooms>0.) {
-			// 볕이 드는 바깥에 견주면 방은 어둡고 푸르스름하다. 떨어져 보면 하늘이 비쳐 안이 묻히고 다가서면 드러난다.
-			float grey = dot(room_by_day,vec3(.3,.59,.11));
-			room_by_day = mix(vec3(grey),room_by_day,.72)*vec3(.90,1.,1.10);
-			room_by_day *= mix(1.,.48,smoothstep(4.,17.,dist))*mix(.62,1.12,fract(seed*53.9));
+			room_by_day = pane_day(room_by_day,seed,dist);
 		}
 		EMISSION = room_by_day*room_dim*(shop ? 2.1 : 1.45)*wx_day*frame+mix(vec3(.009,.015,.019),vec3(.091,.136,.18),sky)*(.53+rim)*frame*wx_day;
 		// 셋에 하나쯤 불이 켜진다. 커튼에 막힌 만큼 어둡고 등 가까이가 밝다.
