@@ -1,8 +1,11 @@
 class_name HareKeiVan extends Node3D
 ## 상표 없는 상자형 경차. 앞은 -Z, 바닥 가운데가 원점이다. 길이 3.4 m, 폭 1.48 m, 높이 1.9 m.
+# 창의 아래와 위. 이 사이의 차체는 모서리 기둥만 남기고 비워 안이 보인다.
+const SILL := 1.04
+const BROW := 1.63
 # 높이마다 앞 끝, 뒤 끝, 폭의 절반, 모서리 반지름
 const RINGS := [[.24,1.60,1.62,.66,.10],[.32,1.68,1.68,.715,.13],[.62,1.70,1.70,.735,.15],[.93,1.66,1.70,.735,.16],
-	[1.00,1.58,1.69,.725,.16],[1.40,1.28,1.665,.685,.15],[1.70,1.06,1.63,.645,.14],[1.80,.96,1.58,.61,.14],[1.86,.80,1.46,.52,.14],[1.885,.55,1.2,.36,.12]]
+	[1.00,1.58,1.69,.725,.16],[SILL,1.55,1.6875,.721,.159],[1.40,1.28,1.665,.685,.15],[BROW,1.111,1.638,.654,.142],[1.70,1.06,1.63,.645,.14],[1.80,.96,1.58,.61,.14],[1.86,.80,1.46,.52,.14],[1.885,.55,1.2,.36,.12]]
 
 func at(y: float) -> Array:
 	for i in range(1,RINGS.size()):
@@ -29,6 +32,8 @@ func build(paint: Color) -> void:
 			st.add_vertex(Vector3(cx+cos(a)*r,ring[0],cz+sin(a)*r))
 	for i in RINGS.size()-1:
 		for k in n:
+			if RINGS[i][0]>=SILL and RINGS[i][0]<BROW and k%ARC==ARC-1:
+				continue
 			var a := i*n+k
 			var b := i*n+(k+1)%n
 			for v: int in [a,b,a+n,b,b+n,a+n]:
@@ -47,13 +52,17 @@ func build(paint: Color) -> void:
 	body.mesh = st.commit()
 	body.material_override = skin
 	add_child(body)
-	var glass := flat(Color("1c2325"),.2)
+	var glass := flat(Color(.07,.10,.10,.34),.06)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	var rubber := flat(Color("1c1c1c"),.8)
 	var trim := flat(Color("2b2d2c"),.55)
 	var silver := flat(Color("7d807e"),.4)
 	for side: float in [-1.,1.]:
 		for run: Array in [[-1.22,-.39],[-.39,.58],[.58,1.50]]:
-			side_pane(side,(run[0] as float)+.045,(run[1] as float)-.045,1.05,1.60,glass)
+			side_pane(side,(run[0] as float)+.045,(run[1] as float)-.045,SILL,BROW,glass)
+		# 창 사이 기둥
+		for z: float in [-.39,.58]:
+			side_pane(side,z-.05,z+.05,SILL,BROW,skin)
 		# 문 틈과 손잡이, 뒷문 레일
 		for z: float in [-.39,.58]:
 			side_pane(side,z-.006,z+.006,.36,1.66,trim)
@@ -64,8 +73,9 @@ func build(paint: Color) -> void:
 		block(Vector3(side*.70,.27,.02),Vector3(.05,.10,1.72),trim)
 		for z: float in [-1.12,1.12]:
 			wheel(Vector3(side*.672,.27,z),rubber,silver)
-	end_pane(-1.,.59,1.03,1.66,glass)
-	end_pane(1.,.56,1.06,1.60,glass)
+	end_pane(-1.,.59,SILL,BROW,glass)
+	end_pane(1.,.59,SILL,BROW,glass)
+	cabin()
 	# 앞뒤 등, 빈 번호판, 범퍼
 	for side: float in [-1.,1.]:
 		# 앞등은 차체 모서리를 따라 감긴다.
@@ -83,6 +93,41 @@ func build(paint: Color) -> void:
 	block(Vector3(.0,.74,1.708),Vector3(.33,.165,.012),flat(Color("d8b83c"),.5))
 	block(Vector3(0,1.72,1.60),Vector3(.30,.04,.05),flat(Color("8e211c"),.3))
 	block(Vector3(0,.22,0),Vector3(1.24,.12,2.9),trim)
+
+## 창으로 들여다보이는 좌석과 운전대. 운전석은 오른쪽이다.
+func cabin() -> void:
+	var cloth := flat(Color("4a4c4e"),.9)
+	var plastic := flat(Color("2c2e2f"),.7)
+	var lining := flat(Color("8d8b84"),.9)
+	block(Vector3(0,.50,.10),Vector3(1.34,.03,3.0),plastic)
+	block(Vector3(0,1.735,.30),Vector3(1.10,.02,2.2),lining)
+	for side: float in [-1.,1.]:
+		block(Vector3(side*.685,.78,.22),Vector3(.03,.50,2.5),lining)
+	# 등받이와 방석, 머리받이의 옆모습(x 앞, y 위)
+	var back := PackedVector2Array([Vector2(-.10,.72),Vector2(-.27,1.22),Vector2(-.25,1.28),Vector2(-.19,1.29),Vector2(-.15,1.24),Vector2(.0,.80),Vector2(-.02,.72)])
+	var base := PackedVector2Array([Vector2(-.10,.60),Vector2(-.10,.76),Vector2(.33,.80),Vector2(.40,.76),Vector2(.40,.62)])
+	var rest := PackedVector2Array([Vector2(-.27,1.32),Vector2(-.30,1.45),Vector2(-.27,1.49),Vector2(-.21,1.48),Vector2(-.19,1.33)])
+	for row: Array in [[-.42,[-.33,.33],.24],[.72,[-.31,.31],.29]]:
+		for x: float in row[1]:
+			for part: Array in [[back,row[2]],[base,row[2]],[rest,.12]]:
+				var node := MeshInstance3D.new()
+				node.mesh = HareSlab.mesh(part[0],part[1],cloth)
+				node.transform = Transform3D(Basis(Vector3.UP,PI*.5),Vector3(x,0,row[0]))
+				add_child(node)
+	block(Vector3(0,.90,-1.24),Vector3(1.30,.26,.34),plastic)
+	block(Vector3(.33,1.05,-1.17),Vector3(.36,.07,.18),plastic)
+	var wheel_ring := TorusMesh.new()
+	wheel_ring.inner_radius = .165
+	wheel_ring.outer_radius = .190
+	wheel_ring.rings = 28
+	wheel_ring.ring_segments = 8
+	var turn := MeshInstance3D.new()
+	turn.mesh = wheel_ring
+	turn.material_override = plastic
+	turn.transform = Transform3D(Basis(Vector3.RIGHT,.95),Vector3(.33,1.08,-.93))
+	add_child(turn)
+	block(Vector3(.33,1.03,-1.00),Vector3(.05,.05,.20),plastic)
+	block(Vector3(0,1.55,-1.03),Vector3(.20,.055,.02),plastic)
 
 func flat(tint: Color,rough: float) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
