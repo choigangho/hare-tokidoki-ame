@@ -182,11 +182,6 @@ func slab_material(village: Node3D) -> ShaderMaterial:
 		mat.set_shader_parameter("scan",HarePictures.file(stone))
 		mat.set_shader_parameter("scan_relief",HarePictures.file(bumps,true))
 		mat.set_shader_parameter("scanned",true)
-	# 잔돌이 드러난 돌. 횡단보도 앞에서 먼저 입혀 본다.
-	if HareScans.ready(["aggregate"]):
-		mat.set_shader_parameter("chips",HareScans.picture("aggregate","Color"))
-		mat.set_shader_parameter("chips_relief",HareScans.picture("aggregate","NormalGL"))
-		mat.set_shader_parameter("chipped",true)
 	HareFinish.polished.append(mat)
 	return mat
 

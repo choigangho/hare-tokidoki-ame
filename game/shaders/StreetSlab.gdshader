@@ -6,10 +6,6 @@ uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap_anis
 uniform sampler2D scan : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D scan_relief : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform bool scanned = false;
-// 잔돌이 드러난 돌을 찍은 것. 한 장이 1.2 m 다.
-uniform sampler2D chips : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
-uniform sampler2D chips_relief : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
-uniform bool chipped = false;
 const vec3 SCAN_MEAN = vec3(.296,.270,.242);
 uniform vec2 origin;
 uniform vec2 along;
@@ -150,10 +146,6 @@ float box(vec2 q,vec2 lo,vec2 hi) {
 }
 
 #include "ArcadeDeep.gdshaderinc"
-
-// 잔돌이 드러난 돌은 이 길 전체에 깐다. 도중에 옛 바닥과 만나는 줄이 없다. 견줄 때 chips_on 을 0 으로 끈다.
-uniform float chips_on = 1.;
-const vec3 STONE = vec3(.43,.44,.44);
 
 // 바닥에서 튕긴 눈길이 만나는 상점가 지붕의 밝기. 치수는 Arcade.gd 와 같다. soft 는 거칠기 때문에 번지는 각도.
 vec3 overhead(vec2 q,vec3 way,float soft) {
@@ -311,31 +303,6 @@ void fragment() {
 	shade *= mix(1.13,.72,clump.y)*mix(.90,1.10,clump.x);
 	// 어귀의 돌은 알이 잘고 닳아 얼룩이 부드럽다.
 	col *= mix(vec3(1.),shade,raw*(mouth ? .58 : 1.));
-	// 새 돌: 잔돌 하나하나가 볼록하고 틈은 파였다(N297 P-25). 색은 돌의 종류만 정하고 나머지는 빛이 만든다.
-	// top 은 드러난 잔돌 1, 사이의 시멘트 0.
-	float trial = chips_on*(1.-pale)*(1.-step(1.5,floor(sag.y+.5)));
-	float top = 1.-bead.y;
-	vec2 dome = bead.zw*.5;
-	vec3 kind = mix(vec3(.105,.098,.090),vec3(.215,.190,.156),smoothstep(.10,.8,bead.x));
-	float flint = step(bead.x,.3);
-	if (trial>0. && chipped) {
-		vec2 at = q/1.2+hash2(floor(cell)+29.);
-		vec2 dx = dFdx(q)/1.2;
-		vec2 dy = dFdy(q)/1.2;
-		vec3 seen = textureGrad(chips,at,dx,dy).rgb;
-		dome = (textureGrad(chips_relief,at,dx,dy).xy*2.-1.)*vec2(1.,-1.);
-		float bright = dot(seen,vec3(.2126,.7152,.0722));
-		// 시멘트는 밝고 고르다. 그보다 어둡거나 빛깔이 있거나 기울어진 데가 잔돌이다.
-		float tint = max(seen.r,max(seen.g,seen.b))-min(seen.r,min(seen.g,seen.b));
-		top = clamp(smoothstep(.20,.15,bright)+smoothstep(.05,.09,tint)+smoothstep(.16,.50,length(dome))*.7,0.,1.);
-		flint = smoothstep(.11,.05,bright);
-		// 돌의 빛깔은 옅게만 남긴다.
-		kind = mix(vec3(1.),clamp(seen/max(bright,.02),.7,1.3),.30);
-	} else {
-		kind = vec3(1.);
-	}
-	// 깨끗한 돌: 어디서나 같은 잿빛이고 돌과 틈의 밝기만 조금 다르다. 때와 얼룩, 누런 기는 넣지 않는다. 누런 느낌은 천창과 등의 빛이 만든다.
-	kind *= STONE*mix(1.,.84,flint)*mix(.94,1.06,smoothstep(.10,.85,bead.x))*mix(.62,1.,top)*(.97+.06*id);
 	// 판마다 돌 빛깔이 조금씩 다르다.
 	float id2 = fract(id*37.7);
 	col *= mix(vec3(.98,1.,1.03),vec3(1.02,1.,.975),id2);
@@ -408,7 +375,7 @@ void fragment() {
 	col *= mix(vec3(1.92,2.02,2.14),inner,smoothstep(-15.,-2.,q.x));
 	// 어귀의 돌은 등빛을 받아도 잿빛이다(N297 H225·H270).
 	// 지붕 끝에 가까울수록 밟혀 바랜 돌이 하늘빛을 받아 밝고 푸르스름하다(N297 H270·H315).
-	col *= mix(mix(vec3(1.12,1.24,1.42),vec3(.86,.80,.69),smoothstep(-13.,-8.,q.x)),vec3(1.),smoothstep(-7.,mix(-1.5,14.,trial),q.x));
+	col *= mix(mix(vec3(1.12,1.24,1.42),vec3(.86,.80,.69),smoothstep(-13.,-8.,q.x)),vec3(1.),smoothstep(-7.,-1.5,q.x));
 	// 지붕 밑에서 오래 밟힌 돌은 때가 배어 한 톤 어둡다. 가게 쪽 가장자리가 조금 더 짙다.
 	col *= vec3(1.20,1.185,1.150)*(1.-.16*smoothstep(1.6,3.4,abs(q.y+.15)));
 	col *= mix(vec3(1.),vec3(1.,1.,.96),east);
@@ -420,11 +387,6 @@ void fragment() {
 	// 지붕이 끝난 바깥은 볕을 바로 받는다. 지붕 밑 밝기로 두면 하얗게 날아가므로 낮추고, 검은 알과 이음매를 살린다(N295).
 	float open_air = 1.-smoothstep(-17.5,-13.5,q.x);
 	col *= mix(vec3(1.),vec3(.42,.485,.58)*mix(.45,1.55,speck)*(1.-.45*seam*clamp(1.5-max(px.x,px.y)*30.,.25,1.)),open_air*(1.-cover));
-	// 새 돌은 위의 자리마다 다른 빛깔과 때를 받지 않고 이음매만 남긴다. 볕을 바로 받는 바깥만 하얗게 날지 않게 천천히 낮춘다.
-	kind *= 1.-.45*seam*clamp(1.5-max(px.x,px.y)*30.,.25,1.);
-	kind *= 1.-.45*rim*clamp(1.4-px.x*25.,.2,1.);
-	kind *= mix(.46,1.,smoothstep(-20.,14.,q.x));
-	col = mix(col,kind,trial);
 	// 사람이 많이 다닌 가운데는 닳아 조금 매끈하다.
 	float worn = (1.-smoothstep(.5,2.3,abs(q.y+.15)))*(.75+.5*broad);
 	float rough = clamp(mix(.90,.50,clamp(worn*(.55+.75*wide),0.,1.))-.10*spill+.25*(fine-.5),.32,.95);
@@ -445,12 +407,6 @@ void fragment() {
 	col *= mix(1.,.58,damp);
 	rough = mix(rough,.17+.12*speck,damp);
 	rough = mix(rough,.62+.25*fine,iron_part);
-	// 돌마다 거칠기가 다르다. 검은 돌과 밟힌 머리는 매끈하고 틈의 흙은 빛을 되비치지 않는다.
-	// 돌이 화소보다 작아지면 볼록함이 거칠기로 넘어간다.
-	float blur = smoothstep(.15,1.1,max(fwidth(q.x),fwidth(q.y))/.0125);
-	float polish = top*mix(1.,.55,blur)*mix(.45,1.,worn);
-	float stone_rough = mix(.94,mix(.58,.30,flint),polish);
-	rough = mix(rough,mix(stone_rough,.17+.12*speck,damp),trial);
 	if (sky_glow>0.) {
 		vec3 to_eye = normalize(mat3(INV_VIEW_MATRIX)*VIEW);
 		// 돌 하나하나가 조금씩 기울어 비친 모양이 판마다 어긋난다.
@@ -467,7 +423,6 @@ void fragment() {
 		// 비침은 위에서 셈했다. 엔진의 비침까지 세면 마른 바닥이 멀리서 하얗게 뜬다.
 		SPECULAR = mix(.08,.25,damp);
 	}
-	SPECULAR = mix(SPECULAR,mix(.04,.42,polish),trial*(1.-damp));
 	if (sunk>0.) {
 		// 홈 안은 빛이 덜 들고 모서리는 기울어 빛을 달리 받는다.
 		col *= 1.-.55*sunk*(1.-cover);
@@ -475,9 +430,6 @@ void fragment() {
 	if (scanned) {
 		// 줄눈과 쇠 덮개를 뺀 돌 면만 오톨도톨하다. 물이 고이면 평평해진다.
 		vec2 slope = (along*(bumps.x*.85+bead.z*.42*raw)+across*(bumps.y*.85+bead.w*.42*raw))*(1.-damp*.7)*(1.-iron_part);
-		// 새 돌은 잔돌의 볼록한 겉과 그 위의 잔 요철이 볕을 받는다.
-		dome = dome*1.5+bumps*.35;
-		slope = mix(slope,(along*dome.x+across*dome.y)*(1.-damp*.6)*(1.-iron_part),trial);
 		slope += (along*lean.x+across*lean.y)*.55*(1.-cover);
 		NORMAL = normalize(mat3(VIEW_MATRIX)*normalize(lay+vec3(slope.x,0.,slope.y)));
 	} else if (sunk>0.) {
@@ -486,7 +438,7 @@ void fragment() {
 	}
 	// 이음매에는 군데군데 누런 모래가 차 있다.
 	float sand = (1.-smoothstep(.002,.007+px.x,min(near.x,near.y)))*smoothstep(.52,.72,cloud(q+41.,.45))*clamp(1.4-px.x*40.,0.,1.)*(1.-cover);
-	col = mix(col,vec3(.125,.105,.074)*(.6+.8*fine),sand*(mouth ? .22 : .65)*(1.-trial));
+	col = mix(col,vec3(.125,.105,.074)*(.6+.8*fine),sand*(mouth ? .22 : .65));
 	// 이웃보다 솟은 판의 옆면은 때가 끼어 어둡다.
 	col *= mix(1.,.40,step(.5,part)*step(part,1.5));
 	// 호환 렌더러는 색을 화면 값으로 셈한다. 확인용 그림에서만 쓰인다.

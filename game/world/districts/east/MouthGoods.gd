@@ -66,7 +66,7 @@ func stand(key: String,flat: Vector2,out: Vector2,height: Callable,blocks: Array
 func grime(flat: Vector2,out: Vector2,shift: Vector2,size: Vector2,strength := 1.,tint := Color("1a1612")) -> void:
 	out = out.normalized()
 	var p := flat+Vector2(out.y,-out.x)*shift.x+out*shift.y
-	marks.put("stain",Vector3(p.x,0,p.y),Vector3.UP,size,strength*.2,atan2(out.x,out.y),tint)
+	marks.put("stain",Vector3(p.x,0,p.y),Vector3.UP,size,strength*.55,atan2(out.x,out.y),tint)
 
 func street(height: Callable) -> void:
 	var south := Vector2(-ALONG.y,ALONG.x)
