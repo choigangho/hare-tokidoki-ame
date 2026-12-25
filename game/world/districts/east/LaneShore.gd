@@ -64,6 +64,11 @@ func build(world: Dictionary,village: Node3D,height: Callable) -> void:
 	ledge(height)
 	chalkboard(height)
 	skins()
+	# 골목 서쪽 빈터에 낮은 집을 채운다.
+	var sheds := preload("res://world/districts/east/BackSheds.gd").new()
+	sheds.name = "BackSheds"
+	add_child(sheds)
+	sheds.raise_sheds(village)
 
 # --- 동쪽 ---------------------------------------------------------------
 
@@ -709,7 +714,7 @@ func chalkboard(height: Callable) -> void:
 	var at := Vector2(MENU_AT.x,-MENU_AT.y)
 	var out := Vector3(.80,0,-.60)
 	var x := Vector3.UP.cross(out)
-	wall = Transform3D(Basis(x,Vector3.UP,out),Vector3(at.x,level(at,height,{})+.022,at.y))
+	wall = Transform3D(Basis(x,Vector3.UP,out),Vector3(at.x,level(at,height,known)+.022,at.y))
 	feet.append(wall.origin)
 	for side: float in [1.,-1.]:
 		var tilt := wall.basis*Basis(Vector3.RIGHT,-.13*side)

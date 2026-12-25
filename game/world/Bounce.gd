@@ -49,11 +49,17 @@ func _exit_tree() -> void:
 		job = -1
 
 ## 하늘(world/weather/Sky.gd)이 섞은 값을 받는다. 눈에 띄게 달라졌을 때만 뒤에서 새로 섞는다.
+## 맑은 낮 상점가 어귀(N297)의 그늘은 트인 하늘을 받아 푸르스름하다. 마을에 쓰는 누런 하늘빛을 여기서만 식힌다.
+## 하늘빛이 누런 날씨에만 듣는다. 흐리거나 비 오는 날과 밤에는 그대로다.
+const SHADE := Color(.78,.96,1.24)
+static func open_sky(own: Color) -> Color:
+	return own.lerp(own*SHADE,clampf((own.r-own.b)/.06,0.,1.))
+
 func follow(s: Dictionary,lamp: OmniLight3D,finish: HareFinish) -> void:
 	if raw.is_empty() or job>=0:
 		return
 	var next: Array[Color] = [
-		(s.sky as Color).srgb_to_linear()*s.sky_power,
+		open_sky(s.sky).srgb_to_linear()*s.sky_power,
 		(s.pane_tint as Color).srgb_to_linear()*(s.roof*.78),
 		lamp.light_color.srgb_to_linear()*lamp.light_energy]
 	var sun: Color = (s.sun as Color).srgb_to_linear()*s.power

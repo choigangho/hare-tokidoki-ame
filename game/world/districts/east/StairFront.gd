@@ -12,7 +12,7 @@ func build(world: Dictionary,village: Node3D,height: Callable) -> void:
 	load_type()
 	marks = HareMarks.new(290)
 	marks.name = "StairMarks"
-	marks.ground = func(flat: Vector2) -> float: return level(flat,height,{})+.010
+	marks.ground = func(flat: Vector2) -> float: return level(flat,height,known)+.010
 	add_child(marks)
 	for house: Dictionary in world.houses:
 		if house.id=="B2566":
@@ -316,9 +316,26 @@ func tin_side(w: float) -> void:
 	begin(2493)
 	ledge(0.,w,3.02,.5,.6)
 	shade(0.,w,3.02,.7,.6)
-	ribbed([0.,w+.05,-.03,3.05],OUT,"b9bfbf")
-	solid("wood",w*.5,3.10,OUT+.16,w+.1,.10,.045,"8d8475",.006)
-	solid("steel",w*.5,3.17,OUT+.09,w+.1,.022,.26,"8b8a83",.004)
+	ribbed([0.,w+.05,-.03,3.05],OUT,"bcc6ca")
+	# 골목 지붕(Arcade.gd) 밑의 윗벽은 세로 골판이고, 그 아래로 삭은 함석 눈썹지붕이 나온다(N297 H045, N290 H000).
+	var from := w-4.3
+	solid("wood",from*.5,3.10,OUT+.16,from,.10,.045,"8d8475",.006)
+	solid("steel",from*.5,3.17,OUT+.09,from,.022,.26,"8b8a83",.004)
+	wavy([from,w+.06,3.30,5.45],OUT+.12,"a3a8a4",.076,.011)
+	solid("steel",from,4.37,OUT+.06,.05,2.15,.15,"77776f",.004)
+	var lean := Basis(Vector3.RIGHT,.42)
+	var at := from
+	while at<w+.02:
+		var wide := minf(.62,w+.06-at)
+		var worn: Color = [Color("3b3530"),Color("48403a"),Color("35322f"),Color("54483d")][dice.randi()%4]
+		solid("tin",at+wide*.5,3.27-.02*dice.randf(),OUT+.40,wide+.03,.022,.74,worn.to_html(false),.004,lean)
+		for k in 7:
+			solid("steel",at+(k+.5)*wide/7.,3.285,OUT+.40,.022,.022,.73,worn.lightened(.06).to_html(false),.006,lean)
+		at += .62
+	for i in 6:
+		solid("wood",lerpf(from+.05,w,i/5.),3.20,OUT+.38,.045,.055,.70,"3b3129",.004,lean)
+	solid("wood",(from+w)*.5,3.09,OUT+.70,w-from+.06,.06,.05,"3b3129",.004)
+	patch("plain",Vector3(from,2.98,OUT+.012),Vector3(w-from,0,0),Vector3(0,.34,0),Color("2c2823"),.4)
 	pipe([Vector3(.3,3.04,OUT+.24),Vector3(w-.35,2.98,OUT+.24),Vector3(w-.35,2.70,OUT+.05),Vector3(w-.35,.05,OUT+.05)],.034,"a9a493")
 	# 굴뚝처럼 나온 계량기 둘과 빨간 소화기 함
 	for item: Array in [[w-.95,1.72,.30,.40],[w-1.60,1.86,.24,.34]]:

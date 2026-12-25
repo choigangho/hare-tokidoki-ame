@@ -328,7 +328,28 @@ func find_feet(ground: Dictionary) -> Array:
 				feet.append({"at":at,"out":out,"damp":damp,"open":sky,"dry":covered,"high":high,
 					"low":not ray(p+Vector3.UP*.42,p+Vector3.UP*.42+way*.45),"wall":hit.shape,"base":top[1],"stone":stone[hit.shape]==1,"bed":stone[top[1]]==1})
 				note("닿는 선 "+owners[hit.shape])
-	return feet
+	var near := {}
+	for f: Dictionary in feet:
+		var c := Vector2i((Vector2(f.at.x,f.at.z)/.3).floor())
+		if not near.has(c):
+			near[c] = []
+		near[c].append(f)
+	return feet.filter(func(f: Dictionary) -> bool: return broad(f,near))
+
+# 울타리 기둥처럼 가는 것의 발치에는 때가 네모난 조각으로 보인다. 같은 쪽을 보는 선이 두 뼘은 이어져야 남긴다.
+func broad(f: Dictionary,near: Dictionary) -> bool:
+	var side := Vector2(-f.out.y,f.out.x)
+	var c := Vector2i((Vector2(f.at.x,f.at.z)/.3).floor())
+	var least := 0.
+	var most := 0.
+	for x in range(-1,2):
+		for y in range(-1,2):
+			for g: Dictionary in near.get(c+Vector2i(x,y),[]):
+				var way := Vector2(g.at.x-f.at.x,g.at.z-f.at.z)
+				if way.length()<.32 and absf(g.at.y-f.at.y)<.09 and f.out.dot(g.out)>.5:
+					least = minf(least,way.dot(side))
+					most = maxf(most,way.dot(side))
+	return most-least>.2
 
 # ── 물이 흐르는 벽 ────────────────────────────────────────────
 

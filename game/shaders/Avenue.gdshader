@@ -6,6 +6,8 @@ uniform bool stripe;
 uniform bool aged;
 // 칠이 벗겨진 정도. 0 이면 성한 선이다.
 uniform float peel = 0.;
+// 토막토막 남을 만큼 더 닳은 정도
+uniform float gone = 0.;
 varying vec2 place;
 varying float top;
 
@@ -49,7 +51,7 @@ void fragment() {
 			// 바퀴가 자주 닿는 토막만 잔돌 사이로 닳는다.
 			float fine = texture(grain,place*1.9+.4).r-.19;
 			float rubbed = texture(grain,place*.047+.17).r+.7*(wear-.19)+.5*(scuff-.19)+.9*(grit-.19)+.9*fine;
-			base = mix(base,vec3(.078,.079,.080),peel*.86*smoothstep(.185,.29,rubbed));
+			base = mix(base,vec3(.078,.079,.080),peel*.86*smoothstep(.185,.29,rubbed+gone));
 		}
 		if (aged) {
 			float px = length(fwidth(place));

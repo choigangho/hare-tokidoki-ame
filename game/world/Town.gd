@@ -688,6 +688,14 @@ func _ready() -> void:
 		var station_edge := preload("res://world/districts/station/StationEdge.gd").new()
 		add_child(station_edge)
 		station_edge.build(village.surface_texture("Wood098"))
+		var corner_bank := preload("res://world/districts/station/CornerBank.gd").new()
+		corner_bank.name = "CornerBank"
+		add_child(corner_bank)
+		corner_bank.build(village.surface_texture("Concrete048"))
+		var sea_corner := preload("res://world/districts/station/SeaCorner.gd").new()
+		sea_corner.name = "SeaCorner"
+		add_child(sea_corner)
+		sea_corner.build(village.surface_texture("Concrete048"))
 		var coast_line := PowerLine.new()
 		add_child(coast_line)
 		coast_line.concrete = village.surface_texture("Concrete048")
@@ -845,7 +853,11 @@ func _ready() -> void:
 		bank_fork.name = "BankFork"
 		add_child(bank_fork)
 		bank_fork.build_bank(village,walker.height_at)
-		for part: Array in [["ShadeFork",preload("res://world/districts/west/ShadeFork.gd")],["ShadeHomes",preload("res://world/districts/west/ShadeHomes.gd")]]:
+		var school_yard := preload("res://world/districts/west/SchoolYard.gd").new()
+		school_yard.name = "SchoolYard"
+		add_child(school_yard)
+		school_yard.build_yard(village,walker.height_at)
+		for part: Array in [["ShadeFork",preload("res://world/districts/west/ShadeFork.gd")],["ShadeHomes",preload("res://world/districts/west/ShadeHomes.gd")],["ShadeFoot",preload("res://world/districts/west/ShadeFoot.gd")]]:
 			var forked: Node3D = part[1].new()
 			forked.name = part[0]
 			add_child(forked)
@@ -1181,6 +1193,8 @@ func _ready() -> void:
 			toggle_look(early)
 		if HareSteady.wanted():
 			add_child(HareSteady.new())
+	if full:
+		HareVault.close()
 	preview = "--shot" in OS.get_cmdline_user_args()
 	reset()
 	if full and not preview and not agent_render and DisplayServer.get_name()!="headless":

@@ -333,6 +333,8 @@ func set_airy(on: bool) -> void:
 func _process(delta: float) -> void:
 	clock += delta
 	for i in tubes.size():
+		if not is_instance_valid(tubes[i]):
+			continue
 		var paint := tubes[i].mesh.surface_get_material(0) as StandardMaterial3D
 		paint.emission_energy_multiplier = float(tubes[i].get_meta("full"))*(falter(clock,.37+i*.29) if airy else 1.)
 	if lit>.01:

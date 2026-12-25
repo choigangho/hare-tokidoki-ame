@@ -3,12 +3,13 @@ extends "res://world/districts/east/HighStreet.gd"
 ## face()로 벽을 고르고 아래 함수로 모양을 쌓은 뒤 done()으로 재질마다 한 덩어리로 묶는다.
 ## 좌표는 벽 왼쪽 끝이 원점, 오른쪽이 x, 위가 y(바닥 0), 길 쪽이 z. 단위는 미터.
 # 골이 파인 판은 멀어지면 한 줄이 한 점보다 가늘어 어른거린다. 이 거리 밖에서는 평평한 판에 골을 그린 것으로 바꾼다.
+const KIT := preload("res://world/districts/east/ShopKit.gd")
 const RIB_NEAR := 4.6
 # 눈에서 먼 위쪽은 처음부터 그린 골로 둔다.
 const RIB_TOP := 4.4
 const SKINS := {
 	"rib": [0,1.], "ribfar": [7,1.], "ribup": [7,1.],
-	"tin": [0,1.], "slat": [20,1.], "bare": [0,0.], "steel": [0,.45], "wood": [1,0.], "plain": [4,0.], "tile": [8,0.], "amber": [5,0.], "cloth": [6,0.], "lap": [9,0.], "batten": [11,1.], "battenfar": [11,1.],
+	"satin": [0,.18], "tin": [0,1.], "slat": [20,1.], "bare": [0,0.], "steel": [0,.45], "wood": [1,0.], "plain": [4,0.], "tile": [8,0.], "amber": [5,0.], "cloth": [6,0.], "lap": [9,0.], "batten": [11,1.], "battenfar": [11,1.],
 	"spray": [10,0.,"p_mortar_spray",.85], "coat": [12,0.,"p_mortar_spray",1.1], "gloss": [13,0.], "pebble": [14,0.], "cast": [15,0.],
 	"border": [2,0.,"p_tw_border_beige",1.2], "mortar": [3,0.,"p_mortar_spray",1.7], "old": [3,0.,"p_mortar_old",2.2]}
 # 상점가 어귀에서 재질마다 덧입히는 스캔: [이름, 한 장의 길이(m), 무늬, 요철]. 파일이 없으면 원래 재질만 쓴다(docs/world/SCANS.md).
@@ -49,9 +50,58 @@ func fall(list: Array,x: float,y: float) -> float:
 
 # --- 점과 면 ------------------------------------------------------------
 
+# 그리라고 시킨 일을 재질마다 적어 둔다. 묶을 때 똑같은 것을 저장해 두었으면 그리지 않고 그것을 쓴다(Vault.gd).
+var drafts := {}
+# 일마다 그때의 [벽, 때가 흐르는 턱, 그늘]
+var moods := []
+# 재질을 처음 쓴 차례
+var first := []
+var drawing := false
+
+func later(skin: String,work: StringName,given: Array) -> bool:
+	if drawing or tools.has(skin):
+		return false
+	if moods.is_empty() or moods[-1][0]!=wall or moods[-1][1]!=ledges or moods[-1][2]!=shades:
+		moods.append([wall,ledges.duplicate(true),shades.duplicate(true)])
+	if not drafts.has(skin):
+		drafts[skin] = []
+		first.append(skin)
+	drafts[skin].append([moods.size()-1,work,given])
+	return true
+
+func draw(skin: String) -> SurfaceTool:
+	var now := [wall,ledges,shades]
+	drawing = true
+	var tool := tool_for(skin)
+	var last := -1
+	for job: Array in drafts.get(skin,[]):
+		if job[0]!=last:
+			last = job[0]
+			wall = moods[last][0]
+			ledges = moods[last][1]
+			shades = moods[last][2]
+		callv(job[1],job[2])
+	drawing = false
+	wall = now[0]
+	ledges = now[1]
+	shades = now[2]
+	return tool
+
+func bound(skin: String,tangents: bool) -> ArrayMesh:
+	var tool: SurfaceTool = tools[skin] if tools.has(skin) else draw(skin)
+	tool.index()
+	if tangents:
+		tool.generate_tangents()
+	return tool.commit()
+
 func tool_for(skin: String) -> SurfaceTool:
+	if not drawing and drafts.has(skin) and not tools.has(skin):
+		# 점을 바로 찍으려는 구역이 있으면 그 재질은 적어 둔 것부터 그린다.
+		return draw(skin)
 	if not tools.has(skin):
 		var tool := SurfaceTool.new()
+		if not skin in first:
+			first.append(skin)
 		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 		tool.set_custom_format(0,SurfaceTool.CUSTOM_RGBA_HALF)
 		tools[skin] = tool
@@ -71,6 +121,8 @@ func dot_at(tool: SurfaceTool,p: Vector3,n: Vector3,uv: Vector2,tint: Color,seed
 
 # 네 점과 그 법선. 바깥에서 보아 왼쪽 아래부터 시계 반대로 준다.
 func quad(skin: String,p: Array,n: Array,uv: Array,tint: Color,seed := 0.) -> void:
+	if later(skin,&"quad",[skin,p.duplicate(),n.duplicate(),uv.duplicate(),tint,seed]):
+		return
 	var tool := tool_for(skin)
 	for k: int in [0,2,1,0,3,2]:
 		dot_at(tool,p[k],n[k],uv[k],tint,seed)
@@ -94,11 +146,16 @@ func patch(skin: String,o: Vector3,u: Vector3,v: Vector3,tint: Color,step := .3,
 
 # 모서리를 살짝 깎은 상자. 가운데 좌표로 놓는다. 나무는 긴 쪽으로 결이 간다.
 func solid(skin: String,x: float,y: float,z: float,w: float,h: float,d: float,tint: String,bevel := .005,axes := Basis.IDENTITY) -> void:
+	# 주사위는 시킨 차례대로 굴린다.
+	var seed := dice.randf()
+	if not later(skin,&"solid_now",[skin,x,y,z,w,h,d,tint,bevel,axes,seed]):
+		solid_now(skin,x,y,z,w,h,d,tint,bevel,axes,seed)
+
+func solid_now(skin: String,x: float,y: float,z: float,w: float,h: float,d: float,tint: String,bevel: float,axes: Basis,seed: float) -> void:
 	var half := Vector3(w,h,d)*.5
 	var r := minf(bevel,minf(half.x,minf(half.y,half.z))*.45)
 	var c := Vector3(x,y,z)
 	var color := Color(tint)
-	var seed := dice.randf()
 	var long := 0 if w>=h and w>=d else (1 if h>=d else 2)
 	var corner := func(s: Vector3,k: int) -> Vector3:
 		var q := Vector3.ZERO
@@ -135,6 +192,8 @@ func solid(skin: String,x: float,y: float,z: float,w: float,h: float,d: float,ti
 
 # 상자 가운데에서 바깥을 보도록 돌려 놓는 면
 func facet(skin: String,ring: Array,c: Vector3,axes: Basis,long: int,tint: Color,seed: float) -> void:
+	if later(skin,&"facet",[skin,ring.duplicate(),c,axes,long,tint,seed]):
+		return
 	var n: Vector3 = (ring[1]-ring[0]).cross(ring[2]-ring[0]).normalized()
 	var middle := Vector3.ZERO
 	for q: Vector3 in ring:
@@ -159,6 +218,11 @@ func facet(skin: String,ring: Array,c: Vector3,axes: Basis,long: int,tint: Color
 
 # 여러 점을 잇는 둥근 관. 꺾이는 곳은 짧게 휘어 준다.
 func pipe(points: Array,r: float,tint: String,skin := "steel",sides := 10,round := .0) -> void:
+	var seed := dice.randf()
+	if not later(skin,&"pipe_now",[points.duplicate(),r,tint,skin,sides,round,seed]):
+		pipe_now(points,r,tint,skin,sides,round,seed)
+
+func pipe_now(points: Array,r: float,tint: String,skin: String,sides: int,round: float,seed: float) -> void:
 	var line: Array[Vector3] = [points[0]]
 	for i in range(1,points.size()-1):
 		var p: Vector3 = points[i]
@@ -171,7 +235,6 @@ func pipe(points: Array,r: float,tint: String,skin := "steel",sides := 10,round 
 			line.append(m.lerp(p,t).lerp(p.lerp(e,t),t))
 	line.append(points[-1])
 	var color := Color(tint)
-	var seed := dice.randf()
 	var side := Vector3.ZERO
 	var before := []
 	var run := 0.
@@ -209,6 +272,8 @@ func clip(x: float,y: float,z: float,r: float,tint: String,upright := true) -> v
 
 # 둥글납작한 머리(못, 나사)
 func stud(p: Vector3,r: float,tint: Color,skin := "tin") -> void:
+	if later(skin,&"stud",[p,r,tint,skin]):
+		return
 	var tool := tool_for(skin)
 	for k in 5:
 		var a := Vector3(cos(TAU*k/5.),sin(TAU*k/5.),0)
@@ -347,8 +412,10 @@ func roller(x: float,w: float,low: float,high: float,z: float,tint: String,rail 
 		var tone := 1.+.17*(dice.randf()-.5)
 		# 살마다 조금씩 기울고 들고 난다. 열에 하나는 홈에서 비어져 눈에 띄게 어긋났다.
 		var loose := 3.2 if dice.randf()<.1 else 1.
-		var tilt := (dice.randf()-.5)*.0042*loose
-		var proud := (dice.randf()-.5)*.0028*loose
+		# dent 가 0에 가까우면 살도 곧다.
+		var firm := minf(1.,dent/.006)
+		var tilt := (dice.randf()-.5)*.0042*loose*firm
+		var proud := (dice.randf()-.5)*.0028*loose*firm
 		var lean := func(px: float) -> Vector3:
 			return Vector3(0,tilt*((px-x)/w*2.-1.)+droop.call(px,y0),proud)
 		var shown := Color(paint.r*tone,paint.g*tone,paint.b*tone)
@@ -554,6 +621,7 @@ func skin_material(skin: String) -> ShaderMaterial:
 	mat.shader = preload("res://shaders/ShopSkin.gdshader")
 	mat.set_shader_parameter("kind",item[0])
 	mat.set_shader_parameter("rust",item[1])
+	mat.set_shader_parameter("neat",float(skin=="satin"))
 	mat.set_shader_parameter("grain",grain)
 	mat.set_shader_parameter("timber",timber)
 	if item.size()>2:
@@ -577,22 +645,32 @@ func scanned(skin: String) -> bool:
 
 var skins := {}
 func done(label: String,far := 140.) -> void:
-	for skin: String in tools:
-		var tool: SurfaceTool = tools[skin]
-		tool.index()
-		if recipe(skin)[0] in [2,3,5,9,10,11,14,15] or scanned(skin):
-			tool.generate_tangents()
+	for skin: String in first:
+		var tangents: bool = recipe(skin)[0] in [2,3,5,9,10,11,14,15] or scanned(skin)
 		if not skins.has(skin):
 			skins[skin] = skin_material(skin)
 		var node := MeshInstance3D.new()
 		node.name = label+skin
-		node.mesh = tool.commit()
+		if tools.has(skin):
+			node.mesh = bound(skin,tangents)
+		else:
+			# 벽마다 다른 번호가 붙지 않게 이 재질이 쓴 것만 견준다.
+			var jobs := []
+			var last := -1
+			for job: Array in drafts[skin]:
+				jobs.append([moods[job[0]] if job[0]!=last else null,job[1],job[2]])
+				last = job[0]
+			node.mesh = HareVault.mesh([KIT],[jobs,tangents],bound.bind(skin,tangents))
+			tools.erase(skin)
 		node.material_override = skins[skin]
 		node.visibility_range_end = RIB_NEAR if skin=="rib" else far
 		if skin=="ribfar":
 			node.visibility_range_begin = RIB_NEAR
 		add_child(node)
 	tools.clear()
+	drafts.clear()
+	moods.clear()
+	first.clear()
 	if not panes_glass.is_empty():
 		var sheet := QuadMesh.new()
 		if not glass_paint:

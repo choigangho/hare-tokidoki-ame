@@ -1,16 +1,16 @@
 extends "res://world/districts/east/HighStreet.gd"
 ## N272·N293·N268 본통 서쪽 도로. 흰 난간과 연석, 볼라드, 넓은 포장, 전봇대. 은행 앞 쉼터는 PlazaFront.gd에 있다.
 ## 자리는 다섯 지점 사진의 방위각을 함께 풀어 얻은 지도 좌표다. 높이와 굵기는 사진 비례로 추정했다.
-const WHITE := "e3e4e0"
+const WHITE := "bfc5c7"
 const KERB := "6d6b63"
 const POST := "64686b"
 # 골함석집 앞을 감싸는 난간. 이 앞에는 육교 쪽 큰길 연석을 따라온 난간이 이어진다.
-const RAIL := [Vector2(248.35,-79.05),Vector2(248.3,-78.1),Vector2(248.65,-77.0),Vector2(249.35,-75.85),
-	Vector2(250.35,-74.8),Vector2(251.6,-73.95)]
+const RAIL := [Vector2(248.22,-80.21),Vector2(248.42,-79.11),Vector2(248.83,-77.87),
+	Vector2(249.38,-76.59),Vector2(250.07,-75.35),Vector2(250.85,-74.42),Vector2(251.52,-73.38)]
 const BOLLARDS := [Vector2(243.05,-71.2),Vector2(241.1,-70.15),Vector2(239.1,-68.95),Vector2(237.1,-67.6),
 	Vector2(235.15,-66.2),Vector2(233.2,-64.75),Vector2(231.25,-63.3),Vector2(229.3,-61.85)]
 # 길 쪽 모서리는 StationRoad.gd의 쇠살 덮개 밑에서 끝난다(N295 H225·H270).
-const PLAZA := [Vector2(253.6,72.9),Vector2(249.1,69.85),Vector2(244.75,67.0),Vector2(244.35,68.95),
+const PLAZA := [Vector2(252.9,73.37),Vector2(248.81,70.41),Vector2(244.72,67.45),Vector2(244.35,68.95),
 	Vector2(230.9,59.95),Vector2(232.4,54.2),Vector2(234.0,54.9),Vector2(247.35,60.98),
 	Vector2(249.75,62.35),Vector2(255.15,64.5)]
 const POLE := Vector2(248.95,-63.35)
@@ -71,12 +71,12 @@ func guard(height: Callable) -> void:
 		if i>0:
 			var along := prev.direction_to(p)
 			var out := Vector3(along.z,0,-along.x)
-			span(prev+Vector3.UP*.09,p+Vector3.UP*.09,.30,.22,KERB)
+			span(prev+Vector3.UP*.12,p+Vector3.UP*.12,.34,.28,KERB)
 			span(prev-out*.18+Vector3.UP*.02,p-out*.18+Vector3.UP*.02,.05,.05,"77756b")
 			# 골이 진 흰 판. 위아래 볼록한 두 줄 사이가 들어간다.
 			for y: float in [.60,.80]:
 				span(prev+Vector3.UP*y-out*.075,p+Vector3.UP*y-out*.075,.055,.115,WHITE)
-			span(prev+Vector3.UP*.70-out*.045,p+Vector3.UP*.70-out*.045,.03,.12,"cdcfca")
+			span(prev+Vector3.UP*.70-out*.045,p+Vector3.UP*.70-out*.045,.03,.12,"9fa6a9")
 			block_line(prev,p)
 		tube(tubes,p+Vector3.UP*.42,.057,.80,WHITE)
 		prev = p

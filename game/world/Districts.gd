@@ -18,6 +18,9 @@ var cell_count := 0
 # 한 번 읽은 나무. 심는 곳마다 다시 읽으면 잎 그림과 모양이 그만큼 겹쳐 올라간다.
 var species_lods: Dictionary = {}
 var local_folder := ""
+# 구역만 세울 때 나무를 심을 둘레
+var local_at := Vector2(94.,-72.)
+var local_reach := 100.
 
 func build() -> bool:
 	var folder := ProjectSettings.globalize_path("res://generated/")
@@ -65,6 +68,8 @@ func build() -> bool:
 		tug.name = "Tug"
 		add_child(tug)
 		tug.build(channel)
+	if local_folder.is_empty() and FileAccess.file_exists(folder+"EastPagoda.glb"):
+		preload("res://world/districts/east/EastPagoda.gd").attach(self, folder+"EastPagoda.glb")
 	grove(folder+"trees.json")
 	print("[town] ", "전체 마을" if local_folder.is_empty() else "F6", " 묶음 ",cell_count)
 	return true
@@ -274,7 +279,7 @@ func plant_groups(trees: Array) -> void:
 	var batches: Dictionary = {}
 	for tree: Array in trees:
 		var p := Vector3(tree[1],tree[2],tree[3])
-		if not local_folder.is_empty() and Vector2(p.x-94.,p.z+72.).length()>100.:
+		if not local_folder.is_empty() and Vector2(p.x,p.z).distance_to(local_at)>local_reach:
 			continue
 		if p.x>83. and p.x<88. and absf(p.z+142.)<3. and preload("res://world/districts/hillside/RainRow.gd").on_steps(p):
 			continue

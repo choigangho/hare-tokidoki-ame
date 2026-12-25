@@ -7,9 +7,10 @@ var gear := HareStreetProps.new()
 var marks := HareMarks.new(277)
 
 func build_mid(world: Dictionary,height: Callable) -> void:
+	recall(height)
 	add_child(gear)
 	marks.name = "MidMarks"
-	marks.ground = func(flat: Vector2) -> float: return crown(flat,height,{})+.015
+	marks.ground = func(flat: Vector2) -> float: return crown(flat,height,known)+.015
 	add_child(marks)
 	for house: Dictionary in world.houses:
 		if house.id=="B2501":
@@ -21,11 +22,12 @@ func build_mid(world: Dictionary,height: Callable) -> void:
 	# 돌마다 높이가 달라 길의 물매를 따라 눕히고 가장 높은 돌 위로 띄운다.
 	var fall := Vector2(level(p+Vector2(.5,0),height,{})-level(p-Vector2(.5,0),height,{}),level(p+Vector2(0,.5),height,{})-level(p-Vector2(0,.5),height,{}))
 	var slant := Basis(Quaternion(Vector3.UP,Vector3(-fall.x,1.,-fall.y).normalized()))
-	gear.put("mouth_lane_mark",Transform3D(slant*Basis(Vector3.UP,atan2(-ALONG.y,ALONG.x)),Vector3(p.x,level(p,height,{})+.024,p.y)))
+	gear.put("mouth_lane_mark",Transform3D(slant*Basis(Vector3.UP,atan2(-ALONG.y,ALONG.x)),Vector3(p.x,level(p,height,known)+.024,p.y)))
 	north(height)
 	marks.rest(gear,.20,1.4,"foot",Color("0f0d0a"),["mouth_lane_mark"])
 	gear.finish()
 	marks.finish()
+	remember()
 	wall = Transform3D.IDENTITY
 
 func ground(x: float,z: float,height: Callable) -> float:
@@ -71,7 +73,7 @@ func north(height: Callable) -> void:
 	gear.put("mouth_keep_right",Transform3D(Basis(Vector3.UP,atan2(out.x,out.z)-.30),post+Vector3.UP*2.58+out*.17-Vector3(ALONG.x,0,ALONG.y)*.20))
 	for pot: Array in [["mouth_low_bush",284.30,-83.22,1.,-.38]]:
 		var at := Vector2(pot[1],pot[2])
-		var foot := Vector3(at.x,level(at,height,{})+.014,at.y)
+		var foot := Vector3(at.x,level(at,height,known)+.014,at.y)
 		gear.put(pot[0],Transform3D(Basis(Vector3.UP,pot[4]).scaled(Vector3.ONE*float(pot[3])),foot))
 		feet.append(foot)
 

@@ -110,6 +110,18 @@ func round_wall() -> void:
 		if minf(a.y,c.y)>back+.1:
 			var mid := (a+c)*.5
 			b(mid.x,top_y(mid.x)+.20,(mid.y+back)*.5,absf(a.x-c.x)+.04,.5,mid.y-back,"4c4331")
+	# 둥근 담 위 블록에도 갓 밑으로 검은 물때가 흐른다(N238 H315).
+	var marks := HareMarks.new(2380)
+	marks.name = "NicheBlockMarks"
+	add_child(marks)
+	for i in range(1,line.size()-1):
+		if line[i].x>-4.51:
+			continue
+		var out := (wall.basis*Vector3(normals[i].x,0,normals[i].y)).normalized()
+		var edge: Vector2 = line[i]-normals[i]*.625
+		for k in 3:
+			marks.put(["drip","drip","stain"][k],wall*Vector3(edge.x,top_y(line[i].x)+(.53 if k<2 else rng.randf_range(.36,.48)),edge.y),out,Vector2(rng.randf_range(.16,.34),rng.randf_range(.22,.50) if k<2 else .16),rng.randf_range(.35,.85))
+	marks.finish()
 	# 담 밑의 낮은 콘크리트 턱과 잡초
 	for i in 8:
 		var a := Vector2(-4.95-i*.36,-3.52-.012*i*i*.35)

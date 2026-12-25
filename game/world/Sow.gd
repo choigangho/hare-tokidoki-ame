@@ -11,7 +11,6 @@ const REACH := {"herb":26.,"tuft":30.,"leaf":18.}
 # 스캔한 길가 풀(curb_weeds)에서 쓸 모양. 잎이 작고 옆으로 퍼진 것과 곧게 선 것
 const HERBS := [5,6,8,10,16,18]
 const TUFTS := [1,3,14]
-const DRY := ["8a6b3c","6f4d2c","94713f","5b4029","7d6a3a","a0823f"]
 # 둘레의 닿는 선을 적는 그림. 한 칸 8cm, 폭 82m. 걷는 사람을 따라 옮긴다.
 const PIXELS := 1024
 const STEP := .08
@@ -115,7 +114,7 @@ func lay(kind: String,row: PackedFloat32Array) -> void:
 	var scanned := kind!="leaf" and HareScans.ready(["curb_weeds"])
 	for tile: Vector2i in tiles:
 		var spots: Array = tiles[tile]
-		var looks: Array = (HERBS if kind=="herb" else TUFTS) if scanned else [0,1,2]
+		var looks: Array = (HERBS if kind=="herb" else TUFTS) if scanned else (range(6) if kind=="leaf" else [0,1,2])
 		for n in looks.size():
 			var mine := []
 			for spot: Array in spots:
@@ -130,7 +129,7 @@ func batch(kind: String,look: int,mine: Array,scanned: bool) -> void:
 		var forms: Array = HareScans.forms("curb_weeds")
 		steps = (forms[look] as Array).slice(0,2)
 	else:
-		steps = [leaf_shape(look)] if kind=="leaf" else [plant_shape(kind,look,1),plant_shape(kind,look,2)]
+		steps = [HareFallenLeaves.shapes()[look]] if kind=="leaf" else [plant_shape(kind,look,1),plant_shape(kind,look,2)]
 	for k in steps.size():
 		var group := MultiMesh.new()
 		group.transform_format = MultiMesh.TRANSFORM_3D
@@ -138,13 +137,19 @@ func batch(kind: String,look: int,mine: Array,scanned: bool) -> void:
 		group.mesh = steps[k]
 		group.instance_count = mine.size()
 		for i in mine.size():
-			group.set_instance_transform(i,mine[i][0])
+			var at: Transform3D = mine[i][0]
 			if kind=="leaf":
-				group.set_instance_color(i,Color(DRY[int(mine[i][1]*5003.)%DRY.size()]).srgb_to_linear())
+				# 크기와 마른 정도를 잎마다 달리한다. 큰 잎은 드물다.
+				var luck := fposmod(mine[i][1]*5003.,1.)
+				at = Transform3D(at.basis*lerpf(.045,.115,luck*luck),at.origin+Vector3.UP*.008)
+				group.set_instance_color(i,HareFallenLeaves.shade(fposmod(mine[i][1]*7919.,1.)))
+			group.set_instance_transform(i,at)
 		var node := MultiMeshInstance3D.new()
 		node.name = "Sow_%s_%d_%d" % [kind,look,k]
 		node.multimesh = group
-		if scanned:
+		if kind=="leaf":
+			node.material_override = HareFallenLeaves.paint()
+		elif scanned:
 			node.material_override = HareScans.leaf("curb_weeds","86a070",.012)
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if kind=="leaf" or k==1 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
@@ -179,45 +184,6 @@ static func plant_shape(kind: String,look: int,tier: int) -> ArrayMesh:
 	maker.tool.index()
 	made[ticket] = maker.tool.commit()
 	return made[ticket]
-
-# 말라서 가장자리가 말려 올라간 잎 한 장. 잎맥에서 접히고 끝이 비틀린다.
-static func leaf_shape(look: int) -> ArrayMesh:
-	if made.has(look):
-		return made[look]
-	var luck := RandomNumberGenerator.new()
-	luck.seed = 40+look
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var long := .034+.008*look
-	var wide: float = [.42,.60,.33][look]
-	var curl: float = [.45,.28,.75][look]
-	var rows := 6
-	var points := []
-	for r in rows+1:
-		var t := float(r)/rows
-		var half := long*wide*pow(sin(PI*pow(t,.85)),.8)
-		var lift := long*(.10+curl*(t-.45)*(t-.45))
-		var twist := (t-.5)*curl*.9
-		for s: float in [-1.,-.5,0.,.5,1.]:
-			var p := Vector3(s*half,lift+half*curl*s*s*luck.randf_range(.75,1.15),(t*2.-1.)*long)
-			points.append(p.rotated(Vector3.BACK,twist))
-	for r in rows:
-		for c in 4:
-			var i := r*5+c
-			for n: int in [i,i+1,i+5,i+1,i+6,i+5]:
-				var s := absf(n%5-2.)*.5
-				tool.set_color(Color.WHITE*lerpf(1.12,.72,s) if n%5!=2 else Color.WHITE*.8)
-				tool.add_vertex(points[n])
-	tool.index()
-	tool.generate_normals()
-	var paint := StandardMaterial3D.new()
-	paint.vertex_color_use_as_albedo = true
-	paint.vertex_color_is_srgb = false
-	paint.roughness = .9
-	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
-	tool.set_material(paint)
-	made[look] = tool.commit()
-	return made[look]
 
 # ── 땅에 닿는 선 ───────────────────────────────────────────────
 

@@ -159,10 +159,8 @@ func run() -> void:
 		check_east_branch("LN040","서쪽 항구 굽이부터 대숲 갈림길까지","descent",69,28,PackedVector2Array(),2)
 		check_lemon_bend()
 		check_piano_foot()
-		check_east_branch("piano_lane","피아노 교실 옆 77단과 윗집 돌담길","walk",79,77,
-			PackedVector2Array([Vector2(-5.43,-24),Vector2(-5.86,-30),Vector2(-6.32,-34.9)]),3)
-		check_east_branch("port_link","항구 내리막에서 피아노 골목까지","walk",18,14,
-			PackedVector2Array([Vector2(16.19,-59.93),Vector2(13.36,-56.99),Vector2(12.69,-56.79)]),2)
+		check_east_branch("piano_lane","피아노 교실 옆 43단과 비탈 포장, 윗집 돌담길","walk",79,43,
+			PackedVector2Array([Vector2(-5.43,-24),Vector2(-5.86,-30),Vector2(-6.32,-34.9)]),2)
 		check_grove()
 		check_car_park()
 		check_grove_steps()
@@ -285,6 +283,8 @@ func run() -> void:
 		check_school_fork()
 		check_lookout()
 		check_roof_lane()
+		if not preload("res://tests/CheckEastPagoda.gd").verify(self):
+			failed = true
 		errors = errors or failed
 		for name: String in ["RIKKYO","GAKKO_ST","SHOTEN","CHIKA","B2371","B2372","HARBOR_VIEW","HARBOR_SHORT","NORTH_RIDGE","JINJA","HALL","STORE","GAKKO_ENTRY","GYM","LN094","QUAY"]:
 			town.walker.reset()
@@ -1971,16 +1971,12 @@ func check_east_branch(lane: String,title: String,key: String,count: int,rises: 
 	if lane=="bay_stairs":
 		points.append(Vector2(119.05,-83.89))
 		points.append(Vector2(121.71,-86.89))
-	if lane=="port_link":
-		points.append(Vector2(.62,-61.66))
-		points.append(Vector2(-.06,-62.25))
-		points.append(Vector2(2.65,-65.67))
 	if lane=="piano_lane":
 		# 마지막 단에서 돌담 끝까지 도로와 난간이 만나는 구간도 왕복한다.
-		points.append(Vector2(4.03,-67.71))
-		points.append(Vector2(9.09,-74.14))
-		points.append(Vector2(16.69,-83.79))
-		points.append(Vector2(28.85,-100.37))
+		# 좁아진 비탈길(ShadeFork)의 가운데와 돌계단을 따라 오른다.
+		for p: Vector2 in [Vector2(4.38,-67.43),Vector2(9.37,-73.69),Vector2(17.11,-83.52),Vector2(20.37,-87.96),
+				Vector2(25.93,-95.54),Vector2(27.22,-97.53),Vector2(28.85,-100.37)]:
+			points.append(p)
 	for offset: float in [0.,-.24,.24]:
 		var path := PackedVector3Array()
 		for i in range(points.size()):
@@ -3292,18 +3288,9 @@ func check_port_fork() -> void:
 	if failed:
 		return
 	var walker := town.walker
-	# 삼거리에서 출발해 내리막과 새 샛계단을 지나 윗길로 복귀한다. 중간에 위치를 초기화하지 않는다.
+	# 삼거리에서 막다른 내리막 끝까지 왕복한다.
 	var loop := descent.slice(0,descent.size()-1)
 	loop.append_array(PackedVector3Array([Vector3(16.19,0,-59.93),Vector3(13.36,0,-56.99),Vector3(12.69,0,-56.79)]))
-	var records: Array = JSON.parse_string(FileAccess.get_file_as_string("res://generated/hill.json"))
-	for record: Dictionary in records:
-		if record.lane=="port_link":
-			for row: Array in record.walk:
-				loop.append(Vector3(row[0],0,-row[1]))
-	loop.append_array(PackedVector3Array([Vector3(.62,0,-61.66),Vector3(-.06,0,-62.25),
-		Vector3(2.65,0,-65.67),Vector3(4.38,0,-67.43),Vector3(16.69,0,-83.79)]))
-	west.reverse()
-	loop.append_array(west)
 	walker.reset()
 	walker.foot_y = walker.height_at(Vector2(loop[0].x,loop[0].z))
 	walker.eye = loop[0]+Vector3.UP*(walker.foot_y+walker.EYE)
@@ -3314,7 +3301,7 @@ func check_port_fork() -> void:
 	follow(loop)
 	if failed:
 		return
-	print("[town] 항구 서쪽 삼거리·국숫집·샛계단·윗길 순환 양방향 통과")
+	print("[town] 항구 서쪽 삼거리에서 막다른 내리막 끝까지 왕복 통과")
 	# B2297.3의 오르막 쪽 처마와 진열대가 통로를 다시 막지 않게 벽 가까이서 왕복한다.
 	var along := Vector3(-6.7,0,8.21).normalized()
 	var start := Vector3(39.38,0,-84.02)+along.cross(Vector3.UP)*.68

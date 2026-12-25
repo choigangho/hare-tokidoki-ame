@@ -620,14 +620,6 @@ func rail_edge() -> void:
 		var wz := -34.01-(wx-128.45)*(.323 if wx<128.45 else .435)
 		var h := 3.415+.005*(wx-128.)
 		var foot := to_local(Vector3(wx,h,wz))
-		for k in 3:
-			plant("fern",foot+Vector3(k*.21,0,-.135),.22+.14*absf(sin(j+k)),j*.61+k)
-		# 철망 발치에서 길 안쪽으로 눕는 풀잎. 자전거 앞 통로는 비운다.
-		for k in 32:
-			var t := j*32+k
-			var root := foot+Vector3(k*.02,-.035,.11*sin(t*.73))
-			var blade := Vector3(.13*cos(t*3.5),.19+.27*absf(sin(t*.067)),.18*sin(t*1.38))
-			piece(root+blade*.5,Vector3(.029,blade.length(),.009),["738344","536a36","44592e","a69d52"][t%4],Basis(Quaternion(Vector3.UP,blade.normalized())))
 		if j in [0,3,4,10,13]:
 			continue
 		var center := foot+Vector3(-.12,0,-1.03+.058*sin(j))
@@ -636,6 +628,12 @@ func rail_edge() -> void:
 		angles.append(turn)
 		var edge := Basis(Vector3.UP,turn)*Vector3.BACK*.87
 		boundary(center.x-edge.x,center.z-edge.z,center.x+edge.x,center.z+edge.z)
+	# 제본소 앞 스쿠터
+	var parked: PackedVector3Array = preload("res://world/districts/station/PaperToys.gd").parked
+	for j in range(0,parked.size(),2):
+		var from := to_local(parked[j])
+		var to := to_local(parked[j+1])
+		boundary(from.x,from.z,to.x,to.z)
 	# 줄무늬 전주와 의자 앞.
 	var post := to_local(Vector3(125.923,3.43,-41.771))
 	boundary(post.x-.13,post.z,post.x+.13,post.z)
@@ -654,14 +652,14 @@ func rail_edge() -> void:
 		angles.append(yaw)
 		var axis := Basis(Vector3.UP,yaw)*Vector3.BACK*.87
 		boundary(loc.x-axis.x,loc.z-axis.z,loc.x+axis.x,loc.z+axis.z)
-	for k in 63:
+	rail_weeds()
+	# N326 서쪽. 철망을 타고 오른 덩굴. 위쪽은 성기고 발치는 촘촘하다.
+	for k in 42:
 		var wx := 134.4+.233*k
-		var wz := -34.01-(wx-128.45)*.433
-		var base := to_local(Vector3(wx,3.41+(wx-136.)*.009,wz+.08*sin(k)))
-		plant("fern",base,.23+.24*absf(cos(k*.37)),k*1.78)
-		var rise := .53+.64*absf(sin(k*.23))
-		for j in 3:
-			plant("shrub",base+Vector3(.07*cos(k+j),rise*(.18+.31*j),-.06),.21+.11*sin(k*.37+j),k*.8+j)
+		var base := to_local(Vector3(wx,3.41+(wx-136.)*.009,-33.93-(wx-128.45)*.433))
+		var rise := .55+.55*absf(sin(k*.23))
+		for j in 4:
+			plant("shrub",base+Vector3(.07*cos(k+j),rise*(.08+.28*j),-.02),.20+.09*absf(sin(k*.37+j)),k*.8+j)
 	var electric := to_local(Vector3(135.67,4.63,-36.84))
 	piece(electric,Vector3(.48,.53,.31),"c5c4bb")
 	piece(electric+Vector3.UP*.289,Vector3(.55,.046,.37),"b7b7b5")
@@ -679,17 +677,9 @@ func rail_edge() -> void:
 	tube(column,studio_post+Vector3.UP*4.08,.132,8.31,"a7a49a")
 	for h: float in [.39,.64,5.32,5.67,6.02,6.37]:
 		tube(column,studio_post+Vector3.UP*h,.146,.059,"534f46")
-	var facing := Basis(Vector3.UP,-.78)
-	for j in 2:
-		var middle := studio_post+Vector3.UP*(3.58-.72*j)+facing.z*.157
-		for color in ["aa473a","dedcd4" if j==0 else "364d72"]:
-			var rim: bool = color=="aa473a"
-			tube(column,Vector3.ZERO,.307 if rim else .256,.044 if rim else .015,color,0.,PI*.5)
-			column[color][-1] = Transform3D(facing,middle+facing.z*(0. if rim else .032))*column[color][-1]
-		if j==0:
-			letter("30",middle+facing.z*.047,.226,"34425b",-.78,38.)
-		else:
-			piece(middle+facing.z*.047,Vector3(.055,.535,.018),"aa473a",facing*Basis(Vector3.BACK,.74))
+	road_signs(column,studio_post+Vector3.UP*3.58,Basis(Vector3.UP,-.78),.157)
+	# N318. 전철 기둥에 겹쳐 단 속도와 주차 금지 표지. 다다미 가게 쪽을 본다.
+	road_signs(column,to_local(Vector3(152.9,8.0,-43.65)),Basis(Vector3.UP,2.55),.20)
 	boundary(studio_post.x-.13,studio_post.z,studio_post.x+.13,studio_post.z)
 	finish_tubes(column,20)
 	boundary(shop_post.x-.134,shop_post.z,shop_post.x+.134,shop_post.z)
@@ -863,6 +853,19 @@ func rail_edge() -> void:
 		piece(cover+Vector3(0,.021,.73*side),Vector3(1.6,.012,.044),"a8a599")
 	finish_tubes(pipes)
 
+## 기둥에 위아래로 단 둥근 표지 둘. top 은 위 표지의 가운데 높이, away 는 기둥 가운데에서 떨어진 거리다.
+func road_signs(column: Dictionary,top: Vector3,facing: Basis,away: float) -> void:
+	for j in 2:
+		var middle := top-Vector3.UP*.72*j+facing.z*away
+		for color in ["aa473a","dedcd4" if j==0 else "364d72"]:
+			var rim: bool = color=="aa473a"
+			tube(column,Vector3.ZERO,.307 if rim else .256,.044 if rim else .015,color,0.,PI*.5)
+			column[color][-1] = Transform3D(facing,middle+facing.z*(0. if rim else .032))*column[color][-1]
+		if j==0:
+			letter("30",middle+facing.z*.047,.226,"34425b",facing.get_euler().y,38.)
+		else:
+			piece(middle+facing.z*.047,Vector3(.055,.535,.018),"aa473a",facing*Basis(Vector3.BACK,.74))
+
 # N347·N350. 역 쪽 전봇대. 아래는 흰 칠에 빈 안내지를 감았고, 위에는 흰 변압기 함과 가로등, 겹 완금이 달린다.
 func station_post(p: Vector3,pipes: Dictionary) -> void:
 	tube(pipes,p+Vector3.UP*1.12,.131,2.24,"d5d3cb")
@@ -933,24 +936,15 @@ func skyline() -> void:
 		var opening := shed+axes_shed*Vector3(-2.+k*2.,1.8,-1.47)
 		piece(opening,Vector3(1.55,1.06,.08),"8a8d89",axes_shed)
 		piece(opening-axes_shed.z*.05,Vector3(1.43,.95,.05),"4e5659",axes_shed)
-	for house in [[37.8,35.2,16.4,6,"806d64"],[88.,46.,13.,4,"b7ac9d"],[143.3,34.3,16.,5,"bbb9b2"]]:
+	for house in [[37.8,35.2,16.4,6,"806d64"],[88.,46.,13.,4,"b7ac9d"]]:
 		var floors: int = house[3]
 		var w: float = house[2]
 		var level_h := 3.03
 		var h := floors*level_h
 		var base := to_local(Vector3(house[0],2.6,house[1]))
 		var axes := basis.inverse()
-		# N382 역 앞 차도와 자전거 지붕 뒤쪽 선에 맞춘 서쪽 건물.
-		if floors==5:
-			axes = axes*Basis(Vector3.UP,deg_to_rad(46.))
 		piece(base+Vector3.UP*h*.5,Vector3(w,h,9.),house[4],axes)
 		piece(base+Vector3.UP*h,Vector3(w+.36,.28,9.34),CREAM,axes)
-		if floors==5:
-			var tower := base-axes.x*5.35-axes.z*3.3
-			piece(tower+Vector3.UP*(h*.5+1.96),Vector3(4.31,h+4.12,4.21),"cdcac4",axes)
-			piece(tower+Vector3.UP*(h+4.1),Vector3(4.68,.23,4.59),CREAM,axes)
-			for j in 6:
-				piece(tower+Vector3.UP*(2.36+2.95*j)-axes.z*2.16,Vector3(1.6,1.64,.14),"525b5d",axes)
 		if house[0]==37.8:
 			# 서쪽 굽이에서 옆면의 발코니까지 보인다.
 			for k in floors:
@@ -989,6 +983,10 @@ static func canopy(p: Vector3,extent: Vector3) -> Vector3:
 static func mesh_fence(rail: HareStructure,a: Vector3,b: Vector3) -> bool:
 	if a.x<56. or b.x>149. or (a.x>90. and (a.z> -23. or b.z> -23.)):
 		return false
+	netting(rail,a,b)
+	return true
+
+static func netting(rail: HareStructure,a: Vector3,b: Vector3) -> void:
 	rail.piece(a+Vector3.UP*.58,Vector3(.057,1.25,.057),POST)
 	for h: float in [.09,1.12]:
 		rail.span(a+Vector3.UP*h,b+Vector3.UP*h,.036,.036,POST)
@@ -1005,7 +1003,53 @@ static func mesh_fence(rail: HareStructure,a: Vector3,b: Vector3) -> bool:
 			var start := a+axis*left+Vector3.UP*(.605+slope*(left-origin-.27))
 			var end := a+axis*right+Vector3.UP*(.605+slope*(right-origin-.27))
 			rail.span(start,end,.007,.007,"777a74")
-	return true
+
+# N338~N318. 철망 밑에서 길 안쪽까지 우거진 초록 풀. 선로 쪽이 크고 길 쪽은 낮게 눕는다.
+func rail_weeds() -> void:
+	var luck := RandomNumberGenerator.new()
+	luck.seed = 338
+	var tall: Array[Transform3D] = []
+	var low: Array[Transform3D] = []
+	for j in 4200:
+		var x := luck.randf_range(118.,175.5)
+		# 군데군데 성기고 무성한 곳이 갈린다.
+		var lush := .5+.32*sin(x*1.27+.6)+.18*sin(x*3.1)
+		if luck.randf()>.45+.55*lush:
+			continue
+		var z := -34.01-(x-128.45)*(.323 if x<128.45 else .433)
+		if x>150.4:
+			z = -43.05-.533*(x-150.4)
+		if x>166.:
+			z = -51.51-.616*(x-166.)
+		# 앞줄은 길 가장자리, 뒷줄은 철망 너머 자갈밭 앞까지 퍼진다.
+		var out := luck.randf_range(-.30,.55) if j%5<2 else luck.randf_range(.35,2.3)
+		var y := 3.40+.0085*(x-128.)-(.05*out if out>.35 else 0.)
+		var big := out>-.05 and luck.randf()<.66
+		var size := luck.randf_range(1.7,3.3)*(.7+.6*lush) if big else luck.randf_range(1.,2.)
+		if out<.45:
+			size *= .68
+		# 길 쪽 풀은 바깥으로 기운다.
+		var lean := Basis(Vector3.RIGHT,luck.randf_range(-.12,.10)-(.32 if out<0. else 0.))
+		var place := Transform3D((lean*Basis(Vector3.UP,luck.randf()*TAU)).scaled(Vector3.ONE*size),to_local(Vector3(x,y-.02,z+out)))
+		(tall if big else low).append(place)
+	if HareScans.ready(["curb_weeds"]):
+		HareScans.scatter(self,"curb_weeds",tall,55.,9.,"768f4c",[5,6,7,9],.02,1)
+		HareScans.scatter(self,"curb_weeds",low,40.,7.,"728c4a",HareSow.HERBS,.012,1)
+		return
+	for kind: String in ["tuft","herb"]:
+		var spots: Array[Transform3D] = tall if kind=="tuft" else low
+		for look in 3:
+			var batch := MultiMesh.new()
+			batch.transform_format = MultiMesh.TRANSFORM_3D
+			batch.mesh = HareSow.plant_shape(kind,look,2)
+			var mine := range(look,spots.size(),3)
+			batch.instance_count = mine.size()
+			for i in mine.size():
+				batch.set_instance_transform(i,spots[mine[i]])
+			var node := MultiMeshInstance3D.new()
+			node.multimesh = batch
+			node.visibility_range_end = 45.
+			add_child(node)
 
 # N311. 사진관 맞은편에만 자전거를 모으고 서쪽 철골 앞은 비운다.
 func studio_rail(places: Array,angles: Array) -> void:
@@ -1036,20 +1080,36 @@ func studio_rail(places: Array,angles: Array) -> void:
 	boundary(last_bike.x-wheel.x,last_bike.z-wheel.z,last_bike.x+wheel.x,last_bike.z+wheel.z)
 	var net := to_local(Vector3(173.56,3.79,-56.21))
 	var tilt := Basis(Vector3.UP,PI+.32)
-	prop("gomi_station",net,1.05,tilt)
-	# 철망 앞 녹색 망 아래의 둥근 봉투. 기존 그물 소품의 바닥 안쪽에 둔다.
-	var sack := SphereMesh.new()
-	sack.radial_segments = 12
-	sack.rings = 6
-	var cover := part_material("net_wall")
-	for j in 7:
-		var lump := MeshInstance3D.new()
-		lump.mesh = sack
-		lump.material_override = cover
-		lump.transform = Transform3D(tilt*Basis.from_scale(Vector3(.66,.35+.092*cos(j),.64)),
-				net+tilt*Vector3(-.49+.406*(j%4),.145+.028*cos(j)+.026*floorf(j/4.),-.22+.465*floorf(j/4.)))
-		lump.visibility_range_end = 42.
-		add_child(lump)
+	# 철망 앞의 속 비치는 봉투 더미와, 철망에서 늘어뜨려 덮은 녹색 그물
+	HareStreetProps.attach(self,[
+		["trash_net",Transform3D(tilt*Basis(Vector3.UP,.12),net+tilt*Vector3(-.36,-.02,.10))],
+		["trash_net",Transform3D(tilt*Basis(Vector3.UP,PI-.2).scaled(Vector3(.94,1.1,.9)),net+tilt*Vector3(.62,-.02,-.02))]])
+	var drape := SurfaceTool.new()
+	drape.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var fold := func(i: int,j: int) -> Vector3:
+		var u := i/22.
+		var v := j/12.
+		var slack := .10*sin(u*17.+v*3.)*v+.05*sin(u*41.)*v
+		return Vector3(lerpf(-1.06,1.32,u)+.05*sin(v*9.),
+				maxf(.015,lerpf(1.02-.30*sin(u*PI),.40+.11*sin(u*13.),smoothstep(0.,.62,v))*(1.-smoothstep(.66,1.,v))+slack*.4),-.62+1.36*v+slack)
+	for i in 22:
+		for j in 12:
+			for q: Vector2i in [Vector2i(0,0),Vector2i(1,0),Vector2i(1,1),Vector2i(0,0),Vector2i(1,1),Vector2i(0,1)]:
+				drape.add_vertex(fold.call(i+q.x,j+q.y))
+	drape.index()
+	drape.generate_normals()
+	var green := ShaderMaterial.new()
+	green.shader = preload("res://shaders/LineMesh.gdshader")
+	green.set_shader_parameter("paint",Vector3(.03,.24,.15))
+	green.set_shader_parameter("cell",.045)
+	green.set_shader_parameter("gauge",2.6)
+	var sheet := MeshInstance3D.new()
+	sheet.name = "BagNet"
+	sheet.mesh = drape.commit()
+	sheet.material_override = green
+	sheet.transform = Transform3D(tilt,net)
+	sheet.visibility_range_end = 42.
+	add_child(sheet)
 	for depth: float in [-.48,0.,.48]:
 		var left := net+tilt*Vector3(-.81,0,depth)
 		var right := net+tilt*Vector3(1.11,0,depth)
@@ -1087,15 +1147,16 @@ func crossing_marker() -> void:
 		for k in 3:
 			var at := a.lerp(b,.15+.31*k)
 			plant("fern",to_local(at+Vector3(0,-.035,-.14)),.97+.29*sin(j*3.+k),j+k*.81)
-		var step := to_local(b)-to_local(a)
-		for k in range(-6,23):
-			var start := k/23.
-			var low := maxf(start,0.)
-			var high := minf(1.,start+.27)
-			for slope: float in [-1.,1.]:
-				var left := to_local(a)+step*low+Vector3.UP*(.58+slope*(low-start-.135)*3.47)
-				var right := to_local(a)+step*high+Vector3.UP*(.58+slope*(high-start-.135)*3.47)
-				span(left,right,.007,.007,"898b84")
+	# N326~N311. 역 쪽 철망을 건널목까지 잇는다. 다다미 가게 건너편부터는 선로 쪽으로 물러선다.
+	var line := PackedVector3Array()
+	for p: Vector2 in RAIL_POSTS:
+		line.append(to_local(Vector3(p.x,3.60+.0075*(p.x-150.),p.y)))
+	for i in line.size()-1:
+		netting(self,line[i],line[i+1])
+
+const RAIL_POSTS := [Vector2(149.1,-42.8),Vector2(151.2,-43.05),Vector2(153.3,-44.0),Vector2(155.4,-45.05),Vector2(157.4,-46.0),Vector2(159.35,-46.9),
+	Vector2(161.27,-47.65),Vector2(163.1,-48.4),Vector2(164.9,-49.2),Vector2(166.6,-50.05),Vector2(168.24,-51.03),Vector2(169.8,-52.22),
+	Vector2(171.42,-53.4),Vector2(172.98,-54.65),Vector2(174.56,-55.8),Vector2(176.15,-57.),Vector2(177.74,-58.14),Vector2(179.32,-59.4),Vector2(180.9,-60.6)]
 
 # B2388의 앞면 왼쪽 기둥과 돌출된 상인방. 실내는 추정하지 않는다.
 func corner_shop() -> void:

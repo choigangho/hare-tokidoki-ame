@@ -3,11 +3,11 @@ extends "res://world/districts/east/ShopKit.gd"
 ## 업종과 상호(こむぎ坂)는 지어낸 것이고, 안쪽으로 물러난 깊이는 추정이다. 원래 벽 앞 50 cm 안에 세운다.
 const LONG := 5.81
 const F := .50
-const OCHRE := "b9a17a"
-const WHITE := "d3cfc3"
-const FRAME_TINT := "4d4845"
+const OCHRE := "bfa67c"
+const WHITE := "dedbd2"
+const FRAME_TINT := "7d756b"
 const SKIN_SAND := [12,0.,"p_mortar_spray",1.1]
-const SLATE := "5b5c60"
+const SLATE := "8d8f96"
 
 var marks: HareMarks
 
@@ -26,7 +26,7 @@ func stand(village: Node3D,at: Transform3D) -> void:
 	begin(2558)
 	ledge(0.,LONG,5.56,1.1,.45)
 	ledge(.5,3.5,2.66,.5,.35)
-	shade(.4,4.9,5.56,.9,.45)
+	shade(.4,4.9,5.56,1.5,.50)
 	shade(.6,3.55,2.52,1.2,.35)
 	lattice_wall()
 	entrance()
@@ -72,18 +72,20 @@ func lattice_wall() -> void:
 	for item: Array in [[1.35,4.5,.75,.9],[3.75,3.55,.62,.42]]:
 		solid("plain",item[0],item[1],.055,item[2],item[3],.012,"4b4030",.002)
 	for y: float in [2.72,3.02,3.46]:
-		solid("wood",2.65,y,.245,4.4,.075,.05,"4a2418",.006)
-	solid("wood",2.60,5.26,.245,4.3,.06,.05,"3d1f16",.006)
+		solid("wood",2.65,y,.085,4.4,.075,.04,"3a1d15",.006)
+	solid("wood",2.60,5.26,.085,4.3,.06,.04,"2f1812",.006)
 	for x: float in [.52,1.55,2.62,3.72,4.72]:
-		solid("wood",x,4.08,.235,.085,2.85,.06,"472317",.006)
+		solid("wood",x,4.08,.080,.085,2.85,.04,"351b13",.006)
 	# 난간 자리의 두 단은 살 사이로 밝은 판이 보인다.
 	for y: float in [2.87,3.24]:
-		solid("wood",2.65,y,.20,4.3,.36 if y>3. else .24,.016,"a07a58",.002)
+		solid("wood",2.65,y,.062,4.3,.36 if y>3. else .24,.012,"7a5a44",.002)
 	var x := .47
 	while x<4.96:
-		var tint: String = ["6d3a28","7a432f","60301f","834c39","744030"][dice.randi()%5]
-		solid("wood",x,4.13+dice.randf_range(-.004,.004),.30,.027,2.90,.045,tint,.004)
+		var tint: String = ["53301f","623a28","472619","6e4733","5a3324"][dice.randi()%5]
+		solid("wood",x,4.13+dice.randf_range(-.004,.004),.135,.030,2.90,.050,tint,.004)
 		x += .0635
+	# 들어간 살 위로 테와 세모가 드리운 그늘, 위쪽의 회색 처마 안
+	solid("coat",3.05,5.47,.24,3.6,.22,.46,"6f6a63",.006)
 
 # 낮고 깊은 문간
 func entrance() -> void:
@@ -101,8 +103,12 @@ func entrance() -> void:
 	shade(2.2,3.5,2.5,.8,.4)
 	# 작은 창과 투명한 판 간판
 	solid("wood",2.72,2.16,.095,.40,.46,.04,"33231b",.006)
-	solid("plain",2.72,2.16,.118,.31,.37,.008,"1c1a18",.002)
-	pane(2.72,2.16,.125,.31,.37)
+	solid("plain",2.72,2.16,.118,.31,.37,.008,"cfc6b0",.002)
+	# 지어낸 밀밭 그림: 하늘, 언덕, 이삭
+	solid("plain",2.72,2.09,.123,.25,.13,.002,"8d7a52",.0005)
+	solid("plain",2.67,2.19,.123,.13,.09,.002,"6f6a58",.0005)
+	for i in 7:
+		solid("plain",2.63+i*.030,2.12+.012*(i%3),.125,.006,.13+.02*(i%2),.002,"4c3f2a",.0005)
 	pane(2.98,1.60,.150,.86,.52)
 	for x: float in [2.60,3.36]:
 		for y: float in [1.39,1.81]:
@@ -186,10 +192,8 @@ func small_things() -> void:
 
 func stains() -> void:
 	var out := wall.basis.z
-	for i in 9:
-		marks.put("drip",wall*Vector3(.35+i*.62,5.15,(F if i<3 else F-.04)+.012),out,Vector2(.4,.8+.4*absf(sin(i*2.1))),.30)
 	for i in 5:
-		marks.put("drip",wall*Vector3(.2+i*.26,1.9-i*.32,F+.042),out,Vector2(.45,1.1),.22)
+		marks.put("drip",wall*Vector3(.2+i*.26,1.9-i*.32,F+.042),out,Vector2(.45,1.1),.10)
 	for i in 4:
 		marks.put("stain",wall*Vector3(3.8+i*.22,.35+i*.4,F+.062),out,Vector2(.5,.6),.12)
 	marks.put("crack",wall*Vector3(.75,1.0,F+.042),out,Vector2(.4,.9),.5)

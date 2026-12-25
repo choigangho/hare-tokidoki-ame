@@ -1,0 +1,149 @@
+shader_type spatial;
+render_mode cull_disabled;
+// 상표 없는 승용차의 겉면. 창, 문틈, 등, 공기구멍을 차체 좌표로 그린다. 앞은 -Z, 바닥 가운데가 원점이다.
+uniform vec3 paint : source_color = vec3(.6);
+uniform vec3 plate : source_color = vec3(.85,.72,.24);
+// 앞뒤 끝까지의 거리, 창 아래, 창 위
+uniform vec4 body = vec4(1.70,1.70,1.02,1.52);
+// 옆창 세 칸을 나누는 자리: 앞 끝(창 아래 높이에서), 두 기둥, 뒤 끝
+uniform vec4 cuts = vec4(-.92,-.22,.72,1.55);
+// 앞기둥이 눕는 정도, 앞창 아래와 위의 폭 절반
+uniform vec3 screen = vec3(.95,.62,.52);
+// 바퀴 앞뒤 자리, 바퀴 중심 높이, 바퀴집 반지름
+uniform vec4 axle = vec4(-1.16,1.24,.28,.335);
+// 앞등 가운데의 옆과 높이, 절반 폭과 높이
+uniform vec4 lamp = vec4(.53,.77,.17,.105);
+// 그릴 아래, 위, 절반 폭
+uniform vec3 grille = vec3(.70,.84,.33);
+varying vec3 at;
+varying vec3 face;
+
+float slab(vec2 p,vec2 c,vec2 h,float r) {
+	vec2 q = abs(p-c)-h+r;
+	return length(max(q,0.))+min(max(q.x,q.y),0.)-r;
+}
+
+float cover(float d) {
+	float w = max(fwidth(d),.0008);
+	return 1.-smoothstep(-w*.5,w*.5,d);
+}
+
+// 멀어지면 점선으로 깨지지 않고 옅어지는 틈
+float seam_at(float d) {
+	float w = max(fwidth(at.y)+fwidth(at.z)+fwidth(at.x),.0008);
+	return (1.-smoothstep(.0025,.0025+w,d))*clamp(.009/w,0.,1.);
+}
+
+void vertex() {
+	at = VERTEX;
+	face = NORMAL;
+}
+
+void fragment() {
+	vec3 n = normalize(face);
+	float side = smoothstep(.50,.60,abs(n.x));
+	float front = step(at.z,0.)*(1.-side);
+	float back = step(0.,at.z)*(1.-side);
+	vec2 s = vec2(at.z,at.y);
+	vec2 f = vec2(abs(at.x),at.y);
+	// 바퀴집은 오려 낸다.
+	float w0 = length(s-vec2(axle.x,axle.z))-axle.w;
+	float w1 = length(s-vec2(axle.y,axle.z))-axle.w;
+	float arch = min(w0,w1);
+	if (arch<0. && abs(at.x)>.40) discard;
+	vec3 tone = paint;
+	float rough = .30;
+	float metal = .30;
+	// 문틈. 앞문과 뒷문, 앞 흙받이
+	float seam = 1.;
+	float door = step(.30,at.y)*step(at.y,body.w+.03);
+	for (int k=0;k<3;k++) {
+		float z = k==0 ? cuts.x+.10 : cuts[k];
+		seam = min(seam,mix(1.,(1.-seam_at(abs(at.z-z))),side*door));
+	}
+	seam = min(seam,mix(1.,(1.-seam_at(abs(at.y-.30))),side*step(cuts.x+.10,at.z)*step(at.z,cuts.z)));
+	// 보닛 둘레
+	float hood = step(at.z,-body.x+.80)*step(at.y,body.z+.03);
+	seam = min(seam,mix(1.,(1.-seam_at(abs(abs(at.x)-lamp.x-lamp.z*.55))),hood*(1.-side)*smoothstep(.5,.7,n.y)));
+	seam = min(seam,mix(1.,(1.-seam_at(abs(at.y-lamp.y-lamp.w-.02))),front*step(n.y,.72)*step(f.x,lamp.x)));
+	seam = min(seam,mix(1.,(1.-seam_at(abs(at.y-lamp.y+lamp.w+.03))),max(front,back)*step(at.y,body.z-.1)));
+	tone *= mix(.16,1.,seam);
+	// 옆구리 아래로 갈수록 튄 흙먼지
+	tone = mix(tone,vec3(.36,.33,.28),.30*smoothstep(.55,.22,at.y));
+	// 옆창
+	float glass = 0.;
+	float gum = 0.;
+	float low = body.z+.03;
+	float high = body.w-.015;
+	vec2 mid = vec2(0.,(low+high)*.5);
+	for (int k=0;k<3;k++) {
+		float a = cuts[k]+.035;
+		float b = cuts[k+1]-.035;
+		float d = slab(s,vec2((a+b)*.5,mid.y),vec2((b-a)*.5,(high-low)*.5),.045);
+		if (k==0) d = max(d,(cuts.x+.10+(at.y-low)*screen.x-at.z)*.72);
+		glass = max(glass,side*cover(d));
+		gum = max(gum,side*cover(d-.018));
+	}
+	// 앞창과 뒤창
+	float lean = mix(screen.y,screen.z,clamp((at.y-body.z)/(body.w-body.z),0.,1.));
+	float pane = max(abs(at.y-(body.z+body.w)*.5-.005)-(body.w-body.z)*.5+.035,f.x-lean);
+	glass = max(glass,(1.-side)*step(n.y,.90)*cover(pane));
+	gum = max(gum,(1.-side)*step(n.y,.90)*cover(pane-.022));
+	tone = mix(tone,vec3(.022),gum);
+	rough = mix(rough,.6,gum);
+	metal *= 1.-gum;
+	// 어두운 안쪽. 등받이 윗선이 희미하게 비친다.
+	float seat = smoothstep(.02,-.02,at.y-body.z-.24+.05*cos(at.z*7.+at.x*9.));
+	tone = mix(tone,mix(vec3(.050,.060,.064),vec3(.030,.033,.035),seat),glass);
+	rough = mix(rough,.05,glass);
+	// 와이퍼
+	float wiper = abs(at.y-body.z-.055-.05*sin(at.x*5.+1.))-.007;
+	tone = mix(tone,vec3(.012),front*step(f.x,screen.y-.06)*cover(wiper));
+	// 앞등은 모서리를 돌아 옆면까지 이어진다.
+	float nose = step(at.z,-body.x+.34);
+	float round_x = f.x+max(0.,at.z+body.x-.16)*1.1;
+	float eye = slab(vec2(round_x,at.y-.10*(f.x-lamp.x)),lamp.xy,lamp.zw,.05);
+	float lit = nose*cover(eye);
+	tone = mix(tone,vec3(.05),nose*cover(eye-.010));
+	float bulb = length(vec2(f.x,at.y)-lamp.xy+vec2(.02,.005));
+	vec3 lens = mix(vec3(.62,.64,.64),vec3(.20,.21,.22),smoothstep(.065,.075,bulb)*(1.-smoothstep(.088,.098,bulb)));
+	lens = mix(lens,vec3(.75,.76,.75),smoothstep(.03,.0,bulb));
+	lens = mix(lens,vec3(.70,.38,.12),smoothstep(lamp.x+lamp.z*.74,lamp.x+lamp.z*.78,f.x));
+	lens *= .82+.18*step(.35,fract(at.x*46.));
+	tone = mix(tone,lens,lit);
+	rough = mix(rough,.08,lit);
+	metal = mix(metal,.45,lit);
+	// 그릴, 아래 공기구멍, 안개등
+	float mouth = front*cover(slab(f,vec2(0.,(grille.x+grille.y)*.5),vec2(grille.z,(grille.y-grille.x)*.5),.025));
+	float bars = smoothstep(.30,.42,abs(fract((at.y-grille.x)*24.)-.5));
+	tone = mix(tone,mix(vec3(.030),vec3(.46,.47,.47),bars),mouth);
+	metal = mix(metal,.5*bars,mouth);
+	float scoop = front*cover(slab(f,vec2(0.,.345),vec2(.44,.062),.03));
+	float mesh_bars = smoothstep(.32,.40,abs(fract(at.y*32.)-.5));
+	tone = mix(tone,mix(vec3(.014),vec3(.05),mesh_bars),scoop);
+	float fog = front*cover(slab(f,vec2(.575,.36),vec2(.075,.05),.045));
+	tone = mix(tone,vec3(.045),fog);
+	tone = mix(tone,vec3(.55),front*cover(length(f-vec2(.575,.36))-.032));
+	metal *= 1.-max(scoop,fog);
+	// 번호판은 비운다.
+	float card = front*cover(slab(f,vec2(0.,.505),vec2(.165,.082),.008));
+	tone = mix(tone,plate*(.88+.12*step(.006,abs(slab(f,vec2(0.,.505),vec2(.150,.068),.006)))),card);
+	rough = mix(rough,.55,card);
+	metal *= 1.-card;
+	// 뒷등
+	float tail = step(body.y-.12,at.z)*cover(slab(f,vec2(lamp.x+.12,.98),vec2(.075,.22),.03));
+	tone = mix(tone,vec3(.40,.03,.025),tail);
+	// 문 손잡이와 옆 보호대
+	for (int k=1;k<3;k++) {
+		float d = slab(s,vec2(cuts[k]-.13,body.z-.12),vec2(.078,.016),.012);
+		tone = mix(tone,vec3(.05),side*cover(d-.008));
+		tone = mix(tone,paint*1.05,side*cover(d));
+	}
+	tone = mix(tone,vec3(.055),step(at.y,.235)*cover(at.y-.235));
+	tone = mix(tone,paint*.35,side*cover(abs(arch-.012)-.007));
+	ALBEDO = tone;
+	ROUGHNESS = rough;
+	METALLIC = metal;
+	SPECULAR = .5;
+	if (!FRONT_FACING) { NORMAL = -NORMAL; ALBEDO = vec3(.015); METALLIC = 0.; }
+}

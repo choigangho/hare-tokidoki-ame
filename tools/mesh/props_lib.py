@@ -220,7 +220,7 @@ class Prop:
             if M["emit"]: md["emissiveFactor"] = list(M["emit"])
             if M["alpha"] < 1.0: md["alphaMode"] = "BLEND"
             elif M["mask"]: md["alphaMode"] = "MASK"; md["alphaCutoff"] = 0.5
-            if M["double"] or M["alpha"] < 1.0 or M["mask"]: md["doubleSided"] = True
+            if M["double"] is not None and (M["double"] or M["alpha"] < 1.0 or M["mask"]): md["doubleSided"] = True   # double=None 이면 언제나 한 면만
             mats.append(md)
             prims.append(dict(attributes=dict(POSITION=len(accs) - 4, NORMAL=len(accs) - 3, TEXCOORD_0=len(accs) - 2),
                               indices=len(accs) - 1, material=len(mats) - 1))

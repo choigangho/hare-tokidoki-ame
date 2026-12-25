@@ -126,6 +126,7 @@ func ground_sheet(shape: PackedVector2Array,rise_at: Callable,hue_at: Callable,t
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	tool.set_smooth_group(0)
+	var seen := {}
 	for j in ceili(box.size.y/cell):
 		for i in ceili(box.size.x/cell):
 			var c := box.position+Vector2(i,j)*cell
@@ -137,10 +138,14 @@ func ground_sheet(shape: PackedVector2Array,rise_at: Callable,hue_at: Callable,t
 					if (tri[1]-tri[0]).cross(tri[2]-tri[0])>0.:
 						tri.reverse()
 					for p: Vector2 in tri:
-						var v := at_world(p,rise_at.call(p))
-						tool.set_color(hue_at.call(v))
+						# 이웃한 칸이 나눠 쓰는 점은 한 번만 계산한다.
+						if not seen.has(p):
+							var v := at_world(p,rise_at.call(p))
+							seen[p] = [v,hue_at.call(v)]
+						var spot: Array = seen[p]
+						tool.set_color(spot[1])
 						tool.set_uv(p)
-						tool.add_vertex(v)
+						tool.add_vertex(spot[0])
 	mould(tool,title,skin)
 
 func bank_floor() -> void:

@@ -21,6 +21,8 @@ const STEP := 9.
 const BOX := Vector3(32,18,32)
 # 여섯 면을 한 프레임에 하나씩 찍고 흐린 단계까지 만드는 데 드는 프레임
 const SHOOT := 9
+# 새 상자로 갈아타는 시간(초). 단번에 바꾸면 유리에 비친 풍경이 튄다.
+const MELT := .7
 const ALL := 0xFFFFF
 var finish := HareFinish.new()
 var air := HareAir.new()
@@ -38,6 +40,7 @@ var maps_left := 0
 var town: Node3D
 var shown := 0
 var waited := -1
+var melted := 0.
 var stale := true
 # 화면 반사와 구석 그늘을 엔진이 해 주는 렌더러인지
 static var deep := RenderingServer.get_current_rendering_method()=="forward_plus"
@@ -62,8 +65,15 @@ static func pane(grain: Texture2D) -> ShaderMaterial:
 # 유리 너머로 보이는 가게 안(ShopKit.gd). 어두운 날에는 불이 더 밝아 보인다.
 static var rooms: Array[ShaderMaterial] = []
 
+## 맑은 유리와 집 창에 둘레가 비칠지(shaders/GlassGleam.gdshaderinc). 견줄 때 --no-glass 나 F1 창으로 끈다.
+static var glass := "--no-glass" not in OS.get_cmdline_user_args()
+static func set_glass(on: bool) -> void:
+	glass = on
+	RenderingServer.global_shader_parameter_set("wx_glass",float(on))
+
 func build(target: Node3D) -> void:
 	town = target
+	set_glass(glass)
 	arcade = town.get_node_or_null("Arcade")
 	for i in 2:
 		var probe := ReflectionProbe.new()
@@ -160,6 +170,7 @@ func shelter() -> void:
 	map_done()
 
 ## 두 상자가 번갈아 앞서간다. 새로 찍는 동안에는 앞의 것만 비친다.
+## 엔진은 눈에 가까운 상자부터 겹치고 모자란 몫만 뒤의 상자로 채운다. 새 상자가 늘 더 가까우므로 그 세기만 올리면 옛것 위로 고르게 번진다.
 func _process(delta: float) -> void:
 	if deep and wide.on!=town.fine_detail:
 		wide.wear(town.fine_detail)
@@ -189,9 +200,15 @@ func _process(delta: float) -> void:
 		return
 	waited += 1
 	if waited==SHOOT:
+		melted = 0.
+		probes[1-shown].intensity = 0.
 		probes[1-shown].reflection_mask = ALL&~HareCover.SEA
-	elif waited==SHOOT+5:
-		# 잠깐 겹쳐 보인 뒤 옛것을 끈다.
+	elif waited>SHOOT:
+		melted = minf(melted+delta/MELT,1.)
+		probes[1-shown].intensity = smoothstep(0.,1.,melted)
+		# 다섯 프레임은 겹쳐 보인 뒤에 옛것을 끈다.
+		if melted<1. or waited<SHOOT+5:
+			return
 		probes[shown].reflection_mask = 0
 		shown = 1-shown
 		waited = -1

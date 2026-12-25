@@ -95,5 +95,13 @@ panes.set_material(HareInteriors.glass())
 - 돌의 윤곽을 휠 때는 흐린 그림(`textureLod`)을 쓴다. 또렷한 그림으로 휘면 가장자리가 톱니처럼 뜯겨 틈이 읽히지 않는다.
 - 견줄 때는 촬영 목록의 줄 끝에 `carve=0`(끔)을 적는다. 속도는 `Cost.gd --only "돌 틈 깊이"`로 잰다.
 
+## 9. 유리에 비치는 둘레
+
+- 집 창(`Window.gdshader`)과 가게의 맑은 유리(`NightPane.gdshader`)는 걷는 사람을 따라다니는 반사 상자(`Look.gd`)를 또렷이 받는다. 셈은 `GlassGleam.gdshaderinc`가 함께 맡고, 새 그림은 굽지 않는다. 8~15m에서 예전처럼 어림한 하늘빛으로 돌아간다.
+- 상자는 512 크기로 두 개만 쓴다. 더 놓으려면 `project.godot`의 `reflection_count`도 늘린다. 새로 찍은 상자는 0.7초에 걸쳐 스며든다.
+- 상자는 그림자 없이 찍는다. 상점가 지붕 밑의 볕은 `Daylight.gdshaderinc`의 `finish_mirrored()`로 가려낸다. 상자 안에서는 `CAMERA_VISIBLE_LAYERS`가 온통 켜져 있어 층으로 가릴 수 없다.
+- 거칠기 .03 아래인 면에는 공통 마감이 결을 얹지 않는다. 얹으면 비친 풍경이 뭉개진다.
+- 견줄 때는 F1 창의 「유리에 비치는 둘레」나 `--no-glass`, 촬영 주문의 `glass=0`으로 끈다.
+
 ## 보여 줄 때
 같은 자리와 화각에서 원본, 전, 후를 나란히 놓고 맑은 날과 비 오는 날을 모두 찍는다. 원본이 든 그림은 작업 채팅에만 올린다.

@@ -1,5 +1,5 @@
 """구운 결과의 지문. 재료가 그대로면 굽기를 건너뛰고, 다른 곳에서 구워 둔 묶음이 있으면 받아 쓴다.
-묶음은 공유 폴더(/mnt/project-files/bake, HARE_SHELF 로 바꿈)에 town-지문.tgz, forest-지문.tgz, pictures-지문.tar 로 둔다."""
+묶음은 공유 폴더(/mnt/project-files/bake, HARE_SHELF 로 바꿈)에 town-지문.tgz, forest-지문.tgz, cards-지문.tgz, pictures-지문.tar, meshes-지문.tar 로 둔다."""
 import hashlib
 import json
 import os
@@ -13,9 +13,9 @@ from tempfile import TemporaryDirectory
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT/'game/generated'
 SHELF = Path(os.environ.get('HARE_SHELF','/mnt/project-files/bake'))
-KEEP = {'town':6,'forest':2,'pictures':2}
+KEEP = {'town':6,'forest':2,'cards':4,'pictures':2,'meshes':3}
 WEEKS = 14*24*3600
-PLAIN = ('.py','.json')
+PLAIN = ('.py','.json','.gd','.gdshader')
 # 굽는 데 읽는 파일. bake.py 가 여기 없는 저장소 파일을 열면 멈춘다(watch).
 SOURCES = {
     'town': ('tools/world/**/*','tools/terrain/**/*','tools/finish/*.py',
@@ -23,6 +23,9 @@ SOURCES = {
              'tools/mesh/facade.py','tools/mesh/glb.py','tools/mesh/mat_plan.json','game/world/**/*.json',
              'game/assets/map/world_v11.json','game/assets/map/mesh/finish/SM_Finish_C1.glb'),
     'forest': ('tools/trees/*',),
+    # 먼 나무 그림(tools/cards/cards.py). 나무의 색을 정하는 Grove.gd 는 자주 바뀌어 넣지 않는다. 색을 바꾸면 --again 으로 다시 찍는다.
+    'cards': ('tools/trees/*','tools/cards/*.py','game/tests/Cards.gd','game/world/nature/Cards.gd',
+              'game/shaders/GroveLeaf.gdshader','game/shaders/GroveBark.gdshader'),
 }
 
 
@@ -162,6 +165,44 @@ def pictures():
         print('[bake] 압축한 그림을 주고받지 못함. Press.gd 로 만들면 됨',error)
 
 
+def meshes():
+    """켜면서 지어 둔 모형(game/world/Vault.gd)을 주고받는다. 이름이 코드와 값의 지문이라 낡은 것이 섞여도 쓰이지 않는다."""
+    store, mark = OUT/'meshes', OUT/'meshes.key'
+    store.mkdir(parents=True,exist_ok=True)
+    try:
+        seen = mark.read_text(encoding='utf-8').split() if mark.is_file() else []
+        there = set()
+        for bundle in latest('meshes')[:KEEP['meshes']]:
+            if bundle.name in seen and there:
+                continue
+            with tarfile.open(bundle) as tar:
+                there |= set(tar.getnames())
+                lack = [part for part in tar.getmembers() if not (store/part.name).exists()] if bundle.name not in seen else []
+                tar.extractall(store,lack,filter='data')
+            if lack:
+                print('[bake] 지어 둔 모형을 받음',len(lack),'개')
+        # 마을을 끝까지 켰을 때 쓴 것만 남기고 나눈다.
+        listed = store/'used.txt'
+        used = set(listed.read_text(encoding='utf-8').split()) if listed.is_file() else set()
+        for path in store.iterdir():
+            if path!=listed and path.name not in used and time.time()-path.stat().st_mtime>WEEKS:
+                path.unlink()
+        used = sorted(name for name in used if (store/name).is_file())
+        if SHELF.is_dir() and not there.issuperset(used):
+            want = hashlib.sha256('\n'.join(used).encode()).hexdigest()[:20]
+            half = SHELF/f'.meshes-{want}-{os.getpid()}'
+            with tarfile.open(half,'w') as tar:
+                for name in used:
+                    tar.add(store/name,name)
+            os.replace(half,SHELF/f'meshes-{want}.tar')
+            for old in latest('meshes')[KEEP['meshes']:]:
+                old.unlink(missing_ok=True)
+            print('[bake] 지어 둔 모형을 올림',len(used),'개')
+        mark.write_text('\n'.join(path.name for path in latest('meshes')),encoding='utf-8')
+    except (OSError,EOFError,tarfile.TarError) as error:
+        print('[bake] 지어 둔 모형을 주고받지 못함. 켜면서 새로 지음',error)
+
+
 def share(kind,want):
     """공유 폴더가 있는 곳에서만 올리고 오래된 묶음을 지운다."""
     if not SHELF.parent.is_dir() or not settled(kind):
@@ -185,7 +226,7 @@ if __name__=='__main__':
     # 공유 폴더가 없는 컴퓨터에서 받을 묶음의 이름. 받아서 HARE_SHELF 폴더에 두면 bake.py 가 알아서 쓴다.
     for kind in SOURCES:
         print(f'{kind}-{key(kind)}.tgz')
-    for bundle in latest('pictures')[:1]:
+    for bundle in latest('pictures')[:1]+latest('meshes')[:1]:
         print(bundle.name)
 
 

@@ -2,8 +2,9 @@ extends "res://world/districts/east/HighStreet.gd"
 ## N295·N296·N297·N293 상점가 어귀와 큰길이 만나는 자리의 바닥과 머리 위. 돌바닥과 아스팔트 사이의 긴 쇠살 덮개,
 ## 깨진 시멘트 테, 아스팔트의 금과 덧바른 자국, 전봇대 사이의 굵은 통신선과 고압선.
 ## 덮개의 선과 전선이 지나는 높이는 네 지점 사진의 방위와 올려본각으로 풀었다. 살의 간격과 두께는 추정이다.
-const WEST := Vector2(245.10,-66.75)
-const EAST := Vector2(253.90,-72.50)
+# 길 쪽 모서리가 본통 끝의 좁은 배수로(StreetMouth.gd GUTTER)와 한 줄로 이어진다. N297 여덟 방향을 바닥으로 펴서 쟀다.
+const WEST := Vector2(244.93,-67.16)
+const EAST := Vector2(253.11,-73.08)
 # 길 쪽(북)으로 덮개의 폭
 const WIDE := .72
 const SLICE := .995
@@ -18,7 +19,7 @@ const SEAMS := [
 const LAYER_EAST := [Vector2(249.78,-73.41),Vector2(247.52,-74.66),Vector2(245.87,-75.53),Vector2(245.03,-75.91),Vector2(246.14,-76.80),Vector2(247.6,-78.0),Vector2(251.4,-75.4)]
 const LAYER_ROAD := [Vector2(247.6,-78.0),Vector2(246.14,-76.80),Vector2(245.13,-76.01),Vector2(244.20,-75.37),Vector2(242.84,-74.28),Vector2(241.69,-73.46),Vector2(240.93,-72.81),Vector2(240.27,-72.12),Vector2(239.60,-71.56),Vector2(238.6,-73.0),Vector2(246.5,-79.0)]
 const LIDS := [Vector2(247.22,-76.01),Vector2(249.95,-76.50)]
-const STEEL_TOP := Color(.36,.37,.365)
+const STEEL_TOP := Color(.29,.32,.35)
 const MOUTH_POLE := Vector2(248.95,-63.35)
 const BRIDGE_POLE := Vector2(260.1,-84.36)
 const SHOP_POLE := Vector2(213.7,-49.35)
@@ -105,8 +106,8 @@ func grate() -> void:
 		var c := length*(i+1.)/count-.006
 		# 판마다 닳고 녹슨 정도가 다르다. 차가 밟는 가운데는 더 반들거린다.
 		var tint := STEEL_TOP*dice.randf_range(.80,1.12)
-		if dice.randf()<.35:
-			tint = tint.lerp(Color(.27,.19,.13),.34)
+		if dice.randf()<.18:
+			tint = tint.lerp(Color(.27,.19,.13),.20)
 		tint.a = 1.
 		var sit := LIFT+dice.randf_range(-.003,.003)
 		for d: float in [.012,WIDE-.012]:
@@ -184,20 +185,21 @@ func road_spot(p: Vector2,y: float) -> Vector3:
 	var h := level(q,ground,cache)
 	return Vector3(q.x,h+y,q.y)
 
-func ribbon(tool: SurfaceTool,points: PackedVector2Array,wide: float,lift: float,tint: Color) -> void:
+func ribbon(tool: SurfaceTool,points: PackedVector2Array,wide: float,lift: float,tint: Color,tail := .15) -> void:
 	var last := []
 	var thick := .8
 	for i in points.size():
 		var side := (points[mini(points.size()-1,i+1)]-points[maxi(0,i-1)]).orthogonal().normalized()
 		var end := minf(i,points.size()-1-i)
 		thick = lerpf(thick,.4+.9*dice.randf(),.3)
-		var w := wide*thick*clampf(end/3.,.15,1.)
+		var w := wide*thick*clampf(end/3.,tail,1.)
 		var row := [road_spot(points[i]-side*w*.5,lift),road_spot(points[i]+side*w*.5,lift)]
 		if last:
 			plate(tool,last[0],row[0],row[1],last[1],Vector3.UP,tint)
 		last = row
 
-func crack(tool: SurfaceTool,from: Vector2,to: Vector2,wide: float,lift: float,fork := .05,sway := .06) -> void:
+# tail 은 양 끝이 가늘어지는 정도. 이어진 금의 마디에서는 1 에 가깝게 두어 끊겨 보이지 않게 한다.
+func crack(tool: SurfaceTool,from: Vector2,to: Vector2,wide: float,lift: float,fork := .05,sway := .06,tail := .15) -> void:
 	var count := maxi(3,ceili(from.distance_to(to)/.09))
 	var side := (to-from).orthogonal().normalized()
 	var points := PackedVector2Array()
@@ -210,7 +212,7 @@ func crack(tool: SurfaceTool,from: Vector2,to: Vector2,wide: float,lift: float,f
 		if dice.randf()<fork and i>2 and i<count-2:
 			var go := (to-from).normalized().rotated((1. if dice.randf()<.5 else -1.)*dice.randf_range(.6,1.4))
 			crack(tool,p,p+go*dice.randf_range(.2,.9),wide*.6,lift,0.,sway)
-	ribbon(tool,points,wide,lift,Color.WHITE)
+	ribbon(tool,points,wide,lift,Color.WHITE,tail)
 
 func cracks() -> void:
 	var tool := SurfaceTool.new()
@@ -224,14 +226,16 @@ func cracks() -> void:
 			[.013,Vector2(-.03,4.86),Vector2(.31,6.34),Vector2(.80,6.89),Vector2(1.06,7.37)],
 			[.011,Vector2(2.09,5.69),Vector2(1.46,5.59),Vector2(.78,5.47),Vector2(.06,5.30)],[.012,Vector2(1.06,7.37),Vector2(1.73,7.45),Vector2(2.78,7.92)]]:
 		for i in range(2,line.size()):
-			crack(tool,line[i-1],line[i],line[0],.019,.03)
+			crack(tool,line[i-1],line[i],float(line[0])*1.9,.019,.06,.06,.8)
 	var seal := StandardMaterial3D.new()
 	seal.albedo_color = Color(.0065,.0065,.007)
-	seal.roughness = .9
+	seal.roughness = 1.
+	# 비스듬히 볼 때 하늘이 비쳐 누렇게 뜨지 않게 한다.
+	seal.metallic_specular = 0.
 	# 어귀 앞 차도를 가로지르는 이음매와 거기서 갈라진 금(N282 H135)
 	for line: Array in SEAMS:
 		for i in line.size()-1:
-			crack(tool,in_frame(line[i]),in_frame(line[i+1]),.030,.020,.03,.035)
+			crack(tool,in_frame(line[i]),in_frame(line[i+1]),.052,.020,.07,.035,.8)
 	show_mesh("MouthCracks",tool,seal)
 	new_layer()
 	var gear := HareStreetProps.new()
@@ -240,6 +244,21 @@ func cracks() -> void:
 	for q: Vector2 in LIDS:
 		gear.put("manhole_plain",Transform3D(Basis(Vector3.UP,.6)*.72,road_spot(in_frame(q),.016)))
 	gear.finish()
+	# 때와 기름이 앉아 거의 검어진 쇠(N282 H135)
+	var film := SurfaceTool.new()
+	film.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for q: Vector2 in LIDS:
+		var core := in_frame(q)
+		for k in 28:
+			var a := road_spot(core+Vector2.from_angle(TAU*k/28.)*.25,.036)
+			var c := road_spot(core+Vector2.from_angle(TAU*(k+1)/28.)*.25,.036)
+			plate(film,road_spot(core,.036),a,c,c,Vector3.UP,Color.WHITE)
+	var soot := StandardMaterial3D.new()
+	soot.albedo_color = Color(.012,.011,.010,.68)
+	soot.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	soot.roughness = .6
+	soot.cull_mode = BaseMaterial3D.CULL_DISABLED
+	show_mesh("MouthLidSoot",film,soot)
 
 func in_frame(q: Vector2) -> Vector2:
 	return Vector2((q-WEST).dot(along),(q-WEST).dot(out))
@@ -350,4 +369,5 @@ func overhead(gear: Node3D) -> void:
 	lashed(gear,pole_top(SHOP_POLE,8.0),pole_top(BRIDGE_POLE,8.7),1.15,.044)
 	lashed(gear,pole_top(SHOP_POLE,7.35),pole_top(BRIDGE_POLE,8.0),1.30,.040)
 	# 은행 옆 전봇대에서 나무 전봇대로 이어지는 통신선
-	lashed(gear,pole_top(MOUTH_POLE,6.9),pole_top(BRIDGE_POLE,7.4),.45,.034)
+	# 낮게 걸면 아케이드 박공과 천장을 뚫는다. 용마루(9.25 m) 위로 넘긴다.
+	lashed(gear,pole_top(MOUTH_POLE,10.3),pole_top(BRIDGE_POLE,10.1),.12,.034)

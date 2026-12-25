@@ -16,6 +16,8 @@ const NEAR := 34.
 const TOUCH := 11.5
 ## 풀과 대나무, 낙엽이 잎을 휘지 않은 판(_thin)으로 바뀌는 거리. 묶음 한가운데까지 잰다.
 const THIN := {"take":17.,"shrub":15.,"tuft":14.,"litter":13.,"stone":18.}
+## 모형이 그림으로 바뀌는 거리. 나무 한가운데까지 재고, 둘 사이에서 점점이 섞인다.
+const CARD_SWAP := {"oak":Vector2(16,21),"matsu":Vector2(16,21),"sugi":Vector2(16,21),"shii":Vector2(13,17),"momiji":Vector2(12,16),"young":Vector2(10,13)}
 var land := PackedFloat32Array()
 var trunks: Array[Vector3] = []   # x, z, 걸을 때 막는 반지름
 var camera: Camera3D
@@ -26,6 +28,7 @@ var was_inside := false
 var crossed: Callable
 var scans := scanned()
 var coats: Array[ShaderMaterial] = []
+var cards := HareCards.read()
 var line := PackedVector2Array()
 var spots: Array[Vector3] = []   # x, z, 비워 둘 반지름
 var rng := RandomNumberGenerator.new()
@@ -93,6 +96,21 @@ func _process(delta: float) -> void:
 func picture(name: String,normal := false) -> ImageTexture:
 	return HarePictures.file(ProjectSettings.globalize_path("res://%s" % (name.replace("forest/","generated/forest/") if name.begins_with("forest/") else "assets/textures/"+name)),normal)
 
+## 잎의 얇기는 법선 그림의 파란 칸에 담겨 있다. 법선을 압축하면 그 칸이 사라지므로 절반 크기로 따로 떼어 둔다. 한 장에 0.2MB 가 안 된다.
+func thinness(name: String) -> ImageTexture:
+	var path := ProjectSettings.globalize_path("res://%s" % name.replace("forest/","generated/forest/"))
+	var held := HarePictures.known(path+"|thin")
+	if held: return held
+	var image := Image.load_from_file(path)
+	if not image: return null
+	image.convert(Image.FORMAT_RGB8)
+	# 두 칸을 밀어 파란 칸이 첫 칸에 오게 한다. 한 칸만 담는 압축은 첫 칸을 쓴다.
+	var raw := image.get_data().slice(2); raw.append_array(PackedByteArray([0,0]))
+	image = Image.create_from_data(image.get_width(),image.get_height(),false,Image.FORMAT_RGB8,raw)
+	image.resize(image.get_width()/2,image.get_height()/2,Image.INTERPOLATE_BILINEAR); image.generate_mipmaps()
+	if HarePictures.fits(image) and not HarePictures.plain: image.compress_from_channels(Image.COMPRESS_S3TC,Image.USED_CHANNELS_R)
+	return HarePictures.keep(path+"|thin",image)
+
 func away(p: Vector2,way: PackedVector2Array) -> float:
 	var best := INF
 	for i in way.size()-1:
@@ -116,6 +134,8 @@ func coat(shader: Shader,values: Dictionary) -> ShaderMaterial:
 	coats.append(m)
 	return m
 
+# 역광에서 비치는 세기(glow)는 해가 나무 바로 뒤에 있는 거리 사진에 맞췄다. 상록수의 두꺼운 잎은 거의 검고 단풍과 대나무는 환하다.
+# 나무의 색을 바꾸면 먼 나무 그림도 다시 찍는다(tools/cards/cards.py --again).
 func skins(kind: String) -> Array[ShaderMaterial]:
 	var pine := kind.begins_with("sugi"); var rock := kind.begins_with("stone"); var maple := kind.begins_with("momiji"); var red := kind.begins_with("matsu"); var needle := pine or red
 	var cane := kind.begins_with("take"); var tuft := kind.begins_with("tuft")
@@ -126,11 +146,11 @@ func skins(kind: String) -> Array[ShaderMaterial]:
 		"moss":picture("forest/moss_Color.png"),"moss_way":picture("forest/moss_Normal.png",true),"triplanar":1. if rock else 0.,
 		"cover":0. if kind.begins_with("twigs") or cane else .95 if rock else (.62 if pine else (.2 if red else .55)),"foot":1.1 if pine else .8,"tint":Color(.55,.54,.50) if rock else (Color(.74,.92,.46) if cane else (Color.WHITE if needle or maple else Color(.80,.77,.72)))})
 	if kind.begins_with("litter"):
-		return [wood,coat(preload("res://shaders/GroveLeaf.gdshader"),{"foliage":picture("forest/litter_Color.png"),"facing":picture("forest/litter_Normal.png",true),"bend":0.,"glow":.35,"gloss":.35})]
+		return [wood,coat(preload("res://shaders/GroveLeaf.gdshader"),{"foliage":picture("forest/litter_Color.png"),"facing":picture("forest/litter_Normal.png",true),"thin":thinness("forest/litter_Normal.png"),"bend":0.,"glow":.35,"gloss":.35})]
 	if tuft:
-		return [wood,coat(preload("res://shaders/GroveLeaf.gdshader"),{"foliage":picture("forest/blade_Color.png"),"facing":picture("forest/blade_Normal.png",true),"bend":.02,"glow":.9,"gloss":.42})]
-	return [wood,coat(preload("res://shaders/GroveLeaf.gdshader"),{"foliage":picture("forest/twig_%s_Color.png" % twig),"facing":picture("forest/twig_%s_Normal.png" % twig,true),
-		"deep":1. if kind.begins_with("fern") else 0.,"bend":.05 if needle else (.02 if kind.begins_with("fern") else .035),"glow":1.3 if needle else (2.2 if maple else (.8 if kind.begins_with("fern") else 1.6)),"gloss":.3 if needle else (.12 if kind.begins_with("fern") else .36),"tint":Color(1.35,1.32,1.2) if needle else (Color(1.2,1.2,1.1) if maple else (Color(.86,.92,.62) if kind.begins_with("fern") else Color(1.22,1.2,1.02)))})]
+		return [wood,coat(preload("res://shaders/GroveLeaf.gdshader"),{"foliage":picture("forest/blade_Color.png"),"facing":picture("forest/blade_Normal.png",true),"thin":thinness("forest/blade_Normal.png"),"bend":.02,"glow":.6,"gloss":.42})]
+	return [wood,coat(preload("res://shaders/GroveLeaf.gdshader"),{"foliage":picture("forest/twig_%s_Color.png" % twig),"facing":picture("forest/twig_%s_Normal.png" % twig,true),"thin":thinness("forest/twig_%s_Normal.png" % twig),"thin_blank":.354 if needle else 0.,
+		"deep":1. if kind.begins_with("fern") else 0.,"bend":.05 if needle else (.02 if kind.begins_with("fern") else .035),"glow":.4 if needle else (1. if maple else (.5 if cane else (.5 if kind.begins_with("fern") else .55))),"gloss":.3 if needle else (.12 if kind.begins_with("fern") else .36),"tint":Color(1.35,1.32,1.2) if needle else (Color(1.2,1.2,1.1) if maple else (Color(.86,.92,.62) if kind.begins_with("fern") else Color(1.22,1.2,1.02)))})]
 
 func model(kind: String) -> ArrayMesh:
 	var doc := GLTFDocument.new(); var state := GLTFState.new()
@@ -145,7 +165,7 @@ func model(kind: String) -> ArrayMesh:
 func light(kind: String,plain: ArrayMesh) -> ArrayMesh:
 	return model(kind+"_thin") if FileAccess.file_exists(ProjectSettings.globalize_path("res://generated/forest/%s_thin.glb" % kind)) else plain
 
-func many(kind: String,at: Array[Transform3D],reach := 0.,casts := true,skin: ArrayMesh = null,from := 0.,only_shade := false) -> void:
+func many(kind: String,at: Array[Transform3D],reach := 0.,casts := true,skin: Mesh = null,from := 0.,only_shade := false) -> void:
 	if at.is_empty(): return
 	var group := MultiMesh.new(); group.transform_format = MultiMesh.TRANSFORM_3D; group.mesh = skin if skin else model(kind); group.instance_count = at.size()
 	for i in at.size(): group.set_instance_transform(i,at[i])
@@ -195,11 +215,24 @@ func plant() -> void:
 		put.call("shii1" if k%3 else "momiji1",p,rng.randf_range(.38,.72),.75)
 	# 멀고 가까운 모형이 무리마다 따로 바뀌게 14m 칸으로 나눈다.
 	for kind: String in lots:
-		var near := model(kind); var far := model(kind+"_far"); var cells := {}
+		var near := model(kind); var cells := {}
 		for t: Transform3D in lots[kind]: cells.get_or_add(Vector2i((Vector2(t.origin.x,t.origin.z)/14.).floor()),[] as Array[Transform3D]).append(t)
-		# 그림자는 잎의 수와 자리가 같고 면만 줄인 모형이 대신 드리운다.
-		var thin := light(kind,near)
 		var pine := kind.begins_with("sugi") or kind.begins_with("oak") or kind.begins_with("matsu"); var close: ArrayMesh = model(kind+"_close") if pine else null
+		if cards.has(kind):
+			var swap: Vector2 = CARD_SWAP[kind.rstrip("0123456789")]; var middle := near.get_aabb().get_center(); var flat := HareCards.stand(cards[kind],kind,near.get_aabb(),swap); coats.append(flat.material)
+			for i in near.get_surface_count(): (near.surface_get_material(i) as ShaderMaterial).set_shader_parameter("middle",middle); (near.surface_get_material(i) as ShaderMaterial).set_shader_parameter("swap",swap)
+			# 그림자는 눈앞의 나무까지 모두 그림이 드리운다. 잎 수천 장이 겹쳐 찍히던 것이 그루마다 한 장이 되고, 바닥의 볕 무늬는 그대로다.
+			# 줄기는 그림이 다 들어설 때까지 그대로 두었다가 그 뒤에서 치운다. 잎만 점점이 자리를 내준다.
+			var gone := swap.y+.5
+			for c: Vector2i in cells:
+				for t: Transform3D in cells[c]:
+					var one: Array[Transform3D] = [t]
+					if close: many(kind+"_close",one,TOUCH,false,close)
+					many(kind,one,gone,false,near,TOUCH if close else 0.)
+				many(kind+"_card",cells[c],470.,true,flat)
+			continue
+		# 그림자는 잎의 수와 자리가 같고 면만 줄인 모형이 대신 드리운다.
+		var far := model(kind+"_far"); var thin := light(kind,near)
 		for c: Vector2i in cells:
 			# 큰 나무 줄기는 눈앞에서 껍질 굴곡까지 있는 모형으로 바뀐다.
 			if pine:

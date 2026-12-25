@@ -68,10 +68,12 @@ import garage_row
 import park_row
 import park_corner
 import step_corner
+import sea_corner
 import plaza
 import avenue_shops
 import avenue_corner
 import hill_terrace
+import school_yard
 import upper_lane
 import track_upper
 import gable_lane
@@ -299,6 +301,7 @@ def carve(path, *, street=False, scatter=False):
                 triangles = empty_house.walls(m['name'],pos,triangles)
                 if m['name'].startswith(('R_','T_ground')):
                     pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,shade_fork.CUT)
+                    pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,shade_fork.TIN)
                 triangles = shade_fork.walls(m['name'],pos,triangles)
                 # [구역 E42]
                 # [구역 끝]
@@ -442,6 +445,7 @@ def carve(path, *, street=False, scatter=False):
                 triangles = park_row.clear(m['name'],pos,triangles)
                 triangles = park_corner.clear(m['name'],pos,triangles)
                 triangles = step_corner.clear(m['name'],pos,triangles)
+                triangles = sea_corner.clear(m['name'],pos,triangles)
                 pos,normals,uv,triangles = step_corner.lay(m['name'],pos,normals,uv,triangles,summit._cut_boxes)
                 triangles = shade_fork.raze(m['name'],pos,triangles)
                 pos,normals,uv,triangles = plaza.clear(m['name'],pos,normals,uv,triangles)
@@ -460,7 +464,6 @@ def carve(path, *, street=False, scatter=False):
         yield from east_doors.pads()
         yield from hillside_pads()
         yield from east_steps.pads()
-        yield from port_link.pads(path.with_name("world_v11.json"))
         yield from bay_stairs.pads(path.with_name("world_v11.json"))
         yield from tile_pass.pads(path.with_name("world_v11.json"))
         yield from ridge_link.pads()
@@ -941,6 +944,7 @@ def build_glb(dest, groups):
     avenue_corner.trim(groups)
     tea_lane.trim(groups)
     hill_terrace.trim(groups)
+    school_yard.trim(groups,dest.stem)
     upper_lane.trim(groups)
     east_street.trim(groups)
     big_crossing.trim(groups)
@@ -1044,6 +1048,7 @@ def bake(tmp):
     empty_house.verge(trees,read(tmp/"SM_Terrain.glb"),world,hillside.scatter)
     shrine.garden(tmp/"trees.json")
     hill_terrace.plants(trees)
+    school_yard.plants(trees)
     upper_lane.plants(trees)
     gable_lane.plants(trees)
     gym_lane.plants(trees)
@@ -1099,13 +1104,15 @@ def bake(tmp):
     west_garden(tmp/"trees.json")
     tread(tmp/"walk.bin",tmp/"tread.bin")
     occluders.bake(tmp,tmp/"occluders.bin")
-    extras = ("trail.bin","channel.bin","relief.bin","harbor.bin","west.bin","west_trees.json","shade.bin","window_view.bin","trees.json","walk.bin","tread.bin","occluders.bin","routes.json","hill.json","contact.bin","stoops.json")
+    import east_pagoda
+    east_pagoda.bake(build_glb,tmp)
+    extras = ("trail.bin","channel.bin","relief.bin","harbor.bin","west.bin","west_trees.json","shade.bin","window_view.bin","trees.json","walk.bin","tread.bin","occluders.bin","routes.json","hill.json","contact.bin","stoops.json","east_pagoda_walk.bin","east_pagoda_meta.json")
     for extra in extras:
         shutil.copyfile(tmp/extra,OUT/extra)
-    for name in [*files,"Coast"]:
+    for name in [*files,"Coast","EastPagoda"]:
         shutil.copyfile(tmp/f'{name}.glb',OUT/f'{name}.tmp')
         (OUT/f'{name}.tmp').replace(OUT/f'{name}.glb')
-    return [*extras,*[f'{name}.glb' for name in [*files,"Coast"]]]
+    return [*extras,*[f'{name}.glb' for name in [*files,"Coast","EastPagoda"]]]
 
 
 def forest():
@@ -1148,5 +1155,9 @@ if __name__ == '__main__':
         trees = side.submit(renew,'forest',forest,again)
         renew('town',town,again)
         trees.result()
+    # 먼 나무 그림은 게임을 켜서 찍으므로 여기서는 받기만 한다. 없으면 가벼운 모형이 대신 선다.
+    if not shelf.ready('cards',shelf.key('cards')):
+        print('[bake] 먼 나무 그림이 없음. python3 tools/cards/cards.py 로 찍는다')
     shelf.pictures()
+    shelf.meshes()
     shelf.borrow_light()

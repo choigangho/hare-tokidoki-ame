@@ -6,8 +6,8 @@ const DRY := ["8a7150","9b825d","756045","ab956e"]
 # 육교 동쪽 비탈은 줄기가 더 붉다(N230 H315 평균 #63472d).
 const RUST_STEMS := ["523c2c","452f22","634a37","362619","6b5743"]
 const RUST_DRY := ["4e382a","5c4432","412e21","66523e"]
-const FRESH := ["3f5a2a","4d6a33","324a24"]
-const GREEN_STEMS := ["45432a","3a4224","50542f","2f3b1f","4c5a2d"]
+const FRESH := ["32491f","3e5729","283c1c"]
+const GREEN_STEMS := ["3a3823","30371e","434627","27311a","3f4b26"]
 const STEP := .9
 const CELL := 8.
 const NEAR := 38.

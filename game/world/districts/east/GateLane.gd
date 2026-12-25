@@ -147,14 +147,22 @@ func mortar_house() -> void:
 	plaster_face(FROM,25.02,TO,28.42,.13,grey,"GateMortarHigh",high)
 	plaster_face(FROM,22.60,TO,25.06,.085,stucco("a0a8ab",0.,.85,2.4,.5),"GateMortarLow",holes)
 	b((FROM+TO)*.5,25.03,.13,TO-FROM,.045,.09,"5d5a53")
-	# 아래층 창. 낡은 나무 창틀 앞에 세로 쇠살
+	# 아래층 창. 낡은 나무 창틀 앞에 세로 쇠살. 뿌연 간유리라 방 안이 비치지 않는다.
+	var frost := StandardMaterial3D.new()
+	frost.albedo_color = Color("8f9793")
+	frost.normal_enabled = true
+	frost.normal_texture = HarePictures.gen("p_plaster_smooth","NormalGL")
+	frost.uv1_scale = Vector3(5.,5.,1.)
+	frost.normal_scale = .2
+	frost.roughness = .36
+	frost.metallic_specular = .6
 	for r: Rect2 in holes:
 		var parts := 2 if r.size.x<2. else 4
-		flat_pane(r.position.x,r.position.y,r.end.x,r.end.y,-.005,"788a94",.08)
+		sheet(turned([[[Vector3(r.position.x,r.position.y,-.005),Vector3(r.end.x,r.position.y,-.005),Vector3(r.end.x,r.end.y,-.005),Vector3(r.position.x,r.end.y,-.005)],[Vector2(0,r.size.y),Vector2(r.size.x,r.size.y),Vector2(r.size.x,0),Vector2(0,0)]]]),frost,"GateFrost")
 		for i in parts+1:
-			b(lerpf(r.position.x+.025,r.end.x-.025,float(i)/parts),r.position.y+r.size.y*.5,.018,.05,r.size.y,.045,"3f2c20")
+			b(lerpf(r.position.x+.025,r.end.x-.025,float(i)/parts),r.position.y+r.size.y*.5,.018,.05,r.size.y,.045,"3a2b23")
 		for y: float in [r.position.y+.03,r.position.y+r.size.y*.50,r.end.y-.03]:
-			b(r.position.x+r.size.x*.5,y,.016,r.size.x,.045,.040,"3f2c20")
+			b(r.position.x+r.size.x*.5,y,.016,r.size.x,.045,.040,"3a2b23")
 		var bars := roundi(r.size.x/.21)
 		for i in range(1,bars):
 			b(r.position.x+r.size.x*i/bars,r.position.y+r.size.y*.5,.075,.017,r.size.y,.017,"m#2f3a38")
@@ -183,13 +191,61 @@ func mortar_house() -> void:
 		var p := wall*Vector3(lerpf(2.55,8.32,i/11.),0,.085)
 		foot.append(Vector2(p.x,-p.z))
 	foot.reverse()
-	sweep(foot,0.,[[-.62,22.70],[-.585,22.80],[-.54,22.845],[-.10,23.12],[-.04,23.16],[.03,23.17]],cement_skin(.8),"GatePlinth",Color(.45,.47,.44),.014)
+	# 앞은 가파른 비탈, 뒤는 벽에 기댄 턱이다. 둘 사이에 골이 패고 턱에는 붉은 이끼가 앉았다.
+	sweep(foot,0.,[[-.62,22.70],[-.60,22.79],[-.575,22.815],[-.30,23.045],[-.265,23.06],[-.245,23.045],[-.238,23.00]],plinth_skin(.12),"GatePlinth",Color(.74,.76,.72),.012)
+	sweep(foot,0.,[[-.244,22.98],[-.232,23.065],[-.205,23.085],[-.05,23.155],[.03,23.17]],plinth_skin(.85),"GatePlinthTop",Color(.70,.70,.65),.010)
 	# 두 줄 물받이 관
 	for x: float in [8.16,8.40]:
 		pipe_at([Vector3(x,28.3,.24),Vector3(x,22.72,.24)],.044 if x<8.3 else .034,"8e979a")
 		for y: float in [23.6,25.3,27.1]:
 			b(x,y,.19,.11,.03,.12,"m#7b8182")
 	hang("vent_hood",4.98,25.55,.13,"a5a49c")
+
+static var plinth_code: Shader
+
+# 자갈이 드러난 낡은 시멘트. mossy가 크면 붉은 갈색 이끼가 넓게 앉고, .95m마다 금 같은 이음매가 있다.
+func plinth_skin(mossy: float) -> ShaderMaterial:
+	if not plinth_code:
+		plinth_code = Shader.new()
+		plinth_code.code = """shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D skin : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D dents : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float mossy = 0.;
+float hash(vec2 c) { return fract(sin(dot(c,vec2(127.1,311.7)))*43758.5453); }
+float noise(vec2 c) {
+	vec2 i = floor(c);
+	vec2 f = fract(c);
+	f = f*f*(3.-2.*f);
+	return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);
+}
+void fragment() {
+	vec3 mean = max(textureLod(skin,vec2(.5),9.).rgb,vec3(.02));
+	float grit = dot(texture(skin,UV/.55).rgb/mean,vec3(.333));
+	float broad = noise(UV*vec2(1.6,5.))*.6+noise(UV*vec2(5.,13.)+7.)*.4;
+	float fine = noise(UV*47.)*.55+noise(UV*113.)*.45;
+	vec3 col = pow(COLOR.rgb,vec3(2.2))*vec3(.47,.47,.44)*mix(1.,grit,.75)*(.72+.5*broad);
+	float moss = smoothstep(.40,.68,broad*.65+fine*.35);
+	col = mix(col,vec3(.17,.105,.055)*(.6+.7*fine),moss*mossy*.72);
+	// 물이 고이는 아래쪽과 골은 푸르게 어둡다.
+	float green = smoothstep(.45,.75,noise(UV*vec2(2.3,7.)+31.)*.6+fine*.4);
+	col = mix(col,col*vec3(.55,.64,.45),green*.7);
+	float seam = abs(fract((UV.x+.05*noise(UV*vec2(3.,9.)))/.95)-.5)*.95;
+	float cut = 1.-smoothstep(.003,.009+fwidth(UV.x),seam);
+	col *= 1.-cut*.6;
+	ALBEDO = col;
+	ROUGHNESS = mix(.80,.96,moss*mossy);
+	SPECULAR = .35;
+	NORMAL_MAP = texture(dents,UV/.55).rgb;
+	NORMAL_MAP_DEPTH = 1.2;
+}"""
+	var mat := ShaderMaterial.new()
+	mat.shader = plinth_code
+	var scanned := HareScans.ready(["aggregate"])
+	mat.set_shader_parameter("skin",HareScans.picture("aggregate","Color") if scanned else HarePictures.gen("p_conc_pebbled","Color"))
+	mat.set_shader_parameter("dents",HareScans.picture("aggregate","NormalGL") if scanned else HarePictures.gen("p_conc_pebbled","NormalGL"))
+	mat.set_shader_parameter("mossy",mossy)
+	return mat
 
 static var streak_code: Shader
 
@@ -217,10 +273,11 @@ func zinc_house() -> void:
 	b(11.0,25.5,-.02,5.4,5.9,.06,"2b2622")
 	var skin := ribbed_skin(TIN_GREY,PITCH_OF,.52,.15,.7,.8)
 	var patch := Rect2(FROM,22.5,1.24,3.32)
-	var door := Rect2(10.10,22.5,1.46,2.36)
+	# 살문은 차양 밑을 거의 채운다(N040 135도, N046 0·45도에서 잰 폭)
+	var door := Rect2(10.75,22.5,2.35,2.36)
 	var pane := Rect2(9.98,26.42,1.86,1.42)
 	ribbed(wall*Transform3D(Basis.IDENTITY,Vector3(0,0,.05)),box_poly(FROM,22.5,END,28.45),[22.5,24.32,25.84,27.55],skin,
-		func(x: float,r: int) -> float: return [.08,.14,.06,.16][r]+(.12 if x>11.2 else 0.),"GateZinc",[patch,door,pane],PITCH_OF)
+		func(x: float,r: int) -> float: return [.05,.07,.04,.08][r]+(.03 if x>11.2 else 0.),"GateZinc",[patch,door,pane],PITCH_OF)
 	ribbed(wall*Transform3D(Basis.IDENTITY,Vector3(0,0,.022)),box_poly(FROM,22.5,FROM+1.26,25.84),[22.5],ribbed_skin(TIN_NEW,PITCH_OF,.42,.25,1.,.4),flat_age(.08),"GateZincPatch",[],PITCH_OF)
 	b(FROM+.62,25.80,.075,1.26,.05,.05,"m#6d6a63")
 	# 위층 창
@@ -244,18 +301,18 @@ func zinc_house() -> void:
 	for x: float in [door.position.x+.02,door.end.x-.02]:
 		b(x,23.70,.10,.055,2.40,.09,"9c9c94")
 	b(door.get_center().x,24.86,.10,door.size.x+.05,.055,.09,"9c9c94")
-	for i in 33:
-		piece(wall*Vector3(door.get_center().x,23.28+i*.0475,.085),Vector3(door.size.x-.09,.040,.010),["m#46352c","m#3d2e27"][i%2],wall.basis*Basis(Vector3.RIGHT,.55))
-	for i in 13:
-		b(door.position.x+.075+i*(door.size.x-.15)/12.,23.98,.118,.021,1.64,.046,"m#33261f")
-	b(door.get_center().x,22.95,.09,door.size.x-.08,.56,.03,"m#6a3f38")
-	b(door.get_center().x,23.23,.105,door.size.x-.06,.03,.04,"m#4c2f2a")
+	for i in 38:
+		piece(wall*Vector3(door.get_center().x,23.02+i*.0475,.085),Vector3(door.size.x-.09,.040,.010),["m#5b5048","m#50463f"][i%2],wall.basis*Basis(Vector3.RIGHT,.55))
+	for i in 20:
+		b(door.position.x+.075+i*(door.size.x-.15)/19.,23.91,.118,.021,1.80,.046,"m#443a34")
+	b(door.get_center().x,22.84,.09,door.size.x-.08,.32,.03,"m#6a4a42")
+	b(door.get_center().x,23.00,.105,door.size.x-.06,.03,.04,"m#4c2f2a")
 	b(door.get_center().x,22.66,.14,door.size.x+.10,.09,.24,"s#8b887e")
 	# 두꺼비집과 벽을 타고 늘어진 선
-	rounded(11.78,24.62,.135,.13,.34,.08,.012,"4a4038",.6)
-	rounded(11.78,24.66,.185,.075,.19,.05,.012,"c4bfa8",.4)
+	rounded(13.28,24.62,.135,.13,.34,.08,.012,"4a4038",.6)
+	rounded(13.28,24.66,.185,.075,.19,.05,.012,"c4bfa8",.4)
 	var last := Vector3(8.32,25.03,.17)
-	for q: Vector3 in [Vector3(8.8,25.08,.13),Vector3(9.3,25.26,.13),Vector3(9.60,25.56,.12),Vector3(10.4,25.62,.12),Vector3(11.3,25.62,.12),Vector3(11.92,25.72,.12)]:
+	for q: Vector3 in [Vector3(8.8,25.08,.13),Vector3(9.3,25.26,.13),Vector3(9.60,25.56,.12),Vector3(10.4,25.62,.12),Vector3(11.3,25.62,.12),Vector3(11.92,25.72,.12),Vector3(13.28,25.62,.12),Vector3(13.28,24.95,.12)]:
 		bar(last,q,.013,"262626")
 		last = q
 	# 벽에 기대 세운 갈색 쇠살 울. 안쪽은 흐린 골판

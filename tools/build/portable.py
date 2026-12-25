@@ -39,7 +39,7 @@ def listed():
     for name in ('main.tscn','project.godot','generated/.gdignore','assets/.gdignore'):
         yield project/name
     yield ROOT/'docs/world/README.md'
-    for name in ('Land.glb','Coast.glb','Roads.glb','Homes.glb','trees.json','walk.bin','tread.bin','occluders.bin','routes.json','stoops.json','hill.json','contact.bin','channel.bin','relief.bin','harbor.bin','west.bin','west_trees.json','shade.bin','window_view.bin','trail.bin'):
+    for name in ('Land.glb','Coast.glb','EastPagoda.glb','Roads.glb','Homes.glb','trees.json','walk.bin','east_pagoda_walk.bin','east_pagoda_meta.json','tread.bin','occluders.bin','routes.json','stoops.json','hill.json','contact.bin','channel.bin','relief.bin','harbor.bin','west.bin','west_trees.json','shade.bin','window_view.bin','trail.bin'):
         yield project/'generated'/name
     # 신사 뒤 숲(Grove.gd)
     for name in ('oak0','oak1','oak2','oak3','matsu0','matsu1','sugi0','sugi1','sugi2'):
@@ -55,6 +55,8 @@ def listed():
     for name in ('bark_sugi','bark_shii','bark_matsu','moss','floor','twig_shii','twig_momiji','twig_sugi','twig_matsu','twig_fern','twig_take','blade','litter'):
         for channel in ('Color','Normal'):
             yield project/f'generated/forest/{name}_{channel}.png'
+    # 먼 나무 그림(tools/cards/cards.py). 굽지 않은 곳에서는 가벼운 모형으로 묶는다.
+    yield from sorted((project/'generated/cards').glob('*.*'))
     for path in ('Ground037/Ground037_1K-JPG_Color.jpg','Ground037/Ground037_1K-JPG_NormalGL.jpg','Concrete048/Concrete048_1K-JPG_Color.jpg','Concrete048/Concrete048_1K-JPG_NormalGL.jpg'):
         yield project/'assets/textures/cc0'/path
     world = project/'assets/map'
@@ -91,6 +93,10 @@ def listed():
     yield project/'assets/light/arcade.bin'
     # 마을 길 둘레에서 튕긴 빛(TownLight.gd)
     yield from sorted((project/'generated/light').glob('*.bin'))
+    # 켜면서 지어 둔 모형. 없으면 처음 켤 때 짓는다.
+    listed = project/'generated/meshes/used.txt'
+    if listed.is_file():
+        yield from (path for name in listed.read_text(encoding='utf-8').split() if (path := project/'generated/meshes'/name).is_file())
     # 공통 마감(Finish.gd)의 요철
     yield project/'assets/sky/air.png'
     yield project/'assets/textures/gen/finish_detail.png'
