@@ -117,14 +117,14 @@ func ridge_roof(x0: float,x1: float,front: float,back: float,eave: float,peak: f
 func brown_end() -> void:
 	bike_nook()
 	# 갈색 2층집
-	prism([at(28.9,-.62),at(34.0,-.95),at(33.8,-13.),at(28.9,-13.)],13.4,22.6,"4#4d3629")
+	prism([at(28.9,-.62),at(34.0,-.95),at(33.8,-13.),at(28.9,-13.)],13.4,22.6,"6#6d4a37")
 	ridge_roof(28.5,34.3,.0,-13.6,22.6,25.0,TILE,"4a4f53")
 	for x: float in [28.95,33.85]:
 		for i in 18:
 			var z := -1.0-i*.68
 			var high := 2.2*(1.-absf(z+6.8)/6.4)
 			if high>0.:
-				b(x,22.6+high*.5,z,.08,high,.70,"4#4d3629")
+				b(x,22.6+high*.5,z,.08,high,.70,"6#6d4a37")
 
 # 갈색 집 동쪽의 자전거 자리(N132 h090): 비치는 골판 차양, 군데군데 벗겨진 벽, 기댄 널빤지
 func bike_nook() -> void:
@@ -156,13 +156,13 @@ func old_loft() -> void:
 	const X1 := 28.86
 	const Z := -5.4
 	const EAVE := 23.0
-	prism([at(X0,Z),at(X1,Z),at(X1,-9.4),at(X0,-9.4)],15.5,EAVE,"4#5b3a29")
+	prism([at(X0,Z),at(X1,Z),at(X1,-9.4),at(X0,-9.4)],15.5,EAVE,"6#77503b")
 	ridge_roof(X0-.35,X1+.02,Z+.55,-9.9,EAVE,24.3,TILE,"4a4f53")
 	for i in 16:
 		var z := Z-.12-i*.25
 		var high := 1.25*(1.-absf(z+7.4)/2.1)
 		if high>0.:
-			b(X0+.05,EAVE+high*.5,z,.08,high,.26,"4#5b3a29")
+			b(X0+.05,EAVE+high*.5,z,.08,high,.26,"6#77503b")
 	b((X0+X1)*.5,EAVE-.06,Z+.55,X1-X0+.3,.10,.09,GUTTER)
 	b((X0+X1)*.5,EAVE-.10,Z+.27,X1-X0+.2,.04,.52,"5b4a3b")
 	# 널 이음매와 기둥
@@ -179,7 +179,7 @@ func old_loft() -> void:
 	b(27.05,22.21,Z+.10,1.9,.035,.03,"6a5a45")
 	# 아래층 지붕이 푸른 기와 뒤로 이어진다.
 	shed_roof(X0+.2,X1,-3.45,Z,20.55,21.35,TILE,"3d4042",.24)
-	prism([at(X0+.3,-3.7),at(X1,-3.7),at(X1,Z),at(X0+.3,Z)],15.5,20.5,"4#5f3a28")
+	prism([at(X0+.3,-3.7),at(X1,-3.7),at(X1,Z),at(X0+.3,Z)],15.5,20.5,"6#735040")
 
 # 회벽이 군데군데 벗겨져 속이 드러난 벽(N128 h180). 위는 때 탄 크림색, 가운데는 회색 바탕과 황토, 아래는 시멘트다.
 func worn_wall(x0: float,x1: float,low: float,high: float,z: float) -> void:
