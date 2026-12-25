@@ -21,6 +21,7 @@ var road_material: Material
 var split := 0
 var covers := PackedVector3Array()
 var guard := PackedVector3Array()
+const STEP_LINE := 50.37
 var shop_line := PackedVector3Array()
 var track_line := PackedVector3Array()
 
@@ -74,6 +75,8 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 		var inn := smoothstep(48.,59.,p.x)*(1.-smoothstep(73.,82.,p.x))
 		# N366·N369·N370. 서쪽 끝 여섯 집 앞에서도 집 쪽 도랑 덮개에 바짝 붙는다.
 		var close := .32*(1.-smoothstep(33.,42.,p.x))
+		# N365. 돌계단 앞에서는 어귀의 땅 끝에 바짝 붙는다.
+		close += .66*smoothstep(48.,50.2,p.x)*(1.-smoothstep(57.,63.,p.x))
 		shop_line.append(p+side*(width+close+1.05*inn-.79*lot+.98*smoothstep(150.,152.8,p.x)))
 		if p.x<148.:
 			track_line.append(p-side*(3.11+.18*pinch+.73*smoothstep(141.,149.,p.x)))
@@ -128,6 +131,12 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 				continue
 			# N362. 덮밥집에서 벽돌집 사이는 칠이 닳아 토막만 남았다.
 			# 서쪽 끝 여섯 집 앞도 긴 토막 사이가 드문드문 끊긴다.
+			if edge==shop_line and edge[i-1].x<STEP_LINE and edge[i].x>46.5:
+				# N365. 흰 3층집 앞은 칠이 없고 전봇대 앞에서 다시 시작한다.
+				if edge[i].x>STEP_LINE:
+					var start := edge[i-1].lerp(edge[i],inverse_lerp(edge[i-1].x,edge[i].x,STEP_LINE))
+					span(start+Vector3.UP*.009,edge[i]+Vector3.UP*.009,.145,.012,PAINT)
+				continue
 			if edge==shop_line and edge[i].x<50.:
 				if i%5==2:
 					span(edge[i-1]+Vector3.UP*.009,edge[i-1].lerp(edge[i],.34)+Vector3.UP*.009,.085,.012,"b9b7ae")
@@ -224,10 +233,10 @@ const PARK_WEST := Vector2(-10.92,21.4)
 const PARK_X := -4.62
 const PARK_POSTS := [
 	Vector3(-12.46,2.74,-25.63),
-	Vector3(17.72,2.67,-24.42),Vector3(34.21,2.68,-23.69),Vector3(47.44,2.75,-23.7)]
+	Vector3(17.72,2.67,-24.42),Vector3(34.21,2.68,-23.69),Vector3(50.17,2.72,-25.29)]
 const SHOP_HOOKS := [
 	Vector3(-13.1,7.07,-26.7),
-	Vector3(16.68,7.61,-26.34),Vector3(32.09,7.33,-25.4),Vector3(46.92,7.35,-25.43)]
+	Vector3(16.68,7.61,-26.34),Vector3(32.09,7.33,-25.4),Vector3(48.95,8.4,-25.9)]
 var park_covers := PackedVector3Array()
 var park_branch := PackedVector3Array()
 

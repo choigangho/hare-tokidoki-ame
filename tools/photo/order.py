@@ -29,7 +29,7 @@ SHARE = Path("/mnt/project-files")
 KINDS = "clear cloudy drizzle baiu shower typhoon after dusk dawn morning night fog".split()   # weather/Weather.gd
 FILE_MOST, RUN_MOST = 12, 24          # 주문 하나와 한 번에 찍는 장수의 상한
 NUM = r"-?\d{1,4}(?:\.\d{1,3})?"
-LINE = re.compile(rf"([0-9A-Za-z가-힣_]{{1,60}}) ({NUM}) ({NUM}) (=?{NUM}) ({NUM}) ({NUM}) ({NUM}) ([a-z]+) ({NUM})(?: rooms=[01])?")
+LINE = re.compile(rf"([0-9A-Za-z가-힣_]{{1,60}}) ({NUM}) ({NUM}) (=?{NUM}) ({NUM}) ({NUM}) ({NUM}) ([a-z]+) ({NUM})(?: rooms=[01])?(?: lamp_air=[01])?")
 BUNDLE = 18_500_000
 
 

@@ -146,6 +146,9 @@ func _ready() -> void:
 			add_child(park_row)
 			park_row.build(walker.shop_edges,village.surface_texture("Wood098"))
 			preload("res://world/districts/west/ParkCorner.gd").raise(self,walker.shop_edges,village.surface_texture("Wood098"))
+			var step_corner := preload("res://world/districts/west/StepCorner.gd").new()
+			add_child(step_corner)
+			step_corner.build(walker.shop_edges,village.surface_texture("Wood098"))
 		if full and house.id in ["B2491","B2492"]:
 			var sides := [2,1,0] if house.id=="B2491" else [3,4]
 			for side: int in sides:

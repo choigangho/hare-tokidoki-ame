@@ -226,15 +226,11 @@ func tea(edges: PackedVector2Array) -> void:
 	piece(Vector3(6.,2.855,.827),Vector3(12.25,.06,.066),"7c5341")
 	shutter(1.63,2.75)
 	sash(5.57,1.76,3.77,1.57,4,true)
-	piece(Vector3(3.35,2.06,.241),Vector3(.244,.38,.183),"766958")
-	piece(Vector3(3.35,2.12,.342),Vector3(.135,.13,.043),"323633")
+	HareStreetProps.attach(self,[["meter_slim",HareStreetProps.spot(Vector3(3.35,1.84,.15)),"a7a79f"]])
 	# 2점에서 함께 보이는 실외기와 그 앞의 배수로.
 	for u: float in [5.38,6.13]:
 		piece(Vector3(u,.095,.384),Vector3(.12,.215,.42),"77726d")
-	piece(Vector3(5.76,.514,.349),Vector3(1.046,.676,.465),"c7c5be")
-	piece(Vector3(5.65,.516,.59),Vector3(.667,.55,.04),"686860")
-	for k in 19:
-		piece(Vector3(5.355+k*.033,.52,.623),Vector3(.014,.533,.026),"bdbbb1")
+	HareStreetProps.attach(self,[["ac_grid",HareStreetProps.spot(Vector3(5.76,.2,.17),Vector3(1.18,1.18,1.2)),"dedcd4"]])
 	for x: float in [5.21,6.31]:
 		var pt := to_global(Vector3(x,0,.625))
 		edges.append(Vector2(pt.x,pt.z))
@@ -341,9 +337,7 @@ func print_shop() -> void:
 	for side: float in [-1.,1.]:
 		letter("青坂堂",Vector3(4.62+.119*side,6.88,.68),.276,BLUE,side*PI*.5)
 	# 인쇄소 동쪽 골목의 회색 계량기와 배선.
-	for j in 2:
-		var z := -.74-.44*j
-		piece(Vector3(5.18,1.73,z),Vector3(.218,.64,.418),"c3c3b8")
-		piece(Vector3(5.30,1.84,z),Vector3(.036,.17,.18),"4d5353")
-		piece(Vector3(5.112,2.71,z),Vector3(.044,1.46,.045),"767773")
+	HareStreetProps.attach(self,[["meter_four",HareStreetProps.spot(Vector3(5.075,1.38,-.96),Vector3.ONE,PI*.5),"e6e5de"]])
+	for z: float in [-.98,-1.04]:
+		tube(rounds,Vector3(5.115,2.77,z),.017,1.35,"b9b8b0")
 	piece(Vector3(5.104,3.45,-2.23),Vector3(.06,.065,4.48),"696962")
