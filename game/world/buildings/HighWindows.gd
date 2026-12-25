@@ -112,7 +112,7 @@ func upper_entry() -> void:
 		var low := i%3>0
 		var wide := dice.randf_range(.02,.11)
 		piece(Vector3(dice.randf_range(LANDING+.06,10.26),TOP-(.187 if low else .012)+dice.randf_range(-.006,.014),OUTER-.019),Vector3(wide,dice.randf_range(.008,.03),.003),["5b3b2c","6d4a35","48332a"][i%3])
-		piece(Vector3(dice.randf_range(LANDING+.1,10.2),TOP+.002,dice.randf_range(.3,OUTER-.05)),Vector3(wide,.003,wide*.6),["6b5a50","5b4a42"][i%2],Basis(Vector3.UP,dice.randf()*3.))
+		piece(Vector3(dice.randf_range(LANDING+.1,10.2),TOP+.002,dice.randf_range(.3,OUTER-.05)),Vector3(wide*.45,.003,wide*.3),["6b5a50","5b4a42"][i%2],Basis(Vector3.UP,dice.randf()*3.))
 	# 계단 발치의 노란 말뚝과 문 옆 우편함(N284 H045·H090)
 	piece(Vector3(START-.10,FOOT+.30,OUTER+.07),Vector3(.036,.66,.036),"b8932c")
 	piece(Vector3(mid-.70,TOP+1.02,.215),Vector3(.27,.19,.11),"b4b8bd")
@@ -143,7 +143,7 @@ func upper_entry() -> void:
 		piece(Vector3(10.28-.117*i,TOP+.42,OUTER),Vector3(.018,.86,.018),STEEL)
 		piece(Vector3(10.28,TOP+.42,.14+(OUTER-.24)*i/8.),Vector3(.018,.86,.018),STEEL)
 	# N284. 미장 현관 안에서 세로 무늬창과 문 위 채광창을 따로 낸다.
-	piece(Vector3(9.605,TOP+1.33,.079),Vector3(1.51,2.66,.078),"dedcd3")
+	piece(Vector3(9.22,TOP+1.33,.079),Vector3(2.28,2.66,.078),"dedcd3")
 	var door := mid+.077
 	piece(Vector3(door,TOP+1.04,.165),Vector3(.81,2.1,.077),METAL)
 	piece(Vector3(door,TOP+1.025,.211),Vector3(.746,2.01,.036),"e5e4dc")
@@ -161,9 +161,14 @@ func upper_entry() -> void:
 	var side_light := door-.56
 	piece(Vector3(side_light,TOP+1.19,.175),Vector3(.214,1.82,.084),METAL)
 	piece(Vector3(side_light,TOP+1.19,.214),Vector3(.167,1.75,.014),PANE)
-	for i in 18:
-		for sign_x: float in [-1.,1.]:
-			piece(Vector3(side_light+.04*sign_x,TOP+.38+i*.095,.238),Vector3(.013,.127,.015),"b9b8b0",Basis(Vector3.BACK,.68*sign_x))
+	# 베이지색 잔살이 촘촘히 맞물리고 틈만 검게 보이는 격자
+	for x: float in [-.076,-.026,.026,.076]:
+		piece(Vector3(side_light+x,TOP+1.19,.232),Vector3(.012,1.74,.018),"b3a98f")
+	for i in 40:
+		var y := TOP+.345+i*.0433
+		for k in 3:
+			var x := side_light+(k-1)*.051
+			piece(Vector3(x+(.009 if (i+k)%2 else -.009),y,.236),Vector3(.036,.020,.016),"bdb399" if (i+k)%3 else "a89d83")
 	for i in 4:
 		for z: float in [.206,OUTER-.086]:
 			piece(Vector3(START+.023+i*RUN,FOOT+.006+RISE*(i+1),z),Vector3(.016,.008,.019),METAL)
@@ -185,11 +190,11 @@ func upper_entry() -> void:
 	piece(Vector3(6.38,8.28,.04),Vector3(12.72,.117,.104),TRIM)
 	# 현관 위 처마는 사진처럼 얕게 내고 평판으로 막는다.
 	# 창문 아래 돌출부는 얕은 판벽으로 감싸 파이프가 벽을 뚫지 않게 한다.
-	piece(Vector3(7.79,6.37,.166),Vector3(1.46,3.73,.29),"c9c6ba")
+	piece(Vector3(7.55,6.37,.166),Vector3(.98,3.73,.29),"c9c6ba")
 	for j in 20:
-		piece(Vector3(7.79,4.94+j*.17,.331),Vector3(1.47,.168,.041),SIDING,Basis(Vector3.RIGHT,-.10))
-		piece(Vector3(7.79,4.94+j*.17-.086,.347),Vector3(1.47,.010,.028),GROOVE)
-	for x: float in [7.02,8.545]:
+		piece(Vector3(7.55,4.94+j*.17,.331),Vector3(.99,.168,.041),SIDING,Basis(Vector3.RIGHT,-.10))
+		piece(Vector3(7.55,4.94+j*.17-.086,.347),Vector3(.99,.010,.028),GROOVE)
+	for x: float in [7.02,8.065]:
 		piece(Vector3(x,6.715,.18),Vector3(.09,2.86,.34),"c9c6ba")
 	var overhang := Basis(Vector3.RIGHT,.115)
 	piece(Vector3(10.79,7.92,.59),Vector3(8.16,.086,1.23),"8d8984",overhang)
@@ -199,8 +204,17 @@ func upper_entry() -> void:
 	for i in 34:
 		piece(Vector3(6.8+i*.243,7.985,.59),Vector3(.246,.042,1.24),"504e4c",overhang)
 		piece(Vector3(6.8+i*.243,8.024,.59),Vector3(.066,.047,1.25),"413f3e",overhang)
-	piece(Vector3(mid-.72,TOP+1.89,.213),Vector3(.123,.192,.16),METAL)
-	piece(Vector3(mid-.72,TOP+1.88,.302),Vector3(.087,.123,.034),"ede1bc")
+	# 회벽에 단 검은 벽등. 받침에서 팔이 나와 네모난 갓을 받친다.
+	var lamp := Vector3(mid-1.02,TOP+1.86,.118)
+	piece(lamp+Vector3(0,-.02,.012),Vector3(.075,.20,.024),"1d1b1a")
+	piece(lamp+Vector3(0,-.10,.075),Vector3(.022,.022,.13),"1d1b1a")
+	piece(lamp+Vector3(0,-.075,.13),Vector3(.075,.03,.075),"1d1b1a")
+	piece(lamp+Vector3(0,.0,.13),Vector3(.085,.125,.085),"8d8468")
+	for x: float in [-1.,1.]:
+		for z: float in [-1.,1.]:
+			piece(lamp+Vector3(x*.046,.0,.13+z*.046),Vector3(.013,.14,.013),"1d1b1a")
+	for i in 4:
+		piece(lamp+Vector3(0,.072+i*.021,.13),Vector3(1,0,1)*(.140-i*.032)+Vector3(0,.022,0),"1d1b1a")
 
 func light(x: float,w: float,screen: bool) -> void:
 	var y := 5.212
