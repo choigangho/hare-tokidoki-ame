@@ -496,10 +496,6 @@ func _ready() -> void:
 				var chimes := Walk.ChimeLane.new()
 				add_child(chimes)
 				village.plant_groups(chimes.build(cover.poly,village.surface_texture("Concrete048"),village.surface_texture("Wood098")))
-			elif cover.id=="B2302":
-				var court := Walk.StoneCourt.new()
-				add_child(court)
-				village.plant_groups(court.build(cover.poly,village.surface_texture("Wood098"),village.surface_texture("Concrete048"),village.finish("Masonry")))
 			elif cover.id=="B2317":
 				walker.park_cycles = Walk.ParkCycles.new()
 				add_child(walker.park_cycles)
