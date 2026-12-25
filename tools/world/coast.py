@@ -266,9 +266,10 @@ def coast(build_glb, dest):
     shadow = cKDTree(np.vstack([south,west])).query(np.column_stack([xx.ravel(),yy.ravel()]))[0]
     shade = np.clip((12-shadow.reshape(z.shape))/9,0,1)*np.clip((z-1)/4,0,1)
     tint *= 1-shade[:,:,None]*[.51,.36,.43]
+    import east_pagoda
     idx = np.arange(z.size).reshape(z.shape)[:-1,:-1].ravel()
     tris = (idx[:,None]+[0,1,len(x)+1,0,len(x)+1,len(x)]).reshape(-1,3)
-    valid = (outside.ravel()[tris].max(1)>0)&(z.ravel()[tris].max(1)>0)
+    valid = (outside.ravel()[tris].max(1)>0)&(z.ravel()[tris].max(1)>0)&(~east_pagoda.coast_terrain_mask(xx,yy).ravel()[tris].all(1))
     mesh(p,tris[valid],tint.reshape(-1,3))
 
     # 서남쪽 표고 경계와 보행 지도 사이. 옛 도로 아래는 땅이 잘려 있으므로
@@ -353,7 +354,7 @@ def coast(build_glb, dest):
     # 시장 끝 집은 부두에서 처마가 바로 보이므로 Quay에서 같은 윤곽에 세운다.
     if market.sum()!=1:
         raise ValueError("아침 시장 뒤편 건물 윤곽 확인")
-    near = matches.any(axis=1)|duplicate|market
+    near = matches.any(axis=1)|duplicate|market|east_pagoda.coast_lot_mask(x0,y0)
     if not matches.any(axis=0).all():
         raise ValueError('범포점과 동쪽 전망길 원경 중복 확인')
     ordinary = np.delete(np.arange(len(lots)),depots)
