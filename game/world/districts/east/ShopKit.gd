@@ -347,8 +347,10 @@ func roller(x: float,w: float,low: float,high: float,z: float,tint: String,rail 
 		var tone := 1.+.17*(dice.randf()-.5)
 		# 살마다 조금씩 기울고 들고 난다. 열에 하나는 홈에서 비어져 눈에 띄게 어긋났다.
 		var loose := 3.2 if dice.randf()<.1 else 1.
-		var tilt := (dice.randf()-.5)*.0042*loose
-		var proud := (dice.randf()-.5)*.0028*loose
+		# dent 가 0에 가까우면 살도 곧다.
+		var firm := minf(1.,dent/.006)
+		var tilt := (dice.randf()-.5)*.0042*loose*firm
+		var proud := (dice.randf()-.5)*.0028*loose*firm
 		var lean := func(px: float) -> Vector3:
 			return Vector3(0,tilt*((px-x)/w*2.-1.)+droop.call(px,y0),proud)
 		var shown := Color(paint.r*tone,paint.g*tone,paint.b*tone)

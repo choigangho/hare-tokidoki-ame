@@ -294,12 +294,12 @@ func tin_front(house: Dictionary,top: float,z: float) -> void:
 	curtain(1.77,2.02,.05,2.20,-.06,"a08a1c",.085,.026,1.3)
 	pipe([Vector3(.58,2.21,-.06),Vector3(2.02,2.21,-.06)],.007,"8d8e88")
 	solid("plain",1.30,-.06,.06,1.49,.24,.12,"6a5f55",.006)
-	# 철기둥과 우그러진 셔터
+	# 철기둥과 셔터. 살은 곧다.
 	for x: float in [2.075,3.455]:
 		solid("steel",x,1.18,F-.010,.075,2.70,.085,"6c7177",.006)
 		solid("steel",x,.02,F-.006,.11,.10,.10,"4b4d4f",.005)
 	ledges.append([2.12,3.42,2.52,.75,.12])
-	roller(2.135,1.265,-.02,2.52,F-.018,"8f8672","6a6f74",.012,.074,.52,.013)
+	roller(2.135,1.265,-.02,2.52,F-.018,"8f8672","6a6f74",.001,.074,.52)
 	ledges.pop_back()
 	solid("tin",2.77,-.06,F-.02,1.32,.08,.09,"6b3d30",.006)
 	# 바람막이 배관: 왼쪽 위에서 내려와 꺾여 모서리로 나간다.
@@ -333,22 +333,16 @@ func tin_front(house: Dictionary,top: float,z: float) -> void:
 		marks.put(m[0],wall*Vector3(m[1],m[2],F),wall.basis.z,Vector2(m[3],m[4]),m[5],0.,Color(m[6]))
 	trodden([[1.0,F+.45,1.1,.7,.45],[2.35,F+.35,.9,.55,.4],[3.1,F+.8,1.3,.8,.3]])
 
-# 눌러 접은 좁은 골이 약 10 cm마다 선 함석판. 판 가운데가 손으로 눌린 듯 조금씩 울고, 골도 따라 휜다.
+# 눌러 접은 좁은 골이 약 10 cm마다 선 함석판. 골과 판은 곧다. 사진에서 휘어 보이는 것은 360도 카메라의 이음매 오류다(사용자 확인).
 func pressed(area: Array,z: float,tint: String,holes := [],pitch := .106) -> void:
 	var paint := Color(tint)
-	var bend := func(x: float,y: float) -> float:
-		var soft := exp(-pow((x-2.35)/.62,2.)-pow((y-3.55)/.50,2.))
-		return .026*soft*sin(y*7.3+x*3.1)+.0022*sin(y*2.7+x*5.)
-	var bulge := func(x: float,y: float) -> float:
-		var soft := exp(-pow((x-2.35)/.75,2.)-pow((y-3.55)/.55,2.))
-		return .0035*sin(x*3.3+y*1.9)*sin(y*2.6-x*.8)+.007*soft*sin(y*6.1+x*4.)
 	# [골에서 잰 거리, 깊이]: 골 바닥, 비탈, 살짝 솟은 턱, 넓은 판
 	var line := [[0.,-.011],[.007,-.011],[.012,.0025],[.018,0.],[pitch*.55,.0015],[pitch-.004,0.],[pitch,-.011]]
 	for c: Array in open_columns(area,holes):
 		patch("plain",Vector3(c[0],c[2],z-.024),Vector3(c[1]-c[0],0,0),Vector3(0,c[3]-c[2],0),paint.darkened(.72),.8)
 		var ys := [c[2]]
 		while ys[-1]<c[3]-.001:
-			ys.append(minf(c[3],ys[-1]+.14))
+			ys.append(minf(c[3],ys[-1]+.90))
 		for k in range(floori(c[0]/pitch)-1,ceili(c[1]/pitch)+1):
 			var tone := 1.+.07*(fposmod(sin(floorf(k/6.)*12.9898)*43758.5453,1.)-.5)+.05*(fposmod(sin(k*7.31)*9173.,1.)-.5)
 			var shown := Color(paint.r*tone,paint.g*tone,paint.b*tone)
@@ -360,13 +354,10 @@ func pressed(area: Array,z: float,tint: String,holes := [],pitch := .106) -> voi
 					for at: Array in [[m,j],[m+1,j],[m+1,j+1],[m,j+1]]:
 						var y: float = ys[at[1]]
 						var x: float = k*pitch+float(line[at[0]][0])
-						x += bend.call(x,y)
 						x = clampf(x,c[0],c[1])
-						p.append(Vector3(x,y,z+float(line[at[0]][1])+bulge.call(x,y)))
-						var side: float = (bulge.call(x+.02,y)-bulge.call(x-.02,y))/.04
-						var up: float = (bulge.call(x,y+.02)-bulge.call(x,y-.02))/.04
+						p.append(Vector3(x,y,z+float(line[at[0]][1])))
 						var fold := (float(line[m+1][1])-float(line[m][1]))/maxf(.001,float(line[m+1][0])-float(line[m][0]))
-						n.append(Vector3(-side-fold,-up,1.).normalized())
+						n.append(Vector3(-fold,0,1.).normalized())
 					if p[1].x-p[0].x<.0004 and p[2].x-p[3].x<.0004:
 						continue
 					quad("tin",p,n,[Vector2(p[0].x,p[0].y),Vector2(p[1].x,p[1].y),Vector2(p[2].x,p[2].y),Vector2(p[3].x,p[3].y)],hue)
@@ -375,7 +366,7 @@ func pressed(area: Array,z: float,tint: String,holes := [],pitch := .106) -> voi
 					var x := (k+.5)*pitch
 					var held: bool = y>c[2]+.03 and y<c[3]-.03 and x>c[0]+.02 and x<c[1]-.02
 					if held:
-						stud(Vector3(x,y,z+bulge.call(x,y)),.0055,paint.darkened(.35))
+						stud(Vector3(x,y,z),.0055,paint.darkened(.35))
 
 # 미닫이 네 짝. 뒤에서 누런 천이 비치는 뿌연 유리라 무늬 없이 위쪽만 부옇게 밝다.
 func matt_window(bay: Array,f: float) -> void:
@@ -472,7 +463,7 @@ func exchange(house: Dictionary) -> void:
 			solid("tin",w*.5,2.72,.085,w+.06,.62,.05,"b7b1a0",.006)
 			solid("tin",1.62,2.48,.17,w-.42,.30,.22,"c3bda9",.05)
 		ledges.append([door[0],door[1],2.36,.40,.62])
-		roller(door[0]+.05,door[1]-door[0]-.10,-.03,2.40 if front else 2.34,.082 if front else .075,"cdc5b2","99958a",.006)
+		roller(door[0]+.05,door[1]-door[0]-.10,-.03,2.40 if front else 2.34,.082 if front else .075,"cdc5b2","99958a",.001)
 		ledges.pop_back()
 		solid("plain",(door[0]+door[1])*.5,-.20,.08,door[1]-door[0],.33,.12,"6f6a60",.006)
 		# 위층: 한 자 남짓한 짧은 널이 줄마다 어긋난다.
@@ -870,7 +861,7 @@ func sewing(m: float,top: float,f: float) -> void:
 	paint("本日休み",c,1.36,.060,.052,"7a3a30")
 	solid("plain",c,-.02,.12,.86,.09,.16,"857f72",.008)
 	ledges.append([1.6,2.7,2.42,.5,.8])
-	roller(1.66,1.00,-.02,2.40,.070,"85837a","6c6a62",.008)
+	roller(1.66,1.00,-.02,2.40,.070,"85837a","6c6a62",.001)
 	ledges.pop_back()
 	solid("steel",2.16,2.50,.13,1.18,.17,.16,"7b776b",.014)
 	pipe([Vector3(m,.0,f+.05),Vector3(m,top,f+.05)],.034,"7a705c")
@@ -978,7 +969,7 @@ func ramen(x0: float,x1: float,top: float,f: float) -> void:
 	# 오른쪽 좁은 셔터
 	plaster("mortar",[6.34,x1,-.16,2.56],f,WALL,[[6.42,7.28,-.16,2.40]],.05)
 	ledges.append([6.4,7.3,2.4,.6,.85])
-	roller(6.47,.76,-.02,2.40,f-.050,"8d7b5e","6d6250",.010)
+	roller(6.47,.76,-.02,2.40,f-.050,"8d7b5e","6d6250",.001)
 	ledges.pop_back()
 	solid("tin",(x0+x1)*.5,top-.02,f+.05,x1-x0+.05,.06,.18,"5f584b",.005)
 	pipe([Vector3(x1-.04,.0,f+.05),Vector3(x1-.04,top,f+.05)],.036,"8a7f69")

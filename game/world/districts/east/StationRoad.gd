@@ -368,4 +368,5 @@ func overhead(gear: Node3D) -> void:
 	lashed(gear,pole_top(SHOP_POLE,8.0),pole_top(BRIDGE_POLE,8.7),1.15,.044)
 	lashed(gear,pole_top(SHOP_POLE,7.35),pole_top(BRIDGE_POLE,8.0),1.30,.040)
 	# 은행 옆 전봇대에서 나무 전봇대로 이어지는 통신선
-	lashed(gear,pole_top(MOUTH_POLE,6.9),pole_top(BRIDGE_POLE,7.4),.45,.034)
+	# 낮게 걸면 아케이드 박공과 천장을 뚫는다. 용마루(9.25 m) 위로 넘긴다.
+	lashed(gear,pole_top(MOUTH_POLE,10.3),pole_top(BRIDGE_POLE,10.1),.12,.034)
