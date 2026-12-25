@@ -14,7 +14,7 @@ const STONE_GREY := ["505150","5a5a57","464746","62615c","4d4c49","545553"]
 # 용마루 자리와 두 비탈. 북쪽 비탈이 길고 가파르다.
 const RIDGE_X := 6.05
 const RIDGE_Y := 4.96
-const FALL_N := .41
+const FALL_N := .5008
 const FALL_S := .335
 const BACK_Z := 10.2
 const LEDGE_Z := 1.35
@@ -92,11 +92,12 @@ func front_wall() -> void:
 	solid("wood",11.35,1.35,.012,.055,2.8,.05,"553628",.004)
 
 func side_walls() -> void:
-	# 북쪽 벽의 서쪽 끝. 그 뒤로는 ShrineLane.gd의 뒷벽이 이어진다.
-	var keep := turn_side(-.10,2.66,false)
-	ledge(0,2.66,.3,.35,.7)
-	shade(0,2.66,2.1,.8,.45)
-	siding([0,2.66,-.3,2.24],.0,"46322a")
+	# 북쪽 벽의 서쪽 끝. 그 뒤로는 LaneRow.gd의 물러선 벽이 이어진다.
+	var keep := turn_side(.0,2.72,false)
+	ledge(0,2.72,.3,.35,.7)
+	shade(0,2.72,1.7,.6,.35)
+	siding([0,2.72,-.3,1.84],.0,"7a5a34",[[.40,1.09,1.25,1.66]],.05)
+	sash(.40,1.09,1.25,1.66,-.03,2,"6d4d31")
 	turn_back(keep)
 	keep = turn_side(11.36,BACK_Z,true)
 	shade(0,BACK_Z,2.7,1.1,.45)
@@ -110,21 +111,24 @@ func side_walls() -> void:
 
 func main_roof() -> void:
 	const OVER := .55
-	const WEST := -.62
+	const WEST := -.40
 	const EAST := 12.05
 	var keep := wall
-	# 남쪽 비탈은 기와, 북쪽 비탈은 여러 번 덧댄 녹슨 골함석이다.
+	# 남쪽 비탈은 기와, 북쪽 비탈의 녹슨 골함석은 LaneRow.gd가 덮는다. 뒤쪽은 벽이 물러선 만큼 처마도 짧다.
 	wall = keep*Transform3D(Basis(Vector3.FORWARD,Vector3.UP,Vector3.RIGHT),Vector3(RIDGE_X,0,0))
 	eave(-OVER,BACK_Z+.1,roof_y(EAST)-.05,RIDGE_Y-.05,EAST-RIDGE_X,.0,"4f5153")
 	wall = keep*Transform3D(Basis(Vector3.BACK,Vector3.UP,Vector3.LEFT),Vector3(RIDGE_X,0,0))
-	rust_slope(-BACK_Z-.1,OVER,RIDGE_X-WEST,.0,roof_y(WEST),RIDGE_Y,0.,0.,WORN_RUST)
 	var run := RIDGE_X-WEST
 	var fall_y := RIDGE_Y-roof_y(WEST)
-	patch("wood",Vector3(-BACK_Z-.1,RIDGE_Y-.07,0),Vector3(BACK_Z+.1+OVER,0,0),Vector3(0,-fall_y,run),Color("261d17"),.7)
+	var short := (run-.72)/run
+	patch("wood",Vector3(-2.75,RIDGE_Y-.07,0),Vector3(2.75+OVER,0,0),Vector3(0,-fall_y,run),Color("261d17"),.7)
+	patch("wood",Vector3(-BACK_Z-.1,RIDGE_Y-.07,0),Vector3(BACK_Z+.1-2.75,0,0),Vector3(0,-fall_y,run)*short,Color("261d17"),.7)
 	var tilt := Basis(Vector3.RIGHT,atan2(fall_y,run))
 	var long := Vector2(run,fall_y).length()
 	for i in 24:
-		solid("wood",lerpf(-BACK_Z,OVER-.10,i/23.),RIDGE_Y-fall_y*.5-.10,run*.5,.05,.07,long-.05,TIMBER,.005,tilt)
+		var z := lerpf(-BACK_Z,OVER-.10,i/23.)
+		var part := 1. if z>-2.70 else short-.08
+		solid("wood",z,RIDGE_Y-fall_y*.5*part-.10,run*.5*part,.05,.07,long*part-.05,TIMBER,.005,tilt)
 	wall = keep
 	# 박공 끝: 겹쳐 댄 널 두 장, 밖으로 나온 도리, 끝을 덮는 함석 띠
 	for side: Array in [[WEST,FALL_N],[EAST,FALL_S]]:

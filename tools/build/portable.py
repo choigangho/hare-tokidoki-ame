@@ -43,13 +43,15 @@ def listed():
         yield project/'generated'/name
     # 신사 뒤 숲(Grove.gd)
     for name in ('oak0','oak1','oak2','oak3','matsu0','matsu1','sugi0','sugi1','sugi2'):
-        for size in ('','_far','_close'):
+        for size in ('','_far','_close','_thin'):
             yield project/f'generated/forest/{name}{size}.glb'
     for name in ('shii0','shii1','momiji0','momiji1','young0','young1'):
-        for size in ('','_far'):
+        for size in ('','_far','_thin'):
             yield project/f'generated/forest/{name}{size}.glb'
     for name in ('shrub0','shrub1','fern0','fern1','fern2','take0','take1','take2','tuft0','tuft1','tuft2','litter0','litter1','litter2','twigs0','twigs1','stone0','stone1','stone2'):
         yield project/f'generated/forest/{name}.glb'
+        if not name.startswith(('fern','twigs')):
+            yield project/f'generated/forest/{name}_thin.glb'
     for name in ('bark_sugi','bark_shii','bark_matsu','moss','floor','twig_shii','twig_momiji','twig_sugi','twig_matsu','twig_fern','twig_take','blade','litter'):
         for channel in ('Color','Normal'):
             yield project/f'generated/forest/{name}_{channel}.png'

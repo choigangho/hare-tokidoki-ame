@@ -6,6 +6,8 @@ const SHADE := "2#979c9f"
 const BRONZE := "2b2320"
 const GLASS := "glass"
 const STONE := "2#8d8b85"
+const STEP := "2#5d5b57"
+const RUSTY := "3b2920"
 const TEAL := "1d5a58"
 const TOP := 12.2
 const TOWER := 19.4
@@ -159,29 +161,30 @@ func quad(tool: SurfaceTool,local: Array,out: Vector3) -> void:
 		tool.set_normal(wall.basis*out)
 		tool.add_vertex(wall*(local[k] as Vector3))
 
-# 가리개가 없는 가운데 단은 속이 어둡고, 건너편 집들이 갈색으로 비친다(N293 H135·H180).
+# 가리개가 없는 가운데 단은 속이 어둡고, 유리 전체에 건너편 비탈 마을과 하늘이 비친다(N295 H180, N293 H135).
 func reflections(bay: float) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 2557
 	for i in 6:
-		var x := LEFT+bay*(i+.5)
-		b(x,3.835,.124,bay-.09,1.49,.006,"3a332d")
-		var at := x-bay*.5+.06
-		while at<x+bay*.5-.30:
-			var wide := minf(rng.randf_range(.42,.85),x+bay*.5-.05-at)
-			var tall := rng.randf_range(.55,1.05)
-			var middle := at+wide*.5
-			b(middle,3.10+tall*.5,.128,wide-.03,tall,.004,["463e36","4d463e","423b34"][rng.randi()%3])
-			b(middle,3.12+tall,.129,wide+.02,.06,.004,"312b27")
-			for k in 2:
-				b(at+wide*(.30+.40*k),3.10+tall*.62,.131,wide*.22,.20,.003,"5a544a" if rng.randf()<.6 else "322d29")
-			at += wide
-	# 서쪽 끝 칸에는 밝은 집 한 채가 크게 비친다.
-	var last := LEFT+bay*5.5
-	b(last,3.80,.133,bay-.12,1.10,.004,"5f594f")
-	b(last+.05,3.86,.136,.74,.44,.003,"77756c")
-	for k in 2:
-		b(last-.13+.36*k,3.86,.138,.31,.38,.003,"302e2c")
+		b(LEFT+bay*(i+.5),3.835,.124,bay-.09,1.49,.006,"241f1b")
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/HillGlass.gdshader")
+	mat.set_shader_parameter("along",wall.basis.x)
+	mat.set_shader_parameter("outward",wall.basis.z)
+	mat.set_shader_parameter("corner",wall*Vector3(LEFT,0,.155))
+	mat.set_shader_parameter("bay",bay)
+	mirror(LEFT,LEFT+bay*6.,.60,EAVE-.26,.155,mat)
+	# 2층 띠창에는 하늘만 비친다.
+	mirror(.90,.84+bay*6.,LIP+1.26,TOP-1.11,REACH+.074,mat)
+
+func mirror(x0: float,x1: float,y0: float,y1: float,z: float,mat: Material) -> void:
+	var sheet := QuadMesh.new()
+	sheet.size = Vector2(x1-x0,y1-y0)
+	sheet.material = mat
+	var node := MeshInstance3D.new()
+	node.name = "HallMirror"
+	node.mesh = sheet
+	node.transform = wall*Transform3D(Basis.IDENTITY,Vector3((x0+x1)*.5,(y0+y1)*.5,z))
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
 
 func tower() -> void:
 	var x := TOWER_X
@@ -236,6 +239,18 @@ func weather(w: float) -> void:
 		marks.put("drip",wall*Vector3(rng.randf_range(.5,w-.4),LIP+1.16,face_z),out,Vector2(rng.randf_range(.25,.6),rng.randf_range(.5,1.0)),rng.randf_range(.18,.38))
 	for i in 12:
 		marks.put("drip",wall*Vector3(rng.randf_range(11.8,14.4),rng.randf_range(5.,TOWER),.155),out,Vector2(rng.randf_range(.4,.9),rng.randf_range(1.2,3.2)),rng.randf_range(.12,.28))
+	# 계단 챌면에 흘러내린 물때와 디딤판에 밴 얼룩, 벽 밑 돌띠의 때
+	for i in 3:
+		var half := (5.1-i*.34)*.5
+		var front_z := .88-i*.17+(1.5-i*.34)*.5
+		var y := .165+i*.15
+		marks.strip("cap",PackedVector3Array([wall*Vector3(3.35-half,y,front_z+.006),wall*Vector3(3.35+half,y,front_z+.006)]),out,.15,1.3)
+		for k in 9:
+			marks.put("drip",wall*Vector3(rng.randf_range(3.45-half,3.25+half),y,front_z+.006),out,Vector2(rng.randf_range(.15,.4),.15),rng.randf_range(.5,1.1))
+		for k in 10:
+			marks.put("stain",wall*Vector3(rng.randf_range(3.5-half,3.2+half),y+.026,front_z-rng.randf_range(.05,.16)),Vector3.UP,Vector2(rng.randf_range(.2,.6),rng.randf_range(.10,.2)),rng.randf_range(.4,.9),0.,Color(["24221e","8a857a","2b2822"][k%3]))
+	marks.strip("cap",PackedVector3Array([wall*Vector3(.02,.52,.445),wall*Vector3(w-.02,.52,.445)]),out,.34,.9)
+	marks.strip("foot",PackedVector3Array([wall*Vector3(.02,.0,.445),wall*Vector3(.82,.0,.445)]),out,.36,1.1)
 	marks.strip("foot",PackedVector3Array([wall*Vector3(11.6,.27,.155),wall*Vector3(14.65,.27,.155)]),out,.7,.6)
 	marks.finish()
 
@@ -248,8 +263,14 @@ func line(from: Vector2,to: Vector2) -> void:
 func entrance(w: float) -> void:
 	# 낮은 계단 세 단과 갈색 처마, 유리문
 	for i in 3:
-		b(3.35,.09+i*.15,.88-i*.17,5.1-i*.34,.17,1.5-i*.34,STONE)
-	b(3.1,3.02,.95,3.3,.28,1.5,BRONZE)
+		var wide := 5.1-i*.34
+		var deep := 1.5-i*.34
+		b(3.35,.09+i*.15,.88-i*.17,wide,.17,deep,STEP)
+		# 디딤 돌판은 앞으로 조금 나오고 한 자 남짓마다 이음이 있다(N295 H180).
+		var plates := 7-i
+		for k in plates:
+			b(3.35+wide*((k+.5)/plates-.5),.178+i*.15,.88-i*.17+.012,wide/plates-.008,.022,deep+.02,["2#6d6b66","2#63625e","2#75726b"][(k*2+i)%3])
+	b(3.1,3.02,.95,3.3,.28,1.5,RUSTY)
 	b(3.1,2.86,.95,3.1,.04,1.34,"c9c3b0")
 	for x: float in [1.55,4.65]:
 		b(x,1.7,1.55,.09,2.5,.09,BRONZE)

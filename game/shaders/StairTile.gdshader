@@ -44,7 +44,7 @@ void fragment() {
 	vec3 col = mix(dark,pale,mix(light,.5,far));
 	col = mix(col,vec3(.13,.125,.12),joint*(1.-far)*.7);
 	if (deck) {
-		// N239. 큰 흰 정사각형 사이에 어두운 띠가 지나고 띠가 만나는 칸은 작은 베이지색이다.
+		// N239. 큰 흰 정사각형 사이에 어두운 띠가 지나고 띠가 만나는 칸은 작은 흰 칸이다(N232 H090).
 		const float MODULE = .30;
 		const float WIDE = .195;
 		vec2 at = fract(p.xz/MODULE)*MODULE;
@@ -52,9 +52,9 @@ void fragment() {
 		vec2 band = smoothstep(vec2(WIDE)-fuzz,vec2(WIDE)+fuzz,at)*(1.-smoothstep(vec2(MODULE)-fuzz,vec2(MODULE),at));
 		vec2 id = floor(p.xz/MODULE);
 		float tone = fract(sin(dot(id,vec2(12.99,78.23)))*43758.5);
-		vec3 square = vec3(.36,.405,.44)*(.93+.12*tone);
-		vec3 strip = vec3(.088,.083,.095)*(.90+.2*tone);
-		vec3 dot_tile = vec3(.36,.33,.285);
+		vec3 square = vec3(.36,.395,.42)*(.86+.18*tone);
+		vec3 strip = vec3(.066,.064,.064)*(.78+.42*fract(tone*7.3+band.x*.37));
+		vec3 dot_tile = mix(vec3(.35,.375,.39),vec3(.37,.335,.32),step(.62,fract(tone*5.1)));
 		col = mix(mix(square,strip,band.x+band.y-2.*band.x*band.y),dot_tile,band.x*band.y);
 		vec2 line = min(min(at,MODULE-at),abs(at-WIDE));
 		float seam = 1.-smoothstep(.002,.002+max(fuzz.x,fuzz.y),min(line.x,line.y));
@@ -68,6 +68,13 @@ void fragment() {
 		col = mix(col,mix(vec3(.20,.145,.10),vec3(.13,.11,.09),cut*(1.-away)),edge);
 	}
 	float dirt = smoothstep(.2,.42,broad*.7+fine*.3);
+	if (deck) {
+		// 발길이 뜸한 난간 쪽에 고인 묵은 때와 군데군데 번진 얼룩
+		float cloud = texture(grain,p.xz*.13).r*.6+texture(grain,p.zx*.31).r*.4;
+		float rim_side = min(UV.x,UV.y-UV.x);
+		float soil = smoothstep(.55,.08,rim_side+(cloud-.3)*.9)*.42+smoothstep(.30,.16,cloud)*.22;
+		col *= mix(vec3(1.),vec3(.58,.55,.49),soil);
+	}
 	ALBEDO = col*(.72+.55*fine+.3*broad)*mix(.84,1.,dirt);
 	ROUGHNESS = .82;
 }

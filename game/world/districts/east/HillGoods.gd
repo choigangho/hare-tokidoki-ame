@@ -43,14 +43,14 @@ func hang(key: String,x: float,y: float,z: float,yaw := 0.,size := Vector3.ONE) 
 # 갈색 단층집 앞. 길에 놓인 것만 발밑 높이를 따른다.
 func brown_house() -> void:
 	hang("hill_kitchen_pipes",.45,-.08,1.10)
-	hang("hill_corner_drain",.50,-.10,1.12)
+	hang("hill_corner_drain",.50,-.10,1.18)
 	hang("hill_box_things",4.37,.65,.48)
 	hang("hill_chair",5.12,.0,.62,.42)
 	hang("hill_red_post",7.12,.72,.02)
 	hang("hill_door_plates",6.96,1.26,.07)
 	hang("hill_planters",7.92,.0,.20,.03)
-	# 부엌 뒤에서 처마 위로 비스듬히 나온 배기관
-	hang("hill_vent_stack",-.60,-.35,-.40,-1.23,Vector3(.82,1.18,1.))
+	# 앞 모퉁이에서 처마 위로 비스듬히 나온 배기관. 관 끝은 N096 사진의 방향에 맞췄다.
+	hang("hill_vent_stack",-.25,-.35,.75,-1.23,Vector3(.82,.80,1.))
 	hang("lane_antenna",12.2,2.85,-.9,.6,Vector3.ONE*1.25)
 	var bench := house*Vector3(7.74,0,1.95)
 	var base := -INF

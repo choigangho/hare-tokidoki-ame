@@ -30,7 +30,7 @@ EXTRA_COLS = {"H_wall_siding_rose": "#e3c9c1", "H_roof_kawara_blue": "#315575", 
 WALLS_OLD = [("H_wall_mortar_a", 3), ("H_wall_mortar_c", 2), ("H_wall_mortar_b", 1.5), ("H_wall_wood_a", 1.5), ("H_wall_wood_b", 1.2), ("H_wall_tin", 0.6)]
 # N142 모퉁이에서 8방향으로 보이는 집. 사진의 벽 색에 가장 가까운 재질을 고른다.
 # B2099는 신사 옆 텃밭 골목(N032~N035)의 오래된 나무집이다.
-FACADE = {"B2099": "H_wall_wood_a", "B2104": "H_wall_wood_b", "B2332": "H_wall_mortar_chalk", "B2338": "H_wall_mortar_chalk", "B2335": "H_wall_wood_b", "B2336": "H_wall_wood_a",
+FACADE = {"B2099": "H_wall_wood_a", "B2104": "H_wall_wood_b", "B2117": "H_wall_siding_rose", "B2332": "H_wall_mortar_chalk", "B2338": "H_wall_mortar_chalk", "B2335": "H_wall_wood_b", "B2336": "H_wall_wood_a",
           "B2340": "H_wall_mortar_b", "B2343": "H_wall_mortar_c",
           "B1948": "H_wall_mortar_chalk"}
 WALLS_NEW = [("H_wall_siding_c", 3), ("H_wall_siding_a", 2), ("H_wall_siding_b", 1.8), ("H_wall_siding_d", 0.8), ("H_wall_tile", 1.0), ("H_wall_mortar_a", 1.2)]
@@ -92,7 +92,7 @@ CTX_REF = [None]
 
 
 class Piece:
-    def __init__(s, poly, shape, ze, mat, u, main_c=None, z_top=None):
+    def __init__(s, poly, shape, ze, mat, u, main_c=None, z_top=None, eave_ov=None):
         s.poly = poly; s.shape = shape; s.ze = ze; s.mat = mat; s.u = np.asarray(u, float)
         s.planes = []; s.walls = []; s.region = poly; s.ridge = []
         if shape == "flat":
@@ -114,7 +114,7 @@ class Piece:
             is_eave = (shape == "hip") or (shape == "gable" and par > math.cos(math.radians(58))) or (shape == "shed" and any(a is e[0] for e in eave))
             n = np.array([-d[1], d[0]])                                       # 안쪽(반시계 다각형의 왼쪽)
             if is_eave:
-                s.planes.append((Plane(n * tn, ze - tn * float(n @ a)), a, b, n, EAVE_OV[fam]))
+                s.planes.append((Plane(n * tn, ze - tn * float(n @ a)), a, b, n, eave_ov or EAVE_OV[fam]))
             else:
                 s.walls.append((a, b, n, 0.35 if shape == "gable" else 0.12))
         if not s.planes:                                                      # 박공인데 처마 변이 못 잡힘(정사각 조각) → 모임
@@ -333,7 +333,7 @@ def build(D, OUT, *, close_storeys=False):
                     pg = Polygon([(164.03,188.28) if abs(x-164.1)<.01 else
                                   (165.74,189.12) if abs(x-165.755)<.01 else (x,y)
                                   for x,y in pg.exterior.coords])
-                PC.append(Piece(pg, p["shape"], ze, mat if p["shape"] != "shed" or "kawara" not in mat else "H_roof_metal_brown", p["u"], main_c=mc))
+                PC.append(Piece(pg, p["shape"], ze, mat if p["shape"] != "shed" or "kawara" not in mat else "H_roof_metal_brown", p["u"], main_c=mc, eave_ov=o.get("eave")))
             cov = unary_union([q.poly for q in PC]) if PC else Polygon()
             for lf in polys(g.difference(cov.buffer(0.05, join_style=2))):        # 자투리 = 한 층 평지붕 덧칸
                 lf = lf.buffer(-0.05, join_style=2).buffer(0.1, join_style=2).intersection(g)

@@ -32,6 +32,7 @@ const SLAB := "898782"
 const TILE := "tile"
 const DECK := "deck"
 const WOOD := "6d6e73"
+const FRAME := "474a53"
 const STEP := "step"
 const DARK := "4f534e"
 const CONCRETE := "b4ad9a"
@@ -93,7 +94,70 @@ func build(record: Dictionary,surface: Texture2D) -> void:
 	stairs()
 	handrail()
 	details()
+	grime()
 	finish_parts()
+
+# 밑면의 강판 이음마다 점점이 밴 녹과 옆판에 흘러내린 물때(N253 H000~H090)
+func grime() -> void:
+	var marks := HareMarks.new(253)
+	marks.name = "BridgeMarks"
+	add_child(marks)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 253
+	var far := length+BEND
+	var seams := SurfaceTool.new()
+	seams.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rust := SurfaceTool.new()
+	rust.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var x := 8.2
+	while x<far:
+		var half := (rim_at(x,1.)-rim_at(x,-1.))*.5
+		var mid := (rim_at(x,1.)+rim_at(x,-1.))*.5
+		# 밑면을 따라 꺾이는 이음 줄. 둘레에 녹을 뿌린다.
+		var edge := [Vector2(mid-half+.16,-.68),Vector2(mid-half*.35,-.84),Vector2(mid+half*.35,-.84),Vector2(mid+half-.16,-.68)]
+		for k in 3:
+			var p: Vector2 = edge[k]
+			var q: Vector2 = edge[k+1]
+			var down := Vector3(0,-absf(q.x-p.x),(q.y-p.y)*signf(q.x-p.x)).normalized()
+			var ends: Array = []
+			for corner: Array in [[p,-1.],[p,1.],[q,1.],[q,-1.]]:
+				ends.append(Vector3(x+corner[1]*.004,TOP+corner[0].y,corner[0].x)+down*.004)
+			facet(seams,ends,down)
+			for n in (5 if k==1 else 7)+rng.randi()%4:
+				var on := p.lerp(q,rng.randf())
+				blotch(rust,rng,Vector3(x+rng.randfn(0.,.025),TOP+on.y,on.x)+down*.007,down)
+		x += rng.randf_range(1.7,2.3)
+	for item: Array in [["BridgeSeams",seams,"262220"],["BridgeRust",rust,"24150e"]]:
+		var node := MeshInstance3D.new()
+		node.name = item[0]
+		node.mesh = (item[1] as SurfaceTool).commit()
+		node.material_override = part_material(item[2])
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
+	for i in 34:
+		var side := -1. if i%2 else 1.
+		var d := rng.randf_range(4.5,far)
+		var ahead := edge_at(d+.05,side)-edge_at(d-.05,side)
+		var out := Vector3(-ahead.z*side,0,ahead.x*side).normalized()
+		var at := edge_at(d,side)+out*.062+Vector3.UP*.01
+		marks.put("drip",global_transform*at,global_transform.basis*out,Vector2(rng.randf_range(.18,.45),rng.randf_range(.25,.48)),rng.randf_range(.25,.6))
+	marks.finish()
+
+# 칠이 들떠 녹이 밴 자리 하나. 둘레가 들쭉날쭉한 작은 조각이다.
+func blotch(tool: SurfaceTool,rng: RandomNumberGenerator,at: Vector3,down: Vector3) -> void:
+	var u := Vector3.RIGHT
+	var v := down.cross(u)
+	var size := rng.randf_range(.010,.024)*(2.2 if rng.randf()<.15 else 1.)
+	var long := rng.randf_range(1.,2.2)
+	var turn := rng.randf()*TAU
+	var ring: Array = []
+	for i in 8:
+		var a := TAU*i/8.
+		var r := size*rng.randf_range(.55,1.25)
+		var flat := Vector2(cos(a)*r*long,sin(a)*r).rotated(turn)
+		ring.append(at+u*flat.x+v*flat.y)
+	for i in 8:
+		facet(tool,[at,ring[i],ring[(i+1)%8],at],down)
 
 func half_at(x: float) -> float:
 	return HALF+BULGE*smoothstep(6.,1.6,absf(x-PIER))
@@ -217,6 +281,37 @@ func hoop(at: Vector3,radius: float,thick: float,mat: Material) -> void:
 	node.position = at
 	add_child(node)
 
+# 등 윗대의 꼬인 자리. 골이 나선으로 감겨 올라간다(N239 H090).
+func twisted(at: Vector3,low: float,high: float,mat: Material) -> void:
+	const SIDES := 20
+	const ROWS := 60
+	var skin := func(i: int,k: int) -> Vector3:
+		var turn := TAU*i/SIDES
+		var t := float(k)/ROWS
+		var deep := .013*smoothstep(0.,.08,t)*smoothstep(1.,.92,t)
+		var r := .050+deep*cos(turn-TAU*t*(high-low)/.14)
+		return Vector3(cos(turn)*r,lerpf(low,high,t),sin(turn)*r)
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in ROWS+1:
+		for i in SIDES+1:
+			var along: Vector3 = skin.call(i+1,k)-skin.call(i-1,k)
+			var up: Vector3 = skin.call(i,mini(k+1,ROWS))-skin.call(i,maxi(k-1,0))
+			tool.set_normal(up.cross(along).normalized())
+			tool.set_uv(Vector2(float(i)/SIDES,float(k)/ROWS))
+			tool.add_vertex(skin.call(i,k))
+	for k in ROWS:
+		for i in SIDES:
+			var a := k*(SIDES+1)+i
+			var c := a+SIDES+1
+			for q: int in [a,a+1,c,a+1,c+1,c]:
+				tool.add_index(q)
+	var node := MeshInstance3D.new()
+	node.mesh = tool.commit()
+	node.material_override = mat
+	node.position = at
+	add_child(node)
+
 # 넓은 자리 한가운데의 장식등. 항아리 모양 밑동, 꼬인 윗대, 달걀 모양 갓과 가는 테를 N239에서 읽었다.
 func lamp() -> void:
 	var base := Vector3(PIER,TOP,0)
@@ -226,27 +321,33 @@ func lamp() -> void:
 	var shape := [Vector2(.23,.0),Vector2(.23,.03),Vector2(.215,.09),Vector2(.165,.17),Vector2(.115,.23),Vector2(.095,.27),
 		Vector2(.10,.36),Vector2(.105,.56),Vector2(.095,.62),Vector2(.118,.64),Vector2(.118,.67),Vector2(.08,.72),Vector2(.066,.95),
 		Vector2(.078,.98),Vector2(.066,1.01),Vector2(.062,1.12),Vector2(.074,1.15),Vector2(.060,1.18),Vector2(.052,3.13)]
-	for i in 6:
-		shape.append(Vector2(.064,3.20+i*.13))
-		shape.append(Vector2(.043,3.265+i*.13))
-	shape.append(Vector2(.043,4.02))
 	turned(shape,base,pale)
+	twisted(base,3.11,4.02,pale)
 	var dark := StandardMaterial3D.new()
 	dark.albedo_color = Color("3b3a40")
 	dark.roughness = .55
-	turned([Vector2(.047,3.98),Vector2(.047,4.20),Vector2(.10,4.24),Vector2(.125,4.30),Vector2(.12,4.33)],base,dark)
+	turned([Vector2(.050,3.98),Vector2(.050,4.22),Vector2(.09,4.245),Vector2(.135,4.30),Vector2(.142,4.33),Vector2(.13,4.345)],base,dark)
 	var glow := StandardMaterial3D.new()
 	glow.albedo_color = Color("efece0")
 	glow.roughness = .3
 	var egg := []
 	for i in 15:
 		var turn := lerpf(-1.1,PI*.5,i/14.)
-		egg.append(Vector2(maxf(cos(turn),.0)*(.225 if turn<0. else .218),4.55+sin(turn)*(.27 if turn<0. else .31)))
+		egg.append(Vector2(maxf(cos(turn),.0)*(.243 if turn<0. else .238),4.55+sin(turn)*(.27 if turn<0. else .30)))
 	turned(egg,base,glow)
 	HareLamps.mark(self,base+Vector3.UP*4.57,Vector3(.43,.56,.43))
 	hoop(base+Vector3.UP*4.49,.34,.006,dark)
 	for i in 3:
 		hoop(base+Vector3.UP*(4.70+i*.028),.196-i*.014,.0025,dark)
+	# 갓을 세로로 나눈 가는 살 넷
+	for i in 4:
+		var way := Vector3(cos(TAU*(i+.35)/4.),0,sin(TAU*(i+.35)/4.))
+		for k in range(4,14):
+			var p: Vector2 = egg[k]
+			var q: Vector2 = egg[k+1]
+			var from := base+way*(p.x+.001)+Vector3.UP*p.y
+			var to := base+way*(q.x+.001)+Vector3.UP*q.y
+			span(from,to,.005,.005,"4a494c")
 	# 밑동을 두른 둥근 보호대 세 겹
 	var steel := StandardMaterial3D.new()
 	steel.albedo_color = Color("aeb4bb")
@@ -272,12 +373,14 @@ func seats() -> void:
 		var at := func(x: float,y: float,z: float) -> Vector3: return home+turn*Vector3(x,y,z)
 		var middle := SEAT_IN+SEAT_W*.5
 		for i in 8:
-			piece(at.call(0,.405,SEAT_IN+.03+i*(SEAT_W-.06)/7.),Vector3(SEAT_L-.12,.03,.040),WOOD,turn)
+			piece(at.call(0,.405,SEAT_IN+.03+i*(SEAT_W-.06)/7.),Vector3(SEAT_L-.12,.03,.040),["76777b","6b6c71","7f7f81","707176"][(i*3+q)%4],turn)
 		for side: float in [-1.,1.]:
 			var x := side*(SEAT_L*.5-.04)
-			piece(at.call(x,.405,middle),Vector3(.08,.075,SEAT_W+.04),WOOD,turn)
+			piece(at.call(x,.405,middle),Vector3(.085,.075,SEAT_W+.02),FRAME,turn)
+			# 끝살은 모서리가 둥글게 닳았다.
+			piece(at.call(x,.443,middle),Vector3(.060,.012,SEAT_W-.01),FRAME,turn)
 			for leg: float in [-1.,1.]:
-				piece(at.call(x,.19,middle+leg*(SEAT_W*.5-.02)),Vector3(.07,.38,.075),WOOD,turn)
+				piece(at.call(x,.19,middle+leg*(SEAT_W*.5-.02)),Vector3(.07,.38,.075),FRAME,turn)
 			piece(at.call(x,.13,middle),Vector3(.045,.05,SEAT_W-.08),WOOD,turn)
 		piece(at.call(0,.355,middle),Vector3(SEAT_L-.16,.05,.05),WOOD,turn)
 

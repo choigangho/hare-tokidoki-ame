@@ -7,6 +7,11 @@ var dice := RandomNumberGenerator.new()
 var way := PackedVector3Array()
 var run := PackedFloat32Array()
 var count := 0
+# 선로 쪽 덧포장(x 78 동쪽)의 턱
+var shelf := .027
+# 금의 굵기와 메움재 색
+var bold := 1.
+var resin := Color("4d565e")
 
 ## s 는 길을 따라간 거리, t 는 가운데에서 선로 쪽으로 잰 거리(m)
 func spot(s: float,t: float) -> Vector3:
@@ -15,7 +20,7 @@ func spot(s: float,t: float) -> Vector3:
 	var p := way[i].lerp(way[i+1],k)
 	var side := Vector3.DOWN.cross((way[i+1]-way[i]).normalized()).normalized()
 	# 선로 쪽 덧포장은 20 mm 높다.
-	return p+side*t+Vector3.UP*(.027 if t>1.44 else .0105)
+	return p+side*t+Vector3.UP*(shelf if t>1.44 else .0105)
 
 func ribbon(points: PackedVector2Array,wide: float) -> void:
 	var thick := .8
@@ -26,7 +31,7 @@ func ribbon(points: PackedVector2Array,wide: float) -> void:
 		var end := minf(i,points.size()-1-i)
 		# 굵기는 천천히 달라져야 젖은 날 가장자리가 톱니로 보이지 않는다.
 		thick = lerpf(thick,.45+.75*dice.randf(),.25)
-		var w := wide*thick*clampf(end/3.,.12,1.)
+		var w := wide*bold*thick*clampf(end/3.,.12,1.)
 		for side: float in [-.5,.5]:
 			var q := points[i]+out*w*side
 			tool.set_normal(Vector3.UP)
@@ -55,11 +60,11 @@ func crack(from: Vector2,angle: float,length: float,wide: float,fork := .0,sway 
 	if points.size()>2:
 		ribbon(points,wide)
 
-func build(line: PackedVector3Array) -> void:
+func build(line: PackedVector3Array,from := FROM,to := TO) -> void:
 	name = "RoadCracks"
-	dice.seed = 350
+	dice.seed = 350+int(FROM-from)
 	for p: Vector3 in line:
-		if p.x>=FROM and p.x<=TO:
+		if p.x>=from and p.x<=to:
 			run.append(0. if way.is_empty() else run[-1]+way[-1].distance_to(p))
 			way.append(p)
 	if way.size()<3:
@@ -87,7 +92,8 @@ func build(line: PackedVector3Array) -> void:
 	mesh = tool.commit()
 	material_override = seal(Color("1b1b1c"))
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	pale_repair()
+	if from==FROM:
+		pale_repair()
 	sealed()
 
 func seal(tint: Color) -> StandardMaterial3D:
@@ -109,7 +115,7 @@ func sealed() -> void:
 	node.name = "SealedCracks"
 	node.mesh = tool.commit()
 	node.position.y = .0015
-	node.material_override = seal(Color("4d565e"))
+	node.material_override = seal(resin)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 

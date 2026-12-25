@@ -404,7 +404,7 @@ void fragment() {
 }
 """
 # 크게 깎은 화강암을 줄눈 없이 맞춰 쌓은 석축. rough이면 크기가 섞인 막돌을 시멘트로 메운다.
-func cut_stones(line: Array,low: Array,high: Array,lean: float,seed_index: int,title: String,near := [],rough := false) -> void:
+func cut_stones(line: Array,low: Array,high: Array,lean: float,seed_index: int,title: String,near := [],rough := false,filled := false) -> void:
 	var face := CarvedWall.new(line,low,high,-1.,lean,seed_index,.16,near)
 	face.tones = ["b0aca2","a29f97","bbb7ab","97958e","b3ab99","a7a59d","c0b9a8"]
 	face.drip = .34
@@ -415,8 +415,13 @@ func cut_stones(line: Array,low: Array,high: Array,lean: float,seed_index: int,t
 		face.tones = ["9a8f7d","8a8171","a1957f","8f8576","7f7a70","a08e74"]
 		face.mortar = .55
 		face.mud = Color(.47,.45,.41)
+	if filled:
+		# 틈을 밝은 회반죽으로 메운 담
+		face.tones = ["a5a4a1","97979a","b0ada6","8c8d8c","a8a199","9c9b9a","b3afa8"]
+		face.mortar = .72
+		face.mud = Color(.60,.60,.58)
 	# 갓을 얹지 않은 담에는 녹물이 흐르지 않는다.
-	face.run_off = 0. if rough else STAIN_DEEP
+	face.run_off = 0. if rough else (.001 if filled else STAIN_DEEP)
 	face.backing()
 	if rough:
 		face.diamonds(.40,.013,.028)

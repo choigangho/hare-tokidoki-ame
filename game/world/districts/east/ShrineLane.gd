@@ -1,6 +1,6 @@
 extends "res://world/districts/east/SchoolPass.gd"
 ## 참배 돌계단 위에서 동쪽으로 갈라지는 골목. N096·N091·N086 사진에서 읽었다. 높이와 물건 자리는 추정이다.
-## 북쪽은 꽃이 늘어진 석축과 블록담, 남쪽은 녹슨 함석지붕을 인 낮은 집의 뒷벽이고, 끝에서 여섯 단이 윗마당 문으로 오른다.
+## 북쪽은 꽃이 늘어진 석축과 블록담, 남쪽은 녹슨 함석지붕을 인 낮은 집(LaneRow.gd)이고, 끝에서 여섯 단이 윗마당 문으로 오른다.
 ## s는 널벽 집의 북서 모서리에서 동쪽, 벽 좌표의 z는 남쪽이다. 바닥 자리는 tools/world/shrine_lane.py와 같다.
 const CarvedWall := preload("res://world/districts/east/CarvedWall.gd")
 const FORK_AT := Vector3(285.14,0,-181.28)
@@ -35,7 +35,6 @@ func build_lane(village: Node3D,height: Callable) -> void:
 	frame(FORK_AT,FORK_X)
 	pavement()
 	north_stones()
-	block_wall()
 	upper_steps()
 	close("LaneWall_")
 	flowers()
@@ -43,11 +42,6 @@ func build_lane(village: Node3D,height: Callable) -> void:
 	for tint: String in cards:
 		shapes[tint] = "leaf" if tint in LEAF_TINTS else "flower"
 	finish_cards("LanePetals",75.,shapes)
-	tin_roof()
-	# 남쪽 집의 뒷벽. x는 동쪽 끝(s=10)에서 서쪽으로 잰다.
-	frame(FORK_AT+FORK_X*10.,BACK_X)
-	back_wall()
-	close("LaneHouse_")
 	wall = Transform3D.IDENTITY
 	finish_tubes(tubes,12)
 	gear.finish()
@@ -253,10 +247,13 @@ func pavement() -> void:
 		from = to
 	sheet(cells,gen("p_mortar_old",2.2,true,"8b8c89"),"LanePaving")
 	# 벽 밑 턱과 물길, 쇠 덮개
-	for i in 20:
-		var s := .25+i*.5
-		b(s,lane_y(s)+.02,-.33,.49,.10,.64,["s#6b685c","s#605e52","s#73705f"][i%3])
-		b(s,lane_y(s)+.018,-.72,.50,.02,.12,"4a4942")
+	var from_s := .0
+	for i in 9:
+		var long: float = [1.25,.85,1.4,1.05,.95][i%5]
+		var s := minf(from_s+long*.5,10.)
+		b(s,lane_y(s)+.02,-.33,long-.012,.10,.64,["2#6a675b","2#625f54","2#6f6c5f"][i%3])
+		b(s,lane_y(s)+.018,-.72,long,.02,.12,"4a4942")
+		from_s += long
 	for s: float in [4.6,7.4]:
 		var p := wall*Vector3(s,lane_y(s)+.045,-.72)
 		grate(p,Vector2(-.4147,.91),Vector2(1.0,.20))
@@ -276,7 +273,7 @@ func north_stones() -> void:
 	var line := flat([Vector2(-.55,-4.6),Vector2(-.35,-3.4),Vector2(.10,WALL_D+.26),Vector2(3.5,WALL_D+.26),Vector2(6.7,WALL_D+.26),Vector2(9.9,WALL_D+.26),Vector2(WALL_END,WALL_D+.26)])
 	var low := [19.15,19.0,lane_y(.1)-.12,lane_y(3.5)-.12,lane_y(6.7)-.12,lane_y(9.9)-.12,lane_y(WALL_END)-.12]
 	var face := CarvedWall.new(line,low,line.map(func(_p: Vector2) -> float: return TERRACE),-1.,.10,96,.22)
-	face.tones = ["c1c5cd","ccd0d7","b1b7bf","d3d9dc","bdbec0","c8cacb","acb1bb"]
+	face.tones = ["b3aca6","beb6af","a8a19c","c4bcb3","b1aba6","bbb1aa","a29c97"]
 	face.drip = .22
 	face.roundness = .35
 	face.backing()
@@ -287,45 +284,13 @@ func north_stones() -> void:
 		grit.albedo_color = Color(1.46,1.44,1.40)
 		grit.vertex_color_use_as_albedo = true
 		grit.vertex_color_is_srgb = true
-		grit.normal_scale = 1.4
+		grit.normal_scale = 1.0
 		(get_child(-1) as MeshInstance3D).material_override = grit
 	# 모퉁이를 돌아 돌계단 쪽으로, 동쪽 끝은 윗마당 쪽으로 꺾인다.
 	stones(flat([Vector2(-.30,-4.6),Vector2(-.10,-3.4),Vector2(.32,WALL_D)]),func(_p: Vector2) -> float: return 19.6,top,1.,.05,"")
 	for i in 5:
 		var long: float = [.62,.42][i%2]
 		b(WALL_END+.20-long*.5,lane_y(WALL_END)+.20+i*.40,WALL_D-.04,long,.39,.56,["s#9b9184","s#8f867a","s#a39a8c"][i%3])
-
-# 부채꼴 구멍을 낸 블록담과 덮개
-func block_wall() -> void:
-	var skin := gen("p_block_cmu",3.0,true,"e6e8ec")
-	var line := [Vector2(-.24,-4.6),Vector2(-.06,-3.4),Vector2(.30,WALL_D-.10),Vector2(WALL_END+.02,WALL_D-.10)]
-	var cells := []
-	var run := 0.
-	for i in line.size()-1:
-		var a: Vector2 = line[i]
-		var c: Vector2 = line[i+1]
-		var u := (c-a).normalized()
-		var n := Vector2(-u.y,u.x)*.075
-		var long := a.distance_to(c)
-		for side: float in [-1.,1.]:
-			var p := a+n*side
-			var q := c+n*side
-			cells.append([[Vector3(p.x,TERRACE-.10,p.y),Vector3(p.x,BLOCK_TOP,p.y),Vector3(q.x,BLOCK_TOP,q.y),Vector3(q.x,TERRACE-.10,q.y)],
-				[Vector2(run,.1),Vector2(run,-1.2),Vector2(run+long,-1.2),Vector2(run+long,.1)]])
-		bar(Vector3(a.x,BLOCK_TOP+.03,a.y),Vector3(c.x,BLOCK_TOP+.03,c.y),.20,"s#a09a8c")
-		run += long
-	sheet(cells,skin,"LaneBlocks")
-	# 회칠한 아랫단
-	b(6.2,TERRACE+.05,WALL_D-.01,11.8,.20,.10,"s#aaa597")
-	for i in 6:
-		var s := 1.5+i*1.95
-		var y := TERRACE+.72
-		b(s,y,WALL_D-.025,.40,.26,.03,"s#b5b0a2")
-		for k in 4:
-			var angle := PI*(.14+.24*k)
-			var p := Vector3(s+cos(angle)*.115,y-.075+sin(angle)*.125,WALL_D-.005)
-			piece(wall*p,Vector3(.058,.095,.012),"23241f",wall.basis*Basis(Vector3.BACK,angle-PI*.5))
-		b(s,y-.095,WALL_D-.005,.07,.045,.012,"23241f")
 
 # --- 윗마당으로 오르는 여섯 단 ---------------------------------------------
 
@@ -412,68 +377,7 @@ func flowers() -> void:
 	for look: int in beds:
 		HareFlowers.stand(self,"mum",beds[look],look,60.,6.,17.)
 
-# --- 남쪽의 낮은 집 ---------------------------------------------------------
-
-# 골목 쪽 지붕면을 덮은 녹슨 골함석
-func tin_roof() -> void:
-	# 비탈은 GateHouse.gd가 한 장으로 덮는다. 여기서는 처마 끝 널과 홈통만 둔다.
-	b(4.8,EAVE_Y+.02,-.60,10.8,.07,.05,WOOD_FRAME)
-	# 홈통과 받침
-	pipe_at([Vector3(-.6,EAVE_Y-.03,-.69),Vector3(10.2,EAVE_Y-.07,-.69)],.036,PVC)
-	pipe_at([Vector3(10.1,EAVE_Y-.08,-.70),Vector3(10.1,EAVE_Y-.30,-.20),Vector3(10.1,19.25,-.14)],.034,PVC)
-	pipe_at([Vector3(-.12,EAVE_Y-.05,-.70),Vector3(-.10,EAVE_Y-.35,-.16),Vector3(-.10,18.95,-.12)],.034,"8f928e")
-
-func back_wall() -> void:
-	# x = 10 - s. 서쪽 모퉁이는 갈색 골함석, 가운데는 낡은 회반죽과 판자, 동쪽은 회색 회벽이다.
-	b(8.68,20.1,.05,2.68,2.6,.08,"6#94653a")
-	b(3.72,20.1,.03,7.26,2.6,.06,"2#8f8870")
-	b(.05,20.1,.05,.12,2.6,.10,PVC)
-	timber_window(8.35,20.28,1.10,.72)
-	# 모퉁이의 하수관
-	pipe_at([Vector3(9.95,19.62,.14),Vector3(8.75,19.56,.14),Vector3(8.62,19.52,.20),Vector3(8.62,19.05,.22)],.045,PVC)
-	pipe_at([Vector3(9.7,19.30,.16),Vector3(8.95,19.25,.16),Vector3(8.95,18.95,.20)],.045,PVC)
-	# 갓을 쓴 배기관
-	vent(7.22,.52,22.35)
-	hang("meter_box",7.05,20.55,.06)
-	# 가운데: 작은 창, 발, 나무 격자, 온수기, 세탁기
-	timber_window(5.95,20.55,.86,.62)
-	for i in 22:
-		b(5.05,20.00+i*.042,.12,.62,.030,.02,["9c7a4e","8a6a42"][i%2])
-	b(5.05,20.96,.12,.68,.05,.05,WOOD_FRAME)
-	for i in 9:
-		b(4.02+i*.105,20.72,.13,.035,.60,.035,WOOD_FRAME)
-	b(4.44,20.72,.07,.95,.58,.03,"3a3a34")
-	timber_window(3.25,20.45,.66,.86)
-	hang("heater",2.72,19.62,.06,"e8e6dd")
-	hang("heater_old",6.55,19.95,.06,"dcdacf")
-	b(4.05,19.52,.34,.58,.90,.52,"e4e4e0")
-	b(4.05,19.99,.34,.60,.04,.54,"cfd2d2")
-	b(5.8,19.35,.10,1.6,.66,.05,"4#6f6656")
-	b(3.0,19.45,.09,.95,.52,.05,"4#7b6a52")
-	pipe_at([Vector3(6.9,19.72,.13),Vector3(4.7,19.62,.13),Vector3(4.7,19.05,.14)],.030,PVC)
-	pipe_at([Vector3(3.05,19.66,.12),Vector3(3.05,19.10,.13)],.022,PVC)
-	pipe_at([Vector3(6.2,21.20,.10),Vector3(2.2,21.16,.10)],.020,"8c8a80")
-	# 물길 옆 작은 콘크리트 기둥
-	b(6.35,19.30,.46,.12,.75,.12,"s#7b776c")
-	b(5.3,19.22,.44,.10,.55,.10,"s#7b776c")
-	# 출입문과 옆 벽
-	b(1.02,20.10,.09,1.08,2.05,.05,"3b2b22")
-	b(1.02,20.55,.12,.88,.92,.02,"2b2927")
-	b(1.02,19.60,.12,.88,.72,.02,"5a3526")
-	for x: float in [.52,1.52]:
-		b(x,20.10,.13,.06,2.05,.05,"8f8a7c")
-	b(1.85,20.15,.08,.55,1.95,.03,"77705f")
-	b(1.42,20.92,.14,.26,.20,.02,"e6e4da")
-	# 지붕 위로 엇갈려 솟은 배기관 둘
-	vent(1.75,.62,24.3,.55)
-	vent(1.30,.66,24.9,-.10)
-	var ride := wall*Transform3D(Basis(Vector3.UP,.12),Vector3(1.05,lane_y(8.95)+.07,.52))
-	gear.put("bike_city",ride,"d9dcdc")
-	for x: float in [.5,1.2,1.75,4.05,7.22]:
-		feet.append(wall*Vector3(x,19.,.45))
-	hang("bucket",6.75,lane_y(3.2)+.07,.42)
-	hang("pot_shrub",7.75,lane_y(2.2)+.07,.40)
-	hang("broom_set",2.35,lane_y(7.6)+.07,.24)
+# --- 이웃 구역도 쓰는 창과 배기관. 남쪽의 낮은 집은 LaneRow.gd가 짓는다 ---
 
 func timber_window(x: float,y: float,w: float,h: float) -> void:
 	b(x,y,.10,w+.12,h+.12,.05,WOOD_FRAME)

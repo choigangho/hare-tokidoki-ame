@@ -113,8 +113,15 @@ func drain(height: Callable) -> void:
 func pole(height: Callable) -> void:
 	var p := at(POLE,height)
 	feet.append(p)
+	# 짙게 그을린 콘크리트. 아래는 흰 칠이 벗겨진 덮개이고 위쪽에는 오르지 못하게 두른 검은 띠가 층층이다(N295 H180).
+	tube(tubes,p+Vector3.UP*.28,.186,.60,"3d3c39")
+	tube(tubes,p+Vector3.UP*1.66,.196,2.20,"a9a79f")
+	tube(tubes,p+Vector3.UP*2.79,.190,.10,"55534e")
 	for i in 6:
-		tube(tubes,p+Vector3.UP*(.95+i*1.9),.165-i*.012,1.92,["56514a","504b45","49453f","433f3a","3d3a36","383632"][i])
+		tube(tubes,p+Vector3.UP*(3.55+i*1.45),.180-i*.009,1.48,["45433f","3f3d3a","383735","33322f","302f2c","2e2d2b"][i])
+	for i in 13:
+		tube(tubes,p+Vector3.UP*(4.6+i*.29),.186-i*.0016,.022,"5f5d58")
+	pole_marks(p)
 	var u := Vector3(.91,0,-.41)
 	var turn := Basis(u,Vector3.UP,u.cross(Vector3.UP))
 	var side := turn.z
@@ -159,6 +166,36 @@ func pole(height: Callable) -> void:
 			var next: Vector3 = from.lerp(drop[0],t)-Vector3.UP*sin(PI*t)*.35
 			span(last,next,.022,.022,"2f3031")
 			last = next
+
+# 덮개의 긁힌 자국과 녹물, 붙였다 뗀 벽보, 글자 없는 붉은 표지
+func pole_marks(p: Vector3) -> void:
+	var marks := HareMarks.new(295)
+	marks.name = "PoleMarks"
+	add_child(marks)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 295
+	for i in 46:
+		var turn := rng.randf()*TAU
+		var out := Vector3(cos(turn),0,sin(turn))
+		var y := rng.randf_range(.75,2.7)
+		var kind: String = ["drip","peel","crack","stain","drip"][i%5]
+		var wide := rng.randf_range(.05,.13)
+		marks.put(kind,p+out*.199+Vector3.UP*y,out,Vector2(wide,wide*rng.randf_range(1.,3.2)),rng.randf_range(.7,1.5),0.,Color("24221f") if kind in ["peel","stain"] else Color.TRANSPARENT)
+	for i in 14:
+		var turn := TAU*i/14.
+		var out := Vector3(cos(turn),0,sin(turn))
+		var ends := PackedVector3Array()
+		for k: float in [-.5,.5]:
+			ends.append(p+Vector3(cos(turn+k*TAU/14.),0,sin(turn+k*TAU/14.))*.199+Vector3.UP*.56)
+		marks.strip("foot",ends,out,.30,1.2)
+		for band in 3:
+			marks.put("drip",p+out*.186+Vector3.UP*(3.9+band*1.5+.3*sin(i*2.1)),out,Vector2(.09,1.1),.6)
+	marks.finish()
+	var toward_street := Vector3(.25,0,-.97)
+	var turn := Basis(toward_street.cross(Vector3.UP),Vector3.UP,-toward_street)
+	piece(p+toward_street*.200+Vector3.UP*1.86,Vector3(.085,.46,.012),"8f3a2a",turn)
+	for item: Array in [[2.42,.10,.17,"d4d2ca"],[3.42,.07,.26,"c9c8c2"],[3.05,.09,.13,"b9b6aa"]]:
+		piece(p+toward_street*.200+Vector3.UP*item[0],Vector3(item[1],item[2],.012),item[3],turn)
 
 # 전봇대를 타고 내려오는 전선관
 func bar_down(foot: Vector3,low_y: float,high_y: float) -> void:
@@ -223,9 +260,18 @@ func railside(height: Callable,asphalt: Texture2D) -> void:
 				top.set_uv(Vector2(v.x,v.z)*.34)
 				top.add_vertex(v+Vector3.UP*.012)
 			if lid:
-				# 덮개는 한 장에 60 cm쯤이고 사이가 벌어져 있다.
+				# 덮개는 한 장에 60 cm쯤이고 이음만 가늘게 벌어져 있다. 육교 기둥 서쪽 한 칸은 쇠살 덮개다(N253 H000).
+				var grate := (a.x-251.4)*(c.x-251.4)<=0.
 				for part in 2:
-					span(a.lerp(c,part*.5+.02)+Vector3.UP*.012,a.lerp(c,part*.5+.48)+Vector3.UP*.012,.36,.03,"2#6f6c64")
+					var from_part := a.lerp(c,part*.5+.006)+Vector3.UP*.006
+					var to_part := a.lerp(c,part*.5+.494)+Vector3.UP*.006
+					span(from_part,to_part,.36,.03,"232321" if grate else "2#4f4d47" if (i+part)%3 else "2#57544d")
+					if grate:
+						for bar in 11:
+							var t := (bar+.5)/11.
+							var middle := from_part.lerp(to_part,t)+Vector3.UP*.006
+							var half := (to_part-from_part).normalized()*.008
+							span(middle-half,middle+half,.33,.03,"4b4a46")
 	var paint := StandardMaterial3D.new()
 	paint.albedo_texture = asphalt
 	paint.albedo_color = Color(.49,.505,.525)

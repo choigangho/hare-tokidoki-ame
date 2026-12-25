@@ -2,8 +2,27 @@ shader_type spatial;
 uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 paint : source_color;
 uniform bool stripe;
+// 주황 중앙선처럼 두껍게 덧칠해 거북등으로 갈라진 도색
+uniform bool aged;
 varying vec2 place;
 varying float top;
+
+vec2 pin(vec2 p) {
+	return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453);
+}
+
+// 이웃한 두 조각 사이의 틈까지 거리
+float split(vec2 p) {
+	vec2 cell = floor(p);
+	float near = 9.;
+	float next = 9.;
+	for (int y=-1;y<=1;y++) for (int x=-1;x<=1;x++) {
+		vec2 c = cell+vec2(float(x),float(y));
+		float d = length(c+pin(c)-p);
+		if (d<near) { next = near; near = d; } else if (d<next) next = d;
+	}
+	return next-near;
+}
 
 void vertex() {
 	vec3 p = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
@@ -24,6 +43,15 @@ void fragment() {
 	if (stripe) {
 		// 차선 아래로 거친 골재가 드러난 부분. 픽셀보다 작아지면 서서히 흐린다.
 		base = mix(base,vec3(.074,.075,.079),fleck*close*.86);
+		if (aged) {
+			float px = length(fwidth(place));
+			vec2 warp = place+.05*vec2(scuff-.19,grit-.19)*4.;
+			float gap = split(warp*3.4)/3.4;
+			// 갈라진 구간과 성한 구간이 번갈아 나온다.
+			float where = smoothstep(.17,.24,texture(grain,place*.047+.31).r+.35*(wear-.19));
+			float line = (1.-smoothstep(.004,.009+px*.6,gap))*(1.-smoothstep(.02,.07,px));
+			base = mix(base,vec3(.030,.028,.027),line*mix(.25,.92,where));
+		}
 	} else {
 		base = mix(paint*.75,base,.48);
 		base *= mix(vec3(.72,.68,.64),vec3(1.),max(top,0.));
