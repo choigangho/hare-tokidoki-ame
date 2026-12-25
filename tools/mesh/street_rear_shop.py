@@ -147,8 +147,9 @@ def wire_basket(p, far, mat, x0, x1, z0, z1, w0, w1, rows, cols, r=.0022, seed=1
         g = (x1 - x0) * .10 * v; w = w0 + (w1 - w0) * v; P = [(x0 - g, -w), (x1 + g, -w), (x1 + g, w), (x0 - g, w)]; L = [math.dist(P[i], P[(i + 1) % 4]) for i in range(4)]; s = (t % 1) * sum(L); i = 0
         while s > L[i]: s -= L[i]; i += 1
         a, b = np.array(P[i]), np.array(P[(i + 1) % 4]); q = a + (b - a) * s / L[i]; return (*q, z0 + (z1 - z0) * v)
-    m = 24 if far else 64
-    for i in range(rows + 1): v = i / rows; p.path(mat, [at(j / m, v) for j in range(m + 1)], r * (2.0 if i in (0, rows) else 1), n=4 if far else 5, bend=.001, steps=2)
+    # 옆면은 곧으니 모서리 둘레에만 점을 둔다.
+    c = np.cumsum([x1 - x0, 2 * w0, x1 - x0, 2 * w0]) / (2 * (x1 - x0) + 4 * w0); T = [0] + [c[k] + d for k in range(4) for d in ((0,) if far else (-.012, 0, .012)) if c[k] + d <= 1]
+    for i in range(rows + 1): v = i / rows; p.path(mat, [at(t, v) for t in T], r * (2.0 if i in (0, rows) else 1), n=4 if far else 5, bend=.001, steps=2)
     for j in range(cols): t = j / cols; p.path(mat, [at(t, 0), at(t + rng.uniform(-.002, .002), .5), at(t, 1)], r, n=4, bend=.001, steps=2)
     for i in range(1, 7): x = x0 + (x1 - x0) * i / 7; p.seg(mat, (x, -w0, z0), (x, w0, z0), r, n=4)
     for i in range(1, 6): y = -w0 + 2 * w0 * i / 6; p.seg(mat, (x0, y, z0), (x1, y, z0), r, n=4)

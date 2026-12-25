@@ -520,122 +520,8 @@ def _(p, far):
     p.rbox('black', .02, .16, -.24, -.115, 5.2, 5.5, r=.015, seg=1)
 
 
-# ---------------------------------------------------------------- 자전거와 스쿠터
+# ---------------------------------------------------------------- 스쿠터. 자전거는 street_bike.py
 # 길이 방향이 로컬 x 이고 +x 가 앞이다. 바닥 y=0 에 세운 모습이다.
-
-def wheel(p, far, cx, R, r, spokes, hub=.10):
-    n = 18 if far else 44
-    p.ring('tire', (cx, 0, R - r), R - r, r, n=n, m=4 if far else 10)
-    p.ring('chrome', (cx, 0, R - r), R - r * 2 - .008, .011, n=n, m=3 if far else 8)
-    k = 10 if far else spokes
-    for i in range(k):
-        a = 2 * math.pi * i / k; b = a + (.5 if i % 4 < 2 else -.5); s = 1 if i % 2 else -1
-        p.seg('chrome', (cx + .018 * math.cos(b), s * hub * .32, R - r + .018 * math.sin(b)), (cx + (R - r * 2 - .012) * math.cos(a), 0, R - r + (R - r * 2 - .012) * math.sin(a)), .0014 if far else .0011, n=3, caps=False)
-    p.seg('chrome', (cx, -hub / 2, R - r), (cx, hub / 2, R - r), .019, n=8 if far else 14); p.seg('steel', (cx, -hub * .75, R - r), (cx, hub * .75, R - r), .006, n=6)
-    if not far:
-        for s in (-1, 1):
-            with p.at(cx, s * hub * .32, R - r, pitch=90): p.lathe('chrome', [(.028, -.002), (.028, .002)], n=14)
-
-
-def bike_mats(p, seed):
-    p.mat('frame_paint', '#ffffff', .32, .1, tex=paint('#d2d3cf', seed, 128, streak=.05, rust=.22, dirt=.2, edge=.0)); p.mat('chrome', '#a5a8a8', .30, .65); p.mat('steel', '#4b4e4f', .45, .5)
-    p.mat('tire', '#212221', .92); p.mat('rubber', '#242424', .85); p.mat('seat', '#2b2623', .6); p.mat('red', '#a32a20', .25); p.mat('lens', '#d9dad2', .15)
-
-
-def saddle(p, far, x, z, wide):
-    n = 14 if far else 26; rings = []
-    for t, w, h, dz in ((-.125, .35, .020, .000), (-.115, .80, .034, .004), (-.07, 1., .042, .004), (-.01, .82, .040, -.001), (.06, .42, .034, -.004), (.11, .26, .026, -.006), (.135, .13, .014, -.009)):
-        rings.append(oval((x + t, 0, z + dz), (0, 1, 0), (0, 0, 1), w * wide, h, n, 2.6))
-    p.loft('seat', rings)
-    if not far:
-        for y in (-.055, .055):
-            p.path('chrome', [(x - .10, y, z - .045), (x - .08, y, z - .075), (x - .04, y * .5, z - .08), (x + .09, y * .3, z - .045)], .005, n=6, bend=.02)
-            p.ring('chrome', (x - .10, y, z - .055), .020, .003, axis='z', n=12, m=5)
-
-
-def crank(p, far, c, long, y):
-    a = -.55
-    p.seg('steel', (c[0], -y, c[2]), (c[0], y, c[2]), .014, n=10)
-    for s in (-1, 1):
-        q = (c[0] + s * long * math.cos(a), s * (y + .012), c[2] + s * long * math.sin(a))
-        p.bar('chrome', (c[0], s * (y + .008), c[2]), q, .012, .022); p.rbox('rubber', q[0] - .045, q[0] + .045, min(q[1], q[1] + s * .095), max(q[1], q[1] + s * .095), q[2] - .012, q[2] + .012, r=.006, seg=1)
-
-
-def basket(p, far, x0, x1, z0, z1, w):
-    """위가 넓은 철망 바구니."""
-    at = lambda u, v, t: ((x0 + (x1 - x0) * u) + (u - .5) * .07 * t, (v - .5) * 2 * w * (.84 + .16 * t), z0 + (z1 - z0) * t)
-    k = 5 if far else 10; r = .0028 if far else .0019; m = 3 if far else 5
-    for i in range(k + 1):
-        q = i / k
-        p.path('chrome', [at(q, 0, 1), at(q, 0, 0), at(q, 1, 0), at(q, 1, 1)], r, n=m, bend=.01, caps=False)
-        if i % (1 if far else 1) == 0: p.path('chrome', [at(0, q, 1), at(0, q, 0), at(1, q, 0), at(1, q, 1)], r, n=m, bend=.01, caps=False)
-    for t in ((0, .5, 1) if far else (0, .2, .4, .6, .8, 1)):
-        c = [at(0, 0, t), at(1, 0, t), at(1, 1, t), at(0, 1, t)]
-        for a, b in zip(c, c[1:] + c[:1]): p.seg('chrome', a, b, .005 if t == 1 else r, n=m + 1, caps=False)
-
-
-@prop('bike_city', '앞바구니가 달린 동네 자전거. 길이 1.80 m. 색을 주면 차체에 곱한다')
-def _(p, far):
-    bike_mats(p, 91); R = .335; n = 7 if far else 14
-    for cx in (-.55, .55): wheel(p, far, cx, R, .020, 32)
-    B = np.array((-.075, 0, .285)); S = np.array((-.225, 0, .74)); rear = np.array((-.55, 0, .315)); H0 = np.array((.375, 0, .60)); H1 = np.array((.325, 0, .80))
-    p.path('frame_paint', [H0 + (0, 0, .02), (.20, 0, .335), B], .0185, n=n, bend=.14); p.path('frame_paint', [H0 * .45 + H1 * .55, (.13, 0, .43), B * .62 + S * .38], .013, n=n, bend=.14)
-    p.seg('frame_paint', B, S, .0165, n=n); p.seg('frame_paint', H0, H1, .021, n=n)
-    p.seg('frame_paint', B + (0, -.036, 0), B + (0, .036, 0), .023, n=n)
-    for s in (-1, 1):
-        o = np.array((0, s, 0)); p.path('frame_paint', [B + o * .025, B * .75 + rear * .25 + o * .045, rear + o * .068], .010, n=n); p.path('frame_paint', [S * .86 + B * .14 + o * .018, S * .6 + rear * .4 + o * .045, rear + o * .068], .0085, n=n)
-        # 앞 포크는 앞으로 휜다.
-        p.path('frame_paint', [H0 + o * .015, (.395, s * .042, .54), (.455, s * .048, .40), (.55, s * .056, .315)], .0115, n=n, bend=.06)
-        p.path('chrome', [(-.55, s * .072, .315), (-.70, s * .085, .70)], .0045, n=5); p.path('chrome', [(.55, s * .062, .315), (.70, s * .115, .73)], .005, n=5)
-        # 두 다리 받침대
-        p.path('steel', [rear + (0, s * .062, -.01), (-.60, s * .085, .14), (-.625, s * .125, .008)], .0075, n=6, bend=.05)
-    p.seg('steel', (-.625, -.125, .010), (-.625, .125, .010), .0075, n=6)
-    p.fender('frame_paint', (-.55, 0, .315), .362, .030, 14, 178, n=10 if far else 22); p.fender('frame_paint', (.55, 0, .315), .362, .030, 28, 172, n=10 if far else 20)
-    # 덮개 씌운 체인과 크랭크
-    rings = [oval((x, -.052, z), (0, 1, 0), (0, 0, 1), .017, h, 10 if far else 18, 3) for x, z, h in ((-.60, .315, .028), (-.585, .315, .046), (-.50, .314, .050), (-.20, .296, .066), (-.10, .288, .092), (-.03, .285, .092), (.018, .285, .062), (.030, .285, .025))]
-    p.loft('frame_paint', rings); crank(p, far, B, .165, .075)
-    p.seg('chrome', S, (-.262, 0, .855), .0125, n=n); saddle(p, far, -.262, .915, .118)
-    # 짐받이
-    for y in (-.065, -.022, .022, .065): p.path('steel', [(-.33, y * .7, .735), (-.36, y, .745), (-.79, y, .745)], .0055, n=5)
-    for x in (-.40, -.58, -.785): p.seg('steel', (x, -.068, .745), (x, .068, .745), .0055, n=5)
-    p.box('red', -.812, -.799, -.030, .030, .60, .645); p.box('steel', -.800, -.752, -.012, .012, .615, .630)
-    # 손잡이는 뒤로 길게 굽는다.
-    p.seg('chrome', H1, (.300, 0, .905), .0125, n=n); p.path('chrome', [(.300, 0, .905), (.345, 0, .915), (.350, 0, .915)], .013, n=n)
-    for s in (-1, 1):
-        p.path('chrome', [(.345, 0, .915), (.345, s * .07, .925), (.30, s * .22, .985), (.12, s * .275, .985)], .011, n=n, bend=.08); p.path('rubber', [(.195, s * .254, .985), (.085, s * .285, .985)], .0165, n=n)
-        if not far:
-            p.path('chrome', [(.275, s * .225, .972), (.245, s * .235, .945), (.135, s * .270, .938)], .0055, n=6, bend=.02)
-            p.path('rubber', [(.27, s * .222, .968), (.37, s * .16, .93), (.41, s * .05, .82), (.38, s * .02, .66)], .0028, n=5, bend=.07)
-    if not far:
-        with p.at(.318, .12, .965): p.lathe('chrome', [(.026, 0), (.026, .010), (.018, .022), (.002, .026)], n=18)
-    basket(p, far, .435, .725, .705, .945, .165)
-    with p.at(.700, 0, .650, pitch=90, yaw=90): p.lathe('steel', [(.018, -.05), (.030, -.015), (.032, .012)], n=12 if far else 20); p.lathe('lens', [(.030, .012), (.020, .020), (.001, .022)], n=12 if far else 20, cap0=False)
-    p.path('steel', [(.40, 0, .60), (.55, 0, .69), (.66, 0, .655)], .006, n=5)
-    # 뒷바퀴 고리 자물쇠
-    p.ring('steel', (-.42, 0, .555), .052, .008, axis='x', n=10 if far else 20, m=5); p.rbox('steel', -.435, -.405, .035, .075, .53, .60, r=.006, seg=1)
-
-
-@prop('bike_sport', '일자 손잡이 자전거. 바구니 없음. 외다리 받침으로 선 모습')
-def _(p, far):
-    bike_mats(p, 95); R = .340; n = 7 if far else 14
-    for cx in (-.51, .53): wheel(p, far, cx, R, .017, 28)
-    B = np.array((-.085, 0, .280)); S = np.array((-.235, 0, .735)); rear = np.array((-.51, 0, .323)); H0 = np.array((.385, 0, .640)); H1 = np.array((.350, 0, .775))
-    p.seg('frame_paint', H0 + (-.004, 0, .02), B, .021, n=n); p.seg('frame_paint', H1 + (.004, 0, -.02), S * .93 + B * .07, .0165, n=n); p.seg('frame_paint', B, S, .0165, n=n); p.seg('frame_paint', H0, H1, .022, n=n); p.seg('frame_paint', B + (0, -.036, 0), B + (0, .036, 0), .023, n=n)
-    for s in (-1, 1):
-        o = np.array((0, s, 0)); p.path('frame_paint', [B + o * .026, B * .7 + rear * .3 + o * .046, rear + o * .066], .0095, n=n); p.path('frame_paint', [S * .9 + B * .1 + o * .016, S * .65 + rear * .35 + o * .040, rear + o * .066], .0080, n=n)
-        p.path('steel', [H0 + o * .015, (.405, s * .045, .590), (.53, s * .052, .323)], .013, n=n, bend=.04)
-        p.path('rubber', [(.300, s * .185, .955), (.300, s * .295, .955)], .0165, n=n)
-        if not far:
-            p.path('steel', [(.315, s * .165, .952), (.340, s * .175, .925), (.345, s * .265, .915)], .005, n=6, bend=.02); p.path('rubber', [(.33, s * .165, .945), (.42, s * .08, .90), (.40, s * .02, .72)], .0028, n=5, bend=.07)
-    p.path('steel', [(.300, -.29, .955), (.325, 0, .945), (.300, .29, .955)], .0125, n=n, bend=.08); p.path('steel', [H1, (.335, 0, .84), (.327, 0, .942)], .014, n=n)
-    p.seg('steel', S, (-.268, 0, .860), .0135, n=n); saddle(p, far, -.262, .905, .078); crank(p, far, B, .170, .072)
-    for r, x, y, z in ((.090, B[0], -.052, B[2]), (.040, rear[0], -.040, rear[2])): p.ring('steel', (x, y, z), r - .006, .006, n=14 if far else 32, m=4)
-    for z0, z1 in ((.090, .040), (-.090, -.040)): p.bar('steel', (B[0], -.052, B[2] + z0), (rear[0], -.042, rear[2] + z1), .006, .008)
-    if not far:
-        for i in range(5): a = i * 1.2566; p.bar('steel', (B[0], -.052, B[2]), (B[0] + .082 * math.cos(a), -.052, B[2] + .082 * math.sin(a)), .004, .014)
-    p.path('steel', [rear + (.06, .060, -.01), (-.43, .20, .010)], .008, n=6)
-    p.box('red', -.275, -.262, -.022, .022, .775, .815)
-
 
 @prop('scooter', '작은 스쿠터. 길이 1.68 m. 특정 차종이 아니다. 색을 주면 차체에 곱한다')
 def _(p, far):
@@ -717,6 +603,7 @@ def _(p, far):
         p.bar('steel_paint', (-.162, -.20, -.10), (.162, -.20, -.10), .006, .014)
 
 
+import street_bike  # noqa: E402,F401  자전거. 이것을 몸통으로 쓰는 파일보다 먼저
 import street_plants  # noqa: E402,F401  화분
 import street_harbor  # noqa: E402,F401  항구
 import street_home  # noqa: E402,F401  집 앞 물건
