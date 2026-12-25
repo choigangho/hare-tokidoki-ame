@@ -29,7 +29,7 @@ const GRAINS := {
 	"pane":["87939a"],
 	"painted":["63472f","b4b8b7","dfe3e2","25282b","4a4d4e","a8958c","3f4243","8f9392","5c4c45","a9b4bd","b9bfc2","2f55a8","d8452f","d9772f"],
 	"plaster":["ccd0ce","d9d5c9"],
-	"cement":["b9b5aa","9b9a95","8b8b86"]}
+	"cement":["b9b5aa","9b9a95","8b8b86","74716b","807d76"]}
 
 func part_material(tint: String) -> Material:
 	var grained := HarePartGrain.pick(GRAINS,tint)
@@ -610,6 +610,102 @@ func corner_side() -> void:
 	var to := Vector3(b.x,2.935,b.y)+out*.36
 	for k in 9:
 		gutter(from.lerp(to,k/9.),from.lerp(to,(k+.99)/9.),k in [2,6])
+	round_corner(a,way,back)
+	pole_boards(way,back)
+	for s: float in [1.6,12.3,14.9,17.9]:
+		var at := a+way*s+back*.13
+		flower_box(to_local(Vector3(at.x,3.74,at.y)),way,s)
+
+## 은행 골목 어귀에서 둥글게 돌아드는 보도와 넓은 콘크리트 턱(N384 H180). 처마 기둥이 이 위에 선다.
+## 한 줄은 연석선에서 잰 [길 따라, 안쪽으로, 높이]의 바깥 점과 가게 쪽 점이다.
+func round_corner(a: Vector2,way: Vector2,back: Vector2) -> void:
+	const EDGE := [[0.,.0,2.962,-.2],[-.9,.0,2.96,-.9],[-1.7,.12,2.955,-1.6],[-2.45,.42,2.945,-2.1],[-3.05,.88,2.935,-2.5],[-3.5,1.45,2.92,-2.75],[-3.8,2.1,2.90,-2.9],[-3.98,2.8,2.88,-3.0],[-4.08,3.5,2.86,-3.08]]
+	var rows := []
+	var uvs := []
+	var lip := []
+	for i in EDGE.size():
+		var e: Array = EDGE[i]
+		var out := a+way*float(e[0])+back*float(e[1])
+		var deep := 3.30 if i<6 else 3.62
+		var wall := a+way*float(e[3])+back*deep
+		var row := []
+		var paint := []
+		for k in 7:
+			var at := out.lerp(wall,k/6.)
+			row.append(to_local(Vector3(at.x,lerpf(e[2],2.962,smoothstep(0.,.5,k/6.)),at.y)))
+			paint.append(Vector2((at-a).dot(way),(at-a).dot(back)))
+		rows.append(row)
+		uvs.append(paint)
+		lip.append(row[0])
+	sheet(rows,uvs,slab_skin(GREY,Vector2(.6,.6)))
+	for part: Array in [[.0,.17,"74716b"],[.17,.52,"807d76"]]:
+		var rim := []
+		var cuts := []
+		for i in lip.size():
+			var along: Vector3 = ((lip[mini(i+1,lip.size()-1)] as Vector3)-lip[maxi(i-1,0)])*Vector3(1,0,1)
+			var out: Vector3 = along.normalized().cross(Vector3.UP)
+			var inward: Vector3 = (rows[i][6] as Vector3)-lip[i]
+			if out.dot(inward)>0.:
+				out = -out
+			var near: Vector3 = lip[i]+out*float(part[0])
+			var far: Vector3 = lip[i]+out*float(part[1])
+			rim.append([near+Vector3.UP*(.004 if part[0]==0. else -.004),far+Vector3.UP*(0. if part[0]==0. else -.085)])
+			cuts.append([Vector2(i*.8,0.),Vector2(i*.8,.35)])
+		sheet(rim,cuts,part_material(part[2]))
+	# 기둥 둘레에 놓인 노란 점 블록
+	var pad := []
+	var pins := []
+	for i in 3:
+		var from := a+way*(-.6-1.05*i)+back*1.12
+		var to := a+way*(-.6-1.05*i)+back*1.42
+		pad.append([to_local(Vector3(from.x,2.974,from.y)),to_local(Vector3(to.x,2.974,to.y))])
+		pins.append([Vector2(-1.05*i,0.),Vector2(-1.05*i,.3)])
+	sheet(pad,pins,slab_skin("d0a02c",Vector2(.3,.3),2))
+
+## 모퉁이 전봇대에 두른 흰 세로 간판과 작은 표찰(N384 H135)
+func pole_boards(way: Vector2,back: Vector2) -> void:
+	var pole: Vector3 = StationEdge.POSTS[2]
+	var face := (global_basis.inverse()*Vector3(-back.x,0,-back.y)).normalized()
+	var frame := Basis(Vector3.UP.cross(face),Vector3.UP,face)
+	var foot := to_local(Vector3(pole.x,2.95,pole.z))+face*.21
+	var left := -frame.x
+	var board := foot+left*.10+Vector3.UP*2.05
+	piece(board,Vector3(.42,1.62,.02),"dfe3e2",frame)
+	piece(board-Vector3.UP*.71+face*.011,Vector3(.36,.13,.004),"3f7d4c",frame)
+	var turn := atan2(face.x,face.z)
+	for k in 3:
+		letter("汐路庵"[k],board+Vector3.UP*(.22-.29*k)+face*.014,.27,"2d2c2b",turn,45.)
+	tube(rods,Vector3.ZERO,1.,1.,"b8433a")
+	rods["b8433a"][-1] = Transform3D(frame*Basis(Vector3.RIGHT,PI*.5)*Basis.from_scale(Vector3(.11,.006,.11)),board+Vector3.UP*.60+face*.012)
+	letter("汐",board+Vector3.UP*.60+face*.018,.13,"f3efe2",turn,30.)
+	piece(foot-left*.13+Vector3.UP*1.05,Vector3(.15,.62,.014),"8a4a3c",frame)
+	piece(foot-left*.06+Vector3.UP*3.35,Vector3(.24,.40,.014),"d8cf9f",frame)
+	letter("二",foot-left*.06+Vector3.UP*3.27+face*.01,.13,"33302b",turn,30.)
+
+## 난간 안쪽에 건 나무 화분. 푸른 잎 사이로 붉은 꽃이 조금 올라온다(N388 H270·H315, N376 H135).
+func flower_box(at: Vector3,way: Vector2,seed: float) -> void:
+	var along := (global_basis.inverse()*Vector3(way.x,0,way.y)).normalized()
+	var frame := Basis(along,Vector3.UP,along.cross(Vector3.UP))
+	piece(at-Vector3.UP*.02,Vector3(.66,.17,.18),"5c4c45",frame)
+	for side: float in [-1.,1.]:
+		for k in 3:
+			piece(at+frame*Vector3(0,-.075+.062*k,side*.097),Vector3(.70,.052,.014),"8d745b",frame)
+		piece(at+frame*Vector3(side*.345,-.012,0),Vector3(.014,.18,.20),"7d664f",frame)
+	var greens := preload("res://world/buildings/Border.gd").new()
+	greens.rng.seed = 400+int(seed*10.)
+	for i in 46:
+		var axis := Vector3.RIGHT.rotated(Vector3.UP,i*2.4)
+		greens.leaf(Vector3(-.29+.58*fmod(i*.618,1.),0,-.05+.10*fmod(i*.37,1.)),axis,greens.rng.randf_range(.07,.17),.085,.022,Color("6f8f48"))
+	var node := MeshInstance3D.new()
+	node.mesh = greens.mesh_from_faces()
+	node.transform = Transform3D(frame,at+Vector3.UP*.06)
+	node.visibility_range_end = 45.
+	add_child(node)
+	for i in 9:
+		var spot := at+frame*Vector3(-.26+.065*i,.19+.045*sin(i*2.7+seed),.035*sin(i*4.1))
+		for k in 3:
+			var turn := Basis(Vector3.UP,k*2.1+i)*Basis(Vector3.RIGHT,.6)
+			piece(spot+turn*Vector3(.014,0,0),Vector3(.034,.026,.034),"c4384a" if i%3 else "e08a9a",turn)
 
 func gutter(p: Vector3,q: Vector3,grate: bool) -> void:
 	var u := to_local(p)
