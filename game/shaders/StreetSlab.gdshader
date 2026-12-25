@@ -344,6 +344,9 @@ void fragment() {
 	// 지붕 밑에서 오래 밟힌 돌은 때가 배어 한 톤 어둡다. 가게 쪽 가장자리가 조금 더 짙다.
 	col *= vec3(1.20,1.185,1.150)*(1.-.16*smoothstep(1.6,3.4,abs(q.y+.15)));
 	col *= mix(vec3(1.),vec3(1.06,1.,.86),east);
+	// 지붕이 끝난 바깥은 볕을 바로 받는다. 지붕 밑 밝기로 두면 하얗게 날아가므로 낮추고, 검은 알과 이음매를 살린다(N295).
+	float open_air = 1.-smoothstep(-17.5,-13.5,q.x);
+	col *= mix(vec3(1.),vec3(.42,.485,.58)*mix(.45,1.55,speck)*(1.-.45*seam*clamp(1.5-max(px.x,px.y)*30.,.25,1.)),open_air*(1.-cover));
 	// 사람이 많이 다닌 가운데는 닳아 조금 매끈하다.
 	float worn = (1.-smoothstep(.5,2.3,abs(q.y+.15)))*(.75+.5*broad);
 	float rough = clamp(mix(.90,.50,clamp(worn*(.55+.75*wide),0.,1.))-.10*spill+.25*(fine-.5),.32,.95);
