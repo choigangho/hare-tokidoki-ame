@@ -295,12 +295,13 @@ func nook_steps() -> void:
 	# N036에서 이 담은 북쪽 담과 한 줄로 이어진 큰 막돌과 큰 블록이다.
 	var stones := CarvedWall.new(bend,[22.9,22.9,22.9,22.9,23.7,25.3],mid,-1.,.24,1048,.20)
 	stones.tones = CarvedWall.SHRINE_GRANITE
-	stones.roundness = .50
+	stones.roundness = .26
 	stones.mud = Color(.36,.35,.31)
 	stones.mortar = .5
 	stones.shade = Vector2(.88,1.06)
 	stones.ragged = .008
 	stones.chip = .016
+	stones.snug = true
 	stones.rubble(.86,.56,[],.005,.044)
 	stones.backing()
 	face_up(stones,"NookStones")
@@ -330,10 +331,19 @@ func nook_steps() -> void:
 	for i in 3:
 		span(Vector3(right[i].x,[26.06,25.18,25.02][i],-right[i].y),Vector3(right[i+1].x,[25.18,25.02,24.90][i],-right[i+1].y),.17,.10,"s#7f7b71")
 	# 담 너머로 늘어진 억새
-	for i in 420:
-		var root := Vector3(301.95+dice.randf()*.45,25.95,-243.9-dice.randf()*1.6)
-		var tall := dice.randf_range(.6,1.5)
-		card(root+Vector3(dice.randf_range(-.25,.35),tall*.5,dice.randf_range(-.3,.3)),Vector3(.018,tall,.006),["b9a878","9c9a5c","7f8a48","c9bb90"][i%4],Basis.from_euler(Vector3(dice.randf_range(-.5,.5),dice.randf()*TAU,dice.randf_range(-.5,.5))))
+	for i in 1300:
+		# 포기 가운데는 곧게, 가장자리는 길 쪽으로 활처럼 늘어진다. 두 마디로 꺾어 휘었다.
+		var root := Vector3(302.12+dice.randf()*.30,26.02,-243.55-dice.randf()*1.9)
+		var tall := dice.randf_range(.55,.98)
+		var lean := Vector3(dice.randf_range(-.10,.62),0,dice.randf_range(-.42,.42))
+		var tint: String = ["b9a878","9c9a5c","7f8a48","c9bb90","8d9450"][i%5]
+		var from := root
+		for part in 2:
+			var way := (Vector3.UP+lean*(.55 if part==0 else 1.9)).normalized()
+			var long := tall*(1. if part==0 else .72)
+			var side := way.cross(Vector3(.3,.1,1.)).normalized()
+			card(from+way*long*.5,Vector3(.017 if part==0 else .010,long,.005),tint,Basis(side,way,side.cross(way)))
+			from += way*long
 	for k in 14:
 		var p := nook_at(-.92,1.55)
 		piece(Vector3(p.x,26.45+k*.16,-p.y),Vector3(.12,.13,3.5),["6a5644","7b6852","57473a"][k%3],turn)

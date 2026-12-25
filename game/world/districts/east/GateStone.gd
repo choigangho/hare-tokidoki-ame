@@ -476,7 +476,7 @@ func gate_wall() -> void:
 		var near := [at_exit(4.1,-1.10),line[turn_at+1]] if part==0 else [line[turn_at-1],null]
 		var face := CarvedWall.new(line.slice(first,stop),low.slice(first,stop),top.slice(first,stop),-1.,.24,1046+part,.20,near)
 		face.tones = CarvedWall.SHRINE_GRANITE
-		face.roundness = [.72,.55][part]
+		face.roundness = [.72,.28][part]
 		if part==0:
 			face.quoin = Vector3(.66,1.10,.70)
 		face.mud = Color(.25,.235,.20)
@@ -489,6 +489,7 @@ func gate_wall() -> void:
 		else:
 			face.mud = Color(.36,.35,.31)
 			face.mortar = .5
+			face.snug = true
 			face.rubble(.68,.52,[],.005,.044)
 		face.backing()
 		face_up(face,["GateWestStones","GateWestSlabs"][part])
