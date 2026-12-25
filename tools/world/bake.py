@@ -145,11 +145,16 @@ from parapets import solids
 from ground import build_walk, routes as walk_routes
 
 
+# 따로 띄우는 파이썬도 재료 목록에 없는 파일을 읽으면 멈춘다.
+WATCHED = 'import sys, shelf; shelf.watch(); '
+
+
 def generate(tmp):
     # 생성기의 가게 목록도 임시 폴더로 보내 이전 작업을 덮어쓰지 않는다.
-    env = dict(os.environ, V11_ALL='1', PYTHONPATH=str(PLAN))
+    env = dict(os.environ, V11_ALL='1', PYTHONPATH=os.pathsep.join([str(PLAN),str(ROOT/'tools/world')]))
     # 집은 땅 묶음을 읽지 않으므로 나란히 만든다.
-    town = subprocess.Popen([sys.executable, PLAN/'make_world.py', PLAN/'data', tmp], env=env)
+    town = subprocess.Popen([sys.executable, '-c', WATCHED+'import runpy; del sys.argv[0]; runpy.run_path(sys.argv[0],run_name="__main__")',
+                             PLAN/'make_world.py', PLAN/'data', tmp], env=env)
     try:
         generate_homes(tmp,env)
     finally:
@@ -164,8 +169,9 @@ def generate_homes(tmp,env):
     base = tmp/'home'
 
     shutil.copytree(PLAN/'data', base/'data')
-    # 윈도우는 관리자 권한 없이 폴더를 이어 붙이지 못하므로 복사한다.
-    shutil.copytree(ROOT/'tools/mesh', tmp/'mesh', ignore=shutil.ignore_patterns('__pycache__'))
+    # house_roofs.py 는 자기 폴더 옆의 mesh 에서 재질 표를 찾는다.
+    (tmp/'mesh').mkdir()
+    shutil.copy(ROOT/'tools/mesh/mat_plan.json', tmp/'mesh')
     # 실제 문의 중심은 원래 지도상의 입구와 다르다. 집터와 지붕은 두고 길에 닿는 층만 맞춘다.
     pads = base/'data/pads.json'
     data = json.loads(pads.read_text())
@@ -189,7 +195,7 @@ def generate_homes(tmp,env):
     source['houses'] = street_line.looks([h for h in source['houses'] if h['id'] not in ALLEY])
     look.write_text(json.dumps(source, ensure_ascii=False))
     subprocess.run([sys.executable, '-c',
-                    'import sys, house_roofs as h; h.HERE=sys.argv[1]; h.build(h.HERE+"/data",h.HERE,close_storeys=True)',
+                    WATCHED+'import house_roofs as h; h.HERE=sys.argv[1]; h.build(h.HERE+"/data",h.HERE,close_storeys=True)',
                     base], env=env, check=True)
 
 
