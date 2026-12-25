@@ -3,11 +3,25 @@ shader_type spatial;
 uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 varying vec2 roof;
 varying vec3 ridge_axis;
+varying vec2 spot;
+
+float speckle(vec2 q) {
+	vec2 c = floor(q);
+	vec2 f = q-c;
+	f = f*f*(3.-2.*f);
+	vec4 h = fract(sin(vec4(0.,1.,57.,58.)+dot(c,vec2(1.,57.)))*43758.5453);
+	return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);
+}
+
+float cloud(vec2 q) {
+	return .55*speckle(q)+.29*speckle(q*2.13+5.)+.16*speckle(q*4.41+11.);
+}
 
 void vertex() {
 	vec3 p = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	vec3 n = mat3(MODEL_MATRIX)*NORMAL;
 	vec3 axis = abs(n.y)>.9999 ? vec3(1.,0.,0.) : normalize(vec3(n.z,0.,-n.x));
+	spot = p.xz;
 	roof = vec2(dot(p,axis),dot(p,cross(n,axis)));
 	ridge_axis = mat3(VIEW_MATRIX)*axis;
 }
@@ -77,6 +91,27 @@ void fragment() {
 		float tile = fract(sin(dot(floor(vec2(col,p.y)),vec2(7.43,3.17)))*213.4)-.5;
 		base *= 1.-.52*row+.19*lip-.32*joint+.22*tile*fade.x*fade.y;
 		NORMAL = normalize(NORMAL-.27*lip*cross(NORMAL,ridge_axis));
+	}
+	// 상점가 둘레의 지붕만 때가 타고 덧댄 자국이 있다(항공사진). 언덕과 바닷가 집은 그대로다.
+	vec2 off = max(abs(spot-vec2(312.,-82.))-vec2(80.,48.),0.);
+	float old = 1.-smoothstep(0.,10.,length(off));
+	if(old>0.) {
+		float house = cloud(spot*.035);
+		float blot = smoothstep(.46,.72,cloud(roof*vec2(.42,.30)+house*9.));
+		float run = smoothstep(.50,.80,cloud(roof*vec2(2.3,.26)+4.));
+		float moss = smoothstep(.56,.74,cloud(roof*vec2(.9,.7)+17.));
+		vec3 worn = mix(base,base*vec3(.46,.43,.39),blot*.75);
+		worn = mix(worn,worn*vec3(.55,.50,.44),run*.55);
+		if(kind==1. || kind==3.) worn = mix(worn,vec3(.085,.088,.058),moss*.40);
+		if(kind==2.) worn = mix(worn,vec3(.165,.078,.042),smoothstep(.55,.72,cloud(roof*vec2(1.5,.55)+31.))*.55);
+		// 갈아 끼운 판. 칸마다 있거나 없다.
+		vec2 cell = roof/vec2(1.9,1.24);
+		float pick = fract(sin(dot(floor(cell),vec2(12.9898,78.233)))*43758.5453);
+		vec2 rim = abs(fract(cell)-.5);
+		float sheet = step(.945,pick)*step(rim.x,.46)*step(rim.y,.44)*(1.-smoothstep(.3,.9,max(fwidth(cell.x),fwidth(cell.y))));
+		worn = mix(worn,mix(base*1.22+.012,vec3(.115,.072,.050),step(.975,pick))*(.8+.55*grain_color),sheet*.8);
+		base = mix(base,worn,old);
+		ROUGHNESS = mix(ROUGHNESS,max(ROUGHNESS,.82),old*max(blot,moss));
 	}
 	ALBEDO = base;
 }
