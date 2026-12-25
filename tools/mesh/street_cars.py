@@ -14,7 +14,7 @@ class Car:
         """top·belt: (x, z) 목록. f·b: 앞뒤 바퀴의 x. round_: 앞뒤 모서리를 둥글리는 길이."""
         s.p, s.far, s.L, s.W, s.f, s.b, s.R, s.sill, s.nose, s.tail, s.tuck = p, far, L, W / 2, f, b, R, sill, nose, tail, tuck
         s.x0, s.x1 = b - (L - (f - b)) * .44, 0.; s.x1 = s.x0 + L; s.rf, s.rb = round_
-        s.top_, s.belt_ = np.array(top, float), np.array(belt, float); s.arch = R + .055
+        s.top_, s.belt_ = np.array(top, float), np.array(belt, float); s.arch = R + .055; s.holes = []; s.top_holes = []; s.back = None
 
     @staticmethod
     def curve(P, x):
@@ -57,28 +57,39 @@ class Car:
 
     def stations(s, m):
         X = list(np.linspace(s.x0, s.x1, m)) + [s.x0 + s.rb * t for t in (.04, .1, .2, .32)] + [s.x1 - s.rf * t for t in (.03, .08, .16, .28)] + [v for v in s.top_[:, 0]]
+        X += [v for h in s.holes + s.top_holes for v in h[:2]]
         for c in (s.f, s.b): X += [c + s.arch * math.cos(a) for a in np.linspace(0, math.pi, 9 if s.far else 21)] + [c + s.arch * 1.0005, c - s.arch * 1.0005]
         X = sorted(v for v in X if s.x0 <= v <= s.x1); out = [X[0]]
         for v in X[1:]:
             if v - out[-1] > .0004: out.append(v)
         return out
 
-    def grid(s, mat, G, flip=False, uv=None):
+    def grid(s, mat, G, flip=False, uv=None, skip=None):
         G = np.asarray(G, float); a, b = G.shape[:2]; F = []
         for i in range(a - 1):
-            for j in range(b - 1): k = [i * b + j, (i + 1) * b + j, (i + 1) * b + j + 1, i * b + j + 1]; k = k[::-1] if flip else k; F += [k[0], k[1], k[2], k[0], k[2], k[3]]
+            for j in range(b - 1):
+                if skip and skip(i, j): continue
+                k = [i * b + j, (i + 1) * b + j, (i + 1) * b + j + 1, i * b + j + 1]; k = k[::-1] if flip else k; F += [k[0], k[1], k[2], k[0], k[2], k[3]]
         s.p.add(mat, G.reshape(-1, 3), F, uv or [(j / (b - 1), 1 - i / (a - 1)) for i in range(a) for j in range(b)], smooth=True)
 
     def body(s, mat='body_paint'):
         X = s.stations(14 if s.far else 54); lo, hi = (4, 2) if s.far else (12, 7); L = s.L
+        lift = lambda x, j: s.belt(x) + (s.top(x) - .012 - s.belt(x)) * j / hi
+        if s.holes: # 창이 뚫린 줄은 창의 아래와 위에 맞춘다. 창 줄은 다섯 칸이다.
+            hi = 7; lift = lambda x, j: s.top(x) - .012 if j == hi else (lambda b, t: b + (t - b) * (j - 1) / 5)(s.belt(x) + .024, max(s.top(x) - s.brow, s.belt(x) + .026))
+        gone = lambda i, j: any(h[0] - 1e-3 < X[j] and X[j + 1] < h[1] + 1e-3 for h in s.holes) and lo < i < lo + 6
         for sg in (-1, 1):
             G = [[s.side(x, s.low(x) + (s.belt(x) - s.low(x)) * j / lo, sg) for x in X] for j in range(lo + 1)]
-            G += [[s.side(x, s.belt(x) + (s.top(x) - .012 - s.belt(x)) * j / hi, sg) for x in X] for j in range(1, hi + 1)]
-            uv = [((x - s.x0) / L, 1 - np.clip(g[2] / 1.7, 0, 1)) for r in G for x, g in zip(X, r)]; s.grid(mat, G, sg < 0, uv)
-        U = np.linspace(-1, 1, 7 if s.far else 21); T = [[s.over(x, u) for u in U] for x in X]; s.grid(mat, T, False, [((x - s.x0) / L, .05 + .1 * abs(u)) for x in X for u in U])
+            G += [[s.side(x, lift(x, j), sg) for x in X] for j in range(1, hi + 1)]
+            uv = [((x - s.x0) / L, 1 - np.clip(g[2] / 1.7, 0, 1)) for r in G for x, g in zip(X, r)]; s.grid(mat, G, sg < 0, uv, gone)
+        U = np.linspace(-1, 1, 7 if s.far else 21); U = np.array(sorted(set(U) | {k * h[2] for h in s.top_holes for k in (-1, 1)})); T = [[s.over(x, u) for u in U] for x in X]
+        open_ = lambda i, j: any(h[0] - 1e-3 < X[i] and X[i + 1] < h[1] + 1e-3 and abs(U[j]) < h[2] + 1e-3 and abs(U[j + 1]) < h[2] + 1e-3 for h in s.top_holes)
+        s.grid(mat, T, False, [((x - s.x0) / L, .05 + .1 * abs(u)) for x in X for u in U], open_)
         for x, fl in ((s.x0, False), (s.x1, True)): # 앞뒤 막음
-            zs = np.concatenate([np.linspace(s.low(x), s.belt(x), lo + 1), np.linspace(s.belt(x), s.top(x) - .012, hi + 1)[1:]]); n = 7 if s.far else 21
-            G = [[s.warp(x, s.half(x, z) * u, z) for u in np.linspace(-1, 1, n)] for z in zs]; G.append([s.over(x, u) for u in np.linspace(-1, 1, n)]); s.grid(mat, G, fl)
+            zs = np.concatenate([np.linspace(s.low(x), s.belt(x), lo + 1), np.linspace(s.belt(x), s.top(x) - .012, hi + 1)[1:]]); u = np.linspace(-1, 1, 7 if s.far else 21); shut = None
+            if s.back and not fl: # 뒷유리가 막음 면까지 내려온다.
+                zs = np.array(sorted(set(zs) | {s.back})); k = s.top_holes[1][2]; u = np.array(sorted(set(u) | {-k, k})); shut = lambda i, j: zs[min(i, len(zs) - 1)] > s.back - 1e-3 and max(abs(u[j]), abs(u[j + 1])) < k + 1e-3
+            G = [[s.warp(x, s.half(x, z) * v, z) for v in u] for z in zs]; G.append([s.over(x, v) for v in u]); s.grid(mat, G, fl, None, shut)
 
     def patch(s, mat, x0, x1, lo, hi, off=.004, nx=20, nz=6, sides=(-1, 1)):
         """옆면에 얹는 조각. lo·hi 는 x 를 받아 높이를 준다."""
@@ -86,6 +97,9 @@ class Car:
         for sg in sides: s.grid(mat, [[s.side(x, lo(x) + (max(hi(x), lo(x) + .0005) - lo(x)) * j / nz, sg, off) for x in X] for j in range(nz + 1)], sg < 0)
 
     def shield(s, mat, x0, x1, u, off=.009, nx=12):
+        if s.back and x0 < s.x0: # 차체 끝에서 꺾여 막음 면으로 내려오는 뒷유리
+            k = u(x0) if callable(u) else u; x0 = s.x0; U = np.linspace(-k, k, 17); Z = np.linspace(s.back, s.top(x0) - .012, 6)
+            s.grid(mat, [[(lambda q: (q[0] - off, q[1], q[2]))(s.warp(x0, s.half(x0, z) * v, z)) for v in U] for z in Z] + [[s.over(x0, v, off) for v in U]], False)
         X = np.linspace(x0, x1, 4 if s.far else nx); U = np.linspace(-1, 1, 5 if s.far else 17); s.grid(mat, [[s.over(x, v * (u(x) if callable(u) else u), off) for v in U] for x in X])
 
     def end(s, mat, front, y0, y1, z0, z1, off=.004, n=8, uv=False):
@@ -106,6 +120,36 @@ class Car:
         s.patch('gap', x - .085, x + .075, lambda v: z - .022 + .5 * (v - x) ** 2, lambda v: z + .022 - .5 * (v - x) ** 2, .002, 8, 2)
         if not s.far:
             for sg in (-1, 1): s.p.path(mat, [s.side(x - .10, z, sg, .004), s.side(x - .085, z, sg, .028), s.side(x + .075, z, sg, .028), s.side(x + .09, z, sg, .004)], .0105, n=8, bend=.02)
+
+    def cabin(s, sides, front, rear, brow, seats, dash, floor=.42, slope=None, back=None):
+        """창 뒤를 비우고 좌석과 운전대를 놓는다. sides: 옆창의 (x0, x1), front·rear: 앞뒤 유리의 (x0, x1, 폭), back: 막음 면까지 내려온 뒷유리의 아래 높이, seats: 등받이의 x.
+
+        멀리서 쓰는 모형과 그림자는 속을 채운 채 둔다. slope: 뒤쪽이 비스듬한 옆창의 (x0, x1, 윗선)."""
+        if s.far: return
+        s.holes, s.top_holes, s.brow, s.back, p = list(sides), [front, (max(rear[0], s.x0),) + rear[1:]], brow, back, s.p
+        p.mat('pane', '#0b1011', .06, alpha=.36); p.mat('seat', '#4b4a48', .95); p.mat('dash', '#222425', .75); p.mat('lining', '#77746d', .95, double=True); p.mats['body_paint']['double'] = True
+        s.patch('lining', slope[0], slope[1], slope[2], lambda x: s.top(x) - brow, .0, 12) if slope else None
+        w = s.W - .09; a, b = rear[0] + .10, front[1] - .02; top = max(s.top_[:, 1]) - .055
+        p.box('dash', a + .22, b - .10, -w + .04, w - .04, floor - .02, floor); s.patch('lining', a, b, lambda x: max(floor, s.low(x)) - .02, lambda x: s.belt(x) + .015, -.035, 24, 3)
+        p.box('lining', rear[1] + .12, front[0] - .10, -w * .78, w * .78, top - .006, top)
+        def slab(mat, line, y0, y1): # 옆모습을 폭 방향으로 밀어 만든다.
+            c = np.mean(line, axis=0); ring = lambda y, k: np.array([(c[0] + (q[0] - c[0]) * k, y, c[1] + (q[1] - c[1]) * k) for q in line]); p.loft(mat, [ring(y0, .90), ring(y0 + .025, 1), ring(y1 - .025, 1), ring(y1, .90)])
+        for i, x in enumerate(seats):
+            h = floor + .30
+            for y in (-1, 1):
+                y0, y1 = sorted((y * .045, y * (w - .10))) if i == 0 else sorted((y * .004, y * (w - .06)))
+                slab('seat', [(x + .10, h - .10), (x + .02, h - .06), (x - .16, h + .47), (x - .13, h + .53), (x - .07, h + .53), (x - .02, h + .46), (x + .12, h + .02)], y0, y1)
+                slab('seat', [(x + .02, h - .12), (x + .02, h + .03), (x + .42, h + .07), (x + .50, h + .03), (x + .48, h - .12)], y0, y1)
+                m = (y0 + y1) / 2; slab('seat', [(x - .17, h + .56), (x - .19, h + .67), (x - .16, h + .72), (x - .10, h + .71), (x - .08, h + .57)], m - .12, m + .12); [p.seg('steel', (x - .12, m + k, h + .50), (x - .13, m + k, h + .60), .005) for k in (-.05, .05)]
+        # 계기판과 운전대, 뒷거울
+        z = s.belt(dash) + .02; p.rbox('dash', dash - .16, b + .10, -w + .02, w - .02, z - .26, z - .01, r=.05, seg=3); p.rbox('dash', dash - .12, dash + .10, -.52, -.18, z - .05, z + .055, r=.03, seg=3)
+        c = np.array((dash - .30, -.35, z - .01)); t = np.array((.42, 0, .91)); R = .175; e = np.array((t[2], 0, -t[0]))
+        p.path('dash', [c + R * (math.cos(k) * e + math.sin(k) * np.array((0, 1, 0))) for k in np.linspace(0, 2 * math.pi, 33)], .013, n=8, bend=.001, steps=2)
+        p.seg('dash', c - t * .02, c + np.array((.24, 0, -.10)), .030, n=10); [p.bar('dash', c, c + R * (math.cos(k) * e + math.sin(k) * np.array((0, 1, 0))), .03, .012) for k in (math.pi / 2, -math.pi / 2, 0)]
+        q = np.array(s.over(front[0] + .06, 0)) - (.05, 0, .07); p.rbox('dash', q[0] - .012, q[0] + .012, -.11, .11, q[2] - .032, q[2] + .032, r=.01, seg=2)
+
+    @property
+    def glazing(s): return 'glass' if s.far else 'pane'
 
     def wheels(s, style, seed):
         p = s.p; n = 14 if s.far else 44; R = s.R
@@ -180,10 +224,11 @@ def wiper(c, front, y, L=.42, x=None):
 def _(p, far):
     car_mats(p, '#c6c7c2', 1701)
     c = Car(p, far, 3.62, 1.67, 1.24, -1.20, .285, [(-1.95, .93), (-1.86, 1.02), (-1.70, 1.30), (-1.55, 1.42), (-1.25, 1.475), (-.5, 1.52), (.15, 1.495), (.42, 1.42), (.80, 1.20), (1.12, 1.01), (1.36, .95), (1.62, .84), (1.80, .70)], [(-2, .90), (-1.4, .97), (-.6, .945), (.6, .90), (1.05, .89), (1.8, .64)], round_=(.55, .42), nose=.09, tail=.07, tuck=.135)
+    c.cabin([(-1.42, -1.02), (-.96, -.12), (-.06, .86)], (.36, 1.02, .90), (-1.86, -1.50, .80), .075, (-.05, -.98), .84, .36, (-1.42, -1.16, lambda x: c.belt(x) + .122 + (x + 1.42) * 2.2), 1.03)
     c.body(); c.wheels('cap', 1703); t = lambda x: c.top(x) - .075; b = lambda x: c.belt(x) + .022
-    for x0, x1 in ((-1.42, -1.02), (-.96, -.12), (-.06, .86)): c.patch('glass', x0, x1, b, (lambda x, x0=x0: min(t(x), b(x) + (x - x0) * 2.2 + .10)) if x0 < -1.2 else t)
+    for x0, x1 in ((-1.42, -1.02), (-.96, -.12), (-.06, .86)): c.patch(c.glazing, x0, x1, b, (lambda x, x0=x0: min(t(x), b(x) + (x - x0) * 2.2 + .10)) if x0 < -1.2 else t)
     c.patch('trim', -.12, -.06, b, t, .0045, 2); c.patch('trim', -1.02, -.96, b, t, .0045, 2)
-    c.shield('glass', .36, 1.02, lambda x: .90); c.shield('glass', -1.86, -1.50, lambda x: .80); c.shield('trim', 1.02, 1.14, .92, .003)
+    c.shield(c.glazing, .36, 1.02, lambda x: .90); c.shield(c.glazing, -1.86, -1.50, lambda x: .80); c.shield('trim', 1.02, 1.14, .92, .003)
     # 뒷등은 창 옆 모서리를 감고 앞등은 크고 둥글다.
     c.patch('red', -1.90, -1.62, lambda x: .84 + .05 * ((x + 1.76) / .14) ** 2, lambda x: 1.035 - .09 * ((x + 1.78) / .14) ** 2, .008, 12); c.patch('bright', -1.885, -1.80, lambda x: .875, lambda x: .925, .0105, 5, 2)
     c.patch('clear', 1.34, 1.655, lambda x: .615 + .06 * ((x - 1.5) / .16) ** 2, lambda x: min(.80 - .09 * ((x - 1.48) / .17) ** 2, c.top(x) - .04), .006, 14); c.patch('amber', 1.30, 1.37, lambda x: .64, lambda x: .68, .007, 4, 2)
@@ -199,10 +244,11 @@ def _(p, far):
 def _(p, far):
     car_mats(p, '#17191c', 1711, .15)
     c = Car(p, far, 4.62, 1.72, 1.46, -1.36, .325, [(-2.21, 1.02), (-2.16, 1.20), (-2.06, 1.62), (-1.95, 1.77), (-1.6, 1.82), (0, 1.84), (.70, 1.80), (.98, 1.70), (1.42, 1.30), (1.66, 1.10), (1.90, 1.03), (2.20, .93), (2.41, .78)], [(-2.3, .98), (-1.5, 1.05), (0, 1.03), (1.2, .98), (1.6, .96), (2.41, .72)], round_=(.52, .30), nose=.08, tail=.05, tuck=.12)
+    c.cabin([(-2.02, -1.12), (-1.05, -.10), (-.03, .84), (.90, 1.40)], (.92, 1.56, .91), (-2.17, -2.02, .84), .085, (.28, -.62, -1.50), 1.34, .50, back=1.14)
     c.body(); c.wheels('five', 1713); t = lambda x: c.top(x) - .085; b = lambda x: c.belt(x) + .022
-    for x0, x1 in ((-2.02, -1.12), (-1.05, -.10), (-.03, .84), (.90, 1.40)): c.patch('glass', x0, x1, b, t)
+    for x0, x1 in ((-2.02, -1.12), (-1.05, -.10), (-.03, .84), (.90, 1.40)): c.patch(c.glazing, x0, x1, b, t)
     for x in (-1.085, -.065, .87): c.patch('trim', x - .035, x + .035, b, t, .0045, 2)
-    c.shield('glass', .92, 1.56, .91); c.shield('glass', -2.17, -2.02, .84); c.shield('trim', 1.56, 1.70, .93, .003); c.shield('body_paint', -2.02, -1.86, .74, .030, 4)
+    c.shield(c.glazing, .92, 1.56, .91); c.shield(c.glazing, -2.17, -2.02, .84); c.shield('trim', 1.56, 1.70, .93, .003); c.shield('body_paint', -2.02, -1.86, .74, .030, 4)
     c.patch('red', -2.19, -2.03, lambda x: .82, lambda x: 1.16, .008, 8); c.patch('bright', -2.185, -2.06, lambda x: .93, lambda x: .98, .0105, 5, 2)
     c.patch('clear', 1.98, 2.36, lambda x: .70 + .04 * (2.36 - x), lambda x: min(.865 - .06 * (x - 2.0), c.top(x) - .04), .006, 14); c.patch('amber', 1.93, 1.99, lambda x: .76, lambda x: .81, .007, 4, 2)
     c.end('trim', True, -.50, .50, .30, .46, .006); c.end('bright', True, -.50, .50, .66, .675, .010); c.end('trim', True, -.50, .50, .675, .74, .007); c.end('bright', True, -.50, .50, .74, .752, .010); c.end('bright', False, -.40, .40, .985, 1.015, .010); c.end('trim', False, -.55, .55, .26, .32, .005)
@@ -215,10 +261,11 @@ def _(p, far):
 def _(p, far):
     car_mats(p, '#a89d93', 1721, .15)
     c = Car(p, far, 3.39, 1.475, 1.22, -1.20, .275, [(-1.67, 1.0), (-1.655, 1.2), (-1.59, 1.60), (-1.50, 1.71), (-1.1, 1.75), (.3, 1.76), (.72, 1.70), (.95, 1.58), (1.24, 1.22), (1.40, 1.02), (1.56, .95), (1.72, .80)], [(-1.7, 1.0), (0, .99), (1.1, .94), (1.72, .74)], round_=(.36, .20), nose=.07, tail=.03, tuck=.085)
+    c.cabin([(-1.50, -.84), (-.77, .02), (.09, .74), (.80, 1.22)], (.78, 1.32, .91), (-1.655, -1.56, .84), .085, (.16, -.82), 1.12, .46, back=1.0)
     c.body(); c.wheels('ten', 1723); t = lambda x: c.top(x) - .085; b = lambda x: c.belt(x) + .022
-    for x0, x1 in ((-1.50, -.84), (-.77, .02), (.09, .74), (.80, 1.22)): c.patch('glass', x0, x1, b, t)
+    for x0, x1 in ((-1.50, -.84), (-.77, .02), (.09, .74), (.80, 1.22)): c.patch(c.glazing, x0, x1, b, t)
     for x in (-.805, .055, .77): c.patch('trim', x - .035, x + .035, b, t, .0045, 2)
-    c.shield('glass', .78, 1.32, .91); c.shield('trim', 1.32, 1.42, .92, .003); c.shield('glass', -1.655, -1.56, .84); c.end('glass', False, -.42, .42, .985, 1.02, .005)
+    c.shield(c.glazing, .78, 1.32, .91); c.shield('trim', 1.32, 1.42, .92, .003); c.shield(c.glazing, -1.655, -1.56, .84); c.end('glass', False, -.42, .42, .985, 1.02, .005)
     c.patch('red', -1.665, -1.54, lambda x: .72, lambda x: .93, .008, 8); c.end('red', False, -.475, -.36, .75, .92, .008, 3); c.end('red', False, .36, .475, .75, .92, .008, 3); c.patch('bright', -1.66, -1.58, lambda x: .80, lambda x: .84, .0105, 5, 2)
     c.patch('clear', 1.40, 1.67, lambda x: .64, lambda x: min(.82, c.top(x) - .04), .006, 12); c.end('trim', True, -.40, .40, .30, .45, .006); c.end('bright', True, -.34, .34, .66, .70, .008); c.end('gap', False, -.47, .47, .505, .513, .003); c.end('bright', False, -.20, .20, .90, .925, .012); c.end('trim', False, -.44, .44, .25, .30, .005)
     c.seam([(1.12, .96), (1.12, .75), (.92, .52), (.86, .27), (.06, .27), (.05, .97)]); c.seam([(.05, .97), (.06, .27), (-.74, .27), (-.82, .7), (-.81, .98)]); c.seam([(-.82, .91), (-1.52, .90)], .005)
@@ -230,9 +277,10 @@ def _(p, far):
 def _(p, far):
     car_mats(p, '#27292b', 1731, .05)
     c = Car(p, far, 4.36, 1.69, 1.36, -1.24, .305, [(-2.01, .80), (-1.93, .96), (-1.75, 1.01), (-1.42, 1.04), (-1.05, 1.24), (-.70, 1.40), (-.2, 1.45), (.28, 1.42), (.55, 1.33), (1.02, 1.03), (1.30, .97), (1.90, .87), (2.14, .77), (2.35, .66)], [(-2.1, .76), (-1.6, .93), (-.5, .93), (.9, .90), (1.3, .88), (2.35, .60)], round_=(.55, .40), nose=.10, tail=.06, tuck=.14)
+    c.cabin([(-1.12, -.24), (-.17, .82)], (.42, 1.04, .90), (-1.38, -.80, .86), .07, (-.02, -.74), .86, .27)
     c.body(); c.wheels('ten', 1733); t = lambda x: c.top(x) - .07; b = lambda x: c.belt(x) + .02
-    for x0, x1 in ((-1.12, -.24), (-.17, .82)): c.patch('glass', x0, x1, b, t)
-    c.patch('trim', -.24, -.17, b, t, .0045, 2); c.shield('glass', .42, 1.04, .90); c.shield('trim', 1.04, 1.16, .92, .003); c.shield('glass', -1.38, -.80, .86)
+    for x0, x1 in ((-1.12, -.24), (-.17, .82)): c.patch(c.glazing, x0, x1, b, t)
+    c.patch('trim', -.24, -.17, b, t, .0045, 2); c.shield(c.glazing, .42, 1.04, .90); c.shield('trim', 1.04, 1.16, .92, .003); c.shield(c.glazing, -1.38, -.80, .86)
     c.patch('red', -1.96, -1.62, lambda x: .70, lambda x: .87, .008, 10); c.end('red', False, -.50, -.30, .71, .85, .008, 3); c.end('red', False, .30, .50, .71, .85, .008, 3); c.patch('clear', 1.86, 2.27, lambda x: .60 + .05 * (2.27 - x), lambda x: min(.745, c.top(x) - .04), .006, 14)
     c.end('trim', True, -.46, .46, .28, .40, .006); c.end('trim', True, -.38, .38, .52, .61, .006); c.end('bright', True, -.38, .38, .56, .568, .012); c.end('bright', False, -.28, .28, .85, .87, .010)
     c.seam([(.86, .92), (.88, .70), (.90, .48), (.84, .27), (-.20, .27), (-.21, .92)]); c.seam([(-.21, .92), (-.20, .27), (-.76, .27), (-.95, .62), (-1.15, .92)]); c.seam([(1.20, .87), (1.60, .84), (2.05, .75)])

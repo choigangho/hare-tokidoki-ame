@@ -13,7 +13,7 @@ from tempfile import TemporaryDirectory
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT/'game/generated'
 SHELF = Path(os.environ.get('HARE_SHELF','/mnt/project-files/bake'))
-KEEP = {'town':6,'forest':2,'cards':2,'pictures':2}
+KEEP = {'town':6,'forest':2,'cards':4,'pictures':2}
 WEEKS = 14*24*3600
 PLAIN = ('.py','.json','.gd','.gdshader')
 # 굽는 데 읽는 파일. bake.py 가 여기 없는 저장소 파일을 열면 멈춘다(watch).

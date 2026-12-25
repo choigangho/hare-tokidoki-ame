@@ -702,7 +702,7 @@ func white_corner() -> void:
 	var east_wall := [Vector3(EAST,29.0,-179.36),Vector3(EAST,29.0,-NORTH),Vector3(EAST,33.55,-NORTH),Vector3(EAST,33.55,-179.36)]
 	var north_wall := [Vector3(EAST,29.0,-NORTH),Vector3(171.95,29.0,-NORTH),Vector3(171.95,33.9,-NORTH),Vector3(EAST,33.55,-NORTH)]
 	var flat_uv := [Vector2(0,0),Vector2(2.6,0),Vector2(2.6,4.6),Vector2(0,4.6)]
-	sheet(turned([[east_wall,flat_uv],[north_wall,flat_uv]]),stucco("e2dccd",0.,.42,1.,.8),"SchoolWhiteWalls")
+	sheet(turned([[east_wall,flat_uv],[north_wall,flat_uv]]),stucco("ebe2c8",0.,.12,1.,.2),"SchoolWhiteWalls")
 	var line := [Vector2(174.73,179.30),Vector2(174.73,182.12),Vector2(173.70,182.12)]
 	var blocks := CarvedWall.new(line,[27.3,27.3,27.3],[29.03,29.03,29.03],-1.,.0,9845,.15)
 	blocks.tones = ["c9c5b4","b7b3a4","d2cab2","a9a89d","c2bca6"]
@@ -739,11 +739,8 @@ func tin_screen() -> void:
 
 # 샛길과 주계단 사이의 비탈. 둥근 바위가 길로 배를 내밀고, 그 위 풀밭 끝에 물때 앉은 옹벽과 나무가 선다.
 func wild_bank() -> void:
-	bulk_rock(Vector3(173.72,27.75,-184.62),Vector3(.58,.98,.70),981,Color(.50,.475,.42))
-	bulk_rock(Vector3(173.74,27.62,-183.80),Vector3(.44,.80,.46),982,Color(.46,.44,.39))
-	bulk_rock(Vector3(173.20,28.45,-185.30),Vector3(.34,.50,.36),983,Color(.48,.46,.41))
 	var stair := [Vector2(171.30,187.92),Vector2(172.44,186.88),Vector2(173.30,186.10),Vector2(174.30,185.16)]
-	lane_rocks()
+	lane_kerb()
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var wave := FastNoiseLite.new()
@@ -755,6 +752,8 @@ func wild_bank() -> void:
 		var k := clampf((p.x-171.30)/3.,0.,1.)
 		var line_n := lerpf(187.92,185.16,k)
 		var near := line_n-p.y
+		# 샛길 쪽은 낮은 시멘트 담 위까지 흙이 차 있고, 담 앞은 이끼 낀 골이다.
+		y = maxf(y,lerpf(lane_step(p.x)+.30,y,clampf((p.y-183.9)/1.1,0.,1.))) if p.y>183.62 else lane_step(minf(p.x,173.9))-.62
 		return minf(y,lerpf(30.7,27.75,k)+.95*smoothstep(.10,.75,near))
 	const N := 22
 	var spots := []
@@ -784,7 +783,7 @@ func wild_bank() -> void:
 	add_child(soil)
 	# 물때가 흘러내린 옹벽
 	var line := [Vector2(171.10,183.16),Vector2(172.95,183.16),Vector2(172.93,184.40),Vector2(172.10,185.55),Vector2(171.10,185.95)]
-	strip_sheet(line,[28.6,28.6,28.6,28.9,29.2],[31.30,31.26,31.24,30.95,30.6],-1.,.0,tinted(Color(.66,.645,.60),1.),"SchoolRetain")
+	strip_sheet(line,[28.6,28.6,28.6,28.9,29.2],[31.30,31.26,31.24,30.95,30.6],-1.,.0,tinted(Color(.76,.72,.64),.8),"SchoolRetain")
 	sweep(line,31.24,[[.03,-.10],[.035,.0],[.0,.03],[-.34,.04]],cement_skin(),"SchoolRetainTop",Color(.36,.35,.32))
 	# 풀. 바위 위로 늘어지고 옹벽 밑에서는 키가 크다.
 	var blades := SurfaceTool.new()
@@ -792,7 +791,7 @@ func wild_bank() -> void:
 	for i in 1500:
 		var x := dice.randf_range(171.9,174.30)
 		var far := lerpf(187.6,185.0,clampf((x-171.30)/3.,0.,1.))
-		var p := Vector2(x,dice.randf_range(183.30,far))
+		var p := Vector2(x,dice.randf_range(183.72,far))
 		if x<172.95 and p.y<185.2:
 			continue
 		var thick := wave.get_noise_2d(p.x*1.6+30.,p.y*1.6)
@@ -810,23 +809,57 @@ func wild_bank() -> void:
 		leaf_mass(Vector3(p.x,height_of.call(p)+.10,-p.y),Vector3(.24,.15,.24),18,["5c8640","6f9a48","4b7236","86b055"],.28,.55)
 	bank_tree(Vector3(172.95,29.6,-185.45))
 
-# 샛길 계단에 바로 붙은 깨진 바위. 단을 따라 울퉁불퉁 내려가고 틈마다 풀이 돋는다.
-func lane_rocks() -> void:
-	const SIDE := [Vector2(183.10,-.16),Vector2(183.17,.05),Vector2(183.27,.13),Vector2(183.46,.08),Vector2(183.62,-.22),Vector2(183.72,-.95)]
-	var step_y := func(x: float) -> float: return 27.80+(175.24-x)*.655
-	crag("SchoolLaneRock",64,26,func(u: float,v: float) -> Vector3:
-		var x := lerpf(172.80,175.34,u)
+# 샛길 계단의 단코를 이은 높이
+func lane_step(x: float) -> float:
+	return 27.80+(175.24-x)*.655
+
+# 샛길 계단에 붙은 낮은 시멘트 턱, 그 옆의 이끼 낀 골, 풀 비탈을 받친 거친 시멘트 담(N098 90도).
+func lane_kerb() -> void:
+	const KERB := [Vector2(183.09,-.30),Vector2(183.10,-.03),Vector2(183.14,.005),Vector2(183.30,.0),Vector2(183.335,-.045),Vector2(183.35,-3.)]
+	crag("SchoolLaneKerb",72,20,func(u: float,v: float) -> Vector3:
 		var k := minf(v*5.,4.999)
-		var q: Vector2 = SIDE[int(k)].lerp(SIDE[int(k)+1],k-int(k))
-		var broken := .10*sin(x*7.3)+.07*sin(x*17.1+1.)
-		return Vector3(x,maxf(27.35,float(step_y.call(x))+q.y+broken*smoothstep(.1,.4,v)),-q.x),
-	func(_u: float,v: float) -> Vector3: return Vector3(0,1,0).lerp(Vector3(0,.35,-1),smoothstep(.45,.9,v))*smoothstep(0.,.25,v),9831,Color(.50,.48,.43),.75)
-	for i in 46:
-		var x := dice.randf_range(172.9,175.15)
-		var clump := absf(sin(x*5.1))
-		if clump<.35:
+		var q: Vector2 = KERB[int(k)].lerp(KERB[int(k)+1],k-int(k))
+		var x := lerpf(172.80,175.30,u)
+		return Vector3(x,maxf(27.30,lane_step(x)+q.y),-q.x),
+	func(_u: float,v: float) -> Vector3: return Vector3(0,1,-.2)*smoothstep(0.,.25,v),9831,Color(.52,.505,.46),.10,false,grit_skin(1.2,.8,.4,1.,"worn_cement",.7))
+	crag("SchoolLaneGutter",60,8,func(u: float,v: float) -> Vector3:
+		var x := lerpf(172.80,173.98,u)
+		return Vector3(x,lane_step(x)-.13+.05*absf(v-.5),-lerpf(183.32,183.70,v)),
+	func(_u: float,_v: float) -> Vector3: return Vector3.UP,9833,Color(.15,.15,.09),.30)
+	# 골의 아래 끝을 막은 이끼 낀 시멘트
+	piece(Vector3(173.68,27.72,-183.52),Vector3(.40,.90,.40),"s#6d6a55")
+	crag("SchoolLaneGutterEnd",24,40,func(u: float,v: float) -> Vector3:
+		var climb := minf(v/.8,1.)
+		var over := maxf(0.,v-.8)/.2
+		return Vector3(174.24-.05*climb-.40*over-.05*absf(u-.5),lerpf(27.20,28.46+.05*absf(u-.5),climb)+.03*sin(over*PI*.5),-lerpf(183.28,183.80,u)),
+	func(_u: float,v: float) -> Vector3: return Vector3(1,0,0).lerp(Vector3.UP,smoothstep(.72,.88,v)),9834,Color(.47,.455,.40),.22)
+	# [동, 북, 윗면이 샛길 단코보다 높은 만큼]
+	const FACE := [Vector3(172.80,183.62,.46),Vector3(173.45,183.60,.40),Vector3(174.06,183.63,.36),Vector3(174.25,183.76,.32),Vector3(174.29,184.35,.12),Vector3(174.25,185.08,-.16)]
+	crag("SchoolLaneBank",96,26,func(u: float,v: float) -> Vector3:
+		var k := minf(u*5.,4.999)
+		var q: Vector3 = FACE[int(k)].lerp(FACE[int(k)+1],k-int(k))
+		var way: Vector3 = FACE[int(k)+1]-FACE[int(k)]
+		var out := Vector2(way.y,-way.x).normalized()
+		var top := lane_step(q.x)+q.z
+		var climb := minf(v/.78,1.)
+		var back := .10*climb+.34*maxf(0.,v-.78)/.22
+		return Vector3(q.x-out.x*back,lerpf(27.30,top,climb)-.05*maxf(0.,v-.78)/.22,-(q.y-out.y*back)),
+	func(u: float,v: float) -> Vector3: return Vector3(0,0,1).lerp(Vector3(1,0,0),smoothstep(.45,.70,u)).lerp(Vector3.UP,smoothstep(.72,.85,v)),9832,Color(.50,.485,.44),.34)
+	# 턱과 단 사이, 골, 담 위로 돋은 풀. 골에는 마른 잎이 섞인다.
+	for i in 520:
+		var x := dice.randf_range(172.85,175.15)
+		var part := i%4
+		var north: float = [183.12,183.52,183.50,183.80][part]+dice.randf_range(-.10,.10)
+		var y: float = lane_step(x)+[.05,-.06,-.05,.42][part]
+		if part==0 and sin(x*6.3)+.5*sin(x*14.)<.45 or part>0 and x>174.12:
 			continue
-		sprig(Vector3(x,float(step_y.call(x))+dice.randf_range(.08,.18),-183.24-dice.randf()*.32),Vector3(dice.randf_range(-.4,.4),1.,dice.randf_range(-.6,.9)),dice.randf_range(-.9,.9),dice.randf_range(.14,.34),LAWN[i%5])
+		var brown := part==2 and i%3
+		sprig(Vector3(x,maxf(y,27.44)+dice.randf_range(0.,.07),-north),Vector3(dice.randf_range(-.4,.5),1.,dice.randf_range(-.4,.8)),dice.randf()*TAU,dice.randf_range(.22,.46),["6a4a2e","7d5a36","4d3a26"][i%3] if brown else LAWN[i%5])
+	# 담 위에서 앞으로 늘어진 풀 무더기
+	for i in 9:
+		var t := i/8.
+		var x := lerpf(172.95,174.15,t)
+		leaf_mass(Vector3(x,lane_step(x)+.38-.06*t,-183.70),Vector3(.20,.16,.15),34,["5c8640","6f9a48","4b7236","86b055"],.26,.48)
 
 # 가로 across칸, 세로 up칸으로 나눈 바위 겉. at(u, v)는 자리만 돌려주고, 튀어나온 결과 갈라진 틈은 여기서 새긴다.
 # push(u, v)는 그 자리에서 바위가 자라는 쪽이다.
