@@ -217,8 +217,7 @@ func office() -> void:
 	piece(o+Vector3(1.98,1.02,.17),Vector3(.03,.52,.05),"d4d6d5")
 	# 문 앞 시멘트 턱, 잿빛 물건함
 	piece(o+Vector3(0,.0,.42),Vector3(WIDE,.20,.74),"apron")
-	piece(o+Vector3(-.32,.36,.46),Vector3(.72,.50,.36),"8c9294")
-	piece(o+Vector3(-.32,.63,.46),Vector3(.77,.05,.40),"a2a7a8")
+	HareStreetProps.attach(self,[["step_box",HareStreetProps.spot(o+Vector3(-.32,.10,.46))]])
 	# 벽돌집과 맞닿은 자리의 계량기
 	var dark := "7d7f7a"
 	HareStreetProps.attach(self,[["meter_slim",HareStreetProps.spot(o+Vector3(3.42,1.18,.09)),dark],["meter_square",HareStreetProps.spot(o+Vector3(3.42,1.66,.09)),dark],
