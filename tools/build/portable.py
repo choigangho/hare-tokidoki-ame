@@ -67,6 +67,8 @@ def listed():
         yield project/'assets/props'/f'SM_P_{key}.glb'
     # 두 구역이 함께 쓰는 거리 소품(StreetProps.gd)
     yield from sorted((project/'assets/props/street').glob('*.glb'))
+    # 뽑아 둔 잡초와 마른 잎의 자리
+    yield from sorted((project/'assets/sow').glob('*'))
     for name in ('ShipporiMincho-Regular-JIS.ttf','OFL_ShipporiMincho.txt','PretendardJP-Medium.otf','OFL_Pretendard.txt'):
         yield project/'assets/fonts'/name
     yield project/'assets/textures/gen'/'p_conc_broom_Color.png'
@@ -78,7 +80,7 @@ def listed():
         yield project/'assets/animals'/f'{animal}.glb'
     # 실내(world/rooms)
     for path in sorted((project/'assets/rooms').iterdir()):
-        if path.suffix in ('.glb','.png','.jpg','.json'):
+        if path.suffix in ('.glb','.png','.jpg','.json','.bin'):
             yield path
     # 동물 소리(Voices.gd)
     yield from sorted((project/'assets/audio/animals').glob('*.ogg'))

@@ -39,6 +39,10 @@ wx_under={
 "type": "float",
 "value": 0.32
 }
+wx_touch={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 wx_wet={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)

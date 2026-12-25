@@ -6579,7 +6579,8 @@ func check_ridge() -> void:
 		print("[town] 서쪽 비탈길 %d개 구간 %d개 단 경계 왕복 통과"%[segments,total])
 
 func check_north_turn(start: Vector3) -> void:
-	var spur := PackedVector3Array([start,Vector3(76.54,0,-253.18),Vector3(78.74,0,-253.22)])
+	# 호텔 벽을 따라 오르는 단의 오른쪽 끝
+	var spur := PackedVector3Array([start,Vector3(76.9,0,-252.4),Vector3(78.4,0,-253.15),Vector3(80.1,0,-254.0),Vector3(82.0,0,-255.7)])
 	follow(spur)
 	if failed:
 		return
@@ -6587,13 +6588,36 @@ func check_north_turn(start: Vector3) -> void:
 	follow(spur)
 	if failed:
 		return
-	var road := PackedVector3Array([start,Vector3(74.63,0,-253.87),Vector3(74.58,0,-255.15),
-		Vector3(78.73,0,-255.15),Vector3(80.52,0,-256.39),Vector3(81.96,0,-258.92),
+	var road := PackedVector3Array([start,Vector3(76.9,0,-254.4),
+		Vector3(78.73,0,-255.75),Vector3(80.52,0,-257.0),Vector3(81.96,0,-258.92),
 		Vector3(80.50,0,-261.43),Vector3(77.74,0,-262.67),Vector3(75.12,0,-264.08),
 		Vector3(74.50,0,-264.88),Vector3(73.88,0,-265.67)])
 	follow(road)
 	if failed:
 		return
+	# 현관 앞과, 차와 난간 사이의 주차장 안쪽
+	var yard := PackedVector3Array([Vector3(73.88,0,-265.67),Vector3(76.6,0,-262.6),Vector3(80.4,0,-260.4),Vector3(84.7,0,-258.35),Vector3(85.0,0,-257.6)])
+	follow(yard)
+	if failed:
+		return
+	yard.reverse()
+	follow(yard)
+	if failed:
+		return
+	var parking := PackedVector3Array([Vector3(73.88,0,-265.67),Vector3(74.4,0,-261.6),Vector3(75.4,0,-259.2),Vector3(74.6,0,-257.0)])
+	follow(parking)
+	if failed:
+		return
+	parking.reverse()
+	follow(parking)
+	if failed:
+		return
+	# 난간 밖, 호텔 벽 속, 돌담 위, 세워 둔 차로는 들어가지 못한다.
+	for at: Vector2 in [Vector2(74.2,-255.6),Vector2(69.,-255.2),Vector2(65.2,-259.),Vector2(80.4,-252.2),Vector2(85.6,-256.6),Vector2(79.,-265.6),Vector2(71.25,-257.75),Vector2(84.55,-260.85)]:
+		if is_finite(town.walker.height_at(at)):
+			push_error("[town] 호텔 앞마당 둘레가 뚫림 "+str(at))
+			failed = true
+			return
 	# 차단기 양끝을 포함해 실제 보행 격자보다 촘촘하게 길 폭 전체를 검사한다.
 	for i in range(-60,61):
 		var at := Vector2(73.46,-266.58)+Vector2(.92,-.41)*(i*.05)
@@ -6927,7 +6951,7 @@ func check_hill() -> void:
 	var ridge_connected := false
 	var sea_connected := false
 	# 같은 난간의 안쪽 정점이어야 한다. 서로 끊긴 두 끝점은 중점 충돌 검사만으로 찾지 못한다.
-	var joints := [Vector3(76.26,100.60,-251.72),Vector3(28.99,42.96,-134.80),
+	var joints := [Vector3(28.99,42.96,-134.80),
 		Vector3(46.44,45.52,-134.57),Vector3(57.08,45.48,-132.77),Vector3(59.28,45.36,-134.51)]
 	var banks := 0
 	var count := 0

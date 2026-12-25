@@ -35,10 +35,12 @@ static func wire(glass: ShaderMaterial) -> ShaderMaterial:
 static func turn(value: bool) -> void:
 	on = value
 	tell("rooms",on)
+	HareCurtains.show(on)
 
 static func stir(value: bool) -> void:
 	stirring = value
 	tell("stirring",stirring)
+	HareCurtains.tell("stirring",float(value))
 
 static func tell(key: StringName,value: bool) -> void:
 	for held in wired:

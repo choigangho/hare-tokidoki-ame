@@ -469,8 +469,7 @@ func news_ground(w: float,back: float) -> void:
 		bar(Vector3(x,3.58,.0),Vector3(x,3.52,.10),.03,"6f7374")
 	# 통로 안: 가스계량기와 관, 안쪽 쪽문
 	for i in 2:
-		solid("steel",w-.16,1.35,-1.1-i*.55,.20,.30,.26,"9c9d94",.018)
-		solid("plain",w-.265,1.39,-1.1-i*.55,.012,.10,.14,"3c4144",.002)
+		gear.put("gas_lobe",wall*Transform3D(Basis(Vector3.UP,-PI*.5),Vector3(w-.06,1.15,-1.1-i*.55)),"d9d8cd")
 		pipe([Vector3(w-.14,1.48,-1.03-i*.55),Vector3(w-.14,2.6,-1.03-i*.55),Vector3(w-.14,2.6,-3.6)],.014,"b5ae98")
 		pipe([Vector3(w-.14,1.48,-1.17-i*.55),Vector3(w-.14,1.7,-1.17-i*.55),Vector3(w-.14,.08,-1.24-i*.55)],.014,"b5ae98")
 	solid("wood",7.1,1.06,-back+.10,.84,2.0,.05,"5a4638",.004)

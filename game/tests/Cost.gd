@@ -80,6 +80,7 @@ func run() -> void:
 		["젖은 바닥 셈",func() -> void: HareWeather.put("wx_wet",Vector4.ZERO),func() -> void: HareWeather.put("wx_wet",Vector4(wet,town.weather.pour,1.,0.))],
 		["화면 전체 그늘",func() -> void: for n: GeometryInstance3D in screens: n.visible = false,func() -> void: for n: GeometryInstance3D in screens: n.visible = true],
 		["둘레 비침 상자",func() -> void: for p in look.probes: p.reflection_mask = 0,func() -> void: for i in 2: look.probes[i].reflection_mask = masks[i]],
+		["윤기",func() -> void: look.finish.set_sheen(0.),func() -> void: look.finish.set_sheen(1.)],
 		["해 그림자",func() -> void: town.sunlight.shadow_enabled = false,func() -> void: town.sunlight.shadow_enabled = shade],
 		["그림자 4단→2단",func() -> void: town.set_few_shadows(true),func() -> void: town.set_few_shadows(false)],
 		["안개",func() -> void: env.fog_enabled = false,func() -> void: env.fog_enabled = fog],

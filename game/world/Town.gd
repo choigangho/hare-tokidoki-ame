@@ -956,6 +956,12 @@ func _ready() -> void:
 		add_child(stone_goods)
 		stone_goods.build(walker.height_at,stone_ridge.climb_at)
 		walker.lamp_posts.append_array(stone_goods.feet)
+		# 서부 W17 산 위 호텔 앞마당
+		var hotel_yard := preload("res://world/districts/west/HotelYard.gd").new()
+		hotel_yard.name = "HotelYard"
+		add_child(hotel_yard)
+		hotel_yard.build_hotel(village,walker.height_at)
+		walker.lamp_posts.append_array(hotel_yard.feet)
 		# 서부 W16 대숲 갈림길
 		var bamboo_turn := preload("res://world/districts/west/BambooTurn.gd").new()
 		bamboo_turn.name = "BambooTurn"
@@ -1155,6 +1161,12 @@ func _ready() -> void:
 		swarm.name = "Swarm"
 		add_child(swarm)
 		swarm.build(walker)
+	# 잡초와 마른 잎, 땅에 닿는 선. 집과 담이 모두 선 뒤에 놓는다.
+	if full and not HareSow.off:
+		sow = HareSow.new()
+		sow.name = "Sow"
+		add_child(sow)
+		sow.build(self)
 	if full and DisplayServer.get_name()!="headless":
 		limit_distant_details()
 		var occluders := HareOccluders.new()
@@ -1839,6 +1851,7 @@ var fresh_look: HareLook
 var sunbeams: HareSunbeams
 # 만드는 사람의 조작 화면(F1)
 var dev_panel: HareDevPanel
+var sow: HareSow
 func toggle_look() -> void:
 	if fresh_look:
 		fresh_look.leave()
