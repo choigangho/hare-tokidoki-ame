@@ -693,3 +693,11 @@ func lane_paint() -> void:
 		var n := ceili(a.distance_to(b)/.8)
 		for i in n:
 			span(footing(a.lerp(b,float(i)/n))+Vector3.UP*.008,footing(a.lerp(b,(i+1.)/n))+Vector3.UP*.008,run[2],.012,"cfcfca")
+	# 은행 골목 어귀를 가로지르는 두 줄 점선(N382 H135). 걷는 바닥 밖이라 구운 아스팔트 높이를 재서 놓는다.
+	for run: Array in [[Vector2(161.55,5.95),Vector2(157.55,7.75),2.778],[Vector2(161.05,5.05),Vector2(157.00,6.87),2.806]]:
+		var a: Vector2 = run[0]
+		var way := a.direction_to(run[1])
+		for i in 6:
+			var p := a+way*(.05+.76*i)
+			var q := p+way*.42
+			span(to_local(Vector3(p.x,float(run[2])+.004,p.y)),to_local(Vector3(q.x,float(run[2])+.004,q.y)),.12,.012,"cfcfca")
