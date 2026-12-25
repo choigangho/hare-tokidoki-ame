@@ -127,28 +127,43 @@ func shop() -> void:
 
 ## 유리에 붙은 종이와 차림표
 func papers() -> void:
-	var paint := ["efe8d3","d8c79a","c33f2e","f3efe2","e0b84e","cfdccf","e9d2b8","6f8f9a"]
+	var paint := ["efe8d3","d8c79a","c33f2e","f3efe2","e0b84e","cfdccf","e9d2b8","f3efe2"]
+	var fish := ["鯛","鯵","鯖","穴子","蛸","鰆","海老","烏賊","牡蠣","鰯"]
+	var turn := atan2(home.basis.z.x,home.basis.z.z)
 	for i in 6:
 		for j in 3:
 			for k in 2:
 				var n := i*6+j*2+k
-				if n*7%5==0:
+				# 아래 칸은 드문드문, 위 칸은 거의 다 붙어 있다.
+				if n*7%5==0 or (j==0 and n%3>0):
 					continue
 				var x := 1.70+.885*i+(.30 if i==1 else 0.)+.40*k
-				var y := FLOOR+.70+.60*j
-				var w := .23+.07*float(n*3%3)/2.
-				var h := .30+.12*float(n*5%4)/3.
+				var y := FLOOR+.70+.60*j+.03*sin(n*2.3)
+				var w := .22+.09*float(n*3%4)/3.
+				var h := .28+.14*float(n*5%4)/3.
 				var z := -.06-.07*(i%2)
 				var tone: String = paint[(n*5+j)%paint.size()]
-				block(x,x+w,y,y+h,z-.007,z-.003,tone)
-				for r in 3:
-					block(x+.03,x+w*(.88-.18*(r*n%3)),y+h-.08-.08*r,y+h-.055-.08*r,z-.003,z-.001,"f1e9d6" if tone=="c33f2e" else "4a4038")
+				var ink: String = "f6efdc" if tone=="c33f2e" else ["2f2a27","9e2c22","2f3f58"][n%3]
+				var mid := x+w*.5
+				block(x,x+w,y,y+h,z-.007,z-.004,tone)
+				if n%4==3:
+					# 물고기 그림이 있는 포스터
+					block(x+.02,x+w-.02,y+h*.34,y+h-.03,z-.004,z-.003,["7fa3ad","d9b26a","b86a4c"][n%3])
+					for part: Array in [[-.10,.17,.12],[.02,.20,.15],[.14,.15,.10],[.27,.11,.11]]:
+						piece(home*Vector3(mid+w*float(part[0]),y+h*(.62-.10*float(part[0])),z-.002),Vector3(w*float(part[1]),w*float(part[1]),.002),"e9e4d6",home.basis*Basis(Vector3.BACK,PI/4))
+					block(mid-w*.15,mid-w*.13,y+h*.64,y+h*.66,z-.001,z,"2f2a27")
+					for r in 3:
+						block(x+.03,x+w*(.85-.14*r),y+h*.24-.026*r,y+h*.24-.019*r,z-.004,z-.003,ink)
+				else:
+					var word: String = fish[(n*3+j)%fish.size()]
+					letter(word,home*Vector3(mid,y+h*.60,z-.002),minf(w*.86/word.length(),h*.50),ink,turn,26.)
+					letter(["一盛 五百円","本日入荷","朝どれ","一尾 八百円"][n%4],home*Vector3(mid,y+h*.18,z-.002),w*.15,ink,turn,14.)
+				block(mid-.02,mid+.02,y+h-.012,y+h+.012,z-.004,z-.002,"d9d3bd")
 	# 처마에 매단 흰 간판
 	block(.35,2.15,5.42,5.80,1.15,1.21,"e8e5da")
 	block(.32,2.18,5.39,5.83,1.14,1.16,"9a958a")
 	for x: float in [.6,1.9]:
 		tube(pipes,home*Vector3(x,5.96,1.18),.010,.30,IRON)
-	var turn := atan2(home.basis.z.x,home.basis.z.z)
 	letter("浜凪 鮮魚店",home*Vector3(1.25,5.61,1.216),.27,"3b3a38",turn,80.)
 
 ## 누런 물결 차양과 줄줄이 매단 작은 종이등
@@ -185,8 +200,15 @@ func goods() -> void:
 		block(x,x+.56,FLOOR+.74,FLOOR+.90,.14,.62,"dfe3df")
 		block(x+.03,x+.53,FLOOR+.86,FLOOR+.895,.17,.59,"f4f6f4")
 		for k in 4:
-			var tone: String = ["8fa0a8","c77f63","9aa79f","b9b4a2"][(j+k)%4]
-			piece(home*Vector3(x+.10+.115*k,FLOOR+.915,.38),Vector3(.060,.045,.30),tone,home.basis*Basis(Vector3.UP,.10*sin(k*2.+j)))
+			var tone: String = ["a9b4b8","cf8a6c","98a5a6","bdbcae"][(j+k)%4]
+			# 얼음 위에 나란히 누운 생선: 몸통, 뾰족한 머리, 꼬리
+			var lie := home.basis*Basis(Vector3.UP,.10*sin(k*2.+j))
+			var at := home*Vector3(x+.10+.115*k,FLOOR+.912,.38)
+			piece(at,Vector3(.058,.040,.17),tone,lie)
+			piece(at+lie*Vector3(0,-.004,.085),Vector3(.041,.034,.041),tone,lie*Basis(Vector3.UP,PI/4))
+			piece(at+lie*Vector3(0,-.006,-.10),Vector3(.034,.026,.05),tone,lie)
+			piece(at+lie*Vector3(0,-.008,-.135),Vector3(.036,.016,.036),"6f7a7c",lie*Basis(Vector3.UP,PI/4))
+			piece(at+Vector3(0,.0205,0),Vector3(.018,.002,.15),"5f6f78",lie)
 		block(x+.16,x+.40,FLOOR+.93,FLOOR+1.08,.60,.612,"f3efe2")
 		block(x+.19,x+.36,FLOOR+.98,FLOOR+1.02,.612,.614,"b03a2a")
 	for box: Array in [[2.55,.52,.42,"b08a57"],[3.12,.62,.36,"a47f4e"],[3.16,.50,.30,"bd9763",.36]]:
