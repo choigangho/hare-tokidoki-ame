@@ -226,14 +226,15 @@ func station_front() -> void:
 	# 낮은 흰 집. 앞벽이 지붕보다 조금 높고 가장자리에 도드라진 테가 있다.
 	const ROOF := 7.45
 	const COAT := "d6cfb8"
-	piece(Vector3(-.27,(ROOF+4.93)*.5,-3.9),Vector3(6.46,ROOF-4.93,8.06),COAT)
-	piece(Vector3(-.27,ROOF+.04,-3.9),Vector3(6.6,.12,8.2),"a39c8b")
+	# 앞벽은 구운 옛 집의 박공 판(z .35)을 덮을 만큼 앞에 선다.
+	piece(Vector3(-.27,(ROOF+4.93)*.5,-3.77),Vector3(6.46,ROOF-4.93,8.32),COAT)
+	piece(Vector3(-.27,ROOF+.04,-3.77),Vector3(6.6,.12,8.46),"a39c8b")
 	for side: float in [-1.,1.]:
-		piece(Vector3(-.27+side*3.10,6.15,.19),Vector3(.26,2.6,.14),COAT)
-	piece(Vector3(-.27,7.28,.19),Vector3(6.46,.30,.14),COAT)
-	piece(Vector3(-.27,5.05,.19),Vector3(6.46,.22,.14),COAT)
-	piece(Vector3(2.60,ROOF+.22,.05),Vector3(.72,.42,.36),"c9b995")
-	tube(pipes,Vector3(2.98,5.9,.25),.040,3.0,"8b8068")
+		piece(Vector3(-.27+side*3.10,6.15,.45),Vector3(.26,2.6,.14),COAT)
+	piece(Vector3(-.27,7.28,.45),Vector3(6.46,.30,.14),COAT)
+	piece(Vector3(-.27,5.05,.45),Vector3(6.46,.22,.14),COAT)
+	piece(Vector3(2.60,ROOF+.22,.31),Vector3(.72,.42,.36),"c9b995")
+	tube(pipes,Vector3(2.98,5.9,.56),.040,3.0,"8b8068")
 	ground_glass(L,R)
 
 # 위로 갈수록 좁아지는 계단벽. at 은 앞면 왼쪽 아래, low 는 오른쪽 끝에 남는 높이.
@@ -352,18 +353,20 @@ func arcade() -> void:
 			piece(Vector3(x+1.5,3.51,1.49),Vector3(1.31,.07,.21),"cfc8b8")
 	# 점포별로 높이가 달라지는 벽과 옥탑. 기존 셔터 앞은 얕은 진열창으로 쓴다.
 	# 갈색 골판집, 창 없는 회색 골판집, 검은 지붕의 흰 집(N355·N368)
-	for section in [[6.16,6.35,7.30,"rib_85603f"],[11.39,4.11,7.20,"bcc2c6"],[16.11,5.33,6.72,"dadfe3"]]:
+	for section in [[6.16,6.35,7.30,"rib_80644a"],[11.39,4.11,7.20,"bcc2c6"],[16.11,5.33,6.72,"dadfe3"]]:
 		var mid: float = section[0]
 		var w: float = section[1]
 		var high: float = section[2]
-		piece(Vector3(mid,(high+3.5)*.5,-1.46),Vector3(w,high-3.5,3.47),section[3])
-		piece(Vector3(mid,high,-1.46),Vector3(w+.07,.118 if w>6. else .06,3.68 if w>6. else 3.52),"6d5c4c" if w>6. else "a39c8b")
+		# 앞의 두 집은 구운 옛 지붕의 박공 판(z .54)보다 앞에 선다.
+		var fore := 0. if mid>14. else .33
+		piece(Vector3(mid,(high+3.6)*.5,-1.46+fore*.5),Vector3(w,high-3.6,3.47+fore),section[3])
+		piece(Vector3(mid,high,-1.46+fore*.5),Vector3(w+.07,.118 if w>6. else .06,(3.68 if w>6. else 3.52)+fore),"6d5c4c" if w>6. else "a39c8b")
 		if w<5.:
 			continue
 		if w>6.:
 			for y: float in [6.24,7.24]:
-				piece(Vector3(mid,y,.30),Vector3(w,.05,.06),"5a4230")
-			sash(Vector3(mid-.35,5.72,.30),Vector2(4.2,.86),5,0b01000)
+				piece(Vector3(mid,y,.30+fore),Vector3(w,.05,.06),"5a4230")
+			sash(Vector3(mid-.35,5.72,.30+fore),Vector2(4.2,.86),5,0b01000)
 			continue
 		for j in 2:
 			var at := Vector3(mid+(j-.5)*w*.44,5.17,.313)
