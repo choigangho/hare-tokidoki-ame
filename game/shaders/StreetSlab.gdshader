@@ -26,6 +26,8 @@ varying float floor_y;
 // 판마다 다른 기울기. sag 는 꺼진 정도와 부품(0 돌, 1 옆면, 2 배수선 쇠판, 3 빈 속, 4 맨홀 테, 5 맨홀 뚜껑). world/Slabs.gd 가 싣는다.
 varying vec3 lay;
 varying vec2 sag;
+// 가게 벽에서 떨어진 거리(m)
+varying float wall_gap;
 // 육교 계단 앞의 밝은 돌 띠(왼쪽 끝, 위, 오른쪽 끝, 아래. 길 방향과 가로 방향 m). N290 사진 여덟 장을 바닥으로 펴서 쟀다.
 const vec4 BANDS[12] = {
 	vec4(-1.42,-3.89,1.62,-3.43),vec4(-1.42,-2.90,2.09,-2.46),vec4(-1.96,-2.08,2.15,-1.61),
@@ -40,6 +42,7 @@ void vertex() {
 	floor_y = placed.y;
 	lay = mat3(MODEL_MATRIX)*NORMAL;
 	sag = UV;
+	wall_gap = UV2.x;
 }
 
 float hash(vec2 c) {
@@ -302,6 +305,11 @@ void fragment() {
 	float meet = min(min(abs(q.y-south),abs(q.y-north))-.036,distance(g,iron)-.333);
 	float filth = (1.-smoothstep(.0,.030+.03*cloud(q+6.,.4),max(meet,0.)))*(1.-cover);
 	col = mix(col,vec3(.050,.043,.033)*(.6+.8*speck),filth*.72);
+	// 벽 밑은 비질이 닿지 않아 누런 흙때가 번지고, 바로 밑은 검다(N297 H045·N277 H045).
+	float hem = wall_gap+.16*(cloud(q+13.,.55)-.5)+.05*(fine-.5);
+	float dusty = (1.-smoothstep(.05,.46,hem))*(1.-cover);
+	col = mix(col,vec3(.112,.082,.048)*(.55+.9*speck),dusty*.55);
+	col *= 1.-.55*(1.-smoothstep(.0,.09,hem))*(1.-cover);
 	// 흰 돌은 따로 끼운 돌이라 둘레에 때 낀 이음매가 돈다.
 	float rim = 0.;
 	for (int i=0;i<BANDS.length();i++) {

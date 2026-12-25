@@ -5,7 +5,7 @@ extends "res://world/districts/east/MidGoods.gd"
 func build_east(world: Dictionary,height: Callable) -> void:
 	add_child(gear)
 	marks.name = "EastMarks"
-	marks.ground = func(flat: Vector2) -> float: return level(flat,height,{})+.006
+	marks.ground = func(flat: Vector2) -> float: return crown(flat,height,{})+.015
 	add_child(marks)
 	for house: Dictionary in world.houses:
 		match house.id:
@@ -24,6 +24,7 @@ func build_east(world: Dictionary,height: Callable) -> void:
 				face(house,4,3.12)
 				stationer(height)
 	banner(height)
+	marks.rest(gear,.20,1.4,"foot",Color("0f0d0a"))
 	gear.finish()
 	marks.finish()
 	wall = Transform3D.IDENTITY
