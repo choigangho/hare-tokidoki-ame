@@ -465,12 +465,12 @@ func ground_height(x: float,n: float) -> float:
 
 # 구운 길을 잘게 나누고 굴곡과 때운 턱을 세운다. 긴 변의 가운데만 나누므로 이웃 삼각형과 틈이 없다.
 func worn_ground(node: MeshInstance3D) -> void:
-	# 한곳만 찍을 때는 먼 길이 빈 채 켜진다.
-	if not node.mesh or node.mesh.get_surface_count()==0:
-		return
 	road_wave = FastNoiseLite.new()
 	road_wave.seed = 9827
 	road_wave.frequency = .1
+	# 한곳만 찍을 때는 먼 길이 빈 채 켜진다.
+	if not node.mesh or node.mesh.get_surface_count()==0:
+		return
 	var rows := node.mesh.surface_get_arrays(0)
 	var points: PackedVector3Array = rows[Mesh.ARRAY_VERTEX]
 	var stack: Array[PackedVector3Array] = []
