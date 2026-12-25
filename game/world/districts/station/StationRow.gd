@@ -11,7 +11,7 @@ const DYES := ["934539","b38a48","466e66","506d8d","73566b","233955"]
 var rounds := {}
 
 # 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
-const GRAINS := {"plaster":["b5977c"],
+const GRAINS := {"plaster":["b5a08c"],
 	"cement":["a19682","8c8378","865544"],
 	"wood":["392820","332720","41342a","372d25","41271e"],
 	"painted":["413e3a","524c46"]}
@@ -214,12 +214,12 @@ func station_diner(edges: PackedVector2Array) -> void:
 		var foot := to_global(Vector3(x,0,1.09))
 		edges.append(Vector2(foot.x,foot.z))
 	# 옆 건물과 맞닿는 윗층 아래로 출입구를 뒤로 물린다.
-	piece(Vector3(7.73,4.72,.04),Vector3(2.10,4.02,.48),"b5977c")
+	piece(Vector3(7.73,4.72,.04),Vector3(2.10,4.02,.48),"b5a08c")
 	piece(Vector3(7.73,2.74,.09),Vector3(2.09,.19,.79),WALNUT)
 	piece(Vector3(7.65,1.29,-.55),Vector3(2.12,2.82,.12),"332720")
 	for x: float in [6.78,8.40]:
 		piece(Vector3(x,1.34,.32),Vector3(.11,2.78,.16),WALNUT)
-	piece(Vector3(3.36,3.24,.09),Vector3(6.71,6.68,.38),"b5977c")
+	piece(Vector3(3.36,3.24,.09),Vector3(6.71,6.68,.38),"b5a08c")
 	piece(Vector3(3.4,.028,.58),Vector3(6.62,.24,1.17),"a19682")
 	for x: float in [.15,3.32,6.55]:
 		piece(Vector3(x,1.56,.81),Vector3(.14,2.86,.16),WALNUT)

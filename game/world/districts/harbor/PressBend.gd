@@ -207,6 +207,7 @@ func worn_steps(grain: Texture2D) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/PressSteps.gdshader")
 	mat.set_shader_parameter("grain",grain)
+	mat.set_shader_parameter("pale",2.1)
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	surface.set_material(mat)
@@ -232,8 +233,9 @@ func worn_steps(grain: Texture2D) -> void:
 				p+Vector3(0,.003-chip*.14,-.025-chip*.58),
 				p+Vector3(0,-.003*wear,-depth*.58),
 				p+Vector3(0,0.,-depth-.007)])
-			var tint := base*rng.randf_range(.64,1.13)*(.68+.32*wear)
-			var shades := PackedColorArray([tint*.115,tint*.22,tint*.36,tint*.98,tint*.90,tint*.51])
+			var tint := base*rng.randf_range(.86,1.06)*(.68+.32*wear)
+			# 챌면의 그늘은 조명에 맡긴다.
+			var shades := PackedColorArray([tint*.66,tint*.74,tint*.82,tint,tint*.95,tint*.80])
 			if j>0:
 				for k in 5:
 					for idx: int in [k,k+6,k+7,k,k+7,k+1]:
