@@ -25,8 +25,10 @@ PATH,WEST = ribbon(FORK['path']),ribbon(FORK['west'])
 LOWER,UPPER = flight(FORK['lower']),flight(FORK['upper'])
 LANDING,CREST = Polygon(FORK['landing']),Polygon(FORK['crest'])
 # B2335 옆문은 석축 위 마당으로 난다. 돌계단 맨 위의 흰 창살문에서 다섯 단 내려간다.
+# 아랫집 현관 앞과 아래 계단 첫 단 앞을 길과 잇는 자리
+APRON = union_all([Polygon(q) for q in FORK['aprons']])
 GATE,YARD = flight(FORK['gate']),Polygon(FORK['yard'])
-FLOOR = union_all([PATH,WEST,LOWER,UPPER,LANDING,CREST,GATE,YARD]).buffer(.01)
+FLOOR = union_all([PATH,WEST,LOWER,UPPER,LANDING,CREST,GATE,YARD,APRON]).buffer(.01)
 # 걷어 내는 옛 길: 둑을 곧장 오르던 계단, 넓은 참, 첫 계단과 두 옆길의 어귀
 ZONE = union_all([FLOOR.buffer(.3),LineString([(124.35,132.3),(123.9,135.3),(123.1,139.9),(123.0,142.2),(123.7,144.6)]).buffer(1.5),
                   LineString([(117.6,134.6),(121.1,135.3),(124,135.6),(127.6,136.2),(130.9,137.4),(133.6,139.4)]).buffer(1.25)])
@@ -72,9 +74,9 @@ def level(x,y):
     old = np.array([124.35,146.7]); way = old-upper[:2]
     t = np.clip(((x-upper[0])*way[0]+(y-upper[1])*way[1])/(way@way),0,1)
     h = np.full(x.shape,np.nan)
-    for area,value in [(WEST,along(np.array(FORK['west']['axis']),x,y)),(PATH,along(np.array(FORK['path']['axis']),x,y)),
-                       (LOWER,tread(FORK['lower'],x,y)),(YARD,np.full(x.shape,FORK['yard_level'])),(GATE,tread(FORK['gate'],x,y)),(LANDING,np.full(x.shape,FORK['landing_level'])),
-                       (CREST,upper[2]+t*.45),(UPPER,tread(FORK['upper'],x,y))]:
+    for area,value in [(WEST,along(np.array(FORK['west']['axis']),x,y)),(PATH.union(APRON),along(np.array(FORK['path']['axis']),x,y)),
+                       (YARD,np.full(x.shape,FORK['yard_level'])),(GATE,tread(FORK['gate'],x,y)),(LANDING,np.full(x.shape,FORK['landing_level'])),
+                       (CREST,upper[2]+t*.45),(LOWER,tread(FORK['lower'],x,y)),(UPPER,tread(FORK['upper'],x,y))]:
         h = np.where(contains_xy(area.buffer(.012),x,y),value,h)
     return h
 
@@ -112,6 +114,12 @@ def brink(parts):
         yield name,rgb,pos,normals,uv,tri[~contains_xy(ZONE.buffer(.2),m[:,0],-m[:,2])]
 
 
+def fine(points,gap=.25):
+    """걷는 선을 촘촘히 나눈다."""
+    line = LineString(points); n = int(np.ceil(line.length/gap))
+    return [[round(v,4) for v in line.interpolate(i/n,normalized=True).coords[0]] for i in range(n+1)]
+
+
 def centre():
     """동쪽 길, 갈림길, 돌계단 위와 고갯길을 잇는 걷는 선"""
     f = FORK
@@ -143,10 +151,13 @@ def trim(result):
             r['walk'] = [p for p in r['walk'] if not contains_xy(CUT.buffer(.1),p[0],p[1])]
         if r['lane']=='LN134' and 'route' in r:
             r['route'] = centre()[3:]+[p for p in r['route'] if p[1]>146.6]
+            # 첫 계단의 디딤면마다 한 점. 단 코는 BankFork.gd의 돌이 대신한다.
+            foot,top,n = (np.array(FORK['upper'][k]) for k in ('foot','top','count'))
+            r['walk'] = [np.round(foot[:2]+(top-foot)[:2]*(i+.5)/n,4).tolist() for i in range(int(n))]
         if r['lane']=='LN071':
             r['route'] = [p for p in r['route'] if p[0]<117.1]+[p[:2] for p in FORK['west']['axis']]+[[126.35,138.75]]
         if r['lane']=='LN143':
-            r['walk'] = [p[:2] for p in FORK['path']['axis'][1:]]+[p for p in r['walk'] if p[0]>134.1]
+            r['walk'] = fine([p[:2] for p in FORK['path']['axis'][1:]])+[p for p in r['walk'] if p[0]>134.1]
 
 
 def clear(rows):

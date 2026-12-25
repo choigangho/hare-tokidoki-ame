@@ -149,6 +149,14 @@ func bank_floor() -> void:
 		var tone := .30*(1.+.35*wide_noise(v,.9)+.16*wide_noise(v,5.))
 		return Color(tone*1.02,tone,tone*.95).lerp(Color(.17,.125,.085),smoothstep(.35,.9,absf(q.z)+.45*wide_noise(v,1.6))),
 	"BankPath",worn)
+	for q: Array in fork.aprons:
+		ground_sheet(flat_poly(q),func(p: Vector2) -> float:
+			var y := along_path(way,p).x
+			return y+roll(at_world(p,y))-.004,
+		func(v: Vector3) -> Color:
+			var tone := .30*(1.+.35*wide_noise(v,.9)+.16*wide_noise(v,5.))
+			return Color(tone*1.02,tone,tone*.95),
+		"BankApron",worn)
 	# 고갯길: 바랜 시멘트 위에 아스팔트를 띠로 덧발랐다. 덧바른 자리는 조금 솟는다.
 	var ridge: Dictionary = fork.west
 	var tar := func(p: Vector2) -> float:
