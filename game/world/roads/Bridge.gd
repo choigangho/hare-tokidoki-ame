@@ -93,7 +93,70 @@ func build(record: Dictionary,surface: Texture2D) -> void:
 	stairs()
 	handrail()
 	details()
+	grime()
 	finish_parts()
+
+# 밑면의 강판 이음마다 점점이 밴 녹과 옆판에 흘러내린 물때(N253 H000~H090)
+func grime() -> void:
+	var marks := HareMarks.new(253)
+	marks.name = "BridgeMarks"
+	add_child(marks)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 253
+	var far := length+BEND
+	var seams := SurfaceTool.new()
+	seams.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rust := SurfaceTool.new()
+	rust.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var x := 8.2
+	while x<far:
+		var half := (rim_at(x,1.)-rim_at(x,-1.))*.5
+		var mid := (rim_at(x,1.)+rim_at(x,-1.))*.5
+		# 밑면을 따라 꺾이는 이음 줄. 둘레에 녹을 뿌린다.
+		var edge := [Vector2(mid-half+.16,-.68),Vector2(mid-half*.35,-.84),Vector2(mid+half*.35,-.84),Vector2(mid+half-.16,-.68)]
+		for k in 3:
+			var p: Vector2 = edge[k]
+			var q: Vector2 = edge[k+1]
+			var down := Vector3(0,-absf(q.x-p.x),(q.y-p.y)*signf(q.x-p.x)).normalized()
+			var ends: Array = []
+			for corner: Array in [[p,-1.],[p,1.],[q,1.],[q,-1.]]:
+				ends.append(Vector3(x+corner[1]*.004,TOP+corner[0].y,corner[0].x)+down*.004)
+			facet(seams,ends,down)
+			for n in (5 if k==1 else 7)+rng.randi()%4:
+				var on := p.lerp(q,rng.randf())
+				blotch(rust,rng,Vector3(x+rng.randfn(0.,.025),TOP+on.y,on.x)+down*.007,down)
+		x += rng.randf_range(1.7,2.3)
+	for item: Array in [["BridgeSeams",seams,"262220"],["BridgeRust",rust,"24150e"]]:
+		var node := MeshInstance3D.new()
+		node.name = item[0]
+		node.mesh = (item[1] as SurfaceTool).commit()
+		node.material_override = part_material(item[2])
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
+	for i in 34:
+		var side := -1. if i%2 else 1.
+		var d := rng.randf_range(4.5,far)
+		var ahead := edge_at(d+.05,side)-edge_at(d-.05,side)
+		var out := Vector3(-ahead.z*side,0,ahead.x*side).normalized()
+		var at := edge_at(d,side)+out*.062+Vector3.UP*.01
+		marks.put("drip",global_transform*at,global_transform.basis*out,Vector2(rng.randf_range(.18,.45),rng.randf_range(.25,.48)),rng.randf_range(.25,.6))
+	marks.finish()
+
+# 칠이 들떠 녹이 밴 자리 하나. 둘레가 들쭉날쭉한 작은 조각이다.
+func blotch(tool: SurfaceTool,rng: RandomNumberGenerator,at: Vector3,down: Vector3) -> void:
+	var u := Vector3.RIGHT
+	var v := down.cross(u)
+	var size := rng.randf_range(.010,.024)*(2.2 if rng.randf()<.15 else 1.)
+	var long := rng.randf_range(1.,2.2)
+	var turn := rng.randf()*TAU
+	var ring: Array = []
+	for i in 8:
+		var a := TAU*i/8.
+		var r := size*rng.randf_range(.55,1.25)
+		var flat := Vector2(cos(a)*r*long,sin(a)*r).rotated(turn)
+		ring.append(at+u*flat.x+v*flat.y)
+	for i in 8:
+		facet(tool,[at,ring[i],ring[(i+1)%8],at],down)
 
 func half_at(x: float) -> float:
 	return HALF+BULGE*smoothstep(6.,1.6,absf(x-PIER))

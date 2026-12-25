@@ -33,6 +33,7 @@ func part_material(tint: String) -> Material:
 	mat.shader = preload("res://shaders/Avenue.gdshader")
 	mat.set_shader_parameter("grain",grain)
 	mat.set_shader_parameter("paint",Color(tint))
+	mat.set_shader_parameter("aged",tint=="c67c26")
 	mat.set_shader_parameter("stripe",tint in [PAINT,WORN_PAINT,"c67c26","305671","476575"])
 	return mat
 
@@ -274,17 +275,13 @@ func station_road(roads: Array,walker: Walk) -> void:
 			# N382의 주황 실선을 상점 쪽으로 물리고 횡단보도 전에 원래 선에 잇는다.
 			var da := station_offset(j)
 			var db := station_offset(j+1)
-			span(a-side*da+Vector3.UP*.015,b-next*db+Vector3.UP*.015,.14,.013,"c67c26")
-		if j== -5:
-			var forward := a.direction_to(b)
-			var bend := a+side*1.12+Vector3.UP*.024
-			for k in 10:
-				var t := PI*k/10.
-				var t2 := PI*(k+1)/10.
-				span(bend+(forward*sin(t)+side*cos(t))*.42,bend+(forward*sin(t2)+side*cos(t2))*.42,.123,.012,"c67c26")
-			for sign_side: float in [-1.,1.]:
-				var tip := bend+side*.42*sign_side
-				span(tip,tip-forward*2.47,.123,.012,"c67c26")
+			span(a-side*da+Vector3.UP*.015,b-next*db+Vector3.UP*.015,.20,.013,"c67c26")
+			# 가게 쪽 차로 한가운데를 따라가는 포장 이음
+			if j<4:
+				var wave := .02*sin(j*1.7)
+				span(a-side*(da+1.86+wave)+Vector3.UP*.006,b-next*(db+1.86+.02*sin((j+1)*1.7))+Vector3.UP*.006,.018,.012,"1c1c1d")
+		if j== -2:
+			turn_ban(a,a.direction_to(b),side)
 		if j>=-29 and j<27:
 			rail_rows.append([a,side,j])
 		if j>=-29 and j<12:
@@ -378,6 +375,26 @@ func shore_branch(roads: Array,walker: Walk) -> void:
 			var center := walker.point(raw[10+i*2])-side*1.126
 			sign_node.paint_glyph("止まれ"[i],center,paint,rise)
 		return
+
+# N379·N384. 유턴 금지 표시. 북동쪽에서 굽어 가게 쪽 다리 끝에 외날 화살촉이 달리고, 그 앞에 길게 늘인 가위표가 있다.
+func turn_ban(at: Vector3,forward: Vector3,side: Vector3) -> void:
+	const TINT := "c67c26"
+	const LONG := 3.9
+	var bend := at+side*.62+Vector3.UP*.0165
+	for k in 10:
+		var t := PI*k/10.
+		var t2 := PI*(k+1)/10.
+		span(bend+(forward*1.5*sin(t)+side*cos(t))*.40,bend+(forward*1.5*sin(t2)+side*cos(t2))*.40,.15,.012,TINT)
+	span(bend+side*.40,bend+side*.40-forward*LONG,.15,.012,TINT)
+	span(bend-side*.40,bend-side*.40-forward*(LONG-1.7),.15,.012,TINT)
+	for k in 17:
+		var t := (k+.5)/17.
+		var w := .46*(1.-t)+.02
+		var mid := bend-side*(.475-w*.5)-forward*(LONG-1.7+1.7*t)
+		span(mid+forward*.052,mid-forward*.052,w,.012,TINT)
+	for sign_side: float in [-1.,1.]:
+		var heart := bend-forward*(LONG+3.2)
+		span(heart-forward*1.75+side*.42*sign_side,heart+forward*1.75-side*.42*sign_side,.15,.012 if sign_side>0. else .013,TINT)
 
 func station_offset(j: int) -> float:
 	return 1.28*smoothstep(-43.,-28.,j)*(1.-smoothstep(4.,29.,j))
