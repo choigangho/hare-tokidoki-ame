@@ -20,7 +20,8 @@ func build(world: Dictionary,village: Node3D,height: Callable) -> void:
 			record_shop()
 			mortar_shop(w)
 		elif house.id=="B2495":
-			arch_house(face(house,0,3.36))
+			# 흰 타일집과의 사이 44 cm를 앞면으로 메운다. 사진에서는 두 집이 맞닿아 있다(N277 H315).
+			arch_house(face(house,0,3.36)+.44)
 			corner(face(house,1,3.36))
 			tin_side(face(house,2,3.36))
 	marks.finish()
@@ -171,6 +172,27 @@ func mortar_shop(w: float) -> void:
 		["drip",A+.10,2.0,OUT,.22,1.3,.4],["drip",6.9,5.4,.13,.7,.9,.4]])
 	hem([["foot",A,3.98,.0,OUT,.40,.8],["foot",4.98,5.10,.0,OUT,.45,.8],["foot",w-.36,w,.0,OUT,.45,.8],["foot",5.15,w-.4,.0,BACK+.06,.30,.5]])
 
+# 벽에 6 cm 들어간 막힌 아치. 네모 구멍의 위 귀는 부채꼴로 메운다.
+func hollow(ax: float,r0: float,spring: float,low: float,z: float,tint: String) -> void:
+	patch("cast",Vector3(ax-r0,low,z-.06),Vector3(r0*2.,0,0),Vector3(0,spring+r0-low,0),Color("a39c8e"),.3)
+	for s: float in [-1.,1.]:
+		patch("cast",Vector3(ax+s*r0,low,z if s<0. else z-.06),Vector3(0,0,-.06 if s<0. else .06),Vector3(0,spring-low,0),Color("8d8776"),.3)
+		for i in 10:
+			var a := PI*.5*i/10.
+			var c := PI*.5*(i+1)/10.
+			var p := Vector3(ax+s*cos(a)*r0,spring+sin(a)*r0,z)
+			var q := Vector3(ax+s*cos(c)*r0,spring+sin(c)*r0,z)
+			var r := Vector3(q.x,spring+r0,z)
+			var t := Vector3(p.x,spring+r0,z)
+			var ring := [p,t,r,q] if s<0. else [p,q,r,t]
+			# 바깥에서 보아 시계 반대로
+			ring.reverse()
+			quad("cast",ring,[Vector3.BACK,Vector3.BACK,Vector3.BACK,Vector3.BACK],ring.map(func(v: Vector3) -> Vector2: return Vector2(v.x,v.y)),Color(tint))
+			var n := Vector3(-s*cos((a+c)*.5),-sin((a+c)*.5),0)
+			var inner := Vector3(0,0,-.06)
+			var side := [p,q,q+inner,p+inner] if s>0. else [q,p,p+inner,q+inner]
+			quad("cast",side,[n,n,n,n],[Vector2(0,0),Vector2(.07,0),Vector2(.07,.06),Vector2(0,.06)],Color("8d8776"))
+
 # --- 북쪽: 흰 아치집 -------------------------------------------------------
 
 func arch_house(w: float) -> void:
@@ -197,37 +219,21 @@ func arch_house(w: float) -> void:
 	patch("plain",Vector3(0,HEAD,OUT-.002),Vector3(w,0,0),Vector3(0,SILL-HEAD,0),Color("6f6a5e"),.6)
 	solid("steel",w*.5,SILL+.012,OUT+.005,w+.02,.028,.050,"9b968a",.005)
 	# 2층: 뿌린 미장. 왼쪽에 막힌 아치, 오른쪽에 둥근 어깨의 베란다
-	const AX := .72
-	const AR := .47
-	const AS := 5.12
-	var niche := [1.42,4.02,SILL+.10,5.02]
-	plaster("cast",[0.,w,SILL,TOP],OUT-.02,"b5ab98",[[AX-AR,AX+AR,SILL+.02,AS+AR],niche])
-	patch("cast",Vector3(0,SILL,0),Vector3(0,0,OUT-.02),Vector3(0,TOP-SILL,0),Color("b5ab98").darkened(.10),.4)
-	# 아치 안쪽 바닥은 6 cm 들어간다. 네모 구멍의 위 귀는 부채꼴로 메운다.
-	patch("cast",Vector3(AX-AR,SILL+.02,OUT-.08),Vector3(AR*2.,0,0),Vector3(0,AS+AR-SILL-.02,0),Color("a59e8c"),.3)
-	for s: float in [-1.,1.]:
-		patch("cast",Vector3(AX+s*AR,SILL+.02,OUT-.02 if s<0. else OUT-.08),Vector3(0,0,-.06 if s<0. else .06),Vector3(0,AS-SILL-.02,0),Color("8d8776"),.3)
-		for i in 10:
-			var a := PI*.5*i/10.
-			var c := PI*.5*(i+1)/10.
-			var p := Vector3(AX+s*cos(a)*AR,AS+sin(a)*AR,OUT-.02)
-			var q := Vector3(AX+s*cos(c)*AR,AS+sin(c)*AR,OUT-.02)
-			var r := Vector3(q.x,AS+AR,p.z)
-			var t := Vector3(p.x,AS+AR,p.z)
-			var ring := [p,t,r,q] if s<0. else [p,q,r,t]
-			# 바깥에서 보아 시계 반대로
-			ring.reverse()
-			var uv := ring.map(func(v: Vector3) -> Vector2: return Vector2(v.x,v.y))
-			quad("cast",ring,[Vector3.BACK,Vector3.BACK,Vector3.BACK,Vector3.BACK],uv,Color("b5ab98"))
-			var n := Vector3(-s*cos((a+c)*.5),-sin((a+c)*.5),0)
-			var inner := Vector3(0,0,-.06)
-			var side := [p,q,q+inner,p+inner] if s>0. else [q,p,p+inner,q+inner]
-			quad("cast",side,[n,n,n,n],[Vector2(0,0),Vector2(.07,0),Vector2(.07,.06),Vector2(0,.06)],Color("8d8776"))
+	const HOLLOWS := [[.80,.42,4.92],[4.42,.23,4.98]]
+	const COAT := "b8afa0"
+	var niche := [1.62,4.02,SILL+.10,5.02]
+	var gaps := [niche]
+	for item: Array in HOLLOWS:
+		gaps.append([item[0]-item[1],item[0]+item[1],SILL+.02,item[2]+item[1]])
+	plaster("cast",[0.,w,SILL,TOP],OUT-.02,COAT,gaps)
+	patch("cast",Vector3(0,SILL,0),Vector3(0,0,OUT-.02),Vector3(0,TOP-SILL,0),Color(COAT).darkened(.10),.4)
+	for item: Array in HOLLOWS:
+		hollow(item[0],item[1],item[2],SILL+.02,OUT-.02,COAT)
 	# 베란다 안쪽
 	reveal("cast",niche,OUT-.02,BACK,"9d9685")
 	patch("plain",Vector3(niche[0],niche[2],BACK+.002),Vector3(niche[1]-niche[0],0,0),Vector3(0,niche[3]-niche[2],0),Color("1f2120"),.6)
-	frame(2.52,4.40,BACK+.022,2.10,1.16,[.34,.67],"4a3a2c","wood",.045)
-	curtain(1.60,2.10,3.86,4.94,BACK+.010,"9a9484")
+	frame(2.82,4.40,BACK+.022,2.20,1.16,[.34,.67],"4a3a2c","wood",.045)
+	curtain(1.78,2.28,3.86,4.94,BACK+.010,"9a9484")
 	# 둥근 어깨
 	for s in 2:
 		var x: float = niche[s]
@@ -241,22 +247,22 @@ func arch_house(w: float) -> void:
 			var k := Vector3(x,niche[3],OUT-.022)
 			var ring := [p,q,k,k] if s==0 else [q,p,k,k]
 			ring.reverse()
-			quad("cast",ring,[Vector3.BACK,Vector3.BACK,Vector3.BACK,Vector3.BACK],ring.map(func(v: Vector3) -> Vector2: return Vector2(v.x,v.y)),Color("b5ab98"))
+			quad("cast",ring,[Vector3.BACK,Vector3.BACK,Vector3.BACK,Vector3.BACK],ring.map(func(v: Vector3) -> Vector2: return Vector2(v.x,v.y)),Color(COAT))
 	# 앞으로 나온 네모 차양과 밑의 등 두 개
-	solid("cast",2.76,5.20,OUT+.20,2.96,.32,.46,"b6af9d",.012)
-	for x: float in [2.12,3.36]:
+	solid("cast",2.80,5.20,OUT+.20,2.66,.32,.46,"b6af9d",.012)
+	for x: float in [2.20,3.36]:
 		solid("steel",x,5.015,OUT+.20,.15,.045,.15,"5b5246",.020)
 		solid("plain",x,4.985,OUT+.20,.10,.030,.10,"d8d2bd",.012)
 	# 난간과 그 밑의 갈색 화분 받침
-	solid("wood",2.72,4.24,OUT+.045,2.58,.050,.060,"2f2b26",.010)
-	solid("wood",2.72,3.76,OUT+.045,2.58,.045,.055,"2f2b26",.008)
-	for i in 21:
-		baluster(1.46+i*.126,3.78,4.22,OUT+.045,"38332c")
+	solid("wood",2.82,4.24,OUT+.045,2.42,.050,.060,"6b6358",.010)
+	solid("wood",2.82,3.76,OUT+.045,2.42,.045,.055,"6b6358",.008)
+	for i in 20:
+		baluster(1.64+i*.124,3.78,4.22,OUT+.045,"8a8174")
 	solid("steel",3.66,4.36,OUT-.06,.70,.44,.02,"6f6a5c",.004)
-	solid("wood",2.92,3.60,OUT+.16,1.96,.030,.30,"3f362e",.006)
-	solid("wood",2.92,3.50,OUT+.30,1.96,.17,.035,"4a4038",.006,Basis(Vector3.RIGHT,.35))
+	solid("wood",2.92,3.60,OUT+.16,1.96,.030,.30,"5a4e44",.006)
+	solid("wood",2.92,3.50,OUT+.30,1.96,.17,.035,"65584d",.006,Basis(Vector3.RIGHT,.35))
 	for s: float in [-.97,.97]:
-		solid("wood",2.92+s,3.52,OUT+.16,.030,.15,.28,"3f362e",.005)
+		solid("wood",2.92+s,3.52,OUT+.16,.030,.15,.28,"5a4e44",.005)
 	# 처마 밑 가는 쇠띠
 	solid("steel",w*.5,TOP-.02,OUT*.5,w+.03,.06,OUT+.05,"8a5a45",.006)
 	done("ArchHouse_")
@@ -266,7 +272,7 @@ func arch_house(w: float) -> void:
 		solid("steel",shut[0]+(i+1)*bay if i<2 else shut[0]+.02,1.16,BACK+.055,.055,2.32,.06,"9a9180",.005)
 	solid("plain",(shut[0]+shut[1])*.5,.02,(OUT+BACK)*.5,shut[1]-shut[0],.09,OUT-BACK+.02,"aca28d",.010)
 	done("ArchShutter_")
-	soil([["rust",shut[0]+bay,1.9,BACK+.09,.20,1.5,.5],["rust",shut[0]+bay*2.,1.7,BACK+.09,.20,1.4,.5],["rust",w*.55,HEAD-.05,BACK+.06,2.4,.5,.3],["drip",.72,5.9,OUT-.02,1.0,1.1,.25],
+	soil([["rust",shut[0]+bay,1.9,BACK+.09,.20,1.5,.5],["rust",shut[0]+bay*2.,1.7,BACK+.09,.20,1.4,.5],["rust",w*.55,HEAD-.05,BACK+.06,2.4,.5,.3],["drip",.80,5.6,OUT-.02,1.0,1.1,.25],
 		["drip",1.2,6.9,OUT-.02,1.2,1.3,.25],["drip",3.3,6.9,OUT-.02,1.4,1.2,.25],["drip",2.7,5.05,OUT+.43,2.4,.30,.35]])
 	hem([["foot",0.,.20,.0,OUT,.40,.8],["foot",.24,w-.16,.05,BACK+.06,.35,.6]])
 
