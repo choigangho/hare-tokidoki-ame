@@ -6,6 +6,8 @@ const PAINT := "d7d3bc"
 # 가게 쪽 흰 선이 중심선에서 떨어진 거리
 const SHOP_LINE := 2.87
 const WORN_PAINT := "66676a"
+# 역 앞 큰길의 닳은 흰 선. 볕에 빛나 보이지 않게 낮춘다(N368 H180·N354 H45).
+const SUN_PAINT := "a3a4a1"
 const STEEL := "626963"
 const BRANCH := Vector3(.653,0,.7574)
 const STOP_AT := Vector2(251.69,-72.57)
@@ -37,19 +39,19 @@ func part_material(tint: String) -> Material:
 	var grained := HarePartGrain.pick(GRAINS,tint)
 	if grained:
 		return grained
-	if not grain or tint not in [PAINT,WORN_PAINT,"c67c26","88867c","b2ae9e","6b665b","305671","476575"]:
+	if not grain or tint not in [PAINT,WORN_PAINT,SUN_PAINT,"a96f16","c67c26","88867c","b2ae9e","62625f","565654","6b665b","305671","476575"]:
 		return super.part_material(tint)
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/Avenue.gdshader")
 	mat.set_shader_parameter("grain",grain)
 	mat.set_shader_parameter("paint",Color(tint))
-	mat.set_shader_parameter("aged",tint=="c67c26")
+	mat.set_shader_parameter("aged",tint in ["c67c26","a96f16"])
 	# 가게 앞 푸른 도색은 바퀴에 거의 지워졌다(N303 H135).
 	if tint=="476575":
 		mat.set_shader_parameter("paint",Color("3f6176"))
 		mat.set_shader_parameter("peel",1.16)
 		mat.set_shader_parameter("gone",.125)
-	mat.set_shader_parameter("stripe",tint in [PAINT,WORN_PAINT,"c67c26","305671","476575"])
+	mat.set_shader_parameter("stripe",tint in [PAINT,WORN_PAINT,SUN_PAINT,"a96f16","c67c26","305671","476575"])
 	return mat
 
 func build(roads: Array, walker: Walk, asphalt: Texture2D) -> void:
@@ -302,7 +304,7 @@ func station_road(roads: Array,walker: Walk) -> void:
 			# N382의 주황 실선을 상점 쪽으로 물리고 횡단보도 전에 원래 선에 잇는다.
 			var da := station_offset(j)
 			var db := station_offset(j+1)
-			span(a-side*da+Vector3.UP*.015,b-next*db+Vector3.UP*.015,.20,.013,"c67c26")
+			span(a-side*da+Vector3.UP*.015,b-next*db+Vector3.UP*.015,.20,.013,"a96f16")
 			# 가게 쪽 차로 한가운데를 따라가는 포장 이음
 			if j<4:
 				var wave := .02*sin(j*1.7)
@@ -330,9 +332,9 @@ func station_road(roads: Array,walker: Walk) -> void:
 			var db := d+3.86*smoothstep(26,36,j+1) if sign_side>0. else d
 			# 두 중심선의 접점에서 끝점을 공유해 연석 틈을 없앤다.
 			if sign_side<0. and i==points.size()-2:
-				span(a+sa*SHOP_LINE+Vector3.UP*.011,point_at(0,-SHOP_LINE)+Vector3.UP*.011,.14,.014,PAINT)
-				span(a+sa*4.02,point_at(0,-4.16),.37,.024,"88867c")
-				span(a+sa*4.286+Vector3.UP*.021,point_at(0,-4.44)+Vector3.UP*.026,.172,.085,"b2ae9e")
+				span(a+sa*SHOP_LINE+Vector3.UP*.011,point_at(0,-SHOP_LINE)+Vector3.UP*.011,.14,.014,SUN_PAINT)
+				span(a+sa*4.02,point_at(0,-4.16),.37,.024,"565654")
+				span(a+sa*4.286+Vector3.UP*.021,point_at(0,-4.44)+Vector3.UP*.026,.172,.085,"62625f")
 				continue
 			var end := b+sb*db
 			if sign_side>0. and j==35:
@@ -342,18 +344,18 @@ func station_road(roads: Array,walker: Walk) -> void:
 				da = lerpf(3.72,SHOP_LINE,smoothstep(4.,9.,j))
 				end = b+sb*lerpf(3.72,SHOP_LINE,smoothstep(4.,9.,j+1))
 			if sign_side>0. or j<4 or zebra.length()>1.9:
-				span(a+sa*da+Vector3.UP*.011,end+Vector3.UP*.011,.148,.012,PAINT)
+				span(a+sa*da+Vector3.UP*.011,end+Vector3.UP*.011,.148,.012,SUN_PAINT)
 			if sign_side<0. and j>=4:
 				south_kerb.append(a+sa*4.286)
 			if (sign_side<0. or j<26) and (j<15 or j>=19):
-				span(a+sa*4.02,b+sb*4.02,.37,.024,"88867c")
-				span(a+sa*4.286+Vector3.UP*.021,b+sb*4.286+Vector3.UP*.021,.172,.085,"b2ae9e")
+				span(a+sa*4.02,b+sb*4.02,.37,.024,"565654")
+				span(a+sa*4.286+Vector3.UP*.021,b+sb*4.286+Vector3.UP*.021,.172,.085,"62625f")
 				if i%6==0:
 					var mid := a.lerp(b,.5)+sa*4.02
 					span(a+sa*4.02,mid,.31,.032,"474d49")
 					for k in 10:
 						var bar := (a+sa*4.02).lerp(mid,(k+.5)/10.)+Vector3.UP*.018
-						span(bar-sa*.15,bar+sa*.15,.021,.012,"88867c")
+						span(bar-sa*.15,bar+sa*.15,.021,.012,"565654")
 		if j in [-57,-32,-6,12,32]:
 			var sign_side := -1. if j==32 else 1.
 			var foot := a+side*(4.78*sign_side)
@@ -378,17 +380,17 @@ func station_road(roads: Array,walker: Walk) -> void:
 		[Vector2(.20,-2.15),Vector2(.20,2.15),.20],[Vector2(.70,-2.15),Vector2(.70,2.15),.20],[Vector2(.10,2.12),Vector2(.80,2.12),.36],[Vector2(.10,-2.12),Vector2(.80,-2.12),.36]]:
 		var from := heart+right*(stroke[0] as Vector2).x+ahead*(stroke[0] as Vector2).y
 		var to := heart+right*(stroke[1] as Vector2).x+ahead*(stroke[1] as Vector2).y
-		span(from+Vector3.UP*.015,to+Vector3.UP*.015,stroke[2],.013,"c67c26")
+		span(from+Vector3.UP*.015,to+Vector3.UP*.015,stroke[2],.013,"a96f16")
 	# 세 단 앞에서 건너편 상점으로 이어지는 횡단보도.
 	var cross_index := first+17
 	var axis := points[cross_index].direction_to(points[cross_index+1])
 	var side := sides_at[cross_index]
 	for k in range(-4,5):
 		var center := points[cross_index]+side*(k*.81)+Vector3.UP*.016
-		span(center-axis*1.33,center+axis*1.33,.408,.009,PAINT)
+		span(center-axis*1.33,center+axis*1.33,.408,.009,SUN_PAINT)
 	for direction: float in [-1.,1.]:
 		var base := points[cross_index]-axis*2.52*direction+Vector3.UP*.014
-		span(base+side*.12*direction,base+side*3.59*direction,.34,.008,PAINT)
+		span(base+side*.12*direction,base+side*3.59*direction,.34,.008,SUN_PAINT)
 
 # 자전거 보관소 옆으로 내려가는 항구 지선. 건물 사이로 보이는 실제 도로의 경사를 따른다.
 func shore_branch(roads: Array,walker: Walk) -> void:
@@ -404,11 +406,11 @@ func shore_branch(roads: Array,walker: Walk) -> void:
 				if sign_side>0. and i>=17:
 					continue
 				var offset := side*sign_side
-				span(a+offset*2.283+Vector3.UP*.012,b+offset*2.283+Vector3.UP*.012,.115,.012,PAINT)
-				span(a+offset*2.608,b+offset*2.608,.39,.022,"88867c")
-				span(a+offset*2.892,b+offset*2.892,.171,.126,"b2ae9e")
+				span(a+offset*2.283+Vector3.UP*.012,b+offset*2.283+Vector3.UP*.012,.115,.012,SUN_PAINT)
+				span(a+offset*2.608,b+offset*2.608,.39,.022,"565654")
+				span(a+offset*2.892,b+offset*2.892,.171,.126,"62625f")
 		var stop := walker.point(raw[8])+Vector3.UP*.017
-		span(stop-side*.13,stop-side*2.24,.346,.014,PAINT)
+		span(stop-side*.13,stop-side*2.24,.346,.014,SUN_PAINT)
 		var sign_node := StopMark.new()
 		add_child(sign_node)
 		sign_node.build(stop-side*2.95,Vector3(.364,0,.931).normalized())
@@ -418,7 +420,7 @@ func shore_branch(roads: Array,walker: Walk) -> void:
 			var t := (at-Vector2(157.26,.95)).dot(along)/1.026
 			var k := clampi(floori(t),0,raw.size()-2)
 			return lerpf(float(raw[k][2]),float(raw[k+1][2]),t-k)
-		var paint := part_material(PAINT)
+		var paint := part_material(SUN_PAINT)
 		for i in 3:
 			var center := walker.point(raw[10+i*2])-side*1.126
 			sign_node.paint_glyph("止まれ"[i],center,paint,rise)
@@ -426,7 +428,7 @@ func shore_branch(roads: Array,walker: Walk) -> void:
 
 # N379·N384. 유턴 금지 표시. 북동쪽에서 굽어 가게 쪽 다리 끝에 외날 화살촉이 달리고, 그 앞에 길게 늘인 가위표가 있다.
 func turn_ban(at: Vector3,forward: Vector3,side: Vector3) -> void:
-	const TINT := "c67c26"
+	const TINT := "a96f16"
 	const LONG := 3.9
 	var bend := at+side*.62+Vector3.UP*.0165
 	for k in 10:
@@ -508,7 +510,7 @@ func station_lights(walker: Walk) -> void:
 		start.y = walker.height_at(Vector2(start.x,start.z))
 		end.y = walker.height_at(Vector2(end.x,end.z))
 		if is_finite(start.y) and is_finite(end.y):
-			span(start+Vector3.UP*.019,end+Vector3.UP*.019,.442,.012,PAINT)
+			span(start+Vector3.UP*.019,end+Vector3.UP*.019,.442,.012,SUN_PAINT)
 	var tubes := {}
 	var gear := HareStreetProps.new()
 	add_child(gear)
