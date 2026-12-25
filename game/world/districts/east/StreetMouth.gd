@@ -216,7 +216,10 @@ func guide(height: Callable) -> void:
 						most = maxf(most,raw[m])
 				ground += most
 				used += 1
-			var at := Vector3(flat.x,ground/used+(.009 if run==GUIDE[2] else .021),flat.y)
+			if run==GUIDE[2]:
+				# 고른 아스팔트 위라 두 끝을 곧게 잇는다.
+				ground = lerpf(raw[0],raw[count-1],i/(count-1.))*used
+			var at := Vector3(flat.x,ground/used+(.012 if run==GUIDE[2] else .021),flat.y)
 			# 장마다 닳고 때 탄 정도가 다르다. 건너편 줄은 더 바랬다.
 			var worn := fposmod(sin(i*12.9898+a.x)*43758.5453,1.)
 			var tint := Color(YELLOW).lerp(Color("8f7b45"),.10+.28*worn*worn)

@@ -24,7 +24,7 @@ static func read() -> bool:
 	var changed := {}
 	var kept := {}
 	var all: Array[GDScript] = []
-	for path in files("res://world",".gd"):
+	for path in files("res://world/",".gd"):
 		if not ResourceLoader.has_cached(path):
 			continue
 		var code: GDScript = load(path)
@@ -59,7 +59,7 @@ static func read() -> bool:
 				code.reload(true)
 		return false
 	var paints := 0
-	for path in files("res://shaders",".gdshader"):
+	for path in files("res://shaders/",".gdshader"):
 		if ResourceLoader.has_cached(path):
 			var shader: Shader = load(path)
 			var fresh := FileAccess.get_file_as_string(path)
