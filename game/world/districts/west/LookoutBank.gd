@@ -162,63 +162,7 @@ static func stair_grain(grain: Texture2D) -> Texture2D:
 			stone = ImageTexture.create_from_image(img)
 	return stone
 
-const BANK_TREE := Vector3(127.14,40.93,-138.33)
-
-# N167. 윗집 기초의 톱니 모양 단차를 따라가지 않고, 골목과 계단을 잇는 세 면으로 쌓는다.
-static func corner(hill: Node3D,beds: Array) -> void:
-	if DisplayServer.get_name()!="headless":
-		tin_eave(hill)
-	beds.append(["kusu",BANK_TREE.x,BANK_TREE.y,BANK_TREE.z,Vector3(.46,.86,.46),4.62])
-	for i in 11:
-		var t := i/10.
-		var at := Vector3(125.64,41.55,-139.31).lerp(Vector3(127.74,40.55,-137.91),t)
-		at.z += .19*sin(i*2.1)
-		beds.append(["shrub",at.x,at.y-.31,at.z,.45+.14*cos(i*1.65),i*2.4])
-	var line := PackedVector3Array([Vector3(117.28,42.1,-135.08),Vector3(120.64,42.1,-136.84),
-		Vector3(122.13,42.32,-138.18),Vector3(122.33,42.71,-138.94),Vector3(122.21,43.02,-139.86)])
-	var edge := PackedVector3Array([line[0]])
-	for i in range(1,line.size()):
-		var count := ceili(line[i-1].distance_to(line[i])/1.3)
-		for j in range(1,count+1):
-			edge.append(line[i-1].lerp(line[i],float(j)/count))
-	hill.wall_boundary(edge)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 167
-	for i in range(1,line.size()):
-		var a := line[i-1]
-		var b := line[i]
-		var axis := (b-a).slide(Vector3.UP)
-		var length := axis.length()
-		axis /= length
-		var out := axis.cross(Vector3.UP)
-		var frame := Basis(axis,Vector3.UP,out)
-		var mid := (a+b)*.5
-		mid.y = 42.99
-		hill.piece(mid-out*.23,Vector3(length+.08,2.42,.38),"514d43",frame)
-		for row in 6:
-			var start := 0.
-			while start<length:
-				var end := start+rng.randf_range(.49,.81)
-				if end>length-.31:
-					end = length
-				var point := mid+axis*((start+end-length)*.5)-out*rng.randf_range(.063,.087)
-				point.y = 44.01-.406*row
-				hill.piece(point,Vector3(end-start-.009,.394,.186),"ridge_stone",frame)
-				if row>=2 and rng.randf()<.46 and i<4:
-					var root := point+out*.151
-					beds.append(["fern",root.x,root.y-.2,root.z,.28+.065*sin(start),start*3.])
-				start = end
-		hill.piece(mid+Vector3.UP*1.259-out*.11,Vector3(length+.019,.093,.30),"817e74",frame)
-
-	# 담 아래 흙이 드러난 턱과 모서리 돌 틈에 무리로 난 풀.
-	for i in 13:
-		var t := i/12.
-		var foot := Vector3(118.65,42.56,-135.61).lerp(Vector3(121.62,42.32,-137.50),t)
-		beds.append(["fern",foot.x,foot.y-.08,foot.z,.26+.12*cos(i*1.95),i*2.1])
-		if i in [2,7,8,11]:
-			beds.append(["shrub",foot.x,foot.y-.16,foot.z,.29+.08*sin(i),i*.9])
-	for i in 6:
-		beds.append(["fern",121.81+.06*sin(i),43.86-.12*i,-137.73+.07*cos(i),.3+.1*cos(i*1.4),i*1.51])
+const BANK_TREE := Vector3(129.15,40.93,-138.55)
 
 # B2336 계단 쪽. 창 위 녹슨 골판 처마는 경사진 두 길 사이 집의 벽에만 고정한다.
 static func tin_eave(hill: Node3D) -> void:

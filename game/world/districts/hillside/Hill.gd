@@ -236,8 +236,6 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			leaves.scatter(record.lips,ground)
 		if record.lane=="LN011":
 			harbor_door.descent_finish(record.lips,aggregate)
-		if record.lane=="LN134" and record.has("route"):
-			preload("res://world/districts/west/LookoutBank.gd").corner(self,tile_beds)
 		if record.lane=="LN074" and DisplayServer.get_name()!="headless":
 			preload("res://world/districts/west/LookoutBank.gd").upper_siding(self,tile_beds)
 		if record.lane=="lookout_bend":

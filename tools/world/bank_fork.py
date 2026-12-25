@@ -30,9 +30,23 @@ FLOOR = union_all([PATH,WEST,LOWER,UPPER,LANDING,CREST,GATE,YARD]).buffer(.01)
 # 걷어 내는 옛 길: 둑을 곧장 오르던 계단, 넓은 참, 첫 계단과 두 옆길의 어귀
 ZONE = union_all([FLOOR.buffer(.3),LineString([(124.35,132.3),(123.9,135.3),(123.1,139.9),(123.0,142.2),(123.7,144.6)]).buffer(1.5),
                   LineString([(117.6,134.6),(121.1,135.3),(124,135.6),(127.6,136.2),(130.9,137.4),(133.6,139.4)]).buffer(1.25)])
-# 옛 길과 맞닿는 네 끝은 막지 않는다.
-ENDS = union_all([LineString(p).buffer(.4) for p in ([(123.6,131.6),(125.2,131.6)],[(133.2,140.4),(134.5,138.7)],
-                  [(123.2,146.9),(125.3,146.2)],[(116.9,135.2),(117.6,133.6)])])
+# 옛 길과 맞닿는 네 끝. 새 바닥의 끝 선부터 바깥쪽은 막지도 자르지도 않는다.
+def beyond(a,b,out):
+    a,b,out = np.array(a),np.array(b),np.array(out)/np.hypot(*out)
+    side = (b-a)/np.linalg.norm(b-a)
+    a,b = a-side*1.2,b+side*1.2
+    return Polygon([a,b,b+out*3,a+out*3])
+
+
+ENDS = union_all([beyond((123.6,131.76),(125.2,131.76),(0,-1)),beyond((133.2,140.0),(134.4,139.0),(.76,.65)),
+                  beyond((123.4,146.9),(125.05,146.3),(.34,.94)),beyond((116.9,135.05),(117.5,133.75),(-.9,-.4))])
+
+
+# 옛 바닥을 도려내는 자리. 네 끝은 새 바닥이 닿는 데까지만 잘라야 옛 길과 이어진다.
+CUT = ZONE.difference(ENDS).union(FLOOR).buffer(.001)
+CUT = max(getattr(CUT,'geoms',[CUT]),key=lambda g:g.area)
+
+THICKET = Polygon(FORK['thicket'])
 
 
 def along(axis,x,y):
@@ -66,12 +80,14 @@ def level(x,y):
 
 
 def paving(z,mask,x0,y0,scale):
-    a,b,c,d = ZONE.bounds
+    a,b,c,d = ZONE.union(THICKET).bounds
     iy,ix = np.indices((int((d-b+2)*scale),int((c-a+2)*scale)))
     iy += int((b-1-y0)*scale); ix += int((a-1-x0)*scale)
     x,y = ix/scale+x0,iy/scale+y0
     shut = contains_xy(ZONE.difference(FLOOR).difference(ENDS),x,y)
     mask[iy[shut],ix[shut]] = True
+    # 사진에서 사람이 들어갈 수 없게 우거진 서쪽 비탈
+    mask[iy[contains_xy(THICKET,x,y)],ix[contains_xy(THICKET,x,y)]] = True
     h = level(x,y); on = contains_xy(FLOOR,x,y)&np.isfinite(h)
     z[iy[on],ix[on]] = h[on]; mask[iy[on],ix[on]] = False
 
@@ -81,7 +97,9 @@ def walls(name,pos,tri):
     if not len(tri) or not name.startswith(('W_','T_terrace','R_','T_ground')):
         return tri
     q = pos[tri]; m = q.mean(1)
-    old = contains_xy(ZONE.buffer(.12),m[:,0],-m[:,2])
+    # 바닥은 CUT에서 이미 정확히 도려냈다. 가운데만 보고 버리면 네 끝에서 걸친 단까지 사라진다.
+    area = CUT.buffer(-.02) if name.startswith(('R_','T_ground')) else ZONE.buffer(.12)
+    old = contains_xy(area,m[:,0],-m[:,2])
     if name=='T_ground':
         n = np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0])
         old &= abs(n[:,1])<.2*np.linalg.norm(n,axis=1)
@@ -121,6 +139,8 @@ def trim(result):
             if len(run)>1:
                 rails.append(run)
         r['rails'] = rails
+        if r['lane']=='LN119' and 'walk' in r:
+            r['walk'] = [p for p in r['walk'] if not contains_xy(CUT.buffer(.1),p[0],p[1])]
         if r['lane']=='LN134' and 'route' in r:
             r['route'] = centre()[3:]+[p for p in r['route'] if p[1]>146.6]
         if r['lane']=='LN071':
@@ -131,5 +151,5 @@ def trim(result):
 
 def clear(rows):
     """새 길과 옛 둑에 심은 풀과 나무를 걷는다. 칡과 벚나무는 BankFork.gd가 심는다."""
-    area = ZONE.buffer(.5)
+    area = ZONE.union(THICKET).buffer(.5)
     return [r for r in rows if not contains_xy(area,r[1],-r[3])]

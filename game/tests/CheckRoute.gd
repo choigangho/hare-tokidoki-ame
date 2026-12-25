@@ -8032,21 +8032,33 @@ func check_press() -> void:
 		failed = true
 		return
 	# 가운데만 통과해도 옆에 틈이나 튀어나온 단이 있을 수 있어 참의 높이와 양쪽 난간 안쪽 1.25 m를 확인한다.
-	for ix in range(13):
-		for iz in range(13):
-			var at := Vector2(123.25+ix*.125,-135.-iz*.125)
-			var target := 41.56 if iz<8 else (41.75 if iz<11 else 41.95)
-			var floor_y := town.walker.height_at(at)
-			var blocked := ix>=0 and ix<=10 and town.walker.hill.blocked(at,floor_y)
-			if not is_finite(floor_y) or absf(floor_y-target)>.011 or blocked:
-				push_error("[town] 네 갈래 층계참 단차·통행 폭 오류 "+str(at))
-				failed = true
-				return
-	print("[town] 네 갈래 층계참과 윗단 169곳 높이·안쪽 1.25 m 통행 폭 통과")
+	# 층계참 9×9곳과, 오르내리는 두 돌계단의 단마다 가운데와 양옆을 잰다. 자리와 높이는 굽기와 같은 BankFork.json에서 온다.
+	var fork: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world/districts/west/BankFork.json"))
+	var spots: Array[Vector3] = []
+	for ix in 9:
+		for iz in 9:
+			spots.append(Vector3(125.72+ix*.155,fork.landing_level,-138.12-iz*.125))
+	for key: String in ["lower","upper"]:
+		var row: Dictionary = fork[key]
+		var foot := Vector2(row.foot[0],row.foot[1])
+		var rise := Vector2(row.top[0],row.top[1])-foot
+		var side := Vector2(rise.y,-rise.x).normalized()
+		for i in int(row.count):
+			for d: float in [-.5,0.,.5]:
+				var p := foot+rise*(i+.5)/row.count+side*d
+				spots.append(Vector3(p.x,lerpf(row.foot[2],row.top[2],(i+1.)/row.count),-p.y))
+	for spot in spots:
+		var at := Vector2(spot.x,spot.z)
+		var floor_y := town.walker.height_at(at)
+		if not is_finite(floor_y) or absf(floor_y-spot.y)>.011 or town.walker.hill.blocked(at,floor_y):
+			push_error("[town] 덩굴 둑 갈림길 단차·통행 폭 오류 "+str(spot)+" "+str(floor_y))
+			failed = true
+			return
+	print("[town] 덩굴 둑 갈림길 층계참과 두 돌계단 ",spots.size(),"곳 높이·통행 폭 통과")
 	# 네 갈래의 단차를 동서로 건넌 뒤 북쪽 세 계단을 연속해서 오른다.
-	var ridge := PackedVector3Array([town.walker.eye,Vector3(123.94,0,-135.36),
-		Vector3(124.75,0,-135.53),Vector3(126.5,0,-135.94),Vector3(124.75,0,-135.53),
-		Vector3(123.94,0,-135.36),Vector3(123.6,0,-135.71)])
+	var ridge := PackedVector3Array([town.walker.eye,Vector3(124.45,0,-132.4),Vector3(125.2,0,-133.3),
+		Vector3(126.5,0,-134.45),Vector3(128.2,0,-135.55),Vector3(129.8,0,-136.35),Vector3(131.4,0,-137.4),
+		Vector3(129.8,0,-136.35),Vector3(128.2,0,-135.7),Vector3(127.85,0,-136.0),Vector3(126.85,0,-138.05),Vector3(126.35,0,-138.75)])
 	var west := PackedVector3Array()
 	for record: Dictionary in records:
 		if record.lane=="LN071":
@@ -8083,7 +8095,7 @@ func check_press() -> void:
 	ridge.append_array(downhill)
 	west.reverse()
 	ridge.append_array(west)
-	ridge.append(Vector3(123.6,0,-135.71))
+	ridge.append(Vector3(126.35,0,-138.75))
 	# B2333 두 단을 밟고 참에서 오른쪽으로 돌아 실제 문 앞까지 간다.
 	var porch := town.walker.ridge_porch
 	var doorstep := PackedVector3Array()

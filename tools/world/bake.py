@@ -276,7 +276,7 @@ def carve(path, *, street=False, scatter=False):
                     pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,vine_lane.FLOOR)
                 triangles = vine_lane.walls(m['name'],pos,triangles)
                 if m['name'].startswith(('R_','T_ground')):
-                    pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,bank_fork.ZONE)
+                    pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,bank_fork.CUT)
                 triangles = bank_fork.walls(m['name'],pos,triangles)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,empty_house.AREA)
                 triangles = empty_house.walls(m['name'],pos,triangles)
