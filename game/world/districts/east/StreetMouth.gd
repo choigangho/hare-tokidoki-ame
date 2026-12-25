@@ -1182,13 +1182,14 @@ func road_pole(height: Callable) -> void:
 	var top := foot+Vector3.UP*9.6
 	piece(top,Vector3(.09,.09,1.3),"4b4640")
 	# 서쪽 어귀 전봇대로 이어지는 전선
-	var next := Vector3(248.95,3.1+13.25,-63.35)
-	for k: float in [-.5,.0,.5]:
-		var a := top+Vector3(0,.12,k)
-		var c := next+Vector3(k,0,0)
+	var ends := preload("res://world/districts/east/PoleGear.gd")
+	var next: float = height.call(Vector2(248.95,-63.35))
+	for i in 3:
+		var a := top+Vector3(0,.12,-.5+i*.5)
+		var c := ends.hook(Vector3(248.95,next if is_finite(next) else 3.25,-63.35),false,i)
 		var last := a
-		for i in range(1,13):
-			var t := i/12.
+		for k in range(1,13):
+			var t := k/12.
 			var q := a.lerp(c,t)-Vector3.UP*sin(PI*t)*.7
 			span(last,q,.024,.024,"2a2b2c")
 			last = q

@@ -104,14 +104,21 @@ func leaf(ring: Array,material: Material,title: String,up: bool,shadow := false)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 
+# 상점가 지붕은 모두 칠한 쇠다. 색만 있는 부재에 쇠의 결을 준다(Finish.gd).
+func part_material(tint: String) -> Material:
+	var mat := super.part_material(tint)
+	if mat is StandardMaterial3D and not mat.albedo_texture:
+		mat.set_meta("part",0.)
+	return mat
+
 # 서쪽 끝 토막의 지붕
 func mouth_roof() -> void:
 	var soffit := part_material(SOFFIT)
-	var top := roof_skin(BESIDE,.9)
+	var top := roof_skin(BESIDE,.7,Vector2.ONE,true)
 	var solid := StandardMaterial3D.new()
 	solid.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var inside := HareLook.pane(grain)
-	var outside := roof_skin(MIDDLE,.8)
+	var inside := sky_pane()
+	var outside := roof_skin(MIDDLE,.55)
 	for side: float in [-1.,1.]:
 		var inner := GLASS_N if side<0 else GLASS_S
 		for i in CURVE.size()-1:
@@ -193,15 +200,17 @@ func within(p: Vector3) -> float:
 	var edge := minf(minf(q.x-end_at(q.z),EAST-q.x),minf(q.z-NORTH,south_at(q.x)-q.z))
 	return smoothstep(-1.,1.,edge)
 
-## 언덕과 육교에서 내려다보이는 윗면. 가운데 유리는 바랜 크림색이고 양옆 판은 때가 더 탔다(항공사진).
-const MIDDLE := Color("b3af94")
-const BESIDE := Color("7e7b6c")
-func roof_skin(tint: Color,dirt: float,size := Vector2.ONE) -> ShaderMaterial:
+## 언덕과 육교에서 내려다보이는 윗면. 가운데는 햇빛을 막는 하얀 골판이라 항공사진에서 희게 보이고,
+## 양옆은 초록 유리로 건물 옥상까지 이어진다.
+const MIDDLE := Color("d6d4c2")
+const BESIDE := Color("4b6e55")
+func roof_skin(tint: Color,dirt: float,size := Vector2.ONE,glass := false) -> ShaderMaterial:
 	var skin := ShaderMaterial.new()
 	skin.shader = preload("res://shaders/RoofTop.gdshader")
 	skin.set_shader_parameter("grain",grain)
 	skin.set_shader_parameter("tint",tint)
 	skin.set_shader_parameter("dirt",dirt)
+	skin.set_shader_parameter("glass",float(glass))
 	skin.set_shader_parameter("size",size)
 	return skin
 
@@ -230,7 +239,7 @@ func upper(west: float,east: float) -> void:
 	var node := MeshInstance3D.new()
 	node.name = "ArcadeUpper"
 	node.mesh = tool.commit()
-	node.material_override = roof_skin(BESIDE,.9)
+	node.material_override = roof_skin(BESIDE,.7,Vector2.ONE,true)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 
@@ -502,7 +511,95 @@ func west_gable() -> void:
 	b(WEST+.035,EAVE-.03,mid,.05,.26,(SOUTH_WIDE-NORTH)*stretch,"85847d")
 	b(WEST-.07,EAVE-.155,mid,.26,.03,(SOUTH_WIDE-NORTH)*stretch,"7d7c75")
 	close("ArcadeMouth_")
-	bold("汐見本通り",wall*Vector3(WEST-.21,EAVE+.98,RIDGE+.10),1.12,"262c33",facing(-1.),160.,9)
+	thick_words("汐見本通り",Vector3(WEST-.185,EAVE+.98,RIDGE+.10),1.12,"262c33")
+	sign_lamps(from,to,SIDE,PEAK)
+
+# 판에서 한 뼘 두께로 도드라진 간판 글자. 옆면까지 칠한 쇠다(사용자 사진).
+func thick_words(words: String,at: Vector3,metres: float,tint: String) -> void:
+	bold(words,wall*at,metres,tint,facing(-1.),160.,9)
+	var flat := get_child(get_child_count()-1) as Label3D
+	var shape := TextMesh.new()
+	shape.text = words
+	shape.font = flat.font
+	shape.font_size = 96
+	shape.pixel_size = flat.pixel_size*flat.font_size/96.
+	shape.depth = .11
+	shape.curve_step = 1.5
+	var mat := part_material(tint)
+	shape.material = mat
+	var node := MeshInstance3D.new()
+	node.name = "ArcadeSignLetters"
+	node.mesh = shape
+	node.transform = flat.transform
+	node.visibility_range_end = 160.
+	remove_child(flat)
+	flat.queue_free()
+	add_child(node)
+
+# 간판 윗선에서 길 쪽으로 내민 가는 막대 끝의 흰 등. 밤에 켜져 글자판을 비춘다. 넷 가운데 둘은 어귀 길 사진에 보이고 나머지는 맞짝으로 두었다.
+func sign_lamps(from: float,to: float,low: float,high: float) -> void:
+	const ARM := 1.15
+	var spots := PackedVector4Array()
+	var glass := ShaderMaterial.new()
+	glass.shader = preload("res://shaders/SignWash.gdshader")
+	glass.set_shader_parameter("lens",1.)
+	glass.set_shader_parameter("power",2.2)
+	for z: float in [RIDGE-3.7,RIDGE-1.25,RIDGE+1.25,RIDGE+3.7]:
+		var top := lerpf(high,low,(RIDGE-z)/(RIDGE-from) if z<RIDGE else (z-RIDGE)/(to-RIDGE))+.02
+		var root := Vector3(WEST-.10,top,z)
+		var tip := root+Vector3(-ARM,.10,0)
+		bar(root,tip,.034,"d6d5cd")
+		bar(root+Vector3(0,.26,0),root+Vector3(-ARM*.55,.05,0),.014,"b9bab4")
+		b(root.x,root.y+.12,root.z,.07,.32,.07,"b9bab4")
+		# 등갓은 간판 가운데를 돌아본다. 뒤쪽 원통, 목, 넓은 갓, 유리 차례다.
+		var aim := (Vector3(WEST-.12,EAVE+.95,z)-tip).normalized()
+		var turn := wall.basis.orthonormalized()*Basis.looking_at(aim,Vector3.BACK)*Basis(Vector3.RIGHT,PI*.5)
+		for part: Array in [[-.10,.050,.16,"d9d8d0"],[.01,.062,.06,"4a4d4c"],[.07,.082,.08,"e0dfd8"],[.13,.112,.05,"e6e5de"]]:
+			var shell := CylinderMesh.new()
+			shell.top_radius = part[1]
+			shell.bottom_radius = part[1]
+			shell.height = part[2]
+			shell.radial_segments = 20
+			shell.material = part_material(part[3])
+			var node := MeshInstance3D.new()
+			node.mesh = shell
+			node.transform = Transform3D(turn,wall*(tip+aim*(part[0] as float)))
+			node.visibility_range_end = 60.
+			add_child(node)
+		for lit in 2:
+			var face := CylinderMesh.new()
+			face.top_radius = .102-.004*lit
+			face.bottom_radius = face.top_radius
+			face.height = .012
+			face.radial_segments = 20
+			face.material = glass if lit else part_material("f2f1ea")
+			var node := MeshInstance3D.new()
+			node.mesh = face
+			node.transform = Transform3D(turn,wall*(tip+aim*(.158+.010*lit)))
+			node.visibility_range_end = 120.
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(node)
+		spots.append(Vector4(z,top+.02,ARM,0))
+	close("ArcadeSignArm_")
+	var wash := SurfaceTool.new()
+	wash.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rim := [Vector2(from+.42,EAVE),Vector2(from,EAVE+.80),Vector2(from,low),Vector2(RIDGE,high),Vector2(to,low),Vector2(to,EAVE+.80),Vector2(to-.42,EAVE)]
+	for i in range(1,rim.size()-1):
+		for k: int in [0,i+1,i]:
+			wash.set_uv(rim[k])
+			wash.add_vertex(wall*Vector3(WEST-.165,rim[k].y,rim[k].x))
+	var light := ShaderMaterial.new()
+	light.shader = glass.shader
+	light.render_priority = -1
+	# 글자(Label3D)보다 먼저 그려 글자는 검게 남는다.
+	light.set_shader_parameter("lamps",spots)
+	light.set_shader_parameter("power",.30)
+	var sheet_lit := MeshInstance3D.new()
+	sheet_lit.name = "ArcadeSignLight"
+	sheet_lit.mesh = wash.commit()
+	sheet_lit.material_override = light
+	sheet_lit.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(sheet_lit)
 
 # 지붕이 끝나는 동쪽 입구. 안에서도 잘린 단면 대신 테두리와 살이 보이게 마감한다.
 func east_mouth() -> void:
@@ -676,10 +773,12 @@ func side_glass() -> void:
 		var pane := ShaderMaterial.new()
 		pane.shader = preload("res://shaders/RibRoof.gdshader")
 		pane.set_shader_parameter("size",Vector2(c-a,near.distance_to(far)))
-		pane.set_shader_parameter("tint",Color("c4cbc6"))
+		pane.set_shader_parameter("tint",Color("b3cdbd"))
 		pane.set_shader_parameter("grain",grain)
 		for under: bool in [true,false]:
-			sheet(near,far,(a+c)*.5,c-a,pane,"ArcadeSideGlass",under)
+			# 위에서 보면 지붕 양옆의 초록 유리가 가게 옥상까지 그대로 이어진다.
+			var skin := pane if under else roof_skin(BESIDE,.7,Vector2(c-a,near.distance_to(far)),true)
+			sheet(near,far,(a+c)*.5,c-a,skin,"ArcadeSideGlass",under)
 		var count := roundi((c-a)/.92)
 		for i in count+1:
 			var at := lerpf(a+.02,c-.02,float(i)/count)
@@ -762,9 +861,15 @@ func sheet(from: Vector2,to: Vector2,x: float,run: float,material: Material,titl
 	veil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	add_child(veil)
 
+func sky_pane() -> ShaderMaterial:
+	var pane := HareLook.pane(grain)
+	pane.set_shader_parameter("bend",BEND)
+	pane.set_shader_parameter("lean",LEAN)
+	return pane
+
 func panes(x: float,run: float) -> void:
-	var inside := HareLook.pane(grain)
-	var outside := roof_skin(MIDDLE,.8,Vector2(run,2.))
+	var inside := sky_pane()
+	var outside := roof_skin(MIDDLE,.55,Vector2(run,2.))
 	for pair: Array in [[Vector2(GLASS_N,RIM+.03),Vector2(RIDGE,CROWN+.02)],[Vector2(RIDGE,CROWN+.02),Vector2(GLASS_S,RIM+.03)]]:
 		sheet(pair[0],pair[1],x,run,inside,"ArcadeGlass",true)
 		sheet(pair[0],pair[1],x,run,outside,"ArcadeGlassTop",false)

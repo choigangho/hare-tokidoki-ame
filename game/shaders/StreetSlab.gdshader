@@ -301,7 +301,8 @@ void fragment() {
 	// 돌은 흰빛, 누런빛, 잿빛이 섞이고 틈은 검다. 멀리서는 굵은 무리만 남는다.
 	vec3 shade = mix(vec3(.90,.91,.92),vec3(1.72,1.64,1.50),smoothstep(.15,.95,bead.x))*mix(1.12,.36,bead.y);
 	shade *= mix(1.13,.72,clump.y)*mix(.90,1.10,clump.x);
-	col *= mix(vec3(1.),shade,raw);
+	// 어귀의 돌은 알이 잘고 닳아 얼룩이 부드럽다.
+	col *= mix(vec3(1.),shade,raw*(mouth ? .58 : 1.));
 	// 판마다 돌 빛깔이 조금씩 다르다.
 	float id2 = fract(id*37.7);
 	col *= mix(vec3(.98,1.,1.03),vec3(1.02,1.,.975),id2);
@@ -316,9 +317,24 @@ void fragment() {
 	// 쇠판은 푸른 녹이 돌고 2 m 마다 이어진다.
 	float seam_at = line(fract(q.x/2.)*2.-1.,.002);
 	vec3 steel = mix(vec3(.040,.047,.045),vec3(.066,.060,.048),smoothstep(.4,.8,cloud(q+3.,.7)))*(.75+.5*fine)*(1.-.7*seam_at);
+	if (mouth) {
+		// 어귀의 배수선은 누렇게 때 탄 쇠판에 작은 구멍이 어긋나게 줄지어 뚫렸다. 멀어지면 고른 어둠으로 풀린다.
+		steel = mix(vec3(.088,.083,.070),vec3(.060,.052,.038),smoothstep(.35,.75,cloud(q+3.,.5)))*(.72+.56*fine)*(1.-.75*seam_at);
+		float slot_y = q.y-(abs(q.y-north)<abs(q.y-south) ? north : south);
+		vec2 grid = vec2(q.x/.024,slot_y/.0165);
+		grid.x += .5*mod(floor(grid.y+.5),2.);
+		vec2 hole = (fract(grid+vec2(0.,.5))-.5)*vec2(.024,.0165);
+		float r = length(hole);
+		float seen = 1.-smoothstep(.004,.012,max(px.x,px.y));
+		float open = (1.-smoothstep(.0040,.0052+px.x*.7,r))*step(abs(slot_y),.040);
+		float lip = (1.-smoothstep(.0052,.0072+px.x*.7,r))*step(abs(slot_y),.040);
+		steel *= mix(.80,1.,seen);
+		steel *= 1.-seen*.35*lip;
+		steel = mix(steel,vec3(.004),open*seen);
+	}
 	col = mix(col,mix(steel,vec3(.004),hollow_part),iron_part);
 	// 쇠와 맞닿은 돌 가장자리에는 모래와 때가 낀다.
-	float meet = min(min(abs(q.y-south),abs(q.y-north))-.036,distance(g,iron)-.333);
+	float meet = min(min(abs(q.y-south),abs(q.y-north))-.050,distance(g,iron)-.333);
 	float filth = (1.-smoothstep(.0,.030+.03*cloud(q+6.,.4),max(meet,0.)))*(1.-cover);
 	col = mix(col,vec3(.050,.043,.033)*(.6+.8*speck),filth*.72);
 	// 벽 밑은 비질이 닿지 않아 누런 흙때가 번지고, 바로 밑은 검다(N297 H045·N277 H045).

@@ -57,10 +57,6 @@ func street(height: Callable) -> void:
 	grime(Vector2(255.95,-73.55),south,Vector2(.07,-.05),Vector2(.62,.56),1.5)
 	grime(Vector2(263.25,-76.45),Vector2(-.60,.80),Vector2(.05,-.04),Vector2(.60,.54),1.3)
 	grime(Vector2(262.35,-76.42),south,Vector2(.04,-.06),Vector2(.78,.60),1.3)
-	# 쇠 발 끝에서 묻어난 녹
-	for x: float in [-.58,.58]:
-		for z: float in [-.33,.33]:
-			grime(arch,face_out,Vector2(x,z),Vector2(.20,.24),1.1,Color("5d3a22"))
 	# 받침 없이 기둥에 묶은 깃발
 	stand("flag_money",FLAG_POST+ALONG*.13+south*.22,south.rotated(.55),height,[])
 
@@ -90,12 +86,13 @@ func posts_gear(height: Callable) -> void:
 func rail_end(height: Callable) -> void:
 	# 충돌은 Avenue.gd가 같은 자리에 잡아 둔다.
 	var post: Vector3 = (get_parent().get_node("Avenue") as HareAvenue).stop_sign.position
-	stand("sign_walk",Vector2(post.x,post.z),Vector2(-.60,.80),height,[])
-	stand("hydrant_hoop",Vector2(250.97,-74.22),Vector2(.80,.60),height,[],.10)
+	# 큰길에서 어귀로 꺾는 차를 바라본다. 어귀 안(N297 H270)에서는 회색 뒷면이 비스듬히 보인다.
+	stand("sign_walk",Vector2(post.x,post.z),Vector2(-.90,.44),height,[],0.,"ffffff",Vector3.ONE*1.18)
+	stand("hydrant_hoop",Vector2(250.97,-74.22),Vector2(.31,.95),height,[],.10,"b49a94",Vector3(1.14,1.34,1.14))
 	stand("info_arch",INFO,Vector2(.51,.86),height,[-.24,0.,.24],0.,"ffffff",Vector3(1.08,1.2,1.))
-	grime(Vector2(post.x,post.z),Vector2(-.60,.80),Vector2.ZERO,Vector2(.34,.32),1.3)
+	grime(Vector2(post.x,post.z),Vector2(-.90,.44),Vector2.ZERO,Vector2(.34,.32),1.3)
 	for x: float in [-.24,.24]:
-		grime(INFO,Vector2(.51,.86),Vector2(x,0.),Vector2(.24,.24),1.2,Color("5d3a22"))
+		grime(INFO,Vector2(.51,.86),Vector2(x,0.),Vector2(.24,.24),1.,Color("2b241c"))
 
 func hang(key: String,x: float,y: float,z: float,turn := 0.,tint := "ffffff") -> void:
 	gear.put(key,Transform3D(wall.basis*Basis(Vector3.UP,turn),wall*Vector3(x,y,z)),tint)

@@ -11,6 +11,9 @@ uniform sampler2D timber : source_color, repeat_enable, filter_linear_mipmap_ani
 uniform sampler2D skin : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D relief : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform float size = 1.;
+// 색만 있는 부재의 결(Surface.gdshader 의 PARTS 와 같은 그림). Finish.gd 가 넣고 parts_on 을 켠다.
+uniform sampler2DArray parts : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float parts_on = 0.;
 // 1이면 물자국을 굵고 부드러운 줄기로 흘린다. 눕힌 면에는 줄기를 그리지 않는다.
 uniform float soft = 0.;
 // 윤나는 흰 타일(13)에 비치는 상점가 지붕. 자리와 길 방향은 HighStreet.gd, 유리 밝기는 Look.gd 가 넣는다. 0이면 비침을 셈하지 않는다.
@@ -42,6 +45,8 @@ vec3 pattern(sampler2D map,vec2 q) {
 	return texture(map,q).rgb/max(textureLod(map,vec2(.5),12.).rgb,vec3(.02));
 }
 
+#include "res://shaders/PartLook.gdshaderinc"
+
 // 부드럽게 번지는 얼룩. 0~1
 float hashed(vec2 c) { return fract(sin(dot(c,vec2(127.1,311.7)))*43758.5453); }
 float blot(vec2 p) {
@@ -68,6 +73,11 @@ void fragment() {
 	// 벽을 타고 내린 물자국. 위아래로 길게 늘인다.
 	float streak = pattern(grain,vec2(UV2.x*2.6,UV2.y*.11)+seed).g;
 	float thin = pattern(grain,vec2(UV2.x*9.,UV2.y*.37)+.21).g;
+	if (kind==0 || kind==4) {
+		// 눕힌 쇠판에는 흘러내린 줄이 없다.
+		streak = mix(1.,streak,upright);
+		thin = mix(1.,thin,upright);
+	}
 	float rough = .8;
 	float shine = .5;
 	float metal = 0.;
@@ -81,7 +91,8 @@ void fragment() {
 			float line = 1.-smoothstep(.006-px*.5,.006+px*.5,near);
 			col *= 1.-.42*mix(.012/seed,line,clamp(1.7-px*2.4/seed,0.,1.));
 		}
-		col *= mix(1.,fine,mix(.22,.05,neat))*mix(1.,broad,mix(.45,.16,neat));
+		// 눕힌 면에 세로 줄을 그으면 나무판으로 보인다.
+		col *= mix(1.,fine,mix(.22,.05,neat)*mix(.15,1.,upright))*mix(1.,broad,mix(.45,.16,neat)*mix(.4,1.,upright));
 		rough = mix(.50+.22*(fine-1.),.70+.05*(broad-1.),neat);
 		metal = mix(.12,0.,neat);
 		shine = mix(.5,.38,neat);
@@ -148,7 +159,7 @@ void fragment() {
 		rough = .92;
 		shine = .3;
 	} else if (kind==4) {
-		col *= mix(1.,broad,.25);
+		col *= mix(1.,broad,.25*mix(.4,1.,upright));
 		rough = .58;
 	} else if (kind==8) {
 		// 윤나는 큰 타일. 지붕의 빛이 희미하게 비친다.
@@ -282,10 +293,19 @@ void fragment() {
 		float cloudy = runnel(UV2*.31+.7);
 		mark = clamp(soil*1.15-.34+((thick-1.)*2.6+(slim-1.)*1.7)*upright+(cloudy-1.)*1.8,0.,1.)*mix(.55,1.,upright);
 	}
+	if (parts_on>0. && scan_size<=0. && (kind==0 || kind==1 || kind==4 || kind==7 || kind==20)) {
+		// 색만 있던 쇠와 나무에 요철과 거칠기를 준다.
+		vec4 look = part_look(parts,kind==1 ? q*.8+vec2(seed*7.13,seed*3.7) : spread*.62+seed,kind==1 ? 1. : 0.)*parts_on;
+		look.xy *= mix(1.,.6,neat);
+		col *= 1.+clamp(look.z,-.4,.3)*(kind==1 ? .5 : 1.);
+		rough = clamp(rough+look.w,.18,.98);
+		NORMAL_MAP = vec3(look.xy*.5+.5,1.);
+		NORMAL_MAP_DEPTH = 1.;
+	}
 	if (kind==0 || kind==3 || kind==7 || kind==2) {
 		// 턱이 없는 맨 벽에도 빗물이 흐른 길이 남고, 바닥에서 튄 흙이 무릎 높이까지 앉는다.
-		float trail = (soft>0. ? .5 : 1.)*smoothstep(1.06,1.42,streak*.55+thin*.45)*(.45+.55*smoothstep(.8,1.25,broad))*(1.-.75*neat);
-		float splash = (1.-smoothstep(.04,.62+.35*(broad-1.),UV2.y))*clamp(.35+(fine-.8)*1.1,0.,1.);
+		float trail = (soft>0. ? .5 : 1.)*smoothstep(1.06,1.42,streak*.55+thin*.45)*(.45+.55*smoothstep(.8,1.25,broad))*(1.-.75*neat)*(kind==0 ? upright : 1.);
+		float splash = (1.-smoothstep(.04,.62+.35*(broad-1.),UV2.y))*clamp(.35+(fine-.8)*1.1,0.,1.)*(kind==0 ? upright : 1.);
 		col *= 1.-.34*trail;
 		col = mix(col,vec3(dot(col,vec3(.36)))*vec3(.86,.78,.66)*.72,.60*splash);
 		mark = max(mark,.5*trail);
