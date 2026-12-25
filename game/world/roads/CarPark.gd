@@ -204,10 +204,12 @@ func old_stones() -> void:
 	# 돌은 하나씩 쌓고, 이 면은 틈 뒤만 채운다. 동쪽은 StoneNiche.gd의 둥근 담이 이어받는다.
 	skin(-13.2,-8.9,[[foot,-4.72],[high,func(a: float) -> float: return lip.call(a)-.10]],false,.0,"OldStones")
 	var face := masonry([Vector2(-13.2,-5.04),Vector2(-11.7,-5.04),Vector2(-10.6,-5.04),Vector2(-9.7,-5.04),Vector2(-8.9,-5.04)],foot,high,.42,2511,PINK_STONE,PINK_MUD)
-	face.mortar = .75
-	face.chip = .010
+	# 돌 크기가 들쭉날쭉하고 틈은 모르타르로 얕게 메웠다(N238 H315).
+	face.mortar = .92
+	face.chip = .012
+	face.loose = Vector2(.27,.25)
 	face.backing()
-	face.diamonds(.31,.011,.036)
+	face.diamonds(.31,.009,.026)
 	set_stones(face,"OldMasonry")
 	# N251에서 보이는 담 서단. 턱은 주차장 뒤 충돌선 안에 둔다.
 	for j in 9:

@@ -29,6 +29,15 @@ var shop_line := PackedVector3Array()
 var track_line := PackedVector3Array()
 
 func part_material(tint: String) -> Material:
+	if tint==PAINT:
+		# 자동차가 밟아 군데군데 벗겨진 흰 선
+		var worn := ShaderMaterial.new()
+		worn.shader = preload("res://shaders/Avenue.gdshader")
+		worn.set_shader_parameter("grain",grain)
+		worn.set_shader_parameter("paint",Color("c9c7bf"))
+		worn.set_shader_parameter("stripe",true)
+		worn.set_shader_parameter("peel",1.)
+		return worn
 	if tint!="north_lot":
 		return super.part_material(tint)
 	var mat := ShaderMaterial.new()
@@ -63,10 +72,13 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 		var side := (u+v)/(1.+u.dot(v))
 		var pinch := smoothstep(41.,60.,p.x)*(1.-smoothstep(68.,81.,p.x))
 		var width := lerpf(2.22,2.62,smoothstep(116.,141.,p.x))
-		var lot := smoothstep(107.,112.,p.x)*(1.-smoothstep(122.,125.,p.x))
+		# N347 꽃집 앞은 전봇대에서 한 뼘 반 떨어져 곧게 지난다.
+		var lot := lerpf(.47*smoothstep(90.,105.,p.x),1.,smoothstep(107.,112.,p.x))*(1.-smoothstep(122.,125.,p.x))
 		# N362. 세 집 앞에서는 흰 선이 처마 쪽으로 붙는다.
 		var inn := smoothstep(48.,59.,p.x)*(1.-smoothstep(73.,82.,p.x))
-		shop_line.append(p+side*(width+1.05*inn-.79*lot+.98*smoothstep(150.,152.8,p.x)))
+		# N366·N369·N370. 서쪽 끝 여섯 집 앞에서도 집 쪽 도랑 덮개에 바짝 붙는다.
+		var close := .32*(1.-smoothstep(33.,42.,p.x))
+		shop_line.append(p+side*(width+close+1.05*inn-.79*lot+.98*smoothstep(150.,152.8,p.x)))
 		if p.x<148.:
 			track_line.append(p-side*(3.11+.18*pinch+.73*smoothstep(141.,149.,p.x)))
 		if p.x>=57. and p.x<149.:
@@ -134,8 +146,6 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 	var west_cracks := preload("res://world/roads/RoadCracks.gd").new()
 	add_child(west_cracks)
 	west_cracks.shelf = .0105
-	west_cracks.bold = 1.7
-	west_cracks.position.y = .004
 	west_cracks.resin = Color("34393e")
 	west_cracks.build(line,53.,79.)
 	# 철망 너머 주차 공터. 선로로 갈수록 폭이 줄어드는 삼각형 땅.
@@ -211,8 +221,8 @@ const MIRROR := Vector3(-17.25,2.82,-22.32)
 const PARK_WEST := Vector2(-10.92,21.4)
 const PARK_X := -4.62
 const PARK_POSTS := [
-	Vector3(-12.46,2.74,-25.63),Vector3(2.36,2.72,-23.79),
-	Vector3(17.5,2.67,-23.79),Vector3(34.21,2.68,-23.69),Vector3(47.44,2.75,-23.7)]
+	Vector3(-12.46,2.74,-25.63),Vector3(2.68,2.69,-25.05),
+	Vector3(17.72,2.67,-24.42),Vector3(34.21,2.68,-23.69),Vector3(47.44,2.75,-23.7)]
 const SHOP_HOOKS := [
 	Vector3(-13.1,7.07,-26.7),Vector3(1.84,7.43,-25.84),
 	Vector3(16.68,7.61,-26.34),Vector3(32.09,7.33,-25.4),Vector3(46.92,7.35,-25.43)]
@@ -250,7 +260,7 @@ func park_approach(roads: Array,walker: Walk) -> void:
 	for i in range(1,street.size()):
 		var p := street[i]
 		var towards := (p-street[i-1]).cross(Vector3.UP).normalized()
-		var near_shop := p+towards*2.22
+		var near_shop := p+towards*(2.22+.32*smoothstep(-8.,-1.,p.x))
 		var near_park := p-towards*3.11
 		var drain := p-towards*3.65
 		if p.x< -8.:
@@ -307,6 +317,17 @@ func park_approach(roads: Array,walker: Walk) -> void:
 		span(rim[i-1]+shift,rim[i]+shift,.153,.332,"88867c")
 	bent_channel(park_covers)
 	park_crossing()
+	# N366·N369·N370. 서쪽 끝 여섯 집 앞의 메운 금
+	var way := PackedVector3Array()
+	for i in range(street.size()-1,0,-1):
+		way.append(street[i])
+	way.append_array(line)
+	var cracks := preload("res://world/roads/RoadCracks.gd").new()
+	add_child(cracks)
+	cracks.shelf = .0105
+	cracks.bold = 1.1
+	cracks.resin = Color("34383b")
+	cracks.build(way,-3.,52.)
 
 # 동쪽에서 서쪽으로 이어지는 두 선을 각자 횡단보도 경계에서 자른다.
 func crossing_edge(a: Vector3,b: Vector3) -> void:

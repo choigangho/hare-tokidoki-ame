@@ -2,6 +2,8 @@ shader_type spatial;
 // 말아 올리는 철제 셔터. 살마다 둥근 배와 접힌 골이 있고, 위에서 흘러내린 때와 아래쪽 녹이 앉는다.
 // 살 간격이 화면 한 픽셀에 가까워지면 줄을 평균색으로 바꾼다.
 uniform vec3 enamel : source_color;
+uniform float ground = 3.42;
+uniform float rusty = .62;
 varying vec3 place;
 varying vec3 facing;
 
@@ -36,9 +38,9 @@ void fragment() {
 	vec3 tone = enamel*(.95+.08*(slat-.5)*fade);
 	tone *= 1.-.15*smoothstep(.52,.82,run)-.13*smoothstep(.5,.85,cloud);
 	tone *= 1.-.62*seam*fade-.05*(1.-fade);
-	float foot = 1.-smoothstep(.0,.55,place.y-3.42);
+	float foot = 1.-smoothstep(.0,.55,place.y-ground);
 	float rust = smoothstep(.70,.90,noise(vec2(along*23.,place.y*9.))*.55+.45*run+.16*foot+.10*seam);
-	tone = mix(tone,vec3(.20,.085,.035),rust*.62);
+	tone = mix(tone,vec3(.20,.085,.035),rust*rusty);
 	ALBEDO = tone;
 	METALLIC = .0;
 	ROUGHNESS = mix(.52,.85,rust);

@@ -222,11 +222,7 @@ func crossing(walker: Walk) -> void:
 	add_child(stop_sign)
 	stop_sign.stand(branch_point(walker,STOP_T,STOP_D),BRANCH.normalized())
 	walker.lamp_posts.append(stop_sign.position)
-	var paint := ShaderMaterial.new()
-	paint.shader = preload("res://shaders/WornLetters.gdshader")
-	for j in range(3):
-		var center := branch_point(walker,4.75+j*2.2,1.0)
-		stop_sign.paint_glyph("止まれ"[j],center,paint,walker.height_at)
+	# 길바닥의 止まれ와 정지선은 districts/east/StationRoad.gd가 그린다.
 
 func lamp(base: Vector3,arm: Vector3) -> void:
 	var top := base+Vector3.UP*6.72

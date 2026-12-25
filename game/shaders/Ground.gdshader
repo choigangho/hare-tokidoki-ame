@@ -203,9 +203,9 @@ void fragment() {
 		base *= vec3(.32,.35,.38);
 		lift = .45;
 		roughness = .78+.14*dust+.06*pits;
-		// N344~N362 와 큰 건널목 둘레(N312·N319). 사진처럼 골재가 드러난 옅은 회색이고, 결은 스캔에서 가져온다.
+		// N344~N370 과 큰 건널목 둘레(N312·N319). 사진처럼 골재가 드러난 옅은 회색이고, 결은 스캔에서 가져온다.
 		if (has_scan) {
-			float west = smoothstep(40.,50.,ground_pos.x)*(1.-smoothstep(174.,188.,ground_pos.x))*smoothstep(-68.,-62.,ground_pos.y)*(1.-smoothstep(-12.,-8.,ground_pos.y));
+			float west = smoothstep(-15.,-8.,ground_pos.x)*(1.-smoothstep(174.,188.,ground_pos.x))*smoothstep(-68.,-62.,ground_pos.y)*(1.-smoothstep(-12.,-8.,ground_pos.y));
 			float cross_road = 1.-smoothstep(24.,36.,distance(ground_pos,vec2(196.,-49.)));
 			// 정류장에서 역 앞 모퉁이까지(N371~N384)
 			float shore_road = (1.-smoothstep(9.,12.,path_distance(ground_pos,vec2(178.,-22.),vec2(150.,7.))))*smoothstep(146.,152.,ground_pos.x-.4*ground_pos.y);
@@ -313,10 +313,10 @@ void fragment() {
 			vec2 p = vec2(dot(rel,vec2(.7988,-.6016)),dot(rel,vec2(-.6016,-.7988)));
 			bool band = p.x>-.10 && p.x<1.66 && p.y>2.45;
 			bool mat = abs(p.x-.77)<.93 && p.y>.12 && p.y<1.98;
-			vec2 unit = band ? vec2(.5867,.60) : (mat ? vec2(.465,.465) : vec2(.236,.121));
+			vec2 unit = band ? vec2(.352,.40) : (mat ? vec2(.465,.465) : vec2(.236,.121));
 			vec2 q = p-(band ? vec2(-.10,2.45) : (mat ? vec2(-.16,.12) : vec2(0.)));
 			float row = floor(q.y/unit.y);
-			if (band) q.y += .3*mod(floor(q.x/unit.x),2.);
+			if (band) q.y += .2*mod(floor(q.x/unit.x),2.);
 			else if (!mat) q.x += unit.x*(.5*mod(row,2.)+.10*sin(row*2.4));
 			row = floor(q.y/unit.y);
 			vec2 id = vec2(floor(q.x/unit.x),row);
@@ -720,4 +720,11 @@ void fragment() {
 	// 아스팔트는 잔 요철이 볕을 흩어 거의 번들거리지 않는다. 젖으면 Finish 가 다시 올린다.
 	SPECULAR = mix(.5,.18,lift/.45);
 	ROUGHNESS = roughness;
+	// 육교 북쪽 주차장은 물이 빠지게 기울어 있어 비가 와도 통째로 고이지 않고 낮은 데만 얕게 젖는다.
+	// 거칠기의 정수 자리로 고이는 양을 넘긴다(Finish.gdshaderinc 의 fw_slab).
+	vec2 lot = vec2(dot(ground_pos-vec2(235.11,-104.79),vec2(.8092,-.5874)),dot(ground_pos-vec2(235.11,-104.79),vec2(.5874,.8092)));
+	if (has_asphalt && upward>.8 && lot.x>-14. && lot.x<13.5 && lot.y>-5. && lot.y<7.) {
+		float low = texture(weathering,ground_pos*.043).r*.7+texture(weathering,ground_pos*.19).r*.3;
+		ROUGHNESS = min(roughness,.98)+2.+floor(5.*smoothstep(.24,.40,low));
+	}
 }

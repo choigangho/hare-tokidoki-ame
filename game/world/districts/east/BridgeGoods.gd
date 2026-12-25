@@ -18,6 +18,7 @@ func build_bridge(world: Dictionary,bridge: HareBridge,posts: PackedVector3Array
 	gear.finish()
 	marks.finish()
 	wall = Transform3D.IDENTITY
+	close("BridgeGoods_")
 
 ## 발밑에 세우고 앞이 out 을 보게 한다.
 func stand(key: String,flat: Vector2,out: Vector3,height: Callable,blocks := [0.],dirt := Vector2(.34,.34)) -> void:
@@ -69,12 +70,7 @@ func trackside(posts: PackedVector3Array) -> void:
 
 func on_bridge(bridge: HareBridge,height: Callable) -> void:
 	var frame := bridge.global_transform
-	for k in 5:
-		var x := 8.0+k*1.05
-		for side: float in [-1.,1.]:
-			var edge := bridge.edge_at(x,side)
-			var turn := Basis(Vector3.UP,0. if side>0 else PI)
-			gear.put("mouth_wire_guard",frame*Transform3D(turn,Vector3(x,HareBridge.TOP-.72,edge.z)))
+	wire_guards(bridge)
 	# 높이 표지. 기둥 바닥에서 1.9 m쯤에 감겼고 차가 오는 쪽을 본다.
 	var length := bridge.length
 	var pier := Vector3(HareBridge.PIER,0,0)
@@ -105,6 +101,41 @@ func on_bridge(bridge: HareBridge,height: Callable) -> void:
 	var foot := frame*pier
 	stand("mouth_leaning_board",Vector2(foot.x-.92,foot.z+.33),Vector3(.52,0,.86),height,[0.],Vector2(.6,.4))
 	gear.put("mouth_deck_note",frame*Transform3D(Basis(Vector3.UP,PI).scaled(Vector3.ONE*.7),Vector3(length-2.85,8.12,HareBridge.HEAD_E-HareBridge.SKIRT+.047)))
+
+# 상판 밑에 붙어 양옆으로 삐져나온 고압선 보호판(N253 H000·N247 H315). 두 턱이 선 홈통 모양이고 밑에 든 쪽은 그을렸다.
+# 한쪽에 서너 장이고 서로 붙어 있는 정도가 다르다. 길이와 기울기는 사진 비례로 추정했다.
+func wire_guards(bridge: HareBridge) -> void:
+	const SOOT := "17140f"
+	const OCHRE := "a87a3c"
+	const WIDE := .46
+	const TURN_UP := .60
+	var frame := bridge.global_transform
+	for item: Array in [[-1.,8.05,1.30],[-1.,9.75,1.15],[-1.,10.45,1.10],[-1.,11.55,.95],[1.,8.35,1.10],[1.,9.30,1.20],[1.,11.0,1.0]]:
+		var side: float = item[0]
+		var x: float = item[1]
+		var edge := bridge.edge_at(x,side)
+		var under := Vector3(x,HareBridge.TOP-.735,edge.z-side*.10)
+		var inner := under-Vector3(0,.10,side*1.25)
+		var tip := under+Vector3(0,sin(TURN_UP),side*cos(TURN_UP))*(item[2] as float)
+		for run: Array in [[inner,under,SOOT],[under,tip,OCHRE]]:
+			var a: Vector3 = run[0]
+			var c: Vector3 = run[1]
+			var go := a.direction_to(c)
+			var turn := Basis(Vector3.RIGHT,go.cross(Vector3.RIGHT),go).orthonormalized()
+			if turn.y.y<0.:
+				turn = Basis(-turn.x,-turn.y,turn.z)
+			var middle := (a+c)*.5
+			var long := a.distance_to(c)+.02
+			var dark: String = SOOT if run[2]==SOOT else "6f4d24"
+			var axes := frame.basis*turn
+			piece(frame*middle,Vector3(WIDE,.020,long),run[2],axes)
+			for rim: float in [-1.,1.]:
+				piece(frame*(middle+turn.x*rim*(WIDE*.5-.012)-turn.y*.055),Vector3(.024,.12,long),run[2],axes)
+			for k in 2:
+				piece(frame*(middle+turn.z*long*(k-.5)*.72-turn.y*.028),Vector3(WIDE-.05,.045,.030),dark,axes)
+		# 상판에 매단 짧은 쇠
+		for k: float in [-.16,.16]:
+			piece(frame*(under-Vector3(-k,-.02,side*.30)),Vector3(.03,.16,.03),"4a2b1b",frame.basis)
 
 # 계단 밑에 쌓아 둔 음료 상자와 울타리, 붉은 철제함(N247 H180·H225). 머리가 닿아 원래 걷지 못하는 자리다.
 func under_stairs(bridge: HareBridge) -> void:

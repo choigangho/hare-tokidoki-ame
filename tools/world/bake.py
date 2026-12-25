@@ -65,6 +65,7 @@ import occluders
 import shop_steps
 import car_park
 import garage_row
+import park_row
 import plaza
 import avenue_shops
 import avenue_corner
@@ -97,6 +98,7 @@ import ridge_lane
 import stone_ridge
 import bamboo_turn
 import vine_lane
+import bank_fork
 # 서부 W02 N218
 import empty_house
 # [구역 E42]
@@ -144,11 +146,16 @@ from parapets import solids
 from ground import build_walk, routes as walk_routes
 
 
+# 따로 띄우는 파이썬도 재료 목록에 없는 파일을 읽으면 멈춘다.
+WATCHED = 'import sys, shelf; shelf.watch(); '
+
+
 def generate(tmp):
     # 생성기의 가게 목록도 임시 폴더로 보내 이전 작업을 덮어쓰지 않는다.
-    env = dict(os.environ, V11_ALL='1', PYTHONPATH=str(PLAN))
+    env = dict(os.environ, V11_ALL='1', PYTHONPATH=os.pathsep.join([str(PLAN),str(ROOT/'tools/world')]))
     # 집은 땅 묶음을 읽지 않으므로 나란히 만든다.
-    town = subprocess.Popen([sys.executable, PLAN/'make_world.py', PLAN/'data', tmp], env=env)
+    town = subprocess.Popen([sys.executable, '-c', WATCHED+'import runpy; del sys.argv[0]; runpy.run_path(sys.argv[0],run_name="__main__")',
+                             PLAN/'make_world.py', PLAN/'data', tmp], env=env)
     try:
         generate_homes(tmp,env)
     finally:
@@ -163,8 +170,9 @@ def generate_homes(tmp,env):
     base = tmp/'home'
 
     shutil.copytree(PLAN/'data', base/'data')
-    # 윈도우는 관리자 권한 없이 폴더를 이어 붙이지 못하므로 복사한다.
-    shutil.copytree(ROOT/'tools/mesh', tmp/'mesh', ignore=shutil.ignore_patterns('__pycache__'))
+    # house_roofs.py 는 자기 폴더 옆의 mesh 에서 재질 표를 찾는다.
+    (tmp/'mesh').mkdir()
+    shutil.copy(ROOT/'tools/mesh/mat_plan.json', tmp/'mesh')
     # 실제 문의 중심은 원래 지도상의 입구와 다르다. 집터와 지붕은 두고 길에 닿는 층만 맞춘다.
     pads = base/'data/pads.json'
     data = json.loads(pads.read_text())
@@ -188,7 +196,7 @@ def generate_homes(tmp,env):
     source['houses'] = street_line.looks([h for h in source['houses'] if h['id'] not in ALLEY])
     look.write_text(json.dumps(source, ensure_ascii=False))
     subprocess.run([sys.executable, '-c',
-                    'import sys, house_roofs as h; h.HERE=sys.argv[1]; h.build(h.HERE+"/data",h.HERE,close_storeys=True)',
+                    WATCHED+'import house_roofs as h; h.HERE=sys.argv[1]; h.build(h.HERE+"/data",h.HERE,close_storeys=True)',
                     base], env=env, check=True)
 
 
@@ -275,6 +283,9 @@ def carve(path, *, street=False, scatter=False):
                 if m['name'].startswith(('R_','T_ground')):
                     pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,vine_lane.FLOOR)
                 triangles = vine_lane.walls(m['name'],pos,triangles)
+                if m['name'].startswith(('R_','T_ground')):
+                    pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,bank_fork.CUT)
+                triangles = bank_fork.walls(m['name'],pos,triangles)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,empty_house.AREA)
                 triangles = empty_house.walls(m['name'],pos,triangles)
                 # [구역 E42]
@@ -415,6 +426,7 @@ def carve(path, *, street=False, scatter=False):
             if not street:
                 pos,normals,uv,triangles = car_park.clear(m['name'],pos,normals,uv,triangles)
                 triangles = garage_row.clear(m['name'],pos,triangles)
+                triangles = park_row.clear(m['name'],pos,triangles)
                 pos,normals,uv,triangles = plaza.clear(m['name'],pos,normals,uv,triangles)
         yield m['name'], m['pbrMetallicRoughness']['baseColorFactor'][:3], pos, normals, uv, triangles
 
@@ -671,7 +683,7 @@ def surfaces(path,parts=None):
                 yield from north_loop.wall(path.with_name("world_v11.json"))
                 yield east_ridge.bank(rgb)
                 pos,tris = blend_border(pos,tris)
-                yield from empty_house.brink(vine_lane.brink(bamboo_turn.brink(stone_ridge.brink(closures(pos,normals,tris)))))
+                yield from empty_house.brink(bank_fork.brink(vine_lane.brink(bamboo_turn.brink(stone_ridge.brink(closures(pos,normals,tris))))))
             # 기존 짧은 수직 흙띠가 높아진 옹벽 한가운데 네모로 끼지 않도록 잇는다.
             vertical = (normals[tris,1]==0).all(1)
             upright = vertical & (pos[tris,1].min(1)>15)
@@ -1062,7 +1074,7 @@ def bake(tmp):
     ridge_link.clear_verge(trees)
     trees.write_text(json.dumps(rail_walk.clear_plants(tmp/'world_v11.json',json.loads(trees.read_text())),separators=(',',':')))
     west_descent.garden(trees,read(tmp/"SM_Terrain.glb"),world,hillside.scatter)
-    trees.write_text(json.dumps(vine_lane.clear(bamboo_turn.clear(json.loads(trees.read_text())),read(tmp/"SM_Terrain.glb")),separators=(',',':')))
+    trees.write_text(json.dumps(bank_fork.clear(vine_lane.clear(bamboo_turn.clear(json.loads(trees.read_text())),read(tmp/"SM_Terrain.glb"))),separators=(',',':')))
     contact(shaded,tmp/"trees.json",tmp/"contact.bin",steps,read(tmp/"SM_Paths.glb"))
     west_garden(tmp/"trees.json")
     tread(tmp/"walk.bin",tmp/"tread.bin")
