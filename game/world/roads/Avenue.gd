@@ -366,12 +366,16 @@ func station_road(roads: Array,walker: Walk) -> void:
 		if Vector2(points[i].x,points[i].z).distance_to(Vector2(181.8,-25.7))<Vector2(points[spot].x,points[spot].z).distance_to(Vector2(181.8,-25.7)):
 			spot = i
 	var back := points[spot].direction_to(points[spot+1])
-	var limit := StopMark.new()
-	add_child(limit)
 	var heart := points[spot]-sides_at[spot]*(station_offset(spot-first)+SHOP_LINE)*.5
-	limit.global_transform = Transform3D(Basis(back.cross(Vector3.UP).normalized()*-.72,Vector3.UP,back*2.5),heart)
-	for k in 2:
-		limit.paint_glyph("40"[k],heart+limit.global_basis.x*(k-.5)*1.22,part_material("c67c26"),func(at: Vector2) -> float: return lerpf(points[spot].y,points[spot+1].y,(at-Vector2(points[spot].x,points[spot].z)).dot(Vector2(back.x,back.z))/points[spot].distance_to(points[spot+1])))
+	var ahead := -back
+	var right := ahead.cross(Vector3.UP).normalized()
+	# 글꼴이 아니라 각진 형판 글자다. 획은 [시작, 끝, 굵기]이고 x 는 읽는 사람의 오른쪽, y 는 글자 위쪽(m)이다.
+	for stroke: Array in [
+		[Vector2(-.26,-2.3),Vector2(-.26,2.3),.20],[Vector2(-.80,-1.35),Vector2(-.12,-1.35),.36],[Vector2(-.70,-1.35),Vector2(-.30,2.2),.20],
+		[Vector2(.20,-2.15),Vector2(.20,2.15),.20],[Vector2(.70,-2.15),Vector2(.70,2.15),.20],[Vector2(.10,2.12),Vector2(.80,2.12),.36],[Vector2(.10,-2.12),Vector2(.80,-2.12),.36]]:
+		var from := heart+right*(stroke[0] as Vector2).x+ahead*(stroke[0] as Vector2).y
+		var to := heart+right*(stroke[1] as Vector2).x+ahead*(stroke[1] as Vector2).y
+		span(from+Vector3.UP*.015,to+Vector3.UP*.015,stroke[2],.013,"c67c26")
 	# 세 단 앞에서 건너편 상점으로 이어지는 횡단보도.
 	var cross_index := first+17
 	var axis := points[cross_index].direction_to(points[cross_index+1])
