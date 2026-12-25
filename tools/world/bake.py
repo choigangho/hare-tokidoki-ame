@@ -68,6 +68,7 @@ import garage_row
 import park_row
 import park_corner
 import step_corner
+import sea_corner
 import plaza
 import avenue_shops
 import avenue_corner
@@ -442,6 +443,7 @@ def carve(path, *, street=False, scatter=False):
                 triangles = park_row.clear(m['name'],pos,triangles)
                 triangles = park_corner.clear(m['name'],pos,triangles)
                 triangles = step_corner.clear(m['name'],pos,triangles)
+                triangles = sea_corner.clear(m['name'],pos,triangles)
                 pos,normals,uv,triangles = step_corner.lay(m['name'],pos,normals,uv,triangles,summit._cut_boxes)
                 triangles = shade_fork.raze(m['name'],pos,triangles)
                 pos,normals,uv,triangles = plaza.clear(m['name'],pos,normals,uv,triangles)

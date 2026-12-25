@@ -156,6 +156,7 @@ func fill() -> void:
 		HareLamps.airy = on
 		if town.fresh_look:
 			town.fresh_look.lamps.set_airy(on))
+	tick(ticks,"유리에 비치는 둘레",func() -> bool: return HareLook.glass,HareLook.set_glass)
 	if town.sunbeams:
 		tick(ticks,"볕 줄기",func() -> bool: return town.sunbeams.visible,func(on: bool) -> void: town.sunbeams.visible = on)
 	tick(ticks,"화면 주사율에 맞추기",func() -> bool: return DisplayServer.window_get_vsync_mode()!=DisplayServer.VSYNC_DISABLED,func(on: bool) -> void:

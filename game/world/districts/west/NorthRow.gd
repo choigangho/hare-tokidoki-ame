@@ -936,24 +936,15 @@ func skyline() -> void:
 		var opening := shed+axes_shed*Vector3(-2.+k*2.,1.8,-1.47)
 		piece(opening,Vector3(1.55,1.06,.08),"8a8d89",axes_shed)
 		piece(opening-axes_shed.z*.05,Vector3(1.43,.95,.05),"4e5659",axes_shed)
-	for house in [[37.8,35.2,16.4,6,"806d64"],[88.,46.,13.,4,"b7ac9d"],[143.3,34.3,16.,5,"bbb9b2"]]:
+	for house in [[37.8,35.2,16.4,6,"806d64"],[88.,46.,13.,4,"b7ac9d"]]:
 		var floors: int = house[3]
 		var w: float = house[2]
 		var level_h := 3.03
 		var h := floors*level_h
 		var base := to_local(Vector3(house[0],2.6,house[1]))
 		var axes := basis.inverse()
-		# N382 역 앞 차도와 자전거 지붕 뒤쪽 선에 맞춘 서쪽 건물.
-		if floors==5:
-			axes = axes*Basis(Vector3.UP,deg_to_rad(46.))
 		piece(base+Vector3.UP*h*.5,Vector3(w,h,9.),house[4],axes)
 		piece(base+Vector3.UP*h,Vector3(w+.36,.28,9.34),CREAM,axes)
-		if floors==5:
-			var tower := base-axes.x*5.35-axes.z*3.3
-			piece(tower+Vector3.UP*(h*.5+1.96),Vector3(4.31,h+4.12,4.21),"cdcac4",axes)
-			piece(tower+Vector3.UP*(h+4.1),Vector3(4.68,.23,4.59),CREAM,axes)
-			for j in 6:
-				piece(tower+Vector3.UP*(2.36+2.95*j)-axes.z*2.16,Vector3(1.6,1.64,.14),"525b5d",axes)
 		if house[0]==37.8:
 			# 서쪽 굽이에서 옆면의 발코니까지 보인다.
 			for k in floors:
