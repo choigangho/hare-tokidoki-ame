@@ -72,6 +72,7 @@ import avenue_shops
 import avenue_corner
 import hill_terrace
 import upper_lane
+import track_upper
 import gable_lane
 import gym_lane
 import shrine_yard
@@ -422,6 +423,7 @@ def carve(path, *, street=False, scatter=False):
             pos = hillside_doors(m['name'],pos,triangles)
             triangles = port_steps.buried_shop(m["name"],pos,triangles)
             pos,triangles = rooftops.port_canopy(m["name"],pos,triangles)
+            triangles = track_upper.clear(m['name'],pos,triangles)
         if not scatter:
             pos = market_fork.seat(m['name'],pos)
             if not street:
