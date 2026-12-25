@@ -13,11 +13,13 @@
 python3 make_world.py [data 폴더] OUT폴더
 """
 import sys, os, json, math, hashlib
+from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from scipy import ndimage
 from scipy.spatial import cKDTree
 from shapely.geometry import Polygon, MultiPolygon, LineString, Point, box
 from shapely.ops import unary_union
+import shapely
 from shapely import constrained_delaunay_triangles
 from skimage.draw import polygon as rpoly
 
@@ -28,6 +30,7 @@ from roles import PLAY, ROLES  # noqa: E402
 import story_bld  # noqa: E402
 
 FLOOR, BASE, SKIRT, CAP, WALL_T, GAUGE = 2.8, 0.45, 0.6, 1.0, 0.35, 1.067
+POOL = ThreadPoolExecutor(os.cpu_count())
 
 
 def polys(g):
@@ -46,13 +49,22 @@ def tris_of(poly, cell):
     """다각형을 cell 격자로 잘라 조각마다 제약 들로네 삼각형(끝이 늘어진 긴 삼각형 없이 고르게 휘게)."""
     out = []
     mnx, mny, mxx, mxy = poly.bounds
-    for x in np.arange(math.floor(mnx / cell) * cell, mxx, cell):
-        for y in np.arange(math.floor(mny / cell) * cell, mxy, cell):
-            for p in polys(poly.intersection(box(x, y, x + cell, y + cell))):
-                for t in getattr(constrained_delaunay_triangles(p), "geoms", []):
-                    c = np.asarray(t.exterior.coords)[:3]
-                    if abs(cr2(c[1] - c[0], c[2] - c[0])) > 1e-6: out.append(c)
+    x, y = np.meshgrid(np.arange(math.floor(mnx / cell) * cell, mxx, cell), np.arange(math.floor(mny / cell) * cell, mxy, cell), indexing="ij")
+    cells = shapely.box(x.ravel(), y.ravel(), x.ravel() + cell, y.ravel() + cell)
+    shapely.prepare(poly)                                            # 닿지 않는 칸이 대부분이라 먼저 빨리 거름
+    for piece in spread(shapely.intersection, poly, cells[shapely.intersects(poly, cells)]):
+        for p in polys(piece):
+            for t in getattr(constrained_delaunay_triangles(p), "geoms", []):
+                c = np.asarray(t.exterior.coords)[:3]
+                if abs(cr2(c[1] - c[0], c[2] - c[0])) > 1e-6: out.append(c)
     return out
+
+
+def spread(cut, poly, cells):
+    """칸마다 자르는 셈을 여러 코어에 나눔(shapely 는 셈하는 동안 파이썬을 놓아줌). 순서와 결과는 하나씩 할 때와 같음."""
+    if len(cells) < 64: return cut(poly, cells)
+    parts = np.array_split(cells, min(len(cells) // 16, 8 * (os.cpu_count() or 1)))
+    return np.concatenate(list(POOL.map(lambda part: cut(poly, part), parts)))
 
 
 def add_top(M, mat, poly, zf, cell=1.0):
@@ -231,10 +243,11 @@ def main():
                 stair_cut.append(strip); seg_strips.append(strip)
             # 검사: 이 토막 가운데선 t0~t1 사이 골목 면이 단으로 다 덮였나(덮이지 않은 곳 = 땅도 빠져 하늘이 보임)
             cov_ = unary_union(seg_strips).buffer(0.02) if seg_strips else Polygon(); mnx, mny, mxx, mxy = local.bounds if not local.is_empty else (0, 0, 0, 0)
-            for X_ in np.arange(mnx, mxx, 0.2):
-                for Y_ in np.arange(mny, mxy, 0.2):
-                    P = Point(X_, Y_)
-                    if local.contains(P) and t0 + 0.05 < ls.project(P) < t1 - 0.05 and not cov_.contains(P): stair_holes.append((e["id"], round(X_, 1), round(Y_, 1)))
+            spots = np.stack(np.meshgrid(np.arange(mnx, mxx, 0.2), np.arange(mny, mxy, 0.2), indexing="ij"), -1).reshape(-1, 2)
+            spots = spots[shapely.contains_xy(local, spots)] if len(spots) else spots
+            along = shapely.line_locate_point(ls, shapely.points(spots))
+            spots = spots[(along > t0 + 0.05) & (along < t1 - 0.05)]
+            stair_holes += [(e["id"], round(X_, 1), round(Y_, 1)) for X_, Y_ in spots[~shapely.contains_xy(cov_, spots)]]
     stair_u = unary_union(stair_cut) if stair_cut else Polygon()         # 덧버퍼 없이(1 cm 틈)
     from collections import Counter
     print("[plan11] 계단 덮개 빈 점(0.2 m)", len(stair_holes), Counter(h[0] for h in stair_holes).most_common(8), stair_holes[:5])
@@ -356,9 +369,9 @@ def main():
     jj, ii_ = np.nonzero(full); ii = (jj * nx + ii_)
     I = np.c_[ii, ii + 1, ii + nx + 1, ii, ii + nx + 1, ii + nx].reshape(-1, 3)
     MT.grid("T_ground", V, I)
-    for j, i in zip(*np.nonzero(on_band)):                           # 걸친 칸: 칸 − 덮개
-        cell = box(x0 + i, y0 + j, x0 + i + 1, y0 + j + 1)
-        for p in polys(cell.difference(COVER)):
+    j, i = np.nonzero(on_band)                                       # 걸친 칸: 칸 − 덮개
+    for piece in spread(lambda cover, part: shapely.difference(part, cover), COVER, shapely.box(x0 + i, y0 + j, x0 + i + 1, y0 + j + 1)):
+        for p in polys(piece):
             for t in getattr(constrained_delaunay_triangles(p), "geoms", []):
                 c = np.asarray(t.exterior.coords)[:3]
                 if abs(cr2(c[1] - c[0], c[2] - c[0])) < 1e-6: continue

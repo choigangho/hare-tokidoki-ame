@@ -14,7 +14,8 @@ from blinds import hang
 from finishes import Finishes
 from utilities import prepare, clear_heaters
 import argparse
-import hashlib
+import shelf
+from concurrent.futures import ThreadPoolExecutor
 import market
 import descent
 import quay
@@ -94,6 +95,7 @@ import ridge_lane
 # 서부 W13 능선
 import stone_ridge
 import bamboo_turn
+import vine_lane
 # 서부 W02 N218
 import empty_house
 # [구역 E42]
@@ -144,18 +146,16 @@ from ground import build_walk, routes as walk_routes
 def generate(tmp):
     # 생성기의 가게 목록도 임시 폴더로 보내 이전 작업을 덮어쓰지 않는다.
     env = dict(os.environ, V11_ALL='1', PYTHONPATH=str(PLAN))
-    subprocess.run([sys.executable, PLAN/'make_world.py', PLAN/'data', tmp], env=env, check=True)
-    generate_homes(tmp,env)
+    # 집은 땅 묶음을 읽지 않으므로 나란히 만든다.
+    town = subprocess.Popen([sys.executable, PLAN/'make_world.py', PLAN/'data', tmp], env=env)
+    try:
+        generate_homes(tmp,env)
+    finally:
+        if town.wait():
+            raise SystemExit('마을 땅을 만들지 못함')
 
 
 SEPARATE_STEPS = {"B2487", "B2380"}
-
-
-def facade_version():
-    digest = hashlib.sha256()
-    for name in ('house_dress.py', 'house_roofs.py', 'data/house_look.json'):
-        digest.update((PLAN/name).read_bytes())
-    return digest.hexdigest()
 
 
 def generate_homes(tmp,env):
@@ -189,10 +189,22 @@ def generate_homes(tmp,env):
     subprocess.run([sys.executable, '-c',
                     'import sys, house_roofs as h; h.HERE=sys.argv[1]; h.build(h.HERE+"/data",h.HERE,close_storeys=True)',
                     base], env=env, check=True)
-    (base/"facade.sha256").write_text(facade_version())
+
+
+CACHE = {}
 
 
 def read(path, *, street=False, scatter=False):
+    """구역마다 자르고 낮춘 땅·길·담·집. 한 번 굽는 동안 마흔 번 넘게 찾으므로 처음 만든 것을 다시 쓴다."""
+    key = (path,street,scatter,path.stat().st_mtime_ns)
+    if key not in CACHE:
+        CACHE[key] = list(carve(path,street=street,scatter=scatter))
+    for name,rgb,*arrays in CACHE[key]:
+        # 제자리에서 고치는 구역이 있어 고칠 수 있는 배열은 복사해서 준다.
+        yield name,rgb,*[array.copy() if array.flags.writeable else array for array in arrays]
+
+
+def carve(path, *, street=False, scatter=False):
     """tools/mesh/glb.py가 쓰는 연속 배열만 읽는다."""
     with path.open('rb') as f:
         f.seek(12)
@@ -259,6 +271,9 @@ def read(path, *, street=False, scatter=False):
                 triangles = stone_ridge.walls(m['name'],pos,triangles)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,bamboo_turn.AREA)
                 triangles = bamboo_turn.walls(m['name'],pos,triangles)
+                if m['name'].startswith(('R_','T_ground')):
+                    pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,vine_lane.FLOOR)
+                triangles = vine_lane.walls(m['name'],pos,triangles)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,empty_house.AREA)
                 triangles = empty_house.walls(m['name'],pos,triangles)
                 # [구역 E42]
@@ -654,7 +669,7 @@ def surfaces(path,parts=None):
                 yield from north_loop.wall(path.with_name("world_v11.json"))
                 yield east_ridge.bank(rgb)
                 pos,tris = blend_border(pos,tris)
-                yield from empty_house.brink(bamboo_turn.brink(stone_ridge.brink(closures(pos,normals,tris))))
+                yield from empty_house.brink(vine_lane.brink(bamboo_turn.brink(stone_ridge.brink(closures(pos,normals,tris)))))
             # 기존 짧은 수직 흙띠가 높아진 옹벽 한가운데 네모로 끼지 않도록 잇는다.
             vertical = (normals[tris,1]==0).all(1)
             upright = vertical & (pos[tris,1].min(1)>15)
@@ -937,28 +952,6 @@ def build_glb(dest, groups):
     print(f'[town12] {dest.name} {count:,} 삼각형, 묶음 {len(nodes)}, {len(blob)/1e6:.1f} MB')
 
 
-def refresh_homes(tmp):
-    # --reuse로 옛 집 묶음을 받아도 골목의 보행 경계와 외벽이 일치해야 한다.
-    path = tmp/'home/data/pads.json'
-    houses = json.loads(path.read_text())['houses']
-    current = next(h['poly'] for h in houses if h['id']=='B2367')
-    world = json.loads((tmp/'world_v11.json').read_text())['houses']
-    desired = bay_stairs.setback(world)
-    fronts = {h['id']:h['poly'] for h in street_line.houses(world) if h['id'] in street_line.FRONT}
-    aligned = all(h['poly']==fronts[h['id']] for h in houses if h['id'] in fronts)
-    version = tmp/'home/facade.sha256'
-    residential = {h['id'] for h in houses if (h.get('door') or {}).get('residential')}
-    separate = {h['id'] for h in houses if (h.get('door') or {}).get('separate_steps')}
-    if (separate == SEPARATE_STEPS and residential.issuperset(RESIDENTIAL) and current == desired and aligned
-            and version.exists() and version.read_text()==facade_version()):
-        return
-    with TemporaryDirectory() as scratch:
-        folder = Path(scratch)
-        generate_homes(folder,dict(os.environ,V11_ALL='1',PYTHONPATH=str(PLAN)))
-        for file in ['SM_Houses.glb','data/pads.json','facade.sha256']:
-            shutil.copyfile(folder/'home'/file,tmp/'home'/file)
-
-
 def bake(tmp):
     files = {'Land':['Terrain','Walls','Buildings','Story'], 'Roads':['Paths'], 'Homes':['Houses']}
     OUT.mkdir(exist_ok=True)
@@ -1067,32 +1060,58 @@ def bake(tmp):
     ridge_link.clear_verge(trees)
     trees.write_text(json.dumps(rail_walk.clear_plants(tmp/'world_v11.json',json.loads(trees.read_text())),separators=(',',':')))
     west_descent.garden(trees,read(tmp/"SM_Terrain.glb"),world,hillside.scatter)
-    trees.write_text(json.dumps(bamboo_turn.clear(json.loads(trees.read_text())),separators=(',',':')))
+    trees.write_text(json.dumps(vine_lane.clear(bamboo_turn.clear(json.loads(trees.read_text())),read(tmp/"SM_Terrain.glb")),separators=(',',':')))
     contact(shaded,tmp/"trees.json",tmp/"contact.bin",steps,read(tmp/"SM_Paths.glb"))
     west_garden(tmp/"trees.json")
     tread(tmp/"walk.bin",tmp/"tread.bin")
     occluders.bake(tmp,tmp/"occluders.bin")
-    for extra in ("trail.bin","channel.bin","relief.bin","harbor.bin","west.bin","west_trees.json","shade.bin","window_view.bin","trees.json","walk.bin","tread.bin","occluders.bin","routes.json","hill.json","contact.bin","stoops.json"):
+    extras = ("trail.bin","channel.bin","relief.bin","harbor.bin","west.bin","west_trees.json","shade.bin","window_view.bin","trees.json","walk.bin","tread.bin","occluders.bin","routes.json","hill.json","contact.bin","stoops.json")
+    for extra in extras:
         shutil.copyfile(tmp/extra,OUT/extra)
     for name in [*files,"Coast"]:
         shutil.copyfile(tmp/f'{name}.glb',OUT/f'{name}.tmp')
         (OUT/f'{name}.tmp').replace(OUT/f'{name}.glb')
-    # 신사 뒤 숲(Grove.gd)의 그림과 모형
-    trees_at = Path(__file__).resolve().parents[1]/'trees'
-    grow = lambda part: subprocess.Popen([sys.executable,str(trees_at/f'{part}.py'),str(OUT/'forest')])
+    return [*extras,*[f'{name}.glb' for name in [*files,"Coast"]]]
+
+
+def forest():
+    """신사 뒤 숲(Grove.gd)의 그림과 모형"""
+    shutil.rmtree(OUT/'forest',ignore_errors=True)
+    grow = lambda part: subprocess.Popen([sys.executable,str(ROOT/f'tools/trees/{part}.py'),str(OUT/'forest')])
     # 줄기의 굴곡은 floor.py 가 그린 껍질을 읽는다
     if grow('floor').wait() or any([job.wait() for job in [grow('twigs'),grow('forest')]]):
         raise SystemExit('숲을 만들지 못함')
+    return sorted(f'forest/{path.name}' for path in (OUT/'forest').iterdir())
+
+
+def town():
+    with TemporaryDirectory() as scratch:
+        generate(Path(scratch))
+        return bake(Path(scratch))
+
+
+def renew(kind,make,again):
+    want = shelf.key(kind)
+    if not again and shelf.ready(kind,want):
+        return
+    shelf.stamp(kind).unlink(missing_ok=True)
+    names = make()
+    if shelf.key(kind)!=want:
+        # 굽는 사이에 재료가 바뀌었으면 어느 쪽 결과인지 알 수 없다.
+        print(f'[bake] 굽는 동안 {kind} 재료가 바뀜. 다시 구워야 함')
+        return
+    shelf.seal(kind,want,names)
+    shelf.share(kind,want)
 
 
 if __name__ == '__main__':
     cli = argparse.ArgumentParser()
-    cli.add_argument('--reuse', type=Path, help='전체 생성 결과가 있는 임시 폴더')
-    opts = cli.parse_args()
-    if opts.reuse:
-        refresh_homes(opts.reuse)
-        bake(opts.reuse)
-    else:
-        with TemporaryDirectory() as scratch:
-            generate(Path(scratch))
-            bake(Path(scratch))
+    cli.add_argument('--again',action='store_true',help='재료가 그대로여도 새로 굽는다')
+    again = cli.parse_args().again
+    shelf.watch()
+    # 숲은 마을 자료를 읽지 않아 나란히 만든다.
+    with ThreadPoolExecutor(1) as side:
+        trees = side.submit(renew,'forest',forest,again)
+        renew('town',town,again)
+        trees.result()
+    shelf.pictures()

@@ -2,7 +2,8 @@ extends "res://world/districts/east/TempleWall.gd"
 ## 돌문 앞마당. 모래흙 바닥, 돌문 동쪽 담, 화단 떨기. N066·N069·N064 사진에서 읽었다. 높이와 자리는 추정이다.
 ## 바닥 높이는 tools/world/shrine_yard.py의 FRONT와 같다.
 const YARD := [Vector2(271.35,192.5),Vector2(271.3,191.3),Vector2(273.3,190.1),Vector2(274.4,189.95),Vector2(278.95,191.35),Vector2(280.3,191.7),Vector2(283.2,196.7),Vector2(282.4,197.95),Vector2(277.25,196.25),Vector2(278.0,194.3),Vector2(272.33,192.18)]
-const INNER := [Vector2(255.6,206.5),Vector2(255.6,196.8),Vector2(269.0,196.8),Vector2(269.0,200.6),Vector2(271.2,201.9),Vector2(274.2,203.4),Vector2(276.8,204.8),Vector2(277.0,209.3),Vector2(279.6,211.3),Vector2(287.8,213.4),Vector2(291.0,219.2),Vector2(287.6,221.4),Vector2(279.0,216.2),Vector2(270.2,212.9),Vector2(263.8,214.3),Vector2(259.4,209.6)]
+const INNER := [Vector2(255.6,206.5),Vector2(255.6,196.8),Vector2(269.0,196.8),Vector2(268.9,200.82),Vector2(271.08,202.12),Vector2(274.08,203.62),Vector2(276.75,205.05),Vector2(277.08,208.72),Vector2(276.53,210.43),Vector2(280.0,211.63),Vector2(287.8,213.4),Vector2(291.0,219.2),Vector2(287.6,221.4),Vector2(279.0,216.2),Vector2(270.2,212.9),Vector2(263.8,214.3),Vector2(259.4,209.6)]
+const INNER_EAST := [Vector2(285.6,213.2),Vector2(290.6,213.3),Vector2(291.2,211.6),Vector2(291.9,206.6),Vector2(296.6,206.6),Vector2(300.6,208.6),Vector2(303.6,211.6),Vector2(304.4,216.4),Vector2(304.0,220.6),Vector2(300.2,219.9),Vector2(296.6,218.6),Vector2(292.6,218.6),Vector2(291.4,220.6),Vector2(287.0,219.4)]
 # 돌단이 놓인 자리(돌문에서 잰 옆과 안쪽)
 const GATE := Vector2(274.55,194.9)
 const ACROSS := Vector2(.9375,.3481)
@@ -60,9 +61,9 @@ func low_wall(line: Array,top: float,seed_index: int) -> void:
 func sand(height: Callable) -> void:
 	drape(YARD,Vector2(270.,189.),Vector2i(56,40),front_y.bind(height),.045,"CourtSand")
 
-# 돌문 안 마당. 자리는 tools/world/shrine_yard.py의 WEST_COURT에서 가장자리를 조금 들이고, 남서쪽은 소나무 밑까지 넓혔다.
+# 돌문 안 마당에서 동쪽 문까지. 자리는 tools/world/shrine_yard.py의 WEST_COURT와 EAST_COURT를 잇고, 남서쪽은 소나무 밑까지 넓혔다.
 func inner_sand(height: Callable) -> void:
-	var ring: PackedVector2Array = Geometry2D.offset_polygon(PackedVector2Array(INNER),-.25)[0]
+	var ring: PackedVector2Array = Geometry2D.merge_polygons(PackedVector2Array(INNER),PackedVector2Array(INNER_EAST))[0]
 	var level := func(p: Vector2) -> float:
 		var y: float = height.call(Vector2(p.x,-p.y))
 		# 석축 끝처럼 설 수 없는 자리는 바로 옆 마당 높이로 잇는다.
@@ -74,7 +75,8 @@ func inner_sand(height: Callable) -> void:
 			if beside>24.95:
 				y = beside
 		return y if y>24.7 else NAN
-	drape(ring,Vector2(255.,196.),Vector2i(148,104),level,.020,"InnerSand")
+	drape(ring,Vector2(255.,196.),Vector2i(200,104),level,.020,"InnerSand")
+	(get_child(-1).material_override as StandardMaterial3D).albedo_color *= 1.22
 
 func front_y(p: Vector2,height: Callable) -> float:
 	# 돌단 밑은 돌단 바로 앞의 높이로 잇는다.
@@ -116,13 +118,15 @@ func drape(outline: Array,from: Vector2,count: Vector2i,rise: Callable,lift: flo
 		for j in count.y:
 			for q: Array in [[Vector2i(0,0),Vector2i(1,1),Vector2i(1,0)],[Vector2i(0,0),Vector2i(0,1),Vector2i(1,1)]]:
 				var tri := PackedVector2Array()
-				var ys := []
 				for k: Vector2i in q:
 					tri.append(from+Vector2(i+k.x,j+k.y)*STEP)
-					ys.append(at.call(i+k.x,j+k.y))
+				var inside := Geometry2D.intersect_polygons(tri,ring)
+				if inside.is_empty():
+					continue
+				var ys := q.map(func(k: Vector2i) -> float: return at.call(i+k.x,j+k.y))
 				if ys.any(func(y: float) -> bool: return is_nan(y)) or ys.max()-ys.min()>.30:
 					continue
-				for piece_of: PackedVector2Array in Geometry2D.intersect_polygons(tri,ring):
+				for piece_of: PackedVector2Array in inside:
 					var order := Geometry2D.triangulate_polygon(piece_of)
 					for n in order.size():
 						var p := piece_of[order[n]]

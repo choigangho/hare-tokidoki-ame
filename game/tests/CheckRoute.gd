@@ -6915,13 +6915,15 @@ func check_hill() -> void:
 				return
 			if rail[i].distance_to(Vector3(128.67,48.25,-156.34))<.11:
 				ridge_landing = rail[i-1].z>rail[i].z and rail[i+1].z<rail[i].z and absf(rail[i+1].y-rail[i].y)<.05
-		if rail[0].distance_to(Vector3(86.912,67.175,-175.182))<.05 and rail[-1].distance_to(Vector3(47.795,83.674,-218.185))<.05:
+		if rail[0].distance_to(Vector3(86.833,71.756,-188.706))<.05 and rail[-1].distance_to(Vector3(47.885,83.683,-218.119))<.05:
 			for i in range(1,rail.size()-1):
 				var foot := rail[i]
-				if foot.y<74.04 or foot.y>75.85:
+				if foot.y<72.3 or foot.y>75.85:
 					continue
 				var tangent := rail[i+1]-rail[i-1]
-				var flat := Vector2(foot.x,foot.z)+Vector2(-tangent.z,tangent.x).normalized()*.54
+				# 난간 바로 옆 단에 선 나무는 길 가운데로 비켜 간다.
+				var reach := .95 if Vector2(foot.x,foot.z).distance_to(Vector2(79.44,-196.92))<.5 else .54
+				var flat := Vector2(foot.x,foot.z)+Vector2(-tangent.z,tangent.x).normalized()*reach
 				var y := town.walker.height_at(flat)
 				if not is_finite(y) or absf(y-foot.y)>.26 or hill.blocked(flat,y):
 					push_error("[town] 양철집 굽이 보행면 확인 "+str(foot))
@@ -7002,9 +7004,8 @@ func check_hill() -> void:
 	follow(bend)
 	if not failed:
 		print("[town] 양철집 난간 굽이 안쪽 왕복 통과")
-	var upper := PackedVector3Array([Vector3(81.65,75.1,-197.67),Vector3(82.39,75.15,-198.41),
-		Vector3(82.76,75.59,-199.35),Vector3(82.85,75.75,-199.86),Vector3(83.05,75.91,-200.32),
-		Vector3(84.17,76.34,-201.44),Vector3(84.59,76.36,-201.7),Vector3(86.15,76.02,-201.92),
+	var upper := PackedVector3Array([Vector3(82.06,74.85,-196.97),Vector3(83.12,74.57,-196.74),Vector3(83.64,74.49,-197.05),Vector3(84.14,74.56,-197.84),
+		Vector3(84.52,74.86,-198.76),Vector3(84.86,75.21,-199.66),Vector3(85.25,75.43,-200.49),Vector3(85.78,75.63,-201.32),
 		Vector3(86.4,76.02,-202.17),Vector3(91.3,75.76,-207.3),Vector3(92.15,75.61,-207.67)])
 	town.walker.reset()
 	town.walker.foot_y = upper[0].y
@@ -7013,7 +7014,7 @@ func check_hill() -> void:
 	upper.reverse()
 	follow(upper)
 	if not failed:
-		print("[town] 창고 뒤 LN096 굽이와 LN147 위층 현관 앞 왕복 통과")
+		print("[town] 덩굴 비탈길에서 갈라지는 오른쪽 길과 LN147 위층 현관 앞 왕복 통과")
 	if not ridge_landing:
 		push_error("[town] LN134 마지막 단과 비탈길 난간의 이음 확인")
 		failed = true

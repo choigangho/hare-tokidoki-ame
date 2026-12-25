@@ -63,49 +63,35 @@ func round_wall() -> void:
 	for i in normals.size():
 		if normals[i].y<-.2 or (absf(normals[i].y)<.2 and normals[i].x<0.):
 			normals[i] = -normals[i]
-	const ROWS := 13
-	const BATTER := .62
-	for band: Array in [[-99.,-5.95,Vector3(.35,.285,.255),Vector3(.66,.555,.50),"RoundWallPink"],[-5.95,99.,Vector3(.30,.255,.195),Vector3(.57,.495,.385),"RoundWallTan"]]:
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var ids := []
-		for i in line.size():
-			if line[i].x>=band[0]-.3 and line[i].x<=band[1]+.05:
-				ids.append(i)
-		var run := 0.
-		var noise := FastNoiseLite.new()
-		noise.frequency = 1.4
-		for n in ids.size():
-			var i: int = ids[n]
-			var p: Vector2 = line[i]
-			if n>0:
-				run += p.distance_to(line[ids[n-1]])
-			var low := ground(p.x,p.y)-.25
-			var high := top_y(p.x)
-			for j in ROWS+1:
-				var t := float(j)/ROWS
-				var y := lerpf(low,high,t)
-				var q := p-normals[i]*(BATTER*t*(1. if i>0 else .0))+normals[i]*noise.get_noise_2d(i*.25,y)*.07
-				st.set_uv(Vector2(run,y-low)*1.6)
-				st.set_color(Color(0,clampf((high-y)/4.,0.,1.),0))
-				st.add_vertex(wall*Vector3(q.x,y,q.y))
-		var wide := ROWS+1
-		for n in ids.size()-1:
-			for j in ROWS:
-				var q := n*wide+j
-				for k: int in [0,wide,1,1,wide,wide+1]:
-					st.add_index(q+k)
-		st.generate_normals()
-		var mat := surface(false)
-		mat.set_shader_parameter("rock_dark",band[2])
-		mat.set_shader_parameter("rock_light",band[3])
-		mat.set_shader_parameter("moss_amount",.16)
-		var node := MeshInstance3D.new()
-		node.name = band[4]
-		node.mesh = st.commit()
-		node.material_override = mat
-		node.visibility_range_end = 220.
-		add_child(node)
+	# 서쪽은 분홍빛, 동쪽 끝은 누런 돌이다. 모난 돌을 마름모로 세워 비스듬히 물렸다(N238 H270·H315).
+	var foot := func(a: float) -> float: return ground(a,-4.)-.25
+	for band: Array in [[-99.,-5.95,PINK_STONE,PINK_MUD,"RoundWallPink",.31],
+			[-5.95,-4.5,["bfab8a","ab9778","cdb999","9c886a","b8a27e","a89476"],Color(.52,.45,.34),"RoundWallTan",.38]]:
+		var run := []
+		for i in range(line.size()-1,3,-1):
+			if line[i].x>=band[0]-.001 and line[i].x<=band[1]+(.26 if band[1]<-5. else .001):
+				run.append(line[i])
+		var face := masonry(run,foot,top_y,0.,238+run.size(),band[2],band[3])
+		# 위로 갈수록 뒤로 눕는다. 밑선은 그대로 두고 윗선만 물린다.
+		face.lean = .62
+		for i in face.line.size():
+			face.line[i] = (face.line[i] as Vector2)-(face.outs[i] as Vector2)*.62
+		face.mortar = .75
+		face.chip = .010
+		face.shade = Vector2(.84,1.10)
+		face.sunned = .4
+		face.backing()
+		if band[1]<-5.:
+			face.diamonds(band[5],.011,.036)
+		else:
+			# 동쪽 끝은 줄이 흐트러진 네모난 막돌이다.
+			face.mixed(band[5],[],.010,.034,.0)
+		set_stones(face,band[4])
+	# 움푹한 자리로 꺾여 들어가는 옆면
+	for k in 12:
+		var y0: float = foot.call(-4.5)+(top_y(-4.5)-(foot.call(-4.5) as float))*k/12.
+		var lift := .62*(k+.5)/12.
+		b(-4.60,y0+.17,-4.02-lift*.5-.42,.20,.352,1.02-lift,["2#97845f","2#877552","2#a18d68"][k%3])
 	# 위에 한 줄 두른 회색 블록과 갓, 그 뒤의 흙
 	for i in range(1,line.size()-1):
 		if line[i].x>-4.51:
@@ -136,12 +122,13 @@ func round_wall() -> void:
 	for k in 420:
 		var v := Vector2(rng.randfn(0.,.20),rng.randfn(0.,.34))
 		leaf(Vector3(-5.75+v.x,11.35+v.y,-4.22+rng.randf_range(-.10,.16)-(v.y+.3)*.12),rng.randf_range(.07,.12),["5d7a37","6d8a43","4a642d"][rng.randi()%3])
-	for k in 900:
+	# 덩굴은 담이 두 면으로 꺾이는 서쪽 끝을 윗선까지 덮는다(N238 H270·H315).
+	for k in 2400:
 		var t := rng.randf()
-		var a := lerpf(-8.0,-10.0,sqrt(rng.randf()))
-		var d := lerpf(-4.15,-5.35,clampf((a+7.95)/-2.15,0.,1.))
-		var y := ground(a,d)+t*t*3.2
-		leaf(Vector3(a,y,d+.10-t*.3+rng.randf()*.12),rng.randf_range(.06,.12),["7d6a3a","8f7440","6c5a34","66702f"][rng.randi()%4])
+		var a := lerpf(-8.0,-10.6,sqrt(rng.randf()))
+		var d := lerpf(-4.15,-4.58,clampf((a+7.95)/-.95,0.,1.))
+		var y := ground(a,d)+lerpf(t*t,t,.45)*clampf(4.6+(a+8.9)*(1.5 if a<-8.9 else -2.2),1.6,4.6)
+		leaf(Vector3(a,y,d+.10-t*.42+rng.randf()*.12),rng.randf_range(.06,.12),["7d6a3a","8f7440","6c5a34","66702f"][rng.randi()%4])
 	# 담 위 화단의 둥근 떨기나무
 	for bush: Array in [[-6.0,.46,"g"],[-6.9,.40,"r"],[-7.8,.50,"g"],[-8.7,.42,"g"],[-5.2,.32,"r"]]:
 		var tones: Array = ["47632f","5b7838","6c7f3c"] if bush[2]=="g" else ["7c3f2c","925034","5e5a33"]
@@ -166,20 +153,54 @@ func niche() -> void:
 	skin(EDGE_A,STEP_A,[[foot,-3.98],[ledge,-4.08],[ledge_back,-4.95]],false,.03,"NicheLedge")
 	skin(STEP_A,-.05,[[ledge,-4.50],[ledge_back,-4.95]],false,.02,"NicheLedgeEast")
 	var high := func(_a: float) -> float: return 12.0
-	skin(EDGE_A,-.02,[[ledge,-4.60],[high,-5.02]],false,.07,"NicheBack")
+	skin(EDGE_A,-.02,[[ledge,-4.72],[high,-5.14]],false,.0,"NicheBack")
 	for item: Array in [["NicheBack",Vector3(.25,.190,.120),Vector3(.52,.42,.275)],
 			["NicheLedge",Vector3(.29,.245,.185),Vector3(.56,.48,.365)],["NicheLedgeEast",Vector3(.27,.225,.165),Vector3(.52,.44,.33)]]:
 		var mat := (get_node(item[0] as String) as MeshInstance3D).material_override as ShaderMaterial
 		mat.set_shader_parameter("rock_dark",item[1])
 		mat.set_shader_parameter("rock_light",item[2])
-	# 비석 넷과 그 앞의 검은 돌
-	for item: Array in [[-3.65,.24,.80],[-3.10,.27,.88],[-2.55,.25,.74],[-1.98,.24,.82]]:
+	var tan := ["bda785","aa9573","cab694","9a8666","b79f7a","ab9777"]
+	# 돌단 앞면. 맨 위는 납작한 돌 한 줄, 그 아래는 마름모로 물린 돌이다.
+	var low_top := func(a: float) -> float: return ledge(a)-.17
+	var front := masonry([Vector2(EDGE_A,-4.02),Vector2(-3.1,-4.02),Vector2(STEP_A,-4.02)],foot,low_top,.07,2381,tan,Color(.56,.49,.37))
+	front.mortar = .8
+	front.backing()
+	front.diamonds(.27,.011,.034)
+	set_stones(front,"NicheFront")
+	var at := EDGE_A
+	while at<STEP_A-.05:
+		var wide := minf(rng.randf_range(.24,.46),STEP_A-at)
+		piece(wall*Vector3(at+wide*.5,ledge(at)-.075+rng.randf_range(-.012,.012),-4.10+rng.randf_range(-.02,.02)),Vector3(wide-.016,.17,.30),
+			["2#9a8a68","2#8c7c5b","2#a59674"][rng.randi()%3],wall.basis*Basis(Vector3.UP,rng.randf_range(-.03,.03)))
+		at += wide
+	# 안쪽 벽. 크고 납작한 막돌 사이를 누런 모르타르로 두껍게 메웠다.
+	var inside := masonry([Vector2(EDGE_A,-4.98),Vector2(-2.9,-4.98),Vector2(-1.4,-4.98),Vector2(-.02,-4.98)],ledge,high,.36,2382,tan,Color(.60,.52,.39))
+	inside.mortar = 1.
+	inside.rise = 0.
+	inside.sunned = .3
+	inside.fill(.47,[],.026,.022)
+	inside.backing()
+	set_stones(inside,"NicheInside")
+	# 벽에 붙인 윗머리 둥근 비석 넷과 그 밑의 검은 돌 선반, 두 단으로 쌓은 받침돌(N238 H000)
+	for item: Array in [[-3.98,.50],[-3.22,.54],[-2.48,.54],[-1.80,.50]]:
 		var a: float = item[0]
+		var tall: float = item[1]
 		var y := ledge(a)
-		b(a,y+.07,-4.42,.46,.16,.34,"2#6b675c")
-		b(a,y+.15+(item[2] as float)*.5,-4.45,item[1],item[2],.15,"2#aaa392")
-		b(a,y+.17+(item[2] as float),-4.45,(item[1] as float)*.72,.06,.13,"2#a09a89")
-		b(a+.27,y+.17,-4.38,.20,.24,.20,"2#3d3b37")
+		b(a,y+.80,-4.55,.40,.055,.26,"2#4a4843")
+		for x: float in [-.15,.15]:
+			b(a+x,y+.70,-4.57,.045,.16,.20,"2#45433e")
+		b(a,y+.70,-4.66,.28,.15,.05,"1d1b18")
+		b(a,y+.88+tall*.5,-4.69,.25,tall,.10,"2#b3aa94")
+		for k in 5:
+			var up := (k+.5)/5.
+			b(a,y+.88+tall+.075*up,-4.69,.25*sqrt(1.-up*up),.017,.10,"2#b3aa94")
+		b(a,y+.88+tall*.52,-4.637,.17,tall*.80,.006,"2#988f7b")
+	for row: Array in [[.17,.34,-4.42,.34],[.47,.26,-4.52,.30]]:
+		var a := EDGE_A+.12
+		while a<-1.45:
+			var w := rng.randf_range(.30,.52)
+			b(a+w*.5,ledge(a)+(row[0] as float),row[2],w-.014,row[1],row[3],["2#8f8468","2#9d9277","2#82775d","2#a89d83"][rng.randi()%4])
+			a += w
 	# 블록담 밑으로 튀어나온 돌 머리
 	var a := EDGE_A+.1
 	while a<-.1:
