@@ -13,8 +13,8 @@ const DARK := "4a342b"
 # 옆벽도 앞면과 같은 벽돌이다. 사진마다 달라 보이는 것은 볕과 그늘이다(N312·N319).
 const RUSSET := "7c5b46"
 # 보도 지붕의 골함석 앞판과 밑면, 화단의 낮은 벽돌담
-const SKIN := "d9cdd1"
-const CEILING := "55473f"
+const SKIN := "d3cbd4"
+const CEILING := "93868c"
 # 발코니 천장. 아래에서 올려다보는 면이라 바닥에서 튄 빛을 받아도 그늘로 남게 짙게 둔다.
 const SOFFIT := "4b4039"
 const EDGING := "8a7a6c"
