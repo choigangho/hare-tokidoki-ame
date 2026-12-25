@@ -82,18 +82,51 @@ func notice_wall() -> void:
 	close("Notice_")
 
 # 하늘빛이 비치는 골판
-func veil(x0: float,x1: float,y0: float,y1: float,z: float) -> void:
+func veil(x0: float,x1: float,y0: float,y1: float,z: float,shades: Array[Rect2] = []) -> void:
+	var film := veil_film(x1-x0,y1-y0,shades)
 	var sheet := StandardMaterial3D.new()
-	sheet.albedo_color = Color(.74,.78,.82,.90)
+	sheet.albedo_color = Color(.74,.78,.82,.94)
+	sheet.albedo_texture = film
 	sheet.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	sheet.emission_enabled = true
-	sheet.emission = Color(.74,.81,.88)
-	sheet.emission_energy_multiplier = .28
+	sheet.emission = Color.BLACK
+	sheet.emission_texture = film
+	sheet.emission_energy_multiplier = .20
 	sheet.roughness = .5
-	lit(x0,x1,y0,y1,z,sheet)
-	# 골의 가는 그늘
-	for i in roundi((x1-x0)/.16):
-		b(x0+.08+i*.16,(y0+y1)*.5,z+.014,.012,y1-y0,.008,"c3ccd3")
+	var pane := QuadMesh.new()
+	pane.size = Vector2(x1-x0,y1-y0)
+	pane.material = sheet
+	var node := MeshInstance3D.new()
+	node.name = "Veil"
+	node.mesh = pane
+	node.transform = wall*Transform3D(Basis.IDENTITY,Vector3((x0+x1)*.5,(y0+y1)*.5,z))
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+
+# 뒤에서 빛이 드는 골판. 위가 환하고 아래로 갈수록 푸르게 가라앉으며, 뒤에 선 것(shades, 왼쪽 아래가 원점)의 그림자가 번져 비친다(N222 H000).
+func veil_film(wide: float,tall: float,shades: Array[Rect2]) -> ImageTexture:
+	var size := Vector2i(clampi(roundi(wide/.016),64,448),clampi(roundi(tall/.05),24,112))
+	var film := Image.create_empty(size.x,size.y,false,Image.FORMAT_RGB8)
+	var cloud := FastNoiseLite.new()
+	cloud.seed = 222
+	cloud.frequency = .45
+	for i in size.x:
+		var x := (i+.5)/size.x*wide
+		var rib := 1.-.10*(.5+.5*cos(x*TAU/.065))
+		var streak := cloud.get_noise_2d(x*9.,40.)
+		for j in size.y:
+			var y := (1.-(j+.5)/size.y)*tall
+			var glow := lerpf(.60,1.04,smoothstep(-.1,.85,y/tall))+cloud.get_noise_2d(x,y)*.16
+			var dark := 1.
+			for shade: Rect2 in shades:
+				var off := Vector2(maxf(shade.position.x-x,x-shade.end.x),maxf(shade.position.y-y,y-shade.end.y))
+				dark *= lerpf(.60,1.,smoothstep(-.10,.09,maxf(off.x,off.y)))
+			# 가로대마다 고인 때
+			glow *= 1.-.12*smoothstep(-.1,.5,streak)-.10*exp(-fposmod(y,.98)*9.)
+			glow = clampf(glow*rib,.05,1.)
+			film.set_pixel(i,j,Color(pow(glow,1.08)*dark,pow(glow,1.02)*dark,pow(glow,.93)*dark))
+	film.generate_mipmaps()
+	return ImageTexture.create_from_image(film)
 
 # --- 붉은 둥근 간판의 운동구점(N252 서쪽) ----------------------------------
 
@@ -681,11 +714,12 @@ func frame_box(x0: float,x1: float,y0: float,y1: float,z0: float,z1: float,thick
 func parking_screen() -> void:
 	plot(76.98,NORTH_LINE,true)
 	const W := 7.2
-	const BACK := -3.72
+	const BACK := -3.62
 	# 길 위쪽을 막은 반투명 골판
-	veil(.10,W-.06,2.86,7.9,-.02)
+	var behind: Array[Rect2] = [Rect2(2.33,-1.,.10,8.),Rect2(4.71,-1.,.10,8.),Rect2(1.90,.24,1.9,1.0)]
+	veil(.10,W-.06,2.86,7.9,-.02,behind)
 	for i in 6:
-		b(W*.5,2.84+i*.98,.02,W-.1,.06,.06,"6d6f6c")
+		b(W*.5,2.84+i*.98,.02,W-.1,.06,.06,"4c4b47")
 	for x: float in [.10,2.48,4.86,W-.08]:
 		b(x,4.0,-.10,.10,8.0,.10,"7d807d")
 	b(2.95,3.60,-.14,1.9,1.0,.04,"8a8d8c")
@@ -695,6 +729,10 @@ func parking_screen() -> void:
 		b(x,.016,-1.95,.09,.006,3.2,"dfe0da")
 	for x: float in [2.585,5.085]:
 		b(x,.016,-.38,.35,.006,.09,"dfe0da")
+	# 길과 만나는 자리의 쇠살 배수구
+	b(W*.5,.014,-.17,W-.1,.008,.20,"8d9499")
+	for i in 140:
+		b(.10+i*.05,.018,-.17,.020,.004,.14,"555b60")
 	for i in 3:
 		gear.put("cone",wall*Transform3D(Basis.from_scale(Vector3(1.,1.-.03*i,1.)),Vector3(.62,i*.09,-.50)))
 	feet.append(wall*Vector3(.62,0,-.5))
@@ -710,5 +748,7 @@ func parking_screen() -> void:
 	wall = saved*Transform3D(Basis.IDENTITY,Vector3(0,0,BACK))
 	flat(0,W,-.3,1.7,0,"concrete")
 	b(W*.5,1.72,.0,W,.06,.16,"a9a598")
+	# 큰길 가게의 붉은 뒷벽이 비쳐 보이지 않게 골함석으로 가린다
+	flat(0,W,1.75,4.4,-.02,"rib")
 	wall = saved
 	close("Parking_")
