@@ -2,7 +2,7 @@ extends SceneTree
 ## 게임을 켜 둔 채 구역을 올리고, 고친 조각만 다시 짓고, 보이는 화면을 그대로 담는다(tests/Area.gd).
 ## godot --path game --script res://tests/Live.gd -- --desk 폴더 [--area N297]
 ## 폴더의 todo.txt 에 한 줄씩 적으면 차례로 하고 done.txt 에 답을 남긴다.
-##   at x z 눈높이 방위 위아래 화각 | air clear 13 | shot 파일.jpg [크기] | again [조각 ...] | area 이름 | shader | quit
+##   at x z 눈높이 방위 위아래 화각 | air clear 13 | shot 파일.jpg [크기] [장수] | again [조각 ...] | area 이름 | shader | quit
 const Area := preload("res://tests/Area.gd")
 var town: Area
 var desk := ""
@@ -94,7 +94,8 @@ func work(lines: PackedStringArray) -> void:
 				root.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
 				root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
 				root.content_scale_size = Vector2i(big,big)
-				await frames(24)
+				# 그래픽카드가 없는 클라우드는 한 장에 5초쯤 걸리므로 넉 장이면 된다.
+				await frames(int(p[3]) if p.size()>3 else 24)
 				if town.fresh_look:
 					town.fresh_look._process(8.)
 				await frames(3)

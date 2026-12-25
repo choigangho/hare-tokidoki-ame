@@ -857,6 +857,8 @@ func _ready() -> void:
 			var forked: Node3D = part[1].new()
 			forked.name = part[0]
 			add_child(forked)
+			if part[0]=="ShadeHomes" and walker.hill:
+				forked.hill_sides = walker.hill.shade_sides
 			forked.build_shade(village,walker.height_at)
 		var school_terrace := preload("res://world/districts/west/SchoolTerrace.gd").new()
 		school_terrace.name = "SchoolTerrace"
