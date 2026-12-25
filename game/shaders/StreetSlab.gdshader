@@ -337,7 +337,7 @@ void fragment() {
 	// 오래 밟힌 길이라 시멘트에는 때가 배어 잔돌보다 짙다.
 	kind *= mix(.34,1.,top)*mix(.90,1.08,clump.x)*(.92+.10*id+.12*(fine-.5));
 	// 안쪽(N277·N269·N265)의 돌은 어귀보다 밝다.
-	kind *= mix(1.,1.75,smoothstep(3.,20.,q.x));
+	kind *= mix(vec3(1.),vec3(1.70,1.62,1.46),smoothstep(3.,20.,q.x));
 	col = mix(col,kind,trial);
 	// 판마다 돌 빛깔이 조금씩 다르다.
 	float id2 = fract(id*37.7);

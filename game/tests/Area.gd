@@ -115,6 +115,11 @@ func clock() -> void:
 	RenderingServer.viewport_set_measure_render_time(rid,false)
 
 func again(names: Array) -> void:
+	# 다시 짓지 않고 재질 값 하나만 바꿔 앞뒤를 견준다: again set chips_on 0
+	if names.size()==3 and names[0]=="set":
+		for mat: ShaderMaterial in fresh_look.finish.coated:
+			mat.set_shader_parameter(names[1],float(names[2]))
+		return
 	if "clock" in names:
 		await clock()
 		return
