@@ -917,6 +917,11 @@ func _ready() -> void:
 		add_child(corner_east)
 		corner_east.build_east(village,walker.height_at)
 		walker.lamp_posts.append_array(corner_east.feet)
+		var lane_rise := preload("res://world/districts/east/LaneRise.gd").new()
+		lane_rise.name = "LaneRise"
+		add_child(lane_rise)
+		lane_rise.build_rise(village,walker.height_at)
+		walker.lamp_posts.append_array(lane_rise.feet)
 		var shrine_back := preload("res://world/districts/east/ShrineBack.gd").new()
 		shrine_back.name = "ShrineBack"
 		add_child(shrine_back)
