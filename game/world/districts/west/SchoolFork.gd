@@ -334,7 +334,7 @@ static func ridge(hill: HareHill,edge: PackedVector3Array) -> void:
 					var pin := center+board.y*(p.y+y-center.y)+board.x*.018
 					hill.piece(pin,Vector3(.009,.015,.015),"453e37",board)
 
-# 315도에서 보이는 윗참의 작은 함. 아랫길 함과 달리 정면은 내려가는 쪽을 향한다.
+# 315도에서 보이는 윗참의 발치등. 정면은 내려가는 쪽을 향한다.
 static func upper_case(hill: HareHill) -> void:
 	var pose := Transform3D(Basis(Vector3.UP,-.29).scaled(Vector3(.86,.93,.86)),Vector3(167.81,34.38,-195.62))
 	var rim := PackedVector3Array()
@@ -343,43 +343,16 @@ static func upper_case(hill: HareHill) -> void:
 	hill.wall_boundary(rim)
 	if DisplayServer.get_name()=="headless":
 		return
-	var frame := pose.basis
 	var marks := HareMarks.new(67315)
 	hill.add_child(marks)
 	marks.put("stain",pose*Vector3(.02,.004,.12),Vector3.UP,Vector2(.46,.32),.85)
-	marks.put("rust",pose*Vector3(-.09,.332,.126),frame.z.normalized(),Vector2(.092,.173),.78)
 	marks.finish()
-	hill.piece(pose*Vector3(0,.116,0),Vector3(.331,.244,.286),"633e37",frame)
-	hill.piece(pose*Vector3(0,.30,0),Vector3(.294,.154,.245),"8b5350",frame)
-	hill.piece(pose*Vector3(0,.483,0),Vector3(.318,.28,.258),"535c64",frame)
-	hill.piece(pose*Vector3(0,.49,.132),Vector3(.255,.224,.01),"384349",frame)
-	for i in 6:
-		hill.piece(pose*Vector3(-.118+.047*i,.49,.142),Vector3(.008,.221,.011),"77828c",frame)
-		hill.piece(pose*Vector3(0,.39+.04*i,.142),Vector3(.249,.008,.011),"77828c",frame)
-	for side: float in [-1.,1.]:
-		hill.piece(pose*Vector3(.086*side,.642,0),Vector3(.19,.022,.31),"69737b",frame*Basis(Vector3.BACK,-side*.31))
-		hill.piece(pose*Vector3(.056*side,.526,.153),Vector3(.14,.018,.013),"8b999f",frame*Basis(Vector3.BACK,-side*.64))
-		hill.piece(pose*Vector3(.122*side,.446,.152),Vector3(.012,.111,.012),"8b999f",frame)
-	hill.piece(pose*Vector3(0,.674,0),Vector3(.028,.021,.323),"76838c",frame)
+	HareStreetProps.attach(hill,[["foot_lamp",Transform3D(pose.basis.orthonormalized(),pose.origin)]])
 
 
-# N067 널담 앞 함. 양쪽으로 접은 쇠판과 창살, 바닥 가까운 붉은 판을 나눠 둔다.
+# N067 널담 앞 발치등.
 static func landing_case(hill: HareHill,box: Vector3) -> void:
-	hill.piece(box+Vector3.DOWN*.095,Vector3(.188,.193,.30),"54483e")
-	hill.piece(box+Vector3.UP*.31,Vector3(.215,.63,.333),"8f4843")
-	hill.piece(box+Vector3.UP*.45,Vector3(.228,.35,.345),"758186")
-	hill.piece(box+Vector3(-.118,.448,0),Vector3(.012,.281,.285),"374447")
-	for i in 6:
-		hill.piece(box+Vector3(-.129,.448,.1275-.051*i),Vector3(.011,.30,.009),"919899")
-		hill.piece(box+Vector3(-.13,.575-.051*i,0),Vector3(.012,.009,.30),"959b99")
-	hill.piece(box+Vector3(-.14,.443,0),Vector3(.012,.042,.13),"c5beac")
-	for side: float in [-1.,1.]:
-		hill.piece(box+Vector3(.253+.022*side,.355,.115*side),Vector3(.326+.044*side,.054,.035),"48413b")
-		hill.piece(box+Vector3(0,.664,.094*side),Vector3(.287,.012,.218),"8c979e",Basis(Vector3.RIGHT,.47*side))
-		hill.piece(box+Vector3(0,.606,.19*side),Vector3(.29,.029,.012),"68747b")
-		hill.piece(box+Vector3(-.132,.25,.14*side),Vector3(.035,.064,.019),"574a42")
-		hill.piece(box+Vector3(0,.27,.172*side),Vector3(.213,.014,.009),"613734")
-	hill.piece(box+Vector3.UP*.714,Vector3(.295,.015,.023),"717a7e")
+	HareStreetProps.attach(hill,[["foot_lamp",Transform3D(Basis.IDENTITY,box+Vector3.RIGHT*.035)]])
 	# 함 아래 빗물 자국과 층계참을 가로지르는 불규칙한 보수선.
 	var marks := HareMarks.new(67023)
 	hill.add_child(marks)

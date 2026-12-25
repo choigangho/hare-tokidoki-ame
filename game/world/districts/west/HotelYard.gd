@@ -676,43 +676,6 @@ func red_rail(line: Array,base: float = 0.) -> void:
 func red_rails() -> void:
 	red_rail([Vector2(78.62,258.80),Vector2(72.80,255.24),Vector2(66.58,256.38),Vector2(65.98,262.24),Vector2(69.2,264.12)],.05)
 
-func parasol(at_foot: Vector3,r: float,hues: Array,open := true,lean := .0) -> void:
-	var turn := Basis(Vector3.RIGHT,lean)
-	var top := at_foot+turn*Vector3(0,2.15 if open else 1.95,0)
-	gear.pipe([at_foot,top],.018,"d8d5cc",false)
-	piece(at_foot+Vector3.UP*.06,Vector3(.36,.12,.36),"s#a7a398")
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for k in 8:
-		for j in 6:
-			for i in 4:
-				for q: Vector2i in [Vector2i(0,0),Vector2i(1,1),Vector2i(1,0),Vector2i(0,0),Vector2i(0,1),Vector2i(1,1)]:
-					var u := (j+q.y)/6.
-					var s := (i+q.x)/4.
-					var a := TAU*(k+s)/8.
-					var sag := 1.-.045*sin(s*PI)*u
-					var v: Vector3
-					if open:
-						v = Vector3(cos(a)*r*u*sag,-.42*pow(u,1.35)-.03*sin(s*PI)*u,sin(a)*r*u*sag)
-					else:
-						var fold := .045+.10*u*(1.-.35*u)+.035*absf(sin(s*PI))*u
-						v = Vector3(cos(a)*fold,-1.25*u,sin(a)*fold)
-					tool.set_color(Color(hues[k%hues.size()])*(.92+.08*sin(s*PI)))
-					tool.add_vertex(top+turn*v)
-	tool.generate_normals()
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = true
-	mat.roughness = .8
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.backlight_enabled = true
-	mat.backlight = Color(.08,.08,.08)
-	var node := MeshInstance3D.new()
-	node.name = "HotelParasol"
-	node.mesh = tool.commit()
-	node.material_override = mat
-	add_child(node)
-
 func on_yard(x: float,y: float) -> Vector3:
 	return at_world(Vector2(x,y),yard_y(Vector2(x,y)))
 
@@ -732,67 +695,27 @@ func park_pose(x: float,y: float,heading: float) -> Transform3D:
 	var wheels := (yard_y(at+front*1.35)+yard_y(at-front*1.35)+yard_y(at+side*.75)+yard_y(at-side*.75))/4.
 	return Transform3D(Basis(up.cross(ahead),up,ahead),at_world(at,wheels))
 
-func garden_chair(at_foot: Vector3,heading: float,tint: String) -> void:
-	var pose := Transform3D(Basis(Vector3.UP,PI-deg_to_rad(heading)),at_foot)
-	for s: float in [-1.,1.]:
-		# 앞다리에서 팔걸이를 지나 등받이까지 한 줄로 휜 관
-		gear.pipe([Vector3(.27*s,0,.24),Vector3(.28*s,.62,.23),Vector3(.28*s,.66,.12),Vector3(.27*s,.64,-.20)].map(func(v: Vector3) -> Vector3: return pose*v),.013,"8b8e8f",false)
-		gear.pipe([Vector3(.25*s,0,-.30),Vector3(.25*s,.42,-.20),Vector3(.23*s,.86,-.33)].map(func(v: Vector3) -> Vector3: return pose*v),.013,"8b8e8f",false)
-	gear.pipe([Vector3(.23,.86,-.33),Vector3(.12,.93,-.35),Vector3(-.12,.93,-.35),Vector3(-.23,.86,-.33)].map(func(v: Vector3) -> Vector3: return pose*v),.013,"8b8e8f",false)
-	for k in 9:
-		var z := .22-k*.052
-		piece(pose*Vector3(0,.42-.012*sin(k*.4),z),Vector3(.52,.008,.040),[tint,"dfe3df"][k%2],pose.basis)
-	for k in 8:
-		piece(pose*Vector3(-.21+k*.06,.67,-.268),Vector3(.040,.42,.008),[tint,"dfe3df"][k%2],pose.basis*Basis(Vector3.RIGHT,-.29))
-
-func plastic_chair(at_foot: Vector3,heading: float,tint: String) -> void:
-	var pose := Transform3D(Basis(Vector3.UP,PI-deg_to_rad(heading)),at_foot)
-	for x: float in [-.2,.2]:
-		for z: float in [-.2,.2]:
-			bar_at(pose*Vector3(x*1.12,0,z*1.12),pose*Vector3(x,.42,z),.035,tint)
-		bar_at(pose*Vector3(x*1.1,.42,-.2),pose*Vector3(x*1.05,.84,-.28),.035,tint)
-		bar_at(pose*Vector3(x*1.2,.62,.18),pose*Vector3(x*1.1,.64,-.24),.035,tint)
-		bar_at(pose*Vector3(x*1.1,.42,.18),pose*Vector3(x*1.2,.62,.18),.03,tint)
-	piece(pose*Vector3(0,.43,0),Vector3(.44,.025,.44),tint,pose.basis)
-	for k in 5:
-		piece(pose*Vector3(-.16+k*.08,.65,-.245),Vector3(.045,.34,.014),tint,pose.basis*Basis(Vector3.RIGHT,-.18))
-	piece(pose*Vector3(0,.83,-.28),Vector3(.44,.06,.02),tint,pose.basis*Basis(Vector3.RIGHT,-.18))
-
-func bar_at(a: Vector3,c: Vector3,w: float,tint: String) -> void:
-	span(a,c,w,w,tint)
-
 func yard_goods() -> void:
 	# 가로등 둘: 계단 어귀와 언덕 돌담 앞
 	cast_lamp(on_yard(78.42,257.92)+Vector3.UP*.02)
 	var plinth := on_yard(75.0,266.95)
 	piece(on_yard(75.55,266.75)+Vector3.UP*.20,Vector3(.62,.48,.62),"s#8c887c",Basis(Vector3.UP,.4))
 	cast_lamp(on_yard(75.55,266.75)+Vector3.UP*.44)
-	garden_chair(on_yard(76.35,265.95),225.,"cfd8d2")
-	garden_chair(on_yard(77.1,265.4),215.,"cfd8d2")
-	# 난간 안쪽의 의자와 접어 둔 파라솔, 분필 안내판
-	garden_chair(on_yard(77.55,258.75),320.,"4b93a6")
-	garden_chair(on_yard(76.55,258.15),335.,"4b93a6")
-	piece(on_yard(77.05,258.42)+Vector3.UP*.40,Vector3(.36,.05,.34),"d1a63c",Basis(Vector3.UP,.55))
-	for s: Vector2 in [Vector2(-.14,-.13),Vector2(.14,-.13),Vector2(-.14,.13),Vector2(.14,.13)]:
-		piece(on_yard(77.05,258.42)+Vector3(s.x,.19,s.y),Vector3(.02,.38,.02),"b58f34")
-	parasol(on_yard(75.75,257.25),1.2,["2f8f89","c9cfc8"],false,.05)
-	var board_pose := Transform3D(Basis(Vector3.UP,PI-deg_to_rad(318.))*Basis(Vector3.RIGHT,-.10),on_yard(78.1,258.72)+Vector3.UP*.62)
-	piece(board_pose.origin,Vector3(.62,.92,.03),"262b29",board_pose.basis)
-	for s: float in [-1.,1.]:
-		piece(board_pose*Vector3(.31*s,0,.004),Vector3(.045,1.0,.045),"9c4b52",board_pose.basis)
-		piece(board_pose*Vector3(0,.48*s,.004),Vector3(.66,.045,.045),"9c4b52",board_pose.basis)
-	piece(board_pose*Vector3(0,-.60,.0),Vector3(.62,.24,.02),"a9c4b4",board_pose.basis)
-	for q: Array in [["ようこそ",.27,.125,"e8c9d4"],["駐車場",.04,.165,"eeeee6"],["鍵は受付へ",-.20,.085,"cfe0b8"]]:
-		letters(q[0],board_pose*Transform3D(Basis.IDENTITY,Vector3(0,q[1],.019)),q[2],q[3],HareFonts.GOTHIC,.002)
-	# 현관 앞의 줄무늬 파라솔과 분홍 의자
-	parasol(on_yard(83.0,257.35),1.12,["b23632","d3d0c6"])
-	plastic_chair(on_yard(82.35,257.2),70.,"d9488f")
-	plastic_chair(on_yard(83.5,256.75),320.,"d9488f")
-	piece(on_yard(83.0,257.35)+Vector3.UP*.68,Vector3(.72,.03,.72),"d9488f",Basis(Vector3.UP,.3))
-	parasol(on_yard(86.0,259.35),1.0,["e2855f","d9a184"])
-	piece(on_yard(86.0,259.35)+Vector3.UP*.70,Vector3(.95,.03,.70),"cfd76a",Basis(Vector3.UP,-.75))
-	for s: Vector2 in [Vector2(-.3,-.2),Vector2(.3,-.2),Vector2(-.3,.2),Vector2(.3,.2)]:
-		piece(on_yard(86.0,259.35)+Basis(Vector3.UP,-.75)*Vector3(s.x,.35,s.y),Vector3(.035,.70,.035),"8a6a48")
+	put_at("sling_chair",76.35,265.95,225.,"e6ece7")
+	put_at("sling_chair",77.1,265.4,215.,"e6ece7")
+	# 난간 안쪽의 의자와 노란 재떨이 탁자, 접어 둔 파라솔, 분필 안내판
+	put_at("sling_chair",77.55,258.75,320.,"6fc3cf")
+	put_at("sling_chair",76.55,258.15,335.,"6fc3cf")
+	put_at("tray_table",77.05,258.42,328.)
+	put_at("parasol_shut",75.75,257.25,20.,"3fb5ae")
+	put_at("chalk_easel",78.1,258.72,318.)
+	# 현관 앞의 줄무늬 파라솔과 분홍 의자, 보를 씌운 탁자
+	put_at("parasol_two",83.0,257.35,0.,"c4383a")
+	put_at("mono_chair",82.35,257.2,70.,"d9488f")
+	put_at("mono_chair",83.5,256.75,320.,"d9488f")
+	put_at("mono_table",83.0,257.35,163.,"d9488f")
+	put_at("parasol_one",86.0,259.35,0.,"e2917a")
+	put_at("cloth_table",86.0,259.35,223.,"cfd76a")
 	put_at("scooter",84.35,256.55,320.,"3a55a8")
 	put_at("foam_box",81.0,262.95,190.)
 	put_at("foam_box",81.65,262.9,170.)
