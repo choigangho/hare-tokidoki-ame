@@ -337,7 +337,7 @@ func gravel_lot() -> void:
 						for w in ring.size():
 							side = minf(side,p.distance_to(Geometry2D.get_closest_point_to_segment(p,ring[w],ring[(w+1)%ring.size()])))
 						var track := smoothstep(.0,.3,blotch.get_noise_2d(p.x*.7+p.y*.4,p.y*3.1-p.x*1.4))
-						var v := .60+.13*blotch.get_noise_2d(p.x*2.,p.y*2.)+.08*track-.13*(1.-smoothstep(.1,.9,side))
+						var v := .60+.13*blotch.get_noise_2d(p.x*2.,p.y*2.)+.13*track+.07*(1.-smoothstep(.4,2.6,side))-.08*(1.-smoothstep(.05,.35,side))
 						tool.set_color(Color(v*.99,v*.98,v*.94))
 						tool.set_normal(Vector3.UP)
 						tool.set_tangent(Plane(1,0,0,1))
@@ -379,10 +379,10 @@ func strip_sheet(line: Array,low: Array,high: Array,inward: float,lean: float,ma
 func high_stones() -> void:
 	var low := HIGH_EDGE.map(func(_p: Vector2) -> float: return LOT_Y-.1)
 	var face := CarvedWall.new(HIGH_EDGE,low,HIGH_TOP,-1.,.38,340,.10)
-	face.tones = ["9c998f","8d8b83","a5a298","83817a","979389","9f937e","92938f","7f7d75"]
-	face.roundness = .55
+	face.tones = ["a79b84","988d76","b4a992","8e836d","a09784","ad9d7e","a09685","8a8172"]
+	face.roundness = .32
 	face.mortar = 1.
-	face.mud = Color(.66,.645,.59)
+	face.mud = Color(.67,.64,.56)
 	face.sunned = .20
 	face.drip = .22
 	face.fill(.58,[],.019,.017)
@@ -414,11 +414,13 @@ func home_wall() -> void:
 	var low := HOME_EDGE.map(func(_p: Vector2) -> float: return LOT_Y-.35)
 	var join := HOME_EDGE.map(func(_p: Vector2) -> float: return JOIN)
 	var base := CarvedWall.new(HOME_EDGE,low,join,-1.,.09,190,.12)
-	base.tones = ["7f776c","746c60","8a8071","6b655b","837a6b","787064"]
-	base.roundness = .85
-	base.mortar = .75
-	base.mud = Color(.33,.32,.295)
-	base.fill(.36,[],.010,.034)
+	base.tones = ["8f8777","857d6e","998f7e","7d7668","92897a","897f6f"]
+	base.roundness = .45
+	base.mortar = .85
+	base.mud = Color(.40,.385,.35)
+	base.ragged = .007
+	base.chip = .012
+	base.ashlar(.36,.215,.007,.026)
 	base.backing()
 	face_up(base,"TeaHomeStones")
 	scan_over(get_child(-1),"step_granite",1.6,1.35)
@@ -533,25 +535,25 @@ func relief_blocks(line: Array,low: Callable,top: float,off: float) -> void:
 						# 무늬의 귀는 비스듬히 잘린다.
 						var inner := minf(d,(dx+dy-.050)*.72)
 						var g := Vector3(p.x,y,-p.y)
-						var smear := smoothstep(.02,.30,mould.get_noise_3d(g.x*2.4,g.y*3.6,g.z*2.4)+(.34 if j==0 else -.06)-(.55*smoothstep(0.,TALL,y1-y) if j==0 else 0.))
+						var smear := smoothstep(.02,.30,mould.get_noise_3d(g.x*2.4,g.y*3.6,g.z*2.4)+(.36 if j==0 else -.02)-(.55*smoothstep(0.,TALL,y1-y) if j==0 else 0.))
 						if j>1:
 							smear = 1.
-						var lift := lerpf(-.007,0.,smoothstep(.001,.008,d))
+						var lift := lerpf(-.0035,0.,smoothstep(.001,.006,d))
 						var ditch := (smoothstep(.024,.031,inner)-smoothstep(.032,.040,inner))
 						if not narrow:
-							lift += .0045*smoothstep(.032,.041,inner)-.004*ditch
+							lift += .0034*smoothstep(.032,.041,inner)-.0026*ditch
 						lift = lerpf(lift+push,.0035+.0025*mould.get_noise_3d(g.x*7.,g.y*9.,g.z*7.),smear)+.0008*mould.get_noise_3d(g.x*19.,g.y*19.,g.z*19.)
 						if j>1:
 							lift += .010*(1.-smoothstep(.0,.05,y-y0-.03))+.006
 						var wet := clampf(.42+1.0*mould.get_noise_3d(g.x*2.7,g.y*4.2,g.z*2.7)+.30*clampf((20.60-y)/.5,0.,1.),0.,1.)
 						var v := lerpf(.455,.30,wet)*tone
-						v *= 1.-.34*(1.-smoothstep(.002,.010,d))*(1.-smear)-.20*ditch*(1.-smear)*(0. if narrow else 1.)
+						v *= 1.-.28*(1.-smoothstep(.002,.010,d))*(1.-smear)-.12*ditch*(1.-smear)*(0. if narrow else 1.)
 						v = lerpf(v,.445+.12*mould.get_noise_3d(g.x*5.,g.y*5.,g.z*5.),smear*.8)
 						# 테두리는 담 속으로 접어 넣어 위아래 단 사이로 뒤가 비치지 않게 한다.
 						if d<.0005:
 							lift = -.045
 						var q := p+out*lift
-						row.append([Vector3(q.x,y,-q.y),Color(v*.995,v*.992,v*.965),Vector2(run+x,-y)])
+						row.append([Vector3(q.x,y,-q.y),Color(v*.865,v*.885,v*.895),Vector2(run+x,-y)])
 					grid.append(row)
 				for m in ys.size()-1:
 					for h in xs.size()-1:
@@ -573,7 +575,7 @@ func relief_blocks(line: Array,low: Callable,top: float,off: float) -> void:
 
 # 점 색을 그대로 쓰는 거친 시멘트. 스캔이 없으면 그린 결이다.
 func rough_cement() -> StandardMaterial3D:
-	var skin := scan_skin("aggregate",1.1,.55)
+	var skin := scan_skin("concrete_wall",.9,1.3)
 	if not skin:
 		skin = gen("p_mortar_spray",.9,true)
 		skin.vertex_color_use_as_albedo = true
@@ -598,8 +600,8 @@ func smeared_cap(line: Array,top: float) -> void:
 			var out := edge_out(line,k).lerp(edge_out(line,k+1),t) if i>0 else edge_out(line,k)
 			var s := run+a.distance_to(c)*t
 			var row := []
-			var worn := .016*maxf(0.,wave.get_noise_1d(s*4.3+30.)+.15)
-			for spot: Array in [[.131,-.075-.05*wave.get_noise_1d(s*1.9)],[.138+.006*wave.get_noise_1d(s*3.1+9.),-.045],[.141+.007*wave.get_noise_1d(s*2.3),.020-worn],[.133-worn,.038-worn*.5],[.115-worn,.046+.004*wave.get_noise_1d(s*2.7+50.)],[-.10,.050+.005*wave.get_noise_1d(s*2.2+80.)],[-.134,.040],[-.142,.018],[-.140,-.10]]:
+			var worn := .012*maxf(0.,wave.get_noise_1d(s*4.3+30.)+.15)
+			for spot: Array in [[.131,-.075-.03*wave.get_noise_1d(s*1.9)],[.138+.002*wave.get_noise_1d(s*3.1+9.),-.045],[.140+.002*wave.get_noise_1d(s*2.3),.036-worn],[.136-worn*.6,.043-worn*.6],[.126-worn*.6,.047+.0015*wave.get_noise_1d(s*2.7+50.)],[-.10,.048+.0015*wave.get_noise_1d(s*2.2+80.)],[-.137,.044],[-.142,.036],[-.140,-.10]]:
 				var q := p+out*float(spot[0])
 				row.append([Vector3(q.x,top+spot[1],-q.y),s])
 			rows.append(row)
@@ -611,9 +613,11 @@ func smeared_cap(line: Array,top: float) -> void:
 			var q := [[rows[i][k],k],[rows[i+1][k],k],[rows[i+1][k+1],k+1],[rows[i][k+1],k+1]]
 			for h: int in [0,2,1,0,3,2]:
 				var spot: Vector3 = q[h][0][0]
+				# 윗면과 앞면이 만나는 모서리가 뭉개지지 않게 면마다 따로 다듬는다.
+				tool.set_smooth_group([0,0,1,1,2,3,3,3][k])
 				var v := .405+.13*wave.get_noise_2d(q[h][0][1]*1.4,q[h][1]*.35)+.09*wave.get_noise_2d(q[h][0][1]*6.,q[h][1]*1.7)+(.07 if q[h][1] in [3,4,5] else 0.)
-				tool.set_color(Color(v,v*.995,v*.965))
-				tool.set_uv(Vector2(q[h][0][1],q[h][1]*.05))
+				tool.set_color(Color(v*.90,v*.915,v*.915))
+				tool.set_uv(Vector2(q[h][0][1],[0.,.03,.11,.12,.13,.355,.40,.41,.53][q[h][1]]))
 				tool.add_vertex(spot)
 	tool.index()
 	tool.generate_normals()
@@ -676,7 +680,7 @@ func curl_fence(line: Array,base: float) -> void:
 	steel.albedo_color = Color("575d5a")
 	steel.roughness = .5
 	steel.metallic = .45
-	var curl := [Vector2(.018,.0),Vector2(.0,.055),Vector2(0,TALL-.10),Vector2(.012,TALL-.04),Vector2(.075,TALL+.035),Vector2(.088,TALL+.015),Vector2(.080,TALL-.035),Vector2(.012,TALL-.055)]
+	var curl := [Vector2(.012,.022),Vector2(.0,.060),Vector2(0,TALL-.10),Vector2(.012,TALL-.04),Vector2(.075,TALL+.035),Vector2(.088,TALL+.015),Vector2(.080,TALL-.035),Vector2(.012,TALL-.055)]
 	for k in line.size()-1:
 		var a: Vector2 = line[k]
 		var c: Vector2 = line[k+1]
@@ -696,7 +700,7 @@ func curl_fence(line: Array,base: float) -> void:
 			for w in wires+1:
 				var s := long*w/wires
 				wire(tool,curl.map(func(v: Vector2) -> Vector3: return spot.call(s,v.x,v.y)),.0026)
-			for y: float in [.10,.32,.54,.76,.98,1.20]:
+			for y: float in [.030,.10,.32,.54,.76,.98,1.20]:
 				wire(tool,[spot.call(0.,.004,y),spot.call(long,.004,y)],.0026)
 			for v: Vector2 in [curl[4],curl[6]]:
 				wire(tool,[spot.call(0.,v.x,v.y),spot.call(long,v.x,v.y)],.0026)

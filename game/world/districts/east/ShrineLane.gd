@@ -104,6 +104,7 @@ func face_up(face: CarvedWall,title: String,key := "p_stone_grain",size := 1.6) 
 const SCAN_MEAN := {"step_granite":Color(0.214,0.187,0.159),
 	"pitted_concrete":Color(0.284,0.256,0.224),
 	"worn_cement":Color(0.163,0.154,0.140),
+	"concrete_wall":Color(0.295,0.290,0.270),
 	"rough_concrete":Color(0.278,0.217,0.163),
 	"dark_asphalt":Color(0.139,0.128,0.111),
 	"mortar_block_wall":Color(0.233,0.209,0.174),
