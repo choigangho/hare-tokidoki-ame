@@ -436,7 +436,7 @@ func check_school_landing() -> void:
 		Vector3(167.13,0,-195.4),Vector3(166.21,0,-197.22),Vector3(164.75,0,-199.73),
 		Vector3(162.51,0,-203.29),Vector3(161.19,0,-205.31),Vector3(160.75,0,-205.375)])
 	follow_three_lines(stairs,.16)
-	for p: Vector3 in [Vector3(167.68,34.38,-195.62),Vector3(165.99,34.38,-195.24),
+	for p: Vector3 in [Vector3(167.68,34.38,-195.62),Vector3(165.82,34.38,-195.19),
 			Vector3(168.47,34.38,-195.21),Vector3(169.21,33.88,-193.18),Vector3(167.24,35.21,-197.41),
 			Vector3(169.26,33.62,-192.11),Vector3(168.905,33.31,-191.82)]:
 		if not town.walker.hill.blocked(Vector2(p.x,p.z),p.y):
@@ -1237,7 +1237,7 @@ func check_roof_lane() -> void:
 			push_error("[town] 학교 샛길 함석담·석축 경계 "+str(at))
 			failed = true
 			return
-	# 전봇대 쪽 일곱 단은 예전 화단 바로 아래다. 돌담이 남으면 발 높이를 읽지 못한다.
+	# 전봇대 쪽 여섯 단은 예전 화단 바로 아래다. 돌담이 남으면 발 높이를 읽지 못한다.
 	for tread: Vector3 in [Vector3(174.136,28.9668,-186.681),
 			Vector3(174.519,28.7506,-186.315),
 			Vector3(174.673,28.5345,-186.169),
@@ -1291,7 +1291,7 @@ func check_roof_lane() -> void:
 	if failed:
 		return
 	for p: Vector3 in [Vector3(164.45,35.87,-189.64),Vector3(167.03,34.35,-191.01),
-			Vector3(166.53,34.46,-192.62),Vector3(166.66,33.88,-192.97),Vector3(166.12,34.71,-195.24)]:
+			Vector3(166.53,34.46,-192.62),Vector3(166.66,33.88,-192.97),Vector3(165.80,34.71,-195.24)]:
 		if not walker.hill.blocked(Vector2(p.x,p.z),p.y):
 			push_error("[town] 제본소 뒤 손잡이 또는 배수관 경계 누락 "+str(p))
 			failed = true
@@ -2778,7 +2778,7 @@ func check_stationery() -> void:
 	follow(PackedVector3Array([door+front*.42,start]))
 	if failed:
 		return
-	# 골목 끝의 일곱 단과 윗마당 문
+	# 골목 끝의 여섯 단과 윗마당 문
 	for offset: float in [0.,-.15,.15]:
 		var route := PackedVector3Array()
 		for item: Vector2 in [Vector2(8.9,1.3),Vector2(10.4,1.62),Vector2(12.9,1.64),Vector2(12.95,2.7),Vector2(14.2,2.9)]:
@@ -3650,7 +3650,7 @@ func check_port_steps() -> void:
 	if failed:
 		return
 	if not walker.hill.blocked(Vector2(66.87,-98.21),36.35):
-		push_error("[town] 수국 비탈 아래 일곱 단 난간 누락")
+		push_error("[town] 수국 비탈 아래 여섯 단 난간 누락")
 		failed = true
 		return
 	var lane := PackedVector3Array([Vector3(64.92,0,-81.32),Vector3(64.92,0,-89.74),
@@ -3663,7 +3663,7 @@ func check_port_steps() -> void:
 	lane.reverse()
 	follow(lane)
 	if not failed:
-		print("[town] 항구 아랫길에서 꽃마당까지 왕복과 수국 비탈·일곱 단·하단 세 줄 통과")
+		print("[town] 항구 아랫길에서 꽃마당까지 왕복과 수국 비탈·여섯 단·하단 세 줄 통과")
 
 func check_port_pass() -> void:
 	var stair := preload("res://world/districts/harbor/PortPass.gd")
@@ -3732,7 +3732,7 @@ func check_harbor_turn() -> void:
 		push_error("목조집 마당 울타리 통과")
 		failed = true
 		return
-	print("[town] 항구 골목 안쪽 굽이 열일곱 단과 목조집 샛길 세 줄 왕복 통과")
+	print("[town] 항구 골목 안쪽 굽이 열여섯 단과 목조집 샛길 세 줄 왕복 통과")
 
 func check_harbor_door() -> void:
 	var house := town.walker.hill.harbor_door
@@ -4186,7 +4186,7 @@ func check_bath_path() -> void:
 		follow(path)
 		if failed:
 			return
-	print("[town] 학교 관찰원·레몬밭·일곱 단·목욕탕 문턱 세 줄 왕복 통과")
+	print("[town] 학교 관찰원·레몬밭·여섯 단·목욕탕 문턱 세 줄 왕복 통과")
 
 func check_garden_turn() -> void:
 	const Steps := preload("res://world/districts/west/SchoolBankSteps.gd")
@@ -4264,7 +4264,7 @@ func check_west_court() -> void:
 			failed = true
 			return
 	# 난간 밖 주차 턱은 보행 지도가 끝난 자리다. 턱 윗면과 길 쪽 경계를 따로 확인한다.
-	for at: Vector2 in [Vector2(178.16,-184.43),Vector2(177.57,-184.52),Vector2(177.77,-186.08)]:
+	for at: Vector2 in [Vector2(178.37,-184.17),Vector2(177.99,-184.86),Vector2(177.77,-186.08)]:
 		if not town.walker.hill.blocked(at,27.79):
 			push_error("[town] 교정 주차 턱 자전거·가로등 경계 누락 "+str(at))
 			failed = true
@@ -6188,7 +6188,7 @@ func check_shore_steps() -> void:
 	var road := PackedVector3Array([stairs.point(1.,0,2.34),stairs.point(10.,0,2.3)])
 	follow_three_lines(road,.64)
 	if not failed:
-		print("[town] 해안 점포 일곱 단과 문 앞 참 세 줄 왕복·난간·도로 양쪽 통과")
+		print("[town] 해안 점포 여섯 단과 문 앞 참 세 줄 왕복·난간·도로 양쪽 통과")
 
 func check_net_seat() -> void:
 	var seat := Town.NetLane
@@ -6752,7 +6752,7 @@ func check_lemon_rest(top: Vector3) -> void:
 	path.reverse()
 	follow(path)
 	if not failed:
-		print("[town] 레몬밭 일곱 단·마루 난간·앉기와 계단 복귀 통과")
+		print("[town] 레몬밭 여섯 단·마루 난간·앉기와 계단 복귀 통과")
 
 func check_west_fork() -> void:
 	var walker := town.walker
@@ -7963,7 +7963,7 @@ func check_rail_lane() -> void:
 	for i in range(193):
 		var at := Vector2(210.38,-85.50).lerp(Vector2(205.72,-104.10),i/192.)
 		var h := town.walker.height_at(at)
-		# N257의 긴 두 단 바로 위 일곱 단만 22.5cm. 보행 지도는 cm 단위다.
+		# N257의 긴 두 단 바로 위 여섯 단만 22.5cm. 보행 지도는 cm 단위다.
 		var t := at.distance_to(Vector2(210.38,-85.50))
 		var inside := t>=8.04 and t<=9.48
 		var rise := h-last
