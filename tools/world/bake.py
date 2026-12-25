@@ -1101,13 +1101,15 @@ def bake(tmp):
     west_garden(tmp/"trees.json")
     tread(tmp/"walk.bin",tmp/"tread.bin")
     occluders.bake(tmp,tmp/"occluders.bin")
-    extras = ("trail.bin","channel.bin","relief.bin","harbor.bin","west.bin","west_trees.json","shade.bin","window_view.bin","trees.json","walk.bin","tread.bin","occluders.bin","routes.json","hill.json","contact.bin","stoops.json")
+    import east_pagoda
+    east_pagoda.bake(build_glb,tmp)
+    extras = ("trail.bin","channel.bin","relief.bin","harbor.bin","west.bin","west_trees.json","shade.bin","window_view.bin","trees.json","walk.bin","tread.bin","occluders.bin","routes.json","hill.json","contact.bin","stoops.json","east_pagoda_walk.bin","east_pagoda_meta.json")
     for extra in extras:
         shutil.copyfile(tmp/extra,OUT/extra)
-    for name in [*files,"Coast"]:
+    for name in [*files,"Coast","EastPagoda"]:
         shutil.copyfile(tmp/f'{name}.glb',OUT/f'{name}.tmp')
         (OUT/f'{name}.tmp').replace(OUT/f'{name}.glb')
-    return [*extras,*[f'{name}.glb' for name in [*files,"Coast"]]]
+    return [*extras,*[f'{name}.glb' for name in [*files,"Coast","EastPagoda"]]]
 
 
 def forest():

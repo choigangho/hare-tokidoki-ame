@@ -285,6 +285,8 @@ func run() -> void:
 		check_school_fork()
 		check_lookout()
 		check_roof_lane()
+		if not preload("res://tests/CheckEastPagoda.gd").verify(self):
+			failed = true
 		errors = errors or failed
 		for name: String in ["RIKKYO","GAKKO_ST","SHOTEN","CHIKA","B2371","B2372","HARBOR_VIEW","HARBOR_SHORT","NORTH_RIDGE","JINJA","HALL","STORE","GAKKO_ENTRY","GYM","LN094","QUAY"]:
 			town.walker.reset()
