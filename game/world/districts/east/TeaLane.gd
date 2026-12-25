@@ -10,7 +10,7 @@ const HIGH_TOP := [24.75,25.2,25.2,25.2,25.2,25.2,24.6,20.9]
 const HOME_EDGE := [Vector2(295.24,188.3),Vector2(294.75,189.6),Vector2(293.3,193.7),Vector2(292.0,197.3),Vector2(291.9,200.6)]
 const HOME_TOP := [22.75,22.75,22.75,22.75,22.75]
 const LOT_EDGE := [Vector2(310.05,203.2)]
-const SLOPE_WALL := [Vector2(313.0,191.9),Vector2(312.75,190.6),Vector2(312.95,189.5),Vector2(313.4,188.65),Vector2(313.9,187.7),Vector2(314.3,186.6),Vector2(314.65,185.6),Vector2(315.08,184.75)]
+const SLOPE_WALL := [Vector2(313.18,193.1),Vector2(313.0,191.9),Vector2(312.75,190.6),Vector2(312.95,189.5),Vector2(313.4,188.65),Vector2(313.9,187.7),Vector2(314.3,186.6),Vector2(314.65,185.6),Vector2(315.08,184.75)]
 ## 찻집 옆문 앞에 따로 친 판(N077)
 const DOOR_SLAB := [Vector2(301.0,187.0),Vector2(302.6,188.25),Vector2(303.3,187.32),Vector2(303.2,187.1)]
 const TEA_AT := Vector3(312.39,0,-181.43)
@@ -41,6 +41,7 @@ func build_tea(village: Node3D,height: Callable) -> void:
 	lane_blocks()
 	lane_floor()
 	lane_poles()
+	slope_road(village)
 	slope_blocks()
 	close("TeaLot_")
 	frame(TEA_AT,TEA_X)
@@ -71,6 +72,8 @@ uniform float metal = 0.;
 uniform float nails = 1.;
 uniform float soot = .35;
 uniform float rusty = 1.;
+uniform float tin_streak = 0.;
+uniform vec3 tin_dust : source_color = vec3(.832,.803,.752);
 varying vec3 tone;
 float hash(vec2 c) { return fract(sin(dot(c,vec2(127.1,311.7)))*43758.5453); }
 float noise(vec2 c) {
@@ -110,11 +113,11 @@ void fragment() {
 	float clump = noise(vec2(u*1.9+seed*1.7,v*1.25+seed*3.3));
 	float ragged = noise(vec2(u*11.,v*7.)+seed)*.6+noise(vec2(u*37.,v*21.)+seed)*.4;
 	rust *= mix(.35,1.,smoothstep(.25,.60,clump+.35*age));
-	rust = max(rust,smoothstep(.0,.24,clump*.55+ragged*.25+grit*.20+.22*age-.70)*step(.05,age));
+	rust = max(rust,smoothstep(.0,.24,clump*.55+ragged*.25+grit*.20+.22*age-.70-.12*tin_streak)*step(.05,age));
 	rust = max(rust,.85*(1.-smoothstep(.0,.010+.016*mid,low)));
 	// 못 머리와 그 밑의 눈물 자국
 	float dark = 0.;
-	float gap = pitch*3.;
+	float gap = pitch*mix(3.,2.,tin_streak);
 	float rows[3] = {.075,.86,1.62};
 	for (int i=0; i<3; i++) {
 		float k = floor(u/gap+.5);
@@ -122,17 +125,17 @@ void fragment() {
 		float dx = u-k*gap;
 		float dy = top-rows[i]-.012*(luck-.5);
 		float shown = step(top+low-.02,99.)*step(rows[i],top+low-.03);
-		float fall = .07+.42*luck*luck;
-		float run = exp(-abs(dx+.003*sin(dy*40.+k))/(.0045+.010*luck))*smoothstep(-.004,.004,dy)*(1.-smoothstep(fall*.2,fall,dy));
+		float fall = mix(.07+.42*luck*luck,.12+.52*luck,tin_streak);
+		float run = exp(-abs(dx+.003*sin(dy*40.+k))/mix(.0045+.010*luck,.0058+.0050*luck,tin_streak))*smoothstep(-.004,.004,dy)*(1.-smoothstep(fall*.2,fall,dy));
 		float halo = 1.-smoothstep(.008,.017+.010*luck,length(vec2(dx,dy*.8)));
 		float sharp = 1.-smoothstep(.02,.06,wide);
-		rust = max(rust,max(smoothstep(.18,.55,run)*(.55+.45*luck),halo*.95)*nails*sharp*shown);
+		rust = max(rust,max(smoothstep(.18-.10*tin_streak,.55-.15*tin_streak,run)*(.55+.45*max(luck,.7*tin_streak)),halo*.95)*nails*sharp*shown);
 		dark = max(dark,(1.-smoothstep(.005,.0075,length(vec2(dx,dy))))*sharp*shown*nails);
 	}
 	rust *= rusty;
 	// 칠은 볕에 바래고 골에 때가 앉았다.
 	vec3 coat = paint*(.90+.16*broad+.10*(grit-.5));
-	coat = mix(coat,coat*vec3(.66,.61,.53),soot*smoothstep(.42,.80,mid*.6+thin*.4)*(.6-.4*wave));
+	coat = mix(coat,coat*tin_dust,soot*smoothstep(.42,.80,mid*.6+thin*.4)*(.6-.4*wave));
 	coat = mix(coat,vec3(.33,.19,.10),.35*smoothstep(.30,.62,flow+.28*age)*age);
 	vec3 iron = mix(vec3(.050,.018,.010),vec3(.30,.092,.024),clamp(thin*.75+grit*.45-.12+.10*wave,0.,1.));
 	iron = mix(iron,vec3(.44,.17,.05),.45*smoothstep(.55,.85,mid)*(1.-age*.5));
@@ -337,7 +340,7 @@ func gravel_lot() -> void:
 						for w in ring.size():
 							side = minf(side,p.distance_to(Geometry2D.get_closest_point_to_segment(p,ring[w],ring[(w+1)%ring.size()])))
 						var track := smoothstep(.0,.3,blotch.get_noise_2d(p.x*.7+p.y*.4,p.y*3.1-p.x*1.4))
-						var v := .60+.13*blotch.get_noise_2d(p.x*2.,p.y*2.)+.13*track+.07*(1.-smoothstep(.4,2.6,side))-.08*(1.-smoothstep(.05,.35,side))
+						var v := .50+.13*blotch.get_noise_2d(p.x*2.,p.y*2.)+.13*track+.07*(1.-smoothstep(.4,2.6,side))-.08*(1.-smoothstep(.05,.35,side))
 						tool.set_color(Color(v*.99,v*.98,v*.94))
 						tool.set_normal(Vector3.UP)
 						tool.set_tangent(Plane(1,0,0,1))
@@ -538,22 +541,22 @@ func relief_blocks(line: Array,low: Callable,top: float,off: float) -> void:
 						var smear := smoothstep(.02,.30,mould.get_noise_3d(g.x*2.4,g.y*3.6,g.z*2.4)+(.36 if j==0 else -.02)-(.55*smoothstep(0.,TALL,y1-y) if j==0 else 0.))
 						if j>1:
 							smear = 1.
-						var lift := lerpf(-.0035,0.,smoothstep(.001,.006,d))
+						var lift := lerpf(-.0022,0.,smoothstep(.001,.006,d))
 						var ditch := (smoothstep(.024,.031,inner)-smoothstep(.032,.040,inner))
 						if not narrow:
-							lift += .0034*smoothstep(.032,.041,inner)-.0026*ditch
+							lift += .0022*smoothstep(.032,.041,inner)-.0014*ditch
 						lift = lerpf(lift+push,.0035+.0025*mould.get_noise_3d(g.x*7.,g.y*9.,g.z*7.),smear)+.0008*mould.get_noise_3d(g.x*19.,g.y*19.,g.z*19.)
 						if j>1:
 							lift += .010*(1.-smoothstep(.0,.05,y-y0-.03))+.006
 						var wet := clampf(.42+1.0*mould.get_noise_3d(g.x*2.7,g.y*4.2,g.z*2.7)+.30*clampf((20.60-y)/.5,0.,1.),0.,1.)
-						var v := lerpf(.455,.30,wet)*tone
-						v *= 1.-.28*(1.-smoothstep(.002,.010,d))*(1.-smear)-.12*ditch*(1.-smear)*(0. if narrow else 1.)
-						v = lerpf(v,.445+.12*mould.get_noise_3d(g.x*5.,g.y*5.,g.z*5.),smear*.8)
+						var v := lerpf(.55,.37,wet)*tone
+						v *= 1.-.14*(1.-smoothstep(.002,.010,d))*(1.-smear)-.06*ditch*(1.-smear)*(0. if narrow else 1.)
+						v = lerpf(v,.52+.15*mould.get_noise_3d(g.x*5.,g.y*5.,g.z*5.),smear*.8)
 						# 테두리는 담 속으로 접어 넣어 위아래 단 사이로 뒤가 비치지 않게 한다.
 						if d<.0005:
 							lift = -.045
 						var q := p+out*lift
-						row.append([Vector3(q.x,y,-q.y),Color(v*.865,v*.885,v*.895),Vector2(run+x,-y)])
+						row.append([Vector3(q.x,y,-q.y),Color(v*.875,v*.895,v*.89),Vector2(run+x,-y)])
 					grid.append(row)
 				for m in ys.size()-1:
 					for h in xs.size()-1:
@@ -615,8 +618,8 @@ func smeared_cap(line: Array,top: float) -> void:
 				var spot: Vector3 = q[h][0][0]
 				# 윗면과 앞면이 만나는 모서리가 뭉개지지 않게 면마다 따로 다듬는다.
 				tool.set_smooth_group([0,0,1,1,2,3,3,3][k])
-				var v := .405+.13*wave.get_noise_2d(q[h][0][1]*1.4,q[h][1]*.35)+.09*wave.get_noise_2d(q[h][0][1]*6.,q[h][1]*1.7)+(.07 if q[h][1] in [3,4,5] else 0.)
-				tool.set_color(Color(v*.90,v*.915,v*.915))
+				var v := .50+.13*wave.get_noise_2d(q[h][0][1]*1.4,q[h][1]*.35)+.09*wave.get_noise_2d(q[h][0][1]*6.,q[h][1]*1.7)+(.07 if q[h][1] in [3,4,5] else 0.)
+				tool.set_color(Color(v*.895,v*.915,v*.91))
 				tool.set_uv(Vector2(q[h][0][1],[0.,.03,.11,.12,.13,.355,.40,.41,.53][q[h][1]]))
 				tool.add_vertex(spot)
 	tool.index()
@@ -885,20 +888,158 @@ func lane_poles() -> void:
 	gear.wire(slim*Vector3(0,6.8,0),Vector3(312.40,23.0,-181.6),.45,.012)
 	gear.wire(main*Vector3(0,6.9,0),Vector3(312.55,25.9,-206.2),.30,.012)
 
-# 비탈길 동쪽의 거뭇한 블록담. 북쪽으로 갈수록 한 단씩 높고 어른 눈높이를 넘는다.
+# 갈림길의 허옇게 마른 시멘트 바닥(N073). 구운 길의 삼각형을 그대로 오려 써서 폭과 비탈은 바뀌지 않는다.
+# 북쪽은 새로 바른 데가 끝나는 줄에서 자른다.
+func slope_road(village: Node3D) -> void:
+	const NEAR := AABB(Vector3(309.6,18.2,-199.),Vector3(6.6,3.,19.))
+	var ring := PackedVector2Array([Vector2(310.36,188.6),Vector2(311.6,180.2),Vector2(316.2,180.2),Vector2(316.2,196.9),Vector2(309.6,198.6),Vector2(309.6,191.9),Vector2(310.36,191.9)])
+	var blotch := FastNoiseLite.new()
+	blotch.seed = 47
+	blotch.frequency = .5
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var stack := []
+	for part: Node in village.find_children("*","MeshInstance3D",true,false):
+		var skin := (part as MeshInstance3D).material_override as ShaderMaterial
+		if not skin or skin.shader.resource_path!="res://shaders/Ground.gdshader" or skin.get_shader_parameter("soil"):
+			continue
+		var mesh: Mesh = (part as MeshInstance3D).mesh
+		if not mesh or not mesh.get_aabb().intersects(NEAR):
+			continue
+		var points := mesh.get_faces()
+		for i in range(0,points.size(),3):
+			var tri := [points[i],points[i+1],points[i+2]]
+			var up: Vector3 = (tri[2]-tri[0]).cross(tri[1]-tri[0])
+			if NEAR.intersects(AABB(tri[0],Vector3.ZERO).expand(tri[1]).expand(tri[2])) and up.y>up.length()*.7 and up.length()>.00001:
+				stack.append(tri)
+	while not stack.is_empty():
+		var tri: Array = stack.pop_back()
+		# 얼룩이 점 색으로 실리도록 긴 변의 가운데를 나눈다.
+		var far := 0
+		for k in 3:
+			if (tri[k] as Vector3).distance_to(tri[(k+1)%3])>(tri[far] as Vector3).distance_to(tri[(far+1)%3]):
+				far = k
+		var a: Vector3 = tri[far]
+		var c: Vector3 = tri[(far+1)%3]
+		var e: Vector3 = tri[(far+2)%3]
+		if a.distance_to(c)>.30:
+			var m := (a+c)*.5
+			stack.append([a,m,e])
+			stack.append([m,c,e])
+			continue
+		var mid := (a+c+e)/3.
+		if not Geometry2D.is_point_in_polygon(Vector2(mid.x,-mid.z),ring):
+			continue
+		for p: Vector3 in [a,c,e]:
+			var wall_near := INF
+			for w in SLOPE_WALL.size()-1:
+				wall_near = minf(wall_near,Vector2(p.x,-p.z).distance_to(Geometry2D.get_closest_point_to_segment(Vector2(p.x,-p.z),SLOPE_WALL[w],SLOPE_WALL[w+1])))
+			var v := .74+.13*blotch.get_noise_2d(p.x*3.,p.z*3.)+.09*blotch.get_noise_2d(p.x*12.,p.z*12.)-.20*(1.-smoothstep(.08,.45,wall_near))
+			tool.set_color(Color(v*.985,v,v*.955))
+			tool.set_uv(Vector2(p.x,p.z))
+			tool.set_normal(Vector3.UP)
+			tool.set_tangent(Plane(1,0,0,1))
+			tool.add_vertex(p+Vector3.UP*(.013+.005*blotch.get_noise_2d(p.x*6.,p.z*6.)))
+	var node := MeshInstance3D.new()
+	node.name = "TeaSlopeRoad"
+	node.mesh = tool.commit()
+	if node.mesh.get_surface_count()==0:
+		node.free()
+		return
+	var skin := gen("p_conc_pebbled",1.2,true)
+	skin.vertex_color_use_as_albedo = true
+	skin.vertex_color_is_srgb = true
+	skin.normal_scale = 1.6
+	skin.roughness = .95
+	node.material_override = skin
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+
+# 비탈길 동쪽의 거뭇한 블록담(N073). 긴 블록을 한 장씩 쌓았고 윗면은 한 단씩 층진다. 갓과 기둥은 없다.
 func slope_blocks() -> void:
-	var skin := gen("p_block_stained",2.4,true,"b9b7ad")
-	var tops := [21.72,21.52,21.32,21.12,20.92,20.72,20.52]
+	const LONG := .42
+	const TALL := .20
+	const SEAM := [0.,.005,.013]
+	var tops := [21.92,21.92,21.72,21.52,21.32,21.12,20.92,20.72]
+	var luck := RandomNumberGenerator.new()
+	luck.seed = 73
+	var stain := FastNoiseLite.new()
+	stain.seed = 21
+	stain.frequency = .8
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var run := 0.
 	for i in SLOPE_WALL.size()-1:
 		var a: Vector2 = SLOPE_WALL[i]
 		var c: Vector2 = SLOPE_WALL[i+1]
-		var y: float = tops[i]
-		var u := (c-a).normalized()
-		var n := Vector2(-u.y,u.x)*.08
+		var long := a.distance_to(c)
+		var u := (c-a)/long
+		var top: float = tops[i]
+		var n := Vector2(-u.y,u.x)*.075
 		for side: float in [-1.,1.]:
-			strip_sheet([a+n*side,c+n*side],[18.0,18.0],[y,y],side,0.,skin,"TeaSlopeWall")
-		piece(Vector3((a.x+c.x)*.5,y+.03,-(a.y+c.y)*.5),Vector3(a.distance_to(c)+.08,.08,.20),"s#7a776c",turn_of(a,c))
-		piece(Vector3(c.x,(18.0+y)*.5,-c.y),Vector3(.165,y-18.0,.165),"s#6f6d64",turn_of(a,c))
+			for j in ceili((top-18.)/TALL):
+				var y1 := top-j*TALL
+				var from := -fposmod(run+(.5 if roundi(y1/TALL)%2 else 0.)*LONG,LONG)
+				while from<long-.005:
+					var s0 := maxf(from,0.)
+					var s1 := minf(from+LONG,long)
+					from += LONG
+					if s1-s0<.004:
+						continue
+					var tone := luck.randf_range(.93,1.05)
+					var push := luck.randf_range(-.0025,.0025)
+					var xs := []
+					var ys := []
+					for q: Array in [[xs,s0,s1,3],[ys,y1-TALL,y1,2]]:
+						var edge := minf(1.,(float(q[2])-float(q[1]))/.03)
+						for v: float in SEAM:
+							q[0].append(q[1]+v*edge)
+						for k in range(1,q[3]):
+							q[0].append(lerpf(q[1],q[2],float(k)/q[3]))
+						for k in 3:
+							q[0].append(q[2]-SEAM[2-k]*edge)
+					var grid := []
+					for y: float in ys:
+						var row := []
+						for x: float in xs:
+							var p := a+u*x
+							var d := minf(minf(x-s0,s1-x),minf(y-y1+TALL,y1-y))
+							var g := Vector3(p.x,y,-p.y)
+							# 줄눈은 얕고 둥글게 꺼진다. 깊게 접으면 비 오는 날 젖은 턱이 하얗게 번쩍인다.
+							var lift := lerpf(-.0045,push+.0012*stain.get_noise_3d(g.x*20.,g.y*20.,g.z*20.),smoothstep(0.,.012,d))
+							# 윗단에서 흘러내린 검은 물때와 밑단의 습기
+							var drip := smoothstep(-.05,.35,stain.get_noise_2d((run+x)*6.,y*.7))*(1.-smoothstep(.0,.85,top-y))
+							var v := (.47+.10*stain.get_noise_3d(g.x*2.,g.y*3.,g.z*2.))*tone*(1.-.45*drip)
+							v *= 1.-.22*(1.-smoothstep(.0,.011,d))-.18*(1.-smoothstep(.0,.35,y-19.6))
+							var spot := p+n*side*(1.+lift/.075)
+							row.append([Vector3(spot.x,y,-spot.y),Color(v,v*.992,v*.95),Vector2(run+x,-y)])
+						grid.append(row)
+					for m in ys.size()-1:
+						for h in xs.size()-1:
+							var order := [grid[m][h],grid[m+1][h+1],grid[m][h+1],grid[m][h],grid[m+1][h],grid[m+1][h+1]]
+							if side>0.:
+								order.reverse()
+							for q: Array in order:
+								tool.set_color(q[1])
+								tool.set_uv(q[2])
+								tool.add_vertex(q[0])
+		piece(Vector3((a.x+c.x)*.5,top-.006,-(a.y+c.y)*.5),Vector3(long+.05,.024,.146),"s#8b887c",turn_of(a,c))
+		# 단이 지는 자리와 끝의 옆면
+		piece(Vector3(c.x,(18.+top)*.5,-c.y),Vector3(.05,top-18.02,.142),"s#827f74",turn_of(a,c))
+		if i==0:
+			piece(Vector3(a.x,(18.+top)*.5,-a.y),Vector3(.05,top-18.02,.142),"s#827f74",turn_of(a,c))
+		run += long
+	tool.index()
+	tool.generate_normals()
+	tool.generate_tangents()
+	var node := MeshInstance3D.new()
+	node.name = "TeaSlopeWall"
+	node.mesh = tool.commit()
+	node.material_override = rough_cement()
+	add_child(node)
+	# 북쪽으로 늘린 끝을 사람이 지나지 못하게 한다.
+	for p: Vector2 in [Vector2(313.16,193.0),Vector2(313.10,192.4)]:
+		feet.append(Vector3(p.x,19.9,-p.y))
 
 # --- 찻집 --------------------------------------------------------------------
 
