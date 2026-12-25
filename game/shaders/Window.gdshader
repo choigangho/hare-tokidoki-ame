@@ -4,6 +4,7 @@ render_mode specular_schlick_ggx;
 #include "res://shaders/Interior.gdshaderinc"
 #include "res://shaders/PaneLife.gdshaderinc"
 #include "res://shaders/WindowPlain.gdshaderinc"
+#include "res://shaders/GlassGleam.gdshaderinc"
 
 uniform sampler2D skyline : filter_linear, repeat_disable;
 uniform float rows = 0.;
@@ -168,7 +169,13 @@ void fragment() {
 		if (!shop && rooms>0.) {
 			room_by_day = pane_day(room_by_day,seed,dist);
 		}
-		EMISSION = room_by_day*room_dim*(shop ? 2.1 : 1.45)*wx_day*frame+mix(vec3(.009,.015,.019),vec3(.091,.136,.18),sky)*(.53+rim)*frame*wx_day;
+		EMISSION = room_by_day*room_dim*(shop ? 2.1 : 1.45)*wx_day*frame;
+		// 어림해 그린 하늘빛은 가까운 유리에서 진짜 둘레가 비치는 만큼 물러난다.
+		float near = gleam_near(dist);
+		// 밝은 바깥이 비치는 동안 방 안은 그만큼 가라앉아 보인다.
+		ALBEDO *= 1.-.4*near;
+		EMISSION *= 1.-.4*near;
+		EMISSION += mix(vec3(.009,.015,.019),vec3(.091,.136,.18),sky)*(.53+rim)*frame*wx_day*(1.-.8*near);
 		// 셋에 하나쯤 불이 켜진다. 커튼에 막힌 만큼 어둡고 등 가까이가 밝다.
 		if (shop) {
 			// 닫은 가게(11)만 밤에도 어둡다.
@@ -204,6 +211,13 @@ void fragment() {
 		}
 		ROUGHNESS = 0.39;
 		SPECULAR = 0.27;
+		if (near>0.) {
+			vec3 place = (INV_VIEW_MATRIX*vec4(VERTEX,1.)).xyz;
+			NORMAL = normalize(NORMAL+mat3(VIEW_MATRIX)*gleam_wave(place,norm)*near);
+			// 1 이면 마주 보아도 일곱에 하나쯤 비치고, 비스듬하면 엔진이 거울처럼 올린다.
+			SPECULAR = mix(SPECULAR,1.,near);
+			ROUGHNESS = mix(ROUGHNESS,.02,near);
+		}
 		if (water.z>0.) {
 			EMISSION += water.z*wx_day*vec3(.17,.20,.225)*smoothstep(.12,.75,reflected.y);
 			NORMAL = normalize(mat3(VIEW_MATRIX)*slick);

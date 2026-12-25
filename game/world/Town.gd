@@ -468,10 +468,6 @@ func _ready() -> void:
 		add_child(noodles)
 		noodles.timber = village.surface_texture("Wood098")
 		noodles.build()
-		var coffee := preload("res://world/districts/harbor/Coffee.gd").new()
-		add_child(coffee)
-		coffee.timber = village.surface_texture("Wood098")
-		coffee.build()
 		port_houses(village)
 		var verge := preload("res://world/districts/west/WestVerge.gd").new()
 		add_child(verge)
@@ -688,6 +684,14 @@ func _ready() -> void:
 		var station_edge := preload("res://world/districts/station/StationEdge.gd").new()
 		add_child(station_edge)
 		station_edge.build(village.surface_texture("Wood098"))
+		var corner_bank := preload("res://world/districts/station/CornerBank.gd").new()
+		corner_bank.name = "CornerBank"
+		add_child(corner_bank)
+		corner_bank.build(village.surface_texture("Concrete048"))
+		var sea_corner := preload("res://world/districts/station/SeaCorner.gd").new()
+		sea_corner.name = "SeaCorner"
+		add_child(sea_corner)
+		sea_corner.build(village.surface_texture("Concrete048"))
 		var coast_line := PowerLine.new()
 		add_child(coast_line)
 		coast_line.concrete = village.surface_texture("Concrete048")
@@ -849,6 +853,11 @@ func _ready() -> void:
 		school_yard.name = "SchoolYard"
 		add_child(school_yard)
 		school_yard.build_yard(village,walker.height_at)
+		for part: Array in [["ShadeFork",preload("res://world/districts/west/ShadeFork.gd")],["ShadeHomes",preload("res://world/districts/west/ShadeHomes.gd")]]:
+			var forked: Node3D = part[1].new()
+			forked.name = part[0]
+			add_child(forked)
+			forked.build_shade(village,walker.height_at)
 		var school_terrace := preload("res://world/districts/west/SchoolTerrace.gd").new()
 		school_terrace.name = "SchoolTerrace"
 		add_child(school_terrace)
