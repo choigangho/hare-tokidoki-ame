@@ -3,7 +3,7 @@ extends SceneTree
 ## --list 파일 --out 폴더 [--group 묶음] [--near 45] [--big .5] [--size 1280x1280] [--limit 25] [--png] [--again] [--plain-detail]
 ## 줄: 묶음 이름 x z 눈높이 방위 위아래 화각 날씨 시각 [덧붙임=값 ...]
 ##   눈높이는 그 자리 바닥에서 잰 m, =12.3 이면 절대 높이. 방위는 북쪽이 0 이고 시계 방향, 위아래는 위가 +.
-##   덧붙임: tilt=방위,위아래,기울기 (tools/photo/pose.py 의 값)  frames=30 (이어지는 프레임)  step=2 (몇 프레임마다)
+##   덧붙임: tilt=방위,위아래,기울기 (tools/photo/pose.py 의 값)  frames=30 (이어지는 프레임)  step=2 (몇 프레임마다)  rooms=1 (창문 속 방을 켬. 0 은 끔)
 ## --near 는 자리 둘레 몇 m 를 남길지, --big 은 큰 물건을 제 크기의 몇 배 거리까지 더 남길지. --near 0 이면 다 남긴다.
 ## 이미 찍은 자리는 건너뛴다. 찍다가 꺼진 자리는 이름.try 가 남아 다음에 켤 때 맨 뒤로 간다.
 const FAR := 9999.
@@ -101,6 +101,12 @@ static func thin_town(town: Node,eyes: Array[Vector2],near: float,big: float) ->
 				gone[0] += thin(old,eyes,near,big))
 	return gone
 
+## 게임은 비침 상자 자리를 둘만 잡는다(project.godot). 상자를 더 놓고 재는 시험은 마을을 세우기 전에 자리를 늘린다.
+static func more_probes(root: Window,count: int) -> void:
+	ProjectSettings.set_setting("rendering/reflections/reflection_atlas/reflection_count",count)
+	# 자리 수는 세계를 만들 때 한 번만 읽는다.
+	root.world_3d = World3D.new()
+
 func frames(count: int) -> void:
 	for i in count:
 		await RenderingServer.frame_post_draw
@@ -188,6 +194,7 @@ func run() -> void:
 	while look and look.sky_map and not look.sky_map.image and Time.get_ticks_msec()-began<300000:
 		await process_frame
 	var limit := float(option("--limit","25"))
+	var shown := HareInteriors.on
 	var kind := ""
 	var hour := FAR
 	var last := Vector2(FAR,FAR)
@@ -209,6 +216,7 @@ func run() -> void:
 		if s.hour!=hour:
 			hour = s.hour
 			town.sky.set_hour(hour,true)
+		HareInteriors.turn(s.rooms!="0" if s.has("rooms") else shown)
 		root.disable_3d = false
 		# 비침 상자가 새 자리에서 다시 찍히고 눈이 그 자리 밝기에 익을 때까지
 		await frames(24 if s.at.distance_to(last)>.5 else 4)

@@ -5,6 +5,7 @@ extends SceneTree
 ## --only-stack 이름,이름 (고른 것만 차례로 얹는다), --msaa 2 (켤 때부터 끝까지)
 ## --near 45 이면 둘레만 남긴다(메모리가 작은 클라우드에서). --heavy 이면 삼각형을 늘려 가는 시험까지 한다.
 const Town := preload("res://world/Town.gd")
+const Shots := preload("res://tests/Shots.gd")
 var town: Town
 var env: Environment
 var folder := ""
@@ -37,6 +38,10 @@ func run() -> void:
 	# 따로 주지 않으면 게임의 기본값 그대로다.
 	if option("--msaa","")!="":
 		root.msaa_3d = {"2":Viewport.MSAA_2X,"4":Viewport.MSAA_4X}.get(option("--msaa",""),Viewport.MSAA_DISABLED)
+	# 게임의 둘에 시험 상자 여섯(boxes). 다른 묶음은 게임과 같은 메모리로 잰다.
+	var only := option("--only-stack",option("--only",""))
+	if only=="" or "비침 상자 촘촘히" in only.split(","):
+		Shots.more_probes(root,8)
 	town = Town.new()
 	root.add_child(town)
 	town.preview = true

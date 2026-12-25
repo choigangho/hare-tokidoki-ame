@@ -243,6 +243,24 @@ def _(p, far):
 def _(p, far):
     s = 1 if far else 2; n = 10 if far else 22; p.mat('case', '#ffffff', .55, tex=paint('#a3a7a6', 1141, 512, streak=.35, rust=.12, dirt=.5)); p.mat('lid', '#ffffff', .6, tex=paint('#8d9190', 1142, 256, streak=.2, rust=.2, dirt=.6)); p.mat('dark', '#26282a', .8); p.mat('duct', '#ffffff', .5, tex=paint('#b9b9b2', 1143, 128, streak=.3, dirt=.4))
     p.rbox('dark', -.58, .58, -.22, .22, 0, .07, r=.004, seg=1); p.rbox('case', -.625, .625, -.25, .25, .06, .80, r=.010, seg=s); p.rbox('lid', -.65, .65, -.28, .28, .795, .85, r=.012, seg=s)
-    for x in (-.21, .21): p.rbox('dark', x - .003, x + .003, -.2515, -.249, .08, .79, r=.0005, seg=1)
-    for k in range(6): p.rbox('dark', .30, .54, -.2525, -.248, .16 + .035 * k, .172 + .035 * k, r=.001, seg=1)
+    p.mat('door', '#ffffff', .5, tex=paint('#aab0ae', 1144, 512, streak=.45, rust=.18, dirt=.35)); p.mat('zinc', '#8c908e', .4, .7)
+    # 앞면의 문 두 짝. 둘레가 파인 어두운 틈 위로 조금 나오고, 가운데가 얕게 눌렸다.
+    for a, c in ((-.605, -.008), (.008, .605)):
+        p.rbox('dark', a - .005, c + .005, -.2525, -.249, .085, .775, r=.001, seg=1); p.rbox('door', a, c, -.262, -.250, .090, .770, r=.004, seg=s)
+        if far: continue
+        for z in (.155, .705): p.rbox('door', a + .05, c - .05, -.2645, -.260, z - .004, z + .004, r=.002, seg=1)
+        side = -1 if a < -.1 else 1; edge = a if side < 0 else c
+        for z in (.19, .67):
+            p.path('zinc', [(edge + side * .006, -.262, z - .035), (edge + side * .006, -.262, z + .035)], .0065, n=10)
+            for k in (-.020, .020): p.rbox('zinc', *sorted((edge, edge - side * .030)), -.2655, -.261, z + k - .009, z + k + .009, r=.001, seg=1)
+        # 통풍 살. 비늘처럼 아래로 벌어진 틈
+        for k in range(7):
+            z = .20 + .028 * k; x = (a + c) / 2; p.rbox('dark', x - .15, x + .15, -.2632, -.260, z, z + .010, r=.001, seg=1); p.rbox('door', x - .152, x + .152, -.2690, -.260, z + .010, z + .017, r=.002, seg=1)
+    if not far:
+        # 눌러 돌리는 손잡이와 열쇠 구멍, 이름 없는 작은 경고 판
+        p.rbox('zinc', .030, .075, -.2665, -.261, .42, .56, r=.004, seg=1); p.rbox('dark', .036, .069, -.2675, -.265, .428, .552, r=.003, seg=1); p.rbox('zinc', .044, .061, -.2775, -.266, .445, .535, r=.005, seg=2)
+        p.path('zinc', [(.0525, -.262, .395), (.0525, -.268, .395)], .010, n=14); p.rbox('dark', .0512, .0538, -.2688, -.267, .389, .401, r=.0004, seg=1)
+        p.rbox('lid', -.36, -.24, -.2636, -.261, .56, .64, r=.002, seg=1)
+        for x in (-.55, .55):
+            for y in (-.235, .235): p.path('zinc', [(x, y, .0), (x, y, .022)], .011, n=6)
     p.path('duct', [(-.40, .10, .84), (-.40, .10, .98), (-.40, .32, .98)], .055, n=n, bend=.06)

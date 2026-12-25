@@ -223,8 +223,15 @@ func fence(a: Vector3,b: Vector3) -> void:
 			piece(p+Vector3.UP*0.66,Vector3(0.026,0.84,0.026),RAIL)
 
 func pier(tubes: Dictionary,x: float,r: float,top: float) -> void:
-	# 큰길 쪽 굵은 기둥은 칠이 누렇게 바랬다(N253 H000).
-	tube(tubes,Vector3(x,(top+2.2)*.5,0),r,top-2.2,"cbc0a2" if r>.3 else PAINT)
+	if r<=.3:
+		tube(tubes,Vector3(x,(top+2.2)*.5,0),r,top-2.2,PAINT)
+		return
+	# 큰길 쪽 굵은 기둥은 위가 누렇게 바랬고 밑으로 갈수록 희다(N253 H000).
+	const PARTS := 14
+	var tall := (top-2.2)/PARTS
+	for i in PARTS:
+		var tint := Color("d9d9d3").lerp(Color("cdb67c"),smoothstep(.12,.95,(i+.5)/PARTS))
+		tube(tubes,Vector3(x,2.2+(i+.5)*tall,0),r,tall+.002,tint.to_html(false))
 
 func deck() -> void:
 	var far := length+START
@@ -289,7 +296,7 @@ func twisted(at: Vector3,low: float,high: float,mat: Material) -> void:
 	var skin := func(i: int,k: int) -> Vector3:
 		var turn := TAU*i/SIDES
 		var t := float(k)/ROWS
-		var deep := .013*smoothstep(0.,.08,t)*smoothstep(1.,.92,t)
+		var deep := .0085*smoothstep(0.,.08,t)*smoothstep(1.,.92,t)
 		var r := .050+deep*cos(turn-TAU*t*(high-low)/.14)
 		return Vector3(cos(turn)*r,lerpf(low,high,t),sin(turn)*r)
 	var tool := SurfaceTool.new()
@@ -321,9 +328,9 @@ func lamp() -> void:
 	pale.roughness = .5
 	var shape := [Vector2(.23,.0),Vector2(.23,.03),Vector2(.215,.09),Vector2(.165,.17),Vector2(.115,.23),Vector2(.095,.27),
 		Vector2(.10,.36),Vector2(.105,.56),Vector2(.095,.62),Vector2(.118,.64),Vector2(.118,.67),Vector2(.08,.72),Vector2(.066,.95),
-		Vector2(.078,.98),Vector2(.066,1.01),Vector2(.062,1.12),Vector2(.074,1.15),Vector2(.060,1.18),Vector2(.052,3.13)]
+		Vector2(.078,.98),Vector2(.066,1.01),Vector2(.062,1.12),Vector2(.074,1.15),Vector2(.060,1.18),Vector2(.050,3.55)]
 	turned(shape,base,pale)
-	twisted(base,3.11,4.02,pale)
+	twisted(base,3.53,4.02,pale)
 	var dark := StandardMaterial3D.new()
 	dark.albedo_color = Color("3b3a40")
 	dark.roughness = .55

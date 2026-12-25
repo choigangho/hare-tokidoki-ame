@@ -272,9 +272,7 @@ func glazing() -> void:
 				panes.add_vertex(frame*Vector3(uv.x-.5,uv.y-.5,.5))
 			index += 1
 		pieces.erase(tint)
-	var glass := ShaderMaterial.new()
-	glass.shader = preload("res://shaders/Window.gdshader")
-	panes.set_material(glass)
+	panes.set_material(HareInteriors.glass())
 	var windows := MeshInstance3D.new()
 	windows.mesh = panes.commit()
 	add_child(windows)

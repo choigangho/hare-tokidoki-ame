@@ -476,10 +476,12 @@ func ditch(line: Array) -> void:
 			rows_of.append([a.lerp(c,t),Vector2(-u.y,u.x),along+a.distance_to(c)*t])
 		along += a.distance_to(c)
 	var before := []
+	var bed := PackedVector3Array()
 	for row: Array in rows_of:
 		var p: Vector2 = row[0]
 		var out: Vector2 = row[1]
 		var y := floor_y(p)
+		bed.append(wall*Vector3(p.x,y-DOWN-.02,p.y))
 		var ring := []
 		var in_stone := p.x>.12
 		for q: Array in [[-HALF,.012 if not in_stone else -DOWN-.01],[-HALF+.012 if not in_stone else -HALF-.08,-DOWN],[0.,-DOWN-.02],[HALF-.012,-DOWN],[HALF,.012]]:
@@ -501,6 +503,7 @@ func ditch(line: Array) -> void:
 				var tint := Color("2b2a23") if j in [1,2] else Color("45453b")
 				quad("skin_mud",list,[face,face,face,face],list.map(func(v: Vector3) -> Vector2: return Vector2(v.x+v.z,v.y+v.z*.3)),tint,.0)
 		before = [ring]
+	HareRunnel.lay(self,bed,HALF-.012)
 
 # 계단 양옆의 시멘트 비탈. 단의 앞선보다 조금 높고 바깥 끝은 턱으로 막았다.
 func slope(lips: Array,side: int,wide: float) -> void:
@@ -695,7 +698,10 @@ void fragment() {
 	// 옆 골목과 도랑 가의 이끼 낀 자리
 	float gr_wet = 1.-smoothstep(.0,.42+.25*gr_patch,abs(gr_p.y-1.62)) ;
 	gr_wet = max(gr_wet*step(-.6,gr_p.x)*step(gr_p.x,11.6),(1.-smoothstep(-.6,1.6,gr_p.y))*.75);
-	col = mix(col,mix(vec3(.078,.074,.062),vec3(.060,.068,.040),smoothstep(.45,.7,gr_patch))*mix(1.,gr_sand,.5),gr_wet*.62);
+	// 처마 밑은 늘 젖어 있어 판의 경계도 묻히고 검푸르다.
+	float gr_eave = (1.-smoothstep(1.15,1.62,gr_p.y+.25*(gr_patch-.5)))*step(-.6,gr_p.x);
+	gr_wet = max(gr_wet,gr_eave*(1.05+.45*gr_patch));
+	col = mix(col,mix(vec3(.078,.074,.062),vec3(.060,.068,.040),smoothstep(.45,.7,gr_patch))*mix(1.,gr_sand,.5),min(gr_wet*.62,.93));
 	ALBEDO = OUTPUT_IS_SRGB ? pow(col,vec3(1./2.2)) : col;
 	NORMAL_MAP = texture(relief,gr_p/.31).rgb;
 	NORMAL_MAP_DEPTH = mix(.9,.35,gr_mend);

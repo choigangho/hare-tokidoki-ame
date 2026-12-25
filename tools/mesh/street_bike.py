@@ -6,7 +6,7 @@ bike_city 는 다른 파일의 여러 자전거가 몸통으로 쓴다. 바구�
 import math
 import numpy as np
 from PIL import Image
-from street_lib import noise, oval, paint, prop
+from street_lib import PROPS, noise, oval, paint, prop
 
 V3 = lambda *a: np.array(a, float)
 
@@ -29,7 +29,7 @@ def turned(p, mat, x, y, z, prof, n, side=1, **k):
 def bike_mats(p, seed):
     # 관에 감으면 그림의 가장자리가 긴 줄로 보이니, 녹이 몰리는 테두리는 잘라 내고 쓴다.
     p.mat('frame_paint', '#ffffff', .32, .1, tex=paint('#d2d3cf', seed, 256, streak=.05, rust=.55, dirt=.2, edge=.0).crop((64, 64, 192, 192)))
-    p.mat('guard', '#ffffff', .34, .45, tex=paint('#b4b7b7', seed + 1, 256, streak=.22, rust=.12, dirt=.45, edge=.0))
+    p.mat('guard', '#ffffff', .34, .45, tex=paint('#94989a', seed + 1, 256, streak=.22, rust=.12, dirt=.45, edge=.0))
     p.mat('chrome', '#a5a8a8', .30, .65); p.mat('steel', '#4b4e4f', .45, .5); p.mat('tire', '#ffffff', .92, tex=tread(seed + 2)); p.mat('rubber', '#242424', .85)
     p.mat('seat', '#2b2623', .6); p.mat('red', '#a32a20', .25); p.mat('lens', '#d9dad2', .15); p.mat('amber', '#c0701f', .25)
 
@@ -77,7 +77,10 @@ def saddle(p, far, x, z, wide, springs=False):
 def pedal(p, far, q, s):
     """축, 고무 두 줄, 앞뒤 반사판. 바닥과 나란히 놓인다."""
     y0, y1 = sorted((q[1], q[1] + s * .098)); x, z = q[0], q[2]
-    if far: p.rbox('rubber', x - .042, x + .042, y0, y1, z - .012, z + .012, r=.006, seg=1); return
+    if far:
+        p.rbox('rubber', x - .042, x + .042, y0, y1, z - .012, z + .012, r=.006, seg=1)
+        for d in (-1, 1): p.box('amber', x + d * .0425 - .0012, x + d * .0425 + .0012, y0 + .026, y1 - .018, z - .008, z + .008)
+        return
     p.seg('steel', (x, y0, z), (x, y1, z), .007, n=8)
     for d in (-1, 1): p.rbox('rubber', x + d * .030 - .013, x + d * .030 + .013, y0 + .012, y1 - .004, z - .013, z + .013, r=.005, seg=1); p.box('amber', x + d * .0432 - .0012, x + d * .0432 + .0012, y0 + .030, y1 - .022, z - .007, z + .007)
     for y in (y0 + .010, y1 - .006): p.rbox('steel', x - .036, x + .036, y - .003, y + .003, z - .010, z + .010, r=.002, seg=1)
@@ -97,15 +100,17 @@ def crank(p, far, c, long, y, a=-.55):
 def basket(p, far, x0, x1, z0, z1, w):
     """위가 넓은 철망 바구니."""
     at = lambda u, v, t: ((x0 + (x1 - x0) * u) + (u - .5) * .07 * t, (v - .5) * 2 * w * (.84 + .16 * t), z0 + (z1 - z0) * t)
-    k = 5 if far else 11; r = .0028 if far else .0018; m = 3 if far else 5; c = 6 if far else 4
+    # 먼 모델도 철사 수는 같다. 줄 수가 다르면 13 m 에서 바뀌는 순간이 보인다.
+    k = 11; r = .0020 if far else .0018; m = 3 if far else 5
     for i in range(k + 1):
         q = i / k
-        p.path('chrome', [at(q, 0, 1), at(q, 0, 0), at(q, 1, 0), at(q, 1, 1)], r, n=m, bend=.012, caps=False, steps=c)
-        p.path('chrome', [at(0, q, 1), at(0, q, 0), at(1, q, 0), at(1, q, 1)], r, n=m, bend=.012, caps=False, steps=c)
-    for t in ((0, .5, 1) if far else (0, .16, .33, .5, .67, .84, 1)):
+        for c4 in ([at(q, 0, 1), at(q, 0, 0), at(q, 1, 0), at(q, 1, 1)], [at(0, q, 1), at(0, q, 0), at(1, q, 0), at(1, q, 1)]):
+            if not far: p.path('chrome', c4, r, n=m, bend=.012, caps=False, steps=4); continue
+            for a, b in zip(c4, c4[1:]): p.seg('chrome', a, b, r, n=m, caps=False)
+    for t in (0, .16, .33, .5, .67, .84, 1):
         c4 = [at(0, 0, t), at(1, 0, t), at(1, 1, t), at(0, 1, t)]; g = 1. if t in (0, 1) else .7
         if far or t not in (0, 1):
-            for a, b in zip(c4, c4[1:] + c4[:1]): p.seg('chrome', a, b, .005 if t == 1 else r * g, n=m + 1, caps=False)
+            for a, b in zip(c4, c4[1:] + c4[:1]): p.seg('chrome', a, b, .005 if t == 1 else .0034 if far and t == 0 else r * g, n=m + 1 if t in (0, 1) else m, caps=False)
         else:   # 테두리는 굵은 철사 한 줄로 모서리를 둥글게 돈다.
             mid = tuple((np.array(c4[0]) + np.array(c4[3])) / 2); p.path('chrome', [mid, *c4, mid], .0048 if t else .0034, n=8, bend=.022)
 
@@ -180,7 +185,7 @@ def _(p, far):
     def on(a, up=0.): a = math.radians(a); return V3(-.55 + (.362 + up) * math.cos(a), 0, axle + (.362 + up) * math.sin(a))
     d = on(151, .012) - on(151); d /= np.linalg.norm(d); c = on(151)
     p.seg('steel', c, c + d * .010, .024, n=10 if far else 24); p.seg('red', c + d * .010, c + d * .014, .021, n=10 if far else 24)
-    if not far:
+    if p.name in ('bike_city_turn', 'mouth_bike_dark', 'school_bike_child'):       # 딱지는 몇 대에만 붙인다
         p.mat('decal', '#2f62a4', .4); p.mat('decal_low', '#3d8a5c', .4)
         for mat, a0, a1, w in (('decal', 133, 141, .011), ('decal_low', 124, 129.5, .009)):
             P = [on(a, .0012) + (0, y, 0) for a in np.linspace(a0, a1, 4) for y in (-w, w)]; F = []
@@ -264,3 +269,23 @@ def _(p, far):
     else: run((B[0], y, B[2] - .090), (Q[0] - .012, y, Q[2] - .017)); run((Q[0] - .026, y, Q[2] + .008), (Q[0] + .014, y, Q[2] + .044)); run((Q[0] - .016, y, Q[2] + .058), (rear[0] - .034, y, rear[2] - .010))
     p.path('steel', [rear + (.06, .060, -.01), (-.43, .20, .010)], .008, n=6 if far else 10); p.box('red', -.275, -.262, -.022, .022, .775, .815)
     if not far: p.rbox('steel', -.264, -.250, -.015, .015, .780, .810, r=.004, seg=1)
+
+
+def steer(p, deg):
+    """다 만든 자전거의 앞바퀴, 포크, 손잡이, 바구니를 조향축 둘레로 돌린다. 세워 둔 자전거는 앞바퀴가 저마다 다른 쪽을 본다."""
+    a, b = V3(.362, 0, .628), V3(.297, 0, .80); u = (b - a) / np.linalg.norm(b - a); t = math.radians(deg); K = np.array([[0, -u[2], u[1]], [u[2], 0, -u[0]], [-u[1], u[0], 0]]); R = np.eye(3) + math.sin(t) * K + (1 - math.cos(t)) * K @ K
+    for part in p.parts.values():
+        for i, q in enumerate(part[0]):
+            m = q.mean(0)
+            if q[:, 0].min() > .19 or (m[2] > .90 and m[0] > .05): go = np.ones(len(q), bool)          # 통째로 앞쪽에 있는 부품
+            elif q[:, 2].max() > .93 and q[:, 0].max() > .30: go = q[:, 0] > .26                       # 손잡이에서 뒤로 가는 줄은 앞부분만
+            else: continue
+            part[0][i] = np.where(go[:, None], (q - a) @ R.T + a, q)
+
+
+@prop('bike_city_turn', '앞바퀴를 왼쪽으로 꺾어 세운 동네 자전거. 몸통은 bike_city 와 같고 흙받이에 딱지가 붙었다. 색을 주면 차체에 곱한다')
+def _(p, far): PROPS['bike_city'][0](p, far); steer(p, 27)
+
+
+@prop('mouth_bike_dark_turn', '앞바퀴를 오른쪽으로 꺾어 세운 자전거. 몸통은 mouth_bike_dark 와 같다. 색을 주면 차체에 곱한다')
+def _(p, far): PROPS['mouth_bike_dark'][0](p, far); steer(p, -21)
