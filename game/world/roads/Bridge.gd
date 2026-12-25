@@ -223,7 +223,8 @@ func fence(a: Vector3,b: Vector3) -> void:
 			piece(p+Vector3.UP*0.66,Vector3(0.026,0.84,0.026),RAIL)
 
 func pier(tubes: Dictionary,x: float,r: float,top: float) -> void:
-	tube(tubes,Vector3(x,(top+2.2)*.5,0),r,top-2.2,PAINT)
+	# 큰길 쪽 굵은 기둥은 칠이 누렇게 바랬다(N253 H000).
+	tube(tubes,Vector3(x,(top+2.2)*.5,0),r,top-2.2,"cbc0a2" if r>.3 else PAINT)
 
 func deck() -> void:
 	var far := length+START

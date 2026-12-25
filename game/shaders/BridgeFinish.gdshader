@@ -39,6 +39,6 @@ void fragment() {
 	float under = smoothstep(.2,.8,-face.y);
 	// 매끈한 강판이라 잔결을 빼고 넓은 얼룩만 남긴다. 이음 줄과 녹은 Bridge.gd의 grime()이 놓는다(N253 H000).
 	float cloud = texture(grain,p.xz*.09).r*.6+texture(grain,p.zx*.23).r*.4;
-	ALBEDO = mix(ALBEDO,tint*vec3(.092,.081,.076)*(.82+.9*cloud),under);
+	ALBEDO = mix(ALBEDO,tint*vec3(.089,.0865,.086)*(.82+.9*cloud),under);
 	SPECULAR = mix(.5,.1,under);
 }
