@@ -355,7 +355,7 @@ void fragment() {
 	col = mix(col,vec3(.86,.40,.20)*(light*.62+.012),rust);
 	// 볕이 덜 드는 자리에 얼룩덜룩하게 앉은 검은 돌이끼
 	float moss = smoothstep(.54,.70,stain_noise(q*3.1+40.)*.62+spot*.38);
-	col *= mix(vec3(1.),vec3(.50,.51,.49),moss*.62);
+	col *= mix(vec3(1.),vec3(.50,.51,.49),moss*.40);
 	ALBEDO = col;
 	ROUGHNESS = .9;
 	SPECULAR = .35;
@@ -371,19 +371,18 @@ void fragment() {
 """
 # 크게 깎은 화강암을 줄눈 없이 맞춰 쌓은 석축. rough이면 크기가 섞인 막돌을 시멘트로 메운다.
 func cut_stones(line: Array,low: Array,high: Array,lean: float,seed_index: int,title: String,near := [],rough := false,filled := false,boulder := false) -> void:
-	var face := CarvedWall.new(line,low,high,-1.,lean,seed_index,.16,near)
-	face.tones = ["b0aca2","a29f97","bbb7ab","97958e","b3ab99","a7a59d","c0b9a8"]
-	face.drip = .34
+	var face := CarvedWall.new(line,low,high,-1.,lean,seed_index,.10,near)
+	# 앞뒤 담이 모두 같은 화강암이다. 사진에서 어둡게 보이는 담은 그늘진 것이라 빛깔은 볕 받은 돌에서 재고, 밝고 어두운 것은 조명에 맡긴다.
+	face.tones = CarvedWall.SHRINE_GRANITE
+	face.drip = .20
 	face.sway = Vector2(.16,2.2)
-	face.shade = Vector2(.80,1.10)
+	face.shade = Vector2(.90,1.06)
 	face.roundness = .42
 	if rough:
-		face.tones = ["9a8f7d","8a8171","a1957f","8f8576","7f7a70","a08e74"]
 		face.mortar = .55
 		face.mud = Color(.55,.54,.51)
 	if boulder:
-		# 이끼와 때로 검어진 큰 막돌. 모서리가 둥글고 틈이 깊다.
-		face.tones = ["858377","77766d","8f8a7c","6d6f69","97907f","7d7970"]
+		# 큰 막돌. 모서리가 둥글고 틈이 깊다.
 		face.mortar = .30
 		face.mud = Color(.36,.35,.31)
 		face.roundness = .62
@@ -391,14 +390,13 @@ func cut_stones(line: Array,low: Array,high: Array,lean: float,seed_index: int,t
 		face.chip = .020
 	if filled:
 		# 틈을 밝은 회반죽으로 메운 담
-		face.tones = ["a09383","948b80","a89a88","8a857d","a3937f","988f85","aa9e8e"]
 		face.mortar = .94
 		face.mud = Color(.68,.67,.64)
 		face.sway = Vector2(.13,2.6)
 		face.ragged = .008
 		face.chip = .014
-	# 갓을 얹지 않은 담에는 녹물이 흐르지 않는다.
-	face.run_off = 0. if rough or boulder else (.001 if filled else STAIN_DEEP)
+	# 갓을 얹지 않은 담에는 녹물이 흐르지 않는다. 0으로 두면 셰이더가 담 전체를 윗선으로 읽어 온통 녹이 배니 아주 얕게 준다.
+	face.run_off = .001 if rough or boulder or filled else STAIN_DEEP
 	face.backing()
 	if rough:
 		# 네댓 모가 난 돌을 크기를 섞어 가는 틈으로 맞물린다(N030).
@@ -422,8 +420,7 @@ func cut_stones(line: Array,low: Array,high: Array,lean: float,seed_index: int,t
 		grit.vertex_color_is_srgb = true
 		grit.normal_scale = 1.5
 		stones.material_override = grit
-	if not rough:
-		stones.material_override = stained(grit)
+	stones.material_override = stained(grit)
 
 # 돌 재질에 갓 밑에서 번진 녹물과 검은 돌이끼를 더한다. 그림과 요철은 받은 재질의 것을 그대로 쓴다.
 func stained(from: StandardMaterial3D) -> ShaderMaterial:

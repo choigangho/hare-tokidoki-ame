@@ -316,7 +316,7 @@ func exit_walls() -> void:
 	var n_low := north.map(func(_p: Vector2) -> float: return base)
 	var n_top := north.map(func(_p: Vector2) -> float: return CREST)
 	var a := CarvedWall.new(north,n_low,n_top,-1.,.24,1049,.16,[null,WEST_WALL[1]])
-	a.tones = ["bfb49c","b5ac98","c4b99f","aaa79b","b9aa90"]
+	a.tones = CarvedWall.SHRINE_GRANITE
 	a.roundness = .55
 	a.quoin = Vector3(.56,1.05,.62)
 	a.mortar = .7
@@ -330,12 +330,12 @@ func exit_walls() -> void:
 	# 남쪽: 모서리에서 문까지
 	var south := [SOUTH_WALL[-1],at(2.4,1.06),at(1.2,1.06),at(.26,1.06)]
 	var c := CarvedWall.new(south,south.map(func(_p: Vector2) -> float: return base),south.map(func(_p: Vector2) -> float: return CREST),-1.,.16,1050,.18,[SOUTH_WALL[-2],null])
-	c.tones = ["aaa89f","9ea09c","b0aca0","959791","a4a49d"]
+	c.tones = CarvedWall.SHRINE_GRANITE
 	c.roundness = .6
 	c.mud = Color(.30,.29,.25)
 	c.mortar = .5
 	c.quoin = Vector3(.50,.95,.55)
-	c.shade = Vector2(.76,1.10)
+	c.shade = Vector2(.88,1.06)
 	c.ragged = .007
 	c.chip = .014
 	c.rubble(.52,.40,[0],.005,.034)
@@ -467,12 +467,12 @@ func gate_wall() -> void:
 	var low := line.map(func(p: Vector2) -> float: return 22.35 if p.y<226. else road_y(p.y)-.28)
 	var top := line.map(func(p: Vector2) -> float: return crest_y(p.y))
 	var face := CarvedWall.new(line,low,top,-1.,.24,1046,.20,[at_exit(4.1,-1.10),null])
-	face.tones = ["9fa5a8","959c9f","a6a8a6","8f979b","a29f99","9aa1a5"]
+	face.tones = CarvedWall.SHRINE_GRANITE
 	face.roundness = .60
 	face.quoin = Vector3(.66,1.10,.70)
 	face.mud = Color(.25,.235,.20)
-	face.sunned = .75
-	face.shade = Vector2(.80,1.08)
+	face.sunned = .30
+	face.shade = Vector2(.88,1.06)
 	face.ragged = .008
 	face.chip = .016
 	face.rubble(.70,.42,[0],.006,.038)
@@ -534,15 +534,15 @@ func tail_top(north: float) -> float:
 func south_stones() -> void:
 	var low := SOUTH_WALL.map(func(p: Vector2) -> float: return minf(22.35,road_y(p.y)-.30))
 	var face := CarvedWall.new(SOUTH_WALL,low,SOUTH_WALL.map(func(_p: Vector2) -> float: return CREST),-1.,.16,1051,.20,[null,at_exit(2.4,1.06)])
-	face.tones = ["a0a7ab","a9acac","969d9f","adaeaa","9ba3a7"]
-	face.roundness = .5
+	face.tones = CarvedWall.SHRINE_GRANITE
+	face.roundness = .72
 	face.quoin = Vector3(.50,.95,.55)
 	face.mud = Color(.28,.26,.22)
 	face.sway = Vector2(.10,3.)
-	face.shade = Vector2(.76,1.10)
-	face.ragged = .007
-	face.chip = .014
-	face.rubble(.50,.38,[1],.005,.036)
+	face.shade = Vector2(.88,1.06)
+	face.ragged = .010
+	face.chip = .022
+	face.rubble(.50,.38,[1],.009,.060)
 	face.backing()
 	face_up(face,"GateSouthLaneStones")
 	stone_skin("GateSouthLaneStones")
@@ -556,78 +556,22 @@ func south_stones() -> void:
 
 # --- 바닥 ----------------------------------------------------------------------
 
-static var paver_code: Shader
-
-# 한 변 15cm의 시멘트 타일. 모서리가 닳아 줄눈이 넓어진 자리와 물때가 있다. UV는 미터, 점 색의 r은 가장자리의 때다.
-func paver_skin() -> ShaderMaterial:
-	if not paver_code:
-		paver_code = Shader.new()
-		paver_code.code = """shader_type spatial;
-render_mode cull_disabled;
-uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-const float S = .152;
-float hash(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
-float noise(vec2 c) {
-	vec2 i = floor(c);
-	vec2 f = fract(c);
-	f = f*f*(3.-2.*f);
-	return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);
-}
-void fragment() {
-	vec2 p = UV/S;
-	vec2 id = floor(p);
-	vec2 f = (fract(p)-.5)*S;
-	float luck = hash(id);
-	float px = max(fwidth(UV.x),fwidth(UV.y));
-	vec2 e = S*.5-abs(f);
-	float gap = .0022+.0022*noise(UV*9.);
-	float near = 1.-smoothstep(.012,.05,px);
-	float seam = 1.-smoothstep(gap,gap+.0022+px,min(e.x,e.y));
-	float fine = texture(grain,UV*1.9+luck).r;
-	float broad = noise(UV*.8)*.6+noise(UV*2.7)*.4;
-	vec3 col = mix(vec3(.128,.140,.152),vec3(.190,.200,.208),luck*.6+.4*broad)*(.86+1.0*(fine-.19));
-	col = mix(col,vec3(.25,.255,.255),.35*step(.93,luck));
-	float grime = clamp(COLOR.r*(.5+noise(UV*6.))+.35*smoothstep(.55,.85,broad),0.,1.);
-	col = mix(col,vec3(.105,.108,.080),grime*.70);
-	col = mix(col,mix(vec3(.085,.082,.072),vec3(.075,.095,.040),smoothstep(.45,.7,noise(UV*1.7+5.))*COLOR.r),mix(.30,.85,near)*seam);
-	ALBEDO = col;
-	ROUGHNESS = .84;
-	vec2 bevel = (1.-smoothstep(gap,gap+.007,e))*sign(f)*.45*near;
-	vec2 tilt = (vec2(hash(id+3.),hash(id+7.))-.5)*.035;
-	vec3 t = normalize((VIEW_MATRIX*vec4(1.,0.,0.,0.)).xyz);
-	vec3 b = normalize((VIEW_MATRIX*vec4(0.,0.,-1.,0.)).xyz);
-	NORMAL = normalize((FRONT_FACING ? NORMAL : -NORMAL)+t*(bevel.x+tilt.x)+b*(bevel.y+tilt.y));
-}"""
-	var mat := ShaderMaterial.new()
-	mat.shader = paver_code
-	mat.set_shader_parameter("grain",grain)
-	return mat
-
-# 두 가장자리 사이를 타일로 채운다. rows는 [서쪽 점, 동쪽 점, 높이]이고 UV는 길을 따라 잰다.
+# 두 가장자리 사이를 13cm 타일로 한 장씩 채운다. rows는 [서쪽 점, 동쪽 점, 높이]이고 줄눈은 길을 따라 흐른다.
 func pave(rows: Array,title: String) -> void:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	const ACROSS := 6
+	var cells := []
 	var run := 0.
 	for i in rows.size()-1:
 		var p: Array = rows[i]
 		var q: Array = rows[i+1]
 		var next: float = run+(((p[0] as Vector2)+p[1])*.5).distance_to(((q[0] as Vector2)+q[1])*.5)
-		for k in ACROSS:
-			for v: Array in [[p,k,run],[p,k+1,run],[q,k+1,next],[p,k,run],[q,k+1,next],[q,k,next]]:
-				var row: Array = v[0]
-				var t: float = v[1]/float(ACROSS)
-				var at_p: Vector2 = (row[0] as Vector2).lerp(row[1],t)
-				tool.set_normal(Vector3.UP)
-				tool.set_color(Color(1. if v[1]==0 or v[1]==ACROSS else 0.,0,0))
-				tool.set_uv(Vector2((row[0] as Vector2).distance_to(at_p),v[2]))
-				tool.add_vertex(Vector3(at_p.x,row[2],-at_p.y))
+		var cell := []
+		for v: Array in [[p,0,run],[q,0,next],[q,1,next],[p,1,run]]:
+			var row: Array = v[0]
+			var at: Vector2 = row[v[1]]
+			cell.append([Vector3(at.x,row[2],-at.y),Vector2(v[2],(row[0] as Vector2).distance_to(at))])
+		cells.append(cell)
 		run = next
-	var node := MeshInstance3D.new()
-	node.name = title
-	node.mesh = tool.commit()
-	node.material_override = paver_skin()
-	add_child(node)
+	HareLaneTiles.lay(self,cells,grain,title)
 
 # 솟아 있던 남쪽 길을 고르고 타일을 깐다.
 func south_road() -> void:

@@ -3,6 +3,8 @@ extends RefCounted
 ## 돌은 둘레가 깎이고 가운데가 부푼 덩어리라 옆에서 봐도 울퉁불퉁하고, 틈은 뒤로 물러난 어두운 면이 보인다.
 ## 재질은 p_stone_grain(줄눈 없는 화강암 결)이고 돌마다의 색과 물때는 점 색으로 넣는다.
 const GRANITE := ["cfc6a8","c2bca6","d2c9ae","b2afa2","c8be9f","b8b5a8","cdbb92","aaa89d","c1baa5","c9aa80","bbb6a4","c6bfaa"]
+## 볕 받은 자리에서 잰 신사 둘레 석축의 화강암 빛깔
+const SHRINE_GRANITE := ["b0aca2","a29f97","bbb7ab","97958e","b3ab99","a7a59d","c0b9a8"]
 ## 돌 빛깔. 다른 담을 쌓을 때는 fill이나 courses를 부르기 전에 바꾼다.
 var tones := GRANITE
 var mud := Color(.40,.36,.27)

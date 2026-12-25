@@ -629,8 +629,8 @@ func low_house() -> void:
 	# 동북쪽 귀퉁이의 낮은 곁채. 길에서 손이 닿을 듯한 처마다.
 	var lean := .30
 	for i in 4:
-		b(18.1,25.0+i*.17,-17.55+i*.28,2.3,.18,2.3-i*.56,"6#8d8d84")
-	b(18.1,23.9,-17.60,2.3,2.1,2.4,"6#8d8d84")
+		b(18.1,25.0+i*.17,-17.55+i*.28,2.3,.18,2.3-i*.56,"6#646a6e")
+	b(18.1,23.9,-17.60,2.3,2.1,2.4,"6#646a6e")
 	piece(wall*Vector3(18.1,25.42,-17.70),Vector3(2.55,.08,2.1),"4a3b30",wall.basis*Basis(Vector3.RIGHT,-lean))
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
