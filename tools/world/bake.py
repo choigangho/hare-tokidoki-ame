@@ -964,6 +964,8 @@ def build_glb(dest, groups):
         shrine_corner.yard(groups)
     if dest.stem=='Homes':
         shrine_corner.set_back(groups)
+        shrine_corner.annex(groups)
+        shrine_corner.clear_behind(groups)
         shrine_corner.shrink(groups)
         shrine_corner.retreat(groups)
     for (i,j,kind), parts in sorted(groups.items()):

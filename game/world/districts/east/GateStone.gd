@@ -466,9 +466,9 @@ func gate_wall() -> void:
 	line.append(WEST_WALL[-1])
 	var low := line.map(func(p: Vector2) -> float: return 22.35 if p.y<226. else road_y(p.y)-.28)
 	var top := line.map(func(p: Vector2) -> float: return crest_y(p.y))
-	# 남쪽(N040·N046)은 둥근 막돌을 촘촘히, 북쪽(N037)은 넓적한 큰 돌을 쌓았다.
+	# 남쪽(N040·N046)은 둥근 막돌을 촘촘히, 북쪽(N037)은 그보다 큰 막돌을 쌓았다.
 	var turn_at := 0
-	while turn_at<line.size()-2 and line[turn_at].y<233.4:
+	while turn_at<line.size()-2 and line[turn_at].y<236.0:
 		turn_at += 1
 	for part in 2:
 		var first := 0 if part==0 else turn_at
@@ -476,7 +476,7 @@ func gate_wall() -> void:
 		var near := [at_exit(4.1,-1.10),line[turn_at+1]] if part==0 else [line[turn_at-1],null]
 		var face := CarvedWall.new(line.slice(first,stop),low.slice(first,stop),top.slice(first,stop),-1.,.24,1046+part,.20,near)
 		face.tones = CarvedWall.SHRINE_GRANITE
-		face.roundness = [.72,.55][part]
+		face.roundness = [.72,.28][part]
 		if part==0:
 			face.quoin = Vector3(.66,1.10,.70)
 		face.mud = Color(.25,.235,.20)
@@ -487,7 +487,10 @@ func gate_wall() -> void:
 		if part==0:
 			face.rubble(.46,.34,[0],.008,.046)
 		else:
-			face.ashlar(.92,.55,.006,.042)
+			face.mud = Color(.36,.35,.31)
+			face.mortar = .5
+			face.snug = true
+			face.rubble(.68,.52,[],.005,.044)
 		face.backing()
 		face_up(face,["GateWestStones","GateWestSlabs"][part])
 		stone_skin(["GateWestStones","GateWestSlabs"][part])
@@ -500,14 +503,14 @@ func gate_wall() -> void:
 	from[0] = tail[0]
 	sweep(from,0.,[[.05,24.90],[.072,24.97],[.066,25.03],[.071,25.09],[.062,25.14],[.040,25.185],[-.02,25.21]],grit_skin(.36,.8,.55,.6),"GateTailCement",Color(.60,.615,.61),.018)
 	var blocks := CarvedWall.new(from,from.map(func(_p: Vector2) -> float: return 25.16),from.map(func(p: Vector2) -> float: return tail_top(p.y)),-1.,.0,1037,.0)
-	blocks.tones = ["a09c90","9a978c","a5a194"]
-	blocks.mud = Color(.36,.35,.32)
+	blocks.tones = ["a6a498","a09f94","aaa89b"]
+	blocks.mud = Color(.70,.69,.64)
 	blocks.flat = true
 	blocks.bond = 0.
 	blocks.shade = Vector2(.95,1.03)
-	blocks.mortar = .8
-	blocks.drip = .75
-	blocks.courses(.60,.29,.004,.004)
+	blocks.mortar = 1.25
+	blocks.drip = .30
+	blocks.courses(.62,.36,.006,.004)
 	blocks.backing()
 	face_up(blocks,"GateTailBlocks")
 	(get_node("GateTailBlocks") as MeshInstance3D).material_override = grit_skin(.30,.35,.75,.5)
@@ -627,7 +630,7 @@ func north_road() -> void:
 		# 서쪽은 좁은 물길, 동쪽은 집 앞의 시멘트 턱
 		span(Vector3(p[0].x-.17,p[2]-.155,-p[0].y),Vector3(q[0].x-.17,q[2]-.155,-q[0].y),.36,.22,"s#6a685f")
 		if p[0].y>226.2:
-			span(Vector3(p[1].x+.33,p[2]-.095,-p[1].y),Vector3(q[1].x+.33,q[2]-.095,-q[1].y),.68,.22,"s#838077")
+			span(Vector3(p[1].x+.33,p[2]-.095,-p[1].y),Vector3(q[1].x+.33,q[2]-.095,-q[1].y),.68,.22,"s#686b6d")
 	for part: Array in [[226.0,231.2,22.43],[231.0,239.4,22.49],[239.2,246.3,22.78]]:
 		var a := at_line(WEST_WALL,part[0])
 		var c := at_line(WEST_WALL,part[1])

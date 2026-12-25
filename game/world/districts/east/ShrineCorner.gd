@@ -291,24 +291,59 @@ func nook_steps() -> void:
 	span(Vector3(nook_at(-.47,-.12).x,NOOK_LOW+.12-.12*sill,-nook_at(-.47,-.12).y),Vector3(nook_at(-.47,3.42).x,NOOK_LOW+.12+3.42*sill,-nook_at(-.47,3.42).y),.17,.46,"s#86847c")
 	# 신사 뒤뜰을 받치는 왼쪽 석축은 골목에서 꺾여 계단을 따라 오른다.
 	var bend := [Vector2(302.40,243.1),Vector2(302.62,244.3),Vector2(302.85,245.3),nook_at(-.76,.0),nook_at(-.76,1.7),nook_at(-.76,3.4)]
-	var mid := [24.95,24.98,25.02,25.08,26.15,26.75]
-	cut_stones(bend,[22.9,22.9,22.9,22.9,23.7,25.3],mid,.24,35,"NookStones")
-	var skin := gen("p_block_stained",3.6,true)
-	for side: float in [-1.,1.]:
-		strip_sheet(bend.map(func(p: Vector2) -> Vector2: return p+Vector2(-.10-side*.07,-.02)),mid.map(func(y: float) -> float: return y-.04),[26.45,26.42,26.40,26.40,27.0,27.45],side*-1.,0.,skin,"CornerBlocks")
+	var mid := [24.95,24.96,24.97,24.98,25.42,25.95]
+	# N036에서 이 담은 북쪽 담과 한 줄로 이어진 큰 막돌과 큰 블록이다.
+	var stones := CarvedWall.new(bend,[22.9,22.9,22.9,22.9,23.7,25.3],mid,-1.,.24,1048,.20)
+	stones.tones = CarvedWall.SHRINE_GRANITE
+	stones.roundness = .26
+	stones.mud = Color(.36,.35,.31)
+	stones.mortar = .5
+	stones.shade = Vector2(.88,1.06)
+	stones.ragged = .008
+	stones.chip = .016
+	stones.snug = true
+	stones.rubble(.86,.56,[],.005,.044)
+	stones.backing()
+	face_up(stones,"NookStones")
+	stone_skin("NookStones")
+	var crest := [26.45,26.42,26.40,26.40,27.0,27.45]
+	var tier := bend.map(func(p: Vector2) -> Vector2: return p+Vector2(-.03,-.02))
+	var blocks := CarvedWall.new(tier,mid.map(func(y: float) -> float: return y-.04),crest,-1.,.0,1038,.0)
+	blocks.tones = ["a6a498","a09f94","aaa89b"]
+	blocks.mud = Color(.70,.69,.64)
+	blocks.flat = true
+	blocks.bond = 0.
+	blocks.shade = Vector2(.95,1.03)
+	blocks.mortar = 1.25
+	blocks.drip = .30
+	blocks.courses(.62,.36,.006,.004)
+	blocks.backing()
+	face_up(blocks,"CornerBlocks")
+	(get_node("CornerBlocks") as MeshInstance3D).material_override = grit_skin(.30,.35,.75,.5)
+	strip_sheet(bend.map(func(p: Vector2) -> Vector2: return p+Vector2(-.17,-.02)),mid.map(func(y: float) -> float: return y-.04),crest,1.,0.,gen("p_block_stained",3.6,true),"CornerBlocksBack")
+	sweep(tier.slice(0,4),0.,[[.05,24.90],[.072,24.97],[.066,25.03],[.071,25.09],[.062,25.14],[.040,25.185],[-.02,25.21]],grit_skin(.36,.8,.55,.6),"CornerCement",Color(.60,.615,.61),.018)
 	for i in bend.size()-1:
 		span(Vector3(bend[i].x-.10,[26.48,26.45,26.43,26.43,27.02][i],-bend[i].y),Vector3(bend[i+1].x-.10,[26.45,26.43,26.43,27.02,27.47][i],-bend[i+1].y),.24,.09,"s#a9a598")
-	prism([bend[0]+Vector2(-.3,0),bend[1]+Vector2(-.3,0),bend[2]+Vector2(-.3,0),bend[3]+Vector2(-.32,.05),bend[5]+Vector2(-.3,-.1),bend[5]+Vector2(-1.1,-.4),Vector2(301.3,245.8),Vector2(301.3,243.1)],21.8,25.75,"s#5f5b45")
+	prism([bend[0]+Vector2(-.3,0),bend[1]+Vector2(-.3,0),bend[2]+Vector2(-.3,0),bend[3]+Vector2(-.32,.05),bend[5]+Vector2(-.3,-.1),bend[5]+Vector2(-1.1,-.4),Vector2(301.3,245.8),Vector2(301.3,243.1)],21.8,25.75,"s#6b645a")
 	# 오른쪽은 윗집을 받치는 석축. 골목 석축의 첫 모서리로 이어진다.
 	var right := [nook_at(.60,3.4),nook_at(.60,1.7),nook_at(.60,.35),Vector2(304.80,246.85)]
 	cut_stones(right,[25.3,23.7,22.9,22.9],[26.02,25.12,24.96,24.78],.08,36,"NookRight",[null,TURN_NORTH[1]])
 	for i in 3:
 		span(Vector3(right[i].x,[26.06,25.18,25.02][i],-right[i].y),Vector3(right[i+1].x,[25.18,25.02,24.90][i],-right[i+1].y),.17,.10,"s#7f7b71")
 	# 담 너머로 늘어진 억새
-	for i in 420:
-		var root := Vector3(301.95+dice.randf()*.45,25.95,-243.9-dice.randf()*1.6)
-		var tall := dice.randf_range(.6,1.5)
-		card(root+Vector3(dice.randf_range(-.25,.35),tall*.5,dice.randf_range(-.3,.3)),Vector3(.018,tall,.006),["b9a878","9c9a5c","7f8a48","c9bb90"][i%4],Basis.from_euler(Vector3(dice.randf_range(-.5,.5),dice.randf()*TAU,dice.randf_range(-.5,.5))))
+	for i in 1300:
+		# 포기 가운데는 곧게, 가장자리는 길 쪽으로 활처럼 늘어진다. 두 마디로 꺾어 휘었다.
+		var root := Vector3(302.12+dice.randf()*.30,26.02,-243.55-dice.randf()*1.9)
+		var tall := dice.randf_range(.55,.98)
+		var lean := Vector3(dice.randf_range(-.10,.62),0,dice.randf_range(-.42,.42))
+		var tint: String = ["b9a878","9c9a5c","7f8a48","c9bb90","8d9450"][i%5]
+		var from := root
+		for part in 2:
+			var way := (Vector3.UP+lean*(.55 if part==0 else 1.9)).normalized()
+			var long := tall*(1. if part==0 else .72)
+			var side := way.cross(Vector3(.3,.1,1.)).normalized()
+			card(from+way*long*.5,Vector3(.017 if part==0 else .010,long,.005),tint,Basis(side,way,side.cross(way)))
+			from += way*long
 	for k in 14:
 		var p := nook_at(-.92,1.55)
 		piece(Vector3(p.x,26.45+k*.16,-p.y),Vector3(.12,.13,3.5),["6a5644","7b6852","57473a"][k%3],turn)
@@ -594,6 +629,12 @@ func plank(at: Vector3,size: Vector3,turn: Basis,paint := "937c6b",bare := "a08c
 	add_child(node)
 
 func fence_patchwork() -> void:
+	# 모퉁이에서 계단 오른쪽을 따라 오르는 낮은 널담(N037)
+	for i in 19:
+		var t := -.04+i*.19
+		var p := nook_at(.62,t)
+		var low := lerpf(24.95,25.95,smoothstep(.35,3.4,t))
+		plank(Vector3(p.x,low+.50,-p.y),Vector3(.184,1.00+.04*sin(i*2.3),.024),turn_of(nook_at(.62,0.),nook_at(.62,1.)))
 	var sets := [[304.86,307.0,1.75,"board"],[307.0,308.9,1.55,"board"],[308.9,312.9,1.85,"clear"],[312.9,314.2,2.35,"tall"],[314.2,316.0,.86,"rust"],[316.0,319.0,2.05,"reed"],[319.0,321.3,.92,"rust"]]
 	for item: Array in sets:
 		var a := Vector2(item[0],along(TURN_NORTH,item[0])+.05)
@@ -1146,6 +1187,15 @@ func corner_mirror() -> void:
 	ring.transform = Transform3D(turn*Basis(Vector3.RIGHT,PI*.5),at_pole+turn.z*.30)
 	add_child(ring)
 	pole_band(Vector3(305.20,24.00,-246.78),.128)
+	# 전봇대에 단 갓 가로등(N037)
+	var bulb := Vector3(305.50,28.46,-246.62)
+	gear.pipe([Vector3(305.27,27.45,-246.76),Vector3(305.30,27.75,-246.74),bulb+Vector3(.02,-.45,.0),bulb+Vector3(0,-.10,0)],.026,"4b4640")
+	lamp_shade(Vector3.ZERO)
+	var shade := get_child(get_child_count()-1) as MeshInstance3D
+	shade.transform = Transform3D(Basis.from_scale(Vector3(1.5,1.2,1.5)),bulb)
+	((shade.material_override if shade.material_override else shade.mesh.surface_get_material(0)) as StandardMaterial3D).albedo_color = Color("a3968a")
+	tube(tubes,bulb-Vector3(0,.20,0),.05,.11,"efe6c8")
+	HareLamps.mark(self,bulb-Vector3(0,.22,0),Vector3(.14,.13,.14))
 	# 석축 위 울타리에 매단 녹슨 둥근 판(N036)
 	var plate := CylinderMesh.new()
 	plate.top_radius = .15
@@ -1160,4 +1210,18 @@ func corner_mirror() -> void:
 	piece(Vector3(305.68,23.55,-247.05),Vector3(.19,.95,.19),"s#8f8b80",Basis(Vector3.UP,.5))
 	piece(Vector3(305.68,24.06,-247.05),Vector3(.12,.07,.12),"s#99958a",Basis(Vector3.UP,.5))
 	feet.append(Vector3(305.62,23.1,-247.0))
-	piece(Vector3(302.52,26.1,-243.6),Vector3(.03,.55,1.0),"8e3f25",Basis(Vector3.UP,-.08))
+	# 모퉁이 블록담에 붙인 글씨 없는 붉은 널과, 그 밑 석축에 기대 세운 시멘트 덮개(N036)
+	var near := Vector2(302.85,245.3)
+	var far := nook_at(-.76,.0)
+	var out := (far-near).normalized()
+	out = Vector2(out.y,-out.x)
+	var on := near.lerp(far,.50)+Vector2(-.03,-.02)+out*.03
+	var facing := turn_of(near,far)
+	piece(Vector3(on.x,25.60,-on.y),Vector3(1.02,.52,.022),"7a3a2a",facing)
+	var head := Vector3(on.x+out.x*.12,25.05,-on.y-out.y*.12)
+	var heel := Vector3(on.x+out.x*.36,23.00,-on.y-out.y*.36)
+	var rise := (head-heel).normalized()
+	var across := facing.x.normalized()
+	var stand := Basis(across,rise,across.cross(rise))
+	piece((head+heel)*.5,Vector3(.27,head.distance_to(heel),.16),"s#b9bdbe",stand)
+	piece((head+heel)*.5-across*.16,Vector3(.06,head.distance_to(heel)-.06,.10),"s#abafb0",stand)

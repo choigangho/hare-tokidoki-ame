@@ -50,6 +50,39 @@ def set_back(groups):
     print('[town12] 텃밭 위 긴 집을 물리고 낮춤',count,'점')
 
 
+# 긴 집의 서쪽 끝채. 사진(N037)에는 높은 이층이 아니라 붉은 함석을 인 낮은 흰 회벽집이다. CornerEast.gd의 rust_house가 새로 짓는다.
+ANNEX_LONG,ANNEX_DEEP = 6.5,14.2
+
+
+def annex(groups):
+    """긴 집을 물리고 낮춘 뒤에, 서쪽 끝채에 온전히 든 면을 걷는다."""
+    u,v = np.array([.943,.332]),np.array([-.332,.943]); count = 0
+    for parts in groups.values():
+        for k,(verts,index) in enumerate(parts):
+            e = np.stack([verts[:,0],-verts[:,2]],1)-[306.28,248.64]; a,b = e@u,e@v
+            ours = (a>-1.4)&(a<ANNEX_LONG)&(b>-1.2)&(b<ANNEX_DEEP)&(verts[:,1]>24.4)
+            tri = np.asarray(index).reshape(-1,3); gone = ours[tri].all(1)
+            if gone.any():
+                count += int(gone.sum()); parts[k] = verts,tri[~gone].ravel()
+    print('[town12] 긴 집의 서쪽 끝채를 걷음',count,'면')
+
+
+# 긴 집 뒤의 삼층 시멘트집. 윗길 사진(N022)에서는 흰 널벽 이층집이라 걷고 CornerEast.gd board_house 가 새로 짓는다.
+BEHIND = Polygon([(304.2,262.1),(315.7,265.4),(313.3,273.6),(306.,271.6),(307.1,267.8),(304.1,267.),(304.5,265.7),(303.3,265.3)])
+
+
+def clear_behind(groups):
+    """긴 집 뒤의 시멘트집을 부속까지 걷는다."""
+    zone = BEHIND.buffer(1.0,join_style=2); count = 0
+    for parts in groups.values():
+        for k,(verts,index) in enumerate(parts):
+            ours = contains_xy(zone,verts[:,0],-verts[:,2])&(verts[:,1]>25.6)
+            tri = np.asarray(index).reshape(-1,3); gone = ours[tri].all(1)
+            if gone.any():
+                count += int(gone.sum()); parts[k] = verts,tri[~gone].ravel()
+    print('[town12] 긴 집 뒤의 시멘트집을 걷음',count,'면')
+
+
 # 길모퉁이 붉은 집과 널집(B2107). 사진(N036·N037)에는 앞벽이 길에서 2m쯤 물러난 낮은 단층이다. 지붕은 ShrineCorner.gd와 GateLane.gd가 새로 얹는다.
 SHED = Polygon([(315.12,240.13),(305.89,238.08),(305.12,241.51),(306.6,241.89),(305.82,245.19),(313.57,246.99)])
 SHED_NEXT = Polygon([(317.94,229.36),(313.15,228.21),(313.28,227.47),(307.99,226.31),(305.28,237.95),(315.49,240.26)])
