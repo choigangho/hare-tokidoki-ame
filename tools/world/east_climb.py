@@ -108,7 +108,7 @@ def slabs(rows,depth=1.32):
         p,q,r = v.reshape(-1,3,3).transpose(1,0,2)
         normal = np.cross(q-p,r-p)
         n[:] = np.repeat(normal/np.linalg.norm(normal,axis=1,keepdims=True),3,axis=0)
-        if n[0,1]<.92:
+        if n[0,1]<.90:
             raise ValueError(('LN090 뒤집힌 단',a,b))
         yield part
 

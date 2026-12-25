@@ -1,5 +1,5 @@
 extends "res://world/districts/west/ShadeFork.gd"
-## 숲 그늘 갈림길 아래의 옛 2층집과 텃밭 헛간. N302에서 올려다보고 N275·N278에서 지붕을 내려다본 모습이다.
+## 숲 그늘 갈림길 아래의 옛 2층집. N302에서 올려다보고 N275·N278에서 지붕을 내려다본 모습이다.
 ## 석축 위 마당에 길 쪽 단층채, 바다를 보는 2층 본채, 뒤쪽 낮은 부엌채가 붙어 있다. 서쪽과 북쪽 면은 보이지 않아 추정이다.
 const OCHRE := "s#b59a6a"
 const POST := "w#4a3a2d"
@@ -21,18 +21,20 @@ func build_shade(village: Node3D,_height: Callable) -> void:
 	bump.seed = 3020
 	bump.frequency = 1.
 	gear = HareStreetProps.new()
-	gear.name = "ShadeHomesGear"
+	gear.name = name+"Gear"
 	add_child(gear)
+	raise_homes()
+	finish_sprigs(name+"Leaves")
+	gear.finish()
+	close(name+"_")
+
+func raise_homes() -> void:
 	var way := (way_spot(12.,0.)-way_spot(7.,0.)).normalized()
 	# x는 길을 따라 오르는 쪽, z는 길 쪽이다. 원점은 석축 모서리의 마당 높이다.
 	home = Transform3D(Basis(Vector3(way.x,0,-way.y),Vector3.UP,Vector3(-way.y,0,-way.x)*-1.),at_world(way_spot(7.,-.4),YARD))
 	main_house()
 	lane_wing()
 	kitchen_roof()
-	garden_hut()
-	finish_sprigs("ShadeHomesLeaves")
-	gear.finish()
-	close("ShadeHomes_")
 
 func mass(x0: float,x1: float,y0: float,y1: float,z0: float,z1: float,tint: String) -> void:
 	piece(home*Vector3((x0+x1)*.5,(y0+y1)*.5,(z0+z1)*.5),Vector3(x1-x0,y1-y0,z1-z0),tint,home.basis)
@@ -193,36 +195,3 @@ func kitchen_roof() -> void:
 		var p := mast+Vector3.UP*1.75+home.basis.x*(k*.13-.4)
 		gear.pipe([p-home.basis.z*.24,p+home.basis.z*.24],.004,"b4b8b8",false,5)
 	gear.pipe([mast+Vector3.UP*1.75-home.basis.x*.45,mast+Vector3.UP*1.75+home.basis.x*.45],.007,"b4b8b8",false,5)
-
-## 텃밭 안쪽의 갈색 헛간. 회벽에 골함석 지붕을 얹었고 박공이 바다 쪽을 본다.
-func garden_hut() -> void:
-	const W := 3.8
-	const D := 3.1
-	const EAVE := 17.45
-	const RIDGE := 18.72
-	const BASE := 13.6
-	const BROWN := "s#42382f"
-	home = Transform3D(Basis(Vector3.UP,.05),Vector3(.25,0,-73.25-D))
-	mass(0.,W,BASE,EAVE,.0,D,BROWN)
-	for z: float in [0.,D]:
-		gable(0.,W,EAVE,RIDGE,z,-1. if z==0. else 1.,BROWN)
-	# 벽 중간의 이음 널과 모서리 널
-	mass(-.02,W+.02,16.62,16.68,D,D+.025,"w#362b24")
-	for x: float in [0.,W]:
-		mass(x-.05,x+.05,BASE,EAVE,D-.03,D+.03,"w#3d312a")
-	mass(W,W+.03,16.45,17.15,.7,2.1,"8a7a5c")
-	for k in 4:
-		mass(W+.02,W+.05,16.42,17.18,.7+k*.467-.025,.7+k*.467+.025,"cfc9bb")
-	# 골함석 지붕과 붉은 박공널
-	for s: float in [-1.,1.]:
-		var fall := Vector3(s*(W*.5+.28),-(RIDGE-EAVE)*(1.+.28/(W*.5)),0.)
-		var down := home.basis*fall.normalized()
-		var along := home.basis.z*(-s)
-		var out := along.cross(-down)
-		var corner := home*(Vector3(W*.5,RIDGE+.08,D*.5+s*(D*.5+.32))+fall)
-		ribbed(Transform3D(Basis(along,-down,out),corner),PackedVector2Array([Vector2(0,0),Vector2(D+.64,0),Vector2(D+.64,fall.length()),Vector2(0,fall.length())]),[0.],
-			ribbed_skin("5d5a58",.076,.7,.2,1.,.5),func(_x: float,_r: int) -> float: return .22,"ShadeHutTin")
-		for z: float in [-.30,D+.30]:
-			span(home*Vector3(W*.5,RIDGE+.03,z),home*(Vector3(W*.5,RIDGE+.03,z)+fall),.05,.20,"w#54392f")
-		span(home*(Vector3(W*.5,RIDGE-.02,-.3)+fall),home*(Vector3(W*.5,RIDGE-.02,D+.3)+fall),.06,.12,"w#54392f")
-	gear.pipe([home*Vector3(W*.5,RIDGE+.12,-.32),home*Vector3(W*.5,RIDGE+.12,D+.32)],.07,"6b6662",false)

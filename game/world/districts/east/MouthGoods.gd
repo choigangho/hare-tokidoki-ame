@@ -5,6 +5,9 @@ extends "res://world/districts/east/HighStreet.gd"
 const NORTH_POST := Vector2(252.0,-72.3)
 const FLAG_POST := Vector2(259.35,-75.05)
 const SOUTH_POST := Vector2(255.3,-64.6)
+# 아치 안내판은 폭 1.2 m, 높이 1.2 m로 쟀다. 모형을 그만큼 늘린다.
+const ARCH := Vector3(1.62,1.24,.96)
+const INFO := Vector2(251.82,-73.45)
 var feet := PackedVector3Array()
 var gear := HareStreetProps.new()
 var marks := HareMarks.new(297)
@@ -30,10 +33,10 @@ func build_mouth(world: Dictionary,height: Callable) -> void:
 	wall = Transform3D.IDENTITY
 
 ## out 은 물건의 앞(+Z)이 바라보는 쪽이다. blocks 는 걸을 때 막을 자리(물건의 좌우 거리)다.
-func stand(key: String,flat: Vector2,out: Vector2,height: Callable,blocks: Array,lift := 0.,tint := "ffffff") -> void:
+func stand(key: String,flat: Vector2,out: Vector2,height: Callable,blocks: Array,lift := 0.,tint := "ffffff",size := Vector3.ONE) -> void:
 	var foot := Vector3(flat.x,level(flat,height,known)+.014,flat.y)
 	var turn := Basis(Vector3.UP,atan2(out.x,out.y))
-	gear.put(key,Transform3D(turn,foot+Vector3.UP*lift),tint)
+	gear.put(key,Transform3D(turn*Basis.from_scale(size),foot+Vector3.UP*lift),tint)
 	for x: float in blocks:
 		feet.append(foot+turn.x*x)
 
@@ -48,17 +51,16 @@ func street(height: Callable) -> void:
 	stand("flag_bag",Vector2(255.95,-73.55),south,height,[0.])
 	stand("flag_tape",Vector2(262.80,-76.22),Vector2(-.60,.80),height,[0.])
 	stand("base_white",Vector2(262.35,-76.42),south.rotated(.3),height,[],0.,"f4f0e6")
-	stand("arch_sign",Vector2(252.9,-72.15),Vector2(.62,.78),height,[-.36,0.,.36])
+	# 두 발은 나란히 길을 가로지르고, 판은 기둥에 바짝 붙어 길 가운데를 바라본다(N297 H270, N295 H045).
+	var arch := Vector2(252.77,-72.28)
+	var face_out := Vector2(.30,.95).normalized()
+	stand("arch_sign",arch,face_out,height,[-.58,0.,.58],0.,"ffffff",ARCH)
 	# 흰 물통 받침은 거리 사진에도 깃발 없이 놓여 있다.
 	grime(Vector2(255.95,-73.55),south,Vector2(.07,-.05),Vector2(.62,.56),1.5)
 	grime(Vector2(263.25,-76.45),Vector2(-.60,.80),Vector2(.05,-.04),Vector2(.60,.54),1.3)
 	grime(Vector2(262.35,-76.42),south,Vector2(.04,-.06),Vector2(.78,.60),1.3)
-	# 아치 안내판 오른발 앞의 흰 칠(N297 H315)과 쇠 발 끝에서 묻어난 녹
-	var arch := Vector2(252.9,-72.15)
-	var face_out := Vector2(.62,.78).normalized()
-	var right := Vector2(face_out.y,-face_out.x)
-	stand("mouth_box_mark",arch+right*.20+face_out*.50,face_out,height,[])
-	for x: float in [-.375,.375]:
+	# 쇠 발 끝에서 묻어난 녹
+	for x: float in [-.58,.58]:
 		for z: float in [-.33,.33]:
 			grime(arch,face_out,Vector2(x,z),Vector2(.20,.24),1.1,Color("5d3a22"))
 	# 받침 없이 기둥에 묶은 깃발
@@ -91,11 +93,11 @@ func rail_end(height: Callable) -> void:
 	# 충돌은 Avenue.gd가 같은 자리에 잡아 둔다.
 	var post: Vector3 = (get_parent().get_node("Avenue") as HareAvenue).stop_sign.position
 	stand("sign_walk",Vector2(post.x,post.z),Vector2(-.60,.80),height,[])
-	stand("hydrant_hoop",Vector2(250.22,-75.02),Vector2(.80,.60),height,[],.10)
-	stand("info_arch",Vector2(251.72,-73.18),Vector2(.91,.41),height,[-.24,0.,.24])
+	stand("hydrant_hoop",Vector2(250.97,-74.22),Vector2(.80,.60),height,[],.10)
+	stand("info_arch",INFO,Vector2(.51,.86),height,[-.24,0.,.24],0.,"ffffff",Vector3(1.08,1.2,1.))
 	grime(Vector2(post.x,post.z),Vector2(-.60,.80),Vector2.ZERO,Vector2(.34,.32),1.3)
 	for x: float in [-.24,.24]:
-		grime(Vector2(251.72,-73.18),Vector2(.91,.41),Vector2(x,0.),Vector2(.24,.24),1.2,Color("5d3a22"))
+		grime(INFO,Vector2(.51,.86),Vector2(x,0.),Vector2(.24,.24),1.2,Color("5d3a22"))
 
 func hang(key: String,x: float,y: float,z: float,turn := 0.,tint := "ffffff") -> void:
 	gear.put(key,Transform3D(wall.basis*Basis(Vector3.UP,turn),wall*Vector3(x,y,z)),tint)

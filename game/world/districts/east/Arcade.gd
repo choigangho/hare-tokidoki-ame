@@ -107,11 +107,11 @@ func leaf(ring: Array,material: Material,title: String,up: bool,shadow := false)
 # 서쪽 끝 토막의 지붕
 func mouth_roof() -> void:
 	var soffit := part_material(SOFFIT)
-	var top := part_material("8b908f")
+	var top := roof_skin(BESIDE,.9)
 	var solid := StandardMaterial3D.new()
 	solid.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var inside := HareLook.pane(grain)
-	var outside := glass_material(Color(.60,.65,.64,.86),0.)
+	var outside := roof_skin(MIDDLE,.8)
 	for side: float in [-1.,1.]:
 		var inner := GLASS_N if side<0 else GLASS_S
 		for i in CURVE.size()-1:
@@ -170,6 +170,7 @@ func mouth_roof() -> void:
 	# 비스듬한 박공에 잘리는 마지막 살(N297 H270)
 	bar(Vector3(-29.72,CROWN-.03,RIDGE),Vector3(-29.72,lerpf(CROWN,RIM,.51)-.03,-.27),.075,FRAME)
 	joints(WEST-3.,FLARE)
+	battens(END_NORTH,FLARE)
 	span(wall*Vector3(FLARE,CROWN-.10,RIDGE+.115),wall*Vector3(end_at(RIDGE),CROWN-.10,RIDGE+.115),.05,.075,"cfcbb6")
 	for k in 3:
 		arch(WEST+.4+k*ARCH_STEP)
@@ -191,6 +192,62 @@ func within(p: Vector3) -> float:
 		return 0.
 	var edge := minf(minf(q.x-end_at(q.z),EAST-q.x),minf(q.z-NORTH,south_at(q.x)-q.z))
 	return smoothstep(-1.,1.,edge)
+
+## 언덕과 육교에서 내려다보이는 윗면. 가운데 유리는 바랜 크림색이고 양옆 판은 때가 더 탔다(항공사진).
+const MIDDLE := Color("b3af94")
+const BESIDE := Color("7e7b6c")
+func roof_skin(tint: Color,dirt: float,size := Vector2.ONE) -> ShaderMaterial:
+	var skin := ShaderMaterial.new()
+	skin.shader = preload("res://shaders/RoofTop.gdshader")
+	skin.set_shader_parameter("grain",grain)
+	skin.set_shader_parameter("tint",tint)
+	skin.set_shader_parameter("dirt",dirt)
+	skin.set_shader_parameter("size",size)
+	return skin
+
+# 양옆 굽은 판의 윗면을 토막마다 한 덩어리로 덮는다.
+func upper(west: float,east: float) -> void:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side: float in [-1.,1.]:
+		var eave := NORTH if side<0 else SOUTH
+		var inner := GLASS_N if side<0 else GLASS_S
+		for i in CURVE.size()-1:
+			var ring := []
+			for c: Array in [[CURVE[i],west],[CURVE[i],east],[CURVE[i+1],east],[CURVE[i+1],west]]:
+				ring.append(Vector3(c[1],c[0].y+.125,lerpf(eave,inner,c[0].x)))
+			for t: Array in [[0,1,2],[0,2,3]]:
+				var tri := [ring[t[0]],ring[t[1]],ring[t[2]]]
+				var n: Vector3 = ((tri[2] as Vector3)-(tri[0] as Vector3)).cross((tri[1] as Vector3)-(tri[0] as Vector3)).normalized()
+				if n.y<0.:
+					tri.reverse()
+					n = -n
+				for q: Vector3 in tri:
+					tool.set_normal(wall.basis*n)
+					tool.set_uv(Vector2(q.x,q.z))
+					tool.add_vertex(wall*q)
+	tool.generate_tangents()
+	var node := MeshInstance3D.new()
+	node.name = "ArcadeUpper"
+	node.mesh = tool.commit()
+	node.material_override = roof_skin(BESIDE,.9)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+
+# 유리를 누르는 쫄대. 네 칸마다 굵은 이음이 지붕을 가로지른다.
+func battens(west: float,east: float) -> void:
+	for k in range(ceili((west-WEST-.4)/ARCH_STEP*2.),ceili((east-WEST-.4)/ARCH_STEP*2.)):
+		var at := WEST+.4+k*ARCH_STEP*.5
+		var thick := posmod(k,8)==0
+		var wide := .16 if thick else .055
+		var tint := "6d6854" if thick else "8f8a70"
+		if at<=end_at(GLASS_N)+.1 or at<=end_at(GLASS_S)+.1:
+			continue
+		span(wall*Vector3(at,RIM+.05,GLASS_N),wall*Vector3(at,CROWN+.04,RIDGE),wide,.035,tint)
+		span(wall*Vector3(at,CROWN+.04,RIDGE),wall*Vector3(at,RIM+.05,GLASS_S),wide,.035,tint)
+	for z: float in [GLASS_N,GLASS_S]:
+		b((west+east)*.5,RIM+.055,z,east-west,.03,.10,"b9b49c")
+	b((west+east)*.5,CROWN+.055,RIDGE,east-west,.05,.24,"a9a488")
 
 func section(west: float,east: float) -> void:
 	var mid := (west+east)*.5
@@ -224,6 +281,8 @@ func section(west: float,east: float) -> void:
 	b(mid,CROWN-.07,RIDGE,run,.17,.17,FRAME)
 	b(mid,CROWN-.10,RIDGE+.115,run,.075,.05,"cfcbb6")
 	joints(west,east)
+	upper(west,east)
+	battens(west,east)
 	for z: float in [(GLASS_N+RIDGE)*.5,(GLASS_S+RIDGE)*.5]:
 		b(mid,(RIM+CROWN)*.5-.02,z,run,.05,.05,FRAME)
 	# 유리 칸을 나누는 가는 살
@@ -530,14 +589,16 @@ func hang_ring(X: float) -> void:
 		b(X+dir.x*.7,7.6+high*.5,RIDGE+dir.z*.7,.02,high,.02,"7d8783")
 	close("ArcadePendant_")
 
-# 육교 계단 앞을 덮는 물결 투명판과 갈색 뼈대(N290 북쪽)
+# 육교 계단 앞을 덮는 물결 투명판과 갈색 뼈대(N290 북쪽). 환전집 처마 밑 높이에서 골목 안쪽으로 낮아진다.
+# 길 쪽 끝은 환전집 앞면과 한 줄이고, 그 위를 허연 골판 벽이 막는다. 자리와 기울기는 N297 H045 와 N290 H315 에서 쟀다.
 func stair_cover() -> void:
-	const A := -14.6
+	const A := -15.2
 	const Z := -8.7
-	const NEAR := Vector2(NORTH-.05,6.2)
-	const FAR := Vector2(-7.9,5.55)
+	const NEAR := Vector2(-3.46,5.08)
+	const FAR := Vector2(-7.2,4.05)
+	const TOP := 6.42
 	var brown := "352b26"
-	var pale := "9b8152"
+	var pale := "7d6a48"
 	var run := Z-A
 	# 골이 흐르는 쪽의 굵은 보 셋. 한쪽에 누런 각목이 덧붙어 있다.
 	for t: float in [.0,.31,.66,1.]:
@@ -561,32 +622,40 @@ func stair_cover() -> void:
 			bar(Vector3(a,p.y-.10,p.x),Vector3(c,q.y-.10,q.x),.012,"1f1c1a")
 	# 낮은 끝의 물받이와 앞끝 함석 띠
 	b((A+Z)*.5,FAR.y-.05,FAR.x-.09,run+.1,.10,.11,"5b5148")
-	b((A+Z)*.5,NEAR.y+.13,NEAR.x-.02,run,.14,.05,"5a4a3f")
 	close("StairCover_")
 	var tin := ShaderMaterial.new()
 	tin.shader = preload("res://shaders/RibRoof.gdshader")
 	tin.set_shader_parameter("size",Vector2(run,NEAR.distance_to(FAR)))
-	tin.set_shader_parameter("tint",Color("9b9d98"))
+	tin.set_shader_parameter("tint",Color("b4b9b4"))
 	tin.set_shader_parameter("glow",.20)
 	tin.set_shader_parameter("soot",.95)
 	tin.set_shader_parameter("grain",grain)
 	sheet(NEAR+Vector2(0,.06),FAR+Vector2(0,.06),(A+Z)*.5,run,tin,"StairCoverSheet",false)
 	sheet(NEAR+Vector2(0,.06),FAR+Vector2(0,.06),(A+Z)*.5,run,tin,"StairCoverSheet",true)
-	# 덮개와 아케이드 처마 사이로 하늘이 보이지 않게 세워 막은 누런 골판과 붉은 녹이 슨 뼈대(N297 H045)
-	const LEFT := -17.0
+	# 덮개 위로 아케이드 처마 밑까지 세워 막은 허연 골판과 녹슨 뼈대
 	var wall_tin := ShaderMaterial.new()
 	wall_tin.shader = preload("res://shaders/RibRoof.gdshader")
-	wall_tin.set_shader_parameter("size",Vector2(Z-LEFT,1.55))
-	wall_tin.set_shader_parameter("tint",Color("c9c3a4"))
-	wall_tin.set_shader_parameter("soot",1.)
+	wall_tin.set_shader_parameter("size",Vector2(Z-A,TOP-NEAR.y))
+	wall_tin.set_shader_parameter("tint",Color("cfcdc0"))
+	wall_tin.set_shader_parameter("glow",.16)
+	wall_tin.set_shader_parameter("soot",.75)
 	wall_tin.set_shader_parameter("grain",grain)
 	for under: bool in [false,true]:
-		sheet(Vector2(NORTH-.16,EAVE+.78),Vector2(NORTH-.10,NEAR.y-.02),(LEFT+Z)*.5,Z-LEFT,wall_tin,"StairCoverWall",under)
+		sheet(Vector2(NEAR.x+.02,TOP),Vector2(NEAR.x,NEAR.y),(A+Z)*.5,Z-A,wall_tin,"StairCoverWall",under)
 	for i in 6:
-		var at := lerpf(LEFT,Z,i/5.)
-		bar(Vector3(at,EAVE+.78,NORTH-.09),Vector3(at,NEAR.y-.06,NORTH-.06),.045,"5b3b2c")
-	for y: float in [NEAR.y-.02,EAVE+.30]:
-		b((LEFT+Z)*.5,y,NORTH-.07,Z-LEFT,.05,.045,"5b3b2c")
+		var at := lerpf(A+.03,Z-.03,i/5.)
+		bar(Vector3(at,TOP,NEAR.x+.05),Vector3(at,NEAR.y-.04,NEAR.x+.03),.075 if i==0 else .028,"5b3b2c" if i==0 else "8a6a50")
+	# 가운데를 가로지르는 가는 관과 위아래 테
+	b((A+Z)*.5,lerpf(NEAR.y,TOP,.52),NEAR.x+.055,Z-A,.022,.022,"5b3b2c")
+	b((A+Z)*.5,TOP-.01,NEAR.x+.04,Z-A,.035,.04,"3f3a30")
+	b((A+Z)*.5,NEAR.y-.02,NEAR.x+.03,Z-A,.09,.08,"3a2c25")
+	# 처마와 골판 벽, 환전집 뿌연 유리 사이를 잇는 어두운 올리브빛 막이
+	const LEFT := -19.2
+	var lip := StandardMaterial3D.new()
+	lip.albedo_color = Color("4c5138")
+	lip.roughness = .85
+	for under: bool in [false,true]:
+		sheet(Vector2(NORTH-.12,EAVE+.05),Vector2(NEAR.x+.03,TOP-.01),(LEFT+Z)*.5,Z-LEFT,lip,"StairCoverLip",under)
 	close("StairCoverWall_")
 
 # 처마 끝에서 가게 지붕 위로 비스듬히 올라가는 뿌연 골판. 낮은 가게 위와 샛길 어귀로 하늘이 새지 않게 한다.
@@ -695,7 +764,7 @@ func sheet(from: Vector2,to: Vector2,x: float,run: float,material: Material,titl
 
 func panes(x: float,run: float) -> void:
 	var inside := HareLook.pane(grain)
-	var outside := glass_material(Color(.60,.65,.64,.86),0.)
+	var outside := roof_skin(MIDDLE,.8,Vector2(run,2.))
 	for pair: Array in [[Vector2(GLASS_N,RIM+.03),Vector2(RIDGE,CROWN+.02)],[Vector2(RIDGE,CROWN+.02),Vector2(GLASS_S,RIM+.03)]]:
 		sheet(pair[0],pair[1],x,run,inside,"ArcadeGlass",true)
 		sheet(pair[0],pair[1],x,run,outside,"ArcadeGlassTop",false)
