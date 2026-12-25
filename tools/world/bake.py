@@ -960,6 +960,11 @@ def build_glb(dest, groups):
     east_street.trim(groups)
     big_crossing.trim(groups)
     lookout_fork.trim(groups)
+    if dest.stem in ('Land','Roads'):
+        shrine_corner.yard(groups)
+    if dest.stem=='Homes':
+        shrine_corner.set_back(groups)
+        shrine_corner.shrink(groups)
     for (i,j,kind), parts in sorted(groups.items()):
         if kind not in slots:
             slots[kind] = len(materials)

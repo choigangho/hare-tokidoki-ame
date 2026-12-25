@@ -244,7 +244,7 @@ func exit_steps() -> void:
 		b(.45+(k-.5)*RUN-.04,y-.43,-.05,RUN+.02,.80,2.20,"s#6d6b64")
 	var steps := WornSteps.new(16)
 	steps.wander = .020
-	steps.grime = 1.35
+	steps.grime = .60
 	var first := .45+(COUNT-1)*RUN
 	steps.run([at(first,-1.12),at(first,.98)],LOW,[[at(.45-RUN,-1.12),at(.45-RUN,.98),COUNT,TOP]])
 	var node := MeshInstance3D.new()
@@ -253,7 +253,7 @@ func exit_steps() -> void:
 	var skin := gen("p_stone_grain",1.3,true)
 	skin.vertex_color_use_as_albedo = true
 	skin.normal_scale = 1.5
-	skin.albedo_color = Color(.57,.59,.60)
+	skin.albedo_color = Color(.66,.69,.71)
 	skin.cull_mode = BaseMaterial3D.CULL_DISABLED
 	node.material_override = skin
 	add_child(node)
@@ -466,21 +466,33 @@ func gate_wall() -> void:
 	line.append(WEST_WALL[-1])
 	var low := line.map(func(p: Vector2) -> float: return 22.35 if p.y<226. else road_y(p.y)-.28)
 	var top := line.map(func(p: Vector2) -> float: return crest_y(p.y))
-	var face := CarvedWall.new(line,low,top,-1.,.24,1046,.20,[at_exit(4.1,-1.10),null])
-	face.tones = CarvedWall.SHRINE_GRANITE
-	face.roundness = .60
-	face.quoin = Vector3(.66,1.10,.70)
-	face.mud = Color(.25,.235,.20)
-	face.sunned = .30
-	face.shade = Vector2(.88,1.06)
-	face.ragged = .008
-	face.chip = .016
-	face.rubble(.70,.42,[0],.006,.038)
-	face.backing()
-	face_up(face,"GateWestStones")
-	stone_skin("GateWestStones")
+	# 남쪽(N040·N046)은 둥근 막돌을 촘촘히, 북쪽(N037)은 넓적한 큰 돌을 쌓았다.
+	var turn_at := 0
+	while turn_at<line.size()-2 and line[turn_at].y<233.4:
+		turn_at += 1
+	for part in 2:
+		var first := 0 if part==0 else turn_at
+		var stop := turn_at+1 if part==0 else line.size()
+		var near := [at_exit(4.1,-1.10),line[turn_at+1]] if part==0 else [line[turn_at-1],null]
+		var face := CarvedWall.new(line.slice(first,stop),low.slice(first,stop),top.slice(first,stop),-1.,.24,1046+part,.20,near)
+		face.tones = CarvedWall.SHRINE_GRANITE
+		face.roundness = [.72,.55][part]
+		if part==0:
+			face.quoin = Vector3(.66,1.10,.70)
+		face.mud = Color(.25,.235,.20)
+		face.sunned = .30
+		face.shade = Vector2(.88,1.06)
+		face.ragged = .008
+		face.chip = .016
+		if part==0:
+			face.rubble(.46,.34,[0],.008,.046)
+		else:
+			face.ashlar(.92,.55,.006,.042)
+		face.backing()
+		face_up(face,["GateWestStones","GateWestSlabs"][part])
+		stone_skin(["GateWestStones","GateWestSlabs"][part])
 	# 신사 쪽은 희게 칠한 담, 북쪽은 블록담
-	var white := stucco("e6e9ec",.17,.18,.98,.25)
+	var white := stucco("e9ecee",.17,.10,.98,0.)
 	plaster_run([at_exit(.26,-1.10),NORTH_CORNER]+WEST_WALL.slice(1,5),CREST,.98,white,Color(.27,.28,.29),"GateWhite",Color(.76,.765,.76))
 	var tail := WEST_WALL.slice(4)
 	tail[0] = (tail[0] as Vector2)+Vector2(.02,-.10)
@@ -551,7 +563,7 @@ func south_stones() -> void:
 		var c: Vector2 = SOUTH_WALL[i+1]
 		var m := (a+c)*.5+edge_out(SOUTH_WALL,i)*-.20
 		piece(Vector3(m.x,23.70,-m.y),Vector3(a.distance_to(c)+.02,3.1,.20),"s#5f5c54",turn_of(a,c))
-	var cream := stucco("c4c1b6",0.,.62,.92,1.)
+	var cream := stucco("cdcabf",0.,.26,.92,0.)
 	plaster_run(SOUTH_WALL+[at_exit(.26,1.06)],CREST,.92,cream,Color(.135,.142,.150),"GateCreamWall",Color(.52,.50,.455))
 
 # --- 바닥 ----------------------------------------------------------------------

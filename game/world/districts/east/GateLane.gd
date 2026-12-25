@@ -34,7 +34,7 @@ func build_gate(village: Node3D,height: Callable) -> void:
 	close("GateSide_")
 	# B2111의 골목 쪽과 북쪽
 	cream_house()
-	frame(Vector3(305.12,0,-241.51),Vector3(.219,0,.976))
+	frame(Vector3(307.02,0,-241.94),Vector3(.219,0,.976))
 	wooden_house()
 	close("GateWood_")
 	wall = Transform3D.IDENTITY
@@ -141,11 +141,11 @@ func balcony_bay() -> void:
 func mortar_house() -> void:
 	const FROM := 3.40
 	const TO := 8.30
-	var grey := stucco("9aa2a6",0.,.95,3.35,.9)
+	var grey := stucco("a4a9aa",0.,.95,3.35,0.)
 	var holes := [Rect2(3.62,23.72,1.16,1.12),Rect2(5.42,23.66,2.52,1.22)]
 	var high := [Rect2(3.75,26.45,1.30,1.00),Rect2(6.35,26.50,1.10,.92)]
 	plaster_face(FROM,25.02,TO,28.42,.13,grey,"GateMortarHigh",high)
-	plaster_face(FROM,22.60,TO,25.06,.085,stucco("a0a8ab",0.,.85,2.4,.5),"GateMortarLow",holes)
+	plaster_face(FROM,22.60,TO,25.06,.085,stucco("a4a9aa",0.,.85,2.4,0.),"GateMortarLow",holes)
 	b((FROM+TO)*.5,25.03,.13,TO-FROM,.045,.09,"5d5a53")
 	# 아래층 창. 낡은 나무 창틀 앞에 세로 쇠살. 뿌연 간유리라 방 안이 비치지 않는다.
 	var frost := StandardMaterial3D.new()
@@ -192,7 +192,7 @@ func mortar_house() -> void:
 		foot.append(Vector2(p.x,-p.z))
 	foot.reverse()
 	# 앞은 가파른 비탈, 뒤는 벽에 기댄 턱이다. 둘 사이에 골이 패고 턱에는 붉은 이끼가 앉았다.
-	sweep(foot,0.,[[-.62,22.70],[-.60,22.79],[-.575,22.815],[-.30,23.045],[-.265,23.06],[-.245,23.045],[-.238,23.00]],plinth_skin(.12),"GatePlinth",Color(.74,.76,.72),.012)
+	sweep(foot,0.,[[-.62,22.70],[-.60,22.79],[-.575,22.815],[-.30,23.045],[-.265,23.06],[-.245,23.045],[-.238,23.00]],plinth_skin(.12),"GatePlinth",Color(.62,.64,.63),.012)
 	sweep(foot,0.,[[-.244,22.98],[-.232,23.065],[-.205,23.085],[-.05,23.155],[.03,23.17]],plinth_skin(.85),"GatePlinthTop",Color(.70,.70,.65),.010)
 	# 두 줄 물받이 관
 	for x: float in [8.16,8.40]:
@@ -232,7 +232,7 @@ void fragment() {
 	col = mix(col,col*vec3(.55,.64,.45),green*.7);
 	float seam = abs(fract((UV.x+.05*noise(UV*vec2(3.,9.)))/.95)-.5)*.95;
 	float cut = 1.-smoothstep(.003,.009+fwidth(UV.x),seam);
-	col *= 1.-cut*.6;
+	col *= 1.-cut*.15;
 	ALBEDO = col;
 	ROUGHNESS = mix(.80,.96,moss*mossy);
 	SPECULAR = .35;
@@ -271,7 +271,8 @@ func zinc_house() -> void:
 	const END := 13.68
 	const PITCH_OF := .076
 	b(11.0,25.5,-.02,5.4,5.9,.06,"2b2622")
-	var skin := ribbed_skin(TIN_GREY,PITCH_OF,.52,.15,.7,.8)
+	var skin := ribbed_skin(TIN_GREY,PITCH_OF,.52,.15,.7,.45).duplicate() as ShaderMaterial
+	skin.set_shader_parameter("rusty",.10)
 	var patch := Rect2(FROM,22.5,1.24,3.32)
 	# 살문은 차양 밑을 거의 채운다(N040 135도, N046 0·45도에서 잰 폭)
 	var door := Rect2(10.75,22.5,2.35,2.36)
@@ -474,7 +475,9 @@ func cream_shed_west() -> void:
 	vent(4.3,-.75,27.3)
 
 func white_tin() -> ShaderMaterial:
-	return ribbed_skin("b9c0c2",.076,.50,.1,.35,.5)
+	var mat := ribbed_skin("c3c9cb",.076,.50,.1,.35,.3).duplicate() as ShaderMaterial
+	mat.set_shader_parameter("rusty",.15)
+	return mat
 
 # 솔기를 접어 세운 낮은 함석지붕. 벽 쪽 z0에서 처마 z1까지 내려온다. 모서리에서는 옆 지붕과 45도로 만난다.
 const SHED_FALL := .42
@@ -614,26 +617,28 @@ func cream_back_south() -> void:
 
 # --- 북쪽 끝 널집 -----------------------------------------------------------------
 
-# 골목으로 박공을 낸 널집. x는 북쪽 끝에서 남쪽으로
+# 골목으로 박공을 낸 널집. 벽은 길에서 2m쯤 물러나 있고 그 앞을 골판 차양이 덮는다. x는 북쪽 끝에서 남쪽으로
 func wooden_house() -> void:
-	const MID := 1.75
-	const APEX := 28.35
-	const SLOPE := .52
-	const HALF := 2.45
-	var boards := gen("p_wood_vertical",1.8,true,"65483a")
+	const MID := 2.40
+	const APEX := 27.80
+	const SLOPE := .43
+	const HALF := 3.20
+	const SIDE := 2.95
+	var boards := gen("p_wood_vertical",.95,true,"93694c")
 	var skin := func(points: Array,z: float) -> void:
 		sheet(turned([[points.map(func(p: Vector2) -> Vector3: return Vector3(p.x,p.y,z)),points.map(func(p: Vector2) -> Vector2: return Vector2(p.x,-p.y))]]),boards,"GateBoards")
-	skin.call([Vector2(-.35,22.7),Vector2(3.85,22.7),Vector2(3.85,APEX-SLOPE*2.1),Vector2(-.35,APEX-SLOPE*2.1)],.10)
-	skin.call([Vector2(-.35,APEX-SLOPE*2.1),Vector2(3.85,APEX-SLOPE*2.1),Vector2(MID,APEX),Vector2(MID,APEX)],.10)
-	# 박공지붕: 앞으로 70cm 나오고 뒤는 큰 지붕에 묻힌다.
+	for z: float in [.10,-8.0]:
+		skin.call([Vector2(MID-SIDE,22.7),Vector2(MID+SIDE,22.7),Vector2(MID+SIDE,APEX-SLOPE*SIDE),Vector2(MID-SIDE,APEX-SLOPE*SIDE)],z)
+		skin.call([Vector2(MID-SIDE,APEX-SLOPE*SIDE),Vector2(MID+SIDE,APEX-SLOPE*SIDE),Vector2(MID,APEX),Vector2(MID,APEX)],z)
+	# 박공지붕: 앞으로 70cm 나오고 집 끝까지 이어진다.
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var down := Vector2(1.,-SLOPE).normalized()
 	const FRONT := .72
-	const BACK := -2.6
+	const BACK := -8.3
 	for s: float in [-1.,1.]:
 		var ridge := Vector3(MID,APEX+.16,FRONT if s<0. else BACK)
-		pantiles(tool,wall*ridge,wall.basis*Vector3(0,0,-1. if s<0. else 1.),wall.basis*Vector3(s*down.x,down.y,0),FRONT-BACK,HALF/down.x,8,PackedVector2Array(),Color(.20,.21,.225),.30)
+		pantiles(tool,wall*ridge,wall.basis*Vector3(0,0,-1. if s<0. else 1.),wall.basis*Vector3(s*down.x,down.y,0),FRONT-BACK,HALF/down.x,10,PackedVector2Array(),Color(.20,.21,.225),.30)
 		var a := Vector3(MID,APEX+.08,0)
 		var c := Vector3(MID+s*HALF,APEX+.08-SLOPE*HALF,0)
 		for z: float in [FRONT-.03,.10]:
@@ -647,22 +652,72 @@ func wooden_house() -> void:
 	((get_child(-1) as MeshInstance3D).material_override as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
 	b(MID,APEX+.20,(FRONT+BACK)*.5,.22,.12,FRONT-BACK+.06,"3c4043")
 	b(MID,APEX+.29,(FRONT+BACK)*.5,.15,.09,FRONT-BACK+.08,"484c4f")
-	for x: float in [.35,MID,3.15]:
+	for x: float in [MID-2.6,MID-1.3,MID,MID+1.3]:
 		b(x,APEX-SLOPE*absf(x-MID)-.12,.38,.11,.13,.70,TIMBER)
-	# 앞의 골판 차양과 나무틀, 홈통
-	var tilt := .24
-	var lid := wall*Transform3D(Basis(Vector3.RIGHT,Vector3(0,-sin(tilt),cos(tilt)),Vector3(0,cos(tilt),sin(tilt))),Vector3(0,25.96,.05))
-	ribbed(lid,box_poly(-.45,0.,3.95,.96),[0.],film_skin("87916a"),flat_age(0.),"GateWoodAwning",[],.034,.004)
-	for i in 10:
-		var x := -.35+i*.466
-		bar(Vector3(x,25.91,.08),Vector3(x,25.70,.92),.045,TIMBER)
-	bar(Vector3(-.45,25.68,.84),Vector3(3.95,25.68,.84),.11,TIMBER)
-	bar(Vector3(-.45,25.84,.45),Vector3(3.95,25.84,.45),.05,TIMBER)
-	pipe_at([Vector3(-.5,25.74,1.02),Vector3(4.0,25.69,1.02)],.045,"39332c")
-	for x: float in [-.30,1.85,3.80]:
-		b(x,24.2,.22,.11,3.0,.11,TIMBER)
-		bar(Vector3(x,25.15,.24),Vector3(x+(.50 if x<3. else -.50),25.74,.40),.06,TIMBER)
-	bar(Vector3(2.35,25.55,.35),Vector3(2.95,25.00,.30),.045,"6d5a3c")
+	# 앞의 골판 차양과 나무틀, 홈통. 물매가 아주 뜨다.
+	const DEEP := 1.72
+	const TOP := 26.06
+	const FALL := .11
+	var lid := wall*Transform3D(Basis(Vector3.RIGHT,Vector3(0,-sin(FALL),cos(FALL)),Vector3(0,cos(FALL),sin(FALL))),Vector3(0,TOP,.10))
+	ribbed(lid,box_poly(-.25,0.,3.55,DEEP+.02),[0.],film_skin("87916a"),flat_age(0.),"GateWoodAwning",[],.034,.004)
+	for i in 8:
+		var x := -.12+i*.51
+		bar(Vector3(x,TOP-.05,.10),Vector3(x,TOP-.05-FALL*DEEP,DEEP),.055,TIMBER)
+	bar(Vector3(-.25,TOP-.13-FALL*DEEP,DEEP-.10),Vector3(3.55,TOP-.13-FALL*DEEP,DEEP-.10),.12,TIMBER)
+	for z: float in [.62,1.16]:
+		bar(Vector3(-.25,TOP-.02-FALL*z,z),Vector3(3.55,TOP-.02-FALL*z,z),.045,TIMBER)
+	pipe_at([Vector3(-.32,TOP-.06-FALL*DEEP,DEEP+.15),Vector3(3.60,TOP-.11-FALL*DEEP,DEEP+.15)],.052,"39332c")
+	for x: float in [-.12,1.95,3.42]:
+		b(x,24.35,DEEP-.10,.12,2.8,.12,TIMBER)
+	for s: float in [0.,1.]:
+		bar(Vector3(-.06,25.10,DEEP-.10-s*.7),Vector3(.55+s*.1,25.72,DEEP-.10-s*.7),.06,TIMBER)
+	bar(Vector3(2.45,25.75,.9),Vector3(3.05,24.85,1.3),.055,"8b7650")
+
+static var fibre_code: Shader
+
+# 비바람에 삭은 유리섬유 골판. 겉의 수지가 닳아 짧은 섬유 가닥이 드러난다.
+# 섬유가 드러난 데는 거칠고 도톰해 잘게 반짝이고, 수지가 남은 데는 매끈하다.
+func fibre_skin(tint: String) -> ShaderMaterial:
+	if not fibre_code:
+		fibre_code = Shader.new()
+		fibre_code.code = """shader_type spatial;
+render_mode cull_disabled;
+uniform vec3 tint : source_color;
+varying vec3 spot;
+varying vec3 side;
+float hash(vec2 c) { return fract(sin(dot(c,vec2(127.1,311.7)))*43758.5453); }
+float noise(vec2 c) {
+	vec2 i = floor(c);
+	vec2 f = fract(c);
+	f = f*f*(3.-2.*f);
+	return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);
+}
+// 엉킨 짧은 섬유 뭉치. 어느 쪽으로도 쏠리지 않는다.
+float strand(vec2 p) {
+	return noise(p*95.+noise(p*60.)*2.)*.55+noise(p*210.+9.)*.45;
+}
+void vertex() {
+	spot = VERTEX;
+	side = normalize(vec3(-NORMAL.z,0.,NORMAL.x)+vec3(1e-4,0.,0.));
+}
+void fragment() {
+	vec2 p = vec2(spot.x+spot.z,spot.y);
+	float far = clamp(fwidth(p.y)*120.,0.,1.);
+	float s = strand(p);
+	float bare = smoothstep(.46,.72,s)*(1.-far*.6);
+	float worn = noise(p*vec2(3.,1.3))*.6+noise(p*vec2(9.,5.)+4.)*.4;
+	ALBEDO = tint*mix(.86,1.12,worn)*mix(.84,1.55,mix(.30,bare,1.-far*.6));
+	ROUGHNESS = mix(.34,.74,bare);
+	SPECULAR = .55;
+	vec3 lift = vec3(dFdx(s),dFdy(s),0.)*(1.-far)*.55;
+	NORMAL = normalize(NORMAL-lift);
+	BACKLIGHT = tint*.35;
+}
+"""
+	var mat := ShaderMaterial.new()
+	mat.shader = fibre_code
+	mat.set_shader_parameter("tint",Color(tint))
+	return mat
 
 # 집 앞의 초록 골판 울타리. 남쪽 끝은 뜯긴 누런 골판과 기대 세운 함석으로 이어진다.
 func green_fence() -> void:
@@ -672,7 +727,7 @@ func green_fence() -> void:
 		var c: Vector2 = line[i]
 		var face := Transform3D(turn_of(a,c),Vector3(a.x,0,-a.y))
 		var top: float = [24.98,25.00,25.08][i]
-		ribbed(face,box_poly(0.,22.85,a.distance_to(c)+.02,top),[22.85],film_skin(["64746a","6d7c6c","5b6d61"][i],.025,.22),flat_age(0.),"GateGreen",[],.025,.004)
+		ribbed(face,box_poly(0.,22.85,a.distance_to(c)+.02,top),[22.85],fibre_skin(["7a8379","6f7d70","66786a"][i]),flat_age(0.),"GateGreen",[],.025,.004)
 		for y: float in [23.35,24.75]:
 			piece(face*Vector3(a.distance_to(c)*.5,y,-.05),Vector3(a.distance_to(c),.06,.04),TIMBER,face.basis)
 		for k in 5:
@@ -685,7 +740,7 @@ func green_fence() -> void:
 	var to := Vector2(305.10,237.70)
 	var torn := Transform3D(turn_of(from,to),Vector3(from.x,0,-from.y))
 	var wide := from.distance_to(to)
-	ribbed(torn,PackedVector2Array([Vector2(0,23.45),Vector2(wide,23.25),Vector2(wide,24.42),Vector2(.55,24.50),Vector2(0,24.86)]),[23.25],film_skin("5d583c"),flat_age(0.),"GateTorn",[],.034,.0045)
+	ribbed(torn,PackedVector2Array([Vector2(0,23.45),Vector2(wide,23.25),Vector2(wide,24.42),Vector2(.55,24.50),Vector2(0,24.86)]),[23.25],fibre_skin("6d6547"),flat_age(0.),"GateTorn",[],.034,.0045)
 	ribbed(torn*Transform3D(Basis.IDENTITY,Vector3(0,0,-.03)),box_poly(.05,22.75,wide,23.52),[22.75],film_skin("a3abad"),flat_age(0.),"GateTornLow",[],.034,.004)
 	curled_flap(torn)
 	piece(torn*Vector3(-.02,23.65,-.03),Vector3(.075,1.95,.075),TIMBER,torn.basis)
@@ -736,7 +791,7 @@ func curled_flap(face: Transform3D) -> void:
 	var node := MeshInstance3D.new()
 	node.name = "GateTornFlap"
 	node.mesh = tool.commit()
-	node.material_override = film_skin("565138")
+	node.material_override = fibre_skin("6d6547")
 	add_child(node)
 
 # 갓을 쓴 가로등, 글 없는 돌기둥, 전봇대와 붉은 소화전함
