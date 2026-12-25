@@ -57,7 +57,21 @@ func posts(height: Callable) -> PackedVector3Array:
 		column(tubes,foot,3.28+6.6-y,out)
 	finish_tubes(tubes,12)
 	close("Posts_")
+	post_soil(feet,height)
 	return feet
+
+# 기둥 밑동의 시멘트 둘레에 앉은 흙때(N290 H045·N277 H135)
+func post_soil(feet: PackedVector3Array,height: Callable) -> void:
+	var soil := HareMarks.new(290)
+	soil.name = "PostSoil"
+	soil.ground = func(flat: Vector2) -> float: return crown(flat,height,{})+.015
+	add_child(soil)
+	for foot in feet:
+		var base := PackedVector2Array()
+		for i in 10:
+			base.append(Vector2(foot.x,foot.z)+Vector2.from_angle(TAU*i/10.)*.165)
+		soil.ring("foot",base,foot.y,.30,2.2,Color("0f0d0a"))
+	soil.finish()
 
 # 지붕을 받치는 쌍기둥
 func column(tubes: Dictionary,foot: Vector3,high: float,out: Vector3) -> void:

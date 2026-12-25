@@ -12,7 +12,7 @@ var marks := HareMarks.new(297)
 func build_mouth(world: Dictionary,height: Callable) -> void:
 	add_child(gear)
 	marks.name = "MouthMarks"
-	marks.ground = func(flat: Vector2) -> float: return level(flat,height,{})+.006
+	marks.ground = func(flat: Vector2) -> float: return crown(flat,height,{})+.015
 	add_child(marks)
 	street(height)
 	posts_gear(height)
@@ -22,6 +22,7 @@ func build_mouth(world: Dictionary,height: Callable) -> void:
 			tower(house,height)
 		elif house.id=="B2559":
 			ramen(house,height)
+	marks.rest(gear,.20,1.4,"foot",Color("0f0d0a"))
 	gear.finish()
 	marks.finish()
 	wall = Transform3D.IDENTITY
@@ -35,7 +36,7 @@ func stand(key: String,flat: Vector2,out: Vector2,height: Callable,blocks: Array
 		feet.append(foot+turn.x*x)
 
 ## 물건 둘레 바닥에 앉은 때. 비질이 닿지 않는 자리라 조금 짙다. 앞에서 벗어난 거리는 물건 기준(오른쪽, 앞).
-func grime(flat: Vector2,out: Vector2,shift: Vector2,size: Vector2,strength := 1.,tint := Color("463f34")) -> void:
+func grime(flat: Vector2,out: Vector2,shift: Vector2,size: Vector2,strength := 1.,tint := Color("1a1612")) -> void:
 	out = out.normalized()
 	var p := flat+Vector2(out.y,-out.x)*shift.x+out*shift.y
 	marks.put("stain",Vector3(p.x,0,p.y),Vector3.UP,size,strength*.55,atan2(out.x,out.y),tint)

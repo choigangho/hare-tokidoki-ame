@@ -9,7 +9,7 @@ var marks := HareMarks.new(277)
 func build_mid(world: Dictionary,height: Callable) -> void:
 	add_child(gear)
 	marks.name = "MidMarks"
-	marks.ground = func(flat: Vector2) -> float: return level(flat,height,{})+.006
+	marks.ground = func(flat: Vector2) -> float: return crown(flat,height,{})+.015
 	add_child(marks)
 	for house: Dictionary in world.houses:
 		if house.id=="B2501":
@@ -18,8 +18,12 @@ func build_mid(world: Dictionary,height: Callable) -> void:
 			archive(height)
 			signs()
 	var p := Vector2(281.89,-78.61)
-	gear.put("mouth_lane_mark",Transform3D(Basis(Vector3.UP,atan2(-ALONG.y,ALONG.x)),Vector3(p.x,level(p,height,{})+.014,p.y)))
+	# 돌마다 높이가 달라 길의 물매를 따라 눕히고 가장 높은 돌 위로 띄운다.
+	var fall := Vector2(level(p+Vector2(.5,0),height,{})-level(p-Vector2(.5,0),height,{}),level(p+Vector2(0,.5),height,{})-level(p-Vector2(0,.5),height,{}))
+	var slant := Basis(Quaternion(Vector3.UP,Vector3(-fall.x,1.,-fall.y).normalized()))
+	gear.put("mouth_lane_mark",Transform3D(slant*Basis(Vector3.UP,atan2(-ALONG.y,ALONG.x)),Vector3(p.x,level(p,height,{})+.024,p.y)))
 	north(height)
+	marks.rest(gear,.20,1.4,"foot",Color("0f0d0a"),["mouth_lane_mark"])
 	gear.finish()
 	marks.finish()
 	wall = Transform3D.IDENTITY
@@ -35,7 +39,7 @@ func set_down(key: String,x: float,z: float,turn: float,height: Callable,blocks:
 	for d: float in blocks:
 		feet.append(wall*Vector3(x+d*cos(turn),y,z-d*sin(turn)))
 	if dirt!=Vector2.ZERO:
-		marks.put("stain",wall*Vector3(x+.03,y,z-.03),Vector3.UP,dirt,.7,atan2(wall.basis.z.x,wall.basis.z.z)+turn,Color("463f34"))
+		marks.put("stain",wall*Vector3(x+.03,y,z-.03),Vector3.UP,dirt,.7,atan2(wall.basis.z.x,wall.basis.z.z)+turn,Color("1a1612"))
 
 func eatery(height: Callable) -> void:
 	set_down("mouth_poster_stand",13.15,1.20,-.06,height,[-.25,0.,.25],Vector2(.8,.5))
