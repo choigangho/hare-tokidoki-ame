@@ -52,8 +52,9 @@ func build(target: Node3D,coat: HareFinish) -> void:
 	add_child(sound)
 	sound.build(target)
 	for mat in finish.coated:
-		if mat.shader and mat.shader.code.contains("vec3 drapes("):
+		if mat.shader and mat.shader.code.contains("vec3 paper_door("):
 			windows[mat] = true
+	HareCurtains.hang(target)
 
 func set_cover(map: Texture2D,area: Vector4) -> void:
 	rain.material_override.set_shader_parameter("finish_cover",map)
@@ -63,6 +64,7 @@ func set_cover(map: Texture2D,area: Vector4) -> void:
 	pane.material_override.set_shader_parameter("finish_area",area)
 	hang_tips()
 	litter.set_cover(map,area)
+	HarePaneRooms.set_cover(map,area)
 	cover = [map,area]
 	sound.set_cover(map.get_image(),area)
 	if town.contact_material:
@@ -100,6 +102,7 @@ func show_part(part: String,on: bool) -> void:
 func light_windows(bright: float) -> void:
 	for mat in windows:
 		mat.set_shader_parameter("lamp",bright)
+	HareCurtains.tell("lamp",bright)
 
 ## 비의 세기를 바꾼다. 빗줄기, 먼 비의 장막, 안개, 바닥의 물이 함께 달라진다.
 func set_pour(amount: float) -> void:
