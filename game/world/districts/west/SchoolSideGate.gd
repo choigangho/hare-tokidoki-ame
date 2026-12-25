@@ -410,27 +410,50 @@ static func court(hill: HareStructure,line: PackedVector3Array,panels: Array[Tra
 	line.insert(9,Vector3(177.18,27.68,-186.35))
 	line.insert(7,turn)
 	const NET_TOP := 3.37
+	const LINK := "87939b"
+	hill.set("school_curb",line)
+	var links: Array[Transform3D] = []
+	var pipes := HareStreetProps.new()
+	pipes.name = "SchoolRails"
+	hill.add_child(pipes)
 	for i in line.size():
 		var p := line[i]
-		const PAINT := "a9b5b5"
-		hill.tube(tubes,p+Vector3.UP*.58,.027,1.05,PAINT)
+		const PAINT := "c3cacb"
+		hill.tube(tubes,p+Vector3.UP*.60,.027 if i>9 else .034,1.01,PAINT if i>9 else LINK)
 		# 굽이의 기둥 몇 개는 가로대를 댄 자리와 밑동부터 칠이 터져 녹이 났다.
 		if i in [10,11,13,14]:
-			for rust: Array in [[.13,.10,"4a2c20"],[.315,.055,"5d3a2a"],[.655,.05,"553426"],[.70,.05,"6b4634"],[1.075,.05,"4a2c20"]]:
-				hill.tube(tubes,p+Vector3.UP*rust[0],.0285,rust[1],rust[2])
+			rusty(hill,p+Vector3.UP*.02,p+Vector3.UP*1.115,.0285,.0)
 		if i in [0,3,5,6,8,9]:
 			hill.tube(tubes,p+Vector3(.07,NET_TOP*.5,0),.065,NET_TOP,"d2c8a4")
 		if i==0:
 			continue
 		var a := line[i-1]
-		hill.span(a,p,.21,.34,"787369")
-		for h: float in [1.09,.69,.31]:
-			hill.span(a+Vector3.UP*h,p+Vector3.UP*h,.04,.04,PAINT)
+		if i<=9:
+			# 운동장 쪽은 파르스름한 쇠기둥 사이에 마름모 철망을 맸다.
+			var step := p-a
+			pipes.pipe([a+Vector3.UP*1.09,p+Vector3.UP*1.09],.022,LINK,false)
+			pipes.pipe([a+Vector3.UP*.22,p+Vector3.UP*.22],.006,LINK,false,6)
+			links.append(Transform3D(Basis(step,Vector3.UP*.88,step.cross(Vector3.UP).normalized()),(a+p)*.5+Vector3.UP*.65))
+		else:
+			for h: float in [1.09,.69,.31]:
+				pipes.pipe([a+Vector3.UP*h,p+Vector3.UP*h],.021,PAINT,false)
+				# 이음쇠마다 녹이 슬어 칠이 일어났다.
+				for q: Array in [[p,a,i],[a,p,i-1]]:
+					var way: Vector3 = ((q[1] as Vector3)-(q[0] as Vector3)).normalized()
+					var worn: bool = q[2] in [10,11,13,14]
+					var joint: Vector3 = q[0]+Vector3.UP*h
+					if worn:
+						rusty(hill,joint-way*.01,joint+way*.075,.0272,.6)
+						rusty(hill,joint+way*.075,joint+way*.42,.0216,-.12)
+					else:
+						pipes.pipe([joint,joint+way*.045],.0262,PAINT,false)
 		if i<=9:
 			var run := p-a
 			var center := (a+p)*.5+Vector3(.07,(NET_TOP+.16)*.5,0)
 			panels.append(Transform3D(Basis(run,Vector3.UP*(NET_TOP-.16),run.cross(Vector3.UP).normalized()),center))
 			hill.span(a+Vector3(.07,NET_TOP,0),p+Vector3(.07,NET_TOP,0),.05,.05,"d2c8a4")
+	pipes.finish()
+	mesh_panels(hill,links,false,Vector3(.36,.40,.42))
 	# 받침 위에 주철 기둥의 밑동과 고리를 포갠다.
 	hill.piece(lamp+Vector3.UP*.04,Vector3(.4,.22,.4),"85796b")
 	for band: Array in [[.22,.18,.21],[.37,.14,.11],[.84,.115,.88],[1.3,.15,.06],[1.39,.12,.12],[3.23,.062,3.62],[5.04,.093,.12]]:
@@ -465,10 +488,31 @@ static func court(hill: HareStructure,line: PackedVector3Array,panels: Array[Tra
 		var axle := Basis(Vector3.UP,bikes[i][1])*Vector3.FORWARD*.81
 		hill.wall_boundary(PackedVector3Array([p-axle,p+axle]))
 
-static func mesh_panels(hill: Node3D,panels: Array[Transform3D],ball_net: bool) -> void:
+# 칠이 들뜨고 녹이 번진 쇠관. more가 클수록 녹이 많다. 이음매(양 끝)와 가로대 높이에서 녹이 짙다.
+static func rusty(hill: Node3D,a: Vector3,b: Vector3,radius: float,more: float) -> void:
+	var tube := CylinderMesh.new()
+	tube.top_radius = radius
+	tube.bottom_radius = radius
+	tube.height = a.distance_to(b)
+	tube.radial_segments = 14
+	tube.rings = 1
 	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://shaders/LineMesh.gdshader")
-	mat.set_shader_parameter("ball_net",ball_net)
+	mat.shader = preload("res://shaders/RustPaint.gdshader")
+	mat.set_shader_parameter("more",more)
+	mat.set_shader_parameter("base_y",a.y if absf(b.y-a.y)>.9 else -100.)
+	mat.set_shader_parameter("start",a)
+	var node := MeshInstance3D.new()
+	node.mesh = tube
+	node.material_override = mat
+	node.transform = Transform3D(Basis(Quaternion(Vector3.UP,a.direction_to(b))),(a+b)*.5)
+	hill.add_child(node)
+
+static func mesh_panels(hill: Node3D,panels: Array[Transform3D],ball_net: bool,paint := Vector3.ZERO) -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/BallNet.gdshader") if ball_net else preload("res://shaders/LineMesh.gdshader")
+	if paint!=Vector3.ZERO:
+		mat.set_shader_parameter("paint",paint)
+		mat.set_shader_parameter("cell",.062)
 	var net := QuadMesh.new()
 	net.material = mat
 	var batch := MultiMesh.new()

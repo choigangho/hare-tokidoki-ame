@@ -6,10 +6,11 @@ const TOP_STEP := 33.55
 const BLACK_IRON := "15191b"
 ## 계단을 오르내리는 사람이 짚는 곳은 칠이 벗겨져 조금 밝다.
 const HAND_IRON := "2a2f31"
+var road_wave: FastNoiseLite
 const LAWN := ["5f8238","769844","8fa552","a5a860","688240"]
 static var road_code: Shader
 
-func build_stair(record: Dictionary,village: Node3D,height: Callable) -> void:
+func build_stair(record: Dictionary,village: Node3D,height: Callable,curb := PackedVector3Array()) -> void:
 	if DisplayServer.get_name()=="headless":
 		return
 	grain = village.surface_texture("Concrete048")
@@ -30,6 +31,8 @@ func build_stair(record: Dictionary,village: Node3D,height: Callable) -> void:
 	for i: int in [0,1,4]:
 		iron_rail(record.rails[i],i!=0)
 	garden_corner()
+	road_curb(curb)
+	bike_pad()
 	finish_tubes(tubes,14)
 	finish_sprigs("SchoolStairLeaves")
 	gear.finish()
@@ -334,6 +337,179 @@ func school_ground(village: Node3D) -> void:
 		# 계단 맨 아래 단도 길바닥 재질이라 겉이 돌 위를 덮는다.
 		func(p: Vector3) -> bool: return p.y<27.8 or p.x>176. or absf(p.z+186.)>2.)
 	node.material_override = cement_road(true,Color(.80,.80,.80))
+	worn_ground(node)
+
+# 자전거를 대는 턱과 가로등 받침. 상자 겉을 닳은 시멘트로 덮는다.
+func bike_pad() -> void:
+	var skin := grit_skin(1.2,1.0,.35,1.1,"aggregate",.95)
+	for q: Array in [[AABB(Vector3(177.055,27.25,-186.49),Vector3(1.77,.545,3.42)),.030],[AABB(Vector3(177.53,27.70,-186.32),Vector3(.48,.245,.48)),.024]]:
+		var box: AABB = q[0]
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		# 윗면과 길 쪽, 양 끝 옆면을 한 장으로 접는다. 모서리는 둥글게 닳았다.
+		var nx := maxi(4,ceili(box.size.x/.07))
+		var nz := maxi(4,ceili(box.size.z/.07))
+		var spot := func(i: int,j: int) -> Array:
+			var x := clampf(float(i-1)/(nx-2),0.,1.)*box.size.x
+			var z := clampf(float(j-1)/(nz-2),0.,1.)*box.size.z
+			var rim := minf(minf(x,box.size.x-x),minf(z,box.size.z-z))
+			var side := i==0 or j==0 or i==nx or j==nz
+			var p := box.position+Vector3(x,box.size.y,z)
+			var h: float = .006*road_wave.get_noise_2d(p.x*22.,p.z*22.)+.004-q[1]*(1.-smoothstep(0.,.05,rim))*(.7+.8*road_wave.get_noise_2d(p.x*31.,p.z*31.))
+			var tone := .44*(1.+.30*road_wave.get_noise_2d(p.x*14.,p.z*14.)+.22*road_wave.get_noise_2d(p.x*60.+9.,p.z*60.))
+			if side:
+				p.y = box.position.y
+				tone *= .55
+			else:
+				p.y += h
+			return [p,Color(tone,tone*.99,tone*.95)]
+		for i in nx:
+			for j in nz:
+				for c: Array in [[i,j],[i+1,j],[i,j+1],[i,j+1],[i+1,j],[i+1,j+1]]:
+					var v: Array = spot.call(c[0],c[1])
+					tool.set_color(v[1])
+					tool.set_uv(Vector2(v[0].x,v[0].z))
+					tool.add_vertex(v[0])
+		tool.generate_normals()
+		tool.index()
+		tool.generate_tangents()
+		var node := MeshInstance3D.new()
+		node.name = "SchoolPad"
+		node.mesh = tool.commit()
+		node.material_override = skin
+		add_child(node)
+
+# 난간 밑의 낮은 시멘트 턱. 모서리가 군데군데 떨어지고 밑에는 검은 물때와 이끼가 앉았다.
+func road_curb(path: PackedVector3Array) -> void:
+	if path.size()<2:
+		return
+	var wave := FastNoiseLite.new()
+	wave.seed = 412
+	wave.frequency = 1.
+	const RIM := [[-.112,-.42],[-.116,-.10],[-.112,.09],[-.098,.150],[-.070,.170],[.0,.176],[.070,.170],[.098,.150],[.112,.09],[.116,-.42]]
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var run := 0.
+	for k in path.size()-1:
+		var a := path[k]
+		var b := path[k+1]
+		var way := (b-a).slide(Vector3.UP).normalized()
+		a -= way*.10
+		b += way*.10
+		var out := way.cross(Vector3.UP)
+		var count := maxi(1,ceili(a.distance_to(b)/.07))
+		var rows := []
+		for i in count+1:
+			var s := run+a.distance_to(b)*i/count
+			var row := []
+			for j in RIM.size():
+				var q: Array = RIM[j]
+				var sway := .010*wave.get_noise_2d(s*2.7,j*2.)
+				var drop := 0.
+				if j in [2,3,4,6,7,8]:
+					drop = .050*smoothstep(.22,.42,wave.get_noise_2d(s*2.1,40. if j<5 else 80.))*(1. if j in [3,7] else .5)
+				var v: Vector3 = a.lerp(b,float(i)/count)+out*(q[0]-signf(q[0])*(drop*.8-sway))+Vector3.UP*(q[1]-drop+.006*wave.get_noise_2d(s*1.4,9.))
+				var low := smoothstep(.10,-.12,q[1]+.10*wave.get_noise_2d(s*3.,21.))
+				var tone := (.40+.10*wave.get_noise_2d(s*1.7,j*.5)+.08*wave.get_noise_2d(s*8.,j*3.))*(1.-.45*low)*(1.+4.*drop)
+				row.append([v,Color(tone,tone*(.99+.03*low),tone*(.95-.10*low))])
+			rows.append(row)
+		for i in count:
+			for j in RIM.size()-1:
+				for q: Array in [rows[i][j],rows[i+1][j],rows[i][j+1],rows[i][j+1],rows[i+1][j],rows[i+1][j+1]]:
+					tool.set_color(q[1])
+					tool.set_uv(Vector2(q[0].z,q[0].y+q[0].x))
+					tool.add_vertex(q[0])
+		run += a.distance_to(b)
+	tool.generate_normals()
+	tool.index()
+	tool.generate_tangents()
+	var node := MeshInstance3D.new()
+	node.name = "SchoolCurb"
+	node.mesh = tool.commit()
+	node.material_override = grit_skin(1.3,1.0,.6,1.1,"worn_cement",.95)
+	add_child(node)
+
+# 덧바른 시멘트 자국 [x, 북, 반지름 x, 반지름 북]. 앞 넷은 N098 270도 사진에서 잰 자리다.
+const DABS := [[176.36,186.84,.27,.42],[176.10,187.62,.33,.25],[176.46,189.05,.24,.20],[177.04,186.60,.055,.16],
+	[176.70,191.9,.30,.22],[176.05,195.1,.34,.28],[176.9,198.0,.25,.36],[176.2,180.4,.30,.42],[175.95,176.2,.42,.26],[176.7,172.3,.26,.38],[176.3,167.6,.35,.30],[178.1,203.6,.36,.30],[180.3,206.6,.30,.40]]
+# 자전거 앞에 검게 때운 아스팔트
+const TARS := [[176.92,183.75,.26,.40],[176.62,182.75,.17,.46],[176.55,178.3,.22,.55]]
+
+static func house_side(n: float) -> float:
+	if n<183.:
+		return lerpf(175.85,175.02,clampf((n-162.)/21.,0.,1.))
+	if n<196.:
+		return lerpf(175.02,175.45,(n-183.)/13.)
+	return 175.45+.95*maxf(0.,n-197.5)
+
+# 자리마다 [띠, 덧바른 자국, 검은 때움]까지의 거리. 안쪽이 양수다.
+func ground_marks(x: float,n: float) -> Vector3:
+	var off := x-house_side(n)
+	var edge := .62+.13*sin(n*.5)+.30*smoothstep(189.5,187.2,n)*smoothstep(183.6,185.4,n)+.05*road_wave.get_noise_1d(n*22.)
+	var marks := Vector3(minf(edge-off,off+.03),-.5,-.5)
+	for k in 2:
+		for q: Array in [DABS,TARS][k]:
+			if absf(x-q[0])<1.2 and absf(n-q[1])<1.4:
+				var d := Vector2((x-q[0])/q[2],(n-q[1])/q[3])
+				var far := d.length()-1.-.24*road_wave.get_noise_2d(d.normalized().x*13.+q[1]*7.,d.normalized().y*13.)
+				marks[k+1] = maxf(marks[k+1],-far*minf(q[2],q[3]))
+	return marks
+
+# 오래 눌리고 꺼진 길의 완만한 굴곡에, 덧바른 데마다 얇은 턱을 더한 높이
+func ground_height(x: float,n: float) -> float:
+	var m := ground_marks(x,n)
+	var h := .020+.014*road_wave.get_noise_2d(x*9.,n*6.)+.007*road_wave.get_noise_2d(x*31.+90.,n*31.)
+	var fresh := maxf(smoothstep(-.02,.02,m.x)*.75,smoothstep(-.02,.02,m.y))
+	h += .012*fresh+.009*smoothstep(-.025,.02,m.z)
+	return maxf(h,.006)
+
+# 구운 길을 잘게 나누고 굴곡과 때운 턱을 세운다. 긴 변의 가운데만 나누므로 이웃 삼각형과 틈이 없다.
+func worn_ground(node: MeshInstance3D) -> void:
+	road_wave = FastNoiseLite.new()
+	road_wave.seed = 9827
+	road_wave.frequency = .1
+	var rows := node.mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = rows[Mesh.ARRAY_VERTEX]
+	var stack: Array[PackedVector3Array] = []
+	for i in range(0,points.size(),3):
+		stack.append(PackedVector3Array([points[i],points[i+1],points[i+2]]))
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var known := {}
+	var count := 0
+	while not stack.is_empty():
+		var t: PackedVector3Array = stack.pop_back()
+		var longest := 0
+		var size := 0.
+		for k in 3:
+			var span := t[k].distance_squared_to(t[(k+1)%3])
+			if span>size:
+				size = span
+				longest = k
+		# 사진 자리 둘레만 곱게 나눈다.
+		var mid := (t[longest]+t[(longest+1)%3])*.5
+		var limit := .11 if mid.z< -181. and mid.z> -192. else .22
+		if size>limit*limit:
+			var c := t[(longest+2)%3]
+			stack.append(PackedVector3Array([t[longest],mid,c]))
+			stack.append(PackedVector3Array([mid,t[(longest+1)%3],c]))
+			continue
+		for v: Vector3 in t:
+			var key := Vector3i((v*500.).round())
+			if not known.has(key):
+				var x := v.x
+				var n := -v.z
+				var h := ground_height(x,n)
+				var m := ground_marks(x,n)
+				tool.set_normal(Vector3(h-ground_height(x+.04,n),.04,ground_height(x,n+.04)-h).normalized())
+				tool.set_tangent(Plane(1,0,0,1))
+				tool.set_color(Color(clampf(.5+m.x,0.,1.),clampf(.5+m.y,0.,1.),clampf(.5+m.z,0.,1.)))
+				tool.set_uv(Vector2(x,v.z))
+				tool.add_vertex(v+Vector3.UP*(h-.016))
+				known[key] = count
+				count += 1
+			tool.add_index(known[key])
+	node.mesh = tool.commit()
 
 # 상자 안의 길바닥 가운데 위를 보는 삼각형만 살짝 띄워 한 장으로 모은다.
 func floor_cover(village: Node3D,box: AABB,title: String,keep := Callable(),steep := .7) -> MeshInstance3D:
@@ -386,6 +562,7 @@ uniform sampler2D skin : source_color, filter_linear_mipmap_anisotropic, repeat_
 uniform sampler2D broom : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D pits : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 varying vec3 pos;
+varying vec3 slab_up;
 float hash(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 float noise(vec2 c) {
 	vec2 i = floor(c);
@@ -400,7 +577,7 @@ float house_side(float n) {
 	if (n<196.) return mix(175.02,175.45,(n-183.)/13.);
 	return 175.45+.95*max(0.,n-197.5);
 }
-void vertex() { pos = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
+void vertex() { pos = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz; slab_up = NORMAL; }
 void fragment() {
 	vec2 p = vec2(pos.x,-pos.z);
 	float ends = min(smoothstep(162.,165.,p.y+2.4*(cloud(p*.9)-.5)),1.-smoothstep(209.5,212.5,p.y+2.4*(cloud(p*.9)-.5)));
@@ -419,6 +596,13 @@ void fragment() {
 	float off = p.x-house_side(p.y);
 	float edge = .62+.13*sin(p.y*.5)+.10*(noise(vec2(p.y*1.7,3.))-.5);
 	float strip = (1.-smoothstep(edge-.004,edge+.006+px,off))*smoothstep(.02,.05,off+.05*noise(p*3.));
+	// 학교 앞길은 점 색에 띠와 때운 자국까지의 거리가 들어 있다.
+	float fray = .030*(noise(p*11.)-.5)+.020*(noise(p*37.)-.5);
+	float tar = 0.;
+	if (lane) {
+		strip = smoothstep(-.003-px*.5,.003+px*.5,COLOR.r-.5+fray);
+		tar = smoothstep(-.003-px*.5,.003+px*.5,COLOR.b-.5+fray);
+	}
 	if (!lane) strip = 0.;
 	// 둥글게 덧바른 자국
 	float dabs = 0.;
@@ -431,12 +615,33 @@ void fragment() {
 		float r = .20+.24*hash(g+4.)+.10*(noise(p*3.4)-.5)+.03*(noise(p*13.)-.5);
 		dabs = max(dabs,1.-smoothstep(r-.004,r+.006+px,length(d)));
 	}
+	if (lane) dabs = smoothstep(-.003-px*.5,.003+px*.5,COLOR.g-.5+fray);
 	float patchy = max(strip,dabs);
 	float comb = texture(broom,p/.9).r/max(textureLod(broom,p/.9,7.).r,.05);
 	vec3 fresh = mix(vec3(.285,.287,.278),vec3(.365,.363,.348),cloud(p*1.4+12.))*mix(1.,comb,.8)*mix(1.,fine,.35);
 	float joint = 1.-smoothstep(.004,.010+px,abs(fract(p.y/2.7+.05*noise(p*2.))-.5)*2.7);
 	fresh *= 1.-.45*joint*strip;
 	col = mix(col,fresh,patchy*.92);
+	// 비탈에서 미끄러지지 않게 가로로 그은 홈
+	float along = p.y+.022*noise(p*vec2(2.2,1.))+.010*noise(p*vec2(9.,3.));
+	float comb_px = 1.-smoothstep(.25,.62,px/.036);
+	float groove = lane ? strip*comb_px*smoothstep(.10,.55,noise(vec2(p.x*3.,p.y*26.))) : 0.;
+	float wave_in = sin(along*TAU/.036);
+	col *= 1.-.40*groove*smoothstep(.15,.95,wave_in);
+	// 옛 바탕에서 튀어나온 잔돌. 밝은 돌과 검은 틈이 섞인다.
+	if (lane) {
+		float near_in = 1.-smoothstep(.35,1.1,px*96.);
+		float stone = noise(p*96.)*.6+noise(p*171.+7.)*.4;
+		float bare = (1.-patchy)*near_in;
+		col = mix(col,vec3(.40,.395,.375)*(.7+.6*hash(floor(p*96.))),smoothstep(.60,.74,stone)*.62*bare);
+		col *= 1.-.42*(1.-smoothstep(.24,.42,stone))*bare;
+		// 검게 때운 아스팔트
+		vec3 pitch = mix(vec3(.085,.082,.088),vec3(.135,.13,.137),noise(p*90.)*near_in)*mix(1.,fine,.5);
+		col = mix(col,pitch,tar);
+		// 때운 자리 둘레의 가는 그늘
+		float rim_in = max(max(1.-abs(COLOR.g-.5+fray)/.014,1.-abs(COLOR.b-.5+fray)/.014),(1.-abs(COLOR.r-.5+fray)/.012)*.8);
+		col *= 1.-.42*clamp(rim_in,0.,1.)*(1.-smoothstep(.006,.02,px));
+	}
 	// 실금
 	float c1 = abs(noise(p*1.35+80.)-.5);
 	col *= 1.-.55*(1.-smoothstep(.002,.007+px*.8,c1))*(1.-patchy*.7)*smoothstep(.4,.6,noise(p*.6+3.));
@@ -444,8 +649,9 @@ void fragment() {
 	ROUGHNESS = mix(.90,.95,patchy);
 	SPECULAR = .3;
 	// 덧바른 데는 곱고, 옛 바탕은 자갈이 드러나 오돌토돌하다. 덧바른 가장자리는 조금 솟았다.
-	vec2 bumps = (texture(pits,pos.xz/.95).rg*2.-1.)*mix(1.15,.28,patchy)+(texture(pits,pos.zx/2.3).rg*2.-1.)*.35;
-	vec2 rim = vec2(dFdx(patchy),dFdy(patchy));
+	vec2 bumps = (texture(pits,pos.xz/.95).rg*2.-1.)*mix(lane ? 1.75 : 1.15,.28,max(patchy,tar*.6))+(texture(pits,pos.zx/2.3).rg*2.-1.)*.35;
+	vec2 rim = lane ? vec2(0.) : vec2(dFdx(patchy),dFdy(patchy));
+	bumps.y += groove*.55*cos(along*TAU/.036);
 	NORMAL = normalize(NORMAL+(VIEW_MATRIX*vec4(bumps.x,0.,-bumps.y,0.)).xyz-vec3(rim.x,-rim.y,0.)*.35);
 }"""
 	var mat := ShaderMaterial.new()
