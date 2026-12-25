@@ -131,8 +131,7 @@ func side_door_things() -> void:
 	pipe([Vector3(17.42,.02,-.46),Vector3(17.40,.52,-.51)],.008,"4f9d92","plain",8)
 	solid("plain",17.42,.055,-.45,.10,.07,.05,"4f9d92",.01)
 	# 옆문 곁의 계량기와 관
-	solid("plain",17.98,1.62,BROWN_Z+.065,.19,.25,.11,"6f6e64",.022)
-	solid("plain",17.98,1.65,BROWN_Z+.123,.11,.11,.008,"454a48",.006)
+	gear.put("meter_square",wall*Transform3D(Basis.IDENTITY,Vector3(17.98,1.49,BROWN_Z+.01)),"a3a89c")
 	pipe([Vector3(17.98,1.74,BROWN_Z+.04),Vector3(17.98,2.42,BROWN_Z+.04)],.014,"8a887d","steel",8)
 
 # 길 들머리의 가는 푸른 잿빛 기둥(N137 서쪽)
