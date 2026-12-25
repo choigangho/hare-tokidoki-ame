@@ -484,6 +484,8 @@ static func prepare_tree(mesh: Mesh, moving: bool) -> void:
 		var mat := mesh.surface_get_material(i) as StandardMaterial3D
 		mat.vertex_color_use_as_albedo = false
 		mat.roughness = .93
+		if mat.resource_name=="TRbark_kusu":
+			camphor_bark(mat)
 		if not mat.resource_name.begins_with("TRleaf"):
 			continue
 		var leaf := ShaderMaterial.new()
@@ -493,6 +495,14 @@ static func prepare_tree(mesh: Mesh, moving: bool) -> void:
 		leaf.set_shader_parameter("canopy_height",maxf(.1,mesh.get_aabb().end.y) if moving else 1e4)
 		leaf.set_shader_parameter("cutoff",mat.alpha_scissor_threshold)
 		mesh.surface_set_material(i,leaf)
+
+# 녹나무 껍질(tools/finish/bark.py). 모형에 든 그림은 반쯤이 평평해 줄기가 플라스틱처럼 보인다.
+static func camphor_bark(mat: StandardMaterial3D) -> StandardMaterial3D:
+	mat.albedo_texture = HarePictures.gen("kusu_bark","Color")
+	mat.normal_enabled = true
+	mat.normal_texture = HarePictures.gen("kusu_bark","NormalGL")
+	mat.roughness = .93
+	return mat
 
 func ballast_texture() -> Texture2D:
 	return surface_texture("Rocks006" if FileAccess.file_exists(texture_path("Rocks006")) else "Gravel023")

@@ -397,7 +397,11 @@ func camphor_foot(foot: Vector3,r: float) -> void:
 					tool.add_index(q)
 		base += line.size()*(SIDES+1)
 	tool.generate_normals()
-	tool.set_material(part_material("s#5b4a3c"))
+	tool.generate_tangents()
+	var skin := preload("res://world/Districts.gd").camphor_bark(StandardMaterial3D.new())
+	# 뿌리는 줄기보다 가늘어 그림을 그만큼 좁게 감는다.
+	skin.uv1_scale = Vector3(1.,.55,1.)
+	tool.set_material(skin)
 	var node := MeshInstance3D.new()
 	node.name = "CamphorRoots"
 	node.mesh = tool.commit()
