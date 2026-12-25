@@ -184,6 +184,8 @@ void fragment() {
 		float wear = texture(weathering,rotated*.128).r;
 		float mottling = texture(surface_tex,rotated*.27).g;
 		float shoulder = 1.-smoothstep(.02,.57,UV.x+.51*(grain-.19)+.55*(mottling-.38));
+		// 선로 위 주차장 앞은 옛 길가가 찻길 가운데로 들어와 흙먼지 띠가 어울리지 않는다(N223·N238).
+		if (ground_pos.x>222. && ground_pos.x<250. && ground_pos.y> -113. && ground_pos.y< -94.) shoulder *= .12;
 		// 길게 갈라진 자리와 새로 메운 골재. 원거리에서 작은 돌의 대비만 낮춘다.
 		float px = max(.0005,length(fwidth(ground_pos)));
 		float film = smoothstep(.016,.053,wear);

@@ -7,6 +7,9 @@ const EAST := 12.3
 const LINE := "d9d8d0"
 const RUST := "2#54403a"
 const TWIG := "5a4030"
+const PINK_STONE := ["cfb3a6","c0a192","d9c3b7","b3968a","d0bbaf","c6a698","bba79a"]
+const PINK_MUD := Color(.56,.48,.42)
+const CarvedWall := preload("res://world/districts/east/CarvedWall.gd")
 
 # 막돌 무늬의 잘기. 클수록 돌이 작다.
 var stone_scale := 1.3
@@ -33,11 +36,12 @@ func lay(village: Node3D) -> void:
 	markings()
 	gutter()
 	lattice()
+	stains()
 	close("CarPark_")
 	var van := preload("res://world/roads/KeiVan.gd").new()
 	van.name = "Van"
 	add_child(van)
-	van.build(Color("5f9a4c"))
+	van.build(Color("7fb765"))
 	var nose := wall.basis*Vector3(-.62,0,-.785)
 	var tilt := (spot(5.5,-4.03)-spot(7.6,-1.37)).normalized()
 	van.transform = Transform3D(Basis.looking_at(tilt if nose.dot(tilt)>0 else -tilt),spot(6.55,-2.70))
@@ -47,9 +51,9 @@ func surface(plain: bool) -> ShaderMaterial:
 	mat.shader = preload("res://shaders/RailWall.gdshader")
 	mat.set_shader_parameter("grain",grain)
 	if plain:
-		mat.set_shader_parameter("smooth_tone",Vector3(.66,.68,.70))
+		mat.set_shader_parameter("smooth_tone",Vector3(.55,.56,.565))
 		mat.set_shader_parameter("moss_amount",.07)
-		mat.set_shader_parameter("streaks",.6)
+		mat.set_shader_parameter("streaks",.45)
 	else:
 		mat.set_shader_parameter("rock_dark",Vector3(.185,.150,.110))
 		mat.set_shader_parameter("rock_light",Vector3(.41,.345,.26))
@@ -98,6 +102,44 @@ func skin(a0: float,a1: float,rows: Array,plain: bool,rough: float,label: String
 	node.material_override = mat
 	add_child(node)
 
+# 돌을 하나씩 튀어나오게 쌓은 담을 준비한다. line 은 이 틀의 (x, z), 서쪽에서 동쪽으로. 돌은 선로 쪽(+z)을 본다.
+func masonry(line: Array,foot: Callable,top: Callable,lean: float,index: int,tones: Array,mud: Color) -> CarvedWall:
+	var flat := line.map(func(p: Vector2) -> Vector2:
+		var q := wall*Vector3(p.x,0,p.y)
+		return Vector2(q.x,-q.z))
+	var face := CarvedWall.new(flat,line.map(func(p: Vector2) -> float: return foot.call(p.x)),
+		line.map(func(p: Vector2) -> float: return top.call(p.x)),-1.,lean,index,.20)
+	face.tones = tones
+	face.mud = mud
+	face.roundness = .40
+	face.ragged = .010
+	face.chip = .014
+	face.drip = .30
+	face.shade = Vector2(.78,1.12)
+	return face
+
+func rough_stone(size: float) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	if HareScans.ready(["step_granite"]):
+		# 떼어 낸 화강암의 결만 빌린다. 빛깔은 돌마다의 점 색이 정한다.
+		mat = HareScans.skin("step_granite",size)
+		mat.albedo_color = Color(1.75,1.89,2.06)
+	else:
+		mat.albedo_texture = grain
+		mat.albedo_color = Color(1.5,1.5,1.5)
+		mat.roughness = .92
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	return mat
+
+func set_stones(face: CarvedWall,label: String) -> void:
+	var node := MeshInstance3D.new()
+	node.name = label
+	node.mesh = face.mesh()
+	node.material_override = rough_stone(1.35)
+	node.visibility_range_end = 220.
+	add_child(node)
+
 func top_line(a: float) -> float:
 	return 12.24-.17*smoothstep(8.,EAST,a)
 
@@ -130,12 +172,43 @@ func white_wall() -> void:
 	paint("月極",3.,y+.085,-4.606,.15,"2f6d4c")
 	paint("駐車場",3.,y-.085,-4.606,.13,"2f6d4c")
 
+# 옹벽 윗선에서 가늘게 흘러내린 빗물 자국. 길이와 폭이 저마다 다르다(N223 H315, N238 H000).
+func stains() -> void:
+	var marks := HareMarks.new(2231)
+	marks.name = "WallMarks"
+	add_child(marks)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2231
+	var out := (wall.basis*Vector3(0,.12,1.)).normalized()
+	var rim := PackedVector3Array()
+	for i in 9:
+		var a := EAST*i/8.
+		rim.append(wall*Vector3(a,top_line(a)-.01,-5.005))
+	marks.strip("cap",rim,out,.55,.75)
+	for i in 46:
+		var a := rng.randf_range(.1,EAST-.2)
+		var down := rng.randf_range(0.,.25)
+		var base := ground(a,-4.6)-.2
+		var t := 1.-down/(top_line(a)-base)
+		marks.put("drip",wall*Vector3(a,top_line(a)-down,lerpf(-4.56,-5.02,t)+.012),out,Vector2(rng.randf_range(.22,.60),rng.randf_range(.5,1.9)),rng.randf_range(.25,.70))
+	for i in 14:
+		var a := rng.randf_range(-.2,7.2)
+		marks.put("drip",wall*Vector3(a,ground(a,-4.4)+lerpf(.95,.16,clampf((a+.35)/7.8,0.,1.))-.02,-4.34),out,Vector2(rng.randf_range(.2,.5),rng.randf_range(.2,.5)),rng.randf_range(.2,.5))
+	marks.finish()
+
 # 옹벽 위와 서쪽에 남은 옛 집터 돌담
 func old_stones() -> void:
 	var foot := func(a: float) -> float: return ground(a,-4.6)-.3
 	var high := func(a: float) -> float: return lerpf(10.95,12.62,smoothstep(-13.,-9.4,a))
 	var lip := func(a: float) -> float: return lerpf(-5.04,-5.22,smoothstep(-8.,-3.,a))
-	skin(-13.2,.78,[[foot,-4.62],[high,lip]],false,.045,"OldStones")
+	# 돌은 하나씩 쌓고, 이 면은 틈 뒤만 채운다. 동쪽은 StoneNiche.gd의 둥근 담이 이어받는다.
+	skin(-13.2,-8.9,[[foot,-4.72],[high,func(a: float) -> float: return lip.call(a)-.10]],false,.0,"OldStones")
+	var face := masonry([Vector2(-13.2,-5.04),Vector2(-11.7,-5.04),Vector2(-10.6,-5.04),Vector2(-9.7,-5.04),Vector2(-8.9,-5.04)],foot,high,.42,2511,PINK_STONE,PINK_MUD)
+	face.mortar = .75
+	face.chip = .010
+	face.backing()
+	face.diamonds(.31,.011,.036)
+	set_stones(face,"OldMasonry")
 	# N251에서 보이는 담 서단. 턱은 주차장 뒤 충돌선 안에 둔다.
 	for j in 9:
 		var x := -8.6+j*.47
@@ -203,7 +276,7 @@ func gutter() -> void:
 		var w := .96
 		var p := spot(a,-.42)
 		var q := spot(a+w-.02,-.42)
-		var tint: String = [RUST,RUST,"2#4c3d38","2#6a6662"][rng.randi()%4]
+		var tint: String = [RUST,RUST,"2#4c3d38","2#5c4840"][rng.randi()%4]
 		span(p+Vector3.UP*.012,q+Vector3.UP*.012,.36,.05,tint)
 		for k in 4:
 			var off := wall.basis.z*(-.12+k*.08)
