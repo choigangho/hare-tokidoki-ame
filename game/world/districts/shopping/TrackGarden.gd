@@ -6,7 +6,8 @@ const POST := "51493d"
 const RAIL := "686f69"
 const BOARDS := ["79634d","725b46","876e54"]
 const SIDE := Rect2(-2.54,-1.94,1.68,4.5)
-const ENTRY := Rect2(.215,0.,1.94,2.58)
+const APRON_END := 24.6
+const ENTRY := Rect2(.215,0.,3.30,2.58)
 ## B2432 외벽의 45×95 mm 타일. 햇빛에서 붉은 갈색, 발코니 안쪽은 한 단 어둡다.
 const BRICK := "755e55"
 const DARK := "573f34"
@@ -17,7 +18,7 @@ const SKIN := "d3cbd4"
 const CEILING := "93868c"
 # 발코니 천장. 아래에서 올려다보는 면이라 바닥에서 튄 빛을 받아도 그늘로 남게 짙게 둔다.
 const SOFFIT := "7d6347"
-const EDGING := "8a7a6c"
+const EDGING := "70675f"
 const ASHLAR := "85868a"
 var cement: Texture2D
 var timber: Texture2D
@@ -25,9 +26,9 @@ var pipes := {}
 var canopy_post: Vector3
 
 # 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
-const GRAINS := {"painted":["604d47","8d786c","595550","7d5a47","efe6cf"],
+const GRAINS := {"painted":["2c2d2e","604d47","8d786c","595550","7d5a47","efe6cf"],
 	"painted_wood":["7d6347"],
-	"cement":["94806c","b7aa9f","55565a"],
+	"cement":["a18e66","7b726a","94806c","b7aa9f","55565a"],
 	"stone":["85868a"],
 	"pane":["35373b","232c31"]}
 
@@ -46,6 +47,9 @@ func part_material(tint: String) -> Material:
 		tile.shader = preload("res://shaders/WallTile.gdshader")
 		tile.set_shader_parameter("paint",Color(tint))
 		tile.set_shader_parameter("grime",cement)
+		# 벽돌과 밝기가 비슷하면 줄눈이 묻힌다. 사진처럼 줄눈을 한 단 밝게 둔다.
+		if tint!=DARK:
+			tile.set_shader_parameter("mortar",Color("9a8a80") if tint==BRICK else Color("8d857d"))
 		return tile
 	if tint in [SKIN,CEILING]:
 		var tin := ShaderMaterial.new()
@@ -78,7 +82,10 @@ func blocked(at: Vector2) -> bool:
 	var xy := local_point(at)
 	if Rect2(-1.026,-.13,1.398,2.385).has_point(xy):
 		return true
-	return xy.x>1.925 and xy.x<19.12 and xy.y>-.12 and xy.y<fence_depth(clampf(xy.x,2.25,18.81))+.29
+	# 현관의 돌벽
+	if xy.x>1.93 and xy.x<3.70 and xy.y>-.12 and xy.y<.62:
+		return true
+	return xy.x>3.42 and xy.x<19.12 and xy.y>-.12 and xy.y<fence_depth(clampf(xy.x,2.25,18.81))+.29
 
 func fence_depth(x: float) -> float:
 	return 2.23+.036*(x-2.25)
@@ -94,6 +101,7 @@ func build(house: Dictionary,wood: Texture2D,stone: Texture2D) -> void:
 	entrance()
 	side_path()
 	fence()
+	apron()
 	beds()
 	balcony()
 	covered_walk()
@@ -127,10 +135,10 @@ func side_path() -> void:
 				piece(cover+tilt*Vector3(0,.001,sign_z*.186),Vector3(.076,.003,.018),POST,tilt)
 
 func entrance() -> void:
-	for i in 3:
+	for i in 5:
 		for j in 6:
-			var at := Vector3(ENTRY.position.x+(i+.5)*ENTRY.size.x/3.,-.104 if j<4 else -.121,-(j+.5)*.43)
-			piece(at,Vector3(ENTRY.size.x/3.-.007,.236,.424),STONE)
+			var at := Vector3(ENTRY.position.x+(i+.5)*ENTRY.size.x/5.,-.104 if j<4 else -.121,-(j+.5)*.43)
+			piece(at,Vector3(ENTRY.size.x/5.-.007,.236,.424),"55565a")
 	# 잿빛 돌벽돌 현관. 가는 창 셋과 두 짝 유리문, 문 양쪽의 벽등.
 	for row in 8:
 		var y := .2+.395*row
@@ -163,20 +171,20 @@ func entrance() -> void:
 	for h: float in [.85,1.02,1.62]:
 		piece(Vector3(1.17,h,-.30),Vector3(1.42,.035,.012),"6f7a7c")
 	for x: float in [.24,2.07]:
-		piece(Vector3(x,2.17,-.44),Vector3(.13,.27,.13),"efe0b8")
-		piece(Vector3(x,2.34,-.44),Vector3(.19,.05,.19),POST)
-		piece(Vector3(x,2.01,-.44),Vector3(.10,.05,.10),POST)
-	var pot := MeshInstance3D.new()
-	pot.mesh = HareBorder.new().build(true)
-	pot.position = Vector3(2.262,.378,-.56)
-	pot.scale = Vector3.ONE*.73
-	add_child(pot)
+		piece(Vector3(x,2.17,-.44),Vector3(.12,.25,.12),"2c2d2e")
+		piece(Vector3(x,2.34,-.44),Vector3(.17,.05,.17),"2c2d2e")
+		piece(Vector3(x,2.00,-.44),Vector3(.08,.09,.08),"2c2d2e")
 
 func fence() -> void:
 	# 보도와 평행한 얕은 기초. 각 칸마다 바닥 높이를 따라 한 단씩 올린다.
 	for i in 13:
 		var x := 2.25+1.38*i
 		var p := Vector3(x,.012+i*.008,-fence_depth(x))
+		if i==0:
+			# N339 H135. 화단은 현관의 가는 창을 지나서 시작한다.
+			piece(Vector3(3.63,.12,-1.32),Vector3(.17,.50,2.0),EDGING)
+			piece(Vector3(3.63,.383,-1.32),Vector3(.20,.05,2.0),"7b726a")
+			continue
 		if i in [10,11]:
 			continue # 자판기 앞 두 칸은 보도에서 열어 둔다.
 		if i==12:
@@ -184,11 +192,47 @@ func fence() -> void:
 			break
 		var q := Vector3(x+1.38,p.y,-fence_depth(x+1.38))
 		span(p+Vector3.UP*.11,q+Vector3.UP*.11,.17,.50,EDGING)
-		span(p+Vector3.UP*.375,q+Vector3.UP*.375,.20,.05,"9b8b7c")
-	# 입구 옆은 창을 가리지 않는 낮은 돌기둥과 작은 돌담.
-	piece(Vector3(2.262,.152,-1.12),Vector3(.199,.451,2.22),STONE)
-	piece(Vector3(2.262,.354,-2.17),Vector3(.236,.89,.23),STONE)
-	piece(Vector3(2.262,.875,-2.17),Vector3(.289,.063,.284),STONE)
+		span(p+Vector3.UP*.375,q+Vector3.UP*.375,.20,.05,"7b726a")
+
+## 화단 앞 보도의 안쪽 한 줄. 구운 보도와 화단 사이에 흙과 아스팔트가 드러나던 틈을 덮는다.
+## 높이는 구운 보도에서 잰 [세계 x, 높이]를 잇는다.
+const PAVED := [[198.,3.050],[200.,3.066],[201.8,3.089],[203.6,3.105],[204.8,3.114],[206.,3.120],[207.,3.129],[208.,3.130],[211.,3.130],[213.,3.120]]
+func paved(x: float) -> float:
+	for i in PAVED.size()-1:
+		if x<PAVED[i+1][0]:
+			return lerpf(PAVED[i][1],PAVED[i+1][1],clampf(inverse_lerp(PAVED[i][0],PAVED[i+1][0],x),0.,1.))
+	return PAVED[-1][1]
+
+func apron() -> void:
+	const N := 40
+	const PATCH := [0,1,3,1,4,3,1,2,4,2,5,4]
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var frame := Transform3D(basis,position)
+	for i in N+1:
+		var x := lerpf(3.52,APRON_END,float(i)/N)
+		for k in 3:
+			var d: float = fence_depth(x)+([-.05,1.22,1.26] as Array)[k]
+			var p := Vector3(x,0.,-d)
+			p.y = paved((frame*p).x)+(.026 if k<2 else -.03)-position.y
+			tool.set_normal(Vector3.UP)
+			tool.set_tangent(Plane(1.,0.,0.,1.))
+			tool.set_uv(Vector2(x,d))
+			tool.add_vertex(p)
+	for i in N:
+		for n in PATCH.size():
+			tool.add_index(i*3+PATCH[n])
+	var slab := ShaderMaterial.new()
+	slab.shader = preload("res://shaders/WalkSlab.gdshader")
+	slab.set_shader_parameter("tint",Color("76787a"))
+	slab.set_shader_parameter("slab",Vector2(.6,.6))
+	slab.set_shader_parameter("grime",cement)
+	var node := MeshInstance3D.new()
+	node.name = "Apron"
+	node.mesh = tool.commit()
+	node.material_override = slab
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
 
 func beds() -> void:
 	# 현관과 측구 사이에 남은 기초 끝은 작은 화단의 바닥으로 쓴다.
@@ -204,7 +248,7 @@ func beds() -> void:
 		batch.append(Transform3D(Basis(Vector3.UP,i*1.7)*1.13,pos))
 	for i in 34:
 		var x := 2.87+i*.465
-		if absf(x-6.06)<.56 or x>15.9:
+		if x<3.9 or absf(x-6.06)<.56 or x>15.9:
 			continue
 		var batch := leaves
 		var rot := Basis(Vector3.UP,i*2.39)*(1.45+.44*sin(i*1.37))
@@ -380,20 +424,20 @@ func covered_walk() -> void:
 		var dy := maxf(0.,x-JOINT)*last.FALL
 		piece(Vector3(x,3.59-dy,-2.46),Vector3(.137,.21,4.33),"595550")
 		piece(Vector3(x+1.23,3.642-dy,-3.48),Vector3(1.34,.082,.27),"efe6cf")
-	# 화단 뒤는 그늘진 벽돌벽이다. 정원수 사이에 구멍 뚫린 누런 블록을 낮게 쌓은 통풍창이 있다.
-	piece(Vector3(10.62,1.81,-.24),Vector3(16.25,3.54,.20),DARK)
-	piece(Vector3(10.62,3.05,-.36),Vector3(16.2,.10,.10),"453a35")
-	for x: float in [6.75,10.5,14.1]:
-		piece(Vector3(x,1.02,-.345),Vector3(1.30,.62,.02),"241d19")
-		for row in 4:
-			for col in 9:
-				var at := x-.62+.15*col+(.075 if row%2 else 0.)
-				if at<x+.62:
-					piece(Vector3(at,.785+.155*row,-.385),Vector3(.095,.085,.09),"8e634a")
+	# 화단 뒤는 허리 위에서 한 번 물러나는 벽돌벽이다. 정원수 사이마다 누런 블록을
+	# 둥글게 내어 쌓았다(N339 H135, N319 H135).
+	piece(Vector3(11.18,.94,-.26),Vector3(15.13,1.80,.24),BRICK)
+	piece(Vector3(11.18,1.865,-.27),Vector3(15.13,.05,.28),"7d5a47")
+	piece(Vector3(11.18,2.72,-.18),Vector3(15.13,1.72,.12),DARK)
+	for x: float in [6.75,10.4,13.6]:
+		piece(Vector3(x,2.44,-.26),Vector3(1.50,.98,.05),"604d47")
+		for side: float in [-.365,.365]:
+			piece(Vector3(x+side,2.44,-.29),Vector3(.66,.86,.02),"35373b")
 		for row in 5:
-			piece(Vector3(x,.71+.155*row,-.385),Vector3(1.30,.03,.09),"8c5537")
-		for side: float in [-.66,.66]:
-			piece(Vector3(x+side,1.02,-.385),Vector3(.04,.66,.10),"7d4b32")
+			for k in 11:
+				var turn := PI*(k+(.5 if row%2 else 0.))/11.
+				var at := Vector3(x-.80*cos(turn),.40+.125*row,-.40-.42*sin(turn))
+				piece(at,Vector3(.185,.105,.10),"a18e66",Basis(Vector3.UP,atan2(.42*cos(turn),.80*sin(turn))))
 
 # 차양 아래 마지막 칸은 자판기 전면까지 기존 화단 경계 안에 둔다.
 func frontage() -> void:
