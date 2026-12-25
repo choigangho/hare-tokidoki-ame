@@ -94,5 +94,6 @@
 	["ShoreRow", "res://world/districts/harbor/ShoreRow.gd", "build", "on", ""],
 	["Avenue", "res://world/roads/Avenue.gd", "build", "roads", ""],
 	["WestRoad", "res://world/districts/east/WestRoad.gd", "build", "wvh", "feet"],
-	["StationRoad", "res://world/districts/east/StationRoad.gd", "build_road", "vh", ""]]}
+	["StationRoad", "res://world/districts/east/StationRoad.gd", "build_road", "vh", ""]]},
+	"W06N": {"at": [150, -46], "reach": 70, "eye": 1.6, "hill": true, "near": 60, "parts": [["NorthRow", "res://world/districts/west/NorthRow.gd", "street", "eg", ""], ["StationRowB2403", "res://world/districts/station/StationRow.gd", "build", "boe", "", "B2403"], ["StationRowB2406", "res://world/districts/station/StationRow.gd", "build", "boe", "", "B2406"], ["StationRowB2410", "res://world/districts/station/StationRow.gd", "build", "boe", "", "B2410"], ["StationRowB2411", "res://world/districts/station/StationRow.gd", "build", "boe", "", "B2411"], ["Supports", "res://world/railway/Tracks.gd", "gantry", "w", ""], ["WestAvenue", "res://world/roads/WestAvenue.gd", "build", "roads", ""], ["TrackGarden", "res://world/districts/shopping/TrackGarden.gd", "build", "bon", "", "B2432"], ["Avenue", "res://world/roads/Avenue.gd", "build", "roads", ""]]}
 }
