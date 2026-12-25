@@ -4920,6 +4920,8 @@ func check_station_garden() -> void:
 				trail.append(landing+garden.LAWN_UP*3.56)
 				trail.append(Vector3(xy.x,0,xy.y+offset))
 		trail.append(Vector3(174.,0,-24.19+offset))
+		# N339·N342 의 선로 쪽 난간 끝을 돌아 차도로 나간다.
+		trail.append(Vector3(183.6,0,-30.8+offset))
 		trail.append(Vector3(186.14,0,-37.74+offset))
 		trail.append(Vector3(196.89,0,-49.45))
 		follow(trail)
@@ -5000,7 +5002,13 @@ func check_station_loop(north: Array) -> void:
 		failed = true
 		return
 	town.toggle_seat()
-	follow(PackedVector3Array([stop_front,Vector3(186.14,0,-37.74),Vector3(196.89,0,-49.45),
+	# 정류장에서 선로 쪽 보도판을 끝까지 걸어 건널목 앞 보도로 나온다.
+	var slab := PackedVector3Array([stop_front,Vector3(180.4,0,-32.3),Vector3(181.5,0,-35.5),Vector3(182.6,0,-38.5),
+		Vector3(184.35,0,-41.05),Vector3(187.3,0,-43.)])
+	follow(slab)
+	slab.reverse()
+	follow(slab)
+	follow(PackedVector3Array([stop_front,Vector3(183.6,0,-30.8),Vector3(186.14,0,-37.74),Vector3(196.89,0,-49.45),
 		Vector3(191.6,0,-56.76),Vector3(183.95,0,-67.32),Vector3(164.46,0,-55.1),walker.spawn]))
 	if not failed:
 		print("[town] 역 지하도·꽃집·정류장 세 단·횡단보도·벤치·건널목 순환 통과")
@@ -5426,7 +5434,8 @@ func check_kiriya() -> void:
 	# N318 다다미 진열대를 벽창으로 교체해 기존 진열대 한 곳을 뺐다.
 	const NorthRow := preload("res://world/districts/west/NorthRow.gd")
 	var row := town.get_node("NorthRow") as NorthRow
-	if row.first_edge!=40 or row.limits.is_empty() or edges.size()!=row.first_edge+row.limits.size()+2:
+	# 역 앞길의 난간·울타리·3층집 경계는 StationWalks 가 센 만큼 더한다.
+	if row.first_edge!=40 or row.limits.is_empty() or not walker.station_walks or edges.size()!=row.first_edge+row.limits.size()+2+walker.station_walks.edge_count:
 		push_error("[town] 기존 20곳 진열창·역 북쪽 경계·꽃집 앞 난간 등록 확인 필요")
 		failed = true
 		return
@@ -6931,14 +6940,14 @@ func check_hill() -> void:
 		if rail.size()>12 and rail[-1].distance_to(Vector3(292.49,16.69,-161.73))<.3 and absf(rail[0].y-13.8)<.1:
 			sando_ends += rail.size()
 		continuous = sando_ends==66
-		if rail[0].distance_to(Vector3(133.39,52.156,-185.36))<.12:
-			# 위쪽 나무 난간 끝점에서 철망이 이어진다. 두 난간이 같은 점을 써야 한 줄로 본다.
+		if rail[0].distance_to(hill.brow_net[0])<.01:
+			# 맨 위 굽이 철망의 끝점에서 철망이 이어진다. 두 난간이 같은 점을 써야 한 줄로 본다.
 			for next in hill.rails:
 				if next[0].distance_to(rail[-1])<.01 and next[-1].distance_to(Vector3(159.85,41.37,-203.44))<.12:
 					rail = rail+next.slice(1)
 					break
 			# 긴 참 옆에서는 경계점이 가운데 하나 더 들어간다.
-			sea_connected = rail.size()==63 and rail[-1].distance_to(Vector3(159.85,41.37,-203.44))<.12
+			sea_connected = rail.size()==hill.brow_net.size()+18 and rail[-1].distance_to(Vector3(159.85,41.37,-203.44))<.12
 			for j in range(rail.size()):
 				var dir := rail[mini(j+1,rail.size()-1)]-rail[maxi(j-1,0)]
 				var p := rail[j]

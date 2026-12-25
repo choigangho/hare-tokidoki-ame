@@ -59,47 +59,50 @@ func path_tiles() -> void:
 			[Vector3(north[i+1].x,y1,-north[i+1].y),Vector2(run+long,2.28)],[Vector3(north[i].x,y0,-north[i].y),Vector2(run,2.28)]])
 		run += long
 	tile_sheet(rows,"GymLaneTiles")
-	# 석축 밑 물길과 덮개
-	var edge := side_line(1.02)
-	for i in edge.size()-1:
-		var a: Vector2 = edge[i]
-		var c: Vector2 = edge[i+1]
-		span(Vector3(a.x,center_height(a)+.035,-a.y),Vector3(c.x,center_height(c)+.035,-c.y),.22,.02,"5a5852")
 	grate(Vector3(257.6,23.04,-187.9),Vector2(.917,.399),Vector2(.5,.42))
 	grate(Vector3(267.3,23.43,-191.95),Vector2(.95,.31),Vector2(.5,.42))
 
+# 갈림길 모퉁이에서 길 끝까지 이어지는 신사 담(TempleWall.gd)
 func north_wall() -> void:
-	var line := [Vector2(254.7,188.18)]
+	var line := ROAD_LINE.duplicate()
+	line.reverse()
+	var road := line.size()-1
+	line.append_array(NORTH_LINE.slice(1,5))
+	var coursed := line.size()-1
 	line.append_array(side_line(1.36,5,16))
-	plaster_wall(line,center_height,func(p: Vector2) -> float: return lerpf(25.20,25.75,clampf((p.x-255.)/14.,0.,1.)),1.)
-	for p: Vector2 in line:
+	var low := func(p: Vector2) -> float:
+		if p.x<244.:
+			return lerpf(21.9,22.85,clampf((p.y-184.)/3.,0.,1.))
+		return lerpf(21.8,22.6,clampf((p.x-244.)/4.5,0.,1.)) if p.x<248.6 else center_height(p)
+	var top := func(p: Vector2) -> float:
+		return 24.75+.035*absf(p.x-243.95)+.02*(p.y-184.) if p.x<253. else lerpf(25.20,25.75,clampf((p.x-255.)/14.,0.,1.))
+	var masonry: Node3D = load("res://world/districts/east/TempleWall.gd").new()
+	masonry.name = "TempleWall"
+	add_child(masonry)
+	masonry.grain = grain
+	masonry.timber = timber
+	masonry.rubble = rubble
+	masonry.raise(line,low,top,road,coursed)
+	# 석축과 낮은 담 밑으로 타일 가장자리를 덮은 시멘트 턱. 벽 쪽이 조금 높다.
+	masonry.edge(side_line(1.36),side_line(.84),.13,.034,center_height)
+	masonry.edge(side_line(-.94),side_line(-1.20),.034,.09,center_height)
+	for p: Vector2 in line.slice(coursed+1):
 		feet.append(Vector3(p.x,center_height(p),-p.y))
-	# 석축에 끼운 콘크리트 기둥과 물구멍(N076)
-	var post := Vector3(263.6,24.25,-191.97)
-	piece(post,Vector3(.46,2.3,.34),"s#8b8579",Basis(Vector3.UP,.41)*Basis(Vector3.RIGHT,-.07))
-	for i in 5:
-		var p: Vector2 = line[1+i*2]
-		piece(Vector3(p.x,center_height(p)+1.1,-p.y+.13),Vector3(.13,.10,.12),"22201d",Basis(Vector3.UP,.41))
+	# 석축에 기대 세운 콘크리트 기둥(N076)
+	var post := Vector3(263.6,24.20,-191.91)
+	var lie := Basis(Vector3.UP,.41)*Basis(Vector3.RIGHT,-.09)
+	for side: float in [-1.,1.]:
+		piece(post+lie*Vector3(side*.10,0,0),Vector3(.15,2.35,.24),"s#5a564e",lie)
+	piece(post-lie*Vector3(0,0,.03),Vector3(.10,2.31,.20),"s#59554c",lie)
 
 # 낮은 돌담. 바깥쪽은 체육관 마당까지 이어지는 석축이다.
 func parapet_wall() -> void:
 	var line := side_line(-1.32,2,16)
-	stones(line,func(_p: Vector2) -> float: return COURT-.1,func(p: Vector2) -> float: return center_height(p)-.05,1.,.05,"")
+	var masonry := get_node("TempleWall")
+	masonry.kerb(line,center_height,COURT-.5)
 	for i in line.size()-1:
-		var a: Vector2 = line[i]
-		var c: Vector2 = line[i+1]
-		var turn := turn_of(a,c)
-		var m := (a+c)*.5
-		var y := center_height(m)
-		var long := a.distance_to(c)
-		var from := Vector3(a.x,center_height(a),-a.y)
-		var to := Vector3(c.x,center_height(c),-c.y)
-		span(from+Vector3.UP*.40,to+Vector3.UP*.40,.30,.92,"s#6d695f")
-		span(from+Vector3.UP*.88,to+Vector3.UP*.88,.36,.10,"s#807b70")
-		for k in 2:
-			piece(Vector3(m.x,y+.40,-m.y)+turn*Vector3((k-.5)*long*.5,0,0),Vector3(.02,.82,.315),"4b4841",turn)
 		for k in 4:
-			var p := a.lerp(c,k/4.)
+			var p: Vector2 = (line[i] as Vector2).lerp(line[i+1],k/4.)
 			feet.append(Vector3(p.x,center_height(p),-p.y))
 
 # 체육관 뒤쪽 마당. 벽을 따라 붉은 벽돌 길이 난다.

@@ -57,7 +57,7 @@ func archive(height: Callable) -> void:
 	set_down("mouth_step",19.60,.42,0.,height,[-.3,0.,.3],Vector2(.9,.55))
 	set_down("mouth_note_stand",19.17,.66,.12,height,[0.])
 	gear.put("mouth_photo_wall",Transform3D(wall.basis,wall*Vector3(17.02,.62,.17)))
-	gear.put("mouth_andon",Transform3D(wall.basis,wall*Vector3(15.93,4.05,.04)))
+	gear.put("mouth_andon",Transform3D(wall.basis,wall*Vector3(15.70,2.86,.04)))
 
 # 북쪽: 기둥에 묶은 우측통행 표지(N277 H000)와 셔터 앞 화분(H045). 사진의 화분은 꽃 없이 잎만 있다.
 func north(height: Callable) -> void:
@@ -73,5 +73,5 @@ func north(height: Callable) -> void:
 
 func signs() -> void:
 	gear.put("mouth_lamp_red",Transform3D(wall.basis,wall*Vector3(11.92,3.62,.10)))
-	gear.put("mouth_lamp_bag",Transform3D(wall.basis,wall*Vector3(8.20,3.75,.10)))
-	gear.put("mouth_lamp_fruit",Transform3D(wall.basis,wall*Vector3(5.33,2.88,.08)))
+	gear.put("mouth_lamp_bag",Transform3D(wall.basis.scaled(Vector3.ONE*.92),wall*Vector3(8.20,3.47,.10)))
+	gear.put("mouth_lamp_fruit",Transform3D(wall.basis,wall*Vector3(5.00,2.88,.08)))

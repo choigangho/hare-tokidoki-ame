@@ -19,6 +19,8 @@ uniform int lit_count = 0;
 uniform vec4 lit_at[4];
 uniform vec3 lit_side[4];
 uniform float lit_glow = 0.;
+// 이음매를 진짜 홈처럼 파 보인다. 0이면 평평하다.
+uniform float sink = 1.;
 varying vec2 g;
 varying float floor_y;
 // 육교 계단 앞의 밝은 돌 띠(왼쪽 끝, 위, 오른쪽 끝, 아래. 길 방향과 가로 방향 m). N290 사진 여덟 장을 바닥으로 펴서 쟀다.
@@ -144,6 +146,14 @@ float shop_glow(vec3 from,vec3 way,float soft) {
 	return sum;
 }
 
+// 이음매 가운데 1, 판 위 0. 모서리는 닳아 둥글다.
+float groove(vec2 q,vec2 size) {
+	float row = floor(q.y/size.y);
+	vec2 cell = vec2(q.x/size.x+mod(row,2.)*.5,q.y/size.y);
+	vec2 near = (.5-abs(fract(cell)-.5))*size;
+	return 1.-smoothstep(.002,.011,min(near.x,near.y));
+}
+
 void fragment() {
 	vec2 rel = g-origin;
 	vec2 across = vec2(-along.y,along.x);
@@ -156,6 +166,23 @@ void fragment() {
 	float south = mix(3.12,2.80,bend);
 	float side = max(step(south,q.y),step(q.y,north));
 	vec2 size = mix(vec2(.90,.60),vec2(.60,.60),side);
+	// 홈의 깊이는 9mm. 눈길을 따라 조금씩 내려가며 돌에 닿는 자리를 찾는다. 일곱 걸음 밖에서는 하지 않는다.
+	float sunk = 0.;
+	vec2 lean = vec2(0.);
+	float close_by = sink*(1.-smoothstep(4.,7.,length(VERTEX)));
+	if (close_by>0.) {
+		vec3 look = mat3(INV_VIEW_MATRIX)*normalize(VERTEX);
+		vec2 slide = vec2(dot(look.xz,along),dot(look.xz,across))/max(-look.y,.18)*.009*close_by/8.;
+		vec2 seen = q;
+		for (int i=0;i<8;i++) {
+			if (groove(seen,size)<=float(i)/8.) break;
+			seen += slide;
+		}
+		q = seen;
+		sunk = groove(q,size)*close_by;
+		vec2 gap = vec2(.0022,0.);
+		lean = vec2(groove(q+gap.xy,size)-groove(q-gap.xy,size),groove(q+gap.yx,size)-groove(q-gap.yx,size))*close_by;
+	}
 	float row = floor(q.y/size.y);
 	vec2 cell = vec2(q.x/size.x+mod(row,2.)*.5,q.y/size.y);
 	float id = fract(sin(dot(floor(cell),vec2(41.7,289.3)))*4371.);
@@ -262,9 +289,17 @@ void fragment() {
 		EMISSION += vec3(1.,.56,.24)*lit_glow*shop_glow(spot,way,rough*rough*.5+.03)*min(1.,sheen*mix(1.,2.6,damp))*(1.-joint*.8);
 		SPECULAR = .25;
 	}
+	if (sunk>0.) {
+		// 홈 안은 빛이 덜 들고 모서리는 기울어 빛을 달리 받는다.
+		col *= 1.-.55*sunk*(1.-cover);
+	}
 	if (scanned) {
 		// 줄눈과 쇠 덮개를 뺀 돌 면만 오톨도톨하다. 물이 고이면 평평해진다.
 		vec2 slope = (along*bumps.x+across*bumps.y)*.85*(1.-damp*.7)*(1.-drain)*(1.-cover);
+		slope += (along*lean.x+across*lean.y)*.55*(1.-cover);
+		NORMAL = normalize(mat3(VIEW_MATRIX)*normalize(vec3(slope.x,1.,slope.y)));
+	} else if (sunk>0.) {
+		vec2 slope = (along*lean.x+across*lean.y)*.55*(1.-cover);
 		NORMAL = normalize(mat3(VIEW_MATRIX)*normalize(vec3(slope.x,1.,slope.y)));
 	}
 	// 호환 렌더러는 색을 화면 값으로 셈한다. 확인용 그림에서만 쓰인다.

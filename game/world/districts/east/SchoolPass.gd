@@ -67,7 +67,6 @@ func build_pass(village: Node3D,height: Callable) -> void:
 	forks(village)
 	close("PassSteps_")
 	gully(village)
-	temple_wall()
 	close("PassTop_")
 	yard_front()
 	close("PassYard_")
@@ -125,7 +124,7 @@ func tile_sheet(rows: Array,title: String) -> void:
 		mat.set_shader_parameter("base",Vector3(.335,.325,.305))
 	node.material_override = mat
 	if title in ["PassStairTiles","PassForkTiles","GymLaneTiles"]:
-		node.material_override = HareTileSteps.floor_skin(grain)
+		node.material_override = HareTileSteps.floor_skin(grain,title!="PassStairTiles")
 	add_child(node)
 
 # 기울어진 네모판 하나. 줄눈은 오르는 방향을 따른다.
@@ -314,26 +313,12 @@ func east_ledge(village: Node3D) -> void:
 		var back := 246.2-(m.y-160.)*.262
 		prism([a+Vector2(.5,0),Vector2(back+.3,a.y),Vector2(back-.2,c.y),c+Vector2(.5,0)],17.6,18.80,"s#77736a")
 
-# 절 담 모퉁이와 체육관 옆 낮은 마당의 돌면(N102 h045·h090, N111 h045)
+# 체육관 옆 낮은 마당의 돌면(N102 h090, N111 h045). 신사 담 모퉁이는 TempleWall.gd가 만든다.
 func stair_walls(village: Node3D) -> void:
-	var corner: Array = ROAD_LINE.duplicate()
-	corner.reverse()
-	corner.append_array(NORTH_LINE.slice(1))
+	# 도랑 쪽
 	var feet_line := []
 	var tops_line := []
-	var low_line := HareTileSteps.offset_line(corner,.33)
-	var top_line := HareTileSteps.offset_line(corner,.21)
-	for i in corner.size():
-		var p: Vector2 = corner[i]
-		var y0 := lerpf(21.8,22.6,clampf((p.x-244.)/4.5,0.,1.)) if i>=ROAD_LINE.size()-1 else lerpf(21.8,22.85,clampf((p.y-184.)/3.,0.,1.))
-		var y1 := 24.75+.035*absf(p.x-243.95)+.02*(p.y-184.)
-		feet_line.append(Vector3(low_line[i].x,y0-.1,-low_line[i].y))
-		tops_line.append(Vector3(top_line[i].x,y1-.04,-top_line[i].y))
-	StoneFace.wall(self,village,feet_line,tops_line,1.,.34,HareTileSteps.TAN,"TempleStone",104,1.,.6,{"laid":-6.,"plain":true})
-	# 도랑 쪽
-	feet_line = []
-	tops_line = []
-	low_line = HareTileSteps.offset_line(GULLY_LINE,.30)
+	var low_line := HareTileSteps.offset_line(GULLY_LINE,.30)
 	for i in GULLY_LINE.size():
 		var p: Vector2 = GULLY_LINE[i]
 		var y1 := STAIR_LOW+(p.y-175.2)/6.0*(STAIR_TOP-STAIR_LOW)-.06 if p.y<181.3 and p.x<244.7 else lerpf(21.62,22.50,clampf((p.x-244.7)/4.,0.,1.))
@@ -513,16 +498,6 @@ func gully(village: Node3D) -> void:
 		feet.append(from.lerp(to,i/11.))
 	for i in 9:
 		feet.append(to+Vector3(3.2,.02,-1.12)*(i/8.))
-
-# 갈림길 모퉁이의 돌담. 위에는 크림색 흙벽과 기와를 얹었다.
-func temple_wall() -> void:
-	for side in 2:
-		var line: Array = [NORTH_LINE,ROAD_LINE][side]
-		# 동쪽 줄은 남쪽이, 북쪽 줄은 서쪽이 길이다.
-		var facing := 1. if side==0 else -1.
-		var low := func(p: Vector2) -> float: return (lerpf(21.8,22.6,clampf((p.x-244.)/4.5,0.,1.)) if side==0 else lerpf(21.9,22.85,clampf((p.y-184.)/3.,0.,1.)))
-		var top := func(p: Vector2) -> float: return 24.75+.035*absf(p.x-243.95)+.02*(p.y-184.)
-		plaster_wall(line,low,top,facing)
 
 # 막돌 석축 위에 크림색 흙벽과 기와를 얹은 담
 func plaster_wall(line: Array,low: Callable,top: Callable,facing: float) -> void:
