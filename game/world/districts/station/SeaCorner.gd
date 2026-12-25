@@ -187,8 +187,8 @@ func papers() -> void:
 
 ## 가게 문 위의 붉고 노란 줄무늬 차양 두 폭과 처마 끝에 늘어진 누런 천
 func garland() -> void:
-	const RED := "plain_b24e38"
-	const GOLD := "plain_d6bd84"
+	const RED := "plain_9a4334"
+	const GOLD := "plain_c9b27c"
 	for part: Array in [[.05,2.92],[3.10,7.06]]:
 		var from: float = part[0]
 		var to: float = part[1]
