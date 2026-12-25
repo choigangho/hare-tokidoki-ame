@@ -20,6 +20,8 @@ bin=~/Downloads/Godot.app/Contents/MacOS/Godot
 
 `bake.py`는 땅·길·집·나무를 만드는 파일의 지문을 먼저 견준다. 그대로면 건너뛰고, 공유 폴더 `/mnt/project-files/bake`에 같은 지문의 묶음이 있으면 받아 파일마다 확인한 뒤 쓴다. 둘 다 아니면 굽고, 커밋한 재료로 구웠을 때만 묶음을 올린다. 최근 여섯 개만 남는다. `tests/Press.gd`가 압축한 그림도 함께 주고받으므로, 새 그림을 압축했으면 `bake.py`를 한 번 더 부른다. 억지로 새로 구울 때는 `--again`을 붙인다. 굽기가 새 파일을 읽게 되면 `tools/world/shelf.py`의 목록에 더한다. 빠뜨리면 굽기가 멈추고 알려 준다.
 
+신사 뒤 숲의 먼 나무와 모든 나무 그림자는 나무마다 미리 찍어 둔 그림(`generated/cards`)이 맡는다. `bake.py`는 이것을 받기만 하고, 없으면 가벼운 모형이 대신 선다. 나무 모형이나 색을 바꾸면 `python3 tools/cards/cards.py`로 다시 찍는다(그래픽카드 없이 15분쯤). `--no-cards`로 켜면 그림 없이 견줄 수 있다.
+
 공유 폴더가 없는 컴퓨터에서는 `python tools/world/shelf.py`가 알려 주는 이름의 묶음을 한 폴더에 받고, 환경 변수 `HARE_SHELF`에 그 폴더를 적은 뒤 `bake.py`를 부른다.
 
 | 작업 | 시작할 곳 |

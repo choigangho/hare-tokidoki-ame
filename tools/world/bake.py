@@ -1152,5 +1152,8 @@ if __name__ == '__main__':
         trees = side.submit(renew,'forest',forest,again)
         renew('town',town,again)
         trees.result()
+    # 먼 나무 그림은 게임을 켜서 찍으므로 여기서는 받기만 한다. 없으면 가벼운 모형이 대신 선다.
+    if not shelf.ready('cards',shelf.key('cards')):
+        print('[bake] 먼 나무 그림이 없음. python3 tools/cards/cards.py 로 찍는다')
     shelf.pictures()
     shelf.borrow_light()

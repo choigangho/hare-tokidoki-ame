@@ -16,6 +16,8 @@ const NEAR := 34.
 const TOUCH := 11.5
 ## 풀과 대나무, 낙엽이 잎을 휘지 않은 판(_thin)으로 바뀌는 거리. 묶음 한가운데까지 잰다.
 const THIN := {"take":17.,"shrub":15.,"tuft":14.,"litter":13.,"stone":18.}
+## 모형이 그림으로 바뀌는 거리. 나무 한가운데까지 재고, 둘 사이에서 점점이 섞인다.
+const CARD_SWAP := {"oak":Vector2(16,21),"matsu":Vector2(16,21),"sugi":Vector2(16,21),"shii":Vector2(13,17),"momiji":Vector2(12,16),"young":Vector2(10,13)}
 var land := PackedFloat32Array()
 var trunks: Array[Vector3] = []   # x, z, 걸을 때 막는 반지름
 var camera: Camera3D
@@ -26,6 +28,7 @@ var was_inside := false
 var crossed: Callable
 var scans := scanned()
 var coats: Array[ShaderMaterial] = []
+var cards := HareCards.read()
 var line := PackedVector2Array()
 var spots: Array[Vector3] = []   # x, z, 비워 둘 반지름
 var rng := RandomNumberGenerator.new()
@@ -116,6 +119,7 @@ func coat(shader: Shader,values: Dictionary) -> ShaderMaterial:
 	coats.append(m)
 	return m
 
+# 나무의 색을 바꾸면 먼 나무 그림도 다시 찍는다(tools/cards/cards.py --again).
 func skins(kind: String) -> Array[ShaderMaterial]:
 	var pine := kind.begins_with("sugi"); var rock := kind.begins_with("stone"); var maple := kind.begins_with("momiji"); var red := kind.begins_with("matsu"); var needle := pine or red
 	var cane := kind.begins_with("take"); var tuft := kind.begins_with("tuft")
@@ -145,7 +149,7 @@ func model(kind: String) -> ArrayMesh:
 func light(kind: String,plain: ArrayMesh) -> ArrayMesh:
 	return model(kind+"_thin") if FileAccess.file_exists(ProjectSettings.globalize_path("res://generated/forest/%s_thin.glb" % kind)) else plain
 
-func many(kind: String,at: Array[Transform3D],reach := 0.,casts := true,skin: ArrayMesh = null,from := 0.,only_shade := false) -> void:
+func many(kind: String,at: Array[Transform3D],reach := 0.,casts := true,skin: Mesh = null,from := 0.,only_shade := false) -> void:
 	if at.is_empty(): return
 	var group := MultiMesh.new(); group.transform_format = MultiMesh.TRANSFORM_3D; group.mesh = skin if skin else model(kind); group.instance_count = at.size()
 	for i in at.size(): group.set_instance_transform(i,at[i])
@@ -195,11 +199,24 @@ func plant() -> void:
 		put.call("shii1" if k%3 else "momiji1",p,rng.randf_range(.38,.72),.75)
 	# 멀고 가까운 모형이 무리마다 따로 바뀌게 14m 칸으로 나눈다.
 	for kind: String in lots:
-		var near := model(kind); var far := model(kind+"_far"); var cells := {}
+		var near := model(kind); var cells := {}
 		for t: Transform3D in lots[kind]: cells.get_or_add(Vector2i((Vector2(t.origin.x,t.origin.z)/14.).floor()),[] as Array[Transform3D]).append(t)
-		# 그림자는 잎의 수와 자리가 같고 면만 줄인 모형이 대신 드리운다.
-		var thin := light(kind,near)
 		var pine := kind.begins_with("sugi") or kind.begins_with("oak") or kind.begins_with("matsu"); var close: ArrayMesh = model(kind+"_close") if pine else null
+		if cards.has(kind):
+			var swap: Vector2 = CARD_SWAP[kind.rstrip("0123456789")]; var middle := near.get_aabb().get_center(); var flat := HareCards.stand(cards[kind],kind,near.get_aabb(),swap); coats.append(flat.material)
+			for i in near.get_surface_count(): (near.surface_get_material(i) as ShaderMaterial).set_shader_parameter("middle",middle); (near.surface_get_material(i) as ShaderMaterial).set_shader_parameter("swap",swap)
+			# 그림자는 눈앞의 나무까지 모두 그림이 드리운다. 잎 수천 장이 겹쳐 찍히던 것이 그루마다 한 장이 되고, 바닥의 볕 무늬는 그대로다.
+			# 줄기는 그림이 다 들어설 때까지 그대로 두었다가 그 뒤에서 치운다. 잎만 점점이 자리를 내준다.
+			var gone := swap.y+.5
+			for c: Vector2i in cells:
+				for t: Transform3D in cells[c]:
+					var one: Array[Transform3D] = [t]
+					if close: many(kind+"_close",one,TOUCH,false,close)
+					many(kind,one,gone,false,near,TOUCH if close else 0.)
+				many(kind+"_card",cells[c],470.,true,flat)
+			continue
+		# 그림자는 잎의 수와 자리가 같고 면만 줄인 모형이 대신 드리운다.
+		var far := model(kind+"_far"); var thin := light(kind,near)
 		for c: Vector2i in cells:
 			# 큰 나무 줄기는 눈앞에서 껍질 굴곡까지 있는 모형으로 바뀐다.
 			if pine:

@@ -1,5 +1,5 @@
 """구운 결과의 지문. 재료가 그대로면 굽기를 건너뛰고, 다른 곳에서 구워 둔 묶음이 있으면 받아 쓴다.
-묶음은 공유 폴더(/mnt/project-files/bake, HARE_SHELF 로 바꿈)에 town-지문.tgz, forest-지문.tgz, pictures-지문.tar 로 둔다."""
+묶음은 공유 폴더(/mnt/project-files/bake, HARE_SHELF 로 바꿈)에 town-지문.tgz, forest-지문.tgz, cards-지문.tgz, pictures-지문.tar 로 둔다."""
 import hashlib
 import json
 import os
@@ -13,9 +13,9 @@ from tempfile import TemporaryDirectory
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT/'game/generated'
 SHELF = Path(os.environ.get('HARE_SHELF','/mnt/project-files/bake'))
-KEEP = {'town':6,'forest':2,'pictures':2}
+KEEP = {'town':6,'forest':2,'cards':4,'pictures':2}
 WEEKS = 14*24*3600
-PLAIN = ('.py','.json')
+PLAIN = ('.py','.json','.gd','.gdshader')
 # 굽는 데 읽는 파일. bake.py 가 여기 없는 저장소 파일을 열면 멈춘다(watch).
 SOURCES = {
     'town': ('tools/world/**/*','tools/terrain/**/*','tools/finish/*.py',
@@ -23,6 +23,9 @@ SOURCES = {
              'tools/mesh/facade.py','tools/mesh/glb.py','tools/mesh/mat_plan.json','game/world/**/*.json',
              'game/assets/map/world_v11.json','game/assets/map/mesh/finish/SM_Finish_C1.glb'),
     'forest': ('tools/trees/*',),
+    # 먼 나무 그림(tools/cards/cards.py). 나무의 색을 정하는 Grove.gd 는 자주 바뀌어 넣지 않는다. 색을 바꾸면 --again 으로 다시 찍는다.
+    'cards': ('tools/trees/*','tools/cards/*.py','game/tests/Cards.gd','game/world/nature/Cards.gd',
+              'game/shaders/GroveLeaf.gdshader','game/shaders/GroveBark.gdshader'),
 }
 
 
