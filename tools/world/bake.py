@@ -1114,3 +1114,4 @@ if __name__ == '__main__':
         trees = side.submit(renew,'forest',forest,again)
         renew('town',town,again)
         trees.result()
+    shelf.pictures()

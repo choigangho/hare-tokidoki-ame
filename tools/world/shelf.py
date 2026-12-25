@@ -1,19 +1,20 @@
 """구운 결과의 지문. 재료가 그대로면 굽기를 건너뛰고, 다른 곳에서 구워 둔 묶음이 있으면 받아 쓴다.
-묶음은 공유 폴더(/mnt/project-files/bake, HARE_SHELF 로 바꿈)에 town-지문.tgz, forest-지문.tgz 로 둔다."""
+묶음은 공유 폴더(/mnt/project-files/bake, HARE_SHELF 로 바꿈)에 town-지문.tgz, forest-지문.tgz, pictures-지문.tar 로 둔다."""
 import hashlib
 import json
 import os
-import shutil
 import subprocess
 import sys
 import tarfile
+import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT/'game/generated'
 SHELF = Path(os.environ.get('HARE_SHELF','/mnt/project-files/bake'))
-KEEP = {'town':6,'forest':2}
+KEEP = {'town':6,'forest':2,'pictures':2}
+WEEKS = 14*24*3600
 PLAIN = ('.py','.json')
 # 굽는 데 읽는 파일. bake.py 가 여기 없는 저장소 파일을 열면 멈춘다(watch).
 SOURCES = {
@@ -122,6 +123,39 @@ def settled(kind):
     return listed.returncode==0 and not listed.stdout.strip()
 
 
+def latest(kind):
+    return sorted(SHELF.glob(f'{kind}-*.t*'),key=lambda path:path.stat().st_mtime,reverse=True)
+
+
+def pictures():
+    """tests/Press.gd 가 압축한 그림을 주고받는다. 이름이 원본 그림의 지문이라 재료를 따로 견줄 필요가 없다."""
+    store = OUT/'pictures'
+    store.mkdir(parents=True,exist_ok=True)
+    try:
+        there = set()
+        for bundle in latest('pictures')[:1]:
+            with tarfile.open(bundle) as tar:
+                there = set(tar.getnames())
+                lack = [part for part in tar.getmembers() if not (store/part.name).exists()]
+                tar.extractall(store,lack,filter='data')
+            if lack:
+                print('[bake] 압축한 그림을 받음',len(lack),'장')
+        # 두 주 넘은 것은 빼서 안 쓰는 그림이 쌓이지 않게 한다. 아직 쓰는 그림이면 Press.gd 가 다시 만든다.
+        fresh = sorted(path for path in store.iterdir() if time.time()-path.stat().st_mtime<WEEKS)
+        if SHELF.is_dir() and not there.issuperset(path.name for path in fresh):
+            want = hashlib.sha256('\n'.join(path.name for path in fresh).encode()).hexdigest()[:20]
+            half = SHELF/f'.pictures-{want}-{os.getpid()}'
+            with tarfile.open(half,'w') as tar:
+                for path in fresh:
+                    tar.add(path,path.name)
+            os.replace(half,SHELF/f'pictures-{want}.tar')
+            for old in latest('pictures')[KEEP['pictures']:]:
+                old.unlink(missing_ok=True)
+            print('[bake] 압축한 그림을 올림',len(fresh),'장')
+    except (OSError,EOFError,tarfile.TarError) as error:
+        print('[bake] 압축한 그림을 주고받지 못함. Press.gd 로 만들면 됨',error)
+
+
 def share(kind,want):
     """공유 폴더가 있는 곳에서만 올리고 오래된 묶음을 지운다."""
     if not SHELF.parent.is_dir() or not settled(kind):
@@ -133,7 +167,7 @@ def share(kind,want):
             for name in [f'{kind}.key',*json.loads(stamp(kind).read_text(encoding='utf-8'))['files']]:
                 tar.add(OUT/name,name)
         os.replace(half,SHELF/f'{kind}-{want}.tgz')
-        for old in sorted(SHELF.glob(f'{kind}-*.tgz'),key=lambda path:path.stat().st_mtime,reverse=True)[KEEP[kind]:]:
+        for old in latest(kind)[KEEP[kind]:]:
             old.unlink(missing_ok=True)
         print('[bake] 다른 곳에서도 쓰게 올림',f'{kind}-{want}.tgz')
     except OSError as error:
@@ -145,3 +179,5 @@ if __name__=='__main__':
     # 공유 폴더가 없는 컴퓨터에서 받을 묶음의 이름. 받아서 HARE_SHELF 폴더에 두면 bake.py 가 알아서 쓴다.
     for kind in SOURCES:
         print(f'{kind}-{key(kind)}.tgz')
+    for bundle in latest('pictures')[:1]:
+        print(bundle.name)
