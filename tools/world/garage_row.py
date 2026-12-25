@@ -27,6 +27,16 @@ def site():
     return lots.buffer(.62).union(box(53.3,26.2,72.45,28.6)).difference(unary_union([rows['B2313'],rows['B2315']]).buffer(.12))
 
 
+def whole(p,wide):
+    """실외기처럼 여러 면이 한 벌인 물건을 쪼개지 않도록, 이어진 덩어리가 통째로 wide 안에 든 면만 고른다."""
+    inside = shapely.contains_xy(wide,p[:,:,0],-p[:,:,2]).all(1)
+    _,spot = np.unique(np.round(p.reshape(-1,3),3),axis=0,return_inverse=True)
+    spot = spot.reshape(-1,3)
+    link = coo_matrix((np.ones(2*len(p)),(np.r_[spot[:,0],spot[:,0]],np.r_[spot[:,1],spot[:,2]])),shape=(spot.max()+1,)*2)
+    part = connected_components(link,directed=False)[1][spot[:,0]]
+    return (np.bincount(part,~inside)==0)[part]
+
+
 def clear(name,pos,tri):
     if not len(tri) or not name.startswith(('H_','B_','W_','T_terrace')):
         return tri
@@ -38,13 +48,7 @@ def clear(name,pos,tri):
     ids = np.flatnonzero(near)
     p = q[ids]
     if name.startswith(('H_','B_')):
-        # 실외기처럼 여러 면이 한 벌인 물건을 쪼개지 않도록 이어진 덩어리째 걷는다.
-        inside = shapely.contains_xy(wide,p[:,:,0],-p[:,:,2]).all(1)
-        _,spot = np.unique(np.round(p.reshape(-1,3),3),axis=0,return_inverse=True)
-        spot = spot.reshape(-1,3)
-        link = coo_matrix((np.ones(2*len(p)),(np.r_[spot[:,0],spot[:,0]],np.r_[spot[:,1],spot[:,2]])),shape=(spot.max()+1,)*2)
-        part = connected_components(link,directed=False)[1][spot[:,0]]
-        gone = (np.bincount(part,~inside)==0)[part]
+        gone = whole(p,wide)
     else:
         # 집터와 앞 축대만 걷는다. 뒤 비탈을 받치는 높은 담은 남긴다.
         c = p.mean(1)

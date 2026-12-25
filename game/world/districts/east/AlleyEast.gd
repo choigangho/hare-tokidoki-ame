@@ -4,7 +4,7 @@ extends "res://world/districts/east/CornerBlocks.gd"
 ## 계량기·홈통·문패·등은 AlleyEastGoods.gd가 놓는다. 지붕 뒤쪽과 옥상, 집의 뒷면은 지어냈다.
 const AT := Vector3(285.5,17.90,-165.6)
 const WAY := Vector3(-.9581,0,.2864)
-const GREY_LAP := "918e84"
+const GREY_LAP := "858680"
 const SOFFIT := "aeb0a9"
 const WHITE_COAT := "c3c1b8"
 const TAN := "7a695b"
@@ -14,6 +14,7 @@ const TIN_BLUE := "7d8a97"
 const MOSS := ["353f24","434d2e","1a1e17","5f695c","3a4527","272d1b","6e776c"]
 const GOLD := "8c6a3c"
 const ALU := "a9adab"
+const PRESSED := ["pebble","pebble_paper","vinyl","glass_frost","glass_wave"]
 const Floor := preload("res://world/districts/east/AlleyFloor.gd")
 const Line := preload("res://world/districts/east/SchoolFront.gd")
 
@@ -46,7 +47,7 @@ func gutter(_x0: float,_x1: float,_y: float,_z: float) -> void:
 # 넓은 널을 겹쳐 댄 외벽. 이음마다 어두운 틈이 한 줄씩 있다.
 func lap(area: Array,z: float,tint: String,holes := [],pitch := .19) -> void:
 	const THICK := .016
-	const GAP := .011
+	const GAP := .015
 	var count := maxi(1,roundi((area[3]-area[2])/pitch))
 	var high: float = (area[3]-area[2])/count
 	for i in count:
@@ -57,8 +58,8 @@ func lap(area: Array,z: float,tint: String,holes := [],pitch := .19) -> void:
 			var u := Vector3(c[1]-c[0],0,0)
 			var low_y: float = c[2]
 			if absf(low_y-y0)<.001:
-				patch("plain",Vector3(c[0],y0,z),u,Vector3(0,GAP,0),Color("2b2925"),.6)
-				patch("skin_board",Vector3(c[0],y0+GAP,z),u,Vector3(0,0,THICK),hue.darkened(.6),.6)
+				patch("plain",Vector3(c[0],y0,z),u,Vector3(0,GAP,0),Color("4b4a45"),.6)
+				patch("skin_board",Vector3(c[0],y0+GAP,z),u,Vector3(0,0,THICK),hue.darkened(.4),.6)
 				low_y += GAP
 			var a := lerpf(THICK,.003,(low_y-y0)/high)
 			var e := lerpf(THICK,.003,(c[3]-y0)/high)
@@ -101,8 +102,8 @@ func grey_house() -> void:
 	solid("steel",(X0+X1)*.5,1.965,OUT*.5+.02,X1-X0+.16,.03,OUT+.12,"6a665c",.006)
 	solid("steel",(X0+X1)*.5,.575,OUT*.5+.035,X1-X0+.12,.026,OUT+.14,"c1c4c2",.006)
 	solid("steel",(X0+X1)*.5,.545,OUT+.095,X1-X0+.12,.07,.012,"b4b7b5",.003)
-	solid("wood",X1+.018,1.26,OUT*.5+.02,.034,1.38,OUT+.05,"7d3f22",.005)
-	solid("wood",X0-.018,1.26,OUT*.5+.02,.034,1.38,OUT+.05,"7d3f22",.005)
+	solid("wood",X1+.018,1.26,OUT*.5+.02,.034,1.38,OUT+.05,"80502f",.005)
+	solid("wood",X0-.018,1.26,OUT*.5+.02,.034,1.38,OUT+.05,"80502f",.005)
 	patch("plain",Vector3(X0,.60,OUT-.075),Vector3(X1-X0,0,0),Vector3(0,1.35,0),Color("6d7476"),.4)
 	frame((X0+X1)*.5,1.27,OUT,X1-X0-.08,1.26,[.47],ALU,"steel",.044,[],false)
 	vinyl(X0+.10,X0+.93,.70,1.86,OUT-.03)
@@ -149,16 +150,16 @@ func grey_house() -> void:
 	for i in 5:
 		solid("steel",7.07+i*.055,1.72,BACK+.046,.008,.18,.008,"8f8a78",.002)
 	solid("steel",7.18,1.72,BACK+.050,.24,.008,.008,"8f8a78",.002)
-	solid("wood",6.60,.52,-.50,.42,1.10,.44,"7a3c20",.030)
+	solid("wood",6.60,.52,-.50,.42,1.10,.44,"84512f",.030)
 	solid("steel",6.60,1.12,-.50,.34,.10,.36,"2d2c29",.02)
 	# 처마를 받치는 푸른 회색 보와 서까래, 비바람에 바랜 처마 밑
-	solid("wood",END*.5,EAVE-.10,.44,END+.10,.17,.055,"76837f",.006)
+	solid("wood",END*.5,EAVE-.10,.60,END+.10,.17,.055,"76837f",.006)
 	for i in 14:
-		solid("wood",.15+i*.60,EAVE-.03,.28,.050,.060,.66,"5b574d",.005)
-	flat_top("skin_paint",-.1,END,EAVE+.005,-.02,.62,"7e7a6e",false)
-	bar(Vector3(6.33,1.98,.04),Vector3(6.33,EAVE-.16,.40),.045,"77827e")
+		solid("wood",.15+i*.60,EAVE-.03,.38,.050,.060,.86,"5b574d",.005)
+	flat_top("skin_paint",-.1,END,EAVE+.005,-.02,.82,"7e7a6e",false)
+	bar(Vector3(6.33,1.98,.04),Vector3(6.33,EAVE-.16,.57),.045,"77827e")
 	# 은빛 기와를 얹은 낮은 박공지붕
-	eave(-.12,END+.02,EAVE+.03,3.72,3.0,-2.35,"6c747b")
+	eave(-.12,END+.02,EAVE+.03,3.72,3.18,-2.35,"6c747b")
 	keep = wall
 	wall = keep*Transform3D(Basis(Vector3.LEFT,Vector3.UP,Vector3.FORWARD),Vector3(END,0,-2.35))
 	eave(-.02,END+.12,EAVE+.03,3.72,2.6,.0,"6c747b")
@@ -202,6 +203,11 @@ func orange_house() -> void:
 	flat_top("skin_paint",X0-.02,X1+.05,CEIL-.02,-.4,.74,SOFFIT,false)
 	solid("wood",(X0+X1)*.5,CEIL+.05,.735,X1-X0+.08,.14,.030,"2b2724",.005)
 	flat_top("steel",X0-.02,X1+.05,CEIL+.12,.0,.76,"6f6a5e")
+	# 둥글고 굵은 회갈색 홈통과 토막을 잇는 고리
+	pipe([Vector3(X0,CEIL+.045,.805),Vector3(X1+.06,CEIL+.015,.805)],.054,"8f8b82","steel",14)
+	for i in 4:
+		var x := X0+.9+i*1.75
+		pipe([Vector3(x,CEIL+.041-.0043*i*1.75,.805),Vector3(x+.05,CEIL+.041-.0043*i*1.75,.805)],.060,"77736a","steel",14)
 	porch(X0,CEIL)
 	shop_side(CEIL)
 	# 2층 앞벽과 옆벽
@@ -341,6 +347,10 @@ func porch(x0: float,ceiling: float) -> void:
 func pebble(x0: float,x1: float,y0: float,y1: float,z: float,tint: String,paper: bool) -> void:
 	patch("pebble_paper" if paper else "pebble",Vector3(x0,y0,z),Vector3(x1-x0,0,0),Vector3(0,y1-y0,0),Color(tint),.25,dice.randf())
 
+# 은색 미닫이의 유리. glass_frost는 곱게 간 유리, glass_wave는 굵게 물결친 고창이다.
+func glass(skin: String,x0: float,x1: float,y0: float,y1: float,z: float,tint: String) -> void:
+	patch(skin,Vector3(x0,y0,z),Vector3(x1-x0,0,0),Vector3(0,y1-y0,0),Color(tint),.25,dice.randf())
+
 # 골이 잘고 이음매가 없는 외벽 골판
 func siding(area: Array,z: float,tint: String,holes := [],depth := .0) -> void:
 	for c: Array in open_columns(area,holes):
@@ -356,17 +366,20 @@ func recipe(skin: String) -> Array:
 		return [4,0.]
 	if skin=="stucco":
 		return [10,0.,"p_mortar_spray",1.2]
-	if skin=="pebble" or skin=="pebble_paper" or skin=="vinyl":
+	if skin in PRESSED:
 		return super.recipe("plain")
 	return super.recipe(skin)
 
 func skin_material(skin: String) -> ShaderMaterial:
-	if skin!="pebble" and skin!="pebble_paper" and skin!="vinyl":
+	if skin not in PRESSED:
 		return super.skin_material(skin)
 	var shader := Shader.new()
 	shader.code = """shader_type spatial;
 uniform float paper = 0.;
 uniform float crumple = 0.;
+// 무늬의 잘기와 볼록한 정도
+uniform float pg_grain = 62.;
+uniform float pg_swell = 1.;
 global uniform float wx_day;
 global uniform float wx_lamp;
 varying vec4 pg_paint;
@@ -386,7 +399,7 @@ float pg_bump(vec2 q) {
 	return pg_noise(q)*.6+pg_noise(q*2.3+4.)*.4;
 }
 void fragment() {
-	vec2 pg_uv = UV*62.;
+	vec2 pg_uv = UV*pg_grain;
 	if (crumple>.5) {
 		// 구겨진 비닐: 비스듬히 당겨진 주름
 		pg_uv = vec2(UV.x*5.+UV.y*3.1,UV.y*2.2-UV.x*1.3)+pg_noise(UV*4.+pg_paint.a*7.)*1.3;
@@ -397,7 +410,7 @@ void fragment() {
 	float pg_near = 1.-smoothstep(.25,.9,fwidth(pg_uv.x));
 	vec3 col = pg_paint.rgb*mix(.72,1.18,pg_noise(UV*vec2(3.1,2.3)+pg_paint.a*9.));
 	// 볼록한 알갱이마다 바깥 빛이 맺힌다.
-	col *= 1.+pg_near*clamp(pg_slope.x*1.6-pg_slope.y*2.2,-.55,1.2)*(crumple>.5 ? .45 : 1.);
+	col *= 1.+pg_swell*pg_near*clamp(pg_slope.x*1.6-pg_slope.y*2.2,-.55,1.2)*(crumple>.5 ? .45 : 1.);
 	if (paper>.5) {
 		float pg_drip = smoothstep(.18,.0,abs(fract(UV.x*7.)-.5))*step(.55,pg_noise(vec2(floor(UV.x*7.),3.)));
 		float pg_tear = smoothstep(.50,.62,pg_noise(UV*vec2(5.,3.)+7.));
@@ -405,7 +418,7 @@ void fragment() {
 		col = mix(col,vec3(.17,.085,.055),pg_tear*.6);
 	}
 	ALBEDO = OUTPUT_IS_SRGB ? pow(col,vec3(1./2.2)) : col;
-	NORMAL_MAP = vec3(.5+pg_slope.x*.55*pg_near,.5+pg_slope.y*.55*pg_near,1.);
+	NORMAL_MAP = vec3(.5+pg_slope.x*.55*pg_near*pg_swell,.5+pg_slope.y*.55*pg_near*pg_swell,1.);
 	NORMAL_MAP_DEPTH = .8;
 	ROUGHNESS = .22;
 	SPECULAR = .5;
@@ -414,6 +427,8 @@ void fragment() {
 }"""
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
+	mat.set_shader_parameter("pg_grain",{"glass_frost":150.,"glass_wave":17.}.get(skin,62.))
+	mat.set_shader_parameter("pg_swell",{"glass_frost":.16,"glass_wave":.8}.get(skin,1.))
 	mat.set_shader_parameter("paper",1. if skin=="pebble_paper" else 0.)
 	mat.set_shader_parameter("crumple",1. if skin=="vinyl" else 0.)
 	return mat
@@ -446,7 +461,7 @@ func shop_side(ceiling: float) -> void:
 		solid("steel",x,1.12,Z+.03,.05,2.24,.12,ALU,.005)
 	for item: Array in [[2.215,.05],[1.80,.065],[.02,.045]]:
 		solid("steel",(D0+D1)*.5,item[0],Z+.03,D1-D0,item[1],.12,ALU,.005)
-	pebble(D0+.05,D1-.05,1.835,2.19,Z+.01,"5a5049",false)
+	glass("glass_wave",D0+.05,D1-.05,1.835,2.19,Z+.01,"4d4741")
 	var cut := D0+(D1-D0)*.42
 	for leaf_of: Array in [[D0+.05,cut+.02,.0],[cut-.02,D1-.05,.028]]:
 		var a: float = leaf_of[0]
@@ -456,8 +471,8 @@ func shop_side(ceiling: float) -> void:
 			solid("steel",x,.90,z+.01,.044,1.74,.026,ALU,.004)
 		for item: Array in [[1.745,.045],[.62,.055],[.085,.09]]:
 			solid("steel",(a+c)*.5,item[0],z+.01,c-a-.08,item[1],.024,ALU,.004)
-		pebble(a+.04,c-.04,.65,1.73,z+.004,"3e4047",false)
-		pebble(a+.04,c-.04,.13,.60,z+.004,"383b3e",false)
+		glass("glass_frost",a+.04,c-.04,.65,1.73,z+.004,"44454d")
+		glass("glass_frost",a+.04,c-.04,.13,.60,z+.004,"3f4146")
 	solid("steel",cut+.03,1.02,Z+.052,.020,.16,.012,"6b6e6d",.003)
 	solid("skin_floor",(D0+D1)*.5,-.03,.10,D1-D0+.1,.09,.30,"89857a",.012)
 	# 창: 자주색 커튼과 레이스, 창턱의 종이 상자
@@ -529,18 +544,18 @@ func tin_fence() -> void:
 	var tone := 0
 	while x<X1-.02:
 		var c := minf(x+.92,X1)
-		wavy([x,c+.03,-.12,1.78+.012*sin(x*5.)],Z+.006*(tone%2),["5c676c","626d72","58636a"][tone%3],.063,.009)
+		wavy([x,c+.03,-.12,1.78+.012*sin(x*5.)],Z+.006*(tone%2),["5b6163","616769","565c5f"][tone%3],.063,.009)
 		for y: float in [.35,1.05,1.62]:
 			for k in 4:
 				stud(Vector3(x+.08+k*.24,y,Z+.018),.006,Color("5a4a40"),"tin")
 		x += .92
 		tone += 1
-	wavy([X0,15.82,-.12,1.80],Z-.02,"58646b",.063,.009)
+	wavy([X0,15.82,-.12,1.80],Z-.02,"585e60",.063,.009)
 	# 녹슨 쪽문 틀과 그 사이로 보이는 푸른 물결판
 	for item: Array in [[15.90,1.62],[16.18,1.70]]:
-		solid("wood",item[0],item[1]*.5-.1,Z-.01,.060,item[1]+.1,.055,"6d3f26",.006)
-	solid("wood",16.04,1.56,Z-.01,.34,.05,.05,"6d3f26",.006)
-	bar(Vector3(15.92,1.30,Z+.02),Vector3(16.12,1.54,Z+.02),.03,"6d3f26")
+		solid("wood",item[0],item[1]*.5-.1,Z-.01,.060,item[1]+.1,.055,"4a3629",.006)
+	solid("wood",16.04,1.56,Z-.01,.34,.05,.05,"4a3629",.006)
+	bar(Vector3(15.92,1.30,Z+.02),Vector3(16.12,1.54,Z+.02),.03,"4a3629")
 	wavy([15.86,16.24,-.12,1.45],Z-.55,"3f6fa0",.063,.009)
 	# 헛간 앞면은 박공. 골판을 지붕 물매에 맞춰 잘랐다.
 	const SHED := -1.55
@@ -549,15 +564,15 @@ func tin_fence() -> void:
 	var at := X0
 	while at<X1+.35:
 		var high := 3.30-.36*absf(at+.126-PEAK)
-		wavy([at,at+.252,.0,high],SHED,["77858f","7d8b95","727f8a"][i%3],.063,.009)
+		wavy([at,at+.252,.0,high],SHED,["747a7e","7a8083","6f7579"][i%3],.063,.009)
 		at += .252
 		i += 1
 	for side: float in [-1.,1.]:
 		var far := X0-.02 if side<0. else X1+.40
 		var low_y := 3.30-.36*absf(far-PEAK)
 		bar(Vector3(PEAK,3.36,SHED+.05),Vector3(far,low_y+.05,SHED+.05),.07,"66737d")
-	roof_sheet(X0-.02,PEAK,SHED+.12,-6.4,3.30-.36*(PEAK-X0),3.34,"6d7a84")
-	roof_sheet(PEAK,X1+.40,SHED+.12,-6.4,3.34,3.30-.36*(X1+.40-PEAK),"76838d")
+	roof_sheet(X0-.02,PEAK,SHED+.12,-6.4,3.30-.36*(PEAK-X0),3.34,"6c7277")
+	roof_sheet(PEAK,X1+.40,SHED+.12,-6.4,3.34,3.30-.36*(X1+.40-PEAK),"74797d")
 	solid("steel",PEAK,3.40,(SHED-6.3)*.5,.20,.05,4.8,"66737d",.01)
 
 # 옆으로 기운 함석지붕 한 면
@@ -615,7 +630,7 @@ func white_shed() -> void:
 	turn_back(keep)
 	# 처마 밑과 골함석 지붕. 동쪽 끝은 비스듬히 접힌 우진각이다.
 	flat_top("wood",X0-.3,X1+.32,EAVE-.005,-.2,.36,"4a3a2d",false)
-	solid("wood",(X0+X1)*.5,EAVE+.0,.345,X1-X0+.62,.085,.030,"3a2b22",.005)
+	solid("wood",(X0+X1)*.5,EAVE+.016,.345,X1-X0+.62,.117,.030,"3a2b22",.005)
 	for i in 9:
 		solid("wood",X0-.2+i*.53,EAVE-.03,.08,.045,.05,.52,"3f3026",.005)
 	tin_slope(X0-.32,X1+.32,.38,-2.25,EAVE+.05,3.42,1.55)
@@ -629,7 +644,7 @@ func white_shed() -> void:
 	var e := Vector3(X0-.32,EAVE+.05,-4.88)
 	var n := (a-e).cross(c-e).normalized()
 	for p: Vector3 in [e,c,a]:
-		dot_at(tool_for("tin"),p,n if n.y>0. else -n,Vector2(p.z,p.x),Color("5b544c"),0.)
+		dot_at(tool_for("tin"),p,n if n.y>0. else -n,Vector2(p.z,p.x),Color("505356"),0.)
 	solid("bare",(X0+1.23+X1+.32)*.5,3.455,-2.25,X1-X0-.91,.05,.26,"4a443f",.012)
 	solid("bare",(X0+1.23+X1+.32)*.5,3.485,-2.25,X1-X0-.91,.05,.12,"554e48",.018)
 	gable(X1+.004,EAVE,3.36,-.0,-4.5,"skin_siding","77766e",false)
@@ -660,7 +675,7 @@ func tin_slope(x0: float,x1: float,front_z: float,back_z: float,low_y: float,hig
 			hs.append(sin(t)*.010)
 			ns.append((n+Vector3(-cos(t)*.75,0,0)).normalized())
 		var sheet := floori((xs[0]-x0)/.76)
-		var tone := Color(["5d564e","564f48","625a51","514b44"][sheet%4])
+		var tone := Color(["4a4d50","44474a","505355","404346"][sheet%4])
 		if fposmod(xs[0]-x0,.76)<PITCH*.34:
 			tone = tone.darkened(.35)
 		for j in 5:

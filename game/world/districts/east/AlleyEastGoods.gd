@@ -97,30 +97,29 @@ func contact() -> void:
 		marks.strip(item[0],line,out,item[4],item[5])
 
 # 처마 홈통. 1 m 토막을 길이에 맞게 늘여 잇는다. y는 홈통 바닥이다.
-func gutter(key: String,x0: float,x1: float,y: float,z: float) -> void:
+func gutter(key: String,x0: float,x1: float,y: float,z: float,tall := 1.) -> void:
 	var count := maxi(1,roundi(x1-x0))
 	var step := (x1-x0)/count
 	for i in count:
-		gear.put(key,row*Transform3D(Basis.from_scale(Vector3(step,1,1)),Vector3(x0+(i+.5)*step,y,z)))
+		gear.put(key,row*Transform3D(Basis.from_scale(Vector3(step,tall,tall)),Vector3(x0+(i+.5)*step,y,z)))
 
 # 회색 널벽 집(N117): 개수대와 배수관, 빨래 자루, 격자 뚜껑의 물병, 석판 문패
 func grey_house() -> void:
 	const EAVE := 20.35
-	gutter("gakko_gutter_brown",-.2,8.05,EAVE-.10,.56)
+	gutter("gakko_gutter_brown",-.2,8.05,EAVE-.01,.80,1.5)
 	var sink := stand("gakko_sink",.96,.015)
 	for x: float in [-.5,0.,.5]:
 		feet.append(sink+row.basis*Vector3(x,0,.32))
 	stand("gakko_sink_drain",2.28,.015)
 	hang("gakko_cloth_bag",2.36,18.92,.015)
 	hang("gakko_grate",3.15,17.985,.42,.05)
-	hang("gakko_vent_post",7.10,17.92,.40)
+	hang("gakko_vent_post",7.10,17.92,.46)
 	hang("gakko_slate_cats",4.80,19.05,.42)
 
 # 둥근 까치발의 주황 집(N120·N117): 물받이 통 둘, 계량기판, 수건 걸린 관, 타일 벽의 밸브
 func orange_house() -> void:
 	const CEIL := 20.42
-	gutter("gakko_gutter_grey",8.1,15.15,CEIL-.06,.76)
-	hang("gakko_rainhead_brown",8.12,CEIL+.02,.16)
+	gear.put("gakko_rainhead_brown",row*Transform3D(Basis.from_scale(Vector3(1.3,1.03,1.3)),Vector3(8.10,CEIL+.12,.10)))
 	hang("gakko_rainhead_grey",15.20,CEIL-.02,.0)
 	hang("gakko_ceiling_vent",9.85,CEIL-.02,.22)
 	hang("gakko_red_post",11.08,18.70,-.27)
@@ -137,7 +136,6 @@ func orange_house() -> void:
 	var pipe := row*Transform3D(Basis.from_scale(Vector3(1,1.06,1)),Vector3(14.56,17.80,.66))
 	gear.put("gakko_drop_pipe",pipe)
 	feet.append(pipe.origin)
-	stand("gakko_clay_dog",8.72,.42,.5)
 	marks.put("rust",row*Vector3(13.35,20.10,.004),row.basis.z,Vector2(.12,.45),.7)
 
 # 흰 널벽 별채(N126): 가스 계량기, 온수기, 매단 문패

@@ -3,10 +3,6 @@ extends "res://world/roads/Avenue.gd"
 const JOINS := [Vector2(9.18,21.24),Vector2(44.82,20.99),Vector2(127.03,37.78),Vector2(164.46,55.1)]
 # 선로와 난간 사이 흙면을 따라 심는다. 역 앞 시야에는 키 작은 풀만 둔다.
 const TREES := [
-	["ajisai",-17.72,2.765,-22.69,1.12,1.39],["ajisai",-18.18,2.765,-23.11,.96,.26],
-	["ajisai",-18.84,2.765,-23.63,1.21,2.17],["sedge",-18.51,2.751,-23.16,.84,1.75],
-	["sedge",-17.33,2.765,-21.94,1.32,1.62],["sedge",-17.68,2.751,-21.55,1.29,2.17],
-	["meadow",-17.67,2.757,-21.34,1.1,.67],["meadow",-18.32,2.765,-20.74,1.16,1.82],
 	["sedge",59.22,2.82,-16.88,0.74,2.15],["sedge",60.19,2.82,-17.28,1.13,-1.46],
 	["meadow",62.23,2.87,-17.08,1.12,-0.73],["meadow",63.26,2.90,-17.07,1.09,-2.89],
 	["sedge",64.24,2.91,-17.13,1.05,1.22],["meadow",69.20,2.93,-17.93,0.80,1.06],
@@ -76,7 +72,9 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 		var lot := lerpf(.47*smoothstep(90.,105.,p.x),1.,smoothstep(107.,112.,p.x))*(1.-smoothstep(122.,125.,p.x))
 		# N362. 세 집 앞에서는 흰 선이 처마 쪽으로 붙는다.
 		var inn := smoothstep(48.,59.,p.x)*(1.-smoothstep(73.,82.,p.x))
-		shop_line.append(p+side*(width+1.05*inn-.79*lot+.98*smoothstep(150.,152.8,p.x)))
+		# N366·N369·N370. 서쪽 끝 여섯 집 앞에서도 집 쪽 도랑 덮개에 바짝 붙는다.
+		var close := .32*(1.-smoothstep(33.,42.,p.x))
+		shop_line.append(p+side*(width+close+1.05*inn-.79*lot+.98*smoothstep(150.,152.8,p.x)))
 		if p.x<148.:
 			track_line.append(p-side*(3.11+.18*pinch+.73*smoothstep(141.,149.,p.x)))
 		if p.x>=57. and p.x<149.:
@@ -129,6 +127,13 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 			if edge==track_line and ((edge[i].x>80. and edge[i].x<117.) or edge[i].x>131.):
 				continue
 			# N362. 덮밥집에서 벽돌집 사이는 칠이 닳아 토막만 남았다.
+			# 서쪽 끝 여섯 집 앞도 긴 토막 사이가 드문드문 끊긴다.
+			if edge==shop_line and edge[i].x<50.:
+				if i%5==2:
+					span(edge[i-1]+Vector3.UP*.009,edge[i-1].lerp(edge[i],.34)+Vector3.UP*.009,.085,.012,"b9b7ae")
+					continue
+				span(edge[i-1]+Vector3.UP*.009,edge[i]+Vector3.UP*.009,.098+.012*(i%3),.012,PAINT)
+				continue
 			if edge==shop_line and edge[i].x>63.5 and edge[i].x<79.:
 				var bits := maxi(1,roundi(edge[i-1].distance_to(edge[i])/.34))
 				for k in bits:
@@ -215,14 +220,13 @@ func channel(a: Vector3,b: Vector3,i: int) -> void:
 				span(at-axis*.041,at+axis*.041,.023,.004,"474640")
 
 # 공원 앞 삼거리. 양쪽 길이 겹치는 넓은 포장까지는 원래 도로 중심선을 따른다.
-const MIRROR := Vector3(-17.25,2.82,-22.32)
 const PARK_WEST := Vector2(-10.92,21.4)
 const PARK_X := -4.62
 const PARK_POSTS := [
-	Vector3(-12.46,2.74,-25.63),Vector3(2.36,2.72,-23.79),
-	Vector3(17.5,2.67,-23.79),Vector3(34.21,2.68,-23.69),Vector3(47.44,2.75,-23.7)]
+	Vector3(-12.46,2.74,-25.63),
+	Vector3(17.72,2.67,-24.42),Vector3(34.21,2.68,-23.69),Vector3(47.44,2.75,-23.7)]
 const SHOP_HOOKS := [
-	Vector3(-13.1,7.07,-26.7),Vector3(1.84,7.43,-25.84),
+	Vector3(-13.1,7.07,-26.7),
 	Vector3(16.68,7.61,-26.34),Vector3(32.09,7.33,-25.4),Vector3(46.92,7.35,-25.43)]
 var park_covers := PackedVector3Array()
 var park_branch := PackedVector3Array()
@@ -258,7 +262,7 @@ func park_approach(roads: Array,walker: Walk) -> void:
 	for i in range(1,street.size()):
 		var p := street[i]
 		var towards := (p-street[i-1]).cross(Vector3.UP).normalized()
-		var near_shop := p+towards*2.22
+		var near_shop := p+towards*(2.22+.32*smoothstep(-8.,-1.,p.x))
 		var near_park := p-towards*3.11
 		var drain := p-towards*3.65
 		if p.x< -8.:
@@ -276,26 +280,20 @@ func park_approach(roads: Array,walker: Walk) -> void:
 		var next := v+(v-park_covers[-2]).cross(Vector3.UP).normalized()*.51
 		paint_edge(b,next)
 		b = next
-	var outside := Vector3(-17.34,2.728,-19.68)
 	for i in range(1,park_branch.size()):
 		var p := park_branch[i]
 		if p.z< -16.:
 			continue
 		var normal := (p-park_branch[i-1]).cross(Vector3.UP).normalized()
-		var curb := p-normal*2.36
-		var inner := p-normal*1.97
-		var outer := p+normal*1.97
-		park_covers.append(curb)
-		paint_edge(b,inner)
-		paint_edge(outside,outer)
-		b = inner
-		outside = outer
-	# 서북쪽의 좁은 지선. 나무집 앞은 차선이 처마 아래로 들어가지 않게 물린다.
-	var last := a
-	for corner_point: Vector3 in [Vector3(-9.83,2.75,-23.67),Vector3(-10.79,2.75,-23.91),
-			Vector3(-11.63,2.75,-24.383),Vector3(-12.45,2.74,-24.94)]:
-		paint_edge(last,corner_point)
-		last = corner_point
+		park_covers.append(p-normal*2.36)
+	# 서북쪽 좁은 골목의 어귀. 흰 실선이 끝나고 끊긴 선이 건너며, 골목 안에는 멈춤선만 있다.
+	paint_edge(a,Vector3(-11.24,2.75,-24.28))
+	for dash: Array in [[-11.75,-24.47,-12.25,-24.38],[-12.73,-24.33,-13.25,-24.22],[-13.7,-24.10,-14.2,-23.95],
+			[-14.62,-23.78,-15.08,-23.53],[-15.5,-23.38,-15.82,-23.08],[-16.0,-25.80,-15.42,-27.25]]:
+		var from := Vector3(dash[0],2.752,dash[1])
+		var to := Vector3(dash[2],2.744,dash[3])
+		span(from,to,.21,.014,PAINT)
+	lids()
 	var rim := PackedVector3Array([Vector3(-17.96,2.72,-19.57)])
 	for v: Vector3 in [Vector3(-17.08,2.73,-20.88),Vector3(-16.49,2.74,-21.87),
 			Vector3(-16.46,2.74,-22.47),Vector3(-16.76,2.74,-23.08),Vector3(-17.53,2.73,-23.94)]:
@@ -303,9 +301,6 @@ func park_approach(roads: Array,walker: Walk) -> void:
 	for i in range(2,side_lane.size()):
 		var p := side_lane[i]
 		var side := (p-side_lane[i-1]).cross(Vector3.UP).normalized()
-		var next := p+side*(1.18 if i==2 else 1.44)
-		paint_edge(last,next)
-		last = next
 		if p.x< -17.8:
 			var edge := p-side*1.57
 			rim.append(edge)
@@ -315,6 +310,17 @@ func park_approach(roads: Array,walker: Walk) -> void:
 		span(rim[i-1]+shift,rim[i]+shift,.153,.332,"88867c")
 	bent_channel(park_covers)
 	park_crossing()
+	# N366·N369·N370. 서쪽 끝 여섯 집 앞의 메운 금
+	var way := PackedVector3Array()
+	for i in range(street.size()-1,0,-1):
+		way.append(street[i])
+	way.append_array(line)
+	var cracks := preload("res://world/roads/RoadCracks.gd").new()
+	add_child(cracks)
+	cracks.shelf = .0105
+	cracks.bold = 1.1
+	cracks.resin = Color("34383b")
+	cracks.build(way,-3.,52.)
 
 # 동쪽에서 서쪽으로 이어지는 두 선을 각자 횡단보도 경계에서 자른다.
 func crossing_edge(a: Vector3,b: Vector3) -> void:
@@ -329,7 +335,34 @@ func crossing_edge(a: Vector3,b: Vector3) -> void:
 			paint_edge(cut,b)
 
 func paint_edge(a: Vector3,b: Vector3) -> void:
-	span(a+Vector3.UP*.011,b+Vector3.UP*.011,.132,.014,PAINT)
+	span(a+Vector3.UP*.011,b+Vector3.UP*.011,.104,.014,PAINT)
+
+## 볕이 바로 드는 큰길 전봇대는 사진처럼 푸른 잿빛으로 낮춘다.
+func cool_posts(posts: Node) -> void:
+	for body: MultiMeshInstance3D in posts.find_children("*","MultiMeshInstance3D",true,false):
+		var skin := body.multimesh.mesh.surface_get_material(0) as ShaderMaterial
+		if skin and skin.shader.resource_path.ends_with("Pole.gdshader"):
+			skin.set_shader_parameter("cast",Vector3(.72,.78,.84))
+
+## 삼거리의 둥근 맨홀과 노란 테를 두른 소화전 뚜껑
+func lids() -> void:
+	var gear := HareStreetProps.new()
+	add_child(gear)
+	for row: Array in [["manhole_plain",-12.02,-23.42,1.],["manhole_plain",-8.51,-23.87,.36],["manhole_plain",-12.18,-24.88,.36],
+			["manhole_plain",-14.89,-23.73,.36],["manhole_plain",-17.02,-25.27,.44],["lid_hydrant",-17.95,-25.68,1.]]:
+		gear.put(row[0],Transform3D(Basis(Vector3.UP,.4).scaled(Vector3(row[3],1.,row[3])),Vector3(row[1],2.747,row[2])))
+	gear.finish()
+	# 큰 뚜껑 둘레에 네모로 때운 시멘트
+	var collar := SurfaceTool.new()
+	collar.begin(Mesh.PRIMITIVE_TRIANGLES)
+	collar.set_material(part_material("8e8878"))
+	for q: Vector2 in [Vector2(-12.56,-23.28),Vector2(-12.17,-23.97),Vector2(-11.47,-23.58),Vector2(-12.56,-23.28),Vector2(-11.47,-23.58),Vector2(-11.90,-22.90)]:
+		collar.set_normal(Vector3.UP)
+		collar.set_uv(q)
+		collar.add_vertex(Vector3(q.x,2.7515,q.y))
+	var patch := MeshInstance3D.new()
+	patch.mesh = collar.commit()
+	add_child(patch)
 
 func park_crossing() -> void:
 	# 공원 난간 사이의 입구에서 골목을 향해 건넌다.

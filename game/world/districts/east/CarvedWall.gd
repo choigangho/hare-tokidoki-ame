@@ -36,7 +36,12 @@ var run_off := 0.
 var shade := Vector2(.82,1.08)
 ## 돌 둘레가 들쭉날쭉한 폭과, 앞면에 떼어 낸 자국이 파인 깊이. chip이 0이면 앞면은 매끈하게 부푼다.
 var ragged := .005
+# 마름모 돌의 모서리가 제자리에서 벗어나는 정도(가로, 세로). 크면 크기와 모양이 고르지 않다.
+var loose := Vector2(.17,.15)
 var chip := 0.
+## 줄눈 위에 모르타르를 덧바른 정도(0~1)를 벽면의 자리로 돌려주는 함수와 그 빛깔
+var smear := Callable()
+var plaster := Color(.62,.63,.64)
 var facing: float
 var held := []
 var dice := RandomNumberGenerator.new()
@@ -105,7 +110,7 @@ func grime(q: Vector2) -> Color:
 func put(q: Vector2,lift: float,tone: Color,shift: Vector2,over := Vector2.ZERO) -> void:
 	var g := grime(q)
 	var wet := clampf(1.-(top_at(q.x)-q.y)/run_off,0.,1.) if run_off>0. else 1.
-	held.append([Color(tone.r*g.r,tone.g*g.g,tone.b*g.b,wet),Vector2(q.x+over.x,-q.y-over.y)+shift,spot(q,lift)])
+	held.append([Color(tone.r*g.r,tone.g*g.g,tone.b*g.b,wet),Vector2(q.x+over.x,-q.y-over.y)+shift,spot(q,lift),lift])
 	if held.size()<3:
 		return
 	if facing<0.:
@@ -113,6 +118,8 @@ func put(q: Vector2,lift: float,tone: Color,shift: Vector2,over := Vector2.ZERO)
 	for point: Array in held:
 		tool.set_color(point[0])
 		tool.set_uv(point[1])
+		# 돌 앞면에서 솟은 높이(m). 겉면 셰이더가 틈으로 꺾이는 옆면을 가려낸다.
+		tool.set_uv2(Vector2(point[3],0.))
 		tool.add_vertex(point[2])
 	held.clear()
 
@@ -155,13 +162,27 @@ func fill(size: float,corners := [],gap := .006,bulge := .034) -> void:
 				stone(inner,bulge)
 
 ## 모난 돌을 마름모로 세워 비스듬히 물린 쌓기(谷積み). size는 돌 한 변이다.
-func diamonds(size: float,gap := .012,bulge := .030) -> void:
+## crown을 주면 맨 윗줄은 그 키만큼 네모난 돌을 세워 눕힌다. smear가 있으면 그 자리의 줄눈에 모르타르를 덧바른다.
+func diamonds(size: float,gap := .012,bulge := .030,crown := 0.,corners := []) -> void:
 	var total: float = ends[-1]
 	var region := PackedVector2Array()
 	for i in ends.size():
 		region.append(Vector2(ends[i],low[i]))
 	for i in range(ends.size()-1,-1,-1):
-		region.append(Vector2(ends[i],high[i]))
+		region.append(Vector2(ends[i],high[i]-crown))
+	var keys := quoins(corners,gap,bulge)
+	if crown>0.:
+		var s := .45 if 0 in corners else 0.
+		var stop := total-(.45 if 1 in corners else 0.)
+		while s<stop-.02:
+			var wide := minf(crown*dice.randf_range(.85,1.9),stop-s)
+			if stop-s-wide<crown*.5:
+				wide = stop-s
+			var a := s
+			var b := s+wide
+			for shape: PackedVector2Array in without([PackedVector2Array([Vector2(a,top_at(a)-crown),Vector2(b,top_at(b)-crown),Vector2(b,top_at(b)-.004),Vector2(a,top_at(a)-.004)])],keys):
+				wedge(shape,gap,bulge)
+			s = b
 	var base: float = low.min()
 	var tall: float = high.max()-base
 	var half := size*.7071
@@ -169,7 +190,7 @@ func diamonds(size: float,gap := .012,bulge := .030) -> void:
 	var knot := func(j: int,k: int) -> Vector2:
 		var key := Vector2i(j,k)
 		if not spots.has(key):
-			spots[key] = Vector2((j-k)*half,base+(j+k)*half)+Vector2(dice.randf_range(-.17,.17),dice.randf_range(-.15,.15))*size
+			spots[key] = Vector2((j-k)*half,base+(j+k)*half)+Vector2(dice.randf_range(-loose.x,loose.x),dice.randf_range(-loose.y,loose.y))*size
 		return spots[key]
 	var reach := ceili((total+tall)/half)+2
 	for j in range(-reach,reach):
@@ -179,9 +200,66 @@ func diamonds(size: float,gap := .012,bulge := .030) -> void:
 			if x<-size or x>total+size or y<-2.*size or y>tall+size:
 				continue
 			var cell := PackedVector2Array([knot.call(j,k),knot.call(j+1,k),knot.call(j+1,k+1),knot.call(j,k+1)])
-			for shape: PackedVector2Array in Geometry2D.intersect_polygons(cell,region):
-				for inner: PackedVector2Array in Geometry2D.offset_polygon(shape,-gap,Geometry2D.JOIN_MITER):
-					stone(inner,bulge)
+			for shape: PackedVector2Array in without(Geometry2D.intersect_polygons(cell,region),keys):
+				wedge(shape,gap,bulge)
+
+# 모서리 돌이 차지한 자리를 도려낸다.
+func without(shapes: Array,keys: Array[Rect2]) -> Array:
+	for r in keys:
+		var left := []
+		for shape: PackedVector2Array in shapes:
+			left.append_array(Geometry2D.clip_polygons(shape,PackedVector2Array([r.position,r.position+Vector2(r.size.x,0),r.end,r.position+Vector2(0,r.size.y)])))
+		shapes = left
+	return shapes
+
+# 돌 하나와 그 둘레의 줄눈. 덧바른 자리의 돌은 납작하게 놓아 모르타르가 가장자리를 들쭉날쭉 덮게 한다.
+func wedge(shape: PackedVector2Array,gap: float,bulge: float) -> void:
+	var cover := 0.
+	if smear.is_valid():
+		for q in shape:
+			cover = maxf(cover,smear.call(q))
+	for inner: PackedVector2Array in Geometry2D.offset_polygon(shape,-gap,Geometry2D.JOIN_MITER):
+		stone(inner,lerpf(bulge,minf(bulge,.017),cover))
+	if cover>.02:
+		trowel(shape)
+
+# 줄눈을 따라 흙손으로 두껍게 덧바른 모르타르. 이웃한 돌과 둘레의 점이 같아 이어진다.
+# 고리마다 [둘레에서 들어간 거리, 솟은 높이, 밝기]. 둘레 한가운데에는 줄눈을 그은 가는 홈이 있다.
+func trowel(shape: PackedVector2Array) -> void:
+	var rim := PackedVector2Array()
+	var mid := Vector2.ZERO
+	var area := 0.
+	for i in shape.size():
+		var a := shape[i]
+		var c := shape[(i+1)%shape.size()]
+		mid += a/shape.size()
+		area += a.cross(c)
+		var parts := maxi(1,roundi(a.distance_to(c)/.03))
+		for k in parts:
+			rim.append(a.lerp(c,float(k)/parts))
+	if area<0.:
+		rim.reverse()
+	# 귀퉁이일수록 넓게 덮어 드러난 돌이 둥그스름해진다.
+	var near := INF
+	for q in rim:
+		near = minf(near,q.distance_to(mid))
+	var wide := dice.randf_range(.45,.95)
+	var rows := []
+	for ring: Array in [[0.,.014,.46],[.0035,.022,.96],[.020,.026,1.03],[.038,.022,1.],[.054,.013,.95],[.070,.002,.88],[.092,-.022,.78]]:
+		var row := []
+		for q in rim:
+			var m: float = smear.call(q)
+			var p := q.move_toward(mid,minf(ring[0]*(wide*m*pow(q.distance_to(mid)/maxf(near,.02),1.5) if ring[0]>.004 else 1.),q.distance_to(mid)*.9))
+			var rough := .010*noise.get_noise_2d(p.x*26.,p.y*26.)+.006*noise.get_noise_2d(p.x*70.,p.y*70.)
+			var cut := smoothstep(-.08,.12,noise.get_noise_2d(q.x*3.+60.,q.y*3.)) if ring[0]<.001 else 1.
+			var v: float = lerpf(1.,ring[2],cut)*(1.+.35*noise.get_noise_2d(p.x*7.+5.,p.y*7.))
+			row.append([p,lerpf(-.030,(ring[1] if cut>=1. else lerpf(.022,ring[1],cut))+rough,smoothstep(0.,.6,m)),Color(plaster.r*v,plaster.g*v,plaster.b*v)])
+		rows.append(row)
+	for r in rows.size()-1:
+		for i in rim.size():
+			var j := (i+1)%rim.size()
+			for q: Array in [rows[r][i],rows[r][j],rows[r+1][j],rows[r][i],rows[r+1][j],rows[r+1][i]]:
+				put(q[0],q[1],q[2],Vector2.ZERO)
 
 ## 키가 다른 줄을 물결치듯 쌓고 귀퉁이에 잔돌을 끼운 석축. size는 돌의 보통 키, top_band는 납작한 돌만 얹은 맨 윗줄의 키다.
 ## 줄 위의 자리마다 크기를 주고 그 크기만큼 경계를 밀어(가중 보로노이) 네댓 모가 난 돌이 빈틈없이 맞물린다.
@@ -264,6 +342,76 @@ func mixed(size: float,corners := [],gap := .005,bulge := .040,top_band := .20) 
 					around += inner[n].distance_to(inner[(n+1)%inner.size()])
 				if absf(area)>maxf(.012,around*.028):
 					stone(inner,bulge)
+
+## 네모지게 거칠게 깬 막돌을 줄이 물결치듯 쌓은 석축. mixed보다 줄이 살아 있고 벌집처럼 여섯모가 나지 않는다.
+## long과 tall은 돌의 보통 크기다. 큰 돌 사이에 둘로 쪼갠 돌과 귀퉁이에 박은 잔돌이 섞인다.
+func rubble(long: float,tall: float,corners := [],gap := .005,bulge := .035) -> void:
+	var total: float = ends[-1]
+	var region := PackedVector2Array()
+	var base := INF
+	var peak := -INF
+	for i in ends.size():
+		region.append(Vector2(ends[i],low[i]))
+		base = minf(base,low[i])
+		peak = maxf(peak,high[i])
+	for i in range(ends.size()-1,-1,-1):
+		region.append(Vector2(ends[i],high[i]))
+	var keys := quoins(corners,gap,bulge)
+	# 줄 사이의 금. 자리마다 오르내려 한 줄 안에서도 돌의 키가 달라진다.
+	var seam := func(j: int,s: float) -> float:
+		return base+tall*(j-.5+.62*noise.get_noise_2d(s*1.9,j*17.)+.30*noise.get_noise_2d(s*6.5,j*31.+90.))
+	for j in ceili((peak-base)/tall)+2:
+		var s := -dice.randf()*long
+		var lean_of := dice.randf_range(-.16,.16)*tall
+		while s<total+long*.5:
+			var wide := long*dice.randf_range(.55,1.55)
+			var next := s+wide
+			var tip := dice.randf_range(-.20,.20)*tall
+			var a := Vector2(s-lean_of,seam.call(j,s-lean_of))
+			var c := Vector2(next-tip,seam.call(j,next-tip))
+			var d := Vector2(next+tip,seam.call(j+1,next+tip))
+			var e := Vector2(s+lean_of,seam.call(j+1,s+lean_of))
+			var under := Vector2((a.x+c.x)*.5,seam.call(j,(a.x+c.x)*.5))
+			var above := Vector2((d.x+e.x)*.5,seam.call(j+1,(d.x+e.x)*.5))
+			var luck := dice.randf()
+			var parts := []
+			if luck<.20 and wide>long*.8:
+				# 위아래로 포갠 납작한 돌 둘
+				var f := dice.randf_range(.38,.62)
+				var g := clampf(f+dice.randf_range(-.18,.18),.3,.7)
+				var left := a.lerp(e,f)
+				var right := c.lerp(d,g)
+				parts = [[a,under,c,right,left],[left,right,d,above,e]]
+			elif luck<.44:
+				# 귀퉁이에 박은 세모난 잔돌
+				var cut := dice.randf_range(.28,.46)
+				var q := d.lerp(above,cut*1.3)
+				var r := d.lerp(c,cut)
+				parts = [[a,under,c,r,q,above,e],[r,d,q]]
+			else:
+				parts = [[a,under,c,d,above,e]]
+			for part_of: Array in parts:
+				lay(PackedVector2Array(part_of),region,keys,gap,bulge)
+			lean_of = tip
+			s = next
+
+# 돌 하나의 자리를 담 테두리와 모서리돌에 맞춰 깎아 세운다.
+func lay(cell: PackedVector2Array,region: PackedVector2Array,keys: Array[Rect2],gap: float,bulge: float) -> void:
+	var shapes: Array = Geometry2D.intersect_polygons(cell,region)
+	for r in keys:
+		var left := []
+		for shape: PackedVector2Array in shapes:
+			left.append_array(Geometry2D.clip_polygons(shape,PackedVector2Array([r.position,r.position+Vector2(r.size.x,0),r.end,r.position+Vector2(0,r.size.y)])))
+		shapes = left
+	for shape: PackedVector2Array in shapes:
+		for inner: PackedVector2Array in Geometry2D.offset_polygon(shape,-gap,Geometry2D.JOIN_MITER):
+			var area := 0.
+			var around := 0.
+			for n in inner.size():
+				area += inner[n].cross(inner[(n+1)%inner.size()])*.5
+				around += inner[n].distance_to(inner[(n+1)%inner.size()])
+			if absf(area)>maxf(.004,around*.016):
+				stone(inner,bulge)
 
 # 모서리에 물리는 큰 돌을 놓고 그 자리를 돌려준다.
 func quoins(corners: Array,gap: float,bulge: float) -> Array[Rect2]:

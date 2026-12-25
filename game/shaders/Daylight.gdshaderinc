@@ -36,9 +36,10 @@ uniform float tl_on = 0.;
 global uniform vec4 wx_light_at;
 const vec3 TL_SIZE = vec3(128.,48.,128.);
 
-// 튕긴 빛의 빛깔(믿는 정도를 곱한 값)과 믿는 정도. 둘레로 갈수록 0
-vec4 finish_bounced(vec3 vertex,vec3 normal,mat4 to_world) {
+// 튕긴 빛의 빛깔(믿는 정도를 곱한 값)과 믿는 정도. 둘레로 갈수록 0. roofed 는 그 가운데 상점가 그림의 몫이다.
+vec4 finish_bounced(vec3 vertex,vec3 normal,mat4 to_world,out float roofed) {
 	vec4 fb_out = vec4(0.);
+	roofed = 0.;
 	if (fb_on<=0. && tl_on<=0.) return fb_out;
 	vec3 fb_n = normalize(mat3(to_world)*normal);
 	vec3 fb_p = (to_world*vec4(vertex,1.)).xyz+fb_n*.55;
@@ -49,6 +50,7 @@ vec4 finish_bounced(vec3 vertex,vec3 normal,mat4 to_world) {
 			vec3 fb_way = textureLod(fb_lean,fb_at,0.).xyz;
 			float fb_face = max(1.+2.*dot(fb_way,mat3(fb_frame)*fb_n),.12);
 			fb_out = vec4(fb_sum.rgb*(fb_face*fb_on*fb_sum.a),fb_sum.a);
+			roofed = fb_sum.a;
 		}
 	}
 	if (tl_on>0. && fb_out.a<.99) {
@@ -60,4 +62,10 @@ vec4 finish_bounced(vec3 vertex,vec3 normal,mat4 to_world) {
 		}
 	}
 	return fb_out;
+}
+
+// 해의 그림자는 화질에 따라 48~90 m 까지만 그리고 끝에서 차츰 옅어진다(Alley.gd). 그 너머의 지붕 밑 바닥에 볕이 그대로 들면 상점가 끝이 하얗게 뜨므로
+// 하늘이 덜 보이는 만큼 해를 가린다. trust 는 상점가의 튕긴 빛 그림을 믿는 정도로, 상점가 밖은 건드리지 않는다.
+float finish_sunlit(vec3 vertex,float open_sky,float trust) {
+	return 1.-smoothstep(34.,44.,length(vertex))*trust*(1.-smoothstep(.65,1.,open_sky));
 }

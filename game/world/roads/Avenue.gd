@@ -34,6 +34,10 @@ func part_material(tint: String) -> Material:
 	mat.set_shader_parameter("grain",grain)
 	mat.set_shader_parameter("paint",Color(tint))
 	mat.set_shader_parameter("aged",tint=="c67c26")
+	# 가게 앞 푸른 도색은 바퀴에 거의 지워졌다(N303 H135).
+	if tint=="476575":
+		mat.set_shader_parameter("paint",Color("3f6176"))
+		mat.set_shader_parameter("peel",1.12)
 	mat.set_shader_parameter("stripe",tint in [PAINT,WORN_PAINT,"c67c26","305671","476575"])
 	return mat
 
@@ -64,7 +68,7 @@ func build(roads: Array, walker: Walk, asphalt: Texture2D) -> void:
 		sides.append(tangent.cross(Vector3.DOWN).normalized())
 	for i in range(6,line.size()-1):
 		if i<OPEN.x or i>=OPEN.y:
-			strip(i,0,0.13,0.011,0.014,"c67c26")
+			span(point_at(i,middle(i))+Vector3.UP*.011,point_at(i+1,middle(i+1))+Vector3.UP*.011,.15,.014,"c67c26")
 			for sign_side: float in [-1,1]:
 				edge(i,sign_side)
 	for i in range(OPEN.x,OPEN.y):
@@ -94,8 +98,8 @@ func build(roads: Array, walker: Walk, asphalt: Texture2D) -> void:
 	florist_corner(walker)
 	shore_branch(roads,walker)
 	# 가게 쪽 점자 띠와 판석, 선로 쪽 보도
-	for i in 15:
-		south_kerb.append(point_at(i,-4.44))
+	for i in 36:
+		south_kerb.append(point_at(i,-4.44-1.55*smoothstep(23.,26.,i)*(1.-smoothstep(32.,36.,i))))
 	var walks := preload("res://world/districts/station/StationWalks.gd").new()
 	add_child(walks)
 	walks.build(walker,south_kerb,rail_rows)
@@ -125,6 +129,8 @@ func edge(i: int,sign_side: float) -> void:
 	if sign_side>0 and i>=25 and i<36:
 		if i%3!=1:
 			strip(i,3.19,.112,.011,.014,PAINT)
+	elif sign_side<0 and i>=14:
+		span(point_at(i,south_paint(i))+Vector3.UP*.011,point_at(i+1,south_paint(i+1))+Vector3.UP*.011,.14,.014,WORN_PAINT)
 	else:
 		strip(i,sign_side*3.83,0.12,0.011,0.014,PAINT)
 	if sign_side<0 and i>=23 and i<36:
@@ -155,6 +161,10 @@ func edge(i: int,sign_side: float) -> void:
 		var mid := point_at(i,sign_side*4.16)
 		drain_lid(mid,mid.lerp(point_at(i+1,sign_side*4.16),0.5),i)
 
+# 가게 쪽 흰 선의 가로 자리. 점포 앞에서 볼라드 앞까지 거의 곧게 이어진다(N303 H090·H180, N282 H180).
+func south_paint(i: int) -> float:
+	return lerpf(-3.83,-2.42,smoothstep(14,36,i)*(1.-smoothstep(48,56,i)))
+
 func drain_lid(a: Vector3,b: Vector3,i: int) -> void:
 	span(a,b,0.305,0.033,"464846")
 	for j in range(9):
@@ -170,13 +180,19 @@ func lane(i: int,which: int) -> Vector3:
 	var near := smoothstep(36,54,i)
 	var far := 1.-smoothstep(76,92,i)
 	if which<0:
-		var plain := point_at(i,-3.83 if which==-1 else -4.44)
+		var plain := point_at(i,south_paint(i) if which==-1 else -4.44)
 		if which==-1:
 			plain = plain.lerp(line[i]-sides[i]*2.4,past)
-		return plain.lerp(line[i]+sides[i]*(-2.55 if which==-1 else -3.15),smoothstep(36,46,i)*(1.-smoothstep(58,78,i)))
+		return plain.lerp(line[i]+sides[i]*(-2.48 if which==-1 else -3.15),smoothstep(36,46,i)*(1.-smoothstep(58,78,i)))
 	var base := point_at(i,[0.,2.5,4.44][which])
 	base = base.lerp(line[i]+sides[i]*([1.2,3.,5.45][which] as float),past)
+	if which==0:
+		near = smoothstep(20,56,i)
 	return base.lerp(line[i]+sides[i]*([1.9,4.5,7.1][which] as float),near*far)
+
+# 주황 선은 점포 앞에서부터 천천히 선로 쪽으로 옮겨 가 굽지 않아 보인다(N282 H225).
+func middle(i: int) -> float:
+	return 1.9*smoothstep(20,56,i)
 
 func lane_strip(i: int,which: int,shift: float,w: float,y: float,h: float,tint: String) -> void:
 	span(lane(i,which)+sides[i]*shift+Vector3.UP*y,lane(i+1,which)+sides[i+1]*shift+Vector3.UP*y,w,h,tint)
@@ -222,11 +238,7 @@ func crossing(walker: Walk) -> void:
 	add_child(stop_sign)
 	stop_sign.stand(branch_point(walker,STOP_T,STOP_D),BRANCH.normalized())
 	walker.lamp_posts.append(stop_sign.position)
-	var paint := ShaderMaterial.new()
-	paint.shader = preload("res://shaders/WornLetters.gdshader")
-	for j in range(3):
-		var center := branch_point(walker,4.75+j*2.2,1.0)
-		stop_sign.paint_glyph("止まれ"[j],center,paint,walker.height_at)
+	# 길바닥의 止まれ와 정지선은 districts/east/StationRoad.gd가 그린다.
 
 func lamp(base: Vector3,arm: Vector3) -> void:
 	var top := base+Vector3.UP*6.72
@@ -538,6 +550,9 @@ func florist_corner(walker: Walk) -> void:
 		span(tip,tip+frame.x*.121+Vector3.UP*.119*side,.061,.06,"f7f3df")
 	finish_tubes(tubes,24)
 	bicycle_lane(walker)
+	var wear := HareAvenueWear.new()
+	add_child(wear)
+	wear.build_shops(self,grain,walker)
 	rail_corner(walker)
 	cycle_posts(walker)
 	# B2432 차양 북동쪽 끝. 샛길 입구를 막지 않는 기둥 한 곳.

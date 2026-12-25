@@ -4,8 +4,8 @@ extends "res://world/roads/CarPark.gd"
 ## 집 뒤(서쪽)와 1층 남쪽은 사진에 가려 추정이다.
 ## 북쪽 끝은 N172 사진에서 읽었다. 예전 자리는 찻길로 2 m쯤 나와 있어 집 틀을 SHIFT만큼 남서쪽으로 옮기고 북쪽을 줄였다.
 const SHIFT := Vector3(-1.2,0,-.2)
-const BLUE := "2#8ba7b1"
-const BLUE_CAP := "2#a4bac0"
+const BLUE := "2#869b9d"
+const BLUE_CAP := "2#9caaaa"
 const BLACK := "24262a"
 const WHITE := "2#dcdedd"
 const SOFFIT := "2#cfcdc4"
@@ -474,6 +474,8 @@ func south_side() -> void:
 		b(x,17.02,.01,.20,.36,.03,BRONZE)
 	# 2층 남쪽: 검은 띠, 나무 창 여덟 짝, 낮은 난간
 	b(-15.25,18.62,.03,9.5,.62,.06,"2a2826")
+	# 창 둘레의 벽은 짙은 잿빛이다(N238 H315).
+	b(-15.25,17.42,.002,9.5,1.80,.010,"2#69655f")
 	window(-18.8,-11.0,16.75,18.28,8,WOODEN,LACE)
 	b(-14.9,16.62,.06,8.0,.14,.10,WOODEN)
 	for h: float in [16.82,17.36]:

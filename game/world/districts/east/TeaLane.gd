@@ -73,6 +73,10 @@ uniform float nails = 1.;
 uniform float soot = .35;
 uniform float rusty = 1.;
 uniform float tin_streak = 0.;
+// 녹이 묵어 주황 기가 빠진 정도
+uniform float tin_deep = 0.;
+// 윗장에서 아랫장까지 끊기지 않고 흐른 가는 녹 줄기의 양
+uniform float tin_long = 0.;
 uniform vec3 tin_dust : source_color = vec3(.832,.803,.752);
 varying vec3 tone;
 float hash(vec2 c) { return fract(sin(dot(c,vec2(127.1,311.7)))*43758.5453); }
@@ -105,19 +109,23 @@ void fragment() {
 	// 겹친 끝과 윗장 밑에서 흐른 녹
 	float reach = .10+.42*mid*mid;
 	// 골마다 길이가 다른 가는 줄기
-	float vein = noise(vec2(u/pitch*2.1+seed*11.,v*.35+seed));
+	float vein = noise(vec2(u/pitch*mix(2.1,4.4,tin_streak)+seed*11.,v*.35+seed));
 	rust = max(rust,smoothstep(.0,.10,vein*.62+thin*.38+.14*age-.05*wave-.47-.50*low/reach));
 	float drop = .10+.75*mid;
 	rust = max(rust,smoothstep(.0,.09,vein*.66+thin*.34+.16*age-.04*wave-.51-.42*top/drop));
 	// 줄기는 고르게 내려오지 않고 몰려서 덩어리로 번진다.
 	float clump = noise(vec2(u*1.9+seed*1.7,v*1.25+seed*3.3));
 	float ragged = noise(vec2(u*11.,v*7.)+seed)*.6+noise(vec2(u*37.,v*21.)+seed)*.4;
-	rust *= mix(.35,1.,smoothstep(.25,.60,clump+.35*age));
+	rust *= mix(.35,1.,max(smoothstep(.25,.60,clump+.35*age),smoothstep(.80,.92,age)));
+	float line_of = noise(vec2(u/pitch*1.3+seed*5.,v*.18+3.));
+	float broken = smoothstep(.12,.42,noise(vec2(u*9.+seed,v*2.6)));
+	rust = max(rust,tin_long*smoothstep(.60,.76,line_of+.10*thin+.05*wave)*broken*(.55+.45*grit));
 	rust = max(rust,smoothstep(.0,.24,clump*.55+ragged*.25+grit*.20+.22*age-.70-.12*tin_streak)*step(.05,age));
 	rust = max(rust,.85*(1.-smoothstep(.0,.010+.016*mid,low)));
 	// 못 머리와 그 밑의 눈물 자국
 	float dark = 0.;
 	float gap = pitch*mix(3.,2.,tin_streak);
+	float torn = noise(vec2(u*90.,v*9.));
 	float rows[3] = {.075,.86,1.62};
 	for (int i=0; i<3; i++) {
 		float k = floor(u/gap+.5);
@@ -125,8 +133,9 @@ void fragment() {
 		float dx = u-k*gap;
 		float dy = top-rows[i]-.012*(luck-.5);
 		float shown = step(top+low-.02,99.)*step(rows[i],top+low-.03);
-		float fall = mix(.07+.42*luck*luck,.12+.52*luck,tin_streak);
-		float run = exp(-abs(dx+.003*sin(dy*40.+k))/mix(.0045+.010*luck,.0058+.0050*luck,tin_streak))*smoothstep(-.004,.004,dy)*(1.-smoothstep(fall*.2,fall,dy));
+		// 줄기는 골을 따라 곧게 내려온다. 거의 안 흐른 못과 길게 흐른 못이 섞인다.
+		float fall = mix(.07+.42*luck*luck,.035+.62*luck*luck*luck+.10*luck,tin_streak);
+		float run = exp(-abs(dx+.0016*(torn-.5))/mix(.0045+.010*luck,(.0062+.0040*luck)*(1.-.55*clamp(dy/fall,0.,1.)),tin_streak))*smoothstep(-.004,.004,dy)*(1.-smoothstep(fall*.2,fall,dy));
 		float halo = 1.-smoothstep(.008,.017+.010*luck,length(vec2(dx,dy*.8)));
 		float sharp = 1.-smoothstep(.02,.06,wide);
 		rust = max(rust,max(smoothstep(.18-.10*tin_streak,.55-.15*tin_streak,run)*(.55+.45*max(luck,.7*tin_streak)),halo*.95)*nails*sharp*shown);
@@ -139,6 +148,7 @@ void fragment() {
 	coat = mix(coat,vec3(.33,.19,.10),.35*smoothstep(.30,.62,flow+.28*age)*age);
 	vec3 iron = mix(vec3(.050,.018,.010),vec3(.30,.092,.024),clamp(thin*.75+grit*.45-.12+.10*wave,0.,1.));
 	iron = mix(iron,vec3(.44,.17,.05),.45*smoothstep(.55,.85,mid)*(1.-age*.5));
+	iron = mix(iron,vec3(.040,.014,.010)+vec3(.075,.026,.016)*clamp(thin*.6+grit*.6,0.,1.),tin_deep);
 	vec3 col = mix(coat,iron,clamp(rust,0.,1.)*.95);
 	col = mix(col,vec3(.030,.016,.012),dark*.8);
 	col *= 1.+.09*wave;
@@ -382,7 +392,7 @@ func strip_sheet(line: Array,low: Array,high: Array,inward: float,lean: float,ma
 func high_stones() -> void:
 	var low := HIGH_EDGE.map(func(_p: Vector2) -> float: return LOT_Y-.1)
 	var face := CarvedWall.new(HIGH_EDGE,low,HIGH_TOP,-1.,.38,340,.10)
-	face.tones = ["a79b84","988d76","b4a992","8e836d","a09784","ad9d7e","a09685","8a8172"]
+	face.tones = ["a29f97","94918a","afaca3","8a8780","9b9993","a8a294","9d9a93","87857f"]
 	face.roundness = .32
 	face.mortar = 1.
 	face.mud = Color(.67,.64,.56)
@@ -454,10 +464,10 @@ func lane_blocks() -> void:
 	# 막돌은 골목이 높아지는 동쪽에서 블록 밑으로 사라진다.
 	var foot := LANE_EDGE.slice(0,9).map(func(p: Vector2) -> Vector2: return p+Vector2(.02,-.125))
 	var rock := CarvedWall.new(foot,foot.map(func(p: Vector2) -> float: return floor_y.call(p)-.35),foot.map(func(_p: Vector2) -> float: return STONE+.02),-1.,.13,811,.30)
-	rock.tones = ["524b43","49423b","5b534a","4f4a44","61584c","433f3a","574f44"]
+	rock.tones = ["4b4b49","424341","555451","484845","5a5852","3d3e3c","504f4a"]
 	rock.roundness = .45
 	rock.mortar = 1.
-	rock.mud = Color(.55,.545,.52)
+	rock.mud = Color(.37,.37,.355)
 	rock.fill(.50,[],.021,.013)
 	rock.backing()
 	face_up(rock,"TeaLaneRock")
@@ -549,14 +559,17 @@ func relief_blocks(line: Array,low: Callable,top: float,off: float) -> void:
 						if j>1:
 							lift += .010*(1.-smoothstep(.0,.05,y-y0-.03))+.006
 						var wet := clampf(.42+1.0*mould.get_noise_3d(g.x*2.7,g.y*4.2,g.z*2.7)+.30*clampf((20.60-y)/.5,0.,1.),0.,1.)
-						var v := lerpf(.55,.37,wet)*tone
+						var v := lerpf(.50,.40,wet)*tone
 						v *= 1.-.14*(1.-smoothstep(.002,.010,d))*(1.-smear)-.06*ditch*(1.-smear)*(0. if narrow else 1.)
-						v = lerpf(v,.52+.15*mould.get_noise_3d(g.x*5.,g.y*5.,g.z*5.),smear*.8)
+						v = lerpf(v,.465+.07*mould.get_noise_3d(g.x*5.,g.y*5.,g.z*5.),smear*.8)
+						# 누렇게 밴 물때가 크고 작은 얼룩으로 번진다.
+						var tea := smoothstep(.0,.42,mould.get_noise_3d(g.x*1.7+30.,g.y*3.1,g.z*1.7)+.35*mould.get_noise_3d(g.x*8.,g.y*8.,g.z*8.))
+						v *= 1.-.22*tea
 						# 테두리는 담 속으로 접어 넣어 위아래 단 사이로 뒤가 비치지 않게 한다.
 						if d<.0005:
 							lift = -.045
 						var q := p+out*lift
-						row.append([Vector3(q.x,y,-q.y),Color(v*.875,v*.895,v*.89),Vector2(run+x,-y)])
+						row.append([Vector3(q.x,y,-q.y),Color(v*lerpf(.90,.94,tea),v*lerpf(.895,.89,tea),v*lerpf(.865,.82,tea)),Vector2(run+x,-y)])
 					grid.append(row)
 				for m in ys.size()-1:
 					for h in xs.size()-1:
@@ -618,7 +631,7 @@ func smeared_cap(line: Array,top: float) -> void:
 				var spot: Vector3 = q[h][0][0]
 				# 윗면과 앞면이 만나는 모서리가 뭉개지지 않게 면마다 따로 다듬는다.
 				tool.set_smooth_group([0,0,1,1,2,3,3,3][k])
-				var v := .50+.13*wave.get_noise_2d(q[h][0][1]*1.4,q[h][1]*.35)+.09*wave.get_noise_2d(q[h][0][1]*6.,q[h][1]*1.7)+(.07 if q[h][1] in [3,4,5] else 0.)
+				var v := .47+.07*wave.get_noise_2d(q[h][0][1]*1.4,q[h][1]*.35)+.09*wave.get_noise_2d(q[h][0][1]*6.,q[h][1]*1.7)+(.07 if q[h][1] in [3,4,5] else 0.)
 				tool.set_color(Color(v*.895,v*.915,v*.91))
 				tool.set_uv(Vector2(q[h][0][1],[0.,.03,.11,.12,.13,.355,.40,.41,.53][q[h][1]]))
 				tool.add_vertex(spot)
@@ -678,9 +691,9 @@ func curl_fence(line: Array,base: float) -> void:
 	const TALL := 1.36
 	const STEP := .07
 	const NEAR := 13.
-	const POST := "m#5c5e5a"
+	const POST := "m#6c706d"
 	var steel := StandardMaterial3D.new()
-	steel.albedo_color = Color("575d5a")
+	steel.albedo_color = Color("747a79")
 	steel.roughness = .5
 	steel.metallic = .45
 	var curl := [Vector2(.012,.022),Vector2(.0,.060),Vector2(0,TALL-.10),Vector2(.012,TALL-.04),Vector2(.075,TALL+.035),Vector2(.088,TALL+.015),Vector2(.080,TALL-.035),Vector2(.012,TALL-.055)]
@@ -773,7 +786,7 @@ void fragment() {
 	float cover = max(wire.x,wire.y)*(1.-smoothstep(.55,1.3,max(w.x,w.y)));
 	if (cover<.42) discard;
 	if (!FRONT_FACING) NORMAL = -NORMAL;
-	ALBEDO = vec3(.075,.082,.080);
+	ALBEDO = vec3(.27,.285,.28);
 	ROUGHNESS = .6;
 	METALLIC = .3;
 }"""
@@ -833,7 +846,7 @@ func lane_floor() -> void:
 						var v := .64+.10*smoothstep(308.4,310.2,p.x)+.11*blotch.get_noise_2d(p.x*3.,p.y*3.)+.08*blotch.get_noise_2d(p.x*11.,p.y*11.)-.17*damp
 						if Geometry2D.is_point_in_polygon((tri[0]+tri[1]+tri[2])/3.,DOOR_SLAB):
 							v -= .09
-						tool.set_color(Color(v*.975,v,v*.965).lerp(Color(.27,.31,.20),.45*damp*clampf(.5+blotch.get_noise_2d(p.x*5.,p.y*5.),0.,1.)))
+						tool.set_color(Color(v*.94,v*.98,v*1.02).lerp(Color(.27,.31,.20),.45*damp*clampf(.5+blotch.get_noise_2d(p.x*5.,p.y*5.),0.,1.)))
 						tool.set_uv(p)
 						tool.set_normal(Vector3.UP)
 						tool.set_tangent(Plane(1,0,0,1))
@@ -935,7 +948,7 @@ func slope_road(village: Node3D) -> void:
 			for w in SLOPE_WALL.size()-1:
 				wall_near = minf(wall_near,Vector2(p.x,-p.z).distance_to(Geometry2D.get_closest_point_to_segment(Vector2(p.x,-p.z),SLOPE_WALL[w],SLOPE_WALL[w+1])))
 			var v := .74+.13*blotch.get_noise_2d(p.x*3.,p.z*3.)+.09*blotch.get_noise_2d(p.x*12.,p.z*12.)-.20*(1.-smoothstep(.08,.45,wall_near))
-			tool.set_color(Color(v*.985,v,v*.955))
+			tool.set_color(Color(v*.95,v*.98,v*1.035))
 			tool.set_uv(Vector2(p.x,p.z))
 			tool.set_normal(Vector3.UP)
 			tool.set_tangent(Plane(1,0,0,1))
@@ -959,7 +972,7 @@ func slope_road(village: Node3D) -> void:
 func slope_blocks() -> void:
 	const LONG := .42
 	const TALL := .20
-	const SEAM := [0.,.005,.013]
+	const SEAM := [0.,.003,.008]
 	var tops := [21.92,21.92,21.72,21.52,21.32,21.12,20.92,20.72]
 	var luck := RandomNumberGenerator.new()
 	luck.seed = 73
@@ -979,7 +992,7 @@ func slope_blocks() -> void:
 		for side: float in [-1.,1.]:
 			for j in ceili((top-18.)/TALL):
 				var y1 := top-j*TALL
-				var from := -fposmod(run+(.5 if roundi(y1/TALL)%2 else 0.)*LONG,LONG)
+				var from := -fposmod(run,LONG)
 				while from<long-.005:
 					var s0 := maxf(from,0.)
 					var s1 := minf(from+LONG,long)
@@ -1006,13 +1019,15 @@ func slope_blocks() -> void:
 							var d := minf(minf(x-s0,s1-x),minf(y-y1+TALL,y1-y))
 							var g := Vector3(p.x,y,-p.y)
 							# 줄눈은 얕고 둥글게 꺼진다. 깊게 접으면 비 오는 날 젖은 턱이 하얗게 번쩍인다.
-							var lift := lerpf(-.0045,push+.0012*stain.get_noise_3d(g.x*20.,g.y*20.,g.z*20.),smoothstep(0.,.012,d))
+							var lift := lerpf(-.0028,push+.0012*stain.get_noise_3d(g.x*20.,g.y*20.,g.z*20.),smoothstep(0.,.006,d))
 							# 윗단에서 흘러내린 검은 물때와 밑단의 습기
-							var drip := smoothstep(-.05,.35,stain.get_noise_2d((run+x)*6.,y*.7))*(1.-smoothstep(.0,.85,top-y))
+							var drip := smoothstep(-.05,.35,stain.get_noise_2d((run+x)*6.,y*.7))*(1.-smoothstep(.0,.85+.5*stain.get_noise_1d((run+x)*2.+60.),top-y))
 							var v := (.47+.10*stain.get_noise_3d(g.x*2.,g.y*3.,g.z*2.))*tone*(1.-.45*drip)
-							v *= 1.-.22*(1.-smoothstep(.0,.011,d))-.18*(1.-smoothstep(.0,.35,y-19.6))
+							v *= 1.-.26*(1.-smoothstep(.0,.0055,d))-.40*(1.-smoothstep(.0,.55+.35*stain.get_noise_1d((run+x)*3.),y-19.6))
 							var spot := p+n*side*(1.+lift/.075)
-							row.append([Vector3(spot.x,y,-spot.y),Color(v,v*.992,v*.95),Vector2(run+x,-y)])
+							# 볕이 덜 드는 데는 이끼가 옅게 앉아 푸른 갈색이 돈다.
+							var moss := smoothstep(-.10,.35,stain.get_noise_3d(g.x*1.3+9.,g.y*1.1,g.z*1.3))
+							row.append([Vector3(spot.x,y,-spot.y),Color(v*lerpf(.955,.85,moss),v*lerpf(.955,.84,moss),v*lerpf(.92,.76,moss)),Vector2(run+x,-y)])
 						grid.append(row)
 					for m in ys.size()-1:
 						for h in xs.size()-1:

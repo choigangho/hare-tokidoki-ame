@@ -136,10 +136,12 @@ func _ready() -> void:
 			var station_row := preload("res://world/districts/station/StationRow.gd").new()
 			add_child(station_row)
 			station_row.build(house,village.surface_texture("Wood098"),walker.shop_edges)
-		if full and house.id in ["B2293","B2294","B2296"]:
-			var park_shop := preload("res://world/districts/shopping/ParkShops.gd").new()
-			add_child(park_shop)
-			park_shop.build(house,village.surface_texture("Wood098"),walker.shop_edges)
+		if full and house.id=="B2292":
+			# 큰길 서쪽 끝 여섯 집 (N366·N369·N370)
+			var park_row := preload("res://world/districts/west/ParkRow.gd").new()
+			add_child(park_row)
+			park_row.build(walker.shop_edges,village.surface_texture("Wood098"))
+			preload("res://world/districts/west/ParkCorner.gd").raise(self,walker.shop_edges,village.surface_texture("Wood098"))
 		if full and house.id in ["B2491","B2492"]:
 			var sides := [2,1,0] if house.id=="B2491" else [3,4]
 			for side: int in sides:
@@ -670,15 +672,11 @@ func _ready() -> void:
 		west_avenue.name = "WestAvenue"
 		add_child(west_avenue)
 		west_avenue.build(world.roads,walker,village.surfaces.get("Asphalt031"))
-		walker.lamp_posts.append(west_avenue.MIRROR)
-		if DisplayServer.get_name() != "headless":
-			var park_mirror := preload("res://world/districts/hillside/BendMirror.gd").new()
-			add_child(park_mirror)
-			park_mirror.build(camera,west_avenue.MIRROR,1.39)
 		var park_line := PowerLine.new()
 		add_child(park_line)
 		park_line.concrete = school_line.concrete
 		park_line.build(west_avenue.PARK_POSTS,west_avenue.SHOP_HOOKS)
+		west_avenue.cool_posts(park_line)
 		walker.lamp_posts.append_array(west_avenue.PARK_POSTS)
 		road_fence(west_avenue.guard.slice(0,west_avenue.split),false,true)
 		road_fence(west_avenue.guard.slice(west_avenue.split),false,true)
@@ -714,6 +712,10 @@ func _ready() -> void:
 		add_child(west_road)
 		west_road.build(world,village,walker.height_at)
 		walker.lamp_posts.append_array(west_road.feet)
+		var station_road := preload("res://world/districts/east/StationRoad.gd").new()
+		station_road.name = "StationRoad"
+		add_child(station_road)
+		station_road.build_road(village,walker.height_at)
 		var backs := preload("res://world/districts/east/AvenueBacks.gd").new()
 		backs.name = "AvenueBacks"
 		add_child(backs)
@@ -954,6 +956,12 @@ func _ready() -> void:
 		add_child(stone_goods)
 		stone_goods.build(walker.height_at,stone_ridge.climb_at)
 		walker.lamp_posts.append_array(stone_goods.feet)
+		# 서부 W17 산 위 호텔 앞마당
+		var hotel_yard := preload("res://world/districts/west/HotelYard.gd").new()
+		hotel_yard.name = "HotelYard"
+		add_child(hotel_yard)
+		hotel_yard.build_hotel(village,walker.height_at)
+		walker.lamp_posts.append_array(hotel_yard.feet)
 		# 서부 W16 대숲 갈림길
 		var bamboo_turn := preload("res://world/districts/west/BambooTurn.gd").new()
 		bamboo_turn.name = "BambooTurn"
@@ -1153,6 +1161,12 @@ func _ready() -> void:
 		swarm.name = "Swarm"
 		add_child(swarm)
 		swarm.build(walker)
+	# 잡초와 마른 잎, 땅에 닿는 선. 집과 담이 모두 선 뒤에 놓는다.
+	if full and not HareSow.off:
+		sow = HareSow.new()
+		sow.name = "Sow"
+		add_child(sow)
+		sow.build(self)
 	if full and DisplayServer.get_name()!="headless":
 		limit_distant_details()
 		var occluders := HareOccluders.new()
@@ -1837,6 +1851,7 @@ var fresh_look: HareLook
 var sunbeams: HareSunbeams
 # 만드는 사람의 조작 화면(F1)
 var dev_panel: HareDevPanel
+var sow: HareSow
 func toggle_look() -> void:
 	if fresh_look:
 		fresh_look.leave()

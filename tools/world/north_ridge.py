@@ -81,44 +81,5 @@ def railing(world, source, records):
         runs[0]['rails'] = [trace(1,line.length-end)]
 
 
-# LN003. 첫 층계참과 도로가 만나는 높이차를 나머지 아홉 단에 균등하게 나눈다.
-TURN = 100.60
-ROAD = 102.16
+# LN003의 옛 옆 계단이 있던 자리. 새 바닥은 hotel_yard.py가 깐다.
 SOUTH,NORTH = 254.02,256.54
-START,RUN = 75.12,.31
-END = START+9*RUN
-FLIGHT = [(START+i*RUN,TURN+(ROAD-TURN)*(i+1)/9) for i in range(9)]
-
-
-def junction(slab):
-    def block(x0,x1,y0,y1,h):
-        return slab([0,0,0],[0,0,1],x0,x1,-y1,-y0,h,3.6)
-    yield block(73.74,START+.04,253.97,NORTH,TURN)
-    for x,h in FLIGHT:
-        yield block(x,x+RUN+.04,SOUTH,NORTH,h)
-    yield block(END-.015,78.28,SOUTH,NORTH,ROAD-.005)
-    # 골목과 만나는 아래쪽 어깨를 메워 계단 기초가 밖으로 드러나지 않게 한다.
-    yield block(75.09,78.55,253.575,SOUTH+.015,TURN)
-    # 계단의 옆을 경사 갓돌로 덮어 옆길에서 톱니가 드러나지 않게 한다.
-    name,rgb,v,n,uv,t = block(START,END+.08,SOUTH-.14,SOUTH+.06,TURN+.23)
-    slope = (ROAD-TURN)/(END-START)
-    v[:,1] += (v[:,0]-START)*slope
-    n[:,0] -= n[:,1]*slope
-    n /= np.linalg.norm(n,axis=1,keepdims=True)
-    yield 'W_ishizumi',rgb,v,n,uv,t
-    yield block(END,78.63,SOUTH-.12,SOUTH+.07,ROAD)
-
-
-
-def junction_rails():
-    lips = [[x+.015,SOUTH+.09,h,x+.015,NORTH-.09,h,1,0] for x,h in FLIGHT]
-    rails = [[[x+.05,y,h] for x,h in FLIGHT] for y in (SOUTH+.105,NORTH-.105)]
-    rails[1][:0] = [[73.87,NORTH-.105,TURN],[74.78,NORTH-.105,TURN]]
-    # 계단 참에서 옆길 쪽 낙차와 차도 가장자리를 따라 난간을 돌린다.
-    rails.append([[76.56,251.76,100.60],[77.23,252.13,100.58],[78.13,252.42,100.51],
-                  [78.77,252.66,100.51],[79.35,252.98,100.59],[79.50,253.57,100.69]])
-    rails[0].extend([[78.25,254.15,ROAD],[79.18,253.91,ROAD],[79.92,253.81,ROAD],
-                     [80.83,254.08,ROAD],[81.65,254.73,102.22],[82.42,255.56,102.32],
-                     [83.08,256.43,102.38],[83.63,257.51,102.45],[83.90,258.54,102.54],
-                     [83.82,259.54,102.61]])
-    return dict(lane='LN003',lips=lips,rails=rails)

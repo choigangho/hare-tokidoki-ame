@@ -174,14 +174,31 @@ func guide(height: Callable) -> void:
 		var count := roundi(a.distance_to(c)/.3)
 		var dir := (c-a).normalized()
 		var turn := Basis(Vector3(dir.x,0,dir.y),Vector3.UP,Vector3(-dir.y,0,dir.x))
+		# 전봇대나 화분 둘레처럼 보행 지도가 빈 자리에서도 띠가 끊기지 않게 가까운 높이를 잇는다.
+		var raw := PackedFloat32Array()
+		var found := []
 		for i in count:
 			var flat := a+dir*(.15+i*.3)
-			# 전봇대나 화분 둘레처럼 보행 지도가 빈 자리에서도 띠가 끊기지 않게 가까운 높이를 잇는다.
 			var cache := {}
-			var ground := crown(flat,height,cache)
-			if is_equal_approx(cache[flat],3.3):
+			raw.append(crown(flat,height,cache))
+			found.append(not is_equal_approx(cache[flat],3.3))
+		for i in count:
+			if not found[i]:
 				continue
-			var at := Vector3(flat.x,ground+.021,flat.y)
+			var flat := a+dir*(.15+i*.3)
+			# 칸마다 잰 높이의 잔 턱을 펴야 줄이 어긋나 보이지 않는다(N295 H180).
+			var ground := 0.
+			var used := 0
+			for k in range(maxi(0,i-3),mini(count,i+4)):
+				if not found[k]:
+					continue
+				var most := raw[k]
+				for m in range(maxi(0,k-2),mini(count,k+3)):
+					if found[m] and raw[m]-raw[k]<.07:
+						most = maxf(most,raw[m])
+				ground += most
+				used += 1
+			var at := Vector3(flat.x,ground/used+.021,flat.y)
 			piece(at,Vector3(.292,.012,.292),YELLOW if i%5 else "cb9b24",turn)
 			for k in 4:
 				piece(at+turn.z*(-.108+k*.072)+Vector3.UP*.008,Vector3(.27,.008,.028),"e2b437",turn)
@@ -342,7 +359,7 @@ func lattice(x0: float,x1: float,y0: float,y1: float,z: float,out: float) -> voi
 # N297 H000·H045 와 N290 H270 사진. 긴 타일 띠와 기둥, 짧은 널, 앞으로 나온 갈색 처마, 흰 관을 엮은 틀.
 func exchange(house: Dictionary) -> void:
 	const TILE := "bdb8aa"
-	const LAPS := "41342b"
+	const LAPS := "493a31"
 	const EAVE := "4b3423"
 	const WHITE := "cfcabb"
 	const F := .12
@@ -453,11 +470,20 @@ func exchange(house: Dictionary) -> void:
 			hem([["cap",left,right,2.33,.090,.30,1.2],["foot",left,right,-.02,.090,.50,1.2]])
 			soil([["rust",left+.18,2.33,.092,.42,.36,1.5],["rust",left+.50,2.33,.092,.35,.26,1.2],["stain",left+.30,2.24,.092,.60,.20,1.0],
 				["rust",lerpf(left,right,.48),2.33,.092,.18,.20,.9],["rust",lerpf(left,right,.72),2.33,.092,.26,.30,1.],["rust",right-.15,2.33,.092,.30,.42,1.2]])
+			# 감아 둔 통 바로 밑, 물이 늘 맺히는 윗살 몇 장은 붉게 삭았다.
+			for i in 13:
+				var t := (i+.5)/13.
+				soil([["rust",lerpf(left,right,t),2.36,.093,.30,.10+.09*absf(sin(i*1.7)),2.2],["stain",lerpf(left,right,t),2.33,.093,.26,.09,1.1]])
 			for i in 16:
 				var t := (i+.5)/16.
 				soil([["drip",lerpf(left,right,t),2.10-.12*(i*5%7),.092,.34,.55+.3*absf(sin(i*2.3)),.14]])
 				if i%2==0:
 					soil([["rust",lerpf(left,right,t),1.9-.22*(i*3%8),.092,.12,.14,1.1]])
+			# 윗살에 넓게 번진 누런 갈색 녹. 흘림 자국만으로는 검게 보여 얼룩을 한 겹 깐다.
+			for item: Array in [[.02,2.30,.55,.34,1.1],[.10,2.16,.42,.22,.8],[.22,2.31,.50,.20,.9],[.36,2.32,.40,.16,.7],[.50,2.31,.45,.18,.8],[.66,2.32,.40,.15,.7],[.80,2.30,.50,.24,.9],[.96,2.28,.42,.34,1.]]:
+				marks.put("stain",wall*Vector3(lerpf(left+.1,right-.1,item[0]),item[1],.093),wall.basis.z,Vector2(item[2],item[3]),item[4],0.,Color("7a4522"))
+			for i in 11:
+				marks.put("stain",wall*Vector3(lerpf(left,right,(i+.5)/11.),1.95-.13*(i*5%9),.0925),wall.basis.z,Vector2(.38,.07),.55,0.,Color("4c3a2a"))
 			for i in 7:
 				soil([["rust",lerpf(1.62-(w-.42)*.5+.1,1.62+(w-.42)*.5-.1,i/6.),2.60,.326,.22,.20,.9]])
 			soil([["rust",w*.45,2.99,.12,.16,.45,.8],["rust",w-.2,2.99,.12,.15,.40,.8],["drip",w*.7,2.99,.12,.8,.55,.7]])
@@ -525,14 +551,15 @@ func shingles(area: Array,z: float,tint: String,holes := []) -> void:
 			for p: Array in parts:
 				if p[1]-p[0]<.012:
 					continue
-				var tone := 1.+.12*(dice.randf()*2.-1.)
-				var shown := Color(base.r*tone,base.g*tone,base.b*tone)
+				# 볕에 바랜 널과 젖어 검은 널이 섞여 한 장씩 갈려 보인다(N290 H270).
+				var tone := 1.+.19*(dice.randf()*2.-1.)
+				var shown := Color(base.r*tone,base.g*tone,base.b*tone).lerp(Color("85796d"),.28 if dice.randf()<.14 else 0.)
 				var seed := dice.randf()
 				var lift := z+dice.randf_range(0.,.004)
 				var u := Vector3(p[1]-p[0]-.005,0,0)
-				patch("wood",Vector3(p[0],y0,lift+.014),u,Vector3(0,y1-y0+.004,-.010),shown,.5,seed)
-				patch("wood",Vector3(p[0],y0,lift-.004),u,Vector3(0,0,.018),shown.darkened(.55),.5,seed)
-				patch("wood",Vector3(p[0]+u.x,y0,lift+.014),Vector3(0,0,-.018),Vector3(0,y1-y0,0),shown.darkened(.5),1.,seed)
+				patch("wood",Vector3(p[0],y0,lift+.020),u,Vector3(0,y1-y0+.004,-.016),shown,.5,seed)
+				patch("wood",Vector3(p[0],y0,lift-.004),u,Vector3(0,0,.024),shown.darkened(.70),.5,seed)
+				patch("wood",Vector3(p[0]+u.x,y0,lift+.020),Vector3(0,0,-.024),Vector3(0,y1-y0,0),shown.darkened(.5),1.,seed)
 	# 틈 뒤로 비치는 어두운 바탕
 	for c: Array in open_columns(area,holes):
 		patch("wood",Vector3(c[0],c[2],z-.002),Vector3(c[1]-c[0],0,0),Vector3(0,c[3]-c[2],0),base.darkened(.7),1.)
@@ -933,7 +960,7 @@ func road_pole(height: Callable) -> void:
 	var top := foot+Vector3.UP*9.6
 	piece(top,Vector3(.09,.09,1.3),"4b4640")
 	# 서쪽 어귀 전봇대로 이어지는 전선
-	var next := Vector3(248.95,3.1+10.35,-63.35)
+	var next := Vector3(248.95,3.1+13.25,-63.35)
 	for k: float in [-.5,.0,.5]:
 		var a := top+Vector3(0,.12,k)
 		var c := next+Vector3(k,0,0)

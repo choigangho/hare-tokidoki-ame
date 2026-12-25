@@ -177,7 +177,9 @@ func playing() -> void:
 	sound.asked = true
 	stage.sky.struck.connect(sound.struck)
 	sound.feet = PackedVector3Array([EAR+Vector3(3,-1,0),EAR+Vector3(40,-1,0)])
+	sound.beds_of_water = PackedVector3Array([EAR+Vector3(-2,-1.4,0),EAR+Vector3(-30,-1,0)])
 	await let(1.)
+	require(sound.brooks.all(func(t: Node) -> bool: return not t.playing),"마른 도랑에서 물소리가 남")
 	require(sound.beds.gale.playing and not sound.beds.rain_heavy.playing,"맑은 날의 바람")
 	require(sound.trees.filter(func(t: Node) -> bool: return t.playing).size()==1,"가까운 나무 한 그루만 울어야 함")
 	stage.weather.steady_pour = true
@@ -188,6 +190,7 @@ func playing() -> void:
 	var open: float = sound.beds.rain_heavy.volume_db
 	require(sound.beds.rain_heavy.playing and open>-14.,"퍼붓는 빗소리")
 	require(sound.drains.filter(func(t: Node) -> bool: return t.playing).size()==1,"가까운 홈통 하나에서만 물이 쏟아져야 함")
+	require(sound.brooks.filter(func(t: Node) -> bool: return t.playing).size()==1,"가까운 도랑에서만 물소리가 나야 함")
 	# 1km 밖의 번개는 3초쯤 뒤에 들린다.
 	stage.sky.struck.emit(EAR+Vector3(1000,400,0),1000.,1.)
 	await let(2.)

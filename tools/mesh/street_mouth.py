@@ -435,10 +435,10 @@ def _(p, far):
 def _(p, far):
     rng = np.random.default_rng(191); p.mat('cord', '#1d1f21', .55); p.mat('tie', '#8d8f8a', .5); p.mat('steel', '#8b8e8d', .4, .6); p.mat('grey', '#55595b', .55)
     p.path('steel', [(0, 0, .02), (0, -.05, .02), (0, -.07, .0), (0, -.05, -.02)], .007, n=6 if far else 10, bend=.03)
-    for i in range(3 if far else 8):
+    for i in range(8):
         a, b, t = rng.uniform(.13, .20), rng.uniform(.24, .36), rng.uniform(-.25, .25); y = -.045 - rng.uniform(0, .045); q = []
         for u in np.linspace(0, math.tau, 13 if far else 30): q.append((a * math.sin(u) * (1 + .12 * math.sin(2 * u + i)) + t * b * (1 - math.cos(u)) * .5, y + .012 * math.sin(3 * u + i), -b * (1 - math.cos(u))))
-        p.path('grey' if i == 2 else 'cord', q, rng.uniform(.005, .010), n=5 if far else 7, bend=.01, steps=2, caps=False)
+        p.path('grey' if i == 2 else 'cord', q, rng.uniform(.005, .010), n=3 if far else 7, bend=.01, steps=1 if far else 2, caps=False)
     for x, z in ((.0, -.03), (.02, -.50)): p.ring('tie', (x, -.065, z), .045, .004, axis='x', n=10 if far else 18, m=5)
     p.path('cord', [(.02, -.06, -.02), (.05, -.05, .40), (.02, -.03, 1.10)], .012, n=6 if far else 10, bend=.2); p.path('cord', [(-.05, -.06, -.55), (-.09, -.05, -.78), (.02, -.03, -1.0)], .008, n=6 if far else 8, bend=.10)
 
@@ -477,7 +477,19 @@ def _(p, far):
     framed(p, far, .44, 2.10, .10, 201); S = 384; names = (('正油そば', '八百円'), ('味玉そば', '九百円'), ('焼豚そば', '千百円'), ('みそそば', '九百円')); W = Image.new('RGB', (S, 4 * 480), '#a81f22')
     for i, (a, b) in enumerate(names):
         W.paste(bowl(S - 24, 210 + i * 7, i), (12, i * 480 + 12)); d = ImageDraw.Draw(W); d.rectangle([12, i * 480 + 372, S - 12, i * 480 + 466], fill='#151112'); word(d, 1, a, 26, i * 480 + 419, 54, '#f0e6d2', 1, anchor='lm', wide=210); word(d, 1, b, S - 26, i * 480 + 419, 40, '#e8b93c', 1, anchor='rm')
-    p.mat('photos', '#ffffff', .30, tex=wear(W, 202, .10, .12), emit='#161412', emit_tex=True); p.face('photos', (-.195, -.1015, .52), (1, 0, 0), (0, 0, 1), .39, 1.50, fit=True)
+    p.mat('photos', '#ffffff', .30, tex=wear(W, 202, .10, .12), emit='#161412', emit_tex=True)
+    if far: p.face('photos', (-.195, -.1015, .52), (1, 0, 0), (0, 0, 1), .39, 1.50, fit=True)
+    else:            # 사진 네 장은 따로 붙인 얇은 판이다. 가운데가 살짝 부르고 한 장은 아래 귀가 들떴다.
+        p.mat('rim', '#ffffff', .5, tex=paint('#7e1a1c', 204, 64, streak=.2, dirt=.4))
+        for i in range(4):
+            z1 = 2.02 - i * .375 - .008; z0 = z1 - .359; n = 6; rows = []
+            for k in range(n + 1):
+                b = k / n; rows.append([(-.189 + .378 * j / n, -.1055 - .004 * math.sin(math.pi * j / n) * math.sin(math.pi * b) - (.010 * max(0, j / n - .6) * max(0, .4 - b) / .16 if i == 2 else 0), z0 + (z1 - z0) * b) for j in range(n + 1)])
+            uv = lambda j, k: (.015 + .97 * j / n, (i + 1 - (.022 + .956 * k / n)) / 4)
+            for k in range(n):
+                for j in range(n): p.add('photos', [rows[k][j], rows[k][j + 1], rows[k + 1][j + 1], rows[k + 1][j]], [0, 1, 2, 0, 2, 3], [uv(j, k), uv(j + 1, k), uv(j + 1, k + 1), uv(j, k + 1)])
+            edge = rows[0] + [r[-1] for r in rows[1:]] + rows[-1][-2::-1] + [r[0] for r in rows[-2:0:-1]]
+            for a, b in zip(edge, edge[1:] + edge[:1]): p.add('rim', [(a[0], -.100, a[2]), (b[0], -.100, b[2]), b, a], [0, 1, 2, 0, 2, 3], [(0, 1), (1, 1), (1, 0), (0, 0)])
     def low(d, k): d.rectangle([0, 0, 390 * k, 440 * k], fill='#a81f22'); word(d, k, '中華そば', 195, 90, 82, '#efe3cc', 3, wide=350); word(d, k, '満天丸', 195, 212, 104, '#efe3cc', 4, wide=350); word(d, k, '昼 十一時〜三時', 195, 322, 40, '#e8b93c', wide=340); word(d, k, '夜 五時〜九時', 195, 380, 40, '#e8b93c', wide=340)
     p.mat('low', '#ffffff', .42, tex=wear(supersample((390, 440), low), 203, .10, .35, .1)); p.face('low', (-.195, -.1015, .06), (1, 0, 0), (0, 0, 1), .39, .44, fit=True)
     if not far:

@@ -65,7 +65,7 @@ func round_wall() -> void:
 			normals[i] = -normals[i]
 	# 서쪽은 분홍빛, 동쪽 끝은 누런 돌이다. 모난 돌을 마름모로 세워 비스듬히 물렸다(N238 H270·H315).
 	var foot := func(a: float) -> float: return ground(a,-4.)-.25
-	for band: Array in [[-99.,-5.95,PINK_STONE,PINK_MUD,"RoundWallPink",.31],
+	for band: Array in [[-99.,-5.95,PINK_STONE,PINK_MUD,"RoundWallPink",.34],
 			[-5.95,-4.5,["bfab8a","ab9778","cdb999","9c886a","b8a27e","a89476"],Color(.52,.45,.34),"RoundWallTan",.38]]:
 		var run := []
 		for i in range(line.size()-1,3,-1):
@@ -76,16 +76,19 @@ func round_wall() -> void:
 		face.lean = .62
 		for i in face.line.size():
 			face.line[i] = (face.line[i] as Vector2)-(face.outs[i] as Vector2)*.62
-		face.mortar = .75
-		face.chip = .010
+		face.mortar = .92
+		face.chip = .012
+		face.loose = Vector2(.27,.25)
 		face.shade = Vector2(.84,1.10)
 		face.sunned = .4
 		face.backing()
 		if band[1]<-5.:
-			face.diamonds(band[5],.011,.036)
+			# 희끗한 돌과 분홍빛 돌이 섞이고 크기가 고르지 않다.
+			face.loose = Vector2(.37,.34)
+			face.diamonds(band[5]*.80,.008,.026)
 		else:
 			# 동쪽 끝은 줄이 흐트러진 네모난 막돌이다.
-			face.mixed(band[5],[],.010,.034,.0)
+			face.mixed(band[5],[],.008,.026,.0)
 		set_stones(face,band[4])
 	# 움푹한 자리로 꺾여 들어가는 옆면
 	for k in 12:
@@ -175,10 +178,14 @@ func niche() -> void:
 		at += wide
 	# 안쪽 벽. 크고 납작한 막돌 사이를 누런 모르타르로 두껍게 메웠다.
 	var inside := masonry([Vector2(EDGE_A,-4.98),Vector2(-2.9,-4.98),Vector2(-1.4,-4.98),Vector2(-.02,-4.98)],ledge,high,.36,2382,tan,Color(.60,.52,.39))
+	# 틈이 거의 다 메워지고 때에 덮여 돌 윤곽만 옅게 보인다.
 	inside.mortar = 1.
+	inside.roundness = .25
+	inside.shade = Vector2(.92,1.05)
+	inside.tones = ["b39d7c","ab9674","b8a383","a5906e"]
 	inside.rise = 0.
 	inside.sunned = .3
-	inside.fill(.47,[],.026,.022)
+	inside.mixed(.38,[],.008,.013,.0)
 	inside.backing()
 	set_stones(inside,"NicheInside")
 	# 벽에 붙인 윗머리 둥근 비석 넷과 그 밑의 검은 돌 선반, 두 단으로 쌓은 받침돌(N238 H000)

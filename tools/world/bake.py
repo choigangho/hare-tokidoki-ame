@@ -65,11 +65,14 @@ import occluders
 import shop_steps
 import car_park
 import garage_row
+import park_row
+import park_corner
 import plaza
 import avenue_shops
 import avenue_corner
 import hill_terrace
 import upper_lane
+import track_upper
 import gable_lane
 import gym_lane
 import shrine_yard
@@ -98,6 +101,7 @@ import stone_ridge
 import bamboo_turn
 import vine_lane
 import bank_fork
+import hotel_yard
 # 서부 W02 N218
 import empty_house
 # [구역 E42]
@@ -285,6 +289,9 @@ def carve(path, *, street=False, scatter=False):
                 if m['name'].startswith(('R_','T_ground')):
                     pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,bank_fork.CUT)
                 triangles = bank_fork.walls(m['name'],pos,triangles)
+                if m['name'].startswith(('R_','T_ground')):
+                    pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,hotel_yard.CUT)
+                triangles = hotel_yard.walls(m['name'],pos,triangles)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,empty_house.AREA)
                 triangles = empty_house.walls(m['name'],pos,triangles)
                 # [구역 E42]
@@ -420,11 +427,14 @@ def carve(path, *, street=False, scatter=False):
             pos = hillside_doors(m['name'],pos,triangles)
             triangles = port_steps.buried_shop(m["name"],pos,triangles)
             pos,triangles = rooftops.port_canopy(m["name"],pos,triangles)
+            triangles = track_upper.clear(m['name'],pos,triangles)
         if not scatter:
             pos = market_fork.seat(m['name'],pos)
             if not street:
                 pos,normals,uv,triangles = car_park.clear(m['name'],pos,normals,uv,triangles)
                 triangles = garage_row.clear(m['name'],pos,triangles)
+                triangles = park_row.clear(m['name'],pos,triangles)
+                triangles = park_corner.clear(m['name'],pos,triangles)
                 pos,normals,uv,triangles = plaza.clear(m['name'],pos,normals,uv,triangles)
         yield m['name'], m['pbrMetallicRoughness']['baseColorFactor'][:3], pos, normals, uv, triangles
 
@@ -681,7 +691,7 @@ def surfaces(path,parts=None):
                 yield from north_loop.wall(path.with_name("world_v11.json"))
                 yield east_ridge.bank(rgb)
                 pos,tris = blend_border(pos,tris)
-                yield from empty_house.brink(bank_fork.brink(vine_lane.brink(bamboo_turn.brink(stone_ridge.brink(closures(pos,normals,tris))))))
+                yield from empty_house.brink(hotel_yard.brink(bank_fork.brink(vine_lane.brink(bamboo_turn.brink(stone_ridge.brink(closures(pos,normals,tris)))))))
             # 기존 짧은 수직 흙띠가 높아진 옹벽 한가운데 네모로 끼지 않도록 잇는다.
             vertical = (normals[tris,1]==0).all(1)
             upright = vertical & (pos[tris,1].min(1)>15)
@@ -999,6 +1009,7 @@ def bake(tmp):
     hillside.sea_bend(read(tmp/"SM_Terrain.glb"),world,trees)
     car_park.weed(trees)
     plaza.weed(trees)
+    park_corner.weed(trees)
     lane_shore.weed(trees)
     avenue_shops.weed(trees)
     avenue_corner.weed(trees)
@@ -1073,6 +1084,8 @@ def bake(tmp):
     trees.write_text(json.dumps(rail_walk.clear_plants(tmp/'world_v11.json',json.loads(trees.read_text())),separators=(',',':')))
     west_descent.garden(trees,read(tmp/"SM_Terrain.glb"),world,hillside.scatter)
     trees.write_text(json.dumps(bank_fork.clear(vine_lane.clear(bamboo_turn.clear(json.loads(trees.read_text())),read(tmp/"SM_Terrain.glb"))),separators=(',',':')))
+    ridge = vine_lane.grounds(read(tmp/"SM_Terrain.glb"),(58,96,250,292))
+    trees.write_text(json.dumps(hotel_yard.plants(json.loads(trees.read_text()),ridge),separators=(',',':')))
     contact(shaded,tmp/"trees.json",tmp/"contact.bin",steps,read(tmp/"SM_Paths.glb"))
     west_garden(tmp/"trees.json")
     tread(tmp/"walk.bin",tmp/"tread.bin")

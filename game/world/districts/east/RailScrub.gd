@@ -6,7 +6,8 @@ const DRY := ["8a7150","9b825d","756045","ab956e"]
 # 육교 동쪽 비탈은 줄기가 더 붉다(N230 H315 평균 #63472d).
 const RUST_STEMS := ["523c2c","452f22","634a37","362619","6b5743"]
 const RUST_DRY := ["4e382a","5c4432","412e21","66523e"]
-const FRESH := ["66853a","789444","547232"]
+const FRESH := ["3f5a2a","4d6a33","324a24"]
+const GREEN_STEMS := ["45432a","3a4224","50542f","2f3b1f","4c5a2d"]
 const STEP := .9
 const CELL := 8.
 const NEAR := 38.
@@ -25,16 +26,17 @@ const SLOPE := [
 ]
 var rng := RandomNumberGenerator.new()
 var spots: Array[Array] = [[],[],[],[],[],[],[]]
-# 켜면 붉은 무더기(4~6)를 놓는다.
-var ruddy := false
+# 켜면 짙은 풀빛 무더기를 주로 놓고 붉은 무더기(4~6)는 조금만 섞는다.
+var lush := false
 var tufts: Array[Transform3D] = []
 
 func grow(bank: Node3D,height: Callable) -> void:
 	rng.seed = 315
+	# 옹벽 위와 비탈은 짙은 풀빛 덤불이 빈틈없이 덮고, 잎이 진 갈색은 드문드문 섞인다(N253 H000).
+	lush = true
 	over_wall(bank,height)
-	ruddy = true
 	over_slope()
-	ruddy = false
+	lush = false
 	over_west()
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
@@ -85,7 +87,7 @@ func scatter(label: String,mesh: Mesh,items: Array,near: float,far: float,shadow
 func put(at: Vector3,out: Vector3,size: float,green: float) -> void:
 	var up := (Vector3.UP-out*out.y).normalized()
 	var turn := Basis(up.cross(out).normalized(),up,out)*Basis(Vector3.BACK,rng.randf_range(-.45,.45))
-	var kind := 3 if rng.randf()<green else rng.randi()%3+(4 if ruddy else 0)
+	var kind := 3 if rng.randf()<(.90 if lush else green) else rng.randi()%3+(4 if lush else 0)
 	spots[kind].append(Transform3D(turn.scaled(Vector3(size*rng.randf_range(.9,1.25),size,size*rng.randf_range(.8,1.35))),at))
 
 # 서쪽 옹벽. 서쪽 끝은 돌이 드문드문 보이고 육교 쪽으로 갈수록 빈틈없이 덮인다.
@@ -165,12 +167,12 @@ func over_west() -> void:
 func tangle(green: bool,mat: Material,thin := false,red := false) -> Mesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	core(tool,Color("3f4c26") if green else Color("2d2118" if red else "54462f"),3 if thin else 6)
+	core(tool,Color("2b3a1e") if green else Color("2d2118" if red else "54462f"),3 if thin else 6)
 	# 줄인 모양은 줄기 수를 셋에 하나로 하고 그만큼 굵게 한다.
 	for i in 14 if thin else 40:
 		var p := Vector2(rng.randf_range(-.6,.6),rng.randf_range(-.1,.65))
 		var way := Vector2(rng.randf_range(-1.,1.),-rng.randf_range(.3,1.4)).normalized()
-		var tint := Color((RUST_STEMS if red else STEMS)[rng.randi()%STEMS.size()])
+		var tint := Color((GREEN_STEMS if green else RUST_STEMS if red else STEMS)[rng.randi()%STEMS.size()])
 		var wide := rng.randf_range(.006,.013)*(2.4 if thin else 1.)
 		var lift := rng.randf_range(.03,.13)
 		var before := Vector3(p.x,p.y,lump(p.x,p.y)+.02)
@@ -180,9 +182,9 @@ func tangle(green: bool,mat: Material,thin := false,red := false) -> Mesh:
 			p += way*rng.randf_range(.12,.22)*5./steps
 			var after := Vector3(p.x,p.y,lump(p.x,p.y)+.02+lift*sin(PI*(s+1)/float(steps)))
 			strip(tool,before,after,wide*(1.-.6*s/steps),tint)
-			if rng.randf()<.42:
-				for n in 2 if thin else 3:
-					leaf(tool,before.lerp(after,rng.randf()),Color((FRESH if green and rng.randf()<.8 else RUST_DRY if red else DRY)[rng.randi()%3]).darkened(rng.randf()*.25),1.7 if thin else 1.)
+			if rng.randf()<(.80 if green else .42):
+				for n in 2 if thin else 4 if green else 3:
+					leaf(tool,before.lerp(after,rng.randf()),Color((FRESH if green and rng.randf()<.95 else RUST_DRY if red else DRY)[rng.randi()%3]).darkened(rng.randf()*.25),(1.7 if thin else 1.)*(1.75 if green else 1.))
 			before = after
 	tool.set_material(mat)
 	return tool.commit()

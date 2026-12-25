@@ -1,0 +1,11 @@
+{
+	"E11": {
+		"about": "텃밭 골목 N022~N036",
+		"seed": 1136,
+		"box": [296, -264, 350, -238],
+		"stone": ["*Stone*", "*/Masonry*", "*Blocks*", "*/Blockwork*", "*Bank*", "*Steps*", "*/Soil*"],
+		"stained": ["*/CornerBlocks", "*/BackBankScan"],
+		"avoid": [[304, -240, 3]],
+		"amount": {"foot": 0.35, "ledge": 0.5, "joint": 0.15, "leaves": 0.6, "runs": 0.9}
+	}
+}

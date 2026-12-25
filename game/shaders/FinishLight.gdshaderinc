@@ -17,6 +17,9 @@ void light() {
 		fl_power *= finish_day;
 #endif
 	}
+#ifdef BOUNCED
+	else if (LIGHT_IS_DIRECTIONAL) fl_power *= finish_sun;
+#endif
 	float fl_edge = 2.*fl_lh*fl_lh*ROUGHNESS-.5;
 	float fl_grown = (1.+fl_edge*pow(1.-fl_nv,5.))*(1.+fl_edge*pow(1.-fl_nl,5.));
 	vec3 fl_lit = DIFFUSE_LIGHT+fl_power*fl_grown/PI;

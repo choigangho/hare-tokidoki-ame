@@ -20,7 +20,7 @@ const RIDGE := .6
 const GLASS_S := 2.2
 const SOUTH := 3.6
 # 사진의 천장은 회색 골판이다. N297은 그늘진 갈색, N290은 옅은 회색으로 찍혀 그 가운데(N277)에 맞춘다.
-const SOFFIT := "7#928f8a"
+const SOFFIT := "7#8f897e"
 const FRAME := "55733f"
 const EDGE_TINT := "667852"
 # 굵은 아치 뼈대와 형광등의 간격(m). N297 H045 사진에서 눈높이로 거리를 되짚어 쟀다.
@@ -471,7 +471,9 @@ func stair_cover() -> void:
 	var tin := ShaderMaterial.new()
 	tin.shader = preload("res://shaders/RibRoof.gdshader")
 	tin.set_shader_parameter("size",Vector2(run,NEAR.distance_to(FAR)))
-	tin.set_shader_parameter("soot",.55)
+	tin.set_shader_parameter("tint",Color("9b9d98"))
+	tin.set_shader_parameter("glow",.20)
+	tin.set_shader_parameter("soot",.95)
 	tin.set_shader_parameter("grain",grain)
 	sheet(NEAR+Vector2(0,.06),FAR+Vector2(0,.06),(A+Z)*.5,run,tin,"StairCoverSheet",false)
 	sheet(NEAR+Vector2(0,.06),FAR+Vector2(0,.06),(A+Z)*.5,run,tin,"StairCoverSheet",true)
