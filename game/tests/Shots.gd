@@ -3,7 +3,7 @@ extends SceneTree
 ## --list 파일 --out 폴더 [--group 묶음] [--near 45] [--big .5] [--size 1280x1280] [--limit 25] [--png] [--again] [--plain-detail]
 ## 줄: 묶음 이름 x z 눈높이 방위 위아래 화각 날씨 시각 [덧붙임=값 ...]
 ##   눈높이는 그 자리 바닥에서 잰 m, =12.3 이면 절대 높이. 방위는 북쪽이 0 이고 시계 방향, 위아래는 위가 +.
-##   덧붙임: tilt=방위,위아래,기울기 (tools/photo/pose.py 의 값)  frames=30 (이어지는 프레임)  step=2 (몇 프레임마다)  rooms=1 (창문 속 방을 켬. 0 은 끔)
+##   덧붙임: tilt=방위,위아래,기울기 (tools/photo/pose.py 의 값)  frames=30 (이어지는 프레임)  step=2 (몇 프레임마다)  rooms=1 (창문 속 방을 켬. 0 은 끔)  carve=0 (돌벽 줄눈의 깊이를 끔)
 ## --near 는 자리 둘레 몇 m 를 남길지, --big 은 큰 물건을 제 크기의 몇 배 거리까지 더 남길지. --near 0 이면 다 남긴다.
 ## 이미 찍은 자리는 건너뛴다. 찍다가 꺼진 자리는 이름.try 가 남아 다음에 켤 때 맨 뒤로 간다.
 const FAR := 9999.
@@ -220,6 +220,8 @@ func run() -> void:
 		# 가까운 창에 세울 방의 그림을 다 읽을 때까지
 		while HareInteriors.on and HarePaneRooms.stage and HarePaneRooms.stage.task>=0:
 			await process_frame
+		if look:
+			look.finish.set_carve(float(s.get("carve","1")))
 		root.disable_3d = false
 		# 비침 상자가 새 자리에서 다시 찍히고 눈이 그 자리 밝기에 익을 때까지
 		await frames(24 if s.at.distance_to(last)>.5 else 4)
