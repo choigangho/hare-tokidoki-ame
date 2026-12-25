@@ -121,9 +121,9 @@ void fragment() {
 	float b = lane_hash(id+71.);
 	// 줄눈은 한쪽 3 mm쯤. 이 빠진 모서리는 조금 더 넓게 벌어진다.
 	float rim = max(abs(cell.x),abs(cell.y))+(fine-.5)*.030;
-	float edge = .474-.020*step(.90,b);
+	float edge = .462-.022*step(.86,b);
 	float joint = smoothstep(edge-wide.x*.6-.008,edge+wide.x*.6+.006,rim)*(1.-far*.5);
-	vec3 col = stone*(.86+.28*a)*mix(vec3(1.),vec3(1.05,1.0,.92),step(.80,b));
+	vec3 col = stone*(.93+.14*a)*mix(vec3(1.),vec3(1.04,1.0,.94),step(.88,b));
 	col *= .74+.52*fine*.6+.52*tiny*.4;
 	col = mix(col,stone*1.0,far*.5);
 	// 줄눈에 낀 흙과 드문드문 번진 이끼
@@ -131,6 +131,15 @@ void fragment() {
 	vec3 dirt = mix(vec3(.052,.048,.042),vec3(.055,.066,.034),moss);
 	col = mix(col,dirt,joint*.92);
 	col *= mix(1.,.72,smoothstep(.40,.70,broad)*.8);
+	// 물이 고였다 마른 얼룩과 타일 겉이 벗겨져 희끗한 자리
+	float blot = texture(grain,spot.xz*.13+.37).r*.6+broad*.4;
+	col *= mix(1.10,.74,smoothstep(.34,.62,blot));
+	col = mix(col,vec3(.235,.235,.225),smoothstep(.60,.78,tiny*.5+fine*.5)*.35*(1.-far));
+	// 발길이 닿지 않는 양 가장자리에는 흙때가 앉고, 담 밑 한 뼘은 이끼까지 낀다. 가운데는 밟혀 조금 밝다.
+	float brink = min(UV2.x,1.-UV2.x)+(broad-.5)*.16+(fine-.5)*.06;
+	col = mix(col,col*vec3(.56,.54,.47),smoothstep(.30,.06,brink)*.95);
+	col = mix(col,dirt*(.8+.5*tiny),smoothstep(.09,.01,brink)*(.45+.45*moss));
+	col *= 1.+.12*smoothstep(.26,.44,brink);
 	// 모서리는 둥글게 닳고, 판은 저마다 살짝 기울었다.
 	vec2 tilt = (vec2(lane_hash(id+13.),lane_hash(id+37.))-.5)*.10;
 	vec2 round_off = sign(cell)*smoothstep(vec2(.40),vec2(.49),abs(cell))*.45;
@@ -138,21 +147,35 @@ void fragment() {
 	lean = normalize(mix(lean,vec3(0.,1.,0.),far));
 	NORMAL = normalize((VIEW_MATRIX*vec4(lean,0.)).xyz);
 	ALBEDO = col;
-	ROUGHNESS = mix(.70+.18*fine,.95,joint);
+	ROUGHNESS = mix(.62+.24*fine+.12*smoothstep(.24,.06,brink),.95,joint);
 	SPECULAR = .38;
 }
 """
 static var lane_code: Shader
 
+# UV2.x는 길을 가로지른 자리(0과 1이 양 가장자리)다. 담 밑에 흙과 이끼가 모이는 데 쓴다.
 func lane_tiles(rows: Array,title: String) -> void:
-	tile_sheet(rows,title)
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for cell: Array in rows:
+		for k: int in [0,1,2,0,2,3]:
+			tool.set_normal(Vector3.UP)
+			tool.set_uv(cell[k][1])
+			tool.set_uv2(Vector2(0. if k<2 else 1.,0.))
+			tool.add_vertex(cell[k][0])
+	var node := MeshInstance3D.new()
+	node.name = title
+	node.mesh = tool.commit()
+	add_child(node)
 	if not lane_code:
 		lane_code = Shader.new()
 		lane_code.code = LANE_SKIN
 	var skin := ShaderMaterial.new()
 	skin.shader = lane_code
 	skin.set_shader_parameter("grain",grain)
-	(get_child(-1) as MeshInstance3D).material_override = skin
+	# 가장자리 흙때를 스스로 그리므로 공통 이음선(Sow.gd)은 바닥에 덧그리지 않는다.
+	skin.set_meta("own_edges",true)
+	node.material_override = skin
 
 # 전봇대에 두른 띠. 검은 바탕에 세로로 노란 줄이 선다.
 func pole_band(at: Vector3,radius: float) -> void:
@@ -370,6 +393,7 @@ uniform float dent_depth = 1.;
 uniform vec2 uv_scale = vec2(1.);
 uniform vec3 tint = vec3(1.);
 varying vec3 stain_at;
+varying vec3 stain_way;
 float stain_hash(vec2 p) {
 	p = fract(p*vec2(.1031,.1030));
 	p += dot(p,p.yx+33.33);
@@ -383,10 +407,16 @@ float stain_noise(vec2 p) {
 }
 void vertex() {
 	stain_at = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	stain_way = normalize((MODEL_MATRIX*vec4(NORMAL,0.)).xyz);
 }
 void fragment() {
-	vec2 at = UV*uv_scale;
-	vec3 col = texture(skin,at).rgb*tint*pow(COLOR.rgb,vec3(2.2));
+	// 돌의 옆면과 모서리에서 결이 빗살처럼 늘어나지 않게 세계 자리에서 세 방향으로 입힌다.
+	vec3 w = pow(abs(normalize(stain_way)),vec3(5.));
+	w /= w.x+w.y+w.z;
+	vec2 qx = vec2(stain_at.z,-stain_at.y)*uv_scale;
+	vec2 qy = stain_at.xz*uv_scale;
+	vec2 qz = vec2(stain_at.x,-stain_at.y)*uv_scale;
+	vec3 col = (texture(skin,qx).rgb*w.x+texture(skin,qy).rgb*w.y+texture(skin,qz).rgb*w.z)*tint*pow(COLOR.rgb,vec3(2.2));
 	float down = (1.-COLOR.a)*.9;
 	vec2 q = vec2(stain_at.x-stain_at.z*.6,stain_at.y)+100.;
 	float broad = stain_noise(q*vec2(1.7,.6));
@@ -405,8 +435,14 @@ void fragment() {
 	ALBEDO = col;
 	ROUGHNESS = .9;
 	SPECULAR = .35;
-	NORMAL_MAP = texture(dents,at).rgb;
-	NORMAL_MAP_DEPTH = dent_depth;
+	vec2 sx = (texture(dents,qx).rg*2.-1.)*dent_depth;
+	vec2 sy = (texture(dents,qy).rg*2.-1.)*dent_depth;
+	vec2 sz = (texture(dents,qz).rg*2.-1.)*dent_depth;
+	vec3 push = vec3(0.,sx.y,sx.x)*w.x+vec3(sy.x,0.,-sy.y)*w.y+vec3(sz.x,sz.y,0.)*w.z;
+	// 틈으로 꺾이는 옆면은 요철을 줄이고 어둡게 눌러 톱니처럼 번쩍이지 않게 한다.
+	float front = smoothstep(.004,.020,UV2.x);
+	NORMAL = normalize(NORMAL+(VIEW_MATRIX*vec4(push*mix(.18,1.,front),0.)).xyz);
+	ALBEDO *= mix(.62,1.,front);
 }
 """
 # 크게 깎은 화강암을 줄눈 없이 맞춰 쌓은 석축. rough이면 크기가 섞인 막돌을 시멘트로 메운다.
@@ -423,8 +459,8 @@ func cut_stones(line: Array,low: Array,high: Array,lean: float,seed_index: int,t
 		face.mud = Color(.55,.54,.51)
 	if filled:
 		# 틈을 밝은 회반죽으로 메운 담
-		face.tones = ["a5a4a1","97979a","b0ada6","8c8d8c","a8a199","9c9b9a","b3afa8"]
-		face.mortar = .72
+		face.tones = ["aca491","9e998c","b6ab95","948f84","b0a188","a39c8f","b8ae9a"]
+		face.mortar = .94
 		face.mud = Color(.60,.60,.58)
 	# 갓을 얹지 않은 담에는 녹물이 흐르지 않는다.
 	face.run_off = 0. if rough else (.001 if filled else STAIN_DEEP)
@@ -432,7 +468,10 @@ func cut_stones(line: Array,low: Array,high: Array,lean: float,seed_index: int,t
 	if rough:
 		face.diamonds(.40,.023,.028)
 	else:
-		face.ashlar(.66,.44,.005,.040)
+		if filled:
+			face.rubble(.62,.42,[],.006,.026)
+		else:
+			face.ashlar(.66,.44,.005,.040)
 	face_up(face,title)
 	var stones := get_child(-1) as MeshInstance3D
 	var grit := stones.material_override as StandardMaterial3D
@@ -645,24 +684,33 @@ func tin_cladding(long: float,low: float,high: float,z: float) -> void:
 		var plate := floorf(i/7.)
 		var age := .5+.5*sin(plate*2.4+long)
 		var pale := Color(1.,.98,.95).lerp(Color(.80,.76,.74),age)
-		var line := [Vector2(0,0),Vector2(w*.70,0),Vector2(w*.78,.016),Vector2(w*.92,.016),Vector2(w,0)]
+		# 넓은 면은 가운데가 살짝 배부르고 골은 둥글어, 비친 하늘이 세로 띠로 번진다.
+		var line := [Vector2(0,0),Vector2(w*.20,.0022),Vector2(w*.45,.0030),Vector2(w*.66,.0008),Vector2(w*.72,.004),Vector2(w*.78,.012),Vector2(w*.84,.0155),Vector2(w*.90,.012),Vector2(w*.96,.004),Vector2(w,0)]
 		for part: Array in [[low,low+.5,.62,.95],[low+.5,high,.95,1.06]]:
-			for k in 4:
+			for k in line.size()-1:
 				var a: Vector2 = line[k]
 				var c: Vector2 = line[k+1]
 				var y0: float = part[0]
 				var y1: float = part[1]
-				var under := pale*float(part[2])
-				var upper := pale*float(part[3])
+				# 꼭짓점 색은 1 에서 잘리니 셋으로 나눠 담고 칠 색을 그만큼 밝힌다.
+				# 골 등성이는 칠이 닳아 밝고, 볕을 등진 옆면은 짙다. 넓은 면은 한쪽으로 갈수록 옅게 밝아진다.
+				var gleam: float = [.85,.93,1.02,1.08,.40,.72,2.00,2.60,1.30][k]/3.
+				var under := pale.lerp(Color(.86,.90,.88),.35)*float(part[2])*gleam
+				var upper := pale*float(part[3])*gleam
 				cells.append([[Vector3(x+a.x,y0,z+a.y),Vector3(x+c.x,y0,z+c.y),Vector3(x+c.x,y1,z+c.y),Vector3(x+a.x,y1,z+a.y)],[Vector2(x+a.x,-y0),Vector2(x+c.x,-y0),Vector2(x+c.x,-y1),Vector2(x+a.x,-y1)],[under,under,upper,upper]])
 	var skin := StandardMaterial3D.new()
-	skin.albedo_color = Color("80503d")
+	skin.albedo_color = Color(.70,.47,.40)
 	if HareScans.ready(["enamel_metal"]):
 		# 칠한 쇠판의 긁힘과 얼룩. 색은 붉은 갈색으로 눌러 쓴다.
 		skin = HareScans.skin("enamel_metal",1.6)
-		skin.albedo_color = Color(.98,.86,.88)
+		skin.albedo_color = Color(1.25,1.03,1.08)
+		skin.normal_scale = .10
+		skin.roughness_texture = null
 	skin.vertex_color_use_as_albedo = true
-	skin.roughness = .58
+	# 칠이 남은 쇠판이라 골을 따라 하늘빛이 길게 비친다.
+	skin.roughness = .24
+	skin.metallic = 0.
+	skin.metallic_specular = 1.
 	sheet(cells,skin,"TinCladding")
 	# 위아래 판이 겹친 자리. 판마다 높이가 조금씩 다르고 골을 따라 접힌다.
 	var laps := []
@@ -675,7 +723,7 @@ func tin_cladding(long: float,low: float,high: float,z: float) -> void:
 		for k in 4:
 			var a: Vector2 = line[k]
 			var c: Vector2 = line[k+1]
-			var dark := Color(.40,.36,.36)
+			var dark := Color(.13,.12,.12)
 			laps.append([[Vector3(x+a.x,y-.007,z+a.y+.004),Vector3(x+c.x,y-.007,z+c.y+.004),Vector3(x+c.x,y+.007,z+c.y+.001),Vector3(x+a.x,y+.007,z+a.y+.001)],[Vector2(x+a.x,-y),Vector2(x+c.x,-y),Vector2(x+c.x,-y-.014),Vector2(x+a.x,-y-.014)],[dark,dark,dark,dark]])
 	sheet(laps,skin,"TinLap")
 

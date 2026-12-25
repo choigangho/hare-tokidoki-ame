@@ -44,24 +44,10 @@ func dress(house: Dictionary,wood: Texture2D,cement: Texture2D,edges: PackedVect
 			piece(Vector3(x,path_height(d)-.092,d),Vector3(.698,.184,.494),STONE,Basis(Vector3.RIGHT,-.045))
 	diner()
 	fruit_window()
-	# N305 135도. 셔터 위 낮은 기와 처마와 뒤로 들어간 창.
-	piece(Vector3(4.1,5.19,-1.84),Vector3(6.08,2.92,3.41),"98816d")
-	for x: float in [2.53,5.57]:
-		piece(Vector3(x,5.668,-.101),Vector3(2.27,1.022,.09),"342e2b")
-		for i in 4:
-			piece(Vector3(x-.99+i*.66,5.668,-.02),Vector3(.055,1.044,.084),"705a48")
-		piece(Vector3(x,5.142,.01),Vector3(2.36,.074,.194),"493632")
-	# N298에서 이웃 상층과 높이가 갈리는 용마루, 그 아래로 처마 끝을 내린다.
-	var slope := Basis(Vector3.RIGHT,.414)
-	var roof := Vector3(4.1,6.83,-.68)
-	piece(roof,Vector3(6.52,.13,2.72),"38383d",slope)
-	for i in 36:
-		piece(roof+slope*Vector3((i-17.5)*.18,.076,0),Vector3(.063,.052,2.74),"50535a",slope)
-	for i in 9:
-		piece(roof+slope*Vector3(0,.07,1.32-i*.295),Vector3(6.54,.035,.045),"2f3036",slope)
-	piece(Vector3(4.1,7.435,-1.91),Vector3(6.67,.173,.196),"34343a")
-	piece(Vector3(4.1,6.263,.565),Vector3(6.56,.12,.126),"353436")
-	piece(Vector3(4.1,5.128,-.084),Vector3(5.92,.26,.14),"695044")
+	var upper := preload("res://world/districts/shopping/TrackUpper.gd").new()
+	upper.name = "Upper"
+	add_child(upper)
+	upper.stand(cement,wood)
 	# 샛길 모서리의 인입선은 맞은편 은행으로 넘기지 않는다.
 	var cables := HareStreetProps.new()
 	add_child(cables)
@@ -75,14 +61,6 @@ func dress(house: Dictionary,wood: Texture2D,cement: Texture2D,edges: PackedVect
 		piece(end,Vector3(.099,.078,.18),"444347")
 		cables.wire(start+Vector3.UP*[5.78,6.15,8.74][i],end,.28+i*.055,.022)
 	cables.finish()
-	# N307에서 차양 너머로 보이는 짙은 판벽과 처마 밑의 긴 창.
-	piece(Vector3(9.63,5.22,-1.86),Vector3(4.94,3.08,3.48),"513f38")
-	piece(Vector3(9.63,6.83,-1.72),Vector3(5.22,.16,4.12),"383537",Basis(Vector3.RIGHT,.048))
-	piece(Vector3(9.63,5.37,-.092),Vector3(4.29,1.21,.07),"262729")
-	for i in 7:
-		piece(Vector3(7.5+.71*i,5.37,-.04),Vector3(.055,1.22,.061),"64544b")
-	for y: float in [4.75,5.67,5.97]:
-		piece(Vector3(9.63,y,-.033),Vector3(4.37,.058,.063),"75635b")
 	florist(house,edges)
 	for run: Vector3 in [Vector3(.024,2.962,.455),Vector3(3.,4.19,.16),
 			Vector3(4.25,4.56,.516),Vector3(4.59,9.11,.16),Vector3(9.15,13.59,.712)]:
@@ -232,16 +210,16 @@ func side_window(house: Dictionary,edges: PackedVector2Array) -> void:
 		piece(pipe+Vector3.UP*h-wall.z*.046,Vector3(.12,.044,.083),TEAL,wall)
 
 func florist(house: Dictionary,edges: PackedVector2Array) -> void:
-	piece(Vector3(11.415,3.665,.245),Vector3(4.295,1.077,.094),TEAL)
-	piece(Vector3(11.415,3.665,.303),Vector3(4.146,.942,.038),PAPER)
-	letter("雨 あ が り 花 店",Vector3(11.415,3.702,.341),.393,TEAL)
+	piece(Vector3(11.415,3.175,.245),Vector3(4.295,.74,.094),TEAL)
+	piece(Vector3(11.415,3.175,.303),Vector3(4.17,.63,.038),PAPER)
+	letter("雨 あ が り 花 店",Vector3(11.415,3.185,.341),.36,TEAL)
 	piece(Vector3(11.41,2.692,.875),Vector3(4.164,.223,.042),TEAL)
 	letter("花束　　切り花　　鉢植え",Vector3(11.41,2.695,.905),.115,CREAM)
 	# 보도 양쪽에서 읽히는 작은 돌출 간판.
-	piece(Vector3(13.548,3.48,.691),Vector3(.119,.956,1.065),TEAL)
+	piece(Vector3(13.548,3.10,.691),Vector3(.119,.80,.92),TEAL)
 	for side: float in [-1.,1.]:
-		piece(Vector3(13.548+side*.062,3.48,.72),Vector3(.015,.838,.888),PAPER)
-		letter("花",Vector3(13.548+side*.076,3.49,.72),.564,TEAL,side*PI/2)
+		piece(Vector3(13.548+side*.062,3.10,.70),Vector3(.015,.70,.80),PAPER)
+		letter("花",Vector3(13.548+side*.076,3.11,.70),.50,TEAL,side*PI/2)
 	piece(Vector3(11.417,1.51,.175),Vector3(3.992,2.127,.128),"263b3a")
 	for i in 21:
 		piece(Vector3(9.536+i*.187,1.596,.244),Vector3(.183,1.99,.027),"59645a" if i%4 else "556158")

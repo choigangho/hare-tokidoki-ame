@@ -24,8 +24,8 @@ float inside(float v,float low,float high,float soft) {
 vec3 town(vec2 p,vec2 soft) {
 	float leaf = cloud(p*vec2(.55,.7))*.35+cloud(p*vec2(2.1,2.6))*.35+cloud(p*vec2(7.3,8.1))*.30;
 	vec3 bush = mix(vec3(.030,.023,.013),vec3(.170,.110,.052),smoothstep(.28,.72,leaf));
-	float ridge = 27.+3.6*cloud(vec2(p.x*.06,1.))+1.1*cloud(vec2(p.x*.6,4.));
-	vec3 above = mix(vec3(.62,.70,.78),vec3(.30,.44,.64),smoothstep(26.,60.,p.y));
+	float ridge = 19.5+3.6*cloud(vec2(p.x*.06,1.))+1.1*cloud(vec2(p.x*.6,4.));
+	vec3 above = mix(vec3(.62,.70,.78),vec3(.30,.44,.64),smoothstep(19.,52.,p.y));
 	above = mix(above,vec3(.80,.82,.84),smoothstep(.52,.80,cloud(p*vec2(.05,.10)))*.7);
 	float open = smoothstep(ridge-.3-soft.y,ridge+.3+soft.y,p.y);
 	vec3 col = bush;
@@ -67,7 +67,10 @@ vec3 town(vec2 p,vec2 soft) {
 	// 비탈 밑의 흰 난간 담과 길
 	col = mix(col,vec3(.42,.40,.37)*(.8+.3*cloud(p*1.4)),inside(p.y,1.9,2.5,.05+soft.y));
 	col = mix(col,vec3(.10,.097,.094),1.-smoothstep(1.75-soft.y,1.85+soft.y,p.y));
-	return mix(col*.8,above,open);
+	// 두꺼운 유리에 비친 것이라 짙고 옅은 차이가 눌리고 먼지 빛이 섞인다.
+	float tone = dot(col,vec3(.30,.59,.11));
+	col = mix(vec3(.060,.057,.054),mix(vec3(tone),col,.55),.50);
+	return mix(col,above,open);
 }
 
 void vertex() { at = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
@@ -84,15 +87,15 @@ void fragment() {
 	vec3 far = reflect(look,way);
 	float ahead = max(dot(far,outward),.10);
 	vec2 p = here+vec2(dot(far,along),far.y)*(60./ahead);
-	vec2 soft = clamp(fwidth(p)*.7,vec2(.02),vec2(1.2));
+	vec2 soft = clamp(fwidth(p)*1.4+.10,vec2(.12),vec2(1.4));
 	vec3 seen = town(p,soft);
 	float edge = 1.-clamp(-dot(look,way),0.,1.);
-	float gloss = .24+.70*pow(edge,3.);
+	float gloss = .15+.70*pow(edge,3.);
 	// 가리개가 없는 가운데 단은 속이 어두워 거울처럼 또렷하다.
 	float mirror = inside(here.y,bare.x,bare.y,.02);
 	ALBEDO = vec3(0.);
 	EMISSION = seen*mix(.85,1.,mirror);
-	ALPHA = clamp(mix(gloss,.90,mirror),0.,.95);
+	ALPHA = clamp(mix(gloss,.78,mirror),0.,.95);
 	ROUGHNESS = .06;
 	SPECULAR = .5;
 }

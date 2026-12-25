@@ -56,6 +56,8 @@ marks.finish()
 - 먼저 손으로 깐 얼룩(`stain`)이 있는 물건에 겹치지 않는다. 이끼가 낀 자리는 넷째 값을 `"moss"` 로 준다.
 - 덩어리 하나가 자국 하나로 세어진다.
 
+담과 집이 땅에 닿는 선 전체를 흙때로 잇고 풀과 마른 잎을 뿌리는 일은 [HareSow](SOW.md)가 한다. 그 구역에서는 `foot`과 `moss`를 새로 두르지 않는다.
+
 ## 자리 재기
 
 `godot --headless --path game --script res://tests/Walls.gd -- --at x,z,눈높이,방위 --grid 24`

@@ -22,6 +22,8 @@ const ShoreRow := preload("res://world/districts/harbor/ShoreRow.gd")
 # 과자점 문 앞(ShoreRow 의 원점)
 const BASE_FRONT := Vector2(183.795,-15.52)
 
+var snug := false
+
 func part_material(tint: String) -> Material:
 	var skin := HareRowSkin.of(tint)
 	return skin if skin else super.part_material(tint)
@@ -63,6 +65,16 @@ func ground(p: Vector3) -> float:
 	var y := walker.height_at(Vector2(w.x,w.z))
 	return y-global_position.y if is_finite(y) else NAN
 
+# 둘레 한 뼘에서 가장 높은 땅. 구운 바닥의 모서리가 포장을 뚫고 나오는 자리에 쓴다.
+func crest(p: Vector3) -> float:
+	var y := ground(p)
+	if is_finite(y):
+		for step: Vector3 in [Vector3(.2,0,0),Vector3(-.2,0,0),Vector3(0,0,.25),Vector3(0,0,-.25)]:
+			var near := ground(p+step)
+			if is_finite(near) and near-y<.09:
+				y = maxf(y,near)
+	return y
+
 func slab_skin(tint: String,size: Vector2,bumps := 0) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/WalkSlab.gdshader")
@@ -80,7 +92,7 @@ func carpet(rows: Array,uvs: Array,lift: float,mat: Material) -> void:
 	for row: Array in rows:
 		var line := []
 		for p: Vector3 in row:
-			var y := ground(p)
+			var y := crest(p) if snug else ground(p)
 			line.append(Vector3(p.x,y+lift,p.z) if is_finite(y) else Vector3.INF)
 		spots.append(line)
 	for i in rows.size()-1:
@@ -128,6 +140,11 @@ func strip_of(from: float,to: float,near: Callable,far: Callable,cuts: int,lift:
 	carpet(rows,uvs,lift,mat)
 
 func inner(x: float) -> float:
+	# 가게 세 칸의 디딤 앞, 그리고 은행 옆 샛길 어귀(N303 H135)
+	if x>41.45:
+		return 2.4
+	if x>27.4:
+		return -3.96+(x-28.25)*.328
 	if x>2.05:
 		return -garden.fence_depth(clampf(x,2.25,18.81))-.10
 	if x>.2:
@@ -143,13 +160,16 @@ func inner(x: float) -> float:
 
 func shop_side() -> void:
 	var from := minf(kerb[0].x,kerb[-1].x)+.1
-	var to := minf(26.6,maxf(kerb[0].x,kerb[-1].x)-.1)
-	strip_of(from,to,kerb_at,inner,9,.022,slab_skin(GREY,Vector2(.6,.6)))
+	var to := 45.9
+	strip_of(from,26.6,kerb_at,inner,9,.022,slab_skin(GREY,Vector2(.6,.6)))
+	snug = true
+	strip_of(26.6,to,kerb_at,inner,18,.028,slab_skin(GREY,Vector2(.6,.6)))
+	snug = false
 	# 길을 따라가는 선형 띠. 횡단보도 앞에는 점형 판이 있고 짧은 띠로 잇는다.
 	var band := func(x: float) -> float: return kerb_at(x)+1.42
-	strip_of(from,to,band,func(x: float) -> float: return kerb_at(x)+1.72,1,.027,slab_skin("d0a02c",Vector2(.3,.3),2))
-	strip_of(-.6,2.5,func(x: float) -> float: return kerb_at(x)+.30,func(x: float) -> float: return kerb_at(x)+.90,2,.027,slab_skin("d0a02c",Vector2(.3,.3),1))
-	strip_of(.75,1.35,func(x: float) -> float: return kerb_at(x)+.90,func(x: float) -> float: return kerb_at(x)+1.42,2,.027,slab_skin("d0a02c",Vector2(.3,.3),1))
+	strip_of(from,to,band,func(x: float) -> float: return kerb_at(x)+1.72,1,.036,slab_skin("d0a02c",Vector2(.3,.3),2))
+	strip_of(-.6,2.5,func(x: float) -> float: return kerb_at(x)+.30,func(x: float) -> float: return kerb_at(x)+.90,2,.036,slab_skin("d0a02c",Vector2(.3,.3),1))
+	strip_of(.75,1.35,func(x: float) -> float: return kerb_at(x)+.90,func(x: float) -> float: return kerb_at(x)+1.42,2,.036,slab_skin("d0a02c",Vector2(.3,.3),1))
 
 ## 양 끝이 둥글게 접힌 세 줄 난간. 보행 경계에도 넣는다.
 func rail(points: PackedVector3Array) -> void:
@@ -177,7 +197,7 @@ func rail(points: PackedVector3Array) -> void:
 		span(before,p+Vector3.UP*.26,.044,.044,IRON)
 
 func rails() -> void:
-	for run: Vector2 in [Vector2(4.6,12.4),Vector2(-7.0,-1.9),Vector2(-14.6,-8.4),Vector2(-34.4,-22.2)]:
+	for run: Vector2 in [Vector2(30.2,40.3),Vector2(4.6,12.4),Vector2(-7.0,-1.9),Vector2(-14.6,-8.4),Vector2(-34.4,-22.2)]:
 		var line := PackedVector3Array()
 		var n := ceili((run.y-run.x)/1.95)
 		for i in n+1:

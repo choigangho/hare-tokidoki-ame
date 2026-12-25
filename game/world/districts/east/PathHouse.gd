@@ -725,8 +725,9 @@ func skin_material(skin: String) -> ShaderMaterial:
 		return super.skin_material(skin)
 	var made := super.skin_material("pebble").duplicate() as ShaderMaterial
 	var shader := Shader.new()
-	shader.code = HareSwap.text(made.shader.code,["UV*62.","UV*21.","pg_slope.x*1.6-pg_slope.y*2.2,-.55,1.2","pg_slope.x*.45-pg_slope.y*.6,-.25,.4","NORMAL_MAP_DEPTH = .8","NORMAL_MAP_DEPTH = .45","ROUGHNESS = .22","ROUGHNESS = .10"])
+	shader.code = HareSwap.text(made.shader.code,["pg_slope.x*1.6-pg_slope.y*2.2,-.55,1.2","pg_slope.x*.45-pg_slope.y*.6,-.25,.4","NORMAL_MAP_DEPTH = .8","NORMAL_MAP_DEPTH = .45","ROUGHNESS = .22","ROUGHNESS = .10"])
 	made.shader = shader
+	made.set_shader_parameter("pg_grain",21.)
 	return made
 
 # 관을 두른 고리

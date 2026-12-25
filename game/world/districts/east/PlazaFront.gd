@@ -2,7 +2,7 @@ extends "res://world/districts/east/ShrineSteps.gd"
 ## N296·N283·N282·N293 본통 어귀 은행 앞 쉼터. 흰 타일을 붙인 낮은 담과 걸터앉는 단,
 ## 비스듬한 바위 판, 부채꼴 잔돌 포장, 둥근 화분과 돌 의자, 전화 부스.
 ## 담 앞선은 다섯 지점 방위로 구한 WestRoad.gd의 선이고, 높이와 화분 자리는 사진 비례로 추정했다.
-## 바위 위에 앉은 동상은 실존 인물일 수 있어 만들지 않았다.
+## 바위 위에 앉은 동상은 실존 인물일 수 있어 만들지 않고, 지어낸 자연석 장식을 놓았다.
 const FROM := Vector2(244.35,-69.0)
 const TO := Vector2(230.9,-59.95)
 const OUTER := .30
@@ -18,6 +18,7 @@ const STOOLS := [Vector2(3.95,2.25),Vector2(6.35,1.25),Vector2(7.1,1.75)]
 const POTS := [[4.55,3.10,"flower"],[6.45,3.05,"grass"],[7.75,2.75,"flower"],[8.85,2.35,"grass"],
 	[10.8,2.45,"flower"],[12.3,2.35,"grass"],[9.75,1.45,"flower"]]
 const BOOTH := Vector2(15.35,1.75)
+const LINE_WEST := [Vector2(227.48,-62.15),Vector2(226.12,-61.47),Vector2(224.43,-60.37),Vector2(220.80,-57.65)]
 const WORN := "626367"
 const FAINT := "56575a"
 const SCOOTER := Vector2(3.75,3.35)
@@ -195,6 +196,43 @@ func rock() -> void:
 	stone.index()
 	stone.generate_normals()
 	add_mesh(stone,tile(2),"PlazaRock")
+	standing_stones(grid[9][11][0],foot[1]-foot[0])
+
+# 바위 판 위에 세운 자연석 셋. 원본의 동상 자리를 비워 두지 않으려고 지어낸 장식이다.
+func standing_stones(at: Vector3,along: Vector3) -> void:
+	var way := Vector3(along.x,0,along.z).normalized()
+	var deep := way.cross(Vector3.UP)
+	var turn := Basis(way,Vector3.UP,deep)
+	for item: Array in [[Vector3(0,.36,0),Vector3(.33,.52,.22),.10,7],[Vector3(.52,.10,.10),Vector3(.24,.21,.21),-.5,19],[Vector3(-.50,.03,-.14),Vector3(.36,.13,.26),.3,31]]:
+		pebble(at+turn*(item[0] as Vector3),item[1],turn*Basis(Vector3.UP,item[2])*Basis(Vector3.BACK,.06*signf(item[2])),item[3])
+
+func pebble(center: Vector3,size: Vector3,turn: Basis,seed: int) -> void:
+	var noise := FastNoiseLite.new()
+	noise.seed = seed
+	noise.frequency = .8
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const N := 40
+	const M := 24
+	for j in M+1:
+		for i in N+1:
+			var a := TAU*(i%N)/N
+			var b := PI*j/M
+			var q := Vector3(sin(b)*cos(a),cos(b),sin(b)*sin(a))
+			# 둥근 돌이지만 몇 군데는 깎인 듯 평평하다.
+			var r := 1.+.16*noise.get_noise_3dv(q*1.1)+.05*noise.get_noise_3dv(q*4.)
+			for cut: Vector3 in [Vector3(.8,.5,.33),Vector3(-.6,.2,.77),Vector3(-.3,.9,-.2),Vector3(.1,-.1,-1.)]:
+				r = minf(r,.86/maxf(.05,q.dot(cut.normalized()))+.02*noise.get_noise_3dv(q*9.))
+			tool.set_color(Color(.5+.5*noise.get_noise_3dv(q*2.),0,0))
+			tool.set_uv(Vector2(float(i)/N,float(j)/M))
+			tool.add_vertex(center+turn*(q*r*size))
+	for j in M:
+		for i in N:
+			var k := j*(N+1)+i
+			for q: int in [k,k+N+1,k+1,k+1,k+N+1,k+N+2]:
+				tool.add_index(q)
+	tool.generate_normals()
+	add_mesh(tool,tile(2),"PlazaStone%d"%seed)
 
 func fan() -> void:
 	var outline := PackedVector2Array(FAN)
@@ -400,18 +438,20 @@ func white_line() -> void:
 	var posts: Array = preload("res://world/districts/east/WestRoad.gd").BOLLARDS
 	# 동쪽 끝은 닳아 없어졌다(N282 H180).
 	var line := PackedVector2Array()
-	for i in range(1,posts.size()):
+	for i in range(1,posts.size()-1):
 		var u: Vector2 = ((posts[mini(i+1,posts.size()-1)] as Vector2)-(posts[i-1] as Vector2)).normalized()
 		var out := Vector2(-u.y,u.x)
 		if out.y>0.:
 			out = -out
 		line.append((posts[i] as Vector2)+out*1.15)
+	# 볼라드가 끝난 뒤에도 가게 앞을 지나 이어진다(N303 H135·H180).
+	line.append_array(LINE_WEST)
 	for i in line.size()-1:
 		var count := maxi(1,ceili(line[i].distance_to(line[i+1])/.6))
 		for k in count:
 			var p := line[i].lerp(line[i+1],float(k)/count)
 			var q := line[i].lerp(line[i+1],(k+1.)/count)
-			span(Vector3(p.x,level(p,ground,levels)+.012,p.y),Vector3(q.x,level(q,ground,levels)+.012,q.y),.12,.012,WORN)
+			span(Vector3(p.x,level(p,ground,levels)+.012,p.y),Vector3(q.x,level(q,ground,levels)+.012,q.y),.11,.012,WORN)
 	# 담 밑을 따라 희미하게 남은 가는 선(N293 H180)
 	var count := ceili(length/.6)
 	for k in count:
