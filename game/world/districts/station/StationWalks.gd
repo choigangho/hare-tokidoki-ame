@@ -503,13 +503,15 @@ func corner_side() -> void:
 	for part: Array in [[.10,3.30,8,0.,slab_skin(GREY,Vector2(.6,.6))],[1.12,1.42,1,.006,slab_skin("d0a02c",Vector2(.3,.3),2)]]:
 		var rows := []
 		var uvs := []
-		var n := ceili((long+1.4)/.4)
+		# 범포점 앞에서 북쪽 보도의 판석 밑으로 들어가 두 보도 사이의 빈 곳을 메운다.
+		var reach_on := long+6.6
+		var n := ceili(reach_on/.4)
 		for i in n+1:
-			var along := (long+1.4)*i/n-.6
+			var along := reach_on*i/n-.6
 			var row := []
 			var paint := []
 			for k in int(part[2])+1:
-				var d := lerpf(part[0],part[1],float(k)/int(part[2]))
+				var d := lerpf(maxf(part[0],.45 if along>long+.8 else 0.),part[1],float(k)/int(part[2]))
 				var at := a+way*along+back*d
 				row.append(to_local(Vector3(at.x,CORNER_TOP+part[3],at.y)))
 				paint.append(Vector2(along,d))
