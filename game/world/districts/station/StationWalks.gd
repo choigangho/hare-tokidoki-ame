@@ -627,6 +627,16 @@ func service_pole(foot: Vector3) -> void:
 	tube(rods,can,.25,.78,"a9b4bd")
 	tube(rods,can+Vector3.UP*.41,.27,.05,"8f9392")
 	piece(foot+turn*Vector3(-.2,6.8,.1),Vector3(.45,.07,.07),"8f9392",turn)
+	# 큰길을 건너 가게 쪽 전봇대로 가는 세 줄
+	for x: float in [-1.06,.30,1.06]:
+		var from := foot+turn*Vector3(x,9.75,.16)
+		var to := to_local(StationEdge.POSTS[1]+Vector3(x*.55,8.0,x*.5))
+		var last := from
+		for k in 14:
+			var u := (k+1)/14.
+			var next := from.lerp(to,u)-Vector3.UP*2.6*u*(1.-u)
+			span(last,next,.018,.018,"25282b")
+			last = next
 	walker.lamp_posts.append(to_global(foot))
 
 ## 두껍게 우거진 긴 생울타리. 둥근 덩어리를 겹쳐 윗선이 고르지 않다. 짙은 초록이고 사람 키의 두 배에 가깝다(N326 H180, N371 H315).
