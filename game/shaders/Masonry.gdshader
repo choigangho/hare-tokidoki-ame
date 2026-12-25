@@ -1,5 +1,9 @@
 shader_type spatial;
 #include "res://shaders/StonePlane.gdshaderinc"
+#include "res://shaders/Carve.gdshaderinc"
+// 줄눈의 깊이(m)와 돌 한 칸의 크기(1 m 에 몇 칸)
+const float CARVE_DEPTH = .042;
+const vec2 RUBBLE = vec2(2.72,3.95);
 
 uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 // 굽은 담의 옆면에는 첫 단면부터 쌓아 온 거리를 사용한다.
@@ -33,37 +37,74 @@ vec3 stone_seed(vec2 cell) {
 	return fract((p.xxy+p.yzz)*p.zyx);
 }
 
+// 눈길을 따라 내려가는 동안 둘레 아홉 돌의 자리를 다시 셈하지 않는다.
+float rubble_top(vec2 q,vec2[9] spots) {
+	float first = 9.;
+	float second = 9.;
+	for (int i=0;i<9;i++) {
+		vec2 d = q-spots[i];
+		float r = dot(d,d);
+		second = min(second,max(first,r));
+		first = min(first,r);
+	}
+	return smoothstep(.004,.115,(second-first)*.5);
+}
+
 void fragment() {
 	vec3 grit = texture(grain,wall*.48).rgb;
 	vec3 sand = texture(grain,wall*1.85).rgb;
 	// 빗물이 고이는 세로 띠와 각 돌의 색을 분리해 여러 돌을 거쳐 흐르게 한다.
 	vec3 wash = texture(grain,wall*vec2(.82,.109)).rgb;
 	float run = smoothstep(.075,.174,wash.g+.35*(grit.g-.11));
-	vec2 p = wall*vec2(2.72,3.95) + .68*vec2(grit.r,sand.b)+.48*wash.rg;
+	// 돌의 윤곽은 흐린 그림으로 휜다. 또렷한 그림으로 휘면 가장자리가 톱니처럼 뜯기고 틈이 흩어진다.
+	vec3 bend = textureLod(grain,wall*.48,5.).rgb;
+	vec3 sway = textureLod(grain,wall*vec2(.82,.109),5.).rgb;
+	vec2 p = wall*RUBBLE + .68*vec2(bend.r,bend.b)+.48*sway.rg;
+	p += .055*vec2(grit.r,sand.b);
 	p.x += .16*sin(p.y*1.3);
 	if (east_bank || garden_bank) {
-		p += (grit.gb + wash.rg * .6 - vec2(.2)) * vec2(1.4,1.8);
+		p += (bend.gb + sway.rg * .6 - vec2(.2)) * vec2(1.4,1.8);
 	}
-	vec2 base = floor(p);
-	vec2 f = fract(p);
+	vec3 across, up;
+	carve_frame(VERTEX,NORMAL,wall,across,up);
+	float close_by = carve_fade(VERTEX);
+	vec2 slide = close_by>0. ? carve_slide(VERTEX,NORMAL,across,up)*RUBBLE*CARVE_DEPTH*close_by : vec2(0.);
+	vec2 base = floor(p+slide*.5);
+	vec2 spots[9];
+	vec3 seeds[9];
+	for (int i=0;i<9;i++) {
+		vec2 k = base+vec2(float(i%3-1),float(i/3-1));
+		seeds[i] = stone_seed(k);
+		spots[i] = k+.5+(seeds[i].xy-.5)*vec2(.76,.58);
+	}
+	float under = 0.;
+	vec3 sunk = NORMAL;
+	if (close_by>0.) {
+		slide /= float(CARVE_STEPS);
+		for (int i=0;i<CARVE_STEPS;i++) {
+			if (rubble_top(p,spots)>=1.-float(i)/float(CARVE_STEPS)) break;
+			p += slide;
+		}
+		float here = rubble_top(p,spots);
+		vec2 lean = vec2(rubble_top(p+vec2(.004*RUBBLE.x,0.),spots)-here,rubble_top(p+vec2(0.,.004*RUBBLE.y),spots)-here)/.004;
+		sunk = normalize(NORMAL-(across*lean.x+up*lean.y)*CARVE_DEPTH*close_by*.8);
+		// 위로 튀어나온 돌이 하늘을 가린 만큼 그 밑이 어둡다.
+		under = max(0.,rubble_top(p+vec2(0.,.03*RUBBLE.y),spots)-here)*close_by;
+	}
 	float first = 9.;
 	float second = 9.;
 	vec2 face = vec2(0.);
 	float tone = .5;
 	float warm = .5;
-	for(int y=-1;y<=1;y++){
-		for(int x=-1;x<=1;x++){
-			vec2 k = vec2(float(x),float(y));
-			vec3 seed = stone_seed(base+k);
-			vec2 d = f-k-.5-(seed.xy-.5)*vec2(.76,.58);
-			float r = dot(d,d);
-			second = min(second,max(first,r));
-			if(r<first){
-				first = r;
-				face = d;
-				tone = seed.z;
-				warm = seed.x;
-			}
+	for (int i=0;i<9;i++) {
+		vec2 d = p-spots[i];
+		float r = dot(d,d);
+		second = min(second,max(first,r));
+		if (r<first) {
+			first = r;
+			face = d;
+			tone = seeds[i].z;
+			warm = seeds[i].x;
 		}
 	}
 	float edge = (second-first)*.5;
@@ -102,17 +143,18 @@ void fragment() {
 		}
 		EMISSION = ALBEDO*.081;
 	}
+	ALBEDO *= 1.-.45*under;
 	ROUGHNESS = .95;
 	// 줄눈은 들어가고 돌의 배는 나온다. 가까이에서만 빛의 방향을 따라 돌린다.
 	float seen = near_weight*(1.-smoothstep(12.,26.,length(VERTEX)));
 	if (seen>0.) {
-		float h = .034*smoothstep(0.,.17,edge)+.05*grit.g+.02*sand.g;
+		float h = .034*smoothstep(0.,.17,edge)*(1.-close_by)+.05*grit.g+.02*sand.g;
 		vec3 dx = dFdx(VERTEX);
 		vec3 dy = dFdy(VERTEX);
 		vec3 a = cross(dy,NORMAL);
 		vec3 b = cross(NORMAL,dx);
 		float area = dot(dx,a);
 		vec3 lean = sign(area)*(dFdx(h)*a+dFdy(h)*b);
-		NORMAL = normalize(abs(area)*NORMAL-lean*seen);
+		NORMAL = normalize(abs(area)*sunk-lean*seen);
 	}
 }

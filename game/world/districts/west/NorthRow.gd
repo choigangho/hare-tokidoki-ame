@@ -1021,11 +1021,8 @@ func studio_rail(places: Array,angles: Array) -> void:
 	# 두 짝 철제함과 그 둘레. 앞 모서리까지 보행 경계를 맞춘다.
 	var cabinet := to_local(Vector3(171.39,3.77,-54.76))
 	var axes := Basis(Vector3.UP,PI+.42)
-	piece(cabinet+Vector3.UP*.825,Vector3(1.18,1.53,.62),"aaa99f",axes)
-	piece(cabinet+Vector3.UP*1.62,Vector3(1.25,.063,.74),"cdc9be",axes)
+	HareStreetProps.attach(self,[["steel_cabinet",Transform3D(axes,cabinet)]])
 	for side: float in [-1.,1.]:
-		piece(cabinet+axes*Vector3(side*.282,.825,.315),Vector3(.553,1.43,.04),"48392e",axes)
-		piece(cabinet+axes*Vector3(side*.055,.91,.351),Vector3(.032,.159,.037),"aaa599",axes)
 		var a := cabinet+axes*Vector3(.59,0,.31*side)
 		var b := cabinet+axes*Vector3(-.59,0,.31*side)
 		boundary(a.x,a.z,b.x,b.z)

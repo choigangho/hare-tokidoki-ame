@@ -3,6 +3,9 @@ extends RefCounted
 const AREA := Rect2(49.05,-34.,4.6,8.5)
 const ORIGIN := Vector3(45.03,2.65,-25.42)
 const FOOT := -2.18
+# 분홍 차고 앞에 남은 옛 처마 밑 바닥을 새 문턱 높이로 덮는다.
+const PINK := Rect2(33.05,-25.45,3.75,.5)
+const PINK_LEVEL := 2.685
 const LEFT := 6.60
 const RIGHT := 7.98
 const SOLID := [Rect2(4.93,-2.45,1.17,.62),Rect2(6.14,-2.54,.40,.42),Rect2(8.12,-2.54,.40,.42),

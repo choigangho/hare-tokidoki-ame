@@ -100,7 +100,7 @@ func east_side() -> void:
 	drips(north)
 	ledge(0.,LONG,TOP,1.1,.7)
 	# 보 위에 붙은 짙은 띠. 비가 닿지 않아 그을린 듯 어둡다.
-	shade(-.1,LONG,.55,1.6,.42)
+	shade(-.1,LONG,.55,1.6,.72)
 	shade(15.3,18.3,1.66,1.3,.45)
 	plaster("mortar",[0.,TURN,-.60,TOP],FRONT,TAN,south,.17)
 	plaster("mortar",[TURN,LONG,-.60,TOP],FRONT,PALE,north,.17)
@@ -178,6 +178,6 @@ func underside() -> void:
 	begin(116)
 	for i in 13:
 		for j in 6:
-			var tone := Color("4f4a42").darkened(.12*dice.randf())
+			var tone := Color("41464a").darkened(.14*dice.randf())
 			patch("old",Vector3(i*.9,22.74,-j*.92),Vector3(0,0,-.915),Vector3(.895,0,0),tone,.5,dice.randf())
 	done("SchoolUnder",60.)

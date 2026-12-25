@@ -12,6 +12,15 @@ static func build(parent: Node3D,village: Node3D,floor_at: Callable) -> void:
 	alley_wall(marks)
 	marks.finish()
 
+# 비에 젖고 그을린 잿빛 콘크리트(N111). 얼룩과 요철은 스캔에서 가져오고, 스캔이 없으면 null.
+static func damp_concrete() -> ShaderMaterial:
+	if not HareScans.ready(["rough_concrete_dark"]):
+		return null
+	var damp := HareScans.wall("rough_concrete_dark",3.4,"3f4244","5c5f62",Vector2(.08,.25))
+	damp.set_shader_parameter("relief",.45)
+	damp.set_shader_parameter("stain",.1)
+	return damp
+
 # 길가의 굵은 기둥(N116). 귀가 둥글고 밑동에 시멘트를 두툼하게 덧발랐다.
 static func pillar(parent: Node3D,village: Node3D,at: Vector3,low: float,high: float) -> void:
 	const HALF := Vector2(.44,.69)
@@ -69,7 +78,8 @@ static func pillar(parent: Node3D,village: Node3D,at: Vector3,low: float,high: f
 	var node := MeshInstance3D.new()
 	node.name = "PassPillar"
 	node.mesh = st.commit()
-	node.material_override = Stones.skin(village,"Concrete048",1.45,1.6,1.8)
+	var damp := damp_concrete()
+	node.material_override = damp if damp!=null else Stones.skin(village,"Concrete048",1.45,1.6,1.8)
 	node.visibility_range_end = 120.
 	parent.add_child(node)
 
