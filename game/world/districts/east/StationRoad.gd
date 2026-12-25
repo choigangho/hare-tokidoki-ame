@@ -4,7 +4,7 @@ extends "res://world/districts/east/HighStreet.gd"
 ## 덮개의 선과 전선이 지나는 높이는 네 지점 사진의 방위와 올려본각으로 풀었다. 살의 간격과 두께는 추정이다.
 # 길 쪽 모서리가 본통 끝의 좁은 배수로(StreetMouth.gd GUTTER)와 한 줄로 이어진다. N297 여덟 방향을 바닥으로 펴서 쟀다.
 const WEST := Vector2(244.93,-67.16)
-const EAST := Vector2(253.11,-73.08)
+const EAST := Vector2(253.63,-71.78)
 # 길 쪽(북)으로 덮개의 폭
 const WIDE := .72
 const SLICE := .995
@@ -19,7 +19,10 @@ const SEAMS := [
 const LAYER_EAST := [Vector2(249.78,-73.41),Vector2(247.52,-74.66),Vector2(245.87,-75.53),Vector2(245.03,-75.91),Vector2(246.14,-76.80),Vector2(247.6,-78.0),Vector2(251.4,-75.4)]
 const LAYER_ROAD := [Vector2(247.6,-78.0),Vector2(246.14,-76.80),Vector2(245.13,-76.01),Vector2(244.20,-75.37),Vector2(242.84,-74.28),Vector2(241.69,-73.46),Vector2(240.93,-72.81),Vector2(240.27,-72.12),Vector2(239.60,-71.56),Vector2(238.6,-73.0),Vector2(246.5,-79.0)]
 const LIDS := [Vector2(247.22,-76.01),Vector2(249.95,-76.50)]
-const STEEL_TOP := Color(.29,.32,.35)
+const STEEL_TOP := Color(.135,.155,.18)
+# 북쪽 기둥 옆부터는 살 대신 무늬 철판을 덮었다(N295 H045).
+const PLATED := 8
+const PoleGear := preload("res://world/districts/east/PoleGear.gd")
 const MOUTH_POLE := Vector2(248.95,-63.35)
 const BRIDGE_POLE := Vector2(260.1,-84.36)
 const SHOP_POLE := Vector2(213.7,-49.35)
@@ -114,6 +117,15 @@ func grate() -> void:
 			flat_bar(steel,Vector2(a,d),Vector2(c,d),.024,sit,.026,tint*.92)
 		for e: float in [a+.006,c-.006]:
 			flat_bar(steel,Vector2(e,.02),Vector2(e,WIDE-.02),.012,sit,.026,tint*.9)
+		if i>=PLATED:
+			flat_bar(steel,Vector2(a+.012,WIDE*.5),Vector2(c-.012,WIDE*.5),WIDE-.05,sit-.001,.02,tint*1.05)
+			for k in 26:
+				for m in 18:
+					var u := lerpf(a+.04,c-.04,(k+.5)/26.)
+					var v := lerpf(.05,WIDE-.05,(m+.5)/18.)
+					var tilt := Vector2(.010,.010 if (k+m)%2==0 else -.010)
+					flat_bar(steel,Vector2(u,v)-tilt,Vector2(u,v)+tilt,.0045,sit+.0012,.0022,tint*1.35)
+			continue
 		# 길을 가로지르는 촘촘한 살과 그 위를 잇는 가는 봉
 		var rows := roundi((c-a)/.034)
 		for k in range(1,rows):
@@ -220,22 +232,22 @@ func cracks() -> void:
 	# 바위 단 모서리에서 어귀를 가로질러 곧게 이어진 두 줄과, 그 사이를 잇는 줄
 	for run: Array in [[Vector2(1.2,1.05),Vector2(8.6,1.75),.020],[Vector2(.3,2.5),Vector2(7.6,3.6),.017],[Vector2(-.6,4.3),Vector2(9.0,5.4),.014],
 			[Vector2(2.1,.85),Vector2(2.7,4.7),.017],[Vector2(4.9,.9),Vector2(5.3,3.3),.014],[Vector2(6.9,1.6),Vector2(7.6,5.2),.015],[Vector2(3.4,2.9),Vector2(6.2,1.5),.011]]:
-		crack(tool,run[0],run[1],run[2],.019,.05)
+		crack(tool,run[0],run[1],run[2]*.5,.019,.02,.035)
 	# 바위 화단 모서리 앞에서 만나 차도로 번지는 금(N282 H180)
 	for line: Array in [[.017,Vector2(2.21,5.15),Vector2(1.52,6.42),Vector2(1.06,7.37),Vector2(-.21,7.36),Vector2(-1.13,7.28)],
 			[.013,Vector2(-.03,4.86),Vector2(.31,6.34),Vector2(.80,6.89),Vector2(1.06,7.37)],
 			[.011,Vector2(2.09,5.69),Vector2(1.46,5.59),Vector2(.78,5.47),Vector2(.06,5.30)],[.012,Vector2(1.06,7.37),Vector2(1.73,7.45),Vector2(2.78,7.92)]]:
 		for i in range(2,line.size()):
-			crack(tool,line[i-1],line[i],float(line[0])*1.9,.019,.06,.06,.8)
+			crack(tool,line[i-1],line[i],float(line[0])*.95,.019,.03,.045,.8)
 	var seal := StandardMaterial3D.new()
-	seal.albedo_color = Color(.0065,.0065,.007)
+	seal.albedo_color = Color(.010,.011,.013)
 	seal.roughness = 1.
 	# 비스듬히 볼 때 하늘이 비쳐 누렇게 뜨지 않게 한다.
 	seal.metallic_specular = 0.
 	# 어귀 앞 차도를 가로지르는 이음매와 거기서 갈라진 금(N282 H135)
 	for line: Array in SEAMS:
 		for i in line.size()-1:
-			crack(tool,in_frame(line[i]),in_frame(line[i+1]),.052,.020,.07,.035,.8)
+			crack(tool,in_frame(line[i]),in_frame(line[i+1]),.021,.020,.03,.018,.8)
 	show_mesh("MouthCracks",tool,seal)
 	new_layer()
 	var gear := HareStreetProps.new()
@@ -359,10 +371,10 @@ func overhead(gear: Node3D) -> void:
 	# 과일 가게 앞 전봇대에서 은행 옆 전봇대로 가는 고압선 셋과 그 밑의 통신선(N293 H225, N295 H225)
 	var road := (MOUTH_POLE-SHOP_POLE).normalized()
 	var side := Vector3(-road.y,0,road.x)
-	for k: float in [-.8,-.4,.8]:
-		gear.wire(pole_top(SHOP_POLE,9.75)+side*k,pole_top(MOUTH_POLE,14.02)+side*k,.55,.017)
+	for i in 3:
+		gear.wire(pole_top(SHOP_POLE,9.75)+side*[-.8,-.4,.8][i],PoleGear.hook(pole_top(MOUTH_POLE,0.),true,i),.55,.017)
 	for k: float in [-.4,.4]:
-		gear.wire(pole_top(SHOP_POLE,8.75)+side*k,pole_top(MOUTH_POLE,12.82)+side*k,.70,.016)
+		gear.wire(pole_top(SHOP_POLE,8.75)+side*k,pole_top(MOUTH_POLE,12.50)+side*k*.4,.70,.016)
 	lashed(gear,pole_top(SHOP_POLE,6.4)+side*.2,pole_top(MOUTH_POLE,6.9)+side*.2,.75,.036)
 	gear.wire(pole_top(SHOP_POLE,5.9)+side*.2,pole_top(MOUTH_POLE,6.3)+side*.2,.95,.024)
 	# 큰길 위를 비스듬히 가로질러 육교 계단 옆 나무 전봇대로 가는 굵은 두 줄

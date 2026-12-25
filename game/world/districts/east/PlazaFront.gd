@@ -1,8 +1,8 @@
 extends "res://world/districts/east/ShrineSteps.gd"
 ## N296·N283·N282·N293 본통 어귀 은행 앞 쉼터. 흰 타일을 붙인 낮은 담과 걸터앉는 단,
-## 비스듬한 바위 판, 부채꼴 잔돌 포장, 둥근 화분과 돌 의자, 전화 부스.
+## 타일을 두른 대좌와 물결을 새긴 화강암 판, 부채꼴 잔돌 포장, 둥근 화분과 돌 의자, 전화 부스.
 ## 담 앞선은 다섯 지점 방위로 구한 WestRoad.gd의 선이고, 높이와 화분 자리는 사진 비례로 추정했다.
-## 바위 위에 앉은 동상은 실존 인물일 수 있어 만들지 않고, 지어낸 자연석 장식을 놓았다.
+## 원본의 앉은 동상은 실존 인물이라 본뜨지 않고, 같은 크기로 지어낸 청동(여행 가방과 양산, 고양이)을 놓았다.
 const FROM := Vector2(244.35,-69.0)
 const TO := Vector2(230.9,-59.95)
 const OUTER := .30
@@ -10,9 +10,11 @@ const TALL := .50
 const GAP := .16
 const SEAT := .36
 const SEAT_TALL := .27
-# 바위 판의 네 모서리(큰길 쪽 동·서, 안쪽 서·동)
-const ROCK := [Vector2(244.40,-68.62),Vector2(241.55,-66.70),Vector2(242.45,-65.20),Vector2(245.20,-66.55)]
-const FAN := [Vector2(.4,.86),Vector2(16.0,.86),Vector2(16.0,3.35),Vector2(3.2,3.35),Vector2(3.2,4.05),Vector2(.4,4.05)]
+# 대좌의 네 모서리. 담을 따라 서쪽으로 간 거리와 담에서 안쪽 거리로 적는다(앞 안쪽, 앞 큰길 쪽, 뒤 큰길 쪽, 뒤 안쪽)
+const PLINTH := [Vector2(.66,2.55),Vector2(-.02,-.02),Vector2(3.45,-.02),Vector2(3.70,2.12)]
+const PLINTH_TALL := .60
+const CELL := .108
+const FAN := [Vector2(.4,.86),Vector2(16.0,.86),Vector2(16.0,3.35),Vector2(10.6,3.45),Vector2(7.6,4.45),Vector2(.4,4.55)]
 const STOOLS := [Vector2(3.95,2.25),Vector2(6.35,1.25),Vector2(7.1,1.75)]
 # 담을 따라 서쪽으로 간 거리, 담에서 안쪽 거리, 심은 것
 const POTS := [[4.55,3.10,"flower"],[6.45,3.05,"grass"],[7.75,2.75,"flower"],[8.85,2.35,"grass"],
@@ -22,7 +24,7 @@ const LINE_WEST := [Vector2(227.48,-62.15),Vector2(226.12,-61.47),Vector2(224.43
 const WORN := "626367"
 const FAINT := "56575a"
 const SCOOTER := Vector2(3.75,3.35)
-const GRANITE := ["8e8c84","858279","979489"]
+const GRANITE := ["7b7b78","6f6e68","8a8a86"]
 var pave: Texture2D
 var ground: Callable
 var levels := {}
@@ -41,7 +43,7 @@ func build_front(village: Node3D,height: Callable) -> void:
 	if back.y<0:
 		back = -back
 	low_wall()
-	rock()
+	plinth()
 	fan()
 	stools()
 	pots()
@@ -51,8 +53,6 @@ func build_front(village: Node3D,height: Callable) -> void:
 	park(gear)
 	rail_boards()
 	white_line()
-	# 담 끝에서 포장 위로 비집고 나온 흙을 덮는 판석
-	piece(at_level(244.95,-68.45),Vector3(.62,.05,.62),"2#6b665c",Basis(Vector3.UP,.38))
 	gear.finish()
 	finish_tubes(tubes,20)
 	wall = Transform3D.IDENTITY
@@ -123,9 +123,9 @@ func tiled(tool: SurfaceTool,a0: float,a1: float,d0: float,d1: float,tall: float
 func low_wall() -> void:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	tiled(tool,0.,length,0.,OUTER,TALL)
-	# 바위 서쪽부터 안쪽에 한 단 낮은 걸터앉는 단이 붙는다. 사이는 좁은 도랑이다.
-	tiled(tool,3.35,length-.05,OUTER+GAP,OUTER+GAP+SEAT,SEAT_TALL)
+	tiled(tool,3.40,length,0.,OUTER,TALL)
+	# 대좌 서쪽부터 안쪽에 한 단 낮은 걸터앉는 단이 붙는다. 사이는 좁은 도랑이다.
+	tiled(tool,3.60,length-.05,OUTER+GAP,OUTER+GAP+SEAT,SEAT_TALL)
 	tool.generate_tangents()
 	add_mesh(tool,tile(0),"PlazaWall")
 	guard_line(spot(0,.15),spot(length,.15))
@@ -135,120 +135,292 @@ func low_wall() -> void:
 		var c := lerpf(3.4,length-.1,(i+1)/12.)
 		span(spot(a,OUTER+GAP*.5)+Vector3.UP*.05,spot(c,OUTER+GAP*.5)+Vector3.UP*.05,GAP+.02,.06,"3b3a35")
 
-# 타일 테두리 안에 놓인 바위. 세 갈래로 쪼갠 판이고 큰길 쪽이 높고 누렇다.
-func rock() -> void:
-	var foot: Array[Vector3] = []
-	for p: Vector2 in ROCK:
-		foot.append(Vector3(p.x,level(p,ground,levels),p.y))
-	var base := 0.
-	for p in foot:
-		base = maxf(base,p.y)
-	var middle := (foot[0]+foot[1]+foot[2]+foot[3])*.25
+# 대좌 위의 한 점. s 는 안쪽 0 에서 큰길 1, t 는 앞 0 에서 뒤 1, y 는 땅에서 잰 높이
+var plinth_floor := 0.
+func on_plinth(s: float,t: float,y: float) -> Vector3:
+	var flat: Vector2 = (PLINTH[0] as Vector2).lerp(PLINTH[1],s).lerp((PLINTH[3] as Vector2).lerp(PLINTH[2],s),t)
+	var p := FROM+u*flat.x+back*flat.y
+	return Vector3(p.x,plinth_floor+y,p.y)
+
+# 다섯 줄로 붙인 쪼갠 돌 타일의 상자. 맨 윗줄과 모서리 줄, 윗면은 매끈한 타일이다(사용자 사진).
+func plinth() -> void:
+	plinth_floor = -INF
+	for p: Vector2 in PLINTH:
+		plinth_floor = maxf(plinth_floor,spot(p.x,p.y).y)
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	const RIM := .40
+	var ring := [Vector2(0,0),Vector2(1,0),Vector2(1,1),Vector2(0,1)]
 	for i in 4:
-		var a := foot[i]
-		var c := foot[(i+1)%4]
-		var a_in := a.lerp(middle,.13)
-		var c_in := c.lerp(middle,.13)
-		var wide := a.distance_to(c)
-		var ta := Vector3(a.x,base+RIM,a.z)
-		var tc := Vector3(c.x,base+RIM,c.z)
-		var ia := Vector3(a_in.x,base+RIM,a_in.z)
-		var ic := Vector3(c_in.x,base+RIM,c_in.z)
-		var down := Vector3.UP*(RIM+.15)
-		# 모서리는 위에서 보아 반시계 방향으로 돈다.
-		quad(tool,[tc,ta,ta-down,tc-down],[Vector2(wide,0),Vector2.ZERO,Vector2(0,RIM+.15),Vector2(wide,RIM+.15)],[RIM,RIM,-.12,-.12])
-		quad(tool,[ta,tc,ic,ia],[Vector2.ZERO,Vector2(wide,0),Vector2(wide-.2,.2),Vector2(.2,.2)],[RIM,RIM,RIM,RIM])
-		guard_line(a.lerp(middle,.1),c.lerp(middle,.1))
-	add_mesh(tool,tile(0),"PlazaRockRim")
-	feet.append(middle)
+		var a: Vector2 = ring[i]
+		var c: Vector2 = ring[(i+1)%4]
+		var ta := on_plinth(a.x,a.y,PLINTH_TALL)
+		var tc := on_plinth(c.x,c.y,PLINTH_TALL)
+		# 타일이 잘리지 않게 폭을 장수에 맞춘다.
+		var count := roundf(ta.distance_to(tc)/CELL)
+		var wide := count*CELL
+		var deep := PLINTH_TALL+.20
+		var down := Vector3.UP*deep
+		slate(tool,[tc,ta,ta-down,tc-down],[Vector2(wide,0),Vector2.ZERO,Vector2(0,deep),Vector2(wide,deep)],count)
+		guard_line(on_plinth(lerpf(a.x,.5,.1),lerpf(a.y,.5,.1),0),on_plinth(lerpf(c.x,.5,.1),lerpf(c.y,.5,.1),0))
+	var across := roundf(on_plinth(0,0,0).distance_to(on_plinth(1,0,0))/CELL)*CELL
+	var along := roundf(on_plinth(0,0,0).distance_to(on_plinth(0,1,0))/CELL)*CELL
+	slate(tool,[on_plinth(0,0,PLINTH_TALL),on_plinth(1,0,PLINTH_TALL),on_plinth(1,1,PLINTH_TALL),on_plinth(0,1,PLINTH_TALL)],
+		[Vector2.ZERO,Vector2(across,0),Vector2(across,along),Vector2(0,along)],0.)
+	tool.generate_tangents()
+	add_mesh(tool,tile(4),"PlazaPlinth")
+	feet.append(on_plinth(.5,.5,0))
+	carved()
+	footing()
+	bronze()
+
+func slate(tool: SurfaceTool,p: Array,uv: Array,count: float) -> void:
+	var normal: Vector3 = ((p[1] as Vector3)-(p[0] as Vector3)).cross((p[2] as Vector3)-(p[0] as Vector3)).normalized()
+	for k: int in [0,2,1,0,3,2]:
+		tool.set_normal(normal)
+		tool.set_uv(uv[k])
+		tool.set_uv2(Vector2((p[k] as Vector3).y-plinth_floor,count))
+		tool.add_vertex(p[k])
+
+# 두 단으로 놓인 화강암. 안쪽 절반은 밀려오는 물결을 거칠게 새겼고, 큰길 쪽은 둥글게 솟은 물가다.
+const SLAB_S := Vector2(.11,.88)
+const SLAB_T := Vector2(.065,.95)
+const LOWER := .14
+func shore(s: float,t: float) -> float:
+	# 물결과 물가가 만나는 턱. 앞에서는 가운데보다 안쪽, 뒤로 갈수록 큰길 쪽이다.
+	return .40+.13*t+.035*sin(t*7.+.6)+.012*sin(t*23.)-s
+
+func slab_rise(s: float,t: float,noise: FastNoiseLite) -> float:
+	var gap := shore(s,t)
+	if gap<0.:
+		var far := clampf(-gap/.58,0.,1.)
+		return .165+.13*sin(PI*pow(far,.72)*.86)-.03*absf(t-.45)+.004*noise.get_noise_2d(s*60.,t*60.)
+	# 턱 바로 앞에서 말려 오르는 물마루와 그 뒤의 잔물결
+	var roll := .075*exp(-pow((gap-.045)/.035,2.))
+	var swell := .022*sin((gap*2.1+.10*noise.get_noise_2d(s*6.,t*6.))*TAU*2.2)
+	return .125+roll+swell*smoothstep(.02,.12,gap)+.026*noise.get_noise_2d(s*15.,t*6.)+.006*noise.get_noise_2d(s*60.,t*26.)
+
+func carved() -> void:
 	var stone := SurfaceTool.new()
 	stone.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var noise := FastNoiseLite.new()
 	noise.seed = 296
-	noise.frequency = .55
-	const N := 30
-	const M := 22
-	var grid := []
-	for j in M+1:
-		var line := []
-		for i in N+1:
-			var s := lerpf(.055,.945,float(i)/N)
-			var t := lerpf(.055,.945,float(j)/M)
-			var p := foot[0].lerp(foot[1],s).lerp(foot[3].lerp(foot[2],s),t)
-			var ripple := noise.get_noise_2d(p.x*1.3,p.z*1.3)
-			# 큰길 쪽 가운데가 가장 높고 안쪽과 서쪽으로 눕는다.
-			var crest := smoothstep(.70,.12,t+.10*ripple)
-			var y := .07+.17*crest*smoothstep(1.05,.35,s)+.06*(1.-t)+.03*ripple+.008*noise.get_noise_2d(p.x*7.,p.z*7.)
-			if i==0 or j==0 or i==N or j==M:
-				y = -.03
-			line.append([Vector3(p.x,base+RIM+y,p.z),Color(ripple*.5+.5,0,0),Vector2(s,t)])
-		grid.append(line)
+	noise.frequency = .6
+	const N := 60
+	const M := 44
+	var put := func(p: Vector3,wave: float) -> void:
+		stone.set_color(Color(wave,0,0))
+		stone.set_uv(Vector2(p.x,p.z))
+		stone.add_vertex(p)
+	# 아랫단과 윗단의 옆면. 윗단은 1.2 cm 안으로 들어가고 앞면의 윗선이 물결을 따라 오르내린다.
+	var ring := [Vector2(0,0),Vector2(1,0),Vector2(1,1),Vector2(0,1)]
+	var at := func(q: Vector2,inset: float) -> Vector2:
+		return Vector2(lerpf(SLAB_S.x+inset,SLAB_S.y-inset,q.x),lerpf(SLAB_T.x+inset,SLAB_T.y-inset,q.y))
+	for i in 4:
+		for k in N:
+			var a: Vector2 = (ring[i] as Vector2).lerp(ring[(i+1)%4],float(k)/N)
+			var c: Vector2 = (ring[i] as Vector2).lerp(ring[(i+1)%4],(k+1.)/N)
+			for step in 2:
+				var inset := .006*step
+				var qa: Vector2 = at.call(a,inset)
+				var qc: Vector2 = at.call(c,inset)
+				var low := PLINTH_TALL-.01 if step==0 else PLINTH_TALL+LOWER
+				var ha := PLINTH_TALL+LOWER-.006 if step==0 else low+slab_rise(a.x,a.y,noise)
+				var hc := PLINTH_TALL+LOWER-.006 if step==0 else low+slab_rise(c.x,c.y,noise)
+				var p := [on_plinth(qc.x,qc.y,hc),on_plinth(qa.x,qa.y,ha),on_plinth(qa.x,qa.y,low),on_plinth(qc.x,qc.y,low)]
+				stone.set_smooth_group(-1)
+				for v: int in [0,2,1,0,3,2]:
+					put.call(p[v],0.)
+	for i in 1:
+		var p := []
+		for q: Vector2 in ring:
+			var v: Vector2 = at.call(q,0.)
+			p.append(on_plinth(v.x,v.y,PLINTH_TALL+LOWER-.006))
+		stone.set_smooth_group(-1)
+		for v: int in [0,2,1,0,3,2]:
+			put.call(p[v],0.)
+	stone.set_smooth_group(1)
 	for j in M:
 		for i in N:
-			for c: Vector2i in [Vector2i(0,0),Vector2i(1,1),Vector2i(1,0),Vector2i(0,0),Vector2i(0,1),Vector2i(1,1)]:
-				var v: Array = grid[j+c.y][i+c.x]
-				stone.set_color(v[1])
-				stone.set_uv(v[2])
-				stone.add_vertex(v[0])
-	stone.index()
+			var quad_at := []
+			for q: Vector2 in [Vector2(i,j),Vector2(i+1,j),Vector2(i+1,j+1),Vector2(i,j+1)]:
+				var v := Vector2(q.x/N,q.y/M)
+				var w: Vector2 = at.call(v,.006)
+				quad_at.append([on_plinth(w.x,w.y,PLINTH_TALL+LOWER+slab_rise(v.x,v.y,noise)),smoothstep(-.004,.010,shore(v.x,v.y))])
+			for v: int in [0,2,1,0,3,2]:
+				put.call(quad_at[v][0],quad_at[v][1])
 	stone.generate_normals()
-	add_mesh(stone,tile(2),"PlazaRock")
-	standing_stones(grid[9][11][0],foot[1]-foot[0])
+	add_mesh(stone,tile(5),"PlazaCarved")
 
-# 바위 판 위에 세운 자연석 셋. 원본의 동상 자리를 비워 두지 않으려고 지어낸 장식이다.
-func standing_stones(at: Vector3,along: Vector3) -> void:
-	var way := Vector3(along.x,0,along.z).normalized()
-	var deep := way.cross(Vector3.UP)
-	var turn := Basis(way,Vector3.UP,deep)
-	for item: Array in [[Vector3(0,.36,0),Vector3(.33,.52,.22),.10,7],[Vector3(.52,.10,.10),Vector3(.24,.21,.21),-.5,19],[Vector3(-.50,.03,-.14),Vector3(.36,.13,.26),.3,31]]:
-		pebble(at+turn*(item[0] as Vector3),item[1],turn*Basis(Vector3.UP,item[2])*Basis(Vector3.BACK,.06*signf(item[2])),item[3])
-
-func pebble(center: Vector3,size: Vector3,turn: Basis,seed: int) -> void:
-	var noise := FastNoiseLite.new()
-	noise.seed = seed
-	noise.frequency = .8
+# 앞면 밑의 시멘트 턱과 그 앞의 납작한 판석, 큰길 모서리의 밝은 돌, 안쪽에 기대 놓은 검은 돌판
+func footing() -> void:
+	var front := (on_plinth(1,0,0)-on_plinth(0,0,0)).normalized()
+	var out := front.cross(Vector3.UP).normalized()
+	if out.dot(on_plinth(.5,0,0)-on_plinth(.5,1,0))<0.:
+		out = -out
+	var turn := Basis(front,Vector3.UP,front.cross(Vector3.UP))
+	var wide := on_plinth(0,0,0).distance_to(on_plinth(1,0,0))
+	for i in 4:
+		var x := lerpf(.11,1.015,(i+.5)/4.)
+		piece(on_plinth(x,0,.035)+out*.055,Vector3(wide*.905/4.-.008,.17,.13),["77756e","6d6b64","7a7871","716f68"][i],turn)
+	for i in 5:
+		var x := lerpf(.11,1.04,(i+.5)/5.)
+		var p := on_plinth(x,0,0)+out*.30
+		piece(Vector3(p.x,level(Vector2(p.x,p.z),ground,levels)+.004,p.z),Vector3(wide*.93/5.-.009,.05,.36),["6b6a66","73726c","686762","76756f","6e6d68"][i],turn)
+	var corner := on_plinth(1.12,0,0)+out*.26
+	piece(Vector3(corner.x,level(Vector2(corner.x,corner.z),ground,levels)+.002,corner.z),Vector3(.46,.05,.44),"a09e96",turn*Basis(Vector3.UP,.10))
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	const N := 40
-	const M := 24
+	var side := (on_plinth(0,.2,0)-on_plinth(1,.2,0)).normalized()
+	var a := on_plinth(0,.02,0)
+	var c := on_plinth(0,.40,0)
+	var top := Vector3.UP*.40
+	var low := side*.46-Vector3.UP*.08
+	quad(tool,[c+low,a+low,a+top,c+top],[Vector2(1.2,0),Vector2.ZERO,Vector2(0,.6),Vector2(1.2,.6)],[0,0,.4,.4])
+	quad(tool,[a+low,a-Vector3.UP*.08,a+top,a+top],[Vector2.ZERO,Vector2(.4,0),Vector2(.4,.4),Vector2(.4,.4)],[0,0,.4,.4])
+	quad(tool,[c-Vector3.UP*.08,c+low,c+top,c+top],[Vector2.ZERO,Vector2(.4,0),Vector2(.4,.4),Vector2(.4,.4)],[0,0,.4,.4])
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color("34373a")
+	dark.roughness = .38
+	dark.metallic_specular = .6
+	dark.cull_mode = BaseMaterial3D.CULL_DISABLED
+	add_mesh(tool,dark,"PlazaPlaque")
+	feet.append(a.lerp(c,.5)+side*.12)
+
+# 지어낸 청동상. 끈으로 묶은 여행 가방 위에 고양이가 앉아 물결을 보고, 접은 양산이 기대 서 있다.
+var metal: SurfaceTool
+func bronze() -> void:
+	metal = SurfaceTool.new()
+	metal.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var foot := on_plinth(.665,.40,PLINTH_TALL+LOWER+.262)
+	# 가방은 넓은 면을 앞으로 두고, 고양이는 안쪽 물결을 본다.
+	var gaze := (on_plinth(.3,.40,0)-on_plinth(.7,.40,0)).normalized()
+	var front := gaze.cross(Vector3.UP)
+	if front.dot(on_plinth(.5,0,0)-on_plinth(.5,1,0))<0.:
+		front = -front
+	var trunk := Transform3D(Basis(Vector3.UP.cross(front),Vector3.UP,front)*Basis(Vector3.UP,.16),foot)
+	var inland := signf((trunk.basis.inverse()*gaze).x)
+	wall = trunk
+	loaf(Vector3(0,.215,0),Vector3(.76,.43,.40),.055)
+	loaf(Vector3(0,.300,0),Vector3(.785,.030,.425),.012)
+	for x: float in [-.21,.21]:
+		loaf(Vector3(x,.215,0),Vector3(.050,.452,.422),.012)
+		loaf(Vector3(x,.235,.214),Vector3(.078,.062,.020),.008)
+	limb([Vector3(-.10,.30,.205),Vector3(-.085,.262,.250),Vector3(.085,.262,.250),Vector3(.10,.30,.205)],[.014,.015,.015,.014])
+	for x: float in [-1.,1.]:
+		for y: float in [.035,.395]:
+			for z: float in [-1.,1.]:
+				blob(Vector3(x*.345,y,z*.165),Vector3(.050,.050,.050))
+	# 보자기로 싼 꾸러미
+	blob(Vector3(-inland*.23,.52,-.03),Vector3(.165,.115,.15))
+	limb([Vector3(-inland*.23,.60,-.03),Vector3(-inland*.20,.665,-.02),Vector3(-inland*.15,.69,.01)],[.040,.030,.012])
+	limb([Vector3(-inland*.23,.60,-.03),Vector3(-inland*.27,.66,-.04),Vector3(-inland*.33,.675,-.02)],[.040,.028,.010])
+	# 고양이
+	wall = trunk*Transform3D(Basis(Vector3.UP,inland*(PI*.5-.30)),Vector3(inland*.13,.43,-.01))
+	var c := Vector3.ZERO
+	blob(c+Vector3(0,.125,-.055),Vector3(.118,.130,.135))
+	limb([c+Vector3(0,.13,-.04),c+Vector3(0,.235,.010),c+Vector3(0,.325,.035),c+Vector3(0,.385,.045)],[.112,.092,.066,.050])
+	for x: float in [-1.,1.]:
+		blob(c+Vector3(x*.082,.075,.000),Vector3(.050,.080,.105))
+		limb([c+Vector3(x*.048,.225,.050),c+Vector3(x*.044,.110,.098),c+Vector3(x*.042,.022,.102)],[.040,.026,.022])
+		blob(c+Vector3(x*.042,.016,.118),Vector3(.027,.018,.038))
+		blob(c+Vector3(x*.085,.018,.080),Vector3(.030,.020,.055))
+		limb([c+Vector3(x*.040,.440,.035),c+Vector3(x*.056,.480,.034),c+Vector3(x*.063,.512,.032)],[.034,.020,.003])
+	blob(c+Vector3(0,.420,.055),Vector3(.080,.070,.076))
+	blob(c+Vector3(0,.402,.112),Vector3(.034,.025,.028))
+	limb([c+Vector3(.03,.035,-.17),c+Vector3(-.10,.028,-.16),c+Vector3(-.165,.024,-.06),c+Vector3(-.150,.022,.06),c+Vector3(-.085,.022,.13)],[.030,.027,.025,.023,.014])
+	# 접은 양산. 가방의 큰길 쪽 끝에 기댄다.
+	wall = trunk*Transform3D(Basis(Vector3(-inland,0,0),Vector3.UP,Vector3(0,0,1)),Vector3.ZERO)
+	limb([Vector3(.47,.015,.16),Vector3(.455,.10,.145),Vector3(.41,.42,.085),Vector3(.375,.66,.04),Vector3(.360,.76,.02)],[.007,.022,.048,.030,.012])
+	limb([Vector3(.360,.76,.02),Vector3(.338,.92,-.010),Vector3(.320,.965,-.012),Vector3(.285,.965,-.006),Vector3(.272,.925,.0)],[.010,.011,.012,.012,.011])
+	wall = Transform3D.IDENTITY
+	metal.generate_normals()
+	var skin := StandardMaterial3D.new()
+	skin.albedo_color = Color("3d3a33")
+	skin.metallic = .35
+	skin.roughness = .50
+	add_mesh(metal,skin,"PlazaBronze")
+	metal = null
+
+# 둥근 덩어리. 반지름 셋을 받는다.
+func blob(center: Vector3,size: Vector3) -> void:
+	const N := 20
+	const M := 12
+	var grid := []
 	for j in M+1:
 		for i in N+1:
 			var a := TAU*(i%N)/N
-			var b := PI*j/M
-			var q := Vector3(sin(b)*cos(a),cos(b),sin(b)*sin(a))
-			# 둥근 돌이지만 몇 군데는 깎인 듯 평평하다.
-			var r := 1.+.16*noise.get_noise_3dv(q*1.1)+.05*noise.get_noise_3dv(q*4.)
-			for cut: Vector3 in [Vector3(.8,.5,.33),Vector3(-.6,.2,.77),Vector3(-.3,.9,-.2),Vector3(.1,-.1,-1.)]:
-				r = minf(r,.86/maxf(.05,q.dot(cut.normalized()))+.02*noise.get_noise_3dv(q*9.))
-			tool.set_color(Color(.5+.5*noise.get_noise_3dv(q*2.),0,0))
-			tool.set_uv(Vector2(float(i)/N,float(j)/M))
-			tool.add_vertex(center+turn*(q*r*size))
-	for j in M:
-		for i in N:
-			var k := j*(N+1)+i
-			for q: int in [k,k+N+1,k+1,k+1,k+N+1,k+N+2]:
-				tool.add_index(q)
-	tool.generate_normals()
-	add_mesh(tool,tile(2),"PlazaStone%d"%seed)
+			var h := PI*j/M
+			grid.append(wall*(center+Vector3(sin(h)*cos(a),cos(h),sin(h)*sin(a))*size))
+	skin_over(grid,N,M)
+
+func skin_over(grid: Array,n: int,m: int) -> void:
+	metal.set_smooth_group(1)
+	for j in m:
+		for i in n:
+			var k := j*(n+1)+i
+			for q: int in [k,k+n+1,k+1,k+1,k+n+1,k+n+2]:
+				metal.add_vertex(grid[q])
+
+# 굵기가 바뀌는 매끄러운 가지
+func limb(points: Array,sizes: Array) -> void:
+	var line: Array[Vector3] = []
+	var wide: Array[float] = []
+	for i in points.size()-1:
+		for k in 6:
+			var t := k/6.
+			line.append((points[i] as Vector3).cubic_interpolate(points[i+1],points[maxi(i-1,0)],points[mini(i+2,points.size()-1)],t))
+			wide.append(lerpf(sizes[i],sizes[i+1],smoothstep(0.,1.,t)))
+	line.append(points[-1])
+	wide.append(sizes[-1])
+	const N := 14
+	var grid := []
+	var side := Vector3.RIGHT
+	for j in line.size():
+		var way := (line[mini(j+1,line.size()-1)]-line[maxi(j-1,0)]).normalized()
+		side = (side-way*side.dot(way))
+		side = way.cross(Vector3.FORWARD if absf(way.z)<.8 else Vector3.UP).normalized() if side.length()<.05 else side.normalized()
+		var up := side.cross(way)
+		for i in N+1:
+			var a := TAU*(i%N)/N
+			grid.append(wall*(line[j]+(side*cos(a)+up*sin(a))*wide[j]))
+	skin_over(grid,N,line.size()-1)
+	for end in 2:
+		blob(line[-1 if end else 0],Vector3.ONE*wide[-1 if end else 0])
+
+# 모서리를 둥글린 상자
+func loaf(center: Vector3,size: Vector3,round: float) -> void:
+	const N := 32
+	const M := 12
+	var grid := []
+	var core := size*.5-Vector3.ONE*round
+	for j in M+1:
+		for i in N+1:
+			var a := TAU*((i%N)+.5)/N
+			var h := PI*j/M
+			var q := Vector3(sin(h)*cos(a),cos(h),sin(h)*sin(a))
+			if j==0 or j==M:
+				q = Vector3(0,signf(cos(h)),0)
+			var part := Vector3(clampf(q.x*9.,-1.,1.),1. if j<=M/2-1 else -1. if j>=M/2+1 else 0.,clampf(q.z*9.,-1.,1.))
+			if j==0 or j==M:
+				part = Vector3(0,part.y,0)
+			grid.append(wall*(center+core*part+q*round))
+	skin_over(grid,N,M)
 
 func fan() -> void:
 	var outline := PackedVector2Array(FAN)
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	const CELL := .5
+	const PATCH := .5
 	for i in range(0,34):
-		for j in range(1,9):
-			var a := Vector2(i,j)*CELL
-			for part: PackedVector2Array in Geometry2D.intersect_polygons(PackedVector2Array([a,a+Vector2(CELL,0),a+Vector2(CELL,CELL),a+Vector2(0,CELL)]),outline):
+		for j in range(1,10):
+			var a := Vector2(i,j)*PATCH
+			for part: PackedVector2Array in Geometry2D.intersect_polygons(PackedVector2Array([a,a+Vector2(PATCH,0),a+Vector2(PATCH,PATCH),a+Vector2(0,PATCH)]),outline):
 				var tri := Geometry2D.triangulate_polygon(part)
 				for k in range(0,tri.size(),3):
 					var pts: Array[Vector2] = [part[tri[k]],part[tri[k+1]],part[tri[k+2]]]
 					var world: Array[Vector3] = []
 					for p in pts:
-						world.append(spot(p.x,p.y)+Vector3.UP*.022)
+						world.append(spot(p.x,p.y)+Vector3.UP*.062)
 					if (world[1]-world[0]).cross(world[2]-world[0]).y>0:
 						pts.reverse()
 						world.reverse()
@@ -258,14 +430,14 @@ func fan() -> void:
 						tool.add_vertex(world[m])
 	add_mesh(tool,tile(1),"PlazaFan",false)
 	# 잔돌과 넓은 돌판 사이의 가는 테두리. 동쪽 끝은 테 없이 돌판과 맞닿는다(N295 H180·N296 H180).
-	for run: Array in [[Vector2(3.2,3.38),Vector2(16.0,3.38)]]:
+	for run: Array in [[Vector2(.4,4.58),Vector2(7.6,4.48)],[Vector2(7.6,4.48),Vector2(10.6,3.48)],[Vector2(10.6,3.48),Vector2(16.0,3.38)]]:
 		var a: Vector2 = run[0]
 		var c: Vector2 = run[1]
 		var count := maxi(1,roundi(a.distance_to(c)/.9))
 		for i in count:
 			var p := a.lerp(c,float(i)/count)
 			var q := a.lerp(c,(i+1.)/count)
-			span(spot(p.x,p.y)+Vector3.UP*.016,spot(q.x,q.y)+Vector3.UP*.016,.07,.03,"6f6d66")
+			span(spot(p.x,p.y)+Vector3.UP*.050,spot(q.x,q.y)+Vector3.UP*.050,.07,.03,"6f6d66")
 
 func stools() -> void:
 	for s: Vector2 in STOOLS:
@@ -275,21 +447,18 @@ func stools() -> void:
 		tube(tubes,p+Vector3.UP*.02,.245,.05,"5e5c55")
 		feet.append(p)
 
-# 배가 살짝 부른 흰 콘크리트 화분. 세로 골은 얇은 띠로 낸다.
+# 흰 콘크리트 화분. 가로 골 두 줄로 세 층이 나뉜다(사용자 사진).
 func pots() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2960
 	for item: Array in POTS:
 		var p := spot(item[0],item[1])
 		var r := .31 if item[2]=="flower" else .35
-		for k in 4:
-			var bulge: float = [.90,1.,1.02,.98][k]
-			tube(tubes,p+Vector3.UP*(.055+k*.105),r*bulge,.107,"a7a498" if k else "8b887d")
-		tube(tubes,p+Vector3.UP*.44,r*1.06,.05,"b1aea3")
+		for k in 3:
+			tube(tubes,p+Vector3.UP*(.090+k*.140),r*1.02,.126,["84837d","98978f","9f9e97"][k])
+			tube(tubes,p+Vector3.UP*(.160+k*.140),r*.985,.018,"5f5d56")
+		tube(tubes,p+Vector3.UP*.447,r*1.03,.036,"a5a49d")
 		tube(tubes,p+Vector3.UP*.462,r*.90,.012,"3a3026")
-		for k in 18:
-			var turn := Basis(Vector3.UP,TAU*k/18.)
-			piece(p+turn.x*r*1.01+Vector3.UP*.21,Vector3(.016,.30,.035),"969388",turn)
 		feet.append(p)
 		if item[2]=="flower":
 			for k in 120:

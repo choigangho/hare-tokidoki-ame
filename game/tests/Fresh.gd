@@ -59,6 +59,14 @@ static func read() -> bool:
 				code.reload(true)
 		return false
 	var paints := 0
+	# 함께 부르는 조각을 먼저 바꾸면 그것을 쓰는 셰이더가 따라 바뀐다.
+	for path in files("res://shaders/",".gdshaderinc"):
+		if ResourceLoader.has_cached(path):
+			var part: ShaderInclude = load(path)
+			var fresh := FileAccess.get_file_as_string(path)
+			if part.code!=fresh:
+				part.code = fresh
+				paints += 1
 	for path in files("res://shaders/",".gdshader"):
 		if ResourceLoader.has_cached(path):
 			var shader: Shader = load(path)

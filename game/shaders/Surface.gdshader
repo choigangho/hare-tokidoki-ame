@@ -1,6 +1,6 @@
 shader_type spatial;
 #include "res://shaders/Finish.gdshaderinc"
-// 색 하나로 칠하던 부재의 공통 재질. Finish.gd 가 쓰임에 따라 SKIN(그림을 입힌 면), DENTS(그림의 요철), GLASS(창유리)를 정의한다.
+// 색 하나로 칠하던 부재의 공통 재질. Finish.gd 가 쓰임에 따라 SKIN(그림을 입힌 면), DENTS(그림의 요철), GLASS(창유리), PARTS(색만 있는 부재의 결)를 정의한다.
 // 가장 많은 단색 면이 쓰지 않는 그림과 접선을 계산하지 않도록 나눠 둔다.
 uniform vec4 tint : source_color = vec4(1.);
 uniform float rough = .8;
@@ -34,6 +34,31 @@ uniform sampler2D marks : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D dents : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float dent_depth = 1.;
 #endif
+#ifdef PARTS
+// 색만 있는 부재의 재질. 0 칠한 쇠, 1 나무, 2 시멘트, 3 회벽
+uniform sampler2DArray parts : filter_linear_mipmap_anisotropic, repeat_enable;
+// 결을 정해 둔 재질은 그 번호, 아니면 -1. 색과 굵기로 고른다.
+uniform float part = -1.;
+// 0이면 결을 셈하지 않는다(--no-grain, HareFinish.set_grain).
+uniform float parts_on = 1.;
+varying flat float part_kind;
+varying flat vec3 part_run;
+varying flat float part_slip;
+
+#include "res://shaders/PartLook.gdshaderinc"
+
+float part_of(vec3 c,float slim) {
+	float hi = max(c.r,max(c.g,c.b));
+	float lo = min(c.r,min(c.g,c.b));
+	float vivid = (hi-lo)/max(hi,.001);
+	float lum = dot(c,vec3(.2126,.7152,.0722));
+	if (metal>.05 || rough<.62 || hi<.03) return 0.;
+	bool brown = c.r>=c.g && c.g>=c.b && c.g>c.r*.28 && c.g<c.r*.88;
+	if (brown && vivid>(lum>.12 ? .60 : .36) && lum<.32) return 1.;
+	if (vivid>.52 && lum<.45 || slim<.075) return 0.;
+	return lum>.40 ? 3. : 2.;
+}
+#endif
 
 void vertex() {
 	place = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
@@ -48,6 +73,18 @@ void vertex() {
 	cloth_facing = mapping==2 ? facing : NORMAL;
 #endif
 	if (vertex_srgb) COLOR.rgb = pow(COLOR.rgb,vec3(2.2));
+#ifdef PARTS
+	{
+		// 상자 하나를 늘여 만든 부재는 가장 긴 쪽이 결의 방향이고 두 번째로 긴 변이 굵기다.
+		vec3 size = vec3(length(MODEL_MATRIX[0].xyz),length(MODEL_MATRIX[1].xyz),length(MODEL_MATRIX[2].xyz));
+		float big = max(size.x,max(size.y,size.z));
+		float slim = size.x+size.y+size.z-big-min(size.x,min(size.y,size.z));
+		bool whole = big-min(size.x,min(size.y,size.z))<.001;
+		part_run = whole ? vec3(0.,1.,0.) : normalize(big==size.y ? MODEL_MATRIX[1].xyz : big==size.x ? MODEL_MATRIX[0].xyz : MODEL_MATRIX[2].xyz);
+		part_kind = part>=0. ? part : part_of(vertex_tint ? tint.rgb*COLOR.rgb : tint.rgb,whole ? 1. : slim);
+		part_slip = whole ? 0. : fract(dot(MODEL_MATRIX[3].xyz,vec3(3.17,7.31,5.83)));
+	}
+#endif
 }
 
 void fragment() {
@@ -99,6 +136,25 @@ void fragment() {
 		up = mapping==1 ? normalize((INV_VIEW_MATRIX*vec4(BINORMAL,0.)).xyz) : cross(n,side);
 		vec2 dent = (texture(dents,at).rg*2.-1.)*dent_depth;
 		NORMAL = normalize(mat3(VIEW_MATRIX)*normalize(n+side*dent.x+up*dent.y));
+	}
+#endif
+#ifdef PARTS
+	float part_far = parts_on*(1.-smoothstep(30.,55.,length(VERTEX)));
+	if (part_far>0.) {
+		vec3 n = outward;
+		// 나무는 긴 쪽을, 나머지는 세로를 따른다. 마구리에서는 옆으로 돌린다.
+		vec3 run = part_kind==1. ? part_run : vec3(0.,1.,0.);
+		if (abs(dot(run,n))>.8) run = abs(n.y)>.7 ? vec3(0.,0.,1.) : vec3(0.,1.,0.);
+		run = normalize(run-n*dot(run,n));
+		vec3 side = cross(run,n);
+		vec2 at = part_kind==1. ? vec2(dot(place,run),dot(place,side))+part_slip*vec2(1.7,2.3) : vec2(dot(place,side),-dot(place,run));
+		at *= part_kind==1. ? .80 : .62;
+		vec4 look = part_look(parts,at,part_kind)*part_far;
+		// 텍스처의 아래쪽이 v 의 양수이므로 요철의 세로를 되돌린다.
+		vec3 lean = part_kind==1. ? run*look.x-side*look.y : side*look.x+run*look.y;
+		NORMAL = normalize(mat3(VIEW_MATRIX)*normalize(n+lean));
+		col *= 1.+clamp(look.z,-.45,.35);
+		ROUGHNESS = clamp((part_kind==0. ? min(rough,.52) : rough)+look.w,.16,1.);
 	}
 #endif
 #ifdef GLASS
