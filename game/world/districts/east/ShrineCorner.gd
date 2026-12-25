@@ -126,7 +126,7 @@ void fragment() {
 	// 볕에 바랜 플라스틱이라 뒤가 어렴풋이 비친다. 비스듬히 보거나 골의 옆면일수록 짙다.
 	float edge = 1.-abs(dot(normalize(NORMAL),normalize(VIEW)));
 	// 볼록한 등마다 볕이 희게 맺히고, 군데군데 끊긴다.
-	float shine = smoothstep(.84,.985,UV.x)*crest*(.22+.78*smoothstep(.82,1.12,COLOR.r));
+	float shine = smoothstep(.84,.985,UV.x)*crest*(.40+.60*smoothstep(.82,1.12,COLOR.r));
 	ALBEDO = mix(tint.rgb*COLOR.rgb,vec3(.93,.92,.90),shine*.88);
 	ROUGHNESS = .16;
 	SPECULAR = .60;
@@ -134,7 +134,7 @@ void fragment() {
 }
 """
 # 갈색 골판 울타리. 세로 골을 실제로 접고 위에 녹슨 쇠관을 얹는다. foot와 tall은 점마다의 밑 높이와 키다.
-func wave_fence(line: Array,foot: Array,tall: Array,title: String,tin := "") -> void:
+func wave_fence(line: Array,foot: Array,tall: Array,title: String,tin := "",blocks := true) -> void:
 	const PITCH := .064
 	const FOLDS := 6
 	var tool := SurfaceTool.new()
@@ -217,7 +217,7 @@ func wave_fence(line: Array,foot: Array,tall: Array,title: String,tin := "") -> 
 		for v: Vector3 in [p,q,q_top,p,q_top,p_top]:
 			flat.add_vertex(v)
 	bolts(line,foot,title)
-	if not tin:
+	if not tin and blocks:
 		# 비치는 골판 뒤에 선 시멘트 블록 한 단 반
 		var inner := []
 		for i in line.size():
@@ -391,9 +391,12 @@ func cut_stones(line: Array,low: Array,high: Array,lean: float,seed_index: int,t
 		face.chip = .020
 	if filled:
 		# 틈을 밝은 회반죽으로 메운 담
-		face.tones = ["aca491","9e998c","b6ab95","948f84","b0a188","a39c8f","b8ae9a"]
+		face.tones = ["a09383","948b80","a89a88","8a857d","a3937f","988f85","aa9e8e"]
 		face.mortar = .94
-		face.mud = Color(.60,.60,.58)
+		face.mud = Color(.68,.67,.64)
+		face.sway = Vector2(.13,2.6)
+		face.ragged = .008
+		face.chip = .014
 	# 갓을 얹지 않은 담에는 녹물이 흐르지 않는다.
 	face.run_off = 0. if rough or boulder else (.001 if filled else STAIN_DEEP)
 	face.backing()
@@ -404,7 +407,8 @@ func cut_stones(line: Array,low: Array,high: Array,lean: float,seed_index: int,t
 		face.rubble(.92,.56,[],.010,.070)
 	else:
 		if filled:
-			face.rubble(.62,.42,[],.006,.026)
+			# 네모에 가까운 돌이 줄을 이루고 줄눈이 허옇게 드러난다(N028).
+			face.ashlar(.60,.47,.008,.026)
 		else:
 			face.ashlar(.66,.44,.005,.040)
 	face_up(face,title)
@@ -521,7 +525,7 @@ func turn_out(a: Vector2,c: Vector2) -> Vector2:
 
 # 석축 위에 제각각 이어 붙인 울타리
 func fence_patchwork() -> void:
-	var sets := [[305.2,307.0,1.75,"board"],[307.0,308.9,1.55,"board"],[308.9,311.9,1.45,"clear"],[311.9,313.9,2.25,"tall"],[313.9,316.0,1.05,"rust"],[316.0,319.0,2.05,"reed"],[319.0,321.3,1.25,"rust"]]
+	var sets := [[305.2,307.0,1.75,"board"],[307.0,308.9,1.55,"board"],[308.9,312.9,1.85,"clear"],[312.9,314.2,2.35,"tall"],[314.2,316.0,1.05,"rust"],[316.0,319.0,2.05,"reed"],[319.0,321.3,1.25,"rust"]]
 	for item: Array in sets:
 		var a := Vector2(item[0],along(TURN_NORTH,item[0])+.05)
 		var c := Vector2(item[1],along(TURN_NORTH,item[1])+.05)
@@ -538,8 +542,17 @@ func fence_patchwork() -> void:
 			piece(m+turn.z*-.03,Vector3(long,.05,.05),"4a3a30",turn)
 		elif item[3]=="clear":
 			# 안쪽 나무 창틀이 비치는 골판. 밑에는 시멘트 블록 한 단이 드러난다.
-			wave_fence([a-turn_out(a,c)*.09,c-turn_out(a,c)*.09],[turn_y(a.x)+2.24,turn_y(c.x)+2.24],[tall-.24,tall-.24],"CornerWave")
-			strip_sheet([a-turn_out(a,c)*.05,c-turn_out(a,c)*.05],[turn_y(a.x)+1.95,turn_y(c.x)+1.95],[turn_y(a.x)+2.27,turn_y(c.x)+2.27],-1.,0.,gen("p_block_stained",2.4,true),"CornerSill")
+			var bends := [a]
+			for q: Vector2 in TURN_NORTH:
+				if q.x>a.x+.2 and q.x<c.x-.2:
+					bends.append(q+Vector2(0,.05))
+			bends.append(c)
+			var level := bends.map(func(q: Vector2) -> float: return turn_y(q.x))
+			var side := turn_out(a,c)
+			wave_fence(bends.map(func(q: Vector2) -> Vector2: return q-side*.09),level.map(func(h: float) -> float: return h+2.31),level.map(func(_h: float) -> float: return tall-.31),"CornerWave","",false)
+			# 골판을 가로질러 붙든 녹슨 쇠관
+			gear.pipe(range(bends.size()).map(func(k: int) -> Vector3: return Vector3(bends[k].x-side.x*.13,level[k]+2.86,-bends[k].y+side.y*.13)),.022,"5b4238",false)
+			strip_sheet(bends.map(func(q: Vector2) -> Vector2: return q-side*.05),level.map(func(h: float) -> float: return h+1.95),level.map(func(h: float) -> float: return h+2.34),-1.,0.,gen("p_block_stained",2.4,true,"8d908c"),"CornerSill")
 			continue
 		elif item[3]=="rust":
 			# 집터 턱이 비치지 않게 담 앞쪽으로 당긴다.
