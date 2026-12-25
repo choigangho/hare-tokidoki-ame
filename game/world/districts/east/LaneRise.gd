@@ -127,10 +127,10 @@ func low_shed() -> void:
 	var u := (beside(357.2,0.)-beside(353.,0.)).normalized()
 	var from := beside(353.4,-1.15)
 	frame(Vector3(from.x,0,-from.y),Vector3(u.x,0,-u.y))
-	b(1.7,23.4,1.6,3.3,2.6,2.9,"6#3b3029")
-	piece(wall*Vector3(1.7,25.02,1.55),Vector3(3.8,.05,3.7),"r#6b5145",wall.basis*Basis(Vector3.RIGHT,.24))
+	b(1.7,23.35,1.6,3.3,2.9,2.9,"2#3f3028")
+	piece(wall*Vector3(1.7,25.22,1.55),Vector3(3.9,.05,3.9),"r#6b5145",wall.basis*Basis(Vector3.RIGHT,-.20))
 	for i in 27:
-		piece(wall*Vector3(-.12+i*.14,25.05,1.55),Vector3(.05,.035,3.72),"6b5145",wall.basis*Basis(Vector3.RIGHT,.24))
+		piece(wall*Vector3(-.12+i*.14,25.25,1.55),Vector3(.05,.035,3.92),"6b5145",wall.basis*Basis(Vector3.RIGHT,-.20))
 
 # 사거리 남서쪽: 세로 이음 함석 울타리와, 붉은 집의 길 쪽을 덮은 같은 재료의 지붕(N026)
 func seam_fence() -> void:
@@ -143,25 +143,48 @@ func seam_fence() -> void:
 		var long := a.distance_to(c)
 		var foot := east_y(maxf(a.x,c.x))
 		var m := (a+c)*.5
-		piece(Vector3(m.x,foot+.42,-m.y),Vector3(long+.01,1.66,.05),"6#4d545a",turn)
-		piece(Vector3(m.x,foot+1.27,-m.y),Vector3(long+.06,.05,.12),"6#5d656b",turn)
-		for k in int(long/.24):
-			var p := a.lerp(c,(k+.5)/int(long/.24))
-			piece(Vector3(p.x,foot+.42,-p.y),Vector3(.022,1.66,.095),"6#454b51",turn)
+		smooth(Transform3D(turn,Vector3(m.x,foot+.53,-m.y)),Vector3(long+.01,1.88,.05),"4a5259")
+		smooth(Transform3D(turn,Vector3(m.x,foot+1.49,-m.y)),Vector3(long+.06,.05,.12),"5d656b")
+		for k in int(long/.13):
+			var p := a.lerp(c,(k+.5)/int(long/.13))
+			smooth(Transform3D(turn,Vector3(p.x,foot+.53,-p.y)),Vector3(.022,1.88,.095),"434a50")
 	frame(Vector3(348.75,0,-256.19),Vector3(-.973,0,.231))
 	const DEEP := 3.1
 	const PITCH_UP := .37
 	var tilt := wall.basis*Basis(Vector3.RIGHT,atan(PITCH_UP))
 	var middle := Vector3(4.15,25.73+PITCH_UP*DEEP*.5,.50-DEEP*.5)
 	var slope := DEEP*sqrt(1.+PITCH_UP*PITCH_UP)
-	piece(wall*middle,Vector3(8.9,.035,slope),"6#7b868d",tilt)
+	smooth(Transform3D(tilt,wall*middle),Vector3(8.9,.035,slope),"87939b")
 	for i in 21:
-		piece(wall*(middle+Vector3(-4.42+i*.442,.035,0)),Vector3(.035,.05,slope),"6#6c767d",tilt)
+		smooth(Transform3D(tilt,wall*(middle+Vector3(-4.42+i*.442,.035,0))),Vector3(.030,.05,slope),"78838b")
 	b(4.15,25.69,.51,8.95,.07,.03,"4a3a33")
 	for x: float in [-.27,8.57]:
 		for i in 8:
 			var z := .45-(i+.5)*DEEP/8.
 			b(x,25.65+PITCH_UP*(.50-z)*.5,z,.05,PITCH_UP*(.50-z)+.04,DEEP/8.+.01,"3d2a25")
+
+# 접어 만든 매끈한 칠함석. 물결이 없고 하늘빛을 넓게 되비춘다.
+var smooth_skins := {}
+func smooth(at: Transform3D,size: Vector3,tint: String) -> void:
+	if not smooth_skins.has(tint):
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(tint)
+		mat.metallic = .35
+		mat.roughness = .38
+		mat.uv1_triplanar = true
+		mat.uv1_world_triplanar = true
+		mat.uv1_scale = Vector3.ONE*.8
+		mat.normal_enabled = true
+		mat.normal_scale = .55
+		mat.normal_texture = gen("p_paint_metal",1.,true).normal_texture
+		smooth_skins[tint] = mat
+	var box := BoxMesh.new()
+	box.size = size
+	var node := MeshInstance3D.new()
+	node.mesh = box
+	node.material_override = smooth_skins[tint]
+	node.transform = Transform3D(at.basis.orthonormalized(),at.origin)
+	add_child(node)
 
 # 띠 두른 전봇대와 갓을 쓴 옛 가로등(N028·N025)
 func lamp_pole() -> void:
@@ -232,7 +255,7 @@ func hedges() -> void:
 	HareBrush.scatter(self,"round",bush,70.,10.)
 
 	# 헛간 뒤와 옹벽 위의 단풍나무(N026·N030)
-	maple_tree(Vector3(356.2,23.0,-252.9),6.6,Vector3(2.7,2.1,2.5),420)
+	maple_tree(Vector3(356.2,23.0,-252.9),6.6,Vector3(2.6,2.4,2.4),360)
 	maple_tree(Vector3(353.2,27.0,-264.6),4.0,Vector3(2.2,1.4,2.0),260)
 	maple_tree(Vector3(352.9,22.6,-249.6),5.2,Vector3(2.2,1.9,2.1),330,"evergreen")
 	maple_tree(Vector3(360.6,23.2,-254.0),5.0,Vector3(2.4,1.9,1.9),330,"evergreen")
@@ -242,6 +265,10 @@ func hedges() -> void:
 	for i in 260:
 		var p := beside(dice.randf_range(351.6,357.),-SIDE-dice.randf_range(.30,1.15))
 		vines.append(tuft(Vector3(p.x,east_y(p.x)-.42-dice.randf()*.25,-p.y),dice.randf_range(.6,1.1),1.0))
+	# 헛간의 서쪽 벽과 비탈을 덮어 내린 덩굴
+	for i in 230:
+		var p := beside(dice.randf_range(352.7,353.4),-dice.randf_range(1.2,3.6))
+		vines.append(tuft(Vector3(p.x,22.6+dice.randf()*1.8,-p.y),dice.randf_range(.8,1.4),1.2))
 	HareBrush.scatter(self,"evergreen",vines,60.,9.)
 
 # 줄기에서 갈라진 가지 끝마다 잎이 모인다. 가지 사이로는 하늘이 조금 비친다.

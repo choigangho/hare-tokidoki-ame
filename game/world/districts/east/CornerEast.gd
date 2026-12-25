@@ -420,15 +420,6 @@ func east_steps() -> void:
 	pole_band(post+Vector3.UP*.94,.128)
 	feet.append(post)
 
-# 매끈한 쇠기둥. 전선이 닿는 두 높이에 완금을 단다(N030·N025).
-func steel_pole(at: Transform3D) -> void:
-	gear.put("pole_steel",at*Transform3D(Basis.from_scale(Vector3(1.,1.25,1.)),Vector3.ZERO))
-	for y: float in [8.68,9.67]:
-		gear.pipe([at*Vector3(-.88,y,.12),at*Vector3(.88,y,.12)],.032,"8a8d8c",false)
-	for spot: Array in HareStreetProps.ANCHORS["pole"]:
-		if (spot[0] as Vector3).y>8.:
-			gear.pipe([at*(spot[0] as Vector3)-Vector3.UP*.07,at*(spot[0] as Vector3)+Vector3.UP*.02],.035,"d5d4cc",false)
-
 func fence_run(line: Array,rise: float,tall: float,tints: Array,back := 0.) -> void:
 	for i in line.size()-1:
 		var p: Vector2 = line[i]
@@ -446,7 +437,7 @@ func east_fences() -> void:
 	var brown := stretch(SIDE-.01,321.8,326.4)
 	# 서쪽 울타리(ShrineCorner.gd)의 끝에서 바로 이어 받는다.
 	brown[0] = Vector2(321.3,along(TURN_NORTH,321.3)-.08)
-	wave_fence(brown,over(brown,1.86),all_at(brown,1.30),"EastWave")
+	wave_fence(brown,over(brown,1.86),all_at(brown,.95),"EastWave")
 	# 시멘트 블록 한 단 위에 갈색 골함석이 계단 뒤를 한 줄로 두른다. 비치지 않는 판이다.
 	var tan := stretch(BACK+.07,328.25,336.25)
 	for i in tan.size()-1:
@@ -1035,11 +1026,11 @@ func red_shop() -> void:
 		b(1.60+i*.16,23.80,.20,.028,.64,.016,WOOD)
 	b(1.84,24.17,.20,.58,.05,.02,WOOD)
 	# 튀어나온 함석 창고. 서쪽 옆면만 붉은 판이다.
-	b(.66,24.10,.42,.64,2.24,.60,"6#5f6469")
-	b(.99,24.10,.42,.02,2.24,.60,SIDING)
+	b(.66,24.23,.42,.64,2.50,.60,"6#5f6469")
+	b(.99,24.23,.42,.02,2.50,.60,SIDING)
 	for i in 4:
-		b(1.002,24.10,.20+i*.145,.004,2.24,.010,"352b28")
-	piece(wall*Vector3(.67,25.26,.44),Vector3(.74,.03,.70),"6#565b5f",wall.basis*Basis(Vector3.RIGHT,.10))
+		b(1.002,24.23,.20+i*.145,.004,2.50,.010,"352b28")
+	piece(wall*Vector3(.67,25.50,.44),Vector3(.74,.03,.70),"6#565b5f",wall.basis*Basis(Vector3.RIGHT,.10))
 	for x: float in [.45,.85,4.8,5.5,6.9]:
 		feet.append(wall*Vector3(x,23.4,.42))
 
