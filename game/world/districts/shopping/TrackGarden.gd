@@ -8,10 +8,10 @@ const BOARDS := ["79634d","725b46","876e54"]
 const SIDE := Rect2(-2.54,-1.94,1.68,4.5)
 const ENTRY := Rect2(.215,0.,1.94,2.58)
 ## B2432 외벽의 45×95 mm 타일. 햇빛에서 붉은 갈색, 발코니 안쪽은 한 단 어둡다.
-const BRICK := "8c7362"
-const DARK := "5d4a43"
-# 샛길 쪽 옆벽은 앞면보다 붉은 벽돌빛이다(N282·N303 H180).
-const RUSSET := "8d6f58"
+const BRICK := "76533f"
+const DARK := "4a342b"
+# 옆벽도 앞면과 같은 벽돌이다. 사진마다 달라 보이는 것은 볕과 그늘이다(N312·N319).
+const RUSSET := "76533f"
 # 보도 지붕의 골함석 앞판과 밑면, 화단의 낮은 벽돌담
 const SKIN := "d9cdd1"
 const CEILING := "55473f"
@@ -244,7 +244,7 @@ func balcony() -> void:
 		var y := 4.06+floor_id*STEP
 		piece(Vector3(8.59,y,-1.02),Vector3(17.46,.23,2.18),BRICK)
 		piece(Vector3(8.59,y-.124,-1.0),Vector3(17.40,.02,2.08),SOFFIT)
-		piece(Vector3(8.59,y+1.15,-2.045),Vector3(17.46,.07,.17),"8d786c")
+		piece(Vector3(8.59,y+1.15,-2.045),Vector3(17.46,.07,.17),"7d5a47")
 		for bay in 4:
 			var x := 2.15+4.31*bay
 			piece(Vector3(x,y+.573,-2.015),Vector3(4.265,1.104,.125),BRICK)
@@ -288,9 +288,9 @@ func corner_balcony(y: float,step: float) -> void:
 		piece(Vector3(-WING*.5,y,mid),Vector3(WING,.23,l),RUSSET)
 		piece(Vector3(-WING*.5,y-.124,mid),Vector3(WING-.06,.02,l-.06),SOFFIT)
 		piece(Vector3(-WING+.0625,y+.573,mid),Vector3(.125,1.104,l),RUSSET)
-		piece(Vector3(-WING+.07,y+1.15,mid),Vector3(.17,.07,l),"8d786c")
+		piece(Vector3(-WING+.07,y+1.15,mid),Vector3(.17,.07,l),"7d5a47")
 	piece(Vector3(-WING*.5,y+.573,-2.045),Vector3(WING,1.104,.125),RUSSET)
-	piece(Vector3(-WING*.5,y+1.15,-2.04),Vector3(WING,.07,.17),"8d786c")
+	piece(Vector3(-WING*.5,y+1.15,-2.04),Vector3(WING,.07,.17),"7d5a47")
 	# 발코니 안쪽의 유리문과 칸막이, 처마 밑 등
 	for item: Array in [[.35,1.72],[3.98,1.30]]:
 		var z: float = item[0]
@@ -389,11 +389,11 @@ func covered_walk() -> void:
 			for col in 9:
 				var at := x-.62+.15*col+(.075 if row%2 else 0.)
 				if at<x+.62:
-					piece(Vector3(at,.785+.155*row,-.385),Vector3(.095,.085,.09),"a98d5e")
+					piece(Vector3(at,.785+.155*row,-.385),Vector3(.095,.085,.09),"8e634a")
 		for row in 5:
-			piece(Vector3(x,.71+.155*row,-.385),Vector3(1.30,.03,.09),"9b8157")
+			piece(Vector3(x,.71+.155*row,-.385),Vector3(1.30,.03,.09),"8c5537")
 		for side: float in [-.66,.66]:
-			piece(Vector3(x+side,1.02,-.385),Vector3(.04,.66,.10),"8d7650")
+			piece(Vector3(x+side,1.02,-.385),Vector3(.04,.66,.10),"7d4b32")
 
 # 차양 아래 마지막 칸은 자판기 전면까지 기존 화단 경계 안에 둔다.
 func frontage() -> void:
@@ -403,9 +403,9 @@ func frontage() -> void:
 	# 두 그루씩 짝지은 둥근 정원수
 	var shrubs := []
 	for x: float in [4.35,5.45,8.1,9.15,11.9,12.95,15.2,16.2]:
-		var s := .93+.10*sin(x*3.1)
-		shrubs.append([Vector3(x,.12,-1.25),[[.50*s,.55*s,0.,0.],[.54*s,1.12*s,.05*sin(x),0.],[.42*s,1.68*s,.04*cos(x),0.]]])
-	HareRoundShrub.build(self,shrubs,339)
+		var s := .98+.10*sin(x*3.1)
+		shrubs.append([Vector3(x,.12,-1.25),[[.50*s,.50*s,.0,.0],[.74*s,1.62*s,.10*sin(x),.0],[.60*s,2.06*s,-.16*cos(x),.05],[.52*s,1.30*s,.30*cos(x),-.05]]])
+	HareRoundShrub.build(self,shrubs,339,"1d2a12","465a22")
 	# N314. 골목 입구는 비워 두고 마지막 기둥을 변압기 지지대로 쓴다.
 	var pole := Transform3D(Basis(Vector3.UP,PI*.5)*1.07,Vector3(18.81,.11,-fence_depth(18.81)))
 	gear.put("pole",pole)
