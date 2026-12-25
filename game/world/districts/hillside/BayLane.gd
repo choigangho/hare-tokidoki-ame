@@ -14,8 +14,8 @@ const IRON := "444d4c"
 const GRAINS := {"old_wood":["493c31","584436","68503d","453d35","514d48","494743","514139","473934","473f39","53473d","694327","704e31","4c4036","443a35","695344","55453b","503d35"],
 	"cement":["6a655d","58483d","827f76","857970","554f49","595451","665e55","5d5b54","918e85"],
 	"plaster":["b2aca4","afa9a3"],
-	"painted":["b5b2a4","9a9995","444d4c","939699","85888a","747c83","808991"],
-	"brick":["734639","794c3c","865344"]}
+	"painted":["b5b2a4","9a9995","444d4c","939699","85888a","747c83","808991","794c3c"],
+	"brick":["7b4c3e"]}
 
 func grade(x: float) -> float:
 	var t := x*(LEVELS.size()-1)/RUN.length()
@@ -462,9 +462,8 @@ func brick_bend(beds: Array,pipes: Dictionary,ground: Callable) -> PackedVector3
 		beds.append(["shrub",crown.x,crown.y,crown.z,1.02+.16*cos(i),i*1.37])
 	var cap := length/31.
 	for i in 31:
-		var color: String = ["734639","794c3c","865344"][(i*7+i/4)%3]
 		if (i+.5)*cap<split:
-			piece(local*Vector3((i+.5)*cap,30.963+.003*sin(i)-F6.DROP*(1.-(i+.5)/31.),.045),Vector3(cap-.005,.072,.264),color,rake)
+			piece(local*Vector3((i+.5)*cap,30.963+.003*sin(i)-F6.DROP*(1.-(i+.5)/31.),.045),Vector3(cap-.005,.072,.264),"7b4c3e",rake)
 	if ground.is_valid():
 		brick_verge(local,frame,ground,length)
 	# 굽이 안쪽 돌담과 철책. 양 끝은 집 쪽으로 되접는다.

@@ -17,8 +17,8 @@ const KINDS := {
 	"spray":["spray_mortar","p_mortar_spray",.45,.45,1.,.30,.88,.5,.34,true],
 	# 거푸집에서 떼어 낸 시멘트
 	"cement":["pitted_concrete","p_conc_rough",1.7,1.7,.65,.40,.84,.6,.34,true],
-	# 낱장 벽돌
-	"brick":["rough_concrete","p_stone_grain",.42,.42,.75,.55,.78,.6,.36,false],
+	# 낱장 벽돌. 장마다 색이 달라 보이지 않게 밝고 어두운 자리는 거의 옮기지 않는다.
+	"brick":["rough_concrete","p_stone_grain",.42,.42,.75,.08,.78,.6,.36,false],
 	# 다듬은 화강암
 	"stone":["step_granite","p_granite_tread",1.2,1.2,1.1,.60,.80,.6,.40,false],
 	# 칠한 철판과 쇠붙이. 칠의 잔물결에 볕이 고르지 않게 비친다.

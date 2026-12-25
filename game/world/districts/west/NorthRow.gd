@@ -22,7 +22,7 @@ const GRAINS := {"plaster":["41332d","7d8794","e7e2d7","e2e2de","fafaf6","e3ded3
 	"painted":["55504b","626c78","3c3230","413734","463b38","c4bfb9","e1e1dc","544f48","859698","534d49","383a3b","b6babd","a7a59b","e3e0d7","494644","655344","dddeda"],
 	"old_wood":["49382f","8b5a39"],
 	"glazed":["54574c","636250","7d7967"],
-	"brick":["a45346","96483b","916c56"]}
+	"brick":["9f4f42","916c56"]}
 
 func part_material(tint: String) -> Material:
 	var grained := HarePartGrain.pick(GRAINS,tint)
@@ -374,7 +374,7 @@ func north_parking() -> void:
 	boundary(17.64,-13.92,19.21,-13.92)
 	piece(Vector3(15.48,.091,-3.48),Vector3(10.24,.186,1.29),"lot",Basis(Vector3.RIGHT,.16))
 	for j in 16:
-		piece(Vector3(10.69+.64*j,.205+.001*j,-3.55),Vector3(.626,.056,.59),"a45346" if j%3 else "96483b",Basis(Vector3.RIGHT,.16))
+		piece(Vector3(10.69+.64*j,.205+.001*j,-3.55),Vector3(.626,.056,.59),"9f4f42",Basis(Vector3.RIGHT,.16))
 	piece(Vector3(15.47,2.99,-15.26),Vector3(10.3,6.18,.55),"net_wall")
 	for j in 8:
 		var x := 10.67+1.31*j
