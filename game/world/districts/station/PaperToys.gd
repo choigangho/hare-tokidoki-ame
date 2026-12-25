@@ -3,17 +3,32 @@ extends "res://world/buildings/Shop.gd"
 var pipes := {}
 
 # 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
-const GRAINS := {"plaster":["93a3b1"],
-	"cement":["494744","a29d94","676257","aaa6a0","b2afa1"],
+const GRAINS := {"plaster":["98a5b6"],
+	"cement":["494744","8b8985","67655f","8b8a86","676257","aaa6a0","b2afa1"],
 	"wood":["534e46"],
-	"pane":["1f2b2e"]}
+	"painted":["9ba0a4","4a453f","3f3a35","868a8f","7f8286"],
+	"pane":["1f2b2e","3a4147"]}
+const Street := preload("res://world/districts/station/StudioStreet.gd")
 
 func part_material(tint: String) -> Material:
 	var grained := HarePartGrain.pick(GRAINS,tint)
 	if grained:
 		return grained
+	if Street.WALLS.has(tint):
+		return Street.wall_skin(tint)
+	if tint=="sheer":
+		var pane := ShaderMaterial.new()
+		pane.shader = preload("res://shaders/SheerPane.gdshader")
+		pane.set_shader_parameter("head",0.)
+		return pane
+	if tint.begins_with("cloth_"):
+		return cloth_skin(tint.trim_prefix("cloth_"))
 	var skin := HareRowSkin.of(tint)
 	return skin if skin else super.part_material(tint)
+
+# 무늬 없는 차양 천. 색은 그대로 두고 올의 요철만 준다.
+static func cloth_skin(dye: String) -> ShaderMaterial:
+	return HarePartGrain.of("plaster",dye)
 
 func fit(wood: Texture2D,font: FontFile,edges: PackedVector2Array) -> void:
 	timber = wood
@@ -21,17 +36,19 @@ func fit(wood: Texture2D,font: FontFile,edges: PackedVector2Array) -> void:
 	for pt: Vector2 in [Vector2(.06,.67),Vector2(4.11,.67),Vector2(5.12,.34),Vector2(6.89,.34)]:
 		var q := to_global(Vector3(pt.x,0,pt.y))
 		edges.append(Vector2(q.x,q.z))
-	piece(Vector3(2.08,3.22,-2.92),Vector3(4.14,6.68,6.16),"siding_bfb093")
-	piece(Vector3(2.08,.46,.18),Vector3(4.14,1.12,.12),"aaa6a0")
+	piece(Vector3(2.08,3.22,-2.92),Vector3(4.14,6.68,6.16),"ripple")
+	piece(Vector3(2.08,.46,.18),Vector3(4.14,1.12,.12),"slab")
 	piece(Vector3(2.08,1.05,.24),Vector3(4.14,.068,.09),"64574a")
 	piece(Vector3(2.08,6.59,-2.92),Vector3(4.63,.14,7.18),"494744")
+	piece(Vector3(2.08,6.505,-2.92),Vector3(4.5,.03,7.05),"lime")
 	for side: float in [.12,4.05]:
-		piece(Vector3(side,3.03,.224),Vector3(.073,6.25,.12),"706355")
+		piece(Vector3(side,3.03,.224),Vector3(.073,6.25,.12),"67655f")
 	# 2층 미닫이창
-	piece(Vector3(2.34,5.67,.208),Vector3(1.98,1.12,.11),"564c45")
+	piece(Vector3(2.34,5.67,.208),Vector3(1.98,1.12,.11),"9ba0a4")
 	for j in 2:
-		piece(Vector3(1.86+.96*j,5.67,.276),Vector3(.908,1.02,.04),"lace")
-	piece(Vector3(2.34,5.10,.29),Vector3(2.02,.063,.21),"c1b9aa")
+		piece(Vector3(1.86+.96*j,5.67,.276),Vector3(.86,1.0,.04),"3a4147" if j else "sheer")
+		piece(Vector3(1.40+.96*j,5.67,.29),Vector3(.045,1.08,.05),"9ba0a4")
+	piece(Vector3(2.34,5.10,.29),Vector3(2.02,.05,.13),"9ba0a4")
 	# 셔터와 계량기
 	piece(Vector3(2.48,1.32,.265),Vector3(1.95,2.65,.15),"534e46")
 	piece(Vector3(2.48,1.33,.35),Vector3(1.82,2.56,.03),"slat_b0aca1")
@@ -39,19 +56,20 @@ func fit(wood: Texture2D,font: FontFile,edges: PackedVector2Array) -> void:
 	for x: float in [1.54,3.42]:
 		piece(Vector3(x,1.34,.379),Vector3(.074,2.61,.081),"d3cec0")
 	HareStreetProps.attach(self,[["cover_box",HareStreetProps.spot(Vector3(.80,1.63,.24)),"cbb98c"],["meter_slim",HareStreetProps.spot(Vector3(1.12,1.64,.24)),"e9d8bf"]])
-	piece(Vector3(2.12,3.21,.32),Vector3(4.28,.36,.32),"53483b")
-	letter("紙あそび　風の輪",Vector3(2.13,3.21,.49),.19,"f1e6cf")
-	for i in 30:
-		var x := .341+i*.129
-		var dye := "325853" if i%2 else "d7c499"
-		piece(Vector3(x,2.73,.75),Vector3(.13,.045,1.09),dye,Basis(Vector3.RIGHT,.29))
-		piece(Vector3(x,2.38,1.265),Vector3(.13,.395,.035),dye)
-	piece(Vector3(2.21,2.56,1.29),Vector3(3.94,.052,.073),"928779")
+	# 벽에서 내려오는 줄무늬 천 차양. 윗면은 볕에 바랬고 앞자락은 물결로 재단했다.
+	piece(Vector3(2.12,3.06,.27),Vector3(4.2,.10,.16),"4a453f")
+	for i in 20:
+		var x := .37+i*.194
+		piece(Vector3(x,2.80,.76),Vector3(.196,.025,1.13),"cloth_5d8071" if i%2 else "cloth_b3b8ae",Basis(Vector3.RIGHT,.36))
+		for k in 3:
+			var long := .47+(.045 if k==1 else 0.)
+			piece(Vector3(x+(k-1)*.065,2.62-long*.5,1.285+.006*sin(i*2.1+k)),Vector3(.066,long,.012),"cloth_12382b" if i%2 else "cloth_a08a4c")
+	piece(Vector3(2.21,2.61,1.27),Vector3(3.94,.03,.04),"868a8f")
 	for x: float in [.61,1.73]:
 		piece(Vector3(x,.17,.66),Vector3(.16,.37,.65),"86847d")
 	piece(Vector3(1.32,.37,.67),Vector3(1.62,.079,.78),"b08a64")
 	var pole := Vector3(.34,0,1.07)
-	tube(pipes,pole+Vector3.UP*3.34,.129,6.84,"a19f96")
+	tube(pipes,pole+Vector3.UP*3.34,.129,6.84,"8b8a86")
 	# 붙였다 뗀 종이와 쇠띠 자국. 길 쪽 면에만 얼룩덜룩 남았다.
 	for k in 46:
 		var turn := 1.3*sin(k*k*1.13)
@@ -78,11 +96,11 @@ func fit(wood: Texture2D,font: FontFile,edges: PackedVector2Array) -> void:
 	for j in 4:
 		piece(Vector3(4.20,4.57,-.55-j*.99),Vector3(.063,1.68,.049),"bfb69e")
 	piece(Vector3(4.76,3.64,-2.33),Vector3(1.49,.15,5.08),"9b9280")
-	piece(Vector3(5.45,4.24,-2.33),Vector3(.097,1.19,5.08),"siding_c2b498")
-	piece(Vector3(4.76,4.24,.16),Vector3(1.48,1.19,.11),"siding_c2b498")
+	piece(Vector3(5.45,4.24,-2.33),Vector3(.097,1.19,5.08),"ripple")
+	piece(Vector3(4.76,4.24,.16),Vector3(1.48,1.19,.11),"ripple")
 	piece(Vector3(5.45,4.86,-2.33),Vector3(.12,.046,5.13),"635749")
 	# 차고의 안쪽 창고와 차양
-	piece(Vector3(6.45,.005,-2.77),Vector3(4.58,.06,6.4),"apron")
+	piece(Vector3(6.45,.005,-2.77),Vector3(4.58,.06,6.4),"slab")
 	piece(Vector3(6.45,1.24,-5.32),Vector3(4.58,2.63,1.45),"676257")
 	piece(Vector3(6.45,2.69,-5.31),Vector3(4.75,.12,2.12),"555453",Basis(Vector3.RIGHT,.23))
 	for i in 13:
@@ -90,14 +108,14 @@ func fit(wood: Texture2D,font: FontFile,edges: PackedVector2Array) -> void:
 	for x: float in [4.31,6.5,8.62]:
 		piece(Vector3(x,1.,-4.11),Vector3(.074,2.07,.084),"726b5d")
 	for j in 25:
-		var dye := "355651" if j%2 else "dac894"
+		var dye := "cloth_3f6b5b" if j/2%2 else "cloth_b3b8ae"
 		piece(Vector3(5.19,2.86,.08-j*.143),Vector3(2.11,.053,.144),dye,Basis(Vector3.BACK,-.25))
 		piece(Vector3(6.21,2.5,.08-j*.143),Vector3(.044,.216,.144),dye)
 	# 주차 자리 앞의 강철 격자 배수로
-	piece(Vector3(4.4,.0,.18),Vector3(8.9,.24,.40),"apron")
-	piece(Vector3(2.05,.0,.27),Vector3(4.15,.30,.56),"apron")
-	piece(Vector3(4.4,.0,.55),Vector3(8.9,.075,.4),"apron")
-	piece(Vector3(6.45,.075,.40),Vector3(4.58,.05,.13),"apron",Basis(Vector3.RIGHT,.5))
+	piece(Vector3(4.4,.0,.18),Vector3(8.9,.24,.40),"slab")
+	piece(Vector3(2.05,.0,.27),Vector3(4.15,.30,.56),"slab")
+	piece(Vector3(4.4,.0,.55),Vector3(8.9,.075,.4),"slab")
+	piece(Vector3(6.45,.075,.40),Vector3(4.58,.05,.13),"slab",Basis(Vector3.RIGHT,.5))
 	piece(Vector3(6.45,.03,.55),Vector3(4.58,.02,.30),"262826")
 	for j in 115:
 		piece(Vector3(4.18+.0398*j,.043,.55),Vector3(.009,.014,.29),"8f928d")
@@ -106,18 +124,18 @@ func fit(wood: Texture2D,font: FontFile,edges: PackedVector2Array) -> void:
 	# 보닛 있는 네모난 경차와 일곱 사람 타는 승합차
 	var car := preload("res://world/roads/CityCar.gd").new()
 	add_child(car)
-	car.make("wagon",Color("9a9c99"))
+	car.make("wagon",Color("8a9098"))
 	car.transform = Transform3D(Basis(Vector3.UP,PI-.08),Vector3(6.02,.035,-1.46))
 	var blue_car := preload("res://world/roads/CityCar.gd").new()
 	add_child(blue_car)
-	blue_car.make("mini",Color("868c90"))
+	blue_car.make("mini",Color("7d8691"))
 	blue_car.transform = Transform3D(Basis(Vector3.UP,PI+.02),Vector3(7.93,.035,-1.86))
 	bindery_front()
 	finish_parts()
 	finish_tubes(pipes,18)
 
 # N338. 제본소(渚製本所) 앞면. 2층은 큰 회청색 판, 1층은 잔 타일 기둥과 물러앉은 유리 미닫이문이다.
-const PANEL := "93a3b1"
+const PANEL := "98a5b6"
 const JOINT := "5f6972"
 const DOOR := "39424e"
 
@@ -138,19 +156,19 @@ func bindery_front() -> void:
 	bindery_window(5.33)
 	bindery_window(8.02)
 	# 간판 띠와 기둥은 같은 잔 타일
-	piece(Vector3(-2.29,3.286,.432),Vector3(4.44,.80,.47),"a29d94")
-	for j in 8:
-		piece(Vector3(-2.29,2.93+.104*j,.669),Vector3(4.44,.009,.006),"77736c")
-	for j in 42:
-		piece(Vector3(-4.46+.106*j,3.286,.669),Vector3(.007,.79,.006),"77736c")
+	piece(Vector3(-2.29,3.286,.432),Vector3(4.44,.80,.47),"8b8985")
+	for j in 16:
+		piece(Vector3(-2.29,2.91+.05*j,.669),Vector3(4.44,.009,.006),"67655f")
+	for j in 88:
+		piece(Vector3(-4.48+.05*j,3.286,.669),Vector3(.007,.79,.006),"67655f")
 	letter("渚製本所",Vector3(-1.22,3.40,.70),.24,"292e38")
 	for x: float in [-4.315,-.205]:
-		piece(Vector3(x,1.45,.46),Vector3(.39,2.96,.57),"a29d94")
-		for j in 28:
-			piece(Vector3(x,.05+j*.104,.748),Vector3(.392,.009,.006),"77736c")
-			piece(Vector3(x,.05+j*.104,.46),Vector3(.396,.009,.566),"77736c")
-		for dx: float in [-.117,0.,.117]:
-			piece(Vector3(x+dx,1.46,.748),Vector3(.008,2.92,.006),"77736c")
+		piece(Vector3(x,1.45,.46),Vector3(.39,2.96,.57),"8b8985")
+		for j in 58:
+			piece(Vector3(x,.03+j*.05,.748),Vector3(.392,.007,.006),"67655f")
+			piece(Vector3(x,.03+j*.05,.46),Vector3(.396,.007,.566),"67655f")
+		for dx: float in [-.15,-.10,-.05,0.,.05,.10,.15]:
+			piece(Vector3(x+dx,1.46,.748),Vector3(.008,2.92,.006),"67655f")
 	# 물러앉은 안쪽 벽과 짙은 문틀
 	piece(Vector3(-2.26,1.45,.19),Vector3(3.74,2.9,.06),"c6b99f")
 	piece(Vector3(-2.26,2.42,.26),Vector3(3.72,.055,.10),DOOR)
@@ -282,10 +300,7 @@ func awning(left: float,right: float) -> void:
 	for x: float in [left,right]:
 		sheet.call(Vector3(x,TOP.x,TOP.y),Vector3(x,LIP.x,LIP.y),Vector3(x,HEM,LIP.y+.01),Vector3(x,HEM+.06,TOP.y))
 	cloth.generate_normals()
-	var canvas := StandardMaterial3D.new()
-	canvas.albedo_color = Color("cdb893")
-	canvas.roughness = .93
-	canvas.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var canvas := cloth_skin("a39a82")
 	var node := MeshInstance3D.new()
 	node.name = "BinderyAwning"
 	node.mesh = cloth.commit()

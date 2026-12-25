@@ -33,16 +33,18 @@ func part_material(tint: String) -> Material:
 		mat.roughness = .37
 	return mat
 
-# 이 세 집의 벽. [단색, 스캔, 크기, 어두운 색, 밝은 색]. 때는 넣지 않고 요철만 스캔에서 가져온다.
+# 이 세 집과 서쪽 차고집(PaperToys.gd)의 벽. [단색, 스캔, 크기, 어두운 색, 밝은 색]. 때는 넣지 않고 요철만 스캔에서 가져온다.
 # 햇빛이 누래서 사진의 흰 벽은 색을 조금 푸르게 준다.
 const WALLS := {"lime":["cdd2d9","spray_mortar",1.6,"b4bac4","d0d5dd"],
 	"lime_foot":["bcb8b6","spray_mortar",1.6,"a5a19f","c0bcba"],
 	"bright":["e2e6ec","dirty_plaster",2.4,"d2d7df","e6e9ef"],
 	"side_white":["ccd6e6","dirty_plaster",2.4,"bcc7d9","d0dae9"],
+	"ripple":["9f9c90","spray_mortar",1.1,"8d8a7f","a7a498"],
+	"slab":["a2a2a0","concrete_floor",2.2,"8f8f8e","a9a9a7"],
 	"ashlar":["aea79a","worn_cement",2.7,"9c9589","b5aea1"],
 	"rib_white":["d3d8d6","spray_mortar",3.,"c2c8c7","d6dbda"]}
 
-func wall_skin(tint: String) -> Material:
+static func wall_skin(tint: String) -> Material:
 	var row: Array = WALLS[tint]
 	if not HareScans.ready([row[1]]):
 		var flat := StandardMaterial3D.new()
@@ -346,8 +348,8 @@ func tea(edges: PackedVector2Array) -> void:
 			piece(Vector3(x,y,.222),Vector3(.36,.28 if y<.5 else .22,.012),"463b32")
 		piece(Vector3(lerpf(x,8.48,.68),1.18,.29),Vector3(.026,.59,.048),"8f8a80")
 	# 벽 밑의 시멘트 바닥
-	piece(Vector3(6.,.0,.27),Vector3(12.,.23,.54),"apron")
-	piece(Vector3(6.,.0,.67),Vector3(12.,.09,.3),"apron")
+	piece(Vector3(6.,.0,.27),Vector3(12.,.23,.54),"slab")
+	piece(Vector3(6.,.0,.67),Vector3(12.,.09,.3),"slab")
 	# 문 앞의 잔돌 박은 황토색 디딤판과 양옆으로 이어지는 녹슨 쇠판
 	piece(Vector3(8.48,.10,.40),Vector3(1.52,.08,.62),"5d5148")
 	for j in 60:
@@ -432,7 +434,7 @@ func print_shop() -> void:
 	for y: float in [4.38,7.49]:
 		sash(2.25,y,4.51,1.58,4,false,"4a4d50")
 	shutter(1.73,3.91,"7b776f")
-	piece(Vector3(2.31,.0,.27),Vector3(5.3,.23,.54),"apron")
+	piece(Vector3(2.31,.0,.27),Vector3(5.3,.23,.54),"slab")
 	piece(Vector3(4.42,1.23,.127),Vector3(.84,2.55,.136),"474b48")
 	piece(Vector3(4.42,1.32,.214),Vector3(.685,1.71,.032),"495555")
 	hood(-.40,4.72)
