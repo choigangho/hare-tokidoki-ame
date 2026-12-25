@@ -65,6 +65,8 @@ func build() -> bool:
 		tug.name = "Tug"
 		add_child(tug)
 		tug.build(channel)
+	if local_folder.is_empty() and FileAccess.file_exists(folder+"EastPagoda.glb"):
+		preload("res://world/districts/east/EastPagoda.gd").attach(self, folder+"EastPagoda.glb")
 	grove(folder+"trees.json")
 	print("[town] ", "전체 마을" if local_folder.is_empty() else "F6", " 묶음 ",cell_count)
 	return true

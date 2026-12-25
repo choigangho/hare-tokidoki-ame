@@ -107,6 +107,7 @@ var ridge_bounds := Rect2()
 var slope: Array[Plane] = []
 var outline := PackedVector2Array()
 var widths := PackedFloat32Array()
+var east_pagoda: HareEastPagodaWalk
 
 func point(p: Array) -> Vector3:
 	return Vector3(p[0],p[2],-p[1])
@@ -152,6 +153,13 @@ func load_map() -> void:
 				var front: Array = step.front
 				shop_landings.append({"origin":Vector2(at[0],at[2]),"normal":Vector2(front[0],front[2]),
 						"half":step.half-.22,"depth":step.landing,"top":at[1]-step.rise})
+	if HareEastPagodaWalk.OPEN:
+		open_east()
+
+## 삼층탑 쪽 확장 구역의 보행 지도를 잇는다.
+func open_east() -> void:
+	east_pagoda = HareEastPagodaWalk.new()
+	east_pagoda.load_map()
 
 func setup_first_road(world: Dictionary) -> void:
 	for road: Dictionary in world.roads:
@@ -325,6 +333,8 @@ func height_at(flat: Vector2) -> float:
 	if hill and ParkStop.DECK.has_point(flat):
 		return ParkStop.height(flat)
 	var ground := grid_height(flat)
+	if not is_finite(ground) and east_pagoda:
+		ground = east_pagoda.grid_height(flat)
 	if station_garden and flat.x>140. and flat.x<175. and absf(flat.x+flat.y-150.)<3.6:
 		ground = station_garden.paving_height(flat,ground)
 	if railway and HareCrossing.CORNER_AREA.has_point(flat) and is_finite(ground):
@@ -477,6 +487,8 @@ func move(direction: Vector3,dt: float) -> void:
 					h = hill.upper_floor(next,foot_y,h)
 				if bridge:
 					h = bridge.floor_for(next,foot_y,h)
+				if east_pagoda:
+					h = east_pagoda.floor_for(next,foot_y,h)
 				# 센티미터 정수 지도의 30 cm 단차는 부동소수점 반올림 오차를 허용한다.
 				if absf(h-foot_y)>0.30001:
 					continue

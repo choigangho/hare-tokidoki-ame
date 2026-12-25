@@ -324,50 +324,16 @@ func bank_bed(rng: RandomNumberGenerator) -> void:
 				card(q,Vector3(.034,.062,.002),["3d4a2a","4f5a33","5e5636","333f26"][rng.randi()%4],
 					Basis(Vector3.UP,rng.randf()*TAU)*Basis(Vector3.RIGHT,rng.randf_range(-1.2,.6)))
 
-# 어두운 갈색 틀의 전화 부스. 안에 회색 전화기와 선반이 있다.
+# 어두운 갈색 틀의 전화 부스.
 func booth() -> void:
-	const FRAME := "2b2622"
 	var p := spot(BOOTH.x,BOOTH.y)
 	var along := Vector3(u.x,0,u.y)
 	wall = Transform3D(Basis(along,Vector3.UP,along.cross(Vector3.UP)),p)
-	b(0,.06,0,.98,.12,.98,"6e6b64")
-	for x: float in [-.44,.44]:
-		for z: float in [-.44,.44]:
-			b(x,1.18,z,.07,2.12,.07,FRAME)
-	b(0,2.30,0,1.04,.20,1.04,FRAME)
-	b(0,2.42,0,.90,.05,.90,"3a342e")
-	for y: float in [.24,1.12]:
-		for z: float in [-.44,.44]:
-			b(0,y,z,.82,.05,.045,FRAME)
-		for x: float in [-.44,.44]:
-			b(x,y,0,.045,.05,.82,FRAME)
-	b(0,1.02,-.30,.62,.05,.26,"8b8b84")
-	b(0,1.28,-.34,.34,.46,.16,"7f8a86")
-	b(-.10,1.30,-.24,.07,.30,.06,"2a2c2c")
-	b(.07,1.36,-.255,.13,.08,.02,"b9c4b4")
-	b(.07,1.22,-.255,.12,.12,.02,"c9c9c2")
-	bar(Vector3(-.10,1.14,-.22),Vector3(-.04,.98,-.24),.014,"1d1e1e")
-	block("でんわ",0,2.30,.525,.11,"d9d6c6",4)
-	var glass := StandardMaterial3D.new()
-	glass.albedo_color = Color(.55,.62,.60,.22)
-	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glass.roughness = .08
-	glass.metallic_specular = .8
-	for item: Array in [[Vector3(0,1.18,.44),0.],[Vector3(0,1.18,-.44),PI],[Vector3(.44,1.18,0),PI*.5],[Vector3(-.44,1.18,0),-PI*.5]]:
-		var pane := QuadMesh.new()
-		pane.size = Vector2(.82,2.05)
-		pane.material = glass
-		var node := MeshInstance3D.new()
-		node.mesh = pane
-		node.transform = wall*Transform3D(Basis(Vector3.UP,item[1]),item[0])
-		node.visibility_range_end = 60.
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(node)
+	HareStreetProps.attach(self,[["phone_booth",wall]])
 	feet.append(p)
 	for x: float in [-.3,.3]:
 		for z: float in [-.3,.3]:
 			feet.append(wall*Vector3(x,0,z))
-	close("PlazaBooth_")
 	wall = Transform3D.IDENTITY
 
 func park(gear: HareStreetProps) -> void:

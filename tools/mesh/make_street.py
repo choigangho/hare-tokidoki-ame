@@ -412,6 +412,7 @@ import street_meter  # noqa: E402,F401  계량기와 환기구
 import street_utility  # noqa: E402,F401  흰 가스 계량기, 소화기 통, 가스 조정기
 import street_wallbox  # noqa: E402,F401  골목 벽의 계량기, 우편함, 단자함
 import street_goods  # noqa: E402,F401  가게 앞 진열장·의자, 호스함, 철제함
+import street_stall  # noqa: E402,F401  전화 부스, 긴 의자, 수납 상자, 특가 수레, 헌책 수레
 import street_scooter  # noqa: E402,F401  스쿠터
 import street_plants  # noqa: E402,F401  화분
 from street_plants import LEAN  # noqa: E402
