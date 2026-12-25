@@ -52,6 +52,9 @@ func lane_mouth(house: Dictionary,height: Callable) -> void:
 	gear.put("mouth_stone_post",Transform3D(wall.basis*Basis(Vector3.UP,-.12),foot))
 	marks.put("stain",foot,Vector3.UP,Vector2(.5,.5),.6,0.,Color("4a4438"))
 	feet.append(foot)
+	# 남쪽 끝 흰 돌에 하얗게 쓸린 자국(N290 H135)
+	var scuff := HareSlabs.back(Vector2(.26,3.46))
+	marks.put("stain",Vector3(scuff.x,0,scuff.y),Vector3.UP,Vector2(.42,.24),.4,.6,Color("8f897c"))
 
 # 계단 앞에 세워 둔 자전거와 스쿠터(N290 H000·H315). +x가 앞이다.
 # 원본의 빨간 자전거와 스쿠터는 계단 왼쪽 앞인데, 霧屋로 가는 길을 막아 셔터 앞으로 옮겼다.
