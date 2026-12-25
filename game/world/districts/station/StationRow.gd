@@ -260,23 +260,11 @@ func station_diner(edges: PackedVector2Array) -> void:
 	for j in 2:
 		piece(Vector3(1.7,3.83+j*.86,.44),Vector3(2.46,.73,.11),"dfd6c3")
 		letter("朝の定食" if j else "魚 と ごはん",Vector3(1.7,3.84+j*.86,.52),.25,"43392d")
-	# 냉음료 자판기. 캔과 선택 단추는 한 줄씩 따로 둔다.
-	piece(Vector3(5.923,1.07,.754),Vector3(.836,1.84,.63),"dedcce")
-	piece(Vector3(5.923,1.55,1.08),Vector3(.754,.66,.039),"434a51")
-	for j in 3:
-		for i in 7:
-			var x := 5.63+i*.098
-			var y := 1.36+j*.205
-			tube(rounds,Vector3(x,y,1.109),.037,.13,["b4773e","497d88","bbb698","a74131"][(i+2*j)%4])
-			piece(Vector3(x,y-.087,1.123),Vector3(.063,.024,.028),"ece2c4")
-	letter("朝しずく",Vector3(5.923,1.10,1.09),.123,"ae3b32")
-	piece(Vector3(5.923,.447,1.082),Vector3(.55,.22,.05),"343637")
-	for j in 7:
-		piece(Vector3(5.64+.092*j,.257,1.08),Vector3(.045,.112,.019),"a24f3d")
-
-	for k in 5:
-		var y := .67+.026*k
-		piece(Vector3(5.92,y,1.081),Vector3(.73-.096*k,.016,.023),"b95a45")
+	# 냉음료 자판기. 유리 안쪽에 음료가 줄지어 선 공용 소품이다.
+	var drinks := HareStreetProps.new()
+	add_child(drinks)
+	drinks.put("vending_old",Transform3D(Basis.from_scale(Vector3(.84,1.,.86)),Vector3(5.923,.15,.754)))
+	drinks.finish()
 	for j in 2:
 		piece(Vector3(5.24,.573,.841),Vector3(.39-.057*j,.82+j*.03,.36),"85877c" if j else "c1c1b1")
 	piece(Vector3(5.24,.829,1.034),Vector3(.24,.14,.013),"4c554e")
