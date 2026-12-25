@@ -29,7 +29,8 @@ const GYM_FLOOR := 18.70
 const DOOR_AT := Vector3(245.3,0,-170.26)
 const DOOR_X := Vector3(-.9648,0,.263)
 const CONCRETE := "s#6f6b62"
-const DARK_CONCRETE := "s#5a564f"
+const DARK_CONCRETE := "pass_concrete"
+const SLATE_STONE := ["555657","494a4a","5c5a58","505253","636160","424445","585552","4c4e4f","605e5b"]
 const GYM_BEIGE := "2#a8947c"
 const CREAM_STEEL := "cfc5a4"
 const PALE_GREEN := "8fb59a"
@@ -41,6 +42,9 @@ var fences: Array[Transform3D] = []
 var tan_rubble: ShaderMaterial
 
 func part_material(tint: String) -> Material:
+	if tint==DARK_CONCRETE:
+		var damp := HarePassMarks.damp_concrete()
+		return damp if damp!=null else super.part_material("s#55565a")
 	return tan_rubble if tint=="tan_rubble" else super.part_material(tint)
 
 func build_pass(village: Node3D,height: Callable) -> void:
@@ -235,7 +239,7 @@ func west_stones(village: Node3D) -> void:
 	# 계단 옆은 볕에 바랜 밝은 화강암, 갈림길 쪽은 더 큰 회색 돌이다(N111 h315, N102 h270).
 	for i in range(cut,line.size()):
 		tops[i] = (bases[i] as Vector3).lerp(tops[i],(22.80-bases[i].y)/(tops[i].y-bases[i].y))
-	StoneFace.wall(self,village,bases.slice(blend,fork+1),tops.slice(blend,fork+1),1.,.36,HareTileSteps.PALE,"StepStoneWest",111,1.,.7,{"laid":-39.,"plain":true,"fade":6.5,"from":StoneFace.OLD})
+	StoneFace.wall(self,village,bases.slice(blend,fork+1),tops.slice(blend,fork+1),1.,.36,HareTileSteps.PALE,"StepStoneWest",111,1.,.7,{"laid":-39.,"plain":true,"fade":2.2,"from":StoneFace.OLD,"mortar":"6e6f69","swell":.5})
 	StoneFace.wall(self,village,bases.slice(fork),tops.slice(fork),1.,.62,HareTileSteps.BLUE,"ForkStoneWest",102,1.,.5,{"plain":true})
 	var nodes := []
 	for i in range(cut,line.size()):
@@ -294,7 +298,8 @@ func east_ledge(village: Node3D) -> void:
 		var y1 := TOP-.40
 		bases.append(Vector3(p.x-.32*smoothstep(156.4,156.9,p.y)*(1.-smoothstep(157.5,160.,p.y)),y0,-p.y))
 		tops.append((bases[i] as Vector3)+Vector3(u.y,0,u.x)*lerpf(.022,LEAN_EAST,smoothstep(157.,159.5,p.y))*(y1-y0)+Vector3.UP*(y1-y0))
-	StoneFace.wall(self,village,bases,tops,-1.,.29,StoneFace.RUST,"PassStoneEast",130,1.,1.)
+	# 골목 쪽은 짙은 잿빛이고(N138) 통로로 돌아들면 갈색으로 묵었다(N129).
+	StoneFace.wall(self,village,bases,tops,-1.,.29,StoneFace.RUST,"PassStoneEast",130,1.,1.,{"fade":6.,"from":SLATE_STONE})
 	StoneFace.weeds(self,bases,tops,-1.,26,130)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)

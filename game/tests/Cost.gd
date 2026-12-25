@@ -87,6 +87,7 @@ func run() -> void:
 		["그림자 4단→2단",func() -> void: town.set_few_shadows(true),func() -> void: town.set_few_shadows(false)],
 		["안개",func() -> void: env.fog_enabled = false,func() -> void: env.fog_enabled = fog],
 		["가장자리 다듬기",func() -> void: root.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED,func() -> void: root.screen_space_aa = aa],
+		["돌 틈 깊이",func() -> void: look.finish.set_carve(0.),func() -> void: look.finish.set_carve(1.)],
 		["화소 절반",func() -> void: root.scaling_3d_scale = scale_now*.707,func() -> void: root.scaling_3d_scale = scale_now],
 	]
 	# 신사 뒤 숲에서만 뜻이 있다. --at 238.5,-218,350
