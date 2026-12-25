@@ -31,7 +31,7 @@ const LOOKS := [
 	{"haze":.10,"haze_tint":Color("b9c6cf"),"beams":0.,"relief":.34,"cover":.05,"tall":200.,"cloud_sun":Color(.80,.83,.85),"cloud_shade":Color(.40,.47,.55),"roof":.80,"pane":.95,"pane_tint":Color("e6ebec"),"shop":.8,"lit_glow":.45},
 	{"haze_tint":Color("a6b4bf"),"beams":0.,"lamp":.75,"relief":.16,"cover":.17,"cloud_sun":Color(.50,.55,.60),"cloud_shade":Color(.30,.36,.43),"roof":.70,"pane":.80,"pane_tint":Color("dfe6ea"),"shop":1.,"tracked":1.,"lit_glow":.8},
 	# 비가 먼지를 씻어 내려 멀리까지 맑게 보인다. 안개는 낮은 데에만 엷게 남는다.
-	{"vale":.55,"haze":.09,"haze_tint":Color("cfdbe0"),"haze_reach":90.,"haze_most":.3,"relief":.3,"cover":.02,"tall":240.,"roof":.86,"pane":1.05,"pane_tint":Color("eef1ea"),"shop":.7,"tracked":.55,"lit_glow":.45},
+	{"vale":.45,"haze":.09,"haze_tint":Color("cfdbe0"),"haze_reach":90.,"haze_most":.3,"relief":.3,"cover":.02,"tall":240.,"roof":.86,"pane":1.05,"pane_tint":Color("eef1ea"),"shop":.7,"tracked":.55,"lit_glow":.45},
 	{"low_sun":1.,"low_light":.62,"sun_tint":Color(1.,.55,.24),"sun_disc":1.,"cloud_sun":Color(1.32,.58,.25),"cloud_shade":Color(.36,.32,.42),
 		"veil_tint":Color(.30,.15,.09),"earth":Color(.30,.196,.133),"haze":.11,"haze_tint":Color("e9b48c"),"lamp":.8,"bloom":.55,"bloom_from":1.,"roof":.38,"pane":.42,"pane_tint":Color("ffc79a"),"shop":1.05,"lit_glow":1.,"dim":Color(.62,.50,.48),"cover":.01},
 	# 비구름(2, 5, 6)의 cover 와 cloud_ 값은 다 덮이기 전, 뭉게구름이 불어나며 어두워지는 동안에만 보인다.
@@ -418,6 +418,9 @@ func apply() -> void:
 	mat.set_shader_parameter("moon_at",toward(s.up,s.way))
 	if town.sunbeams:
 		town.sunbeams.follow(s,toward(s.up,s.way),s.power/(HareLook.AIR[0][3] if town.fresh_look else 1.))
+	# 볕이 드는 바닥이 먼저 마른다(Finish.gdshaderinc). w 는 볕의 세기
+	var shine := toward(s.up,s.way)
+	HareWeather.put("wx_sun",Vector4(shine.x,shine.y,shine.z,0. if s.moon>.5 else clampf((1.-s.overcast)*s.power,0.,1.)))
 	var film: ShaderMaterial = town.contact_material
 	shade_sun()
 	if film:
@@ -446,7 +449,8 @@ func apply() -> void:
 	town.fresh_look.lamps.follow(s.roof,moods.lamps)
 	# 빗방울은 둘레의 빛을 비출 뿐이라 밤에는 함께 어두워진다.
 	var day := clampf(s.roof/.35,.06,1.)
-	town.fresh_look.air.rain.material_override.set_shader_parameter("tint",dimmed(RAIN_TINT,day))
+	for water: ShaderMaterial in [town.fresh_look.air.rain.material_override,town.fresh_look.air.splash.paint]:
+		water.set_shader_parameter("tint",dimmed(RAIN_TINT,day))
 	if film:
 		film.set_shader_parameter("curtain_tint",dimmed(CURTAIN_TINT,day))
 	env.tonemap_exposure = s.exposure*town.fresh_look.seen()

@@ -1,12 +1,12 @@
 class_name HareMist extends MeshInstance3D
 ## 비가 그친 뒤와 새벽, 아침에 골짜기를 따라 흐르는 안개. 짙기는 하늘(Sky.gd)의 vale 이 정하고, 바람이 세지면 흩어진다.
 ## 맑은 낮에는 아예 그리지 않는다. 넓게 뿌연 공기는 Contact.gdshader 의 haze 가 맡는다.
-# 안개 윗면을 셈하는 칸의 수. 한 칸은 4m 다.
+# 땅의 우묵한 정도를 셈하는 칸의 수. 한 칸은 4m 다.
 const CELLS := 128
 # 둘레 땅을 고르는 반지름(칸)
 const ROUND := 7
-# 둘레 땅의 평균보다 이만큼 위까지 깔린다(m).
-const LIFT := 1.4
+# 평평한 땅도 이만큼은 우묵한 것으로 친다(m).
+const LIFT := .8
 var town: Node3D
 var paint := ShaderMaterial.new()
 var slide := 0.
@@ -38,9 +38,9 @@ func build(target: Node3D) -> void:
 func set_cover(map: Texture2D,area: Vector4) -> void:
 	paint.set_shader_parameter("finish_cover",map)
 	paint.set_shader_parameter("finish_area",area)
-	paint.set_shader_parameter("vale_top",ImageTexture.create_from_image(tops(map.get_image())))
+	paint.set_shader_parameter("vale",ImageTexture.create_from_image(tops(map.get_image())))
 
-## 지붕 높이 지도에서 안개의 윗면을 얻는다. 칸마다 가장 낮은 곳을 땅으로 보고 넓게 고른다.
+## 지붕 높이 지도에서 땅의 높이(r)와, 둘레의 평균보다 얼마나 우묵한지(g)를 얻는다.
 static func tops(cover: Image) -> Image:
 	var wide := cover.get_width()/CELLS
 	var ground := PackedFloat32Array()
@@ -51,22 +51,31 @@ static func tops(cover: Image) -> Image:
 			for i in 16:
 				low = minf(low,cover.get_pixel(x*wide+(i%4)*wide/4,y*wide+(i>>2)*wide/4).r)
 			ground[y*CELLS+x] = maxf(0.,low-16.)
-	# 집이 한 칸을 다 덮으면 지붕이 땅으로 읽히므로 이웃 가운데 낮은 쪽을 쓴다.
-	var lower := ground.duplicate()
-	for y in CELLS:
-		for x in CELLS:
-			for i in 9:
-				var a := clampi(x+i%3-1,0,CELLS-1)
-				var b := clampi(y+i/3-1,0,CELLS-1)
-				lower[y*CELLS+x] = minf(lower[y*CELLS+x],ground[b*CELLS+a])
+	# 집이 한 칸을 다 덮으면 지붕이 땅으로 읽힌다. 이웃 가운데 낮은 쪽으로 깎았다가 다시 넓혀 비탈은 그대로 둔다.
+	var land := round_off(round_off(ground,true),false)
+	var broad := land.duplicate()
 	for turn in 2:
-		lower = spread(spread(lower,1,CELLS),CELLS,1)
-	var out := Image.create_empty(CELLS,CELLS,false,Image.FORMAT_RF)
+		broad = spread(spread(broad,1,CELLS),CELLS,1)
+	var out := Image.create_empty(CELLS,CELLS,false,Image.FORMAT_RGF)
 	for y in CELLS:
 		for x in CELLS:
-			out.set_pixel(x,y,Color(lower[y*CELLS+x]+LIFT,0,0))
-	out.convert(Image.FORMAT_RH)
+			var i := y*CELLS+x
+			out.set_pixel(x,y,Color(land[i],broad[i]-land[i]+LIFT,0))
+	out.convert(Image.FORMAT_RGH)
 	return out
+
+# 이웃 아홉 칸 가운데 가장 낮은(또는 높은) 값
+static func round_off(from: PackedFloat32Array,down: bool) -> PackedFloat32Array:
+	var to := from.duplicate()
+	for y in CELLS:
+		for x in CELLS:
+			var best := from[y*CELLS+x]
+			for b in range(maxi(y-1,0),mini(y+2,CELLS)):
+				for a in range(maxi(x-1,0),mini(x+2,CELLS)):
+					var near := from[b*CELLS+a]
+					best = minf(best,near) if down else maxf(best,near)
+			to[y*CELLS+x] = best
+	return to
 
 # 한 방향으로 고른다. along 은 이웃 칸까지의 걸음, across 는 다음 줄까지의 걸음
 static func spread(from: PackedFloat32Array,along: int,across: int) -> PackedFloat32Array:
