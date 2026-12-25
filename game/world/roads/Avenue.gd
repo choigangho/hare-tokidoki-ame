@@ -6,8 +6,7 @@ const PAINT := "d7d3bc"
 const WORN_PAINT := "66676a"
 const STEEL := "626963"
 const BRANCH := Vector3(.653,0,.7574)
-const STOP_T := 10.55
-const STOP_D := -4.1
+const STOP_AT := Vector2(251.17,-73.87)
 # 본통 어귀 앞에서 차로가 달라지는 구간
 const OPEN := Vector2i(36,117)
 const KERB_BACK := 60
@@ -237,7 +236,8 @@ func crossing(walker: Walk) -> void:
 	# 난간 끝의 정지 표지 자리. 표지는 districts/east/MouthGoods.gd가 N295 사진대로 세운다.
 	stop_sign = StopMark.new()
 	add_child(stop_sign)
-	stop_sign.stand(branch_point(walker,STOP_T,STOP_D),BRANCH.normalized())
+	# 난간 연석의 동쪽 끝 바로 뒤에 선다(N297 H270·H315).
+	stop_sign.stand(Vector3(STOP_AT.x,walker.height_at(STOP_AT),STOP_AT.y),BRANCH.normalized())
 	walker.lamp_posts.append(stop_sign.position)
 	# 길바닥의 止まれ와 정지선은 districts/east/StationRoad.gd가 그린다.
 

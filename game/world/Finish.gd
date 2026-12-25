@@ -260,6 +260,9 @@ func extend(source: ShaderMaterial) -> ShaderMaterial:
 		source.set_shader_parameter("finish_drain",1.)
 	var parts: Variant = source.get_shader_parameter("kind")
 	source.set_shader_parameter("finish_sheen",SHEEN.get("%s#%s" % [kind,parts],SHEEN.get(kind,0.)))
+	# 고르게 칠한 무광 철판(ShopKit.gd satin)
+	if source.get_shader_parameter("neat"):
+		source.set_shader_parameter("finish_sheen",1.)
 	restore.append([source,0,source.shader])
 	source.shader = codes[code]
 	return source

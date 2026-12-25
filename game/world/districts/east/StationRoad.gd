@@ -2,8 +2,9 @@ extends "res://world/districts/east/HighStreet.gd"
 ## N295·N296·N297·N293 상점가 어귀와 큰길이 만나는 자리의 바닥과 머리 위. 돌바닥과 아스팔트 사이의 긴 쇠살 덮개,
 ## 깨진 시멘트 테, 아스팔트의 금과 덧바른 자국, 전봇대 사이의 굵은 통신선과 고압선.
 ## 덮개의 선과 전선이 지나는 높이는 네 지점 사진의 방위와 올려본각으로 풀었다. 살의 간격과 두께는 추정이다.
-const WEST := Vector2(245.10,-66.75)
-const EAST := Vector2(253.90,-72.50)
+# 길 쪽 모서리가 본통 끝의 좁은 배수로(StreetMouth.gd GUTTER)와 한 줄로 이어진다. N297 여덟 방향을 바닥으로 펴서 쟀다.
+const WEST := Vector2(244.93,-67.16)
+const EAST := Vector2(253.11,-73.08)
 # 길 쪽(북)으로 덮개의 폭
 const WIDE := .72
 const SLICE := .995
@@ -18,7 +19,7 @@ const SEAMS := [
 const LAYER_EAST := [Vector2(249.78,-73.41),Vector2(247.52,-74.66),Vector2(245.87,-75.53),Vector2(245.03,-75.91),Vector2(246.14,-76.80),Vector2(247.6,-78.0),Vector2(251.4,-75.4)]
 const LAYER_ROAD := [Vector2(247.6,-78.0),Vector2(246.14,-76.80),Vector2(245.13,-76.01),Vector2(244.20,-75.37),Vector2(242.84,-74.28),Vector2(241.69,-73.46),Vector2(240.93,-72.81),Vector2(240.27,-72.12),Vector2(239.60,-71.56),Vector2(238.6,-73.0),Vector2(246.5,-79.0)]
 const LIDS := [Vector2(247.22,-76.01),Vector2(249.95,-76.50)]
-const STEEL_TOP := Color(.36,.37,.365)
+const STEEL_TOP := Color(.29,.32,.35)
 const MOUTH_POLE := Vector2(248.95,-63.35)
 const BRIDGE_POLE := Vector2(260.1,-84.36)
 const SHOP_POLE := Vector2(213.7,-49.35)
@@ -106,7 +107,7 @@ func grate() -> void:
 		# 판마다 닳고 녹슨 정도가 다르다. 차가 밟는 가운데는 더 반들거린다.
 		var tint := STEEL_TOP*dice.randf_range(.80,1.12)
 		if dice.randf()<.18:
-			tint = tint.lerp(Color(.27,.19,.13),.34)
+			tint = tint.lerp(Color(.27,.19,.13),.20)
 		tint.a = 1.
 		var sit := LIFT+dice.randf_range(-.003,.003)
 		for d: float in [.012,WIDE-.012]:
@@ -121,7 +122,6 @@ func grate() -> void:
 		for k in range(1,8):
 			var d := WIDE*k/8.
 			flat_bar(steel,Vector2(a+.01,d),Vector2(c-.01,d),.0095,sit+.0005,.007,tint*1.08)
-	joint(steel)
 	var dark := StandardMaterial3D.new()
 	dark.albedo_color = Color(.012,.012,.012)
 	dark.roughness = 1.
@@ -131,38 +131,6 @@ func grate() -> void:
 	iron.metallic = .35
 	iron.roughness = .52
 	show_mesh("Grate",steel,iron)
-
-# 넓은 덮개 끝에서 본통을 가로지르는 좁은 배수로(StreetMouth.gd GUTTER)로 이어지는 사다리꼴 미끄럼막이 철판(N297 H270·H315)
-const JOINT := [Vector2(253.90,-72.50),Vector2(252.78,-72.63),Vector2(252.72,-73.47),Vector2(253.70,-73.88)]
-func joint(steel: SurfaceTool) -> void:
-	var ring := PackedVector2Array()
-	for p: Vector2 in JOINT:
-		ring.append(Vector2((p-WEST).dot(along),(p-WEST).dot(out)))
-	var tint := STEEL_TOP*.66
-	tint.a = 1.
-	var top := []
-	var cache := {}
-	var rise := 0.
-	for i in 4:
-		var p := ring[i]
-		# 배수로 쪽은 돌바닥이 조금 높다. 판이 그 밑에 묻히지 않게 가장 높은 데에 맞춘다.
-		rise = maxf(rise,crown(JOINT[i],ground,cache)-smooth_level(p.x))
-	for p in ring:
-		top.append(spot(p.x,p.y,LIFT+.004+rise))
-	plate(steel,top[0],top[3],top[2],top[1],Vector3.UP,tint)
-	for i in 4:
-		flat_bar(steel,ring[i],ring[(i+1)%4],.016,LIFT+.007+rise,.036+rise,tint*.8)
-	# 엇갈린 돋을무늬
-	var box := Rect2(ring[0],Vector2.ZERO)
-	for p in ring:
-		box = box.expand(p)
-	for i in ceili(box.size.x/.05):
-		for j in ceili(box.size.y/.05):
-			var c := box.position+Vector2(i+.5,j+.5)*.05
-			if not Geometry2D.is_point_in_polygon(c,ring):
-				continue
-			var half := Vector2(.017,.017 if (i+j)%2 else -.017)
-			flat_bar(steel,c-half,c+half,.008,LIFT+.0085+rise,.006,tint*1.22)
 
 func show_mesh(title: String,tool: SurfaceTool,mat: Material) -> void:
 	var node := MeshInstance3D.new()

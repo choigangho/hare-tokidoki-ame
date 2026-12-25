@@ -530,14 +530,16 @@ func hang_ring(X: float) -> void:
 		b(X+dir.x*.7,7.6+high*.5,RIDGE+dir.z*.7,.02,high,.02,"7d8783")
 	close("ArcadePendant_")
 
-# 육교 계단 앞을 덮는 물결 투명판과 갈색 뼈대(N290 북쪽)
+# 육교 계단 앞을 덮는 물결 투명판과 갈색 뼈대(N290 북쪽). 환전집 처마 밑 높이에서 골목 안쪽으로 낮아진다.
+# 길 쪽 끝은 환전집 앞면과 한 줄이고, 그 위를 허연 골판 벽이 막는다. 자리와 기울기는 N297 H045 와 N290 H315 에서 쟀다.
 func stair_cover() -> void:
-	const A := -14.6
+	const A := -15.2
 	const Z := -8.7
-	const NEAR := Vector2(NORTH-.05,6.2)
-	const FAR := Vector2(-7.9,5.55)
+	const NEAR := Vector2(-3.46,5.08)
+	const FAR := Vector2(-7.2,4.05)
+	const TOP := 6.42
 	var brown := "352b26"
-	var pale := "9b8152"
+	var pale := "7d6a48"
 	var run := Z-A
 	# 골이 흐르는 쪽의 굵은 보 셋. 한쪽에 누런 각목이 덧붙어 있다.
 	for t: float in [.0,.31,.66,1.]:
@@ -561,32 +563,40 @@ func stair_cover() -> void:
 			bar(Vector3(a,p.y-.10,p.x),Vector3(c,q.y-.10,q.x),.012,"1f1c1a")
 	# 낮은 끝의 물받이와 앞끝 함석 띠
 	b((A+Z)*.5,FAR.y-.05,FAR.x-.09,run+.1,.10,.11,"5b5148")
-	b((A+Z)*.5,NEAR.y+.13,NEAR.x-.02,run,.14,.05,"5a4a3f")
 	close("StairCover_")
 	var tin := ShaderMaterial.new()
 	tin.shader = preload("res://shaders/RibRoof.gdshader")
 	tin.set_shader_parameter("size",Vector2(run,NEAR.distance_to(FAR)))
-	tin.set_shader_parameter("tint",Color("9b9d98"))
+	tin.set_shader_parameter("tint",Color("b4b9b4"))
 	tin.set_shader_parameter("glow",.20)
 	tin.set_shader_parameter("soot",.95)
 	tin.set_shader_parameter("grain",grain)
 	sheet(NEAR+Vector2(0,.06),FAR+Vector2(0,.06),(A+Z)*.5,run,tin,"StairCoverSheet",false)
 	sheet(NEAR+Vector2(0,.06),FAR+Vector2(0,.06),(A+Z)*.5,run,tin,"StairCoverSheet",true)
-	# 덮개와 아케이드 처마 사이로 하늘이 보이지 않게 세워 막은 누런 골판과 붉은 녹이 슨 뼈대(N297 H045)
-	const LEFT := -17.0
+	# 덮개 위로 아케이드 처마 밑까지 세워 막은 허연 골판과 녹슨 뼈대
 	var wall_tin := ShaderMaterial.new()
 	wall_tin.shader = preload("res://shaders/RibRoof.gdshader")
-	wall_tin.set_shader_parameter("size",Vector2(Z-LEFT,1.55))
-	wall_tin.set_shader_parameter("tint",Color("c9c3a4"))
-	wall_tin.set_shader_parameter("soot",1.)
+	wall_tin.set_shader_parameter("size",Vector2(Z-A,TOP-NEAR.y))
+	wall_tin.set_shader_parameter("tint",Color("cfcdc0"))
+	wall_tin.set_shader_parameter("glow",.16)
+	wall_tin.set_shader_parameter("soot",.75)
 	wall_tin.set_shader_parameter("grain",grain)
 	for under: bool in [false,true]:
-		sheet(Vector2(NORTH-.16,EAVE+.78),Vector2(NORTH-.10,NEAR.y-.02),(LEFT+Z)*.5,Z-LEFT,wall_tin,"StairCoverWall",under)
+		sheet(Vector2(NEAR.x+.02,TOP),Vector2(NEAR.x,NEAR.y),(A+Z)*.5,Z-A,wall_tin,"StairCoverWall",under)
 	for i in 6:
-		var at := lerpf(LEFT,Z,i/5.)
-		bar(Vector3(at,EAVE+.78,NORTH-.09),Vector3(at,NEAR.y-.06,NORTH-.06),.045,"5b3b2c")
-	for y: float in [NEAR.y-.02,EAVE+.30]:
-		b((LEFT+Z)*.5,y,NORTH-.07,Z-LEFT,.05,.045,"5b3b2c")
+		var at := lerpf(A+.03,Z-.03,i/5.)
+		bar(Vector3(at,TOP,NEAR.x+.05),Vector3(at,NEAR.y-.04,NEAR.x+.03),.075 if i==0 else .028,"5b3b2c" if i==0 else "8a6a50")
+	# 가운데를 가로지르는 가는 관과 위아래 테
+	b((A+Z)*.5,lerpf(NEAR.y,TOP,.52),NEAR.x+.055,Z-A,.022,.022,"5b3b2c")
+	b((A+Z)*.5,TOP-.01,NEAR.x+.04,Z-A,.035,.04,"3f3a30")
+	b((A+Z)*.5,NEAR.y-.02,NEAR.x+.03,Z-A,.09,.08,"3a2c25")
+	# 처마와 골판 벽, 환전집 뿌연 유리 사이를 잇는 어두운 올리브빛 막이
+	const LEFT := -19.2
+	var lip := StandardMaterial3D.new()
+	lip.albedo_color = Color("4c5138")
+	lip.roughness = .85
+	for under: bool in [false,true]:
+		sheet(Vector2(NORTH-.12,EAVE+.05),Vector2(NEAR.x+.03,TOP-.01),(LEFT+Z)*.5,Z-LEFT,lip,"StairCoverLip",under)
 	close("StairCoverWall_")
 
 # 처마 끝에서 가게 지붕 위로 비스듬히 올라가는 뿌연 골판. 낮은 가게 위와 샛길 어귀로 하늘이 새지 않게 한다.
