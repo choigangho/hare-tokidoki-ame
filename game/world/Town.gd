@@ -697,6 +697,7 @@ func _ready() -> void:
 		corner_bank.build(village.surface_texture("Concrete048"))
 		var sea_corner := preload("res://world/districts/station/SeaCorner.gd").new()
 		sea_corner.name = "SeaCorner"
+		sea_corner.road = village.finish("Paving")
 		add_child(sea_corner)
 		sea_corner.build(village.surface_texture("Concrete048"))
 		var coast_line := PowerLine.new()
