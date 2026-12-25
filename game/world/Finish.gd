@@ -187,6 +187,8 @@ func coat(before: Material) -> ShaderMaterial:
 	if after and after not in fitted:
 		fitted[after] = true
 		after.set_shader_parameter("finish_detail",detail)
+		if not HareSow.off and not before.has_meta("own_edges"):
+			after.set_shader_parameter("finish_touch",HareSow.sheet_of())
 		if aged:
 			after.set_shader_parameter("finish_tread",ways)
 			after.set_shader_parameter("finish_ways",ways_area)
