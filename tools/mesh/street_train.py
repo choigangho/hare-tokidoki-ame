@@ -207,6 +207,18 @@ def mesh_plate(tone='#c9cac8'):
     return shade(im, 8, .1, .2)
 
 
+def mesh_grid():
+    return supersample((256, 256), lambda d, k: (d.rectangle([0, 0, 9999, 9999], fill='#74777a'), [d.rectangle([(i * 32 + 5) * k, (j * 32 + 5) * k, (i * 32 + 27) * k, (j * 32 + 27) * k], fill='#121315') for i in range(8) for j in range(8)]))
+
+
+def tag_ps():
+    return supersample((192, 76), lambda d, k: (d.rectangle([0, 0, 9999, 9999], fill='#141517'), [d.rectangle([(8 + i * 90) * k, 8 * k, (92 + i * 90) * k, 67 * k], outline='#d9dadb', width=3 * k) for i in (0, 1)], [d.text(((32 + i * 90) * k, 6 * k), 'PS'[i], font=font(56 * k), fill='#e4e5e6') for i in (0, 1)]))
+
+
+def tag_seats():
+    im = Image.new('RGBA', (512, 320), (43, 33, 36, 0)); d = ImageDraw.Draw(im); d.text((10, 0), '朝', font=font(140), fill=(43, 33, 36, 255)); d.text((180, 50), 'アサ', font=font(84), fill=(43, 33, 36, 255)); d.text((10, 200), '定員133', font=font(98), fill=(43, 33, 36, 255)); return im
+
+
 def gear_skin():
     im = Image.new('RGB', (512, 256), '#77797a'); d = ImageDraw.Draw(im)
     for i in range(4):
@@ -265,7 +277,7 @@ def door(p, x, sg, far):
         pane(p, glass, *w, sg, -.055)
     if not far:
         pane(p, 'rubber', x - .008, x + .008, *DOOR_Z, sg, -.033)
-        p.box('yellow', x - .64, x + .64, *sorted((sg * (half(1.1) + .010), sg * (half(1.1) - .10))), 1.085, 1.112)
+        p.box('steel', x - .64, x + .64, *sorted((sg * (half(1.1) + .010), sg * (half(1.1) - .10))), 1.085, 1.112)
         p.box('yellow', x - .62, x + .62, *sorted((sg * 1.30, sg * .82)), FLOOR, FLOOR + .003)
         for s in (-1, 1): p.path('grip', [side(x + s * .76, z, sg, o) for z, o in ((1.75, -.10), (1.80, -.155), (2.52, -.155), (2.57, -.10))], .014, n=8, bend=.04, steps=4)
 
@@ -405,9 +417,19 @@ def head(p, far):
                 for k in range(len(rows_) - 1): sheet(p, mat, [put_(*rows_[k], d), put_(*rows_[k + 1], d)], (o, o * sg, 0), uv[k * n:(k + 2) * n])
             for k, o in ((0, -1), (-1, 1)): sheet(p, 'skirt', [put_(*rows_[k], 0), put_(*rows_[k], .03)], (0, 0, o))
             for k, o in ((0, (0, -sg, 0)), (-1, (-1, 0, 0))): sheet(p, 'skirt', [[put_(Q, z, d)[k] for Q, z in rows_] for d in (0, .03)], o)
-        plate([(foot[:2], .087), (P[:2], .413)]); plate([(foot[1:], .087), (knee[1:], .39), (P[1:], .82)])
-        for q in ([(8.54, .775), (8.885, .790), (8.890, .672), (8.63, .645)], [(8.60, .600), (8.890, .590), (8.890, .355), (8.675, .365)]): # 발판이 보이는 구멍
-            sheet(p, 'under', [[(x, sg * 1.333, z) for x, z in q[:2]], [(x, sg * 1.333, z) for x, z in (q[3], q[2])]], (0, sg, 0)); frame(p, 'steel', lambda u, z: (u, sg * 1.334, z), (0, sg, 0), (8.70, 8.875, .372, .574), .01, .008) if q[0][1] < .7 else p.bar('steel', (8.62, sg * 1.332, .70), (8.88, sg * 1.332, .715), .012, .016)
+        plate([(foot[:2], .087), (P[:2], .413)]); plate([(foot[1:], .087), (knee[1:], .39)]); plate([(P[1:11], .39), (P[1:11], .82)])
+        # 옆은 뚫린 데가 둘 있어 안쪽의 공기 관과 밸브가 들여다보인다.
+        cut(p, 'skirt', [(8.30, .82), (8.50, .82), (8.54, .672), (8.55, .665), (8.875, .665), (8.885, .675), (8.885, .82), (9.02, .82), (9.02, .605), (8.585, .605), (8.65, .405), (8.65, .39), (8.46, .39)], sg, 1.305, 1.33, .001)
+        cut(p, 'skirt', [(8.65, .39), (8.65, .405), (8.89, .405), (8.89, .605), (9.02, .605), (9.02, .39)], sg, 1.305, 1.33, .001)
+        Y = lambda u, v: sorted((sg * u, sg * v)); p.box('under', 8.36, 9.10, *Y(1.02, 1.04), .20, .92)
+        for a, b, z in ((8.555, 8.87, .667), (8.665, 8.88, .407)): p.seg('steel', (a, sg * 1.322, z), (b, sg * 1.322, z), .006, n=6)
+        p.path('gear', [(8.40, sg * 1.16, .80), (8.70, sg * 1.16, .80), (8.70, sg * 1.16, .30)], .020, n=10, bend=.05); p.path('gear', [(8.79, sg * 1.12, .92), (8.79, sg * 1.12, .52), (9.0, sg * 1.12, .52)], .016, n=8, bend=.04)
+        p.seg('steel', (8.60, sg * 1.21, .535), (8.66, sg * 1.21, .535), .017, n=8); p.seg('brass', (8.655, sg * 1.21, .535), (8.715, sg * 1.21, .535), .014, n=8); p.path('steel', [(8.66, sg * 1.22, .54), (8.68, sg * 1.23, .565), (8.73, sg * 1.23, .567)], .005, n=6)
+        p.rbox('gear', 8.78, 8.84, *Y(1.15, 1.23), .51, .56, r=.015, seg=2); p.seg('steel', (8.81, sg * 1.23, .535), (8.81, sg * 1.245, .535), .014, n=6)
+        with p.at(8.76, sg * 1.16, .33): p.lathe('gear', [(.05, 0), (.085, .01), (.085, .10), (.06, .125), (.02, .13)], n=16)
+        p.path('rubber', [(8.90, sg * 1.18, .50), (8.84, sg * 1.20, .47), (8.80, sg * 1.20, .40)], .012, n=6)
+        for x in (8.98, 9.10, 9.24): p.box('gear', x - .02, x + .02, *Y(1.24, 1.26), .80, .94)
+        for x in (8.945, 9.045): p.seg('steel', (x, sg * 1.332, .455), (x, sg * 1.340, .455), .008, n=8)
         frame(p, 'under', lambda u, z: (u, sg * 1.333, z), (0, sg, 0), (8.93, 9.06, .43, .53), .01, .004)
         on = lambda y, z: (float(np.interp(y, [q[1] for q in P[:10]], [q[0] for q in P[:10]])) + .003, sg * y, z)
         frame(p, 'under', on, (1, 0, 0), (.700, .982, .385, .780), .02, .006)
@@ -462,19 +484,145 @@ def roof_gear(p, far):
     p.cyl('steel', 8.12, .45, 3.58, 3.86, .012, n=6); p.rbox('steel', 8.20, 8.55, -.55, -.42, 3.55, 3.70, r=.03, seg=2)
 
 
+def flat(p, mat, P, out, scale=.24):
+    """평평한 여러모꼴 한 장. 그림은 실제 크기(scale m 에 한 장)로 놓는다."""
+    P = np.array(P, float); u = P[1] - P[0]; u /= np.linalg.norm(u); n = np.cross(P[1] - P[0], P[2] - P[0]); n /= np.linalg.norm(n); v = np.cross(n, u); F = np.array([(0, k, k + 1) for k in range(1, len(P) - 1)])
+    p.add(mat, P, F if n @ np.asarray(out, float) > 0 else F[:, ::-1], np.stack([(P - P[0]) @ u, (P - P[0]) @ v], 1) / scale)
+
+
+def grille_box(p, a, b, sg, z0=.33, z1=.90):
+    """바람이 드나드는 철망 상자. 아래 바깥 모서리가 비스듬히 잘렸다."""
+    O = [(.56, z0), (1.03, z0), (1.27, z0 + .25), (1.27, z1), (.56, z1)]; y = lambda q: (sg * q[0], q[1])
+    for x, o in ((a, -1), (b, 1)):
+        flat(p, 'grille', [(x, *y(q)) for q in O], (o, 0, 0))
+        for q, r in zip(O, O[1:] + O[:1]): p.bar('gear', (x, *y(q)), (x, *y(r)), .024, .024)
+    for q, r, o in ((O[2], O[3], (0, sg, 0)), (O[1], O[2], (0, sg, -1)), (O[0], O[1], (0, 0, -1))):
+        for m0, m1 in ((a, (a + b) / 2), ((a + b) / 2, b)): flat(p, 'grille', [(m0, *y(q)), (m1, *y(q)), (m1, *y(r)), (m0, *y(r))], o)
+        p.bar('gear', ((a + b) / 2, *y(q)), ((a + b) / 2, *y(r)), .03, .024)
+    for q in O[1:4]: p.bar('gear', (a, *y(q)), (b, *y(q)), .026, .026)
+    p.rbox('under', a + .06, b - .06, *sorted((sg * .60, sg * 1.02)), z0 + .06, z1 - .03, r=.02, seg=1)
+    for x in (a + .02, b - .02): disc_at(p, 'steel', x, z1 - .02, sg, 1.27, 1.292, .010, 6); disc_at(p, 'steel', x, z0 + .27, sg, 1.27, 1.292, .010, 6)
+
+
+def door_box(p, a, b, sg, z0, z1, n, slats=(), y1=1.24):
+    """문이 달린 기기 상자. slats 에 든 칸은 바람 구멍 살이다."""
+    p.rbox('gear', a, b, *sorted((sg * y1, sg * .56)), z0, z1, r=.012, seg=1); w = (b - a) / n; Y = lambda u, v: sorted((sg * (y1 + u), sg * (y1 + v)))
+    for k in range(n):
+        c, d = a + k * w + .025, a + (k + 1) * w - .025; p.rbox('gear', c, d, *Y(-.005, .014), z0 + .04, z1 - .05, r=.006, seg=2)
+        if k in slats:
+            p.box('under', c + .04, d - .04, *Y(.012, .0155), z0 + .09, z1 - .10); m = int((z1 - z0 - .20) / .032)
+            for t in range(m): z = z0 + .105 + t * .032; p.bar('gear', (c + .035, sg * (y1 + .022), z), (d - .035, sg * (y1 + .022), z), .020, .009)
+        else:
+            p.rbox('label', c + .06, c + .16, *Y(.012, .0165), z1 - .16, z1 - .105, r=.002, seg=1)
+            if k % 2: p.rbox('yellow', d - .13, d - .07, *Y(.012, .0165), z1 - .165, z1 - .11, r=.002, seg=1)
+        for u in (c + .06, d - .06):
+            p.rbox('steel', u - .014, u + .014, *Y(.010, .034), z0 + .028, z0 + .085, r=.005, seg=1); p.seg('gear', (u - .03, sg * (y1 + .016), z1 - .055), (u + .03, sg * (y1 + .016), z1 - .055), .011, n=8)
+    for x in (a + .10, b - .10): p.bar('under', (x, sg * (y1 - .06), z1 - .01), (x, sg * (y1 - .06), .945), .05, .03); disc_at(p, 'steel', x, z1 + .02, sg, y1 - .045, y1 - .030, .010, 6)
+
+
+def tank(p, a, b, y, z, r):
+    n = 20; e = r * .42
+    with p.at(a, y, z, pitch=90): p.lathe('gear', [(.001, -e), (r * .45, -e * .88), (r * .80, -e * .5), (r, 0), (r, b - a), (r * .80, b - a + e * .5), (r * .45, b - a + e * .88), (.001, b - a + e)], n=n, cap0=False, cap1=False)
+    for x in (a + .10, b - .10): p.ring('steel', (x, y, z), r + .004, .009, axis='x', n=n, m=5); p.bar('under', (x, y, z + r), (x, y, .945), .04, .012)
+
+
 def underfloor(p, far):
-    blocks = [(3.0, 4.9, .34, .95), (1.1, 2.8, .30, .95), (-.6, .8, .42, .95), (-2.7, -.9, .30, .95), (-4.6, -3.1, .38, .95)]
-    for i, (a, b, z0, z1) in enumerate(blocks):
-        for sg in (-1, 1):
-            if i == 2 and sg > 0: continue
-            p.rbox('gear_skin', a, b, *sorted((sg * 1.30, sg * .55)), z0 + .04 * (sg > 0), z1, r=.02, seg=1, mats={'+z': 'under', '-z': 'under'})
-            if far: continue
-            for k in range(3): p.box('under', a + .2 + k * (b - a - .4) / 2 - .02, a + .2 + k * (b - a - .4) / 2 + .02, *sorted((sg * 1.20, sg * 1.24)), z1 - .02, z1 + .05)
-    if far: return
-    for y, z in ((.95, .62), (.62, .62)):
-        with p.at(-.55, y, z, roll=90): p.lathe('gear', [(.05, 0), (.12, .03), (.15, .09), (.15, 1.15), (.12, 1.21), (.05, 1.24)], n=18)
+    if far:
+        for i, (a, b, z0, z1) in enumerate([(3.0, 4.9, .34, .95), (1.1, 2.8, .30, .95), (-.6, .8, .42, .95), (-2.7, -.9, .30, .95), (-4.6, -3.1, .38, .95)]):
+            for sg in (-1, 1): p.rbox('gear_skin', a, b, *sorted((sg * 1.27, sg * .55)), z0 + .04 * (sg > 0), z1, r=.02, seg=1, mats={'+z': 'under', '-z': 'under'})
+        return
+    for sg in (-1, 1):
+        t = sg < 0   # 양쪽의 순서가 다르다.
+        grille_box(p, *((3.55, 4.75) if t else (-4.65, -3.45)), sg); grille_box(p, *((2.15, 3.35) if t else (-3.25, -2.05)), sg)
+        door_box(p, *((.05, 1.95) if t else (.55, 2.45)), sg, .31, .88, 4, (1, 3)); door_box(p, *((-2.75, -1.45) if t else (-1.75, -.45)), sg, .42, .88, 2, (), 1.20)
+        door_box(p, *((-4.70, -4.05) if t else (4.05, 4.70)), sg, .48, .88, 1, (0,), 1.22)
+        tank(p, *((-3.85, -2.95) if t else (2.80, 3.75)), sg * 1.02, .66, .165); tank(p, *((-1.15, -.25) if t else (-.15, .40)), sg * 1.04, .72, .125)
+        # 공기 관, 밸브, 늘어진 배선
+        v = -.70 if t else 2.62; p.path('gear', [(v, sg * 1.10, .90), (v, sg * 1.17, .56), (v + .22, sg * 1.17, .56), (v + .22, sg * 1.17, .47)], .016, n=8, bend=.05); p.seg('brass', (v + .06, sg * 1.17, .56), (v + .15, sg * 1.17, .56), .024, n=8); p.path('steel', [(v + .10, sg * 1.18, .58), (v + .10, sg * 1.21, .61), (v + .19, sg * 1.21, .61)], .006, n=6)
+        for z, r in ((.905, .017), (.868, .011)): p.path('gear', [(-5.25, sg * 1.31, z), (5.25, sg * 1.31, z)], r, n=8)
+        for x in np.arange(-5.0, 5.1, .9): p.rbox('steel', x - .012, x + .012, *sorted((sg * 1.285, sg * 1.335)), .85, .935, r=.004, seg=1)
+        for a, b in (((1.98, 2.18), (3.33, 3.58), (-1.42, -1.05), (-4.02, -3.80), (-5.05, -4.72)) if t else ((-2.02, -1.78), (.42, .58), (2.45, 2.75), (4.72, 5.05), (-4.95, -4.66))):
+            for k in range(3): p.path('rubber', [(a, sg * (1.14 - k * .05), .84), ((a * 2 + b) / 3, sg * (1.17 - k * .05), .70 - k * .03), ((a + b * 2) / 3, sg * (1.17 - k * .05), .70 - k * .03), (b, sg * (1.14 - k * .05), .82)], .012, n=6, bend=.06, steps=4)
+        for x in (-5.35, 5.35): p.rbox('gear', x - .10, x + .10, *sorted((sg * 1.06, sg * 1.24)), .70, .90, r=.012, seg=2); p.rbox('label', x - .04, x + .04, *sorted((sg * 1.235, sg * 1.243)), .78, .83, r=.002, seg=1)
     for y in (-.40, .40): p.path('under', [(-5.2, y, .80), (5.2, y, .80)], .022, n=6)
-    p.box('under', -5.2, 5.2, -.5, .5, .84, .96)
+    p.box('under', -5.2, 5.2, -.5, .5, .60, .96)
+
+
+def rim(p, mat, A, B, back, lead):
+    """닫힌 고리 A(밖)와 B(안)를 앞으로 밀어낸 테. back·lead 는 (y, z) 마다의 x 이다."""
+    n = len(A); X = lambda q, h: (h(q), *q)
+    for k in range(n):
+        a, a2, b, b2 = A[k], A[(k + 1) % n], B[k], B[(k + 1) % n]; o = (0, (a[0] + a2[0]) / 2 - (b[0] + b2[0]) / 2, (a[1] + a2[1]) / 2 - (b[1] + b2[1]) / 2)
+        flat(p, mat, [X(b, lead), X(b2, lead), X(a2, lead), X(a, lead)], (1, 0, 0)); flat(p, mat, [X(a, back), X(a2, back), X(a2, lead), X(a, lead)], o); flat(p, mat, [X(b, back), X(b2, back), X(b2, lead), X(b, lead)], [-v for v in o])
+
+
+def hood(p):
+    """앞의 통로문을 두른 연결 덮개. 회색 철테 앞에 검은 고무가 붙고, 고리와 손잡이가 달렸다."""
+    at0 = lambda q: float(face(min(abs(q[0]), .44), min(max(q[1], 1.12), 3.0))[0]) - .015; top = max(at0((0, z)) for z in (1.2, 1.7, 2.1)); lead = lambda d: (lambda q: at0(q) * .35 + top * .65 + d)
+    ring_ = lambda g: rounded(-.450 + g, .450 - g, 1.125 + g, 3.045 - g, .085 - g * .5, 6)
+    rim(p, 'gear', ring_(0), ring_(.022), at0, lead(.060)); rim(p, 'rubber', ring_(.012), ring_(.060), at0, lead(.095)); rim(p, 'hood', ring_(.060), ring_(.070), at0, lead(.050))
+    fx = lead(.0)
+    for sg in (-1, 1):
+        for z in np.arange(1.30, 2.95, .125): p.seg('steel', (fx((.45, z)) + .035, sg * .449, z), (fx((.45, z)) + .035, sg * .456, z), .006, n=6)
+        for z in (1.33, 2.02, 2.70):   # 상대 덮개를 거는 고리
+            x = fx((.4, z)); p.rbox('gear', x - .01, x + .085, *sorted((sg * .372, sg * .394)), z - .045, z + .045, r=.006, seg=2); p.rbox('steel', x + .055, x + .080, *sorted((sg * .335, sg * .425)), z - .009, z + .009, r=.004, seg=1); p.seg('steel', (x + .03, sg * .362, z - .10), (x + .03, sg * .362, z + .10), .006, n=6)
+        x = fx((.38, 2.2)); p.path('steel', [(x - .01, sg * .372, 2.12), (x + .062, sg * .352, 2.12), (x + .062, sg * .352, 2.36), (x - .01, sg * .372, 2.36)], .0085, n=8, bend=.03)
+        x = fx((.38, 3.06)); p.rbox('gear', x - .03, x + .05, *sorted((sg * .335, sg * .425)), 3.035, 3.075, r=.008, seg=2); p.seg('gear', (x + .000, sg * .38, 3.095), (x + .042, sg * .38, 3.095), .036, n=16); p.seg('steel', (x + .042, sg * .38, 3.095), (x + .052, sg * .38, 3.095), .014, n=8)
+    x = fx((0, 2.97)); p.rbox('steel', x + .03, x + .055, -.05, .05, 2.955, 2.970, r=.004, seg=1); p.rbox('steel', x + .03, x + .06, -.008, .008, 2.94, 2.995, r=.004, seg=1)
+    p.path('rubber', [(fx((.4, 2.9)) + .03, -.47, 2.98), (fx((.4, 2.6)) + .02, -.485, 2.72), (fx((.4, 2.4)) + .01, -.470, 2.45)], .008, n=6, bend=.08)
+
+
+def patch(p, mat, P, sg, off, thick):
+    """굽은 옆벽에 붙인 얇은 판. P 는 볼록한 (x, z) 모양이다."""
+    p.loft(mat, [np.array([side(x, z, sg, off) for x, z in P]), np.array([side(x, z, sg, off + thick) for x, z in P])])
+
+
+def trims(p):
+    """가까이서만 보이는 옆면의 잔부품. 리벳, 문고리, 발판, 표찰, 승무원 문 둘레."""
+    for sg in (-1, 1):
+        stud = lambda x, z, r=.006, off=.003, mat='steel': p.seg(mat, side(x, z, sg, off - .003), side(x, z, sg, off + .0025), r, n=6)
+        for x in DOORS:
+            for u in (-.682, .682):
+                for z in np.arange(1.22, 2.95, .145): stud(x + u, z, .0055, .013)
+            Y = sorted((sg * (half(1.05) - .02), sg * (half(1.05) + .034))); p.rbox('yellow', x - .665, x + .665, *Y, 1.066, 1.088, r=.004, seg=1); p.rbox('mask', x - .665, x + .665, *sorted((sg * (half(1.0) - .03), sg * (half(1.0) + .012))), .945, 1.064, r=.006, seg=2)
+            q = lambda u, z: side(u, z, sg, -.033); h = x + (.075 if sg < 0 else -.075); frame(p, 'steel', q, (0, sg, 0), (h - .013, h + .013, 1.455, 1.545), .013, .006, 5); sheet(p, 'rubber', [[q(h - .013, z), q(h + .013, z)] for z in (1.455, 1.545)], (0, sg, 0))
+            for s in (-1, 1): # 문 유리의 작은 안내 딱지
+                c = x + s * .328 - .19; sheet(p, 'label', [[side(c + u, z, sg, -.0535) for u in (0, .065)] for z in (2.02, 2.085)], (0, sg, 0))
+        for x in (-1.13, 5.87):   # 바람 구멍 셋
+            for k in range(3): p.rbox('rubber', x + k * .036, x + .018 + k * .036, *sorted((sg * (half(3.0) - .01), sg * (half(3.0) + .003))), 2.92, 3.05, r=.004, seg=1)
+        for x in (-7.95, 1.05): p.seg('steel', side(x, 3.0, sg, -.01), side(x, 3.0, sg, .016), .028, n=16); p.seg('dark', side(x, 3.0, sg, .016), side(x, 3.0, sg, .019), .020, n=14)
+        for a in (-1.45, 4.3): frame(p, 'rubber', lambda u, z: side(u, z, sg, .003), (0, sg, 0), (a, a + .24, 1.31, 1.41), .012, .003, 3); [stud(a + u, z, .005) for u in (.012, .228) for z in (1.322, 1.398)]
+        for x in np.arange(REAR + .06, 7.7, .22): stud(x, .965, .006, .003)
+        # 머리와 몸통이 만나는 이음: 검은 틈과 리벳 줄
+        p.path('rubber', [side(JOIN + .010, z, sg, .003) for z in (.95, 1.4, 1.8, 2.3, 2.7, 3.12)], .006, n=6); sheet(p, 'sash', [[side(x, z, sg, .005) for x in (JOIN - .040, JOIN + .002)] for z in (.95, 1.2, 1.5, 1.8, 2.3, 2.7, 3.12)], (0, sg, 0))
+        for z in np.arange(1.0, 3.1, .115): stud(JOIN - .019, z, .0055, .007)
+        for z in (1.62, 3.058): p.path('rubber', [side(7.73, z, sg, .004), side(JOIN - .045, z, sg, .004)], .0035, n=5)
+        # 밑의 표찰
+        c = 7.93; p.rbox('steel', c - .086, c + .086, *sorted((sg * (half(.99) - .01), sg * (half(.99) + .010))), .955, 1.030, r=.008, seg=2)
+        sheet(p, 'tag_ps', [[(c + u, sg * (half(.99) + .0115), z) for u in (-.076, .076)] for z in (.963, 1.022)], (0, sg, 0), [(u, v) for v in (1, 0) for u in ((0, 1) if sg < 0 else (1, 0))])
+        p.seg('steel', side(8.225, .995, sg, -.005), side(8.225, .995, sg, .010), .040, n=20); p.seg('rubber', side(8.225, .995, sg, .010), side(8.225, .995, sg, .012), .034, n=20)
+        U = [(8.03, 0), (8.255, 1)] if sg < 0 else [(8.03, 1), (8.255, 0)]; sheet(p, 'tag_seats', [[side(x, z, sg, .0055) for x, _ in U] for z in (1.14, 1.28)], (0, sg, 0), [(u, v) for v in (1, 0) for _, u in U])
+        # 승무원 문 둘레
+        a, b, z0, z1 = CREW; on = lambda u, z, o=.004: side(u, z, sg, o)
+        p.path('mask', [on(*q, .008) for q in ((a - .040, 1.03), (a - .040, 1.6), (a - .040, 2.2), (a - .040, z1 + .035), (b + .035, z1 + .035), (b + .035, 2.2), (b + .035, 1.6), (b + .035, 1.03))], .013, n=8, bend=.05)
+        p.rbox('steel', a - .03, b + .03, *sorted((sg * (half(1.) - .03), sg * (half(1.) + .022))), .985, 1.035, r=.006, seg=2)
+        for x, o in ((a - .055, -1), (b + .065, 1)):   # 손잡이 홈의 비낀 위아래 끝과 둘째 막대
+            p.path('steel', [on(x + o * .020, 1.18, .000), on(x + o * .020, 1.21, .014), on(x + o * .020, 2.30, .014), on(x + o * .020, 2.33, 0)], .007, n=6, bend=.02)
+            for q, r in (((x - o * .032, 2.445), (x + o * .040, 2.350)), ((x - o * .032, 1.115), (x + o * .040, 1.205))): p.bar('mask', on(*q, .006), on(*r, .006), .018, .018)
+            p.path('mask', [on(x + o * .040, 1.205, .006), on(x + o * .040, 1.7, .006), on(x + o * .040, 2.35, .006)], .007, n=6)
+        w = (a + .066, b - .055); p.rbox('mask', w[0] - .006, w[1] + .006, *sorted((sg * (half(2.15) - .01), sg * (half(2.15) + .016))), 2.125, 2.19, r=.006, seg=2)
+        for z in (1.46, 1.785):
+            for dz in (-.058, .058): stud(a + .032, z + dz, .006, .013)
+            p.seg('rubber', on(a + .032, z - .025, .009), on(a + .032, z - .025, .0115), .006, n=8); p.rbox('sign_blue', a + .020, a + .044, *sorted((sg * (half(z) + .009), sg * (half(z) + .0112))), z - .008, z - .003, r=.0008, seg=1)
+        # 문 위 빗물 테와 비스듬한 뚜껑
+        arc = [(a - .078, 2.800), (a - .070, 2.870), (a - .030, 2.918), (a + .02, 2.930), (b - .15, 2.930)]; p.path('mask', [on(*q, .003) for q in arc], .0065, n=6, bend=.03); p.path('mask', [on(*q, .003) for q in ((b - .15, 2.930), (b - .15, 3.03), (b - .09, 3.10), (b + .055, 3.035), (b + .078, 3.00), (b + .078, 2.800))], .005, n=6, bend=.015)
+        c, d = b - .040, 3.010; t = math.radians(-20); lid = [(c + u * math.cos(t) - v * math.sin(t), d + u * math.sin(t) + v * math.cos(t)) for u, v in rounded(-.090, .090, -.062, .062, .032, 5)]; patch(p, 'mask', lid, sg, .000, .009)
+        p.path('rubber', [on(*q, .002) for q in lid + lid[:1]], .0028, n=5, bend=.001, steps=2)
+        for u, v in ((-.070, -.040), (.070, -.040), (.070, .040), (-.070, .040)): stud(c + u * math.cos(t) - v * math.sin(t), d + u * math.sin(t) + v * math.cos(t), .006, .010)
+        for q in ((a - .072, 2.82), (a + .06, 2.925), (b - .20, 2.925), (b - .145, 3.02), (b + .073, 2.82), (b + .073, 2.99)): stud(*q, .005, .010)
+        # 뒤 모서리의 점프선
+        for k, y in enumerate((1.02, .92, .82)): p.path('rubber', [(REAR, sg * y, 1.02), (REAR - .09, sg * y, .92), (REAR - .22, sg * y, .74 - .03 * k), (REAR - .28, sg * y, .72 - .03 * k)], .020, n=8, bend=.08)
+        p.rbox('gear', REAR - .05, REAR, *sorted((sg * .76, sg * 1.08)), .98, 1.10, r=.012, seg=2); p.rbox('red', REAR - .07, REAR, *sorted((sg * 1.22, sg * 1.30)), 2.10, 2.20, r=.012, seg=2)
 
 
 def seat(p, x, sg, way, fixed=False):
@@ -545,7 +693,7 @@ def mats(p, far):
     glow = lambda name, tone, em, rough=.7, **k: p.mat(name, tone, rough, emit=em, **k)
     p.mat('pane', '#0c1816', .05, alpha=.42); p.mat('cab_pane', '#ffffff', .05, alpha=.999, tex=film(), double=None); p.mat('rubber', '#ffffff', .72, tex=paint('#1e1f22', 19, 256, streak=.16, dirt=.30, edge=.0)); p.mat('frame', '#3c4047', .38, .25); p.mat('black', '#0b0e10', .06)
     p.mat('sash', '#8f9293', .4, .5); p.mat('yellow', '#d8a81e', .6); p.mat('amber', '#c98a2c', .3); p.mat('red', '#8f2c24', .3); p.mat('skirt', '#ffffff', .36, .4, tex=paint(METAL, 29, 512, streak=.07, dirt=.34, edge=0, fade=.02))
-    p.mat('fin_pink', '#ffffff', .45, tex=paint(PINK, 23, 256, streak=.14, dirt=.25, edge=0)); p.mat('hood', '#50535a', .45, .2); p.mat('lamp_bed', '#ffffff', .08, tex=lamp_skin()); p.mat('chrome', '#d6d8d8', .12, .9); p.mat('step', '#b9b7b2', .4, .4); p.mat('digits', '#ffffff', .7, 0., tex=digits()); p.mat('iron', '#6b5548', .7, .3); p.mat('gear', '#8b8d8f', .55, .3); p.mat('holes', '#ffffff', .6, tex=mesh_plate())
+    p.mat('fin_pink', '#ffffff', .45, tex=paint(PINK, 23, 256, streak=.14, dirt=.25, edge=0)); p.mat('hood', '#50535a', .45, .2); p.mat('lamp_bed', '#ffffff', .08, tex=lamp_skin()); p.mat('chrome', '#d6d8d8', .12, .9); p.mat('step', '#b9b7b2', .4, .4); p.mat('brass', '#a8823c', .35, .8); p.mat('digits', '#ffffff', .7, 0., tex=digits()); p.mat('iron', '#6b5548', .7, .3); p.mat('gear', '#66696c', .55, .3); p.mat('grille', '#ffffff', .6, .2, tex=mesh_grid()); p.mat('label', '#d9d7cc', .5); p.mat('sign_blue', '#2f6fb5', .4); p.mat('tag_ps', '#ffffff', .4, tex=tag_ps()); p.mat('tag_seats', '#ffffff', .4, tex=tag_seats(), mask=True); p.mat('holes', '#ffffff', .6, tex=mesh_plate())
     p.mat('sign_front', '#ffffff', .85, tex=led('普 通', 'Local'), emit='#c8c8c8', emit_tex=True); p.mat('sign_dest', '#ffffff', .85, tex=led('朝 霧', 'Asagiri', size=.62), emit='#c8c8c8', emit_tex=True)
     p.mat('sign_side', '#ffffff', .3, tex=led('普通 朝霧', '', w=768, h=128, back='#14161a'), emit='#a0a0a0', emit_tex=True)
     p.mat('plate', '#ffffff', .4, .4, tex=supersample((192, 64), lambda d, k: (d.rectangle([0, 0, 999, 999], fill=SILVER), d.text((12 * k, 8 * k), '朝 2-07', font=font(44 * k), fill='#3c3e42'))))
@@ -557,32 +705,99 @@ def mats(p, far):
 @prop('train_car', '은색 보통전철 한 칸. 길이 20 m, 폭 2.95 m, 레일 윗면이 바닥이다. 앞머리가 +x')
 def _(p, far):
     mats(p, far); body(p, far); head(p, far); roof_gear(p, far); underfloor(p, far)
-    if not far: cabin(p)
+    if not far: cabin(p); trims(p); hood(p)
 
 
 # ---------------------------------------------------------------- 따로 움직이는 것
 
 def iron(p):
-    p.mat('iron', '#ffffff', .8, .2, tex=paint('#686663', 33, 256, rust=.35, streak=.3, dirt=.8, edge=.05)); p.mat('tread', '#a5a7a6', .28, .8); p.mat('rubber', '#1b1c1f', .75); p.mat('oil', '#403a35', .6, .3)
+    p.mat('iron', '#ffffff', .8, .2, tex=paint('#5d5f60', 33, 256, streak=.16, dirt=.25, edge=.03)); p.mat('tread', '#a5a7a6', .28, .8); p.mat('rubber', '#1b1c1f', .75); p.mat('oil', '#403a35', .6, .3)
+
+
+def cut(p, mat, shape, sg, y0, y1, bev=.008, flip=1):
+    """옆에서 본 (x, z) 모양을 잘라 낸 철판. y0 에서 y1 까지 두껍고 바깥 모서리를 비스듬히 깎는다. 오목해도 된다."""
+    S = np.array(shape, float) * (flip, 1); T = np.roll(S, -1, 0)
+    if ((S[:, 0] * T[:, 1] - T[:, 0] * S[:, 1]).sum()) < 0: S = S[::-1]
+    n = len(S); d = np.roll(S, -1, 0) - S; d /= np.linalg.norm(d, axis=1, keepdims=True); N = np.stack([-d[:, 1], d[:, 0]], 1); M = N + np.roll(N, 1, 0)
+    small = S + M / np.maximum((M * N).sum(1, keepdims=True), .35) * bev
+    cross = lambda a, b, c: (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+    left, F = list(range(n)), []
+    while len(left) > 2:   # 귀를 하나씩 잘라 세모로 나눈다.
+        for k in range(len(left)):
+            a, b, c = left[k - 1], left[k], left[(k + 1) % len(left)]; A, B, C = small[a], small[b], small[c]
+            if cross(A, B, C) > 1e-9 and not any(cross(A, B, q) >= 0 and cross(B, C, q) >= 0 and cross(C, A, q) >= 0 for q in (small[t] for t in left if t not in (a, b, c))): break
+        F.append((a, b, c)); left.remove(b)
+    put = lambda Q, y: np.stack([Q[:, 0], np.full(len(Q), sg * y), Q[:, 1]], 1); uv = lambda Q: np.stack([Q[:, 0] * .9, 1 - Q[:, 1] * .9], 1)
+    F = np.array(F); p.add(mat, put(small, y1), F[:, ::-1] if sg > 0 else F, uv(small))
+    for P, a, Q, b in ((S, y0, S, y1 - bev), (S, y1 - bev, small, y1)):
+        for k in range(n):
+            t = (k + 1) % n; V = np.vstack([put(P[[k, t]], a), put(Q[[t, k]], b)]); f = np.array([(0, 1, 2), (0, 2, 3)]); p.add(mat, V, f[:, ::-1] if sg > 0 else f, uv(np.vstack([P[[k, t]], Q[[t, k]]])))
+
+
+def disc_at(p, mat, x, z, sg, y0, y1, r, n=20): p.seg(mat, (x, sg * y0, z), (x, sg * y1, z), r, n=n)
+
+
+FRAME = [(.10, .395), (.42, .49), (.60, .56), (.76, .64), (1.30, .64), (1.42, .67), (1.42, .775), (1.30, .80), (.45, .80), (.36, .785)]
 
 
 @prop('train_bogie', '전철 대차 틀. 바퀴는 train_wheels', far=False)
 def _(p, far):
-    iron(p)
+    iron(p); p.mat('cable', '#141518', .6); p.mat('brass', '#a08a4c', .35, .8); p.mat('yellow', '#d8a81e', .6); p.mat('steel', '#b4b6b6', .32, .7)
     for sg in (-1, 1):
-        y0, y1 = sorted((sg * .82, sg * 1.02)); m = (y0 + y1) / 2
-        ring = lambda x, z, h: np.array([(x, y0, z - h / 2), (x, y1, z - h / 2), (x, y1, z + h / 2), (x, y0, z + h / 2)])
-        p.loft('iron', [ring(x, z, h) for x, z, h in ((-1.42, .66, .12), (-1.05, .70, .18), (-.62, .62, .20), (-.35, .50, .22), (.35, .50, .22), (.62, .62, .20), (1.05, .70, .18), (1.42, .66, .12))])
-        for x in (-1.05, 1.05):
-            p.rbox('iron', x - .17, x + .17, m - .10, m + .10, .29, .57, r=.03, seg=2); p.seg('iron', (x, m + sg * .09, .43), (x, m + sg * .19, .43), .125, n=18); p.seg('oil', (x, m + sg * .19, .43), (x, m + sg * .205, .43), .08, n=14)
-            for d in (-.25, .25): # 축 스프링
-                for k in range(5): p.ring('oil', (x + d, m, .42 + k * .042), .062, .014, axis='z', n=14, m=5)
-                p.rbox('iron', x + d - .08, x + d + .08, m - .08, m + .08, .36, .40, r=.01, seg=1)
-            p.rbox('oil', x - np.sign(x) * .47 - .05, x - np.sign(x) * .47 + .05, *sorted((sg * .42, sg * .66)), .34, .62, r=.02, seg=1)
-        with p.at(0, sg * .90, .62): p.lathe('rubber', [(.20, 0), (.27, .03), (.285, .09), (.27, .15), (.22, .18), (.275, .22), (.27, .28), (.20, .31)], n=22)
-        p.seg('oil', (-.52, sg * 1.10, .52), (.30, sg * 1.10, .72), .035, n=10); p.rbox('iron', .28, .40, *sorted((sg * 1.02, sg * 1.16)), .62, .82, r=.01, seg=1)
+        cut(p, 'iron', FRAME + [(-x, z) for x, z in FRAME[::-1]], sg, .82, 1.03, .014)
+        cut(p, 'iron', [(x, z) for x, z in FRAME + [(-x, z) for x, z in FRAME[::-1]]], -sg, -.82, -.80, .004)
+        for ax in (-1, 1):
+            X = lambda x: ax * x
+            cut(p, 'iron', [(.44, .66), (.42, .46), (.47, .385), (.54, .365), (.62, .39), (.67, .46), (.67, .66)], sg, .88, 1.055, .01, ax)
+            cut(p, 'iron', [(.54, .39), (1.0, .35), (1.0, .51), (.54, .47)], sg, .90, 1.075, .014, ax)          # 축을 잡는 팔
+            disc_at(p, 'oil', X(.545), .43, sg, 1.05, 1.085, .034, 14)
+            c = X(1.05); disc_at(p, 'iron', c, .43, sg, .84, 1.07, .152, 28); disc_at(p, 'iron', c, .43, sg, 1.07, 1.085, .138, 28)
+            with p.at(c, sg * .93, .575): p.lathe('rubber', [(.12, 0), (.135, .015), (.12, .03), (.135, .045), (.12, .066)], n=18)
+            for k in range(4): a = math.radians(45 + 90 * k); disc_at(p, 'iron', c + .136 * math.cos(a), .43 + .136 * math.sin(a), sg, 1.05, 1.108, .017, 6)
+            disc_at(p, 'iron', c, .43, sg, 1.085, 1.165, .108, 28); disc_at(p, 'brass', c, .43, sg, 1.165, 1.169, .098, 24); disc_at(p, 'steel', c, .43, sg, 1.165, 1.182, .068, 24); disc_at(p, 'yellow', c, .43, sg, 1.182, 1.184, .012, 10)
+            for k in range(8): a = math.radians(22.5 + 45 * k); disc_at(p, 'brass', c + .083 * math.cos(a), .43 + .083 * math.sin(a), sg, 1.165, 1.184, .011, 6)
+            # 세로 완충기와 회전 감지선
+            x = X(1.245); p.seg('iron', (x, sg * 1.085, .53), (x, sg * 1.085, .76), .042, n=16); p.seg('steel', (x, sg * 1.085, .45), (x, sg * 1.085, .54), .020, n=10); p.rbox('iron', x - .06, x + .06, *sorted((sg * 1.03, sg * 1.13)), .375, .465, r=.02, seg=2); disc_at(p, 'oil', x, .42, sg, 1.13, 1.142, .022, 12)
+            p.rbox('iron', x - .07, x + .07, *sorted((sg * 1.02, sg * 1.14)), .745, .79, r=.01, seg=1); cut(p, 'iron', [(1.10, .39), (1.22, .39), (1.22, .45), (1.10, .47)], sg, .95, 1.06, .008, ax)
+            p.path('cable', [(X(.80), sg * 1.05, .80), (X(.84), sg * 1.075, .725), (X(1.02), sg * 1.075, .705), (X(1.17), sg * 1.15, .70), (X(1.31), sg * 1.165, .62), (X(1.27), sg * 1.18, .52), (X(1.17), sg * 1.185, .50)], .0145, n=8, bend=.07)
+            p.seg('steel', (X(1.18), sg * 1.185, .502), (X(1.13), sg * 1.18, .492), .018, n=8); p.rbox('brass', min(X(1.02), X(1.13)), max(X(1.02), X(1.13)), *sorted((sg * 1.165, sg * 1.195)), .488, .512, r=.004, seg=1)
+            for u, z in ((.86, .715), (1.03, .705)): p.rbox('iron', X(u) - .018, X(u) + .018, *sorted((sg * 1.03, sg * 1.095)), z - .02, z + .03, r=.005, seg=1)
+            p.rbox('oil', X(.58) - .05, X(.58) + .05, *sorted((sg * .42, sg * .66)), .34, .62, r=.02, seg=1)
+            for u, z in ((.72, .73), (.78, .73)): disc_at(p, 'iron', X(u), z, sg, 1.03, 1.042, .012, 6)
+        # 가운데 덮개. 양끝이 둥근 판 위에 둥근 뚜껑, 네모난 조임쇠, 가로대
+        t = np.radians(np.linspace(-90, 90, 9)); pill = [(.235 + .115 * math.cos(a), .632 + .115 * math.sin(a)) for a in t] + [(-.235 - .115 * math.cos(a), .632 - .115 * math.sin(a)) for a in t]
+        cut(p, 'iron', pill, sg, 1.02, 1.085, .014); disc_at(p, 'iron', sg * .225, .625, sg, 1.085, 1.105, .088, 26); p.ring('iron', (sg * .225, sg * 1.105, .625), .078, .008, n=26, m=6)
+        p.rbox('iron', -.03, .27, -1.115, -1.08, .632, .690, r=.008, seg=2) if sg < 0 else p.rbox('iron', -.27, .03, 1.08, 1.115, .632, .690, r=.008, seg=2)
+        x = sg * .12; p.rbox('iron', x - .045, x + .045, *sorted((sg * 1.08, sg * 1.15)), .60, .69, r=.008, seg=2); p.rbox('cable', x - .02, x + .02, *sorted((sg * 1.14, sg * 1.152)), .625, .665, r=.002, seg=1)
+        for u, z in ((-.19, .645), (-.06, .645), (.05, .66), (.24, .66), (.24, .575), (.05, .575)): disc_at(p, 'oil' if z < .6 else 'iron', -sg * u, z, sg, 1.08, 1.13, .015, 6)
+        p.rbox('iron', sg * .03 - .02, sg * .03 + .02, *sorted((sg * 1.03, sg * 1.075)), .72, .86, r=.005, seg=1); disc_at(p, 'steel', 0, .455, sg, 1.03, 1.05, .014, 6)
+        # 높이를 맞추는 막대와 받침
+        w = sg; cut(p, 'iron', [(.50, .82), (.78, .82), (.70, .23), (.58, .23), (.50, .60)], sg, 1.055, 1.07, .004, w)
+        cut(p, 'iron', [(.735, .82), (.78, .82), (.70, .23), (.67, .23)], sg, 1.07, 1.13, .004, w); cut(p, 'iron', [(.50, .66), (.535, .66), (.61, .23), (.58, .23), (.50, .60)], sg, 1.07, 1.13, .004, w)
+        p.seg('steel', (w * .625, sg * 1.115, .90), (w * .64, sg * 1.115, .27), .012, n=10); disc_at(p, 'cable', w * .64, .262, sg, 1.09, 1.14, .024, 14)
+        for z in (.70, .58, .46): disc_at(p, 'iron', w * .69, z, sg, 1.07, 1.08, .013, 6)
+        with p.at(0, sg * .90, .795): p.lathe('rubber', [(.25, 0), (.33, .012), (.365, .045), (.365, .085), (.33, .118), (.27, .13), (.25, .145)], n=30)
     p.rbox('iron', -.24, .24, -.82, .82, .42, .62, r=.04, seg=2)
     for s in (-1, 1): p.seg('iron', (s * .52, -.36, .46), (s * .52, .36, .46), .24, n=18)
+
+
+@prop('train_lead', '운전실 쪽 대차에만 달리는 것: 레일 앞 돌막이, 주황 바퀴굄, 신호 받는 상자. 앞이 +x', far=False)
+def _(p, far):
+    iron(p); p.mat('chock', '#e8901c', .5); p.mat('socket', '#c8321f', .5); p.mat('cable', '#141518', .6)
+    for sg in (-1, 1):
+        cut(p, 'iron', [(1.34, .80), (1.46, .80), (1.60, .47), (1.62, .30), (1.71, .20), (1.68, .13), (1.51, .13), (1.51, .42), (1.40, .55), (1.34, .62)], sg, .80, .83, .005)
+        cut(p, 'iron', [(1.43, .80), (1.46, .80), (1.60, .47), (1.62, .30), (1.58, .30), (1.565, .465)], sg, .83, .93, .004); cut(p, 'iron', [(1.51, .13), (1.51, .42), (1.40, .55), (1.42, .57), (1.535, .43), (1.535, .13)], sg, .83, .93, .004)
+        p.rbox('iron', 1.36, 1.51, *sorted((sg * .81, sg * .90)), .14, .31, r=.008, seg=2)
+        for z in (.19, .26): disc_at(p, 'iron', 1.43, z, sg, .90, .915, .014, 6)
+        p.rbox('iron', .54, .78, *sorted((sg * 1.03, sg * 1.10)), .56, .87, r=.006, seg=1); p.rbox('iron', .535, .785, *sorted((sg * 1.08, sg * 1.235)), .635, .69, r=.006, seg=2); p.rbox('iron', .535, .785, *sorted((sg * 1.08, sg * 1.20)), .555, .575, r=.004, seg=1)
+        for c in (.602, .718):
+            a, b = c - .050, c + .050; Y = lambda u, v: sorted((sg * u, sg * v))
+            p.rbox('chock', a, b, *Y(1.10, 1.195), .575, .635, r=.012, seg=2); p.rbox('cable', a, b, *Y(1.10, 1.225), .69, .735, r=.006, seg=2)
+            p.rbox('chock', a, b, *Y(1.10, 1.215), .735, .775, r=.008, seg=2); p.rbox('chock', a, a + .022, *Y(1.10, 1.19), .77, .872, r=.006, seg=2); p.rbox('chock', b - .022, b, *Y(1.10, 1.19), .77, .872, r=.006, seg=2); p.rbox('chock', a, b, *Y(1.10, 1.135), .77, .855, r=.006, seg=1); p.rbox('chock', a, b, *Y(1.15, 1.205), .80, .815, r=.004, seg=1)
+        p.rbox('iron', .94, 1.22, *sorted((sg * 1.04, sg * 1.17)), .765, .925, r=.008, seg=2)
+        for x in (1.03, 1.135):
+            for z in (.807, .883): p.rbox('socket', x - .036, x + .036, *sorted((sg * 1.16, sg * 1.182)), z - .029, z + .029, r=.004, seg=1); p.rbox('cable', x - .015, x + .015, *sorted((sg * 1.18, sg * 1.184)), z - .014, z + .014, r=.001, seg=1)
+        for z in (.80, .89): disc_at(p, 'iron', .965, z, sg, 1.17, 1.182, .011, 6)
 
 
 @prop('train_wheels', '전철 바퀴 한 축. 굴대 가운데가 원점, 지름 0.86 m', far=False)

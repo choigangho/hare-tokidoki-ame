@@ -9,6 +9,8 @@ global uniform vec4 wx_wind;
 global uniform vec4 wx_sun;
 // 풀과 흙, 자갈은 물이 스며들어 고이지도 번들거리지도 않는다(1).
 uniform float finish_drain = 0.;
+// 잔 요철을 얹는 정도. 둘레가 또렷이 비치는 전철 겉면은 줄여야 비친 풍경이 자글거리지 않는다.
+uniform float finish_relief = 1.;
 // 윤기의 단계. 0이면 거칠기로 어림하고, 1 약하게(흙·녹·시멘트·맨돌), 2 중간(나무·벽돌·기와·칠한 벽), 3 강하게(칠한 쇠·타일·간판·차), -1 없음(천)
 uniform float finish_sheen = 0.;
 // 견줄 때 0으로 끈다.
@@ -248,8 +250,8 @@ void finish_surface(vec3 vertex,vec3 view,mat4 to_world,mat4 to_view,inout vec3 
 		vec3 side = abs(n.y)>.7 ? vec3(1.,0.,0.) : normalize(vec3(n.z,0.,-n.x));
 		side = normalize(side-n*dot(side,n));
 		vec3 up = cross(n,side);
-		n = normalize(n+(side*detail.x+up*detail.y)*mix(.12,1.15,coarse)*near*bite);
-		rough = clamp(rough+detail.b*.12*near,.05,1.);
+		n = normalize(n+(side*detail.x+up*detail.y)*mix(.12,1.15,coarse)*near*bite*finish_relief);
+		rough = clamp(rough+detail.b*.12*near*finish_relief,.05,1.);
 	}
 	float far = smoothstep(8.,40.,length(vertex));
 	float wet = wx_wet.x;
