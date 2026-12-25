@@ -10,14 +10,6 @@ import descent
 WEST, EAST = 122.40, 124.90
 SOUTH, NORTH = 134.91, 136.64
 SIDE = 123.16
-# 서쪽 오르막과 북쪽 계단을 한 단에서 만나게 한다.
-STEPS = [
-    (WEST, EAST, SOUTH, NORTH, 41.56),
-    (SIDE, EAST, 135.96, NORTH, 41.75),
-    (WEST, EAST, 136.34, NORTH, 41.95),
-]
-
-
 # LN136·071·092. 마지막 부채꼴 단 위에서 동서 골목 높이까지 세 단으로 잇는다.
 TURN = [(125.79,44.285),(126.10,44.45),(126.41,44.615)]
 
@@ -167,19 +159,6 @@ def paving(slab):
         yield slab([0,0,0],[0,0,1],103.13,105.19,-126.82,-y,h,2.)
     yield slab([0,0,0],[0,0,1],102.98,103.39,-127.13,-125.22,44.77,2.)
 
-    # 서쪽 포장 끝은 41.89 m. 층계참 쪽으로 흘러내리는 비탈을 유지한다.
-    name,color,v,n,uv,t = slab([0,0,0],[0,0,1],WEST-.04,SIDE,-136.35,-133.99,41.75,1.9)
-    slope = .15/(SIDE-WEST)
-    v[:,1] += (SIDE-v[:,0])*slope
-    n[:,0] += n[:,1]*slope
-    n /= np.linalg.norm(n,axis=1,keepdims=True)
-    yield name,color,v,n,uv,t
-    # 옆길의 절단면 아래가 보이지 않도록 받친다.
-    yield slab([0,0,0],[0,0,1],WEST-.1,EAST+.055,-NORTH-.15,-134.81,41.34,1.6)
-    yield slab([0,0,0],[0,0,1],123.09,123.61,-134.95,-134.64,41.36,1.6)
-    for left,right,low,high,z in STEPS:
-        yield slab([0,0,0],[0,0,1],left-.014,right+.014,-high-.014,-low-.014,z,z-39.85)
-
 
 def _outside(poly, planes):
     # 절단면에서 위치와 법선, 무늬 좌표를 같은 비율로 보간한다.
@@ -275,8 +254,5 @@ def ridge(lane):
     rail[:,:2] += side[4:-2]*widths[:,None]
     rail = np.vstack(([105.06,125.69,44.12],[105.07,126.12,44.45],
                       [105.09,126.58,44.615],rail,[122.99,134.20,41.79]))
-    lips = [[SIDE+.04,SOUTH,41.56,EAST-.04,SOUTH,41.56,0,1],
-            [SIDE+.04,135.96,41.75,EAST-.04,135.96,41.75,0,1],
-            [WEST+.04,136.34,41.95,EAST-.04,136.34,41.95,0,1]]
-    lips.extend([[103.43,y+.014,h,105.15,y+.014,h,0,1] for y,h in TURN])
+    lips = [[103.43,y+.014,h,105.15,y+.014,h,0,1] for y,h in TURN]
     return dict(lane='LN071',rails=[rail.round(4).tolist()],lips=lips,route=pts[:,:2].tolist())
