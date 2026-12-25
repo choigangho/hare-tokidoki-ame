@@ -172,7 +172,7 @@ func raise(part: Array) -> void:
 		given = [world.roads,walker,village.surfaces.get("Asphalt031")]
 	else:
 		for c: String in part[3]:
-			given.append({"w":world,"v":village,"h":walker.height_at,"b":own,"k":walker,"l":walker.hill,"s":walker.hill.school_flight,"c":walker.hill.school_curb,
+			given.append({"w":world,"r":world.roads,"v":village,"h":walker.height_at,"b":own,"k":walker,"l":walker.hill,"s":walker.hill.school_flight,"c":walker.hill.school_curb,
 				"e":walker.shop_edges,"g":walker.shop_landings,"o":village.surface_texture("Wood098"),"n":village.surface_texture("Concrete048"),
 				"m":village.finish("Masonry"),"q":walker.grid_height}[c])
 	var beds: Variant = load(part[1]).callv("raise",[node]+given) if many else node.callv(part[2],given)

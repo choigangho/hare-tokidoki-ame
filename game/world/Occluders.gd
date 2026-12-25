@@ -26,10 +26,36 @@ func build(target: Node3D) -> bool:
 		push_error("[town] 가림 자료 압축 해제 실패")
 		return false
 	var shape := ArrayOccluder3D.new()
-	shape.set_arrays(data.slice(0,points).to_vector3_array(),data.slice(points).to_int32_array())
+	var corners := data.slice(0,points).to_vector3_array()
+	shape.set_arrays(corners,without_old(corners,data.slice(points).to_int32_array()))
 	occluder = shape
 	switch(true)
 	return true
+
+## 불러올 때 걷어 내고 다시 짓는 집(SlopeHome.AGAIN)은 구운 면도 뺀다. 옛 집이 새 집보다 높으면 그 뒤의 보이는 물건까지 사라진다.
+static func without_old(corners: PackedVector3Array,order: PackedInt32Array) -> PackedInt32Array:
+	var homes := []
+	for home: Array in preload("res://world/districts/west/SlopeHome.gd").AGAIN:
+		var ring := PackedVector2Array(home[0])
+		if Geometry2D.is_polygon_clockwise(ring):
+			ring.reverse()
+		var wide: PackedVector2Array = Geometry2D.offset_polygon(ring,home[2],Geometry2D.JOIN_MITER)[0]
+		var area := Rect2(wide[0],Vector2.ZERO)
+		for p in wide:
+			area = area.expand(p)
+		homes.append([wide,area,home[1]])
+	var rest := PackedInt32Array()
+	for i in range(0,order.size(),3):
+		var c := (corners[order[i]]+corners[order[i+1]]+corners[order[i+2]])/3.
+		var at := Vector2(c.x,c.z)
+		var old := false
+		for home: Array in homes:
+			if c.y>home[2] and home[1].has_point(at) and Geometry2D.is_point_in_polygon(at,home[0]):
+				old = true
+				break
+		if not old:
+			rest.append_array(order.slice(i,i+3))
+	return rest
 
 func switch(on: bool) -> void:
 	get_viewport().use_occlusion_culling = on

@@ -1590,7 +1590,7 @@ func check_tile_pass() -> void:
 	if failed:
 		return
 	check_east_branch("tile_pass","해협 계단 윗길에서 붉은 기와 골목을 거쳐 능선까지 60단","walk",87,60,
-		PackedVector2Array([Vector2(119.13,-83.36),Vector2(117.78,-83.38),Vector2(116.,-82.60)]),3)
+		PackedVector2Array([Vector2(119.13,-83.36),Vector2(119.15,-84.20),Vector2(116.75,-82.32),Vector2(116.,-82.60)]),3)
 
 # B2393. 낮은 쪽 현관과 높은 쪽 창을 돌아 학교 쪽으로 이어지는 길.
 func check_rail_landing() -> void:
@@ -1803,7 +1803,7 @@ func check_print_row() -> void:
 	var press := town.walker.press
 	for x: float in [3.6,4.55,5.51,8.67,9.11]:
 		var pot := front*Vector3(x,0,.402)
-		var pass_at := front*Vector3(x,0,1.04)
+		var pass_at := front*Vector3(x,0,1.28)
 		if not press.blocked(Vector2(pot.x,pot.z)) or press.blocked(Vector2(pass_at.x,pass_at.z)):
 			push_error("[town] 판화 공방 맞은편 화분 경계 오류 "+str(x))
 			failed = true
@@ -1882,12 +1882,13 @@ func check_bay_lane() -> void:
 		var narrow := side*(.68+offset*.51)
 		lookout_round_trip(PackedVector3Array([start+axis*.6+side*(.55+offset*.25),start+axis*1.9+narrow,
 			start+axis*10.95+narrow,
-			start+axis*13.8+side*offset,end-axis*.6+side*offset]))
+			# 모퉁이까지 휘어 나온 돌담만큼 바다 쪽으로 붙는다.
+			start+axis*13.8+side*(.35+offset*.5),end-axis*.6+side*offset]))
 		if failed:
 			return
 	# 자동 경로가 다른 산길로 우회해도 두 담 사이 갈림길 통과는 직접 확인한다.
 	lookout_round_trip(PackedVector3Array([Vector3(112.51,0,-77.92),Vector3(115.42,0,-80.05),
-		Vector3(116.05,0,-81.43),Vector3(117.84,0,-83.62),start+side*.55,
+		Vector3(116.05,0,-81.43),Vector3(118.19,0,-83.31),start+side*.55,
 		start+axis*2.+side*.68,start+axis*10.95+side*.68,end-axis*.6]))
 	if not failed:
 		print("[town] 해협 계단 위 염색집 내리막 세 줄과 나팔꽃 돌담부터 갈림길 왕복 통과")
@@ -7001,8 +7002,6 @@ func check_hill() -> void:
 			for j in range(rail.size()):
 				var dir := rail[mini(j+1,rail.size()-1)]-rail[maxi(j-1,0)]
 				var p := rail[j]
-				# 철망 아래쪽은 바위가 앉은 만큼 계단 안으로 들어와 있다.
-				p.z -= preload("res://world/districts/west/LookoutStair.gd").inset(p.x)
 				var flat := Vector2(p.x,p.z)+Vector2(dir.z,-dir.x).normalized()*.51
 				var h := town.walker.height_at(flat)
 				if not is_finite(h) or absf(h-p.y)>.24 or hill.blocked(flat,h):
