@@ -98,7 +98,10 @@ def _(p, far):
     s = 512; rng = np.random.default_rng(331); y, x = np.mgrid[0:s, 0:s]; a = np.ones((s, s, 3)) * np.array([44, 43, 42.]); a *= (.82 + .30 * ((x // 4 + y // 4) % 2) * (.6 + .4 * noise(s, s, 30, rng)))[..., None]
     w = np.exp(-(((x / s - .5) / .30) ** 2 + ((y / s - .55) / .34) ** 2)) * noise(s, s, 40, rng); a = a * (1 - .38 * w[..., None]) + np.array([118, 108, 92]) * .38 * w[..., None]
     p.mat('mat', '#ffffff', .95, tex=Image.fromarray(a.clip(0, 255).astype(np.uint8))); p.mat('edge', '#1c1c1c', .85)
-    p.box('mat', -.53, .53, -.29, .29, 0, .009, fit=('+z',), skip=('-z',))
+    p.box('mat', -.53, .53, -.29, .29, 0, .009 if far else .0055, fit=('+z',), skip=('-z',))
+    if not far:      # 물이 빠지게 세로로 돋운 골. 밟히는 가운데는 닳아 낮다.
+        for i in range(41):
+            u = -.515 + i * .02575; h = .0105 - .0025 * math.exp(-(u / .26) ** 2); p.box('mat', u - .0068, u + .0068, -.282, .282, .004, h, skip=('-z',))
     for a in ((-.55, .55, -.31, -.285), (-.55, .55, .285, .31), (-.55, -.525, -.31, .31), (.525, .55, -.31, .31)): p.rbox('edge', *a, 0, .011, r=.005, seg=1, skip=('-z',))
 
 
