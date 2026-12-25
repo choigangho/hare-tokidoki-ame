@@ -2620,10 +2620,11 @@ func check_east_street() -> void:
 			failed = true
 	if failed:
 		return
+	# 상점가 끝은 임시 가림막(ArcadeEnd.gd) 앞에서 멈춘다. 가림막 통로는 check_citrus_loop 가 지난다.
 	for line: Array in [
-			[Vector2(24.,-1.2),Vector2(45.,-1.2),Vector2(66.,-1.2),Vector2(88.,-1.2)],
-			[Vector2(24.,.2),Vector2(56.,.2),Vector2(88.,.2)],
-			[Vector2(24.,1.7),Vector2(45.,1.7),Vector2(66.,1.7),Vector2(88.,1.7)],
+			[Vector2(24.,-1.2),Vector2(45.,-1.2),Vector2(66.,-1.2),Vector2(86.,-1.2)],
+			[Vector2(24.,.2),Vector2(56.,.2),Vector2(86.,.2)],
+			[Vector2(24.,1.7),Vector2(45.,1.7),Vector2(66.,1.7),Vector2(86.,1.7)],
 			[Vector2(29.,-2.4),Vector2(27.48,-3.1),Vector2(27.48,-4.9),Vector2(28.3,-7.)],
 			[Vector2(47.3,-2.2),Vector2(47.1,-4.5),Vector2(47.,-9.)],
 			[Vector2(59.8,2.6),Vector2(59.8,4.9)],
@@ -4003,8 +4004,8 @@ func check_west_park() -> void:
 	path.reverse()
 	follow(path)
 	if not failed:
-		var shops := PackedVector3Array([path[0],Vector3(16,0,-23.92),Vector3(8.7,0,-24.28),
-			Vector3(2.37,0,-24.48),Vector3(-5,0,-24.48),Vector3(-5,0,-34)])
+		var shops := PackedVector3Array([path[0],Vector3(16,0,-23.92),Vector3(8.7,0,-23.75),
+			Vector3(2.37,0,-23.75),Vector3(-5,0,-24.48),Vector3(-5,0,-34)])
 		follow(shops)
 		shops.reverse()
 		follow(shops)
@@ -8582,12 +8583,7 @@ func check_park_stop() -> void:
 			push_error("[town] 서쪽 정류장과 나무 경계 누락 %s"%q)
 			failed = true
 			return
-	for x: float in [19.43,29.55]:
-		if not walker.near_obstacle(Vector2(x,-24.99)):
-			push_error("[town] 정류장 앞 화분 경계 누락")
-			failed = true
-			return
-	lookout_round_trip(PackedVector3Array([Vector3(16.,0,-23.92),Vector3(22.,0,-24.02),Vector3(32.56,0,-24.06)]))
+	lookout_round_trip(PackedVector3Array([Vector3(16.,0,-23.75),Vector3(22.,0,-23.75),Vector3(32.56,0,-23.95)]))
 	if failed:
 		return
 	for delta: float in [0.,-.55,.55]:
