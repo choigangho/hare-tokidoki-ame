@@ -53,6 +53,10 @@ def raze(parts):
             print('[town12] 헐린 B2109의 부속',k,gone.sum(),'벌 제거')
 
 
+# 북쪽 골판 울타리의 서쪽 토막(ShrineCorner.gd의 TURN_NORTH)
+FENCE = [(315.55,250.2),(317.05,250.7),(318.45,251.1),(319.95,251.5),(321.35,251.9)]
+
+
 def clear(name,pos,tri):
     if not len(tri):
         return tri
@@ -72,6 +76,11 @@ def clear(name,pos,tri):
             # 윗집 터의 남쪽 귀가 골판 울타리 밖으로 비어져 나온다. 석축 뒤로 물린다.
             out = np.hypot(pos[:,0]-321.87,pos[:,2]+251.97)<.15
             pos[out,2] = -252.40
+            # 비치는 골판 뒤로 마당 바닥의 끝이 보이지 않게, 울타리 가까이 온 끝을 안으로 들인다.
+            fence = np.array(FENCE+[p for p in np.asarray(side(.92,321.8,328.)) if p[0]>FENCE[-1][0]])
+            n = np.interp(pos[:,0],fence[:,0],fence[:,1]); d = -pos[:,2]-n
+            near = (pos[:,0]>316.)&(pos[:,0]<327.)&(pos[:,1]>25.4)&(pos[:,1]<25.9)&(d>-.30)&(d<.42)
+            pos[near,2] = -(n[near]+.42)
         q = pos[tri]; m = q.mean(1)
         old = contains_xy(OLD,m[:,0],-m[:,2])&(m[:,1]>21.)&(m[:,1]<28.)
         if name=='T_terrace':
