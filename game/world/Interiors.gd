@@ -7,7 +7,7 @@ const PICTURE := "res://assets/rooms/panes_%s.png"
 const SHOPS := {"florist":10,"closed":11,"grocer":12,"books":13,"office":14,"cafe":15}
 # 마을의 집 창이 모두 바뀌므로 전후 그림을 보고 정할 때까지 꺼 둔다.
 static var on := "--window-rooms" in OS.get_cmdline_user_args()
-# 밤 창에 비치는 사람과 텔레비전, 유리의 빗방울
+# 밤 창에 비치는 텔레비전 불빛과 유리의 빗방울
 static var stirring := "--still-windows" not in OS.get_cmdline_user_args()
 static var wired: Array[WeakRef] = []
 static var sizes := PackedVector4Array()

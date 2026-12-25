@@ -3,6 +3,7 @@ render_mode specular_schlick_ggx;
 
 #include "res://shaders/Interior.gdshaderinc"
 #include "res://shaders/PaneLife.gdshaderinc"
+#include "res://shaders/Drapery.gdshaderinc"
 
 uniform sampler2D skyline : filter_linear, repeat_disable;
 uniform float rows = 0.;
@@ -10,8 +11,10 @@ uniform float rows = 0.;
 uniform float room_dim = .26;
 // 저녁에 켜는 방 안의 불(world/Air.gd)
 uniform float lamp = 0.;
-// 창에 비치는 사람 기척과 유리에 맺힌 빗방울. 0 이면 끈다.
+// 밤에 비치는 텔레비전 불빛과 유리에 맺힌 빗방울. 0 이면 끈다.
 uniform float stirring = 1.;
+// 불 켜진 창을 지나가는 사람. 넣을지 정할 때까지 꺼 둔다.
+uniform float passers = 0.;
 // 한낮 1, 한밤 0. 유리에 비친 하늘은 낮에만 밝다.
 global uniform float wx_day;
 varying flat float horizon_row;
@@ -34,55 +37,91 @@ vec3 paper_door(vec2 p, vec2 size_m, float detail) {
 	return mix(vec3(.40,.375,.31),vec3(.135,.085,.05),bar*mix(.35,1.,detail));
 }
 
-// 얇은 속커튼은 바깥 천보다 더 깊은 곳에 두고 유리창은 불투명하게 유지한다. cover 는 천이 가린 몫이고 나머지로 방이 보인다.
-vec3 drapes(vec2 uv, vec2 inner, vec2 size_m, float seed, float detail, out float cover) {
+// 커튼. inner 는 속커튼이 걸린 조금 더 깊은 자리다. cover 는 천이 가린 몫이고 나머지로 방이 보인다.
+// through 는 방에 불을 켰을 때 천을 지나 나오는 빛깔이다.
+vec3 drapes(vec2 uv, vec2 inner, vec2 size_m, float seed, float detail, float pixel, out float cover, out vec3 through) {
 	float dye = fract(seed*31.73);
 	float pull = fract(seed*59.17);
 	float tie = fract(seed*13.61);
-	float center = .5+(dye-.5)*.13;
-	float y = uv.y-(.28+.23*tie);
-	// 묶은 자리 위로는 비스듬히 벌어지고 아래로는 거의 그대로 늘어진다. uv.y 는 위가 1이다.
-	float tuck = exp(-(rooms>0. ? (y<0. ? 1.2 : 4.5) : 25.)*y*y);
-	float half_gap = .018+pull*.24;
-	float left = half_gap*(.72+.7*tie);
-	float right = half_gap*(1.42-.72*tie);
-	if (seed<.39) {
-		// 한쪽으로 걷은 창
-		left = tie<.5 ? .52 : pull*.11-.18;
-		right = tie<.5 ? pull*.11-.18 : .52;
-	} else if (seed<.56) {
-		left = -.01;
-		right = -.01;
-	} else if (seed<.76) {
-		left *= .61+.81*tuck;
-		right *= .53+.92*tuck;
+	float way = fract(seed*241.3);
+	float key = floor(seed*255.)*.37+.13;
+	// 양옆에 모인 천의 폭(창 폭에 대한 몫)과 천을 당긴 정도
+	float left = mix(.09,.21,pull);
+	float right = mix(.09,.21,tie);
+	bool tied = false;
+	bool closed = false;
+	if (way<.24) {
+		// 한쪽으로만 몰아 둔 창
+		if (dye<.5) { left = mix(.18,.36,pull); right = -1.; } else { right = mix(.18,.36,pull); left = -1.; }
+	} else if (way<.50) {
+		tied = true;
+		left = mix(.20,.33,pull);
+		right = mix(.20,.33,tie);
+	} else if (way>.90) {
+		closed = true;
+		left = .5+(dye-.5)*.13;
+		right = 1.01-left;
 	}
-	float x = uv.x-center;
-	float edge = max(-x-left,x-right)*size_m.x;
-	// 묶은 쪽만 주름을 당기고 바깥 끝은 창틀 가까이에 그대로 둔다.
-	float pattern = edge*min(1.75,.5/max(.5-(x<0. ? left : right),.12));
-	float folds = pattern*(34.+17.*tie)+.24*sin(uv.y*4.+dye*6.);
-	float wave = .79+detail*(.14*cos(folds)+.056*sin(folds*1.94+.8));
-	float hem = min(abs(edge-.023),abs(uv.y*size_m.y-.058));
-	wave *= 1.-.16*detail*(1.-smoothstep(.003,.009,hem));
-	vec3 linen = mix(vec3(.42,.382,.319),vec3(.198,.285,.30),dye);
-	if (dye<.12) { linen = vec3(.295,.17,.145); }
-	if (dye>.83) { linen = vec3(.30,.33,.216); }
-	if (seed>=.56 && seed<.76) {
-		float ribbon = 1.-smoothstep(.018,.029,abs(y+.046*x)*size_m.y);
-		wave *= 1.-.39*ribbon*detail;
+	// 레일은 창틀 뒤에 숨기도 하고 유리 안으로 보이기도 한다. 아랫단은 창턱에 닿거나 조금 뜬다.
+	float rail = fract(seed*83.9)<.55 ? .045 : -.05;
+	float short_by = fract(seed*37.7)<.35 && size_m.y>.9 ? mix(.03,.09,pull) : -.03;
+	float down = (1.-uv.y)*size_m.y-rail;
+	float drop = size_m.y-rail-short_by;
+	bool on_left = closed ? uv.x<left : uv.x<.5;
+	float width = max((on_left ? left : right)*size_m.x,.001);
+	float from_side = (on_left ? uv.x : 1.-uv.x)*size_m.x;
+	float gather = 1.;
+	float band = 0.;
+	if (tied) {
+		// 끈으로 묶은 자리에서 가장 좁고, 위로는 레일까지 둥글게 벌어진다.
+		float knot = drop*mix(.56,.66,tie);
+		float y = down-knot;
+		gather = y<0. ? mix(1.,.40,smoothstep(0.,1.,exp(y*3.2/knot)*1.05)) : mix(.40,.62,smoothstep(0.,drop-knot,y));
+		band = 1.-smoothstep(.020,.024+pixel,abs(y+.12*(from_side-width*.2)));
 	}
-	vec3 behind = vec3(.031,.042,.048);
-	float sheer = 0.;
-	if (tie>(rooms>0. ? .66 : .24)) {
-		float pleat = .76+.13*detail*sin(inner.x*size_m.x*74.);
-		float border = smoothstep(.005,.036,abs(inner.x-.5));
-		behind += vec3(.16,.173,.167)*pleat*border;
-		sheer = (.44+.30*pleat)*border;
+	float key_side = on_left ? key : key+41.;
+	float reach = width*gather+.007*sin(down*5.3+key_side)+.004*sin(down*13.+key_side*2.);
+	float x = from_side/gather;
+	float edge = (on_left ? left : right)<0. ? -1. : reach-from_side;
+	float pitch = closed ? mix(.085,.135,pull) : tied ? .078 : mix(.050,.074,tie);
+	// 주름 끝마다 아랫단이 조금씩 오르내린다.
+	float wavy = drop-.012*drape_height(x,down,pitch,key_side);
+	float blur = max(pixel,.002);
+	float cloth = smoothstep(-blur,blur,edge)*smoothstep(-blur,blur,wavy-down)*step(0.,down);
+	vec3 print = vec3(0.);
+	through = vec3(0.);
+	if (cloth>0.) {
+		print = drape_cloth(x,down,wavy,pitch,key_side,drape_dye(fract(seed*101.9)),fract(seed*67.3),detail,pixel,through);
+		// 앞으로 말린 옆단
+		print *= 1.-.25*detail*(1.-smoothstep(.002,.006+pixel,abs(edge-.022)));
+		print *= 1.-.26*band*detail;
+		through *= 1.-.55*band;
 	}
-	float cloth = smoothstep(-.005,.005,edge);
-	cover = rooms>0. ? max(cloth,sheer) : 1.;
-	return mix(behind,linen*wave,cloth);
+	vec4 lace = vec4(0.);
+	if (!closed && fract(seed*149.3)<.45) {
+		float far_down = (1.-inner.y)*size_m.y-rail;
+		// 반은 끝까지 치고 반은 한 짝만 친다.
+		float drawn = fract(seed*19.7)<.5 ? 1. : smoothstep(-blur,blur,(dye<.5 ? .52-inner.x : inner.x-.48)*size_m.x);
+		if (far_down>0. && drawn>0.) lace = drape_lace(inner.x*size_m.x,far_down,drop-.012,key,detail,pixel);
+		lace.a *= drawn*smoothstep(-blur,blur,drop-.012-far_down);
+	}
+	// 두꺼운 천이 속커튼과 방에 드리운 그늘
+	lace.rgb *= 1.-.45*(1.-smoothstep(0.,.05,-edge))*step(0.,wavy-down);
+	float rod = rail>0. ? 1.-smoothstep(.009,.009+blur,abs(down+.012)) : 0.;
+	cover = mix(lace.a,1.,cloth);
+	vec3 seen = mix(lace.rgb*lace.a,print,cloth);
+	through = mix(lace.rgb*lace.a*.85,through,cloth);
+	// 레일과 고리
+	float ring = rail>0. ? (1.-smoothstep(.004,.004+blur,abs(abs(fract(x/pitch*2.+.5)-.5)*pitch*.5)))*step(0.,edge)*step(-.016,down)*step(down,.006) : 0.;
+	rod = max(rod,ring);
+	seen = mix(seen,vec3(.36,.35,.32),rod);
+	through = mix(through,vec3(.03),rod);
+	cover = max(cover,rod);
+	if (rooms<=0.) {
+		seen += vec3(.031,.042,.048)*(1.-cover);
+		cover = 1.;
+	}
+	return seen/max(cover,.001);
 }
 
 void fragment() {
@@ -142,31 +181,40 @@ void fragment() {
 		float shade = 1.0-0.38*smoothstep(0.65,1.0,UV.y);
 		float detail = 1.0-smoothstep(8.0,26.0,dist);
 		vec3 inside = vec3(0.035,0.043,0.052);
+		vec3 through = vec3(0.);
 		float variant = fract(seed*31.73);
 		float open = fract(seed*59.17);
+		float dress = fract(seed*173.3);
 		float cover = 0.;
 		if (!shop && size_m.y>0.32 && size_m.x>0.42) {
-			if (seed<0.24) {
-				// 내린 길이가 다른 가로 블라인드
-				float edge = 0.02+0.61*open;
-				float slat = (uv.y-edge)*size_m.y*19.0;
-				float band = .81+.19*detail*sin(slat*6.28318);
-				if (variant>.64) { band = .93-.21*detail*(1.-smoothstep(.008,.021,abs(slat-.38)*.052)); }
-				vec3 blind = mix(vec3(0.40,0.37,0.30),vec3(0.19,0.26,0.26),variant);
-				cover = smoothstep(edge-0.006,edge+0.006,uv.y);
-				inside = mix(inside,blind*band,cover);
-			} else if (rooms>0. && seed<.56 && variant>.45) {
-				// 한 짝만 열렸거나 다 닫은 장지
+			if (dress<.16) {
+				// 걷어 올린 길이가 다른 가로 블라인드. 끝까지 내린 집은 드물다.
+				float edge = open>.90 ? .03 : mix(.90,.52,open);
+				float slat = (uv.y-edge)*size_m.y*mix(22.,30.,variant);
+				float curve = fract(slat);
+				float band = mix(.86,.62+.46*smoothstep(0.,.75,curve),detail)*(1.-.55*detail*smoothstep(.86,.97,curve));
+				// 살을 꿴 끈
+				float cord = abs(abs(uv.x-.5)-.32)*size_m.x;
+				band *= 1.-.35*detail*(1.-smoothstep(.002,.005,cord));
+				vec3 blind = mix(vec3(0.44,0.42,0.37),variant>.75 ? vec3(.30,.19,.11) : vec3(0.25,0.32,0.32),step(.45,variant));
+				cover = smoothstep(edge-0.004,edge+0.004,uv.y);
+				inside = blind*band;
+				through = blind*mix(.45,1.,smoothstep(.55,1.,curve)*detail);
+			} else if (rooms>0. && dress<.30) {
+				// 한 짝만 열린 장지. 드물게 다 닫았다.
 				vec2 leaf = vec2(.5,1.)*size_m;
 				float side = step(.5,uv.x);
-				if (seed>=.39 || side==step(.5,open)) {
+				if (dress>.285 || side==step(.5,open)) {
 					inside = paper_door(vec2(uv.x-.5*side,uv.y)*size_m,leaf,detail)*(.92+.08*side);
+					through = inside;
 					cover = 1.;
 				}
-			} else if (seed<0.87) {
-				inside = drapes(uv,at-.163*ray,size_m,seed,detail,cover);
+			} else if (dress<.88 || rooms<=0.) {
+				inside = drapes(uv,at-.163*ray,size_m,seed,detail,max(length(wide_x*size_m),length(wide_y*size_m)),cover,through);
 			}
 		}
+		through *= cover;
+		if (rooms<=0.) inside = mix(vec3(.035,.043,.052),inside,cover);
 		// 천 사이로 보이는 방
 		vec3 room_by_day = vec3(0.);
 		vec3 room_by_lamp = vec3(0.);
@@ -206,7 +254,7 @@ void fragment() {
 		}
 		float rim = pow(1.0-facing,3.0);
 		ALBEDO = inside*frame*shade;
-		EMISSION = room_by_day*room_dim*(shop ? 2.1 : 1.15)*wx_day*frame+mix(vec3(.009,.015,.019),vec3(.091,.136,.18),sky)*(.53+rim)*frame*wx_day;
+		EMISSION = room_by_day*room_dim*(shop ? 2.1 : 1.75)*wx_day*frame+mix(vec3(.009,.015,.019),vec3(.091,.136,.18),sky)*(.53+rim)*frame*wx_day;
 		// 셋에 하나쯤 불이 켜진다. 커튼에 막힌 만큼 어둡고 등 가까이가 밝다.
 		if (shop) {
 			// 닫은 가게(11)만 밤에도 어둡다.
@@ -218,15 +266,15 @@ void fragment() {
 			float high = .20+1.05*exp(-dot(bulb,bulb)*1.9);
 			// 바닥에 비치는 불빛은 WetGlow 가 따로 그린다. 반사 상자에는 옅게만 남긴다.
 			if ((CAMERA_VISIBLE_LAYERS&131072u)==0u) high *= .12;
-			vec3 warm = mix(vec3(1.,.47,.15),vec3(1.,.60,.27),open);
+			vec3 warm = pane_bulb(seed);
 			ALBEDO *= .35;
-			EMISSION = EMISSION*.35+lamp*warm*(.10+2.5*dot(inside,vec3(.33)))*high*frame*shade;
-			EMISSION += lamp*room_by_lamp*mix(warm,vec3(1.),.45)*frame;
+			EMISSION = EMISSION*.35+lamp*warm*(.05*cover+2.9*through)*high*frame*shade;
+			EMISSION += lamp*room_by_lamp*mix(warm,vec3(1.),.35)*frame;
 			// 불 켜진 방을 가끔 누가 지나간다. 커튼과 장지에는 그림자로, 트인 틈에는 검은 모습으로 보인다.
-			if (stirring>0. && size_m.x>.8 && size_m.y>.7 && dist<45.) {
+			if (passers>0. && size_m.x>.8 && size_m.y>.7 && dist<45.) {
 				float floor_up = size_m.y>1.5 ? .05 : clamp(2.02-size_m.y,.3,1.25);
 				float person = pane_person(vec2((uv.x-.5)*size_m.x,floor_up+uv.y*size_m.y),size_m.x*.5,PANE_NOW,seed);
-				EMISSION *= 1.-.87*person*stirring;
+				EMISSION *= 1.-.87*person*passers;
 			}
 		} else if (stirring>0. && lamp>0. && size_m.x>.8 && size_m.y>.7 && fract(seed*97.31)<.46) {
 			// 불을 끄고 텔레비전만 켜 둔 방
@@ -234,7 +282,7 @@ void fragment() {
 			vec3 glare = pane_screen(PANE_NOW,seed)*(.10+.95*exp(-dot(from_set,from_set)*.9));
 			if ((CAMERA_VISIBLE_LAYERS&131072u)==0u) glare *= .12;
 			ALBEDO *= .5;
-			EMISSION = EMISSION*.5+lamp*stirring*glare*frame*(.03+1.25*dot(inside,vec3(.33))*shade+room_by_day*.8);
+			EMISSION = EMISSION*.5+lamp*stirring*glare*frame*(.03+1.5*through*shade+room_by_day*.8);
 		}
 		ROUGHNESS = 0.39;
 		SPECULAR = 0.27;

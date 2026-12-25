@@ -68,6 +68,13 @@ void look_in(vec2 at,vec3 way,int id,bool turned,vec2 wide_x,vec2 wide_y,int ste
 		behind = true;
 	}
 	vec3 hit = mix(a,b,now);
+	if (!behind && now>=1.) {
+		// 벽 그림에서 앞 물건과 맞닿은 줄에는 물건 빛깔이 번져 있다. 물건 반대쪽으로 조금 비켜 읽는다.
+		vec2 rim = 1.6*ROOM_GRID/vec2(textureSize(room_deep,0));
+		float edge = hit.z-.05;
+		hit.x += rim.x*1.5*(step(room_depth(cell,hit.xy-vec2(rim.x,0.)),edge)-step(room_depth(cell,hit.xy+vec2(rim.x,0.)),edge));
+		hit.y += rim.y*1.5*(step(room_depth(cell,hit.xy-vec2(0.,rim.y)),edge)-step(room_depth(cell,hit.xy+vec2(0.,rim.y)),edge));
+	}
 	vec2 uv = (cell+clamp(hit.xy,low,1.-low))/ROOM_GRID;
 	float shrink = 1.-hit.z*size.z/(ROOM_REACH+size.z);
 	wide_x *= shrink/size.xy/ROOM_GRID;

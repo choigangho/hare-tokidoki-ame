@@ -70,6 +70,13 @@ vec3 pane_water(vec2 p,float pour,float held,float now,float seed) {
 	return wet;
 }
 
+// 방 등의 빛깔. 백열등 빛, 조금 누런 흰빛, 푸르스름한 형광등이 섞인다. world/Air.gd 의 bulb 와 같아야 한다.
+vec3 pane_bulb(float seed) {
+	float pick = fract(seed*157.3);
+	if (pick<.42) return mix(vec3(1.,.50,.19),vec3(1.,.62,.31),fract(seed*59.17));
+	return pick<.76 ? vec3(.98,.80,.58) : vec3(.80,.90,.93);
+}
+
 // 텔레비전 불빛. 장면이 바뀔 때마다 밝기와 빛깔이 뚝뚝 바뀐다.
 vec3 pane_screen(float now,float seed) {
 	float shot = floor(now*.42+seed*71.);
