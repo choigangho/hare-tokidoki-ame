@@ -40,6 +40,8 @@ class Piece:
 	var singles: Array = []
 	# [물체, 여러 개를 놓은 묶음]
 	var groups: Array = []
+	# 놓은 자리까지 내려놓는 묶음(엔진이 자리 하나에 200바이트쯤 쥔다) [묶음, 놓은 수, 그리는 수]
+	var plots: Array = []
 	# 디스크에 적기 전까지 쥐고 있는 원본. kept 면 적지 않고 계속 쥔다.
 	var mesh: ArrayMesh
 	var kept := false
@@ -57,6 +59,7 @@ var path := ""
 var next := 0
 var was := Vector3.INF
 var held := 0
+var plotted := 0
 var total := 0
 # 지금까지 불러온 수와, 늦어서 이미 보일 거리에 든 뒤에야 불러온 수
 var loads := 0
@@ -109,7 +112,7 @@ func open() -> void:
 		opened.emit()
 		return
 	reader.start(read)
-	print("[stream] 모형 %d개 %d MB 가운데 %d개 %d MB 내려놓음, %.1f초" % [pieces.size(),total>>20,pieces.filter(func(piece: Piece) -> bool: return piece.state==1).size(),(total-held)>>20,(Time.get_ticks_msec()-began)*.001])
+	print("[stream] 모형 %d개 %d MB(놓은 자리 %d곳) 가운데 %d개 %d MB 내려놓음, %.1f초" % [pieces.size(),total>>20,plotted,pieces.filter(func(piece: Piece) -> bool: return piece.state==1).size(),(total-held)>>20,(Time.get_ticks_msec()-began)*.001])
 	var line := pieces.filter(func(piece: Piece) -> bool: return piece.state==0)
 	line.sort_custom(func(a: Piece,b: Piece) -> bool: return a.near<b.near)
 	while line:
@@ -258,18 +261,21 @@ func store() -> bool:
 		push_warning("[stream] 모형을 적어 둘 파일을 만들지 못해 모두 올려 둡니다.")
 		return false
 	for piece in pieces:
-		if piece.kept:
+		var spread := plots_of(piece)
+		if piece.kept and spread.is_empty():
 			continue
-		var mesh := piece.mesh
-		var layers: Array = mesh.get("_surfaces")
-		for layer: Dictionary in layers:
-			piece.paints.append(layer.get("material"))
-			layer.erase("material")
-		var raw := var_to_bytes(layers)
+		var layers: Array = []
+		if not piece.kept:
+			var mesh := piece.mesh
+			layers = mesh.get("_surfaces")
+			for layer: Dictionary in layers:
+				piece.paints.append(layer.get("material"))
+				layer.erase("material")
+			piece.shadow = mesh.shadow_mesh
+			piece.bounds = mesh.custom_aabb
+		var raw := var_to_bytes([layers,spread])
 		piece.offset = file.get_position()
 		piece.size = raw.size()
-		piece.shadow = mesh.shadow_mesh
-		piece.bounds = mesh.custom_aabb
 		if not file.store_buffer(raw):
 			push_warning("[stream] 디스크가 모자라 모형을 모두 올려 둡니다.")
 			return false
@@ -281,6 +287,21 @@ func store() -> bool:
 		else:
 			held += piece.size
 	return true
+
+# 묶음이 놓은 자리들. 다른 코드도 쥐고 있는 묶음(켜지는 전구 등)은 언제 고쳐 쓸지 몰라 그대로 둔다.
+func plots_of(piece: Piece) -> Array:
+	var spread := []
+	var seen := {}
+	for one: Array in piece.groups:
+		seen[one[1]] = seen.get(one[1],0)+1
+	for group: MultiMesh in seen:
+		var places := group.buffer
+		# 창 없이 켜면 엔진이 자리를 담아 두지 않는다.
+		if places and group.get_reference_count()<=EXTRA+seen[group]:
+			piece.plots.append([group,group.instance_count,group.visible_instance_count])
+			spread.append(places)
+			plotted += group.instance_count
+	return spread
 
 static func weigh(mesh: ArrayMesh) -> int:
 	var bytes := 0
@@ -327,22 +348,34 @@ func put_down(piece: Piece) -> void:
 
 func drop(piece: Piece) -> void:
 	piece.state = 1
+	for plot: Array in piece.plots:
+		plot[0].visible_instance_count = -1
+		plot[0].instance_count = 0
 	if piece.kept:
 		return
 	piece.mesh = null
 	for one: Array in piece.groups:
 		one[1].mesh = null
 
-func pick_up(piece: Piece,raw: Array) -> void:
+func pick_up(piece: Piece,blob: Array) -> void:
 	var mesh := piece.mesh
 	if not piece.kept:
 		mesh = ArrayMesh.new()
+		var raw: Array = blob[0]
 		for i in raw.size():
 			if piece.paints[i]:
 				raw[i].material = piece.paints[i]
 		mesh.set("_surfaces",raw)
 		mesh.custom_aabb = piece.bounds
 		mesh.shadow_mesh = piece.shadow
+	# 자리를 넣을 때 엔진이 모형의 크기를 보므로 모형부터 건다.
+	for one: Array in piece.groups:
+		one[1].mesh = mesh
+	for i in piece.plots.size():
+		var plot: Array = piece.plots[i]
+		plot[0].instance_count = plot[1]
+		plot[0].buffer = blob[1][i]
+		plot[0].visible_instance_count = plot[2]
 	attach(piece,mesh)
 	piece.state = 0
 	held += piece.size
@@ -353,7 +386,7 @@ func pick_up(piece: Piece,raw: Array) -> void:
 func ask(piece: Piece,hurry := false) -> void:
 	piece.state = 2
 	lock.lock()
-	if piece.kept:
+	if piece.size==0:
 		ready_made.append([piece,[]])
 		lock.unlock()
 		return

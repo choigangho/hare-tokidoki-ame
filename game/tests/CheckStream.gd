@@ -32,14 +32,14 @@ func ball(rough: float) -> ArrayMesh:
 func shape_of(node: GeometryInstance3D) -> ArrayMesh:
 	if node is MeshInstance3D:
 		return node.mesh
-	return node.multimesh.mesh if node.multimesh else null
+	return node.multimesh.mesh if node.multimesh and node.multimesh.instance_count else null
 
 func print_of(node: GeometryInstance3D) -> Array:
 	var mesh := shape_of(node)
 	var out := [mesh.get_aabb(),mesh.get_surface_count()]
 	for i in mesh.get_surface_count():
 		out.append([mesh.surface_get_format(i),mesh.surface_get_arrays(i),mesh.surface_get_material(i),
-			node.get_surface_override_material(i) if node is MeshInstance3D else node.multimesh.instance_count])
+			node.get_surface_override_material(i) if node is MeshInstance3D else [node.multimesh.buffer,node.multimesh.visible_instance_count]])
 	return out
 
 func compare(nodes: Array,stage: String) -> void:
@@ -78,7 +78,13 @@ func run() -> void:
 			var group := MultiMesh.new()
 			group.transform_format = MultiMesh.TRANSFORM_3D
 			group.mesh = ball(i*.01)
-			group.instance_count = 1
+			group.use_colors = i%2==0
+			group.instance_count = 1+i%4*7
+			for k in group.instance_count:
+				group.set_instance_transform(k,Transform3D(Basis.IDENTITY,Vector3(0,0,k*.3)))
+				if group.use_colors:
+					group.set_instance_color(k,Color(k*.04,.5,1.))
+			group.visible_instance_count = 5 if i%4==1 else -1
 			node = MultiMeshInstance3D.new()
 			node.multimesh = group
 		else:
