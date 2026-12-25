@@ -12,8 +12,8 @@ uniform vec4 probe[2];            // 큐브맵을 찍은 자리와 천장 높이
 uniform samplerCube seen_day : filter_linear_mipmap,hint_default_black;
 uniform samplerCube seen_tube : filter_linear_mipmap,hint_default_black;
 uniform samplerCube seen_back : filter_linear_mipmap,hint_default_black;
-uniform vec4 lit = vec4(0.);      // 지학실·복도·준비실 형광등
-uniform vec4 zone = vec4(0.);     // 지학실 끝, 깊이, 복도 벽, 준비실 시작
+uniform vec4 lit = vec4(0.);      // 지학실·복도 형광등
+uniform vec4 zone = vec4(0.);     // 지학실 끝, 깊이, 복도 벽
 uniform vec4 high = vec4(0.);     // 창 아래·위, 천장, 창 간격
 uniform vec4 west = vec4(0.);     // 복도 창 시작, 간격, 폭, 개수
 uniform vec2 pane = vec2(0.);     // 창 시작, 폭
@@ -33,7 +33,7 @@ uniform vec4 hang = vec4(0.);     // 매단 등의 첫 x, 간격, 벽에서 떨�
 vec4 lamps(vec3 p) {
 	if(shop)
 		return lit.xxxx;
-	return p.z>zone.y+.06 ? lit.yyyy : p.x>zone.w-.06 ? lit.zzzz : lit.xxxx;
+	return p.z>zone.y+.06 ? lit.yyyy : lit.xxxx;
 }
 
 float band(float x,float a,float b,float w) {
@@ -147,21 +147,18 @@ vec3 mirror(vec3 p,vec3 ray,float soft) {
 	if(shop)
 		return lamplight(p,ray,soft);
 	bool hall = p.z>zone.y+.06;
-	bool prep = !hall && p.x>zone.w-.06;
-	vec3 lo = hall ? vec3(-.75,0.,zone.y+.12) : prep ? vec3(zone.w,0.,0.) : vec3(0.);
-	vec3 hi = hall ? vec3(15.06,high.z,zone.z) : prep ? vec3(14.8,high.z,zone.y) : vec3(zone.x,high.z,zone.y);
+	vec3 lo = hall ? vec3(-.75,0.,zone.y+.12) : vec3(0.);
+	vec3 hi = hall ? vec3(15.06,high.z,zone.z) : vec3(zone.x,high.z,zone.y);
 	vec3 safe_ray = mix(vec3(1e-4),ray,step(vec3(1e-4),abs(ray)));
 	vec3 far = (mix(lo,hi,step(vec3(0.),safe_ray))-p)/safe_ray;
 	float reach = min(far.x,min(far.y,far.z));
 	vec3 q = p+ray*reach;
 	float w = .015+soft*min(reach,4.)*.35;
 	vec3 room = day*.09+tube*lamps(p).x*.10;
-	if(prep)
-		room = tube*lit.z*.10+safe*.02;
 	// 지학실은 미리 찍어 둔 방을 비춘다. 창밖과 형광등은 아래에서 또렷하게 더한다
-	vec3 seen = probed && !hall && !prep ? echo(0,lo,hi,p,ray,soft) : room;
+	vec3 seen = probed && !hall ? echo(0,lo,hi,p,ray,soft) : room;
 	float glass = 0.;
-	if(!hall && !prep && ray.z<0.) {
+	if(!hall && ray.z<0.) {
 		vec3 k = p+ray*far.z;
 		float side = band(mod(k.x,high.w),pane.x,pane.x+pane.y,w)*band(k.x,0.,zone.x,w);
 		// 세로 창틀이 끊어 준다.
@@ -174,7 +171,7 @@ vec3 mirror(vec3 p,vec3 ray,float soft) {
 		glass = band(k.x-west.x-i*west.y,(west.y-west.z)*.5,(west.y+west.z)*.5,w)*band(k.y,high.x,high.y,w)*step(-.5,i)*step(i,west.w-.5);
 	}
 	seen = mix(seen,day*mix(.45,1.05,smoothstep(1.,2.2,q.y)),glass);
-	if(ray.y>0. && !prep) {
+	if(ray.y>0.) {
 		vec3 k = p+ray*far.y;
 		float lampy = 0.;
 		if(hall)

@@ -246,11 +246,6 @@ def logbook():
     return im
 
 
-def label(text,tone,w=150,h=110):
-    im = Image.new('RGB',(w,h),tone); d = ImageDraw.Draw(im); center(d,(0,12,w,62),text,font(27,MINCHO),(52,46,40)); center(d,(0,64,w,100),'写真部',font(18,MINCHO),(90,80,70)); d.rectangle([3,3,w-4,h-4],outline=(120,104,88),width=2)
-    return im
-
-
 def notice(title,lines,w=300,h=400,tone=(238,236,226),head=None):
     im = paper(w,h,tone); d = ImageDraw.Draw(im)
     if head: d.rectangle([0,0,w,58],fill=head)
@@ -264,10 +259,10 @@ def art():
     return dict(board=board(),strata=strata(),coast=coast(),rocks=rocks(),fox=fox_rain(),calendar=calendar(),clock=clock(),contact=contact(),spines=spines(),logbook=logbook(),
         photo0=photo('hillside',(.3,.1,.95,.95)),photo1=photo('hillside',(.35,.45,.8,1),True),photo2=photo('ferry',(.45,.3,.95,.75),True),photo3=photo('hillside',(0,.25,.5,.9),True,tone=.8),
         photo4=photo('ferry',(0,.1,.6,.6)),photo5=photo('hillside',(.62,.3,1,.8),True,200,300),photo6=photo('ferry',(.55,.5,1,1),True,tone=.9),
-        lab=sign('地 学 室',420,110,58),prep=sign('地学準備室',420,110,52),dark=sign('暗  室\n使用中は開けないこと',330,190,31,edge=(150,60,54)),
+        lab=sign('地 学 室',420,110,58),
         club=sign('写 真 部',300,90,46,(224,206,164)),exit=sign('非常口',300,110,60,(38,120,86),(240,244,238),SANS),fire=sign('消火器',200,64,40,(176,44,38),(244,240,230),SANS),
         keeper=sign('火元責任者  高野',300,70,28,edge=(120,120,120)),tag=sign('標本',150,70,30,(236,228,204)),
-        dev=label('現像液',(236,230,212)),stop=label('停止液',(236,230,212)),fix=label('定着液',(222,204,160)),wash=label('水洗促進剤',(236,230,212)),paperbox=sign('印画紙\n8×10',240,180,38,(214,176,70),(60,40,30)),
+        paperbox=sign('印画紙\n8×10',240,180,38,(214,176,70),(60,40,30)),
         news=notice('進路だより 7月',['・夏期講習の申込みは','　七月十日まで','・三者面談の日程表は','　職員室前に掲示','・大学説明会  八月一日'],head=(74,100,128)),
         festa=notice('花火大会のお知らせ',['七月二十七日（月）','神社石段付近','雨天順延','','朝霧町内会'],tone=(240,226,190)),
         clubs=notice('部員募集',['写真部  地学室へ','（雨の日がおすすめ）','','天文部  屋上にて','毎週木曜  晴れたら'],tone=(226,234,226)))
