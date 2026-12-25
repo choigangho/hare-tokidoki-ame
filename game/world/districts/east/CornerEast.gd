@@ -25,10 +25,10 @@ void fragment(){
 	// 골마다 녹의 색이 달라 주황 줄과 검은 줄이 번갈아 선다. 줄은 위아래로 끊긴다.
 	float rib=floor(at.x/.063);
 	float streak=drift(vec2(at.x*19.,at.y*.9+chance(vec2(rib,3.))*2.));
-	rust=mix(rust,vec3(.205,.088,.046),smoothstep(.56,.86,streak)*(.45+.55*broad));
+	rust=mix(rust,vec3(.270,.108,.046),smoothstep(.48,.78,streak)*(.50+.50*broad));
 	rust=mix(rust,vec3(.046,.026,.024),smoothstep(.40,.16,streak)*.62*near);
 	// 넓게는 붉은 기가 빠진 잿빛 자리가 있다
-	rust=mix(rust,vec3(dot(rust,vec3(.3,.5,.2)))*vec3(1.22,.98,.90),.30+.30*drift(at*vec2(.9,.5)+4.));
+	rust=mix(rust,vec3(dot(rust,vec3(.3,.5,.2)))*vec3(1.22,.98,.90),.12+.30*drift(at*vec2(.9,.5)+4.));
 	rust*=.80+.40*grain;
 	float groove=.5-.5*cos(UV.x/.063*TAU);
 	rust*=1.-.30*groove*near;
@@ -531,7 +531,7 @@ func rust_fence(line: Array,rise: float,tall: float) -> void:
 		for k in n:
 			var a := p.lerp(q,float(k)/n)
 			var c := p.lerp(q,float(k+1)/n+.03)
-			var top := tall+.035*sin((i*3+k)*2.3)
+			var top := tall+.016*sin((i*3+k)*2.3)
 			var wide := a.distance_to(c)
 			# 골은 폭이 고르고 장이 바뀌어도 이어진다.
 			var folds := maxi(1,roundi(wide/PITCH*FOLDS))
@@ -857,7 +857,7 @@ void fragment(){
 	// 칠이 닳은 정도
 	float bare=smoothstep(.62,.90,stain*.55+ring*.22+fibre*.20+foot*.22+side*.16);
 	vec3 wood=mix(vec3(.150,.120,.098),vec3(.245,.215,.185),fibre*.6+.4*stain)*(1.-.25*ring);
-	vec3 col=paint*(1.10-.13*ring)*(.88+.24*fibre)*(.86+.28*stain);
+	vec3 col=paint*(1.06-.07*ring)*(.88+.24*fibre)*(.86+.28*stain);
 	col=mix(col,wood,bare*.72);
 	col=mix(col,vec3(.060,.034,.026),eye*.35*near);
 	col*=1.-.30*foot*(.5+.5*stain);
@@ -867,7 +867,7 @@ void fragment(){
 	SPECULAR=.32;
 	// 나이테의 단단한 결이 도드라진 요철
 	float e=.0011;
-	float slope=(rings(q+vec2(e,0.),luck)-rings(q-vec2(e,0.),luck))*.10+(drift(vec2((q.x+.0008)*620.+luck*90.,q.y*9.))-fibre)*.22;
+	float slope=(rings(q+vec2(e,0.),luck)-rings(q-vec2(e,0.),luck))*.05+(drift(vec2((q.x+.0008)*620.+luck*90.,q.y*9.))-fibre)*.22;
 	vec3 across=normalize(dFdx(VERTEX)*dFdy(UV.y)-dFdy(VERTEX)*dFdx(UV.y));
 	across*=sign(dot(across,dFdx(VERTEX)*dFdx(UV.x)+dFdy(VERTEX)*dFdy(UV.x)));
 	NORMAL=normalize(NORMAL-across*slope*near*(1.-smoothstep(.0008,.003,px)));
@@ -877,7 +877,7 @@ void fragment(){
 # 붉은 골함석 단층집 앞면. x는 동쪽 끝에서 서쪽으로. 뼈대도 한 층이고 처마는 tools/terrain/data/house_look.json 의 lift 로 맞춘다.
 func red_shop() -> void:
 	const L := 8.35
-	const SIDING := "2#8f665e"
+	const SIDING := "2#80655e"
 	const TRIM := "4b4c4a"
 	const FRAME := "4a3b28"
 	const WOOD := "46312a"

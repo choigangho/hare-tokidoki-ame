@@ -126,7 +126,7 @@ void fragment() {
 	// 볕에 바랜 플라스틱이라 뒤가 어렴풋이 비친다. 비스듬히 보거나 골의 옆면일수록 짙다.
 	float edge = 1.-abs(dot(normalize(NORMAL),normalize(VIEW)));
 	// 볼록한 등마다 볕이 희게 맺히고, 군데군데 끊긴다.
-	float shine = smoothstep(.84,.985,UV.x)*crest*(.68+.32*smoothstep(.90,1.12,COLOR.r));
+	float shine = smoothstep(.84,.985,UV.x)*crest*(.22+.78*smoothstep(.82,1.12,COLOR.r));
 	ALBEDO = mix(tint.rgb*COLOR.rgb,vec3(.93,.92,.90),shine*.88);
 	ROUGHNESS = .16;
 	SPECULAR = .60;
