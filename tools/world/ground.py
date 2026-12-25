@@ -73,6 +73,7 @@ import stone_ridge
 import bamboo_turn
 import vine_lane
 import bank_fork
+import hotel_yard
 # 서부 W02 N218
 import empty_house
 # [구역 E42]
@@ -317,6 +318,7 @@ def build_walk(read, tmp, plan, dest, additions):
     bamboo_turn.paving(z,obstacles,X0,Y0,SCALE)
     vine_lane.paving(z,obstacles,X0,Y0,SCALE)
     bank_fork.paving(z,obstacles,X0,Y0,SCALE)
+    hotel_yard.paving(z,obstacles,X0,Y0,SCALE)
     empty_house.paving(z,obstacles,X0,Y0,SCALE)
     # [구역 E42]
     # [구역 끝]
