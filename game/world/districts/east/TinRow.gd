@@ -80,11 +80,16 @@ func tin_walls() -> void:
 	white.set_shader_parameter("tin_dust",Color(.86,.86,.85))
 	var front := func(x: float,r: int) -> float:
 		if r==2:
-			return [.86,.42,.30,.36,.34,.40,.94,.96,.90,.55,.48,.60,.66,.74,.80][clampi(int(x/.608),0,14)]
+			return [1.,.88,.34,.36,.34,.40,.94,.96,.90,.55,.48,.60,.66,.74,.80][clampi(int(x/.608),0,14)]
 		if r==1:
-			return [.62,.34,.22,.20,.40,.38,.42,.44,.40,.52,.46,.62,.50,.50,.62][clampi(int(x/.608),0,14)]
+			return [1.,.62,.22,.20,.40,.38,.42,.44,.40,.52,.46,.62,.50,.50,.62][clampi(int(x/.608),0,14)]
 		return [.30,.12,.10,.12,.30,.46,.52,.90,.36,.22,.30,.18,.24,.42,.52][clampi(int(x/.608),0,14)]
-	ribbed(wall,box_poly(0,18.5,TIN_LONG,25.05),[18.5,y+1.42,y+3.10],white,front,"TinNorth",openings)
+	# 문 높이까지는 푸른 흰 칠이 남았고, 그 위는 볕에 누렇게 바랬다.
+	var sunned := ribbed_skin("c5c2b7")
+	sunned.set_shader_parameter("tin_streak",.8)
+	sunned.set_shader_parameter("tin_dust",Color(.86,.84,.79))
+	ribbed(wall,box_poly(0,18.5,TIN_LONG,y+1.42),[18.5],white,front,"TinNorth",openings)
+	ribbed(wall*Transform3D(Basis.IDENTITY,Vector3(0,0,.004)),box_poly(0,y+1.32,TIN_LONG,25.05),[y+1.32,y+3.10],sunned,func(x: float,r: int) -> float: return front.call(x,r+1),"TinNorthHigh",openings)
 	# 문짝 자리를 덮은 판. 위와 옆에 녹슨 쇠테를 둘렀다.
 	var lid := wall*Transform3D(Basis.IDENTITY,Vector3(0,0,.022))
 	ribbed(lid,box_poly(1.32,y+.02,2.64,y+2.76),[y+.02,y+1.95],white,func(_x: float,r: int) -> float: return [.10,.16][r],"TinPatch")
@@ -94,16 +99,17 @@ func tin_walls() -> void:
 	b(.30,y+2.60,.045,.62,.07,.05,"6b3d29")
 	# 아래쪽에 덧댄 갈색 장
 	ribbed(lid,box_poly(.06,y-.20,.67,y+.98),[y-.20],ribbed_skin("7d5a3b"),func(_x: float,_r: int) -> float: return .22,"TinBrownPatch")
-	# 서쪽 박공. x는 북서 모서리에서 남쪽으로 잰다.
+	# 서쪽 박공. 볕을 받는 쪽이라 칠이 누렇게 바랬다. x는 북서 모서리에서 남쪽으로 잰다.
+	var aged := ribbed_skin("b9b19c")
 	var west := wall*Transform3D(Basis(Vector3.FORWARD,Vector3.UP,Vector3.RIGHT),Vector3(TIN_LONG,0,0))
 	var high := func(x: float) -> float: return RIDGE_Y-PITCH*absf(x+RIDGE_Z)-.05
-	ribbed(west,PackedVector2Array([Vector2(0,18.6),Vector2(3.35,18.6),Vector2(3.35,high.call(3.35)),Vector2(-RIDGE_Z,high.call(-RIDGE_Z)),Vector2(0,high.call(0.))]),[18.6,y+1.9,y+3.6],white,
+	ribbed(west,PackedVector2Array([Vector2(0,18.6),Vector2(3.35,18.6),Vector2(3.35,high.call(3.35)),Vector2(-RIDGE_Z,high.call(-RIDGE_Z)),Vector2(0,high.call(0.))]),[18.6,y+1.9,y+3.6],aged,
 		func(x: float,r: int) -> float: return [.66,.88,.70,.95,.90,.85][clampi(int(x/.608),0,5)]-.10*(2-r),"TinWest")
 	# 남쪽 반을 덮은 바랜 칸과 그 앞모서리의 짙은 녹판, 따로 걸린 처마
 	var bump := west*Transform3D(Basis.IDENTITY,Vector3(0,0,.16))
 	ribbed(bump,box_poly(1.62,18.6,3.36,y+4.86),[18.6,y+2.6],ribbed_skin("c3bba6"),func(x: float,_r: int) -> float: return .97 if x<2.2 else .50,"TinBump")
 	var cheek := wall*Transform3D(Basis.IDENTITY,Vector3(0,0,-1.62))
-	ribbed(cheek,box_poly(TIN_LONG-.02,18.6,TIN_LONG+.17,y+4.86),[18.6,y+2.6],white,func(_x: float,_r: int) -> float: return .97,"TinCheek")
+	ribbed(cheek,box_poly(TIN_LONG-.02,18.6,TIN_LONG+.17,y+4.86),[18.6,y+2.6],aged,func(_x: float,_r: int) -> float: return .97,"TinCheek")
 	piece(west*Vector3(2.56,y+4.93,.17),Vector3(2.10,.05,.42),"5b4a3a",west.basis*Basis(Vector3.RIGHT,.16))
 	pipe_at([Vector3(TIN_LONG+.40,y+4.92,-1.46),Vector3(TIN_LONG+.40,y+4.84,-3.62)],.038,"a5917c")
 	pipe_at([Vector3(TIN_LONG+.40,y+4.84,-3.54),Vector3(TIN_LONG+.40,y+4.66,-3.54),Vector3(TIN_LONG+.22,y+4.50,-3.44),Vector3(TIN_LONG+.22,21.9,-3.44)],.030,"a5917c")
@@ -284,11 +290,12 @@ func row_roof() -> void:
 	var parts := [[PackedVector2Array([tip,brow,Vector2(1.93,0),Vector2(1.93,top),last,corner]),ribbed_skin("6f6b6c",GAP,.58,.12,.7,.45),.06,"RowBrown"],
 		[PackedVector2Array([Vector2(1.93,-.03),Vector2(2.95,-.03),Vector2(2.95,top),Vector2(1.93,top)]),ribbed_skin("a5a5a3",GAP,.40,.45,.6,.35),.05,"RowBright"],
 		[PackedVector2Array([Vector2(2.95,.02),Vector2(3.78,.02),Vector2(3.78,top),Vector2(2.95,top)]),ribbed_skin("453c3a",GAP,.66,.0,.6,.45),.34,"RowDark"],
-		[PackedVector2Array([Vector2(3.78,.0),Vector2(ROW_LONG+.12,.0),Vector2(ROW_LONG+.12,top),Vector2(3.78,top)]),ribbed_skin("552823",GAP,.66,.0,.6,.45),.20,"RowRed"]]
+		[PackedVector2Array([Vector2(3.78,.0),Vector2(ROW_LONG+.12,.0),Vector2(ROW_LONG+.12,top),Vector2(3.78,top)]),ribbed_skin("42251e",GAP,.66,.0,.6,.45),.12,"RowRed"]]
 	for i in parts.size():
 		var item: Array = parts[i]
 		var old: float = item[2]
 		var lifted := face*Transform3D(Basis.IDENTITY,Vector3(0,0,.004*(i%2)))
+		(item[1] as ShaderMaterial).set_shader_parameter("tin_deep",.7)
 		ribbed(lifted,item[0],[-.05,1.62,3.30],item[1],func(x: float,r: int) -> float: return clampf(old+.10*sin(x*3.7+r*2.),0.,1.),item[3],[],GAP,.0085)
 	# 뒤 비탈
 	var down := Vector3(0,-ROW_PITCH,-1.).normalized()
@@ -429,15 +436,7 @@ func row_front() -> void:
 	var spin := Basis(Vector3.UP,.05)
 	const TUB := Vector3(.55,0,.30)
 	b(TUB.x,19.50,TUB.z,.60,.10,.52,"2#8b877b")
-	rounded(TUB.x,19.98,TUB.z,.54,.84,.46,.035,"dcdcd8",.38,spin)
-	rounded(TUB.x,20.425,TUB.z,.545,.07,.465,.030,"e6e6e3",.30,spin)
-	rounded(TUB.x,20.462,TUB.z+.05,.47,.014,.31,.006,"d2d4d3",.25,spin)
-	rounded(TUB.x,20.475,TUB.z-.165,.47,.05,.10,.018,"cfd1d0",.35,spin)
-	b(TUB.x+.12,20.502,TUB.z-.165,.13,.003,.05,"c9a3ae")
-	b(TUB.x+.10,20.471,TUB.z+.12,.11,.003,.07,"e6c6ce")
-	for x: float in [-.21,.21]:
-		for z: float in [-.19,.19]:
-			tube(tubes,wall*Vector3(TUB.x+x,19.555,TUB.z+z),.022,.04,"2f2f2f")
+	gear.put("washer",wall*Transform3D(spin*Basis.from_scale(Vector3(1.,.96,1.)),Vector3(TUB.x,19.55,TUB.z)))
 	var hose := []
 	for i in 33:
 		var t := i/32.
@@ -469,11 +468,7 @@ func row_utilities() -> void:
 	b(2.47,20.95,-.05,.27,.36,.16,"4a2a1c")
 	b(2.47,20.91,.034,.21,.22,.006,"5a3322")
 	# 온수기
-	rounded(2.20,20.22,.02,.36,.60,.23,.012,"e3e2dc",.35)
-	b(2.20,20.425,.139,.27,.035,.006,"202322")
-	b(2.20,20.425,.143,.25,.004,.004,"8a8f8d")
-	b(2.29,20.10,.137,.05,.05,.004,"5f6462")
-	b(2.12,20.27,.137,.06,.014,.004,"8a8f8d")
+	gear.put("heater_slim",wall*Transform3D(Basis.IDENTITY,Vector3(2.20,19.92,-.095)))
 	for i in 4:
 		tube(tubes,wall*Vector3(2.07+i*.085,19.88,.02),.012,.10,"9aa09d")
 		pipe_at([Vector3(2.07+i*.085,19.86,.02),Vector3(2.07+i*.085,19.62,.0),Vector3(2.07+i*.085,19.58,-.10)],.011,["d7d3c6","8f9692","d7d3c6","b88a5a"][i])
@@ -500,8 +495,10 @@ func row_utilities() -> void:
 
 # 서쪽 반은 회색 회벽이다. 창살을 친 창이 안으로 물러난 칸에 있고 그 밑에 온수기가 걸렸다.
 func row_plaster() -> void:
-	var lime := gen("p_plaster_smooth",1.3,true,"878b8f")
-	lime.normal_scale = 1.1
+	# 흙손 자국만 남은 회벽. 나뭇결처럼 보이는 그림 대신 시멘트 결을 옅게 쓴다.
+	var lime := scan_skin("concrete_wall",1.4,.7,"83878a")
+	if not lime:
+		lime = gen("p_mortar_spray",1.3,true,"878b8f")
 	const LOW := 19.0
 	var high := ROW_EAVE-.16
 	const A := 3.02
@@ -529,9 +526,7 @@ func row_plaster() -> void:
 	for i in 7:
 		b(B0+.17+i*.096,20.74,DEEP+.06,.042,.66,.045,["3a2c22","31251d","43332a"][i%3])
 	# 온수기와 흰 보온관
-	rounded(B0+.42,19.98,DEEP+.13,.38,.56,.23,.012,"dcdbd5",.35)
-	b(B0+.42,20.16,DEEP+.249,.28,.036,.006,"232625")
-	b(B0+.52,19.93,DEEP+.249,.06,.014,.004,"a0453d")
+	gear.put("heater_slim",wall*Transform3D(Basis.from_scale(Vector3(1.05,.93,1.)),Vector3(B0+.42,19.70,DEEP+.015)))
 	pipe_at([Vector3(B0+.70,20.20,DEEP+.10),Vector3(B0+.70,19.5,DEEP+.10)],.026,"ded7bd")
 	# 벽 밑의 턱과 물때
 	for i in 9:

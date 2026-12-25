@@ -245,13 +245,12 @@ func pavement() -> void:
 		var e := Vector3(from,y0,north.call(from))
 		cells.append([[a,c,d,e],[Vector2(a.x,a.z),Vector2(c.x,c.z),Vector2(d.x,d.z),Vector2(e.x,e.z)]])
 		from = to
-	sheet(cells,gen("p_mortar_old",2.2,true,"8b8c89"),"LanePaving")
-	# 벽 밑 턱과 물길, 쇠 덮개
+	sheet(cells,gen("p_mortar_old",2.2,true,"7e8080"),"LanePaving")
+	# 물길과 쇠 덮개. 벽 밑의 이끼 낀 바닥은 LaneRow.gd가 깐다.
 	var from_s := .0
 	for i in 9:
 		var long: float = [1.25,.85,1.4,1.05,.95][i%5]
 		var s := minf(from_s+long*.5,10.)
-		b(s,lane_y(s)+.02,-.33,long-.012,.10,.64,["2#6a675b","2#625f54","2#6f6c5f"][i%3])
 		b(s,lane_y(s)+.018,-.72,long,.02,.12,"4a4942")
 		from_s += long
 	for s: float in [4.6,7.4]:
@@ -273,18 +272,20 @@ func north_stones() -> void:
 	var line := flat([Vector2(-.55,-4.6),Vector2(-.35,-3.4),Vector2(.10,WALL_D+.26),Vector2(3.5,WALL_D+.26),Vector2(6.7,WALL_D+.26),Vector2(9.9,WALL_D+.26),Vector2(WALL_END,WALL_D+.26)])
 	var low := [19.15,19.0,lane_y(.1)-.12,lane_y(3.5)-.12,lane_y(6.7)-.12,lane_y(9.9)-.12,lane_y(WALL_END)-.12]
 	var face := CarvedWall.new(line,low,line.map(func(_p: Vector2) -> float: return TERRACE),-1.,.10,96,.22)
-	face.tones = ["b3aca6","beb6af","a8a19c","c4bcb3","b1aba6","bbb1aa","a29c97"]
+	face.tones = ["a3a19b","b0aea6","979590","b7b3a8","a2a09b","aca79d","928f8a"]
+	face.mortar = 1.
+	face.mud = Color(.50,.48,.43)
 	face.drip = .22
 	face.roundness = .35
 	face.backing()
-	face.fill(.74,[],.009,.022)
+	face.fill(.60,[],.009,.014)
 	face_up(face,"LaneStones")
 	if HareScans.ready(["granite"]):
 		var grit := HareScans.skin("granite",.9)
-		grit.albedo_color = Color(1.46,1.44,1.40)
+		grit.albedo_color = Color(1.12,1.23,1.36)
 		grit.vertex_color_use_as_albedo = true
 		grit.vertex_color_is_srgb = true
-		grit.normal_scale = 1.0
+		grit.normal_scale = .75
 		(get_child(-1) as MeshInstance3D).material_override = grit
 	# 모퉁이를 돌아 돌계단 쪽으로, 동쪽 끝은 윗마당 쪽으로 꺾인다.
 	stones(flat([Vector2(-.30,-4.6),Vector2(-.10,-3.4),Vector2(.32,WALL_D)]),func(_p: Vector2) -> float: return 19.6,top,1.,.05,"")
@@ -358,8 +359,13 @@ func gate_leaf(a: Vector3,c: Vector3,low: float) -> void:
 func flowers() -> void:
 	# 돌 틈의 짙은 덩굴 잎. [자리, 높이, 반 너비, 반 높이]
 	var ivy := []
-	for bed: Array in [[8.0,20.15,1.00,.85],[9.0,20.75,.50,.45],[9.60,20.95,.36,.50],[9.70,20.30,.34,.34],[10.62,20.50,.32,.42],[11.95,20.95,.28,.40],[6.4,19.55,.75,.38],[6.7,20.35,.60,.75],[4.8,19.35,.50,.28],[7.4,20.4,.6,.6]]:
-		ivy.append(wall*Transform3D(Basis.from_scale(Vector3(bed[2]*2.1,bed[3]*2.1,1.1)),Vector3(bed[0],bed[1],WALL_D+.29)))
+	for bed: Array in [[8.30,20.18,.42,.78],[9.0,20.75,.50,.45],[9.60,20.95,.36,.50],[9.70,20.30,.34,.34],[10.62,20.50,.32,.42],[11.95,20.95,.28,.40],[6.4,19.50,.55,.28],[6.7,20.45,.46,.50],[4.8,19.35,.50,.28],[6.95,20.32,.34,.40]]:
+		# 잎이 커지지 않도록 작은 덩이를 여럿 겹친다.
+		var many := maxi(3,ceili(bed[2]*bed[3]*17.))
+		for i in many:
+			var r := sqrt((i+.4)/many)*.86
+			var turn := i*2.39996+float(bed[0])
+			ivy.append(wall*Transform3D(Basis.from_scale(Vector3(.62,.62,.62)*dice.randf_range(.85,1.15)),Vector3(bed[0]+cos(turn)*r*bed[2],bed[1]+sin(turn)*r*bed[3],WALL_D+.28)))
 	for k in 11:
 		ivy.append(wall*Transform3D(Basis.from_scale(Vector3(dice.randf_range(.16,.26),dice.randf_range(.34,.60),.55)),Vector3(dice.randf_range(.4,WALL_END-.2),dice.randf_range(19.5,21.3),WALL_D+.30)))
 	HareFlowers.scatter(self,"creeper",ivy,60.,6.,17.)
@@ -369,7 +375,7 @@ func flowers() -> void:
 		bushes.append(wall*Transform3D(Basis(Vector3.UP,.12*sin(q[0]*7.)).scaled(Vector3.ONE*q[2]),Vector3(q[0],q[1],WALL_D+.28)))
 	HareFlowers.stand(self,"lantana",bushes,0,60.,5.,14.)
 	var beds := {}
-	for q: Array in [[.62,21.08,3,.95],[1.08,21.20,3,.95],[.80,20.72,3,.80],[.80,20.10,0,.42],[1.62,20.22,0,.45],[2.05,20.25,0,.50],[6.35,21.00,3,.85],[7.15,20.85,3,1.0],[7.80,20.70,0,.85],[9.72,21.10,0,.70],[10.16,21.14,0,.55],[9.70,20.66,0,.42],[10.86,21.24,3,.50],[11.06,21.22,3,.50],[10.96,21.08,3,.46]]:
+	for q: Array in [[.62,21.08,3,.95],[1.08,21.20,3,.95],[.80,20.72,3,.80],[.80,20.10,0,.42],[1.62,20.22,0,.45],[2.05,20.25,0,.50],[6.35,21.00,3,.85],[7.15,20.85,3,1.0],[7.22,20.86,0,.80],[7.44,20.80,0,.72],[7.32,20.98,0,.60],[9.72,21.10,0,.70],[10.16,21.14,0,.55],[9.70,20.66,0,.42],[10.86,21.24,3,.50],[11.06,21.22,3,.50],[10.96,21.08,3,.46]]:
 		if not beds.has(q[2]):
 			beds[q[2]] = []
 		var turn := Basis(Vector3.UP,.18*sin(q[0]*5.)).scaled(Vector3.ONE*q[3])

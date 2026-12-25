@@ -259,6 +259,7 @@ func run() -> void:
 		check_entries()
 		check_door_paths(routes.get("shop_steps",{}))
 		check_garage_row()
+		check_park_row()
 		check_stoops(routes.get("stoops",[]))
 		check_shrine()
 		check_gym()
@@ -5445,8 +5446,8 @@ func check_kiriya() -> void:
 	const NorthRow := preload("res://world/districts/west/NorthRow.gd")
 	var row := town.get_node("NorthRow") as NorthRow
 	# 역 앞길의 난간·울타리·3층집 경계는 StationWalks 가 센 만큼 더한다.
-	if row.first_edge!=44 or row.limits.is_empty() or not walker.station_walks or edges.size()!=row.first_edge+row.limits.size()+2+walker.station_walks.edge_count:
-		push_error("[town] 기존 22곳 진열창·역 북쪽 경계·꽃집 앞 난간 등록 확인 필요")
+	if row.first_edge!=52 or row.limits.is_empty() or not walker.station_walks or edges.size()!=row.first_edge+row.limits.size()+2+walker.station_walks.edge_count:
+		push_error("[town] 기존 26곳 진열창·역 북쪽 경계·꽃집 앞 난간 등록 확인 필요")
 		failed = true
 		return
 	walker.reset()
@@ -7290,6 +7291,32 @@ func check_garage_row() -> void:
 			return
 	print("[town] 덮밥집 서쪽 세 집 앞 세 줄 왕복과 앞면 막힘 통과")
 
+# N366·N369·N370. 큰길 서쪽 끝 여섯 집 앞. 흰 선 안쪽과 차도, 공원 쪽을 따라 오간다.
+func check_park_row() -> void:
+	var walker := town.walker
+	for z: float in [-23.75,-22.0,-19.2]:
+		var path := PackedVector3Array()
+		for x: float in [-2.6,3.4,8.2,12.6,16.,20.4,25.,30.,33.3]:
+			path.append(Vector3(x,walker.height_at(Vector2(x,z)),z))
+			if absf(path[-1].y-2.71)>.12:
+				push_error("[town] 큰길 서쪽 끝 여섯 집 앞 높이 확인 "+str(path[-1]))
+				failed = true
+				return
+		walker.reset()
+		walker.foot_y = path[0].y
+		walker.eye = path[0]+Vector3.UP*walker.EYE
+		follow(path)
+		path.reverse()
+		follow(path)
+		if failed:
+			return
+	for at: Vector2 in [Vector2(-1.,-25.2),Vector2(6.,-24.4),Vector2(13.5,-24.7),Vector2(20.,-24.2),Vector2(24.5,-24.9),Vector2(30.,-25.1)]:
+		if not walker.near_obstacle(at):
+			push_error("[town] 큰길 서쪽 끝 여섯 집 앞면 막힘 누락 "+str(at))
+			failed = true
+			return
+	print("[town] 큰길 서쪽 끝 여섯 집 앞 세 줄 왕복과 앞면 막힘 통과")
+
 func check_cats() -> void:
 	var cats := town.get_node_or_null("Cats") as HareCats
 	if not cats or cats.residents.size()!=5:
@@ -8530,8 +8557,8 @@ func check_chime_lane() -> void:
 			push_error("[town] 진열대 지붕 기둥 누락")
 			failed = true
 			return
-	if not walk.rail_yards or walk.rail_yards.zones.size()!=6:
-		push_error("[town] 철길과 정류장 앞 주택 여섯 면 확인")
+	if not walk.rail_yards or walk.rail_yards.zones.size()!=4:
+		push_error("[town] 철길 앞 주택 네 면 확인")
 		failed = true
 		return
 	for i in 4:
