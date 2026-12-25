@@ -608,7 +608,7 @@ def main() -> None:
         'footprint_size': [round(float(np.linalg.norm(p_e0)), 2), round(float(np.linalg.norm(p_e1)), 2)],
         'poly': round_pts(p_coords),
         'levels': 3,
-        'estimated_total_height_m': 23.0,
+        'estimated_total_height_m': 20.0,
         'notes': '위치·바닥높이·윤곽·방향은 OSM way 680068764, GSI BldA 및 1m DEM 기준. 각 층 체감비·지붕 높이·상륜 비례는 추정.',
     }
 

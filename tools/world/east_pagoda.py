@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 import heapq
+from functools import lru_cache
 import json
 import math
 from pathlib import Path
@@ -379,20 +380,20 @@ def _emit_pagoda(groups: dict, pagoda: dict, hz_fn) -> Polygon:
     _emit_box_oriented(groups, (cx, cy), z_min - 2.5, plinth_top,
                        sx0 + 0.4, sy0 + 0.4, ang, 'Masonry', [0.54, 0.52, 0.48])
 
-    # 3층 단순 덩어리 (전체 높이 약 23m 추정: 1층~3층 몸체+지붕 + 상륜)
-    vermilion = [0.68, 0.25, 0.19]   # OSM colour=#e34234 및 국토지리원 정사영상 붉은 목부
+    # 3층 단순 덩어리 (전체 높이 20m는 공개 관광 안내의 값, 층별 나눔은 어림)
+    timber = [0.26, 0.22, 0.19]      # 공개 사진(위키미디어 공용, CC)의 검게 바랜 나무. OSM의 붉은색 표기는 실제와 다르다
     roof_dark = [0.27, 0.28, 0.30]   # 기와지붕 암회색
     spire_col = [0.36, 0.34, 0.30]
 
     tiers = [
         # (body_w, body_h, roof_base_w, roof_top_w, roof_h) — 추정 비례
-        (base_s * 0.58, 4.1, base_s * 1.02, base_s * 0.54, 2.0),
-        (base_s * 0.50, 3.3, base_s * 0.89, base_s * 0.46, 1.8),
-        (base_s * 0.42, 2.9, base_s * 0.78, 0.55, 2.3),
+        (base_s * 0.58, 3.5, base_s * 1.02, base_s * 0.54, 2.0),
+        (base_s * 0.50, 2.4, base_s * 0.98, base_s * 0.46, 1.9),
+        (base_s * 0.42, 2.2, base_s * 0.94, 0.55, 2.05),
     ]
     z = plinth_top
     for bw, bh, rbw, rtw, rh in tiers:
-        _emit_box_oriented(groups, (cx, cy), z, z + bh, bw, bw, ang, 'Pagoda', vermilion)
+        _emit_box_oriented(groups, (cx, cy), z, z + bh, bw, bw, ang, 'Pagoda', timber)
         z += bh
         _emit_box_oriented(groups, (cx, cy), z - 0.15, z + rh, rbw, rbw, ang, 'Roof', roof_dark,
                            top_sx=rtw, top_sy=rtw)
@@ -716,8 +717,9 @@ def _extract_path(z_cm: np.ndarray, cells: np.ndarray, pred_row: np.ndarray,
     return out
 
 
-def bake(build_glb, tmp: Path) -> list[str]:
-    """EastPagoda.glb, east_pagoda_walk.bin, east_pagoda_meta.json 을 tmp에 생성한다."""
+@lru_cache(maxsize=1)
+def _surface() -> dict:
+    """길·계단·철길과 그 높이에 맞춰 깎은 흙까지 만든다. coast.py가 원경 땅을 낮출 때와 bake()가 함께 쓴다."""
     dem_npz = np.load(DATA_DIR / 'dem.npz')
     x0 = int(dem_npz['x0'])
     y0 = int(dem_npz['y0'])
@@ -1036,6 +1038,27 @@ def bake(build_glb, tmp: Path) -> list[str]:
     on_road = contains_xy(road_union, xx, yy)
     h_soil[on_road] -= 0.08
 
+    # 길 위로 흙이 올라오지 않게, 보행면에서 1m 삼각형 하나 거리(1.45m) 안의 꼭짓점을 그 길보다 낮춘다.
+    # 길 중심선 높이로 만든 포장은 옆비탈에서 산 쪽 가장자리가 흙에 묻히므로 주변 땅을 깎아 턱을 낸다.
+    z_walk = np.full((WALK_H, WALK_W), float(WALK_VOID), dtype=np.float32)
+    for pts_g, tris_g in walk_tris:
+        _rasterize_walk(z_walk, pts_g, tris_g, max_slope=2.2)
+    floor = np.where(z_walk > WALK_VOID, z_walk, np.inf)
+    reach = int(math.ceil(1.45 * WALK_SCALE))
+    disk = np.hypot(*np.mgrid[-reach:reach + 1, -reach:reach + 1]) <= reach
+    rows = np.flatnonzero((gy >= WALK_Y0 - 1) & (gy <= WALK_Y0 + WALK_H / WALK_SCALE + 1))
+    cols = np.flatnonzero((gx >= WALK_X0 - 1) & (gx <= WALK_X0 + WALK_W / WALK_SCALE + 1))
+    near = np.full((len(rows), len(cols)), np.inf)
+    ri = ((gy[rows] - WALK_Y0) * WALK_SCALE).astype(int)
+    ci = ((gx[cols] - WALK_X0) * WALK_SCALE).astype(int)
+    for dy, dx in np.argwhere(disk) - reach:
+        r_at, c_at = ri + dy, ci + dx
+        ok_r, ok_c = (r_at >= 0) & (r_at < WALK_H), (c_at >= 0) & (c_at < WALK_W)
+        part = near[np.ix_(ok_r, ok_c)]
+        near[np.ix_(ok_r, ok_c)] = np.minimum(part, floor[np.ix_(r_at[ok_r], c_at[ok_c])])
+    sub = np.ix_(rows, cols)
+    h_soil[sub] = np.minimum(h_soil[sub], near - 0.06)
+
     # 1m DEM 삼각형 생성 (EAST_POLY 내부 + 육지)
     in_zone = contains_xy(EAST_POLY, xx, yy)
     land_mask = (h_raw > 0.25) | on_road
@@ -1062,11 +1085,83 @@ def bake(build_glb, tmp: Path) -> list[str]:
     soil_tris = soil_tris[v_in & v_land]
     _add_mesh(groups, 'Soil', p_soil, soil_tris, soil_rgb.reshape(-1, 3), flat_normals=False)
 
+    # 깎은 뒤에도 묻힌 길이 있으면 굽기를 멈춘다. 보행 검사는 발 높이만 보므로 이것을 잡지 못한다.
+    wy, wx = np.nonzero(z_walk > WALK_VOID)
+    fx, fy = WALK_X0 + wx / WALK_SCALE - x0, WALK_Y0 + wy / WALK_SCALE - y0
+    inside = (fx >= 0) & (fy >= 0) & (fx < nx - 1) & (fy < ny - 1)
+    buried = _grid_height(h_soil, fx[inside], fy[inside]) - z_walk[wy[inside], wx[inside]]
+    if buried.max() > 0.02:
+        raise RuntimeError(f'[east_pagoda] 길이 흙에 묻힘: 최대 {buried.max():.2f}m')
+
+    # 구역 가장자리의 흙은 얇은 면이라 옆에서 밑이 들여다보인다. 테두리에서 아래로 벽을 내린다.
+    edges = np.vstack([soil_tris[:, [0, 1]], soil_tris[:, [1, 2]], soil_tris[:, [2, 0]]])
+    _, first, count = np.unique(np.sort(edges, axis=1), axis=0, return_index=True, return_counts=True)
+    rim_edges = edges[first[count == 1]]
+    p_a, p_b = p_soil[rim_edges[:, 0]], p_soil[rim_edges[:, 1]]
+    drop = np.array([0.0, 4.0, 0.0], dtype=np.float32)
+    n_rim = len(rim_edges)
+    ids = np.arange(n_rim, dtype=np.int32)
+    _add_mesh(groups, 'Soil', np.vstack([p_a, p_b, p_b - drop, p_a - drop]),
+              np.vstack([np.column_stack([ids, ids + 3 * n_rim, ids + 2 * n_rim]),
+                         np.column_stack([ids, ids + 2 * n_rim, ids + n_rim])]), [0.44, 0.41, 0.33])
+
+    return dict(feat=feat, groups=groups, hz_mod=hz_mod, h_soil=h_soil, land=in_zone & land_mask, x0=x0, y0=y0,
+                z_walk=z_walk, stairs=stair_count_total, promoted=promoted_stair_segments, op=op, sf_z=sf_z, nf_z=nf_z,
+                dk_z=dk_z, hw_op=hw_op, pcx=pcx, pcy=pcy, pgz=pgz, rw_info=rw_info, rw_poly=rw_poly, rw_gz=rw_gz,
+                rw_plaza=rw_plaza, rail_east_strip=rail_east_strip, pagoda_terrace_outer=pagoda_terrace_outer,
+                pagoda_plinth_poly=pagoda_plinth_poly, rail_polys_ground=rail_polys_ground, xing_circle=xing_circle,
+                underpass_box=underpass_box, viaduct_box=viaduct_box)
+
+
+def _grid_height(grid: np.ndarray, fx: np.ndarray, fy: np.ndarray) -> np.ndarray:
+    """격자 한 칸을 (0,0)-(1,1) 대각선으로 나눈 삼각형 면의 높이. 흙과 원경 땅 메시가 모두 이렇게 나뉜다."""
+    i, j = np.floor(fy).astype(int), np.floor(fx).astype(int)
+    v, u = fy - i, fx - j
+    a, b, c, d = grid[i, j], grid[i, j + 1], grid[i + 1, j + 1], grid[i + 1, j]
+    return np.where(u >= v, a + (b - a) * u + (c - b) * v, a + (c - d) * u + (d - a) * v)
+
+
+def lower_coast(x: np.ndarray, y: np.ndarray, z: np.ndarray) -> np.ndarray:
+    """10m 원경 땅이 새 길과 흙을 덮는 칸만 그 아래로 낮춘다. 덮지 않는 칸의 높이는 그대로 둔다."""
+    s = _surface()
+    step = float(x[1] - x[0])
+    low = z.astype(np.float64).copy()
+    wy, wx = np.nonzero(s['z_walk'] > WALK_VOID)
+    sy, sx = np.nonzero(s['land'])
+    for px, py, top, only_inside in (
+            (s['x0'] + sx, s['y0'] + sy, s['h_soil'][sy, sx] - 0.12, True),
+            (WALK_X0 + wx / WALK_SCALE, WALK_Y0 + wy / WALK_SCALE, s['z_walk'][wy, wx] - 0.12, False)):
+        fx, fy = (px - x[0]) / step, (py - y[0]) / step
+        i, j = np.floor(fy).astype(int), np.floor(fx).astype(int)
+        upper = fx - j < fy - i
+        hidden = _grid_height(z, fx, fy) > top
+        i, j, upper, top = i[hidden], j[hidden], upper[hidden], top[hidden]
+        for di, dj in ((0, 0), (1, 1), (None, None)):
+            vi = i + (upper if di is None else di)
+            vj = j + (~upper if dj is None else dj)
+            keep = contains_xy(EAST_POLY, x[vj], y[vi]) if only_inside else np.ones(len(vi), bool)
+            np.minimum.at(low, (vi[keep], vj[keep]), top[keep])
+    fx, fy = (WALK_X0 + wx / WALK_SCALE - x[0]) / step, (WALK_Y0 + wy / WALK_SCALE - y[0]) / step
+    over = _grid_height(low, fx, fy) - s['z_walk'][wy, wx]
+    if over.max() > 0.02:
+        raise RuntimeError(f'[east_pagoda] 원경 땅이 길을 덮음: 최대 {over.max():.2f}m')
+    return low
+
+
+def bake(build_glb, tmp: Path) -> list[str]:
+    """EastPagoda.glb, east_pagoda_walk.bin, east_pagoda_meta.json 을 tmp에 생성한다."""
+    s = _surface()
+    feat, groups, hz_mod, h_soil, x0, y0 = (s[k] for k in ('feat', 'groups', 'hz_mod', 'h_soil', 'x0', 'y0'))
+    stair_count_total, promoted_stair_segments = s['stairs'], s['promoted']
+    op, sf_z, nf_z, dk_z, hw_op = (s[k] for k in ('op', 'sf_z', 'nf_z', 'dk_z', 'hw_op'))
+    pcx, pcy, pgz, rw_info, rw_poly, rw_gz = (s[k] for k in ('pcx', 'pcy', 'pgz', 'rw_info', 'rw_poly', 'rw_gz'))
+    z_walk = s['z_walk'].copy()
+
     # 6. 건물 덩어리 생성 (실제 건물 윤곽 기반 단순 프리즘, 도로 침범 부분 절삭)
     walk_corridor_clear = unary_union([
         LineString(r['pts']).buffer(max(0.8, min(float(r['width']) * 0.45, 3.2)))
         for r in feat['roads'] if not r.get('overpass')
-    ]).union(pagoda_terrace_outer).union(rw_plaza).union(rail_east_strip)
+    ]).union(s['pagoda_terrace_outer']).union(s['rw_plaza']).union(s['rail_east_strip'])
 
     # 차분한 무채·황토 계열 팔레트 (세부 재질 없이 뼈대 구분)
     rng = np.random.default_rng(628544)
@@ -1084,7 +1179,10 @@ def bake(build_glb, tmp: Path) -> list[str]:
         [0.46, 0.45, 0.43],
     ])
 
-    built_polys: list[Polygon] = [pagoda_plinth_poly, rw_poly.buffer(0.20)]
+    arcade_front = unary_union([LineString(r['pts']).buffer(6.0) for r in feat['roads'] if r['kind'] == 'arcade'])
+    prepare(arcade_front)
+
+    built_polys: list[Polygon] = [s['pagoda_plinth_poly'], rw_poly.buffer(0.20)]
     built_count = 0
     osm_height_count = 0
     for b in feat['buildings']:
@@ -1106,6 +1204,8 @@ def bake(build_glb, tmp: Path) -> list[str]:
         coords = list(poly.exterior.coords)[:-1]
         zs = [hz_mod(p[0], p[1]) for p in coords]
         z_min, z_max = min(zs), max(zs)
+        # 옆길을 내느라 깎인 땅에서도 집 밑이 뜨지 않게 한다.
+        z_foot = min(z_min, *(float(h_soil[int(round(q[1])) - y0, int(round(q[0])) - x0]) for q in coords))
         if z_max < 0.5:
             continue
         lvl = b.get('levels')
@@ -1113,6 +1213,9 @@ def bake(build_glb, tmp: Path) -> list[str]:
         if lvl is not None and lvl > 0:
             height = float(lvl) * 3.0 + 0.5
             osm_height_count += 1
+        elif arcade_front.intersects(poly):
+            # 상점가에 맞닿은 집은 2층으로 어림한다(위의 층수 식과 같은 3.0m × 2 + 0.5m).
+            height = 9.5 if ft == 3102 and poly.area > 120.0 else 6.5
         elif ft == 3102:
             height = 9.5 if poly.area > 120.0 else 6.8
         else:
@@ -1123,7 +1226,7 @@ def bake(build_glb, tmp: Path) -> list[str]:
         vis_poly = poly.buffer(-0.04, join_style='mitre', mitre_limit=2.0)
         if vis_poly.is_empty or vis_poly.area < 4.0:
             vis_poly = poly
-        _emit_prism(groups, vis_poly, z_min - 1.8, z_max + height, 'Facade', w_rgb, 'Roof', r_rgb, roof_rise=roof_rise)
+        _emit_prism(groups, vis_poly, z_foot - 1.8, z_max + height, 'Facade', w_rgb, 'Roof', r_rgb, roof_rise=roof_rise)
         built_polys.append(poly.buffer(0.14))
         built_count += 1
 
@@ -1131,10 +1234,6 @@ def bake(build_glb, tmp: Path) -> list[str]:
     build_glb(tmp / 'EastPagoda.glb', groups)
 
     # 8. 보행 격자(east_pagoda_walk.bin, HT12) 구축 및 건물·선로 차단
-    z_walk = np.full((WALK_H, WALK_W), float(WALK_VOID), dtype=np.float32)
-    for pts_g, tris_g in walk_tris:
-        _rasterize_walk(z_walk, pts_g, tris_g, max_slope=2.2)
-
     # 1칸짜리 미세 틈(계단 코·이음) 메우기: 인접 4셀 중 유효 셀의 중간값으로 구멍만 채움
     valid = z_walk > WALK_VOID
     closed = ndimage.binary_closing(valid, iterations=1)
@@ -1146,7 +1245,7 @@ def bake(build_glb, tmp: Path) -> list[str]:
 
     # 건물 실내와 지상 철길(건널목·지하도·고가 하부 제외) 차단
     bldg_block = unary_union(built_polys)
-    rail_block = unary_union(rail_polys_ground).difference(xing_circle).difference(underpass_box).difference(viaduct_box) if rail_polys_ground else Polygon()
+    rail_block = unary_union(s['rail_polys_ground']).difference(s['xing_circle']).difference(s['underpass_box']).difference(s['viaduct_box']) if s['rail_polys_ground'] else Polygon()
     blocker = bldg_block.union(rail_block)
     prepare(blocker)
     for row0 in range(0, WALK_H, 256):

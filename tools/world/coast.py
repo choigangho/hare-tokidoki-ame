@@ -267,6 +267,8 @@ def coast(build_glb, dest):
     shade = np.clip((12-shadow.reshape(z.shape))/9,0,1)*np.clip((z-1)/4,0,1)
     tint *= 1-shade[:,:,None]*[.51,.36,.43]
     import east_pagoda
+    # 나무와 집 자리를 정한 뒤 그릴 높이만 낮춰, 동쪽 확장의 길을 덮지 않게 한다.
+    p[:,1] = east_pagoda.lower_coast(x,y,z).ravel()
     idx = np.arange(z.size).reshape(z.shape)[:-1,:-1].ravel()
     tris = (idx[:,None]+[0,1,len(x)+1,0,len(x)+1,len(x)]).reshape(-1,3)
     valid = (outside.ravel()[tris].max(1)>0)&(z.ravel()[tris].max(1)>0)&(~east_pagoda.coast_terrain_mask(xx,yy).ravel()[tris].all(1))
