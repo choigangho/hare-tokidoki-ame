@@ -1,6 +1,6 @@
 extends "res://world/districts/station/CornerBank.gd"
 ## 은행 골목 맞은편의 생선가게(浜凪)와 뒤의 비늘판 3층집(N382·N384·N377).
-## 겨자빛 앞벽이 분홍 처마 위로 올라오고, 처마 밑은 유리문에 종이가 잔뜩 붙은 가게다. 뒤쪽 깊이는 추정이다.
+## 겨자빛 앞벽이 분홍 처마 위로 올라오고, 처마 밑은 뿌연 유리 미닫이와 띠창 아래 갈색 널벽, 줄무늬 차양의 가게다(N384 H135·H180). 뒤쪽 깊이는 추정이다.
 const LEFT_FRONT := Vector2(168.20,1.38)
 const RIGHT_FRONT := Vector2(163.38,6.62)
 const TOWER_NEAR := Vector2(165.20,9.80)
@@ -8,8 +8,8 @@ const TOWER_FAR := Vector2(171.50,6.90)
 const FLOOR := 2.93
 const MUSTARD := "band_998b72"
 const SIDING := "siding_c6cccb"
-const BRASS := "a98d5c"
 const DARK := "2b2520"
+const SASHES := "coat_c5beaa"
 
 func part_material(tint: String) -> Material:
 	if tint.begins_with("band_"):
@@ -18,6 +18,10 @@ func part_material(tint: String) -> Material:
 		mat.set_shader_parameter("soot",Color("5b5040"))
 		mat.set_shader_parameter("grime",.62)
 		return mat
+	if tint.begins_with("oak_"):
+		return HarePartGrain.of("old_wood",tint.get_slice("_",1))
+	if tint.begins_with("coat_"):
+		return HarePartGrain.of("painted",tint.get_slice("_",1))
 	var skin := HareRowSkin.of(tint) if tint.begins_with("siding_") else null
 	return skin if skin else super.part_material(tint)
 
@@ -112,128 +116,113 @@ func tailor_side() -> void:
 	stand(LEFT_FRONT,RIGHT_FRONT)
 
 func shop() -> void:
+	const TOP := FLOOR+2.06
 	# 어두운 안쪽 벽과 바닥 턱
 	block(.02,7.10,FLOOR-.1,5.80,-1.75,-1.65,DARK)
 	block(.0,7.12,5.55,5.80,-1.7,-.02,DARK)
-	block(.0,.14,FLOOR-.1,5.80,-1.7,.02,"6b5a42")
-	block(6.98,7.12,FLOOR-.1,5.80,-1.7,.02,"6b5a42")
-	block(.0,7.12,FLOOR-.12,FLOOR+.03,-1.7,.12,"8a857b")
-	# 유리문 여섯 짝. 짝마다 세 칸 살이 있고 하나는 반쯤 열려 있다.
-	for i in 6:
-		var x := 1.62+.885*i+(.30 if i==1 else 0.)
-		var z := -.06-.07*(i%2)
-		block(x,x+.86,FLOOR+.03,FLOOR+.62,z-.03,z+.01,"5a4630")
-		block(x+.07,x+.79,FLOOR+.10,FLOOR+.55,z+.01,z+.018,"6d5638")
-		block(x+.04,x+.82,FLOOR+.62,5.42,z-.02,z-.008,"pane_4a463a")
-		for side: float in [x+.025,x+.835]:
-			block(side-.028,side+.028,FLOOR+.03,5.45,z-.03,z+.02,BRASS)
-		block(x+.415,x+.445,FLOOR+.62,5.42,z-.02,z+.012,BRASS)
-		for y: float in [FLOOR+.62,4.12,4.72,5.42]:
-			block(x,x+.86,y-.022,y+.022,z-.03,z+.02,BRASS)
-	block(1.5,7.0,5.44,5.56,-.18,.06,"4d3d2a")
-	# 왼쪽은 문을 떼고 물건을 내놓은 칸
-	for k in 4:
-		var y := FLOOR+.45+.52*k
-		block(.20,1.45,y,y+.035,-1.1,-.35,"7a6245")
-		for n in 6:
-			var h := .16+.10*absf(sin(n*2.1+k*1.3))
-			block(.26+.195*n,.42+.195*n,y+.035,y+.035+h,-.80,-.45,["b8482f","d8b25a","5d7f86","e6dcc3","8d5a36"][(n*2+k)%5])
-	for x: float in [.18,1.47]:
-		block(x-.025,x+.025,FLOOR,5.2,-1.1,-.33,"5a4630")
+	for x: float in [.0,6.98]:
+		block(x,x+.14,FLOOR-.1,5.80,-1.7,.03,"coat_8b7f68")
+	block(.0,7.12,FLOOR-.12,FLOOR+.05,-1.7,.12,"8a857b")
+	# 왼쪽의 뿌연 유리 미닫이. 가는 살이 바둑판처럼 지난다.
+	block(.14,2.95,FLOOR+.05,TOP,-.10,-.085,"pane_7e837b")
+	for i in 9:
+		var x := .16+.3475*i
+		var bold := .030 if i%2==0 else .014
+		block(x-bold,x+bold,FLOOR+.05,TOP,-.11,-.03 if i%2==0 else -.06,SASHES)
+	for k in 6:
+		var y := FLOOR+.08+.391*k
+		block(.14,2.95,y-.016,y+.016,-.11,-.055,SASHES)
+	block(.14,2.95,FLOOR+.05,FLOOR+.13,-.11,-.03,SASHES)
+	block(2.93,3.11,FLOOR,TOP,-.14,.05,SASHES)
+	# 가운데의 띠창과 그 밑의 갈색 널벽, 앞으로 조금 내민 받침
+	block(3.11,6.04,FLOOR+.86,TOP,-.10,-.085,"pane_5d635f")
+	for i in 7:
+		var x := 3.13+.4817*i
+		block(x-.024,x+.024,FLOOR+.86,TOP,-.11,-.03,SASHES)
+	for y: float in [FLOOR+.88,FLOOR+1.72,TOP]:
+		block(3.11,6.04,y-.026,y+.026,-.11,-.03,SASHES)
+	for i in 13:
+		var x := 3.11+.2254*i
+		block(x+.004,x+.2214,FLOOR+.05,FLOOR+.80,-.10,-.035-.008*(i%2),"oak_4e3a2d")
+	block(3.08,6.10,FLOOR+.80,FLOOR+.86,-.10,.16,"oak_5d483a")
+	# 오른쪽의 갈색 유리문과 좁은 옆유리
+	for x: float in [6.06,6.78]:
+		block(x-.035,x+.035,FLOOR+.03,TOP,-.13,.02,SASHES)
+	block(6.10,6.74,FLOOR+.05,FLOOR+.86,-.10,-.05,"oak_42312a")
+	block(6.17,6.67,FLOOR+.16,FLOOR+.76,-.05,-.04,"oak_4e3a2d")
+	block(6.10,6.74,FLOOR+.86,TOP,-.10,-.09,"pane_3c403d")
+	for x: float in [6.13,6.42,6.71]:
+		block(x-.028,x+.028,FLOOR+.86,TOP,-.10,-.05,"oak_42312a")
+	for y: float in [FLOOR+.89,FLOOR+1.45,TOP-.03]:
+		block(6.10,6.74,y-.028,y+.028,-.10,-.05,"oak_42312a")
+	block(6.65,6.69,FLOOR+.92,FLOOR+1.06,-.05,-.01,IRON)
+	block(6.81,6.98,FLOOR+.05,TOP,-.10,-.09,"pane_6d736e")
+	for y: float in [FLOOR+.86,FLOOR+1.45]:
+		block(6.80,6.98,y-.02,y+.02,-.11,-.04,SASHES)
+	# 차양 위로 보이는 들창과 그을린 널
+	block(.14,6.98,TOP,5.72,-.12,-.08,"oak_40332a")
+	for i in 5:
+		var x := .30+1.36*i
+		block(x,x+1.16,5.42,5.64,-.08,-.06,"pane_a49c86")
+		block(x-.04,x,5.38,5.70,-.08,-.03,"oak_40332a")
 
-## 유리에 붙은 종이와 차림표
+## 유리 안쪽에 붙은 종이. 글은 가까이서만 읽힌다.
 func papers() -> void:
-	var paint := ["efe8d3","d8c79a","c33f2e","f3efe2","e0b84e","cfdccf","e9d2b8","f3efe2"]
-	var fish := ["鯛","鯵","鯖","穴子","蛸","鰆","海老","烏賊","牡蠣","鰯"]
 	var turn := atan2(home.basis.z.x,home.basis.z.z)
-	for i in 6:
-		for j in 3:
-			for k in 2:
-				var n := i*6+j*2+k
-				# 아래 칸은 드문드문, 위 칸은 거의 다 붙어 있다.
-				if n*7%5==0 or (j==0 and n%3>0):
-					continue
-				var x := 1.70+.885*i+(.30 if i==1 else 0.)+.40*k
-				var y := FLOOR+.70+.60*j+.03*sin(n*2.3)
-				var w := .22+.09*float(n*3%4)/3.
-				var h := .28+.14*float(n*5%4)/3.
-				var z := -.06-.07*(i%2)
-				var tone: String = paint[(n*5+j)%paint.size()]
-				var ink: String = "f6efdc" if tone=="c33f2e" else ["2f2a27","9e2c22","2f3f58"][n%3]
-				var mid := x+w*.5
-				block(x,x+w,y,y+h,z-.007,z-.004,tone)
-				if n%4==3:
-					# 물고기 그림이 있는 포스터
-					block(x+.02,x+w-.02,y+h*.34,y+h-.03,z-.004,z-.003,["7fa3ad","d9b26a","b86a4c"][n%3])
-					for part: Array in [[-.10,.17,.12],[.02,.20,.15],[.14,.15,.10],[.27,.11,.11]]:
-						piece(home*Vector3(mid+w*float(part[0]),y+h*(.62-.10*float(part[0])),z-.002),Vector3(w*float(part[1]),w*float(part[1]),.002),"e9e4d6",home.basis*Basis(Vector3.BACK,PI/4))
-					block(mid-w*.15,mid-w*.13,y+h*.64,y+h*.66,z-.001,z,"2f2a27")
-					for r in 3:
-						block(x+.03,x+w*(.85-.14*r),y+h*.24-.026*r,y+h*.24-.019*r,z-.004,z-.003,ink)
-				else:
-					var word: String = fish[(n*3+j)%fish.size()]
-					letter(word,home*Vector3(mid,y+h*.60,z-.002),minf(w*.86/word.length(),h*.50),ink,turn,26.)
-					letter(["一盛 五百円","本日入荷","朝どれ","一尾 八百円"][n%4],home*Vector3(mid,y+h*.18,z-.002),w*.15,ink,turn,14.)
-				block(mid-.02,mid+.02,y+h-.012,y+h+.012,z-.004,z-.002,"d9d3bd")
-	# 처마에 매단 흰 간판
-	block(.35,2.15,5.42,5.80,1.15,1.21,"e8e5da")
-	block(.32,2.18,5.39,5.83,1.14,1.16,"9a958a")
-	for x: float in [.6,1.9]:
-		tube(pipes,home*Vector3(x,5.96,1.18),.010,.30,IRON)
-	letter("浜凪 鮮魚店",home*Vector3(1.25,5.61,1.216),.27,"3b3a38",turn,80.)
+	for sheet: Array in [[.62,1.34,.20,.15,"e4d6b0",""],[1.42,1.28,.17,.24,"2f6fae","本日入荷"],[2.10,1.22,.20,.24,"3b6d9c",""],[2.56,1.50,.16,.12,"d9d4c0",""],
+			[3.22,1.02,.36,.60,"dfddd0",""],[3.70,1.02,.36,.60,"d5d3c6",""],[4.18,1.06,.34,.56,"e3e1d5","朝どれ"],[4.68,1.02,.36,.60,"d9d7cb",""],[5.62,1.10,.22,.44,"e8e4d8","一尾 八百円"]]:
+		var x: float = sheet[0]
+		var y := FLOOR+float(sheet[1])
+		var w: float = sheet[2]
+		var h: float = sheet[3]
+		block(x,x+w,y,y+h,-.085,-.081,sheet[4])
+		if sheet[5]:
+			letter(sheet[5],home*Vector3(x+w*.5,y+h*.62,-.078),w*.20,"f3efe2" if sheet[4]=="2f6fae" else "2f2a27",turn,20.)
+	# 샛길 쪽 처마에 매단 검은 간판
+	block(-2.15,-1.05,5.52,5.88,1.15,1.21,"coat_2a2220")
+	block(-2.18,-1.02,5.49,5.91,1.14,1.155,"oak_40332a")
+	for x: float in [-2.0,-1.2]:
+		tube(pipes,home*Vector3(x,5.99,1.18),.010,.22,IRON)
+	letter("浜凪 鮮魚店",home*Vector3(-1.60,5.70,1.216),.165,"d9b46a",turn,60.)
 
-## 누런 물결 차양과 줄줄이 매단 작은 종이등
+## 가게 문 위의 붉고 노란 줄무늬 차양 두 폭과 처마 끝에 늘어진 누런 천
 func garland() -> void:
-	for part: Array in [[1.35,4.35],[4.95,7.05]]:
+	const RED := "plain_b24e38"
+	const GOLD := "plain_d6bd84"
+	for part: Array in [[.05,2.92],[3.10,7.06]]:
 		var from: float = part[0]
 		var to: float = part[1]
-		piece(home*Vector3((from+to)*.5,6.00,.62),Vector3(to-from,.03,1.05),"d6ae52",home.basis*Basis(Vector3.RIGHT,.16))
-		var n := roundi((to-from)/.20)
+		var n := roundi((to-from)/.205)
+		var w := (to-from)/n
 		for i in n:
-			var x := from+(i+.5)*(to-from)/n
-			block(x-.098,x+.098,5.76,5.93,1.12,1.14,"e0ba5e" if i%2 else "d3a748")
-			block(x-.062,x+.062,5.69,5.76,1.12,1.14,"e0ba5e" if i%2 else "d3a748")
-	var hues := ["c8402a","e8a13c","d9622c","efe2c4"]
-	for row in 2:
-		var z := .42+.36*row
-		var from := .9+.4*row
-		for i in 27-row*3:
-			var x := from+.225*i
-			var y := 5.52-.10*row-.045*absf(sin(i*PI/6.75))
-			tube(pipes,home*Vector3(x,y,z),.078,.15,hues[(i*3+row)%4])
-			for side: float in [-.083,.083]:
-				tube(pipes,home*Vector3(x,y+side,z),.045,.022,"3a322b")
-		span(home*Vector3(from-.2,5.62-.10*row,z),home*Vector3(from+5.95-.6*row,5.62-.10*row,z),.012,.012,"3a322b")
+			var x := from+(i+.5)*w
+			var tint := GOLD if i%2 else RED
+			piece(home*Vector3(x,5.33,.13),Vector3(w,.018,.42),tint,home.basis*Basis(Vector3.RIGHT,.42))
+			block(x-w*.5,x+w*.5,5.08,5.245,.316,.328,tint)
+			# 끝이 둥글게 내려온 물결
+			tube(pipes,Vector3.ZERO,1.,1.,tint)
+			pipes[tint][-1] = Transform3D(home.basis*Basis(Vector3.RIGHT,PI*.5)*Basis.from_scale(Vector3(w*.48,.012,w*.48)),home*Vector3(x,5.082,.322))
+		span(home*Vector3(from,5.25,.33),home*Vector3(to,5.25,.33),.022,.022,"8b8a83")
+	# 처마 끝의 누런 천. 오른쪽 셋째 폭부터 붉은 줄이 섞인다.
+	var count := 34
+	for i in count:
+		var w := 6.1/count
+		var x := .95+(i+.5)*w
+		var sag := .05*sin(i*.55)
+		var tint := RED if i>23 and i%4<2 else "plain_d6c694"
+		block(x-w*.5,x+w*.5,5.80+sag,6.02,1.12,1.135,tint)
+		piece(home*Vector3(x,5.80+sag,1.1275),Vector3(w*.70,w*.70,.013),tint,home.basis*Basis(Vector3.BACK,PI*.25))
 
-## 가게 앞 얼음 상자와 종이 상자. 보도로 60cm 넘게 내밀지 않는다.
+## 널벽 앞의 긴 의자와 문가의 작은 통
 func goods() -> void:
-	block(4.35,6.85,FLOOR+.66,FLOOR+.74,.10,.66,"8f9794")
-	for x: float in [4.45,5.6,6.75]:
-		block(x-.04,x+.04,FLOOR,FLOOR+.66,.14,.62,"6d7472")
-	block(4.4,6.8,FLOOR+.22,FLOOR+.26,.14,.62,"8f9794")
-	for j in 4:
-		var x := 4.42+.61*j
-		block(x,x+.56,FLOOR+.74,FLOOR+.90,.14,.62,"dfe3df")
-		block(x+.03,x+.53,FLOOR+.86,FLOOR+.895,.17,.59,"f4f6f4")
-		for k in 4:
-			var tone: String = ["a9b4b8","cf8a6c","98a5a6","bdbcae"][(j+k)%4]
-			# 얼음 위에 나란히 누운 생선: 몸통, 뾰족한 머리, 꼬리
-			var lie := home.basis*Basis(Vector3.UP,.10*sin(k*2.+j))
-			var at := home*Vector3(x+.10+.115*k,FLOOR+.912,.38)
-			piece(at,Vector3(.058,.040,.17),tone,lie)
-			piece(at+lie*Vector3(0,-.004,.085),Vector3(.041,.034,.041),tone,lie*Basis(Vector3.UP,PI/4))
-			piece(at+lie*Vector3(0,-.006,-.10),Vector3(.034,.026,.05),tone,lie)
-			piece(at+lie*Vector3(0,-.008,-.135),Vector3(.036,.016,.036),"6f7a7c",lie*Basis(Vector3.UP,PI/4))
-			piece(at+Vector3(0,.0205,0),Vector3(.018,.002,.15),"5f6f78",lie)
-		block(x+.16,x+.40,FLOOR+.93,FLOOR+1.08,.60,.612,"f3efe2")
-		block(x+.19,x+.36,FLOOR+.98,FLOOR+1.02,.612,.614,"b03a2a")
-	for box: Array in [[2.55,.52,.42,"b08a57"],[3.12,.62,.36,"a47f4e"],[3.16,.50,.30,"bd9763",.36]]:
-		var lift: float = box[4] if box.size()>4 else 0.
-		block(box[0],box[0]+box[1],FLOOR+lift,FLOOR+lift+box[2],.14,.58,box[3])
-		block(box[0]+box[1]*.42,box[0]+box[1]*.58,FLOOR+lift+box[2],FLOOR+lift+box[2]+.004,.14,.58,"d8bf8e")
-	for i in 3:
-		block(.28+.40*i,.62+.40*i,FLOOR,FLOOR+.28,.12,.50,["3f6f8f","b8482f","d8b25a"][i])
-		block(.30+.40*i,.60+.40*i,FLOOR+.26,FLOOR+.30,.14,.48,"e6e9e6")
+	block(3.62,5.36,FLOOR+.36,FLOOR+.41,.20,.56,"oak_5d483a")
+	for z: float in [.22,.52]:
+		block(3.66,5.32,FLOOR+.16,FLOOR+.36,z,z+.025,"oak_4e3a2d")
+	for x: float in [3.70,5.22]:
+		for z: float in [.22,.49]:
+			block(x,x+.06,FLOOR,FLOOR+.36,z,z+.06,"oak_42312a")
+	tube(pipes,home*Vector3(.10,FLOOR+.15,.28),.12,.30,"4d6470")
+	tube(pipes,home*Vector3(5.98,FLOOR+.62,.12),.055,.42,"b9b6aa")
 
 ## 처마 뒤로 솟은 옅은 비늘판 3층집
 func tower() -> void:
