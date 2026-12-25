@@ -1859,7 +1859,12 @@ var sunbeams: HareSunbeams
 # 만드는 사람의 조작 화면(F1)
 var dev_panel: HareDevPanel
 var sow: HareSow
+# 먼 구역의 가벼운 모형(--far)
+var far: HareFar
 func toggle_look(ready_finish: HareFinish = null) -> void:
+	if far:
+		far.leave()
+		far = null
 	if fresh_look:
 		fresh_look.leave()
 		fresh_look = null
@@ -1869,6 +1874,10 @@ func toggle_look(ready_finish: HareFinish = null) -> void:
 			fresh_look.finish = ready_finish
 		add_child(fresh_look)
 		fresh_look.build(self)
+		if HareFar.wanted():
+			far = HareFar.new()
+			add_child(far)
+			far.build(self,fresh_look.finish)
 	if not weather.is_inside_tree():
 		set_air(air_index)
 		return

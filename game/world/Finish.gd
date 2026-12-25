@@ -18,7 +18,7 @@ const DETAIL := "res://assets/textures/gen/finish_detail.png"
 # 살아 움직이는 것은 저마다의 털과 깃 표현을 지킨다.
 const ALIVE := ["Bird","BirdDown","CatEye","CatFur","CatSkin","Goldfish","HillCat","Kite","PaperKite","Plumage","Runnel"]
 # 등, 불 켠 가게 안, 제 빛을 따로 셈하는 바닥과 바다. 낮의 밝기를 곱하지 않는다.
-const LAMPLIT := ["Window","NightPane","SoupGlass","BathGlass","ShopPeek","PaperLight","Barber","Crust","StreetSlab","Channel","Goldfish","GoldfishFin","CatEye"]
+const LAMPLIT := ["Window","NightPane","SoupGlass","BathGlass","ShopPeek","PaperLight","Barber","Crust","StreetSlab","Channel","Goldfish","GoldfishFin","CatEye","FarModel"]
 # 윤기의 단계(Finish.gdshaderinc). 적지 않은 셰이더는 제 거칠기로 어림한다. 이름 뒤의 숫자는 kind 다.
 const SHEEN := {"Joinery":2.,"AgedBoard":2.,"SplitSiding":2.,"Facade":2.,"Roof":2.,"FaceBrick":2.,"RainRow":2.,"TailorShutter":2.5,"StairTile":2.5,
 	"ShopFront#3":2.,"ShopFront#4":2.,"ShopFront#7":2.,"ShopSkin#1":2.,"ShopSkin#9":2.4,
