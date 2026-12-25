@@ -20,8 +20,8 @@ const DAY := {
 	"cover":0.,"tall":210.,"cloud_sun":Color(1.,.95,.86),"cloud_shade":Color(.42,.545,.68),"veil_tint":Color(.132,.122,.108),
 	"stars":0.,"night":Color(0,0,0),"town_glow":Color(0,0,0),"moon":0.,
 	"mist":0.,"mist_tint":Color(.80,.84,.86),"earth":Color(.30,.265,.215),
-	# 낮은 곳에 깔린 안개(shaders/Contact.gdshader), 창 불빛, 밝은 데의 번짐
-	"haze":0.,"haze_tint":Color("c6d6e2"),"haze_most":.6,"haze_dusk":0.,"haze_reach":38.,"beams":1.,"lamp":0.,"bloom":.5,"bloom_from":1.05,
+	# 낮은 곳에 깔린 안개(shaders/Contact.gdshader), 골짜기에 흐르는 안개(Mist.gd), 창 불빛, 밝은 데의 번짐
+	"haze":0.,"haze_tint":Color("c6d6e2"),"haze_most":.6,"haze_dusk":0.,"haze_reach":38.,"vale":0.,"beams":1.,"lamp":0.,"bloom":.5,"bloom_from":1.05,
 	# 천창의 밝기, 윤나는 바닥에 비친 하늘, 둘의 빛깔, 가게 안의 불, 발자국에 젖은 바닥
 	"roof":.98,"pane":1.25,"pane_tint":Color("f1f4ee"),"shop":.55,"tracked":0.,"lit_glow":.25,
 	# 구름이 두꺼워 햇빛의 그늘이 사라지는 몫, 시각에 따라 비구름이 어두워지는 빛깔
@@ -31,7 +31,7 @@ const LOOKS := [
 	{"haze":.10,"haze_tint":Color("b9c6cf"),"beams":0.,"relief":.34,"cover":.05,"tall":200.,"cloud_sun":Color(.80,.83,.85),"cloud_shade":Color(.40,.47,.55),"roof":.80,"pane":.95,"pane_tint":Color("e6ebec"),"shop":.8,"lit_glow":.45},
 	{"haze_tint":Color("a6b4bf"),"beams":0.,"lamp":.75,"relief":.16,"cover":.17,"cloud_sun":Color(.50,.55,.60),"cloud_shade":Color(.30,.36,.43),"roof":.70,"pane":.80,"pane_tint":Color("dfe6ea"),"shop":1.,"tracked":1.,"lit_glow":.8},
 	# 비가 먼지를 씻어 내려 멀리까지 맑게 보인다. 안개는 낮은 데에만 엷게 남는다.
-	{"haze":.09,"haze_tint":Color("cfdbe0"),"haze_reach":90.,"haze_most":.3,"relief":.3,"cover":.02,"tall":240.,"roof":.86,"pane":1.05,"pane_tint":Color("eef1ea"),"shop":.7,"tracked":.55,"lit_glow":.45},
+	{"vale":.45,"haze":.09,"haze_tint":Color("cfdbe0"),"haze_reach":90.,"haze_most":.3,"relief":.3,"cover":.02,"tall":240.,"roof":.86,"pane":1.05,"pane_tint":Color("eef1ea"),"shop":.7,"tracked":.55,"lit_glow":.45},
 	{"low_sun":1.,"low_light":.62,"sun_tint":Color(1.,.55,.24),"sun_disc":1.,"cloud_sun":Color(1.32,.58,.25),"cloud_shade":Color(.36,.32,.42),
 		"veil_tint":Color(.30,.15,.09),"earth":Color(.30,.196,.133),"haze":.11,"haze_tint":Color("e9b48c"),"lamp":.8,"bloom":.55,"bloom_from":1.,"roof":.38,"pane":.42,"pane_tint":Color("ffc79a"),"shop":1.05,"lit_glow":1.,"dim":Color(.62,.50,.48),"cover":.01},
 	# 비구름(2, 5, 6)의 cover 와 cloud_ 값은 다 덮이기 전, 뭉게구름이 불어나며 어두워지는 동안에만 보인다.
@@ -43,13 +43,13 @@ const LOOKS := [
 	# 새벽: 해 뜨기 20분쯤 전. 해 쪽은 노랗고 반대쪽은 지구 그림자가 푸르다.
 	{"low_sun":1.,"low_light":.30,"sun_tint":Color(1.,.5,.25),"cloud_sun":Color(.30,.17,.16),"cloud_shade":Color(.115,.135,.21),
 		"veil_tint":Color(.17,.075,.06),"stars":.12,"night":Color(.004,.007,.016),"earth":Color(.075,.085,.12),
-		"haze":.20,"haze_tint":Color(.36,.43,.56),"beams":0.,"lamp":.55,"bloom":.5,"bloom_from":1.,"roof":.13,"pane":.15,"pane_tint":Color("aebfe6"),"shop":.9,"lit_glow":.9,"dim":Color(.21,.25,.34),"cover":-.012},
+		"vale":.6,"haze":.20,"haze_tint":Color(.36,.43,.56),"beams":0.,"lamp":.55,"bloom":.5,"bloom_from":1.,"roof":.13,"pane":.15,"pane_tint":Color("aebfe6"),"shop":.9,"lit_glow":.9,"dim":Color(.21,.25,.34),"cover":-.012},
 	# 아침: 낮은 해와 골짜기에 남은 옅은 안개
 	{"low_sun":.85,"low_light":.70,"sun_tint":Color(1.,.80,.55),"sun_disc":1.,"cloud_sun":Color(1.12,.94,.74),"cloud_shade":Color(.40,.49,.62),
-		"veil_tint":Color(.16,.13,.10),"haze":.19,"haze_tint":Color("dcdcd2"),"roof":.86,"pane":1.05,"pane_tint":Color("fbeeda"),"shop":.6,"lit_glow":.3,"dim":Color(.86,.86,.88),"cover":-.015},
+		"veil_tint":Color(.16,.13,.10),"vale":.7,"haze":.19,"haze_tint":Color("dcdcd2"),"roof":.86,"pane":1.05,"pane_tint":Color("fbeeda"),"shop":.6,"lit_glow":.3,"dim":Color(.86,.86,.88),"cover":-.015},
 	{"low_sun":1.,"low_light":0.,"stars":1.,"night":Color(.0075,.0145,.036),"town_glow":Color(.030,.022,.016),"moon":1.,
 		"sun_tint":Color(0,0,0),"cloud_sun":Color(.042,.052,.074),"cloud_shade":Color(.010,.015,.028),"veil_tint":Color(.012,.014,.018),
-		"earth":Color(.022,.024,.030),"haze":.10,"haze_tint":Color(.055,.070,.105),"beams":0.,"lamp":1.15,"bloom":.7,"bloom_from":1.,"roof":.02,"pane":.022,"pane_tint":Color("9fb4e0"),"shop":1.15,"lit_glow":1.1,"dim":Color(.050,.058,.082)},
+		"earth":Color(.022,.024,.030),"vale":.3,"haze":.10,"haze_tint":Color(.055,.070,.105),"beams":0.,"lamp":1.15,"bloom":.7,"bloom_from":1.,"roof":.02,"pane":.022,"pane_tint":Color("9fb4e0"),"shop":1.15,"lit_glow":1.1,"dim":Color(.050,.058,.082)},
 	# 해무: 머리 위까지 희고 해 쪽이 조금 밝다.
 	{"mist":.80,"mist_tint":Color(.73,.765,.775),"haze":1.,"haze_tint":Color("c9d1d3"),"haze_most":.94,"haze_reach":46.,"beams":0.,"lamp":.35,"roof":.82,"pane":1.0,"pane_tint":Color("eef1f1"),"shop":.8,"tracked":.2,"lit_glow":.45,"cover":.03},
 	# 해가 진 뒤: 서쪽만 붉게 남는다. 시각을 흘릴 때만 지난다.
@@ -302,6 +302,8 @@ func row(i: int) -> Dictionary:
 			out.haze_dusk = .42*thick
 			out.haze_most = lerpf(.6,.9,thick)
 			out.haze_reach = lerpf(42.,20.,thick)
+			# 보슬비와 보통 비에는 골짜기에 안개가 피고, 센 비는 그것을 두드려 없앤다.
+			out.vale = .5*(1.-smoothstep(.25,.65,pour))
 	if not town.fresh_look:
 		for key in ["haze","lamp","bloom"]:
 			out[key] = 0.
@@ -416,6 +418,9 @@ func apply() -> void:
 	mat.set_shader_parameter("moon_at",toward(s.up,s.way))
 	if town.sunbeams:
 		town.sunbeams.follow(s,toward(s.up,s.way),s.power/(HareLook.AIR[0][3] if town.fresh_look else 1.))
+	# 볕이 드는 바닥이 먼저 마른다(Finish.gdshaderinc). w 는 볕의 세기
+	var shine := toward(s.up,s.way)
+	HareWeather.put("wx_sun",Vector4(shine.x,shine.y,shine.z,0. if s.moon>.5 else clampf((1.-s.overcast)*s.power,0.,1.)))
 	var film: ShaderMaterial = town.contact_material
 	shade_sun()
 	if film:
@@ -444,7 +449,8 @@ func apply() -> void:
 	town.fresh_look.lamps.follow(s.roof,moods.lamps)
 	# 빗방울은 둘레의 빛을 비출 뿐이라 밤에는 함께 어두워진다.
 	var day := clampf(s.roof/.35,.06,1.)
-	town.fresh_look.air.rain.material_override.set_shader_parameter("tint",dimmed(RAIN_TINT,day))
+	for water: ShaderMaterial in [town.fresh_look.air.rain.material_override,town.fresh_look.air.splash.paint]:
+		water.set_shader_parameter("tint",dimmed(RAIN_TINT,day))
 	if film:
 		film.set_shader_parameter("curtain_tint",dimmed(CURTAIN_TINT,day))
 	env.tonemap_exposure = s.exposure*town.fresh_look.seen()

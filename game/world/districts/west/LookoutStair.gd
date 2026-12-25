@@ -10,7 +10,7 @@ const SIDE_STEPS := [[164.206,191.177,164.907,189.665],[164.593,191.522,165.341,
 	[166.164,192.825,167.456,190.031],[166.498,192.644,167.762,189.983],[166.824,192.501,167.817,190.446],[167.213,192.261,167.824,190.964],[167.547,192.124,167.883,191.390]]
 const FERN := ["6f9a48","86b055","5c8640","9cc06a","4f7838"]
 const WOODS := ["48722f","5b8a3c","3c6228","6c9c48","557f36"]
-const RUST_PINK := "8a4d45"
+const RUST_PINK := "7a4a4a"
 const Landing := preload("res://world/districts/west/SchoolLanding.gd")
 
 func build_top(hill: HareHill,village: Node3D,height: Callable) -> void:
@@ -37,6 +37,10 @@ func build_top(hill: HareHill,village: Node3D,height: Callable) -> void:
 	path_edges(hill.view_rail)
 	landing_curb()
 	cast_lamp(Landing.LAMP)
+	# 전봇대에 두른 밤색 표지와 그 위의 낡은 흰 딱지
+	tube(tubes,Landing.POST+Vector3.UP*.95,.1215,.56,"6b3a34")
+	for q: Array in [[1.52,.22],[2.45,.16]]:
+		tube(tubes,Landing.POST+Vector3.UP*float(q[0]),.1205,q[1],"b9bcbd")
 	bank_wall()
 	drain(hill.view_drain)
 	rough_edges(hill.get_meta("rough_edges",[]))
@@ -170,7 +174,8 @@ func along_line(points: Array,t: float) -> Vector3:
 
 # 계단 오른쪽은 물자국이 흐른 한 덩어리 바위벽이고, 왼쪽은 아래 지붕까지 비스듬히 흘러내린 너럭바위다.
 func rock_face(lips: Array) -> void:
-	const STONE := Color(.52,.51,.49)
+	const STONE := Color(.455,.47,.485)
+	blots = [[Vector3(157.05,43.15,-206.75),.34,Color(.50,.37,.15)],[Vector3(157.55,42.95,-206.95),.20,Color(.48,.38,.18)],[Vector3(156.5,43.75,-206.75),.30,Color(.54,.55,.53)]]
 	# 구운 축대의 앞면을 한 뼘 앞에서 덮는다. [동서, 남북, 바닥 높이]
 	var foot := []
 	for q: Array in [[158.80,208.25,40.95],[158.52,207.62,40.95],[158.2,207.08,40.97],[157.6,206.58,41.15],[157.,206.24,41.65],[156.,206.04,42.15],[155.,205.97,42.7],[154.,205.70,43.1],[153.,205.37,43.45],
@@ -194,6 +199,7 @@ func rock_face(lips: Array) -> void:
 		var back := .10*rise+.42*rise*rise+over*1.9+.34*smoothstep(157.1,156.7,along_line(foot,u).x)
 		return along_line(foot,u)+Vector3.UP*(h*rise+over*.35-1.1*smoothstep(.75,1.,over))+inward.call(u)*back,
 		func(u: float,v: float) -> Vector3: return -(inward.call(u) as Vector3)*(1.-smoothstep(.70,.85,v))+Vector3.UP*.5*smoothstep(.70,.85,v),6010,STONE,.85,true)
+	blots = []
 	# 왼쪽 너럭바위
 	var edge := []
 	for i in range(45,17,-3):
@@ -203,7 +209,7 @@ func rock_face(lips: Array) -> void:
 	crag("LookoutSlab",100,22,func(u: float,v: float) -> Vector3:
 		var p := along_line(edge,u)
 		return p+Vector3(-.12*v,swell(p.x,v)-.10*v-1.75*pow(v,1.7),2.6*v),
-		func(_u: float,v: float) -> Vector3: return Vector3(0,.75,.45)*smoothstep(0.,.16,v),6080,STONE*1.05,.85)
+		func(_u: float,v: float) -> Vector3: return Vector3(0,.75,.45)*smoothstep(0.,.16,v),6080,STONE*.92,.85)
 	# 바위 위에서 쏟아지는 잎과 그 뒤로 빽빽한 숲
 	for i in 64:
 		var u := i/63.
@@ -283,8 +289,8 @@ func evergreen(spot: Vector2,i: int) -> void:
 
 # N060 0·45도. 흙길 왼쪽에서 배를 내민 큰 둥근 바위
 func round_rock() -> void:
-	bulk_rock(Vector3(157.75,41.95,-210.25),Vector3(1.22,1.30,1.55),6060,Color(.36,.34,.32),60)
-	bulk_rock(Vector3(157.95,41.55,-212.2),Vector3(.72,.80,.80),6061,Color(.34,.33,.31),36)
+	bulk_rock(Vector3(157.75,41.95,-210.25),Vector3(1.22,1.30,1.55),6060,Color(.33,.34,.355),60)
+	bulk_rock(Vector3(157.95,41.55,-212.2),Vector3(.72,.80,.80),6061,Color(.32,.33,.34),36)
 	for i in 30:
 		var a := i*2.4
 		var out := sqrt(i/30.)
@@ -349,10 +355,9 @@ func rock_steps() -> void:
 	node.material_override = worn_skin(Color(.60,.61,.62))
 	add_child(node)
 	# 계단을 오른쪽에서 누르고 앉은 길쭉한 바위와 발치의 잔돌
-	bulk_rock(Vector3(161.02,41.50,-209.75),Vector3(.60,1.02,1.28),6070,Color(.40,.36,.34),72)
-	bulk_rock(Vector3(160.72,41.35,-208.55),Vector3(.32,.42,.42),6071,Color(.38,.35,.32),36)
+	low_dome(Vector3(161.08,41.05,-209.62),Vector3(.86,1.34,1.66),6070)
 	for i in 5:
-		bulk_rock(Vector3(158.74+.04*sin(i*2.),41.30+.17*i,-208.05-.5*i),Vector3(.16,.20,.27),6075+i,Color(.40,.38,.34),20)
+		bulk_rock(Vector3(158.74+.04*sin(i*2.),41.30+.17*i,-208.05-.5*i),Vector3(.16,.20,.27),6075+i,Color(.35,.36,.37),20)
 	for i in 34:
 		var a := i*2.4
 		var out := sqrt(i/34.)
@@ -451,7 +456,7 @@ func bank_wall() -> void:
 		var over := maxf(0.,v-.82)/.18
 		var tall := 1.72+.22*sin(u*5.)+.12*sin(u*17.)
 		return p+Vector3.UP*tall*rise+inward*(.10*rise+.55*over),
-		func(_u: float,v: float) -> Vector3: return -inward*(1.-smoothstep(.78,.86,v))+Vector3.UP*.4*smoothstep(.78,.86,v),6090,Color(.60,.585,.54),.10,true,skin)
+		func(_u: float,v: float) -> Vector3: return -inward*(1.-smoothstep(.78,.86,v))+Vector3.UP*.4*smoothstep(.78,.86,v),6090,Color(.54,.555,.56),.10,true,skin)
 	# 받침 덩어리: 앞면과 두 옆면을 한 줄로 두른다.
 	var ring := [Vector3(156.86,41.3,-207.0),Vector3(156.80,41.3,-206.02),Vector3(156.30,41.3,-205.985),Vector3(155.72,41.3,-205.93),Vector3(155.66,41.3,-206.5)]
 	crag("LookoutBankBlock",44,20,func(u: float,v: float) -> Vector3:
@@ -460,7 +465,7 @@ func bank_wall() -> void:
 		var p: Vector3 = (ring[i] as Vector3).lerp(ring[i+1],k-i)
 		var over := maxf(0.,v-.85)/.15
 		return (p+Vector3.UP*(2.25*minf(v/.85,1.)+.12*sin(u*4.)*v)).lerp(Vector3(156.25,43.6,-206.7),over*.8),
-		func(_u: float,_v: float) -> Vector3: return Vector3(0,0,1.),6091,Color(.63,.62,.58),.08,true,skin)
+		func(_u: float,_v: float) -> Vector3: return Vector3(0,0,1.),6091,Color(.62,.64,.65),.08,true,skin)
 	# 옹벽과 바위 사이 흙은 덩굴과 관목으로 덮는다.
 	for i in 90:
 		var u := (i%45+.5)/45.
@@ -508,19 +513,75 @@ func drain(path: PackedVector3Array) -> void:
 		node.material_override = part[3]
 		add_child(node)
 
-# 바위 앞의 흰 안내판 둘과 바위에 붙은 붉은 판. 글은 비워 둔다.
+# 비에 닳은 둥근 바위. 등은 매끈하고 비스듬한 금이 한 줄 간다.
+func low_dome(foot: Vector3,size: Vector3,seed_index: int) -> void:
+	crag("LookoutDome",96,26,func(u: float,v: float) -> Vector3:
+		var a := -TAU*u
+		var b := v*PI*.5
+		# 길 쪽은 낮게 눕고 안쪽은 가파르다.
+		var lean := .16*sin(b)
+		return foot+Vector3(cos(a)*cos(b)*size.x+lean*.5,sin(b)*size.y,sin(a)*cos(b)*size.z-lean),
+		func(u: float,v: float) -> Vector3: return Vector3(cos(-TAU*u)*(1.-v),v,sin(-TAU*u)*(1.-v)),seed_index,Color(.40,.405,.415),.30)
+
+# 눈에서 뻗은 줄이 바위 겉에 처음 닿는 자리와 바깥 방향. 바위 겉은 요철이 있어 자리를 재서 붙인다.
+func on_rock(eye: Vector3,way: Vector3) -> Array:
+	var best := 99.
+	var out := -way
+	for title: String in ["LookoutCliff","LookoutBankWall","LookoutBankBlock"]:
+		var node := get_node_or_null(title) as MeshInstance3D
+		if not node:
+			continue
+		var faces := node.mesh.get_faces()
+		for i in range(0,faces.size(),3):
+			var hit: Variant = Geometry3D.ray_intersects_triangle(eye,way,faces[i],faces[i+1],faces[i+2])
+			if hit!=null and eye.distance_to(hit)<best:
+				best = eye.distance_to(hit)
+				out = (faces[i+2]-faces[i]).cross(faces[i+1]-faces[i]).normalized()
+	return [eye+way*best,out if out.dot(way)<0. else -out] if best<9. else []
+
+# 바위 앞의 흰 안내판 둘, 바위에 붙은 붉은 판과 거기서 늘어진 흰 밧줄. 글은 비워 둔다.
 func board_sign() -> void:
 	var spot: Vector3 = Landing.BOARD
 	var frame := Basis(Vector3.UP,.55)
 	for side: float in [-1.,1.]:
-		piece(spot+frame.x*side*.20+Vector3.UP*.52,Vector3(.045,1.35,.045),"m#c9ccc8",frame)
-	piece(spot+Vector3.UP*1.34+frame.z*.03,Vector3(.68,.46,.03),"c8c7bd",frame)
-	for y: float in [-.23,.23]:
-		piece(spot+Vector3.UP*(1.34+y)+frame.z*.036,Vector3(.70,.02,.03),"b3a78f",frame)
-	for x: float in [-.34,.34]:
-		piece(spot+Vector3.UP*1.34+frame.x*x+frame.z*.036,Vector3(.02,.46,.03),"b3a78f",frame)
-	piece(spot+Vector3.UP*.99+frame.z*.03,Vector3(.32,.12,.02),"c9c6b8",frame)
-	piece(spot+Vector3.UP*.80+frame.z*.03,Vector3(.32,.18,.02),"4c4846",frame)
+		piece(spot+frame.x*side*.24+Vector3.UP*.52,Vector3(.045,1.35,.045),"m#e4e6e6",frame)
+	piece(spot+Vector3.UP*1.34+frame.z*.03,Vector3(.74,.50,.022),"m#eef0ee",frame)
+	for y: float in [-.25,.25]:
+		piece(spot+Vector3.UP*(1.34+y)+frame.z*.034,Vector3(.75,.016,.026),"m#c9ccca",frame)
+	for x: float in [-.37,.37]:
+		piece(spot+Vector3.UP*1.34+frame.x*x+frame.z*.034,Vector3(.016,.50,.026),"m#c9ccca",frame)
+	piece(spot+Vector3.UP*.99+frame.z*.03,Vector3(.34,.12,.02),"m#dcdedb",frame)
+	piece(spot+Vector3.UP*.80+frame.z*.03,Vector3(.34,.18,.02),"4c4846",frame)
+	# 붉은 판과 밧줄은 참에 선 눈높이에서 보이는 방향으로 자리를 정한다.
+	var eye := Vector3(157.65,43.3,-205.01)
+	var toward := func(turn: float,lift: float) -> Vector3:
+		return Vector3(sin(deg_to_rad(turn))*cos(deg_to_rad(lift)),sin(deg_to_rad(lift)),-cos(deg_to_rad(turn))*cos(deg_to_rad(lift)))
+	var plaque: Array = on_rock(eye,toward.call(-47.,15.))
+	if plaque:
+		var out: Vector3 = plaque[1]
+		var face := Vector3(out.x,0,out.z).normalized()
+		var pose := Basis(Vector3.UP.cross(face),Vector3.UP,face)*Basis(Vector3.BACK,.07)
+		var hold: Vector3 = plaque[0]+face*.05
+		piece(hold,Vector3(.36,.40,.012),"m#a02f36",pose)
+		for y: float in [.12,.05,-.02,-.09]:
+			piece(hold+pose.y*y+pose.z*.008,Vector3(.26,.022,.004),"m#c98a8a",pose)
+	for path: Array in [[[-44.,9.],[-36.,8.],[-24.,6.],[-12.,3.5],[-2.,2.]],[[-44.,8.],[-30.,5.],[-14.,2.5],[-2.,1.]],[[-44.,9.],[-43.6,0.],[-43.,-10.],[-42.5,-22.]]]:
+		var cord := []
+		for k in (path.size()-1)*4+1:
+			var i := mini(k/4,path.size()-2)
+			var turn := lerpf(path[i][0],path[i+1][0],k/4.-i)
+			var way: Vector3 = toward.call(turn,lerpf(path[i][1],path[i+1][1],k/4.-i))
+			var hit: Array = on_rock(eye,way)
+			if hit:
+				cord.append(hit[0]-way*.05)
+		# 팽팽한 줄이라 바위가 들어간 데서는 앞뒤 점을 이은 선으로 뜬다.
+		for pass_no in 6:
+			for i in range(1,cord.size()-1):
+				var mid: Vector3 = (cord[i-1]+cord[i+1])*.5
+				if mid.distance_to(eye)<(cord[i] as Vector3).distance_to(eye):
+					cord[i] = mid
+		if cord.size()>1:
+			gear.pipe(cord,.006,"a3a7aa",false)
 
 # 참과 계단 왼쪽의 초록 철망. 마름모 철사를 가닥마다 놓는다.
 func net_run(path: PackedVector3Array) -> void:
@@ -539,13 +600,13 @@ func net_run(path: PackedVector3Array) -> void:
 			feet_at.append(path[i])
 	for k in feet_at.size():
 		var p: Vector3 = feet_at[k]
-		var fat := .062 if k==feet_at.size()-1 else .046
+		var fat := .054 if k==feet_at.size()-1 else .036
 		piece(p+Vector3.UP*TALL*.5,Vector3(fat,TALL+.06,fat),"m#"+GREEN)
 		piece(p+Vector3.UP*.01,Vector3(.20,.05,.20),"s#9b988f")
 		if k==0:
 			continue
 		var a: Vector3 = feet_at[k-1]
-		span(a+Vector3.UP*TALL,p+Vector3.UP*TALL,.04,.04,"m#"+GREEN)
+		span(a+Vector3.UP*TALL,p+Vector3.UP*TALL,.030,.030,"m#"+GREEN)
 		span(a+Vector3.UP*.10,p+Vector3.UP*.10,.018,.018,"m#"+GREEN)
 		var long := a.distance_to(p)
 		var tool := SurfaceTool.new()
@@ -575,14 +636,17 @@ func net_run(path: PackedVector3Array) -> void:
 # 기와 사이 좁은 윗방의 물결 함석 지붕. 붉은 칠이 벗겨져 녹이 넓게 번졌다.
 func rusty_loft() -> void:
 	# 너럭바위의 아래 끝을 받치는 큰 바위. 아랫집 지붕 옆까지 배를 내민다.
-	bulk_rock(Vector3(158.65,40.12,-202.36),Vector3(1.10,1.50,.66),6095,Color(.42,.41,.39),72)
+	bulk_rock(Vector3(158.65,40.12,-202.36),Vector3(1.10,1.50,.66),6095,Color(.36,.37,.38),72)
 	for i in 10:
 		leaf_mass(Vector3(157.7+.14*i,41.35-.05*i,-202.0+.12*sin(i*2.)),Vector3(.20,.12,.18),14,FERN,.25,.5)
 	var slope := Basis(Vector3.UP,-.04)*Basis(Vector3.RIGHT,-.31)
 	var pose := Transform3D(slope*Basis(Vector3.RIGHT,-PI*.5),Vector3(157.44,42.23,-199.91)+slope.y*.045)
-	ribbed(pose,box_poly(-1.14,-1.45,1.14,1.45),[-1.45,0.02],ribbed_skin("5e2623",.076,.8,.05,1.,.9),func(x: float,_r: int) -> float: return .40+.16*sin(x*4.3),"LookoutLoftTin")
+	var tin := ribbed_skin("4a2a29",.076,.8,.05,.35,1.)
+	tin.set_shader_parameter("rusty",.30)
+	ribbed(pose,box_poly(-1.14,-1.45,1.14,1.45),[-1.45,0.02],tin,func(x: float,_r: int) -> float: return .13+.08*sin(x*4.3),"LookoutLoftTin")
 	for x: float in [-.57,0.,.57]:
-		piece(pose*Vector3(x,0,.016),Vector3(.045,2.88,.022),"6d4a40",pose.basis)
+		piece(pose*Vector3(x,0,.016),Vector3(.045,2.88,.022),"4a3430",pose.basis)
+	roof_mast(Vector3(158.2,43.7,-189.7))
 
 # 아랫집 윗문. 흰 벽이던 박공을 누렇게 바랜 회벽으로 덮고, 그 아래에 기와 눈썹지붕을 달아 문을 가린다.
 # 사진에는 문이 없고 큰 기와지붕만 보이지만 다리로 드나드는 길은 살린다. 벽 두께와 처마 길이는 추정이다.
@@ -609,7 +673,7 @@ func entry_eave() -> void:
 	pantiles(tool,spot.call(-.25,42.02,.03),u,down,wide+.5,1.02,4,PackedVector2Array(),Color(.215,.225,.24),.85)
 	tiled(tool,"LookoutEave",.85)
 	span(spot.call(-.25,42.07,.05),spot.call(wide+.25,42.07,.05),.15,.13,"45474b")
-	span(spot.call(-.25,41.585,.93),spot.call(wide+.25,41.585,.93),.05,.09,"7a3f34")
+	span(spot.call(-.25,41.585,.93),spot.call(wide+.25,41.585,.93),.05,.09,"4b3b34")
 	for i in 9:
 		var x := -.1+(wide+.2)*i/8.
 		span(spot.call(x,41.94,.02),spot.call(x,41.56,.90),.045,.06,"4a3c32")
@@ -626,3 +690,17 @@ func entry_eave() -> void:
 
 func board(pose: Transform3D,size: Vector3,tint: String) -> void:
 	piece(pose.origin,size,tint,pose.basis)
+
+# 아래 흰 집 용마루의 텔레비전 안테나
+func roof_mast(foot: Vector3) -> void:
+	tube(tubes,foot+Vector3.UP*1.3,.017,2.6,"8d9296")
+	var along := Vector3(.80,0,.60)
+	var side := Vector3(-.60,0,.80)
+	for row: Array in [[2.52,.62,9,.30],[2.12,.40,5,.46]]:
+		var at := foot+Vector3.UP*float(row[0])
+		span(at-along*row[1],at+along*row[1],.014,.014,"8d9296")
+		for i in int(row[2]):
+			var p := at+along*lerpf(-row[1],row[1],float(i)/(int(row[2])-1))
+			span(p-side*row[3],p+side*row[3],.008,.008,"9aa0a3")
+	for q: Vector2 in [Vector2(.9,.5),Vector2(-.7,.8),Vector2(-.3,-1.)]:
+		span(foot+Vector3.UP*1.9,foot+Vector3(q.x,.0,q.y),.005,.005,"6d7276")
