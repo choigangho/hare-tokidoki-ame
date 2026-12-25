@@ -273,7 +273,7 @@ func north_stones() -> void:
 	var line := flat([Vector2(-.55,-4.6),Vector2(-.35,-3.4),Vector2(.10,WALL_D+.26),Vector2(3.5,WALL_D+.26),Vector2(6.7,WALL_D+.26),Vector2(9.9,WALL_D+.26),Vector2(WALL_END,WALL_D+.26)])
 	var low := [19.15,19.0,lane_y(.1)-.12,lane_y(3.5)-.12,lane_y(6.7)-.12,lane_y(9.9)-.12,lane_y(WALL_END)-.12]
 	var face := CarvedWall.new(line,low,line.map(func(_p: Vector2) -> float: return TERRACE),-1.,.10,96,.22)
-	face.tones = ["b6a89d","c2b4a8","a89b91","c8bcae","b3a9a0","bfaea3","a2978f"]
+	face.tones = ["b3aca6","beb6af","a8a19c","c4bcb3","b1aba6","bbb1aa","a29c97"]
 	face.drip = .22
 	face.roundness = .35
 	face.backing()

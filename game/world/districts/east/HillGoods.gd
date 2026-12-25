@@ -43,7 +43,7 @@ func hang(key: String,x: float,y: float,z: float,yaw := 0.,size := Vector3.ONE) 
 # 갈색 단층집 앞. 길에 놓인 것만 발밑 높이를 따른다.
 func brown_house() -> void:
 	hang("hill_kitchen_pipes",.45,-.08,1.10)
-	hang("hill_corner_drain",.50,-.10,1.12)
+	hang("hill_corner_drain",.50,-.10,1.18)
 	hang("hill_box_things",4.37,.65,.48)
 	hang("hill_chair",5.12,.0,.62,.42)
 	hang("hill_red_post",7.12,.72,.02)
