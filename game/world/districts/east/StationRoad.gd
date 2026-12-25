@@ -4,7 +4,7 @@ extends "res://world/districts/east/HighStreet.gd"
 ## 덮개의 선과 전선이 지나는 높이는 네 지점 사진의 방위와 올려본각으로 풀었다. 살의 간격과 두께는 추정이다.
 # 길 쪽 모서리가 본통 끝의 좁은 배수로(StreetMouth.gd GUTTER)와 한 줄로 이어진다. N297 여덟 방향을 바닥으로 펴서 쟀다.
 const WEST := Vector2(244.93,-67.16)
-const EAST := Vector2(253.11,-73.08)
+const EAST := Vector2(253.63,-71.78)
 # 길 쪽(북)으로 덮개의 폭
 const WIDE := .72
 const SLICE := .995

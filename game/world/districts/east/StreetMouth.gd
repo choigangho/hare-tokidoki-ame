@@ -14,14 +14,14 @@ const YELLOW := "c8a544"
 const BLUE := "2f5f9e"
 # 육교 계단과 골함석집 사이의 나무 전봇대
 const POLE := Vector2(260.1,-84.36)
-const END_POST := Vector2(250.45,-64.15)
+const END_POST := Vector2(250.97,-62.85)
 var marks: HareMarks
 # 점자 줄: 남쪽 집 앞에서 어귀를 가로질러 북쪽 모퉁이로
-const GUIDE := [[Vector2(234.5,-58.31),Vector2(256.4,-67.5)],[Vector2(256.4,-67.5),Vector2(254.02,-73.79)],
+const GUIDE := [[Vector2(234.5,-58.31),Vector2(256.92,-66.2)],[Vector2(256.92,-66.2),Vector2(254.54,-72.49)],
 	# 배수로 너머 아스팔트를 건너는 바랜 줄. 앞의 줄과 한 줄로 곧고 연석과 나란하다(N297 H315).
-	[Vector2(253.54,-74.91),Vector2(251.76,-78.72)]]
+	[Vector2(254.06,-73.61),Vector2(251.76,-78.72)]]
 # 본통 끝을 가로지르는 쇠 배수로 덮개
-const GUTTER := [Vector2(252.76,-73.50),Vector2(255.06,-74.42)]
+const GUTTER := [Vector2(253.28,-72.20),Vector2(255.58,-73.12)]
 
 # 이 토막의 기둥은 눈앞에서 보인다. 쌍기둥에 빗물관, 조임쇠, 밑동 덮개와 전선을 붙인다.
 func column(tubes: Dictionary,foot: Vector3,high: float,out: Vector3) -> void:
@@ -170,7 +170,7 @@ func posts(height: Callable) -> PackedVector3Array:
 	wall = Transform3D.IDENTITY
 	var tubes := {}
 	# 마지막은 지붕 서쪽 끝을 받치는 남쪽 기둥(N297 H225, N296 H135)
-	for flat: Vector2 in [Vector2(259.35,-75.05),Vector2(255.3,-64.6),Vector2(252.0,-72.3),END_POST]:
+	for flat: Vector2 in [Vector2(259.87,-73.75),Vector2(255.3,-64.6),Vector2(252.52,-71.0),END_POST]:
 		var foot := Vector3(flat.x,height.call(flat),flat.y)
 		if not is_finite(foot.y):
 			push_error("[town] 본통 어귀 기둥 자리의 바닥 높이 없음 "+str(flat))
@@ -266,7 +266,7 @@ func gutter(height: Callable) -> void:
 			piece(mid+turn.z*(-.141+k*.047)+Vector3.UP*.004,Vector3(wide-.012,.014,.013),"767c80",turn)
 		for k in 5:
 			piece(mid+turn.x*wide*((k+.5)/5.-.5)+Vector3.UP*.002,Vector3(.010,.014,.33),"6b7073",turn)
-	var from := Vector2(253.81,-74.31)
+	var from := Vector2(254.33,-73.01)
 	for j in 2:
 		for i in 3:
 			var flat := from+dir*(i-1)*.302+Vector2(dir.y,-dir.x)*j*.302

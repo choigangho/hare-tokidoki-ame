@@ -8,7 +8,7 @@ const EAVE := 6.6
 # 서쪽 끝 토막은 FLARE 에서 남쪽 처마가 조금씩 벌어지고, 길을 비스듬히 가로질러 끝난다(N297 H180·H225·H270, N296 H135).
 const FLARE := -17.5
 const WIDE_AT := -26.
-const SOUTH_WIDE := 4.5
+const SOUTH_WIDE := 4.1
 const END_NORTH := -28.9
 const END_SOUTH := -31.5
 # 유리 지붕은 천장 안쪽 끝(INNER)에서 세로 테만큼 올라앉는다. N297 H270·H045 사진의 점을 끝 박공 면에 되짚어 쟀다.
@@ -627,30 +627,33 @@ func facing(side: float) -> float:
 
 # 육교 앞 네거리 위의 가로 안내판. 가운데에 둥근 시계(N277 서쪽)
 func crossing() -> void:
-	const X := -10.0
-	const Y := 5.95
-	for z: float in [-1.35,2.65]:
-		b(X,Y,z,.10,.70,2.9,"29334f")
+	# N297 과 N277 에서 함께 풀었다. 너비 5.1 m, 가운데 높이 5.2 m
+	const X := -9.3
+	const Y := 5.20
+	const LONG := 2.05
+	const BAR := 6.67
+	for z: float in [-.85,2.15]:
+		b(X,Y,z,.10,.70,LONG,"29334f")
 		for side: float in [-1.,1.]:
-			b(X,Y+.34*side,z,.12,.03,2.9,"d5d7d2")
+			b(X,Y+.34*side,z,.12,.03,LONG,"d5d7d2")
 		for end: float in [-1.,1.]:
-			b(X,Y,z+end*1.45,.12,.71,.03,"d5d7d2")
+			b(X,Y,z+end*LONG*.5,.12,.71,.03,"d5d7d2")
 		for side: float in [-1.,1.]:
 			for end: float in [-1.,1.]:
 				for y: float in [-.27,.27]:
-					b(X+side*.054,Y+y,z+end*1.36,.012,.026,.026,"8d918e")
-	for z: float in [-2.4,-.5,1.8,3.7]:
-		b(X,Y+.52,z,.03,.40,.03,GREEN)
+					b(X+side*.054,Y+y,z+end*(LONG*.5-.09),.012,.026,.026,"8d918e")
+	for z: float in [-1.55,-.05,1.35,2.85]:
+		b(X,(Y+.34+BAR)*.5,z,.03,BAR-Y-.34,.03,GREEN)
 		# 매다는 쇠를 무는 집게
-		b(X,Y+.70,z,.085,.10,.07,"33493a")
+		b(X,BAR-.02,z,.085,.10,.07,"33493a")
 		b(X,Y+.37,z,.14,.05,.08,"33493a")
-	b(X,Y+.72,.65,.06,.06,6.9,GREEN)
+	b(X,BAR,.65,.06,.06,6.9,GREEN)
 	var tubes := {}
 	var saved := wall
 	var hub := saved*Vector3(X,Y,.65)
 	wall = Transform3D.IDENTITY
-	tube(tubes,hub,.60,.17,"4d5653",PI/2,0.)
-	tube(tubes,hub,.53,.19,"efeee6",PI/2,0.)
+	tube(tubes,hub,.52,.17,"4d5653",PI/2,0.)
+	tube(tubes,hub,.46,.19,"efeee6",PI/2,0.)
 	finish_tubes(tubes,28)
 	wall = saved
 	# tube는 북쪽을 향해 눕는다. 길 방향으로 돌린다.
@@ -660,8 +663,8 @@ func crossing() -> void:
 	close("ArcadeCrossing_")
 	for side: float in [-1.,1.]:
 		var x := X+side*.065
-		bold("山手小径 入口",wall*Vector3(x,Y,-1.35),.38,"f0efe6",facing(side),70.,9)
-		bold("汐見本通り",wall*Vector3(x,Y,2.65),.42,"f0efe6",facing(side),70.,9)
+		bold("山手小径 入口",wall*Vector3(x,Y,-.85),.29,"f0efe6",facing(side),70.,9)
+		bold("汐見本通り",wall*Vector3(x,Y,2.15),.33,"f0efe6",facing(side),70.,9)
 
 # 천장에 매단 납작한 고리 장식(N265 동쪽, N233 동쪽)
 func pendant() -> void:

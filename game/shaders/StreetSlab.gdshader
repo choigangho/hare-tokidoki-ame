@@ -218,8 +218,8 @@ void fragment() {
 	float south = mix(3.12,2.80,bend);
 	bool mouth = q.x<JOIN;
 	if (mouth) {
-		north = q.x>-12.3 ? -3.87 : -9.;
-		south = q.x>-12.3 ? 2.14 : 9.;
+		north = q.x>-12.3 ? -2.38 : -9.;
+		south = q.x>-12.3 ? 3.12 : 9.;
 	}
 	float side = max(step(south,q.y),step(q.y,north));
 	vec2 size = mouth ? vec2(1.06,.79) : mix(vec2(.90,.60),vec2(.60,.60),side);

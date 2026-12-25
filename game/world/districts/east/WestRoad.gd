@@ -6,11 +6,11 @@ const KERB := "4b4e50"
 const POST := "64686b"
 # 골함석집 앞을 감싸는 난간. 이 앞에는 육교 쪽 큰길 연석을 따라온 난간이 이어진다.
 const RAIL := [Vector2(248.22,-80.21),Vector2(248.42,-79.11),Vector2(248.83,-77.87),
-	Vector2(249.38,-76.59),Vector2(250.07,-75.35),Vector2(250.85,-74.42),Vector2(251.52,-73.38)]
+	Vector2(249.51,-76.27),Vector2(250.36,-74.63),Vector2(251.29,-73.32),Vector2(252.04,-72.08)]
 const BOLLARDS := [Vector2(243.05,-71.2),Vector2(241.1,-70.15),Vector2(239.1,-68.95),Vector2(237.1,-67.6),
 	Vector2(235.15,-66.2),Vector2(233.2,-64.75),Vector2(231.25,-63.3),Vector2(229.3,-61.85)]
 # 길 쪽 모서리는 StationRoad.gd의 쇠살 덮개 밑에서 끝난다(N295 H225·H270).
-const PLAZA := [Vector2(252.9,73.37),Vector2(248.81,70.41),Vector2(244.72,67.45),Vector2(244.35,68.95),
+const PLAZA := [Vector2(253.42,72.07),Vector2(248.81,70.41),Vector2(244.72,67.45),Vector2(244.35,68.95),
 	Vector2(230.9,59.95),Vector2(232.4,54.2),Vector2(234.0,54.9),Vector2(247.35,60.98),
 	Vector2(249.75,62.35),Vector2(255.15,64.5)]
 const POLE := Vector2(248.95,-63.35)
@@ -189,7 +189,7 @@ func bar_down(foot: Vector3,low_y: float,high_y: float) -> void:
 # 골함석 3층집 모퉁이에서 포장이 둥글게 잘린 자리를 덮는 낮은 콘크리트 바닥판. 두께는 추정이다.
 func tower_slab(height: Callable) -> void:
 	var near := Vector3(253.88,0,-77.61)
-	var far := Vector3(255.4,0,-73.82)
+	var far := Vector3(255.92,0,-72.52)
 	var u := near.direction_to(far)
 	var out := Vector3(u.z,0,-u.x)
 	if out.x>0.:

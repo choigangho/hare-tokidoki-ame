@@ -41,9 +41,9 @@ const JOIN := -3.87
 const WIDE := Vector2(.79,1.06)
 const START := Vector2(-13.97,.02)
 # 북쪽 배수선은 점자 줄 1m 앞에서 끝난다(N297 H315). 남쪽 끝은 사진에서 차에 가려 북쪽과 나란히 두었고, 두 끝은 모르타르로 막는다.
-const WEST_NORTH := -3.87
+const WEST_NORTH := -2.38
 const WEST_END := -12.3
-const WEST_SOUTH := 2.14
+const WEST_SOUTH := 3.12
 
 static var facade := PackedVector2Array()
 

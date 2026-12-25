@@ -66,7 +66,7 @@ func lane_mouth(house: Dictionary,height: Callable) -> void:
 # 원본의 빨간 자전거와 스쿠터는 계단 왼쪽 앞인데, 霧屋로 가는 길을 막아 셔터 앞으로 옮겼다.
 func parked(height: Callable) -> void:
 	for item: Array in [["mouth_bike_basket",Vector2(268.62,-77.40),2.10,"141310"],["mouth_bike_dark",Vector2(269.28,-77.98),1.86,"0f100f"],
-			["bike_city",Vector2(263.60,-76.20),1.97,"b3323a"],["scooter",Vector2(264.32,-76.50),1.90,"3b3d40"]]:
+			["bike_city",Vector2(263.78,-75.63),1.97,"b3323a"],["scooter",Vector2(264.33,-76.01),1.90,"3b3d40"]]:
 		var foot := spot(item[1],height)
 		gear.put(item[0],Transform3D(Basis(Vector3.UP,item[2]),foot),item[3])
 		var ahead := Vector3(cos(item[2]),0,-sin(item[2]))
@@ -77,7 +77,7 @@ func parked(height: Callable) -> void:
 	var foot := spot(Vector2(264.50,-77.95),height)
 	gear.put("mouth_coffee_board",Transform3D(Basis(Vector3.UP.cross(out),Vector3.UP,out),foot))
 	feet.append(foot)
-	gear.put("mouth_sandbag",Transform3D(Basis(Vector3.UP,.5),spot(Vector2(262.42,-75.62),height)))
+	gear.put("mouth_sandbag",Transform3D(Basis(Vector3.UP,.5),spot(Vector2(262.74,-74.83),height)))
 
 # 육교 난간이 끝나는 동쪽 돌기둥의 빨간 판. 자리는 Bridge.gd의 foot()과 같다.
 func stair_end() -> void:
