@@ -509,7 +509,7 @@ func gate_wall() -> void:
 	blocks.bond = 0.
 	blocks.shade = Vector2(.95,1.03)
 	blocks.mortar = 1.25
-	blocks.drip = .30
+	blocks.drip = .13
 	blocks.courses(.62,.36,.006,.004)
 	blocks.backing()
 	face_up(blocks,"GateTailBlocks")
