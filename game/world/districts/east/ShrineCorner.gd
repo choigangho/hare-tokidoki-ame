@@ -243,7 +243,7 @@ func wave_fence(line: Array,foot: Array,tall: Array,title: String,tin := "") -> 
 	shader.code = FENCE_WAVE
 	if tin:
 		# 비치지 않는 함석. 바랜 칠이라 덜 반짝인다.
-		shader.code = FENCE_WAVE.replace("ALPHA =","float unused_edge =").replace("ROUGHNESS = .16","ROUGHNESS = .62").replace("SPECULAR = .60","SPECULAR = .35")
+		shader.code = HareSwap.text(FENCE_WAVE,["ALPHA =","float unused_edge =","ROUGHNESS = .16","ROUGHNESS = .62","SPECULAR = .60","SPECULAR = .35"])
 	var skin := ShaderMaterial.new()
 	skin.shader = shader
 	if tin:
