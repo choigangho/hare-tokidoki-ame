@@ -8,9 +8,13 @@ uniform mat4 wall_inverse;
 uniform sampler2D grain : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 varying vec3 p;
 varying vec3 face;
+// 상점가 안으로 들어간 정도. 천장판(7)만 쓴다.
+varying float inner;
+#include "ArcadeDeep.gdshaderinc"
 
 void vertex() {
 	mat4 axis = wall_inverse*MODEL_MATRIX;
+	inner = arcade_deep((MODEL_MATRIX*vec4(VERTEX,1.)).xz);
 	p = (axis*vec4(VERTEX,1.)).xyz;
 	face = normalize(mat3(axis)*NORMAL);
 }
@@ -77,6 +81,8 @@ void fragment() {
 		col *= 1.-.55*seam;
 		float leak = smoothstep(.40,.56,texture(grain,vec2(q.x*.42,q.y*.09)).r);
 		col = mix(col,col*vec3(.74,.64,.50),leak*.55);
+		// 안쪽 천장은 오래 묵은 때로 짙은 갈색이 돈다(N297 H090).
+		col *= mix(vec3(1.),vec3(.52,.44,.33),inner);
 		rough = .62;
 	}
 	// 바닥에서 튄 물자국
