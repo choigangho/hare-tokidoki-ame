@@ -289,9 +289,8 @@ func black_house() -> void:
 	for x: float in [X0,X1]:
 		piece(at(x,7.34,-3.9),Vector3(.05,1.0,3.4),"brown_tin")
 	# 처마 위 실외기, 벽을 타는 관과 전선
-	gear.put("ac_round",Transform3D(Basis.from_scale(Vector3.ONE*.98),at(3.78,3.16,.34)))
-	for x: float in [3.48,4.04]:
-		block(x-.02,x+.02,2.84,3.18,.30,.62,"c9c9c2")
+	gear.put("ac_ring",Transform3D(Basis(),at(3.78,3.16,.34)))
+	gear.put("ac_stand",Transform3D(Basis(),at(3.78,2.84,.34)))
 	gear.put("dish",Transform3D(Basis(Vector3.UP,-.3),at(9.7,3.05,.45)),"8f8c84")
 	gear.pipe([at(4.18,3.2,.08),at(4.18,4.62,.08),at(5.3,4.62,.08)],.035,"6b5b49")
 	pole(X1-.10,.1,4.7,.06,.03,"8a7a66")
@@ -308,9 +307,9 @@ func black_house() -> void:
 	for k in 2:
 		block(3.0,3.2,.06+.2*k,.25+.2*k,.55,.93,"9a958a")
 	var bike := Transform3D(Basis(Vector3.UP,PI+.14),at(7.05,.06,.52))
-	gear.put("scooter",bike,"8fa6d2")
-	for x: float in [-.62,.52]:
-		basket(bike*Transform3D(Basis.IDENTITY,Vector3(x,.78 if x<0. else .86,0)))
+	gear.put("mouth_delivery_bike",bike,"233c86")
+	gear.put("mouth_load_crate",bike*Transform3D(Basis.IDENTITY,Vector3(-.66,.76,0)),"e8a81c")
+	gear.put("mouth_load_crate",bike*Transform3D(Basis.from_scale(Vector3(.72,.9,.95)),Vector3(.62,.80,0)),"e0901c")
 	# 도랑을 덮은 무늬 쇠판
 	for k in 8:
 		block(X0+.96*k,X0+.945+.96*k,-.02,.052,1.0,1.27,(["42281f","3a231c","4b2e24"] if k<3 else ["2a2b2a","313130","262726"])[k%3])
@@ -320,15 +319,6 @@ func trough(x: float,y: float,z: float,wide: float,tint: String) -> void:
 	block(x-wide*.5,x+wide*.5,y,y+.19,z-.10,z+.10,tint)
 	block(x-wide*.5-.015,x+wide*.5+.015,y+.17,y+.205,z-.115,z+.115,tint)
 	block(x-wide*.5+.02,x+wide*.5-.02,y+.205,y+.209,z-.085,z+.085,"4a3b2f")
-
-func basket(frame: Transform3D) -> void:
-	for side: float in [-1.,1.]:
-		piece(frame*Vector3(side*.19,.13,0),Vector3(.02,.27,.36),"c08a1c",frame.basis)
-		piece(frame*Vector3(0,.13,side*.18),Vector3(.38,.27,.02),"c08a1c",frame.basis)
-		for k in 4:
-			piece(frame*Vector3(-.13+.088*k,.14,side*.192),Vector3(.05,.16,.004),"7d5a14",frame.basis)
-	piece(frame*Vector3.ZERO,Vector3(.38,.02,.36),"a87817",frame.basis)
-	piece(frame*Vector3(.02,.24,0),Vector3(.32,.05,.30),"b3661c",frame.basis*Basis(Vector3.BACK,.08))
 
 func white_hall() -> void:
 	const X0 := 10.32
@@ -561,7 +551,7 @@ func rose_house() -> void:
 	block(24.30,X1-.02,.04,1.0,.0,.035,"chip")
 	block(X0+.02,22.84,.04,1.0,.0,.035,"chip")
 	block(X0,X1,-.12,.04,.0,.24,"6e675c")
-	gear.put("ac_round",Transform3D(Basis(),at(26.0,.06,.12)),"f2f1ea")
+	gear.put("ac_grid",Transform3D(Basis(),at(26.0,.06,.12)))
 	# 옥상의 목재 살 울
 	for k in 26:
 		block(23.55+.11*k,23.60+.11*k,5.72,7.35,-1.05,-1.02,"33271f")
