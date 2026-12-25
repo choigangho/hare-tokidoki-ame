@@ -174,7 +174,7 @@ func sheet(cells: Array,mat: Material,title: String) -> void:
 # 물결진 기와를 한 장씩 겹쳐 인 지붕면. 용마루 끝점에서 along과 down으로 뻗는다.
 # keep을 주면 그 모양(along, down 거리) 안의 기와만 인다.
 # groove는 골과 겹친 자리를 어둡게 하는 정도다. 해가 안 드는 지붕에서도 물결이 보인다.
-func pantiles(tool: SurfaceTool,from: Vector3,along: Vector3,down: Vector3,wide: float,long: float,parts: int,keep := PackedVector2Array(),shade := Color(.215,.232,.258),groove := 0.) -> void:
+func pantiles(tool: SurfaceTool,from: Vector3,along: Vector3,down: Vector3,wide: float,long: float,parts: int,keep := PackedVector2Array(),shade := Color(.215,.232,.258),groove := 0.,vary := .26) -> void:
 	var up := down.cross(along).normalized()
 	if up.y<0.:
 		up = -up
@@ -193,7 +193,7 @@ func pantiles(tool: SurfaceTool,from: Vector3,along: Vector3,down: Vector3,wide:
 	for r in rows:
 		for c in columns:
 			var seed_at := sin(r*12.99+c*78.23)*43758.5
-			var tone := .86+.26*(seed_at-floorf(seed_at))
+			var tone := .99-vary*.5+vary*(seed_at-floorf(seed_at))
 			var tint := func(f: float) -> Color: return Color(shade.r*tone*f,shade.g*tone*f,shade.b*tone*f)
 			var lift := .026+.006*sin(seed_at)
 			for j in parts:

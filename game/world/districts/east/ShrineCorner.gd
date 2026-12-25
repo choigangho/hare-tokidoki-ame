@@ -12,8 +12,6 @@ const NOOK_LOW := 23.06
 const NOOK_TOP := 25.93
 const RED_SHEET := "6#7a5b4b"
 const RED_BOARD := "4#6d5243"
-# 골목 바닥: 한 변 13 cm쯤의 잿빛 타일. 사진 아래쪽에서 긴 널처럼 보이는 것은 카메라 발밑이 늘어난 자국이다.
-const LANE_TILE := Vector3(.168,.172,.160)
 
 func build_corner(village: Node3D,height: Callable) -> void:
 	grain = village.surface_texture("Concrete048")
@@ -75,20 +73,17 @@ func turn_paving() -> void:
 		var to := minf(from+.9,321.8)
 		var y0 := turn_y(from)+.03
 		var y1 := turn_y(to)+.03
-		var n0 := along(TURN_NORTH,from)-.32
-		var n1 := along(TURN_NORTH,to)-.32
-		var s0 := along(TURN_SOUTH,from)+.30
-		var s1 := along(TURN_SOUTH,to)+.30
+		var n0 := along(TURN_NORTH,from)-.16
+		var n1 := along(TURN_NORTH,to)-.16
+		var s0 := along(TURN_SOUTH,from)+.16
+		var s1 := along(TURN_SOUTH,to)+.16
 		# 줄눈은 골목을 따라 흐른다.
 		var r0 := (from-321.8)*1.035
 		var r1 := (to-321.8)*1.035
 		rows.append([[Vector3(from,y0,-s0),Vector2(r0,0)],[Vector3(to,y1,-s1),Vector2(r1,0)],[Vector3(to,y1,-n1),Vector2(r1,n1-s1)],[Vector3(from,y0,-n0),Vector2(r0,n0-s0)]])
-		span(Vector3(from,y0-.13,-s0+.18),Vector3(to,y1-.13,-s1+.18),.42,.24,"s#87837a")
-		span(Vector3(from,y0-.15,-n0-.15),Vector3(to,y1-.15,-n1-.15),.40,.24,"s#6f6c62")
+		span(Vector3(from,y0-.12,-s0+.10),Vector3(to,y1-.12,-s1+.10),.24,.26,"s#66675a")
+		span(Vector3(from,y0-.14,-n0-.10),Vector3(to,y1-.14,-n1-.10),.24,.24,"s#5b594e")
 		from = to
-	for cell: Array in rows:
-		for corner: Array in cell:
-			corner[1] *= .78
 	lane_tiles(rows,"CornerTiles")
 	prism([Vector2(302.4,246.6),Vector2(304.9,247.4),Vector2(306.4,247.6),Vector2(306.4,244.9),Vector2(302.4,243.8)],21.6,22.96,"s#6b6860")
 	for i in 5:
@@ -98,11 +93,73 @@ func turn_paving() -> void:
 	gear.put("manhole_plain",Transform3D(Basis(Vector3.UP,.3),Vector3(307.3,turn_y(307.3)+.032,-246.9)))
 	grate(Vector3(312.2,turn_y(312.2)+.05,-248.3),Vector2(-.27,.96),Vector2(.9,.40))
 
+# 타일마다 빛깔과 기울기가 조금씩 다르고, 가늘고 어두운 줄눈에는 흙과 이끼가 낀다. UV는 미터다.
+const LANE_SKIN := """shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D grain : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform vec3 stone = vec3(.150,.163,.172);
+const float TILE = .131;
+varying vec3 spot;
+float lane_hash(vec2 p) {
+	p = fract(p*vec2(.1031,.1030));
+	p += dot(p,p.yx+33.33);
+	return fract((p.x+p.y)*p.x*7.13);
+}
+void vertex() {
+	spot = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+}
+void fragment() {
+	vec2 at = UV/TILE;
+	vec2 wide = fwidth(at);
+	float far = smoothstep(.30,.95,max(wide.x,wide.y));
+	vec2 id = floor(at)+200.;
+	vec2 cell = fract(at)-.5;
+	float broad = texture(grain,spot.xz*.31).r;
+	float fine = texture(grain,spot.xz*2.3).r;
+	float tiny = texture(grain,spot.xz*7.1).r;
+	float a = lane_hash(id);
+	float b = lane_hash(id+71.);
+	// 줄눈은 한쪽 3 mm쯤. 이 빠진 모서리는 조금 더 넓게 벌어진다.
+	float rim = max(abs(cell.x),abs(cell.y))+(fine-.5)*.030;
+	float edge = .474-.020*step(.90,b);
+	float joint = smoothstep(edge-wide.x*.6-.008,edge+wide.x*.6+.006,rim)*(1.-far*.5);
+	vec3 col = stone*(.86+.28*a)*mix(vec3(1.),vec3(1.05,1.0,.92),step(.80,b));
+	col *= .74+.52*fine*.6+.52*tiny*.4;
+	col = mix(col,stone*1.0,far*.5);
+	// 줄눈에 낀 흙과 드문드문 번진 이끼
+	float moss = smoothstep(.45,.68,broad*.75+fine*.25);
+	vec3 dirt = mix(vec3(.052,.048,.042),vec3(.055,.066,.034),moss);
+	col = mix(col,dirt,joint*.92);
+	col *= mix(1.,.72,smoothstep(.40,.70,broad)*.8);
+	// 모서리는 둥글게 닳고, 판은 저마다 살짝 기울었다.
+	vec2 tilt = (vec2(lane_hash(id+13.),lane_hash(id+37.))-.5)*.10;
+	vec2 round_off = sign(cell)*smoothstep(vec2(.40),vec2(.49),abs(cell))*.45;
+	vec3 lean = normalize(vec3(tilt.x+round_off.x,1.,tilt.y-round_off.y));
+	lean = normalize(mix(lean,vec3(0.,1.,0.),far));
+	NORMAL = normalize((VIEW_MATRIX*vec4(lean,0.)).xyz);
+	ALBEDO = col;
+	ROUGHNESS = mix(.70+.18*fine,.95,joint);
+	SPECULAR = .38;
+}
+"""
+static var lane_code: Shader
+
 func lane_tiles(rows: Array,title: String) -> void:
 	tile_sheet(rows,title)
-	var skin := (get_child(-1) as MeshInstance3D).material_override as ShaderMaterial
-	skin.set_shader_parameter("base",LANE_TILE)
-	skin.set_shader_parameter("groove",.46)
+	if not lane_code:
+		lane_code = Shader.new()
+		lane_code.code = LANE_SKIN
+	var skin := ShaderMaterial.new()
+	skin.shader = lane_code
+	skin.set_shader_parameter("grain",grain)
+	(get_child(-1) as MeshInstance3D).material_override = skin
+
+# 전봇대에 두른 띠. 검은 바탕에 세로로 노란 줄이 선다.
+func pole_band(at: Vector3,radius: float) -> void:
+	tube(tubes,at,radius,.56,"24262a")
+	for i in 11:
+		var facing := Basis(Vector3.UP,TAU*i/11.)
+		piece(at+facing*Vector3(0,0,radius+.001),Vector3(.045,.44,.012),"c9a63c",facing)
 
 # 물결 골판. UV에 골의 자리(cos, sin)를 담고 꼭짓점에서 접는다.
 # 화면에서 골 하나가 서너 픽셀보다 좁아지면 물결무늬가 어른거리므로 그만큼 골을 눕힌다.
@@ -269,7 +326,7 @@ func nook_steps() -> void:
 	var bend := [Vector2(302.40,243.1),Vector2(302.62,244.3),Vector2(302.85,245.3),nook_at(-.86,.0),nook_at(-.86,1.7),nook_at(-.86,3.4)]
 	var mid := [24.95,24.98,25.02,25.08,26.15,26.75]
 	cut_stones(bend,[22.9,22.9,22.9,22.9,23.7,25.3],mid,.24,35,"NookStones")
-	var skin := gen("p_block_stained",2.4,true)
+	var skin := gen("p_block_stained",3.6,true)
 	for side: float in [-1.,1.]:
 		strip_sheet(bend.map(func(p: Vector2) -> Vector2: return p+Vector2(-.10-side*.07,-.02)),mid.map(func(y: float) -> float: return y-.04),[26.45,26.42,26.40,26.40,27.0,27.45],side*-1.,0.,skin,"CornerBlocks")
 	for i in bend.size()-1:
@@ -279,15 +336,15 @@ func nook_steps() -> void:
 	var right := [nook_at(.86,3.4),nook_at(.86,1.7),nook_at(.86,.35),Vector2(304.80,246.85)]
 	cut_stones(right,[25.3,23.7,22.9,22.9],[26.7,26.1,25.0,24.78],.08,36,"NookRight",[null,TURN_NORTH[1]])
 	for i in 3:
-		span(Vector3(right[i].x,[26.76,26.16,25.06][i],-right[i].y),Vector3(right[i+1].x,[26.16,25.06,24.90][i],-right[i+1].y),.26,.10,"s#a29e92")
+		span(Vector3(right[i].x,[26.76,26.16,25.06][i],-right[i].y),Vector3(right[i+1].x,[26.16,25.06,24.90][i],-right[i+1].y),.26,.10,"s#7f7b71")
 	# 담 너머로 늘어진 억새
 	for i in 420:
 		var root := Vector3(301.95+dice.randf()*.45,25.95,-243.9-dice.randf()*1.6)
 		var tall := dice.randf_range(.6,1.5)
 		card(root+Vector3(dice.randf_range(-.25,.35),tall*.5,dice.randf_range(-.3,.3)),Vector3(.018,tall,.006),["b9a878","9c9a5c","7f8a48","c9bb90"][i%4],Basis.from_euler(Vector3(dice.randf_range(-.5,.5),dice.randf()*TAU,dice.randf_range(-.5,.5))))
-	for k in 9:
+	for k in 14:
 		var p := nook_at(-1.02,1.55)
-		piece(Vector3(p.x,27.25+k*.16,-p.y),Vector3(.12,.13,3.5),["7a5a3e","8c6a49","6b4d35"][k%3],turn)
+		piece(Vector3(p.x,26.45+k*.16,-p.y),Vector3(.12,.13,3.5),["6a5644","7b6852","57473a"][k%3],turn)
 	# 손잡이
 	var low := nook_at(-.62,.2)
 	var high := nook_at(-.62,3.3)
@@ -920,8 +977,7 @@ func corner_mirror() -> void:
 	ring.mesh = rim
 	ring.transform = Transform3D(turn*Basis(Vector3.RIGHT,PI*.5),at_pole+turn.z*.30)
 	add_child(ring)
-	for i in 4:
-		tube(tubes,Vector3(305.20,23.75+i*.13,-246.78),.19,.13,["d8b13a","26282a"][i%2])
+	pole_band(Vector3(305.20,24.02,-246.78),.19)
 	piece(Vector3(305.68,23.55,-247.05),Vector3(.19,.95,.19),"s#8f8b80",Basis(Vector3.UP,.5))
 	piece(Vector3(305.68,24.06,-247.05),Vector3(.12,.07,.12),"s#99958a",Basis(Vector3.UP,.5))
 	feet.append(Vector3(305.62,23.1,-247.0))

@@ -10,7 +10,7 @@ const LOW_U := Vector2(.975,.2235)
 const LOW_V := Vector2(-.2235,.975)
 const SAPLING := ["5d7f3b","76964c","4b6b31"]
 # 사진의 은빛 기와는 볕에서도 푸른빛 도는 짙은 회색이다.
-const SLATE_TILE := Color(.095,.108,.130)
+const SLATE_TILE := Color(.128,.166,.212)
 const BOARD_DARK := "6#2e241c"
 
 # "x#색"은 하늘이 비치는 창유리다.
@@ -93,20 +93,23 @@ func quad3(a: Vector2,c: Vector2,d: Vector2,e: Vector2,rise: float) -> Array:
 
 func east_paving() -> void:
 	var rows := []
-	var south := shifted(-.62,0,18)
-	var north := shifted(.70,0,18)
+	var south := shifted(-.80,0,18)
+	var north := shifted(.80,0,18)
+	# 서쪽 바닥(ShrineCorner.gd)의 끝선에 맞춘다.
+	south[0] = Vector2(321.8,along(TURN_SOUTH,321.8)+.16)
+	north[0] = Vector2(321.8,along(TURN_NORTH,321.8)-.16)
 	var run := 0.
 	for i in south.size()-1:
 		var cell := quad3(south[i],south[i+1],north[i+1],north[i],.03)
 		var next: float = run+EAST_MID[i].distance_to(EAST_MID[i+1])
 		for k in 4:
-			cell[k][1] = Vector2(run if k in [0,3] else next,0. if k<2 else 1.32)*.78
+			cell[k][1] = Vector2(run if k in [0,3] else next,0. if k<2 else south[i+(1 if k==2 else 0)].distance_to(north[i+(1 if k==2 else 0)]))
 		rows.append(cell)
 		run = next
 	# 두 계단 사이의 오목한 자리
-	rows.append([[Vector3(330.35,23.46,-254.75),Vector2(152.,117.2)],[Vector3(333.35,23.42,-255.3),Vector2(153.3,117.4)],[Vector3(332.9,23.42,-256.5),Vector2(153.1,118.)],[Vector3(329.9,23.46,-255.75),Vector2(151.8,117.6)]])
+	rows.append([[Vector3(330.35,23.46,-254.75),Vector2(0,0)],[Vector3(333.35,23.42,-255.3),Vector2(3.05,0)],[Vector3(332.9,23.42,-256.5),Vector2(3.05,1.25)],[Vector3(329.9,23.46,-255.75),Vector2(0,1.05)]])
 	lane_tiles(rows,"EastTiles")
-	for item: Array in [[-.82,.46,"s#87837a"],[.84,.32,"s#6f6c62"]]:
+	for item: Array in [[-.86,.16,"s#66675a"],[.90,.22,"s#5b594e"]]:
 		var line := shifted(item[0],0,18)
 		for i in line.size()-1:
 			span(Vector3(line[i].x,east_y(line[i].x)-.10,-line[i].y),Vector3(line[i+1].x,east_y(line[i+1].x)-.10,-line[i+1].y),item[1],.26,item[2])
@@ -117,7 +120,6 @@ func east_paving() -> void:
 		n.reverse()
 		prism(s+n,21.0,minf(east_y(s[0].x),east_y(s[-1].x))-.13,"s#6b6860")
 	grate(Vector3(340.0,east_y(340.)+.05,-256.2),Vector2(-.25,.97),Vector2(.8,.38))
-	gear.put("manhole_plain",Transform3D(Basis(Vector3.UP,.25),Vector3(326.2,east_y(326.2)+.032,-252.3)))
 
 func east_walls() -> void:
 	# 서쪽: 큰 화강암
@@ -264,11 +266,7 @@ func east_steps() -> void:
 	gear.link(CORNER_POLE,pole)
 	for item: Array in [[pole,6.15,Vector3(337.75,28.05,-253.75),.10],[pole,5.78,Vector3(337.95,27.95,-253.80),.16],[CORNER_POLE,5.78,Vector3(332.45,28.15,-252.25),.85],[CORNER_POLE,5.30,Vector3(332.47,27.95,-252.05),1.0]]:
 		gear.wire(item[0]*Vector3(.22,item[1],0),item[2],item[3],.018)
-	# 검은 띠에 세로로 노란 줄
-	tube(tubes,post+Vector3.UP*1.06,.186,.56,"24262a")
-	for i in 11:
-		var facing := Basis(Vector3.UP,TAU*i/11.)
-		piece(post+Vector3.UP*1.06+facing*Vector3(0,0,.187),Vector3(.045,.44,.012),"c9a63c",facing)
+	pole_band(post+Vector3.UP*1.06,.186)
 	feet.append(post)
 
 func fence_run(line: Array,rise: float,tall: float,tints: Array,back := 0.) -> void:
@@ -364,6 +362,8 @@ func board_run(line: Array,rise: float,tall: float,tints: Array) -> void:
 
 # 녹슨 골함석을 한 장씩 조금씩 어긋나게 세운다.
 func rust_fence(line: Array,rise: float,tall: float) -> void:
+	const PITCH := .070
+	const FOLDS := 5
 	var cells := []
 	var run := 0.
 	for i in line.size()-1:
@@ -373,18 +373,30 @@ func rust_fence(line: Array,rise: float,tall: float) -> void:
 		var out := Vector3(q.y-p.y,0,q.x-p.x).normalized()
 		for k in n:
 			var a := p.lerp(q,float(k)/n)
-			var c := p.lerp(q,float(k+1)/n+.02)
+			var c := p.lerp(q,float(k+1)/n+.03)
 			var top := tall+.035*sin((i*3+k)*2.3)
-			var shift := out*.008*(k%2)
-			var low := Vector3(a.x,east_y(a.x)+rise,-a.y)+shift
-			var end := Vector3(c.x,east_y(c.x)+rise,-c.y)+shift
 			var wide := a.distance_to(c)
 			var drop := .37*((i*5+k*3)%5)
-			cells.append([[low,low+Vector3.UP*top,end+Vector3.UP*(top+.012*cos(i*4.1+k)),end],[Vector2(run,drop+top),Vector2(run,drop),Vector2(run+wide,drop),Vector2(run+wide,drop+top)]])
+			var folds := int(round(wide/PITCH))*FOLDS
+			# 장마다 삭은 정도가 다르다. 짙은 밤색에서 볕에 바랜 붉은 갈색까지.
+			var tone: Color = [Color(1.12,.98,.92),Color(.80,.72,.72),Color(1.24,1.16,1.08),Color(.94,.80,.74)][(i*5+k*3)%4]
+			for m in folds:
+				var at := []
+				for e: int in [m,m+1]:
+					var t := float(e)/folds
+					var g := a.lerp(c,t)
+					var low := Vector3(g.x,east_y(g.x)+rise,-g.y)+out*(.010*cos(TAU*e/FOLDS)+.012*(k%2))
+					at.append([low,low+Vector3.UP*(top+.012*sin(e*.7+i*4.+k)),Vector2(run+wide*t,drop+top),Vector2(run+wide*t,drop)])
+				# 골마다 녹물이 흘러 아래로 갈수록 짙다.
+				var streak := .80+.34*dice.randf()
+				var high := tone*streak
+				var base := tone*streak*.72
+				cells.append([[at[0][0],at[0][1],at[1][1],at[1][0]],[at[0][2],at[0][3],at[1][3],at[1][2]],[base,high,high,base]])
 			run += wide
-	sheet(cells,gen("p_fence_rust",1.92,true,"ffffff"),"EastRust")
-	# 사진의 녹은 짙은 밤색이 아니라 볕에 바랜 붉은 갈색이다.
-	((get_child(-1) as MeshInstance3D).material_override as StandardMaterial3D).albedo_color = Color(1.2,1.24,1.28)
+	var skin := gen("p_fence_rust",1.92,true,"ffffff")
+	skin.vertex_color_use_as_albedo = true
+	skin.albedo_color = Color(1.32,1.50,1.66)
+	sheet(cells,skin,"EastRust")
 
 func low_at(u: float,v: float) -> Vector2:
 	return LOW_AT+LOW_U*u+LOW_V*v
@@ -401,7 +413,7 @@ func long_roof(u0: float,u1: float,v0: float,v1: float,eave: float,peak: float,o
 		var y_low := peak-fall*reach
 		var slope := Vector2(reach,fall*reach).length()
 		var long := u1-u0+.7
-		pantiles(tool,wall*Vector3(u0-.35,peak+.10,-mid),wall.basis*Vector3.RIGHT,wall.basis*Vector3(0,-fall,-side).normalized(),long,slope,parts,PackedVector2Array(),SLATE_TILE,.45)
+		pantiles(tool,wall*Vector3(u0-.35,peak+.10,-mid),wall.basis*Vector3.RIGHT,wall.basis*Vector3(0,-fall,-side).normalized(),long,slope,parts,PackedVector2Array(),SLATE_TILE,.45,.62)
 		var turn := wall.basis*Basis(Vector3.RIGHT,-side*atan(fall))
 		var middle := Vector3((u0+u1)*.5,(y_low+peak)*.5,(z_low-mid)*.5)
 		piece(wall*(middle+Vector3.UP*.03),Vector3(long,.10,slope),"5a4a3c",turn)
@@ -425,9 +437,9 @@ func low_house() -> void:
 	# 길 쪽 채
 	prism([low_at(9.6,9.6),low_at(18.5,9.6),low_at(18.5,17.2),low_at(9.6,17.2)],20.6,24.25,BOARD_DARK)
 	long_roof(9.6,18.5,9.6,17.2,24.25,26.95,Vector2(.45,.35),6,BOARD_DARK,"EastRoofNorth")
-	# 지붕에 덧댄 푸른 함석과 연통
-	var fall := (26.95-24.25)/3.8
-	piece(wall*Vector3(12.9,26.95-fall*2.75+.21,-16.15),Vector3(1.9,.03,2.0),"6#3a404c",wall.basis*Basis(Vector3.RIGHT,-atan(fall)))
+	# 처마 쪽 기와가 상한 자리에 덧댄 짙은 남색 골함석(N032·N033)과 연통
+	tin_patch(16.05,1.15,1.05)
+	tin_patch(11.3,2.3,1.35)
 	for u: float in [10.1,14.75]:
 		pipe_at([Vector3(u,24.0,-17.3),Vector3(u,26.0,-17.3)],.055,"b5b8b6")
 		tube(tubes,wall*Vector3(u,26.08,-17.3),.09,.12,"9ea19f")
@@ -469,12 +481,39 @@ func low_house() -> void:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var down := Vector3(0,-sin(lean),-cos(lean))
-	pantiles(tool,wall*(Vector3(15.04,25.47,-17.70)-down*1.03),wall.basis*Vector3.RIGHT,wall.basis*down,3.72,2.10,6,PackedVector2Array(),SLATE_TILE,.45)
+	pantiles(tool,wall*(Vector3(15.04,25.47,-17.70)-down*1.03),wall.basis*Vector3.RIGHT,wall.basis*down,3.72,2.10,6,PackedVector2Array(),SLATE_TILE,.45,.62)
 	tiled(tool,"EastLeanRoof")
 	torn_eave()
 	# 앞뜰과 텃밭 쪽 바닥
 	prism([low_at(7.6,10.2),low_at(9.8,10.2),low_at(9.8,17.4),low_at(7.6,17.4)],20.6,22.08,"s#5a5040")
 	prism([low_at(8.3,16.9),low_at(18.6,16.9),low_at(18.6,18.9),low_at(8.3,18.9)],20.8,22.3,"s#6b6860")
+
+# 길 쪽 지붕의 처마에 덧댄 골함석. u는 가운데, wide는 폭, long은 비탈을 따라 잰 길이다.
+func tin_patch(u: float,wide: float,long: float) -> void:
+	const PITCH := .064
+	const FOLDS := 6
+	var lean := atan((26.95-24.25)/3.8)
+	var down := Vector3(0,-sin(lean),-cos(lean))
+	var up := Vector3(0,cos(lean),-sin(lean))
+	var end := Vector3(u-wide*.5,26.95,-13.4)+down*(4.15/cos(lean)-.02)+up*.185
+	var count := int(wide/PITCH*FOLDS)
+	var cells := []
+	for i in count:
+		var at := []
+		for k: int in [i,i+1]:
+			var foot := end+Vector3.RIGHT*(wide*k/count)+up*.010*cos(TAU*k/FOLDS)
+			at.append([foot-down*long,foot+down*.012*sin(k*.21)])
+		var shade := .86+.14*cos(TAU*i/FOLDS)
+		var tone := Color(.15*shade,.17*shade,.29*shade)
+		cells.append([[at[0][0],at[1][0],at[1][1],at[0][1]],[Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN],[tone,tone,tone*.92,tone*.92]])
+	var skin := StandardMaterial3D.new()
+	skin.vertex_color_use_as_albedo = true
+	skin.vertex_color_is_srgb = true
+	skin.roughness = .42
+	sheet(cells,skin,"EastTinPatch")
+	for i in int(wide/.38):
+		for t: float in [.25,.65]:
+			piece(wall*(end+Vector3.RIGHT*(.2+i*.38)-down*long*t+up*.014),Vector3.ONE*.014,"a7a9ad",wall.basis)
 
 # 곁채 처마 끝에 덧댄 흰 골함석. 끝이 삭아 들쭉날쭉하고 못 자리마다 녹이 번졌다.
 func torn_eave() -> void:
