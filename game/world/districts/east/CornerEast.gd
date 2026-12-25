@@ -571,7 +571,7 @@ func low_at(u: float,v: float) -> Vector2:
 	return LOW_AT+LOW_U*u+LOW_V*v
 
 # 용마루가 u 방향인 맞배지붕과 양쪽 박공. v0과 v1은 벽 자리, out은 처마가 나온 길이다.
-func long_roof(u0: float,u1: float,v0: float,v1: float,eave: float,peak: float,out: Vector2,parts: int,board: String,title: String,tile := SLATE_TILE) -> void:
+func long_roof(u0: float,u1: float,v0: float,v1: float,eave: float,peak: float,out: Vector2,parts: int,board: String,title: String,tile := SLATE_TILE,south := tile) -> void:
 	var mid := (v0+v1)*.5
 	var fall := (peak-eave)/(mid-v0)
 	var tool := SurfaceTool.new()
@@ -582,7 +582,7 @@ func long_roof(u0: float,u1: float,v0: float,v1: float,eave: float,peak: float,o
 		var y_low := peak-fall*reach
 		var slope := Vector2(reach,fall*reach).length()
 		var long := u1-u0+.7
-		pantiles(tool,wall*Vector3(u0-.35,peak+.10,-mid),wall.basis*Vector3.RIGHT,wall.basis*Vector3(0,-fall,-side).normalized(),long,slope,parts,PackedVector2Array(),tile,.45,.62)
+		pantiles(tool,wall*Vector3(u0-.35,peak+.10,-mid),wall.basis*Vector3.RIGHT,wall.basis*Vector3(0,-fall,-side).normalized(),long,slope,parts,PackedVector2Array(),south if side<0. else tile,.45,.62 if tile==SLATE_TILE else .14)
 		var turn := wall.basis*Basis(Vector3.RIGHT,-side*atan(fall))
 		var middle := Vector3((u0+u1)*.5,(y_low+peak)*.5,(z_low-mid)*.5)
 		piece(wall*(middle+Vector3.UP*.03),Vector3(long,.10,slope),"5a4a3c",turn)
@@ -824,10 +824,10 @@ func low_house() -> void:
 	var plaster := "2#a89e8a"
 	# 남쪽 채
 	prism([low_at(.12,.12),low_at(15.4,.12),low_at(15.4,10.3),low_at(.12,10.3)],20.2,24.85,plaster)
-	long_roof(.12,15.4,.12,10.3,24.85,27.75,Vector2(.55,.6),4,plaster,"EastRoofSouth")
+	long_roof(.12,15.4,.12,10.3,24.85,27.75,Vector2(.55,.6),4,plaster,"EastRoofSouth",Color(.205,.188,.170))
 	# 길 쪽 채
 	prism([low_at(9.6,9.6),low_at(18.5,9.6),low_at(18.5,17.2),low_at(9.6,17.2)],20.6,24.25,BOARD_DARK)
-	long_roof(9.6,18.5,9.6,17.2,24.25,26.95,Vector2(.45,.35),6,BOARD_DARK,"EastRoofNorth")
+	long_roof(9.6,18.5,9.6,17.2,24.25,26.95,Vector2(.45,.35),6,BOARD_DARK,"EastRoofNorth",Color(.140,.160,.186),Color(.36,.315,.255))
 	# 처마 쪽 기와가 상한 자리에 덧댄 짙은 남색 골함석(N032·N033)과 연통
 	tin_patch(15.6,1.25,1.75)
 	tin_patch(11.3,2.3,2.0)

@@ -865,6 +865,8 @@ func lamp_and_pole() -> void:
 	rounded(0,.45,0,.52,.88,.28,.02,"4e3029",.85)
 	rounded(0,.915,.0,.56,.05,.34,.015,"452a24",.85)
 	b(0,.45,.145,.44,.74,.012,"553530")
+	# 문짝의 녹. 아래쪽과 모서리부터 칠이 일어난다.
+	ribbed(Transform3D(wall.basis,wall*Vector3(-.215,.085,.1525)),PackedVector2Array([Vector2.ZERO,Vector2(.43,0),Vector2(.43,.73),Vector2(0,.73)]),[0.],ribbed_skin("5d3a33",1.6,.25,.2,0.,.2),func(x: float,_row: int) -> float: return .50+.12*sin(x*17.),"HydrantDoor",[],1.6,.0004)
 	b(.16,.47,.158,.03,.09,.02,"3b2a26")
 	for x: float in [-.17,.17]:
 		b(x,.01,0,.08,.06,.24,"3b2a26")
