@@ -2,18 +2,20 @@ extends "res://world/districts/west/LookoutStair.gd"
 ## 전망 계단을 끝까지 오른 굽이. N070·N080 사진에서 읽었다. 자리와 높이는 BrowLine.gd에 있다.
 ## 격자 틀 비탈 위쪽과 나무 뒤, 집 뒷벽은 사진에 가려 추정으로 이었다.
 const Line := preload("res://world/districts/west/BrowLine.gd")
-const FRAME_FROM := 5.55
-const FRAME_TO := 13.0
-const FRAME_COLUMNS := 8
-const FRAME_ROW := .56
+const FRAME_FROM := 10.45
+const FRAME_TO := 15.5
+const FRAME_COLUMNS := 6
+const FRAME_ROW := .70
 ## 비탈의 단면. [바닥에서 높이, 안쪽으로 들어간 거리]
 const BROW_FACE := [[-.6,-.24],[0.,0.],[.75,.30],[1.36,.58],[1.72,.86],[2.2,1.32],[3.2,2.30],[4.12,3.30],[5.2,4.42]]
-const FRAME_BEAM := .075
+const FRAME_BEAM := .062
 const FRAME_PROUD := .105
 ## 난간 밖 구운 땅의 높이. 동서 138, 남북 192에서 2m 간격
 const BROW_LOW := [[50.09,48.85,47.10,45.35,43.92,42.39],[49.71,48.76,47.18,45.58,44.15,42.62],[49.6,49.19,47.61,45.92,44.50,42.61],[49.5,48.90,47.97,46.54,45.00,43.57],[49.5,48.95,48.00,47.01,45.85,44.70]]
 const BROW_LITTER := ["6b5844","7d6a52","57493a","8d7a60","4d4136"]
 const BROW_WIDE := ["376b2b","4e8638","41782f","2a5824","63994a"]
+## 물길 옆 나무는 볕을 받아 훨씬 밝다.
+const BROW_LIGHT := ["5f9a45","78b358","6aa64c","4d8639","8cc067"]
 const BROW_DARK := ["284a22","315a29","1f3d1c","3c6a30","2a5024"]
 
 func build_brow(hill: HareHill,village: Node3D,height: Callable) -> void:
@@ -30,7 +32,7 @@ func build_brow(hill: HareHill,village: Node3D,height: Callable) -> void:
 	add_child(gear)
 	brow_floor(village)
 	brow_steps(hill.view_flight.lips[0])
-	drain(Line.side(func(s: float) -> float: return Line.foot(s)-.19,24.2,4.86,.35))
+	drain(Line.side(func(s: float) -> float: return Line.foot(s)-.19,24.2,Line.LAMP.x+.31,.35))
 	grid_slope()
 	smooth_ends()
 	corner_bank()
@@ -90,7 +92,7 @@ func brow_floor(village: Node3D) -> void:
 	var node := MeshInstance3D.new()
 	node.name = "BrowFloor"
 	node.mesh = tool.commit()
-	node.material_override = cement_road(false,Color(.51,.55,.60))
+	node.material_override = cement_road(false,Color(.62,.65,.68))
 	add_child(node)
 	# 계단 맨 위 참과 집 쪽으로 넓어지는 바닥도 같은 빛깔로 덮는다.
 	for box: AABB in [AABB(Vector3(138.2,48.6,-201.9),Vector3(2.7,.8,3.4)),AABB(Vector3(124.2,51.6,-186.6),Vector3(9.6,3.1,9.2))]:
@@ -128,9 +130,9 @@ func brow_steps(top: Array) -> void:
 	var last := Vector3.INF
 	for i in 9:
 		var t := i/8.
-		var p := Line.spot(lerpf(14.0,12.7,t),lerpf(-1.5,.22,t))+Vector3.UP*.022
+		var p := Line.spot(lerpf(16.7,13.5,t),lerpf(-.75,.70,t))+Vector3.UP*.022
 		if last!=Vector3.INF:
-			span(last,p,.13+.02*sin(i*3.),.05,"s#55544e")
+			span(last,p,.16+.03*sin(i*3.),.03,"s#454543")
 		last = p
 
 # --- 비탈 ----------------------------------------------------------------------
@@ -157,7 +159,7 @@ func grid_slope() -> void:
 	var wave := FastNoiseLite.new()
 	wave.seed = 700
 	wave.frequency = 1.
-	const ROWS := 8
+	const ROWS := 7
 	const FIRST := -1
 	var wide := (FRAME_TO-FRAME_FROM)/FRAME_COLUMNS
 	# 한 칸을 나누는 자리 [칸에서의 위치, 틀 여부]
@@ -198,12 +200,12 @@ func grid_slope() -> void:
 			var hang := fposmod(float(v[0]),1.)
 			var drip := clampf(.5+1.1*wave.get_noise_3dv(Vector3(s*5.,y*.5,9.)),0.,1.)
 			var blot := clampf(.45+.9*wave.get_noise_3dv(at*.8+Vector3.ONE*30.),0.,1.)
-			var tone := lerpf(.44,.27,blot)*lerpf(1.,.76,drip*smoothstep(1.,.2,hang)*(1.-frame))
+			var tone := lerpf(.47,.35,blot)*lerpf(1.,.80,drip*smoothstep(1.,.2,hang)*(1.-frame))
 			if frame>.5:
-				tone = lerpf(.53,.38,blot)
+				tone = lerpf(.54,.44,blot)
 			elif hang>.72:
 				tone = lerpf(tone,.56,.55*smoothstep(.45,.75,drip))
-			var hue := Color(tone*.93,tone*.975,tone*1.03)
+			var hue := Color(tone*.98,tone*.995,tone*.99)
 			hue = hue.lerp(Color(.27,.29,.19),.38*smoothstep(.15,.5,wave.get_noise_3dv(at*1.3+Vector3.ONE*60.)))
 			tool.set_color(hue)
 			tool.set_uv(Vector2(s,y))
@@ -252,8 +254,8 @@ func smooth_ends() -> void:
 		var steep := on_face(s,y,.03+.10*smoothstep(.75,1.,u))
 		var upright := Line.spot(s,Line.foot(s)+.10*v+1.5*maxf(0.,v-.8))
 		upright.y = Line.along(s).y+y-.6*maxf(0.,v-.8)
-		return upright.lerp(steep,smoothstep(2.4,4.9,s)),
-		func(u: float,v: float) -> Vector3: return -Line.right_of(lerpf(0.,FRAME_FROM,u))+Vector3.UP*.4*v,7001,Color(.40,.42,.445),.22,true,skin)
+		return upright.lerp(steep,smoothstep(FRAME_FROM-3.1,FRAME_FROM-.6,s)),
+		func(u: float,v: float) -> Vector3: return -Line.right_of(lerpf(0.,FRAME_FROM,u))+Vector3.UP*.4*v,7001,Color(.47,.47,.455),.22,true,skin)
 	var cement := func(u: float,v: float) -> Vector3:
 		var s := lerpf(FRAME_TO,24.9,u)
 		var tall := 2.35+.12*sin(s*1.7)-.35*smoothstep(20.,24.,s)
@@ -313,7 +315,7 @@ func corner_bank() -> void:
 		var u := fposmod(i*.618,1.)
 		var at := along_line(foot_line,u)+(inward.call(u) as Vector3)*(1.4+3.2*dice.randf())+Vector3.UP*2.6
 		var crown := at+Vector3.UP*dice.randf_range(2.6,5.8)-(inward.call(u) as Vector3)*dice.randf_range(.3,1.5)
-		span(at,crown,.10,.10,"3a3228")
+		span(at,crown,.10,.10,"2b2a22")
 		for k in 4:
 			leaf_mass(crown+Vector3(cos(k*1.6+i),.3-.3*k,sin(k*1.6+i))*.95,Vector3(1.1,.75,1.1),46,BROW_DARK if k%2 else WOODS,1.0,1.8)
 
@@ -324,7 +326,7 @@ func lamp_foot() -> void:
 	piece(at+Vector3.UP*.08,Vector3(.50,.60,.58),"s#4a4b4b",axes)
 	piece(at+axes.z*.30+axes.x*.05+Vector3.UP*.02,Vector3(.24,.22,.03),"15140f",axes)
 	piece(at-axes.z*.30+axes.x*.05+Vector3.UP*.02,Vector3(.24,.22,.03),"15140f",axes)
-	cast_lamp(at+Vector3.UP*.40)
+	cast_lamp(at+Vector3.UP*.40,-Line.right_of(Line.LAMP.x)*.36)
 
 # --- 철망 ----------------------------------------------------------------------
 
@@ -346,7 +348,7 @@ func old_net(path: PackedVector3Array) -> void:
 		if k==0:
 			continue
 		var a: Vector3 = feet[k-1]
-		span(a+Vector3.UP*TALL,p+Vector3.UP*TALL,.046,.040,"m#"+["7c443a","86503f","74423b"][k%3])
+		span(a+Vector3.UP*TALL,p+Vector3.UP*TALL,.046,.040,"m#"+["7d5850","856058","74524c"][k%3])
 		span(a+Vector3.UP*.07,p+Vector3.UP*.07,.016,.016,"m#7fa9a8")
 		var long := a.distance_to(p)
 		var way := (p-a).normalized()
@@ -410,11 +412,11 @@ func rock_below() -> void:
 		var v := 1.-absf(dice.randf()-dice.randf())*(.35+.55*smoothstep(.55,1.,u))
 		leaf_mass((at.call(u,v) as Vector3)+Vector3.UP*.08,Vector3(.42,.16,.42),22,FERN if i%3 else WOODS,.35,.8)
 	# 집 앞의 우거진 떨기
-	for i in 46:
-		var s := dice.randf_range(16.4,20.)
+	for i in 80:
+		var s := dice.randf_range(16.8,21.)
 		var d := Line.net(s)-dice.randf_range(.55,2.5)
-		var p := Line.spot(s,d)+Vector3.UP*dice.randf_range(-.7,.55)
-		leaf_mass(p,Vector3(.52,.46,.52),38,BROW_WIDE if i%2 else WOODS,.6,1.2)
+		var p := Line.spot(s,d)+Vector3.UP*dice.randf_range(-.7,.8)
+		leaf_mass(p,Vector3(.52,.46,.52),38,BROW_LIGHT if i%2 else BROW_WIDE,.6,1.2)
 
 # 물길 옆에 홀로 선 가는 나무. 큰 잎을 단 가지가 길 위로 늘어진다.
 func lane_tree() -> void:
@@ -426,7 +428,7 @@ func lane_tree() -> void:
 	gear.pipe(trunk,.052,BARK,false)
 	gear.pipe([trunk[2],trunk[2]+Vector3.UP*.9-left*.35-ahead*.1,trunk[2]+Vector3.UP*2.1-left*.7],.032,BARK,false)
 	# [시작 높이, 옆, 앞뒤, 끝 높이]
-	for q: Array in [[1.9,1.5,-.9,1.55],[2.2,1.9,.3,2.3],[2.6,1.2,-1.5,2.7],[3.0,1.6,.9,3.6],[3.3,.5,-1.7,3.7],[2.0,-.9,-1.2,1.75],[2.9,-1.2,.4,3.5],[3.4,.2,1.2,4.4],[3.4,.9,-.3,4.5],[3.2,2.2,-.6,4.0],[3.4,-.8,-.9,4.6],[2.8,1.9,-1.6,3.3],[3.4,1.5,.4,5.0]]:
+	for q: Array in [[2.1,1.5,-.9,2.35],[2.3,1.9,.3,2.75],[2.6,1.2,-1.5,2.7],[3.0,1.6,.9,3.6],[3.3,.5,-1.7,3.7],[2.2,-.9,-1.2,2.3],[2.9,-1.2,.4,3.5],[3.4,.2,1.2,4.4],[3.4,.9,-.3,4.5],[3.2,2.2,-.6,4.0],[3.4,-.8,-.9,4.6],[2.8,1.9,-1.6,3.3],[3.4,1.5,.4,5.0]]:
 		var from := foot+Vector3.UP*float(q[0])+left*.06
 		var tip := foot+left*float(q[1])+ahead*float(q[2])+Vector3.UP*float(q[3])
 		var knee := from.lerp(tip,.5)+Vector3.UP*.28
@@ -435,7 +437,7 @@ func lane_tree() -> void:
 			var t := dice.randf_range(.25,1.05)
 			var p := from.lerp(knee,t*2.) if t<.5 else knee.lerp(tip,t*2.-1.)
 			p += Vector3(dice.randf_range(-.32,.32),dice.randf_range(-.26,.16),dice.randf_range(-.32,.32))
-			sprig(p,Vector3(dice.randf_range(-.6,.6),.7,dice.randf_range(-.6,.6)),dice.randf()*TAU,dice.randf_range(.45,.85),BROW_WIDE[i%5])
+			sprig(p,Vector3(dice.randf_range(-.6,.6),.7,dice.randf_range(-.6,.6)),dice.randf()*TAU,dice.randf_range(.45,.85),BROW_LIGHT[i%5])
 	# 밑동의 흙과 낙엽, 잔풀
 	bulk_rock(foot+Vector3.DOWN*.10,Vector3(.30,.085,.36),7010,Color(.24,.20,.14),24)
 	for i in 60:
@@ -459,10 +461,10 @@ func brow_wood() -> void:
 	for i in 210:
 		var s := -.5+25.5*fposmod(i*.618,1.)
 		var framed := s>FRAME_FROM-1.2 and s<FRAME_TO+.6
-		var d := Line.foot(s)+(3.35 if framed else 1.0)+dice.randf_range(0.,2.2)
+		var d := Line.foot(s)+(4.25 if framed else 1.0)+dice.randf_range(0.,2.2)
 		var p: Vector3 = ground.call(s,d)
 		if framed:
-			p.y = Line.along(s).y+4.05+(d-Line.foot(s)-3.3)*.85
+			p.y = Line.along(s).y+5.0+(d-Line.foot(s)-4.2)*.85
 		leaf_mass(p+Vector3.UP*(.12 if framed else .75),Vector3(.62,.40,.62),36,WOODS if i%3 else BROW_WIDE,.6,1.25)
 	# 굽이 모서리. 옛 돌단이 남은 자리라 더 두껍게 덮는다.
 	for i in 90:
@@ -482,12 +484,25 @@ func brow_wood() -> void:
 		var tall := dice.randf_range(2.6,5.4)
 		var crown := p+Vector3.UP*tall
 		var lean := -Line.right_of(clampf(s,0.,24.))*dice.randf_range(.2,1.1)
-		span(p-Vector3.UP*.3,crown+lean*.5,.14,.14,"3a3228")
+		span(p-Vector3.UP*.3,crown+lean*.5,.14,.14,"2b2a22")
 		for k in 5:
 			var a := k*2.4+i
 			var tip := crown+lean+Vector3(1.15*cos(a),.55-.42*k,1.15*sin(a))
-			span(crown-Vector3.UP*tall*.35,tip,.05,.05,"463b2f")
+			span(crown-Vector3.UP*tall*.35,tip,.05,.05,"2f2e25")
 			leaf_mass(tip,Vector3(1.2,.80,1.2),50,BROW_DARK if k%2 else WOODS,1.0,1.9)
+
+	# 길 위로 솟은 숲. 줄기는 보이지 않고 잎 덩이가 층층이 쏟아져 하늘을 가린다.
+	for i in 46:
+		var s := -1.+26.*fposmod(i*.618+.15,1.)
+		var corner := s<9.6
+		var d := dice.randf_range(2.,4.2) if corner else dice.randf_range(6.4,8.6)
+		var p: Vector3 = ground.call(clampf(s,-.1,25.),d)
+		var tall := dice.randf_range(6.,8.4) if corner else dice.randf_range(4.2,6.6)
+		for k in 9:
+			var up := (k+.6)/9.
+			var a := k*2.4+i
+			var reach := 1.5*sqrt(sin(PI*clampf(up,.12,.95)))
+			leaf_mass(p+Vector3(cos(a)*reach,tall*up+.4,sin(a)*reach),Vector3(1.05,.60,1.05),46,[BROW_WIDE,WOODS,BROW_DARK][(k+i)%3],.9,1.7)
 
 # --- 흰 골함석 집 ---------------------------------------------------------------
 
