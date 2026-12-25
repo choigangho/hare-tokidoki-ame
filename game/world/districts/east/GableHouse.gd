@@ -11,7 +11,7 @@ const RISE := .57
 const POST := "35291f"
 const LIME := "bab6aa"
 const LATTICE := ["2a2623","2f2a26","332d28"]
-const TILE_HUE := "43474b"
+const TILE_HUE := "464645"
 var south := Transform3D.IDENTITY
 
 func build_tile_house(village: Node3D,height: Callable) -> void:
