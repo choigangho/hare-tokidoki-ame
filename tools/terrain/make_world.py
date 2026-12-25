@@ -504,6 +504,7 @@ def main():
                 MH.quad("H_door", (*(p0 - t), zd + 0.02), (*(p0 + t), zd + 0.02), (*(p0 + t), zd + 2.0), (*(p0 - t), zd + 2.0))
     # ── 벽 없는 지붕·물길 구조 ──
     for c in HJ.get("canopies", []):
+        if c["id"] == "B2325": continue   # 승강장 지붕은 StationRoof.gd
         g = Polygon(c["poly"]).buffer(0); zt = float(np.max(zdem(H, *np.asarray(g.exterior.coords).T))) + 3.0
         add_top(MB, "B_canopy", g, lambda q, zt=zt: np.full(len(q), zt), cell=50); prism(MB, "B_canopy", g, zt - 0.25, zt)
     from layers_common import surface_fns
