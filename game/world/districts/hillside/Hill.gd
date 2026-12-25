@@ -57,6 +57,8 @@ var view_flight := {}
 var view_net := PackedVector3Array()
 ## 맨 위 굽이의 철망 밑선(west/BrowLine.gd)
 var brow_net := PackedVector3Array()
+## 학교 앞길 난간 밑의 낮은 턱. 겉은 west/SchoolStair.gd가 세운다.
+var school_curb := PackedVector3Array()
 ## 덩굴 비탈길에서 능선까지 이어지는 흰 난간의 밑선
 var vine_rail := PackedVector3Array()
 var view_drain := PackedVector3Array()

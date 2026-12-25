@@ -629,7 +629,7 @@ void fragment() {
 			base = mix(base,parched,verge_zone*upward*.94);
 		}
 		// N149. 교문에서 넓어지는 다진 흙 운동장. 관찰원과 벤치 아래는 잔디를 남긴다.
-		if (ground_pos.x>181. && ground_pos.x<229. && ground_pos.y< -152. && ground_pos.y> -207. && bank_profile.x>22.8) {
+		if (ground_pos.x>177. && ground_pos.x<229. && ground_pos.y< -152. && ground_pos.y> -207. && bank_profile.x>22.8) {
 			vec2 yard_m = vec2(ground_pos.x,-ground_pos.y);
 			// N098. 수돗가 앞에서 모래밭이 넓어지되 관찰원의 두 화단과 그늘은 비워 둔다.
 			float wing = smoothstep(167.,177.,yard_m.y);
@@ -645,6 +645,9 @@ void fragment() {
 			float mouth = path_distance(yard_m,vec2(184.65,154.35),vec2(193.,163.4));
 			float corner = min(5.1-abs(yard_m.x-189.35),4.7-abs(yard_m.y-161.7));
 			apron = max(max(apron,corner),min(1.68+along*3.55-mouth,yard_m.y-153.45));
+			// N098. 피난계단 앞마당도 길 밑까지 모래흙이다.
+			apron = max(apron,min(min(yard_m.x-178.2,194.-yard_m.x),min(yard_m.y-182.6,203.5-yard_m.y)));
+			apron = max(apron,min(min(yard_m.x-178.2,184.2-yard_m.x),yard_m.y-172.));
 			float scuff = texture(earth_tex,ground_pos*.102).r;
 			// 모래와 잔디 사이 발자국이 모인 곳은 흙빛이 더 짙다.
 			float rim = apron+2.1*(scuff-.28)+1.22*(grain-.25)+.31*sin(yard_m.x*1.7+yard_m.y*.9);

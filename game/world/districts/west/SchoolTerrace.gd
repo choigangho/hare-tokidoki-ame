@@ -35,19 +35,19 @@ func build_terrace(hill: HareHill,village: Node3D,height: Callable) -> void:
 	gear.finish()
 	close("SchoolTerrace_")
 
-# 세로로 선 막돌을 틈이 보이게 맞물린 옹벽. 윗돌은 햇볕에 바래고 밑돌에는 물때가 앉았다.
+# 납작한 막돌을 줄눈으로 메운 회색 옹벽. 윗선에서 검은 물때가 길게 흘러내렸다.
 func stone_bank() -> void:
 	var low := LINE.map(func(_q: Vector2) -> float: return FOOT)
 	var high := LINE.map(func(_q: Vector2) -> float: return BANK_TOP)
 	var face := CarvedWall.new(LINE,low,high,-1.,.10,2250,.38)
-	face.tones = ["b9ad95","a69c88","c4b8a0","978e7d","b0a591","cbbfa6","9d9382"]
-	face.mud = Color(.47,.44,.38)
-	face.roundness = .7
-	face.sunned = .5
-	face.mortar = .35
-	face.shade = Vector2(.74,1.08)
-	face.drip = .30
-	face.fill(.29,[],.008,.040)
+	face.tones = ["bcbab2","a9a8a3","c6c3b9","9c9b97","b4b2ab","c1bdb0","a2a19c","b8b1a2"]
+	face.mud = Color(.60,.595,.57)
+	face.roundness = .30
+	face.sunned = .14
+	face.mortar = .8
+	face.shade = Vector2(.80,1.03)
+	face.drip = .45
+	face.fill(.25,[],.011,.016)
 	face.backing()
 	face_up(face,"SchoolTerraceStones")
 	stone_skin("SchoolTerraceStones")
