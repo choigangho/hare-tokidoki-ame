@@ -27,7 +27,7 @@ var snug := false
 # 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
 const GRAINS := {
 	"pane":["87939a"],
-	"painted":["63472f","b4b8b7","dfe3e2","25282b","4a4d4e","a8958c","3f4243","8f9392","5c4c45","a9b4bd"],
+	"painted":["63472f","b4b8b7","dfe3e2","25282b","4a4d4e","a8958c","3f4243","8f9392","5c4c45","a9b4bd","b9bfc2","2f55a8","d8452f","d9772f"],
 	"plaster":["ccd0ce","d9d5c9"],
 	"cement":["b9b5aa","9b9a95","8b8b86"]}
 
@@ -53,6 +53,7 @@ func build(foot: Walk,south: PackedVector3Array,rows: Array) -> void:
 	shop_side()
 	rails()
 	posts()
+	walk_signals()
 	white_house()
 	rail_side()
 	station_side(rows)
@@ -221,6 +222,66 @@ func rails() -> void:
 				line.append(p)
 		if line.size()>1:
 			rail(line)
+
+## 횡단보도 양쪽의 보행 신호. 흰 기둥에 두 칸 등과 파란 테 표지가 붙고, 가게 쪽에는 주황 나팔 스피커가 있다(N339 H135·H315).
+func walk_signals() -> void:
+	var near := Vector3(-1.35,0,kerb_at(-1.35)+.26)
+	near.y = ground(near)
+	if not is_finite(near.y):
+		near.y = 0.
+	walk_signal(near,Vector3.FORWARD,true)
+	var far := to_local(Vector3(187.6,3.27,-43.85))
+	walk_signal(far,Vector3.BACK,false)
+
+func walk_signal(foot: Vector3,face: Vector3,speaker: bool) -> void:
+	const COAT := "b9bfc2"
+	# right 는 신호를 마주 보는 사람의 오른쪽이다.
+	var right := Vector3.UP.cross(face)
+	var axes := Basis(right,Vector3.UP,face)
+	var turn := atan2(face.x,face.z)
+	tube(rods,foot+Vector3.UP*1.22,.048,2.44,COAT)
+	tube(rods,foot+Vector3.UP*.03,.085,.06,"8f9392")
+	walker.lamp_posts.append(to_global(foot))
+	var box := foot+Vector3.UP*2.86+face*.05
+	piece(box,Vector3(.46,.90,.20),COAT,axes)
+	for k in 2:
+		var eye := box+Vector3.UP*(.215-.43*k)+face*.10
+		for side: float in [-1.,1.]:
+			piece(eye+right*.185*side+face*.05,Vector3(.03,.37,.10),COAT,axes)
+			piece(eye+Vector3.UP*.185*side+face*.05,Vector3(.40,.03,.10),COAT,axes)
+		piece(eye+face*.01,Vector3(.34,.34,.02),"4a4d4e" if k else "3f4243",axes)
+		# 차도가 초록불이라 위 칸의 선 사람만 붉게 켜 둔다.
+		var ink := "8f9392" if k else "d8452f"
+		var at := eye+face*.024
+		tube(rods,at+Vector3.UP*.105,.026,.052,ink)
+		piece(at+Vector3.UP*.02,Vector3(.075,.11,.012),ink,axes)
+		for side: float in [-1.,1.]:
+			var spread := .055 if k else .02
+			span(at+Vector3.UP*-.03+right*.018*side,at+Vector3.UP*-.135+right*spread*side,.026,.012,ink)
+			span(at+Vector3.UP*.065+right*.045*side,at+Vector3.UP*-.03+right*(spread+.045)*side,.018,.012,ink)
+	# 파란 테 표지
+	var board := foot+Vector3.UP*2.86+right*.44+face*.14
+	piece(board,Vector3(.34,.88,.02),"2f55a8",axes)
+	piece(board+face*.008,Vector3(.30,.84,.02),"dfe3e2",axes)
+	span(foot+Vector3.UP*2.7,board-face*.02-Vector3.UP*.16,.03,.03,COAT)
+	for column in 2:
+		var words: String = ["自転車","歩行者"][column]
+		for k in 3:
+			letter(words[k],board+right*(-.07+.14*column)+Vector3.UP*(.32-.145*k)+face*.022,.135,"2f55a8",turn)
+	for k in 2:
+		letter("専用"[k],board+Vector3.UP*(-.16-.145*k)+face*.022,.135,"2f55a8",turn)
+	for node: Node in get_children().slice(-8):
+		(node as Label3D).font = HareFonts.of(HareFonts.GOTHIC)
+		(node as Label3D).outline_modulate = Color("2f55a8")
+		(node as Label3D).outline_size = 5
+	if speaker:
+		var elbow := foot+Vector3.UP*2.36-right*.55
+		span(foot+Vector3.UP*2.36,elbow,.035,.035,COAT)
+		span(elbow,elbow+Vector3.UP*.62,.035,.035,COAT)
+		for k in 6:
+			var mouth := elbow+Vector3.UP*.66+face*(.03+.03*k)
+			tube(rods,mouth,.03+.013*k,.032,"d9772f")
+			rods["d9772f"][-1] = Transform3D(axes*Basis(Vector3.RIGHT,PI*.5)*Basis.from_scale(Vector3(.03+.013*k,.032,.03+.013*k)),mouth)
 
 ## 지붕을 받치는 가는 쇠기둥. 연석에서 조금 들어온 줄에 서고, 위에서 가새와 가로보로 벽에 이어진다.
 func posts() -> void:
