@@ -1013,9 +1013,9 @@ func slope_blocks() -> void:
 							# 줄눈은 얕고 둥글게 꺼진다. 깊게 접으면 비 오는 날 젖은 턱이 하얗게 번쩍인다.
 							var lift := lerpf(-.0028,push+.0012*stain.get_noise_3d(g.x*20.,g.y*20.,g.z*20.),smoothstep(0.,.006,d))
 							# 윗단에서 흘러내린 검은 물때와 밑단의 습기
-							var drip := smoothstep(-.05,.35,stain.get_noise_2d((run+x)*6.,y*.7))*(1.-smoothstep(.0,.85,top-y))
+							var drip := smoothstep(-.05,.35,stain.get_noise_2d((run+x)*6.,y*.7))*(1.-smoothstep(.0,.85+.5*stain.get_noise_1d((run+x)*2.+60.),top-y))
 							var v := (.47+.10*stain.get_noise_3d(g.x*2.,g.y*3.,g.z*2.))*tone*(1.-.45*drip)
-							v *= 1.-.26*(1.-smoothstep(.0,.0055,d))-.24*(1.-smoothstep(.0,.45,y-19.6))
+							v *= 1.-.26*(1.-smoothstep(.0,.0055,d))-.40*(1.-smoothstep(.0,.55+.35*stain.get_noise_1d((run+x)*3.),y-19.6))
 							var spot := p+n*side*(1.+lift/.075)
 							# 볕이 덜 드는 데는 이끼가 옅게 앉아 푸른 갈색이 돈다.
 							var moss := smoothstep(-.10,.35,stain.get_noise_3d(g.x*1.3+9.,g.y*1.1,g.z*1.3))
