@@ -261,6 +261,7 @@ func run() -> void:
 		check_garage_row()
 		check_park_row()
 		check_park_corner()
+		check_step_corner()
 		check_stoops(routes.get("stoops",[]))
 		check_shrine()
 		check_gym()
@@ -5466,7 +5467,7 @@ func check_kiriya() -> void:
 	const NorthRow := preload("res://world/districts/west/NorthRow.gd")
 	var row := town.get_node("NorthRow") as NorthRow
 	# 역 앞길의 난간·울타리·3층집 경계는 StationWalks 가 센 만큼 더한다.
-	if row.first_edge!=66 or row.limits.is_empty() or not walker.station_walks or edges.size()!=row.first_edge+row.limits.size()+2+walker.station_walks.edge_count:
+	if row.first_edge!=74 or row.limits.is_empty() or not walker.station_walks or edges.size()!=row.first_edge+row.limits.size()+2+walker.station_walks.edge_count:
 		push_error("[town] 기존 26곳 진열창·역 북쪽 경계·꽃집 앞 난간 등록 확인 필요")
 		failed = true
 		return
@@ -7369,6 +7370,44 @@ func check_park_corner() -> void:
 			return
 	print("[town] 공원 앞 모퉁이 두 길 왕복과 앞면 막힘 통과")
 
+func check_step_corner() -> void:
+	var walker := town.walker
+	for z: float in [-24.35,-23.3]:
+		var path := PackedVector3Array()
+		for x: float in [33.8,37.,40.,43.,46.,48.8,51.4,53.5]:
+			path.append(Vector3(x,walker.height_at(Vector2(x,z)),z))
+			if absf(path[-1].y-2.72)>.2:
+				push_error("[town] 돌계단 어귀 높이 확인 "+str(path[-1]))
+				failed = true
+				return
+		walker.reset()
+		walker.foot_y = path[0].y
+		walker.eye = path[0]+Vector3.UP*walker.EYE
+		follow(path)
+		path.reverse()
+		follow(path)
+		if failed:
+			return
+	for at: Vector2 in [Vector2(35.2,-25.2),Vector2(39.5,-25.),Vector2(43.4,-25.),Vector2(47.6,-25.25),Vector2(50.2,-25.3)]:
+		walker.foot_y = 2.72
+		if not walker.near_obstacle(at):
+			push_error("[town] 돌계단 어귀 앞면 막힘 누락 "+str(at))
+			failed = true
+			return
+	# 돌기둥 사이로 계단을 끝까지 올랐다가 내려온다.
+	var climb := PackedVector3Array()
+	for at: Vector2 in [Vector2(51.9,-24.6),Vector2(52.62,-26.2),Vector2(52.66,-27.5),Vector2(52.6,-28.6),Vector2(52.4,-31.),Vector2(52.4,-36.4)]:
+		climb.append(Vector3(at.x,walker.height_at(at),at.y))
+	walker.reset()
+	walker.foot_y = climb[0].y
+	walker.eye = climb[0]+Vector3.UP*walker.EYE
+	follow(climb)
+	climb.reverse()
+	follow(climb)
+	if failed:
+		return
+	print("[town] 돌계단 어귀 두 줄 왕복과 앞면 막힘 통과")
+
 func check_cats() -> void:
 	var cats := town.get_node_or_null("Cats") as HareCats
 	if not cats or cats.residents.size()!=5:
@@ -8728,7 +8767,7 @@ func check_quay_rise() -> void:
 	var walker := town.walker
 	for delta: float in [0.,-.32,.32]:
 		var x := Rise.X+delta
-		var path := PackedVector3Array([Vector3(x,0,-24.2),Vector3(x,0,-28.54),
+		var path := PackedVector3Array([Vector3(52.68+delta*.4,0,-24.2),Vector3(52.68+delta*.4,0,-27.9),Vector3(x,0,-28.9),
 			Vector3(x,0,-36.55-delta),Vector3(50.74,0,-36.55-delta),
 			Vector3(34.65,0,-Rise.lip(34.65)-.8-delta)])
 		for run: Array in Rise.FLIGHTS:
@@ -8737,12 +8776,12 @@ func check_quay_rise() -> void:
 				var y: float = Rise.BASE+(run[3]+i+1)*Rise.RISE
 				var h := walker.height_at(Vector2(x,-n))
 				if not is_finite(h) or absf(h-y)>.002:
-					push_error("[town] 수국 계단 높이 확인 %s"%Vector3(x,y,-n))
+					push_error("[town] 돌계단 높이 확인 %s"%Vector3(x,y,-n))
 					failed = true
 					return
 				for side: float in [-1.,1.]:
 					if not walker.hill.blocked(Vector2(Rise.X+side*Rise.HALF,-n),y):
-						push_error("[town] 수국 계단 난간 확인 %s"%Vector3(x,y,-n))
+						push_error("[town] 돌계단 옆 막힘 확인 %s"%Vector3(x,y,-n))
 						failed = true
 						return
 		lookout_round_trip(path)
@@ -8753,7 +8792,7 @@ func check_quay_rise() -> void:
 			push_error("[town] 지장당 윗길 바깥 난간 누락 %s"%x)
 			failed = true
 			return
-	print("[town] 건어물 가게 옆 수국 32단·층계참과 지장당 위 굽이 세 줄 왕복 통과")
+	print("[town] 흰 3층집 옆 돌계단 30단과 지장당 위 굽이 세 줄 왕복 통과")
 
 func check_music_window() -> void:
 	const Music := preload("res://world/districts/west/MusicWindow.gd")
