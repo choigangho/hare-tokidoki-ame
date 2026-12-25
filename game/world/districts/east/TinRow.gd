@@ -436,15 +436,7 @@ func row_front() -> void:
 	var spin := Basis(Vector3.UP,.05)
 	const TUB := Vector3(.55,0,.30)
 	b(TUB.x,19.50,TUB.z,.60,.10,.52,"2#8b877b")
-	rounded(TUB.x,19.98,TUB.z,.54,.84,.46,.035,"dcdcd8",.38,spin)
-	rounded(TUB.x,20.425,TUB.z,.545,.07,.465,.030,"e6e6e3",.30,spin)
-	rounded(TUB.x,20.462,TUB.z+.05,.47,.014,.31,.006,"d2d4d3",.25,spin)
-	rounded(TUB.x,20.475,TUB.z-.165,.47,.05,.10,.018,"cfd1d0",.35,spin)
-	b(TUB.x+.12,20.502,TUB.z-.165,.13,.003,.05,"c9a3ae")
-	b(TUB.x+.10,20.471,TUB.z+.12,.11,.003,.07,"e6c6ce")
-	for x: float in [-.21,.21]:
-		for z: float in [-.19,.19]:
-			tube(tubes,wall*Vector3(TUB.x+x,19.555,TUB.z+z),.022,.04,"2f2f2f")
+	gear.put("washer",wall*Transform3D(spin*Basis.from_scale(Vector3(1.,.96,1.)),Vector3(TUB.x,19.55,TUB.z)))
 	var hose := []
 	for i in 33:
 		var t := i/32.
@@ -476,11 +468,7 @@ func row_utilities() -> void:
 	b(2.47,20.95,-.05,.27,.36,.16,"4a2a1c")
 	b(2.47,20.91,.034,.21,.22,.006,"5a3322")
 	# 온수기
-	rounded(2.20,20.22,.02,.36,.60,.23,.012,"e3e2dc",.35)
-	b(2.20,20.425,.139,.27,.035,.006,"202322")
-	b(2.20,20.425,.143,.25,.004,.004,"8a8f8d")
-	b(2.29,20.10,.137,.05,.05,.004,"5f6462")
-	b(2.12,20.27,.137,.06,.014,.004,"8a8f8d")
+	gear.put("heater_slim",wall*Transform3D(Basis.IDENTITY,Vector3(2.20,19.92,-.095)))
 	for i in 4:
 		tube(tubes,wall*Vector3(2.07+i*.085,19.88,.02),.012,.10,"9aa09d")
 		pipe_at([Vector3(2.07+i*.085,19.86,.02),Vector3(2.07+i*.085,19.62,.0),Vector3(2.07+i*.085,19.58,-.10)],.011,["d7d3c6","8f9692","d7d3c6","b88a5a"][i])
@@ -538,9 +526,7 @@ func row_plaster() -> void:
 	for i in 7:
 		b(B0+.17+i*.096,20.74,DEEP+.06,.042,.66,.045,["3a2c22","31251d","43332a"][i%3])
 	# 온수기와 흰 보온관
-	rounded(B0+.42,19.98,DEEP+.13,.38,.56,.23,.012,"dcdbd5",.35)
-	b(B0+.42,20.16,DEEP+.249,.28,.036,.006,"232625")
-	b(B0+.52,19.93,DEEP+.249,.06,.014,.004,"a0453d")
+	gear.put("heater_slim",wall*Transform3D(Basis.from_scale(Vector3(1.05,.93,1.)),Vector3(B0+.42,19.70,DEEP+.015)))
 	pipe_at([Vector3(B0+.70,20.20,DEEP+.10),Vector3(B0+.70,19.5,DEEP+.10)],.026,"ded7bd")
 	# 벽 밑의 턱과 물때
 	for i in 9:

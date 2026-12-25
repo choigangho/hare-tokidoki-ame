@@ -714,6 +714,10 @@ func _ready() -> void:
 		add_child(west_road)
 		west_road.build(world,village,walker.height_at)
 		walker.lamp_posts.append_array(west_road.feet)
+		var station_road := preload("res://world/districts/east/StationRoad.gd").new()
+		station_road.name = "StationRoad"
+		add_child(station_road)
+		station_road.build_road(village,walker.height_at)
 		var backs := preload("res://world/districts/east/AvenueBacks.gd").new()
 		backs.name = "AvenueBacks"
 		add_child(backs)

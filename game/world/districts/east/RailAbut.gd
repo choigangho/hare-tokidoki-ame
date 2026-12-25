@@ -69,6 +69,8 @@ func slab_face() -> void:
 	mat.set_shader_parameter("smooth_tone",Vector3(.110,.104,.088))
 	mat.set_shader_parameter("streaks",.95)
 	mat.set_shader_parameter("moss_amount",.55)
+	mat.set_shader_parameter("soot",.90)
+	mat.set_shader_parameter("soot_from",-1.6)
 	var node := MeshInstance3D.new()
 	node.name = "AbutFace"
 	node.mesh = st.commit()

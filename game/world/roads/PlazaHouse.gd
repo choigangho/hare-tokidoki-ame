@@ -4,8 +4,8 @@ extends "res://world/roads/CarPark.gd"
 ## 집 뒤(서쪽)와 1층 남쪽은 사진에 가려 추정이다.
 ## 북쪽 끝은 N172 사진에서 읽었다. 예전 자리는 찻길로 2 m쯤 나와 있어 집 틀을 SHIFT만큼 남서쪽으로 옮기고 북쪽을 줄였다.
 const SHIFT := Vector3(-1.2,0,-.2)
-const BLUE := "2#8ba7b1"
-const BLUE_CAP := "2#a4bac0"
+const BLUE := "2#869b9d"
+const BLUE_CAP := "2#9caaaa"
 const BLACK := "24262a"
 const WHITE := "2#dcdedd"
 const SOFFIT := "2#cfcdc4"

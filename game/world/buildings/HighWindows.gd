@@ -16,8 +16,11 @@ const RISE := .18
 const FOOT := 4.40
 const LANDING := START+4*RUN
 const TOP := FOOT+5*RISE
-const STEEL := "71818a"
-const EDGE := "a0aaac"
+const STEEL := "68728c"
+const EDGE := "8f98ab"
+const SIDING := "aaa399"
+const GROOVE := "4b4740"
+const PANE := "15191c"
 var pavement: Material
 
 static func floor_at(at: Vector2) -> float:
@@ -43,11 +46,23 @@ var windows := preload("res://world/buildings/AlleyWindow.gd").new()
 func part_material(tint: String) -> Material:
 	if tint=="817e74":
 		return pavement
-	if pavement is ShaderMaterial and tint in [STEEL,EDGE,METAL,"aaa399"]:
+	if pavement is ShaderMaterial and tint in [STEEL,EDGE,METAL]:
 		var painted := pavement.duplicate() as ShaderMaterial
 		painted.set_shader_parameter("surface_type",4)
 		painted.set_shader_parameter("paint",Color(tint))
 		return painted
+	if tint==SIDING:
+		var lap := StandardMaterial3D.new()
+		lap.albedo_color = Color("8f897d")
+		lap.roughness = .78
+		return lap
+	if tint in ["dedcd3","c9c6ba","8d8984"]:
+		# 뿜칠한 벽과 처마 밑 판. 나뭇결이 보이지 않게 고운 시멘트 결만 옅게 준다.
+		var maker := preload("res://world/districts/east/GateStone.gd").new()
+		var coat: ShaderMaterial = maker.grit_skin(.8,.25,.22,.7,"worn_cement",.22)
+		maker.free()
+		coat.set_shader_parameter("tint",Vector3(.80,.77,.71) if tint!="8d8984" else Vector3(.72,.70,.68))
+		return coat
 	if tint in [BOARD,TRIM,DARK]:
 		return joinery(tint)
 	return super.part_material(tint)
@@ -84,6 +99,24 @@ func build(wood: Texture2D,concrete: Material) -> void:
 func upper_entry() -> void:
 	var mid := (LANDING+10.3)*.5
 	piece(Vector3(mid,TOP-.07,CENTER),Vector3(10.3-LANDING,.14,OUTER-.06),STEEL)
+	# 참 둘레의 ㄷ자 강재. 위아래 날개가 바깥으로 나온다.
+	for y: float in [TOP-.006,TOP-.205]:
+		piece(Vector3(mid,y,OUTER+.002),Vector3(10.36-LANDING,.014,.07),EDGE if y>TOP-.1 else STEEL)
+		piece(Vector3(10.318,y,CENTER),Vector3(.07,.014,OUTER-.06),EDGE if y>TOP-.1 else STEEL)
+	piece(Vector3(mid,TOP-.105,OUTER-.028),Vector3(10.33-LANDING,.20,.016),STEEL)
+	piece(Vector3(10.292,TOP-.105,CENTER),Vector3(.016,.20,OUTER-.06),STEEL)
+	# 물이 고이는 아래 날개와 참 가장자리에 벗겨진 칠과 녹
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 284
+	for i in 34:
+		var low := i%3>0
+		var wide := dice.randf_range(.02,.11)
+		piece(Vector3(dice.randf_range(LANDING+.06,10.26),TOP-(.187 if low else .012)+dice.randf_range(-.006,.014),OUTER-.019),Vector3(wide,dice.randf_range(.008,.03),.003),["5b3b2c","6d4a35","48332a"][i%3])
+		piece(Vector3(dice.randf_range(LANDING+.1,10.2),TOP+.002,dice.randf_range(.3,OUTER-.05)),Vector3(wide,.003,wide*.6),["6b5a50","5b4a42"][i%2],Basis(Vector3.UP,dice.randf()*3.))
+	# 계단 발치의 노란 말뚝과 문 옆 우편함(N284 H045·H090)
+	piece(Vector3(START-.10,FOOT+.30,OUTER+.07),Vector3(.036,.66,.036),"b8932c")
+	piece(Vector3(mid-.70,TOP+1.02,.215),Vector3(.27,.19,.11),"b4b8bd")
+	piece(Vector3(mid-.70,TOP+1.085,.273),Vector3(.20,.032,.008),"2c3034")
 	for x: float in [LANDING+.04,10.25]:
 		piece(Vector3(x,4.71,OUTER-.05),Vector3(.064,1.16,.064),STEEL)
 		span(Vector3(x,4.48,.14),Vector3(x,TOP-.1,OUTER-.1),.06,.06,METAL)
@@ -96,22 +129,27 @@ func upper_entry() -> void:
 		span(Vector3(START,FOOT+.04,z),Vector3(LANDING,TOP-.14,z),.052,.166,STEEL)
 		for i in [0,2,4]:
 			piece(Vector3(START+.04+RUN*i,FOOT+.52+RISE*i,z),Vector3(.039,1.01,.039),STEEL)
-		for h: float in [.55,1.02]:
+		# 디딤마다 가는 살을 하나씩 세운다.
+		for i in 8:
+			var x := START+.10+i*.13
+			var y := FOOT+RISE*(x-START)/RUN
+			piece(Vector3(x,y+.55,z),Vector3(.017,.92,.017),STEEL)
+		for h: float in [.10,1.02]:
 			span(Vector3(START+.04,FOOT+h,z),Vector3(LANDING+.04,TOP+h-RISE,z),.039,.04,EDGE)
 	for h: float in [TOP+.085,TOP+.84]:
 		piece(Vector3(mid,h,OUTER),Vector3(1.14,.045,.045),STEEL)
 		piece(Vector3(10.28,h,CENTER),Vector3(.045,.045,OUTER-.09),STEEL)
 	for i in 9:
-		piece(Vector3(10.28-.117*i,TOP+.42,OUTER),Vector3(.022,.86,.022),STEEL)
-		piece(Vector3(10.28,TOP+.42,.14+(OUTER-.24)*i/8.),Vector3(.022,.86,.022),STEEL)
+		piece(Vector3(10.28-.117*i,TOP+.42,OUTER),Vector3(.018,.86,.018),STEEL)
+		piece(Vector3(10.28,TOP+.42,.14+(OUTER-.24)*i/8.),Vector3(.018,.86,.018),STEEL)
 	# N284. 미장 현관 안에서 세로 무늬창과 문 위 채광창을 따로 낸다.
-	piece(Vector3(mid,TOP+1.33,.079),Vector3(1.78,2.66,.078),"dedcd3")
+	piece(Vector3(9.605,TOP+1.33,.079),Vector3(1.51,2.66,.078),"dedcd3")
 	var door := mid+.077
 	piece(Vector3(door,TOP+1.04,.165),Vector3(.81,2.1,.077),METAL)
 	piece(Vector3(door,TOP+1.025,.211),Vector3(.746,2.01,.036),"e5e4dc")
 	for i in 7:
-		piece(Vector3(door+.034,TOP+.46+i*.213,.236),Vector3(.53,.14,.014),METAL)
-		windows.panel(door+.034,TOP+.46+i*.213,.245,.51,.112,i*.17,4)
+		piece(Vector3(door+.034,TOP+.46+i*.213,.235),Vector3(.53,.138,.014),"b9b8b0")
+		piece(Vector3(door+.034,TOP+.46+i*.213,.239),Vector3(.50,.108,.014),PANE)
 	piece(Vector3(door-.31,TOP+.98,.289),Vector3(.026,.31,.028),METAL)
 	for y: float in [.84,1.12]:
 		piece(Vector3(door-.31,TOP+y,.253),Vector3(.043,.041,.092),EDGE)
@@ -119,13 +157,13 @@ func upper_entry() -> void:
 	piece(Vector3(door,TOP+.213,.27),Vector3(.289,.023,.008),DARK)
 	piece(Vector3(door,TOP+.26,.272),Vector3(.366,.021,.093),EDGE,Basis(Vector3.RIGHT,.18))
 	piece(Vector3(door,TOP+2.234,.175),Vector3(.812,.31,.084),METAL)
-	windows.panel(door,TOP+2.234,.223,.745,.232,.43,4)
+	piece(Vector3(door,TOP+2.234,.214),Vector3(.745,.232,.014),PANE)
 	var side_light := door-.56
 	piece(Vector3(side_light,TOP+1.19,.175),Vector3(.214,1.82,.084),METAL)
-	windows.panel(side_light,TOP+1.19,.223,.167,1.75,.38,4)
+	piece(Vector3(side_light,TOP+1.19,.214),Vector3(.167,1.75,.014),PANE)
 	for i in 18:
 		for sign_x: float in [-1.,1.]:
-			piece(Vector3(side_light+.04*sign_x,TOP+.38+i*.095,.238),Vector3(.013,.127,.015),EDGE,Basis(Vector3.BACK,.68*sign_x))
+			piece(Vector3(side_light+.04*sign_x,TOP+.38+i*.095,.238),Vector3(.013,.127,.015),"b9b8b0",Basis(Vector3.BACK,.68*sign_x))
 	for i in 4:
 		for z: float in [.206,OUTER-.086]:
 			piece(Vector3(START+.023+i*RUN,FOOT+.006+RISE*(i+1),z),Vector3(.016,.008,.019),METAL)
@@ -135,7 +173,8 @@ func upper_entry() -> void:
 	# 얇은 가로 외장재와 처마 그늘 속 물끊기.
 	for i in range(-1,19):
 		var y := 4.94+i*.184
-		piece(Vector3(9.99,y,.018),Vector3(5.36,.184,.047),"aaa399",Basis(Vector3.RIGHT,-.046))
+		piece(Vector3(9.99,y,.018),Vector3(5.36,.184,.047),SIDING,Basis(Vector3.RIGHT,-.10))
+		piece(Vector3(9.99,y-.094,.036),Vector3(5.36,.011,.030),GROOVE)
 	# 계단 옆 미닫이창은 배관 위에 두고 창턱에 물끊기를 낸다.
 	piece(Vector3(11.83,6.61,.065),Vector3(.72,.82,.081),DARK)
 	for i in 2:
@@ -148,13 +187,15 @@ func upper_entry() -> void:
 	# 창문 아래 돌출부는 얕은 판벽으로 감싸 파이프가 벽을 뚫지 않게 한다.
 	piece(Vector3(7.79,6.37,.166),Vector3(1.46,3.73,.29),"c9c6ba")
 	for j in 20:
-		piece(Vector3(7.79,4.94+j*.17,.331),Vector3(1.47,.168,.041),"aaa399")
+		piece(Vector3(7.79,4.94+j*.17,.331),Vector3(1.47,.168,.041),SIDING,Basis(Vector3.RIGHT,-.10))
+		piece(Vector3(7.79,4.94+j*.17-.086,.347),Vector3(1.47,.010,.028),GROOVE)
 	for x: float in [7.02,8.545]:
 		piece(Vector3(x,6.715,.18),Vector3(.09,2.86,.34),"c9c6ba")
-	piece(Vector3(10.875,6.63,.089),Vector3(.51,2.66,.058),"dedcd3")
 	var overhang := Basis(Vector3.RIGHT,.115)
 	piece(Vector3(10.79,7.92,.59),Vector3(8.16,.086,1.23),"8d8984",overhang)
 	piece(Vector3(10.79,7.84,1.2),Vector3(8.22,.085,.074),"423c39")
+	# 기와 끝을 가리는 짙은 물받이(N284 H090, N289 H045)
+	piece(Vector3(10.79,7.895,1.252),Vector3(8.24,.135,.060),"3a3136")
 	for i in 34:
 		piece(Vector3(6.8+i*.243,7.985,.59),Vector3(.246,.042,1.24),"504e4c",overhang)
 		piece(Vector3(6.8+i*.243,8.024,.59),Vector3(.066,.047,1.25),"413f3e",overhang)
@@ -296,7 +337,8 @@ func west_return() -> void:
 	var end := start+axis*length
 	piece(mid+Vector3.UP*3.87-side*.95,Vector3(length,8.22,1.86),"bab6ac",frame)
 	for i in 33:
-		piece(mid+Vector3.UP*(2.15+.181*i),Vector3(length,.181,.051),"aaa399",frame*Basis(Vector3.RIGHT,-.05))
+		piece(mid+Vector3.UP*(2.15+.181*i),Vector3(length,.181,.051),SIDING,frame*Basis(Vector3.RIGHT,-.10))
+		piece(mid+Vector3.UP*(2.15+.181*i-.092)+side*.018,Vector3(length,.011,.030),GROOVE,frame)
 	var pitch := frame*Basis(Vector3.RIGHT,.23)
 	piece(mid-side*.92+Vector3.UP*8.286,Vector3(length+.33,.112,2.57),"444443",pitch)
 	piece(mid+side*.326+Vector3.UP*7.986,Vector3(length+.37,.11,.099),TRIM,frame)
