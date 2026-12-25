@@ -57,23 +57,60 @@ func tool_for(skin: String) -> SurfaceTool:
 		tools[skin] = tool
 	return tools[skin]
 
+# 점마다 다시 셈하지 않게 벽의 방향과 선형으로 바꾼 색을 들고 있는다. 벽이나 색이 바뀌면 새로 구한다.
+var kit_wall := Transform3D(Basis(),Vector3.INF)
+var kit_turn := Basis()
+var kit_tint := Color(-1,-1,-1)
+var kit_hue := Color()
+
 func dot_at(tool: SurfaceTool,p: Vector3,n: Vector3,uv: Vector2,tint: Color,seed: float) -> void:
-	var dirt := maxf(fall(ledges,p.x,p.y),.75*clampf(1.-p.y/.42,0.,1.))
-	var lit := 1.-fall(shades,p.x,p.y)
-	tool.set_normal((wall.basis.orthonormalized()*n).normalized())
+	if wall!=kit_wall:
+		kit_wall = wall
+		kit_turn = wall.basis.orthonormalized()
+	if tint!=kit_tint:
+		kit_tint = tint
+		kit_hue = tint.srgb_to_linear()
+	var dirt := maxf(fall(ledges,p.x,p.y) if ledges else 0.,.75*clampf(1.-p.y/.42,0.,1.))
+	var lit := 1.-fall(shades,p.x,p.y) if shades else 1.
+	tool.set_normal((kit_turn*n).normalized())
 	tool.set_uv(uv)
 	tool.set_uv2(Vector2(p.x+p.z,p.y))
 	# 색은 렌더러가 다시 바꾸지 않는 자리에 선형 값으로 담는다.
-	var hue := tint.srgb_to_linear()
-	tool.set_custom(0,Color(hue.r*lit,hue.g*lit,hue.b*lit,seed))
+	tool.set_custom(0,Color(kit_hue.r*lit,kit_hue.g*lit,kit_hue.b*lit,seed))
 	tool.set_color(Color(1,1,1,clampf(dirt,0.,1.)))
 	tool.add_vertex(wall*p)
 
-# 네 점과 그 법선. 바깥에서 보아 왼쪽 아래부터 시계 반대로 준다.
+# 네 점과 그 법선. 바깥에서 보아 왼쪽 아래부터 시계 반대로 준다. 두 번 쓰는 두 점은 한 번만 셈한다.
 func quad(skin: String,p: Array,n: Array,uv: Array,tint: Color,seed := 0.) -> void:
 	var tool := tool_for(skin)
+	if wall!=kit_wall:
+		kit_wall = wall
+		kit_turn = wall.basis.orthonormalized()
+	if tint!=kit_tint:
+		kit_tint = tint
+		kit_hue = tint.srgb_to_linear()
+	var at: Array[Vector3] = []
+	var out: Array[Vector3] = []
+	var flat: Array[Vector2] = []
+	var shown: Array[Color] = []
+	var soil: Array[Color] = []
+	for k in 4:
+		var q: Vector3 = p[k]
+		var m: Vector3 = n[k]
+		var dirt := maxf(fall(ledges,q.x,q.y) if ledges else 0.,.75*clampf(1.-q.y/.42,0.,1.))
+		var lit := 1.-fall(shades,q.x,q.y) if shades else 1.
+		at.append(wall*q)
+		out.append((kit_turn*m).normalized())
+		flat.append(Vector2(q.x+q.z,q.y))
+		shown.append(Color(kit_hue.r*lit,kit_hue.g*lit,kit_hue.b*lit,seed))
+		soil.append(Color(1,1,1,clampf(dirt,0.,1.)))
 	for k: int in [0,2,1,0,3,2]:
-		dot_at(tool,p[k],n[k],uv[k],tint,seed)
+		tool.set_normal(out[k])
+		tool.set_uv(uv[k])
+		tool.set_uv2(flat[k])
+		tool.set_custom(0,shown[k])
+		tool.set_color(soil[k])
+		tool.add_vertex(at[k])
 
 # 평평한 네모. o 에서 u, v 로 펼치고 때가 자연스럽게 번지도록 잘게 나눈다.
 func patch(skin: String,o: Vector3,u: Vector3,v: Vector3,tint: Color,step := .3,seed := 0.,from := Vector2.INF) -> void:
