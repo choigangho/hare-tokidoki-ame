@@ -67,24 +67,20 @@ def annex(groups):
     print('[town12] 긴 집의 서쪽 끝채를 걷음',count,'면')
 
 
-# 긴 집 뒤의 시멘트집. 사진(N037)에서는 긴 집 용마루 위로 뒷산 나무만 보이므로 맨 위층을 던다.
+# 긴 집 뒤의 삼층 시멘트집. 윗길 사진(N022)에서는 흰 널벽 이층집이라 걷고 CornerEast.gd board_house 가 새로 짓는다.
 BEHIND = Polygon([(304.2,262.1),(315.7,265.4),(313.3,273.6),(306.,271.6),(307.1,267.8),(304.1,267.),(304.5,265.7),(303.3,265.3)])
-FLOOR_LOW,FLOOR_HIGH = 32.8,35.3
 
 
-def drop_floor(groups):
-    """뒷집의 맨 위층을 덜고 처마와 지붕을 한 층 내린다."""
+def clear_behind(groups):
+    """긴 집 뒤의 시멘트집을 부속까지 걷는다."""
     zone = BEHIND.buffer(1.0,join_style=2); count = 0
     for parts in groups.values():
         for k,(verts,index) in enumerate(parts):
-            high = verts[:,1]; ours = contains_xy(zone,verts[:,0],-verts[:,2])&(high>FLOOR_LOW+.05)
-            if not ours.any():
-                continue
-            tri = np.asarray(index).reshape(-1,3); gone = (ours&(high<FLOOR_HIGH))[tri].all(1)
-            verts = verts.copy(); count += int(gone.sum())
-            verts[ours,1] = np.where(high<FLOOR_HIGH,FLOOR_LOW,high-2.8)[ours]
-            parts[k] = verts,tri[~gone].ravel()
-    print('[town12] 긴 집 뒤 시멘트집의 맨 위층을 덞',count,'면')
+            ours = contains_xy(zone,verts[:,0],-verts[:,2])&(verts[:,1]>25.6)
+            tri = np.asarray(index).reshape(-1,3); gone = ours[tri].all(1)
+            if gone.any():
+                count += int(gone.sum()); parts[k] = verts,tri[~gone].ravel()
+    print('[town12] 긴 집 뒤의 시멘트집을 걷음',count,'면')
 
 
 # 길모퉁이 붉은 집과 널집(B2107). 사진(N036·N037)에는 앞벽이 길에서 2m쯤 물러난 낮은 단층이다. 지붕은 ShrineCorner.gd와 GateLane.gd가 새로 얹는다.
