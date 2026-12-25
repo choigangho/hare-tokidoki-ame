@@ -39,7 +39,7 @@ vec3 drapes(vec2 uv, vec2 inner, vec2 size_m, float seed, float detail, out floa
 	float center = .5+(dye-.5)*.13;
 	float y = uv.y-(.28+.23*tie);
 	// 묶은 자리 위로는 비스듬히 벌어지고 아래로는 거의 그대로 늘어진다.
-	float tuck = exp(-(y<0. ? 11. : 1.6)*y*y);
+	float tuck = exp(-(rooms>0. ? (y<0. ? 11. : 1.6) : 25.)*y*y);
 	float half_gap = .018+pull*.24;
 	float left = half_gap*(.72+.7*tie);
 	float right = half_gap*(1.42-.72*tie);

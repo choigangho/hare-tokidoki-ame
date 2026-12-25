@@ -54,7 +54,7 @@ panes.set_material(HareInteriors.glass())
 
 - 자리의 +z 가 길 쪽이다. 진열한 모형이 있으면 그 뒤에 둔다. 들어갈 수 있는 방이나 모형으로 만든 가게 안에는 쓰지 않는다.
 - 방을 고치거나 바꾸려면 `tools/windows/rooms.py`를 고치고 `python3 tools/windows/make.py`(10분쯤)로 다시 굽는다. 배치만 볼 때는 `--samples 6 --out /tmp/방`이면 30초다.
-- 견줄 때는 F1 창의 「창문 속 방」이나 `--no-window-rooms`로 끈다. `Shots.gd` 목록에서는 줄 끝에 `rooms=0`을 적는다.
+- 전후 그림을 보고 정할 때까지 꺼져 있다. F1 창의 「창문 속 방」이나 `--window-rooms`로 켠다. `Shots.gd` 목록과 촬영 주문에서는 줄 끝에 `rooms=1`(켬)이나 `rooms=0`(끔)을 적는다.
 
 ## 6. 바닥 비침
 상점가 돌바닥(`StreetSlab.gdshader`)은 천창, 등, 가게 유리가 비치는 모양을 직접 셈한다. 지붕 치수를 셰이더에 적어 두었으니 `Arcade.gd`의 높이나 폭을 바꾸면 `overhead()`도 함께 고친다. 다른 길에는 쓰지 못한다.
