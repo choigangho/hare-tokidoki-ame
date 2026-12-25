@@ -105,7 +105,7 @@ func grate() -> void:
 		var c := length*(i+1.)/count-.006
 		# 판마다 닳고 녹슨 정도가 다르다. 차가 밟는 가운데는 더 반들거린다.
 		var tint := STEEL_TOP*dice.randf_range(.80,1.12)
-		if dice.randf()<.35:
+		if dice.randf()<.18:
 			tint = tint.lerp(Color(.27,.19,.13),.34)
 		tint.a = 1.
 		var sit := LIFT+dice.randf_range(-.003,.003)
@@ -121,6 +121,7 @@ func grate() -> void:
 		for k in range(1,8):
 			var d := WIDE*k/8.
 			flat_bar(steel,Vector2(a+.01,d),Vector2(c-.01,d),.0095,sit+.0005,.007,tint*1.08)
+	joint(steel)
 	var dark := StandardMaterial3D.new()
 	dark.albedo_color = Color(.012,.012,.012)
 	dark.roughness = 1.
@@ -130,6 +131,38 @@ func grate() -> void:
 	iron.metallic = .35
 	iron.roughness = .52
 	show_mesh("Grate",steel,iron)
+
+# 넓은 덮개 끝에서 본통을 가로지르는 좁은 배수로(StreetMouth.gd GUTTER)로 이어지는 사다리꼴 미끄럼막이 철판(N297 H270·H315)
+const JOINT := [Vector2(253.90,-72.50),Vector2(252.78,-72.63),Vector2(252.72,-73.47),Vector2(253.70,-73.88)]
+func joint(steel: SurfaceTool) -> void:
+	var ring := PackedVector2Array()
+	for p: Vector2 in JOINT:
+		ring.append(Vector2((p-WEST).dot(along),(p-WEST).dot(out)))
+	var tint := STEEL_TOP*.66
+	tint.a = 1.
+	var top := []
+	var cache := {}
+	var rise := 0.
+	for i in 4:
+		var p := ring[i]
+		# 배수로 쪽은 돌바닥이 조금 높다. 판이 그 밑에 묻히지 않게 가장 높은 데에 맞춘다.
+		rise = maxf(rise,crown(JOINT[i],ground,cache)-smooth_level(p.x))
+	for p in ring:
+		top.append(spot(p.x,p.y,LIFT+.004+rise))
+	plate(steel,top[0],top[3],top[2],top[1],Vector3.UP,tint)
+	for i in 4:
+		flat_bar(steel,ring[i],ring[(i+1)%4],.016,LIFT+.007+rise,.036+rise,tint*.8)
+	# 엇갈린 돋을무늬
+	var box := Rect2(ring[0],Vector2.ZERO)
+	for p in ring:
+		box = box.expand(p)
+	for i in ceili(box.size.x/.05):
+		for j in ceili(box.size.y/.05):
+			var c := box.position+Vector2(i+.5,j+.5)*.05
+			if not Geometry2D.is_point_in_polygon(c,ring):
+				continue
+			var half := Vector2(.017,.017 if (i+j)%2 else -.017)
+			flat_bar(steel,c-half,c+half,.008,LIFT+.0085+rise,.006,tint*1.22)
 
 func show_mesh(title: String,tool: SurfaceTool,mat: Material) -> void:
 	var node := MeshInstance3D.new()
@@ -368,4 +401,5 @@ func overhead(gear: Node3D) -> void:
 	lashed(gear,pole_top(SHOP_POLE,8.0),pole_top(BRIDGE_POLE,8.7),1.15,.044)
 	lashed(gear,pole_top(SHOP_POLE,7.35),pole_top(BRIDGE_POLE,8.0),1.30,.040)
 	# 은행 옆 전봇대에서 나무 전봇대로 이어지는 통신선
-	lashed(gear,pole_top(MOUTH_POLE,6.9),pole_top(BRIDGE_POLE,7.4),.45,.034)
+	# 낮게 걸면 아케이드 박공과 천장을 뚫는다. 용마루(9.25 m) 위로 넘긴다.
+	lashed(gear,pole_top(MOUTH_POLE,10.3),pole_top(BRIDGE_POLE,10.1),.12,.034)

@@ -20,9 +20,9 @@ const RIDGE := .6
 const GLASS_S := 2.2
 const SOUTH := 3.6
 # 사진의 천장은 회색 골판이다. N297은 그늘진 갈색, N290은 옅은 회색으로 찍혀 그 가운데(N277)에 맞춘다.
-const SOFFIT := "7#8f8573"
+const SOFFIT := "7#8d8276"
 const FRAME := "55733f"
-const EDGE_TINT := "667852"
+const EDGE_TINT := "6c7365"
 # 굵은 아치 뼈대와 형광등의 간격(m). N297 H045 사진에서 눈높이로 거리를 되짚어 쟀다.
 const ARCH_STEP := 3.7
 const LAMP_STEP := 5.5
@@ -131,11 +131,13 @@ func mouth_roof() -> void:
 		span(wall*(a+Vector3.UP*(EAVE-.03)+out*.38),wall*(c+Vector3.UP*(EAVE-.03)+out*.38),.035,.18,"6b7469")
 	for z: float in [GLASS_N,GLASS_S]:
 		span(wall*Vector3(FLARE,RIM,z),wall*Vector3(end_at(z),RIM,z),.12,.14,FRAME)
-	span(wall*Vector3(FLARE,CROWN-.03,RIDGE),wall*Vector3(end_at(RIDGE),CROWN-.03,RIDGE),.09,.10,FRAME)
+	span(wall*Vector3(FLARE,CROWN-.03,RIDGE),wall*Vector3(end_at(RIDGE),CROWN-.03,RIDGE),.17,.17,FRAME)
 	for z: float in [(GLASS_N+RIDGE)*.5,(GLASS_S+RIDGE)*.5]:
 		span(wall*Vector3(FLARE,(RIM+CROWN)*.5-.02,z),wall*Vector3(end_at(z),(RIM+CROWN)*.5-.02,z),.05,.05,FRAME)
-	for i in 14:
-		var a := FLARE-.03-i*.92
+	for i in 4:
+		var a := WEST+.4+(i*2-1)*ARCH_STEP*.5
+		if a>FLARE:
+			continue
 		if a>end_at(GLASS_N):
 			bar(Vector3(a,RIM+.02,GLASS_N),Vector3(a,CROWN-.01,RIDGE),.035,"6f7f62")
 		if a>end_at(RIDGE):
@@ -181,13 +183,14 @@ func section(west: float,east: float) -> void:
 		b(mid,EAVE-.03,z,run,.22,.14,EDGE_TINT)
 	for z: float in [GLASS_N,GLASS_S]:
 		b(mid,RIM,z,run,.14,.12,FRAME)
-	b(mid,CROWN-.03,RIDGE,run,.10,.09,FRAME)
+	b(mid,CROWN-.07,RIDGE,run,.17,.17,FRAME)
 	for z: float in [(GLASS_N+RIDGE)*.5,(GLASS_S+RIDGE)*.5]:
 		b(mid,(RIM+CROWN)*.5-.02,z,run,.05,.05,FRAME)
 	# 유리 칸을 나누는 가는 살
-	var bars := roundi(run/.92)
-	for i in bars+1:
-		var at := lerpf(west+.03,east-.03,float(i)/bars)
+	for k in range(ceili((west-WEST-.4)/ARCH_STEP*2.),ceili((east-WEST-.4)/ARCH_STEP*2.)):
+		if posmod(k,2)==0:
+			continue
+		var at := WEST+.4+k*ARCH_STEP*.5
 		bar(Vector3(at,RIM+.02,GLASS_N),Vector3(at,CROWN-.01,RIDGE),.035,"6f7f62")
 		bar(Vector3(at,CROWN-.01,RIDGE),Vector3(at,RIM+.02,GLASS_S),.035,"6f7f62")
 	for k in range(ceili((west-WEST-.4)/ARCH_STEP),ceili((east-WEST-.4)/ARCH_STEP)):
@@ -205,12 +208,12 @@ func arch(at: float) -> void:
 	for i in COUNT+1:
 		var u := 2.*i/COUNT-1.
 		var z := (GLASS_N+GLASS_S)*.5+u*(GLASS_S-GLASS_N)*.5
-		var y := lerpf(CROWN-.20,RIM-.02,u*u)
-		var now := [Vector3(at,y,z),Vector3(at,y-.10,z),Vector3(at,y-.20,z)]
+		var y := lerpf(CROWN-.14,RIM-.02,pow(absf(u),1.5))
+		var now := [Vector3(at,y,z),Vector3(at,y-.135,z),Vector3(at,y-.27,z)]
 		if last:
-			span(wall*(last[0] as Vector3),wall*(now[0] as Vector3),.13,.018,FRAME)
-			span(wall*(last[1] as Vector3),wall*(now[1] as Vector3),.022,.19,FRAME)
-			span(wall*(last[2] as Vector3),wall*(now[2] as Vector3),.13,.018,FRAME)
+			span(wall*(last[0] as Vector3),wall*(now[0] as Vector3),.18,.022,FRAME)
+			span(wall*(last[1] as Vector3),wall*(now[1] as Vector3),.026,.26,FRAME)
+			span(wall*(last[2] as Vector3),wall*(now[2] as Vector3),.18,.022,FRAME)
 		last = now
 	# 처마 쪽 받침판과 볼트
 	for side: float in [-1.,1.]:
@@ -235,10 +238,10 @@ func fittings(west: float,east: float) -> void:
 	for side: float in [-1.,1.]:
 		var axes := wall.basis*Basis(Vector3.RIGHT,-atan2(RIM-EAVE,(GLASS_N-NORTH) if side<0 else (GLASS_S-SOUTH)))
 		for t: float in [.012,.988]:
-			piece(wall*under(mid,side,t,.010),Vector3(east-west,.022,.05),"8a867f",axes)
+			piece(wall*under(mid,side,t,.010),Vector3(east-west,.022,.05),"7d7568",axes)
 		for k in range(ceili((west-WEST-1.3)/1.85),ceili((east-WEST-1.3)/1.85)):
 			var at := WEST+1.3+k*1.85
-			span(wall*under(at,side,.02,.006),wall*under(at,side,.98,.006),.045,.012,"77736d")
+			span(wall*under(at,side,.02,.006),wall*under(at,side,.98,.006),.030,.010,"70685d")
 			for i in 6:
 				piece(wall*under(at,side,.08+i*.168,.014),Vector3(.016,.010,.016),"8a8272",axes)
 			b(at+.4,EAVE-.135,(NORTH if side<0 else south_at(at+.4))+side*.21,.028,.022,.39,"4a5349")
@@ -247,6 +250,9 @@ func fittings(west: float,east: float) -> void:
 		piece(wall*under(mid,side,.55,.022),Vector3(east-west,.030,.062),"776f60",axes)
 		for edge: float in [-1.,1.]:
 			piece(wall*under(mid,side,.55+edge*.0145,.040),Vector3(east-west,.022,.006),"817a6b",axes)
+		if east<=FLARE+.1:
+			# N297 사진의 어귀 천장에는 등 레일 하나뿐이다.
+			continue
 		piece(wall*under(mid,side,.70,.020),Vector3(east-west,.021,.021),"7b7363",axes)
 		for k in range(ceili((west-WEST-.9)/2.6),ceili((east-WEST-.9)/2.6)):
 			var at := WEST+.9+k*2.6
@@ -339,14 +345,23 @@ func west_gable() -> void:
 	for end: float in [from,to]:
 		b(WEST+.22,EAVE+.91,end,.62,.22,.05,"b6bab6")
 	# 완만한 박공 위로 휘어 오른 유리 지붕의 끝을 안쪽에서 막는다(N297 H225·H270).
-	for i in COUNT:
+	const FINE := 224
+	var stretch := Vector2(SOUTH_WIDE-NORTH,END_NORTH-END_SOUTH).length()/(SOUTH_WIDE-NORTH)
+	var mid := (NORTH+SOUTH_WIDE)*.5
+	for i in FINE:
 		# 끝선이 비스듬해 가로가 그만큼 길다.
-		var u := (i+.5)/COUNT
-		var stretch := Vector2(SOUTH_WIDE-NORTH,END_NORTH-END_SOUTH).length()/(SOUTH_WIDE-NORTH)
-		var mid := (NORTH+SOUTH_WIDE)*.5
+		var u := (i+.5)/FINE
 		var z := lerpf(NORTH,SOUTH_WIDE,u)
-		var top := roof_at(z,SOUTH_WIDE)-.02
-		b(WEST-.03-(.02 if (i>>1)%2 else 0.),(EAVE+top)*.5,mid+(z-mid)*stretch,.04,maxf(top-EAVE,.02),(SOUTH_WIDE-NORTH)*stretch/COUNT,"777b70" if (i>>1)%2 else "6d7166")
+		var top := roof_at(z,SOUTH_WIDE)+.03
+		b(WEST-.03-(0. if i%4 else .022),(EAVE+top)*.5,mid+(z-mid)*stretch,.04,maxf(top-EAVE,.02),(SOUTH_WIDE-NORTH)*stretch/FINE,"8b887f" if i%4 else "5f5d57")
+	var fold := [NORTH,GLASS_N,RIDGE,GLASS_S,SOUTH_WIDE]
+	for i in 4:
+		var a := Vector3(WEST+.012,roof_at(fold[i],SOUTH_WIDE)-.065,mid+(fold[i]-mid)*stretch)
+		var c := Vector3(WEST+.012,roof_at(fold[i+1],SOUTH_WIDE)-.065,mid+(fold[i+1]-mid)*stretch)
+		bar(a,c,.055,"8f8c83" if i in [0,3] else FRAME)
+	# 안에서 보이는 아랫단은 바깥의 초록 보를 감싼 회색 판이다.
+	b(WEST+.035,EAVE-.03,mid,.05,.26,(SOUTH_WIDE-NORTH)*stretch,"85847d")
+	b(WEST-.07,EAVE-.155,mid,.26,.03,(SOUTH_WIDE-NORTH)*stretch,"7d7c75")
 	close("ArcadeMouth_")
 	bold("汐見本通り",wall*Vector3(WEST-.21,EAVE+.98,RIDGE+.10),1.12,"262c33",facing(-1.),160.,9)
 
