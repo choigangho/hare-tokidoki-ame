@@ -2,6 +2,8 @@ class_name HareAvenue extends "res://world/buildings/Structure.gd"
 ## 건널목부터 육교 너머까지. 도로 중심은 지도 좌표, 차선과 거리 시설 배치는 연출이다.
 const Walk := preload("res://player/Walk.gd")
 const PAINT := "d7d3bc"
+# 바퀴에 오래 밟혀 회색이 된 남쪽 가장자리 선(N293·N282)
+const WORN_PAINT := "66676a"
 const STEEL := "626963"
 const BRANCH := Vector3(.653,0,.7574)
 const STOP_T := 10.55
@@ -25,13 +27,13 @@ var grain: Texture2D
 const RAIL_START := 11
 
 func part_material(tint: String) -> Material:
-	if not grain or tint not in [PAINT,"c67c26","88867c","b2ae9e","6b665b","305671","476575"]:
+	if not grain or tint not in [PAINT,WORN_PAINT,"c67c26","88867c","b2ae9e","6b665b","305671","476575"]:
 		return super.part_material(tint)
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/Avenue.gdshader")
 	mat.set_shader_parameter("grain",grain)
 	mat.set_shader_parameter("paint",Color(tint))
-	mat.set_shader_parameter("stripe",tint in [PAINT,"c67c26","305671","476575"])
+	mat.set_shader_parameter("stripe",tint in [PAINT,WORN_PAINT,"c67c26","305671","476575"])
 	return mat
 
 func build(roads: Array, walker: Walk, asphalt: Texture2D) -> void:
@@ -180,7 +182,7 @@ func lane_strip(i: int,which: int,shift: float,w: float,y: float,h: float,tint: 
 
 func wide(i: int) -> void:
 	lane_strip(i,0,0.,0.19,0.011,0.014,"c67c26")
-	lane_strip(i,-1,0.,0.13,0.011,0.014,PAINT)
+	lane_strip(i,-1,0.,0.13,0.011,0.014,WORN_PAINT)
 	if i<80 and i%4<2:
 		lane_strip(i,1,0.,0.13,0.011,0.014,PAINT)
 	if i<44:
