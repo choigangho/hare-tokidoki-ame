@@ -304,6 +304,7 @@ func station_road(roads: Array,walker: Walk) -> void:
 			var da := station_offset(j)
 			var db := station_offset(j+1)
 			span(a-side*da+Vector3.UP*.015,b-next*db+Vector3.UP*.015,.20,.013,"a96f16")
+			island_paint(a,b,-side,-next,da,db)
 			# 가게 쪽 차로 한가운데를 따라가는 포장 이음
 			if j<4:
 				var wave := .02*sin(j*1.7)
@@ -416,8 +417,40 @@ func turn_ban(at: Vector3,forward: Vector3,side: Vector3) -> void:
 		var heart := bend-forward*(LONG+3.2)
 		span(heart-forward*1.75+side*.42*sign_side,heart+forward*1.75-side*.42*sign_side,.15,.012 if sign_side>0. else .013,TINT)
 
+# 은행 앞에서 주황 선 옆으로 벌어지는 흰 사선 구역(N389 H225, N391 H180). way 는 은행 쪽이다.
+const ISLAND_FROM := Vector2(153.6,5.2)
+const ISLAND_WAY := Vector2(-.695,.719)
+func island_wide(p: Vector3) -> float:
+	var t := (Vector2(p.x,p.z)-ISLAND_FROM).dot(ISLAND_WAY)
+	return lerpf(.24,1.35,clampf(t/20.,0.,1.)) if t>=0. and t<=36. else 0.
+
+func island_paint(a: Vector3,b: Vector3,way: Vector3,next: Vector3,da: float,db: float) -> void:
+	var wa := island_wide(a)
+	var wb := island_wide(b)
+	if wa==0. or wb==0.:
+		return
+	var up := Vector3.UP*.015
+	span(a+way*(da+wa)+up,b+next*(db+wb)+up,.15,.012,SUN_PAINT)
+	# 막대는 흰 선에서 주황 선 쪽으로, 은행에서 볼 때 앞으로 기운다.
+	var ta := (Vector2(a.x,a.z)-ISLAND_FROM).dot(ISLAND_WAY)
+	var tb := (Vector2(b.x,b.z)-ISLAND_FROM).dot(ISLAND_WAY)
+	for k in range(1,22):
+		var t := 1.6*k
+		if t<minf(ta,tb) or t>=maxf(ta,tb):
+			continue
+		var part := (t-ta)/(tb-ta)
+		var line_at := a.lerp(b,part)
+		var out := way.lerp(next,part)
+		var off := lerpf(da,db,part)
+		var wide := lerpf(wa,wb,part)
+		var lean := Vector3(ISLAND_WAY.x,0,ISLAND_WAY.y)*wide*.55
+		var from := line_at+out*(off+wide-.04)+up*.9
+		var to := line_at+out*(off+.20)-lean+up*.9
+		if wide>.34:
+			span(from,to,.42,.010,SUN_PAINT)
+
 func station_offset(j: int) -> float:
-	return 1.28*smoothstep(-43.,-28.,j)*(1.-smoothstep(4.,29.,j))
+	return 1.28*smoothstep(-56.,-22.,j)*(1.-smoothstep(4.,29.,j))
 
 func station_paving(a: Vector3,b: Vector3,side: Vector3,next: Vector3) -> void:
 	# 판석은 StationWalks.gd 의 station_side() 가 편다.

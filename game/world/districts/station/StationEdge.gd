@@ -167,6 +167,58 @@ func bank_walk() -> void:
 	piece(foot+up*8.86+face*2.15,Vector3(.34,.20,.74),"5a635f",frame)
 	piece(foot+up*8.75+face*2.17,Vector3(.24,.05,.56),"d9d6c8",frame)
 
+	guide_sign(line.call(10.,.10,.62))
+
+## 은행 끝에서 차도 위로 팔을 뻗은 파란 길 안내판(N389 H180·H225). 실제 땅 이름은 쓰지 않는다.
+func guide_sign(foot: Vector3) -> void:
+	const POLE := "3d616e"
+	const BLUE := "1f4f9e"
+	const WHITE := "e6e8e8"
+	const RIM := "b9bdc0"
+	var up := Vector3.UP
+	var frame := Basis(ALONG.cross(up),up,-ALONG)
+	var spot := func(x: float,y: float,z: float) -> Vector3: return foot+frame*Vector3(x,y,z)
+	piece(spot.call(0.,3.45,0.),Vector3(.21,6.9,.21),POLE,frame)
+	piece(spot.call(0.,.32,0.),Vector3(.30,.64,.30),POLE,frame)
+	piece(spot.call(0.,6.93,0.),Vector3(.24,.06,.24),POLE,frame)
+	for y: float in [6.70,4.98]:
+		piece(spot.call(1.75,y,0.),Vector3(3.4,.13,.13),POLE,frame)
+	for x: float in [1.65,3.15]:
+		piece(spot.call(x,5.95,.07),Vector3(.07,2.6,.07),RIM,frame)
+	const MID := 2.40
+	piece(spot.call(MID,6.42,.13),Vector3(2.50,1.94,.05),RIM,frame)
+	piece(spot.call(MID,6.60,.16),Vector3(2.46,1.54,.02),BLUE,frame)
+	piece(spot.call(MID,5.64,.16),Vector3(2.46,.34,.02),WHITE,frame)
+	piece(spot.call(MID,4.98,.13),Vector3(2.50,.66,.05),RIM,frame)
+	piece(spot.call(MID,4.98,.16),Vector3(2.46,.62,.02),WHITE,frame)
+	# 곧은 길 화살과 가로지르는 길
+	piece(spot.call(MID,6.50,.175),Vector3(.10,.56,.012),WHITE,frame)
+	piece(spot.call(MID,6.30,.175),Vector3(2.10,.10,.012),WHITE,frame)
+	for side: float in [-1.,1.]:
+		piece(spot.call(MID+side*.055,6.74,.176),Vector3(.055,.19,.012),WHITE,frame*Basis(Vector3.BACK,side*.62))
+	# 버스 그림, 오른쪽 화살, 주차 표시
+	piece(spot.call(MID-.92,5.02,.175),Vector3(.36,.32,.012),BLUE,frame)
+	piece(spot.call(MID-.92,5.07,.182),Vector3(.27,.13,.008),WHITE,frame)
+	for side: float in [-1.,1.]:
+		piece(spot.call(MID-.92+side*.10,4.92,.182),Vector3(.05,.05,.008),WHITE,frame)
+		piece(spot.call(MID+1.04,4.98+side*.055,.176),Vector3(.20,.055,.012),BLUE,frame*Basis(Vector3.BACK,-side*.72))
+	piece(spot.call(MID+.90,4.98,.175),Vector3(.38,.055,.012),BLUE,frame)
+	piece(spot.call(MID+1.02,5.64,.175),Vector3(.27,.27,.012),BLUE,frame)
+	piece(spot.call(MID-1.06,5.62,.175),Vector3(.045,.20,.012),BLUE,frame)
+	for side: float in [-1.,1.]:
+		piece(spot.call(MID-1.06+side*.04,5.70,.176),Vector3(.04,.13,.012),BLUE,frame*Basis(Vector3.BACK,side*.72))
+	var before := typeface
+	typeface = HareFonts.of(HareFonts.GOTHIC)
+	var turn := atan2(frame.z.x,frame.z.z)
+	letter("海 岸 通 り",spot.call(MID,7.21,.185),.23,"f2f4f4",turn,90.)
+	letter("Kaigan-dori",spot.call(MID,7.04,.185),.12,"f2f4f4",turn,90.)
+	letter("この先100m",spot.call(MID,6.02,.185),.22,"f2f4f4",turn,90.)
+	letter("駅前港沿い駐車場",spot.call(MID-.06,5.64,.185),.20,"274f92",turn,90.)
+	letter("P",spot.call(MID+1.02,5.64,.190),.24,"f2f4f4",turn,90.)
+	letter("駅 前",spot.call(MID+.02,5.07,.185),.27,"274f92",turn,90.)
+	letter("Station",spot.call(MID+.02,4.81,.185),.13,"274f92",turn,90.)
+	typeface = before
+
 # 역 남쪽 보행 격자가 끝나는 곳부터 N382 모퉁이와 항구 쪽 지선까지.
 const WALK_AREA := Rect2(149.,-14.,28.,33.)
 const LANE_FROM := Vector2(159.83,3.61)
