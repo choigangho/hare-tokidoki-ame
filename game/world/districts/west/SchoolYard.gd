@@ -28,7 +28,8 @@ class LeaningWall extends CarvedWall:
 		return super.spot(q,lift)
 
 # 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
-const GRAINS := {"old_wood":["37291f","352b24","4a3d32","3f342b"]}
+const GRAINS := {"old_wood":["37291f","352b24","4a3d32","3f342b"],
+	"pane":["2c302e","39423f"]}
 
 func part_material(tint: String) -> Material:
 	var grained := HarePartGrain.pick(GRAINS,tint)

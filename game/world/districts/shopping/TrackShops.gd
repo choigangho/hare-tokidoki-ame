@@ -12,7 +12,8 @@ var flowers := preload("res://world/districts/shopping/FlowerBuckets.gd").new()
 const TRACK_SHOPS_GRAINS := {"plaster":["bfb4a5"],
 	"old_wood":["544239","51433e"],
 	"painted":["315c59","be5726"],
-	"painted_wood":["59645a","556158"]}
+	"painted_wood":["59645a","556158"],
+	"pane":["263b3a","293a39","333733"]}
 
 func part_material(tint: String) -> Material:
 	var grained := HarePartGrain.pick(TRACK_SHOPS_GRAINS,tint)

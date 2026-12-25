@@ -15,7 +15,8 @@ const GRAINS := {"old_wood":["493c31","584436","68503d","453d35","514d48","49474
 	"cement":["6a655d","58483d","827f76","857970","554f49","595451","665e55","5d5b54","918e85"],
 	"plaster":["b2aca4","afa9a3"],
 	"painted":["b5b2a4","9a9995","444d4c","939699","85888a","747c83","808991","794c3c"],
-	"brick":["7b4c3e"]}
+	"brick":["7b4c3e"],
+	"pane":["495d68","354044"]}
 
 func grade(x: float) -> float:
 	var t := x*(LEVELS.size()-1)/RUN.length()

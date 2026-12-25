@@ -5,7 +5,8 @@ var pipes := {}
 # 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
 const GRAINS := {"plaster":["93a3b1"],
 	"cement":["494744","a29d94","676257","aaa6a0","b2afa1"],
-	"wood":["534e46"]}
+	"wood":["534e46"],
+	"pane":["1f2b2e"]}
 
 func part_material(tint: String) -> Material:
 	var grained := HarePartGrain.pick(GRAINS,tint)

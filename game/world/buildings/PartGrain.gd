@@ -25,6 +25,8 @@ const KINDS := {
 	"painted":["thick_paint","p_paint_metal",.8,.8,.35,.06,.42,.5,.55,false],
 	# 유약 바른 기와와 타일
 	"glazed":["enamel_metal","p_tile_square",.6,.6,1.6,.12,.30,.8,.60,false],
+	# 불투명하게 칠한 창유리. 결 없이 매끈하게 비친다.
+	"pane":["thick_paint","p_paint_metal",1.6,1.6,.04,0.,.16,.1,.60,false],
 }
 # 널 그림 가운데 이음매가 없는 한 장
 const BOARDS := {"slate_planks":Vector2(.808,.058)}
@@ -53,7 +55,7 @@ static func of(kind: String,tint: String) -> ShaderMaterial:
 		mat.set_shader_parameter("board",BOARDS[row[0]])
 	mat.set_shader_parameter("paint",Color(tint))
 	mat.set_shader_parameter("span",Vector2(row[2],row[3]))
-	mat.set_shader_parameter("dent_depth",row[4] if scan else 1.)
+	mat.set_shader_parameter("dent_depth",row[4] if scan else minf(row[4],1.))
 	mat.set_shader_parameter("shade",row[5])
 	mat.set_shader_parameter("gloss",row[6])
 	mat.set_shader_parameter("gloss_swing",row[7])

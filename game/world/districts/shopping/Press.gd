@@ -18,7 +18,8 @@ var frontage := Transform3D.IDENTITY
 # 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
 const GRAINS := {"wood":["70503c","815e47","76543d","6f513c","443832","392e29","2f2825"],
 	"painted":["476967","383934","636679","868e96","842823","b33d2c","978876","394641"],
-	"cement":["716d67","817d71"]}
+	"cement":["716d67","817d71"],
+	"pane":["3b444d","78908b"]}
 
 func part_material(tint: String) -> Material:
 	var grained := HarePartGrain.pick(GRAINS,tint)

@@ -12,7 +12,8 @@ const GRAINS := {"painted_wood":["646872"],
 	"cement":["898073","807565"],
 	"old_wood":["69594e","736357","5a524e","786859"],
 	"plaster":["bab8b0"],
-	"stone":["ac9e88"]}
+	"stone":["ac9e88"],
+	"pane":["353943"]}
 
 static func wall() -> Transform3D:
 	var axis := Vector3(2.14,0,4.89).normalized()

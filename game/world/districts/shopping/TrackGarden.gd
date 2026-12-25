@@ -28,7 +28,8 @@ var canopy_post: Vector3
 const GRAINS := {"painted":["604d47","8d786c","595550","7d5a47","efe6cf"],
 	"painted_wood":["4b4039"],
 	"cement":["94806c","b7aa9f","55565a"],
-	"stone":["85868a"]}
+	"stone":["85868a"],
+	"pane":["35373b","232c31"]}
 
 func part_material(tint: String) -> Material:
 	var grained := HarePartGrain.pick(GRAINS,tint)

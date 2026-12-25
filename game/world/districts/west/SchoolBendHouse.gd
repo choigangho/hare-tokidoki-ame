@@ -9,7 +9,8 @@ var grain: Texture2D
 # 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
 const GRAINS := {"old_wood":["483732","564e43","635751","474943","655446","765344"],
 	"cement":["716c62"],
-	"painted":["584640","624946","b6b4a7","ada494"]}
+	"painted":["584640","624946","b6b4a7","ada494"],
+	"pane":["66736a","4c5956","425354","2f3c3c"]}
 
 func part_material(tint: String) -> Material:
 	var grained := HarePartGrain.pick(GRAINS,tint)

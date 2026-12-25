@@ -20,7 +20,8 @@ var tread := ShaderMaterial.new()
 const GRAINS := {"painted":["525852","babdc0","343234","465056"],
 	"painted_wood":["302927","403637"],
 	"wood":["342e2c"],
-	"cement":["938e80"]}
+	"cement":["938e80"],
+	"pane":["9fa9ac"]}
 
 func part_material(tint: String) -> Material:
 	var grained := HarePartGrain.pick(GRAINS,tint)

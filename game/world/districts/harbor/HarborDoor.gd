@@ -16,7 +16,8 @@ const GRAINS := {"cement":["503f30"],
 	"plaster":["b9ab91"],
 	"old_wood":["473a31","544337","514337","443931","4c4036","4b3b31","594639","453a33","493c31","645b4d"],
 	"stone":["a39d8f","999889"],
-	"painted":["9a9b8b","a46b5b","925f50","ba8270","9d7568","96533f","934d3c","80584e"]}
+	"painted":["9a9b8b","a46b5b","925f50","ba8270","9d7568","96533f","934d3c","80584e"],
+	"glazed":["3d4f4a","334241"]}
 
 func part_material(tint: String) -> Material:
 	var grained := HarePartGrain.pick(GRAINS,tint)
