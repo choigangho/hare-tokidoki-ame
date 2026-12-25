@@ -12,6 +12,10 @@ var tips: MeshInstance3D
 # 젖은 바닥에 비치는 하늘과 집
 var pane := MeshInstance3D.new()
 var litter := HareLitter.new()
+# 처마의 물줄기와 웅덩이를 밟은 자리
+var splash := HareSplash.new()
+# 골짜기에 깔려 흐르는 안개
+var mist := HareMist.new()
 ## 지금 그려 둔 비의 세기. 0 은 보슬비, 1 은 퍼붓는 비. 값은 날씨(world/weather/Weather.gd)가 정한다.
 var pour := .35
 var sound := HareWeatherSound.new()
@@ -49,6 +53,10 @@ func build(target: Node3D,coat: HareFinish) -> void:
 	pane.material_override = paint
 	pane.visible = false
 	town.camera.add_child(pane)
+	town.camera.add_child(mist)
+	mist.build(target)
+	add_child(splash)
+	splash.build(target,paint)
 	add_child(sound)
 	sound.build(target)
 	for mat in finish.coated:
@@ -65,6 +73,8 @@ func set_cover(map: Texture2D,area: Vector4) -> void:
 	hang_tips()
 	litter.set_cover(map,area)
 	HarePaneRooms.set_cover(map,area)
+	mist.set_cover(map,area)
+	splash.set_cover(map,area)
 	cover = [map,area]
 	sound.set_cover(map.get_image(),area)
 	if town.contact_material:
@@ -170,6 +180,7 @@ func leave() -> void:
 	for part: String in NAMES:
 		show_part(part,false)
 	pane.queue_free()
+	mist.queue_free()
 	light_windows(0.)
 	town.sky.moods = {"haze":true,"lamps":true}
 	queue_free()
