@@ -26,35 +26,11 @@ func build_mouth(world: Dictionary,height: Callable) -> void:
 			tower(house,height)
 		elif house.id=="B2559":
 			ramen(house,height)
-	house_front(world,height)
 	marks.rest(gear,.20,1.4,"foot",Color("0f0d0a"))
 	gear.finish()
 	marks.finish()
 	remember()
 	wall = Transform3D.IDENTITY
-
-# 어귀 북쪽 두 집은 구운 보행 지도보다 1.4 m 길 쪽에 선다(tools/world/street_line.py). 마을을 다시 구울 때까지 앞벽을 따라 막는다.
-func house_front(world: Dictionary,height: Callable) -> void:
-	for house: Dictionary in world.houses:
-		if house.id not in ["B2491","B2492"]:
-			continue
-		for side in 2:
-			var a := Vector2(house.poly[side][0],-house.poly[side][1])
-			var c := Vector2(house.poly[side+1][0],-house.poly[side+1][1])
-			var into := (Vector2(-ALONG.y,ALONG.x))*-.22
-			# 서쪽 벽과 비스듬한 동쪽 벽은 새로 나온 1.8 m 만 막는다.
-			if side==(1 if house.id=="B2491" else 0):
-				var corner := a if house.id=="B2491" else c
-				var far := c if house.id=="B2491" else a
-				a = corner
-				c = corner.move_toward(far,1.8)
-				into = Vector2.ZERO
-			var count := ceili(a.distance_to(c)/.36)
-			for i in count+1:
-				var flat := a.lerp(c,float(i)/count)+into
-				var y := level(flat,height,{})
-				if is_finite(y):
-					feet.append(Vector3(flat.x,y,flat.y))
 
 ## out 은 물건의 앞(+Z)이 바라보는 쪽이다. blocks 는 걸을 때 막을 자리(물건의 좌우 거리)다.
 func stand(key: String,flat: Vector2,out: Vector2,height: Callable,blocks: Array,lift := 0.,tint := "ffffff",size := Vector3.ONE) -> void:
