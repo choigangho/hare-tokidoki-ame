@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode specular_schlick_ggx;
 
 #include "res://shaders/Interior.gdshaderinc"
+#include "res://shaders/PaneLife.gdshaderinc"
 
 uniform sampler2D skyline : filter_linear, repeat_disable;
 uniform float rows = 0.;
@@ -9,6 +10,8 @@ uniform float rows = 0.;
 uniform float room_dim = .26;
 // 저녁에 켜는 방 안의 불(world/Air.gd)
 uniform float lamp = 0.;
+// 창에 비치는 사람 기척과 유리에 맺힌 빗방울. 0 이면 끈다.
+uniform float stirring = 1.;
 // 한낮 1, 한밤 0. 유리에 비친 하늘은 낮에만 밝다.
 global uniform float wx_day;
 varying flat float horizon_row;
@@ -38,8 +41,8 @@ vec3 drapes(vec2 uv, vec2 inner, vec2 size_m, float seed, float detail, out floa
 	float tie = fract(seed*13.61);
 	float center = .5+(dye-.5)*.13;
 	float y = uv.y-(.28+.23*tie);
-	// 묶은 자리 위로는 비스듬히 벌어지고 아래로는 거의 그대로 늘어진다.
-	float tuck = exp(-(rooms>0. ? (y<0. ? 11. : 1.6) : 25.)*y*y);
+	// 묶은 자리 위로는 비스듬히 벌어지고 아래로는 거의 그대로 늘어진다. uv.y 는 위가 1이다.
+	float tuck = exp(-(rooms>0. ? (y<0. ? 1.2 : 4.5) : 25.)*y*y);
 	float half_gap = .018+pull*.24;
 	float left = half_gap*(.72+.7*tie);
 	float right = half_gap*(1.42-.72*tie);
@@ -121,11 +124,22 @@ void fragment() {
 		float facing = clamp(dot(VIEW,NORMAL),.12,1.);
 		vec3 right = cross(vec3(0.0,1.0,0.0),norm);
 		vec2 ray = vec2(dot(eye,right),eye.y)/(size_m*facing);
-		vec2 uv = at - .085*ray;
+		float dist = length(VERTEX);
+		// 가까운 유리에 맺히고 흐르는 빗물. 방울 속은 뒤집혀 보이고 윗면이 하늘을 받는다.
+		vec3 water = vec3(0.);
+		if (stirring>0. && wx_wet.x>.05 && dist<9.) {
+			vec3 place = (INV_VIEW_MATRIX*vec4(VERTEX,1.)).xyz;
+			float share = stirring*pane_open(place,norm)*(1.-smoothstep(5.,9.,dist));
+			if (share>0.) {
+				float held = wx_wet.x*mix(.45,.55+.45*wx_wet.y,wx_wet.z);
+				water = pane_water(vec2(at.x,1.-at.y)*size_m,share*wx_wet.z*(.12+.8*wx_wet.y),share*held,PANE_NOW,seed);
+			}
+		}
+		vec2 bend = water.xy*vec2(-1.,1.)*water.z*.13/size_m;
+		vec2 uv = at + bend - .085*ray;
 		vec2 border = min(at,1.0-at)*size_m;
 		float frame = 0.53+0.47*smoothstep(0.0,0.09,min(border.x,border.y));
 		float shade = 1.0-0.38*smoothstep(0.65,1.0,UV.y);
-		float dist = length(VERTEX);
 		float detail = 1.0-smoothstep(8.0,26.0,dist);
 		vec3 inside = vec3(0.035,0.043,0.052);
 		float variant = fract(seed*31.73);
@@ -172,7 +186,7 @@ void fragment() {
 			fit = min(fit,(hall.y-.1)/size_m.y);
 			vec2 pane_m = size_m*fit;
 			float sill = shop || size_m.y>1.5 ? .05 : clamp(2.02-pane_m.y,.3,1.25);
-			vec2 spot = vec2(hall.x*.5+(where-.5)*(hall.x-pane_m.x-.1)+(at.x-.5)*pane_m.x,sill+at.y*pane_m.y);
+			vec2 spot = vec2(hall.x*.5+(where-.5)*(hall.x-pane_m.x-.1)+(at.x+bend.x-.5)*pane_m.x,sill+(at.y+bend.y)*pane_m.y);
 			look_in(spot,vec3(-dot(eye,right),-eye.y,-facing),id,fract(seed*389.3)<.5 && !shop,wide_x*pane_m,wide_y*pane_m,int(mix(6.,36.,detail)),room_by_day,room_by_lamp);
 			// 같은 방이라도 집마다 벽지와 장판의 빛깔이 조금 다르다.
 			vec3 cast = shop ? vec3(1.) : mix(vec3(1.10,.98,.86),vec3(.90,1.,1.08),fract(seed*127.1))*mix(.72,1.12,fract(seed*71.3));
@@ -180,7 +194,8 @@ void fragment() {
 			room_by_lamp *= cast*(1.-cover);
 			inside *= cover;
 		}
-		vec3 reflected = reflect(-eye,norm);
+		vec3 slick = normalize(norm+(right*water.x-vec3(0.,1.,0.)*water.y)*water.z*.45);
+		vec3 reflected = reflect(-eye,slick);
 		float sky = smoothstep(-.24,.5,reflected.y);
 		if (horizon_row>=0. && horizon_row<rows) {
 			float azimuth = .5+atan(dot(reflected,right),facing)/PI;
@@ -199,7 +214,7 @@ void fragment() {
 		} else if (lamp>0. && size_m.x>.42 && fract(seed*97.31)<.36) {
 			// 안이 밝으면 유리에 비친 하늘은 묻힌다.
 			// 등은 창 위쪽 어딘가에 있고, 거기서 멀어질수록 어둡다.
-			vec2 bulb = (uv-vec2(.3+.4*variant,.16))*size_m*vec2(.9,1.15);
+			vec2 bulb = (uv-vec2(.3+.4*variant,.84))*size_m*vec2(.9,1.15);
 			float high = .20+1.05*exp(-dot(bulb,bulb)*1.9);
 			// 바닥에 비치는 불빛은 WetGlow 가 따로 그린다. 반사 상자에는 옅게만 남긴다.
 			if ((CAMERA_VISIBLE_LAYERS&131072u)==0u) high *= .12;
@@ -207,8 +222,29 @@ void fragment() {
 			ALBEDO *= .35;
 			EMISSION = EMISSION*.35+lamp*warm*(.10+2.5*dot(inside,vec3(.33)))*high*frame*shade;
 			EMISSION += lamp*room_by_lamp*mix(warm,vec3(1.),.45)*frame;
+			// 불 켜진 방을 가끔 누가 지나간다. 커튼과 장지에는 그림자로, 트인 틈에는 검은 모습으로 보인다.
+			if (stirring>0. && size_m.x>.8 && size_m.y>.7 && dist<45.) {
+				float floor_up = size_m.y>1.5 ? .05 : clamp(2.02-size_m.y,.3,1.25);
+				float person = pane_person(vec2((uv.x-.5)*size_m.x,floor_up+uv.y*size_m.y),size_m.x*.5,PANE_NOW,seed);
+				EMISSION *= 1.-.87*person*stirring;
+			}
+		} else if (stirring>0. && lamp>0. && size_m.x>.8 && size_m.y>.7 && fract(seed*97.31)<.46) {
+			// 불을 끄고 텔레비전만 켜 둔 방
+			vec2 from_set = (uv-vec2(open<.5 ? .22 : .78,.12))*size_m;
+			vec3 glare = pane_screen(PANE_NOW,seed)*(.10+.95*exp(-dot(from_set,from_set)*.9));
+			if ((CAMERA_VISIBLE_LAYERS&131072u)==0u) glare *= .12;
+			ALBEDO *= .5;
+			EMISSION = EMISSION*.5+lamp*stirring*glare*frame*(.03+1.25*dot(inside,vec3(.33))*shade+room_by_day*.8);
 		}
 		ROUGHNESS = 0.39;
 		SPECULAR = 0.27;
+		if (water.z>0.) {
+			EMISSION += water.z*wx_day*vec3(.17,.20,.225)*smoothstep(.12,.75,reflected.y);
+			NORMAL = normalize(mat3(VIEW_MATRIX)*slick);
+			// 방울 아랫자락은 땅빛을 받아 어둡다.
+			ALBEDO *= 1.-.45*water.z*smoothstep(.1,.9,water.y);
+			ROUGHNESS = mix(ROUGHNESS,.10,water.z);
+			SPECULAR = mix(SPECULAR,.5,water.z);
+		}
 	}
 }
