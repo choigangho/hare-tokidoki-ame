@@ -15,6 +15,8 @@ var line := PackedVector3Array()
 var sides := PackedVector3Array()
 
 var station_crossing := PackedVector3Array()
+# 역 앞 가게 쪽 연석. 서쪽에서 동쪽으로
+var south_kerb := PackedVector3Array()
 var grain: Texture2D
 
 # 선로 쪽 연석이 곧게 뻗기 시작하는 칸
@@ -82,11 +84,16 @@ func build(roads: Array, walker: Walk, asphalt: Texture2D) -> void:
 	# 건널목 쪽은 비워 두고 가게 쪽만 동쪽 기존 연석까지 잇는다.
 	for i in 6:
 		edge(i,-1.)
-		strip(i,-5.08,.294,.019,.022,"d9b14b")
 	station_road(roads,walker)
 	station_lights(walker)
 	florist_corner(walker)
 	shore_branch(roads,walker)
+	# 가게 쪽 점자 띠와 판석, 선로 쪽 보도
+	for i in 15:
+		south_kerb.append(point_at(i,-4.44))
+	var walks := preload("res://world/districts/station/StationWalks.gd").new()
+	add_child(walks)
+	walks.build(walker,south_kerb)
 	finish_parts()
 
 func point_at(i: int,d: float) -> Vector3:
@@ -296,14 +303,13 @@ func station_road(roads: Array,walker: Walk) -> void:
 				span(a+sa*da+Vector3.UP*.011,point_at(0,-3.83)+Vector3.UP*.011,.148,.012,PAINT)
 				span(a+sa*4.02,point_at(0,-4.16),.37,.024,"88867c")
 				span(a+sa*4.286+Vector3.UP*.021,point_at(0,-4.44)+Vector3.UP*.026,.172,.085,"b2ae9e")
-				span(a+sa*4.93+Vector3.UP*.019,point_at(0,-5.08)+Vector3.UP*.019,.294,.022,"d9b14b")
 				continue
 			var end := b+sb*db
 			if sign_side>0. and j==35:
 				end = Vector3(184.684,3.025,-40.072)
 			span(a+sa*da+Vector3.UP*.011,end+Vector3.UP*.011,.148,.012,PAINT)
-			if sign_side<0. and j>=42:
-				span(a+sa*4.93+Vector3.UP*.019,b+sb*4.93+Vector3.UP*.019,.294,.022,"d9b14b")
+			if sign_side<0. and j>=19:
+				south_kerb.append(a+sa*4.286)
 			if (sign_side<0. or j<26) and (j<15 or j>=19):
 				span(a+sa*4.02,b+sb*4.02,.37,.024,"88867c")
 				span(a+sa*4.286+Vector3.UP*.021,b+sb*4.286+Vector3.UP*.021,.172,.085,"b2ae9e")
@@ -513,8 +519,6 @@ func florist_corner(walker: Walk) -> void:
 	for side: float in [-1.,1.]:
 		span(tip,tip+frame.x*.121+Vector3.UP*.119*side,.061,.06,"f7f3df")
 	finish_tubes(tubes,24)
-	for i in range(6,14):
-		strip(i,-5.08,.294,.019,.022,"d9b14b")
 	bicycle_lane(walker)
 	rail_corner(walker)
 	cycle_posts(walker)
