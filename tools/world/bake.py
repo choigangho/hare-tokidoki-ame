@@ -221,6 +221,7 @@ def read(path, *, street=False, scatter=False):
             triangles = lane_shore.trim(m['name'],pos,triangles)
         if path.name in ('SM_Terrain.glb','SM_Paths.glb','SM_Walls.glb') and not street:
             triangles = school_front.trim(m['name'],pos,sando.trim(m['name'],pos,trim(path.name,m['name'],pos,normals,triangles)))
+            triangles = gate_lane.curb(m['name'],pos,triangles)
             if not scatter:
                 pos = avenue_corner.lower(m['name'],pos)
                 pos = school_front.lower(m['name'],sando.lower(m['name'],rail_side.lower(m['name'],lane_shore.lower(m['name'],pos))))

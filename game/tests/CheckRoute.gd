@@ -380,7 +380,7 @@ func check_fan_landing() -> void:
 
 func check_school_landing() -> void:
 	var school := PackedVector3Array([Vector3(159,0,-216.625),Vector3(159.25,0,-212.75),
-		Vector3(159.875,0,-209.75),Vector3(160,0,-207),Vector3(160.25,0,-206.125)])
+		Vector3(159.58,0,-210.4),Vector3(159.55,0,-208.6),Vector3(159.85,0,-207.2),Vector3(160.25,0,-206.125)])
 	var west := PackedVector3Array([Vector3(159.25,0,-205.125),Vector3(156,0,-204.625)])
 	var port := PackedVector3Array([Vector3(160.75,0,-205.375),Vector3(162,0,-204.25)])
 	check_three_arms(school,west,port,"LN120·LN036·LN023 학교 위")
@@ -388,7 +388,9 @@ func check_school_landing() -> void:
 		return
 	# 두 갈래가 만나는 N060에서 가로등을 가로지르지 않고 양쪽으로 지난다.
 	const Landing := preload("res://world/districts/west/SchoolLanding.gd")
-	for foot: Vector3 in [Landing.LAMP,Landing.POST,Landing.BOARD]:
+	# 전봇대는 둥근 턱 밖이라 턱과 돌계단 옆 바위가 막는지 본다.
+	var edge := [Landing.CURB[3],Landing.ROCK_SIDE[1]].map(func(p: Vector2) -> Vector3: return Vector3(p.x,41.2,-p.y))
+	for foot: Vector3 in [Landing.LAMP,Landing.BOARD]+edge:
 		if not town.walker.hill.blocked(Vector2(foot.x,foot.z),foot.y):
 			push_error("[town] 학교 위 가로등과 안내판 경계 누락 "+str(foot))
 			failed = true

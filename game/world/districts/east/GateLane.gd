@@ -25,8 +25,12 @@ func build_gate(village: Node3D,height: Callable) -> void:
 	mortar_house()
 	zinc_house()
 	close("GateZinc_")
+	# 옆 골목 쪽 벽. 어귀 2.4m는 옛 벽보다 1.7m 앞으로 나온 덧채라 골목이 어깨너비로 좁다. 자리는 tools/world/gate_lane.py의 ANNEX와 같다.
 	frame(Vector3(307.98,0,-226.27),Vector3(.977,0,-.214))
-	zinc_side()
+	zinc_side(5.5,false)
+	frame(Vector3(308.37,0,-224.62),Vector3(.953,0,-.303))
+	zinc_side(ANNEX_LONG,true)
+	zinc_overhang()
 	close("GateSide_")
 	# B2111의 골목 쪽과 북쪽
 	cream_house()
@@ -208,9 +212,9 @@ void fragment() {
 # 골함석 쪽. 새 장을 덧댄 자리, 붉은 차양, 짙은 살문, 위층 큰 창
 func zinc_house() -> void:
 	const FROM := 8.30
-	const END := 11.98
+	const END := 13.68
 	const PITCH_OF := .076
-	b(10.15,25.5,-.02,3.7,5.9,.06,"2b2622")
+	b(11.0,25.5,-.02,5.4,5.9,.06,"2b2622")
 	var skin := ribbed_skin(TIN_GREY,PITCH_OF,.52,.15,.7,.8)
 	var patch := Rect2(FROM,22.5,1.24,3.32)
 	var door := Rect2(10.10,22.5,1.46,2.36)
@@ -227,14 +231,14 @@ func zinc_house() -> void:
 		b(pane.get_center().x,y,.075,pane.size.x+.06,.055,.07,"5b4336")
 	# 붉은 함석 차양. 앞은 접어 내린 띠
 	var fall := .40
-	var hood := wall*Transform3D(Basis(Vector3.RIGHT,Vector3(0,sin(fall),-cos(fall)),Vector3(0,cos(fall),sin(fall))),Vector3(10.83,25.40,.47))
-	piece(hood.origin,Vector3(2.52,.84,.020),MAROON,hood.basis)
-	for x: float in [-1.25,1.25]:
+	var hood := wall*Transform3D(Basis(Vector3.RIGHT,Vector3(0,sin(fall),-cos(fall)),Vector3(0,cos(fall),sin(fall))),Vector3(11.70,25.40,.47))
+	piece(hood.origin,Vector3(4.26,.84,.020),MAROON,hood.basis)
+	for x: float in [-2.12,2.12]:
 		piece(hood*Vector3(x,0,.014),Vector3(.03,.84,.03),MAROON,hood.basis)
-	b(10.83,25.185,.86,2.54,.105,.022,MAROON)
-	for x: float in [9.60,12.06]:
+	b(11.70,25.185,.86,4.28,.105,.022,MAROON)
+	for x: float in [9.60,11.70,13.60]:
 		bar(Vector3(x,25.20,.09),Vector3(x,25.18,.82),.035,TIMBER)
-	bar(Vector3(9.60,25.20,.62),Vector3(12.06,25.20,.62),.035,TIMBER)
+	bar(Vector3(9.60,25.20,.62),Vector3(13.80,25.20,.62),.035,TIMBER)
 	# 살문: 옅은 문틀, 가로 비늘살, 앞으로 솟은 세로살, 붉은 밑널
 	b(door.get_center().x,23.70,.035,door.size.x,2.36,.03,"2a1e18")
 	for x: float in [door.position.x+.02,door.end.x-.02]:
@@ -263,11 +267,42 @@ func zinc_house() -> void:
 	planter(8.95,.66,.10,true)
 	planter(9.52,.70,-.12,false)
 	# 모서리 배관. 차양 끝을 돌아 내려온다.
-	pipe_at([Vector3(11.93,28.3,.20),Vector3(11.93,25.60,.20),Vector3(12.13,25.52,.34),Vector3(12.13,25.02,.34),Vector3(11.93,24.84,.17),Vector3(11.93,22.62,.17)],.046,"b7bbb8")
+	pipe_at([Vector3(13.62,28.3,.20),Vector3(13.62,25.60,.20),Vector3(13.92,25.52,.34),Vector3(13.92,25.02,.34),Vector3(13.62,24.84,.17),Vector3(13.62,22.62,.17)],.046,"b7bbb8")
 	for y: float in [23.4,24.5,26.4,27.6]:
-		b(11.93,y,.15,.13,.03,.13,"m#8d908e")
+		b(13.62,y,.15,.13,.03,.13,"m#8d908e")
 	for x: float in [8.6,9.24,9.9]:
 		feet.append(wall*Vector3(x,22.6,.55))
+
+# 옆 골목으로 내민 짙은 널 처마와 버팀목. 옛 박공벽에서 새 벽 너머까지 한 번에 내려온다. 끝벽은 뒤로 갈수록 얕은 덧채를 막는다.
+func zinc_overhang() -> void:
+	const LONG := ANNEX_LONG
+	const OUT := .78
+	const LOW_Y := 28.20
+	const SLOPE := .30
+	# 옛 벽까지의 깊이는 골목 어귀에서 1.70m, 안쪽 끝에서 1.47m이다.
+	var tilt := Basis(Vector3.RIGHT,atan(SLOPE))
+	var deep := 1.75+OUT
+	var mid := Vector3(LONG*.5,LOW_Y+deep*.5*SLOPE,OUT-deep*.5)
+	var axes := wall.basis*tilt
+	piece(wall*mid,Vector3(LONG+.50,.035,deep/cos(atan(SLOPE))),"w#2f241d",axes)
+	var skin := ribbed_skin("6f6a63",.076,.6,.2,.6,.8)
+	ribbed(wall*Transform3D(Basis(Vector3.RIGHT,Vector3(0,SLOPE,-1.).normalized(),Vector3(0,1.,SLOPE).normalized()),Vector3(0,LOW_Y+.025,OUT)),box_poly(-.27,0.,LONG+.27,deep/cos(atan(SLOPE))),[0.],skin,flat_age(.22),"GateSideRoof",[])
+	for i in 7:
+		var x := -.18+i*(LONG+.36)/6.
+		piece(wall*Vector3(x,mid.y-.055,mid.z),Vector3(.045,.075,deep/cos(atan(SLOPE))-.03),"w#3b2d24",axes)
+	b(LONG*.5,LOW_Y-.03,OUT-.02,LONG+.50,.11,.035,"w#33271f")
+	for x: float in [.10,LONG-.10]:
+		bar(Vector3(x,27.45,.08),Vector3(x,LOW_Y-.04,OUT-.10),.065,"3b2d24")
+	# 앞쪽 끝의 세모난 널
+	for x: float in [.0,LONG]:
+		for i in 9:
+			var z := .02-i*.19
+			b(x,(28.40+LOW_Y+(OUT-z)*SLOPE)*.5-.02,z-.09,.04,maxf(.04,LOW_Y+(OUT-z)*SLOPE-28.40),.185,"w#3a2c23")
+	# 안쪽 끝벽
+	var keep := wall
+	wall = Transform3D(Basis(keep.basis.y,PI*.5)*keep.basis,keep*Vector3(LONG,0,0))
+	ribbed(wall*Transform3D(Basis.IDENTITY,Vector3(0,0,.02)),box_poly(-.05,21.6,1.55,28.45),[21.6,24.95],ribbed_skin(TIN_GREY,.076,.52,.2,.6,.8),flat_age(.10),"GateSideEnd",[])
+	wall = keep
 
 # 하얀 스티로폼 화분. 하나는 흙만 남았고 하나는 비었다.
 func planter(x: float,z: float,turn: float,soil: bool) -> void:
@@ -283,26 +318,30 @@ func planter(x: float,z: float,turn: float,soil: bool) -> void:
 	if soil:
 		put_box.call(Vector3(0,.155,0),Vector3(.50,.02,.28),"s#5d4b3a")
 
-func zinc_side() -> void:
-	const LONG := 5.5
-	b(2.75,25.4,-.02,LONG,5.9,.06,"2b2622")
+# nook이면 창 없이 모서리 배관만 단 덧채다.
+func zinc_side(long: float,nook: bool) -> void:
+	b(long*.5,25.4,-.02,long,5.9,.06,"2b2622")
 	var high := Rect2(2.70,26.55,1.25,.90)
-	ribbed(wall*Transform3D(Basis.IDENTITY,Vector3(0,0,.05)),box_poly(-.02,24.95,LONG,28.45),[24.95,26.75],ribbed_skin(TIN_GREY,.076,.52,.15,.6,.8),func(x: float,r: int) -> float: return .08+.06*r+.05*sin(x*2.1),"GateSideHigh",[high])
-	deep_window(high.position.x,high.position.y,high.end.x,high.end.y,"8d8b7f","46524f")
+	ribbed(wall*Transform3D(Basis.IDENTITY,Vector3(0,0,.05)),box_poly(-.02,24.95,long,28.45),[24.95,26.75],ribbed_skin(TIN_GREY,.076,.52,.15,.6,.8),func(x: float,r: int) -> float: return .08+.06*r+.05*sin(x*2.1),"GateSideHigh",[] if nook else [high])
+	if not nook:
+		deep_window(high.position.x,high.position.y,high.end.x,high.end.y,"8d8b7f","46524f")
 	# 아래는 푸른 기가 도는 납작한 판
 	var hole := Rect2(3.05,24.05,1.10,.78)
-	ribbed(wall*Transform3D(Basis.IDENTITY,Vector3(0,0,.055)),box_poly(-.02,22.0,LONG,25.0),[22.0,23.55],ribbed_skin("9fb0ba",.115,.40,.2,.3,.8),flat_age(.03),"GateSideLow",[hole],.115,.0012)
-	deep_window(hole.position.x,hole.position.y,hole.end.x,hole.end.y,"5b4636","55625e")
-	b(2.75,24.97,.09,LONG,.05,.05,"m#7d8486")
-	b(-.0,25.2,.05,.07,6.2,.12,"m#9aa1a2")
-	pipe_at([Vector3(.62,28.3,.20),Vector3(.62,26.1,.20),Vector3(.74,25.7,.15),Vector3(.74,24.35,.15),Vector3(.50,24.05,.13),Vector3(.30,23.2,.13),Vector3(.30,22.5,.13)],.030,"b9bdb8")
+	ribbed(wall*Transform3D(Basis.IDENTITY,Vector3(0,0,.055)),box_poly(-.02,22.0,long,25.0),[22.0,23.55],ribbed_skin("9fb0ba",.115,.40,.2,.3,.8),flat_age(.03),"GateSideLow",[] if nook else [hole],.115,.0012)
+	if not nook:
+		deep_window(hole.position.x,hole.position.y,hole.end.x,hole.end.y,"5b4636","55625e")
+	b(long*.5,24.97,.09,long,.05,.05,"m#7d8486")
+	if nook:
+		b(-.0,25.2,.05,.07,6.2,.12,"m#9aa1a2")
+		pipe_at([Vector3(.62,28.3,.20),Vector3(.62,26.1,.20),Vector3(.74,25.7,.15),Vector3(.74,24.35,.15),Vector3(.50,24.05,.13),Vector3(.30,23.2,.13),Vector3(.30,22.5,.13)],.030,"b9bdb8")
 	var foot := []
 	for i in 9:
-		var p := wall*Vector3(lerpf(LONG,-.05,i/8.),0,.06)
+		var p := wall*Vector3(lerpf(long,-.05,i/8.),0,.06)
 		foot.append(Vector2(p.x,-p.z))
 	sweep(foot,0.,[[-.18,21.5],[-.17,22.20],[-.13,22.28],[.02,22.32]],cement_skin(.9),"GateSideFoot",Color(.50,.51,.49),.010)
-	hang("vent_hood",4.8,25.35,.10,"b9b8b0")
-	hang("ac_slat",4.6,22.45,.42,"cfcdc4")
+	if not nook:
+		hang("vent_hood",4.8,25.35,.10,"b9b8b0")
+		hang("ac_slat",4.6,22.45,.42,"cfcdc4")
 
 # --- 크림색 집 -------------------------------------------------------------------
 
@@ -318,6 +357,7 @@ const SET_NORTH := 2.0
 const EAVE := 27.45
 const SHED_TOP := 24.46
 const CREAM := "b7aa94"
+const ANNEX_LONG := 2.4
 
 func cream_house() -> void:
 	frame(CREAM_AT,CREAM_X)
@@ -523,7 +563,7 @@ func wooden_house() -> void:
 	const APEX := 29.05
 	const SLOPE := .52
 	const HALF := 2.45
-	var boards := gen("p_wood_vertical",1.8,true,"6f4a33")
+	var boards := gen("p_wood_vertical",1.8,true,"684a38")
 	var skin := func(points: Array,z: float) -> void:
 		sheet(turned([[points.map(func(p: Vector2) -> Vector3: return Vector3(p.x,p.y,z)),points.map(func(p: Vector2) -> Vector2: return Vector2(p.x,-p.y))]]),boards,"GateBoards")
 	skin.call([Vector2(-.35,22.7),Vector2(3.85,22.7),Vector2(3.85,APEX-SLOPE*2.1),Vector2(-.35,APEX-SLOPE*2.1)],.10)
@@ -575,7 +615,7 @@ func green_fence() -> void:
 		var c: Vector2 = line[i]
 		var face := Transform3D(turn_of(a,c),Vector3(a.x,0,-a.y))
 		var top: float = [25.10,25.12,25.20][i]
-		ribbed(face,box_poly(0.,22.85,a.distance_to(c)+.02,top),[22.85],film_skin(["4f6050","56665a","4a5b4d"][i]),flat_age(0.),"GateGreen",[],.034,.0045)
+		ribbed(face,box_poly(0.,22.85,a.distance_to(c)+.02,top),[22.85],film_skin(["66776a","6d7c70","617265"][i]),flat_age(0.),"GateGreen",[],.034,.0045)
 		for y: float in [23.35,24.75]:
 			piece(face*Vector3(a.distance_to(c)*.5,y,-.05),Vector3(a.distance_to(c),.06,.04),TIMBER,face.basis)
 		for k in 5:
