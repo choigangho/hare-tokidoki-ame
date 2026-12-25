@@ -87,6 +87,7 @@ func tin_walls() -> void:
 	# 문 높이까지는 푸른 흰 칠이 남았고, 그 위는 볕에 누렇게 바랬다.
 	var sunned := ribbed_skin("c5c2b7")
 	sunned.set_shader_parameter("tin_streak",.8)
+	sunned.set_shader_parameter("tin_long",.9)
 	sunned.set_shader_parameter("tin_dust",Color(.86,.84,.79))
 	ribbed(wall,box_poly(0,18.5,TIN_LONG,y+1.42),[18.5],white,front,"TinNorth",openings)
 	ribbed(wall*Transform3D(Basis.IDENTITY,Vector3(0,0,.004)),box_poly(0,y+1.32,TIN_LONG,25.05),[y+1.32,y+3.10],sunned,func(x: float,r: int) -> float: return front.call(x,r+1),"TinNorthHigh",openings)
@@ -287,7 +288,7 @@ func row_roof() -> void:
 	var corner := Vector2(-.57,v.call(-1.20))
 	var brow := Vector2(-.08,0.)
 	var last := Vector2(.08,top)
-	var parts := [[PackedVector2Array([tip,brow,Vector2(1.93,0),Vector2(1.93,top),last,corner]),ribbed_skin("6f6b6c",GAP,.58,.12,.7,.45),.06,"RowBrown"],
+	var parts := [[PackedVector2Array([tip,brow,Vector2(1.93,0),Vector2(1.93,top),last,corner]),ribbed_skin("564b46",GAP,.58,.12,.7,.45),.06,"RowBrown"],
 		[PackedVector2Array([Vector2(1.93,-.03),Vector2(2.95,-.03),Vector2(2.95,top),Vector2(1.93,top)]),ribbed_skin("a5a5a3",GAP,.40,.45,.6,.35),.05,"RowBright"],
 		[PackedVector2Array([Vector2(2.95,.02),Vector2(3.78,.02),Vector2(3.78,top),Vector2(2.95,top)]),ribbed_skin("453c3a",GAP,.66,.0,.6,.45),.34,"RowDark"],
 		[PackedVector2Array([Vector2(3.78,.0),Vector2(ROW_LONG+.12,.0),Vector2(ROW_LONG+.12,top),Vector2(3.78,top)]),ribbed_skin("42251e",GAP,.66,.0,.6,.45),.12,"RowRed"]]
@@ -300,7 +301,7 @@ func row_roof() -> void:
 	# 뒤 비탈
 	var down := Vector3(0,-ROW_PITCH,-1.).normalized()
 	var rear := wall*Transform3D(Basis(Vector3.LEFT,-down,Vector3.LEFT.cross(-down)),Vector3(0,row_y(ROW_RIDGE),ROW_RIDGE))
-	ribbed(rear,box_poly(-ROW_LONG-.12,-3.6*lean,-.08,0.),[-3.6*lean,-1.9],ribbed_skin("6f6b6c",GAP,.58,.12,.7,.45),func(x: float,_r: int) -> float: return .25+.2*sin(x*2.),"RowRear",[],GAP,.0085)
+	ribbed(rear,box_poly(-ROW_LONG-.12,-3.6*lean,-.08,0.),[-3.6*lean,-1.9],ribbed_skin("564b46",GAP,.58,.12,.7,.45),func(x: float,_r: int) -> float: return .25+.2*sin(x*2.),"RowRear",[],GAP,.0085)
 	# 접은 함석으로 덮은 용마루
 	for i in 8:
 		var x := .45+i*.83
@@ -324,9 +325,9 @@ func row_roof() -> void:
 	# 도리와 지붕 사이를 막은 널
 	b(ROW_LONG*.5,ROW_EAVE-.075,.06,ROW_LONG,.31,.03,"4#33291f")
 	# 짙은 홈통과 걸쇠, 모서리의 빗물받이
-	gutter(Vector3(-.02,ROW_EAVE-.055,.41),Vector3(2.98,ROW_EAVE-.085,.41),.052,"3b3c3b")
+	gutter(Vector3(-.02,ROW_EAVE-.055,.41),Vector3(2.98,ROW_EAVE-.085,.41),.046,"313231")
 	gutter(Vector3(3.3,ROW_EAVE-.065,.41),Vector3(ROW_LONG+.1,ROW_EAVE-.10,.41),.040,"6c716f")
-	gutter(Vector3(-1.36,row_y(-.94)-.05,-.88),Vector3(-.10,ROW_EAVE-.055,.41),.050,"4a5052")
+	gutter(Vector3(-1.36,row_y(-.94)-.05,-.88),Vector3(-.10,ROW_EAVE-.055,.41),.042,"33383a")
 	for i in 7:
 		var x := .35+i*.42
 		var hug := [Vector3(x,ROW_EAVE-.005,.30)]

@@ -97,8 +97,8 @@ func lane_roof() -> void:
 	var face := wall*Transform3D(Basis(Vector3.RIGHT,up,Vector3.RIGHT.cross(up)),Vector3(0,BROW_Y,BROW_Z))
 	var high := (BROW_Z-TOP_Z)*lean
 	var step := (BROW_Z-BACK_BROW)*lean
-	var strips := [[8.75,ROOF_END,0.,"3f241e",.12,"LaneRust",.12],[TURN_X-.12,8.75,0.,"3c241f",.10,"LaneRustEast",.1],[5.35,TURN_X-.12,step,"565e64",.06,"LaneBlue",.45],
-		[2.35,5.35,step,"7f7e78",.05,"LanePale",.5],[-.34,2.35,step+.02,"40221d",.08,"LaneRed",.12]]
+	var strips := [[8.75,ROOF_END,0.,"3f241e",.12,"LaneRust",.12],[TURN_X-.12,8.75,0.,"3c241f",.10,"LaneRustEast",.1],[5.35,TURN_X-.12,step,"54504e",.13,"LaneBlue",.25],
+		[2.35,5.35,step,"5e514b",.17,"LanePale",.22],[-.34,2.35,step+.02,"482a23",.12,"LaneRed",.12]]
 	for i in strips.size():
 		var item: Array = strips[i]
 		var old: float = item[4]
@@ -163,7 +163,8 @@ func stained(cells: Array,x0: float,x1: float,y0: float,y1: float,z: float) -> v
 	var shade_of := func(x: float,y: float) -> Color:
 		var low := 1.-smoothstep(.0,.55,y-walk_y(x))
 		var run: float = .5+.5*sin(x*5.3+2.*sin(x*2.1))
-		var tone := 1.-.34*low-.14*run*smoothstep(19.7,21.1,y)+.06*sin(x*9.+y*7.)
+		var foul := 1.-smoothstep(.02,.24+.10*sin(x*7.+1.7*sin(x*3.3)),y-walk_y(x))
+		var tone := 1.-.34*low-.34*foul-.14*run*smoothstep(19.7,21.1,y)+.06*sin(x*9.+y*7.)
 		return Color(tone,tone*(1.-.03*low),tone*(1.-.09*low))
 	for i in across:
 		for j in tall:
@@ -197,7 +198,7 @@ func lane_plaster() -> void:
 	prism([at(-.3,NOOK-.12),at(1.68,NOOK-.12),at(1.68,LINE-.14),at(TURN_X,LINE-.14),at(TURN_X,-7.),at(-.3,-7.)],18.4,21.2,"2a2521")
 	var cells := []
 	pierced(cells,1.66,TURN_X-.02,LINE,HOLES)
-	sheet(turned(cells),wall_skin("8c8473"),"LanePlaster")
+	sheet(turned(cells),wall_skin("766d5d"),"LanePlaster")
 	# 문간 옆면
 	b(1.67,20.1,(LINE+NOOK)*.5,.03,2.3,LINE-NOOK+.02,"2#7f7869")
 	# 격자창 밑에 드러난 시멘트 바탕과 덧댄 널
