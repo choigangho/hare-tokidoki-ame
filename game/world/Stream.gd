@@ -51,6 +51,7 @@ var settled := false
 var curtain := CanvasLayer.new()
 var pieces: Array[Piece] = []
 var eye: Camera3D
+var look: HareLook
 var finish: HareFinish
 var path := ""
 var next := 0
@@ -76,9 +77,10 @@ static func wanted() -> bool:
 ## 지붕 지도와 하늘빛 지도(Cover.gd, SkyMap.gd)는 이미 자기 세계에 본을 세워 두어 떼어도 그대로 찍힌다.
 func fold(town: Node3D,camera: Camera3D) -> void:
 	eye = camera
-	finish = town.fresh_look.finish if town.get("fresh_look") else null
-	if finish:
-		town.fresh_look.air.survey()
+	look = town.get("fresh_look")
+	if look:
+		finish = look.finish
+		look.air.survey()
 	collect(town)
 	for piece in pieces:
 		detach(piece)
@@ -139,6 +141,16 @@ func prepare() -> void:
 		var made := compiled()
 		quiet = quiet+1 if made==before else 0
 		before = made
+	# 물건을 떼어 둔 동안 찍힌 반사 상자(Look.gd)를 다 돌아온 모습으로 새로 찍는다.
+	if look:
+		while look.waited>=0 and is_inside_tree():
+			await get_tree().process_frame
+		look.stale = true
+		await get_tree().process_frame
+		while is_inside_tree() and is_instance_valid(look) and (look.stale or look.waited>=0) and Time.get_ticks_msec()-began<LONGEST*2:
+			await get_tree().process_frame
+		if not is_inside_tree():
+			return
 	print("[stream] 셰이더 %d개 준비, %.1f초" % [before,(Time.get_ticks_msec()-began)*.001])
 
 static func compiled() -> int:
