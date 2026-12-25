@@ -8,15 +8,15 @@ const BOARDS := ["79634d","725b46","876e54"]
 const SIDE := Rect2(-2.54,-1.94,1.68,4.5)
 const ENTRY := Rect2(.215,0.,1.94,2.58)
 ## B2432 외벽의 45×95 mm 타일. 햇빛에서 붉은 갈색, 발코니 안쪽은 한 단 어둡다.
-const BRICK := "7c5b46"
-const DARK := "4a342b"
+const BRICK := "755e55"
+const DARK := "573f34"
 # 옆벽도 앞면과 같은 벽돌이다. 사진마다 달라 보이는 것은 볕과 그늘이다(N312·N319).
-const RUSSET := "7c5b46"
+const RUSSET := "755e55"
 # 보도 지붕의 골함석 앞판과 밑면, 화단의 낮은 벽돌담
 const SKIN := "d3cbd4"
 const CEILING := "93868c"
 # 발코니 천장. 아래에서 올려다보는 면이라 바닥에서 튄 빛을 받아도 그늘로 남게 짙게 둔다.
-const SOFFIT := "4b4039"
+const SOFFIT := "7d6347"
 const EDGING := "8a7a6c"
 const ASHLAR := "85868a"
 var cement: Texture2D
@@ -26,7 +26,7 @@ var canopy_post: Vector3
 
 # 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
 const GRAINS := {"painted":["604d47","8d786c","595550","7d5a47","efe6cf"],
-	"painted_wood":["4b4039"],
+	"painted_wood":["7d6347"],
 	"cement":["94806c","b7aa9f","55565a"],
 	"stone":["85868a"],
 	"pane":["35373b","232c31"]}
