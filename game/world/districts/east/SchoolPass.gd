@@ -31,6 +31,8 @@ const DOOR_X := Vector3(-.9648,0,.263)
 const CONCRETE := "s#6f6b62"
 const DARK_CONCRETE := "pass_concrete"
 const SLATE_STONE := ["47494b","3d3f40","4c4b4a","424547","525150","36393b","494745","3f4244","504e4c"]
+# 통로 쪽에서 갈색으로 묵은 돌(N129·N154)
+const RUST_STONE := ["5b524a","524b45","635a51","4d4742","5f574f","574f49","4a4541","675e55"]
 const GYM_BEIGE := "2#a8947c"
 const CREAM_STEEL := "cfc5a4"
 const PALE_GREEN := "8fb59a"
@@ -235,7 +237,8 @@ func west_stones(village: Node3D) -> void:
 	var fork := line.find_custom(func(p: Vector2) -> bool: return p.y>180.9)
 	# 통로 안에서 두 돌빛이 섞이며 바뀐다.
 	var blend := line.find_custom(func(p: Vector2) -> bool: return p.y>167.5)
-	StoneFace.wall(self,village,bases.slice(0,blend+1),tops.slice(0,blend+1),1.,.32,StoneFace.OLD,"PassStoneWest",129,1.,1.)
+	StoneFace.wall(self,village,bases.slice(0,blend+1),tops.slice(0,blend+1),1.,.36,["7d7873","6b6a69","857a73","747270","948e8a","636260","7c7370","8a837d","6a6967"],"PassStoneWest",129,1.,1.,
+		{"laid":-39.,"fade":3.,"from":RUST_STONE,"swell":.5,"crag":[1.1,12.],"mortar":"383531"})
 	# 계단 옆은 볕에 바랜 밝은 화강암, 갈림길 쪽은 더 큰 회색 돌이다(N111 h315, N102 h270).
 	for i in range(cut,line.size()):
 		tops[i] = (bases[i] as Vector3).lerp(tops[i],(22.80-bases[i].y)/(tops[i].y-bases[i].y))
@@ -299,7 +302,12 @@ func east_ledge(village: Node3D) -> void:
 		bases.append(Vector3(p.x-.32*smoothstep(156.4,156.9,p.y)*(1.-smoothstep(157.5,160.,p.y)),y0,-p.y))
 		tops.append((bases[i] as Vector3)+Vector3(u.y,0,u.x)*lerpf(.022,LEAN_EAST,smoothstep(157.,159.5,p.y))*(y1-y0)+Vector3.UP*(y1-y0))
 	# 골목 쪽은 짙은 잿빛이고(N138) 통로로 돌아들면 갈색으로 묵었다(N129).
-	StoneFace.wall(self,village,bases,tops,-1.,.24,StoneFace.RUST,"PassStoneEast",130,1.,1.,{"fade":6.,"from":SLATE_STONE,"crag":[1.2,11.],"swell":.3,"mortar":"2e2d2b"})
+	# 모퉁이를 돌면 네모에 가까운 큰 돌을 비스듬히 끼웠다(N129 h45).
+	var bend := line.find_custom(func(p: Vector2) -> bool: return p.y>157.2)
+	StoneFace.wall(self,village,bases.slice(0,bend+1),tops.slice(0,bend+1),-1.,.24,StoneFace.RUST,"PassStoneEast",130,1.,1.,
+		{"plain":true,"fade":6.,"from":SLATE_STONE,"crag":[1.2,99.],"swell":.3,"mortar":"2e2d2b"})
+	StoneFace.wall(self,village,bases.slice(bend),tops.slice(bend),-1.,.31,RUST_STONE,"PassStoneEastInner",131,1.,1.,
+		{"plain":true,"laid":-34.,"swell":.4,"crag":[.7,7.],"mortar":"2a2824"})
 	StoneFace.weeds(self,bases,tops,-1.,26,130)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)

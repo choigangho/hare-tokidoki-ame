@@ -288,7 +288,7 @@ static func old_stone(st: SurfaceTool,cell: PackedVector2Array,spot: Callable,si
 	# 밝은 화강암은 아래쪽에 몇 개씩 모여 있다(N136 h270).
 	var pale := sin(center.x*.83+run[-1]*1.7)*sin(center.x*.31+center.y*1.9+.8)
 	var share := clampf((center.y-feet[0].y)/maxf(tops[0].y-feet[0].y,.5),0.,1.)
-	if mixed and crag<=.02 and pale>.30 and share<.62 and rng.randf()<.75:
+	if mixed and pale>.30 and share<.62 and rng.randf()<.75:
 		tone = tone.lerp(Color("98989a"),rng.randf_range(.35,.72))
 	# swell: 돌이 배가 나온 정도. 앞면을 다듬은 석축은 작게 준다.
 	var tilt := Vector2(rng.randf_range(-.10,.10),rng.randf_range(-.10,.10))*swell
@@ -324,9 +324,12 @@ static func old_stone(st: SurfaceTool,cell: PackedVector2Array,spot: Callable,si
 		var q := p.rotated(lean)
 		return chisel.get_noise_2d(q.x*1.5,q.y*.6)*.030*crag
 	var steps := [[.0,-.055,.40],[.010,-.004,.66],[.055,.60,.92],[.17,1.,1.],[.42,1.06,1.]]
+	if swell<.6:
+		# 납작하게 다듬은 돌은 틈이 가늘다.
+		steps = [[.0,-.055,.40],[.007,-.004,.74],[.034,.60,.95],[.17,1.,1.],[.42,1.06,1.]]
 	if crag>.02:
 		# 셋째 값 뒤의 수는 가운데까지 가는 몫이다.
-		steps = [[.0,-.055,.40],[.010,-.004,.62],[.05,.60,.90],[.0,1.,1.,.22],[.0,1.03,1.,.45],[.0,1.05,1.,.70]]
+		steps = [[.0,-.055,.40],[.006,-.004,.76],[.036,.60,.96],[.0,1.,1.,.22],[.0,1.03,1.,.45],[.0,1.05,1.,.70]]
 	var rings := []
 	for step: Array in steps:
 		var row := []
