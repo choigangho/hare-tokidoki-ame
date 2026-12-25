@@ -22,7 +22,7 @@ const GRAINS := {"cement":["8d877a","6f695d","a39c8b","b7aa9f"],
 	"wood":["3a322c","24201d","6d5c4c","2c2521","4f3a2e","4a3f38","6a3329","5b2c24","453a33"],
 	"stone":["999183"],
 	"glazed":["3a424c"],
-	"painted":["b3a49b","4c211d","4b463d","2e2f30","46685f","b9bab5","8f9291"]}
+	"painted":["b4b8b7","b3a49b","4c211d","4b463d","2e2f30","46685f","b9bab5","8f9291"]}
 
 static func blocked(at: Vector2) -> bool:
 	var d := Vector3(at.x,0,at.y)-BASE
@@ -196,7 +196,7 @@ func station_front() -> void:
 	const DARK := "4a463d"
 	var mid := (L+R)*.5
 	var wide := R-L
-	piece(Vector3(mid,(TOP+3.4)*.5,-2.75),Vector3(wide,TOP-3.4,5.7),"rib_a3956c")
+	piece(Vector3(mid,(TOP+3.4)*.5,-2.75),Vector3(wide,TOP-3.4,5.7),"rib_938e80")
 	piece(Vector3(mid,TOP+.05,-2.75),Vector3(wide+.14,.12,5.84),"6f695d")
 	# 층마다 지나는 얇은 띠와 맨 윗줄의 이음
 	for y: float in [6.55,8.05,9.95]:
@@ -257,7 +257,7 @@ func stair_wall(at: Vector3,extent: Vector2,low: float,deep: float) -> void:
 ## 올리브색 집 1층. 흰 벽돌 턱 위에 넓은 유리창과 유리문이 있는 빈 가게다.
 func ground_glass(left: float,right: float) -> void:
 	const FRAME := "2c2521"
-	const PLASTER := "white_coat"
+	const PLASTER := "dadfe3"
 	var gear := HareStreetProps.new()
 	add_child(gear)
 	piece(Vector3((left+right)*.5,1.70,.03),Vector3(right-left,3.5,.14),"3a322c")
@@ -265,6 +265,13 @@ func ground_glass(left: float,right: float) -> void:
 	# 왼쪽의 흰 벽과 낮은 창 밑 벽, 벽에 남은 옛 등 걸이
 	piece(Vector3(left+.80,1.52,.13),Vector3(1.44,2.84,.10),PLASTER)
 	piece(Vector3(left+2.08,.58,.18),Vector3(1.18,.96,.20),PLASTER)
+	# 희게 칠한 벽돌의 가는 줄눈(N348 H135·H180)
+	for wall: Array in [[left+.80,1.44,.12,2.92,.182],[left+2.08,1.18,.12,1.04,.282]]:
+		for row in int((float(wall[3])-float(wall[2]))/.10):
+			var y := float(wall[2])+.10*row
+			piece(Vector3(wall[0],y,wall[4]),Vector3(wall[1],.008,.004),"b4b8b7")
+			for k in int(float(wall[1])/.22):
+				piece(Vector3(float(wall[0])-float(wall[1])*.5+.06+.22*k+.11*(row%2),y+.05,wall[4]),Vector3(.008,.10,.004),"b4b8b7")
 	piece(Vector3(left+1.30,.05,.24),Vector3(2.60,.10,.34),"8f897c")
 	span(Vector3(left+.86,2.93,.21),Vector3(left+.86,2.42,.21),.022,.022,"3c3a37")
 	span(Vector3(left+.74,2.42,.21),Vector3(left+.90,2.42,.21),.022,.022,"3c3a37")
