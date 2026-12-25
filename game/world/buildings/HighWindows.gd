@@ -115,8 +115,7 @@ func upper_entry() -> void:
 		piece(Vector3(dice.randf_range(LANDING+.1,10.2),TOP+.002,dice.randf_range(.3,OUTER-.05)),Vector3(wide*.45,.003,wide*.3),["6b5a50","5b4a42"][i%2],Basis(Vector3.UP,dice.randf()*3.))
 	# 계단 발치의 노란 말뚝과 문 옆 우편함(N284 H045·H090)
 	piece(Vector3(START-.10,FOOT+.30,OUTER+.07),Vector3(.036,.66,.036),"b8932c")
-	piece(Vector3(mid-.70,TOP+1.02,.215),Vector3(.27,.19,.11),"b4b8bd")
-	piece(Vector3(mid-.70,TOP+1.085,.273),Vector3(.20,.032,.008),"2c3034")
+	HareStreetProps.attach(self,[["mailbox",HareStreetProps.spot(Vector3(mid-.70,TOP+.925,.16),Vector3(.75,.64,.75)),"b4b8bd"]])
 	for x: float in [LANDING+.04,10.25]:
 		piece(Vector3(x,4.71,OUTER-.05),Vector3(.064,1.16,.064),STEEL)
 		span(Vector3(x,4.48,.14),Vector3(x,TOP-.1,OUTER-.1),.06,.06,METAL)
@@ -258,8 +257,7 @@ func utility_wall() -> void:
 		tube(tubes,Vector3(x,3.766,.087),.014,1.05,METAL)
 		for h: float in [3.56,4.09]:
 			piece(Vector3(x,h,.046),Vector3(.048,.031,.114),METAL)
-	piece(Vector3(11.45,4.32,.098),Vector3(.214,.181,.137),"929790")
-	piece(Vector3(11.45,4.344,.172),Vector3(.137,.049,.014),"283539")
+	HareStreetProps.attach(self,[["meter_square",HareStreetProps.spot(Vector3(11.45,4.23,.03),Vector3(1.,.75,1.)),"a2a7a0"]])
 	tube(tubes,Vector3(11.04,4.015,.131),.056,2.07,METAL)
 	for h: float in [3.57,4.81]:
 		tube(tubes,Vector3(11.04,h,.131),.063,.044,"929790")
