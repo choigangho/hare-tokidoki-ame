@@ -60,6 +60,8 @@ var brow_net := PackedVector3Array()
 var school_curb := PackedVector3Array()
 ## 덩굴 비탈길에서 능선까지 이어지는 흰 난간의 밑선
 var vine_rail := PackedVector3Array()
+# 비탈길 아래 계단의 두 가장자리(west/ShadeHomes.gd)
+var shade_sides: Array[PackedVector3Array] = []
 var view_drain := PackedVector3Array()
 var view_rail := []
 var thread_row := preload("res://world/districts/shopping/ThreadRow.gd").new()
@@ -456,6 +458,14 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 				continue
 			if record.lane=="piano_lane" and points==record.rails[0]:
 				LemonBend.build(self,points,record.gate)
+				continue
+			if record.lane=="piano_lane":
+				# 맨 위 열여덟 단은 사진처럼 바다 쪽이 흰 관 난간, 집 쪽이 낮은 시멘트 턱이다. west/ShadeHomes.gd가 세운다.
+				var tail := points if points==record.rails[2] else points.slice(61)
+				if points!=record.rails[2]:
+					fence(points.slice(0,62),false,false,false,false,true)
+				shade_sides.append(edge_of(tail))
+				wall_boundary(shade_sides[-1])
 				continue
 			sunk_base = record.lane=="four_steps"
 			fence(points,record.get("entry",false),record.lane in ["gym_bank","lemon_edge"],record.lane=="orchard_path",record.lane=="LN074",record.lane in ["LN040","west_loop","north_rest","ridge_link","tile_pass","bay_stairs","port_link","upper_bend","sea_bend","east_steps","east_climb","east_spur","east_ridge","east_upper","north_loop","LN029","LN098","LN041","four_steps"])

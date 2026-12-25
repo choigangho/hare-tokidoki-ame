@@ -33,5 +33,8 @@
 	["MouthGoods", "res://world/districts/east/MouthGoods.gd", "build_mouth", "wh", "feet"],
 	["MidGoods", "res://world/districts/east/MidGoods.gd", "build_mid", "wh", "feet"],
 	["EastGoods", "res://world/districts/east/EastGoods.gd", "build_east", "wh", "feet"],
-	["RearGoods", "res://world/districts/east/RearGoods.gd", "build_rear", "wh", "feet"]]}
+	["RearGoods", "res://world/districts/east/RearGoods.gd", "build_rear", "wh", "feet"]]},
+"N302": {"at": [4.6, -68.3], "reach": 60, "eye": 1.72, "parts": [
+	["ShadeFork", "res://world/districts/west/ShadeFork.gd", "build_shade", "vh", ""],
+	["ShadeHomes", "res://world/districts/west/ShadeHomes.gd", "build_shade", "vh", ""]]}
 }

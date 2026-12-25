@@ -1,6 +1,6 @@
 """숲 그늘 갈림길 N302·N278·N275·N237(ShadeFork.gd). 넓은 찻길을 사진처럼 석축과 흰 난간 사이의 좁은 비탈길로 바꾸고,
-가운데에서 오른쪽 숲으로 오르는 돌계단과 작은 돌집 앞자리를 낸다. 길가 두 집(B2253·B2254)은 걷고
-ShadeHomes.gd의 옛 2층집과 ShadeFork.gd의 덩굴 창고가 대신 선다. 자리와 높이는 ShadeFork.json을 함께 읽는다."""
+가운데에서 오른쪽 숲으로 오르는 돌계단과 작은 돌집 앞자리를 낸다. 길가 두 집(B2253·B2254)과 아래의 3층집(B2252)은 걷고
+ShadeHomes.gd의 옛 2층집·낮은 기와집과 ShadeFork.gd의 덩굴 창고가 대신 선다. 자리와 높이는 ShadeFork.json을 함께 읽는다."""
 import json
 from functools import cache
 from pathlib import Path
@@ -12,7 +12,7 @@ import bank_fork
 import garage_row
 
 FORK = json.loads((Path(__file__).resolve().parents[2]/'game/world/districts/west/ShadeFork.json').read_text())
-HOMES = ('B2253','B2254')
+HOMES = ('B2253','B2254','B2252')
 LOW,HIGH = bank_fork.ribbon(FORK['low']),bank_fork.ribbon(FORK['high'])
 STEPS,WOOD = bank_fork.flight(FORK['steps']),bank_fork.flight(FORK['wood'])
 APRON,TOP,NICHE = (Polygon(FORK[k]) for k in ('apron','top','niche'))
@@ -73,11 +73,11 @@ def paving(z,mask,x0,y0,scale):
 @cache
 def lots():
     rows = {h['id']:Polygon(h['poly']) for h in json.loads(garage_row.MAP.read_text())['houses'] if h['id'] in (*HOMES,'B2250')}
-    return union_all([rows[k] for k in HOMES]).buffer(1.5).difference(rows['B2250'].buffer(.12))
+    return union_all([rows[k].buffer(.9 if k=='B2252' else 1.5) for k in HOMES]).difference(rows['B2250'].buffer(.12))
 
 
 def raze(name,pos,tri):
-    """길가의 두 집"""
+    """길가의 세 집"""
     if not len(tri) or not name.startswith(('H_','B_')):
         return tri
     q = pos[tri]; a,b,c,d = lots().bounds
