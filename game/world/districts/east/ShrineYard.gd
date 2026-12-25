@@ -15,8 +15,8 @@ const NEEDLES := ["3d5c2e","4a6e36","34532a","5a7c40"]
 const OLD_NEEDLES := ["2c4526","365430","263c22","42623a"]
 const PineBark := preload("res://world/districts/east/PineBark.gd")
 var pine_bark: ShaderMaterial
-## 마당에 선 녹나무 세 그루의 밑동과 줄기 굵기. 자리는 game/generated/trees.json과 같다.
-const CAMPHORS := [[Vector3(273.758,25.035,-205.908),.46],[Vector3(298.506,25.318,-209.74),.54],[Vector3(298.19,25.36,-223.92),.60]]
+## 마당에 선 녹나무 두 그루의 밑동과 줄기 굵기. 자리는 game/generated/trees.json과 같다.
+const CAMPHORS := [[Vector3(273.758,25.035,-205.908),.46],[Vector3(298.19,25.36,-223.92),.60]]
 var rng := RandomNumberGenerator.new()
 var court: Node3D
 

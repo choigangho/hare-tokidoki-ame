@@ -86,8 +86,8 @@ func flat_age(value: float) -> Callable:
 	return func(_x: float,_r: int) -> float: return value
 
 # 뜯긴 자리와 이어 붙인 자리가 보이는 반투명 골판. 녹은 슬지 않는다.
-func film_skin(tint: String) -> ShaderMaterial:
-	var mat := ribbed_skin(tint,.034,.42,0.,0.,.75).duplicate() as ShaderMaterial
+func film_skin(tint: String,pitch := .034,gloss := .42) -> ShaderMaterial:
+	var mat := ribbed_skin(tint,pitch,gloss,0.,0.,.75).duplicate() as ShaderMaterial
 	mat.set_shader_parameter("rusty",0.)
 	return mat
 
@@ -563,7 +563,7 @@ func wooden_house() -> void:
 	const APEX := 29.05
 	const SLOPE := .52
 	const HALF := 2.45
-	var boards := gen("p_wood_vertical",1.8,true,"684a38")
+	var boards := gen("p_wood_vertical",1.8,true,"54392c")
 	var skin := func(points: Array,z: float) -> void:
 		sheet(turned([[points.map(func(p: Vector2) -> Vector3: return Vector3(p.x,p.y,z)),points.map(func(p: Vector2) -> Vector2: return Vector2(p.x,-p.y))]]),boards,"GateBoards")
 	skin.call([Vector2(-.35,22.7),Vector2(3.85,22.7),Vector2(3.85,APEX-SLOPE*2.1),Vector2(-.35,APEX-SLOPE*2.1)],.10)
@@ -615,7 +615,7 @@ func green_fence() -> void:
 		var c: Vector2 = line[i]
 		var face := Transform3D(turn_of(a,c),Vector3(a.x,0,-a.y))
 		var top: float = [25.10,25.12,25.20][i]
-		ribbed(face,box_poly(0.,22.85,a.distance_to(c)+.02,top),[22.85],film_skin(["66776a","6d7c70","617265"][i]),flat_age(0.),"GateGreen",[],.034,.0045)
+		ribbed(face,box_poly(0.,22.85,a.distance_to(c)+.02,top),[22.85],film_skin(["50665a","596e60","4a6054"][i],.025,.22),flat_age(0.),"GateGreen",[],.025,.004)
 		for y: float in [23.35,24.75]:
 			piece(face*Vector3(a.distance_to(c)*.5,y,-.05),Vector3(a.distance_to(c),.06,.04),TIMBER,face.basis)
 		for k in 5:

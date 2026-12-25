@@ -105,7 +105,7 @@ func grime(q: Vector2) -> Color:
 func put(q: Vector2,lift: float,tone: Color,shift: Vector2,over := Vector2.ZERO) -> void:
 	var g := grime(q)
 	var wet := clampf(1.-(top_at(q.x)-q.y)/run_off,0.,1.) if run_off>0. else 1.
-	held.append([Color(tone.r*g.r,tone.g*g.g,tone.b*g.b,wet),Vector2(q.x+over.x,-q.y-over.y)+shift,spot(q,lift)])
+	held.append([Color(tone.r*g.r,tone.g*g.g,tone.b*g.b,wet),Vector2(q.x+over.x,-q.y-over.y)+shift,spot(q,lift),lift])
 	if held.size()<3:
 		return
 	if facing<0.:
@@ -113,6 +113,8 @@ func put(q: Vector2,lift: float,tone: Color,shift: Vector2,over := Vector2.ZERO)
 	for point: Array in held:
 		tool.set_color(point[0])
 		tool.set_uv(point[1])
+		# 돌 앞면에서 솟은 높이(m). 겉면 셰이더가 틈으로 꺾이는 옆면을 가려낸다.
+		tool.set_uv2(Vector2(point[3],0.))
 		tool.add_vertex(point[2])
 	held.clear()
 
@@ -264,6 +266,76 @@ func mixed(size: float,corners := [],gap := .005,bulge := .040,top_band := .20) 
 					around += inner[n].distance_to(inner[(n+1)%inner.size()])
 				if absf(area)>maxf(.012,around*.028):
 					stone(inner,bulge)
+
+## 네모지게 거칠게 깬 막돌을 줄이 물결치듯 쌓은 석축. mixed보다 줄이 살아 있고 벌집처럼 여섯모가 나지 않는다.
+## long과 tall은 돌의 보통 크기다. 큰 돌 사이에 둘로 쪼갠 돌과 귀퉁이에 박은 잔돌이 섞인다.
+func rubble(long: float,tall: float,corners := [],gap := .005,bulge := .035) -> void:
+	var total: float = ends[-1]
+	var region := PackedVector2Array()
+	var base := INF
+	var peak := -INF
+	for i in ends.size():
+		region.append(Vector2(ends[i],low[i]))
+		base = minf(base,low[i])
+		peak = maxf(peak,high[i])
+	for i in range(ends.size()-1,-1,-1):
+		region.append(Vector2(ends[i],high[i]))
+	var keys := quoins(corners,gap,bulge)
+	# 줄 사이의 금. 자리마다 오르내려 한 줄 안에서도 돌의 키가 달라진다.
+	var seam := func(j: int,s: float) -> float:
+		return base+tall*(j-.5+.62*noise.get_noise_2d(s*1.9,j*17.)+.30*noise.get_noise_2d(s*6.5,j*31.+90.))
+	for j in ceili((peak-base)/tall)+2:
+		var s := -dice.randf()*long
+		var lean_of := dice.randf_range(-.16,.16)*tall
+		while s<total+long*.5:
+			var wide := long*dice.randf_range(.55,1.55)
+			var next := s+wide
+			var tip := dice.randf_range(-.20,.20)*tall
+			var a := Vector2(s-lean_of,seam.call(j,s-lean_of))
+			var c := Vector2(next-tip,seam.call(j,next-tip))
+			var d := Vector2(next+tip,seam.call(j+1,next+tip))
+			var e := Vector2(s+lean_of,seam.call(j+1,s+lean_of))
+			var under := Vector2((a.x+c.x)*.5,seam.call(j,(a.x+c.x)*.5))
+			var above := Vector2((d.x+e.x)*.5,seam.call(j+1,(d.x+e.x)*.5))
+			var luck := dice.randf()
+			var parts := []
+			if luck<.20 and wide>long*.8:
+				# 위아래로 포갠 납작한 돌 둘
+				var f := dice.randf_range(.38,.62)
+				var g := clampf(f+dice.randf_range(-.18,.18),.3,.7)
+				var left := a.lerp(e,f)
+				var right := c.lerp(d,g)
+				parts = [[a,under,c,right,left],[left,right,d,above,e]]
+			elif luck<.44:
+				# 귀퉁이에 박은 세모난 잔돌
+				var cut := dice.randf_range(.28,.46)
+				var q := d.lerp(above,cut*1.3)
+				var r := d.lerp(c,cut)
+				parts = [[a,under,c,r,q,above,e],[r,d,q]]
+			else:
+				parts = [[a,under,c,d,above,e]]
+			for part_of: Array in parts:
+				lay(PackedVector2Array(part_of),region,keys,gap,bulge)
+			lean_of = tip
+			s = next
+
+# 돌 하나의 자리를 담 테두리와 모서리돌에 맞춰 깎아 세운다.
+func lay(cell: PackedVector2Array,region: PackedVector2Array,keys: Array[Rect2],gap: float,bulge: float) -> void:
+	var shapes: Array = Geometry2D.intersect_polygons(cell,region)
+	for r in keys:
+		var left := []
+		for shape: PackedVector2Array in shapes:
+			left.append_array(Geometry2D.clip_polygons(shape,PackedVector2Array([r.position,r.position+Vector2(r.size.x,0),r.end,r.position+Vector2(0,r.size.y)])))
+		shapes = left
+	for shape: PackedVector2Array in shapes:
+		for inner: PackedVector2Array in Geometry2D.offset_polygon(shape,-gap,Geometry2D.JOIN_MITER):
+			var area := 0.
+			var around := 0.
+			for n in inner.size():
+				area += inner[n].cross(inner[(n+1)%inner.size()])*.5
+				around += inner[n].distance_to(inner[(n+1)%inner.size()])
+			if absf(area)>maxf(.004,around*.016):
+				stone(inner,bulge)
 
 # 모서리에 물리는 큰 돌을 놓고 그 자리를 돌려준다.
 func quoins(corners: Array,gap: float,bulge: float) -> Array[Rect2]:
