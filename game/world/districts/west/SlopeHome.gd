@@ -33,26 +33,35 @@ func part_material(tint: String) -> Material:
 		return metal
 	return super.part_material(tint)
 
-## 구운 묶음에서 이 집의 세모만 뺀다. 처마까지 들도록 윤곽을 넓힌다.
-const AROUND := AABB(Vector3(118.8,25.35,-92.),Vector3(13.2,14.,13.2))
+## 구운 묶음에서 다시 짓는 집들의 세모만 뺀다. 처마까지 들도록 윤곽을 넓힌다. [윤곽, 남길 밑 높이, 넓힐 폭]
+const AGAIN := [
+	[[Vector2(120.52,-83.86),Vector2(126.50,-90.19),Vector2(130.11,-86.66),Vector2(124.25,-80.47)],25.35,.85],
+	[[Vector2(121.43,-91.24),Vector2(116.07,-85.17),Vector2(109.09,-91.60),Vector2(114.46,-97.31)],29.0,.85],
+	[[Vector2(127.28,-97.93),Vector2(121.43,-91.24),Vector2(114.46,-97.31),Vector2(118.49,-101.89),Vector2(118.98,-101.40),Vector2(120.81,-103.51)],29.0,.8]]
 static func strip(src: Mesh) -> Mesh:
-	if not AROUND.intersects(src.get_aabb()):
+	var result := src
+	for home: Array in AGAIN:
+		result = without(result,PackedVector2Array(home[0]),home[1],home[2])
+	return result
+
+static func without(src: Mesh,ring: PackedVector2Array,low: float,grow: float) -> Mesh:
+	if Geometry2D.is_polygon_clockwise(ring):
+		ring.reverse()
+	var wide: PackedVector2Array = Geometry2D.offset_polygon(ring,grow,Geometry2D.JOIN_MITER)[0]
+	var area := AABB(Vector3(wide[0].x,low,wide[0].y),Vector3(0,16,0))
+	for p in wide:
+		area = area.expand(Vector3(p.x,low,p.y))
+	if src.get_surface_count()==0 or not area.intersects(src.get_aabb()):
 		return src
-	var ring := PackedVector2Array([WEST_LANE,EAST_LANE,EAST_SEA,WEST_SEA])
-	var wide: PackedVector2Array = Geometry2D.offset_polygon(ring,.85,Geometry2D.JOIN_MITER)[0]
 	var result := ArrayMesh.new()
 	for i in src.get_surface_count():
 		var arrays := src.surface_get_arrays(i)
 		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var order := PackedInt32Array()
-		if arrays[Mesh.ARRAY_INDEX]!=null:
-			order = arrays[Mesh.ARRAY_INDEX]
-		else:
-			order = PackedInt32Array(range(points.size()))
+		var order: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX]!=null else PackedInt32Array(range(points.size()))
 		var rest := PackedInt32Array()
 		for j in range(0,order.size(),3):
 			var c := (points[order[j]]+points[order[j+1]]+points[order[j+2]])/3.
-			if c.y>AROUND.position.y and Geometry2D.is_point_in_polygon(Vector2(c.x,c.z),wide):
+			if c.y>low and Geometry2D.is_point_in_polygon(Vector2(c.x,c.z),wide):
 				continue
 			rest.append(order[j])
 			rest.append(order[j+1])
@@ -257,36 +266,40 @@ func sea_wall() -> void:
 
 ## 처마를 내민 두 물매의 기와지붕. 골마다 둥근 기와를 얹고 가로로 턱을 낸다.
 func tiles() -> void:
+	pitched([[EAST_LANE,WEST_LANE],[WEST_SEA,EAST_SEA]],2.522,EAVE,RIDGE,TILE)
+
+func pitched(sides: Array,half: float,eave: float,ridge: float,skin: String,drip := TILE,under := SOFFIT) -> void:
 	const OUT := .52
-	for side: Array in [[EAST_LANE,WEST_LANE],[WEST_SEA,EAST_SEA]]:
+	for side: Array in sides:
 		var a: Vector2 = side[0]
 		var b: Vector2 = side[1]
 		stand(a,b)
 		var l := a.distance_to(b)
-		var half := 2.522
-		var fall := (RIDGE-EAVE)/half
+		var fall := (ridge-eave)/half
 		var tilt := atan(fall)
 		var run := (half+OUT)/cos(tilt)
 		var slope := home.basis*Basis(Vector3.RIGHT,tilt)
-		var middle := Vector3(l*.5,RIDGE-fall*(half+OUT)*.5,OUT-(half+OUT)*.5)
-		piece(home*(middle+Vector3(0,-.03,0)),Vector3(l+.92,.05,run),SOFFIT,slope)
-		piece(home*(middle+Vector3(0,.03,0)),Vector3(l+.96,.05,run+.04),TILE,slope)
-		var lines := 13
+		var middle := Vector3(l*.5,ridge-fall*(half+OUT)*.5,OUT-(half+OUT)*.5)
+		piece(home*(middle+Vector3(0,-.03,0)),Vector3(l+.92,.05,run),under,slope)
+		piece(home*(middle+Vector3(0,.03,0)),Vector3(l+.96,.05,run+.04),skin,slope)
+		var lines := roundi(run/.25)
 		for i in lines:
 			var t := (i+.5)/lines
-			var p := Vector3(l*.5,RIDGE-fall*(half+OUT)*t+.066,-half+(half+OUT)*t)
-			piece(home*p,Vector3(l+.96,.022,run/lines*1.03),TILE,home.basis*Basis(Vector3.RIGHT,tilt-.07))
-		var count := 36
+			var p := Vector3(l*.5,ridge-fall*(half+OUT)*t+.066,-half+(half+OUT)*t)
+			piece(home*p,Vector3(l+.96,.022,run/lines*1.03),skin,home.basis*Basis(Vector3.RIGHT,tilt-.07))
+		var count := roundi((l+.88)/.27)+1
 		for i in count:
 			var x := -.44+(l+.88)*i/(count-1)
 			var p := Vector3(x,middle.y+.075,middle.z)
-			if not pipes.has(TILE):
-				pipes[TILE] = []
-			pipes[TILE].append(Transform3D(slope*Basis(Vector3.RIGHT,PI/2)*Basis.from_scale(Vector3(.052,run+.05,.045)),home*p))
+			if not pipes.has(skin):
+				pipes[skin] = []
+			pipes[skin].append(Transform3D(slope*Basis(Vector3.RIGHT,PI/2)*Basis.from_scale(Vector3(.052,run+.05,.045)),home*p))
 		# 처마 홈통
-		var gutter := Vector3(l*.5,EAVE-fall*OUT-.03,OUT+.07)
-		pipes[TILE].append(Transform3D(home.basis*Basis(Vector3.BACK,PI/2)*Basis.from_scale(Vector3(.055,l+.9,.055)),home*gutter))
-	stand(EAST_LANE,WEST_LANE)
-	var long := EAST_LANE.distance_to(WEST_LANE)
-	block(-.46,long+.46,RIDGE+.02,RIDGE+.17,-2.522-.11,-2.522+.11,TILE)
-	pipes[TILE].append(Transform3D(home.basis*Basis(Vector3.BACK,PI/2)*Basis.from_scale(Vector3(.09,long+.96,.08)),home*Vector3(long*.5,RIDGE+.19,-2.522)))
+		var gutter := Vector3(l*.5,eave-fall*OUT-.03,OUT+.07)
+		if not pipes.has(drip):
+			pipes[drip] = []
+		pipes[drip].append(Transform3D(home.basis*Basis(Vector3.BACK,PI/2)*Basis.from_scale(Vector3(.055,l+.9,.055)),home*gutter))
+	stand(sides[0][0],sides[0][1])
+	var long: float = sides[0][0].distance_to(sides[0][1])
+	block(-.46,long+.46,ridge+.02,ridge+.17,-half-.11,-half+.11,skin)
+	pipes[skin].append(Transform3D(home.basis*Basis(Vector3.BACK,PI/2)*Basis.from_scale(Vector3(.09,long+.96,.08)),home*Vector3(long*.5,ridge+.19,-half)))

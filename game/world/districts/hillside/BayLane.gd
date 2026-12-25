@@ -198,13 +198,13 @@ func build(beds: Array, material_for: Callable, ground: Callable) -> Array[Packe
 	# N255의 담 끝 실외기와 관은 길 바깥쪽으로 물린다.
 	var gear := HareStreetProps.new()
 	add_child(gear)
-	gear.put("ac_round",Transform3D(Basis.from_scale(Vector3(1.10,1.14,1.3)),Vector3(9.13,30.705,-.59)),"dcdacd")
+	gear.put("ac_round",Transform3D(Basis.from_scale(Vector3(1.10,1.14,1.3)),Vector3(8.85,30.74,-.30)),"dcdacd")
 	gear.finish()
 	for h: float in [28.85,29.94,30.57]:
 		tube(pipes,Vector3(8.472,h,-.036),.048,.043,IRON)
 		piece(Vector3(8.472,h,-.087),Vector3(.029,.037,.11),IRON)
-	for x: float in [8.81,9.49]:
-		piece(Vector3(x,30.672,-.39),Vector3(.087,.07,.503),IRON)
+	for x: float in [8.53,9.21]:
+		piece(Vector3(x,30.70,-.20),Vector3(.087,.07,.503),IRON)
 	tube(pipes,Vector3(8.472,29.792,-.036),.042,2.79,"787977")
 	span(Vector3(8.472,31.17,-.036),Vector3(8.68,31.17,-.255),.069,.069,IRON)
 	var wall := terrace(beds)
@@ -220,54 +220,85 @@ func terrace(beds: Array) -> PackedVector3Array:
 	# 갈림길에서 염색집까지 돌담 위로 바람구멍이 난 블록담이 이어진다.
 	const FACE := -.08
 	const BACK := -1.72
-	const START := 1.05
-	const END := START+24*.4
+	const START := -2.3
+	const END := 10.65
+	const PARAPET := 7.85
 	var middle := (START+END)*.5
 	piece(Vector3(middle,29.31,(FACE+BACK)*.5),Vector3(END-START,2.6,FACE-BACK),"diamond_bank")
+	# 계단 옆면에서 시작해 모퉁이를 돌아 나온다(N271).
 	var foot: Array = []
-	for i in 9:
-		var x := lerpf(START,END,i/8.)
+	for z: float in [-3.7,-1.9]:
+		foot.append([to_global(Vector3(START,0,z)),grade(START)-.25,30.645])
+	piece(Vector3(START+.36,29.31,-2.70),Vector3(.70,2.6,2.0),"diamond_bank")
+	for i in 8:
+		var x := lerpf(START,8.25,i/7.)
 		foot.append([to_global(Vector3(x,0,FACE+.012)),grade(x)-.25,30.645])
-	# 크기가 섞인 돌 위에 네모난 큰 돌 한 켜가 얹힌다(N267 H315).
+	# 마름모 돌 위에 네모난 큰 돌 한 켜가 얹힌다(N267 H315).
 	carve(foot,0.,2353,"TerraceStones",Callable(),[],[],true)
+	# 검은 판벽 집 밑의 담은 줄눈이 밝고, 계단 모퉁이까지 휘어 이어진다(N255 N249).
+	var turn := [Vector2(8.25,FACE),Vector2(9.4,FACE),Vector2(10.65,FACE),Vector2(12.,-.26),Vector2(13.4,-.64),Vector2(14.8,-1.08),Vector2(16.2,-1.52)]
+	var next: Array = []
+	for p: Vector2 in turn:
+		next.append([to_global(Vector3(p.x,0,p.y+.012)),grade(p.x)-.35,30.645])
+	carve(next,0.,2354,"TerraceTurn",func(_p: Vector2) -> float: return .8,[],[],true)
+	for i in range(2,turn.size()-1):
+		var p: Vector2 = turn[i]
+		var q: Vector2 = turn[i+1]
+		var way := Vector3(q.x-p.x,0,q.y-p.y).normalized()
+		var axes := Basis(way,Vector3.UP,way.cross(Vector3.UP))
+		piece(Vector3((p.x+q.x)*.5,28.72,(p.y+q.y)*.5)-axes.z*.62,Vector3(p.distance_to(q)+.1,3.78,1.1),"diamond_bank",axes)
 	var boundary := PackedVector3Array()
 	# 양 끝의 돌담 두께도 막는다.
-	for z: float in [BACK,-.9]:
+	for z: float in [-3.7,-1.9]:
 		boundary.append(to_global(Vector3(START,grade(START),z)))
 	for i in 9:
 		var x := lerpf(START,END,i/8.)
 		boundary.append(to_global(Vector3(x,grade(x),FACE)))
-	for z: float in [-.9,BACK]:
-		boundary.append(to_global(Vector3(END,grade(END),z)))
+	for i in range(3,turn.size()):
+		boundary.append(to_global(Vector3(turn[i].x,grade(turn[i].x),turn[i].y)))
+	boundary.append(to_global(Vector3(16.2,grade(16.2),-2.4)))
 	# 이음새 너머로 하늘이 새지 않도록 줄눈을 블록 면보다 안쪽에 둔다.
-	piece(Vector3(middle-1.399,30.89,FACE-.146),Vector3(END-START-2.81,.48,.125),"554f49")
+	piece(Vector3((START+PARAPET)*.5,30.89,FACE-.146),Vector3(PARAPET-START-.02,.48,.125),"5a5a5b")
+	piece(Vector3(START+.146,30.89,-1.85),Vector3(.125,.48,3.4),"5a5a5b")
 	# 앞면 가운데가 도드라진 블록. 켜와 블록 사이의 줄눈은 물러나 있고 맨 위 켜는 하나 걸러 비운다(N267 H315).
-	const BLOCK := "807c79"
-	for row in 5:
-		var shift := .2*(row%2)
-		for i in 18:
-			var x0 := maxf(START,START-shift+i*.4)
-			var x1 := minf(START+17*.4,START-shift+(i+1)*.4)
-			if row==3:
-				x1 -= .11
-			if x1-x0<.05:
-				continue
-			var mid := Vector3((x0+x1)*.5,30.73+row*.16,FACE-.119)
-			piece(mid,Vector3(x1-x0-.012,.150,.15),"6f6c6a")
-			piece(mid+Vector3(0,0,.078),Vector3(x1-x0-.05,.114,.02),BLOCK)
+	const BLOCK := "737375"
+	for side: Array in [[Vector3(START,0,FACE),Basis.IDENTITY,PARAPET-START],[Vector3(START,0,-3.55),Basis(Vector3.BACK,Vector3.UP,Vector3.LEFT),3.55+FACE]]:
+		var base: Vector3 = side[0]
+		var axes: Basis = side[1]
+		var long: float = side[2]
+		for row in 5:
+			var shift := .2*(row%2)
+			for i in ceili(long/.4)+1:
+				var x0 := maxf(0.,i*.4-shift)
+				var x1 := minf(long,(i+1)*.4-shift)
+				if row==3:
+					x1 -= .11
+				if x1-x0<.05:
+					continue
+				var mid := base+axes*Vector3((x0+x1)*.5,0,-.119)+Vector3.UP*(30.73+row*.16)
+				piece(mid,Vector3(x1-x0-.012,.150,.15),"626264",axes)
+				piece(mid+axes.z*.078,Vector3(x1-x0-.05,.114,.02),BLOCK,axes)
+	# 계단 모퉁이를 타고 내려오는 회색 홈통
+	var spout := {}
+	tube(spout,Vector3(START-.07,29.85,FACE-.16),.045,1.7,"787977")
+	tube(spout,Vector3(START-.07,30.70,FACE-.42),.045,.54,"787977",0.,PI/2)
+	finish_tubes(spout)
 	for x: float in [1.73,2.04,4.79,7.86,8.02,8.32,9.21]:
 		var p := to_global(Vector3(x,grade(x)-.036,FACE+.043))
 		beds.append(["fern",p.x,p.y,p.z,.39+.13*sin(x*3.),x*4.])
 
-	# 돌담 위 화단은 빗물 홈통과 아래쪽 외부 계단을 비운다.
-	for x: float in [12.85,14.09]:
-		piece(Vector3(x,29.81,-1.88),Vector3(1.18,.24,.45),"825a45")
-		piece(Vector3(x,29.926,-1.88),Vector3(1.21,.045,.48),"a17a60")
-		piece(Vector3(x,29.952,-1.88),Vector3(1.136,.012,.414),"463631")
-		for j in 3:
-			var p := to_global(Vector3(x+.36*(j-1),29.884,-1.88+.042*sin(x+j)))
-			var bloom := j==1 or (j==0 and x>12.)
-			beds.append(["ajisai" if bloom else "shrub",p.x,p.y,p.z,.43+.087*cos(x*2+j),x*3+j])
+	# 담 밑에서 자란 꽃덤불(N267 H000).
+	for j in 5:
+		var x := 5.3+.21*j
+		var p := to_global(Vector3(x,grade(x)-.05+.14*(j%2),FACE+.12))
+		beds.append(["ajisai" if j%2==0 else "shrub",p.x,p.y,p.z,.36+.09*sin(j*2.3),j*1.9])
+	# 담 모퉁이 위의 벽돌 화단. 담쟁이와 관목이 담 앞으로 넘어온다(N249 N243).
+	for row in 4:
+		for j in 6:
+			piece(Vector3(14.93+.215*j+.1*(row%2),30.69+.072*row,-1.36-.066*j),Vector3(.205,.062,.1),"7b4c3e",Basis(Vector3.UP,.30))
+	for j in 9:
+		var p := to_global(Vector3(14.75+.17*j,30.72-.16*(j%3),-1.22-.054*j+.12*(j%2)))
+		beds.append(["fern" if j%3==2 else "shrub",p.x,p.y,p.z,.34+.10*cos(j*2.1),j*1.7])
 	return boundary
 
 # 마름모로 물린 돌 하나하나. rows는 윗선의 [자리, 밑 높이, 윗 높이]이고 길은 가는 방향의 오른쪽이다.
@@ -289,7 +320,8 @@ func carve(rows: Array,lean: float,index: int,label: String,smear := Callable(),
 	face.smear = smear
 	face.quoin = Vector3(.42,.80,.48)
 	if varied:
-		face.mixed(.31,corners,.008,.030,.32)
+		face.loose = Vector2(.30,.27)
+		face.diamonds(.33,.009,.030,.30,corners)
 	else:
 		face.diamonds(.27,.011,.026,.21,corners)
 	face.backing()
