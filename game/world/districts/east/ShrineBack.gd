@@ -146,11 +146,11 @@ func mouth_green(line: Array,top: Array) -> void:
 	if scanned:
 		var grass: Array[Transform3D] = []
 		var weeds: Array[Transform3D] = []
-		for i in 46:
-			var p: Vector3 = at.call((i+luck.randf())/46.)
+		for i in 170:
+			var p: Vector3 = at.call((i+luck.randf())/170.)
 			grass.append(Transform3D((Basis(Vector3(0,0,-1),luck.randf_range(.1,.8))*Basis(Vector3.UP,luck.randf()*TAU)).scaled(Vector3.ONE*luck.randf_range(.8,1.5)),p-face*luck.randf_range(0.,.18)-Vector3(0,.04,0)))
 		HareScans.scatter(self,"wild_grass",grass,60.,12.,"d2cd9a")
-		for i in 90:
+		for i in 300:
 			var p: Vector3 = at.call(luck.randf())
 			var low := luck.randf()<.4
 			p.y = 27.75 if low else lerpf(28.1,p.y,luck.randf())
@@ -158,13 +158,21 @@ func mouth_green(line: Array,top: Array) -> void:
 			weeds.append(Transform3D((lean*Basis(Vector3.UP,luck.randf()*TAU)).scaled(Vector3.ONE*luck.randf_range(.6,1.3)),p+face*.04))
 		HareScans.scatter(self,"curb_weeds",weeds,40.,9.,"c3cc92",[0,3,5,9,16,19])
 	var sasa: Array[Transform3D] = []
-	for i in 70:
+	for i in 150:
 		var p: Vector3 = at.call(luck.randf_range(.12,1.))
 		sasa.append(Transform3D((Basis(Vector3(0,0,-1),luck.randf_range(.1,.7))*Basis(Vector3.UP,luck.randf()*TAU)).scaled(Vector3.ONE*luck.randf_range(.5,1.1)),p-face*luck.randf_range(.02,.25)-Vector3(0,.05,0)))
 	HareBrush.scatter(self,"sasa",sasa)
+	# 옹벽 낯을 덮고 늘어진 마른 대와, 그 위 비탈에 선 마른 덤불
+	var dry: Array[Transform3D] = []
+	for i in 130:
+		var p: Vector3 = at.call(luck.randf_range(.10,1.))
+		p.y = lerpf(p.y,28.6,luck.randf()*luck.randf())
+		dry.append(Transform3D((Basis(Vector3(0,0,-1),luck.randf_range(1.3,2.5))*Basis(Vector3.UP,luck.randf()*TAU)).scaled(Vector3.ONE*luck.randf_range(.30,.62)),p-face*.06))
+	HareBrush.scatter(self,"dry",dry)
 	var leaves: Array[Transform3D] = []
-	for ball: Array in [[Vector3(303.6,28.35,-263.5),.85],[Vector3(304.6,28.1,-262.75),.70],[Vector3(303.2,28.0,-262.85),.55]]:
-		for i in int(ball[1]*ball[1]*260.):
+	for ball: Array in [[Vector3(303.6,28.35,-263.5),.85],[Vector3(304.6,28.1,-262.75),.70],[Vector3(303.2,28.0,-262.85),.55],
+			[Vector3(300.2,33.9,-269.9),.95],[Vector3(301.2,33.7,-270.9),1.05],[Vector3(302.3,33.6,-272.3),1.10]]:
+		for i in int(ball[1]*ball[1]*380.):
 			var out := Vector3(luck.randfn(),luck.randfn()*.9+.2,luck.randfn()).normalized()
 			var side := out.cross(Vector3.FORWARD if absf(out.z)<.9 else Vector3.RIGHT).normalized()
 			leaves.append(Transform3D((Basis(side,out,side.cross(out))*Basis(Vector3.UP,luck.randf()*TAU)).scaled_local(Vector3.ONE*luck.randf_range(.7,1.1)),(ball[0] as Vector3)+out*ball[1]*luck.randf_range(.45,.85)))
@@ -187,6 +195,8 @@ func hill_mouth() -> void:
 		prism([(a[0] as Vector2)-Vector2(.75,0),a[0],c[0],(c[0] as Vector2)-Vector2(.75,0)],25.4,minf(a[2],c[2])+.03,"s#5f5a42")
 		# 사진처럼 시멘트를 이어 친 금
 		span(Vector3(c[0].x,c[2]+up+.002,-c[0].y),Vector3(c[1].x,c[2]+up+.002,-c[1].y),.014,.004,"3a3833")
+	# 낮춘 옛 길과 만나는 이음매 밑
+	prism([Vector2(301.3,268.6),Vector2(303.1,266.9),Vector2(303.7,267.7),Vector2(301.9,269.5)],25.4,28.50,"s#7b7768")
 	sheet(turned(cells),skin,"HillMouth")
 	# 돌계단 쉼터 쪽을 받치는 벗겨진 시멘트 옹벽. 옛 단이 내려서던 자리를 막는다. 윗선은 비탈을 따라 고르게 오른다.
 	var line := []
