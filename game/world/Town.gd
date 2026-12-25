@@ -849,6 +849,10 @@ func _ready() -> void:
 		bank_fork.name = "BankFork"
 		add_child(bank_fork)
 		bank_fork.build_bank(village,walker.height_at)
+		var school_yard := preload("res://world/districts/west/SchoolYard.gd").new()
+		school_yard.name = "SchoolYard"
+		add_child(school_yard)
+		school_yard.build_yard(village,walker.height_at)
 		for part: Array in [["ShadeFork",preload("res://world/districts/west/ShadeFork.gd")],["ShadeHomes",preload("res://world/districts/west/ShadeHomes.gd")]]:
 			var forked: Node3D = part[1].new()
 			forked.name = part[0]

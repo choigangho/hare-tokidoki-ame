@@ -14,16 +14,20 @@ const LINE := [
 	Vector4(224.87,13.06,-132.51,15.14),Vector4(225.75,12.86,-131.62,14.98),
 	Vector4(226.72,12.67,-131.05,14.78),Vector4(227.97,12.44,-130.73,14.37)]
 
+# 담 윗선. 굽이 아래쪽은 낮은 기존 갓돌 바깥을 지나도록 위쪽의 물림 폭을 좁힌다.
+static func crest_of(v: Vector4) -> Vector3:
+	var bend := smoothstep(221.44,224.99,v.x)
+	var lip := smoothstep(221.46,222.65,v.x)
+	return Vector3(v.x+.53-.21*bend-.24*lip,v.w,v.z-.19-.31*bend+.36*lip)
+
 static func build(hill: Node3D,rock: Texture2D) -> void:
 	var path := PackedVector3Array()
 	var crest := PackedVector3Array()
 	var distance := PackedFloat32Array([0.])
 	for v: Vector4 in LINE:
 		var base := Vector3(v.x,v.y,v.z)
-		var bend := smoothstep(221.44,224.99,v.x)
-		# 굽이 아래쪽은 낮은 기존 갓돌 바깥을 지나도록 위쪽의 물림 폭을 좁힌다.
 		var lip := smoothstep(221.46,222.65,v.x)
-		var top := Vector3(v.x+.53-.21*bend-.24*lip,v.w,v.z-.19-.31*bend+.36*lip)
+		var top := crest_of(v)
 		path.append(base)
 		crest.append(top)
 		if path.size()<2:continue
@@ -37,7 +41,7 @@ static func build(hill: Node3D,rock: Texture2D) -> void:
 		# 기울어진 줄눈 바로 안쪽에 암반을 채워 흙과 측구가 비치지 않게 한다.
 		var tilt := Vector3(.151-.112*lip,1.,-.054+.016*lip)
 		var core := Basis(rise/length,tilt,-inward)
-		hill.piece(mid-tilt*2.09+inward*.073,Vector3(length+.037,4.12,.24),"47443e",core)
+		hill.piece(mid-tilt*2.09+inward*.19,Vector3(length+.037,4.12,.24),"47443e",core)
 		hill.piece(mid+inward*.51-Vector3.UP*1.96,Vector3(length+.12,3.87,1.09),"ridge_stone",frame)
 		hill.piece(mid+inward*.17,Vector3(length+.039,.17,.57),"817e74",frame)
 		if v.x<222.:
@@ -50,7 +54,6 @@ static func build(hill: Node3D,rock: Texture2D) -> void:
 			hill.piece(top+inward*.04+Vector3.UP*lift*.52,Vector3(.208,lift+.21,.233),"817e74",pier)
 			hill.piece(top+inward*.04+Vector3.UP*(lift+.122),Vector3(.226,.045,.251),"938e80",pier)
 	hill.wall_boundary(path)
-	facing(hill,rock,crest,distance,17,0,Color(3.15,3.06,3.0))
 	bend(hill,rock)
 	lattice(hill)
 	junction_wall(hill)
@@ -105,39 +108,16 @@ static func lattice(hill: Node3D) -> void:
 	var start := home.origin
 	var edge := PackedVector3Array()
 	for i in 9:
-		edge.append(start+frame*Vector3(i*1.24,minf(i*.235,1.26),.285))
+		edge.append(start+frame*Vector3(i*1.24,minf(i*.235,1.26),.43 if i<4 else .285))
 	hill.wall_boundary(edge)
-	const WOOD := "80563c"
+	# 남쪽 절반은 흰 박공집(SchoolYard.gd)이다. 여기서는 북쪽 널집의 바탕만 세운다.
 	const DARK := "32271f"
-	hill.piece(start+frame*Vector3(4.96,2.04,.094),Vector3(9.92,4.39,.24),"d4cbb4",frame)
-	hill.piece(start+frame*Vector3(4.96,4.26,.32),Vector3(10.04,.13,.92),DARK,frame)
-	for end: float in [0.,9.92]:
+	hill.piece(start+frame*Vector3(7.44,2.04,.094),Vector3(4.96,4.39,.24),"d4cbb4",frame)
+	hill.piece(start+frame*Vector3(7.44,4.26,.32),Vector3(5.04,.13,.92),DARK,frame)
+	for end: float in [4.98,9.92]:
 		hill.piece(start+frame*Vector3(end,1.99,-.25),Vector3(.12,4.58,.88),"d4cbb4",frame)
-	for i in 5:
-		hill.piece(start+frame*Vector3(i*1.24,2.11,.236),Vector3(.108,4.34,.125),WOOD,frame)
-	for i in 4:
-		var base := [.38,.71,1.,1.18][i] as float
-		var x := i*1.24+.62
-		var high := 3.08
-		var mid := (base+high)*.5
-		hill.piece(start+frame*Vector3(x,base*.5-.15,.215),Vector3(1.23,base+.3,.132),"817e74",frame)
-		if i>0:
-			hill.piece(start+frame*Vector3(x,mid,.227),Vector3(1.14,high-base,.062),"182123",frame)
-			for j in 9:
-				hill.piece(start+frame*Vector3(x+(j-4)*.125,mid,.304),Vector3(.047,high-base,.092),"775943",frame)
-			for t: float in [.08,.64,.95]:
-				hill.piece(start+frame*Vector3(x,lerpf(base,high,t),.28),Vector3(1.17,.047,.061),DARK,frame)
-		else:
-			hill.piece(start+frame*Vector3(x,2.19,.231),Vector3(.42,.23,.04),DARK,frame)
-		for h: float in [base,high]:
-			hill.piece(start+frame*Vector3(x,h,.283),Vector3(1.24,.108,.16),DARK,frame)
-		hill.piece(start+frame*Vector3(x,high+.17,.44),Vector3(1.25,.072,.665),"504944",frame*Basis(Vector3.RIGHT,.21))
-		hill.piece(start+frame*Vector3(x,high+.072,.743),Vector3(1.25,.084,.077),WOOD,frame)
-	var tubes := {}
-	hill.tube(tubes,start+frame*Vector3(1.23,1.94,.398),.042,2.87,"c2bcb1")
-	hill.finish_tubes(tubes,10)
 
-# N163 삼거리 서쪽. 안쪽 집으로 올라가며 두 번 높아지는 회색 블록담.
+# N163 삼거리 서쪽. 마당을 두른 블록담의 자리다. 담은 SchoolYard.gd가 쌓고 여기서는 경계와 나무문만 둔다.
 const WEST := [
 	Vector3(216.46,16.28,-142.21),Vector3(216.96,15.92,-141.06),
 	Vector3(217.43,15.48,-139.93),Vector3(217.92,15.03,-138.81),
@@ -147,31 +127,18 @@ const WEST := [
 
 static func junction_wall(hill: Node3D) -> void:
 	hill.wall_boundary(PackedVector3Array(WEST))
-	for i in range(1,WEST.size()):
-		var a: Vector3 = WEST[i-1]
-		var b: Vector3 = WEST[i]
-		var axis := (b-a).slide(Vector3.UP).normalized()
-		var n := Vector3.UP.cross(axis)
-		var frame := Basis(-axis,Vector3.UP,n)
-		var length := (b-a).slide(Vector3.UP).length()
-		var top := 17.60 if i<=2 else (16.98 if i<=4 else 16.39)
-		var mid := (a+b)*.5
-		mid.y = top
-		hill.piece(mid-Vector3.UP*1.42,Vector3(length+.01,2.84,.166),"696867",frame)
-		hill.piece(mid+Vector3.UP*.03,Vector3(length+.046,.075,.243),"817e74",frame)
-		for row in ceili((top-minf(a.y,b.y)+.1)/.21):
-			for col in 3:
-				var p := mid+axis*((col-1)*length/3.)-Vector3.UP*(row+.5)*.21
-				hill.piece(p,Vector3(length/3.-.009,.2,.194),"817e74" if (i*3+row+col)%5 else "938e80",frame)
-		if i in [4,6,8]:
-			hill.piece(Vector3(b.x,top-1.28,b.z),Vector3(.227,2.68,.227),"817e74",frame)
-		if i==5:
-			var door := mid+n*.124-Vector3.UP*1.21
-			hill.piece(door,Vector3(.84,1.85,.072),"4c423b",frame)
-			for j in 8:
-				hill.piece(door+n*.051+axis*(j-3.5)*.10,Vector3(.089,1.78,.041),"65544a",frame)
-			hill.piece(door+Vector3.UP*.97+n*.062,Vector3(1.07,.108,.36),"938e80",frame)
-			hill.piece(door+axis*.28+n*.09,Vector3(.031,.206,.05),"aba397",frame)
+	var a: Vector3 = WEST[4]
+	var b: Vector3 = WEST[5]
+	var axis := (b-a).slide(Vector3.UP).normalized()
+	var n := Vector3.UP.cross(axis)
+	var frame := Basis(-axis,Vector3.UP,n)
+	var door := (a+b)*.5+n*.124
+	door.y = 15.18
+	hill.piece(door,Vector3(.84,1.85,.072),"4c423b",frame)
+	for j in 8:
+		hill.piece(door+n*.051+axis*(j-3.5)*.10,Vector3(.089,1.78,.041),"65544a",frame)
+	hill.piece(door+Vector3.UP*.97+n*.062,Vector3(1.07,.108,.36),"938e80",frame)
+	hill.piece(door+axis*.28+n*.09,Vector3(.031,.206,.05),"aba397",frame)
 
 # 담 모서리의 수거대와 노란 덮개. 도로 쪽만 낮게 늘어진다.
 const POLE := Vector3(219.5,13.94,-135.55)

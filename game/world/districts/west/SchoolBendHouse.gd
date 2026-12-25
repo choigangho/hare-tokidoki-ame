@@ -2,7 +2,7 @@ extends "res://world/buildings/Structure.gd"
 ## N152. B2377의 길 쪽 한 층. 현관은 남겨 두고 옆벽에 세로 널을 댄다.
 const DARK := "483732"
 const TRIM := "674535"
-const SIDING := ["ae7b49","ae7442","b78051","ac7746"]
+const SIDING := ["a47c55","9f7650","a98259","9b7450"]
 var wood: Texture2D
 var grain: Texture2D
 
