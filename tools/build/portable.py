@@ -87,6 +87,8 @@ def listed():
     yield from sorted((project/'assets/audio/weather').iterdir())
     # 상점가에서 튕긴 빛(Bounce.gd)
     yield project/'assets/light/arcade.bin'
+    # 마을 길 둘레에서 튕긴 빛(TownLight.gd)
+    yield from sorted((project/'generated/light').glob('*.bin'))
     # 공통 마감(Finish.gd)의 요철
     yield project/'assets/sky/air.png'
     yield project/'assets/textures/gen/finish_detail.png'

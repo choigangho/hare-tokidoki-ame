@@ -37,10 +37,16 @@ static int hit(V o,V d,float&far,R&r,bool any){int st[96],sp=0,got=-1;st[sp++]=0
 int main(int n,char**a){ // model out sizes cells rays bounces nl lamps.. ns suns..
  FILE*f=fopen(a[1],"rb");float q[13];while(fread(q,4,13,f)==13){T x;x.a={q[0],q[1],q[2]};x.e=V{q[3],q[4],q[5]}-x.a;x.f=V{q[6],q[7],q[8]}-x.a;V c=cross(x.e,x.f);if(dot(c,c)<1e-14f)continue;x.n=unit(c)*-1.f;x.c={q[9],q[10],q[11]};x.k=int(q[12]+.5f);t.push_back(x);}fclose(f);
  int p=3;auto g=[&]{return (float)atof(a[p++]);};V size;size.x=g();size.y=g();size.z=g();int X=g(),Y=g(),Z=g(),rays=g(),bounces=g();int nl=g();struct L{V p;float r,d;};std::vector<L> lamps(nl);for(auto&l:lamps){l.p.x=g();l.p.y=g();l.p.z=g();l.r=g();l.d=g();}int ns=g();std::vector<V> suns(ns);for(auto&s:suns){s.x=g();s.y=g();s.z=g();}
+ bool shift=p<n&&g()>0;std::vector<V> spots;if(p<n){FILE*e=fopen(a[p++],"rb");V v;while(fread(&v,4,3,e)==3)spots.push_back(v);fclose(e);X=spots.size();Y=Z=1;}
  for(size_t i=0;i<t.size();i++){id.push_back(i);mid.push_back(t[i].a+(t[i].e+t[i].f)*(1/3.f));}build(0,t.size());fprintf(stderr,"세모 %zu 마디 %zu\n",t.size(),nodes.size());
  // 묶음: 0 바깥 하늘, 1 천창, 2 등이 튕긴 몫, 3.. 해가 튕긴 몫. 칸마다 rgb, 방향 xyz, 그리고 끝에 벽 속 여부
  int G=3+ns;std::vector<float> out((size_t)X*Y*Z*(G*6+1));std::atomic<int> next{0};
- auto work=[&]{std::vector<V> sum(G),way(G);for(;;){int c=next++;if(c>=X*Y*Z)return;int ix=c%X,iy=c/X%Y,iz=c/X/Y;R r{(uint32_t)c*2654435761u+12345u};V o={(ix+.5f)*size.x/X,(iy+.5f)*size.y/Y,(iz+.5f)*size.z/Z};
+ auto work=[&]{std::vector<V> sum(G),way(G);for(;;){int c=next++;if(c>=X*Y*Z)return;int ix=c%X,iy=c/X%Y,iz=c/X/Y;R r{(uint32_t)c*2654435761u+12345u};V o={(ix+.5f)*size.x/X,(iy+.5f)*size.y/Y,(iz+.5f)*size.z/Z};if(!spots.empty())o=spots[c];
+  // 바닥이나 벽에 반쯤 묻힌 칸은 재는 점을 칸 안에서 트인 쪽으로 옮긴다. 그대로 재면 땅속의 어둠이 바닥에 번진다.
+  if(shift){V cell={size.x/X,size.y/Y,size.z/Z},home=o;if(!spots.empty())cell=size;for(int go=0;go<4;go++){float nb=1e9,nf=1e9,wide=0;V db={0,0,0},df=db,dw=db;int behind=0;const int M=48;
+   for(int i=0;i<M;i++){float h=1-2*(i+.5f)/M,u=2.3999632f*i,w=std::sqrt(1-h*h);V d={w*std::cos(u),h,w*std::sin(u)};float far=6;int k=hit(o,d,far,r,false);if(k<0){if(far>wide){wide=far;dw=d;}continue;}if(t[k].k==1||t[k].k==2)continue;if(t[k].k==0&&dot(t[k].n,d)>0){behind++;if(far<nb){nb=far;db=d;}}else{if(far<nf){nf=far;df=d;}if(far>wide){wide=far;dw=d;}}}
+   V to=o;float lim=.3f*std::min(cell.x,std::min(cell.y,cell.z))/.75f;if(behind>M/4&&nb<1.2f)to=o+db*(nb+lim*.5f);else if(nf<lim&&nf<1e8f&&dot(df,dw)<.5f)to=o+dw*std::min(lim,wide*.5f);else break;
+   V off=to-home;if(std::fabs(off.x)>.48f*cell.x||std::fabs(off.y)>.48f*cell.y||std::fabs(off.z)>.48f*cell.z)break;o=to;}}
   for(int k=0;k<G;k++)sum[k]=way[k]={0,0,0};int back=0;
   auto add=[&](int k,V l,V d){sum[k]=sum[k]+l;way[k]=way[k]+d*((l.x+l.y+l.z)/3);};
   float s0=r.f();int done=rays;

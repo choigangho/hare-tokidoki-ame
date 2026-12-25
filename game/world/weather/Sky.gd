@@ -382,7 +382,7 @@ func apply() -> void:
 	town.bounce.rotation_degrees = Vector3(68,360.-s.way,0)
 	town.bounce.light_color = s.back
 	# 튕긴 빛(Bounce.gd)도 이 등의 차례에 더해지므로 밤에도 끄지 않는다.
-	town.bounce.visible = s.back_power>.001 or town.fresh_look!=null and town.fresh_look.bounced.made
+	town.bounce.visible = s.back_power>.001 or town.fresh_look!=null and (town.fresh_look.bounced.made or town.fresh_look.spread.made)
 	town.bounce.light_energy = maxf(s.back_power,.0005)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY if town.fresh_look else Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_sky_contribution = s.share

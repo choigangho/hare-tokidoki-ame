@@ -12,7 +12,7 @@ void light() {
 	if (LIGHT_IS_DIRECTIONAL && SPECULAR_AMOUNT<=0.) {
 #ifdef BOUNCED
 		fl_power *= finish_day*(1.-finish_gi.a);
-		DIFFUSE_LIGHT += finish_gi.rgb*finish_gi.a;
+		DIFFUSE_LIGHT += finish_gi.rgb;
 #else
 		fl_power *= finish_day;
 #endif
