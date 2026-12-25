@@ -10,6 +10,7 @@ import ridge_link
 import west_descent
 import bamboo_turn
 import vine_lane
+import bank_fork
 import west_loop
 import north_rest
 import needle_lane
@@ -101,8 +102,12 @@ def hill(world, read, src, routes, dest):
                 if name=='LN040' and z>84.2:
                     # 갈림길부터는 bamboo_turn.py의 새 바닥이다.
                     continue
-                k = min(levels,key=lambda h:abs(z-h))
                 center = line.interpolate((ta+tb)/2)
+                if name in ('LN119','LN134') and bank_fork.ZONE.buffer(.35).contains(center):
+                    # 덩굴 둑 갈림길은 bank_fork.py의 새 바닥이다.
+                    last = None
+                    continue
+                k = min(levels,key=lambda h:abs(z-h))
                 # 첫 디딤판의 아래 절반은 새 층계참이다. 위 단과 접하는 쪽을 찾는다.
                 if name=='LN134' and i==0 and ta<.01:
                     center = line.interpolate(tb-.08)
@@ -243,8 +248,11 @@ def hill(world, read, src, routes, dest):
     tangent = np.gradient(pts[:,:2],axis=0)
     lateral = tangent[:,::-1]*[1,-1]
     lateral /= np.linalg.norm(lateral,axis=1)[:,None]
-    continuous = upper[0]['rails'][0]
-    for start,end,segment in [(7.7,17.92,upper[1]),(21.12,26.85,upper[2])]:
+    # 첫 계단은 bank_fork.py가 새로 놓아 난간도 그 위에서 시작한다.
+    first = (along>=9.9)&(along<11.2)
+    continuous = np.column_stack([pts[first,:2]+lateral[first]*.574,pts[first,2]]).round(4).tolist()
+    upper[0]['rails'] = [continuous]
+    for start,end,segment in [(float(along[first][-1])+.01,17.92,upper[1]),(21.12,26.85,upper[2])]:
         at = (along>=start)&(along<end)
         join = pts[at].copy()
         # 샛길이 만나는 넓은 굽이에서는 항구 지름길의 통행 폭을 남긴다.
@@ -302,6 +310,7 @@ def hill(world, read, src, routes, dest):
     result.append(north_ridge.junction_rails())
     from entries import porch_guard
     result.append(roof_lane.lookout(world))
+    bank_fork.trim(result)
     result.append(dict(roof_lane.details(world),porch_guard=porch_guard()))
     result.append(roof_lane.exit_details())
     result.append(lookout_bend.details(src.parent/'world_v11.json'))
