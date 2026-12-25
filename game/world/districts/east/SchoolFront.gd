@@ -19,7 +19,7 @@ const REST_LINE := [Vector2(278.75,178.35),Vector2(277.1,181.3),Vector2(276.3,18
 const GATE := [Vector2(279.52,176.62),Vector2(278.80,177.95)]
 const Stones := preload("res://world/districts/east/StoneFace.gd")
 # 묵은 잿빛에 갈색이 섞인 거친 돌(N139·N138·N128)
-const SLATE := ["62615f","55544f","6b6661","5d5d5e","75706a","4c4c4b","666059","585856","706a63"]
+const SLATE := ["555657","494a4a","5c5a58","505253","636160","424445","585552","4c4e4f","605e5b"]
 var level_of: Callable
 var ground_skin: Node3D
 var rubble: Material
