@@ -250,25 +250,32 @@ def _(p, far):
 
 # ---------------------------------------------------------------- 남쪽: 찻집과 문구점 간판
 
-@prop('mouth_harbor_sign', '찻집 「波止場」의 큰 천 간판. 폭 2.25 m, 높이 3.95 m, 깊이 0.52 m. 전구 줄과 마른 덩굴. 벽면이 y=0, 아래 가운데가 원점')
+@prop('mouth_harbor_sign', '찻집 「波止場」의 큰 천 간판. 폭 1.41 m, 높이 3.95 m, 깊이 0.52 m. 전구 줄. 벽면이 y=0, 아래 가운데가 원점')
 def _(p, far):
     def art(d, k):
-        d.rectangle([0, 0, 1080 * k, 1720 * k], fill='#c4c2b7'); word(d, k, '喫茶＆軽食', 520, 800, 150, '#c9702f', 8, wide=700); word(d, k, '波止場', 520, 1050, 270, '#2f8650', 14, wide=800); word(d, k, '二階 歌声ひろば', 520, 1370, 118, '#ae4070', 6, wide=840); word(d, k, 'お食事・ご宴会', 520, 1570, 116, '#3b5f9c', 6, wide=800)
-        d.line([(110 * k, 1224 * k), (900 * k, 1206 * k)], fill='#2f8650', width=12 * k)
-    def low(d, k): d.rectangle([0, 0, 1080 * k, 210 * k], fill='#211e1c'); word(d, k, '喫茶', 170, 105, 92, '#c2b48c', 2, True); word(d, k, 'HATOBA', 640, 108, 138, '#c2b48c', 2, True, wide=620)
-    p.mat('art', '#ffffff', .7, tex=weave(wear(supersample((1080, 1720), art, 1), 871, .16, .34), 872, .08, .16)); p.mat('low', '#ffffff', .5, tex=wear(supersample((1080, 210), low, 1), 873, .08, .20)); p.mat('box_paint', '#ffffff', .6, tex=paint('#85867f', 874, 256, streak=.5, rust=.15, dirt=.5)); p.mat('black_paint', '#ffffff', .55, tex=paint('#26221f', 875, 256, streak=.2, dirt=.3)); p.mat('bulb', '#d9bf5a', .25); p.mat('socket', '#2c2f2d', .6); p.mat('vine', '#3a3426', .95); p.mat('leaf_dry', '#4b4a2c', .9, double=True)
-    p.box('box_paint', -1.10, 1.10, -.48, 0, .50, 3.95, fit=('-y',)); p.box('art', -1.055, 1.055, -.488, -.481, .545, 3.905, fit=('-y',), skip=('+y',)); p.rbox('black_paint', -1.125, 1.125, -.52, 0, 0, .46, r=.010, seg=1); p.face('low', (-1.10, -.5215, .02), (1, 0, 0), (0, 0, 1), 2.20, .42, fit=True)
-    for x in (-1.08, 1.08): p.rbox('box_paint', x - .022, x + .022, -.50, -.475, .50, 3.95, r=.004, seg=1)
-    for z in (.52, 3.93): p.rbox('box_paint', -1.10, 1.10, -.50, -.475, z - .022, z + .022, r=.004, seg=1)
+        d.rectangle([0, 0, 540 * k, 1720 * k], fill='#c4c2b7'); word(d, k, '喫茶＆軽食', 250, 800, 112, '#c9702f', 8, wide=430); word(d, k, '波止場', 255, 1040, 190, '#2f8650', 14, wide=450); word(d, k, '二階', 130, 1290, 92, '#ae4070', 6, wide=160); word(d, k, '歌声ひろば', 255, 1410, 100, '#ae4070', 6, wide=430); word(d, k, 'お食事・ご宴会', 260, 1570, 92, '#3b5f9c', 6, wide=450)
+        d.line([(60 * k, 1196 * k), (480 * k, 1182 * k)], fill='#2f8650', width=12 * k)
+    def low(d, k): d.rectangle([0, 0, 700 * k, 210 * k], fill='#211e1c'); word(d, k, '喫茶', 100, 105, 72, '#c2b48c', 2, True); word(d, k, 'HATOBA', 412, 108, 112, '#c2b48c', 2, True, wide=440)
+    p.mat('art', '#ffffff', .7, tex=weave(wear(supersample((540, 1720), art, 1), 871, .16, .34), 872, .08, .16)); p.mat('low', '#ffffff', .5, tex=wear(supersample((700, 210), low, 1), 873, .08, .20)); p.mat('box_paint', '#ffffff', .6, tex=paint('#85867f', 874, 256, streak=.5, rust=.15, dirt=.5)); p.mat('black_paint', '#ffffff', .55, tex=paint('#26221f', 875, 256, streak=.2, dirt=.3)); p.mat('bulb', '#d9bf5a', .25); p.mat('socket', '#2c2f2d', .6); p.mat('vine', '#343a2c', .9)
+    p.box('box_paint', -.54, .55, -.48, 0, .50, 3.95, fit=('-y',)); p.box('art', -.50, .51, -.488, -.481, .545, 3.905, fit=('-y',), skip=('+y',)); p.rbox('black_paint', -.56, .85, -.52, 0, 0, .46, r=.010, seg=1); p.face('low', (-.545, -.5215, .02), (1, 0, 0), (0, 0, 1), 1.38, .42, fit=True)
+    for x in (-.52, .53): p.rbox('box_paint', x - .022, x + .022, -.50, -.475, .50, 3.95, r=.004, seg=1)
+    for z in (.52, 3.93): p.rbox('box_paint', -.54, .55, -.50, -.475, z - .022, z + .022, r=.004, seg=1)
     for i in range(36):
         z = .60 + i * .094; n = 6 if far else 10
-        with p.at(1.08, -.500, z, pitch=90): p.lathe('socket', [(.012, 0), (.012, .016)], n=n, cap0=False, cap1=False); p.lathe('bulb', [(.010, .014), (.021, .030), (.019, .044), (.001, .054)], n=n, cap0=False, cap1=False)
-    # 철사를 타고 내려온 마른 덩굴과 꼬마 전구 줄
+        with p.at(.53, -.500, z, pitch=90): p.lathe('socket', [(.012, 0), (.012, .016)], n=n, cap0=False, cap1=False); p.lathe('socket' if i % 5 == 2 else 'bulb', [(.012, .014), (.026, .032), (.024, .050), (.001, .062)], n=n, cap0=False, cap1=False)
+    # 간판 앞면을 덮고 내려온 꼬마 전구 줄. 위에서는 모이고 아래로 갈수록 퍼진다
     rng = np.random.default_rng(876)
-    for i in range(4 if far else 11):
-        x = .30 + .058 * i * (2.6 if far else 1); w = [(x + rng.normal(0, .035) + .012 * j * (i - 5) / 5, -.505 - rng.uniform(0, .035), 3.94 - j * .345) for j in range(11)]; p.path('vine', w, rng.uniform(.004, .009), n=4 if far else 5, bend=.05, caps=False, steps=2)
-        for _ in range(20 if far else 64):
-            j = rng.integers(0, 10); t = rng.random(); c = np.array(w[j]) * (1 - t) + np.array(w[j + 1]) * t; g = rng.uniform(0, 6.28); s = rng.uniform(.018, .042); e = np.array((math.cos(g), -.35, math.sin(g))) * s; f = np.array((-math.sin(g), .15, math.cos(g))) * s * .5; c[1] -= .012; p.add('leaf_dry', [c - f * .2, c + e * .5 - f, c + e, c + e * .5 + f], [0, 1, 2, 0, 2, 3], [(0, 0), (1, 0), (1, 1), (0, 1)])
+    count = 7 if far else 20
+    for i in range(count):
+        t = i / (count - 1); top, foot = .02 + .37 * t, -.42 + .91 * t ** .8
+        w = [(top + (foot - top) * (j / 11) ** 1.6 + rng.normal(0, .016), -.503 - rng.uniform(0, .022), 3.94 - j * .312) for j in range(12)]
+        p.path('vine', w, rng.uniform(.004, .006), n=4, bend=.05, caps=False, steps=2)
+        for k in range(10 if far else 38):
+            q = (k + rng.uniform(.2, .8)) / (10 if far else 38) * 11; j = min(10, int(q)); c = np.array(w[j]) * (1 - q + j) + np.array(w[j + 1]) * (q - j)
+            g = rng.choice((-1, 1)) * rng.uniform(.5, 1.5); e = c + np.array((math.sin(g), -.25, -math.cos(g))) * rng.uniform(.030, .055); p.seg('vine', tuple(c), tuple(e), .0052, n=3 if far else 4)
+    # 간판 밑단에 뭉친 줄
+    for i in range(6 if far else 16):
+        a = rng.uniform(-.40, .35); w = [(a + rng.normal(0, .05) + j * .07, -.51 - rng.uniform(0, .05), .50 + rng.normal(0, .045)) for j in range(6)]; p.path('vine', w, .0045, n=4, bend=.04, caps=False, steps=2)
 
 
 @prop('mouth_lamp_stationer', '문구점 세로 등간판 「こまどり文具店」. 벽에서 0.72 m 나오고 높이 2.70 m')
