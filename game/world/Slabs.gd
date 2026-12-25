@@ -76,6 +76,27 @@ static func lift(p: Vector2) -> float:
 	var arch := 4.*t*(1.-t)
 	return fade*(BASE+maxf(0.,CROWN*arch-DIP*hollow(q)*minf(1.,arch*1.6)))
 
+# 길 가운데의 땅 높이(길을 따라, m). 구운 땅은 샛길 어귀에서 1m 사이에 15cm 꺼져 돌이 구겨져 보였다.
+const GRADE := [Vector2(-12.,3.10),Vector2(-9.,3.138),Vector2(-6.,3.165),Vector2(-4.,3.215),Vector2(-2.,3.268),Vector2(0.,3.325),Vector2(1.5,3.36)]
+
+static func grade(x: float) -> float:
+	for i in GRADE.size()-1:
+		if x<GRADE[i+1].x:
+			return lerpf(GRADE[i].y,GRADE[i+1].y,(x-GRADE[i].x)/(GRADE[i+1].x-GRADE[i].x))
+	return GRADE[-1].y
+
+## 걷는 바닥 높이. 남쪽 길가의 꺼진 땅을 길 가운데 높이로 메우고, 샛길(BackLane.gd)로는 2m 에 걸쳐 내려간다.
+static func floor_at(p: Vector2,ground: float) -> float:
+	var q := along(p)
+	if is_finite(ground) and q.x>GRADE[0].x and q.x<GRADE[-1].x and q.y>-1.5 and q.y<4.7:
+		var lane := smoothstep(-9.4,-7.,q.x)*(1.-smoothstep(-5.2,-2.6,q.x))*smoothstep(2.3,4.6,q.y)
+		ground = maxf(ground,grade(q.x)-.20*lane-.20*(1.-smoothstep(-1.5,0.,q.y))-.10*(1.-smoothstep(-12.,-10.,q.x)))
+	# 육교 계단 앞은 계단참(3.36m)까지 턱 없이 올라간다(N290 H000).
+	if is_finite(ground) and q.x>-3.8 and q.x<1.5 and q.y>-5.6 and q.y<-3.2:
+		var rise := smoothstep(-3.8,-2.2,q.x)*(1.-smoothstep(-4.8,-3.2,q.y))
+		ground = maxf(ground,lerpf(grade(q.x)-.02,3.355,rise))
+	return ground+lift(p)
+
 static func ends(x: float) -> float:
 	return smoothstep(FROM,FROM+3.,x)*(1.-smoothstep(TO-5.,TO,x))
 

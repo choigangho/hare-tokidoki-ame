@@ -8,6 +8,41 @@ const EAST_Y := [23.60,23.66,23.55,23.37,23.42,23.42,23.27,23.54]
 const LOW_AT := Vector2(317.69,230.34)
 const LOW_U := Vector2(.975,.2235)
 const LOW_V := Vector2(-.2235,.975)
+# 삭은 골함석. UV는 미터이고 세로는 윗변에서 내려온 거리다. 못 자리에서 녹물이 흐르고 윗변에는 아연이 희끗하게 남는다.
+const RUST_SKIN := """
+shader_type spatial;
+render_mode cull_disabled;
+float chance(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float drift(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+	return mix(mix(chance(i),chance(i+vec2(1,0)),f.x),mix(chance(i+vec2(0,1)),chance(i+vec2(1,1)),f.x),f.y); }
+void fragment(){
+	vec2 at=UV+vec2(COLOR.g*37.,0.);
+	float near=1.-smoothstep(.006,.030,fwidth(UV.x));
+	float broad=drift(at*vec2(2.3,.9));
+	float run=drift(vec2(at.x*30.,at.y*1.1));
+	float grain=mix(.5,drift(at*vec2(160.,120.)),1.-smoothstep(.002,.008,fwidth(UV.x)));
+	vec3 rust=mix(vec3(.078,.036,.028),vec3(.178,.072,.042),clamp(broad*.75+run*.35-.05,0.,1.));
+	rust*=.88+.24*grain;
+	float groove=.5-.5*cos(UV.x/.063*TAU);
+	rust*=1.-.30*groove*near;
+	float below=smoothstep(.25,1.,UV.y/2.2);
+	rust=mix(rust,vec3(.085,.036,.026),below*.35);
+	for(int r=0;r<3;r++){
+		float row=.10+float(r)*.86;
+		float cell=floor(UV.x/.189);
+		vec2 nail=vec2((cell+.5)*.189-UV.x,UV.y-row);
+		float trail=smoothstep(.016,.0,abs(nail.x))*step(0.,nail.y)*exp(-nail.y*(4.+9.*chance(vec2(cell,row))));
+		rust=mix(rust,vec3(.050,.016,.011),trail*.75*near);
+		rust=mix(rust,vec3(.16,.13,.12),smoothstep(.0085,.0060,length(nail))*near);
+	}
+	float zinc=smoothstep(.76,.84,drift(at*vec2(31.,8.))*.8+grain*.2)*smoothstep(.42,.05,UV.y);
+	rust=mix(rust,vec3(.30,.27,.24),zinc*.55);
+	rust*=COLOR.r;
+	ALBEDO=OUTPUT_IS_SRGB?pow(rust,vec3(1./2.2)):rust;
+	ROUGHNESS=.58;
+	SPECULAR=.32;
+}
+"""
 const CURTAIN := """
 shader_type spatial;
 render_mode cull_disabled;
@@ -162,8 +197,8 @@ func shop_apron() -> void:
 func east_walls() -> void:
 	# 서쪽: 큰 화강암
 	var a := [Vector2(321.30,251.88)]+shifted(.92,1,4)+[Vector2(327.2,254.25),Vector2(326.95,254.9)]
-	cut_stones(a,over(a,-.12),over(a,1.72),.14,31,"EastStonesA")
-	cement_cap(a,over(a,1.69),.22,.24,"EastCapA")
+	cut_stones(a,over(a,-.12),over(a,1.82),.14,31,"EastStonesA")
+	cement_cap(a,over(a,1.79),.12,.24,"EastCapA")
 	# 가운데: 계단 뒤의 노란 막돌. 위에는 시멘트를 얹었다.
 	var m := shifted(1.83,4,9)
 	cut_stones(m,over(m,-.12),over(m,2.45),.16,32,"EastStonesB",[],true)
@@ -189,8 +224,8 @@ func east_walls() -> void:
 		cells.append(cell)
 	floor_sheet(cells,"EastDeck")
 	var c := shifted(.92,12,14)
-	cut_stones(c,over(c,-.12),over(c,1.85),.14,37,"EastStonesE")
-	cement_cap(c,over(c,1.82),.20,.24,"EastCapE")
+	cut_stones(c,over(c,-.12),over(c,1.93),.14,37,"EastStonesE")
+	cement_cap(c,over(c,1.90),.12,.24,"EastCapE")
 	# 쪽문 앞은 갓이 없고, 그 동쪽은 돌만으로 어른 키를 훌쩍 넘는다.
 	var low_part := shifted(.92,14,16)
 	low_part[-1] = low_part[1].lerp(low_part[2],.85)
@@ -456,8 +491,8 @@ func board_run(line: Array,rise: float,tall: float,tints: Array) -> void:
 
 # 녹슨 골함석을 한 장씩 조금씩 어긋나게 세운다.
 func rust_fence(line: Array,rise: float,tall: float) -> void:
-	const PITCH := .070
-	const FOLDS := 5
+	const PITCH := .063
+	const FOLDS := 8
 	var cells := []
 	var run := 0.
 	for i in line.size()-1:
@@ -470,26 +505,23 @@ func rust_fence(line: Array,rise: float,tall: float) -> void:
 			var c := p.lerp(q,float(k+1)/n+.03)
 			var top := tall+.035*sin((i*3+k)*2.3)
 			var wide := a.distance_to(c)
-			var drop := .37*((i*5+k*3)%5)
-			var folds := int(round(wide/PITCH))*FOLDS
-			# 장마다 삭은 정도가 다르다. 짙은 밤색에서 볕에 바랜 붉은 갈색까지.
-			var tone: Color = [Color(1.12,.98,.92),Color(.80,.72,.72),Color(1.24,1.16,1.08),Color(.94,.80,.74)][(i*5+k*3)%4]
+			# 골은 폭이 고르고 장이 바뀌어도 이어진다.
+			var folds := maxi(1,roundi(wide/PITCH*FOLDS))
+			var tone: float = [1.06,.84,1.16,.94][(i*5+k*3)%4]
+			var worn := Color(tone,float((i*3+k*7)%11)/11.,top/3.)
 			for m in folds:
 				var at := []
 				for e: int in [m,m+1]:
 					var t := float(e)/folds
 					var g := a.lerp(c,t)
-					var low := Vector3(g.x,east_y(g.x)+rise,-g.y)+out*(.010*cos(TAU*e/FOLDS)+.012*(k%2))
-					at.append([low,low+Vector3.UP*(top+.012*sin(e*.7+i*4.+k)),Vector2(run+wide*t,drop+top),Vector2(run+wide*t,drop)])
-				# 골마다 녹물이 흘러 아래로 갈수록 짙다.
-				var streak := .80+.34*dice.randf()
-				var high := tone*streak
-				var base := tone*streak*.72
-				cells.append([[at[0][0],at[0][1],at[1][1],at[1][0]],[at[0][2],at[0][3],at[1][3],at[1][2]],[base,high,high,base]])
-			run += wide
-	var skin := gen("p_fence_rust",1.92,true,"ffffff")
-	skin.vertex_color_use_as_albedo = true
-	skin.albedo_color = Color(1.32,1.50,1.66)
+					var low := Vector3(g.x,east_y(g.x)+rise,-g.y)+out*(.009*cos(TAU*(run+wide*t)/PITCH)+.010*(k%2))
+					at.append([low,low+Vector3.UP*top,Vector2(run+wide*t,top),Vector2(run+wide*t,0.)])
+				cells.append([[at[0][0],at[0][1],at[1][1],at[1][0]],[at[0][2],at[0][3],at[1][3],at[1][2]],[worn,worn,worn,worn]])
+			run += wide*(1.-.03)
+	var shader := Shader.new()
+	shader.code = RUST_SKIN
+	var skin := ShaderMaterial.new()
+	skin.shader = shader
 	sheet(cells,skin,"EastRust")
 
 func low_at(u: float,v: float) -> Vector2:
@@ -850,15 +882,15 @@ func curtain_glass() -> ShaderMaterial:
 # 울타리 너머로 자란 어린 나무
 func sapling() -> void:
 	var root := Vector3(325.75,22.2,-250.65)
-	for i in 4:
-		var way := Vector3(dice.randf_range(-.5,.5),1.,dice.randf_range(-.35,.35))
-		var tip := root+Vector3(way.x*1.3,3.05+dice.randf()*.65,way.z*1.3)
+	for i in 6:
+		var way := Vector3(dice.randf_range(-.8,.8),1.,dice.randf_range(-.45,.45))
+		var tip := root+Vector3(way.x*1.3,4.1+dice.randf()*1.3,way.z*1.3)
 		span(root,tip,.017,.017,"6a5a42")
 		# 줄기 위쪽에서 잔가지가 갈라지고 잎은 가지를 따라 붙는다.
 		for j in 9:
-			var from := root.lerp(tip,.48+j*.062)
+			var from := root.lerp(tip,.52+j*.055)
 			var out := Vector3(dice.randf_range(-1.,1.),dice.randf_range(.2,1.),dice.randf_range(-1.,1.)).normalized()*dice.randf_range(.25,.52)
 			span(from,from+out,.007,.007,"6a5a42")
 			for k in 22:
 				var p := from+out*dice.randf_range(.15,1.08)+Vector3(dice.randf_range(-.06,.06),dice.randf_range(-.06,.05),dice.randf_range(-.06,.06))
-				card(p,Vector3(.026,.058,.006),SAPLING[k%3],Basis.from_euler(Vector3(dice.randf_range(-1.5,.3),dice.randf()*TAU,dice.randf_range(-.5,.5))))
+				card(p,Vector3(.034,.070,.006),SAPLING[k%3],Basis.from_euler(Vector3(dice.randf_range(-1.5,.3),dice.randf()*TAU,dice.randf_range(-.5,.5))))

@@ -44,7 +44,7 @@ func grime(flat: Vector2,out: Vector2,shift: Vector2,size: Vector2,strength := 1
 func street(height: Callable) -> void:
 	var south := Vector2(-ALONG.y,ALONG.x)
 	stand("flag_bag",Vector2(255.95,-73.55),south,height,[0.])
-	stand("flag_tape",Vector2(263.25,-76.45),Vector2(-.60,.80),height,[0.])
+	stand("flag_tape",Vector2(262.80,-76.22),Vector2(-.60,.80),height,[0.])
 	stand("base_white",Vector2(262.35,-76.42),south.rotated(.3),height,[],0.,"f4f0e6")
 	stand("arch_sign",Vector2(252.9,-72.15),Vector2(.62,.78),height,[-.36,0.,.36])
 	# 흰 물통 받침은 거리 사진에도 깃발 없이 놓여 있다.

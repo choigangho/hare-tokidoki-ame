@@ -167,7 +167,9 @@ const FENCE_WAVE := """shader_type spatial;
 render_mode cull_disabled;
 const float PITCH = .064;
 const float DEEP = .010;
-uniform vec4 tint : source_color = vec4(.373,.282,.239,1.);
+uniform vec4 tint : source_color = vec4(.44,.37,.32,1.);
+uniform float gloss = 1.;
+varying float crest;
 void vertex() {
 	vec3 out_way = normalize(NORMAL);
 	vec3 along = normalize(cross(vec3(0.,1.,0.),out_way));
@@ -176,15 +178,18 @@ void vertex() {
 	float wide = PITCH*abs(dot(to_eye/far,out_way))/far*VIEWPORT_SIZE.y*.5*abs(PROJECTION_MATRIX[1][1]);
 	float keep = smoothstep(2.5,7.,wide);
 	VERTEX += out_way*DEEP*keep*UV.x;
+	crest = keep*gloss;
 	NORMAL = normalize(out_way+along*DEEP*6.2832/PITCH*keep*UV.y);
 }
 void fragment() {
 	// 볕에 바랜 플라스틱이라 뒤가 어렴풋이 비친다. 비스듬히 보거나 골의 옆면일수록 짙다.
 	float edge = 1.-abs(dot(normalize(NORMAL),normalize(VIEW)));
-	ALBEDO = tint.rgb*COLOR.rgb;
-	ROUGHNESS = .24;
-	SPECULAR = .55;
-	ALPHA = mix(.60,.96,smoothstep(.05,.85,edge));
+	// 볼록한 등마다 볕이 희게 맺히고, 군데군데 끊긴다.
+	float shine = smoothstep(.90,1.,UV.x)*crest*(.45+.55*smoothstep(.95,1.15,COLOR.r));
+	ALBEDO = mix(tint.rgb*COLOR.rgb,vec3(.80,.78,.75),shine*.75);
+	ROUGHNESS = .16;
+	SPECULAR = .60;
+	ALPHA = mix(.44,.92,max(smoothstep(.05,.85,edge),shine*.8));
 }
 """
 # 갈색 골판 울타리. 세로 골을 실제로 접고 위에 녹슨 쇠관을 얹는다. foot와 tall은 점마다의 밑 높이와 키다.
@@ -238,11 +243,12 @@ func wave_fence(line: Array,foot: Array,tall: Array,title: String,tin := "") -> 
 	shader.code = FENCE_WAVE
 	if tin:
 		# 비치지 않는 함석. 바랜 칠이라 덜 반짝인다.
-		shader.code = FENCE_WAVE.replace("ALPHA =","float unused_edge =").replace("ROUGHNESS = .24","ROUGHNESS = .62").replace("SPECULAR = .55","SPECULAR = .35")
+		shader.code = FENCE_WAVE.replace("ALPHA =","float unused_edge =").replace("ROUGHNESS = .16","ROUGHNESS = .62").replace("SPECULAR = .60","SPECULAR = .35")
 	var skin := ShaderMaterial.new()
 	skin.shader = shader
 	if tin:
 		skin.set_shader_parameter("tint",Color(tin))
+		skin.set_shader_parameter("gloss",0.)
 	var node := MeshInstance3D.new()
 	node.name = title
 	node.mesh = tool.commit()
@@ -390,7 +396,7 @@ void fragment() {
 	float reach = .04+.24*broad*broad+.10*fine;
 	float band = (1.-smoothstep(reach*.35,reach,down))*smoothstep(.22,.62,broad*.7+fine*.45);
 	float trail = smoothstep(.60,.78,fine)*smoothstep(.45,.72,broad)*(1.-smoothstep(.15,.85,down));
-	float rust = clamp(max(band*.85,trail*.6)*(.55+.75*spot),0.,.9);
+	float rust = clamp(max(band*.85,trail*.6)*(.55+.75*spot)*.6,0.,.9);
 	float light = dot(col,vec3(.3,.6,.1));
 	col = mix(col,vec3(.86,.40,.20)*(light*.62+.012),rust);
 	// 볕이 덜 드는 자리에 얼룩덜룩하게 앉은 검은 돌이끼
@@ -414,7 +420,7 @@ func cut_stones(line: Array,low: Array,high: Array,lean: float,seed_index: int,t
 	if rough:
 		face.tones = ["9a8f7d","8a8171","a1957f","8f8576","7f7a70","a08e74"]
 		face.mortar = .55
-		face.mud = Color(.47,.45,.41)
+		face.mud = Color(.55,.54,.51)
 	if filled:
 		# 틈을 밝은 회반죽으로 메운 담
 		face.tones = ["a5a4a1","97979a","b0ada6","8c8d8c","a8a199","9c9b9a","b3afa8"]
@@ -424,7 +430,7 @@ func cut_stones(line: Array,low: Array,high: Array,lean: float,seed_index: int,t
 	face.run_off = 0. if rough else (.001 if filled else STAIN_DEEP)
 	face.backing()
 	if rough:
-		face.diamonds(.40,.013,.028)
+		face.diamonds(.40,.023,.028)
 	else:
 		face.ashlar(.66,.44,.005,.040)
 	face_up(face,title)
@@ -433,7 +439,7 @@ func cut_stones(line: Array,low: Array,high: Array,lean: float,seed_index: int,t
 	if HareScans.ready(["step_granite"]):
 		# 떼어 낸 화강암의 결. 색은 돌마다의 점 색이 정하고 스캔의 어두운 바탕만 끌어올린다.
 		grit = HareScans.skin("step_granite",1.7)
-		grit.albedo_color = Color(1.80,1.86,1.94)
+		grit.albedo_color = Color(1.68,1.83,2.02)
 		grit.vertex_color_use_as_albedo = true
 		grit.vertex_color_is_srgb = true
 		grit.normal_scale = 1.5
@@ -478,21 +484,21 @@ func cement_cap(line: Array,base: Array,tall: float,wide: float,title: String) -
 			var p := a.lerp(c,t)
 			var into := (before+inside).normalized().lerp((inside+after).normalized(),t)
 			var y := lerpf(base[i],base[i+1],t)
-			var hang := .045*noise.get_noise_1d(s*2.6)+.03*noise.get_noise_1d(s*8.+50.)
+			var hang := .028*noise.get_noise_1d(s*2.6)+.018*noise.get_noise_1d(s*8.+50.)
 			# 녹은 60~90 cm마다 한 줄기씩 흐른다.
 			var rust := smoothstep(.22,.5,noise.get_noise_1d(s*3.1+200.))
 			var split := smoothstep(.045,0.,absf(noise.get_noise_1d(s*1.7+90.)))
 			for j in ROWS:
 				var v: float = [0.,.10,.55,.93,1.,1.][j]
-				var back: float = [.05,-.045,-.05,-.045,-.015,wide][j]
+				var back: float = [.05,-.024,-.030,-.026,-.008,wide][j]
 				var high := y+hang*(1.-v)+tall*v+.012*noise.get_noise_2d(s*6.,j*3.)
-				back += .014*noise.get_noise_2d(s*7.,v*5.+20.)
+				back += .008*noise.get_noise_2d(s*7.,v*5.+20.)
 				var spot := p+into*back
 				var tone := .86+.16*noise.get_noise_2d(s*4.,v*3.)-.28*split*(1. if j<4 else .4)-.18*(1.-v)
 				# 돌과 만나는 아랫선을 따라 녹이 길게 배어 있다.
 				var seep: float = [1.,1.,.30,0.,0.,0.][j]*smoothstep(-.30,.12,noise.get_noise_1d(s*1.3+300.))
 				var iron: float = maxf(rust*[.9,.8,.5,.35,.3,.1][j]*.55,seep*.85)
-				tool.set_color(Color(tone,tone*.985,tone*.95).lerp(Color(.42,.24,.15),iron))
+				tool.set_color(Color(tone,tone*.985,tone*.95).lerp(Color(.42,.27,.19),iron*.45))
 				tool.set_uv(Vector2(s,-high-(wide if j==ROWS-1 else 0.)))
 				tool.add_vertex(Vector3(spot.x,high,-spot.y))
 			if k>0:
@@ -521,9 +527,9 @@ func cement_cap(line: Array,base: Array,tall: float,wide: float,title: String) -
 
 func turn_wall() -> void:
 	var low := TURN_NORTH.map(func(p: Vector2) -> float: return turn_y(p.x)-.12)
-	var top := TURN_NORTH.map(func(p: Vector2) -> float: return turn_y(p.x)+1.72)
+	var top := TURN_NORTH.map(func(p: Vector2) -> float: return turn_y(p.x)+1.89)
 	cut_stones(TURN_NORTH,low,top,.08,34,"CornerStones",[nook_at(.86,.35),null])
-	cement_cap(TURN_NORTH,top.map(func(y: float) -> float: return y-.03),.31,.24,"CornerCap")
+	cement_cap(TURN_NORTH,top.map(func(y: float) -> float: return y-.03),.14,.24,"CornerCap")
 	for i in TURN_NORTH.size()-1:
 		var a: Vector2 = TURN_NORTH[i]
 		var c: Vector2 = TURN_NORTH[i+1]
@@ -581,7 +587,6 @@ func fence_patchwork() -> void:
 func red_house_north() -> void:
 	const L := 7.96
 	b(L*.5,25.7,.05,L,5.5,.10,RED_SHEET)
-	b(L*.5,25.05,.105,L,.03,.02,"5b2d1e")
 	tin_cladding(L,23.22,28.45,.106)
 	b(L*.5,22.98,.12,L,.5,.16,"s#77746a")
 	# 환기창, 작은 창, 배기 갓
@@ -655,10 +660,24 @@ func tin_cladding(long: float,low: float,high: float,z: float) -> void:
 	if HareScans.ready(["enamel_metal"]):
 		# 칠한 쇠판의 긁힘과 얼룩. 색은 붉은 갈색으로 눌러 쓴다.
 		skin = HareScans.skin("enamel_metal",1.6)
-		skin.albedo_color = Color(.98,.72,.68)
+		skin.albedo_color = Color(.98,.86,.88)
 	skin.vertex_color_use_as_albedo = true
 	skin.roughness = .58
 	sheet(cells,skin,"TinCladding")
+	# 위아래 판이 겹친 자리. 판마다 높이가 조금씩 다르고 골을 따라 접힌다.
+	var laps := []
+	for i in n:
+		var x := i*long/n
+		var w := long/n
+		var plate := int(i/7.)
+		var y: float = 25.05+[0.,-.06,.03,-.02][plate%4]
+		var line := [Vector2(0,0),Vector2(w*.70,0),Vector2(w*.78,.016),Vector2(w*.92,.016),Vector2(w,0)]
+		for k in 4:
+			var a: Vector2 = line[k]
+			var c: Vector2 = line[k+1]
+			var dark := Color(.40,.36,.36)
+			laps.append([[Vector3(x+a.x,y-.007,z+a.y+.004),Vector3(x+c.x,y-.007,z+c.y+.004),Vector3(x+c.x,y+.007,z+c.y+.001),Vector3(x+a.x,y+.007,z+a.y+.001)],[Vector2(x+a.x,-y),Vector2(x+c.x,-y),Vector2(x+c.x,-y-.014),Vector2(x+a.x,-y-.014)],[dark,dark,dark,dark]])
+	sheet(laps,skin,"TinLap")
 
 # 울타리 뒤 오래된 나무집(B2099)의 길 쪽 면. 짙은 세로 널, 기둥 사이의 미닫이창, 처마 밑 서까래.
 func old_house() -> void:
