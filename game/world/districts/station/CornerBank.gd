@@ -10,9 +10,9 @@ const REAR := Vector2(155.50,29.50)
 const ROAD := Vector2(-.695,.719)
 const DEEP := Vector2(.719,.695)
 const WALL := 15.0
-const STONE := "smooth_89867e"
-const PALE := "smooth_98958c"
-const FOOT := "stone_7c7b78"
+const STONE := "cut_9fa2a6"
+const PALE := "smooth_a4a8ad"
+const FOOT := "foot_8f9399"
 const FRAME := "3a332d"
 const PANE := "pane_2f383d"
 const CHALK := "chalk_c9c9c2"
@@ -24,14 +24,14 @@ var home := Transform3D.IDENTITY
 func part_material(tint: String) -> Material:
 	var kind := tint.get_slice("_",0)
 	var paint := tint.get_slice("_",1)
-	if kind in ["stone","plain","chalk","smooth"]:
+	if kind in ["stone","plain","chalk","smooth","cut","foot"]:
 		var mat := ShaderMaterial.new()
 		mat.shader = preload("res://shaders/AshlarFace.gdshader")
 		mat.set_shader_parameter("tint",Color(paint))
 		mat.set_shader_parameter("soot",Color("6b655c"))
 		mat.set_shader_parameter("grain",grain)
-		mat.set_shader_parameter("block",Vector2(1.10,.36) if kind=="stone" else Vector2.ZERO)
-		mat.set_shader_parameter("grime",{"plain":.60,"smooth":.18}.get(kind,.42))
+		mat.set_shader_parameter("block",{"stone":Vector2(1.10,.36),"cut":Vector2(.92,.36),"foot":Vector2(1.10,.42)}.get(kind,Vector2.ZERO))
+		mat.set_shader_parameter("grime",{"plain":.60,"smooth":.12,"cut":.10,"foot":.14}.get(kind,.42))
 		return mat
 	if kind=="pane":
 		var glass := StandardMaterial3D.new()
@@ -63,6 +63,7 @@ func build(concrete: Texture2D) -> void:
 	crown()
 	sign_board()
 	next_block()
+	forecourt()
 	finish_parts()
 	finish_tubes(pipes,14)
 
@@ -122,37 +123,46 @@ func window(hole: Rect2,z: float,across: int,splits: Array,blind := 0.) -> void:
 const LOW := 9.0
 func road_front() -> void:
 	var l := CORNER_ROAD.distance_to(ROAD_END)
-	var bays := [Rect2(3.45,2.9,2.90,9.15),Rect2(6.95,2.9,2.95,9.15)]
-	var tops := [Rect2(2.55,12.72,.62,1.55),Rect2(4.10,12.72,.62,1.55),Rect2(5.10,12.72,.62,1.55),
-		Rect2(7.60,12.72,.62,1.55),Rect2(8.60,12.72,.62,1.55),Rect2(10.35,12.72,.55,1.55)]
-	var tall := Rect2(.95,6.55,1.42,2.15)
-	var door := Rect2(1.05,BASE,1.55,2.65)
-	wall(0.,l,BASE,WALL,-.30,.0,bays+tops+[tall,door],STONE)
-	for hole: Rect2 in tops:
-		window(hole,.0,1,[.5],.35 if hole.position.x<6. else 0.)
-	window(tall,.0,3,[.72])
-	# 두 층을 묶은 움푹한 칸. 안쪽 벽은 물러나고 둘레에 턱이 돈다.
-	for bay: Rect2 in bays:
+	# 모퉁이 바로 옆부터 세 칸이 이어지고 칸 사이에 세로 홈을 판 기둥이 선다(N400 H135, N391 H180).
+	var bays := []
+	var tops := []
+	for i in 3:
+		bays.append(Rect2(.85+3.45*i,6.7,2.85,5.35))
+		for k in 2:
+			tops.append(Rect2(.85+3.45*i+.62+.99*k,12.72,.62,1.55))
+	var door := Rect2(1.45,BASE,1.55,2.65)
+	wall(0.,l,BASE,WALL,-.30,.0,bays+tops+[door],STONE)
+	for i in 6:
+		window(tops[i],.0,1,[.5],[.35,.0,.2][i%3])
+	for i in 3:
+		var bay: Rect2 = bays[i]
 		var mid := bay.get_center().x
-		var high := Rect2(mid-.78,9.30,1.56,2.30)
-		var low := Rect2(mid-.78,6.75,1.56,1.35)
-		var shop := Rect2(mid-1.05,3.45,2.10,1.95)
-		wall(bay.position.x,bay.end.x,BASE,bay.end.y,-.62,-.28,[high,low,shop],PALE)
-		window(high,-.28,2,[.68],.22)
-		window(low,-.28,2,[],.5)
-		window(shop,-.28,3,[])
-		for x: float in [bay.position.x-.09,bay.end.x+.09]:
-			block(x-.09,x+.09,BASE+.9,bay.end.y,-.05,.07,PALE)
-		block(bay.position.x-.24,bay.end.x+.24,bay.end.y-.02,bay.end.y+.20,-.05,.13,PALE)
-		block(mid-1.0,mid+1.0,high.end.y+.02,high.end.y+.16,-.30,-.14,PALE)
-		block(mid-.70,mid+.70,8.42,8.98,-.30,-.235,PALE)
-	# 모퉁이 기둥은 아래쪽이 한 켜 두껍고 귀돌이 도드라진다.
-	block(.0,.95,BASE,LOW,-.05,.14,STONE)
-	block(-.04,.99,LOW,LOW+.10,-.05,.19,PALE)
-	for i in 5:
-		block(.0,.72 if i%2==0 else .46,LOW+.42+1.12*i,LOW+.97+1.12*i,-.05,.075,PALE)
+		var high := Rect2(mid-.86,9.30,1.72,2.30)
+		var low := Rect2(mid-.86,6.95,1.72,1.45) if i==0 else Rect2(mid-.17,7.45,.34,.46)
+		wall(bay.position.x,bay.end.x,bay.position.y,bay.end.y,-.52,-.20,[high,low],STONE)
+		window(high,-.20,2,[.68],.22)
+		window(low,-.20,2 if i==0 else 1,[],.5 if i==0 else 0.)
+		if i>0:
+			for x: float in [mid-.90,mid+.86]:
+				block(x,x+.04,6.95,8.40,-.22,-.17,PALE)
+			block(mid-.90,mid+.90,8.36,8.42,-.22,-.15,PALE)
+		block(bay.position.x-.14,bay.end.x+.14,bay.end.y-.02,bay.end.y+.20,-.05,.11,PALE)
+	for x: float in [.70,3.70,7.15,10.60]:
+		for k in 5:
+			block(x+.045+.105*k,x+.105+.105*k,6.9,11.95,-.02,.035,PALE)
+		block(x-.02,x+.60,11.95,12.10,-.02,.07,PALE)
 	entry(door)
+	notice_case(4.75)
 	lines(l,true)
+
+## 문 옆 벽에 매단 유리 안내함(N400 H135)
+func notice_case(x: float) -> void:
+	block(x,x+1.75,3.95,4.95,-.05,.14,"6d6f6c")
+	block(x+.07,x+1.68,4.02,4.88,.14,.146,"d8d9c8")
+	for i in 3:
+		block(x+.16+.50*i,x+.56+.50*i,4.12,4.70,.146,.150,["c9d8b8","e6e2d2","d6cfb4"][i])
+	for side: float in [x+.12,x+1.63]:
+		block(side-.03,side+.03,3.0,3.95,-.02,.05,"6d6f6c")
 
 ## 아케이드 밑의 현금 창구 어귀. 안쪽이 밝고 문 옆에 안내판과 벽등이 있다.
 func entry(door: Rect2) -> void:
@@ -167,72 +177,73 @@ func entry(door: Rect2) -> void:
 		block(x,x+.63,BASE+.12,BASE+2.30,-1.25,-1.20,FRAME)
 		block(x+.06,x+.57,BASE+.20,BASE+2.22,-1.20,-1.19,"pane_6a6c60")
 	block(x0,x1,BASE,BASE+.12,-1.3,.10,FOOT)
-	block(.16,.84,4.05,4.72,.14,.18,"4a4540")
-	block(.20,.80,4.09,4.68,.18,.186,"e2d6b4")
-	for j in 5:
-		block(.26,.26+.42*(1.-.13*(j%3)),4.17+.09*j,4.19+.09*j,.186,.189,"8a7a62")
-	block(2.92,3.10,4.62,4.95,.0,.16,"4a4540")
-	block(2.94,3.08,4.66,4.90,.16,.17,"f2dfb0")
+	block(.42,1.02,4.05,4.52,.0,.03,"dedbd2")
+	for j in 4:
+		block(.48,.48+.44*(1.-.13*(j%3)),4.13+.09*j,4.15+.09*j,.03,.033,"a8483e" if j==3 else "8a8a86")
+	for x: float in [1.22,3.22]:
+		block(x-.07,x+.07,4.55,5.05,.0,.14,"4a4540")
+		block(x-.055,x+.055,4.60,5.00,.14,.15,"f2dfb0")
 
 func cut_corner() -> void:
 	var l := CORNER_LANE.distance_to(CORNER_ROAD)
 	var x := l*.5-.36
-	var holes := [Rect2(x,13.00,.72,1.45),Rect2(x-.04,10.00,.80,2.00),Rect2(x-.04,6.55,.80,2.05)]
-	wall(.0,l,BASE,WALL,-.30,.0,holes,STONE)
-	wall(-.02,l+.10,BASE,LOW,.0,.14,[holes[2]],STONE)
-	block(-.06,l+.14,LOW,LOW+.10,-.05,.19,PALE)
+	var holes := [Rect2(x,13.00,.72,1.45),Rect2(x-.04,10.00,.80,2.00),Rect2(x-.04,6.75,.80,1.95)]
+	var poster := Rect2(1.18,3.86,.92,1.02)
+	wall(.0,l,BASE,WALL,-.30,.0,holes+[poster],STONE)
 	window(holes[0],.0,1,[.5],.4)
-	window(holes[1],.0,2,[.25,.5,.75])
-	window(holes[2],.14,2,[.6],.3)
-	# 유리를 덮은 초록 게시판과 작은 안내판
-	block(.55,1.75,3.62,4.72,.14,.20,"4d4a42")
-	block(.60,1.70,3.67,4.67,.20,.212,"7f9a4d")
-	for i in 3:
-		for j in 2:
-			block(.68+.34*i,.94+.34*i,3.74+.46*j,4.10+.46*j,.212,.216,["efe9d8","d9e0cf","e7d7a8"][(i+j)%3])
-	block(1.98,2.22,4.72,4.96,.14,.17,"e8e6dc")
+	window(holes[1],.0,1,[.55],.95)
+	window(holes[2],.0,1,[.55],.95)
+	# 모서리를 감싼 돌 차양. 아래로 갈수록 물러나는 턱이 겹친다(N402 H225).
+	for step: Array in [[5.68,5.78,.34],[5.78,5.93,.50],[5.93,6.00,.44]]:
+		block(-.10,l+.10,step[0],step[1],-.05,step[2],"smooth_74777a")
+	# 야간 금고의 쇠 판
+	block(.24,.92,3.92,4.50,-.02,.03,"9a9c9c")
+	block(.29,.87,3.97,4.45,.03,.035,"5f625f")
+	block(.33,.60,4.05,4.36,.035,.05,"c3c5c3")
+	block(.64,.83,4.10,4.24,.035,.05,"e4e2da")
+	block(.64,.83,4.29,4.38,.035,.045,"3b3d3e")
+	block(.33,.83,4.40,4.44,.035,.04,"b59a4a")
+	block(.06,.12,3.86,4.22,-.01,.015,"7d3a2c")
+	# 빗물 홈통
+	tube(pipes,home*Vector3(1.04,4.40,.09),.045,2.75,"9a958c")
+	for y: float in [3.4,5.0]:
+		block(.98,1.10,y,y+.04,-.01,.14,"85817a")
+	# 유리 안쪽의 알림 그림. 글과 상표는 넣지 않는다.
+	block(poster.position.x,poster.end.x,3.86,4.88,-.16,-.15,"7f9a4d")
+	block(poster.position.x,poster.end.x,4.60,4.88,-.15,-.146,"b9c98c")
+	block(poster.position.x,poster.end.x,3.86,3.97,-.15,-.145,"b23a3c")
+	block(poster.position.x+.30,poster.position.x+.58,4.14,4.40,-.15,-.146,"c65a48")
+	for e: float in [poster.position.x,poster.end.x]:
+		block(e-.02,e+.02,3.84,4.90,-.10,.012,"a9a9a4")
+	for y: float in [3.86,4.88]:
+		block(poster.position.x,poster.end.x,y-.02,y+.02,-.10,.012,"a9a9a4")
 	lines(l,false)
 
 func lane_side(l: float) -> void:
-	var outer := []
-	var tops := []
+	# 돌벽을 바로 파낸 두 층 높이의 긴 창과 그 위의 한 층 창(N402 H180·H225)
+	var holes := []
 	for i in 5:
-		var x := l-3.05*(i+1)
-		outer.append(Rect2(x,3.3,1.85,8.75))
+		var mid := l-2.05-3.0*i
+		holes.append(Rect2(mid-.62,4.25,1.24,3.60))
+		holes.append(Rect2(mid-.62,9.25,1.24,2.35))
 		for k in 2:
-			tops.append(Rect2(x+.12+.98*k,12.72,.62,1.55))
-	wall(.0,l,BASE,WALL,-.30,.0,outer+tops,STONE)
-	for i in tops.size():
-		window(tops[i],.0,1,[.5],[0.,.3,.55,.2][i%4])
-	for i in outer.size():
-		var bay: Rect2 = outer[i]
-		var mid := bay.get_center().x
-		var high := Rect2(mid-.52,8.05,1.04,3.45)
-		var low := Rect2(mid-.52,3.85,1.04,3.20)
-		wall(bay.position.x,bay.end.x,bay.position.y,bay.end.y,-.58,-.26,[high,low],PALE)
-		window(high,-.26,2,[.36,.70],[.0,.35,.2][i%3])
-		window(low,-.26,2,[.40,.74],[.5,.0,.3][i%3])
-		block(bay.position.x-.14,bay.end.x+.14,bay.end.y-.02,bay.end.y+.16,-.05,.10,PALE)
-		block(bay.position.x-.10,bay.end.x+.10,bay.position.y-.14,bay.position.y,-.30,.11,PALE)
+			holes.append(Rect2(mid-.80+.98*k,12.72,.62,1.55))
+	wall(.0,l,BASE,WALL,-.34,.0,holes,STONE)
+	for i in 5:
+		window(holes[i*4],-.06,2,[.38],[.0,.0,.3][i%3])
+		window(holes[i*4+1],-.06,2,[.36],[.0,.35,.2][i%3])
+		for k in 2:
+			window(holes[i*4+2+k],.0,1,[.5],[0.,.3,.55,.2][(i+k)%4])
 	for x: float in [.30,l-.42]:
 		tube(pipes,home*Vector3(x,8.8,.10),.055,12.2,"8b8578")
 		for y: float in [4.4,8.2,12.0]:
 			tube(pipes,home*Vector3(x,y,.10),.068,.07,IRON)
 	lines(l,false)
-	# 벽 밑을 따라 깎은 낮은 생울타리(N382 H135)
-	var hedge := []
-	for i in 25:
-		var at := home*Vector3(l-1.2-.50*i,BASE,.46)
-		hedge.append([at,[[.42,.36+.03*sin(i*2.1),0.,0.],[.30,.62+.04*cos(i*1.7),.10,0.]]])
-	var first := get_child_count()
-	HareRoundShrub.build(self,hedge,382,"2e3a16","707a34",1.5)
-	for i in range(first,get_child_count()):
-		((get_child(i) as GeometryInstance3D).material_override as StandardMaterial3D).metallic_specular = .05
 
 ## 밑돌과 층 사이 띠
 func lines(l: float,road: bool) -> void:
 	if road:
-		for span_x: Array in [[-.02,1.05],[2.60,3.45],[6.35,6.95],[9.90,l]]:
+		for span_x: Array in [[-.02,1.45],[3.00,l]]:
 			block(span_x[0],span_x[1],BASE-.2,BASE+.85,-.05,.17,FOOT)
 	else:
 		block(-.02,l+.02,BASE-.2,BASE+.85,-.05,.17,FOOT)
@@ -361,3 +372,194 @@ func next_block() -> void:
 	block(.0,9.5,17.4,17.7,-10.9,-.25,"8f918c")
 	stand(front+ROAD*9.5,side+ROAD*9.5)
 	block(.0,11.,BASE,17.7,-.3,.0,"chalk_b3b4ad")
+
+## 은행 모퉁이 앞마당(N402 H180·H225). 골목에서 두 단을 올라 타일 마당에 서고, 전봇대와 나무가 든
+## 세모 화단이 보도와 마당을 가른다. x 는 벽 모서리에서 큰길 쪽, z 는 골목 쪽 거리다.
+const TERRACE := 2.985
+const TIP := 3.3
+const STEP_END := 1.25
+const STEP_FROM := -.35
+const BED_FROM := -1.25
+const GRANITE := "smooth_686b6f"
+
+func lane_level(x: float) -> float:
+	return 2.722+.0185*x
+
+func spot(x: float,z: float) -> Vector2:
+	var at := home*Vector3(x,0.,z)
+	return Vector2(at.x,at.z)
+
+func forecourt() -> void:
+	var up := (CORNER_LANE-LANE_END).normalized()
+	stand(CORNER_LANE,CORNER_LANE+up)
+	var tip := spot(TIP,1.)
+	var back := Vector2(157.95,11.65)
+	# 둥글게 돌아드는 보도와 노란 점 블록
+	var rim := [Vector2(155.74,9.98),Vector2(156.40,9.27),Vector2(156.97,8.70),Vector2(157.45,8.36),Vector2(157.95,8.34),Vector2(158.40,8.62),Vector2(158.76,9.15),tip]
+	plate(rim+[spot(TIP-.12,.72),spot(STEP_END,.72),Vector2(158.79,11.68),Vector2(156.42,9.39),Vector2(155.80,10.03)],TERRACE,slab_skin("7b7f84",Vector2(.6,.6)))
+	plate([Vector2(156.75,9.35),Vector2(157.75,9.15),Vector2(157.90,9.45),Vector2(156.90,9.75)],TERRACE+.012,slab_skin("d0a02c",Vector2(.3,.3),2))
+	# 연석과 물받이는 곡선을 따라 끊김 없이 돈다.
+	var curve := Curve2D.new()
+	for i in rim.size():
+		var pull: Vector2 = ((rim[mini(i+1,rim.size()-1)] as Vector2)-rim[maxi(i-1,0)])*.17
+		curve.add_point(rim[i],-pull,pull)
+	curve.bake_interval = .1
+	var line := []
+	for i in 25:
+		line.append(curve.sample_baked(curve.get_baked_length()*i/24.))
+	var ends := [Vector2(-.719,-.695).normalized(),Vector2(home.basis.z.x,home.basis.z.z)]
+	band(line,ends,-.02,TERRACE+.004,.15,TERRACE+.002,"smooth_8b8d8f")
+	band(line,ends,.15,TERRACE+.002,.17,TERRACE-.21,"smooth_8b8d8f")
+	band(line,ends,.17,TERRACE-.19,.56,TERRACE-.235,"smooth_77797a")
+	block(TIP-.05,TIP+.02,TERRACE-.30,TERRACE,.80,1.17,"smooth_8b8d8f")
+	# 타일 마당과 두 단
+	plate([Vector2(156.84,13.65),Vector2(158.79,11.68),spot(STEP_END,.67),spot(STEP_FROM,.67),spot(STEP_FROM,.95),spot(BED_FROM,.95),spot(BED_FROM,-.02),CORNER_LANE],TERRACE+.004,slab_skin("a39f9a",Vector2(.2,.1)))
+	block(STEP_FROM,STEP_END,2.5,TERRACE,.50,.67,GRANITE)
+	block(STEP_FROM,STEP_END,2.5,TERRACE-.115,.67,1.0,GRANITE)
+	# 단 옆의 낮은 돌턱과 쇠 난간
+	block(BED_FROM,STEP_FROM,2.4,TERRACE+.06,.70,1.0,GRANITE)
+	low_rail(BED_FROM+.08,STEP_FROM-.08,.85,TERRACE+.06,.36)
+	# 벽을 따라가는 화단
+	var far := -14.6
+	for k in 14:
+		var a := BED_FROM-(k+1)*.9535
+		block(a,a+.945,lane_level(a)-.15,lane_level(a)+.34,.84,1.0,GRANITE)
+	block(far,BED_FROM,2.2,lane_level(-7.)+.23,.0,.84,"smooth_5a5650")
+	for k in 5:
+		low_rail(BED_FROM-2.62*(k+1)+.10,BED_FROM-2.62*k-.10,.92,lane_level(BED_FROM-2.62*k-1.3)+.34,.24)
+	var hedge := []
+	for i in 30:
+		var at := home*Vector3(BED_FROM-.35-.44*i,lane_level(-7.)+.18,.42+.08*sin(i*2.3))
+		hedge.append([at,[[.24+.05*sin(i*1.7),.22+.05*cos(i*2.9),0.,0.],[.19,.42+.10*sin(i*3.1),.12*cos(i*1.3),.08],[.17,.34,-.16,-.12+.05*sin(i)]]])
+	shrubs(hedge,382,"22301a","4c6032")
+	# 세모 화단: 아랫단이 골목을 따라 끝까지 가고 윗단이 흙을 가둔다.
+	block(STEP_END,TIP,2.45,TERRACE-.10,.80,1.02,GRANITE)
+	var ring := [spot(STEP_END+.02,.80),spot(TIP-.12,.80),back]
+	for i in 3:
+		var a: Vector2 = ring[i]
+		var b: Vector2 = ring[(i+1)%3]
+		span(Vector3(a.x,TERRACE+.02,a.y),Vector3(b.x,TERRACE+.02,b.y),.13,.26,GRANITE)
+	plate(ring,TERRACE+.10,part_material("smooth_68645a"))
+	small_tree(Vector3(159.02,TERRACE+.08,11.72))
+	# 골목 가장자리의 콘크리트 물받이와 쇠 덮개
+	for k in 19:
+		var x := TIP-.05-(k+1)*.96
+		var a := home*Vector3(x,lane_level(x)+.012,1.22)
+		var b := home*Vector3(x+.945,lane_level(x+.945)+.012,1.22)
+		span(a,b,.42,.05,"smooth_7f7c75")
+		if k==1:
+			var mid := (a+b)*.5+Vector3.UP*.028
+			var way := a.direction_to(b)
+			var side := way.cross(Vector3.UP).normalized()
+			span(mid-way*.36,mid+way*.36,.36,.010,"2f3130")
+			for n in 12:
+				var bar := mid+way*(-.33+.06*n)+Vector3.UP*.007
+				span(bar-side*.17,bar+side*.17,.018,.012,"5b5e5c")
+	arcade_end()
+
+func low_rail(x0: float,x1: float,z: float,y: float,tall: float) -> void:
+	const STEEL := "6d7174"
+	for x: float in [x0,(x0+x1)*.5,x1]:
+		tube(pipes,home*Vector3(x,y+tall*.5,z),.020,tall,STEEL)
+	for h: float in [tall,tall*.55]:
+		span(home*Vector3(x0-.02,y+h,z),home*Vector3(x1+.02,y+h,z),.036,.036,STEEL)
+
+func shrubs(spots: Array,seed: int,low: String,high: String) -> void:
+	var first := get_child_count()
+	HareRoundShrub.build(self,spots,seed,low,high,1.5)
+	for i in range(first,get_child_count()):
+		((get_child(i) as GeometryInstance3D).material_override as StandardMaterial3D).metallic_specular = .05
+
+## 줄기가 굽은 작은 나무. 다듬은 잎 덩이가 층층이 얹힌다.
+func small_tree(foot: Vector3) -> void:
+	const BARK := "5a4c40"
+	var way := [Vector3(0,0,0),Vector3(.10,.28,.02),Vector3(.02,.55,.06),Vector3(-.08,.80,.02),Vector3(-.02,1.08,-.03)]
+	for i in 4:
+		span(foot+way[i],foot+way[i+1],.085-.012*i,.085-.012*i,BARK)
+	for arm: Vector3 in [Vector3(.36,.98,.10),Vector3(-.40,1.02,-.06),Vector3(.10,1.10,-.34),Vector3(-.10,1.05,.34)]:
+		span(foot+way[2 if arm.x>0. else 3],foot+arm,.035,.035,BARK)
+	# 작은 잎 덩이를 넓고 납작하게 흩는다.
+	var crown := []
+	for i in 17:
+		var far := .68*sqrt((i+.5)/17.)
+		var turn := i*2.4
+		crown.append([.15+.035*sin(i*1.9),1.30-.42*far*far+.09*sin(i*2.7),far*cos(turn),far*.8*sin(turn)])
+	shrubs([[foot,crown]],402,"1f2c1c","45592f")
+
+## 곡선을 따라 두 거리 사이를 잇는 띠. ends 는 양 끝에서 바깥을 보는 방향이다.
+func band(line: Array,ends: Array,near: float,near_y: float,far: float,far_y: float,tint: String) -> void:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in line.size():
+		var out: Vector2
+		if i==0 or i==line.size()-1:
+			out = ends[0 if i==0 else 1]
+		else:
+			var way: Vector2 = ((line[i+1] as Vector2)-line[i-1]).normalized()
+			out = Vector2(way.y,-way.x)
+		var a: Vector2 = line[i]+out*near
+		var b: Vector2 = line[i]+out*far
+		var p := Vector3(a.x,near_y,a.y)
+		var q := Vector3(b.x,far_y,b.y)
+		var up := Vector3(out.x*(near_y-far_y),far-near,out.y*(near_y-far_y)).normalized()
+		tool.set_normal(up)
+		tool.add_vertex(p)
+		tool.set_normal(up)
+		tool.add_vertex(q)
+	for i in line.size()-1:
+		for n: int in [0,1,2,1,3,2]:
+			tool.add_index(i*2+n)
+	var node := MeshInstance3D.new()
+	node.mesh = tool.commit()
+	node.material_override = part_material(tint)
+	add_child(node)
+
+## 처마가 모퉁이에서 비스듬히 끝난다. 끝 기둥에서 벽 쪽으로 분홍 앞판이 돌아간다.
+func arcade_end() -> void:
+	const EDGE := preload("res://world/districts/station/StationEdge.gd")
+	var p := EDGE.ARCADE
+	var q: Vector3 = EDGE.LANE_POST
+	var r := EDGE.ARCADE-EDGE.ALONG.cross(Vector3.UP)*2.59
+	var flat := [Vector2(p.x,p.z),Vector2(q.x,q.z),Vector2(r.x,r.z)]
+	plate(flat,6.02,part_material("rib_93868c"),true)
+	plate(flat,6.10,part_material("smooth_b7aa9f"))
+	var a := Vector3(q.x,0,q.z)
+	var b := Vector3(r.x,0,r.z)
+	span(a+Vector3.UP*6.23,b+Vector3.UP*6.23,.10,.80,"rib_d3cbd4")
+	for h: float in [5.82,6.65]:
+		span(a+Vector3.UP*h,b+Vector3.UP*h,.16,.07,"b7aa9f")
+
+func slab_skin(tint: String,size: Vector2,bumps := 0) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/WalkSlab.gdshader")
+	mat.set_shader_parameter("tint",Color(tint))
+	mat.set_shader_parameter("slab",size)
+	mat.set_shader_parameter("bumps",bumps)
+	mat.set_shader_parameter("grime",grain)
+	return mat
+
+## 여러 모꼴의 평평한 바닥. under 면 아래에서 보인다. 무늬는 큰길 방향에 맞춘다.
+func plate(ring: Array,y: float,mat: Material,under := false) -> void:
+	var points := PackedVector2Array(ring)
+	var order := Geometry2D.triangulate_polygon(points)
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_normal(Vector3.DOWN if under else Vector3.UP)
+	tool.set_tangent(Plane(ROAD.x,0,ROAD.y,1.))
+	for p: Vector2 in points:
+		tool.set_uv(Vector2((p-CORNER_ROAD).dot(ROAD),(p-CORNER_ROAD).dot(DEEP)))
+		tool.add_vertex(Vector3(p.x,y,p.y))
+	for i in range(0,order.size(),3):
+		var a := order[i]
+		var b := order[i+1]
+		var c := order[i+2]
+		var turn := (points[b]-points[a]).cross(points[c]-points[a])
+		if (turn>0.)==under:
+			tool.add_index(a); tool.add_index(c); tool.add_index(b)
+		else:
+			tool.add_index(a); tool.add_index(b); tool.add_index(c)
+	var node := MeshInstance3D.new()
+	node.mesh = tool.commit()
+	node.material_override = mat
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)

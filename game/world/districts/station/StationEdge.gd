@@ -11,7 +11,7 @@ func part_material(tint: String) -> Material:
 	var skin := HareRowSkin.of(tint)
 	return skin if skin else super.part_material(tint)
 
-const POSTS := [Vector3(186.32,2.97,-22.5),Vector3(175.59,2.95,-10.61),Vector3(162.81,2.93,3.02),Vector3(155.28,2.88,10.46),
+const POSTS := [Vector3(186.32,2.97,-22.5),Vector3(175.59,2.95,-10.61),Vector3(162.81,2.93,3.02),Vector3(158.72,2.99,11.18),
 	Vector3(143.,2.94,21.),Vector3(130.,2.90,36.)]
 const TREES := [
 	["shrub",159.,2.82,35.,1.18,.72],
@@ -114,6 +114,8 @@ func sea_posts() -> void:
 const ARCADE := Vector3(155.63,2.90,11.10)
 const ALONG := Vector3(-.695,0,.719)
 const COVER := 38.
+# 골목 쪽 끝 기둥(N402 H225). 세모 화단의 뾰족한 끝에 선다.
+const LANE_POST := Vector3(158.66,2.90,10.12)
 const PINK := "rib_d3cbd4"
 const PALE_IRON := "d3c8c0"
 
@@ -126,12 +128,15 @@ func bank_walk() -> void:
 	piece(line.call(COVER*.5-.9,-.02,-1.02),Vector3(COVER+1.8,.20,3.35),BASE,frame)
 	for k in 38:
 		piece(line.call(-.4+k*1.,-.02,.75),Vector3(.985,.26,.20),["8f8b84","99958d","87847e"][(k*7)%3],frame)
+	# 연석에 붙은 콘크리트 물받이(N400 H135)
+	for k in 38:
+		piece(line.call(-.4+k*1.,.030,1.06),Vector3(.985,.05,.42),["85827b","7f7c75","8a877f"][(k*5)%3],frame)
 	for k in 13:
 		var x := .6+k*2.9
-		piece(line.call(x,.50,.52),Vector3(.075,.90,.075),"4c3d33",frame)
+		piece(line.call(x,.50,.52),Vector3(.075,.90,.075),"2b2d30",frame)
 		if k<12:
 			for h: float in [.48,.86]:
-				piece(line.call(x+1.45,h,.52),Vector3(2.9,.05,.05),"4c3d33",frame)
+				piece(line.call(x+1.45,h,.52),Vector3(2.9,.05,.05),"2b2d30",frame)
 	# 처마 천장과 가로보, 형광등
 	piece(line.call(COVER*.5,3.16,-1.28),Vector3(COVER,.10,2.62),"rib_93868c",frame)
 	for k in 10:
@@ -144,19 +149,21 @@ func bank_walk() -> void:
 	for h: float in [2.92,3.75]:
 		piece(line.call(COVER*.5,h,.0),Vector3(COVER+.06,.07,.19),"b7aa9f",frame)
 	# 모퉁이를 돌아 깎인 면 앞까지
-	var turn := ARCADE.direction_to(Vector3(158.95,2.90,11.32))
+	var turn := ARCADE.direction_to(LANE_POST)
 	var wrap := Basis(turn,up,turn.cross(up))
-	var mid := ARCADE+turn*1.67
-	piece(mid+up*3.33,Vector3(3.36,.80,.14),PINK,wrap)
+	var long := ARCADE.distance_to(LANE_POST)
+	var mid := ARCADE+turn*long*.5
+	piece(mid+up*3.33,Vector3(long+.06,.80,.14),PINK,wrap)
 	for h: float in [2.92,3.75]:
-		piece(mid+up*h,Vector3(3.42,.07,.19),"b7aa9f",wrap)
-	piece(mid+up*3.17-wrap.z*(-1. if wrap.z.z>0. else 1.)*1.14,Vector3(3.34,.10,2.26),"rib_93868c",wrap)
-	piece(mid-up*.03-wrap.z*(-1. if wrap.z.z>0. else 1.)*1.0,Vector3(3.6,.18,2.7),BASE,wrap)
+		piece(mid+up*h,Vector3(long+.12,.07,.19),"b7aa9f",wrap)
+	# 끝 기둥. 처마 위까지 솟고 밑동에 굵은 소매를 끼웠다.
+	piece(LANE_POST+up*2.05,Vector3(.115,4.1,.115),PALE_IRON,wrap)
+	piece(LANE_POST+up*.62,Vector3(.155,1.25,.155),"c9c6c2",wrap)
 	# 차도로 팔을 뻗은 초록 가로등
 	var foot: Vector3 = line.call(1.7,0.,.95)
-	piece(foot+up*4.2,Vector3(.13,8.5,.13),"4d6860",frame)
-	piece(foot+up*.35,Vector3(.21,.80,.21),"4d6860",frame)
-	span(foot+up*8.35,foot+up*8.85+face*1.9,.075,.075,"4d6860")
+	piece(foot+up*4.2,Vector3(.13,8.5,.13),"3d616e",frame)
+	piece(foot+up*.35,Vector3(.21,.80,.21),"3d616e",frame)
+	span(foot+up*8.35,foot+up*8.85+face*1.9,.075,.075,"3d616e")
 	piece(foot+up*8.86+face*2.15,Vector3(.34,.20,.74),"5a635f",frame)
 	piece(foot+up*8.75+face*2.17,Vector3(.24,.05,.56),"d9d6c8",frame)
 
