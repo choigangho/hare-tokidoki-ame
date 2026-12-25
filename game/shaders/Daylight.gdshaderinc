@@ -36,9 +36,11 @@ uniform float tl_on = 0.;
 global uniform vec4 wx_light_at;
 const vec3 TL_SIZE = vec3(128.,48.,128.);
 
-// 튕긴 빛의 빛깔(믿는 정도를 곱한 값)과 믿는 정도. 둘레로 갈수록 0. roofed 는 그 가운데 상점가 그림의 것이다(빛깔에 믿는 정도를 곱하지 않음).
-vec4 finish_bounced(vec3 vertex,vec3 normal,mat4 to_world,out vec4 roofed) {
+// 상점가의 튕긴 빛에 믿는 정도를 곱한 빛깔과, 상점가와 마을을 합쳐 믿는 정도. 둘레로 갈수록 0.
+// roofed 는 상점가 그림, street 는 마을 길 그림의 빛깔과 믿는 정도(빛깔에 곱하지 않음)다.
+vec4 finish_bounced(vec3 vertex,vec3 normal,mat4 to_world,out vec4 roofed,out vec4 street) {
 	vec4 fb_out = vec4(0.);
+	street = vec4(0.);
 	roofed = vec4(0.);
 	if (fb_on<=0. && tl_on<=0.) return fb_out;
 	vec3 fb_n = normalize(mat3(to_world)*normal);
@@ -59,8 +61,9 @@ vec4 finish_bounced(vec3 vertex,vec3 normal,mat4 to_world,out vec4 roofed) {
 		vec3 tl_at = (fb_p-wx_light_at.xyz)/TL_SIZE;
 		if (all(greaterThan(tl_at,vec3(0.))) && all(lessThan(tl_at,vec3(1.)))) {
 			vec4 tl_sum = textureLod(tl_light,tl_at,0.);
-			float tl_face = max(1.+2.*dot(textureLod(tl_lean,tl_at,0.).xyz*2.-1.,fb_n),.12);
-			fb_out += vec4(tl_sum.rgb*tl_face,tl_sum.a)*(1.-fb_out.a);
+			float tl_face = max(1.+2.*dot(textureLod(tl_lean,tl_at,0.).xyz*2.-1.,fb_n),.38);
+			street = vec4(tl_sum.rgb*tl_face/max(tl_sum.a,.001),tl_sum.a*(1.-fb_out.a));
+			fb_out.a += street.a;
 		}
 	}
 	return fb_out;

@@ -135,8 +135,11 @@ void fragment() {
 #endif
 	finish_day = finish_daylight(VERTEX,NORMAL,INV_VIEW_MATRIX);
 	vec4 finish_roofed;
-	finish_gi = finish_bounced(VERTEX,NORMAL,INV_VIEW_MATRIX,finish_roofed);
-	AO = finish_day*(1.-.85*finish_gi.a);
+	vec4 finish_street;
+	finish_gi = finish_bounced(VERTEX,NORMAL,INV_VIEW_MATRIX,finish_roofed,finish_street);
+	AO = min(finish_day*(1.-.85*finish_roofed.a),1.);
+	// 마을 길의 튕긴 빛은 하늘빛 자리에 넣어 구석 그늘과 비침이 전처럼 듣게 한다.
+	IRRADIANCE = vec4(finish_street.rgb/max(AO,.1),finish_street.a);
 	RADIANCE = finish_roofed;
 	finish_sun = finish_sunlit(VERTEX,finish_day,finish_roofed.a);
 	ALBEDO *= mix(vec3(1.),finish_bounce,clamp(1.-finish_day,0.,1.)*finish_sky_on);

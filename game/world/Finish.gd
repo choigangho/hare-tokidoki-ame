@@ -316,7 +316,7 @@ func joined(code: String,folder: String) -> Shader:
 	if end<0:
 		return null
 	var glossy := not code.contains("ROUGHNESS")
-	var tail := "\n\tfinish_surface(VERTEX,VIEW,INV_VIEW_MATRIX,VIEW_MATRIX,NORMAL,ALBEDO,ROUGHNESS,SPECULAR,TIME);\n\tfinish_shine = SPECULAR;\n\tfinish_day = finish_daylight(VERTEX,NORMAL,INV_VIEW_MATRIX);\n\tvec4 finish_roofed;\n\tfinish_gi = finish_bounced(VERTEX,NORMAL,INV_VIEW_MATRIX,finish_roofed);\n\tAO = finish_day*(1.-.85*finish_gi.a);\n\tRADIANCE = finish_roofed;\n\tfinish_sun = finish_sunlit(VERTEX,finish_day,finish_roofed.a);\n\tALBEDO *= mix(vec3(1.),finish_bounce,clamp(1.-finish_day,0.,1.)*finish_sky_on);\n"
+	var tail := "\n\tfinish_surface(VERTEX,VIEW,INV_VIEW_MATRIX,VIEW_MATRIX,NORMAL,ALBEDO,ROUGHNESS,SPECULAR,TIME);\n\tfinish_shine = SPECULAR;\n\tfinish_day = finish_daylight(VERTEX,NORMAL,INV_VIEW_MATRIX);\n\tvec4 finish_roofed;\n\tvec4 finish_street;\n\tfinish_gi = finish_bounced(VERTEX,NORMAL,INV_VIEW_MATRIX,finish_roofed,finish_street);\n\tAO = min(finish_day*(1.-.85*finish_roofed.a),1.);\n\tIRRADIANCE = vec4(finish_street.rgb/max(AO,.1),finish_street.a);\n\tRADIANCE = finish_roofed;\n\tfinish_sun = finish_sunlit(VERTEX,finish_day,finish_roofed.a);\n\tALBEDO *= mix(vec3(1.),finish_bounce,clamp(1.-finish_day,0.,1.)*finish_sky_on);\n"
 	var text := code.substr(0,end)+("\n\tROUGHNESS = .85;" if glossy else "")+tail+code.substr(end)
 	var head := text.find(";",text.find("shader_type"))+1
 	text = text.substr(0,head)+("\n#define AGED" if aged else "")+"\n#include \"%s\"\n" % SHARED+text.substr(head)+"\n#include \"%s\"\n" % LIGHT
