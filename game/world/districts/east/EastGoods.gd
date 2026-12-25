@@ -48,9 +48,9 @@ func drug_store(height: Callable) -> void:
 func moonlight(height: Callable) -> void:
 	hang("mouth_moon_poster",.66,2.06,.12)
 	hang("mouth_shutter_notes",1.80,1.62,.12)
-	hang("mouth_moon_tags",1.59,2.62,.465,1.055)
-	for x: float in [.10,1.06,2.72]:
-		hang("mouth_eave_lantern",x,3.02,.47)
+	hang("mouth_moon_tags",1.86,2.60,.425,.80)
+	for x: float in [.10,1.24,2.70]:
+		hang("mouth_eave_lantern",x,3.10,.42)
 	hang("mouth_alarm_box",.03,1.22,.16)
 	set_down("mouth_low_bench",.78,.44,.03,height,[-.32,0.,.32],Vector2(1.1,.5))
 	set_down("mouth_red_chair",1.62,.55,-.10,height,[-.12,.12],Vector2(.75,.7))

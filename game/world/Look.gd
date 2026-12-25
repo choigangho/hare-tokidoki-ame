@@ -25,6 +25,9 @@ const ALL := 0xFFFFF
 var finish := HareFinish.new()
 var air := HareAir.new()
 var lamps := HareLamps.new()
+# 벽과 바닥에서 튕긴 빛과 넓은 면에서 나오는 빛(상점가)
+var bounced := HareBounce.new()
+var wide := HareWideLamps.new()
 var sky_map: HareSkyMap
 var probes: Array[ReflectionProbe] = []
 var town: Node3D
@@ -38,6 +41,8 @@ var exposure := 0.
 var used_to := 1.
 # 높은 지붕 밑에 든 정도. 구석 그늘의 짙기를 정한다.
 var roofed := 0.
+# 튕긴 빛이 있는 지붕 밑에서 노출에 곱하는 몫. .9 면 맑은 낮 바닥이 원본에 더 가깝지만 비 오는 날 처마 안쪽이 새까매진다.
+var roof_open := 1.
 var arcade: Node3D
 
 # 지붕의 뿌연 유리. 바깥 날씨만큼 밝다.
@@ -79,6 +84,13 @@ func build(target: Node3D) -> void:
 	air.build(target,finish)
 	add_child(lamps)
 	lamps.build(target)
+	if deep:
+		add_child(bounced)
+		if "--no-bounce" in OS.get_cmdline_user_args() or not bounced.build(target):
+			bounced.raw.clear()
+		add_child(wide)
+		wide.build(target)
+		wide.wear(town.fine_detail)
 	shelter()
 	if "--no-sky-map" not in OS.get_cmdline_user_args():
 		daylight()
@@ -100,6 +112,15 @@ func settle(under: float) -> void:
 	env.ssao_power = lerpf(1.2,1.5,under)
 	env.ssao_detail = lerpf(1.,2.,under)
 	env.ssao_light_affect = lerpf(.5,1.,under)
+	# 튕긴 빛이 구석까지 밝히므로 사진처럼 조금 눌러 담고, 등 둘레는 은은하게 번지게 한다.
+	if bounced.made and not town.sky.state.is_empty():
+		var s: Dictionary = town.sky.state
+		env.adjustment_contrast = s.contrast*lerpf(1.,1.1,under)
+		if town.sky.moods.lamps:
+			env.glow_enabled = true
+			env.glow_intensity = lerpf(s.bloom,.9,under)
+			env.glow_bloom = lerpf(0.,.03,under)
+			env.glow_hdr_threshold = lerpf(s.bloom_from,.85,under)
 
 func daylight() -> void:
 	sky_map = HareSkyMap.new()
@@ -121,6 +142,8 @@ func shelter() -> void:
 
 ## 두 상자가 번갈아 앞서간다. 새로 찍는 동안에는 앞의 것만 비친다.
 func _process(delta: float) -> void:
+	if deep and wide.on!=town.fine_detail:
+		wide.wear(town.fine_detail)
 	var eye: Vector3 = town.camera.global_position
 	# 어둑한 곳에 들어서면 눈이 천천히 익는다. 머리 위 6 m 가 막힌 지붕 밑은 등이 켜져 있어 덜 익는다.
 	if sky_map and exposure>0.:
@@ -128,11 +151,11 @@ func _process(delta: float) -> void:
 		var around := smoothstep(.15,.29,sky_map.open_at(eye))
 		var pace := 1.-exp(-delta*1.4)
 		used_to = lerpf(used_to,lerpf(lerpf(1.3,1.65,above),1.,around),pace)
-		town.camera.environment.tonemap_exposure = exposure*used_to
 		if deep:
 			# 하늘이 보이는 몫으로는 좁은 골목과 상점가가 갈리지 않아 지붕의 자리로 가린다.
 			roofed = lerpf(roofed,arcade.within(eye) if arcade else 0.,pace)
 			settle(roofed)
+		town.camera.environment.tonemap_exposure = exposure*seen()
 	if waited<0:
 		if not stale and eye.distance_to(probes[shown].position)<STEP:
 			return
@@ -153,6 +176,10 @@ func _process(delta: float) -> void:
 		shown = 1-shown
 		waited = -1
 
+## 눈이 익은 몫. 튕긴 빛이 있는 지붕 밑은 따로 맞춘다.
+func seen() -> float:
+	return used_to*(lerpf(1.,roof_open,roofed) if bounced.made else 1.)
+
 ## 천창, 가게 안의 불, 윤나는 바닥. 하늘(world/weather/Sky.gd)이 섞은 값을 받는다.
 func follow(s: Dictionary) -> void:
 	exposure = s.exposure
@@ -161,6 +188,9 @@ func follow(s: Dictionary) -> void:
 	for lamp: OmniLight3D in town.get_tree().get_nodes_in_group("arcade_lamps"):
 		lamp.light_energy = lerpf(1.,.6,finish.day)
 		lamp.light_color = Color("ffe3bd").lerp(Color("fff6ea"),finish.day)
+	if deep and lamp_one():
+		bounced.follow(s,lamp_one(),finish)
+		wide.follow(lamp_one(),s.lit_glow)
 	if skylight:
 		skylight.set_shader_parameter("day",s.roof)
 		skylight.set_shader_parameter("sky_tint",s.pane_tint)
@@ -184,7 +214,12 @@ func follow(s: Dictionary) -> void:
 		floor_stone.set_shader_parameter("lit_side",sides)
 		floor_stone.set_shader_parameter("lit_glow",s.lit_glow)
 
+func lamp_one() -> OmniLight3D:
+	return town.get_tree().get_first_node_in_group("arcade_lamps")
+
 func leave() -> void:
+	if deep:
+		wide.wear(false)
 	air.leave()
 	if deep:
 		depth(false)

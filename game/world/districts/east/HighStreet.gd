@@ -278,8 +278,8 @@ func shutter(x: float,w: float,low: float,high: float,tint: String,z:=.075) -> v
 	b(x+w*.5,high+.13,z+.045,w+.06,.27,.17,PIPE)
 
 # 함께 쓰는 거리 소품을 벽 좌표에 놓는다. 벽의 높이 배율은 받지 않는다. close()가 한꺼번에 만든다.
-func place_prop(key: String,at: Vector3,turn := 0.,tint := "ffffff") -> void:
-	waiting.append([key,Transform3D(wall.basis.orthonormalized()*Basis(Vector3.UP,turn),wall*at),tint])
+func place_prop(key: String,at: Vector3,turn := 0.,tint := "ffffff",size := 1.) -> void:
+	waiting.append([key,Transform3D((wall.basis.orthonormalized()*Basis(Vector3.UP,turn)).scaled(Vector3.ONE*size),wall*at),tint])
 
 func shine(from: Vector2,to: Vector2,z: float,tint: String,strength: float) -> void:
 	var mat := StandardMaterial3D.new()

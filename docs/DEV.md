@@ -37,4 +37,4 @@ python3 tools/validation/check.py --full
 "$bin" --headless --path game --script res://tests/CheckRoute.gd -- --districts
 ```
 
-GitHub Actions의 **본편 검사**는 코드 변경 시 경로·UID와 계단을 확인한다. 수동 실행에서 전체 검사를 선택하면 파이썬 의존성을 설치하고 지도를 만든 뒤 마을을 왕복한다. 실행 자료만 묶어 다른 컴퓨터에서 확인하려면 `python3 tools/build/portable.py export/town.zip`을 쓴다. 압축을 푼 곳에 Godot 4.8이 필요하다. 스토어 출시용 빌드는 별도 작업이다.
+GitHub Actions의 **본편 검사**는 코드 변경 시 경로·UID, 계단, 실내, 소리, 셰이더를 확인한다. 남에게 보여 주거나 배포하기 직전에는 손으로 전체 검사를 돌린다. 수동 실행에서 전체 검사를 선택하면 파이썬 의존성을 설치하고 지도를 만든 뒤 마을을 왕복한다. 실행 자료만 묶어 다른 컴퓨터에서 확인하려면 `python3 tools/build/portable.py export/town.zip`을 쓴다. 압축을 푼 곳에 Godot 4.8이 필요하다. 스토어 출시용 빌드는 별도 작업이다.
