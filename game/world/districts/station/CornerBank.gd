@@ -10,9 +10,9 @@ const REAR := Vector2(155.50,29.50)
 const ROAD := Vector2(-.695,.719)
 const DEEP := Vector2(.719,.695)
 const WALL := 15.0
-const STONE := "stone_b4aca0"
-const PALE := "plain_c0b9ae"
-const FOOT := "stone_88837b"
+const STONE := "smooth_89867e"
+const PALE := "smooth_98958c"
+const FOOT := "stone_7c7b78"
 const FRAME := "3a332d"
 const PANE := "pane_2f383d"
 const CHALK := "chalk_c9c9c2"
@@ -24,14 +24,14 @@ var home := Transform3D.IDENTITY
 func part_material(tint: String) -> Material:
 	var kind := tint.get_slice("_",0)
 	var paint := tint.get_slice("_",1)
-	if kind in ["stone","plain","chalk"]:
+	if kind in ["stone","plain","chalk","smooth"]:
 		var mat := ShaderMaterial.new()
 		mat.shader = preload("res://shaders/AshlarFace.gdshader")
 		mat.set_shader_parameter("tint",Color(paint))
 		mat.set_shader_parameter("soot",Color("6b655c"))
 		mat.set_shader_parameter("grain",grain)
 		mat.set_shader_parameter("block",Vector2(1.10,.36) if kind=="stone" else Vector2.ZERO)
-		mat.set_shader_parameter("grime",.60 if kind=="plain" else .42)
+		mat.set_shader_parameter("grime",{"plain":.60,"smooth":.18}.get(kind,.42))
 		return mat
 	if kind=="pane":
 		var glass := StandardMaterial3D.new()
@@ -219,6 +219,15 @@ func lane_side(l: float) -> void:
 		for y: float in [4.4,8.2,12.0]:
 			tube(pipes,home*Vector3(x,y,.10),.068,.07,IRON)
 	lines(l,false)
+	# 벽 밑을 따라 깎은 낮은 생울타리(N382 H135)
+	var hedge := []
+	for i in 25:
+		var at := home*Vector3(l-1.2-.50*i,BASE,.46)
+		hedge.append([at,[[.42,.36+.03*sin(i*2.1),0.,0.],[.30,.62+.04*cos(i*1.7),.10,0.]]])
+	var first := get_child_count()
+	HareRoundShrub.build(self,hedge,382,"2e3a16","707a34",1.5)
+	for i in range(first,get_child_count()):
+		((get_child(i) as GeometryInstance3D).material_override as StandardMaterial3D).metallic_specular = .05
 
 ## 밑돌과 층 사이 띠
 func lines(l: float,road: bool) -> void:
