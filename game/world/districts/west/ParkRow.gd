@@ -9,31 +9,36 @@ const IRON := "2b2c2b"
 const TIMBER := "3a2d24"
 ## 스캔을 입히는 벽 [스캔, 크기(m), 어두운 색, 밝은 색, 원본 밝기 폭, 때, 스캔이 없을 때의 색]
 const WALLS := {
-	"clay_wall":["spray_mortar",1.6,"363d41","51575a",Vector2(.19,.31),.34,"43484a"],
-	"rose_wall":["spray_mortar",2.6,"b5a398","c8b8ac",Vector2(.19,.31),.24,"bda697"],
-	"cream_wall":["spray_mortar",1.9,"a39b7c","bcb496",Vector2(.19,.31),.24,"b6ad87"],
-	"rough_wall":["spray_mortar",1.1,"716b5b","94907f",Vector2(.19,.31),.5,"88816b"],
-	"pale_stone":["dirty_plaster",2.7,"c0bbae","d8d4c8",Vector2(.14,.42),.34,"d0cbbe"]}
+	"clay_wall":["spray_mortar",1.6,"4d5052","5f6263",Vector2(.14,.36),.30,"565959",.35],
+	"rose_wall":["spray_mortar",2.6,"d8c5b8","e2d2c6",Vector2(.14,.36),.18,"dccbbe",.18],
+	"cream_wall":["spray_mortar",1.9,"b8ae80","cfc698",Vector2(.19,.31),.22,"c6bd8c"],
+	"rough_wall":["spray_mortar",1.1,"746f63","98948a",Vector2(.19,.31),.5,"8b867a"],
+	"pale_stone":["dirty_plaster",2.7,"d9d6cf","ebe9e4",Vector2(.14,.42),.26,"e3e0da"],
+	"worn_plate":["worn_cement",1.3,"43302a","7a4c40",Vector2(.09,.26),.85,"5f4036"]}
 var pipes := {}
 var gear := HareStreetProps.new()
 
+static func wall_coat(row: Array) -> Material:
+	if not HareScans.ready([row[0]]):
+		var flat := StandardMaterial3D.new()
+		flat.albedo_color = Color(row[6] as String)
+		flat.roughness = .92
+		return flat
+	var coat := HareScans.wall(row[0],row[1],row[2],row[3],row[4])
+	coat.set_shader_parameter("grime",row[5])
+	if row.size()>7:
+		coat.set_shader_parameter("relief",row[7])
+	return coat
+
 func part_material(tint: String) -> Material:
 	if WALLS.has(tint):
-		var row: Array = WALLS[tint]
-		if not HareScans.ready([row[0]]):
-			var flat := StandardMaterial3D.new()
-			flat.albedo_color = Color(row[6] as String)
-			flat.roughness = .92
-			return flat
-		var coat := HareScans.wall(row[0],row[1],row[2],row[3],row[4])
-		coat.set_shader_parameter("grime",row[5])
-		return coat
+		return wall_coat(WALLS[tint])
 	if tint in ["rust","brown_tin"]:
 		var tin := ShaderMaterial.new()
 		tin.shader = preload("res://shaders/RustSheet.gdshader")
 		if tint=="brown_tin":
-			tin.set_shader_parameter("paint",Color("80543f"))
-			tin.set_shader_parameter("rust",Color("573627"))
+			tin.set_shader_parameter("paint",Color("9a5f47"))
+			tin.set_shader_parameter("rust",Color("6f4433"))
 			tin.set_shader_parameter("decay",.16)
 		return tin
 	if tint=="chip":
@@ -55,6 +60,8 @@ func part_material(tint: String) -> Material:
 		slats.set_shader_parameter("rusty",.14)
 		slats.set_shader_parameter("ground",FLOOR)
 		return slats
+	if tint=="orange_board":
+		return HareRowSkin.board("8a4a26","a8693d",.12)
 	var skin := HareRowSkin.of(tint)
 	return skin if skin else super.part_material(tint)
 
@@ -112,7 +119,7 @@ func sash(x0: float,x1: float,y0: float,y1: float,z: float,veils: Array,frame: S
 		block(x0,x1,y-.02,y+.02,z+.03,z+.075,frame)
 
 ## 가는 나무살을 엮은 발. 아래로 갈수록 조금 처지고 군데군데 살이 빠져 있다.
-func reed(x0: float,x1: float,y0: float,y1: float,z: float,torn := 0.) -> void:
+func reed(x0: float,x1: float,y0: float,y1: float,z: float,torn := 0.,tones := ["4c4034","5a4c3d","41372e","534536"]) -> void:
 	var rows := ceili((y1-y0)/.024)
 	block(x0,x1-.5*torn*(x1-x0),lerpf(y0,y1,.5*minf(1.,torn*1.4)),y1,z-.004,z,"2e2720")
 	for k in rows:
@@ -120,7 +127,7 @@ func reed(x0: float,x1: float,y0: float,y1: float,z: float,torn := 0.) -> void:
 		var cut := torn*maxf(0.,t-.45)*(1.+.3*sin(k*2.1))
 		if sin(k*12.9+x0*7.)>.965:
 			continue
-		block(x0,x1-cut*(x1-x0),y1-.024*k-.019,y1-.024*k,z+.006*sin(k*1.7),z+.010+.006*sin(k*1.7),["4c4034","5a4c3d","41372e","534536"][(k*3+int(x0*4.))%4])
+		block(x0,x1-cut*(x1-x0),y1-.024*k-.019,y1-.024*k,z+.006*sin(k*1.7),z+.010+.006*sin(k*1.7),tones[posmod(k*3+int(x0*4.),4)])
 	for k in 3:
 		var x := lerpf(x0,x1,.14+.36*k)
 		if k==2 and torn>.2:
@@ -195,7 +202,7 @@ func yellow_house() -> void:
 	block(-1.12,-.62,1.70,1.96,.05,.16,"dfe6ea")
 	letter("凪の戸",at(-.87,1.83,.168),.15,"2f5b9c")
 	block(-.42,.26,.0,2.03,.0,.07,"4c3324")
-	block(-.36,.20,.04,1.97,.07,.105,"door_board")
+	block(-.36,.20,.04,1.97,.07,.105,"orange_board")
 	block(-.26,.10,1.40,1.84,.105,.112,"5b5f52")
 	block(.12,.15,.92,1.12,.105,.15,ALU)
 	block(.76,1.02,1.02,1.86,.0,.06,"4b3a2c")
@@ -235,7 +242,7 @@ func black_house() -> void:
 	block(X1,X1+.04,4.0,7.1,-8.7,-.05,"brown_tin")
 	# 1층: 셔터, 창살 친 창, 널문
 	block(X0,X1,-.12,.06,.0,.95,"apron")
-	block(3.72,5.50,.06,2.12,.0,.05,"slat_4e3a34")
+	block(3.72,5.50,.06,2.12,.0,.05,"slat_8f6a5c")
 	block(3.66,5.56,2.12,2.36,.0,.16,"574036")
 	for x: float in [3.68,5.54]:
 		block(x-.035,x+.035,.06,2.4,.0,.08,"4a332a")
@@ -257,7 +264,7 @@ func black_house() -> void:
 		block(x-.035,x+.035,.0,2.38,.90,.97,"40352f")
 	for k in 8:
 		piece(at(X0+.1+.92*k,2.42,.50),Vector3(.035,.045,1.02),"574a40",Basis(Vector3.RIGHT,.09))
-	bar(2.95,3.7,1.92,.90,.018,"d8d8d2")
+	span(at(2.95,1.92,.90),at(3.64,1.92,.06),.034,.034,"d8d8d2")
 	tiled_eave(X0-.05,X1+.05,2.66,.86,.32)
 	# 2층과 3층: 발을 친 창과 나무 난간, 층마다 깊은 처마
 	for floor_y: float in [3.20,5.20]:
@@ -313,7 +320,7 @@ func black_house() -> void:
 		basket(bike*Transform3D(Basis.IDENTITY,Vector3(x,.78 if x<0. else .86,0)))
 	# 도랑을 덮은 무늬 쇠판
 	for k in 8:
-		block(X0+.96*k,X0+.945+.96*k,-.02,.052,1.0,1.27,(["42281f","3a231c","4b2e24"] if k<3 else ["2a2b2a","313130","262726"])[k%3])
+		block(X0+.96*k,X0+.945+.96*k,-.02,.040,1.0,1.27,"worn_plate" if k<4 else ["2a2b2a","313130","262726"][k%3])
 
 ## 흙만 남은 긴 화분
 func trough(x: float,y: float,z: float,wide: float,tint: String) -> void:
@@ -403,7 +410,8 @@ func white_hall() -> void:
 		bar(12.42,14.4,y-.12,.50,.012,"8b8f8e")
 	gear.put("bench",Transform3D(Basis(),at(11.4,.34,-.35)),"8d7a66")
 	for k in 9:
-		block(X0+.08+.82*k,X0+.89+.82*k,-.03,.050,.66,1.08,["4f2a23","5a3128","47261f","552d25"][(k*3)%4])
+		if k not in [0,3]:
+			block(X0+.08+.82*k,X0+.892+.82*k,-.03,.036,.66,1.08,"worn_plate")
 	# 1.2 m 물러난 위 세 층. 창 사이마다 회보라 벽돌, 모서리와 창 둘레는 흰 돌.
 	const U := -2.2
 	block(X0+.05,X1-.05,4.6,12.0,-11.,U,S)
@@ -423,7 +431,7 @@ func white_hall() -> void:
 				block(x-.34,x+.34,y+1.02,y+1.56,U,U+.05,"c9c4b7")
 				block(x-.12,x+.12,y+1.18,y+1.42,U+.05,U+.08,"b7b2a5")
 		if i<2:
-			block(x-1.36,x-.52,4.6,11.5,U,U+.045,"tile_86807e")
+			block(x-1.36,x-.52,4.6,11.5,U,U+.045,"tile_a5a1a6")
 			for bx: float in [-1.40,-.48]:
 				block(x+bx-.05,x+bx+.05,4.6,11.5,U,U+.08,"d2cdc1")
 	for row: Array in [[11.5,11.66,.14],[11.66,11.84,.26],[11.84,12.0,.36]]:
@@ -580,7 +588,7 @@ func rose_house() -> void:
 	block(26.62,27.32,-.12,.03,-1.7,.1,"6e675c")
 	pole(27.20,.0,2.7,-.06,.04,"b9a98c")
 	for k in 9:
-		block(X0+.02+.44*k,X0+.45+.44*k,-.03,.050,.52,.90,["4d2a23","582f27","44251f"][(k*2)%3])
+		block(X0+.02+.44*k,X0+.45+.44*k,-.03,.036,.52,.90,"worn_plate")
 
 func rough_block() -> void:
 	const X0 := 27.34
