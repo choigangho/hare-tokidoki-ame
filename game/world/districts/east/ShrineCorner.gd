@@ -315,7 +315,7 @@ func nook_steps() -> void:
 	blocks.bond = 0.
 	blocks.shade = Vector2(.95,1.03)
 	blocks.mortar = 1.25
-	blocks.drip = .30
+	blocks.drip = .13
 	blocks.courses(.62,.36,.006,.004)
 	blocks.backing()
 	face_up(blocks,"CornerBlocks")
@@ -342,7 +342,7 @@ func nook_steps() -> void:
 			var way := (Vector3.UP+lean*(.55 if part==0 else 1.9)).normalized()
 			var long := tall*(1. if part==0 else .72)
 			var side := way.cross(Vector3(.3,.1,1.)).normalized()
-			card(from+way*long*.5,Vector3(.017 if part==0 else .010,long,.005),tint,Basis(side,way,side.cross(way)))
+			card(from+way*long*.5,Vector3(.022 if part==0 else .014,long,.007),tint,Basis(side,way,side.cross(way)))
 			from += way*long
 	for k in 14:
 		var p := nook_at(-.92,1.55)

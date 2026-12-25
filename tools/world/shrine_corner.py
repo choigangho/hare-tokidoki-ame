@@ -198,6 +198,8 @@ def plants(path):
     rows = json.loads(path.read_text()); rng = np.random.default_rng(36)
     zone = AREA.buffer(.3).union(STAIR.buffer(.3))
     keep = [r for r in rows if not contains_xy(zone,r[1],-r[3])]
+    # 사진(N036·N037)에서 북쪽 블록담 위에는 억새뿐이다. 담 너머로 넘어오는 떨기는 뺀다.
+    keep = [r for r in keep if not (r[0] in ('shrub','bloom','ajisai') and 300.9<r[1]<302.7 and 240.<-r[3]<246.)]
     way = LineString(NORTH[1:])
     for t in np.arange(.5,way.length,.9):
         if rng.random()<.5:
