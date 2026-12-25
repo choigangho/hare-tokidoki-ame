@@ -37,7 +37,8 @@ func part_material(tint: String) -> Material:
 	# 가게 앞 푸른 도색은 바퀴에 거의 지워졌다(N303 H135).
 	if tint=="476575":
 		mat.set_shader_parameter("paint",Color("3f6176"))
-		mat.set_shader_parameter("peel",1.12)
+		mat.set_shader_parameter("peel",1.16)
+		mat.set_shader_parameter("gone",.125)
 	mat.set_shader_parameter("stripe",tint in [PAINT,WORN_PAINT,"c67c26","305671","476575"])
 	return mat
 

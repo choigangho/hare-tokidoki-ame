@@ -8,10 +8,10 @@ const BOARDS := ["79634d","725b46","876e54"]
 const SIDE := Rect2(-2.54,-1.94,1.68,4.5)
 const ENTRY := Rect2(.215,0.,1.94,2.58)
 ## B2432 외벽의 45×95 mm 타일. 햇빛에서 붉은 갈색, 발코니 안쪽은 한 단 어둡다.
-const BRICK := "8a6d63"
+const BRICK := "8c7362"
 const DARK := "5d4a43"
 # 샛길 쪽 옆벽은 앞면보다 붉은 벽돌빛이다(N282·N303 H180).
-const RUSSET := "835c49"
+const RUSSET := "8d6f58"
 # 보도 지붕의 골함석 앞판과 밑면, 화단의 낮은 벽돌담
 const SKIN := "d9cdd1"
 const CEILING := "55473f"

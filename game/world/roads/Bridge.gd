@@ -102,6 +102,8 @@ func grime() -> void:
 	var marks := HareMarks.new(253)
 	marks.name = "BridgeMarks"
 	add_child(marks)
+	# 자국은 마을 좌표로 놓으므로 육교의 자리를 되돌린다.
+	marks.transform = transform.affine_inverse()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 253
 	var far := length+BEND
@@ -227,10 +229,10 @@ func pier(tubes: Dictionary,x: float,r: float,top: float) -> void:
 		tube(tubes,Vector3(x,(top+2.2)*.5,0),r,top-2.2,PAINT)
 		return
 	# 큰길 쪽 굵은 기둥은 위가 누렇게 바랬고 밑으로 갈수록 희다(N253 H000).
-	const PARTS := 14
+	const PARTS := 40
 	var tall := (top-2.2)/PARTS
 	for i in PARTS:
-		var tint := Color("d9d9d3").lerp(Color("cdb67c"),smoothstep(.12,.95,(i+.5)/PARTS))
+		var tint := Color("d9d9d3").lerp(Color("d3c69f"),smoothstep(.10,1.,(i+.5)/PARTS))
 		tube(tubes,Vector3(x,2.2+(i+.5)*tall,0),r,tall+.002,tint.to_html(false))
 
 func deck() -> void:

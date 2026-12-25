@@ -184,20 +184,21 @@ func road_spot(p: Vector2,y: float) -> Vector3:
 	var h := level(q,ground,cache)
 	return Vector3(q.x,h+y,q.y)
 
-func ribbon(tool: SurfaceTool,points: PackedVector2Array,wide: float,lift: float,tint: Color) -> void:
+func ribbon(tool: SurfaceTool,points: PackedVector2Array,wide: float,lift: float,tint: Color,tail := .15) -> void:
 	var last := []
 	var thick := .8
 	for i in points.size():
 		var side := (points[mini(points.size()-1,i+1)]-points[maxi(0,i-1)]).orthogonal().normalized()
 		var end := minf(i,points.size()-1-i)
 		thick = lerpf(thick,.4+.9*dice.randf(),.3)
-		var w := wide*thick*clampf(end/3.,.15,1.)
+		var w := wide*thick*clampf(end/3.,tail,1.)
 		var row := [road_spot(points[i]-side*w*.5,lift),road_spot(points[i]+side*w*.5,lift)]
 		if last:
 			plate(tool,last[0],row[0],row[1],last[1],Vector3.UP,tint)
 		last = row
 
-func crack(tool: SurfaceTool,from: Vector2,to: Vector2,wide: float,lift: float,fork := .05,sway := .06) -> void:
+# tail 은 양 끝이 가늘어지는 정도. 이어진 금의 마디에서는 1 에 가깝게 두어 끊겨 보이지 않게 한다.
+func crack(tool: SurfaceTool,from: Vector2,to: Vector2,wide: float,lift: float,fork := .05,sway := .06,tail := .15) -> void:
 	var count := maxi(3,ceili(from.distance_to(to)/.09))
 	var side := (to-from).orthogonal().normalized()
 	var points := PackedVector2Array()
@@ -210,7 +211,7 @@ func crack(tool: SurfaceTool,from: Vector2,to: Vector2,wide: float,lift: float,f
 		if dice.randf()<fork and i>2 and i<count-2:
 			var go := (to-from).normalized().rotated((1. if dice.randf()<.5 else -1.)*dice.randf_range(.6,1.4))
 			crack(tool,p,p+go*dice.randf_range(.2,.9),wide*.6,lift,0.,sway)
-	ribbon(tool,points,wide,lift,Color.WHITE)
+	ribbon(tool,points,wide,lift,Color.WHITE,tail)
 
 func cracks() -> void:
 	var tool := SurfaceTool.new()
@@ -224,14 +225,16 @@ func cracks() -> void:
 			[.013,Vector2(-.03,4.86),Vector2(.31,6.34),Vector2(.80,6.89),Vector2(1.06,7.37)],
 			[.011,Vector2(2.09,5.69),Vector2(1.46,5.59),Vector2(.78,5.47),Vector2(.06,5.30)],[.012,Vector2(1.06,7.37),Vector2(1.73,7.45),Vector2(2.78,7.92)]]:
 		for i in range(2,line.size()):
-			crack(tool,line[i-1],line[i],line[0],.019,.03)
+			crack(tool,line[i-1],line[i],float(line[0])*1.9,.019,.06,.06,.8)
 	var seal := StandardMaterial3D.new()
 	seal.albedo_color = Color(.0065,.0065,.007)
-	seal.roughness = .9
+	seal.roughness = 1.
+	# 비스듬히 볼 때 하늘이 비쳐 누렇게 뜨지 않게 한다.
+	seal.metallic_specular = 0.
 	# 어귀 앞 차도를 가로지르는 이음매와 거기서 갈라진 금(N282 H135)
 	for line: Array in SEAMS:
 		for i in line.size()-1:
-			crack(tool,in_frame(line[i]),in_frame(line[i+1]),.030,.020,.03,.035)
+			crack(tool,in_frame(line[i]),in_frame(line[i+1]),.052,.020,.07,.035,.8)
 	show_mesh("MouthCracks",tool,seal)
 	new_layer()
 	var gear := HareStreetProps.new()
@@ -240,6 +243,21 @@ func cracks() -> void:
 	for q: Vector2 in LIDS:
 		gear.put("manhole_plain",Transform3D(Basis(Vector3.UP,.6)*.72,road_spot(in_frame(q),.016)))
 	gear.finish()
+	# 때와 기름이 앉아 거의 검어진 쇠(N282 H135)
+	var film := SurfaceTool.new()
+	film.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for q: Vector2 in LIDS:
+		var core := in_frame(q)
+		for k in 28:
+			var a := road_spot(core+Vector2.from_angle(TAU*k/28.)*.25,.036)
+			var c := road_spot(core+Vector2.from_angle(TAU*(k+1)/28.)*.25,.036)
+			plate(film,road_spot(core,.036),a,c,c,Vector3.UP,Color.WHITE)
+	var soot := StandardMaterial3D.new()
+	soot.albedo_color = Color(.012,.011,.010,.68)
+	soot.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	soot.roughness = .6
+	soot.cull_mode = BaseMaterial3D.CULL_DISABLED
+	show_mesh("MouthLidSoot",film,soot)
 
 func in_frame(q: Vector2) -> Vector2:
 	return Vector2((q-WEST).dot(along),(q-WEST).dot(out))

@@ -38,7 +38,8 @@ func build_shops(avenue: Node3D,grain: Texture2D,walk: Walk) -> void:
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	shop_side()
 	close(grain)
-	lids([[HYDRANT.x,HYDRANT.y,"lid_hydrant"]])
+	lids([[HYDRANT.x,HYDRANT.y,"lid_hydrant",.66]])
+	worn_yellow()
 
 func close(grain: Texture2D) -> void:
 	var node := MeshInstance3D.new()
@@ -59,8 +60,20 @@ func lids(items: Array) -> void:
 	for item: Array in items:
 		var at := spot(item[0],item[1])
 		var way := spot(item[0]+.5,item[1])-spot(item[0]-.5,item[1])
-		gear.put(item[2],Transform3D(Basis.looking_at(way,Vector3.UP),at+Vector3.UP*(.004-(.006 if walker else 0.))))
+		gear.put(item[2],Transform3D(Basis.looking_at(way,Vector3.UP)*(item[3] if item.size()>3 else 1.),at+Vector3.UP*(.004-(.006 if walker else 0.))))
 	gear.finish()
+
+# 소화전 둘레의 노란 칠은 바퀴에 반쯤 지워지고 흙먼지가 앉았다(N303 H180).
+func worn_yellow() -> void:
+	var marks := HareMarks.new(3031)
+	marks.name = "HydrantWear"
+	add_child(marks)
+	var way := (spot(HYDRANT.x+.5,HYDRANT.y)-spot(HYDRANT.x-.5,HYDRANT.y)).normalized()
+	var side := way.cross(Vector3.UP)
+	var core := spot(HYDRANT.x,HYDRANT.y)
+	for item: Array in [[-.24,.10,.34],[.23,-.12,.30],[.05,.21,.30],[-.12,-.21,.26],[.25,.17,.24],[.0,.0,.50]]:
+		marks.put("tarmac",core+way*item[0]+side*item[1]+Vector3.UP*.012,Vector3.UP,Vector2.ONE*float(item[2]),.9,item[0]*9.,Color("4c4a46"))
+	marks.finish()
 
 func spot(i: float,d: float) -> Vector3:
 	var k := floori(i)
@@ -122,7 +135,12 @@ func shop_side() -> void:
 			[.018,30.14,-5.51,29.79,-5.20,29.55,-4.97,29.45,-4.75],[.016,28.83,-5.42,29.02,-5.10,29.04,-4.82,29.15,-4.70],
 			[.017,29.82,-3.95,29.94,-3.80,30.03,-3.64],[.016,29.05,-4.68,28.86,-4.55,28.58,-4.62],
 			[.015,28.04,-5.99,28.19,-5.30,28.30,-4.91,28.52,-4.64],[.013,27.98,-5.56,27.56,-5.45,27.10,-5.36,26.29,-5.38],
-			[.013,31.3,-5.7,30.7,-5.62,30.14,-5.51],[.012,27.51,-4.63,27.0,-4.45,26.5,-4.52,25.8,-4.30]]:
+			[.013,31.3,-5.7,30.7,-5.62,30.14,-5.51],[.012,27.51,-4.63,27.0,-4.45,26.5,-4.52,25.8,-4.30],
+			# 푸른 칠 밑에서 거미줄처럼 번진 잔금(N303 H180)
+			[.013,28.30,-4.91,28.05,-4.70,27.81,-4.73],[.013,28.83,-5.42,28.45,-5.30,28.19,-5.30],[.012,28.45,-5.30,28.52,-4.95,28.30,-4.91],
+			[.013,27.56,-5.45,27.62,-5.08,27.81,-4.73],[.012,27.10,-5.36,27.02,-4.95,27.0,-4.45],[.012,27.02,-4.95,27.35,-4.98,27.62,-5.08],
+			[.013,29.55,-4.97,29.30,-5.12,29.02,-5.10],[.012,29.79,-5.20,29.62,-5.48,29.68,-5.85],[.012,26.29,-5.38,26.35,-4.95,26.5,-4.52],
+			[.012,28.04,-4.16,27.80,-3.95,27.42,-3.90,27.05,-3.70],[.012,28.58,-4.62,28.62,-4.30,28.42,-4.02,28.48,-3.70],[.011,27.42,-3.90,27.36,-4.25,27.51,-4.63]]:
 		var points: Array[Vector2] = []
 		for i in range(1,run.size(),2):
 			points.append(Vector2(run[i],run[i+1]))
