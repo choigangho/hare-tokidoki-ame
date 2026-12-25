@@ -252,9 +252,17 @@ static func school_entry(hill: HareHill,edge: PackedVector3Array) -> void:
 	low_edge(hill,upper)
 	low_edge(hill,lower)
 	hill.wall_boundary(PackedVector3Array([Vector3(164.04,PORCH_Y,-205.64),Vector3(163.83,PORCH_Y,-207.71)]))
+	# 계단이 사진처럼 좁아져 벌어진 자리. 난간 사이 틈에서 윗문 앞 마루까지 다리를 잇는다.
+	var start := Vector3(162.86,PORCH_Y,-203.16)
+	var end := Vector3(163.50,PORCH_Y,-205.62)
+	var out := start.direction_to(end)
+	var walk := Basis(Vector3.UP.cross(out),Vector3.UP,out)
+	# 마루 규칙은 벽에서 32cm 떨어진 곳부터 발을 받친다.
+	hill.bridges.append({"origin":start-out*.32,"axis":walk,"left":-.40,"right":.40,"depth":start.distance_to(end)+.32})
 	if DisplayServer.get_name()=="headless":
 		return
 	var middle := PORCH.get_center()
+	hill.piece((start+end)*.5+out*.12-Vector3.UP*.085,Vector3(.78,.15,start.distance_to(end)-.24),"6b675f",walk)
 	hill.piece(Vector3(middle.x,PORCH_Y-.095,middle.y),Vector3(PORCH.size.x,.19,PORCH.size.y),"6b675f")
 	# 모서리의 기둥은 옛 다리 끝이 아닌 새 받침에 고정한다.
 	hill.piece(Vector3(163.99,39.707,-205.215),Vector3(.164,.19,.279),"746e65")

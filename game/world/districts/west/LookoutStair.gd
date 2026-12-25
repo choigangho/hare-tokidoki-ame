@@ -135,7 +135,7 @@ func view_steps(lips: Array) -> void:
 	node.name = "LookoutViewSteps"
 	node.mesh = steps.mesh()
 	var skin := grit_skin(1.3,.42,.06,.45,"worn_cement",.42)
-	skin.set_shader_parameter("tint",Color(.78,.79,.80))
+	skin.set_shader_parameter("tint",Color(.62,.63,.65))
 	node.material_override = skin
 	add_child(node)
 
@@ -666,6 +666,8 @@ func retile(village: Node3D,plan: PackedVector2Array,low: float,title: String,to
 	var planes := []
 	for part: Node in village.find_children("Roof*","MeshInstance3D",true,false):
 		var mesh: Mesh = (part as MeshInstance3D).mesh
+		if not mesh:
+			continue
 		var shift_by := (part as MeshInstance3D).global_position
 		for surface in mesh.get_surface_count():
 			var rows := mesh.surface_get_arrays(surface)
