@@ -80,7 +80,8 @@ def fences(source):
 
 def ridge_covers(tri,world):
     road = next(r for r in world['roads'] if r['pts'][-1][:2]==[79.81,255.67])
-    line = np.array(road['pts'][-26:])[:,:2]
+    # 호텔 앞마당(hotel_yard.py)에서는 도랑 덮개가 없다. 막아 둔 찻길 쪽만 남긴다.
+    line = np.array(road['pts'][-26:-18])[:,:2]
     axis = np.gradient(line,axis=0)
     normal = axis[:,::-1]*[-1,1]/np.linalg.norm(axis,axis=1)[:,None]
     return project(tri[tri[:,0,1]>99].astype(float),line+normal*(road['w']/2-.39))
