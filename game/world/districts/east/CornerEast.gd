@@ -22,11 +22,18 @@ void fragment(){
 	float run=drift(vec2(at.x*30.,at.y*1.1));
 	float grain=mix(.5,drift(at*vec2(160.,120.)),1.-smoothstep(.002,.008,fwidth(UV.x)));
 	vec3 rust=mix(vec3(.078,.036,.028),vec3(.178,.072,.042),clamp(broad*.75+run*.35-.05,0.,1.));
-	rust*=.88+.24*grain;
+	// 골마다 녹의 색이 달라 주황 줄과 검은 줄이 번갈아 선다. 줄은 위아래로 끊긴다.
+	float rib=floor(at.x/.063);
+	float streak=drift(vec2(at.x*19.,at.y*.9+chance(vec2(rib,3.))*2.));
+	rust=mix(rust,vec3(.205,.088,.046),smoothstep(.56,.86,streak)*(.45+.55*broad));
+	rust=mix(rust,vec3(.046,.026,.024),smoothstep(.40,.16,streak)*.62*near);
+	// 넓게는 붉은 기가 빠진 잿빛 자리가 있다
+	rust=mix(rust,vec3(dot(rust,vec3(.3,.5,.2)))*vec3(1.22,.98,.90),.30+.30*drift(at*vec2(.9,.5)+4.));
+	rust*=.80+.40*grain;
 	float groove=.5-.5*cos(UV.x/.063*TAU);
 	rust*=1.-.30*groove*near;
 	float below=smoothstep(.25,1.,UV.y/2.2);
-	rust=mix(rust,vec3(.085,.036,.026),below*.35);
+	rust=mix(rust,vec3(.080,.043,.034),below*.35);
 	for(int r=0;r<3;r++){
 		float row=.10+float(r)*.86;
 		float cell=floor(UV.x/.189);
@@ -168,7 +175,8 @@ func east_paving() -> void:
 		run = next
 	# 두 계단 사이의 오목한 자리
 	rows.append([[Vector3(330.35,23.46,-254.75),Vector2(0,0)],[Vector3(333.35,23.42,-255.3),Vector2(3.05,0)],[Vector3(332.9,23.42,-256.5),Vector2(3.05,1.25)],[Vector3(329.9,23.46,-255.75),Vector2(0,1.05)]])
-	lane_tiles(rows,"EastTiles")
+	HareLaneTiles.lay(self,rows.slice(0,-1),grain,"EastTilesA")
+	HareLaneTiles.lay(self,rows.slice(-1),grain,"EastTilesB")
 	for item: Array in [[-.86,.16,"s#66675a"],[.90,.22,"s#5b594e"]]:
 		var line := shifted(item[0],0,18)
 		for i in line.size()-1:
@@ -208,7 +216,7 @@ func east_walls() -> void:
 	# 가운데: 계단 뒤의 노란 막돌. 위에는 시멘트를 얹었다.
 	var m := shifted(1.83,4,9)
 	cut_stones(m,over(m,-.12),over(m,2.45),.16,32,"EastStonesB",[],true)
-	coping(shifted(1.92,4,9),2.56,.42,.24,"s#a8a498")
+	coping(shifted(1.98,4,9),2.55,.30,.22,"s#918e84")
 	# 동쪽 마당 뒤와 앞
 	# 뒤 석축은 윗집으로 오르는 돌계단 자리(10~11번)만 트여 있다.
 	for part: Array in [[9,10],[11,12]]:
@@ -217,8 +225,9 @@ func east_walls() -> void:
 	var ending := [shifted(2.34,12,12)[0],shifted(1.02,12,12)[0]]
 	cut_stones(ending,[24.45,24.45],[25.12,25.12],.02,47,"EastStonesF")
 	var front := shifted(.92,8,12)
-	cut_stones(front,over(front,-.12),over(front,1.22),.12,33,"EastStonesD")
-	coping(front,1.29,.30,.14,"s#8b8880")
+	# 서쪽 끝은 갓 없이 큰 막돌이 그대로 드러나고, 마당 앞부터 낡은 시멘트가 덮인다.
+	cut_stones(front,over(front,-.12),over(front,1.22),.12,33,"EastStonesD",[],false,false,true)
+	coping(shifted(.95,9,12),1.27,.30,.12,"s#6f6d66")
 	# 돌계단 위 마당의 시멘트 바닥
 	var deck_in := shifted(.98,9,12)
 	var deck_out := shifted(2.36,9,12)
@@ -359,14 +368,15 @@ func east_steps() -> void:
 		piece(Vector3(at.x-.2+s*.966,26.4,-at.y-.75-s*.26),Vector3(.12,2.6,.12),"4a3d32",turn)
 	piece(Vector3(at.x-.2,27.7,-at.y-.80),Vector3(2.9,.09,1.2),"4#4f4236",turn*Basis(Vector3.RIGHT,.14))
 	piece(Vector3(at.x-.2,27.77,-at.y-.80),Vector3(2.95,.05,1.25),"43474b",turn*Basis(Vector3.RIGHT,.14))
-	var post := Vector3(335.15,24.3,-256.05)
+	# 전봇대는 큰 돌 담 앞, 길가에 선다
+	var post := Vector3(334.0,east_y(334.0)-.02,-255.48)
 	var pole := Transform3D(Basis(Vector3.UP,1.871),post)
 	gear.put("pole",pole)
 	# 모퉁이 전봇대에서 골목을 따라 건너온 전선과 집으로 내린 인입선
 	gear.link(CORNER_POLE,pole)
 	for item: Array in [[pole,6.15,Vector3(337.75,28.05,-253.75),.10],[pole,5.78,Vector3(337.95,27.95,-253.80),.16],[CORNER_POLE,5.78,Vector3(332.45,28.15,-252.25),.85],[CORNER_POLE,5.30,Vector3(332.47,27.95,-252.05),1.0]]:
 		gear.wire(item[0]*Vector3(.22,item[1],0),item[2],item[3],.018)
-	pole_band(post+Vector3.UP*1.06,.186)
+	pole_band(post+Vector3.UP*.94,.186)
 	feet.append(post)
 
 func fence_run(line: Array,rise: float,tall: float,tints: Array,back := 0.) -> void:
@@ -388,13 +398,13 @@ func east_fences() -> void:
 	brown[0] = Vector2(321.3,along(TURN_NORTH,321.3)-.08)
 	wave_fence(brown,over(brown,1.86),[1.25,1.30,1.35,1.35,1.35],"EastWave")
 	var tan := shifted(2.02,4,8)
-	wave_fence(tan,over(tan,2.64),[1.45,1.5,1.5,1.45,1.4],"EastTan","7c6c5d")
+	wave_fence(tan,over(tan,2.64),[1.72,1.76,1.74,1.72,1.70],"EastTan","85776a")
 	old_yard()
 	# 남쪽의 녹슨 골판. 아래는 길보다 낮은 마당이다.
-	# 울타리는 곁채 앞에서 끝나고, 처마보다 높아 지붕이 골목으로 나오지 않는다(N032).
+	# 울타리는 곁채 앞에서 끝난다. 사진처럼 눈높이쯤이라 그 너머로 기와지붕이 넓게 보인다(N032·N033).
 	var rusty := shifted(-.96,0,6)
 	rusty[-1] = rusty[5].lerp(rusty[6],.22)
-	rust_fence(rusty,-.35,2.55)
+	rust_fence(rusty,-.35,2.22)
 
 # 돌계단 위 윗집 어귀. N030 사진에서 읽었다. 시멘트 블록 단 위에 바랜 함석을 이어 둘렀고,
 # 돌계단 끝에는 붉은 널문과 오래된 나무 기둥이 비스듬한 버팀목에 기대 서 있다.
@@ -846,10 +856,10 @@ void fragment(){
 	float side=1.-smoothstep(.002,.012,min(q.x,.137-q.x));
 	// 칠이 닳은 정도
 	float bare=smoothstep(.62,.90,stain*.55+ring*.22+fibre*.20+foot*.22+side*.16);
-	vec3 wood=mix(vec3(.150,.120,.098),vec3(.245,.215,.185),fibre*.6+.4*stain)*(1.-.45*ring);
-	vec3 col=paint*(1.18-.27*ring)*(.88+.24*fibre)*(.86+.28*stain);
+	vec3 wood=mix(vec3(.150,.120,.098),vec3(.245,.215,.185),fibre*.6+.4*stain)*(1.-.25*ring);
+	vec3 col=paint*(1.10-.13*ring)*(.88+.24*fibre)*(.86+.28*stain);
 	col=mix(col,wood,bare*.72);
-	col=mix(col,vec3(.060,.034,.026),eye*.65*near);
+	col=mix(col,vec3(.060,.034,.026),eye*.35*near);
 	col*=1.-.30*foot*(.5+.5*stain);
 	col*=COLOR.r;
 	ALBEDO=OUTPUT_IS_SRGB?pow(col,vec3(1./2.2)):col;
@@ -857,7 +867,7 @@ void fragment(){
 	SPECULAR=.32;
 	// 나이테의 단단한 결이 도드라진 요철
 	float e=.0011;
-	float slope=(rings(q+vec2(e,0.),luck)-rings(q-vec2(e,0.),luck))*.20+(drift(vec2((q.x+.0008)*620.+luck*90.,q.y*9.))-fibre)*.22;
+	float slope=(rings(q+vec2(e,0.),luck)-rings(q-vec2(e,0.),luck))*.10+(drift(vec2((q.x+.0008)*620.+luck*90.,q.y*9.))-fibre)*.22;
 	vec3 across=normalize(dFdx(VERTEX)*dFdy(UV.y)-dFdy(VERTEX)*dFdx(UV.y));
 	across*=sign(dot(across,dFdx(VERTEX)*dFdx(UV.x)+dFdy(VERTEX)*dFdy(UV.x)));
 	NORMAL=normalize(NORMAL-across*slope*near*(1.-smoothstep(.0008,.003,px)));
@@ -867,7 +877,7 @@ void fragment(){
 # 붉은 골함석 단층집 앞면. x는 동쪽 끝에서 서쪽으로. 뼈대도 한 층이고 처마는 tools/terrain/data/house_look.json 의 lift 로 맞춘다.
 func red_shop() -> void:
 	const L := 8.35
-	const SIDING := "2#67534e"
+	const SIDING := "2#8f665e"
 	const TRIM := "4b4c4a"
 	const FRAME := "4a3b28"
 	const WOOD := "46312a"
