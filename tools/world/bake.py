@@ -464,7 +464,6 @@ def carve(path, *, street=False, scatter=False):
         yield from east_doors.pads()
         yield from hillside_pads()
         yield from east_steps.pads()
-        yield from port_link.pads(path.with_name("world_v11.json"))
         yield from bay_stairs.pads(path.with_name("world_v11.json"))
         yield from tile_pass.pads(path.with_name("world_v11.json"))
         yield from ridge_link.pads()

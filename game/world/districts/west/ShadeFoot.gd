@@ -335,11 +335,22 @@ func white_house() -> void:
 	for k in 3:
 		fit_window(Vector3(1.9+3.4*k,13.4,-D),1.7,1.3,Vector3.FORWARD,2,BROWN_BAR)
 		fit_window(Vector3(1.9+3.4*k,10.9,-D),1.7,1.5,Vector3.FORWARD,2,BROWN_BAR,"46535a",.4)
-	# 난간 밑에 우거진 풀. 집 모서리와 비탈 포장 사이, 샛길과 위쪽 난간 사이를 메운다.
-	for q: Array in [[-.15,60.45,13.75],[.45,60.35,13.75],[.95,59.75,13.6],[-.75,59.75,13.3],[-.1,59.65,13.3],[-1.2,58.9,12.8],[-.4,58.7,12.7],[1.9,62.35,14.75],[2.5,62.7,14.8],[2.6,63.6,15.],[3.3,63.6,15.1],[3.6,64.6,15.3],[3.15,61.75,14.5],[2.75,62.1,14.6],[3.35,62.5,14.8],[1.5,61.95,14.6],[2.1,61.75,14.55]]:
-		for k in 2:
-			var size := dice.randf_range(.34,.55)
-			leaf_mass(at_world(Vector2(q[0],q[1])+Vector2.from_angle(dice.randf()*TAU)*.22,q[2]+size*.55+.3*k),Vector3(size,size*.75,size),150,["7da03f","95b04c","5f8a36","a87a45"] if k else GLOSS_LEAF,.13,.25)
+	# 난간 밑에서 집 모서리와 벼랑 사이 골까지 우거진 덤불. 멀어질수록 성기다.
+	for q: Array in [[-1.2,58.9,12.8],[-.4,58.7,12.7],[-.75,59.75,13.3],[-.1,59.65,13.3]]:
+		shrub(Vector2(q[0],q[1]),q[2],.45)
+	for k in 46:
+		var t := pow(dice.randf(),1.7)
+		var mid := Vector2(1.45,61.35).lerp(Vector2(8.4,58.75),t)
+		var spread := lerpf(1.15,.35,smoothstep(0.,.5,t))
+		var p := mid+Vector2(.36,.93)*dice.randf_range(-spread,spread)
+		shrub(p,lerpf(14.35,13.0,smoothstep(.1,.75,t)),dice.randf_range(.36,.60)*lerpf(1.,.7,t))
+	for q: Array in [[1.9,62.6,14.75],[2.5,62.9,14.8],[2.6,63.6,15.],[3.2,63.9,15.1],[3.6,64.6,15.3]]:
+		shrub(Vector2(q[0],q[1]),q[2],.42)
+
+## 잎이 넓은 덤불 한 포기. 볕을 받은 누런 잎과 물든 잎이 섞인다.
+func shrub(p: Vector2,low: float,size: float) -> void:
+	for k in 2:
+		leaf_mass(at_world(p+Vector2.from_angle(dice.randf()*TAU)*.2,low+size*(.45+.5*k)),Vector3(size,size*.75,size),150,["7da03f","95b04c","5f8a36","a87a45"] if k else GLOSS_LEAF,.13,.25)
 
 ## 흰 집 뒤로 깎여 드러난 누런 흙 벼랑. 구운 비탈의 가파른 데만 덮고 완만해지는 가장자리는 땅속으로 들어간다.
 func earth_bank() -> void:
@@ -450,14 +461,15 @@ func stair_edges() -> void:
 	var last: int = preload("res://world/districts/hillside/LemonBend.gd").LAST
 	for record: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://generated/hill.json")):
 		if record.lane=="piano_lane":
-			for k in 3:
+			for k in 2:
 				var edge := PackedVector3Array()
 				for q: Array in record.rails[k]:
 					edge.append(Vector3(q[0],q[2],-q[1]))
-				hill_sides.append(edge if k==2 else edge.slice(last))
-	for k: int in [0,2]:
-		edge_strip(hill_sides[k],.09,.16,false)
-		triple_rail(Array(hill_sides[k]),4 if k==0 else 2)
+				hill_sides.append(edge.slice(last))
+	edge_strip(hill_sides[0],.09,.16,false)
+	triple_rail(Array(hill_sides[0]),4)
+	# 항구 쪽 내리막의 막다른 끝
+	triple_rail([at_world(Vector2(11.99,57.75),12.39),at_world(Vector2(11.93,56.95),12.39),at_world(Vector2(11.88,56.15),12.39)])
 	var wall_side := hill_sides[1]
 	var cut := wall_side.size()
 	for i in wall_side.size():
@@ -469,9 +481,7 @@ func stair_edges() -> void:
 	var upper := PackedVector3Array([at_world(Vector2(-.98,62.36),wall_side[cut].y-.10)])
 	upper.append_array(wall_side.slice(cut))
 	edge_strip(upper,.88,.15,true)
-	var sea := hill_sides[0].duplicate()
-	sea.append_array(hill_sides[2])
-	ramp_skin(sea,wall_side)
+	ramp_skin(hill_sides[0],wall_side)
 
 ## 굽이 위의 비탈 포장. 볕에 바랜 아스팔트에 가로 이음과 붉은 흙 얼룩이 있다.
 func ramp_skin(sea: PackedVector3Array,wall_side: PackedVector3Array) -> void:
