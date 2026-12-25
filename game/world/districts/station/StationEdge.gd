@@ -57,20 +57,8 @@ func canopy(a: Vector3,b: Vector3,c: Vector3,d: Vector3,count: int,deck: float,r
 func build(wood: Texture2D) -> void:
 	timber = wood
 	load_type()
-	canopy(FRONT,BACK,END,FAR,12,3.07,5.8)
-	var axis := FRONT.direction_to(END)
+	var axis := (END-FRONT).normalized()
 	var frame := Basis(axis,Vector3.UP,axis.cross(Vector3.UP))
-	var origin := (FRONT+BACK)*.5+Vector3.UP*3.07
-	var mid := origin+axis*20.14
-	piece(mid-Vector3.UP*.338,Vector3(40.48,.676,2.78),BASE,frame)
-	for i in 12:
-		var place := mid+axis*((i-5.5)*3.19)
-		piece(place+Vector3.UP*.005,Vector3(.064,.012,2.32),PAPER,frame)
-		if i%3==0:
-			piece(place+Vector3.UP*2.49,Vector3(1.21,.078,.2),PAPER,frame)
-	var sign_at := origin+axis*22.2+frame.z*1.49+Vector3.UP*2.63
-	piece(sign_at,Vector3(4.76,.73,.19),GREEN,frame)
-	letter("駅 南 口　駐 輪 場",sign_at+frame.z*.101,.389,PAPER,atan2(frame.z.x,frame.z.z))
 	var corner := Vector3(111.82,0,31.12)
 	var last := Vector3(107.19,0,36.32)
 	canopy(corner,Vector3(113.06,0,32.21),last,Vector3(108.43,0,37.54),2,3.,5.84)
@@ -81,12 +69,12 @@ func build(wood: Texture2D) -> void:
 		piece(seat+Vector3.UP*.44,Vector3(2.46,.104,.53),"946144",frame)
 		for dx: float in [-.9,.9]:
 			piece(seat+axis*dx+Vector3.UP*.2,Vector3(.148,.4,.38),FRAME,frame)
-	sea_shop()
-	corner_hall()
+	sea_posts()
+	bank_walk()
 	shop_kerb()
 	lane_houses()
 	finish_parts()
-	parked(origin,frame)
+	parked(ARCADE+Vector3(.719,.13,.695)*1.45,Basis(ALONG,Vector3.UP,ALONG.cross(Vector3.UP)))
 
 # 원경에서 자전거마다 따로 그리지 않도록 하나의 메시를 공유한다.
 func parked(origin: Vector3,frame: Basis) -> void:
@@ -116,119 +104,61 @@ func parked(origin: Vector3,frame: Basis) -> void:
 	bikes.visibility_range_end = 92.
 	add_child(bikes)
 
-# B2417의 짧은 유리 전면 두 칸. 골목 끝 바다가 보이도록 측면에는 간판을 내밀지 않는다.
-func sea_shop() -> void:
-	var center := Vector3(165.795,2.8,3.505)
-	var right := Vector3(-5.37,0,5.83).normalized()
-	var face := right.cross(Vector3.UP)
-	var frame := Basis(right,Vector3.UP,face)
-	var turn := atan2(face.x,face.z)
-	# B2417의 좁은 삼각형 필지 안에서 차양을 한 번 꺾는다.
-	var cover := center+face*1.03
-	piece(cover+Vector3.UP*3.93,Vector3(8.12,.18,2.56),"716558",frame)
-	piece(cover+Vector3.UP*4.08+face*1.23,Vector3(8.22,.92,.155),"rib_d9cdd1",frame)
-	for h: float in [3.60,4.56]:
-		piece(cover+Vector3.UP*h+face*1.25,Vector3(8.26,.06,.20),"b7aa9f",frame)
-	var end := center+right*3.99
-	span(end+face*2.25+Vector3.UP*4.08,end-face*.81+Vector3.UP*4.08,.14,.92,"rib_d9cdd1")
-	for x: float in [-3.88,3.76]:
-		piece(center+right*x+face*2.19+Vector3.UP*1.94,Vector3(.092,4.01,.092),"d1c7b9",frame)
-	piece(center+Vector3.UP*4.98-face*.83,Vector3(7.79,2.41,1.81),"siding_cdd2d1",frame)
-	# N384. 옅은 비늘판을 붙인 3층 덩이와 왼쪽 위의 창 하나
-	var attic := center-face*1.30+Vector3.UP*8.35
-	piece(attic,Vector3(7.70,4.60,2.19),"siding_cdd2d1",frame)
-	piece(attic+Vector3.UP*2.34,Vector3(7.84,.12,2.30),"8b8f8e",frame)
-	piece(attic-right*2.55+face*1.10+Vector3.UP*.75,Vector3(1.75,1.08,.09),"8f9291",frame)
-	for j in 2:
-		piece(attic+right*(-2.97+j*.84)+face*(1.13+.02*j)+Vector3.UP*.75,Vector3(.80,.98,.05),"3c4449",frame)
-	piece(center+Vector3.UP*3.21+face*.38,Vector3(7.79,.91,.32),"473323",frame)
-	letter("浜 凪　鮮 魚 店",center+Vector3.UP*3.19+face*.57,.42,PAPER,turn,83.)
-	for i in 21:
-		var p := center+right*((i-10)*.352)+face*1.15+Vector3.UP*2.86
-		var tint := "cfa94a" if i%2 else "a8452c"
-		piece(p+Vector3.UP*.088,Vector3(.352,.078,1.21),tint,frame*Basis(Vector3.RIGHT,.19))
-		piece(p+face*.591-Vector3.UP*.092,Vector3(.352,.19,.055),tint,frame)
-		if i%2==0:
-			piece(p-Vector3.UP*.37,Vector3(.249,.332,.25),"b33e22" if i%4 else "e5ac50",frame)
-			piece(p-Vector3.UP*.56,Vector3(.156,.051,.156),FRAME,frame)
-	for x: float in [-3.8,0.,3.8]:
-		piece(center+right*x+Vector3.UP*1.61+face*.159,Vector3(.113,3.13,.21),GREEN,frame)
-	for i in 3:
-		piece(center-right*1.742+Vector3.UP*(.06+i*.094)+face*(.83-i*.323),Vector3(2.13,.123+i*.21,.348),BASE,frame)
-	for i in 6:
-		var p := center-right*(.46+.518*i)+face*.761+Vector3.UP*2.287
-		piece(p,Vector3(.491,.812,.025),"426f7e",frame)
-		letter(["海","の","幸","・","浜","凪"][i],p+face*.024,.325,PAPER,turn,55.)
-	var table := center+right*1.76+face*.58
-	piece(table+Vector3.UP*.744,Vector3(2.87,.115,.693),TRIM,frame)
-	for dx: float in [-1.21,1.21]:
-		piece(table+right*dx+Vector3.UP*.312,Vector3(.131,.839,.581),FRAME,frame)
-	for j in 4:
-		var box := table+right*(j-.5*3.)*.687+Vector3.UP*.903
-		piece(box,Vector3(.625,.228,.53),PAPER,frame)
-		piece(box+Vector3.UP*.112,Vector3(.654,.046,.556),"f7f3e4",frame)
-		piece(box+face*.268,Vector3(.301,.078,.013),"4a757f",frame)
+# B2417 생선가게는 SeaCorner.gd 가 짓는다. 처마 기둥만 보행 검사와 같은 자리에 세운다.
+func sea_posts() -> void:
+	for post: Vector3 in SEA_POSTS:
+		piece(Vector3(post.x,4.74,post.z),Vector3(.092,4.01,.092),"d1c7b9",Basis(Vector3.UP,.82))
+		piece(Vector3(post.x,3.00,post.z),Vector3(.17,.24,.17),"9b938a",Basis(Vector3.UP,.82))
 
-# N382. 차도와 옆길이 만나는 모서리를 비스듬히 잘라 낸다. 뒤쪽 깊이는 추정.
-const HALL := [Vector3(156.84,2.65,13.65),Vector3(145.93,2.65,24.93),
-	Vector3(152.28,2.65,31.08),Vector3(160.82,2.65,21.86),Vector3(159.24,2.65,13.53)]
-const LIMESTONE := "b7aa96"
-const CORNICE := "dfd2bc"
+# 모퉁이 은행은 CornerBank.gd 가 짓는다. 여기서는 그 앞 보도와 분홍 골판 처마(N382)를 맡는다.
+const ARCADE := Vector3(155.63,2.90,11.10)
+const ALONG := Vector3(-.695,0,.719)
+const COVER := 38.
+const PINK := "rib_d9cdd1"
+const PALE_IRON := "d3c8c0"
 
-func corner_hall() -> void:
+func bank_walk() -> void:
 	var up := Vector3.UP
-	var roof := SurfaceTool.new()
-	roof.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in HALL.size():
-		var a: Vector3 = HALL[i]
-		var b: Vector3 = HALL[(i+1)%HALL.size()]
-		var axis := a.direction_to(b)
-		var face := axis.cross(up)
-		var frame := Basis(axis,up,face)
-		span(a+up*6.16,b+up*6.16,.26,12.52,LIMESTONE)
-		for h: float in [.58,4.12,7.04,9.78,12.03,12.46]:
-			var top := h>12.
-			span(a+up*h,b+up*h,.57 if top else .35,.22 if top else .088,CORNICE)
-		for point: Vector3 in [a,b,Vector3(154.,2.65,21.)]:
-			roof.add_vertex(point+up*12.39)
-		var count := maxi(1,roundi(a.distance_to(b)/2.65))
-		for j in count:
-			var place := a.lerp(b,(j+.5)/count)
-			var width := minf(1.69,a.distance_to(b)/count-.68)
-			for level in 4:
-				var p := place+up*(2.1+2.9*level)
-				var w := .94 if i==4 else width
-				piece(p+face*.145,Vector3(w+.23,1.93,.09),"857c71",frame)
-				piece(p+face*.205,Vector3(w,1.77,.06),"474949",frame)
-				piece(p+face*.25,Vector3(.048,1.79,.056),"928d83",frame)
-				piece(p+face*.25+up*.38,Vector3(w,.059,.05),"b4a99a",frame)
-				piece(p+face*.21-up,Vector3(w+.34,.119,.28),CORNICE,frame)
-			if i==0 or i==3:
-				piece(a.lerp(b,float(j)/count)+face*.19+up*6.12,Vector3(.28,11.92,.22),"cebea7",frame)
-	roof.generate_normals()
-	var cap := MeshInstance3D.new()
-	cap.mesh = roof.commit()
-	var finish := StandardMaterial3D.new()
-	finish.cull_mode = BaseMaterial3D.CULL_DISABLED
-	finish.albedo_color = Color("948e86")
-	cap.material_override = finish
-	add_child(cap)
-	var along: Vector3 = HALL[0].direction_to(HALL[1])
-	var front := along.cross(up)
-	var axes := Basis(along,up,front)
-	for h: float in [6.36,10.77]:
-		span(HALL[0]+along*.48+up*h,HALL[0]+along*.48+front*.88+up*h,.095,.119,FRAME)
-	var sign_at: Vector3 = HALL[0]+along*.48+front*.91+up*8.74
-	var board := Basis(Vector3.UP,-2.94)
-	piece(sign_at,Vector3(.91,5.86,.44),"ede3d2",board)
-	for i in 4:
-		letter(["潮","見","信","金"][i],sign_at+board.z*.256+up*(1.58-i*1.03),.73,"863e38",-2.94)
-	piece(HALL[0]+along*9.6-front*2.46+up*13.46,Vector3(3.29,2.44,3.57),"d4d2c7",axes)
-	var trim := FRONT+up*6.
-	span(trim,END+up*6.,.151,.81,"d3bfad")
-	for j in 159:
-		piece(trim.lerp(END+up*6.,j/159.)+front*.091,Vector3(.032,.8,.037),"baa99a",axes)
-	span(trim,Vector3(157.97,6.,11.35),.17,.81,"d3bfad")
+	var face := ALONG.cross(up)
+	var frame := Basis(ALONG,up,face)
+	var line := func(x: float,y: float,z: float) -> Vector3: return ARCADE+ALONG*x+up*y+face*z
+	# 보도와 연석, 갈색 난간
+	piece(line.call(COVER*.5-.9,-.02,-1.02),Vector3(COVER+1.8,.20,3.35),BASE,frame)
+	for k in 38:
+		piece(line.call(-.4+k*1.,-.02,.75),Vector3(.985,.26,.20),["8f8b84","99958d","87847e"][(k*7)%3],frame)
+	for k in 13:
+		var x := .6+k*2.9
+		piece(line.call(x,.50,.52),Vector3(.075,.90,.075),"4c3d33",frame)
+		if k<12:
+			for h: float in [.48,.86]:
+				piece(line.call(x+1.45,h,.52),Vector3(2.9,.05,.05),"4c3d33",frame)
+	# 처마 천장과 가로보, 형광등
+	piece(line.call(COVER*.5,3.16,-1.28),Vector3(COVER,.10,2.62),"cfc6bf",frame)
+	for k in 10:
+		var x := .12+4.1*k
+		piece(line.call(x,3.05,-1.28),Vector3(.09,.14,2.60),PALE_IRON,frame)
+		piece(line.call(x,1.50,-.12),Vector3(.105,3.10,.105),PALE_IRON,frame)
+		piece(line.call(x,.12,-.12),Vector3(.20,.20,.20),"9b938a",frame)
+		piece(line.call(x+2.05,3.05,-1.35),Vector3(1.25,.07,.17),"efece2",frame)
+	piece(line.call(COVER*.5,3.33,.0),Vector3(COVER,.80,.14),PINK,frame)
+	for h: float in [2.92,3.75]:
+		piece(line.call(COVER*.5,h,.0),Vector3(COVER+.06,.07,.19),"b7aa9f",frame)
+	# 모퉁이를 돌아 깎인 면 앞까지
+	var turn := ARCADE.direction_to(Vector3(158.95,2.90,11.32))
+	var wrap := Basis(turn,up,turn.cross(up))
+	var mid := ARCADE+turn*1.67
+	piece(mid+up*3.33,Vector3(3.36,.80,.14),PINK,wrap)
+	for h: float in [2.92,3.75]:
+		piece(mid+up*h,Vector3(3.42,.07,.19),"b7aa9f",wrap)
+	piece(mid+up*3.17-wrap.z*(-1. if wrap.z.z>0. else 1.)*1.14,Vector3(3.34,.10,2.26),"cfc6bf",wrap)
+	piece(mid-up*.03-wrap.z*(-1. if wrap.z.z>0. else 1.)*1.0,Vector3(3.6,.18,2.7),BASE,wrap)
+	# 차도로 팔을 뻗은 초록 가로등
+	var foot: Vector3 = line.call(1.7,0.,.95)
+	piece(foot+up*4.2,Vector3(.13,8.5,.13),"4d6860",frame)
+	piece(foot+up*.35,Vector3(.21,.80,.21),"4d6860",frame)
+	span(foot+up*8.35,foot+up*8.85+face*1.9,.075,.075,"4d6860")
+	piece(foot+up*8.86+face*2.15,Vector3(.34,.20,.74),"5a635f",frame)
+	piece(foot+up*8.75+face*2.17,Vector3(.24,.05,.56),"d9d6c8",frame)
 
 # 역 남쪽 보행 격자가 끝나는 곳부터 N382 모퉁이와 항구 쪽 지선까지.
 const WALK_AREA := Rect2(149.,-14.,28.,33.)
@@ -246,7 +176,7 @@ static func edge_height(at: Vector2) -> float:
 		return 2.92+.035*clampf(absf(at.x-157.)/16.,0.,1.)
 	return -INF
 
-# 생선가게 차양 기둥 둘(sea_shop)
+# 생선가게 차양 기둥 둘(sea_posts)
 const SEA_POSTS := [Vector3(166.813,2.94,-0.833),Vector3(161.637,2.94,4.787)]
 const KERB_A := Vector2(162.89,2.31)
 const KERB_B := Vector2(175.45,-11.02)
@@ -278,11 +208,12 @@ func lane_houses() -> void:
 	var along := Vector3(.355,0,.935).normalized()
 	var face := along.cross(Vector3.UP)
 	var frame := Basis(along,Vector3.UP,face)
-	for i in 4:
+	# 첫 집 자리는 SeaCorner.gd 의 비늘판 3층집이 대신한다.
+	for i in range(1,4):
 		# 17~23m 사이의 가로 지선을 가리지 않는다.
 		var start := Vector3(163.94,2.41,7.02) if i<2 else Vector3(170.46,2.41,22.79)
 		var place := start+along*(2.51+(i%2)*5.1)
-		var levels := 3 if i==0 else 2
+		var levels := 2
 		var h := levels*2.87
 		piece(place-face*2.03+Vector3.UP*(h*.5-.09),Vector3(5.08,h+.35,4.06),["a49c8d","dbd2ba","998171","bcc1b5"][i],frame)
 		piece(place-face*1.97+Vector3.UP*(h+.113),Vector3(5.13,.18,4.39),"686760",frame)
