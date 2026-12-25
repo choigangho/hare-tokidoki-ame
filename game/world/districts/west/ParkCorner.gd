@@ -24,7 +24,8 @@ var kind := "bulk"
 var base_y := 2.73
 
 # 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
-const PARK_CORNER_GRAINS := {"cement":["6b6961","8f897c","6e695e","8d8676","77736a","8a8474","8a8270","5d574a","8f8878"],
+const PARK_CORNER_GRAINS := {"pane":["59625f"],
+	"cement":["6b6961","8f897c","6e695e","8d8676","77736a","8a8474","8a8270","5d574a","8f8878"],
 	"glazed":["4b5153","3f4547","454b4d","565c5d","3d4143","34383a","474b4c","393d3f","d9d5c8","cfcabb","e0dcd0","1d1f21","26282a","191b1d"],
 	"painted":["1f2121","2c3546","1f3a57","3a3b3f","6f6a5c"],
 	"wood":["4a372b","5a4535","4a3024","4f4438","9a7a55"]}

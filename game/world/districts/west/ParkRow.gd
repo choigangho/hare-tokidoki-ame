@@ -62,9 +62,7 @@ func part_material(tint: String) -> Material:
 		brick.set_shader_parameter("tint",Color(tint.trim_prefix("tile_")))
 		return brick
 	if tint=="pane":
-		var pane := super.part_material("39444a") as StandardMaterial3D
-		pane.roughness = .14
-		return pane
+		return HarePartGrain.of("pane","39444a")
 	if tint.begins_with("slat_"):
 		# 이 골목 셔터는 칠만 바랬고 녹은 거의 없다.
 		var slats := HareRowSkin.of(tint) as ShaderMaterial
