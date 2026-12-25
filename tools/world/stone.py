@@ -67,9 +67,10 @@ def uncovered(read, path, pos, tris):
 def low_foundations(world):
     # 선로 옆 평지 집터에서 실제 벽이 지도 윤곽보다 안으로 물러난 틈을 받친다.
     # 같은 높이의 집은 한 장으로 합쳐 겹침을 없애고 보행면 아래 6 cm에 둔다.
+    import garage_row
     from shapely import Polygon, union_all, constrained_delaunay_triangles
     pads = union_all([Polygon(h['poly']).buffer(.12,join_style='mitre')
-                      for h in world['houses'] if h['z']==3.6])
+                      for h in world['houses'] if h['z']==3.6 and h['id'] not in garage_row.HOMES])
     # B2368과 B2372 뒤편의 실외기 사이에서 윗집 옹벽 밑까지 이어진다.
     pads = pads.union(Polygon([(158,80),(165,80),(165,84.6),(158,82.3)]))
     points = []

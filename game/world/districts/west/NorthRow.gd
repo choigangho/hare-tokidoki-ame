@@ -960,7 +960,7 @@ static func canopy(p: Vector3,extent: Vector3) -> Vector3:
 	return extent
 
 static func mesh_fence(rail: HareStructure,a: Vector3,b: Vector3) -> bool:
-	if a.x<66. or b.x>149. or (a.x>90. and (a.z> -23. or b.z> -23.)):
+	if a.x<56. or b.x>149. or (a.x>90. and (a.z> -23. or b.z> -23.)):
 		return false
 	rail.piece(a+Vector3.UP*.58,Vector3(.057,1.25,.057),POST)
 	for h: float in [.09,1.12]:

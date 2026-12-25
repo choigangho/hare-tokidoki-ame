@@ -233,8 +233,8 @@ func build_alley(in_town: bool,lighting_only := false) -> void:
 		return
 	var data := ProjectSettings.globalize_path("res://").path_join("assets/map/")
 	world = JSON.parse_string(FileAccess.get_file_as_string(data + "world_v11.json"))
-	# 헐고 주차장으로 바꾼 가게(roads/CarPark.gd)와 새로 지은 흰 집(roads/PlazaHouse.gd), 빈집(west/EmptyHouse.gd). 원본 지도에는 굽기용으로 남아 있다.
-	world.houses = world.houses.filter(func(house: Dictionary) -> bool: return house.id not in ["B2490","B2396","B2494","B2518","B2519","B2522","B2533","B2534","B2506","B2508","B2509","B2512","B2513","B2514","B2487","B2485","B2503","B2486.1","B2486.2","B2486.3","B2539","B2547","B2256"])
+	# 헐고 주차장으로 바꾼 가게(roads/CarPark.gd)와 새로 지은 흰 집(roads/PlazaHouse.gd), 빈집(west/EmptyHouse.gd), 덮밥집 서쪽 세 집(west/GarageRow.gd). 원본 지도에는 굽기용으로 남아 있다.
+	world.houses = world.houses.filter(func(house: Dictionary) -> bool: return house.id not in ["B2490","B2396","B2494","B2518","B2519","B2522","B2533","B2534","B2506","B2508","B2509","B2512","B2513","B2514","B2487","B2485","B2503","B2486.1","B2486.2","B2486.3","B2539","B2547","B2256","B2311","B2312","B2314"])
 	var house_begin := get_child_count()
 	for house: Dictionary in world["houses"]:
 		if house.id in ["B2385","B2386","B2388","B2390","B2392"]:
