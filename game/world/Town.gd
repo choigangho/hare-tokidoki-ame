@@ -821,7 +821,7 @@ func _ready() -> void:
 		var school_stair := preload("res://world/districts/west/SchoolStair.gd").new()
 		school_stair.name = "SchoolStair"
 		add_child(school_stair)
-		school_stair.build_stair(walker.hill.school_flight,village,walker.height_at)
+		school_stair.build_stair(walker.hill.school_flight,village,walker.height_at,walker.hill.school_curb)
 		var lookout_stair := preload("res://world/districts/west/LookoutStair.gd").new()
 		lookout_stair.name = "LookoutStair"
 		add_child(lookout_stair)
@@ -830,6 +830,10 @@ func _ready() -> void:
 		lookout_brow.name = "LookoutBrow"
 		add_child(lookout_brow)
 		lookout_brow.build_brow(walker.hill,village,walker.height_at)
+		var vine_lane := preload("res://world/districts/west/VineLane.gd").new()
+		vine_lane.name = "VineLane"
+		add_child(vine_lane)
+		vine_lane.build_vine(walker.hill,village,walker.height_at)
 		var school_terrace := preload("res://world/districts/west/SchoolTerrace.gd").new()
 		school_terrace.name = "SchoolTerrace"
 		add_child(school_terrace)

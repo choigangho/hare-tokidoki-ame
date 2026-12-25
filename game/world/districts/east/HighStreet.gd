@@ -175,7 +175,7 @@ func slab_material(village: Node3D) -> ShaderMaterial:
 	mat.set_shader_parameter("stone",grain)
 	mat.set_shader_parameter("origin",ORIGIN)
 	mat.set_shader_parameter("along",ALONG)
-	mat.set_shader_parameter("iron",ORIGIN+HareSlabs.LID)
+	mat.set_shader_parameter("iron",HareSlabs.back(Vector2(HareSlabs.LIDS[0][0],HareSlabs.LIDS[0][1])))
 	var stone := ProjectSettings.globalize_path("res://assets/fab/scans/%s_Color.jpg" % "granite")
 	var bumps := ProjectSettings.globalize_path("res://assets/fab/scans/%s_NormalGL.jpg" % "granite")
 	if FileAccess.file_exists(stone) and FileAccess.file_exists(bumps):

@@ -18,14 +18,18 @@ const TILT := .0065
 const BASE := .010
 # 땅 위로 띄우는 높이
 const OVER := .014
-# 배수선 홈의 반 폭과 맨홀을 끼운 구멍의 반지름
+# 배수선 홈의 반 폭
 const SLOT := .036
-const HOLE := .333
 # 맨홀(ORIGIN 에서 게임 x, z 로). 사진 N290 H270 에서 서쪽 흰 돌 바로 너머에 있다.
 const LID := Vector2(-4.47,.25)
-# 북쪽 배수선 옆의 네모난 작은 뚜껑과 그 반 폭. 사진 N277 H045.
-const HATCH := Vector2(12.8,-7.1)
-const HATCH_HALF := .195
+# 바닥에 끼운 뚜껑(길을 따라, 가로질러, 두 쪽의 반 폭, 모서리 수, 쇠살인지). 자리는 사진 N277·N290 에서 쟀다.
+const LIDS := [[-4.243,-1.428,.333,.333,40,false],[14.522,-1.838,.195,.195,4,false],
+	# 횡단 흰 돌 사이의 맨홀(N290 H135), 길 가운데의 작은 둥근 뚜껑(N277 H045)
+	[1.43,2.36,.32,.32,40,false],[12.77,-1.08,.17,.17,28,false],
+	# 남쪽 배수선에 걸친 둘(N277 H135)
+	[14.32,3.02,.215,.215,4,false],[11.93,2.93,.24,.15,4,false],
+	# 셔터 앞의 쇠살과 작은 뚜껑(N277 H000). 사진보다 턱이 넓어 25cm 길 쪽으로 냈다.
+	[13.60,-3.24,.15,.08,4,true],[13.17,-3.22,.055,.055,16,false]]
 # 따로 끼운 흰 돌(왼쪽, 위, 오른쪽, 아래). 셰이더의 BANDS 와 같다.
 const BANDS := [[-1.42,-3.89,1.62,-3.43],[-1.42,-2.90,2.09,-2.46],[-1.96,-2.08,2.15,-1.61],[-1.73,-1.15,2.22,-.69],
 	[-1.91,-.21,2.24,.24],[-1.86,.73,2.26,1.18],[-1.70,1.64,2.33,2.09],[-1.40,2.43,1.06,2.88],[1.80,2.40,2.47,2.85],
@@ -93,7 +97,9 @@ static func build(outline: PackedVector2Array,top: Callable) -> ArrayMesh:
 		a.append(Vector2(x,north(x)))
 		b.append(Vector2(x,south(x)))
 		x += .5
-	var hole: Array[PackedVector2Array] = [ring(along(ORIGIN+LID),HOLE,40),ring(along(ORIGIN+HATCH),HATCH_HALF,4)]
+	var hole: Array[PackedVector2Array] = []
+	for c: Array in LIDS:
+		hole.append(ring(Vector2(c[0],c[1]),Vector2(c[2],c[3]),c[4]))
 	facade = PackedVector2Array()
 	for i in edge.size():
 		var p := edge[i]
@@ -122,10 +128,9 @@ static func build(outline: PackedVector2Array,top: Callable) -> ArrayMesh:
 		bar(tool,BANDS[i],i,edge,top,hole)
 	for rail: Array in [[a,1.],[b,-1.]]:
 		gutter(tool,rail[0],rail[1],edge,top)
-	if Geometry2D.is_point_in_polygon(along(ORIGIN+LID),edge):
-		lid(tool,along(ORIGIN+LID),HOLE,40,top)
-	if Geometry2D.is_point_in_polygon(along(ORIGIN+HATCH),edge):
-		lid(tool,along(ORIGIN+HATCH),HATCH_HALF,4,top)
+	for c: Array in LIDS:
+		if Geometry2D.is_point_in_polygon(Vector2(c[0],c[1]),edge):
+			lid(tool,Vector2(c[0],c[1]),Vector2(c[2],c[3]),c[4],c[5],top)
 	return tool.commit()
 
 # 흰 돌 띠. 90cm 안팎으로 끊어 저마다 조금 다른 높이로 놓는다.
@@ -138,9 +143,27 @@ static func bar(tool: SurfaceTool,r: Array,id: int,edge: PackedVector2Array,top:
 	for k in count:
 		var at := from+(Vector2(step.x*k,0) if lengthwise else Vector2(0,step.y*k))
 		for part in Geometry2D.intersect_polygons(PackedVector2Array([at,at+Vector2(step.x,0),at+step,at+Vector2(0,step.y)]),edge):
-			for piece in Geometry2D.clip_polygons(part,hole[0]):
+			for piece in without(part,hole):
 				if piece.size()>2:
 					stone(tool,piece,at+step*.5,step,Vector2(k+id*13.,71.),top)
+
+# 구멍을 뺀 나머지. 구멍이 안에 통째로 들면 가운데를 갈라 두 조각으로 뺀다.
+static func without(part: PackedVector2Array,cuts: Array[PackedVector2Array]) -> Array[PackedVector2Array]:
+	var rest: Array[PackedVector2Array] = [part]
+	for cut in cuts:
+		var left: Array[PackedVector2Array] = []
+		for piece in rest:
+			var got := Geometry2D.clip_polygons(piece,cut)
+			if got.size()>1 and got.any(func(g: PackedVector2Array) -> bool: return Geometry2D.is_polygon_clockwise(g)):
+				got.clear()
+				var x := (cut[0].x+cut[cut.size()/2].x)*.5
+				for from: float in [x-9.,x]:
+					var side := PackedVector2Array([Vector2(from,-99),Vector2(from+9.,-99),Vector2(from+9.,99),Vector2(from,99)])
+					for half in Geometry2D.intersect_polygons(piece,side):
+						got.append_array(Geometry2D.clip_polygons(half,cut))
+			left.append_array(got)
+		rest = left
+	return rest
 
 static func shifted(row: PackedVector2Array,by: float) -> PackedVector2Array:
 	var out := PackedVector2Array()
@@ -148,11 +171,11 @@ static func shifted(row: PackedVector2Array,by: float) -> PackedVector2Array:
 		out.append(q+Vector2(0,by))
 	return out
 
-# 반지름(네모는 반 폭)이 1인 둘레의 i 번째 점
+# 반 폭이 1인 둘레의 i 번째 점
 static func corner(i: int,sides: int) -> Vector2:
 	return Vector2.from_angle(TAU*(i+.5)/sides)/cos(PI/sides)
 
-static func ring(mid: Vector2,r: float,sides: int) -> PackedVector2Array:
+static func ring(mid: Vector2,r: Vector2,sides: int) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	for i in sides:
 		out.append(mid+corner(i,sides)*r)
@@ -166,16 +189,32 @@ static func place(q: Vector2,down: float,top: Callable) -> Vector3:
 static func gutter(tool: SurfaceTool,row: PackedVector2Array,inner: float,edge: PackedVector2Array,top: Callable) -> void:
 	# 가로 자리, 깊이, 다음 면의 부품 번호
 	var shape := [[-SLOT,-.002,1.],[-SLOT,.004,2.],[.014,.004,2.],[.014,.0115,3.],[.030,.0115,2.],[.030,.003,2.],[SLOT,.003,1.],[SLOT,-.002,0.]]
+	# 배수선에 걸친 뚜껑 자리는 끊는다.
+	var spans := []
 	for i in row.size()-1:
-		if not Geometry2D.is_point_in_polygon((row[i]+row[i+1])*.5,edge):
+		var parts := [[row[i],row[i+1]]]
+		for c: Array in LIDS:
+			if absf(row[i].y-c[1])>c[3]+SLOT:
+				continue
+			var next := []
+			for s: Array in parts:
+				var from: float = s[0].x
+				var to: float = s[1].x
+				for cut: Array in [[from,minf(to,c[0]-c[2])],[maxf(from,c[0]+c[2]),to]]:
+					if cut[1]-cut[0]>.001:
+						next.append([s[0].lerp(s[1],(cut[0]-from)/(to-from)),s[0].lerp(s[1],(cut[1]-from)/(to-from))])
+			parts = next
+		spans.append_array(parts)
+	for span: Array in spans:
+		if not Geometry2D.is_point_in_polygon((span[0]+span[1])*.5,edge):
 			continue
 		for k in shape.size()-1:
 			var s: Array = shape[k]
 			var n: Array = shape[k+1]
-			var a := place(row[i]+Vector2(0,s[0]*inner),s[1],top)
-			var b := place(row[i+1]+Vector2(0,s[0]*inner),s[1],top)
-			var c := place(row[i+1]+Vector2(0,n[0]*inner),n[1],top)
-			var d := place(row[i]+Vector2(0,n[0]*inner),n[1],top)
+			var a := place(span[0]+Vector2(0,s[0]*inner),s[1],top)
+			var b := place(span[1]+Vector2(0,s[0]*inner),s[1],top)
+			var c := place(span[1]+Vector2(0,n[0]*inner),n[1],top)
+			var d := place(span[0]+Vector2(0,n[0]*inner),n[1],top)
 			# 홈 안쪽에서 보이는 쪽이 앞이다.
 			var see := Vector3.UP
 			if is_equal_approx(s[0],n[0]):
@@ -185,11 +224,25 @@ static func gutter(tool: SurfaceTool,row: PackedVector2Array,inner: float,edge: 
 				face(tool,tri,Vector3.UP,Vector2(.5,s[2]),see)
 
 # 맨홀. 길과 같은 잔돌을 채운 뚜껑이 쇠테 안에 3mm 가라앉아 조금 기울어 있다.
-static func lid(tool: SurfaceTool,mid: Vector2,r: float,sides: int,top: Callable) -> void:
+static func lid(tool: SurfaceTool,mid: Vector2,r: Vector2,sides: int,grate: bool,top: Callable) -> void:
 	var base: float = top.call(back(mid))+OVER
 	var lean := Vector2(.007,-.005)
-	# 반지름, 깊이, 다음 면의 부품 번호
-	var row := [[r,.022,4.],[r,-.001,4.],[r-.013,-.001,4.],[r-.013,.010,3.],[r-.019,.010,4.],[r-.019,.0025,4.],[r-.029,.0025,5.],[r-.029,.0045,5.],[0.,.0045,5.]]
+	# 둘레에서 들어온 거리, 깊이, 다음 면의 부품 번호
+	var row := [[0.,.022,4.],[0.,-.001,4.],[.013,-.001,4.],[.013,.010,3.],[.019,.010,4.],[.019,.0025,4.],[.029,.0025,5.],[.029,.0045,5.],[INF,.0045,5.]]
+	if r.x<.1:
+		# 손바닥만 한 것은 돌을 채우지 않은 무쇠 뚜껑이다.
+		row = [[0.,.022,4.],[0.,-.001,4.],[.008,-.001,4.],[.008,.003,4.],[INF,.003,4.]]
+	if grate:
+		row = [[0.,.022,4.],[0.,-.001,4.],[.013,-.001,4.],[.013,.010,3.],[INF,.010,3.]]
+		var wide := r.x-.013
+		for k in range(1,9):
+			var x := lerpf(-wide,wide,k/9.)
+			var flat := []
+			for off: Vector2 in [Vector2(x-.006,-r.y+.013),Vector2(x+.006,-r.y+.013),Vector2(x+.006,r.y-.013),Vector2(x-.006,r.y-.013)]:
+				var p := back(mid+off)
+				flat.append(Vector3(p.x,base-.0005,p.y))
+			face(tool,[flat[0],flat[1],flat[2]],Vector3.UP,Vector2(.6,4.),Vector3.UP)
+			face(tool,[flat[0],flat[2],flat[3]],Vector3.UP,Vector2(.6,4.),Vector3.UP)
 	for i in sides:
 		var u := corner(i,sides)
 		var v := corner(i+1,sides)
@@ -199,7 +252,7 @@ static func lid(tool: SurfaceTool,mid: Vector2,r: float,sides: int,top: Callable
 			var tilt := lean if k>3 else Vector2.ZERO
 			var pts := []
 			for item: Array in [[u,s],[v,s],[v,n],[u,n]]:
-				var off: Vector2 = item[0]*item[1][0]
+				var off: Vector2 = item[0]*(r-Vector2.ONE*item[1][0]) if is_finite(item[1][0]) else Vector2.ZERO
 				var flat := back(mid+off)
 				pts.append(Vector3(flat.x,base-item[1][1]+tilt.dot(off),flat.y))
 			var see := Vector3.UP
@@ -208,7 +261,7 @@ static func lid(tool: SurfaceTool,mid: Vector2,r: float,sides: int,top: Callable
 				var way := back(mid+u+v)-back(mid)
 				see = Vector3(way.x,0,way.y)*(1. if k in [0,4] else -1.)
 			face(tool,[pts[0],pts[1],pts[2]],Vector3.UP,Vector2(.6,s[2]),see)
-			if n[0]>0.:
+			if is_finite(n[0]):
 				face(tool,[pts[0],pts[2],pts[3]],Vector3.UP,Vector2(.6,s[2]),see)
 
 static func lay(tool: SurfaceTool,region: PackedVector2Array,size: Vector2,band: int,top: Callable,hole: Array[PackedVector2Array]) -> void:
@@ -226,7 +279,6 @@ static func lay(tool: SurfaceTool,region: PackedVector2Array,size: Vector2,band:
 
 # 맨홀과 흰 돌 둘레에서 판을 잘라 맞춘다. 흰 돌은 제 높이로 따로 놓인다.
 static func fit(tool: SurfaceTool,part: PackedVector2Array,mid: Vector2,size: Vector2,id: Vector2,top: Callable,hole: Array[PackedVector2Array]) -> void:
-	var rest: Array[PackedVector2Array] = [part]
 	var cuts := hole.duplicate()
 	for i in BANDS.size():
 		var r: Array = BANDS[i]
@@ -234,12 +286,7 @@ static func fit(tool: SurfaceTool,part: PackedVector2Array,mid: Vector2,size: Ve
 			continue
 		var pale := PackedVector2Array([Vector2(r[0],r[1]),Vector2(r[2],r[1]),Vector2(r[2],r[3]),Vector2(r[0],r[3])])
 		cuts.append(pale)
-	for cut in cuts:
-		var left: Array[PackedVector2Array] = []
-		for piece in rest:
-			left.append_array(Geometry2D.clip_polygons(piece,cut))
-		rest = left
-	for piece in rest:
+	for piece in without(part,cuts):
 		if piece.size()>2:
 			stone(tool,piece,mid,size,id,top)
 

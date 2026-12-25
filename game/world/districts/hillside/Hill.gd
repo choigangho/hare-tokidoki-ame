@@ -57,6 +57,10 @@ var view_flight := {}
 var view_net := PackedVector3Array()
 ## 맨 위 굽이의 철망 밑선(west/BrowLine.gd)
 var brow_net := PackedVector3Array()
+## 학교 앞길 난간 밑의 낮은 턱. 겉은 west/SchoolStair.gd가 세운다.
+var school_curb := PackedVector3Array()
+## 덩굴 비탈길에서 능선까지 이어지는 흰 난간의 밑선
+var vine_rail := PackedVector3Array()
 var view_drain := PackedVector3Array()
 var view_rail := []
 var thread_row := preload("res://world/districts/shopping/ThreadRow.gd").new()
@@ -357,6 +361,11 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 				BrowLine.bounds(self,edge_of(points.slice(0,-17)))
 				SchoolLanding.net(self,edge_of(points.slice(-18)))
 				continue
+			if record.lane=="vine_lane":
+				# 덩굴 비탈길의 흰 난간은 west/VineLane.gd가 세운다.
+				vine_rail = edge_of(points)
+				wall_boundary(vine_rail)
+				continue
 			if record.lane=="LN023":
 				SchoolFork.ridge(self,edge_of(points))
 				continue
@@ -539,17 +548,8 @@ func build_outskirts(concrete: Texture2D,ground: Callable,extension: Array,turn:
 	span(end,Vector3(149.36,30.232,-121.88),.39,.114,"a09a88")
 	if ground.is_valid():
 		orchard_trail.garden(self,ground)
-	var tin := preload("res://world/districts/hillside/TinGarden.gd").new()
-	add_child(tin)
-	tin.build(concrete)
-	curb_run(PackedVector3Array([Vector3(82.29,75.51,-199.32),Vector3(82.4,75.68,-199.86),
-		Vector3(82.63,75.84,-200.34),Vector3(83.01,76.0,-200.71),Vector3(83.37,76.16,-201.03),
-		Vector3(83.75,76.29,-201.38),Vector3(84.19,76.35,-201.74)]),false)
-	# LN096의 창고 쪽 모서리에서 LN147의 낭떠러지와 위층 현관 다리까지 잇는다.
-	fence([[83.24,199.21,75.53],[83.33,199.69,75.69],[83.4,199.98,75.83],
-		[83.65,200.27,76.0],[83.92,200.57,76.16],[84.21,200.9,76.29],
-		[84.55,201.15,76.35],[84.9,201.35,76.35],[85.36,201.45,76.26],
-		[85.86,201.55,76.1],[86.78,201.91,75.96],[87.77,202.26,75.88],
+	# 갈림길 오른쪽 길이 끝나는 데서 LN147의 낭떠러지와 위층 현관 다리까지 잇는다.
+	fence([[87.22,201.52,75.86],[87.77,202.26,75.88],
 		[88.44,203.02,75.92],[89.15,203.75,75.93],[89.85,204.48,75.92],
 		[90.55,205.21,75.91],[91.25,205.95,75.85],[91.95,206.68,75.74],
 		[92.57,207.27,75.6]])
@@ -1212,14 +1212,8 @@ func bath_handrail(points: Array) -> void:
 func join_landings(records: Array) -> void:
 	var runs := {}
 	for record: Dictionary in records:
-		if not record.rails.is_empty() and record.lane in ["LN058","LN003","LN124","LN141","LN095","LN138"]:
+		if not record.rails.is_empty() and record.lane in ["LN058","LN003","LN124","LN141"]:
 			runs[record.lane] = record.rails
-	# 양철집 앞 경사로에서 내려가는 계단까지. LN096 갈림길은 반대편에 남긴다.
-	if runs.has("LN095") and runs.has("LN138"):
-		var down: Array = runs.LN138[0]
-		down.append_array([[82.27,195.08,74.44],[81.91,195.43,74.63],
-			[81.52,195.74,74.81],[81.09,196.01,75.0],[80.59,196.24,75.19],[80.12,196.39,75.31]])
-		down.append_array(runs.LN095.pop_front())
 	# 북서쪽 50단과 정상 샛길은 양쪽의 첫 점이 마주 본다.
 	if runs.has("LN058") and runs.get("LN003",[]).size()>=3:
 		var steps: Array = runs.LN058[0]
@@ -1708,8 +1702,6 @@ func blocked(at: Vector2,height: float) -> bool:
 	if at.x>395 and preload("res://world/districts/hillside/RidgeSeat.gd").blocked(at):
 		return true
 	if at.x>349 and preload("res://world/railway/TrainSeat.gd").blocked(at):
-		return true
-	if preload("res://world/districts/hillside/TinGarden.gd").blocked(at):
 		return true
 	if at.x>181. and at.x<201. and at.y< -125. and at.y> -151.:
 		for trunk in lemon_trees:

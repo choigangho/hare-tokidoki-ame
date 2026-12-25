@@ -6,6 +6,8 @@ const TUBE := 1.5
 const SHOP := 2.
 var town: Node3D
 var on := false
+# 이웃한 형광등을 몇 개씩 한 줄로 묶는지. 묶을수록 한 점에 닿는 등이 줄어 가볍다.
+var bundle := 4
 var tubes: Array[AreaLight3D] = []
 var shops: Array[AreaLight3D] = []
 
@@ -14,17 +16,30 @@ func build(target: Node3D) -> void:
 	var arcade: Node3D = town.get_node_or_null("Arcade")
 	if not arcade:
 		return
+	var row: Array[float] = []
 	var at: float = arcade.WEST+2.2
 	while at<arcade.EAST:
-		arcade.turn_at(at)
+		row.append(at)
+		at += arcade.LAMP_STEP
+	for k in range(0,row.size(),bundle):
+		var from: float = row[k]
+		var to: float = row[mini(k+bundle,row.size())-1]
+		var middle := (from+to)*.5
 		for side: float in [-1.,1.]:
 			var lean := -atan2(arcade.RIM-arcade.EAVE,(arcade.GLASS_N-arcade.NORTH) if side<0 else (arcade.GLASS_S-arcade.SOUTH))
+			arcade.turn_at(from)
+			var a: Vector3 = arcade.wall*arcade.under(from,side,.55,.13)
+			arcade.turn_at(to)
+			var b: Vector3 = arcade.wall*arcade.under(to,side,.55,.13)
+			arcade.turn_at(middle)
 			var turn: Basis = arcade.wall.basis*Basis(Vector3.RIGHT,lean)
 			if (turn*Vector3.UP).y<0.:
 				turn = turn*Basis(Vector3.RIGHT,PI)
 			# 넓은 빛은 제 -Z 쪽을 비춘다.
-			tubes.append(panel(Vector2(arcade.LAMP_LONG,.12),Transform3D(turn*Basis(Vector3.RIGHT,-PI*.5),arcade.wall*arcade.under(at,side,.55,.13)),11.))
-		at += arcade.LAMP_STEP
+			# 닿는 거리는 하나씩 비추던 때(11m)와 밝기가 같아지는 값이다.
+			var tube := panel(Vector2(to-from+arcade.LAMP_LONG,.12),Transform3D(turn*Basis(Vector3.RIGHT,-PI*.5),(a+b)*.5),10.2)
+			tube.set_meta("count",roundi((to-from)/arcade.LAMP_STEP)+1)
+			tubes.append(tube)
 	arcade.wall = arcade.straight
 	for lit: Array in HareFinish.windows:
 		var half: float = (lit[1] as Vector3).length()
@@ -42,7 +57,8 @@ func panel(size: Vector2,place: Transform3D,reach: float) -> AreaLight3D:
 	pane.light_specular = .5
 	pane.shadow_enabled = false
 	pane.distance_fade_enabled = true
-	pane.distance_fade_begin = 32.
+	# 거리는 가운데에서 재므로 긴 줄은 반 길이만큼 더 멀리서 끈다.
+	pane.distance_fade_begin = 32.+size.x*.5
 	pane.distance_fade_length = 10.
 	add_child(pane)
 	pane.global_transform = place
@@ -58,6 +74,6 @@ func wear(enabled: bool) -> void:
 func follow(lamp: OmniLight3D,glow: float) -> void:
 	for tube in tubes:
 		tube.light_color = lamp.light_color
-		tube.light_energy = TUBE*lamp.light_energy
+		tube.light_energy = TUBE*lamp.light_energy*float(tube.get_meta("count"))
 	for pane in shops:
 		pane.light_energy = SHOP*glow
