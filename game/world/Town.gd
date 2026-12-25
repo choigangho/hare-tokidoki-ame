@@ -714,6 +714,7 @@ func _ready() -> void:
 		sail_shop.closed_shop(shore_row.timber,shore_row.typeface)
 		var avenue := preload("res://world/roads/Avenue.gd").new()
 		avenue.name = "Avenue"
+		avenue.soil = village.finish("Soil")
 		add_child(avenue)
 		avenue.build(world.roads,walker,village.surfaces.get("Asphalt031"))
 		var west_road := preload("res://world/districts/east/WestRoad.gd").new()

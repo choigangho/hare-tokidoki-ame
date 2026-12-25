@@ -10,6 +10,7 @@ var garden: Node3D
 var walker: Walk
 var kerb := PackedVector2Array()
 var cement: Texture2D
+var soil: Material
 var rods := {}
 var spine := PackedVector2Array()
 var reach := PackedFloat32Array()
@@ -27,7 +28,7 @@ var snug := false
 # 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
 const GRAINS := {
 	"pane":["87939a"],
-	"painted":["63472f","b4b8b7","dfe3e2","25282b","4a4d4e","a8958c","3f4243","8f9392","5c4c45","a9b4bd","b9bfc2","2f55a8","d8452f","d9772f"],
+	"painted":["63472f","b4b8b7","dfe3e2","25282b","4a4d4e","a8958c","3f4243","8f9392","5c4c45","a9b4bd","b9bfc2","2f55a8","d8452f","d9772f","87a0a6","8fa087"],
 	"plaster":["ccd0ce","d9d5c9"],
 	"cement":["b9b5aa","9b9a95","8b8b86","74716b","807d76"]}
 
@@ -420,7 +421,7 @@ func rail_side() -> void:
 	tool.generate_tangents()
 	var node := MeshInstance3D.new()
 	node.mesh = tool.commit()
-	node.material_override = slab_skin("868989",Vector2(.9,.45))
+	node.material_override = slab_skin("73797e",Vector2(.9,.45))
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.visibility_range_end = 90.
 	add_child(node)
@@ -447,7 +448,7 @@ func rail_side() -> void:
 
 ## N355·N368·N371. 정류장 앞에서 남서쪽으로 이어지는 선로 쪽 보도와 난간, 잔디 뒤 긴 생울타리.
 func station_side(rows: Array) -> void:
-	var skin := slab_skin("868989",Vector2(.9,.45))
+	var skin := slab_skin("73797e",Vector2(.9,.45))
 	var raised := []
 	var flat := []
 	var raised_uv := []
@@ -478,8 +479,11 @@ func station_side(rows: Array) -> void:
 			flat_uv.append(paint)
 	sheet(raised,raised_uv,skin)
 	carpet(flat,flat_uv,.022,skin)
+	turf_edge(rows)
 	rail(guard)
-	hedge([Vector2(138.4,-11.7),Vector2(143.2,-15.4),Vector2(147.3,-17.8),Vector2(152.9,-22.0),Vector2(157.1,-24.5),Vector2(160.6,-27.2),Vector2(165.4,-30.6),Vector2(169.6,-33.6),Vector2(173.6,-36.2)])
+	hedge([Vector2(138.4,-11.7),Vector2(143.2,-15.4),Vector2(147.3,-17.8),Vector2(152.9,-22.0),Vector2(157.1,-24.5),Vector2(160.6,-27.2),Vector2(164.6,-30.0)])
+	map_board(footing(Vector2(168.3,-30.6)))
+	service_pole(footing(Vector2(166.4,-32.0)))
 	# 잔디의 공원등과 나무 화분대
 	for spot: Array in [[-8,10.9],[4,11.4]]:
 		var at := lawn_spot(rows,spot[0],spot[1])
@@ -550,6 +554,80 @@ func sheet(rows: Array,uvs: Array,mat: Material) -> void:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.visibility_range_end = 110.
 	add_child(node)
+
+## N371 H315. 보도 판석 끝에서 잔디로 올라가는 짧은 풀 비탈. 구운 땅의 흙 옆면을 덮는다.
+func turf_edge(rows: Array) -> void:
+	if not soil:
+		return
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(0)
+	var before := []
+	for row: Array in rows:
+		var a: Vector3 = row[0]
+		var side: Vector3 = row[1]
+		var j: int = row[2]
+		var edge := 7.20 if j<=12 else 7.45
+		var far := a+side*(edge+.55)
+		var top: float = walker.grid_height(Vector2(far.x,far.z))
+		var low: float = a.y+.09
+		var line := []
+		var steps: bool = walker.station_garden and (is_finite(walker.station_garden.step_height(Vector2(far.x,far.z))) or is_finite(walker.station_garden.lawn_height(Vector2(far.x,far.z))))
+		if is_finite(top) and not steps and top>low and top-low<.9:
+			for d: float in [0.,.05,.10,.16,.22,.30,.55]:
+				var p := a+side*(edge+d)
+				p.y = lerpf(low,top+.018,smoothstep(-.02,.27,d))
+				line.append(to_local(p))
+		if line and before:
+			for k in line.size()-1:
+				var quad: Array[Vector3] = [before[k],line[k],before[k+1],line[k+1]]
+				var order := [0,1,2,1,3,2]
+				if (quad[1]-quad[0]).cross(quad[2]-quad[0]).y>0.:
+					order = [0,2,1,1,2,3]
+				for n: int in order:
+					tool.set_color(Color(.14198,.16364,.07593))
+					tool.set_uv(Vector2.ZERO)
+					tool.add_vertex(quad[n])
+		before = line
+	tool.index()
+	tool.generate_normals()
+	var node := MeshInstance3D.new()
+	node.name = "TurfEdge"
+	node.mesh = tool.commit()
+	node.material_override = soil
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+
+## N354 H270·N371 H315. 생울타리 끝의 비스듬한 안내 지도판. 글자는 비워 둔다.
+func map_board(foot: Vector3) -> void:
+	var turn := Basis(Vector3.UP,.72)
+	for x: float in [-.52,.52]:
+		piece(foot+turn*Vector3(x,.34,0.),Vector3(.075,.78,.075),"8f9392",turn)
+	var tilt := turn*Basis(Vector3.RIGHT,.62)
+	var face := foot+Vector3.UP*.86
+	piece(face,Vector3(1.62,.055,.86),"4a4d4e",tilt)
+	piece(face+tilt*Vector3(0.,.033,0.),Vector3(1.54,.012,.78),"b4b8b7",tilt)
+	for part: Array in [[-.40,-.02,.62,.56,"87a0a6"],[.36,-.16,.60,.24,"8fa087"],[.36,.17,.60,.03,"8f9392"],[.36,.24,.60,.03,"8f9392"],[.30,.31,.48,.03,"8f9392"]]:
+		piece(face+tilt*Vector3(part[0],.041,part[1]),Vector3(part[2],.006,part[3]),part[4],tilt)
+	walker.lamp_posts.append(to_global(foot))
+
+## N354 H270·N371 H315. 생울타리 끝 철망 앞의 콘크리트 전주. 가로목 세 줄과 변압기 하나.
+func service_pole(foot: Vector3) -> void:
+	tube(rods,foot+Vector3.UP*4.9,.135,9.9,"9b9a95")
+	for h: float in [2.1,5.6,6.4,7.2]:
+		tube(rods,foot+Vector3.UP*h,.15,.05,"8f9392")
+	var turn := Basis(Vector3.UP,.72)
+	for row: Array in [[9.55,2.3],[8.75,1.9],[8.1,1.3]]:
+		var tall: float = row[0]
+		var wide: float = row[1]
+		piece(foot+Vector3.UP*tall+turn*Vector3(0.,0.,.16),Vector3(wide,.085,.085),"8f9392",turn)
+		for x: float in [-.46,-.24,.24,.46]:
+			tube(rods,foot+turn*Vector3(x*wide,0.,.16)+Vector3.UP*(tall+.13),.045,.18,"dfe3e2")
+	var can := foot+turn*Vector3(-.42,7.0,.12)
+	tube(rods,can,.25,.78,"a9b4bd")
+	tube(rods,can+Vector3.UP*.41,.27,.05,"8f9392")
+	piece(foot+turn*Vector3(-.2,6.8,.1),Vector3(.45,.07,.07),"8f9392",turn)
+	walker.lamp_posts.append(to_global(foot))
 
 ## 두껍게 우거진 긴 생울타리. 둥근 덩어리를 겹쳐 윗선이 고르지 않다. 짙은 초록이고 사람 키의 두 배에 가깝다(N326 H180, N371 H315).
 func hedge(line: Array) -> void:
@@ -828,7 +906,7 @@ func crossing_corner() -> void:
 		var wide := (row[0] as Vector3).distance_to(row[1])
 		uvs.append([Vector2(gone,0.),Vector2(gone,wide),Vector2(gone,wide+(row[1] as Vector3).distance_to(row[2]))])
 	span(rows[-1][0]-Vector3.UP*.05,rows[-1][2]-Vector3.UP*.05,.12,.14,"9b9a95")
-	sheet(rows,uvs,slab_skin("868989",Vector2(.9,.45)))
+	sheet(rows,uvs,slab_skin("73797e",Vector2(.9,.45)))
 
 ## 보도판과 널 울타리 사이의 좁은 아스팔트(N342)
 func asphalt_strip(from: Vector2,to: Vector2) -> void:

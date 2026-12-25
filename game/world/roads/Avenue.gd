@@ -22,14 +22,16 @@ var station_crossing := PackedVector3Array()
 var south_kerb := PackedVector3Array()
 # 선로 쪽 보도의 칸마다 [차선 중심, 바깥 방향, 번호]
 var rail_rows := []
+# 보도 옆 풀밭 턱에 쓰는 흙 재질(Town 이 넘긴다)
+var soil: Material
 var grain: Texture2D
 
 # 선로 쪽 연석이 곧게 뻗기 시작하는 칸
 const RAIL_START := 11
 
 # 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
-const GRAINS := {"cement":["847d72","a8a194"],
-	"painted":["626963","787f79"]}
+const GRAINS := {"cement":["8f908d","55585c"],
+	"painted":["8d9092","626963","787f79"]}
 
 func part_material(tint: String) -> Material:
 	var grained := HarePartGrain.pick(GRAINS,tint)
@@ -111,6 +113,7 @@ func build(roads: Array, walker: Walk, asphalt: Texture2D) -> void:
 		south_kerb.append(point_at(i,-4.44-1.55*smoothstep(23.,26.,i)*(1.-smoothstep(32.,36.,i))))
 	var walks := preload("res://world/districts/station/StationWalks.gd").new()
 	add_child(walks)
+	walks.soil = soil
 	walks.build(walker,south_kerb,rail_rows)
 	finish_parts()
 
@@ -446,8 +449,8 @@ func station_offset(j: int) -> float:
 
 func station_paving(a: Vector3,b: Vector3,side: Vector3,next: Vector3) -> void:
 	# 판석은 StationWalks.gd 의 station_side() 가 편다.
-	span(a+side*5.71+Vector3.UP*.035,b+next*5.71+Vector3.UP*.035,3.08,.10,"847d72")
-	span(a+side*3.78+Vector3.UP*.045,b+next*3.78+Vector3.UP*.045,.37,.204,"a8a194")
+	span(a+side*5.71+Vector3.UP*.035,b+next*5.71+Vector3.UP*.035,3.02,.10,"8f908d")
+	span(a+side*3.78+Vector3.UP*.045,b+next*3.78+Vector3.UP*.045,.37,.204,"55585c")
 
 func station_sign(foot: Vector3) -> void:
 	var round_parts := {}
@@ -456,6 +459,8 @@ func station_sign(foot: Vector3) -> void:
 		var disc := foot+Vector3(-.41+i*.116,6.17-i*1.04,.147)
 		span(disc-Vector3.BACK*.095,foot+Vector3.UP*(6.17-i*1.04),.057,.064,STEEL)
 		tube(round_parts,disc,.452,.065,"aa4234",0.,PI*.5)
+		# 뒷면은 칠하지 않은 회색 판이다(N371 H225).
+		tube(round_parts,disc-Vector3.BACK*.028,.458,.030,"8d9092",0.,PI*.5)
 		tube(round_parts,disc+Vector3.BACK*.039,.365,.024,PAINT if i==0 else "436bab",0.,PI*.5)
 		if i==1:
 			piece(disc+Vector3.BACK*.061,Vector3(.565,.057,.021),"aa4234",Basis(Vector3.BACK,-.76))
@@ -474,6 +479,7 @@ func station_sign(foot: Vector3) -> void:
 	piece(foot+Vector3(0,4.13,0),Vector3(1.11,.093,.093),STEEL)
 	piece(foot+Vector3(-.26,4.12,0),Vector3(.29,.51,.29),"747774")
 	piece(board,Vector3(.593,.95,.087),red)
+	piece(board-Vector3.BACK*.04,Vector3(.606,.962,.03),"8d9092")
 	piece(board+Vector3(0,.123,.054),Vector3(.51,.591,.026),"ccd5da")
 	var center := board+Vector3(0,.12,.089)
 	tube(round_parts,center+Vector3.UP*.163,.043,.033,ink,0.,PI*.5)

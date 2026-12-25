@@ -139,7 +139,7 @@ func build(wood: Texture2D,stone: Material,height_at: Callable,cement: Texture2D
 	edge(BANK.slice(0,7)+[Vector2(146.1,-3.12)],true,height_at,cement)
 	edge([Vector2(148.7,-5.57)]+BANK.slice(7),true,height_at,cement)
 	lawn_steps()
-	road_rail(height_at)
+	# 차도 쪽 난간은 StationWalks.gd 의 station_side() 가 보도와 함께 세운다.
 	var bench := preload("res://world/railway/TrainSeat.gd").new()
 	add_child(bench)
 	bench.build()
@@ -419,26 +419,6 @@ func sunflower(mesh: HareBorder,tip: Vector3,index: int) -> void:
 		mesh.face(tip+a*.05,left,right,Color("ec8e19"),Color("ffd34a"))
 		mesh.face(tip+a*.05,right,tip+b*.05,Color("ec8e19"),Color("ffb721"))
 		mesh.face(left,right,outer,Color("ffd34a"),Color("ffe77c"))
-
-# 횡단보도 앞에서 끝나는 세 줄 난간. 벤치 쪽 보도와 차도를 나눈다.
-func road_rail(height_at: Callable) -> void:
-	var a := Vector2(148.1,5.51)
-	var b := Vector2(173.32,-21.58)
-	bounds.append(PackedVector2Array([a,b]))
-	var prev := Vector3.ZERO
-	for i in 17:
-		var p := a.lerp(b,i/16.)
-		var foot := Vector3(p.x,height_at.call(p),p.y)
-		if not is_finite(foot.y):
-			# 보행 격자 밖 차도 가장자리는 역 앞길 중심선 표고를 따른다.
-			foot.y = 2.91+.045*clampf(absf(p.x-157.26)/15.,0.,1.)
-		posts.append(foot)
-		tube(tubes,foot+Vector3.UP*.43,.043,1.05,"393b3a")
-		tube(tubes,foot+Vector3.UP*.055,.077,.16,"78756b")
-		if i>0:
-			for level: float in [.31,.61,.91]:
-				span(prev+Vector3.UP*level,foot+Vector3.UP*level,.043,.045,"373936")
-		prev = foot
 
 # N382 잔디 비탈. 기존 산책길과 벤치를 유지하고 담 사이로 다섯 단을 잇는다.
 const LAWN := Vector3(147.4,3.25,-4.34)

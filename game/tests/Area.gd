@@ -145,6 +145,8 @@ func raise(part: Array) -> void:
 	if part[3]=="roads":
 		if part[0]=="WestAvenue":
 			node.road_material = village.finish("Paving")
+		if part[0]=="Avenue":
+			node.soil = village.finish("Soil")
 		given = [world.roads,walker,village.surfaces.get("Asphalt031")]
 	else:
 		for c: String in part[3]:
