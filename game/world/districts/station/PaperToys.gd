@@ -2,7 +2,15 @@ extends "res://world/buildings/Shop.gd"
 ## N338. 문 닫은 종이 장난감 가게와 동쪽 차고. 원점은 B2403 남서 모서리.
 var pipes := {}
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"plaster":["93a3b1"],
+	"cement":["494744","a29d94","676257","aaa6a0","b2afa1"],
+	"wood":["534e46"]}
+
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
 	var skin := HareRowSkin.of(tint)
 	return skin if skin else super.part_material(tint)
 

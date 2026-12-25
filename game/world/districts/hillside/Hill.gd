@@ -69,7 +69,17 @@ var pass_house: PassHouse
 const HydrangeaHouse := preload("res://world/districts/hillside/HydrangeaHouse.gd")
 var hydrangea_house: HydrangeaHouse
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"cement":["47443e","69675f","71736e","736e64","a19b84","858988","837e74","a29f95","948e82"],
+	"plaster":["d4cbb4"],
+	"wood":["32271f","725744"],
+	"old_wood":["875849","986156","88564d"],
+	"painted":["4f5a57","485854","586561","d4d1bf"]}
+
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
 	if tint in ["school_rock","school_oak","school_ash","school_white","school_silver","school_grey","school_pale","school_tan"]:
 		return SchoolFork.surface(tint)
 	if tint=="ridge_stone" and masonry:

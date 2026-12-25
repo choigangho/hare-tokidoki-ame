@@ -6,7 +6,16 @@ const BLUE := "385168"
 const GOLD := "c49a60"
 var rounds := {}
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"wood":["2b2622","4f4841","1b1817","1d1613","4b4640","302a25"],
+	"cement":["484440","514f49","555459"],
+	"painted":["aeb0a6","2b2a27","c2b7a7"],
+	"glazed":["54514e","494949"]}
+
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
 	var skin := HareRowSkin.of(tint)
 	if skin:
 		return skin

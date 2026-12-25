@@ -9,6 +9,18 @@ const SILL := "927660"
 const ZINC := "586964"
 const BLUE := "254665"
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"painted":["777d85","858990","898c92","586964"],
+	"cement":["908879","aea390"],
+	"plaster":["50392b"],
+	"old_wood":["372f2a","664938","211d1b"]}
+
+func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
+	return super.part_material(tint)
+
 func build(house: Dictionary) -> void:
 	var origin: Array = house.poly[5]
 	var end: Array = house.poly[4]

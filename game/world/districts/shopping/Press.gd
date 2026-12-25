@@ -15,6 +15,17 @@ var road := PackedVector3Array()
 var box_at := Vector3.ZERO
 var frontage := Transform3D.IDENTITY
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"wood":["70503c","815e47","76543d","6f513c","443832","392e29","2f2825"],
+	"painted":["476967","383934","636679","868e96","842823","b33d2c","978876","394641"],
+	"cement":["716d67","817d71"]}
+
+func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
+	return super.part_material(tint)
+
 func build(roads: Array,ground_height: Callable) -> void:
 	for item: Dictionary in roads:
 		var pts: Array = item.pts

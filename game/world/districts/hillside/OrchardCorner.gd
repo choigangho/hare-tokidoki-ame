@@ -7,11 +7,21 @@ const METAL := "676863"
 const CAP := "ac9e88"
 const BED := Rect2(4.24,-.04,1.14,.77)
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"painted_wood":["646872"],
+	"cement":["898073","807565"],
+	"old_wood":["69594e","736357","5a524e","786859"],
+	"plaster":["bab8b0"],
+	"stone":["ac9e88"]}
+
 static func wall() -> Transform3D:
 	var axis := Vector3(2.14,0,4.89).normalized()
 	return Transform3D(Basis(axis,Vector3.UP,axis.cross(Vector3.UP)),START)
 
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
 	if tint==CEDAR or tint==RAIL:
 		return joinery(tint)
 	return super.part_material(tint)

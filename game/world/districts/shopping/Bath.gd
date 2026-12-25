@@ -13,7 +13,16 @@ const FRAME := "603e2e"
 const Lane := preload("res://world/districts/west/BathLane.gd")
 var porch: HareBath
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"cement":["817c70","908a7c","868276","888477","716f65"],
+	"glazed":["789c92"],
+	"wood":["51483e","603e2e"],
+	"painted":["416968","35434a","78624c"]}
+
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
 	if tint==GLAZE:
 		var glass := ShaderMaterial.new()
 		glass.shader = preload("res://shaders/BathGlass.gdshader")

@@ -5,7 +5,17 @@ var rough: Texture2D
 const PLASTER := "807970"
 const WORN := "645f5b"
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"brick":["743f35","874e40","794337","81483d","65352d","945648","673d33","593c34"],
+	"cement":["5b3931","706761","b3a998","9f9991"],
+	"plaster":["d2d1ce","e7e6e4","e0deda","dddcd6","dad9cf","deddd7","d5c5ad","cdcac4"],
+	"wood":["493129","392d29","483932","3b302c","362b26","613d3b"],
+	"painted":["352924","414545","655b4b","342921","76787a"]}
+
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
 	if tint=="blocks":
 		return blocks
 	var mat := super.part_material(tint) as StandardMaterial3D

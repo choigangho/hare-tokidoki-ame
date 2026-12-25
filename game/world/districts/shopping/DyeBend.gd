@@ -6,6 +6,11 @@ const RUN := Vector3(6.,0.,-4.11)
 const LANDING := .32
 const POST := Vector3(4.38,0.,1.06)
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"stone":["b8a688"],
+	"painted":["4f665c"],
+	"old_wood":["815139"]}
+
 static func frame() -> Transform3D:
 	var axis := RUN.normalized()
 	return Transform3D(Basis(axis,Vector3.UP,axis.cross(Vector3.UP)),BASE)
@@ -17,6 +22,9 @@ static func blocked(at: Vector2) -> bool:
 	return p.x>LANDING-.22 and p.x<RUN.length()+.14 and p.z>-.1 and p.z<1.117
 
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
 	if tint=="bank":
 		var bay := preload("res://world/districts/hillside/BayLane.gd").new()
 		var stone := bay.diamond_bank()

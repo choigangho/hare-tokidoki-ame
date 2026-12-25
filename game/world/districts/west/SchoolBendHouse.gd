@@ -6,7 +6,15 @@ const SIDING := ["a47c55","9f7650","a98259","9b7450"]
 var wood: Texture2D
 var grain: Texture2D
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"old_wood":["483732","564e43","635751","474943","655446","765344"],
+	"cement":["716c62"],
+	"painted":["584640","624946","b6b4a7","ada494"]}
+
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
 	if tint not in SIDING and tint!=TRIM:return super.part_material(tint)
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/Patina.gdshader")

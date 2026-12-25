@@ -6,6 +6,20 @@ const RUN := .235
 const RISE := .16
 const BASE := 6.47
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"brick":["a9614d","945e54","925747","864d40","9b655c","ae6b54","89513f","633f36","724c3b","a77565","b87e69","8b5749","a16b5b"],
+	"cement":["413634","837f78","bcb3a0","777671","cebbae"],
+	"plaster":["d69970","dddcd4","ede9de","e4e1d9","eae9e2","a49e93"],
+	"painted":["493a35","514f4c"],
+	"painted_wood":["eeeae1"],
+	"glazed":["756960","84786c"]}
+
+func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
+	return super.part_material(tint)
+
 func build(house: Dictionary) -> void:
 	var a: Array = house.poly[1]
 	var b: Array = house.poly[0]

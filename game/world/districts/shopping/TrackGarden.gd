@@ -24,7 +24,16 @@ var timber: Texture2D
 var pipes := {}
 var canopy_post: Vector3
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"painted":["604d47","8d786c","595550","7d5a47","efe6cf"],
+	"painted_wood":["4b4039"],
+	"cement":["94806c","b7aa9f","55565a"],
+	"stone":["85868a"]}
+
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
 	if tint in BOARDS or tint==POST:
 		var mat := ShaderMaterial.new()
 		mat.shader = preload("res://shaders/Joinery.gdshader")

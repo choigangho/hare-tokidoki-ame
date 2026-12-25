@@ -10,6 +10,10 @@ const STEEL := "405f5a"
 const CAP := "779189"
 const BOARD := "976945"
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"painted":["405f5a","779189"],
+	"cement":["a69e8e"]}
+
 static func local(at: Vector2) -> Vector2:
 	var d := Vector3(at.x,0,at.y)-BASE
 	return Vector2(d.dot(ALONG),d.dot(FACE))
@@ -29,6 +33,9 @@ static func blocked(at: Vector2) -> bool:
 	return absf(absf(d.x)-1.87)<.25 and absf(d.y+.16)<.81
 
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
 	if tint==BOARD:
 		return joinery(BOARD)
 	return super.part_material(tint)

@@ -10,6 +10,13 @@ const LEVELS := [29.13,29.12,29.11,29.08,29.05,28.99,28.90,28.78,28.65,28.50,28.
 const PAINT := "819792"
 const IRON := "444d4c"
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"old_wood":["493c31","584436","68503d","453d35","514d48","494743","514139","473934","473f39","53473d","694327","704e31","4c4036","443a35","695344","55453b","503d35"],
+	"cement":["6a655d","58483d","827f76","857970","554f49","595451","665e55","5d5b54","918e85"],
+	"plaster":["b2aca4","afa9a3"],
+	"painted":["b5b2a4","9a9995","444d4c","939699","85888a","747c83","808991"],
+	"brick":["734639","794c3c","865344"]}
+
 func grade(x: float) -> float:
 	var t := x*(LEVELS.size()-1)/RUN.length()
 	var i := clampi(floori(t),0,LEVELS.size()-2)
@@ -66,6 +73,9 @@ void fragment(){
 	return mat
 
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
 	if tint=="diamond_bank":
 		return diamond_bank()
 	if tint in ["west_block","bend_plaster"] or tint.begins_with("west_wood_"):
