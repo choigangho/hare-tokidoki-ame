@@ -52,9 +52,9 @@ void fragment() {
 		vec2 band = smoothstep(vec2(WIDE)-fuzz,vec2(WIDE)+fuzz,at)*(1.-smoothstep(vec2(MODULE)-fuzz,vec2(MODULE),at));
 		vec2 id = floor(p.xz/MODULE);
 		float tone = fract(sin(dot(id,vec2(12.99,78.23)))*43758.5);
-		vec3 square = vec3(.36,.395,.42)*(.86+.18*tone);
-		vec3 strip = vec3(.066,.064,.064)*(.78+.42*fract(tone*7.3+band.x*.37));
-		vec3 dot_tile = mix(vec3(.35,.375,.39),vec3(.37,.335,.32),step(.62,fract(tone*5.1)));
+		vec3 square = vec3(.306,.340,.400)*(.86+.18*tone);
+		vec3 strip = vec3(.052,.055,.064)*(.78+.42*fract(tone*7.3+band.x*.37));
+		vec3 dot_tile = mix(vec3(.300,.325,.372),vec3(.320,.295,.305),step(.62,fract(tone*5.1)));
 		col = mix(mix(square,strip,band.x+band.y-2.*band.x*band.y),dot_tile,band.x*band.y);
 		vec2 line = min(min(at,MODULE-at),abs(at-WIDE));
 		float seam = 1.-smoothstep(.002,.002+max(fuzz.x,fuzz.y),min(line.x,line.y));

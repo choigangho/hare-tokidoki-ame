@@ -15,7 +15,12 @@ uniform sampler2D depth_map : hint_depth_texture, repeat_disable, filter_nearest
 // 비의 세기. 0 은 보슬비, 1 은 퍼붓는 비.
 uniform float pour = .35;
 uniform vec3 tint : source_color = vec3(.77,.80,.83);
+// 우산을 쓰면 1. 눈앞의 비와 발밑에 튀는 물을 걷는다. 우산이 생기면 그쪽에서 켠다.
+uniform float umbrella : hint_range(0.,1.) = 0.;
+// 빗방울이 도는 상자(m). 눈앞일수록 빽빽하게 세 겹으로 겹친다. 폭은 HareWeather.WRAP 을 나누어떨어뜨려야 한다.
 const vec3 BOX = vec3(22.,12.,22.);
+const float BOX_MID = 11.;
+const float BOX_NEAR = 5.5;
 // 물방울을 떨어뜨릴 지붕 끝을 찾는 칸(m). 지도의 한 점과 같다.
 const float CELL = .25;
 varying flat float seen;
@@ -50,13 +55,18 @@ bool above_glass(vec3 eye,vec3 p) {
 	return false;
 }
 
+// 눈에 닿을 듯한 것은 화면을 가르는 막대로 보여 지운다. 우산 밑에서는 from 에서 to 까지 옅어진다.
+float close_by(float range_m,float from,float to) {
+	return smoothstep(.45,1.1,range_m)*mix(1.,smoothstep(from,to,range_m),umbrella);
+}
+
 float chance(vec2 p) {
 	vec3 q = fract(p.xyx*.1031);
 	q += dot(q,q.yzx+33.33);
 	return fract((q.x+q.y)*q.z);
 }
 
-// VERTEX 는 상자 안의 자리(0~1), UV 는 네 귀퉁이, UV2.x 는 0 빗줄기 1 튀는 물 2 지붕 끝의 물방울(VERTEX.xz 가 칸 번호)
+// VERTEX 는 상자 안의 자리(0~1), UV 는 네 귀퉁이, UV2.x 는 0 빗줄기(소수 .1 은 11m, .2 는 5.5m 상자) 1 튀는 물(1.2 는 5.5m 상자) 2 지붕 끝의 물방울(VERTEX.xz 가 칸 번호)
 // 3 나무 잎 끝의 물방울(VERTEX 가 마을 안의 자리).
 // UV2.y 는 세기가 이만큼 올라야 나타나는 차례(0~1)
 void vertex() {
@@ -78,15 +88,16 @@ void vertex() {
 		// 옆으로는 바람만큼, 아래로는 방울의 크기만큼 빠르다. 그래서 가는 비일수록 더 눕는다.
 		vec3 flight = vec3(wx_rain.z,-speed,wx_rain.w)+vec3(seed.z-.5,0.,seed.y-.5)*(.25+.05*wx_wind.z);
 		vec3 fall = normalize(flight);
-		p = seed*BOX+vec3(wx_rain.x,-speed*TIME,wx_rain.y);
-		p = eye+mod(p-eye,BOX)-BOX*vec3(.5,.42,.5);
+		vec3 box = UV2.x<.05 ? BOX : vec3(UV2.x<.15 ? BOX_MID : BOX_NEAR);
+		p = seed*box+vec3(wx_rain.x,-speed*TIME,wx_rain.y);
+		p = eye+mod(p-eye,box)-box*vec3(.5,.42,.5);
 		float range_m = distance(p,eye);
 		float real = mix(.0007,mix(.0018,.0022,pour),big);
 		float wide = max(real,pixel*range_m*.45);
 		// 화소보다 가는 줄기는 굵게 그린 만큼 옅게 한다. 비는 바람을 따라 성기었다 짙었다 한다.
 		float gust = clamp(.72+.42*gust_fine(p.xz,1.7),.25,1.3);
 		seen = mix(.30,mix(.62,.40,pour),big)*mix(.22,1.,min(1.,real/wide*1.3))*gust;
-		seen *= smoothstep(.7,2.4,range_m)*(1.-smoothstep(8.,11.,range_m));
+		seen *= close_by(range_m,.7,2.4)*(1.-smoothstep(.36,.5,range_m/box.x));
 		if (!reaches(p,flight.xz/speed) || above_glass(eye,p)) seen = 0.;
 		vec3 side = normalize(cross(fall,p-eye));
 		p += side*corner.x*wide-fall*corner.y*length(flight)*.0085;
@@ -95,12 +106,13 @@ void vertex() {
 		float beat = TIME/mix(.22,.27,pour)+seed.y*7.;
 		float turn = floor(beat);
 		float age = fract(beat);
-		vec2 at = fract(seed.xz+turn*vec2(.7548,.5698))*16.;
-		at = eye.xz+mod(at-eye.xz,16.)-8.;
+		float span = UV2.x<1.1 ? 16. : BOX_NEAR;
+		vec2 at = fract(seed.xz+turn*vec2(.7548,.5698))*span;
+		at = eye.xz+mod(at-eye.xz,span)-span*.5;
 		float h = roof(at);
 		p = vec3(at.x,h,at.y);
 		float range_m = distance(p,eye);
-		seen = mix(.5,.95,pour)*(1.-age)*(1.-age)*smoothstep(.8,1.8,range_m)*(1.-smoothstep(6.5,8.,range_m));
+		seen = mix(.65,.95,pour)*(1.-age)*(1.-age)*close_by(range_m,.8,1.8)*(1.-smoothstep(.4,.5,distance(at,eye.xz)/span));
 		// 눈보다 높은 것은 지붕이다. 낮은 담과 차 위에는 튄다.
 		seen *= step(h,eye.y-.15)*step(eye.y-5.,h);
 		// 바람을 막는 담 바로 뒤에는 덜 떨어진다.
@@ -136,7 +148,7 @@ void vertex() {
 			float range_m = distance(p,eye);
 			if (p.y>low) {
 				float wide = max(.0017*min(1.,t/every*3.),pixel*range_m*.5);
-				seen = .6*smoothstep(.7,2.6,range_m)*(1.-smoothstep(10.,14.,range_m));
+				seen = .6*close_by(range_m,.7,2.6)*(1.-smoothstep(10.,14.,range_m));
 				vec3 side = normalize(cross(vec3(0.,1.,0.),p-eye));
 				p += side*corner.x*wide+vec3(0.,corner.y*(.004+9.8*free*.007),0.);
 			}
@@ -176,13 +188,13 @@ void vertex() {
 				fall_len = min(top.y-low,mix(9.,1.1,torn));
 				mark = luck*37.;
 				round_drop = 3.;
-				seen = mix(.55,.38,torn)*smoothstep(.9,2.2,range_m)*(1.-smoothstep(10.,13.,range_m));
+				seen = mix(.55,.38,torn)*close_by(range_m,.9,2.2)*(1.-smoothstep(10.,13.,range_m));
 				vec3 side = normalize(cross(vec3(0.,1.,0.),top-eye));
 				p = top+side*corner.x*max(mix(.004,.010,luck),pixel*range_m*.7)-vec3(0.,UV.y*fall_len,0.);
 				p.xz += wx_rain.zw*(.05*UV.y*UV.y*fall_len);
 			} else if (p.y>low) {
 				float wide = max(.0017,pixel*range_m*.5);
-				seen = .6*smoothstep(.7,2.6,range_m)*(1.-smoothstep(10.,13.,range_m));
+				seen = .6*close_by(range_m,.7,2.6)*(1.-smoothstep(10.,13.,range_m));
 				vec3 side = normalize(cross(vec3(0.,1.,0.),p-eye));
 				p += side*corner.x*wide+vec3(0.,corner.y*(.006+9.8*t*.009),0.);
 			}
@@ -190,6 +202,8 @@ void vertex() {
 	}
 	if (seen<=0.) p = vec3(0.,-1e4,0.);
 	VERTEX = (VIEW_MATRIX*vec4(p,1.)).xyz;
+	// 지도의 높이는 3cm 단위라 튀는 물이 바닥에 묻히곤 한다. 화면의 자리는 두고 눈 쪽으로만 당긴다.
+	if (round_drop==2. || round_drop==4.) VERTEX *= 1.-min(.5,.09/max(.01,-VERTEX.z));
 	POSITION = PROJECTION_MATRIX*vec4(VERTEX,1.);
 }
 
@@ -212,7 +226,7 @@ void fragment() {
 			crown = max(crown,(1.-smoothstep(.45,1.,length((spot-at)/grain)))*mix(.35,1.,thin));
 		}
 		vec2 puff = vec2(q.x*1.1,spot.y*1.8);
-		crown = max(crown*.85,.16*max(0.,1.-dot(puff,puff)));
+		crown = max(crown*.85,.20*max(0.,1.-dot(puff,puff)));
 	} else if (round_drop==4.) {
 		// 밑동이 넓고 끝에 방울이 맺힌 기둥. UV.y 는 위가 0
 		float stem = mix(.28,.75,UV.y*UV.y);

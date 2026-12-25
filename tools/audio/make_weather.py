@@ -69,6 +69,43 @@ def make(name, source, start, length, sieve, share, loud, most):
                     str(OUT/f'{name}.ogg')],input=wave.astype(np.float32).tobytes(),check=True)
 
 
+def trickle(name, seconds=24., loud=-27.):
+    """도랑에 졸졸 흐르는 물. 물에 갇힌 공기 방울이 저마다 울리는 소리를 모으고, 홈통 녹음의 낮은 물결을 옅게 깐다."""
+    rng = np.random.default_rng(7)
+    total = int(seconds*RATE)
+    wave = np.zeros((total,2))
+    # 물살이 돌부리를 넘는 자리 몇 곳에서 방울이 몰려 나온다.
+    spots = [(rng.uniform(-.7,.7),rng.uniform(.7,1.5),rng.uniform(0,6.28),rng.uniform(.25,.6)) for _ in range(7)]
+    for _ in range(int(seconds*150)):
+        side, pitch, phase, pace = spots[rng.integers(len(spots))]
+        at = rng.random()*seconds
+        # 되풀이되는 길이에 맞춘 느린 일렁임
+        swell = .5+.5*np.sin(2*np.pi*round(pace*seconds)*at/seconds+phase)
+        if rng.random()>.2+.8*swell:
+            continue
+        freq = np.clip(rng.lognormal(np.log(980*pitch),.42),320,4800)
+        decay = .13*freq+.0072*freq**1.5*.12
+        size = min(int(5./decay*RATE),RATE//3)
+        t = np.arange(size)/RATE
+        rise = rng.uniform(0,.35) if rng.random()<.6 else 0.
+        tone = np.sin(2*np.pi*freq*(t+.5*rise*decay*t*t))*np.exp(-decay*t)*np.minimum(1,t*2200)
+        tone *= rng.pareto(2.6)*.5*(900/freq)**.55+.05
+        where = (int(at*RATE)+np.arange(size))%total
+        wave[where,0] += tone*np.sqrt(.5-.45*side)
+        wave[where,1] += tone*np.sqrt(.5+.45*side)
+    raw = subprocess.run(['ffmpeg','-v','error','-ss','3','-t',str(seconds+3),'-i',str(RAW/'weather/381418_spout-hq.mp3'),
+                          '-af','highpass=f=260,lowpass=f=1900','-f','f32le','-ac','2','-ar',str(RATE),'-'],check=True,capture_output=True).stdout
+    under = level(np.frombuffer(raw,np.float32).reshape(-1,2).copy(),.8)[:total+FADE]
+    ramp = np.sin(np.linspace(0,np.pi/2,FADE))[:,None]
+    under = np.concatenate([under[:FADE]*ramp+under[total:total+FADE]*ramp[::-1],under[FADE:total]])
+    wave /= np.sqrt(np.mean(wave**2))
+    under /= np.sqrt(np.mean(under**2))
+    wave = wave+.42*under
+    wave *= 10**(loud/20)/np.sqrt(np.mean(wave**2))
+    wave = np.tanh(wave/.45)*.45
+    subprocess.run(['ffmpeg','-y','-v','error','-f','f32le','-ac','2','-ar',str(RATE),'-i','-','-c:a','libvorbis','-q:a','3',
+                    str(OUT/f'{name}.ogg')],input=wave.astype(np.float32).tobytes(),check=True)
+
 
 def clap(name, source, start, length, rise, sieve, loud):
     raw = subprocess.run(['ffmpeg','-v','error','-ss',str(start),'-t',str(length),'-i',str(RAW/source),'-af',sieve,
@@ -89,6 +126,8 @@ if __name__=='__main__':
     for take in TAKES:
         if len(sys.argv)<2 or take[0] in sys.argv[1:]:
             make(*take)
+    if len(sys.argv)<2 or 'trickle' in sys.argv[1:]:
+        trickle('trickle')
     for take in CLAPS:
         if len(sys.argv)<2 or take[0] in sys.argv[1:]:
             clap(*take)

@@ -143,6 +143,10 @@ func fill() -> void:
 		view.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if on else Viewport.SCREEN_SPACE_AA_DISABLED)
 	for part: Array in [["rain","빗줄기와 비침"],["haze","낮은 안개"],["lamps","창 불빛과 번짐"]]:
 		tick(ticks,part[1],func() -> bool: return part[0] in HareAir.wanted,mood.bind(part[0]))
+	tick(ticks,"창문 속 방",func() -> bool: return HareInteriors.on,func(on: bool) -> void: HareInteriors.turn(on))
+	tick(ticks,"텔레비전 불빛과 빗방울",func() -> bool: return HareInteriors.stirring,func(on: bool) -> void: HareInteriors.stir(on))
+	if town.sow:
+		tick(ticks,"잡초·낙엽·땅 이음",func() -> bool: return town.sow.shown,func(on: bool) -> void: town.sow.show_all(on))
 	if town.sunbeams:
 		tick(ticks,"볕 줄기",func() -> bool: return town.sunbeams.visible,func(on: bool) -> void: town.sunbeams.visible = on)
 	tick(ticks,"화면 주사율에 맞추기",func() -> bool: return DisplayServer.window_get_vsync_mode()!=DisplayServer.VSYNC_DISABLED,func(on: bool) -> void:

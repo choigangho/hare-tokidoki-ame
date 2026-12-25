@@ -66,11 +66,13 @@ import shop_steps
 import car_park
 import garage_row
 import park_row
+import park_corner
 import plaza
 import avenue_shops
 import avenue_corner
 import hill_terrace
 import upper_lane
+import track_upper
 import gable_lane
 import gym_lane
 import shrine_yard
@@ -421,12 +423,14 @@ def carve(path, *, street=False, scatter=False):
             pos = hillside_doors(m['name'],pos,triangles)
             triangles = port_steps.buried_shop(m["name"],pos,triangles)
             pos,triangles = rooftops.port_canopy(m["name"],pos,triangles)
+            triangles = track_upper.clear(m['name'],pos,triangles)
         if not scatter:
             pos = market_fork.seat(m['name'],pos)
             if not street:
                 pos,normals,uv,triangles = car_park.clear(m['name'],pos,normals,uv,triangles)
                 triangles = garage_row.clear(m['name'],pos,triangles)
                 triangles = park_row.clear(m['name'],pos,triangles)
+                triangles = park_corner.clear(m['name'],pos,triangles)
                 pos,normals,uv,triangles = plaza.clear(m['name'],pos,normals,uv,triangles)
         yield m['name'], m['pbrMetallicRoughness']['baseColorFactor'][:3], pos, normals, uv, triangles
 
@@ -1001,6 +1005,7 @@ def bake(tmp):
     hillside.sea_bend(read(tmp/"SM_Terrain.glb"),world,trees)
     car_park.weed(trees)
     plaza.weed(trees)
+    park_corner.weed(trees)
     lane_shore.weed(trees)
     avenue_shops.weed(trees)
     avenue_corner.weed(trees)

@@ -141,6 +141,7 @@ func _ready() -> void:
 			var park_row := preload("res://world/districts/west/ParkRow.gd").new()
 			add_child(park_row)
 			park_row.build(walker.shop_edges,village.surface_texture("Wood098"))
+			preload("res://world/districts/west/ParkCorner.gd").raise(self,walker.shop_edges,village.surface_texture("Wood098"))
 		if full and house.id in ["B2491","B2492"]:
 			var sides := [2,1,0] if house.id=="B2491" else [3,4]
 			for side: int in sides:
@@ -671,15 +672,11 @@ func _ready() -> void:
 		west_avenue.name = "WestAvenue"
 		add_child(west_avenue)
 		west_avenue.build(world.roads,walker,village.surfaces.get("Asphalt031"))
-		walker.lamp_posts.append(west_avenue.MIRROR)
-		if DisplayServer.get_name() != "headless":
-			var park_mirror := preload("res://world/districts/hillside/BendMirror.gd").new()
-			add_child(park_mirror)
-			park_mirror.build(camera,west_avenue.MIRROR,1.39)
 		var park_line := PowerLine.new()
 		add_child(park_line)
 		park_line.concrete = school_line.concrete
 		park_line.build(west_avenue.PARK_POSTS,west_avenue.SHOP_HOOKS)
+		west_avenue.cool_posts(park_line)
 		walker.lamp_posts.append_array(west_avenue.PARK_POSTS)
 		road_fence(west_avenue.guard.slice(0,west_avenue.split),false,true)
 		road_fence(west_avenue.guard.slice(west_avenue.split),false,true)
@@ -1158,6 +1155,12 @@ func _ready() -> void:
 		swarm.name = "Swarm"
 		add_child(swarm)
 		swarm.build(walker)
+	# 잡초와 마른 잎, 땅에 닿는 선. 집과 담이 모두 선 뒤에 놓는다.
+	if full and not HareSow.off:
+		sow = HareSow.new()
+		sow.name = "Sow"
+		add_child(sow)
+		sow.build(self)
 	if full and DisplayServer.get_name()!="headless":
 		limit_distant_details()
 		var occluders := HareOccluders.new()
@@ -1842,6 +1845,7 @@ var fresh_look: HareLook
 var sunbeams: HareSunbeams
 # 만드는 사람의 조작 화면(F1)
 var dev_panel: HareDevPanel
+var sow: HareSow
 func toggle_look() -> void:
 	if fresh_look:
 		fresh_look.leave()

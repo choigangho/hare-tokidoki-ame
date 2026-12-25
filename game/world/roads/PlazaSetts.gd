@@ -9,9 +9,9 @@ const MAT := Rect2(-.16,.12,1.86,1.86)
 const SETT := Vector2(.236,.121)
 # 돌 윗면이 구운 바닥보다 높은 만큼(m)
 const LIFT := .016
-const GREY := ["95989c","8a8d91","a0a2a4","808386"]
-const PINK := ["a1968c","998d83","aa9f94","90867d"]
-const PALE := ["a3a49d","9b9c96","abaca4"]
+const GREY := ["87878a","7f8083","8e8d8e","787879"]
+const PINK := ["8f857b","877d74","968b80","80776e"]
+const PALE := ["9a9a92","93938c","a2a199"]
 var tool := SurfaceTool.new()
 var dice := RandomNumberGenerator.new()
 var place: Callable
@@ -41,7 +41,7 @@ func build(at: Callable) -> ArrayMesh:
 				left = rest
 			var family := GREY if dice.randf()<.56 else PINK
 			for part: PackedVector2Array in left:
-				stone(part,.0040+dice.randf()*.0020,.010,Color(family[dice.randi()%4] as String).lerp(Color("88817a"),.52),.004,.026)
+				stone(part,.0032+dice.randf()*.0014,.008,Color(family[dice.randi()%4] as String).lerp(Color("7d766f"),.58),.004,.026)
 	for i in 5:
 		for j in range(-1,46):
 			slab(Rect2(BAND.position+Vector2(i*.352,j*.40-.2*(i%2)),Vector2(.352,.40)),BAND,edge)

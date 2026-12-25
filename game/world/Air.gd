@@ -5,7 +5,7 @@ const NAMES := ["rain","haze","lamps"]
 static var wanted := asked()
 var town: Node3D
 var finish: HareFinish
-var rain := sheet(20000,16000,0.)
+var rain := sheet(28000,14000,0.)
 # 처마와 나무 끝에서 떨어지는 물방울. 비가 그친 뒤에도 마를 때까지 남는다.
 var drips := sheet(0,0,13.)
 var tips: MeshInstance3D
@@ -200,7 +200,7 @@ func reflections() -> MeshInstance3D:
 				var c := dye[first]
 				if uv[first].x>1.5 and uv[first].x<7.5 or c.g*6.<=.42 or fposmod(c.r*97.31,1.)>=.36:
 					continue
-				if mirror(tool,node.global_transform,at,order.slice(i,i+6),(data[Mesh.ARRAY_NORMAL] as PackedVector3Array)[first],fposmod(c.r*59.17,1.)):
+				if mirror(tool,node.global_transform,at,order.slice(i,i+6),(data[Mesh.ARRAY_NORMAL] as PackedVector3Array)[first],bulb(c.r)):
 					count += 1
 	var out := MeshInstance3D.new()
 	out.mesh = tool.commit()
@@ -219,7 +219,16 @@ func reflections() -> MeshInstance3D:
 	print("[air] 바닥에 비친 창 ",count)
 	return out
 
-func mirror(tool: SurfaceTool,place: Transform3D,at: PackedVector3Array,order: PackedInt32Array,normal: Vector3,open: float) -> bool:
+## 방 등의 빛깔. PaneLife.gdshaderinc 의 pane_bulb 와 같다.
+func bulb(dice: float) -> Color:
+	if not HareInteriors.on:
+		return Color(1.,.47,.15).lerp(Color(1.,.60,.27),fposmod(dice*59.17,1.))
+	var pick := fposmod(dice*157.3,1.)
+	if pick<.42:
+		return Color(1.,.50,.19).lerp(Color(1.,.62,.31),fposmod(dice*59.17,1.))
+	return Color(.98,.80,.58) if pick<.76 else Color(.80,.90,.93)
+
+func mirror(tool: SurfaceTool,place: Transform3D,at: PackedVector3Array,order: PackedInt32Array,normal: Vector3,light: Color) -> bool:
 	var front := (place.basis*normal).normalized()
 	if absf(front.y)>.3:
 		return false
@@ -242,7 +251,7 @@ func mirror(tool: SurfaceTool,place: Transform3D,at: PackedVector3Array,order: P
 	var half := box.size.x*.62
 	var near := 2.*level-maxf(box.position.y,level)
 	var low := 2.*level-box.end.y-1.3
-	var tint := Color(1.,lerpf(.47,.60,open),lerpf(.15,.27,open))*.30
+	var tint := light*.30
 	for c: Vector2 in [Vector2(0,0),Vector2(1,0),Vector2(1,1),Vector2(0,0),Vector2(1,1),Vector2(0,1)]:
 		tool.set_color(Color(tint,1.))
 		tool.set_normal(front)
@@ -267,6 +276,12 @@ func sheet(streaks: int,splashes: int,eaves: float,spots: Array[Vector3] = []) -
 		# 처마의 칸은 늘 살피고, 줄기와 튀는 물은 세기만큼만 나타난다.
 		var turn := rng.randf() if i<streaks+splashes else 0.
 		var what := 0 if i<streaks else 1 if i<streaks+splashes else 2 if i<streaks+splashes+cells else 3
+		# 멀리까지 고르게 흩으면 눈앞이 텅 빈다. 일부는 눈 둘레의 작은 상자에 모은다(Rainfall.gdshader).
+		var tight := 0.
+		if what==0:
+			tight = .2 if i%28<8 else .1 if i%28<17 else 0.
+		elif what==1 and i%14<4:
+			tight = .2
 		if what==3:
 			p = spots[i-streaks-splashes-cells]
 		if what==2:
@@ -275,7 +290,7 @@ func sheet(streaks: int,splashes: int,eaves: float,spots: Array[Vector3] = []) -
 		for c: Vector2 in [Vector2(0,0),Vector2(1,0),Vector2(1,1),Vector2(0,0),Vector2(1,1),Vector2(0,1)]:
 			at.append(p)
 			uv.append(c)
-			kind.append(Vector2(what,turn))
+			kind.append(Vector2(what+tight,turn))
 	var data := []
 	data.resize(Mesh.ARRAY_MAX)
 	data[Mesh.ARRAY_VERTEX] = at
