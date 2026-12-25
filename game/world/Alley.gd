@@ -77,6 +77,16 @@ func add_contact_shade(clouds: Texture2D) -> void:
 static func strong_card() -> bool:
 	return HareLook.deep and RenderingServer.get_video_adapter_type()==RenderingDevice.DEVICE_TYPE_DISCRETE_GPU
 
+# 고화질에서 안쪽을 그리는 크기. --render-scale .77 처럼 정하면 창 크기와 상관없이 따르고, --full-scale 이면 줄이지 않는다.
+func inner_scale() -> float:
+	var args := OS.get_cmdline_user_args()
+	var i := args.find("--render-scale")
+	if i>=0 and i+1<args.size() and args[i+1].is_valid_float():
+		return clampf(args[i+1].to_float(),.5,1.5)
+	if finest:
+		return 1.5
+	return .77 if HareLook.deep and get_window().size.y>=1080 and "--full-scale" not in args else 1.
+
 # 기기별 기본값과 사용자가 고른 그림자 크기는 고화질을 끄면 복원한다.
 func set_fine_detail(enabled: bool) -> void:
 	if enabled==fine_detail:
@@ -85,10 +95,10 @@ func set_fine_detail(enabled: bool) -> void:
 		previous_compact = compact_shadows
 	fine_detail = enabled
 	var viewport := get_viewport()
-	# 고화질은 안쪽을 조금 작게 그려 늘린다. 77% 아래로는 전선이 끊기고 간판 글씨가 뭉개진다. --full-scale 이면 줄이지 않는다.
-	var small := enabled and HareLook.deep and not finest and get_window().size.y>=1080 and "--full-scale" not in OS.get_cmdline_user_args()
-	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if small else Viewport.SCALING_3D_MODE_BILINEAR
-	viewport.scaling_3d_scale = 1.5 if enabled and finest else .77 if small else 1.
+	# 고화질은 안쪽을 조금 작게 그려 늘린다. 77% 아래로는 전선이 끊기고 간판 글씨가 뭉개진다.
+	var inner := inner_scale() if enabled else 1.
+	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if inner<1. else Viewport.SCALING_3D_MODE_BILINEAR
+	viewport.scaling_3d_scale = inner
 	viewport.mesh_lod_threshold = .5 if enabled else 1.
 	if HareLook.deep:
 		viewport.msaa_3d = Viewport.MSAA_4X if enabled else Viewport.MSAA_2X
