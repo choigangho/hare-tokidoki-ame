@@ -94,19 +94,21 @@ func run() -> void:
 	sow_feet(feet,spots)
 	sow_joints(feet,spots)
 	sow_leaves(ground,spots)
+	var runs := find_runs(feet)
 	if "--look" in OS.get_cmdline_user_args():
 		for text: String in tally:
 			if tally[text]>40:
 				print("[sow] ",text," ",tally[text])
 	for kind: String in spots:
 		print("[sow] %s %d" % [kind,spots[kind].size()/8])
+	print("[sow] 물때 %d" % (runs.size()/6))
 	print("[sow] 닿는 선 %d, 모두 %.0f초" % [feet.size(),(Time.get_ticks_msec()-began)*.001])
 	if "--look" not in OS.get_cmdline_user_args():
 		var line := PackedFloat32Array()
 		for f: Dictionary in feet:
 			if not f.high:
 				line.append_array([f.at.x,f.at.y,f.at.z,f.out.x,f.out.y,f.damp,f.open])
-		HareSow.write(key,{"feet":line,"spots":spots},Vector3(box.get_center().x,snappedf(feet[0].at.y,1.),box.get_center().y))
+		HareSow.write(key,{"feet":line,"runs":runs,"spots":spots},Vector3(box.get_center().x,snappedf(feet[0].at.y,1.),box.get_center().y))
 	leave(0)
 
 # ── 모양 모으기 ───────────────────────────────────────────────
@@ -327,6 +329,60 @@ func find_feet(ground: Dictionary) -> Array:
 					"low":not ray(p+Vector3.UP*.42,p+Vector3.UP*.42+way*.45),"wall":hit.shape,"base":top[1],"stone":stone[hit.shape]==1,"bed":stone[top[1]]==1})
 				note("닿는 선 "+owners[hit.shape])
 	return feet
+
+# ── 물이 흐르는 벽 ────────────────────────────────────────────
+
+# 비를 맞는 돌담과 시멘트 담의 윗선. 빗물은 윗면에서 넘쳐 벽을 타고 내려온다. 처마 밑과 함석, 나무 벽은 뺀다.
+# 한 줄은 윗선의 x y z, 벽이 바라보는 쪽 x z, 흐르는 정도.
+func find_runs(feet: Array) -> PackedFloat32Array:
+	var runs := PackedFloat32Array()
+	var share := amount("runs")
+	var seen := {}
+	if share<=0.:
+		return runs
+	for f: Dictionary in feet:
+		if not f.stone or avoided(f.at):
+			continue
+		var out := Vector3(f.out.x,0,f.out.y)
+		var depth := 0.
+		var top := 0.
+		var lost := 0
+		var face := Vector3.ZERO
+		var last := ""
+		var step := .05
+		while step<4.5 and lost<4:
+			var from: Vector3 = f.at+out*.12+Vector3.UP*step
+			var hit := ray(from,from-out*(depth+.12+.10))
+			# 돌 틈은 깊이 파여도 세 번까지 넘긴다.
+			if hit and stone[hit.shape]==1:
+				depth = maxf(0.,(from-hit.position).dot(out)-.12)
+				last = owners[hit.shape]
+				top = step
+				face = hit.position
+				lost = 0
+			else:
+				lost += 1
+			step += .05
+		if top<.35 or roofed(face+out*.05+Vector3.UP*.12):
+			continue
+		# 윗면이 있어야 물이 넘친다. 위로 갈수록 누워 멀어지는 흙비탈은 뺀다.
+		var cap := ray(face-out*.07+Vector3.UP*.3,face-out*.07-Vector3.UP*.12)
+		if not cap or cap.normal.y<.8:
+			continue
+		var cell := Vector4i(roundi(face.x/.08),roundi(face.z/.08),roundi(face.y/.3),posmod(roundi((f.out as Vector2).angle()/(PI*.5)),4))
+		if seen.has(cell):
+			continue
+		seen[cell] = true
+		# 물때를 스스로 그린 벽은 뺀다.
+		if (area.get("stained",[]) as Array).any(func(name: String) -> bool: return last.match(name)):
+			continue
+		note("물때 "+last)
+		var sky := openness(face+out*.08+Vector3.UP*.12)
+		# 볕이 드는 남쪽 벽은 빨리 말라 때가 옅다.
+		var flow := share*minf(sky*1.7,1.)*lerpf(.55,1.,clampf(.5-f.out.y*.5,0.,1.))
+		if flow>.03:
+			runs.append_array([face.x,face.y,face.z,out.x,out.z,flow])
+	return runs
 
 # ── 뿌리기 ───────────────────────────────────────────────────
 
