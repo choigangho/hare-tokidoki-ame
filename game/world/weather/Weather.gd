@@ -158,6 +158,7 @@ func publish() -> void:
 	put("wx_rain",Vector4(fallen.x,fallen.y,here.x,here.y))
 	put("wx_cloud",Vector4(cloud.x,cloud.y,0.,0.))
 	put("wx_wet",Vector4(wet,pour if raining() else 0.,1. if raining() else 0.,0.))
+	HareGlint.publish(town)
 
 static func put(key: StringName,value: Vector4) -> void:
 	RenderingServer.global_shader_parameter_set(key,value)

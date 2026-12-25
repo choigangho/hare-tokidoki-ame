@@ -6,6 +6,8 @@ uniform sampler2D foliage : source_color, filter_linear_mipmap_anisotropic, repe
 uniform sampler2D facing : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float bend = .05;
 uniform float glow = 1.;
+// 발에 밀려 눕는 정도. 풀과 고사리만 1에 가깝다.
+uniform float give = 0.;
 uniform float gloss = .5;
 // 잎줄기 가까운 안쪽을 어둡게 해 겹친 잎이 한 덩어리로 뭉치지 않게 한다.
 uniform float deep = 0.;
@@ -16,7 +18,7 @@ varying float tone;
 
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
-	VERTEX += sway(VERTEX,MODEL_MATRIX,COLOR.g*bend);
+	VERTEX += sway(VERTEX,MODEL_MATRIX,COLOR.g*bend)+tread(VERTEX,MODEL_MATRIX,VERTEX.y*length(MODEL_MATRIX[0].xyz),give);
 	// 가지마다 따로 떠는 잔떨림
 	VERTEX.y += sin(TIME*(3.1+COLOR.b*2.)+COLOR.b*40.)*COLOR.g*bend*.10;
 	crown = normalize(mat3(MODELVIEW_MATRIX)*NORMAL);

@@ -42,3 +42,27 @@ wx_wet={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+wx_glint={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+wx_glint_tone={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+wx_tread_a={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+wx_tread_b={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+wx_tread_c={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+wx_tread_d={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}

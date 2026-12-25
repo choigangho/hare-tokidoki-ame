@@ -31,6 +31,42 @@ vec2 finish_plane(vec3 p,vec3 n) {
 
 #include "res://shaders/Puddle.gdshaderinc"
 
+// 물결에 되비친 햇빛(world/weather/Glint.gd). 빛이 나아가는 쪽과 또렷한 정도, 빛깔과 물결의 시계. 해가 없으면 세기가 0이다.
+global uniform vec4 wx_glint;
+global uniform vec4 wx_glint_tone;
+const float FINISH_SEA = .25;
+
+// 물결이 렌즈처럼 빛을 모은 그물. 평균은 1 안팎이고, 물에서 멀어질수록 흐려져 고른 빛이 된다.
+float finish_web(vec2 q,float t,float sharp) {
+	q += .34*sin(q.yx*1.7+vec2(.9,-.7)*t+vec2(0.,2.1));
+	q += .19*sin(q.yx*3.3+vec2(-1.3,1.1)*t+vec2(1.7,.4));
+	q += .09*sin(q.yx*6.9+vec2(1.9,2.3)*t);
+	float a = abs(sin(dot(q,vec2(1.9,.8))+.35*t));
+	float b = abs(sin(dot(q,vec2(-1.1,2.3))-.28*t+1.3));
+	float line = 1.-min(a,b);
+	line *= line;
+	line *= line;
+	return mix(1.,.18+2.9*line*line,sharp);
+}
+
+// 안벽과 뱃전, 갑판 밑에 어른거리는 물빛. 그 자리로 빛을 되비춘 수면을 찾아, 거기가 트인 물일 때만 밝힌다.
+vec3 finish_glint(vec3 vertex,vec3 normal,mat4 to_world) {
+	if (wx_glint.w<=0. || finish_area.z==0.) return vec3(0.);
+	vec3 p = (to_world*vec4(vertex,1.)).xyz;
+	float rise = p.y-FINISH_SEA;
+	if (rise<-.4 || rise>5.) return vec3(0.);
+	float face = -dot(normalize(mat3(to_world)*normal),wx_glint.xyz);
+	float far = 1.-smoothstep(35.,60.,length(vertex));
+	if (face<=0. || far<=0.) return vec3(0.);
+	vec2 q = p.xz-wx_glint.xz/wx_glint.y*max(rise,0.);
+	vec2 at = (q+.12*sin(q.yx*5.+wx_glint_tone.w)-finish_area.xy)*finish_area.z;
+	if (any(lessThan(at,vec2(0.))) || any(greaterThan(at,vec2(1.)))) return vec3(0.);
+	if (textureLod(finish_cover,at,0.).r-16.>FINISH_SEA+.15) return vec3(0.);
+	// 물에 붙은 데서는 아직 모이지 않았고, 한 길쯤 위에서 가장 또렷하다.
+	float sharp = wx_glint.w*mix(.45,1.,smoothstep(0.,.7,rise))*mix(1.,.35,smoothstep(1.8,5.,rise))*mix(.4,1.,far);
+	return wx_glint_tone.rgb*(face*finish_web(q*1.15,wx_glint_tone.w,sharp)*far*exp(-max(rise,0.)*.38)*(1.-smoothstep(3.6,5.,rise)));
+}
+
 // 빗방울이 떨어진 자리에서 퍼지는 물결. 기울기(x, y)와 물마루의 밝은 선(z).
 // 세 겹이 서로 다른 박자로 겹친다. 비가 약하면 동그라미가 드물다.
 // 구역 셰이더의 uniform 과 이름이 겹치면 엔진이 잘못 읽으므로 앞에 ring_ 을 붙인다.

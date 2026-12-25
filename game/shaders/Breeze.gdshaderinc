@@ -55,3 +55,39 @@ vec3 sway(vec3 local, mat4 model, float weight) {
 	// 수목은 균일 배율이다. 회전된 인스턴스도 바람의 방향은 마을 좌표에 맞춘다.
 	return transpose(mat3(model))*shift*(weight*inversesqrt(dot(model[0].xyz,model[0].xyz)));
 }
+
+// 걷는 사람이 밟은 자리(world/nature/Tread.gd). 지금 선 자리와 지나온 세 자리(x, 발 높이, z)와 풀이 누운 정도.
+global uniform vec4 wx_tread_a;
+global uniform vec4 wx_tread_b;
+global uniform vec4 wx_tread_c;
+global uniform vec4 wx_tread_d;
+
+// 지나온 길 한 토막이 풀을 미는 쪽과 세기
+vec2 tread_part(vec2 at, vec4 to, vec4 from) {
+	vec2 way = to.xz-from.xz;
+	float share = clamp(dot(at-from.xz,way)/max(dot(way,way),1e-4),0.,1.);
+	vec2 off = at-from.xz-way*share;
+	float gap = length(off);
+	// 발밑 한가운데의 풀은 걸어가는 쪽으로 눕는다.
+	vec2 aside = normalize(off+way*(.12/max(length(way),.05))+vec2(1e-4,0.));
+	return aside*(1.-smoothstep(.10,.58,gap))*mix(from.w,to.w,share);
+}
+
+// 발에 밀려 누운 풀. rise 는 뿌리에서 잰 높이(m), give 는 눕는 정도(나무처럼 뻣뻣하면 0). 뿌리는 그대로 두고 길이도 지킨다.
+vec3 tread(vec3 local, mat4 model, float rise, float give) {
+	if (give<=0. || rise<=0.) return vec3(0.);
+	vec3 p = (model*vec4(local,1.)).xyz;
+	vec2 near = p.xz-wx_tread_a.xz;
+	if (dot(near,near)>12. || abs(p.y-wx_tread_a.y)>1.8) return vec3(0.);
+	vec2 lean = tread_part(p.xz,wx_tread_a,wx_tread_b);
+	vec2 other = tread_part(p.xz,wx_tread_b,wx_tread_c);
+	if (dot(other,other)>dot(lean,lean)) lean = other;
+	other = tread_part(p.xz,wx_tread_c,wx_tread_d);
+	if (dot(other,other)>dot(lean,lean)) lean = other;
+	// 담 위의 풀은 다리에 닿지 않는다.
+	float foot = p.y-wx_tread_a.y;
+	lean *= give*.88*(1.-smoothstep(.7,1.2,foot))*smoothstep(-1.2,-.5,foot);
+	float tall = min(rise,.5);
+	vec3 shift = vec3(lean.x,sqrt(max(1.-dot(lean,lean),0.))-1.,lean.y)*tall;
+	return transpose(mat3(model))*shift/max(dot(model[0].xyz,model[0].xyz),1e-6);
+}
