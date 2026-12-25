@@ -128,15 +128,7 @@ func stone_end() -> void:
 func hose_box() -> void:
 	var y := ground(8.0,0.)
 	b(8.0,y+.05,-2.280,.80,.12,.50,"5b3a30")
-	b(8.0,y+.62,-2.280,.64,1.0,.40,"a82a2c")
-	b(8.0,y+1.14,-2.260,.70,.045,.47,"8f2325")
-	b(8.0,y+.61,-2.075,.58,.92,.015,"b3312f")
-	b(8.0,y+.61,-2.065,.008,.9,.012,"6c1a1c")
-	b(8.05,y+.60,-2.060,.03,.10,.03,"c9c5ba")
-	for x: float in [-.16,.16]:
-		for k in 4:
-			b(8.0+x,y+.23+k*.035,-2.065,.19,.012,.014,"7c1f20")
-	paint("ホース格納箱",8.0,y+.98,-2.055,.075,"efe9dc")
+	HareStreetProps.attach(self,[["hose_cabinet",wall*HareStreetProps.spot(Vector3(8.0,y+.10,-2.270))]])
 
 # 육교 앞 차 막이 고리
 func hoop() -> void:
