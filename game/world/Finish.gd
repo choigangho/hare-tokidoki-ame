@@ -16,7 +16,7 @@ const PANE := preload("res://shaders/NightPane.gdshader")
 const GRAIN := "res://assets/textures/gen/finish_grain.png"
 const DETAIL := "res://assets/textures/gen/finish_detail.png"
 # 살아 움직이는 것은 저마다의 털과 깃 표현을 지킨다.
-const ALIVE := ["Bird","BirdDown","CatEye","CatFur","CatSkin","Goldfish","HillCat","Kite","PaperKite","Plumage"]
+const ALIVE := ["Bird","BirdDown","CatEye","CatFur","CatSkin","Goldfish","HillCat","Kite","PaperKite","Plumage","Runnel"]
 # 등, 불 켠 가게 안, 제 빛을 따로 셈하는 바닥과 바다. 낮의 밝기를 곱하지 않는다.
 const LAMPLIT := ["Window","NightPane","SoupGlass","BathGlass","ShopPeek","PaperLight","Barber","Crust","StreetSlab","Channel","Goldfish","GoldfishFin","CatEye"]
 # 세월의 흔적을 더한 판. 한 골목에서 견주어 보는 중이라 --aged 로만 켠다.
@@ -214,6 +214,8 @@ func coat(before: Material) -> ShaderMaterial:
 	if after and after not in fitted:
 		fitted[after] = true
 		after.set_shader_parameter("finish_detail",detail)
+		if not HareSow.off and not before.has_meta("own_edges"):
+			after.set_shader_parameter("finish_touch",HareSow.sheet_of())
 		if aged:
 			after.set_shader_parameter("finish_tread",ways)
 			after.set_shader_parameter("finish_ways",ways_area)
@@ -352,7 +354,7 @@ func joined(code: String,folder: String) -> String:
 	if end<0:
 		return ""
 	var glossy := not code.contains("ROUGHNESS")
-	var tail := "\n\tfinish_surface(VERTEX,VIEW,INV_VIEW_MATRIX,VIEW_MATRIX,NORMAL,ALBEDO,ROUGHNESS,SPECULAR,TIME);\n\tfinish_shine = SPECULAR;\n\tfinish_day = finish_daylight(VERTEX,NORMAL,INV_VIEW_MATRIX);\n\tfinish_gi = finish_bounced(VERTEX,NORMAL,INV_VIEW_MATRIX);\n\tAO = finish_day*(1.-.85*finish_gi.a);\n\tALBEDO *= mix(vec3(1.),finish_bounce,clamp(1.-finish_day,0.,1.)*finish_sky_on);\n"
+	var tail := "\n\tfinish_surface(VERTEX,VIEW,INV_VIEW_MATRIX,VIEW_MATRIX,NORMAL,ALBEDO,ROUGHNESS,SPECULAR,TIME);\n\tfinish_shine = SPECULAR;\n\tfinish_day = finish_daylight(VERTEX,NORMAL,INV_VIEW_MATRIX);\n\tfinish_gi = finish_bounced(VERTEX,NORMAL,INV_VIEW_MATRIX);\n\tAO = finish_day*(1.-.85*finish_gi.a);\n\tRADIANCE = finish_gi;\n\tfinish_sun = finish_sunlit(VERTEX,finish_day,finish_gi.a);\n\tALBEDO *= mix(vec3(1.),finish_bounce,clamp(1.-finish_day,0.,1.)*finish_sky_on);\n"
 	var text := code.substr(0,end)+("\n\tROUGHNESS = .85;" if glossy else "")+tail+code.substr(end)
 	var head := text.find(";",text.find("shader_type"))+1
 	text = text.substr(0,head)+("\n#define AGED" if aged else "")+"\n#include \"%s\"\n" % SHARED+text.substr(head)+"\n#include \"%s\"\n" % LIGHT

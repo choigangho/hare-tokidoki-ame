@@ -11,6 +11,7 @@ import west_descent
 import bamboo_turn
 import vine_lane
 import bank_fork
+import hotel_yard
 import west_loop
 import north_rest
 import needle_lane
@@ -307,7 +308,7 @@ def hill(world, read, src, routes, dest):
     bamboo_turn.trim(result)
     vine_lane.trim(result)
     result.append(grove_steps.details())
-    result.append(north_ridge.junction_rails())
+    hotel_yard.trim(result)
     from entries import porch_guard
     result.append(roof_lane.lookout(world))
     bank_fork.trim(result)

@@ -214,7 +214,7 @@ func reflections() -> MeshInstance3D:
 				var c := dye[first]
 				if uv[first].x>1.5 and uv[first].x<7.5 or c.g*6.<=.42 or fposmod(c.r*97.31,1.)>=.36:
 					continue
-				if mirror(tool,node.global_transform,at,order.slice(i,i+6),(data[Mesh.ARRAY_NORMAL] as PackedVector3Array)[first],fposmod(c.r*59.17,1.)):
+				if mirror(tool,node.global_transform,at,order.slice(i,i+6),(data[Mesh.ARRAY_NORMAL] as PackedVector3Array)[first],bulb(c.r)):
 					count += 1
 	var out := MeshInstance3D.new()
 	out.mesh = tool.commit()
@@ -233,7 +233,16 @@ func reflections() -> MeshInstance3D:
 	print("[air] 바닥에 비친 창 ",count)
 	return out
 
-func mirror(tool: SurfaceTool,place: Transform3D,at: PackedVector3Array,order: PackedInt32Array,normal: Vector3,open: float) -> bool:
+## 방 등의 빛깔. PaneLife.gdshaderinc 의 pane_bulb 와 같다.
+func bulb(dice: float) -> Color:
+	if not HareInteriors.on:
+		return Color(1.,.47,.15).lerp(Color(1.,.60,.27),fposmod(dice*59.17,1.))
+	var pick := fposmod(dice*157.3,1.)
+	if pick<.42:
+		return Color(1.,.50,.19).lerp(Color(1.,.62,.31),fposmod(dice*59.17,1.))
+	return Color(.98,.80,.58) if pick<.76 else Color(.80,.90,.93)
+
+func mirror(tool: SurfaceTool,place: Transform3D,at: PackedVector3Array,order: PackedInt32Array,normal: Vector3,light: Color) -> bool:
 	var front := (place.basis*normal).normalized()
 	if absf(front.y)>.3:
 		return false
@@ -256,7 +265,7 @@ func mirror(tool: SurfaceTool,place: Transform3D,at: PackedVector3Array,order: P
 	var half := box.size.x*.62
 	var near := 2.*level-maxf(box.position.y,level)
 	var low := 2.*level-box.end.y-1.3
-	var tint := Color(1.,lerpf(.47,.60,open),lerpf(.15,.27,open))*.30
+	var tint := light*.30
 	for c: Vector2 in [Vector2(0,0),Vector2(1,0),Vector2(1,1),Vector2(0,0),Vector2(1,1),Vector2(0,1)]:
 		tool.set_color(Color(tint,1.))
 		tool.set_normal(front)

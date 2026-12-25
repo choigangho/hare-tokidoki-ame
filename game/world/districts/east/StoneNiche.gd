@@ -65,7 +65,7 @@ func round_wall() -> void:
 			normals[i] = -normals[i]
 	# 서쪽은 분홍빛, 동쪽 끝은 누런 돌이다. 모난 돌을 마름모로 세워 비스듬히 물렸다(N238 H270·H315).
 	var foot := func(a: float) -> float: return ground(a,-4.)-.25
-	for band: Array in [[-99.,-5.95,PINK_STONE,PINK_MUD,"RoundWallPink",.31],
+	for band: Array in [[-99.,-5.95,PINK_STONE,PINK_MUD,"RoundWallPink",.34],
 			[-5.95,-4.5,["bfab8a","ab9778","cdb999","9c886a","b8a27e","a89476"],Color(.52,.45,.34),"RoundWallTan",.38]]:
 		var run := []
 		for i in range(line.size()-1,3,-1):
@@ -83,7 +83,9 @@ func round_wall() -> void:
 		face.sunned = .4
 		face.backing()
 		if band[1]<-5.:
-			face.diamonds(band[5],.009,.026)
+			# 희끗한 돌과 분홍빛 돌이 섞이고 크기가 고르지 않다.
+			face.loose = Vector2(.37,.34)
+			face.diamonds(band[5]*.80,.008,.026)
 		else:
 			# 동쪽 끝은 줄이 흐트러진 네모난 막돌이다.
 			face.mixed(band[5],[],.008,.026,.0)

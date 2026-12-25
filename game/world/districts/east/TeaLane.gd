@@ -75,6 +75,8 @@ uniform float rusty = 1.;
 uniform float tin_streak = 0.;
 // 녹이 묵어 주황 기가 빠진 정도
 uniform float tin_deep = 0.;
+// 윗장에서 아랫장까지 끊기지 않고 흐른 가는 녹 줄기의 양
+uniform float tin_long = 0.;
 uniform vec3 tin_dust : source_color = vec3(.832,.803,.752);
 varying vec3 tone;
 float hash(vec2 c) { return fract(sin(dot(c,vec2(127.1,311.7)))*43758.5453); }
@@ -114,7 +116,10 @@ void fragment() {
 	// 줄기는 고르게 내려오지 않고 몰려서 덩어리로 번진다.
 	float clump = noise(vec2(u*1.9+seed*1.7,v*1.25+seed*3.3));
 	float ragged = noise(vec2(u*11.,v*7.)+seed)*.6+noise(vec2(u*37.,v*21.)+seed)*.4;
-	rust *= mix(.35,1.,smoothstep(.25,.60,clump+.35*age));
+	rust *= mix(.35,1.,max(smoothstep(.25,.60,clump+.35*age),smoothstep(.80,.92,age)));
+	float line_of = noise(vec2(u/pitch*1.3+seed*5.,v*.18+3.));
+	float broken = smoothstep(.12,.42,noise(vec2(u*9.+seed,v*2.6)));
+	rust = max(rust,tin_long*smoothstep(.60,.76,line_of+.10*thin+.05*wave)*broken*(.55+.45*grit));
 	rust = max(rust,smoothstep(.0,.24,clump*.55+ragged*.25+grit*.20+.22*age-.70-.12*tin_streak)*step(.05,age));
 	rust = max(rust,.85*(1.-smoothstep(.0,.010+.016*mid,low)));
 	// 못 머리와 그 밑의 눈물 자국
@@ -459,10 +464,10 @@ func lane_blocks() -> void:
 	# 막돌은 골목이 높아지는 동쪽에서 블록 밑으로 사라진다.
 	var foot := LANE_EDGE.slice(0,9).map(func(p: Vector2) -> Vector2: return p+Vector2(.02,-.125))
 	var rock := CarvedWall.new(foot,foot.map(func(p: Vector2) -> float: return floor_y.call(p)-.35),foot.map(func(_p: Vector2) -> float: return STONE+.02),-1.,.13,811,.30)
-	rock.tones = ["524b43","49423b","5b534a","4f4a44","61584c","433f3a","574f44"]
+	rock.tones = ["4b4b49","424341","555451","484845","5a5852","3d3e3c","504f4a"]
 	rock.roundness = .45
 	rock.mortar = 1.
-	rock.mud = Color(.55,.545,.52)
+	rock.mud = Color(.37,.37,.355)
 	rock.fill(.50,[],.021,.013)
 	rock.backing()
 	face_up(rock,"TeaLaneRock")
@@ -557,11 +562,14 @@ func relief_blocks(line: Array,low: Callable,top: float,off: float) -> void:
 						var v := lerpf(.50,.40,wet)*tone
 						v *= 1.-.14*(1.-smoothstep(.002,.010,d))*(1.-smear)-.06*ditch*(1.-smear)*(0. if narrow else 1.)
 						v = lerpf(v,.465+.07*mould.get_noise_3d(g.x*5.,g.y*5.,g.z*5.),smear*.8)
+						# 누렇게 밴 물때가 크고 작은 얼룩으로 번진다.
+						var tea := smoothstep(.0,.42,mould.get_noise_3d(g.x*1.7+30.,g.y*3.1,g.z*1.7)+.35*mould.get_noise_3d(g.x*8.,g.y*8.,g.z*8.))
+						v *= 1.-.22*tea
 						# 테두리는 담 속으로 접어 넣어 위아래 단 사이로 뒤가 비치지 않게 한다.
 						if d<.0005:
 							lift = -.045
 						var q := p+out*lift
-						row.append([Vector3(q.x,y,-q.y),Color(v*.875,v*.895,v*.89),Vector2(run+x,-y)])
+						row.append([Vector3(q.x,y,-q.y),Color(v*lerpf(.90,.94,tea),v*lerpf(.895,.89,tea),v*lerpf(.865,.82,tea)),Vector2(run+x,-y)])
 					grid.append(row)
 				for m in ys.size()-1:
 					for h in xs.size()-1:
@@ -778,7 +786,7 @@ void fragment() {
 	float cover = max(wire.x,wire.y)*(1.-smoothstep(.55,1.3,max(w.x,w.y)));
 	if (cover<.42) discard;
 	if (!FRONT_FACING) NORMAL = -NORMAL;
-	ALBEDO = vec3(.14,.152,.148);
+	ALBEDO = vec3(.27,.285,.28);
 	ROUGHNESS = .6;
 	METALLIC = .3;
 }"""

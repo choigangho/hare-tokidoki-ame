@@ -13,7 +13,7 @@ const DEEP := 1.75
 const HEAD := 2.25
 const LOW := 3.0
 const EAVES := 6.42
-const SHEET := "adb0a7"
+const SHEET := "6e706a"
 const PIPE_TINT := "8d9190"
 const NET := "55655f"
 const GREEN_TINT := "3f7358"
@@ -58,11 +58,11 @@ func stand(village: Node3D,height: Callable,hill: Node3D) -> void:
 func fence() -> void:
 	ribbed([LEFT,RIGHT,.03,LOW],0.,SHEET,[[GATE[0],GATE[1],-.1,HEAD]],.15,.018)
 	for part: Array in [[LEFT,GATE[0],.0,LOW],[GATE[1],RIGHT,.0,LOW],[GATE[0],GATE[1],HEAD,LOW]]:
-		b((part[0]+part[1])*.5,(part[2]+part[3])*.5,-.045,part[1]-part[0],part[3]-part[2],.03,"a9aca5")
+		b((part[0]+part[1])*.5,(part[2]+part[3])*.5,-.045,part[1]-part[0],part[3]-part[2],.03,"6b6d67")
 	var x := LEFT
 	while x<RIGHT:
 		if x<GATE[0]-.05 or x>GATE[1]+.05:
-			solid("steel",x,LOW*.5,.008,.034,LOW,.030,"b2b5ae")
+			solid("steel",x,LOW*.5,.008,.034,LOW,.030,"72746e")
 		x += .90
 	solid("steel",(LEFT+RIGHT)*.5,LOW+.02,-.01,RIGHT-LEFT,.05,.10,"9fa39e")
 	for part: Array in [[LEFT,GATE[0]],[GATE[1],RIGHT]]:
@@ -122,10 +122,10 @@ func sheets() -> void:
 
 # 문으로 들어가 남쪽으로 꺾어 나가는 지붕 덮인 통로. 상점가 쪽에서는 안쪽 벽만 보인다.
 func passage() -> void:
-	b((NOOK+EXIT[0])*.5,HEAD*.5+.04,-DEEP,EXIT[0]-NOOK,HEAD+.08,.05,"b4b6ae")
-	b(NOOK,HEAD*.5+.04,-DEEP*.5,.05,HEAD+.08,DEEP,"b4b6ae")
-	b(EXIT[1],HEAD*.5+.04,-DEEP*.5,.05,HEAD+.08,DEEP,"b4b6ae")
-	b((NOOK+EXIT[1])*.5,HEAD+.10,-DEEP*.5,EXIT[1]-NOOK+.16,.05,DEEP+.16,"8f938d")
+	b((NOOK+EXIT[0])*.5,HEAD*.5+.04,-DEEP,EXIT[0]-NOOK,HEAD+.08,.05,"6c6e68")
+	b(NOOK,HEAD*.5+.04,-DEEP*.5,.05,HEAD+.08,DEEP,"6c6e68")
+	b(EXIT[1],HEAD*.5+.04,-DEEP*.5,.05,HEAD+.08,DEEP,"6c6e68")
+	b((NOOK+EXIT[1])*.5,HEAD+.10,-DEEP*.5,EXIT[1]-NOOK+.16,.05,DEEP+.16,"5c5f5a")
 	for x: float in [NOOK+.03,-2.05,-1.15,-.25,EXIT[0]]:
 		b(x,HEAD*.5,-DEEP+.045,.035,HEAD,.035,"8a8d88")
 	b((NOOK+EXIT[0])*.5,1.02,-DEEP+.075,EXIT[0]-NOOK,.05,.05,"d0b23c")

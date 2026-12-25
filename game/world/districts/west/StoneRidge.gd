@@ -39,8 +39,6 @@ func build_stone(village: Node3D,height: Callable) -> void:
 	close("StoneHouse_")
 	tin_side()
 	close("StoneTin_")
-	white_flats()
-	close("StoneFlats_")
 	wall = Transform3D.IDENTITY
 	way_marks(height)
 	way_green()
@@ -184,6 +182,10 @@ func stone_flight(left: Array,right: Array,low: float,high: float,cuts_at: Array
 
 func climb_steps() -> void:
 	stone_flight(CLIMB_L,CLIMB_R,LOW,HIGH,range(COUNT+1).map(func(i: int) -> float: return float(i)/COUNT),"Stone")
+	# 호텔 벽 옆으로 이어지는 위쪽 여덟 단. 자리는 HotelYard.json에 있다.
+	var upper: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string("res://world/districts/west/HotelYard.json")) as Dictionary).steps
+	var ends := func(row: Array) -> Array: return row.map(func(q: Array) -> Vector2: return Vector2(q[0],q[1]))
+	stone_flight(ends.call(upper.left),ends.call(upper.right),upper.low,upper.high,range(9).map(func(i: int) -> float: return i/8.),"StoneUpper")
 	# 첫 단 밑과 빈터의 이음매, 비탈과 계단 사이에 바른 검은 줄
 	span(ground_at(CLIMB_L[0],LOW-.075),ground_at(CLIMB_R[0],LOW-.066),.13,.12,"s#66655f")
 	for i in 90:
@@ -635,33 +637,6 @@ func tin_side() -> void:
 	pipe_at([Vector3(4.2,96.9,-.9),Vector3(4.2,98.3,-.9)],.055,"86746a")
 	b(4.2,98.36,-.9,.20,.10,.20,"77675e")
 	tin_up(tool,"StoneTin")
-	wall = Transform3D.IDENTITY
-
-# 집 뒤로 솟은 흰 아파트
-func white_flats() -> void:
-	const W := 8.4
-	const D := 8.0
-	const FLOOR := 2.85
-	const BASE := 95.4
-	frame(Vector3(88.6,0,-240.6),Vector3(.94,0,-.342))
-	var south := wall
-	prism([at(0,0),at(W,0),at(W,-D),at(0,-D)],84.0,BASE+FLOOR*4.+.5,"2#c6c6c1")
-	for face in 2:
-		wall = south if face==0 else Transform3D(Basis(south.basis.z,Vector3.UP,-south.basis.x),south*Vector3(0,0,-D))
-		var wide := W if face==0 else D
-		for f in 4:
-			var y := BASE+f*FLOOR
-			for x: float in [wide*.27,wide*.73]:
-				sash(x,y+1.45,.03,2.2,1.6,"9aa0a0",2)
-			if face==0:
-				b(wide*.5,y+.10,.62,wide-.3,.16,1.24,"c2c1bb")
-				b(wide*.5,y+.62,1.20,wide-.3,.95,.08,"cfcec8")
-				for x: float in [.2,wide*.5,wide-.2]:
-					b(x,y+1.45,.62,.10,2.6,1.22,"c9c8c2")
-			b(wide*.5,y+.02,.012,wide,.05,.02,"c9c8c0")
-	wall = south
-	b(W*.5,BASE+FLOOR*4.+.58,-D*.5,W+.2,.16,D+.2,"d4d3cc")
-	b(2.4,BASE+FLOOR*4.+1.6,-D*.6,2.4,2.0,2.4,"dcdbd4")
 	wall = Transform3D.IDENTITY
 
 # --- 때와 금 ------------------------------------------------------------------

@@ -20,7 +20,7 @@
 | `wx_run` | 돌풍 무늬가 흐른 거리(동) | (남) | 흔들림의 시계 | 바람개비 각도 |
 | `wx_rain` | 빗방울이 밀린 거리(동) | (남) | 눈앞의 바람(동) | (남) |
 | `wx_cloud` | 구름 그림이 흐른 몫 | | | |
-| `wx_wet` | 젖음 0~1 | 비의 세기 0~1 | 비가 내리면 1 | |
+| `wx_wet` | 젖음 0~1 | 비의 세기 0~1 | 비가 내리면 1 | 홈통과 도랑에 흐르는 물 0~1 |
 
 GDScript에서는 `town.weather`의 `wind`, `pour`, `wet`, `speed_at(자리)`와 `changed` 신호를 쓴다. `speed_at`은 셰이더와 같은 돌풍을 돌려준다.
 
@@ -47,6 +47,7 @@ GDScript에서는 `town.weather`의 `wind`, `pour`, `wet`, `speed_at(자리)`와
 - 자리의 울림은 `echo()`가 정한다. 벽이 가까운 골목은 짧게, 지붕이 넓게 덮인 상점가는 길게 울린다. 동물과 철길 소리도 버스 `Weather`로 보내면 함께 막히고 울린다. 발소리를 넣을 때는 막히지 않는 `Place`로 보낸다.
 - 지붕의 재질은 Cover.gd의 `skin_of()`가 셰이더와 값으로 가려 높이 지도와 함께 찍는다. 콘크리트와 알 수 없는 재질은 유리 지붕 소리를 작게 쓴다.
 - 홈통 끝의 물소리는 홈통을 만드는 곳에서 `HareWeatherSound.spout(self,자리)`를 불러 더한다. 비보다 늦게 차고, 그친 뒤에도 1분쯤 흐른다.
+- 열린 도랑에는 도랑을 만드는 곳에서 `HareRunnel.lay(self,바닥 가운데 점들,바닥 폭의 절반)`을 부른다. 낮은 쪽으로 흐르는 물과 물소리가 함께 생긴다. 물의 양은 `Weather.gd`의 `flow`다.
 - 천둥은 하늘의 `struck(자리, 거리, 세기)` 신호를 받아 거리를 340m/s로 나눈 만큼 늦게 울린다.
 - 방마다 막히는 정도는 `ROOMS`에, 울림은 `ECHOES`에 적는다. 방을 새로 만들면 한 줄 더한다(`tests/CheckSound.gd`가 빠진 방을 알려 준다).
 - 들어 볼 견본: `Godot --headless --path game --script res://tests/CheckSound.gd -- --record 폴더 번호`

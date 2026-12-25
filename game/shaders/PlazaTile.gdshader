@@ -41,7 +41,7 @@ void fragment() {
 		// 윗면 가장자리에서 흘러내려 앞면에 얼룩덜룩 밴 검은 때(N293 H135·H180). 윗면은 비교적 하얗다.
 		float soot = smoothstep(.42,.70,.6*cloud(vec2(UV.x*3.1,UV2.x*1.6))+.4*cloud(vec2(UV.x*11.,UV2.x*4.)));
 		col *= 1.-.52*soot*step(UV2.x,.498);
-		col *= 1.+.30*step(.4999,UV2.x);
+		col *= 1.+.10*step(.4999,UV2.x);
 		// 빗물이 고이는 밑동과 줄눈 둘레의 때. UV2.x 는 바닥에서 잰 높이다.
 		float low = 1.-smoothstep(.02,.24,UV2.x);
 		col *= mix(1.,.50+.30*broad,low);
@@ -54,8 +54,8 @@ void fragment() {
 		float t = UV.y;
 		float edge = t+.16*(wave-.5)+.05*(texture(grain,g.xz*.9).r-.5);
 		float warm = 1.-smoothstep(.40,.47,edge);
-		vec3 cold = mix(vec3(.24,.265,.29),vec3(.45,.48,.51),fine);
-		vec3 sand = mix(vec3(.30,.275,.225),vec3(.50,.465,.39),fine);
+		vec3 cold = mix(vec3(.13,.142,.155),vec3(.235,.25,.265),fine);
+		vec3 sand = mix(vec3(.150,.142,.125),vec3(.255,.243,.215),fine);
 		float lump = rough_stone(g.xz);
 		col = mix(cold,sand,warm)*(.78+.42*broad)*(.52+.94*lump);
 		// 결을 따라 앉은 때와 물이 고였던 검은 자국(N296 H315)
@@ -64,7 +64,7 @@ void fragment() {
 		vec3 step_x = (VIEW_MATRIX*vec4(1.,0.,0.,0.)).xyz;
 		vec3 step_z = (VIEW_MATRIX*vec4(0.,0.,1.,0.)).xyz;
 		float near_by = clamp(1.5-max(fwidth(g.x),fwidth(g.z))*40.,0.,1.);
-		NORMAL = normalize(NORMAL-near_by*1.6*(step_x*(rough_stone(g.xz+vec2(.03,0.))-lump)+step_z*(rough_stone(g.xz+vec2(0.,.03))-lump))/.12);
+		NORMAL = normalize(NORMAL-near_by*.9*(step_x*(rough_stone(g.xz+vec2(.03,0.))-lump)+step_z*(rough_stone(g.xz+vec2(0.,.03))-lump))/.12);
 		// 두 면이 만나는 깨진 턱
 		col *= 1.-.45*exp(-pow(abs(edge-.44)/.018,2.));
 		float px = max(fwidth(UV.x),fwidth(UV.y));

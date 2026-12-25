@@ -7,6 +7,8 @@ const PICTURE := "res://assets/rooms/panes_%s.png"
 const SHOPS := {"florist":10,"closed":11,"grocer":12,"books":13,"office":14,"cafe":15}
 # 마을의 집 창이 모두 바뀌므로 전후 그림을 보고 정할 때까지 꺼 둔다.
 static var on := "--window-rooms" in OS.get_cmdline_user_args()
+# 밤 창에 비치는 텔레비전 불빛과 유리의 빗방울
+static var stirring := "--still-windows" not in OS.get_cmdline_user_args()
 static var wired: Array[WeakRef] = []
 static var sizes := PackedVector4Array()
 static var plain: ShaderMaterial
@@ -26,15 +28,23 @@ static func wire(glass: ShaderMaterial) -> ShaderMaterial:
 		glass.set_shader_parameter("room_"+part,HarePictures.file(ProjectSettings.globalize_path(PICTURE % part)))
 	glass.set_shader_parameter("room_size",sizes)
 	glass.set_shader_parameter("rooms",float(on))
+	glass.set_shader_parameter("stirring",float(stirring))
 	wired.append(weakref(glass))
 	return glass
 
 static func turn(value: bool) -> void:
 	on = value
+	tell("rooms",on)
+
+static func stir(value: bool) -> void:
+	stirring = value
+	tell("stirring",stirring)
+
+static func tell(key: StringName,value: bool) -> void:
 	for held in wired:
 		var glass: ShaderMaterial = held.get_ref()
 		if glass:
-			glass.set_shader_parameter("rooms",float(on))
+			glass.set_shader_parameter(key,float(value))
 
 ## 구역 파일이 스스로 세운 창에 쓰는 유리. 모두 한 재질을 나눠 쓴다.
 static func glass() -> ShaderMaterial:
