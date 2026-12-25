@@ -2,6 +2,7 @@ shader_type spatial;
 // 신사 뒤 숲의 잎. 잔가지 그림에 잎마다의 기울기와 얇기를 담아 역광에서 잎맥까지 비친다.
 render_mode cull_disabled, diffuse_burley;
 #include "res://shaders/Breeze.gdshaderinc"
+#include "res://shaders/GroveFade.gdshaderinc"
 uniform sampler2D foliage : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D facing : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float bend = .05;
@@ -13,6 +14,7 @@ uniform vec3 tint : source_color = vec3(1.);
 uniform float finish_wet = 0.;
 varying vec3 crown;
 varying float tone;
+varying flat float left_for_card;
 
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
@@ -21,9 +23,12 @@ void vertex() {
 	VERTEX.y += sin(TIME*(3.1+COLOR.b*2.)+COLOR.b*40.)*COLOR.g*bend*.10;
 	crown = normalize(mat3(MODELVIEW_MATRIX)*NORMAL);
 	tone = fract(sin(dot(root.xz,vec2(12.9,78.2)))*43758.5)*.6+COLOR.b*.4;
+	left_for_card = faded(MODEL_MATRIX,MAIN_CAM_INV_VIEW_MATRIX);
+	if (left_for_card>=1.) VERTEX = middle;
 }
 
 void fragment() {
+	if (left_for_card>0. && fade_grain(FRAGCOORD.xy)<left_for_card) discard;
 	vec4 texel = texture(foliage,UV);
 	// 멀리서 잎이 야위지 않게 밉 단계만큼 문턱을 낮춘다.
 	vec2 sheet = vec2(textureSize(foliage,0)), across = dFdx(UV)*sheet, down = dFdy(UV)*sheet;

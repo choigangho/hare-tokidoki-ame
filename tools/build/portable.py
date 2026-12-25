@@ -55,6 +55,8 @@ def listed():
     for name in ('bark_sugi','bark_shii','bark_matsu','moss','floor','twig_shii','twig_momiji','twig_sugi','twig_matsu','twig_fern','twig_take','blade','litter'):
         for channel in ('Color','Normal'):
             yield project/f'generated/forest/{name}_{channel}.png'
+    # 먼 나무 그림(tools/cards/cards.py). 굽지 않은 곳에서는 가벼운 모형으로 묶는다.
+    yield from sorted((project/'generated/cards').glob('*.*'))
     for path in ('Ground037/Ground037_1K-JPG_Color.jpg','Ground037/Ground037_1K-JPG_NormalGL.jpg','Concrete048/Concrete048_1K-JPG_Color.jpg','Concrete048/Concrete048_1K-JPG_NormalGL.jpg'):
         yield project/'assets/textures/cc0'/path
     world = project/'assets/map'
