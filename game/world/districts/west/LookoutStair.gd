@@ -581,7 +581,7 @@ func board_sign() -> void:
 				if mid.distance_to(eye)<(cord[i] as Vector3).distance_to(eye):
 					cord[i] = mid
 		if cord.size()>1:
-			gear.pipe(cord,.008,"c9ccd0",false)
+			gear.pipe(cord,.006,"a3a7aa",false)
 
 # 참과 계단 왼쪽의 초록 철망. 마름모 철사를 가닥마다 놓는다.
 func net_run(path: PackedVector3Array) -> void:
