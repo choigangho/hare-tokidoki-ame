@@ -26,7 +26,8 @@ SOURCES = {
 
 def sources(kind):
     found = {path for pattern in SOURCES[kind] for path in ROOT.glob(pattern)}
-    return sorted(path.relative_to(ROOT).as_posix() for path in found if path.is_file() and '__pycache__' not in path.parts)
+    return sorted(path.relative_to(ROOT).as_posix() for path in found 
+                  if path.is_file() and '__pycache__' not in path.parts and path!=Path(__file__).resolve())
 
 
 def fingerprint(files):
@@ -46,7 +47,7 @@ def key(kind):
 
 def watch():
     """재료 목록에 빠진 파일이 있으면 바뀌어도 모르고 건너뛰게 되므로, 여는 순간 멈춘다."""
-    known = {str(ROOT/name) for kind in SOURCES for name in sources(kind)}
+    known = {__file__,*(str(ROOT/name) for kind in SOURCES for name in sources(kind))}
     root, made = str(ROOT)+os.sep, str(OUT)+os.sep
 
     def seen(event,args):
@@ -105,10 +106,13 @@ def unpack(bundle,kind,want):
 
 def ready(kind,want):
     """구울 필요가 없으면 참. 이미 있거나 공유 폴더에서 받았다."""
+    bundle = SHELF/f'{kind}-{want}.tgz'
     if sound(OUT,kind,want):
         print(f'[bake] {kind} 재료가 그대로라 건너뜀')
+        if not bundle.is_file():
+            # 커밋하기 전에 구운 것은 커밋한 뒤 다시 부를 때 올린다.
+            share(kind,want)
         return True
-    bundle = SHELF/f'{kind}-{want}.tgz'
     if bundle.is_file() and unpack(bundle,kind,want):
         os.utime(bundle)
         print('[bake] 구워 둔 것을 받음',bundle.name)
