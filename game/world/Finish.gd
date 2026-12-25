@@ -19,6 +19,11 @@ const DETAIL := "res://assets/textures/gen/finish_detail.png"
 const ALIVE := ["Bird","BirdDown","CatEye","CatFur","CatSkin","Goldfish","HillCat","Kite","PaperKite","Plumage","Runnel"]
 # 등, 불 켠 가게 안, 제 빛을 따로 셈하는 바닥과 바다. 낮의 밝기를 곱하지 않는다.
 const LAMPLIT := ["Window","NightPane","SoupGlass","BathGlass","ShopPeek","PaperLight","Barber","Crust","StreetSlab","Channel","Goldfish","GoldfishFin","CatEye"]
+# 윤기의 단계(Finish.gdshaderinc). 적지 않은 셰이더는 제 거칠기로 어림한다. 이름 뒤의 숫자는 kind 다.
+const SHEEN := {"Joinery":2.,"AgedBoard":2.,"SplitSiding":2.,"Facade":2.,"Roof":2.,"FaceBrick":2.,"RainRow":2.,"TailorShutter":2.5,"StairTile":2.5,
+	"ShopFront#3":2.,"ShopFront#4":2.,"ShopFront#7":2.,"ShopSkin#1":2.,"ShopSkin#9":2.4,
+	"Appliance":3.,"WallTile":3.,"NorthShutter":0.,"ShopSkin#0":3.,"ShopSkin#2":3.,"ShopSkin#4":3.,"ShopSkin#8":3.,"ShopSkin#20":3.,
+	"StreetSlab":-1.,"Laundry":-1.,"DyedCloth":-1.,"Indigo":-1.,"Pennant":-1.,"StitchedShade":-1.,"LemonCloth":-1.,"ShopSkin#6":-1.,"Petals":-1.,"Print":-1.}
 # 세월의 흔적을 더한 판. 한 골목에서 견주어 보는 중이라 --aged 로만 켠다.
 static var aged := "--aged" in OS.get_cmdline_user_args()
 var coated: Array[ShaderMaterial] = []
@@ -146,6 +151,12 @@ func set_sky(map: Texture3D,strength: float) -> void:
 			mat.set_shader_parameter("finish_sky",map)
 		mat.set_shader_parameter("finish_sky_on",strength)
 
+## 돌벽 줄눈의 깊이(Carve.gdshaderinc). 게임에서는 늘 1이고, 견주거나 잴 때만 0으로 끈다.
+func set_carve(depth: float) -> void:
+	for mat in coated:
+		if mat.shader.code.contains("Carve.gdshaderinc"):
+			mat.set_shader_parameter("carve",depth)
+
 func undo() -> void:
 	set_day(1.)
 	for i in range(restore.size()-1,-1,-1):
@@ -265,13 +276,16 @@ static func daylit(source: Shader,code: String) -> String:
 func extend(source: ShaderMaterial) -> ShaderMaterial:
 	if not source.shader:
 		return null
+	# 글이 같은 셰이더를 나눠 쓰면 파일 이름이 바뀌므로 먼저 적어 둔다.
+	var kind := source.shader.resource_path.get_file().get_basename()
 	if not refit(source,codes,func(code: String) -> String:
 			return "" if source.shader.resource_path.get_file().get_basename() in ALIVE else joined(daylit(source.shader,code),source.shader.resource_path.get_base_dir())):
 		return null
 	# 풀밭과 자갈 마당, 선로 바닥에는 물이 고이지 않는다.
-	var kind := source.shader.resource_path.get_file().get_basename()
 	if kind in ["Court","TrackBed"] or kind=="Ground" and source.get_shader_parameter("soil"):
 		source.set_shader_parameter("finish_drain",1.)
+	var parts: Variant = source.get_shader_parameter("kind")
+	source.set_shader_parameter("finish_sheen",SHEEN.get("%s#%s" % [kind,parts],SHEEN.get(kind,0.)))
 	return source
 
 # 셰이더의 글을 그 자리에서 바꾼다. 새 셰이더를 따로 만들면 아무도 쓰지 않는 원본의 번역본이
@@ -393,6 +407,7 @@ func replace(source: StandardMaterial3D) -> ShaderMaterial:
 	after.shader = surface(needs,source.cull_mode==BaseMaterial3D.CULL_DISABLED)
 	if soaks(source.albedo_texture):
 		after.set_shader_parameter("finish_drain",1.)
+	after.set_shader_parameter("finish_sheen",sheen_of(source))
 	after.set_shader_parameter("tint",source.albedo_color)
 	after.set_shader_parameter("rough",source.roughness)
 	after.set_shader_parameter("metal",source.metallic)
@@ -400,6 +415,20 @@ func replace(source: StandardMaterial3D) -> ShaderMaterial:
 	after.set_shader_parameter("vertex_tint",source.vertex_color_use_as_albedo)
 	after.set_shader_parameter("vertex_srgb",source.vertex_color_is_srgb)
 	return after
+
+# 나무 그림은 바탕값이 무뎌도 중간 윤기를 준다. 털과 천처럼 비침을 꺼 둔 것은 그대로 둔다.
+static func sheen_of(source: StandardMaterial3D) -> float:
+	if source.metallic_specular<=0.:
+		return -1.
+	if not source.albedo_texture:
+		return 0.
+	var name: String = (source.albedo_texture.get_meta("file","") as String).get_file().to_lower()
+	return 2. if ["wood","siding","sugi","timber"].any(func(word: String) -> bool: return name.contains(word)) else 0.
+
+## 윤기를 켜고 끈다(0~1). 견줄 때 쓴다.
+func set_sheen(strength: float) -> void:
+	for mat in coated:
+		mat.set_shader_parameter("finish_sheen_on",strength)
 
 # 흙과 자갈, 낙엽과 풀의 그림. 빗물이 스며들어 고이지도 거울처럼 비치지도 않는다.
 const SOAKING := ["soil","mud","gravel","litter","moss","grass","earth"]

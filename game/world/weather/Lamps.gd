@@ -3,6 +3,7 @@ class_name HareLamps extends Node3D
 ## 거리 소품(HareStreetProps)의 등은 저절로 찾는다. 코드로 빚은 가로등은 짓는 자리에서 HareLamps.mark 를 한 줄 부른다.
 ## 등이 없는 전봇대에는 보안등을 단다. 낮 모습은 사진에 맞춰 두었으므로 이 등은 어두울 때만 보인다.
 const GROUP := "street_lamps"
+const TUBES := "tired_tubes"
 # 등이 달린 거리 소품과 그 등의 재질 이름
 const HEADS := {"pole_lamp":"lens","pole_lamp_slim":"lens","lane_pole_lamp":"lens","lamp_tilt":"lens","lamp_hook":"globe"}
 # 전봇대의 새 보안등은 흰빛, 갓을 씌운 옛 등은 전구 빛깔이다.
@@ -15,10 +16,28 @@ const REACH := 42.
 const PORCH := .28
 # 보안등을 새로 달 때 이미 있는 등과 띄우는 거리(m)
 const APART := 14.
+# 수명이 다해 이따금 깜빡이는 보안등(x, z). 가장 가까운 등이 맡는다. 눈에 거슬리지 않게 몇 곳만 둔다.
+# 빛 원뿔이 닿는 거리(m)와 밝기
+const SHAFT := 5.5
+const SHAFT_POWER := 3.
+const TIRED := [[203.2,-121.],[348.3,-182.5],[34.5,-95.9]]
+## 등 밑에 퍼지는 빛과 깜빡임을 켤지. 견줄 때 --no-lamp-air 나 F1 창으로 끈다.
+static var airy := "--no-lamp-air" not in OS.get_cmdline_user_args()
+static var boxes := {}
 var town: Node3D
 var spots: Array[Dictionary] = []
 # 전봇대에 새로 단 보안등
 var added: MultiMeshInstance3D
+# 등 밑의 공기에 퍼지는 빛. 등 하나가 원뿔 하나다.
+var shafts: MultiMeshInstance3D
+var shaft_paint: ShaderMaterial
+# 원뿔의 차례에 맞춘 등의 번호와, 깜빡이는 등마다의 지금 밝기
+var shafted: Array[int] = []
+var tired := {}
+var tubes: Array[MeshInstance3D] = []
+var clock := 0.
+# 등의 번호마다 빛나는 알이 놓인 자리(묶음, 차례)
+var bulb_of := {}
 var bulbs: Array[MultiMeshInstance3D] = []
 var paints: Array[StandardMaterial3D] = []
 var tints: Array[Color] = []
@@ -44,6 +63,29 @@ static func place(parent: Node3D,at: Transform3D,size: Vector3,cool: bool,power:
 	spot.add_to_group(GROUP)
 	parent.add_child(spot)
 
+## 수명이 다한 형광등 하나. 묶음에서 떼어 재질을 따로 주고, 낮에도 켜져 있으므로 늘 깜빡인다.
+static func tire_tube(parent: Node3D,shape: PrimitiveMesh,paint: StandardMaterial3D,at: Transform3D) -> void:
+	var own := shape.duplicate() as PrimitiveMesh
+	own.material = paint.duplicate()
+	var tube := MeshInstance3D.new()
+	tube.mesh = own
+	tube.transform = at
+	tube.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	tube.set_meta("full",paint.emission_energy_multiplier)
+	tube.add_to_group(TUBES)
+	parent.add_child(tube)
+
+## 등 재질의 이름은 공통 마감(Finish.gd)을 입으면 사라진다. 그 전에 등의 자리와 크기를 재 둔다.
+static func measure() -> void:
+	for key: String in HEADS:
+		if HareStreetProps.meshes.has(key):
+			box_of(key)
+
+static func box_of(key: String) -> AABB:
+	if not boxes.has(key):
+		boxes[key] = head(HareStreetProps.mesh(key),HEADS[key])
+	return boxes[key]
+
 func build(target: Node3D) -> void:
 	town = target
 	for node: Marker3D in town.get_tree().get_nodes_in_group(GROUP):
@@ -52,7 +94,7 @@ func build(target: Node3D) -> void:
 	var known := {}
 	for key: String in HEADS:
 		if HareStreetProps.meshes.has(key):
-			known[HareStreetProps.meshes[key]] = head(HareStreetProps.meshes[key],HEADS[key])
+			known[HareStreetProps.meshes[key]] = box_of(key)
 	for node: MultiMeshInstance3D in town.find_children("*","MultiMeshInstance3D",true,false):
 		if not node.multimesh or not known.has(node.multimesh.mesh):
 			continue
@@ -61,6 +103,11 @@ func build(target: Node3D) -> void:
 			var place := node.global_transform*node.multimesh.get_instance_transform(i)
 			spots.append({"at":place*Transform3D(Basis.IDENTITY,box.get_center()),"size":box.size,"cool":box.size.x<.4 and node.multimesh.mesh!=HareStreetProps.meshes.get("lamp_hook"),"power":1.})
 	add_to_poles()
+	for node: MeshInstance3D in town.get_tree().get_nodes_in_group(TUBES):
+		if town.is_ancestor_of(node):
+			tubes.append(node)
+	tire()
+	hang_shafts()
 	for cool: bool in [false,true]:
 		var mine := spots.filter(func(s: Dictionary) -> bool: return s.cool==cool)
 		if not mine.is_empty():
@@ -105,7 +152,7 @@ func pole_feet() -> Array[Vector3]:
 
 func add_to_poles() -> void:
 	var shape := HareStreetProps.mesh("pole_lamp")
-	var lens := head(shape,"lens")
+	var lens := box_of("pole_lamp")
 	var places: Array[Transform3D] = []
 	for foot in pole_feet():
 		if spots.any(func(s: Dictionary) -> bool: return s.power==1. and Vector2(s.at.origin.x-foot.x,s.at.origin.z-foot.z).length()<APART):
@@ -166,14 +213,18 @@ func glass(mine: Array,tint: Color) -> void:
 	var paint := StandardMaterial3D.new()
 	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	paint.albedo_color = tint
+	paint.vertex_color_use_as_albedo = true
 	paint.disable_fog = false
 	ball.material = paint
 	var many := MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.use_colors = true
 	many.mesh = ball
 	many.instance_count = mine.size()
 	for i in mine.size():
 		var place: Transform3D = mine[i].at
+		many.set_instance_color(i,Color.WHITE)
+		bulb_of[spots.find(mine[i])] = [bulbs.size(),i]
 		many.set_instance_transform(i,place*Transform3D(Basis.from_scale(mine[i].size*(1.12 if mine[i].power==1. else 1.3)),Vector3.ZERO))
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = many
@@ -185,6 +236,72 @@ func glass(mine: Array,tint: Color) -> void:
 	paints.append(paint)
 	tints.append(tint)
 
+# 자리표에 가장 가까운 등을 깜빡이는 등으로 삼는다.
+func tire() -> void:
+	for spot: Array in TIRED:
+		var best := -1
+		var least := 6.
+		for i in spots.size():
+			var at: Vector3 = spots[i].at.origin
+			var d := Vector2(at.x-spot[0],at.z-spot[1]).length()
+			if spots[i].power==1. and d<least:
+				least = d
+				best = i
+		if best>=0:
+			tired[best] = 1.
+
+# 등마다 아래로 벌어진 원뿔을 세운다. 뒷면만 그리므로 빛 속에 들어가도 끊기지 않는다.
+func hang_shafts() -> void:
+	for i in spots.size():
+		if spots[i].power==1.:
+			shafted.append(i)
+	if shafted.is_empty():
+		return
+	var cone := CylinderMesh.new()
+	cone.top_radius = .02
+	cone.bottom_radius = 1.45
+	cone.height = 1.
+	cone.radial_segments = 20
+	cone.rings = 1
+	var arrays := cone.get_mesh_arrays()
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	for k in points.size():
+		points[k].y -= .5
+	arrays[Mesh.ARRAY_VERTEX] = points
+	var shape := ArrayMesh.new()
+	shape.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	shaft_paint = ShaderMaterial.new()
+	shaft_paint.shader = HareBeam.SHAFT
+	shaft_paint.set_shader_parameter("lamp",true)
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.use_custom_data = true
+	many.mesh = shape
+	many.instance_count = shafted.size()
+	for k in shafted.size():
+		var spot := spots[shafted[k]]
+		many.set_instance_transform(k,Transform3D(Basis.from_scale(Vector3.ONE*SHAFT),under(spot)))
+		many.set_instance_custom_data(k,Color(float(spot.cool),1.,0.))
+	shafts = MultiMeshInstance3D.new()
+	shafts.multimesh = many
+	shafts.material_override = shaft_paint
+	shafts.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# 반사 상자와 지붕 지도에는 찍히지 않는다.
+	shafts.layers = HareCover.SCREEN
+	shafts.visible = false
+	add_child(shafts)
+
+static func under(spot: Dictionary) -> Vector3:
+	return spot.at.origin-Vector3.UP*(spot.size.y*.5+.04)
+
+## 이따금 두 번 까무룩 어두워지는 등의 밝기. 1초에 세 번 넘게 번쩍이지 않는다. turn 은 등마다 다른 0~1 의 수.
+static func falter(t: float,turn: float) -> float:
+	var span := 11.+13.*turn
+	var u := fposmod(t+span*turn,span)
+	var first := smoothstep(0.,.05,u)*(1.-smoothstep(.10,.30,u))
+	var second := smoothstep(.62,.70,u)*(1.-smoothstep(.82,1.25,u))
+	return 1.-.62*first-.38*second
+
 ## 하늘의 어둡기에 맞춰 켠다. roof 는 Sky.gd 의 천창 밝기다. 비 오는 낮에는 켜지 않는다.
 func follow(roof: float,on: bool) -> void:
 	lit = 1.-smoothstep(.15,.37,roof) if on else 0.
@@ -193,11 +310,46 @@ func follow(roof: float,on: bool) -> void:
 		paints[i].albedo_color = tints[i]*(2.*lit)
 	if added:
 		added.visible = lit>.01
+	if shafts:
+		var s: Dictionary = town.sky.state
+		# 맑은 밤에는 갓 밑만 옅게 뿌옇고, 안개와 비가 짙을수록 원뿔이 드러난다.
+		var murk: float = .035+.10*s.haze+.10*s.mist+.05*town.weather.wet
+		shaft_paint.set_shader_parameter("murk",murk)
+		var strong := lit*SHAFT_POWER
+		for tone: Array in [["cool",COOL],["warm",WARM]]:
+			var c: Color = tone[1].srgb_to_linear()
+			shaft_paint.set_shader_parameter(tone[0],Vector3(c.r,c.g,c.b)*strong)
+		shafts.visible = airy and lit>.01
 	pick()
 
-func _process(_delta: float) -> void:
+## 빛 원뿔과 깜빡임을 켜고 끈다.
+func set_airy(on: bool) -> void:
+	airy = on
+	if shafts:
+		shafts.visible = airy and lit>.01
+	waver()
+	pick()
+
+func _process(delta: float) -> void:
+	clock += delta
+	for i in tubes.size():
+		var paint := tubes[i].mesh.surface_get_material(0) as StandardMaterial3D
+		paint.emission_energy_multiplier = float(tubes[i].get_meta("full"))*(falter(clock,.37+i*.29) if airy else 1.)
 	if lit>.01:
+		waver()
 		pick()
+
+# 밝기가 달라진 등만 고쳐 넣는다.
+func waver() -> void:
+	for i: int in tired:
+		var now := falter(clock,fposmod(i*.618,1.)) if airy else 1.
+		if absf(now-tired[i])<.004:
+			continue
+		tired[i] = now
+		if shafts:
+			shafts.multimesh.set_instance_custom_data(shafted.find(i),Color(float(spots[i].cool),now,0.))
+		var place: Array = bulb_of[i]
+		(bulbs[place[0]].multimesh).set_instance_color(place[1],Color(now,now,now))
 
 # 가까운 등에 조명을 나눠 준다. 이미 맡은 등은 그대로 두어 깜빡이지 않게 한다.
 func pick() -> void:
@@ -228,8 +380,7 @@ func pick() -> void:
 		if held[k]<0:
 			continue
 		var spot := spots[held[k]]
-		var under: Vector3 = spot.at.origin-Vector3.UP*(spot.size.y*.5+.04)
-		light.global_position = under
+		light.global_position = under(spot)
 		light.light_color = COOL if spot.cool else WARM
 		light.spot_range = 17. if spot.power==1. else 9.
-		light.light_energy = lit*spot.power*(13. if spot.cool else 9.)*(1.-smoothstep(edge*.82,edge,eye.distance_to(spot.at.origin)))
+		light.light_energy = lit*tired.get(held[k],1.)*spot.power*(13. if spot.cool else 9.)*(1.-smoothstep(edge*.82,edge,eye.distance_to(spot.at.origin)))

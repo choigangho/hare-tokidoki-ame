@@ -81,6 +81,7 @@ func build(target: Node3D) -> void:
 		probes.append(probe)
 	if deep:
 		depth(true)
+	HareLamps.measure()
 	var count := finish.apply(target)
 	print("[look] 재질 ",count,"곳을 공통 마감 ",finish.coated.size(),"종으로 바꿈")
 	add_child(air)
@@ -150,6 +151,7 @@ func shelter() -> void:
 		finish.set_cover(map,area)
 		air.set_cover(map,area)
 		air.sound.skins = cover.skins
+		air.splash.set_skins(cover.skins)
 	map_done()
 
 ## 두 상자가 번갈아 앞서간다. 새로 찍는 동안에는 앞의 것만 비친다.

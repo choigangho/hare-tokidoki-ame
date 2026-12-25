@@ -79,11 +79,15 @@ func run() -> void:
 		["모두 그리기",func() -> void: occluders.switch(false),func() -> void: occluders.switch(true)],
 		["젖은 바닥 셈",func() -> void: HareWeather.put("wx_wet",Vector4.ZERO),func() -> void: HareWeather.put("wx_wet",Vector4(wet,town.weather.pour,1.,0.))],
 		["화면 전체 그늘",func() -> void: for n: GeometryInstance3D in screens: n.visible = false,func() -> void: for n: GeometryInstance3D in screens: n.visible = true],
+		["골짜기 안개",func() -> void: look.air.mist.visible = false,func() -> void: look.air.mist.visible = town.sky.state.get("vale",0.)>.01],
+		["처마 물줄기",func() -> void: look.air.splash.visible = false,func() -> void: look.air.splash.visible = town.weather.wet>.08],
 		["둘레 비침 상자",func() -> void: for p in look.probes: p.reflection_mask = 0,func() -> void: for i in 2: look.probes[i].reflection_mask = masks[i]],
+		["윤기",func() -> void: look.finish.set_sheen(0.),func() -> void: look.finish.set_sheen(1.)],
 		["해 그림자",func() -> void: town.sunlight.shadow_enabled = false,func() -> void: town.sunlight.shadow_enabled = shade],
 		["그림자 4단→2단",func() -> void: town.set_few_shadows(true),func() -> void: town.set_few_shadows(false)],
 		["안개",func() -> void: env.fog_enabled = false,func() -> void: env.fog_enabled = fog],
 		["가장자리 다듬기",func() -> void: root.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED,func() -> void: root.screen_space_aa = aa],
+		["돌 틈 깊이",func() -> void: look.finish.set_carve(0.),func() -> void: look.finish.set_carve(1.)],
 		["화소 절반",func() -> void: root.scaling_3d_scale = scale_now*.707,func() -> void: root.scaling_3d_scale = scale_now],
 	]
 	# 신사 뒤 숲에서만 뜻이 있다. --at 238.5,-218,350

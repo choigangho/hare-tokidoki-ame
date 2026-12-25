@@ -446,6 +446,7 @@ import street_bridge  # noqa: E402,F401  육교 가운데와 북쪽 끝의 길�
 import street_bridge_back  # noqa: E402,F401  같은 구간의 집 뒷면과 계단 밑
 import street_tea  # noqa: E402,F401  찻집 뒷벽 밑의 화분과 통
 import street_crossing  # noqa: E402,F401  서부 큰 건널목
+import street_train  # noqa: E402,F401  바닷가 본선의 전철
 
 
 def main():

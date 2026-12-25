@@ -21,8 +21,8 @@ void fragment() {
 	float sheet_tone = fract(sin(dot(floor(q/vec2(1.6,1.6)),vec2(41.7,289.3)))*4371.);
 	vec3 col = sky_tint*day*mix(.62,1.06,1.-dirt)*mix(.86,1.04,sheet_tone);
 	col = mix(col,col*vec3(.93,.95,.80),dirt*.8);
-	// 안쪽 천창은 때가 두껍게 앉아 빛이 덜 든다. 입구에서 보면 안으로 갈수록 어둑하다.
-	col *= mix(vec3(1.),vec3(.30,.35,.28),arcade_deep(q));
+	// 안쪽 천창은 때가 두껍게 앉아 빛이 덜 든다. 입구에서 보면 안으로 갈수록 어둑하다. 유리는 때 탄 회색이다(N222).
+	col *= mix(1.,.62,arcade_deep(q))*mix(1.,.60,smoothstep(16.,75.,length(VERTEX)));
 	if (wx_wet.x>.05) {
 		// 유리 위로 흐르는 물이 빛을 휘어 어두운 줄기와 밝은 줄기로 어른거린다. 비가 그치면 느려지며 사라진다.
 		float run_down = TIME*mix(.05,.22,wx_wet.y)*(q.y>.55 ? -1. : 1.);

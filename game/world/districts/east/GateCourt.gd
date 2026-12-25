@@ -65,6 +65,9 @@ func sand(height: Callable) -> void:
 func inner_sand(height: Callable) -> void:
 	var ring: PackedVector2Array = Geometry2D.merge_polygons(PackedVector2Array(INNER),PackedVector2Array(INNER_EAST))[0]
 	var level := func(p: Vector2) -> float:
+		# 동쪽 문 밖 돌계단(GateStone.gd)으로는 넘어가지 않는다. 문간에는 판석이 깔려 있다.
+		if (p-Vector2(302.45,219.0)).dot(Vector2(.743,.6693))>.10:
+			return NAN
 		var y: float = height.call(Vector2(p.x,-p.y))
 		# 석축 끝처럼 설 수 없는 자리는 바로 옆 마당 높이로 잇는다.
 		for k in 16:

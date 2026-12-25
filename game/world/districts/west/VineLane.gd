@@ -483,14 +483,8 @@ func vine_furniture() -> void:
 	cast_lamp(lane.spot(VINE_LAMP.x,VINE_LAMP.y,.10))
 	piece(lane.spot(VINE_LAMP.x,VINE_LAMP.y,-.35),Vector3(.52,.86,.52),"s#55554f",Basis.looking_at(lane.ahead(VINE_LAMP.x)))
 	# 계단 어귀의 배전함. 아래는 분홍빛이 바랜 흰 칠, 비스듬한 윗면은 잿빛 덮개다. 상표 자리는 비운다.
-	var turn := Basis.looking_at(-lane.ahead(VINE_BOX.x))
-	var at := lane.spot(VINE_BOX.x,VINE_BOX.y)
-	piece(at+Vector3.UP*.05,Vector3(.42,.22,.50),"s#5f5a50",turn)
-	piece(at+Vector3.UP*.43,Vector3(.34,.56,.42),"cbbcb8",turn)
-	piece(at+Vector3.UP*.735,Vector3(.36,.06,.44),"8d9892",turn)
-	piece(at+Vector3.UP*.80,Vector3(.36,.05,.46),"9aa59d",turn*Basis(Vector3.RIGHT,.38))
-	piece(at+turn*Vector3(0,.36,.212),Vector3(.12,.11,.006),"4c4a50",turn)
-	piece(at+turn*Vector3(.11,.52,.212),Vector3(.02,.05,.008),"5a5852",turn)
+	# 앞판은 갈림길에서 올라오는 쪽을 본다.
+	gear.put("path_cabinet",Transform3D(Basis.looking_at(lane.ahead(VINE_BOX.x)),lane.spot(VINE_BOX.x,VINE_BOX.y)))
 	# 아래 굽이의 전봇대와 위쪽 난간 밖 전봇대를 전선이 잇는다.
 	var low := lane.spot(.6,-2.6,-.8)
 	var high := lane.spot(33.,-3.2,-1.4)
