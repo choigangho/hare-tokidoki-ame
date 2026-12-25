@@ -4,6 +4,8 @@ uniform vec3 paint : source_color;
 uniform bool stripe;
 // 주황 중앙선처럼 두껍게 덧칠해 거북등으로 갈라진 도색
 uniform bool aged;
+// 칠이 벗겨진 정도. 0 이면 성한 선이다.
+uniform float peel = 0.;
 varying vec2 place;
 varying float top;
 
@@ -43,6 +45,12 @@ void fragment() {
 	if (stripe) {
 		// 차선 아래로 거친 골재가 드러난 부분. 픽셀보다 작아지면 서서히 흐린다.
 		base = mix(base,vec3(.074,.075,.079),fleck*close*.86);
+		if (peel>0.) {
+			// 바퀴가 자주 닿는 토막만 잔돌 사이로 닳는다.
+			float fine = texture(grain,place*1.9+.4).r-.19;
+			float rubbed = texture(grain,place*.047+.17).r+.7*(wear-.19)+.5*(scuff-.19)+.9*(grit-.19)+.9*fine;
+			base = mix(base,vec3(.078,.079,.080),peel*.86*smoothstep(.185,.29,rubbed));
+		}
 		if (aged) {
 			float px = length(fwidth(place));
 			vec2 warp = place+.05*vec2(scuff-.19,grit-.19)*4.;
