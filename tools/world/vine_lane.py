@@ -30,6 +30,10 @@ MAIN = strip(LEFT,RIGHT).union(strip(RIGHT-.1,FOOT,*FORK))
 # 비탈띠 옆 갈림길 어귀까지 틈 없이 잇는 자리
 MOUTH = Polygon([*offset(RIGHT-.2,*FORK),*LANE['branch_left'][:1],*LANE['branch_right'][:1]]).convex_hull
 FLOOR = union_all([MAIN,BRANCH,MOUTH]).buffer(.01)
+# 새 길 양 끝과 옛 길 사이에 벌어지는 틈. VineLane.gd의 end_plates가 같은 자리를 덮는다.
+PLATES = [(Polygon([p[:2] for p in rim]),float(np.mean([p[2] for p in rim]))) for rim in LANE['plates']]
+# 항구가 보이는 계단 옆의 흙 비탈. 계단을 옆에서 타고 오르지 않게 막는다.
+BESIDE = Polygon([(90.92,173.55),(93.4,173.55),(93.4,174.12),(90.92,174.12)])
 # 걷어 내는 옛 바닥과 담: 길 양옆의 턱과 돌담, 창고 앞 돌단
 SHED = Polygon([(82.0,198.2),(81.6,199.6),(82.3,201.2),(83.8,202.5),(85.6,203.0),(87.2,201.45),(86.35,200.55),(85.75,199.6),(85.6,198.4),(84.95,196.1)])
 ZONE = union_all([strip(LEFT-.62,FOOT+.72),SHED,BRANCH.buffer(.12)])
@@ -103,6 +107,14 @@ def paving(z,mask,x0,y0,scale):
     mask[iy[shut],ix[shut]] = True
     on = contains_xy(FLOOR,x,y)
     z[iy[on],ix[on]] = level(x[on],y[on]); mask[iy[on],ix[on]] = False
+    for rim,h in [*PLATES,(BESIDE,None)]:
+        a,b,c,d = rim.bounds
+        iy,ix = np.indices((int((d-b+1)*scale),int((c-a+1)*scale)))
+        iy += int((b-.5-y0)*scale); ix += int((a-.5-x0)*scale)
+        on = contains_xy(rim,ix/scale+x0,iy/scale+y0)
+        mask[iy[on],ix[on]] = h is None
+        if h is not None:
+            z[iy[on],ix[on]] = h
 
 
 def walls(name,pos,tri):

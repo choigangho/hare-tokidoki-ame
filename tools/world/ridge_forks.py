@@ -45,7 +45,7 @@ def edge(d,side):
 def corridor(world):
     # 지도 경계에 잘린 계단 윗구간. 골목 폭 밖과 집터는 열지 않는다.
     return unary_union([LineString(np.array(l['pts'])[:,:2]).buffer(l['w_med']/2)
-                        for l in world['lanes'] if l['id'] in ('LN075','LN105','LN082','LN044','LN021','LN117','LN026','LN091','LN045','LN147')])
+                        for l in world['lanes'] if l['id'] in ('LN075','LN105','LN082','LN044','LN021','LN117','LN026','LN091','LN045','LN096','LN147')])
 
 
 # LN087 맨 아래 단을 기준으로 동쪽으로 내려가는 거리와 계단 폭 방향을 잰다.

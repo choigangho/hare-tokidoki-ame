@@ -40,6 +40,7 @@ func build_vine(hill: HareHill,village: Node3D,height: Callable) -> void:
 	lane_floor_new()
 	patches()
 	fork_floor_new()
+	end_plates()
 	left_kerb()
 	gutters()
 	vine_banks()
@@ -291,6 +292,36 @@ func fork_floor_new() -> void:
 	wire(seam,ring,.009)
 	mould(seam,"VineSeams",flat_skin("35332e"))
 	gear.put("lane_lid_twohole",Transform3D(Basis.looking_at(-lane.ahead(22.9)+Vector3.UP*.30),lane.spot(22.0,.55,.004)))
+
+# 새 길의 양 끝과 옛 길 사이에 남는 틈을 시멘트로 때운다. 자리는 VineLane.json의 plates.
+# infill은 덩굴 밑에 가려 걷지 않는 바닥이다.
+func end_plates() -> void:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for rim: Array in lane.data.plates+lane.data.infill:
+		var spots := PackedVector3Array()
+		var plan := PackedVector2Array()
+		for q: Array in rim:
+			spots.append(Vector3(q[0],q[2],-q[1]))
+			plan.append(Vector2(q[0],-q[1]))
+		if Geometry2D.is_polygon_clockwise(plan):
+			plan.reverse()
+			spots.reverse()
+		var ids := Geometry2D.triangulate_polygon(plan)
+		for i in range(0,ids.size(),3):
+			var a := spots[ids[i]]
+			var b := spots[ids[i+1]]
+			var c := spots[ids[i+2]]
+			if (b-a).cross(c-a).y>0.:
+				var swap := b
+				b = c
+				c = swap
+			for p: Vector3 in [a,b,c]:
+				var tone := .42*(1.+.16*wide_noise(p,3.))
+				tool.set_color(Color(tone,tone*1.005,tone*.985))
+				tool.set_uv(Vector2(p.x,p.z))
+				tool.add_vertex(p)
+	mould(tool,"VinePlates",grit_skin(1.2,.5,.1,.8,"worn_cement",.45))
 
 # --- 턱과 물길 -------------------------------------------------------------------
 
