@@ -146,17 +146,10 @@ func quilt(x0: float,x1: float,top: float,low: float,z: float) -> void:
 			solid("plain",x,top+.03,z,.022,.07,.05,["c96f5c","dfe3e2"][n],.004)
 
 func outdoor_unit(at: Vector3) -> void:
-	solid("skin_paint",at.x,at.y,at.z,.74,.54,.27,"c3beb0",.018)
-	for k in 9:
-		var r := .035+.020*k
-		var ring := []
-		for i in 25:
-			ring.append(Vector3(at.x-.10+cos(TAU*i/24.)*r,at.y+sin(TAU*i/24.)*r,at.z+.142))
-		pipe(ring,.0028,"6d6b64","steel",5)
-	patch("plain",Vector3(at.x-.32,at.y-.215,at.z+.137),Vector3(.44,0,0),Vector3(0,.43,0),Color("3a3a37"),.5)
+	gear.put("ac_round",wall*Transform3D(Basis.from_scale(Vector3(.93,.96,.93)),at+Vector3(0,-.27,-.13)),"e6e1d2")
 	for x: float in [-.28,.28]:
-		pipe([Vector3(at.x+x,at.y-.30,at.z-.32),Vector3(at.x+x,at.y-.30,at.z+.16)],.014,"8a857a","steel",6)
-		pipe([Vector3(at.x+x,at.y-.62,at.z-.30),Vector3(at.x+x,at.y-.30,at.z+.12)],.010,"8a857a","steel",6)
+		pipe([Vector3(at.x+x,at.y-.285,at.z-.32),Vector3(at.x+x,at.y-.285,at.z+.16)],.014,"8a857a","steel",6)
+		pipe([Vector3(at.x+x,at.y-.62,at.z-.30),Vector3(at.x+x,at.y-.285,at.z+.12)],.010,"8a857a","steel",6)
 
 # 주차장을 마주한 서쪽 옆면. x는 길에서 안쪽으로, z는 서쪽으로 잰다.
 func copper_side() -> void:

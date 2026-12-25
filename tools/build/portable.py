@@ -80,7 +80,7 @@ def listed():
         yield project/'assets/animals'/f'{animal}.glb'
     # 실내(world/rooms)
     for path in sorted((project/'assets/rooms').iterdir()):
-        if path.suffix in ('.glb','.png','.jpg','.json'):
+        if path.suffix in ('.glb','.png','.jpg','.json','.bin'):
             yield path
     # 동물 소리(Voices.gd)
     yield from sorted((project/'assets/audio/animals').glob('*.ogg'))

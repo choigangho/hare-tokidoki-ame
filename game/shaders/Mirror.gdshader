@@ -10,6 +10,28 @@ uniform sampler2D picture : hint_screen_texture, repeat_disable, filter_linear;
 uniform sampler2D facing : hint_normal_roughness_texture, repeat_disable, filter_nearest;
 #endif
 uniform float strength = 1.;
+// 밟은 자리(x, y, z)와 밟은 때(world/weather/Splash.gd). tread_now 와 같은 시계
+uniform vec4 treads[8];
+uniform float tread_now = -1000.;
+
+// 발을 디딘 자리에서 퍼지는 물결. 기울기(x, y)와 물마루(z)
+vec3 tread_ring(vec3 p) {
+	vec3 sum = vec3(0.);
+	for (int i=0;i<8;i++) {
+		float age = tread_now-treads[i].w;
+		if (age<=0. || age>2.6 || abs(p.y-treads[i].y)>.4) continue;
+		vec2 way = p.xz-treads[i].xz;
+		float r = length(way);
+		// 앞선 물결이 초속 45cm 로 나아가고 잔물결 서너 줄이 뒤따른다.
+		float behind = age*.45+.05-r;
+		if (behind<0. || behind>.42) continue;
+		float power = 1.8*exp(-age*1.1)*smoothstep(0.,.03,behind)*(1.-smoothstep(.10,.42,behind))/(1.+r*1.2);
+		float wave = sin(behind*62.);
+		sum.xy += way/max(r,.01)*wave*power;
+		sum.z += max(0.,wave)*power*(.55+.6*way.y/max(r,.01));
+	}
+	return sum;
+}
 
 void vertex() {
 	POSITION = vec4(VERTEX.xy,1.,1.);
@@ -43,6 +65,7 @@ void fragment() {
 	if (!(level>0.)) discard;
 	float open = finish_open(p,vec3(0.,1.,0.),0.);
 	float wet = open*wx_wet.x*level;
+	if (wx_wet.x<.995 && z<40.) wet *= mix(finish_drying(finish_dries(p,open,1.)).y,1.,smoothstep(20.,40.,z));
 	if (wet<=.02) discard;
 	float shore = finish_shore(wx_wet.x,wx_wet.y);
 	float pool = smoothstep(shore,shore+.09,finish_basin(p.xz))*smoothstep(.3,.8,wet);
@@ -51,6 +74,14 @@ void fragment() {
 	vec2 slope = vec2(0.);
 	vec3 ring = vec3(0.);
 	if (wx_wet.z>0. && close>0. && pool>0.) ring = finish_ring(p.xz*3.6,TIME,wx_wet.y)*close*pool;
+	float trod_most = 0.;
+	if (pool>0. && z<12.) {
+		vec3 trod = tread_ring(p)*pool;
+		slope += trod.xy*.22;
+		ring.z += trod.z;
+		// 발밑은 내려다보게 되어 비침이 옅다. 물결이 선 자리만 물낯이 드러나게 한다.
+		trod_most = min(1.,length(trod.xy));
+	}
 	slope += ring.xy*.20;
 	vec2 rough = vec2(finish_noise(p.xz*7.),finish_noise(p.zx*7.+5.))-.5;
 	slope += rough*mix(.035,.003,pool);
@@ -98,6 +129,7 @@ void fragment() {
 	// 비스듬히 볼수록 거울이 되고, 내려다보면 물 밑의 바닥이 보인다.
 	float graze = 1.-clamp(dot(-look,up),0.,1.);
 	float share = mix(.50*pow(graze,2.4),.10+.86*pow(graze,1.7),pool);
+	share = max(share,.55*trod_most);
 	vec3 tone = base;
 	if (seen>0.) {
 		// 젖기만 한 바닥에서는 비친 모습이 위아래로 길게 번진다. 멀리서 온 빛일수록 더 번진다.
@@ -116,7 +148,7 @@ void fragment() {
 		}
 		tone /= sum;
 		// 물결의 한쪽 비탈은 하늘을 받아 밝고 뒤쪽은 어둡다.
-		tone *= 1.+.9*ring.z-.35*length(ring.xy);
+		tone *= 1.+.9*ring.z-.35*length(ring.xy)-.3*trod_most;
 	}
 	ALBEDO = tone;
 	ALPHA = clamp(share*seen*wet*strength*(1.-smoothstep(50.,70.,z)),0.,.96);

@@ -45,6 +45,7 @@ const StoneCourt := preload("res://world/districts/west/StoneCourt.gd")
 const MusicWindow := preload("res://world/districts/west/MusicWindow.gd")
 const ParkStop := preload("res://world/districts/west/ParkStop.gd")
 const ChimeLane := preload("res://world/districts/west/ChimeLane.gd")
+const StepGate := preload("res://world/districts/west/StepGate.gd")
 const ParkCycles := preload("res://world/districts/west/ParkCycles.gd")
 var park_cycles: ParkCycles
 const RailGarden := preload("res://world/railway/RailGarden.gd")
@@ -222,6 +223,10 @@ func height_at(flat: Vector2) -> float:
 		var parking := preload("res://world/districts/west/NorthRow.gd").parking_floor(flat)
 		if is_finite(parking):
 			return parking
+	if hill and StepGate.AREA.has_point(flat):
+		var gate_step := StepGate.floor_at(flat)
+		if is_finite(gate_step):
+			return gate_step
 	if market_park and MarketPark.AREA.has_point(flat):
 		var stair := MarketPark.floor_at(flat)
 		if is_finite(stair):
@@ -512,6 +517,8 @@ func near_obstacle(at: Vector2) -> bool:
 	if hill and GardenSteps.AREA.has_point(at) and GardenSteps.blocked(at):
 		return true
 	if market_park and MarketPark.AREA.has_point(at) and MarketPark.blocked(at):
+		return true
+	if hill and StepGate.AREA.has_point(at) and StepGate.blocked(at):
 		return true
 	if shore_entry and ShoreSteps.AREA.has_point(at) and ShoreSteps.blocked(at):
 		return true

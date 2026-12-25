@@ -12,7 +12,7 @@ const COATS := {
 	"old_white":["dirty_plaster",2.6,"b3aa99","ddd6c7",Vector2(.14,.42),.5,"cfc8b8"],
 	"sand_wall":["spray_mortar",1.7,"94866f","b9ab91",Vector2(.19,.31),.55,"a99b82"],
 	"moss_wall":["spray_mortar",1.3,"6f7058","96957a",Vector2(.19,.31),.5,"84846a"],
-	"pink_wall":["spray_mortar",2.9,"bb9581","d2b09c",Vector2(.19,.31),.24,"c7a18c",.4],
+	"pink_wall":["dirty_plaster",3.1,"c8aa95","d2b5a1",Vector2(.10,.46),.12,"cbab96",.3],
 	"orange_wall":["spray_mortar",1.9,"b27c50","cf9a69",Vector2(.19,.31),.34,"c08a5a"],
 	"clean_white":["spray_mortar",2.7,"cbc7ba","e6e3d8",Vector2(.19,.31),.2,"dcd8cc"],
 	"cream_coat":["spray_mortar",2.7,"bdaf8e","d8cbab",Vector2(.19,.31),.34,"cec09e"],
@@ -26,6 +26,12 @@ var base_y := 2.73
 func part_material(tint: String) -> Material:
 	if COATS.has(tint):
 		return wall_coat(COATS[tint])
+	if tint=="glaze":
+		var glaze := StandardMaterial3D.new()
+		glaze.albedo_color = Color("294e78")
+		glaze.roughness = .24
+		glaze.metallic_specular = .62
+		return glaze
 	if tint=="dark_tin":
 		var tin := ShaderMaterial.new()
 		tin.shader = preload("res://shaders/RustSheet.gdshader")
@@ -162,8 +168,8 @@ func gable(a: Vector3,b: Vector3,top: Vector3,out: Vector3,tint: String) -> void
 ## 흑백 네모 타일
 func checks(x0: float,x1: float,y0: float,y1: float,z: float) -> void:
 	block(x0,x1,y0,y1,z-.03,z,"6b6961")
-	var cols := roundi((x1-x0)/.121)
-	var rows := roundi((y1-y0)/.121)
+	var cols := roundi((x1-x0)/.158)
+	var rows := roundi((y1-y0)/.158)
 	var w := (x1-x0)/cols
 	var h := (y1-y0)/rows
 	for i in cols:
@@ -308,6 +314,49 @@ func corner_apron() -> void:
 		var b := Vector2(-13.64,-25.60).lerp(Vector2(-13.40,-26.34),t)
 		span(to_local(Vector3(lerpf(a.x,b.x,.05),base_y+.044,lerpf(a.y,b.y,.05))),to_local(Vector3(lerpf(a.x,b.x,.95),base_y+.044,lerpf(a.y,b.y,.95))),.014,.006,"3a2821")
 
+## 유약을 바른 짙은 파란 기와 차양. 네 줄을 겹쳐 가파르게 내리고 아래 끝은 물결로 처진다.
+func glazed_awning(x0: float,x1: float,high: float,low: float,reach: float) -> void:
+	const ROWS := 4
+	const PITCH := .218
+	const STEPS := 8
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var fall := Vector3(0,low-high,reach)
+	var out := Vector3(0,reach,high-low).normalized()
+	var count := roundi((x1-x0)/PITCH)
+	var wave := func(i: int) -> float:
+		var u := fposmod(float(i)/STEPS,1.)
+		return .030*pow(absf(2.*u-1.),1.7)
+	for k in ROWS:
+		var top := at(0,high,.05)+fall*(float(k)/ROWS)+out*.004
+		var foot := at(0,high,.05)+fall*((k+1.)/ROWS)+out*.044
+		for i in count*STEPS:
+			var a := x0+(x1-x0)*i/(count*STEPS)
+			var b := x0+(x1-x0)*(i+1)/(count*STEPS)
+			var u: float = wave.call(i)
+			var v: float = wave.call(i+1)
+			# 가운데가 처진 골이라 아래 끝도 물결로 내려온다.
+			var sag := fall.normalized()*(.034-u)
+			var sag_b := fall.normalized()*(.034-v)
+			var pick_up := out*u
+			var pick_b := out*v
+			var bend := (out-Vector3.RIGHT*(v-u)/(b-a)).normalized()
+			facet(st,[top+Vector3.RIGHT*a+pick_up,top+Vector3.RIGHT*b+pick_b,foot+Vector3.RIGHT*b+pick_b+sag_b,foot+Vector3.RIGHT*a+pick_up+sag],bend)
+			facet(st,[foot+Vector3.RIGHT*a+pick_up+sag,foot+Vector3.RIGHT*b+pick_b+sag_b,foot+Vector3.RIGHT*b+sag_b-out*.03,foot+Vector3.RIGHT*a+sag-out*.03],Vector3(0,-.6,.8))
+	solid(st,"glaze")
+	# 양 끝의 넓은 테두리와 세모난 옆판, 밑을 막은 널
+	var tilt := Basis(Vector3.RIGHT,atan2(high-low,reach))
+	piece(at((x0+x1)*.5,(high+low)*.5-.02,.05+reach*.5-.03),Vector3(x1-x0,.03,fall.length()),"1f3a57",tilt)
+	for x: float in [x0,x1]:
+		piece(at(x,(high+low)*.5,.05+reach*.5)+out*.05,Vector3(.10,.03,fall.length()+.04),"glaze",tilt)
+		var side := SurfaceTool.new()
+		side.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for s: float in [-1.,1.]:
+			var e := x+.02*s
+			facet(side,[at(e,high,.0),at(e,high,.06),at(e,low-.02,reach+.06),at(e,low-.02,.0)],Vector3.RIGHT*s)
+		solid(side,"24425f")
+	block(x0,x1,low-.05,low-.02,.0,reach+.05,"3a4a55")
+
 func checker() -> void:
 	# 바둑무늬 타일 가게
 	block(-.42,-.27,.0,3.5,.0,.24,"33454a")
@@ -323,20 +372,8 @@ func checker() -> void:
 		block(x-.035,x+.035,.0,2.75,.0,.07,"7f7763")
 	block(1.0,4.18,2.62,2.80,.0,.12,"6f6a5b")
 	# 바랜 푸른 기와를 얹은 차양
-	var tilt := atan2(.78,.82)
-	piece(at(2.54,3.06,.42),Vector3(6.05,.04,1.12),"4a4137",Basis(Vector3.RIGHT,tilt))
-	for k in 5:
-		var t := (k+.5)/5.
-		for i in 21:
-			var x := -.36+.29*i-(.0 if k%2 else .145)
-			var tone: String = ["3f7c9b","4d8dab","356d8a","5b9ab4","45829f","6ea3b5"][pick(i,k,6)]
-			var p := at(x,3.48-.78*t+.04,.05+.80*t)
-			piece(p,Vector3(.275,.022,.27),tone,Basis(Vector3.RIGHT,tilt-.10))
-			piece(p+Vector3(.13,.018,.0),Vector3(.045,.028,.26),"2d627c",Basis(Vector3.RIGHT,tilt-.10))
-	for x: float in [-.52,5.60]:
-		piece(at(x,3.12,.42),Vector3(.03,.09,1.16),"2d627c",Basis(Vector3.RIGHT,tilt))
-	block(-.52,5.62,2.66,2.74,.82,.88,"316579")
-	block(-.5,5.6,3.46,3.56,.0,.10,"2d627c")
+	glazed_awning(-.50,5.60,3.60,2.70,.50)
+	block(-.52,5.62,3.60,3.66,.0,.12,"glaze")
 	corner_apron()
 	# 2층의 낡은 나무 창과 처진 커튼
 	block(.40,4.20,3.62,5.66,.0,.05,"4a372b")
@@ -361,17 +398,23 @@ func checker() -> void:
 	# 전봇대에 단 표지. 앞은 우회전, 옆은 진입 금지와 어린이
 	var post := Vector3(-12.46,0,-25.63)
 	var p := to_local(Vector3(post.x,2.74,post.z))
-	disc(p+Vector3(-.12,3.05,.24),.30,"1f62ab")
-	span(p+Vector3(-.20,2.92,.262),p+Vector3(-.13,3.10,.262),.012,.07,"e8eae6")
-	span(p+Vector3(-.13,3.10,.262),p+Vector3(.02,3.13,.262),.012,.07,"e8eae6")
+	disc(p+Vector3(-.12,4.08,.24),.31,"1f62ab")
+	span(p+Vector3(-.20,3.95,.262),p+Vector3(-.13,4.13,.262),.012,.07,"e8eae6")
+	span(p+Vector3(-.13,4.13,.262),p+Vector3(.02,4.16,.262),.012,.07,"e8eae6")
 	for s: float in [-1.,1.]:
-		span(p+Vector3(.05,3.14,.264),p+Vector3(-.05,3.14+.09*s,.264),.012,.05,"e8eae6")
+		span(p+Vector3(.05,4.17,.264),p+Vector3(-.05,4.17+.09*s,.264),.012,.05,"e8eae6")
 	var turn := Basis(Vector3.UP,.62)
-	for row: Array in [[3.05,"no"],[2.42,"child"]]:
+	for row: Array in [[4.10,"no"],[3.15,"child"]]:
 		var c := p+turn*Vector3(.52,row[0],.30)
 		if row[1]=="no":
-			disc(c,.30,"b32a26")
-			block(c.x-.20,c.x+.20,c.y-.045,c.y+.045,c.z+.012,c.z+.018,"e8eae6")
+			# 큰길 쪽 차가 보도록 비스듬히 돌아가 있다.
+			var away := Basis(Vector3.UP,-.72)
+			for ring: Array in [[.31,.012,0.,"dadbd6"],[.285,.008,.007,"b32a26"]]:
+				tube(pipes,c,ring[0],ring[1],ring[3],0.,PI*.5)
+				var last: int = pipes[ring[3]].size()-1
+				pipes[ring[3]][last] = Transform3D(away*pipes[ring[3]][last].basis,c+away*Vector3(0,0,ring[2]))
+			piece(c+away*Vector3(0,0,.014),Vector3(.40,.09,.006),"e8eae6",away)
+			piece(c+Vector3.DOWN*.40,Vector3(.30,.13,.008),"d5d6d0",away)
 		else:
 			piece(c,Vector3(.46,.46,.012),"25262a",Basis(Vector3.BACK,PI*.25))
 			piece(c+Vector3.BACK*.007,Vector3(.42,.42,.008),"dda529",Basis(Vector3.BACK,PI*.25))
@@ -381,7 +424,7 @@ func checker() -> void:
 				piece(q+Vector3.UP*.03,Vector3(.07,.13,.008),"25262a")
 				for leg: float in [-1.,1.]:
 					span(q+Vector3.DOWN*.03,q+Vector3(.045*leg,-.15,0),.008,.028,"25262a")
-	for y: float in [2.42,3.05]:
+	for y: float in [3.15,4.10]:
 		tube(pipes,p+Vector3(.30,y,.02),.018,.62,"8a8c88",PI*.5)
 	# 전봇대 밑의 노랑 검정 띠
 	for k in 7:
@@ -395,7 +438,8 @@ func checker() -> void:
 	block(-.62,-.44,2.45,3.05,.0,Z,P)
 	block(-4.10,-3.32,2.18,3.05,.0,Z,P)
 	block(-3.32,-3.2,2.45,3.05,.0,Z,P)
-	block(-3.2,-.62,2.45,3.05,.0,.02,"5a4334")
+	block(-3.2,-.62,2.45,3.05,.0,.02,P)
+	block(-3.2,-.62,3.02,3.05,.0,Z,P)
 	block(-3.34,-.42,2.43,2.50,.0,Z+.04,"4a3a30")
 	block(-4.62,-.40,3.05,3.18,.0,Z+.05,P)
 	block(-4.64,-.38,3.18,3.30,.0,Z+.14,"a08a72")
@@ -429,9 +473,8 @@ func checker() -> void:
 		tube(pipes,at(-1.0+.43*s,2.10,Z+.03),.15,.04,"b9b0a0",0.,PI*.5)
 	letter("小料理 なぎ灯",at(-1.0,2.10,Z+.055),.145,"2a2723")
 	for i in 3:
-		tube(pipes,at(-2.05+.28*i,2.78,.10),.085,.16,"3f3a33",0.,PI*.5)
-	for i in 4:
-		piece(at(-1.32+.23*i,-.0,Z+.17),Vector3(.10,.10,.34),["8c4a38","c9c3b6","a0644a","b98f6a"][i],Basis(Vector3.UP,.1*i-.2))
+		tube(pipes,at(-2.05+.28*i,2.99,.10),.075,.07,"3f3a33")
+		tube(pipes,at(-2.05+.28*i,2.952,.10),.058,.006,"cfc6ae")
 	gear.pipe([at(-1.45,.30,Z+.03),at(-1.45,.08,Z+.09),at(-1.75,.02,Z+.2)],.012,"2f62a8",false)
 	# 식당 위층: 창과 검은 쇠난간
 	sash(-3.55,-1.15,4.05,5.35,.02,["천","천","59625f","천"],"6f6a5c")

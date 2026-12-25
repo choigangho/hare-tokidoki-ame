@@ -192,11 +192,10 @@ func build(beds: Array, material_for: Callable, ground: Callable) -> Array[Packe
 		for j in 19:
 			piece(panel+Vector3((j-9)*.05,0,-.023),Vector3(.017,1.206,.017),"808991")
 	# N255의 담 끝 실외기와 관은 길 바깥쪽으로 물린다.
-	piece(Vector3(9.15,31.03,-.39),Vector3(.936,.66,.42),"b2b1a6")
-	tube(pipes,Vector3(9.,31.03,-.166),.261,.052,"434542",0.,PI/2)
-	for i in 17:
-		var y := (i-8)*.03
-		piece(Vector3(9.,31.03+y,-.134),Vector3(2.*sqrt(.069-y*y),.011,.012),"a29e94")
+	var gear := HareStreetProps.new()
+	add_child(gear)
+	gear.put("ac_round",Transform3D(Basis.from_scale(Vector3(1.10,1.14,1.3)),Vector3(9.13,30.705,-.59)),"dcdacd")
+	gear.finish()
 	for h: float in [28.85,29.94,30.57]:
 		tube(pipes,Vector3(8.472,h,-.036),.048,.043,IRON)
 		piece(Vector3(8.472,h,-.087),Vector3(.029,.037,.11),IRON)
