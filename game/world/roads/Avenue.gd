@@ -53,6 +53,11 @@ func part_material(tint: String) -> Material:
 		mat.set_shader_parameter("paint",Color("3f6176"))
 		mat.set_shader_parameter("peel",1.16)
 		mat.set_shader_parameter("gone",.125)
+	# 건널목 앞 푸른 도색도 바퀴에 닳아 아스팔트가 비친다(N314 H000·H045).
+	if tint=="305671":
+		mat.set_shader_parameter("paint",Color("2f4c63"))
+		mat.set_shader_parameter("peel",.8)
+		mat.set_shader_parameter("gone",.05)
 	mat.set_shader_parameter("stripe",tint in [PAINT,WORN_PAINT,SUN_PAINT,"a96f16","c67c26","305671","476575"])
 	return mat
 
@@ -83,7 +88,7 @@ func build(roads: Array, walker: Walk, asphalt: Texture2D) -> void:
 		sides.append(tangent.cross(Vector3.DOWN).normalized())
 	for i in range(6,line.size()-1):
 		if i<OPEN.x or i>=OPEN.y:
-			span(point_at(i,middle(i))+Vector3.UP*.011,point_at(i+1,middle(i+1))+Vector3.UP*.011,.15,.014,"c67c26")
+			span(point_at(i,middle(i))+Vector3.UP*.011,point_at(i+1,middle(i+1))+Vector3.UP*.011,.15,.014,"a96f16")
 			for sign_side: float in [-1,1]:
 				edge(i,sign_side)
 	for i in range(OPEN.x,OPEN.y):
@@ -104,7 +109,7 @@ func build(roads: Array, walker: Walk, asphalt: Texture2D) -> void:
 	crossing(walker)
 	# N314·N313에서 확인한 주황 중심선은 건널목 앞까지 이어진다.
 	for i in 6:
-		strip(i,0,.13,.023,.014,"c67c26")
+		strip(i,0,.13,.023,.014,"a96f16")
 	# 건널목 쪽은 비워 두고 가게 쪽만 동쪽 기존 연석까지 잇는다.
 	for i in 6:
 		edge(i,-1.)
@@ -215,7 +220,7 @@ func lane_strip(i: int,which: int,shift: float,w: float,y: float,h: float,tint: 
 	span(lane(i,which)+sides[i]*shift+Vector3.UP*y,lane(i+1,which)+sides[i+1]*shift+Vector3.UP*y,w,h,tint)
 
 func wide(i: int) -> void:
-	lane_strip(i,0,0.,0.19,0.011,0.014,"c67c26")
+	lane_strip(i,0,0.,0.19,0.011,0.014,"a96f16")
 	lane_strip(i,-1,0.,0.13,0.011,0.014,WORN_PAINT)
 	if i<80 and i%4<2:
 		lane_strip(i,1,0.,0.13,0.011,0.014,PAINT)
@@ -722,7 +727,7 @@ func bicycle_lane(walker: Walk) -> void:
 		pos.y = walker.height_at(Vector2(pos.x,pos.z))
 		end.y = walker.height_at(Vector2(end.x,end.z))
 		if is_finite(pos.y) and is_finite(end.y):
-			span(pos+Vector3.UP*.029,end+Vector3.UP*.029,.193,.013,PAINT)
+			span(pos+Vector3.UP*.029,end+Vector3.UP*.029,.193,.013,SUN_PAINT)
 	for i in range(0,21):
 		var d := 3.75-1.41*smoothstep(11.,21.,i)
 		var d2 := 3.75-1.41*smoothstep(11.,21.,i+1)
@@ -733,9 +738,9 @@ func bicycle_lane(walker: Walk) -> void:
 			a.y = walker.height_at(Vector2(a.x,a.z))+.026
 			tip.y = walker.height_at(Vector2(tip.x,tip.z))+.026
 			if is_finite(a.y) and is_finite(tip.y):
-				span(a,tip,.196,.012,PAINT)
+				span(a,tip,.196,.012,SUN_PAINT)
 		else:
-			span(a,b,.107,.012,PAINT)
+			span(a,b,.107,.012,SUN_PAINT)
 		if i>=8 and i<=19:
 			span(a+sides[i]*.758,b+sides[i+1]*.758,1.361,.011,"305671")
 	# N307·N305 사이. 중앙선과 양쪽 가장자리 선을 피해서 끊어 칠한다.
@@ -743,16 +748,16 @@ func bicycle_lane(walker: Walk) -> void:
 		var origin := line[i]+Vector3.UP*.024
 		for j in range(-5,4):
 			var at := origin+sides[i]*(j+.5)*.68
-			span(at-sides[i]*.198,at+sides[i]*.198,.14,.01,PAINT)
+			span(at-sides[i]*.198,at+sides[i]*.198,.14,.01,SUN_PAINT)
 	for i: int in [19,23]:
 		var stop := line[i]+Vector3.UP*.023
-		span(stop-sides[i]*.16,stop-sides[i]*3.72,.36,.011,PAINT)
+		span(stop-sides[i]*.16,stop-sides[i]*3.72,.36,.011,SUN_PAINT)
 	var mark := StopMark.new()
 	add_child(mark)
 	mark.load_type()
 	var back := (line[10]-line[14]).normalized()
 	mark.basis = Basis(Vector3.UP.cross(back).normalized()*.88,Vector3.UP,back*.52)
-	var paint := part_material(PAINT)
+	var paint := part_material(SUN_PAINT)
 	for j in 3:
 		var i := 16-j
 		var center := line[i]+sides[i]*(4.61-1.41*smoothstep(11.,21.,i))
