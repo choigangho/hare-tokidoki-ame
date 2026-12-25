@@ -251,9 +251,11 @@ def build(D, OUT, *, close_storeys=False):
             porch = Polygon([(164.02,205.89), (163.78,208.62), (166.04,208.82), (166.28,206.09)])
             PC.append(Piece(porch, "gable", 41.94, "H_roof_kawara_b", (.996, .088)))
             # N062. 전망 참을 마주 보는 누런 박공집. 참 쪽 벽선을 앞으로 두고 용마루가 뒤로 뻗는다.
-            front = Polygon([(163.3,206.28), (166.9,203.22), (170.5,207.47), (166.9,210.53)])
-            PC.append(Piece(front, "gable", 41.96, "H_roof_kawara_b", (.647, .763)))
-            PC.append(Piece(g.convex_hull, "hip", 38.94, "H_roof_kawara_a", (.6494, .7604)))
+            front = Polygon([(163.4,207.68), (167.0,204.62), (170.6,208.87), (167.0,211.93)])
+            PC.append(Piece(front, "gable", 41.36, "H_roof_kawara_b", (.647, .763)))
+            # 아래층 기와는 누런 앞벽 뒤에서 시작한다. 앞벽은 사진처럼 난간 밑까지 그대로 내려간다.
+            behind = Polygon([(163.4,207.68), (167.0,204.62), (190.,184.8), (215.,214.), (180.,240.), (145.,223.3)])
+            PC.append(Piece(g.convex_hull.intersection(behind).convex_hull, "hip", 38.94, "H_roof_kawara_a", (.6494, .7604)))
         elif close_storeys and o["id"] == "B1968":
             # N060·061 270도. 흰 이층은 언덕 쪽 절반뿐이고 나머지는 낮은 함석지붕이다. 폭은 두 사진의 방위로 쟀다.
             along, out = np.array([.645, -.764]), np.array([.764, .645])
