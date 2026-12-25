@@ -308,7 +308,7 @@ func extend(source: ShaderMaterial) -> ShaderMaterial:
 	# 풀밭과 자갈 마당, 선로 바닥에는 물이 고이지 않는다.
 	if kind in ["Court","TrackBed"] or kind=="Ground" and source.get_shader_parameter("soil"):
 		source.set_shader_parameter("finish_drain",1.)
-	if code.contains("parts_on"):
+	if source.shader.code.contains("parts_on"):
 		source.set_shader_parameter("parts",grains())
 		source.set_shader_parameter("parts_on",1. if grained else 0.)
 	var parts: Variant = source.get_shader_parameter("kind")
