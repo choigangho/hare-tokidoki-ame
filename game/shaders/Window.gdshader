@@ -252,7 +252,13 @@ void fragment() {
 		}
 		float rim = pow(1.0-facing,3.0);
 		ALBEDO = inside*frame*shade;
-		EMISSION = room_by_day*room_dim*(shop ? 2.1 : 1.75)*wx_day*frame+mix(vec3(.009,.015,.019),vec3(.091,.136,.18),sky)*(.53+rim)*frame*wx_day;
+		if (!shop && rooms>0.) {
+			// 볕이 드는 바깥에 견주면 방은 어둡고 푸르스름하다. 떨어져 보면 하늘이 비쳐 안이 묻히고 다가서면 드러난다.
+			float grey = dot(room_by_day,vec3(.3,.59,.11));
+			room_by_day = mix(vec3(grey),room_by_day,.72)*vec3(.90,1.,1.10);
+			room_by_day *= mix(1.,.48,smoothstep(4.,17.,dist))*mix(.62,1.12,fract(seed*53.9));
+		}
+		EMISSION = room_by_day*room_dim*(shop ? 2.1 : 1.45)*wx_day*frame+mix(vec3(.009,.015,.019),vec3(.091,.136,.18),sky)*(.53+rim)*frame*wx_day;
 		// 셋에 하나쯤 불이 켜진다. 커튼에 막힌 만큼 어둡고 등 가까이가 밝다.
 		if (shop) {
 			// 닫은 가게(11)만 밤에도 어둡다.
