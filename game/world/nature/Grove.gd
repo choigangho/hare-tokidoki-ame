@@ -38,6 +38,8 @@ func build(soil: Array[Node]) -> void:
 		bend.add_point(TRAIL[i],(a-b)*.17,(b-a)*.17)
 	line = bend.tessellate(4,3.)
 	rng.seed = 20261224
+	# 한곳만 찍을 때는 먼 땅을 비운 채 켜진다. 딛고 설 땅이 없으면 숲도 세우지 않는다.
+	if Array(land).all(func(h: float) -> bool: return h==-INF): return
 	lay_floor(); plant(); scatter(); motes()
 
 # 흙 삼각형을 20cm 칸에 옮겨 땅 높이를 읽는다.

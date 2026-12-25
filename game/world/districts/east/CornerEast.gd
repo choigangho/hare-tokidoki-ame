@@ -291,7 +291,10 @@ func east_fences() -> void:
 	wave_fence(tan,over(tan,2.64),[1.45,1.5,1.5,1.45,1.4],"EastTan","7c6c5d")
 	old_yard()
 	# 남쪽의 녹슨 골판. 아래는 길보다 낮은 마당이다.
-	rust_fence(shifted(-.96,0,7),-.35,1.78)
+	# 울타리는 곁채 앞에서 끝나고, 처마보다 높아 지붕이 골목으로 나오지 않는다(N032).
+	var rusty := shifted(-.96,0,6)
+	rusty[-1] = rusty[5].lerp(rusty[6],.22)
+	rust_fence(rusty,-.35,2.20)
 
 # 돌계단 위 윗집 어귀. N030 사진에서 읽었다. 시멘트 블록 단 위에 바랜 함석을 이어 둘렀고,
 # 돌계단 끝에는 붉은 널문과 오래된 나무 기둥이 비스듬한 버팀목에 기대 서 있다.
@@ -438,8 +441,8 @@ func low_house() -> void:
 	prism([low_at(9.6,9.6),low_at(18.5,9.6),low_at(18.5,17.2),low_at(9.6,17.2)],20.6,24.25,BOARD_DARK)
 	long_roof(9.6,18.5,9.6,17.2,24.25,26.95,Vector2(.45,.35),6,BOARD_DARK,"EastRoofNorth")
 	# 처마 쪽 기와가 상한 자리에 덧댄 짙은 남색 골함석(N032·N033)과 연통
-	tin_patch(16.05,1.15,1.05)
-	tin_patch(11.3,2.3,1.35)
+	tin_patch(15.6,1.25,1.75)
+	tin_patch(11.3,2.3,2.0)
 	for u: float in [10.1,14.75]:
 		pipe_at([Vector3(u,24.0,-17.3),Vector3(u,26.0,-17.3)],.055,"b5b8b6")
 		tube(tubes,wall*Vector3(u,26.08,-17.3),.09,.12,"9ea19f")
@@ -475,17 +478,19 @@ func low_house() -> void:
 	# 동북쪽 귀퉁이의 낮은 곁채. 길에서 손이 닿을 듯한 처마다.
 	var lean := .30
 	for i in 4:
-		b(16.9,25.0+i*.17,-17.55+i*.28,3.3,.18,2.3-i*.56,"6#8d8d84")
-	b(16.9,23.9,-17.60,3.3,2.1,2.4,"6#8d8d84")
-	piece(wall*Vector3(16.9,25.42,-17.70),Vector3(3.7,.08,2.1),"4a3b30",wall.basis*Basis(Vector3.RIGHT,-lean))
+		b(18.1,25.0+i*.17,-17.55+i*.28,2.3,.18,2.3-i*.56,"6#8d8d84")
+	b(18.1,23.9,-17.60,2.3,2.1,2.4,"6#8d8d84")
+	piece(wall*Vector3(18.1,25.42,-17.70),Vector3(2.55,.08,2.1),"4a3b30",wall.basis*Basis(Vector3.RIGHT,-lean))
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var down := Vector3(0,-sin(lean),-cos(lean))
-	pantiles(tool,wall*(Vector3(15.04,25.47,-17.70)-down*1.03),wall.basis*Vector3.RIGHT,wall.basis*down,3.72,2.10,6,PackedVector2Array(),SLATE_TILE,.45,.62)
+	pantiles(tool,wall*(Vector3(16.82,25.47,-17.70)-down*1.03),wall.basis*Vector3.RIGHT,wall.basis*down,2.56,2.10,6,PackedVector2Array(),SLATE_TILE,.45,.62)
 	tiled(tool,"EastLeanRoof")
 	torn_eave()
 	# 앞뜰과 텃밭 쪽 바닥
 	prism([low_at(7.6,10.2),low_at(9.8,10.2),low_at(9.8,17.4),low_at(7.6,17.4)],20.6,22.08,"s#5a5040")
+	# 울타리와 집 사이의 좁은 마당. 밑의 옛 땅 조각이 드러나지 않게 덮는다.
+	prism([low_at(8.8,17.0),low_at(17.0,17.0),low_at(17.0,18.95),low_at(15.1,18.75),low_at(12.0,18.40),low_at(8.8,18.25)],21.6,23.12,"s#5a5040")
 	prism([low_at(8.3,16.9),low_at(18.6,16.9),low_at(18.6,18.9),low_at(8.3,18.9)],20.8,22.3,"s#6b6860")
 
 # 길 쪽 지붕의 처마에 덧댄 골함석. u는 가운데, wide는 폭, long은 비탈을 따라 잰 길이다.
@@ -522,9 +527,9 @@ func torn_eave() -> void:
 	noise.seed = 31
 	noise.frequency = 1.
 	var cells := []
-	var n := int(3.8/PITCH*6.)
+	var n := int(2.66/PITCH*6.)
 	var at := func(i: int,j: int) -> Array:
-		var x := 15.0+3.8*i/n
+		var x := 16.76+2.66*i/n
 		# 겹친 판의 이음매마다 끝선이 달라지고, 삭은 자리는 깊게 파인다.
 		var plate := floorf((x-15.)/.66)
 		var reach := .40+.05*sin(plate*2.6)+.035*noise.get_noise_1d(x*9.)-.22*smoothstep(.28,.5,noise.get_noise_1d(x*2.3+40.))
