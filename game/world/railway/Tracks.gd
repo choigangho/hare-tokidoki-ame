@@ -13,7 +13,7 @@ var edge := PackedVector2Array()
 var fence_posts := PackedVector3Array()
 
 # 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
-const GRAINS := {"cement":["868279","968b79","837c70","666762"],
+const GRAINS := {"cement":["7b7164","6c655b","868279","968b79","837c70","666762"],
 	"painted":["514035","92918b","463632","585754","483c35","52766b"]}
 
 func part_material(tint: String) -> Material:
@@ -24,6 +24,7 @@ func part_material(tint: String) -> Material:
 		var mat := ShaderMaterial.new()
 		mat.shader = preload("res://shaders/TrackBed.gdshader")
 		mat.set_shader_parameter("stones",gravel)
+		mat.set_shader_parameter("tone",Color(.56,.48,.42))
 		return mat
 	return super.part_material(tint)
 
@@ -56,7 +57,7 @@ func build(track: Dictionary,crossing: Vector2,texture: Texture2D) -> void:
 		var across := Geometry2D.get_closest_point_to_segment(flat,crossing+Vector2(-2.15,-2.24),crossing+Vector2(1.09,4.15)).distance_to(flat)<1.58
 		if not across:
 			piece(p+Vector3.UP*0.067,Vector3(0.62,0.254,2.91),BED,basis_track)
-			piece(p+Vector3.UP*0.218,Vector3(0.213,0.083,2.08),"968b79" if rng.randf()<0.65 else "837c70",basis_track)
+			piece(p+Vector3.UP*0.218,Vector3(0.213,0.083,2.08),(["7b7164","6c655b"] if p.x<224. else ["968b79","837c70"])[0 if rng.randf()<0.65 else 1],basis_track)
 		else:
 			piece(p+Vector3.UP*0.246,Vector3(0.61,0.016,2.58),"4c4743",basis_track)
 		if valid:
@@ -143,12 +144,12 @@ func station_frame(a: Vector3,b: Vector3,deck: float) -> void:
 	for end: Vector3 in [a,b]:
 		piece(end+Vector3.UP*.82,Vector3(.15,.36,.15),"bebaae")
 	for dy: Vector3 in [Vector3.ZERO,rise]:
-		span(a+dy,b+dy,.126,.094,"824934" if rusty else "53524f")
+		span(a+dy,b+dy,.126,.094,"6a4a3c" if rusty else "53524f")
 	var count := ceili(a.distance_to(b)/.68)
 	for j in count:
 		var start := a.lerp(b,float(j)/count)+rise*(j%2)
 		var end := a.lerp(b,float(j+1)/count)+rise*((j+1)%2)
-		span(start,end,.046,.042,"8f5433" if rusty else "504f4b")
+		span(start,end,.052,.048,"6f4d3c" if rusty else "504f4b")
 
 # N326. 선로를 가로지르는 녹슨 보와 번호판. 접촉선 높이는 기존 선로를 따른다.
 func eastern_signal_frame() -> void:

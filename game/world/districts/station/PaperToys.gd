@@ -280,7 +280,8 @@ func awning(left: float,right: float) -> void:
 	cloth.begin(Mesh.PRIMITIVE_TRIANGLES)
 	cloth.set_smooth_group(-1)
 	var sheet := func(a: Vector3,b: Vector3,c: Vector3,d: Vector3) -> void:
-		for v: Vector3 in [a,b,c,a,c,d]:
+		# 밑에서 올려다봐도 천이 보이게 안팎을 다 짠다.
+		for v: Vector3 in [a,b,c,a,c,d,a,c,b,a,d,c]:
 			cloth.add_vertex(v)
 	var bays := 6
 	for k in bays:
