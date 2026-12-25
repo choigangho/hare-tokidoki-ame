@@ -146,17 +146,12 @@ func balcony(x: float,w: float,base := 4.75) -> void:
 		panel(x+w*(float(i)/count-.5),base+.59,.016,.89,"9caaa9",.311)
 
 func shops() -> void:
-	for item in [[-16.75,7.55,6.35,"e7e2d7"],[-6.51,9.74,10.1,"washed_render"],[1.39,6.01,13.85,"41332d"],[7.37,5.96,10.6,"7d8794"]]:
+	for item in [[-6.51,9.74,10.1,"washed_render"],[1.39,6.01,13.85,"41332d"],[7.37,5.96,10.6,"7d8794"]]:
 		var x: float = item[0]
 		var w: float = item[1]
 		var h: float = item[2]
-		setback = 1.4 if x>5. else (1.24 if x> -12. else 0.)
-		var depth := 6.42 if x< -12. or x> -2. else 4.98
-		if x< -12.:
-			panel(-17.95,4.76,5.15,3.18,item[3],-3.2,6.42)
-			panel(-14.18,4.,2.39,2.03,"544f48",-4.5,3.74)
-			panel(-14.18,5.06,2.45,.17,"353637",-4.5,4.28)
-			h = 3.23
+		setback = 1.4 if x>5. else 1.24
+		var depth := 6.42 if x> -2. else 4.98
 		panel(x,h*.5-.36,w,h+.72,item[3],.01-depth*.5,depth)
 		panel(x,h,w+.12,.16,"534d49",.04,.26)
 		boundary(x-w*.5,FRONT+.29-setback,x+w*.5,FRONT+.29-setback)
@@ -226,7 +221,7 @@ func shops() -> void:
 				panel(.19+k,6.08,.042,1.97,CREAM,.21)
 		else:
 			panel(1.19,4.97+3.*j,4.4,.09,SASH,.23)
-	store(1.32,4.84,true)
+	store(1.32,4.84)
 	# 꽃집과 옆집 경계의 양면 돌출 간판. 가게 안쪽이 아닌 길 양편에서 읽힌다.
 	var blade := Vector3(-1.58,3.78,FRONT-setback+.83)
 	piece(blade,Vector3(.19,2.55,.96),"754c39")
@@ -237,34 +232,15 @@ func shops() -> void:
 	for dy: float in [-1.,1.]:
 		piece(blade+Vector3(0,dy,-.65),Vector3(.09,.085,.52),"623c31")
 	setback = 0.
-	store(-16.01,5.28,false)
+	var white := preload("res://world/districts/west/WhiteShop.gd").new()
+	add_child(white)
+	white.build(PackedVector2Array(),timber)
+	# 흰 책방의 벽, 문턱과 디딤대 앞은 옛 걸음 경계를 그대로 쓴다.
+	for line: Array in [[-20.525,.29,-12.975],[-18.65,.82,-13.37],[-14.71,1.14,-12.67]]:
+		boundary(line[0],FRONT+line[1],line[2],FRONT+line[1])
 	# 골목 안쪽 목재 옆벽과 돌턱 앞 충돌선. 전주 앞 보행선은 비운다.
 	panel(-20.54,1.27,.028,3.8,"49382f",-3.2,6.42)
 	boundary(-22.16,-3.78,-20.52,-3.93)
-	# 서점 서쪽의 실외기와 계량기. 출입문 앞은 비운다.
-	for sx: float in [-20.36,-19.76]:
-		panel(sx,.073,.134,.46,"938c7d",.29,.412)
-	panel(-20.06,.62,.83,.65,"d7d3c9",.29,.49)
-	for k in 17:
-		panel(-20.42+.044*k,.62,.016,.57,"898b80",.55)
-	panel(-20.18,1.43,.31,.47,"a8a69e",.15,.18)
-	panel(-20.18,1.51,.24,.13,"414744",.251)
-	panel(-19.36,1.17,.51,2.23,"59463b",.09)
-	for k in 11:
-		panel(-19.57+.041*k,1.18,.024,2.18,"856550",.14)
-	for j in 4:
-		var pot := Vector3(-18.97+.36*j,.24,FRONT+.52)
-		piece(pot,Vector3(.33,.49,.35),"deded6")
-		plant("shrub",pot+Vector3.UP*(.51+.22*j),.42+.08*j,j*.87)
-	for j in 14:
-		plant("fern",Vector3(-18.94+j*.37,3.48+.19*sin(j),FRONT+.91),.35+.16*sin(j*3.3),j*1.6)
-	for j in 64:
-		panel(-20.48+j*.079,4.82,.016,2.82,"c4bfb9",.042)
-	window(-17.23,4.57,3.32,1.44,1)
-	for dx: float in [-1.15,1.15]:
-		panel(-17.23+dx,4.57,.052,1.39,SASH,.21)
-	panel(-16.68,3.27,7.39,.39,"e1e1dc",.38,.92)
-	panel(-17.95,6.28,5.34,.23,"383a3b",.39,1.24)
 	little_shrine()
 	boundary(-12.68,FRONT+.55,-11.62,FRONT+.55)
 
@@ -396,135 +372,41 @@ func north_parking() -> void:
 			plant("kaki",Vector3(x,8.58,-16.3),1.06+.19*cos(k),k*1.7)
 	setback = 0.
 
-func store(x: float,w: float,blue: bool) -> void:
-	if blue:
-		shop_front(x,w)
-		panel(x,.056,w+.5,.183,"6d584b",.81,.41)
-		panel(x,3.38,w+1.14,.98,"3c3230",.38,.34)
-		panel(x,3.9,w+1.18,.06,"4a4340",.37,.56)
-		for j in 83:
-			var tall := absi(j-41)>33
-			panel(x+(j-41)*.066,1.98 if tall else 3.38,.021,3.74 if tall else .94,"413734",.56)
-	else:
-		# 흰 벽면. 가로 널 줄은 문과 작은 창 사이 좁은 기둥에만 둔다.
-		panel(x+.12,1.24,5.84,2.5,"f0f0ec",.03)
-		for j in 20:
-			panel(x+1.49,.3+j*.11,.34,.01,"c9c9c3",.06)
-		# 큰 창, 문, 작은 창을 오른쪽으로 옮기고 작은 창 폭을 3분의 1 줄인다.
-		window(x-.47,1.62,1.4,1.61,1)
-		window(x+.8,1.31,.86,2.19,1)
-		window(x+2.12,1.71,.76,1.06,1)
-		# 서가와 반쯤 걷힌 천은 창틀 안쪽에만 둔다.
-		for shelf in 2:
-			var base_y := 1.03+shelf*.44
-			panel(x-.46,base_y,1.31,.045,"785a45",.235,.134)
-			for j in 13:
-				var bh := .19+.15*absf(cos(j*1.638+shelf))
-				panel(x-1.04+j*.094,base_y+.023+bh*.5,.081,bh,
-						["77625a","877866","675d4d","465451","785b46"][(shelf+j)%5],.212,.116)
-		panel(x-.47,2.28,1.36,.21,"b0a991",.212,.045)
-		panel(x-.47,1.63,1.36,1.56,"glass_shop",.314,.013)
-		panel(x+.8,.62,.86,.91,"866447",.207)
-		panel(x+.8,.98,.9,.2,"8a6a4c",.22)
-		panel(x+.49,1.28,.028,.25,"9e9682",.255,.052)
-		for j in 3:
-			var place := x-1.24+.46*j
-			for k in range(2+j):
-				panel(place+.024*sin(k*2.7),.873+.048*k,.32,.045,["63737a","a4754b","e6d4ae","966951","af6451"][(j+k)%5],.49,.271)
-				panel(place+.024*sin(k*2.7),.873+.048*k,.312,.032,"d8c7a9",.626,.007)
-		panel(x-.75,.81,1.7,.078,"876343",.56,.61)
-		for dx: float in [-1.52,.02]:
-			panel(x+dx,.45,.082,.83,"594639",.79,.082)
-		# 작은 창 아래 선반과 작은 검은 판 셋(글 없음).
-		for j in 7:
-			var book_x := x+1.88+j*.077
-			var book_h := .18+.083*absf(sin(j*1.85))
-			panel(book_x,1.22+book_h*.5,.069,book_h,["a18459","d4b58e","a0634a","84969c"][j%4],.227,.097)
-		panel(x+2.12,1.19,.79,.053,"876343",.218,.18)
-		panel(x+2.12,.78,1.36,.06,"9a7550",.33,.36)
-		for dx: float in [1.5,2.12,2.74]:
-			panel(x+dx,.38,.07,.76,"7b5c40",.33,.34)
-		for k in 3:
-			panel(x+1.62+.27*k,.9,.22,.17,"2b2d2c",.2,.02)
-		# 선반 앞 디딤대: 흰 널 다섯 장과 앞줄 블록 받침.
-		for k in 5:
-			panel(x+1.46+.31*k,.075,.3,.05,"e4e2dc",.81,.62)
-		for k in 4:
-			panel(x+1.42+.47*k,-.03,.2,.16,"a3a19b",.98,.22)
-		boundary(x+1.3,FRONT+1.14,x+3.34,FRONT+1.14)
-		# 화단: 낮은 덤불 여덟 포기만.
-		var low := [[-2.4,.2],[-2.,.25],[-1.6,.18],[-.5,.14],[.4,.22],[.85,.3],[1.25,.34],[1.6,.26]]
-		for j in low.size():
-			var dx: float = low[j][0]
-			var size: float = low[j][1]
-			plant("shrub" if j%3 else "fern",Vector3(x+dx,3.42,FRONT+.66),size,j*2.4)
-		# 지붕 끝 마른 풀의 줄기와 휜 잎.
-		var straw := ["a9865a","8a6a47","c4a67c"]
-		for k in 93:
-			var root := Vector3(x+1.9+.4*(k%3)+.03*sin(k*5.),3.44,FRONT+.62)
-			var lean := (floorf(k/3.)-15.)*.038+.15*sin(k*2.3)
-			var tall := .48+.62*absf(sin(k*1.9))
-			var mid := root+Vector3(sin(lean)*.6,cos(lean)*.6,.2*sin(k*1.3))*tall
-			span(root,mid,.009,.009,straw[k%3])
-			span(mid,mid+Vector3(sin(lean*2.2)*.5,cos(lean*2.2)*.5,.1)*tall,.005,.005,straw[k%3])
-		# 모서리를 타고 내려오는 마른 덩굴 두 줄.
-		for v in 2:
-			var old := Vector3(x+2.96+.08*v,3.4,FRONT+.93)
-			for k in 8:
-				var q := Vector3(x+2.96+.08*v+.07*sin(k*2.1+v),3.4-.38*(k+1),FRONT+.93+.03*cos(k*1.7))
-				span(old,q,.016,.016,"6f5a48")
-				old = q
-		# 검은 화분은 벽 모서리 앞으로 옮기고 낮은 마른 가지만 꽂는다.
-		var pots := {}
-		tube(pots,Vector3(x+3.1,.18,FRONT+.92),.234,.53,"383638")
-		finish_tubes(pots)
-		for k in 9:
-			var base := Vector3(x+3.1+.13*sin(k*2.4),.44,FRONT+.92+.13*cos(k*2.4))
-			span(base,base+Vector3(.16*sin(k*1.7),.22+.14*absf(cos(k)),.12*cos(k*2.9)),.014,.014,straw[k%3])
-	if blue:
-		panel(x,.075,w+.3,.36,"755f51",.36,.94)
-		for i in 21:
-			panel(x+(i-10)*.25,.173,.242,.14,"84695a",.842,.022)
-			panel(x+(i-10)*.25+.012*sin(i*3.),.066,.242,.142,["7b6254","84695a","76604f"][i%3],1.027,.022)
-		for side: float in [-1.,1.]:
-			panel(x+side*2.48,1.98,.51,3.78,"463b38",.32,.46)
-		var jars := {}
-		for j in 9:
-			var px := x+(-1.8+.2*j if j<5 else 1.2+.22*(j-5))
-			var rad := .085+.03*absf(sin(j*2.1))
-			var spot := Vector3(px,.255+rad,FRONT+.58+.06*(j%3)-setback)
-			tube(jars,spot,rad,rad*2.,"e6e3da" if j%4==0 else "a8623f")
-			plant("shrub" if j%2 else "fern",spot+Vector3.UP*rad,.24+.06*sin(j*1.9),j*1.1)
-		finish_tubes(jars)
-		letter("青凪花店",Vector3(x,3.48,FRONT+.61-setback),.23,"f4e9d4")
-	else:
-		panel(x,-.096,w+.3,.17,"989692",.36,.94)
-		plant("shrub",Vector3(x-2.5,.031,FRONT+.61),.7,2.5)
+func store(x: float,w: float) -> void:
+	shop_front(x,w)
+	panel(x,.056,w+.5,.183,"6d584b",.81,.41)
+	panel(x,3.38,w+1.14,.98,"3c3230",.38,.34)
+	panel(x,3.9,w+1.18,.06,"4a4340",.37,.56)
+	for j in 83:
+		var tall := absi(j-41)>33
+		panel(x+(j-41)*.066,1.98 if tall else 3.38,.021,3.74 if tall else .94,"413734",.56)
+	panel(x,.075,w+.3,.36,"755f51",.36,.94)
+	for i in 21:
+		panel(x+(i-10)*.25,.173,.242,.14,"84695a",.842,.022)
+		panel(x+(i-10)*.25+.012*sin(i*3.),.066,.242,.142,["7b6254","84695a","76604f"][i%3],1.027,.022)
+	for side: float in [-1.,1.]:
+		panel(x+side*2.48,1.98,.51,3.78,"463b38",.32,.46)
+	var jars := {}
+	for j in 9:
+		var px := x+(-1.8+.2*j if j<5 else 1.2+.22*(j-5))
+		var rad := .085+.03*absf(sin(j*2.1))
+		var spot := Vector3(px,.255+rad,FRONT+.58+.06*(j%3)-setback)
+		tube(jars,spot,rad,rad*2.,"e6e3da" if j%4==0 else "a8623f")
+		plant("shrub" if j%2 else "fern",spot+Vector3.UP*rad,.24+.06*sin(j*1.9),j*1.1)
+	finish_tubes(jars)
+	letter("青凪花店",Vector3(x,3.48,FRONT+.61-setback),.23,"f4e9d4")
 	boundary(x-w*.5,FRONT+.82-setback,x+w*.5,FRONT+.82-setback)
-	if blue:
-		piece(Vector3(x,2.77,FRONT+.59-setback),Vector3(w+.43,.081,1.18),"567f90",Basis(Vector3.RIGHT,.21))
-		# 앞자락은 한 뼘 남짓한 둥근 물결로 늘어지고, 볕에 바래 칸마다 빛깔이 조금 다르다.
-		for j in 19:
-			var cx := x+(j-9)*.281
-			var tone := Color("5f93a6").lerp(Color("84927f"),.10+.13*absf(sin(j*2.7))).to_html(false)
-			panel(cx,2.615,.283,.12,tone,1.16,.012)
-			for k in 5:
-				var u := (k-2)*.0565
-				var drop := .115*sqrt(maxf(0.,1.-pow(u/.15,2.)))
-				panel(cx+u,2.556-drop*.5,.0567,drop,tone,1.16,.012)
-		piece(Vector3(x,2.655,FRONT+1.135-setback),Vector3(w+.45,.03,.05),"8fb0b8")
-	else:
-		panel(x+.12,2.97,5.84,1.02,"f0f0ec",.5,.82)
-		for j in 6:
-			panel(x+.12,2.6+.145*j,5.84,.008,"cdcdc7",.912,.012)
-		panel(x+.12,3.5,5.9,.06,"4b4a47",.9,.08)
-		letter("潮待文庫",Vector3(x+1.6,2.76,FRONT+.947),.22,"5f635f")
-	if blue:
-		return
-	for i in 3:
-		var at := Vector3(x-2.2-.3*i,.1,FRONT+.66)
-		piece(at,Vector3(.24,.22,.24),"e9e7e1")
-		plant("shrub" if i%2 else "fern",at+Vector3.UP*.11,.16+.05*sin(i*1.7),i*2.4)
+	piece(Vector3(x,2.77,FRONT+.59-setback),Vector3(w+.43,.081,1.18),"567f90",Basis(Vector3.RIGHT,.21))
+	# 앞자락은 한 뼘 남짓한 둥근 물결로 늘어지고, 볕에 바래 칸마다 빛깔이 조금 다르다.
+	for j in 19:
+		var cx := x+(j-9)*.281
+		var tone := Color("5f93a6").lerp(Color("84927f"),.10+.13*absf(sin(j*2.7))).to_html(false)
+		panel(cx,2.615,.283,.12,tone,1.16,.012)
+		for k in 5:
+			var u := (k-2)*.0565
+			var drop := .115*sqrt(maxf(0.,1.-pow(u/.15,2.)))
+			panel(cx+u,2.556-drop*.5,.0567,drop,tone,1.16,.012)
+	piece(Vector3(x,2.655,FRONT+1.135-setback),Vector3(w+.45,.03,.05),"8fb0b8")
 
 func shop_front(x: float,w: float) -> void:
 	var gw := w-.39
