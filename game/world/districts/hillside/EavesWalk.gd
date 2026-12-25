@@ -20,7 +20,8 @@ static func floor_at(at: Vector2,ground: float) -> float:
 static func route(hill: Node3D,points: Array,gates: Array) -> void:
 	var start: int = gates[0]
 	var end: int = gates[1]
-	hill.fence(points.slice(0,start+1),false,false,false,false,true)
+	# 계단 오른쪽은 기운 석축과 블록 난간(west/ShadeTop.gd)이 막는다.
+	hill.wall_boundary(hill.edge_of(points.slice(0,start+1)))
 	hill.fence(points.slice(end),false,false,false,false,true,[int(gates[2])-end,int(gates[3])-end])
 	# 계단 쪽 문을 현관 안쪽으로 물리고 층계참에서 꺾어 들어갈 자리를 낸다.
 	hill.garden_gate(GATE_A,GATE_B)
@@ -43,19 +44,15 @@ static func route(hill: Node3D,points: Array,gates: Array) -> void:
 	for i in 4:
 		var p := Vector3(35.4+.393*i,34.246,-110.28)
 		hill.tile_beds.append(["bloom",p.x,p.y,p.z,.62+.16*sin(i*2.),i*1.8])
-	# 돌담 위 좁은 가장자리. 길 안쪽을 비우도록 지주는 기존 포장 옆에 고정한다.
+	# 돌담 위 좁은 가장자리. 앞쪽 난간은 west/ShadeTop.gd의 블록 난간이고 여기는 턱과 경계만 둔다.
 	var guard := PackedVector3Array()
 	for i in 8:
 		var foot := EDGE+ALONG*(-.86+1.18*i)
 		guard.append(foot)
-		hill.piece(foot+Vector3.UP*.383,Vector3(.045,.928,.045),"537374")
-		hill.piece(foot+Vector3.UP*.105,Vector3(.096,.049,.096),"537374")
 		if not i:
 			continue
 		var prev := guard[i-1]
 		hill.span(prev-Vector3.UP*.12,foot-Vector3.UP*.12,.395,.384,"9d9586")
-		for h: float in [.345,.817]:
-			hill.span(prev+Vector3.UP*h,foot+Vector3.UP*h,.038,.041,"758e89")
 	overlook(hill,guard)
 	var vine := preload("res://world/nature/BankPlants.gd").new()
 	hill.add_child(vine)
@@ -64,32 +61,6 @@ static func route(hill: Node3D,points: Array,gates: Array) -> void:
 	for j in 13:
 		vine.tendril(vine,Vector3(-1.23-j*.108,0,0),.34+.56*pow(cos(j*.47),2),j*1.37,true)
 	vine.finish_bank()
-	facade(hill)
-
-static func facade(hill: Node3D) -> void:
-	# 집 남서 모서리에서 벽을 따라 잰 기존 창 두 개의 중심.
-	var corner := Vector3(35.01,33.,-101.29)
-	meter(hill,corner)
-	var frame := Basis(ALONG,Vector3.UP,-OUT)
-	for offset: float in [1.795,5.375]:
-		var base := corner+ALONG*offset
-		var awning := base+Vector3.UP*2.573+OUT*.235
-		hill.piece(awning,Vector3(2.108,.042,.49),"537374",frame*Basis(Vector3.RIGHT,-.15))
-		hill.piece(awning+OUT*.235-Vector3.UP*.06,Vector3(2.125,.071,.032),"455956",frame)
-		for side: float in [-.89,.89]:
-			var anchor := base+ALONG*side+Vector3.UP*2.473
-			hill.span(anchor,anchor+OUT*.395+Vector3.UP*.051,.046,.046,"523e32")
-		if offset<2.:
-			# 1층 안쪽 커튼이 살짝 비치는 낮은 나무 창살.
-			for h: float in [1.237,1.899]:
-				hill.piece(base+Vector3.UP*h+OUT*.082,Vector3(1.928,.052,.105),"523e32",frame)
-			for i in 18:
-				var p := base+ALONG*((i-8.5)*.108)+Vector3.UP*1.568+OUT*.142
-				hill.piece(p,Vector3(.035,.788,.038),"78573c",frame)
-		else:
-			for side: float in [-.931,.931]:
-				hill.piece(base+ALONG*side+Vector3.UP*1.815+OUT*.053,Vector3(.062,1.247,.118),"523e32",frame)
-			hill.piece(base+Vector3.UP*1.199+OUT*.059,Vector3(1.955,.066,.136),"78573c",frame)
 
 static func overlook(hill: Node3D,guard: PackedVector3Array) -> void:
 	# 반사경 뒤 울타리에서 처마길 첫 기둥까지. 흙 높이는 달라도 손잡이는 수평으로 잇는다.
@@ -100,6 +71,9 @@ static func overlook(hill: Node3D,guard: PackedVector3Array) -> void:
 	for i in range(1,edge.size()):
 		var a := edge[i-1]
 		var b := edge[i]
+		# 모퉁이 쪽은 west/ShadeTop.gd의 석축과 블록 난간 뒤라 경계만 잇는다.
+		if b.x<38.:
+			continue
 		var along := a.direction_to(b)
 		hill.span(a-along*.038-Vector3.UP*.092,b+along*.038-Vector3.UP*.092,.237,.38,"9d9586")
 		for h: float in [33.345,33.817]:
@@ -116,7 +90,7 @@ static func overlook(hill: Node3D,guard: PackedVector3Array) -> void:
 		Vector3(34.34,31.86,-98.4),Vector3(36.17,32.49,-97.22),Vector3(37.06,32.4,-96.77),
 		Vector3(39.2,32.73,-96.12),Vector3(41.33,32.58,-95.692),
 		Vector3(44.15,32.7,-96.118),Vector3(46.89,32.6,-96.556)])
-	for i in range(1,top.size()):
+	for i in range(8,top.size()):
 		var a := top[i-1]
 		var b := top[i]
 		var along := a.direction_to(b)
@@ -128,10 +102,9 @@ static func overlook(hill: Node3D,guard: PackedVector3Array) -> void:
 	# 돌담 모서리와 햇빛이 드는 두 군데에만 덩굴을 내려 석축 줄눈이 보이게 한다.
 	var ivy := preload("res://world/nature/BankPlants.gd").new()
 	hill.add_child(ivy)
-	ivy.position = top[2]
+	ivy.position = top[8]
 	ivy.leaves.rng.seed = 14579
-	for patch: Vector3 in [Vector3(2,1.06,1.25),Vector3(4,.92,.65),Vector3(6,1.48,1.19),
-			Vector3(8,1.85,1.38),Vector3(9,.63,.76)]:
+	for patch: Vector3 in [Vector3(8,1.85,1.38),Vector3(9,.63,.76)]:
 		var a := top[int(patch.x)]
 		var b := top[int(patch.x)+1]
 		var axis := Vector3(b.x-a.x,0,b.z-a.z).normalized()
@@ -149,17 +122,3 @@ static func overlook(hill: Node3D,guard: PackedVector3Array) -> void:
 		["sedge",36.58,32.66,-97.56,.77,1.49],["sedge",37.47,32.74,-97.02,.65,2.52],
 		["shrub",38.04,32.63,-96.79,.42,.25],["ajisai",38.61,32.65,-96.64,.87,.92],
 		["sedge",39.16,32.75,-96.49,.78,2.31]])
-
-static func meter(hill: Node3D,corner: Vector3) -> void:
-	# 차도 건너 전봇대에서 온 인입선 끝과 작은 계량기함을 잇는다.
-	var normal := (-ALONG-OUT*.0132).normalized()
-	var frame := Basis(Vector3.UP.cross(normal),Vector3.UP,normal)
-	var box := corner+frame.x*1.178+normal*.046
-	var lead := corner+frame.x*.488+normal*.046
-	var pipes := {}
-	hill.tube(pipes,lead+Vector3.UP*2.546,.018,.421,"938e80")
-	hill.span(lead+Vector3.UP*2.347,box+Vector3.UP*2.347,.035,.035,"938e80")
-	hill.tube(pipes,box+Vector3.UP*2.098,.018,.526,"938e80")
-	for p: Vector3 in [lead+Vector3.UP*2.536,box+Vector3.UP*2.027]:
-		hill.piece(p-normal*.014,Vector3(.078,.031,.073),"758e89",frame)
-	hill.finish_tubes(pipes,8)

@@ -27,12 +27,16 @@ def beyond(row,at,way):
     return Polygon([p-side,p+side,p+side+d*3,p-side+d*3])
 
 
-# 비탈길 아래 끝에서 원본대로 다시 지은 두 집(ShadeFoot.gd). 터와 걷기 지도는 그대로 막아 둔다.
-REBUILT = ('B1655','B2290')
+# 원본대로 다시 지은 비탈길 아래 끝의 두 집(ShadeFoot.gd)과 위 끝 석축 위의 집(ShadeTop.gd). 터와 걷기 지도는 그대로 막아 둔다.
+REBUILT = ('B1655','B2290','B2259')
 # 서쪽 기와집과 풀밭 담 사이. 흙을 걷고 낮은 함석지붕을 덮는다.
 TIN = Polygon([(-5.35,59.85),(-3.2,62.0),(-3.4,62.58),(-4.3,63.32),(-5.3,64.2),(-6.6,65.08),(-8.,65.95),(-10.,67.35),(-11.9,68.9),(-13.98,65.85)])
 # 헛간 앞의 풀밭. 풀은 ShadeFoot.gd가 심는다.
 LOT = Polygon([(-1.6,62.4),(-3.2,62.0),(-12.4,69.2),(-6.7,78.),(.9,73.),(3.2,69.6),(.2,64.5)])
+
+# 위 끝(ShadeTop.gd): 계단 왼쪽 기둥을 뚫고 나오던 옛 비탈 흙과, 새 석축이 들어선 자리의 풀.
+PIER = Polygon([(28.3,102.3),(29.0,103.6),(30.0,103.0),(30.1,102.2),(29.75,101.5),(29.2,101.2)])
+CROWN = Polygon([(31.0,100.8),(31.0,99.3),(33.0,97.5),(37.0,95.6),(41.2,95.3),(41.2,96.6),(36.5,98.6),(34.2,101.),(35.6,107.8),(34.8,108.),(32.3,102.4)])
 
 
 ENDS = union_all([beyond(FORK['low'],0,-1),beyond(FORK['high'],-1,1)])
@@ -118,5 +122,5 @@ def brink(parts):
 
 def clear(rows):
     """새 길과 옛 집터의 풀과 나무를 걷는다. 숲은 ShadeFork.gd가 심는다."""
-    area = union_all([ZONE.buffer(.5),TIN.buffer(.4),LOT,lots()])
+    area = union_all([ZONE.buffer(.5),TIN.buffer(.4),LOT,CROWN,PIER,lots()])
     return [r for r in rows if not contains_xy(area,r[1],-r[3])]
