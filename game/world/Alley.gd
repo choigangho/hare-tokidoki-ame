@@ -239,6 +239,9 @@ func build_alley(in_town: bool,lighting_only := false) -> void:
 		if (m2 or "--compact-shadows" in args) and "--full-shadows" not in args:
 			set_compact_shadows(true)
 		if finest or "--fine-detail" in args or strong_card() and "--plain-detail" not in args:
+			# 엔진은 화면이 아니라 프로젝트 설정의 배수로 셰이더를 미리 준비한다. 2배로 두면 쓰지 않는 2배 것까지 램에 쌓인다.
+			if HareLook.deep:
+				ProjectSettings.set_setting("rendering/anti_aliasing/quality/msaa_3d",Viewport.MSAA_4X)
 			set_fine_detail(true)
 	if lighting_only:
 		return

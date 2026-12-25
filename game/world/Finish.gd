@@ -6,6 +6,8 @@ class_name HareFinish extends RefCounted
 const DAY_LOW := .32
 const NIGHT_LOW := .60
 const SHARED := "res://shaders/Finish.gdshaderinc"
+# 마감한 글 끝에 붙이는 표시
+const MARK := "// hare-finish "
 const DAYLIGHT := "res://shaders/Daylight.gdshaderinc"
 # 빛 계산. 밝기가 화면 버퍼의 한계를 넘지 않게 막는다.
 const LIGHT := "res://shaders/FinishLight.gdshaderinc"
@@ -69,6 +71,23 @@ func read_ways() -> void:
 		return
 	ways = ImageTexture.create_from_image(Image.create_from_data(w,h,false,Image.FORMAT_RGH,data))
 	ways_area = Vector4(raw.decode_s32(4)-.5/per_m,raw.decode_s32(8)-.5/per_m,per_m/w,per_m/h)
+
+## 마을을 세우기 전에 셰이더부터 마감한 글로 바꾼다. 나중에 바꾸면 원본과 마감한 것의 번역본이
+## 첫 화면에서 함께 램에 올라 있다. 빈 화면을 세 번 넘겨 원본을 그 자리에서 비운다.
+func prepare() -> void:
+	for file in DirAccess.get_files_at("res://shaders/"):
+		if file.get_extension()=="gdshader" and ResourceLoader.has_cached("res://shaders/"+file):
+			var trial := ShaderMaterial.new()
+			trial.shader = load("res://shaders/"+file)
+			# 공통 셰이더(Surface)처럼 처음부터 마감이 든 것과 비를 스스로 받는 것(Litter)은 글을 그대로 둔다.
+			if trial.shader.code.contains("shader_type spatial") and not trial.shader.code.contains("uniform vec4 finish_area") and not trial.shader.code.contains("/Finish.gdshaderinc") and not trial.shader.code.contains("/Daylight.gdshaderinc"):
+				coat(trial)
+	for held: Array in [coated,shaded]:
+		held.clear()
+	swaps.clear()
+	fitted.clear()
+	for i in 3:
+		RenderingServer.force_draw(false)
 
 ## root 아래 모든 물체에 마감을 입힌다. 구역이 쥐고 있는 셰이더 재질은 그대로 쓰고 셰이더만 바꾼다.
 func apply(root: Node) -> int:
@@ -256,8 +275,21 @@ func refit(source: ShaderMaterial,made: Dictionary,write: Callable) -> bool:
 	if refitted.has(shader):
 		return refitted[shader]==made
 	var code := shader.code
+	# 마감한 글을 구역 파일이 고쳐 만든 셰이더. 다시 입히지 않는다.
+	if code.contains(MARK):
+		if code.contains(MARK+"codes" if made==codes else MARK+"dimmed"):
+			if made.has(code):
+				restore.append([source,0,shader])
+				source.shader = made[code]
+			else:
+				made[code] = shader
+				refitted[shader] = made
+			return true
+		return false
 	if not made.has(code):
 		var text: String = write.call(code)
+		if text!="":
+			text += "\n"+MARK+("codes" if made==codes else "dimmed")+"\n"
 		made[code] = shader if text!="" else null
 		if text!="":
 			restore.append([shader,0,code])

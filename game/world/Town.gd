@@ -68,6 +68,10 @@ func _ready() -> void:
 	var fast := cells>=0 and "--f6-fast" in args_f6
 	measure_f6 = cells>=0
 	mark_f6("start")
+	var early: HareFinish = null
+	if cells<0 and DisplayServer.get_name()!="headless" and "--old-look" not in args_f6 and FileAccess.file_exists("res://generated/trees.json"):
+		early = HareFinish.new()
+		early.prepare()
 	build_alley(true,fast)
 	mark_f6("alley")
 	var village := Districts.new()
@@ -1159,8 +1163,8 @@ func _ready() -> void:
 		occluders.name = "Occluders"
 		add_child(occluders)
 		occluders.build(self)
-		if "--old-look" not in OS.get_cmdline_user_args():
-			toggle_look()
+		if early:
+			toggle_look(early)
 	preview = "--shot" in OS.get_cmdline_user_args()
 	reset()
 	if full and not preview and not agent_render and DisplayServer.get_name()!="headless":
@@ -1837,12 +1841,14 @@ var fresh_look: HareLook
 var sunbeams: HareSunbeams
 # 만드는 사람의 조작 화면(F1)
 var dev_panel: HareDevPanel
-func toggle_look() -> void:
+func toggle_look(ready_finish: HareFinish = null) -> void:
 	if fresh_look:
 		fresh_look.leave()
 		fresh_look = null
 	else:
 		fresh_look = HareLook.new()
+		if ready_finish:
+			fresh_look.finish = ready_finish
 		add_child(fresh_look)
 		fresh_look.build(self)
 	if not weather.is_inside_tree():

@@ -6,6 +6,7 @@ extends SceneTree
 const Shots := preload("res://tests/Shots.gd")
 var low := 2048
 var on := true
+var tell: FileAccess
 var last := "시작"
 var began := Time.get_ticks_msec()
 
@@ -17,8 +18,18 @@ func option(flag: String,fallback: String) -> String:
 	var i := args.find(flag)
 	return args[i+1] if i>=0 and i+1<args.size() else fallback
 
+# 남은 램(MB). 윈도우에서 엔진이 알려 주는 available 은 디스크에 잡아 둔 몫까지 더한 값이라 멈출 때를 놓친다.
+# 그래서 옆에 띄운 셸이 0.5초마다 적어 주는 실제 남은 램을 읽는다. 게임이 꺼지면 셸도 스스로 끝난다.
+static var told := 0
 static func spare() -> int:
-	return int(OS.get_memory_info().available)>>20
+	return told if OS.get_name()=="Windows" else int(OS.get_memory_info().available)>>20
+
+static func teller() -> FileAccess:
+	if OS.get_name()!="Windows":
+		return null
+	var line := "while(Get-Process -Id %d -ErrorAction SilentlyContinue){[Console]::WriteLine([int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1KB)); Start-Sleep -Milliseconds 500}" % OS.get_process_id()
+	var pipe := OS.execute_with_pipe("powershell",["-NoProfile","-Command",line])
+	return pipe.get("stdio")
 
 # 게임 하나가 차지한 램(MB). 윈도우는 약속한 메모리까지 둘을 적는다.
 static func mine() -> String:
@@ -47,7 +58,14 @@ func note(stage: String,whole := true) -> void:
 func watch() -> void:
 	var tick := 0
 	while on:
-		OS.delay_msec(500)
+		if tell:
+			var line := tell.get_line()
+			if not line.strip_edges().is_valid_int():
+				print("[ram] 남은 램을 읽지 못해 멈춤")
+				OS.kill(OS.get_process_id())
+			told = line.to_int()
+		else:
+			OS.delay_msec(500)
 		var left := spare()
 		if left<low:
 			print("[ram] 남은 램 %d MB 라 멈춤. 마지막 단계: %s, 게임 %s MB" % [left,last,mine()])
@@ -58,6 +76,9 @@ func watch() -> void:
 
 func run() -> void:
 	low = int(option("--floor","2048"))
+	tell = teller()
+	if tell:
+		told = tell.get_line().to_int()
 	note("엔진만")
 	var guard := Thread.new()
 	guard.start(watch)
