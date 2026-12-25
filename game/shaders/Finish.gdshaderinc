@@ -217,6 +217,8 @@ void finish_surface(vec3 vertex,vec3 view,mat4 to_world,mat4 to_view,inout vec3 
 	float lum = dot(albedo,vec3(.2126,.7152,.0722));
 	albedo = mix(albedo,vec3(lum),.10*smoothstep(.25,.6,(max(albedo.r,max(albedo.g,albedo.b))-min(albedo.r,min(albedo.g,albedo.b)))));
 	albedo = clamp(albedo,vec3(.018),vec3(.80));
+	// 둘레가 또렷이 비치는 유리(GlassGleam)에 결을 얹으면 비친 풍경이 뭉개진다.
+	if (rough<.03) return;
 	float dist = length(vertex);
 	float near = 1.-smoothstep(6.,18.,dist);
 	float coarse = smoothstep(.45,.92,rough);

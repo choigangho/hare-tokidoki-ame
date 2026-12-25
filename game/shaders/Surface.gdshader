@@ -138,7 +138,7 @@ void fragment() {
 	finish_gi = finish_bounced(VERTEX,NORMAL,INV_VIEW_MATRIX,finish_roofed);
 	AO = finish_day*(1.-.85*finish_gi.a);
 	RADIANCE = finish_roofed;
-	finish_sun = finish_sunlit(VERTEX,finish_day,finish_roofed.a);
+	finish_sun = finish_sunlit(VERTEX,finish_mirrored(VIEWPORT_SIZE,PROJECTION_MATRIX),finish_day,finish_roofed.a);
 	ALBEDO *= mix(vec3(1.),finish_bounce,clamp(1.-finish_day,0.,1.)*finish_sky_on);
 }
 #include "res://shaders/FinishLight.gdshaderinc"
