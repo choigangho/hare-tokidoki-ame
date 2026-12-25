@@ -194,6 +194,13 @@ func stains() -> void:
 	for i in 14:
 		var a := rng.randf_range(-.2,7.2)
 		marks.put("drip",wall*Vector3(a,ground(a,-4.4)+lerpf(.95,.16,clampf((a+.35)/7.8,0.,1.))-.02,-4.20),out,Vector2(rng.randf_range(.2,.5),rng.randf_range(.2,.5)),rng.randf_range(.2,.5))
+	# 윗집 블록담. 갓 밑에서 검은 물때가 줄지어 흐르고 맨 윗줄은 얼룩덜룩하다(N238 H315).
+	for i in 70:
+		var a := rng.randf_range(-9.2,9.2)
+		marks.put("drip",wall*Vector3(a,13.40-rng.randf_range(.0,.05),-5.203),out,Vector2(rng.randf_range(.18,.55),rng.randf_range(.25,.72)),rng.randf_range(.35,.85))
+	for i in 40:
+		var a := rng.randf_range(-9.2,9.0)
+		marks.put(["stain","lichen"][i%2],wall*Vector3(a,rng.randf_range(13.12,13.36) if i%3 else rng.randf_range(12.72,13.1),-5.203),out,Vector2(rng.randf_range(.25,.7),rng.randf_range(.14,.30)),rng.randf_range(.5,.95),0.,Color("4b463b") if i%2 else Color.TRANSPARENT)
 	marks.finish()
 
 # 옹벽 위와 서쪽에 남은 옛 집터 돌담

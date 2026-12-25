@@ -18,6 +18,8 @@ const LANDING := START+4*RUN
 const TOP := FOOT+5*RISE
 const STEEL := "68728c"
 const EDGE := "8f98ab"
+# 발에 쓸려 칠이 희끗하게 닳은 참과 디딤판
+const TREAD := "a4a9aa"
 const SIDING := "aaa399"
 const GROOVE := "4b4740"
 const PANE := "15191c"
@@ -46,7 +48,14 @@ var windows := preload("res://world/buildings/AlleyWindow.gd").new()
 func part_material(tint: String) -> Material:
 	if tint=="817e74":
 		return pavement
-	if pavement is ShaderMaterial and tint in [STEEL,EDGE,METAL]:
+	if tint in [STEEL,EDGE,TREAD]:
+		# 바랜 회하늘빛 칠. 칠 밑의 잔 요철과 물때를 얹어 플라스틱처럼 고르게 보이지 않게 한다(N284 H090).
+		var smith := preload("res://world/districts/east/GateStone.gd").new()
+		var worn: ShaderMaterial = smith.grit_skin(.55,.30 if tint==TREAD else .14,.30,.9 if tint==TREAD else .5,"worn_cement",.55 if tint==TREAD else .28)
+		smith.free()
+		worn.set_shader_parameter("tint",{STEEL:Vector3(.47,.53,.575),EDGE:Vector3(.58,.64,.685),TREAD:Vector3(.76,.77,.75)}[tint])
+		return worn
+	if pavement is ShaderMaterial and tint==METAL:
 		var painted := pavement.duplicate() as ShaderMaterial
 		painted.set_shader_parameter("surface_type",4)
 		painted.set_shader_parameter("paint",Color(tint))
@@ -95,10 +104,32 @@ func build(wood: Texture2D,concrete: Material) -> void:
 		node.visibility_range_end = 52.
 		node.visibility_range_end_margin = 5.
 
+# 참 바닥에 앉은 흙때와 가장자리, 용접 자리에서 번진 녹(N284 H090)
+func deck_marks() -> void:
+	var marks := HareMarks.new(2840)
+	marks.name = "DeckMarks"
+	add_child(marks)
+	marks.transform = transform.affine_inverse()
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 2840
+	for i in 16:
+		var at := Vector3(dice.randf_range(LANDING+.12,10.2),TOP-.003,dice.randf_range(.22,OUTER-.10))
+		marks.put("lichen" if i%2 else "stain",transform*at,Vector3.UP,Vector2.ONE*dice.randf_range(.22,.52),dice.randf_range(.35,.7),dice.randf()*TAU,Color("4a4038"))
+	for i in 12:
+		# 칠이 들떠 녹이 비친 자리는 난간 밑과 앞 가장자리에 몰려 있다.
+		var at := Vector3(dice.randf_range(LANDING+.06,10.24),TOP-.002,OUTER-dice.randf_range(.05,.16)) if i%3 else Vector3(10.24-dice.randf()*.08,TOP-.002,dice.randf_range(.2,OUTER-.1))
+		marks.put("lichen",transform*at,Vector3.UP,Vector2.ONE*dice.randf_range(.08,.20),1.,dice.randf()*TAU,Color("5e3521"))
+	for i in 11:
+		marks.put("rust",transform*Vector3(dice.randf_range(LANDING+.1,10.2),TOP-dice.randf_range(.02,.06),OUTER-.018),OUT,Vector2(dice.randf_range(.06,.16),dice.randf_range(.08,.16)),dice.randf_range(.4,.9))
+	for i in 7:
+		marks.put("rust",transform*Vector3(10.302,TOP-dice.randf_range(.02,.06),dice.randf_range(.2,OUTER-.1)),WEST,Vector2(dice.randf_range(.06,.18),dice.randf_range(.08,.16)),dice.randf_range(.5,1.))
+	marks.finish()
+
 # N289. 아랫집 지붕과 윗길 사이 철제 계단. 길에서 오른쪽으로 돌아 진입한다.
 func upper_entry() -> void:
 	var mid := (LANDING+10.3)*.5
 	piece(Vector3(mid,TOP-.07,CENTER),Vector3(10.3-LANDING,.14,OUTER-.06),STEEL)
+	piece(Vector3(mid,TOP+.001,CENTER),Vector3(10.27-LANDING,.004,OUTER-.09),TREAD)
 	# 참 둘레의 ㄷ자 강재. 위아래 날개가 바깥으로 나온다.
 	for y: float in [TOP-.006,TOP-.205]:
 		piece(Vector3(mid,y,OUTER+.002),Vector3(10.36-LANDING,.014,.07),EDGE if y>TOP-.1 else STEEL)
@@ -112,7 +143,7 @@ func upper_entry() -> void:
 		var low := i%3>0
 		var wide := dice.randf_range(.02,.11)
 		piece(Vector3(dice.randf_range(LANDING+.06,10.26),TOP-(.187 if low else .012)+dice.randf_range(-.006,.014),OUTER-.019),Vector3(wide,dice.randf_range(.008,.03),.003),["5b3b2c","6d4a35","48332a"][i%3])
-		piece(Vector3(dice.randf_range(LANDING+.1,10.2),TOP+.002,dice.randf_range(.3,OUTER-.05)),Vector3(wide*.45,.003,wide*.3),["6b5a50","5b4a42"][i%2],Basis(Vector3.UP,dice.randf()*3.))
+	deck_marks()
 	# 계단 발치의 노란 말뚝과 문 옆 우편함(N284 H045·H090)
 	piece(Vector3(START-.10,FOOT+.30,OUTER+.07),Vector3(.036,.66,.036),"b8932c")
 	HareStreetProps.attach(self,[["mailbox",HareStreetProps.spot(Vector3(mid-.70,TOP+.925,.16),Vector3(.75,.64,.75)),"b4b8bd"]])
@@ -122,7 +153,7 @@ func upper_entry() -> void:
 	for i in 4:
 		var x := START+RUN*i
 		var y := FOOT+RISE*(i+1)
-		piece(Vector3(x+RUN*.5,y-.024,CENTER),Vector3(RUN+.012,.048,OUTER-.138),STEEL)
+		piece(Vector3(x+RUN*.5,y-.024,CENTER),Vector3(RUN+.012,.048,OUTER-.138),TREAD)
 		piece(Vector3(x+.026,y,CENTER),Vector3(.05,.007,OUTER-.146),EDGE)
 	for z: float in [.12,OUTER]:
 		span(Vector3(START,FOOT+.04,z),Vector3(LANDING,TOP-.14,z),.052,.166,STEEL)
@@ -171,9 +202,6 @@ func upper_entry() -> void:
 	for i in 4:
 		for z: float in [.206,OUTER-.086]:
 			piece(Vector3(START+.023+i*RUN,FOOT+.006+RISE*(i+1),z),Vector3(.016,.008,.019),METAL)
-	for x: float in [START+.04,LANDING+.04,10.28]:
-		var low := FOOT if x<LANDING else TOP
-		piece(Vector3(x,low+.035,OUTER),Vector3(.088,.067,.083),METAL)
 	# 얇은 가로 외장재와 처마 그늘 속 물끊기.
 	for i in range(-1,19):
 		var y := 4.94+i*.184
