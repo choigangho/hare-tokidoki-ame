@@ -275,17 +275,16 @@ func ground_glass(left: float,right: float) -> void:
 	piece(Vector3(left+1.30,.05,.24),Vector3(2.60,.10,.34),"8f897c")
 	span(Vector3(left+.86,2.93,.21),Vector3(left+.86,2.42,.21),.022,.022,"3c3a37")
 	span(Vector3(left+.74,2.42,.21),Vector3(left+.90,2.42,.21),.022,.022,"3c3a37")
-	# 가린 천이 반쯤 내려온 좁은 창
+	# 안이 들여다보이는 좁은 통유리
 	var x := left+2.08
-	piece(Vector3(x,1.98,.11),Vector3(1.06,1.72,.04),"23211f")
-	for k in 7:
-		piece(Vector3(x-.36+.12*k,2.10+.02*(k%2),.140+.008*(k%2)),Vector3(.115,1.40,.012),["8d8676","9d9685"][k%2])
+	piece(Vector3(x,1.98,.11),Vector3(1.06,1.72,.04),"6d6a5e")
+	piece(Vector3(x,2.62,.134),Vector3(1.04,.40,.008),"38342e")
+	piece(Vector3(x,1.40,.134),Vector3(1.04,.46,.008),"4a4437")
 	frame(Vector3(x,1.98,.18),Vector2(1.12,1.80),FRAME)
-	# 안쪽 등이 비치는 나무문
+	# 검은 틀의 유리문
 	x = left+3.18
-	piece(Vector3(x,1.42,.11),Vector3(.94,2.70,.04),"2a211c")
-	piece(Vector3(x-.08,1.10,.135),Vector3(.52,1.30,.008),"4b3326")
-	piece(Vector3(x+.16,1.42,.137),Vector3(.05,2.0,.008),"5d4030")
+	piece(Vector3(x,1.42,.11),Vector3(.94,2.70,.04),"6d6a5e")
+	piece(Vector3(x,.72,.134),Vector3(.92,.70,.006),"3a352d")
 	for lamp: float in [-.16,.18]:
 		tube(pipes,Vector3(x+lamp,2.30,.145),.045,.012,"ffe2a0",0,PI/2)
 	frame(Vector3(x,1.42,.18),Vector2(1.0,2.76),FRAME)
@@ -532,7 +531,7 @@ func tired_front() -> void:
 	const PLAIN := "d6cfb8"
 	piece(Vector3(13.6,1.70,F-.10),Vector3(11.4,3.62,.14),"8d877a")
 	for x: float in [7.9,19.3]:
-		piece(Vector3(x,1.70,F-.42),Vector3(.10,3.62,.86),COAT)
+		piece(Vector3(x,1.70,F-.42),Vector3(.10,3.62,.86),PLAIN)
 	# 찻집 7.95~10.7
 	piece(Vector3(9.32,1.42,F),Vector3(2.75,2.62,.05),"2a2521")
 	for i in 3:
