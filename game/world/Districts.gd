@@ -147,6 +147,7 @@ func finish(kind: String) -> Material:
 		bed.shader = preload("res://shaders/TrackBed.gdshader")
 		bed.set_shader_parameter("stones",ballast_texture())
 		bed.set_shader_parameter("base",true)
+		bed.set_shader_parameter("tone",Color(.70,.60,.52))
 		materials[kind] = bed
 		return bed
 	if kind=="Coast":
