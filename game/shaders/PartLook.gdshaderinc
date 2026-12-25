@@ -5,7 +5,7 @@
 vec4 part_look(sampler2DArray sheet,vec2 at,float made_of) {
 	const vec4 DEEP = vec4(.035,.20,.26,.42);
 	// 멀리서 보이는 너른 굴곡. 얇은 쇠판은 비친 하늘이 일렁이고 벽은 흙손이 지나간 만큼만 고르지 않다.
-	const vec4 WIDE = vec4(.011,.0,.016,.016);
+	const vec4 WIDE = vec4(.011,.0,.004,.006);
 	const vec4 MATT = vec4(.075,.075,.055,.045);
 	// 번호로 칸을 바로 고르면 그래픽카드에 따라 셰이더를 줄이지 못한다. 곱해서 고른다.
 	vec4 pick = vec4(equal(ivec4(int(made_of+.5)),ivec4(0,1,2,3)));
@@ -17,5 +17,5 @@ vec4 part_look(sampler2DArray sheet,vec2 at,float made_of) {
 	vec2 tilt = near.xy*deep+far.yx*dot(WIDE,pick)*4.;
 	float px = max(length(dFdx(at)),length(dFdy(at)))*1024.;
 	float lost = deep*smoothstep(1.,12.,px);
-	return vec4(tilt,clamp(1.+near.z*.28,.25,1.2),near.w*matt+far.w*matt+lost*.35);
+	return vec4(tilt,clamp(1.+near.z*.28,.25,1.2),near.w*matt+far.w*matt*.3+lost*.35);
 }

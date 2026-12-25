@@ -54,6 +54,8 @@ float part_of(vec3 c,float slim,float thin) {
 	float vivid = (hi-lo)/max(hi,.001);
 	float lum = dot(c,vec3(.2126,.7152,.0722));
 	if (metal>.05 || rough<.62 || hi<.03) return 0.;
+	// 꼭짓점마다 색을 칠한 푸른 것은 잎이다. 칠한 쇠의 윤기를 주면 하늘이 비쳐 파래진다.
+	if (vertex_tint && part>-1.5 && c.g>c.r*1.04 && c.g>c.b*1.25) return -1.;
 	bool brown = c.r>=c.g && c.g>=c.b && c.g>c.r*.28 && c.g<c.r*.88;
 	if (brown && vivid>(lum>.12 ? .60 : .36) && lum<.32) return 1.;
 	// 가는 관과 살, 얇은 판, 허리 높이의 밝은 상자는 벽이 아니라 칠한 물건이다.
@@ -144,7 +146,7 @@ void fragment() {
 #endif
 #ifdef PARTS
 	float part_far = parts_on*(1.-smoothstep(30.,55.,length(VERTEX)));
-	if (part_far>0.) {
+	if (part_far>0. && part_kind>=0.) {
 		vec3 n = outward;
 		// 나무는 긴 쪽을, 나머지는 세로를 따른다. 마구리에서는 옆으로 돌린다.
 		vec3 run = part_kind==1. ? part_run : vec3(0.,1.,0.);
