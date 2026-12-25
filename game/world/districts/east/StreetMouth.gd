@@ -97,8 +97,8 @@ func build(world: Dictionary,village: Node3D,height: Callable) -> void:
 	scans = MOUTH_SCANS
 	marks = HareMarks.new(297)
 	marks.name = "MouthMarks"
-	# 상점가 포장은 땅보다 1.4 cm 높다. 그대로 두면 얼룩이 판석에 묻혀 잘린다.
-	marks.ground = func(flat: Vector2) -> float: return crown(flat,height,{})+.010
+	# 상점가 포장은 땅보다 1.4 cm 높고 돌마다 기운다. 그대로 두면 얼룩이 판석에 묻혀 잘린다.
+	marks.ground = func(flat: Vector2) -> float: return crown(flat,height,{})+.015
 	add_child(marks)
 	for house: Dictionary in world.houses:
 		if house.id=="B2491":
@@ -164,6 +164,7 @@ func posts(height: Callable) -> PackedVector3Array:
 	feet.append(Vector3(POLE.x,height.call(POLE),POLE.y))
 	finish_tubes(tubes,12)
 	done("MouthPosts_")
+	post_soil(feet,height)
 	return feet
 
 func guide(height: Callable) -> void:
@@ -177,7 +178,7 @@ func guide(height: Callable) -> void:
 			var flat := a+dir*(.15+i*.3)
 			if not is_finite(height.call(flat)):
 				continue
-			var at := Vector3(flat.x,crown(flat,height,{})+.016,flat.y)
+			var at := Vector3(flat.x,crown(flat,height,{})+.021,flat.y)
 			piece(at,Vector3(.292,.012,.292),YELLOW if i%5 else "cb9b24",turn)
 			for k in 4:
 				piece(at+turn.z*(-.108+k*.072)+Vector3.UP*.008,Vector3(.27,.008,.028),"e2b437",turn)

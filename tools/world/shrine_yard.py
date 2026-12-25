@@ -41,8 +41,19 @@ WASH_BEDS = [Polygon([(286.5,214.5),(290.9,215.5),(290.75,213.3),(290.3,212.75),
              Polygon([(293.0,215.8),(297.3,216.3),(297.4,214.2),(295.6,213.0),(293.6,212.6),(292.7,213.2)])]
 
 
+# 돌문 앞마당 동쪽. 풀 둔덕이던 자리를 앞마당 높이로 고른다(N066).
+FRONT = Polygon([(275.2,193.4),(275.8,192.1),(276.9,191.9),(279.5,191.45),(281.6,192.6),(283.4,197.1),(282.6,198.3),(277.0,196.4),(274.8,196.0)])
+
+
 def lower(name,pos):
-    """윗마당 턱 앞에서 둔덕처럼 부푼 마당을 고르고, 턱 바로 앞 3m만 비탈로 남긴다."""
+    """돌문 앞을 고르고, 윗마당 턱 앞에서 둔덕처럼 부푼 마당은 턱 바로 앞 3m만 비탈로 남긴다."""
+    if name in ('T_ground','T_terrace','R_informal','R_roji','W_ishizumi','W_kiso') and len(pos):
+        # 헐린 집의 기초(W_kiso)는 모래 밑으로 묻는다.
+        base = name=='W_kiso'
+        hit = contains_xy(FRONT.buffer(.5) if base else FRONT,pos[:,0],-pos[:,2])&(pos[:,1]>23.1)&(pos[:,1]<25)
+        if hit.any():
+            pos = pos.copy()
+            pos[hit,1] = np.minimum(pos[hit,1],np.interp(-pos[hit,2],[192.,194.5,198.],[23.18,23.42,23.55])-(.5 if base else 0))
     if name!='T_ground':
         return pos
     x,y = pos[:,0],-pos[:,2]

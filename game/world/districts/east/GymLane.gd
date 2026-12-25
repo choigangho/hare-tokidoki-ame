@@ -70,6 +70,8 @@ func north_wall() -> void:
 	line.append_array(NORTH_LINE.slice(1,5))
 	var coursed := line.size()-1
 	line.append_array(side_line(1.36,5,16))
+	# 돌문 기둥까지
+	line.append(Vector2(272.6,194.22))
 	var low := func(p: Vector2) -> float:
 		if p.x<244.:
 			return lerpf(21.9,22.85,clampf((p.y-184.)/3.,0.,1.))
