@@ -330,8 +330,7 @@ static func low_house(hill: Node3D) -> void:
 		# 처마 밑 계량기 세 개.
 		for k in 3:
 			var at := from+along*(.38+.36*k)+out*.12+Vector3.UP*36.66
-			hill.piece(at,Vector3(.19,.27,.14),"b4b9b4",wall)
-			hill.piece(at+out*.075+Vector3.UP*.04,Vector3(.12,.10,.01),"4c5356",wall)
+			HareStreetProps.attach(hill,[["meter_square",Transform3D(Basis(Vector3.UP.cross(out),Vector3.UP,out),at-out*.07+Vector3.DOWN*.135),"b4b9b4"]])
 
 # 밭 돌담의 얼굴. 크기가 다른 막돌을 엇갈려 붙이고 길 쪽으로 7cm 넘게 나오지 않게 한다.
 static func rubble(hill: Node3D,rim: Array) -> void:
