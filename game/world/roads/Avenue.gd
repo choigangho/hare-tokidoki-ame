@@ -313,6 +313,11 @@ func station_road(roads: Array,walker: Walk) -> void:
 			turn_ban(a,a.direction_to(b),side)
 		if j>=-29 and j<27:
 			rail_rows.append([a,side,j])
+		if j>=-29 and j<-4:
+			# N377 앞에서 연석을 떠나 남서쪽으로 이어지는 흰 선(N382 H225·H270)
+			var out_a := lerpf(3.02,3.50,smoothstep(-10.,-4.,j))
+			var out_b := lerpf(3.02,3.50,smoothstep(-10.,-4.,j+1.))
+			span(a+side*out_a+Vector3.UP*.012,b+next*out_b+Vector3.UP*.012,.14,.012,SUN_PAINT)
 		if j>=-29 and j<12:
 			station_paving(a,b,side,next)
 			if walker.station_garden:
