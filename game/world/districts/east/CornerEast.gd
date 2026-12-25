@@ -681,17 +681,17 @@ func board_house() -> void:
 	const TILE := Color(.130,.148,.176)
 	const WHITE := "2#e3e2da"
 	const DARK := "3a322c"
-	frame(Vector3(304.2,0,-262.1),Vector3(.961,0,-.276))
+	frame(Vector3(306.2,0,-262.65),Vector3(.961,0,-.276))
 	var base := wall
 	# 벽. [시작 x, 시작 v, 길이, 바라보는 쪽(0 남, 1 동, 2 북, 3 서)]
-	for side: Array in [[0.,0.,11.95,0],[11.95,0.,8.6,1],[4.3,8.6,7.65,2],[4.3,4.6,4.0,3],[0.,4.6,4.3,2],[0.,0.,4.6,3]]:
+	for side: Array in [[0.,0.,9.95,0],[9.95,0.,8.6,1],[4.3,8.6,5.65,2],[4.3,4.6,4.0,3],[0.,4.6,4.3,2],[0.,0.,4.6,3]]:
 		var way: int = side[3]
 		var from: Vector3 = [Vector3(side[0],0,-side[1]),Vector3(side[0],0,-side[1]),Vector3(side[0]+side[2],0,-side[1]),Vector3(side[0],0,-side[1]-side[2])][way]
 		wall = base*Transform3D(Basis(Vector3.UP,way*PI*.5),from)
 		white_boards(side[2],FOOT,EAVE,WHITE)
 		match way:
 			0:
-				for x: float in [4.6,7.4,10.2]:
+				for x: float in [4.6,7.8]:
 					tin_window(x,31.6,.05,1.6,1.1)
 			1:
 				tin_window(2.2,31.6,.05,1.6,1.1)
@@ -699,23 +699,23 @@ func board_house() -> void:
 				tin_window(2.2,28.4,.05,1.6,1.1)
 			2:
 				if side[2]>5.:
-					tin_window(2.0,31.6,.05,1.6,1.1)
-					tin_window(5.6,31.6,.05,1.6,1.1)
-					tin_window(5.6,28.4,.05,1.6,1.1)
+					tin_window(1.5,31.6,.05,1.6,1.1)
+					tin_window(4.1,31.6,.05,1.6,1.1)
+					tin_window(4.1,28.4,.05,1.6,1.1)
 	wall = base
 	# 처마 밑의 흰 널과 홈통
 	b(1.85,EAVE+.06,-2.3,4.9,.15,5.8,WHITE)
-	b(8.125,EAVE+.06,-4.3,8.85,.15,9.8,WHITE)
+	b(7.125,EAVE+.06,-4.3,6.85,.15,9.8,WHITE)
 	var y := EAVE+.02
-	for run: Array in [[Vector3(-.6,y,.66),Vector3(12.55,y,.66)],[Vector3(-.66,y,.6),Vector3(-.66,y,-5.2)],[Vector3(-.6,y,-5.26),Vector3(3.7,y,-5.26)],
-			[Vector3(3.64,y,-5.2),Vector3(3.64,y,-9.2)],[Vector3(3.7,y,-9.26),Vector3(12.55,y,-9.26)],[Vector3(12.61,y,.6),Vector3(12.61,y,-9.2)]]:
+	for run: Array in [[Vector3(-.6,y,.66),Vector3(10.55,y,.66)],[Vector3(-.66,y,.6),Vector3(-.66,y,-5.2)],[Vector3(-.6,y,-5.26),Vector3(3.7,y,-5.26)],
+			[Vector3(3.64,y,-5.2),Vector3(3.64,y,-9.2)],[Vector3(3.7,y,-9.26),Vector3(10.55,y,-9.26)],[Vector3(10.61,y,.6),Vector3(10.61,y,-9.2)]]:
 		gear.pipe([base*run[0],base*run[1]],.05,DARK)
-	for spot: Vector2 in [Vector2(-.05,.06),Vector2(-.05,-4.66),Vector2(12.0,.06)]:
+	for spot: Vector2 in [Vector2(-.05,.06),Vector2(-.05,-4.66),Vector2(10.0,.06)]:
 		gear.pipe([base*Vector3(spot.x-.4,EAVE,spot.y+.3),base*Vector3(spot.x,EAVE-.45,spot.y),base*Vector3(spot.x,FOOT+.9,spot.y)],.034,DARK)
 	# 기와 지붕
 	var k := sqrt(1.+FALL*FALL)
 	var peak := EAVE+FALL*2.9
-	var top := EAVE+FALL*4.425
+	var top := EAVE+FALL*3.425
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var right := base.basis*Vector3.RIGHT
@@ -725,21 +725,21 @@ func board_house() -> void:
 		pantiles(tool,base*Vector3(-.6,peak+.10,-2.3),right,base.basis*Vector3(0,-FALL,side).normalized(),7.2,2.9*k,6,
 			PackedVector2Array([Vector2(.65,0),Vector2(7.2,0),Vector2(4.3,2.9*k),Vector2(0,2.9*k),Vector2(1.05,1.85*k),Vector2(.65,1.85*k)]),TILE,.30,.62)
 		# 뒤채의 남북 면
-		pantiles(tool,base*Vector3(3.7,top+.10,-4.3+side*.475),right,base.basis*Vector3(0,-FALL,side).normalized(),8.85,4.425*k,6,
-			PackedVector2Array([Vector2(4.425,0),Vector2(8.85,4.425*k),Vector2(0,4.425*k)]),TILE,.30,.62)
+		pantiles(tool,base*Vector3(3.7,top+.10,-4.3+side*1.475),right,base.basis*Vector3(0,-FALL,side).normalized(),6.85,3.425*k,6,
+			PackedVector2Array([Vector2(3.425,0),Vector2(6.85,3.425*k),Vector2(0,3.425*k)]),TILE,.30,.62)
 		# 뒤채의 동서 면
-		pantiles(tool,base*Vector3(8.125,top+.10,.6),north,base.basis*Vector3(side,-FALL,0).normalized(),9.8,4.425*k,6,
-			PackedVector2Array([Vector2(4.425,0),Vector2(5.375,0),Vector2(9.8,4.425*k),Vector2(0,4.425*k)]),TILE,.30,.62)
+		pantiles(tool,base*Vector3(7.125,top+.10,.6),north,base.basis*Vector3(side,-FALL,0).normalized(),9.8,3.425*k,6,
+			PackedVector2Array([Vector2(3.425,0),Vector2(6.375,0),Vector2(9.8,3.425*k),Vector2(0,3.425*k)]),TILE,.30,.62)
 	pantiles(tool,base*Vector3(.45,EAVE+FALL*1.05+.10,.6),north,base.basis*Vector3(-1.,-FALL,0).normalized(),5.8,1.05*k,6,
 		PackedVector2Array([Vector2(1.05,0),Vector2(4.75,0),Vector2(5.8,1.05*k),Vector2(0,1.05*k)]),TILE,.30,.62)
 	# 현관 위의 낮은 지붕
-	pantiles(tool,base*Vector3(-.02,31.28,-1.15),north,base.basis*Vector3(-1.,-FALL,0).normalized(),2.6,1.75*k,8,PackedVector2Array(),TILE,.30,.62)
+	pantiles(tool,base*Vector3(-.02,31.28,-.25),north,base.basis*Vector3(-1.,-FALL,0).normalized(),3.9,1.15*k,8,PackedVector2Array(),TILE,.30,.62)
 	tiled(tool,"BoardHouseRoof")
 	# 용마루와 귀마루
-	var lines := [[Vector3(.05,peak+.24,-2.3),Vector3(6.6,peak+.24,-2.3)],[Vector3(8.125,top+.24,-3.8),Vector3(8.125,top+.24,-4.8)],
+	var lines := [[Vector3(.05,peak+.24,-2.3),Vector3(6.6,peak+.24,-2.3)],[Vector3(7.125,top+.24,-2.8),Vector3(7.125,top+.24,-5.8)],
 		[Vector3(.45,EAVE+FALL*1.05+.20,-.45),Vector3(-.6,EAVE+.22,.6)],[Vector3(.45,EAVE+FALL*1.05+.20,-4.15),Vector3(-.6,EAVE+.22,-5.2)]]
 	for turn: Vector2 in [Vector2(-1,1),Vector2(1,1),Vector2(1,-1),Vector2(-1,-1)]:
-		lines.append([Vector3(8.125,top+.20,-4.3+turn.y*.475),Vector3(8.125+turn.x*4.425,EAVE+.22,-4.3+turn.y*4.9)])
+		lines.append([Vector3(7.125,top+.20,-4.3+turn.y*1.475),Vector3(7.125+turn.x*3.425,EAVE+.22,-4.3+turn.y*4.9)])
 	for line: Array in lines:
 		var a: Vector3 = base*(line[0] as Vector3)
 		var c: Vector3 = base*(line[1] as Vector3)
@@ -761,20 +761,37 @@ func board_house() -> void:
 	b(2.15,28.75,.06,2.2,3.0,.06,"4#3d3029")
 	for i in 5:
 		b(1.15+i*.50,28.75,.10,.05,3.0,.04,"2b2320")
-	b(2.15,30.34,1.55,2.4,.14,.10,"4#4a3a30")
-	for x: float in [1.0,3.3]:
-		b(x,28.6,1.55,.11,3.5,.11,"4#4a3a30")
-	gear.pipe([wall*Vector3(.80,30.50,1.80),wall*Vector3(3.5,30.47,1.80)],.045,DARK)
-	# 오르막길 가장자리의 시멘트 담. 길을 따라 한 단씩 오른다.
+	b(2.40,30.66,1.0,3.7,.14,.10,"4#4a3a30")
+	for x: float in [.65,4.15]:
+		b(x,28.70,1.0,.11,3.8,.11,"4#4a3a30")
+	gear.pipe([wall*Vector3(.45,30.78,1.22),wall*Vector3(4.35,30.75,1.22)],.045,DARK)
+	yard_front()
+	# 오르막길 가장자리의 시멘트 담. 길을 따라 비스듬히 오른다.
 	wall = Transform3D.IDENTITY
-	var rail := [Vector3(302.55,30.35,-266.1),Vector3(303.75,30.35,-268.2),Vector3(304.95,30.45,-270.1),Vector3(306.15,30.75,-272.0),Vector3(307.45,30.95,-273.9)]
-	for i in 4:
+	var rail := [Vector3(301.95,27.80,-262.4),Vector3(302.30,27.95,-264.2),Vector3(302.75,28.20,-266.0),Vector3(303.75,28.72,-268.2),Vector3(304.95,29.45,-270.1),Vector3(306.15,30.22,-272.0),Vector3(307.45,30.75,-273.9)]
+	for i in 6:
 		var a: Vector3 = rail[i]
 		var c: Vector3 = rail[i+1]
+		var way := Basis.looking_at(c-a,Vector3.UP)
+		var long := a.distance_to(c)
+		piece((a+c)*.5+Vector3.DOWN*.30,Vector3(.14,2.5,long+.05),"s#a39b86",way)
+		piece((a+c)*.5+Vector3.UP*.96,Vector3(.20,.06,long+.05),"s#8d8674",way)
+
+# 앞마당 남쪽. 등불 기둥 앞에서 꺾인 시멘트 담, 어두운 널문, 다시 이어지는 낮은 담(N022).
+func yard_front() -> void:
+	wall = Transform3D.IDENTITY
+	for run: Array in [[Vector3(301.95,28.75,-262.45),Vector3(303.10,28.75,-262.15)],[Vector3(304.35,28.35,-261.80),Vector3(305.35,28.35,-261.55)]]:
+		var a: Vector3 = run[0]
+		var c: Vector3 = run[1]
 		var way := Basis.looking_at(Vector3(c.x-a.x,0,c.z-a.z),Vector3.UP)
 		var long := Vector2(c.x-a.x,c.z-a.z).length()
-		piece(Vector3((a.x+c.x)*.5,a.y-.35,(a.z+c.z)*.5),Vector3(.14,2.5,long+.02),"s#a39b86",way)
-		piece(Vector3((a.x+c.x)*.5,a.y+.92,(a.z+c.z)*.5),Vector3(.20,.05,long+.04),"s#8d8674",way)
+		piece(Vector3((a.x+c.x)*.5,a.y-1.35,(a.z+c.z)*.5),Vector3(.15,2.7,long),"s#a39b86",way)
+		piece(Vector3((a.x+c.x)*.5,a.y+.03,(a.z+c.z)*.5),Vector3(.21,.06,long+.06),"s#8d8674",way)
+	# 앞마당의 흙바닥
+	prism([Vector2(302.3,262.4),Vector2(306.2,261.4),Vector2(309.6,272.4),Vector2(306.6,272.4),Vector2(303.6,267.9)],25.5,26.86,"s#77736a")
+	var gate := Vector3(1.25,0,.35).normalized()
+	for i in 9:
+		piece(Vector3(303.16,27.45,-262.13)+gate*(.07+i*.135),Vector3(.125,1.5,.03),"4#4a382c",Basis.looking_at(gate.cross(Vector3.UP),Vector3.UP))
 
 # 가로로 붙인 넓은 흰 널. 널 사이의 가는 골만 어둡다.
 func white_boards(long: float,low: float,high: float,tint: String) -> void:

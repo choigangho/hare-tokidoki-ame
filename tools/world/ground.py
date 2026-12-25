@@ -61,6 +61,7 @@ import school_road
 import shrine_corner
 import corner_east
 import shrine_back
+import hill_path
 # [구역 E14]
 import east_street
 # [구역 E15]
@@ -306,6 +307,7 @@ def build_walk(read, tmp, plan, dest, additions):
     shrine_corner.paving(z,obstacles,X0,Y0,SCALE)
     corner_east.paving(z,obstacles,X0,Y0,SCALE)
     shrine_back.paving(z,obstacles,X0,Y0,SCALE)
+    hill_path.paving(z,obstacles,X0,Y0,SCALE)
     # [구역 E14]
     east_street.paving(z,obstacles,X0,Y0,SCALE)
     # [구역 E15]

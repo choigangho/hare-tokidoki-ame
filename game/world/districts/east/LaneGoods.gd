@@ -10,7 +10,7 @@ const BED_POLE := Vector3(294.6,32.2,-267.0)
 ## 신사 뒷길 서쪽 턱 바깥의 가로등
 const PATH_LAMP := Vector3(300.36,26.05,-253.2)
 ## 윗집 마당
-const INTAKE := Vector3(302.8,27.35,-262.5)
+const INTAKE := Vector3(302.02,27.35,-262.24)
 var gear: HareStreetProps
 var feet: Array[Vector3] = []
 

@@ -25,6 +25,7 @@ func build_back(village: Node3D,height: Callable) -> void:
 	cracked_path()
 	bank_wall()
 	terrace_stones()
+	hill_mouth()
 	close("BackBank_")
 	# 붉은 함석집의 사거리 쪽 옆면
 	frame(Vector3(348.75,0,-256.19),Vector3(-.007,0,1.))
@@ -125,6 +126,84 @@ func bank_wall() -> void:
 			card(Vector3(p.x-.03-.05*dice.randf(),y+.07-long*f,-p.y+dice.randf_range(-.13,.13)*(1.-f*.6)),Vector3(.032,.060,.006),["5d7f3b","76964c","4b6b31"][j%3],Basis.from_euler(Vector3(dice.randf_range(-.5,.5),-PI*.5+dice.randf_range(-.8,.8),dice.randf_range(2.4,3.8))))
 	# 돌계단 갈림길 밑으로 땅이 비치던 틈
 	prism([Vector2(299.2,260.2),Vector2(300.4,259.0),Vector2(301.6,259.2),Vector2(302.9,262.2),Vector2(301.9,267.6),Vector2(299.2,267.6)],23.0,26.5,"s#55512f")
+
+# 흰 널벽 집 옆 오르막길의 어귀. 실측 표고대로 아래 길에서 바로 갈라져 오른다(tools/world/hill_path.py의 MOUTH와 같다).
+const MOUTH := [[Vector2(300.35,258.9),Vector2(301.55,258.75),27.42],[Vector2(300.55,261.4),Vector2(301.85,261.3),27.62],
+	[Vector2(300.75,263.9),Vector2(302.15,263.5),27.86],[Vector2(300.95,266.3),Vector2(302.6,265.8),28.10],[Vector2(301.45,268.95),Vector2(303.05,267.15),28.56]]
+
+# 왼쪽 비탈의 옹벽. 가로, 세로, 윗변 높이
+const MOUTH_BANK := [Vector3(299.75,260.6,28.9),Vector3(300.35,262.4,30.2),Vector3(300.55,264.4,31.15),Vector3(300.62,266.4,31.2),Vector3(300.85,268.0,31.6),Vector3(301.5,269.2,32.6)]
+
+# 사진처럼 옹벽 위와 낯에 엉킨 마른 풀, 조릿대, 발치의 잡초. 앞마당에는 둥근 떨기 셋.
+func mouth_green(line: Array,top: Array) -> void:
+	var luck := RandomNumberGenerator.new()
+	luck.seed = 2023
+	var at := func(t: float) -> Vector3:
+		var k := mini(int(t*24.),23)
+		var p: Vector2 = (line[k] as Vector2).lerp(line[k+1],t*24.-k)
+		return Vector3(p.x,lerpf(top[k],top[k+1],t*24.-k),-p.y)
+	var face := Vector3(.97,0,.2)
+	if scanned:
+		var grass: Array[Transform3D] = []
+		var weeds: Array[Transform3D] = []
+		for i in 46:
+			var p: Vector3 = at.call((i+luck.randf())/46.)
+			grass.append(Transform3D((Basis(Vector3(0,0,-1),luck.randf_range(.1,.8))*Basis(Vector3.UP,luck.randf()*TAU)).scaled(Vector3.ONE*luck.randf_range(.8,1.5)),p-face*luck.randf_range(0.,.18)-Vector3(0,.04,0)))
+		HareScans.scatter(self,"wild_grass",grass,60.,12.,"d2cd9a")
+		for i in 90:
+			var p: Vector3 = at.call(luck.randf())
+			var low := luck.randf()<.4
+			p.y = 27.75 if low else lerpf(28.1,p.y,luck.randf())
+			var lean := Basis(Vector3(0,0,-1),luck.randf_range(.1,.4) if low else luck.randf_range(.7,1.2))
+			weeds.append(Transform3D((lean*Basis(Vector3.UP,luck.randf()*TAU)).scaled(Vector3.ONE*luck.randf_range(.6,1.3)),p+face*.04))
+		HareScans.scatter(self,"curb_weeds",weeds,40.,9.,"c3cc92",[0,3,5,9,16,19])
+	var sasa: Array[Transform3D] = []
+	for i in 70:
+		var p: Vector3 = at.call(luck.randf_range(.12,1.))
+		sasa.append(Transform3D((Basis(Vector3(0,0,-1),luck.randf_range(.1,.7))*Basis(Vector3.UP,luck.randf()*TAU)).scaled(Vector3.ONE*luck.randf_range(.5,1.1)),p-face*luck.randf_range(.02,.25)-Vector3(0,.05,0)))
+	HareBrush.scatter(self,"sasa",sasa)
+	var leaves: Array[Transform3D] = []
+	for ball: Array in [[Vector3(303.6,28.35,-263.5),.85],[Vector3(304.6,28.1,-262.75),.70],[Vector3(303.2,28.0,-262.85),.55]]:
+		for i in int(ball[1]*ball[1]*260.):
+			var out := Vector3(luck.randfn(),luck.randfn()*.9+.2,luck.randfn()).normalized()
+			var side := out.cross(Vector3.FORWARD if absf(out.z)<.9 else Vector3.RIGHT).normalized()
+			leaves.append(Transform3D((Basis(side,out,side.cross(out))*Basis(Vector3.UP,luck.randf()*TAU)).scaled_local(Vector3.ONE*luck.randf_range(.7,1.1)),(ball[0] as Vector3)+out*ball[1]*luck.randf_range(.45,.85)))
+	HareBrush.scatter(self,"evergreen",leaves)
+
+func hill_mouth() -> void:
+	var skin := gen("p_conc_pebbled",1.2,true,"c4c4c1")
+	var cells := []
+	var run := 0.
+	for i in MOUTH.size()-1:
+		var a: Array = MOUTH[i]
+		var c: Array = MOUTH[i+1]
+		var long := (a[0] as Vector2).distance_to(c[0])
+		var up := .03 if i<MOUTH.size()-2 else .012
+		cells.append([[Vector3(a[1].x,a[2]+.03,-a[1].y),Vector3(c[1].x,c[2]+up,-c[1].y),Vector3(c[0].x,c[2]+up,-c[0].y),Vector3(a[0].x,a[2]+.03,-a[0].y)],
+			[Vector2(run,0),Vector2(run+long,0),Vector2(run+long,1.4),Vector2(run,1.4)]])
+		run += long
+		prism([a[0],a[1],c[1],c[0]],25.4,minf(a[2],c[2])-.02,"s#7b7768")
+		# 길섶의 흙. 옹벽 발치까지 이어 틈으로 하늘이 비치지 않게 한다.
+		prism([(a[0] as Vector2)-Vector2(.75,0),a[0],c[0],(c[0] as Vector2)-Vector2(.75,0)],25.4,minf(a[2],c[2])+.03,"s#5f5a42")
+		# 사진처럼 시멘트를 이어 친 금
+		span(Vector3(c[0].x,c[2]+up+.002,-c[0].y),Vector3(c[1].x,c[2]+up+.002,-c[1].y),.014,.004,"3a3833")
+	sheet(turned(cells),skin,"HillMouth")
+	# 돌계단 쉼터 쪽을 받치는 벗겨진 시멘트 옹벽. 옛 단이 내려서던 자리를 막는다. 윗선은 비탈을 따라 고르게 오른다.
+	var line := []
+	var top := []
+	for i in 25:
+		var t := i/24.*(MOUTH_BANK.size()-1)
+		var k := mini(int(t),MOUTH_BANK.size()-2)
+		var p: Vector3 = (MOUTH_BANK[k] as Vector3).lerp(MOUTH_BANK[k+1],t-k)
+		line.append(Vector2(p.x,p.y))
+		top.append(p.z)
+	strip_sheet(line,line.map(func(_p: Vector2) -> float: return 26.6),top,1.,.10,gen("p_bank_mortar",3.0,true),"HillMouthWall")
+	mouth_green(line,top)
+	# 쉼터 끝의 쇠난간
+	for y: float in [31.62,32.02]:
+		gear.pipe([Vector3(300.42,y,-264.5),Vector3(300.50,y,-266.4),Vector3(300.72,y,-268.0)],.022,"8f948f")
+	for p: Vector3 in [Vector3(300.42,31.2,-264.5),Vector3(300.50,31.2,-266.4),Vector3(300.72,31.2,-268.0)]:
+		gear.pipe([p,p+Vector3.UP*.84],.024,"8f948f")
 
 # 옹벽과 그 위 비탈을 이은 면. u는 옹벽을 따라, v는 절반까지 옹벽을 오르고 나머지는 비탈 안쪽으로 든다.
 # 벽은 원래 면보다 안으로만 패이므로 길 폭은 그대로다.
