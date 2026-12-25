@@ -72,7 +72,6 @@ func build(wood: Texture2D) -> void:
 	sea_posts()
 	bank_walk()
 	shop_kerb()
-	lane_houses()
 	finish_parts()
 	parked(ARCADE+Vector3(.719,.13,.695)*1.45,Basis(ALONG,Vector3.UP,ALONG.cross(Vector3.UP)))
 
@@ -263,24 +262,3 @@ func shop_kerb() -> void:
 			span(start,end,.023,.025,"292929")
 
 # 사진에서 보이는 지선 왼쪽 외벽. 후면 깊이와 옥상은 추정이다.
-func lane_houses() -> void:
-	var along := Vector3(.355,0,.935).normalized()
-	var face := along.cross(Vector3.UP)
-	var frame := Basis(along,Vector3.UP,face)
-	# 앞의 두 집 자리는 SeaCorner.gd 의 비늘판 3층집이 대신한다.
-	for i in range(2,4):
-		# 17~23m 사이의 가로 지선을 가리지 않는다.
-		var start := Vector3(163.94,2.41,7.02) if i<2 else Vector3(170.46,2.41,22.79)
-		var place := start+along*(2.51+(i%2)*5.1)
-		var levels := 2
-		var h := levels*2.87
-		piece(place-face*2.03+Vector3.UP*(h*.5-.09),Vector3(5.08,h+.35,4.06),["a49c8d","dbd2ba","998171","bcc1b5"][i],frame)
-		piece(place-face*1.97+Vector3.UP*(h+.113),Vector3(5.13,.18,4.39),"686760",frame)
-		for level in levels:
-			var sill := place+Vector3.UP*(level*2.87+.89)
-			for side: float in [-1.,1.]:
-				var p := sill+along*side*1.12
-				piece(p+Vector3.UP*.71+face*.066,Vector3(1.72,1.38,.11),"46474a",frame)
-				piece(p+Vector3.UP*.71+face*.135,Vector3(.055,1.42,.037),"aba998",frame)
-				piece(p+face*.13,Vector3(1.93,.102,.28),"736f63",frame)
-		piece(place+Vector3.UP*2.55+face*.31,Vector3(4.85,.17,.75),"625748",frame)
