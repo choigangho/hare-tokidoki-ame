@@ -189,8 +189,9 @@ def band(p, z, h=.05, r=None, mat='zinc_paint'):
 def insulator(p, x, y, z, big):
     n = 8 if p.far else 18
     with p.at(x, y, z):
-        if big: p.lathe('china', [(.018, 0), (.030, .02), (.058, .034), (.060, .046), (.032, .062), (.050, .082), (.051, .092), (.028, .106), (.036, .130), (.034, .158), (.018, .168)], n=n, cap0=False)
-        else: p.lathe('china', [(.014, 0), (.030, .012), (.034, .030), (.022, .044), (.030, .060), (.026, .080), (.010, .086)], n=n, cap0=False)
+        if big: p.lathe('china', [(.020, .010), (.052, .014), (.056, .026), (.034, .040), (.034, .052), (.066, .060), (.070, .072), (.042, .094), (.040, .108), (.054, .118), (.053, .130), (.032, .142), (.040, .158), (.036, .172), (.018, .180)], n=n, cap0=False)
+        else: p.lathe('china', [(.016, .004), (.036, .010), (.038, .028), (.023, .042), (.023, .052), (.036, .062), (.033, .080), (.012, .088)], n=n, cap0=False)
+        if not p.far: p.lathe('zinc_paint', [(.030, 0), (.030, .008), (.012, .012)], n=10, cap0=False); p.seg('zinc_paint', (0, 0, -.115 if big else -.085), (0, 0, .01), .009, n=6); p.lathe('zinc_paint', [(.017, -.092 if big else -.074), (.017, -.078 if big else -.062)], n=6)
 
 
 def pole_mats(p, far):
@@ -208,20 +209,81 @@ def arm(p, z, half, y=-.21, w=.075):
     band(p, z - half * .58, .045)
 
 
+def post_skin(w, h, z0, z1):
+    """기둥 아랫부분의 살. 사람 눈높이라 밑동의 때, 벗겨진 벽보, 이음 자국까지 그린다. 앞(-y)은 u .75."""
+    rng = np.random.default_rng(83); a = np.asarray(concrete(w, h, '#a5a299', 83), float)
+    z = np.linspace(z1, z0, h)[:, None]; u = (np.arange(w)[None, :] + .5) / w
+    def wrap(cw, ch): # 가로 cw, 세로 ch 크기의 얼룩. 둘레로 이어진다
+        n = rng.random((max(2, h // ch) + 1, max(2, w // cw))); n = np.concatenate([n[:, -2:], n, n[:, :2]], 1); k = w / (n.shape[1] - 4)
+        im = Image.fromarray((n * 255).astype(np.uint8)).resize((round(n.shape[1] * k), h), Image.BICUBIC); return np.asarray(im, float)[:, round(2 * k):round(2 * k) + w] / 255
+    def over(m, tone, k): nonlocal a; m = (np.clip(m, 0, 1) * k)[..., None]; a = a * (1 - m) + np.array(tone) * m
+    def off(c): return (u - c + .5) % 1 - .5
+    grit = .5 * wrap(5, 5) + .5 * wrap(14, 14); col = wrap(7, 700); broad = wrap(60, 90)
+    # 비가 덜 드는 쪽의 누런 때와 세로로 흐른 자국
+    seam = np.clip((2.8 - z) * 1.6, 0, 1); over(np.exp(-(off(.30) / .17) ** 2) * (.45 + .8 * broad) * seam, (112, 106, 88), .42); over((wrap(9, 420) - .60) * 3.2 * (.3 + broad) * seam, (88, 84, 74), .34)
+    # 벽보를 붙였다 뗀 희끗한 자리. 풀이 세로로 긁혀 남았다
+    film = np.exp(-(off(.62) / .10) ** 6) * np.clip((z - 1.32) * 9, 0, 1) * np.clip((2.45 - z) * 5, 0, 1); over(film * np.clip((wrap(4, 60) * .6 + grit * .6 - .38) * 4, 0, 1), (196, 194, 186), .55)
+    # 찢겨 남은 풀 자국 둘. 가장자리만 짙다
+    for c, zc, ru, rz, q in ((.775, 1.66, .062, .20, 0), (.790, 1.40, .060, .075, 1), (.33, 1.72, .07, .13, 2)):
+        d = np.sqrt((off(c) / ru) ** 2 + ((z - zc) / rz) ** 2) + (wrap(30, 40) - .5) * .9 + (wrap(9, 14) - .5) * .7 + (grit - .5) * .8
+        over(np.clip((1.05 - d) * 4, 0, 1), (150, 138, 120), .45); over(np.exp(-((d - .92) / .22) ** 2) * np.clip((wrap(20, 46) - .40) * 4, 0, 1) * np.clip((grit - .30) * 4, 0, 1), (70, 54, 44), .85); over(np.clip((.95 - d) * 4, 0, 1) * np.clip((wrap(5, 26) * .5 + grit * .5 - .55) * 8, 0, 1), (84, 66, 54), .75)
+    # 땅에 묻혔다 드러난 높이에 남은 줄
+    line = 1.20 + (wrap(90, h) - .5) * .02; over(np.exp(-((z - line) / .006) ** 2) * (.4 + .7 * wrap(30, h)), (118, 96, 64), .7); over(np.clip((line - z) * 60, 0, 1), (150, 148, 138), .16)
+    # 실금과 떨어져 나간 살
+    for c, t, b in ((.53, 2.7, 1.9), (.07, 1.7, .6), (.91, .75, .1)):
+        x = c + np.cumsum(rng.normal(0, .0011, h))[:, None]; over(np.exp(-(off(x) * w / .9) ** 2) * ((z < t) & (z > b)), (62, 59, 52), .6)
+    chip = np.clip((wrap(18, 18) - .80) * 12, 0, 1) * np.clip((.9 - z) * 2, .12, 1); over(chip * np.clip(grit * 1.6, 0, 1), (120, 112, 98), .34); over(np.clip(np.roll(chip, 2, 0) - chip, 0, 1), (60, 57, 50), .4)
+    # 튄 흙과 물때. 결마다 높이가 다르고 땅에서 가장 짙다
+    top = .12 + .16 * wrap(120, 700) + .13 * col * wrap(40, 700) + .05 * wrap(3, 90); foot = np.clip((top - z) / .20, 0, 1) ** 1.3; over(foot * (.55 + .5 * grit), (56, 52, 43), .80); over(np.clip((.06 - z) / .05, 0, 1) * (.4 + .7 * grit), (74, 78, 52), .25)
+    return Image.fromarray(a.clip(0, 255).astype(np.uint8))
+
+
+def stripes(w, h):
+    """노랑과 검정이 번갈아 선 반사 띠. 볕 드는 쪽은 노랑이 하얗게 바랬다."""
+    rng = np.random.default_rng(86); y = (np.arange(h)[:, None] + .5) / h; u = (np.arange(w)[None, :] + .5) / w; t = (u * 16) % 1
+    m = (np.clip((.25 - np.abs(t - .5)) * w / 16 + .5, 0, 1) * np.clip((.42 - np.abs(y - .5)) * h + .5, 0, 1))[..., None]
+    fade = (np.clip(.5 + .75 * np.cos((u - .92) * 2 * np.pi), 0, 1) * np.ones((h, 1)))[..., None]
+    lit = np.array([204, 160, 48]) * (1 - fade) + np.array([205, 199, 176]) * fade; a = lit * m + np.array([39, 38, 36]) * (1 - m)
+    n = .5 * noise(w, h, 7, rng) + .5 * noise(w, h, 26, rng); a = a * (.80 + .28 * n)[..., None]; g = np.clip((n - .60) * 7, 0, 1)[..., None] * .55
+    a = a * (1 - g) + np.array([120, 114, 98]) * g; return Image.fromarray(a.clip(0, 255).astype(np.uint8))
+
+
+def curved(p, mat, z, h, half, turn, k, far):
+    """둥근 기둥에 감긴 얇은 판. turn 0 이 앞이고 half 는 반쪽 각."""
+    n = 3 if far else 8; R = pole_r(z) + k; V, UV = [], []
+    for i in range(n + 1):
+        t = -half + 2 * half * i / n + turn
+        for j in (0, 1): V.append((R * math.sin(t), -R * math.cos(t), z + j * h)); UV.append((i / n, 1 - j))
+    p.add(mat, V, sum(([2 * i, 2 * i + 2, 2 * i + 3, 2 * i, 2 * i + 3, 2 * i + 1] for i in range(n)), []), UV, smooth=True)
+
+
+def tie(p, z, k=.004, twist=0.):
+    """감아 꼰 철사 두 가닥."""
+    if p.far: return
+    for q in (-.006, .006): p.ring('zinc_paint', (0, 0, z + q), pole_r(z) + k, .0022, axis='z', n=26, m=4)
+    r = pole_r(z) + k; x, y = r * math.sin(twist), -r * math.cos(twist)
+    p.path('zinc_paint', [(x, y, z), (x * 1.10, y * 1.10, z - .006), (x * 1.13, y * 1.13, z - .035), (x * 1.05, y * 1.05, z - .055)], .0032, n=5, bend=.01)
+
+
 def plates(p):
+    def worn(im, seed):
+        w, h = im.size; rng = np.random.default_rng(seed); a = np.asarray(im, float); s = np.asarray(Image.fromarray((rng.random((3, w // 7)) * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC), float) / 255
+        k = (np.clip(s - .35, 0, 1) * .55 + .16 * noise(w, h, 14, rng))[..., None]; return Image.fromarray((a * (1 - k) + np.array([112, 104, 88]) * k).clip(0, 255).astype(np.uint8))
     def number(d, k):
-        d.rectangle([0, 0, 128 * k, 288 * k], fill='#dcdccf'); d.rectangle([5 * k, 5 * k, 123 * k, 283 * k], outline='#2a3b52', width=3 * k)
-        for i, t in enumerate('朝霧幹'): d.text((40 * k, (18 + 52 * i) * k), t, font=font(48 * k), fill='#25364c')
-        d.text((26 * k, 190 * k), '12', font=font(72 * k), fill='#25364c')
-    p.mat('plate', '#ffffff', .45, tex=supersample((128, 288), number, 2))
-    # 둥근 기둥에 감긴 얇은 판
-    z = 2.55; h = .27; R = pole_r(z) + .006; a = .36
-    for turn in (0, math.pi):
-        V, UV = [], []
-        for i in range(7):
-            t = -a + 2 * a * i / 6 + turn
-            for j in (0, 1): V.append((R * math.sin(t), -R * math.cos(t), z + j * h)); UV.append((i / 6, 1 - j))
-        p.add('plate', V, sum(([2 * i, 2 * i + 2, 2 * i + 3, 2 * i, 2 * i + 3, 2 * i + 1] for i in range(6)), []), UV, smooth=True)
+        d.rectangle([0, 0, 96 * k, 512 * k], fill='#d9d9cf')
+        for i, t in enumerate('朝霧幹線'): d.text((22 * k, (26 + 66 * i) * k), t, font=font(52 * k), fill='#46505a')
+        d.text((18 * k, 320 * k), '12', font=font(56 * k), fill='#46505a'); d.text((34 * k, 392 * k), '左', font=font(30 * k), fill='#46505a'); d.text((34 * k, 436 * k), '三', font=font(30 * k), fill='#46505a')
+    def small(d, k):
+        d.rectangle([0, 0, 64 * k, 136 * k], fill='#8d897d')
+        d.rounded_rectangle([3 * k, 2 * k, 61 * k, 62 * k], 5 * k, fill='#dddcd2'); d.ellipse([17 * k, 14 * k, 47 * k, 46 * k], outline='#54585a', width=5 * k); d.line([(32 * k, 30 * k), (32 * k, 54 * k)], fill='#54585a', width=5 * k)
+        d.rounded_rectangle([3 * k, 72 * k, 61 * k, 133 * k], 5 * k, fill='#d3cdba'); d.line([(16 * k, 118 * k), (48 * k, 86 * k)], fill='#77705f', width=6 * k)
+    p.mat('plate', '#ffffff', .45, tex=worn(supersample((96, 512), number, 2), 87)); p.mat('tag', '#ffffff', .5, tex=worn(supersample((64, 136), small, 2), 88))
+    # 길쭉한 번호판은 납작한 판을 철사로 묶은 것이다
+    for s, z in ((1, 2.62), (-1, 2.70)):
+        r = pole_r(z); y = -r - .006
+        with p.at(yaw=0 if s > 0 else 180): p.box('plate', -.052, .052, y - .004, y, z, z + .56, fit=('-y',))
+        for q in (.05, .51): tie(p, z + q, .004, .9 * s)
+    curved(p, 'tag', 1.93, .155, .235, .10, .003, p.far)
 
 
 def steps(p, z0, z1):
@@ -232,11 +294,14 @@ def steps(p, z0, z1):
             with p.at(s * (r + .15), .03, z, roll=90 * s): p.lathe('zinc_paint', [(.017, 0), (.017, .010)], n=8)
 
 
-@prop('pole', '콘크리트 전봇대. 높이 10.3 m. 완금 두 줄, 통신선 걸이, 배관, 번호판. pole_guard·pole_trans·pole_lamp 를 같은 자리에 겹쳐 놓는다')
+@prop('pole', '콘크리트 전봇대. 높이 10.3 m. 완금 두 줄, 통신선 걸이, 배관, 번호판, 밑동의 반사 띠. pole_guard·pole_trans·pole_lamp 를 같은 자리에 겹쳐 놓는다')
 def _(p, far):
     pole_mats(p, far); N = p.N
-    p.mat('low', '#ffffff', .92, tex=concrete(384, 768, '#a5a299', 83, True)); p.mat('shaft', '#ffffff', .92, tex=concrete(256, 1024, '#a5a299', 84))
+    p.mat('low', '#ffffff', .92, tex=post_skin(*((192, 576) if far else (512, 1536)), -.6, 2.8)); p.mat('shaft', '#ffffff', .92, tex=concrete(256, 1024, '#a5a299', 84))
     p.lathe('low', [(pole_r(z), z) for z in (-.6, 0, 1.4, 2.8)], n=N, cap0=False, cap1=False)
+    # 밑동의 반사 띠. pole_guard 를 겹치면 그 안에 숨는다
+    p.mat('stripe', '#ffffff', .5, tex=stripes(512, 128)); f = lambda z, k: (pole_r(z) + k, z); p.lathe('stripe', [f(.74, .007), f(1.08, .007)], n=N, cap0=False, cap1=False)
+    for z in (.745, 1.075): p.lathe('black', [f(z - .013, .001), f(z - .013, .0105), f(z + .013, .0105), f(z + .013, .001)], n=N, cap0=False, cap1=False)
     p.lathe('shaft', [(pole_r(z), z) for z in (2.8, 5.2, 7.7, POLE_H - .02)] + [(pole_r(POLE_H) - .012, POLE_H)], n=N, cap0=False)
     plates(p); steps(p, 3.05, 9.0)
     arm(p, 9.52, .95)
@@ -248,6 +313,22 @@ def _(p, far):
         band(p, z, .04); r = pole_r(z); p.bar('zinc_paint', (r, 0, z), (r + .09, 0, z), .03, .03)
         if not far: p.ring('zinc_paint', (r + .09, 0, z), .022, .006, n=12, m=5)
     r = pole_r(5.); p.rbox('black', -.07, .07, r + .01, r + .14, 4.72, 5.10, r=.02, seg=1 if far else 2)
+    # 집으로 가는 전선을 잡는 사기 실패와 남은 선을 감아 둔 타래, 선에 매단 이음통
+    for z, a in ((7.35, -.5), (7.35, .5), (7.12, 2.5), (6.72, .9)):
+        c, q = math.sin(a), -math.cos(a); r = pole_r(z)
+        if z != 7.12 or not far: band(p, z, .035)
+        p.bar('zinc_paint', (c * r, q * r, z), (c * (r + .07), q * (r + .07), z), .022, .030)
+        if not far:
+            with p.at(c * (r + .09), q * (r + .09), z - .045): p.lathe('china', [(.012, 0), (.034, .006), (.036, .022), (.020, .036), (.020, .054), (.036, .068), (.034, .084), (.012, .090)], n=12)
+            for h in (-.052, .050): p.seg('zinc_paint', (c * (r + .03), q * (r + .03), z + h), (c * (r + .105), q * (r + .105), z + h), .006, n=5)
+    r = pole_r(5.55)
+    for i in range(1 if far else 5): p.ring('black', (.012 * (i % 3) - .01, -r - .035 - .011 * (i % 2), 5.50 - .006 * i), .150 + .007 * (i * 2 % 5), .012 if far else .0065, axis='y', n=12 if far else 26, m=4 if far else 5)
+    if not far:
+        for t in (.6, 2.6, 4.7): p.bar('plate', (.140 * math.cos(t), -r - .052, 5.49 + .140 * math.sin(t)), (.176 * math.cos(t), -r - .052, 5.49 + .176 * math.sin(t)), .010, .030)
+    p.path('black', [(.05, -r - .03, 5.36), (.15, -r + .01, 5.22), (r + .025, .02, 5.12), (.10, r - .02, 5.06), (.03, r + .05, 5.05)], .008, n=4 if far else 7, bend=.06)
+    # 꼭대기 쇠모자와 기둥을 따라 내려오는 접지선
+    p.lathe('zinc_paint', [(pole_r(10.2) + .004, 10.20), (pole_r(10.3) + .004, POLE_H + .004), (.05, POLE_H + .045), (.004, POLE_H + .05)], n=N, cap0=False)
+    p.path('black', [(-.60 * pole_r(9.4) - .06, -pole_r(9.4) * .80 - .04, 9.5), (-.66 * pole_r(9.0) - .004, -pole_r(9.0) * .75 - .004, 9.1), (-.66 * pole_r(3.4) - .004, -pole_r(3.4) * .75 - .004, 3.4)], .006, n=4 if far else 6, bend=.05)
     # 기둥을 타고 내려오는 관 두 줄. 땅까지 닿는다.
     p.mat('pvc_paint', '#ffffff', .6, tex=paint('#8f8c80', 85, 128, streak=.5, edge=0)); m = 6 if far else 12
     for a, top, q in ((1.15, 8.3, .024), (1.75, 5.25, .034)):

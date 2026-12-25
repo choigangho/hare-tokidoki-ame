@@ -144,46 +144,55 @@ def _(p, far):
     p.box('zinc', -.036, .036, -.0215, -.002, -.2985, -.2945); p.box('zinc', -.036, .036, -.0225, -.0205, -.303, -.290)
 
 
-@prop('meter_box', '창이 달린 전기 계량기 상자. 폭 0.23 m')
+@prop('meter_box', '창이 달린 전기 계량기 상자. 둥글린 플라스틱 몸통. 폭 0.23 m')
 def _(p, far):
-    p.mat('case_paint', '#ffffff', .5, tex=paint('#c4c1b4', 65, 256, streak=.40, dirt=.35)); p.mat('black', '#202324', .8); p.mat('pipe_paint', '#ffffff', .55, tex=paint('#b3b0a4', 66, 128, streak=.4))
-    p.mat('meter', '#c9c8bd', .45); p.mat('glass', '#b9c4c2', .06, alpha=.17); p.mat('zinc', '#8f9290', .4, .7); p.mat('red', '#a8443a', .5)
+    p.mat('case_paint', '#ffffff', .5, tex=paint('#969b9e', 65, 256, streak=.30, dirt=.30, edge=0)); p.mat('black', '#202324', .8); p.mat('pipe_paint', '#ffffff', .55, tex=paint('#b3b0a4', 66, 128, streak=.4))
+    p.mat('meter', '#c9c8bd', .45); p.mat('glass', '#8f9170', .16, alpha=.34); p.mat('zinc', '#8f9290', .4, .7); p.mat('red', '#a8443a', .5); p.mat('strip', '#5f8294', .5); p.mat('warn', '#a98730', .5); p.mat('slip', '#aaa595', .8)
     def lcd(d, k):
         d.rectangle([0, 0, 160 * k, 160 * k], fill='#c9c8bd'); d.rectangle([18 * k, 26 * k, 142 * k, 76 * k], fill='#3b4041'); d.rectangle([22 * k, 30 * k, 138 * k, 72 * k], fill='#8b9a86')
         d.text((40 * k, 34 * k), '3052.6', font=font(28 * k), fill='#20261f'); d.text((22 * k, 8 * k), '電力量計', font=font(12 * k), fill='#55585a'); d.text((108 * k, 8 * k), 'kWh', font=font(12 * k), fill='#55585a')
         for i in range(4): d.line([(26 * k, (92 + 11 * i) * k), ((70 + 13 * (i % 3) * 2) * k, (92 + 11 * i) * k)], fill='#6d6f6b', width=3 * k)
         x = 24
         for w in (3, 1, 2, 1, 4, 1, 2, 3, 1, 1, 3, 2, 1, 4, 1, 2, 1, 3): d.rectangle([x * k, 138 * k, (x + w) * k, 152 * k], fill='#2e3132'); x += w + 3
-    p.mat('lcd', '#cfcfcf' if far else '#ffffff', .35, tex=supersample((160, 160), lcd, 2)); s = 1 if far else 3; x0, x1, z0, z1 = -.070, .070, -.030, .135
-    if far:
-        p.rbox('case_paint', -.115, .115, -.125, 0, -.19, .19, r=.018, seg=s); p.plate('lcd', 0, -.1262, -.018, .13, .14)
-        for a, b, c, d in ((-.075, -.063, -.030, .135), (.063, .075, -.030, .135), (-.063, .063, .123, .135), (-.063, .063, -.030, -.018)): p.box('black', a, b, -.130, -.124, c, d)
+    p.mat('lcd', '#a9aa98' if far else '#ffffff', .35, tex=supersample((160, 160), lcd, 2)); s = 2 if far else 7; x0, x1, z0, z1 = -.058, .058, -.022, .140
+    # 앞면은 위가 둥글고 아래로 갈수록 벽 쪽으로 물러난다
+    def deep(z): t = np.clip((-.045 - z) / .145, 0, 1); q = np.clip((z - .12) / .07, 0, 1); return .132 - .040 * t * t * (3 - 2 * t) - .012 * q * q
+    def dense(Q): # 곧은 변도 잘게 나눠야 앞면이 꺾이지 않는다
+        m = 3 if far else 10; return np.array([q for i in range(4) for q in list(Q[i * (s + 1):(i + 1) * (s + 1)]) + [Q[(i + 1) * (s + 1) - 1] * (1 - t) + Q[(i + 1) * (s + 1) % len(Q)] * t for t in np.arange(1, m) / m]])
+    P = dense(outline(-.115, .115, -.19, .19, .045, .045, s)); H = dense(outline(x0, x1, z0, z1, .008, .008, s)); n = len(P); c = V3(0, (z0 + z1) / 2)
+    T = np.roll(P, -1, 0) - np.roll(P, 1, 0); N = np.stack([T[:, 1], -T[:, 0]], 1); N /= np.linalg.norm(N, axis=1, keepdims=True); R = .038
+    rows = [(P, -.004 + 0 * P[:, 0]), (P, -.034 + 0 * P[:, 0])]
+    if not far: rows += [(P - N * .0025, -.0345 + 0 * P[:, 0]), (P - N * .0025, -.0365 + 0 * P[:, 0]), (P, -.037 + 0 * P[:, 0])]
+    for t in np.linspace(0, math.pi / 2, 3 if far else 9): q = P - N * R * (1 - math.cos(t)); rows.append((q, -(deep(q[:, 1]) - R + R * math.sin(t))))
+    inner = P - N * R; lip = H + np.sign(H - c) * .005
+    for t in ((1.,) if far else (.25, .5, .75, 1.)): q = inner * (1 - t) + lip * t; rows.append((q, -deep(q[:, 1])))
+    rows += [(H, -deep(H[:, 1]) + (0 if far else .002)), (H, -.056 + 0 * H[:, 0])]
+    V = np.concatenate([np.column_stack([q[:, 0], y, q[:, 1]]) for q, y in rows]); F = []
+    for i in range(len(rows) - 1):
+        for j in range(n): # 네모마다 짧은 대각선으로 나눠야 비스듬한 자리에 주름이 안 진다
+            a, b = i * n + j, i * n + (j + 1) % n
+            F += [a, b, b + n, a, b + n, a + n] if np.sum((V[a] - V[b + n]) ** 2) <= np.sum((V[b] - V[a + n]) ** 2) else [a, b, a + n, b, b + n, a + n]
+    F = np.array(F).reshape(-1, 3); q = V[F[0]]
+    if np.cross(q[1] - q[0], q[2] - q[0]) @ (q[0] - V3(0, q[0][1], 0)) < 0: F = F[:, ::-1]
+    uv = np.stack([(V[:, 0] + .115) / .23, 1 - (V[:, 2] + .19) / .38], 1); cut = (len(rows) - 2) * 2 * n
+    p.add('case_paint', V, F[:cut], uv, smooth=True)
+    if far: p.plate('lcd', 0, -.1295, z0 - .002, .118, .166)
     else:
-        # 앞판에 진짜 창을 내고 안에 계량기를 둔다.
-        p.rbox('case_paint', -.115, .115, -.040, 0, -.19, .19, r=.010, seg=s); p.box('black', -.111, .111, -.044, -.039, -.186, .186)
-        P = outline(-.115, .115, -.19, .19, .018, .018, 5); H = outline(x0, x1, z0, z1, .010, .010, 5); n = len(P); c = V3(0, (z0 + z1) / 2)
-        T = np.roll(P, -1, 0) - np.roll(P, 1, 0); N = np.stack([T[:, 1], -T[:, 0]], 1); N /= np.linalg.norm(N, axis=1, keepdims=True)
-        rows = [(P - N * .004, -.043), (P, -.046)] + [(P - N * .014 * (1 - math.cos(t)), -.111 - .014 * math.sin(t)) for t in np.linspace(0, math.pi / 2, 5)] + [ (H + np.sign(H - c) * .006, -.125), (H + np.sign(H - c) * .003, -.1275), (H, -.1275), (H, -.052)]
-        V = np.concatenate([np.column_stack([q[:, 0], np.full(n, y), q[:, 1]]) for q, y in rows]); F = []
-        for i in range(len(rows) - 1):
-            for j in range(n): a, b = i * n + j, i * n + (j + 1) % n; F += [a, b, b + n, a, b + n, a + n]
-        F = np.array(F).reshape(-1, 3); q = V[F[2 * n]]
-        if np.cross(q[1] - q[0], q[2] - q[0]) @ (q[0] - V3(0, q[0][1], 0)) < 0: F = F[:, ::-1]
-        uv = np.stack([(V[:, 0] + .115) / .23, 1 - (V[:, 2] + .19) / .38], 1); cut = (len(rows) - 2) * 2 * n
-        p.add('case_paint', V, F[:cut], uv, smooth=True); p.add('black', V, F[cut:], uv)
-        p.box('black', x0 - .004, x1 + .004, -.052, -.048, z0 - .004, z1 + .004)
-        p.rbox('meter', -.060, .060, -.092, -.050, -.022, .127, r=.008, seg=2); p.plate('lcd', 0, -.0926, .010, .106, .106); p.rbox('red', .036, .046, -.0955, -.091, -.008, .000, r=.002, seg=1)
-        p.box('glass', x0, x1, -.1195, -.1180, z0, z1)
-        g = .0035
-        for a, b, c, d in ((x0, x0 + g, z0, z1), (x1 - g, x1, z0, z1), (x0, x1, z1 - g, z1), (x0, x1, z0, z0 + g)): p.box('black', a, b, -.1225, -.1165, c, d)
-        # 아래 단자 덮개, 봉인한 나사, 경첩, 자물쇠 고리
-        p.rbox('case_paint', -.088, .088, -.1295, -.122, -.165, -.055, r=.004, seg=2)
-        for x in (-.072, .072): screw(p, 'zinc', x, -.1295, -.110, .0055)
-        p.path('zinc', [(.072, -.133, -.116), (.062, -.137, -.132), (.052, -.132, -.137)], .0008, n=4, bend=.006); p.cyl('red', .050, -.131, -.144, -.137, .0045, n=10)
-        for z in (-.12, .10): p.cyl('zinc', -.1175, -.042, z - .017, z + .017, .0042, n=10)
-        p.rbox('zinc', .113, .121, -.060, -.024, -.016, .016, r=.002, seg=1)
-    p.rbox('case_paint', -.122, .122, -.137, .0, .180, .200, r=.007, seg=s)
-    if not far: p.rbox('case_paint', -.122, .122, -.137, -.130, .168, .190, r=.0025, seg=2)
+        p.add('black', V, F[cut:], uv); p.box('black', x0 - .004, x1 + .004, -.056, -.052, z0 - .004, z1 + .004)
+        p.rbox('meter', -.054, .054, -.096, -.054, -.016, .134, r=.008, seg=2); p.plate('lcd', 0, -.0966, .020, .100, .100); p.rbox('red', .034, .043, -.0995, -.095, -.004, .003, r=.002, seg=1)
+        # 볕에 뿌옇게 흐려진 창과 안쪽에 끼운 종이
+        p.box('glass', x0, x1, -.1255, -.1240, z0, z1); g = .003
+        for a, b, c_, d in ((x0, x0 + g, z0, z1), (x1 - g, x1, z0, z1), (x0, x1, z1 - g, z1), (x0, x1, z0, z0 + g)): p.box('black', a, b, -.1285, -.1225, c_, d)
+        with p.at(-.012, -.1235, .108, roll=-4): p.box('slip', -.036, .036, -.0006, .0006, -.026, .026)
+        p.box('strip', -.040, .044, -.1335, -.128, -.043, -.034)
+        # 뒤판과 나사 귀, 아래의 봉인 나사와 노란 표
+        p.rbox('case_paint', -.108, .108, -.012, 0, -.212, .212, r=.010, seg=2)
+        for x in (-.080, .080):
+            for z in (-.201, .201): screw(p, 'zinc', x, -.0125, z, .005)
+        y = lambda z: -float(deep(np.array(z))) - .0012
+        V = [(x, y(z), z) for z in np.linspace(-.158, -.128, 4) for x in (-.050, .012)]
+        p.add('warn', V, sum(([2 * i, 2 * i + 1, 2 * i + 3, 2 * i, 2 * i + 3, 2 * i + 2] for i in range(3)), []), [(0, 0)] * 8)
+        p.cyl('zinc', .060, y(-.142) + .001, -.150, -.134, .006, n=12); p.path('zinc', [(.060, y(-.142) - .004, -.146), (.052, y(-.15) - .008, -.158), (.044, y(-.16) - .003, -.166)], .0008, n=4, bend=.006); p.cyl('red', .043, y(-.165) - .002, -.173, -.166, .0045, n=10)
     m = 8 if far else 16
     p.path('pipe_paint', [(.05, -.045, -.18), (.05, -.045, -.42)], .017, n=m); p.path('pipe_paint', [(-.05, -.045, .19), (-.05, -.045, .36), (-.05, 0, .42)], .014, n=m, bend=.05)
     if far: return
