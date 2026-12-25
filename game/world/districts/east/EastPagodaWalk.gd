@@ -1,5 +1,7 @@
 class_name HareEastPagodaWalk extends RefCounted
 ## 동쪽·북동쪽 확장 구역의 보행 격자(east_pagoda_walk.bin)와 육교 2층 상판 높이를 제공한다.
+## 확장 구역은 아직 뼈대라 먼 풍경으로만 둔다(2026-12-25 사용자 결정). 구역을 다듬으면 켠다.
+const OPEN := false
 var heightmap := PackedByteArray()
 var grid_start := Vector2.ZERO
 var grid_size := Vector2i.ZERO

@@ -262,13 +262,14 @@ def _polygon_earclip_tris(coords_2d: np.ndarray) -> np.ndarray:
 
 def _emit_prism(groups: dict, poly: Polygon, z_bot: float, z_top: float,
                 wall_kind: str, wall_rgb, roof_kind: str, roof_rgb,
-                roof_rise: float = 0.0) -> None:
-    """실제 건물 윤곽(2D Polygon)을 단순 덩어리 프리즘(벽 + 평지붕/낮은 모임지붕)으로 생성한다."""
+                roof_rise: float = 0.0, floors: int = 2) -> None:
+    """실제 건물 윤곽(2D Polygon)을 단순 덩어리 프리즘(벽 + 평지붕/낮은 모임지붕)으로 생성한다.
+    창과 기와는 원경 셰이더(Coast.gdshader)가 그린다. 벽의 U는 -1에서 칸 수만큼 줄고, V는 층수 × 32 + 처마에서 내려온 거리다."""
     if poly.is_empty or poly.area < 4.0:
         return
     if poly.geom_type == 'MultiPolygon':
         for sub in poly.geoms:
-            _emit_prism(groups, sub, z_bot, z_top, wall_kind, wall_rgb, roof_kind, roof_rgb, roof_rise)
+            _emit_prism(groups, sub, z_bot, z_top, wall_kind, wall_rgb, roof_kind, roof_rgb, roof_rise, floors)
         return
     ring = np.asarray(poly.exterior.coords)[:-1]
     if len(ring) < 3:
@@ -281,6 +282,7 @@ def _emit_prism(groups: dict, poly: Polygon, z_bot: float, z_top: float,
     # 벽면 (quad 2 triangles per edge)
     n = len(ring)
     w_pts = []
+    w_uv = []
     w_tris = []
     for i in range(n):
         x0, y0 = ring[i]
@@ -299,8 +301,12 @@ def _emit_prism(groups: dict, poly: Polygon, z_bot: float, z_top: float,
             [x0, z_top, -y0],
         ])
         w_tris.extend([[base, base + 1, base + 2], [base, base + 2, base + 3]])
+        bays = max(1, round(math.hypot(x1 - x0, y1 - y0) / 2.86))
+        foot = floors * 32.0 + z_top - z_bot
+        w_uv.extend([[-1.0, foot], [-1.0 - bays, foot], [-1.0 - bays, floors * 32.0], [-1.0, floors * 32.0]])
     if w_tris:
-        _add_mesh(groups, wall_kind, np.asarray(w_pts, dtype=np.float32), np.asarray(w_tris, dtype=np.int32), wall_rgb)
+        _add_mesh(groups, wall_kind, np.asarray(w_pts, dtype=np.float32), np.asarray(w_tris, dtype=np.int32), wall_rgb,
+                  uv=np.asarray(w_uv, dtype=np.float32))
 
     # 지붕 윗면
     cap_tris_2d = _polygon_earclip_tris(ring)
@@ -317,7 +323,8 @@ def _emit_prism(groups: dict, poly: Polygon, z_bot: float, z_top: float,
                 base = len(r_pts)
                 r_pts.extend([[x0, z_top, -y0], [x1, z_top, -y1], [cx, z_top + roof_rise, -cy]])
                 r_tris.append([base, base + 1, base + 2])
-            _add_mesh(groups, roof_kind, np.asarray(r_pts, dtype=np.float32), np.asarray(r_tris, dtype=np.int32), roof_rgb)
+            _add_mesh(groups, roof_kind, np.asarray(r_pts, dtype=np.float32), np.asarray(r_tris, dtype=np.int32), roof_rgb,
+                      uv=np.asarray([[2.25, z_top - q[1]] for q in r_pts], dtype=np.float32))
         else:
             r_pts = np.empty((len(cap_tris_2d) * 3, 3), dtype=np.float32)
             flat2d = cap_tris_2d.reshape(-1, 2)
@@ -325,7 +332,7 @@ def _emit_prism(groups: dict, poly: Polygon, z_bot: float, z_top: float,
             r_pts[:, 1] = z_top
             r_pts[:, 2] = -flat2d[:, 1]
             r_tris = np.arange(len(r_pts), dtype=np.int32).reshape(-1, 3)
-            _add_mesh(groups, roof_kind, r_pts, r_tris, roof_rgb)
+            _add_mesh(groups, roof_kind, r_pts, r_tris, roof_rgb, uv=np.tile(np.float32([2.0, 0.0]), (len(r_pts), 1)))
 
 
 def _emit_box_oriented(groups: dict, center_xy: tuple[float, float], z_bot: float, z_top: float,
@@ -833,7 +840,7 @@ def _surface() -> dict:
     rw_poly = Polygon(rw_info['poly'])
     rw_gz = float(rw_info['ground_z'])
     _emit_prism(groups, rw_poly, min(rw_info['ground_z_range']) - 1.5, rw_gz + float(rw_info['estimated_height_m']),
-                'Facade', [0.80, 0.79, 0.76], 'Roof', [0.44, 0.45, 0.46])
+                'House', [0.80, 0.79, 0.76], 'House', [0.44, 0.45, 0.46])
     # 로프웨이 역 동쪽/남쪽 진입 광장 (OSM way 599997417/454313736/599997418과 연결)
     rw_plaza = Polygon([
         (778.0, 601.0), (812.0, 601.0), (816.0, 620.0), (790.0, 620.0), (778.0, 610.0)
@@ -1064,16 +1071,9 @@ def _surface() -> dict:
     land_mask = (h_raw > 0.25) | on_road
     p_soil = np.stack([xx, h_soil, -yy], axis=-1).reshape(-1, 3).astype(np.float32)
 
-    # 경사도에 따른 자연스러운 흙/풀 정점색 (기존 Land.glb 톤 맞춤)
-    gy_grad, gx_grad = np.gradient(h_mod)
-    slope_mag = np.hypot(gx_grad, gy_grad)
-    hill_t = np.clip((h_mod - 8.0) / 20.0, 0.0, 1.0)[..., None]
-    steep_t = np.clip((slope_mag - 0.35) / 0.55, 0.0, 1.0)[..., None]
-    low_col = np.array([0.48, 0.46, 0.39])
-    green_col = np.array([0.33, 0.40, 0.24])
-    rock_col = np.array([0.46, 0.42, 0.35])
-    soil_rgb = low_col * (1.0 - hill_t) + green_col * hill_t
-    soil_rgb = soil_rgb * (1.0 - steep_t * 0.65) + rock_col * (steep_t * 0.65)
+    # 이웃한 원경 땅(coast.py)과 같은 색을 써서 구역 경계가 멀리서 띠로 드러나지 않게 한다.
+    hill_t = np.clip((h_mod - 6.0) / 18.0, 0.0, 1.0)[..., None]
+    soil_rgb = np.array([0.57, 0.539, 0.46]) * (1.0 - hill_t) + np.array([0.225, 0.352, 0.265]) * hill_t
 
     idx_grid = np.arange(nx * ny, dtype=np.int32).reshape(ny, nx)[:-1, :-1].ravel()
     soil_tris = np.column_stack([
@@ -1083,7 +1083,7 @@ def _surface() -> dict:
     v_in = in_zone.ravel()[soil_tris].any(axis=1)
     v_land = land_mask.ravel()[soil_tris].max(axis=1)
     soil_tris = soil_tris[v_in & v_land]
-    _add_mesh(groups, 'Soil', p_soil, soil_tris, soil_rgb.reshape(-1, 3), flat_normals=False)
+    _add_mesh(groups, 'Soil', p_soil, soil_tris, soil_rgb.reshape(-1, 3), uv=np.zeros((nx * ny, 2)), flat_normals=False)
 
     # 깎은 뒤에도 묻힌 길이 있으면 굽기를 멈춘다. 보행 검사는 발 높이만 보므로 이것을 잡지 못한다.
     wy, wx = np.nonzero(z_walk > WALK_VOID)
@@ -1103,7 +1103,8 @@ def _surface() -> dict:
     ids = np.arange(n_rim, dtype=np.int32)
     _add_mesh(groups, 'Soil', np.vstack([p_a, p_b, p_b - drop, p_a - drop]),
               np.vstack([np.column_stack([ids, ids + 3 * n_rim, ids + 2 * n_rim]),
-                         np.column_stack([ids, ids + 2 * n_rim, ids + n_rim])]), [0.44, 0.41, 0.33])
+                         np.column_stack([ids, ids + 2 * n_rim, ids + n_rim])]),
+              np.tile(soil_rgb.reshape(-1, 3)[rim_edges[:, 0]], (4, 1)), uv=np.zeros((4 * n_rim, 2)))
 
     return dict(feat=feat, groups=groups, hz_mod=hz_mod, h_soil=h_soil, land=in_zone & land_mask, x0=x0, y0=y0,
                 z_walk=z_walk, stairs=stair_count_total, promoted=promoted_stair_segments, op=op, sf_z=sf_z, nf_z=nf_z,
@@ -1239,7 +1240,8 @@ def bake(build_glb, tmp: Path) -> list[str]:
         vis_poly = poly.buffer(-0.04, join_style='mitre', mitre_limit=2.0)
         if vis_poly.is_empty or vis_poly.area < 4.0:
             vis_poly = poly
-        _emit_prism(groups, vis_poly, z_foot - 1.8, z_max + height, 'Facade', w_rgb, 'Roof', r_rgb, roof_rise=roof_rise)
+        _emit_prism(groups, vis_poly, z_foot - 1.8, z_max + height, 'House', w_rgb, 'House', r_rgb, roof_rise=roof_rise,
+                     floors=max(1, round((height - 0.3) / 2.85)))
         built_polys.append(poly.buffer(0.14))
         built_count += 1
 

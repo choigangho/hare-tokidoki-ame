@@ -153,6 +153,11 @@ func load_map() -> void:
 				var front: Array = step.front
 				shop_landings.append({"origin":Vector2(at[0],at[2]),"normal":Vector2(front[0],front[2]),
 						"half":step.half-.22,"depth":step.landing,"top":at[1]-step.rise})
+	if HareEastPagodaWalk.OPEN:
+		open_east()
+
+## 삼층탑 쪽 확장 구역의 보행 지도를 잇는다.
+func open_east() -> void:
 	east_pagoda = HareEastPagodaWalk.new()
 	east_pagoda.load_map()
 
@@ -371,14 +376,10 @@ func height_at(flat: Vector2) -> float:
 		ground = west_rise.floor_at(flat,ground)
 	if hill and WestPark.ENTRY.has_point(flat):
 		return WestPark.threshold(flat.y)
-	if hill and absf(flat.x-14.55)<.9 and absf(flat.y+83.25)<.9:
-		ground = preload("res://world/districts/harbor/Coffee.gd").gate_floor(flat,ground)
 	if hill and HareHill.LemonBend.AREA.has_point(flat):
 		ground = HareHill.LemonBend.floor_at(flat,ground)
 	if hill and HareHill.PianoFoot.AREA.has_point(flat):
 		ground = HareHill.PianoFoot.floor_at(flat,ground)
-	if hill and HareHill.Boats.AREA.has_point(flat):
-		ground = HareHill.Boats.floor_at(flat,ground)
 	if hill and EavesWalk.AREA.has_point(flat):
 		ground = EavesWalk.floor_at(flat,ground)
 	if hill and PortPass.AREA.has_point(flat):

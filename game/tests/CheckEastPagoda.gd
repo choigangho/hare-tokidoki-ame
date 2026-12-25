@@ -10,6 +10,11 @@ func _initialize() -> void:
 func run() -> void:
 	var walker := Walk.new()
 	walker.load_map()
+	if not walker.east_pagoda:
+		if not check_closed(walker):
+			quit(1)
+			return
+		walker.open_east()
 	if walker.heightmap.is_empty() or not walker.east_pagoda or walker.east_pagoda.heightmap.is_empty():
 		push_error("[east_pagoda] walk.bin 및 east_pagoda_walk.bin이 필요합니다")
 		quit(1)
@@ -18,7 +23,36 @@ func run() -> void:
 	quit(0 if ok else 1)
 
 static func verify(runner: Object) -> bool:
-	return verify_walker(runner.town.walker)
+	var walker: Walk = runner.town.walker
+	if walker.east_pagoda:
+		return verify_walker(walker)
+	if not check_closed(walker):
+		return false
+	# 닫아 둔 동안에도 길이 망가지지 않게 잠깐 열어서 걸어 본다.
+	walker.open_east()
+	var ok := verify_walker(walker)
+	walker.east_pagoda = null
+	return ok
+
+## 먼 풍경으로 둔 동안에는 상점가 끝과 철길 큰길에서 동쪽으로 더 나갈 수 없어야 한다.
+static func check_closed(walker: Walk) -> bool:
+	for route: Array in [[Vector3(374.1,3.63,-115.7),Vector3(420.,3.63,-133.)],[Vector3(385.,4.93,-156.3),Vector3(440.,7.3,-183.)]]:
+		walker.reset()
+		var start: Vector3 = route[0]
+		walker.foot_y = walker.height_at(Vector2(start.x,start.z))
+		if not is_finite(walker.foot_y):
+			push_error("[east_pagoda] 시작점 보행면 없음 %s" % start)
+			return false
+		walker.eye = Vector3(start.x,walker.foot_y+walker.EYE,start.z)
+		for step in range(1800):
+			var way: Vector3 = route[1]-walker.eye
+			way.y = 0.
+			walker.move(way.normalized(),1./60.)
+		if walker.eye.x>406.:
+			push_error("[east_pagoda] 닫아 둔 구역으로 걸어 나감 %s" % walker.eye)
+			return false
+		print("[east_pagoda] 통과 닫힌 동쪽 끝 x %.1f에서 멈춤" % walker.eye.x)
+	return true
 
 static func _walk_chain(walker: Walk, pts: PackedVector3Array, label: String, use_overpass: bool = false) -> bool:
 	if pts.size() < 2:
