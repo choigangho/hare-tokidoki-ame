@@ -927,7 +927,9 @@ static func white_house(hill: HareHill) -> void:
 	var base := PackedVector3Array([corner,Vector3(174.62,28.56,-179.39),
 		Vector3(171.97,29.36,-179.39),Vector3(171.97,29.36,-181.96),corner])
 	hill.wall_boundary(base)
-	hill.wall_boundary(PackedVector3Array([Vector3(174.81,27.57,-181.82),Vector3(174.81,27.57,-180.94)]))
+	hill.wall_boundary(PackedVector3Array([Vector3(174.98,27.57,-181.98),Vector3(174.98,27.57,-181.18)]))
+	# 계단 오른쪽 전봇대
+	hill.wall_boundary(PackedVector3Array([Vector3(174.87,27.63,-187.72),Vector3(175.09,27.63,-187.72)]))
 	if DisplayServer.get_name()=="headless":
 		return
 	hill.piece(Vector3(173.295,27.89,-180.675),Vector3(2.65,2.24,2.57),"ridge_stone")
@@ -946,10 +948,10 @@ static func white_house(hill: HareHill) -> void:
 		hill.piece(Vector3(174.519,30.15,z),Vector3(.018,.748,.464),"879495")
 		hill.piece(Vector3(174.551,29.732,z),Vector3(.163,.044,.552),"ada99e")
 		hill.piece(Vector3(174.531,30.15,z),Vector3(.031,.759,.022),"c5c4b9")
-	for x: float in [172.48,173.21]:
-		hill.piece(Vector3(x,32.1,-181.986),Vector3(.715,1.09,.068),"494440")
-		hill.piece(Vector3(x,32.1,-182.025),Vector3(.63,1.,.018),"6a797d")
-	hill.piece(Vector3(172.845,31.539,-182.042),Vector3(1.55,.066,.22),"a49c8c")
+	# 계단 쪽 벽은 거의 막혀 있고 뒤쪽에만 좁은 창이 있다.
+	hill.piece(Vector3(172.38,32.35,-181.986),Vector3(.60,.98,.068),"494440")
+	hill.piece(Vector3(172.38,32.35,-182.025),Vector3(.52,.89,.018),"6a797d")
+	hill.piece(Vector3(172.38,32.90,-182.13),Vector3(.86,.05,.34),"b9b09a")
 	# 전기함에서 내려오는 두 가닥과 흰 빗물받이.
 	var pipes := {}
 	hill.tube(pipes,Vector3(174.554,31.21,-180.72),.041,4.35,"c8c4b8")
@@ -976,11 +978,11 @@ static func white_house(hill: HareHill) -> void:
 		marks.put("stain",Vector3(174.638,28.45+.14*sin(z*7.),z),Vector3.RIGHT,Vector2(.47+.11*sin(z*3.),.62),.61)
 	marks.finish()
 	# 사진의 동네 안내도는 실제 지명 없이 골목과 운동장만 표시한다.
-	var board := Vector3(174.805,28.53,-181.38)
+	var board := Vector3(174.98,28.72,-181.58)
 	for dz: float in [-.358,.358]:
-		hill.piece(board+Vector3(0,-.577,dz),Vector3(.041,1.832,.041),"9c9e94")
+		hill.piece(board+Vector3(0,-.577,dz*.62),Vector3(.045,1.832,.045),"d3d7d6")
 	hill.piece(board,Vector3(.043,.64,.876),"6d746e")
-	hill.piece(board+Vector3.RIGHT*.026,Vector3(.014,.603,.832),"d5d1bb")
+	hill.piece(board+Vector3.RIGHT*.026,Vector3(.014,.603,.832),"d9d7cb")
 	hill.piece(board+Vector3(.035,.205,0),Vector3(.01,.111,.8),"ccbc84")
 	hill.piece(board+Vector3(.036,-.072,.2),Vector3(.012,.238,.235),"97ad99")
 	for dz: float in [-.265,-.128,.028]:
