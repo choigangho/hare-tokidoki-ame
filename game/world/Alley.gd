@@ -134,14 +134,25 @@ func set_compact_shadows(enabled: bool) -> void:
 		sunlight.shadow_blur = 1.
 	sunlight.light_angular_distance = .5 if melting else 0.
 	RenderingServer.directional_soft_shadow_filter_set_quality((RenderingServer.SHADOW_QUALITY_SOFT_ULTRA if finest else RenderingServer.SHADOW_QUALITY_SOFT_HIGH) if melting else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
-	set_few_shadows(sky.state.get("overcast",0.)>.6 and not fine_detail)
+	set_few_shadows(shadows_can_be_few())
 	print("[town] 햇빛 그림자 ",2048 if enabled else 8192 if melting else 4096)
 
-# 비·흐린 날은 그림자가 옅어 네 번 나눠 그리나 두 번 나눠 그리나 똑같아 보인다. 맥에서 1.7ms 준다.
+# 숲(Grove.gd) 안에 서 있다. 볕이 잎 사이로 어른거려 그림자 가장자리가 본래 흐리다.
+var wooded := false
+
+func enter_wood(inside: bool) -> void:
+	wooded = inside
+	set_few_shadows(shadows_can_be_few())
+
+# 비·흐린 날은 그림자가 옅고 숲은 그늘이 뭉개져, 네 번 나눠 그리나 두 번 나눠 그리나 똑같아 보인다.
+# 맥 상점가에서 1.7ms, 학교 PC 고화질 숲길에서 10ms 준다.
+func shadows_can_be_few() -> bool:
+	return wooded or sky.state.get("overcast",0.)>.6
+
 func set_few_shadows(enabled: bool) -> void:
 	sunlight.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if enabled else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	if enabled:
-		sunlight.directional_shadow_split_1 = .25
+		sunlight.directional_shadow_split_1 = .10 if HareLook.deep and fine_detail else .25
 	elif fine_detail and not compact_shadows:
 		sunlight.directional_shadow_split_1 = .052 if HareLook.deep else .065
 	else:
