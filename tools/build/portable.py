@@ -103,6 +103,8 @@ def listed():
     yield project/'assets/textures/gen/finish_grain.png'
     yield project/'assets/textures/gen/finish_parts.webp'
     yield project/'assets/textures/gen/surface_marks.png'
+    for channel in ('Color','NormalGL'):
+        yield project/'assets/textures/gen'/f'kusu_bark_{channel}.png'
     # 낡은 석축의 화강암 알갱이(StoneFace.gd)
     for channel in ('Color','NormalGL'):
         yield project/'assets/textures/gen'/f'gravel_{channel}.png'
