@@ -161,7 +161,7 @@ def _(p, far):
 
 @prop('mouth_red_chair', '붉게 칠한 등받이 높은 나무 의자. 폭 0.52 m, 높이 1.14 m. 판지에 붙인 안내 종이를 기대 두었다')
 def _(p, far):
-    p.mat('red_wood', '#ffffff', .55, tex=paint('#94362a', 801, 256, streak=.18, rust=0, dirt=.28, edge=.30, fade=.14)); p.mat('board', '#ffffff', .9, tex=paint('#a9804f', 802, 128, streak=0, dirt=.2, fade=.12)); s = 1 if far else 2
+    p.mat('red_wood', '#ffffff', .55, tex=paint('#9c4335', 801, 256, streak=.18, rust=0, dirt=.28, edge=.30, fade=.14)); p.mat('board', '#ffffff', .9, tex=paint('#a9804f', 802, 128, streak=0, dirt=.2, fade=.12)); s = 1 if far else 2
     def art(d, k): d.rectangle([0, 0, 260 * k, 220 * k], fill='#e1dfd6'); word(d, k, 'ご自由に', 130, 56, 46, '#3d3f42', 1); word(d, k, 'お掛けください', 130, 116, 36, '#3d3f42', 1, wide=226); word(d, k, 'つきあかり', 130, 178, 28, '#8a5a3a')
     p.mat('art', '#ffffff', .7, tex=wear(supersample((260, 220), art, 2), 803, .06, .10)); lean = 7
     for x in (-.235, .235): p.rbox('red_wood', x - .021, x + .021, -.265, -.223, 0, .640, r=.005, seg=s); p.rbox('red_wood', x - .024, x + .024, -.285, .215, .632, .660, r=.007, seg=s); p.rbox('red_wood', x - .013, x + .013, -.225, .195, .370, .425, r=.004, seg=1); p.rbox('red_wood', x - .011, x + .011, -.225, .195, .150, .185, r=.004, seg=1)
@@ -181,7 +181,7 @@ def rhapis(q, base, h, canes, seed, spread):
         for i in range(7 if q.far else 9):
             t = .30 + .70 * i / 8; b = a + i * 2.39996 + rng.uniform(-.4, .4); at = foot + (top - foot) * t; out = np.array((math.cos(b), math.sin(b), .75 - .5 * (1 - t))); L = rng.uniform(.13, .22); hub = at + out / np.linalg.norm(out) * L; q.stem([at, at * .4 + hub * .6 + (0, 0, .03), hub], .0028, 0)
             side = np.cross(out, (0, 0, 1.)); side /= np.linalg.norm(side); fwd = np.array((math.cos(b), math.sin(b), -.05)); m = 5 if q.far else 8
-            for j in range(m): g = math.radians(-105 + 210 * j / (m - 1)); q.leaf(hub, fwd * math.cos(g) + side * math.sin(g), (0, 0, 1), rng.uniform(.17, .24) * (1 - .22 * abs(math.sin(g))), .036 * (1.5 if q.far else 1), rng.uniform(.7, 1.3), .22, int(rng.choice([0, 1, 2, 4, 3])), 1, 'blade', 4)
+            for j in range(m): g = math.radians(-105 + 210 * j / (m - 1)); q.leaf(hub, fwd * math.cos(g) + side * math.sin(g), (0, 0, 1), rng.uniform(.17, .24) * (1 - .22 * abs(math.sin(g))), .036 * (1.5 if q.far else 1), rng.uniform(.7, 1.3), .22, int(rng.choice([1, 2, 3, 2, 6])), 1, 'blade', 4)
 
 
 def white_pot(p, far, x, y, r, h, seed):
@@ -198,8 +198,8 @@ def _(p, far):
     p.mat('tray', '#2a2a29', .8); p.rbox('tray', -.40, .40, -.18, .18, 0, .030, r=.010, seg=1 if far else 2)
     with p.at(0, 0, .028): a = white_pot(p, far, -.20, -.02, .115, .235, 811); b = white_pot(p, far, .17, .01, .155, .330, 812)
     q = Plant(p, far, 813)
-    with p.at(-.20, -.02, .028): rhapis(q, a, .85, 5, 814, .34)
-    with p.at(.17, .01, .028): rhapis(q, b, 1.14, 7, 815, .46)
+    with p.at(-.20, -.02, .028): rhapis(q, a, .95, 7, 814, .40)
+    with p.at(.17, .01, .028): rhapis(q, b, 1.32, 11, 815, .62)
 
 
 @prop('mouth_white_pots', '문구점 앞 흰 화분 둘. 하나는 흰 무늬 잎, 하나는 푸른 잎. 폭 1.15 m, 높이 0.80 m')
@@ -215,8 +215,8 @@ def _(p, far):
     for i, ch in enumerate('つきあかり'):
         x = -.54 + i * .27; z = (.055 if i % 2 else -.055) + rng.uniform(-.015, .015); r = .125
         def art(d, k, ch=ch):
-            s = 256 * k; d.rectangle([0, 0, s, s], fill='#cdb68c')
-            for j in range(9): u = (14 + j * 13) * k; d.ellipse([s * .46 - u, s * .54 - u, s * .46 + u, s * .54 + u], outline='#bfa678', width=2 * k)
+            s = 256 * k; d.rectangle([0, 0, s, s], fill='#dcc3a2')
+            for j in range(9): u = (14 + j * 13) * k; d.ellipse([s * .46 - u, s * .54 - u, s * .46 + u, s * .54 + u], outline='#cfb592', width=2 * k)
             word(d, k, ch, 128, 128, 170, '#4d3322', 3, True)
         p.mat(f't{i}', '#ffffff', .75, tex=wear(supersample((256, 256), art, 2), 833 + i, .10, .16)); A = np.linspace(0, math.tau, n, endpoint=False)
         with p.at(x, 0, z, roll=float(rng.uniform(-7, 7))): panel(p, far, [(r * math.cos(t), r * math.sin(t)) for t in A], -.034, .018, f't{i}', 'edge')
@@ -225,7 +225,7 @@ def _(p, far):
 
 @prop('mouth_eave_lantern', '차양 밑 쇠 등롱. 높이 0.34 m, 벽에서 0.26 m. 벽면이 y=0, 팔 높이가 원점')
 def _(p, far):
-    p.mat('iron', '#ffffff', .6, .35, tex=paint('#37332f', 841, 128, rust=.35, dirt=.35)); p.mat('glass', '#d9cba0', .25, alpha=.55); n = 6; y = -.17
+    p.mat('iron', '#ffffff', .6, .35, tex=paint('#37332f', 841, 128, rust=.35, dirt=.35)); p.mat('glass', '#7d7462', .25, alpha=.6); n = 6; y = -.17
     p.path('iron', [(0, 0, 0), (0, -.10, .015), (0, y, .012), (0, y, -.03)], .008, n=5 if far else 8, bend=.03); p.rbox('iron', -.030, .030, -.008, 0, -.05, .05, r=.003, seg=1)
     with p.at(0, y, 0): p.lathe('iron', [(.010, -.02), (.022, -.045), (.060, -.075), (.115, -.105), (.118, -.112), (.070, -.112)], n=n, cap1=False); p.lathe('glass', [(.066, -.112), (.052, -.250)], n=n, cap0=False, cap1=False); p.lathe('iron', [(.060, -.250), (.062, -.262), (.030, -.280), (.012, -.300), (.001, -.308)], n=n, cap1=False)
     if not far:
