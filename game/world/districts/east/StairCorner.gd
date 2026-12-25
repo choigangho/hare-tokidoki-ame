@@ -29,6 +29,12 @@ func build(world: Dictionary,_village: Node3D,height: Callable) -> void:
 func spot(flat: Vector2,height: Callable) -> Vector3:
 	return Vector3(flat.x,level(flat,height,{})+.014,flat.y)
 
+# 돌 윗면. 덮개 폭만큼 앞뒤를 보아 높은 쪽에 맞춘다.
+func on_stone(flat: Vector2,height: Callable) -> Vector3:
+	var out := Vector2(-ALONG.y,ALONG.x)*.3
+	var top := maxf(crown(flat-out,height,{}),crown(flat+out,height,{}))
+	return Vector3(flat.x,top+HareSlabs.OVER,flat.y)
+
 ## 네거리에서 보이는 남서쪽을 향한다. 안내판은 표지 뒤에서 오른쪽으로 나온다.
 func post_signs(height: Callable) -> void:
 	var out := Vector3(-.36,0,.93).normalized()
@@ -89,5 +95,9 @@ func ground_iron(height: Callable) -> void:
 	var turn := Basis(Vector3.UP,atan2(-ALONG.y,ALONG.x))
 	for item: Array in [["mouth_grate_wide",0.],["mouth_grate_slim",-1.22],["mouth_grate_slim",1.22]]:
 		var flat := Vector2(267.25,-78.15)+ALONG*float(item[1])
-		gear.put(item[0],Transform3D(turn,spot(flat,height)+Vector3.UP*.002))
+		# 바닥이 동쪽으로 오르니 덮개도 함께 기울인다. 반듯하게 두면 돌 귀가 덮개를 뚫는다.
+		var west := on_stone(flat-ALONG*.5,height)
+		var east := on_stone(flat+ALONG*.5,height)
+		var x := (east-west).normalized()
+		gear.put(item[0],Transform3D(Basis(x,turn.z.cross(x),turn.z),(west+east)*.5+Vector3.UP*.006))
 	gear.put("mouth_manhole_pale",Transform3D(turn,spot(Vector2(269.73,-75.85),height)))

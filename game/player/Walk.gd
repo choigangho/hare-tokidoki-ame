@@ -433,7 +433,7 @@ func height_at(flat: Vector2) -> float:
 	if cycle_yard:
 		ground = cycle_yard.floor_at(flat,ground)
 	if hill and HareSlabs.AREA.has_point(flat):
-		ground += HareSlabs.lift(flat)
+		ground = HareSlabs.floor_at(flat,ground)
 	return bath.floor_at(flat,ground) if bath and absf(flat.x-196.4)<3.6 else ground
 
 func move(direction: Vector3,dt: float) -> void:
