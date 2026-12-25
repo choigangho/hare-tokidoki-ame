@@ -53,7 +53,7 @@ func build(paint: Color) -> void:
 	var silver := flat(Color("7d807e"),.4)
 	for side: float in [-1.,1.]:
 		for run: Array in [[-1.22,-.39],[-.39,.58],[.58,1.50]]:
-			side_pane(side,run[0],run[1],1.05,1.62,glass)
+			side_pane(side,(run[0] as float)+.045,(run[1] as float)-.045,1.05,1.60,glass)
 		# 문 틈과 손잡이, 뒷문 레일
 		for z: float in [-.39,.58]:
 			side_pane(side,z-.006,z+.006,.36,1.66,trim)
