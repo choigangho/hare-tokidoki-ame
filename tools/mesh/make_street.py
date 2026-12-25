@@ -373,7 +373,7 @@ def main():
     for name in sys.argv[1:] or PROPS:
         fn, note, two = PROPS[name]; row = {'note': note}
         for far in ((False, True) if two else (False,)):
-            p = Street(name); fn(p, far)
+            p = Street(name); p.coarse = far; fn(p, far)
             if far:  # 멀리 모델은 그림도 절반으로 줄인다.
                 for m in p.mats.values():
                     if m['tex'] is not None and min(m['tex'].size) >= 64: m['tex'] = m['tex'].resize([v // 2 for v in m['tex'].size], Image.LANCZOS)
