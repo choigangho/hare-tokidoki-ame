@@ -59,6 +59,14 @@ static func read() -> bool:
 				code.reload(true)
 		return false
 	var paints := 0
+	# 함께 부르는 조각을 먼저 바꾸면 그것을 쓰는 셰이더가 따라 바뀐다.
+	for path in files("res://shaders/",".gdshaderinc"):
+		if ResourceLoader.has_cached(path):
+			var part: ShaderInclude = load(path)
+			var fresh := FileAccess.get_file_as_string(path)
+			if part.code!=fresh:
+				part.code = fresh
+				paints += 1
 	for path in files("res://shaders/",".gdshader"):
 		if ResourceLoader.has_cached(path):
 			var shader: Shader = load(path)
@@ -66,12 +74,8 @@ static func read() -> bool:
 			if shader.code!=fresh:
 				shader.code = fresh
 				paints += 1
-	# 구역 도구는 지금 도는 중이므로 한 박자 뒤에 읽는다.
-	var area: GDScript = load("res://tests/Area.gd")
-	var next := FileAccess.get_file_as_string("res://tests/Area.gd")
-	if next!=area.source_code:
-		(func() -> void:
-			area.source_code = next
-			print("[fresh] 구역 도구 ",area.reload(true))).call_deferred()
+	# 구역 도구는 지금 도는 중이라 바꾸면 짓던 일이 끊긴다. 다시 켜야 한다.
+	if FileAccess.get_file_as_string("res://tests/Area.gd")!=(load("res://tests/Area.gd") as GDScript).source_code:
+		print("[fresh] 다시 켜야 함 res://tests/Area.gd")
 	print("[fresh] 코드 %d개, 셰이더 %d개" % [count,paints])
 	return true

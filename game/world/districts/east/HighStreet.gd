@@ -2,13 +2,13 @@ extends "res://world/buildings/Shop.gd"
 ## N290 둘레의 상점가 바닥과 앞면. 원본의 지붕은 Arcade.gd에서 만든다.
 ## 벽 위치는 기존 집 윤곽을 쓰고, 칸 나눔과 마감은 N290·N297·N277 수평 사진에서 읽었다.
 const BEND := 5.
-const LEAN := .05
+const LEAN := 0.
 const ORIGIN := Vector2(268.5,-73.8)
 const ALONG := Vector2(.9285,-.3714)
 # 뒷골목 어귀에 선 기둥(N301 H270)
 const MOUTH_POST := Vector2(264.18,-68.07)
 # 게임 지도 좌표(동쪽, 북쪽). 북쪽 집 앞줄, 육교 발치, 남쪽 집 앞줄 순서로 돈다.
-const EDGE := [Vector2(252.9,73.37),Vector2(252.92,73.56),Vector2(255.05,74.45),Vector2(259.2,75.45),Vector2(262.62,76.95),Vector2(263.95,77.02),
+const EDGE := [Vector2(253.42,72.07),Vector2(253.44,72.26),Vector2(255.57,73.15),Vector2(259.2,75.45),Vector2(262.62,76.95),Vector2(263.95,77.02),
 	Vector2(265.0,77.70),Vector2(266.35,78.66),Vector2(268.45,80.02),Vector2(268.93,79.02),Vector2(270.26,78.47),
 	Vector2(274.38,80.38),Vector2(279.94,82.74),Vector2(283.44,84.32),Vector2(291.54,87.62),
 	Vector2(298.1,90.12),Vector2(301.93,91.83),Vector2(303.9,83.4),Vector2(302.5,83.2),Vector2(292.6,79.25),Vector2(273.4,71.3),Vector2(265.86,68.22),Vector2(266.08,67.45),Vector2(262.87,66.95),Vector2(255.9,64.2),Vector2(255.15,64.5)]

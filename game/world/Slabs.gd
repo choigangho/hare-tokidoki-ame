@@ -19,7 +19,7 @@ const BASE := .010
 # 땅 위로 띄우는 높이
 const OVER := .014
 # 배수선 홈의 반 폭
-const SLOT := .036
+const SLOT := .050
 # 맨홀(ORIGIN 에서 게임 x, z 로). 사진 N290 H270 에서 서쪽 흰 돌 바로 너머에 있다.
 const LID := Vector2(-4.47,.25)
 # 바닥에 끼운 뚜껑(길을 따라, 가로질러, 두 쪽의 반 폭, 모서리 수, 쇠살인지). 자리는 사진 N277·N290 에서 쟀다.
@@ -41,9 +41,9 @@ const JOIN := -3.87
 const WIDE := Vector2(.79,1.06)
 const START := Vector2(-13.97,.02)
 # 북쪽 배수선은 점자 줄 1m 앞에서 끝난다(N297 H315). 남쪽 끝은 사진에서 차에 가려 북쪽과 나란히 두었고, 두 끝은 모르타르로 막는다.
-const WEST_NORTH := -3.87
+const WEST_NORTH := -2.38
 const WEST_END := -12.3
-const WEST_SOUTH := 2.14
+const WEST_SOUTH := 3.12
 
 static var facade := PackedVector2Array()
 
@@ -253,7 +253,9 @@ static func place(q: Vector2,down: float,top: Callable) -> Vector3:
 # 배수선. 4mm 가라앉은 쇠판과 그 옆으로 길게 트인 틈. 틈은 구운 땅에 묻히지 않을 만큼만 파고 속을 검게 칠한다. inner 는 길 가운데 쪽.
 static func gutter(tool: SurfaceTool,row: PackedVector2Array,inner: float,edge: PackedVector2Array,top: Callable) -> void:
 	# 가로 자리, 깊이, 다음 면의 부품 번호
-	var shape := [[-SLOT,-.002,1.],[-SLOT,.004,2.],[.014,.004,2.],[.014,.0115,3.],[.030,.0115,2.],[.030,.003,2.],[SLOT,.003,1.],[SLOT,-.002,0.]]
+	var inside := [[-SLOT,-.002,1.],[-SLOT,.004,2.],[.026,.004,2.],[.026,.0115,3.],[.042,.0115,2.],[.042,.003,2.],[SLOT,.003,1.],[SLOT,-.002,0.]]
+	# 서쪽 어귀는 작은 구멍이 송송 뚫린 쇠판이 홈을 채우고, 양옆에 실금 같은 틈만 남는다. 구멍은 셰이더가 그린다.
+	var mouth := [[-SLOT,-.002,1.],[-SLOT,.010,3.],[-SLOT+.005,.010,2.],[-SLOT+.005,.002,2.],[SLOT-.005,.002,2.],[SLOT-.005,.010,3.],[SLOT,.010,1.],[SLOT,-.002,0.]]
 	# 배수선에 걸친 뚜껑 자리는 끊는다.
 	var spans := []
 	for i in row.size()-1:
@@ -273,6 +275,7 @@ static func gutter(tool: SurfaceTool,row: PackedVector2Array,inner: float,edge: 
 	for span: Array in spans:
 		if not Geometry2D.is_point_in_polygon((span[0]+span[1])*.5,edge):
 			continue
+		var shape: Array = mouth if maxf(span[0].x,span[1].x)<JOIN+.01 else inside
 		for k in shape.size()-1:
 			var s: Array = shape[k]
 			var n: Array = shape[k+1]

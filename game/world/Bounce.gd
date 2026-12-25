@@ -14,6 +14,8 @@ const GROUPS := 3+7
 const POWER := 1.
 # 안쪽으로 갈수록 천창에 때가 앉아 하늘빛과 볕이 덜 든다. 길을 따라 시작과 끝, 끝에서 남는 몫(ArcadeDeep.gdshaderinc)
 const DEEP := Vector3(-6.,38.,.60)
+# 천창에 앉은 묵은 때를 지나며 누레진 낮빛. 유리 자체는 희게 보이고, 그 빛을 받은 벽과 천장만 누렇다(N297 H090).
+const AGED := Color(1.06,.99,.79)
 var town: Node3D
 var raw: PackedByteArray
 var spans: PackedFloat32Array
@@ -60,7 +62,7 @@ func follow(s: Dictionary,lamp: OmniLight3D,finish: HareFinish) -> void:
 		return
 	var next: Array[Color] = [
 		open_sky(s.sky).srgb_to_linear()*s.sky_power,
-		(s.pane_tint as Color).srgb_to_linear()*(s.roof*.78),
+		(s.pane_tint as Color).srgb_to_linear()*AGED*(s.roof*.78),
 		lamp.light_color.srgb_to_linear()*lamp.light_energy]
 	var sun: Color = (s.sun as Color).srgb_to_linear()*s.power
 	# 시각을 정하지 않은 하늘은 그 하늘의 해가 뜬 자리에 가장 가까운 시각을 쓴다.
