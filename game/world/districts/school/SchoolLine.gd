@@ -399,6 +399,11 @@ static func post_face(a: Vector3,b: Vector3,c: Vector3,paint: bool) -> bool:
 
 # 역 앞 점포 사이의 골목과 겹친 옛 화단과 뒷담만 걷어낸다.
 static func old_border(key: String,p: Vector3) -> bool:
+	# N326~N311 선로 쪽의 옛 흰 선, 경계석, 갈색 울타리. 사진에는 아스팔트와 풀, 철망뿐이다.
+	if p.x>150. and p.x<181. and p.y<4.95 and key in ["F_line_white~v","W_kiso~v","F_hole~v","X_steel~v"]:
+		var d := p.z+(51.51+.616*(p.x-166.) if p.x>166. else 43.05+.533*(p.x-150.4))
+		if d> -1.05 and d<2.45:
+			return true
 	if key in ["X_paint~v","F_joint~v","F_hole~v","X_steel~v","W_kiso~v"]:
 		if p.x>151. and p.x<152. and p.z< -52.3 and p.z> -53.3:
 			return true
@@ -431,7 +436,7 @@ static func track_mesh(src: ArrayMesh,wires: WireSpan) -> ArrayMesh:
 				var center := (a+b+c)/3.
 				if center.x>193. and center.x<197. and center.z> -55. and center.z< -52. and maxf(a.distance_to(b),b.distance_to(c))>9.:
 					continue
-			if vertices[indices[i]].x<154. and old_border(key,(vertices[indices[i]]+vertices[indices[i+1]]+vertices[indices[i+2]])/3.):
+			if vertices[indices[i]].x<183. and old_border(key,(vertices[indices[i]]+vertices[indices[i+1]]+vertices[indices[i+2]])/3.):
 				continue
 			if key in ["X_paint~v","X_conc_pole~v"] and post_face(vertices[indices[i]],vertices[indices[i+1]],vertices[indices[i+2]],key=="X_paint~v"):
 				continue

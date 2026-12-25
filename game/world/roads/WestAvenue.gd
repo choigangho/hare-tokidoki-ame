@@ -14,8 +14,8 @@ const TREES := [
 	["sedge",121.83,3.30,-31.03,0.79,3.09],["meadow",122.76,3.26,-31.36,1.03,-0.04],
 	["sedge",123.84,3.21,-31.25,1.03,-1.37],["meadow",126.73,3.29,-32.20,0.93,2.12],
 	["meadow",127.61,3.32,-32.73,1.17,-0.05],["sedge",130.04,3.35,-33.34,0.99,1.11],
-	["ajisai",130.80,3.32,-34.15,1.25,-2.12],["sedge",139.11,3.40,-37.76,0.93,1.73],
-	["ajisai",140.14,3.44,-37.88,1.35,1.94],["ajisai",141.09,3.44,-38.25,1.17,1.71],
+	["meadow",130.80,3.32,-34.15,1.25,-2.12],["sedge",139.11,3.40,-37.76,0.93,1.73],
+	["meadow",140.14,3.44,-37.88,1.35,1.94],["meadow",141.09,3.44,-38.25,1.17,1.71],
 	["sedge",142.81,3.48,-39.35,1.17,1.67]]
 var road_material: Material
 var split := 0
@@ -97,10 +97,19 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 				guard.append(foot)
 		if p.x<142.:
 			var cover := p-side*3.65
-			if i>0 and (p.x<56. or (p.x>117. and p.x<130.)):
+			if i>0 and p.x<56.:
 				channel(covers[-1],cover,i)
 			covers.append(cover)
-	shop_line.append(Vector3(151.248,3.692,-51.14))
+	# N326. 인쇄소 앞에서 꺾이지 않고 다다미 가게 앞 선까지 한 굽이로 이어진다.
+	while shop_line[-1].x>140.5:
+		shop_line.remove_at(shop_line.size()-1)
+	var bend := shop_line[-1]
+	var finish := Vector3(151.248,3.692,-51.14)
+	var reach := bend.distance_to(finish)
+	var enter := shop_line[-3].direction_to(bend)*reach/3.
+	var leave := Vector3(.874,.007,-.485)*reach/3.
+	for j in range(1,13):
+		shop_line.append(bend.bezier_interpolate(bend+enter,finish-leave,finish,j/12.))
 	# N318의 다다미 가게 옆 닳은 흰 선. 사진관 앞에 이르러 끊긴다.
 	for j in 28:
 		var start := Vector3(151.248+.483*j,3.705+.0039*j,-51.14-.268*j)
@@ -127,7 +136,8 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 	track_line.append(Vector3(150.369,3.598,-43.698))
 	for edge: PackedVector3Array in [shop_line,track_line]:
 		for i in range(1,edge.size()):
-			if edge==track_line and ((edge[i].x>80. and edge[i].x<117.) or edge[i].x>131.):
+			# N338. 철망 쪽은 흰 선도 덮개도 없이 아스팔트가 풀 밑까지 간다.
+			if edge==track_line and edge[i].x>80.:
 				continue
 			# N362. 덮밥집에서 벽돌집 사이는 칠이 닳아 토막만 남았다.
 			# 서쪽 끝 여섯 집 앞도 긴 토막 사이가 드문드문 끊긴다.
@@ -149,8 +159,25 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 					if (k*7+i*3)%5<3:
 						span(edge[i-1].lerp(edge[i],float(k)/bits)+Vector3.UP*.009,edge[i-1].lerp(edge[i],(k+.55+.09*((k*5+i)%5))/bits)+Vector3.UP*.009,.115+.02*((k+i)%2),.012,"b9b7ae")
 				continue
+			if edge==shop_line and edge[i].x>118.:
+				# N338~N318. 폭이 고르지 않고 몇 걸음마다 토막토막 떨어져 나간 선
+				var bits := maxi(1,roundi(edge[i-1].distance_to(edge[i])/.52))
+				for k in bits:
+					var chip := (k*5+i*3)%7
+					var gap := .30 if chip==0 else (.13 if chip in [2,5] else .02)
+					span(edge[i-1].lerp(edge[i],float(k)/bits)+Vector3.UP*.009,edge[i-1].lerp(edge[i],(k+1.-gap)/bits)+Vector3.UP*.009,.105+.012*((k*3+i)%3),.012,PAINT)
+				continue
 			span(edge[i-1]+Vector3.UP*.009,edge[i]+Vector3.UP*.009,.145,.012,PAINT)
+	# N326·N318·N311. 선로 쪽 빈자리를 나누던 닳은 흰 선
+	for row: Array in [[148.7,-46.4,149.7,-44.7],[162.2,-53.1,163.,-51.6],[167.2,-55.5,167.85,-54.5]]:
+		var a := Vector2(row[0],row[1])
+		var b := Vector2(row[2],row[3])
+		for k in 4:
+			var p := a.lerp(b,k*.25)
+			var q := a.lerp(b,k*.25+.21)
+			span(Vector3(p.x,walker.height_at(p)+.012,p.y),Vector3(q.x,walker.height_at(q)+.012,q.y),.11,.012,PAINT)
 	parking_strip()
+	rail_apron(walker)
 	var cracks := preload("res://world/roads/RoadCracks.gd").new()
 	add_child(cracks)
 	cracks.build(line)
@@ -206,6 +233,50 @@ func parking_strip() -> void:
 	pavement.mesh = strip.commit()
 	pavement.material_override = road_material
 	add_child(pavement)
+
+# N326~N311. 옛 경계석을 걷은 자리까지 아스팔트를 잇고, 철망 밑은 흙이 낮게 내려간다.
+func rail_apron(walker: Walk) -> void:
+	var tar := SurfaceTool.new()
+	var soil := SurfaceTool.new()
+	tar.begin(Mesh.PRIMITIVE_TRIANGLES)
+	soil.begin(Mesh.PRIMITIVE_TRIANGLES)
+	soil.set_smooth_group(0)
+	var last := []
+	for i in 63:
+		var x := 149.6+.5*i
+		var z := -51.51-.616*(x-166.) if x>166. else -43.05-.533*(x-150.4)
+		var out := Vector2(.496,.868) if x>158. else Vector2(.47,.883)
+		var foot := Vector2(x,z)
+		var inner := foot-out*(1.15+.35*smoothstep(176.,180.,x))
+		var y := walker.height_at(inner)
+		if not is_finite(y):
+			y = 3.62+.0075*(x-150.)
+		# 포장 끝은 풀에 먹혀 고르지 않다.
+		var rag := .07*sin(x*2.9)+.05*sin(x*7.3)
+		var ring := [Vector3(inner.x,y+.006,inner.y)]
+		for step: Vector2 in [Vector2(.05+rag,.012),Vector2(.32+rag,-.03),Vector2(1.,-.12),Vector2(2.3,-.34)]:
+			var q := foot+out*step.x
+			ring.append(Vector3(q.x,y+step.y+.02*sin(x*3.7+step.x*5.),q.y))
+		if last:
+			for k in 4:
+				var tool := tar if k==0 else soil
+				for v: Vector3 in [last[k],ring[k],ring[k+1],last[k],ring[k+1],last[k+1]]:
+					if k==0:
+						tool.set_uv(Vector2(3. if v==last[0] or v==ring[0] else .25,-512.))
+						tool.set_normal(Vector3.UP)
+					tool.add_vertex(v)
+		last = ring
+	soil.generate_normals()
+	for j in 2:
+		var node := MeshInstance3D.new()
+		node.name = ["RailApron","RailSoil"][j]
+		node.mesh = [tar,soil][j].commit()
+		if j==0:
+			node.material_override = road_material
+		else:
+			var earth: Material = HareScans.wall("dry_soil",1.4,"40372b","6f624e",Vector2(.14,.2)) if HareScans.ready(["dry_soil"]) else super.part_material("594e3f")
+			node.material_override = earth
+		add_child(node)
 
 func channel(a: Vector3,b: Vector3,i: int) -> void:
 	var axis := (b-a).normalized()
