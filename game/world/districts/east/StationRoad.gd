@@ -8,6 +8,16 @@ const EAST := Vector2(253.90,-72.50)
 const WIDE := .72
 const SLICE := .995
 const LIFT := .030
+const SEAMS := [
+	[Vector2(247.64,-70.55),Vector2(245.30,-71.64),Vector2(243.24,-72.68),Vector2(242.07,-73.37),Vector2(241.69,-73.46)],
+	[Vector2(247.6,-78.0),Vector2(246.14,-76.80),Vector2(245.13,-76.01),Vector2(244.20,-75.37),Vector2(242.84,-74.28),Vector2(241.69,-73.46),Vector2(240.93,-72.81),Vector2(240.27,-72.12),Vector2(239.60,-71.56)],
+	[Vector2(244.01,-72.39),Vector2(243.10,-71.81),Vector2(242.29,-71.13),Vector2(241.70,-70.51)],
+	[Vector2(242.67,-70.51),Vector2(242.26,-71.11),Vector2(242.02,-71.78),Vector2(242.08,-72.66)],
+	[Vector2(249.78,-73.41),Vector2(247.52,-74.66),Vector2(245.87,-75.53),Vector2(245.03,-75.91)],
+	[Vector2(247.21,-76.65),Vector2(248.77,-76.44),Vector2(247.93,-75.26),Vector2(247.16,-74.83)]]
+const LAYER_EAST := [Vector2(249.78,-73.41),Vector2(247.52,-74.66),Vector2(245.87,-75.53),Vector2(245.03,-75.91),Vector2(246.14,-76.80),Vector2(247.6,-78.0),Vector2(251.4,-75.4)]
+const LAYER_ROAD := [Vector2(247.6,-78.0),Vector2(246.14,-76.80),Vector2(245.13,-76.01),Vector2(244.20,-75.37),Vector2(242.84,-74.28),Vector2(241.69,-73.46),Vector2(240.93,-72.81),Vector2(240.27,-72.12),Vector2(239.60,-71.56),Vector2(238.6,-73.0),Vector2(246.5,-79.0)]
+const LIDS := [Vector2(247.22,-76.01),Vector2(249.95,-76.50)]
 const STEEL_TOP := Color(.36,.37,.365)
 const MOUTH_POLE := Vector2(248.95,-63.35)
 const BRIDGE_POLE := Vector2(260.1,-84.36)
@@ -218,13 +228,60 @@ func cracks() -> void:
 	var seal := StandardMaterial3D.new()
 	seal.albedo_color = Color(.0065,.0065,.007)
 	seal.roughness = .9
+	# 어귀 앞 차도를 가로지르는 이음매와 거기서 갈라진 금(N282 H135)
+	for line: Array in SEAMS:
+		for i in line.size()-1:
+			crack(tool,in_frame(line[i]),in_frame(line[i+1]),.030,.020,.03,.035)
 	show_mesh("MouthCracks",tool,seal)
+	new_layer()
+	var gear := HareStreetProps.new()
+	gear.name = "MouthLids"
+	add_child(gear)
+	for q: Vector2 in LIDS:
+		gear.put("manhole_plain",Transform3D(Basis(Vector3.UP,.6)*.72,road_spot(in_frame(q),.016)))
+	gear.finish()
+
+func in_frame(q: Vector2) -> Vector2:
+	return Vector2((q-WEST).dot(along),(q-WEST).dot(out))
+
+# 나중에 덧깐 자리는 둘레보다 조금 짙다. 이음매를 경계로 얇은 그늘 한 겹을 깐다(N282 H135).
+func new_layer() -> void:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for item: Array in [[LAYER_EAST,.15],[LAYER_ROAD,.10]]:
+		var ring := PackedVector2Array(item[0])
+		var box := Rect2(ring[0],Vector2.ZERO)
+		for q in ring:
+			box = box.expand(q)
+		var x := floorf(box.position.x)
+		while x<box.end.x:
+			var y := floorf(box.position.y)
+			while y<box.end.y:
+				for part: PackedVector2Array in Geometry2D.intersect_polygons(PackedVector2Array([Vector2(x,y),Vector2(x+.5,y),Vector2(x+.5,y+.5),Vector2(x,y+.5)]),ring):
+					var tri := Geometry2D.triangulate_polygon(part)
+					for k in range(0,tri.size(),3):
+						var p: Array[Vector3] = []
+						for m in 3:
+							p.append(road_spot(in_frame(part[tri[k+m]]),.0125))
+						if (p[1]-p[0]).cross(p[2]-p[0]).y>0.:
+							p.reverse()
+						for v in p:
+							tool.set_normal(Vector3.UP)
+							tool.set_color(Color(.01,.01,.012,item[1]))
+							tool.add_vertex(v)
+				y += .5
+			x += .5
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.roughness = .95
+	show_mesh("MouthLayer",tool,mat)
 
 # 상점가에서 나오는 차가 읽는 止まれ. 글자 밑이 덮개를 보고 서에서 동으로 놓였다. 앞의 정지선은 반쯤 지워졌다(N296 H090, N295 H270).
 func stop_letters() -> void:
 	var paint := ShaderMaterial.new()
 	paint.shader = preload("res://shaders/WornLetters.gdshader")
-	paint.set_shader_parameter("worn",.52)
+	paint.set_shader_parameter("worn",.45)
 	var mark := preload("res://world/roads/StopMark.gd").new()
 	mark.name = "StopLetters"
 	add_child(mark)
@@ -284,9 +341,9 @@ func overhead(gear: Node3D) -> void:
 	var road := (MOUTH_POLE-SHOP_POLE).normalized()
 	var side := Vector3(-road.y,0,road.x)
 	for k: float in [-.8,-.4,.8]:
-		gear.wire(pole_top(SHOP_POLE,9.75)+side*k,pole_top(MOUTH_POLE,11.12)+side*k,.55,.017)
+		gear.wire(pole_top(SHOP_POLE,9.75)+side*k,pole_top(MOUTH_POLE,14.02)+side*k,.55,.017)
 	for k: float in [-.4,.4]:
-		gear.wire(pole_top(SHOP_POLE,8.75)+side*k,pole_top(MOUTH_POLE,9.92)+side*k,.70,.016)
+		gear.wire(pole_top(SHOP_POLE,8.75)+side*k,pole_top(MOUTH_POLE,12.82)+side*k,.70,.016)
 	lashed(gear,pole_top(SHOP_POLE,6.4)+side*.2,pole_top(MOUTH_POLE,6.9)+side*.2,.75,.036)
 	gear.wire(pole_top(SHOP_POLE,5.9)+side*.2,pole_top(MOUTH_POLE,6.3)+side*.2,.95,.024)
 	# 큰길 위를 비스듬히 가로질러 육교 계단 옆 나무 전봇대로 가는 굵은 두 줄

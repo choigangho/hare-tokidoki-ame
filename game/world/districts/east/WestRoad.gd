@@ -14,6 +14,7 @@ const PLAZA := [Vector2(253.6,72.9),Vector2(249.1,69.85),Vector2(244.75,67.0),Ve
 	Vector2(230.9,59.95),Vector2(232.4,54.2),Vector2(234.0,54.9),Vector2(247.35,60.98),
 	Vector2(249.75,62.35),Vector2(255.15,64.5)]
 const POLE := Vector2(248.95,-63.35)
+const POLE_RAISE := 2.9
 # 선로 쪽 낮은 담이 시작하는 큰길 중심선 번호. 벤치(BridgeGoods.gd) 바로 동쪽이다.
 const WALL_FROM := 54
 const STAIR_FOOT := Vector2(263.186,-82.874)
@@ -101,14 +102,17 @@ func pole(height: Callable) -> void:
 	tube(tubes,p+Vector3.UP*.28,.186,.60,"3d3c39")
 	tube(tubes,p+Vector3.UP*1.66,.196,2.20,"a9a79f")
 	tube(tubes,p+Vector3.UP*2.79,.190,.10,"55534e")
-	for i in 6:
-		tube(tubes,p+Vector3.UP*(3.55+i*1.45),.180-i*.009,1.48,["45433f","3f3d3a","383735","33322f","302f2c","2e2d2b"][i])
-	for i in 13:
-		tube(tubes,p+Vector3.UP*(4.6+i*.29),.186-i*.0016,.022,"5f5d58")
+	for i in 8:
+		tube(tubes,p+Vector3.UP*(3.55+i*1.45),.180-i*.007,1.48,["45433f","3f3d3a","383735","33322f","302f2c","2e2d2b","2e2d2b","302f2c"][i])
+	for i in 20:
+		tube(tubes,p+Vector3.UP*(4.6+i*.29),.186-i*.0014,.022,"5f5d58")
 	pole_marks(p)
 	var u := Vector3(.91,0,-.41)
 	var turn := Basis(u,Vector3.UP,u.cross(Vector3.UP))
 	var side := turn.z
+	# 기기는 은행 지붕보다 높은 곳에 모여 있다(N282 H135).
+	var foot := p
+	p += Vector3.UP*POLE_RAISE
 	for y: float in [9.75,10.35,10.95]:
 		piece(p+Vector3.UP*y,Vector3(1.75,.09,.09),"4a4d4b",turn)
 		for x: float in [-.8,-.4,.4,.8]:
@@ -137,7 +141,8 @@ func pole(height: Callable) -> void:
 			var q := a.lerp(c,t)+(u*(loop[4] as float)+side*.16)*sin(PI*t)
 			span(prev,q,.026,.026,"232425")
 			prev = q
-	bar_down(p+side*.17,.3,9.6)
+	p = foot
+	bar_down(p+side*.17,.3,9.6+POLE_RAISE)
 	piece(p+turn.z*.2+Vector3.UP*2.6,Vector3(.24,.42,.12),"8d918d",turn)
 	for i in 8:
 		piece(p+Vector3.UP*(2.2+i*.55),Vector3(.44,.022,.022),"55585a",turn if i%2 else Basis(turn.z,Vector3.UP,-turn.x))
@@ -165,6 +170,13 @@ func pole_marks(p: Vector3) -> void:
 		var kind: String = ["drip","peel","crack","stain","drip"][i%5]
 		var wide := rng.randf_range(.05,.13)
 		marks.put(kind,p+out*.199+Vector3.UP*y,out,Vector2(wide,wide*rng.randf_range(1.,3.2)),rng.randf_range(.7,1.5),0.,Color("24221f") if kind in ["peel","stain"] else Color.TRANSPARENT)
+	# 키보다 높은 데까지 겹겹이 붙였다 뜯긴 종이의 허연 자국(N295 H180)
+	for i in 34:
+		var turn := rng.randf()*TAU
+		var out := Vector3(cos(turn),0,sin(turn))
+		var y := rng.randf_range(2.95,4.5)
+		var wide := rng.randf_range(.06,.15)
+		marks.put(["peel","stain"][i%2],p+out*.183+Vector3.UP*y,out,Vector2(wide,wide*rng.randf_range(1.,2.4)),rng.randf_range(.5,1.1),0.,Color("8f8b81"))
 	for i in 14:
 		var turn := TAU*i/14.
 		var out := Vector3(cos(turn),0,sin(turn))

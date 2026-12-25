@@ -7,7 +7,7 @@ const EAST := 12.3
 const LINE := "d9d8d0"
 const RUST := "2#54403a"
 const TWIG := "5a4030"
-const PINK_STONE := ["cfb3a6","c0a192","d9c3b7","b3968a","d0bbaf","c6a698","bba79a"]
+const PINK_STONE := ["d3c9bf","c2a99c","ddd6cd","b8a396","d6c8bd","c9b0a3","c8c1b7","b39f8b"]
 const PINK_MUD := Color(.56,.48,.42)
 const CarvedWall := preload("res://world/districts/east/CarvedWall.gd")
 
@@ -51,9 +51,9 @@ func surface(plain: bool) -> ShaderMaterial:
 	mat.shader = preload("res://shaders/RailWall.gdshader")
 	mat.set_shader_parameter("grain",grain)
 	if plain:
-		mat.set_shader_parameter("smooth_tone",Vector3(.55,.56,.565))
+		mat.set_shader_parameter("smooth_tone",Vector3(.60,.605,.60))
 		mat.set_shader_parameter("moss_amount",.07)
-		mat.set_shader_parameter("streaks",.45)
+		mat.set_shader_parameter("streaks",.13)
 	else:
 		mat.set_shader_parameter("rock_dark",Vector3(.185,.150,.110))
 		mat.set_shader_parameter("rock_light",Vector3(.41,.345,.26))
@@ -149,13 +149,13 @@ func white_wall() -> void:
 	skin(-.05,EAST,[[foot,-4.56],[top_line,-5.02]],true,0.,"WhiteWall")
 	var toe := func(a: float) -> float: return ground(a,-4.4)+lerpf(.95,.16,clampf((a+.35)/7.8,0.,1.))
 	var toe_back := func(a: float) -> float: return toe.call(a)+.05
-	skin(-.35,7.6,[[foot,-4.30],[toe,-4.36],[toe_back,-4.70]],true,0.,"Toe")
+	skin(-.35,7.6,[[foot,-4.14],[toe,-4.22],[toe_back,-4.70]],true,0.,"Toe")
 	# 위 두께와 서쪽 끝 면
 	for i in 12:
 		var a := lerpf(-.05,EAST,(i+.5)/12.)
 		b(a,top_line(a)-.04,-5.14,(EAST+.05)/12.+.01,.09,.26,"2#c4c5c3")
 	b(-.12,ground(-.1,-4.6)+1.75,-5.02,.16,4.1,.42,"2#c0c1bf")
-	b(-.38,ground(-.4,-4.5)+.42,-4.62,.10,1.05,.62,"2#c0c1bf")
+	b(-.38,ground(-.4,-4.5)+.42,-4.54,.10,1.05,.78,"2#c0c1bf")
 	b(EAST+.06,ground(EAST,-4.8)+.95,-4.96,.14,2.6,.50,"2#a19c90")
 	# 이음매, 틀 구멍, 물 빠짐 구멍
 	for i in 7:
@@ -193,7 +193,7 @@ func stains() -> void:
 		marks.put("drip",wall*Vector3(a,top_line(a)-down,lerpf(-4.56,-5.02,t)+.012),out,Vector2(rng.randf_range(.22,.60),rng.randf_range(.5,1.9)),rng.randf_range(.25,.70))
 	for i in 14:
 		var a := rng.randf_range(-.2,7.2)
-		marks.put("drip",wall*Vector3(a,ground(a,-4.4)+lerpf(.95,.16,clampf((a+.35)/7.8,0.,1.))-.02,-4.34),out,Vector2(rng.randf_range(.2,.5),rng.randf_range(.2,.5)),rng.randf_range(.2,.5))
+		marks.put("drip",wall*Vector3(a,ground(a,-4.4)+lerpf(.95,.16,clampf((a+.35)/7.8,0.,1.))-.02,-4.20),out,Vector2(rng.randf_range(.2,.5),rng.randf_range(.2,.5)),rng.randf_range(.2,.5))
 	marks.finish()
 
 # 옹벽 위와 서쪽에 남은 옛 집터 돌담
@@ -207,9 +207,9 @@ func old_stones() -> void:
 	# 돌 크기가 들쭉날쭉하고 틈은 모르타르로 얕게 메웠다(N238 H315).
 	face.mortar = .92
 	face.chip = .012
-	face.loose = Vector2(.27,.25)
+	face.loose = Vector2(.37,.34)
 	face.backing()
-	face.diamonds(.31,.009,.026)
+	face.diamonds(.27,.008,.026)
 	set_stones(face,"OldMasonry")
 	# N251에서 보이는 담 서단. 턱은 주차장 뒤 충돌선 안에 둔다.
 	for j in 9:
@@ -276,14 +276,17 @@ func gutter() -> void:
 	var a := -3.6
 	while a<12.6:
 		var w := .96
-		var p := spot(a,-.42)
-		var q := spot(a+w-.02,-.42)
-		var tint: String = [RUST,RUST,"2#4c3d38","2#5c4840"][rng.randi()%4]
-		span(p+Vector3.UP*.012,q+Vector3.UP*.012,.36,.05,tint)
-		for k in 4:
-			var off := wall.basis.z*(-.12+k*.08)
-			span(p+off+Vector3.UP*.04,q+off+Vector3.UP*.04,.022,.008,"3a2e2a")
-		span(spot(a,-.69)+Vector3.UP*.0,spot(a+w,-.69)+Vector3.UP*.0,.15,.09,"2#aca592")
+		# 쇠살 덮개와 턱은 말뚝 못 미쳐 끝나고, 그 서쪽은 아스팔트가 이어진다(N238 H000·H315).
+		var grate := a>-1.3
+		if grate:
+			span(spot(a,-.69),spot(a+w,-.69),.15,.09,"2#aca592")
+			var p := spot(a,-.42)
+			var q := spot(a+w-.02,-.42)
+			var tint: String = [RUST,RUST,"2#4c3d38","2#5c4840"][rng.randi()%4]
+			span(p+Vector3.UP*.012,q+Vector3.UP*.012,.36,.05,tint)
+			for k in 4:
+				var off := wall.basis.z*(-.12+k*.08)
+				span(p+off+Vector3.UP*.04,q+off+Vector3.UP*.04,.022,.008,"3a2e2a")
 		a += w
 
 # 서쪽 빈터를 막은 접이식 나무 울타리. 갈색 말뚝과 줄, 돌단은 StoneNiche.gd에 있다.

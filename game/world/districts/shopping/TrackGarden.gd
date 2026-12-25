@@ -10,6 +10,8 @@ const ENTRY := Rect2(.215,0.,1.94,2.58)
 ## B2432 외벽의 45×95 mm 타일. 햇빛에서 붉은 갈색, 발코니 안쪽은 한 단 어둡다.
 const BRICK := "8a6d63"
 const DARK := "5d4a43"
+# 샛길 쪽 옆벽은 앞면보다 붉은 벽돌빛이다(N282·N303 H180).
+const RUSSET := "835c49"
 # 보도 지붕의 골함석 앞판과 밑면, 화단의 낮은 벽돌담
 const SKIN := "d9cdd1"
 const CEILING := "55473f"
@@ -29,7 +31,7 @@ func part_material(tint: String) -> Material:
 		mat.set_shader_parameter("paint",Color(tint))
 		mat.set_shader_parameter("timber",timber)
 		return mat
-	if tint in [BRICK,DARK,EDGING]:
+	if tint in [BRICK,DARK,EDGING,RUSSET]:
 		var tile := ShaderMaterial.new()
 		tile.shader = preload("res://shaders/WallTile.gdshader")
 		tile.set_shader_parameter("paint",Color(tint))
@@ -225,15 +227,14 @@ func balcony() -> void:
 	var roof := 4.06+6.*STEP
 	piece(Vector3(10.04,(roof+4.)*.5,4.66),Vector3(20.08,roof-4.,9.59),DARK)
 	piece(Vector3(18.69,(roof+3.6)*.5,-.98),Vector3(2.8,roof-3.6,1.9),BRICK)
-	# N307에서 햇빛을 받는 샛길 쪽 옆벽은 발코니보다 밝다.
-	piece(Vector3(20.09,(roof+4.)*.5,3.77),Vector3(.036,roof-4.,11.4),"d5b39e")
+	piece(Vector3(20.09,(roof+4.)*.5,4.62),Vector3(.05,roof-4.,9.70),RUSSET)
 	piece(Vector3(10.04,roof,3.72),Vector3(20.43,.29,11.72),BRICK)
-	piece(Vector3(10.04,roof+.18,3.72),Vector3(20.5,.084,11.8),"b29887")
+	piece(Vector3(10.04,roof+.18,3.72),Vector3(20.5,.084,11.8),"7d5a47")
 	for floor_id in 6:
 		var y := 4.06+floor_id*STEP
 		piece(Vector3(8.59,y,-1.02),Vector3(17.46,.23,2.18),BRICK)
 		piece(Vector3(8.59,y-.124,-1.0),Vector3(17.40,.02,2.08),SOFFIT)
-		piece(Vector3(8.59,y+1.15,-2.045),Vector3(17.46,.07,.17),"c3b0a0")
+		piece(Vector3(8.59,y+1.15,-2.045),Vector3(17.46,.07,.17),"8d786c")
 		piece(Vector3(.018,y+STEP*.5,-.94),Vector3(.21,STEP,1.95),DARK)
 		for bay in 4:
 			var x := 2.15+4.31*bay
@@ -244,11 +245,22 @@ func balcony() -> void:
 			piece(Vector3(x+1.51,y+2.29,-.26),Vector3(.36,.203,.17),"c2af91")
 			piece(Vector3(x,y+1.49,9.49),Vector3(1.57,1.04,.092),PANE)
 			if bay:
-				piece(Vector3(x-2.15,y+1.33,-.78),Vector3(.089,2.41,1.42),"c8af92")
-		for side: float in [-.04,20.12]:
-			for j in 3:
-				piece(Vector3(side,y+1.53,1.42+j*3.),Vector3(.094,1.17,1.52),FRAME)
-				piece(Vector3(side+(.055 if side>0 else -.055),y+1.53,1.42+j*3.),Vector3(.044,1.04,1.39),PANE)
+				piece(Vector3(x-2.15,y+1.33,-.78),Vector3(.089,2.41,1.42),"94806c")
+		for j in 3:
+			piece(Vector3(-.04,y+1.53,1.42+j*3.),Vector3(.094,1.17,1.52),FRAME)
+			piece(Vector3(-.095,y+1.53,1.42+j*3.),Vector3(.044,1.04,1.39),PANE)
+		# 옆벽 뒤쪽 끝으로 살짝 보이는 작은 발코니
+		piece(Vector3(19.05,y+.55,9.93),Vector3(1.9,1.06,.95),RUSSET)
+		piece(Vector3(19.05,y+.02,9.93),Vector3(1.96,.12,1.0),"6f5140")
+		if floor_id<5:
+			side_pane(Vector3(20.11,y+1.55,7.05),1.02,.92,.05)
+		else:
+			side_pane(Vector3(20.11,y+1.66,7.0),1.95,.84,.30)
+			side_pane(Vector3(20.11,y+1.66,3.55),1.95,.84,.30)
+	# 층마다 가로 줄눈 한 줄과 앞 모서리의 홈통
+	for floor_id in range(1,6):
+		piece(Vector3(20.115,4.06+floor_id*STEP,4.62),Vector3(.012,.03,9.68),"6b4633")
+	tube(pipes,Vector3(20.19,(roof+4.)*.5,-.10),.045,roof-4.,"8b7264")
 	# 최상층 계단실은 외벽이 발코니 끝까지 나와 작은 창을 받친다.
 	piece(Vector3(15.55,roof-1.33,-1.05),Vector3(5.53,2.65,2.08),BRICK)
 	for j in 4:
@@ -257,42 +269,45 @@ func balcony() -> void:
 		piece(pane-Vector3.BACK*.062,Vector3(1.09,.54,.046),"787573")
 		piece(pane-Vector3.BACK*.1,Vector3(.044,.54,.042),FRAME)
 
+# 옆벽의 창. 꼭대기 층은 벽에서 상자처럼 내민 틀 안에 들어 있다.
+func side_pane(at: Vector3,w: float,h: float,deep: float) -> void:
+	for y: float in [-.5,.5]:
+		piece(at+Vector3(deep*.5,y*(h+.10),0),Vector3(deep,.07,w+.17),"8a5d45")
+	for z: float in [-.5,.5]:
+		piece(at+Vector3(deep*.5,0,z*(w+.10)),Vector3(deep,h+.03,.07),"8a5d45")
+	piece(at+Vector3(.012,0,0),Vector3(.02,h,w),"c9ccc8")
+	piece(at+Vector3(.020,.02,w*.25),Vector3(.02,h-.12,w*.5-.10),"6d757a")
+	piece(at+Vector3(.020,.02,-w*.25),Vector3(.02,h-.12,w*.5-.10),"a9b0ae")
+	piece(at+Vector3(.034,0,0),Vector3(.02,h,.045),"d6d8d4")
+
 # 보행로와 샛길은 비우고 수국 울타리 기둥에서 보도 위로 내민다.
 func covered_walk() -> void:
 	# 서쪽 ShoreRow 차양과 끝만 겹치고 꽃집 앞은 기존 벽 기울기를 따른다.
 	const LENGTH := 53.2
 	const MID := 14.86
-	# 전봇대 뒤 이음에서 식당 쪽 앞판과 밑면이 한 단 낮아진다.
-	const DROP := .76
+	# 이음부터 동쪽은 앞판과 밑면이 길을 따라 조금씩 낮아진다(N282·N303 H180, N298 H180).
 	const JOINT := 30.06
-	const TRIM := .34
-	for east: bool in [false,true]:
-		var start := JOINT if east else MID-LENGTH*.5
-		var end := MID+LENGTH*.5 if east else JOINT
-		var x := (start+end)*.5
-		var drop := DROP if east else 0.
-		piece(Vector3(x,3.78-drop,-2.48),Vector3(end-start,.10,4.51),CEILING)
-		var cut := TRIM if east else 0.
-		piece(Vector3(x,4.09-drop-cut*.5,-4.73),Vector3(end-start,1.02-cut,.146),SKIN)
-		for h: float in [3.58,4.6-cut]:
-			piece(Vector3(x,h-drop,-4.73),Vector3(end-start,.065,.22),"b7aa9f")
-	piece(Vector3(JOINT,3.42,-2.48),Vector3(.098,.83,4.51),"887971")
+	var mid := (MID-LENGTH*.5+JOINT)*.5
+	var long := JOINT-MID+LENGTH*.5
+	piece(Vector3(mid,3.78,-2.48),Vector3(long,.10,4.51),CEILING)
+	piece(Vector3(mid,4.09,-4.73),Vector3(long,1.02,.146),SKIN)
+	for h: float in [3.58,4.6]:
+		piece(Vector3(mid,h,-4.73),Vector3(long,.065,.22),"b7aa9f")
 	# N303 샛길 쪽 끝막이와 빗물관. 보행 충돌은 큰길의 기둥 목록에 등록한다.
 	var cap := Vector3(MID+LENGTH*.5,0,-4.67)
 	canopy_post = to_global(cap)
-	piece(cap+Vector3.UP*(4.079-DROP-TRIM*.5),Vector3(.067,1.04-TRIM,.33),SKIN)
 	piece(cap+Vector3.UP*1.441,Vector3(.123,2.96,.139),"b6b3ac")
-	piece(cap+Vector3(-.158,1.73,-.024),Vector3(.072,3.48,.079),"944232")
-	for y: float in [.36,2.52,3.27]:
+	for y: float in [.36,2.52]:
 		piece(cap+Vector3(-.073,y,-.024),Vector3(.257,.036,.111),"827870")
+	var last := preload("res://world/districts/shopping/CanopyEnd.gd").new()
+	last.name = "CanopyEnd"
+	add_child(last)
+	last.stand(cement,timber,JOINT,cap.x)
 	for j in 14:
 		var x := -10.95+j*3.8
-		var dy := DROP if x>=JOINT else 0.
+		var dy := maxf(0.,x-JOINT)*last.FALL
 		piece(Vector3(x,3.59-dy,-2.46),Vector3(.137,.21,4.33),"595550")
 		piece(Vector3(x+1.23,3.642-dy,-3.48),Vector3(1.34,.082,.27),"efe6cf")
-		if j>=10:
-			span(Vector3(x,3.62-dy,-4.61),Vector3(x,4.92-dy,-.36),.053,.054,"625a53")
-			piece(Vector3(x,4.37-dy,-.36),Vector3(.135,1.36,.118),"625a53")
 	# 화단 뒤는 그늘진 벽돌벽이다. 정원수 사이에 구멍 뚫린 누런 블록을 낮게 쌓은 통풍창이 있다.
 	piece(Vector3(10.62,1.81,-.24),Vector3(16.25,3.54,.20),DARK)
 	piece(Vector3(10.62,3.05,-.36),Vector3(16.2,.10,.10),"453a35")

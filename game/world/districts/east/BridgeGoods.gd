@@ -103,14 +103,14 @@ func on_bridge(bridge: HareBridge,height: Callable) -> void:
 	gear.put("mouth_deck_note",frame*Transform3D(Basis(Vector3.UP,PI).scaled(Vector3.ONE*.7),Vector3(length-2.85,8.12,HareBridge.HEAD_E-HareBridge.SKIRT+.047)))
 
 # 상판 밑에 붙어 양옆으로 삐져나온 고압선 보호판(N253 H000·N247 H315). 두 턱이 선 홈통 모양이고 밑에 든 쪽은 그을렸다.
-# 한쪽에 서너 장이고 서로 붙어 있는 정도가 다르다. 길이와 기울기는 사진 비례로 추정했다.
+# 한쪽에 두 장이 떨어져 달리고, 검은 받침이 상판 밑에 붙들고 있다. 길이와 기울기는 사진 비례로 추정했다.
 func wire_guards(bridge: HareBridge) -> void:
 	const SOOT := "17140f"
 	const OCHRE := "a87a3c"
 	const WIDE := .46
 	const TURN_UP := .60
 	var frame := bridge.global_transform
-	for item: Array in [[-1.,8.05,1.30],[-1.,9.75,1.15],[-1.,10.45,1.10],[-1.,11.55,.95],[1.,8.35,1.10],[1.,9.30,1.20],[1.,11.0,1.0]]:
+	for item: Array in [[-1.,8.05,1.30],[-1.,10.60,1.15],[1.,8.35,1.10],[1.,10.8,1.05]]:
 		var side: float = item[0]
 		var x: float = item[1]
 		var edge := bridge.edge_at(x,side)
@@ -133,6 +133,14 @@ func wire_guards(bridge: HareBridge) -> void:
 				piece(frame*(middle+turn.x*rim*(WIDE*.5-.012)-turn.y*.055),Vector3(.024,.12,long),run[2],axes)
 			for k in 2:
 				piece(frame*(middle+turn.z*long*(k-.5)*.72-turn.y*.028),Vector3(WIDE-.05,.045,.030),dark,axes)
+		# 상판 밑에서 판을 받치는 검은 ㄱ자 받침
+		for k: float in [-.15,.15]:
+			var root := Vector3(x+k,HareBridge.TOP-.80,edge.z-side*.95)
+			var hold := under+Vector3(k,-.03,side*.22)
+			var way := root.direction_to(hold)
+			var axis := Basis(Vector3.RIGHT,way.cross(Vector3.RIGHT),way).orthonormalized()
+			piece(frame*((root+hold)*.5),Vector3(.055,.075,root.distance_to(hold)),SOOT,frame.basis*axis)
+			piece(frame*(root+Vector3.UP*.03),Vector3(.12,.10,.20),SOOT,frame.basis)
 		# 상판에 매단 짧은 쇠
 		for k: float in [-.16,.16]:
 			piece(frame*(under-Vector3(-k,-.02,side*.30)),Vector3(.03,.16,.03),"4a2b1b",frame.basis)
