@@ -323,7 +323,7 @@ func nook_steps() -> void:
 	sweep(tier.slice(0,4),0.,[[.05,24.90],[.072,24.97],[.066,25.03],[.071,25.09],[.062,25.14],[.040,25.185],[-.02,25.21]],grit_skin(.36,.8,.55,.6),"CornerCement",Color(.60,.615,.61),.018)
 	for i in bend.size()-1:
 		span(Vector3(bend[i].x-.10,[26.48,26.45,26.43,26.43,27.02][i],-bend[i].y),Vector3(bend[i+1].x-.10,[26.45,26.43,26.43,27.02,27.47][i],-bend[i+1].y),.24,.09,"s#a9a598")
-	prism([bend[0]+Vector2(-.3,0),bend[1]+Vector2(-.3,0),bend[2]+Vector2(-.3,0),bend[3]+Vector2(-.32,.05),bend[5]+Vector2(-.3,-.1),bend[5]+Vector2(-1.1,-.4),Vector2(301.3,245.8),Vector2(301.3,243.1)],21.8,25.75,"s#5f5b45")
+	prism([bend[0]+Vector2(-.3,0),bend[1]+Vector2(-.3,0),bend[2]+Vector2(-.3,0),bend[3]+Vector2(-.32,.05),bend[5]+Vector2(-.3,-.1),bend[5]+Vector2(-1.1,-.4),Vector2(301.3,245.8),Vector2(301.3,243.1)],21.8,25.75,"s#6b645a")
 	# 오른쪽은 윗집을 받치는 석축. 골목 석축의 첫 모서리로 이어진다.
 	var right := [nook_at(.60,3.4),nook_at(.60,1.7),nook_at(.60,.35),Vector2(304.80,246.85)]
 	cut_stones(right,[25.3,23.7,22.9,22.9],[26.02,25.12,24.96,24.78],.08,36,"NookRight",[null,TURN_NORTH[1]])
@@ -619,6 +619,12 @@ func plank(at: Vector3,size: Vector3,turn: Basis,paint := "937c6b",bare := "a08c
 	add_child(node)
 
 func fence_patchwork() -> void:
+	# 모퉁이에서 계단 오른쪽을 따라 오르는 낮은 널담(N037)
+	for i in 19:
+		var t := -.04+i*.19
+		var p := nook_at(.62,t)
+		var low := lerpf(24.95,25.95,smoothstep(.35,3.4,t))
+		plank(Vector3(p.x,low+.50,-p.y),Vector3(.184,1.00+.04*sin(i*2.3),.024),turn_of(nook_at(.62,0.),nook_at(.62,1.)))
 	var sets := [[304.86,307.0,1.75,"board"],[307.0,308.9,1.55,"board"],[308.9,312.9,1.85,"clear"],[312.9,314.2,2.35,"tall"],[314.2,316.0,.86,"rust"],[316.0,319.0,2.05,"reed"],[319.0,321.3,.92,"rust"]]
 	for item: Array in sets:
 		var a := Vector2(item[0],along(TURN_NORTH,item[0])+.05)
@@ -1171,6 +1177,15 @@ func corner_mirror() -> void:
 	ring.transform = Transform3D(turn*Basis(Vector3.RIGHT,PI*.5),at_pole+turn.z*.30)
 	add_child(ring)
 	pole_band(Vector3(305.20,24.00,-246.78),.128)
+	# 전봇대에 단 갓 가로등(N037)
+	var bulb := Vector3(305.50,28.46,-246.62)
+	gear.pipe([Vector3(305.27,27.45,-246.76),Vector3(305.30,27.75,-246.74),bulb+Vector3(.02,-.45,.0),bulb+Vector3(0,-.10,0)],.026,"4b4640")
+	lamp_shade(Vector3.ZERO)
+	var shade := get_child(get_child_count()-1) as MeshInstance3D
+	shade.transform = Transform3D(Basis.from_scale(Vector3(1.5,1.2,1.5)),bulb)
+	((shade.material_override if shade.material_override else shade.mesh.surface_get_material(0)) as StandardMaterial3D).albedo_color = Color("a3968a")
+	tube(tubes,bulb-Vector3(0,.20,0),.05,.11,"efe6c8")
+	HareLamps.mark(self,bulb-Vector3(0,.22,0),Vector3(.14,.13,.14))
 	# 석축 위 울타리에 매단 녹슨 둥근 판(N036)
 	var plate := CylinderMesh.new()
 	plate.top_radius = .15

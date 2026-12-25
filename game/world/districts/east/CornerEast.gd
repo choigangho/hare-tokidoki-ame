@@ -598,6 +598,78 @@ func long_roof(u0: float,u1: float,v0: float,v1: float,eave: float,peak: float,o
 			var h := (peak-eave)/9.
 			b(u,eave+(i+.5)*h,-mid,.10,h+.01,(v1-v0)*(1.-(i+.45)/9.),board)
 
+# 긴 집 서쪽 끝의 낮은 흰 회벽집(N037). 붉은 함석을 인 맞배지붕이고, 서쪽 박공에 검은 뼈대와 작은 차양이 있다.
+# 사진에서 처마와 용마루의 방향과 올려본 각을 재어 자리와 키를 잡았다. x는 동쪽, z는 골목 쪽이다.
+func rust_house() -> void:
+	const LONG := 5.9
+	const DEEP := 6.6
+	const PEAK := 30.90
+	const FALL := .633
+	const MID := DEEP*.5
+	const OUT := .66
+	const DARK := "3a2f28"
+	frame(Vector3(305.44,0,-252.53),Vector3(.943,0,-.332))
+	var base := wall
+	var eave := PEAK-FALL*MID-.13
+	var lime := stucco("e6e4dc",0.,.45,3.6,0.)
+	plaster_face(0.,24.6,LONG,eave,0.,lime,"RustHouseFront")
+	b(LONG*.5,eave-.09,.03,LONG,.16,.07,DARK)
+	for x: float in [.05,1.45,2.9,4.35,LONG-.05]:
+		b(x,(24.6+eave)*.5,.012,.10,eave-24.6,.03,DARK)
+	b(2.2,27.35,.02,1.2,.75,.05,"4#4b3b30")
+	# 지붕 두 면. 잔골을 접은 함석을 두 줄로 겹쳤다.
+	var skin := ribbed_skin("8c6056",.076,.30,.05,1.,.30)
+	var slope := Vector2(MID+OUT,FALL*(MID+OUT)).length()
+	var tilt := atan(FALL)
+	for side: float in [1.,-1.]:
+		var right := base.basis*Vector3(side,0,0)
+		var up := base.basis*Vector3(0,sin(tilt),-side*cos(tilt))
+		var foot := base*Vector3(-.55 if side>0. else LONG+.12,PEAK-FALL*(MID+OUT),-MID+side*(MID+OUT))
+		var face := Transform3D(Basis(right,up,right.cross(up)),foot)
+		ribbed(face,box_poly(0.,0.,LONG+.67,slope),[0.,slope*.52],skin,func(x: float,row: int) -> float: return .24+.14*sin(x*2.7+row*1.9),"RustHouseRoof%d" % int(side),[],.076,.010)
+		# 지붕널과 처마 밑 서까래, 홈통
+		var turn := base.basis*Basis(Vector3.RIGHT,side*tilt)
+		var middle := base*Vector3(LONG*.5-.22,PEAK-FALL*(MID+OUT)*.5-.05,-MID+side*(MID+OUT)*.5)
+		piece(middle,Vector3(LONG+.60,.05,slope-.03),"4#5b4a3c",turn)
+		b(LONG*.5-.22,PEAK-FALL*(MID+OUT)-.03,-MID+side*(MID+OUT-.03),LONG+.62,.09,.035,DARK)
+		for i in 12:
+			var x := -.40+i*(LONG+.3)/11.
+			piece(base*Vector3(x,PEAK-FALL*(MID+OUT*.5)-.12,-MID+side*(MID+OUT*.5)),Vector3(.05,.07,OUT*1.15),"4#4a3a2e",turn)
+		# 서쪽 박공 널
+		piece(base*Vector3(-.54,PEAK-FALL*(MID+OUT)*.5-.09,-MID+side*(MID+OUT)*.5),Vector3(.035,.17,slope),DARK,turn)
+	b(LONG*.5-.22,PEAK+.05,-MID,LONG+.72,.07,.30,"8f8a84")
+	b(LONG*.5-.22,PEAK+.11,-MID,LONG+.72,.07,.14,"a09b94")
+	tube(tubes,base*Vector3(LONG*.5-.2,PEAK-FALL*(MID+OUT)-.09,OUT+.07),.05,.01,"4b423b")
+	gear.pipe([base*Vector3(-.5,PEAK-FALL*(MID+OUT)-.07,OUT+.06),base*Vector3(LONG,PEAK-FALL*(MID+OUT)-.11,OUT+.06)],.05,"5b5048")
+	gear.pipe([base*Vector3(.35,PEAK-FALL*(MID+OUT)-.12,OUT+.05),base*Vector3(.35,eave-.20,.08),base*Vector3(.35,24.7,.08)],.036,"d9d6cc")
+	# 서쪽 박공. x가 북에서 남으로 가는 면이다.
+	wall = Transform3D(base.basis*Basis(Vector3.UP,-PI*.5),base*Vector3(0,0,-DEEP))
+	plaster_face(0.,24.6,DEEP,eave,0.,lime,"RustHouseSide")
+	sheet(turned([[[Vector3(0,eave,0),Vector3(DEEP,eave,0),Vector3(MID,PEAK-.13,0),Vector3(MID-.01,PEAK-.13,0)],
+		[Vector2(0,eave-24.6),Vector2(DEEP,eave-24.6),Vector2(MID,PEAK-24.7),Vector2(MID,PEAK-24.7)]]]),lime,"RustHousePeak")
+	b(DEEP*.5,eave-.02,.02,DEEP,.11,.05,DARK)
+	b(DEEP*.5,27.05,.018,DEEP,.07,.04,DARK)
+	for x: float in [.06,1.6,3.3,4.5,5.5,DEEP-.06]:
+		var top := PEAK-.16-FALL*absf(x-MID)
+		b(x,(24.6+top)*.5,.014,.07,top-24.6,.035,DARK)
+	# 남쪽 칸의 어두운 창과 낮은 함석 차양
+	b(4.55,26.95,.02,1.5,.95,.05,"23211f")
+	b(4.55,26.95,.05,.05,.95,.03,DARK)
+	b(4.55,26.45,.05,1.6,.06,.06,DARK)
+	var hood := Transform3D(wall.basis*Basis(Vector3.RIGHT,.32),wall*Vector3(4.55,27.60,.33))
+	piece(hood.origin,Vector3(2.5,.03,.74),"m#7d6a58",hood.basis)
+	b(4.55,27.48,.68,2.5,.07,.03,"4#5b4638")
+	for x: float in [3.4,5.7]:
+		piece(wall*Vector3(x,27.38,.33),Vector3(.045,.045,.72),"4#54402f",wall.basis*Basis(Vector3.RIGHT,.32))
+	# 끝채를 걷어 드러난 긴 집의 서쪽 벽과, 사이를 막는 뒷벽
+	wall = base
+	for i in 12:
+		var deep := 1.25+(i+.5)*.93
+		var top := 27.75+.29*minf(deep-1.25,12.4-deep)
+		b(LONG+.12,(24.6+top)*.5,3.95-deep,.12,top-24.6,.94,"6#4a3b2f")
+	b(LONG*.5,26.9,-DEEP,LONG,4.0,.10,"s#b9b5aa")
+	wall = Transform3D.IDENTITY
+
 # 물러난 집과 집 사이의 바닥. 언덕 위에서 내려다보면 땅이 빈 자리로 하늘이 비쳤다.
 func lot_floors() -> void:
 	var front := []
@@ -613,6 +685,7 @@ func lot_floors() -> void:
 # 계단 뒤 울타리 너머의 낮은 황갈색 지붕 집. 그 서쪽에는 긴 집(B2099)의 잘린 끝을 널벽으로 막는다(corner_east.py의 FELL).
 func tan_house() -> void:
 	lot_floors()
+	rust_house()
 	var along_v := Vector2(-.307,.952)
 	var end := Vector2(328.75,254.4)
 	frame(Vector3(end.x,0,-end.y),Vector3(along_v.x,0,-along_v.y))

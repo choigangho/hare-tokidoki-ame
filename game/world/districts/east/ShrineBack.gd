@@ -26,9 +26,6 @@ func build_back(village: Node3D,height: Callable) -> void:
 	bank_wall()
 	terrace_stones()
 	close("BackBank_")
-	frame(Vector3(303.08,0,-259.77),Vector3(.276,0,.961))
-	white_gable()
-	close("BackGable_")
 	# 붉은 함석집의 사거리 쪽 옆면
 	frame(Vector3(348.75,0,-256.19),Vector3(-.007,0,1.))
 	tin_side()
@@ -242,28 +239,6 @@ func terrace_stones() -> void:
 			grit.normal_scale = 1.4
 			(get_child(-1) as MeshInstance3D).material_override = grit
 
-# 이층집 서쪽 박공. 흰 가로 널과 층 사이의 기와 눈썹지붕. x는 북쪽 끝에서 남쪽으로
-func white_gable() -> void:
-	const L := 11.58
-	var boards := gen("p_wood_lap",2.2,true,"f4f2ea")
-	sheet([[[Vector3(0,28.5,.10),Vector3(L,28.5,.10),Vector3(L,31.35,.10),Vector3(0,31.35,.10)],[Vector2(0,0),Vector2(L,0),Vector2(L,-2.85),Vector2(0,-2.85)]]],boards,"BackBoards")
-	b(L*.5,29.9,.04,L,2.8,.08,"2#e6e3d8")
-	b(L*.5,27.2,.04,L,2.7,.09,"2#d8d3c4")
-	b(L*.5,26.35,.07,L,1.0,.10,"6#57463a")
-	var turn := wall.basis*Basis(Vector3.RIGHT,.42)
-	piece(wall*Vector3(L*.5,28.55,.42),Vector3(L+.3,.07,1.0),"4a3b30",turn)
-	piece(wall*Vector3(L*.5,28.62,.42),Vector3(L+.3,.05,1.02),"43474b",turn)
-	for i in 45:
-		piece(wall*Vector3(-.12+i*.266,28.67,.42),Vector3(.075,.055,1.04),["3f4347","4b4f52","393d40"][(i*5)%3],turn)
-	b(L*.5,28.86,.14,L+.3,.14,.16,"34383b")
-	for x: float in [2.2,5.8,9.4]:
-		tin_window(x,30.05,.10,1.45,.95)
-	for x: float in [2.2,7.6]:
-		grid_window(x,27.55,1.5,1.0,4,.10)
-	for x: float in [0.05,L-.05]:
-		b(x,28.8,.12,.12,5.3,.10,"e9e6dc")
-	b(L*.5,31.38,.14,L,.14,.08,"cfcabd")
-
 func tin_side() -> void:
 	const L := 4.3
 	b(L*.5,23.75,.05,L,3.5,.10,"6#5b5d5e")
@@ -280,6 +255,9 @@ func under_steps() -> void:
 func bamboo() -> void:
 	for i in 30:
 		var t := dice.randf()*4.6
+		# 남쪽은 비운다. N037에서 흰 회벽집의 박공이 보인다.
+		if t<2.2:
+			continue
 		var k := int(t)
 		var foot: Vector2 = (BANK_LINE[k] as Vector2).lerp(BANK_LINE[k+1],t-k).lerp((BANK_BACK[k] as Vector2).lerp(BANK_BACK[k+1],t-k),dice.randf_range(.45,.8))
 		var root := Vector3(foot.x,27.1,-foot.y)
@@ -300,7 +278,7 @@ func thicket() -> void:
 	var plants := {"evergreen": [] as Array[Transform3D],"round": [] as Array[Transform3D],"sasa": [] as Array[Transform3D],"dry": [] as Array[Transform3D]}
 	var cores: Array[Transform3D] = []
 	# 옹벽 선을 따라 잰 자리, 안쪽 깊이, 가운데 높이, 크기, 종류
-	for q: Array in [[.25,.66,27.95,Vector3(.85,.95,.75),"evergreen"],[.85,.80,28.35,Vector3(.95,1.35,.90),"evergreen"],[1.30,.72,27.85,Vector3(.70,.80,.70),"evergreen"],
+	for q: Array in [[1.10,.72,27.10,Vector3(.60,.45,.60),"evergreen"],
 		[3.75,.80,28.40,Vector3(.95,1.50,.90),"evergreen"],[4.35,.76,28.45,Vector3(1.05,1.60,.95),"evergreen"],[4.15,0.,27.40,Vector3(.60,.52,.66),"round"]]:
 		var k := int(q[0])
 		var t: float = q[0]-k
@@ -336,6 +314,8 @@ func thicket() -> void:
 			var deep := dice.randf_range(item[4],item[5])
 			var foot := bank_at(t/5.,.5+deep*.5)
 			var size := dice.randf_range(.8,1.15)*lerpf(.8,2.1,smoothstep(.45,.95,deep))
+			if t<2.7:
+				size *= .42
 			var tip := Vector3(dice.randf_range(-.30,.12),0,dice.randf_range(-.25,.25))
 			plants[item[0]].append(Transform3D((Basis.from_euler(Vector3(tip.z,0,-tip.x))*Basis(Vector3.UP,dice.randf()*TAU)).scaled(Vector3.ONE*size),foot-Vector3(0,.04,0)))
 	for kind: String in plants:
