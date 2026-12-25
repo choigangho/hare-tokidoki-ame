@@ -825,6 +825,10 @@ func _ready() -> void:
 		lookout_brow.name = "LookoutBrow"
 		add_child(lookout_brow)
 		lookout_brow.build_brow(walker.hill,village,walker.height_at)
+		var vine_lane := preload("res://world/districts/west/VineLane.gd").new()
+		vine_lane.name = "VineLane"
+		add_child(vine_lane)
+		vine_lane.build_vine(walker.hill,village,walker.height_at)
 		var school_terrace := preload("res://world/districts/west/SchoolTerrace.gd").new()
 		school_terrace.name = "SchoolTerrace"
 		add_child(school_terrace)

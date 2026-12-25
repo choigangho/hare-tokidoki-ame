@@ -9,6 +9,7 @@ import tile_pass
 import ridge_link
 import west_descent
 import bamboo_turn
+import vine_lane
 import west_loop
 import north_rest
 import needle_lane
@@ -70,6 +71,9 @@ def hill(world, read, src, routes, dest):
             if 'steps' not in segment:
                 continue
             if name=='LN039' and segment['t'][0]==0:
+                continue
+            if name=='LN138' and vine_lane.ZONE.contains(line.interpolate(sum(segment['t'])/2)):
+                # 덩굴 비탈길은 vine_lane.py의 새 바닥이다.
                 continue
             if name=='LN058':
                 # 대숲 갈림길에서 정상까지는 bamboo_turn.py와 stone_ridge.py의 새 바닥이다. 정상 쪽 짧은 난간만 railing()이 채운다.
@@ -293,6 +297,7 @@ def hill(world, read, src, routes, dest):
     lower_rail[-1].extend(upper_rail.pop(0))
     north_ridge.railing(world,read(src),result)
     bamboo_turn.trim(result)
+    vine_lane.trim(result)
     result.append(grove_steps.details())
     result.append(north_ridge.junction_rails())
     from entries import porch_guard

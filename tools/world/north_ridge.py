@@ -1,6 +1,7 @@
 """북서쪽 능선의 지도상 포장 구간과 바다 쪽 난간."""
 import numpy as np
-from shapely import LineString, unary_union, Polygon, box
+from shapely import LineString, Point, unary_union, Polygon, box
+import vine_lane
 
 
 def corridor(world):
@@ -46,7 +47,8 @@ def railing(world, source, records):
             continue
         line = LineString(np.array(lane['pts'])[:,:2])
         # 갈림길을 가로막지 않도록 양쪽 끝은 비운다. 위쪽 갈림길은 bamboo_turn.py의 새 바닥이다.
-        start,end = 1.7,3.6
+        # 아래쪽은 vine_lane.py가 갈림길까지 새로 깔고 난간 줄도 그 끝에서 이어 받는다.
+        start,end = line.project(Point(vine_lane.AXIS[-1,:2]))+.35,3.6
         def trace(sign,stop):
             rail = []
             for s in np.arange(start,stop,.36):
