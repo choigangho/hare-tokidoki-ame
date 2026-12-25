@@ -1,35 +1,37 @@
 extends RefCounted
 ## 학교 위 세 갈래. 위쪽 두 길 사이의 바위와 가로등은 보행면 밖에 둔다.
-const LAMP := Vector3(158.99,41.04,-206.69)
-const POST := Vector3(158.77,41.04,-207.58)
-const BOARD := Vector3(157.12,41.78,-206.16)
+const LAMP := Vector3(161.52,41.04,-207.22)
+const POST := Vector3(161.62,41.04,-208.75)
+const BOARD := Vector3(157.52,41.55,-206.42)
+## 참 북쪽을 두르는 둥근 턱. 돌계단 어귀에서 끝나고, 그다음은 바위 옆선이다. [동서, 남북]
+const CURB := [Vector2(162.32,206.84),Vector2(162.17,207.20),Vector2(161.90,207.49),Vector2(161.50,207.69),Vector2(161.02,207.80),Vector2(160.62,207.84),Vector2(160.30,207.86)]
+const ROCK_SIDE := [Vector2(160.26,208.4),Vector2(160.22,209.1),Vector2(160.20,209.9),Vector2(160.24,210.5),Vector2(160.42,210.72)]
 
 static func build(hill: HareHill) -> void:
-	hill.wall_boundary(PackedVector3Array([BOARD, LAMP, POST]))
+	hill.wall_boundary(PackedVector3Array([BOARD,Vector3(158.62,41.04,-206.75),Vector3(158.77,41.04,-207.58)]))
+	var ring := PackedVector3Array()
+	for p: Vector2 in CURB+ROCK_SIDE:
+		ring.append(Vector3(p.x,41.2,-p.y))
+	hill.wall_boundary(ring)
+	var foot := PackedVector3Array()
+	for k in 7:
+		foot.append(LAMP+Vector3(cos(TAU*k/6.),0,sin(TAU*k/6.))*.16)
+	hill.wall_boundary(foot)
 	if DisplayServer.get_name()=="headless":
 		return
 	var parts := {}
-	for row: Array in [[.155,.19,.39],[.36,.153,.08],[.475,.119,.19],[.593,.107,.062],
-			[2.44,.063,3.72],[4.29,.11,.085],[4.44,.188,.224],[4.59,.228,.075]]:
-		hill.tube(parts,LAMP+Vector3.UP*row[0],row[1],row[2],"e8e0ca" if row[0]==4.44 else "be8478")
-	hill.tube(parts,POST+Vector3.UP*4.37,.113,9.20,"a3a5a2")
+	hill.tube(parts,POST+Vector3.UP*3.6,.118,10.74,"868e94")
 	for h: float in [1.1,1.95,3.8,4.04,5.2,5.6]:
-		hill.tube(parts,POST+Vector3.UP*h,.122,.034,"575855")
+		hill.tube(parts,POST+Vector3.UP*h,.126,.034,"8b8e8c")
 	# N060 동쪽 지붕 너머 학교 쪽으로 내려가는 한 가닥. 양쪽 기둥 끝에서 받아
 	# 중간 기둥 없이도 아래 기와의 가장 높은 모서리를 피한다.
 	var top := POST+Vector3.UP*8.86
 	var end := preload("res://world/districts/school/SchoolLine.gd").POSTS[3]+Vector3.UP*8.83
-	hill.tube(parts,top,.124,.064,"575855")
+	hill.tube(parts,top,.13,.064,"575855")
 	hill.tube(parts,end,.178,.064,"575855")
-	hill.finish_tubes(parts,14)
-	hill.span(POST+Vector3.UP*3.7,POST+Vector3(-.43,3.88,.19),.054,.054,"575855")
-	hill.piece(POST+Vector3(-.55,3.87,.24),Vector3(.51,.099,.165),"a3a5a2",Basis(Vector3.UP,.41))
+	hill.finish_tubes(parts,18)
+	hill.span(POST+Vector3.UP*5.0,POST+Vector3(-.30,5.34,.12),.07,.05,"8d8a5c")
 	cable(hill,top,end,.25)
-	var frame := Basis(Vector3.UP,.68)
-	for side: float in [-1,1]:
-		hill.piece(BOARD+frame.x*side*.174+Vector3.UP*.51,Vector3(.036,1.27,.045),"bbbdb7",frame)
-	hill.piece(BOARD+Vector3.UP*.996,Vector3(.415,.44,.051),"e3e3d9",frame)
-	hill.piece(BOARD+Vector3.UP*.64,Vector3(.346,.098,.036),"bbc5ba",frame)
 	loft(hill)
 	stair_gable(hill)
 
@@ -40,23 +42,8 @@ static func net(hill: HareHill,source: PackedVector3Array) -> void:
 	for i in path.size():
 		path[i].z -= preload("res://world/districts/west/LookoutStair.gd").inset(path[i].x)
 	hill.wall_boundary(path)
-	# 철망은 긴 참의 아래쪽 끝에서 멎고, 그 밑 세 단에는 턱과 낭떠러지 경계만 이어진다.
-	var bottom := path.size()-3
-	for i in range(bottom+1):
-		var foot := path[i]
-		if i%3==0 or i>=bottom:
-			hill.piece(foot+Vector3.UP*.5,Vector3(.048,1.0,.048),"407e76")
-		if i==0:
-			continue
-		var last := path[i-1]
-		for j in 11:
-			var rise := Vector3.UP*(.19+j*.079)
-			var size := .037 if j==10 else .006
-			hill.span(last+rise,foot+rise,size,size,"528e83")
-		var count := ceili(last.distance_to(foot)/.078)
-		for j in count:
-			hill.piece(last.lerp(foot,float(j)/count)+Vector3.UP*.56,Vector3(.007,.81,.007),"47776c")
-
+	# 턱과 철망은 LookoutStair.gd net_run이 이 선을 따라 세운다.
+	hill.view_net = path
 
 static func cable(hill: HareHill,a: Vector3,b: Vector3,drop: float) -> void:
 	var last := a
@@ -71,15 +58,8 @@ static func gutter(hill: HareHill,path: PackedVector3Array) -> void:
 	hill.wall_boundary(path)
 	if DisplayServer.get_name()=="headless":
 		return
-	preload("res://world/districts/west/SchoolFork.gd").low_edge(hill,path)
-	for i in range(1,path.size()):
-		var a := path[i-1]+Vector3.UP*.094
-		var b := path[i]+Vector3.UP*.094
-		var side := Vector3.UP.cross(b-a).normalized()
-		hill.span(a,b,.122,.011,"343831")
-		for sign_side: float in [-1.,1.]:
-			var shift := side*sign_side*.087+Vector3.UP*.021
-			hill.span(a+shift,b+shift,.063,.10,"6d6b64")
+	# 턱과 바닥은 LookoutStair.gd drain이 그린다.
+	hill.view_drain = path
 	# 덮개는 맨 아래 디딤판과 나란히 놓아 챌판을 가로지르지 않는다.
 	var frame := Basis(Vector3.UP,-1.155)
 	var center := Vector3(159.48,41.201,-205.19)
@@ -106,10 +86,6 @@ static func loft(hill: HareHill) -> void:
 			hill.piece(center+turn*Vector3(.93*side,height*.5-2.8,z),Vector3(.044,height,.20),wood[j%5],turn)
 		hill.piece(center+turn*Vector3(.94*side,-1.58,-1.08),Vector3(.068,2.26,.067),"786454",turn)
 	hill.piece(center,Vector3(2.24,.062,2.83),"602a26",slope)
-	for i in 39:
-		var seam := i%10==4
-		var tint: String = "ac8068" if seam else ["6a2e26","652b28","713832"][i%3]
-		hill.piece(center+slope*Vector3((i-19)*.057,.034,0),Vector3(.024,.028 if seam else .012,2.84),tint,slope)
 	hill.piece(center+slope*Vector3(0,-.048,-1.39),Vector3(2.2,.068,.05),"533b31",slope)
 
 	# 빗물받이에서 꺾여 널벽을 타고 내려오는 관과 비탈 쪽 짧은 덧지붕.
