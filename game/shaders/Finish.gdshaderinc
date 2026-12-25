@@ -166,6 +166,8 @@ void finish_runs(vec3 p,vec2 ft_at,float ft_fade,inout vec3 albedo,inout float r
 	float fr_long = mix(.14,1.9,fr_much*smoothstep(.35,.85,.65*fr_streak+.35*fr_thin));
 	float fr_ink = (1.-smoothstep(.15,1.,fr_down/fr_long))*mix(.55,1.,fr_streak);
 	fr_ink = clamp(fr_ink*(1.+.9*fr_grain),0.,1.)*clamp(fr_top.y*1.7,0.,1.)*ft_fade;
+	// 이미 어두운 돌에는 옅게 앉힌다. 그대로 곱하면 돌 하나만 새까매진다.
+	fr_ink *= mix(.3,1.,smoothstep(.04,.15,dot(albedo,vec3(.2126,.7152,.0722))));
 	albedo = mix(albedo,albedo*vec3(.36,.35,.32)+vec3(.006,.007,.005),fr_ink*.92);
 	rough = mix(rough,.92,fr_ink*.6);
 }
