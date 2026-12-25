@@ -6931,14 +6931,14 @@ func check_hill() -> void:
 		if rail.size()>12 and rail[-1].distance_to(Vector3(292.49,16.69,-161.73))<.3 and absf(rail[0].y-13.8)<.1:
 			sando_ends += rail.size()
 		continuous = sando_ends==66
-		if rail[0].distance_to(Vector3(133.39,52.156,-185.36))<.12:
-			# 위쪽 나무 난간 끝점에서 철망이 이어진다. 두 난간이 같은 점을 써야 한 줄로 본다.
+		if rail[0].distance_to(hill.brow_net[0])<.01:
+			# 맨 위 굽이 철망의 끝점에서 철망이 이어진다. 두 난간이 같은 점을 써야 한 줄로 본다.
 			for next in hill.rails:
 				if next[0].distance_to(rail[-1])<.01 and next[-1].distance_to(Vector3(159.85,41.37,-203.44))<.12:
 					rail = rail+next.slice(1)
 					break
 			# 긴 참 옆에서는 경계점이 가운데 하나 더 들어간다.
-			sea_connected = rail.size()==63 and rail[-1].distance_to(Vector3(159.85,41.37,-203.44))<.12
+			sea_connected = rail.size()==hill.brow_net.size()+18 and rail[-1].distance_to(Vector3(159.85,41.37,-203.44))<.12
 			for j in range(rail.size()):
 				var dir := rail[mini(j+1,rail.size()-1)]-rail[maxi(j-1,0)]
 				var p := rail[j]
