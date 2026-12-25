@@ -50,7 +50,7 @@ func build_pass(village: Node3D,height: Callable) -> void:
 	# 절 담 밑의 볕에 바랜 황갈색 막돌(N102)
 	tan_rubble = rubble.duplicate()
 	var sunned := Shader.new()
-	sunned.code = tan_rubble.shader.code.replace("	ROUGHNESS = .95;","	ALBEDO *= vec3(1.44,1.25,1.0);\n	ROUGHNESS = .95;")
+	sunned.code = HareSwap.text(tan_rubble.shader.code,["	ROUGHNESS = .95;","	ALBEDO *= vec3(1.44,1.25,1.0);\n	ROUGHNESS = .95;"])
 	tan_rubble.shader = sunned
 	level_of = height
 	gear = HareStreetProps.new()

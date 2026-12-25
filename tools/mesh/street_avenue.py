@@ -19,8 +19,34 @@ def stripe_mats(p, seed):
     p.mat('steel', '#ffffff', .55, .30, tex=paint('#868a86', seed + 2, 128, streak=.35, rust=.35, dirt=.3)); p.mat('dark', '#1a1c1c', .7); p.mat('zinc', '#7d8180', .5, .4)
 
 
+def cement(seed, size=640):
+    """거푸집 널 자국, 드러난 잔자갈, 기포 구멍, 위에서 흐른 물때가 있는 콘크리트."""
+    rng = np.random.default_rng(seed); w = h = size; y, x = np.mgrid[0:h, 0:w] / size
+    a = np.ones((h, w, 3)) * np.array((146, 143, 134.)); a *= (.84 + .22 * noise(w, h, 90, rng) + .12 * noise(w, h, 14, rng))[..., None]; a *= (1 + .10 * (rng.random((h, w)) - .5))[..., None]
+    board = np.floor(y * 6 + .012 * noise(w, h, 60, rng)); a *= (1 + .05 * np.sin(board * 2.7))[..., None]; seam = np.abs((y * 6) % 1 - .02) < .010; a[seam] *= .74
+    g = noise(w, h, 5, rng); show = np.clip((noise(w, h, 70, rng) - .52) * 5, 0, 1); stone = (g > .60) & (rng.random((h, w)) < .92) & (show > .25); a[stone] = a[stone] * .55 + np.array((118, 108, 94)) * .55
+    hole = noise(w, h, 4, rng) > .885; a[hole] *= .48
+    run = np.interp(np.arange(w), np.linspace(0, w, 46), rng.random(46) ** 2.2); s = (run[None, :] * np.exp(-y * 2.2) * .55)[..., None]; a = a * (1 - s) + np.array((58, 57, 50)) * s
+    foot = (np.clip((y - .10) / .22, 0, 1) * (.35 + .75 * noise(w, h, 34, rng)) * .42)[..., None]; a = a * (1 - foot) + np.array((82, 84, 60)) * foot
+    e = np.minimum(np.minimum(x, 1 - x), y); a *= (1 + .16 * np.exp(-e * 70) * noise(w, h, 10, rng))[..., None]
+    return Image.fromarray(a.clip(0, 255).astype(np.uint8))
+
+
 def footing(p, w, d, h, seed, z0=-.55):
-    p.mat('footing', '#ffffff', .95, tex=paint('#8d897f', seed, 256, streak=.30, dirt=.55, edge=.10, fade=.16)); p.rbox('footing', -w / 2, w / 2, -d / 2, d / 2, z0, h, r=.018, seg=1 if p.far else 2)
+    """콘크리트 받침. 옆면은 위 30cm 만 그림의 윗부분을 써서 결이 늘어나지 않는다."""
+    p.mat('footing', '#ffffff', .95, tex=cement(seed)); rng = np.random.default_rng(seed); c = .012; n = 1 if p.far else 9; V, F, UV = [], [], []
+    corner = [(-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2)]; run = 0.
+    for i in range(4):
+        (ax, ay), (bx, by) = corner[i], corner[(i + 1) % 4]; long = math.hypot(bx - ax, by - ay); ox, oy = (by - ay) / long, -(bx - ax) / long
+        for k in range(n):
+            u0, u1 = k / n, (k + 1) / n; k0 = len(V)
+            for u in (u0, u1):
+                # 모서리는 조금씩 깨져 물러났다.
+                chip = 0 if p.far else (.010 * abs(math.sin(u * 23 + seed + i)) ** 4 if 0 < u < 1 else 0); x, y = ax + (bx - ax) * u, ay + (by - ay) * u; ex = c * ((1 if u == 0 else -1 if u == 1 else 0)); tx, ty = (bx - ax) / long * ex, (by - ay) / long * ex
+                for z, q in ((z0, 0), (h - c - chip, 0), (h, c + chip)): V.append((x - ox * q + (tx if q else 0), y - oy * q + (ty if q else 0), z)); UV.append((run + long * u, (h - z) / 1.1))
+            F += [k0, k0 + 3, k0 + 4, k0, k0 + 4, k0 + 1, k0 + 1, k0 + 4, k0 + 5, k0 + 1, k0 + 5, k0 + 2]
+        run += long * .37
+    p.add('footing', V, F, UV); m = c + .010; q = [(-w / 2 + c, -d / 2 + c), (w / 2 - c, -d / 2 + c), (w / 2 - c, d / 2 - c), (-w / 2 + c, d / 2 - c)]; p.add('footing', [(x, y, h - .0005) for x, y in q], [0, 1, 2, 0, 2, 3], [(x + .3, y + .62) for x, y in q])
 
 
 def banded(p, r, z0, z1, step, n, first=0):
@@ -204,7 +230,8 @@ def _(p, far):
 
 
 def cabinet(p, far, W, D, H, doors, seed, tone):
-    p.far = far; stripe_mats(p, seed); footing(p, W + .16, D + .16, .18, seed + 3, -.95); s = 1 if far else 2; p.mat('shell', '#ffffff', .5, .05, tex=paint(tone, seed + 4, 512, streak=.45, rust=.05, dirt=.55, edge=.06, fade=.10)); p.mat('door', '#ffffff', .5, .05, tex=paint(tone, seed + 5, 512, streak=.38, rust=.03, dirt=.45, edge=.14, fade=.10)); f = -D / 2
+    # 원본(N168·N173·N184)의 두 함은 통풍 살과 딱지가 없는 매끈한 상자다.
+    p.far = far; stripe_mats(p, seed); footing(p, W + .16, D + .16, .18, seed + 3, -.95); s = 1 if far else 2; p.mat('shell', '#ffffff', .5, .05, tex=paint(tone, seed + 4, 512, streak=.28, rust=0., dirt=.40, edge=.08, fade=.06)); p.mat('door', '#ffffff', .5, .05, tex=paint(tone, seed + 5, 512, streak=.24, rust=0., dirt=.32, edge=.12, fade=.06)); f = -D / 2
     p.rbox('shell', -W / 2, W / 2, f, D / 2, .18, .18 + H, r=.012, seg=s)
     top = .18 + H; V = [(-W / 2 - .05, f - .06, top), (W / 2 + .05, f - .06, top), (W / 2 + .05, D / 2 + .04, top), (-W / 2 - .05, D / 2 + .04, top)]; up = [(x, y, z + (.045 if y < 0 else .020)) for x, y, z in V]; q = V + up; F = [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7]
     for i in range(4): j = (i + 1) % 4; F += [i, j, 4 + j, i, 4 + j, 4 + i]
@@ -215,29 +242,26 @@ def cabinet(p, far, W, D, H, doors, seed, tone):
         if far: continue
         for z in (.30, .18 + H * .5, top - .14): x = a + (.012 if m > 0 else w - .012); p.seg('zinc', (x, f - .022, z - .04), (x, f - .022, z + .04), .008, n=8)
         z = .18 + H * .52; p.rbox('zinc', hx - .018, hx + .018, f - .030, f - .015, z - .075, z + .075, r=.006, seg=1); p.rbox('dark', hx - .009, hx + .009, f - .052, f - .028, z - .05, z + .02, r=.005, seg=1)
-        for t in (.30, top - .22):
-            for k in range(6): zz = t + .02 * k; p.box('dark', a + w * .5 - .10, a + w * .5 + .10, f - .0195, f - .017, zz, zz + .006); p.bar('door', (a + w * .5 - .105, f - .024, zz + .010), (a + w * .5 + .105, f - .024, zz + .010), .012, .004)
     if not far:
         for s_ in (-1, 1):
             for x in (-.6, .6): p.ring('zinc', (x * W / 2, s_ * D * .3, top + .052), .018, .005, axis='x', n=12, m=5)
     return top
 
 
-def warn_label(d, k):
-    d.rectangle([0, 0, 200 * k, 130 * k], fill='#c79a22'); d.polygon([(38 * k, 100 * k), (72 * k, 36 * k), (106 * k, 100 * k)], outline='#20201f', width=5 * k); d.line([(75 * k, 52 * k), (67 * k, 74 * k), (77 * k, 74 * k), (69 * k, 93 * k)], fill='#20201f', width=5 * k); word(d, k, '高圧', 150, 50, 36, '#20201f', .5); word(d, k, '危険', 150, 92, 36, '#a5231b', .6)
-
-
-@prop('avenue_relay_box', '선로 옆 잿빛 제어함. 0.84×0.52 m, 높이 1.42 m. 문 둘, 콘크리트 받침. 앞이 -y')
+@prop('avenue_relay_box', '선로 옆 푸른 잿빛 제어함. 0.84×0.50 m, 높이 1.42 m. 문 둘, 콘크리트 받침. 앞이 -y')
 def _(p, far):
-    cabinet(p, far, .84, .50, 1.18, 2, 1551, '#9ea29f'); writing(p, 'warn', (200, 130), warn_label, 1557); p.face('warn', (.12, -.2695, .98), X, Z, .19, .124, fit=True); p.rbox('shell', -.56, -.42, -.12, .12, .55, 1.0, r=.012, seg=1); p.path('ink', [(-.49, 0, -.02), (-.49, 0, .56)], .024, n=8)
-    def tag(d, k): d.rectangle([0, 0, 220 * k, 80 * k], fill='#d6d4c9'); word(d, k, '参道踏切 制御', 110, 40, 28, '#26282a', .4, wide=200)
-    writing(p, 'tag', (220, 80), tag, 1558); p.face('tag', (-.32, -.2695, .96), X, Z, .22, .08, fit=True)
+    top = cabinet(p, far, .84, .50, 1.18, 2, 1551, '#9aa3a8')
+    if not far:
+        # 뚜껑 앞을 눌러 잠그는 작은 걸쇠
+        for x in (-.24, .24): p.rbox('dark', x - .022, x + .022, -.324, -.262, top - .062, top + .012, r=.005, seg=2); p.rbox('zinc', x - .012, x + .012, -.330, -.318, top - .050, top - .006, r=.003, seg=1)
 
 
-@prop('avenue_relay_tall', '선로 옆 흰 기기함. 1.30×0.72 m, 높이 2.05 m. 문 둘. 앞이 -y')
+@prop('avenue_relay_tall', '선로 옆 흰 기기함. 1.30×0.70 m, 높이 2.05 m. 문 둘, 양옆에 검은 걸쇠. 앞이 -y')
 def _(p, far):
-    cabinet(p, far, 1.30, .70, 1.80, 2, 1561, '#c3c3ba'); writing(p, 'warn', (200, 130), warn_label, 1567); p.face('warn', (.20, -.3695, 1.45), X, Z, .24, .156, fit=True)
-    for x in (.0,): p.path('ink', [(.45, .38, -.02), (.45, .38, .55)], .03, n=8); p.path('ink', [(.33, .38, -.02), (.33, .38, .55)], .03, n=8)
+    cabinet(p, far, 1.30, .70, 1.80, 2, 1561, '#c6c8c4')
+    for x in (-.655, .655): p.rbox('dark', x - .014, x + .014, -.372, -.300, 1.20, 1.29, r=.006, seg=1 if far else 2)
+    if not far:
+        for x in (.33, .45): p.path('ink', [(x, .38, -.02), (x, .38, .55)], .03, n=8)
 
 
 @prop('avenue_mark_post', '선로 옆의 노랑 검정 짧은 표지봉. 높이 0.95 m')
@@ -412,7 +436,7 @@ FOODS = [('いりこラーメン', '#b9532a'), ('鯛めし', '#c78b3e'), ('ぎ�
 @prop('avenue_frozen_vending', '흰 냉동식품 자판기 「潮のごちそう」. 폭 1.04 m, 깊이 0.86 m, 높이 1.86 m. 검은 틀 창 안에 음식 사진 열. 앞이 -y')
 def _(p, far):
     p.far = far; W, D, H = 1.04, .84, 1.86; f = -D / 2; s = 1 if far else 3; p.mat('shell', '#ffffff', .4, tex=paint('#bcbdb8', 1661, 512, streak=.25, dirt=.45, edge=.05, fade=.05)); p.mat('dark', '#17191a', .5); p.mat('steel', '#8b8f8e', .35, .45); p.mat('rubber', '#202121', .8)
-    p.rbox('shell', -W / 2, W / 2, f + .07, D / 2, .07, H, r=.014, seg=s); p.rbox('shell', -W / 2, W / 2, f, f + .064, .09, H, r=.012, seg=s); p.box('rubber', -W / 2 + .02, W / 2 - .02, f + .05, D / 2 - .03, 0, .09); p.box('rubber', -W / 2 + .008, W / 2 - .008, f + .062, f + .072, .10, H - .01)
+    p.rbox('shell', -W / 2, W / 2, f + .07, D / 2, .07, H, r=.014, seg=s); p.rbox('shell', -W / 2, W / 2, f + .046, f + .064, .09, H, r=.006, seg=1); p.box('rubber', -W / 2 + .02, W / 2 - .02, f + .05, D / 2 - .03, 0, .09); p.box('rubber', -W / 2 + .008, W / 2 - .008, f + .062, f + .072, .10, H - .01)
     x0, x1, z0, z1 = -.44, .25, .74, 1.72
     def art(d, k):
         rng = np.random.default_rng(1662); d.rectangle([0, 0, 700 * k, 1000 * k], fill='#101213')
@@ -424,7 +448,29 @@ def _(p, far):
             for _ in range(26):
                 a, q = rng.uniform(0, 6.28), 58 * math.sqrt(rng.random()); cx, cy = x + 108 + q * math.cos(a), y + 87 + q * .82 * math.sin(a); e, g = rng.uniform(6, 18), rng.uniform(4, 12); col = base * rng.uniform(.6, 1.45) if rng.random() < .8 else np.array(((90, 120, 60), (220, 205, 160), (170, 60, 40))[rng.integers(3)]); d.ellipse([(cx - e) * k, (cy - g) * k, (cx + e) * k, (cy + g) * k], fill=tuple(int(v) for v in col.clip(0, 240)))
             word(d, k, name, x + 108, y + 184, 27, '#2a2320', .5, wide=204); word(d, k, '¥' + str(600 + i * 137 % 7 * 100), x + 108, y + 216, 27, '#9c281d', .6)
-    p.mat('art', '#ffffff', .25, tex=supersample((700, 1000), art, 2), emit='#3a3a3a', emit_tex=True); p.rbox('dark', x0 - .025, x1 + .025, f - .012, f + .02, z0 - .025, z1 + .025, r=.008, seg=1); p.face('art', (x0, f - .0135, z0), X, Z, x1 - x0, z1 - z0, fit=True)
+    # 유리 안쪽으로 파인 진열장. 음식 상자를 층마다 하나씩 세웠다.
+    p.mat('art', '#ffffff', .45, tex=supersample((700, 1000), art, 2), emit='#3a3a3a', emit_tex=True); p.mat('pack', '#c9c3b4', .6); p.mat('lamp', '#e9ece8', .3, emit='#6a6d6a'); g = f + .046
+    # 문 앞판은 진열장 자리를 비운 네 조각이다. 그림은 한 장을 이어 쓴다.
+    e = .010; xs, zs = (-W / 2 + e, x0 - .024, x1 + .024, W / 2 - e), (.09 + e, z0 - .024, z1 + .024, H - e)
+    for a, c, lo, hi in ((xs[0], xs[3], zs[0], zs[1]), (xs[0], xs[3], zs[2], zs[3]), (xs[0], xs[1], zs[1], zs[2]), (xs[2], xs[3], zs[1], zs[2])): p.add('shell', [(a, f, lo), (c, f, lo), (c, f, hi), (a, f, hi)], [0, 1, 2, 0, 2, 3], [(u / W + .5, 1 - v / H) for u, v in ((a, lo), (c, lo), (c, hi), (a, hi))])
+    out, inn = [(-W / 2, .09), (W / 2, .09), (W / 2, H), (-W / 2, H)], [(xs[0], zs[0]), (xs[3], zs[0]), (xs[3], zs[3]), (xs[0], zs[3])]
+    for i in range(4):
+        j = (i + 1) % 4; ring = [(out, i, f + .060), (out, j, f + .060), (out, j, f + e), (out, i, f + e)]; p.add('shell', [(q[k][0], y, q[k][1]) for q, k, y in ring], [0, 1, 2, 0, 2, 3], [(0, 0), (1, 0), (1, .05), (0, .05)])
+        ring = [(out, i, f + e), (out, j, f + e), (inn, j, f), (inn, i, f)]; p.add('shell', [(q[k][0], y, q[k][1]) for q, k, y in ring], [0, 1, 2, 0, 2, 3], [(0, .05), (1, .05), (1, .08), (0, .08)])
+    p.face('dark', (x0, g - .001, z0), X, Z, x1 - x0, z1 - z0, fit=True)
+    for a, c, lo, hi in ((x0 - .028, x0, z0 - .028, z1 + .028), (x1, x1 + .028, z0 - .028, z1 + .028)): p.rbox('dark', a, c, g - .046, g + .002, lo, hi, r=.007, seg=s)
+    for lo, hi in ((z0 - .028, z0), (z1, z1 + .028)): p.rbox('dark', x0 - .028, x1 + .028, g - .046, g + .002, lo, hi, r=.007, seg=s)
+    cw, ch = (x1 - x0) / 3, (z1 - z0) / 4
+    for i in range(12):
+        c, r = i % 3, i // 3; a, top = x0 + c * cw + .012, z1 - r * ch - .014; e, low = a + cw - .024, top - ch + .034; u0, u1 = (14 + c * 228) / 700, (230 + c * 228) / 700; v0, v1 = (247 + r * 247) / 1000, (12 + r * 247) / 1000
+        lean = .010; y0, y1 = g - .026, g - .026 + lean
+        p.add('art', [(a, y0, low), (e, y0, low), (e, y1, top), (a, y1, top)], [0, 1, 2, 0, 2, 3], [(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
+        if far: continue
+        for V in ([(a, y0, low), (a, y1, top), (a, g, top), (a, g, low)], [(e, y0, low), (e, g, low), (e, g, top), (e, y1, top)], [(a, y1, top), (e, y1, top), (e, g, top), (a, g, top)]): p.add('pack', V, [0, 1, 2, 0, 2, 3], [(0, 0), (1, 0), (1, 1), (0, 1)])
+    for r in range(1, 5):
+        z = z1 - r * ch; p.box('steel', x0, x1, g - .038, f, z + .004, z + .010); p.box('lamp', x0 + .01, x1 - .01, g - .040, g - .037, z + .003, z + .011)
+    for c in (1, 2): p.box('dark', x0 + c * cw - .004, x0 + c * cw + .004, g - .036, g, z0, z1)
+    p.box('lamp', x0 + .02, x1 - .02, g - .034, g - .006, z1 - .010, z1 - .002)
     # 단추 판, 화면, 지폐와 동전, 꺼냄 구멍
     def pad(d, k):
         d.rectangle([0, 0, 200 * k, 420 * k], fill='#b9bab5'); d.rounded_rectangle([20 * k, 16 * k, 180 * k, 140 * k], 6 * k, fill='#141b22'); word(d, k, '番号を', 100, 54, 32, '#8fc3d8'); word(d, k, 'えらぶ', 100, 98, 32, '#8fc3d8')
@@ -436,7 +482,18 @@ def _(p, far):
     if not far:
         for x in (-.42, .42):
             for y in (f + .12, D / 2 - .10): p.cyl('steel', x, y, 0, .08, .025, n=10)
-        for i in range(9): p.box('dark', W / 2 - .002, W / 2 + .002, .10, .34, .30 + i * .028, .312 + i * .028)
+        # 옆판: 눌러 접은 테두리와 가운데 골 두 줄, 방열 살, 나사, 바랜 안전 딱지
+        for side in (-1, 1):
+            q = side * W / 2; lay = lambda out: sorted((q - side * .002, q + side * out)); y0, y1 = f + .13, D / 2 - .06
+            for a, c, lo, hi in ((y0, y1, 1.76, 1.772), (y0, y1, .188, .20), (y0, y0 + .012, .188, 1.772), (y1 - .012, y1, .188, 1.772)): p.rbox('shell', *lay(.005), a, c, lo, hi, r=.002, seg=2)
+            for z in (.86, 1.30): p.rbox('shell', *lay(.0045), y0 + .05, y1 - .05, z, z + .022, r=.002, seg=2)
+            for i in range(14): z = .27 + i * .030; p.box('dark', *lay(.0008), y0 + .08, y1 - .08, z, z + .013); p.bar('shell', (q + side * .004, y0 + .075, z + .017), (q + side * .004, y1 - .075, z + .017), .010, .007)
+            for a in (y0 + .006, y1 - .006):
+                for z in (.24, .62, 1.0, 1.38, 1.72): p.seg('steel', (q, a, z), (q + side * .007, a, z), .006, n=8)
+        # 문 경첩, 열쇠통, 위판 턱
+        for z in (.22, 1.70): p.seg('steel', (-W / 2 - .006, f + .066, z - .05), (-W / 2 - .006, f + .066, z + .05), .010, n=10)
+        p.seg('steel', (W / 2 - .045, f - .012, .70), (W / 2 - .045, f + .004, .70), .017, n=16); p.box('dark', W / 2 - .0465, W / 2 - .0435, f - .0128, f - .011, .691, .709)
+        p.rbox('shell', -W / 2 - .006, W / 2 + .006, f - .008, D / 2 + .004, H - .004, H + .020, r=.006, seg=2)
         p.path('rubber', [(-W / 2 + .05, D / 2 + .01, .30), (-W / 2 + .05, D / 2 + .03, .10), (-W / 2 - .12, D / 2 + .02, .012)], .011, n=6)
 
 
