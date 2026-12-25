@@ -160,22 +160,37 @@ def _(p, far):
             for z in (-.165, .165): screw(p, 'edge', x, -.008, z, .005)
 
 
-@prop('mouth_stone_post', '골목 어귀의 화강암 표지석. 0.17 m 네모, 높이 0.80 m. 두 면에 「うしお小路」「この先 坂道」를 새겼다')
+@prop('mouth_stone_post', '골목 어귀의 화강암 표지석. 0.17 m 네모, 높이 0.80 m. 머리는 홈으로 나뉜 네모 토막이고 꼭대기는 낮은 사각뿔. 두 면에 「うしお小路」「この先 坂道」를 새겼다')
 def _(p, far):
     def stone(seed, text=None):
         w, h = 192, 896; rng = np.random.default_rng(seed); a = np.ones((h, w, 3)) * np.array([158, 152, 143.])
         a *= (.80 + .34 * rng.random((h, w)) ** 1.4 * 1. + .10 * noise(w, h, 40, rng))[..., None]; pink = (rng.random((h, w)) > .93)[..., None]; a = np.where(pink, a * np.array([.62, .60, .60]), a)
         a = np.asarray(Image.fromarray(a.clip(0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(.7)), float)
         if text:
-            m = supersample((w, h), lambda d, k: (d.rectangle([0, 0, w * k, h * k], fill='#000000'), column(d, k, text, w / 2, 150, 118, '#ffffff', 1, 1.05, True)), 2).convert('L'); q = np.asarray(m, float)[..., None] / 255
+            m = supersample((w, h), lambda d, k: (d.rectangle([0, 0, w * k, h * k], fill='#000000'), column(d, k, text, w / 2, 215, 106, '#ffffff', 1, 1.05, True)), 2).convert('L'); q = np.asarray(m, float)[..., None] / 255
             hi = np.asarray(m.transform((w, h), Image.AFFINE, (1, 0, -3, 0, 1, -3)), float)[..., None] / 255; a = a + 46 * np.clip(hi - q, 0, 1); a = a * (1 - q * .90) + np.array([36, 35, 36]) * q * .90 * (.85 + .3 * noise(w, h, 9, rng))[..., None]
         y = np.linspace(0, 1, h)[:, None]; d = (np.clip((y - .80) / .20, 0, 1) ** 1.4 * .65 * (.4 + noise(w, h, 22, rng)) + np.clip(.05 - y, 0, 1) * 6 * noise(w, h, 18, rng))[..., None].clip(0, .8); a = a * (1 - d) + np.array([74, 70, 58]) * d
         return Image.fromarray(a.clip(0, 255).astype(np.uint8))
     p.mat('front', '#ffffff', .85, tex=stone(571, 'うしお小路')); p.mat('side', '#ffffff', .85, tex=stone(572, 'この先坂道')); p.mat('rough', '#ffffff', .9, tex=stone(573)); r = .085; c = .012
-    ring = lambda q, z, e: [(-q + e, -q, z), (q - e, -q, z), (q, -q + e, z), (q, q - e, z), (q - e, q, z), (-q + e, q, z), (-q, q - e, z), (-q, -q + e, z)]
-    lo, hi, top = ring(r, -.03, c), ring(r, .775, c), ring(r - .030, .800, .010)
+    # 네 모서리를 높이마다 조금씩 다르게 깎아 부딪혀 떨어진 자국을 낸다. 글을 새긴 앞면은 거의 평평하게 둔다.
+    rng = np.random.default_rng(574); N = 3 if far else 30; Z = np.linspace(-.03, .735, N + 1); chips = np.full((N + 1, 4), c * .7); girth = np.full(N + 1, r)
+    if not far:      # 머리와 몸통을 나누는 홈
+        Z[-7:] = (.640, .646, .650, .662, .666, .672, .735); girth[-5:-3] = r - .011
+    if not far:
+        chips += .004 * rng.random((N + 1, 4))
+        for q in range(4):
+            for k in rng.choice(N - 1, 4, replace=False) + 1: chips[k, q] += rng.uniform(.004, .012); chips[k - 1, q] += .004; chips[k + 1, q] += rng.uniform(.001, .005)
+        chips[:, 0] += .010; chips[-7:] = c * .6
+    def ring(q, z, e): return [(-q + e[0], -q, z), (q - e[1], -q, z), (q, -q + e[1], z), (q, q - e[2], z), (q - e[2], q, z), (-q + e[3], q, z), (-q, q - e[3], z), (-q, -q + e[0], z)]
+    rows = [ring(girth[k] + (0 if far else .0010 * math.sin(k * 1.7)), z, chips[k]) for k, z in enumerate(Z)]; v = 1 - (Z - Z[0]) / (Z[-1] - Z[0]); top = ring(.012, .800, [.004] * 4)
     for i, m in enumerate(('front', 'rough', 'side', 'rough', 'rough', 'rough', 'rough', 'rough')):
-        j = (i + 1) % 8; uv = [(0, 1), (1, 1), (1, 0), (0, 0)] if i % 2 == 0 else [(0, 1), (.06, 1), (.06, 0), (0, 0)]; p.add(m, [lo[i], lo[j], hi[j], hi[i]], [0, 1, 2, 0, 2, 3], uv); p.add('rough', [hi[i], hi[j], top[j], top[i]], [0, 1, 2, 0, 2, 3], [(0, .04), (1, .04), (.9, 0), (.1, 0)])
+        j = (i + 1) % 8; flat = i % 2 == 0
+        for k in range(N):
+            lo, hi = rows[k], rows[k + 1]
+            across = (lambda q: ((q[0] if i in (0, 4) else q[1]) * (1 if i in (0, 2) else -1) + r) / (2 * r)) if flat else (lambda q: 0.)
+            uv = [(across(lo[i]), v[k]), (across(lo[j]) if flat else .06, v[k]), (across(hi[j]) if flat else .06, v[k + 1]), (across(hi[i]), v[k + 1])]
+            p.add(m, [lo[i], lo[j], hi[j], hi[i]], [0, 1, 2, 0, 2, 3], uv)
+        p.add('rough', [rows[-1][i], rows[-1][j], top[j], top[i]], [0, 1, 2, 0, 2, 3], [(0, .04), (1, .04), (.9, 0), (.1, 0)])
     p.add('rough', top, [v for i in range(1, 7) for v in (0, i, i + 1)], [(x / .17 + .5, .1 + y * .5) for x, y, _ in top])
 
 

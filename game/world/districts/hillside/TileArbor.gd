@@ -19,12 +19,12 @@ func plant() -> void:
 	skin.position = Vector3(-3.805,2.45,.16)
 	add_child(skin)
 	for x: float in [-5.73,-2.23]:
-		front.piece(Vector3(x,2.16,.234),Vector3(2.56,1.72,.135),"793f38")
+		front.piece(Vector3(x,2.16,.234),Vector3(2.56,1.72,.135),"652f2a")
 		for side: float in [-1.,1.]:
 			front.piece(Vector3(x+.604*side,2.16,.312),Vector3(1.145,1.55,.043),"bec4c4")
 			for j in 12:
 				front.piece(Vector3(x+.604*side+(j-5.5)*.09,2.18,.337),Vector3(.034,1.48,.012),"a3a9aa")
-		front.piece(Vector3(x,1.31,.33),Vector3(2.67,.083,.36),"73372f")
+		front.piece(Vector3(x,1.31,.33),Vector3(2.67,.083,.36),"5c2a25")
 		for y: float in [1.42,1.94]:
 			front.piece(Vector3(x,y,.532),Vector3(2.54,.039,.039),"54403b")
 		for i in 16:

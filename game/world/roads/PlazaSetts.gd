@@ -41,10 +41,10 @@ func build(at: Callable) -> ArrayMesh:
 				left = rest
 			var family := GREY if dice.randf()<.56 else PINK
 			for part: PackedVector2Array in left:
-				stone(part,.0055+dice.randf()*.0025,.011,Color(family[dice.randi()%4] as String),.006,.05)
-	for i in 3:
-		for j in range(-1,31):
-			slab(Rect2(BAND.position+Vector2(i*.5867,j*.60-.3*(i%2)),Vector2(.5867,.60)),BAND,edge)
+				stone(part,.0040+dice.randf()*.0020,.010,Color(family[dice.randi()%4] as String).lerp(Color("88817a"),.52),.004,.026)
+	for i in 5:
+		for j in range(-1,46):
+			slab(Rect2(BAND.position+Vector2(i*.352,j*.40-.2*(i%2)),Vector2(.352,.40)),BAND,edge)
 	for i in 4:
 		for j in 4:
 			slab(Rect2(MAT.position+Vector2(i,j)*.465,Vector2(.465,.465)),MAT,edge)
@@ -70,7 +70,7 @@ func stone(part: PackedVector2Array,gap: float,worn: float,tone: Color,uneven: f
 	for i in face.size():
 		if face[i].distance_squared_to(rim[0])<face[shift].distance_squared_to(rim[0]):
 			shift = i
-	tone = tone*dice.randf_range(.86,1.08)
+	tone = tone*dice.randf_range(.92,1.05)
 	var mid := Vector2.ZERO
 	for p in rim:
 		mid += p/rim.size()

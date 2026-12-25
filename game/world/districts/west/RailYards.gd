@@ -1,12 +1,9 @@
 extends "res://world/nature/Glory.gd"
-## 선로와 공원 쪽 네 면, 차도 건너 B2298과 B2299. 각 면은 지도 윤곽의 두 꼭짓점이 기준이다.
+## 선로와 공원 쪽 네 면. 각 면은 지도 윤곽의 두 꼭짓점이 기준이다.
 const FACES := [[Vector2(19.98,10.2),Vector2(28.94,5.69)],
 	[Vector2(30.19,7.52),Vector2(37.06,4.01)],
 	[Vector2(37.69,5.23),Vector2(45.42,1.47)],
-	[Vector2(17.09,4.46),Vector2(19.98,10.2)],
-	[Vector2(17.9,-25.26),Vector2(25.79,-25.21)],
-	[Vector2(26.28,-25.34),Vector2(32.32,-25.4)]]
-const NORTH := Rect2(17.7,-25.48,14.9,1.31)
+	[Vector2(17.09,4.46),Vector2(19.98,10.2)]]
 const AREA := Rect2(14.,.2,33.,12.)
 const CLAY := "995941"
 const RIM := "b47956"
@@ -17,7 +14,7 @@ var zones: Array[Transform3D] = []
 var plants := []
 
 func occupied(at: Vector2) -> bool:
-	for i in range(4,zones.size()) if at.y<0. else range(4):
+	for i in zones.size():
 		var p := zones[i]*Vector3(at.x,0,at.y)
 		if p.z<0. or p.z>.97:
 			continue
@@ -34,12 +31,6 @@ func occupied(at: Vector2) -> bool:
 			3:
 				if p.x>.42 and p.x<6.22:
 					return true
-			4:
-				if p.x>.39 and p.x<3.78 and p.z<.78:
-					return true
-			5:
-				if p.x>2.03 and p.x<5.43 and p.z<.74:
-					return true
 	return false
 
 func dress() -> Array:
@@ -47,7 +38,7 @@ func dress() -> Array:
 		var a: Vector2 = FACES[i][0]
 		var b: Vector2 = FACES[i][1]
 		var axis := Vector3(b.x-a.x,0,b.y-a.y).normalized()
-		var tr := Transform3D(Basis(axis,Vector3.UP,axis.cross(Vector3.UP)),Vector3(a.x,3.25 if i<4 else 2.669,a.y))
+		var tr := Transform3D(Basis(axis,Vector3.UP,axis.cross(Vector3.UP)),Vector3(a.x,3.25,a.y))
 		zones.append(tr.affine_inverse())
 		var row := HareGlory.new()
 		add_child(row)
@@ -64,19 +55,6 @@ func dress() -> Array:
 				blind(row,4.81,1.86,1.16)
 				box(row,3.53,5.98,.46)
 				screen(row)
-			4:
-				porch(row,5.56,1.87)
-				balcony(row)
-				box(row,.63,2.12,.317)
-				box(row,2.21,3.53,.317)
-			5:
-				porch(row,.93,1.68)
-				blind(row,3.36,1.93,.87)
-				grille(row,3.36,1.19)
-				grille(row,3.025,3.99)
-				for j in 5:
-					var at := row.to_global(Vector3(2.34+j*.682,-.018,.289))
-					plants.append(["bloom",at.x,at.y,at.z,.69+.19*sin(j*1.84),j*1.6])
 		row.finish_parts()
 		for child in row.get_children():
 			if child is GeometryInstance3D:
@@ -175,35 +153,3 @@ func back_door(row: HareGlory) -> void:
 	for j in 4:
 		var p := row.to_global(Vector3(.671+j*.393,0,.461+.171*sin(j)))
 		plants.append(["bloom",p.x,p.y,p.z,.8+.15*cos(3.*j),j*2.9])
-
-func porch(row: HareGlory,x: float,width: float) -> void:
-	row.piece(Vector3(x,2.337,.37),Vector3(width,.059,.81),GREEN,Basis(Vector3.RIGHT,.143))
-	row.piece(Vector3(x,2.251,.768),Vector3(width+.043,.098,.06),FRAME)
-	for side: float in [-1.,1.]:
-		var a := Vector3(x+side*(width*.5-.132),2.334,.024)
-		row.span(a,a+Vector3(0,-.091,.701),.051,.063,WOOD)
-		row.span(a-Vector3.UP*.289,a+Vector3(0,-.071,.524),.044,.046,WOOD)
-
-func grille(row: HareGlory,x: float,h: float) -> void:
-	for rise: float in [0.,.54]:
-		row.piece(Vector3(x,h+rise,.213),Vector3(1.895,.035,.039),FRAME)
-		for side: float in [-.908,.908]:
-			row.piece(Vector3(x+side,h+rise,.109),Vector3(.032,.03,.235),FRAME)
-	for i in 15:
-		row.piece(Vector3(x-.882+i*.126,h+.27,.212),Vector3(.017,.55,.018),GREEN)
-
-func balcony(row: HareGlory) -> void:
-	drying_rack(row)
-	row.piece(Vector3(1.97,3.32,.404),Vector3(3.25,.099,.832),FRAME)
-	for x: float in [.398,1.97,3.543]:
-		row.span(Vector3(x,2.76,.031),Vector3(x,3.293,.711),.064,.071,GREEN)
-		row.piece(Vector3(x,3.806,.808),Vector3(.049,.948,.049),FRAME)
-	for y: float in [3.447,4.266]:
-		row.piece(Vector3(1.97,y,.808),Vector3(3.245,.055,.048),GREEN)
-		for x: float in [.398,3.543]:
-			row.piece(Vector3(x,y,.404),Vector3(.046,.054,.836),GREEN)
-	for i in 23:
-		row.piece(Vector3(.502+i*.133,3.85,.808),Vector3(.021,.819,.023),FRAME)
-	for x: float in [.398,3.543]:
-		for j in 5:
-			row.piece(Vector3(x,3.85,.126+j*.132),Vector3(.021,.819,.023),FRAME)
