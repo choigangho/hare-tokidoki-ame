@@ -796,7 +796,7 @@ func siding(x0: float,x1: float,y0: float,y1: float,z: float,tint: String) -> vo
 	# 널 뒤의 어두운 바탕. 널 사이 틈으로만 보인다.
 	b((x0+x1)*.5,(y0+y1)*.5,z-.012,x1-x0,y1-y0,.10,"241b18")
 	var cells := []
-	var n := maxi(1,roundi((x1-x0)/.145))
+	var n := maxi(1,roundi((x1-x0)/.116))
 	var wide := (x1-x0)/n
 	for i in n:
 		var seed_of := dice.randf()
@@ -835,7 +835,7 @@ float drift(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
 	return mix(mix(chance(i),chance(i+vec2(1,0)),f.x),mix(chance(i+vec2(0,1)),chance(i+vec2(1,1)),f.x),f.y); }
 float rings(vec2 q,float luck){
 	// 널 한가운데의 산 모양 무늬와 가장자리의 곧은 결, 옹이를 돌아 휘는 결
-	float bent=(q.x-.07-(luck-.5)*.05);
+	float bent=(q.x-.055-(luck-.5)*.05);
 	float hill=bent*bent*62.+q.y*(.10+.12*luck)+drift(vec2(q.x*7.+luck*50.,q.y*.9))*.16;
 	vec2 knot=vec2(q.x-.03-.08*fract(luck*7.),mod(q.y+luck*3.,1.7)-.85);
 	hill+=.10*exp(-dot(knot*vec2(1.,.55),knot*vec2(1.,.55))*900.);
@@ -853,7 +853,7 @@ void fragment(){
 	vec2 knot=vec2(q.x-.03-.08*fract(luck*7.),mod(q.y+luck*3.,1.7)-.85);
 	float eye=1.-smoothstep(.006,.012,length(knot*vec2(1.,.6)));
 	float foot=1.-smoothstep(.0,.55,q.y);
-	float side=1.-smoothstep(.002,.012,min(q.x,.137-q.x));
+	float side=1.-smoothstep(.002,.012,min(q.x,.108-q.x));
 	// 칠이 닳은 정도
 	float bare=smoothstep(.62,.90,stain*.55+ring*.22+fibre*.20+foot*.22+side*.16);
 	vec3 wood=mix(vec3(.150,.120,.098),vec3(.245,.215,.185),fibre*.6+.4*stain)*(1.-.25*ring);
@@ -879,7 +879,7 @@ func red_shop() -> void:
 	const L := 8.35
 	const SIDING := "2#80655e"
 	const TRIM := "4b4c4a"
-	const FRAME := "4a3b28"
+	const FRAME := "382d20"
 	const WOOD := "46312a"
 	siding(0.,4.88,22.95,26.0,.12,SIDING)
 	siding(6.14,6.52,22.95,25.45,.12,SIDING)
@@ -901,7 +901,7 @@ func red_shop() -> void:
 		var x := 3.50+k*.80
 		var z := .20+k*.012
 		sheet([[[Vector3(x-.39,24.13,z),Vector3(x+.39,24.13,z),Vector3(x+.39,25.19,z),Vector3(x-.39,25.19,z)],[Vector2(k,1),Vector2(k+1,1),Vector2(k+1,0),Vector2(k,0)]]],curtain_glass(),"EastCurtain%d"%k)
-	for item: Array in [[3.08,.05],[3.90,.045],[4.72,.05]]:
+	for item: Array in [[3.08,.036],[3.90,.040],[4.72,.036]]:
 		b(item[0],24.66,.215,item[1],1.14,.045,FRAME)
 	for y: float in [24.11,25.21]:
 		b(3.90,y,.215,1.69,.045,.05,FRAME)
