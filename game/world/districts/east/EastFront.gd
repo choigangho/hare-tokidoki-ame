@@ -21,7 +21,7 @@ const COATS := {
 	"coat_hotel": [3,0.,"p_alc",2.4,"9da6bd"],
 	"coat_oak": [3,0.,"p_wood_fade",1.1,"684928"],
 	"coat_wood": [3,0.,"p_wood_fade",1.4,"3c251a"],
-	"coat_asphalt": [3,0.,"p_asphalt_patched",3.0,"3d3d3d"],
+	"coat_asphalt": [3,0.,"p_asphalt_patched",3.0,"62666b"],
 	"coat_concrete": [3,0.,"p_conc_broom",2.4,"6f6a60"],
 }
 var gear: HareStreetProps

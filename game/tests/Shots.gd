@@ -219,6 +219,9 @@ func run() -> void:
 		HareInteriors.turn(s.rooms!="0" if s.has("rooms") else shown)
 		if look:
 			look.lamps.set_airy(s.get("lamp_air","1")!="0")
+		# 가까운 창에 세울 방의 그림을 다 읽을 때까지
+		while HareInteriors.on and HarePaneRooms.stage and HarePaneRooms.stage.task>=0:
+			await process_frame
 		root.disable_3d = false
 		# 비침 상자가 새 자리에서 다시 찍히고 눈이 그 자리 밝기에 익을 때까지
 		await frames(24 if s.at.distance_to(last)>.5 else 4)

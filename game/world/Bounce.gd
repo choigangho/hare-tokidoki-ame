@@ -13,7 +13,7 @@ const GROUPS := 3+7
 # 튕긴 빛의 세기. 1이면 셈한 그대로다.
 const POWER := 1.
 # 안쪽으로 갈수록 천창에 때가 앉아 하늘빛과 볕이 덜 든다. 길을 따라 시작과 끝, 끝에서 남는 몫(ArcadeDeep.gdshaderinc)
-const DEEP := Vector3(-6.,38.,.40)
+const DEEP := Vector3(-6.,38.,.60)
 var town: Node3D
 var raw: PackedByteArray
 var spans: PackedFloat32Array
@@ -100,8 +100,10 @@ func slice(z: int) -> void:
 			gain[512+v] = lit*w.b
 		gains.append(gain)
 	var dim := PackedFloat32Array()
+	# 가게 뒤와 빈터는 제 하늘을 그대로 받는다.
+	var street := 1.-smoothstep(5.,7.,absf((z+.5)*SIZE.z/CELLS.z-11.25))
 	for x in CELLS.x:
-		dim.append(lerpf(1.,DEEP.z,smoothstep(DEEP.x,DEEP.y,(x+.5)*SIZE.x/CELLS.x-40.)))
+		dim.append(lerpf(1.,DEEP.z,street*smoothstep(DEEP.x,DEEP.y,(x+.5)*SIZE.x/CELLS.x-40.)))
 	var one := PackedFloat32Array()
 	var two := PackedFloat32Array()
 	one.resize(CELLS.x*CELLS.y*4)

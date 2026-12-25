@@ -82,3 +82,16 @@ int view(const float*v,const float*uv,const float*tint,const uint8_t*mat,int tri
   order=malloc(tris*sizeof(int)); for(int i=0;i<tris;i++) order[i]=i; nodes=malloc(2*tris*sizeof(Node)); node_count=0; build(0,tris);
   next_job=0; pthread_t th[64]; for(int i=0;i<threads;i++) pthread_create(th+i,0,lines,0); for(int i=0;i<threads;i++) pthread_join(th[i],0);
   free(order); free(nodes); return node_count; }
+
+/* 방의 면마다 받은 자리에서 보이는 색을 그대로 잰다. spots 는 자리 셋과 방향 셋 */
+static const float *spots; static int spot_count;
+static void*dabs(void*x){ (void)x; for(;;){ pthread_mutex_lock(&lock); int at=next_job; next_job+=256; pthread_mutex_unlock(&lock); if(at>=spot_count) return 0;
+  for(int i=at;i<at+256&&i<spot_count;i++){ const float*p=spots+i*6; uint32_t s=(uint32_t)(i+1)*2654435761u; for(int k=0;k<4;k++) rnd(&s);
+    float from[3],d[3],sum[6]={0}; for(int k=0;k<3;k++){ from[k]=p[k]+p[3+k]*.0012f; d[k]=-p[3+k]; }
+    for(int j=0;j<rays;j++){ float got[6]={0}; follow(from,d,&s,got,0); for(int k=0;k<6;k++) sum[k]+=fminf(got[k],12.f); }
+    for(int k=0;k<6;k++) image[i*6+k]=sum[k]/rays; } } }
+int dab(const float*v,const float*uv,const float*tint,const uint8_t*mat,int tris,const Lamp*lp,int ln,const float*where,int count,int samples,int threads,float*out){
+  V=v; TUV=uv; TINT=tint; MAT=mat; lamps=lp; lamp_count=ln; spots=where; spot_count=count; rays=samples; image=out;
+  order=malloc(tris*sizeof(int)); for(int i=0;i<tris;i++) order[i]=i; nodes=malloc(2*tris*sizeof(Node)); node_count=0; build(0,tris);
+  next_job=0; pthread_t th[64]; for(int i=0;i<threads;i++) pthread_create(th+i,0,dabs,0); for(int i=0;i<threads;i++) pthread_join(th[i],0);
+  free(order); free(nodes); return node_count; }
