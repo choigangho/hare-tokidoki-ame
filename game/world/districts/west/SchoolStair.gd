@@ -9,7 +9,7 @@ const HAND_IRON := "2a2f31"
 var road_wave: FastNoiseLite
 ## 바위 겉에 번진 이끼 얼룩 [가운데, 반지름, 색]. crag 가 점 색에 섞는다.
 var blots := []
-const LAWN := ["5f8238","769844","8fa552","a5a860","688240"]
+const LAWN := ["557a35","678c40","789a4a","8c9c54","5c7a3b"]
 static var road_code: Shader
 
 func build_stair(record: Dictionary,village: Node3D,height: Callable,curb := PackedVector3Array()) -> void:
@@ -33,6 +33,7 @@ func build_stair(record: Dictionary,village: Node3D,height: Callable,curb := Pac
 	for i: int in [0,1,4]:
 		iron_rail(record.rails[i],i!=0)
 	garden_corner()
+	stair_pole()
 	road_curb(curb)
 	bike_pad()
 	finish_tubes(tubes,14)
@@ -211,7 +212,7 @@ func levels_of(lips: Array,last: float) -> Array:
 	return some
 
 func treads(lips: Array) -> void:
-	const GRANITE := ["8f908d","848683","9a9a95","7c7e7d","918e86"]
+	const GRANITE := ["7f827f","737673","8a8c87","696c6b","827f77"]
 	var main := lips.slice(0,28)
 	# 윗참의 세 칸을 첫 단 위에 잇는다. 제본소 모서리에서 널담까지 비스듬히 열린다.
 	var bay := [[Vector2(167.52,192.41),Vector2(167.52,190.32)],[Vector2(168.92,192.41),Vector2(168.36,190.28)]]
@@ -301,6 +302,22 @@ func disc_cap(at_top: Vector3) -> void:
 	ball.material_override = part_material(BLACK_IRON)
 	ball.position = at_top
 	add_child(ball)
+
+# 계단 오른쪽 발치의 쇠 전봇대. 밑은 녹이 났고 흰 안내판은 지명 없이 비운다(N098 180·225도).
+func stair_pole() -> void:
+	var foot := Vector3(174.98,27.6,-187.72)
+	tube(tubes,foot+Vector3.UP*1.10,.066,2.2,"6d3f2c")
+	tube(tubes,foot+Vector3.UP*4.6,.060,4.9,"a9b0b4")
+	for h: float in [.86,1.32,2.2]:
+		tube(tubes,foot+Vector3.UP*h,.075,.035,"8b9194")
+	var turn := Basis(Vector3.UP,.90)
+	piece(foot+Vector3.UP*3.0+turn.z*.09,Vector3(.52,.68,.024),"m#e9ebe9",turn)
+	for h: float in [2.76,3.24]:
+		piece(foot+Vector3.UP*h+turn.z*.05,Vector3(.10,.03,.10),"8b9194",turn)
+	piece(foot+Vector3.UP*1.05+turn.z*.08,Vector3(.15,.24,.07),"c08a2a",turn)
+	# 길 쪽으로 뻗은 등
+	span(foot+Vector3.UP*5.9,foot+Vector3(-.10,6.15,.55),.04,.04,"a9b0b4")
+	piece(foot+Vector3(-.12,6.17,.86),Vector3(.17,.09,.62),"m#cfd3d3",Basis(Vector3.UP,.18))
 
 # 오른쪽 격자문 집 앞의 세모난 화단. 계단 옆면은 막돌이고 위에 둥근 관목이 덮는다.
 func garden_corner() -> void:
@@ -728,7 +745,7 @@ func white_corner() -> void:
 func tin_screen() -> void:
 	var face := Transform3D(Basis(Vector3.LEFT,Vector3.UP,Vector3.FORWARD),Vector3(174.70,0,-182.165))
 	var poly := PackedVector2Array([Vector2(0.,28.80),Vector2(2.72,30.05),Vector2(2.72,31.16),Vector2(0.,31.05)])
-	ribbed(face,poly,[28.7],ribbed_skin("8fa6ad",.076,.75,.1,1.,.7),func(x: float,_r: int) -> float: return .50+.16*sin(x*5.1),"SchoolTin")
+	ribbed(face,poly,[28.7],ribbed_skin("93a5a6",.076,.82,.1,1.,.45),func(x: float,_r: int) -> float: return .50+.16*sin(x*5.1),"SchoolTin")
 	var mortar := []
 	for i in 6:
 		var x0 := 174.72-.46*i
@@ -787,8 +804,17 @@ func wild_bank() -> void:
 	add_child(soil)
 	# 물때가 흘러내린 옹벽
 	var line := [Vector2(171.10,183.16),Vector2(172.95,183.16),Vector2(172.93,184.40),Vector2(172.10,185.55),Vector2(171.10,185.95)]
-	strip_sheet(line,[28.6,28.6,28.6,28.9,29.2],[31.30,31.26,31.24,30.95,30.6],-1.,.0,tinted(Color(.76,.72,.64),.8),"SchoolRetain")
-	sweep(line,31.24,[[.03,-.10],[.035,.0],[.0,.03],[-.34,.04]],cement_skin(),"SchoolRetainTop",Color(.36,.35,.32))
+	var screen := CarvedWall.new(line,[28.6,28.6,28.6,28.9,29.2],[31.62,31.60,31.58,31.3,30.9],-1.,.0,9847,.35)
+	screen.tones = ["a3a096","98958b","aeaa9f","8f8c83","a19c8e"]
+	screen.mud = Color(.36,.34,.29)
+	screen.flat = true
+	screen.mortar = .25
+	screen.drip = .8
+	screen.courses(1.35,.52,.004,.004)
+	screen.backing()
+	face_up(screen,"SchoolRetain")
+	stone_skin("SchoolRetain")
+	sweep(line,31.58,[[.03,-.10],[.035,.0],[.0,.03],[-.34,.04]],cement_skin(),"SchoolRetainTop",Color(.36,.35,.32))
 	# 풀. 바위 위로 늘어지고 옹벽 밑에서는 키가 크다.
 	var blades := SurfaceTool.new()
 	blades.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -917,13 +943,13 @@ func bank_tree(foot: Vector3) -> void:
 		span(foot-Vector3.UP*.25,knee,.055,.055,"4f4334")
 		span(knee,tip,.032,.032,"5b4d3b")
 	# 잎은 덩어리로 뭉치지 않고 가지마다 따로 퍼져 사이로 뒤가 비친다.
-	for i in 64:
+	for i in 92:
 		var a := i*2.4
 		var up := dice.randf()
-		var out := (1.05-.50*up)*sqrt(dice.randf()+.10)
-		var tip := foot+Vector3(out*cos(a)+.12,.55+2.75*up,out*.9*sin(a))
+		var out := (1.30-.62*up)*sqrt(dice.randf()+.10)
+		var tip := foot+Vector3(out*cos(a)+.12,.45+3.0*up,out*.9*sin(a))
 		span(foot+Vector3(0,.35+1.6*up,0),tip,.012,.012,"5b4d3b")
-		leaf_mass(tip,Vector3(.36,.30,.34),34,["6f9a48","86b055","5c8640","9cc06a","7aa04c"],.42,.72)
+		leaf_mass(tip,Vector3(.36,.30,.34),34,["6a9148","80a954","567d3e","96bb63","739a4c"],.42,.74)
 
 # 휘어진 풀잎 한 포기. hang이 크면 아래로 늘어진다.
 func tuft(tool: SurfaceTool,foot: Vector3,tall: float,hang: float) -> void:

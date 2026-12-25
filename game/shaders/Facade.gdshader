@@ -3,6 +3,9 @@ shader_type spatial;
 uniform sampler2D plaster : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D wood : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D shade_map : hint_default_white, filter_linear, repeat_disable;
+// 재료의 요철과 거칠기(PartLook.gdshaderinc). Finish.gd 가 넣고 parts_on 을 켠다.
+uniform sampler2DArray parts : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float parts_on = 0.;
 varying vec2 wall;
 varying vec3 across;
 
@@ -12,6 +15,8 @@ void vertex() {
 	wall = vec2(dot(p.xz,vec2(n.z,-n.x)),p.y);
 	across = mat3(VIEW_MATRIX)*vec3(n.z,0.,-n.x);
 }
+
+#include "res://shaders/PartLook.gdshaderinc"
 
 // 화면에서 한 픽셀보다 가늘어지면 줄눈을 부드럽게 지운다.
 float seam(float t, float width, float pixel) {
@@ -88,6 +93,35 @@ void fragment() {
 		float rail = 1.-smoothstep(.032,.046,min(side,.9075-side));
 		tint = COLOR.rgb*mix(1.-.35*rib+.16*lip,.72,rail);
 		ROUGHNESS = .62;
+	}
+	float part_far = parts_on*(1.-smoothstep(30.,55.,length(VERTEX)));
+	if (part_far>0.) {
+		// 판재는 나무, 구운 타일과 접은 철판은 칠한 쇠처럼 매끈하게, 나머지는 뿜어 붙인 회벽
+		bool lying = style==2.;
+		float made = lying || style==6. ? 1. : style==3. || style==4. || style==7. || style==8. ? 0. : 3.;
+		vec4 look;
+		vec3 lean;
+		if (made==1.) {
+			// 판마다 결의 시작을 달리하되 밉맵이 튀지 않게 넓은 자리 하나에서 옮긴다.
+			vec2 plank = lying ? wall : wall.yx;
+			look = part_look(parts,plank+vec2(floor(plank.y/(lying ? .155 : .182))*1.618,0.),1.);
+			lean = lying ? across*look.x-up*look.y : up*look.x+across*look.y;
+		} else {
+			look = part_look(parts,vec2(wall.x,-wall.y),made);
+			lean = across*look.x+up*look.y;
+			if (style==3.) {
+				// 타일은 한 장마다 조금씩 틀어져 붙어 볕을 저마다 다르게 튕긴다. 줄눈은 비치지 않는다.
+				vec2 t = wall/vec2(.23,.072);
+				t.x += mod(floor(t.y),2.)*.5;
+				vec2 skew = fract(sin(vec2(dot(floor(t),vec2(91.7,17.3)),dot(floor(t),vec2(23.1,71.9))))*4375.5)-.5;
+				float gap = max(seam(t.x,.017,px.x/.23),seam(t.y,.052,px.y/.072));
+				lean = lean*.4+(across*skew.x+up*skew.y)*.045*(1.-smoothstep(.1,.6,px.y/.072));
+				ROUGHNESS = mix(.34,.95,gap);
+			}
+		}
+		NORMAL = normalize(NORMAL+lean*part_far);
+		SPECULAR = .5*mix(1.,look.z,part_far);
+		ROUGHNESS = clamp(ROUGHNESS+look.w*part_far,.2,1.);
 	}
 	// 정수부는 재질, 소수부는 벽별 음영 지도 좌표. 먼 거리에서는 얇은 음영을 줄인다.
 	// 오래된 칠의 고르지 않은 바램. 세로 결은 멀리서 밉맵으로 흐려진다.

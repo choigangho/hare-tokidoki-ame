@@ -9,6 +9,8 @@ uniform bool flat_tile = false;
 uniform bool deck = false;
 // 세로 면의 밝고 어두운 칸을 얼마나 가깝게 섞을지
 uniform float calm = 0.;
+// 1이면 타일마다 기울기와 매끈함이 다르고 줄눈이 파인다(Finish.gd 의 set_grain).
+uniform float parts_on = 1.;
 varying vec3 p;
 varying vec3 face;
 
@@ -77,4 +79,29 @@ void fragment() {
 	}
 	ALBEDO = col*(.72+.55*fine+.3*broad)*mix(.84,1.,dirt);
 	ROUGHNESS = .82;
+	if (parts_on>0.) {
+		// 구운 타일은 매끈하고 한 장마다 조금씩 틀어져 볕을 저마다 다르게 튕긴다. 가장자리는 줄눈 쪽으로 둥글게 꺼진다.
+		vec2 id = floor(q);
+		vec2 bevel = sign(fract(q)-.5)*smoothstep(.40,.49,rim);
+		float groove = joint;
+		float close = 1.-far;
+		if (deck) {
+			vec2 at = fract(p.xz/.30)*.30;
+			vec2 wide = step(vec2(.195),at);
+			vec2 low = wide*.195;
+			vec2 high = mix(vec2(.195),vec2(.30),wide);
+			id = floor(p.xz/.30)*2.+wide;
+			bevel = smoothstep(vec2(.007),vec2(.001),high-at)-smoothstep(vec2(.007),vec2(.001),at-low);
+			vec2 near = min(at-low,high-at);
+			groove = 1.-smoothstep(.001,.003,min(near.x,near.y));
+			close = 1.-smoothstep(.003,.012,max(fwidth(p.x),fwidth(p.z)));
+		}
+		vec2 skew = fract(sin(vec2(dot(id,vec2(91.7,17.3)),dot(id,vec2(23.1,71.9))))*4375.5)-.5;
+		vec2 slope = (bevel*.35*close+skew*.045)*parts_on*(1.-smoothstep(12.,40.,length(VERTEX)));
+		// 디딤판은 p.xz, 챌면은 높이와 폭을 따라 칸을 나눈다.
+		vec3 along = tread ? vec3(slope.x,0.,slope.y) : vec3(0.,slope.x,slope.y);
+		NORMAL = normalize(NORMAL+mat3(VIEW_MATRIX)*inverse(mat3(bridge_inverse))*along);
+		float glaze = .46+.30*fine+.10*skew.x;
+		ROUGHNESS = mix(ROUGHNESS,mix(glaze,.95,groove*close),parts_on);
+	}
 }
