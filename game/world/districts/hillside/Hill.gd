@@ -160,6 +160,9 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	var extension: Array = []
 	var turn: Array = []
 	for record: Dictionary in records:
+		if record.lane=="school_turn":
+			HareSchoolTurn.learn(record.school_turn)
+			continue
 		if f6_only and record.lane not in ["bay_stairs","LN011_port","tile_pass"]:
 			continue
 		if record.lane=="ridge_link":
@@ -544,6 +547,14 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 		bend_house.build(self,timber)
 		preload("res://world/districts/west/SchoolLaneBank.gd").build(self,rock)
 	finish_hill()
+	# 학교 앞 갈림길은 옛 좌표로 지은 뒤 한꺼번에 옮긴다.
+	HareSchoolTurn.apply(self)
+	for i in rails.size():
+		rails[i] = HareSchoolTurn.path(rails[i])
+		var area := Rect2(Vector2(rails[i][0].x,rails[i][0].z),Vector2.ZERO)
+		for p in rails[i]:
+			area = area.expand(Vector2(p.x,p.z))
+		limits[i] = limits[i].merge(area.grow(.35))
 
 func build_outskirts(concrete: Texture2D,ground: Callable,extension: Array,turn: Array) -> void:
 	gym_lane()

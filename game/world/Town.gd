@@ -1613,6 +1613,14 @@ func build_hills(village: Districts,bay_index: int,local_shot: bool) -> void:
 		walker.west_rise.build(world.lanes,walker.hill,village.surface_texture("Concrete048"),walker.hill.masonry)
 	walker.hill.harbor_turn.road_material = village.finish("Paving")
 	walker.hill.build(village.surfaces.get("Concrete034"),village.surface_texture("Wood098"),village.surface_texture("Concrete048"),walker.height_at,village.surface_texture("Rock020"),local_shot)
+	# 학교 앞 갈림길을 돌리면서 조금 들어간 제본소 모서리(SchoolTurn.gd)
+	for i in walker.homes.size():
+		var poly: PackedVector2Array = walker.homes[i]
+		for k in poly.size():
+			if poly[k].distance_to(HareSchoolTurn.TIP)<.1:
+				var now := HareSchoolTurn.moved(Vector3(poly[k].x,0,-poly[k].y))
+				poly[k] = Vector2(now.x,-now.z)
+		walker.homes[i] = poly
 	mark_f6("hill")
 	if HareGrove.ready():
 		walker.grove = HareGrove.new()
