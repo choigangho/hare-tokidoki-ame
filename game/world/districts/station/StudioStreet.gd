@@ -429,8 +429,7 @@ func hood(from: float,to: float) -> void:
 func print_shop() -> void:
 	piece(Vector3(2.31,4.51,-3.15),Vector3(5.54,9.48,6.39),"rib_white")
 	piece(Vector3(2.31,9.29,-3.14),Vector3(5.79,.18,6.89),"555459")
-	for j in 77:
-		piece(Vector3(-.417+j*.071,4.65,.064),Vector3(.018,9.13,.037),"c3c9c8")
+	piece(Vector3(2.31,4.65,.060),Vector3(5.54,9.13,.03),"ribbed_cdd2d0")
 	for y: float in [4.38,7.49]:
 		sash(2.25,y,4.51,1.58,4,false,"4a4d50")
 	shutter(1.73,3.91,"7b776f")

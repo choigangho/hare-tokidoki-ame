@@ -36,7 +36,7 @@ func fit(wood: Texture2D,font: FontFile,edges: PackedVector2Array) -> void:
 	for pt: Vector2 in [Vector2(.06,.67),Vector2(4.11,.67),Vector2(5.12,.34),Vector2(6.89,.34)]:
 		var q := to_global(Vector3(pt.x,0,pt.y))
 		edges.append(Vector2(q.x,q.z))
-	piece(Vector3(2.08,3.22,-2.92),Vector3(4.14,6.68,6.16),"ripple")
+	piece(Vector3(2.08,3.22,-2.92),Vector3(4.14,6.68,6.16),"upright_a39f94")
 	piece(Vector3(2.08,.46,.18),Vector3(4.14,1.12,.12),"slab")
 	piece(Vector3(2.08,1.05,.24),Vector3(4.14,.068,.09),"64574a")
 	piece(Vector3(2.08,6.59,-2.92),Vector3(4.63,.14,7.18),"494744")
@@ -96,8 +96,8 @@ func fit(wood: Texture2D,font: FontFile,edges: PackedVector2Array) -> void:
 	for j in 4:
 		piece(Vector3(4.20,4.57,-.55-j*.99),Vector3(.063,1.68,.049),"bfb69e")
 	piece(Vector3(4.76,3.64,-2.33),Vector3(1.49,.15,5.08),"9b9280")
-	piece(Vector3(5.45,4.24,-2.33),Vector3(.097,1.19,5.08),"ripple")
-	piece(Vector3(4.76,4.24,.16),Vector3(1.48,1.19,.11),"ripple")
+	piece(Vector3(5.45,4.24,-2.33),Vector3(.097,1.19,5.08),"upright_a39f94")
+	piece(Vector3(4.76,4.24,.16),Vector3(1.48,1.19,.11),"upright_a39f94")
 	piece(Vector3(5.45,4.86,-2.33),Vector3(.12,.046,5.13),"635749")
 	# 차고의 안쪽 창고와 차양
 	piece(Vector3(6.45,.005,-2.77),Vector3(4.58,.06,6.4),"slab")
@@ -156,19 +156,10 @@ func bindery_front() -> void:
 	bindery_window(5.33)
 	bindery_window(8.02)
 	# 간판 띠와 기둥은 같은 잔 타일
-	piece(Vector3(-2.29,3.286,.432),Vector3(4.44,.80,.47),"8b8985")
-	for j in 16:
-		piece(Vector3(-2.29,2.91+.05*j,.669),Vector3(4.44,.009,.006),"67655f")
-	for j in 88:
-		piece(Vector3(-4.48+.05*j,3.286,.669),Vector3(.007,.79,.006),"67655f")
+	piece(Vector3(-2.29,3.286,.432),Vector3(4.44,.80,.47),"mosaic_8b8985")
 	letter("渚製本所",Vector3(-1.22,3.40,.70),.24,"292e38")
 	for x: float in [-4.315,-.205]:
-		piece(Vector3(x,1.45,.46),Vector3(.39,2.96,.57),"8b8985")
-		for j in 58:
-			piece(Vector3(x,.03+j*.05,.748),Vector3(.392,.007,.006),"67655f")
-			piece(Vector3(x,.03+j*.05,.46),Vector3(.396,.007,.566),"67655f")
-		for dx: float in [-.15,-.10,-.05,0.,.05,.10,.15]:
-			piece(Vector3(x+dx,1.46,.748),Vector3(.008,2.92,.006),"67655f")
+		piece(Vector3(x,1.45,.46),Vector3(.39,2.96,.57),"mosaic_8b8985")
 	# 물러앉은 안쪽 벽과 짙은 문틀
 	piece(Vector3(-2.26,1.45,.19),Vector3(3.74,2.9,.06),"c6b99f")
 	piece(Vector3(-2.26,2.42,.26),Vector3(3.72,.055,.10),DOOR)

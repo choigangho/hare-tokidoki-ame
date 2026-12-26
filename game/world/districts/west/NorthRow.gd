@@ -81,6 +81,8 @@ void fragment(){
 		enamel.set_shader_parameter("enamel",Color(tint.trim_prefix("slat_")))
 		enamel.set_shader_parameter("rusty",.16)
 		return enamel
+	if tint.begins_with("ribbed_"):
+		return HareRowSkin.of(tint)
 	if tint=="washed_render" and scanned:
 		# 벗겨진 회벽. 색은 N350·N357 사진에 맞추고 결은 스캔에서 가져온다.
 		var wall := HareScans.wall("patched_plaster",5.2,"958c7f","b3aca0",Vector2(.50,.64))
@@ -254,10 +256,8 @@ func shops() -> void:
 				panel(cx+side*.415,y,.036,tall,"c9cccd",.165,.03)
 		for side: float in [-1.,1.]:
 			panel(7.50,y+side*tall*.5,3.50,.045,"c9cccd",.165,.05)
-	# 골함석. 볕을 받는 마루와 그늘진 골이 번갈아 선다.
-	for j in 94:
-		panel(4.43+.063*j,6.72,.022,7.32,"656e7d",.024,.02)
-		panel(4.455+.063*j,6.72,.020,7.32,"8c96a7",.032,.02)
+	# 골함석. 벽 한 장에 골을 새긴다.
+	panel(7.37,6.72,5.90,7.32,"ribbed_7c8597",.030,.02)
 	panel(10.02,3.72,.07,.09,"5f6367",.12,.14)
 	setback = FLOWER_WALL
 	# 꽃집 위층: 폭이 넓은 흰 비닐 널. 이음마다 아랫단이 조금 들린다.
@@ -520,16 +520,16 @@ func north_parking() -> void:
 
 func store(x: float,w: float) -> void:
 	shop_front(x,w)
-	const BROWN := "5a4e4c"
+	const BROWN := "2f282b"
 	panel(x,3.30,5.74,.86,BROWN,.38,.34)
 	panel(x,3.755,5.82,.075,"4a4340",.37,.60)
 	panel(x,3.70,5.78,.03,"6f6462",.37,.56)
 	for j in 40:
-		panel(x+(j-19.5)*.144,3.28,.010,.80,"463b38",.552,.006)
+		panel(x+(j-19.5)*.144,3.28,.010,.80,"231e20",.552,.006)
 	for side: float in [-1.,1.]:
 		panel(x+side*2.64,1.52,.46,3.0,BROWN,.32,.46)
 		for j in 3:
-			panel(x+side*2.64+.144*(j-1),1.50,.010,2.9,"463b38",.552,.006)
+			panel(x+side*2.64+.144*(j-1),1.50,.010,2.9,"231e20",.552,.006)
 	# 타일을 붙인 한 단. 앞면은 길로 곧게 떨어진다.
 	panel(x,.085,5.70,.34,"655a50",.34,.62)
 	for i in 23:

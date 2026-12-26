@@ -12,7 +12,7 @@ const IRON := "444d4c"
 
 # 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
 const GRAINS := {"old_wood":["493c31","584436","68503d","453d35","514d48","494743","514139","473934","473f39","53473d","694327","704e31","4c4036","443a35","695344","55453b","503d35"],
-	"cement":["6a655d","6d6b67","58483d","827f76","857970","554f49","595451","665e55","5d5b54","918e85","6b6966","5b554d","5f5a54","56524c","6f6a63","6a655f","746e66","3d372e"],
+	"cement":["6a655d","62656a","58483d","827f76","857970","554f49","595451","665e55","5d5b54","918e85","6b6966","5b554d","5f5a54","56524c","6f6a63","6a655f","746e66","3d372e"],
 	"plaster":["d0cfcc"],
 	"painted":["b5b2a4","9a9995","444d4c","939699","85888a","747c83","808991","794c3c"],
 	"brick":["7b4c3e"],
@@ -242,7 +242,9 @@ func terrace(beds: Array) -> PackedVector3Array:
 	for p: Vector3 in turn:
 		next.append([to_global(Vector3(p.x,0,p.z+.012)),grade(p.x)-.35,p.y-.40])
 		crest.append([to_global(Vector3(p.x,0,p.z)),p.y-.40,p.y])
-	carve(next,.35,2354,"TerraceTurn",Callable(),[],[],false,"mortared")
+	# 위쪽 길에서 본 앞부분은 바랜 회색 돌이 바싹 물려 있고, 굽이로 갈수록 어두운 돌에 모르타르가 두꺼워진다(N255 H000, N249 H270).
+	carve(next,.35,2354,"TerraceTurn",func(q: Vector2) -> float:
+		return clampf(lerpf(.0,.86,smoothstep(2.2,6.0,q.x+.5*sin(q.y*2.3)+.35*sin(q.x*3.1+q.y)))*(1.-.75*smoothstep(30.2,30.8,q.y+.15*sin(q.x*2.7)))+.12*sin(q.x*5.3+2.*sin(q.y*4.1)),0.,1.),[],[],false,"mortared")
 	carve(crest,.045,2355,"TerraceCrest",Callable(),[],[],false,"crest")
 	# 돌 뒤의 속채움. 윗면은 담 뒤의 좁은 흙이다.
 	var runs: Array = [[upper,bend,31.5],[bend,last,31.5]]
@@ -361,7 +363,7 @@ func stair_corner(beds: Array) -> PackedVector3Array:
 	inner.append([Vector3(127.95,0,-97.62),28.6,TOP])
 	for p: Vector2 in [Vector2(127.60,98.14),Vector2(126.82,99.12),Vector2(126.07,99.87),Vector2(125.12,100.83),Vector2(124.6,101.35)]:
 		inner.append([Vector3(p.x,0,-p.y),28.8,TOP])
-	carve(front,.35,136,"StairCorner",Callable(),[1],[null,inner[1]],false,"mortared")
+	carve(front,.35,136,"StairCorner",func(q: Vector2) -> float: return clampf(.52+.30*sin(q.x*3.7+q.y*2.1),0.,.85)*(1.-.7*smoothstep(30.2,30.8,q.y)),[1],[null,inner[1]],false,"mortared")
 	carve(inner,0.,137,"StairInner",Callable(),[0],[front[-2],null],false,"mortared")
 	for i in range(5,inner.size()-1):
 		var a: Vector3 = inner[i][0]
@@ -372,9 +374,9 @@ func stair_corner(beds: Array) -> PackedVector3Array:
 	# 담에 기대 선 잘린 콘크리트 전주(N249 H000)
 	var stump := {}
 	# 담에 붙어 오르는 녹슨 가는 관이 두 석축의 이음을 가린다.
-	tube(stump,Vector3(16.18,29.2,-1.21),.035,4.0,"7d6b5c",0.,-.09)
+	tube(stump,Vector3(16.18,29.2,-1.21),.022,4.0,"6f6a66",0.,-.09)
 	var post := to_local(Vector3(129.33,28.65,-97.70))
-	tube(stump,post,.165,3.7,"6d6b67",-.04,-.10)
+	tube(stump,post,.165,3.7,"62656a",-.04,-.10)
 	finish_tubes(stump,16)
 	# 담 위 화단에서 넘어온 덤불
 	for j in 9:
@@ -413,8 +415,8 @@ func carve(rows: Array,lean: float,index: int,label: String,smear := Callable(),
 		face.plaster = Color("b2b5b9")
 		face.roundness = .16
 	if skin in ["mortared","crest"]:
-		face.tones = ["5b5556","645c57","555356","6a6057","5e585a","6b6052","4f4d50","575256","605a56"] if skin=="mortared" else ["857966","7d7363","8c7d64","77716a","80715a"]
-		face.mud = Color("94928c") if skin=="mortared" else Color("5d574d")
+		face.tones = ["5b5556","645c57","555356","6a6057","5e585a","6b6052","4f4d50","575256","605a56"] if skin=="mortared" else ["958a78","8d8475","9b8c74","868078","8e7f69"]
+		face.mud = Color("85796a") if skin=="mortared" else Color("5d574d")
 		face.roundness = .30
 		face.sunned = 0.
 		face.drip = .12
@@ -422,8 +424,18 @@ func carve(rows: Array,lean: float,index: int,label: String,smear := Callable(),
 	if skin=="crest":
 		face.diamonds(.40,.009,.030,.396,corners)
 	elif skin=="mortared":
-		face.loose = Vector2(.26,.22)
-		face.diamonds(.38,.021,.022,0.,corners)
+		# 돌마다 크기와 모양이 다르고 앞면은 거칠다. 윗줄은 네모난 돌이며 위에서부터 회색으로 바랬다.
+		face.tones = ["5b5556","625b58","555356","645d58","5e585a","5f5955","4f4d50","575256","605a56","5b5556","706350"]
+		face.pale = ["85878a","7c7f80","8e9090","767979","8a8983","80848a","81776a"]
+		face.fade = [1.5,1.75,6.5,.55] if index==2354 else [0.,.9,1.,.9]
+		face.plaster = Color("868789")
+		face.loose = Vector2(.33,.29)
+		face.ragged = .018
+		face.chip = .019
+		face.sunned = .10
+		face.drip = .26
+		face.shade = Vector2(.84,1.12)
+		face.diamonds(.36,.010,.030,.34,corners)
 	elif skin=="rough":
 		# 거칠게 깬 큰 화강암. 회색 돌 사이에 녹이 밴 누런 돌이 섞이고, 틈은 좁고 어둡다(N267 H315).
 		face.tones = ["6e6b6a","76716c","6a6869","7a7570","726c66","67666a","7d766c","7d725f","6f6c6b","877559","78726b"]
