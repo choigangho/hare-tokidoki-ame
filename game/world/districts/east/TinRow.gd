@@ -136,6 +136,7 @@ func flat_pane(x0: float,y0: float,x1: float,y1: float,z: float,tint: String,rou
 	mat.albedo_color = Color(tint)
 	mat.roughness = rough
 	mat.metallic_specular = .8
+	mat.set_meta("part",4.)
 	sheet(turned([[[Vector3(x0,y0,z),Vector3(x1,y0,z),Vector3(x1,y1,z),Vector3(x0,y1,z)],[Vector2(0,0),Vector2(1,0),Vector2(1,1),Vector2(0,1)]]]),mat,"RowPane")
 
 # 벽에 파묻힌 알루미늄 창. 유리는 테보다 안쪽에 있다.
@@ -547,8 +548,9 @@ func row_front() -> void:
 	# 미닫이 창과 문. 문은 위가 무늬유리, 아래가 갈색 판이다.
 	const DARK := "2f2620"
 	var frost := StandardMaterial3D.new()
-	# 자잘하게 간 흐린 유리. 안쪽의 어두운 방이 누렇게 비친다.
-	frost.albedo_color = Color("77766c")
+	# 자잘하게 간 흐린 유리. 안쪽은 어둡고 푸른 회색으로 가라앉아 있다.
+	frost.albedo_color = Color("6b716e")
+	frost.set_meta("part",4.)
 	frost.normal_enabled = true
 	frost.normal_texture = HarePictures.gen("p_plaster_smooth","NormalGL")
 	frost.uv1_scale = Vector3(5.,5.,1.)

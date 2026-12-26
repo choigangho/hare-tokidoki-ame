@@ -130,6 +130,7 @@ func apply(root: Node) -> int:
 		if not (node is MeshInstance3D or node is MultiMeshInstance3D):
 			continue
 		var before := count
+		name_kinds(node,root)
 		leafy = false
 		glassy = false
 		if node.material_override:
@@ -204,6 +205,25 @@ func undo() -> void:
 	refitted.clear()
 	codes.clear()
 	dimmed.clear()
+
+## 색만 칠한 재질에 무슨 재료인지 적는다(SurfaceKinds.gd). 구역이 스스로 적어 둔 것은 그대로 둔다.
+func name_kinds(node: GeometryInstance3D,root: Node) -> void:
+	var home := node.get_parent()
+	while home and home!=root and not home.get_script():
+		home = home.get_parent()
+	var owner: Script = home.get_script() if home else null
+	if not owner:
+		return
+	var file := owner.resource_path.get_file()
+	if not HareSurfaceKinds.OF.has(file):
+		return
+	var shape: Mesh = node.mesh if node is MeshInstance3D else node.multimesh.mesh if node.multimesh else null
+	for i in (shape.get_surface_count() if shape else 0):
+		var mat := (node.material_override if node.material_override else node.get_active_material(i) if node is MeshInstance3D else shape.surface_get_material(i)) as StandardMaterial3D
+		if mat and not mat.albedo_texture and not mat.vertex_color_use_as_albedo and not mat.has_meta("part"):
+			var kind := HareSurfaceKinds.of(file,mat.albedo_color.to_html(false))
+			if kind!=-1.:
+				mat.set_meta("part",kind)
 
 func coat(before: Material) -> ShaderMaterial:
 	if not before:
@@ -436,14 +456,14 @@ func replace(source: StandardMaterial3D) -> ShaderMaterial:
 			needs.append("DENTS")
 			after.set_shader_parameter("dents",source.normal_texture)
 			after.set_shader_parameter("dent_depth",source.normal_scale)
-		elif grained and source.metallic_specular>0. and is_mortar(source.albedo_texture):
-			# 색 그림만 있고 평평한 시멘트와 회벽(학교, 신사, 담)
+		elif grained and source.metallic_specular>0. and (source.has_meta("part") or is_mortar(source.albedo_texture)):
+			# 색 그림만 있고 평평한 시멘트와 회벽(학교, 신사, 담), 재료를 적어 둔 소품
 			grade(after,needs,source)
 		var kept := marks_of(source.albedo_texture) if aged else null
 		if kept:
 			needs.append("MARKS")
 			after.set_shader_parameter("marks",kept)
-	elif is_glass(source):
+	elif is_glass(source) and not source.has_meta("part"):
 		needs.append("GLASS")
 	elif grained and source.metallic_specular>0.:
 		# 색만 있는 부재. 털과 천처럼 비침을 꺼 둔 것은 뺀다.
