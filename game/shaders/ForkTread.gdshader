@@ -26,12 +26,12 @@ void fragment(){
 	float damp = smoothstep(.18,.44,puddle+.72*grit+.13*corners)*top;
 	float edge = smoothstep(.44,.5,local.z)*top;
 	color *= 1.-.36*damp+.21*edge;
-	ALBEDO = color*(.61+.53*top);
+	ALBEDO = color*(.52+.45*top);
 	if (garden) {
 		float grit2 = texture(rock,uv*7.3).g;
-		ALBEDO *= vec3(1.38,1.19,1.02)*clamp(.75+grit2*3.8,.7,1.55);
+		ALBEDO *= vec3(1.70,1.58,1.50)*clamp(.75+grit2*3.8,.7,1.55);
 		ALBEDO *= mix(.62,1.18,top);
-		EMISSION = ALBEDO*vec3(.076,.05,.034);
+		EMISSION = ALBEDO*vec3(.05,.045,.04);
 	}
 	float relief = speck+.5*grit;
 	vec3 dx = dFdx(VERTEX), dy = dFdy(VERTEX);

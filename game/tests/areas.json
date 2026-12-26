@@ -88,6 +88,10 @@
 	["GreyHome", "res://world/districts/west/GreyHome.gd", "build", "nl", ""],
 	["OrchardCorner", "res://world/districts/hillside/OrchardCorner.gd", "build", "", "", "B2360"],
 	["Press", "res://world/districts/shopping/Press.gd", "build", "rh", ""]]},
+"W01": {"at": [101, -73], "reach": 70, "eye": 1.6, "hill": true, "near": 60, "parts": [
+	["Slope", "res://world/districts/shopping/DyeBend.gd", "", "slope", ""],
+	["SlopeHome", "res://world/districts/west/SlopeHome.gd", "build", "n", ""],
+	["RedHome", "res://world/districts/west/RedHome.gd", "build", "n", ""]]},
 "W12": {"at": [28, -26], "reach": 80, "eye": 1.6, "hill": true, "near": 70, "parts": [
 	["GarageRow", "res://world/districts/west/GarageRow.gd", "build", "e", ""],
 	["ParkRow", "res://world/districts/west/ParkRow.gd", "build", "eo", ""],

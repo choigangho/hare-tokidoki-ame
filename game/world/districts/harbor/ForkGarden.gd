@@ -199,17 +199,11 @@ func build(parent: Node3D) -> void:
 		shrub(Vector3(x,h-.49,-2.38),.97+.37*sin(j*1.9),.29,5)
 		for i in 3:
 			spray(Vector3(x+.046*i,h+.02,-3.928),Vector3(.07,.108,.022),.64,true)
-	# 가지가 내려오며 돌의 틈을 비스듬히 따른다.
-	for origin: float in [-2.45,-1.53,-.45,.17]:
-		for j in 4:
-			var p := Vector3(.756,2.754,origin+j*.056)
-			var steps := rng.randi_range(6,24)
-			for i in steps:
-				var q := p+Vector3(0.,-.032-.013*sin(j+origin),.042*sin(.72*i+origin*4.+j))
-				stem(p,q,.0023)
-				var d := Vector3(-.23,-.52,1. if i%2 else -1.)
-				leaf(q,d,rng.randf_range(.022,.056),Vector3.LEFT)
-				p = q
+	# 돌 틈에 뿌리내린 작은 풀. 흰 회벽은 비워 둔다(N288 H000).
+	for at: Vector3 in [Vector3(.79,2.02,.18),Vector3(.79,1.86,-.12),Vector3(.79,1.58,.31),Vector3(.79,2.06,-1.02),Vector3(.79,1.31,-.72),Vector3(.79,1.02,.24),Vector3(.79,1.74,-1.86)]:
+		leaf_light = .62
+		for k in 3:
+			spray(at+Vector3(0.,.012*k,.035*(k-1)),Vector3(-.055,.05-.02*k,.03*(k-1)),.34,false)
 	# 덮개 위에 누워 자라다가 모서리를 넘어 늘어지는 가지.
 	var frame: Transform3D = parent.global_transform.affine_inverse()*F6.frame()
 	for j in 19:
