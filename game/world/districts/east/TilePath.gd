@@ -397,19 +397,7 @@ func flat_stones(low: Array,high: Array,size: float,title: String,seed_index: in
 	var node := MeshInstance3D.new()
 	node.name = title
 	node.mesh = face.mesh()
-	var scanned := HareScans.ready(["step_granite"])
-	var skin := HareScans.skin("step_granite",1.3) if scanned else StandardMaterial3D.new()
-	if scanned:
-		skin.albedo_color = Color(1./.214,1./.187,1./.159).linear_to_srgb()
-	else:
-		skin.albedo_texture = HarePictures.gen("p_stone_grain","Color")
-		skin.normal_enabled = true
-		skin.normal_texture = HarePictures.gen("p_stone_grain","NormalGL")
-		skin.roughness = .9
-		skin.uv1_scale = Vector3(1./1.6,1./1.6,1.)
-	skin.vertex_color_use_as_albedo = true
-	skin.vertex_color_is_srgb = true
-	node.material_override = skin
+	node.material_override = HareStoneSkin.laid(Vector3.ONE)
 	add_child(node)
 
 # 집 기단과 그 아래 옛 옹벽의 앞면을 돌 하나하나로 덮는다. 막는 선은 그대로다.

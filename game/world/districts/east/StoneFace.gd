@@ -107,7 +107,7 @@ static func wall(parent: Node3D,village: Node3D,feet: Array,tops: Array,side: fl
 	node.name = label
 	# 똑같은 벽을 저장해 둔 것이 있으면 쌓지 않고 그것을 쓴다.
 	node.mesh = HareVault.mesh([load("res://world/districts/east/StoneFace.gd")],[feet,tops,side,size,tones,seed_value,dome,aged,form],lay_stones)
-	node.material_override = old_skin(village,aged) if aged>0. else skin(village,"Rock020",3.35,.8,2.6)
+	node.material_override = old_skin(village,aged if aged>0. else .6)
 	node.visibility_range_end = 160.
 	# 돌 하나하나 대신 뒤판이 그림자를 드리운다. 돌이 많아 그림자까지 그리면 학교 옆길이 느려진다.
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -341,7 +341,7 @@ static func old_stone(st: SurfaceTool,cell: PackedVector2Array,spot: Callable,si
 			if step.size()>3:
 				q = p.lerp(center,step[3]+rng.randf_range(-.05,.05))
 			var push: float = step[1] if step[1]<0. else (bulge+.012-broken.call(q))*step[1]+tilt.dot(q-center)*step[1]+rng.randf_range(-.006,.006)+maxf(step[1],0.)*rugged.call(q)
-			row.append([spot.call(q,push),tone.darkened(1.-step[2]),q,Vector2(tall.call(q),own)])
+			row.append([spot.call(q,push),Color(tone.darkened(1.-step[2]),step[2]),q,Vector2(tall.call(q),own)])
 		rings.append(row)
 	var tip := [spot.call(center,bulge+.012-broken.call(center)+rng.randf_range(-.006,.008)+rugged.call(center)),tone,center,Vector2(tall.call(center),own)]
 	var turn := (side>0.)==(area>0.)
@@ -365,6 +365,7 @@ static func old_skin(village: Node3D,aged: float) -> ShaderMaterial:
 		return skins[name]
 	var shader := Shader.new()
 	shader.code = """shader_type spatial;
+#include "res://shaders/StoneSkin.gdshaderinc"
 uniform sampler2D rock : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D relief : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -372,10 +373,12 @@ uniform float aged = 1.;
 uniform float metres = .62;
 uniform float even = .29;
 uniform float dent = .9;
+varying float inside;
 varying vec3 tone;
 varying vec3 at_wall;
 varying vec3 facing;
 void vertex() {
+	inside = smoothstep(.45,.95,COLOR.a);
 	at_wall = VERTEX;
 	facing = NORMAL;
 	tone = mix(pow((COLOR.rgb+.055)/1.055,vec3(2.4)),COLOR.rgb/12.92,lessThan(COLOR.rgb,vec3(.04045)));
@@ -410,7 +413,16 @@ void fragment() {
 	float moss = smoothstep(.42,.0,UV2.x)*smoothstep(.40,.72,broad*.6+patchy*.45);
 	col = mix(col,col*vec3(.46,.44,.41),clamp(soot,0.,1.)*aged*.8);
 	col = mix(col,vec3(.040,.044,.026)+col*.50,clamp(moss,0.,1.)*.45*aged);
+	// 통로 석축과 같은 알갱이, 정 자국, 벗겨진 자리
+	vec2 cut_slope;
+	float cut_soot;
+	float cut_blot;
+	float cut_speck;
+	stone_skin(col,UV+shift*3.,UV,UV2.y,inside,.6,.9,cut_slope,cut_soot,cut_blot,cut_speck);
+	col *= 1.18*mix(.62,1.,smoothstep(0.,.8,inside+.2*(cut_blot-.5)));
 	ALBEDO = col;
+	AO = mix(.5,1.,inside);
+	AO_LIGHT_AFFECT = .25;
 	vec2 dent_x = texture(relief,at_x).xy*2.-1.;
 	vec2 dent_y = texture(relief,at_y).xy*2.-1.;
 	vec2 dent_z = texture(relief,at_z).xy*2.-1.;
@@ -418,6 +430,8 @@ void fragment() {
 	dent_y = vec2(dent_y.x,-dent_y.y)*roll*share.y;
 	dent_z = vec2(dent_z.x,-dent_z.y)*roll*share.z;
 	vec3 lift = vec3(dent_y.x+dent_z.x,dent_x.y+dent_z.y,dent_x.x+dent_y.y)*dent;
+	vec3 up_wall = normalize(vec3(0.,1.,0.)-out_way*out_way.y+vec3(0.,1e-4,1e-5));
+	lift -= (cross(up_wall,out_way)*cut_slope.x+up_wall*cut_slope.y)*mix(.3,1.,inside);
 	NORMAL = normalize(mat3(VIEW_MATRIX)*mat3(MODEL_MATRIX)*(out_way+lift));
 	ROUGHNESS = .95;
 	SPECULAR = .2;
@@ -541,14 +555,17 @@ static func stone(st: SurfaceTool,cell: PackedVector2Array,spot: Callable,side: 
 		for p: Vector2 in ring:
 			var q := p.move_toward(center,minf(step[0]*size*rng.randf_range(.8,1.25),p.distance_to(center)*.8))
 			var push: float = step[1] if step[1]<0. else bulge*step[1]+tilt.dot(q-center)+rng.randf_range(-.009,.009)
-			row.append([spot.call(q,push),tone.darkened(1.-step[2])])
+			row.append([spot.call(q,push),Color(tone.darkened(1.-step[2]),step[2])])
 		rings.append(row)
 	var tip := [spot.call(center,bulge+rng.randf_range(0.,.012)),tone]
 	var turn := (side>0.)==(area>0.)
+	# 높이는 따로 적지 않아 물때와 이끼가 없는 가운데 값이고, 돌 번호는 겉면이 돌마다 결을 돌릴 때 쓴다.
+	var own := Vector2(.5,fposmod(center.x*7.31+center.y*3.17,1.))
 	var tri := func(a: Array,c: Array,d: Array) -> void:
 		for v: Array in ([a,c,d] if turn else [a,d,c]):
 			st.set_color(v[1])
 			st.set_uv(Vector2(v[0].x+v[0].z,v[0].y))
+			st.set_uv2(own)
 			st.add_vertex(v[0])
 	for i in ring.size():
 		var j := (i+1)%ring.size()

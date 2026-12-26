@@ -403,6 +403,7 @@ func stone_flight(foot: Vector2,up: Vector2,count: int,low: float,top: float,res
 # 녹물이 흘러내리는 가장 긴 거리(m)
 const STAIN_DEEP := .9
 const STONE_STAIN := """shader_type spatial;
+#include "res://shaders/StoneSkin.gdshaderinc"
 uniform sampler2D skin : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D dents : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float dent_depth = 1.;
@@ -433,6 +434,15 @@ void fragment() {
 	vec2 qy = stain_at.xz*uv_scale;
 	vec2 qz = vec2(stain_at.x,-stain_at.y)*uv_scale;
 	vec3 col = (texture(skin,qx).rgb*w.x+texture(skin,qy).rgb*w.y+texture(skin,qz).rgb*w.z)*tint*pow(COLOR.rgb,vec3(2.2));
+	// 통로 석축과 같은 알갱이, 정 자국, 벗겨진 자리
+	float cut_front = smoothstep(-.012,.012,UV2.x);
+	float cut_stone = step(.0001,UV2.y);
+	vec2 cut_slope;
+	float cut_soot;
+	float cut_blot;
+	float cut_speck;
+	stone_skin(col,vec2(UV.x,-UV.y),vec2(stain_at.x-stain_at.z*.6,stain_at.y),UV2.y,cut_front,.5*cut_stone,.75*mix(.5,1.,cut_stone),cut_slope,cut_soot,cut_blot,cut_speck);
+	col *= mix(1.,1.16,cut_stone);
 	float down = (1.-COLOR.a)*.9;
 	vec2 q = vec2(stain_at.x-stain_at.z*.6,stain_at.y)+100.;
 	float broad = stain_noise(q*vec2(1.7,.6));
@@ -457,8 +467,13 @@ void fragment() {
 	vec3 push = vec3(0.,sx.y,sx.x)*w.x+vec3(sy.x,0.,-sy.y)*w.y+vec3(sz.x,sz.y,0.)*w.z;
 	// 틈으로 꺾이는 옆면은 요철을 줄이고 어둡게 눌러 톱니처럼 번쩍이지 않게 한다.
 	float front = smoothstep(.004,.020,UV2.x);
+	vec3 stain_n = normalize(stain_way);
+	vec3 up_wall = normalize(vec3(0.,1.,0.)-stain_n*stain_n.y+vec3(0.,1e-4,1e-5));
+	push -= cross(up_wall,stain_n)*cut_slope.x+up_wall*cut_slope.y;
 	NORMAL = normalize(NORMAL+(VIEW_MATRIX*vec4(push*mix(.18,1.,front),0.)).xyz);
 	ALBEDO *= mix(.62,1.,front);
+	AO = mix(.5,1.,cut_front);
+	AO_LIGHT_AFFECT = .25;
 }
 """
 # 크게 깎은 화강암을 줄눈 없이 맞춰 쌓은 석축. rough이면 크기가 섞인 막돌을 시멘트로 메운다.
@@ -523,7 +538,7 @@ func cut_stones(line: Array,low: Array,high: Array,lean: float,seed_index: int,t
 			face.ashlar(.66,.44,.005,.040)
 	face_up(face,title)
 	var stones := get_child(-1) as MeshInstance3D
-	var grit := stones.material_override as StandardMaterial3D
+	var grit := gen("p_stone_grain",1.6,true)
 	if HareScans.ready(["step_granite"]):
 		# 떼어 낸 화강암의 결. 색은 돌마다의 점 색이 정하고 스캔의 어두운 바탕만 끌어올린다.
 		grit = HareScans.skin("step_granite",1.7)

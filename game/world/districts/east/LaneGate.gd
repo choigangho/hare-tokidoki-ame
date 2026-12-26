@@ -56,17 +56,7 @@ func granite_face(face: CarvedWall,title: String) -> void:
 	var node := MeshInstance3D.new()
 	node.name = title
 	node.mesh = face.mesh()
-	var skin := StandardMaterial3D.new()
-	skin.albedo_texture = HarePictures.gen("p_stone_grain","Color")
-	skin.normal_enabled = true
-	skin.normal_texture = HarePictures.gen("p_stone_grain","NormalGL")
-	skin.normal_scale = .8
-	skin.roughness = .92
-	skin.uv1_scale = Vector3(1./1.0,1./1.0,1.)
-	skin.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	skin.vertex_color_use_as_albedo = true
-	skin.vertex_color_is_srgb = true
-	node.material_override = skin
+	node.material_override = HareStoneSkin.laid()
 	add_child(node)
 
 func dress(face: CarvedWall,tones: Array) -> void:

@@ -86,13 +86,17 @@ func cutout(key: String,tint: String,depth: float) -> ShaderMaterial:
 func face_up(face: CarvedWall,title: String,key := "p_stone_grain",size := 1.6) -> void:
 	var node := MeshInstance3D.new()
 	node.name = title
+	var stone := key=="p_stone_grain" and not face.blocks()
 	node.mesh = face.mesh()
+	add_child(node)
+	if stone:
+		node.material_override = HareStoneSkin.laid()
+		return
 	var skin := gen(key,size,true)
 	skin.vertex_color_use_as_albedo = true
 	skin.vertex_color_is_srgb = true
 	skin.normal_scale = 1.3
 	node.material_override = skin
-	add_child(node)
 
 # 스캔한 요철을 입힌다. 스캔의 평균색으로 나누어 색은 점 색 그대로 두고 얼룩과 요철만 가져온다. 파일이 없으면 그린 결로 남는다.
 const SCAN_MEAN := {"step_granite":Color(0.214,0.187,0.159),
@@ -113,6 +117,12 @@ const SCAN_MEAN := {"step_granite":Color(0.214,0.187,0.159),
 	"moss_grit":Color(0.160,0.125,0.074),
 	"rough_concrete_dark":Color(0.183,0.143,0.101)}
 func scan_over(node: Node,key: String,size: float,depth := 1.,tint := "ffffff") -> void:
+	var laid := (node as MeshInstance3D).material_override as ShaderMaterial
+	if laid and laid.shader==preload("res://shaders/LaidStone.gdshader"):
+		# 돌벽은 같은 바위 결을 이미 입었다. 돌빛만 점 색 그대로 맞춘다.
+		var want := Color(tint).srgb_to_linear()
+		laid.set_shader_parameter("tint",Vector3(want.r,want.g,want.b))
+		return
 	var skin := scan_skin(key,size,depth,tint)
 	if skin:
 		(node as MeshInstance3D).material_override = skin

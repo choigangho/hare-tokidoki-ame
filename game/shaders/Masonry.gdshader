@@ -1,6 +1,7 @@
 shader_type spatial;
 #include "res://shaders/StonePlane.gdshaderinc"
 #include "res://shaders/Carve.gdshaderinc"
+#include "res://shaders/StoneSkin.gdshaderinc"
 // 줄눈의 깊이(m)와 돌 한 칸의 크기(1 m 에 몇 칸)
 const float CARVE_DEPTH = .042;
 const vec2 RUBBLE = vec2(2.72,3.95);
@@ -96,6 +97,7 @@ void fragment() {
 	vec2 face = vec2(0.);
 	float tone = .5;
 	float warm = .5;
+	float own = .5;
 	for (int i=0;i<9;i++) {
 		vec2 d = p-spots[i];
 		float r = dot(d,d);
@@ -105,6 +107,7 @@ void fragment() {
 			face = d;
 			tone = seeds[i].z;
 			warm = seeds[i].x;
+			own = seeds[i].y;
 		}
 	}
 	float edge = (second-first)*.5;
@@ -117,6 +120,18 @@ void fragment() {
 	color *= mix(vec3(.75,.719,.68),vec3(1.055),run);
 	float rim = 1.-smoothstep(.014,.159+blur,edge);
 	color *= 1.-rim*.18*(1.-run);
+	// 통로 석축과 같은 알갱이, 정 자국, 벗겨진 자리. 눈길을 따라 밀린 만큼 함께 옮긴다.
+	vec2 cut_slope = vec2(0.);
+	float cut_seen = 1.-smoothstep(16.,24.,length(VERTEX));
+	if (cut_seen>0.) {
+		vec3 cut_color = color;
+		float cut_soot;
+		float cut_blot;
+		float cut_speck;
+		stone_skin(cut_color,p/RUBBLE+vec2(own*21.3,tone*9.7),wall,own,smoothstep(.0,.16,edge),.45,.75,cut_slope,cut_soot,cut_blot,cut_speck);
+		color = mix(color,cut_color*1.16,cut_seen);
+		cut_slope *= cut_seen*joint;
+	}
 	float near_weight = 1.-smoothstep(.045,.19,blur);
 	ALBEDO = mix(vec3(.147,.138,.125)*(.68+grit*1.95+.12*run),mix(vec3(.055,.049,.041)*(.6+grit*3.),color*(1.+bevel),joint),near_weight);
 	if (outlets.z > 0. && upright > .5) {
@@ -157,4 +172,5 @@ void fragment() {
 		vec3 lean = sign(area)*(dFdx(h)*a+dFdy(h)*b);
 		NORMAL = normalize(abs(area)*sunk-lean*seen);
 	}
+	NORMAL = normalize(NORMAL-across*cut_slope.x-up*cut_slope.y);
 }

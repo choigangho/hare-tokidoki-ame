@@ -93,6 +93,7 @@ panes.set_material(HareInteriors.glass())
 - 셈은 `Carve.gdshaderinc`에 있다. 돌 앞면이 1, 줄눈 바닥이 0인 식만 있으면 높이 그림 없이 다른 벽 셰이더에서도 부를 수 있다. 본보기로는 짧은 `Blockwork.gdshader`를 본다.
 - 벽의 윤곽은 여전히 곧다. 모서리나 윗선이 크게 보이는 담은 돌을 하나씩 쌓는다(`CarvedWall.gd`).
 - 돌의 윤곽을 휠 때는 흐린 그림(`textureLod`)을 쓴다. 또렷한 그림으로 휘면 가장자리가 톱니처럼 뜯겨 틈이 읽히지 않는다.
+- 돌벽의 겉면(알갱이, 정 자국, 벗겨진 자리, 물때)은 `StoneSkin.gdshaderinc` 하나를 같이 쓴다. `CarvedWall`로 쌓고 `face_up`을 부르면 저절로 입고, 직접 세운 것에는 `HareStoneSkin.laid(돌빛)`을 준다.
 - 견줄 때는 촬영 목록의 줄 끝에 `carve=0`(끔)을 적는다. 속도는 `Cost.gd --only "돌 틈 깊이"`로 잰다.
 
 ## 9. 유리에 비치는 둘레

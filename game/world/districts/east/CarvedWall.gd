@@ -120,8 +120,10 @@ func grime(q: Vector2) -> Color:
 # 점 셋이 모이면 바깥에서 보이는 차례로 넣는다.
 func put(q: Vector2,lift: float,tone: Color,shift: Vector2,over := Vector2.ZERO) -> void:
 	var g := grime(q)
+	# 돌마다 다른 번호. 틈을 메운 뒤판은 0이다.
+	var own := 0. if shift==Vector2.ZERO else .02+.98*fposmod(shift.x*1.37+shift.y*2.71,1.)
 	var wet := clampf(1.-(top_at(q.x)-q.y)/run_off,0.,1.) if run_off>0. else 1.
-	held.append([Color(tone.r*g.r,tone.g*g.g,tone.b*g.b,wet),Vector2(q.x+over.x,-q.y-over.y)+shift,spot(q,lift),lift])
+	held.append([Color(tone.r*g.r,tone.g*g.g,tone.b*g.b,wet),Vector2(q.x+over.x,-q.y-over.y)+shift,spot(q,lift),lift,own])
 	if held.size()<3:
 		return
 	if facing<0.:
@@ -130,7 +132,7 @@ func put(q: Vector2,lift: float,tone: Color,shift: Vector2,over := Vector2.ZERO)
 		tool.set_color(point[0])
 		tool.set_uv(point[1])
 		# 돌 앞면에서 솟은 높이(m). 겉면 셰이더가 틈으로 꺾이는 옆면을 가려낸다.
-		tool.set_uv2(Vector2(point[3],0.))
+		tool.set_uv2(Vector2(point[3],point[4]))
 		tool.add_vertex(point[2])
 	held.clear()
 
@@ -783,6 +785,10 @@ func mesh() -> ArrayMesh:
 			had["smeared"] = smeared(patch)
 		given.append([job[0],job[1],had])
 	return HareVault.mesh(code,given,lay_all)
+
+# 줄눈이 곧은 시멘트 블록으로만 쌓은 담인지. 돌 재질을 입히지 않는다.
+func blocks() -> bool:
+	return jobs.any(func(job: Array) -> bool: return job[0]==&"courses")
 
 func lay_all() -> ArrayMesh:
 	laying = true

@@ -136,7 +136,7 @@ func set_stones(face: CarvedWall,label: String) -> void:
 	var node := MeshInstance3D.new()
 	node.name = label
 	node.mesh = face.mesh()
-	node.material_override = rough_stone(1.35)
+	node.material_override = HareStoneSkin.laid(Vector3(.78,.82,.86))
 	node.visibility_range_end = 220.
 	add_child(node)
 
