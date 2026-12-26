@@ -30,6 +30,7 @@ import road_grade
 import piano_lane
 import bay_stairs
 import tile_pass
+import wall_steps
 import ridge_link
 import west_descent
 import west_loop
@@ -323,6 +324,7 @@ def carve(path, *, street=False, scatter=False):
                         (148.61,150.35,58.7,61.08),(149.16,150.98,60.98,63.28)])
                 pos,triangles = bay_stairs.grade(path.with_name("world_v11.json"),m["name"],pos,triangles)
                 pos,triangles = tile_pass.grade(path.with_name("world_v11.json"),m["name"],pos,triangles)
+                pos,triangles = wall_steps.grade(m["name"],pos,triangles)
                 pos,triangles = west_descent.grade(m["name"],pos,triangles)
                 pos = needle_lane.grade(m["name"],pos)
                 pos,normals,uv,triangles = road_grade.bath_exit(pos,normals,uv,triangles,summit._cut_boxes)
@@ -475,6 +477,7 @@ def carve(path, *, street=False, scatter=False):
         yield from east_steps.pads()
         yield from bay_stairs.pads(path.with_name("world_v11.json"))
         yield from tile_pass.pads(path.with_name("world_v11.json"))
+        yield from wall_steps.pads()
         yield from ridge_link.pads()
         yield from lookout_bend.pads(path.with_name('world_v11.json'))
         yield from west_descent.pads()

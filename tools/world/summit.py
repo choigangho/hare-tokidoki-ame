@@ -24,50 +24,6 @@ def inn_wall(pos, tri):
     return tri[~(panel[tri].all(1)&end[tri].any(1)&joint[tri].any(1))]
 
 
-# LN136 아래의 돌담 모퉁이. 도로와 나란히 방향을 바꿔 2 m 아래로 내려간다.
-BASE = np.array([129.88,0,-97.09])
-FWD = np.array([.82,0,-.572])
-FWD /= np.linalg.norm(FWD)
-SIDEWAYS = np.cross([0,1,0],FWD)
-RUN = .247
-DROP = .185
-LEVEL = 28.94
-START = -.025
-COUNT = 10
-
-
-def at(d,s,h):
-    return ((BASE+d*FWD+s*SIDEWAYS)[[0,2,1]]*[1,-1,1]+[0,0,h]).round(4).tolist()
-
-
-def foot():
-    path = [at(-.59,1.73,LEVEL)]
-    rail = [at(-1.215,1.25,LEVEL),at(START,1.25,LEVEL)]
-    inner = []
-    lips = []
-    for i in range(COUNT):
-        d = START+RUN*(i+1)
-        h = LEVEL-(i+1)*DROP
-        path.append(at(d-RUN*.5,1.73,h))
-        rail.append(at(d,1.25,h))
-        inner.append(at(d,2.21,h))
-        lips.append(at(d,1.24,h)+at(d,2.21,h)+[-FWD[0],FWD[2]])
-    path.extend([at(2.62,1.69,26.88),at(2.77,.54,26.87)])
-    return path,rail,inner,lips
-
-
-def clear_foot(mask,x0,y0,scale):
-    # 돌담의 윗면을 덮은 층계참에서만 이전 벽의 통행 금지를 해제한다.
-    iy,ix = np.indices((4*scale,4*scale))
-    iy += (96-y0)*scale
-    ix += (126-x0)*scale
-    x,y = ix/scale+x0-BASE[0],iy/scale+y0+BASE[2]
-    d = x*FWD[0]-y*FWD[2]
-    s = x*SIDEWAYS[0]-y*SIDEWAYS[2]
-    hit = (d> -1.16)&(d<.32)&(s>1.2)&(s<2.26)
-    mask[iy[hit],ix[hit]] = False
-
-
 # LN013 마지막 단(47.06)에서 LN092와 합류한 뒤 LN047로 오른다.
 # 아래 골목에서는 층계참의 서쪽 면을 밟고, 동쪽 길에서는 그대로 진입한다.
 FORK = [(125.13,47.235),(126.35,47.41),(126.62,47.60),(127.02,47.77)]
@@ -140,10 +96,6 @@ def paving(slab):
         yield slab([0,0,0],[0,0,1],FORK_LEFT if i else 83.50,FORK_RIGHT,-end,-y,z,2.1)
     # 다음 단의 바깥 날개 밑은 아래 골목에서 바로 보인다.
     yield slab([0,0,0],[0,0,1],82.15,83.04,-128.19,-127.72,47.72,2.4)
-    # 아래쪽 개방면은 석축(BayLane.stair_corner)이 막는다. 단이 석축 앞면으로 비치지 않게 안쪽에서 시작한다.
-    yield slab(BASE,FWD,1.22,2.30,-1.31,START,LEVEL,2.24)
-    for i in range(COUNT):
-        yield slab(BASE,FWD,1.22,2.30,START+i*RUN-.022,START+(i+1)*RUN,LEVEL-(i+1)*DROP,2.25)
     # 서쪽 네 단 아래의 옛 기초와 긴 계단 사이의 높이차를 막는다.
     yield slab([0,0,0],[0,0,1],101.86,102.71,-125.24,-124.29,44.84,2.8)
     yield slab([0,0,0],[0,0,1],102.21,103.04,-127.18,-124.56,44.889,2.45)

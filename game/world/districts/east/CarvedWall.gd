@@ -695,6 +695,10 @@ func corner(r: Rect2,side: int,j: int,gap: float,bulge: float) -> void:
 	dice.seed = 900+j
 	var tone := tone_of()
 	var shift := Vector2(dice.randf(),dice.randf())*4.
+	if pale:
+		# 두 면이 같은 돌로 보이게 높이만으로 바랜 정도를 정한다.
+		var light := Color(pale[dice.randi()%pale.size()] as String)
+		tone = tone.lerp(light,1.-smoothstep(-.35,.45,high[0]-r.get_center().y-float(fade[1])+dice.randf_range(-.3,.3)))
 	dice.state = dice_keep
 	var dim := Color(tone.r*.42,tone.g*.40,tone.b*.36).lerp(mud,mortar)
 	var us := [0.,.05,.25,.55,.80,.93,.985,1.]

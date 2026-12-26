@@ -6,6 +6,7 @@ import port_fork
 import piano_lane
 import bay_stairs
 import tile_pass
+import wall_steps
 import ridge_link
 import west_descent
 import bamboo_turn
@@ -112,6 +113,9 @@ def hill(world, read, src, routes, dest):
                 if name in ('LN119','LN134') and bank_fork.ZONE.buffer(.35).contains(center):
                     # 덩굴 둑 갈림길은 bank_fork.py의 새 바닥이다.
                     last = None
+                    continue
+                if name=='LN136' and i<wall_steps.KEPT and edges[0]<1:
+                    # 맨 아래 열두 단은 wall_steps.py의 새 계단이다.
                     continue
                 k = min(levels,key=lambda h:abs(z-h))
                 # 첫 디딤판의 아래 절반은 새 층계참이다. 위 단과 접하는 쪽을 찾는다.
@@ -246,12 +250,9 @@ def hill(world, read, src, routes, dest):
                 result[-1]['walk'] = walk.round(4).tolist()
     result.append(sea_bend(next(r['lips'] for r in result if r['lane']=='LN036')))
     bottom = next(r for r in result if r['lane']=='LN136')
-    foot,rail,inner,lips = summit.foot()
-    bottom['rails'][0] = rail[::-1]+bottom['rails'][0]
-    bottom['rails'].append(inner)
-    bottom['lips'].extend(lips)
+    wall_steps.link(bottom)
     street = next(r for r in world['roads'] if r['pts'][0][:2]==[129.88,97.09])
-    bottom['return_path'] = [p[:2] for p in foot+street['pts'][3:]]
+    bottom['return_path'] += [p[:2] for p in street['pts'][3:]]
     # LN134는 세 계단 사이 비탈길도 같은 쪽에 난간을 잇는다.
     upper = [r for r in result if r['lane']=='LN134']
     lane = next(l for l in world['lanes'] if l['id']=='LN134')

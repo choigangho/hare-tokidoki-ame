@@ -279,8 +279,12 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 		if record.lane=="LN036":
 			view_flight = record
 		if record.lane=="tile_pass":
-			tile_steps(record.lips)
-		for lip: Array in (record.lips.slice(TILE_STEPS) if record.lane=="tile_pass" else record.lips):
+			tile_steps(record.lips,TILE_STEPS,.36)
+		if record.lane=="LN136":
+			# 두 담 사이 돌계단(tools/world/wall_steps.py). 길에서 참까지 열세 단, 참에서 윗계단까지 여덟 단이다.
+			tile_steps(record.lips,13,.30)
+			tile_steps(record.lips.slice(13),8,.29)
+		for lip: Array in (record.lips.slice(TILE_STEPS) if record.lane=="tile_pass" else record.lips.slice(21) if record.lane=="LN136" else record.lips):
 			if record.lane in ["LN114","LN023","LN036"]:
 				continue
 			var a := Vector3(lip[0],lip[2],-lip[1])
@@ -415,9 +419,9 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 				continue
 			if record.lane=="LN136":
 				# 아래 굽이는 난간 대신 석축이 막는다(BayLane.stair_corner).
-				wall_boundary(edge_of(points.slice(0,20) if points==record.rails[0] else points))
+				wall_boundary(edge_of(points.slice(0,int(record.bank)+1) if points==record.rails[0] else points))
 				if points==record.rails[0]:
-					fence(points.slice(19))
+					fence(points.slice(int(record.bank)))
 				continue
 			if record.lane=="LN143":
 				fence(points,false,false,false,false,true,[],true)
@@ -710,15 +714,15 @@ func landing_rail(edge: PackedVector3Array) -> void:
 const TILE_STEPS := 13
 
 # 붉은 타일집과 블록담 사이의 돌계단. 디딤돌마다 거친 화강암 한 장이고 앞턱만 닳았다(N271 H315).
-func tile_steps(lips: Array) -> void:
-	for i in TILE_STEPS:
+func tile_steps(lips: Array,count: int,last: float) -> void:
+	for i in count:
 		var lip: Array = lips[i]
-		var next: Array = lips[i+1]
+		var next: Array = lips[mini(i+1,lips.size()-1)]
 		var a := Vector3(lip[0],lip[2],-lip[1])
 		var b := Vector3(lip[3],lip[5],-lip[4])
 		var up := Vector3(lip[6],0,-lip[7]).normalized()
 		var side := Vector3.UP.cross(-up)
-		var run := .36 if i==TILE_STEPS-1 else Vector2(next[0]+next[3]-lip[0]-lip[3],next[1]+next[4]-lip[1]-lip[4]).length()*.5
+		var run := last if i==count-1 else Vector2(next[0]+next[3]-lip[0]-lip[3],next[1]+next[4]-lip[1]-lip[4]).length()*.5
 		var axes := Basis(side,Vector3.UP,-up)
 		var wide := a.distance_to(b)+.14
 		var at := (a+b)*.5+up*run*.5
