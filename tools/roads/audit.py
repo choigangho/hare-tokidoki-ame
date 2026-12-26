@@ -1,0 +1,128 @@
+"""Verify source coverage and cross-level separation independently of gameplay."""
+from pathlib import Path
+import json
+import numpy as np
+import networkx as nx
+import shapely as sh
+from survey import base,l2,east,net,read
+from inspect_roads import audit,bands
+
+def check(d):
+    roads=d['edges']
+    assert not audit(d)
+    assert len(set(e['id'] for e in roads))==len(roads)
+    by_id={e['id']:e for e in roads}
+    assert by_id['LN126']['steps']==0 and by_id['east-door']['steps']==16
+    assert all(e['steps']==0 for e in roads if e['id'].startswith('LN055:'))
+    bend=np.array(by_id['N142']['rows'])
+    noses=bend[bend[:,7]==1]
+    assert np.ptp(np.diff(noses[:,0]))>.2 and np.ptp(np.diff(noses[:,2]))>.015
+    assert abs(noses[-2,3]-noses[-2,5])>.30 and abs(noses[0,3]-noses[0,5])<.03
+    assert np.min(noses[:,4]-noses[:,6])<.85 and np.max(noses[:,4]-noses[:,6])>1.05
+    port=np.array(by_id['LN011:1']['rows'])[-14:-1]
+    assert port[:,7].sum()==13 and port[-1,6]-port[-1,4]>.7
+    assert by_id['road32:0']['steps']==0 and by_id['LN114-lower']['nodes'][1] in by_id['road15:0']['nodes']
+    def widths(key):
+        r=np.array(by_id[key]['rows'])
+        return np.linalg.norm(r[:,3:5]-r[:,5:7],axis=1)
+    assert widths('LN047')[1]>1.45 and widths('LN047')[6]<1.1
+    assert widths('LN041')[-3]<.8 and widths('LN126')[4]<1.3
+    assert widths('R38')[13]<1.35 and np.ptp(widths('LN112'))>.85
+    # There must be one common landing rather than a short snap triangle.
+    approach=by_id['bath-exit']
+    assert approach['nodes'][-1]==by_id['road45:0']['nodes'][-1]==by_id['road45:1']['nodes'][0]
+    assert not approach['steps'] and not any(e['source']=='snap:bath-exit' for e in roads)
+    assert approach['rows'][0][2]-approach['rows'][-1][2]<1.5
+    descent=np.array(by_id['road45:1']['rows'])
+    lips=descent[descent[:,7]==1]
+    assert len(lips)==2 and lips[-1,4]-lips[-1,6]>.4
+    assert by_id['LN094']['steps']==25
+    graph=nx.Graph()
+    grid=np.array(d['ground']['cm'])/100
+    lines=[]
+    for e in roads:
+        graph.add_edge(*e['nodes'])
+        assert sh.is_valid(bands(e)).all(),e['id']
+        r=np.array(e['rows'])
+        assert int(r[1:,7].sum())==e['steps'],e['id']
+        assert np.all(abs(np.diff(r[:,2])[r[1:,7]==1])<=.30001),e['id']
+        # Even the highest of the surrounding grid vertices must be below
+        # the walking surface. Do not compare to terrain cutouts as DEM truth.
+        x,y=((r[:,:2]-d['ground']['origin'])/d['ground']['spacing']).astype(int).T
+        x=x.clip(0,grid.shape[1]-2)
+        y=y.clip(0,grid.shape[0]-2)
+        for i in [0,1]:
+            for j in [0,1]:
+                assert (grid[y+i,x+j]<r[:,2]).all(),e['id']
+        lines.append(sh.LineString(r[:,:2]))
+    assert nx.is_connected(graph) and graph.number_of_nodes()==len(d['nodes'])
+    index=sh.STRtree(lines)
+    for i,j in zip(*index.query(lines,predicate='crosses')):
+        if i>=j or set(roads[i]['nodes'])&set(roads[j]['nodes']):continue
+        for pt in sh.get_parts(lines[i]&lines[j]):
+            def height(k):
+                r=np.array(roads[k]['rows'])
+                return np.interp(lines[k].project(pt),np.r_[0,np.cumsum(np.linalg.norm(np.diff(r[:,:2],axis=0),axis=1))],r[:,2])
+            gap=abs(height(i)-height(j))
+            print('crossing',roads[i]['id'],roads[j]['id'],round(gap,2))
+            assert gap>2.1 and roads[i]['layer']!=roads[j]['layer']
+    for a,b in [('road90','osm_1033108545.0:11'),('road92','osm_465916998.0')]:
+        ends=[set(e['nodes']) for e in roads if e['id'] in [a,b]]
+        assert len(ends)==2 and ends[0]&ends[1]
+    print('total metres',round(sum(l.length for l in lines)))
+    print('estimated edges',sum(e['estimated'] for e in roads))
+    print('eastern width resurvey')
+    for mode in ['estimated','gsi']:
+        counts=[0,0,0,0]
+        for path in east['roads']:
+            if path['width_source']!=mode:continue
+            rows=[p for e in roads if e['id'].startswith(path['id']+'.') for p in e['rows']]
+            if not rows:
+                counts[3]+=1
+            else:
+                direct=sum(not p[8] for p in rows)
+                counts[0 if direct==len(rows) else 1 if direct else 2]+=1
+        print(mode,'all/partial/no pairs/not represented',counts)
+
+def ledger(d):
+    # Spatial correspondence does not prove access. Keep the residuals reviewable.
+    region=sh.box(-26,-56,380,340)|sh.box(370,100,930,640)
+    cover=sh.union_all([sh.LineString([r[:2] for r in e['rows']]).buffer(3) for e in d['edges']])
+    groups=[('lane_net',net),('road_cl',l2['road_cl']),('side_paths',l2['side_paths']),
+            ('base',base['paths']),('east',east['roads'])]
+    aliases={'road30':'shade-middle/steps/high','road38':'R38','road39':'R39',
+             'road44':'R44w/e/out','road46':'R46','osm_1463673879':'road89:2',
+             'LN038':'LN066 / osm_403822728','LN084':'osm_403822728',
+             'LN080':'osm_307662550 / osm_403816087','LN085':'osm_307662542 / osm_307858878',
+             'LN103':'osm_680062782','LN132':'osm_599997426'}
+    for key in ('LN001','LN037','LN110','LN123'):aliases[key]='osm_307858878'
+    for key in ('LN070','LN077'):aliases[key]='osm_307662550'
+    def root(key):
+        return key.split(':')[0].split('.')[0].split('-')[0]
+    included={root(e['id']) for e in d['edges']}
+    why={root(k):reason for k,reason in d['excluded']}
+    why.update({'w751921468':'B2305 역 실내 corridor 외부 연결 미확인',
+                'w600003116':'B2250·B2253 관통 잔여부 제외',
+                'w600003128':'B2250·B2254 관통 잔여부 제외',
+                'w403807204':'B2403 관통 잔여부 제외',
+                'w958107647':'B2372·B2373 관통 통행 미확인'})
+    result=['source,id,in_scope_m,outside_3m_m,disposition']
+    for tag,group in groups:
+        for i,r in enumerate(group):
+            if len(r['pts'])<2:continue
+            l=sh.LineString(np.array(r['pts'])[:,:2])&region
+            if l.length==0:continue
+            k=r.get('id',('side' if tag=='side_paths' else 'road')+str(i))
+            parts=['포함'] if k in included else []
+            if k in aliases:parts.append('통합 '+aliases[k])
+            if k in why:parts.append(why[k].replace(',','·'))
+            if tag=='side_paths' and not parts and l.within(sh.box(100,60,200,160)):
+                parts.append('첫 칸 가상 현관길·통행 근거 없음')
+            assert parts,(tag,k)
+            result.append(f"{tag},{r.get('id',i)},{l.length:.2f},{(l-cover).length:.2f},{' / '.join(parts)}")
+    return '\n'.join(result)+'\n'
+
+if __name__=='__main__':
+    data=read(Path(__file__).with_name('roads.json'))
+    check(data)
+    Path(__file__).with_name('coverage.csv').write_text(ledger(data))

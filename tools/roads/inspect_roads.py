@@ -1,0 +1,78 @@
+"""Draw plates locally; graphic containing GSI photography must stay private."""
+import sys, collections
+from survey import *
+import shapely as sh
+import networkx as nx
+from PIL import ImageOps
+palette={'계단':'#bc5224','비탈':'#8f65a9','찻길':'#20608d','골목':'#218f72','육교':'#a33956','지하도':'#353442'}
+def bands(e):
+    r=np.asarray(e['rows'])
+    return sh.polygons(np.stack((r[:-1,3:5],r[1:,3:5],r[1:,5:7],r[:-1,5:7]),axis=1))
+def audit(d):
+    graph=nx.Graph()
+    houses=[Polygon(p).buffer(0) for _,_,p,*_ in d['houses']]
+    tree=sh.STRtree(houses)
+    issues=[]
+    for e in d['edges']:
+        a,b=e['nodes']
+        graph.add_edge(a,b)
+        rows=e['rows']
+        for i,k in [(a,0),(b,-1)]:
+            assert np.max(np.abs(np.subtract(rows[k][:3],d['nodes'][i])))<.002,(e['id'],i)
+        l=LineString([p[:2] for p in rows])
+        shape=sh.union_all(sh.make_valid(bands(e)))
+        for i in tree.query(shape,predicate='intersects'):
+            if len(d['houses'][i])>3 and d['houses'][i][3] is not None:
+                if max(p[2] for p in rows)+1.75<d['houses'][i][3]:continue
+            h=houses[i]
+            if h.intersection(shape).area>1e-6:
+                issues.append([e['id'],d['houses'][i][0],round(h.intersection(shape).area,2),round(l.intersection(h).length,2)])
+    print('components',sorted(map(len,nx.connected_components(graph)),reverse=True))
+    print('outline overlaps',len(issues),'center crossing',sum(v[-1]>0 for v in issues))
+    return issues
+def plate(cache,X,Y,d,S=720):
+    a,h=photo(cache,X,Y,S)
+    result=Image.new('RGB',(2*S,S))
+    for side,im in enumerate([a.copy(),a.copy()]):
+        canvas=ImageDraw.Draw(im,'RGBA')
+        def tr(p):return ((p[0]-X)*S/100,(Y+100-p[1])*S/100)
+        if side:
+            for e in d['edges']:
+                if not LineString([p[:2] for p in e['rows']]).intersects(box(X,Y,X+100,Y+100)):continue
+                for u,v in zip(e['rows'],e['rows'][1:]):
+                    canvas.polygon([tr(u[3:5]),tr(v[3:5]),tr(v[5:7]),tr(u[5:7])],palette[e['kind']]+'dd')
+                    if v[7]:canvas.line([tr(v[3:5]),tr(v[5:7])],'#fff5be',1)
+        else:
+            for p in world['lanes']+world['roads']:
+                canvas.line(list(map(tr,p['pts'])),'#df6427bd',round(p.get('w',p.get('w_med',1.5))*S/100),joint='curve')
+        for k in ['2201','2221']:
+            for l in gsi[k]:canvas.line(list(map(tr,l)),'#59ffff',1)
+        result.paste(im,(side*S,0))
+    result.save(cache/f'compare-{X}-{Y}.jpg',quality=95)
+def profiles(cache,d):
+    edges=d['edges']
+    for start in range(0,len(edges),40):
+        page=Image.new('RGB',(1280,((len(edges[start:start+40])+3)//4)*122),'#f7f5f1')
+        draw=ImageDraw.Draw(page)
+        for j,e in enumerate(edges[start:start+40]):
+            x=j%4*320+10;y=j//4*122
+            r=np.array(e['rows'])
+            s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(r[:,:2],axis=0),axis=1))]
+            z=terrain(*r[:,:2].T)
+            lo,hi=np.nanmin([z,r[:,2]]),np.nanmax([z,r[:,2]])
+            def pt(k,h):return (x+295*s[k]/s[-1],y+110-(h-lo)*82/max(1,hi-lo))
+            draw.text((x,y+5),f"{e['id']}   {s[-1]:.1f} m    {lo:.1f} ... {hi:.1f} m",fill='#1b3446')
+            for k in range(1,len(r)):
+                if np.isfinite(z[k-1:k+1]).all():draw.line([pt(k-1,z[k-1]),pt(k,z[k])],'#b3a58a',3)
+                line=[pt(k-1,r[k-1,2]),pt(k,r[k,2])]
+                if r[k,7]:line.insert(1,pt(k,r[k-1,2]))
+                draw.line(line,'#1c6591',2)
+        page.save(cache/f'profile-{start}.png')
+if __name__=='__main__':
+    cache=Path(sys.argv[1])
+    load_south(cache)
+    d=read(Path(__file__).with_name('roads.json'))
+    issues=audit(d)
+    (cache/'overlap.json').write_text(json.dumps(issues))
+    plate(cache,100,60,d)
+    profiles(cache,d)

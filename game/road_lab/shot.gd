@@ -1,0 +1,85 @@
+extends SceneTree
+const Lab = preload("res://road_lab/roads.gd")
+var lab := Lab.new()
+
+func _initialize() -> void:
+	lab.testing = true
+	root.add_child.call_deferred(lab)
+	run.call_deferred()
+
+func run() -> void:
+	var folder := OS.get_cmdline_user_args()[-1]
+	await physics_frame
+	await physics_frame
+	var views := [["fork",Vector3(13.25,22.02,-78.58),Vector3(19.5,22.5,-84.2)],
+				["branch",Vector3(16.18,22.64,-82.33),Vector3(22.7,23.55,-82.16)]]
+	if "--bend" in OS.get_cmdline_user_args():
+		views = [["foot",Vector3(151.05,37.47,-154.33),Vector3(146.25,37.80,-154.46)],
+				["top",Vector3(145.65,39.48,-154.44),Vector3(149.40,36.88,-154.37)]]
+	if "--hill" in OS.get_cmdline_user_args():
+		views = [["gate",Vector3(307.15,24.08,-224.67),Vector3(305.1,23.96,-231)],
+				["pass",Vector3(241.4,34.88,-259.35),Vector3(248,35.4,-260.6)],
+				["fork",Vector3(78.4,46.38,-122.35),Vector3(82,46.8,-125.4)],
+				["ridge",Vector3(98,65.49,-169.5),Vector3(104,62.8,-172.2)]]
+	if "--site" in OS.get_cmdline_user_args():
+		views = [["long",Vector3(176.38,29.36,-184.66),Vector3(171.05,31.40,-189.20)],
+				["short",Vector3(176.55,29.35,-182.68),Vector3(172.7,29.97,-182.65)],
+				["roof",Vector3(144.65,39.47,-154.70),Vector3(144.25,38.44,-160.80)],
+				["down",Vector3(167.94,35.12,-191.60),Vector3(173.6,29.90,-187.0)]]
+	if "--match" in OS.get_cmdline_user_args():
+		lab.eye.fov = 90
+		for pose in [["N206",203.55,16.09,-111.39,171.0],
+				["N224",205.21,14.41,-105.94,349.0],
+				["N225",204.84,14.81,-107.53,169.0],
+				["N240",133.49,28.18,-100.26,45.0],
+				["N214",184.0,19.78,-106.54,52.0],
+				["N201",201.13,17.43,-110.97,79.0],
+				["N105",318.74,18.89,-175.24,341.0],
+				["N109",319.25,18.42,-173.6,165.0],
+				["N012",282.99,37.97,-267.66,353.0],
+				["N017",245.7,35.25,-260.05,82.0],
+				["N185",83.67,48.76,-125.74,24.0],
+				["N191",77.79,46.04,-119.94,34.0],
+				["N246",206.966,12.15,-98.51,357.0],
+				["N114",98.05,65.45,-169.05,262.0],
+				["N112",109.4,61.85,-173.56,269.0],
+				["N276",64.38,33.05,-81.16,1.5],
+				["N281",67.366,33.041,-79.377,326.118],
+				["N142",150.95,37.45,-154.25,283.0],
+				["N098",175.511,29.601,-184.041,308.215],
+				["N067",168.22,35.55,-192.85,149.5]]:
+			lab.eye.position = Vector3(pose[1],pose[2],pose[3])
+			lab.eye.rotation = Vector3(deg_to_rad(-25),-deg_to_rad(pose[4]),0)
+			for i in 4:
+				await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png(folder.path_join(pose[0]+".png"))
+		quit()
+		return
+	if "--site" in OS.get_cmdline_user_args() or OS.get_cmdline_user_args().has("--hill") or "--shade" in OS.get_cmdline_user_args() or "--bend" in OS.get_cmdline_user_args():
+		for view in views:
+			lab.eye.position = view[1]
+			lab.eye.look_at(view[2])
+			for i in 4:
+				await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png(folder.path_join(view[0]+".png"))
+		quit()
+		return
+	for cfg in [["tile-s",.02],["upper-lane",.15],["LN066",.08],["osm_307662526.0",.82],["R38",.2],["R44e",.2],["LN119",.5],["N142",.1],["BathLane",.15],["R39",.2],["school-pass",.25],["LN094",.05],["osm_307662547.0",.3],["osm_465927337.0:0",.12],["osm_679798425.0",.2],["osm_1033108545.0:11",.3]]:
+		for e in lab.edges:
+			if e.id != cfg[0]:
+				continue
+			var rows: Array = e.rows
+			var k := int(cfg[1]*rows.size())
+			lab.foot = lab.point(rows[k])
+			lab.eye.position = lab.foot+Vector3.UP*1.57
+			lab.face(lab.point(rows[mini(k+6,rows.size()-1)]))
+			lab.eye.rotation = Vector3(-.25,lab.yaw,0)
+			Input.action_press("ui_up")
+			for tick in 12:
+				lab.walk(1.0/60)
+			Input.action_release("ui_up")
+			lab.eye.position = lab.foot+Vector3.UP*1.57
+			for i in 4:
+				await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png(folder.path_join(str(cfg[0])+".png"))
+	quit()

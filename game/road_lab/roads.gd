@@ -1,0 +1,249 @@
+extends Node3D
+
+# A row records left/right XY in map metres. Riser rows jump AFTER the tread.
+var edges: Array
+var nodes: Array
+var foot: Vector3
+var eye := Camera3D.new()
+var yaw := 0.0
+var pitch := -0.20
+var faces := PackedVector3Array()
+var shades := PackedColorArray()
+var query := PhysicsRayQueryParameters3D.new()
+var testing := false
+var last_edge := 0
+
+var grid: Dictionary
+
+func ground_point(i: int, j: int) -> Vector3:
+	return Vector3(grid.origin[0]+i*grid.spacing,grid.cm[j][i]*.01,-grid.origin[1]-j*grid.spacing)
+
+func make_ground() -> void:
+	for j in grid.cm.size()-1:
+		for i in grid.cm[j].size()-1:
+			var a := ground_point(i,j)
+			if (a.x<370 and a.z< -340) or (a.x>=380 and a.z> -100):
+				continue
+			var b := ground_point(i+1,j)
+			var c := ground_point(i+1,j+1)
+			var d := ground_point(i,j+1)
+			quad(a,b,c,d,clampf(.32+.035*(c.y-a.y),.22,.38))
+	flush_mesh(0)
+
+func base(p: Vector3) -> Vector3:
+	var i := clampi(floori((p.x-grid.origin[0])/grid.spacing),0,grid.cm[0].size()-2)
+	var j := clampi(floori((-p.z-grid.origin[1])/grid.spacing),0,grid.cm.size()-2)
+	var low := minf(minf(grid.cm[j][i],grid.cm[j][i+1]),minf(grid.cm[j+1][i],grid.cm[j+1][i+1]))
+	return Vector3(p.x,minf(p.y-.24,low*.01-.24),p.z)
+
+func triangle(a: Vector3, b: Vector3, c: Vector3, value: float) -> void:
+	if (b-a).cross(c-a).length_squared() < 0.000000001:
+		return
+	faces.append_array(PackedVector3Array([a,b,c]))
+	var shade := Color(value,value,value)
+	for n in 3:
+		shades.append(shade)
+
+func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, v: float) -> void:
+	triangle(a,b,c,v)
+	triangle(a,c,d,v)
+
+func flush_mesh(layer: int) -> void:
+	if faces.is_empty():
+		return
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = faces
+	arrays[Mesh.ARRAY_COLOR] = shades
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	var gray := StandardMaterial3D.new()
+	gray.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	gray.vertex_color_use_as_albedo = true
+	gray.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var visual := MeshInstance3D.new()
+	visual.mesh = mesh
+	visual.material_override = gray
+	add_child(visual)
+	if layer==0:
+		faces = PackedVector3Array()
+		shades = PackedColorArray()
+		return
+	var body := StaticBody3D.new()
+	body.collision_layer = layer
+	var collision := CollisionShape3D.new()
+	var shape := ConcavePolygonShape3D.new()
+	shape.backface_collision = true
+	shape.set_faces(faces)
+	collision.shape = shape
+	body.add_child(collision)
+	add_child(body)
+	faces = PackedVector3Array()
+	shades = PackedColorArray()
+
+func point(row: Array) -> Vector3:
+	return Vector3(row[0],row[2],-row[1])
+
+func make_road(e: Dictionary) -> void:
+	var rows: Array = e.rows
+	for i in range(1,rows.size()):
+		# The route starts on an existing lane. Only mesh beyond its lip.
+		if i==1 and e.get("shared_start",false):
+			continue
+		var a: Array = rows[i-1]
+		var b: Array = rows[i]
+		var l := Vector3(a[3],a[2],-a[4])
+		var r := Vector3(a[5],a[2],-a[6])
+		var left := Vector3(b[3],b[2],-b[4])
+		var right := Vector3(b[5],b[2],-b[6])
+		if e.has("side_heights"):
+			l.y = e.side_heights[i-1][0]
+			r.y = e.side_heights[i-1][1]
+			left.y = e.side_heights[i][0]
+			right.y = e.side_heights[i][1]
+		var tangent := Vector3(b[0]-a[0],0,a[1]-b[1]).normalized()*.025
+		if i == 1:
+			quad(l-tangent,r-tangent,r,l,.64)
+		if i == rows.size()-1:
+			quad(left,right,right+tangent,left+tangent,.64)
+		var value := 0.64
+		var edge_l := left
+		var edge_r := right
+		var strip: Dictionary = e.get("paved_strip", {})
+		var split := not strip.is_empty() and i >= int(strip.first) and i <= int(strip.last)
+		var on_left: bool = split and strip.side == "left"
+		if split:
+			# The ramp shares its inner edge with the stepped portion.
+			var t := float(strip.fraction)
+			if on_left:
+				var start := l.lerp(r,t)
+				var end := left.lerp(right,t)
+				quad(l,start,end,left,.58)
+				triangle(start,end,Vector3(end.x,start.y,end.z),.39)
+				l = start
+				left = end
+			else:
+				var start := r.lerp(l,t)
+				var end := right.lerp(left,t)
+				quad(start,r,right,end,.58)
+				triangle(start,Vector3(end.x,start.y,end.z),end,.39)
+				r = start
+				right = end
+		if b[7]:
+			var low := Vector3(left.x,l.y,left.z)
+			var high := Vector3(right.x,r.y,right.z)
+			quad(low,high,right,left,0.39)
+			left = low
+			right = high
+			value = 0.69 if i%2 else 0.63
+		quad(l,r,right,left,value)
+		if split:
+			if on_left:
+				l = Vector3(a[3],a[2],-a[4])
+				left = edge_l
+			else:
+				r = Vector3(a[5],a[2],-a[6])
+				right = edge_r
+		var over_cut: bool = e.id=="osm_680062761.0:2" and absf(a[0]-645.0)<4.0
+		if e.kind!="육교" and e.layer<=0 and not over_cut:
+			quad(l,left,base(left),base(l),.38)
+			quad(r,right,base(right),base(r),.38)
+
+func make_block(record: Array) -> void:
+	var pts := PackedVector2Array()
+	for p in record[2]:
+		pts.append(Vector2(p[0],-p[1]))
+	if pts[0].is_equal_approx(pts[-1]):
+		pts.resize(pts.size()-1)
+	var roof := PackedVector3Array()
+	for i in pts.size():
+		var a := Vector3(pts[i-1].x,record[1]+5,pts[i-1].y)
+		var b := Vector3(pts[i].x,record[1]+5,pts[i].y)
+		var down := Vector3.DOWN*12
+		if record.size()>3 and record[3]!=null:
+			a.y = maxf(record[3]+2,a.y)
+			b.y = a.y
+			down = Vector3.DOWN*(a.y-record[3])
+		roof.append(b)
+		quad(a,b,b+down,a+down,.43+.10*absf((a-b).normalized().x))
+	var indices := Geometry2D.triangulate_polygon(pts)
+	for k in range(0,indices.size(),3):
+		triangle(roof[indices[k]],roof[indices[k+1]],roof[indices[k+2]],.56)
+
+func _ready() -> void:
+	var file := ProjectSettings.globalize_path("res://").path_join("../tools/roads/roads.json")
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(file))
+	grid = data.ground
+	make_ground()
+	edges = data.edges
+	nodes = data.nodes
+	for edge in edges:
+		make_road(edge)
+	flush_mesh(1)
+	for house in data.houses:
+		make_block(house)
+	flush_mesh(2)
+	add_child(eye)
+	eye.fov = 71
+	eye.current = true
+	query.hit_back_faces = true
+	start_at(4)
+
+func start_at(i: int) -> void:
+	last_edge = i
+	var rows: Array = edges[i].rows
+	foot = point(rows[0])
+	face(point(rows[mini(3,rows.size()-1)]))
+	eye.position = foot+Vector3.UP*1.57
+	eye.rotation = Vector3(pitch,yaw,0)
+
+func face(dest: Vector3) -> void:
+	var d := dest-foot
+	yaw = atan2(-d.x,-d.z)
+
+func ray(a: Vector3, b: Vector3, mask: int) -> Dictionary:
+	query.from = a
+	query.to = b
+	query.collision_mask = mask
+	return get_world_3d().direct_space_state.intersect_ray(query)
+
+func walk(dt: float) -> bool:
+	var step := Input.get_vector("ui_left","ui_right","ui_up","ui_down")
+	if step.is_zero_approx():
+		return true
+	var dest := foot+Vector3(step.x,0,step.y).rotated(Vector3.UP,yaw)*dt*1.65
+	var up := Vector3.UP
+	if not ray(foot+up*.8,dest+up*.8,3).is_empty() or not ray(foot+up*1.57,dest+up*1.57,3).is_empty():
+		return false
+	var hit := ray(dest+up*.30,dest-up*.30,1)
+	if hit.is_empty():
+		# An exact shared triangle edge can miss in float32. Probe 1 mm ahead.
+		var probe := dest+(dest-foot).normalized()*.001
+		hit = ray(probe+up*.30,probe-up*.30,1)
+		if hit.is_empty():
+			return false
+		hit.position = Vector3(dest.x,hit.position.y,dest.z)
+	foot = hit.position
+	return true
+
+func _physics_process(delta: float) -> void:
+	if testing:
+		return
+	walk(minf(.04,delta))
+	eye.position = Vector3(foot.x,lerpf(eye.position.y,foot.y+1.57,1-exp(-16*delta)),foot.z)
+	eye.rotation = Vector3(pitch,yaw,0)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if testing:
+		return
+	if event is InputEventMouseButton and event.pressed:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		yaw -= event.relative.x*.003
+		pitch = clampf(pitch-event.relative.y*.003,-1.45,1.45)
+	if event is InputEventKey and event.pressed:
+		if event.keycode == KEY_ESCAPE:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		if event.keycode == KEY_TAB:
+			start_at((last_edge+1)%edges.size())
+			print(edges[last_edge].id)

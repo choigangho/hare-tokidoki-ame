@@ -1,0 +1,270 @@
+"""Read accepted alignments directly, without executing the production bake."""
+import ast,re
+from survey import *
+
+def constants(file,names):
+    src=ast.parse((ROOT/f'tools/world/{file}.py').read_text())
+    result={}
+    for a in src.body:
+        if isinstance(a,ast.Assign) and isinstance(a.targets[0],ast.Tuple) and isinstance(a.value,ast.Tuple):
+            for name,value in zip(a.targets[0].elts,a.value.elts):
+                if isinstance(name,ast.Name) and name.id in names:result[name.id]=ast.literal_eval(value)
+        if isinstance(a,ast.Assign) and isinstance(a.targets[0],ast.Name) and a.targets[0].id in names:
+            result[a.targets[0].id]=ast.literal_eval(a.value.args[0] if isinstance(a.value,ast.Call) else a.value)
+    return result
+
+def fixed(g):
+    path=ROOT/'game/world/districts/east'
+    tile=(path/'TilePath.gd').read_text()
+    def vectors(name):
+        return [tuple(map(float,p.split(','))) for p in re.findall(r'Vector2\((.*?)\)',tile.split('const '+name+' :=')[1].split(']')[0])]
+    def sample(seq,y):
+        x,v=np.array(seq).T
+        return float(np.interp(y,v,x))
+    def add(name,rows,kind,src):
+        ends=[g.node(p[:2],p[2])[0] for p in [rows[0],rows[-1]]]
+        g.edges.append(dict(id=name,nodes=ends,kind=kind,steps=sum(p[7] for p in rows[1:]),
+                            layer=0,estimated=False,source=src,rows=rows))
+    sp=constants('school_pass',{'ALLEY_Z','ROUTE','WEST','EAST','CLIMB','CLIMB_RISE','CLIMB_RUN','CLIMB_COUNT'})
+    alley=constants('school_pass',{'ALLEY'})['ALLEY']
+    left,right=alley[:11],alley[11:][::-1]
+    route=vectors('ROUTE')
+    west=vectors('WEST_FOOT')
+    east=vectors('EAST_FOOT')
+    # Unmodified cf7d39a4 walk.bin. Sample at ROUTE x using Walk.grid_height
+    # (8 cells/m, nearest cell). ALLEY_Z starts inside, not at the entrance.
+    entrance=[(131.6,11.26),(134.,11.60),(134.4,11.67),(135.3,11.84),
+              (136.,12.00),(136.1,12.03),(137.,12.23),(137.6,12.38),
+              (138.,12.46),(138.2,12.52),(138.3,12.52),(138.6,12.57)]
+    heights=entrance+[(y,z) for y,z in sp['ALLEY_Z'] if y>138.6]
+    rows=[]
+    for y in sorted({p[1] for p in route+east+west+alley}|{p[0] for p in heights}|{144.2,146.1,153.}):
+        if not 131.6<=y<=155.2:continue
+        x=sample(route,y)
+        l=sample(west,y) if y>=135.3 else x-1.2
+        r=sample(east,y)
+        if y>=138.3:
+            l=sample(left,y)
+            r=sample(right,y)
+        rows.append([x,y,sample([(z,v) for v,z in heights],y),l,y,r,y,0,0])
+    joint=[241.34,155.2,14.84,*rows[-1][3:]]
+    rows[-1]=joint
+    m=next(i for i,r in enumerate(rows) if r[1]==153.)
+    add('tile-s',rows[:m+1],'비탈','TilePath.gd + school_pass.py')
+    add('tile-n',rows[m:],'비탈','TilePath.gd + school_pass.py')
+    lane=sp['ROUTE']
+    rows=[[*joint[:3],sp['WEST'][0][0],155.2,242.25,155.2,0,0]]
+    climb={round(sp['CLIMB']+i*sp['CLIMB_RUN'],5):16.83+(i+1)*sp['CLIMB_RISE'] for i in range(sp['CLIMB_COUNT'])}
+    for y in sorted(set(climb)|{v for x,v,z in lane if v>155.2 and v!=169.3}|{167.399,167.6,169.75,175.4,175.95,157.,160.,163.,166.,167.,170.}):
+        x=sample([(a,b) for a,b,c in lane],y)
+        z=sample([(c,b) for a,b,c in lane],y)
+        if 167.399<=y<167.4:z=16.83
+        if 167.4<=y<=169.62:z=climb[max(k for k in climb if k<=y)]
+        l=sample(sp['WEST'],y)
+        r=sample([(242.25,155.2),*sp['EAST']],y)
+        rows.append([x,y,z,l,y,r,y,int(y in climb),0])
+    add('school-pass',rows,'계단','school_pass.py + SchoolPass.gd')
+    ns=read(path/'NorthSteps.json')
+    def pair(a,b,z,step=0):
+        return [*(np.mean([a,b],axis=0).tolist()),* [z],*a,*b,step,0]
+    stairs=[pair(s['front'][0],s['front'][1],ns['low']+s['level']*ns['rise'],1) for s in ns['steps'] if not(s['level']==22 and len(s['front'])>2)]
+    lead=pair(*ns['steps'][0]['front'],ns['low'])
+    lead[1]-=.12
+    lead[4]-=.12
+    lead[6]-=.12
+    land=[pair(p[:2],p[2:4],p[4]) for p in ns['landing']]
+    ramp=[pair(p[:2],p[2:4],p[4]) for p in ns['ramp']]
+    # Keep the 176.4 apron intact. The lower stair fronts intersected it.
+    for k,row in enumerate([lead,*stairs[:17]]):
+        for j in (1,4,6):row[j]+=1.29*(1-k/17)
+    add('north-steps',[lead,*stairs[:22]],'계단','NorthSteps.json')
+    add('north-left',[[*stairs[21][:7],0,0],*stairs[22:],*land[:1]],'계단','NorthSteps.json')
+    add('north-right',[pair((244.54,183.04),(244.32,182.50),ramp[0][2]),pair((245.52,182.42),(246.28,180.61),ramp[0][2]),ramp[0]],'골목','NorthSteps.json')
+    add('north-landing',land,'비탈','NorthSteps.json')
+    gym=constants('gym_lane',{'ROUTE'})['ROUTE']
+    def strip(line,l,r):
+        pts=np.array(line)
+        n=np.gradient(pts[:,:2],axis=0)
+        n=np.stack([-n[:,1],n[:,0]],1)/np.linalg.norm(n,axis=1)[:,None]
+        return [[*p,*(p[:2]+l*v),*(p[:2]-r*v),0,0] for p,v in zip(pts,n)]
+    gymrows=strip(gym,1.22,1.02)
+    add('north-ramp',[*ramp[:-1],gymrows[0]],'비탈','NorthSteps.json + gym_lane.py')
+    add('gym',gymrows[:-1],'골목','gym_lane.py')
+    def climb_rows(a,b,count):
+        return [a,*[[*p,1,0] for p in np.linspace(a[:7],b[:7],count+2)[1:-1]],b]
+    def flight(a,b,count):
+        rows=climb_rows(a,b,count)
+        for i,p in enumerate(rows[1:-1]):p[2]=a[2]+(i+1)*(b[2]-a[2])/count
+        return rows
+    add('gym-steps',flight(*gymrows[-2:],6),'계단','gym_lane.py')
+    top=np.array([276.0826,190.6436])
+    up=np.array([-.3481,.9375])
+    front=strip([[*(top-8.64*up),18.85],[*top,24.1]],1.95,2.85)
+    rows=flight(*front,28)
+    for i,p in enumerate(rows[1:-1]):
+        v=top-(27-i)*.32*up
+        p[0:2]=v
+        p[3:5]=v-1.95*np.array([.9375,.3481])
+        p[5:7]=v+2.85*np.array([.9375,.3481])
+    for p,d in [(rows[0],-.15),(rows[-1],.15)]:
+        for k in [0,3,5]:p[k:k+2]=np.array(p[k:k+2])+d*up
+    add('school-stair',rows,'계단','school_front.py')
+    gate=constants('shrine_yard',{'GATE','TREADS'})
+    axis=np.array([.9375,.3481])
+    def tread(t,z,step):
+        p=gate['GATE']+t*up
+        return [*p,z,*(p-axis*2.95),*(p+axis*2.95),step,0]
+    rows=[tread(-2,24.14,0)]
+    for a,b,z in gate['TREADS']:
+        rows.append(tread(a,z,1))
+    rows.append(tread(7.35,25.37,0))
+    add('gate',rows,'계단','shrine_yard.py')
+
+def upper_lane(g, foot):
+    """Replace the OSM chord through B2505 with the surveyed frontage."""
+    data=constants('upper_lane',{'AT','U','N','STAIR','FIRST','LEVEL','RUN','RISE','COUNT'})
+    at,u,n=[np.array(data[k]) for k in ('AT','U','N')]
+    def strip(p,z,half,rise=0):
+        return [*p,z,*(p-half*n),*(p+half*n),rise,0]
+    def row(s,z,rise=0):
+        offset,half=(.98,.62) if s<data['STAIR'] else (.81,.55)
+        return strip(at+s*u+offset*n,z,half,rise)
+    rows=[strip(np.array(foot),13.47,.62)]
+    for a,b,z in data['FIRST']:
+        rows.append(row(a,z,1))
+    rows.append(row(data['FIRST'][-1][1],data['LEVEL'],1))
+    for s in (0.,4.,8.,12.,16.,18.15):
+        rows.append(row(s,data['LEVEL']))
+    for k in range(data['COUNT']):
+        rows.append(row(data['STAIR']+k*data['RUN'],data['LEVEL']+(k+1)*data['RISE'],1))
+    rows.append(row(23.6,16.22))
+    # Approach the existing junction on the east side of the house.
+    for x,y,z in [(319.42,166.6,16.22),(319.65,169.42,16.25)]:
+        rows.append([x,y,z,x-.55,y,x+.55,y,0,1])
+    nodes=[g.node(p[:2],p[2])[0] for p in (rows[0],rows[-1])]
+    g.edges.append(dict(id='upper-lane',nodes=nodes,kind='계단',layer=0,
+                        source='upper_lane.py + w307858902',steps=sum(r[7] for r in rows),
+                        estimated=True,rows=rows))
+
+def shade_fork(g):
+    """Join the two surveyed flights to the sloping lane, preserving outer nodes."""
+    f=read(ROOT/'game/world/districts/west/ShadeFork.json')
+    edges={e['id']:e for e in g.edges}
+    before=edges['road27:0']
+    after=edges['road30']
+    start=before['rows'][-1][:3]
+    end=after['rows'][0][:3]
+    assert before['nodes'][0]==after['nodes'][1]
+    g.edges.remove(before)
+    g.edges.remove(after)
+    axis=np.array(f['low']['axis'])
+    half=f['low']['half']
+    branch=np.array(f['wood']['foot'])
+    k=int(np.argmin(abs(axis[:,1]-branch[1])))
+    # Relocate the sole internal split to the mouth of the wooded stair.
+    old=g.nodes.pop(tuple(before['rows'][0][:2]))
+    g.nodes[tuple(np.round(axis[k,:2],3))]=[old[0],round(axis[k,2],3)]
+    def add(name,pts,widths,kind,estimated=False):
+        pts=np.asarray(pts)
+        tangent=np.gradient(pts[:,:2],axis=0)
+        side=np.column_stack((-tangent[:,1],tangent[:,0]))
+        side/=np.linalg.norm(side,axis=1)[:,None]
+        side*=np.broadcast_to(widths,(len(pts),))[:,None]
+        rows=[]
+        for i,(p,v) in enumerate(zip(pts,side)):
+            rise=int(kind=='계단' and i>0 and p[2]!=pts[i-1,2])
+            rows.append([*p,*(p[:2]+v),*(p[:2]-v),rise,int(estimated)])
+        nodes=[g.node(r[:2],r[2])[0] for r in (rows[0],rows[-1])]
+        g.edges.append(dict(id='shade-'+name,nodes=nodes,kind=kind,layer=0,
+                            source='ShadeFork.json',steps=sum(p[7] for p in rows),
+                            estimated=estimated,rows=rows))
+    def flight(name):
+        row=f[name]
+        a,b=np.array(row['foot']),np.array(row['top'])
+        n=row['count']
+        pts=np.linspace(a,b,n+2)
+        pts[1:-1,2]=np.linspace(a[2],b[2],n+1)[1:]
+        add(name,pts,row['half'],'계단')
+    add('low',[start,*axis[6:k+1]],[.8,*half[6:k+1]],'비탈',True)
+    add('middle',axis[k:],half[k:],'비탈')
+    # Fan out from inside the lane to the surveyed apron boundary.
+    # A full-width rectangle here would project above the downhill side.
+    lip=np.array(f['apron'])
+    low=g.edges[-2]['rows']
+    middle=g.edges[-1]['rows']
+    start=low[-1]
+    l,r=middle[2],low[-2]
+    add('apron',[axis[k],[*start[5:7],start[2]],branch],[.01,.82,.85],'골목',True)
+    apron=g.edges[-1]
+    apron['rows'][1][3:7]=[*l[5:7],*r[5:7]]
+    apron['rows'][-1][3:7]=[*lip[2],*lip[3]]
+    # The diagonal joint inherits the lane's crossfall at each corner.
+    apron['shared_start']=True
+    apron['side_heights']=[[start[2]]*2,[l[2],r[2]],[branch[2]]*2]
+    flight('wood')
+    cap=np.array(f['top'])
+    outer=np.mean(cap[1:3],axis=0)
+    add('landing',[f['wood']['top'],[*outer,f['wood']['top'][2]]],.86,'골목')
+    flight('steps')
+    add('high',[*f['high']['axis'],end],[*f['high']['half'],1.38],'비탈',True)
+
+def lookout(g):
+    """Keep the uneven stone nosings and the flat turning space before LN053."""
+    data=constants('lookout_bend',{'LANE','FOOT'})
+    edges={}
+    for e in g.edges:edges.setdefault(e["id"],e)
+    stair,descent=edges['N142'],edges['LN053']
+    from field import bend_rows,replace
+    replace(stair,bend_rows(stair['rows'][0]),'N142 h000/h315 / lookout_bend')
+    slope=[[151.14,154.4,data['FOOT'],150.91,154.4,151.94,154.4,0,1]]
+    for a,b,c,d,z in data['LANE'][:-1]:
+        slope.append([round((a+c)/2,3),round((b+d)/2,3),z,a,b,c,d,0,1])
+    # Split the last cross section at the survey boundary, retaining the common node.
+    slope.append([151.11,160,34.44,150.49,160.27,151.73,159.73,0,1])
+    descent.update(rows=slope)
+    descent.update(source='lookout_bend.LANE (main, estimated)',estimated=True)
+
+def shrine_routes(g):
+    # The east gate faces diagonally out of the precinct. The apparent short
+    # connection across the north wall is between two different elevations.
+    edges={e['id']:e for e in g.edges}
+    g.edges.remove(next(e for e in g.edges if e['source']=='snap:w680495615-0'))
+    a=edges['w680495614-0']['rows'][0]
+    b=edges['LN054']['rows'][0]
+    exit=constants('shrine_yard',{'EXIT','DOWN','LEFT','EXIT_TOP','EXIT_LOW','EXIT_COUNT','EXIT_RUN','EXIT_AT'})
+    start=exit['EXIT']
+    g.add('yard-apron',[a[:2],start],1.6,'골목','shrine_yard.EXIT')
+    rows=[]
+    count=exit['EXIT_COUNT']
+    for k in range(count+1):
+        d=exit['EXIT_AT']+(k-1)*exit['EXIT_RUN'] if k else 0
+        p=start+np.array(exit['DOWN'])*d
+        n=np.array(exit['LEFT'])
+        z=exit['EXIT_TOP']+(exit['EXIT_LOW']-exit['EXIT_TOP'])*k/count
+        rows.append([*p,round(z,4),*(p+n*1.12),*(p-n*.98),int(k>0),1])
+    rows.append([*b[:3],306.15,224.86,308.1,224.51,0,1])
+    g.edges.append(dict(id='east-door',nodes=[g.node(start,exit['EXIT_TOP'])[0],edges['LN054']['nodes'][0]],
+                        kind='계단',steps=count,layer=0,estimated=True,source='shrine_yard.EXIT',rows=rows))
+    way=constants('shrine_fork',{'WAY'})['WAY']
+    e=edges['LN126']
+    rows=[e['rows'][0]]
+    for p,q,z in way:
+        rows.append([*((np.array(p)+q)/2),z,*p,*q,0,1])
+    rows.append(e['rows'][-1])
+    e.update(rows=rows,kind='비탈',source='shrine_fork.WAY',estimated=True,steps=0)
+
+def summit_turn(g):
+    # Main hill.py and summit.FORK_TREAD turn the last two diagonal nosings
+    # east before climbing north. Keep the node on the shared lower landing.
+    stair=next(e for e in g.edges if e['id']=='LN013')
+    rows=stair['rows']
+    x,h=constants('summit',{'FORK_TREAD'})['FORK_TREAD']
+    # End the angled treads before the edge of the rectangular landing.
+    k=next(i for i,r in enumerate(rows) if r[0]>82)
+    for r in rows[k-2:k]:
+        if r[5]>x-.03:r[5]=x-.03
+    rows[k:]=[[x,125.80,h,x,126.47,x,125.13,1,1],
+              [82.96,125.80,47.075,82.96,126.47,82.96,125.13,1,1],
+              [83.50,125.80,rows[-1][2],83.50,126.47,83.50,125.13,1,1],
+              [83.90,126.42,rows[-1][2],83.90,126.53,83.90,125.13,0,1]]
+    stair.update(steps=sum(r[7] for r in rows),estimated=True)
