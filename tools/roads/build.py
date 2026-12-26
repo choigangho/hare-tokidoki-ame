@@ -1,0 +1,264 @@
+"""Compile survey lines to a single, inspectable walking graph."""
+import argparse
+from math import ceil
+import shapely as sh
+from scipy.ndimage import median_filter, gaussian_filter1d
+from survey import *
+from pilot import pilot
+
+HERE=Path(__file__).parent
+first=box(100,60,200,160)
+pins={(119.25,83.7):29.13,(129.6,97.45):27.15,(145.35,104.45):24.20,
+      (196.8,119.35):18.22,(196.8,123.04):19.325,(191.83,152.68):21.73,
+      (170.95,112.75):20.78,(200,109.39):16.45,(151.14,154.4):35.9,(144.9,154.4):37.91,(115.2,82.1):29.6}
+def segments(lines):
+    return np.concatenate([np.stack([p[:-1],p[1:]],1) for p in lines if len(p)>1])
+def normal(v):
+    return v/np.maximum(np.linalg.norm(v,axis=-1,keepdims=True),1e-8)
+def stations(l,step):
+    return np.linspace(0,l.length,max(2,ceil(l.length/step)+1))
+def xy(l,s):
+    return sh.get_coordinates(sh.line_interpolate_point(l,s))
+def cross(a,b):return a[...,0]*b[...,1]-a[...,1]*b[...,0]
+
+class Graph:
+    def __init__(self,extra=()):
+        self.edges=[]
+        self.nodes={}
+        self.lines=segments(gsi['2221']+gsi['2201']+list(extra))
+        self.tree=sh.STRtree(sh.linestrings(self.lines))
+        self.omit=[]
+    def measure(self,p,n,w):
+        # Intersect each side separately, ignore end caps and crossing streets.
+        rays=sh.linestrings(np.stack([p-n*w,p+n*w],1))
+        i,k=self.tree.query(rays)
+        a,b=self.lines[k].transpose(1,0,2)
+        v=b-a
+        den=cross(n[i],v)
+        good=(np.abs(den)>.54*np.linalg.norm(v,axis=1))
+        den=np.where(good,den,1)
+        t=cross(a-p[i],v)/den
+        u=cross(a-p[i],n[i])/den
+        sides=[]
+        for sign in [1,-1]:
+            dist=np.full(len(p),np.inf)
+            ok=good&(u>=0)&(u<=1)&(t*sign>.16)&(t*sign<max(w*.97,1.5))
+            np.minimum.at(dist,i[ok],t[ok]*sign)
+            sides.append(dist)
+        m=np.array(sides).T
+        ok=np.isfinite(m).all(1)&(m.sum(1)>=max(.62,w*.39))&(m.sum(1)<=max(3,w*1.65))
+        for j in [0,1]:
+            m[:,j]=np.interp(np.arange(len(m)),np.where(ok)[0],m[ok,j]) if ok.any() else w*.5
+        return median_filter(m,(3,1),mode='nearest'),ok
+    def node(self,p,z):
+        k=tuple(np.round(p,3))
+        if k not in self.nodes:self.nodes[k]=[len(self.nodes),round(float(pins.get(k,z)),3)]
+        return self.nodes[k]
+    def add(self,key,path,width,kind='',source='pilot',layer=0):
+        l=LineString(path)
+        s=stations(l,.45)
+        p=xy(l,s)
+        n=normal(np.diff(np.vstack([p[0],p]),axis=0)+np.diff(np.vstack([p,p[-1]]),axis=0))
+        n=np.stack([-n[:,1],n[:,0]],1)
+        measured,ok=self.measure(p,n,width)
+        if source=='lanes_l2.side_paths' or source.startswith('snap:side'):
+            measured[:]=width/2
+            ok[:]=False
+        h=terrain(*p.T)
+        missing=~np.isfinite(h)
+        h[missing]=np.interp(s[missing],s[~missing],h[~missing]) if (~missing).any() else 3.1
+        h=median_filter(h,5,mode='nearest')
+        i,z0=self.node(path[0],h[0])
+        j,z1=self.node(path[-1],h[-1])
+        if key=='BathLane':
+            h=np.interp(s,[0,7.2,13.86,19.3,s[-1]],[z0,20.04,19.52,18.76,z1])
+        if key in ['bath_path','BathLane','bath_steps','w958107647']:
+            measured[:]=width/2
+            ok[:]=False
+        ref=np.linspace(z0,z1,len(h))
+        h=gaussian_filter1d(median_filter(h,7,mode='nearest'),3)
+        h+=np.linspace(z0-h[0],z1-h[-1],len(s))
+        # Preserve sustained hills. A short DEM spike next to a retaining wall
+        # is less reliable than the grades on either side.
+        rolling=gaussian_filter1d(median_filter(h,15,mode='nearest'),4)
+        relief=key!='west-spur' and l.length>16 and layer==0 and not kind in ('찻길','비탈','골목') and np.max(abs(rolling-ref))>1.2
+        if relief:
+            h=rolling+np.linspace(z0-rolling[0],z1-rolling[-1],len(s))
+        else:
+            h=ref+np.clip(h-ref,-.8,.8)
+        if layer!=0 or l.length<6:h=ref
+        if key.startswith('osm_679798425'):
+            h=np.interp(s,[0,1.4,4.45,10.1,l.length-1.3,l.length],[z0,z0,4.18,4.18,z1,z1])
+        if kind in ['비탈','골목','찻길']:
+            h=ref+.25*(h-ref)
+        if key.startswith(('road59','LN106')):h=ref
+        if kind=='찻길' and l.length>5:
+            h=np.interp(np.clip(s,1.6,l.length-1.6),[1.6,l.length-1.6],[z0,z1])
+        if key.startswith(('LN060','LN086','LN096')):h=ref
+        if key=='LN112':
+            import locked
+            lane=locked.constants('gable_lane',{'NORTH','LEVEL'})
+            h=np.interp(p[:,1],[p[-1,1],*lane['NORTH'],p[0,1]],[z1,*lane['LEVEL'],z0])
+        if source.startswith('features:') and width<3:
+            ok[np.any(measured>max(1.1,width*.9),axis=1)]=False
+            measured=np.minimum(measured,max(1.1,width*.9))
+        if key.startswith(('osm_88793649','osm_88793650','gsi_rdcl_79','gsi_rdcl_124.0:0')):
+            h=ref
+        # Restrict the apron only where a neighbouring flight would be buried.
+        if key.startswith(('osm_23482911','gsi_rdcl_48','gsi_rdcl_124','osm_403822732','osm_403817511','osm_599997426','LN109')) or source.startswith('snap:osm_599997426'):
+            mask=np.minimum(s,s[-1]-s)<3.2
+            measured[mask]=np.minimum(measured[mask],.55)
+            ok[mask]=False
+        if key.startswith(('osm_234829112.0:4','osm_234829113.0:5','gsi_rdcl_123.','gsi_rdcl_124.')):
+            measured=np.minimum(measured,.58)
+            ok[:]=False
+        if key=='osm_1033108545.0:6':
+            # Reserve the portal along the north side of the carriageway.
+            measured[:,1]=np.minimum(measured[:,1],1.15+.6*(s[-1]-s))
+            ok[s[-1]-s<5]=False
+        if key=='LN016':
+            measured=np.minimum(measured,1.23)
+            ok[:]=False
+        if key=='bath_steps':kind='계단'
+        # Regular spans ending on a level landing at nodes and sharp turns.
+        corners=np.where(np.sum(n[2:]*n[:-2],axis=1)<.78)[0]+1
+        if relief:
+            # Split the longitudinal section where a chord misses it by > 0.65 m.
+            profile=LineString(np.stack([s,h],1)).simplify(.65)
+            corners=sorted(set(corners)|{int(np.argmin(abs(s-v))) for v,_ in list(profile.coords)[1:-1]})
+        cuts=[0]
+        for k in [*corners,len(s)-1]:
+            if s[k]-s[cuts[-1]]>=3 and s[-1]-s[k]>=3 or k==len(s)-1:cuts.append(k)
+        under=key.startswith('osm_679798425')
+        if under:
+            cuts=[0,*[int(np.argmin(abs(s-v))) for v in [1.4,4.45,10.1,l.length-1.3]],len(s)-1]
+            h[cuts]=[z0,z0,4.18,4.18,z1,z1]
+        rows=[]
+        count=0
+        def emit(d,z,step=0):
+            x,y=xy(l,np.array([d]))[0]
+            left,right=[np.interp(d,s,m) for m in measured.T]
+            a,b=normal(np.array([np.interp(d,s,v) for v in n.T]))
+            rows.append([round(float(v),3) for v in (x,y,z,x+a*left,y+b*left,x-a*right,y-b*right)]+[step,int(not ok[np.argmin(abs(s-d))])])
+        emit(0,z0)
+        for aa,bb in zip(cuts,cuts[1:]):
+            length=s[bb]-s[aa]
+            dz=h[bb]-h[aa]
+            slope=abs(dz)/length
+            stairs=kind=='계단' or ((not kind or under) and slope>=.12)
+            if stairs and abs(dz)>.095:
+                steps=6 if key=='bath_steps' else max(1,round(abs(dz)/.16))
+                count+=steps
+                margin=min(1.65 if key.startswith(('road31','LN004')) else .65,length*.16)
+                if source.startswith('features:') or key.startswith('LN109'):
+                    margin=min(2.25,length*.24)
+                    if key.startswith(('osm_1463675969','gsi_rdcl_79')):margin=min(2.55,length*.35)
+                if under:margin=.1
+                prev=s[aa]
+                for k in range(steps):
+                    d=s[aa]+margin+(k+.5)*(length-2*margin)/steps
+                    if relief:
+                        for t in s[(s>prev+.08)&(s<d-.08)]:emit(t,h[aa]+dz*k/steps)
+                    emit(d,h[aa]+dz*(k+1)/steps,1)
+                    prev=d
+                if relief:
+                    for t in s[(s>prev+.08)&(s<s[bb]-.08)]:emit(t,h[bb])
+                emit(s[bb],h[bb])
+            else:
+                for k in range(aa+1,bb+1):emit(s[k],h[k])
+        if not kind:
+            kind='계단' if count else ('비탈' if abs(z0-z1)>.04*l.length else '골목')
+        self.edges.append(dict(id=key,nodes=[i,j],kind=kind,layer=layer,steps=count,
+                          source=source,estimated=bool(not ok.all() or missing.any()),rows=rows))
+    def trim(self,houses):
+        walls=[Polygon(p).buffer(.19) for _,_,p,h in houses if h is None]
+        tree=sh.STRtree(walls)
+        for e in self.edges:
+            if e['id'] in ['tile-s','tile-n','school-pass'] or (e['layer'] and not e['id'].startswith('osm_1306592138')):continue
+            rows=np.array(e['rows'])
+            for a in [3,5]:
+                lines=sh.linestrings(np.stack([rows[:,:2],rows[:,a:a+2]],1))
+                ids,js=tree.query(lines,predicate='intersects')
+                for i,j in zip(ids,js):
+                    p=rows[i,:2]
+                    dist=walls[j].distance(sh.Point(p))
+                    if dist<.03:continue
+                    v=rows[i,a:a+2]-p
+                    rows[i,a:a+2]=p+normal(v)*min(dist,np.linalg.norm(v))
+                    rows[i,8]=1
+                    e['estimated']=True
+            # Clip spans that straddle a house corner between two stations.
+            for _ in range(6):
+                bands=sh.polygons(np.stack((rows[:-1,3:5],rows[1:,3:5],rows[1:,5:7],rows[:-1,5:7]),axis=1))
+                ids,js=tree.query(bands,predicate='intersects')
+                if not len(ids):break
+                for i,j in zip(ids,js):
+                    for r in rows[i:i+2]:
+                        side=min([3,5],key=lambda k:walls[j].distance(sh.Point(r[k:k+2])))
+                        if np.linalg.norm(r[side:side+2]-r[:2])>.22:
+                            r[side:side+2]=r[:2]+.82*(r[side:side+2]-r[:2])
+                            e['estimated']=True
+                            r[8]=1
+            # Restore a pedestrian-width strip when the two conservative
+            # corner buffers overlap. The independent polygon audit still
+            # checks the unbuffered building outlines.
+            for r in rows:
+                v=r[3:5]-r[5:7]
+                if np.linalg.norm(v)<.64:
+                    n=normal(v)
+                    r[3:5]=r[:2]+n*.32
+                    r[5:7]=r[:2]-n*.32
+                    r[8]=1
+                    e['estimated']=True
+            for orig,r in zip(e['rows'],rows):
+                if r[8]:orig[3:7]=r[3:7].round(3).tolist();orig[8]=1
+    def save(self,area):
+        nodes=[[float(x),float(y),z] for (x,y),(i,z) in self.nodes.items()]
+        houses=[]
+        for b in base['buildings']+east['buildings']:
+            if b.get('ft',b.get('ft_code'))==3111:continue
+            poly=Polygon(b['poly']).buffer(0)
+            if not area.intersects(poly):continue
+            c=poly.representative_point()
+            h=terrain(np.array([c.x]),np.array([c.y]))[0]
+            if np.isfinite(h):houses.append([b['id'],round(float(h),2),b['poly'],{'B2000':21.6,'B2087':28.0,'B2326':6.0,'B2327':6.45}.get(b['id'])])
+        self.trim(houses)
+        for e in self.edges:
+            key=e['id']
+            rows=np.array(e['rows'])
+            measured=rows[:,8]==0
+            fixed=key in {'tile-s','tile-n','school-pass','north-steps','north-ramp','north-left','north-right','north-landing','gate','gym','gym-steps','school-stair','LN094'}
+            e['width_source']=e['source'] if fixed else ('GSI 2201/2221' if measured.any() else 'fallback')
+            e['height_source']=e['source'] if fixed else 'DEM1 + junction profile'
+            if e['layer']:e['height_source']='level-specific estimate'
+            if key.startswith('north-') or key=='tile-s':
+                e['estimated']=True
+            if key.startswith(('join','side')) or 'detour' in e['source'] or e['layer']:
+                e['estimated']=True
+            if not fixed:
+                z=terrain(*rows[:,:2].T)
+                mask=np.isfinite(z)
+                delta=abs(rows[:,2]-z)
+                e['max_dem_delta']=round(float(max(delta[mask],default=0)),2)
+                iy=np.clip(np.rint(rows[:,1]-100).astype(int),0,de.shape[0]-1)
+                ix=np.clip(np.rint(rows[:,0]-370).astype(int),0,de.shape[1]-1)
+                if not mask.all() or inland[iy,ix].any():
+                    e['height_source']+=' / gap'
+                    e['estimated']=True
+                if e['max_dem_delta']>1:e['estimated']=True
+            if e['steps']:
+                spans=np.diff(rows[:,:3],axis=0)
+                grade=abs(rows[-1,2]-rows[0,2])/max(.001,np.linalg.norm(spans[:,:2],axis=1).sum())
+                e['tread']='긴 디딤' if grade<=.25 else '일반'
+                e['step_source']=e['source'] if fixed or key=='bath_steps' else 'DEM1 slope + source tags (estimated)'
+                if not fixed:e['estimated']=True
+        from ground import relief
+        out=dict(ground=relief(self.edges,area),columns='x y height left_x left_y right_x right_y riser estimated_width',
+                 nodes=nodes,edges=self.edges,houses=houses,excluded=self.omit)
+        (HERE/'roads.json').write_text(json.dumps(out,ensure_ascii=False,separators=(',',':'),allow_nan=False).replace('},{','},\n{')+'\n')
+        print(len(nodes),'nodes',len(self.edges),'edges',len(houses),'footprints')
+if __name__=='__main__':
+    g=Graph()
+    g.omit.append(["w958107647","OSM 선이 B2372·B2373을 종단하고 GSI 대응선 없음. 통행 미확인"])
+    pilot(g.add)
+    g.save(first)

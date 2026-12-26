@@ -1,0 +1,75 @@
+extends SceneTree
+const Lab = preload("res://road_lab/roads.gd")
+var lab := Lab.new()
+
+func _initialize() -> void:
+	lab.testing = true
+	root.add_child.call_deferred(lab)
+	run.call_deferred()
+
+func run() -> void:
+	await physics_frame
+	await physics_frame
+	var fails := 0
+	var walked := 0
+	var ticks := 0
+	# Euler tour of both directions of every edge, starting at the playable spawn.
+	var outgoing := {}
+	for e in lab.edges:
+		for rev in [false,true]:
+			var n := int(e.nodes[int(rev)])
+			if not outgoing.has(n):
+				outgoing[n] = []
+			outgoing[n].append([e,rev])
+	var stack := [[null,false,int(lab.edges[4].nodes[0])]]
+	var tour := []
+	while not stack.is_empty():
+		var node := int(stack.back()[2])
+		if outgoing[node].is_empty():
+			tour.append(stack.pop_back())
+		else:
+			var link: Array = outgoing[node].pop_back()
+			stack.append([link[0],link[1],int(link[0].nodes[int(not link[1])])])
+	tour.pop_back()
+	tour.reverse()
+	var start := lab.foot
+	var resets := 0
+	for link in tour:
+		var e: Dictionary = link[0]
+		var reverse: bool = link[1]
+		var rows: Array = e.rows.duplicate()
+		if reverse:
+			rows.reverse()
+		if lab.foot.distance_to(lab.point(rows[0]))>.30:
+			resets += 1
+			lab.foot = lab.point(rows[0])
+		var ok := true
+		Input.action_press("ui_up")
+		for i in range(1,rows.size()):
+			var end := lab.point(rows[i])
+			var d := end-lab.foot
+			d.y = 0
+			var steps := ceili(d.length()/.05)
+			if steps == 0:
+				continue
+			lab.face(end)
+			for j in steps:
+				ticks += 1
+				if not lab.walk(d.length()/steps/1.65):
+					print("BLOCK ",e.id," ",reverse," ",i," ",lab.foot)
+					ok = false
+					break
+			if not ok or absf(lab.foot.y-end.y)>.30:
+				if ok:
+					print("HEIGHT ",e.id," ",reverse," ",i," ",lab.foot," ",end)
+				ok = false
+				break
+		Input.action_release("ui_up")
+		walked += 1
+		if not ok:
+			fails += 1
+	print("TOUR ",tour.size()," / ",lab.edges.size()*2," RESETS ",resets," RETURN ",lab.foot.distance_to(start))
+	if resets or tour.size()!=lab.edges.size()*2 or lab.foot.distance_to(start)>.30:
+		fails += 1
+	print("WALK ",walked," FAILED ",fails," TICKS ",ticks)
+	quit(1 if fails else 0)
