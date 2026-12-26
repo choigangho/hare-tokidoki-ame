@@ -20,8 +20,7 @@ from pathlib import Path
 import review
 
 ROOT = Path(__file__).resolve().parents[2]
-PART_MODEL = 'claude-fable-5-2'
-PLAN_OUTPUT, PART_OUTPUT = 24000, 64000    # part는 3.4만~4만을 써서 4만에서 한 번 잘렸다
+PLAN_OUTPUT, PART_OUTPUT = 24000, 64000    # part는 Fable 5.2로 3.4만~4만을 써서 4만에서 한 번 잘렸다
 WHOLE = 8000                                # 이보다 긴 파일은 함수를 골라야 보낸다
 
 COMMON = """- 보이는 것과 짐작한 것을 나눠 적습니다. 가려져 안 보이는 것은 "안 보임"이라고 적습니다.
@@ -157,8 +156,8 @@ def part(a):
     content.append(say(f'"{a.item}"{want} 적어 주세요.'+(f'\n\n지금까지 해 본 것: {a.note}' if a.note else '')+review.keep([point], a.keep)))
     if a.numbers:
         return point, 'numbers', content, tokens, dict(model=review.MODEL, system=NUMBERS, max_tokens=PLAN_OUTPUT)
-    # 높음에서는 답의 약 9할이 생각하는 데 쓰여 한 번에 1.3~1.7달러였다.
-    return point, 'part', content, tokens, dict(model=PART_MODEL, system=PART, max_tokens=PART_OUTPUT, effort='medium')
+    # Fable 5.2의 높음에서는 답의 약 9할이 생각하는 데 쓰여 한 번에 1.3~1.7달러였다.
+    return point, 'part', content, tokens, dict(model=review.MODEL, system=PART, max_tokens=PART_OUTPUT, effort='medium')
 
 
 def main():
