@@ -261,6 +261,24 @@ func shop_apron() -> void:
 				cells.append(cell)
 	floor_sheet(cells,"EastApron")
 
+# 돌의 모양과 자리를 N031 사진에서 하나씩 재어 쌓는다.
+func traced_wall(line: Array) -> void:
+	const LEAN := .16
+	var feet := []
+	var tops := []
+	var run := [0.]
+	for i in line.size():
+		var p: Vector2 = line[i]
+		var u: Vector2 = (line[mini(i+1,line.size()-1)]-line[maxi(i-1,0)]).normalized()
+		var q := p-Vector2(-u.y,u.x)*LEAN
+		feet.append(Vector3(q.x,east_y(p.x)-.12,-q.y))
+		tops.append(Vector3(p.x,east_y(p.x)+2.36,-p.y))
+		if i>0:
+			run.append(run[-1]+Vector2(feet[i].x-feet[i-1].x,feet[i].z-feet[i-1].z).length())
+	TracedWall.build(self,"garden",feet,tops,run,"EastStonesB",{"base":"6e6c68","vivid":1.,"hue":1.,"rough":.013,"gap":.0025,"worn":.010,"joint":"2c2822","sunk":.030,"uneven":.014,"old":.45,"pits":.5})
+	# 틈에서 돋은 작은 풀
+	StoneFace.weeds(self,feet,tops,1.,20,31)
+
 func east_walls() -> void:
 	# 서쪽: 큰 화강암
 	var a := [Vector2(321.30,along(TURN_NORTH,321.30)-.01)]+stretch(SIDE,323.4,326.6)
@@ -268,7 +286,7 @@ func east_walls() -> void:
 	cement_cap(a,over(a,1.79),.12,.24,"EastCapA")
 	# 가운데: 두 계단 뒤의 높은 석축. 마름모로 물린 돌 사이를 회반죽이 메웠고, 동쪽 귀퉁이만 네모난 돌이다(N030·N031).
 	var m := stretch(BACK,326.45,335.0)
-	cut_stones(m,over(m,-.12),over(m,2.36),.16,32,"EastStonesB",[null,beside(336.25,BACK)],false,false,false,true)
+	traced_wall(m)
 	var nose := [beside(335.0,BACK),beside(336.25,BACK),beside(336.25,BACK+1.4)]
 	cut_stones(nose,all_at(nose,24.90),all_at(nose,25.78),.03,42,"EastStonesC",[m[-2],null])
 	# 동쪽 마당의 뒤 석축. 윗집으로 오르는 돌계단 자리만 트여 있고, N028의 문 앞까지 이어진다.

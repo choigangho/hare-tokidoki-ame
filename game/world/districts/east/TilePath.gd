@@ -155,6 +155,7 @@ func west_wall(village: Node3D) -> void:
 	var tops := []
 	var crest := []
 	var inward := []
+	var norths := []
 	var caps := SurfaceTool.new()
 	caps.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rng := RandomNumberGenerator.new()
@@ -167,9 +168,7 @@ func west_wall(village: Node3D) -> void:
 			break
 		line.append(route_at(t)+route_side(t)*(HALF_WEST+.18))
 	# 학교 옆 석축(SchoolPass.gd)의 첫 점까지 잇는다.
-	# 끝은 안으로 굽혀 그 돌면 속에 묻는다.
-	for p: Vector2 in [Vector2(239.62,154.75),Vector2(239.44,155.35),Vector2(239.05,155.85),Vector2(238.55,156.15)]:
-		line.append(p)
+	line.append(Vector2(239.46,155.15))
 	for i in line.size()-1:
 		var a: Vector2 = line[i]
 		var c: Vector2 = line[i+1]
@@ -181,7 +180,9 @@ func west_wall(village: Node3D) -> void:
 		var low := floor_y(mid-Vector2(-u.y,u.x)*.8,12.) if i>3 else 11.4+(238.7-mid.x)*.42
 		# 아래로 갈수록 조금 나온다.
 		var lean := turn*Basis(Vector3.RIGHT,-.07)
-		piece(Vector3(mid.x,(low-.4+top)*.5,-mid.y),Vector3(a.distance_to(c)+.10,top-low+.4,.24),"rubble",lean)
+		# 마지막 칸은 SchoolPass.gd의 돌면이 앞을 지나므로 갓돌만 얹는다.
+		if i<line.size()-2:
+			piece(Vector3(mid.x,(low-.4+top)*.5,-mid.y),Vector3(a.distance_to(c)+.10,top-low+.4,.24),"rubble",lean)
 		var count := maxi(1,roundi(a.distance_to(c)/.62))
 		for k in count:
 			var p := a.lerp(c,(k+.5)/count)
@@ -200,13 +201,16 @@ func west_wall(village: Node3D) -> void:
 			tops.append(Vector3(p.x,top,-p.y)+out*(.20-.035*(top-low)))
 			crest.append(Vector3(p.x,top+(.745 if i<10 else .245),-p.y)+out*.16)
 			inward.append(-out)
+			norths.append(p.y)
 		var points := ceili(a.distance_to(c)/.35)
 		if i>3:
 			for j in points:
 				var q := a.lerp(c,float(j)/points)
 				feet.append(Vector3(q.x,low,-q.y))
 	# N160·N154. 갈색으로 묵은 둥근 막돌이고 밝은 화강암은 섞이지 않는다.
-	Stones.wall(self,village,bases,tops,1.,.36,["665a4f","5c5148","70635a","574e47","6b5d50","62574e","4f4842","756a5f"],"TileStoneWest",160,1.,1.,{"plain":true})
+	# 여기서 북쪽 끝까지는 SchoolPass.gd가 통로와 한 벽으로 쌓는다(N136).
+	var turn_at := norths.find_custom(func(n: float) -> bool: return n>149.4)
+	Stones.wall(self,village,bases.slice(0,turn_at+1),tops.slice(0,turn_at+1),1.,.36,["665a4f","5c5148","70635a","574e47","6b5d50","62574e","4f4842","756a5f"],"TileStoneWest",160,1.,1.,{"plain":true})
 	Stones.blocks_done(caps,self,village,"TileCrest")
 	# 갓돌 틈의 풀과 벽 위의 나무
 	Stones.weeds(self,crest,crest,1.,46,1791)

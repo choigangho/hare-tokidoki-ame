@@ -40,6 +40,10 @@ const FENCE_GREEN := "3f8273"
 const RAIL_STEEL := "b4b8b8"
 const GALVANIZED := "9da2a2"
 const StoneFace := preload("res://world/districts/east/StoneFace.gd")
+const TracedWall := preload("res://world/districts/east/TracedWall.gd")
+# 사진에서 재어 쌓은 석축의 돌빛과 거칠기
+const SOUTH_FOOT := [Vector2(240.18,149.58),Vector2(240.11,150.47),Vector2(240.04,151.33),Vector2(239.97,152.2),Vector2(239.89,153.13),Vector2(239.80,154.1),Vector2(239.63,155.17)]
+const TRACED := {"base":"777673","rough":.030,"gap":.006,"worn":.020,"joint":"1f1c18","sunk":.055,"uneven":.026,"tilt":.09,"fine":.035,"old":.7,"pits":1.,"vivid":1.6,"hue":1.15}
 var fences: Array[Transform3D] = []
 var tan_rubble: ShaderMaterial
 
@@ -189,9 +193,9 @@ func pass_low(p: Vector2) -> float:
 		return lane_height(p.y)
 	return minf(STAIR_TOP,STAIR_LOW+(p.y-175.2)/6.3*(STAIR_TOP-STAIR_LOW))
 
-# 남쪽 끝은 난간이 선 낮은 단이고, 157m 언저리에서 곡선을 그리며 교사 높이로 솟는다(N129).
+# 남쪽 끝은 난간이 선 낮은 단이고, 159m 언저리에서 곡선을 그리며 교사 높이로 솟는다(N129).
 func west_top(p: Vector2) -> float:
-	return lerpf(19.05,22.85,smoothstep(156.4,158.3,p.y))
+	return lerpf(19.05,22.85,smoothstep(157.9,160.,p.y))
 
 # N129. 돌 하나하나를 따로 놓은 석축면. 위로 갈수록 LEAN만큼 뒤로 눕는다.
 func west_stones(village: Node3D) -> void:
@@ -200,7 +204,7 @@ func west_stones(village: Node3D) -> void:
 	for i in WEST_LINE.size()-1:
 		var a: Vector2 = WEST_LINE[i]
 		var c: Vector2 = WEST_LINE[i+1]
-		var count := maxi(1,ceili(a.distance_to(c)/(.45 if a.y<158.5 else 1.2)))
+		var count := maxi(1,ceili(a.distance_to(c)/(.45 if a.y<160.5 else 1.2)))
 		for k in count:
 			line.append(a.lerp(c,float(k)/count))
 	line.append(WEST_LINE[-1])
@@ -237,8 +241,26 @@ func west_stones(village: Node3D) -> void:
 	var fork := line.find_custom(func(p: Vector2) -> bool: return p.y>180.9)
 	# 통로 안에서 두 돌빛이 섞이며 바뀐다.
 	var blend := line.find_custom(func(p: Vector2) -> bool: return p.y>167.5)
-	StoneFace.wall(self,village,bases.slice(0,blend+1),tops.slice(0,blend+1),1.,.36,["7d7873","6b6a69","857a73","747270","948e8a","636260","7c7370","8a837d","6a6967"],"PassStoneWest",129,1.,1.,
-		{"laid":-39.,"fade":3.,"from":RUST_STONE,"swell":.5,"crag":[1.1,12.],"mortar":"383531"})
+	# 통로 쪽은 돌의 모양과 자리를 N136·N129 사진에서 하나씩 재어 쌓는다.
+	# 타일 골목(TilePath.gd)의 벽과 한 면으로 이어지도록 남쪽 여섯 점부터 시작해 기울기를 서서히 바꾼다.
+	var footing := []
+	var heads := []
+	var crest := []
+	var run := []
+	for p: Vector2 in SOUTH_FOOT:
+		footing.append(Vector3(p.x,14.84-(155.2-p.y)*.2,-p.y))
+		heads.append(Vector3(p.x-.075*(22.85-footing[-1].y),22.85,-p.y))
+		crest.append(16.7+(p.y-135.)*.095)
+		run.append(p.y)
+	for i in blend+1:
+		var foot: Vector3 = bases[i]
+		var head := foot.lerp(tops[i],(22.85-foot.y)/(tops[i].y-foot.y))
+		var near := 1.-smoothstep(155.2,157.4,line[i].y)
+		footing.append(foot+Vector3.RIGHT*.20*near)
+		heads.append(head+Vector3.RIGHT*(.20+.03*(22.85-foot.y))*near)
+		crest.append(tops[i].y)
+		run.append(line[i].y)
+	TracedWall.build(self,"passage",footing,heads,run,"PassStoneWest",TRACED.merged({"crest":crest}))
 	# 계단 옆은 볕에 바랜 밝은 화강암, 갈림길 쪽은 더 큰 회색 돌이다(N111 h315, N102 h270).
 	for i in range(cut,line.size()):
 		tops[i] = (bases[i] as Vector3).lerp(tops[i],(22.80-bases[i].y)/(tops[i].y-bases[i].y))
@@ -253,7 +275,7 @@ func west_stones(village: Node3D) -> void:
 	StoneFace.weeds(self,bases,tops,1.,90,129)
 	# 교사 높이로 솟은 석축 뒤를 채운다. 뒤로 누운 돌면보다 앞으로 나오지 않게 물린다.
 	for i in range(1,3):
-		var a: Vector2 = WEST_LINE[i]+Vector2(-1.08,.7 if i==1 else 0.)
+		var a: Vector2 = WEST_LINE[i]+Vector2(-1.08,2.2 if i==1 else 0.)
 		var c: Vector2 = WEST_LINE[i+1]+Vector2(-1.08,0)
 		prism([a,c,c+Vector2(-.75,0),a+Vector2(-.75,0)],18.4,22.86,"s#6f6a5c")
 	# 낮은 단 위의 회색 난간 울타리
