@@ -92,6 +92,7 @@ func read_part(path: String) -> bool:
 			node.mesh = preload("res://world/districts/hillside/F6Section.gd").lower_surface(node.mesh)
 		if kind in ["Body","Detail","Facade","Roof","Window","Wall","Appliance","Entry"]:
 			node.mesh = preload("res://world/districts/west/SlopeHome.gd").strip(node.mesh)
+		node.mesh = preload("res://world/districts/west/SlopeHome.gd").strip_porch(node.mesh)
 		if kind!="Paving":
 			# 흙은 길바닥 높이까지 남겨 구멍이 나지 않게 한다.
 			node.mesh = preload("res://world/districts/west/SlopeHome.gd").strip_bank(node.mesh,29.95 if kind=="Soil" else 28.9)

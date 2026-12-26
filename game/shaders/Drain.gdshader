@@ -1,4 +1,6 @@
 shader_type spatial;
+// 시멘트 도랑과 덮개
+#define PART_KIND 2
 uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 
 // UV는 수로 중심에서의 거리와 굽이를 따라 잰 누적 거리(m).

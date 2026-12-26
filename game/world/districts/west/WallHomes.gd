@@ -5,7 +5,8 @@ const LANE_ZERO := Vector2(118.54,-84.34)
 const LANE_WAY := Vector2(.66457,-.74722)
 const LANE_OUT := Vector2(.74722,.66457)
 const DEEP_FOOT := 29.4
-const STUCCO := "smooth_8d8e88"
+const STUCCO := "smooth_85827a"
+const SHADED := "smooth_6b665e"
 const PLANK := "3e4147"
 const ALUMI := "d3d8dc"
 
@@ -17,9 +18,16 @@ func build(concrete: Texture2D) -> void:
 	grain = concrete
 	name = "WallHomes"
 	cream_house()
-	black_house()
 	finish_parts()
 	finish_tubes(pipes,14)
+	# 검은 판벽 집은 담 윗선 위에 올라서므로 담이 높은 만큼 통째로 올린다.
+	var black: HareStructure = get_script().new()
+	add_child(black)
+	black.grain = concrete
+	black.position.y = .66
+	black.black_house()
+	black.finish_parts()
+	black.finish_tubes(black.pipes,14)
 
 ## 흰 알루미늄 창. 짝마다 가는 살이 서고 안쪽에 옅은 커튼이 비친다.
 func white_sash(x0: float,x1: float,y0: float,y1: float,leaves: int) -> void:
@@ -53,43 +61,57 @@ func side_walls(x0: float,x1: float,z0: float,z1: float,eave: float,ridge: float
 		for side: float in [-1.,1.]:
 			span(home*Vector3(l*.5+side*(l*.5+.48),eave-.2,.42),home*Vector3(l*.5,ridge-.02,.42),.045,.17,SOFFIT)
 
+## 앞벽과 창은 N271과 N267 두 사진이 만나는 자리. 서쪽 큰 창이 있는 칸은 처마가 따로 한 뼘 더 높다.
 func cream_house() -> void:
-	const X0 := -1.55
+	const X0 := -2.15
+	const STEP := 1.75
 	const X1 := 7.45
-	const FRONT := -.95
+	const FRONT := -2.5
 	const BACK := -8.6
-	const TOP := 33.42
-	const PEAK := 35.15
+	const HIGH := 36.45
+	const TOP := 35.60
+	const RISE := 1.55
 	stand(spot_at(X0,FRONT),spot_at(X1,FRONT))
 	var l := X1-X0
-	var panes := [Rect2(.35,31.86,1.75,1.30),Rect2(3.70,31.86,1.90,1.30),Rect2(5.90,31.86,2.35,1.30)]
-	wall(.0,l,DEEP_FOOT,TOP,-.2,.0,panes,STUCCO)
+	var cut := STEP-X0
+	var panes := [Rect2(.55,33.57,2.40,1.90),Rect2(4.75,33.75,2.30,1.35),Rect2(7.35,33.75,1.95,1.35)]
+	wall(.0,cut,DEEP_FOOT,HIGH,-.2,.0,panes.slice(0,1),STUCCO)
+	wall(cut,l,DEEP_FOOT,TOP,-.2,-.02,panes.slice(1),STUCCO)
 	for i in 3:
 		var pane: Rect2 = panes[i]
-		white_sash(pane.position.x,pane.end.x,pane.position.y,pane.end.y,[2,2,4][i])
-	tube(pipes,home*Vector3(l-.12,31.5,.05),.034,3.8,"a9b2ba")
-	for i in 19:
-		var x := .1+(l-.2)*i/18.
+		white_sash(pane.position.x,pane.end.x,pane.position.y,pane.end.y,[2,4,4][i])
+	tube(pipes,home*Vector3(l-.12,33.6,.05),.034,3.8,"a9b2ba")
+	for i in 13:
+		var x := cut+.1+(l-cut-.2)*i/12.
 		block(x-.025,x+.025,TOP-.17,TOP-.08,.0,.46,SOFFIT)
-	side_walls(X0,X1,FRONT,BACK,TOP,PEAK,STUCCO,Rect2(5.4,31.86,1.55,1.30))
+	side_walls(X0,STEP,FRONT,BACK,HIGH,HIGH+RISE,SHADED)
+	side_walls(STEP,X1,FRONT,BACK,TOP,TOP+RISE,STUCCO)
+	# 돌계단 쪽 옆벽의 어두운 뒷문과 흰 홈통, 가스 계량기(N271 H315)
 	stand(spot_at(X0,BACK),spot_at(X0,FRONT))
-	white_sash(5.4,6.95,31.86,33.16,2)
+	var deep := FRONT-BACK
+	block(deep-3.0,deep-2.1,31.7,33.7,.0,.03,"3b3734")
+	block(deep-3.08,deep-2.02,33.7,33.78,.0,.06,"5d5a57")
+	block(deep-4.6,deep-3.5,33.1,34.4,.0,.03,"pane_46525b")
+	block(deep-1.32,deep-.98,33.0,33.5,.0,.18,"c9cbc8")
+	tube(pipes,home*Vector3(deep-1.15,32.3,.09),.022,1.4,"a9b2ba")
+	tube(pipes,home*Vector3(deep-.45,34.0,.07),.045,4.8,"c9cdd0")
 	stand(spot_at(X1,BACK),spot_at(X0,BACK))
 	block(.0,l,DEEP_FOOT,TOP,-.2,.0,STUCCO)
-	pitched([[spot_at(X0,FRONT),spot_at(X1,FRONT)],[spot_at(X1,BACK),spot_at(X0,BACK)]],(FRONT-BACK)*.5,TOP,PEAK,"tile_64464a",LEAD)
+	pitched([[spot_at(X0,FRONT),spot_at(STEP,FRONT)],[spot_at(STEP,BACK),spot_at(X0,BACK)]],(FRONT-BACK)*.5,HIGH,HIGH+RISE,"tile_64464a",LEAD)
+	pitched([[spot_at(STEP,FRONT),spot_at(X1,FRONT)],[spot_at(X1,BACK),spot_at(STEP,BACK)]],(FRONT-BACK)*.5,TOP,TOP+RISE,"tile_64464a",LEAD)
 
 func black_house() -> void:
 	const X0 := 7.85
 	const X1 := 14.55
-	const FRONT := -.45
-	const BACK := -7.6
+	const FRONT := -1.30
+	const BACK := -8.1
 	const TOP := 32.95
 	const PEAK := 34.45
 	const FRAME := "46413f"
 	const IRON := "26272a"
 	# 담이 휘는 만큼 집 끝도 조금 물러난다.
 	var a := spot_at(X0,FRONT)
-	var b := spot_at(X1,FRONT-.85)
+	var b := spot_at(X1,FRONT-.18)
 	stand(a,b)
 	var l := a.distance_to(b)
 	block(.0,l,DEEP_FOOT,31.50,-.2,.0,PLANK)
@@ -129,7 +151,7 @@ func black_house() -> void:
 	block(l-1.6,l,31.5,TOP,-.2,.0,"5d5a57")
 	white_sash(l-1.15,l-.35,31.62,32.55,2)
 	block(l-1.25,l-.25,32.60,32.63,.0,.42,SOFFIT)
-	side_walls(X0,X1,FRONT-.92,BACK,TOP,PEAK,PLANK)
+	side_walls(X0,X1,FRONT-.25,BACK,TOP,PEAK,PLANK)
 	stand(spot_at(X1,BACK),spot_at(X0,BACK))
 	block(.0,X1-X0,DEEP_FOOT,TOP,-.2,.0,PLANK)
 	pitched([[a,b],[spot_at(X1,BACK),spot_at(X0,BACK)]],(FRONT-BACK)*.5-.25,TOP,PEAK,"tile_45484d","tile_45484d","4b4c4e")
@@ -138,7 +160,7 @@ func black_house() -> void:
 	for x: float in [.72,2.15,3.25,4.05]:
 		block(x-.07,x+.07,30.655,30.79,-.05,.37+.13*x-.09*maxf(0.,x-3.)+.24,"66645f")
 	# 처마에서 길가 도랑까지 내려오는 흰 홈통
-	var line := [Vector3(l-1.72,32.86,.42),Vector3(l-1.72,32.62,.07),Vector3(l-1.72,30.70,.07),Vector3(l-1.72,30.62,.76),Vector3(l-1.68,28.75,.80),Vector3(l-1.45,28.25,.92)]
+	var line := [Vector3(l-1.72,32.86,.42),Vector3(l-1.72,32.62,.07),Vector3(l-1.72,30.70,.07),Vector3(l-1.72,30.60,.32),Vector3(l-1.60,28.6,.56),Vector3(l-1.40,27.35,.70)]
 	for i in line.size()-1:
 		var p: Vector3 = home*line[i]
 		var q: Vector3 = home*line[i+1]
