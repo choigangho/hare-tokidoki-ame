@@ -15,6 +15,8 @@ var old_hips := Vector3.ZERO
 var last_pose: Array[Quaternion] = []
 var last_hips := Vector3.ZERO
 var fade := 0.
+var cloth: StandardMaterial3D
+var veil := .2
 var shown_kind := ""
 var idle := 0.
 var outside := false
@@ -88,13 +90,13 @@ func dress(shown: MeshInstance3D) -> void:
 				continue
 			parts[Mesh.ARRAY_INDEX] = pair[0]
 			pair[1].add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,parts,[],{},flags)
-	var cloth := StandardMaterial3D.new()
+	cloth = StandardMaterial3D.new()
 	cloth.vertex_color_use_as_albedo = true
 	cloth.roughness = .85
 	# 눈 바로 앞의 살은 그리지 않는다. 자세가 급히 바뀌어도 몸속이 보이지 않는다.
 	cloth.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
-	cloth.distance_fade_min_distance = .07
-	cloth.distance_fade_max_distance = .1
+	cloth.distance_fade_min_distance = veil
+	cloth.distance_fade_max_distance = veil*1.4
 	var head := shown.duplicate() as MeshInstance3D
 	shown.get_parent().add_child(head)
 	shown.mesh = trunk
@@ -247,6 +249,12 @@ func _process(dt: float) -> void:
 	if kind!="slide":
 		palms = [Vector3.INF,Vector3.INF]
 	splash_out(kind)
+	# 밧줄을 쥐면 소매가 눈앞에 온다. 그때만 가까이까지 그려 팔이 비쳐 보이지 않게 한다.
+	var close := .07 if kind in ["rope","settle"] else .2
+	if veil!=close:
+		veil = close if close>veil else maxf(close,veil-dt*.5)
+		cloth.distance_fade_min_distance = veil
+		cloth.distance_fade_max_distance = veil*1.4
 	fade = maxf(0.,fade-dt/(.3 if kind in ["walk","idle"] else .2))
 	if fade>0. and old_pose.size()==skeleton.get_bone_count():
 		var w := smoothstep(0.,1.,fade)
