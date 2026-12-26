@@ -31,7 +31,12 @@ def fixed(g):
     route=vectors('ROUTE')
     west=vectors('WEST_FOOT')
     east=vectors('EAST_FOOT')
-    heights=[(131.6,11.4),*sp['ALLEY_Z']]
+    # Unmodified cf7d39a4 walk.bin. Sample at ROUTE x using Walk.grid_height
+    # (8 cells/m, nearest cell). ALLEY_Z starts inside, not at the entrance.
+    entrance=[(131.6,11.26),(134.,11.60),(134.4,11.67),(135.3,11.84),
+              (136.,12.00),(136.1,12.03),(137.,12.23),(137.6,12.38),
+              (138.,12.46),(138.2,12.52),(138.3,12.52),(138.6,12.57)]
+    heights=entrance+[(y,z) for y,z in sp['ALLEY_Z'] if y>138.6]
     rows=[]
     for y in sorted({p[1] for p in route+east+west+alley}|{p[0] for p in heights}|{144.2,146.1,153.}):
         if not 131.6<=y<=155.2:continue
@@ -114,3 +119,29 @@ def fixed(g):
         rows.append(tread(a,z,1))
     rows.append(tread(7.35,25.37,0))
     add('gate',rows,'계단','shrine_yard.py')
+
+def upper_lane(g, foot):
+    """Replace the OSM chord through B2505 with the surveyed frontage."""
+    data=constants('upper_lane',{'AT','U','N','STAIR','FIRST','LEVEL','RUN','RISE','COUNT'})
+    at,u,n=[np.array(data[k]) for k in ('AT','U','N')]
+    def strip(p,z,half,rise=0):
+        return [*p,z,*(p-half*n),*(p+half*n),rise,0]
+    def row(s,z,rise=0):
+        offset,half=(.98,.62) if s<data['STAIR'] else (.81,.55)
+        return strip(at+s*u+offset*n,z,half,rise)
+    rows=[strip(np.array(foot),13.47,.62)]
+    for a,b,z in data['FIRST']:
+        rows.append(row(a,z,1))
+    rows.append(row(data['FIRST'][-1][1],data['LEVEL'],1))
+    for s in (0.,4.,8.,12.,16.,18.15):
+        rows.append(row(s,data['LEVEL']))
+    for k in range(data['COUNT']):
+        rows.append(row(data['STAIR']+k*data['RUN'],data['LEVEL']+(k+1)*data['RISE'],1))
+    rows.append(row(23.6,16.22))
+    # Approach the existing junction on the east side of the house.
+    for x,y,z in [(319.42,166.6,16.22),(319.65,169.42,16.25)]:
+        rows.append([x,y,z,x-.55,y,x+.55,y,0,1])
+    nodes=[g.node(p[:2],p[2])[0] for p in (rows[0],rows[-1])]
+    g.edges.append(dict(id='upper-lane',nodes=nodes,kind='계단',layer=0,
+                        source='upper_lane.py + w307858902',steps=sum(r[7] for r in rows),
+                        estimated=True,rows=rows))

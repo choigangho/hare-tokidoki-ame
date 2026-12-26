@@ -61,6 +61,17 @@ class Graph:
         n=normal(np.diff(np.vstack([p[0],p]),axis=0)+np.diff(np.vstack([p,p[-1]]),axis=0))
         n=np.stack([-n[:,1],n[:,0]],1)
         measured,ok=self.measure(p,n,width)
+        if key.startswith(('osm_307662526.','osm_307662550.')):
+            # At the T the west boundary is continuous but the east edge
+            # opens onto a side street. Interpolate that side at the mouth.
+            y=p[:,1]
+            west=np.interp(y,[264.59,275.968],[450.884,447.193])
+            east_x=np.interp(y,[264.59,271.262,277.864],[457.,455.132,452.599])
+            mask=(y>=264.59)&(y<=277.864)
+            n[mask]=[-1,0]
+            measured[mask,0]=p[mask,0]-west[mask]
+            measured[mask,1]=east_x[mask]-p[mask,0]
+            ok[mask]=False
         if source=='lanes_l2.side_paths' or source.startswith('snap:side'):
             measured[:]=width/2
             ok[:]=False
@@ -95,11 +106,15 @@ class Graph:
         if kind=='찻길' and l.length>5:
             h=np.interp(np.clip(s,1.6,l.length-1.6),[1.6,l.length-1.6],[z0,z1])
         if key.startswith(('LN060','LN086','LN096')):h=ref
+        if key=='osm_403816087.0:0':
+            # Continue across the widened T before descending the side street.
+            h=np.interp(s,[0,3,7,s[-1]],[z0,19.98,19.52,z1])
+            kind='비탈'
         if key=='LN112':
             import locked
             lane=locked.constants('gable_lane',{'NORTH','LEVEL'})
             h=np.interp(p[:,1],[p[-1,1],*lane['NORTH'],p[0,1]],[z1,*lane['LEVEL'],z0])
-        if source.startswith('features:') and width<3:
+        if source.startswith('features:') and width<3 and not key.startswith(('osm_307662526.','osm_307662550.')):
             ok[np.any(measured>max(1.1,width*.9),axis=1)]=False
             measured=np.minimum(measured,max(1.1,width*.9))
         if key.startswith(('osm_88793649','osm_88793650','gsi_rdcl_79','gsi_rdcl_124.0:0')):
@@ -227,9 +242,13 @@ class Graph:
             key=e['id']
             rows=np.array(e['rows'])
             measured=rows[:,8]==0
-            fixed=key in {'tile-s','tile-n','school-pass','north-steps','north-ramp','north-left','north-right','north-landing','gate','gym','gym-steps','school-stair','LN094'}
+            fixed=key in {'upper-lane','tile-s','tile-n','school-pass','north-steps','north-ramp','north-left','north-right','north-landing','gate','gym','gym-steps','school-stair','LN094'}
             e['width_source']=e['source'] if fixed else ('GSI 2201/2221' if measured.any() else 'fallback')
             e['height_source']=e['source'] if fixed else 'DEM1 + junction profile'
+            if key=='tile-s':e['height_source']='cf7d39a4 walk.bin + school_pass.ALLEY_Z'
+            if key.startswith(('osm_307662526.','osm_307662550.')):
+                e['width_source']='GSI 2221 + interpolated junction'
+                e['estimated']=True
             if e['layer']:e['height_source']='level-specific estimate'
             if key.startswith('north-') or key=='tile-s':
                 e['estimated']=True

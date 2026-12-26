@@ -112,6 +112,9 @@ def generate(cache,expand):
     cover=sh.union_all([l.buffer(2.8) for _,l in core])
     for r in base['paths']:
         key=r['id']
+        if key=='w307858902':
+            g.omit.append([key,'B2505를 가로지르는 직선 대신 upper_lane.py의 집 앞길'])
+            continue
         if key in ('w958107647','w958105876','w958107595','w600003124','w466766613','w467743641','w751921466','w680490593'):
             g.omit.append([key,'집 관통 또는 기존 수작업·입체 경로로 대체'])
             continue
@@ -129,12 +132,21 @@ def generate(cache,expand):
         for part in fragments((LineString(p['pts'])&west)-first):
             put('side'+str(i),list(part.coords),.9,'','lanes_l2.side_paths')
     if expand:
+        # The west survey extends past the seam here. Both GSI sides
+        # end in a cap south of the fork, so this is a cul-de-sac.
+        put('LN066',[(413.05,275.79),(412.75,273.96),(414.253,265.384)],1.24,
+            '','lane_net + GSI 2221')
+        g.omit.append(['LN019','GSI 2221 양쪽 경계 안의 같은 접근로. osm_307662526·550에 통합'])
         put('road91',[(386.25,120.93),(385,124.9),(380,139.6),(377.78,144.88),(374.47,151.5)],1.05,'골목','lanes_l2.road_cl + GSI 2201')
         pins.update({(473.65,206.63):11.5,(478.67,208.76):11.5,(487.38,198.02):11.5,
                      (470.55,214.58):8.706,(487.18,213.74):6.8,(720.13,165.85):1.26})
         for r in east['roads']:
             key=r['id']
             ll=LineString(r['pts'])
+            if key=='osm_307662526':
+                ll=LineString([*r['pts'][:-1],(454.48,264.59),(452.0,271.89)])
+            if key in ('osm_307662550','osm_403816087'):
+                ll=LineString([(452.0,271.89) if p==[453.18,271.89] else p for p in r['pts']])
             if key=='osm_234829113':
                 # Two surveys of the same bend approaching the mountain fork.
                 ll=LineString(r['pts'][:14]+[(487.16,616.04),(487.18,614.18),(488.56,612.92),(493.47,611.11)]+r['pts'][15:])
@@ -198,6 +210,13 @@ def assemble(g,raw,clearance):
     raw=[r for r in raw if r[1].length>.2 and not r[1].is_ring]
     tree=sh.STRtree([r[1] for r in raw])
     split=[{0.,r[1].length} for r in raw]
+    # This branch meets LN073 on the 13.47 m landing, not at an endpoint.
+    idx=next(i for i,r in enumerate(raw) if r[0]=='LN073')
+    approach=raw[idx][1]
+    mark=approach.project(Point(294.23,153.78))
+    foot=approach.interpolate(mark).coords[0]
+    split[idx].add(mark)
+    pins[tuple(np.round(foot,3))]=13.47
     joins=[]
     for i,(key,line,w,kind,src,level) in enumerate(raw):
         if not level:
@@ -252,6 +271,7 @@ def assemble(g,raw,clearance):
         for k,(a,b) in enumerate(zip(vals,vals[1:])):
             if b-a<.002:continue
             add(key+(':'+str(k) if len(vals)>2 else ''),list(substring(line,a,b).coords),w,kind,src,level)
+    locked.upper_lane(g,foot)
     for k,(a,b,key) in enumerate(joins):
         add('join'+str(k),[a,b],1.35,'','snap:'+key,0)
 
