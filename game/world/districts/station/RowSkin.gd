@@ -12,11 +12,23 @@ static func of(tint: String) -> Material:
 		var pane := ShaderMaterial.new()
 		pane.shader = preload("res://shaders/LaceWindow.gdshader")
 		return pane
-	if tint.begins_with("siding_"):
+	if tint.begins_with("siding_") or tint.begins_with("upright_"):
+		# upright 는 판의 이음이 세로로 서는 외벽
 		var face := ShaderMaterial.new()
 		face.shader = preload("res://shaders/SplitSiding.gdshader")
-		face.set_shader_parameter("tint",Color(tint.trim_prefix("siding_")))
+		face.set_shader_parameter("tint",Color(tint.get_slice("_",1)))
+		face.set_shader_parameter("upright",tint.begins_with("upright_"))
 		return face
+	if tint.begins_with("mosaic_") or tint.begins_with("ribbed_"):
+		var fine := ShaderMaterial.new()
+		fine.shader = preload("res://shaders/FineWall.gdshader")
+		fine.set_shader_parameter("tint",Color(tint.get_slice("_",1)))
+		if tint.begins_with("mosaic_"):
+			fine.set_shader_parameter("grout",Color("67655f"))
+		else:
+			fine.set_shader_parameter("weave",1)
+			fine.set_shader_parameter("cell",.063)
+		return fine
 	match tint:
 		"eave_board": return board("33241d","7d583c",.36)
 		"skirt_board": return board("40231a","6b4631",.24,.34)
