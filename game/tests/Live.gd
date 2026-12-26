@@ -63,7 +63,7 @@ func open_sky() -> Vector2:
 	for i in 256:
 		town.weather.cloud = Vector2(i%16,i/16)/16.
 		var shade := 0.
-		for at: Vector3 in ([Vector3(place_at().x-8,42,place_at().y),Vector3(place_at().x,42,place_at().y),Vector3(place_at().x+10,34,place_at().y+12)] if town.place.get("hill",false) else [Vector3(250,5,-66),Vector3(268,5,-74),Vector3(284,5,-80),Vector3(300,5,-86),Vector3(330,5,-98)]):
+		for at: Vector3 in ([Vector3(place_at().x-8,42,place_at().y),Vector3(place_at().x,42,place_at().y),Vector3(place_at().x+10,34,place_at().y+12)] if town.place.get("hill",false) or town.place.get("open",false) else [Vector3(250,5,-66),Vector3(268,5,-74),Vector3(284,5,-80),Vector3(300,5,-86),Vector3(330,5,-98)]):
 			shade += town.sky.passing(at)
 		if shade<least-.001:
 			least = shade

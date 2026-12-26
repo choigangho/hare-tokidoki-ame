@@ -174,7 +174,7 @@ func raise(part: Array) -> void:
 		for c: String in part[3]:
 			given.append({"w":world,"r":world.roads,"v":village,"h":walker.height_at,"b":own,"k":walker,"l":walker.hill,"s":walker.hill.school_flight,"c":walker.hill.school_curb,
 				"e":walker.shop_edges,"g":walker.shop_landings,"o":village.surface_texture("Wood098"),"n":village.surface_texture("Concrete048"),
-				"m":village.finish("Masonry"),"q":walker.grid_height}[c])
+				"m":village.finish("Masonry"),"q":walker.grid_height,"p":preload("res://world/roads/PlazaHouse.gd").home()}[c])
 	var beds: Variant = load(part[1]).callv("raise",[node]+given) if many else node.callv(part[2],given)
 	# 역 북쪽 가게 줄은 화단 자리를 들고 있다.
 	if part[0]=="NorthRow":
