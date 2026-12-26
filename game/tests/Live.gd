@@ -63,7 +63,7 @@ func open_sky() -> Vector2:
 	for i in 256:
 		town.weather.cloud = Vector2(i%16,i/16)/16.
 		var shade := 0.
-		for at: Vector3 in ([Vector3(place_at().x-8,42,place_at().y),Vector3(place_at().x,42,place_at().y),Vector3(place_at().x+10,34,place_at().y+12)] if town.place.get("hill",false) else [Vector3(250,5,-66),Vector3(268,5,-74),Vector3(284,5,-80),Vector3(300,5,-86),Vector3(330,5,-98)]):
+		for at: Vector3 in ([Vector3(place_at().x-8,42,place_at().y),Vector3(place_at().x,42,place_at().y),Vector3(place_at().x+10,34,place_at().y+12)] if town.place.get("hill",false) or town.place.get("open",false) else [Vector3(250,5,-66),Vector3(268,5,-74),Vector3(284,5,-80),Vector3(300,5,-86),Vector3(330,5,-98)]):
 			shade += town.sky.passing(at)
 		if shade<least-.001:
 			least = shade
@@ -87,6 +87,13 @@ func stand(v: Array) -> void:
 func shoot(path: String,big: int,count: int) -> void:
 	var was := root.size
 	town.weather.cloud = still
+	# 유리에 비치는 둘레는 자리를 옮긴 뒤 여러 프레임에 걸쳐 찍힌다. 다 찍히기 전에 담으면 유리가 하늘색 판으로 보인다.
+	if town.fresh_look:
+		await frames(2)
+		for i in 80:
+			if town.fresh_look.waited<0:
+				break
+			await frames(1)
 	# 창 크기와 상관없이 정한 크기로 그린다.
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP

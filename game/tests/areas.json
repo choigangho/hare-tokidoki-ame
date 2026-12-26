@@ -1,4 +1,12 @@
 {
+"N238": {"at": [233, -104], "reach": 60, "eye": 1.9, "open": true, "parts": [
+	["Avenue", "res://world/roads/Avenue.gd", "build", "roads", ""],
+	["CarPark", "res://world/roads/CarPark.gd", "lay", "v", ""],
+	["StoneNiche", "res://world/districts/east/StoneNiche.gd", "build_niche", "v", "feet"],
+	["SchoolRoad", "res://world/districts/east/SchoolRoad.gd", "build_road", "vhp", "feet"],
+	["Plaza", "res://world/roads/Plaza.gd", "lay", "v", ""],
+	["WestRoad", "res://world/districts/east/WestRoad.gd", "build", "wvh", "feet"],
+	["RoadBacks", "res://world/districts/east/RoadBacks.gd", "build", "wvh", ""]]},
 "N297": {"at": [257.5, -71], "reach": 150, "eye": 2.05, "parts": [
 	["Kiriya", "res://world/districts/shopping/Kiriya.gd", "", "kiriya", ""],
 	["FishShop", "res://world/districts/harbor/FishShop.gd", "build", "b", "", "B2559"],
@@ -34,6 +42,16 @@
 	["MidGoods", "res://world/districts/east/MidGoods.gd", "build_mid", "wh", "feet"],
 	["EastGoods", "res://world/districts/east/EastGoods.gd", "build_east", "wh", "feet"],
 	["RearGoods", "res://world/districts/east/RearGoods.gd", "build_rear", "wh", "feet"]]},
+"N265": {"at": [305, -88.5], "reach": 45, "eye": 1.6, "parts": [
+	["Avenue", "res://world/roads/Avenue.gd", "build", "roads", ""],
+	["HighStreet", "res://world/districts/east/HighStreet.gd", "build", "wvh", "posts()"],
+	["TeaRow", "res://world/districts/east/TeaRow.gd", "build", "wvh", ""],
+	["StreetEast", "res://world/districts/east/StreetEast.gd", "build", "wvh", "feet"],
+	["Arcade", "res://world/districts/east/Arcade.gd", "build", "wvh", "feet"],
+	["EastStreet", "res://world/districts/east/EastStreet.gd", "build", "wvh", "feet"],
+	["EastSouth", "res://world/districts/east/EastSouth.gd", "build", "wvh", "feet"],
+	["StreetGoods", "res://world/districts/east/StreetGoods.gd", "build_goods", "wvh", "feet"],
+	["EastGoods", "res://world/districts/east/EastGoods.gd", "build_east", "wh", "feet"]]},
 "N077": {"at": [303, -188.5], "reach": 60, "eye": 1.7, "parts": [
 	["ShrineLane", "res://world/districts/east/ShrineLane.gd", "build_lane", "vh", "feet"],
 	["TeaLane", "res://world/districts/east/TeaLane.gd", "build_tea", "vh", "feet"],
