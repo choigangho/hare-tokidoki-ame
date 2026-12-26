@@ -90,6 +90,13 @@ func trim() -> void:
 	if place.get("hill",false):
 		print("[area] 비운 모양 ",preload("res://tests/Shots.gd").thin(self,[place.at] as Array[Vector2],float(place.near),.5))
 
+## 학교 쪽 돌계단의 단. 언덕을 세우지 않는 구역에서도 본편과 같은 자료를 쓴다.
+func school_steps() -> Dictionary:
+	for record: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://generated/hill.json")):
+		if record.lane=="LN100":
+			return record
+	return {}
+
 func lap(what: String,from: int) -> int:
 	took[what] = Time.get_ticks_msec()-from
 	return Time.get_ticks_msec()
@@ -188,7 +195,7 @@ func raise(part: Array) -> void:
 		given = [world.roads,walker,village.surfaces.get("Asphalt031")]
 	else:
 		for c: String in part[3]:
-			given.append({"w":world,"r":world.roads,"v":village,"h":walker.height_at,"b":own,"k":walker,"l":walker.hill,"s":walker.hill.school_flight,"c":walker.hill.school_curb,
+			given.append({"w":world,"r":world.roads,"v":village,"h":walker.height_at,"b":own,"k":walker,"l":walker.hill,"s":walker.hill.school_flight,"t":school_steps(),"c":walker.hill.school_curb,
 				"e":walker.shop_edges,"g":walker.shop_landings,"o":village.surface_texture("Wood098"),"n":village.surface_texture("Concrete048"),
 				"m":village.finish("Masonry"),"q":walker.grid_height,"p":preload("res://world/roads/PlazaHouse.gd").home()}[c])
 	var beds: Variant = load(part[1]).callv("raise",[node]+given) if many else node.callv(part[2],given)

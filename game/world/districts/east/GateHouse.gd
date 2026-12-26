@@ -54,7 +54,9 @@ func build_house(record: Dictionary,village: Node3D,height: Callable) -> void:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	road_floor()
 	if not record.is_empty():
-		slope(record.lips,0,1.78)
+		# 아래쪽은 학교 담이 가까워 비탈이 좁아진다.
+		slope(record.lips.slice(0,22),0,1.78)
+		slope(record.lips.slice(21),0,.50)
 		slope(record.lips,1,2.2)
 
 func roof_y(x: float) -> float:

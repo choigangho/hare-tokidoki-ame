@@ -158,5 +158,14 @@
 	["Rails", "res://world/railway/Tracks.gd", "build", "rails", ""],
 	["RailWalk", "res://world/districts/east/RailWalk.gd", "build", "railwalk", ""],
 	["BridgeGoods", "res://world/districts/east/BridgeGoods.gd", "rail_side_walk", "h", ""]
+]},
+"E04": {"at": [276, -190], "reach": 50, "eye": 1.8, "parts": [
+	["SchoolFront", "res://world/districts/east/SchoolFront.gd", "build_front", "tvh", "feet"],
+	["GateHouse", "res://world/districts/east/GateHouse.gd", "build_house", "tvh", "feet"],
+	["SchoolSteps", "res://world/districts/east/SchoolSteps.gd", "build_steps_up", "tvh", "feet"],
+	["GymLane", "res://world/districts/east/GymLane.gd", "build_gym_lane", "vh", "feet"],
+	["ShrineYard", "res://world/districts/east/ShrineYard.gd", "build_yard", "vh", "feet"],
+	["ShrineLane", "res://world/districts/east/ShrineLane.gd", "build_lane", "vh", "feet"],
+	["HillGoods", "res://world/districts/east/HillGoods.gd", "build", "h", "feet"]
 ]}
 }
