@@ -180,6 +180,7 @@ def generate(cache,expand):
     field.roof_turn(g)
     field.tin_lane(g)
     field.bath_gate(g)
+    field.chimney(g)
     field.rail_descent(g)
     field.ridge(g)
     field.port(g)

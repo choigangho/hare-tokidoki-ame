@@ -347,6 +347,9 @@ class Graph:
         houses=[]
         for b in base['buildings']+east['buildings']:
             if b.get('ft',b.get('ft_code'))==3111:continue
+            if b['id']=='B2381':
+                from field import bath_outline
+                b=dict(b,poly=bath_outline(b['poly']))
             poly=Polygon(b['poly']).buffer(0)
             if not area.intersects(poly):continue
             c=poly.representative_point()

@@ -484,3 +484,90 @@ def shrine_return(g):
     run((284.64,267.16),(284.85,269.42),36.39,8)
     rows.append(section((284.15,267.46),(284.15,269.45),36.39,0,(284.15,268.67)))
     replace(west,rows,'four_steps west fan / LN126 junction')
+
+# Same local basis as BathLane.gd and terrain/story_bld.py.
+def bath_xy(u,v):
+    return np.array([184.+.95152*u+.30759*v,106.34+.30759*u-.95152*v])
+
+def bath_outline(poly):
+    from shapely.geometry import Polygon
+    shape=Polygon(poly)
+    for a,b,c,d in [(-7.46,.76,-2.76,.48),(-10.,-4.,-.32,5.)]:
+        shape=shape.difference(Polygon([bath_xy(u,v) for u,v in [(a,c),(a,d),(b,d),(b,c)]]))
+    return np.round(shape.exterior.coords,5).tolist()
+
+def chimney(g):
+    lane=next(e for e in g.edges if e['id']=='BathLane')
+    old=lane['rows']
+    # Main lane detours around the stair foot. Keep the adjoining survey ends.
+    start=next(i for i,r in enumerate(old) if r[1]<104.2)
+    finish=next(i for i,r in enumerate(old) if r[0]>184)
+    approach=old[:start]
+    approach.extend([section((175.10,103.59),(173.92,103.20),19.92),
+                     section((175.40,103.39),(174.89,102.44),19.80)])
+    for u,v,z,w in [(-8.84,.65,19.68,.45),(-7.56,.62,19.31,.46),
+                    (-6.52,.57,19.01,.45),(-5.68,.55,18.76,.47),
+                    (-4.6,.52,18.76,.47),(-3.95,.36,18.72,.44),
+                    (-3.41,.12,18.68,.48)]:
+        approach.append(section(bath_xy(u,v-w),bath_xy(u,v+w),z))
+    fork=approach[-1]
+    mid=g.node(fork[:2],fork[2])[0]
+    upstream=lane['nodes'][0]
+    lane['nodes'][0]=mid
+    arm=dict(id='chimney',nodes=[upstream,mid],layer=0)
+    replace(arm,approach,'BathLane.chimney_route + N216 h270 / BathSteps.lane_height')
+    # The two surveyed GSI edges continue south past the turn and close
+    # at y=99.52. Preserve this dead end independently of the new passage.
+    turn=approach[start]
+    corner=g.node(turn[:2],turn[2])[0]
+    g.edges.append(dict(arm,id='chimney-in',nodes=[upstream,corner],rows=approach[:start+1]))
+    g.edges.append(dict(arm,nodes=[corner,mid],rows=approach[start:]))
+    tip=(175.54,99.52)
+    # The game raises the entire rear access above the bare DEM terrace.
+    # Anchor the relative centre profile at that turn, not at the base of
+    # the retaining wall. The GSI end is above the steep drop to the south.
+    from survey import terrain
+    left=np.array([174.84,103.48])
+    right=np.array([174.18,103.31])
+    t=np.array([0,.18,.37,.56,.74,.86,.94,1.])
+    xy=np.array(turn[:2])+t[:,None]*(np.array(tip)-turn[:2])
+    h=terrain(*xy.T)
+    heights=turn[2]+h-h[0]
+    end=g.node(tip,round(heights[-1],3))[0]
+    spur=dict(id='chimney-stop',nodes=[corner,end],layer=0)
+    strip=[section(left+f*([175.85,99.65]-left),right+f*([175.23,99.39]-right),z,0,p)
+           for f,z,p in zip(t,heights,xy)]
+    replace(spur,strip,'GSI 2201 closed end / relative DEM1 tied to BathLane')
+    g.edges.append(spur)
+    start_rows=[fork]
+    for u,z in [(-2.9,18.63),(-1.8,18.55),(-.7,18.41),(0,18.30)]:
+        start_rows.append(section(bath_xy(u,-.43),bath_xy(u,.54),z))
+    for r in old[finish:]:
+        r[2]=round(float(np.interp(r[0],[184,190.96,194,old[-1][0]],[18.30,17.48,16.95,old[-1][2]])),3)
+    replace(lane,start_rows+old[finish:],lane['source'].removeprefix('field: '))
+    # Door on the east arm is closed. No route through either building.
+    common=section(bath_xy(-3.89,-.75),bath_xy(-2.97,-.75),18.68)
+    branch=g.node(common[:2],common[2])[0]
+    g.edges.append(dict(id='N216-apron',nodes=[mid,branch],layer=0,steps=0,kind='골목',
+                        source='field: N216 stair foot',estimated=True,
+                        rows=[section(bath_xy(-3.89,.12),bath_xy(-2.93,.12),18.68),common]))
+    for name,sign,ds,heights in [
+        ('west',-1,[.55,.81,1.07,1.33,1.58,1.82,2.06,2.29,2.52,2.75,2.97,3.18],
+         [.18,.37,.55,.73,.92,1.10,1.28,1.47,1.65,1.83,2.02,2.196]),
+        ('east',1,[.48,.74,1.01,1.27,1.53,1.79,2.05,2.31,2.56,2.81,3.06,3.31,3.56],
+         [.17,.34,.51,.68,.85,1.02,1.20,1.37,1.54,1.71,1.88,2.06,2.232])]:
+        v=-.75
+        rows=[section(bath_xy(-3.43,v-sign*.44),bath_xy(-3.43,v+sign*.44),18.68)]
+        for d,h in zip(ds,heights):
+            u=-3.43+sign*d
+            if sign<0:
+                v,w,skew=np.interp(d,[.55,1.58,3.18],[-.79,-.86,-.83]),.505,.05
+            else:
+                v,w,skew=np.interp(d,[.48,1.27,3.56],[-1.04,-1.34,-1.42]),.51,-.04
+            rows.append(section(bath_xy(u+skew,v-sign*w),bath_xy(u-skew,v+sign*w),18.68+h,1))
+        u+=sign*.52
+        rows.append(section(bath_xy(u,v-sign*w),bath_xy(u,v+sign*w),18.68+heights[-1]))
+        stop=g.node(rows[-1][:2],rows[-1][2])[0]
+        spur=dict(id='N216-'+name,nodes=[branch,stop],layer=0)
+        replace(spur,rows,'N216 h270/h045 + BathSteps.gd / '+name)
+        g.edges.append(spur)

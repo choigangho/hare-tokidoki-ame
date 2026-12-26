@@ -41,6 +41,11 @@ def check(d):
     assert by_id['bath-lower']['nodes']==[landing,approach['nodes'][0]]
     assert by_id['N202-door']['nodes'][0]==landing and by_id['N202-door']['steps']==15
     assert by_id['road45:0']['steps']==0
+    assert by_id['chimney']['nodes'][1]==by_id['BathLane']['nodes'][0]==by_id['N216-apron']['nodes'][0]
+    for suffix,n in [('west',12),('east',13)]:
+        side=by_id['N216-'+suffix]
+        assert side['nodes'][0]==by_id['N216-apron']['nodes'][1] and side['steps']==n
+    assert by_id['chimney-stop']['rows'][-1][:2]==[175.54,99.52]
     assert .95<widths('LN004')[-2]<1.17 and widths('LN028').max()<2.6
     corner=[by_id[k]['rows'][i] for k,i in [('LN004',0),('LN016',-1),('LN028',0),('LN106',-1)]]
     assert all(r[:3]==corner[0][:3] and not r[7] for r in corner)
@@ -109,7 +114,8 @@ def ledger(d):
         return key.split(':')[0].split('.')[0].split('-')[0]
     included={root(e['id']) for e in d['edges']}
     why={root(k):reason for k,reason in d['excluded']}
-    why.update({'w751921468':'B2305 역 실내 corridor 외부 연결 미확인',
+    why.update({'w958107595':'굴뚝 서쪽 GSI 끝까지 반영·선로 쪽 미확인 연장 제외',
+                'w751921468':'B2305 역 실내 corridor 외부 연결 미확인',
                 'w600003116':'B2250·B2253 관통 잔여부 제외',
                 'w600003128':'B2250·B2254 관통 잔여부 제외',
                 'w403807204':'B2403 관통 잔여부 제외',
