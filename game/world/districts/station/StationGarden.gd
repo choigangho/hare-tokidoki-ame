@@ -36,6 +36,10 @@ const TRACK := [Vector2(72.4,25.16),Vector2(85.,18.31),Vector2(110.,3.92),Vector
 	Vector2(149.,-20.95),Vector2(160.,-28.57),Vector2(175.8,-39.48)]
 const BANK := [Vector2(69.,27.45),Vector2(108.,27.45),Vector2(113.,26.29),Vector2(115.,26.29),Vector2(128.,13.98),Vector2(134.,8.26),
 	Vector2(141.,1.68),Vector2(149.5,-6.32),Vector2(156.6,-12.8)]
+# N382 H270·N377 H270. 보도를 따라 이어지는 낮은 풀 둔덕. 돌계단 양옆에서 끊긴다.
+const MOUNDS := [[Vector2(128.,13.98),Vector2(134.,8.26),Vector2(141.,1.68),Vector2(145.92,-2.95)],[Vector2(148.88,-5.74),Vector2(149.5,-6.32),Vector2(156.6,-12.8)]]
+const MOUND_AREA := Rect2(125.,-16.,34.,33.)
+var soil: Material
 var masonry: Material
 var tubes := {}
 var bounds: Array[PackedVector2Array] = []
@@ -136,10 +140,10 @@ func build(wood: Texture2D,stone: Material,height_at: Callable,cement: Texture2D
 	masonry = stone
 	load_type()
 	edge(TRACK,false,height_at)
-	edge(BANK.slice(0,7)+[Vector2(146.1,-3.12)],true,height_at,cement)
-	edge([Vector2(148.7,-5.57)]+BANK.slice(7),true,height_at,cement)
+	edge(BANK.slice(0,5),true,height_at,cement)
+	mounds(height_at)
 	lawn_steps()
-	road_rail(height_at)
+	# 차도 쪽 난간은 StationWalks.gd 의 station_side() 가 보도와 함께 세운다.
 	var bench := preload("res://world/railway/TrainSeat.gd").new()
 	add_child(bench)
 	bench.build()
@@ -420,25 +424,71 @@ func sunflower(mesh: HareBorder,tip: Vector3,index: int) -> void:
 		mesh.face(tip+a*.05,right,tip+b*.05,Color("ec8e19"),Color("ffb721"))
 		mesh.face(left,right,outer,Color("ffd34a"),Color("ffe77c"))
 
-# 횡단보도 앞에서 끝나는 세 줄 난간. 벤치 쪽 보도와 차도를 나눈다.
-func road_rail(height_at: Callable) -> void:
-	var a := Vector2(148.1,5.51)
-	var b := Vector2(173.32,-21.58)
-	bounds.append(PackedVector2Array([a,b]))
-	var prev := Vector3.ZERO
-	for i in 17:
-		var p := a.lerp(b,i/16.)
-		var foot := Vector3(p.x,height_at.call(p),p.y)
-		if not is_finite(foot.y):
-			# 보행 격자 밖 차도 가장자리는 역 앞길 중심선 표고를 따른다.
-			foot.y = 2.91+.045*clampf(absf(p.x-157.26)/15.,0.,1.)
-		posts.append(foot)
-		tube(tubes,foot+Vector3.UP*.43,.043,1.05,"393b3a")
-		tube(tubes,foot+Vector3.UP*.055,.077,.16,"78756b")
-		if i>0:
-			for level: float in [.31,.61,.91]:
-				span(prev+Vector3.UP*level,foot+Vector3.UP*level,.043,.045,"373936")
-		prev = foot
+## 둔덕이 땅에서 솟은 높이. 보도 쪽은 가파르고 산책로 쪽은 완만하다.
+static func mound_rise(at: Vector2) -> float:
+	var best := 0.
+	for i in MOUNDS.size():
+		var line: Array = MOUNDS[i]
+		for k in range(1,line.size()):
+			var a: Vector2 = line[k-1]
+			var b: Vector2 = line[k]
+			var way := (b-a).normalized()
+			var gone := (at-a).dot(way)
+			var over := maxf(-gone,gone-a.distance_to(b))
+			var open_end: bool = (gone<0. and i==0 and k==1) or (gone>0. and i==1 and k==line.size()-1)
+			var fade := 1.-smoothstep(0.,1.4 if open_end else .35,over)
+			var meets_steps: bool = (gone>0. and i==0 and k==line.size()-1) or (gone<0. and i==1 and k==1)
+			if meets_steps and over>.02:
+				fade = 0.
+			var d := (at-a).dot(Vector2(way.y,-way.x))
+			if d*Vector2(way.y,-way.x).dot(Vector2(FACE.x,FACE.z))>0.:
+				d = -absf(d)
+			else:
+				d = absf(d)
+			best = maxf(best,fade*(smoothstep(-1.05,-.10,d) if d<0. else 1.-smoothstep(.25,2.1,d)))
+	return .56*best
+
+## 구운 보행 지도에 옛 나무 밑동만 하게 빈 자리. 지금은 둔덕의 풀밭이라 양옆 높이로 잇는다.
+static func mound_ground(at: Vector2,height_at: Callable) -> float:
+	var h: float = height_at.call(at)
+	if is_finite(h) or absf(at.x-144.44)>.6 or absf(at.y+2.56)>.6:
+		return h
+	return lerpf(height_at.call(Vector2(143.75,at.y)),height_at.call(Vector2(145.15,at.y)),(at.x-143.75)/1.4)
+
+func mounds(height_at: Callable) -> void:
+	if not soil:
+		return
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(0)
+	const STEP := .25
+	var cols := roundi(MOUND_AREA.size.x/STEP)
+	var rows := roundi(MOUND_AREA.size.y/STEP)
+	var spots := {}
+	for i in cols+1:
+		for k in rows+1:
+			var at := MOUND_AREA.position+Vector2(i,k)*STEP
+			var rise := mound_rise(at)
+			var h := mound_ground(at,height_at)
+			if is_finite(h) and not is_finite(lawn_height(at)):
+				spots[Vector2i(i,k)] = Vector4(at.x,h+rise+(.012 if rise>.004 else -.03),at.y,rise)
+	for i in cols:
+		for k in rows:
+			var keys := [Vector2i(i,k),Vector2i(i+1,k),Vector2i(i,k+1),Vector2i(i+1,k+1)]
+			if keys.any(func(q: Vector2i) -> bool: return not spots.has(q)) or keys.all(func(q: Vector2i) -> bool: return (spots[q] as Vector4).w<.004):
+				continue
+			for n: int in [0,1,2,1,3,2]:
+				var p: Vector4 = spots[keys[n]]
+				tool.set_color(Color(.14198,.16364,.07593))
+				tool.set_uv(Vector2(p.x,p.z)*.5)
+				tool.add_vertex(Vector3(p.x,p.y,p.z))
+	tool.index()
+	tool.generate_normals()
+	var node := MeshInstance3D.new()
+	node.name = "TurfMounds"
+	node.mesh = tool.commit()
+	node.material_override = soil
+	add_child(node)
 
 # N382 잔디 비탈. 기존 산책길과 벤치를 유지하고 담 사이로 다섯 단을 잇는다.
 const LAWN := Vector3(147.4,3.25,-4.34)

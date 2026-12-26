@@ -210,81 +210,9 @@ func home(edges: PackedVector2Array) -> void:
 
 # N359. 기존 B2315 앞면의 작은 덮밥집. 입구와 셔터 사이에 목재 기둥을 둔다.
 func station_diner(edges: PackedVector2Array) -> void:
-	for x: float in [.12,6.65]:
-		var foot := to_global(Vector3(x,0,1.09))
+	for x: float in [.12,7.10]:
+		var foot := to_global(Vector3(x,0,1.44))
 		edges.append(Vector2(foot.x,foot.z))
-	# 옆 건물과 맞닿는 윗층 아래로 출입구를 뒤로 물린다.
-	piece(Vector3(7.73,4.72,.04),Vector3(2.10,4.02,.48),"b5a08c")
-	piece(Vector3(7.73,2.74,.09),Vector3(2.09,.19,.79),WALNUT)
-	piece(Vector3(7.65,1.29,-.55),Vector3(2.12,2.82,.12),"332720")
-	for x: float in [6.78,8.40]:
-		piece(Vector3(x,1.34,.32),Vector3(.11,2.78,.16),WALNUT)
-	piece(Vector3(3.36,3.24,.09),Vector3(6.71,6.68,.38),"b5a08c")
-	piece(Vector3(3.4,.028,.58),Vector3(6.62,.24,1.17),"a19682")
-	for x: float in [.15,3.32,6.55]:
-		piece(Vector3(x,1.56,.81),Vector3(.14,2.86,.16),WALNUT)
-		piece(Vector3(x,.22,.81),Vector3(.18,.22,.19),"72665a")
-	piece(Vector3(1.73,1.46,.33),Vector3(2.93,2.62,.11),"8c8378")
-	for j in 44:
-		piece(Vector3(1.73,.24+.056*j,.403),Vector3(2.91,.013,.017),"5d5954")
-	for j in 33:
-		piece(Vector3(.27+j*.091,2.48,.723),Vector3(.091,.057,.97),"86624c" if j%3 else "aa815b",Basis(Vector3.RIGHT,.4))
-	piece(Vector3(1.77,.55,.81),Vector3(2.72,.105,.49),CEDAR)
-	for x: float in [.53,2.97]:
-		piece(Vector3(x,.345,.81),Vector3(.087,.415,.44),WALNUT)
-	piece(Vector3(4.94,1.46,.32),Vector3(3.05,2.71,.08),"392820")
-	for j in 17:
-		piece(Vector3(3.55+j*.17,1.24,.394),Vector3(.163,2.14,.071),CEDAR if j%4 else "794432")
-	for x: float in [3.48,4.68,5.76,6.32]:
-		piece(Vector3(x,1.29,.46),Vector3(.095,2.27,.084),WALNUT)
-	# 옛 기단보다 앞에 문지방과 하단 널판을 맞춘다.
-	piece(Vector3(4.91,.177,.715),Vector3(3.12,.093,.49),WALNUT)
-	for j in 14:
-		if j<3 or j>7:
-			piece(Vector3(3.58+.2*j,.474,.925),Vector3(.194,.54,.057),"774130" if j%3 else "653826")
-	# 문짝은 중간 턱 없이 문지방까지 이어진다.
-	piece(Vector3(4.58,1.28,.912),Vector3(1.12,2.18,.13),"41271e")
-	piece(Vector3(4.58,1.25,.99),Vector3(.932,2.06,.06),"883f29")
-	for j in 6:
-		piece(Vector3(4.20+j*.152,1.25,1.024),Vector3(.007,2.05,.009),"5d3020")
-	piece(Vector3(4.58,1.58,1.039),Vector3(.56,.60,.04),"4d3025")
-	piece(Vector3(4.58,1.58,1.062),Vector3(.469,.506,.015),"293634")
-	piece(Vector3(4.22,1.09,1.061),Vector3(.045,.21,.08),"b89553")
-	for y: float in [2.39,2.86]:
-		piece(Vector3(4.96,y,.54),Vector3(3.22,.18,.46),WALNUT)
-	piece(Vector3(3.36,3.1,.81),Vector3(6.95,.15,1.25),WALNUT,Basis(Vector3.RIGHT,.21))
-	for j in 38:
-		tube(rounds,Vector3(.024+j*.18,3.209,.81),.086,1.31,"413e3a" if j%3 else "524c46",0.,PI*.5+.21)
-		tube(rounds,Vector3(.024+j*.18,3.066,1.46),.071,.04,"433d38",0.,PI*.5)
-	piece(Vector3(4.96,4.49,.38),Vector3(2.76,2.08,.16),WALNUT)
-	piece(Vector3(4.96,4.49,.48),Vector3(2.41,1.94,.055),"372d25")
-	piece(Vector3(5.16,3.94,1.04),Vector3(2.99,1.21,.18),"41342a")
-	piece(Vector3(5.16,3.94,1.144),Vector3(2.9,1.12,.047),"b01d2a")
-	letter("汐待ち丼",Vector3(5.16,3.99,1.18),.48,"fff5df")
-	letter("駅 裏 食 堂",Vector3(5.16,3.56,1.18),.145,"f9e6c2")
-	for x: float in [4.02,6.23]:
-		span(Vector3(x,4.84,.46),Vector3(x,4.72,1.41),.042,.04,"5c352c")
-		tube(rounds,Vector3(x,4.65,1.41),.105,.136,"843933")
-		tube(rounds,Vector3(x,4.57,1.41),.099,.028,"f4d59c")
-	for j in 2:
-		piece(Vector3(1.7,3.83+j*.86,.44),Vector3(2.46,.73,.11),"dfd6c3")
-		letter("朝の定食" if j else "魚 と ごはん",Vector3(1.7,3.84+j*.86,.52),.25,"43392d")
-	# 냉음료 자판기. 유리 안쪽에 음료가 줄지어 선 공용 소품이다.
-	var drinks := HareStreetProps.new()
-	add_child(drinks)
-	drinks.put("vending_old",Transform3D(Basis.from_scale(Vector3(.84,1.,.86)),Vector3(5.923,.15,.754)))
-	drinks.finish()
-	for j in 2:
-		piece(Vector3(5.24,.573,.841),Vector3(.39-.057*j,.82+j*.03,.36),"85877c" if j else "c1c1b1")
-	piece(Vector3(5.24,.829,1.034),Vector3(.24,.14,.013),"4c554e")
-	for k in 5:
-		piece(Vector3(.486+k*1.29,.008,1.37),Vector3(1.267,.045,.363),"87533c" if k%2 else "795141")
-	# 2층의 오래된 간판과 돌출 배기 덕트.
-	piece(Vector3(3.42,5.88,.49),Vector3(6.26,1.19,.225),"865544")
-	piece(Vector3(3.42,5.88,.616),Vector3(6.15,1.08,.048),"ded4bd")
-	letter("汐待ち丼　魚と季節のごはん",Vector3(3.4,5.89,.649),.343,"604234")
-	for k in 24:
-		var h := .052+.25*absf(sin(6.72*k))
-		piece(Vector3(.46+k*.253,6.405-h*.5,.651),Vector3(.023,h,.012),"a57051")
-	piece(Vector3(.22,3.9,.698),Vector3(.42,3.55,.46),"814538")
-	piece(Vector3(.22,5.72,.87),Vector3(.44,.37,.76),"674437",Basis(Vector3.RIGHT,.34))
+	var don := preload("res://world/districts/station/DonShop.gd").new()
+	add_child(don)
+	don.build(PackedVector2Array(),timber)

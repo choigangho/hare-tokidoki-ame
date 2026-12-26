@@ -1,5 +1,6 @@
 extends "res://world/roads/Avenue.gd"
 ## 공원에서 건널목까지. 선로 쪽 배수 덮개와 울타리도 같은 굽이를 따른다.
+const WORN_BITS := [Vector2(50.,63.75),Vector2(64.05,64.3),Vector2(64.6,64.74),Vector2(65.0,65.35),Vector2(65.6,66.),Vector2(66.4,66.85),Vector2(67.1,67.53),Vector2(67.8,68.3),Vector2(68.75,70.1),Vector2(70.4,72.),Vector2(72.35,72.95),Vector2(73.25,73.7),Vector2(74.1,75.)]
 const JOINS := [Vector2(9.18,21.24),Vector2(44.82,20.99),Vector2(127.03,37.78),Vector2(164.46,55.1)]
 # 선로와 난간 사이 흙면을 따라 심는다. 역 앞 시야에는 키 작은 풀만 둔다.
 const TREES := [
@@ -26,6 +27,11 @@ var shop_line := PackedVector3Array()
 var track_line := PackedVector3Array()
 
 func part_material(tint: String) -> Material:
+	if tint in ["rubbed_line","thin_line"]:
+		var bare := ShaderMaterial.new()
+		bare.shader = preload("res://shaders/WornLine.gdshader")
+		bare.set_shader_parameter("left",.47 if tint=="rubbed_line" else .30)
+		return bare
 	if tint==PAINT:
 		# 자동차가 밟아 군데군데 벗겨진 흰 선
 		var worn := ShaderMaterial.new()
@@ -140,7 +146,6 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 			if edge==track_line and edge[i].x>80.:
 				continue
 			# N362. 덮밥집에서 벽돌집 사이는 칠이 닳아 토막만 남았다.
-			# 서쪽 끝 여섯 집 앞도 긴 토막 사이가 드문드문 끊긴다.
 			if edge==shop_line and edge[i-1].x<STEP_LINE and edge[i].x>46.5:
 				# N365. 흰 3층집 앞은 칠이 없고 전봇대 앞에서 다시 시작한다.
 				if edge[i].x>STEP_LINE:
@@ -148,10 +153,16 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 					span(start+Vector3.UP*.009,edge[i]+Vector3.UP*.009,.145,.012,PAINT)
 				continue
 			if edge==shop_line and edge[i].x<50.:
-				if i%5==2:
-					span(edge[i-1]+Vector3.UP*.009,edge[i-1].lerp(edge[i],.34)+Vector3.UP*.009,.085,.012,"b9b7ae")
-					continue
-				span(edge[i-1]+Vector3.UP*.009,edge[i]+Vector3.UP*.009,.098+.012*(i%3),.012,PAINT)
+				worn_edge(edge[i-1],edge[i])
+				continue
+			if edge==shop_line and edge[i].x>63. and edge[i-1].x<72.:
+				# N362 사진에서 잰 토막. 벽돌집 앞까지는 이어지고 차고 앞에서 부스러진다.
+				for bit: Vector2 in WORN_BITS:
+					var a := maxf(bit.x,edge[i-1].x)
+					var b := minf(bit.y,edge[i].x)
+					if b-a>.02:
+						var wide := .145 if bit.y-bit.x>.42 else .075
+						span(edge[i-1].lerp(edge[i],inverse_lerp(edge[i-1].x,edge[i].x,a))+Vector3.UP*.009,edge[i-1].lerp(edge[i],inverse_lerp(edge[i-1].x,edge[i].x,b))+Vector3.UP*.009,wide,.012,"b9b7ae")
 				continue
 			if edge==shop_line and edge[i].x>63.5 and edge[i].x<79.:
 				var bits := maxi(1,roundi(edge[i-1].distance_to(edge[i])/.34))
@@ -347,7 +358,10 @@ func park_approach(roads: Array,walker: Walk) -> void:
 		var drain := p-towards*3.65
 		if p.x< -8.:
 			break
-		crossing_edge(a,near_shop)
+		if minf(a.x,near_shop.x)>-2.6:
+			worn_edge(near_shop,a)
+		else:
+			crossing_edge(a,near_shop)
 		crossing_edge(b,near_park)
 		a = near_shop
 		b = near_park
@@ -373,7 +387,7 @@ func park_approach(roads: Array,walker: Walk) -> void:
 		var from := Vector3(dash[0],2.752,dash[1])
 		var to := Vector3(dash[2],2.744,dash[3])
 		span(from,to,.21,.014,PAINT)
-	lids()
+	lids(walker)
 	var rim := PackedVector3Array([Vector3(-17.96,2.72,-19.57)])
 	for v: Vector3 in [Vector3(-17.08,2.73,-20.88),Vector3(-16.49,2.74,-21.87),
 			Vector3(-16.46,2.74,-22.47),Vector3(-16.76,2.74,-23.08),Vector3(-17.53,2.73,-23.94)]:
@@ -414,6 +428,35 @@ func crossing_edge(a: Vector3,b: Vector3) -> void:
 		else:
 			paint_edge(cut,b)
 
+## N366·N369·N370. 서쪽 끝 여섯 집 앞 흰 선. 새 칠이 남은 토막과 닳아 부스러진 토막, 지워진 자리를
+## 사진 세 자리에서 잰 x 로 나눈다. [어디까지, 남은 정도]
+const WEAR := [[-1.5,1.],[1.72,.35],[2.90,1.],[3.60,0.],[7.2,.62],[12.6,.45],[17.5,.72],[18.5,.95],[19.35,0.],
+	[21.6,1.],[22.3,0.],[24.1,.5],[24.5,1.],[27.2,.55],[28.4,.15],[33.5,.4],[37.,.7],[41.,.5],[47.,.75]]
+func worn_edge(a: Vector3,b: Vector3) -> void:
+	var bits := maxi(1,ceili(a.distance_to(b)/.10))
+	var start := 0
+	var last := ""
+	for k in bits+1:
+		var tint := ""
+		if k<bits:
+			var x := lerpf(a.x,b.x,(k+.5)/bits)
+			var left := 0.
+			for row: Array in WEAR:
+				if x<row[0]:
+					left = row[1]
+					break
+			# 닳은 자리는 선이 이어진 채 잔돌 사이로 부스러지고, 군데군데만 한 뼘씩 떨어져 나간다.
+			var chip := fposmod(sin(floorf(x/.27)*78.233)*437.585,1.)
+			if left>=1.:
+				tint = PAINT
+			elif chip<left+.30 and left>0.:
+				tint = "rubbed_line" if left>=.5 else "thin_line"
+		if tint!=last:
+			if last!="":
+				span(a.lerp(b,float(start)/bits)+Vector3.UP*.009,a.lerp(b,float(k)/bits)+Vector3.UP*.009,.125 if last==PAINT else .105,.012,last)
+			start = k
+			last = tint
+
 func paint_edge(a: Vector3,b: Vector3) -> void:
 	span(a+Vector3.UP*.011,b+Vector3.UP*.011,.104,.014,PAINT)
 
@@ -425,21 +468,35 @@ func cool_posts(posts: Node) -> void:
 			skin.set_shader_parameter("cast",Vector3(.72,.78,.84))
 
 ## 삼거리의 둥근 맨홀과 노란 테를 두른 소화전 뚜껑
-func lids() -> void:
+func lids(walker: Walk) -> void:
 	var gear := HareStreetProps.new()
 	add_child(gear)
 	for row: Array in [["manhole_plain",-12.02,-23.42,1.],["manhole_plain",-8.51,-23.87,.36],["manhole_plain",-12.18,-24.88,.36],
 			["manhole_plain",-14.89,-23.73,.36],["manhole_plain",-17.02,-25.27,.44],["lid_hydrant",-17.95,-25.68,1.]]:
 		gear.put(row[0],Transform3D(Basis(Vector3.UP,.4).scaled(Vector3(row[3],1.,row[3])),Vector3(row[1],2.747,row[2])))
+	# N369·N370. 여섯 집 앞 차도 가운데의 맨홀. 두 자리 사진에서 잰 곳이 서로 맞는다.
+	var road_lids := [[23.6,-21.4,.62,.10],[33.5,-21.5,.58,-.06],[-.8,-19.1,0.,.3]]
+	for row: Array in road_lids:
+		gear.put("manhole_plain",Transform3D(Basis(Vector3.UP,row[3]),Vector3(row[0],walker.height_at(Vector2(row[0],row[1]))+.020,row[1])))
 	gear.finish()
 	# 큰 뚜껑 둘레에 네모로 때운 시멘트
 	var collar := SurfaceTool.new()
 	collar.begin(Mesh.PRIMITIVE_TRIANGLES)
-	collar.set_material(part_material("8e8878"))
+	collar.set_material(HarePartGrain.of("cement","6b6a65"))
 	for q: Vector2 in [Vector2(-12.56,-23.28),Vector2(-12.17,-23.97),Vector2(-11.47,-23.58),Vector2(-12.56,-23.28),Vector2(-11.47,-23.58),Vector2(-11.90,-22.90)]:
 		collar.set_normal(Vector3.UP)
 		collar.set_uv(q)
 		collar.add_vertex(Vector3(q.x,2.7515,q.y))
+	for row: Array in road_lids:
+		var half: float = row[2]
+		if half<=0.:
+			continue
+		var turn := Basis(Vector3.UP,row[3])
+		for q: Vector2 in [Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,-1),Vector2(1,1),Vector2(-1,1)]:
+			var w := turn*Vector3(q.x*half,0,q.y*half*.86)+Vector3(row[0],0,row[1])
+			collar.set_normal(Vector3.UP)
+			collar.set_uv(Vector2(w.x,w.z))
+			collar.add_vertex(Vector3(w.x,walker.height_at(Vector2(w.x,w.z))+.0195,w.z))
 	var patch := MeshInstance3D.new()
 	patch.mesh = collar.commit()
 	add_child(patch)

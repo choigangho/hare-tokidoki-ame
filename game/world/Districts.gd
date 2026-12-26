@@ -90,6 +90,8 @@ func read_part(path: String) -> bool:
 		node.mesh = (meshes[i] as GLTFMesh).mesh.get_mesh()
 		if kind in ["Paving","Masonry","Soil"]:
 			node.mesh = preload("res://world/districts/hillside/F6Section.gd").lower_surface(node.mesh)
+		if kind in ["Body","Detail","Facade","Roof","Window","Wall","Appliance","Entry"]:
+			node.mesh = preload("res://world/districts/west/SlopeHome.gd").strip(node.mesh)
 		node.material_override = finish(kind)
 		if label in ["Paving_3_-4","Paving_4_-4"]:
 			preload("res://world/districts/west/SchoolSideGate.gd").pave(node,materials)
@@ -147,6 +149,7 @@ func finish(kind: String) -> Material:
 		bed.shader = preload("res://shaders/TrackBed.gdshader")
 		bed.set_shader_parameter("stones",ballast_texture())
 		bed.set_shader_parameter("base",true)
+		bed.set_shader_parameter("tone",Color(.70,.60,.52))
 		materials[kind] = bed
 		return bed
 	if kind=="Coast":

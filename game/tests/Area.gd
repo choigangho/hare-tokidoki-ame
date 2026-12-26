@@ -32,16 +32,21 @@ func _ready() -> void:
 		return
 	add_child(village)
 	t = lap("땅과 집",t)
+	# 비탈길 구역은 본편처럼 해협 계단 집의 윤곽과 그 둘레 풀까지 언덕이 놓는다.
+	var bay_index := -1
 	for house: Dictionary in world.houses:
+		if house.id=="B2367" and place.get("bay",false):
+			bay_index = house_polys.size()
 		var shape := PackedVector2Array()
 		for p: Array in house.poly:
 			shape.append(Vector2(p[0],p[1]))
+		house_polys.append(shape)
 		walker.add_home(shape)
 	walker.load_map()
 	# 걷는 높이의 구역 규칙은 언덕이 있을 때만 켜진다. 언덕은 세우지 않고 규칙만 쓴다.
 	if place.get("hill",false):
 		# 전망길 구역은 난간과 참을 언덕(Hill.gd)이 세우므로 언덕까지 짓는다.
-		build_hills(village,-1,false)
+		build_hills(village,bay_index,false)
 		walker.hill.name = "Hill"
 		sea()
 	else:
@@ -104,7 +109,47 @@ func raise(part: Array) -> void:
 					shop.build(house,side)
 		lap(part[0],t)
 		return
-	var node: Node3D = load(part[1]).new()
+	# 역 북쪽 길의 선로와 닫힌 사진관은 본편(Town.gd)에서 따로 세우므로 여기서도 같은 함수를 부른다.
+	if part[3]=="rails":
+		var yard := Node3D.new()
+		yard.name = part[0]
+		add_child(yard)
+		for rail_line: Dictionary in world.rails:
+			var tracks: Node3D = load(part[1]).new()
+			yard.add_child(tracks)
+			tracks.build(rail_line,Vector2(305,-135),village.ballast_texture())
+		var gate := HareCrossing.new()
+		yard.add_child(gate)
+		gate.build(world,village.ballast_texture(),[village.surfaces.get("Asphalt031"),village.surface_texture("Concrete048")])
+		lap(part[0],t)
+		return
+	if part[3]=="studio":
+		for house: Dictionary in world.houses:
+			if house.id==part[5]:
+				var hall: Node3D = load(part[1]).new()
+				hall.name = part[0]
+				add_child(hall)
+				hall.build(house,village.surface_texture("Wood098"),village.surface_texture("Concrete048"))
+		lap(part[0],t)
+		return
+	# 역 북쪽 비탈길에서 본편(Town.gd)이 따로 세우는 앞면과 전선, 염색집 굽이.
+	if part[3]=="slope":
+		port_facades(village)
+		port_houses(village)
+		for upper: bool in [true,false]:
+			var ledge: Node3D = load(part[1]).new()
+			add_child(ledge)
+			ledge.ledge(upper)
+		var port_line := PowerLine.new()
+		add_child(port_line)
+		port_line.concrete = village.surface_texture("Concrete048")
+		port_line.build(PowerLine.PORT_POSTS,PowerLine.PORT_HOMES)
+		plant(ProjectSettings.globalize_path("res://assets/map/").simplify_path()+"/","kaki",Vector3(143.875,22.59,-100.875),.69)
+		lap(part[0],t)
+		return
+	# "raise" 는 여러 채를 한꺼번에 세우는 함수라, 빈 마디 밑에 모아야 again 이 통째로 갈아 끼운다.
+	var many: bool = part[2]=="raise"
+	var node: Node3D = Node3D.new() if many else load(part[1]).new()
 	node.name = part[0]
 	add_child(node)
 	var given := []
@@ -117,12 +162,53 @@ func raise(part: Array) -> void:
 			node.timber = village.surface_texture("Wood098")
 		if "concrete" in node and not node.concrete:
 			node.concrete = village.surfaces.get("Concrete034")
+	if part[0] in ["Avenue","StationGarden"]:
+		node.soil = village.finish("Soil")
+	if part[0]=="SeaCorner":
+		node.road = village.finish("Paving")
 	if part[3]=="roads":
+		if part[0]=="WestAvenue":
+			node.road_material = village.finish("Paving")
 		given = [world.roads,walker,village.surfaces.get("Asphalt031")]
 	else:
 		for c: String in part[3]:
-			given.append({"w":world,"v":village,"h":walker.height_at,"b":own,"k":walker,"l":walker.hill,"s":walker.hill.school_flight,"c":walker.hill.school_curb}[c])
-	node.callv(part[2],given)
+			given.append({"w":world,"r":world.roads,"v":village,"h":walker.height_at,"b":own,"k":walker,"l":walker.hill,"s":walker.hill.school_flight,"c":walker.hill.school_curb,
+				"e":walker.shop_edges,"g":walker.shop_landings,"o":village.surface_texture("Wood098"),"n":village.surface_texture("Concrete048"),
+				"m":village.finish("Masonry"),"q":walker.grid_height}[c])
+	var beds: Variant = load(part[1]).callv("raise",[node]+given) if many else node.callv(part[2],given)
+	# 역 북쪽 가게 줄은 화단 자리를 들고 있다.
+	if part[0]=="NorthRow":
+		beds = node.beds
+	# 화단 자리를 돌려주는 조각은 본편처럼 그 자리에 심는다.
+	if beds is Array and ("n" in part[3] or part[0]=="NorthRow"):
+		village.plant_groups(beds)
+	# 역 앞 큰길의 보도와 난간(StationWalks.gd)은 아파트의 좌표를 쓴다.
+	if part[0]=="TrackGarden":
+		walker.track_garden = node
+	if part[0]=="TrackShops":
+		walker.track_shops = node
+	# 역 앞 바닷가 줄의 닫힌 가게와 전선도 본편과 같은 자리에 세운다.
+	if part[0]=="ShoreRow":
+		var closed: Node3D = load(part[1]).new()
+		node.add_child(closed)
+		closed.closed_shop(node.timber,node.typeface)
+	if part[0]=="StationEdge":
+		var coast_line := PowerLine.new()
+		node.add_child(coast_line)
+		coast_line.concrete = village.surface_texture("Concrete048")
+		coast_line.build(node.POSTS,[])
+	# 큰길 서쪽은 본편처럼 전봇대와 전선, 철길 쪽 철망을 함께 세운다.
+	if part[0]=="WestAvenue":
+		var line := PowerLine.new()
+		node.add_child(line)
+		line.concrete = village.surface_texture("Concrete048")
+		line.build(node.PARK_POSTS,node.SHOP_HOOKS)
+		node.cool_posts(line)
+		var before := get_child_count()
+		road_fence(node.guard.slice(0,node.split),false,true)
+		road_fence(node.guard.slice(node.split),false,true)
+		for fence: Node in get_children().slice(before):
+			fence.reparent(node)
 	if part[4]=="posts()":
 		node.set_meta("feet",node.posts(walker.height_at))
 	elif part[4]!="":
