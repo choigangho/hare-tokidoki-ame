@@ -254,7 +254,8 @@ func noodle_shop() -> void:
 		b(3.24,1.52-k*.17,.015,.36,.14,.012,["e9e4d6","d6cdb8","e9e4d6","c8d0d2"][k])
 	# 비스듬한 붉은 천막 간판
 	var tilt := wall.basis*Basis(Vector3.RIGHT,-.16)
-	piece(wall*Vector3(W*.5,3.20,.21),Vector3(W+.16,1.52,.06),"b8302c",tilt)
+	piece(wall*Vector3(W*.5,3.20,.160),Vector3(W+.12,1.48,.03),"7d2420",tilt)
+	awning_cloth(-.07,W+.07,Vector3(0,3.20,.235),1.50,"a8352e")
 	for side: float in [-1.,1.]:
 		b(W*.5+side*(W*.5+.06),3.18,.10,.05,1.46,.24,"8e2723")
 	b(W*.5,2.44,.18,W+.16,.05,.36,"8e2723")
@@ -277,6 +278,42 @@ func noodle_shop() -> void:
 	low()
 	b(4.66,1.42,.10,.34,1.5,.06,"b8302c")
 	close("Noodle_")
+
+# 틀에 당겨 끈으로 묶은 천막 천. 살대가 지나는 곳은 팽팽하고 그 사이는 처지며, 위아래 끝에는 당겨진 주름이 잡힌다.
+func awning_cloth(xa: float,xb: float,at: Vector3,tall: float,tint: String) -> void:
+	const RIBS := 4
+	const NU := 96
+	const NV := 14
+	var lean := Basis(Vector3.RIGHT,-.16)
+	var spot := func(u: float,v: float) -> Vector3:
+		var between := absf(sin(u*PI*RIBS))
+		var middle := 4.*v*(1.-v)
+		var sag := -.040*between*middle+.003*sin(u*23.+v*4.)*middle
+		var pull := .006*sin(u*150.+sin(u*17.)*2.)*pow(absf(v*2.-1.),4.)
+		return Vector3(lerpf(xa,xb,u),0,0)+at+lean*Vector3(0,(v-.5)*tall,sag+pull)
+	var hue := Color(tint)
+	for i in NU:
+		for j in NV:
+			var p := []
+			var n := []
+			var uv := []
+			for c: Array in [[0,0],[1,0],[1,1],[0,1]]:
+				var u := float(i+c[0])/NU
+				var v := float(j+c[1])/NV
+				var q: Vector3 = spot.call(u,v)
+				p.append(q)
+				n.append(((spot.call(u+.003,v) as Vector3)-q).cross((spot.call(u,v+.02) as Vector3)-q).normalized())
+				uv.append(Vector2(q.x,q.y))
+			# 볕에 바랜 위쪽이 옅고 접힌 아래 끝에 때가 앉는다.
+			var fade := hue.lerp(Color("c9695c"),.34*smoothstep(.3,1.,(j+.5)/NV)).darkened(.26*(1.-smoothstep(.0,.30,(j+.5)/NV)))
+			quad("cloth",p,n,uv,fade,.3)
+	# 천을 틀에 물린 위아래 테와 쇠고리
+	for side: float in [-1.,1.]:
+		var edge := at+lean*Vector3(0,side*tall*.5,-.004)
+		solid("steel",(xa+xb)*.5,edge.y,edge.z,xb-xa,.030,.030,"7d2420",.008)
+		for k in 13:
+			var ring := at+lean*Vector3(0,side*(tall*.5-.045),.004)
+			stud(Vector3(lerpf(xa+.06,xb-.06,k/12.),ring.y,ring.z),.011,Color("b9b4a6"))
 
 # 천막 기울기에 맞춘 글자. 흰 테두리를 두른다.
 func slanted(words: String,x: float,y: float,z: float,metres: float,tint: String,weight: int,rim: String) -> void:

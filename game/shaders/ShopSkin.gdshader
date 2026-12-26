@@ -167,7 +167,7 @@ void fragment() {
 		rough = .34;
 		shine = .5;
 	} else if (kind==13) {
-		// 지붕의 천창과 형광등이 또렷이 비치는 타일. 장마다 조금씩 기울어 비친 줄이 이음매에서 어긋난다.
+		// 지붕의 천창과 형광등이 또렷이 비치는 타일. 장마다 조금씩 기울어 비친 줄이 이음매에서 어긋난다. seed 가 0보다 작으면 그만큼 윤이 죽은 타일이다.
 		col *= mix(1.,broad,.12)*mix(1.,fine,.04);
 		rough = .22;
 		shine = .5;
@@ -193,7 +193,7 @@ void fragment() {
 				seen = mix(seen,mix(vec3(.16,.14,.115),vec3(.84,.87,.86),glass)*sky_glow+vec3(1.,.80,.55)*2.2*tubes,smoothstep(.02,.12,way.y));
 			}
 			float face = clamp(dot(to_eye,out_way),0.,1.);
-			EMISSION = seen*(.07+.93*pow(1.-face,5.))*2.7*(1.-soil*.7);
+			EMISSION = seen*(.07+.93*pow(1.-face,5.))*2.7*(1.-soil*.7)*(1.-max(-seed,0.));
 			shine = .25;
 		}
 	} else if (kind==9) {
@@ -293,18 +293,27 @@ void fragment() {
 		float cloudy = runnel(UV2*.31+.7);
 		mark = clamp(soil*1.15-.34+((thick-1.)*2.6+(slim-1.)*1.7)*upright+(cloudy-1.)*1.8,0.,1.)*mix(.55,1.,upright);
 	}
-	if (parts_on>0. && scan_size<=0. && (kind==0 || kind==1 || kind==4 || kind==7 || kind==20)) {
-		// 색만 있던 쇠와 나무에 요철과 거칠기를 준다.
-		vec4 look = part_look(parts,kind==1 ? q+vec2(seed*7.13,seed*3.7) : spread+seed,kind==1 ? 1. : 0.);
-		look.xy *= mix(1.,.6,neat);
+	if (parts_on>0. && scan_size<=0. && (kind==0 || kind==1 || kind==4 || kind==7 || kind==8 || kind==13 || kind==20)) {
+		// 색만 있던 쇠와 나무에 요철과 거칠기를 준다. 유약을 바른 타일은 물결이 옅게 일고 손자국과 물때 자리만 윤이 죽는다.
+		bool glazed = kind==8 || kind==13;
+		vec4 look = part_look(parts,kind==1 ? q+vec2(seed*7.13,seed*3.7) : spread+seed,kind==1 ? 1. : glazed ? 5. : 0.);
+		look.xy *= mix(1.,.6,neat)*(glazed ? .8 : 1.);
+		if (glazed) {
+			float film = clamp((broad-.86)*1.6+(streak-1.)*1.1*upright,0.,1.);
+			col *= 1.-.24*film;
+			rough += .22*film;
+			// 이음매를 타고 내린 땟물. 장마다 위쪽 모서리에서 시작해 옅어진다.
+			float run = smoothstep(1.02,1.30,thin*.55+streak*.45)*upright;
+			col *= mix(vec3(1.),vec3(.70,.66,.58),.6*run);
+		}
 		shine *= look.z;
 		rough = clamp(rough+look.w,.18,.98);
 		NORMAL_MAP = vec3(look.xy*.5+.5,1.);
 		NORMAL_MAP_DEPTH = 1.;
 	}
-	if (kind==0 || kind==3 || kind==7 || kind==2) {
+	if (kind==0 || kind==3 || kind==7 || kind==2 || kind==8 || kind==13) {
 		// 턱이 없는 맨 벽에도 빗물이 흐른 길이 남고, 바닥에서 튄 흙이 무릎 높이까지 앉는다.
-		float trail = (soft>0. ? .5 : 1.)*smoothstep(1.06,1.42,streak*.55+thin*.45)*(.45+.55*smoothstep(.8,1.25,broad))*(1.-.75*neat)*(kind==0 ? upright : 1.);
+		float trail = (soft>0. || kind==8 || kind==13 ? .5 : 1.)*smoothstep(1.06,1.42,streak*.55+thin*.45)*(.45+.55*smoothstep(.8,1.25,broad))*(1.-.75*neat)*(kind==0 ? upright : 1.);
 		float splash = (1.-smoothstep(.04,.62+.35*(broad-1.),UV2.y))*clamp(.35+(fine-.8)*1.1,0.,1.)*(kind==0 ? upright : 1.);
 		col *= 1.-.34*trail;
 		col = mix(col,vec3(dot(col,vec3(.36)))*vec3(.86,.78,.66)*.72,.60*splash);
