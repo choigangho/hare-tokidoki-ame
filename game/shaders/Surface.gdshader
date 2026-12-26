@@ -46,6 +46,9 @@ varying flat float part_kind;
 varying flat vec3 part_run;
 varying flat float part_slip;
 
+// 낮의 밝기. 창유리에 어리는 하늘빛이 해와 함께 저문다.
+global uniform float wx_day;
+
 #include "res://shaders/PartLook.gdshaderinc"
 #include "res://shaders/GlassGleam.gdshaderinc"
 
@@ -147,6 +150,7 @@ void fragment() {
 	}
 #endif
 #ifdef PARTS
+	vec3 pane_sheen = vec3(0.);
 	float part_far = parts_on*(1.-smoothstep(30.,55.,length(VERTEX)));
 	if (part_kind>3.5 && part_kind<4.5) {
 		// 방 안은 색으로만 남기고 둘레의 집과 하늘을 비춘다. 판유리는 조금씩 휘어 비친 모습이 일렁인다.
@@ -156,7 +160,11 @@ void fragment() {
 		SPECULAR = mix(shine,mix(1.,.7,smoothstep(15.,30.,length(VERTEX))),parts_on);
 		METALLIC = 0.;
 		// 유리 너머라 커튼도 벽보다 어둡다. 바탕이 밝으면 비친 하늘이 묻힌다.
-		col *= mix(1.,.58,parts_on);
+		col *= mix(1.,.66,parts_on);
+		// 반사 상자가 닿지 않는 먼 유리에는 집 창(Window)처럼 하늘빛을 어림해 얹는다. 올려다보는 창일수록 하늘이 많이 비친다.
+		float pane_up = (INV_VIEW_MATRIX*vec4(reflect(-VIEW,NORMAL),0.)).y;
+		float pane_rim = pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),3.);
+		pane_sheen = mix(vec3(.012,.016,.019),vec3(.115,.160,.205),smoothstep(.02,.34,pane_up))*(.6+pane_rim)*wx_day*(1.-.8*gleam_near(length(VERTEX)))*parts_on;
 	} else if (part_far>0. && part_kind>=0.) {
 		vec3 n = outward;
 		// 나무는 긴 쪽을, 나머지는 세로를 따른다. 마구리에서는 옆으로 돌린다.
@@ -214,6 +222,9 @@ void fragment() {
 	finish_shine = SPECULAR;
 #endif
 	finish_day = finish_daylight(VERTEX,NORMAL,INV_VIEW_MATRIX);
+#ifdef PARTS
+	EMISSION = pane_sheen*finish_day;
+#endif
 	vec4 finish_roofed;
 	vec4 finish_street;
 	finish_gi = finish_bounced(VERTEX,NORMAL,INV_VIEW_MATRIX,finish_roofed,finish_street);
