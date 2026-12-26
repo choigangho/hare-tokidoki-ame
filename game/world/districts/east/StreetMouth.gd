@@ -885,9 +885,7 @@ func sewing(m: float,top: float,f: float) -> void:
 	for i in 4:
 		var a := lerpf(hole[0],hole[1],i/4.)
 		slack(a,lerpf(hole[0],hole[1],(i+1)/4.),hole[2],hole[3],.046,["a4966a","aa9c70","9f9165","ad9f72"][i],i*1.7)
-	var before := glass_own.size()
 	frame(1.58,5.05,.108,2.36,1.22,[.25,.5,.75],"8f8c80","bare",.026,[],false)
-	dull(before)
 	# 창 둘레는 널을 자른 자리라 어두운 틈이 남는다.
 	solid("wood",1.58,4.405,f+.004,2.44,.030,.050,"4b3328",.004)
 	solid("tin",1.58,5.74,f+.05,2.60,.022,.16,"5e4a40",.004)
@@ -977,9 +975,7 @@ func ramen(x0: float,x1: float,top: float,f: float) -> void:
 	# 흰 알루미늄 창과 노란 블라인드
 	blinds(hole[0],hole[1],hole[2],hole[3],.050,"c9ab45")
 	solid("plain",4.62,4.98,.066,1.50,.022,.006,"f1ead0",.002)
-	var before := glass_own.size()
 	frame(4.68,5.28,.112,2.92,1.36,[.18,.80],WHITE,"steel",.052,[],true)
-	dull(before)
 	for item: Array in [[3.30,5.78,.15,.14,"b8342a"],[3.31,5.62,.11,.13,"d9d3c4"],[6.00,4.80,.14,.12,"b8342a"]]:
 		solid("plain",item[0],item[1],.128,item[2],item[3],.003,item[4],.0005)
 	solid("plain",3.31,5.62,.130,.06,.06,.003,"c2523c",.0005)
@@ -1089,11 +1085,6 @@ func slack(x0: float,x1: float,y0: float,y1: float,z: float,tint: String,phase: 
 				var up: float = (deep.call(u,v+.01)-deep.call(u,v-.01))/(.02*h)
 				var tone := base.darkened(clampf(.10*(1.-v)+.42*maxf(0.,side)+.12*absf(side),0.,.34))
 				dot_at(tool,Vector3(x0+w*u,y0+h*v,z+d),Vector3(-side,-up,1.).normalized(),Vector2(x0+w*u,y0+h*v),tone,0.)
-
-# 방금 세운 창의 유리에서 비침을 뺀다. 저녁에 켜지는 것은 그대로다.
-func dull(from: int) -> void:
-	for i in range(from,glass_own.size()):
-		glass_own[i].x = -absf(glass_own[i].x)
 
 # 붓으로 그린 듯한 음표 하나. 원본의 악기 그림 자리다.
 func music_mark(x: float,y: float,z: float) -> void:
