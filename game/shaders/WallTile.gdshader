@@ -1,4 +1,6 @@
 shader_type spatial;
+// 유약 바른 타일
+#define PART_KIND 5
 // 아파트 외벽에 붙인 가로 95 mm, 세로 45 mm 타일. 상자를 늘여 만든 벽이라 그림 자리는 세계 좌표에서 잡는다.
 uniform vec3 paint : source_color = vec3(.5,.37,.31);
 uniform vec3 mortar : source_color = vec3(.425,.394,.370);

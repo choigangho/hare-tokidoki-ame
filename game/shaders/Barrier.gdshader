@@ -1,4 +1,6 @@
 shader_type spatial;
+// 칠한 쇠
+#define PART_KIND 0
 render_mode cull_disabled;
 uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 void fragment() {

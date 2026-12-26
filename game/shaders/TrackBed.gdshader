@@ -5,6 +5,7 @@ uniform vec3 tone = vec3(1.);
 varying vec2 ground;
 varying vec2 local_m;
 varying float east;
+#include "res://shaders/StoneRelief.gdshaderinc"
 void vertex() {
 	// 침목마다 놓인 상자만 아래로 넓힌다. 두 선로 사이의 바탕은 원래 지형 그대로 둔다.
 	local_m = VERTEX.xz*vec2(.62,2.91);
@@ -36,4 +37,5 @@ void fragment() {
 		ALBEDO = mix(stone,stone*vec3(1.,.54,.34),oxide*.83);
 	}
 	ROUGHNESS = .98;
+	NORMAL = normalize(NORMAL+mat3(VIEW_MATRIX)*stone_relief(stones,ground,.39,length(VERTEX)));
 }

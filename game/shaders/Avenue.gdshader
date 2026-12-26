@@ -1,4 +1,6 @@
 shader_type spatial;
+// 두껍게 덧칠한 노면
+#define PART_KIND 2
 uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 paint : source_color;
 uniform bool stripe;

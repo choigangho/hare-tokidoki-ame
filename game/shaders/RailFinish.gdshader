@@ -1,4 +1,6 @@
 shader_type spatial;
+// 쇠 레일과 난간은 칠한 쇠, 승강장과 연석은 시멘트. 차도에 이어지는 포장은 둘레와 같게 둔다.
+#define PART_KIND (kind==1 || kind==3 || kind==5 ? 0 : kind==2 || kind==4 || kind==8 ? 2 : -1)
 uniform int kind;
 uniform sampler2D stones : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D repair : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -25,6 +27,7 @@ float crossing_height(vec3 p,float red){
 	return p.y;
 }
 
+#include "res://shaders/StoneRelief.gdshaderinc"
 void vertex(){
 	world = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	if(kind==1){
@@ -61,6 +64,7 @@ void fragment(){
 		stone *= 1.-.66*mark.r;
 		ALBEDO = mix(stone,stone*vec3(1.,.54,.34),mark.g*.83);
 		ROUGHNESS = .98;
+		NORMAL = normalize(NORMAL+mat3(VIEW_MATRIX)*stone_relief(stones,st,.39,length(VERTEX)));
 	} else if(kind==1){
 		float polished = step(.48,tint.r)*smoothstep(.64,.96,face.y);
 		ALBEDO = mix(vec3(.174,.078,.041)*wear,vec3(.47,.465,.436),polished);

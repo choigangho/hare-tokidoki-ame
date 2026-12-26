@@ -1,4 +1,6 @@
 shader_type spatial;
+// 시멘트 문턱
+#define PART_KIND 2
 uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 varying float up;
 
