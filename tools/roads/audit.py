@@ -22,6 +22,21 @@ def check(d):
     port=np.array(by_id['LN011:1']['rows'])[-14:-1]
     assert port[:,7].sum()==13 and port[-1,6]-port[-1,4]>.7
     assert by_id['road32:0']['steps']==0 and by_id['LN114-lower']['nodes'][1] in by_id['road15:0']['nodes']
+    def widths(key):
+        r=np.array(by_id[key]['rows'])
+        return np.linalg.norm(r[:,3:5]-r[:,5:7],axis=1)
+    assert widths('LN047')[1]>1.45 and widths('LN047')[6]<1.1
+    assert widths('LN041')[-3]<.8 and widths('LN126')[4]<1.3
+    assert widths('R38')[13]<1.35 and np.ptp(widths('LN112'))>.85
+    # There must be one common landing rather than a short snap triangle.
+    approach=by_id['bath-exit']
+    assert approach['nodes'][-1]==by_id['road45:0']['nodes'][-1]==by_id['road45:1']['nodes'][0]
+    assert not approach['steps'] and not any(e['source']=='snap:bath-exit' for e in roads)
+    assert approach['rows'][0][2]-approach['rows'][-1][2]<1.5
+    descent=np.array(by_id['road45:1']['rows'])
+    lips=descent[descent[:,7]==1]
+    assert len(lips)==2 and lips[-1,4]-lips[-1,6]>.4
+    assert by_id['LN094']['steps']==25
     graph=nx.Graph()
     grid=np.array(d['ground']['cm'])/100
     lines=[]

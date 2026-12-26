@@ -251,3 +251,145 @@ def ridge(g):
     rows[26][2]=round(rows[27][2]+.16,3)
     east['paved_strip']={'first':13,'last':20,'side':'left','fraction':.35}
     replace(east,rows,'N112 h135/h180 + world_v11 / DEM1')
+
+def rail_profile():
+    """LN094 station, elevation, width, crossfall in plan, rise flag."""
+    foot=np.array([210.38,85.50])
+    axis=np.array([205.72,104.10])-foot
+    length=np.linalg.norm(axis)
+    axis/=length
+    left=np.array([-axis[1],axis[0]])
+    rows=[]
+    for d,z,w,offset,step in [
+        (0,6.08,1.47,0,0),(.88,6.25,1.38,0,1),(1.21,6.42,1.33,0,1),
+        (1.55,6.60,1.31,0,1),(1.88,6.78,1.30,0,1),(2.26,6.95,1.27,0,1),
+        # N257 and N245: the long strip against the plank wall is inclined.
+        (4.36,7.00,1.13,.02,0),(6.72,7.08,1.08,.02,0),
+        (7.33,7.23,1.06,.03,1),(8.24,7.38,1.04,.02,0),
+        (8.36,7.54,1.04,.03,1),(8.92,7.69,1.06,0,0),
+        (9.10,7.87,1.08,0,1),(9.43,8.05,1.08,.02,1),
+        (9.82,8.23,1.06,.01,1),(10.17,8.41,1.03,.03,1),
+        (10.49,8.59,1.01,.02,1),(10.84,8.77,1.02,0,1),
+        (11.15,8.96,1.04,0,1),(11.48,9.15,1.07,0,1),
+        (11.78,9.34,1.09,.01,1),(12.09,9.52,1.10,.01,1),
+        (12.39,9.71,1.10,0,1),(12.71,9.90,1.09,0,1),
+        # N244: two isolated lips beside the doorway and bicycle.
+        (13.48,10.08,1.10,.04,0),(13.68,10.22,1.09,.04,1),
+        (14.53,10.45,1.08,.06,0),(14.80,10.60,1.07,.05,1),
+        # N246: three close risers followed by sloping paving by the white wall.
+        (16.12,10.95,1.12,.04,0),(16.29,11.12,1.15,.05,1),
+        (16.60,11.28,1.14,.04,1),(16.95,11.44,1.17,.01,1),
+        (17.25,11.45,1.19,0,0),(18.38,11.88,1.22,0,0),
+        (18.69,12.03,1.20,0,1),(length,12.18,1.24,0,0)]:
+        p=foot+d*axis
+        v=.5*(w*left-offset*axis)
+        rows.append(section(p+v,p-v,z,step))
+    return rows
+
+def tin_lane(g):
+    edges={e['id']:e for e in g.edges}
+    # N185 faces the stair from the pole. From the third tread on, the
+    # two edges settle to about a metre apart under the bushes.
+    e=edges['LN047']
+    rows=[section((83.09,126.42),(84.71,126.42),47.211)]
+    for a,b,z in [
+        ((83.13,127.03),(84.62,126.83),47.39),
+        ((83.15,127.58),(84.39,127.38),47.56),
+        ((83.16,128.02),(84.25,127.92),47.73),
+        ((83.13,128.44),(84.16,128.38),47.90),
+        ((83.09,128.85),(84.11,128.83),48.07),
+        ((83.02,129.39),(84.09,129.36),48.25),
+        ((83.00,129.93),(84.04,129.88),48.43),
+        ((83.02,130.36),(84.07,130.42),48.61),
+        ((83.12,130.75),(84.17,130.94),48.79)]:
+        rows.append(section(a,b,z,1))
+    rows.extend(e['rows'][10:])
+    replace(e,rows,'N185 h000 + world_v11 / DEM1')
+    e=edges['LN013']
+    rows=e['rows']
+    # Long inclined pads precede the turn at the post (N191, N185 reverse).
+    for r,z,lip in zip(rows[1:10],[44.89,45.02,45.11,45.24,45.43,45.55,45.72,45.87,46.06],
+                       [0,1,0,0,1,0,1,0,1]):
+        r[2],r[7]=z,lip
+        v=np.subtract(r[3:5],r[5:7])
+        v*=np.interp(r[0],[78.7,79.8,80.9],[.81,.72,.64])/np.linalg.norm(v)
+        r[3:7]=[*np.round(r[:2]+v,3),*np.round(r[:2]-v,3)]
+        r[8]=1
+    replace(e,rows,'N191 h315 + summit.FORK_TREAD')
+    # One north-south section through the fork, instead of overlapping
+    # triangular flaps where the downhill and uphill lane widths diverge.
+    seam=section((77.9,122.99),(77.9,121.52),44.686,0,(77.9,122.17))
+    rows[0]=seam
+    rows.insert(1,section((78.43,123.12),(78.57,121.52),44.686))
+    west=edges['LN012']
+    west['rows'][0]=section((77.9,121.52),(77.9,122.99),44.686,0,(77.9,122.17))
+    west['rows'][1]=section((77.28,121.52),(77.70,123.19),44.686,0,(77.494,122.354))
+    approach=edges['LN011:0']
+    approach['rows'][:4]=[
+        section((78.48,122.13),(77.34,122.21),44.686,0,(77.9,122.17)),
+        section((78.57,121.52),(77.28,121.52),44.686),
+        section((78.67,121.35),(77.54,121.21),44.53,0,(78.122,121.265)),
+        section((78.65,120.60),(77.49,120.83),44.41,0,(77.996,120.726)),
+        section((78.59,119.99),(77.42,120.32),44.237,0,(77.83,120.194))]
+    replace(approach,approach['rows'],'N191 mouth + lane_net')
+    west['estimated']=True
+    cross=edges['LN092-outer']
+    for r in cross['rows'][-4:]:
+        r[5:7]=[round(r[0]+.16,3),round(r[1]+.43,3)]
+        r[8]=1
+    cross['estimated']=True
+
+def pass_fork(g):
+    edges={e['id']:e for e in g.edges}
+    e=edges['LN126']
+    rows=e['rows']
+    # N017: stone toe and sheet fence converge before the crest.
+    rows[1:5]=[section((x,n),(x,s),z) for x,n,s,z in [
+        (241.4,260.19,258.60,33.22),(244.5,260.47,259.13,33.35),
+        (246.6,260.84,259.60,33.96),(248.1,261.13,259.92,34.40),
+        (250.,261.54,260.33,34.95),(253.,262.14,260.82,35.87),
+        (256.,262.91,261.27,36.75)]]
+    # N012: the paved arm curls left below the stair, leaving a shared apron.
+    rows[-4:-1]=[section(a,b,z) for a,b,z in [
+        ((279.61,268.52),(281.53,267.12),36.66),
+        ((281.34,269.42),(282.17,267.77),36.55),
+        ((282.65,269.36),(282.57,267.81),36.46),
+        ((283.41,269.24),(283.34,267.89),36.39)]]
+    replace(e,rows,'N017 h225 / N012 h180 + shrine_fork.WAY')
+    e=edges['LN041']
+    rows=e['rows']
+    for r,w,skew in zip(rows[-14:],[1.46,1.27,1.12,.99,.91,.84,.80,.79,.76,.74,.71,.72,.76,.88],
+                        [.40,.31,.23,.19,.18,.14,.12,.16,.11,.08,.12,.15,.18,.20]):
+        x,y=r[:2]
+        r[3:7]=[round(x+w/2,3),round(y+skew/2,3),round(x-w/2,3),round(y-skew/2,3)]
+        r[8]=1
+    # The first short treads begin beside the fork, not past the pole.
+    for r,x,y in zip(rows[-5:-1],[283.61,283.76,283.90,284.04],[270.24,269.78,269.35,268.92]):
+        delta=np.array([x,y])-r[:2]
+        r[:7]=np.round(r[:7]+np.r_[delta,0,delta,delta],3).tolist()
+    replace(e,rows,'N012 h180 + lane_net / DEM1')
+
+def rail_descent(g):
+    # N206 down to the black cover at N225 and the oblique lip at N224.
+    # Left and right are ordered for downhill travel. Keep both end levels.
+    e=next(e for e in g.edges if e['id']=='road45:1')
+    rows=[e['rows'][0]]
+    for a,b,z,lip in [
+        ((203.99,111.90),(202.92,111.50),14.73,0),
+        ((204.14,111.51),(203.07,111.15),14.58,0),
+        ((204.32,110.74),(203.26,110.50),14.33,0),
+        ((204.38,110.47),(203.34,110.23),14.24,0),
+        ((204.55,109.83),(203.48,109.59),13.95,0),
+        ((204.78,109.14),(203.66,108.80),13.66,0),
+        ((204.88,108.94),(203.74,108.56),13.56,1),
+        ((205.10,108.23),(203.99,107.84),13.38,0),
+        ((205.38,107.46),(204.19,107.13),13.22,0),
+        ((205.49,107.07),(204.41,106.65),13.04,0),
+        ((205.54,106.86),(204.44,106.41),12.91,1),
+        ((205.73,106.07),(204.56,105.78),12.77,0),
+        ((205.83,105.68),(204.67,105.23),12.67,0),
+        ((205.87,105.48),(204.76,105.04),12.61,0),
+        ((206.05,104.91),(204.94,104.55),12.34,0)]:
+        rows.append(section(a,b,z,lip))
+    rows.append(e['rows'][-1])
+    replace(e,rows,'N204/206/224/225 + GSI / DEM1')

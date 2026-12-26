@@ -11,7 +11,7 @@ HERE=Path(__file__).parent
 first=box(100,60,200,160)
 pins={(172.65,182.67):29.435,(167.9,191.92):33.55,(144.24,160):37.72,(151.11,160):34.44,(119.25,83.7):29.13,(129.6,97.45):27.15,(145.35,104.45):24.20,
       (196.8,119.35):18.22,(196.8,123.04):19.325,(191.83,152.68):21.73,
-      (170.95,112.75):20.78,(200,109.39):16.45,(151.14,154.4):35.9,(144.9,154.4):37.91,(115.2,82.1):29.6}
+      (170.95,112.75):20.78,(200,109.39):16.04,(151.14,154.4):35.9,(144.9,154.4):37.91,(115.2,82.1):29.6}
 def segments(lines):
     return np.concatenate([np.stack([p[:-1],p[1:]],1) for p in lines if len(p)>1])
 def normal(v):
@@ -113,6 +113,30 @@ class Graph:
         if key in ['bath_path','BathLane','bath_steps','w958107647']:
             measured[:]=width/2
             ok[:]=False
+        # Local widths follow the visible paving, not the whole surveyed parcel.
+        if key=='R38':
+            x=p[:,0]
+            near=(x>130)&(x<144)
+            measured[near,0]=np.interp(x[near],[130,132,134,135.6,137,139.5,144],[.96,.74,.59,.54,.57,.73,.84])
+            measured[near,1]=np.interp(x[near],[130,132,134,136.4,138.9,144],[.97,.77,.65,.53,.70,.83])
+            ok[near]=False
+            source='field: N240 h045/h225 + pilot / GSI'
+        if key=='BathLane':
+            x=p[:,0]
+            near=(x>181)&(p[:,1]>105)
+            measured[near,0]=np.interp(x[near],[181,184,186,188,192,195,197.6,199,200],[.52,.61,.64,.52,.48,.55,.66,.54,.51])
+            measured[near,1]=np.interp(x[near],[181,183,185,187,191,194,197,199,200],[.54,.56,.68,.61,.52,.49,.50,.54,.55])
+            source='field: N216/214/209/208 + pilot'
+        if key=='bath-exit':
+            measured[:]=np.array([.56,.54])
+            ok[:]=False
+        if key=='LN112':
+            y=p[:,1]
+            near=(y>170)&(y<181)
+            measured[near,0]=np.interp(y[near],[170,172,174,175.4,177,178.5,181],[1.18,1.29,1.12,.86,.72,.73,1.18])
+            measured[near,1]=np.interp(y[near],[170,172.4,174,175.6,177.7,181],[1.18,1.13,1.04,.82,.67,1.19])
+            ok[near]=False
+            source='field: N105/109 + gable_lane.py'
         ref=np.linspace(z0,z1,len(h))
         h=gaussian_filter1d(median_filter(h,7,mode='nearest'),3)
         h+=np.linspace(z0-h[0],z1-h[-1],len(s))

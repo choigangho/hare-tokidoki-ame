@@ -70,29 +70,20 @@ def generate(cache,expand):
                 continue
             kind='계단' if sum((x['t'][1]-x['t'][0]) for x in r['segs'] if x['kind']=='계단')>part.length*.64 else ''
             put(key,pts,r['w_med'],kind,'lane_net')
-    flights=locked.constants('rail_lane',{'FLIGHTS'})['FLIGHTS']
-    foot=np.array([210.38,85.50])
-    axis=normal(np.array([205.72,104.1])-foot)
-    n=np.array([-axis[1],axis[0]])*.737
-    def stair(d,z,rise):
-        p=foot+d*axis
-        return [*p,z,*(p+n),*(p-n),rise,0]
-    rows=[stair(0,6.08,0)]
-    for a,b,z,h,count in flights:
-        for k in range(count):
-            rows.append(stair(a+(b-a)*(k+.5)/count,z+(h-z)*(k+1)/count,1))
-    rows.append(stair(np.linalg.norm([4.66,18.60]),12.81,0))
+    rows=field.rail_profile()
     g.edges.append(dict(id='LN094',nodes=[g.node(r[:2],r[2])[0] for r in (rows[0],rows[-1])],
-                  kind='계단',layer=0,steps=len(rows)-2,source='rail_lane.py FLIGHTS',estimated=True,rows=rows))
+                  kind='계단',layer=0,steps=sum(r[7] for r in rows),source='field: N244/245/246 + DEM1',estimated=True,rows=rows))
     join('rail-foot',(210.38,85.50),(211.4,83.68))
-    join('bath-exit',(200,109.39),(204.05,110))
+    # Meet the upper landing, avoiding the shortcut down the retaining wall.
+    put('bath-exit',[(200,109.39),(200.61,109.68),(201.05,110.52),
+                     (201.46,111.51),(201.98,112.02),(203.21,112.27)],1.12,'비탈','field: N200/201/203 + road45')
     put('bridge',[(249.33,112.91),(251.19,111.21),(263.01,86.79)],2.5,'육교','w466766613',1)
     put('bridge-s',[(263.01,86.79),(265.91,79.99)],2.7,'계단','w467743641',1)
     pins[(263.01,86.79)]=9.52
     join('arcade-bridge',(265.91,79.99),(267.73,74.43),2.6)
     pins[(265.91,79.99)]=3.35
     pins[(249.33,112.91)]=9.57
-    pins[(205.72,104.1)]=12.81
+    pins[(205.72,104.1)]=12.18
     pins.update({(339.8,11.92):2.41,(81.65,197.67):74.8,
                  (83.65,196.92):74.8,(277.31,195.511):24.14})
     pins[(210.38,85.5)]=6.08
@@ -187,6 +178,8 @@ def generate(cache,expand):
         if e['id'] in seen:e['id']+='-outer'
         seen.add(e['id'])
     field.roof_turn(g)
+    field.tin_lane(g)
+    field.rail_descent(g)
     field.ridge(g)
     field.port(g)
     field.school_corner(g)
@@ -212,6 +205,12 @@ def assemble(g,raw,clearance):
         if line.is_ring or line.length<=.2:
             g.omit.append([key,'상가 외곽 폐곡선, 보행축 제외' if line.is_ring and kind=='골목' else '접속점에 통합'])
     raw=[r for r in raw if r[1].length>.2 and not r[1].is_ring]
+    # Project after endpoint snapping so both routes share one landing.
+    spine=next(line for key,line,*_ in raw if key=='road45')
+    exit_arm=next(r for r in raw if r[0]=='bath-exit')
+    mouth=spine.interpolate(spine.project(Point(exit_arm[1].coords[-1]))).coords[0]
+    exit_arm[1]=LineString([*list(exit_arm[1].coords)[:-1],mouth])
+    pins[tuple(np.round(mouth,3))]=14.73
     tree=sh.STRtree([r[1] for r in raw])
     split=[{0.,r[1].length} for r in raw]
     # This branch meets LN073 on the 13.47 m landing, not at an endpoint.
@@ -283,6 +282,7 @@ def assemble(g,raw,clearance):
     for k,(a,b,key) in enumerate(joins):
         add('join'+str(k),[a,b],1.35,'','snap:'+key,0)
     locked.shrine_routes(g)
+    field.pass_fork(g)
     locked.summit_turn(g)
 
 if __name__=='__main__':
