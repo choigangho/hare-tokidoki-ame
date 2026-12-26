@@ -106,6 +106,14 @@ func run(word: String) -> void:
 	var head := parts[0]
 	if head=="snap":
 		snap()
+	elif head=="draw":
+		# 영상에서 가는 길은 그리지 않고 빨리 지나간다. draw:0 끄기, draw:1 켜기.
+		RenderingServer.render_loop_enabled = parts[1]=="1"
+	elif head=="sharp":
+		# 그래픽카드 없는 곳에서 영상을 빨리 찍을 때만 쓴다. 같은 모습에 가장자리만 거칠다.
+		get_viewport().scaling_3d_scale = float(parts[1])
+		RenderingServer.directional_shadow_atlas_set_size(1024 if float(parts[1])<1. else 4096,true)
+		get_viewport().msaa_3d = Viewport.MSAA_DISABLED
 	elif head=="every":
 		every = int(float(parts[1])*60.)
 	elif head=="wait":

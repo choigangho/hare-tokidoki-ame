@@ -40,4 +40,4 @@
 "$bin" --headless --path game --fixed-fps 60 res://world/trial/BodyYard.tscn -- --check --seed 1 --minutes 10   # BodyHill 도 같다
 ```
 
-`game/tests/BodyPlay.gd`는 키와 마우스 입력만 넣어 몸을 직접 몰아 보는 도구다. 폴더의 `cmd.txt`에 `+Shift W:2 -Shift mouse:400,0:0.4 Space snap`처럼 적으면 그만큼 움직이고 사진과 상태를 남긴다. `--film 파일`로 같은 입력을 다시 틀어 영상으로 찍는다.
+`game/tests/BodyPlay.gd`는 키와 마우스 입력만 넣어 몸을 직접 몰아 보는 도구다. 폴더의 `cmd.txt`에 `+Shift W:2 -Shift mouse:400,0:0.4 Space snap`처럼 적으면 그만큼 움직이고 사진과 상태를 남긴다. `--film 파일`로 같은 입력을 다시 틀어 영상으로 찍는다. 그래픽카드가 없으면 맨 앞에 `sharp:.65`를 넣고 `--fixed-fps 30`으로 찍는다(약 네 배 빠름). `draw:0`과 `draw:1` 사이는 그리지 않고 지나간다.
