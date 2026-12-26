@@ -3,7 +3,7 @@ extends Node
 ## 실행: Godot --path game --fixed-fps 60 res://world/trial/BodyYard.tscn -- --play 폴더 [--film 기록파일]
 ## 폴더의 cmd.txt 를 읽고 done.txt 에 답한다. 한 줄 예: "W:1.5 +Shift W:2 -Shift mouse:400,-50:0.4 Space snap"
 const NAMES := {"Shift":KEY_SHIFT,"Space":KEY_SPACE,"Esc":KEY_ESCAPE}
-const STATES := ["걷기","공중","미끄러짐","넘어짐","일어남","매달림","넘어가기","틈"]
+const STATES := ["걷기","공중","미끄러짐","넘어짐","일어남","매달림","넘어가기","틈","내려서기","삽질"]
 var yard: Node
 var folder := ""
 var film := false
