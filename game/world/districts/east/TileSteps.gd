@@ -24,8 +24,16 @@ static func offset_line(line: Array,push: float) -> Array:
 		made.append(p+mid*push/maxf(mid.dot(n),.5))
 	return made
 
-# 둥근 코가 달린 타일 단. 앞면 아래는 그늘지고 물때가 앉았다. 단마다 코의 높이가 조금씩 다르다.
+# 둥근 코가 달린 타일 단. 폭 15cm 타일을 한 장씩 놓아 사이가 실제로 파였고, 장마다 높이와 기울기가 조금씩 다르다.
 static func flight(parent: Node3D,village: Node3D,origin: Vector2,up: Vector2,count: int,run: float,low: float,rise: float,half: float,label: String) -> void:
+	var node := MeshInstance3D.new()
+	node.name = label
+	node.mesh = HareVault.mesh([HareTileSteps],[origin,up,count,run,low,rise,half],stepped.bind(origin,up,count,run,low,rise,half))
+	node.material_override = step_skin(village,rise,half*2.)
+	node.visibility_range_end = 120.
+	parent.add_child(node)
+
+static func stepped(origin: Vector2,up: Vector2,count: int,run: float,low: float,rise: float,half: float) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var right := Vector2(up.y,-up.x)
@@ -35,38 +43,47 @@ static func flight(parent: Node3D,village: Node3D,origin: Vector2,up: Vector2,co
 	var section := [[.006,-rise,-1.,0.,1.],[.006,-.062,-1.,0.,1.],[-.020,-.056,-.5,-.8,.6],[-.024,-.046,-1.,0.,.5],[-.024,-.016,-1.,.1,.5],
 		[-.018,-.005,-.7,.7,.4],[-.006,0.,-.2,1.,.1],[.05,0.,0.,1.,0.],[run+.012,0.,0.,1.,0.]]
 	var columns := maxi(1,roundi(half*2./.15))
+	var wide := half*2./columns
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash(origin)
 	for i in count:
 		var y := low+rise*(i+1)+.012
 		var root := origin+up*(i*run)
-		var rows := []
 		for k in columns+1:
-			var d := lerpf(-half,half,float(k)/columns)
-			var at := root+right*d
-			var row := []
-			var length := 0.
-			for j in section.size():
-				var s: Array = section[j]
-				if j>0:
-					length += Vector2(s[0]-section[j-1][0],s[1]-section[j-1][1]).length()
-				row.append([Vector3(at.x,y+s[1],-at.y)+ahead*s[0],(ahead*s[2]+Vector3.UP*s[3]).normalized(),Vector2(d+half,length),Vector2(s[4],i+.5)])
-			rows.append(row)
-		for k in columns:
-			for j in section.size()-1:
-				for v: Array in [rows[k][j],rows[k][j+1],rows[k+1][j+1],rows[k][j],rows[k+1][j+1],rows[k+1][j]]:
-					st.set_normal(v[1])
-					st.set_uv(v[2])
-					st.set_uv2(v[3])
-					st.add_vertex(v[0])
+			# 마지막은 타일 뒤의 줄눈 바탕이다.
+			var bed := k==columns
+			var a := -half if bed else -half+k*wide+dice.randf_range(.0012,.0028)
+			var c := half if bed else -half+(k+1)*wide-dice.randf_range(.0012,.0028)
+			var lift := -.0055 if bed else dice.randfn(0.,.0008)
+			var tilt := 0. if bed else dice.randfn(0.,.005)
+			var tone := Color(dice.randf(),dice.randf(),dice.randf(),0. if bed else 1.)
+			# [가로 자리, 눌린 깊이, 옆으로 기운 법선]
+			var ribs := [[a,0.,0.],[c,0.,0.]] if bed else [[a,.0085,-1.],[a+.0004,.0020,-.8],[a+.0032,0.,-.15],[c-.0032,0.,.15],[c-.0004,.0020,.8],[c,.0085,1.]]
+			var rows := []
+			for rib: Array in ribs:
+				var row := []
+				var length := 0.
+				for j in section.size():
+					var s: Array = section[j]
+					if j>0:
+						length += Vector2(s[0]-section[j-1][0],s[1]-section[j-1][1]).length()
+					var out: Vector3 = (ahead*s[2]+Vector3.UP*s[3]).normalized()
+					var at: Vector2 = root+right*rib[0]
+					var spot: Vector3 = Vector3(at.x,y+s[1],-at.y)+ahead*s[0]+out*(lift-rib[1])+Vector3.UP*tilt*(rib[0]-(a+c)*.5)
+					row.append([spot,(out+side*rib[2]).normalized(),Vector2(rib[0]+half,length),Vector2(s[4],i+.5)])
+				rows.append(row)
+			st.set_color(tone)
+			for n in rows.size()-1:
+				for j in section.size()-1:
+					for v: Array in [rows[n][j],rows[n][j+1],rows[n+1][j+1],rows[n][j],rows[n+1][j+1],rows[n+1][j]]:
+						st.set_normal(v[1])
+						st.set_uv(v[2])
+						st.set_uv2(v[3])
+						st.add_vertex(v[0])
 	st.index()
-	st.generate_tangents()
-	var node := MeshInstance3D.new()
-	node.name = label
-	node.mesh = st.commit()
-	node.material_override = step_skin(village,rise,half*2.)
-	node.visibility_range_end = 120.
-	parent.add_child(node)
+	return st.commit()
 
-const SPECKLE := """
+const CLOUD := """
 float hash(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 float cloud(vec2 p) {
 	vec2 i = floor(p);
@@ -74,97 +91,89 @@ float cloud(vec2 p) {
 	f = f*f*(3.-2.*f);
 	return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);
 }
-// 흰 돌과 검은 돌 알갱이가 섞인 인조석. 멀어지면 고른 회색이 된다.
-vec3 terrazzo(vec2 p,vec3 base) {
-	float px = max(fwidth(p.x),fwidth(p.y));
-	float keep = 1.-smoothstep(.003,.012,px);
-	float grit = cloud(p*150.)*.6+cloud(p*330.+9.)*.4;
-	return base*(1.+keep*(smoothstep(.52,.70,grit)*.55-smoothstep(.46,.28,grit)*.62));
-}
 """
 
+# 바닥 타일(LaneTiles.gd)과 같은 푸른 회색 인조석. 디딤판은 희고, 코 밑과 줄눈 둘레만 짙다.
 static func step_skin(village: Node3D,rise: float,wide: float) -> ShaderMaterial:
 	var shader := Shader.new()
 	shader.code = """shader_type spatial;
-render_mode cull_disabled;
 uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D skin : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D dents : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform float scanned = 0.;
 uniform float rise = .165;
 uniform float wide = 2.6;
-"""+SPECKLE+"""
+uniform float pitch = .15;
+varying vec3 along;
+varying vec3 above;
+"""+CLOUD+"""
+void vertex() {
+	// UV가 늘어나는 방향. 가로는 단의 폭, 세로는 앞면을 올라 디딤판 안쪽으로 간다.
+	along = normalize(cross(vec3(0.,1.,0.),NORMAL)+vec3(1e-5,0.,0.));
+	above = NORMAL;
+}
 void fragment() {
 	vec2 p = UV;
 	float part = UV2.x;
 	float level = floor(UV2.y);
 	float px = max(fwidth(p.x),fwidth(p.y));
-	// 폭 15 cm 타일. 디딤판에는 앞 끝에서 7 cm 안쪽에 미끄럼 막는 홈이 두 줄 있다.
-	float col_x = abs(fract(p.x/.15+.5)-.5)*.15;
-	float seam = 1.-smoothstep(.003,.005+px,col_x);
-	float deep = p.y-rise-.05;
-	float groove = (1.-smoothstep(.002,.004+px,abs(deep-.07)))+(1.-smoothstep(.002,.004+px,abs(deep-.095)));
-	float tile = hash(vec2(floor(p.x/.15),level*3.+step(.5,part)));
+	vec4 own = COLOR;
 	float broad = cloud(p*vec2(2.1,3.)+level*5.3);
 	float small = cloud(p*vec2(11.,17.)+level*3.1);
-	vec3 tread = terrazzo(p+level,vec3(.300,.298,.288))*(.86+.26*tile);
-	// 밟히는 가운데는 밝고, 안쪽 구석과 두 끝에는 흙때가 낀다.
-	float edge = min(p.x,wide-p.x);
-	float corner = max(smoothstep(.14,.0,rise+.35-p.y)*.75,smoothstep(.30,.0,edge+small*.12));
-	tread = mix(tread,vec3(.085,.080,.062),clamp(corner*(.45+.7*broad),0.,.85));
-	tread *= 1.-.30*clamp(groove,0.,1.);
-	// 앞면은 위쪽 코 밑에서 검게 흘러내리고, 타일 가운데만 희끗하게 남는다.
-	float drop = p.y/rise;
-	vec3 face = terrazzo(p*1.1,vec3(.185,.178,.160))*(.8+.35*tile);
-	float grime = smoothstep(.35,1.,drop+small*.35)*.8+smoothstep(.028,.0,col_x)*.55+smoothstep(.30,.0,drop)*.4;
-	face = mix(face,vec3(.050,.046,.036),clamp(grime*(.55+.6*broad),0.,.88));
-	vec3 lip = terrazzo(p+level,vec3(.345,.342,.330))*(.88+.2*tile)*(1.-.25*small);
-	vec3 col = part>.8 ? face : mix(tread,lip,smoothstep(.02,.35,part));
-	col *= mix(1.,mix(.62,.42,step(.8,part)),seam*(1.-smoothstep(.05,.15,px)));
-	float fine = texture(grain,p*1.3+level*.37).r;
-	col *= .80+1.05*fine;
+	float fine = clamp((texture(grain,p*1.3+level*.37).r-.37)*7.5+.5,0.,1.);
+	float tiny = clamp((texture(grain,p*3.7+level*.61).r-.37)*7.5+.5,0.,1.);
+	vec2 at = p*1.15+floor(own.rg*255.+.5)*vec2(.173,.291);
+	float pit = mix(fine*.6+tiny*.4,clamp((dot(texture(skin,at).rgb,vec3(.34))-.05)*2.6,0.,1.),scanned);
+	// 희고 검은 알갱이. 검은 것은 패였다.
+	vec2 g = p*150.+own.rg*37.;
+	float held = 1.-smoothstep(.45,1.7,sqrt(length(dFdx(g))*length(dFdy(g))));
+	float here = cloud(g)*.62+cloud(g*2.3+5.)*.38;
+	vec2 slope = vec2(cloud(g+vec2(.35,0.))-cloud(g-vec2(.35,0.)),cloud(g+vec2(0.,.35))-cloud(g-vec2(0.,.35)))*held;
+	float chip = (smoothstep(.54,.70,here)-smoothstep(.44,.30,here)*1.15)*held;
+	float col_x = abs(fract(p.x/pitch)-.5);
+	float near_seam = smoothstep(.30,.5,col_x);
+	// 디딤판: 밟히는 가운데는 희끗하게 닳고, 안쪽 구석과 두 끝에 때가 옅게 남는다.
+	float inner = min(p.x,wide-p.x);
+	float corner = max(smoothstep(.10,.0,rise+.35-p.y)*.7,smoothstep(.26,.0,inner+small*.12)*.8);
+	float dirt = clamp(corner*(.4+.6*broad),0.,.7);
+	float worn = (1.-dirt)*smoothstep(.35,.75,broad*.5+own.b*.5);
+	vec3 stone = vec3(.205,.215,.222)*mix(.92,1.08,own.r)*mix(vec3(.98,1.,1.02),vec3(1.03,1.,.96),smoothstep(.5,1.,own.g));
+	vec3 tread = mix(stone,vec3(.265,.275,.280),worn*.45);
+	tread = mix(tread,vec3(.085,.080,.066),dirt);
+	// 앞면: 코 밑과 줄눈을 따라 검게 흘러내리고 타일 가운데만 희끗하다.
+	float drop = clamp(p.y/rise,0.,1.);
+	float run = smoothstep(.35,.95,drop+(small-.5)*.45)*.8+smoothstep(.18,.46,col_x+(small-.5)*.16)*(.55+.45*drop)+smoothstep(.25,.0,drop)*.4;
+	float foul = clamp(run*(.45+.45*broad),0.,.74);
+	vec3 face = mix(stone*.92,vec3(.046,.043,.035),foul);
+	vec3 lip = mix(stone*1.16,vec3(.06,.055,.045),near_seam*smoothstep(.42,.60,part+(small-.5)*.1)*.75);
+	float riser = step(.8,part);
+	vec3 col = mix(mix(tread,lip,smoothstep(.02,.35,part)),face,riser);
+	col *= mix(.80,1.20,pit)*(1.+.55*chip*(1.-.6*riser*foul));
+	// 줄눈 바탕
+	vec3 soil = vec3(.052,.048,.040)*(.55+1.1*tiny);
+	col = mix(soil,col,own.a);
 	ALBEDO = OUTPUT_IS_SRGB ? pow(col,vec3(1./2.2)) : col;
-	ROUGHNESS = .84;
-	SPECULAR = .25;
+	vec3 n = normalize(above);
+	vec3 u = normalize(along);
+	vec3 v = cross(u,n);
+	vec3 bump = (texture(dents,at).xyz*2.-1.)*scanned;
+	vec2 push = (bump.xy*.40-slope*.5+vec2(fine-.5,tiny-.5)*.10)*own.a*(1.-smoothstep(.004,.02,px));
+	n = normalize(n+u*push.x+v*push.y);
+	NORMAL = normalize((VIEW_MATRIX*vec4(n,0.)).xyz);
+	float dull = mix(dirt,foul,riser);
+	ROUGHNESS = mix(.96,clamp(.62+.25*dull+.14*pit-.12*worn*(1.-riser)-.16*chip,.42,.92),own.a);
+	SPECULAR = mix(.12,.5,own.a);
 }"""
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
 	mat.set_shader_parameter("grain",village.surface_texture("Concrete048"))
+	if HareScans.ready(["step_granite"]):
+		mat.set_shader_parameter("skin",HareScans.picture("step_granite","Color"))
+		mat.set_shader_parameter("dents",HareScans.picture("step_granite","NormalGL"))
+		mat.set_shader_parameter("scanned",1.)
 	mat.set_shader_parameter("rise",rise)
 	mat.set_shader_parameter("wide",wide)
-	return mat
-
-# 갈림 바닥과 비탈의 네모 타일(N102 h045). 한 변이 20 cm이고 줄눈이 어둡다.
-# worn는 비를 맞아 회색으로 때가 탄 작은 정사각 타일(N099·N082)
-static func floor_skin(grain: Texture2D,worn := false) -> ShaderMaterial:
-	var shader := Shader.new()
-	shader.code = """shader_type spatial;
-render_mode cull_disabled;
-uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-"""+SPECKLE+"""
-void fragment() {
-	const float SIZE = .20;
-	vec2 f = fract(UV/SIZE)*SIZE;
-	vec2 e = min(f,SIZE-f);
-	float px = max(fwidth(UV.x),fwidth(UV.y));
-	float seam = (1.-smoothstep(.004,.007+px,min(e.x,e.y)))*(1.-smoothstep(.05,.16,px));
-	vec2 cell = floor(UV/SIZE);
-	float broad = cloud(UV*1.3);
-	float fine = texture(grain,UV*1.7).r;
-	vec3 col = terrazzo(UV,mix(vec3(.335,.332,.320),vec3(.300,.312,.318),hash(cell)));
-	col *= (.84+.22*hash(cell+7.))*(.80+1.05*fine);
-	// 줄눈 둘레의 때와 넓게 번진 물 자국
-	col = mix(col,vec3(.115,.108,.088),smoothstep(.022,.0,min(e.x,e.y))*.35*(1.-smoothstep(.02,.08,px))+smoothstep(.55,.95,broad)*.35);
-	col *= mix(1.,.40,seam);
-	ALBEDO = OUTPUT_IS_SRGB ? pow(col,vec3(1./2.2)) : col;
-	ROUGHNESS = .86;
-	SPECULAR = .25;
-	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
-}"""
-	if worn:
-		shader.code = HareSwap.text(shader.code,["SIZE = .20","SIZE = .125","smoothstep(.004,.007+px","smoothstep(.0025,.0055+px"])
-		shader.code = HareSwap.text(shader.code,["smoothstep(.022,.0,min(e.x,e.y))*.35","smoothstep(.012,.0,min(e.x,e.y))*.18"])
-		shader.code = HareSwap.text(shader.code,["col *= mix(1.,.40,seam);","col *= mix(vec3(.60,.62,.62),vec3(.36,.355,.325),smoothstep(.25,.8,cloud(UV*vec2(.55,1.9)+3.)))*mix(1.,.62,seam);"])
-	var mat := ShaderMaterial.new()
-	mat.shader = shader
-	mat.set_shader_parameter("grain",grain)
+	mat.set_shader_parameter("pitch",wide/maxi(1,roundi(wide/.15)))
 	return mat
 
 # 교사 벽에서 석축으로 비스듬히 흘러내린 콘크리트(N111 h225·h270). feet는 돌면 위의 아래 끝, tops는 벽선의 위 끝이다.
@@ -219,7 +228,7 @@ static func porch_face(parent: Node3D,st: SurfaceTool,grain: Texture2D,at: Trans
 	shader.code = """shader_type spatial;
 uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 varying vec3 spot;
-"""+SPECKLE+"""
+"""+CLOUD+"""
 void vertex() { spot = VERTEX; }
 void fragment() {
 	vec2 p = spot.xy;

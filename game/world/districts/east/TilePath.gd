@@ -60,10 +60,8 @@ func route_side(t: float) -> Vector2:
 	var u := (c-a).normalized()
 	return Vector2(-u.y,u.x)
 
-# 10 cm 네모 타일. 줄눈은 길 방향을 따른다.
+# 네모 타일을 한 장씩 놓는다. 줄눈은 길 방향을 따르고 학교 밑 통로(SchoolPass.gd)까지 이어진다.
 func paving_strip() -> void:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rows := []
 	var run := 0.
 	var steps := 54
@@ -91,20 +89,13 @@ func paving_strip() -> void:
 			if d>1.:
 				var near := floor_y(p+n*1.35,middle)
 				y = maxf(middle,near if absf(near-middle)<.16 else middle)+(.11 if d>1.4 else .035)
-			row.append([Vector3(q.x,y+.03,-q.y),Vector2(run,d)])
+			row.append([Vector3(q.x,y+.036,-q.y),Vector2(run,d)])
 		rows.append(row)
+	var cells := []
 	for i in steps:
 		for j in 6:
-			var cell := [rows[i][j],rows[i+1][j],rows[i+1][j+1],rows[i][j+1]]
-			for k: int in [0,1,2,0,2,3]:
-				tool.set_normal(Vector3.UP)
-				tool.set_uv(cell[k][1])
-				tool.add_vertex(cell[k][0])
-	var node := MeshInstance3D.new()
-	node.name = "TilePaving"
-	node.mesh = tool.commit()
-	node.material_override = tile_material()
-	add_child(node)
+			cells.append([rows[i][j],rows[i+1][j],rows[i+1][j+1],rows[i][j+1]])
+	HareLaneTiles.lay(self,cells,grain,"TilePaving",HareLaneTiles.COARSE,24,6)
 	# 광장 네모돌과 만나는 자리의 화강암 띠, 울타리 첫 기둥 밑의 갓돌
 	var band := SurfaceTool.new()
 	band.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -118,35 +109,6 @@ func paving_strip() -> void:
 			var to := Vector3(c.x,floor_y(c+Vector2(-.3,0) if c.x>242. else c,11.4)-.045+item[4],-c.y)
 			Stones.block(band,Transform3D(Basis.looking_at(to-from),(from+to)*.5),Vector3(item[3],.20,from.distance_to(to)),Color(["8d8f90","97999a","838688"][rng.randi()%3]),rng,.012)
 	Stones.blocks_done(band,self,surface_from,"TileBand",true)
-
-func tile_material() -> ShaderMaterial:
-	var shader := Shader.new()
-	shader.code = """shader_type spatial;
-render_mode cull_disabled;
-uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform vec3 base = vec3(.176,.184,.190);
-uniform float groove = .52;
-varying vec2 at;
-float hash(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
-void vertex() { at = UV; }
-void fragment() {
-	vec2 p = at/.105;
-	vec2 f = fract(p)*.105;
-	vec2 e = min(f,.105-f);
-	float px = max(fwidth(at.x),fwidth(at.y));
-	float seam = (1.-smoothstep(.004,.006+px,min(e.x,e.y)))*(1.-smoothstep(.03,.09,px));
-	float broad = texture(grain,at*.23).r;
-	float fine = texture(grain,at*1.7).r;
-	vec3 col = base*(.80+.16*hash(floor(p))+1.2*(fine-.19)+1.5*(broad-.19));
-	col *= mix(1.,groove,seam);
-	ALBEDO = col;
-	ROUGHNESS = .86;
-	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
-}"""
-	var mat := ShaderMaterial.new()
-	mat.shader = shader
-	mat.set_shader_parameter("grain",grain)
-	return mat
 
 # 길 서쪽의 높은 석축. 큰 계단 쪽으로 꺾인다.
 func west_wall(village: Node3D) -> void:
