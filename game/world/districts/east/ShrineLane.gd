@@ -145,27 +145,6 @@ func part_material(tint: String) -> Material:
 func turned(cells: Array) -> Array:
 	return cells.map(func(cell: Array) -> Array: return cell.map(func(row: Array) -> Array: return [row[1],row[0],row[3],row[2]]))
 
-# 네모판들을 한 메시로. 줄마다 점 넷과 미터 단위 UV 넷이다.
-# 칸마다 네 점과 그림 자리를 준다. 세 번째로 점마다의 색을 주면 재질 색에 곱한다.
-func sheet(cells: Array,mat: Material,title: String) -> void:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for cell: Array in cells:
-		for k: int in [0,1,2,0,2,3]:
-			if cell.size()>2:
-				tool.set_color(cell[2][k])
-			tool.set_uv(cell[1][k])
-			tool.add_vertex(wall*(cell[0][k] as Vector3))
-	tool.generate_normals()
-	tool.generate_tangents()
-	var node := MeshInstance3D.new()
-	node.name = title
-	node.mesh = tool.commit()
-	node.material_override = mat
-	if mat is BaseMaterial3D:
-		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	add_child(node)
-
 # 물결진 기와를 한 장씩 겹쳐 인 지붕면. 용마루 끝점에서 along과 down으로 뻗는다.
 # keep을 주면 그 모양(along, down 거리) 안의 기와만 인다.
 # groove는 골과 겹친 자리를 어둡게 하는 정도다. 해가 안 드는 지붕에서도 물결이 보인다.

@@ -2866,13 +2866,13 @@ func check_side_gym() -> void:
 func check_gym() -> void:
 	var walker := town.walker
 	# 타일 길에서 학교 밑을 지나 계단을 오르고, 위에서 두 갈래로 나뉜다. 가운데와 양쪽을 왕복한다.
-	var forks := [[Vector2(241.9,-185.6),Vector2(241.7,-188.2)],[Vector2(246.4,-183.45),Vector2(249.4,-184.6)]]
+	var forks := [[Vector2(244.2,-185.),Vector2(243.5,-186.6),Vector2(242.4,-188.5)],[Vector2(245.6,-181.3),Vector2(246.8,-181.5),Vector2(250.44,-183.46)]]
 	for fork: Array in forks:
 		for shift: float in [-.12,0.,.12]:
 			var route := PackedVector3Array()
-			for p: Vector2 in [Vector2(240.95,-155.3),Vector2(240.8,-162.),Vector2(241.25,-167.),Vector2(241.7,-169.7),Vector2(242.3,-173.4),Vector2(242.45,-176.),Vector2(243.1,-181.)]:
+			for p: Vector2 in [Vector2(240.95,-155.3),Vector2(240.8,-162.),Vector2(241.25,-167.),Vector2(241.7,-169.7),Vector2(242.3,-173.4),Vector2(242.75,-176.),Vector2(243.2,-178.6),Vector2(243.65,-181.)]:
 				route.append(Vector3(p.x+shift,0,p.y))
-			var last: Vector2 = Vector2(242.9,-182.4) if fork==forks[0] else Vector2(243.5,-182.4)
+			var last: Vector2 = Vector2(244.4,-183.2) if fork==forks[0] else Vector2(244.6,-181.7)
 			for p: Vector2 in [last]+fork:
 				var side := Vector2(shift,0) if fork==forks[0] else Vector2(0,-shift)
 				route.append(Vector3(p.x+side.x,0,p.y+side.y))
@@ -2889,7 +2889,7 @@ func check_gym() -> void:
 				if failed:
 					return
 				route.reverse()
-	# 앞마당을 지나 체육관 문 앞 네 단까지
+	# 앞마당을 지나 체육관 문 앞 세 단까지
 	var yard := PackedVector3Array([Vector3(242.2,0,-172.6),Vector3(244.2,0,-172.7),Vector3(244.85,0,-171.9),Vector3(245.1,0,-170.95)])
 	walker.reset()
 	walker.foot_y = walker.height_at(Vector2(yard[0].x,yard[0].z))
@@ -2898,12 +2898,12 @@ func check_gym() -> void:
 		follow(yard)
 		if failed:
 			return
-		if direction==0 and absf(walker.foot_y-18.7)>.02:
+		if direction==0 and absf(walker.foot_y-18.95)>.02:
 			push_error("[town] 체육관 문 앞 높이 불일치 "+str(walker.foot_y))
 			failed = true
 			return
 		yard.reverse()
-	for item: Array in [[Vector2(240.3,-164.),16.3],[Vector2(241.95,-164.),16.3],[Vector2(242.87,-170.07),18.1],[Vector2(244.05,-178.5),19.8],[Vector2(243.95,-184.05),21.6],[Vector2(247.,-185.2),22.3]]:
+	for item: Array in [[Vector2(240.3,-164.),16.3],[Vector2(241.95,-164.),16.3],[Vector2(242.87,-170.07),18.1],[Vector2(244.05,-178.5),19.8],[Vector2(245.7,-182.6),22.3],[Vector2(247.65,-183.4),22.5]]:
 		walker.foot_y = item[1]
 		if is_finite(walker.height_at(item[0])) and not walker.near_obstacle(item[0]):
 			push_error("[town] 학교 밑 통로 석축·기둥·난간 충돌 누락 "+str(item[0]))

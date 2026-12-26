@@ -4,8 +4,10 @@ extends Node3D
 ## 돌기둥, 문패, 철판에는 글을 새기지 않았다. 난간에 묶은 철판의 그림과 마당 안쪽 기계 함의 옆면은 지어냈다.
 const Pass := preload("res://world/districts/east/SchoolPass.gd")
 const Tile := preload("res://world/districts/east/TileProps.gd")
-const YARD_NET := [Vector3(241.30,23.2,-178.5),Vector3(241.55,23.2,-181.64),Vector3(241.34,23.2,-182.95),Vector3(240.60,23.2,-185.2)]
+const YARD_NET := [Vector3(241.92,23.6,-178.0),Vector3(242.36,23.6,-181.2),Vector3(242.95,23.6,-183.1),Vector3(243.05,23.6,-184.5),Vector3(242.45,23.6,-185.75),Vector3(240.95,23.6,-187.0)]
 var level_of: Callable
+# 북쪽 계단과 갈림길의 자리
+var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world/districts/east/NorthSteps.json"))
 var gear: HareStreetProps
 var steel: HareStreetProps
 var marks: HareMarks
@@ -41,11 +43,6 @@ func build(height: Callable) -> void:
 			paint.roughness = .34
 	marks.finish()
 
-# SchoolPass.gd의 spot과 같다. up에서 오른쪽으로 d만큼 옮긴 자리다.
-func spot(origin: Vector2,up: Vector2,s: float,d: float,y: float) -> Vector3:
-	var p := origin+up*s+Vector2(up.y,-up.x)*d
-	return Vector3(p.x,y,-p.y)
-
 func facade(at: Vector3,along: Vector3) -> Transform3D:
 	var axis := along.normalized()
 	return Transform3D(Basis(axis,Vector3.UP,axis.cross(Vector3.UP)),at)
@@ -70,19 +67,23 @@ func rail(points: Array) -> void:
 			gear.put("school_rail_joint",Transform3D(Basis(x,z.cross(x),z),a.lerp(c,.5 if h>.6 else .34)))
 
 func rails() -> void:
-	var low := spot(Pass.STAIR_FOOT,Pass.STAIR_UP,-.25,1.38,Pass.STAIR_LOW+.30)
-	var high := spot(Pass.STAIR_FOOT,Pass.STAIR_UP,5.25,1.38,Pass.STAIR_TOP+.32)
-	var from := spot(Pass.RAMP_FOOT,Pass.RAMP_UP,.05,1.22,21.90)
-	var to := spot(Pass.RAMP_FOOT,Pass.RAMP_UP,4.3,1.22,22.75)
+	# 난간은 콘크리트 턱 위에 선다. 자리는 NorthSteps.json과 같다.
+	var kerb: Array = plan.kerb
 	var line := []
 	for i in 5:
-		line.append(low.lerp(high,i/4.))
-	line.append_array([from,from.lerp(to,.33),from.lerp(to,.66),to,to+Vector3(3.2,.02,-1.12)])
+		line.append(up_at(kerb[0]).lerp(up_at(kerb[1]),(i+.12)/4.12))
+	for i: int in [3,5,7,8,9,10,11]:
+		line.append(up_at(kerb[i]))
 	rail(line)
-	rail([spot(Pass.FORK_FOOT,Pass.FORK_UP,.9,.92,21.95),spot(Pass.FORK_FOOT,Pass.FORK_UP,1.9,.92,22.45),spot(Pass.FORK_FOOT,Pass.FORK_UP,2.9,.92,22.72)])
+	rail((plan.landing_rail as Array).map(up_at))
 	# 갈림 모퉁이 난간에 묶어 둔 철판
-	var out := Vector3(Pass.RAMP_UP.y,0,Pass.RAMP_UP.x)
-	gear.put("school_rust_sign",Transform3D(Basis(Vector3.UP,atan2(out.x,out.z)),from.lerp(to,.15)+Vector3.UP*.14+out*.105))
+	var from: Vector3 = up_at(kerb[6])
+	var to: Vector3 = up_at(kerb[8])
+	var out := (to-from).slide(Vector3.UP).normalized().cross(Vector3.UP)
+	gear.put("school_rust_sign",Transform3D(Basis(Vector3.UP,atan2(out.x,out.z)),from.lerp(to,.3)+Vector3.UP*.14+out*.105))
+
+static func up_at(p: Array) -> Vector3:
+	return Vector3(p[0],p[2]-.02,-p[1])
 
 func lane_level(north: float) -> float:
 	for i in Pass.LANE.size()-1:
@@ -110,7 +111,7 @@ func gate() -> void:
 			feet.append(hinge+way*(.15+i*.38))
 		marks.put("rust",hinge+way*.95,Vector3.UP,Vector2(.35,.35),.7)
 	var nets: Array[Transform3D] = []
-	panel(nets,"school_blue_frame",Vector3(243.52,18.12,-169.95),Vector3(243.30,18.38,-171.22),1.3,1.15)
+	panel(nets,"school_blue_frame",Vector3(243.52,18.50,-169.95),Vector3(243.30,18.50,-171.22),1.3,1.15)
 	panel(nets,"school_blue_frame",Vector3(243.47,18.71,-174.0),Vector3(243.54,18.78,-175.05),1.3,1.15)
 	net(nets,"PassGateNet",Vector3(.16,.33,.31))
 
@@ -151,11 +152,11 @@ func yard_net() -> void:
 	net(nets,"PassYardNet",Vector3(.13,.27,.25))
 	gear.put("school_teal_post",Transform3D(Basis(Vector3.UP,PI*.5),YARD_NET[0]))
 	var hedge := []
-	for item: Array in [[Vector3(240.72,23.28,-178.75),1.3,.62],[Vector3(240.80,23.28,-182.75),1.70,1.12],[Vector3(240.36,23.28,-184.35),1.95,1.22],[Vector3(240.02,23.28,-185.30),1.75,.92]]:
+	for item: Array in [[Vector3(241.25,23.38,-178.75),1.3,.62],[Vector3(241.95,23.38,-182.35),1.70,1.12],[Vector3(242.10,23.38,-184.05),1.95,1.22],[Vector3(241.45,23.38,-185.55),1.75,.92]]:
 		hedge.append(Transform3D(Basis(Vector3.UP,item[1]).scaled(Vector3.ONE*(item[2] as float)),item[0]))
 	# N099 사진의 철망 뒤 나무에는 진분홍 꽃이 드문드문 피어 있다.
 	HareFlowers.stand(self,"camellia",hedge,0,60.,6.,15.)
-	gear.put("school_curve_mirror",Transform3D(Basis(Vector3.UP,.10),Vector3(241.66,23.22,-181.50)))
+	gear.put("school_curve_mirror",Transform3D(Basis(Vector3.UP,.10),Vector3(242.62,23.62,-181.95)))
 	gear.put("ac_blocks",Transform3D(Basis(Vector3.UP,PI*.5),Vector3(240.15,23.2,-181.55)))
 	gear.put("ac_round",Transform3D(Basis(Vector3.UP,PI*.5),Vector3(240.15,23.275,-181.55)))
 	gear.put("school_yard_cabinet",Transform3D(Basis(Vector3.UP,PI*.5+.17),Vector3(240.45,23.2,-179.35)))
@@ -165,7 +166,7 @@ func wall_drain() -> void:
 	var ruler := Tile.new()
 	# 돌면을 재는 함수는 형제 노드에서 벽을 찾는다.
 	get_parent().add_child(ruler)
-	var out := Vector3(Pass.STAIR_SIDE.x,0,-Pass.STAIR_SIDE.y)
+	var out := Vector3(.9864,0,.1644)
 	var foot := Vector3(241.66,18.80,-175.42)
 	var bend := Vector3(241.66,20.86,-175.10)
 	var face := func(t: float) -> Vector3:
@@ -183,12 +184,11 @@ func wall_drain() -> void:
 
 # 갈림길의 돌기둥과 쇠 격자
 func fork() -> void:
-	var post := Vector3(244.32,21.74,-183.56)
-	gear.put("school_stone_marker",Transform3D(Basis(Vector3.UP,.3),post))
+	var spots: Array = plan.marker
+	var post := Vector3(spots[0],spots[2]-.02,-spots[1])
+	gear.put("school_stone_marker",Transform3D(Basis(Vector3.UP,.45),post))
 	feet.append(post)
-	grate(spot(Pass.RAMP_FOOT,Pass.RAMP_UP,.75,-.15,21.925),Pass.RAMP_UP,.155,0.)
-	for i in 2:
-		grate(spot(Pass.FORK_FOOT,Pass.FORK_UP,2.62+i*.81,-.62,22.705+i*.128),Pass.FORK_UP,.128,PI*.5)
+	grate(Vector3(246.65,22.375,-181.40),Vector2(.869,.495),.145,0.)
 
 func grate(p: Vector3,up: Vector2,rise: float,turn: float) -> void:
 	var x := Vector3(up.y,0,up.x)
@@ -201,8 +201,8 @@ func gym_wall() -> void:
 	for i in 4:
 		gear.put("school_yard_conduit",front*Transform3D(Basis.IDENTITY,Vector3(1.0+i*1.95,21.55,.14)))
 	gear.put("school_conduit_end",front*Transform3D(Basis.IDENTITY,Vector3(7.84,21.55,.16)))
-	gear.put("school_gym_spout",front*Transform3D(Basis.IDENTITY,Vector3(-.06,18.05,.17)))
-	HareWeatherSound.spout(self,front*Vector3(-.06,18.15,.27))
+	gear.put("school_gym_spout",front*Transform3D(Basis.IDENTITY,Vector3(-.06,Pass.YARD_LEVEL,.17)))
+	HareWeatherSound.spout(self,front*Vector3(-.06,Pass.YARD_LEVEL+.10,.27))
 	var hook := front*Transform3D(Basis.IDENTITY,Vector3(.24,22.55,.15))
 	gear.put("school_insulator",hook)
 	marks.put("rust",hook*Vector3(0,-.12,0),front.basis.z,Vector2(.16,.6),.8)
@@ -216,7 +216,7 @@ func door() -> void:
 	gear.put("school_door_wiring",front*Transform3D(Basis.IDENTITY,Vector3(1.40,21.18,.20)))
 	gear.put("school_kink_spout",front*Transform3D(Basis.IDENTITY,Vector3(1.80,17.62,.06)))
 	HareWeatherSound.spout(self,front*Vector3(1.80,17.72,.16))
-	gear.pipe([front*Vector3(1.80,21.80,.15),front*Vector3(1.80,26.25,.15)],.05,"7f8795",true,16)
+	gear.pipe([front*Vector3(1.80,21.80,.15),front*Vector3(1.80,26.0,.15)],.05,"7f8795",true,16)
 
 # 계단 아래 체육관 북쪽 벽 밑의 실외기와 흰 배관(N102 h135)
 func gully() -> void:
