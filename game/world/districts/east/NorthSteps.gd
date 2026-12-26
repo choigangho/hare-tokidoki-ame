@@ -115,7 +115,7 @@ func ramp(spots: Dictionary) -> void:
 		var ring := [rise_to(Vector2(a[2],a[3]),y0+(.0 if i==0 else .07)),rise_to(Vector2(c[2],c[3]),y1+.07),rise_to(Vector2(c[0],c[1]),y1+.018),rise_to(Vector2(a[0],a[1]),y0+(-.03 if i==0 else .018))]
 		bank.append([ring,ring.map(func(v: Vector3) -> Vector2: return Vector2(v.x,v.z))])
 	wall = Transform3D.IDENTITY
-	sheet(bank,part_material("w#4c4943"),"NorthRampEdge")
+	sheet(bank,part_material("w#47453f"),"NorthRampEdge")
 
 # 계단과 비탈 오른쪽의 콘크리트 턱과 그 아래 체육관 마당 쪽 막돌 면
 func kerb(village: Node3D,line: Array) -> void:
@@ -141,8 +141,8 @@ func kerb(village: Node3D,line: Array) -> void:
 
 # 신사 담을 길 쪽으로 옮긴 만큼 비는 담 뒤를 흙으로 채운다. 담 너머로만 보인다.
 func behind() -> void:
-	var front := [Vector2(246.0,183.0),Vector2(247.4,183.65),Vector2(248.7,184.4),Vector2(249.9,185.15),Vector2(251.35,185.95),Vector2(253.7,187.3),Vector2(255.15,188.1),Vector2(256.5,188.9),Vector2(257.9,189.7),Vector2(259.3,190.4)]
-	var back := [Vector2(245.5,185.4),Vector2(246.9,185.8),Vector2(248.3,186.2),Vector2(249.9,186.8),Vector2(252.2,187.8),Vector2(253.9,188.5),Vector2(255.3,189.1),Vector2(256.7,189.7),Vector2(258.1,190.3),Vector2(259.3,190.7)]
+	var front := [Vector2(246.0,183.0),Vector2(247.4,183.65),Vector2(248.7,184.4),Vector2(250.4,184.66)]
+	var back := [Vector2(245.5,185.4),Vector2(246.9,185.8),Vector2(248.3,186.2),Vector2(249.65,186.75)]
 	for i in front.size()-1:
 		prism([front[i],front[i+1],back[i+1],back[i]],21.5,24.30+.02*i,"s#5d5a40")
 	prism([Vector2(246.0,183.0),Vector2(245.95,183.6),Vector2(245.5,185.4)],21.5,24.3,"s#5d5a40")
