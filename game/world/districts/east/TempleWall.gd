@@ -166,4 +166,4 @@ func edge(left: Array,right: Array,left_up: float,right_up: float,level: Callabl
 			var p: Vector2 = q[0]
 			ring.append(Vector3(p.x,float(level.call(p))+float(q[1]),-p.y))
 		cells.append([ring,ring.map(func(v: Vector3) -> Vector2: return Vector2(v.x,v.z))])
-	sheet(cells,part_material("w#5c584f"),"GymEdge")
+	sheet(cells,part_material("w#47453f"),"GymEdge")
