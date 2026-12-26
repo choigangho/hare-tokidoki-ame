@@ -75,18 +75,18 @@ func louvres(x0: float,x1: float,y0: float,y1: float,z: float,tint: String,pitch
 		solid("wood",(x0+x1)*.5,y0+(i+.5)*(y1-y0)/count,z+deep*.5,x1-x0,pitch*.86,.007,tint,.001,tilt)
 
 # 이음매가 보이는 큰 타일
-func tiles(area: Array,z: float,tint: String,holes := [],size := Vector2(.86,.74),skin := "tile") -> void:
+func tiles(area: Array,z: float,tint: String,holes := [],size := Vector2(.86,.74),skin := "tile",dulled := 0.) -> void:
 	var base := Color(tint)
 	for c: Array in open_columns(area,holes):
-		patch("plain",Vector3(c[0],c[2],z-.003),Vector3(c[1]-c[0],0,0),Vector3(0,c[3]-c[2],0),Color("6d685d"),.8)
+		patch("plain",Vector3(c[0],c[2],z-.003),Vector3(c[1]-c[0],0,0),Vector3(0,c[3]-c[2],0),Color("4f4a40"),.8)
 		for i in range(floori((c[0]-area[0])/size.x),ceili((c[1]-area[0])/size.x)):
 			for j in range(floori((c[2]-area[2])/size.y),ceili((c[3]-area[2])/size.y)):
-				var x0 := maxf(c[0],area[0]+i*size.x+.0025)
-				var x1 := minf(c[1],area[0]+(i+1)*size.x-.0025)
-				var y0 := maxf(c[2],area[2]+j*size.y+.0025)
-				var y1 := minf(c[3],area[2]+(j+1)*size.y-.0025)
+				var x0 := maxf(c[0],area[0]+i*size.x+.004)
+				var x1 := minf(c[1],area[0]+(i+1)*size.x-.004)
+				var y0 := maxf(c[2],area[2]+j*size.y+.004)
+				var y1 := minf(c[3],area[2]+(j+1)*size.y-.004)
 				if x1-x0>.004 and y1-y0>.004:
-					patch(skin,Vector3(x0,y0,z),Vector3(x1-x0,0,0),Vector3(0,y1-y0,0),base.darkened(.05*fposmod(sin(i*12.9+j*78.2)*43758.5,1.)),.3)
+					patch(skin,Vector3(x0,y0,z),Vector3(x1-x0,0,0),Vector3(0,y1-y0,0),base.darkened(.10*fposmod(sin(i*12.9+j*78.2)*43758.5,1.)),.3,-dulled)
 
 # --- 남쪽: 흰 비늘판벽과 반원 살창, 나무 간판의 철판구이집 ---------------------
 

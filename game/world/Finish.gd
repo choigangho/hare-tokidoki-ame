@@ -335,7 +335,7 @@ func extend(source: ShaderMaterial) -> ShaderMaterial:
 	if source.shader.code.contains("parts_on") or source.shader.code.contains("#define PART_KIND"):
 		source.set_shader_parameter("parts",grains())
 		source.set_shader_parameter("parts_on",1. if grained else 0.)
-		if kind!="ShopSkin" or parts in [0,1,4,7,20]:
+		if kind!="ShopSkin" or parts in [0,1,4,7,8,13,20]:
 			source.set_meta("plain",true)
 			source.set_shader_parameter("finish_relief",PLAIN if grained else 1.)
 	source.set_shader_parameter("finish_sheen",SHEEN.get("%s#%s" % [kind,parts],SHEEN.get(kind,0.)))
