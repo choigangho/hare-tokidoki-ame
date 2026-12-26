@@ -23,6 +23,54 @@ def rgb(code):
     return (np.array(list(bytes.fromhex(code))) / 255.) ** 2.2
 
 
+def lip_profile(x,y,z):
+    # The two whisker pads drape slightly over the mandible. The corners
+    # disappear behind the cheeks at a steeper angle than the central cleft.
+    u=np.arctan2(abs(x),262-y)
+    line=364+1.4*np.exp(-(u/.23)**2)-1.9*np.exp(-((u-.79)/.5)**2)+4.4*np.clip((u-.86)/.59,0,1)**1.62
+    extent=np.clip((1.43-u)/.44,0,1)*np.clip((z-336)/8,0,1)
+    return z-line,extent
+
+
+def refine_face(vertices,faces):
+    # Refine the perioral surface. Split adjacent boundary triangles on the
+    # same edges, so the transition to the neck does not open any cracks.
+    for _ in range(2):
+        centers=vertices[faces].mean(1)
+        mask=(centers[:,1]<297)&(centers[:,2]>340)&(centers[:,2]<446)
+        i=faces[mask]
+        n=len(vertices)
+        edges=np.vstack([i[:,[0,1]],i[:,[1,2]],i[:,[2,0]]])
+        codes=np.unique(np.minimum(*edges.T)*n+np.maximum(*edges.T))
+        mids=(vertices[codes//n]+vertices[codes%n])*.5
+        vertices=np.vstack((vertices,mids))
+        out=[]
+        for a,b,c in [(0,1,2),(1,2,0),(2,0,1)]:
+            code=np.minimum(faces[:,a],faces[:,b])*n+np.maximum(faces[:,a],faces[:,b])
+            k=np.searchsorted(codes,code)
+            split=(k<len(codes))&(codes[k.clip(0,len(codes)-1)]==code)
+            if a==0:
+                # Masks below are handled once after gathering all three edge IDs.
+                all_edges=[]
+            all_edges.append(np.where(split,n+k,-1))
+        mids=np.stack(all_edges,1)
+        count=(mids>=0).sum(1)
+        out.append(faces[count==0])
+        full=count==3
+        out.append(mids[full])
+        for a,b,c in [(0,1,2),(1,2,0),(2,0,1)]:
+            one=(count==1)&(mids[:,a]>=0)
+            two=(count==2)&(mids[:,b]<0)
+            out.append(np.column_stack([faces[one,a],mids[one,a],faces[one,c]]))
+            out.append(np.column_stack([mids[one,a],faces[one,b],faces[one,c]]))
+            out.append(np.column_stack([faces[two,b],mids[two,c],mids[two,a]]))
+            out.append(np.column_stack([faces[two,b],faces[two,c],mids[two,c]]))
+            pick=full|two
+            out.append(np.column_stack([faces[pick,a],mids[pick,a],mids[pick,c]]))
+        faces=np.vstack(out)
+    return vertices,faces
+
+
 def envelope():
     # Coordinate convention for modelling: x is transverse, y along the side sheet,
     # z measured from the sole in pixels. One pixel is .54/504 m at export.
@@ -45,8 +93,8 @@ def envelope():
     # Side silhouette (along Y, with dorsal/ventral limits in sheet coordinates)
     # and lateral radii read from the matched top and frontal plates.
     body = sections(y,z,[(u,0,516-(t+b)*.5,w,(b-t)*.5) for u,t,b,w in [
-        (201,130,139,5),(208,123,150,17),(224,116,159,27),(244,106,162,34),
-        (255,90,163,40),(272,66,167,52),(286,51,176,62),(311,44,203,70),
+        (201,130,138,6),(208,120,147,14),(224,113,150,22),(244,106,157,27),
+        (255,90,159,38),(272,66,162,51),(286,51,175,65),(311,44,195,71),
         (331,49,244,75),(357,73,275,81),(395,103,305,88),(428,130,330,92),
         (459,147,344,91),(512,158,346,88),(567,165,340,83),
         (623,158,324,79),(659,154,309,76),(693,152,309,80),
@@ -56,8 +104,8 @@ def envelope():
     def oval_field(cx,cy,cz,w,r,h):
         return (np.sqrt(((x-cx)/w)**2+((y-cy)/r)**2+((z-cz)/h)**2)-1)*min(w,r,h)
     for part, soft in [
-        ((14,228,375,16,22,13),5), ((0,242,360,22,28,11),4),
-        ((35,280,388,23,25,25),9), ((25,270,429,16,8,6),4)]:
+        ((13,227,376,16.2,24,14.5),4), ((0,241,359,19.4,26,9),4),
+        ((41,287,383,25,33,28),11), ((28,270,429,18,11,6),6)]:
         body=union(body,oval_field(*part),soft)
     front = sections(z,y,[
         (10,52,396,16,17),(29,52,398,17,19),(61,52,397,18,19),
@@ -99,14 +147,23 @@ def envelope():
     active = sums[:,3]>0
     v = origin+spacing*sums[active,:3]/sums[active,3:]
     v[:,2]=np.maximum(0,v[:,2])
+    q = (np.cumsum(active)-1)[np.vstack(quads)]
+    v,faces=refine_face(v,np.vstack((q[:,[0,1,2]],q[:,[0,2,3]])))
+    x,y,z=v.T
+    h,gate=lip_profile(x,y,z)
+    # Cut a lip groove through the muzzle and taper the lower jaw behind it.
+    fold=gate*(3.3*np.exp(-(h/1.6)**2)+np.clip(-h/5,0,1)*3.2-1.05*np.exp(-((h-4.2)/3.3)**2))
+    angle=np.arctan2(x,262-y)
+    x-=fold*np.sin(angle)
+    y+=fold*np.cos(angle)
+    y+=np.exp(-(x/2.1)**2)*np.clip((z-363)/4,0,1)*np.clip((381-z)/6,0,1)*np.clip((222-y)/10,0,1)*2.2
     # Blend the face surface into an almond-shaped recessed eye socket.
     x,y,z=v.T
-    u=abs(x)-27.5
-    r=np.hypot(u/10,(z-413-.12*u)/5.8)
-    weight=np.clip((1.85-r)/.68,0,1)*np.clip((299-y)/22,0,1)
-    y+=weight*weight*(3-2*weight)*(262+.61*u+.34*(z-413)+1.8*(1.21-r)-y)
-    q = (np.cumsum(active)-1)[np.vstack(quads)]
-    return v, np.vstack((q[:,[0,1,2]],q[:,[0,2,3]]))
+    u=abs(x)-26.1
+    r=np.hypot(u/10.6,(z-413-.15*u)/5.2)
+    weight=np.clip((2.25-r)/.93,0,1)*np.clip((299-y)/22,0,1)
+    y+=weight*weight*(3-2*weight)*(263+.64*u+.28*(z-413)+1.9*(1.3-r)-.5*np.exp(-((r-1.42)/.39)**2)-y)
+    return v,faces
 
 
 def make(sheet, destination):
@@ -151,6 +208,37 @@ def make(sheet, destination):
         c+=muzzle[:,None]*(np.maximum(c,[.81,.75,.67])-c)
         brow=np.exp(-((abs(x)-27)/15)**2-((z-426)/7)**2)*fade((290-y)/14)
         c+=.24*brow[:,None]*(np.maximum(c,[.83,.70,.54])-c)
+        # Backscatter falls off in the muzzle groove and under the pads.
+        h,gate=lip_profile(x,y,z)
+        cleft=gate*np.exp(-((h+.1)/1.34)**2)
+        depth=np.clip(cleft*1.4,0,1)
+        c+=depth[:,None]*(np.array([.16,.104,.077])-c)
+        chin=gate*np.exp(-((h+3.6)/2.9)**2)
+        c*=1-.15*chin[:,None]
+        channel=np.exp(-(x/1.3)**2)*fade((z-362)/4)*fade((379-z)/7)*fade((218-y)/10)
+        c+=channel[:,None]*(np.array([.24,.16,.12])-c)
+        face=fade((341-y)/68)*fade((z-336)/40)
+        c*=1-.075*face[:,None]
+        # Re-register the frontal mask to the new stop and pads instead of
+        # projecting the dark ink of the original eyes onto the new eyelids.
+        ax=abs(x)
+        central=fade((321-y)/43)*fade((z-335)/22)
+        uv_x=1225+x*1.045
+        uv_y=np.interp(z,[330,351,363,380,391,401,413,430,472],
+                      [193,174,166,146,134,118,104,87,42])
+        fur=probe(uv_x,uv_y)
+        mask=np.maximum(fade((z-377)/24),fade((ax-24)/11))
+        orbit=np.hypot((ax-26.1)/11,(z-413-.16*(ax-26.1))/6)
+        w=central*mask*fade((orbit-1.12)*2)*.76
+        c+=w[:,None]*(fur-c)
+        forehead=np.exp(-((z-393)/10)**2)*fade((25-ax)/8)*central
+        c+=forehead[:,None]*.57*(np.array([.71,.46,.27])-c)
+        tear=np.exp(-((ax-16)/5)**2-((z-409)/5)**2)*central
+        c+=tear[:,None]*.79*(np.array([.19,.115,.066])-c)
+        flanks=np.exp(-((ax-29)/5)**2-((z-382)/13)**2)*central
+        c+=flanks[:,None]*.44*(np.array([.69,.46,.27])-c)
+        undernose=fade((213-y)/5)*fade((13-ax)/3)*fade((z-372)/4)*fade((393-z)/4)
+        c+=undernose[:,None]*(np.array([.06,.04,.035])-c)
         c[(z<173)&(abs(x)<49)]=np.maximum(c[(z<173)&(abs(x)<49)],[.67,.53,.38])
         return np.clip(c*1.04,0,1)**2.2
 
@@ -193,7 +281,9 @@ def make(sheet, destination):
             eye_dist=np.hypot((abs(root[:,0])-27.5)/12,(z-413)/8)
             avoid=np.where(root[:,1]<290,np.clip(eye_dist-1.1,.03,1),1)
             facial=np.clip((root[:,1]-252)/157,.17,1)
-            hair=(hair*lean*facial*avoid)[:,None]
+            cheek=np.exp(-((abs(root[:,0])-59)/21)**2-((root[:,1]-300)/40)**2-((z-382)/37)**2)
+            direction[:,2]-=.2*cheek
+            hair=(hair*lean*facial*avoid+5*cheek)[:,None]
         direction-=normal*np.sum(direction*normal,axis=1,keepdims=True)
         ray=unit(unit(direction)+.44*normal)
         side=unit(np.cross(normal,ray))*.52
@@ -236,50 +326,28 @@ def make(sheet, destination):
 
     skin,triangles=envelope()
     add(skin,triangles,hair=10)
-    # Follow the jaw contour by intersecting the actual skin with the lip plane.
-    def jaw_ring(height):
-        a=skin[triangles]
-        filt=(a[:,:,2].min(1)<height)&(a[:,:,2].max(1)>=height)&(a[:,:,1].max(1)<275)
-        a=a[filt]
-        b=np.roll(a,1,axis=1)
-        crossing=(a[:,:,2]<height)&(b[:,:,2]>=height)
-        a,b=a[crossing],b[crossing]
-        c=a+(b-a)*((height-a[:,2])/(b[:,2]-a[:,2]))[:,None]
-        angle=np.arctan2(c[:,0],261-c[:,1])
-        order=np.argsort(angle)
-        return PchipInterpolator(angle[order],c[order])
-    contour=jaw_ring(363.4)
-    middle=contour(0)
-    # Raise only the far ends of the lips, following the cheek in 3D.
-    theta=np.linspace(0,1.37,45)
-    sections=[jaw_ring(363.4+k)(theta) for k in range(5)]
-    lift=3.5*(theta/theta[-1])**2.6
-    lower=lift.astype(int)
-    lip=np.array([sections[k][i]+(t-k)*(sections[k+1][i]-sections[k][i])
-                  for i,(k,t) in enumerate(zip(lower,lift))])
-    lip[:,1]-=.18
-    lip[:,0]*=1.006
-
     tube([(0,776,306,28),(1,785,338,34),(3,779,380,40),(4,745,400,43),
           (4,712,382,39),(6,711,357,30),(9,738,350,22),(9,750,358,2)],
           count=46,res=8,hair=10,flow=(0,-1,.15))
     # Rounded trapezoid rhinarium with a shallow central groove, textured surface
     # and recessed nostrils. The nose profile slopes backwards toward the lips.
     def nose_color(v,n):
-        a=rng.uniform(.67,1.18,(len(v),1))
+        x,y,z=v.T
+        slot=np.hypot((abs(x)-6.8)/4,(z-381+.35*(abs(x)-6.8))/2.1)
+        a=rng.uniform(.62,1.25,(len(v),1))
+        a*=1-.92*np.clip((1.37-slot)*2.8,0,1)[:,None]
         return a*rgb('272423')
     theta=np.linspace(0,2*np.pi,84,endpoint=False)
     rings=[]
     for h in np.linspace(-.999,.999,40):
-        r=(1-h*h)**.43
-        x=(14.2+2*h)*r*np.cos(theta)
-        y=207.5-3*h+10.5*r*np.sin(theta)
-        z=380.5+11.2*h+0*x
-        gap=np.exp(-((abs(x)-6.4)/3.2)**2-((z-381)/2.8)**2)
-        y+=np.clip((205-y)/5,0,1)*(3.5*gap+1.1*np.exp(-x*x/1.2))
+        r=(1-h*h)**.38
+        x=(13.4+2.9*h)*r*np.cos(theta)
+        y=205.9-3.6*h+10.6*r*np.sin(theta)
+        z=380.8+10.4*h+0*x
+        gap=np.exp(-((abs(x)-6.8)/3.7)**2-((z-381+.35*(abs(x)-6.8))/2.1)**2)
+        y+=np.clip((205-y)/5,0,1)*(3.3*gap+.61*np.exp(-x*x/1.2))
         rings.append(np.column_stack((x,y,z)))
     surface(np.array(rings),nose_color,1)
-    tube([(0,199,377,.45),(0,202,371,.72),(0,206,367,.76),(0,middle[1]-.32,363.4,.69)],'48352a',4,count=10)
     for s in [-1,1]:
         # Concave pinna with hair-lined rim and deep concha on the front surface.
         rows=[]
@@ -306,41 +374,59 @@ def make(sheet, destination):
             c+=recess[:,None]*(rgb('65412c')-c)
             return c
         surface(np.array(rows),ear_color,0,5,flow=(0,-.22,1))
-        oval((s*6.6,200.3,381.5),(3.9,2.6,2.6),'090807',1,yaw=.35*s)
-        line=lip.copy()
-        line[:,0]*=s
-        width=np.linspace(.92,.42,len(line))
-        tube(np.column_stack((line,width)), '49372d',4,count=10,res=2)
+
+        oval((s*6.6,198.8,381.2),(3.1,1.1,1.85),'060505',4,yaw=s*.26,count=18)
         for i in range(6):
-            x=25+i*1.4
-            y=218+i*5
-            z=374+(i%2)*5
-            oval((s*x,y,z),(.85,.9,.84),'624733',4,count=10)
-            tube([(s*x,y,z,.22),(s*(x+17),y-5,z+1,.17),(s*(x+33),y-9+i*4,z-5,.05)],
-                 'bfa684',4,count=5)
-        # Elliptical cornea under an asymmetric almond lid. The iris and limbus
-        # are sampled in eye-local space to avoid separate floating eye pieces.
-        def eye_surface(t,r):
-            u=10.5*r*np.cos(t)
-            v=5.7*r*np.sin(t)*(.54+.46*abs(np.sin(t)))+.12*u
-            depth=262+.61*u+.34*v-3.4*(1-r*r)
-            return np.stack([s*(27.5+u),depth,413+v],-1)
+            x=26+i*1.06
+            y=218+i*4.25
+            z=372+(i%2)*5+i*.42
+            oval((s*x,y,z),(1.,1.15,.96),'705342',4,count=10)
+            tube([(s*x,y,z,.12),(s*(x+11),y-4,z+2-i*.46,.095),(s*(x+29),y-9+i*5,z+6-i*3.6,.025)],
+                 'bc9e79',4,count=5)
+        # A slightly hooded upper lid and a rounder lower rim meet at a
+        # recessed tear duct. The transition into the orbit is a skin fold.
         t=s*theta
-        def eye_color(v,n):
-            u=abs(v[:,0])-27.5
-            h=v[:,2]-413
-            r=np.hypot((u+.5)*1.12,h)
-            iris=np.clip((r-3.7)*1.8,0,1)*np.clip((7.6-r)*1.3,0,1)
-            light=.75+.15*np.sin(49*np.arctan2(h,u))-.045*h
-            return rgb('110f0d')+iris[:,None]*light[:,None]*rgb('452811')
-        surface(np.array([eye_surface(t,r) for r in np.linspace(1,.001,42)]),eye_color,2)
-        for sign in [1,-1]:
-            ts=np.linspace(0,np.pi,23)*sign
-            p=eye_surface(ts,1)
-            radii=.42+abs(np.sin(ts))*(.66 if sign>0 else .09)
-            tube(np.column_stack([p,radii]),'38251b',4,count=12,res=2)
-        oval((s*27.5-2,259.4-1.2*s,415.2),(.96,.75,.91),'f9f7ed',3,yaw=.44*s,count=14)
-        oval((s*27.5+.4,259.91+.2*s,415.3),(.48,.52,.55),'fff9e8',3,count=12)
+        def aperture(t):
+            a=np.cos(t)
+            b=np.sin(t)
+            u=9.6*a
+            v=b*(.58+.42*abs(b))*np.where(b>0,4.9,5.25)+.15*u-.94*a*a-1.28*np.maximum(-a,0)**3
+            return u,v
+        def eye_at(u,v):
+            return 263+.64*u+.28*v-3.9+.026*(u*u+v*v)
+        def cornea(t,r):
+            u,v=aperture(t)
+            return np.stack([s*(26.1+u*r),eye_at(u*r,v*r),413+v*r],-1)
+        def iris_color(v,n):
+            x=abs(v[:,0])-25.4
+            h=v[:,2]-413.5
+            a=np.arctan2(h,x)
+            r=np.hypot(x*1.16,h)
+            pupil=np.clip((r-3.41)*2.2,0,1)
+            iris=pupil*np.clip((7.25-r)*1.4,0,1)
+            fibers=.83+.11*np.cos(79*a+1.5*r)+.08*np.sin(48*a-r)
+            light=np.clip(.54-.095*h,.15,1.35)
+            return rgb('100d0b')+iris[:,None]*(light*fibers)[:,None]*rgb('54351b')
+        surface(np.array([cornea(t,r) for r in np.linspace(1,.001,42)]),iris_color,2)
+        u,v=aperture(t)
+        arc=np.sin(t)
+        rows=[]
+        for step in np.linspace(0,1,15):
+            a=u*(1+step*.28)
+            b=v+arc*step*np.where(arc>0,4.6,3.6)
+            start=eye_at(u,v)
+            end=263+.64*a+.28*b+1.28
+            depth=start+step*(end-start)-np.sin(step*np.pi)*np.where(arc>0,1.55,1.08)
+            rows.append(np.stack((s*(26.1+a),depth,413+b),1))
+        def lid_color(v,n):
+            c=coat(v,n)
+            band=np.linspace(0,1,len(rows)).repeat(len(t))
+            wet=np.clip((.42-band)*4,0,1)
+            c+=wet[:,None]*(rgb('392518')-c)
+            return c
+        surface(np.array(rows[::-1]),lambda v,n:lid_color(v[::-1],n[::-1])[::-1],0)
+        for dx,dz,r in [(-2.2,1.36,.73),(-.6,1.54,.34)]:
+            oval((s*26.1+dx,eye_at(dx*s,dz)-.13,413+dz),(r,.61*r,.8*r),'fffbed',3,yaw=.44*s,count=14)
         for x,y in [(52,396),(62,805)]:
             for t in [-1.5,-.5,.5,1.5]:
                 oval((s*x+t*10.6,y-36.5+3*abs(t),4.4),(2.4,4.8,3),'6a5240',4,count=14)

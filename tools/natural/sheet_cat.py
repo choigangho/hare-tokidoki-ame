@@ -62,9 +62,9 @@ def sculpt():
           (690,190,0,55,45),(713,185,0,27,24),(720,185,0,3,4)],True,9)
     # The bridge and two cheek pads join the cranium continuously.
     oval([153,116,0],[19,22,14],7)
-    oval([166,118,30],[12,17,16],9)
-    oval([155,131,12],[18.5,12,16],8)
-    oval([166,139,0],[20,10,20],8)
+    oval([168,117,31],[15,18,17],11)
+    oval([155,130,12],[19,12.8,16],7)
+    oval([163,140,0],[19,10.7,19],7)
     loft([(14,183,53,2,2),(20,185,51,6,7),(38,193,44,14,14),
           (57,197,39,19,18),(71,200,38,20,19),(88,203,36,7,7)],False,9)
     # Front leg, shoulder to wrist. Near and far paws share the same rest pose.
@@ -167,15 +167,31 @@ def meshes(path):
     bowl=((abs(z)-44)/12)**2+((y-45)/22)**2
     v[:,0]+=10*np.exp(-1.18*bowl)*smooth((196-x)/8)
     # The orbital rim flows into the bridge; inset the globe behind it.
-    brow = np.exp(-((abs(z)-23)/16)**2-((y-84)/7)**2)
-    cheek = np.exp(-((abs(z)-32)/16)**2-((y-113)/10)**2)
-    eye=((abs(z)-23.5)/13)**2+((y-96)/10)**2
-    v[:,0]+=(6.6*np.exp(-eye)-2.6*brow-1.4*cheek)*smooth((177-x)/14)
-    v[:,0]+=1.6*np.exp(-((y-134)/5)**2-(z/2.7)**2)*smooth((152-x)/7)
-    v[:,0]-=1.4*np.exp(-((abs(z)-10)/7)**2-((y-133)/6)**2)*smooth((152-x)/7)
-    # Blend a short mentum into the throat instead of a separate round chin.
-    chin = np.exp(-((x-166)/19)**2)*smooth((y-136)/10)
-    v[:,1]-=2.3*chin
+    # The temporal crest and cheek arch are oblique. Keep the bridge narrow,
+    # and tuck the underside of the zygomatic arch into the masseter.
+    a = abs(z)
+    front = smooth((184-x)/18)
+    side = smooth((a-27)/19)*smooth((228-x)/28)
+    brow = np.exp(-((a-22)/16)**2-((y-84+.24*(a-22))/7.5)**2)
+    cheek = np.exp(-((a-33)/17)**2-((y-111+.28*(a-33))/9)**2)
+    hollow = np.exp(-((y-123)/7)**2-((a-32)/11)**2)
+    eye = ((a-23.15)/12.5)**2+((y-96+.17*(a-23))/8.8)**2
+    rim = np.exp(-((np.sqrt(eye)-.97)/.255)**2)
+    glabella = np.exp(-(z/9)**2-((y-91)/15)**2)
+    v[:,0] += (7.3*np.exp(-eye)-3.4*brow-2.3*cheek+1.2*hollow
+               -1.25*rim-1.6*glabella)*front
+    v[:,2] += np.sign(z)*side*(3.1*np.exp(-((y-110)/19)**2)
+                 -.7*np.exp(-((y-87)/11)**2)+2*np.exp(-((y-130)/17)**2))
+    snout = smooth((158-x)/13)
+    philtrum = np.exp(-((y-131)/5)**2-(z/1.72)**2)
+    pad = np.exp(-((a-10)/9.0)**2-((y-129)/7.8)**2)
+    seam = np.exp(-((y-134.2-2.1*np.sin(a*.24))/1.7)**2-(a/17)**4)
+    v[:,0] += snout*(2.1*philtrum-3.1*pad+1.65*seam)
+    v[:,1] += snout*(.8*pad+.9*seam)
+    v[:,1] -= 2.4*np.exp(-((x-165)/19)**2)*smooth((y-136)/11)
+    # Round the lower cheek transition where the two coats meet.
+    v[:,0] += .9*np.exp(-((a-31)/14)**2-((y-119)/13)**2)*front
+    v[:,0] -= 1.4*np.exp(-((y-119)/9)**2-(z/8.4)**2)*snout
     a,b,c,d=v[f].transpose(1,0,2)
     normals=np.cross(d-b,c-a)
     n=np.zeros_like(v)
@@ -183,6 +199,10 @@ def meshes(path):
         np.add.at(n,k,normals)
     n=unit(n)
     colors=pigments(path,v,n)
+    # Locally attenuate the crease below the pads and soften white throat.
+    colors *= (1-.52*snout*seam-.49*snout*philtrum)[:,None]
+    bib = smooth((173-y)/29)*smooth((y-124)/10)*smooth((180-x)/22)
+    colors += (np.array([.71,.65,.56])-colors)*(.21*bib*smooth((abs(z)-4)/6))[:,None]
     rng=np.random.default_rng(82)
     pieces=[]
     # Input coordinates are side-view x, down y and lateral z. Blender looks -Y.
@@ -200,7 +220,7 @@ def meshes(path):
         lat,lon=np.mgrid[-np.pi/2:np.pi/2:19j,0:2*np.pi:33j]
         off=np.stack([np.cos(lat)*np.cos(lon),np.sin(lat),
                       np.cos(lat)*np.sin(lon)*(1-taper*np.sin(lat))],2)
-        put(name,center+off*r,grid(19,33)[:,::-1],color)
+        put(name,center+off*r,grid(19,33),color)
 
     def thread(p,r,color):
         t=unit(np.gradient(p,axis=0))
@@ -224,57 +244,84 @@ def meshes(path):
     for s in [-1,1]:
         u,w=np.mgrid[-1:1:57j,-1:1:35j]
         for rim in [True,False]:
-            r=1.071 if rim else 1.
+            r=1.105 if rim else 1.
             # Upper lid slopes down toward the tear duct. Cornea sits just
             # inside the edge. The iris is baked from the actual front view.
-            py=96.2-2.45*r*u+6.12*r*w*(1-u*u)**.76+.48*(1-u*u)
+            py=96.2-2.45*r*u+6.25*r*w*(1-u*u)**.75+.28*(1-u*u)-.36*np.exp(-((u-.36)/.56)**2)
             pz=s*(23.25+8.86*r*u)
             socket=gaussian_filter(depth(py,pz),1.45)
             dome=(1-u*u)*(1-w*w)
-            px=socket-(.47 if rim else .82)-(0 if rim else 2.08*dome)
+            # Eye surface bows out below the upper lid. Fit a smooth depth
+            # profile instead of inheriting individual skin triangles.
+            center = depth(np.array(96.),np.array(s*23.25))
+            lens = center+3.5*u-1.0*w-3.3+1.65*u*u+1.45*w*w
+            falloff = smooth(dome/.37)
+            px = socket-(.62 if rim else .91)
+            if not rim:
+                px += falloff*(np.minimum(lens,socket-1.05)-px)
             p=np.stack([px,py,pz],2)
             uv=np.stack([(py-.4)*guide.shape[0]/900,(1110+pz)*guide.shape[1]/1350])
             tint=np.stack([map_coordinates(ch,uv,order=1) for ch in guide.transpose(2,0,1)],2)
             tint=np.clip(tint,.022,.98)**2.2
-            shade=.78+.22*smooth((w+.88)/.62)
+            shade=.53+.52*smooth((w+.88)/.92)
             tint*=shade[:,:,None]
             if rim:
-                color=np.array([.062,.035,.019])*(1+.52*w[:,:,None])
+                color=np.array([.046,.022,.014])*(1+.6*w[:,:,None])
             else:
                 pupil=((pz-s*23.3)/1.65)**2+((py-95.7)/4.18)**2
                 tint[pupil<.97]=[.007,.009,.007]
-                tint[(py-93.8)**2+(pz-s*23.25+1.27)**2<.72]=[.77,.82,.85]
+                # A compact catchlight and reflected sky beneath the brow.
+                glint = np.exp(-((py-93.6)/.68)**2-((pz-s*23.25+1.56)/1.04)**2)
+                sky = np.exp(-((w+.45)/.24)**2-((s*u+.14)/.63)**2)
+                tint += glint[:,:,None]*[.75,.79,.85]+sky[:,:,None]*[.045,.069,.098]
+                tint = np.clip(tint,0,1)
                 color=tint
             indices=grid(*u.shape)
             put('Lids' if rim else 'Iris',p,indices if s>0 else indices[:,::-1],
                 color.reshape(-1,3))
+        # Thin skin folds taper into the inner and outer canthus.
+        for upper in (True,False):
+            j,h = np.mgrid[-.985:.985:55j,0:1:9j]
+            pad = (1-j**2)**.74
+            py = 96.2-2.45*j+(1-2*upper)*(6.25+(2.1 if upper else 1.64)*h)*pad
+            py += .28*(1-j*j)-.36*np.exp(-((j-.36)/.56)**2)
+            pz = s*(23.25+9*j)
+            px = gaussian_filter(depth(py,pz),.96)-(.83+1.18*np.sin(np.pi*h))*pad+.37*h
+            index = grid(*j.shape)
+            tone = [.19,.125,.076] if upper else [.37,.27,.16]
+            tint = [.032,.016,.009] + smooth((h-.12)/.84)[:,:,None]*np.array(tone)
+            put('Fold',np.stack([px,py,pz],2),index if (s>0)!=upper else index[:,::-1],
+                tint.reshape(-1,3))
         t=np.linspace(0,1,17)[:,None]
         for i in range(13):
-            yy=124+i%5*2.25
-            zz=s*(11+2.8*(i%4))
+            yy=124+i%5*2.25+rng.uniform(-.65,.65)
+            zz=s*(10+2.95*(i%4)+rng.uniform(-.85,.85))
             x0=depth(np.array(yy),np.array(zz))
-            pts=np.array([x0+1,yy,zz])+t*[-rng.uniform(-4,12),rng.uniform(-19,23),s*rng.uniform(35,49)]
-            pts+=t*t*[7,rng.uniform(4,23),0]
-            thread(pts,.24,[.91,.83,.7])
+            pts=np.array([x0+1,yy,zz])+t*[-rng.uniform(-14,12),rng.uniform(-19,20),s*rng.uniform(35,49)]
+            pts+=t*t*[12,rng.uniform(3,17),0]
+            thread(pts,rng.uniform(.16,.25),[.77,.70,.58])
         for i in range(4):
             thread([156,83,s*22]+t*[-12,-21,s*(7+i*4)]+t*t*[-6,-3,0],.155,[.84,.75,.65])
         # Tapered crescent nostril and a row of whisker follicles.
         j=t[:,0]
-        thread(np.stack([131.6-1.1*j,123.5+.33*j+2.1*j*j,s*(7.3-5.1*j)],1),
+        thread(np.stack([130.6-1.1*j,123.5+.33*j+2.1*j*j,s*(7.3-5.1*j)],1),
                1.32,[.023,.008,.006])
         for k in range(9):
             y0=123+(k//3)*3.5
             z0=s*(11+2.7*(k%3)+(k//3)*1.3)
             pearl('Follicles',[depth(np.array(y0),np.array(z0)),y0,z0],
                   [.48,.53,.82],[.049,.029,.022])
-        line=130+6*np.sin(t[:,0]*2.3)
-        zz=s*11*t[:,0]
-        thread(np.stack([depth(line,zz)-.47,line,zz],1),.75,[.053,.025,.018])
-    pearl('Nose',[134.3,124.6,0],[4.1,4.73,7.42],[.266,.098,.051],.72)
+        line=134.3+2.1*np.sin(t[:,0]*3.8)
+        zz=s*15.6*t[:,0]
+        thread(np.stack([depth(line,zz)-.35,line,zz],1),.75,[.053,.025,.018])
+    lip=np.linspace(128.7,134.72,21)
+    thread(np.stack([depth(lip,lip*0)-.5,lip,lip*0],1),.62,[.056,.021,.011])
+    pearl('Nose',[133.5,124.6,0],[4.4,4.6,7.42],[.227,.081,.055],.67)
 
     # Area-weighted micro tufts, oriented with the fur rather than the camera.
     area=np.linalg.norm(normals,axis=1)
-    selected=rng.choice(len(f),145000,p=area/area.sum())
+    dens = area*(1+2.95*smooth((215-a[:,0])/49))
+    selected=rng.choice(len(f),182000,p=dens/dens.sum())
     ids=f[selected]
     a,b=rng.random((2,len(ids)))
     weights=np.stack([(1-a)*(1-b),a*(1-b),a*b,(1-a)*b],1)
@@ -287,10 +334,14 @@ def meshes(path):
     legs=smooth((y-251)/66)*smooth((743-x)/30)
     tail=smooth((x-703)/45)
     flow=np.stack([1-legs,.45+legs+.65*tail-.56*face,z*.025*face],1)
-    flow+=rng.normal(0,.17,flow.shape)
+    upper=smooth((95-y)/22)
+    cheeks=smooth((y-90)/20)*smooth((137-y)/14)*face
+    flow[:,1] += face*(.65-1.49*upper)+.33*cheeks
+    flow[:,2] += face*np.tanh(z/8)*(.69+.33*cheeks)
+    flow+=rng.normal(0,.12,flow.shape)
     axis=unit(flow-normal*(normal*flow).sum(1)[:,None]+.57*normal)
-    width=unit(np.cross(axis,normal))*.315
-    length=rng.uniform(2.1,6.2,len(p))*(1-.76*face)*(1-.69*smooth((y-406)/24))
+    width=unit(np.cross(axis,normal))*(.285-.128*face[:,None])
+    length=rng.uniform(2.1,6.2,len(p))*(1-.636*face)*(1-.69*smooth((y-406)/24))
     sockets=np.exp(-((abs(z)-23)/11)**2-((y-96)/8)**2)*face
     length*=1-.94*smooth((sockets-.21)/.15)
     hair=np.stack([p+width,p-width,p+axis*length[:,None]],1)
@@ -332,7 +383,7 @@ def export_blender(cache,out):
         attr=tree.nodes.new('ShaderNodeVertexColor')
         attr.layer_name='Coat'
         shader=tree.nodes.get('Principled BSDF')
-        shader.inputs['Roughness'].default_value=.21 if name=='Iris' else .84
+        shader.inputs['Roughness'].default_value=.193 if name=='Iris' else (.49 if name=='Nose' else .84)
         tree.links.new(attr.outputs['Color'],shader.inputs['Base Color'])
         mesh=bpy.data.meshes.new(name)
         mesh.from_pydata(pos.tolist(),[],faces.tolist())
