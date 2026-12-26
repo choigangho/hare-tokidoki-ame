@@ -140,16 +140,10 @@ def paving(slab):
         yield slab([0,0,0],[0,0,1],FORK_LEFT if i else 83.50,FORK_RIGHT,-end,-y,z,2.1)
     # 다음 단의 바깥 날개 밑은 아래 골목에서 바로 보인다.
     yield slab([0,0,0],[0,0,1],82.15,83.04,-128.19,-127.72,47.72,2.4)
-    # 아래쪽 개방면은 경사 옆벽 하나로 덮고, 위쪽으로 난간 기초가 이어진다.
-    name,color,v,n,uv,t = slab(BASE,FWD,1.115,1.245,START-.02,START+RUN*COUNT,LEVEL+.09,2.47)
-    d = (v-BASE)@FWD-START
-    v[:,1] -= d*DROP/RUN
-    n += n[:,1:2]*FWD*(DROP/RUN)
-    n /= np.linalg.norm(n,axis=1,keepdims=True)
-    yield name,color,v,n,uv,t
-    yield slab(BASE,FWD,1.115,2.30,-1.31,START,LEVEL,2.24)
+    # 아래쪽 개방면은 석축(BayLane.stair_corner)이 막는다. 단이 석축 앞면으로 비치지 않게 안쪽에서 시작한다.
+    yield slab(BASE,FWD,1.22,2.30,-1.31,START,LEVEL,2.24)
     for i in range(COUNT):
-        yield slab(BASE,FWD,1.15,2.30,START+i*RUN-.022,START+(i+1)*RUN,LEVEL-(i+1)*DROP,2.25)
+        yield slab(BASE,FWD,1.22,2.30,START+i*RUN-.022,START+(i+1)*RUN,LEVEL-(i+1)*DROP,2.25)
     # 서쪽 네 단 아래의 옛 기초와 긴 계단 사이의 높이차를 막는다.
     yield slab([0,0,0],[0,0,1],101.86,102.71,-125.24,-124.29,44.84,2.8)
     yield slab([0,0,0],[0,0,1],102.21,103.04,-127.18,-124.56,44.889,2.45)

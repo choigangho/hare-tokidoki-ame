@@ -160,7 +160,7 @@ func black_house() -> void:
 	for x: float in [.72,2.15,3.25,4.05]:
 		block(x-.07,x+.07,30.655,30.79,-.05,.37+.13*x-.09*maxf(0.,x-3.)+.24,"66645f")
 	# 처마에서 길가 도랑까지 내려오는 흰 홈통
-	var line := [Vector3(l-1.72,32.86,.42),Vector3(l-1.72,32.62,.07),Vector3(l-1.72,30.70,.07),Vector3(l-1.72,30.62,.36),Vector3(l-1.68,28.75,.40),Vector3(l-1.45,28.25,.52)]
+	var line := [Vector3(l-1.72,32.86,.42),Vector3(l-1.72,32.62,.07),Vector3(l-1.72,30.70,.07),Vector3(l-1.72,30.60,.32),Vector3(l-1.60,28.6,.56),Vector3(l-1.40,27.35,.70)]
 	for i in line.size()-1:
 		var p: Vector3 = home*line[i]
 		var q: Vector3 = home*line[i+1]

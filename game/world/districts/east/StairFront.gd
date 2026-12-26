@@ -44,7 +44,7 @@ func record_shop() -> void:
 	ledge(-.02,S,2.93,.25,.3)
 	shade(-.02,S,6.25,1.0,.45)
 	var hole := [.12,3.55,-.03,2.60]
-	tiles([-.02,S,-.03,6.25],OUT,WHITE,[hole],Vector2(.94,.80))
+	tiles([-.02,S,-.03,6.25],OUT,WHITE,[hole],Vector2(.94,.80),"gloss",.68)
 	for s in 2:
 		patch("tile",Vector3(hole[s],-.03,OUT if s==0 else .05),Vector3(0,0,(.05-OUT) if s==0 else (OUT-.05)),Vector3(0,2.63,0),Color(WHITE).darkened(.12),.3)
 	patch("tile",Vector3(-.02,-.03,.0),Vector3(0,0,OUT),Vector3(0,6.28,0),Color(WHITE).darkened(.08),.4)

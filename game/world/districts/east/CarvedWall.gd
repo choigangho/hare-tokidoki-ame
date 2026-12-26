@@ -36,6 +36,10 @@ var sway := Vector2(0.,1.)
 var run_off := 0.
 ## 돌마다 다른 밝기의 폭
 var shade := Vector2(.82,1.08)
+## 볕과 비에 바랜 돌 빛깔. 담 윗선부터 이 빛깔이다가 아래로 갈수록 tones로 스민다. 비워 두면 쓰지 않는다.
+var pale := []
+## 바랜 빛이 내려오는 깊이(m). [시작 자리, 그 자리의 깊이, 끝 자리, 그 자리의 깊이]
+var fade := [0.,1.,1.,1.]
 ## 돌 둘레가 들쭉날쭉한 폭과, 앞면에 떼어 낸 자국이 파인 깊이. chip이 0이면 앞면은 매끈하게 부푼다.
 var ragged := .005
 # 마름모 돌의 모서리가 제자리에서 벗어나는 정도(가로, 세로). 크면 크기와 모양이 고르지 않다.
@@ -610,6 +614,14 @@ func tone_of() -> Color:
 	var gain := dice.randf_range(shade.x,shade.y)
 	return Color(tone.r*gain,tone.g*gain,tone.b*gain)
 
+# 담 윗선에서 내려온 깊이에 따라 바랜 빛을 섞는다. 경계는 돌마다 들쭉날쭉해 띠로 보이지 않는다.
+func bleached(tone: Color,at: Vector2) -> Color:
+	var light := Color(pale[dice.randi()%pale.size()] as String)
+	var gain := dice.randf_range(shade.x,shade.y)
+	var reach := lerpf(fade[1],fade[3],smoothstep(fade[0],fade[2],at.x))
+	var deep := top_at(at.x)-at.y-reach+dice.randf_range(-.38,.38)+.5*noise.get_noise_2d(at.x*2.+30.,at.y*2.)
+	return tone.lerp(Color(light.r*gain,light.g*gain,light.b*gain),1.-smoothstep(-.35,.45,deep))
+
 # 둘레를 잘게 나누고 뾰족한 귀를 깎아, 틈에서 솟아 가운데가 부푼 돌을 만든다.
 func stone(shape: PackedVector2Array,bulge: float) -> void:
 	if later(&"stone",[shape,bulge]):
@@ -637,6 +649,8 @@ func stone(shape: PackedVector2Array,bulge: float) -> void:
 	if area<0.:
 		soft.reverse()
 	var tone := tone_of()
+	if pale:
+		tone = bleached(tone,mid)
 	var dim := Color(tone.r*.42,tone.g*.40,tone.b*.36).lerp(mud,mortar)
 	var shift := Vector2(dice.randf(),dice.randf())*4.
 	var tilt := Vector2(dice.randf_range(-.07,.07),dice.randf_range(-.07,.07))*roundness
