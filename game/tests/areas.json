@@ -141,5 +141,17 @@
 	["Rails", "res://world/railway/Tracks.gd", "build", "rails", ""],
 	["WestRoad", "res://world/districts/east/WestRoad.gd", "build", "wvh", "feet"],
 	["StationRoad", "res://world/districts/east/StationRoad.gd", "build_road", "vh", ""]]},
-	"W06N": {"at": [150, -46], "reach": 70, "eye": 1.6, "hill": true, "near": 60, "parts": [["NorthRow", "res://world/districts/west/NorthRow.gd", "street", "eg", ""], ["StationRowB2403", "res://world/districts/station/StationRow.gd", "build", "boe", "", "B2403"], ["StationRowB2406", "res://world/districts/station/StationRow.gd", "build", "boe", "", "B2406"], ["StationRowB2410", "res://world/districts/station/StationRow.gd", "build", "boe", "", "B2410"], ["StationRowB2411", "res://world/districts/station/StationRow.gd", "build", "boe", "", "B2411"], ["Supports", "res://world/railway/Tracks.gd", "gantry", "w", ""], ["Rails", "res://world/railway/Tracks.gd", "build", "rails", ""], ["Studio", "res://world/districts/east/Studio.gd", "build", "studio", "", "B2373"], ["WestAvenue", "res://world/roads/WestAvenue.gd", "build", "roads", ""], ["TrackGarden", "res://world/districts/shopping/TrackGarden.gd", "build", "bon", "", "B2432"], ["Avenue", "res://world/roads/Avenue.gd", "build", "roads", ""]]}
+	"W06N": {"at": [150, -46], "reach": 70, "eye": 1.6, "hill": true, "near": 60, "parts": [["NorthRow", "res://world/districts/west/NorthRow.gd", "street", "eg", ""], ["StationRowB2403", "res://world/districts/station/StationRow.gd", "build", "boe", "", "B2403"], ["StationRowB2406", "res://world/districts/station/StationRow.gd", "build", "boe", "", "B2406"], ["StationRowB2410", "res://world/districts/station/StationRow.gd", "build", "boe", "", "B2410"], ["StationRowB2411", "res://world/districts/station/StationRow.gd", "build", "boe", "", "B2411"], ["Supports", "res://world/railway/Tracks.gd", "gantry", "w", ""], ["Rails", "res://world/railway/Tracks.gd", "build", "rails", ""], ["Studio", "res://world/districts/east/Studio.gd", "build", "studio", "", "B2373"], ["WestAvenue", "res://world/roads/WestAvenue.gd", "build", "roads", ""], ["TrackGarden", "res://world/districts/shopping/TrackGarden.gd", "build", "bon", "", "B2432"], ["Avenue", "res://world/roads/Avenue.gd", "build", "roads", ""]]},
+"W08": {"at": [207, -98], "reach": 70, "eye": 1.6, "hill": true, "near": 55, "parts": [
+	["RailGarden", "res://world/railway/RailGarden.gd", "build", "", ""],
+	["RailLanding", "res://world/railway/RailLanding.gd", "build", "m", ""],
+	["RailHomes", "res://world/railway/RailHomes.gd", "dress", "xn", ""],
+	["StoneLane", "res://world/districts/hillside/StoneLane.gd", "build", "m", ""],
+	["Trackside", "res://world/railway/Trackside.gd", "build", "b", "", "B2397"],
+	["BathCorner", "res://world/districts/school/BathCorner.gd", "build", "b", "", "B2381"],
+	["Avenue", "res://world/roads/Avenue.gd", "build", "roads", ""],
+	["Supports", "res://world/railway/Tracks.gd", "gantry", "w", ""],
+	["Rails", "res://world/railway/Tracks.gd", "build", "rails", ""],
+	["WestAvenue", "res://world/roads/WestAvenue.gd", "build", "roads", ""],
+	["StoneNiche", "res://world/districts/east/StoneNiche.gd", "build_niche", "v", "feet"]]}
 }
