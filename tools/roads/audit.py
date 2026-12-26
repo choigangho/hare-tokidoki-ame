@@ -27,7 +27,9 @@ def check(d):
         return np.linalg.norm(r[:,3:5]-r[:,5:7],axis=1)
     assert widths('LN047')[1]>1.45 and widths('LN047')[6]<1.1
     assert widths('LN041')[-3]<.8 and widths('LN126')[4]<1.3
-    assert widths('R38')[13]<1.35 and np.ptp(widths('LN112'))>.85
+    # Check the same location even if a nearby bend gains extra sections.
+    station=np.argmin(abs(np.array(by_id['R38']['rows'])[:,0]-134.331))
+    assert widths('R38')[station]<1.35 and np.ptp(widths('LN112'))>.85
     # There must be one common landing rather than a short snap triangle.
     approach=by_id['bath-exit']
     assert approach['nodes'][-1]==by_id['road45:0']['nodes'][-1]==by_id['road45:1']['nodes'][0]
@@ -56,6 +58,10 @@ def check(d):
     for e in roads:
         graph.add_edge(*e['nodes'])
         assert sh.is_valid(bands(e)).all(),e['id']
+        if e.get('rounded_corners'):
+            assert e['estimated'] and 0<=e['measured_sections']<=e['survey_sections']<len(e['rows'])
+            assert e['id'] not in ('tile-s','tile-n','school-pass')
+            assert not e['layer'] and not e.get('paved_strip')
         r=np.array(e['rows'])
         assert int(r[1:,7].sum())==e['steps'],e['id']
         assert np.all(abs(np.diff(r[:,2])[r[1:,7]==1])<=.30001),e['id']
@@ -89,12 +95,13 @@ def check(d):
         counts=[0,0,0,0]
         for path in east['roads']:
             if path['width_source']!=mode:continue
-            rows=[p for e in roads if e['id'].startswith(path['id']+'.') for p in e['rows']]
-            if not rows:
+            parts=[e for e in roads if e['id'].startswith(path['id']+'.')]
+            if not parts:
                 counts[3]+=1
             else:
-                direct=sum(not p[8] for p in rows)
-                counts[0 if direct==len(rows) else 1 if direct else 2]+=1
+                direct=sum(e.get('measured_sections',sum(not p[8] for p in e['rows'])) for e in parts)
+                surveyed=sum(e.get('survey_sections',len(e['rows'])) for e in parts)
+                counts[0 if direct==surveyed else 1 if direct else 2]+=1
         print(mode,'all/partial/no pairs/not represented',counts)
 
 def ledger(d):

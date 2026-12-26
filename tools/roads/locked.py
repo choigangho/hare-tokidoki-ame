@@ -79,7 +79,10 @@ def fixed(g):
         for j in (1,4,6):row[j]+=1.29*(1-k/17)
     add('north-steps',[lead,*stairs[:22]],'계단','NorthSteps.json')
     add('north-left',[[*stairs[21][:7],0,0],*stairs[22:],*land[:1]],'계단','NorthSteps.json')
-    add('north-right',[pair((244.54,183.04),(244.32,182.50),ramp[0][2]),pair((245.52,182.42),(246.28,180.61),ramp[0][2]),ramp[0]],'골목','NorthSteps.json')
+    # The level branch must turn east before descending diagonally.
+    # Otherwise its triangular apron covers the next two noses.
+    add('north-right',[pair((244.73,182.89),(244.13,182.65),ramp[0][2]),
+                       pair((245.27,182.59),(244.91,181.99),ramp[0][2]),pair((245.52,182.42),(246.28,180.61),ramp[0][2]),ramp[0]],'골목','NorthSteps.json')
     add('north-landing',land,'비탈','NorthSteps.json')
     gym=constants('gym_lane',{'ROUTE'})['ROUTE']
     def strip(line,l,r):
