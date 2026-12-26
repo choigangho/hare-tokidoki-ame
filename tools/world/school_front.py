@@ -14,9 +14,9 @@ WALL = [(242.5,157.0),(242.6,155.5),(243.0,154.4),(244.5,153.77),(245.9,154.2),(
 REST = [(278.75,178.35),(277.1,181.3),(276.3,182.75)]
 YARD = Polygon([*WALL[12:],*REST,(275.6,183.0),(270.6,185.),(274.9,167.4),(270.5,166.2)])
 # 화강암 계단: 맨 윗단 코의 가운데(동·북)와 높이, 오르는 방향, 단
-TOP = np.array([276.3263,189.9874]); TOP_Z = 22.98
+TOP = np.array([276.0826,190.6436]); TOP_Z = 24.10
 UP = np.array([-.3481,.9375]); SIDE = np.array([.9375,.3481])
-RUN,RISE,COUNT = .2990,.1877,22
+RUN,RISE,COUNT = .3200,.1875,28
 # 맨 아랫단 코까지의 거리와 앞바닥 높이. N110·N107·N103 사진에서 함께 쟀다.
 LONG = RUN*(COUNT-1); FOOT_Z = TOP_Z-RISE*COUNT
 # 가운데에서 왼쪽·오른쪽 끝까지. 왼쪽은 시멘트 비탈이 따로 있다.
@@ -24,7 +24,7 @@ LEFT,RIGHT,SLOPE = -1.95,2.85,-3.75
 RAIL = .40
 # 다듬은 소나무(SchoolSteps.gd)의 자리
 PINE = Point(281.05,188.35)
-PILLARS = [(281.72,184.98),(276.85,183.08)]
+PILLARS = [(282.30,183.42),(277.52,181.47)]
 # 갈색 집 앞의 도랑과 길바닥(GateHouse.gd의 DITCH·ROAD). 집 틀의 x, z다.
 GATE = np.array([285.14,181.28]); GATE_X = np.array([.41472,-.90995]); GATE_Z = np.array([-.90995,-.41472])
 DITCH = [[(-.72,-.1),(-.72,.85),(-.45,1.25),(.0,1.45),(4.70,1.45)],[(6.98,1.52),(11.5,1.52)]]
@@ -137,7 +137,7 @@ def lower(name,pos):
     # 단 밑과 그 양옆의 비탈. 단이 뒤로 물러난 만큼 낮춘다.
     under = TOP_Z-RISE-.32+np.clip(s,-LONG-.4,0.)*RISE/RUN
     under = np.where((d<LEFT-.1)|(d>RIGHT+.1),under+.22,under)
-    hit = (s<-.05)&(s>-LONG-.4)&(d>SLOPE-1.)&(d<RIGHT+1.7)&(pos[:,1]>18.)&(pos[:,1]<23.6)
+    hit = (s<-.05)&(s>-LONG-.4)&(d>SLOPE-1.)&(d<RIGHT+1.7)&(pos[:,1]>18.)&(pos[:,1]<24.2)
     yard = np.zeros_like(hit)
     if name!='R_roji':
         yard = contains_xy(YARD.buffer(.5),x,y)&(pos[:,1]>17.4)&(pos[:,1]<19.9)
@@ -230,7 +230,7 @@ def plants(path):
     cut = len(rows)-len(keep)
     rng = np.random.default_rng(107)
     # 계단 오른쪽 비탈을 덮은 덤불과 윗집 돌담 앞. s는 위쪽 단에서, d는 계단 가운데에서 잰다.
-    for i in range(17):
+    for i in range(23):
         along,side = -.7-.345*i,3.55+.42*(i%3)+rng.uniform(-.1,.1)
         p = TOP+UP*along+SIDE*side
         if PINE.distance(Point(p))<.55:

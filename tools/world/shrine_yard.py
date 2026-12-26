@@ -3,15 +3,15 @@ import json
 import numpy as np
 from shapely import LineString,Point,Polygon,contains_xy,unary_union
 
-GATE = np.array([274.55,194.9]); A = np.array([.9375,.3481]); B = np.array([-.3481,.9375])
-TREADS = [(-1.75,-1.40,23.55),(-1.40,-1.05,23.70),(-1.05,1.0,23.90),(1.0,5.9,24.08),(5.9,6.26,24.238),(6.26,6.62,24.396),(6.62,6.98,24.554),(6.98,7.34,24.712),(7.34,7.70,24.87),(7.70,8.35,25.03)]
+GATE = np.array([274.202,195.8375]); A = np.array([.9375,.3481]); B = np.array([-.3481,.9375])
+TREADS = [(-1.75,-1.4,24.3),(-1.4,-1.05,24.42),(-1.05,1.0,24.54),(1.0,4.9,24.62),(4.9,5.26,24.745),(5.26,5.62,24.87),(5.62,5.98,24.995),(5.98,6.34,25.12),(6.34,6.7,25.245),(6.7,7.35,25.37)]
 
 
 def spot(a,b):
     return GATE+a*A+b*B
 
 
-AREA = Polygon([spot(-2.95,-1.72),spot(2.95,-1.72),spot(2.95,8.1),spot(-2.95,8.1)])
+AREA = Polygon([spot(-2.95,-1.72),spot(2.95,-1.72),spot(2.95,7.1),spot(-2.95,7.1)])
 # 모래가 드러난 마당
 WEST_COURT = Polygon([(262.2,203.4),(267.6,199.8),(271.2,201.9),(274.2,203.4),(276.8,204.8),(277.0,209.3),(279.6,211.3),(287.8,213.4),(291.0,219.2),(287.6,221.4),(279.0,216.2),(270.2,212.9),(263.8,214.3),(260.4,209.0)])
 EAST_COURT = Polygon([(285.6,213.2),(290.6,213.3),(291.2,211.6),(291.9,206.6),(296.6,206.6),(300.6,208.6),(303.6,211.6),(304.4,216.4),(304.0,220.6),(300.2,219.9),(296.6,218.6),(292.6,218.6),(291.4,220.6),(287.0,219.4)])
@@ -45,6 +45,18 @@ WASH_BEDS = [Polygon([(286.5,214.5),(290.9,215.5),(290.75,213.3),(290.3,212.75),
 FRONT = Polygon([(275.2,193.4),(275.8,192.1),(276.9,191.9),(279.5,191.45),(281.6,192.6),(283.4,197.1),(282.6,198.3),(277.0,196.4),(274.8,196.0)])
 
 
+# 돌문 앞마당의 모래흙(GateCourt.gd). 서쪽은 체육관 뒤 길의 여섯 단, 남쪽은 큰 돌계단에서 오른다.
+FORE = Polygon([spot(-3.12,-1.0),spot(-3.12,-5.53),spot(5.45,-5.53),spot(5.6,-4.4),spot(9.2,-2.6),spot(9.4,.45),spot(2.05,.15),spot(2.05,-1.0)])
+# 걸을 수 있는 자리. 동쪽 끝은 화단이다.
+FORE_WALK = Polygon([spot(-3.2,-1.7),spot(-3.2,-5.6),spot(4.9,-5.6),spot(4.9,-.45),spot(2.9,-.45),spot(2.9,-1.7)])
+FORE_EDGE = LineString([spot(-3.3,-3.55),spot(-3.3,-5.6),spot(-3.8,-5.75)])
+
+
+def fore(b):
+    """앞마당의 높이. 돌계단 머리에서 돌문 쪽으로 조금 오른다."""
+    return np.interp(b,[-5.53,-1.75],[24.10,24.18])
+
+
 def lower(name,pos):
     """돌문 앞을 고르고, 윗마당 턱 앞에서 둔덕처럼 부푼 마당은 턱 바로 앞 3m만 비탈로 남긴다."""
     if name in ('T_ground','T_terrace','R_informal','R_roji','W_ishizumi','W_kiso') and len(pos):
@@ -65,10 +77,21 @@ def lower(name,pos):
 
 
 def paving(z,mask,x0,y0,scale):
-    left,low = 268,191
-    iy,ix = np.indices((14*scale,14*scale)); iy += (low-y0)*scale; ix += (left-x0)*scale
+    left,low = 262,187
+    iy,ix = np.indices((26*scale,24*scale)); iy += (low-y0)*scale; ix += (left-x0)*scale
     e = np.stack([ix/scale+x0,iy/scale+y0],-1)-GATE; a,b = e@A,e@B
-    shut = (abs(a)<3.2)&(b>-.75)&(b<8.0)
+    # 옛 앞마당과 그 둘레를 막고 새 높이로 깐다. 여섯 단이 닿는 서쪽 가운데만 틔운다.
+    old = contains_xy(FORE.buffer(.45),e[...,0]+GATE[0],e[...,1]+GATE[1])&(b>-5.50)&~((a<-3.1)&(b>-3.15)&(b<-1.65))
+    mask[iy[old],ix[old]] = True
+    fresh = contains_xy(FORE_WALK,e[...,0]+GATE[0],e[...,1]+GATE[1])&(b>-5.53)
+    z[iy[fresh],ix[fresh]] = fore(b[fresh]); mask[iy[fresh],ix[fresh]] = False
+    side = contains_xy(FORE_EDGE.buffer(.25),e[...,0]+GATE[0],e[...,1]+GATE[1])
+    mask[iy[side],ix[side]] = True
+    # 안마당은 돌단 머리에서 가장 높고 바깥으로 고르게 낮아진다.
+    hill = 25.36-.03*np.clip(b-7.3,0,None)-.055*np.clip(abs(a)-2.9,0,None)
+    raised = (b>6.9)&(z[iy,ix]>np.where(b>7.3,24.,24.6))&(z[iy,ix]<hill)
+    z[iy[raised],ix[raised]] = hill[raised]
+    shut = (abs(a)<3.2)&(b>-.75)&(b<7.0)
     mask[iy[shut],ix[shut]] = True
     level = np.full(a.shape,np.nan)
     for lo,hi,h in TREADS:
@@ -77,7 +100,7 @@ def paving(z,mask,x0,y0,scale):
             wide = 2.15
         level[(b>=lo)&(b<hi)&(abs(a)<wide)] = h
     # 앞 디딤단은 돌문 기둥 바깥까지 넓다.
-    level[(b>=-1.05)&(b<-.85)&(abs(a)<2.8)] = 23.90
+    level[(b>=-1.05)&(b<-.85)&(abs(a)<2.8)] = 24.54
     ok = np.isfinite(level)
     z[iy[ok],ix[ok]] = level[ok]; mask[iy[ok],ix[ok]] = False
     z,mask = exit_steps(z,mask,x0,y0,scale)

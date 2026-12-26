@@ -1,8 +1,8 @@
 extends "res://world/districts/east/BigSteps.gd"
 ## 학교 쪽 화강암 계단. N110·N107·N103 사진에서 읽었다.
-## 닳은 긴 돌을 이어 놓은 스물두 단, 왼쪽의 갓돌, 오른쪽의 좁은 턱, 아래 양옆의 돌기둥이다.
+## 닳은 긴 돌을 이어 놓은 스물여덟 단, 왼쪽의 갓돌, 오른쪽의 좁은 턱, 아래 양옆의 돌기둥이다.
 ## 단의 자리는 tools/world/school_front.py의 lips를 따른다. 왼쪽 시멘트 비탈은 GateHouse.gd에서 깐다.
-const PILLARS := [Vector2(281.72,184.98),Vector2(276.85,183.08)]
+const PILLARS := [Vector2(282.30,183.42),Vector2(277.52,181.47)]
 const CURB := ["7d7a74","88857e","726f69","8f8b83"]
 
 func build_steps_up(record: Dictionary,village: Node3D,height: Callable) -> void:
@@ -39,7 +39,7 @@ func build_steps_up(record: Dictionary,village: Node3D,height: Callable) -> void
 		Stones.block(st,Transform3D(axes,Vector3(p.x,y+.03,-p.y)),Vector3(.66,.24,.66),Color("77736c"),rng,.026)
 		feet.append(Vector3(p.x,y,-p.y))
 	Stones.blocks_done(st,self,village,"SchoolCurbs",true)
-	round_pine(Vector3(281.05,20.95,-188.35))
+	round_pine(Vector3(281.05,22.0,-188.35))
 
 # 둥근 층으로 다듬은 소나무(N103). 층마다 속을 채운 덩이 위에 짧은 솔잎을 촘촘히 세운다.
 func round_pine(foot: Vector3) -> void:

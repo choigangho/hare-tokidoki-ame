@@ -3,9 +3,9 @@ extends "res://world/districts/east/SchoolFront.gd"
 ## 막혀 있던 돌문을 지나 돌단 여섯을 올라 마당에 들고, 긴 판석 길이 社務所와 붉은 도리이로 갈라진다.
 ## 사진은 절이라 이름과 불교 시설은 옮기지 않았다. 도리이, 拝殿, 社務所, 神輿庫의 자리와 이름은 그대로 둔다.
 ## a는 돌문 가운데에서 동쪽, b는 안쪽으로 잰다. 바닥 자리는 tools/world/shrine_yard.py와 같다.
-const GATE_AT := Vector3(274.55,0,-194.9)
+const GATE_AT := Vector3(274.202,0,-195.8375)
 const GATE_AXIS := Vector3(.9375,0,-.3481)
-const TREADS := [[-1.75,-1.40,23.55],[-1.40,-1.05,23.70],[-1.05,1.0,23.90],[1.0,5.9,24.08],[5.9,6.26,24.238],[6.26,6.62,24.396],[6.62,6.98,24.554],[6.98,7.34,24.712],[7.34,7.70,24.87],[7.70,8.2,25.03]]
+const TREADS := [[-1.75,-1.4,24.3],[-1.4,-1.05,24.42],[-1.05,1.0,24.54],[1.0,4.9,24.62],[4.9,5.26,24.745],[5.26,5.62,24.87],[5.62,5.98,24.995],[5.98,6.34,25.12],[6.34,6.7,25.245],[6.7,7.2,25.37]]
 const SLABS := ["g#73726d","g#6a6964","g#7a7871","g#62615d"]
 const WAYS := [
 	[Vector2(271.75,202.5),Vector2(270.5,206.0)],
@@ -40,22 +40,26 @@ func build_yard(village: Node3D,height: Callable) -> void:
 	court.rubble = rubble
 	court.lay(height)
 	frame(GATE_AT,GATE_AXIS)
+	# 기둥은 셋째 돌단 위에 선다.
+	wall.origin.y = .64
 	stone_gate()
+	wall.origin.y = 0.
 	steps_up()
 	side_walls(mason)
 	close("YardGate_")
 	wall = Transform3D.IDENTITY
 	for i in WAYS.size():
 		slab_way(WAYS[i],.012*i)
-	slab_way([Vector2(276.1,190.9),Vector2(275.15,193.1)],-.036)
-	slab_way([Vector2(271.45,191.95),Vector2(272.9,191.45),Vector2(275.35,192.15)],-.028)
+	# 돌계단 머리에서 돌문으로, 여섯 단에서 그 길로 놓인 판석(N066·N069)
+	slab_way([court.by_gate(-.02,-5.45),court.by_gate(-.02,-3.6),court.by_gate(-.02,-1.78)],-.012)
+	slab_way([court.by_gate(-3.05,-2.5),court.by_gate(-1.9,-2.5),court.by_gate(-.72,-2.5)],-.008)
 	for tree: Array in CAMPHORS:
 		camphor_foot(tree[0],tree[1])
 	finish_cards("YardLitter",38.,{"8a6a35":"leaf","6f4a26":"leaf","9a8a3e":"leaf","5d7a35":"leaf"})
 	front_lamp()
 	notice_board()
 	close("YardStone_")
-	garden_pines([[Vector3(280.15,22.75,-190.7),1.2,1.75],[Vector3(263.4,25.0,-198.9),1.35],[Vector3(255.8,25.0,-204.9),1.1],[Vector3(276.7,25.05,-206.4),1.25]])
+	garden_pines([[Vector3(280.15,23.35,-190.7),1.2,1.75],[Vector3(263.4,25.0,-198.9),1.35],[Vector3(255.8,25.0,-204.9),1.1],[Vector3(276.7,25.05,-206.4),1.25]])
 	feet.append_array([Vector3(263.4,25.,-198.9),Vector3(255.8,25.,-204.9),Vector3(276.7,25.05,-206.4)])
 	finish_tubes(tubes,12)
 	close("YardSmall_")
@@ -76,29 +80,29 @@ func steps_up() -> void:
 				b(x+long*.5,y-.30,-(b0+(r+.5)*deep/rows),long-.015,.60,deep/rows-.012,SLABS[rng.randi()%4])
 				x += long
 	# 계단 끝의 갓돌과 쇠살 물길
-	b(0,25.04,-8.12,5.6,.05,.22,"4a4d4e")
+	b(0,25.38,-7.12,5.6,.05,.22,"4a4d4e")
 	for side: float in [-1.,1.]:
-		bar(Vector3(side*2.25,24.0,-5.6),Vector3(side*2.25,24.95,-5.6),.05,"4b3d34")
-		bar(Vector3(side*2.25,24.95,-5.6),Vector3(side*2.25,25.92,-7.9),.045,"4b3d34")
-		bar(Vector3(side*2.25,25.0,-7.9),Vector3(side*2.25,25.92,-7.9),.05,"4b3d34")
-		for t: float in [5.6,6.7,7.9]:
+		bar(Vector3(side*2.25,24.5,-4.6),Vector3(side*2.25,25.47,-4.6),.05,"4b3d34")
+		bar(Vector3(side*2.25,25.47,-4.6),Vector3(side*2.25,26.24,-6.9),.045,"4b3d34")
+		bar(Vector3(side*2.25,25.3,-6.9),Vector3(side*2.25,26.24,-6.9),.05,"4b3d34")
+		for t: float in [4.6,5.7,6.9]:
 			feet.append(wall*Vector3(side*2.4,24.4,-t))
 		# 돌문 안쪽에 세운 낮은 나무 살
 		for i in 7:
-			b(side*1.40,24.38,.55-i*.17,.05,.92,.10,"4a3a2f")
-		for y: float in [24.10,24.72]:
+			b(side*1.40,25.02,.55-i*.17,.05,.92,.10,"4a3a2f")
+		for y: float in [24.74,25.36]:
 			b(side*1.40,y,.04,.06,.07,1.25,"3f3128")
 
 func side_walls(mason: Node3D) -> void:
 	var line := func(points: Array) -> Array: return points.map(func(p: Vector2) -> Vector2: return at(p.x,-p.y))
 	# 안마당 양옆의 낮은 석축. 서쪽은 숲 바닥, 동쪽은 神輿庫 앞을 받친다.
-	var west: Array = line.call([Vector2(-2.95,1.15),Vector2(-2.95,3.6),Vector2(-2.95,6.0),Vector2(-2.95,8.3)])
-	court.low_wall(west,25.44,1109)
-	var east: Array = line.call([Vector2(2.95,8.3),Vector2(2.95,6.0),Vector2(2.95,3.6),Vector2(2.95,1.15)])
-	court.low_wall(east,25.18,1110)
+	var west: Array = line.call([Vector2(-2.95,.75),Vector2(-2.95,2.8),Vector2(-2.95,5.0),Vector2(-2.95,7.3)])
+	court.low_wall(west,25.62,1109)
+	var east: Array = line.call([Vector2(2.95,7.3),Vector2(2.95,5.0),Vector2(2.95,2.8),Vector2(2.95,.75)])
+	court.low_wall(east,25.55,1110)
 	# 돌문 동쪽으로 이어지는 담(GateCourt.gd). 서쪽 담은 체육관 뒤 길에서 돌문까지 GymLane.gd가 잇는다.
 	var front: Array = line.call([Vector2(2.05,.15),Vector2(4.4,.25),Vector2(6.9,.35),Vector2(9.4,.45)])
-	court.east_wall(front,func(p: Vector2) -> float: return lerpf(24.55,24.95,clampf((p.x-276.5)/7.,0.,1.)))
+	court.east_wall(front,func(p: Vector2) -> float: return lerpf(25.25,25.60,clampf((p.x-276.5)/7.,0.,1.)))
 	mason.close("YardWall_")
 	mason.wall = Transform3D.IDENTITY
 	for points: Array in [west,east,front]:
@@ -426,7 +430,7 @@ func pine_trunk(spine: Array,low: float,high: float) -> void:
 
 # 접시 갓을 씌운 가로등과 글 없는 돌기둥
 func front_lamp() -> void:
-	var foot := Vector3(279.9,23.0,-193.4)
+	var foot := Vector3(279.9,24.0,-193.4)
 	tube(tubes,foot+Vector3.UP*2.3,.040,4.6,"2f3234")
 	tube(tubes,foot+Vector3.UP*.5,.065,1.0,"2f3234")
 	span(foot+Vector3.UP*4.5,foot+Vector3(-.45,4.72,.12),.045,.045,"2f3234")
@@ -435,12 +439,12 @@ func front_lamp() -> void:
 	tube(tubes,foot+Vector3(-.50,4.57,.13),.09,.14,"efe6c8")
 	HareLamps.mark(self,foot+Vector3(-.50,4.55,.13),Vector3(.18,.14,.18))
 	feet.append(foot)
-	var post := Vector3(278.75,23.1,-193.9)
+	var post := Vector3(278.75,24.1,-193.9)
 	piece(post+Vector3.UP*.95,Vector3(.24,1.9,.24),"s#8f8c84",Basis(Vector3.UP,.36))
 	piece(post+Vector3.UP*1.93,Vector3(.17,.08,.17),"s#97948b",Basis(Vector3.UP,.36))
 	feet.append(post)
 	# 돌계단 머리에 선 흰 나무 기둥. 글은 쓰지 않는다.
-	var sign_post := Vector3(273.75,23.2,-190.35)
+	var sign_post := Vector3(273.35,24.05,-191.15)
 	piece(sign_post+Vector3.UP*1.15,Vector3(.15,2.3,.15),"s#a9a69b",Basis(Vector3.UP,.36))
 	piece(sign_post+Vector3.UP*2.33,Vector3(.19,.05,.19),"s#77746b",Basis(Vector3.UP,.36))
 	feet.append(sign_post)

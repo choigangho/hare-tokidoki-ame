@@ -279,10 +279,10 @@ func upper_house() -> void:
 # 계단 꼭대기 길 건너의 돌문. 몸체는 ShrineYard.gd가 짓고 여기서는 막는 자리만 적는다.
 func gate_top() -> void:
 	var x := Vector3(.9375,0,-.3481)
-	wall = Transform3D(Basis(x,Vector3.UP,x.cross(Vector3.UP)),Vector3(274.55,0,-194.9))
+	wall = Transform3D(Basis(x,Vector3.UP,x.cross(Vector3.UP)),Vector3(274.202,0,-195.8375))
 	for side: float in [-1.,1.]:
 		for z: float in [-.5,0.,.5]:
-			feet.append(wall*Vector3(side*1.9,23.5,z))
+			feet.append(wall*Vector3(side*1.9,24.5,z))
 	wall = Transform3D.IDENTITY
 
 # 부챗살로 벌어진 솔잎 한 다발. 뿌리는 원점이고 길이는 1이다.
