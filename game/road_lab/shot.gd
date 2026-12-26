@@ -11,9 +11,18 @@ func run() -> void:
 	var folder := OS.get_cmdline_user_args()[-1]
 	await physics_frame
 	await physics_frame
-	if "--shade" in OS.get_cmdline_user_args():
-		for view in [["fork",Vector3(13.25,22.02,-78.58),Vector3(19.5,22.5,-84.2)],
-				["branch",Vector3(16.18,22.64,-82.33),Vector3(22.7,23.55,-82.16)]]:
+	var views := [["fork",Vector3(13.25,22.02,-78.58),Vector3(19.5,22.5,-84.2)],
+				["branch",Vector3(16.18,22.64,-82.33),Vector3(22.7,23.55,-82.16)]]
+	if "--bend" in OS.get_cmdline_user_args():
+		views = [["foot",Vector3(151.05,37.47,-154.33),Vector3(146.25,37.80,-154.46)],
+				["top",Vector3(145.65,39.48,-154.44),Vector3(149.40,36.88,-154.37)]]
+	if "--hill" in OS.get_cmdline_user_args():
+		views = [["gate",Vector3(307.15,24.08,-224.67),Vector3(305.1,23.96,-231)],
+				["pass",Vector3(241.4,34.88,-259.35),Vector3(248,35.4,-260.6)],
+				["fork",Vector3(78.4,46.38,-122.35),Vector3(82,46.8,-125.4)],
+				["ridge",Vector3(98,65.49,-169.5),Vector3(104,62.8,-172.2)]]
+	if OS.get_cmdline_user_args().has("--hill") or "--shade" in OS.get_cmdline_user_args() or "--bend" in OS.get_cmdline_user_args():
+		for view in views:
 			lab.eye.position = view[1]
 			lab.eye.look_at(view[2])
 			for i in 4:

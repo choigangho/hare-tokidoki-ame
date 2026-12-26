@@ -241,6 +241,8 @@ def assemble(g,raw,clearance):
             pos=other.project(pt)
             split[j].add(pos)
             if gap>.05:joins.append((pt.coords[0],other.interpolate(pos).coords[0],key))
+    pins.update({(307.15,224.67):22.62,(305.652,227.104):22.58,
+                 (304.4,246.67):23.06,(303.267,225.636):25.34,(302.45,219.):25.25})
     for a,b,key in joins:
         if np.linalg.norm(np.subtract(a,b))<3.3:
             z=terrain(*np.array(b).reshape(2,1))[0]
@@ -273,8 +275,11 @@ def assemble(g,raw,clearance):
             add(key+(':'+str(k) if len(vals)>2 else ''),list(substring(line,a,b).coords),w,kind,src,level)
     locked.upper_lane(g,foot)
     locked.shade_fork(g)
+    locked.lookout(g)
     for k,(a,b,key) in enumerate(joins):
         add('join'+str(k),[a,b],1.35,'','snap:'+key,0)
+    locked.shrine_routes(g)
+    locked.summit_turn(g)
 
 if __name__=='__main__':
     import sys

@@ -207,3 +207,68 @@ def shade_fork(g):
     add('landing',[f['wood']['top'],[*outer,f['wood']['top'][2]]],.86,'골목')
     flight('steps')
     add('high',[*f['high']['axis'],end],[*f['high']['half'],1.38],'비탈',True)
+
+def lookout(g):
+    """Keep the uneven stone nosings and the flat turning space before LN053."""
+    data=constants('lookout_bend',{'STAIR','LANE','FOOT'})
+    edges={}
+    for e in g.edges:edges.setdefault(e["id"],e)
+    stair,descent=edges['N142'],edges['LN053']
+    rows=[stair['rows'][0]]
+    for x,s,n,z in [*data['STAIR'],(150.86,153.62,154.90,data['FOOT'])]:
+        rows.append([x,round((s+n)/2,3),z,x,n,x,s,1,1])
+    rows.append([151.14,154.4,data['FOOT'],151.14,154.95,151.14,153.62,0,1])
+    stair.update(rows=rows,steps=len(rows)-2)
+    slope=[[151.14,154.4,data['FOOT'],150.91,154.4,151.94,154.4,0,1]]
+    for a,b,c,d,z in data['LANE'][:-1]:
+        slope.append([round((a+c)/2,3),round((b+d)/2,3),z,a,b,c,d,0,1])
+    # Split the last cross section at the survey boundary, retaining the common node.
+    slope.append([151.11,160,34.44,150.49,160.27,151.73,159.73,0,1])
+    descent.update(rows=slope)
+    for e in (stair,descent):
+        e.update(source='lookout_bend.STAIR + LANE (main, estimated)',estimated=True)
+
+def shrine_routes(g):
+    # The east gate faces diagonally out of the precinct. The apparent short
+    # connection across the north wall is between two different elevations.
+    edges={e['id']:e for e in g.edges}
+    g.edges.remove(next(e for e in g.edges if e['source']=='snap:w680495615-0'))
+    a=edges['w680495614-0']['rows'][0]
+    b=edges['LN054']['rows'][0]
+    exit=constants('shrine_yard',{'EXIT','DOWN','LEFT','EXIT_TOP','EXIT_LOW','EXIT_COUNT','EXIT_RUN','EXIT_AT'})
+    start=exit['EXIT']
+    g.add('yard-apron',[a[:2],start],1.6,'골목','shrine_yard.EXIT')
+    rows=[]
+    count=exit['EXIT_COUNT']
+    for k in range(count+1):
+        d=exit['EXIT_AT']+(k-1)*exit['EXIT_RUN'] if k else 0
+        p=start+np.array(exit['DOWN'])*d
+        n=np.array(exit['LEFT'])
+        z=exit['EXIT_TOP']+(exit['EXIT_LOW']-exit['EXIT_TOP'])*k/count
+        rows.append([*p,round(z,4),*(p+n*1.12),*(p-n*.98),int(k>0),1])
+    rows.append([*b[:3],306.15,224.86,308.1,224.51,0,1])
+    g.edges.append(dict(id='east-door',nodes=[g.node(start,exit['EXIT_TOP'])[0],edges['LN054']['nodes'][0]],
+                        kind='계단',steps=count,layer=0,estimated=True,source='shrine_yard.EXIT',rows=rows))
+    way=constants('shrine_fork',{'WAY'})['WAY']
+    e=edges['LN126']
+    rows=[e['rows'][0]]
+    for p,q,z in way:
+        rows.append([*((np.array(p)+q)/2),z,*p,*q,0,1])
+    rows.append(e['rows'][-1])
+    e.update(rows=rows,kind='비탈',source='shrine_fork.WAY',estimated=True,steps=0)
+
+def summit_turn(g):
+    # Main hill.py and summit.FORK_TREAD turn the last two diagonal nosings
+    # east before climbing north. Keep the node on the shared lower landing.
+    stair=next(e for e in g.edges if e['id']=='LN013')
+    rows=stair['rows']
+    x,h=constants('summit',{'FORK_TREAD'})['FORK_TREAD']
+    # End the angled treads before the edge of the rectangular landing.
+    k=next(i for i,r in enumerate(rows) if r[0]>82)
+    for r in rows[k-2:k]:
+        if r[5]>x-.03:r[5]=x-.03
+    rows[k:]=[[x,125.80,h,x,126.47,x,125.13,1,1],
+              [82.96,125.80,47.075,82.96,126.47,82.96,125.13,1,1],
+              [83.50,125.80,rows[-1][2],83.50,126.47,83.50,125.13,1,1],
+              [83.90,126.42,rows[-1][2],83.90,126.53,83.90,125.13,0,1]]
+    stair.update(steps=sum(r[7] for r in rows),estimated=True)

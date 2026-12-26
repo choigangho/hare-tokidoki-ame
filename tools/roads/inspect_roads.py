@@ -25,7 +25,7 @@ def audit(d):
             if len(d['houses'][i])>3 and d['houses'][i][3] is not None:
                 if max(p[2] for p in rows)+1.75<d['houses'][i][3]:continue
             h=houses[i]
-            if h.intersection(shape).area>.03:
+            if h.intersection(shape).area>1e-6:
                 issues.append([e['id'],d['houses'][i][0],round(h.intersection(shape).area,2),round(l.intersection(h).length,2)])
     print('components',sorted(map(len,nx.connected_components(graph)),reverse=True))
     print('outline overlaps',len(issues),'center crossing',sum(v[-1]>0 for v in issues))

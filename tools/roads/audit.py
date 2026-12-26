@@ -5,17 +5,25 @@ import numpy as np
 import networkx as nx
 import shapely as sh
 from survey import base,l2,east,net,read
-from inspect_roads import audit
+from inspect_roads import audit,bands
 
 def check(d):
     roads=d['edges']
     assert not audit(d)
     assert len(set(e['id'] for e in roads))==len(roads)
+    by_id={e['id']:e for e in roads}
+    assert by_id['LN126']['steps']==0 and by_id['east-door']['steps']==16
+    assert all(e['steps']==0 for e in roads if e['id'].startswith('LN055:'))
+    bend=np.array(by_id['N142']['rows'])
+    noses=bend[bend[:,7]==1]
+    assert np.ptp(np.diff(noses[:,0]))>.2 and np.ptp(np.diff(noses[:,2]))>.015
+    assert np.ptp(noses[:,4]-noses[:,6])>.3
     graph=nx.Graph()
     grid=np.array(d['ground']['cm'])/100
     lines=[]
     for e in roads:
         graph.add_edge(*e['nodes'])
+        assert sh.is_valid(bands(e)).all(),e['id']
         r=np.array(e['rows'])
         assert int(r[1:,7].sum())==e['steps'],e['id']
         assert np.all(abs(np.diff(r[:,2])[r[1:,7]==1])<=.30001),e['id']
@@ -63,13 +71,36 @@ def ledger(d):
     cover=sh.union_all([sh.LineString([r[:2] for r in e['rows']]).buffer(3) for e in d['edges']])
     groups=[('lane_net',net),('road_cl',l2['road_cl']),('side_paths',l2['side_paths']),
             ('base',base['paths']),('east',east['roads'])]
-    result=['source,id,in_scope_m,outside_3m_m']
+    aliases={'road30':'shade-middle/steps/high','road38':'R38','road39':'R39',
+             'road44':'R44w/e/out','road46':'R46','osm_1463673879':'road89:2',
+             'LN038':'LN066 / osm_403822728','LN084':'osm_403822728',
+             'LN080':'osm_307662550 / osm_403816087','LN085':'osm_307662542 / osm_307858878',
+             'LN103':'osm_680062782','LN132':'osm_599997426'}
+    for key in ('LN001','LN037','LN110','LN123'):aliases[key]='osm_307858878'
+    for key in ('LN070','LN077'):aliases[key]='osm_307662550'
+    def root(key):
+        return key.split(':')[0].split('.')[0].split('-')[0]
+    included={root(e['id']) for e in d['edges']}
+    why={root(k):reason for k,reason in d['excluded']}
+    why.update({'w751921468':'B2305 역 실내 corridor 외부 연결 미확인',
+                'w600003116':'B2250·B2253 관통 잔여부 제외',
+                'w600003128':'B2250·B2254 관통 잔여부 제외',
+                'w403807204':'B2403 관통 잔여부 제외',
+                'w958107647':'B2372·B2373 관통 통행 미확인'})
+    result=['source,id,in_scope_m,outside_3m_m,disposition']
     for tag,group in groups:
         for i,r in enumerate(group):
             if len(r['pts'])<2:continue
             l=sh.LineString(np.array(r['pts'])[:,:2])&region
             if l.length==0:continue
-            result.append(f"{tag},{r.get('id',i)},{l.length:.2f},{(l-cover).length:.2f}")
+            k=r.get('id',('side' if tag=='side_paths' else 'road')+str(i))
+            parts=['포함'] if k in included else []
+            if k in aliases:parts.append('통합 '+aliases[k])
+            if k in why:parts.append(why[k].replace(',','·'))
+            if tag=='side_paths' and not parts and l.within(sh.box(100,60,200,160)):
+                parts.append('첫 칸 가상 현관길·통행 근거 없음')
+            assert parts,(tag,k)
+            result.append(f"{tag},{r.get('id',i)},{l.length:.2f},{(l-cover).length:.2f},{' / '.join(parts)}")
     return '\n'.join(result)+'\n'
 
 if __name__=='__main__':

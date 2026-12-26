@@ -1,5 +1,6 @@
 """Compile survey lines to a single, inspectable walking graph."""
 import argparse
+import flights
 from math import ceil
 import shapely as sh
 from scipy.ndimage import median_filter, gaussian_filter1d
@@ -8,7 +9,7 @@ from pilot import pilot
 
 HERE=Path(__file__).parent
 first=box(100,60,200,160)
-pins={(119.25,83.7):29.13,(129.6,97.45):27.15,(145.35,104.45):24.20,
+pins={(151.11,160):34.44,(119.25,83.7):29.13,(129.6,97.45):27.15,(145.35,104.45):24.20,
       (196.8,119.35):18.22,(196.8,123.04):19.325,(191.83,152.68):21.73,
       (170.95,112.75):20.78,(200,109.39):16.45,(151.14,154.4):35.9,(144.9,154.4):37.91,(115.2,82.1):29.6}
 def segments(lines):
@@ -20,6 +21,32 @@ def stations(l,step):
 def xy(l,s):
     return sh.get_coordinates(sh.line_interpolate_point(l,s))
 def cross(a,b):return a[...,0]*b[...,1]-a[...,1]*b[...,0]
+
+def unfold(e):
+    """Relax only intersecting cross sections, preserving both half widths.
+    A sharp bend can make adjacent inside corners reverse order at full offset.
+    """
+    rows=np.array(e['rows'],float)
+    left=rows[:,3:5]
+    right=rows[:,5:7]
+    center=rows[:,:2]
+    widths=np.linalg.norm(np.stack((left-center,right-center)),axis=2)
+    for _ in range(120):
+        shapes=sh.polygons(np.stack((left[:-1],left[1:],right[1:],right[:-1]),1))
+        bad=np.flatnonzero(~sh.is_valid(shapes))
+        if not len(bad):return
+        assert e['id'] not in ('tile-s','tile-n','school-pass')
+        e['estimated']=True
+        for i in bad:
+            dirs=normal(left[i:i+2]-right[i:i+2])
+            aim=normal(dirs.sum(axis=0))
+            for j in (i,i+1):
+                n=normal(dirs[j-i]+aim)
+                left[j]=np.round(center[j]+n*widths[0,j],3)
+                right[j]=np.round(center[j]-n*widths[1,j],3)
+                e['rows'][j][3:7]=rows[j,3:7].tolist()
+                e['rows'][j][8]=1
+    raise ValueError((e['id'],bad))
 
 class Graph:
     def __init__(self,extra=()):
@@ -110,6 +137,18 @@ class Graph:
             # Continue across the widened T before descending the side street.
             h=np.interp(s,[0,3,7,s[-1]],[z0,19.98,19.52,z1])
             kind='비탈'
+        if key.startswith('LN055:'):
+            import locked
+            gate=locked.constants('gate_lane',{'LEVEL_Y','LEVEL_Z'})
+            h=np.interp(p[:,1],gate['LEVEL_Y'],gate['LEVEL_Z'])
+            h[0],h[-1]=z0,z1
+            kind='골목'
+        if key=='LN025':
+            import locked
+            turn=locked.constants('shrine_corner',{'LEVEL_X','LEVEL_Z'})
+            mask=p[:,0]<321.8
+            h[mask]=np.interp(p[mask,0],turn['LEVEL_X'],turn['LEVEL_Z'])
+            h[-1]=z1
         if key=='LN112':
             import locked
             lane=locked.constants('gable_lane',{'NORTH','LEVEL'})
@@ -131,6 +170,16 @@ class Graph:
             # Reserve the portal along the north side of the carriageway.
             measured[:,1]=np.minimum(measured[:,1],1.15+.6*(s[-1]-s))
             ok[s[-1]-s<5]=False
+        if key=='LN106':
+            # The southern edge stops at the first nosing of the back stairs.
+            tip=s[-1]-s<2
+            measured[tip,0]=np.minimum(measured[tip,0],.68+.30*(s[-1]-s[tip]))
+            ok[tip]=False
+        if key=='LN087:0':
+            # Do not assign the LN138 junction opening to the eastbound lane.
+            tip=s<2
+            measured[tip]=np.minimum(measured[tip],np.mean(measured[(s>2)&(s<3.5)],axis=0))
+            ok[tip]=False
         if key=='LN016':
             measured=np.minimum(measured,1.23)
             ok[:]=False
@@ -156,40 +205,57 @@ class Graph:
             a,b=normal(np.array([np.interp(d,s,v) for v in n.T]))
             rows.append([round(float(v),3) for v in (x,y,z,x+a*left,y+b*left,x-a*right,y-b*right)]+[step,int(not ok[np.argmin(abs(s-d))])])
         emit(0,z0)
-        for aa,bb in zip(cuts,cuts[1:]):
-            length=s[bb]-s[aa]
-            dz=h[bb]-h[aa]
-            slope=abs(dz)/length
-            stairs=kind=='계단' or ((not kind or under) and slope>=.12)
-            if stairs and abs(dz)>.095:
-                steps=6 if key=='bath_steps' else max(1,round(abs(dz)/.16))
-                count+=steps
-                margin=min(1.65 if key.startswith(('road31','LN004')) else .65,length*.16)
-                if source.startswith('features:') or key.startswith('LN109'):
-                    margin=min(2.25,length*.24)
-                    if key.startswith(('osm_1463675969','gsi_rdcl_79')):margin=min(2.55,length*.35)
-                if under:margin=.1
-                prev=s[aa]
-                for k in range(steps):
-                    d=s[aa]+margin+(k+.5)*(length-2*margin)/steps
+        spans=flights.stations(key,l.length,z0,z1)
+        if spans:
+            kind='계단'
+            for start,end,z,weights in spans:
+                zstart=rows[-1][2]
+                if weights is None:
+                    for t in s[(s>start+.08)&(s<end-.08)]:
+                        emit(t,zstart+(t-start)/(end-start)*(z-zstart))
+                else:
+                    margin=min(.35,(end-start)*.07)
+                    if key=='LN004':
+                        margin=.175 if start>0 else .81
+                    for t,level in flights.profile(s,h,start,end,zstart,z,weights,margin):
+                        emit(t,level,1)
+                    count+=len(weights)
+                emit(end,z)
+        else:
+            for aa,bb in zip(cuts,cuts[1:]):
+                length=s[bb]-s[aa]
+                dz=h[bb]-h[aa]
+                slope=abs(dz)/length
+                stairs=kind=='계단' or ((not kind or under) and slope>=.12)
+                if stairs and abs(dz)>.095:
+                    steps=6 if key=='bath_steps' else max(1,round(abs(dz)/.16))
+                    count+=steps
+                    margin=min(1.65 if key.startswith(('road31','LN004')) else .65,length*.16)
+                    if source.startswith('features:') or key.startswith('LN109'):
+                        margin=min(2.25,length*.24)
+                        if key.startswith(('osm_1463675969','gsi_rdcl_79')):margin=min(2.55,length*.35)
+                    if under:margin=.1
+                    prev=s[aa]
+                    for d,level in flights.profile(s,h,s[aa],s[bb],h[aa],h[bb],np.ones(steps),margin):
+                        if relief:
+                            for t in s[(s>prev+.08)&(s<d-.08)]:emit(t,rows[-1][2])
+                        emit(d,level,1)
+                        prev=d
                     if relief:
-                        for t in s[(s>prev+.08)&(s<d-.08)]:emit(t,h[aa]+dz*k/steps)
-                    emit(d,h[aa]+dz*(k+1)/steps,1)
-                    prev=d
-                if relief:
-                    for t in s[(s>prev+.08)&(s<s[bb]-.08)]:emit(t,h[bb])
-                emit(s[bb],h[bb])
-            else:
-                for k in range(aa+1,bb+1):emit(s[k],h[k])
+                        for t in s[(s>prev+.08)&(s<s[bb]-.08)]:emit(t,h[bb])
+                    emit(s[bb],h[bb])
+                else:
+                    for k in range(aa+1,bb+1):emit(s[k],h[k])
         if not kind:
             kind='계단' if count else ('비탈' if abs(z0-z1)>.04*l.length else '골목')
         self.edges.append(dict(id=key,nodes=[i,j],kind=kind,layer=layer,steps=count,
                           source=source,estimated=bool(not ok.all() or missing.any()),rows=rows))
     def trim(self,houses):
-        walls=[Polygon(p).buffer(.19) for _,_,p,h in houses if h is None]
+        outlines=[Polygon(p).buffer(0) for _,_,p,h in houses if h is None]
+        walls=[p.buffer(.19) for p in outlines]
         tree=sh.STRtree(walls)
         for e in self.edges:
-            if e['id'] in ['tile-s','tile-n','school-pass'] or (e['layer'] and not e['id'].startswith('osm_1306592138')):continue
+            if e['id'] in ['tile-s','tile-n','school-pass'] or (e['layer'] and not e['id'].startswith(('osm_1306592138','osm_307662546.'))):continue
             rows=np.array(e['rows'])
             for a in [3,5]:
                 lines=sh.linestrings(np.stack([rows[:,:2],rows[:,a:a+2]],1))
@@ -225,6 +291,23 @@ class Graph:
                     r[5:7]=r[:2]-n*.32
                     r[8]=1
                     e['estimated']=True
+            # The symmetric minimum strip can still nick an unbuffered corner.
+            # Slide width to the free side without moving a junction or its height.
+            spans=sh.polygons(np.stack((rows[:-1,3:5],rows[1:,3:5],rows[1:,5:7],rows[:-1,5:7]),axis=1))
+            ids,js=tree.query(spans,predicate='intersects')
+            for i,j in zip(ids,js):
+                wall=outlines[j]
+                if not wall.intersects(spans[i]):continue
+                dist=wall.distance(sh.LineString(rows[i:i+2,:2]))
+                for r in rows[i:i+2]:
+                    side=min((3,5),key=lambda k:wall.distance(sh.Point(r[k:k+2])))
+                    v=r[side:side+2]-r[:2]
+                    shift=normal(v)*max(0,np.linalg.norm(v)-dist+.006)
+                    r[side:side+2]-=shift
+                    if np.linalg.norm(r[3:5]-r[5:7])<.64:
+                        r[8-side:10-side]-=shift
+                    r[8]=1
+                    e['estimated']=True
             for orig,r in zip(e['rows'],rows):
                 if r[8]:orig[3:7]=r[3:7].round(3).tolist();orig[8]=1
     def save(self,area):
@@ -237,14 +320,20 @@ class Graph:
             c=poly.representative_point()
             h=terrain(np.array([c.x]),np.array([c.y]))[0]
             if np.isfinite(h):houses.append([b['id'],round(float(h),2),b['poly'],{'B2000':21.6,'B2087':28.0,'B2326':6.0,'B2327':6.45}.get(b['id'])])
+        for edge in self.edges:unfold(edge)
         self.trim(houses)
         for e in self.edges:
             key=e['id']
             rows=np.array(e['rows'])
             measured=rows[:,8]==0
-            fixed=key.startswith('shade-') or key in {'upper-lane','tile-s','tile-n','school-pass','north-steps','north-ramp','north-left','north-right','north-landing','gate','gym','gym-steps','school-stair','LN094'}
+            fixed=key.startswith('shade-') or key in {'east-door','LN126','N142','LN053','upper-lane','tile-s','tile-n','school-pass','north-steps','north-ramp','north-left','north-right','north-landing','gate','gym','gym-steps','school-stair','LN094'}
             e['width_source']=e['source'] if fixed else ('GSI 2201/2221' if measured.any() else 'fallback')
             e['height_source']=e['source'] if fixed else 'DEM1 + junction profile'
+            if key.startswith('LN055:'):e['height_source']='gate_lane.LEVEL_Z + junction'
+            if key=='LN013':
+                e['width_source']+=' + summit.FORK_TREAD'
+                e['height_source']+=' + summit.FORK'
+            if key=='LN025':e['height_source']='shrine_corner.LEVEL_Z + DEM1'
             if key=='tile-s':e['height_source']='cf7d39a4 walk.bin + school_pass.ALLEY_Z'
             if key.startswith(('osm_307662526.','osm_307662550.')):
                 e['width_source']='GSI 2221 + interpolated junction'
@@ -270,6 +359,10 @@ class Graph:
                 grade=abs(rows[-1,2]-rows[0,2])/max(.001,np.linalg.norm(spans[:,:2],axis=1).sum())
                 e['tread']='긴 디딤' if grade<=.25 else '일반'
                 e['step_source']=e['source'] if fixed or key=='bath_steps' else 'DEM1 slope + source tags (estimated)'
+                if key in ('LN004','LN028','LN047','LN087:0','LN087:1'):
+                    e['step_source']='world_v11.edges_t + DEM1 / estimated'
+                    e['height_source']='world_v11.segs + junction'
+                    if key=='LN004':e['step_source']+=' + shrine_corner.COUNT / shrine_back.LANDING'
                 if not fixed:e['estimated']=True
         from ground import relief
         out=dict(ground=relief(self.edges,area),columns='x y height left_x left_y right_x right_y riser estimated_width',
