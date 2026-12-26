@@ -87,12 +87,20 @@ func point(row: Array) -> Vector3:
 func make_road(e: Dictionary) -> void:
 	var rows: Array = e.rows
 	for i in range(1,rows.size()):
+		# The route starts on an existing lane. Only mesh beyond its lip.
+		if i==1 and e.get("shared_start",false):
+			continue
 		var a: Array = rows[i-1]
 		var b: Array = rows[i]
 		var l := Vector3(a[3],a[2],-a[4])
 		var r := Vector3(a[5],a[2],-a[6])
 		var left := Vector3(b[3],b[2],-b[4])
 		var right := Vector3(b[5],b[2],-b[6])
+		if e.has("side_heights"):
+			l.y = e.side_heights[i-1][0]
+			r.y = e.side_heights[i-1][1]
+			left.y = e.side_heights[i][0]
+			right.y = e.side_heights[i][1]
 		var tangent := Vector3(b[0]-a[0],0,a[1]-b[1]).normalized()*.025
 		if i == 1:
 			quad(l-tangent,r-tangent,r,l,.64)

@@ -272,6 +272,7 @@ def assemble(g,raw,clearance):
             if b-a<.002:continue
             add(key+(':'+str(k) if len(vals)>2 else ''),list(substring(line,a,b).coords),w,kind,src,level)
     locked.upper_lane(g,foot)
+    locked.shade_fork(g)
     for k,(a,b,key) in enumerate(joins):
         add('join'+str(k),[a,b],1.35,'','snap:'+key,0)
 

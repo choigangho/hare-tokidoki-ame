@@ -228,7 +228,7 @@ class Graph:
             for orig,r in zip(e['rows'],rows):
                 if r[8]:orig[3:7]=r[3:7].round(3).tolist();orig[8]=1
     def save(self,area):
-        nodes=[[float(x),float(y),z] for (x,y),(i,z) in self.nodes.items()]
+        nodes=[[float(x),float(y),z] for (x,y),(i,z) in sorted(self.nodes.items(),key=lambda item:item[1][0])]
         houses=[]
         for b in base['buildings']+east['buildings']:
             if b.get('ft',b.get('ft_code'))==3111:continue
@@ -242,7 +242,7 @@ class Graph:
             key=e['id']
             rows=np.array(e['rows'])
             measured=rows[:,8]==0
-            fixed=key in {'upper-lane','tile-s','tile-n','school-pass','north-steps','north-ramp','north-left','north-right','north-landing','gate','gym','gym-steps','school-stair','LN094'}
+            fixed=key.startswith('shade-') or key in {'upper-lane','tile-s','tile-n','school-pass','north-steps','north-ramp','north-left','north-right','north-landing','gate','gym','gym-steps','school-stair','LN094'}
             e['width_source']=e['source'] if fixed else ('GSI 2201/2221' if measured.any() else 'fallback')
             e['height_source']=e['source'] if fixed else 'DEM1 + junction profile'
             if key=='tile-s':e['height_source']='cf7d39a4 walk.bin + school_pass.ALLEY_Z'

@@ -145,3 +145,65 @@ def upper_lane(g, foot):
     g.edges.append(dict(id='upper-lane',nodes=nodes,kind='계단',layer=0,
                         source='upper_lane.py + w307858902',steps=sum(r[7] for r in rows),
                         estimated=True,rows=rows))
+
+def shade_fork(g):
+    """Join the two surveyed flights to the sloping lane, preserving outer nodes."""
+    f=read(ROOT/'game/world/districts/west/ShadeFork.json')
+    edges={e['id']:e for e in g.edges}
+    before=edges['road27:0']
+    after=edges['road30']
+    start=before['rows'][-1][:3]
+    end=after['rows'][0][:3]
+    assert before['nodes'][0]==after['nodes'][1]
+    g.edges.remove(before)
+    g.edges.remove(after)
+    axis=np.array(f['low']['axis'])
+    half=f['low']['half']
+    branch=np.array(f['wood']['foot'])
+    k=int(np.argmin(abs(axis[:,1]-branch[1])))
+    # Relocate the sole internal split to the mouth of the wooded stair.
+    old=g.nodes.pop(tuple(before['rows'][0][:2]))
+    g.nodes[tuple(np.round(axis[k,:2],3))]=[old[0],round(axis[k,2],3)]
+    def add(name,pts,widths,kind,estimated=False):
+        pts=np.asarray(pts)
+        tangent=np.gradient(pts[:,:2],axis=0)
+        side=np.column_stack((-tangent[:,1],tangent[:,0]))
+        side/=np.linalg.norm(side,axis=1)[:,None]
+        side*=np.broadcast_to(widths,(len(pts),))[:,None]
+        rows=[]
+        for i,(p,v) in enumerate(zip(pts,side)):
+            rise=int(kind=='계단' and i>0 and p[2]!=pts[i-1,2])
+            rows.append([*p,*(p[:2]+v),*(p[:2]-v),rise,int(estimated)])
+        nodes=[g.node(r[:2],r[2])[0] for r in (rows[0],rows[-1])]
+        g.edges.append(dict(id='shade-'+name,nodes=nodes,kind=kind,layer=0,
+                            source='ShadeFork.json',steps=sum(p[7] for p in rows),
+                            estimated=estimated,rows=rows))
+    def flight(name):
+        row=f[name]
+        a,b=np.array(row['foot']),np.array(row['top'])
+        n=row['count']
+        pts=np.linspace(a,b,n+2)
+        pts[1:-1,2]=np.linspace(a[2],b[2],n+1)[1:]
+        add(name,pts,row['half'],'계단')
+    add('low',[start,*axis[6:k+1]],[.8,*half[6:k+1]],'비탈',True)
+    add('middle',axis[k:],half[k:],'비탈')
+    # Fan out from inside the lane to the surveyed apron boundary.
+    # A full-width rectangle here would project above the downhill side.
+    lip=np.array(f['apron'])
+    low=g.edges[-2]['rows']
+    middle=g.edges[-1]['rows']
+    start=low[-1]
+    l,r=middle[2],low[-2]
+    add('apron',[axis[k],[*start[5:7],start[2]],branch],[.01,.82,.85],'골목',True)
+    apron=g.edges[-1]
+    apron['rows'][1][3:7]=[*l[5:7],*r[5:7]]
+    apron['rows'][-1][3:7]=[*lip[2],*lip[3]]
+    # The diagonal joint inherits the lane's crossfall at each corner.
+    apron['shared_start']=True
+    apron['side_heights']=[[start[2]]*2,[l[2],r[2]],[branch[2]]*2]
+    flight('wood')
+    cap=np.array(f['top'])
+    outer=np.mean(cap[1:3],axis=0)
+    add('landing',[f['wood']['top'],[*outer,f['wood']['top'][2]]],.86,'골목')
+    flight('steps')
+    add('high',[*f['high']['axis'],end],[*f['high']['half'],1.38],'비탈',True)

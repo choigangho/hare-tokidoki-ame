@@ -11,6 +11,16 @@ func run() -> void:
 	var folder := OS.get_cmdline_user_args()[-1]
 	await physics_frame
 	await physics_frame
+	if "--shade" in OS.get_cmdline_user_args():
+		for view in [["fork",Vector3(13.25,22.02,-78.58),Vector3(19.5,22.5,-84.2)],
+				["branch",Vector3(16.18,22.64,-82.33),Vector3(22.7,23.55,-82.16)]]:
+			lab.eye.position = view[1]
+			lab.eye.look_at(view[2])
+			for i in 4:
+				await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png(folder.path_join(view[0]+".png"))
+		quit()
+		return
 	for cfg in [["tile-s",.02],["upper-lane",.15],["LN066",.08],["osm_307662526.0",.82],["R38",.2],["R44e",.2],["LN119",.5],["N142",.1],["BathLane",.15],["R39",.2],["school-pass",.25],["LN094",.05],["osm_307662547.0",.3],["osm_465927337.0:0",.12],["osm_679798425.0",.2],["osm_1033108545.0:11",.3]]:
 		for e in lab.edges:
 			if e.id != cfg[0]:
