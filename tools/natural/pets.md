@@ -16,9 +16,9 @@ python3 tools/natural/pets.py dog /path/to/animals/out/dog.glb /tmp/dog.glb
 | 대상과 출처 | 재생 프레임률 | 뒷발 → 같은 쪽 앞발 → 반대 뒷발 → 반대 앞발 → 처음 뒷발 |
 |---|---|---|
 | [고양이 키포인트 영상](https://github.com/Mo20DE/HTCV/blob/main/keypoints-to-blender-cat-rig/sample_cat_video_with_dlc_keypoints.mp4) | 30.155 fps | 약 4 → 20 → 46 → 63 → 87 |
-| [산책하는 개](https://github.com/ergobound/analysis-dog-gaits/blob/main/dataset610/1.mp4) | 30 fps | 약 125 → 129 → 135 → 139 → 145 부근으로 예상 |
+| [산책하는 개](https://github.com/ergobound/analysis-dog-gaits/blob/main/dataset610/1.mp4) | 30 fps | 약 125 → 129 → 135 → 139 → 147 |
 
-고양이는 약 83프레임 중 16~17프레임, 개는 두 뒷발 사이 약 10프레임을 반 주기로 보고 약 20프레임 중 4프레임이 같은 쪽 뒷발과 앞발의 시차였다. 개의 145번은 반 주기로 계산한 예상치다. 두 영상 모두 한 주기에서 읽은 비율이므로 개체나 속도에 따른 차이가 있을 수 있다. 원본 녹화 속도와 실제 공간 축척은 확인하지 않았다. 영상은 재배포하지 않는다.
+고양이는 약 83프레임 중 16~17프레임, 개는 약 22프레임 중 4프레임이 같은 쪽 뒷발과 앞발의 시차였다. 개의 경우 약 0.18주기였고 1프레임 판독 오차만으로 약 0.05주기가 바뀌므로 0.20으로 단순화했다. 두 영상 모두 한 주기에서 읽은 비율이므로 개체나 속도에 따른 차이가 있을 수 있다. 원본 녹화 속도와 실제 공간 축척은 확인하지 않았다. 영상은 재배포하지 않는다.
 
 ## 모델에 적용한 값과 한계
 
