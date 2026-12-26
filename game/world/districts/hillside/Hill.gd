@@ -73,7 +73,8 @@ const HydrangeaHouse := preload("res://world/districts/hillside/HydrangeaHouse.g
 var hydrangea_house: HydrangeaHouse
 
 # 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
-const GRAINS := {"cement":["47443e","69675f","71736e","736e64","a19b84","858988","837e74","a29f95","948e82"],
+const GRAINS := {"stone":["6b635d","645c57","70675f","4f4843"],
+	"cement":["47443e","69675f","71736e","736e64","a19b84","858988","837e74","a29f95","948e82"],
 	"plaster":["d4cbb4"],
 	"wood":["32271f","725744"],
 	"old_wood":["875849","986156","88564d"],
@@ -277,7 +278,9 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			fork_flight = record
 		if record.lane=="LN036":
 			view_flight = record
-		for lip: Array in record.lips:
+		if record.lane=="tile_pass":
+			tile_steps(record.lips)
+		for lip: Array in (record.lips.slice(TILE_STEPS) if record.lane=="tile_pass" else record.lips):
 			if record.lane in ["LN114","LN023","LN036"]:
 				continue
 			var a := Vector3(lip[0],lip[2],-lip[1])
@@ -493,6 +496,14 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 				fence(points.slice(0,LemonBend.LAST+1),false,false,false,false,true)
 				wall_boundary(edge_of(points.slice(LemonBend.LAST)))
 				continue
+			if record.lane=="tile_pass" and points==record.rails[0]:
+				# 아래 계단은 돌담이 막고, 난간은 참을 지나 다시 오르는 데서 시작한다(N271 H315).
+				var start := 0
+				while points[start][2]<31.72:
+					start += 1
+				wall_boundary(edge_of(points.slice(0,start)))
+				fence(points.slice(start-1),false,false,false,false,true)
+				continue
 			if record.lane=="tile_pass" and points==record.rails[1]:
 				# 석축 밑을 따라 디딤판 위에 눕힌 흰 관(N271 H270)
 				var wall_foot := edge_of(points)
@@ -696,12 +707,39 @@ func landing_rail(edge: PackedVector3Array) -> void:
 	rails.append(edge)
 	limits.append(bounds.grow(.35))
 
+const TILE_STEPS := 13
+
+# 붉은 타일집과 블록담 사이의 돌계단. 디딤돌마다 거친 화강암 한 장이고 앞턱만 닳았다(N271 H315).
+func tile_steps(lips: Array) -> void:
+	for i in TILE_STEPS:
+		var lip: Array = lips[i]
+		var next: Array = lips[i+1]
+		var a := Vector3(lip[0],lip[2],-lip[1])
+		var b := Vector3(lip[3],lip[5],-lip[4])
+		var up := Vector3(lip[6],0,-lip[7]).normalized()
+		var side := Vector3.UP.cross(-up)
+		var run := .36 if i==TILE_STEPS-1 else Vector2(next[0]+next[3]-lip[0]-lip[3],next[1]+next[4]-lip[1]-lip[4]).length()*.5
+		var axes := Basis(side,Vector3.UP,-up)
+		var wide := a.distance_to(b)+.14
+		var at := (a+b)*.5+up*run*.5
+		piece(at-Vector3.UP*.24,Vector3(wide,.36,run+.05),"4f4843",axes)
+		# 두툼한 디딤돌 두세 장이 앞으로 조금 나와 있다.
+		var cut := wide*(.36+.28*absf(sin(i*2.1)))
+		for part: Array in [[-wide*.5,cut-wide*.5,0],[cut-wide*.5,wide*.5,1]]:
+			var span_x: float = part[1]-part[0]
+			piece(at+side*(part[0]+part[1])*.5-up*.022-Vector3.UP*(.062+.004*sin(i*3.+part[2])),Vector3(span_x-.006,.124,run+.035),["6b635d","645c57","70675f"][(i+part[2]*2)%3],axes*Basis(Vector3.RIGHT,.012*sin(i*1.7+part[2])))
+		# 디딤판 구석에 난 풀
+		if i%2==0:
+			var root := at+side*(wide*.5-.16)*(1. if i%4==0 else -.86)+up*(run*.36)
+			tile_beds.append(["fern",root.x,root.y-.02,root.z,.13+.04*sin(i*1.3),i*1.9])
+
 func tile_terraces(lines: Array) -> void:
 	var right: Array = lines[0]
 	var left: Array = lines[1]
 	var upper: Array = lines[2]
 	# 집 쪽(1)은 붉은 타일집의 석축(BayLane.west_bank)이 계단에 바로 붙는다.
-	for part: int in [0,2]:
+	# 오른쪽(0) 아래 계단은 블록담 얹힌 돌담(BayLane.terrace)이 붙는다.
+	for part: int in [2]:
 		var rail: Array = [right,left,upper][part]
 		var rows: Array = []
 		var first: int = [2,2,1][part]
@@ -726,7 +764,7 @@ func tile_terraces(lines: Array) -> void:
 		port_bank(rows,4.2,true,.98)
 	for side in 2:
 		var rail: Array = right if side==0 else upper
-		for i in range(22 if side==0 else 27,71 if side==0 else 51):
+		for i in range(30 if side==0 else 27,71 if side==0 else 51):
 			var p: Array = rail[i]
 			var b: Array = rail[i+1]
 			var outer := Vector2(b[1]-p[1],p[0]-b[0]).normalized()*(1. if side==0 else -1.)
