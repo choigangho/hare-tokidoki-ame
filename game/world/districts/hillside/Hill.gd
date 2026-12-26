@@ -493,6 +493,18 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 				fence(points.slice(0,LemonBend.LAST+1),false,false,false,false,true)
 				wall_boundary(edge_of(points.slice(LemonBend.LAST)))
 				continue
+			if record.lane=="tile_pass" and points==record.rails[1]:
+				# 석축 밑을 따라 디딤판 위에 눕힌 흰 관(N271 H270)
+				var wall_foot := edge_of(points)
+				wall_boundary(wall_foot)
+				for i in range(1,wall_foot.size()):
+					var a := wall_foot[i-1]
+					var b := wall_foot[i]
+					span(a+Vector3.UP*.17,b+Vector3.UP*.17,.075,.075,"d2d3cf")
+					# 관과 석축 사이의 좁은 틈은 시멘트로 메운다.
+					var inner := Vector3.UP.cross((b-a).slide(Vector3.UP).normalized())*.22
+					span(a+inner-Vector3.UP*.18,b+inner-Vector3.UP*.18,.42,.5,"76736e")
+				continue
 			sunk_base = record.lane=="four_steps"
 			fence(points,record.get("entry",false),record.lane in ["gym_bank","lemon_edge"],record.lane=="orchard_path",record.lane=="LN074",record.lane in ["LN040","west_loop","north_rest","ridge_link","tile_pass","bay_stairs","upper_bend","sea_bend","east_steps","east_climb","east_spur","east_ridge","east_upper","north_loop","LN029","LN098","LN041","four_steps"])
 			sunk_base = false
@@ -688,7 +700,8 @@ func tile_terraces(lines: Array) -> void:
 	var right: Array = lines[0]
 	var left: Array = lines[1]
 	var upper: Array = lines[2]
-	for part: int in 3:
+	# 집 쪽(1)은 붉은 타일집의 석축(BayLane.west_bank)이 계단에 바로 붙는다.
+	for part: int in [0,2]:
 		var rail: Array = [right,left,upper][part]
 		var rows: Array = []
 		var first: int = [2,2,1][part]
@@ -702,12 +715,10 @@ func tile_terraces(lines: Array) -> void:
 			var h: float = p[2]
 			if part==0:
 				h += .36
-			elif part==1:
-				h = 30.12+.097*i
 			else:
 				h = minf(35.75,32.55+.205*i)
 			rows.append([face.x,face.y,h,outer.x,outer.y])
-			if i%2==1 and (part!=1 or i<9):
+			if i%2==1:
 				var site := face+outer*.43
 				tile_beds.append(["ajisai" if (i+part)%5<2 else "shrub",site.x,h-.14,-site.y,.45+.11*sin(i*1.41),i*.93])
 		if part>0:
