@@ -207,6 +207,14 @@ class Graph:
         if key=='LN016':
             measured=np.minimum(measured,1.23)
             ok[:]=False
+        if key=='road45:0':
+            # N203/204 look past the pole on continuous pavement. No stair
+            # tag on w600003124. Retain the steep upper profile as estimated.
+            kind='비탈'
+            source='N203/204 + lanes_l2 road45 / DEM1'
+            h=np.interp(p[:,1],[112.262,113.2,114.19,115.19,116.18,117.17,118.16,119.16,119.75],
+                        [z1,15.09,15.47,15.85,16.23,16.63,17.04,17.45,z0])
+            h[0],h[-1]=z0,z1
         if key=='bath_steps':kind='계단'
         # Regular spans ending on a level landing at nodes and sharp turns.
         corners=np.where(np.sum(n[2:]*n[:-2],axis=1)<.78)[0]+1
@@ -354,6 +362,9 @@ class Graph:
             e['width_source']=e['source'] if fixed else ('GSI 2201/2221' if measured.any() else 'fallback')
             e['height_source']=e['source'] if fixed else 'DEM1 + junction profile'
             if key.startswith('LN055:'):e['height_source']='gate_lane.LEVEL_Z + junction'
+            if key=='road45:0':
+                e['estimated']=True
+                e['height_source']='lanes_l2 road45 / junction'
             if key=='LN013':
                 e['width_source']+=' + summit.FORK_TREAD'
                 e['height_source']+=' + summit.FORK'
@@ -383,10 +394,9 @@ class Graph:
                 grade=abs(rows[-1,2]-rows[0,2])/max(.001,np.linalg.norm(spans[:,:2],axis=1).sum())
                 e['tread']='긴 디딤' if grade<=.25 else '일반'
                 e['step_source']=e['source'] if fixed or key=='bath_steps' else 'DEM1 slope + source tags (estimated)'
-                if key in ('LN004','LN028','LN047','LN087:0','LN087:1'):
+                if not fixed and key in ('LN028','LN047','LN087:0','LN087:1'):
                     e['step_source']='world_v11.edges_t + DEM1 / estimated'
                     e['height_source']='world_v11.segs + junction'
-                    if key=='LN004':e['step_source']+=' + shrine_corner.COUNT / shrine_back.LANDING'
                 if not fixed:e['estimated']=True
         from ground import relief
         out=dict(ground=relief(self.edges,area),columns='x y height left_x left_y right_x right_y riser estimated_width',

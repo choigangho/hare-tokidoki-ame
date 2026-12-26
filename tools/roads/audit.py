@@ -37,6 +37,14 @@ def check(d):
     lips=descent[descent[:,7]==1]
     assert len(lips)==2 and lips[-1,4]-lips[-1,6]>.4
     assert by_id['LN094']['steps']==25
+    landing=by_id['BathLane']['nodes'][1]
+    assert by_id['bath-lower']['nodes']==[landing,approach['nodes'][0]]
+    assert by_id['N202-door']['nodes'][0]==landing and by_id['N202-door']['steps']==15
+    assert by_id['road45:0']['steps']==0
+    assert .95<widths('LN004')[-2]<1.17 and widths('LN028').max()<2.6
+    corner=[by_id[k]['rows'][i] for k,i in [('LN004',0),('LN016',-1),('LN028',0),('LN106',-1)]]
+    assert all(r[:3]==corner[0][:3] and not r[7] for r in corner)
+    assert by_id['LN004']['rows'][24][2]==by_id['LN004']['rows'][25][2]==27.55
     graph=nx.Graph()
     grid=np.array(d['ground']['cm'])/100
     lines=[]

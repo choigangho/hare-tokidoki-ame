@@ -75,8 +75,8 @@ def generate(cache,expand):
                   kind='계단',layer=0,steps=sum(r[7] for r in rows),source='field: N244/245/246 + DEM1',estimated=True,rows=rows))
     join('rail-foot',(210.38,85.50),(211.4,83.68))
     # Meet the upper landing, avoiding the shortcut down the retaining wall.
-    put('bath-exit',[(200,109.39),(200.61,109.68),(201.05,110.52),
-                     (201.46,111.51),(201.98,112.02),(203.21,112.27)],1.12,'비탈','field: N200/201/203 + road45')
+    put('bath-exit',[(200,109.39),(200.43,109.65),(201.02,110.30),
+                     (201.54,111.01),(202.21,111.87),(203.21,112.27)],1.12,'비탈','field: N200/201/203 + road45')
     put('bridge',[(249.33,112.91),(251.19,111.21),(263.01,86.79)],2.5,'육교','w466766613',1)
     put('bridge-s',[(263.01,86.79),(265.91,79.99)],2.7,'계단','w467743641',1)
     pins[(263.01,86.79)]=9.52
@@ -179,6 +179,7 @@ def generate(cache,expand):
         seen.add(e['id'])
     field.roof_turn(g)
     field.tin_lane(g)
+    field.bath_gate(g)
     field.rail_descent(g)
     field.ridge(g)
     field.port(g)
@@ -283,6 +284,7 @@ def assemble(g,raw,clearance):
         add('join'+str(k),[a,b],1.35,'','snap:'+key,0)
     locked.shrine_routes(g)
     field.pass_fork(g)
+    field.shrine_return(g)
     locked.summit_turn(g)
 
 if __name__=='__main__':

@@ -393,3 +393,94 @@ def rail_descent(g):
         rows.append(section(a,b,z,lip))
     rows.append(e['rows'][-1])
     replace(e,rows,'N204/206/224/225 + GSI / DEM1')
+
+def bath_gate(g):
+    """N202 rises west beside the lane. End on the landing outside the door."""
+    edges={e['id']:e for e in g.edges}
+    lane=edges['BathLane']
+    rows=lane['rows']
+    i=min(range(len(rows)),key=lambda i:abs(rows[i][0]-197.32))
+    x,y,z=rows[i][:3]
+    junction=g.node((x,y),z)[0]
+    last=lane['nodes'][1]
+    lane.update(rows=rows[:i+1],nodes=[lane['nodes'][0],junction])
+    g.edges.append(dict(lane,id='bath-lower',rows=rows[i:],nodes=[junction,last]))
+    # N202 h270. The lower lane falls away from the first few broad noses.
+    # Fit the flight between the two footprints, keeping the main door stop.
+    gate=[section((x-.43,y),(x+.43,y),z),section((196.90,109.82),(197.73,109.85),z),
+          section((196.77,109.98),(197.64,110.75),z)]
+    for u,s,n,h in [
+        (196.66,110.11,110.98,.15),(196.38,110.17,111.10,.31),
+        (196.11,110.24,111.17,.46),(195.85,110.29,111.24,.61),
+        (195.60,110.31,111.25,.77),(195.36,110.32,111.26,.92),
+        (195.12,110.30,111.25,1.07),(194.87,110.28,111.24,1.22),
+        (194.63,110.26,111.22,1.38),(194.39,110.22,111.19,1.53),
+        (194.15,110.18,111.15,1.68),(193.91,110.13,111.10,1.83),
+        (193.68,110.09,111.05,1.98),(193.45,110.06,111.00,2.13),
+        (193.22,110.04,110.97,2.28)]:
+        gate.append(section((u,s),(u+.08*(u-195),n),z+h,1))
+    gate.append(section((192.51,109.98),(192.45,110.86),z+2.28))
+    stop=g.node(gate[-1][:2],gate[-1][2])[0]
+    spur=dict(id='N202-door',nodes=[junction,stop],layer=0)
+    replace(spur,gate,'N202 h270 / BathLane.garden_steps / B2381–2383 clearance')
+    g.edges.append(spur)
+
+def shrine_return(g):
+    # The GSI parcel at the four-way crossing is wider than the actual
+    # stair. four_steps.arms has a level return between two rotated runs.
+    e=next(e for e in g.edges if e['id']=='LN004')
+    old=e['rows']
+    rows=[section((297.85,263.17),(295.45,263.17),old[0][2],0,old[0][:2])]
+    def run(left,right,height,count):
+        start=np.array(rows[-1][2:7])
+        end=np.array([height,*left,*right])
+        for k in range(1,count+1):
+            z,ax,ay,bx,by=start+(end-start)*(k/count)
+            rows.append(section((ax,ay),(bx,by),z,1))
+    run((300.64,259.06),(298.29,259.06),27.55,24)
+    rows.append(section((300.86,258.55),(298.58,258.55),27.55))
+    run((301.4,256.73),(299.28,256.73),26.43,7)
+    rows.extend(r for r in old if 250.2<r[1]<256.73)
+    # N036: the parcel includes the corner of the stone bank. At the
+    # mirror the lower exposed tread spans about 1.05 m, flaring uphill.
+    # Travel south, so the left lip is east. Preserve both landing heights.
+    foot=np.array(old[-1][:2])
+    up=np.array([-.42,.9075])
+    side=np.array([.9075,.42])
+    for d,z,left,right,skew,lip in [
+        (3.62,25.93,.69,.63,.02,0),(3.39,25.70,.64,.60,.03,1),
+        (3.16,25.46,.61,.60,.05,1),(2.93,25.22,.59,.58,.06,1),
+        (2.70,24.98,.57,.56,.05,1),(2.46,24.74,.55,.56,.04,1),
+        (2.05,24.74,.56,.55,.01,0),(1.87,24.50,.57,.54,-.01,1),
+        (1.60,24.26,.58,.53,-.025,1),(1.33,24.02,.56,.53,-.04,1),
+        (1.06,23.78,.54,.54,-.04,1),(.79,23.54,.53,.54,-.045,1),
+        (.51,23.30,.52,.55,-.06,1),(.23,23.06,.51,.55,-.08,1),
+        (0,23.06,.53,.56,-.09,0)]:
+        point=foot+d*up
+        rows.append(section(point+side*left+up*skew,point-side*right-up*skew,z,lip,point))
+    replace(e,rows,'four_steps south + shrine_back / N036 h000 + shrine_corner / junction')
+    # Keep the four approaches on a single apron before the first drop.
+    edges={e['id']:e for e in g.edges}
+    east=edges['LN106']
+    r=east['rows'][:-6]
+    r.extend([section((298.44,263.65),(298.07,265.92),31.353),
+              section((297.85,263.17),(297.85,265.21),31.269),
+              section((296.4,263.17),(296.4,265.21),31.269,0,(296.4,263.17))])
+    replace(east,r,'four_steps east apron / lane_net')
+    north=edges['LN016']
+    rows=[section((296.55,268.92),(294.25,268.92),33.684,0,(295.4,268.92))]
+    run((297.85,265.21),(295.45,265.21),31.269,14)
+    rows.append(section((297.85,263.17),(295.45,263.17),31.269,0,(296.4,263.17)))
+    replace(north,rows,'four_steps north apron / lane_net elevation')
+    west=edges['LN028']
+    rows=[section((296.4,263.17),(296.4,265.21),31.269,0,(296.4,263.17)),
+          section((295.45,263.17),(295.45,265.21),31.269),
+          section((293.18,262.16),(293.18,264.35),31.65)]
+    # Angled noses and two separate rests between the garden and the house.
+    run((289.73,263.96),(290.72,266.02),33.56,11)
+    rows.append(section((289.03,264.36),(289.91,266.35),33.60))
+    run((287.04,265.02),(288.09,266.93),34.79,7)
+    rows.append(section((285.68,265.86),(286.76,267.88),34.89))
+    run((284.64,267.16),(284.85,269.42),36.39,8)
+    rows.append(section((284.15,267.46),(284.15,269.45),36.39,0,(284.15,268.67)))
+    replace(west,rows,'four_steps west fan / LN126 junction')
