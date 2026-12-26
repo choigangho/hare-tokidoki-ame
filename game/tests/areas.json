@@ -1,4 +1,12 @@
 {
+"N238": {"at": [233, -104], "reach": 60, "eye": 1.9, "open": true, "parts": [
+	["Avenue", "res://world/roads/Avenue.gd", "build", "roads", ""],
+	["CarPark", "res://world/roads/CarPark.gd", "lay", "v", ""],
+	["StoneNiche", "res://world/districts/east/StoneNiche.gd", "build_niche", "v", "feet"],
+	["SchoolRoad", "res://world/districts/east/SchoolRoad.gd", "build_road", "vhp", "feet"],
+	["Plaza", "res://world/roads/Plaza.gd", "lay", "v", ""],
+	["WestRoad", "res://world/districts/east/WestRoad.gd", "build", "wvh", "feet"],
+	["RoadBacks", "res://world/districts/east/RoadBacks.gd", "build", "wvh", ""]]},
 "N297": {"at": [257.5, -71], "reach": 150, "eye": 2.05, "parts": [
 	["Kiriya", "res://world/districts/shopping/Kiriya.gd", "", "kiriya", ""],
 	["FishShop", "res://world/districts/harbor/FishShop.gd", "build", "b", "", "B2559"],
