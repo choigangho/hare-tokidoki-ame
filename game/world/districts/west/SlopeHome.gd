@@ -48,6 +48,12 @@ const AGAIN := [
 	[[Vector2(138.52,-100.20),Vector2(142.90,-95.42),Vector2(143.40,-95.88),Vector2(139.02,-100.66)],20.4,.01],
 	[[Vector2(143.33,-95.60),Vector2(140.50,-93.03),Vector2(140.05,-93.55),Vector2(142.75,-96.0)],20.4,.01],
 	[[Vector2(140.25,-93.60),Vector2(141.30,-92.55),Vector2(141.70,-92.70),Vector2(140.80,-93.75)],20.4,.01]]
+## 붉은 타일집과 돌계단 사이의 구운 옛 담. 석축(BayLane.west_bank)이 그 자리에 선다.
+const OLD_BANK := [Vector2(113.79,-81.67),Vector2(115.45,-81.65),Vector2(114.60,-82.66),Vector2(111.32,-85.40),Vector2(111.02,-85.35)]
+
+static func strip_bank(src: Mesh,low: float) -> Mesh:
+	return without(src,PackedVector2Array(OLD_BANK),low,.01)
+
 static func strip(src: Mesh) -> Mesh:
 	var result := src
 	for home: Array in AGAIN:
