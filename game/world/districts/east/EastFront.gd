@@ -177,12 +177,28 @@ func b(x: float,y: float,z: float,w: float,h: float,d: float,tint: String) -> vo
 		return
 	solid(skin,x,y,z,w,h,d,faded(tint),clampf(least*.16,.0012,.009))
 
-# 큰 판. 앞면을 잘게 나누어 물때가 아래로 번진다.
+# 큰 판. 앞면을 잘게 나누어 물때가 아래로 번진다. 빛깔이 짙은 판은 칠한 철판 간판이라 이음매와 접은 테, 나사, 귀퉁이의 녹이 있다.
 func slab(x: float,y: float,z: float,w: float,h: float,d: float,tint: String) -> void:
 	const R := .009
 	var hue := Color(tint)
+	var sign := hue.s>.42 and w>.9 and h>.6
+	var skin := "satin" if sign else "coat" if w*h>1.2 else "plain"
 	solid("plain",x,y,z-.0006,w,h,d,tint,R)
-	patch("plain",Vector3(x-w*.5+R,y-h*.5+R,z+d*.5),Vector3(w-R*2.,0,0),Vector3(0,h-R*2.,0),hue,.3)
+	patch(skin,Vector3(x-w*.5+R,y-h*.5+R,z+d*.5),Vector3(w-R*2.,0,0),Vector3(0,h-R*2.,0),hue,.3)
+	if not sign:
+		return
+	var face_z := z+d*.5
+	var rim := hue.darkened(.22).to_html(false)
+	for side: float in [-1.,1.]:
+		solid("steel",x,y+side*(h*.5-.014),face_z+.006,w,.026,.020,rim,.003)
+		solid("steel",x+side*(w*.5-.014),y,face_z+.006,.026,h-.05,.020,rim,.003)
+	var sheets := maxi(1,roundi(w/1.25))
+	for i in range(1,sheets):
+		solid("steel",x-w*.5+w*i/sheets,y,face_z+.0005,.005,h-.05,.002,hue.darkened(.45).to_html(false),.0005)
+	for i in sheets+1:
+		for side: float in [-1.,1.]:
+			var px := clampf(x-w*.5+w*i/sheets,x-w*.5+.05,x+w*.5-.05)
+			stud(Vector3(px,y+side*(h*.5-.055),face_z+.001),.009,hue.darkened(.35))
 
 func bar(from: Vector3,to: Vector3,w: float,tint: String) -> void:
 	var way := to-from
