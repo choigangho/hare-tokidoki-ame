@@ -2,9 +2,12 @@ class_name HarePassMarks
 ## 학교 밑 타일 길(N154·N136·N129·N116)의 자국과 통로 기둥. 짙은 물때는 통로의 보와 기둥, 체육관 쪽 담에 있고 줄 하나하나의 자리는 추정이다.
 const Stones := preload("res://world/districts/east/StoneFace.gd")
 const SOOT := Color("3a352c")
+## 교사와 나란히 선 굵은 기둥. 길 쪽 면이 여덟 단 위턱의 오른쪽 끝에 닿는다(N116).
+const PILLAR := Vector3(242.87,0,-170.07)
+const PILLAR_TURN := .2833
 
 static func build(parent: Node3D,village: Node3D,floor_at: Callable) -> void:
-	pillar(parent,village,Vector3(242.72,0,-167.35),floor_at.call(167.35),22.3)
+	pillar(parent,village,PILLAR,17.98,22.3)
 	var marks := HareMarks.new(136)
 	marks.name = "PassMarks"
 	parent.add_child(marks)
@@ -23,9 +26,9 @@ static func damp_concrete() -> ShaderMaterial:
 
 # 길가의 굵은 기둥(N116). 귀가 둥글고 밑동에 시멘트를 두툼하게 덧발랐다.
 static func pillar(parent: Node3D,village: Node3D,at: Vector3,low: float,high: float) -> void:
-	const HALF := Vector2(.44,.69)
+	const HALF := Vector2(.44,.60)
 	const ROUND := .17
-	var turn := Basis(Vector3.UP,.10)
+	var turn := Basis(Vector3.UP,PILLAR_TURN)
 	var blots := FastNoiseLite.new()
 	blots.seed = 116
 	blots.frequency = .9

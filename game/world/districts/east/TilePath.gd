@@ -7,8 +7,12 @@ const HOUSE_S := Vector3(.1577,0,.9875)
 const DEEP_BROWN := "4#432e27"
 const PALE_SLAT := "4#86704f"
 # 길 가운데 선(동, 북)
-const ROUTE := [Vector2(240.2,131.6),Vector2(241.2,135.2),Vector2(241.9,137.6),Vector2(242.4,140.1),Vector2(242.3,142.6),Vector2(242.0,145.2),Vector2(241.7,147.7),Vector2(241.5,150.2),Vector2(241.3,152.6),Vector2(241.1,155.3)]
-const HALF_WEST := 1.52
+const ROUTE := [Vector2(240.4,131.6),Vector2(241.4,134.4),Vector2(242.35,137.0),Vector2(243.1,139.6),Vector2(243.15,142.0),Vector2(242.85,144.2),Vector2(242.5,146.2),Vector2(242.25,148.1),Vector2(242.1,150.0),Vector2(241.75,152.4),Vector2(241.34,155.3)]
+# 석축 앞면의 발치와 길 동쪽 끝. 사진(N160·N154·N136)의 타일 줄눈을 한 장씩 따라가며 쟀다. 길 폭은 타일 수(갈색 집 앞 19장, 2.1m)에 맞추고, 집 자리는 그대로 두어 북 140~149의 석축은 사진보다 0.6~0.9m 서쪽에 섰다.
+const WEST_FOOT := [Vector2(239.6,135.3),Vector2(240.9,136.1),Vector2(241.65,137.6),Vector2(242.05,139.6),Vector2(242.1,142.),Vector2(241.82,144.),Vector2(241.52,146.),Vector2(241.34,148.),Vector2(241.28,149.5),Vector2(241.19,151.),Vector2(240.92,152.6),Vector2(240.55,154.2),Vector2(240.43,155.4)]
+const EAST_FOOT := [Vector2(242.2,131.),Vector2(242.45,134.),Vector2(242.85,136.),Vector2(243.1,137.),Vector2(243.6,138.2),Vector2(244.85,138.6),Vector2(242.95,150.4),Vector2(243.75,150.7),Vector2(243.75,153.3),Vector2(243.1,153.7),Vector2(242.45,154.5),Vector2(242.2,155.5)]
+# 이 길의 타일은 줄눈까지 한 장에 11cm다. 줄눈 좌표에 곱한다.
+const TILE_FIT := HareLaneTiles.TILE/.11
 const MORTAR_WALL := "2#a3957c"
 const BALCONY_RED := "7a3f2e"
 const Stones := preload("res://world/districts/east/StoneFace.gd")
@@ -54,6 +58,15 @@ func route_at(t: float) -> Vector2:
 	var i := clampi(int(t),0,ROUTE.size()-2)
 	return (ROUTE[i] as Vector2).lerp(ROUTE[i+1],t-i)
 
+# p에서 way 쪽으로 가다 line을 만나는 거리. 안 만나거나 far보다 멀면 far다.
+func reach(p: Vector2,way: Vector2,line: Array,far: float) -> float:
+	var best := far
+	for i in line.size()-1:
+		var hit: Variant = Geometry2D.segment_intersects_segment(p,p+way*far,line[i],line[i+1])
+		if hit!=null:
+			best = minf(best,p.distance_to(hit))
+	return best
+
 func route_side(t: float) -> Vector2:
 	var a := route_at(maxf(0.,t-.3))
 	var c := route_at(minf(ROUTE.size()-1.,t+.3))
@@ -64,19 +77,20 @@ func route_side(t: float) -> Vector2:
 func paving_strip() -> void:
 	var rows := []
 	var run := 0.
-	var steps := 54
+	var steps := 60
 	var last := route_at(0.)
 	for i in steps+1:
 		var t := float(i)/steps*(ROUTE.size()-1)
 		var p := route_at(t)
-		var n := route_side(t)
+		# 끝에서는 통로 타일(SchoolPass.gd)과 같은 동서 방향으로 줄을 돌려 이음이 꺾여 보이지 않게 한다.
+		var n := route_side(t).lerp(Vector2.LEFT,smoothstep(ROUTE.size()-2.4,ROUTE.size()-1.,t)).normalized()
 		run += p.distance_to(last)
 		last = p
 		var middle := floor_y(p,14.)
 		var row := []
-		# 동쪽은 집 기단까지 덮는다. 앞마당 쪽(첫 네 줄)은 난간 앞에서 멈춘다.
-		var east := 1.75 if p.y<136.8 else 2.35
-		for d: float in [HALF_WEST+.28,1.3,.75,0.,-.75,-1.35,-east]:
+		var west := reach(p,n,WEST_FOOT,1.8)
+		var east := reach(p,-n,EAST_FOOT,1.75)
+		for d: float in [west+.12,west-.12,west*.45,0.,-east*.45,-east+.12,-east]:
 			var q := p+n*d
 			# 앞마당 쪽은 난간 밑의 턱을 넘어 풀밭 위에 뜨지 않게 당긴다.
 			while p.y<137.6 and d<-.8 and absf(floor_y(q,-9.)-middle)>.16:
@@ -85,11 +99,7 @@ func paving_strip() -> void:
 			var y := floor_y(q,middle) if absf(d)<1.4 else middle
 			if absf(y-middle)>.16:
 				y = middle
-			# 석축 밑에서는 옛 아스팔트가 비어져 나오지 않게 높은 쪽을 따르고 조금 더 덮는다.
-			if d>1.:
-				var near := floor_y(p+n*1.35,middle)
-				y = maxf(middle,near if absf(near-middle)<.16 else middle)+(.11 if d>1.4 else .035)
-			row.append([Vector3(q.x,y+.036,-q.y),Vector2(run,d)])
+			row.append([Vector3(q.x,y+.036,-q.y),Vector2(run,d)*TILE_FIT])
 		rows.append(row)
 	var cells := []
 	for i in steps:
@@ -124,13 +134,15 @@ func west_wall(village: Node3D) -> void:
 	rng.seed = 1790
 	for corner: Vector2 in [Vector2(231.9,135.75),Vector2(234.0,135.3),Vector2(236.4,135.0),Vector2(238.6,134.95)]:
 		line.append(corner)
-	for i in 23:
-		var t := 1.05+i*.36
-		if t>ROUTE.size()-1.05:
-			break
-		line.append(route_at(t)+route_side(t)*(HALF_WEST+.18))
+	# 돌면이 WEST_FOOT에 오도록 돌 두께와 기울기만큼 뒤로 물린 줄
+	var face := PackedVector2Array(HareTileSteps.offset_line(WEST_FOOT,-.30))
+	for i in face.size()-2:
+		var n := maxi(1,roundi(face[i].distance_to(face[i+1])/.9))
+		for k in n:
+			line.append(face[i].lerp(face[i+1],float(k)/n))
 	# 학교 옆 석축(SchoolPass.gd)의 첫 점까지 잇는다.
-	line.append(Vector2(239.46,155.15))
+	line.append(face[-2])
+	line.append(Vector2(240.27,155.15))
 	for i in line.size()-1:
 		var a: Vector2 = line[i]
 		var c: Vector2 = line[i+1]
@@ -142,6 +154,10 @@ func west_wall(village: Node3D) -> void:
 		var low := floor_y(mid-Vector2(-u.y,u.x)*.8,12.) if i>3 else 11.4+(238.7-mid.x)*.42
 		# 아래로 갈수록 조금 나온다.
 		var lean := turn*Basis(Vector3.RIGHT,-.07)
+		# 길이 좁아지며 비운 옛 길 자리를 벽 높이까지 흙으로 채운다.
+		if i>3:
+			var back := Vector2(-u.y,u.x)
+			prism([a+back*.10,c+back*.10,c+back*2.2,a+back*2.2],10.5,top-.03,"s#6f6a5c")
 		# 마지막 칸은 SchoolPass.gd의 돌면이 앞을 지나므로 갓돌만 얹는다.
 		if i<line.size()-2:
 			piece(Vector3(mid.x,(low-.4+top)*.5,-mid.y),Vector3(a.distance_to(c)+.10,top-low+.4,.24),"rubble",lean)
@@ -206,6 +222,8 @@ func brown_front() -> void:
 	planks(9.40,12.10,17.50,19.38,.775)
 	bar(Vector3(1.05,19.38,.88),Vector3(LONG+.1,19.38,.88),.10,"4a3c34")
 	b(2.15,14.30,.24,4.2,.08,.34,"s#9a978d")
+	# 석축 쪽으로 튀어나와 길을 좁히는 콘크리트 턱(N160·N154)
+	b(5.25,14.12,.46,1.90,.80,.50,"s#74777a")
 	# 판벽 모서리와 처마를 받치는 빗대, 홈통
 	b(10.10,15.9,.15,.10,3.0,.14,"5a4030")
 	pipe_at([Vector3(12.0,19.2,.86),Vector3(12.05,17.2,.62),Vector3(12.05,16.6,.24),Vector3(12.05,12.75,.24)],.05,"8d979f")

@@ -2531,7 +2531,7 @@ func check_stair_parking() -> void:
 func check_school_road() -> void:
 	var walker := town.walker
 	for row: Array in [[[Vector2(226.4,129.2),Vector2(229.0,128.6),Vector2(231.8,128.0),Vector2(235.4,127.95),Vector2(238.2,127.6)],[-.95,0.,.95]],
-		[[Vector2(241.1,155.6),Vector2(240.9,158.5),Vector2(240.95,162.0),Vector2(241.2,166.0)],[-.8,0.,.55]]]:
+		[[Vector2(240.95,155.6),Vector2(240.8,158.5),Vector2(240.85,162.0),Vector2(241.05,166.0)],[-.12,0.,.12]]]:
 		for shift: float in row[1]:
 			var route := PackedVector3Array()
 			for p: Vector2 in row[0]:
@@ -2550,7 +2550,7 @@ func check_school_road() -> void:
 					return
 				route.reverse()
 	# 선 자리(x, 북쪽 y)에서 미는 방향과 넘지 말아야 할 선
-	for push: Array in [[Vector2(231.8,128.2),Vector2(0,1),129.75],[Vector2(236.5,128.4),Vector2(0,1),129.70],[Vector2(231.8,128.2),Vector2(0,-1),126.05],[Vector2(240.9,159.6),Vector2(1,0),243.1],[Vector2(240.9,157.0),Vector2(-1,0),239.45]]:
+	for push: Array in [[Vector2(231.8,128.2),Vector2(0,1),129.75],[Vector2(236.5,128.4),Vector2(0,1),129.70],[Vector2(231.8,128.2),Vector2(0,-1),126.05],[Vector2(240.9,159.6),Vector2(1,0),242.0],[Vector2(240.9,157.0),Vector2(-1,0),240.22]]:
 		var at: Vector2 = push[0]
 		var way: Vector2 = push[1]
 		walker.reset()
@@ -2814,11 +2814,11 @@ func check_stationery() -> void:
 func check_side_gym() -> void:
 	var walker := town.walker
 	# 체육관 계단 발치부터 동쪽 도로까지. 가운데와 좌우를 모두 왕복한다.
-	var line := PackedVector2Array([Vector2(241.08,-152.65),Vector2(244.91,-152.67),
+	var line := PackedVector2Array([Vector2(241.5,-152.65),Vector2(244.91,-152.67),
 		Vector2(245.39,-152.77),Vector2(255.56,-157.13),Vector2(259.33,-159.62),
 		Vector2(280.63,-165.59),Vector2(283.92,-166.83),Vector2(284.33,-167.1),Vector2(285.4,-168.17)])
 	for offset: float in [0.,-.18,.18]:
-		var route := PackedVector3Array([Vector3(241.08,0,-155.23)])
+		var route := PackedVector3Array([Vector3(241.15,0,-155.23)])
 		for i in range(line.size()):
 			var tangent := line[mini(i+1,line.size()-1)]-line[maxi(i-1,0)]
 			var p := line[i]+tangent.normalized().orthogonal()*offset
@@ -2868,9 +2868,9 @@ func check_gym() -> void:
 	# 타일 길에서 학교 밑을 지나 계단을 오르고, 위에서 두 갈래로 나뉜다. 가운데와 양쪽을 왕복한다.
 	var forks := [[Vector2(241.9,-185.6),Vector2(241.7,-188.2)],[Vector2(246.4,-183.45),Vector2(249.4,-184.6)]]
 	for fork: Array in forks:
-		for shift: float in [-.32,0.,.32]:
+		for shift: float in [-.12,0.,.12]:
 			var route := PackedVector3Array()
-			for p: Vector2 in [Vector2(241.1,-155.3),Vector2(241.1,-162.),Vector2(241.25,-167.),Vector2(241.9,-173.4),Vector2(242.2,-175.6),Vector2(243.1,-181.)]:
+			for p: Vector2 in [Vector2(240.95,-155.3),Vector2(240.8,-162.),Vector2(241.25,-167.),Vector2(241.7,-169.7),Vector2(242.3,-173.4),Vector2(242.45,-176.),Vector2(243.1,-181.)]:
 				route.append(Vector3(p.x+shift,0,p.y))
 			var last: Vector2 = Vector2(242.9,-182.4) if fork==forks[0] else Vector2(243.5,-182.4)
 			for p: Vector2 in [last]+fork:
@@ -2903,7 +2903,7 @@ func check_gym() -> void:
 			failed = true
 			return
 		yard.reverse()
-	for item: Array in [[Vector2(239.6,-164.),16.5],[Vector2(243.2,-164.),16.5],[Vector2(242.7,-167.35),17.05],[Vector2(244.05,-178.5),19.8],[Vector2(243.95,-184.05),21.6],[Vector2(247.,-185.2),22.3]]:
+	for item: Array in [[Vector2(240.3,-164.),16.3],[Vector2(241.95,-164.),16.3],[Vector2(242.87,-170.07),18.1],[Vector2(244.05,-178.5),19.8],[Vector2(243.95,-184.05),21.6],[Vector2(247.,-185.2),22.3]]:
 		walker.foot_y = item[1]
 		if is_finite(walker.height_at(item[0])) and not walker.near_obstacle(item[0]):
 			push_error("[town] 학교 밑 통로 석축·기둥·난간 충돌 누락 "+str(item[0]))

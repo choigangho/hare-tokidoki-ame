@@ -4,9 +4,10 @@ extends Node3D
 ## 알림판과 종이 안내의 글, 자전거 자리의 앞뒤 순서는 지어낸 것이다.
 const Steps := preload("res://world/districts/east/StepsProps.gd")
 const WALL_STEP := .187
+const LANE: Array = preload("res://world/districts/east/SchoolPass.gd").LANE
 const FENCE_TOP := 19.5
 # 체육관 쪽 턱 위의 철망(SchoolPass.gd의 EAST_LINE에서 30 cm 안쪽)
-const FENCE := [Vector2(243.5,-157.),Vector2(243.6,-160.),Vector2(243.6,-163.),Vector2(243.5,-166.),Vector2(243.4,-168.5),Vector2(243.35,-169.75)]
+const FENCE := [Vector2(242.45,-157.),Vector2(242.22,-160.),Vector2(242.15,-163.),Vector2(242.35,-166.),Vector2(242.75,-167.6),Vector2(243.35,-169.75)]
 var level_of: Callable
 var gear: HareStreetProps
 var marks: HareMarks
@@ -94,22 +95,21 @@ func wall_pipe(key: String,label: String,foot: Vector3,out: Vector3,tall: float)
 	var at := low-up*(.15/up.y)+out*(push-.035)
 	gear.put(key,Transform3D(turn,Vector3(at.x,foot.y,at.z)))
 	feet.append(foot+out*.10)
-	marks.put("stain",Vector3(foot.x,foot.y,foot.z)+out*.22,Vector3.UP,Vector2(.7,.7),.9)
 
 func wall_pipes() -> void:
 	var east := Vector3.LEFT
 	var west := Vector3.RIGHT
-	wall_pipe("school_wall_pipe","TileStoneWest",ground(240.25,-149.1,14.9),west,3.0)
-	wall_pipe("school_wall_pipe","PassStoneEast",ground(243.1,-159.3,15.6),east,3.0)
-	wall_pipe("school_wall_pipe_low","PassStoneEast",ground(243.1,-165.7,16.8),east,1.7)
-	wall_pipe("school_wall_pipe_tall","PassStoneWest",ground(239.5,-160.1,15.7),west,6.9)
+	wall_pipe("school_wall_pipe","TileStoneWest",ground(241.36,-149.1,14.9),west,3.0)
+	wall_pipe("school_wall_pipe","PassStoneEast",ground(241.93,-159.3,15.6),east,3.0)
+	wall_pipe("school_wall_pipe_low","PassStoneEast",ground(241.85,-163.8,16.2),east,1.7)
+	wall_pipe("school_wall_pipe_tall","PassStoneWest",ground(240.3,-159.1,15.5),west,6.9)
 
 # 석축의 물구멍. 관 토막이 돌 사이에서 조금 나오고 밑으로 물때가 흐른다.
 func weep_holes() -> void:
 	for spot: Array in [["PassStoneEast",-155.6,1.25],["PassStoneEast",-156.9,2.35],["PassStoneEast",-157.6,1.05],["PassStoneEast",-158.7,2.10],["PassStoneEast",-160.9,1.45],["PassStoneEast",-162.7,2.20],["PassStoneEast",-163.6,1.10],["TileStoneWest",-146.4,1.7],["TileStoneWest",-150.6,1.5]]:
 		var east: bool = spot[0]=="PassStoneEast"
 		var out := Vector3.LEFT if east else Vector3.RIGHT
-		var foot := ground(241.4,spot[1],15.)
+		var foot := ground(241.3 if spot[0]=="PassStoneEast" else 242.5,spot[1],15.)
 		var from := foot+Vector3.UP*(spot[2] as float)
 		var hit := stone(spot[0],from,-out,Vector3.INF)
 		if not hit.is_finite():
@@ -129,25 +129,31 @@ func bike(key: String,x: float,z: float,yaw: float,tint := "ffffff",lean := 0.) 
 # 동쪽 석축 밑에 세운 자전거(N129·N136)와 기둥 옆 한 대(N116)
 # 자전거 칠은 화면에서 옅어지는 만큼 진하게 준다.
 func parked() -> void:
-	bike("school_bike_white",242.42,-156.35,1.42)
-	bike("bike_city",242.62,-158.25,1.70,"07177a")
-	bike("bike_city",242.62,-160.20,1.45,"b35e04")
-	bike("school_bike_blue",242.42,-161.95,1.92)
-	bike("bike_city",242.72,-164.60,1.62,"0b0d10")
+	bike("school_bike_white",241.75,-156.35,1.42)
+	bike("bike_city",241.63,-158.25,1.70,"07177a")
+	bike("school_bike_blue",241.45,-160.9,1.70)
+	bike("bike_city",241.80,-166.35,1.50,"b35e04")
 
 # 길 가운데의 쇠 격자 뚜껑, 어귀 손잡이, 철망에 걸어 둔 공기 펌프
 func lane_iron() -> void:
-	for p: Vector2 in [Vector2(241.116,-164.19),Vector2(241.797,-172.36)]:
+	for p: Vector2 in [Vector2(241.80,-153.1),Vector2(241.25,-158.65),Vector2(241.28,-163.85),Vector2(242.02,-171.2),Vector2(242.75,-174.3)]:
 		var mid := ground(p.x,p.y,16.5)
 		var rise := (ground(p.x,p.y-.5,mid.y).y-ground(p.x,p.y+.5,mid.y).y)
-		gear.put("school_grate",Transform3D(Basis(Vector3.RIGHT,atan(rise)),mid+Vector3.UP*.014))
-	var a := ground(239.96,-162.6,16.2)
-	var c := ground(239.98,-163.6,16.4)
+		# 걷는 바닥은 12.5cm 칸이라 2cm까지 어긋난다. 통로에서는 타일과 같은 높이표를 쓴다.
+		for i in LANE.size()-1:
+			var a: Vector3 = LANE[i]
+			var c: Vector3 = LANE[i+1]
+			if p.y<=a.z and p.y>c.z:
+				mid.y = lerpf(a.y,c.y,(p.y-a.z)/(c.z-a.z))
+				rise = (c.y-a.y)/(a.z-c.z)
+		gear.put("school_grate",Transform3D(Basis(Vector3.RIGHT,atan(rise)),mid+Vector3.UP*(.066 if p.y>-155. else .032)))
+	var a := ground(240.72,-168.35,17.3)
+	var c := ground(240.86,-169.55,18.1)
 	gear.put("school_grab_rail",Transform3D(Basis(c-a,Vector3.UP,(c-a).cross(Vector3.UP).normalized()),(a+c)*.5))
 	for t: float in [0.,.5,1.]:
 		feet.append(a.lerp(c,t))
-	var foot := ground(242.6,-164.05,16.4)+Vector3.UP*1.05
-	var hit := stone("PassStoneEast",foot,Vector3.RIGHT,Vector3(243.2,foot.y,foot.z))
+	var foot := ground(241.4,-164.6,16.4)+Vector3.UP*1.05
+	var hit := stone("PassStoneEast",foot,Vector3.RIGHT,Vector3(241.95,foot.y,foot.z))
 	gear.put("school_pump",Transform3D(Basis(Vector3.UP,-PI*.5)*Basis(Vector3.RIGHT,-.06),hit+Vector3.RIGHT*.015))
 
 # 턱 위의 옅은 초록 철망과 종이 안내, 안쪽의 종려나무
@@ -165,7 +171,7 @@ func fence() -> void:
 	net(nets)
 	# 남쪽 끝 기둥. 칸마다 기둥이 북쪽 끝에 있다.
 	gear.put("school_fence_post",Transform3D(Basis(Vector3.UP,-PI*.5),Vector3(FENCE[0].x,FENCE_TOP,FENCE[0].y+.8)))
-	gear.put("school_banner",Transform3D(Basis(Vector3.UP,-PI*.5),Vector3(243.585,FENCE_TOP+.12,-161.15)))
+	gear.put("school_banner",Transform3D(Basis(Vector3.UP,-PI*.5),Vector3(242.18,FENCE_TOP+.12,-161.15)))
 	gear.put("school_palm",Transform3D(Basis(Vector3.UP,.7).scaled(Vector3.ONE*1.08),Vector3(245.3,18.95,-156.9)))
 
 # 서쪽 석축 위에서 둥글게 다듬은 상록수(N129)

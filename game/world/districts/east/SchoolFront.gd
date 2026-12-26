@@ -12,7 +12,7 @@ const GYM_CROWN := 32.3
 const CREAM_STEEL := "6#cbc8ba"
 const CREAM_WALL := "2#9a9a95"
 const RAIL_BLACK := "2c2f33"
-const WALL_LINE := [Vector2(243.2,157.0),Vector2(243.35,155.2),Vector2(243.75,154.1),Vector2(244.5,153.75),Vector2(245.9,154.2),Vector2(247.8,155.0),Vector2(250.1,155.9),Vector2(252.4,156.9),Vector2(254.5,157.9),Vector2(256.75,159.2),Vector2(258.95,160.6),Vector2(261.35,161.35),Vector2(271.1,164.08),Vector2(276.0,165.5),Vector2(280.6,166.98),Vector2(283.0,167.95),Vector2(283.75,168.75),
+const WALL_LINE := [Vector2(242.5,157.0),Vector2(242.6,155.5),Vector2(243.0,154.4),Vector2(244.5,153.77),Vector2(245.9,154.2),Vector2(247.8,155.0),Vector2(250.1,155.9),Vector2(252.4,156.9),Vector2(254.5,157.9),Vector2(256.75,159.2),Vector2(258.95,160.6),Vector2(261.35,161.35),Vector2(271.1,164.08),Vector2(276.0,165.5),Vector2(280.6,166.98),Vector2(283.0,167.95),Vector2(283.75,168.75),
 	Vector2(283.3,170.6),Vector2(281.9,173.2),Vector2(280.35,175.4),Vector2(279.3,176.75)]
 const REST_LINE := [Vector2(278.75,178.35),Vector2(277.1,181.3),Vector2(276.3,182.75)]
 # 운동장 쇠문 기둥의 가운데
