@@ -218,39 +218,70 @@ func doorway() -> void:
 	# 문 오른쪽 벽에 붙은 바랜 그림
 	block(5.68,6.10,1.28,2.18,0.800,0.820,"paint_b9b4a6")
 	block(5.71,6.07,1.31,2.15,0.820,0.823,"paint_a89c8a")
-	disc(5.92,1.80,.822,.14,"paint_7a4a34")
+	disc(5.92,1.80,.822,.14,"paint_5d7a80")
 
-# 사진 자리의 옛 음료 기계. 무늬는 붉은 물결로 바꿨고 이름은 지어냈다.
+# 앞판에 얇게 붙인 한 가지 색 그림. 조각은 볼록한 꼴이고 점은 앞에서 보아 시계 방향이다.
+func decal(title: String,shapes: Array,z: float,tint: String) -> void:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for shape: PackedVector2Array in shapes:
+		for k in range(1,shape.size()-1):
+			for p: Vector2 in [shape[0],shape[k],shape[k+1]]:
+				tool.set_normal(Vector3.BACK)
+				tool.add_vertex(at(p.x,p.y,z))
+	var sheet := MeshInstance3D.new()
+	sheet.name = title
+	sheet.mesh = tool.commit()
+	sheet.material_override = HarePartGrain.of("painted",tint)
+	add_child(sheet)
+
+func box(x0: float,x1: float,y0: float,y1: float) -> PackedVector2Array:
+	return PackedVector2Array([Vector2(x0,y0),Vector2(x0,y1),Vector2(x1,y1),Vector2(x1,y0)])
+
+func dot(x: float,y: float,r: float) -> PackedVector2Array:
+	var ring := PackedVector2Array()
+	for k in 20:
+		ring.append(Vector2(x+r*sin(k*TAU/20.),y+r*cos(k*TAU/20.)))
+	return ring
+
+# 사진 자리의 옛 음료 기계. 원본의 퍼지는 붉은 줄은 욱일기로 보여 쓰지 않는다(사용자 결정).
+# 크림색과 청록 두 색에 탄산 방울과 병 그림이고, 이름은 지어냈다.
 func drinks() -> void:
 	const X0 := 5.98
 	const X1 := 6.74
 	const Z := 1.28
+	const L := X0+.014
+	const R := X1-.014
 	block(X0,X1,.17,2.28,.62,Z,"paint_dedcd4")
-	# 붉은 물결 줄. 가운데 흰 타원 자리는 비워 둔다.
-	var waves := SurfaceTool.new()
-	waves.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for field: Array in [[.38,1.60,11,Vector2(X0+.38,1.42),Vector2(.24,.115)],[2.07,2.25,2,Vector2(X0+.38,2.155),Vector2(.27,.05)]]:
-		var step: float = (field[1]-field[0])/field[2]
-		var hub: Vector2 = field[3]
-		var gap: Vector2 = field[4]
-		for row in int(field[2]):
-			for k in 48:
-				var x0 := X0+.02+.015*k
-				var mid: float = field[0]+step*(row+.5)
-				if Vector2((x0+.0075-hub.x)/gap.x,(mid-hub.y)/gap.y).length()<1.:
-					continue
-				var a := mid+.016*sin(k*TAU/12.)
-				var b := mid+.016*sin((k+1)*TAU/12.)
-				var h := step*.24
-				for p: Vector2 in [Vector2(x0,a-h),Vector2(x0,a+h),Vector2(x0+.015,b+h),Vector2(x0,a-h),Vector2(x0+.015,b+h),Vector2(x0+.015,b-h)]:
-					waves.set_normal(Vector3.BACK)
-					waves.add_vertex(at(p.x,p.y,Z+.004))
-	var sheet := MeshInstance3D.new()
-	sheet.name = "DrinkWaves"
-	sheet.mesh = waves.commit()
-	sheet.material_override = HarePartGrain.of("painted","9a5a52")
-	add_child(sheet)
-	letter("ゆうなぎ",at((X0+X1)*.5,2.155,Z+.012),.125,"2f6a9c")
+	# 아래 판은 비스듬히 넘실대는 경계로 나눈다. 경계를 따라 겨자색 띠가 하나 지난다.
+	var pool: Array = []
+	var ribbon: Array = []
+	for k in 32:
+		var t := k/32.
+		var u := (k+1)/32.
+		var x := lerpf(L,R,t)
+		var w := lerpf(L,R,u)
+		var a := 1.10+.26*smoothstep(0.,1.,t)
+		var b := 1.10+.26*smoothstep(0.,1.,u)
+		pool.append(PackedVector2Array([Vector2(x,.34),Vector2(x,a),Vector2(w,b),Vector2(w,.34)]))
+		ribbon.append(PackedVector2Array([Vector2(x,a+.022),Vector2(x,a+.052),Vector2(w,b+.052),Vector2(w,b+.022)]))
+	decal("DrinkPool",pool,Z+.003,"4f8f8c")
+	decal("DrinkRibbon",ribbon,Z+.003,"c9a350")
+	decal("DrinkName",[box(L,R,2.07,2.262)],Z+.003,"4f8f8c")
+	# 방울은 병 둘레에서 위로 갈수록 작아진다.
+	var foam: Array = []
+	for item: Array in [[.17,.70,.040],[.12,.56,.022],[.21,.83,.024],[.17,.98,.015],[.29,.93,.028],[.36,1.04,.016],
+			[.33,.84,.014],[.42,.90,.020],[.44,1.08,.012],[.66,.60,.030],[.59,.50,.018],[.68,.47,.014],[.13,.44,.016]]:
+		foam.append(dot(X0+item[0],item[1],item[2]))
+	decal("DrinkFoam",foam,Z+.005,"b9d6cf")
+	# 병: 몸통, 어깨, 목, 뚜껑과 가운데 딱지
+	var c := X0+.575
+	decal("DrinkBottle",[box(c-.062,c+.062,.72,.98),
+		PackedVector2Array([Vector2(c-.062,.98),Vector2(c-.054,1.03),Vector2(c-.026,1.09),Vector2(c+.026,1.09),Vector2(c+.054,1.03),Vector2(c+.062,.98)]),
+		box(c-.026,c+.026,1.09,1.19)],Z+.006,"e4e6da")
+	decal("DrinkCap",[box(c-.032,c+.032,1.19,1.222),box(c-.062,c+.062,.80,.93)],Z+.007,"2f5f6c")
+	letter("凪",at(c,.865,Z+.012),.10,"f0ead8")
+	letter("ゆうなぎ",at((X0+X1)*.5,2.165,Z+.012),.135,"f5efdd")
 	# 병이 선 창과 단추, 돈 넣는 곳
 	block(X0+.03,X1-.03,1.74,2.05,Z,Z+.006,"26384a")
 	for k in 6:
@@ -268,9 +299,14 @@ func drinks() -> void:
 	# 아래쪽은 녹이 먹었다.
 	for k in 4:
 		block(X0-.005,X1+.005,.17+.045*k,.205+.045*k,Z-.01,Z+.014,"paint_%s" % ["5a3022","6e3e2b","7d4a33","633626"][k])
-	for k in 11:
-		var h := .03+.09*absf(sin(k*2.3))
-		block(X0+.02+.067*k,X0+.06+.067*k,.34,.34+h,Z+.005,Z+.0065,"paint_8a563e")
+	# 녹이 번진 윗가장자리는 높낮이가 고르지 않다.
+	var rust: Array = []
+	for k in 48:
+		var x := L+.01525*k
+		var a := .016+.012*sin(k*.61)+.008*sin(k*1.7+1.)
+		var b := .016+.012*sin((k+1)*.61)+.008*sin((k+1)*1.7+1.)
+		rust.append(PackedVector2Array([Vector2(x,.34),Vector2(x,.35+a),Vector2(x+.01525,.35+b),Vector2(x+.01525,.34)]))
+	decal("DrinkRust",rust,Z+.005,"7a4a35")
 	# 위에 쌓아 둔 빈 음료 상자 셋
 	for k in 3:
 		piece(at(6.36+[.0,-.04,.05][k],2.35+.125*k,.98),Vector3(.64,.105,.40),"paint_%s" % ["b4b69a","c0c2a8","b9bba4"][k],Basis(Vector3.UP,[.05,-.06,.03][k]))
