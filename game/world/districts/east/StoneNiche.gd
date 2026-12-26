@@ -130,8 +130,7 @@ func round_wall() -> void:
 		var back := -3.98-RAKE*(y-8.)/(RIM_Y-8.)
 		b(-4.45,y,back-.62,.12,.27,.72,["2#a08d6b","2#8f7d5e","2#aa9775"][k%3])
 	for i in range(0,CURVE.size()-2):
-		var inset := Vector2(0,.12)
-		guard_line(CURVE[i+1]+inset,CURVE[i+2]+inset)
+		guard_line(CURVE[i+1],CURVE[i+2])
 
 # 담 위에 이어진 블록담 다섯 줄과 갓. 안쪽은 흙으로 채운다.
 func fence_rim() -> void:
@@ -415,6 +414,7 @@ func stairs() -> void:
 	for k in 2:
 		rock(Vector3(-.27+k*.13,LEDGE_Y-.10-k*.62,-3.78+k*.74),Vector3(.16,.44,.86),["625b50","6d655a"][k],Basis(Vector3.RIGHT,.70),.022,.02)
 	guard_line(Vector2(STEP_A,-2.60),Vector2(STEP_END+.5,-2.60))
+	guard_line(Vector2(STEP_A,-3.1),Vector2(STEP_END+.4,-3.1))
 	guard_line(Vector2(STEP_END+.5,-2.60),Vector2(STEP_END+.3,-4.2))
 	guard_line(Vector2(STEP_A,-2.60),Vector2(STEP_A,-3.86))
 
