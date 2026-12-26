@@ -183,12 +183,17 @@ def meshes(path):
     v[:,2] += np.sign(z)*side*(3.1*np.exp(-((y-110)/19)**2)
                  -.7*np.exp(-((y-87)/11)**2)+2*np.exp(-((y-130)/17)**2))
     snout = smooth((158-x)/13)
-    philtrum = np.exp(-((y-131)/5)**2-(z/1.72)**2)
-    pad = np.exp(-((a-10)/9.0)**2-((y-129)/7.8)**2)
-    seam = np.exp(-((y-134.2-2.1*np.sin(a*.24))/1.7)**2-(a/17)**4)
-    v[:,0] += snout*(2.1*philtrum-3.1*pad+1.65*seam)
-    v[:,1] += snout*(.8*pad+.9*seam)
-    v[:,1] -= 2.4*np.exp(-((x-165)/19)**2)*smooth((y-136)/11)
+    # Form the mouth in the continuous skin. The lip turns under the pads
+    # and fades into the cheek before reaching the whisker roots.
+    groove = np.exp(-((y-131)/4.7)**2-(z/1.38)**2)
+    pad = np.exp(-((a-8.2)/8.7)**2-((y-130.4)/6.1)**2)
+    line = 134.7+1.62*(1-np.exp(-(a/4.4)**2))-.004*a*a
+    crease = np.exp(-((y-line)/1.14)**2-(a/12.9)**4)
+    chin = np.exp(-((y-141.6)/4.1)**2-(z/12.5)**2)
+    v[:,0] += snout*(1.46*groove-2.65*pad+2.17*crease-2.57*chin)
+    # Let the bridge roll into the top of the nose at a shallow angle.
+    v[:,0] -= 1.78*snout*np.exp(-((y-120.5)/4.9)**2-(z/6.8)**2)
+    v[:,1] -= 2.9*np.exp(-((x-165)/19)**2)*smooth((y-136)/11)
     # Round the lower cheek transition where the two coats meet.
     v[:,0] += .9*np.exp(-((a-31)/14)**2-((y-119)/13)**2)*front
     v[:,0] -= 1.4*np.exp(-((y-119)/9)**2-(z/8.4)**2)*snout
@@ -199,10 +204,11 @@ def meshes(path):
         np.add.at(n,k,normals)
     n=unit(n)
     colors=pigments(path,v,n)
-    # Locally attenuate the crease below the pads and soften white throat.
-    colors *= (1-.52*snout*seam-.49*snout*philtrum)[:,None]
+    # The recess carries soft pigment, without a separate stroke on the fur.
+    colors *= (1-.82*snout*crease-.40*snout*groove)[:,None]
     bib = smooth((173-y)/29)*smooth((y-124)/10)*smooth((180-x)/22)
-    colors += (np.array([.71,.65,.56])-colors)*(.21*bib*smooth((abs(z)-4)/6))[:,None]
+    colors += (np.array([.71,.65,.56])-colors)*(.20*bib*smooth((abs(z)-4)/6))[:,None]
+    colors += (np.array([.74,.68,.60])-colors)*(.33*snout*chin)[:,None]
     rng=np.random.default_rng(82)
     pieces=[]
     # Input coordinates are side-view x, down y and lateral z. Blender looks -Y.
@@ -215,12 +221,6 @@ def meshes(path):
     def grid(m,k):
         j=np.arange(m*k).reshape(m,k)[:-1,:-1].ravel()[:,None]
         return j+[0,1,k+1,k]
-
-    def pearl(name,center,r,color,taper=0):
-        lat,lon=np.mgrid[-np.pi/2:np.pi/2:19j,0:2*np.pi:33j]
-        off=np.stack([np.cos(lat)*np.cos(lon),np.sin(lat),
-                      np.cos(lat)*np.sin(lon)*(1-taper*np.sin(lat))],2)
-        put(name,center+off*r,grid(19,33),color)
 
     def thread(p,r,color):
         t=unit(np.gradient(p,axis=0))
@@ -297,26 +297,33 @@ def meshes(path):
             yy=124+i%5*2.25+rng.uniform(-.65,.65)
             zz=s*(10+2.95*(i%4)+rng.uniform(-.85,.85))
             x0=depth(np.array(yy),np.array(zz))
-            pts=np.array([x0+1,yy,zz])+t*[-rng.uniform(-14,12),rng.uniform(-19,20),s*rng.uniform(35,49)]
+            # Pigment follows the actual roots rather than a regular dot grid.
+            zone=(x<148)&(abs(y-yy)<2.8)&(abs(z-zz)<2.8)
+            spot=np.exp(-((y[zone]-yy)/.72)**2-((z[zone]-zz)/1.03)**2)
+            colors[zone]*=(1-.67*spot)[:,None]
+            pts=np.array([x0+.53,yy,zz])+t*[-rng.uniform(2,13),rng.uniform(-19,20),s*rng.uniform(35,49)]
             pts+=t*t*[12,rng.uniform(3,17),0]
-            thread(pts,rng.uniform(.16,.25),[.77,.70,.58])
+            thread(pts,rng.uniform(.13,.205),[.77,.70,.58])
         for i in range(4):
             thread([156,83,s*22]+t*[-12,-21,s*(7+i*4)]+t*t*[-6,-3,0],.155,[.84,.75,.65])
-        # Tapered crescent nostril and a row of whisker follicles.
-        j=t[:,0]
-        thread(np.stack([130.6-1.1*j,123.5+.33*j+2.1*j*j,s*(7.3-5.1*j)],1),
-               1.32,[.023,.008,.006])
-        for k in range(9):
-            y0=123+(k//3)*3.5
-            z0=s*(11+2.7*(k%3)+(k//3)*1.3)
-            pearl('Follicles',[depth(np.array(y0),np.array(z0)),y0,z0],
-                  [.48,.53,.82],[.049,.029,.022])
-        line=134.3+2.1*np.sin(t[:,0]*3.8)
-        zz=s*15.6*t[:,0]
-        thread(np.stack([depth(line,zz)-.35,line,zz],1),.75,[.053,.025,.018])
-    lip=np.linspace(128.7,134.72,21)
-    thread(np.stack([depth(lip,lip*0)-.5,lip,lip*0],1),.62,[.056,.021,.011])
-    pearl('Nose',[133.5,124.6,0],[4.4,4.6,7.42],[.227,.081,.055],.67)
+    # A rounded triangular nose leather. Sculpt both alar slits directly
+    # into the front surface so they remain recessed in profile.
+    lat,lon=np.mgrid[-np.pi/2:np.pi/2:81j,0:2*np.pi:161j]
+    h=np.sin(lat)
+    px=np.cos(lat)*np.cos(lon)
+    pz=np.cos(lat)*np.sin(lon)*(1-.56*h)
+    py=124.65+4.23*h
+    width=abs(pz)
+    slit=125.29-1.02*np.exp(-((width-.74)/.29)**2)+.12*width
+    ala=np.exp(-((py-slit)/.91)**2-((width-.75)/.365)**4)*smooth(-px/.29)
+    ridge=np.exp(-(pz/.11)**2)*smooth((py-124.7)/3.6)
+    nx=134.6+4.44*px+1.02*ala+.26*ridge+.94*h*h
+    leather=np.stack([nx,py,pz*6.91],2)
+    edge=smooth((h+.92)/.47)*smooth((1.08-width)/.42)
+    tint=np.array([.068,.027,.018])+edge[...,None]*[.27,.106,.066]
+    tint*=1-.39*ridge[...,None]
+    tint+=(np.array([.014,.006,.004])-tint)*smooth(ala/.94)[...,None]
+    put('Nose',leather,grid(*lat.shape),tint.reshape(-1,3))
 
     # Area-weighted micro tufts, oriented with the fur rather than the camera.
     area=np.linalg.norm(normals,axis=1)
@@ -344,6 +351,8 @@ def meshes(path):
     length=rng.uniform(2.1,6.2,len(p))*(1-.636*face)*(1-.69*smooth((y-406)/24))
     sockets=np.exp(-((abs(z)-23)/11)**2-((y-96)/8)**2)*face
     length*=1-.94*smooth((sockets-.21)/.15)
+    muzzle=smooth((149-x)/9)*smooth((y-118)/5)*smooth((143-y)/5)
+    length*=1-.68*muzzle
     hair=np.stack([p+width,p-width,p+axis*length[:,None]],1)
     hair[:,:,1]=np.minimum(hair[:,:,1],449.73)
     put('Guard hairs',hair,np.arange(len(p)*3).reshape(-1,3),np.repeat(tone.clip(0,1),3,0),
