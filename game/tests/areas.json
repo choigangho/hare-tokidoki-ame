@@ -34,6 +34,15 @@
 	["MidGoods", "res://world/districts/east/MidGoods.gd", "build_mid", "wh", "feet"],
 	["EastGoods", "res://world/districts/east/EastGoods.gd", "build_east", "wh", "feet"],
 	["RearGoods", "res://world/districts/east/RearGoods.gd", "build_rear", "wh", "feet"]]},
+"N077": {"at": [303, -188.5], "reach": 60, "eye": 1.7, "parts": [
+	["ShrineLane", "res://world/districts/east/ShrineLane.gd", "build_lane", "vh", "feet"],
+	["TeaLane", "res://world/districts/east/TeaLane.gd", "build_tea", "vh", "feet"],
+	["TinRow", "res://world/districts/east/TinRow.gd", "build_row", "vh", "feet"],
+	["LaneRow", "res://world/districts/east/LaneRow.gd", "build_lane_row", "vh", "feet"],
+	["LotHome", "res://world/districts/east/LotHome.gd", "build_home", "vh", ""],
+	["HillEnd", "res://world/districts/east/HillEnd.gd", "build_hill_end", "vh", "feet"],
+	["UpperLane", "res://world/districts/east/UpperLane.gd", "build_lane", "vh", "feet"],
+	["GableHouse", "res://world/districts/east/GableHouse.gd", "build_tile_house", "vh", ""]]},
 "N060": {"at": [160, -204], "reach": 120, "eye": 1.6, "hill": true, "near": 60, "parts": [
 	["SchoolStair", "res://world/districts/west/SchoolStair.gd", "build_stair", "svhc", ""],
 	["LookoutStair", "res://world/districts/west/LookoutStair.gd", "build_top", "lvh", ""],

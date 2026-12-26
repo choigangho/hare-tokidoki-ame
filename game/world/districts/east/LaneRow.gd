@@ -107,7 +107,11 @@ func lane_roof() -> void:
 		var lifted := face*Transform3D(Basis.IDENTITY,Vector3(0,0,.005*(i%2)))
 		var skin := ribbed_skin(item[3],GAP,.72,item[6],.8,.45)
 		skin.set_shader_parameter("tin_deep",.8)
-		ribbed(lifted,box_poly(item[0],low,item[1],high),[low-.02,low+1.55,low+3.2,low+4.85],skin,
+		# 동쪽 끝 용마루는 이웃한 낮은 집의 용마루 높이로 내려앉는다.
+		var shape := box_poly(item[0],low,item[1],high)
+		if item[5]=="LaneRed":
+			shape[3] = Vector2(item[0],3.1)
+		ribbed(lifted,shape,[low-.02,low+1.55,low+3.2,low+4.85],skin,
 			func(x: float,r: int) -> float: return clampf(old+.09*sin(x*2.9+r*2.1)+.05*sin(x*7.+r),0.,1.),item[5],[],GAP,.0062)
 
 # 처마 밑: 서까래, 도리, 홈통
