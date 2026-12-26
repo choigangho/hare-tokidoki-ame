@@ -18,12 +18,12 @@ void vertex() {
 	}
 	// 육교 부근 자갈은 쇳가루로 붉게 녹슬었다(N232·N264·N268·N272).
 	east = smoothstep(224.,238.,world.x);
-	ground = world.xz*.39+world.y*vec2(.12,.19);
+	ground = world.xz*.66+world.y*vec2(.12,.19);
 }
 void fragment() {
 	vec3 rock = texture(stones,ground).rgb;
 	float luma = dot(rock,vec3(.3,.56,.14));
-	vec3 stone = mix(rock,vec3(luma),.44)*vec3(.96,.89,.84);
+	vec3 stone = mix(rock,vec3(luma),.72)*vec3(.96,.89,.84);
 	float patch_rust = .55+.45*smoothstep(.12,.42,texture(stones,ground*.13).g);
 	stone = mix(stone,vec3(luma)*vec3(1.22,.66,.34),east*patch_rust*.85);
 	// 역과 건널목 둘레의 자갈은 갈색이다. 육교 쪽은 위의 녹빛을 그대로 쓴다.
@@ -37,5 +37,5 @@ void fragment() {
 		ALBEDO = mix(stone,stone*vec3(1.,.54,.34),oxide*.83);
 	}
 	ROUGHNESS = .98;
-	NORMAL = normalize(NORMAL+mat3(VIEW_MATRIX)*stone_relief(stones,ground,.39,length(VERTEX)));
+	NORMAL = normalize(NORMAL+mat3(VIEW_MATRIX)*stone_relief(stones,ground,.66,length(VERTEX)));
 }

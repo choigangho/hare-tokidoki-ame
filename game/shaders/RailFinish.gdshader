@@ -56,15 +56,15 @@ void fragment(){
 	ROUGHNESS = .88;
 	if(kind==0){
 		// 윗면의 쇄석, 사면과 따로 모델링된 돌 알갱이까지 같은 좌표로 잇는다.
-		vec2 st = p*.39+world.y*vec2(.12,.19);
+		vec2 st = p*.66+world.y*vec2(.12,.19);
 		vec3 rock = texture(stones,st).rgb;
 		float luma = dot(rock,vec3(.3,.56,.14));
-		vec3 stone = mix(rock,vec3(luma),.44)*vec3(.96,.89,.84);
+		vec3 stone = mix(rock,vec3(luma),.72)*vec3(.96,.89,.84);
 		stone *= clamp(.79+grain,.78,1.18)*clamp(tint.r/.36,.78,1.32);
 		stone *= 1.-.66*mark.r;
-		ALBEDO = mix(stone,stone*vec3(1.,.54,.34),mark.g*.83);
+		ALBEDO = mix(stone,stone*vec3(1.,.54,.34),mark.g*.45);
 		ROUGHNESS = .98;
-		NORMAL = normalize(NORMAL+mat3(VIEW_MATRIX)*stone_relief(stones,st,.39,length(VERTEX)));
+		NORMAL = normalize(NORMAL+mat3(VIEW_MATRIX)*stone_relief(stones,st,.66,length(VERTEX)));
 	} else if(kind==1){
 		float polished = step(.48,tint.r)*smoothstep(.64,.96,face.y);
 		ALBEDO = mix(vec3(.174,.078,.041)*wear,vec3(.47,.465,.436),polished);
