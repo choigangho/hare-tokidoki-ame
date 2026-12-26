@@ -35,9 +35,10 @@ uniform sampler2D dents : hint_normal, filter_linear_mipmap_anisotropic, repeat_
 uniform float dent_depth = 1.;
 #endif
 #ifdef PARTS
-// 색만 있는 부재의 재질. 0 칠한 쇠, 1 나무, 2 시멘트, 3 회벽
+// 색만 있는 부재의 재질. 0 칠한 쇠, 1 나무, 2 시멘트, 3 회벽, 4 뒤가 안 비치는 창유리, 5 기와와 타일
 uniform sampler2DArray parts : filter_linear_mipmap_anisotropic, repeat_enable;
-// 결을 정해 둔 재질은 그 번호. -1 이면 색과 크기로 고르고, -2 는 창틀과 홈통처럼 가는 부재만 모은 메시다.
+// 결을 정해 둔 재질은 그 번호. -1 이면 색과 크기로 고르고, -2 는 창틀과 홈통처럼 가는 부재만 모은 메시다. -3 은 천이나 흙이라 결이 없다.
+// -4 는 유리와 같은 색을 창틀에도 쓴 구역의 것이라, 넓은 판만 유리로 본다.
 uniform float part = -1.;
 // 0이면 결을 셈하지 않는다(--no-grain, HareFinish.set_grain).
 uniform float parts_on = 1.;
@@ -45,7 +46,11 @@ varying flat float part_kind;
 varying flat vec3 part_run;
 varying flat float part_slip;
 
+// 낮의 밝기. 창유리에 어리는 하늘빛이 해와 함께 저문다.
+global uniform float wx_day;
+
 #include "res://shaders/PartLook.gdshaderinc"
+#include "res://shaders/GlassGleam.gdshaderinc"
 
 // slim 은 두 번째로 긴 변, thin 은 가장 짧은 변(m)
 float part_of(vec3 c,float slim,float thin) {
@@ -87,7 +92,7 @@ void vertex() {
 		float slim = size.x+size.y+size.z-big-thin;
 		bool whole = big-thin<.001;
 		part_run = whole ? vec3(0.,1.,0.) : normalize(big==size.y ? MODEL_MATRIX[1].xyz : big==size.x ? MODEL_MATRIX[0].xyz : MODEL_MATRIX[2].xyz);
-		part_kind = part>=0. ? part : part_of(vertex_tint ? tint.rgb*COLOR.rgb : tint.rgb,part<-1.5 ? 0. : whole ? 1. : slim,whole ? 1. : thin);
+		part_kind = part>=0. ? part : part<-2.5 && part>-3.5 ? -1. : part<-3.5 && (whole || slim>.2) ? 4. : part_of(vertex_tint ? tint.rgb*COLOR.rgb : tint.rgb,part<-1.5 ? 0. : whole ? 1. : slim,whole ? 1. : thin);
 		part_slip = whole ? 0. : fract(dot(MODEL_MATRIX[3].xyz,vec3(3.17,7.31,5.83)));
 	}
 #endif
@@ -145,8 +150,22 @@ void fragment() {
 	}
 #endif
 #ifdef PARTS
+	vec3 pane_sheen = vec3(0.);
 	float part_far = parts_on*(1.-smoothstep(30.,55.,length(VERTEX)));
-	if (part_far>0. && part_kind>=0.) {
+	if (part_kind>3.5 && part_kind<4.5) {
+		// 방 안은 색으로만 남기고 둘레의 집과 하늘을 비춘다. 판유리는 조금씩 휘어 비친 모습이 일렁인다.
+		NORMAL = normalize(NORMAL+mat3(VIEW_MATRIX)*gleam_wave(place,outward));
+		// 일부러 뿌옇게 간 유리는 적어 둔 거칠기를 지킨다.
+		ROUGHNESS = mix(rough,rough>.25 && rough<.6 ? rough : .028,parts_on);
+		SPECULAR = mix(shine,mix(1.,.7,smoothstep(15.,30.,length(VERTEX))),parts_on);
+		METALLIC = 0.;
+		// 유리 너머라 커튼도 벽보다 어둡다. 바탕이 밝으면 비친 하늘이 묻힌다.
+		col *= mix(1.,.66,parts_on);
+		// 반사 상자가 닿지 않는 먼 유리에는 집 창(Window)처럼 하늘빛을 어림해 얹는다. 올려다보는 창일수록 하늘이 많이 비친다.
+		float pane_up = (INV_VIEW_MATRIX*vec4(reflect(-VIEW,NORMAL),0.)).y;
+		float pane_rim = pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),3.);
+		pane_sheen = mix(vec3(.012,.016,.019),vec3(.115,.160,.205),smoothstep(.02,.34,pane_up))*(.6+pane_rim)*wx_day*(1.-.8*gleam_near(length(VERTEX)))*parts_on;
+	} else if (part_far>0. && part_kind>=0.) {
 		vec3 n = outward;
 		// 나무는 긴 쪽을, 나머지는 세로를 따른다. 마구리에서는 옆으로 돌린다.
 		vec3 run = part_kind==1. ? part_run : vec3(0.,1.,0.);
@@ -160,7 +179,9 @@ void fragment() {
 		vec3 lean = part_kind==1. ? run*look.x-side*look.y : side*look.x+run*look.y;
 		NORMAL = normalize(mat3(VIEW_MATRIX)*normalize(n+lean));
 		SPECULAR *= mix(1.,look.z,part_far);
-		ROUGHNESS = clamp((part_kind==0. ? min(rough,.52) : rough)+look.w,.16,1.);
+		// 볕과 하늘을 되비추는 정도는 멀리서도 보인다. 칠한 쇠는 은은히 번들거리고 시멘트와 회벽은 빛을 흩는다.
+		float base = part_kind==0. ? min(rough,.44) : part_kind==1. ? clamp(rough,.62,.80) : part_kind>4.5 ? min(rough,.46) : max(rough,.84);
+		ROUGHNESS = clamp(mix(rough,base,part_far)+look.w,.16,1.);
 	}
 #endif
 #ifdef GLASS
@@ -191,7 +212,8 @@ void fragment() {
 #endif
 #ifdef PARTS
 		// 결이 빛으로 드러나므로 색으로 그린 세로 얼룩은 나무에만 남긴다.
-		if (part_kind!=1.) worn *= mix(1.,.3,parts_on);
+		if (part_kind>3.5 && part_kind<4.5) worn = 0.;
+		else if (part_kind!=1.) worn *= mix(1.,.3,parts_on);
 #endif
 		col *= finish_tone(place,facing,worn);
 	}
@@ -200,6 +222,9 @@ void fragment() {
 	finish_shine = SPECULAR;
 #endif
 	finish_day = finish_daylight(VERTEX,NORMAL,INV_VIEW_MATRIX);
+#ifdef PARTS
+	EMISSION = pane_sheen*finish_day;
+#endif
 	vec4 finish_roofed;
 	vec4 finish_street;
 	finish_gi = finish_bounced(VERTEX,NORMAL,INV_VIEW_MATRIX,finish_roofed,finish_street);

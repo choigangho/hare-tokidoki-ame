@@ -109,6 +109,8 @@ panes.set_material(HareInteriors.glass())
 
 - 결은 `finish_parts.webp` 네 장(칠한 쇠 0, 나무 1, 시멘트 2, 회벽 3)에서 읽는다. `tools/finish/parts.py`가 만들고 `PartLook.gdshaderinc`가 세기를 정한다.
 - 색만 있는 표준 재질과 그림에 요철이 없는 시멘트·회벽 재질은 저절로 받는다. 색과 굵기로 재료를 어림하므로, 틀리면 `mat.set_meta("part",번호)`로 적는다.
+- 어림이 틀리기 쉬운 색은 `SurfaceKinds.gd`에 파일과 색별로 적어 두었다. 구역 코드에 적은 것이 먼저다. 4 뒤가 안 비치는 창유리, 5 기와·타일, -3 결 없음(천·흙), -4 창틀과 색을 함께 쓰는 유리.
+- 색 판으로 만든 창은 4로 적는다. 거칠기를 .25~.6으로 두면 간유리로 남는다.
 - 직접 쓴 셰이더에는 `#define PART_KIND 번호` 한 줄만 넣는다. 결을 입히는 글은 `Finish.gd`가 붙인다(`PartCoat.gdshaderinc`). `-1`이면 입히지 않는다.
 - 이어진 면은 한꺼번에 바꾼다. 한쪽만 바꾸면 경계가 보인다.
 - 견줄 때는 `--no-grain`으로 켜거나 `finish.set_grain(0.)`로 끈다.

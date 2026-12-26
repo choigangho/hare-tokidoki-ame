@@ -8,6 +8,13 @@ class_name HareStreetProps extends Node3D
 ## 벽에 붙는 것은 z=0 이 벽면이고 바깥이 +Z, 바닥에 놓는 것은 y=0 이 바닥이다.
 const FOLDER := "res://assets/props/street/"
 const ROW := ["pot_geranium","pot_aloe","pot_sansevieria","pot_shrub","pot_camellia","pot_jade","planter_flowers","planter_empty","foam_box"]
+# 소품 재질의 이름으로 정하는 재료(Finish.gd). 0 칠한 쇠, 1 나무, 2 시멘트, 4 유리. 잎, 종이, 천, 고무는 적지 않는다.
+const KINDS := {
+	0:["zinc","steel","iron","rim","wire","chrome","rust","fins","rail","copper","mast","can","cast","galvam","alloy","high","brass","guard","pole","post","case_paint","body_paint","frame_paint","zinc_paint","box_paint","steel_paint","red_paint","lid_paint","shell_paint","tank_paint","rail_paint","reg_paint","pipe_paint","black_paint","bin_paint","panel_paint","shell","case","frame","pipe","plate","door","body","box","panel","back","lid","cap","roof","low","side"],
+	1:["wood","board","timber","plank","oak","slat","log","batten","beam","red_wood"],
+	2:["stone","mortar","footing","conc","cement","base","shaft","kerb","brick","block","chunk","slab","pit"],
+	4:["glass","pane","cab_pane","mirror"],
+}
 const TONES := ["ffffff","efe6d8","dcd8cf","e9dcc8","d6dcd8"]
 const NEAR := 13.
 const CELL := 6.
@@ -274,6 +281,11 @@ static func mesh(key: String) -> Mesh:
 		# 이름이 _paint 로 끝나는 재질만 인스턴스 색을 받는다.
 		mat.vertex_color_use_as_albedo = mat.resource_name.ends_with("_paint")
 		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		for kind: int in KINDS:
+			if mat.resource_name in KINDS[kind]:
+				# 이름이 같아도 거친 것은 칠한 쇠가 아니다.
+				if kind>0 or mat.metallic>.05 or mat.roughness<.62:
+					mat.set_meta("part",float(kind))
 		var skin := mat.albedo_texture
 		if skin and not skin.get_image().has_mipmaps():
 			var image := skin.get_image()

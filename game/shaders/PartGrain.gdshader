@@ -64,7 +64,7 @@ void fragment() {
 	vec3 lean = along*dent.x+across*dent.y*turned;
 	NORMAL = normalize(NORMAL+(VIEW_MATRIX*vec4(lean,0.)).xyz);
 	ALBEDO = paint*clamp(mix(1.,tone,shade),.5,1.5);
-	ROUGHNESS = clamp(gloss+worn*gloss_swing,.12,.97);
+	ROUGHNESS = clamp(gloss+worn*gloss_swing,min(gloss,.12),.97);
 	SPECULAR = shine;
 	METALLIC = metal;
 }
