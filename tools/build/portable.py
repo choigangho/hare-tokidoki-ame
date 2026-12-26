@@ -91,6 +91,10 @@ def listed():
     yield from sorted((project/'assets/audio/weather').iterdir())
     # 상점가에서 튕긴 빛(Bounce.gd)
     yield project/'assets/light/arcade.bin'
+    # 1인칭 몸(player/body)과 발소리
+    yield project/'assets/characters/body/UAL1_Standard.glb'
+    yield project/'assets/audio/sfx/bag_drop.ogg'
+    yield from sorted((project/'assets/audio/town10/steps').glob('*.ogg'))
     # 마을 길 둘레에서 튕긴 빛(TownLight.gd)
     yield from sorted((project/'generated/light').glob('*.bin'))
     # 켜면서 지어 둔 모형. 없으면 처음 켤 때 짓는다.
