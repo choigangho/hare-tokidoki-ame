@@ -3,7 +3,7 @@ extends Node
 ## 실행: Godot --path game --fixed-fps 60 res://world/trial/BodyYard.tscn -- --play 폴더 [--film 기록파일]
 ## 폴더의 cmd.txt 를 읽고 done.txt 에 답한다. 한 줄 예: "W:1.5 +Shift W:2 -Shift mouse:400,-50:0.4 Space snap"
 const NAMES := {"Shift":KEY_SHIFT,"Space":KEY_SPACE,"Esc":KEY_ESCAPE}
-const STATES := ["걷기","공중","미끄러짐","넘어짐","일어남","매달림","넘어가기","틈"]
+const STATES := ["걷기","공중","미끄러짐","넘어짐","일어남","매달림","넘어가기","틈","내려서기","삽질"]
 var yard: Node
 var folder := ""
 var film := false
@@ -106,6 +106,14 @@ func run(word: String) -> void:
 	var head := parts[0]
 	if head=="snap":
 		snap()
+	elif head=="draw":
+		# 영상에서 가는 길은 그리지 않고 빨리 지나간다. draw:0 끄기, draw:1 켜기.
+		RenderingServer.render_loop_enabled = parts[1]=="1"
+	elif head=="sharp":
+		# 그래픽카드 없는 곳에서 영상을 빨리 찍을 때만 쓴다. 같은 모습에 가장자리만 거칠다.
+		get_viewport().scaling_3d_scale = float(parts[1])
+		RenderingServer.directional_shadow_atlas_set_size(1024 if float(parts[1])<1. else 4096,true)
+		get_viewport().msaa_3d = Viewport.MSAA_DISABLED
 	elif head=="every":
 		every = int(float(parts[1])*60.)
 	elif head=="wait":

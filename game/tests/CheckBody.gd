@@ -1,11 +1,7 @@
 extends Node
 ## 아무 키나 마구 눌러 몸이 벽에 끼거나 뚫리거나 갇히는지 본다.
 ## 실행: Godot --headless --path game --fixed-fps 60 res://world/trial/BodyYard.tscn -- --check [--seed 1] [--minutes 4]
-const KEYS := [KEY_W,KEY_W,KEY_W,KEY_A,KEY_D,KEY_S,KEY_SHIFT,KEY_SPACE,KEY_C,KEY_Z,KEY_E]
-## 시작 자리. 실제 놀이에서는 걸어서만 가지만 검사는 여러 곳에서 시작한다.
-const STARTS := [Vector3(-15.2,1.3,0),Vector3(-4,.05,0),Vector3(3.5,.05,0),Vector3(9,-9.5,19),Vector3(1,-8.65,18),Vector3(-3.5,-8.65,18),
-		Vector3(-3.5,-8.65,13),Vector3(-8,-5.95,12),Vector3(-12,-5.95,11),Vector3(-12,-2.35,8)]
-const ROOM := AABB(Vector3(-20.5,-9.75,-2),Vector3(35.5,15,27))
+const KEYS := [KEY_W,KEY_W,KEY_W,KEY_A,KEY_D,KEY_S,KEY_SHIFT,KEY_SPACE,KEY_C,KEY_Z,KEY_E,KEY_F]
 var yard: Node
 var dice := RandomNumberGenerator.new()
 var down := {}
@@ -52,13 +48,15 @@ func complain(what: String) -> void:
 
 func restart() -> void:
 	var b: HareBody = yard.body
+	# 실제 놀이에서는 걸어서만 가지만 검사는 여러 곳에서 시작한다.
+	var starts: Array[Vector3] = yard.starts()
 	for key: int in down.keys():
 		press(key,false)
 	if b.hold:
 		b.let_go(Vector3.ZERO)
 	b.enter(HareBody.Act.WALK)
 	b.stand_as_fits(HareBody.Pose.LIE)
-	b.place(STARTS[dice.randi()%STARTS.size()],dice.randf()*TAU)
+	b.place(starts[dice.randi()%starts.size()],dice.randf()*TAU)
 	b.stand_as_fits(HareBody.Pose.STAND)
 	wedged = 0
 	blind = 0
@@ -89,7 +87,7 @@ func _physics_process(_dt: float) -> void:
 func watch(b: HareBody) -> void:
 	seen_acts[b.act] = seen_acts.get(b.act,0)+1
 	var p := b.global_position
-	if not ROOM.has_point(p) or not p.is_finite():
+	if not (yard.room() as AABB).has_point(p) or not p.is_finite():
 		complain("바깥으로 빠짐")
 		return
 	if b.velocity.length()>16.:

@@ -2,7 +2,7 @@ class_name HareBodySound extends Node3D
 ## 몸이 내는 소리. 발소리는 있던 녹음을 쓰고, 쓸리는 소리와 숨은 만들어 쓴다.
 const FOLDER := "res://assets/audio/town10/steps/"
 const FEET := {"concrete":["concrete",14],"stone":["concrete",14],"moss":["wet",16],"dirt":["gravel",10],"leaves":["grass",30],
-		"wood":["wood",12],"metal":["metal",40],"plaster":["concrete",14],"water":["water",16]}
+		"wood":["wood",12],"metal":["metal",40],"plaster":["concrete",14],"tile":["concrete",14],"water":["water",16]}
 var cache := {}
 var voices: Array[AudioStreamPlayer3D] = []
 var turn := 0
@@ -86,6 +86,36 @@ func thud(kind: String,loud: float) -> void:
 	play("res://assets/audio/sfx/bag_drop.ogg",loud,.72)
 	var set_of: Array = FEET.get(kind,FEET.concrete)
 	play(FOLDER+"%s_%d.ogg"%[set_of[0],dice.randi()%int(set_of[1])],loud*.8,.62)
+
+## 녹음이 없는 소리는 만들어 쓴다. cut 은 날이 흙을 가르는 소리, tear 는 흙이 뜯기는 소리, tile 은 기와에 쇠가 부딪는 소리.
+func play_made(name_of: String,loud: float,pitch: float) -> void:
+	if not cache.has(name_of):
+		cache[name_of] = {"cut":rustle.bind(.22,.5,false),"tear":rustle.bind(.5,.28,false),"tile":ring}[name_of].call()
+	turn = (turn+1)%voices.size()
+	var voice := voices[turn]
+	voice.stream = cache[name_of]
+	voice.volume_db = linear_to_db(loud)
+	voice.pitch_scale = pitch*dice.randf_range(.95,1.05)
+	voice.play()
+
+# 구운 흙은 쇠보다 빨리 잦아들고 배음이 고르지 않다.
+func ring() -> AudioStreamWAV:
+	var rate := 22050
+	var count := int(rate*.6)
+	var bytes := PackedByteArray()
+	bytes.resize(count*2)
+	for i in range(count):
+		var t := i/float(rate)
+		var value := 0.
+		for tone: Vector3 in [Vector3(1140.,.5,19.),Vector3(1873.,.36,24.),Vector3(2911.,.26,33.),Vector3(4270.,.18,46.),Vector3(412.,.3,15.)]:
+			value += sin(TAU*tone.x*t)*tone.y*exp(-tone.z*t)
+		value += dice.randf_range(-1.,1.)*exp(-160.*t)*.8
+		bytes.encode_s16(i*2,int(clampf(value*.7,-1.,1.)*32000))
+	var sound := AudioStreamWAV.new()
+	sound.format = AudioStreamWAV.FORMAT_16_BITS
+	sound.mix_rate = rate
+	sound.data = bytes
+	return sound
 
 func splash(loud: float) -> void:
 	for i in range(3 if loud>.7 else 1):

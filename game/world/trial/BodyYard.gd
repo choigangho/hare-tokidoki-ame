@@ -3,7 +3,7 @@ class_name HareBodyYard extends Node3D
 ## 윗골목 → 배수로 → 물 찬 지하 → 낮은 구멍 → 벽 틈 → 사다리 → 아랫골목 → 밧줄 → 돌계단 → 윗골목으로 한 바퀴 돈다.
 const PAINT := {
 	"concrete":Color(.56,.55,.52),"stone":Color(.44,.43,.4),"moss":Color(.27,.33,.2),"dirt":Color(.42,.33,.24),
-	"leaves":Color(.45,.31,.17),"wood":Color(.42,.31,.21),"metal":Color(.33,.33,.34),"plaster":Color(.74,.71,.64),
+	"leaves":Color(.45,.31,.17),"wood":Color(.42,.31,.21),"metal":Color(.33,.33,.34),"plaster":Color(.74,.71,.64),"tile":Color(.17,.18,.2),
 }
 const LANE_Y := 0.
 const LOW_Y := -6.
@@ -18,19 +18,12 @@ var drain := PackedVector3Array()
 func _ready() -> void:
 	weather()
 	grit = make_grit()
-	upper_lane()
-	drain_run()
-	tank()
-	crawl()
-	lower_lane()
-	leaf_slope()
-	west_climb()
+	build()
 	for kind: String in tools:
 		pour(kind)
-	loose_things()
 	body = HareBody.new()
 	add_child(body)
-	body.place(Vector3(-15.2,1.28,0.),-PI/2.)
+	settle_in()
 	var guide := HareBodyGuide.new()
 	guide.body = body
 	add_child(guide)
@@ -42,6 +35,27 @@ func _ready() -> void:
 		var checker: Node = load("res://tests/CheckBody.gd").new()
 		checker.set("yard",self)
 		add_child(checker)
+
+func build() -> void:
+	upper_lane()
+	drain_run()
+	tank()
+	crawl()
+	lower_lane()
+	leaf_slope()
+	west_climb()
+
+func settle_in() -> void:
+	loose_things()
+	body.place(Vector3(-15.2,1.28,0.),-PI/2.)
+
+## 마구 누르기 검사가 시작할 자리와 벗어나면 안 되는 범위
+func starts() -> Array[Vector3]:
+	return [Vector3(-15.2,1.3,0),Vector3(-4,.05,0),Vector3(3.5,.05,0),Vector3(9,-9.5,19),Vector3(1,-8.65,18),Vector3(-3.5,-8.65,18),
+		Vector3(-3.5,-8.65,13),Vector3(-8,-5.95,12),Vector3(-12,-5.95,11),Vector3(-12,-2.35,8)]
+
+func room() -> AABB:
+	return AABB(Vector3(-20.5,-9.75,-2),Vector3(35.5,15,27))
 
 func weather() -> void:
 	var world := WorldEnvironment.new()
@@ -187,7 +201,7 @@ func upper_lane() -> void:
 	box("stone",Vector3(-19.6,.9,-1.9),Vector3(-17,3.6,-.9))
 	box("stone",Vector3(-19.6,.9,.9),Vector3(-17,3.6,1.5))
 	box("stone",Vector3(-20.,.4,-1.9),Vector3(-18.6,3.6,1.9))
-	# 뛰다가 걸려 넘어지는 턱과 넘어갈 담
+	# 뛰다가 디디고 넘는 턱과 넘어갈 담
 	box("stone",Vector3(-1.2,0,-1.3),Vector3(-.85,.34,.1))
 	box("wood",Vector3(1.9,0,.25),Vector3(2.9,.95,1.3))
 

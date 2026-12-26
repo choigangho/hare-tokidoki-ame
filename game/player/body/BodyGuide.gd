@@ -51,6 +51,10 @@ func _process(dt: float) -> void:
 		var near := body.near_hold()
 		if near:
 			line = "E  밧줄 잡기" if near.rope else "E  사다리 잡기"
+		elif body.shovel.near():
+			line = "E  삽 들기"
+		elif body.shovel.held:
+			line = "F 또는 왼쪽 단추  땅 파기   E  꽂아 두기"
 	if body.notice!="":
 		told = 1.6
 		prompt.text = body.notice
