@@ -196,46 +196,15 @@ func stains() -> void:
 		marks.put("drip",wall*Vector3(a,ground(a,-4.4)+lerpf(.95,.16,clampf((a+.35)/7.8,0.,1.))-.02,-4.20),out,Vector2(rng.randf_range(.2,.5),rng.randf_range(.2,.5)),rng.randf_range(.2,.5))
 	# 윗집 블록담. 갓 밑에서 검은 물때가 줄지어 흐르고 맨 윗줄은 얼룩덜룩하다(N238 H315).
 	for i in 70:
-		var a := rng.randf_range(-9.2,9.2)
-		marks.put("drip",wall*Vector3(a,13.40-rng.randf_range(.0,.05),-5.203),out,Vector2(rng.randf_range(.18,.55),rng.randf_range(.25,.72)),rng.randf_range(.35,.85))
+		var a := rng.randf_range(-4.5,9.2)
+		marks.put("drip",wall*Vector3(a,13.58-rng.randf_range(.0,.05),-5.203),out,Vector2(rng.randf_range(.18,.55),rng.randf_range(.25,.72)),rng.randf_range(.35,.85))
 	for i in 40:
-		var a := rng.randf_range(-9.2,9.0)
-		marks.put(["stain","lichen"][i%2],wall*Vector3(a,rng.randf_range(13.12,13.36) if i%3 else rng.randf_range(12.72,13.1),-5.203),out,Vector2(rng.randf_range(.25,.7),rng.randf_range(.14,.30)),rng.randf_range(.5,.95),0.,Color("4b463b") if i%2 else Color.TRANSPARENT)
+		var a := rng.randf_range(-4.5,9.0)
+		marks.put(["stain","lichen"][i%2],wall*Vector3(a,rng.randf_range(13.25,13.52) if i%3 else rng.randf_range(12.72,13.1),-5.203),out,Vector2(rng.randf_range(.25,.7),rng.randf_range(.14,.30)),rng.randf_range(.5,.95),0.,Color("4b463b") if i%2 else Color.TRANSPARENT)
 	marks.finish()
 
-# 옹벽 위와 서쪽에 남은 옛 집터 돌담
+# 옹벽 위에 남은 옛 집터 돌 한 줄. 서쪽의 둥근 담은 StoneNiche.gd에 있다.
 func old_stones() -> void:
-	var foot := func(a: float) -> float: return ground(a,-4.6)-.3
-	var high := func(a: float) -> float: return lerpf(10.95,12.62,smoothstep(-13.,-9.4,a))
-	var lip := func(a: float) -> float: return lerpf(-5.04,-5.22,smoothstep(-8.,-3.,a))
-	# 돌은 하나씩 쌓고, 이 면은 틈 뒤만 채운다. 동쪽은 StoneNiche.gd의 둥근 담이 이어받는다.
-	skin(-13.2,-8.9,[[foot,-4.72],[high,func(a: float) -> float: return lip.call(a)-.10]],false,.0,"OldStones")
-	var face := masonry([Vector2(-13.2,-5.04),Vector2(-11.7,-5.04),Vector2(-10.6,-5.04),Vector2(-9.7,-5.04),Vector2(-8.9,-5.04)],foot,high,.42,2511,PINK_STONE,PINK_MUD)
-	# 돌 크기가 들쭉날쭉하고 틈은 모르타르로 얕게 메웠다(N238 H315).
-	face.mortar = .92
-	face.chip = .012
-	face.loose = Vector2(.37,.34)
-	face.backing()
-	face.diamonds(.27,.008,.026)
-	set_stones(face,"OldMasonry")
-	# N251에서 보이는 담 서단. 턱은 주차장 뒤 충돌선 안에 둔다.
-	for j in 9:
-		var x := -8.6+j*.47
-		b(x,ground(x,-4.6)+.09,-4.59,.466,.36,.2,"2#99907c")
-	var vines := RandomNumberGenerator.new()
-	vines.seed = 251
-	for i in 48:
-		var x := vines.randf_range(-11.1,-8.25)
-		var h := vines.randf_range(.3,2.65)-.39*(x+10.)
-		var y := ground(x,-4.6)
-		var prev := Vector3(x,y,-4.48)
-		for j in 9:
-			var t := h*(j+1)/9.
-			var pt := Vector3(x+.17*sin(t*5.+i),y+t,-4.5-.083*t)
-			bar(prev,pt,.015,TWIG)
-			b(pt.x,pt.y,pt.z,.103,.067,.09,["79613e","736844","91694e","524b32"][(i+3*j)%4])
-			prev = pt
-		b(x,y+.05,-4.5,.18,.14,.14,"55572b")
 	# 흰 옹벽 위 한 줄
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 223
@@ -249,16 +218,17 @@ func old_stones() -> void:
 # 윗집 마당을 두르는 오래된 블록담. 동쪽 끝에서 길을 따라 낮아진다.
 func block_fence() -> void:
 	const TINTS := ["2#8c887e","2#949086","2#848077"]
-	for k in 4:
-		var y := 12.72+k*.19
-		var to := 9.4+(3-k)*.8
-		var a := -9.4+.2*(k%2)
+	# 서쪽은 둥근 담 위 블록담(StoneNiche.gd)과 같은 높이로 이어진다.
+	for k in 5:
+		var y := 12.735+k*.188
+		var to := 9.4+(4-k)*.8
+		var a := -4.7+.2*(k%2)
 		while a<to:
 			var w := minf(.4,to-a)
 			b(a+w*.5,y,-5.27,w-.012,.178,.13,TINTS[(k*2+roundi(a*7.3))%3])
 			a += w
-	b(.0,13.42,-5.27,18.9,.05,.19,"2#8b8474")
-	bar(Vector3(9.5,13.42,-5.27),Vector3(12.3,12.66,-5.27),.10,"2#8b8474")
+	b(2.4,13.605,-5.27,14.2,.05,.19,"2#8b8474")
+	bar(Vector3(9.5,13.60,-5.27),Vector3(12.3,12.66,-5.27),.10,"2#8b8474")
 
 func stripe(from: Vector2,to: Vector2,width:=.13) -> void:
 	var n := maxi(1,ceili(from.distance_to(to)/.6))
@@ -296,20 +266,26 @@ func gutter() -> void:
 				span(p+off+Vector3.UP*.04,q+off+Vector3.UP*.04,.022,.008,"3a2e2a")
 		a += w
 
-# 서쪽 빈터를 막은 접이식 나무 울타리. 갈색 말뚝과 줄, 돌단은 StoneNiche.gd에 있다.
+# 서쪽 빈터를 막은 접이식 나무 울타리. 길 쪽 끝은 굵은 기둥이고 살이 촘촘하다(N238 H270·H315). 흰 줄과 돌단은 StoneNiche.gd에 있다.
 func lattice() -> void:
-	var from := Vector2(-4.6,-.95)
-	var to := Vector2(-4.6,-4.6)
-	const N := 13
+	const BROWN := "7a4f3d"
+	var from := Vector2(-4.6,.12)
+	var to := Vector2(-4.6,-3.72)
+	const N := 26
 	for i in N+1:
 		var t := float(i)/N
-		for lean: float in [-1.,1.]:
-			var u := t+lean*2./N
-			if u<-.001 or u>1.001:
-				continue
-			var p := from.lerp(to,t)
-			var q := from.lerp(to,u)
-			span(spot(p.x,p.y)+Vector3.UP*.12+wall.basis.x*lean*.012,spot(q.x,q.y)+Vector3.UP*.92+wall.basis.x*lean*.012,.045,.016,TWIG)
-	for t: float in [0.,1.]:
 		var p := from.lerp(to,t)
-		piece(spot(p.x,p.y)+Vector3.UP*.52,Vector3(.05,1.04,.05),TWIG)
+		var tall := 1.10+.03*(i%2)
+		# 세운 살과 비스듬한 살이 겹쳐 앞에서는 빗살처럼 보인다.
+		piece(spot(p.x+.014,p.y)+Vector3.UP*(tall*.5+.06),Vector3(.014,tall,.036),BROWN)
+		for lean: float in [-1.,1.]:
+			var u := t+lean*3./N
+			if u<-.001 or u>1.001 or i%2:
+				continue
+			var q := from.lerp(to,u)
+			span(spot(p.x,p.y)+Vector3.UP*.16-wall.basis.x*lean*.008,spot(q.x,q.y)+Vector3.UP*1.08-wall.basis.x*lean*.008,.036,.012,BROWN)
+	piece(spot(-4.6,.35)+Vector3.UP*.60,Vector3(.11,1.22,.11),BROWN,wall.basis)
+	for d: float in [.20,-3.80]:
+		piece(spot(-4.6,d)+Vector3.UP*.58,Vector3(.045,1.14,.045),BROWN,wall.basis)
+	piece(spot(-4.6,.27)+Vector3.UP*.92,Vector3(.07,.09,.12),"3a3633",wall.basis)
+	piece(spot(-4.6,.35)+Vector3.UP*1.215,Vector3(.12,.02,.12),"5f3d30",wall.basis)

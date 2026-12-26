@@ -2699,7 +2699,7 @@ func check_plaza_front() -> void:
 		if failed:
 			return
 	var niche := town.get_node("StoneNiche")
-	for at: Vector2 in [Vector2(-3.,-3.8),Vector2(-1.1,-3.1),Vector2(-6.,-3.75),Vector2(-2.2,-.95),Vector2(-8.6,-4.3)]:
+	for at: Vector2 in [Vector2(-3.,-3.8),Vector2(-1.1,-3.1),Vector2(-6.,-3.75),Vector2(-2.2,-.30),Vector2(-8.6,-4.1)]:
 		var p: Vector3 = niche.spot(at.x,at.y)
 		walker.foot_y = p.y
 		if not walker.near_obstacle(Vector2(p.x,p.z)) and is_finite(walker.height_at(Vector2(p.x,p.z))):
