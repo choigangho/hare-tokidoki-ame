@@ -207,20 +207,18 @@ func drain_run() -> void:
 	for i in range(drain.size()):
 		var ahead := drain[mini(i+1,drain.size()-1)]-drain[maxi(i-1,0)]
 		var side := Vector3(-ahead.z,0,ahead.x).normalized()
-		var roof := .66 if covered(i) else 1.9
 		var row := PackedVector3Array()
 		for q: Vector2 in [Vector2(-1,1),Vector2(-1,.16),Vector2(-.62,0),Vector2(.62,0),Vector2(1,.16),Vector2(1,1)]:
-			row.append(drain[i]+side*q.x*DRAIN_HALF+Vector3.UP*(q.y if q.y<1. else roof))
+			row.append(drain[i]+side*q.x*DRAIN_HALF+Vector3.UP*(q.y if q.y<1. else 3.2))
 		if not before.is_empty():
 			for k in range(5):
 				quad("moss" if k in [1,2,3] else "concrete",before[k],row[k],row[k+1],before[k+1])
+			# 뚜껑은 벽 사이에 끼운다. 뚜껑 위로 올라서도 벽이 막아 바깥으로 나가지 못한다.
 			if covered(i):
-				quad("concrete",before[0],before[5],row[5],row[0])
-				if not covered(i-1):
-					quad("concrete",row[0]+Vector3.UP*1.4,row[5]+Vector3.UP*1.4,row[5],row[0])
-			elif covered(i-1):
-				quad("concrete",before[0]+Vector3.UP*1.4,before[5]+Vector3.UP*1.4,before[5],before[0])
+				var drop := Vector3.UP*(3.2-.66)
+				quad("concrete",before[0]-drop,before[5]-drop,row[5]-drop,row[0]-drop)
 		before = row
+	box("concrete",Vector3(8.4,-7.,12.7),Vector3(9.6,-3.4,13.))
 	glow(Vector3(9.6,-3.2,5.6),3.,.5)
 
 # 실제 측구처럼 60cm 토막을 이은 자리. 미끄러지는 빠르기를 눈으로 느끼게 한다.
@@ -361,6 +359,8 @@ func leaf_slope() -> void:
 		box("wood",trunk-Vector3(.14,0,.14),trunk+Vector3(.14,3.2,.14))
 
 	box("dirt",Vector3(-20.,-1.,1.3),Vector3(-15.4,.6,9.))
+	box("stone",Vector3(-20.2,-1.,1.3),Vector3(-20.,3.4,9.2))
+	box("stone",Vector3(-20.,-1.,9.),Vector3(-15.,3.4,9.2))
 	# 난간을 넘으면 내려서는 아랫집 지붕
 	box("concrete",Vector3(-10.9,LOW_Y-.3,1.5),Vector3(-6.,-.9,9.))
 
