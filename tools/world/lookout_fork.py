@@ -45,8 +45,82 @@ def field():
     return RBFInterpolator(a,b-a,kernel='thin_plate_spline',smoothing=.004)
 
 
+# 위쪽 굽이(N070·N080). 지도의 길은 실제보다 산 쪽으로 들어가 있다.
+# 두 사진을 학교와 흰 함석집 모서리로 풀고 철망·가로등·나무를 함께 재서 얻었다. 계단 가운데(동서 147)부터 벌어져 모서리에서 가장 크다.
+# 바다 쪽은 비탈 아래라 길도 측량한 땅 높이로 내린다.
+# [지도의 길 가운데, 옮길 거리와 높이]
+BROW = [((123.5,178.49),(0,0,0)),((125.4,179.8),(0,0,0)),((127.64,181.32),(0,0,0)),((129.85,183.37),(.8,-.85,-.17)),((131.23,184.82),(1.4,-1.05,-.32)),
+        ((132.67,187.48),(1.75,-.95,-.45)),((134.11,190.13),(1.4,-.8,-.43)),((135.56,192.79),(1.05,-1.05,-.27)),((136.23,194.67),(1.0,-1.65,-.13)),
+        ((137.19,197.49),(.65,-2.4,0)),((138.55,198.97),(.2,-2.75,0)),((140.02,200.3),(.05,-2.4,0)),((141.92,200.95),(.05,-1.3,0)),
+        ((143.83,201.6),(.05,-.5,0)),((145.73,202.25),(0,-.15,0)),((147.64,202.9),(0,0,0)),((149.6,203.48),(0,0,0))]
+# 길 가운데에서 산 쪽과 바다 쪽으로 이만큼은 함께 움직이고, 그 밖에서 잦아든다.
+BROW_SIDE = (2.4,1.7)
+BROW_FADE = (6.5,5.5)
+
+
+@lru_cache
+def brow_line():
+    at,shift = (np.array(v,float) for v in zip(*BROW))
+    line = LineString(at)
+    along = np.array([line.project(Point(p)) for p in at])
+    # 촘촘히 나눠 부드럽게 잇는다.
+    from scipy.interpolate import PchipInterpolator
+    t = np.arange(0,line.length,.1)
+    place,push = PchipInterpolator(along,at)(t),PchipInterpolator(along,shift)(t)
+    way = np.gradient(place,axis=0)
+    way /= np.linalg.norm(way,axis=1,keepdims=True)
+    return place,push,way
+
+
+# 흰 함석집(B2331)의 길 쪽 벽. 벽에 닿는 땅은 두고 길만 다가간다.
+TIN_WALL = LineString([(124.29,173.63),(133.82,182.32),(136.95,178.55)])
+
+
+def brow(xy):
+    return push(xy)[:,:2]
+
+
+def push(xy):
+    """옮긴 (동서, 남북)과 높이 차이."""
+    xy = np.asarray(xy,float)
+    out = np.c_[xy,np.zeros(len(xy))]
+    near = (xy[:,0]>120)&(xy[:,0]<152)&(xy[:,1]>174)&(xy[:,1]<212)
+    if not near.any():
+        return out
+    from scipy.spatial import cKDTree
+    place,step,way = brow_line()
+    p = xy[near]
+    # 가까운 길 토막들을 거리로 섞어 안쪽 모서리에서도 끊기지 않는다.
+    far,index = cKDTree(place).query(p,k=60)
+    w = np.exp(-((far-far[:,:1])/.8)**2)
+    w /= w.sum(1,keepdims=True)
+    shift = (step[index]*w[...,None]).sum(1)
+    k = index[:,0]
+    side = way[k,0]*(p[:,1]-place[k,1])-way[k,1]*(p[:,0]-place[k,0])
+    hill = side>0
+    keep,fade = np.where(hill,BROW_SIDE[0],BROW_SIDE[1]),np.where(hill,BROW_FADE[0],BROW_FADE[1])
+    share = 1-np.clip((far[:,0]-keep)/fade,0,1)
+    share = share*share*(3-2*share)
+    wall = shapely.distance(shapely.points(p),TIN_WALL)
+    share *= np.where(contains_xy(TIN_YARD,p[:,0],p[:,1]),0,np.clip(wall/1.9,0,1))
+    out[near] += shift*share[:,None]
+    return out
+
+
+TIN_YARD = Polygon([(124.29,173.63),(133.82,182.32),(136.95,178.55),(131.8,172.7),(128.3,168.9)])
+
+
 def moved(xy):
     """(동서, 남북) 점들을 사진 자리로 옮긴다."""
+    return brow(stair(xy))
+
+
+def sunk(xy):
+    """moved 로 옮길 때 함께 바뀌는 높이."""
+    return push(stair(xy))[:,2]
+
+
+def stair(xy):
     xy = np.asarray(xy,float)
     out = xy.copy()
     near = (xy[:,0]>144)&(xy[:,0]<166.5)&(xy[:,1]>199)&(xy[:,1]<215.5)
@@ -65,6 +139,7 @@ SOUTH = [(152.,202.30),(155.9,203.22),(158.5,203.55),(160.1,203.7),(159.7,201.9)
 
 def grade(name,pos,triangles):
     pos = pos.copy()
+    pos[:,1] += sunk(pos[:,[0,2]]*[1,-1])
     pos[:,[0,2]] = moved(pos[:,[0,2]]*[1,-1])*[1,-1]
     for zone in (NORTH,SOUTH):
         area = Polygon(zone)
@@ -252,12 +327,16 @@ def world(dest):
         old = np.array(lane['pts'],float)
         new = old.copy()
         new[:,:2] = moved(old[:,:2])
+        new[:,2] += sunk(old[:,:2])
         if np.abs(new-old).max()<1e-6:
             continue
         before,after = LineString(old[:,:2]),LineString(new[:,:2])
         def along(t):
             return round(after.project(Point(moved([before.interpolate(t).coords[0]])[0])),3)
         for segment in lane['segs']:
+            if 'steps' not in segment:
+                drop = sunk([before.interpolate(t).coords[0] for t in segment['t']])
+                segment['z'] = [round(z+d,2) for z,d in zip(segment['z'],drop.tolist())]
             segment['t'] = [along(t) for t in segment['t']]
             if 'edges_t' in segment:
                 segment['edges_t'] = [along(t) for t in segment['edges_t']]

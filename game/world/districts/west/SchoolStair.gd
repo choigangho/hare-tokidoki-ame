@@ -11,6 +11,8 @@ var road_wave: FastNoiseLite
 var blots := []
 const LAWN := ["557a35","678c40","789a4a","8c9c54","5c7a3b"]
 static var road_code: Shader
+## 큰 계단의 단마다 앞턱에서 안쪽 끝까지 비스듬히 높아지는 정도. 넓은 참만 기운다(roof_lane.py RISE).
+var rests := []
 
 func build_stair(record: Dictionary,village: Node3D,height: Callable,curb := PackedVector3Array()) -> void:
 	if DisplayServer.get_name()=="headless":
@@ -18,14 +20,18 @@ func build_stair(record: Dictionary,village: Node3D,height: Callable,curb := Pac
 	grain = village.surface_texture("Concrete048")
 	timber = village.surface_texture("Wood098")
 	rubble = village.finish("Masonry")
-	level_of = height
+	# 아래 좌표는 모두 옮기기 전 것이다(SchoolTurn.gd). 다 지은 뒤 마지막에 옮긴다.
+	level_of = func(flat: Vector2) -> float:
+		var now := HareSchoolTurn.moved(Vector3(flat.x,0,flat.y))
+		return height.call(Vector2(now.x,now.z))
 	dice.seed = 98
 	wall = Transform3D.IDENTITY
 	gear = HareStreetProps.new()
 	gear.name = "SchoolStairGear"
 	add_child(gear)
-	treads(record.lips)
-	side_lane(record.lips)
+	rests = record.rise
+	treads(record.lips.slice(0,rests.size()))
+	side_lane(record.lips.slice(rests.size()))
 	school_ground(village)
 	white_corner()
 	tin_screen()
@@ -40,6 +46,7 @@ func build_stair(record: Dictionary,village: Node3D,height: Callable,curb := Pac
 	finish_sprigs("SchoolStairLeaves")
 	gear.finish()
 	close("SchoolStair_")
+	HareSchoolTurn.apply(self,["SchoolTin","SchoolTinFoot"])
 
 # 돌과 줄눈과 닳은 시멘트와 바위에 함께 쓰는 거친 겉. 빛깔은 점 색이 정하고 그림에서는 알갱이와 요철만 가져온다.
 # 두 끝을 [오르는 사람의 오른쪽, 왼쪽]으로 맞춘다. 굽기 때 .035 안쪽으로 들인 만큼 되돌린다.
@@ -68,10 +75,10 @@ func stone_flight(lips: Array,levels: Array,start: int,lime: float,hue: Array,ti
 	filler.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in range(start,lips.size()):
 		var high: float = levels[i]
-		var low: float = levels[i+1]
+		var low: float = levels[i+1]+(float(rests[i+1]) if i+1<rests.size() else 0.)
 		if high-low>.45 or high-low<.03:
 			continue
-		slabs(stones,filler,ends[i],ends[i-1],low,high,lime,hue,luck,wave)
+		slabs(stones,filler,ends[i],ends[i-1],low,high,lime,hue,luck,wave,float(rests[i]) if i<rests.size() else 0.)
 	for pair: Array in [[stones,"Stones",grit_skin(1.1,.7,.10,1.1,"step_granite",.85)],[filler,"Lime",grit_skin(.55,.95,0.,.8)]]:
 		var tool: SurfaceTool = pair[0]
 		tool.index()
@@ -84,7 +91,7 @@ func stone_flight(lips: Array,levels: Array,start: int,lime: float,hue: Array,ti
 		add_child(node)
 
 # front, back은 [오른쪽 끝, 왼쪽 끝]
-func slabs(stones: SurfaceTool,filler: SurfaceTool,front: Array,back: Array,low: float,high: float,lime: float,hue: Array,luck: RandomNumberGenerator,wave: FastNoiseLite) -> void:
+func slabs(stones: SurfaceTool,filler: SurfaceTool,front: Array,back: Array,low: float,high: float,lime: float,hue: Array,luck: RandomNumberGenerator,wave: FastNoiseLite,rise := 0.) -> void:
 	var wide := (front[0] as Vector2).distance_to(front[1])
 	var ahead: Vector2 = ((back[0] as Vector2)+back[1]-front[0]-front[1])*.5
 	var deep := ahead.length()
@@ -96,7 +103,7 @@ func slabs(stones: SurfaceTool,filler: SurfaceTool,front: Array,back: Array,low:
 			p = p.lerp((back[0] as Vector2).lerp(back[1],t/wide),d/deep)
 		else:
 			p += ahead*d
-		return Vector3(p.x,y,-p.y)
+		return Vector3(p.x,y+rise*clampf(d/deep,0.,1.),-p.y)
 	var shift := Vector2(luck.randf(),luck.randf())*5.
 	# 바탕 모르타르
 	var paste := Color(.95,.95,.93).lerp(Color(.33,.32,.28),1.-lime)
@@ -127,10 +134,13 @@ func slabs(stones: SurfaceTool,filler: SurfaceTool,front: Array,back: Array,low:
 		# 널담 앞 참들은 앞턱만 돌이고 안쪽은 골재가 드러난 시멘트다(N067 315도).
 		for k in (0 if low>34. else parts-1):
 			courses.append([.34+(deep-.34)*k/(parts-1),.34+(deep-.34)*(k+1)/(parts-1)])
+	# 넓은 참은 앞턱 돌 뒤로 큰 판 두어 장만 깔렸다(N098 180도).
+	if rise>.2:
+		courses = [[0.,.34],[.34,deep]]
 	for c in courses.size():
 		var t := 0.
 		while t<wide-.02:
-			var long := luck.randf_range(.55,1.15)
+			var long := luck.randf_range(.55,1.15) if rise<.2 or c==0 else luck.randf_range(.72,.98)
 			if wide-t-long<.38:
 				long = wide-t
 			var gap := luck.randf_range(.010,.022)+.034*lime*luck.randf()
@@ -213,7 +223,7 @@ func levels_of(lips: Array,last: float) -> Array:
 
 func treads(lips: Array) -> void:
 	const GRANITE := ["7f827f","737673","8a8c87","696c6b","827f77"]
-	var main := lips.slice(0,28)
+	var main := lips
 	# 윗참의 세 칸을 첫 단 위에 잇는다. 제본소 모서리에서 널담까지 비스듬히 열린다.
 	var bay := [[Vector2(167.52,192.41),Vector2(167.52,190.32)],[Vector2(168.92,192.41),Vector2(168.36,190.28)]]
 	stone_flight(main,levels_of(main,ROAD),1,.95,GRANITE,"SchoolStair",9801)
@@ -239,26 +249,65 @@ func treads(lips: Array) -> void:
 		add_child(node)
 	# 디딤판 안쪽 구석의 잔풀
 	var ends := ends_of(main)
-	for i in range(1,28):
+	for i in range(1,main.size()):
 		for side: int in [0,1]:
 			var corner: Vector2 = (ends[i-1][side] as Vector2).lerp(ends[i-1][1-side],luck.randf_range(.02,.05))+(ends[i][0]-ends[i-1][0])*.12
 			for k in luck.randi_range(0,4):
-				sprig(Vector3(corner.x+luck.randf_range(-.06,.06),lips[i][2]+.03,-corner.y+luck.randf_range(-.04,.04)),Vector3(luck.randf_range(-.5,.5),luck.randf_range(.5,1.),luck.randf_range(-.5,.5)),luck.randf_range(-.8,.8),luck.randf_range(.16,.36),LAWN[k%5])
+				sprig(Vector3(corner.x+luck.randf_range(-.06,.06),lips[i][2]+.03+rests[i],-corner.y+luck.randf_range(-.04,.04)),Vector3(luck.randf_range(-.5,.5),luck.randf_range(.5,1.),luck.randf_range(-.5,.5)),luck.randf_range(-.8,.8),luck.randf_range(.16,.36),LAWN[k%5])
 
-# 흰 집과 비탈 사이로 오르는 낮은 샛길 계단. 시멘트가 닳아 모가 둥글다.
+# 흰 집과 비탈 사이로 오르는 낮은 샛길 계단. 얇게 바른 디딤판이 어두운 챌면 앞으로 조금 나와 있다(N098 135도).
 func side_lane(lips: Array) -> void:
-	var few := lips.slice(28)
-	var steps := WornSteps.new(9828)
-	steps.wander = .052
-	steps.grime = .85
-	var ends := ends_of(few,.05)
-	for i in range(1,few.size()):
-		steps.step(ends[i],ends[i-1],few[i+1][2] if i<few.size()-1 else 27.62,few[i][2])
+	var ends := ends_of(lips,.05)
+	var wave := FastNoiseLite.new()
+	wave.seed = 9828
+	wave.frequency = 1.
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(1,lips.size()):
+		lane_tread(tool,wave,ends[i],ends[i-1],lips[i+1][2] if i<lips.size()-1 else 27.62,lips[i][2],i)
+	tool.index()
+	tool.generate_normals()
+	tool.generate_tangents()
 	var node := MeshInstance3D.new()
 	node.name = "SchoolLaneSteps"
-	node.mesh = steps.mesh()
+	node.mesh = tool.commit()
 	node.material_override = worn_skin(Color(.86,.865,.86))
 	add_child(node)
+
+func lane_tread(tool: SurfaceTool,wave: FastNoiseLite,front: Array,back: Array,low: float,high: float,turn: int) -> void:
+	var wide := (front[0] as Vector2).distance_to(front[1])
+	var ahead: Vector2 = ((back[0] as Vector2)+back[1]-front[0]-front[1])*.5
+	var deep := ahead.length()
+	ahead /= deep
+	var top := high+.024
+	var cols := maxi(8,roundi(wide/.05))
+	var grid := []
+	for k in cols+1:
+		var t := float(k)/cols
+		var a := (front[0] as Vector2).lerp(front[1],t)
+		var c := (back[0] as Vector2).lerp(back[1],t)
+		# 앞턱은 완만하게 휘고 드문드문 이가 빠졌다.
+		var sway := .030*wave.get_noise_2d(t*wide*1.1+turn*7.,turn*3.)+.006*wave.get_noise_2d(t*wide*9.,turn*5.)
+		var chip := .030*smoothstep(.30,.55,wave.get_noise_2d(t*wide*4.+turn*11.,40.))
+		var thick := .046+.012*wave.get_noise_2d(t*wide*3.,turn*9.+20.)
+		var sag := .007*(1.-pow(absf(t*2.-1.),2.5))
+		var side := maxf(0.,1.-minf(t,1.-t)*wide/.16)
+		var row := []
+		for q: Array in [[-.016,low-.01,.50],[-.014,top-thick-.012,.56],[-.044+chip*.5,top-thick,.42],[-.050+chip,top-.010-chip*.3,.22],[-.040+chip,top-.001-chip*.2,-.02],[.01+chip,top-sag,.0],[deep*.55,top-sag+.002,.06],[deep-.03,top,.26],[deep+.036,top+.002,.66]]:
+			var p := a+ahead*(float(q[0])+minf(sway,.0)*(1. if q[0]>-.02 and q[1]>top-.03 or q[0]<-.02 else .15)) if q[0]<.12 else a.lerp(c,float(q[0])/deep)
+			var y: float = q[1]+(.003*wave.get_noise_2d(p.x*6.,p.y*6.) if q[1]>top-.03 else 0.)
+			var blot := smoothstep(.0,.4,wave.get_noise_2d(p.x*1.6+5.,p.y*1.6))
+			var dark := clampf(float(q[2])+.24*blot+.16*wave.get_noise_2d(p.x*7.,p.y*7.+y*4.)+.40*side,0.,.86)
+			var moss := clampf((dark-.42)*1.3*(.5+wave.get_noise_2d(p.x*2.+30.,p.y*2.)),0.,.5)
+			row.append([Vector3(p.x,y,-p.y),Color(1.-dark,1.-dark*.99,1.-dark*.96).lerp(Color(.32,.38,.19),moss),Vector2(t*wide+turn*1.3,float(q[0])-(q[1]-high))])
+		grid.append(row)
+	for k in cols:
+		for j in 8:
+			tool.set_smooth_group(0 if j<1 else 1 if j<2 else 2 if j<4 else 3)
+			for q: Array in [grid[k][j],grid[k+1][j],grid[k+1][j+1],grid[k][j],grid[k+1][j+1],grid[k][j+1]]:
+				tool.set_color(q[1])
+				tool.set_uv(q[2])
+				tool.add_vertex(q[0])
 
 # 점 색이 없는 시멘트 면
 func tinted(tint: Color,grit_streak: float) -> ShaderMaterial:
@@ -316,8 +365,10 @@ func stair_pole() -> void:
 		piece(foot+Vector3.UP*h+turn.z*.05,Vector3(.10,.03,.10),"8b9194",turn)
 	piece(foot+Vector3.UP*1.05+turn.z*.08,Vector3(.15,.24,.07),"c08a2a",turn)
 	# 길 쪽으로 뻗은 등
-	span(foot+Vector3.UP*5.9,foot+Vector3(-.10,6.15,.55),.04,.04,"a9b0b4")
-	piece(foot+Vector3(-.12,6.17,.86),Vector3(.17,.09,.62),"m#cfd3d3",Basis(Vector3.UP,.18))
+	# 기둥과 멀어 따로 옮겨지면 떨어지므로 기둥이 옮겨질 자리에서 거꾸로 잡는다.
+	var beside := func(off: Vector3) -> Vector3: return HareSchoolTurn.before(HareSchoolTurn.moved(foot)+HareSchoolTurn.turn_at(foot)*off)
+	span(foot+Vector3.UP*5.9,beside.call(Vector3(-.10,6.15,.55)),.04,.04,"a9b0b4")
+	piece(beside.call(Vector3(-.12,6.17,.86)),Vector3(.17,.09,.62),"m#cfd3d3",Basis(Vector3.UP,.18))
 
 # 오른쪽 격자문 집 앞의 세모난 화단. 계단 옆면은 막돌이고 위에 둥근 관목이 덮는다.
 func garden_corner() -> void:
@@ -355,7 +406,7 @@ func round_bush(center: Vector3,size: Vector3,count: int) -> void:
 func school_ground(village: Node3D) -> void:
 	var node := floor_cover(village,AABB(Vector3(173,26.6,-214),Vector3(13,1.4,54)),"SchoolGround",
 		# 계단 맨 아래 단도 길바닥 재질이라 겉이 돌 위를 덮는다.
-		func(p: Vector3) -> bool: return p.y<27.8 or p.x>176. or absf(p.z+186.)>2.)
+		func(p: Vector3) -> bool: return (p.y<27.8 or p.x>176. or absf(p.z+186.)>2.) and not (p.y>27.74 and p.x<175.3 and -p.z<183.4),.7,true)
 	node.material_override = cement_road(true,Color(.80,.80,.80))
 	worn_ground(node)
 
@@ -535,7 +586,7 @@ func worn_ground(node: MeshInstance3D) -> void:
 	node.mesh = tool.commit()
 
 # 상자 안의 길바닥 가운데 위를 보는 삼각형만 살짝 띄워 한 장으로 모은다.
-func floor_cover(village: Node3D,box: AABB,title: String,keep := Callable(),steep := .7) -> MeshInstance3D:
+func floor_cover(village: Node3D,box: AABB,title: String,keep := Callable(),steep := .7,turned_back := false) -> MeshInstance3D:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for part: Node in village.find_children("*","MeshInstance3D",true,false):
@@ -544,7 +595,7 @@ func floor_cover(village: Node3D,box: AABB,title: String,keep := Callable(),stee
 		if not skin or skin.shader.resource_path!="res://shaders/Ground.gdshader" or skin.get_shader_parameter("soil"):
 			continue
 		var mesh: Mesh = (part as MeshInstance3D).mesh
-		if not mesh.get_aabb().intersects(box):
+		if not mesh.get_aabb().intersects(box.grow(4.) if turned_back else box):
 			continue
 		for surface in mesh.get_surface_count():
 			var rows := mesh.surface_get_arrays(surface)
@@ -554,6 +605,11 @@ func floor_cover(village: Node3D,box: AABB,title: String,keep := Callable(),stee
 				var a := points[order[i]]
 				var b := points[order[i+1]]
 				var c := points[order[i+2]]
+				if turned_back:
+					# 구운 길은 이미 새 자리에 있다.
+					a = HareSchoolTurn.before(a)
+					b = HareSchoolTurn.before(b)
+					c = HareSchoolTurn.before(c)
 				var mid := (a+b+c)/3.
 				if not box.has_point(mid):
 					continue
@@ -743,20 +799,32 @@ func white_corner() -> void:
 
 # 샛길 왼쪽의 물결 함석. 하늘빛 칠 사이로 붉은 녹이 길게 흘렀고 밑은 삭아 들쭉날쭉하다.
 func tin_screen() -> void:
-	var face := Transform3D(Basis(Vector3.LEFT,Vector3.UP,Vector3.FORWARD),Vector3(174.70,0,-182.165))
-	var poly := PackedVector2Array([Vector2(0.,28.80),Vector2(2.72,30.05),Vector2(2.72,31.16),Vector2(0.,31.05)])
-	ribbed(face,poly,[28.7],ribbed_skin("93a5a6",.076,.82,.1,1.,.45),func(x: float,_r: int) -> float: return .50+.16*sin(x*5.1),"SchoolTin")
+	# 흰 집 벽은 옮긴 뒤 곧은 판이라 함석도 옮긴 자리에서 바로 세운다. 두 벽 끝을 지나는 선에서 길 쪽으로 조금 띄운다.
+	var from := HareSchoolTurn.moved(Vector3(174.482,0,-181.972))
+	var to := HareSchoolTurn.moved(Vector3(171.95,0,-181.972))
+	var way := (to-from).normalized()
+	var out := Vector3(-way.z,0,way.x)
+	if out.z>0.:
+		out = -out
+	var start := from-way*.10+out*.075
+	const LONG := 2.76
+	var foot := func(s: float) -> float: return 28.02+.60*s
+	var peak := func(s: float) -> float: return 31.12+.10*s
+	var face := Transform3D(Basis(way,Vector3.UP,way.cross(Vector3.UP)),start)
+	var poly := PackedVector2Array([Vector2(0.,foot.call(0.)+.42),Vector2(LONG,foot.call(LONG)+.30),Vector2(LONG,peak.call(LONG)),Vector2(0.,peak.call(0.))])
+	ribbed(face,poly,[28.2],ribbed_skin("93a5a6",.076,.82,.1,1.,.45),func(x: float,_r: int) -> float: return .50+.16*sin(x*5.1),"SchoolTin")
 	var mortar := []
 	for i in 6:
-		var x0 := 174.72-.46*i
-		var x1 := x0-.46
-		var y0 := 28.92+.46*i*.46
-		var y1 := y0+.46*.46
-		mortar.append([[Vector3(x0,27.4,-182.14),Vector3(x1,27.4,-182.14),Vector3(x1,y1,-182.14),Vector3(x0,y0,-182.14)],
-			[Vector2(x0,-27.4),Vector2(x1,-27.4),Vector2(x1,-y1),Vector2(x0,-y0)]])
+		var s0 := LONG*i/6.
+		var s1 := LONG*(i+1)/6.
+		var a := start+way*s0+out*.02
+		var b := start+way*s1+out*.02
+		mortar.append([[a+Vector3.UP*27.4,b+Vector3.UP*27.4,b+Vector3.UP*(foot.call(s1)+.42),a+Vector3.UP*(foot.call(s0)+.50)],
+			[Vector2(-s0,-27.4),Vector2(-s1,-27.4),Vector2(-s1,-foot.call(s1)-.42),Vector2(-s0,-foot.call(s0)-.50)]])
 	sheet(mortar,gen("p_bank_mortar",1.7,true,"d8d4ca"),"SchoolTinFoot")
-	pipe_at([Vector3(174.73,28.4,-182.19),Vector3(174.73,31.08,-182.19)],.020,"6b4531")
-	pipe_at([Vector3(174.70,30.96,-182.15),Vector3(172.02,31.06,-182.15)],.016,"6b4531")
+	for s: float in [0.,LONG]:
+		pipe_at([start+way*s+out*.03+Vector3.UP*(foot.call(s)+.2),start+way*s+out*.03+Vector3.UP*(peak.call(s)+.03)].map(HareSchoolTurn.before),.020,"6b4531")
+	pipe_at([start+out*.03+Vector3.UP*(peak.call(0.)-.09),start+way*LONG+out*.03+Vector3.UP*(peak.call(LONG)-.09)].map(HareSchoolTurn.before),.016,"6b4531")
 
 # 샛길과 주계단 사이의 비탈. 둥근 바위가 길로 배를 내밀고, 그 위 풀밭 끝에 물때 앉은 옹벽과 나무가 선다.
 func wild_bank() -> void:

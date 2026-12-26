@@ -13,13 +13,15 @@ func build_terrace(hill: HareHill,village: Node3D,height: Callable) -> void:
 	var edge := PackedVector3Array()
 	for q: Vector2 in LINE:
 		edge.append(Vector3(q.x,FOOT+.2,-q.y))
-	hill.wall_boundary(edge)
+	hill.wall_boundary(HareSchoolTurn.path(edge))
 	if DisplayServer.get_name()=="headless":
 		return
 	grain = village.surface_texture("Concrete048")
 	timber = village.surface_texture("Wood098")
 	rubble = village.finish("Masonry")
-	level_of = height
+	level_of = func(flat: Vector2) -> float:
+		var now := HareSchoolTurn.moved(Vector3(flat.x,0,flat.y))
+		return height.call(Vector2(now.x,now.z))
 	dice.seed = 225
 	wall = Transform3D.IDENTITY
 	gear = HareStreetProps.new()
@@ -34,6 +36,7 @@ func build_terrace(hill: HareHill,village: Node3D,height: Callable) -> void:
 	finish_sprigs("SchoolTerraceLeaves")
 	gear.finish()
 	close("SchoolTerrace_")
+	HareSchoolTurn.apply(self)
 
 # 납작한 막돌을 줄눈으로 메운 회색 옹벽. 윗선에서 검은 물때가 길게 흘러내렸다.
 func stone_bank() -> void:
