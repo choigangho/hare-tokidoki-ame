@@ -31,7 +31,7 @@ bin=~/Downloads/Godot.app/Contents/MacOS/Godot
 | 작업 | 시작할 곳 |
 | --- | --- |
 | 마을과 구역 | [시작 장면](../game/main.tscn) · [마을](../game/world/Town.gd) · [항구 등 구역](../game/world/districts/) |
-| 이동과 충돌 | [보행](../game/player/Walk.gd) · [왕복 검사](../game/tests/CheckRoute.gd) |
+| 이동과 충돌 | [보행](../game/player/Walk.gd) · [왕복 검사](../game/tests/CheckRoute.gd) · [새 몸 시험](work/BODY.md) |
 | 지도 제작 | [지형 입력](../tools/terrain/data/) · [생성기](../tools/world/bake.py) · [메시 도구](../tools/mesh/) |
 | 인물과 이야기 | [이식 후보](../game/modules/README.md) · [스토리](story/STORY_v10.md) · [원본](../source/) |
 | 실행 자료 | [공용 자료](../game/assets/) · [라이선스 기록](release/) · [패키징](../tools/build/portable.py) |

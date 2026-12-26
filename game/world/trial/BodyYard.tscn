@@ -1,0 +1,4 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://world/trial/BodyYard.gd" id="1"]
+[node name="BodyYard" type="Node3D"]
+script = ExtResource("1")

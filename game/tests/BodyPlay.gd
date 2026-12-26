@@ -1,0 +1,168 @@
+extends Node
+## 사람처럼 키와 마우스만 넣어 몸을 움직여 보는 도구. 몸의 위치나 상태는 건드리지 않는다.
+## 실행: Godot --path game --fixed-fps 60 res://world/trial/BodyYard.tscn -- --play 폴더 [--film 기록파일]
+## 폴더의 cmd.txt 를 읽고 done.txt 에 답한다. 한 줄 예: "W:1.5 +Shift W:2 -Shift mouse:400,-50:0.4 Space snap"
+const NAMES := {"Shift":KEY_SHIFT,"Space":KEY_SPACE,"Esc":KEY_ESCAPE}
+const STATES := ["걷기","공중","미끄러짐","넘어짐","일어남","매달림","넘어가기","틈"]
+var yard: Node
+var folder := ""
+var film := false
+var queue: Array[String] = []
+var left := 0
+var held_now := ""
+var drag := Vector2.ZERO
+var shots := 0
+var every := 0
+var frame := 0
+var log_text := PackedStringArray()
+var busy := false
+var last_act := -1
+var pad: Label
+var holding := {}
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	process_physics_priority = -100
+	var words := OS.get_cmdline_user_args()
+	folder = words[words.find("--play")+1]
+	if "--film" in words:
+		film = true
+		var text := FileAccess.get_file_as_string(words[words.find("--film")+1])
+		for word in text.split(" ",false):
+			queue.append(word.strip_edges())
+		busy = true
+		show_keys()
+	else:
+		get_tree().paused = true
+		RenderingServer.render_loop_enabled = false
+
+func key(label: String,down: bool) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = NAMES.get(label,OS.find_keycode_from_string(label))
+	event.pressed = down
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+	if down:
+		holding[label] = true
+	else:
+		holding.erase(label)
+
+# 영상에는 지금 누른 키를 함께 보여 준다.
+func show_keys() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	pad = Label.new()
+	pad.add_theme_font_override("font",HareFonts.of(HareFonts.GOTHIC))
+	pad.add_theme_font_size_override("font_size",22)
+	pad.add_theme_color_override("font_shadow_color",Color(0,0,0,.8))
+	pad.position = Vector2(24,18)
+	layer.add_child(pad)
+
+func mouse(by: Vector2) -> void:
+	var event := InputEventMouseMotion.new()
+	event.relative = by
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+func say(line: String) -> void:
+	log_text.append(line)
+
+func report() -> String:
+	var b: HareBody = yard.body
+	return "%s 자세%d (%.2f, %.2f, %.2f) 속도 %.2f 바닥 %s 물 %.2f 시선 %.0f°/%.0f° 눈 %.2f"%[STATES[b.act],b.pose,b.global_position.x,b.global_position.y,b.global_position.z,
+			b.velocity.length(),b.ground,b.depth,rad_to_deg(b.look.x),rad_to_deg(b.look.y),b.now.origin.y-b.global_position.y]
+
+func _physics_process(_dt: float) -> void:
+	if not busy:
+		return
+	frame += 1
+	var b: HareBody = yard.body
+	if b.act!=last_act:
+		last_act = b.act
+		say("  %.2fs → %s"%[frame/60.,report()])
+	if left>0:
+		left -= 1
+		if drag!=Vector2.ZERO:
+			mouse(drag)
+		if left==0:
+			if held_now!="":
+				for one in held_now.split("+"):
+					key(one,false)
+				held_now = ""
+			drag = Vector2.ZERO
+		return
+	while not queue.is_empty() and left==0:
+		run(queue.pop_front())
+	if queue.is_empty() and left==0:
+		if film:
+			get_tree().quit()
+			return
+		busy = false
+		say("끝: "+report())
+		finish.call_deferred()
+
+func run(word: String) -> void:
+	var parts := word.split(":")
+	var head := parts[0]
+	if head=="snap":
+		snap()
+	elif head=="every":
+		every = int(float(parts[1])*60.)
+	elif head=="wait":
+		left = int(float(parts[1])*60.)
+	elif head=="mouse":
+		var by := parts[1].split(",")
+		left = maxi(1,int(float(parts[2])*60.)) if parts.size()>2 else 12
+		drag = Vector2(float(by[0]),float(by[1]))/left
+	elif head.begins_with("+"):
+		key(head.substr(1),true)
+	elif head.begins_with("-"):
+		key(head.substr(1),false)
+	else:
+		for one in head.split("+"):
+			key(one,true)
+		held_now = head
+		left = maxi(2,int(float(parts[1])*60.)) if parts.size()>1 else 4
+
+func _process(_dt: float) -> void:
+	if film:
+		pad.text = "누른 키  "+" ".join(holding.keys())
+		return
+	if busy:
+		if every>0 and frame%every==0:
+			snap()
+		return
+	var path := folder.path_join("cmd.txt")
+	if not FileAccess.file_exists(path):
+		OS.delay_msec(30)
+		return
+	var text := FileAccess.get_file_as_string(path)
+	DirAccess.remove_absolute(path)
+	if text.strip_edges()=="quit":
+		get_tree().quit()
+		return
+	for word in text.split(" ",false):
+		queue.append(word.strip_edges())
+	var journal := FileAccess.open(folder.path_join("journal.txt"),FileAccess.READ_WRITE if FileAccess.file_exists(folder.path_join("journal.txt")) else FileAccess.WRITE)
+	journal.seek_end()
+	journal.store_string(text.strip_edges()+" ")
+	journal.close()
+	log_text.clear()
+	shots = 0
+	frame = 0
+	busy = true
+	get_tree().paused = false
+
+func snap() -> void:
+	RenderingServer.force_draw(false)
+	get_viewport().get_texture().get_image().save_jpg(folder.path_join("s%02d.jpg"%shots),.85)
+	say("  %.2fs 사진 %d: %s"%[frame/60.,shots,report()])
+	shots += 1
+
+func finish() -> void:
+	snap()
+	every = 0
+	get_tree().paused = true
+	var out := FileAccess.open(folder.path_join("done.txt"),FileAccess.WRITE)
+	out.store_string("\n".join(log_text)+"\n")
+	out.close()
