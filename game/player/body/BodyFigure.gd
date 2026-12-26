@@ -239,6 +239,9 @@ func _process(dt: float) -> void:
 		old_hips = last_hips
 		fade = 1. if not old_pose.is_empty() else 0.
 		shown_kind = kind
+		# 서 있다가 털썩 앉는 순간에는 셔츠가 눈을 스치고 지나간다. 잠깐 넓게 지운다.
+		if kind=="slide":
+			veil = .5
 	settle(kind)
 	if kind in ["walk","jog","sprint","crouch","crouch_idle","idle","dig"]:
 		feet.place(kind,dt)
@@ -252,7 +255,7 @@ func _process(dt: float) -> void:
 	# 밧줄을 쥐면 소매가 눈앞에 온다. 그때만 가까이까지 그려 팔이 비쳐 보이지 않게 한다.
 	var close := .07 if kind in ["rope","settle"] else .2
 	if veil!=close:
-		veil = close if close>veil else maxf(close,veil-dt*.5)
+		veil = close if close>veil else maxf(close,veil-dt*(2. if veil>.2 else .5))
 		cloth.distance_fade_min_distance = veil
 		cloth.distance_fade_max_distance = veil*1.4
 	fade = maxf(0.,fade-dt/(.3 if kind in ["walk","idle"] else .2))
