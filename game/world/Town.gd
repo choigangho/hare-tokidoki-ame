@@ -68,6 +68,12 @@ func _ready() -> void:
 	var fast := cells>=0 and "--f6-fast" in args_f6
 	measure_f6 = cells>=0
 	mark_f6("start")
+	if cells<0:
+		HareAhead.start()
+	var early: HareFinish = null
+	if cells<0 and DisplayServer.get_name()!="headless" and "--old-look" not in args_f6 and FileAccess.file_exists("res://generated/trees.json"):
+		early = HareFinish.new()
+		early.prepare()
 	build_alley(true,fast)
 	mark_f6("alley")
 	var village := Districts.new()
@@ -478,6 +484,21 @@ func _ready() -> void:
 		var bend := WestBend.new()
 		add_child(bend)
 		bend.build(village.surface_texture("Wood098"))
+		var slope_home := preload("res://world/districts/west/SlopeHome.gd").new()
+		add_child(slope_home)
+		slope_home.build(village.surface_texture("Concrete048"))
+		var wall_homes := preload("res://world/districts/west/WallHomes.gd").new()
+		add_child(wall_homes)
+		wall_homes.build(village.surface_texture("Concrete048"))
+		var corner_home := preload("res://world/districts/west/CornerHome.gd").new()
+		add_child(corner_home)
+		corner_home.build(village.surface_texture("Concrete048"))
+		var mortar_home := preload("res://world/districts/west/MortarHome.gd").new()
+		add_child(mortar_home)
+		mortar_home.build(village.surface_texture("Concrete048"))
+		var grey_home := preload("res://world/districts/west/GreyHome.gd").new()
+		add_child(grey_home)
+		grey_home.build(village.surface_texture("Concrete048"),walker.hill)
 		var music := Walk.MusicWindow.new()
 		add_child(music)
 		music.build(village.surface_texture("Wood098"),village.surface_texture("Concrete048"))
@@ -680,6 +701,7 @@ func _ready() -> void:
 		underpass.build(village.surface_texture("Concrete048"))
 		walker.station_garden = StationGarden.new()
 		add_child(walker.station_garden)
+		walker.station_garden.soil = village.finish("Soil")
 		walker.station_garden.build(village.surface_texture("Wood098"),village.finish("Masonry"),walker.grid_height,village.surface_texture("Concrete048"))
 		var station_edge := preload("res://world/districts/station/StationEdge.gd").new()
 		add_child(station_edge)
@@ -690,6 +712,7 @@ func _ready() -> void:
 		corner_bank.build(village.surface_texture("Concrete048"))
 		var sea_corner := preload("res://world/districts/station/SeaCorner.gd").new()
 		sea_corner.name = "SeaCorner"
+		sea_corner.road = village.finish("Paving")
 		add_child(sea_corner)
 		sea_corner.build(village.surface_texture("Concrete048"))
 		var coast_line := PowerLine.new()
@@ -708,6 +731,7 @@ func _ready() -> void:
 		sail_shop.closed_shop(shore_row.timber,shore_row.typeface)
 		var avenue := preload("res://world/roads/Avenue.gd").new()
 		avenue.name = "Avenue"
+		avenue.soil = village.finish("Soil")
 		add_child(avenue)
 		avenue.build(world.roads,walker,village.surfaces.get("Asphalt031"))
 		var west_road := preload("res://world/districts/east/WestRoad.gd").new()
@@ -841,6 +865,10 @@ func _ready() -> void:
 		lookout_brow.name = "LookoutBrow"
 		add_child(lookout_brow)
 		lookout_brow.build_brow(walker.hill,village,walker.height_at)
+		var lower_roofs := preload("res://world/districts/west/LowerRoofs.gd").new()
+		lower_roofs.name = "LowerRoofs"
+		add_child(lower_roofs)
+		lower_roofs.build_roofs(walker.hill,village,walker.height_at)
 		var vine_lane := preload("res://world/districts/west/VineLane.gd").new()
 		vine_lane.name = "VineLane"
 		add_child(vine_lane)
@@ -911,6 +939,11 @@ func _ready() -> void:
 		add_child(corner_east)
 		corner_east.build_east(village,walker.height_at)
 		walker.lamp_posts.append_array(corner_east.feet)
+		var lane_rise := preload("res://world/districts/east/LaneRise.gd").new()
+		lane_rise.name = "LaneRise"
+		add_child(lane_rise)
+		lane_rise.build_rise(village,walker.height_at)
+		walker.lamp_posts.append_array(lane_rise.feet)
 		var shrine_back := preload("res://world/districts/east/ShrineBack.gd").new()
 		shrine_back.name = "ShrineBack"
 		add_child(shrine_back)
@@ -1185,10 +1218,13 @@ func _ready() -> void:
 		occluders.name = "Occluders"
 		add_child(occluders)
 		occluders.build(self)
-		if "--old-look" not in OS.get_cmdline_user_args():
-			toggle_look()
+		if early:
+			toggle_look(early)
+		if HareSteady.wanted():
+			add_child(HareSteady.new())
 	if full:
 		HareVault.close()
+		HareAhead.close()
 	preview = "--shot" in OS.get_cmdline_user_args()
 	reset()
 	if full and not preview and not agent_render and DisplayServer.get_name()!="headless":
@@ -1577,6 +1613,14 @@ func build_hills(village: Districts,bay_index: int,local_shot: bool) -> void:
 		walker.west_rise.build(world.lanes,walker.hill,village.surface_texture("Concrete048"),walker.hill.masonry)
 	walker.hill.harbor_turn.road_material = village.finish("Paving")
 	walker.hill.build(village.surfaces.get("Concrete034"),village.surface_texture("Wood098"),village.surface_texture("Concrete048"),walker.height_at,village.surface_texture("Rock020"),local_shot)
+	# 학교 앞 갈림길을 돌리면서 조금 들어간 제본소 모서리(SchoolTurn.gd)
+	for i in walker.homes.size():
+		var poly: PackedVector2Array = walker.homes[i]
+		for k in poly.size():
+			if poly[k].distance_to(HareSchoolTurn.TIP)<.1:
+				var now := HareSchoolTurn.moved(Vector3(poly[k].x,0,-poly[k].y))
+				poly[k] = Vector2(now.x,-now.z)
+		walker.homes[i] = poly
 	mark_f6("hill")
 	if HareGrove.ready():
 		walker.grove = HareGrove.new()
@@ -1866,14 +1910,28 @@ var sunbeams: HareSunbeams
 # 만드는 사람의 조작 화면(F1)
 var dev_panel: HareDevPanel
 var sow: HareSow
-func toggle_look() -> void:
+# 먼 모형을 내려놓고 다가가면 불러오는 것(--stream)
+var stream: HareStream
+func toggle_look(ready_finish: HareFinish = null) -> void:
+	if stream:
+		# 재질을 갈아입히려면 모든 모형이 올라와 있어야 한다.
+		stream.leave()
+		stream = null
 	if fresh_look:
 		fresh_look.leave()
 		fresh_look = null
 	else:
 		fresh_look = HareLook.new()
+		if ready_finish:
+			fresh_look.finish = ready_finish
 		add_child(fresh_look)
 		fresh_look.build(self)
+		if HareStream.wanted():
+			stream = HareStream.new()
+			add_child(stream)
+			fresh_look.mapped.connect(stream.open,CONNECT_ONE_SHOT)
+			# 매어 둔 배(Afloat.gd)처럼 이번 프레임 끝에 모형을 읽는 것이 먼저 끝나야 한다.
+			stream.fold.call_deferred(self,camera)
 	if not weather.is_inside_tree():
 		set_air(air_index)
 		return

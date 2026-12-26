@@ -25,6 +25,11 @@ const GROOVE := "4b4740"
 const PANE := "15191c"
 var pavement: Material
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"plaster":["bab6ac","d5c9b6","c0b7a5"],
+	"painted":["504e4c","444443","413f3e","383936","514f4e","514e4b","e5e4dc","b9b8b0","3a3136","423c39","8e867d","736a60"],
+	"stone":["93928b","8b8980"]}
+
 static func floor_at(at: Vector2) -> float:
 	var d := Vector3(at.x,0,at.y)-ORIGIN
 	var x := d.dot(WEST)
@@ -46,6 +51,9 @@ static func boundary() -> PackedVector3Array:
 var windows := preload("res://world/buildings/AlleyWindow.gd").new()
 
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
 	if tint=="817e74":
 		return pavement
 	if tint in [STEEL,EDGE,TREAD]:
@@ -61,10 +69,7 @@ func part_material(tint: String) -> Material:
 		painted.set_shader_parameter("paint",Color(tint))
 		return painted
 	if tint==SIDING:
-		var lap := StandardMaterial3D.new()
-		lap.albedo_color = Color("8f897d")
-		lap.roughness = .78
-		return lap
+		return HarePartGrain.of("painted_wood","8f897d")
 	if tint in ["dedcd3","c9c6ba","8d8984"]:
 		# 뿜칠한 벽과 처마 밑 판. 나뭇결이 보이지 않게 고운 시멘트 결만 옅게 준다.
 		var maker := preload("res://world/districts/east/GateStone.gd").new()

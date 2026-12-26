@@ -1,5 +1,5 @@
 /* 실내의 간접광을 재는 작은 광선 추적기. tools/rooms/make.py 가 컴파일해 부른다.
-   낮빛(창), 형광등, 창으로 드는 해, 암실 안전등을 따로 잰다. */
+   낮빛(창), 형광등, 창으로 드는 해, 뒷방 전구를 따로 잰다. */
 #include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -7,7 +7,7 @@
 #include <pthread.h>
 
 typedef struct { float lo[3],hi[3]; int a,b,n; } Node;   /* n>0 이면 잎, a 부터 n 개 */
-/* kind: 0 하늘이 보이는 창, 1 등, 2 따로 켜는 등(안전등·창고 전구), 3 젖빛 유리 */
+/* kind: 0 하늘이 보이는 창, 1 등, 2 따로 켜는 등(뒷방 전구·가마 불), 3 젖빛 유리 */
 #define GLARE 2.5f
 typedef struct { float o[3],u[3],v[3],n[3]; float area; int kind; float rgb[3]; } Lamp;
 

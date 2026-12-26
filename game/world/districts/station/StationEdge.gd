@@ -11,8 +11,8 @@ func part_material(tint: String) -> Material:
 	var skin := HareRowSkin.of(tint)
 	return skin if skin else super.part_material(tint)
 
-const POSTS := [Vector3(186.32,2.97,-22.5),Vector3(175.59,2.95,-10.61),Vector3(162.81,2.93,3.02),Vector3(155.28,2.88,10.46),
-	Vector3(143.,2.94,21.),Vector3(130.,2.90,36.)]
+const POSTS := [Vector3(186.32,2.97,-22.5),Vector3(175.59,2.95,-10.61),Vector3(162.81,2.93,3.02),Vector3(158.72,2.99,11.18),
+	Vector3(143.42,2.98,22.94),Vector3(130.21,2.95,36.6)]
 const TREES := [
 	["shrub",159.,2.82,35.,1.18,.72],
 	["shrub",117.,2.96,26.,1.3,-.73],["kusu",120.,2.97,23.,1.15,-.61],
@@ -72,7 +72,6 @@ func build(wood: Texture2D) -> void:
 	sea_posts()
 	bank_walk()
 	shop_kerb()
-	lane_houses()
 	finish_parts()
 	parked(ARCADE+Vector3(.719,.13,.695)*1.45,Basis(ALONG,Vector3.UP,ALONG.cross(Vector3.UP)))
 
@@ -113,8 +112,10 @@ func sea_posts() -> void:
 # 모퉁이 은행은 CornerBank.gd 가 짓는다. 여기서는 그 앞 보도와 분홍 골판 처마(N382)를 맡는다.
 const ARCADE := Vector3(155.63,2.90,11.10)
 const ALONG := Vector3(-.695,0,.719)
-const COVER := 38.
-const PINK := "rib_d9cdd1"
+const COVER := 41.3
+# 골목 쪽 끝 기둥(N402 H225). 세모 화단의 뾰족한 끝에 선다.
+const LANE_POST := Vector3(158.66,2.90,10.12)
+const PINK := "rib_d3cbd4"
 const PALE_IRON := "d3c8c0"
 
 func bank_walk() -> void:
@@ -124,41 +125,100 @@ func bank_walk() -> void:
 	var line := func(x: float,y: float,z: float) -> Vector3: return ARCADE+ALONG*x+up*y+face*z
 	# 보도와 연석, 갈색 난간
 	piece(line.call(COVER*.5-.9,-.02,-1.02),Vector3(COVER+1.8,.20,3.35),BASE,frame)
-	for k in 38:
+	for k in 41:
 		piece(line.call(-.4+k*1.,-.02,.75),Vector3(.985,.26,.20),["8f8b84","99958d","87847e"][(k*7)%3],frame)
-	for k in 13:
+	# 연석에 붙은 콘크리트 물받이(N400 H135)
+	for k in 41:
+		piece(line.call(-.4+k*1.,.030,1.06),Vector3(.985,.05,.42),["85827b","7f7c75","8a877f"][(k*5)%3],frame)
+	for k in 14:
 		var x := .6+k*2.9
-		piece(line.call(x,.50,.52),Vector3(.075,.90,.075),"4c3d33",frame)
-		if k<12:
+		piece(line.call(x,.50,.52),Vector3(.075,.90,.075),"2b2d30",frame)
+		if k<13:
 			for h: float in [.48,.86]:
-				piece(line.call(x+1.45,h,.52),Vector3(2.9,.05,.05),"4c3d33",frame)
+				piece(line.call(x+1.45,h,.52),Vector3(2.9,.05,.05),"2b2d30",frame)
 	# 처마 천장과 가로보, 형광등
-	piece(line.call(COVER*.5,3.16,-1.28),Vector3(COVER,.10,2.62),"cfc6bf",frame)
-	for k in 10:
+	piece(line.call(COVER*.5,3.16,-1.28),Vector3(COVER,.10,2.62),"rib_93868c",frame)
+	for k in 11:
 		var x := .12+4.1*k
 		piece(line.call(x,3.05,-1.28),Vector3(.09,.14,2.60),PALE_IRON,frame)
 		piece(line.call(x,1.50,-.12),Vector3(.105,3.10,.105),PALE_IRON,frame)
 		piece(line.call(x,.12,-.12),Vector3(.20,.20,.20),"9b938a",frame)
+		if k==10:
+			break
 		piece(line.call(x+2.05,3.05,-1.35),Vector3(1.25,.07,.17),"efece2",frame)
 	piece(line.call(COVER*.5,3.33,.0),Vector3(COVER,.80,.14),PINK,frame)
 	for h: float in [2.92,3.75]:
 		piece(line.call(COVER*.5,h,.0),Vector3(COVER+.06,.07,.19),"b7aa9f",frame)
 	# 모퉁이를 돌아 깎인 면 앞까지
-	var turn := ARCADE.direction_to(Vector3(158.95,2.90,11.32))
+	var turn := ARCADE.direction_to(LANE_POST)
 	var wrap := Basis(turn,up,turn.cross(up))
-	var mid := ARCADE+turn*1.67
-	piece(mid+up*3.33,Vector3(3.36,.80,.14),PINK,wrap)
+	var long := ARCADE.distance_to(LANE_POST)
+	var mid := ARCADE+turn*long*.5
+	piece(mid+up*3.33,Vector3(long+.06,.80,.14),PINK,wrap)
 	for h: float in [2.92,3.75]:
-		piece(mid+up*h,Vector3(3.42,.07,.19),"b7aa9f",wrap)
-	piece(mid+up*3.17-wrap.z*(-1. if wrap.z.z>0. else 1.)*1.14,Vector3(3.34,.10,2.26),"cfc6bf",wrap)
-	piece(mid-up*.03-wrap.z*(-1. if wrap.z.z>0. else 1.)*1.0,Vector3(3.6,.18,2.7),BASE,wrap)
+		piece(mid+up*h,Vector3(long+.12,.07,.19),"b7aa9f",wrap)
+	# 끝 기둥. 처마 위까지 솟고 밑동에 굵은 소매를 끼웠다.
+	piece(LANE_POST+up*2.05,Vector3(.115,4.1,.115),PALE_IRON,wrap)
+	piece(LANE_POST+up*.62,Vector3(.155,1.25,.155),"c9c6c2",wrap)
 	# 차도로 팔을 뻗은 초록 가로등
 	var foot: Vector3 = line.call(1.7,0.,.95)
-	piece(foot+up*4.2,Vector3(.13,8.5,.13),"4d6860",frame)
-	piece(foot+up*.35,Vector3(.21,.80,.21),"4d6860",frame)
-	span(foot+up*8.35,foot+up*8.85+face*1.9,.075,.075,"4d6860")
+	piece(foot+up*4.2,Vector3(.13,8.5,.13),"3d616e",frame)
+	piece(foot+up*.35,Vector3(.21,.80,.21),"3d616e",frame)
+	span(foot+up*8.35,foot+up*8.85+face*1.9,.075,.075,"3d616e")
 	piece(foot+up*8.86+face*2.15,Vector3(.34,.20,.74),"5a635f",frame)
 	piece(foot+up*8.75+face*2.17,Vector3(.24,.05,.56),"d9d6c8",frame)
+
+	guide_sign(line.call(10.,.10,.62))
+
+## 은행 끝에서 차도 위로 팔을 뻗은 파란 길 안내판(N389 H180·H225). 실제 땅 이름은 쓰지 않는다.
+func guide_sign(foot: Vector3) -> void:
+	const POLE := "3d616e"
+	const BLUE := "1f4f9e"
+	const WHITE := "e6e8e8"
+	const RIM := "b9bdc0"
+	var up := Vector3.UP
+	var frame := Basis(ALONG.cross(up),up,-ALONG)
+	var spot := func(x: float,y: float,z: float) -> Vector3: return foot+frame*Vector3(x,y,z)
+	piece(spot.call(0.,3.45,0.),Vector3(.21,6.9,.21),POLE,frame)
+	piece(spot.call(0.,.32,0.),Vector3(.30,.64,.30),POLE,frame)
+	piece(spot.call(0.,6.93,0.),Vector3(.24,.06,.24),POLE,frame)
+	for y: float in [6.70,4.98]:
+		piece(spot.call(1.75,y,0.),Vector3(3.4,.13,.13),POLE,frame)
+	for x: float in [1.65,3.15]:
+		piece(spot.call(x,5.95,.07),Vector3(.07,2.6,.07),RIM,frame)
+	const MID := 2.40
+	piece(spot.call(MID,6.42,.13),Vector3(2.50,1.94,.05),RIM,frame)
+	piece(spot.call(MID,6.60,.16),Vector3(2.46,1.54,.02),BLUE,frame)
+	piece(spot.call(MID,5.64,.16),Vector3(2.46,.34,.02),WHITE,frame)
+	piece(spot.call(MID,4.98,.13),Vector3(2.50,.66,.05),RIM,frame)
+	piece(spot.call(MID,4.98,.16),Vector3(2.46,.62,.02),WHITE,frame)
+	# 곧은 길 화살과 가로지르는 길
+	piece(spot.call(MID,6.50,.175),Vector3(.10,.56,.012),WHITE,frame)
+	piece(spot.call(MID,6.30,.175),Vector3(2.10,.10,.012),WHITE,frame)
+	for side: float in [-1.,1.]:
+		piece(spot.call(MID+side*.055,6.74,.176),Vector3(.055,.19,.012),WHITE,frame*Basis(Vector3.BACK,side*.62))
+	# 버스 그림, 오른쪽 화살, 주차 표시
+	piece(spot.call(MID-.92,5.02,.175),Vector3(.36,.32,.012),BLUE,frame)
+	piece(spot.call(MID-.92,5.07,.182),Vector3(.27,.13,.008),WHITE,frame)
+	for side: float in [-1.,1.]:
+		piece(spot.call(MID-.92+side*.10,4.92,.182),Vector3(.05,.05,.008),WHITE,frame)
+		piece(spot.call(MID+1.04,4.98+side*.055,.176),Vector3(.20,.055,.012),BLUE,frame*Basis(Vector3.BACK,-side*.72))
+	piece(spot.call(MID+.90,4.98,.175),Vector3(.38,.055,.012),BLUE,frame)
+	piece(spot.call(MID+1.02,5.64,.175),Vector3(.27,.27,.012),BLUE,frame)
+	piece(spot.call(MID-1.06,5.62,.175),Vector3(.045,.20,.012),BLUE,frame)
+	for side: float in [-1.,1.]:
+		piece(spot.call(MID-1.06+side*.04,5.70,.176),Vector3(.04,.13,.012),BLUE,frame*Basis(Vector3.BACK,side*.72))
+	var before := typeface
+	typeface = HareFonts.of(HareFonts.GOTHIC)
+	var turn := atan2(frame.z.x,frame.z.z)
+	letter("海 岸 通 り",spot.call(MID,7.21,.185),.23,"f2f4f4",turn,90.)
+	letter("Kaigan-dori",spot.call(MID,7.04,.185),.12,"f2f4f4",turn,90.)
+	letter("この先100m",spot.call(MID,6.02,.185),.22,"f2f4f4",turn,90.)
+	letter("駅前港沿い駐車場",spot.call(MID-.06,5.64,.185),.20,"274f92",turn,90.)
+	letter("P",spot.call(MID+1.02,5.64,.190),.24,"f2f4f4",turn,90.)
+	letter("駅 前",spot.call(MID+.02,5.07,.185),.27,"274f92",turn,90.)
+	letter("Station",spot.call(MID+.02,4.81,.185),.13,"274f92",turn,90.)
+	typeface = before
 
 # 역 남쪽 보행 격자가 끝나는 곳부터 N382 모퉁이와 항구 쪽 지선까지.
 const WALK_AREA := Rect2(149.,-14.,28.,33.)
@@ -204,24 +264,3 @@ func shop_kerb() -> void:
 			span(start,end,.023,.025,"292929")
 
 # 사진에서 보이는 지선 왼쪽 외벽. 후면 깊이와 옥상은 추정이다.
-func lane_houses() -> void:
-	var along := Vector3(.355,0,.935).normalized()
-	var face := along.cross(Vector3.UP)
-	var frame := Basis(along,Vector3.UP,face)
-	# 첫 집 자리는 SeaCorner.gd 의 비늘판 3층집이 대신한다.
-	for i in range(1,4):
-		# 17~23m 사이의 가로 지선을 가리지 않는다.
-		var start := Vector3(163.94,2.41,7.02) if i<2 else Vector3(170.46,2.41,22.79)
-		var place := start+along*(2.51+(i%2)*5.1)
-		var levels := 2
-		var h := levels*2.87
-		piece(place-face*2.03+Vector3.UP*(h*.5-.09),Vector3(5.08,h+.35,4.06),["a49c8d","dbd2ba","998171","bcc1b5"][i],frame)
-		piece(place-face*1.97+Vector3.UP*(h+.113),Vector3(5.13,.18,4.39),"686760",frame)
-		for level in levels:
-			var sill := place+Vector3.UP*(level*2.87+.89)
-			for side: float in [-1.,1.]:
-				var p := sill+along*side*1.12
-				piece(p+Vector3.UP*.71+face*.066,Vector3(1.72,1.38,.11),"46474a",frame)
-				piece(p+Vector3.UP*.71+face*.135,Vector3(.055,1.42,.037),"aba998",frame)
-				piece(p+face*.13,Vector3(1.93,.102,.28),"736f63",frame)
-		piece(place+Vector3.UP*2.55+face*.31,Vector3(4.85,.17,.75),"625748",frame)

@@ -18,20 +18,29 @@ static func file(path: String,normals := false) -> ImageTexture:
 	var ready := known(key)
 	if ready:
 		return ready
-	var store := "" if normals else FileAccess.get_md5(path)
-	var image := stored(store)
-	if not image:
-		image = Image.load_from_file(path)
-		if not image:
-			return null
-		image.generate_mipmaps(normals)
-		if normals:
-			image = pressed(image,true)
-		elif gather:
-			missing[store] = image
-	var picture := keep(key,image)
+	var ahead: Variant = HareAhead.take("그림|"+ProjectSettings.localize_path(path)+("|n" if normals else "|"))
+	var got: Array = ahead if ahead else read(path,normals)
+	if not got[0]:
+		return null
+	if got[1]!="":
+		used[got[1]] = true
+	if got[2] and gather:
+		missing[got[1]] = got[0]
+	var picture := keep(key,got[0])
 	picture.set_meta("file",path)
 	return picture
+
+## [그림, 미리 압축한 것의 이름, 압축한 것이 없었는지]. 여러 코어에서 함께 부르므로 모음(static)은 건드리지 않는다.
+static func read(path: String,normals: bool) -> Array:
+	var store := "" if normals else FileAccess.get_md5(path)
+	var image := unpack(store)
+	if image:
+		return [image,store,false]
+	image = Image.load_from_file(path)
+	if not image:
+		return [null,store,false]
+	image.generate_mipmaps(normals)
+	return [pressed(image,true) if normals else image,store,not normals]
 
 static func gen(key: String,channel: String) -> ImageTexture:
 	return file(ProjectSettings.globalize_path("res://assets/textures/gen/%s_%s.png" % [key,channel]),channel!="Color")
@@ -69,6 +78,11 @@ static func stored(store: String) -> Image:
 	if plain or store=="":
 		return null
 	used[store] = true
+	return unpack(store)
+
+static func unpack(store: String) -> Image:
+	if plain or store=="":
+		return null
 	var raw := FileAccess.get_file_as_bytes(STORE+store) if FileAccess.file_exists(STORE+store) else PackedByteArray()
 	if raw.size()<16 or raw.slice(0,4).get_string_from_ascii()!="PC70":
 		return null

@@ -6,6 +6,11 @@ const RUN := Vector3(6.,0.,-4.11)
 const LANDING := .32
 const POST := Vector3(4.38,0.,1.06)
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"stone":["b8a688"],
+	"painted":["4f665c"],
+	"old_wood":["815139"]}
+
 static func frame() -> Transform3D:
 	var axis := RUN.normalized()
 	return Transform3D(Basis(axis,Vector3.UP,axis.cross(Vector3.UP)),BASE)
@@ -17,6 +22,9 @@ static func blocked(at: Vector2) -> bool:
 	return p.x>LANDING-.22 and p.x<RUN.length()+.14 and p.z>-.1 and p.z<1.117
 
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
 	if tint=="bank":
 		var bay := preload("res://world/districts/hillside/BayLane.gd").new()
 		var stone := bay.diamond_bank()
@@ -25,17 +33,12 @@ func part_material(tint: String) -> Material:
 	return super.part_material(tint)
 
 func high_bank() -> void:
-	# 위쪽 집 측판은 석축보다 안으로 물리고 계단 앞 끝면을 막는다.
+	# 석축 앞면과 위의 집은 west/CornerHome.gd가 짓고 여기서는 속을 채운다.
 	var length_m := RUN.length()-LANDING
 	var mid := LANDING+length_m*.5
 	piece(Vector3(mid,-.36,.466),Vector3(length_m,2.71,.821),"bank",Basis(Vector3.RIGHT,-.064))
-	piece(Vector3(mid,1.012,.385),Vector3(length_m,.095,.856),"766658")
-	for i in 6:
-		piece(Vector3(mid,1.142+i*.136,.159),Vector3(length_m,.142,.334),"b8a688",Basis(Vector3.RIGHT,.103))
-	for x: float in [LANDING+.08,1.64,4.21,6.85]:
-		piece(Vector3(x,1.49,.351),Vector3(.062,.858,.044),"a28c71")
 	var tubes := {}
-	tube(tubes,POST+Vector3.UP*1.95,.078,6.35,"785340")
+	tube(tubes,POST+Vector3.UP*1.95,.078,6.35,"5f4a40")
 	tube(tubes,POST-Vector3.UP*.42,.099,1.59,"5b605f")
 	for h: float in [.41,1.37,1.73,3.59,4.95]:
 		tube(tubes,POST+Vector3.UP*h,.09,.052,"414341")
@@ -43,28 +46,14 @@ func high_bank() -> void:
 	for hook: Vector3 in [Vector3(.73,2.72,.159),Vector3(6.53,2.61,.13)]:
 		piece(hook,Vector3(.055,.071,.357),"454442")
 		span(POST+Vector3.UP*4.99,hook,.014,.016,"343333")
-	piece(Vector3(LANDING+.34,1.343,.427),Vector3(.284,.353,.19),"838784")
-	piece(Vector3(LANDING+.34,1.386,.531),Vector3(.163,.103,.027),"404846")
-	piece(Vector3(LANDING+.36,.248,.948),Vector3(.061,1.986,.068),"606267")
-	span(Vector3(LANDING+.36,1.209,.948),Vector3(LANDING+.36,1.209,.437),.061,.061,"606267")
 
 func ledge(upper: bool) -> void:
 	var along := (RUN if upper else Vector3(7.38,0,-2.29)).normalized()
 	basis = Basis(along,Vector3.UP,along.cross(Vector3.UP))
 	position = BASE if upper else Vector3(136.95,27.45,-104.65)
-	leaves.rng.seed = 2351 if upper else 2352
 	if upper:
 		high_bank()
-		spill(6.78,1.137,.01,7,.83)
-	else:
-		var herbs := HareBorder.new().build(false,false)
-		var flowers := HareBorder.new().build(true,false)
-		trough(.85,.32,.95,flowers)
-		trough(6.95,.31,.84,herbs)
-		spill(.87,.69,-.19,8,1.15)
-		spill(4.46,.39,.03,11,1.54)
-		spill(5.22,.42,.04,3,.59)
-	finish_bank()
+	finish_parts()
 
 func trough(x: float,z: float,width: float,plant: ArrayMesh) -> void:
 	var center := Vector3(x,0,z)

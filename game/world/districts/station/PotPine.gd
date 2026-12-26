@@ -1,8 +1,8 @@
 extends Node3D
 ## N326 찻집 앞의 가꾼 삼나무. 기운 줄기에서 뻗은 가지 끝마다 납작한 잎 층이 하나씩 얹힌다. 원점은 뿌리.
 # 잎 층의 가운데, 가로와 세로 반지름, 잔가지 수
-const PADS := [[Vector3(.52,2.42,.06),.80,.42,420],[Vector3(-.16,2.16,.10),.54,.36,260],[Vector3(-.62,1.46,.05),.50,.34,250],
-	[Vector3(-.52,1.02,.16),.36,.26,140],[Vector3(.98,1.74,.10),.54,.34,260],[Vector3(1.08,1.14,.16),.50,.32,230]]
+const PADS := [[Vector3(.52,2.42,.06),.80,.42,760],[Vector3(-.16,2.16,.10),.56,.38,500],[Vector3(-.62,1.46,.05),.50,.34,460],
+	[Vector3(-.52,1.02,.16),.36,.26,300],[Vector3(.98,1.74,.10),.56,.36,480],[Vector3(1.08,1.14,.16),.50,.32,430]]
 const TRUNK := [Vector3(0,-.05,0),Vector3(-.03,.38,.02),Vector3(.05,.82,.0),Vector3(.20,1.22,.04),Vector3(.30,1.70,.0),Vector3(.33,2.10,.05),Vector3(.42,2.36,.05)]
 var dice := RandomNumberGenerator.new()
 
@@ -66,7 +66,7 @@ func build() -> void:
 	tool.index()
 	tool.generate_normals()
 	var bark := StandardMaterial3D.new()
-	bark.albedo_color = Color("5d4e40")
+	bark.albedo_color = Color("463c33")
 	bark.roughness = .95
 	var wood := MeshInstance3D.new()
 	wood.mesh = tool.commit()
@@ -79,12 +79,12 @@ func build() -> void:
 			var t := dice.randf()*TAU
 			var r := sqrt(dice.randf())
 			var out := Vector3(cos(t)*pad[1],0,sin(t)*pad[2])
-			var at: Vector3 = pad[0]+out*r+Vector3.UP*(.09*(1.-r*r)+dice.randf_range(-.07,.05))
+			var at: Vector3 = pad[0]+out*r+Vector3.UP*(.09*(1.-r*r)+dice.randf_range(-.13,.08))
 			var way := (out.normalized()+Vector3(dice.randf_range(-.5,.5),dice.randf_range(-.28,.12)-.25*r,dice.randf_range(-.5,.5))).normalized()
 			var side := way.cross(Vector3.UP).normalized()
 			var size := dice.randf_range(.75,1.35)
 			places.append(Transform3D(Basis(way,side.cross(way),side)*size,at-way*.08))
-			tints.append(Color("33582c").lerp(Color("6c9a4a"),clampf(r*.55+dice.randf_range(-.1,.4),0.,1.)))
+			tints.append(Color("2a4c2a").lerp(Color("558a48"),clampf(r*.55+dice.randf_range(-.1,.4),0.,1.)))
 	var batch := MultiMesh.new()
 	batch.transform_format = MultiMesh.TRANSFORM_3D
 	batch.use_colors = true

@@ -2,6 +2,8 @@ shader_type spatial;
 uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 
 uniform bool plaster = false;
+// 돌의 바탕 밝기
+uniform float pale = 1.;
 varying vec3 world;
 void vertex() {
 	world = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
@@ -15,7 +17,7 @@ void fragment() {
 	float fleck = smoothstep(.08,.19,abs(grit.r-.31)+abs(dust-.31)*.56);
 	float wash = smoothstep(.17,.41,damp+.68*(dust-.31));
 	float wear = clamp(.78+2.68*(grit.r-.31)+1.52*(dust-.31)+.32*wash,.32,1.32);
-	vec3 stone = COLOR.rgb*mix(vec3(.46,.49,.53),vec3(.71,.70,.67),wash);
+	vec3 stone = COLOR.rgb*pale*mix(vec3(.46,.49,.53),vec3(.71,.70,.67),wash);
 	float grit2d = texture(grain,mat2(vec2(.72,.69),vec2(-.69,.72))*p*5.1).b;
 	float pit = smoothstep(.32,.48,grit2d+abs(grit.r-.31));
 	ALBEDO = stone*wear*(1.-.42*close*fleck)*clamp(.96+4.2*(grit2d-.31)-.82*pit,.47,1.22);

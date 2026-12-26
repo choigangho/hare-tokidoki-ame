@@ -24,7 +24,14 @@ var base := Transform3D.IDENTITY
 var road: Callable
 var tiles: SurfaceTool
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"painted":["4b4f53","2e2521"],
+	"wood":["6e4c33"]}
+
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
 	if tint not in [GLASS,LACE,CLEAR]:
 		return super.part_material(tint)
 	if tint==LACE:

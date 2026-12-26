@@ -23,7 +23,17 @@ const WARM := ["8a5c33","9c6b3c","7a4f2b","a5743f"]
 var kind := "bulk"
 var base_y := 2.73
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const PARK_CORNER_GRAINS := {"pane":["59625f"],
+	"cement":["6b6961","8f897c","6e695e","8d8676","77736a","8a8474","8a8270","5d574a","8f8878"],
+	"glazed":["4b5153","3f4547","454b4d","565c5d","3d4143","34383a","474b4c","393d3f","d9d5c8","cfcabb","e0dcd0","1d1f21","26282a","191b1d"],
+	"painted":["1f2121","2c3546","1f3a57","3a3b3f","6f6a5c"],
+	"wood":["4a372b","5a4535","4a3024","4f4438","9a7a55"]}
+
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(PARK_CORNER_GRAINS,tint)
+	if grained:
+		return grained
 	if COATS.has(tint):
 		return wall_coat(COATS[tint])
 	if tint=="glaze":
@@ -894,7 +904,7 @@ func villa() -> void:
 			var a := maxf(x+.004,-27.6)
 			var b := minf(x+.202,-22.68)
 			if b-a>.02:
-				block(a,b,.343+.0785*k,.416+.0785*k,-.01,.004+.003*((i*3+k*7)%3),["b3a995","ada38f","b9af9b","b1a793","a89e8a"][pick(i,k,5)])
+				block(a,b,.343+.0785*k,.416+.0785*k,-.01,.004+.003*((i*3+k*7)%3),"b0a692")
 	block(-27.63,-22.65,1.92,1.99,-.26,.05,CAP)
 	# 문간으로 꺾여 들어간 담
 	block(-22.86,-22.68,-.4,1.92,-1.5,.0,"fence_block")
@@ -907,9 +917,9 @@ func villa() -> void:
 				var z0 := maxf(-1.5,-1.6+.206*i-.103*(k%2))
 				var z1 := minf(-.0,-1.402+.206*i-.103*(k%2))
 				if z1-z0>.02:
-					piece(at(row[0]+row[1]*.004,row[2]+.0365+.0785*k,(z0+z1)*.5),Vector3(.014,.073,z1-z0),["b3a995","ada38f","b9af9b","b1a793","a89e8a"][pick(i,k+3,5)])
+					piece(at(row[0]+row[1]*.004,row[2]+.0365+.0785*k,(z0+z1)*.5),Vector3(.014,.073,z1-z0),"b0a692")
 	for k in 19:
-		block(-19.336,-19.184,.10+.0785*k,.173+.0785*k,.0,.008,["b3a995","ada38f","b9af9b"][pick(2,k,3)])
+		block(-19.336,-19.184,.10+.0785*k,.173+.0785*k,.0,.008,"b0a692")
 	# 이끼 낀 네모돌을 쌓은 문기둥 둘
 	for row: Array in [[-22.70,-21.95],[-20.05,-19.30]]:
 		for k in 5:

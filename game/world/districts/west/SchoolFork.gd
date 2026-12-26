@@ -1,8 +1,9 @@
 extends RefCounted
 ## N098 학교 길. 두 계단 사이 좁은 삼각형에 낮은 돌과 덩굴이 붙어 있다.
 const PIPE := "171b1c"
+const ROSE := "96605a"
 
-static func handrail(hill: HareHill,edge: PackedVector3Array,on_steps := false,shared_start := false) -> void:
+static func handrail(hill: HareHill,edge: PackedVector3Array,on_steps := false,shared_start := false,tint := PIPE) -> void:
 	hill.wall_boundary(edge)
 	# 윗참의 마지막 한 단에 기둥 두 개가 몰리지 않게 양 끝 사이를 고르게 나눈다.
 	var upper := on_steps and edge[0].y>33.
@@ -11,7 +12,7 @@ static func handrail(hill: HareHill,edge: PackedVector3Array,on_steps := false,s
 	var posts := {}
 	for i in edge.size():
 		var p := edge[i]
-		var support := i>0 if shared_start else (i%3==0 or i==edge.size()-1)
+		var support := (i>0 and (edge.size()<9 or i%4==0 or i==edge.size()-1)) if shared_start else (i%3==0 or i==edge.size()-1)
 		if upper:
 			var bay := roundi(float(i)*bays/(edge.size()-1))
 			support = i==roundi(float(bay)*(edge.size()-1)/bays)
@@ -21,12 +22,13 @@ static func handrail(hill: HareHill,edge: PackedVector3Array,on_steps := false,s
 			if landing:
 				hill.tube(posts,p-Vector3.UP*.148,.043,.46,"353b3d")
 				hill.tube(posts,p+Vector3.UP*.38,.031,.044,"414746")
-			hill.tube(posts,p+Vector3.UP*.415,.021 if upper else .028,.93,PIPE)
+			hill.tube(posts,p+Vector3.UP*.415,.021 if upper else .028,.93,tint)
 			hill.tube(posts,p+Vector3.UP*.085,.052,.09,"424440")
 			# 단코 위에 걸친 기둥은 아래 단 앞판까지 매입한다.
 			if on_steps:
-				hill.tube(posts,p-Vector3.UP*.083,.034,.26,PIPE)
-			hill.tube(posts,p+Vector3.UP*.868,.029 if upper else .042,.056,PIPE)
+				hill.tube(posts,p-Vector3.UP*.083,.034,.26,tint)
+			hill.tube(posts,p+Vector3.UP*.868,.029 if upper else .042,.056,tint)
+			hill.tube(posts,p+Vector3.UP*.925,.030 if upper else .036,.050,tint)
 			if upper:
 				hill.tube(posts,p+Vector3.UP*.897,.022,.008,"58605c")
 		if i>0:
@@ -35,9 +37,9 @@ static func handrail(hill: HareHill,edge: PackedVector3Array,on_steps := false,s
 				if landing or (not on_steps and p.z < -192.6):
 					var d := p-edge[i-1]
 					hill.tube(posts,p-d*.5+Vector3.UP*h,.019 if h>.5 else .014,d.length()+.009,
-						PIPE,atan2(-d.x,d.y),asin(d.normalized().z))
+						tint,atan2(-d.x,d.y),asin(d.normalized().z))
 				else:
-					hill.span(edge[i-1]+Vector3.UP*h,p+Vector3.UP*h,width,width,PIPE)
+					hill.span(edge[i-1]+Vector3.UP*h,p+Vector3.UP*h,width,width,tint)
 	hill.finish_tubes(posts,14 if upper else 9)
 
 # N098 180·225도. 전봇대 뒤 격자창과 맞배를 계단 옆 돌기단에 얹는다.
@@ -238,17 +240,31 @@ static func school_entry(hill: HareHill,edge: PackedVector3Array) -> void:
 		Vector3(163.01,PORCH_Y,-206.89),Vector3(163.01,PORCH_Y,-207.69),Vector3(163.87,PORCH_Y,-207.69)])
 	var foot := PackedVector3Array([lower[0],Vector3(164.015,PORCH_Y,-205.17),
 		Vector3(164.015,PORCH_Y,-205.88)])
-	handrail(hill,upper)
-	handrail(hill,lower)
-	handrail(hill,door_side,false,true)
-	handrail(hill,foot,false,true)
+	# 참의 둥근 난간 끝에서 끊기지 않게 잇는다.
+	handrail(hill,PackedVector3Array([Vector3(162.14,41.04,-204.75)])+upper,false,false,ROSE)
+	# 위쪽만 분홍이고 노란 집을 지나면 검은 난간이다(N062 45도, N067 0도).
+	var turn := 0
+	while turn<lower.size()-2 and lower[turn].z < -200.9:
+		turn += 1
+	handrail(hill,lower.slice(0,turn+1),false,false,ROSE)
+	handrail(hill,lower.slice(turn),false,true)
+	handrail(hill,door_side,false,true,"4b4a46")
+	handrail(hill,foot,false,true,"4b4a46")
 	low_edge(hill,upper)
 	low_edge(hill,lower)
 	hill.wall_boundary(PackedVector3Array([Vector3(164.04,PORCH_Y,-205.64),Vector3(163.83,PORCH_Y,-207.71)]))
+	# 계단이 사진처럼 좁아져 벌어진 자리. 난간 사이 틈에서 윗문 앞 마루까지 다리를 잇는다.
+	var start := Vector3(162.86,PORCH_Y,-203.16)
+	var end := Vector3(163.50,PORCH_Y,-205.62)
+	var out := start.direction_to(end)
+	var walk := Basis(Vector3.UP.cross(out),Vector3.UP,out)
+	# 마루 규칙은 벽에서 32cm 떨어진 곳부터 발을 받친다.
+	hill.bridges.append({"origin":start-out*.32,"axis":walk,"left":-.40,"right":.40,"depth":start.distance_to(end)+.32})
 	if DisplayServer.get_name()=="headless":
 		return
 	var middle := PORCH.get_center()
-	hill.piece(Vector3(middle.x,PORCH_Y-.095,middle.y),Vector3(PORCH.size.x,.19,PORCH.size.y),"91897e")
+	hill.piece((start+end)*.5+out*.12-Vector3.UP*.085,Vector3(.78,.15,start.distance_to(end)-.24),"6b675f",walk)
+	hill.piece(Vector3(middle.x,PORCH_Y-.095,middle.y),Vector3(PORCH.size.x,.19,PORCH.size.y),"6b675f")
 	# 모서리의 기둥은 옛 다리 끝이 아닌 새 받침에 고정한다.
 	hill.piece(Vector3(163.99,39.707,-205.215),Vector3(.164,.19,.279),"746e65")
 	hill.piece(Vector3(163.024,39.846,-206.81),Vector3(.085,.072,1.83),"786f63")
@@ -264,7 +280,7 @@ static func ridge(hill: HareHill,edge: PackedVector3Array) -> void:
 	# N067 315도. 두 참에서 널담이 길 안으로 휘어 들어온다. 양 끝의 갈림과 현관은 유지한다.
 	for i in edge.size():
 		var z := -edge[i].z
-		var inset := smoothstep(192.65,194.24,z)*(1.-smoothstep(198.5,201.2,z))
+		var inset := smoothstep(198.1,198.3,z)*(1.-smoothstep(198.5,201.2,z))
 		edge[i].x -= inset*(.39+.13*smoothstep(196.,198.,z))
 	school_entry(hill,edge)
 	var ends := PackedVector3Array()
@@ -272,7 +288,7 @@ static func ridge(hill: HareHill,edge: PackedVector3Array) -> void:
 		var axis := edge[mini(i+1,edge.size()-1)]-edge[maxi(0,i-1)]
 		ends.append(edge[i]+Vector3.UP.cross(axis).normalized()*.16)
 	# 널담이 함석집 앞에서 한 번 꺾여 아래 계단 난간의 바깥으로 이어진다.
-	var corner := PackedVector3Array([ends[-1],Vector3(169.26,33.62,-192.11),
+	var corner := PackedVector3Array([ends[-1],Vector3(169.72,33.60,-192.95),Vector3(169.62,33.55,-192.25),
 		Vector3(169.58,33.45,-191.84),Vector3(170.25,32.88,-191.37),
 		Vector3(170.93,32.27,-190.92),Vector3(171.60,31.66,-190.47),
 		Vector3(172.04,31.26,-190.17),Vector3(172.59,31.06,-189.74)])
@@ -310,7 +326,7 @@ static func ridge(hill: HareHill,edge: PackedVector3Array) -> void:
 		var a := ends[i-1]
 		var b := ends[i]
 		var flat := (b-a)*Vector3(1,0,1)
-		var weathered := i>=edge.size()-1 or a.z> -197.5
+		var weathered := i>=edge.size()-1 or a.z> -202.
 		var n := maxi(1,roundi(flat.length()/(.074 if weathered else .080)))
 		var upper := .80
 		var basis := Basis.looking_at(flat)
@@ -322,7 +338,7 @@ static func ridge(hill: HareHill,edge: PackedVector3Array) -> void:
 			if weathered:
 				height -= .10
 			var extra := .61 if i>=edge.size() else .0
-			var size := Vector3(.032,height+extra,flat.length()/n-(rng.randf_range(.016,.034) if weathered else .013))
+			var size := Vector3(.032,height+extra,flat.length()/n-(rng.randf_range(.018,.042) if weathered else .013))
 			var wood: String = ["school_oak","school_grey","school_ash"][rng.randi_range(0,2)]
 			if weathered:
 				wood = ["school_pale","school_silver","school_pale","school_grey"][rng.randi_range(0,3)]
@@ -414,15 +430,15 @@ static func buttress(hill: HareHill) -> void:
 		stair_boards(hill,edge)
 		folded_roof(hill)
 		upper_tiles(hill)
-		landing_house(hill)
+		landing_porch(hill)
 		# N067 북서쪽. 널담과 기와집 사이 비탈에서 전선 아래로 자란 두 그루.
 		hill.tile_beds.append(["kusu",166.18,36.32,-201.82,Vector3(.108,.295,.101),1.36])
 		hill.tile_beds.append(["kusu",165.43,37.14,-202.53,Vector3(.111,.264,.10),-.73])
 		upper_window(hill)
 		trailing_vines(hill)
 	var trace := PackedVector2Array([Vector2(163.78,-190.76),Vector2(164.78,-191.65),
-		Vector2(165.94,-192.62),
-		Vector2(166.26,-193.56),Vector2(165.82,-194.22),Vector2(165.43,-195.58),Vector2(164.65,-197.06)])
+		Vector2(165.60,-192.86),
+		Vector2(166.20,-193.55),Vector2(165.43,-195.58),Vector2(164.65,-197.06)])
 	for i in range(1,trace.size()):
 		var a := trace[i-1]
 		var b := trace[i]
@@ -438,9 +454,9 @@ static func buttress(hill: HareHill) -> void:
 			hill.piece(Vector3(at.x,37.06,at.y),Vector3(reach,.075,dir.length()/count-.012),"school_rock",
 				frame*Basis(Vector3.RIGHT,.036*sin(j+i*3.)))
 	# LN023 쪽에서는 손잡이가 석축 모서리에 바짝 붙어 오르고 빗물관 아래를 비운다.
-	handrail(hill,PackedVector3Array([Vector3(166.42,33.88,-193.13),Vector3(166.48,34.21,-193.64),
-		Vector3(166.08,34.38,-194.33),Vector3(165.82,34.38,-195.19),
-		Vector3(165.37,35.21,-196.33),Vector3(165.03,35.38,-197.09)]),true)
+	handrail(hill,PackedVector3Array([Vector3(167.10,33.71,-192.93),Vector3(166.76,34.05,-193.46),
+		Vector3(166.44,34.38,-193.99),Vector3(165.76,34.55,-195.21),
+		Vector3(165.32,35.05,-195.97),Vector3(164.92,35.38,-196.76)]),true)
 
 	if DisplayServer.get_name()!="headless":
 		stair_wear(hill,trace)
@@ -455,8 +471,8 @@ static func buttress(hill: HareHill) -> void:
 		hill.tube(pipes,at+Vector3.UP*.23,.009,.46,PIPE)
 		if j%5==0:
 			hill.span(at,at+Vector3(-.26,0,-.29),.023,.025,PIPE)
-	var bottom := Vector3(165.61,35.18,-192.02)
-	var top := Vector3(165.81,36.96,-192.18)
+	var bottom := Vector3(165.42,35.36,-192.10)
+	var top := Vector3(165.54,36.98,-192.38)
 	var drain := bottom.direction_to(top)
 	hill.tube(pipes,(bottom+top)*.5,.034,top.distance_to(bottom),"c2c1b9",atan2(-drain.x,drain.y),asin(drain.z))
 	for h: float in [.15,.94,1.53]:
@@ -465,8 +481,8 @@ static func buttress(hill: HareHill) -> void:
 		hill.piece(ring+Vector3(-.07,0,-.065),Vector3(.032,.034,.15),"5b5851")
 	hill.span(top,Vector3(165.36,37.26,-192.20),.068,.068,"b1b4b0")
 	# 석축 모서리에서 윗길 배수관을 내려보낸다. 발판 위로 지나가는 이음쇠도 벽에 붙인다.
-	var run := PackedVector3Array([Vector3(163.78,35.96,-190.76),Vector3(164.9,35.67,-191.53),
-		bottom,Vector3(166.04,34.85,-192.49),Vector3(166.53,34.46,-192.62),Vector3(167.18,33.93,-192.30),Vector3(167.32,33.53,-192.28)])
+	var run := PackedVector3Array([Vector3(163.98,36.02,-190.54),Vector3(165.00,35.66,-191.43),
+		bottom,Vector3(165.84,34.82,-192.68),Vector3(166.44,34.17,-193.38),Vector3(166.90,33.62,-193.02)])
 	hill.wall_boundary(run)
 	for i in range(1,run.size()):
 		var a := run[i-1]
@@ -532,7 +548,7 @@ static func stair_wear(hill: HareHill,trace: PackedVector2Array) -> void:
 		if i in [3,6,9,11]:
 			marks.put("crack",at-Vector3.UP*.083,down,Vector2(.34,.16),1.5)
 	# 석축 윗돌에서 흐르는 빗물과 처마 아래 그늘.
-	var levels := PackedFloat32Array([35.86,35.48,34.39,33.89,34.12,34.64,35.39])
+	var levels := PackedFloat32Array([35.86,35.48,34.75,33.70,34.52,35.39])
 	for i in range(1,trace.size()):
 		var a := Vector3(trace[i-1].x,37.02,trace[i-1].y)
 		var b := Vector3(trace[i].x,37.02,trace[i].y)
@@ -595,9 +611,9 @@ static func surface(tint: String) -> Material:
 		mat.normal_texture = HareScans.picture("grey_planks","NormalGL")
 		mat.normal_scale = 1.6
 		mat.uv1_scale = Vector3.ONE*.5
-		mat.albedo_color = Color({"school_silver":"b3bcc6","school_grey":"939ca8","school_oak":"7b7f87"}.get(tint,"8b919a"))
+		mat.albedo_color = Color({"school_silver":"c9d6e6","school_grey":"a9b7c9","school_oak":"8b93a0"}.get(tint,"8b919a"))
 		if tint in ["school_pale","school_tan"]:
-			mat.albedo_color = Color(.69,.72,.77) if tint=="school_pale" else Color(.90,.79,.70)
+			mat.albedo_color = Color(.69,.72,.77) if tint=="school_pale" else Color(1.0,.93,.88)
 	return mat
 
 # N067. 제본소 아래 출입구와 분리된 윗집의 박공면. 벽 두 모서리 사이에 창을 맞춘다.
@@ -744,43 +760,11 @@ static func trailing_vines(hill: HareHill) -> void:
 			small_leaf(vine,Vector3(q.x,q.y,q.z)+out*q.w*(.6+.45*rng.randf()),rng.randf_range(.08,.14),hue,out.x,out.z)
 	vine.finish_vines()
 
-# N067 315도. 널담 너머 낮은 누런 집. 사진에 안 보이는 뒷벽은 윗집까지로 추정한다.
-static func landing_house(hill: HareHill) -> void:
+# N067 0·315도. 널담 너머 노란 집 아래의 붉은 함석 차양과 살문. 집은 house_roofs.py의 B1967 한 채다.
+static func landing_porch(hill: HareHill) -> void:
 	var axis := Basis(Vector3.UP,-.515)
 	var face := Transform3D(axis,Vector3(168.11,35.21,-200.49))
-	var plaster := "e2c18a"
 	var trim := "806247"
-	# 윗집의 기와 내림마루와 낮은 처마가 만나는 곳의 접힌 빗물막이.
-	var flashing := Basis(Vector3.RIGHT,.334)*Basis(Vector3.UP,-.03)
-	for side: float in [-1.,1.]:
-		var deck := flashing*Basis(Vector3.BACK,-side*.43)
-		hill.piece(Vector3(167.36,38.93,-202.03)+flashing*Vector3(.105*side,-.05,-.34),
-			Vector3(.249,.041,1.04),"666565",deck)
-	hill.piece(Vector3(167.36,38.93,-202.03)+flashing*Vector3(0,.016,-.34),Vector3(.044,.037,1.05),"787778",flashing)
-	hill.piece(face*Vector3(0,-.44,-1.13),Vector3(3.13,7.8,2.26),plaster,axis)
-	# 계단 쪽의 낮은 처마와 좁은 창.
-	for x: float in [-1.51,1.51]:
-		hill.piece(face*Vector3(x,1.84,.006),Vector3(.076,3.19,.068),"bd9b6b",axis)
-	for z: float in [-.73,-1.69]:
-		hill.piece(face*Vector3(-1.579,2.12,z),Vector3(.067,.87,.75),trim,axis)
-		hill.piece(face*Vector3(-1.617,2.12,z),Vector3(.019,.78,.64),"545958",axis)
-		hill.piece(face*Vector3(-1.636,2.12,z),Vector3(.025,.79,.036),"b7aea1",axis)
-	hill.piece(face*Vector3(.70,2.56,.043),Vector3(1.36,.82,.092),"806952",axis)
-	hill.piece(face*Vector3(.70,2.56,.10),Vector3(1.25,.72,.036),"545965",axis)
-	for x: float in [.105,.70,1.296]:
-		hill.piece(face*Vector3(x,2.56,.132),Vector3(.04,.78,.035),"bab2a8",axis)
-	hill.piece(face*Vector3(.70,3.04,.112),Vector3(1.46,.058,.237),"af8c61",axis)
-	# 맞배 끝을 판벽 위에 닫고 기와 양 끝을 처마보다 약간 길게 낸다.
-	for i in 14:
-		var w := 3.13*(1.-(i+.5)/14.)
-		hill.piece(face*Vector3(0,3.46+(i+.5)*.043,-1.13),Vector3(w,.044,2.26),plaster,axis)
-	for side: float in [-1.,1.]:
-		var pitch := axis*Basis(Vector3.BACK,-side*.373)
-		hill.piece(face*Vector3(side*.935,3.72,-1.01),Vector3(2.04,.118,2.84),"645d51",pitch)
-		hill.piece(face*Vector3(side*.935,3.65,.38),Vector3(2.04,.13,.104),trim,pitch)
-		hill.piece(face*Vector3(side*.935,3.57,.288),Vector3(1.97,.068,.119),"d5b989",pitch)
-		hill.piece(face*Vector3(side*1.84,3.302,-1.01),Vector3(.11,.117,2.88),trim,axis)
-	hill.piece(face*Vector3(0,4.118,-1.01),Vector3(.14,.143,2.92),"554e47",axis)
 	# 붉은 함석 차양 아래 세로살 문. 기둥은 계단 난간 밖에 세운다.
 	hill.piece(face*Vector3(-.41,.20,.426),Vector3(1.82,3.28,.87),"523c32",axis)
 	for i in 19:
@@ -810,8 +794,8 @@ static func upper_tiles(hill: HareHill) -> void:
 	var ridge := face*Vector3(0,1.42,.035)
 	for side: float in [-1.,1.]:
 		var end := face*Vector3(side*3.16,-.045,.035)
-		hill.span(ridge,end,.092,.112,"685545")
-		hill.span(ridge+frame.z*.052,end+frame.z*.052,.037,.046,"96836b")
+		hill.span(ridge,end,.092,.112,"8d8069")
+		hill.span(ridge+frame.z*.052,end+frame.z*.052,.037,.046,"b0a488")
 	hill.piece(ridge+Vector3.UP*.105,Vector3(.246,.25,.246),"514e48",frame)
 	# 네 줄로 갈수록 기울기를 풀고 양 끝을 조금 들어 올린다.
 	for i in 28:
@@ -831,7 +815,7 @@ static func upper_tiles(hill: HareHill) -> void:
 		hill.piece(face*Vector3(x,-.155+lift,1.1),Vector3(.105,.092,.038),"666563",frame)
 		hill.piece(face*Vector3(x,-.241+lift,1.01),Vector3(.154,.105,.106),"483e36",frame)
 	# 널담 너머로 보이는 낮은 맞배. 안쪽 길이는 본채 접점까지 추정했다.
-	var peak := Vector3(170.58,35.28,-195.54)
+	var peak := Vector3(170.58,34.98,-195.54)
 	var back := -frame.z*2.12
 	for side: float in [-1.,1.]:
 		var foot := peak+frame.x*side*1.33-Vector3.UP*.62
@@ -839,10 +823,27 @@ static func upper_tiles(hill: HareHill) -> void:
 			tiles.set_uv(Vector2((v-peak).dot(frame.z),absf((v-peak).dot(frame.x)))*.86)
 			tiles.set_normal((frame*Vector3(side*.466,1,0)).normalized())
 			tiles.add_vertex(v)
-		hill.span(peak-Vector3.UP*.07,foot-Vector3.UP*.07,.116,.132,"66503b")
+		hill.span(peak-Vector3.UP*.07,foot-Vector3.UP*.07,.116,.132,"8d8069")
 		hill.span(foot,foot+back,.1,.11,"575454")
 		hill.piece((peak+foot+back)*.5-Vector3.UP*.084,Vector3(1.46,.09,2.08),"514537",frame*Basis(Vector3.BACK,-side*.436))
 	hill.span(peak,peak+back,.145,.145,"535352")
+	# 박공 밑에서 앞으로 한 번 더 내려오는 기와면과 그 위로 솟은 푸른 갓의 환기관.
+	var brow := [peak+frame.x*-1.42-Vector3.UP*.60,peak+frame.x*1.42-Vector3.UP*.60,
+		peak+frame.x*1.72-Vector3.UP*1.06+frame.z*1.02,peak-frame.x*1.72-Vector3.UP*1.06+frame.z*1.02]
+	for k: int in [0,1,2,0,2,3]:
+		tiles.set_uv(Vector2(brow[k].dot(frame.x),(brow[k]-peak).dot(frame.z))*.86)
+		tiles.set_normal((frame*Vector3(0,1,.45)).normalized())
+		tiles.add_vertex(brow[k])
+	hill.span(brow[3]-Vector3.UP*.05,brow[2]-Vector3.UP*.05,.09,.10,"575454")
+	# 박공 안쪽의 바랜 회벽과 가운데 짧은 기둥
+	for i in 9:
+		hill.piece(peak+frame*Vector3(0,-.58+i*.056,-.10),Vector3(2.42*(1.-(i+.5)/9.)+.10,.057,.05),"a89a80",frame)
+	hill.piece(peak+frame*Vector3(0,-.34,-.05),Vector3(.10,.46,.07),"7d7058",frame)
+	hill.piece(peak+frame*Vector3(0,-.56,-.04),Vector3(2.44,.09,.09),"8d8069",frame)
+	var vents := {}
+	hill.tube(vents,peak+frame*Vector3(.24,-.72,.62),.055,.95,"c9cfd0")
+	hill.tube(vents,peak+frame*Vector3(.24,-.22,.62),.085,.11,"5b93ad")
+	hill.finish_tubes(vents,14)
 	for i in 19:
 		var h := 2.32-absf(i-9)*.056
 		hill.piece(peak+frame.x*(i-9)*.121+back*.48+Vector3.UP*(h*.5-2.51),Vector3(.12,h,1.72),"school_ash",frame)
@@ -851,9 +852,10 @@ static func upper_tiles(hill: HareHill) -> void:
 	roof.mesh = tiles.commit()
 	hill.add_child(roof)
 	# 윗창과 처마 아래 세로 판벽.
-	for i in 35:
-		var x := (i-17)*.133
-		hill.piece(face*Vector3(x,-1.54,-.241),Vector3(.132,2.69,.078),"school_tan" if i%4 else "school_pale",frame)
+	hill.piece(face*Vector3(0,-1.54,-.262),Vector3(4.66,2.69,.06),"4f443c",frame)
+	for i in 70:
+		var x := (i-34.5)*.0665
+		hill.piece(face*Vector3(x,-1.54,-.226),Vector3(.056,2.69,.036),"school_tan",frame)
 	var window := face*Vector3(-.65,-1.12,-.147)
 	hill.piece(window,Vector3(1.08,.69,.123),"877d6c",frame)
 	hill.piece(window+frame.z*.067,Vector3(.972,.571,.038),"495656",frame)
@@ -925,7 +927,9 @@ static func white_house(hill: HareHill) -> void:
 	var base := PackedVector3Array([corner,Vector3(174.62,28.56,-179.39),
 		Vector3(171.97,29.36,-179.39),Vector3(171.97,29.36,-181.96),corner])
 	hill.wall_boundary(base)
-	hill.wall_boundary(PackedVector3Array([Vector3(174.81,27.57,-181.82),Vector3(174.81,27.57,-180.94)]))
+	hill.wall_boundary(PackedVector3Array([Vector3(174.98,27.57,-181.98),Vector3(174.98,27.57,-181.18)]))
+	# 계단 오른쪽 전봇대
+	hill.wall_boundary(PackedVector3Array([Vector3(174.87,27.63,-187.72),Vector3(175.09,27.63,-187.72)]))
 	if DisplayServer.get_name()=="headless":
 		return
 	hill.piece(Vector3(173.295,27.89,-180.675),Vector3(2.65,2.24,2.57),"ridge_stone")
@@ -944,10 +948,10 @@ static func white_house(hill: HareHill) -> void:
 		hill.piece(Vector3(174.519,30.15,z),Vector3(.018,.748,.464),"879495")
 		hill.piece(Vector3(174.551,29.732,z),Vector3(.163,.044,.552),"ada99e")
 		hill.piece(Vector3(174.531,30.15,z),Vector3(.031,.759,.022),"c5c4b9")
-	for x: float in [172.48,173.21]:
-		hill.piece(Vector3(x,32.1,-181.986),Vector3(.715,1.09,.068),"494440")
-		hill.piece(Vector3(x,32.1,-182.025),Vector3(.63,1.,.018),"6a797d")
-	hill.piece(Vector3(172.845,31.539,-182.042),Vector3(1.55,.066,.22),"a49c8c")
+	# 계단 쪽 벽은 거의 막혀 있고 뒤쪽에만 좁은 창이 있다.
+	hill.piece(Vector3(172.38,32.35,-181.986),Vector3(.60,.98,.068),"494440")
+	hill.piece(Vector3(172.38,32.35,-182.025),Vector3(.52,.89,.018),"6a797d")
+	hill.piece(Vector3(172.38,32.90,-182.13),Vector3(.86,.05,.34),"b9b09a")
 	# 전기함에서 내려오는 두 가닥과 흰 빗물받이.
 	var pipes := {}
 	hill.tube(pipes,Vector3(174.554,31.21,-180.72),.041,4.35,"c8c4b8")
@@ -974,11 +978,11 @@ static func white_house(hill: HareHill) -> void:
 		marks.put("stain",Vector3(174.638,28.45+.14*sin(z*7.),z),Vector3.RIGHT,Vector2(.47+.11*sin(z*3.),.62),.61)
 	marks.finish()
 	# 사진의 동네 안내도는 실제 지명 없이 골목과 운동장만 표시한다.
-	var board := Vector3(174.805,28.53,-181.38)
+	var board := Vector3(174.98,28.72,-181.58)
 	for dz: float in [-.358,.358]:
-		hill.piece(board+Vector3(0,-.577,dz),Vector3(.041,1.832,.041),"9c9e94")
+		hill.piece(board+Vector3(0,-.577,dz*.62),Vector3(.045,1.832,.045),"d3d7d6")
 	hill.piece(board,Vector3(.043,.64,.876),"6d746e")
-	hill.piece(board+Vector3.RIGHT*.026,Vector3(.014,.603,.832),"d5d1bb")
+	hill.piece(board+Vector3.RIGHT*.026,Vector3(.014,.603,.832),"d9d7cb")
 	hill.piece(board+Vector3(.035,.205,0),Vector3(.01,.111,.8),"ccbc84")
 	hill.piece(board+Vector3(.036,-.072,.2),Vector3(.012,.238,.235),"97ad99")
 	for dz: float in [-.265,-.128,.028]:

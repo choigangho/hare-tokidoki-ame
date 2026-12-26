@@ -25,6 +25,18 @@ static var clean_tin: Shader
 var flight_tone := Color.WHITE
 const FRESH := ["4f7a34","6a9a44","3f6630","86ad55"]
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const STONE_RIDGE_GRAINS := {"plaster":["cfc8b4","c9bfa6"],
+	"cement":["8f8a80"],
+	"painted":["a8a599","a19e92","4b4f4c","26262a"],
+	"wood":["5a4a3d","4c4034","4d3a2e"]}
+
+func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(STONE_RIDGE_GRAINS,tint)
+	if grained:
+		return grained
+	return super.part_material(tint)
+
 func build_stone(village: Node3D,height: Callable) -> void:
 	start(village,height,"StoneGear",1313)
 	way_paving()

@@ -1,4 +1,6 @@
 shader_type spatial;
+// 재료의 결(PartCoat.gdshaderinc)
+#define PART_KIND (seat ? 1 : 2)
 // 부두 좌표로 마모와 틈새의 그늘을 계산한다. 도로와 다른 구역의 보도에는 적용하지 않는다.
 uniform mat4 quay;
 uniform vec2 benches;

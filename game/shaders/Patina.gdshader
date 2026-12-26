@@ -1,4 +1,6 @@
 shader_type spatial;
+// 재료의 결(PartCoat.gdshaderinc)
+#define PART_KIND (surface_type==4 ? 0 : surface_type==2 ? 1 : surface_type==1 ? 3 : 2)
 // 축대와 외벽, 난간은 같은 빗물 결을 쓰되 재료에 맞춰 탈색 정도를 다르게 한다.
 uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D noise_tex : source_color, filter_linear_mipmap, repeat_enable;

@@ -13,9 +13,20 @@ const CREAM := "d2c19c"
 const GLASS := "363c42"
 const CURTAIN := "a9aaa3"
 const RAIL := "6d6f6c"
+# N388·N379. 처마 밑은 옅은 자줏빛 골판이고 도리와 보도 같은 칠이다.
+const SOFFIT := "93868c"
+const PURLIN := "968a8c"
+const TRUSS := "6f6665"
 const COLUMNS := [-7.1,-2.55,2.57,7.71,12.94,18.94]
 var pipes := {}
 var cement: Texture2D
+
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"cement":["8d877a","6f695d","a39c8b","b7aa9f"],
+	"wood":["3a322c","24201d","6d5c4c","2c2521","4f3a2e","4a3f38","6a3329","5b2c24","453a33"],
+	"stone":["999183"],
+	"glazed":["3a424c"],
+	"painted":["b4b8b7",PURLIN,TRUSS,"b3a49b","4c211d","4b463d","2e2f30","46685f","b9bab5","8f9291"]}
 
 static func blocked(at: Vector2) -> bool:
 	var d := Vector3(at.x,0,at.y)-BASE
@@ -36,12 +47,15 @@ static func blocked(at: Vector2) -> bool:
 	return (absf(x)<3.12 and z<.62) or (absf(x)<1.26 and z<1.29) or (absf(x)>1.49 and absf(x)<2.91 and z<.94)
 
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
 	if tint in [BEAM,CEDAR]:
 		return joinery(tint)
 	if tint.begins_with("rib_") or tint=="soffit":
 		var tin := ShaderMaterial.new()
 		tin.shader = preload("res://shaders/RibFascia.gdshader")
-		tin.set_shader_parameter("tint",Color("41352f" if tint=="soffit" else tint.trim_prefix("rib_")))
+		tin.set_shader_parameter("tint",Color(SOFFIT if tint=="soffit" else tint.trim_prefix("rib_")))
 		tin.set_shader_parameter("pitch",.11 if tint=="soffit" else .17)
 		tin.set_shader_parameter("under",tint=="soffit")
 		return tin
@@ -51,10 +65,8 @@ func part_material(tint: String) -> Material:
 	if skin:
 		return skin
 	if tint in [GLASS,CURTAIN]:
-		var pane := super.part_material(tint) as StandardMaterial3D
-		pane.roughness = .16
-		return pane
-	if tint in [MORTAR,CREAM,"d6cfb8"] and cement:
+		return HarePartGrain.of("pane",tint)
+	if tint in [MORTAR,CREAM,"d6cfb8","bcc2c6","dadfe3"] and cement:
 		var wall := super.part_material(tint) as StandardMaterial3D
 		wall.albedo_texture = cement
 		wall.albedo_color = Color(tint)*Color(1.30,1.36,1.50)
@@ -188,7 +200,7 @@ func station_front() -> void:
 	const DARK := "4a463d"
 	var mid := (L+R)*.5
 	var wide := R-L
-	piece(Vector3(mid,(TOP+3.4)*.5,-2.75),Vector3(wide,TOP-3.4,5.7),"rib_a3956c")
+	piece(Vector3(mid,(TOP+3.4)*.5,-2.75),Vector3(wide,TOP-3.4,5.7),"rib_938e80")
 	piece(Vector3(mid,TOP+.05,-2.75),Vector3(wide+.14,.12,5.84),"6f695d")
 	# 층마다 지나는 얇은 띠와 맨 윗줄의 이음
 	for y: float in [6.55,8.05,9.95]:
@@ -218,14 +230,15 @@ func station_front() -> void:
 	# 낮은 흰 집. 앞벽이 지붕보다 조금 높고 가장자리에 도드라진 테가 있다.
 	const ROOF := 7.45
 	const COAT := "d6cfb8"
-	piece(Vector3(-.27,(ROOF+4.93)*.5,-3.9),Vector3(6.46,ROOF-4.93,8.06),COAT)
-	piece(Vector3(-.27,ROOF+.04,-3.9),Vector3(6.6,.12,8.2),"a39c8b")
+	# 앞벽은 구운 옛 집의 박공 판(z .35)을 덮을 만큼 앞에 선다.
+	piece(Vector3(-.27,(ROOF+4.93)*.5,-3.77),Vector3(6.46,ROOF-4.93,8.32),COAT)
+	piece(Vector3(-.27,ROOF+.04,-3.77),Vector3(6.6,.12,8.46),"a39c8b")
 	for side: float in [-1.,1.]:
-		piece(Vector3(-.27+side*3.10,6.15,.19),Vector3(.26,2.6,.14),COAT)
-	piece(Vector3(-.27,7.28,.19),Vector3(6.46,.30,.14),COAT)
-	piece(Vector3(-.27,5.05,.19),Vector3(6.46,.22,.14),COAT)
-	piece(Vector3(2.60,ROOF+.22,.05),Vector3(.72,.42,.36),"c9b995")
-	tube(pipes,Vector3(2.98,5.9,.25),.040,3.0,"8b8068")
+		piece(Vector3(-.27+side*3.10,6.15,.45),Vector3(.26,2.6,.14),COAT)
+	piece(Vector3(-.27,7.28,.45),Vector3(6.46,.30,.14),COAT)
+	piece(Vector3(-.27,5.05,.45),Vector3(6.46,.22,.14),COAT)
+	piece(Vector3(2.60,ROOF+.22,.31),Vector3(.72,.42,.36),"c9b995")
+	tube(pipes,Vector3(2.98,5.9,.56),.040,3.0,"8b8068")
 	ground_glass(L,R)
 
 # 위로 갈수록 좁아지는 계단벽. at 은 앞면 왼쪽 아래, low 는 오른쪽 끝에 남는 높이.
@@ -249,7 +262,7 @@ func stair_wall(at: Vector3,extent: Vector2,low: float,deep: float) -> void:
 ## 올리브색 집 1층. 흰 벽돌 턱 위에 넓은 유리창과 유리문이 있는 빈 가게다.
 func ground_glass(left: float,right: float) -> void:
 	const FRAME := "2c2521"
-	const PLASTER := "white_coat"
+	const PLASTER := "dadfe3"
 	var gear := HareStreetProps.new()
 	add_child(gear)
 	piece(Vector3((left+right)*.5,1.70,.03),Vector3(right-left,3.5,.14),"3a322c")
@@ -257,20 +270,26 @@ func ground_glass(left: float,right: float) -> void:
 	# 왼쪽의 흰 벽과 낮은 창 밑 벽, 벽에 남은 옛 등 걸이
 	piece(Vector3(left+.80,1.52,.13),Vector3(1.44,2.84,.10),PLASTER)
 	piece(Vector3(left+2.08,.58,.18),Vector3(1.18,.96,.20),PLASTER)
+	# 희게 칠한 벽돌의 가는 줄눈(N348 H135·H180)
+	for wall: Array in [[left+.80,1.44,.12,2.92,.182],[left+2.08,1.18,.12,1.04,.282]]:
+		for row in int((float(wall[3])-float(wall[2]))/.10):
+			var y := float(wall[2])+.10*row
+			piece(Vector3(wall[0],y,wall[4]),Vector3(wall[1],.008,.004),"b4b8b7")
+			for k in int(float(wall[1])/.22):
+				piece(Vector3(float(wall[0])-float(wall[1])*.5+.06+.22*k+.11*(row%2),y+.05,wall[4]),Vector3(.008,.10,.004),"b4b8b7")
 	piece(Vector3(left+1.30,.05,.24),Vector3(2.60,.10,.34),"8f897c")
 	span(Vector3(left+.86,2.93,.21),Vector3(left+.86,2.42,.21),.022,.022,"3c3a37")
 	span(Vector3(left+.74,2.42,.21),Vector3(left+.90,2.42,.21),.022,.022,"3c3a37")
-	# 가린 천이 반쯤 내려온 좁은 창
+	# 안이 들여다보이는 좁은 통유리
 	var x := left+2.08
-	piece(Vector3(x,1.98,.11),Vector3(1.06,1.72,.04),"23211f")
-	for k in 7:
-		piece(Vector3(x-.36+.12*k,2.10+.02*(k%2),.140+.008*(k%2)),Vector3(.115,1.40,.012),["8d8676","9d9685"][k%2])
+	piece(Vector3(x,1.98,.11),Vector3(1.06,1.72,.04),"6d6a5e")
+	piece(Vector3(x,2.62,.134),Vector3(1.04,.40,.008),"38342e")
+	piece(Vector3(x,1.40,.134),Vector3(1.04,.46,.008),"4a4437")
 	frame(Vector3(x,1.98,.18),Vector2(1.12,1.80),FRAME)
-	# 안쪽 등이 비치는 나무문
+	# 검은 틀의 유리문
 	x = left+3.18
-	piece(Vector3(x,1.42,.11),Vector3(.94,2.70,.04),"2a211c")
-	piece(Vector3(x-.08,1.10,.135),Vector3(.52,1.30,.008),"4b3326")
-	piece(Vector3(x+.16,1.42,.137),Vector3(.05,2.0,.008),"5d4030")
+	piece(Vector3(x,1.42,.11),Vector3(.94,2.70,.04),"6d6a5e")
+	piece(Vector3(x,.72,.134),Vector3(.92,.70,.006),"3a352d")
 	for lamp: float in [-.16,.18]:
 		tube(pipes,Vector3(x+lamp,2.30,.145),.045,.012,"ffe2a0",0,PI/2)
 	frame(Vector3(x,1.42,.18),Vector2(1.0,2.76),FRAME)
@@ -325,7 +344,7 @@ func frame(at: Vector3,extent: Vector2,tint: String) -> void:
 func arcade() -> void:
 	# 보행선과 골목 입구를 피해서 바깥쪽에만 기둥을 둔다.
 	piece(Vector3(6.1,3.64,1.19),Vector3(26.7,.18,3.04),"soffit")
-	piece(Vector3(6.1,4.06,2.66),Vector3(26.7,1.05,.14),"rib_d9cdd1")
+	piece(Vector3(6.1,4.06,2.66),Vector3(26.7,1.05,.14),"rib_d3cbd4")
 	for h: float in [3.53,4.59]:
 		piece(Vector3(6.1,h,2.68),Vector3(26.76,.065,.2),"b7aa9f")
 	for col: float in COLUMNS:
@@ -333,31 +352,39 @@ func arcade() -> void:
 		tube(pipes,Vector3(col,.081,2.52),.114,.46,"928578")
 	for i in 9:
 		var x := -7.11+3.29*i
-		piece(Vector3(x,3.48,1.29),Vector3(.114,.15,2.64),BEAM)
+		piece(Vector3(x,3.48,1.29),Vector3(.075,.13,2.64),PURLIN)
 		if i%3==0:
 			piece(Vector3(x+1.5,3.51,1.49),Vector3(1.31,.07,.21),"cfc8b8")
 	# 점포별로 높이가 달라지는 벽과 옥탑. 기존 셔터 앞은 얕은 진열창으로 쓴다.
 	# 갈색 골판집, 창 없는 회색 골판집, 검은 지붕의 흰 집(N355·N368)
-	for section in [[6.16,6.35,7.30,"rib_85603f"],[11.39,4.11,7.55,"rib_a7a8a3"],[16.11,5.33,6.83,"rib_d5d6d2"]]:
+	for section in [[6.16,6.35,7.30,"rib_80644a"],[11.39,4.11,7.20,"bcc2c6"],[16.11,5.33,6.72,"dadfe3"]]:
 		var mid: float = section[0]
 		var w: float = section[1]
 		var high: float = section[2]
-		piece(Vector3(mid,(high+3.5)*.5,-1.46),Vector3(w,high-3.5,3.47),section[3])
-		piece(Vector3(mid,high,-1.46),Vector3(w+.07,.118,3.68),"6d5c4c")
+		# 앞의 두 집은 구운 옛 지붕의 박공 판(z .54)보다 앞에 선다.
+		var fore := 0. if mid>14. else .33
+		piece(Vector3(mid,(high+3.6)*.5,-1.46+fore*.5),Vector3(w,high-3.6,3.47+fore),section[3])
+		piece(Vector3(mid,high,-1.46+fore*.5),Vector3(w+.07,.118 if w>6. else .06,(3.68 if w>6. else 3.52)+fore),"6d5c4c" if w>6. else "a39c8b")
 		if w<5.:
 			continue
 		if w>6.:
 			for y: float in [6.24,7.24]:
-				piece(Vector3(mid,y,.30),Vector3(w,.05,.06),"5a4230")
-			sash(Vector3(mid-.35,5.72,.30),Vector2(4.2,.86),5,0b01000)
+				piece(Vector3(mid,y,.30+fore),Vector3(w,.05,.06),"5a4230")
+			sash(Vector3(mid-.35,5.72,.30+fore),Vector2(4.2,.86),5,0b01000)
 			continue
 		for j in 2:
 			var at := Vector3(mid+(j-.5)*w*.44,5.17,.313)
 			piece(at,Vector3(w*.35,.93,.12),"b3aa98")
 			piece(at+Vector3.BACK*.08,Vector3(w*.33,.8,.065),"4a4742")
 			piece(at+Vector3.BACK*.126,Vector3(.038,.82,.038),"c6bdaa")
-	piece(Vector3(15.95,7.51,-1.79),Vector3(4.59,1.66,2.96),"rib_d5d6d2")
-	piece(Vector3(15.95,8.39,-1.79),Vector3(4.97,.16,3.49),"2e2f30")
+	# 윗단은 아랫단과 앞면이 거의 나란하고, 얇은 지붕이 서쪽으로 조금 오른다.
+	# 윗단은 푸른 잿빛 골판이고 가장자리를 짙은 테로 둘렀다(N379 H135).
+	piece(Vector3(16.11,7.48,-1.50),Vector3(5.27,1.60,3.36),"rib_8b949b")
+	for x: float in [13.50,18.72]:
+		piece(Vector3(x,7.48,.19),Vector3(.09,1.60,.05),"2e2f30")
+	piece(Vector3(16.11,8.37,-1.45),Vector3(5.75,.08,3.98),"2e2f30",Basis(Vector3.BACK,.035))
+	for y: float in [5.75,6.24]:
+		piece(Vector3(16.11,y,.281 if y<6.7 else .186),Vector3(5.2,.010,.010),"a39c8b")
 	sail_front()
 	maroon_front()
 	rafters()
@@ -445,12 +472,19 @@ func plaque(at: Vector3) -> void:
 ## 처마 밑면의 어두운 골판 아래로 지나는 도리와 벽 쪽의 성근 철골. 매단 간판은 옆에서 읽힌다.
 func rafters() -> void:
 	for z: float in [.62,1.72]:
-		piece(Vector3(6.1,3.49,z),Vector3(26.6,.09,.06),"4a3f38")
-	piece(Vector3(6.1,3.27,.62),Vector3(26.6,.035,.035),"5a5049")
+		piece(Vector3(6.1,3.49,z),Vector3(26.6,.09,.06),PURLIN)
+	piece(Vector3(6.1,3.27,.62),Vector3(26.6,.035,.035),PURLIN)
+	# 차도 쪽 앞판 뒤로 숨은 철골보. 처마 밑에 서면 삼각 살이 줄지어 보인다(N388 H45·H225).
+	for y: float in [3.29,3.50]:
+		piece(Vector3(6.1,y,2.50),Vector3(26.6,.045,.05),TRUSS)
+	for i in 60:
+		var x := -7.1+.44*i
+		span(Vector3(x,3.30,2.50),Vector3(x+.22,3.49,2.50),.022,.022,TRUSS)
+		span(Vector3(x+.22,3.49,2.50),Vector3(x+.44,3.30,2.50),.022,.022,TRUSS)
 	for i in 88:
 		var x := -7.1+.30*i
-		span(Vector3(x,3.28,.62),Vector3(x+.15,3.46,.62),.014,.014,"5a5049")
-		span(Vector3(x+.15,3.46,.62),Vector3(x+.30,3.28,.62),.014,.014,"5a5049")
+		span(Vector3(x,3.28,.62),Vector3(x+.15,3.46,.62),.014,.014,PURLIN)
+		span(Vector3(x+.15,3.46,.62),Vector3(x+.30,3.28,.62),.014,.014,PURLIN)
 	for item: Array in [[-1.9,"汐月堂","6e2f28"],[4.75,"帆布","33302b"],[8.95,"波音","54463a"]]:
 		var x: float = item[0]
 		piece(Vector3(x,3.10,1.52),Vector3(.16,.44,.72),"d9d5c8")
@@ -511,9 +545,10 @@ func tired_front() -> void:
 	const COAT := "white_coat"
 	const TILE := "3a424c"
 	const FRAME := "4f3a2e"
+	const PLAIN := "d6cfb8"
 	piece(Vector3(13.6,1.70,F-.10),Vector3(11.4,3.62,.14),"8d877a")
 	for x: float in [7.9,19.3]:
-		piece(Vector3(x,1.70,F-.42),Vector3(.10,3.62,.86),COAT)
+		piece(Vector3(x,1.70,F-.42),Vector3(.10,3.62,.86),PLAIN)
 	# 찻집 7.95~10.7
 	piece(Vector3(9.32,1.42,F),Vector3(2.75,2.62,.05),"2a2521")
 	for i in 3:
@@ -557,37 +592,47 @@ func tired_front() -> void:
 	piece(Vector3(11.78,1.42,F),Vector3(1.80,2.78,.05),"slat_cfcdc6")
 	piece(Vector3(11.78,2.95,F+.08),Vector3(1.86,.30,.26),"b9b6ad")
 	piece(Vector3(12.78,1.70,F+.03),Vector3(.22,3.50,.20),COAT)
-	# 양재점 회벽 12.9~19.3
-	piece(Vector3(16.1,2.16,F),Vector3(6.42,2.62,.10),COAT)
+	# 양재점 12.9~19.3. N379 사진의 차례대로 초록 가리개 창, 종이 붙은 작은 창, 나무틀 유리문이다.
+	piece(Vector3(16.1,2.16,F),Vector3(6.42,2.62,.10),PLAIN)
 	piece(Vector3(16.1,.42,F+.02),Vector3(6.42,.86,.12),TILE)
 	for row in 5:
 		piece(Vector3(16.1,.16+.16*row,F+.083),Vector3(6.42,.008,.004),"23282e")
 	for k in 21:
 		piece(Vector3(13.05+.305*k,.42,F+.083),Vector3(.007,.84,.004),"23282e")
 	piece(Vector3(16.1,.87,F+.05),Vector3(6.42,.05,.14),"2b3037")
-	piece(Vector3(15.0,1.84,F+.06),Vector3(2.36,1.86,.07),FRAME)
-	piece(Vector3(15.0,2.50,F+.09),Vector3(2.18,.42,.03),"1f2423")
+	const DARK := "24201d"
+	piece(Vector3(14.95,1.95,F+.06),Vector3(1.90,2.02,.07),DARK)
+	piece(Vector3(14.95,2.68,F+.09),Vector3(1.74,.38,.03),"1f2423")
+	piece(Vector3(14.95,1.72,F+.09),Vector3(1.74,1.40,.03),"62734a")
+	piece(Vector3(14.95,1.09,F+.108),Vector3(1.74,.12,.008),"d8d2c0")
+	piece(Vector3(14.95,2.46,F+.11),Vector3(1.82,.05,.05),DARK)
+	for side: float in [-.90,.90]:
+		piece(Vector3(14.95+side,1.95,F+.11),Vector3(.06,2.02,.05),DARK)
+	piece(Vector3(14.95,.95,F+.12),Vector3(2.0,.05,.14),"8e8a80")
+	piece(Vector3(16.46,1.86,F+.06),Vector3(.72,1.00,.07),DARK)
+	piece(Vector3(16.46,1.86,F+.09),Vector3(.60,.88,.03),"39403f")
+	for k in 3:
+		piece(Vector3(16.30+.17*k,1.80+.10*(k%2),F+.108),Vector3(.14,.42-.06*k,.004),["e8e3d4","d7c9a4","e9e4d8"][k])
+	# 처마 밑까지 올라간 회벽. 뒤에 남은 옛 차양을 가린다.
+	piece(Vector3(15.9,3.17,F+.32),Vector3(6.9,.70,.76),PLAIN)
+	# 살을 나눈 유리문 두 짝과 위 채광창
+	piece(Vector3(18.02,1.42,F+.05),Vector3(1.90,2.86,.08),FRAME)
+	piece(Vector3(18.02,2.56,F+.10),Vector3(1.72,.40,.02),"39403f")
 	for side: float in [-1.,1.]:
-		piece(Vector3(15.0+side*.55,1.60,F+.09),Vector3(1.04,1.22,.03),"62734a")
-		piece(Vector3(15.0+side*.55,1.04,F+.108),Vector3(1.04,.14,.008),"d8d2c0")
-	piece(Vector3(15.0,2.25,F+.11),Vector3(2.26,.05,.05),FRAME)
-	piece(Vector3(15.0,1.62,F+.11),Vector3(.05,1.26,.05),FRAME)
-	for i in 5:
-		piece(Vector3(16.52+.26*(i%2),1.25+.34*floorf(i/2.),F+.055),Vector3(.21,.28,.006),["e8e3d4","d7c9a4","c7d0cf","e9e4d8","b9705a"][i])
-	# 처마 밑으로 내려온 어두운 인방. 뒤에 남은 옛 차양을 가린다.
-	piece(Vector3(15.9,3.22,F+.22),Vector3(6.9,.60,.56),"453a33")
-	piece(Vector3(15.9,2.90,F+.30),Vector3(6.94,.05,.70),"6b5a4e")
-	# 알루미늄 문 두 짝
-	piece(Vector3(18.05,1.18,F+.05),Vector3(1.62,2.38,.08),FRAME)
-	for side: float in [-1.,1.]:
-		piece(Vector3(18.05+side*.38,1.55,F+.10),Vector3(.60,1.30,.03),"39403f")
-		piece(Vector3(18.05+side*.38,.50,F+.10),Vector3(.60,.62,.03),"5d4738")
-		piece(Vector3(18.05+side*.09,1.10,F+.13),Vector3(.03,.30,.04),"b9bab5")
-	piece(Vector3(18.05,.03,F+.20),Vector3(1.8,.10,.34),"8e8a80")
-	# 세로 널 걸상과 빗물관, 벽에 붙은 실외기
+		piece(Vector3(18.02+side*.44,1.44,F+.10),Vector3(.70,1.52,.02),"39403f")
+		piece(Vector3(18.02+side*.44,.40,F+.10),Vector3(.70,.44,.03),"5d4738")
+		piece(Vector3(18.02+side*.44,1.12,F+.115),Vector3(.72,.045,.03),FRAME)
+		piece(Vector3(18.02+side*.09,1.10,F+.13),Vector3(.03,.30,.04),"b9bab5")
+	piece(Vector3(17.68,1.66,F+.114),Vector3(.30,.40,.004),"e8e3d4")
+	piece(Vector3(18.02,.03,F+.20),Vector3(2.0,.10,.34),"8e8a80")
+	# 셔터와 걸상 사이에 포개 둔 파란 상자(N379 H135)
+	for k in 2:
+		piece(Vector3(13.02+.03*k,.14+.25*k,F+.62),Vector3(.60,.23,.40),"3f78a0",Basis(Vector3.UP,.08*k))
+		piece(Vector3(13.02+.03*k,.24+.25*k,F+.62),Vector3(.64,.035,.44),"4b86ad",Basis(Vector3.UP,.08*k))
+	# 창 밑의 낮은 나무 걸상
 	for i in 13:
-		piece(Vector3(13.35+.155*i,.24,F+.40),Vector3(.145,.36,.03),["7c4632","8f5a3d","6b3c2c"][(i*5)%3])
-	piece(Vector3(14.28,.45,F+.26),Vector3(2.08,.05,.36),"8a6a4e")
+		piece(Vector3(13.35+.155*i,.24,F+.40),Vector3(.145,.36,.03),"5b4030")
+	piece(Vector3(14.28,.45,F+.26),Vector3(2.08,.05,.36),"6e543f")
 	for x: float in [13.0,19.05]:
 		tube(pipes,Vector3(x,1.72,F+.14),.048,3.5,"a8958c")
 		for h: float in [.5,2.2]:

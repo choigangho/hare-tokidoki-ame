@@ -90,6 +90,8 @@ func read_part(path: String) -> bool:
 		node.mesh = (meshes[i] as GLTFMesh).mesh.get_mesh()
 		if kind in ["Paving","Masonry","Soil"]:
 			node.mesh = preload("res://world/districts/hillside/F6Section.gd").lower_surface(node.mesh)
+		if kind in ["Body","Detail","Facade","Roof","Window","Wall","Appliance","Entry"]:
+			node.mesh = preload("res://world/districts/west/SlopeHome.gd").strip(node.mesh)
 		node.material_override = finish(kind)
 		if label in ["Paving_3_-4","Paving_4_-4"]:
 			preload("res://world/districts/west/SchoolSideGate.gd").pave(node,materials)
@@ -147,6 +149,7 @@ func finish(kind: String) -> Material:
 		bed.shader = preload("res://shaders/TrackBed.gdshader")
 		bed.set_shader_parameter("stones",ballast_texture())
 		bed.set_shader_parameter("base",true)
+		bed.set_shader_parameter("tone",Color(.70,.60,.52))
 		materials[kind] = bed
 		return bed
 	if kind=="Coast":
@@ -254,6 +257,8 @@ func finish(kind: String) -> Material:
 		if mat.albedo_texture:
 			mat.albedo_color = Color(1.35,1.35,1.35)
 			mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	if kind=="Detail":
+		mat.set_meta("part",-2.)
 	materials[kind] = mat
 	return mat
 
@@ -482,6 +487,8 @@ static func prepare_tree(mesh: Mesh, moving: bool) -> void:
 		var mat := mesh.surface_get_material(i) as StandardMaterial3D
 		mat.vertex_color_use_as_albedo = false
 		mat.roughness = .93
+		if mat.resource_name=="TRbark_kusu":
+			camphor_bark(mat)
 		if not mat.resource_name.begins_with("TRleaf"):
 			continue
 		var leaf := ShaderMaterial.new()
@@ -491,6 +498,14 @@ static func prepare_tree(mesh: Mesh, moving: bool) -> void:
 		leaf.set_shader_parameter("canopy_height",maxf(.1,mesh.get_aabb().end.y) if moving else 1e4)
 		leaf.set_shader_parameter("cutoff",mat.alpha_scissor_threshold)
 		mesh.surface_set_material(i,leaf)
+
+# 녹나무 껍질(tools/finish/bark.py). 모형에 든 그림은 반쯤이 평평해 줄기가 플라스틱처럼 보인다.
+static func camphor_bark(mat: StandardMaterial3D) -> StandardMaterial3D:
+	mat.albedo_texture = HarePictures.gen("kusu_bark","Color")
+	mat.normal_enabled = true
+	mat.normal_texture = HarePictures.gen("kusu_bark","NormalGL")
+	mat.roughness = .93
+	return mat
 
 func ballast_texture() -> Texture2D:
 	return surface_texture("Rocks006" if FileAccess.file_exists(texture_path("Rocks006")) else "Gravel023")

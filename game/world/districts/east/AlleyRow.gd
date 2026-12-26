@@ -189,6 +189,7 @@ func worn_wall(x0: float,x1: float,low: float,high: float,z: float) -> void:
 	var shader := Shader.new()
 	shader.code = """
 shader_type spatial;
+#define PART_KIND 3
 varying vec3 at;
 uniform sampler2D grain: source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 float dice(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }

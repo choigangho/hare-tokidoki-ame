@@ -31,6 +31,13 @@ func build(world: Dictionary,village: Node3D,height: Callable) -> void:
 
 # 바닥 모양대로 세운 덩어리. 점은 위에서 보아 시계 방향(지도 동·북)이다.
 func prism(points: Array,low: float,high: float,tint: String) -> void:
+	# 점을 거꾸로 돌려 주면 윗면이 아래를 보아 새까맣게 나온다. 도는 방향을 맞춘다.
+	var area := 0.
+	for i in points.size():
+		area += (points[i] as Vector2).cross(points[(i+1)%points.size()])
+	if area>0.:
+		points = points.duplicate()
+		points.reverse()
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n := points.size()

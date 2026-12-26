@@ -144,11 +144,29 @@ func _process(_delta: float) -> void:
 	if rain.visible and absf(town.weather.pour-pour)>.02:
 		set_pour(town.weather.pour)
 
-# 나무마다 아래쪽 잎 끝 몇 곳을 골라 물방울이 맺힐 자리로 삼는다.
+## 먼 모형을 떼기 전에(Stream.gd) 온 마을의 모형을 읽어야 하는 것을 미리 해 둔다.
+func survey() -> void:
+	tip_spots = find_tips()
+	if "lamps" in wanted and not glow:
+		glow = reflections()
+		glow.visible = false
+	set_weather(weather)
+
+# 물방울이 맺힐 자리. survey 를 부르지 않았으면 필요할 때 찾는다.
+var tip_spots: Array[Vector3] = []
 func hang_tips() -> void:
 	if tips:
 		tips.queue_free()
 		tips = null
+	var spots := tip_spots if tip_spots else find_tips()
+	if spots.is_empty():
+		return
+	spots.shuffle()
+	tips = sheet(0,0,0.,spots.slice(0,9000))
+	tips.material_override = rain.material_override
+
+# 나무마다 아래쪽 잎 끝 몇 곳을 고른다.
+func find_tips() -> Array[Vector3]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 73
 	var spots: Array[Vector3] = []
@@ -170,11 +188,7 @@ func hang_tips() -> void:
 			for i in clampi(int(wide.size.x*wide.size.z*.8),3,20):
 				var way := Vector2.from_angle(rng.randf()*TAU)*sqrt(rng.randf())*.42
 				spots.append(Vector3(wide.get_center().x+way.x*wide.size.x,wide.position.y+wide.size.y*rng.randf_range(.38,.6),wide.get_center().z+way.y*wide.size.z))
-	if spots.is_empty():
-		return
-	spots.shuffle()
-	tips = sheet(0,0,0.,spots.slice(0,9000))
-	tips.material_override = rain.material_override
+	return spots
 
 func leave() -> void:
 	for part: String in NAMES:

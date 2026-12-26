@@ -6,6 +6,9 @@ class_name HareFinish extends RefCounted
 const DAY_LOW := .32
 const NIGHT_LOW := .60
 const SHARED := "res://shaders/Finish.gdshaderinc"
+const COAT := "res://shaders/PartCoat.gdshaderinc"
+# 마감한 글 끝에 붙이는 표시
+const MARK := "// hare-finish "
 const DAYLIGHT := "res://shaders/Daylight.gdshaderinc"
 # 빛 계산. 밝기가 화면 버퍼의 한계를 넘지 않게 막는다.
 const LIGHT := "res://shaders/FinishLight.gdshaderinc"
@@ -15,6 +18,8 @@ const GRAIN := "res://assets/textures/gen/finish_grain.png"
 const DETAIL := "res://assets/textures/gen/finish_detail.png"
 const PARTS := "res://assets/textures/gen/finish_parts.webp"
 # 메가스캔을 받은 컴퓨터에서 대신 쓰는 것
+# 재료의 결을 입힌 면에는 공통 잔 요철을 이만큼만 남긴다. 다 얹으면 쇠와 시멘트에도 나뭇결 같은 세로 줄이 진다.
+const PLAIN := .2
 const PARTS_SCAN := "finish_parts.webp"
 # 살아 움직이는 것은 저마다의 털과 깃 표현을 지킨다.
 const ALIVE := ["Bird","BirdDown","CatEye","CatFur","CatSkin","Goldfish","HillCat","Kite","PaperKite","Plumage","Runnel"]
@@ -23,7 +28,7 @@ const LAMPLIT := ["Window","NightPane","SoupGlass","BathGlass","ShopPeek","Paper
 # 윤기의 단계(Finish.gdshaderinc). 적지 않은 셰이더는 제 거칠기로 어림한다. 이름 뒤의 숫자는 kind 다.
 const SHEEN := {"Joinery":2.,"AgedBoard":2.,"SplitSiding":2.,"Facade":2.,"Roof":2.,"FaceBrick":2.,"RainRow":2.,"TailorShutter":2.5,"StairTile":2.5,
 	"ShopFront#3":2.,"ShopFront#4":2.,"ShopFront#7":2.,"ShopSkin#1":2.,"ShopSkin#9":2.4,
-	"Appliance":3.,"WallTile":3.,"NorthShutter":0.,"ShopSkin#0":3.,"ShopSkin#2":3.,"ShopSkin#4":3.,"ShopSkin#8":3.,"ShopSkin#20":3.,
+	"Appliance":3.,"WallTile":-1.,"NorthShutter":0.,"ShopSkin#0":3.,"ShopSkin#2":3.,"ShopSkin#4":3.,"ShopSkin#8":3.,"ShopSkin#20":3.,
 	"StreetSlab":-1.,"Laundry":-1.,"DyedCloth":-1.,"Indigo":-1.,"Pennant":-1.,"StitchedShade":-1.,"LemonCloth":-1.,"ShopSkin#6":-1.,"Petals":-1.,"Print":-1.}
 # 세월의 흔적을 더한 판. 한 골목에서 견주어 보는 중이라 --aged 로만 켠다.
 static var aged := "--aged" in OS.get_cmdline_user_args()
@@ -39,7 +44,10 @@ var fitted: Dictionary = {}
 var detail := relief()
 var ways: Texture2D
 var ways_area := Vector4()
+# 원래 글마다 마감을 덧입힌 셰이더. 바꿀 것이 없는 글은 null
 var codes: Dictionary = {}
+# 글을 그 자리에서 바꾼 셰이더와 그것을 만든 묶음(codes 나 dimmed)
+var refitted: Dictionary = {}
 var restore: Array = []
 # 반투명 골판과 그물의 낮 밝기
 var veils: Dictionary = {}
@@ -92,6 +100,26 @@ func read_ways() -> void:
 		return
 	ways = ImageTexture.create_from_image(Image.create_from_data(w,h,false,Image.FORMAT_RGH,data))
 	ways_area = Vector4(raw.decode_s32(4)-.5/per_m,raw.decode_s32(8)-.5/per_m,per_m/w,per_m/h)
+
+## 마을을 세우기 전에 셰이더부터 마감한 글로 바꾼다. 나중에 바꾸면 원본과 마감한 것의 번역본이
+## 첫 화면에서 함께 램에 올라 있다. 빈 화면을 세 번 넘겨 원본을 그 자리에서 비운다.
+func prepare() -> void:
+	for file in DirAccess.get_files_at("res://shaders/"):
+		# 학교 옆문 길의 덧칠(SchoolSideGate.gd pave)은 마감 없이 그대로 그린다.
+		if file=="SchoolSlope.gdshader":
+			continue
+		if file.get_extension()=="gdshader" and ResourceLoader.has_cached("res://shaders/"+file):
+			var trial := ShaderMaterial.new()
+			trial.shader = load("res://shaders/"+file)
+			# 공통 셰이더(Surface)처럼 처음부터 마감이 든 것과 비를 스스로 받는 것(Litter)은 글을 그대로 둔다.
+			if trial.shader.code.contains("shader_type spatial") and not trial.shader.code.contains("uniform vec4 finish_area") and not trial.shader.code.contains("/Finish.gdshaderinc") and not trial.shader.code.contains("/Daylight.gdshaderinc"):
+				coat(trial)
+	for held: Array in [coated,shaded]:
+		held.clear()
+	swaps.clear()
+	fitted.clear()
+	for i in 3:
+		RenderingServer.force_draw(false)
 
 ## root 아래 모든 물체에 마감을 입힌다. 구역이 쥐고 있는 셰이더 재질은 그대로 쓰고 셰이더만 바꾼다.
 func apply(root: Node) -> int:
@@ -162,7 +190,9 @@ func undo() -> void:
 		var item: Array = restore[i]
 		if not is_instance_valid(item[0]):
 			continue
-		if item[0] is ShaderMaterial:
+		if item[0] is Shader:
+			item[0].code = item[2]
+		elif item[0] is ShaderMaterial:
 			item[0].shader = item[2]
 		elif item[0] is Mesh:
 			item[0].surface_set_material(-2-int(item[1]),item[2])
@@ -171,6 +201,9 @@ func undo() -> void:
 		else:
 			item[0].set_surface_override_material(item[1],item[2])
 	restore.clear()
+	refitted.clear()
+	codes.clear()
+	dimmed.clear()
 
 func coat(before: Material) -> ShaderMaterial:
 	if not before:
@@ -270,48 +303,76 @@ static func daylit(source: Shader,code: String) -> String:
 func extend(source: ShaderMaterial) -> ShaderMaterial:
 	if not source.shader:
 		return null
-	var code := source.shader.code
-	if not codes.has(code):
-		codes[code] = null if source.shader.resource_path.get_file().get_basename() in ALIVE else joined(daylit(source.shader,code),source.shader.resource_path.get_base_dir())
-	if not codes[code]:
+	# 글이 같은 셰이더를 나눠 쓰면 파일 이름이 바뀌므로 먼저 적어 둔다.
+	var kind := source.shader.resource_path.get_file().get_basename()
+	if not refit(source,codes,func(code: String) -> String:
+			return "" if source.shader.resource_path.get_file().get_basename() in ALIVE else joined(daylit(source.shader,code),source.shader.resource_path.get_base_dir())):
 		return null
 	# 풀밭과 자갈 마당, 선로 바닥에는 물이 고이지 않는다.
-	var kind := source.shader.resource_path.get_file().get_basename()
 	if kind in ["Court","TrackBed"] or kind=="Ground" and source.get_shader_parameter("soil"):
 		source.set_shader_parameter("finish_drain",1.)
-	if code.contains("parts_on"):
+	var parts: Variant = source.get_shader_parameter("kind")
+	if source.shader.code.contains("parts_on") or source.shader.code.contains("#define PART_KIND"):
 		source.set_shader_parameter("parts",grains())
 		source.set_shader_parameter("parts_on",1. if grained else 0.)
-	var parts: Variant = source.get_shader_parameter("kind")
+		if kind!="ShopSkin" or parts in [0,1,4,7,20]:
+			source.set_meta("plain",true)
+			source.set_shader_parameter("finish_relief",PLAIN if grained else 1.)
 	source.set_shader_parameter("finish_sheen",SHEEN.get("%s#%s" % [kind,parts],SHEEN.get(kind,0.)))
 	# 고르게 칠한 무광 철판(ShopKit.gd satin)
 	if source.get_shader_parameter("neat"):
 		source.set_shader_parameter("finish_sheen",1.)
-	restore.append([source,0,source.shader])
-	source.shader = codes[code]
 	return source
+
+# 셰이더의 글을 그 자리에서 바꾼다. 새 셰이더를 따로 만들면 아무도 쓰지 않는 원본의 번역본이
+# 하나에 6 MB씩 램에 남는다. 글이 똑같은 셰이더는 처음 것 하나를 나눠 쓴다. 바꿀 것이 없으면 false
+func refit(source: ShaderMaterial,made: Dictionary,write: Callable) -> bool:
+	var shader := source.shader
+	if refitted.has(shader):
+		return refitted[shader]==made
+	var code := shader.code
+	# 마감한 글을 구역 파일이 고쳐 만든 셰이더. 다시 입히지 않는다.
+	if code.contains(MARK):
+		if code.contains(MARK+"codes" if made==codes else MARK+"dimmed"):
+			if made.has(code):
+				restore.append([source,0,shader])
+				source.shader = made[code]
+			else:
+				made[code] = shader
+				refitted[shader] = made
+			return true
+		return false
+	if not made.has(code):
+		var text: String = write.call(code)
+		if text!="":
+			text += "\n"+MARK+("codes" if made==codes else "dimmed")+"\n"
+		made[code] = shader if text!="" else null
+		if text!="":
+			restore.append([shader,0,code])
+			shader.code = text
+			refitted[shader] = made
+			return true
+	if not made[code]:
+		return false
+	restore.append([source,0,shader])
+	source.shader = made[code]
+	return true
 
 # 마감을 입히지 못하는 셰이더에도 하늘빛이 드는 정도만 이어 붙인다.
 func dim(source: ShaderMaterial) -> void:
 	if not source.shader or source in shaded:
 		return
-	var code := source.shader.code
-	if not dimmed.has(code):
-		dimmed[code] = null
-		var end := last_line(code)
-		var plain := not code.contains("unshaded") and not code.contains("shader_type sky") and not code.contains("shader_type canvas_item")
-		if end>=0 and plain and not code.contains("AO") and not code.contains("finish_day"):
+	if refit(source,dimmed,func(code: String) -> String:
+			var end := last_line(code)
+			var plain := not code.contains("unshaded") and not code.contains("shader_type sky") and not code.contains("shader_type canvas_item")
+			if end<0 or not plain or code.contains("AO") or code.contains("finish_day"):
+				return ""
 			var lit := daylit(source.shader,code)
 			end = last_line(lit)
 			var text := lit.substr(0,end)+"\n\tAO = finish_daylight(VERTEX,NORMAL,INV_VIEW_MATRIX);\n"+lit.substr(end)
 			var head := text.find(";",text.find("shader_type"))+1
 			text = text.substr(0,head)+"\n#include \"%s\"\n" % DAYLIGHT+text.substr(head)
-			var shader := Shader.new()
-			shader.code = rooted(text,source.shader.resource_path.get_base_dir())
-			dimmed[code] = shader
-	if dimmed[code]:
-		restore.append([source,0,source.shader])
-		source.shader = dimmed[code]
+			return rooted(text,source.shader.resource_path.get_base_dir())):
 		shaded.append(source)
 
 # fragment 가 끝나는 중괄호의 자리
@@ -335,21 +396,21 @@ static func rooted(text: String,folder: String) -> String:
 		return text
 	return RegEx.create_from_string('#include "(?!res://)').sub(text,'#include "'+folder+"/",true)
 
-func joined(code: String,folder: String) -> Shader:
+func joined(code: String,folder: String) -> String:
 	for word: String in ["unshaded","ALPHA","BACKLIGHT","TIME","shader_type sky","light()","Breeze.gdshaderinc","blend_"]:
 		if code.contains(word):
-			return null
+			return ""
 	var end := last_line(code)
 	if end<0:
-		return null
+		return ""
 	var glossy := not code.contains("ROUGHNESS")
-	var tail := "\n\tfinish_surface(VERTEX,VIEW,INV_VIEW_MATRIX,VIEW_MATRIX,NORMAL,ALBEDO,ROUGHNESS,SPECULAR,TIME);\n\tfinish_shine = SPECULAR;\n\tfinish_day = finish_daylight(VERTEX,NORMAL,INV_VIEW_MATRIX);\n\tvec4 finish_roofed;\n\tvec4 finish_street;\n\tfinish_gi = finish_bounced(VERTEX,NORMAL,INV_VIEW_MATRIX,finish_roofed,finish_street);\n\tAO = min(finish_day*(1.-.85*finish_roofed.a),1.);\n\tIRRADIANCE = vec4(finish_street.rgb/max(AO,.1),finish_street.a);\n\tRADIANCE = finish_roofed;\n\tfinish_sun = finish_sunlit(VERTEX,finish_mirrored(VIEWPORT_SIZE,PROJECTION_MATRIX),finish_day,finish_roofed.a);\n\tALBEDO *= mix(vec3(1.),finish_bounce,clamp(1.-finish_day,0.,1.)*finish_sky_on);\n"
+	# 평평한 구역 셰이더에 재료의 결을 더한다(PartCoat.gdshaderinc).
+	var part := code.contains("#define PART_KIND")
+	var tail := ("\n\tfinish_part(int(PART_KIND),VERTEX,INV_VIEW_MATRIX,VIEW_MATRIX,NORMAL,ROUGHNESS,SPECULAR);" if part else "")+"\n\tfinish_surface(VERTEX,VIEW,INV_VIEW_MATRIX,VIEW_MATRIX,NORMAL,ALBEDO,ROUGHNESS,SPECULAR,TIME);\n\tfinish_shine = SPECULAR;\n\tfinish_day = finish_daylight(VERTEX,NORMAL,INV_VIEW_MATRIX);\n\tvec4 finish_roofed;\n\tvec4 finish_street;\n\tfinish_gi = finish_bounced(VERTEX,NORMAL,INV_VIEW_MATRIX,finish_roofed,finish_street);\n\tAO = min(finish_day*(1.-.85*finish_roofed.a),1.);\n\tIRRADIANCE = vec4(finish_street.rgb/max(AO,.1),finish_street.a);\n\tRADIANCE = finish_roofed;\n\tfinish_sun = finish_sunlit(VERTEX,finish_mirrored(VIEWPORT_SIZE,PROJECTION_MATRIX),finish_day,finish_roofed.a);\n\tALBEDO *= mix(vec3(1.),finish_bounce,clamp(1.-finish_day,0.,1.)*finish_sky_on);\n"
 	var text := code.substr(0,end)+("\n\tROUGHNESS = .85;" if glossy else "")+tail+code.substr(end)
 	var head := text.find(";",text.find("shader_type"))+1
-	text = text.substr(0,head)+("\n#define AGED" if aged else "")+"\n#include \"%s\"\n" % SHARED+text.substr(head)+"\n#include \"%s\"\n" % LIGHT
-	var shader := Shader.new()
-	shader.code = rooted(text,folder)
-	return shader
+	text = text.substr(0,head)+("\n#define AGED" if aged else "")+"\n#include \"%s\"\n" % SHARED+("#include \"%s\"\n" % COAT if part else "")+text.substr(head)+"\n#include \"%s\"\n" % LIGHT
+	return rooted(text,folder)
 
 # 색 하나로 칠한 면은 공통 셰이더로 바꾼다. 유리는 색과 매끈함으로 가려낸다.
 func replace(source: StandardMaterial3D) -> ShaderMaterial:
@@ -375,6 +436,9 @@ func replace(source: StandardMaterial3D) -> ShaderMaterial:
 			needs.append("DENTS")
 			after.set_shader_parameter("dents",source.normal_texture)
 			after.set_shader_parameter("dent_depth",source.normal_scale)
+		elif grained and source.metallic_specular>0. and is_mortar(source.albedo_texture):
+			# 색 그림만 있고 평평한 시멘트와 회벽(학교, 신사, 담)
+			grade(after,needs,source)
 		var kept := marks_of(source.albedo_texture) if aged else null
 		if kept:
 			needs.append("MARKS")
@@ -383,9 +447,7 @@ func replace(source: StandardMaterial3D) -> ShaderMaterial:
 		needs.append("GLASS")
 	elif grained and source.metallic_specular>0.:
 		# 색만 있는 부재. 털과 천처럼 비침을 꺼 둔 것은 뺀다.
-		needs.append("PARTS")
-		after.set_shader_parameter("parts",grains())
-		after.set_shader_parameter("part",source.get_meta("part",-1.))
+		grade(after,needs,source)
 	after.shader = surface(needs,source.cull_mode==BaseMaterial3D.CULL_DISABLED)
 	if soaks(source.albedo_texture):
 		after.set_shader_parameter("finish_drain",1.)
@@ -397,6 +459,19 @@ func replace(source: StandardMaterial3D) -> ShaderMaterial:
 	after.set_shader_parameter("vertex_tint",source.vertex_color_use_as_albedo)
 	after.set_shader_parameter("vertex_srgb",source.vertex_color_is_srgb)
 	return after
+
+# 재료의 결을 더한다. 어느 재료인지는 메타 "part" 로 정하고, 없으면 Surface.gdshader 가 색과 크기로 고른다.
+func grade(after: ShaderMaterial,needs: PackedStringArray,source: StandardMaterial3D) -> void:
+	needs.append("PARTS")
+	after.set_shader_parameter("parts",grains())
+	after.set_shader_parameter("part",source.get_meta("part",-1.))
+	after.set_meta("plain",true)
+	after.set_shader_parameter("finish_relief",PLAIN)
+
+const MORTAR := ["concrete","plaster","mortar","p_conc"]
+static func is_mortar(picture: Texture2D) -> bool:
+	var name: String = (picture.get_meta("file","") as String).get_file().to_lower()
+	return MORTAR.any(func(word: String) -> bool: return name.contains(word))
 
 # 나무 그림은 바탕값이 무뎌도 중간 윤기를 준다. 털과 천처럼 비침을 꺼 둔 것은 그대로 둔다.
 static func sheen_of(source: StandardMaterial3D) -> float:
@@ -415,8 +490,10 @@ func set_sheen(strength: float) -> void:
 ## 색만 있는 부재의 결을 켜고 끈다(0~1). 견주거나 잴 때 쓴다.
 func set_grain(strength: float) -> void:
 	for mat in coated:
-		if mat.shader.code.contains("parts_on"):
+		if mat.get_shader_parameter("parts"):
 			mat.set_shader_parameter("parts_on",strength)
+		if mat.has_meta("plain"):
+			mat.set_shader_parameter("finish_relief",lerpf(1.,PLAIN,strength))
 
 # 흙과 자갈, 낙엽과 풀의 그림. 빗물이 스며들어 고이지도 거울처럼 비치지도 않는다.
 const SOAKING := ["soil","mud","gravel","litter","moss","grass","earth"]

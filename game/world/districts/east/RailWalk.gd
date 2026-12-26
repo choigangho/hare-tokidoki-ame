@@ -127,6 +127,7 @@ func ramps() -> void:
 	wedge.mesh = slope.commit()
 	var shader := Shader.new()
 	shader.code = """shader_type spatial;
+#define PART_KIND 2
 render_mode cull_disabled;
 uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec4 reach;
@@ -195,6 +196,7 @@ static func gate_feet() -> Array[Vector3]:
 func pavement() -> ShaderMaterial:
 	var shader := Shader.new()
 	shader.code = """shader_type spatial;
+#define PART_KIND 2
 uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float band;
 varying vec2 at;

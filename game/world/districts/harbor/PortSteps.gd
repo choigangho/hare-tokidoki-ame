@@ -16,7 +16,17 @@ const SIDE := Vector3(.270,0,.963)
 var cement: Texture2D
 var tread := ShaderMaterial.new()
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"painted":["525852","babdc0","343234","465056"],
+	"painted_wood":["302927","403637"],
+	"wood":["342e2c"],
+	"cement":["938e80"],
+	"pane":["9fa9ac"]}
+
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
 	if tint=="lamp":
 		var glass := StandardMaterial3D.new()
 		glass.albedo_color = Color("ffdfa0")

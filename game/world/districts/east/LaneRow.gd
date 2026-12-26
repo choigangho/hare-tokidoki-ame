@@ -48,6 +48,7 @@ func part_material(tint: String) -> Material:
 	if not beam_code:
 		beam_code = Shader.new()
 		beam_code.code = """shader_type spatial;
+#define PART_KIND 1
 uniform vec3 beam_tint : source_color;
 varying vec3 spot;
 varying vec3 size;

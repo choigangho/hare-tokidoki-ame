@@ -12,11 +12,19 @@ var gravel: Texture2D
 var edge := PackedVector2Array()
 var fence_posts := PackedVector3Array()
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"cement":["7b7164","6c655b","868279","968b79","837c70","666762"],
+	"painted":["514035","92918b","463632","585754","483c35","52766b"]}
+
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
 	if tint==BED and gravel:
 		var mat := ShaderMaterial.new()
 		mat.shader = preload("res://shaders/TrackBed.gdshader")
 		mat.set_shader_parameter("stones",gravel)
+		mat.set_shader_parameter("tone",Color(.56,.48,.42))
 		return mat
 	return super.part_material(tint)
 
@@ -49,7 +57,7 @@ func build(track: Dictionary,crossing: Vector2,texture: Texture2D) -> void:
 		var across := Geometry2D.get_closest_point_to_segment(flat,crossing+Vector2(-2.15,-2.24),crossing+Vector2(1.09,4.15)).distance_to(flat)<1.58
 		if not across:
 			piece(p+Vector3.UP*0.067,Vector3(0.62,0.254,2.91),BED,basis_track)
-			piece(p+Vector3.UP*0.218,Vector3(0.213,0.083,2.08),"968b79" if rng.randf()<0.65 else "837c70",basis_track)
+			piece(p+Vector3.UP*0.218,Vector3(0.213,0.083,2.08),(["7b7164","6c655b"] if p.x<224. else ["968b79","837c70"])[0 if rng.randf()<0.65 else 1],basis_track)
 		else:
 			piece(p+Vector3.UP*0.246,Vector3(0.61,0.016,2.58),"4c4743",basis_track)
 		if valid:
@@ -123,6 +131,9 @@ func station_frame(a: Vector3,b: Vector3,deck: float) -> void:
 	for foot: Vector3 in posts:
 		station_posts.append(foot)
 		var h := deck+1.23-foot.y
+		if foot==a and is_equal_approx(b.x,152.9):
+			lattice_mast(foot,h+1.1)
+			continue
 		piece(foot+Vector3.UP*(h*.5-.16),Vector3(.18,h+.32,.18),"666762")
 		piece(foot+Vector3.UP*.18,Vector3(.42,.78,.42),"969489")
 		piece(foot+Vector3.UP*(h-.21),Vector3(.29,.10,.29),"454944")
@@ -136,18 +147,35 @@ func station_frame(a: Vector3,b: Vector3,deck: float) -> void:
 	for end: Vector3 in [a,b]:
 		piece(end+Vector3.UP*.82,Vector3(.15,.36,.15),"bebaae")
 	for dy: Vector3 in [Vector3.ZERO,rise]:
-		span(a+dy,b+dy,.126,.094,"824934" if rusty else "53524f")
+		span(a+dy,b+dy,.126,.094,"6a4a3c" if rusty else "53524f")
 	var count := ceili(a.distance_to(b)/.68)
 	for j in count:
 		var start := a.lerp(b,float(j)/count)+rise*(j%2)
 		var end := a.lerp(b,float(j+1)/count)+rise*((j+1)%2)
-		span(start,end,.046,.042,"8f5433" if rusty else "504f4b")
+		span(start,end,.052,.048,"6f4d3c" if rusty else "504f4b")
+
+func lattice_mast(foot: Vector3,h: float) -> void:
+	piece(foot+Vector3.UP*.1,Vector3(.8,.5,.8),"969489")
+	var corners := [Vector3(-.21,0,-.21),Vector3(.21,0,-.21),Vector3(.21,0,.21),Vector3(-.21,0,.21)]
+	for c: Vector3 in corners:
+		piece(foot+c+Vector3.UP*h*.5,Vector3(.07,h,.07),"6a4a3c")
+	var cells := ceili(h/.55)
+	for i in 4:
+		var c: Vector3 = corners[i]
+		var d: Vector3 = corners[(i+1)%4]
+		for k in cells:
+			var low := foot+Vector3.UP*h*k/cells
+			var high := foot+Vector3.UP*h*(k+1)/cells
+			span(low+(c if k%2 else d),high+(d if k%2 else c),.035,.035,"6f4d3c")
+			if k%4==0:
+				span(high+c,high+d,.05,.11,"6a4a3c")
 
 # N326. 선로를 가로지르는 녹슨 보와 번호판. 접촉선 높이는 기존 선로를 따른다.
 func eastern_signal_frame() -> void:
 	# N308·N311 의 철골은 Crossing.gd 가 세운다.
 	var near := Vector3(152.9,3.51,-43.65)
-	var far := Vector3(166.,3.15,-28.)
+	# 생울타리와 철망 뒤의 붉은 격자 탑(N371 H315, N354 H270)
+	var far := Vector3(163.3,3.2,-31.6)
 	station_frame(far,near,10.24)
 	var along := near.direction_to(Vector3(far.x,near.y,far.z))
 	var upper := near+Vector3.UP*8.75

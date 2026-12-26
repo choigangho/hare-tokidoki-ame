@@ -601,7 +601,7 @@ void fragment() {
 		// 어두운 틈에서는 비침도 죽는다.
 		float open = smoothstep(.0,.05,dot(d+t+s,vec3(.33))+r);
 		vec3 seen = mirror(spot,ray,soft);
-		// 개수대 안처럼 제 벽이 비치는 쇠는 큐브맵의 먼 마루 대신 고른 방 빛을 받는다. 지학실에서만이고 옆 암실은 붉은 등만 비친다
+		// 개수대 안처럼 제 벽이 비치는 쇠는 큐브맵의 먼 마루 대신 고른 방 빛을 받는다. 지학실에서만이다
 		if(probed && !shop && spot.z<zone.y && spot.x<zone.x+.06)
 			seen = max(seen,(day*.085+tube*lamps(spot).x*.095)*metal);
 		seen *= open*shine;

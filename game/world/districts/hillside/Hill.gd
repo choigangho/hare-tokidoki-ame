@@ -20,12 +20,15 @@ var orchard_trail := preload("res://world/districts/hillside/OrchardTrail.gd").n
 var farm_trees := PackedVector2Array()
 var lemon_trees := PackedVector2Array()
 var porch_paths: Dictionary = {}
+var grey_flight: Dictionary = {}
 var porch_pots := PackedVector3Array()
 var hydrangea: ArrayMesh
 const SummitRest := preload("res://world/districts/hillside/SummitRest.gd")
 const RidgeDeck := preload("res://world/districts/hillside/RidgeDeck.gd")
 var ridge_decks: Array[RidgeDeck] = []
 var decks: Array[Dictionary] = []
+# 문 앞 상판은 아니지만 같은 규칙으로 발을 받치는 다리
+var bridges: Array[Dictionary] = []
 var limits: Array[Rect2] = []
 var shops: Array[Node3D] = []
 var landing_texture: Texture2D
@@ -69,7 +72,17 @@ var pass_house: PassHouse
 const HydrangeaHouse := preload("res://world/districts/hillside/HydrangeaHouse.gd")
 var hydrangea_house: HydrangeaHouse
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"cement":["47443e","69675f","71736e","736e64","a19b84","858988","837e74","a29f95","948e82"],
+	"plaster":["d4cbb4"],
+	"wood":["32271f","725744"],
+	"old_wood":["875849","986156","88564d"],
+	"painted":["4f5a57","485854","586561","d4d1bf"]}
+
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
 	if tint in ["school_rock","school_oak","school_ash","school_white","school_silver","school_grey","school_pale","school_tan"]:
 		return SchoolFork.surface(tint)
 	if tint=="ridge_stone" and masonry:
@@ -147,6 +160,9 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	var extension: Array = []
 	var turn: Array = []
 	for record: Dictionary in records:
+		if record.lane=="school_turn":
+			HareSchoolTurn.learn(record.school_turn)
+			continue
 		if f6_only and record.lane not in ["bay_stairs","LN011_port","tile_pass"]:
 			continue
 		if record.lane=="ridge_link":
@@ -172,7 +188,6 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			rails.append(rim)
 			limits.append(area.grow(.35))
 			tile_terraces(record.rails)
-			tile_porch.corner(tile_beds)
 		if record.lane=="bay_stairs":
 			bay_garden(record.rails[1])
 			bay_cut(record.rails[1])
@@ -390,6 +405,17 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			if record.lane=="LN011" and points==record.rails[0]:
 				harbor_door.connect_rail(self,points)
 				continue
+			if record.lane=="LN119":
+				# 돌계단 옆은 난간 대신 석축과 돌턱이 막는다(west/GreyHome.gd).
+				grey_flight = record
+				wall_boundary(edge_of(points))
+				continue
+			if record.lane=="LN136":
+				# 아래 굽이는 난간 대신 석축이 막는다(BayLane.stair_corner).
+				wall_boundary(edge_of(points.slice(0,20) if points==record.rails[0] else points))
+				if points==record.rails[0]:
+					fence(points.slice(19))
+				continue
 			if record.lane=="LN143":
 				fence(points,false,false,false,false,true,[],true)
 				preload("res://world/districts/west/LookoutBank.gd").trail_verge(self,tile_beds,points)
@@ -521,6 +547,14 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 		bend_house.build(self,timber)
 		preload("res://world/districts/west/SchoolLaneBank.gd").build(self,rock)
 	finish_hill()
+	# 학교 앞 갈림길은 옛 좌표로 지은 뒤 한꺼번에 옮긴다.
+	HareSchoolTurn.apply(self)
+	for i in rails.size():
+		rails[i] = HareSchoolTurn.path(rails[i])
+		var area := Rect2(Vector2(rails[i][0].x,rails[i][0].z),Vector2.ZERO)
+		for p in rails[i]:
+			area = area.expand(Vector2(p.x,p.z))
+		limits[i] = limits[i].merge(area.grow(.35))
 
 func build_outskirts(concrete: Texture2D,ground: Callable,extension: Array,turn: Array) -> void:
 	gym_lane()
@@ -1820,7 +1854,7 @@ func upper_floor(flat: Vector2,feet: float,ground: float) -> float:
 			return 40.27 if x>.4 else 40.087
 	for porch in ridge_decks:
 		ground = porch.floor_at(flat,feet,ground)
-	for deck: Dictionary in decks:
+	for deck: Dictionary in decks+bridges:
 		var origin: Vector3 = deck.origin
 		if absf(feet-origin.y)>.30001 or absf(flat.x-origin.x)>2.5 or absf(flat.y-origin.z)>2.5:
 			continue

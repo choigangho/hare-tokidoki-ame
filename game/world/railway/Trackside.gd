@@ -6,6 +6,21 @@ const RUN := .235
 const RISE := .16
 const BASE := 6.47
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"brick":["965b4e","ae6b54","89513f","684338","ad7866","8b5749","a16b5b"],
+	"cement":["413634","837f78","bcb3a0","777671","cebbae"],
+	"plaster":["d69970","dddcd4","ede9de","e4e1d9","eae9e2","a49e93"],
+	"painted":["493a35","514f4c"],
+	"painted_wood":["eeeae1"],
+	"glazed":["756960","84786c"],
+	"pane":["c6d1cf","97a6ad","afc8d0","35404a","48515a"]}
+
+func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
+	return super.part_material(tint)
+
 func build(house: Dictionary) -> void:
 	var a: Array = house.poly[1]
 	var b: Array = house.poly[0]
@@ -41,13 +56,14 @@ func build(house: Dictionary) -> void:
 	finish_parts()
 
 func brick_face(left: float,right: float) -> void:
-	var palette := ["945e54","925747","864d40","9b655c","a9614d"]
+	# 벽돌은 장마다 색을 달리하지 않는다(2026-12-25 사용자 결정).
+	const CLAY := "965b4e"
 	var mid := (left+right)*.5
 	piece(Vector3(mid,-1.53,.52),Vector3(right-left,1.,1.04),"d69970")
 	piece(Vector3(mid,.61,.51),Vector3(right-left,3.28,1.02),"413634")
 	for k in ceili((right-left)/.081):
 		var width := (right-left)/ceili((right-left)/.081)
-		piece(Vector3(left+(k+.5)*width,2.134,1.061),Vector3(width-.007,.22,.024),palette[(k*3)%5])
+		piece(Vector3(left+(k+.5)*width,2.134,1.061),Vector3(width-.007,.22,.024),CLAY)
 	for j in 40:
 		var start := left-.126*(j%2)
 		var i := 0
@@ -55,7 +71,7 @@ func brick_face(left: float,right: float) -> void:
 			var a := maxf(left,start)
 			var b := minf(right,start+.252)
 			if b-a>.012:
-				piece(Vector3((a+b)*.5,-.989+j*.082,1.033),Vector3(b-a-.008,.072,.04),palette[(i*7+j*13+i*j)%5])
+				piece(Vector3((a+b)*.5,-.989+j*.082,1.033),Vector3(b-a-.008,.072,.04),CLAY)
 			start += .252
 			i += 1
 
@@ -77,7 +93,7 @@ func entrance() -> void:
 		piece(Vector3(1.33+t*.79,1.63-.14*t*t,.56),Vector3(.085,.23,1.12),"ae6b54",Basis(Vector3.BACK,-.33*t))
 	piece(Vector3(1.33,.24,.19),Vector3(1.58,2.74,.14),FRAME)
 	for i in 28:
-		piece(Vector3(.917,-1.04+.092*i,.268),Vector3(.75,.084,.02),"633f36" if i%3 else "724c3b")
+		piece(Vector3(.917,-1.04+.092*i,.268),Vector3(.75,.084,.02),"684338")
 	var door_x := 1.678
 	piece(Vector3(door_x,.16,.27),Vector3(.65,2.39,.034),"97a6ad")
 	piece(Vector3(door_x,.04,.31),Vector3(.03,.55,.036),"baa78c")
@@ -86,7 +102,7 @@ func entrance() -> void:
 	for z: float in [.477,.824]:
 		piece(Vector3(.58,.22,z),Vector3(.023,2.02,.318),"c6d1cf")
 	for j in 40:
-		piece(Vector3(2.24,-.989+j*.082,1.075),Vector3(.23,.073,.087),"a77565" if j%3 else "b87e69")
+		piece(Vector3(2.24,-.989+j*.082,1.075),Vector3(.23,.073,.087),"ad7866")
 	for j in 6:
 		for k in 6:
 			piece(Vector3(.54+(k+.5)*.263,1.87+j*.068,1.11),Vector3(.255,.059,.043),"a16b5b")

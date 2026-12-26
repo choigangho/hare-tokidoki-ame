@@ -18,6 +18,16 @@ var fork: Dictionary
 var floor_poly := PackedVector2Array()
 var bank_zone := PackedVector2Array()
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const BANK_FORK_GRAINS := {"old_wood":["5a3327","63382a","6e4030","7a4936","4b372a"],
+	"plaster":["a08d66"]}
+
+func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(BANK_FORK_GRAINS,tint)
+	if grained:
+		return grained
+	return super.part_material(tint)
+
 func build_bank(village: Node3D,height: Callable) -> void:
 	if DisplayServer.get_name()=="headless":
 		return

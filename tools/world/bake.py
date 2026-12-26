@@ -65,6 +65,7 @@ import occluders
 import shop_steps
 import car_park
 import garage_row
+import lot_side
 import park_row
 import park_corner
 import step_corner
@@ -118,6 +119,8 @@ import west_lane
 import north_ridge
 import roof_lane
 import lookout_bend
+import lookout_fork
+import school_turn
 import rooftops
 import window_view
 from thresholds import harbor_wall, slab, SLOPE, abutment, lower, landings, trim, lining, canopy
@@ -246,6 +249,8 @@ def carve(path, *, street=False, scatter=False):
         pos, normals, uv = [array(part['attributes'][name]).reshape(-1,dim)
                             for name,dim in [('POSITION',3),('NORMAL',3),('TEXCOORD_0',2)]]
         triangles = array(part['indices']).reshape(-1,3)
+        if path.name in ('SM_Terrain.glb','SM_Paths.glb','SM_Walls.glb') and not scatter:
+            pos,triangles = lookout_fork.grade(m['name'],pos,triangles)
         if path.name in ('SM_Houses.glb','SM_Paths.glb','SM_Walls.glb','SM_Terrain.glb'):
             triangles = lane_shore.trim(m['name'],pos,triangles)
         if path.name in ('SM_Terrain.glb','SM_Paths.glb','SM_Walls.glb') and not street:
@@ -274,6 +279,7 @@ def carve(path, *, street=False, scatter=False):
                 # [구역 E11]
                 for area in (shrine_corner.AREA,shrine_corner.STAIR,corner_east.AREA,shrine_back.ENDCUT):
                     pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,area)
+                pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,corner_east.OLD_CROSS if m['name'].startswith('R_') else corner_east.RISE)
                 # [구역 E14]
                 pos = east_street.lower(m['name'],pos)
                 # [구역 E15]
@@ -444,6 +450,7 @@ def carve(path, *, street=False, scatter=False):
             if not street:
                 pos,normals,uv,triangles = car_park.clear(m['name'],pos,normals,uv,triangles)
                 triangles = garage_row.clear(m['name'],pos,triangles)
+                triangles = lot_side.clear(m['name'],pos,triangles)
                 triangles = park_row.clear(m['name'],pos,triangles)
                 triangles = park_corner.clear(m['name'],pos,triangles)
                 triangles = step_corner.clear(m['name'],pos,triangles)
@@ -770,6 +777,8 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
                 # [구역 E02]
                 # [구역 E06] 옛 집 걷어 내기. 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
                 # [구역 E11]
+                pos,normal,uv,triangles = corner_east.fell(name,pos,normal,uv,triangles)
+                pos = corner_east.seat_shop(name,pos,triangles)
                 # [구역 E14]
                 pos,normal,uv,triangles = east_street.clear(name,pos,normal,uv,triangles)
                 # [구역 E15]
@@ -793,6 +802,9 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
                 # [구역 끝]
             # E11은 모든 묶음의 옛 옹벽을 걷으므로 위 갈래 밖에 둔다.
             triangles = shrine_back.clear(name,pos,corner_east.clear(name,pos,shrine_corner.clear(name,pos,triangles)))
+            if path.name=='SM_Paths.glb' and name.startswith('R_'):
+                # 층계로 따로 짓는 옛 단(pads)도 새 오르막 자리에서는 걷는다.
+                pos,normal,uv,triangles = corner_east.sweep(name,pos,normal,uv,triangles)
             pos = high_street.cut_bank(name,rail_lane.lower(name,pos))
             pos = camera_lane.lower(name,pos)
             pos = shop_steps.seat_b2380(name,pos)
@@ -950,6 +962,18 @@ def build_glb(dest, groups):
     upper_lane.trim(groups)
     east_street.trim(groups)
     big_crossing.trim(groups)
+    lookout_fork.trim(groups)
+    if dest.stem in ('Land','Roads'):
+        shrine_corner.yard(groups)
+    if dest.stem=='Homes':
+        shrine_corner.set_back(groups)
+        shrine_corner.annex(groups)
+        shrine_corner.clear_behind(groups)
+        shrine_corner.shrink(groups)
+        shrine_corner.retreat(groups)
+    # 다른 다듬기가 모두 끝난 뒤에 옮긴다.
+    if dest.stem in ('Land','Roads','Homes'):
+        school_turn.pack(groups,dest.stem=='Homes')
     for (i,j,kind), parts in sorted(groups.items()):
         if kind not in slots:
             slots[kind] = len(materials)
@@ -992,6 +1016,7 @@ def bake(tmp):
     files = {'Land':['Terrain','Walls','Buildings','Story'], 'Roads':['Paths'], 'Homes':['Houses']}
     OUT.mkdir(exist_ok=True)
     street_line.world(tmp/"world_v11.json")
+    lookout_fork.world(tmp/"world_v11.json")
     # 묘목 배치 순서는 굴착 전 지형을 기준으로 유지한다.
     plant(read(tmp/"SM_Terrain.glb",scatter=True), PLAN/"data", tmp/"trees.json")
     steps = []
@@ -1104,6 +1129,7 @@ def bake(tmp):
     trees.write_text(json.dumps(hotel_yard.plants(json.loads(trees.read_text()),ridge),separators=(',',':')))
     contact(shaded,tmp/"trees.json",tmp/"contact.bin",steps,read(tmp/"SM_Paths.glb"))
     west_garden(tmp/"trees.json")
+    school_turn.after(tmp)
     tread(tmp/"walk.bin",tmp/"tread.bin")
     occluders.bake(tmp,tmp/"occluders.bin")
     import east_pagoda

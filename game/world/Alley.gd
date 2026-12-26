@@ -192,8 +192,8 @@ func set_air(index: int) -> void:
 func read_world() -> String:
 	var data := ProjectSettings.globalize_path("res://").path_join("assets/map/")
 	world = JSON.parse_string(FileAccess.get_file_as_string(data + "world_v11.json"))
-	# 헐고 주차장으로 바꾼 가게(roads/CarPark.gd)와 새로 지은 흰 집(roads/PlazaHouse.gd), 빈집(west/EmptyHouse.gd), 덮밥집 서쪽 세 집(west/GarageRow.gd), 큰길 서쪽 끝 다섯 집(west/ParkRow.gd), 공원 앞 모퉁이 두 집(west/ParkCorner.gd), 돌계단 어귀 세 집(west/StepCorner.gd), 숲 그늘 갈림길의 두 집(west/ShadeHomes.gd). 원본 지도에는 굽기용으로 남아 있다.
-	world.houses = world.houses.filter(func(house: Dictionary) -> bool: return house.id not in ["B2490","B2396","B2494","B2518","B2519","B2522","B2533","B2534","B2506","B2508","B2509","B2512","B2513","B2514","B2487","B2485","B2503","B2486.1","B2486.2","B2486.3","B2539","B2547","B2256","B2311","B2312","B2314","B2293","B2294","B2296","B2298","B2299","B2289","B1656","B2303","B2304","B2316","B2253","B2254"])
+	# 헐고 주차장으로 바꾼 가게(roads/CarPark.gd)와 새로 지은 흰 집(roads/PlazaHouse.gd), 빈집(west/EmptyHouse.gd), 덮밥집 서쪽 세 집(west/GarageRow.gd), 큰길 서쪽 끝 다섯 집(west/ParkRow.gd), 공원 앞 모퉁이 두 집(west/ParkCorner.gd), 돌계단 어귀 세 집(west/StepCorner.gd), 숲 그늘 갈림길의 두 집(west/ShadeHomes.gd), 주차장 오른쪽 흰 집(west/NorthRow.gd). 원본 지도에는 굽기용으로 남아 있다.
+	world.houses = world.houses.filter(func(house: Dictionary) -> bool: return house.id not in ["B2490","B2396","B2494","B2518","B2519","B2522","B2533","B2534","B2506","B2508","B2509","B2512","B2513","B2514","B2487","B2485","B2503","B2486.1","B2486.2","B2486.3","B2539","B2547","B2256","B2311","B2312","B2314","B2402","B2293","B2294","B2296","B2298","B2299","B2289","B1656","B2303","B2304","B2316","B2253","B2254"])
 	return data
 
 func build_alley(in_town: bool,lighting_only := false) -> void:
@@ -247,6 +247,9 @@ func build_alley(in_town: bool,lighting_only := false) -> void:
 		if (m2 or "--compact-shadows" in args) and "--full-shadows" not in args:
 			set_compact_shadows(true)
 		if finest or "--fine-detail" in args or strong_card() and "--plain-detail" not in args:
+			# 엔진은 화면이 아니라 프로젝트 설정의 배수로 셰이더를 미리 준비한다. 2배로 두면 쓰지 않는 2배 것까지 램에 쌓인다.
+			if HareLook.deep:
+				ProjectSettings.set_setting("rendering/anti_aliasing/quality/msaa_3d",Viewport.MSAA_4X)
 			set_fine_detail(true)
 	if lighting_only:
 		return

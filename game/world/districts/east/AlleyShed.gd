@@ -90,6 +90,7 @@ func sheet(item: Array,mat: ShaderMaterial) -> void:
 func sheet_skin() -> ShaderMaterial:
 	var shader := Shader.new()
 	shader.code = """shader_type spatial;
+#define PART_KIND 0
 render_mode cull_disabled;
 float ns_dot(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 float ns_cloud(vec2 p) {

@@ -305,6 +305,7 @@ func fascia() -> void:
 	rust.shader = Shader.new()
 	# 칠은 가운데에 남고 가장자리와 이음새부터 녹이 번진다. 녹물은 세로로 흐른다.
 	rust.shader.code = """shader_type spatial;
+#define PART_KIND 0
 uniform sampler2D cloud: repeat_enable,filter_linear_mipmap_anisotropic;
 void fragment() {
 	float n = texture(cloud,UV*vec2(.75,.42)).r;

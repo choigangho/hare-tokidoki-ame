@@ -295,9 +295,9 @@ void fragment() {
 	}
 	if (parts_on>0. && scan_size<=0. && (kind==0 || kind==1 || kind==4 || kind==7 || kind==20)) {
 		// 색만 있던 쇠와 나무에 요철과 거칠기를 준다.
-		vec4 look = part_look(parts,kind==1 ? q*.8+vec2(seed*7.13,seed*3.7) : spread*.62+seed,kind==1 ? 1. : 0.)*parts_on;
+		vec4 look = part_look(parts,kind==1 ? q+vec2(seed*7.13,seed*3.7) : spread+seed,kind==1 ? 1. : 0.);
 		look.xy *= mix(1.,.6,neat);
-		col *= 1.+clamp(look.z,-.4,.3)*(kind==1 ? .5 : 1.);
+		shine *= look.z;
 		rough = clamp(rough+look.w,.18,.98);
 		NORMAL_MAP = vec3(look.xy*.5+.5,1.);
 		NORMAL_MAP_DEPTH = 1.;

@@ -7,7 +7,14 @@ var finish: Callable
 var pipes := {}
 var screen_edge := PackedVector3Array()
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"painted":["859396","747e80","7d898b"],
+	"glazed":["6c6f6e","767977","6f7270"]}
+
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
 	if tint=="press_plaster":
 		var cement := finish.call("938e80") as ShaderMaterial
 		if not cement:
@@ -92,7 +99,7 @@ func tiled_wall(a: Vector3,b: Vector3,sill: float,top: float,trim_end := 0.) -> 
 	# 두 담이 만나는 안쪽에서는 낮은 쪽 기와만 모서리 앞에서 끝낸다.
 	frame.origin -= axis*trim_end*.5
 	length -= trim_end
-	piece(frame*Vector3(0,top+.013,0),Vector3(length+.06,.052,.4),"444d4c",frame.basis)
+	piece(frame*Vector3(0,top+.013,0),Vector3(length+.06,.052,.4),"6c6f6e",frame.basis)
 	# 기와 한 장의 양 끝은 살짝 들어 올리고 이음 위로 둥근 마루가 이어진다.
 	var count := ceili(length/.236)
 	var pitch := length/count
@@ -106,8 +113,8 @@ func tiled_wall(a: Vector3,b: Vector3,sill: float,top: float,trim_end := 0.) -> 
 			piece(pos,Vector3(.055,.026,.057),"383c39" if i%3 else "454746",joint)
 		for side: float in [-1.,1.]:
 			var tile := frame.basis*Basis(Vector3.BACK,side*.24)
-			piece(frame*Vector3(x+side*pitch*.25,top+.072,0),Vector3(pitch*.533,.045,.493),"505654" if i%4 else "474c4a",tile)
-		piece(frame*Vector3(x,top+.153,0),Vector3(pitch-.004,.084,.153),"444d4c",frame.basis)
+			piece(frame*Vector3(x+side*pitch*.25,top+.072,0),Vector3(pitch*.533,.045,.493),"767977" if i%4 else "6f7270",tile)
+		piece(frame*Vector3(x,top+.153,0),Vector3(pitch-.004,.084,.153),"6c6f6e",frame.basis)
 
 func west_screen() -> void:
 	piece(Vector3(63.828,31.97,-83.97),Vector3(.387,3.27,3.12),"press_stone")
@@ -120,7 +127,7 @@ func west_screen() -> void:
 	for z: float in [-82.48,-83.92,-85.43]:
 		piece(Vector3(63.9,33.983,z),Vector3(.072,.782,.086),"51483f")
 		for y: float in [33.713,34.231]:
-			piece(Vector3(63.94,y,z),Vector3(.013,.02,.02),"444d4c")
+			piece(Vector3(63.94,y,z),Vector3(.013,.02,.02),"6c6f6e")
 	piece(Vector3(63.85,34.355,-83.97),Vector3(.157,.055,3.17),"51483f")
 	# 표기가 닳은 원판과 아래로 번진 녹 자국.
 	tube(pipes,Vector3(63.76,33.34,-82.362),.187,.045,"764139",0.,PI*.5)
@@ -200,6 +207,7 @@ func worn_steps(grain: Texture2D) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/PressSteps.gdshader")
 	mat.set_shader_parameter("grain",grain)
+	mat.set_shader_parameter("pale",2.1)
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	surface.set_material(mat)
@@ -225,8 +233,9 @@ func worn_steps(grain: Texture2D) -> void:
 				p+Vector3(0,.003-chip*.14,-.025-chip*.58),
 				p+Vector3(0,-.003*wear,-depth*.58),
 				p+Vector3(0,0.,-depth-.007)])
-			var tint := base*rng.randf_range(.64,1.13)*(.68+.32*wear)
-			var shades := PackedColorArray([tint*.115,tint*.22,tint*.36,tint*.98,tint*.90,tint*.51])
+			var tint := base*rng.randf_range(.86,1.06)*(.68+.32*wear)
+			# 챌면의 그늘은 조명에 맡긴다.
+			var shades := PackedColorArray([tint*.66,tint*.74,tint*.82,tint,tint*.95,tint*.80])
 			if j>0:
 				for k in 5:
 					for idx: int in [k,k+6,k+7,k,k+7,k+1]:

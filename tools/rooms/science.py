@@ -1,4 +1,4 @@
-"""지학실(사진부), 옆 준비실(암실), 앞 복도. 학교 4층 동쪽 벽의 창 자리에 맞춘다.
+"""지학실(사진부)과 앞 복도. 학교 4층 동쪽 벽의 창 자리에 맞춘다.
 
 x 북쪽 뒷벽에서 칠판 쪽(남쪽)으로, z 창에서 복도 쪽으로, y 바닥에서 위로.
 tools/world/school.py 가 그리는 바깥 창틀을 방 안에서도 그대로 보게 한다.
@@ -11,7 +11,6 @@ LAB = 3*SPAN                   # 지학실 길이
 DEEP = 6.78                    # 창에서 복도 쪽 벽까지
 WALL = .12
 HALL0,HALL1 = DEEP+WALL,9.0    # 복도의 두 벽
-PREP0,PREP1 = LAB+WALL,4*SPAN-.06
 TOP = 3.0
 SILL,HEAD = .90,2.80
 OUT = .30                      # 바깥벽 두께
@@ -63,12 +62,6 @@ def dirt_wall(p):
     return (1-.24*foot-.07*rub-.05*hand-.05*bump(TOP-y,.25))[...,None]*(1-(.06*foot+.05*hand)[...,None]*np.array([0,.4,1.])),np.where(y<.951,.10+.50*foot+.42*rub+.22*some,.05+.16*hand+.12*some).clip(0,.8)
 
 
-def dirt_dark(p):
-    """암실. 개수대 앞 바닥과 벽에 약품이 튀었다."""
-    x,y,z = p[...,0],p[...,1],p[...,2]; splash = bump(PREP1-x-.55,.55)*bump(z-1.9,1.3); foot = np.exp(-y/.12)*(y>.001)
-    return (1-.30*splash*(y<.01)-.25*foot-.22*splash*(y>.7)*(y<1.5))[...,None]*np.ones(3),(.35+.45*splash+.3*foot).clip(0,.9)
-
-
 def frames(mid,wide):
     return [mid-wide/2+wide*i/4 for i in range(5)]
 
@@ -90,20 +83,13 @@ def wall_x(r,x,z0,z1,face,holes=(),y1=TOP,low=DADO,high=CREAM,dirt=None):
 def shell(r):
     # 바닥
     r.rough('plank',(0,0,DEEP),(LAB,0,0),(0,0,-DEEP),'b98a55',dirt_floor)
-    r.rough('lino',(PREP0,0,DEEP),(PREP1-PREP0,0,0),(0,0,-DEEP),'77796f',dirt_dark)
     r.rough('lino',(NORTH,0,HALL1),(SOUTH-NORTH,0,0),(0,0,HALL0-HALL1),'7f8d78',dirt_hall,density=1.6)   # 해 그림자의 경계가 계단처럼 끊기지 않게 촘촘히 잰다
     # 천장
-    r.face('board',(0,TOP,0),(LAB,0,0),(0,0,HALL0),CEIL,density=.6)   # 칸막이 위 틈으로 해가 새지 않게 복도 천장까지 잇는다
-    r.face('plaster',(PREP0,TOP,0),(PREP1-PREP0,0,0),(0,0,DEEP),'b9b6ab',density=.6)
+    r.face('board',(0,TOP,0),(LAB+.01,0,0),(0,0,HALL0),CEIL,density=.6)   # 칸막이와 칠판 벽 위 틈으로 해가 새지 않게 조금 더 잇는다
     r.face('board',(NORTH,TOP,HALL0),(SOUTH-NORTH,0,0),(0,0,HALL1-HALL0),CEIL,density=.6)
     # 뒷벽, 칠판 벽
     wall_x(r,0,0,DEEP,1,dirt=dirt_wall)
-    wall_x(r,LAB,0,DEEP,-1,[(5.32,6.26,0,2.02)],dirt=dirt_wall)
-    # 준비실은 어두운 색으로 칠했다.
-    wall_x(r,PREP0,0,DEEP,1,[(5.32,6.26,0,2.02)],low='4c4a46',high='6d6a63',dirt=dirt_dark)
-    wall_x(r,PREP1,0,DEEP,-1,low='4c4a46',high='6d6a63',dirt=dirt_dark)
-    r.face('plaster',(PREP1,0,DEEP),(PREP0-PREP1,0,0),(0,TOP,0),'6d6a63')
-    r.face('plaster',(PREP0,0,0),(PREP1-PREP0,0,0),(0,TOP,0),'6d6a63')
+    wall_x(r,LAB,0,DEEP,-1,dirt=dirt_wall)
     # 복도 양 끝
     wall_x(r,NORTH,HALL0,HALL1,1,[(HALL0+.18,HALL1-.18,0,2.1)],dirt=dirt_wall)
     wall_x(r,SOUTH,HALL0,HALL1,-1,dirt=dirt_wall)
@@ -118,15 +104,14 @@ def shell(r):
         r.box('plaster',x,0,.055,w,TOP,.11,CREAM,.012,'YyzX' if i==3 else 'Yyzx' if i==0 else 'Yyz')
         r.box('paint',x,0,.057,w+.004,.95,.115,DADO,.012,'YyzX' if i==3 else 'Yyzx' if i==0 else 'Yyz')
     # 걸레받이
-    for a,b,z,s in ((0,LAB,.012,'z'),(PREP0,PREP1,.012,'z')):
-        r.box('wood',(a+b)/2,0,z,b-a,.095,.024,DARK,.004,'yxX'+s)
+    r.box('wood',LAB/2,0,.012,LAB,.095,.024,DARK,.004,'yxXz')
     r.box('wood',.012,0,DEEP/2,.024,.095,DEEP,DARK,.004,'yxzZ',grain='z')
-    r.box('wood',LAB-.012,0,2.66,.024,.095,5.32,DARK,.004,'yXzZ',grain='z')
+    r.box('wood',LAB-.012,0,DEEP/2,.024,.095,DEEP,DARK,.004,'yXzZ',grain='z')
     r.box('wood',(NORTH+SOUTH)/2,0,HALL1-.012,SOUTH-NORTH,.095,.024,DARK,.004,'yxXZ')
 
 
 def windows(r):
-    """동쪽 창 셋. 준비실 창은 판자로 막았다."""
+    """동쪽 창 셋"""
     for k in range(3):
         a,b = k*SPAN+.225,(k+1)*SPAN-.225
         c,d = k*SPAN,(k+1)*SPAN
@@ -141,10 +126,6 @@ def windows(r):
         r.box('worn',(a+b)/2,SILL-.045,-.125,b-a+.10,.045,.36,'c6b48f',.010,'z')
         r.box('wood',(a+b)/2,SILL-.115,.028,b-a+.02,.07,.03,DARK,.004,'zY')
         sashes(r,frames((a+b)/2,b-a),k)
-    # 막은 창
-    r.box('wood',(PREP0+PREP1)/2,.85,.02,3.2,2.0,.03,'6a5136',.004,'z',grain='y')
-    for x in (12.0,13.1,14.2):
-        r.box('wood',x,.80,.05,.09,2.1,.03,'54402b',.004,'z',grain='y')
 
 
 def sashes(r,x,k):
@@ -222,7 +203,7 @@ def partition(r):
             for y in (1.01,1.50,1.975): r.box('wood',q,y,t,u-.08,.044,.030,OAK,.003,'xX')
     # 앞문은 닫혔고 뒷문은 옆으로 밀려 있다.
     leaf(r,sum(FRONT)/2,z-.030,1.0); leaf(r,sum(REAR)/2+.93,z+.047,1.0,-1)
-    # 준비실의 복도 쪽 벽
+    # 지학실을 지난 복도 벽
     r.rough('paint',(LAB-.03,0,HALL0),(SOUTH-LAB+.03,0,0),(0,.95,0),DADO,dirt_wall); r.face('plaster',(LAB-.03,.95,HALL0),(SOUTH-LAB+.03,0,0),(0,TOP-.95,0),CREAM)
     r.face('plaster',(NORTH,.95,HALL0),(-NORTH,0,0),(0,TOP-.95,0),CREAM); r.face('paint',(NORTH,0,HALL0),(-NORTH,0,0),(0,.95,0),DADO)
 
@@ -250,7 +231,6 @@ def lights(r):
     for k in range(3):
         for z in (1.75,4.85): fitting((k+.5)*SPAN,z)
     for x in (1.1,5.3,9.6,13.3): fitting(x,(HALL0+HALL1)/2,room=1)
-    fitting((PREP0+PREP1)/2,3.0,room=2)
     # 칠판 위 등
     with r.place(LAB-.55,TOP,2.9):
         for s in (-1,1): r.tube('metal',[(0,0,s*1.1),(0,-.34,s*1.1)],.006,STEEL,6)
@@ -550,7 +530,7 @@ def furnish(r,at):
         r.thin = True; r.face('pic',(.007,y,z+w/2),(0,0,-w),(0,h,0),uv=at[name]); r.thin = False
     pin('strata',2.10,3.2,.50,.70); pin('coast',2.12,4.35,.90,.643)
     r.face('pic',(9.28,1.12,DEEP-.02),(-.44,0,0),(0,.586,0),uv=at['rocks'])
-    curtains(r); prep_door(r,at)
+    curtains(r)
     # 쓰레기통, 빗자루 걸이
     r.lathe('paint',10.7,0,6.45,[(.12,0),(.15,.34),(.156,.34),(.156,.35),(.145,.35),(.117,.01),(.001,.01)],'6f8f9a',18); r.solid(10.54,6.29,10.86,6.61)
     # 스위치와 콘센트
@@ -592,115 +572,6 @@ def plant(r,x,y,z,s):
     r.thin = False
 
 
-DOOR_Z = 5.79
-def prep_door(r,at):
-    z = DOOR_Z; x = LAB
-    for s in (-1,1): r.box('wood',x+WALL/2,0,z+s*.50,WALL+.05,2.09,.06,OAK,.005,'y',grain='y')
-    r.box('wood',x+WALL/2,2.02,z,WALL+.05,.07,.94,OAK,.005,'zZ',grain='z')
-    old = r.object; r.object = 'door'
-    with r.place(x-.045,0,z,-90):
-        w = .99
-        for s in (-1,1): r.box('wood',s*(w/2-.05),.012,0,.10,2.03,.034,OAK,.004,'y',grain='y')
-        for y,h in ((.012,.16),(.90,.10),(1.93,.112)): r.box('wood',0,y,0,w-.2,h,.032,OAK,.003,'xX')
-        for i in range(3): r.box('wood',(i-1)*(w-.2)/3,.172,0,(w-.2)/3-.004,.728,.018,PALE,.002,'yY',grain='y'); r.box('wood',(i-1)*(w-.2)/3,1.0,0,(w-.2)/3-.004,.93,.018,PALE,.002,'yY',grain='y')
-        r.face('pic',(-.15,1.30,.020),(.30,0,0),(0,.173,0),uv=at['dark']); r.tube('metal',[(-.12,1.473,.020),(0,1.56,.020),(.12,1.473,.020)],.0016,'5a5a56',5); r.lathe('metal',0,1.553,.022,[(.001,0),(.006,.004),(.001,.01)],'5a5a56',7)
-        r.box('metal',-.42,.95,.018,.032,.13,.005,'5e5a50',.001)
-    r.object = old
-    r.box('wood',x-.045,2.055,z-.5,.055,.035,2.02,DARK,.004,'X',grain='z')
-
-
-def darkroom(r,at):
-    """준비실. 사진부가 암실로 쓴다."""
-    a,b = PREP0,PREP1; m = (a+b)/2
-    # 문 안쪽 암막
-    r.tube('metal',[(a+.22,2.42,5.0),(a+.22,2.42,6.6)],.010,'6b6f6d',8)
-    rows,cols = 10,49; p = np.zeros((rows,cols,3)); s = np.linspace(0,1,cols)
-    for j,y in enumerate(np.linspace(.03,2.41,rows)): p[j] = np.stack([a+.22+.030*np.sin(s*2*np.pi*9+.5*np.sin(y*2)),np.full(cols,y),5.62-s*.62],1)
-    n = np.cross(np.gradient(p,axis=1),np.gradient(p,axis=0)); n /= np.linalg.norm(n,axis=2,keepdims=True)
-    r.thin = True; r.grid('cloth2',p,n,np.stack(np.meshgrid(s,p[:,0,1]),-1),'2c2a2a',density=.6); r.thin = False
-    # 남쪽 벽을 따라 놓은 작업대와 개수대
-    with r.place(b-.36,0,2.1,-90):
-        w = 3.3
-        hole = (.56,-.17,1.44,.27)
-        def used(u,v):
-            wet = bump(np.maximum(abs(u-1.0)-.44,abs(v-.05)-.22).clip(0),.16); tray = bump(v-.1,.30)*bump(np.maximum(abs(u+.45)-.45,0),.3); front = bump(v-.34,.06)
-            return (1-.34*wet-.20*tray+.22*front*(.5+.5*np.sin(u*6.)))[...,None]*np.ones(3),(.35+.35*wet+.30*tray+.25*front).clip(0,.95)
-        counter(r,'wood',w,.80,.70,.035,'7f5c38',hole,used); r.box('wood',0,.08,-.02,w-.06,.72,.62,'6c4e30',.004,'yY',grain='y'); r.box('paint',0,0,-.05,w-.12,.08,.52,'262522',.003,'yY')
-        for i in range(6): r.box('wood',(i-2.5)*.53,.13,.296,.50,.64,.018,'80603c',.004,'z',grain='y'); r.lathe('metal',(i-2.5)*.53+(.19 if i%2==0 else -.19),.62,.306,[(.001,0),(.010,.004),(.001,.014)],'8a8f8c',7)
-        # 스테인리스 개수대
-        basin(r,hole,.835,.20,'8f9693',.030)
-        for q in (.86,1.16):
-            gooseneck(r,q,.835,-.27,.15,.34,.011,'b2b7b4',(0,0,1)); r.tube('steel',[(q,.93,-.27),(q,.93,-.225)],.007,'b2b7b4',12); r.tube('gloss',[(q,.93,-.225),(q,.93,-.219),(q,.93,-.206),(q,.93,-.202)],[.014,.022,.022,.015],['3f6f8c','a8483e'][q>1],20,caps=True)
-        # 인화 접시 셋
-        for i,(q,c,l) in enumerate(((-.05,'d6d2c4','9c8f74'),(-.45,'8d9290','8f9a98'),(-.85,'a8483e','7f8a8c'))):
-            for sx in (-1,1): r.box('gloss',q+sx*.165,.836,.02,.016,.06,.29,c,.004,'y')
-            for sz in (-1,1): r.box('gloss',q,.836,.02+sz*.137,.316,.06,.016,c,.004,'yxX')
-            r.box('gloss',q,.836,.02,.32,.008,.27,c,.001,'y'); r.face('water',(q-.157,.868,.149),(.314,0,0),(0,0,-.258),l)
-            r.tube('steel',[(q+.10,.90,.12),(q-.04,.873,.0)],.004,'b2b7b4',6,caps=True)
-        enlarger(r,-1.30,.835,-.02)
-        for i,(k,c) in enumerate((('dev','5a3a22'),('stop','5a3a22'),('fix','5a3a22'),('wash','e2ddcd'))):
-            q = .12+i*.115
-            r.lathe('gloss',q,.836,-.24,[(.001,0),(.043,.002),(.045,.012),(.045,.15),(.043,.160),(.036,.178),(.024,.190),(.017,.196),(.017,.212)],c,36); r.lathe('paint',q,1.046,-.24,[(.021,0),(.021,.026),(.001,.028)],'20201e',28)
-            t = np.linspace(-.62,.62,7); g = np.stack([np.stack([q+.0457*np.sin(t),0*t+y,-.24+.0457*np.cos(t)],1) for y in (.875,.945)]); u0,v0,u1,v1 = at[k]
-            r.grid('pic',g,np.broadcast_to(np.stack([np.sin(t),0*t,np.cos(t)],1),g.shape),np.stack([np.stack([u0+(u1-u0)*(t+.62)/1.24,0*t+v],1) for v in (v1,v0)]),'ffffff')
-        r.lathe('gloss',.62,.836,-.18,[(.001,0),(.050,.001),(.050,.12),(.044,.128),(.044,.150),(.030,.155),(.030,.172),(.001,.174)],'1f2122',36)   # 현상 탱크
-        r.lathe('clear',.30,.836,.20,[(.026,0),(.026,.24),(.028,.245)],'dfe8e6',28)
-        r.solid(-w/2,-.35,w/2,.36)
-    # 벽 선반과 인화지 상자
-    for y in (1.52,1.90):
-        r.box('wood',b-.14,y,1.55,.26,.024,2.1,'80603c',0,'X',grain='z')
-        for z in (.65,1.55,2.45): r.box('metal',b-.12,y-.12,z,.20,.12,.012,'4c5150',.002,'XY')
-    for i,(z,h,y) in enumerate(((.72,.05,1.544),(.72,.05,1.596),(1.05,.09,1.544),(1.45,.05,1.544),(.8,.12,1.924),(1.2,.07,1.924))):
-        r.box('card',b-.14,y,z,.20,h,.26,['c9a94c','c9a94c','8a5a40','44585e','6b6a62','c9a94c'][i],.003); r.face('pic',(b-.2415,y+.006,z-.10),(0,0,.20),(0,h-.012,0),uv=at['paperbox'])
-    for i in range(5): r.lathe('gloss',b-.13,1.544,1.80+i*.12,[(.001,0),(.036,.001),(.036,.11+.02*(i%2)),(.014,.14+.02*(i%2)),(.014,.165+.02*(i%2)),(.001,.166+.02*(i%2))],['5a3a22','d9d4c4','5a3a22','2a2a28','5a3a22'][i],28)
-    # 안전등과 시계
-    r.box('paint',b-.06,2.28,2.35,.11,.20,.17,'26282a',.006,'X'); r.box('safe',b-.118,2.305,2.35,.008,.15,.12,'ffffff',.002,'X')
-    r.disc('pic',(b-.042,2.36,1.35),(-1,0,0),.12,seg=24,uv=at['clock']); r.tube('paint',[(b,2.36,1.35),(b-.046,2.36,1.35)],.127,'33383a',24)
-    # 빨래집게 줄에 말리는 사진
-    for k,x in enumerate((13.2,13.75)):
-        q = np.linspace(0,1,15); r.tube('paint',np.stack([0*q+x,2.06-.10*np.sin(q*np.pi),.25+q*4.0],1),.0018,'d8d6cc',5)
-        for i in range(8):
-            z = .75+i*.38; y = 2.06-.10*np.sin((z-.25)/4*np.pi)
-            r.box('wood',x,y-.045,z,.010,.062,.011,'d2b483',.002,'',grain='y')
-            if (i+k)%4!=3:
-                name = ['photo1','photo2','photo3','photo5','photo6'][(i*2+k)%5]; tall = name=='photo5'; w,h = (.127,.178) if tall else (.178,.127); c = np.radians(8*np.sin(i*2.3+k))
-                r.thin = True; r.face('pic',(x-.006+w/2*np.sin(c),y-.03-h,z-w/2*np.cos(c)),(-w*np.sin(c),0,w*np.cos(c)),(0,h,0),uv=at[name]); r.thin = False
-                r.thin = True; r.face('paper',(x+.0002+.006-w/2*np.sin(c),y-.03-h,z+w/2*np.cos(c)),(w*np.sin(c),0,-w*np.cos(c)),(0,h,0),'e8e4d8'); r.thin = False
-    # 줄 끝에 매단 필름 두 롤. 말리지 않게 아래에 집게를 물렸다.
-    u0,v0,u1,v1 = at['contact']
-    for i,(x,z,l) in enumerate(((13.2,3.95,1.02),(13.75,4.02,.86))):
-        t = np.linspace(0,1,9); turn = np.radians(24+30*i); u = np.array([np.sin(turn),0,np.cos(turn)])*.0175; y = 2.055-l*t[::-1]; mid = np.stack([x+.010*np.sin(t*5+i),y,z+.012*np.sin(t*4)],1)
-        for face in (1,-1):
-            g = np.stack([mid-u*face,mid+u*face],1); n = np.cross(np.gradient(g,axis=1),np.gradient(g,axis=0)); k = (14+84*(i+1))/520; n /= np.linalg.norm(n,axis=2,keepdims=True)
-            g += n*.0004; uv = np.stack([np.stack([u0+(u1-u0)*(.03+.93*(1-t)),0*t+v0+(v1-v0)*(k+q)],1) for q in (.005,.125)],1); r.thin = True; r.grid('pic',g,n,uv,'ffffff',size=(.05,l)); r.thin = False
-        r.box('wood',x,2.03,z,.012,.06,.012,'d2b483',.002,'',grain='y'); r.box('steel',mid[0,0],2.055-l-.035,mid[0,2],.040,.045,.010,'9aa09e',.002)
-    # 개수대 옆 수건
-    r.tube('steel',[(b-.004,1.28,3.98),(b-.05,1.28,3.98),(b-.05,1.28,4.40),(b-.004,1.28,4.40)],.005,'9aa09e',10)
-    s_,v_ = np.meshgrid(np.linspace(0,1,25),np.linspace(0,1,9)); g = np.stack([b-.060-.010*np.sin(s_*19+.6)*(1-v_)-.004,.86+.43*v_,4.02+.33*s_],-1); g[-1,:,0] = b-.050; n = np.cross(np.gradient(g,axis=1),np.gradient(g,axis=0)); r.thin = True; r.grid('cloth2',g,n/np.linalg.norm(n,axis=2,keepdims=True),g[...,[2,1]],'cfcab8'); r.thin = False
-    # 안쪽 철제 선반
-    with r.place(b-.24,0,5.35,-90):
-        for sx in (-1,1):
-            for sz in (-1,1): r.box('metal',sx*.74,0,sz*.20,.035,2.0,.035,GREY,.002,'y')
-        for i,y in enumerate((.12,.62,1.12,1.62)):
-            r.box('metal',0,y,0,1.5,.025,.42,GREY,.003)
-            for j in range(3 if i!=2 else 2):
-                h = .22+.10*((i*3+j*5)%3)/2; r.box('card',-.48+j*.48,y+.025,0,.38+.05*((i+j)%2),h,.32,['b08d5e','a5835a','9c8a68','6f7f82'][(i+j*2)%4],.005,'y'); r.face('pic',(-.56+j*.48,y+.10,.1615),(.15,0,0),(0,.06,0),uv=at['tag'])
-        r.solid(-.76,-.23,.76,.23)
-    r.face('pic',(a+.006,1.35,3.9),(0,0,-.21),(0,.27,0),uv=at['contact'])
-    stool(r,13.35,2.9,10); r.solid(13.2,2.75,13.5,3.05)
-    # 문 옆 스위치 상자
-    r.box('paint',a+.012,1.18,4.86,.024,.12,.16,'d9d5c6',.003,'x')
-    for i,c in enumerate(('c4c0b2','b8483e')): r.box('paint',a+.028,1.215,4.82+i*.075,.010,.045,.026,c,.002,'x')
-
-
-def enlarger(r,x,y,z):
-    with r.place(x,y,z):
-        r.box('wood',0,0,0,.40,.03,.50,'8a6a44',.005,'y'); r.tube('steel',[(0,.03,-.20),(0,.86,-.20)],.016,'a9aeab',12,caps=True)
-        r.box('gloss',0,.52,-.15,.07,.10,.12,'2f3436',.006); r.box('gloss',0,.55,.02,.17,.05,.20,'2f3436',.008); r.tube('leather',[(0,.55,.02),(0,.47,.02)],[.05,.036],'1c1d1c',30); r.tube('steel',[(0,.47,.02),(0,.435,.02)],.024,'9aa09e',28,caps=True)
-        r.lathe('gloss',0,.60,.02,[(.082,0),(.086,.06),(.082,.16),(.062,.20),(.020,.215),(.001,.216)],'3f474a',40); r.box('steel',0,.031,.04,.27,.006,.22,'8f9593',.002); r.box('paper',0,.037,.04,.235,.001,.18,'eeeae0',.0004)
-        a = np.linspace(0,1,12); r.tube('paint',np.stack([.06*a,.80+.10*np.sin(a*3)-.55*a*a,.02-.32*a],1),.0035,'1c1c1b',6)
-
-
 def corridor(r,at):
     # 북쪽 끝 방화문. 계단으로 이어진다.
     a,b = HALL0+.18,HALL1-.18; m = (a+b)/2
@@ -712,7 +583,7 @@ def corridor(r,at):
     for s in (-1,1): r.box('metal',NORTH,0,m+s*((b-a)/2+.025),.09,2.13,.05,'73827c',.004,'y')
     r.box('paint',NORTH+.03,2.30,m,.06,.18,.42,'e8efe8',.004,'x'); r.face('pic',(NORTH+.061,2.305,m+.205),(0,0,-.41),(0,.17,0),uv=at['exit'])
     # 교실 이름표
-    for x,name in ((REAR[1]+.28,'lab'),(FRONT[0]-.28,'lab'),(12.3,'prep')):
+    for x,name in ((REAR[1]+.28,'lab'),(FRONT[0]-.28,'lab')):
         z = HALL0+.20; r.box('wood',x,2.30,z,.026,.125,.38,PALE,.003,grain='z')
         for s in (-1,1): r.face('pic',(x+s*.0135,2.305,z+s*.18),(0,0,-s*.36),(0,.115,0),uv=at[name])
         r.box('metal',x,2.42,HALL0+.10,.012,.012,.20,STEEL,.002,'z')
@@ -778,21 +649,19 @@ def build(r,at):
     with r.old(.15): shell(r)
     tubes = lights(r)
     with r.old(.20): blackboard(r,at); furnish(r,at); corner(r,at)
-    with r.old(.45): darkroom(r,at)
     with r.old(.20): corridor(r,at)
     panes(r)
     lamps = [dict(kind=0,o=(k*SPAN+.225,SILL,-OUT),u=(WIDE,0,0),v=(0,HEAD-SILL,0),n=(0,0,1),rgb=(1,1,1)) for k in range(3)]
     for m in WEST:
         a,b = m-WEST_WIDE/2,min(m+WEST_WIDE/2,SOUTH-.05); lamps.append(dict(kind=0,o=(a,SILL,HALL1+.25),u=(b-a,0,0),v=(0,HEAD-SILL,0),n=(0,0,-1),rgb=(1,1,1)))
     for o,u,v,n,room in tubes: lamps.append(dict(kind=1,o=o,u=u,v=v,n=np.array(n)/np.linalg.norm(n),rgb=np.array((1.,.985,.93))*7.))
-    lamps.append(dict(kind=2,o=(PREP1-.13,2.31,2.29),u=(0,0,.12),v=(0,.14,0),n=(-1,0,0),rgb=(180.,0,0)))
     wins = [[round(k*SPAN+.225,4),round((k+1)*SPAN-.225,4)] for k in range(3)]
     west = [[round(m-WEST_WIDE/2,4),round(min(m+WEST_WIDE/2,SOUTH-.05),4)] for m in WEST]
-    walls = [(-.2,-.4,LAB+.2,.0),(-.12,0,0,DEEP),(NORTH-.1,DEEP,REAR[0],HALL0),(REAR[1],DEEP,SOUTH,HALL0),(LAB,0,PREP0,5.32),(LAB,6.26,PREP0,DEEP),(PREP0,-.4,PREP1,.06),
-             (PREP1,0,PREP1+.1,DEEP),(NORTH-.1,HALL0,NORTH,HALL1),(SOUTH,HALL0,SOUTH+.1,HALL1),(NORTH,HALL1,SOUTH,HALL1+.1),(PREP0,4.98,PREP0+.30,5.62)]
-    facts = dict(kind='school',tube=[1.,.985,.94],safe=[1.,.10,.03],lamps='dark',windows=wins,west=west,sill=SILL,head=HEAD,top=TOP,lab=LAB,deep=DEEP,hall=[HALL0,HALL1],prep=[PREP0,PREP1],
-                 door=[LAB-.08,5.32,LAB+.02,6.26],slide=-.95,step=[LAB-1.16,.6,LAB,5.2,.14],walls=[[round(float(v),3) for v in w] for w in walls],
+    walls = [(-.2,-.4,LAB+.2,.0),(-.12,0,0,DEEP),(NORTH-.1,DEEP,REAR[0],HALL0),(REAR[1],DEEP,SOUTH,HALL0),(LAB,0,LAB+WALL,DEEP),
+             (NORTH-.1,HALL0,NORTH,HALL1),(SOUTH,HALL0,SOUTH+.1,HALL1),(NORTH,HALL1,SOUTH,HALL1+.1)]
+    facts = dict(kind='school',tube=[1.,.985,.94],safe=[1.,.10,.03],lamps='auto',windows=wins,west=west,sill=SILL,head=HEAD,top=TOP,lab=LAB,deep=DEEP,hall=[HALL0,HALL1],
+                 step=[LAB-1.16,.6,LAB,5.2,.14],walls=[[round(float(v),3) for v in w] for w in walls],
                  # 자리 x·z, 닿는 거리, 바라보는 쪽 x·z, 하는 일
-                 switches=[[LAB,5.79,1.35,0,0,'door'],[1.62,DEEP,1.,0,1,'light'],[PREP0,4.86,1.2,-1,0,'dark']])
+                 switches=[[1.62,DEEP,1.,0,1,'light']])
     facts['probe'] = [[4.7,1.45,3.35,TOP]]      # 비침을 찍는 자리와 천장 높이
     return lamps,facts

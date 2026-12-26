@@ -21,9 +21,9 @@ func _initialize() -> void:
 			push_error("[shader] 읽지 못함 "+file)
 			continue
 		plain += 1
-		var before := paint.shader
+		var before := paint.shader.code
 		finish.coat(paint)
-		if paint.shader!=before:
+		if paint.shader.code!=before:
 			coated += 1
 	print("[shader] 파일 ",plain,"개, 마감을 입힌 것 ",coated,"개 확인")
 	quit()

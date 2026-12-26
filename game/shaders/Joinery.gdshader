@@ -1,4 +1,6 @@
 shader_type spatial;
+// 재료의 결(PartCoat.gdshaderinc)
+#define PART_KIND 1
 uniform sampler2D timber : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec4 paint : source_color;
 varying vec2 board;

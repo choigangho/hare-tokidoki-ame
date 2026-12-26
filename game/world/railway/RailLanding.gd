@@ -6,7 +6,13 @@ const ZINC := "465353"
 const WOOD := "594234"
 var masonry: Material
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"cement":["89877c"]}
+
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
 	return masonry if tint == ROCK else super.part_material(tint)
 
 func build(stone: Material) -> Array:

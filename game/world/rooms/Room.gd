@@ -39,10 +39,7 @@ const GAIN := 3.0
 var facts: Dictionary
 var skins: Array[ShaderMaterial] = []
 var glows := {}
-var door: Node3D
-var opened := false
 var lights := false
-var dark_lamp := true
 var air := 0
 var seen_eye := Vector3.INF
 var beams: Array[HareBeam] = []
@@ -131,8 +128,6 @@ func build(key: String) -> bool:
 		for j in source.get_surface_count():
 			source.surface_set_material(j,skin(source.surface_get_material(j).resource_name,shared))
 		add_child(node)
-		if node.name==&"Door":
-			door = node
 	put("range",Vector3(facts.range[0],facts.range[1],facts.range[2]))
 	if facts.has("probe"):
 		echoes(parts.echo)
@@ -240,7 +235,7 @@ func school_windows() -> void:
 	var width: float = windows[0][1]-windows[0][0]
 	var gap: float = hall[1][0]-hall[0][0]
 	var hall_width: float = hall[0][1]-hall[0][0]
-	put("zone",Vector4(facts.lab,facts.deep,facts.hall[1],facts.prep[0]))
+	put("zone",Vector4(facts.lab,facts.deep,facts.hall[1],0))
 	put("high",Vector4(facts.sill,facts.head,facts.top,windows[1][0]-windows[0][0]))
 	put("pane",Vector2(windows[0][0],width))
 	put("west",Vector4(hall[0][0]-(gap-hall_width)*.5,gap,hall_width,hall.size()))
@@ -293,8 +288,8 @@ func refresh() -> void:
 	put("day",Vector3(day_color.r,day_color.g,day_color.b))
 	put("sun",Vector3(sun_color.r,sun_color.g,sun_color.b))
 	put("tube",Vector3(white[0],white[1],white[2]))
-	put("safe",Vector3(spare[0],spare[1],spare[2])*(1.9 if dark_lamp and glows.has("safe") else 0.))
-	put("lit",Vector4(float(lights),float(lights),float(not dark_lamp),0))
+	put("safe",Vector3(spare[0],spare[1],spare[2])*(1.9 if glows.has("safe") else 0.))
+	put("lit",Vector4(float(lights),float(lights),0,0))
 	put("wet",a[5])
 	# 구름 낀 날의 옅은 볕은 줄기로 보이지 않는다
 	for beam in beams:
@@ -303,14 +298,13 @@ func refresh() -> void:
 		mat.set_shader_parameter("light",(Vector3(day_color.r,day_color.g,day_color.b)*.10+Vector3(sun_color.r,sun_color.g,sun_color.b)*.06+Vector3(.12,.10,.07)*float(lights))*GAIN)
 	# 등 없는 방에서는 해가 가린 낮에 눈이 어둠에 익은 만큼 밝힌다. 밤은 그대로 둔다.
 	put("gain",GAIN*lerpf(1.,facts.get("adapt",1.),(1.-smoothstep(0.,.8,float(a[2])))*smoothstep(.2,.4,float(a[0]))))
-	for i in 3:
+	for i in 2:
 		if not glows.has("tube%d" % i):
 			continue
 		var glow: StandardMaterial3D = glows["tube%d" % i]
-		var on: bool = not dark_lamp if i==2 else lights
-		glow.albedo_color = (Color(3.,3.,2.9) if facts.kind!="shop" else Color(3.4,2.5,1.45)) if on else Color(.62,.63,.60)*(.05 if i==2 else 1.)
+		glow.albedo_color = (Color(3.,3.,2.9) if facts.kind!="shop" else Color(3.4,2.5,1.45)) if lights else Color(.62,.63,.60)
 	if glows.has("safe"):
-		(glows.safe as StandardMaterial3D).albedo_color = Color(spare[0],spare[1],spare[2])*(1.5 if facts.get("flame",false) else 2.8) if dark_lamp else Color(.10,.02,.015)
+		(glows.safe as StandardMaterial3D).albedo_color = Color(spare[0],spare[1],spare[2])*(1.5 if facts.get("flame",false) else 2.8)
 
 ## 가마 불빛은 조금씩 일렁인다.
 func _process(_delta: float) -> void:
@@ -325,13 +319,3 @@ func look_from(world_eye: Vector3) -> void:
 	if not local.is_equal_approx(seen_eye):
 		seen_eye = local
 		put("eye",local)
-
-func slide_door(open: bool,quick := false) -> void:
-	opened = open
-	if not door:
-		return
-	var to: float = facts.slide if open else 0.
-	if quick:
-		door.position.z = to
-	else:
-		create_tween().set_trans(Tween.TRANS_SINE).tween_property(door,"position:z",to,.75)

@@ -32,22 +32,63 @@ func _ready() -> void:
 		return
 	add_child(village)
 	t = lap("땅과 집",t)
+	# 비탈길 구역은 본편처럼 해협 계단 집의 윤곽과 그 둘레 풀까지 언덕이 놓는다.
+	var bay_index := -1
 	for house: Dictionary in world.houses:
+		if house.id=="B2367" and place.get("bay",false):
+			bay_index = house_polys.size()
 		var shape := PackedVector2Array()
 		for p: Array in house.poly:
 			shape.append(Vector2(p[0],p[1]))
+		house_polys.append(shape)
 		walker.add_home(shape)
 	walker.load_map()
 	# 걷는 높이의 구역 규칙은 언덕이 있을 때만 켜진다. 언덕은 세우지 않고 규칙만 쓴다.
-	walker.hill = preload("res://world/districts/hillside/Hill.gd").new()
+	if place.get("hill",false):
+		# 전망길 구역은 난간과 참을 언덕(Hill.gd)이 세우므로 언덕까지 짓는다.
+		build_hills(village,bay_index,false)
+		walker.hill.name = "Hill"
+		sea()
+	else:
+		walker.hill = preload("res://world/districts/hillside/Hill.gd").new()
 	t = lap("걷는 높이",t)
 	for part: Array in place.parts:
 		raise(part)
+	# 뽑아 둔 풀과 잎, 닿는 선(Sow.gd)도 본편과 같이 놓는다.
+	if not HareSow.off:
+		sow = HareSow.new()
+		sow.name = "Sow"
+		add_child(sow)
+		sow.build(self)
 	limit_distant_details()
+	trim()
 	t = Time.get_ticks_msec()
 	preview = true
 	toggle_look()
 	lap("재질과 빛",t)
+
+## 비탈에서는 바다가 보인다. Districts.gd 가 온 마을에서만 까는 물을 배 없이 깐다.
+func sea() -> void:
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(7400,7400)
+	var channel := ShaderMaterial.new()
+	channel.shader = preload("res://shaders/Channel.gdshader")
+	channel.set_shader_parameter("shore",village.gray_map("channel.bin","CH12",456))
+	channel.set_shader_parameter("relief",village.gray_map("relief.bin","RF12",456))
+	channel.set_shader_parameter("ways",HareSwell.table())
+	plane.material = channel
+	var water := MeshInstance3D.new()
+	water.name = "Sea"
+	water.mesh = plane
+	water.layers = HareCover.SEA
+	water.position = Vector3(175,.25,400)
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(water)
+
+## 언덕은 마을 끝까지 짓는다. 둘레 밖의 작은 모양은 비워 메모리를 아낀다.
+func trim() -> void:
+	if place.get("hill",false):
+		print("[area] 비운 모양 ",preload("res://tests/Shots.gd").thin(self,[place.at] as Array[Vector2],float(place.near),.5))
 
 func lap(what: String,from: int) -> int:
 	took[what] = Time.get_ticks_msec()-from
@@ -68,7 +109,47 @@ func raise(part: Array) -> void:
 					shop.build(house,side)
 		lap(part[0],t)
 		return
-	var node: Node3D = load(part[1]).new()
+	# 역 북쪽 길의 선로와 닫힌 사진관은 본편(Town.gd)에서 따로 세우므로 여기서도 같은 함수를 부른다.
+	if part[3]=="rails":
+		var yard := Node3D.new()
+		yard.name = part[0]
+		add_child(yard)
+		for rail_line: Dictionary in world.rails:
+			var tracks: Node3D = load(part[1]).new()
+			yard.add_child(tracks)
+			tracks.build(rail_line,Vector2(305,-135),village.ballast_texture())
+		var gate := HareCrossing.new()
+		yard.add_child(gate)
+		gate.build(world,village.ballast_texture(),[village.surfaces.get("Asphalt031"),village.surface_texture("Concrete048")])
+		lap(part[0],t)
+		return
+	if part[3]=="studio":
+		for house: Dictionary in world.houses:
+			if house.id==part[5]:
+				var hall: Node3D = load(part[1]).new()
+				hall.name = part[0]
+				add_child(hall)
+				hall.build(house,village.surface_texture("Wood098"),village.surface_texture("Concrete048"))
+		lap(part[0],t)
+		return
+	# 역 북쪽 비탈길에서 본편(Town.gd)이 따로 세우는 앞면과 전선, 염색집 굽이.
+	if part[3]=="slope":
+		port_facades(village)
+		port_houses(village)
+		for upper: bool in [true,false]:
+			var ledge: Node3D = load(part[1]).new()
+			add_child(ledge)
+			ledge.ledge(upper)
+		var port_line := PowerLine.new()
+		add_child(port_line)
+		port_line.concrete = village.surface_texture("Concrete048")
+		port_line.build(PowerLine.PORT_POSTS,PowerLine.PORT_HOMES)
+		plant(ProjectSettings.globalize_path("res://assets/map/").simplify_path()+"/","kaki",Vector3(143.875,22.59,-100.875),.69)
+		lap(part[0],t)
+		return
+	# "raise" 는 여러 채를 한꺼번에 세우는 함수라, 빈 마디 밑에 모아야 again 이 통째로 갈아 끼운다.
+	var many: bool = part[2]=="raise"
+	var node: Node3D = Node3D.new() if many else load(part[1]).new()
 	node.name = part[0]
 	add_child(node)
 	var given := []
@@ -81,12 +162,53 @@ func raise(part: Array) -> void:
 			node.timber = village.surface_texture("Wood098")
 		if "concrete" in node and not node.concrete:
 			node.concrete = village.surfaces.get("Concrete034")
+	if part[0] in ["Avenue","StationGarden"]:
+		node.soil = village.finish("Soil")
+	if part[0]=="SeaCorner":
+		node.road = village.finish("Paving")
 	if part[3]=="roads":
+		if part[0]=="WestAvenue":
+			node.road_material = village.finish("Paving")
 		given = [world.roads,walker,village.surfaces.get("Asphalt031")]
 	else:
 		for c: String in part[3]:
-			given.append({"w":world,"v":village,"h":walker.height_at,"b":own,"k":walker}[c])
-	node.callv(part[2],given)
+			given.append({"w":world,"r":world.roads,"v":village,"h":walker.height_at,"b":own,"k":walker,"l":walker.hill,"s":walker.hill.school_flight,"c":walker.hill.school_curb,
+				"e":walker.shop_edges,"g":walker.shop_landings,"o":village.surface_texture("Wood098"),"n":village.surface_texture("Concrete048"),
+				"m":village.finish("Masonry"),"q":walker.grid_height}[c])
+	var beds: Variant = load(part[1]).callv("raise",[node]+given) if many else node.callv(part[2],given)
+	# 역 북쪽 가게 줄은 화단 자리를 들고 있다.
+	if part[0]=="NorthRow":
+		beds = node.beds
+	# 화단 자리를 돌려주는 조각은 본편처럼 그 자리에 심는다.
+	if beds is Array and ("n" in part[3] or part[0]=="NorthRow"):
+		village.plant_groups(beds)
+	# 역 앞 큰길의 보도와 난간(StationWalks.gd)은 아파트의 좌표를 쓴다.
+	if part[0]=="TrackGarden":
+		walker.track_garden = node
+	if part[0]=="TrackShops":
+		walker.track_shops = node
+	# 역 앞 바닷가 줄의 닫힌 가게와 전선도 본편과 같은 자리에 세운다.
+	if part[0]=="ShoreRow":
+		var closed: Node3D = load(part[1]).new()
+		node.add_child(closed)
+		closed.closed_shop(node.timber,node.typeface)
+	if part[0]=="StationEdge":
+		var coast_line := PowerLine.new()
+		node.add_child(coast_line)
+		coast_line.concrete = village.surface_texture("Concrete048")
+		coast_line.build(node.POSTS,[])
+	# 큰길 서쪽은 본편처럼 전봇대와 전선, 철길 쪽 철망을 함께 세운다.
+	if part[0]=="WestAvenue":
+		var line := PowerLine.new()
+		node.add_child(line)
+		line.concrete = village.surface_texture("Concrete048")
+		line.build(node.PARK_POSTS,node.SHOP_HOOKS)
+		node.cool_posts(line)
+		var before := get_child_count()
+		road_fence(node.guard.slice(0,node.split),false,true)
+		road_fence(node.guard.slice(node.split),false,true)
+		for fence: Node in get_children().slice(before):
+			fence.reparent(node)
 	if part[4]=="posts()":
 		node.set_meta("feet",node.posts(walker.height_at))
 	elif part[4]!="":
@@ -94,7 +216,35 @@ func raise(part: Array) -> void:
 	lap(part[0],t)
 
 ## 고친 조각만 내리고 다시 세운다. 재질과 빛은 그 뒤에 한 번에 다시 입힌다.
+## 바닥 돌과 자동 결을 끄고 켜며 그래픽카드가 한 장에 쓰는 시간을 잰다. 순서를 뒤집어 두 번씩 잰다.
+func clock() -> void:
+	var rid := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(rid,true)
+	var sums := {}
+	for turn: Array in [[0,0],[1,0],[0,1],[1,1],[1,1],[0,1],[1,0],[0,0]]:
+		for mat: ShaderMaterial in fresh_look.finish.coated:
+			mat.set_shader_parameter("chips_on",float(turn[0]))
+			mat.set_shader_parameter("parts_on",float(turn[1]))
+		for i in 20:
+			await get_tree().process_frame
+		var all: Array[float] = []
+		for i in 90:
+			await get_tree().process_frame
+			all.append(RenderingServer.viewport_get_measured_render_time_gpu(rid))
+		all.sort()
+		sums[str(turn)] = sums.get(str(turn),[])+[snappedf(all[45],.01)]
+	print("[clock] [바닥 돌, 자동 결] 가운데값 ms ",sums," 창 ",get_viewport().size)
+	RenderingServer.viewport_set_measure_render_time(rid,false)
+
 func again(names: Array) -> void:
+	# 다시 짓지 않고 재질 값 하나만 바꿔 앞뒤를 견준다: again set chips_on 0
+	if names.size()==3 and names[0]=="set":
+		for mat: ShaderMaterial in fresh_look.finish.coated:
+			mat.set_shader_parameter(names[1],float(names[2]))
+		return
+	if "clock" in names:
+		await clock()
+		return
 	var t := Time.get_ticks_msec()
 	var fresh: GDScript = load("res://tests/Fresh.gd")
 	fresh.source_code = FileAccess.get_file_as_string("res://tests/Fresh.gd")
@@ -103,6 +253,10 @@ func again(names: Array) -> void:
 		return
 	place = listed(key)
 	toggle_look()
+	# 옛 빛과 재질이 다 비워진 뒤에 새로 짓는다. 겹치면 잠깐 메모리를 곱으로 쓴다.
+	for i in 4:
+		await get_tree().process_frame
+	ram("비운 뒤")
 	HareFinish.polished.clear()
 	HareFinish.windows.clear()
 	HareLook.rooms.clear()
@@ -116,10 +270,17 @@ func again(names: Array) -> void:
 		if part[0] in names or names.is_empty():
 			raise(part)
 	limit_distant_details()
+	trim()
 	toggle_look()
 	lap("다시 짓기",t)
+	ram("지은 뒤")
+
+func ram(when: String) -> void:
+	print("[ram] %s 자원 %d 노드 %d 떨어진 노드 %d 셈 %dMB 그림 %dMB 모형 %dMB" % [when,Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT),Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
+		Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT),Performance.get_monitor(Performance.MEMORY_STATIC)/1048576,
+		Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)/1048576,Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED)/1048576])
 
 func _exit_tree() -> void:
-	if walker.hill:
+	if walker.hill and not walker.hill.is_inside_tree():
 		walker.hill.free()
 		walker.hill = null

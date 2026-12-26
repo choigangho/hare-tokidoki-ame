@@ -4,6 +4,13 @@ const FRAME := "55483d"
 const STEEL := "515858"
 const STONE := "a7a294"
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"cement":["938773","92826d","897259","635e54","645c55"],
+	"plaster":["d3c4a6","e3ddcb"],
+	"painted_wood":["dbd1b8","635647","c8c3b3"],
+	"old_wood":["604941","886656","735949","755448","8c6e62","55483d","503f38","705548"],
+	"painted":["b7b6aa","4a443f","deded2","8d8a84"]}
+
 func build() -> void:
 	var along := Vector3(-.38,0,-1.47).normalized()
 	var front := along.cross(Vector3.UP)
@@ -92,6 +99,9 @@ static func by_bank(flat: Vector2) -> bool:
 	return q.x>=.05 and q.x<5.24 and q.z<-.32 and q.z> -1.45
 
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
 	var mat := super.part_material(tint) as StandardMaterial3D
 	if tint==ROCK:
 		var im := Image.load_from_file(ProjectSettings.globalize_path("res://assets/textures/cc0/Concrete048/Concrete048_1K-JPG_Color.jpg"))

@@ -3,24 +3,24 @@ extends RefCounted
 ## s는 계단 맨 위에서 오르는 거리, d는 길 가운데에서 오른쪽(비탈 쪽)으로 잰 거리다.
 ## 옆선과 단 자리는 사진에서 읽었고, 바탕 높이는 구운 길과 같다.
 const AREA := Rect2(123.6,-201.2,17.6,22.6)
-const AXIS := [Vector3(139.37,49.01,-199.86),Vector3(139.02,49.11,-199.48),Vector3(138.55,49.22,-198.97),Vector3(138.05,49.33,-198.42),Vector3(137.56,49.45,-197.86),
-	Vector3(137.12,49.58,-197.27),Vector3(136.80,49.71,-196.61),Vector3(136.57,49.85,-195.90),Vector3(136.37,49.98,-195.18),Vector3(136.17,50.13,-194.46),
-	Vector3(135.94,50.29,-193.75),Vector3(135.66,50.47,-193.06),Vector3(135.33,50.65,-192.38),Vector3(134.98,50.83,-191.72),Vector3(134.62,51.00,-191.07),
-	Vector3(134.26,51.17,-190.41),Vector3(133.90,51.35,-189.75),Vector3(133.55,51.53,-189.09),Vector3(133.19,51.69,-188.43),Vector3(132.83,51.84,-187.77),
-	Vector3(132.47,51.97,-187.11),Vector3(132.11,52.10,-186.45),Vector3(131.75,52.24,-185.80),Vector3(131.37,52.40,-185.15),Vector3(130.94,52.58,-184.55),
-	Vector3(130.45,52.77,-183.99),Vector3(129.93,52.95,-183.45),Vector3(129.40,53.12,-182.92),Vector3(128.86,53.27,-182.39),Vector3(128.31,53.43,-181.89),
-	Vector3(127.73,53.59,-181.41),Vector3(127.13,53.77,-180.98),Vector3(126.51,53.96,-180.55),Vector3(125.90,54.15,-180.14),Vector3(125.36,54.32,-179.77)]
-const STEP := .7347
+const AXIS := [Vector3(139.46,49.01,-197.29),Vector3(139.08,49.13,-196.71),Vector3(138.68,49.25,-196.14),Vector3(138.27,49.38,-195.58),Vector3(137.86,49.54,-195.02),
+	Vector3(137.58,49.69,-194.39),Vector3(137.41,49.82,-193.72),Vector3(137.22,49.95,-193.05),Vector3(136.96,50.09,-192.41),Vector3(136.64,50.25,-191.80),
+	Vector3(136.32,50.40,-191.18),Vector3(136.03,50.54,-190.55),Vector3(135.75,50.68,-189.92),Vector3(135.49,50.83,-189.28),Vector3(135.25,50.99,-188.63),
+	Vector3(135.02,51.15,-187.98),Vector3(134.76,51.29,-187.33),Vector3(134.48,51.42,-186.70),Vector3(134.16,51.54,-186.08),Vector3(133.80,51.67,-185.49),
+	Vector3(133.42,51.82,-184.91),Vector3(133.01,51.99,-184.36),Vector3(132.55,52.17,-183.84),Vector3(132.03,52.36,-183.39),Vector3(131.46,52.56,-182.99),
+	Vector3(130.85,52.74,-182.65),Vector3(130.23,52.93,-182.36),Vector3(129.58,53.10,-182.10),Vector3(128.93,53.27,-181.87),Vector3(128.28,53.45,-181.62),
+	Vector3(127.67,53.61,-181.31),Vector3(127.08,53.79,-180.94),Vector3(126.51,53.96,-180.55),Vector3(125.93,54.14,-180.16),Vector3(125.36,54.32,-179.77)]
+const STEP := 0.6930
 const FROM := .02
-const TO := 24.36
-## 낮은 세 단과, 나무 옆에서 시작하는 긴 계단
-const LOW := [8.62,9.04,9.46]
-const HIGH := 15.10
-const GOING := .66
-const COUNT := 14
+const TO := 23.13
+## 격자 비탈 앞의 낮은 턱 하나와, 나무 옆에서 시작하는 긴 계단. 가로등·나무·격자는 두 사진에서 함께 잰 자리다.
+const LOW := [11.1]
+const HIGH := 14.95
+const GOING := .73
+const COUNT := 11
 const LIFT := .025
-const LAMP := Vector2(4.55,.46)
-const TREE := Vector2(14.55,.42)
+const LAMP := Vector2(7.54,.46)
+const TREE := Vector2(15.1,.50)
 
 static func along(s: float) -> Vector3:
 	var k := clampf(s/STEP,0.,AXIS.size()-1.001)
@@ -40,11 +40,11 @@ static func spot(s: float,d: float) -> Vector3:
 static func foot(s: float) -> float:
 	if s<4.2:
 		return lerpf(1.34,.70,smoothstep(1.6,4.2,s))
-	return .70+.60*smoothstep(13.,16.4,s)+.55*smoothstep(20.6,24.3,s)
+	return .70+.60*smoothstep(11.6,15.,s)+.55*smoothstep(19.3,23.,s)
 
 static func rim(s: float) -> float:
 	# 가로등 받침이 나온 데서는 조금 더 물러난다.
-	return foot(s)-.52*smoothstep(3.7,4.15,s)+.12*smoothstep(4.95,5.3,s)
+	return foot(s)-.52*smoothstep(LAMP.x-.85,LAMP.x-.4,s)+.12*smoothstep(LAMP.x+.4,LAMP.x+.75,s)
 
 # 철망이 서는 바깥 선
 static func net(s: float) -> float:
@@ -61,11 +61,8 @@ static func floor_level(s: float) -> float:
 	if s<LOW[0] or s>=TO:
 		return base
 	if s<HIGH:
-		# 세 단 위에서는 덜 가파르게 이어져 다시 원래 비탈과 만난다.
-		var top := along(LOW[0]).y+LIFT
-		if s<LOW[2]:
-			return top+(.13 if s<LOW[1] else .26)
-		return maxf(base,top+.39+(s-LOW[2])*.10)
+		# 턱 위에서는 덜 가파르게 이어져 계단 앞에서 원래 비탈과 만난다.
+		return maxf(base,along(LOW[0]).y+LIFT+.13+(s-LOW[0])*.165)
 	var k := mini(floori((s-HIGH)/GOING),COUNT-1)
 	return along(HIGH+(k+1)*GOING).y+LIFT
 
@@ -103,8 +100,8 @@ static func side(offset: Callable,from: float,to: float,gap: float) -> PackedVec
 static func bounds(hill: HareHill,source: PackedVector3Array) -> void:
 	# 물길 앞 턱에서 막는다. 양 끝은 구운 담에 붙는다.
 	var edge := PackedVector3Array([spot(1.6,1.62)])
-	edge.append_array(side(rim,1.7,24.2,.8))
-	edge.append(spot(24.6,2.9))
+	edge.append_array(side(rim,1.7,22.8,.8))
+	edge.append(spot(23.2,2.9))
 	hill.wall_boundary(edge)
 	var post := PackedVector3Array()
 	for k in 7:
@@ -115,7 +112,7 @@ static func bounds(hill: HareHill,source: PackedVector3Array) -> void:
 
 # 집 모서리에서 굽이를 돌아 계단 난간으로 이어지는 철망의 밑선
 static func net_path(source: PackedVector3Array) -> PackedVector3Array:
-	var line := side(net,17.6,.8,.7)
+	var line := side(net,15.6,.8,.7)
 	for p: Vector3 in source:
 		if p.x>140.4:
 			line.append(p)

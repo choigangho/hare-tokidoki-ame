@@ -27,6 +27,16 @@ class LeaningWall extends CarvedWall:
 		lean = lerpf(leans[i],leans[i+1],f)
 		return super.spot(q,lift)
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"old_wood":["37291f","352b24","4a3d32","3f342b"],
+	"pane":["2c302e","39423f"]}
+
+func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
+	return super.part_material(tint)
+
 func build_yard(village: Node3D,height: Callable) -> void:
 	if DisplayServer.get_name()=="headless":
 		return

@@ -26,8 +26,8 @@ const RIDGE := .6
 const GLASS_S := 2.2
 const SOUTH := 3.6
 # 사진의 천장은 회색 골판이다. N297은 그늘진 갈색, N290은 옅은 회색으로 찍혀 그 가운데(N277)에 맞춘다.
-# N297 H090 의 천장은 b/g .45~.50 의 누런 갈색이다. 묵은 때가 앉은 베이지 판으로 둔다.
-const SOFFIT := "7#8b7b62"
+# 천장 판은 때 없는 회색이다. N297 H090 의 누런 느낌은 천창과 등의 빛이 만든다(Bounce.gd 의 AGED, Look.gd 의 등).
+const SOFFIT := "7#86837f"
 const FRAME := "5f7a43"
 const EDGE_TINT := "6c7365"
 # 굵은 아치 뼈대와 형광등의 간격(m). N297 H045 사진에서 눈높이로 거리를 되짚어 쟀다.

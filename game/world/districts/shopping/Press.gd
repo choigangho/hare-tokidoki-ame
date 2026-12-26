@@ -1,12 +1,13 @@
 class_name HarePress extends "res://world/buildings/Shop.gd"
 ## 목욕탕 서쪽 굽이에서 보이는 판화 작업실과 바닷길.
 const Corner := preload("res://world/districts/hillside/OrchardCorner.gd")
+# 집 모퉁이의 돌단. 몸이 닿지 않게 조금 넓혀 막는다.
+var ledge: PackedVector2Array = Geometry2D.offset_polygon(PackedVector2Array(preload("res://world/districts/west/GreyHome.gd").LEDGE),.2)[0]
 var street_inverse := Corner.street().affine_inverse()
-var wall_inverse := Corner.wall().affine_inverse()
 const TEAL := "476967"
 const WOOD := "70503c"
 const RIM := "978876"
-const RED := "b33d2c"
+const RED := "6e2029"
 const DARK := "383934"
 const BRASS := "b39868"
 var prints: Array[SurfaceTool] = []
@@ -14,6 +15,18 @@ var edge := PackedVector3Array()
 var road := PackedVector3Array()
 var box_at := Vector3.ZERO
 var frontage := Transform3D.IDENTITY
+
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"wood":["70503c","815e47","76543d","6f513c","34302f","2f2b2a","292625"],
+	"painted":["476967","383934","636679","868e96","5a1b21","b33d2c","978876","35383a"],
+	"cement":["716d67","817d71"],
+	"pane":["3b444d","78908b"]}
+
+func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
+	return super.part_material(tint)
 
 func build(roads: Array,ground_height: Callable) -> void:
 	for item: Dictionary in roads:
@@ -68,17 +81,12 @@ func blocked(pos: Vector2) -> bool:
 	if pos.x<136.6 or pos.x>158. or pos.y< -109. or pos.y> -99.:
 		return false
 	var at := Vector3(pos.x,0,pos.y)
-	var local := wall_inverse*at
-	var pt := Vector2(local.x,local.z)
-	if pt.distance_squared_to(pt.clamp(Corner.BED.position,Corner.BED.end))<.23*.23:
-		return true
 	var street := street_inverse*at
-	var site := Vector2(street.x,street.z)
-	if site.distance_squared_to(site.clamp(Corner.SHELF.position,Corner.SHELF.end))<.23*.23:
+	# 회색 판벽 집의 석축이 길 가장자리까지 나와 있다.
+	if street.x>-.40 and street.x<10.4 and street.z>-1. and street.z<1.2:
 		return true
-	for pot: Vector3 in Corner.POTS:
-		if site.distance_squared_to(Vector2(pot.x,pot.z))<.405*.405:
-			return true
+	if Geometry2D.is_point_in_polygon(pos,ledge):
+		return true
 	if absf(pos.x-BOOTH.x)<.57 and absf(pos.y-BOOTH.z)<.61:
 		return true
 	if pos.y< -105.:
@@ -99,13 +107,14 @@ func blocked(pos: Vector2) -> bool:
 
 # 경사에 맞춰 상자를 돌리면 두꺼운 아래쪽 벽이 기둥 너머까지 튀어나온다.
 # 축대와 갓돌의 단면을 수직으로 세우고 굽이마다 하나의 단면을 공유한다.
-func curb() -> void:
+func curb(edge: PackedVector3Array,tall: float) -> void:
 	var strip := SurfaceTool.new()
 	strip.begin(Mesh.PRIMITIVE_TRIANGLES)
+	strip.set_smooth_group(-1)
 	var prev := PackedVector3Array()
-	var profile := [Vector2(-.113,-1.19),Vector2(.113,-1.19),Vector2(.113,.039),
-		Vector2(.13,.039),Vector2(.13,.093),Vector2(.115,.108),Vector2(-.115,.108),
-		Vector2(-.13,.093),Vector2(-.13,.039),Vector2(-.113,.039)]
+	var profile := [Vector2(-.113,-1.19),Vector2(.113,-1.19),Vector2(.113,tall-.069),
+		Vector2(.13,tall-.069),Vector2(.13,tall-.015),Vector2(.115,tall),Vector2(-.115,tall),
+		Vector2(-.13,tall-.015),Vector2(-.13,tall-.069),Vector2(-.113,tall-.069)]
 	for i in edge.size():
 		var a := (edge[maxi(i,1)]-edge[maxi(i,1)-1]).cross(Vector3.UP).normalized()
 		var b := (edge[mini(i+1,edge.size()-1)]-edge[mini(i,edge.size()-2)]).cross(Vector3.UP).normalized()
@@ -116,12 +125,12 @@ func curb() -> void:
 		if i>0:
 			for j in section.size():
 				var k := (j+1)%section.size()
-				strip.set_color(Color("b3a896" if j>=2 and j<=8 else "837d70"))
+				strip.set_color(Color("70767d" if j>=2 and j<=8 else "62686f"))
 				for pt: Vector3 in [prev[j],section[k],section[j],prev[j],prev[k],section[k]]:
 					strip.add_vertex(pt)
 		if i==0 or i==edge.size()-1:
 			for ids: Array in [[0,1,2,9],[8,3,4,7],[7,4,5,6]]:
-				strip.set_color(Color("837d70" if ids[0]==0 else "b3a896"))
+				strip.set_color(Color("62686f" if ids[0]==0 else "70767d"))
 				if i==0:
 					ids.reverse()
 				for j: int in [0,1,2,0,2,3]:
@@ -138,35 +147,23 @@ func curb() -> void:
 	add_child(node)
 
 func rail() -> void:
-	curb()
-	for i in range(edge.size()):
-		var at := edge[i]
-		piece(at+Vector3.UP*.55,Vector3(.064,1.01,.064),TEAL)
-		piece(at+Vector3.UP*.135,Vector3(.133,.148,.133),DARK)
-		piece(at+Vector3.UP*1.058,Vector3(.086,.065,.086),RIM)
-		if i==0: continue
-		var a := edge[i-1]
-		# 설비 문 앞은 난간을 꺾어 양 문설주에서 끝낸다. 낮은 턱의 충돌은 유지한다.
-		if a.x<BOOTH.x+.44 and at.x>BOOTH.x-.44:
-			for side: float in [-1.,1.]:
-				var start := a if side<0. else at
-				var x := BOOTH.x+side*.44
-				if (start.x-x)*side<=0.:
-					continue
-				var end := a.lerp(at,(x-a.x)/(at.x-a.x))
-				piece(end+Vector3.UP*.54,Vector3(.064,1.06,.064),TEAL)
-				panel(start,end)
-				panel(end,Vector3(x,end.y,BOOTH.z-.405))
-		else:
-			panel(a,at)
-
-func panel(a: Vector3,at: Vector3) -> void:
-	for h: float in [.298,.925,1.04]:
-		var off := Vector3.UP*h
-		span(a+off,at+off,.045,.039,TEAL if h<1. else RIM)
-	var count := ceili(a.distance_to(at)/.169)
-	for j in range(1,count):
-		piece(a.lerp(at,float(j)/count)+Vector3.UP*.61,Vector3(.019,.637,.019),TEAL)
+	# N228 N231. 굽이를 따라 도는 허리 높이의 콘크리트 담. 푸른 설비 문 앞만 낮은 턱으로 트인다.
+	var before := PackedVector3Array()
+	var after := PackedVector3Array()
+	for i in edge.size():
+		if edge[i].x<BOOTH.x-.44:
+			before.append(edge[i])
+		elif edge[i].x>BOOTH.x+.44:
+			after.append(edge[i])
+	var gap := PackedVector3Array()
+	for x: float in [BOOTH.x-.44,BOOTH.x+.44]:
+		var t := (x-before[-1].x)/(after[0].x-before[-1].x)
+		gap.append(before[-1].lerp(after[0],t))
+	before.append(gap[0])
+	after.insert(0,gap[1])
+	curb(before,.94)
+	curb(gap,.108)
+	curb(after,.94)
 
 # N228·231에서 겹쳐 보이는 철탑과 파란 문. 난간 밖에서 아래 집터까지 받친다.
 const POLE := Vector3(146.77,22.71,-97.82)
@@ -217,9 +214,9 @@ func service_corner() -> void:
 	piece(BOOTH+Vector3.UP*1.012,Vector3(.793,2.08,.756),"868e96")
 	piece(BOOTH+Vector3.UP*2.091,Vector3(.832,.127,.809),"d6d5bc")
 	piece(BOOTH+Vector3(0.,1.036,-.392),Vector3(.704,1.903,.046),"3b444d")
-	piece(BOOTH+Vector3(0.,1.036,-.429),Vector3(.638,1.833,.042),"315d85")
+	piece(BOOTH+Vector3(0.,1.036,-.429),Vector3(.638,1.833,.042),"2c5894")
 	for j in 9:
-		piece(BOOTH+Vector3(-.25+j*.062,1.049,-.459),Vector3(.011,1.68,.015),"38688e")
+		piece(BOOTH+Vector3(-.25+j*.062,1.049,-.459),Vector3(.011,1.68,.015),"34639f")
 	piece(BOOTH+Vector3(-.255,1.016,-.487),Vector3(.044,.163,.049),"a49c89")
 	for side: float in [-1.,1.]:
 		for j in 4:
@@ -227,23 +224,23 @@ func service_corner() -> void:
 
 func hose_box() -> void:
 	# N231·236. 판문 두 짝과 경사진 덮개가 있는 소방 호스함.
-	piece(box_at+Vector3.UP*.646,Vector3(.734,1.104,.337),"842823")
+	piece(box_at+Vector3.UP*.646,Vector3(.734,1.104,.337),"5a1b21")
 	for side: float in [-1.,1.]:
 		piece(box_at+Vector3(side*.268,.092,0),Vector3(.074,.311,.27),DARK)
 		piece(box_at+Vector3(side*.179,.652,-.185),Vector3(.351,1.037,.041),RED)
 		piece(box_at+Vector3(side*.043,.655,-.222),Vector3(.02,.122,.037),BRASS)
 		for h: float in [.293,.94]:
 			piece(box_at+Vector3(side*.339,h,-.212),Vector3(.035,.065,.014),BRASS)
-	piece(box_at+Vector3.UP*1.222,Vector3(.806,.063,.491),"a9322c",Basis(Vector3.RIGHT,-.36))
+	piece(box_at+Vector3.UP*1.222,Vector3(.806,.063,.491),"7a2b35",Basis(Vector3.RIGHT,-.36))
 	letter("ホース箱",box_at+Vector3(0,.971,-.232),.092,PAPER,PI)
 
 func roof_edge() -> void:
 	# 북쪽 물받이와 아래층 윗창. 길이 기울어 서쪽 끝에서는 거의 가려진다.
 	for i in 13:
-		piece(Vector3(.46+i*.882,-.343,.026),Vector3(.857,1.94,.064),"443832")
-		piece(Vector3(.04+i*.882,-.338,.082),Vector3(.055,1.995,.081),"2f2825")
-	piece(Vector3(5.73,.514,.262),Vector3(11.72,.136,.556),"392e29")
-	piece(Vector3(5.73,.526,.559),Vector3(11.72,.112,.105),"394641")
+		piece(Vector3(.46+i*.882,-.343,.026),Vector3(.857,1.94,.064),"34302f")
+		piece(Vector3(.04+i*.882,-.338,.082),Vector3(.055,1.995,.081),"292625")
+	piece(Vector3(5.73,.514,.262),Vector3(11.72,.136,.556),"2f2b2a")
+	piece(Vector3(5.73,.526,.559),Vector3(11.72,.112,.105),"35383a")
 	for x: float in [1.95,7.65]:
 		piece(Vector3(x,-.228,.183),Vector3(.084,1.421,.078),"546665")
 		span(Vector3(x,.456,.17),Vector3(x,.51,.621),.084,.09,"546665")

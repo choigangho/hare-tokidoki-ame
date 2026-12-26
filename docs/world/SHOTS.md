@@ -40,6 +40,14 @@ python3 tools/photo/spots.py --index 색인.csv --cameras cameras.json --west W*
 godot --path game --audio-driver Dummy --script res://tests/Shots.gd -- --list shots.txt --out 그림폴더 --group E01_1
 ```
 
+자리가 여럿이면 마을을 한 번만 켜고 끄지 않은 채 이어 찍는다. 켜는 데 2분 넘게 걸리고 자리를 옮기는 데는 1초쯤이다.
+
+```sh
+godot --path game --audio-driver Dummy --script res://tests/Shots.gd -- --list shots.txt --out 그림폴더 --stay 새목록폴더
+```
+
+묶음을 나누지 않고 모두 찍은 뒤, `새목록폴더`에 들어오는 `.txt` 목록을 이름 차례로 이어 받는다. 목록은 다른 이름으로 다 쓴 다음 `.txt`로 바꿔 넣는다. 찍는 동안은 `.taken`, 다 찍으면 `.done`이 붙는다. `stop`이라는 파일을 넣거나 10분 동안(`--idle` 초) 새 목록이 없으면 끝난다. 자리마다 둘레의 모형만 올리고 나머지는 디스크에 내려놓으며, 그리는 동안 다음 자리의 모형을 뒤에서 읽는다. 남은 램이 2GB(`--room` MB)보다 적으면 스스로 끝내니, 같은 명령으로 다시 켜면 남은 자리부터 이어 찍는다. 화질처럼 켤 때 정하는 인자나 커밋이 다르면 새로 켠다.
+
 고화질 재질이 갖춰진 구역은 그 지점만 골라 날씨와 빛까지 모두 켜고 찍는다. 마을 전체를 다시 찍지 않는다(2026-12-25 사용자 결정).
 
 ```sh

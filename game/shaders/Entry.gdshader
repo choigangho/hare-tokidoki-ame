@@ -1,4 +1,6 @@
 shader_type spatial;
+// 재료의 결(PartCoat.gdshaderinc). 젖빛 유리에는 입히지 않는다.
+#define PART_KIND (finish==2. ? -1 : finish>=3. ? 0 : 1)
 uniform sampler2D timber : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 varying vec3 world;
 varying vec2 local;

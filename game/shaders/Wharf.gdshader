@@ -1,4 +1,6 @@
 shader_type spatial;
+// 재료의 결(PartCoat.gdshaderinc)
+#define PART_KIND 2
 // 부두에 타설한 콘크리트와 가장자리의 소금 자국. UV는 해안도로에 맞춘 미터 좌표.
 uniform sampler2D stone : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D grit : source_color, filter_linear_mipmap_anisotropic, repeat_enable;

@@ -11,6 +11,15 @@ const BROWN_BAR := "4b3a31"
 const STEP_GREY := "s#5f5a4f"
 const SHED_BROWN := "332e2b"
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const SHADE_FOOT_GRAINS := {"cement":["a39c8a"]}
+
+func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(SHADE_FOOT_GRAINS,tint)
+	if grained:
+		return grained
+	return super.part_material(tint)
+
 func raise_homes() -> void:
 	path_house()
 	tin_yard()

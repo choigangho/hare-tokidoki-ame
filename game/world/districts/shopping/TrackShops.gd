@@ -5,10 +5,23 @@ const BLUE := "254458"
 const GLOW := "f6c581"
 const STEP_END := 1.0
 const STONE := "928d82"
+# 샛길 옆 위층의 누런 골함석(N313 H090·H135)
+const OCHRE := "a49a80"
 var grain: Texture2D
 var flowers := preload("res://world/districts/shopping/FlowerBuckets.gd").new()
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const TRACK_SHOPS_GRAINS := {"plaster":["bfb4a5"],
+	"old_wood":["3d2f29","51433e","2f2925"],
+	"cement":["77755c"],
+	"painted":["315c59","be5726"],
+	"painted_wood":["59645a","556158"],
+	"pane":["263b3a","293a39","333733"]}
+
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(TRACK_SHOPS_GRAINS,tint)
+	if grained:
+		return grained
 	if tint==GLOW:
 		var lit := StandardMaterial3D.new()
 		lit.albedo_color = Color(GLOW)
@@ -16,6 +29,12 @@ func part_material(tint: String) -> Material:
 		lit.emission = Color(GLOW)
 		lit.emission_energy_multiplier = .38
 		return lit
+	if tint==OCHRE:
+		var tin := ShaderMaterial.new()
+		tin.shader = preload("res://shaders/RibFascia.gdshader")
+		tin.set_shader_parameter("tint",Color(OCHRE))
+		tin.set_shader_parameter("pitch",.16)
+		return tin
 	if tint==STONE:
 		var slab := StandardMaterial3D.new()
 		slab.albedo_texture = grain
@@ -168,13 +187,20 @@ func side_window(house: Dictionary,edges: PackedVector2Array) -> void:
 	# N313에서 보이는 샛길 옆면. 기존 창과 화분 뒤에 판벽을 맞춘다.
 	var length := origin.distance_to(to_local(Vector3(corner[0],house.z,-float(corner[1]))))
 	var face := origin+wall.x*length*.5
-	piece(face+wall*Vector3(0,1.61,.006),Vector3(length,3.21,.018),"544239",wall)
+	piece(face+wall*Vector3(0,1.61,.006),Vector3(length,3.21,.018),"3d2f29",wall)
 	for x: float in [.12,2.88,4.08,length-.15]:
 		piece(origin+wall*Vector3(x,1.61,.026),Vector3(.075,3.22,.05),"382e2a",wall)
 	# 골목 폭은 건드리지 않고 기존 지붕 위로 보이는 부분만 추정한다.
 	var upper := face-wall.z*1.74
-	piece(upper+Vector3.UP*4.98,Vector3(length,3.18,3.54),"bfb4a5",wall)
-	piece(upper+Vector3.UP*6.62,Vector3(length+.19,.15,3.74),"51433e",wall)
+	# 보도 지붕 위로 드러나는 골함석 벽과 얇은 지붕 끝. 앞면은 옛 창 위 차양을 덮을 만큼 내민다.
+	piece(upper+Vector3.UP*3.8,Vector3(length,.82,3.54),"3d2f29",wall)
+	upper += wall.z*.40
+	piece(upper+Vector3.UP*5.27,Vector3(length,2.60,4.34),OCHRE,wall)
+	piece(upper+Vector3.UP*6.60,Vector3(length+.12,.07,4.50),"51433e",wall)
+	for x: float in [.05,length-.05]:
+		piece(origin+wall*Vector3(x,5.27,.84),Vector3(.10,2.60,.05),"51433e",wall)
+	# 샛길 어귀에 홀로 남은 높은 콘크리트 담. 지붕 위로 2m 넘게 솟는다.
+	piece(origin+wall*Vector3(length-.21,6.24,-1.35),Vector3(.38,4.58,3.2),"77755c",wall)
 	var sign_at := origin+wall*Vector3(3.52,1.64,.036)
 	piece(sign_at,Vector3(.54,.726,.064),TEAL,wall)
 	piece(sign_at+wall.z*.034,Vector3(.493,.679,.013),PAPER,wall)
@@ -183,7 +209,19 @@ func side_window(house: Dictionary,edges: PackedVector2Array) -> void:
 	piece(sign_at+wall*Vector3(0,.574,.083),Vector3(.054,.049,.236),TEAL,wall)
 	tube(rounds,sign_at+wall*Vector3(0,.525,.179),.105,.049,TEAL)
 	tube(rounds,sign_at+wall*Vector3(0,.483,.179),.068,.058,GLOW)
-	for s: Vector2 in [Vector2(1.66,1.94),Vector2(4.956,1.09)]:
+	# 큰 창에 드리운 흰 천과 그 아래 종이, 샛길 쪽의 짙은 살문(N313 H135)
+	piece(origin+wall*Vector3(1.66,1.98,.095),Vector3(1.80,.72,.015),"e4dac0",wall)
+	piece(origin+wall*Vector3(1.66,1.36,.090),Vector3(1.62,.44,.012),PAPER,wall)
+	var door := origin+wall*Vector3(4.956,1.27,.12)
+	piece(door,Vector3(1.12,2.30,.05),"333733",wall)
+	for x: float in [-.56,0.,.56]:
+		piece(door+wall*Vector3(x,0,.035),Vector3(.06,2.36,.06),"2f2925",wall)
+	for y: float in [-1.12,-.35,1.15]:
+		piece(door+wall*Vector3(0,y,.035),Vector3(1.18,.07,.06),"2f2925",wall)
+	for i in 12:
+		piece(door+wall*Vector3(-.49+i*.089,0,.032),Vector3(.018,2.24,.03),"2f2925",wall)
+	piece(door+wall*Vector3(-.28,.42,.056),Vector3(.24,.32,.01),PAPER,wall)
+	for s: Vector2 in [Vector2(1.66,1.94)]:
 		var pane := origin+wall*Vector3(s.x,1.69,.026)
 		piece(pane,Vector3(s.y-.11,1.32,.014),"333733",wall)
 		for j in 9:

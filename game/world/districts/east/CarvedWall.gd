@@ -41,6 +41,8 @@ var ragged := .005
 # 마름모 돌의 모서리가 제자리에서 벗어나는 정도(가로, 세로). 크면 크기와 모양이 고르지 않다.
 var loose := Vector2(.17,.15)
 var chip := 0.
+## rubble의 위아래 줄이 같은 금을 나누어 쓴다. 켜면 줄 사이에 세모난 틈이 벌어지지 않는다.
+var snug := false
 ## 줄눈 위에 모르타르를 덧바른 정도(0~1)를 벽면의 자리로 돌려주는 함수와 그 빛깔
 var smear := Callable()
 var plaster := Color(.62,.63,.64)
@@ -373,6 +375,19 @@ func rubble(long: float,tall: float,corners := [],gap := .005,bulge := .035) -> 
 	# 줄 사이의 금. 자리마다 오르내려 한 줄 안에서도 돌의 키가 달라진다.
 	var seam := func(j: int,s: float) -> float:
 		return base+tall*(j-.5+.62*noise.get_noise_2d(s*1.9,j*17.)+.30*noise.get_noise_2d(s*6.5,j*31.+90.))
+	# 금을 고른 간격의 마디로 꺾어, 마디 사이는 곧게 잇는다. 위 돌과 아래 돌이 같은 마디를 지난다.
+	var knot := long*.42
+	var edge := func(j: int,from: float,to: float) -> Array:
+		var out := []
+		var at := func(s: float) -> Vector2:
+			var k := floorf(s/knot)
+			return Vector2(s,lerpf(seam.call(j,k*knot),seam.call(j,(k+1.)*knot),s/knot-k))
+		out.append(at.call(from))
+		for k in range(floori(from/knot)+1,ceili(to/knot)):
+			if k*knot-from>.03 and to-k*knot>.03:
+				out.append(at.call(k*knot))
+		out.append(at.call(to))
+		return out
 	for j in ceili((peak-base)/tall)+2:
 		var s := -dice.randf()*long
 		var lean_of := dice.randf_range(-.16,.16)*tall
@@ -388,7 +403,17 @@ func rubble(long: float,tall: float,corners := [],gap := .005,bulge := .035) -> 
 			var above := Vector2((d.x+e.x)*.5,seam.call(j+1,(d.x+e.x)*.5))
 			var luck := dice.randf()
 			var parts := []
-			if luck<.20 and wide>long*.8:
+			if snug:
+				var foot: Array = edge.call(j,minf(a.x,c.x-.05),c.x)
+				var head: Array = edge.call(j+1,minf(e.x,d.x-.05),d.x)
+				head.reverse()
+				if luck<.20 and wide>long*.8:
+					var left: Vector2 = foot[0].lerp(head[-1],dice.randf_range(.40,.60))
+					var right: Vector2 = foot[-1].lerp(head[0],dice.randf_range(.40,.60))
+					parts = [foot+[right,left],[left,right]+head]
+				else:
+					parts = [foot+head]
+			elif luck<.20 and wide>long*.8:
 				# 위아래로 포갠 납작한 돌 둘
 				var f := dice.randf_range(.38,.62)
 				var g := clampf(f+dice.randf_range(-.18,.18),.3,.7)

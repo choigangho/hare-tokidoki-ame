@@ -248,12 +248,16 @@ func batch(shape: Mesh,spots: Array) -> MultiMeshInstance3D:
 static func file(key: String) -> String:
 	return ProjectSettings.globalize_path(FOLDER+"%s.glb" % key).simplify_path()
 
+static func read(key: String) -> GLTFState:
+	var state := GLTFState.new()
+	return state if GLTFDocument.new().append_from_file(file(key),state)==OK and state.get_meshes() else null
+
 static func mesh(key: String) -> Mesh:
 	if meshes.has(key):
 		return meshes[key]
-	var doc := GLTFDocument.new()
-	var state := GLTFState.new()
-	if doc.append_from_file(file(key),state)!=OK or state.get_meshes().is_empty():
+	var ahead: Variant = HareAhead.take("소품|"+key)
+	var state: GLTFState = ahead if ahead else read(key)
+	if not state:
 		push_error("[town] 거리 소품을 읽지 못함 "+key)
 		meshes[key] = BoxMesh.new()
 		return meshes[key]

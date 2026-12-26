@@ -402,7 +402,7 @@ func check_school_landing() -> void:
 	if failed:
 		return
 	# N060. 계단의 널담을 지나 다리에서 꺾어 윗문까지 왕복한다.
-	follow_three_lines(PackedVector3Array([Vector3(162.55,0,-204.79),Vector3(163.08,0,-205.12),
+	follow_three_lines(PackedVector3Array([Vector3(162.30,0,-202.96),Vector3(162.88,0,-203.18),
 		Vector3(163.48,0,-205.43),Vector3(163.48,0,-206.83)]),.095)
 	if failed:
 		return
@@ -417,30 +417,30 @@ func check_school_landing() -> void:
 			failed = true
 			return
 	# N061에서 촬영한 세 단 위 긴 참. 양 끝과 양옆에서 같은 디딤 높이인지 본다.
-	for at: Vector2 in [Vector2(157.55,-204.72),Vector2(158.27,-204.82),Vector2(157.85,-205.23),Vector2(158.,-204.33)]:
+	for at: Vector2 in [Vector2(157.55,-204.72),Vector2(157.98,-204.82),Vector2(157.80,-205.23),Vector2(158.,-204.33)]:
 		var level := town.walker.height_at(at)
 		if not is_finite(level) or absf(level-41.704)>.025:
 			push_error("[town] 전망 계단 참 단차 "+str(at)+" "+str(level))
 			failed = true
 			return
 	# N067. 두 참의 앞뒤와 양옆에서 발이 한 단 위아래로 튀지 않아야 한다.
-	for foot: Vector3 in [Vector3(167.20,34.38,-195.11),Vector3(167.46,34.38,-194.38),
-			Vector3(166.94,34.38,-194.62),Vector3(167.74,34.38,-194.89),
-			Vector3(166.05,35.38,-197.56),Vector3(166.27,35.38,-197.16),
-			Vector3(165.85,35.38,-197.20),Vector3(166.47,35.38,-197.52)]:
+	for foot: Vector3 in [Vector3(167.00,34.38,-195.37),Vector3(167.34,34.38,-194.65),
+			Vector3(166.78,34.38,-194.90),Vector3(167.50,34.38,-195.24),
+			Vector3(166.13,35.215,-197.24),Vector3(166.26,35.215,-196.96),
+			Vector3(165.92,35.215,-196.97),Vector3(166.47,35.215,-197.23)]:
 		var h := town.walker.height_at(Vector2(foot.x,foot.z))
 		if not is_finite(h) or absf(h-foot.y)>.025:
 			push_error("[town] 학교 널담 옆 계단참 단차 %s %s"%[foot,h])
 			failed = true
 			return
 	# N067 널담 안쪽부터 위 삼거리까지 양쪽 손잡이와 단 높이를 확인한다.
-	var stairs := PackedVector3Array([Vector3(167.94,0,-192.36),Vector3(167.89,0,-193.37),
-		Vector3(167.13,0,-195.4),Vector3(166.21,0,-197.22),Vector3(164.75,0,-199.73),
+	var stairs := PackedVector3Array([Vector3(168.05,0,-192.36),Vector3(167.96,0,-193.31),
+		Vector3(167.13,0,-195.09),Vector3(166.20,0,-197.09),Vector3(164.75,0,-199.73),
 		Vector3(162.51,0,-203.29),Vector3(161.19,0,-205.31),Vector3(160.75,0,-205.375)])
 	follow_three_lines(stairs,.16)
-	for p: Vector3 in [Vector3(167.68,34.38,-195.62),Vector3(165.82,34.38,-195.19),
-			Vector3(168.47,34.38,-195.21),Vector3(169.21,33.88,-193.18),Vector3(167.24,35.21,-197.41),
-			Vector3(169.26,33.62,-192.11),Vector3(168.905,33.31,-191.82)]:
+	for p: Vector3 in [Vector3(167.68,34.38,-195.62),Vector3(166.10,34.465,-194.60),
+			Vector3(168.69,34.38,-195.02),Vector3(169.25,33.88,-194.25),Vector3(167.45,35.21,-197.26),
+			Vector3(169.62,33.55,-192.25),Vector3(168.905,33.31,-191.82)]:
 		if not town.walker.hill.blocked(Vector2(p.x,p.z),p.y):
 			push_error("[town] 학교 윗계단 널담 경계 누락 "+str(p))
 			failed = true
@@ -1293,7 +1293,7 @@ func check_roof_lane() -> void:
 	if failed:
 		return
 	for p: Vector3 in [Vector3(164.45,35.87,-189.64),Vector3(167.03,34.35,-191.01),
-			Vector3(166.53,34.46,-192.62),Vector3(166.66,33.88,-192.97),Vector3(165.80,34.71,-195.24)]:
+			Vector3(166.14,34.50,-193.03),Vector3(166.93,33.88,-193.20),Vector3(165.76,34.55,-195.21)]:
 		if not walker.hill.blocked(Vector2(p.x,p.z),p.y):
 			push_error("[town] 제본소 뒤 손잡이 또는 배수관 경계 누락 "+str(p))
 			failed = true
@@ -1590,7 +1590,7 @@ func check_tile_pass() -> void:
 	if failed:
 		return
 	check_east_branch("tile_pass","해협 계단 윗길에서 붉은 기와 골목을 거쳐 능선까지 60단","walk",87,60,
-		PackedVector2Array([Vector2(119.13,-83.36),Vector2(117.78,-83.38),Vector2(116.,-82.60)]),3)
+		PackedVector2Array([Vector2(119.13,-83.36),Vector2(119.15,-84.20),Vector2(116.75,-82.32),Vector2(116.,-82.60)]),3)
 
 # B2393. 낮은 쪽 현관과 높은 쪽 창을 돌아 학교 쪽으로 이어지는 길.
 func check_rail_landing() -> void:
@@ -1803,7 +1803,7 @@ func check_print_row() -> void:
 	var press := town.walker.press
 	for x: float in [3.6,4.55,5.51,8.67,9.11]:
 		var pot := front*Vector3(x,0,.402)
-		var pass_at := front*Vector3(x,0,1.04)
+		var pass_at := front*Vector3(x,0,1.28)
 		if not press.blocked(Vector2(pot.x,pot.z)) or press.blocked(Vector2(pass_at.x,pass_at.z)):
 			push_error("[town] 판화 공방 맞은편 화분 경계 오류 "+str(x))
 			failed = true
@@ -1882,12 +1882,13 @@ func check_bay_lane() -> void:
 		var narrow := side*(.68+offset*.51)
 		lookout_round_trip(PackedVector3Array([start+axis*.6+side*(.55+offset*.25),start+axis*1.9+narrow,
 			start+axis*10.95+narrow,
-			start+axis*13.8+side*offset,end-axis*.6+side*offset]))
+			# 모퉁이까지 휘어 나온 돌담만큼 바다 쪽으로 붙는다.
+			start+axis*13.8+side*(.35+offset*.5),end-axis*.6+side*offset]))
 		if failed:
 			return
 	# 자동 경로가 다른 산길로 우회해도 두 담 사이 갈림길 통과는 직접 확인한다.
 	lookout_round_trip(PackedVector3Array([Vector3(112.51,0,-77.92),Vector3(115.42,0,-80.05),
-		Vector3(116.05,0,-81.43),Vector3(117.84,0,-83.62),start+side*.55,
+		Vector3(116.05,0,-81.43),Vector3(118.19,0,-83.31),start+side*.55,
 		start+axis*2.+side*.68,start+axis*10.95+side*.68,end-axis*.6]))
 	if not failed:
 		print("[town] 해협 계단 위 염색집 내리막 세 줄과 나팔꽃 돌담부터 갈림길 왕복 통과")
@@ -4273,7 +4274,7 @@ func check_west_court() -> void:
 			failed = true
 			return
 	# 난간 밖 주차 턱은 보행 지도가 끝난 자리다. 턱 윗면과 길 쪽 경계를 따로 확인한다.
-	for at: Vector2 in [Vector2(178.37,-184.17),Vector2(177.99,-184.86),Vector2(177.77,-186.08)]:
+	for at: Vector2 in [Vector2(178.37,-184.17),Vector2(177.99,-184.86),Vector2(178.20,-186.05)]:
 		if not town.walker.hill.blocked(at,27.79):
 			push_error("[town] 교정 주차 턱 자전거·가로등 경계 누락 "+str(at))
 			failed = true
@@ -4904,8 +4905,8 @@ func check_station_garden() -> void:
 		failed = true
 		return
 	var bank := garden.get_node_or_null("StationBank") as MeshInstance3D
-	var east_bank := garden.get_node_or_null("StationBankEast") as MeshInstance3D
-	if not bank or not east_bank or not closed_bank(bank.mesh) or not closed_bank(east_bank.mesh):
+	# 계단 양옆은 돌담 대신 풀 둔덕이다(N382 H270).
+	if not bank or not garden.get_node_or_null("TurfMounds") or not closed_bank(bank.mesh):
 		push_error("[town] 역 남쪽 돌담이나 갓돌의 열린 이음매")
 		failed = true
 		return
@@ -7001,8 +7002,6 @@ func check_hill() -> void:
 			for j in range(rail.size()):
 				var dir := rail[mini(j+1,rail.size()-1)]-rail[maxi(j-1,0)]
 				var p := rail[j]
-				# 철망 아래쪽은 바위가 앉은 만큼 계단 안으로 들어와 있다.
-				p.z -= preload("res://world/districts/west/LookoutStair.gd").inset(p.x)
 				var flat := Vector2(p.x,p.z)+Vector2(dir.z,-dir.x).normalized()*.51
 				var h := town.walker.height_at(flat)
 				if not is_finite(h) or absf(h-p.y)>.24 or hill.blocked(flat,h):

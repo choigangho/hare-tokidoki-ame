@@ -100,6 +100,7 @@ func tin_shader() -> Shader:
 	if not tin_code:
 		tin_code = Shader.new()
 		tin_code.code = """shader_type spatial;
+#define PART_KIND 0
 render_mode cull_disabled;
 uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 varying float own;

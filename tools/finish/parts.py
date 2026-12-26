@@ -2,7 +2,7 @@
 
 색을 얹는 그림이 아니라 빛에 반응하는 값이다. 한 겹은 1024 화소이고 이어 붙여도 이음매가 없다.
   r, g  표면의 기울기(법선의 x, y를 z로 나눈 것). 크게 보이도록 표준편차를 STEP 으로 맞춘다
-  b     패인 곳의 그늘과 옅은 얼룩. 평균 .5
+  b     패인 정도. 색에는 곱하지 않고 비침을 줄이는 데만 쓴다. 평균 .5
   a     거칠기의 차이. 평균 .5
 기울기와 거칠기는 저장소의 CC0 스캔(assets/textures/cc0)에서 읽는다. 진짜 깊이는 shaders/PartLook.gdshaderinc 가 재질마다 정한다.
 
@@ -75,26 +75,29 @@ def even(s):
     return s/max(s.std(), 1e-9)
 
 
-def layer(relief, stain, rough):
+def layer(relief, rough):
     relief = even(relief)
     h = height(relief)
-    pit = np.clip(unit(h-blur(h, 24)), -3., 1.2)
-    shade = unit(.75*pit+.65*unit(stain))
-    out = np.dstack([relief*STEP+.5, shade[..., None]*.13+.5, unit(rough)[..., None]*.15+.5])
+    pit = np.clip(unit(h-blur(h, 60)), -3., 1.2)
+    out = np.dstack([relief*STEP+.5, unit(pit)[..., None]*.13+.5, unit(rough)[..., None]*.15+.5])
     return (np.clip(out, 0, 1)*255+.5).astype(np.uint8)
 
 
+def fine(s, cycles):
+    """기울기에서 넓은 굴곡을 뺀다. 남기면 벽이 진흙을 바른 듯 울퉁불퉁해진다."""
+    return even(np.dstack([s[..., i]-blur(s[..., i], cycles) for i in (0, 1)]))
+
+
 def metal(scans):
-    """뿌린 칠의 귤껍질 같은 잔물결, 얇은 판의 너른 울렁임, 드문 흠"""
-    peel = even(slope(noise(70, 190)))
-    wave = even(slope(noise(3, 11)))
-    nick = even(slope(np.clip(noise(20, 90)-2.5, 0, 1)))
-    skin = peel*.55+wave*.85+nick*.45
+    """롤러와 붓으로 칠한 얇은 막. 귤껍질 같은 잔물결과 드문 흠, 손이 닿아 매끈해진 자리"""
+    peel = even(slope(noise(110, 330)))
+    brush = even(slope(noise(20, 300, (1., .06))))
+    chip = np.clip(noise(30, 110)-2.7, 0, .5)
+    skin = peel*.75+brush*.45+even(slope(-blur(chip, 250)))*.5
     if scans:
-        skin += even(lean(read(SCANS/"enamel_metal_NormalGL.jpg", "RGB")))*.6
-    worn = cc0("Metal064", "Roughness")
-    runs = noise(5, 60, (1., .10))
-    return layer(skin, runs+.4*noise(3, 20), .8*unit(blur(worn, 90))+.7*runs+.3*noise(30, 160))
+        skin += fine(lean(read(SCANS/"enamel_metal_NormalGL.jpg", "RGB")), 12)*.5
+    wipe = noise(2, 14)
+    return layer(skin, .8*wipe+.5*noise(8, 90, (1., .12))+.35*unit(blur(cc0("Metal064", "Roughness"), 120))+3.*chip)
 
 
 def wood(_scans):
@@ -104,25 +107,28 @@ def wood(_scans):
     fibre = noise(30, 330, (.04, 1.))
     split = np.clip(noise(12, 90, (.03, 1.))-1.9, 0, 1.2)
     relief = even(slope(fibre))*.8+even(slope(blur(face, 200)))*.5+even(slope(-split))*.7
-    return layer(relief, face*.8+fibre*.5-2.5*split, fibre*.6-face*.5+2.*split)
+    return layer(relief, fibre*.6-face*.5+2.*split)
 
 
 def cement(scans):
-    """흙손이 지나간 골, 공기 구멍, 거푸집 자국"""
-    skin = even(lean(cc0("Concrete034", "NormalGL", "RGB")))+.45*even(lean(cc0("Concrete048", "NormalGL", "RGB")))
+    """모래알이 드러난 겉에 흙손 자국과 작은 공기 구멍"""
+    sand = even(slope(np.maximum(noise(110, 330), -.6)))
+    drag = even(slope(noise(14, 200, (.10, 1.))))
+    hole = blur(np.clip(noise(45, 150)-2.35, 0, .8), 260)
+    skin = sand*.85+drag*.30+fine(lean(cc0("Concrete034", "NormalGL", "RGB")), 25)*.55+even(slope(-hole))*.75
     if scans:
-        skin = .55*skin+.8*even(lean(read(SCANS/"worn_cement_NormalGL.jpg", "RGB")))
-    hole = np.clip(noise(50, 150)-2.3, 0, 1)
-    skin += .5*even(slope(-hole))
-    return layer(skin, unit(cc0("Concrete034", "Color"))+.6*noise(2, 9)-4.*hole, cc0("Concrete034", "Roughness")+.10*noise(2, 40))
+        skin += fine(lean(read(SCANS/"worn_cement_NormalGL.jpg", "RGB")), 25)*.6
+    return layer(skin, .8*noise(3, 30)+.6*noise(60, 400)+5.*hole)
 
 
 def plaster(scans):
-    """흙손으로 민 너른 물결 위의 고운 모래알"""
-    skin = even(lean(cc0("Plaster001", "NormalGL", "RGB")))+.55*even(slope(noise(4, 24, (.6, 1.))))
+    """뿜어 붙인 회벽. 3~8mm 알갱이가 빽빽하게 서고 사이사이가 패인다."""
+    grain = noise(60, 170)
+    grain = np.sqrt(np.clip(grain+.9, 0, None))
+    skin = even(slope(blur(grain, 380)))+.45*even(slope(noise(200, 480)))
     if scans:
-        skin += .6*even(lean(read(SCANS/"dirty_plaster_NormalGL.jpg", "RGB")))+.4*even(lean(read(SCANS/"concrete_wall_NormalGL.jpg", "RGB")))
-    return layer(skin, unit(cc0("Plaster001", "Color"))+.7*noise(1.5, 9), cc0("Plaster001", "Roughness")+.08*noise(2, 50))
+        skin += fine(lean(read(SCANS/"pebbledash_NormalGL.jpg", "RGB")), 25)*.5
+    return layer(skin, .7*noise(3, 30)-.6*unit(grain))
 
 
 if __name__ == "__main__":

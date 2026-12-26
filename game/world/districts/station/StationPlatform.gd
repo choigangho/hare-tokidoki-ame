@@ -11,8 +11,14 @@ const AXIS := [Vector3(107.,FLOOR,-12.31),Vector3(100.,FLOOR,-8.5),
 	Vector3(60.,FLOOR,12.72),Vector3(50.,FLOOR,17.71),Vector3(40.,FLOOR,22.61),
 	Vector3(30.,FLOOR,27.41),Vector3(20.,FLOOR,32.1),Vector3(15.,FLOOR,34.35)]
 
+# 색만 칠하던 부재에 줄 결(world/buildings/PartGrain.gd)
+const GRAINS := {"cement":["a6a397","969383","5f5b51"]}
+
 # 콘크리트 옆벽과 바닥에만 스캔한 결을 입힌다. 스캔이 없으면 뒤의 색으로 선다.
 func part_material(tint: String) -> Material:
+	var grained := HarePartGrain.pick(GRAINS,tint)
+	if grained:
+		return grained
 	const COATS := {
 		"wall":["concrete_wall",2.6,"7d776a","bdb5a3",Vector2(.10,.42),"a39c8d"],
 		"lip":["worn_cement",2.2,"98938a","cbc6ba",Vector2(.09,.30),"b9b4a8"],
