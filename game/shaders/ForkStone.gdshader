@@ -48,7 +48,7 @@ void fragment() {
 	float silt = smoothstep(.04,.18,grain+.68*mineral);
 	float rust = smoothstep(.16,.29,run+.58*patch+.16*grain)*(1.-edge);
 	base = mix(base,vec3(.17,.14,.122)*(.63+grain*2.4),silt*.18);
-	base *= mix(vec3(1.),vec3(.83,.44,.28),rust*.91);
+	base *= mix(vec3(1.),vec3(.86,.62,.50),rust*.45);
 	base *= vec3(.93,.87,.92)*clamp(.52+mineral*5.5+grain*1.2,.54,1.66);
 	base *= clamp(.39+broken*2.65+fleck*1.8,.53,1.46);
 	base *= mix(vec3(1.),vec3(.81,.72,.66),runoff*stain);
@@ -59,8 +59,8 @@ void fragment() {
 	float pore = fract((seed.x+seed.y)*seed.z);
 	float close = 1.-smoothstep(.003,.009,length(fwidth(q)));
 	base *= 1.+(pore-.5)*.79*close;
-	ALBEDO = base*vec3(.97,.99,1.03);
+	ALBEDO = base*vec3(1.58,1.78,2.05);
 	ROUGHNESS = .86-.35*damp-.12*wet;
 	// 골목의 밝은 바닥에서 올라오는 따뜻한 반사광.
-	EMISSION = base*vec3(.092,.067,.042)*smoothstep(.01,.58,h);
+	EMISSION = base*vec3(.06,.055,.05)*smoothstep(.01,.58,h);
 }
