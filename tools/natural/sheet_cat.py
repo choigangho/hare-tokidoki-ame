@@ -54,18 +54,19 @@ def sculpt():
         add((lo,v,-83) if along_x else (v,lo,-83),
             (hi,w,83) if along_x else (w,hi,83),fn,k)
     # Profile station, centre height, lateral shift, sagittal and lateral radii.
-    loft([(140,109,0,2,3),(146,104,0,20,24),(159,99,0,35,43),
-          (187,98,0,49,55),(211,100,0,52,54),(234,111,0,57,49),
+    loft([(143,103,0,3,4),(147,98,0,20,16),(159,98,0,33,36),
+          (187,98,0,49,56),(211,100,0,53,55),(234,111,0,57,49),
           (255,135,0,71,50),(280,174,0,86,60),(311,194,0,86,66),
           (366,205,0,80,64),(423,207,0,80,62),(500,203,0,79,60),
           (550,199,0,79,56),(600,202,0,82,62),(651,200,0,76,62),
           (690,190,0,55,45),(713,185,0,27,24),(720,185,0,3,4)],True,9)
     # The bridge and two cheek pads join the cranium continuously.
-    oval([153,117,0],[19,22,19],6)
-    oval([150,133,10],[15,12,14],5)
-    oval([160,140,0],[16,10,17],5)
-    loft([(14,181,54,1,1),(20,184,52,6,5),(38,193,46,15,13),
-          (57,201,40,18,17),(74,204,37,14,13),(82,203,36,4,5)],False,6)
+    oval([153,116,0],[19,22,14],7)
+    oval([166,118,30],[12,17,16],9)
+    oval([155,131,12],[18.5,12,16],8)
+    oval([166,139,0],[20,10,20],8)
+    loft([(14,183,53,2,2),(20,185,51,6,7),(38,193,44,14,14),
+          (57,197,39,19,18),(71,200,38,20,19),(88,203,36,7,7)],False,9)
     # Front leg, shoulder to wrist. Near and far paws share the same rest pose.
     loft([(140,326,32,6,5),(181,320,35,38,25),(224,322,35,46,29),
           (272,331,33,39,26),(317,331,31,29,21),(365,329,28,22,18),
@@ -149,6 +150,11 @@ def pigments(path,v,n):
     # and white fur are indistinguishable.
     white=smooth((y-419)/14)*smooth((738-x)/40)
     c+=(np.array([.91,.89,.858])-c)*white[:,None]
+    # Darken the inner pinna and sloped brow where the sheet is washed out.
+    inner = np.exp(-((abs(z)-44)/10)**2-((y-43)/17)**2)*smooth((205-x)/13)
+    c *= 1-.23*inner[:,None]
+    exposed = smooth((219-x)/45)*smooth((157-y)/42)
+    c *= 1-.09*exposed[:,None]
     c=np.clip(c,.022,.99)
     return np.where(c<.04045,c/12.92,((c+.055)/1.055)**2.4)
 
@@ -159,9 +165,17 @@ def meshes(path):
     x,y,z=v.T
     # Pinna bowls, brow ridge and a shallow depression for each cornea.
     bowl=((abs(z)-44)/12)**2+((y-45)/22)**2
-    v[:,0]+=8*np.exp(-bowl)*smooth((200-x)/8)
+    v[:,0]+=10*np.exp(-1.18*bowl)*smooth((196-x)/8)
+    # The orbital rim flows into the bridge; inset the globe behind it.
+    brow = np.exp(-((abs(z)-23)/16)**2-((y-84)/7)**2)
+    cheek = np.exp(-((abs(z)-32)/16)**2-((y-113)/10)**2)
     eye=((abs(z)-23.5)/13)**2+((y-96)/10)**2
-    v[:,0]+=2.6*np.exp(-eye)*smooth((173-x)/13)
+    v[:,0]+=(6.6*np.exp(-eye)-2.6*brow-1.4*cheek)*smooth((177-x)/14)
+    v[:,0]+=1.6*np.exp(-((y-134)/5)**2-(z/2.7)**2)*smooth((152-x)/7)
+    v[:,0]-=1.4*np.exp(-((abs(z)-10)/7)**2-((y-133)/6)**2)*smooth((152-x)/7)
+    # Blend a short mentum into the throat instead of a separate round chin.
+    chin = np.exp(-((x-166)/19)**2)*smooth((y-136)/10)
+    v[:,1]-=2.3*chin
     a,b,c,d=v[f].transpose(1,0,2)
     normals=np.cross(d-b,c-a)
     n=np.zeros_like(v)
@@ -204,23 +218,36 @@ def meshes(path):
         ds,j=tree.query(np.stack([py,pz],-1),k=10)
         weights=1/(ds+.7)**2
         return (v[mask,0][j]*weights).sum(-1)/weights.sum(-1)
+    from PIL import Image
+    from scipy.ndimage import map_coordinates, gaussian_filter
+    guide=np.asarray(Image.open(path).convert('RGB'),dtype=float)/255.
     for s in [-1,1]:
-        u,w=np.mgrid[-1:1:49j,-1:1:33j]
+        u,w=np.mgrid[-1:1:57j,-1:1:35j]
         for rim in [True,False]:
-            r=1.13 if rim else 1
-            py=96-2.9*r*u+7.35*r*w*(1-u*u)**.72
-            pz=s*(23.5+9.8*r*u)
-            px=depth(py,pz)-(1.2 if rim else 2.05)-3.1*(1-u*u)*(1-w*w)
+            r=1.071 if rim else 1.
+            # Upper lid slopes down toward the tear duct. Cornea sits just
+            # inside the edge. The iris is baked from the actual front view.
+            py=96.2-2.45*r*u+6.12*r*w*(1-u*u)**.76+.48*(1-u*u)
+            pz=s*(23.25+8.86*r*u)
+            socket=gaussian_filter(depth(py,pz),1.45)
+            dome=(1-u*u)*(1-w*w)
+            px=socket-(.47 if rim else .82)-(0 if rim else 2.08*dome)
             p=np.stack([px,py,pz],2)
-            a0=np.arctan2(py-96,pz-s*23.5)
-            dist=np.hypot((py-96)/8,(pz-s*23.5)/8)
-            tint=np.array([.48,.33,.074])*(.79+.16*np.sin(a0*55+dist*5)+.25*dist)[:,:,None]
-            tint[dist>1.01]=[.044,.022,.013]
-            tint[((pz-s*23.5)/2.55)**2+((py-96)/6.9)**2<1]=[.004,.004,.003]
-            tint[(py-93.3)**2+(pz-s*23.5+1.9)**2<1.45]=[1,1,1]
+            uv=np.stack([(py-.4)*guide.shape[0]/900,(1110+pz)*guide.shape[1]/1350])
+            tint=np.stack([map_coordinates(ch,uv,order=1) for ch in guide.transpose(2,0,1)],2)
+            tint=np.clip(tint,.022,.98)**2.2
+            shade=.78+.22*smooth((w+.88)/.62)
+            tint*=shade[:,:,None]
+            if rim:
+                color=np.array([.062,.035,.019])*(1+.52*w[:,:,None])
+            else:
+                pupil=((pz-s*23.3)/1.65)**2+((py-95.7)/4.18)**2
+                tint[pupil<.97]=[.007,.009,.007]
+                tint[(py-93.8)**2+(pz-s*23.25+1.27)**2<.72]=[.77,.82,.85]
+                color=tint
             indices=grid(*u.shape)
             put('Lids' if rim else 'Iris',p,indices if s>0 else indices[:,::-1],
-                [.018,.009,.006] if rim else tint.reshape(-1,3))
+                color.reshape(-1,3))
         t=np.linspace(0,1,17)[:,None]
         for i in range(13):
             yy=124+i%5*2.25
@@ -228,14 +255,22 @@ def meshes(path):
             x0=depth(np.array(yy),np.array(zz))
             pts=np.array([x0+1,yy,zz])+t*[-rng.uniform(-4,12),rng.uniform(-19,23),s*rng.uniform(35,49)]
             pts+=t*t*[7,rng.uniform(4,23),0]
-            thread(pts,.39,[.91,.83,.7])
+            thread(pts,.24,[.91,.83,.7])
         for i in range(4):
-            thread([155,83,s*22]+t*[-22,-26,s*(5+i*4)]+t*t*[-6,-3,0],.28,[.84,.75,.65])
-        pearl('Nostrils',[130.5,124,s*5],[1.1,1.3,2],[.018,.009,.008])
-        line=130+6*np.sin(t[:,0]*2.6)
+            thread([156,83,s*22]+t*[-12,-21,s*(7+i*4)]+t*t*[-6,-3,0],.155,[.84,.75,.65])
+        # Tapered crescent nostril and a row of whisker follicles.
+        j=t[:,0]
+        thread(np.stack([131.6-1.1*j,123.5+.33*j+2.1*j*j,s*(7.3-5.1*j)],1),
+               1.32,[.023,.008,.006])
+        for k in range(9):
+            y0=123+(k//3)*3.5
+            z0=s*(11+2.7*(k%3)+(k//3)*1.3)
+            pearl('Follicles',[depth(np.array(y0),np.array(z0)),y0,z0],
+                  [.48,.53,.82],[.049,.029,.022])
+        line=130+6*np.sin(t[:,0]*2.3)
         zz=s*11*t[:,0]
-        thread(np.stack([depth(line,zz)-.55,line,zz],1),.95,[.053,.025,.018])
-    pearl('Nose',[134.3,124,0],[4.2,5.45,8.1],[.33,.128,.081],.49)
+        thread(np.stack([depth(line,zz)-.47,line,zz],1),.75,[.053,.025,.018])
+    pearl('Nose',[134.3,124.6,0],[4.1,4.73,7.42],[.266,.098,.051],.72)
 
     # Area-weighted micro tufts, oriented with the fur rather than the camera.
     area=np.linalg.norm(normals,axis=1)
@@ -256,6 +291,8 @@ def meshes(path):
     axis=unit(flow-normal*(normal*flow).sum(1)[:,None]+.57*normal)
     width=unit(np.cross(axis,normal))*.315
     length=rng.uniform(2.1,6.2,len(p))*(1-.76*face)*(1-.69*smooth((y-406)/24))
+    sockets=np.exp(-((abs(z)-23)/11)**2-((y-96)/8)**2)*face
+    length*=1-.94*smooth((sockets-.21)/.15)
     hair=np.stack([p+width,p-width,p+axis*length[:,None]],1)
     hair[:,:,1]=np.minimum(hair[:,:,1],449.73)
     put('Guard hairs',hair,np.arange(len(p)*3).reshape(-1,3),np.repeat(tone.clip(0,1),3,0),

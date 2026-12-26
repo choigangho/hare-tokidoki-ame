@@ -98,7 +98,7 @@ def load_sheet(folder,file,name):
     atlas=bpy.data.images.new(name+' atlas',width=1536,height=1024,alpha=False)
     atlas.pixels.foreach_set(px[::-1].copy().ravel())
     atlas.update()
-    atlas.pack()
+    # The blended head texture is added before packing.
     bpy.data.images.remove(img)
     return atlas
 
@@ -110,7 +110,8 @@ class Bird:
          self.head,self.lead,self.tips,self.tail)=SPECS[name]
         self.col=bpy.data.collections.new(name)
         bpy.context.scene.collection.children.link(self.col)
-        self.mat=material(name+' plumage',load_sheet(refs,source,name))
+        self.image=load_sheet(refs,source,name)
+        self.mat=material(name+' plumage',self.image)
         self.objects=[]
         self.radius=self.dorsal[2]
         self.total=self.dorsal[3]
@@ -222,36 +223,132 @@ class Bird:
         cy,r,tip=self.head
         start,width,_,_=self.tail
         chest=self.lead[0][1]+.24*(start-self.lead[0][1])
-        knots=[tip*.69,cy-r*.7,cy,cy+r*.78,chest,start*.87,start,start*1.24]
-        xs=np.linspace(knots[0],knots[-1],134)
-        def curve(values):
-            arr=np.interp(xs,knots,values)
-            for _ in range(9):
-                arr[1:-1]=(arr[:-2]+arr[2:]+2*arr[1:-1])/4
-            return arr[:,None]
-        w=curve([.09,.67,1,.86,1.46,1.39,1.05,.04])*r
-        z=curve([.12,.79,1.08,.94,1.63,1.37,1.13,.04])*r
-        mid=curve([.28,.4,.42,.37,-.15,-.24,-.08,.0])*r
-        a=np.arange(80)*pi/40
-        x=w*np.sin(a)
-        y=xs[:,None]+0*x
+        # A rounded forehead, supraorbital ridge, short throat and a long keel.
+        knots=[cy-r*.925,cy-r*.815,cy-r*.615,cy-r*.24,cy+.21*r,
+               cy+.67*r,cy+1.2*r,chest,start*.87,start,start*1.24]
+        def profile(y):
+            samples=np.linspace(knots[0],knots[-1],512)
+            def curve(values):
+                arr=np.interp(samples,knots,values)
+                for _ in range(63):
+                    arr[1:-1]=(arr[:-2]+arr[2:]+2*arr[1:-1])/4
+                return np.interp(y,samples,arr)*r
+            w=curve([.15,.49,.78,.965,.99,.945,.93,1.46,1.39,1.05,.04])
+            z=curve([.20,.54,.82,.99,1.02,.955,1.,1.63,1.37,1.13,.04])
+            mid=curve([.36,.42,.45,.46,.45,.37,.26,-.15,-.24,-.08,.0])
+            return w,z,mid
+        self.profile=profile
+        a=np.arange(96)*pi/48
+        xs=np.r_[np.linspace(knots[0],cy+1.2*r,72,endpoint=False),
+                 np.linspace(cy+1.2*r,knots[-1],105)]
+        y=xs[:,None]+0*a
+        w,z,mid=profile(y)
         h=mid+z*np.cos(a)
+        side=w*np.sin(a)
+        d=np.hypot((y-cy)/r+.15,h/r-.61)
+        x=side*(1-.092*np.exp(-(d/.19)**2)+.027*np.exp(-((d-.23)/.08)**2))
         p=np.stack([x,y,h],axis=-1)
+        # Bake the side, back and belly into a continuous cylindrical UV island
+        # over the unused standing portrait. Sample around the original iris
+        # and bill, since both are replaced by independent 3D geometry.
+        img=self.image
+        data=np.empty(1024*1536*4,'f')
+        img.pixels.foreach_get(data)
+        px=data.reshape(1024,1536,4)[::-1].copy()
+        def fetch(i,j):
+            xi=np.clip(i,0,1534).astype(int)
+            yi=np.clip(j,0,1022).astype(int)
+            tx=(i-xi)[...,None]
+            ty=(j-yi)[...,None]
+            return ((px[yi,xi]*(1-tx)+px[yi,xi+1]*tx)*(1-ty)
+                    +(px[yi+1,xi]*(1-tx)+px[yi+1,xi+1]*tx)*ty)
+        u,v=np.mgrid[0:300,0:300]
+        focus=cy+2.28*r
+        ys=knots[0]+(v-4)/291*(focus-knots[0])
+        theta=np.clip((u-4)/291,0,1)*pi
+        half,ht,md=profile(ys)
+        xx=half*np.sin(theta)
+        hh=md+ht*np.cos(theta)
+        ex,ey,er=self.eye
+        dx=(ys-cy)/r+.15
+        dz=.61-hh/r
+        # Adjust for the different proportions of the standing portraits.
+        k={'pigeon':4.4,'crow':5.0,'falcon':4.15,'gull':4.1,'sparrow':5.1,
+           'kite':4.4,'swallow':4.0}[self.name]
+        i=dx*k
+        j=dz*k
+        # Exclude the photographed mandible below the eye and fill with cheek.
+        # The bill occupies the anterior quarter in the side photograph.
+        # Use the immediately adjacent cheek for this zone instead of pulling
+        # the two-dimensional mouth or eye over the volume of the head.
+        def ease(value):
+            f=np.clip(value,0.,1.)
+            return f*f*(3-2*f)
+        grain=np.random.default_rng(173).normal(0,.084,i.shape)
+        side_color=fetch(ex+er*i,ey+er*j)
+        cheek=fetch(ex+er*(1.76-.30*i+grain),ey+er*(j*.8-.11*i+grain))
+        remove=ease((1.54-np.hypot(i,j))/.62)
+        remove=np.maximum(remove,ease((-i-.12)/.94)*ease((j+2.68)/1.3))
+        if self.name in ('kite','falcon'):
+            remove=np.maximum(remove,ease((-i+.13)/1.24))
+        side_color+=(cheek-side_color)*remove[...,None]
+        def project(box):
+            mx,my,mw,mh=box
+            return fetch(mx+.79*xx*mw/self.radius,my+np.maximum(ys,cy-.24*r)*mh/self.total)
+        base=project(self.dorsal)
+        ventral=project(self.ventral)
+        blend=ease((np.cos(theta)+.18)/.36)[...,None]
+        base=ventral*(1-blend)+base*blend
+        weight=ease((np.sin(theta)-.04)/.58)*ease((focus-ys)/(1.35*r))
+        weight*=ease((ys-knots[0])/(.47*r))
+        anterior=ease((-dx-.28)/.40)
+        if self.name in ('falcon','kite'):
+            anterior=np.maximum(anterior,ease((-dx-.08)/.23)*.67)
+        weight*=1-.75*anterior
+        clean=fetch(ex+er*(2.05+grain+dx*.66),ey+er*(-1.2+grain+dz*1.42))
+        if self.name in ('falcon','kite','crow','swallow','sparrow'):
+            base+=(clean-base)*(anterior*ease((1.-abs(dz))/.55))[...,None]
+        color=base+(side_color-base)*weight[...,None]
+        # Fill thin areas where the two-dimensional portrait cannot cover
+        # the back of the rounded head, with feather samples from the sheet.
+        if self.name in ('crow','swallow'):
+            light=color[:,:,:3].mean(2)
+            feathers=fetch(ex+er*(1.58+.52*dx+grain),ey-er*(1.29-.4*dz+grain))
+            mask=ease((light-.29)/.19)[...,None]
+            color[:,:,:3]+=(feathers[:,:,:3]-color[:,:,:3])*mask
+        if self.name=='swallow':
+            bib=ease((dz-.09+grain*.38)/.31)*ease((.91-dx+.31*dz+grain*.64)/.29)
+            blaze=ease((-.26-dx+grain*.33)/.26)*ease((-.18-dz)/.24)
+            patch=fetch(ex-6+8*dx+grain*4, ey+24+4*dz+grain*7)
+            russet=np.maximum(patch[:,:,:3],[.53,.195,.086])
+            red=np.maximum(bib,blaze)[...,None]
+            color[:,:,:3]=color[:,:,:3]*(1-red)+russet*red
+        if self.name=='gull':
+            # The white plumage is very close to the paper value in this scan.
+            # Keep its fine feather luminance but avoid a rectangular grey seam.
+            value=np.clip(color[:,:,:3].mean(2),.77,1.)
+            ivory=np.stack([value*.34+.628,value*.34+.633,value*.34+.64],axis=-1)
+            f=ease((focus-ys)/(.84*r))[...,None]
+            color[:,:,:3]+=(ivory-color[:,:,:3])*f
+        if self.name=='falcon':
+            hood=ease((.03-dz+.11*dx+grain*.31)/.23)*ease((1.6-dx)/.47)
+            crown=fetch(ex+2+dx*10+grain*6,ey-13+dz*4+grain*4)
+            color[:,:,:3]+=(crown[:,:,:3]-color[:,:,:3])*hood[...,None]
+        if self.name=='sparrow':
+            bib=ease((dz-.31+grain*.29)/.25)*ease((.26-dx-.3*dz)/.28)
+            color[:,:,:3]+=(fetch(ex-30+grain*8,ey+38+dx*7)[:,:,:3]-color[:,:,:3])*bib[...,None]
+        px[:300,:300]=color
+        img.pixels.foreach_set(px[::-1].copy().ravel())
+        img.update()
+        img.pack()
         top=self.project(p)
         bot=self.project(p,True)
-        ex,ey,er=self.eye
-        face_x=ex+(y-cy+r*.17)*er/(.265*r)
-        face_y=ey+(.56*r-h)*er/(.265*r)
-        side=np.stack([face_x,face_y],axis=-1)
-        # Retain the cheek and neck markings from the corresponding side view.
-        border=np.clip((cy+1.19*r-y)/(.23*r),0,1)
-        aa=abs(np.sin(a))
-        use=(aa>.46)&(border>.42)
-        # UV seams must follow face boundaries, not blend across the atlas.
         self.surface(p,top,bot,h-mid,np.stack([x,x*0,h-mid],axis=-1))
         _,fs,uv,_,_=self.buff[-1]
-        valid=use.ravel()[fs].mean(1)>.49
-        uv[valid]=side.reshape(-1,2)[fs[valid]]
+        mapping=np.stack([4.5+291*(y-knots[0])/(focus-knots[0]),
+                          4.5+291*np.arccos(np.cos(a))/pi+0*y],axis=-1)
+        valid=y.ravel()[fs].max(1)<=focus
+        uv[valid]=mapping.reshape(-1,2)[fs[valid]]
         self.flush('Head, neck and breast')
 
     def ellipsoid(self,center,radii):
@@ -263,44 +360,82 @@ class Bird:
 
     def face(self):
         cy,r,tip=self.head
-        iris={'pigeon':(.69,.21,.016),'gull':(.78,.56,.19),
-              'falcon':(.16,.075,.018),'kite':(.21,.105,.025)}.get(self.name,(.078,.036,.012))
-        orbit=(.88,.58,.036) if self.name=='falcon' else tuple(v*.48 for v in iris)
-        for offset,scale,col,label in [(.935,.255,orbit,'Orbital ring'),
-                                       (.984,.194,iris,'Iris'),(1.045,.12,(.004,.003,.004),'Pupil')]:
-            for sign in [-1,1]:
-                self.ellipsoid([sign*r*offset,cy-.17*r,.56*r],[r*.087,r*scale,r*scale])
-            self.flush(label,material(self.name+' '+label,col,.21))
+        n=self.name
+        iris={'pigeon':(.78,.19,.012),'gull':(.68,.49,.135),
+              'falcon':(.11,.05,.009),'kite':(.125,.058,.014)}.get(n,(.046,.026,.016))
+        orbit={'falcon':(.71,.39,.022),'gull':(.365,.14,.032),
+               'pigeon':(.38,.29,.27)}.get(n,(.032,.022,.018))
+        # One concentric cornea per side. Its outer rim follows the cheek
+        # curvature so there are no stacked spheres or floating pupils.
+        size={'sparrow':.19,'crow':.143,'falcon':.178,'kite':.155}.get(n,.161)
         for sign in [-1,1]:
-            self.ellipsoid([sign*r*1.12,cy-.225*r,.61*r],[r*.024]*3)
-        self.flush('Catchlight',material('Corneal glint',(.92,.9,.87),.13))
-        hook={'kite':.64,'falcon':.72,'crow':.27,'gull':.24}.get(self.name,.20)
-        bill={'kite':(.87,.55,.07),'falcon':(.97,.66,.035),'gull':(1.,.62,.03),
-              'crow':(.028,.026,.028)}.get(self.name,(.13,.101,.085))
+            d,a=np.mgrid[0:1:23j,0:2*pi:64j]
+            a*=63/64
+            t=.006+1.27*d
+            y=cy+r*(-.15+size*t*np.cos(a))
+            h=r*(.61+size*t*np.sin(a)*.96)
+            w,z,mid=self.profile(y)
+            rim=w*np.sqrt(np.maximum(0,1-((h-mid)/z)**2))
+            depth=np.interp(t,[0,.42,.72,.84,.93,1.12,1.276],
+                            [.042,.038,.028,.014,.018,.025,-.04])
+            pos=np.stack([sign*(rim+r*depth),y,h],axis=-1)
+            self.surface(pos,pos[...,:2],pos[...,:2],t,[sign,0,0])
+            self.flush_eye(sign,iris,orbit)
+        # The opposing mandibles taper together. In raptors only the upper
+        # mandible extends through the hook.
+        hook={'kite':.45,'falcon':.49,'crow':.22,'gull':.12}.get(n,.14)
+        bill={'kite':(.55,.32,.044),'falcon':(.72,.452,.032),'gull':(.96,.51,.019),
+              'crow':(.024,.024,.029)}.get(n,(.078,.063,.062))
+        length_factor={'crow':.47,'falcon':.49,'kite':.47,'gull':.32}.get(n,.36)
+        length=max(tip+r*length_factor,cy-.45*r)
         for sign in [1,-1]:
-            t,a=np.mgrid[0:1:40j,0:2*pi:28j]
-            a*=27/28
-            shape=.019+(1-t**1.6)**.65
-            if sign==-1:shape*=np.clip((.96-t)*8,.05,1.)
-            x=.38*r*shape*np.cos(a)
-            y=(tip+.38*r)*(1-t)
-            z=r*(.34-hook*(t**4)-.12*t)
-            z+=sign*r*((.29 if sign>0 else .148)*shape*(1+np.sin(a))+.012)
+            t,a=np.mgrid[0:1:50j,0:2*pi:36j]
+            a*=35/36
+            shape=.016+(1-t**(2.7 if n=='gull' else 1.65))**.69
+            if sign==-1 and n in ('kite','falcon'):
+                t*=.74
+            x=(.425 if n in ('falcon','kite') else .356)*r*shape*np.cos(a)
+            y=length*(1-t)
+            z=r*(.34-hook*t**5-.062*t)
+            z+=sign*r*((.27 if sign>0 else .142)*shape*(1+np.sin(a))+.009)
             pos=np.stack([x,y,z],axis=-1)
             self.surface(pos,pos[...,:2],pos[...,:2],np.sin(a),np.stack([x,x*0,sign*np.sin(a)],axis=-1))
         self.flush('Bill')
         ob=self.objects[-1]
         ob.data.materials.clear()
-        for tint in [bill,(.014,.013,.018),(.7,.035,.006)]:
-            ob.data.materials.append(material('Keratin',tint,.41))
+        for tint in [bill,(.018,.017,.023),(.59,.041,.008)]:
+            ob.data.materials.append(material('Keratin',tint,.42))
         for poly in ob.data.polygons:
             d=(poly.center.y/self.scale[1]+self.total*.5)/tip
-            if self.name in ('falcon','kite','gull') and d<.52:
-                poly.material_index=2 if self.name=='gull' and d<.21 else 1
-        if self.name=='pigeon':
+            if n in ('falcon','kite','gull') and d<(.43 if n=='gull' else .71):
+                poly.material_index=2 if n=='gull' and d<.195 else 1
+        if n in ('kite','falcon'):
+            for sign in [-1,1]:
+                self.ellipsoid([sign*.17*r,cy-.91*r,.595*r],[r*.19,r*.29,r*.18])
+            self.flush('Cere',material('Cere',bill,.46))
+        if n=='pigeon':
             for s in [-1,1]:
-                self.ellipsoid([s*.16*r,tip*.88,r*.64],[r*.147,r*.30,r*.16])
-            self.flush('Cere',material('Cere',(.7,.66,.60)))
+                self.ellipsoid([s*.123*r,tip*.865,r*.64],[r*.132,r*.23,r*.118])
+            self.flush('Cere',material('Cere',(.58,.52,.48)))
+        # Tiny recessed nares are scaled to each bill's local cross-section.
+        f=.39 if n=='gull' else .455
+        for sign in [-1,1]:
+            shape=.016+(1-f**(2.7 if n=='gull' else 1.65))**.69
+            self.ellipsoid([sign*(.42 if n in ('kite','falcon') else .352)*r*shape,length*(1-f),r*(.34-.062*f+.24*shape)],
+                           [r*.021,r*.083,r*.035])
+        self.flush('Nares',material('Nares',(.008,.007,.006)))
+
+    def flush_eye(self,sign,iris,orbit):
+        self.flush('Right eye' if sign>0 else 'Left eye')
+        ob=self.objects[-1]
+        ob.data.materials.clear()
+        for label,tint,rough in [('Pupil',(.003,.003,.003),.15),
+                                  ('Iris',iris,.24),('Limbus',(.014,.01,.008),.26),
+                                  ('Eyelid',orbit,.51)]:
+            ob.data.materials.append(material(label,tint,rough))
+        for poly in ob.data.polygons:
+            band=poly.index//64
+            poly.material_index=0 if band<9 or poly.index==1408 else 1 if band<14 else 2 if band<16 else 3
 
     def tailfan(self):
         root,width,outer,inner=self.tail
