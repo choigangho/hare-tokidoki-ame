@@ -12,6 +12,7 @@ const HALF_WEST := 1.52
 const MORTAR_WALL := "2#a3957c"
 const BALCONY_RED := "7a3f2e"
 const Stones := preload("res://world/districts/east/StoneFace.gd")
+const Traced := preload("res://world/districts/east/TracedWall.gd")
 # 그늘진 갈색과 잿빛이 섞인 돌(N160·N154)
 const DUSK := ["7d756b","6f6a64","837a6d","6b6862","76695c","8a8175","625f5a","746c62"]
 var rubble: Material
@@ -155,6 +156,7 @@ func west_wall(village: Node3D) -> void:
 	var tops := []
 	var crest := []
 	var inward := []
+	var norths := []
 	var caps := SurfaceTool.new()
 	caps.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rng := RandomNumberGenerator.new()
@@ -200,13 +202,19 @@ func west_wall(village: Node3D) -> void:
 			tops.append(Vector3(p.x,top,-p.y)+out*(.20-.035*(top-low)))
 			crest.append(Vector3(p.x,top+(.745 if i<10 else .245),-p.y)+out*.16)
 			inward.append(-out)
+			norths.append(p.y)
 		var points := ceili(a.distance_to(c)/.35)
 		if i>3:
 			for j in points:
 				var q := a.lerp(c,float(j)/points)
 				feet.append(Vector3(q.x,low,-q.y))
 	# N160·N154. 갈색으로 묵은 둥근 막돌이고 밝은 화강암은 섞이지 않는다.
-	Stones.wall(self,village,bases,tops,1.,.36,["665a4f","5c5148","70635a","574e47","6b5d50","62574e","4f4842","756a5f"],"TileStoneWest",160,1.,1.,{"plain":true})
+	# 통로로 이어지는 북쪽 끝은 N136 사진에서 잰 돌로 쌓는다.
+	var turn_at := norths.find_custom(func(n: float) -> bool: return n>149.4)
+	var last := norths.find_custom(func(n: float) -> bool: return n>155.4)
+	var run := norths.slice(turn_at,last)
+	Traced.build(self,"tile_end",bases.slice(turn_at,last),tops.slice(turn_at,last),run,"TileStoneEnd",preload("res://world/districts/east/SchoolPass.gd").TRACED)
+	Stones.wall(self,village,bases.slice(0,turn_at+1),tops.slice(0,turn_at+1),1.,.36,["665a4f","5c5148","70635a","574e47","6b5d50","62574e","4f4842","756a5f"],"TileStoneWest",160,1.,1.,{"plain":true})
 	Stones.blocks_done(caps,self,village,"TileCrest")
 	# 갓돌 틈의 풀과 벽 위의 나무
 	Stones.weeds(self,crest,crest,1.,46,1791)
