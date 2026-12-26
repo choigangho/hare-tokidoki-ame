@@ -70,6 +70,7 @@ func dress(shown: MeshInstance3D) -> void:
 			var p := points[order[i]]
 			var goes := high if p.y>1.16 and absf(p.x)<.19 else low
 			goes.append_array([order[i],order[i+1],order[i+2]])
+		low.append_array(lid(points,low,high))
 		var flags: int = shown.mesh.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
 		for pair: Array in [[low,trunk],[high,top]]:
 			if pair[0].is_empty():
@@ -94,6 +95,33 @@ func dress(shown: MeshInstance3D) -> void:
 		one.extra_cull_margin = 2.
 	skins.append(shown)
 	head_skins.append(head)
+
+# 위쪽을 떼어 낸 자리를 덮는다. 앉아서 내려다볼 때 몸속이 비어 보이지 않는다.
+func lid(points: PackedVector3Array,low: PackedInt32Array,high: PackedInt32Array) -> PackedInt32Array:
+	var above := {}
+	for i in range(0,high.size(),3):
+		for k in range(3):
+			above[[points[high[i+k]].snappedf(.0001),points[high[i+(k+1)%3]].snappedf(.0001)]] = true
+	# 허리, 왼팔, 오른팔 자리를 따로 덮는다.
+	var rims := [[],[],[]]
+	for i in range(0,low.size(),3):
+		for k in range(3):
+			var a := low[i+k]
+			var b := low[i+(k+1)%3]
+			if above.has([points[b].snappedf(.0001),points[a].snappedf(.0001)]):
+				var middle := (points[a]+points[b])*.5
+				rims[0 if middle.y<1.22 and absf(middle.x)<.19 else (1 if middle.x<0. else 2)].append([a,b])
+	var out := PackedInt32Array()
+	for rim: Array in rims:
+		if rim.is_empty():
+			continue
+		var back: int = rim[0][0]
+		for edge: Array in rim:
+			if points[edge[0]].z<points[back].z:
+				back = edge[0]
+		for edge: Array in rim:
+			out.append_array([edge[1],edge[0],back])
+	return out
 
 func show_outside(on: bool) -> void:
 	outside = on
