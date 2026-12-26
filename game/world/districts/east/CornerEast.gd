@@ -275,7 +275,7 @@ func traced_wall(line: Array) -> void:
 		tops.append(Vector3(p.x,east_y(p.x)+2.36,-p.y))
 		if i>0:
 			run.append(run[-1]+Vector2(feet[i].x-feet[i-1].x,feet[i].z-feet[i-1].z).length())
-	TracedWall.build(self,"garden",feet,tops,run,"EastStonesB",{"base":"6a6d6b","vivid":1.,"hue":1.,"rough":.013,"gap":.0025,"worn":.010,"joint":"2c2822","sunk":.030,"uneven":.014,"old":.45,"pits":.5})
+	TracedWall.build(self,"garden",feet,tops,run,"EastStonesB",{"base":"6e6c68","vivid":1.,"hue":1.,"rough":.013,"gap":.0025,"worn":.010,"joint":"2c2822","sunk":.030,"uneven":.014,"old":.45,"pits":.5})
 	# 틈에서 돋은 작은 풀
 	StoneFace.weeds(self,feet,tops,1.,20,31)
 

@@ -41,8 +41,9 @@ const RAIL_STEEL := "b4b8b8"
 const GALVANIZED := "9da2a2"
 const StoneFace := preload("res://world/districts/east/StoneFace.gd")
 const TracedWall := preload("res://world/districts/east/TracedWall.gd")
-# 사진에서 재어 쌓은 석축의 돌빛과 거칠기. TilePath.gd의 이어지는 벽도 쓴다.
-const TRACED := {"base":"73767a","rough":.030,"gap":.006,"worn":.020,"joint":"1f1c18","sunk":.055,"uneven":.026,"tilt":.09,"fine":.035,"old":.7,"pits":1.,"vivid":1.6,"hue":1.15}
+# 사진에서 재어 쌓은 석축의 돌빛과 거칠기
+const SOUTH_FOOT := [Vector2(240.18,149.58),Vector2(240.11,150.47),Vector2(240.04,151.33),Vector2(239.97,152.2),Vector2(239.89,153.13),Vector2(239.80,154.1),Vector2(239.63,155.17)]
+const TRACED := {"base":"777673","rough":.030,"gap":.006,"worn":.020,"joint":"1f1c18","sunk":.055,"uneven":.026,"tilt":.09,"fine":.035,"old":.7,"pits":1.,"vivid":1.6,"hue":1.15}
 var fences: Array[Transform3D] = []
 var tan_rubble: ShaderMaterial
 
@@ -241,15 +242,25 @@ func west_stones(village: Node3D) -> void:
 	# 통로 안에서 두 돌빛이 섞이며 바뀐다.
 	var blend := line.find_custom(func(p: Vector2) -> bool: return p.y>167.5)
 	# 통로 쪽은 돌의 모양과 자리를 N136·N129 사진에서 하나씩 재어 쌓는다.
+	# 타일 골목(TilePath.gd)의 벽과 한 면으로 이어지도록 남쪽 여섯 점부터 시작해 기울기를 서서히 바꾼다.
+	var footing := []
 	var heads := []
 	var crest := []
 	var run := []
+	for p: Vector2 in SOUTH_FOOT:
+		footing.append(Vector3(p.x,14.84-(155.2-p.y)*.2,-p.y))
+		heads.append(Vector3(p.x-.075*(22.85-footing[-1].y),22.85,-p.y))
+		crest.append(16.7+(p.y-135.)*.095)
+		run.append(p.y)
 	for i in blend+1:
 		var foot: Vector3 = bases[i]
-		heads.append(foot.lerp(tops[i],(22.85-foot.y)/(tops[i].y-foot.y)))
+		var head := foot.lerp(tops[i],(22.85-foot.y)/(tops[i].y-foot.y))
+		var near := 1.-smoothstep(155.2,157.4,line[i].y)
+		footing.append(foot+Vector3.RIGHT*.20*near)
+		heads.append(head+Vector3.RIGHT*(.20+.03*(22.85-foot.y))*near)
 		crest.append(tops[i].y)
 		run.append(line[i].y)
-	TracedWall.build(self,"passage",bases.slice(0,blend+1),heads,run,"PassStoneWest",TRACED.merged({"crest":crest}))
+	TracedWall.build(self,"passage",footing,heads,run,"PassStoneWest",TRACED.merged({"crest":crest}))
 	# 계단 옆은 볕에 바랜 밝은 화강암, 갈림길 쪽은 더 큰 회색 돌이다(N111 h315, N102 h270).
 	for i in range(cut,line.size()):
 		tops[i] = (bases[i] as Vector3).lerp(tops[i],(22.80-bases[i].y)/(tops[i].y-bases[i].y))
