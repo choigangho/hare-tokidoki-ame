@@ -51,6 +51,12 @@ const AGAIN := [
 ## 붉은 타일집과 돌계단 사이의 구운 옛 담. 석축(BayLane.west_bank)이 그 자리에 선다.
 const OLD_BANK := [Vector2(113.79,-81.67),Vector2(115.45,-81.65),Vector2(114.60,-82.66),Vector2(111.32,-85.40),Vector2(111.02,-85.35)]
 
+## 옛 3층집(B2352) 대문 앞의 구운 세 단과 참. 지금은 블록담 모퉁이가 막는다.
+const OLD_PORCH := [Vector2(115.5,-83.75),Vector2(115.80,-83.05),Vector2(116.12,-82.55),Vector2(116.7,-82.5),Vector2(117.45,-83.45),Vector2(117.35,-85.6),Vector2(115.4,-85.4)]
+
+static func strip_porch(src: Mesh) -> Mesh:
+	return without(src,PackedVector2Array(OLD_PORCH),29.24,.02)
+
 static func strip_bank(src: Mesh,low: float) -> Mesh:
 	return without(src,PackedVector2Array(OLD_BANK),low,.01)
 
