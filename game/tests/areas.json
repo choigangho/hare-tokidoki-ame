@@ -148,5 +148,12 @@
 	["GymLane", "res://world/districts/east/GymLane.gd", "build_gym_lane", "vh", "feet"],
 	["ShrineLane", "res://world/districts/east/ShrineLane.gd", "build_lane", "vh", "feet"],
 	["StepsProps", "res://world/districts/east/StepsProps.gd", "build", "h", "feet"]
+]},
+"E07W": {"at": [285, -112], "reach": 60, "eye": 1.9, "open": true, "parts": [
+	["Avenue", "res://world/roads/Avenue.gd", "build", "roads", ""],
+	["WestRoad", "res://world/districts/east/WestRoad.gd", "build", "wvh", "feet"],
+	["Rails", "res://world/railway/Tracks.gd", "build", "rails", ""],
+	["RailWalk", "res://world/districts/east/RailWalk.gd", "build", "railwalk", ""],
+	["BridgeGoods", "res://world/districts/east/BridgeGoods.gd", "rail_side_walk", "h", ""]
 ]}
 }

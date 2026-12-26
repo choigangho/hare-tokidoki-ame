@@ -257,14 +257,10 @@ func railside(height: Callable,asphalt: Texture2D) -> void:
 							var middle := from_part.lerp(to_part,t)+Vector3.UP*.006
 							var half := (to_part-from_part).normalized()*.008
 							span(middle-half,middle+half,.33,.03,"4b4a46")
-	var paint := StandardMaterial3D.new()
-	paint.albedo_texture = asphalt
-	paint.albedo_color = Color(.49,.505,.525)
-	paint.roughness = .95
 	var walk := MeshInstance3D.new()
 	walk.name = "RailSide"
 	walk.mesh = top.commit()
-	walk.material_override = paint
+	walk.material_override = HareWalkTar.skin(asphalt,1./.34)
 	walk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(walk)
 	var prev := Vector3.ZERO
