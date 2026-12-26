@@ -42,6 +42,16 @@
 	["MidGoods", "res://world/districts/east/MidGoods.gd", "build_mid", "wh", "feet"],
 	["EastGoods", "res://world/districts/east/EastGoods.gd", "build_east", "wh", "feet"],
 	["RearGoods", "res://world/districts/east/RearGoods.gd", "build_rear", "wh", "feet"]]},
+"N265": {"at": [299.5, -86.2], "reach": 45, "eye": 1.6, "parts": [
+	["Avenue", "res://world/roads/Avenue.gd", "build", "roads", ""],
+	["HighStreet", "res://world/districts/east/HighStreet.gd", "build", "wvh", "posts()"],
+	["TeaRow", "res://world/districts/east/TeaRow.gd", "build", "wvh", ""],
+	["StreetEast", "res://world/districts/east/StreetEast.gd", "build", "wvh", "feet"],
+	["Arcade", "res://world/districts/east/Arcade.gd", "build", "wvh", "feet"],
+	["EastStreet", "res://world/districts/east/EastStreet.gd", "build", "wvh", "feet"],
+	["EastSouth", "res://world/districts/east/EastSouth.gd", "build", "wvh", "feet"],
+	["StreetGoods", "res://world/districts/east/StreetGoods.gd", "build_goods", "wvh", "feet"],
+	["EastGoods", "res://world/districts/east/EastGoods.gd", "build_east", "wh", "feet"]]},
 "N077": {"at": [303, -188.5], "reach": 60, "eye": 1.7, "parts": [
 	["ShrineLane", "res://world/districts/east/ShrineLane.gd", "build_lane", "vh", "feet"],
 	["TeaLane", "res://world/districts/east/TeaLane.gd", "build_tea", "vh", "feet"],
