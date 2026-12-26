@@ -1,6 +1,7 @@
 shader_type spatial;
 // 거칠게 쪼갠 돌결을 찍은 외벽 판. 판마다 가로 이음이 있고, 해가 비스듬히 들면 잔 턱이 드러난다.
 uniform vec3 tint : source_color;
+uniform bool upright = false;
 varying vec3 place;
 varying vec3 facing;
 
@@ -35,7 +36,7 @@ void fragment() {
 	float fade = 1.-smoothstep(.006,.03,fwidth(p.y));
 	float h = rough_face(p);
 	vec2 slope = vec2(rough_face(p+vec2(.004,0.))-h,rough_face(p+vec2(0.,.004))-h);
-	float seam = 1.-smoothstep(.004,.009,abs(fract(p.y/.455)-.5)*.455);
+	float seam = 1.-smoothstep(.004,.009,upright ? abs(fract(p.x/1.21)-.5)*1.21 : abs(fract(p.y/.455)-.5)*.455);
 	float wash = noise(vec2(p.x*7.,p.y*.4))*.6+noise(p*vec2(1.1,.8))*.4;
 	vec3 tone = tint*mix(1.,.80+.40*h,fade)*(1.-.14*smoothstep(.55,.85,wash));
 	tone *= 1.-.45*seam*(1.-smoothstep(.01,.05,fwidth(p.y)));
