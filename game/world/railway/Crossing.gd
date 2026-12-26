@@ -24,7 +24,7 @@ const GATES := [[Vector2(-6.57,9.27),3.66,0.],[Vector2(6.81,-3.18),3.50,180.],[V
 const LIGHTS := [[Vector2(-6.71,-5.08),3.42,0.],[Vector2(7.74,-3.09),3.44,0.],[Vector2(-7.41,11.4),3.80,180.],[Vector2(6.54,9.13),3.65,180.]]
 # 경보등의 렌즈: 옆, 앞뒤, 높이, 돌린 각, 켜지는 차례. street_crossing.py 의 LAMPS 와 같다.
 const LAMPS := [[-.30,.10,2.32,0.,0],[.30,.10,2.32,0.,1],[-.30,-.10,2.32,180.,1],[.30,-.10,2.32,180.,0],[0.,.34,2.74,-62.,0]]
-const STONES := ["6d5443","5c4a3d","7a604b","4b3e35","83705f","6b4a35","5a5049"]
+const STONES := ["6a6157","57504a","7b7368","46403a","8c8579","6b5848","524e4a"]
 # 큰길 모퉁이의 판석. [철망 쪽 자리와 높이, 차도 쪽 자리와 높이]를 건널목에서 역 쪽으로 늘어놓는다.
 const CORNER := [
 	[Vector3(-3.65,-3.67,3.635),Vector3(-2.6,-3.9,3.605)],[Vector3(-4.4,-3.85,3.625),Vector3(-2.42,-4.5,3.56)],
@@ -344,7 +344,7 @@ func gravel() -> void:
 	var s := -23.
 	while s<22.:
 		var gap := maxf(PLATE.x-s,s-PLATE.y)
-		var count := 0 if gap<-1. else roundi(12.6*.5*lerpf(185.,70.,smoothstep(8.,18.,gap)))
+		var count := 0 if gap<-1. else roundi(12.6*.5*lerpf(250.,90.,smoothstep(8.,18.,gap)))
 		for k in count:
 			var at := Vector2(s+rng.randf()*.5,rng.randf_range(-3.9,8.7))
 			if at.x>PLATE.x-.12 and at.x<PLATE.y+.12:
@@ -364,7 +364,7 @@ func gravel() -> void:
 					skip = true
 			if skip:
 				continue
-			var size := rng.randf_range(.020,.046)
+			var size := rng.randf_range(.017,.036)
 			var turn := Basis.from_euler(Vector3(rng.randf_range(-.7,.7),rng.randf()*TAU,rng.randf_range(-.7,.7))).scaled(Vector3.ONE*size)
 			var shade := Color(STONES[rng.randi()%STONES.size()]).srgb_to_linear()*rng.randf_range(.72,1.12)
 			pile.put(["xing_rock_a","xing_rock_b","xing_rock_c"][k%3],Transform3D(turn,world_at(at.x,at.y,bed(at.x,at.y)+size*.22)),shade.to_html(false))

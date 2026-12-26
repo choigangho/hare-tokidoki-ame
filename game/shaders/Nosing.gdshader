@@ -1,4 +1,6 @@
 shader_type spatial;
+// 시멘트 디딤판
+#define PART_KIND 2
 uniform sampler2D grain : source_color, filter_linear_mipmap, repeat_enable;
 varying vec3 local;
 varying vec2 world;

@@ -1,4 +1,6 @@
 shader_type spatial;
+// 분체 도장한 쇠 판
+#define PART_KIND 0
 
 // UV는 전면 중앙에서 잰 미터. 한 픽셀보다 작은 철망은 평균 밝기로 수렴한다.
 float line(float x, float period, float thickness, float px) {
@@ -56,6 +58,6 @@ void fragment() {
 	paint = mix(paint,steel,panel(label+vec2(.016,.01),vec2(.033,.014),px)*line(label.y,.009,.0016,px));
 	vec2 screw = abs(p)-(COLOR.g<.5 ? vec2(.364,.253) : vec2(.21,.281));
 	ALBEDO = mix(paint,steel,1.0-smoothstep(.004-px,.006+px,length(screw)));
-	ROUGHNESS = .67;
-	SPECULAR = .26;
+	ROUGHNESS = .50;
+	SPECULAR = .45;
 }
