@@ -136,7 +136,7 @@ void fragment() {
 func roof() -> void:
 	const FROM := -1.35
 	const TO := 4.85
-	const REACH := 3.60
+	const REACH := 2.05
 	var up := func(z: float) -> float: return lerpf(3.0,2.82,(z-.05)/REACH)
 	var sheet := SurfaceTool.new()
 	sheet.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -191,12 +191,12 @@ void fragment() {
 	# 비에 검게 바랜 서까래와 가로대
 	for i in 7:
 		var x := lerpf(-1.2,4.7,i/6.)+dice.randf_range(-.03,.03)
-		var long := Vector3(0,2.70-2.88,3.45)
+		var long := Vector3(0,2.70-2.88,1.95)
 		var turn := Basis.looking_at(-long)
-		solid("wood",x,2.79,1.82,.062,.085,long.length(),["33271e","3a2c21","2d231b"][i%3],.004,turn)
-	for k in 5:
+		solid("wood",x,2.79,1.05,.062,.085,long.length(),["33271e","3a2c21","2d231b"][i%3],.004,turn)
+	for k in 3:
 		var z := .25+k*.8
 		solid("wood",1.75,up.call(z)-.035,z,6.2,.045,.05,["3d2f24","46362a","352920"][k%3],.004)
 	# 석축 위에 얹힌 굵은 받침목
-	solid("wood",1.75,2.62,3.48,6.3,.12,.11,"2f251d",.008)
+	solid("wood",1.75,2.62,1.96,6.3,.12,.11,"2f251d",.008)
 	done("LaneRoof",80.)

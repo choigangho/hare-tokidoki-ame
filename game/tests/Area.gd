@@ -123,6 +123,22 @@ func raise(part: Array) -> void:
 		gate.build(world,village.ballast_texture(),[village.surfaces.get("Asphalt031"),village.surface_texture("Concrete048")])
 		lap(part[0],t)
 		return
+	# 건널목 둘레의 보도는 동서 큰길과 선로 울타리가 선 뒤라야 놓인다. "Avenue"와 "Rails" 다음에 적는다.
+	if part[3]=="railwalk":
+		walker.east_avenue = preload("res://world/roads/EastAvenue.gd").new()
+		add_child(walker.east_avenue)
+		walker.east_avenue.stone = village.surfaces.get("Concrete034")
+		walker.east_avenue.build(world.roads,walker,village.surfaces.get("Asphalt031"))
+		var posts := PackedVector3Array()
+		for yard: Node in get_node("Rails").get_children():
+			if "fence_posts" in yard and not yard.edge.is_empty():
+				posts = yard.fence_posts
+		var curb: Node3D = load(part[1]).new()
+		curb.name = part[0]
+		add_child(curb)
+		curb.build(get_node("Avenue"),walker.east_avenue,posts,village.surfaces.get("Asphalt031"))
+		lap(part[0],t)
+		return
 	if part[3]=="studio":
 		for house: Dictionary in world.houses:
 			if house.id==part[5]:

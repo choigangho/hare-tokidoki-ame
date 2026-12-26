@@ -1,24 +1,34 @@
 extends "res://world/districts/east/TilePath.gd"
+## 통로(북 155~176)는 고정한 길이다. docs/world/lane_lock.md 를 보고, 사용자 허락 없이 바꾸지 않는다.
 ## 학교 건물 밑 통로와 북쪽 타일 계단. N116·N111·N102 사진에서 읽었다.
 ## 서쪽 높은 석축, 교사를 받치는 콘크리트 보와 기둥, 체육관 앞마당과 문, 돌담 모퉁이에서 갈라지는 두 길이다.
 ## 난간, 문기둥, 철망, 거울 같은 소품은 PassProps.gd가 놓는다.
 ## 바닥 자리와 높이는 tools/world/school_pass.py와 같다. 기둥 굵기, 담 높이, 마당 깊이는 사진 비례로 추정했다.
-const LANE := [Vector3(241.1,14.84,-155.2),Vector3(241.0,15.36,-158.),Vector3(241.05,15.90,-161.),Vector3(241.2,16.45,-164.),
-	Vector3(241.45,17.0,-167.),Vector3(241.7,17.55,-170.),Vector3(241.95,18.02,-173.),Vector3(242.15,18.12,-175.2)]
-const WEST_LINE := [Vector2(239.42,155.2),Vector2(239.4,158.),Vector2(239.45,161.),Vector2(239.6,164.),Vector2(239.85,167.),Vector2(240.15,170.),
-	Vector2(240.45,173.),Vector2(240.75,175.4),Vector2(241.27,178.5),Vector2(241.8,181.64),Vector2(241.62,183.),Vector2(240.85,185.2)]
-const EAST_LINE := [Vector2(243.2,157.),Vector2(243.3,160.),Vector2(243.3,163.),Vector2(243.2,166.),Vector2(243.1,168.5),Vector2(243.05,169.75)]
+# 길 폭과 방향은 여섯 지점 사진의 타일 줄눈을 한 장씩 따라가며 쟀다. 가운데 여덟 단 자리는 단의 발치를 잇는 비탈로 적었다.
+const LANE := [Vector3(241.34,14.84,-155.2),Vector3(241.19,15.30,-158.),Vector3(241.07,15.79,-161.),Vector3(241.12,16.28,-164.),
+	Vector3(241.45,16.83,-167.4),Vector3(241.72,17.87,-169.3),Vector3(241.74,18.046,-169.62),Vector3(242.1,18.38,-171.2),Vector3(242.3,18.62,-173.),
+	Vector3(242.35,18.75,-174.6),Vector3(242.35,18.80,-176.4)]
+# 통로 가운데 여덟 단(N129·N116·N111)
+const CLIMB_FOOT := Vector2(241.7,167.4)
+const CLIMB_COUNT := 8
+const CLIMB_RUN := .2786
+const CLIMB_LOW := 16.83
+const CLIMB_RISE := .1525
+const CLIMB_HEAD := 169.35
+const WEST_LINE := [Vector2(240.23,155.2),Vector2(240.25,158.),Vector2(240.27,161.),Vector2(240.40,164.),Vector2(240.57,167.),Vector2(240.86,170.),
+	Vector2(241.62,173.),Vector2(241.66,175.4),Vector2(241.55,178.5),Vector2(241.8,181.64),Vector2(241.62,183.),Vector2(240.85,185.2)]
+const EAST_LINE := [Vector2(242.15,157.),Vector2(241.92,160.),Vector2(241.85,163.),Vector2(242.05,166.),Vector2(242.45,167.6),Vector2(243.05,169.75)]
 const NORTH_LINE := [Vector2(243.95,184.05),Vector2(246.1,184.75),Vector2(248.3,185.45),Vector2(249.94,186.1),Vector2(252.24,187.1),Vector2(255.0,188.3)]
 const ROAD_LINE := [Vector2(243.95,184.05),Vector2(243.25,185.95),Vector2(243.3,188.),Vector2(243.35,189.5),Vector2(242.4,192.4),Vector2(241.8,194.4)]
 const GULLY_LINE := [Vector2(243.45,175.),Vector2(244.0,178.3),Vector2(244.6,181.2),Vector2(244.95,181.75),Vector2(248.93,183.1),Vector2(252.6,184.55)]
 # 이보다 북쪽의 서쪽 석축은 계단 옆 밝은 돌이다.
 const STAIR_WALL := 171.5
-const STAIR_FOOT := Vector2(242.15,175.2)
+const STAIR_FOOT := Vector2(242.35,176.4)
 const STAIR_UP := Vector2(.1644,.9864)
 const STAIR_SIDE := Vector2(.9864,-.1644)
-const STAIR_COUNT := 21
+const STAIR_COUNT := 17
 const STAIR_RUN := .30
-const STAIR_LOW := 18.12
+const STAIR_LOW := 18.80
 const STAIR_TOP := 21.60
 const FORK_FOOT := Vector2(242.75,183.3)
 const FORK_UP := Vector2(-.3401,.9404)
@@ -42,7 +52,7 @@ const GALVANIZED := "9da2a2"
 const StoneFace := preload("res://world/districts/east/StoneFace.gd")
 const TracedWall := preload("res://world/districts/east/TracedWall.gd")
 # 사진에서 재어 쌓은 석축의 돌빛과 거칠기
-const SOUTH_FOOT := [Vector2(240.18,149.58),Vector2(240.11,150.47),Vector2(240.04,151.33),Vector2(239.97,152.2),Vector2(239.89,153.13),Vector2(239.80,154.1),Vector2(239.63,155.17)]
+const SOUTH_FOOT := [Vector2(241.28,149.58),Vector2(241.22,150.47),Vector2(241.15,151.33),Vector2(241.0,152.2),Vector2(240.82,153.13),Vector2(240.58,154.1),Vector2(240.44,155.17)]
 const TRACED := {"base":"777673","rough":.030,"gap":.006,"worn":.020,"joint":"1f1c18","sunk":.055,"uneven":.026,"tilt":.09,"fine":.035,"old":.7,"pits":1.,"vivid":1.6,"hue":1.15}
 var fences: Array[Transform3D] = []
 var tan_rubble: ShaderMaterial
@@ -63,6 +73,7 @@ func build_pass(village: Node3D,height: Callable) -> void:
 	sunned.code = HareSwap.text(tan_rubble.shader.code,["	ROUGHNESS = .95;","	ALBEDO *= vec3(1.44,1.25,1.0);\n	ROUGHNESS = .95;"])
 	tan_rubble.shader = sunned
 	level_of = height
+	surface_from = village
 	gear = HareStreetProps.new()
 	gear.name = "PassGear"
 	add_child(gear)
@@ -127,25 +138,45 @@ func line_x(line: Array,north: float) -> float:
 
 func lane_paving() -> void:
 	var cells := []
-	var count := 24
-	# 어귀 타일 길(TilePath.gd)의 끝에서 줄눈을 이어받는다.
+	# 어귀 타일 길(TilePath.gd)의 끝에서 줄눈을 이어받는다. 여덟 단 자리는 비우고 위턱에서 다시 잇는다.
 	var joint := route_at(ROUTE.size()-1.)
 	var run := 0.
 	for i in ROUTE.size()-1:
 		run += (ROUTE[i] as Vector2).distance_to(ROUTE[i+1])
-	for i in count:
+	var stops := []
+	for i in 15:
+		stops.append(lerpf(155.28,CLIMB_FOOT.y+.03,i/14.))
+	for i in 9:
+		stops.append(lerpf(CLIMB_HEAD+.26,176.5,i/8.))
+	for i in stops.size()-1:
+		if i==14:
+			continue
 		var cell := []
-		for t: int in [i,i+1]:
-			var n := lerpf(154.9,175.25,float(t)/count)
+		for n: float in [stops[i],stops[i+1]]:
 			var y := lane_height(n)+.018
-			var left := line_x(WEST_LINE,n)
-			var right := line_x(EAST_LINE,n) if n<169.75 else lerpf(243.05,243.5,clampf((n-169.75)/5.5,0.,1.))
+			# 양끝은 돌면 밑으로 조금 넣어 틈이 비치지 않게 한다.
+			var left := line_x(WEST_LINE,n)-.35
+			var right := line_x(EAST_LINE,n)+.30 if n<169.75 else lerpf(243.05,243.6,clampf((n-169.75)/6.4,0.,1.))
 			# 줄눈은 서쪽 석축과 나란히 간다.
-			var at := joint.x-line_x(WEST_LINE,joint.y)
-			cell.append([Vector3(left,y,-n),Vector2(run+n-joint.y,at)])
-			cell.append([Vector3(right,y,-n),Vector2(run+n-joint.y,at-(right-left))])
+			var at := joint.x-line_x(WEST_LINE,joint.y)+.35
+			cell.append([Vector3(left,y,-n),Vector2(run+n-joint.y,at)*TILE_FIT])
+			cell.append([Vector3(right,y,-n),Vector2(run+n-joint.y,at-(right-left))*TILE_FIT])
 		cells.append([cell[0],cell[2],cell[3],cell[1]])
-	HareLaneTiles.lay(self,cells,grain,"PassPaving",HareLaneTiles.COARSE)
+	HareLaneTiles.lay(self,cells.slice(0,14),grain,"PassPaving",HareLaneTiles.COARSE)
+	HareLaneTiles.lay(self,cells.slice(14),grain,"PassPavingUp",HareLaneTiles.COARSE)
+	climb()
+
+# 통로 가운데의 여덟 단. 좌우 끝은 두 석축 속으로 들어간다. 위턱 뒤의 길바닥은 마지막 디딤판에 바로 닿는다.
+func climb() -> void:
+	const HALF := 1.25
+	step_blocks(CLIMB_FOOT,Vector2.DOWN,CLIMB_COUNT,CLIMB_RUN,CLIMB_LOW,CLIMB_RISE,HALF)
+	HareTileSteps.flight(self,surface_from,CLIMB_FOOT,Vector2.DOWN,CLIMB_COUNT,CLIMB_RUN,CLIMB_LOW,CLIMB_RISE,HALF,"ClimbSteps",.112)
+	# 위쪽 길의 마당 쪽 옆면. 길이 마당보다 높아 콘크리트 턱이 드러난다.
+	for i in 14:
+		var a := lerpf(169.5,176.5,i/14.)
+		var c := lerpf(169.5,176.5,(i+1)/14.)
+		var edge := lerpf(243.05,243.6,clampf((a-169.75)/6.4,0.,1.))
+		prism([Vector2(edge-.5,a),Vector2(edge+.06,a),Vector2(edge+.08,c),Vector2(edge-.5,c)],17.4,lane_height(a)+.012,"s#75716a")
 
 func grate(p: Vector3,up: Vector2,size: Vector2,rise := 0.) -> void:
 	var turn := turn_of(Vector2.ZERO,Vector2(up.y,-up.x))*Basis(Vector3.RIGHT,atan2(rise,.8))
@@ -172,9 +203,9 @@ func stones(line: Array,low: Callable,top: Callable,facing: float,lean: float,ca
 				piece(Vector3(m.x,y1+.14,-m.y)-turn.z*facing*(lean*(y1-y0)*.5),Vector3(a.distance_to(c)+.04,.34,.40),cap,turn)
 
 func pass_low(p: Vector2) -> float:
-	if p.y<175.2:
+	if p.y<STAIR_FOOT.y:
 		return lane_height(p.y)
-	return minf(STAIR_TOP,STAIR_LOW+(p.y-175.2)/6.3*(STAIR_TOP-STAIR_LOW))
+	return minf(STAIR_TOP,STAIR_LOW+(p.y-STAIR_FOOT.y)/5.1*(STAIR_TOP-STAIR_LOW))
 
 # 남쪽 끝은 난간이 선 낮은 단이고, 159m 언저리에서 곡선을 그리며 교사 높이로 솟는다(N129).
 func west_top(p: Vector2) -> float:
@@ -260,9 +291,10 @@ func west_stones(village: Node3D) -> void:
 	for i in range(1,3):
 		var a: Vector2 = WEST_LINE[i]+Vector2(-1.08,2.2 if i==1 else 0.)
 		var c: Vector2 = WEST_LINE[i+1]+Vector2(-1.08,0)
-		prism([a,c,c+Vector2(-.75,0),a+Vector2(-.75,0)],18.4,22.86,"s#6f6a5c")
+		prism([a,c,c+Vector2(-1.6,0),a+Vector2(-1.6,0)],18.4,22.86,"s#6f6a5c")
 	# 낮은 단 위의 회색 난간 울타리
-	fence_line([Vector2(238.75,154.9),Vector2(238.78,156.5)],[19.2,19.2],1.0,GALVANIZED)
+	fence_line([Vector2(239.5,154.9),Vector2(239.53,156.5)],[19.2,19.2],1.0,GALVANIZED)
+	prism([Vector2(239.75,154.6),Vector2(239.7,158.4),Vector2(238.0,158.4),Vector2(238.0,154.6)],15.,18.98,"s#6f6a5c")
 	# 콘크리트 턱과 벽 사이를 흙으로 채운다. 밖은 교사 옆 마당이다.
 	for i in range(3,9):
 		var a: Vector2 = WEST_LINE[i]
@@ -270,7 +302,7 @@ func west_stones(village: Node3D) -> void:
 		# 뒤로 누운 돌면보다 앞으로 나오지 않게 기운 만큼 물린다.
 		var ia := Vector2(-LEAN_WEST*(west_top(a)-pass_low(a))-.22,0)
 		var ic := Vector2(-LEAN_WEST*(west_top(c)-pass_low(c))-.22,0)
-		prism([a+ia,c+ic,c+Vector2(-1.3,0),a+Vector2(-1.3,0)],20.5,23.12,"s#6f6a5c")
+		prism([a+ia,c+ic,c+Vector2(-2.3,0),a+Vector2(-2.3,0)],20.5,23.12,"s#6f6a5c")
 
 # 곧은 굵은 관. joints는 이음매 자리(0~1)다.
 func drain_pipe(foot: Vector3,head: Vector3,r: float,joints: Array,tint:="d5d6d0") -> void:
@@ -292,7 +324,7 @@ func east_ledge(village: Node3D) -> void:
 	const TOP := 19.5
 	const LEAN_EAST := .075
 	# 어귀의 굽은 담(SchoolFront.gd)까지 같은 돌로 잇는다.
-	var line: Array[Vector2] = [Vector2(247.62,154.69),Vector2(245.95,153.87),Vector2(244.5,153.40),Vector2(243.48,153.82),Vector2(243.01,155.1),Vector2(242.93,156.2)]
+	var line: Array[Vector2] = [Vector2(247.62,154.69),Vector2(245.95,153.87),Vector2(244.5,153.42),Vector2(243.2,153.65),Vector2(242.5,154.4),Vector2(242.24,155.5),Vector2(242.17,156.2)]
 	for i in EAST_LINE.size()-1:
 		line.append(EAST_LINE[i])
 		line.append(((EAST_LINE[i] as Vector2)+EAST_LINE[i+1])*.5)
@@ -304,7 +336,7 @@ func east_ledge(village: Node3D) -> void:
 		var u := (line[mini(i+1,line.size()-1)]-line[maxi(i-1,0)]).normalized()
 		var y0 := lane_height(p.y)
 		var y1 := TOP-.40
-		bases.append(Vector3(p.x-.32*smoothstep(156.4,156.9,p.y)*(1.-smoothstep(157.5,160.,p.y)),y0,-p.y))
+		bases.append(Vector3(p.x,y0,-p.y))
 		tops.append((bases[i] as Vector3)+Vector3(u.y,0,u.x)*lerpf(.022,LEAN_EAST,smoothstep(157.,159.5,p.y))*(y1-y0)+Vector3.UP*(y1-y0))
 	# 골목 쪽은 짙은 잿빛이고(N138) 통로로 돌아들면 갈색으로 묵었다(N129).
 	# 모퉁이를 돌면 네모에 가까운 큰 돌을 비스듬히 끼웠다(N129 h45).
@@ -339,7 +371,7 @@ func stair_walls(village: Node3D) -> void:
 	var low_line := HareTileSteps.offset_line(GULLY_LINE,.30)
 	for i in GULLY_LINE.size():
 		var p: Vector2 = GULLY_LINE[i]
-		var y1 := STAIR_LOW+(p.y-175.2)/6.0*(STAIR_TOP-STAIR_LOW)-.06 if p.y<181.3 and p.x<244.7 else lerpf(21.62,22.50,clampf((p.x-244.7)/4.,0.,1.))
+		var y1 := gully_top(p.y) if p.y<181.3 and p.x<244.7 else lerpf(21.62,22.50,clampf((p.x-244.7)/4.,0.,1.))
 		feet_line.append(Vector3(low_line[i].x,17.95,-low_line[i].y))
 		tops_line.append(Vector3(low_line[i].x,maxf(y1+.02,18.05),-low_line[i].y)-Vector3(0,0,.0))
 	StoneFace.wall(self,village,feet_line,tops_line,1.,.30,StoneFace.RUST,"GullyStone",112,1.,.8,{"laid":-30.,"plain":true})
@@ -357,6 +389,10 @@ func stair_walls(village: Node3D) -> void:
 		skirt_feet.append(Vector3(x-.115*(y-lane_height(n))+.075,y,-n))
 		skirt_tops.append(Vector3(maxf(244.2-.2911*(n-166.1)+.18,x-.2),23.5,-n))
 	HareTileSteps.skirt(self,village,skirt_feet,skirt_tops,"PassSkirt")
+
+# 계단 오른쪽 턱의 윗선. 발치 앞에서는 길 높이다.
+func gully_top(north: float) -> float:
+	return STAIR_LOW+maxf(0.,north-STAIR_FOOT.y)/4.9*(STAIR_TOP-STAIR_LOW)-.06
 
 func fence_line(line: Array,base: Array,tall: float,tint: String) -> void:
 	for k in line.size()-1:
@@ -412,9 +448,9 @@ func overpass() -> void:
 		var a := corner+north*s
 		beam.call(a,a+west*(5.0-s*.28),22.1,22.8,.34)
 	# 길가의 굵은 기둥. 모양은 PassMarks.gd가 만든다.
-	var foot := Vector3(242.72,0,-167.35)
 	var turn := Basis(Vector3.UP,.10)
-	feet.append(foot+Vector3.UP*17.0)
+	for s: float in [-.38,0.,.38]:
+		feet.append(HarePassMarks.PILLAR+Basis(Vector3.UP,HarePassMarks.PILLAR_TURN)*Vector3(0,0,s)+Vector3.UP*18.1)
 	# 체육관 모퉁이 쪽 기둥
 	piece(Vector3(243.62,20.3,-169.2),Vector3(.42,3.4,.42),DARK_CONCRETE,turn)
 
@@ -436,7 +472,7 @@ func tile_stairs(village: Node3D) -> void:
 	HareLaneTiles.lay(self,rows,grain,"PassStairTiles",HareLaneTiles.COARSE)
 	# 계단 오른쪽 콘크리트 갓과 손잡이
 	var low := spot(STAIR_FOOT,STAIR_UP,-.25,1.38,STAIR_LOW+.10)
-	var high := spot(STAIR_FOOT,STAIR_UP,6.45,1.38,STAIR_TOP+.12)
+	var high := spot(STAIR_FOOT,STAIR_UP,5.25,1.38,STAIR_TOP+.12)
 	var kerb := SurfaceTool.new()
 	kerb.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var chance := RandomNumberGenerator.new()
@@ -486,7 +522,7 @@ func gully(village: Node3D) -> void:
 	var ground := func(_p: Vector2) -> float: return 18.3
 	var top := func(p: Vector2) -> float:
 		if p.y<181.3 and p.x<244.7:
-			return STAIR_LOW+(p.y-175.2)/6.0*(STAIR_TOP-STAIR_LOW)-.06
+			return gully_top(p.y)
 		return lerpf(21.62,22.50,clampf((p.x-244.7)/4.,0.,1.))
 	var inner := func(p: Vector2) -> float: return top.call(p)-.35
 	stones(GULLY_LINE,ground,inner,1.,.04,"s#6d695f","s#4d483f")
@@ -499,7 +535,7 @@ func gully(village: Node3D) -> void:
 	chance.seed = 102
 	StoneFace.cement(panel,from-Vector3.UP*.45,to-Vector3.UP*.45,1.0,.15,chance,"8a8478","4a4539",.5)
 	# 계단 옆 턱의 끝과 비탈 판 사이를 잇는다.
-	var kerb_end := spot(STAIR_FOOT,STAIR_UP,6.40,1.38,STAIR_TOP-.28)
+	var kerb_end := spot(STAIR_FOOT,STAIR_UP,5.20,1.38,STAIR_TOP-.28)
 	StoneFace.cement(panel,kerb_end,from-Vector3.UP*.45,.80,.22,chance,"8a8478","4a4539",.5)
 	StoneFace.cement_done(panel,self,village,"RampPanel")
 	for i in 12:
@@ -545,6 +581,9 @@ func plaster_wall(line: Array,low: Callable,top: Callable,facing: float) -> void
 func yard_front() -> void:
 	prism([Vector2(243.0,169.7),Vector2(243.4,175.05),Vector2(245.75,175.1),Vector2(246.95,170.7)],17.3,YARD_LEVEL,"s#75716a")
 	prism([Vector2(243.4,175.),Vector2(244.05,178.3),Vector2(244.85,178.6),Vector2(245.8,175.)],17.3,YARD_LEVEL+.002,"s#75716a")
+	# 길에서 마당으로 내려서는 낮은 두 단
+	prism([Vector2(243.2,171.75),Vector2(243.62,171.75),Vector2(243.62,173.45),Vector2(243.3,173.45)],17.5,18.39,"s#7b766c")
+	prism([Vector2(243.6,171.75),Vector2(243.92,171.75),Vector2(243.92,173.45),Vector2(243.6,173.45)],17.5,18.22,"s#7b766c")
 	# 문이 있는 면. x는 동쪽 끝에서 서쪽으로 잰다.
 	frame(DOOR_AT,DOOR_X)
 	# 학교 뼈대의 벽기둥(.17)이 비치지 않을 만큼 앞으로 낸다.

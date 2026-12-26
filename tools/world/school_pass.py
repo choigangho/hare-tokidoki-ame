@@ -5,17 +5,26 @@ import numpy as np
 import shapely
 from shapely import LineString,Polygon,contains_xy,unary_union
 
+# 북 155~176은 고정한 길(docs/world/lane_lock.md)
 # 길 가운데(동, 북, 높이)
-ROUTE = np.array([(241.1,155.2,14.84),(241.0,158.,15.36),(241.05,161.,15.90),(241.2,164.,16.45),(241.45,167.,17.0),
-                  (241.7,170.,17.55),(241.95,173.,18.02),(242.15,175.2,18.12)])
+ROUTE = np.array([(241.34,155.2,14.84),(241.19,158.,15.30),(241.07,161.,15.79),(241.12,164.,16.28),(241.45,167.4,16.83),
+                  (241.72,169.3,17.87),(241.74,169.62,18.046),(242.1,171.2,18.38),(242.3,173.,18.62),(242.35,174.6,18.75),(242.35,176.4,18.80)])
+# 통로 가운데 여덟 단(N129·N116·N111): 발치의 북쪽 자리, 디딤, 발치 높이, 한 단
+CLIMB,CLIMB_RUN,CLIMB_LOW,CLIMB_RISE,CLIMB_COUNT = 167.4,.2786,16.83,.1525,8
+# 타일 골목의 길 바닥. 서쪽은 석축 발치, 동쪽은 집 기단까지이고 높이는 가운데를 따라 잰 값이다(TilePath.gd WEST_FOOT·EAST_FOOT).
+ALLEY = Polygon([(241.9,138.3),(242.05,139.6),(242.1,142.),(241.82,144.),(241.52,146.),(241.34,148.),(241.28,149.5),(241.19,151.),(240.92,152.6),(240.55,154.2),(240.43,155.3),
+                 (242.25,155.3),(242.4,154.4),(243.0,153.6),(243.5,153.2),(243.5,150.8),(242.95,150.3),(243.6,146.35),(243.15,146.3),(243.48,144.1),(243.85,144.05),(244.75,138.9),(243.6,138.3)])
+ALLEY_Z = np.array([(138,12.43),(139,12.65),(140,12.89),(141,13.17),(142,13.40),(143,13.62),(144,13.81),(145,13.97),(146,14.12),(147,14.24),(148,14.34),(149,14.41),(150,14.47),(151,14.50),(152,14.54),(153,14.61),(154,14.69),(155.2,14.84)])
 # 석축의 가운데 줄. 왼쪽은 남쪽 어귀에서 계단 위 갈림까지, 오른쪽은 체육관 남쪽 담에서 마당까지다.
-WEST = [(239.42,155.2),(239.4,158.),(239.45,161.),(239.6,164.),(239.85,167.),(240.15,170.),(240.45,173.),(240.75,175.4),
+WEST = [(240.23,155.2),(240.25,158.),(240.27,161.),(240.40,164.),(240.57,167.),(240.86,170.),(241.62,173.),(241.66,175.4),
         (241.8,181.64),(241.62,183.),(240.85,185.2)]
-EAST = [(243.2,157.),(243.3,160.),(243.3,163.),(243.2,166.),(243.1,168.5),(243.05,169.75)]
+EAST = [(242.15,157.),(241.92,160.),(241.85,163.),(242.05,166.),(242.45,167.6),(243.05,169.75)]
+# 옛 땅을 걷어 내는 너비. 새 석축 뒤로 옛 흙이 비어져 나오지 않게 처음 판 자리를 그대로 쓴다.
+DUG = [(239.42,155.2),(239.4,158.),(239.45,161.),(239.6,164.),(239.85,167.),(240.15,170.),(240.45,173.),(240.75,175.4),(241.8,181.64)]
 # 곧은 계단
-FOOT = np.array([242.15,175.2]); UP = np.array([.1644,.9864]); SIDE = np.array([.9864,-.1644])
-COUNT,TREAD,HALF = 21,.30,1.2
-LOW,TOP = 18.12,21.60
+FOOT = np.array([242.35,176.4]); UP = np.array([.1644,.9864]); SIDE = np.array([.9864,-.1644])
+COUNT,TREAD,HALF = 17,.30,1.2
+LOW,TOP = 18.80,21.60
 RISE = (TOP-LOW)/COUNT
 # 갈림: 서북쪽 여섯 단과 동쪽 비탈
 NW = np.array([242.75,183.3]); NW_UP = np.array([-.3401,.9404]); NW_SIDE = np.array([.9404,.3401])
@@ -36,10 +45,10 @@ ends = NW+NW_UP*NW_COUNT*NW_TREAD
 FLIGHT = Polygon([NW-NW_SIDE,NW+NW_SIDE,ends+NW_SIDE,ends-NW_SIDE])
 SLOPE = Polygon([RAMP-RAMP_SIDE*RAMP_HALF,RAMP+RAMP_UP*RAMP_LONG-RAMP_SIDE*RAMP_HALF,
                  RAMP+RAMP_UP*RAMP_LONG+RAMP_SIDE*RAMP_HALF,RAMP+RAMP_SIDE*RAMP_HALF])
-SPINE = Polygon([*WEST[:9],(244.4,181.2),(243.45,175.1),(243.2,171.6),*EAST[::-1],(243.2,155.2)])
+SPINE = Polygon([*DUG,(244.4,181.2),(243.45,175.1),(243.2,171.6),(243.05,169.75),(243.3,163.),(243.2,155.2)])
 AREA = unary_union([SPINE,CROSS.buffer(.12),FLIGHT.buffer(.08),SLOPE.buffer(.02),LINK,YARD.buffer(.1),GULLY.buffer(.02)]).buffer(.03).buffer(-.03)
 AREA = Polygon(AREA.exterior)
-BANK = Polygon([(243.0,157.),(246.6,159.3),(243.9,170.),(243.0,170.)])
+BANK = Polygon([(242.0,157.),(246.6,159.3),(243.9,170.),(243.0,170.),(241.9,163.)])
 # 옛 지붕 계단(교사 옆에서 LN099까지)
 OLD = Polygon([(240.5,178.5),(245.,178.5),(245.,188.),(240.5,188.)])
 GYM_TOP = Polygon([(275.29,166.76),(245.85,158.79),(240.64,178.03),(270.08,185.99)]).buffer(.3)
@@ -170,8 +179,8 @@ def story(name,pos,tri):
 
 
 def paving(z,mask,x0,y0,scale):
-    left,low = 236,154
-    iy,ix = np.indices((36*scale,20*scale))
+    left,low = 236,137
+    iy,ix = np.indices((53*scale,20*scale))
     iy += (low-y0)*scale; ix += (left-x0)*scale
     x,y = ix/scale+x0,iy/scale+y0
     wall = unary_union([LineString(NORTHERN),LineString(WESTERN),LineString(WEST),LineString(EAST)]).buffer(.2)
@@ -183,11 +192,14 @@ def paving(z,mask,x0,y0,scale):
     line = LineString(ROUTE[:,:2]); along = shapely.line_locate_point(line,shapely.points(x,y))
     mark = np.r_[0,np.cumsum(np.linalg.norm(np.diff(ROUTE[:,:2],axis=0),axis=1))]
     grade = np.interp(along,mark,ROUTE[:,2])
-    lane = Polygon([(241.1-1.5,154.8),*[(a+.2,b) for a,b in WEST[:8]],(243.2,175.25),(243.,171.6),*[(a-.2,b) for a,b in EAST[::-1]],(242.9,154.8)])
+    put(ALLEY,np.interp(y,*ALLEY_Z.T))
+    lane = Polygon([(240.6,155.),*[(a+.2,b) for a,b in WEST[:8]],(241.7,176.7),(243.5,176.4),(243.25,173.5),(243.1,171.6),*[(a-.2,b) for a,b in EAST[::-1]],(242.1,155.)])
     put(lane,grade)
+    s = y-CLIMB; hit = contains_xy(lane,x,y)&(s>=0)&(y<169.63)
+    level[hit] = CLIMB_LOW+CLIMB_RISE*np.clip(np.floor(s[hit]/CLIMB_RUN)+1,0,CLIMB_COUNT)
     s,d = (np.stack([x,y],-1)-FOOT)@UP,(np.stack([x,y],-1)-FOOT)@SIDE
     put(CROSS.buffer(.1),TOP)
-    steps = (s>=0)&(s<COUNT*TREAD)&(abs(d)<HALF)
+    steps = (s>=0)&(s<COUNT*TREAD)&(abs(d)<HALF)&(x>np.interp(y,*np.array(WEST[6:9]).T[::-1])+.2)
     level[steps] = LOW+RISE*(np.floor(s[steps]/TREAD)+1)
     s = (np.stack([x,y],-1)-RAMP)@RAMP_UP; d = (np.stack([x,y],-1)-RAMP)@RAMP_SIDE
     slope = (s>=0)&(s<RAMP_LONG+.3)&(abs(d)<RAMP_HALF)
@@ -198,15 +210,15 @@ def paving(z,mask,x0,y0,scale):
     link = contains_xy(LINK,x,y)&~climb&(s>=NW_COUNT*NW_TREAD)
     level[link] = np.interp(s[link],[NW_COUNT*NW_TREAD,NW_COUNT*NW_TREAD+2.],[TOP+NW_RISE*NW_COUNT,22.90])
     # 마당과 문 앞 네 단
-    gate = Polygon([(242.9,171.75),(243.9,171.75),(243.9,173.45),(242.9,173.45)])
+    gate = Polygon([(242.9,171.75),(243.92,171.75),(243.92,173.45),(242.9,173.45)])
     inner = Polygon([(243.5,170.35),(246.55,171.2),(244.95,177.3),(244.05,176.8),(243.65,173.4)])
     put(inner,YARD_Z)
-    hit = contains_xy(gate,x,y)&~(contains_xy(lane,x,y)&(x<243.05)); level[hit] = YARD_Z
+    hit = contains_xy(gate,x,y)&~contains_xy(lane,x,y); level[hit] = np.where(x[hit]<243.62,18.39,18.22)
     e = np.stack([x,y],-1)-DOOR; u,v = e@ALONG,e@OUT
     porch = (abs(u)<1.3)&(v>.2)&(v<1.8)
     level[porch] = FLOOR-(FLOOR-YARD_Z)/4*np.clip(np.floor((v[porch]-.9)/.30)+1,0,3)
     # 기둥, 배수구 옆 문기둥, 계단 손잡이 받침
-    posts = unary_union([Polygon([(242.2,166.6),(243.2,166.6),(243.2,168.1),(242.2,168.1)]),
+    posts = unary_union([Polygon([(242.60,169.33),(243.47,169.58),(243.13,170.79),(242.26,170.53)]),
                          shapely.Point(243.25,171.5).buffer(.32),shapely.Point(243.45,173.75).buffer(.32)])
     shut |= contains_xy(posts,x,y)
     walk = np.isfinite(level)&~contains_xy(posts,x,y)

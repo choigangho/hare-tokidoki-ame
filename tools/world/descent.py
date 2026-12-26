@@ -13,7 +13,7 @@ def asphalt(source):
 def covers(source):
     # 체육관 아래 굽이부터는 쉼터 쪽 포장 가장자리를 따라 돌 포장 광장(plaza.py) 앞까지 잇는다.
     # 각 판을 아스팔트 삼각형으로 잘라 경사와 횡단 기울기가 바뀌어도 판이 뜨지 않는다.
-    line = np.array([[242.48,150.05],[242.25,149],[242.25,137.6],[241.49,133.4],
+    line = np.array([[242.25,138.2],[242.25,137.6],[241.49,133.4],
                      [241.49,127.3]])
     part = project(asphalt(source),line)
     # 마지막 한 장이 온전한 쇠살 덮개가 되도록 7장 단위 무늬의 시작 위치를 옮긴다.
@@ -65,7 +65,7 @@ def project(tri,line,half=.205,material="Drain",rgb=(.5,.5,.5)):
 def fences(source):
     # 동쪽 끝 차도 삼각형의 단면에서 같은 거리를 물린다. 흙길로 나가는 갈래는 비운다. 육교 옆은 광장이다.
     q = asphalt(source)
-    for top,bottom,count in [(139.4,132.6,6)]:
+    for top,bottom,count in [(138.2,132.6,5)]:
         rail = []
         for y in np.linspace(top,bottom,count+1):
             a = q[(q[:,:,2].min(1)<-y)&(q[:,:,2].max(1)>=-y)]

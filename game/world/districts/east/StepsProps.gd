@@ -45,7 +45,7 @@ func board_corner() -> void:
 	var post := ground(239.32,-133.70,11.5)
 	stand("post_route",post,.5)
 	feet.append(post)
-	var bed := stand("bed_block",ground(240.75,-136.2,11.6)*Vector3(1,1,0)+Vector3(-.66,0,-136.45),1.29)
+	var bed := stand("bed_block",ground(241.3,-135.3,11.7)*Vector3(0,1,0)+Vector3(240.95,0,-135.6),.55)
 	for x: float in [-.5,0.,.5]:
 		feet.append(bed*Vector3(x,0,.45))
 	var mural := Transform3D(Basis(Vector3.UP,-.03)*Basis(Vector3.RIGHT,-.05),Vector3(236.4,12.95,-134.60))
@@ -127,8 +127,4 @@ func cycles() -> void:
 		var p := house*Vector3(9.5+i*.52,0,.92)
 		var foot := ground(p.x,p.z,12.8)
 		stand("school_bike_child" if i==2 else "bike_city" if i%3 else "bike_sport",foot+Vector3.UP*.03,angle+.62+.05*sin(i*3.1),tints[i])
-		feet.append(foot)
-	for i in 2:
-		var foot := ground(242.75-.05*i,-153.4-i*.75,14.7)
-		stand("bike_city",foot+Vector3.UP*.03,1.25,["c9ccca","3f5f8a"][i])
 		feet.append(foot)

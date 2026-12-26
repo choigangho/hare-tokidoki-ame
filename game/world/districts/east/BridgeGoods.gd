@@ -235,17 +235,10 @@ func rail_side_walk(height: Callable) -> void:
 					tool.add_index(n)
 		count += 1
 	tool.generate_tangents()
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = avenue.grain
-	mat.albedo_color = Color("5f5f60")
-	mat.roughness = .93
-	mat.uv1_scale = Vector3(.5,.5,1.)
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	var node := MeshInstance3D.new()
 	node.name = "RailSideWalk"
 	node.mesh = tool.commit()
-	node.material_override = mat
+	node.material_override = HareWalkTar.skin(avenue.grain)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.visibility_range_end = 140.
 	add_child(node)

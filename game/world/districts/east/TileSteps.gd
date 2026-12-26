@@ -24,16 +24,16 @@ static func offset_line(line: Array,push: float) -> Array:
 		made.append(p+mid*push/maxf(mid.dot(n),.5))
 	return made
 
-# 둥근 코가 달린 타일 단. 폭 15cm 타일을 한 장씩 놓아 사이가 실제로 파였고, 장마다 높이와 기울기가 조금씩 다르다.
-static func flight(parent: Node3D,village: Node3D,origin: Vector2,up: Vector2,count: int,run: float,low: float,rise: float,half: float,label: String) -> void:
+# 둥근 코가 달린 타일 단. tile 폭의 타일을 한 장씩 놓아 사이가 실제로 파였고, 장마다 높이와 기울기가 조금씩 다르다.
+static func flight(parent: Node3D,village: Node3D,origin: Vector2,up: Vector2,count: int,run: float,low: float,rise: float,half: float,label: String,tile := .15) -> void:
 	var node := MeshInstance3D.new()
 	node.name = label
-	node.mesh = HareVault.mesh([HareTileSteps],[origin,up,count,run,low,rise,half],stepped.bind(origin,up,count,run,low,rise,half))
-	node.material_override = step_skin(village,rise,half*2.)
+	node.mesh = HareVault.mesh([HareTileSteps],[origin,up,count,run,low,rise,half,tile],stepped.bind(origin,up,count,run,low,rise,half,tile))
+	node.material_override = step_skin(village,rise,half*2.,tile)
 	node.visibility_range_end = 120.
 	parent.add_child(node)
 
-static func stepped(origin: Vector2,up: Vector2,count: int,run: float,low: float,rise: float,half: float) -> ArrayMesh:
+static func stepped(origin: Vector2,up: Vector2,count: int,run: float,low: float,rise: float,half: float,tile := .15) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var right := Vector2(up.y,-up.x)
@@ -42,7 +42,7 @@ static func stepped(origin: Vector2,up: Vector2,count: int,run: float,low: float
 	# [앞뒤, 높이, 법선의 앞뒤, 법선의 높이, 부분(0 디딤판, .5 코, 1 앞면)]
 	var section := [[.006,-rise,-1.,0.,1.],[.006,-.062,-1.,0.,1.],[-.020,-.056,-.5,-.8,.6],[-.024,-.046,-1.,0.,.5],[-.024,-.016,-1.,.1,.5],
 		[-.018,-.005,-.7,.7,.4],[-.006,0.,-.2,1.,.1],[.05,0.,0.,1.,0.],[run+.012,0.,0.,1.,0.]]
-	var columns := maxi(1,roundi(half*2./.15))
+	var columns := maxi(1,roundi(half*2./tile))
 	var wide := half*2./columns
 	var dice := RandomNumberGenerator.new()
 	dice.seed = hash(origin)
@@ -94,7 +94,7 @@ float cloud(vec2 p) {
 """
 
 # 바닥 타일(LaneTiles.gd)과 같은 푸른 회색 인조석. 디딤판은 희고, 코 밑과 줄눈 둘레만 짙다.
-static func step_skin(village: Node3D,rise: float,wide: float) -> ShaderMaterial:
+static func step_skin(village: Node3D,rise: float,wide: float,tile := .15) -> ShaderMaterial:
 	var shader := Shader.new()
 	shader.code = """shader_type spatial;
 uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -173,7 +173,7 @@ void fragment() {
 		mat.set_shader_parameter("scanned",1.)
 	mat.set_shader_parameter("rise",rise)
 	mat.set_shader_parameter("wide",wide)
-	mat.set_shader_parameter("pitch",wide/maxi(1,roundi(wide/.15)))
+	mat.set_shader_parameter("pitch",wide/maxi(1,roundi(wide/tile)))
 	return mat
 
 # 교사 벽에서 석축으로 비스듬히 흘러내린 콘크리트(N111 h225·h270). feet는 돌면 위의 아래 끝, tops는 벽선의 위 끝이다.

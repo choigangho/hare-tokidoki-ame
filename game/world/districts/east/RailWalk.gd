@@ -80,7 +80,7 @@ func surface(first: float,last: float) -> void:
 	var node := MeshInstance3D.new()
 	node.name = "RailWalkTop" if first<0. else "RailWalkEast"
 	node.mesh = tool.commit()
-	node.material_override = pavement()
+	node.material_override = HareWalkTar.skin(grain,1.,BAND)
 	add_child(node)
 	# 울타리 뒤 흙. 자갈 도상 밑까지 이어진다.
 	for i in count:
@@ -125,42 +125,7 @@ func ramps() -> void:
 	var wedge := MeshInstance3D.new()
 	wedge.name = "CrossingRamp"
 	wedge.mesh = slope.commit()
-	var shader := Shader.new()
-	shader.code = """shader_type spatial;
-#define PART_KIND 2
-render_mode cull_disabled;
-uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform vec4 reach;
-varying vec2 at;
-void vertex() { at = UV; }
-void fragment() {
-	float grit = texture(grain,at*.86).r;
-	float scuff = texture(grain,at*.283).r;
-	float wear = texture(grain,at*vec2(.107,.151)).r;
-	// 연석 쪽은 보도의 아스팔트가 그대로 지나가고 그 안쪽만 오래된 콘크리트다(N186).
-	vec3 road = vec3(.046,.048,.051)*(.62+1.05*grit+.9*scuff)*mix(.86,1.12,smoothstep(.12,.3,wear));
-	vec3 slab = vec3(.079,.079,.078)*(.80+.22*grit+.42*scuff);
-	// 물이 고였다 마른 얼룩과 바퀴가 닿는 두 줄
-	slab *= mix(.72,1.05,smoothstep(.10,.30,wear+.12*(scuff-.2)));
-	slab *= 1.-.16*(smoothstep(.45,.1,abs(at.x-16.8))+smoothstep(.45,.1,abs(at.x-18.2)));
-	// 양옆과 울타리 밑에 쌓인 흙
-	float rim = min(at.x-reach.x,reach.y-at.x)+.3*(scuff-.2);
-	slab = mix(slab,vec3(.066,.061,.049)*(.8+.6*grit),.65*(1.-smoothstep(.0,.5,rim))*smoothstep(7.1,7.9,at.y));
-	float px = max(fwidth(at.x),fwidth(at.y));
-	float edge = 1.-smoothstep(-.01-px,.01+px,at.y-6.98-.05*(scuff-.2));
-	// 이어 친 줄과 가로로 간 금
-	float seam = 1.-smoothstep(.006,.012+px,abs(at.y-7.9+.05*(wear-.2)));
-	slab *= 1.-.5*seam;
-	vec3 base = mix(slab,road,edge);
-	base *= 1.-.4*(1.-smoothstep(.0,.025+px,abs(at.y-6.98)));
-	ALBEDO = base;
-	EMISSION = base*.45*edge;
-	SPECULAR = mix(.35,.18,edge);
-	ROUGHNESS = .92;
-}"""
-	var cement := ShaderMaterial.new()
-	cement.shader = shader
-	cement.set_shader_parameter("grain",grain)
+	var cement := HareWalkTar.skin(grain,1.,0.,preload("res://shaders/CrossingRamp.gdshader"))
 	cement.set_shader_parameter("reach",Vector4(RAMP.x-FLARE,RAMP.y+FLARE,0.,0.))
 	wedge.material_override = cement
 	add_child(wedge)
@@ -192,48 +157,6 @@ static func gate_feet() -> Array[Vector3]:
 		var p := ORIGIN+AXIS*item.x+Vector2(-AXIS.y,AXIS.x)*item.y
 		rows.append(Vector3(p.x,top(item.x)+item.z,-p.y))
 	return rows
-
-func pavement() -> ShaderMaterial:
-	var shader := Shader.new()
-	shader.code = """shader_type spatial;
-#define PART_KIND 2
-uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform float band;
-varying vec2 at;
-float hash(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
-void vertex() { at = UV; }
-void fragment() {
-	float grit = texture(grain,at*.86).r;
-	float scuff = texture(grain,at*.283).r;
-	float wear = texture(grain,at*vec2(.107,.151)).r;
-	float px = max(fwidth(at.x),fwidth(at.y));
-	vec3 road = vec3(.046,.048,.051)*(.62+1.05*grit+.9*scuff);
-	road *= mix(.86,1.12,smoothstep(.12,.3,wear));
-	// 울타리 밑의 콘크리트 판. 줄마다 어긋나게 놓이고 색이 조금씩 다르다.
-	vec2 size = vec2(.60,.305);
-	vec2 p = at/size;
-	p.x += .5*mod(floor(p.y),2.);
-	vec2 f = fract(p)*size;
-	vec2 e = min(f,size-f);
-	float seam = (1.-smoothstep(.004,.006+px,min(e.x,e.y)))*(1.-smoothstep(.03,.10,px));
-	vec3 slab = vec3(.112,.109,.102)*(.70+.22*hash(floor(p))+.75*grit+.55*scuff);
-	slab *= mix(1.,.42,seam);
-	// 울타리 밑에 쌓인 흙과 이끼
-	float dirt = 1.-smoothstep(.02,.30,at.y+.35*(scuff-.2));
-	slab = mix(slab,vec3(.105,.088,.062)*(.7+1.3*grit),dirt*.85);
-	float edge = smoothstep(band-.004-px,band+.004+px,at.y);
-	vec3 base = mix(slab,road,edge);
-	base *= 1.-.45*(1.-smoothstep(.0,.02+px,abs(at.y-band)))*(1.-smoothstep(.03,.10,px));
-	ALBEDO = base;
-	EMISSION = base*.45*edge;
-	SPECULAR = mix(.5,.18,edge);
-	ROUGHNESS = .9;
-}"""
-	var mat := ShaderMaterial.new()
-	mat.shader = shader
-	mat.set_shader_parameter("grain",grain)
-	mat.set_shader_parameter("band",BAND)
-	return mat
 
 # 마른 줄기 풀을 한여름 빛으로 물들인다. 이삭 끝만 누렇게 남는다.
 func greened(source: ArrayMesh) -> ArrayMesh:

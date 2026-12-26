@@ -4,7 +4,7 @@ extends Node3D
 ## 돌기둥, 문패, 철판에는 글을 새기지 않았다. 난간에 묶은 철판의 그림과 마당 안쪽 기계 함의 옆면은 지어냈다.
 const Pass := preload("res://world/districts/east/SchoolPass.gd")
 const Tile := preload("res://world/districts/east/TileProps.gd")
-const YARD_NET := [Vector3(241.02,23.2,-178.5),Vector3(241.55,23.2,-181.64),Vector3(241.34,23.2,-182.95),Vector3(240.60,23.2,-185.2)]
+const YARD_NET := [Vector3(241.30,23.2,-178.5),Vector3(241.55,23.2,-181.64),Vector3(241.34,23.2,-182.95),Vector3(240.60,23.2,-185.2)]
 var level_of: Callable
 var gear: HareStreetProps
 var steel: HareStreetProps
@@ -71,7 +71,7 @@ func rail(points: Array) -> void:
 
 func rails() -> void:
 	var low := spot(Pass.STAIR_FOOT,Pass.STAIR_UP,-.25,1.38,Pass.STAIR_LOW+.30)
-	var high := spot(Pass.STAIR_FOOT,Pass.STAIR_UP,6.45,1.38,Pass.STAIR_TOP+.32)
+	var high := spot(Pass.STAIR_FOOT,Pass.STAIR_UP,5.25,1.38,Pass.STAIR_TOP+.32)
 	var from := spot(Pass.RAMP_FOOT,Pass.RAMP_UP,.05,1.22,21.90)
 	var to := spot(Pass.RAMP_FOOT,Pass.RAMP_UP,4.3,1.22,22.75)
 	var line := []
@@ -110,8 +110,8 @@ func gate() -> void:
 			feet.append(hinge+way*(.15+i*.38))
 		marks.put("rust",hinge+way*.95,Vector3.UP,Vector2(.35,.35),.7)
 	var nets: Array[Transform3D] = []
-	panel(nets,"school_blue_frame",Vector3(243.08,17.62,-169.95),Vector3(243.20,17.86,-171.25),1.3,1.15)
-	panel(nets,"school_blue_frame",Vector3(243.47,18.08,-174.0),Vector3(243.50,18.10,-175.05),1.3,1.15)
+	panel(nets,"school_blue_frame",Vector3(243.52,18.12,-169.95),Vector3(243.30,18.38,-171.22),1.3,1.15)
+	panel(nets,"school_blue_frame",Vector3(243.47,18.71,-174.0),Vector3(243.54,18.78,-175.05),1.3,1.15)
 	net(nets,"PassGateNet",Vector3(.16,.33,.31))
 
 # 철망 틀 한 칸. a에서 c로 가며 서쪽이나 길 쪽을 앞면으로 둔다.
@@ -166,8 +166,8 @@ func wall_drain() -> void:
 	# 돌면을 재는 함수는 형제 노드에서 벽을 찾는다.
 	get_parent().add_child(ruler)
 	var out := Vector3(Pass.STAIR_SIDE.x,0,-Pass.STAIR_SIDE.y)
-	var foot := Vector3(241.0,18.48,-175.42)
-	var bend := Vector3(241.0,20.86,-175.10)
+	var foot := Vector3(241.66,18.80,-175.42)
+	var bend := Vector3(241.66,20.86,-175.10)
 	var face := func(t: float) -> Vector3:
 		var p := foot.lerp(bend,t)
 		return ruler.stone("StepStoneWest",p+out*2.,-out,p-out*.4)
