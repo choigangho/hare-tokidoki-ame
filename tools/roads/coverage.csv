@@ -40,7 +40,7 @@ lane_net,LN038,36.37,0.00,통합 LN066 / osm_403822728
 lane_net,LN039,31.63,0.00,포함
 lane_net,LN040,9.36,0.00,포함
 lane_net,LN041,22.75,0.00,포함
-lane_net,LN042,1.80,0.00,포함
+lane_net,LN042,1.80,0.07,포함
 lane_net,LN043,19.49,0.00,포함
 lane_net,LN044,10.06,0.00,포함
 lane_net,LN045,12.31,0.00,포함
@@ -140,7 +140,7 @@ lane_net,LN139,49.46,0.00,포함
 lane_net,LN140,10.21,0.00,포함
 lane_net,LN141,21.43,0.00,포함
 lane_net,LN142,2.69,0.00,포함
-lane_net,LN143,35.22,0.00,포함
+lane_net,LN143,35.22,1.21,포함
 lane_net,LN144,11.67,0.00,포함
 lane_net,LN145,12.38,0.00,포함
 lane_net,LN146,35.34,0.00,포함

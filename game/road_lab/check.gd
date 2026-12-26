@@ -72,4 +72,42 @@ func run() -> void:
 	if resets or tour.size()!=lab.edges.size()*2 or lab.foot.distance_to(start)>.30:
 		fails += 1
 	print("WALK ",walked," FAILED ",fails," TICKS ",ticks)
+	var strips := 0
+	for edge in lab.edges:
+		if not edge.has("paved_strip"):
+			continue
+		for reverse in [false,true]:
+			strips += 1
+			if not check_strip(edge,reverse):
+				fails += 1
+				print("STRIP BLOCK ",edge.id," ",reverse)
+	print("SIDE DIRECTIONS ",strips," TOTAL FAILURES ",fails)
 	quit(1 if fails else 0)
+
+func check_strip(edge: Dictionary,reverse: bool) -> bool:
+	var strip: Dictionary = edge.paved_strip
+	var path := PackedVector3Array()
+	var t := float(strip.fraction)*.5
+	if strip.side == "right":
+		t = 1.0-t
+	for i in range(int(strip.first)-1,int(strip.last)+1):
+		var row: Array = edge.rows[i]
+		path.append(Vector3(row[3],row[2],-row[4]).lerp(Vector3(row[5],row[2],-row[6]),t))
+	if reverse:
+		path.reverse()
+	lab.foot = path[0]
+	Input.action_press("ui_up")
+	for i in range(1,path.size()):
+		var delta := path[i]-lab.foot
+		delta.y = 0
+		var count := ceili(delta.length()/.04)
+		lab.face(path[i])
+		for j in count:
+			if not lab.walk(delta.length()/count/1.65):
+				Input.action_release("ui_up")
+				return false
+		if absf(lab.foot.y-path[i].y)>.06:
+			Input.action_release("ui_up")
+			return false
+	Input.action_release("ui_up")
+	return true

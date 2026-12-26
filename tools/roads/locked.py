@@ -210,23 +210,19 @@ def shade_fork(g):
 
 def lookout(g):
     """Keep the uneven stone nosings and the flat turning space before LN053."""
-    data=constants('lookout_bend',{'STAIR','LANE','FOOT'})
+    data=constants('lookout_bend',{'LANE','FOOT'})
     edges={}
     for e in g.edges:edges.setdefault(e["id"],e)
     stair,descent=edges['N142'],edges['LN053']
-    rows=[stair['rows'][0]]
-    for x,s,n,z in [*data['STAIR'],(150.86,153.62,154.90,data['FOOT'])]:
-        rows.append([x,round((s+n)/2,3),z,x,n,x,s,1,1])
-    rows.append([151.14,154.4,data['FOOT'],151.14,154.95,151.14,153.62,0,1])
-    stair.update(rows=rows,steps=len(rows)-2)
+    from field import bend_rows,replace
+    replace(stair,bend_rows(stair['rows'][0]),'N142 h000/h315 / lookout_bend')
     slope=[[151.14,154.4,data['FOOT'],150.91,154.4,151.94,154.4,0,1]]
     for a,b,c,d,z in data['LANE'][:-1]:
         slope.append([round((a+c)/2,3),round((b+d)/2,3),z,a,b,c,d,0,1])
     # Split the last cross section at the survey boundary, retaining the common node.
     slope.append([151.11,160,34.44,150.49,160.27,151.73,159.73,0,1])
     descent.update(rows=slope)
-    for e in (stair,descent):
-        e.update(source='lookout_bend.STAIR + LANE (main, estimated)',estimated=True)
+    descent.update(source='lookout_bend.LANE (main, estimated)',estimated=True)
 
 def shrine_routes(g):
     # The east gate faces diagonally out of the precinct. The apparent short

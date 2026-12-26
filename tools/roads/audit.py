@@ -17,7 +17,11 @@ def check(d):
     bend=np.array(by_id['N142']['rows'])
     noses=bend[bend[:,7]==1]
     assert np.ptp(np.diff(noses[:,0]))>.2 and np.ptp(np.diff(noses[:,2]))>.015
-    assert np.ptp(noses[:,4]-noses[:,6])>.3
+    assert abs(noses[-2,3]-noses[-2,5])>.30 and abs(noses[0,3]-noses[0,5])<.03
+    assert np.min(noses[:,4]-noses[:,6])<.85 and np.max(noses[:,4]-noses[:,6])>1.05
+    port=np.array(by_id['LN011:1']['rows'])[-14:-1]
+    assert port[:,7].sum()==13 and port[-1,6]-port[-1,4]>.7
+    assert by_id['road32:0']['steps']==0 and by_id['LN114-lower']['nodes'][1] in by_id['road15:0']['nodes']
     graph=nx.Graph()
     grid=np.array(d['ground']['cm'])/100
     lines=[]

@@ -21,7 +21,22 @@ func run() -> void:
 				["pass",Vector3(241.4,34.88,-259.35),Vector3(248,35.4,-260.6)],
 				["fork",Vector3(78.4,46.38,-122.35),Vector3(82,46.8,-125.4)],
 				["ridge",Vector3(98,65.49,-169.5),Vector3(104,62.8,-172.2)]]
-	if OS.get_cmdline_user_args().has("--hill") or "--shade" in OS.get_cmdline_user_args() or "--bend" in OS.get_cmdline_user_args():
+	if "--site" in OS.get_cmdline_user_args():
+		views = [["long",Vector3(176.38,29.36,-184.66),Vector3(171.05,31.40,-189.20)],
+				["short",Vector3(176.55,29.35,-182.68),Vector3(172.7,29.97,-182.65)],
+				["roof",Vector3(144.65,39.47,-154.70),Vector3(144.25,38.44,-160.80)],
+				["down",Vector3(167.94,35.12,-191.60),Vector3(173.6,29.90,-187.0)]]
+	if "--match" in OS.get_cmdline_user_args():
+		lab.eye.fov = 90
+		for pose in [["N114",98.05,65.45,-169.05,262.0],["N112",109.4,61.85,-173.56,269.0],["N276",64.38,33.05,-81.16,1.5],["N281",67.366,33.041,-79.377,326.118],["N142",150.95,37.45,-154.25,283.0],["N098",175.511,29.601,-184.041,308.215],["N067",168.22,35.55,-192.85,149.5]]:
+			lab.eye.position = Vector3(pose[1],pose[2],pose[3])
+			lab.eye.rotation = Vector3(deg_to_rad(-25),-deg_to_rad(pose[4]),0)
+			for i in 4:
+				await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png(folder.path_join(pose[0]+".png"))
+		quit()
+		return
+	if "--site" in OS.get_cmdline_user_args() or OS.get_cmdline_user_args().has("--hill") or "--shade" in OS.get_cmdline_user_args() or "--bend" in OS.get_cmdline_user_args():
 		for view in views:
 			lab.eye.position = view[1]
 			lab.eye.look_at(view[2])

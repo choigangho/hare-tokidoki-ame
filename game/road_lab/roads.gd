@@ -107,6 +107,28 @@ func make_road(e: Dictionary) -> void:
 		if i == rows.size()-1:
 			quad(left,right,right+tangent,left+tangent,.64)
 		var value := 0.64
+		var edge_l := left
+		var edge_r := right
+		var strip: Dictionary = e.get("paved_strip", {})
+		var split := not strip.is_empty() and i >= int(strip.first) and i <= int(strip.last)
+		var on_left: bool = split and strip.side == "left"
+		if split:
+			# The ramp shares its inner edge with the stepped portion.
+			var t := float(strip.fraction)
+			if on_left:
+				var start := l.lerp(r,t)
+				var end := left.lerp(right,t)
+				quad(l,start,end,left,.58)
+				triangle(start,end,Vector3(end.x,start.y,end.z),.39)
+				l = start
+				left = end
+			else:
+				var start := r.lerp(l,t)
+				var end := right.lerp(left,t)
+				quad(start,r,right,end,.58)
+				triangle(start,Vector3(end.x,start.y,end.z),end,.39)
+				r = start
+				right = end
 		if b[7]:
 			var low := Vector3(left.x,l.y,left.z)
 			var high := Vector3(right.x,r.y,right.z)
@@ -115,6 +137,13 @@ func make_road(e: Dictionary) -> void:
 			right = high
 			value = 0.69 if i%2 else 0.63
 		quad(l,r,right,left,value)
+		if split:
+			if on_left:
+				l = Vector3(a[3],a[2],-a[4])
+				left = edge_l
+			else:
+				r = Vector3(a[5],a[2],-a[6])
+				right = edge_r
 		var over_cut: bool = e.id=="osm_680062761.0:2" and absf(a[0]-645.0)<4.0
 		if e.kind!="육교" and e.layer<=0 and not over_cut:
 			quad(l,left,base(left),base(l),.38)

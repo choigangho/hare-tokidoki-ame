@@ -9,7 +9,7 @@ from pilot import pilot
 
 HERE=Path(__file__).parent
 first=box(100,60,200,160)
-pins={(151.11,160):34.44,(119.25,83.7):29.13,(129.6,97.45):27.15,(145.35,104.45):24.20,
+pins={(172.65,182.67):29.435,(167.9,191.92):33.55,(144.24,160):37.72,(151.11,160):34.44,(119.25,83.7):29.13,(129.6,97.45):27.15,(145.35,104.45):24.20,
       (196.8,119.35):18.22,(196.8,123.04):19.325,(191.83,152.68):21.73,
       (170.95,112.75):20.78,(200,109.39):16.45,(151.14,154.4):35.9,(144.9,154.4):37.91,(115.2,82.1):29.6}
 def segments(lines):
@@ -326,7 +326,7 @@ class Graph:
             key=e['id']
             rows=np.array(e['rows'])
             measured=rows[:,8]==0
-            fixed=key.startswith('shade-') or key in {'east-door','LN126','N142','LN053','upper-lane','tile-s','tile-n','school-pass','north-steps','north-ramp','north-left','north-right','north-landing','gate','gym','gym-steps','school-stair','LN094'}
+            fixed=e['source'].startswith('field:') or key.startswith('shade-') or key in {'east-door','LN126','N142','LN053','upper-lane','tile-s','tile-n','school-pass','north-steps','north-ramp','north-left','north-right','north-landing','gate','gym','gym-steps','school-stair','LN094'}
             e['width_source']=e['source'] if fixed else ('GSI 2201/2221' if measured.any() else 'fallback')
             e['height_source']=e['source'] if fixed else 'DEM1 + junction profile'
             if key.startswith('LN055:'):e['height_source']='gate_lane.LEVEL_Z + junction'

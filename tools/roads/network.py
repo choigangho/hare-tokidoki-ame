@@ -1,6 +1,6 @@
 """Merge clipped source paths. Keep bridges and tunnels out of planar noding."""
 from build import *
-import locked
+import locked,field
 from shapely.ops import substring
 from scipy.spatial import cKDTree
 from shapely import Point
@@ -186,6 +186,10 @@ def generate(cache,expand):
     for e in g.edges:
         if e['id'] in seen:e['id']+='-outer'
         seen.add(e['id'])
+    field.roof_turn(g)
+    field.ridge(g)
+    field.port(g)
+    field.school_corner(g)
     g.save(area)
     return g
 
