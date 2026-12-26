@@ -2,6 +2,9 @@ extends RefCounted
 ## 월드 좌표의 디딤판 중심을 따라 이동한다. 진행률을 거꾸로 샘플해도 같은 자세다.
 ## 하행은 경로를 뒤집어 전달한다. 앞은 -Z, 발은 왼쪽·오른쪽 순이다.
 
+const StairCat := preload("StairCat.gd")
+
+
 static func _heading(route: PackedVector3Array, step: int) -> Vector3:
 	var delta := route[mini(step + 1, route.size() - 1)] - route[maxi(step - 1, 0)]
 	delta.y = 0.0
@@ -13,7 +16,7 @@ static func _point(route: PackedVector3Array, t: float) -> Vector3:
 	return route[idx].lerp(route[mini(idx + 1, route.size() - 1)], clampf(t - idx, 0.0, 1.0))
 
 
-static func _contact(route: PackedVector3Array, t: float, foot: int, cat: bool) -> Vector3:
+static func _contact(route: PackedVector3Array, t: float, foot: int, cat: bool, treads: Array) -> Vector3:
 	var last := route.size() - 1
 	var center := _point(route, t)
 	var idx := clampi(roundi(t), 0, last)
@@ -32,10 +35,36 @@ static func _contact(route: PackedVector3Array, t: float, foot: int, cat: bool) 
 		var reach := (center - route[idx]).dot(forward) + offset
 		var limit := minf(0.179, depth * 0.375)
 		center = route[idx] + forward * clampf(reach, -limit, limit)
-	return center + Vector3.UP.cross(forward) * (width if foot % 2 == 0 else -width)
+	var target := center + Vector3.UP.cross(forward) * (width if foot % 2 == 0 else -width)
+	if cat and not treads.is_empty():
+		return _inside_tread(route[idx], target, treads)
+	return target
 
 
-static func apply(actor: Node3D, route: PackedVector3Array, progress: float, quadruped: bool) -> Dictionary:
+# 짧은 디딤판을 벗어나는 목표만 가장 가까운 변에서 중심 쪽으로 1cm 옮긴다.
+# 긴 참에는 경로점이 여러 개이므로 인덱스 대신 높이와 중심점으로 면을 찾는다.
+static func _inside_tread(center: Vector3, target: Vector3, treads: Array) -> Vector3:
+	for face: PackedVector3Array in treads:
+		if face.size() < 3 or absf(face[0].y - center.y) > 0.001:
+			continue
+		var polygon := PackedVector2Array()
+		for vertex in face:
+			polygon.append(Vector2(vertex.x, vertex.z))
+		if not Geometry2D.is_point_in_polygon(Vector2(center.x, center.z), polygon):
+			continue
+		if Geometry2D.is_point_in_polygon(Vector2(target.x, target.z), polygon):
+			return target
+		var edge := face[0]
+		for i in face.size():
+			var point := Geometry3D.get_closest_point_to_segment(target, face[i-1], face[i])
+			if point.distance_squared_to(target) < edge.distance_squared_to(target):
+				edge = point
+		var inside := edge.move_toward(center, 0.01)
+		return inside if Geometry2D.is_point_in_polygon(Vector2(inside.x, inside.z), polygon) else center
+	return target
+
+
+static func apply(actor: Node3D, route: PackedVector3Array, progress: float, quadruped: bool, treads: Array = []) -> Dictionary:
 	if not is_instance_valid(actor) or route.is_empty():
 		return {}
 	var last := route.size() - 1
@@ -67,8 +96,8 @@ static func apply(actor: Node3D, route: PackedVector3Array, progress: float, qua
 		var u := clock - beat
 		if not quadruped:
 			u = clampf((u - 0.08) / 0.84, 0.0, 1.0)
-		var a := _contact(route, start, foot, quadruped)
-		var b := _contact(route, finish, foot, quadruped)
+		var a := _contact(route, start, foot, quadruped, treads)
+		var b := _contact(route, finish, foot, quadruped, treads)
 		var target := a.lerp(b, smoothstep(0.0, 1.0, u))
 		var fixed := start == finish or u <= 0.0 or u >= 1.0
 		if not fixed and quadruped:
@@ -86,6 +115,10 @@ static func apply(actor: Node3D, route: PackedVector3Array, progress: float, qua
 		var rig := rigs[0] as Skeleton3D
 		_adjust_body(rig, feet, quadruped)
 		_pose_legs(rig, feet, quadruped, forward)
+		if quadruped:
+			StairCat.pose(rig, travel, last, forward)
+		elif last > 0:
+			_resident(rig, route, clock, travel, forward)
 	return {"position": pos, "direction": forward, "feet": feet, "planted": planted}
 
 
@@ -167,3 +200,38 @@ static func _pose_legs(rig: Skeleton3D, feet: PackedVector3Array, cat: bool, for
 		rig.set_bone_global_pose(hip, Transform3D(up_basis, origin))
 		rig.set_bone_global_pose(knee, Transform3D(low_basis, origin + joint))
 		rig.set_bone_global_pose(ankle, Transform3D(end.basis, origin + axis * reach))
+
+
+# 관절 위치는 부모에서 이어받되 회전은 매번 기본 자세를 기준으로 계산한다.
+static func _turn(rig: Skeleton3D, joint: String, pitch: float, yaw: float, roll: float = 0.0) -> void:
+	var bone := rig.find_bone(joint)
+	if bone < 0:
+		return
+	var pose := rig.get_bone_global_pose(bone)
+	pose.basis = Basis.from_euler(Vector3(pitch, yaw, roll)) * rig.get_bone_global_rest(bone).basis
+	rig.set_bone_global_pose(bone, pose)
+
+
+# 주민 리그의 정면은 +Z다. 왼발을 내딛을 때 왼쪽 어깨를 뒤로 보내고 손목은 조금 늦춘다.
+static func _resident(rig: Skeleton3D, route: PackedVector3Array, clock: float, travel: float, forward: Vector3) -> void:
+	var amount := smoothstep(0.0, 0.9, minf(clock, route.size() - clock))
+	var swing := -cos(PI * clock) * amount
+	var follow := -cos(PI * (clock - 0.09)) * amount
+	var path := _point(route, travel + 1.0) - _point(route, travel - 1.0)
+	var grade := clampf(path.y / maxf(0.01, Vector2(path.x, path.z).length()), -0.5, 0.5)
+	var lean := (0.066 + 0.24 * grade + 0.017 * sin(TAU * clock)) * amount
+	var gaze := (0.23 - 0.31 * grade) * amount
+	var look := _point(route, travel + 1.35) - _point(route, travel)
+	look.y = 0.0
+	var yaw := clampf(forward.signed_angle_to(look, Vector3.UP), -0.32, 0.32) * amount
+	_turn(rig, "spine", lean * 0.75, 0.045 * swing)
+	_turn(rig, "chest", lean, 0.11 * swing, 0.021 * swing)
+	_turn(rig, "neck", lerpf(lean, gaze, 0.5), yaw * 0.6)
+	_turn(rig, "head", gaze, yaw)
+	for side in [".L", ".R"]:
+		var sign_x := 1.0 if side == ".L" else -1.0
+		var arm := 0.31 * sign_x * swing + 0.06 * amount
+		var forearm := 0.36 * sign_x * follow - 0.22 * amount
+		_turn(rig, "upper_arm" + side, arm, 0.08 * swing)
+		_turn(rig, "forearm" + side, forearm, 0.05 * follow)
+		_turn(rig, "hand" + side, forearm * 0.85, 0.05 * follow)

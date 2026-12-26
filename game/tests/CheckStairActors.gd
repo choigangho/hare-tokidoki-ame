@@ -52,6 +52,21 @@ static func alley_steps() -> Array[PackedVector3Array]:
 		break
 	return result
 
+# 17단부터 펼쳐지는 부채꼴 중 왼쪽 윗길로 이어지는 면을 따른다.
+static func north_steps() -> Array[PackedVector3Array]:
+	var path := "res://world/districts/east/NorthSteps.json"
+	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var result: Array[PackedVector3Array] = []
+	for step: Dictionary in plan.steps:
+		if step.level != result.size() + 1:
+			continue # 22단 오른쪽은 체육관 쪽 비탈로 갈라진다.
+		var y: float = plan.low + plan.rise * step.level
+		var top := PackedVector3Array()
+		for p: Array in [step.front[0], step.front[1], step.back[1], step.back[0]]:
+			top.append(Vector3(p[0], y, -p[1]))
+		result.append(top)
+	return result
+
 static func on_tread(point: Vector3, treads: Array[PackedVector3Array]) -> bool:
 	for tread in treads:
 		if absf(tread[0].y - point.y) > .001:
@@ -77,7 +92,7 @@ static func simulate(actor: Node3D, treads: Array[PackedVector3Array], quadruped
 	var samples := (route.size() - 1) * 12
 	var count := 4 if quadruped else 2
 	for frame in samples + 1:
-		var state := Motion.apply(actor, route, float(frame) / samples, quadruped)
+		var state := Motion.apply(actor, route, float(frame) / samples, quadruped, treads)
 		if not state.has_all(["feet", "planted", "position", "direction"]):
 			return "동작 정보 누락"
 		var feet: PackedVector3Array = state.feet
@@ -102,7 +117,7 @@ static func simulate(actor: Node3D, treads: Array[PackedVector3Array], quadruped
 	return ""
 
 # 월드 이동만으로 통과하지 않도록 뼈대 내부 좌표에서 네 발의 변화를 각각 검사한다.
-static func check_legs(actor: Node3D, route: PackedVector3Array) -> bool:
+static func check_legs(actor: Node3D, route: PackedVector3Array, treads: Array[PackedVector3Array]) -> bool:
 	var rigs := actor.find_children("*", "Skeleton3D", true, false)
 	if rigs.is_empty():
 		return false
@@ -111,13 +126,22 @@ static func check_legs(actor: Node3D, route: PackedVector3Array) -> bool:
 	var moved := {}
 	var previous: Array[Quaternion] = []
 	previous.resize(rig.get_bone_count())
+	var head := rig.find_bone("head")
+	var tail := rig.find_bone("tail8")
+	if head < 0 or tail < 0:
+		return false
 	var peak := 0.0
 	for j in 601:
-		Motion.apply(actor, route, j / 600.0, true)
+		Motion.apply(actor, route, j / 600.0, true, treads)
 		for index in rig.get_bone_count():
 			var rotation := rig.get_bone_pose_rotation(index)
 			if not rotation.is_finite():
 				return false
+			if index == head or index == tail:
+				if j == 0:
+					start[index] = rotation
+				elif rotation.angle_to(start[index]) > .01:
+					moved[index] = true
 			if j > 0:
 				var angle := previous[index].angle_to(rotation)
 				peak = maxf(peak, angle)
@@ -137,12 +161,17 @@ static func check_legs(actor: Node3D, route: PackedVector3Array) -> bool:
 			elif ankle.origin.distance_to(start[tip]) > .001:
 				moved[tip] = true
 	print("[town] 삼색고양이 %d점 %s 601시점 최대 회전 %.1f도" % [route.size(), "상행" if route[-1].y > route[0].y else "하행", rad_to_deg(peak)])
-	return moved.size() == 4
+	return moved.size() == 6
 
 func _initialize() -> void:
 	check.call_deferred()
 
 func check() -> void:
+	var curved := north_steps()
+	if curved.size() != 24:
+		push_error("[town] 북쪽 계단 24단 누락")
+		quit(1)
+		return
 	var actual := alley_steps()
 	if actual.size() != 10:
 		push_error("[town] LN144 디딤판 생성 실패")
@@ -163,7 +192,7 @@ func check() -> void:
 		var run := Vector3.FORWARD * (3.0 if landing.size() == 2 else .35)
 		landing.append(PackedVector3Array([a, b, b + run, a + run]))
 		z += run.z
-	for steps: Array[PackedVector3Array] in [actual, north, landing]:
+	for steps: Array[PackedVector3Array] in [actual, north, landing, curved]:
 		for reverse in 2:
 			if reverse:
 				steps.reverse()
@@ -192,11 +221,12 @@ func check() -> void:
 	var cat := doc.generate_scene(state) as Node3D
 	root.add_child(cat)
 	var valid := Route.plan(landing).size() > landing.size()
-	for steps: Array[PackedVector3Array] in [actual, north, landing]:
+	for steps: Array[PackedVector3Array] in [actual, north, landing, curved]:
 		var route := Route.plan(steps)
-		valid = check_legs(cat, route) and valid
+		valid = check_legs(cat, route, steps) and valid
 		route.reverse()
-		valid = check_legs(cat, route) and valid
+		steps.reverse()
+		valid = check_legs(cat, route, steps) and valid
 	cat.free()
 	if not valid:
 		push_error("[town] 긴 참 경로 또는 삼색고양이 다리 움직임 오류")
@@ -217,5 +247,5 @@ func check() -> void:
 			push_error("[town] 30cm 초과 또는 면적 없는 단 허용")
 			quit(1)
 			return
-	print("[town] LN144 10단·북쪽 규격 24단·불규칙 단차와 3m 참 주민·고양이 상하행 및 삼색고양이 네 발 통과")
+	print("[town] LN144 10단·북쪽 실제·합성 24단·불규칙 단차와 3m 참 주민·고양이 상하행 및 삼색고양이 네 발·머리·꼬리 통과")
 	quit(0)
