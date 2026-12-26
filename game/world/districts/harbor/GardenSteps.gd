@@ -107,7 +107,7 @@ func build(material_for: Callable,rock: Texture2D,cement: Texture2D) -> void:
 	plaster.shader = preload("res://shaders/Patina.gdshader")
 	plaster.set_shader_parameter("grain",cement)
 	plaster.set_shader_parameter("noise_tex",cement)
-	plaster.set_shader_parameter("paint",Color("d0cec5"))
+	plaster.set_shader_parameter("paint",Color("e4e7ea"))
 	plaster.set_shader_parameter("surface_type",1)
 	plaster.set_shader_parameter("site_a",FOOT+Vector3.UP*2.16)
 	tread.shader = preload("res://shaders/ForkTread.gdshader")
@@ -147,10 +147,10 @@ func build(material_for: Callable,rock: Texture2D,cement: Texture2D) -> void:
 		if i==1:
 			continue
 		for j in ceili(width/.2):
-			var ridge := a+axis*(j+.5)*width/ceili(width/.2)-out*.17+Vector3.UP*2.767
-			tube(tubes,ridge,.044,.452,"535c60",PI*.5)
-			tube(tubes,ridge+out*.225,.049,.024,"374349",PI*.5)
-			tube(tubes,ridge+out*.239,.029,.006,"6b706e",PI*.5)
+			var ridge := a+axis*(j+.5)*width/ceili(width/.2)-out*.17+Vector3.UP*2.759
+			tube(tubes,ridge,.022,.43,"535c60",PI*.5)
+			tube(tubes,ridge+out*.215,.027,.02,"374349",PI*.5)
+			tube(tubes,ridge+out*.226,.017,.006,"c4c3bb",PI*.5)
 	# 빗물관 아래 두 기단 사이의 배수 홈. 디딤판보다 낮게 잇는다.
 	piece(Vector3(.69,-.117,1.139),Vector3(1.24,.16,.73),"tread",Basis(Vector3.UP,.15))
 	stone.finish(self,rock,cement)

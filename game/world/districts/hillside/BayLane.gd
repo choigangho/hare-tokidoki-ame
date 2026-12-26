@@ -627,35 +627,7 @@ func shaded_turn(beds: Array,ground: Callable) -> Array[PackedVector3Array]:
 			var rail := h-.25 if i==7 and h>1. else h
 			span(a+Vector3.UP*rail,b+Vector3.UP*rail,.07,.068,"584436" if h<1.3 else "64665f")
 		piece(b+Vector3.UP*.54,Vector3(.073,1.04 if i==7 else 1.67,.083),"493c31",axes)
-		# 석축의 밑동을 내밀고 위에는 녹슨 철책을 세운다.
-		a = to_local(bank[i-1])
-		b = to_local(bank[i])
-		along = (b-a).slide(Vector3.UP).normalized()
-		var uphill := along.cross(Vector3.UP)
-		length = a.distance_to(b)
-		axes = Basis(along,Vector3.UP,uphill)
-		var lean := Basis(along,Vector3.UP+uphill*.103,uphill)
-		var mid := (a+b)*.5
-		var top := 30.92+.13*minf(i/4.,1.)
-		var height := top-mid.y
-		piece(mid+Vector3.UP*(height*.5-.41)+uphill*.28,Vector3(length+.035,height+.82,.50),"east_bank",lean)
-		var sill := mid+Vector3.UP*height+uphill*.365
-		piece(sill,Vector3(length+.022,.072,.47),"938e80",axes)
-		if i<=5:
-			for h: float in [.13,.52,.69]:
-				piece(sill+Vector3.UP*h-uphill*.118,Vector3(length+.025,.018,.021),"794c3c",axes)
-			for k in 7:
-				var post := sill+along*length*(k/7.-.5)-uphill*.118
-				piece(post+Vector3.UP*.375,Vector3(.015,.73,.018),"794c3c",axes)
-			beds.append(["fern",bank[i].x,top+.07,bank[i].z-.54,.28,1.6*i])
-		if i==5:
-			var unit := sill+Vector3.UP*.37+uphill*.39
-			piece(unit,Vector3(.8,.64,.34),"b5b2a4",axes)
-			for k in 13:
-				piece(unit+Vector3.UP*(k*.037-.218)-uphill*.174,Vector3(.61,.018,.012),"474946",axes)
-	# 계단과 축대 사이에 남는 노출 단면.
-	var heel := to_local(bank[-1])
-	piece(heel+local.basis*Vector3(-.06,.45,.056),Vector3(.119,2.10,.12),"east_bank",local.basis)
+	# 산 쪽 석축과 녹슨 철책은 붉은 판벽 집과 함께 짓는다(west/RedHome.gd). bank 는 걷는 경계로만 남는다.
 	# 판자담이 꺾인 뒤의 낮은 덮개와 접어 내린 빗물받이.
 	var end := F6.ROWS[-1] as Array
 	var cap := local*Vector3(end[0]+.74,.54,end[1]-.17)
@@ -1102,6 +1074,8 @@ void fragment(){
 	}
 	ALBEDO=COLOR.rgb*(.66+grain*3.7+wet*1.1+fleck*.39)*shade;
 	ROUGHNESS=clamp(.56+wet*2.,.53,.98);
+	// 뒷면으로 감긴 세모는 법선이 뒤집혀 까맣게 나온다. 바닥은 늘 위를 본다.
+	NORMAL=normalize((VIEW_MATRIX*vec4(0.,1.,0.,0.)).xyz);
 }
 """
 	mat.shader = shader
