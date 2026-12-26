@@ -114,29 +114,6 @@ func lane_height(north: float) -> float:
 			return lerpf(LANE[i].y,LANE[i+1].y,clampf((north+LANE[i].z)/(LANE[i].z-LANE[i+1].z),0.,1.))
 	return LANE[-1].y
 
-func tile_sheet(rows: Array,title: String) -> void:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for cell: Array in rows:
-		for k: int in [0,1,2,0,2,3]:
-			tool.set_normal(Vector3.UP)
-			tool.set_uv(cell[k][1])
-			tool.add_vertex(cell[k][0])
-	var node := MeshInstance3D.new()
-	node.name = title
-	node.mesh = tool.commit()
-	var mat := tile_material()
-	if title=="PassPaving":
-		# 학교 옆길은 푸른 기가 도는 회색이다(N129).
-		mat.set_shader_parameter("base",Vector3(.205,.222,.240))
-	if not title in ["PassPaving","GymLaneTiles"]:
-		# 북쪽 계단의 타일은 비탈보다 밝다.
-		mat.set_shader_parameter("base",Vector3(.335,.325,.305))
-	node.material_override = mat
-	if title in ["PassStairTiles","PassForkTiles","GymLaneTiles"]:
-		node.material_override = HareTileSteps.floor_skin(grain,title!="PassStairTiles")
-	add_child(node)
-
 # 기울어진 네모판 하나. 줄눈은 오르는 방향을 따른다.
 func tile_quad(rows: Array,origin: Vector2,up: Vector2,s0: float,s1: float,d0: float,d1: float,y0: float,y1: float) -> void:
 	rows.append([[spot(origin,up,s0,d0,y0),Vector2(s0,d0)],[spot(origin,up,s1,d0,y1),Vector2(s1,d0)],
@@ -149,20 +126,26 @@ func line_x(line: Array,north: float) -> float:
 	return line[-1].x
 
 func lane_paving() -> void:
-	var rows := []
-	var count := 44
+	var cells := []
+	var count := 24
+	# 어귀 타일 길(TilePath.gd)의 끝에서 줄눈을 이어받는다.
+	var joint := route_at(ROUTE.size()-1.)
+	var run := 0.
+	for i in ROUTE.size()-1:
+		run += (ROUTE[i] as Vector2).distance_to(ROUTE[i+1])
 	for i in count:
-		var a := lerpf(154.9,175.25,float(i)/count)
-		var c := lerpf(154.9,175.25,float(i+1)/count)
 		var cell := []
-		for n: float in [a,c]:
-			var y := lane_height(n)+.012
+		for t: int in [i,i+1]:
+			var n := lerpf(154.9,175.25,float(t)/count)
+			var y := lane_height(n)+.018
 			var left := line_x(WEST_LINE,n)
 			var right := line_x(EAST_LINE,n) if n<169.75 else lerpf(243.05,243.5,clampf((n-169.75)/5.5,0.,1.))
-			cell.append([Vector3(left,y,-n),Vector2(n,left)])
-			cell.append([Vector3(right,y,-n),Vector2(n,right)])
-		rows.append([cell[0],cell[2],cell[3],cell[1]])
-	tile_sheet(rows,"PassPaving")
+			# 줄눈은 서쪽 석축과 나란히 간다.
+			var at := joint.x-line_x(WEST_LINE,joint.y)
+			cell.append([Vector3(left,y,-n),Vector2(run+n-joint.y,at)])
+			cell.append([Vector3(right,y,-n),Vector2(run+n-joint.y,at-(right-left))])
+		cells.append([cell[0],cell[2],cell[3],cell[1]])
+	HareLaneTiles.lay(self,cells,grain,"PassPaving",HareLaneTiles.COARSE)
 
 func grate(p: Vector3,up: Vector2,size: Vector2,rise := 0.) -> void:
 	var turn := turn_of(Vector2.ZERO,Vector2(up.y,-up.x))*Basis(Vector3.RIGHT,atan2(rise,.8))
@@ -450,7 +433,7 @@ func tile_stairs(village: Node3D) -> void:
 		rows.append(cell)
 	prism([Vector2(241.55,181.3),Vector2(241.5,183.1),Vector2(243.4,184.15),Vector2(244.35,184.1),Vector2(245.05,181.9),Vector2(244.6,181.0)],20.4,STAIR_TOP,DARK_CONCRETE)
 	prism([Vector2(240.55,184.6),Vector2(240.5,187.5),Vector2(243.15,187.5),Vector2(243.1,185.3)],21.4,22.60,DARK_CONCRETE)
-	tile_sheet(rows,"PassStairTiles")
+	HareLaneTiles.lay(self,rows,grain,"PassStairTiles",HareLaneTiles.COARSE)
 	# 계단 오른쪽 콘크리트 갓과 손잡이
 	var low := spot(STAIR_FOOT,STAIR_UP,-.25,1.38,STAIR_LOW+.10)
 	var high := spot(STAIR_FOOT,STAIR_UP,6.45,1.38,STAIR_TOP+.12)
@@ -470,18 +453,6 @@ func step_blocks(origin: Vector2,up: Vector2,count: int,run: float,low: float,ri
 	for i in count:
 		piece(spot(origin,up,(i+.5)*run+.06,0.,low+rise*(i+1)-.45),Vector3(half*2.-.01,.88,run+.06),"s#57534c",turn)
 
-func flight(rows: Array,origin: Vector2,up: Vector2,count: int,run: float,low: float,rise: float,half: float) -> void:
-	var turn := turn_of(Vector2.ZERO,Vector2(up.y,-up.x))
-	for i in count:
-		var y := low+rise*(i+1)
-		var s := i*run
-		piece(spot(origin,up,s+run*.5+.06,0.,y-.45),Vector3(half*2.,.88,run+.10),"s#57534c",turn)
-		# 밝은 화강암 코와 단 앞면의 타일 줄눈
-		piece(spot(origin,up,s+.035,0.,y-.022),Vector3(half*2.,.062,.11),"s#9a958a",turn)
-		for k in int(half*2./.21):
-			piece(spot(origin,up,s+.004,-half+.105+k*.21,y-.105),Vector3(.196,.092,.014),["s#7e7a70","s#746f66","s#88847a"][(k*2+i)%3],turn)
-		tile_quad(rows,origin,up,s+.085,s+run+.02,-half,half,y+.011,y+.011)
-
 # 서북쪽 짧은 단과 동쪽 타일 비탈
 func forks(village: Node3D) -> void:
 	var rows := []
@@ -492,9 +463,11 @@ func forks(village: Node3D) -> void:
 	# 서쪽 담까지 넓어지는 자리
 	for i in 3:
 		tile_quad(rows,FORK_FOOT,FORK_UP,2.12+i*.75,2.12+(i+1)*.75,-1.75,-1.05,lerpf(22.60,22.92,i/3.),lerpf(22.60,22.92,(i+1)/3.))
+	HareLaneTiles.lay(self,rows,grain,"PassForkTiles",HareLaneTiles.COARSE)
+	rows = []
 	for i in 9:
 		tile_quad(rows,RAMP_FOOT,RAMP_UP,i*.5,(i+1)*.5,-1.14,1.10,lerpf(21.765,22.60,minf(1.,i*.5/4.35)),lerpf(21.765,22.60,minf(1.,(i+1)*.5/4.35)))
-	tile_sheet(rows,"PassForkTiles")
+	HareLaneTiles.lay(self,rows,grain,"PassRampTiles",HareLaneTiles.COARSE)
 	var turn := turn_of(Vector2.ZERO,Vector2(RAMP_UP.y,-RAMP_UP.x))
 	piece(spot(RAMP_FOOT,RAMP_UP,.02,0.,21.68),Vector3(2.24,.17,.10),"s#8b877d",turn)
 	for k in 2:

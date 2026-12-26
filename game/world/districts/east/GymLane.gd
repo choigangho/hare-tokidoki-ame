@@ -58,7 +58,7 @@ func path_tiles() -> void:
 		rows.append([[Vector3(south[i].x,y0,-south[i].y),Vector2(run,0.)],[Vector3(south[i+1].x,y1,-south[i+1].y),Vector2(run+long,0.)],
 			[Vector3(north[i+1].x,y1,-north[i+1].y),Vector2(run+long,2.28)],[Vector3(north[i].x,y0,-north[i].y),Vector2(run,2.28)]])
 		run += long
-	tile_sheet(rows,"GymLaneTiles")
+	HareLaneTiles.lay(self,rows,grain,"GymLaneTiles",HareLaneTiles.COARSE)
 	grate(Vector3(257.6,23.04,-187.9),Vector2(.917,.399),Vector2(.5,.42))
 	grate(Vector3(267.3,23.43,-191.95),Vector2(.95,.31),Vector2(.5,.42))
 
