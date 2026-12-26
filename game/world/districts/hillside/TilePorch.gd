@@ -19,13 +19,20 @@ func part_material(tint: String) -> Material:
 func build(wood: Texture2D,concrete: Texture2D) -> void:
 	timber = wood
 	grain = concrete
-	position = Vector3(109.87,31.05,-86.38)
+	position = Vector3(109.87,31.68,-86.38)
 	var axis := Vector3(-4.50,0,-5.97).normalized()
 	basis = Basis(axis,Vector3.UP,axis.cross(Vector3.UP))
 	piece(Vector3(0,-.114,.239),Vector3(2.04,.25,.56),DARK)
 	for i in 8:
 		for j in 3:
 			piece(Vector3((i-3.5)*.254,.018,.085+.175*j),Vector3(.249,.019,.169),TILE[(i*5+j*2+i%2)%3])
+	# 참 높이에 맞춘 미닫이 두 짝
+	for side: float in [-1.,1.]:
+		piece(Vector3(side*.41,1.0,.06+.02*side),Vector3(.84,1.98,.05),WOOD)
+		piece(Vector3(side*.41,1.22,.075+.02*side),Vector3(.66,1.24,.03),"77848c")
+		for j in 3:
+			piece(Vector3(side*.41+(j-1)*.22,1.22,.095+.02*side),Vector3(.02,1.24,.012),WOOD)
+	piece(Vector3(0,2.03,.07),Vector3(1.78,.09,.13),DARK)
 	# 미닫이문 위의 얕은 차양. 양옆 받침은 문틀 바깥쪽으로.
 	var tilt := Basis(Vector3.RIGHT,.128)
 	piece(Vector3(.04,2.28,.35),Vector3(2.08,.068,.78),METAL,tilt)

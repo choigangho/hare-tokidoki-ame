@@ -1589,8 +1589,8 @@ func check_tile_pass() -> void:
 	check_inn_gate()
 	if failed:
 		return
-	check_east_branch("tile_pass","해협 계단 윗길에서 붉은 기와 골목을 거쳐 능선까지 60단","walk",87,60,
-		PackedVector2Array([Vector2(119.13,-83.36),Vector2(119.15,-84.20),Vector2(116.75,-82.32),Vector2(116.,-82.60)]),3)
+	check_east_branch("tile_pass","해협 계단 윗길에서 붉은 기와 골목을 거쳐 능선까지 61단","walk",88,61,
+		PackedVector2Array([Vector2(119.13,-83.36),Vector2(119.15,-84.20),Vector2(116.75,-82.32),Vector2(115.90,-81.80)]),3)
 
 # B2393. 낮은 쪽 현관과 높은 쪽 창을 돌아 학교 쪽으로 이어지는 길.
 func check_rail_landing() -> void:
