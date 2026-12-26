@@ -33,6 +33,87 @@ static func flight(parent: Node3D,village: Node3D,origin: Vector2,up: Vector2,co
 	node.visibility_range_end = 120.
 	parent.add_child(node)
 
+# 꺾이고 부채꼴로 도는 단. steps는 {front, back, level}이고 front와 back은 짝이 맞는 점들이다. 타일 줄은 앞 코에서 뒤 코로 벌어지거나 모인다.
+static func turned(parent: Node3D,village: Node3D,steps: Array,low: float,rise: float,label: String,tile := .118) -> void:
+	var node := MeshInstance3D.new()
+	node.name = label
+	node.mesh = HareVault.mesh([HareTileSteps],[steps,low,rise,tile],swept.bind(steps,low,rise,tile))
+	node.material_override = step_skin(village,rise,99.,tile)
+	(node.material_override as ShaderMaterial).set_shader_parameter("pitch",tile)
+	node.visibility_range_end = 120.
+	parent.add_child(node)
+
+static func swept(steps: Array,low: float,rise: float,tile: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 111
+	for item: Dictionary in steps:
+		var y: float = low+rise*item.level+.012
+		var seams := 0
+		for part in (item.front as Array).size()-1:
+			var a := Vector2(item.front[part][0],item.front[part][1])
+			var c := Vector2(item.front[part+1][0],item.front[part+1][1])
+			var a2 := Vector2(item.back[part][0],item.back[part][1])
+			var c2 := Vector2(item.back[part+1][0],item.back[part+1][1])
+			# 양 끝은 돌과 턱 속으로 조금 들어간다.
+			if part==0:
+				a += (a-c).normalized()*.24 if a!=c else Vector2.ZERO
+				a2 += (a2-c2).normalized()*.24
+			var way := (c-a).normalized() if a.distance_to(c)>.01 else (c2-a2).normalized()
+			if part==(item.front as Array).size()-2:
+				c += way*.06 if a.distance_to(c)>.01 else Vector2.ZERO
+				c2 += (c2-a2).normalized()*.06
+			var side := Vector3(way.x,0,-way.y)
+			# 오르는 쪽은 진행 방향의 왼쪽이다.
+			var ahead := Vector3(-way.y,0,-way.x)
+			var wide := maxf(a.distance_to(c),a2.distance_to(c2))
+			var columns := maxi(1,roundi(wide/tile))
+			for k in columns+1:
+				var bed := k==columns
+				var from := 0. if bed else k/float(columns)
+				var to := 1. if bed else (k+1.)/columns
+				var lift := -.0055 if bed else dice.randfn(0.,.0008)
+				var tilt := 0. if bed else dice.randfn(0.,.005)
+				var tone := Color(dice.randf(),dice.randf(),dice.randf(),0. if bed else 1.)
+				var ribs := [[from,0.,0.,0.],[to,0.,0.,0.]] if bed else [[from,.0020,.0085,-1.],[from,.0024,.0020,-.8],[from,.0052,0.,-.15],[to,-.0052,0.,.15],[to,-.0024,.0020,.8],[to,-.0020,.0085,1.]]
+				var rows := []
+				for rib: Array in ribs:
+					var p := a.lerp(c,rib[0])
+					var q := a2.lerp(c2,rib[0])
+					var shift := way*float(rib[1])
+					var deep := p.distance_to(q)
+					# [앞뒤, 높이, 법선의 앞뒤, 법선의 높이, 부분]. 뒤 끝의 앞뒤는 뒤 코의 자리로 간다.
+					var section := [[.006,-rise,-1.,0.,1.],[.006,-.062,-1.,0.,1.],[-.020,-.056,-.5,-.8,.6],[-.024,-.046,-1.,0.,.5],[-.024,-.016,-1.,.1,.5],
+						[-.018,-.005,-.7,.7,.4],[-.006,0.,-.2,1.,.1],[minf(.05,deep*.5),0.,0.,1.,0.],[INF,0.,0.,1.,0.]]
+					var row := []
+					var length := 0.
+					var before := Vector3.ZERO
+					for j in section.size():
+						var s: Array = section[j]
+						var out: Vector3 = (ahead*s[2]+Vector3.UP*s[3]).normalized()
+						var at: Vector3 = Vector3(p.x+shift.x,y+s[1],-p.y-shift.y)+ahead*s[0] if s[0]!=INF else Vector3(q.x+shift.x,y,-q.y-shift.y)+ahead*.012
+						if j>0:
+							length += before.distance_to(at)
+						before = at
+						at += out*(lift-rib[2])+Vector3.UP*tilt*((float(rib[0])-(from+to)*.5)*wide)
+						row.append([at,(out+side*rib[3]).normalized(),Vector2((seams+float(rib[0])*columns)*tile+rib[1],length),Vector2(s[4],item.level-.5)])
+					rows.append(row)
+				st.set_color(tone)
+				for n in rows.size()-1:
+					for j in section_count()-1:
+						for v: Array in [rows[n][j],rows[n][j+1],rows[n+1][j+1],rows[n][j],rows[n+1][j+1],rows[n+1][j]]:
+							st.set_normal(v[1])
+							st.set_uv(v[2])
+							st.set_uv2(v[3])
+							st.add_vertex(v[0])
+			seams += columns
+	st.index()
+	return st.commit()
+
+static func section_count() -> int:
+	return 9
+
 static func stepped(origin: Vector2,up: Vector2,count: int,run: float,low: float,rise: float,half: float,tile := .15) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)

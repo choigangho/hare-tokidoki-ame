@@ -2,8 +2,9 @@ extends "res://world/districts/east/SchoolPass.gd"
 ## 체육관 북쪽의 타일 길. N099·N095·N087·N082·N076·N071·N069 사진에서 읽었다. 높이와 칸 수는 추정이다.
 ## 북쪽은 막돌 석축 위의 흙벽과 기와, 남쪽은 낮은 돌담이고 그 너머 3~5m 아래에 체육관 마당이 있다.
 ## s는 체육관 북쪽 벽의 동쪽 끝에서 서쪽으로 잰다. 바닥 자리는 tools/world/gym_lane.py와 같다.
-const CENTER := [Vector3(248.6,22.60,-184.17),Vector3(250.44,22.71,-184.95),Vector3(251.82,22.76,-185.55),Vector3(253.2,22.78,-186.15),Vector3(254.58,22.89,-186.75),Vector3(255.96,22.92,-187.35),
-	Vector3(257.34,22.98,-187.95),Vector3(258.72,23.18,-188.55),Vector3(260.1,23.33,-189.15),Vector3(261.48,23.31,-189.75),Vector3(262.86,23.26,-190.35),Vector3(264.24,23.29,-190.95),
+# 서쪽 아홉 점은 갈림길(NorthSteps.json)에서 오는 길에 임시로 이은 것이다. 이 길을 고칠 때 사진으로 다시 잰다.
+const CENTER := [Vector3(249.22,22.62,-182.76),Vector3(250.44,22.71,-183.46),Vector3(251.82,22.76,-184.24),Vector3(253.2,22.80,-185.03),Vector3(254.58,22.89,-185.82),Vector3(255.96,22.92,-186.60),Vector3(257.34,22.98,-187.39),Vector3(258.72,23.18,-188.18),Vector3(260.1,23.33,-188.96),
+	Vector3(261.48,23.31,-189.75),Vector3(262.86,23.26,-190.35),Vector3(264.24,23.29,-190.95),
 	Vector3(265.62,23.40,-191.55),Vector3(267.05,23.40,-192.01),Vector3(268.49,23.31,-192.43),Vector3(269.94,23.27,-192.86),Vector3(271.2,23.32,-192.98)]
 const HALL := Vector3(269.7,0,-185.2)
 const HALL_X := Vector3(-.9656,0,.2602)
@@ -73,11 +74,11 @@ func north_wall() -> void:
 	# 돌문 기둥까지
 	line.append(Vector2(272.6,194.22))
 	var low := func(p: Vector2) -> float:
-		if p.x<244.:
-			return lerpf(21.9,22.85,clampf((p.y-184.)/3.,0.,1.))
-		return lerpf(21.8,22.6,clampf((p.x-244.)/4.5,0.,1.)) if p.x<248.6 else center_height(p)
+		if p.x<245.75 and p.y>182.6:
+			return lerpf(22.45,22.90,clampf((p.y-183.)/4.5,0.,1.))
+		return lerpf(22.25,22.62,clampf((p.x-245.7)/3.5,0.,1.)) if p.x<249.22 else center_height(p)
 	var top := func(p: Vector2) -> float:
-		return 24.75+.035*absf(p.x-243.95)+.02*(p.y-184.) if p.x<253. else lerpf(25.20,25.75,clampf((p.x-255.)/14.,0.,1.))
+		return 24.75+.035*absf(p.x-245.7)+.02*(p.y-182.5) if p.x<253. else lerpf(25.20,25.75,clampf((p.x-255.)/14.,0.,1.))
 	var masonry: Node3D = load("res://world/districts/east/TempleWall.gd").new()
 	masonry.name = "TempleWall"
 	add_child(masonry)
