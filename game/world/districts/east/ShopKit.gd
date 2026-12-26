@@ -567,12 +567,12 @@ func curtain(x0: float,x1: float,y0: float,y1: float,z: float,tint: String,fold 
 # 가로 살 블라인드
 func blinds(x0: float,x1: float,y0: float,y1: float,z: float,tint: String) -> void:
 	var paint := Color(tint)
-	patch("plain",Vector3(x0,y0,z-.012),Vector3(x1-x0,0,0),Vector3(0,y1-y0,0),paint.darkened(.62),.5)
+	patch("plain",Vector3(x0,y0,z-.012),Vector3(x1-x0,0,0),Vector3(0,y1-y0,0),paint.darkened(.26),.5)
 	var pitch := .030
 	for i in int((y1-y0)/pitch):
 		var y := y0+i*pitch
 		var tone := paint.darkened(.10*dice.randf())
-		patch("plain",Vector3(x0,y,z+.010),Vector3(x1-x0,0,0),Vector3(0,pitch*.86,-.014),tone,1.2)
+		patch("plain",Vector3(x0,y,z+.010),Vector3(x1-x0,0,0),Vector3(0,pitch*.93,-.014),tone,1.2)
 	for t: float in [.12,.88]:
 		solid("plain",lerpf(x0,x1,t),(y0+y1)*.5,z+.011,.004,y1-y0,.002,"c9b98a",.0005)
 

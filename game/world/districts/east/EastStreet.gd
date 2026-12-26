@@ -148,9 +148,8 @@ func sports_shop() -> void:
 	b(W*.5,4.74,.05,W-.3,.10,.14,"a39c8b")
 	# 붉은 띠 간판
 	b(W*.5,3.72,.14,W-.10,1.72,.24,"b53530")
-	b(W*.5,3.72,.27,W-.34,1.48,.02,"c4433b")
-	block("みさき",W*.5-.35,4.10,.295,.50,"f3ede0",9)
-	block("運動具店",W*.5-.35,3.42,.295,.50,"f3ede0",9)
+	for item: Array in [["みさき",4.08],["運動具店",3.40]]:
+		cut_letters(item[0],W*.5-.35,item[1],.262,.50,.022,"e6dfd0",.0,.022)
 	# 길 쪽으로 내민 둥근 간판
 	var saved := wall
 	wall = saved*Transform3D(Basis(Vector3.UP,PI*.5),Vector3(W-.22,3.80,.92))
