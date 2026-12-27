@@ -172,6 +172,7 @@ def generate(cache,expand):
             l=max(fragments(l-buildings.buffer(.45)),key=lambda x:x.length)
         candidates.append([key,l,w,k,src,level])
     from clearance import Clearance
+    pins[(176.491,179.311)]=27.28  # road_cl 18/40 common height at N098
     assemble(g,candidates,Clearance(buildings) if expand else None)
     seen=set()
     for e in g.edges:
@@ -187,8 +188,64 @@ def generate(cache,expand):
     field.school_corner(g)
     field.grove(g)
     if expand:field.temple(g)
+    consolidate(g)
     g.save(area)
     return g
+
+def consolidate(g):
+    """Two exported centerlines sometimes trace one physical road.
+
+    Keep the version attached to the through route. Only discard a matching
+    spur and its sub-25cm snap if no third route needs that endpoint.
+    """
+    by_id={e['id']:e for e in g.edges}
+    removed=set()
+    lines=dict(graph_edges(g))
+    for duplicate,through in [('road0','road23:0'),('road17:0','road23:2'),
+                              ('road9','road35:1'),('road22','road16:2'),
+                              ('road18','road40:1'),('road20:0','road11:12'),
+                              ('road7:0','road26:2'),('road20:3','road11:15'),
+                              ('road21:2','road15:2')]:
+        a,b=by_id[duplicate],by_id[through]
+        assert a['layer']==b['layer']==0
+        assert lines[duplicate].hausdorff_distance(lines[through])<.25
+        orphan,=set(a['nodes'])-set(b['nodes'])
+        for edge in g.edges:
+            if orphan not in edge['nodes'] or edge is a:continue
+            assert edge['id'].startswith('join') and lines[edge['id']].length<.25
+            assert set(edge['nodes']) & set(b['nodes'])
+            removed.add(edge['id'])
+        removed.add(duplicate)
+        g.omit.append([duplicate.split(':')[0],duplicate+' 중복 구간을 '+through+'에 통합'])
+    # A perpendicular projection a few centimetres short of a junction
+    # can generate a second snap alongside the existing approach. Only
+    # discard it when both ends remain connected by that same triangle.
+    import networkx as nx
+    graph=nx.Graph()
+    for e in g.edges:
+        if e['id'] not in removed and not e['layer']:
+            graph.add_edge(*e['nodes'],key=e['id'])
+    for edge in g.edges:
+        k=edge['id']
+        if not k.startswith('join') or k in removed or lines[k].length<.25:continue
+        a,b=edge['nodes']
+        for c in list(nx.common_neighbors(graph,a,b)):
+            sides=[graph[c][v]['key'] for v in (a,b)]
+            short,long=sorted(sides,key=lambda key:lines[key].length)
+            if lines[short].length>.25 or lines[k].hausdorff_distance(lines[long])>.25:continue
+            if long.startswith('join') and k<long:continue
+            removed.add(k)
+            graph.remove_edge(a,b)
+            break
+    g.edges=[e for e in g.edges if e['id'] not in removed]
+    used=sorted({n for e in g.edges for n in e['nodes']})
+    # Fill vacant slots from the tail to retain unrelated node IDs.
+    remap={n:n for n in used}
+    vacancies=sorted(set(range(len(used)))-set(used))
+    remap.update(zip((i for i in reversed(used) if i>=len(used)),vacancies,strict=True))
+    g.nodes={xy:[remap[i],z] for xy,(i,z) in g.nodes.items() if i in remap}
+    for edge in g.edges:
+        edge['nodes']=[remap[n] for n in edge['nodes']]
 
 def assemble(g,raw,clearance):
     # Snap survey endpoints, keep the positions of accepted edges.

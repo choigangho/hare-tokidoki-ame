@@ -12,6 +12,19 @@ def replace(e,rows,source):
 
 def school_corner(g):
     edges={e['id']:e for e in g.edges}
+    # The two road_cl tangents at the sports field differ by 9 degrees.
+    # Turn their margins gradually into a single section across the bend.
+    south=edges['road40:0']['rows']
+    north=edges['road40:1']['rows']
+    joint=(np.array(south[-1][3:7])+north[0][3:7])*.5
+    for rows in (south[::-1],north):
+        origin=np.array(rows[0][:2])
+        offset=joint-rows[0][3:7]
+        for row in rows:
+            u=np.linalg.norm(row[:2]-origin)/1.7
+            if u>=1:break
+            row[3:7]=np.round(row[3:7]+offset*(1-u)**2,3).tolist()
+            row[8]=1
     # Reassign only the obsolete spur endpoints; leave unrelated IDs stable.
     road_id=g.nodes.pop((171.9,186.92))[0]
     door_id=g.nodes.pop((170.9,185.42))[0]

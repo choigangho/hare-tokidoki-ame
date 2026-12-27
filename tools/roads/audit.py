@@ -54,6 +54,8 @@ def check(d):
     assert by_id['LN004']['rows'][24][2]==by_id['LN004']['rows'][25][2]==27.55
     assert not by_id['road41']['steps'] and np.ptp(widths('road41'))>.25
     assert all(by_id[k]['kind']=='비탈' and not by_id[k]['steps'] for k in ('road42','road43'))
+    assert by_id['road40:0']['rows'][-1][:7]==by_id['road40:1']['rows'][0][:7]
+    assert not by_id['road40:1']['steps']
     grove=by_id['LN039']
     risers=np.flatnonzero(np.array(grove['rows'])[:,7])
     assert len(risers)==59 and risers[14]-risers[13]>2
@@ -101,6 +103,11 @@ def check(d):
         lines.append(sh.LineString(r[:,:2]))
     assert nx.is_connected(graph) and graph.number_of_nodes()==len(d['nodes'])
     index=sh.STRtree(lines)
+    # Distinct levels and tiny shared landing links may project together.
+    for i,j in zip(*index.query(lines,predicate='dwithin',distance=.25)):
+        if i>=j or roads[i]['layer']!=roads[j]['layer']:continue
+        if min(lines[i].length,lines[j].length)<.30:continue
+        assert lines[i].hausdorff_distance(lines[j])>.25,(roads[i]['id'],roads[j]['id'])
     for i,j in zip(*index.query(lines,predicate='crosses')):
         if i>=j or set(roads[i]['nodes'])&set(roads[j]['nodes']):continue
         for pt in sh.get_parts(lines[i]&lines[j]):
@@ -145,7 +152,11 @@ def ledger(d):
     def root(key):
         return key.split(':')[0].split('.')[0].split('-')[0]
     included={root(e['id']) for e in d['edges']}
-    why={root(k):reason for k,reason in d['excluded']}
+    why={}
+    for k,reason in d['excluded']:
+        key=root(k)
+        if reason not in why.get(key,''):
+            why[key]=(why.get(key,'')+' / '+reason).strip(' /')
     why.update({'w958107595':'굴뚝 서쪽 GSI 끝까지 반영·선로 쪽 미확인 연장 제외',
                 'w751921468':'B2305 역 실내 corridor 외부 연결 미확인',
                 'w600003116':'B2250·B2253 관통 잔여부 제외',
