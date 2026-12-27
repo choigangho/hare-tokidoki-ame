@@ -107,7 +107,10 @@ def generate(cache,expand):
         if key=='w307858902':
             g.omit.append([key,'B2505를 가로지르는 직선 대신 upper_lane.py의 집 앞길'])
             continue
-        if key in ('w958107647','w958105876','w958107595','w600003124','w466766613','w467743641','w751921466','w680490593'):
+        if key in ('w466766613','w467743641'):
+            g.omit.append([key,'N239·N290 육교 상판과 두 계단으로 대체·Bridge.gd 기준'])
+            continue
+        if key in ('w958107647','w958105876','w958107595','w600003124','w751921466','w680490593'):
             g.omit.append([key,'집 관통 또는 기존 수작업·입체 경로로 대체'])
             continue
         line=LineString(r['pts'])&west
@@ -237,6 +240,8 @@ def generate(cache,expand):
     import arcade_walk
     arcade_walk.connect(g)
     arcade_walk.market(g)
+    import market_bridge
+    market_bridge.connect(g)
     station_front.shop_row(g)
     grove_landing.shrine_side(g)
     grove_landing.ridge_fork(g)

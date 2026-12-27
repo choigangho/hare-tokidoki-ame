@@ -401,6 +401,8 @@ class Graph:
         station_front.frontage(self.edges)
         import arcade_walk
         arcade_walk.market_edges(self.edges)
+        import market_bridge
+        market_bridge.apron(self.edges)
         for e in self.edges:
             key=e['id']
             if key=='LN073:0':

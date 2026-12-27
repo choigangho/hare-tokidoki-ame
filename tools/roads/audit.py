@@ -22,7 +22,7 @@ def check_waterfront(by_id):
           'road86:east','road87:0','LN020','LN020:pier','LN093','LN093:pier','LN007')
     def paving(k):
         e=by_id[k]
-        patches=list(bands(e)[int(e.get('shared_start',False)):])
+        patches=list(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
         if 'junction' in e:
             patches.append(sh.Polygon(e['junction']))
         return sh.union_all(patches)
@@ -353,7 +353,7 @@ def check_arcade_walk(by):
     for e in by.values():
         if e.get('on_paving')=='road69:2':
             assert outline.buffer(.001).covers(sh.union_all(bands(e))),e['id']
-    panels=[outline,*bands(by['road60'])[1:-1],*bands(by['road71'])[1:20],*bands(by['road69:0'])[:-1]]
+    panels=[outline,*bands(by['road60'])[1:-1],*bands(by['road71'])[1:20],*bands(by['road69:0'])[1:-1]]
     area=sh.union_all(panels)
     assert area.geom_type=='Polygon' and not area.interiors
     assert abs(sum(sh.area(panels))-area.area)<1e-6
@@ -364,12 +364,44 @@ def check_arcade_walk(by):
     assert by['w558519991-0']['rows'][-1]==by['park:exit']['rows'][0]
 
 
+def check_market_bridge(by):
+    deck,stair,path=[by[k] for k in ('bridge','bridge-s','arcade-bridge')]
+    assert deck['rows'][-1]==stair['rows'][0] and stair['rows'][-1]==path['rows'][0]
+    assert deck['layer']==stair['layer']==1 and not path['layer']
+    r=np.array(stair['rows'])
+    assert stair['steps']==40 and not r[13:15,7].any()
+    assert np.allclose(r[12:15,2],7.714)
+    for flight in (r[1:13],r[15:-1]):
+        assert np.allclose(np.linalg.norm(np.diff(flight[:,:2],axis=0),axis=1),.2857,atol=.002)
+    assert np.ptp(np.linalg.norm(np.array(deck['rows'])[:,3:5]-np.array(deck['rows'])[:,5:7],axis=1))>4
+    # Check the complete swept surfaces under the upper flight, not
+    # just the projected crossing of the road and bridge centerlines.
+    road=by['road71']
+    base=sh.Polygon(np.array(by['road69:2']['paving'])[:,:2])
+    for i,face in enumerate(bands(stair)):
+        floor=max(row[2] for row in by['road69:2']['paving']) if face.intersects(base) else 0
+        for j in np.flatnonzero(sh.intersects(bands(road)[1:20],face)):
+            floor=max(floor,road['rows'][j+1][2],road['rows'][j+2][2])
+        if floor:assert min(r[i:i+2,2])-floor>2.1
+    main=by['road70']
+    polygon=sh.Polygon(np.array(main['paving'])[:,:2])
+    assert main['paving'][4][:2]+main['paving'][5][:2]==stair['rows'][-1][3:7]
+    for edge in (path,main):
+        assert polygon.buffer(.001).covers(sh.union_all(bands(edge)))
+    panels=[polygon,*bands(by['road69:0'])[1:-1],*bands(by['road72'])[-12:-1],
+            *bands(by['road83'])[-12:-1]]
+    surface=sh.union_all(panels)
+    assert surface.geom_type=='Polygon' and not surface.interiors
+    assert abs(sum(sh.area(panels))-surface.area)<1e-6
+
+
 def check(d):
     roads=d['edges']
     assert not audit(d)
     assert len(set(e['id'] for e in roads))==len(roads)
     by_id={e['id']:e for e in roads}
     check_arcade_walk(by_id)
+    check_market_bridge(by_id)
     check_waterfront(by_id)
     check_tree(by_id)
     check_ferry(by_id)
@@ -392,7 +424,7 @@ def check(d):
         assert surface.buffer(.001).covers(sh.union_all(bands(by_id[k]))),k
     for e in roads:
         if 'on_paving' in e:
-            assert e['on_paving'] in (head,'road69:2','road50','road57:0','station-fork','w389515937-0:1','w887936479-0','road93')
+            assert e['on_paving'] in (head,'road70','road69:2','road50','road57:0','station-fork','w389515937-0:1','w887936479-0','road93')
     incoming,outgoing,turn=(by_id[k] for k in ('road52:0','road52:1','w123167252-0'))
     assert incoming['rows'][-1][:7]==outgoing['rows'][0][:7]
     surface=sh.union_all([*bands(incoming),*bands(outgoing)])

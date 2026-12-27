@@ -228,7 +228,7 @@ func run() -> void:
 	# The forest path has narrow inside turns. Include both sides of
 	# every tread, across the next flight and the north and south arms.
 	for side in [.15,.85]:
-		for keys in [["w533075209-0","road69:2"],["w1463673882-3","road69:1"],["LN134","LN134-outer"],["LN022","side2"],["LN108"],["w958107647"],["w958107797-1"],["side28"],["railpass:n","railpass:under"],["side3"],["side8"],["road11","road13"],["road12"],["road17:3"],["w683814427-0"],["road10:0"],["road10:1"],["LN069"],["LN130"],["side12"],["road27:2","join8"],["west-spur:0","LN061"],["shade-low"],["LN145"],["LN145:gate"],["LN079"],["LN067"],["shade-high"],["join18"],["LN114-lower"],["road40:1"],["LN029","join13"],["LN094"],["LN087:lamp","LN087:1"],["LN004"],["LN016"],["LN028"]]:
+		for keys in [["bridge","bridge-s","arcade-bridge"],["w533075209-0","road69:2"],["w1463673882-3","road69:1"],["LN134","LN134-outer"],["LN022","side2"],["LN108"],["w958107647"],["w958107797-1"],["side28"],["railpass:n","railpass:under"],["side3"],["side8"],["road11","road13"],["road12"],["road17:3"],["w683814427-0"],["road10:0"],["road10:1"],["LN069"],["LN130"],["side12"],["road27:2","join8"],["west-spur:0","LN061"],["shade-low"],["LN145"],["LN145:gate"],["LN079"],["LN067"],["shade-high"],["join18"],["LN114-lower"],["road40:1"],["LN029","join13"],["LN094"],["LN087:lamp","LN087:1"],["LN004"],["LN016"],["LN028"]]:
 			var path := PackedVector3Array()
 			for key in keys:
 				var edge: Dictionary = by_id[key]
@@ -483,6 +483,20 @@ func run() -> void:
 					fails += 1
 					print("HILL FORK BLOCK ",key," ",side," ",direction)
 				path.reverse()
+	# Cross the arcade below the bridge to the narrow south lane.
+	for side in [.2,.8]:
+		var path := PackedVector3Array()
+		var south: Dictionary = by_id["road83"]
+		for i in range(south.rows.size()-16,south.rows.size()):
+			path.append(across(south.rows[i],side))
+		path.append(across(by_id["arcade-bridge"].rows[-1],1.0-side))
+		path.append(across(by_id["bridge-s"].rows[-1],1.0-side))
+		for direction in 2:
+			turns += 1
+			if not walk_path(path):
+				fails += 1
+				print("ARCADE CROSSING BLOCK ",side," ",direction)
+			path.reverse()
 	# N112. Enter the porch both from the upper stairs and downhill.
 	for key in ["LN087:0","LN087:lamp"]:
 		var edge: Dictionary = by_id[key]
