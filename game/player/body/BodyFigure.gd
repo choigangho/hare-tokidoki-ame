@@ -414,11 +414,18 @@ func crawl(at: Vector3,shift: Vector3,ahead: Vector3,side: Vector3,step: float) 
 	torso(chest-spine*.62-Vector3.UP*.07,spine,Vector3.DOWN,(spine+Vector3.UP*.32).normalized(),Vector3.DOWN)
 	var tail := (hips-feet)
 	var way := Vector3(tail.x,0,tail.z).normalized() if Vector2(tail.x,tail.z).length()>.1 else ahead
+	# 비탈진 통에서는 바닥을 따라 팔을 뻗는다. 낮은 천장 위에서 재지 않게 막힌 데까지만 올라가 바닥을 찾는다.
+	var reach_way := (ahead-body.ground_normal*ahead.dot(body.ground_normal)).normalized() if body.ground_normal.y>.5 else ahead
 	for left in [true,false]:
 		var s := -1. if left else 1.
 		var wave := sin(step*TAU+(0. if left else PI))
-		var hand := chest+ahead*(.5+wave*.15)+side*s*.16
-		var under := body.ray(hand+Vector3.UP*.3,hand+Vector3.DOWN*.5)
+		var hand := chest+reach_way*(.5+wave*.15)+side*s*.16
+		var block := body.ray(chest,hand)
+		if not block.is_empty():
+			hand = chest+(block.position-chest)*.9
+		var roof := body.ray(hand,hand+Vector3.UP*.3)
+		var top: Vector3 = hand+Vector3.UP*.3 if roof.is_empty() else roof.position+Vector3.DOWN*.02
+		var under := body.ray(top,hand+Vector3.DOWN*.5)
 		var n: Vector3 = under.normal if not under.is_empty() else Vector3.UP
 		hand.y = (under.position.y if not under.is_empty() else at.y)+.025+maxf(0.,cos(step*TAU+(0. if left else PI)))*.05
 		arm(left,hand,ahead+side*-s*.25,-n,side*s+Vector3.DOWN*.4-ahead*.3,.12)

@@ -9,13 +9,13 @@ const THICK := .1
 const GLASS := Color(.75,.88,.92,.22)
 ## 이름, 낮은 구석, 높은 구석, 바닥, 벽, 바다 쪽이 유리인가
 const ROOMS := [
-	["로비",Vector3(-14,ROAD,-21),Vector3(14,4.4,-2),"stone","plaster",true],
-	["현관",Vector3(-3,ROAD,-24),Vector3(3,3.2,-21),"stone","plaster",false],
+	["로비",Vector3(-14,ROAD,-21),Vector3(14,4.4,-2),"marble","linen",true],
+	["현관",Vector3(-3,ROAD,-24),Vector3(3,3.2,-21),"marble","linen",false],
 	["사무실",Vector3(-20,ROAD,-21),Vector3(-14,3,-14),"carpet","white",false],
 	["CCTV실",Vector3(-20,ROAD,-14),Vector3(-14,3,-8),"carpet","white",false],
 	["매점",Vector3(-20,ROAD,-8),Vector3(-14,3,-2),"wood","plaster",true],
-	["지하 복도",Vector3(-14,KIDS,-8),Vector3(14,-2.6,-5),"carpet","plaster",false],
-	["식당",Vector3(-14,KIDS,-5),Vector3(14,-.2,6),"wood","plaster",true],
+	["지하 복도",Vector3(-14,KIDS,-8),Vector3(14,-2.6,-5),"hallrug","linen",false],
+	["식당",Vector3(-14,KIDS,-5),Vector3(14,-.2,6),"wood","linen",true],
 	["탈의실",Vector3(14,KIDS,-5),Vector3(20,-2.6,6),"tile","white",false],
 	["직원 복도",Vector3(-14,STAFF,-8),Vector3(14,-6.8,-5.5),"concrete","concrete",false],
 	["세탁실",Vector3(-14,STAFF,-5.5),Vector3(-4,-6.8,4),"concrete","concrete",false],
@@ -33,10 +33,14 @@ const DOORS := [
 	[Vector3(17,KIDS,-5),.9,2.1,true],[Vector3(17,KIDS,6),.9,2.1,true],
 	[Vector3(14,STAFF,-6.7),1.2,2.1,false],[Vector3(-9,STAFF,-5.5),1.6,2.1,true],[Vector3(1,STAFF,-5.5),.9,2.1,true],[Vector3(10,STAFF,-5.5),.9,2.1,true],
 	[Vector3(-12.8,STAFF,-8),1.2,2.1,true],
-	[Vector3(20,7.8,-11.3),1.6,2.1,false],
+	[Vector3(20,7.8,-11.3),1.6,2.1,false],[Vector3(29.35,7.8,-10.4),1.,2.05,true],
 ]
+## 등과 가구를 따로 놓은 방(Lobby.gd, Hall.gd)
+const DRESSED := ["로비","현관","지하 복도"]
 const ROOM_WIDE := 4.2
 var body: HareBody
+var playroom: HarePlayroom
+var shot := false
 ## 배치 그림에 진하게 그릴 벽
 var walls := []
 
@@ -44,18 +48,23 @@ func _ready() -> void:
 	sky()
 	land()
 	for one: Array in ROOMS:
-		room(one[1],one[2],one[3],one[4],one[5])
+		room(one[1],one[2],one[3],one[4],one[5],not one[0] in DRESSED)
 	stairs()
 	guest_wing()
 	insides()
 	pour_all()
-	var playroom := HarePlayroom.new()
+	add_child(HareResortLobby.new())
+	add_child(HareResortHall.new())
+	playroom = HarePlayroom.new()
 	playroom.alone = false
 	playroom.position = Vector3(0,KIDS,-21)
 	add_child(playroom)
 	var words_in := OS.get_cmdline_user_args()
 	if "--plan" in words_in:
 		draw_plan(words_in[words_in.find("--plan")+1])
+		return
+	if "--look" in words_in:
+		look_round(words_in[words_in.find("--look")+1])
 		return
 	body = HareBody.new()
 	add_child(body)
@@ -68,6 +77,11 @@ func _ready() -> void:
 		var pilot: Node = load("res://tests/BodyPlay.gd").new()
 		pilot.set("yard",self)
 		add_child(pilot)
+
+# 놀이방은 무겁다. 보일 수 없는 로비 위층에 있을 때는 그리지 않는다.
+func _process(_dt: float) -> void:
+	if body:
+		playroom.visible = body.global_position.y<KIDS+3.6
 
 func sky() -> void:
 	var world := WorldEnvironment.new()
@@ -85,6 +99,8 @@ func sky() -> void:
 	air.ambient_light_energy = .38
 	air.tonemap_mode = Environment.TONE_MAPPER_AGX
 	air.ssao_enabled = true
+	air.ssr_enabled = true
+	air.ssr_max_steps = 48
 	world.environment = air
 	add_child(world)
 	var sun := DirectionalLight3D.new()
@@ -154,7 +170,7 @@ func sheet(low: Vector3,high: Vector3,tint: Color) -> void:
 
 # --- 방 ---
 
-func room(low: Vector3,high: Vector3,floor_kind: String,wall_kind: String,view: bool) -> void:
+func room(low: Vector3,high: Vector3,floor_kind: String,wall_kind: String,view: bool,lit := true) -> void:
 	box(floor_kind,Vector3(low.x,low.y-.2,low.z),Vector3(high.x,low.y,high.z))
 	box("white",Vector3(low.x,high.y,low.z),Vector3(high.x,high.y+.15,high.z))
 	side(wall_kind,true,low.z,low.x,high.x,low.y,high.y,THICK)
@@ -164,6 +180,8 @@ func room(low: Vector3,high: Vector3,floor_kind: String,wall_kind: String,view: 
 		side(wall_kind,true,high.z,low.x,high.x,low.y,high.y,-THICK)
 	side(wall_kind,false,low.x,low.z,high.z,low.y,high.y,THICK)
 	side(wall_kind,false,high.x,low.z,high.z,low.y,high.y,-THICK)
+	if not lit:
+		return
 	var many := maxi(1,roundi((high.x-low.x)/9.))
 	for i in range(many):
 		lamp(Vector3(lerpf(low.x,high.x,(i+.5)/many),high.y-.4,(low.z+high.z)*.5),maxf(6.,(high.z-low.z)*.9),.9 if low.y>STAFF+.1 else .55)
@@ -245,20 +263,21 @@ func stairs() -> void:
 	for i in range(LEVELS.size()):
 		var y: float = LEVELS[i]
 		var next: float = LEVELS[i+1] if i+1<LEVELS.size() else top
-		side("plaster",false,14.,-21,-5,y,next,THICK)
-		side("plaster",false,20.,-21,-5,y,next,-THICK)
-		side("plaster",true,-21.,14,20,y,next,THICK)
-		side("plaster",true,-5.,14,20,y,next,-THICK)
+		side("linen",false,14.,-21,-5,y,next,THICK)
+		side("linen",false,20.,-21,-5,y,next,-THICK)
+		side("linen",true,-21.,14,20,y,next,THICK)
+		side("linen",true,-5.,14,20,y,next,-THICK)
 		# 층마다 바닥: 문 앞 마당과 복도 쪽만 있고 계단 자리는 뚫려 있다.
-		box("stone",Vector3(14,y-.2,-13.2),Vector3(20,y,-5))
-		box("stone",Vector3(17.3,y-.2,-21),Vector3(20,y,-13.2))
+		box("terrazzo",Vector3(14,y-.2,-13.2),Vector3(20,y,-5))
+		box("terrazzo",Vector3(17.3,y-.2,-21),Vector3(20,y,-13.2))
+		box("white",Vector3(14,y-.215,-13.2),Vector3(20,y-.2,-5),Color.WHITE,false)
+		box("white",Vector3(17.3,y-.215,-21),Vector3(20,y-.2,-13.2),Color.WHITE,false)
 		if i==0:
-			box("stone",Vector3(14,y-.2,-21),Vector3(17.3,y,-13.2))
-		lamp(Vector3(18.4,y+2.6,-9.),8.,.8)
+			box("terrazzo",Vector3(14,y-.2,-21),Vector3(17.3,y,-13.2))
 		if i+1<LEVELS.size():
 			flight(y,next)
 		if i>0:
-			box("steel",Vector3(17.24,y,-20.9),Vector3(17.3,y+1.,-13.2))
+			pane(Vector3(17.24,y+.06,-20.9),Vector3(17.3,y+.98,-13.2))
 	box("white",Vector3(14,top,-21),Vector3(20,top+.15,-5))
 
 func flight(low: float,high: float) -> void:
@@ -270,13 +289,19 @@ func flight(low: float,high: float) -> void:
 	for i in range(half):
 		var top := low+(i+1)*rise
 		var z := start-i*run
-		box("stone",Vector3(14.1,maxf(top-.4,low-.2),z-run),Vector3(15.65,top,z))
+		box("terrazzo",Vector3(14.1,maxf(top-.4,low-.2),z-run),Vector3(15.65,top,z))
+		box("dark",Vector3(14.12,top,z-.05),Vector3(15.63,top+.004,z-.012),Color(1.5,1.4,1.3),false)
 		top = low+(half+i+1)*rise
 		z = start-half*run+i*run
-		box("stone",Vector3(15.75,top-.4,z),Vector3(17.24,top,z+run))
+		box("terrazzo",Vector3(15.75,top-.4,z),Vector3(17.24,top,z+run))
+		box("dark",Vector3(15.77,top,z+.012),Vector3(17.22,top+.004,z+.05),Color(1.5,1.4,1.3),false)
 	var turn := low+half*rise
-	box("stone",Vector3(14.1,turn-.2,-20.9),Vector3(17.24,turn,start-half*run))
-	box("plaster",Vector3(15.65,low,start-half*run),Vector3(15.75,high+.9,start-.3))
+	box("terrazzo",Vector3(14.1,turn-.2,-20.9),Vector3(17.24,turn,start-half*run))
+	# 계단 밑면은 매끈하게 바른다.
+	var foot := start-half*run
+	quad("white",Vector3(14.1,low-.41,start),Vector3(15.65,low-.41,start),Vector3(15.65,turn-.41,foot),Vector3(14.1,turn-.41,foot),Color.WHITE,false)
+	quad("white",Vector3(15.75,turn-.41,foot),Vector3(17.24,turn-.41,foot),Vector3(17.24,high-.41,start),Vector3(15.75,high-.41,start),Color.WHITE,false)
+	box("linen",Vector3(15.65,low,start-half*run),Vector3(15.75,high+.9,start-.3))
 
 # --- 객실 동. 한 층만 들어가 보고 나머지는 겉모습이다. ---
 
@@ -334,14 +359,6 @@ func guest_room(x: float,y: float) -> void:
 # --- 방 안의 큰 물건만 ---
 
 func insides() -> void:
-	# 프런트, 로비 의자
-	box("wood",Vector3(-13.,0,-19.),Vector3(-12.2,1.05,-13.5))
-	for x: float in [-6.,0.,6.]:
-		box("carpet",Vector3(x-1.1,0,-7.6),Vector3(x+1.1,.42,-6.7),Color(1.3,1.2,1.1))
-		box("wood",Vector3(x-.5,0,-5.9),Vector3(x+.5,.4,-5.2))
-	for x: float in [-7.,7.]:
-		for z: float in [-15.,-8.6]:
-			box("stone",Vector3(x-.3,0,z-.3),Vector3(x+.3,4.4,z+.3))
 	# CCTV 화면 벽
 	box("wood",Vector3(-19.8,0,-12.6),Vector3(-19.,.72,-9.2))
 	for i in range(8):
@@ -359,6 +376,29 @@ func insides() -> void:
 		box("steel",Vector3(x,STAFF,-3.4),Vector3(x+.6,STAFF+2.,3.4))
 	# 산 쪽 복도 끝의 닫힌 철문. 뒤는 아직 정하지 않았다.
 	box("steel",Vector3(-13.4,STAFF,-19.9),Vector3(-12.2,STAFF+2.05,-19.82))
+
+# --- 정해진 자리 사진 --- 실행: -- --look 폴더 [이름 …]
+
+const VIEWS := {
+	"enter":[Vector3(0,1.6,-20.4),Vector3(-1.2,1.3,-4.)],"desk":[Vector3(-7.9,1.6,-12.6),Vector3(-13.6,1.3,-17.4)],"lounge":[Vector3(1.2,1.6,-10.6),Vector3(-6.4,.7,-4.6)],
+	"door":[Vector3(4.6,1.6,-9.4),Vector3(-.6,1.2,-22.)],"hall":[Vector3(12.4,KIDS+1.55,-6.4),Vector3(-6.,KIDS+1.2,-7.)],"hall2":[Vector3(-3.,KIDS+1.55,-5.6),Vector3(-14.,KIDS+1.1,-7.4)],"lockers":[Vector3(-8.2,KIDS+1.5,-5.4),Vector3(-12.6,KIDS+.7,-8.)],
+	"stair":[Vector3(18.6,1.6,-9.),Vector3(15.6,.6,-18.)],"stair2":[Vector3(15.2,-1.2,-19.9),Vector3(17.4,-4.2,-12.)],"east":[Vector3(3.6,1.6,-8.6),Vector3(14.,1.5,-14.6)],
+}
+
+func look_round(folder: String) -> void:
+	RenderingServer.render_loop_enabled = false
+	var asked := OS.get_cmdline_user_args()
+	asked = asked.slice(asked.find("--look")+2)
+	var eye := Camera3D.new()
+	add_child(eye)
+	eye.fov = 70.
+	eye.near = .03
+	eye.make_current()
+	for label: String in VIEWS:
+		if asked.is_empty() or label in asked:
+			eye.look_at_from_position(VIEWS[label][0],VIEWS[label][1])
+			await shoot(folder.path_join(label+".png"))
+	OS.kill(OS.get_process_id())
 
 # --- 배치 그림 ---
 
@@ -425,6 +465,8 @@ func draw_plan(folder: String) -> void:
 
 func shoot(path: String) -> void:
 	await get_tree().process_frame
-	for i in range(2):
+	# 반사 상자는 여섯 면을 한 장에 하나씩 찍는다.
+	for i in range(2 if shot else 9):
 		RenderingServer.force_draw(false)
+	shot = true
 	get_viewport().get_texture().get_image().save_png(path)
