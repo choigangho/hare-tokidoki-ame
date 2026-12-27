@@ -129,6 +129,13 @@ var use := Callable()
 ## 손으로 무엇을 만지는 동안(초) 걸음을 멈춘다. bend 는 그때 허리를 굽힌 정도(0~1).
 var busy := 0.
 var bend := 0.
+## 걸음을 늦추는 정도(1 이면 평소). 처음 보는 어두운 데서 조심조심 걸을 때 장면이 낮춘다.
+var calm := 1.
+## 비탈에서 미끄러지지 않게 딛는가. 파낸 구덩이를 드나들 때 켠다.
+var sure := false
+## 눈을 옮겨 들여다보는 자리와 옮긴 정도(0~1)
+var peer_at := Vector3.ZERO
+var peer := 0.
 ## 엎드린 어깨가 벽에 끼인 정도(0~1). 어깨너비보다 좁으면 1 이다.
 var tight := 0.
 ## 둘레에 쌓인 물건이 몸을 붙잡는 정도(0~1). 볼풀이 정한다.
@@ -429,7 +436,7 @@ func walk(dt: float) -> void:
 	var grip: Array = GRIP.get(ground,GRIP.concrete)
 	var steep := steepness()
 	# 발이 버티지 못하는 기울기면 미끄러진다. 계단 모서리에서 잠깐 나온 값은 거른다.
-	slope_time = slope_time+dt if solid and steep>float(grip[0]) and depth<.3 and slope_around()>float(grip[0])*.92 else 0.
+	slope_time = slope_time+dt if solid and not sure and steep>float(grip[0]) and depth<.3 and slope_around()>float(grip[0])*.92 else 0.
 	if slope_time>(.05 if speed>2.6 else .16):
 		if catch_rung():
 			return
@@ -437,7 +444,7 @@ func walk(dt: float) -> void:
 		sense.hit(Vector3(0,-.9,.3),Vector3(.9,0,foot_side*.5),.3)
 		begin_slide(false)
 		return
-	var dash := running and pose==Pose.STAND and keys.y>.1 and depth<.45 and stagger<=0.
+	var dash := running and calm>=1. and pose==Pose.STAND and keys.y>.1 and depth<.45 and stagger<=0.
 	sprint = clampf(sprint+dt if dash and speed>2.6 else sprint-dt*1.6,0.,14.)
 	var top: float = PACE[pose]
 	if dash:
@@ -445,6 +452,7 @@ func walk(dt: float) -> void:
 	top *= lerpf(1.,.72,maxf(0.,-keys.y))
 	if not dash:
 		top *= lerpf(1.,.86,absf(keys.x))
+	top *= calm
 	top /= 1.+depth*1.15+burden*1.3
 	if stagger>0.:
 		top *= .25
@@ -761,7 +769,7 @@ func fly(dt: float) -> void:
 	# 가파른 면에 닿으면 그대로 타고 내려간다.
 	for i in range(get_slide_collision_count()):
 		var n := get_slide_collision(i).get_normal()
-		if n.y>.3 and n.y<.64:
+		if n.y>.3 and n.y<.64 and not sure:
 			begin_slide(false)
 			return
 	meet_walls(held,dt)
@@ -777,7 +785,7 @@ func land(held: Vector3) -> void:
 		sound.splash(clampf(down/5.,.3,1.2))
 	var grip: Array = GRIP.get(ground,GRIP.concrete)
 	var steep := minf(steepness(),slope_around()*1.08)
-	if steep>float(grip[0]):
+	if steep>float(grip[0]) and not sure:
 		sense.hit(Vector3(0,-down*.3,0),Vector3(-down*.1,0,0),clampf(down/9.,0.,.6))
 		velocity = held.slide(ground_normal)
 		begin_slide(false)
@@ -851,11 +859,11 @@ func slide(dt: float) -> void:
 		return
 	if tapped(KEY_SPACE) and speed<4.5 and mantle(1.1):
 		return
-	still = still+dt if speed<.55 or depth>.35 else 0.
+	still = still+dt if speed<(1.7 if sure else .55) or depth>.35 else 0.
 	if still<.22:
 		return
 	# 나무 따위에 걸려 멈췄어도 비탈이 가파르면 일어서지 못한다. 앉은 채 손으로 밀어 비켜난다.
-	if feel_ground() and steepness()>float(GRIP.get(ground,GRIP.concrete)[0]) and depth<.35:
+	if feel_ground() and not sure and steepness()>float(GRIP.get(ground,GRIP.concrete)[0]) and depth<.35:
 		if speed<.9:
 			velocity += (wish-contact*wish.dot(contact))*8.*dt
 		return
@@ -1429,6 +1437,10 @@ func climb(dt: float) -> void:
 	# 팔로 끌어올린 뒤에 앞으로 넘어간다. 낮은 자세로 넘어가 머리를 찧지 않는다.
 	var up := smoothstep(0.,.68,t)
 	var on := smoothstep(.48,1.,t)
+	if climb_over.y<climb_from.y-.3:
+		# 내려갈 때는 턱을 짚고 먼저 발을 넘긴 뒤 몸을 내린다.
+		on = smoothstep(0.,.42,t)
+		up = smoothstep(.26,1.,t)
 	resize(LOW_GIRTH,TALL[Pose.LIE])
 	if brim:
 		over_brim()
@@ -1628,7 +1640,7 @@ func see(dt: float) -> void:
 	var from := global_position+Vector3.UP*clampf(eye_tall-.2,girth(),maxf(girth(),tall()-girth()))
 	var reach_to := goal_eye-from
 	var part := sweep(from,reach_to,.085)
-	now = Transform3D(aim,from+reach_to*part)
+	now = Transform3D(aim,(from+reach_to*part).lerp(peer_at,smoothstep(0.,1.,peer)))
 
 func _process(_dt: float) -> void:
 	var t := clampf(Engine.get_physics_interpolation_fraction(),0.,1.)

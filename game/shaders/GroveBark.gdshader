@@ -6,6 +6,8 @@ uniform sampler2D moss : source_color, filter_linear_mipmap_anisotropic, repeat_
 uniform sampler2D moss_way : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float foot = 1.4;
 uniform float cover = .5;
+// 이끼의 짙기. 손전등만 비추는 밤 숲에서는 낮춰야 형광색으로 뜨지 않는다.
+uniform float moss_light = 1.;
 uniform vec3 tint : source_color = vec3(1.);
 uniform float triplanar = 0.;
 uniform float finish_wet = 0.;
@@ -38,6 +40,7 @@ void fragment() {
 	vec3 bare = b.rgb*tint*mix(.5,1.12,b.a);
 	bare = mix(bare,bare*vec3(.86,1.,.80)+vec3(.006,.012,.004),clamp(patch*1.5-.5,0.,1.)*.6);
 	vec3 green = m.rgb*mix(vec3(.80,.92,.7),vec3(1.12,1.08,.74),patch)*mix(.42,1.25,smoothstep(.15,.85,m.a));
+	green = mix(vec3(dot(green,vec3(.3,.5,.2))),green,mix(.55,1.,moss_light))*moss_light;
 	ALBEDO = mix(bare,green,grow)*mix(1.,.55,finish_wet*(1.-.5*grow));
 	ROUGHNESS = mix(mix(.92,.97,grow),.38,finish_wet*(1.-grow));
 	SPECULAR = .3;

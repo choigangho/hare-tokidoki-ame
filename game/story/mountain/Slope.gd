@@ -1,15 +1,17 @@
 class_name HareSlope extends Node3D
 ## 새벽 산비탈. 운전 장면이 차를 세우는 갓길(HareStoryRoad)의 왼쪽 산이다. 길은 없다.
-## 옹벽이 끊긴 데서 얕은 골이 굽어 오르고 그 끝에 둔덕진 빈터가 있다. 골 바닥도 조릿대와 덤불로 덮여 있고,
-## 양옆이 가팔라지는 것과 나무 사이가 트이는 것만으로 갈 데를 알게 한다.
+## 옹벽이 끊긴 데서 얕은 골이 굽어 오르고, 다 오르면 땅이 누그러지는 숲이 넓게 이어진다. 어디나 조릿대와 덤불로 덮여 있고
+## 묻을 자리라고 따로 표가 나는 데는 없다. 양옆이 가팔라지는 것과 나무 사이가 트이는 것만으로 갈 데를 알게 한다.
 const WIDE := Vector2(-30,30)
 const DEEP := Vector2(-60,16)
 const GRID := .4
-const TOP := 12.
-## 빈터 한가운데
-const REST := Vector2(0,-43.6)
+const PIECE := 24
+const TOP := 10.
+## 골을 다 오르면 나오는, 기울기가 누그러진 숲의 가운데와 반쪽 크기
+const SHELF := Vector2(0,-41.5)
+const BROAD := Vector2(8.5,9.5)
 ## 골이 굽어 오르는 줄. 땅과 나무를 놓을 때만 쓰고 눈에는 보이지 않는다.
-const HOLLOW: Array[Vector2] = [Vector2(.2,-7.6),Vector2(-1.4,-12.),Vector2(-5.2,-16.5),Vector2(-6.6,-21.5),Vector2(-2.6,-26.3),Vector2(3.2,-30.8),Vector2(3.2,-36.5),Vector2(.4,-39.8),Vector2(0,-41.6)]
+const HOLLOW: Array[Vector2] = [Vector2(.2,-7.6),Vector2(-1.4,-12.),Vector2(-5.2,-16.5),Vector2(-6.6,-21.5),Vector2(-2.6,-26.3),Vector2(3.2,-30.8),Vector2(3.,-36.),Vector2(1.,-41.)]
 ## 차가 선 자리. 도로를 여기에 맞춰 놓는다.
 const CAR := Vector3(5.7,.02,-4.95)
 ## 도로 건너 골짜기 쪽 비탈의 단면(z, 높이). HareStoryRoad 의 길섶과 같다.
@@ -26,14 +28,21 @@ var form := HareForm.new()
 var grove: HareGrove
 var soil: ShaderMaterial
 var spots: Array[Vector3] = []
-## 비워 두는 땅(빈터의 파는 자리)
-var gap := Rect2()
+## 파는 땅(HareDigPatch)이 대신하는 네모들
+var gaps: Array[Rect2] = []
+## 나무줄기의 자리와 굵기(x, z, 반지름)
+var trunks: Array[Vector3] = []
+var normals := PackedVector3Array()
+var tints := PackedColorArray()
+## 땅을 조각내어 둔다. 파기 시작한 조각만 다시 만든다. 조각 번호 → [그림, 충돌]
+var pieces := {}
 var thicket: ShaderMaterial
 ## 아직 서 있는 조릿대. 한 칸(1m)마다 [자리, 묶음들, 번호]
 var stalks := {}
+## 삽이 닿으면 걷히는 나머지 풀과 낙엽. 모양은 위와 같다.
+var litter := {}
 
-func build(open: Rect2) -> void:
-	gap = open
+func build() -> void:
 	dice.seed = 20261227
 	big.seed = 3
 	big.frequency = .075
@@ -87,9 +96,9 @@ func rise(x: float,z: float) -> float:
 	var deep := verge(x)-z+.3
 	if deep<=0.:
 		return 0.
-	var t := deep/30.
+	var t := deep/22.
 	var h := TOP*(t*.82+.18*(1.-pow(1.-t,3.))) if t<1. else TOP
-	return h+maxf(0.,-49.-z)*.5
+	return h+clampf(deep-22.,0.,20.)*.05+maxf(0.,-52.-z)*.6
 
 func shape(x: float,z: float) -> float:
 	if z>VALLEY[0].x:
@@ -113,18 +122,18 @@ func shape(x: float,z: float) -> float:
 			near = d
 			height_there = lerpf(level[i],level[i+1],q.distance_to(line[i])/maxf(line[i].distance_to(line[i+1]),.01))
 	var free := smoothstep(0.,4.,deep)
-	var clearing := smoothstep(7.5,3.8,Vector2((x-REST.x)*.8,z-REST.y).length())
+	# 다 오른 데서는 가파른 산이 물러나고 땅이 누그러진다.
+	var open_wood := smoothstep(4.5,0.,off_shelf(p))
+	near = minf(near,off_shelf(p)*1.2)
 	var h := rise(x,z)
 	# 옹벽 위에서 이어지는 가파른 산. 골은 그 사이를 파고든다.
 	var steep := lerpf(2.88,.02,open)+.85*maxf(deep-.55,0.)
-	h += (clampf(steep-h,0.,6.5))*smoothstep(3.2,13.,near)*(1.-clearing)
+	h += (clampf(steep-h,0.,6.5))*smoothstep(3.2,13.,near)
 	h = lerpf(h,steep,maxf(smoothstep(20.,29.,absf(x)),(1.-open)*smoothstep(9.,1.,deep)))
-	h += big.get_noise_2d(x,z)*2.2*free*(1.-clearing)
-	h = lerpf(h,height_there,smoothstep(2.4,.4,near)*(1.-clearing)*.75*smoothstep(-8.,-10.,z))
-	# 빈터는 가운데가 지붕처럼 조금 솟았다.
-	h = lerpf(h,TOP+.3-minf(absf(z-REST.y),3.2)*.18-maxf(0.,absf(x-REST.x)-3.6)*.06,clearing)
+	h += big.get_noise_2d(x,z)*2.2*free*lerpf(1.,.2,open_wood)
+	h = lerpf(h,height_there,smoothstep(2.4,.4,near)*(1.-open_wood)*.75*smoothstep(-8.,-10.,z))
 	var rough := small.get_noise_2d(x,z)*.17+small.get_noise_2d(x*2.4+40.,z*2.4)*.07
-	return h+rough*free*lerpf(1.,.42,clearing)
+	return h+rough*free*lerpf(1.,.6,open_wood)
 
 func ground(x: float,z: float) -> float:
 	var u := clampf((x-WIDE.x)/GRID,0.,across-.001)
@@ -139,6 +148,11 @@ func ground(x: float,z: float) -> float:
 	var d := heights[(k+1)*(across+1)+i+1]
 	return a+(b-a)*u+(d-b)*v if u>=v else a+(d-c)*u+(c-a)*v
 
+## 누그러진 숲에서 벗어난 거리. 안이면 0
+func off_shelf(p: Vector2) -> float:
+	var by := (p-SHELF).abs()-BROAD
+	return Vector2(maxf(by.x,0.),maxf(by.y,0.)).length()
+
 func away(p: Vector2) -> float:
 	var best := INF
 	for i in range(line.size()-1):
@@ -146,42 +160,82 @@ func away(p: Vector2) -> float:
 	return sqrt(best)
 
 func lay() -> void:
-	var at := PackedVector3Array()
-	var normals := PackedVector3Array()
-	var tints := PackedColorArray()
-	var order := PackedInt32Array()
 	for k in range(along+1):
 		for i in range(across+1):
-			var n := k*(across+1)+i
 			var p := Vector2(WIDE.x+i*GRID,DEEP.x+k*GRID)
-			at.append(Vector3(p.x,heights[n],p.y))
 			var x := heights[k*(across+1)+maxi(i-1,0)]-heights[k*(across+1)+mini(i+1,across)]
 			var z := heights[maxi(k-1,0)*(across+1)+i]-heights[mini(k+1,along)*(across+1)+i]
 			normals.append(Vector3(x/(GRID*2.),1.,z/(GRID*2.)).normalized())
 			tints.append(Color(0.,smoothstep(.62,1.3,Vector2(x,z).length()/(GRID*2.))*.5,clampf(big.get_noise_2d(p.x*2.,p.y*2.+90.)+.35,0.,1.)))
-	for k in range(along):
-		for i in range(across):
+	for k in range(ceili(along/float(PIECE))):
+		for i in range(ceili(across/float(PIECE))):
+			piece(Vector2i(i,k))
+
+func piece(which: Vector2i) -> void:
+	for old: Node in pieces.get(which,[]):
+		old.queue_free()
+	pieces.erase(which)
+	var at := PackedVector3Array()
+	var up := PackedVector3Array()
+	var tone := PackedColorArray()
+	var order := PackedInt32Array()
+	var from := which*PIECE
+	var to := (from+Vector2i.ONE*PIECE).min(Vector2i(across,along))
+	var wide := to.x-from.x+1
+	for k in range(from.y,to.y+1):
+		for i in range(from.x,to.x+1):
+			var n := k*(across+1)+i
+			at.append(Vector3(WIDE.x+i*GRID,heights[n],DEEP.x+k*GRID))
+			up.append(normals[n])
+			tone.append(tints[n])
+			if i==to.x or k==to.y:
+				continue
 			var middle := Vector2(WIDE.x+(i+.5)*GRID,DEEP.x+(k+.5)*GRID)
 			# 도로와 그 건너는 HareStoryRoad 가 그린다.
-			if gap.has_point(middle) or middle.y>verge(middle.x)+.5:
+			if middle.y>verge(middle.x)+.5 or dug_over(middle):
 				continue
-			var n := k*(across+1)+i
-			order.append_array([n,n+1,n+across+2,n,n+across+2,n+across+1])
+			var a := (k-from.y)*wide+i-from.x
+			order.append_array([a,a+1,a+wide+1,a,a+wide+1,a+wide])
+	if order.is_empty():
+		return
 	var parts := []
 	parts.resize(Mesh.ARRAY_MAX)
 	parts[Mesh.ARRAY_VERTEX] = at
-	parts[Mesh.ARRAY_NORMAL] = normals
-	parts[Mesh.ARRAY_COLOR] = tints
+	parts[Mesh.ARRAY_NORMAL] = up
+	parts[Mesh.ARRAY_COLOR] = tone
 	parts[Mesh.ARRAY_INDEX] = order
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,parts)
 	var shown := MeshInstance3D.new()
-	shown.name = "Land"
 	shown.mesh = mesh
 	shown.material_override = soil
 	shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	add_child(shown)
-	add_child(HareForm.body_of(mesh.get_faces(),"dirt"))
+	var solid := HareForm.body_of(mesh.get_faces(),"dirt")
+	add_child(solid)
+	pieces[which] = [shown,solid]
+
+func dug_over(p: Vector2) -> bool:
+	for gap in gaps:
+		if gap.has_point(p):
+			return true
+	return false
+
+## 이 네모의 땅을 비운다. 그 자리는 HareDigPatch 가 맡는다. 네모는 GRID 에 맞춘다.
+func open_up(gap: Rect2) -> void:
+	gaps.append(gap)
+	var low := Vector2i(((gap.position-Vector2(WIDE.x,DEEP.x)+Vector2.ONE*.01)/GRID/PIECE).floor())
+	var high := Vector2i(((gap.end-Vector2(WIDE.x,DEEP.x)-Vector2.ONE*.01)/GRID/PIECE).floor())
+	for k in range(low.y,high.y+1):
+		for i in range(low.x,high.x+1):
+			piece(Vector2i(i,k))
+
+## 가장 가까운 줄기의 겉까지
+func trunk_near(p: Vector2) -> float:
+	var best := INF
+	for one in trunks:
+		best = minf(best,Vector2(one.x,one.y).distance_to(p)-one.z)
+	return best
 
 # --- 도로와 갓길에서 발과 몸이 닿는 면. 보이는 것은 HareStoryRoad 가 만든다. ---
 
@@ -212,7 +266,7 @@ func wall_off(from: Vector3,to: Vector3,surface := "") -> void:
 # --- 골을 가로지르는 뿌리, 쓰러진 나무 ---
 
 func roots() -> void:
-	for spot: Array in [[10.,1.],[17.5,-1.],[26.,1.],[33.,1.],[37.5,-1.]]:
+	for spot: Array in [[10.,1.],[17.5,-1.],[26.,1.]]:
 		var at := on_hollow(spot[0])
 		var way := (on_hollow(spot[0]+.5)-at).normalized()
 		var side := Vector2(-way.y,way.x)*float(spot[1])
@@ -265,13 +319,14 @@ func wood() -> void:
 				break
 			var p := Vector2(dice.randf_range(-28,28),dice.randf_range(-58,13.5))
 			var far := away(p)
-			if far<rule[1] or not roomy(p,rule[2]) or p.distance_to(REST)<4.9 or (p.y>verge(p.x)-1.3 and p.y<5.6) or (p.y>5. and made%4):
+			if far<rule[1] or not roomy(p,rule[2]) or (p.y>verge(p.x)-1.3 and p.y<5.6) or (p.y>5. and made%4):
 				continue
 			var size := dice.randf_range(.72,1.15)
 			spots.append(Vector3(p.x,p.y,rule[2]*.5))
 			var which: String = rule[4][dice.randi()%(rule[4] as Array).size()]
 			var stand := Transform3D(Basis.from_euler(Vector3(dice.randf_range(-.03,.03),dice.randf()*TAU,dice.randf_range(-.03,.03))).scaled(Vector3.ONE*size),Vector3(p.x,ground(p.x,p.y)-.06,p.y))
 			lots.get_or_add(which,[] as Array[Transform3D]).append(stand)
+			trunks.append(Vector3(p.x,p.y,float(rule[3])*size))
 			stem(stand.origin,float(rule[3])*size)
 			made += 1
 	for rule: Array in [["fern",420,.2,3],["shrub",150,1.5,2],["tuft",420,.3,3],["litter",420,.5,3],["twigs",60,.7,2],["stone",30,1.1,3]]:
@@ -282,7 +337,9 @@ func wood() -> void:
 				break
 			var p := Vector2(dice.randf_range(-24,24),dice.randf_range(-56,8))
 			var far := away(p)
-			if far<rule[2] or far>13. or p.y>verge(p.x)-.5 and p.y<5. or gap.grow(.35 if kind in ["litter","twigs","tuft"] else .9).has_point(p):
+			if off_shelf(p)<=0. and n%2:
+				far = 1.6
+			if far<rule[2] or far>13. or p.y>verge(p.x)-.5 and p.y<5.:
 				continue
 			if dice.randf()>exp(-maxf(far-4.,0.)/7.):
 				continue
@@ -298,18 +355,23 @@ func wood() -> void:
 	if ready:
 		for kind: String in lots:
 			plant(kind,lots[kind])
+		for one: ShaderMaterial in grove.coats:
+			if one.shader==preload("res://shaders/GroveBark.gdshader"):
+				one.set_shader_parameter("moss_light",.38)
 
 # 산 바닥을 덮은 조릿대. 골 바닥에서는 무릎께, 비탈로 갈수록 허리를 넘는다.
 func bamboo_grass() -> void:
 	thicket = ShaderMaterial.new()
 	thicket.shader = preload("Thicket.gdshader")
 	var cells := {}
-	for n in range(15000):
+	for n in range(19500):
 		var p := Vector2(dice.randf_range(-20,20),dice.randf_range(-54,-6.5))
-		if n%5<2:
+		if n>=15000:
+			p = SHELF+Vector2(dice.randf_range(-1.,1.),dice.randf_range(-1.,1.))*(BROAD+Vector2.ONE*2.)
+		elif n%5<2:
 			p = on_hollow(dice.randf_range(0.,38.))+Vector2(dice.randf_range(-3.2,3.2),dice.randf_range(-1.,1.))
-		var far := away(p)
-		if p.y>verge(p.x)-.35 or p.y>verge(p.x)-1. and gate(p.x)<.5 or p.distance_to(REST)<4.3 or gap.grow(.5).has_point(p):
+		var far := minf(away(p),off_shelf(p)+1.4)
+		if p.y>verge(p.x)-.35 or p.y>verge(p.x)-1. and gate(p.x)<.5:
 			continue
 		var thick := smoothstep(-.72,-.3,big.get_noise_2d(p.x*2.3+50.,p.y*2.3))*exp(-maxf(far-5.,0.)/5.)
 		if dice.randf()>thick:
@@ -365,6 +427,26 @@ func flatten(p: Vector3,way: Vector3,reach := .42) -> void:
 			if stalks.has(cell):
 				stalks[cell] = left
 
+## 삽이 지나간 둘레의 풀을 걷는다. 날이 닿은 것, 뿌리가 드러난 것, 흙에 덮인 것만 사라지고 나머지는 그대로 서 있다.
+func mow(patch: HareDigPatch,p: Vector3,reach := 1.1) -> void:
+	for shelf: Dictionary in [stalks,litter]:
+		for i in range(-2,3):
+			for k in range(-2,3):
+				var cell := Vector2i(floori(p.x)+i,floori(p.z)+k)
+				var left: Array = []
+				for one: Array in shelf.get(cell,[]):
+					var at: Transform3D = one[0]
+					var far := Vector2(at.origin.x-p.x,at.origin.z-p.z).length()
+					var sunk := at.origin.y-patch.height(at.origin)
+					# 키 큰 떨기는 조금 떨어져 있어도 구덩이를 가려 함께 뽑는다.
+					if far>reach or far>.5*clampf(at.basis.y.length(),1.,1.5) and absf(sunk)<.07:
+						left.append(one)
+						continue
+					for batch: MultiMesh in one[1]:
+						batch.set_instance_transform(one[2],Transform3D(Basis.from_scale(Vector3.ONE*.0001),at.origin+Vector3.DOWN*2.))
+				if shelf.has(cell):
+					shelf[cell] = left
+
 func roomy(p: Vector2,r: float) -> bool:
 	for s in spots:
 		if Vector2(s.x,s.y).distance_to(p)<s.z+r*.5:
@@ -401,6 +483,10 @@ func plant(kind: String,at: Array[Transform3D]) -> void:
 		var skin := calm(grove.model(kind))
 		for c: Vector2i in cells:
 			grove.many(kind,cells[c],22.,casts,skin)
+			var batch := (grove.get_child(-1) as MultiMeshInstance3D).multimesh
+			for i in range(cells[c].size()):
+				var p: Vector3 = cells[c][i].origin
+				litter.get_or_add(Vector2i(floori(p.x),floori(p.z)),[]).append([cells[c][i],[batch],i])
 		return
 	var near := calm(grove.model(kind))
 	var far := calm(grove.model(kind+"_far"))
