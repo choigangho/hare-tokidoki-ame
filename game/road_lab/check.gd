@@ -124,7 +124,7 @@ func run() -> void:
 	var by_id := {}
 	for edge in lab.edges:
 		by_id[edge.id] = edge
-	for pair in [["N142","LN053"],["LN055:0","LN055:1"],["w680495614-0","w680495615-0"],["yard-apron","east-door"],
+	for pair in [["LN128:upper","join27"],["join27","w683812577-0"],["N142","LN053"],["LN055:0","LN055:1"],["w680495614-0","w680495615-0"],["yard-apron","east-door"],
 			["R47","road47"],["R56","road56"],["subway-s","w751921465"],["subway-n","w751921467"],
 			["w751921465","station-s"],["w751921467","station-n:0"]]:
 		var incoming: Array = by_id[pair[0]].rows
@@ -148,6 +148,20 @@ func run() -> void:
 					fails += 1
 					print("SEAM BLOCK ",pair," ",side," ",direction)
 				path.reverse()
+	# At N008 both arcs end at the drain. Change sides when leaving
+	# the fan-shaped stair landing in the reverse direction of LN128.
+	for side in [.2,.8]:
+		var approach_rows: Array = by_id["LN117"].rows
+		var lane_rows: Array = by_id["LN128"].rows
+		var path := PackedVector3Array([across(approach_rows[-2],side),
+			across(approach_rows[-1],side),across(lane_rows[-2],1.0-side),
+			across(lane_rows[-3],1.0-side)])
+		for direction in 2:
+			turns += 1
+			if not walk_path(path):
+				fails += 1
+				print("N008 BLOCK ",side," ",direction)
+			path.reverse()
 	# Follow both sides of the entire bike-compound turn and the avenue
 	# between adjacent junctions, where the two arms finish back to back.
 	for side in [.2,.8]:

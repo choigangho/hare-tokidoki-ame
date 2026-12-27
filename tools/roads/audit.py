@@ -155,6 +155,12 @@ def check(d):
     check_gate(by_id)
     assert by_id['LN126']['steps']==0 and by_id['east-door']['steps']==16
     assert all(e['steps']==0 for e in roads if e['id'].startswith('LN055:'))
+    assert by_id['LN128']['steps']==0 and by_id['LN128:upper']['steps']==3
+    lower=by_id['LN117']['rows'][-1]
+    assert lower[:3]+lower[5:7]+lower[3:5]==by_id['LN128']['rows'][-1][:7]
+    for a,b in [('LN128:upper','join27'),('join27','w683812577-0')]:
+        assert by_id[a]['rows'][-1][:7]==by_id[b]['rows'][0][:7]
+        assert sh.area(sh.intersection(sh.union_all(bands(by_id[a])),sh.union_all(bands(by_id[b]))))<1e-7
     bend=np.array(by_id['N142']['rows'])
     assert by_id['N142']['rows'][-1]==by_id['LN053']['rows'][0]
     noses=bend[bend[:,7]==1]
@@ -288,14 +294,14 @@ def check(d):
     assert by_id['road35:park']['rows'][-1][:7]==west[:3]+west[5:7]+west[3:5]
     assert by_id['LN010:1']['rows'][1][3:7]==[11.32,16.96,8.73,17.06]
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==46
+    assert len(patches)==47
     for owner in patches:
         n=owner['nodes'][0]
         outline=owner['junction']
         surface=sh.Polygon(outline)
         assert surface.is_valid and surface.contains(sh.Point(d['nodes'][n][:2]))
         arms=[e for e in roads if n in e['nodes']]
-        expected={'road17:1':3,'bank:lane':3,'bank:foot':3,'osm_308680084.0':3,'bank:west':3,'deck:court':3,'deck:ramp':3,'deck:turn':3,'osm_307858878.0:2':3,
+        expected={'LN128:recess':3,'road17:1':3,'bank:lane':3,'bank:foot':3,'osm_308680084.0':3,'bank:west':3,'deck:court':3,'deck:ramp':3,'deck:turn':3,'osm_307858878.0:2':3,
                   'LN058':3,'LN060':3,'LN120':3,'w751921469':3,'road35:park':3,
                   'paving-sign':3,'paving-cross-back':3,'paving-west':3,'paving-return':3,'paving-offset':3,
                   'w680493171-0':3,'road84:plaza':3,'road63:quay':5,'LN007':3,'road86':3,'road86:east':3,'road85:mid':3,'road79:alley':3,'road81:coast':3,

@@ -273,6 +273,8 @@ def consolidate(g):
     hillside(g)
     from grove import fork
     fork(g)
+    from wall_lane import wall_lane
+    wall_lane(g)
     used=sorted({n for e in g.edges for n in e['nodes']})
     # Fill vacant slots from the tail to retain unrelated node IDs.
     remap={n:n for n in used}
