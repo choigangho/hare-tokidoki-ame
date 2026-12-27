@@ -422,6 +422,35 @@ def check_rail_walk(by):
         assert surface.buffer(.001).covers(sh.union_all(bands(guide))),guide['id']
 
 
+def check_market_block(by):
+    # Subtract the shared driving and pedestrian guides. The only opening
+    # inside the block is the shop parcel containing EPB_0512.
+    junctions={n for key in ('osm_123167178.0:7','osm_123166756.0:2',
+                            'osm_1151227576.0:1','osm_1151227577.0:1',
+                            'osm_1151227571.0:0','osm_1151227571.0:2','gsi_rdcl_211.0:0')
+               for n in by[key]['nodes']}
+    panels=[]
+    for e in by.values():
+        if not junctions.intersection(e['nodes']):continue
+        if 'junction' in e:panels.append(sh.Polygon(e['junction']))
+        if 'paving' in e:panels.append(sh.Polygon(np.array(e['paving'])[:,:2]))
+        if 'on_paving' in e:
+            deck=by[e['on_paving']]['paving']
+            assert sh.Polygon(np.array(deck)[:,:2]).covers(sh.union_all(bands(e)))
+            assert all(r[2]==deck[0][2] for r in e['rows'])
+        else:
+            panels.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
+    surface=sh.union_all(panels)
+    assert surface.geom_type=='Polygon' and len(surface.interiors)==1
+    assert sh.Polygon(surface.interiors[0]).contains(sh.Point(886,594))
+    assert abs(sum(sh.area(panels))-surface.area)<1e-6
+    lane=by['osm_123166706.0:2']['rows'][1:-1][::-1]
+    west=by['osm_1151227572.0:0']['rows'][1:1+len(lane)]
+    east=by['osm_1151224315.0:0']['rows'][1:-1]
+    for r,w,e in zip(lane,west,east,strict=True):
+        assert r[2]==w[2]==e[2] and r[5:7]==w[5:7] and r[3:5]==e[3:5]
+
+
 def check_stone_forks(by):
     assert not any(f'gsi_rdcl_79.0:{n}' in by for n in range(3))
     assert 'gsi_rdcl_79.0:3' in by
@@ -731,6 +760,7 @@ def check(d):
     check_diagonal(by_id)
     check_north_bank(by_id)
     check_stone_forks(by_id)
+    check_market_block(by_id)
     viaduct=next(t for t in east['railways'] if t['id']=='gsi_rail_9')
     under=by_id['osm_123167427.0:under']
     assert viaduct['elevated'] and under['layer']==-1 and under['kind']=='지하도'
@@ -790,7 +820,7 @@ def check(d):
         assert surface.buffer(.001).covers(sh.union_all(bands(by_id[k]))),k
     for e in roads:
         if 'on_paving' in e:
-            assert e['on_paving'] in (head,'tile-s','shade-apron','road71','road75:2','road70','road69:2','road50','road57:0','station-fork','w389515937-0:1','w887936479-0','road93')
+            assert e['on_paving'] in (head,'tile-s','shade-apron','road71','road75:2','road70','road69:2','road50','road57:0','station-fork','w389515937-0:1','w887936479-0','road93','osm_1151227571.0:0','osm_123167178.0:7','osm_1151227576.0:1')
     incoming,outgoing,turn=(by_id[k] for k in ('road52:0','road52:1','w123167252-0'))
     assert incoming['rows'][-1][:7]==outgoing['rows'][0][:7]
     surface=sh.union_all([*bands(incoming),*bands(outgoing)])
@@ -1125,7 +1155,7 @@ def check(d):
     assert merged.geom_type=="Polygon" and not merged.interiors
     assert abs(merged.area-sum(sh.area(surfaces)))<1e-6
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==151
+    assert len(patches)==153
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']
@@ -1170,6 +1200,7 @@ def check(d):
         expected.update({k:3 for k in ('osm_1463675537.0','osm_1463675536.0','osm_599997417.0:1')})
         expected.update({k:3 for k in ('osm_123167427.0:2','osm_123167427.0:3',
                                         'osm_454313736.0:1','osm_599997417.0:yard','osm_599997417.0:2')})
+        expected.update({k:3 for k in ('osm_123166756.0:1','osm_1151227577.0:1')})
         mouths=[e['mouth' if e['nodes'][0]==n else 'end_mouth'] for e in arms]
         assert len(arms)==expected.get(owner['id'],4) and sorted(mouths)==sorted(owner['open_sides'])
         grid=d['ground']
