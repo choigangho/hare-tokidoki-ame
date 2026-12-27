@@ -372,6 +372,12 @@ class Graph:
             if b['id']=='B2232' and any(e['id']=='road15:school' for e in self.edges):
                 # Same 14% tip setback along the wall as school_turn._marks.
                 b=dict(b,poly=[[170.199,184.592] if x==171.04 and y==185.03 else [x,y] for x,y in b['poly']])
+            if b['id']=='B2367' and any(e['id']=='LN011:0' for e in self.edges):
+                # bay_stairs.setback plus 4 cm clearance at the stair lip.
+                poly=b['poly'].copy()
+                poly[0]=poly[-1]=[149.34,61.86]
+                poly[-2]=[147.42,68.75]
+                b=dict(b,poly=poly)
             if b['id']=='B2381':
                 from field import bath_outline
                 b=dict(b,poly=bath_outline(b['poly']))

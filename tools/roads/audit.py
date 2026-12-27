@@ -974,11 +974,28 @@ def check(d):
         e=by_id[key]
         strip=bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None]
         assert sh.is_valid(strip).all()
+    assert by_id['LN000']['rows'][-1]==by_id['bay-back']['rows'][0]
+    assert not by_id['LN046']['steps']
+    assert [by_id[k]['steps'] for k in ('bay-back','LN000','LN081')]==[4,45,94]
+    sweep=np.asarray(by_id['LN081']['rows'])
+    distances=np.linalg.norm(np.diff(sweep[:,:2],axis=0),axis=1)
+    assert min(distances[sweep[1:,7]==1])>.20
+    bend=(sweep[1:,0]>124.4)&(abs(sweep[1:,1]-77.3)<.5)
+    assert distances[bend & (np.diff(sweep[:,2])==0)].sum()>.58
+    for key in ('LN000','LN081','bay-back'):
+        e=by_id[key]
+        trace=np.array(e['rows'][int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
+        for col in (0,3,5):
+            vx,vy=np.diff(trace[:,col:col+2],axis=0).T
+            assert max(abs(np.diff(np.unwrap(np.arctan2(vy,vx)))))<np.deg2rad(21)
     low=by_id['LN011:0']['rows']
     assert by_id['side11']['rows'][1][3:7]==low[-1][5:7]+low[-2][5:7]
     woods=[sh.Polygon(by_id['R33e']['junction']),sh.Polygon(by_id['R39']['junction']),
            *bands(by_id['R33w'])[:-1],*bands(by_id['R33e'])[1:-1],*bands(by_id['R39'])[1:10],
-           *bands(by_id['LN127'])[:-1],*bands(by_id['LN081'])[:-1],
+           *bands(by_id['LN127'])[:-1],*bands(by_id['LN081'])[1:-1],
+           sh.Polygon(by_id['LN081']['junction']),*bands(by_id['LN046'])[1:],*bands(by_id['LN000'])[1:],
+           *bands(by_id['bay-back'])[:-1],sh.Polygon(by_id['w958107797-west']['junction']),
+           *bands(by_id['w958107797-west'])[1:],*bands(by_id['w958107797-1'])[1:-1],
            sh.Polygon(by_id['ridge-link']['junction']),*bands(by_id['ridge-link'])[1:],
            *bands(by_id['LN011:ridge'])[:-1],*bands(by_id['LN011:0'])[1:],*bands(by_id['LN011:1']),*bands(by_id['side11'])[1:]]
     path=sh.union_all(woods)
@@ -1186,9 +1203,10 @@ def check(d):
     lip=by_id['w958107647']['rows'][1]
     assert lip[3:7]==shop[1][5:7]+rail[-2][5:7] and lip[2]==rail[-2][2]==shop[1][2]
     parts=[sh.Polygon(by_id['road49:0']['junction'])]
-    for key in ('road49:0','road49:1','road56','road56:rail','w958107647','w958107797-1'):
+    for key in ('road49:0','road49:1','road56','road56:rail','w958107647','w958107797-1','w958107797-west'):
         edge=by_id[key]
-        parts.extend(bands(edge)[int(edge.get('shared_start',False)):])
+        parts.extend(bands(edge)[int(edge.get('shared_start',False)):-1 if edge.get('shared_end') else None])
+    parts.append(sh.Polygon(by_id['w958107797-west']['junction']))
     street=sh.union_all(parts,grid_size=.001)
     assert street.geom_type=='Polygon' and not street.interiors
     assert abs(sum(sh.area(parts))-street.area)<1e-6
@@ -1349,7 +1367,7 @@ def check(d):
     joined=sh.union_all(roof_pad)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(roof_pad))-joined.area)<1e-6
-    assert len(patches)==180
+    assert len(patches)==182
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']
@@ -1404,7 +1422,7 @@ def check(d):
         expected.update({k:3 for k in ('osm_123167427.0:2','osm_123167427.0:3',
                                         'osm_454313736.0:1','osm_599997417.0:yard','osm_599997417.0:2')})
         expected.update({k:3 for k in ('osm_123166756.0:1','osm_1151227577.0:1')})
-        expected.update({k:3 for k in ('R33e','R39','ridge-link')})
+        expected.update({k:3 for k in ('R33e','R39','ridge-link','LN081','w958107797-west')})
         mouths=[e['mouth' if e['nodes'][0]==n else 'end_mouth'] for e in arms]
         assert len(arms)==expected.get(owner['id'],4) and sorted(mouths)==sorted(owner['open_sides'])
         grid=d['ground']

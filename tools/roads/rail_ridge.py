@@ -12,9 +12,9 @@ def fit(g,nodes):
     by={e['id']:e for e in g.edges}
     if 'LN011:0' not in by:return
     sys.path.append(str(ROOT/'tools/world'))
-    import tile_pass,ridge_link
-    west,mid,east,up,down,low=[by[k] for k in
-        ('R33w','R33e','R39','LN127','LN081','LN011:0')]
+    import tile_pass,ridge_link,bay_stairs
+    west,mid,east,up,low=[by[k] for k in
+        ('R33w','R33e','R39','LN127','LN011:0')]
     a,b=mid['nodes']
     top=up['nodes'][0]
     relocate(g,nodes,a,[115.57,81.64,29.33])
@@ -35,15 +35,9 @@ def fit(g,nodes):
         s([117.38,83.90],[118.10,82.11],29.21)],b)
     cap(nodes,mid,toe,4,mid['rows'])
     junction(g,nodes[b],toe,src)(east,0,east['rows'][4:],east['nodes'][1])
-    rows=down['rows'][:-10]
-    rows.extend([s([120.32,81.48],[121.17,82.19],28.395,1),
-                 s([120.10,81.62],[121.04,82.43],28.59,1),
-                 s([119.87,81.77],[120.89,82.64],28.78,1),
-                 s([119.65,81.93],[120.72,82.89],28.97,1),
-                 s([119.46,82.08],[120.53,83.06],29.15,1),
-                 s([119.30,82.25],[120.34,83.25],29.15)])
-    cap(nodes,down,toe,2,rows)
-    for edge in (west,mid,east,down):set_rows(edge,edge['rows'],src)
+    import bay_lane
+    bay_lane.fit(g,nodes,bay_stairs.courses(ROOT/'game/assets/map/world_v11.json'),toe)
+    for edge in (west,mid,east):set_rows(edge,edge['rows'],src)
 
     # The courses run uphill, opposite our direction. Transfer the riser
     # flag with its interval, not with its original endpoint.
