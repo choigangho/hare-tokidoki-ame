@@ -606,6 +606,13 @@ def check(d):
     west=by_id['road35:0']['rows'][-1]
     assert by_id['road35:park']['rows'][-1][:7]==west[:3]+west[5:7]+west[3:5]
     assert by_id['LN010:1']['rows'][1][3:7]==[11.32,16.96,8.73,17.06]
+    bank=by_id["side3"]
+    assert "join72" not in by_id and bank["steps"]==12
+    assert all(r[2]>=25.25 and not r[7] for r in bank["rows"] if r[0]>=238)
+    surfaces=[*bands(by_id["road16:0"])[1:],*bands(by_id["road16:1"]),*bands(bank)[1:]]
+    merged=sh.union_all(surfaces)
+    assert merged.geom_type=="Polygon" and not merged.interiors
+    assert abs(merged.area-sum(sh.area(surfaces)))<1e-6
     ridge=by_id["side8"]
     assert ridge["steps"]==38 and ridge["rows"][-1][2]==54.5
     assert "join74" not in by_id

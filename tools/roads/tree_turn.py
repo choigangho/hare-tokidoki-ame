@@ -107,3 +107,42 @@ def connect(g):
     for e in g.edges:
         if e.get('source')=='field: '+src:
             e['steps']=sum(int(r[7]) for r in e['rows'])
+
+
+def east_bank(g):
+    """West of B2085. Rise concentrated at the bank, not across the yard."""
+    from field import section,replace
+    by={e['id']:e for e in g.edges}
+    if 'join72' not in by:return
+    north,south,path=[by[k] for k in ('road16:0','road16:1','side3')]
+    g.edges.remove(by['join72'])
+    g.omit.append(['join72','학교 동쪽 길 가장자리에서 바로 오르는 side3에 포함'])
+    seam=north['rows'][-1]
+    z=seam[2]
+    lip=section((234.38,213.31),(233.10,212.78),z)
+    seam[3:7]=[234.77,212.44,233.46,211.94]
+    north['rows'].insert(-1,lip)
+    south['rows'][:2]=[seam]
+    south.update(keep_sections=True,source='field: road16 GSI 2221 / side3 shared mouth')
+    # The grid reads 24.70 near x=235.75 and 25.30 by x=239.
+    # Avoid copying the steepest DEM gradient directly onto the treads.
+    rows=[section((233.99,212.85),(234.25,212.27),z),
+          section(lip[3:5],seam[3:5],z)]
+    for i,(x,y,dx,dy) in enumerate([
+        (234.80,212.98,.20,.43),(235.02,213.08,.20,.43),
+        (235.24,213.18,.20,.43),(235.46,213.28,.19,.43),
+        (235.68,213.38,.18,.43),(235.91,213.47,.16,.44),
+        (236.15,213.55,.14,.45),(236.41,213.62,.11,.45),
+        (236.69,213.68,.08,.46),(237,213.72,.04,.46),
+        (237.36,213.74,.02,.46),(237.79,213.75,0,.46)],1):
+        rows.append(section((x-dx,y+dy),(x+dx,y-dy),z+(25.26-z)*i/12,1))
+    for x,y,h,dx,dy in [
+        (238.95,213.75,25.30,0,.46),(240.47,213.75,25.34,0,.46),
+        (241.08,213.79,25.36,.09,.45),(241.60,213.93,25.39,.21,.42),
+        (242.04,214.22,25.42,.31,.34),(243.49,215.66,25.50,.32,.33),
+        (243.94,216.01,25.53,.22,.41),(244.47,216.20,25.54,.10,.45),
+        (245.08,216.25,25.55,0,.46),(246.5,216.25,25.54,0,.45),
+        (248.3,216.25,25.49,0,.45),(250,216.25,25.48,0,.45)]:
+        rows.append(section((x-dx,y+dy),(x+dx,y-dy),h))
+    path.update(nodes=[north['nodes'][1],path['nodes'][1]],shared_start=True,keep_sections=True)
+    replace(path,rows+[path['rows'][-1]],'B2085 L2 side path / DEM1 and main walk grid, bank steps estimated')

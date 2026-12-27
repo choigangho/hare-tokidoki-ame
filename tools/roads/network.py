@@ -231,6 +231,7 @@ def generate(cache,expand):
     row_lane.connect(g)
     import west_ridge
     west_ridge.connect(g)
+    tree_turn.east_bank(g)
     compact(g)
     g.save(area)
     return g
