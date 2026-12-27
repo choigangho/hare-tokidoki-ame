@@ -85,15 +85,25 @@ def check(d):
         strip=flight['paved_strip']
         assert strip['side']=='both' and 0<strip['fraction']<.5
         assert [i for i,row in enumerate(flight['rows']) if row[7]]==list(range(strip['first'],strip['last']+1))
+    bamboo=by_id['LN058']
+    summit=by_id['stone-ridge']
+    assert bamboo['rows'][-1]==summit['rows'][0]
+    assert by_id['join3']['rows'][-1][3:7]==by_id['LN040']['rows'][-1][5:7]+by_id['LN040']['rows'][-1][3:5]
+    assert not any(r[7] for r in bamboo['rows'][21:])
+    for arm,count in [(bamboo,19),(summit,33)]:
+        strip=arm['paved_strip']
+        assert arm['steps']==count and strip['side']=='left'
+        assert 0<strip['fraction']<.5 and 0<strip['riser']<=.30
+        assert [i for i,r in enumerate(arm['rows']) if r[7]]==list(range(strip['first'],strip['last']+1))
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==2
+    assert len(patches)==3
     for owner in patches:
         n=owner['nodes'][0]
         outline=owner['junction']
         surface=sh.Polygon(outline)
         assert surface.is_valid and surface.contains(sh.Point(d['nodes'][n][:2]))
         arms=[e for e in roads if n in e['nodes']]
-        assert len(arms)==4 and sorted(e['mouth'] for e in arms)==sorted(owner['open_sides'])
+        assert len(arms)==(3 if owner['id']=='LN058' else 4) and sorted(e['mouth'] for e in arms)==sorted(owner['open_sides'])
         grid=d['ground']
         lo,hi=(np.array(surface.bounds).reshape(2,2)-grid['origin'])/grid['spacing']
         x,y=np.floor(lo).astype(int)

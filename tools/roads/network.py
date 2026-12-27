@@ -190,6 +190,7 @@ def generate(cache,expand):
     field.ridge_lane(g)
     if expand:field.temple(g)
     consolidate(g)
+    field.bamboo(g)
     g.save(area)
     return g
 

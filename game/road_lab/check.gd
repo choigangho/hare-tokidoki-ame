@@ -103,7 +103,7 @@ func run() -> void:
 		for e in lab.edges:
 			if e.nodes[0] == owner.nodes[0] and e.has("mouth"):
 				arms.append(e)
-		if arms.size() != 4:
+		if arms.size() != owner.open_sides.size():
 			fails += 1
 		for a in arms:
 			for b in arms:
@@ -113,14 +113,23 @@ func run() -> void:
 					var center := lab.point(a.rows[0])
 					var entry := across(a.rows[1], side)
 					var exit := across(b.rows[1], 1.0-side)
-					var path := PackedVector3Array([across(a.rows[2], side),entry,
-						entry.lerp(center,.6),exit.lerp(center,.6),exit,across(b.rows[2],1.0-side)])
+					var path := PackedVector3Array([approach(a,side),entry,
+						entry.lerp(center,.6),exit.lerp(center,.6),exit,approach(b,1.0-side)])
 					turns += 1
 					if not walk_path(path):
 						fails += 1
 						print("TURN BLOCK ",a.id," -> ",b.id," ",side," ",lab.foot)
 	print("CROSSING DIRECTIONS ",turns," TOTAL FAILURES ",fails)
 	quit(1 if fails else 0)
+
+func approach(arm: Dictionary,side: float) -> Vector3:
+	var p := across(arm.rows[2],side)
+	if arm.rows[2][7]:
+		# Test the top of the step, 2 cm beyond the vertical lip.
+		var d := across(arm.rows[3],side)-p
+		d.y = 0
+		p += d.normalized()*.02
+	return p
 
 func across(row: Array,t: float) -> Vector3:
 	return Vector3(row[3],row[2],-row[4]).lerp(Vector3(row[5],row[2],-row[6]),t)

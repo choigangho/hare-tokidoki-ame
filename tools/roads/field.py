@@ -805,3 +805,92 @@ def ridge_lane(g):
     arm=edges['LN126']
     arm['rows'][0]=curve[-1]
     arm['rows'].insert(1,section((239.45,260.08),(238.37,257.58),33.31))
+
+
+def bamboo(g):
+    """N048 fork, bamboo steps, N043 continuous path and N042 climb."""
+    from locked import constants
+    b=constants('bamboo_turn',{'CLIMB','LOW','HIGH','SOUTH'})
+    s=constants('stone_ridge',{'CLIMB','LOW','HIGH','WAY','COUNT','RISER','RAMP'})
+    by={e['id']:e for e in g.edges}
+    c=(46.15,222.42)
+    z=84.12
+    node=g.nodes[c][0]
+    g.nodes[c]=[node,z]
+    # BambooTurn WEST covers part of the hillside. The rail and post
+    # frame a much narrower stair at N048 h000; use the GSI stair width.
+    ring=[(44.55,219.49),(43.84,221.24),(43.46,222.33),
+          (44.69,222.89),(47.46,222.20),b['SOUTH'][1],b['SOUTH'][0],(46.5,219.2)]
+    def mouth(name,i):
+        e=by[name]
+        assert e['nodes'][1]==node
+        e['nodes'].reverse()
+        e.update(mouth=i,shared_start=True,keep_sections=True)
+        a,d=np.array(ring[i:i+2])
+        normal=(d-a)/np.linalg.norm(d-a)
+        return [section(c-normal*.21,c+normal*.21,z),section(a,d,z)]
+
+    # The snap at the west end used to loop down and back in 1.5 m.
+    join=by['join3']
+    last=by['road13']['rows'][-1]
+    end=section((37.74,221.0),(37.74,219.47),last[2])
+    n,_=g.nodes.pop((37.65,219.42))
+    g.nodes[tuple(end[:2])]=[n,end[2]]
+    replace(join,[last,end],'GSI 2221 / road13 to LN040 landing')
+    west=mouth('LN040',0)
+    west.append(section((44.34,219.47),(43.65,221.18),84.05))
+    for i in range(1,24):
+        t=i/23
+        l=np.array((44.34,219.47))*(1-t)+np.array((38.12,219.47))*t
+        r=np.array((43.65,221.18))*(1-t)+np.array((38.12,221.0))*t
+        west.append(section(l,r,84.05+(end[2]-84.05)*t,1))
+    west.append(section(end[5:7],end[3:5],end[2]))
+    replace(by['LN040'],west,'N048 h000 / GSI 2221 / lower treads estimated')
+    sea=mouth('LN095',5)
+    sea.append(section((49.89,220.19),(47.69,218.22),83.95))
+    source=by['LN095']['rows']
+    cutoff=max(i for i,r in enumerate(source) if r[0]>=49.38)
+    for i in range(cutoff,-1,-1):
+        r=source[i]
+        sea.append(section(r[5:7],r[3:5],r[2],source[i+1][7],center=r[:2]))
+    replace(by['LN095'],sea,'N048 h270 / bamboo_turn.SOUTH + lane_net / lower grade estimated')
+
+    def flight(rows,ref,weights):
+        boundary=np.array(ref['CLIMB'])
+        run=np.r_[0,np.linalg.norm(np.diff(boundary.mean(axis=1),axis=0),axis=1).cumsum()]
+        for k,t in enumerate(np.cumsum(weights)/sum(weights),1):
+            pair=[[np.interp(t*run[-1],run,side) for side in bank] for bank in boundary.transpose(1,2,0)]
+            rows.append(section(*pair,ref['LOW']+(ref['HIGH']-ref['LOW'])*k/len(weights),1))
+        return dict(first=len(rows)-len(weights),last=len(rows)-1,side='left',fraction=s['RAMP'])
+
+    east=by['LN058']
+    lower=mouth('LN058',3)
+    east.update(junction=ring,open_sides=[0,3,5])
+    # N048 h180: the first lip rises to the right in the image,
+    # the second is nearly level, the third falls to the right. The
+    # right tips bunch up at the post as the left bank swings out.
+    lower.extend([section((44.73,223.20),(47.51,222.76),84.26,1),
+                  section((44.92,224.29),(47.59,222.98),b['LOW'],1)])
+    b['CLIMB'][0]=[lower[-1][3:5],lower[-1][5:7]]
+    strip=flight(lower,b,[1.5,1.35,1.2]+[1.]*14)
+    strip['first']=2
+    lower[4]=section((45.45,224.96),(47.72,223.08),lower[4][2],1)
+    lower[5]=section((46.25,225.41),(48.10,223.39),lower[5][2],1)
+    lower[6]=section((46.81,225.78),(48.55,223.60),lower[6][2],1)
+    lower[7]=section((47.22,226.01),(48.95,223.79),lower[7][2],1)
+    lower[8]=section((47.62,226.23),(49.30,223.98),lower[8][2],1)
+    east['paved_strip']=strip
+    lower.extend(section(*p) for p in s['WAY'])
+    lower.extend([section((72.29,234.15),(75.28,231.60),92.65),
+                  section((72.38,234.95),(75.98,234.64),92.73),
+                  section(*s['CLIMB'][0],s['LOW'])])
+    tie=g.node(lower[-1][:2],s['LOW'])[0]
+    upper=dict(id='stone-ridge',nodes=[tie,east['nodes'][1]],layer=0,keep_sections=True)
+    east['nodes'][1]=tie
+    replace(east,lower,'N048 h180 / N045 h000 / N043 h225 / bamboo_turn + stone_ridge.WAY')
+    hill=[lower[-1]]
+    upper['paved_strip']=flight(hill,s,np.ones(s['COUNT']))
+    hill.append(section((74.247,255.323),(77.597,251.973),100.666,center=(75.9,253.67)))
+    replace(upper,hill,'N042 h000 / stone_ridge.CLIMB / upper tie-in estimated')
+    for e in (east,upper):e['paved_strip']['riser']=s['RISER']
+    g.edges.append(upper)

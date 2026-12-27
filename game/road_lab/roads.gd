@@ -139,6 +139,7 @@ func make_road(e: Dictionary) -> void:
 		var edge_r := right
 		var strip: Dictionary = e.get("paved_strip", {})
 		var split := not strip.is_empty() and i >= int(strip.first) and i <= int(strip.last)
+		var tread_y := maxf(l.y,left.y-float(strip.riser)) if split and strip.has("riser") else l.y
 		var on_left: bool = split and strip.side != "right"
 		var on_right: bool = split and strip.side != "left"
 		if split:
@@ -149,14 +150,14 @@ func make_road(e: Dictionary) -> void:
 				var start := l.lerp(r,t)
 				var end := left.lerp(right,t)
 				quad(l,start,end,left,.58)
-				triangle(start,end,Vector3(end.x,start.y,end.z),.39)
+				triangle(start,end,Vector3(end.x,tread_y,end.z),.39)
 				l = start
 				left = end
 			if on_right:
 				var start := r.lerp(original_l,t)
 				var end := right.lerp(edge_l,t)
 				quad(start,r,right,end,.58)
-				triangle(start,Vector3(end.x,start.y,end.z),end,.39)
+				triangle(start,Vector3(end.x,tread_y,end.z),end,.39)
 				r = start
 				right = end
 		for track in e.get("tracks",[]):
@@ -178,8 +179,8 @@ func make_road(e: Dictionary) -> void:
 			l = a1
 			left = b1
 		if b[7]:
-			var low := Vector3(left.x,l.y,left.z)
-			var high := Vector3(right.x,r.y,right.z)
+			var low := Vector3(left.x,tread_y,left.z)
+			var high := Vector3(right.x,tread_y if strip.has("riser") else r.y,right.z)
 			# Above eye level, only risers are visible in the gray lab.
 			quad(low,high,right,left,.39 if i%2 else .34)
 			left = low
