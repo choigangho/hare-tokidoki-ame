@@ -414,6 +414,14 @@ def check(d):
     assert abs(sum(sh.area(school))-apron.area)<1e-6
     lower=by_id['LN114-lower']['rows']
     assert by_id['LN042']['rows'][1][3:7]==lower[-2][3:5]+lower[-1][3:5]
+    ridge=[by_id[k] for k in ('LN029','join13','w683812577-0')]
+    panels=[p for e in ridge for p in bands(e)]
+    walk=sh.union_all(panels)
+    assert walk.geom_type=='Polygon' and not walk.interiors
+    assert abs(sum(sh.area(panels))-walk.area)<1e-6
+    assert ridge[0]['rows'][-1]==ridge[1]['rows'][0]
+    assert ridge[1]['rows'][0][2]==45.15 and ridge[1]['steps']>0
+    assert ridge[2]['rows'][-1][:3]==ridge[1]['rows'][-1][:3]
     def widths(key):
         r=np.array(by_id[key]['rows'])
         return np.linalg.norm(r[:,3:5]-r[:,5:7],axis=1)

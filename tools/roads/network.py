@@ -219,6 +219,8 @@ def generate(cache,expand):
     field.school_field_bend(g)
     import school_fork
     school_fork.connect(g)
+    import cedar_pass
+    cedar_pass.connect(g)
     from ridge_yard import connect
     connect(g)
     compact(g)
