@@ -817,7 +817,9 @@ func grab_bundle() -> void:
 		if slipped>0. and not sighed:
 			sighed = true
 			# 가슴에 남은 공기가 목을 긁으며 길게 빠진다.
-			HareStoryBank.play(self,"breath_out",11.,bundle.parts["head"].global_position,.5)
+			HareStoryAir.of(self).hush(.05)
+			HareStoryBank.play(self,"breath_dead")
+			get_tree().create_timer(3.).timeout.connect(HareStoryAir.of(self).back.bind(4.))
 			await get_tree().create_timer(2.2,false,true).timeout
 			think("숨 쉰 거 아니야. 몸에 남은 공기가 빠진 거야.")
 
@@ -1089,9 +1091,7 @@ func slide_in() -> void:
 	for i in range(22):
 		var clod := lump_at(house.spot(c.x+dice.randf_range(-.4,.4),HareSunkenHouse.FLOOR+dice.randf_range(.7,2.3),-.75+dice.randf_range(0.,.5)),dice.randf_range(.015,.06))
 		clod.linear_velocity = Vector3(dice.randf_range(-.4,.4),-1.,dice.randf_range(.2,1.4))
-	body.sound.thud("leaves",1.)
-	body.sound.thud("wood",.9)
-	body.sound.play_made("tear",.8,.5)
+	HareStoryBank.play(self,"slump",0.,house.spot(c.x,HareSunkenHouse.FLOOR+.6,-.7))
 	body.sense.hit(Vector3(0,-.5,-.3),Vector3(-.3,0,.1),.45)
 
 func startle() -> void:
@@ -1122,11 +1122,13 @@ func pat_down() -> void:
 		watch(spot)
 		body.bend = .95*smoothstep(0.,.14,t)*(1.-smoothstep(.86,1.,t))
 		var pat := 0.
-		for beat: float in [.27,.41]:
+		for beat: float in [.27,.336]:
 			pat = maxf(pat,smoothstep(beat-.055,beat-.02,t)*(1.-smoothstep(beat-.015,beat,t)))
-		if t>.27+.14*hit[0] and hit[0]<2:
+		if t>.27+.066*hit[0] and hit[0]<2:
 			hit[0] += 1
-			body.sound.say("pat",1.)
+			# 소리 한 벌에 두 번이 다 들어 있다.
+			if hit[0]==1:
+				HareStoryBank.play(self,"pat")
 			body.sense.hit(Vector3(0,-.1,0),Vector3(-.05,0,0),0.)
 		body.figure.grasp.clear()
 		if t>.1 and t<.6:
@@ -1136,11 +1138,11 @@ func pat_down() -> void:
 		body.bend = 0.
 		patted = true)
 	await get_tree().create_timer(4.6,false,true).timeout
+	HareStoryBank.play(self,"knock_soil")
 	for k in range(2):
-		HareStoryBank.play(self,"wood_knock",7.,grave.hole_middle()+Vector3.DOWN*.4,.55)
 		body.sense.hit(Vector3(0,.25,.2),Vector3(.2,0,0),.3)
 		grave.heave(.03+.045*k)
-		await get_tree().create_timer(.62,false,true).timeout
+		await get_tree().create_timer(.7,false,true).timeout
 
 func stir() -> void:
 	tries = SHAKES
