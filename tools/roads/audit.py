@@ -156,6 +156,7 @@ def check(d):
     assert by_id['LN126']['steps']==0 and by_id['east-door']['steps']==16
     assert all(e['steps']==0 for e in roads if e['id'].startswith('LN055:'))
     bend=np.array(by_id['N142']['rows'])
+    assert by_id['N142']['rows'][-1]==by_id['LN053']['rows'][0]
     noses=bend[bend[:,7]==1]
     assert np.ptp(np.diff(noses[:,0]))>.2 and np.ptp(np.diff(noses[:,2]))>.015
     assert abs(noses[-2,3]-noses[-2,5])>.30 and abs(noses[0,3]-noses[0,5])<.03

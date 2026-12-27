@@ -116,7 +116,12 @@ def bend_rows(start):
         ((149.96,154.68),(150.28,153.82),36.03),
         ((150.25,154.74),(150.56,153.77),35.90)]:
         rows.append(section(a,b,z,1))
-    rows.append(section((151.14,154.95),(151.14,153.62),35.90,0,(151.14,154.4)))
+    # The outside rail wraps around a flat foot. Sweep the two boundaries
+    # independently to the diagonal shared with the northbound descent.
+    rows.append(section((150.32,154.76),(151.20,153.68),35.90,0,(150.73,154.29)))
+    rows.append(section((150.35,154.79),(151.48,153.71),35.90,0,(150.91,154.32)))
+    rows.append(section((150.37,154.81),(151.69,153.82),35.90,0,(151.04,154.36)))
+    rows.append(section((150.39,154.835),(151.83,154.0),35.90,0,(151.14,154.4)))
     return rows
 
 def port(g):

@@ -219,7 +219,8 @@ def lookout(g):
     stair,descent=edges['N142'],edges['LN053']
     from field import bend_rows,replace
     replace(stair,bend_rows(stair['rows'][0]),'N142 h000/h315 / lookout_bend')
-    slope=[[151.14,154.4,data['FOOT'],150.91,154.4,151.94,154.4,0,1]]
+    slope=[stair['rows'][-1].copy(),
+           [151.14,154.66,data['FOOT'],150.42,154.89,151.93,154.39,0,1]]
     for a,b,c,d,z in data['LANE'][:-1]:
         slope.append([round((a+c)/2,3),round((b+d)/2,3),z,a,b,c,d,0,1])
     # Split the last cross section at the survey boundary, retaining the common node.
