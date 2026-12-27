@@ -189,7 +189,7 @@ func run() -> void:
 	# The forest path has narrow inside turns. Include both sides of
 	# every tread, across the next flight and the north and south arms.
 	for side in [.15,.85]:
-		for keys in [["road11","road13"],["road12"],["road17:3"],["w683814427-0"],["road10:0"],["road10:1"],["LN069"],["LN130"],["side12"],["road27:2","join8"],["west-spur:0","LN061"],["shade-low"],["LN145"],["LN145:gate"],["LN079"],["LN067"],["shade-high"],["join18"],["LN114-lower"],["road40:1"],["LN029","join13"],["LN094"],["LN087:lamp","LN087:1"],["LN004"],["LN016"],["LN028"]]:
+		for keys in [["side8"],["road11","road13"],["road12"],["road17:3"],["w683814427-0"],["road10:0"],["road10:1"],["LN069"],["LN130"],["side12"],["road27:2","join8"],["west-spur:0","LN061"],["shade-low"],["LN145"],["LN145:gate"],["LN079"],["LN067"],["shade-high"],["join18"],["LN114-lower"],["road40:1"],["LN029","join13"],["LN094"],["LN087:lamp","LN087:1"],["LN004"],["LN016"],["LN028"]]:
 			var path := PackedVector3Array()
 			for key in keys:
 				var edge: Dictionary = by_id[key]

@@ -229,6 +229,8 @@ def generate(cache,expand):
     lookout_entry.connect(g)
     import row_lane
     row_lane.connect(g)
+    import west_ridge
+    west_ridge.connect(g)
     compact(g)
     g.save(area)
     return g
