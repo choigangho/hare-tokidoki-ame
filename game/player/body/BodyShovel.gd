@@ -250,7 +250,7 @@ func strike(t: float) -> void:
 	clang = t
 	clangs += 1
 	recoil = 1.
-	body.sound.play_made("tile",.95,1.)
+	body.sound.play_made(patch.knock_sound(target),.95,1.)
 	body.sense.hit(Vector3(0,.9,.5),Vector3(1.1,0,.6),.42)
 
 func _physics_process(dt: float) -> void:

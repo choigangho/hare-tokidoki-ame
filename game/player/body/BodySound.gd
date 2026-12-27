@@ -90,10 +90,10 @@ func thud(kind: String,loud: float) -> void:
 	play("res://assets/audio/sfx/bag_drop.ogg",loud,.72)
 	play(foot(kind),loud*.8,.62)
 
-## 녹음이 없는 소리는 만들어 쓴다. cut 은 날이 흙을 가르는 소리, tear 는 흙이 뜯기는 소리, tile 은 기와에 쇠가 부딪는 소리.
+## 녹음이 없는 소리는 만들어 쓴다. cut 은 날이 흙을 가르는 소리, tear 는 흙이 뜯기는 소리, tile 은 기와에, board 는 판자에 쇠가 부딪는 소리.
 func play_made(name_of: String,loud: float,pitch: float) -> void:
 	if not cache.has(name_of):
-		cache[name_of] = {"cut":rustle.bind(.22,.5,false),"tear":rustle.bind(.5,.28,false),"tile":ring}[name_of].call()
+		cache[name_of] = {"cut":rustle.bind(.22,.5,false),"tear":rustle.bind(.5,.28,false),"tile":ring,"board":ring.bind([Vector3(168.,.7,17.),Vector3(296.,.5,24.),Vector3(521.,.34,34.),Vector3(870.,.2,55.)])}[name_of].call()
 	turn = (turn+1)%voices.size()
 	var voice := voices[turn]
 	voice.stream = cache[name_of]
@@ -102,7 +102,7 @@ func play_made(name_of: String,loud: float,pitch: float) -> void:
 	voice.play()
 
 # 구운 흙은 쇠보다 빨리 잦아들고 배음이 고르지 않다.
-func ring() -> AudioStreamWAV:
+func ring(tones := [Vector3(1140.,.5,19.),Vector3(1873.,.36,24.),Vector3(2911.,.26,33.),Vector3(4270.,.18,46.),Vector3(412.,.3,15.)]) -> AudioStreamWAV:
 	var rate := 22050
 	var count := int(rate*.6)
 	var bytes := PackedByteArray()
@@ -110,7 +110,7 @@ func ring() -> AudioStreamWAV:
 	for i in range(count):
 		var t := i/float(rate)
 		var value := 0.
-		for tone: Vector3 in [Vector3(1140.,.5,19.),Vector3(1873.,.36,24.),Vector3(2911.,.26,33.),Vector3(4270.,.18,46.),Vector3(412.,.3,15.)]:
+		for tone: Vector3 in tones:
 			value += sin(TAU*tone.x*t)*tone.y*exp(-tone.z*t)
 		value += dice.randf_range(-1.,1.)*exp(-160.*t)*.8
 		bytes.encode_s16(i*2,int(clampf(value*.7,-1.,1.)*32000))

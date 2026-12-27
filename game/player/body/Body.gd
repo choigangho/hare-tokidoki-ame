@@ -1,7 +1,7 @@
 class_name HareBody extends CharacterBody3D
 ## 1인칭 주인공의 몸. 벽·천장·물건에 실제로 부딪히고, 자세마다 몸 크기가 달라진다.
 ## 원점은 발밑이다. 눕거나 미끄러질 때는 지름 46cm 공이 몸통을 대신하고 다리는 뒤따라 끌린다.
-enum Act { WALK, AIR, SLIDE, FALL, RISE, HOLD, CLIMB, SQUEEZE, SETTLE, DIG }
+enum Act { WALK, AIR, SLIDE, FALL, RISE, HOLD, CLIMB, SQUEEZE, SETTLE, DIG, HAUL }
 enum Pose { STAND, CROUCH, LIE }
 const TALL := {Pose.STAND:1.7,Pose.CROUCH:1.08,Pose.LIE:.46}
 const EYES := {Pose.STAND:1.56,Pose.CROUCH:.93,Pose.LIE:.34}
@@ -117,6 +117,12 @@ var hush_back := false
 var footing := 0.
 var step_debt := 0.
 var shovel: HareBodyShovel
+var haul := HareBodyHaul.new()
+## 장면이 E 를 먼저 받아 쓸 때 넣는다. 쓸 일이 없으면 false 를 돌려준다.
+var use := Callable()
+## 손으로 무엇을 만지는 동안(초) 걸음을 멈춘다. bend 는 그때 허리를 굽힌 정도(0~1).
+var busy := 0.
+var bend := 0.
 
 func _ready() -> void:
 	add_to_group("body")
@@ -146,6 +152,7 @@ func _ready() -> void:
 	shovel = HareBodyShovel.new()
 	shovel.body = self
 	add_child(shovel)
+	haul.body = self
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func place(at: Vector3,yaw: float) -> void:
@@ -208,6 +215,9 @@ func read_keys(dt: float) -> void:
 			float(Input.is_physical_key_pressed(KEY_W))-float(Input.is_physical_key_pressed(KEY_S)))
 	keys += Vector2(stick(JOY_AXIS_LEFT_X),-stick(JOY_AXIS_LEFT_Y))
 	keys = keys.limit_length(1.)
+	busy = maxf(0.,busy-dt)
+	if busy>0.:
+		keys = Vector2.ZERO
 	if hush_back:
 		hush_back = keys.y<0.
 		keys.y = maxf(keys.y,0.)
@@ -354,6 +364,7 @@ func _physics_process(dt: float) -> void:
 		Act.SQUEEZE: squeeze(dt)
 		Act.SETTLE: settle(dt)
 		Act.DIG: shovel.stroke(dt)
+		Act.HAUL: haul.step(dt)
 	if act==Act.WALK and pose==Pose.LIE:
 		drag_legs(global_position-start)
 	if global_position.y< -40.:
@@ -373,7 +384,7 @@ func enter(next: int) -> void:
 
 func walk(dt: float) -> void:
 	motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
-	if tapped(KEY_E) and (grab() or shovel.hand_or_plant()):
+	if busy<=0. and tapped(KEY_E) and (use.is_valid() and use.call() or grab() or shovel.hand_or_plant()):
 		return
 	if shovel.asked() and shovel.begin():
 		return
@@ -1488,6 +1499,9 @@ func see(dt: float) -> void:
 			lean_to += Vector3(rest.x,0,0).rotated(Vector3.UP,look.x)
 			rest = Vector3(-hard*hard*.035,0,-local.x*.008)
 			quick = 7. if pose==Pose.STAND else 9.
+			if bend>0.:
+				goal = lerpf(goal,minf(goal,.98),bend)
+				lean_to += Vector3(-sin(look.x),0,-cos(look.x))*.2*bend
 		Act.AIR:
 			rest = Vector3(clampf(velocity.y*.006,-.06,.02),0,0)
 		Act.SLIDE:
@@ -1558,6 +1572,11 @@ func see(dt: float) -> void:
 			lean_to = ahead*shovel.stoop*.3
 			rest = shovel.twist()
 			quick = 11.
+		Act.HAUL:
+			goal = haul.eye()
+			lean_to = haul.lean()
+			rest = haul.tilt()
+			quick = 6.
 	var soft := 1.-exp(-quick*dt) if dt>0. else 1.
 	# 물속에 주저앉아도 고개는 물 위로 든다.
 	goal = maxf(goal,depth+.16) if act!=Act.AIR else goal
