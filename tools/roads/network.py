@@ -224,6 +224,7 @@ def generate(cache,expand):
     from ridge_yard import connect
     connect(g)
     field.railway_mouth(g)
+    field.woodland_spur(g)
     compact(g)
     g.save(area)
     return g

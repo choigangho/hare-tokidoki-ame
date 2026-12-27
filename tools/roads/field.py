@@ -1216,3 +1216,24 @@ def railway_mouth(g):
         [r for r in steps['rows'] if r[1]>89],steps['nodes'][1])
     steps['steps']=sum(r[7] for r in steps['rows'])
     steps['source']+=' / N244-246 + DEM1'
+
+
+def woodland_spur(g):
+    """Side trail starts on the last level tread below LN011:0."""
+    by={e['id']:e for e in g.edges}
+    if 'join75' not in by:return
+    stair,spur=by['LN011:0'],by['side11']
+    g.edges.remove(by['join75'])
+    g.omit.append(['join75','LN011 계단참 바깥 변을 side11 입구로 사용'])
+    spur['nodes'][0]=stair['nodes'][1]
+    high,low=stair['rows'][-2:]
+    z=low[2]
+    assert high[2]==z
+    c=np.array(low[:2])
+    tangent=np.array(high[5:7])-low[5:7]
+    tangent*=.32/np.linalg.norm(tangent)
+    spur['rows']=[section(c-tangent,c+tangent,z),section(low[5:7],high[5:7],z),
+                  section((68.27,103.98),(68.74,104.79),z),
+                  section((68.00,104.19),(68.56,104.90),z)]+[
+                      r for r in spur['rows'] if r[0]<68.0]
+    spur.update(shared_start=True,estimated=True,source='field: LN011 landing / lanes_l2.side_paths / DEM1 under trees')

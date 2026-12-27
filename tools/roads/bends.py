@@ -9,8 +9,11 @@ def turn(v):
 
 
 def rounded(edge,walls):
-    raw=edge['rows']
-    if (len(raw)<3 or edge.get('keep_sections') or edge['layer'] or edge.get('shared_start') or 'side_heights' in edge
+    # Start the woodland spur at the tread boundary. Its guide lies on
+    # the parent stair and must not affect the tangent of the first bend.
+    skip=int(edge['id']=='side11' and edge.get('shared_start',False))
+    raw=edge['rows'][skip:]
+    if (len(raw)<3 or edge.get('keep_sections') or edge['layer'] or (edge.get('shared_start') and not skip) or 'side_heights' in edge
             or edge.get('paved_strip') or edge['id'].startswith(('tile-','north-','gym','gate','school-','shade-'))):
         return
     rows=np.array(raw)
@@ -87,7 +90,7 @@ def rounded(edge,walls):
     if count:
         assert result[0]==raw[0] and result[-1]==raw[-1]
         assert [r for r in result if r[7]]==[r for r in raw if r[7]]
-        edge.update(rows=result,estimated=True,rounded_corners=count,
+        edge.update(rows=edge['rows'][:skip]+result,estimated=True,rounded_corners=count,
                     measured_sections=sum(not r[8] for r in raw),survey_sections=len(raw))
 
 

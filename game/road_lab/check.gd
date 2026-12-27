@@ -409,6 +409,22 @@ func run() -> void:
 				fails += 1
 				print("SIDE DOOR BLOCK ",key," ",direction)
 			path.reverse()
+	for key in ["LN011:0","LN011:1"]:
+		for side in [.2,.8]:
+			var trace := PackedVector3Array()
+			var edge: Dictionary = by_id[key]
+			for i in [4,3,2,1]:
+				var index: int = edge.rows.size()-i if key=="LN011:0" else i
+				trace.append(tread_point(edge,index,side))
+			trace.append(lab.point(by_id["side11"].rows[0]))
+			for i in range(1,by_id["side11"].rows.size()):
+				trace.append(tread_point(by_id["side11"],i,side))
+			for direction in 2:
+				turns += 1
+				if not walk_path(trace):
+					fails += 1
+					print("WOODLAND BLOCK ",key," ",side," ",direction)
+				trace.reverse()
 	# Inspect the actual inclined treads at F098 and F125.
 	for edge in lab.edges:
 		if not edge.has("riser_m"):

@@ -386,6 +386,12 @@ def check(d):
     assert np.ptp(np.diff(noses[:,0]))>.2 and np.ptp(np.diff(noses[:,2]))>.015
     assert abs(noses[-2,3]-noses[-2,5])>.30 and abs(noses[0,3]-noses[0,5])<.03
     assert np.min(noses[:,4]-noses[:,6])<.85 and np.max(noses[:,4]-noses[:,6])>1.05
+    low=by_id['LN011:0']['rows']
+    assert by_id['side11']['rows'][1][3:7]==low[-1][5:7]+low[-2][5:7]
+    woods=[*bands(by_id['LN011:0']),*bands(by_id['LN011:1']),*bands(by_id['side11'])[1:]]
+    path=sh.union_all(woods)
+    assert path.geom_type=='Polygon' and not path.interiors
+    assert abs(sum(sh.area(woods))-path.area)<1e-6
     port=np.array(by_id['LN011:1']['rows'])[-14:-1]
     assert port[:,7].sum()==13 and port[-1,6]-port[-1,4]>.7
     approach=by_id['road15:school']
