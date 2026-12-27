@@ -123,7 +123,16 @@ func speaking(who: String,t: float) -> float:
 	return 0.
 
 func play(row: Array) -> void:
-	var stream := AudioStreamOggVorbis.load_from_file(ProjectSettings.globalize_path(row[1]))
+	# 옛 발소리 파일을 적은 것은 새 녹음으로 낸다.
+	var path := str(row[1])
+	var stream: AudioStream
+	var db := float(row[2])
+	if path.contains("sfx/step_"):
+		var foot := "step_mat" if path.contains("tatami") else "step_wood" if path.contains("wood") else "step_concrete"
+		stream = HareStoryBank.pick(foot)
+		db += HareStoryBank.gain(foot)+3.
+	else:
+		stream = AudioStreamOggVorbis.load_from_file(ProjectSettings.globalize_path(path))
 	if not stream:
 		return
 	var voice: Node
@@ -134,7 +143,7 @@ func play(row: Array) -> void:
 	else:
 		voice = AudioStreamPlayer.new()
 	voice.set("stream",stream)
-	voice.set("volume_db",row[2])
+	voice.set("volume_db",db)
 	add_child(voice)
 	voice.connect("finished",voice.queue_free)
 	voice.call("play")
