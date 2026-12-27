@@ -13,6 +13,14 @@ const LOOKS := {
 		"jacket":[1,Color("c9b79a"),.85,.0022,1.,.1],"trousers":[1,Color("55677c"),.8,.001,.5,.1],"shoe":[2,Color("3a2a20"),.5,.001,.3,.2],"sole":[2,Color("2a2018"),.8,.001,.3,.2]},
 	"child":{"head":1.42,"tall":.66,"skin":Color("bb8c74"),"beard":0.,"hair":Color("17110f"),
 		"jacket":[1,Color("b8863a"),.85,.002,1.,.1],"trousers":[1,Color("7d3f3c"),.8,.001,.5,.1],"shoe":[2,Color("b8b4aa"),.6,.001,.3,.3],"sole":[2,Color("d0ccc0"),.8,.001,.3,.2]},
+	"father":{"head":1.09,"tall":.965,"skin":Color("ac7f66"),"beard":.32,"hair":Color("0f0d0d"),
+		"jacket":[1,Color("3f5a52"),.80,.0012,.7,.1],"shirt":[1,Color("c9c4b6"),.80,.0010,.5,.1],"trousers":[1,Color("8a7a60"),.84,.0012,.7,.1],"shoe":[2,Color("3d2c20"),.5,.001,.4,.3],"sole":[2,Color("1b1714"),.8,.001,.3,.2]},
+	"boss":{"head":1.10,"tall":.935,"skin":Color("b08870"),"beard":.05,"hair":Color("b9b6b0"),
+		"jacket":[1,Color("b3a88f"),.80,.0014,.8,.1],"shirt":[1,Color("d8d5cc"),.74,.0007,.45,.1],"tie":[1,Color("4a2f2c"),.5,.0009,.2,0.],"trousers":[1,Color("a3987f"),.80,.0014,.8,.1],"shoe":[2,Color("4a3222"),.28,.001,.3,.2],"sole":[2,Color("14100d"),.7,.001,.3,.2]},
+	"staff":{"head":1.10,"tall":.950,"skin":Color("b98d75"),"beard":.1,"hair":Color("16110f"),
+		"jacket":[1,Color("274a50"),.72,.0008,.5,.05],"shirt":[1,Color("dfdeda"),.72,.0006,.45,.05],"tie":[1,Color("a98a4a"),.5,.0009,.2,0.],"trousers":[1,Color("1a1d21"),.74,.0008,.5,.05],"shoe":[2,Color("0b0a0a"),.26,.001,.3,.1],"sole":[2,Color("0d0c0b"),.7,.001,.3,.2]},
+	"officer":{"head":1.09,"tall":.970,"skin":Color("a87a60"),"beard":.4,"hair":Color("141110"),"cap":Color("171d2b"),
+		"jacket":[1,Color("1d2638"),.70,.0010,.5,.2],"shirt":[1,Color("8fa6bd"),.76,.0008,.45,.1],"trousers":[1,Color("1b2232"),.76,.0010,.6,.2],"shoe":[2,Color("0b0b0c"),.34,.001,.3,.2],"sole":[2,Color("0d0c0b"),.7,.001,.3,.2]},
 }
 static var moves: AnimationLibrary
 var who := ""
@@ -68,6 +76,8 @@ func build() -> void:
 			materials[part] = mat
 	nails(materials["skin"],look.get("mud",0.))
 	bones_size(look.get("head",1.10))
+	if look.has("cap"):
+		wear_cap(look.cap)
 	if not moves:
 		var source := open(MOVES)
 		moves = (source.find_children("*","AnimationPlayer",true,false)[0] as AnimationPlayer).get_animation_library("").duplicate()
@@ -89,6 +99,40 @@ func nails(mat: ShaderMaterial,grime: float) -> void:
 	mat.set_shader_parameter("tips",tips)
 	mat.set_shader_parameter("ways",ways)
 	mat.set_shader_parameter("grime",grime)
+
+# 표장 없는 챙 모자
+func wear_cap(cloth: Color) -> void:
+	var on := BoneAttachment3D.new()
+	on.bone_name = "Head"
+	skeleton.add_child(on)
+	var rest := skeleton.get_bone_global_rest(skeleton.find_bone("Head"))
+	var hat := Node3D.new()
+	hat.transform = rest.affine_inverse()*Transform3D(Basis(Vector3.RIGHT,-.10),Vector3(0,1.728,.004))
+	on.add_child(hat)
+	for part: Array in [[.092,.090,.045,.0,cloth,.75],[.108,.094,.024,.033,cloth,.75],[.100,.108,.012,.051,cloth,.75],[.0935,.0935,.014,-.012,Color(.02,.02,.025),.3]]:
+		var ring := CylinderMesh.new()
+		ring.top_radius = part[0]
+		ring.bottom_radius = part[1]
+		ring.height = part[2]
+		ring.radial_segments = 28
+		cap_part(hat,ring,Vector3(0,part[3],0),Vector3.ZERO,Vector3(.90,1.,1.10),part[4],part[5])
+	var peak := CylinderMesh.new()
+	peak.top_radius = .078
+	peak.bottom_radius = .080
+	peak.height = .005
+	cap_part(hat,peak,Vector3(0,-.020,.066),Vector3(.30,0,0),Vector3(.98,1.,.95),Color(.015,.015,.02),.25)
+
+func cap_part(on: Node3D,mesh: Mesh,at: Vector3,turn: Vector3,size: Vector3,color: Color,rough: float) -> void:
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.position = at
+	node.rotation = turn
+	node.scale = size
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.roughness = rough
+	node.material_override = mat
+	on.add_child(node)
 
 # 있던 몸은 머리가 작은 여덟 등신이라 사람만큼 키운다.
 func bones_size(much: float) -> void:
