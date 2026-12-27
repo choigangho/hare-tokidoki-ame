@@ -431,6 +431,25 @@ def check_bath_fork(by):
     assert np.all(np.diff(street[:,2])<0)
 
 
+def check_bath_mouths(by):
+    panels=[]
+    for key in ('BathLane','N202-door','bath-lower','bath-exit','road45:0','road45:1'):
+        e=by[key]
+        pieces=bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None]
+        panels.extend(pieces[-5:] if key=='BathLane' else pieces)
+        if key not in ('bath-exit','N202-door'):continue
+        ring=e['paving']
+        for a,b in zip(ring,ring[1:]+ring[:1]):
+            t=np.array([e['paving_center'],a,b])
+            panels.append(sh.Polygon(t[:,:2]))
+            grade=np.linalg.solve(np.c_[t[:,:2],np.ones(3)],t[:,2])[:2]
+            assert np.linalg.norm(grade)<.40,(key,grade)
+    surface=sh.union_all(panels)
+    assert surface.geom_type=='Polygon' and not surface.interiors
+    assert abs(sum(sh.area(panels))-surface.area)<1e-6
+    assert by['bath-lower']['rows'][-1]==by['bath-exit']['rows'][0]
+
+
 def check(d):
     roads=d['edges']
     assert not audit(d)
@@ -440,6 +459,7 @@ def check(d):
     check_market_bridge(by_id)
     check_rail_walk(by_id)
     check_bath_fork(by_id)
+    check_bath_mouths(by_id)
     check_waterfront(by_id)
     check_tree(by_id)
     check_ferry(by_id)

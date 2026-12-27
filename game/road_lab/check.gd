@@ -240,6 +240,23 @@ func run() -> void:
 					fails += 1
 					print("FOREST BLOCK ",keys," ",side," ",direction)
 				path.reverse()
+	# From the foot of the door flight into both arms of the lower fork.
+	for side in [.24,.76]:
+		for arm in ["road45:0","road45:1"]:
+			var approach := PackedVector3Array()
+			for key in ["bath-lower","bath-exit",arm]:
+				var piece: Dictionary = by_id[key]
+				var uphill: bool = key == "road45:0"
+				var start_index: int = piece.rows.size()-2 if uphill else 1
+				var stop_index: int = 9 if uphill else (10 if key == "road45:1" else piece.rows.size()-int(key=="bath-exit"))
+				for index in range(start_index,stop_index,-1 if uphill else 1):
+					approach.append(tread_point(piece,index,1.0-side if uphill else side))
+			for direction in 2:
+				turns += 1
+				if not walk_path(approach):
+					fails += 1
+					print("BATH FORK BLOCK ",arm," ",side," ",direction)
+				approach.reverse()
 	# Downhill past N145, including the survey cut at x=200.
 	for side in [.18,.82]:
 		var slope := PackedVector3Array()

@@ -1346,3 +1346,78 @@ def bath_fork(edges,nodes,profile):
           e[5:7]+[e[2]],e[3:5]+[e[2]],[191.83,154.47,21.76]]
     path.update(shared_start=True,paving=ring,paving_center=[191.83,151.10,21.70],
                 paving_sides=[1,2,4,5,7,8])
+
+
+def bath_mouths(edges):
+    """N202 door landing and N203 fork, either side of the red house."""
+    by={e['id']:e for e in edges}
+    if 'bath-lower' not in by:return
+    lane,gate,low,out,north,south=[by[k] for k in
+        ('BathLane','N202-door','bath-lower','bath-exit','road45:0','road45:1')]
+
+    def trim(e,start=None,end=None):
+        r=e['rows']
+        rows=r[slice(start,end)]
+        if start is not None:
+            rows.insert(0,r[0])
+            e['shared_start']=True
+        if end is not None:
+            rows.append(r[-1])
+            e['shared_end']=True
+        e.update(rows=rows,estimated=True)
+        for key in ('rounded_corners','survey_sections','measured_sections'):
+            e.pop(key,None)
+
+    def patch(owner,hub,lips):
+        ring=[]
+        for row,outward in lips:
+            a,b=row[3:5]+[row[2]],row[5:7]+[row[2]]
+            ring.extend([b,a] if outward else [a,b])
+        owner.update(paving_center=hub[:3],paving=ring,paving_sides=[1,3,5])
+
+    # Keep the first oblique riser intact. Stop paving the walk under
+    # the stair landing; it drains east toward the narrower lane.
+    trim(lane,end=-3)
+    trim(gate,start=4)
+    gate['rows'][1]=section((196.98,109.91),(197.74,110.1),16.308)
+    trim(low,start=6)
+    patch(gate,gate['rows'][0],[(lane['rows'][-2],False),(low['rows'][1],True),(gate['rows'][1],True)])
+
+    # N201: the stone side turns first, then the gutter beside the house.
+    # The x=200 cut lies within the bend, not at either tangent.
+    throat=section((199.87,109.785),(200.13,108.995),16.04,center=(200,109.39))
+    low['rows'][-2:]=[section((199.46,109.75),(199.51,108.91),16.104),throat]
+    out['rows'][:6]=[throat,section((200.048,109.867),(200.50,109.125),15.957),
+                    section((200.202,110.00),(200.83,109.365),15.864),
+                    section((200.365,110.281),(201.04,109.597),15.778)]
+    low['source']=out['source']='field: N200/201 red house and stone bend, footprint clearance / estimated grade'
+
+    # N203: the alley joins the continuous north-south slope. Preserve
+    # the two lower lips seen from N204/206, beyond this opening.
+    trim(out,end=-8)
+    trim(north,end=-2)
+    trim(south,start=5)
+    # Spread the drop over the approach: otherwise two adjacent
+    # gutter ends diverge by nearly half a metre at the red corner.
+    approach=out['rows'][:-1]
+    distance=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.array(approach)[:,:2],axis=0),axis=1))]
+    for r,s in zip(approach,distance):
+        r[2]=round(float(np.interp(s,[0,.68,1.9,distance[-1]],[16.04,15.825,15.335,14.90])),3)
+    for r,z in zip(south['rows'][1:5],[14.693,14.652,14.607,14.561]):
+        r[2]=z
+    patch(out,out['rows'][-1],[(out['rows'][-2],False),(south['rows'][1],True),(north['rows'][-2],False)])
+
+    # N203/204: the gutter turns past the red corner, while the
+    # opposite side opens out by the pole. Follow the two bearings
+    # independently. Keep new vertices on the existing sloping planes.
+    ring=out['paving']
+    def return_edge(i,control):
+        a=np.array(ring[i])
+        b=np.array(ring[(i+1)%len(ring)])
+        t=np.array([out['paving_center'],a,b])
+        plane=np.linalg.solve(np.c_[t[:,:2],np.ones(3)],t[:,2])
+        c=np.array([*control,np.dot(plane,[*control,1])])
+        return [np.round((1-u)**2*a+2*u*(1-u)*c+u*u*b,3).tolist()
+                for u in (.2,.4,.6,.8)]
+    out['paving']=ring[:2]+return_edge(1,(202.777,111.387))+ring[2:]+return_edge(5,(202.145,112.303))
+    out['paving_sides']=[1,2,3,4,5,7,9,10,11,12,13]
