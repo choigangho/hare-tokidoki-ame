@@ -148,6 +148,9 @@ func run(word: String) -> void:
 		get_viewport().scaling_3d_scale = float(parts[1])
 		RenderingServer.directional_shadow_atlas_set_size(1024 if float(parts[1])<1. else 4096,true)
 		get_viewport().msaa_3d = Viewport.MSAA_DISABLED
+		get_viewport().positional_shadow_atlas_size = 1024
+		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_HARD)
+		RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_HARD)
 	elif head=="side":
 		# 옆에서 벽을 잘라 보고 몸의 자세를 살핀다. side:0 이면 끈다.
 		look_across(float(parts[1]))

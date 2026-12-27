@@ -37,7 +37,6 @@ var tries := 0
 var quake := 0.
 var quake_next := 0.
 var shaken := 0.
-var stowed: Node3D
 var pushes := 0
 var carried: MeshInstance3D
 ## 걷어서 옆에 쌓아 둔 기와. 덮을 때 하나씩 도로 쓴다.
@@ -69,13 +68,16 @@ func _ready() -> void:
 	bundle.still(true)
 	bundle.pass_by(shell,true)
 	bundle.fold(lying,1.5,1.)
+	bundle.arms(lying,1.15,.9,.5)
 	body = HareBody.new()
 	add_child(body)
 	body.place(Vector3(.9,.06,-1.6),-2.05)
 	body.use = use
 	for shown: MeshInstance3D in body.figure.find_children("*","MeshInstance3D",true,false):
 		shown.layers = FIGURE
-	stow_shovel()
+	# 삽을 어디서 구할지 정할 때까지 임시로 빈터에 꽂아 둔다.
+	var by := clearing()+Vector3(1.3,0,2.1)
+	body.shovel.leave_at(Vector3(by.x,slope.ground(by.x,by.z)-.16,by.z),Vector3(.16,1.,.1))
 	lights()
 	guide.body = body
 	add_child(guide)
@@ -400,9 +402,8 @@ func choose() -> void:
 		if nearest(hole)<1.35 and close_to_bundle(1.1):
 			suggest("E  구멍으로 밀어 넣기",shove_in)
 			return
-	if stowed and flat(here,clearing())<4.6 and close_to_bundle(1.):
-		suggest("E  삽 빼 들기",take_shovel)
-		return
+	if body.shovel.held:
+		stage = maxi(stage,Stage.DIG) as Stage
 	if stage in [Stage.DIG,Stage.ROOF] and grave.patch_near(here):
 		var n := grave.pick(looked())
 		if n>=0:
@@ -464,23 +465,6 @@ func leave_trunk() -> void:
 func grab_bundle() -> void:
 	bundle.still(false)
 	body.haul.begin(bundle)
-
-# 삽은 시체를 묶은 끈에 끼워 함께 끌고 온다.
-func stow_shovel() -> void:
-	body.shovel.model.visible = false
-	stowed = body.shovel.build()
-	var chest: RigidBody3D = bundle.parts.chest
-	stowed.transform = (bundle.rests.chest as Transform3D).affine_inverse()*Transform3D(Basis(Vector3.RIGHT,.05)*Basis(Vector3.UP,.1),Vector3(.05,.72,.185))
-	chest.add_child(stowed)
-
-func take_shovel() -> void:
-	stowed.queue_free()
-	stowed = null
-	body.shovel.held = true
-	body.sound.step("metal",.4)
-	body.sound.step("leaves",.4)
-	body.sense.hit(Vector3(0,.3,.1),Vector3(.2,0,.1),0.)
-	stage = maxi(stage,Stage.DIG) as Stage
 
 # --- 기와 ---
 
@@ -557,7 +541,7 @@ func fall_dust(at: Vector3,_count: int) -> void:
 
 func inside_offers(here: Vector3) -> void:
 	var hole := grave.hole_middle()
-	if grave.broken and here.y>HareSunkenHouse.LOFT-.3 and flat(here,hole)<.75:
+	if grave.broken and here.y>HareSunkenHouse.LOFT-.3 and flat(here,hole)<1.05:
 		suggest("E  밖으로 올라가기",climb_out)
 		return
 	var hatch := house.at(HareSunkenHouse.HATCH.get_center().x,HareSunkenHouse.LOFT,HareSunkenHouse.HATCH.get_center().y)
