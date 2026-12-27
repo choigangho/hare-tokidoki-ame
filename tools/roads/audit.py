@@ -222,6 +222,31 @@ def check_station_front(by):
     assert not any(k.startswith(('w751921464-','side13:')) for k in by)
 
 
+def check_wood(by):
+    route=['osm_599997426.0','LN109:0','LN109:1','osm_599997426.1:1','osm_599997426.1:2']
+    assert 'osm_599997426.1:0' not in by
+    assert [by[k]['steps'] for k in route[1:4]]==[3,14,31]
+    for k,l in zip(route,route[1:]):
+        assert by[k]['nodes'][1]==by[l]['nodes'][0]
+        if k!=route[3]:
+            assert by[k]['rows'][-1][:7]==by[l]['rows'][0][:7]
+    plaza=sh.Polygon(np.array(by[route[3]]['paving'])[:,:2])
+    parts=[plaza]
+    for k in route+['osm_683812578.0']:
+        e=by[k]
+        r=bands(e)
+        if e.get('shared_start'):
+            assert plaza.buffer(.001).covers(r[0])
+            r=r[1:]
+        if e.get('shared_end'):
+            assert plaza.buffer(.001).covers(r[-1])
+            r=r[:-1]
+        parts.extend(r)
+    shape=sh.union_all(parts)
+    assert shape.geom_type=='Polygon' and not shape.interiors
+    assert abs(sum(sh.area(parts))-shape.area)<1e-6
+
+
 def check(d):
     roads=d['edges']
     assert not audit(d)
@@ -231,6 +256,7 @@ def check(d):
     check_tree(by_id)
     check_ferry(by_id)
     check_station_front(by_id)
+    check_wood(by_id)
     arm=by_id['w1463673886-0']
     head=by_id['LN131']['on_paving']
     terrace=sh.Polygon(np.array(by_id[head]['paving'])[:,:2])

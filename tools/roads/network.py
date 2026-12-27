@@ -203,6 +203,8 @@ def generate(cache,expand):
     station_front.fence(g)
     import grove_landing
     grove_landing.connect(g)
+    import wood_stairs
+    wood_stairs.connect(g)
     from ridge_yard import connect
     connect(g)
     compact(g)

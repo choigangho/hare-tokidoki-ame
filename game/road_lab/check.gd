@@ -171,6 +171,26 @@ func run() -> void:
 					fails += 1
 					print("TREE BLOCK ",pair," ",side," ",direction)
 				path.reverse()
+	# F039 to F062. Traverse both edges, then turn into the west lane.
+	for side in [.15,.85]:
+		var path := PackedVector3Array()
+		for key in ["osm_599997426.0","LN109:0","LN109:1","osm_599997426.1:1","osm_599997426.1:2"]:
+			var edge: Dictionary = by_id[key]
+			var limit: int = 13 if key == "osm_599997426.1:2" else edge.rows.size()-1
+			for i in range(1 if edge.get("shared_start",false) else 0,limit):
+				path.append(tread_point(edge,i,side))
+		var west: Array = by_id["osm_683812578.0"].rows
+		var arm := PackedVector3Array()
+		for i in range(west.size()-1):
+			arm.append(across(west[i],side))
+		arm.append(across(by_id["osm_599997426.1:1"].rows[-2],side))
+		for trace: PackedVector3Array in [path,arm]:
+			for direction in 2:
+				turns += 1
+				if not walk_path(trace):
+					fails += 1
+					print("WOOD BLOCK ",side," ",direction)
+				trace.reverse()
 	# Both shoulders of the approach across the GSI landing to LN039.
 	for side in [.15,.85]:
 		var path := PackedVector3Array()
