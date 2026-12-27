@@ -236,6 +236,7 @@ def generate(cache,expand):
     rail_pass.connect(g)
     import arcade_walk
     arcade_walk.connect(g)
+    station_front.shop_row(g)
     compact(g)
     g.save(area)
     return g

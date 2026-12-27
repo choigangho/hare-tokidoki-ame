@@ -594,7 +594,25 @@ def check(d):
             assert pad.buffer(.2).covers(sh.LineString(np.asarray(lane['pts'])[:,:2])),lane['id']
     tip=by_id['R47']['rows'][-1]
     assert by_id['road47']['rows'][-1][:7]==tip[:3]+tip[5:7]+tip[3:5]
-    assert by_id['R56']['rows'][-1][:7]==by_id['road56']['rows'][0][:7]
+    assert by_id['R56']['rows'][-1][:7]==by_id['road56:rail']['rows'][0][:7]
+    # The parking entrance must meet both halves of the same gutter.
+    rail=by_id['road56:rail']['rows']
+    shop=by_id['road56']['rows']
+    assert rail[-1]==shop[0]
+    lip=by_id['w958107647']['rows'][1]
+    assert lip[3:7]==shop[1][5:7]+rail[-2][5:7] and lip[2]==rail[-2][2]==shop[1][2]
+    parts=[sh.Polygon(by_id['road49:0']['junction'])]
+    for key in ('road49:0','road49:1','road56','road56:rail','w958107647','w958107797-1'):
+        edge=by_id[key]
+        parts.extend(bands(edge)[int(edge.get('shared_start',False)):])
+    street=sh.union_all(parts,grid_size=.001)
+    assert street.geom_type=='Polygon' and not street.interiors
+    assert abs(sum(sh.area(parts))-street.area)<1e-6
+    curve=np.array(rail[-4:-1]+shop+by_id['road49:0']['rows'][-2:-12:-1])
+    curve[-10:,3:7]=curve[-10:,[5,6,3,4]]
+    for col in (0,3,5):
+        dx,dy=np.diff(curve[:,col:col+2],axis=0).T
+        assert np.max(abs(np.diff(np.unwrap(np.arctan2(dy,dx)))))<np.radians(1.5)
     tip=by_id['R57']['rows'][-1]
     assert by_id['road57:2']['rows'][-1][:7]==tip[:3]+tip[5:7]+tip[3:5]
     assert by_id['LN144']['steps']==10 and not any(r[7] for r in by_id['LN144']['rows'] if r[1]<81)
@@ -663,7 +681,7 @@ def check(d):
     assert merged.geom_type=="Polygon" and not merged.interiors
     assert abs(merged.area-sum(sh.area(surfaces)))<1e-6
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==71
+    assert len(patches)==72
     for owner in patches:
         n=owner['nodes'][0]
         outline=owner['junction']
@@ -674,7 +692,7 @@ def check(d):
                   'LN058':3,'LN060':3,'LN120':3,'w751921469':3,'road35:park':3,
                   'paving-sign':3,'paving-cross-back':3,'paving-west':3,'paving-return':3,'paving-offset':3,
                   'w680493171-0':3,'road84:plaza':3,'road63:quay':5,'LN007':3,'road86':3,'road86:east':3,'road85:mid':3,'road79:alley':3,'road81:coast':3,
-                  'road51:0':3,'side28':3,'LN048':3,'LN017:1':3,'road73:rail':4,'road88:east':3,'osm_1033108545.0:11':3,'rail:approach':3,
+                  'road49:0':3,'road51:0':3,'side28':3,'LN048':3,'LN017:1':3,'road73:rail':4,'road88:east':3,'osm_1033108545.0:11':3,'rail:approach':3,
                   'road80:west':3,'road80:gate':3}
         assert len(arms)==expected.get(owner['id'],4) and sorted(e['mouth'] for e in arms)==sorted(owner['open_sides'])
         grid=d['ground']
@@ -784,7 +802,7 @@ def ledger(d):
                 'w600003116':'B2250·B2253 관통 잔여부 제외',
                 'w600003128':'B2250·B2254 관통 잔여부 제외',
                 'w403807204':'B2403 관통 잔여부 제외',
-                'w958107647':'B2372·B2373 관통 통행 미확인'})
+                'w958107647':'N311 주차면 옆 틈으로 이동·B2368 뒤 연장 미확인'})
     result=['source,id,in_scope_m,outside_3m_m,disposition']
     for tag,group in groups:
         for i,r in enumerate(group):

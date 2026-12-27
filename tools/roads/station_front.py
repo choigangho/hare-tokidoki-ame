@@ -116,3 +116,89 @@ def rail_bend(by):
     west[0]=east[-1].copy()
     for key in ('road37','road49:1'):
         by[key]['source']+=' / N338 GSI 2201 two verge curves, rounding estimated'
+
+
+def shop_row(g):
+    """N311 and N318, including the west tail of OSM w958107797."""
+    from arcade_end import junction,reverse
+    import numpy as np
+    from scipy.interpolate import CubicHermiteSpline
+    by={e['id']:e for e in g.edges}
+    if 'join61' not in by:return
+    first,east,west,path=[by[k] for k in ('road56','road49:0','road49:1','w958107797-1')]
+    g.edges.remove(by['join61'])
+    g.omit.append(['join61','N318 가게 사이의 골목을 GSI 2201 포장 가장자리에 직접 접속'])
+    # At N311 neither long GSI margin breaks at the artificial road56
+    # seam. Rotate the cross-sections gradually, maintaining both lines.
+    incoming=first['rows']
+    outgoing=east['rows']
+    run=incoming[-12:-1]+outgoing[:12]
+    s=np.arange(-11,12)
+    original=np.array(run)
+    for col in (0,3,5):
+        c=original[:,col:col+2]
+        mid=c[11] if not col else .5*(c[11]+incoming[-1][col:col+2])
+        fit=CubicHermiteSpline([-11,0,11],[c[0],mid,c[-1]],
+                               [c[1]-c[0],(c[-1]-c[0])/22,c[-1]-c[-2]])
+        for row,xy in zip(run[1:-1],fit(s)[1:-1],strict=True):
+            row[col:col+2]=xy.round(3).tolist()
+            row[8]=1
+    incoming[-1]=outgoing[0].copy()
+    first.update(keep_sections=True,estimated=True,source='field: N311 rail and shop margins GSI 2201 / turn estimated')
+
+    # N318 h315. Keep the exposed gutter at the building line. The
+    # junction has three exact mouths, no sliver laid over the road.
+    arm=junction(g,outgoing[-1][:3],[
+        [153.55,53.66],[157.13,46.67],[155.15,45.59],[153.47,44.67],
+        [150.17,51.69],[151.30,52.26],[152.52,53.01]],
+        'N318 GSI 2201 / main walk grid, junction elevation estimated',[0,3,5])
+    arm(east,0,[reverse(r) for r in reversed(outgoing) if r[0]>155.50],east['nodes'][0])
+    arm(west,3,[r for r in west['rows'] if r[0]<151.15],west['nodes'][1])
+    west['source']+=' / N338 two verge curves'
+    approach=[]
+    for y,h in [(53.30,3.67),(54.2,3.67),(55.4,3.68),(56.70,3.69),
+                (57.90,3.71),(58.65,3.73),(59.03,3.75)]:
+        left=151.30-(y-52.26)*2.67/7.95
+        right=152.52-(y-53.01)*2.79/7.71
+        approach.append(section((left,y),(right,y),h))
+    # The 100 m crop used to stop in front of B2409. Bend between
+    # B2410's rear corner and the small block. No view behind the shop.
+    for x,y,u,v,h in [
+        (148.91,59.28,150.23,59.65,3.77),(148.76,59.48,149.96,60.14,3.81),
+        (148.54,59.64,149.40,60.56,3.86),(148.25,59.65,148.74,60.75,3.92),
+        (147.92,59.57,148.10,60.74,3.99),(147.43,59.41,147.53,60.58,4.06),
+        (146.86,59.27,146.78,60.30,4.13),(146.22,59.25,146.07,60.28,4.20),
+        (145.38,59.28,145.23,60.32,4.29),(144.59,59.30,144.46,60.36,4.38),
+        (143.82,59.37,143.69,60.32,4.45),(143.18,59.42,143.10,60.28,4.50),
+        (142.61,59.34,142.57,60.16,4.53)]:
+        approach.append(section((x,y),(u,v),h))
+    arm(path,5,approach,g.node(approach[-1][:2],approach[-1][2])[0])
+    path.update(kind='골목',steps=0,source='field: N318 + GSI 2201 / w958107797 west turn and rise estimated from DEM1')
+
+    # N311 h315. The OSM straight line crosses two houses. Enter from
+    # the gutter and follow the gap behind the parking spaces instead.
+    r=incoming
+    z=r[15][2]
+    r[14][2]=r[16][2]=z
+    r[14][6]=60.897
+    r[15][5:7]=[164.698,60.672]
+    node=g.node(r[15][:2],z)[0]
+    g.edges.append(dict(first,id='road56:rail',nodes=[first['nodes'][0],node],rows=r[:16]))
+    first.update(nodes=[node,first['nodes'][1]],rows=r[15:])
+    lane=[section((166.799,56.474),(167.347,56.826),z),
+          section(r[16][5:7],r[14][5:7],z)]
+    for y,left,right,h in [
+        (61.38,164.10,165.03,3.68),(62.2,163.94,164.91,3.67),
+        (63,163.71,164.69,3.68),(63.8,163.49,164.36,3.68),
+        (64.6,163.33,164.02,3.70),(65.5,163.22,163.89,3.72),
+        (66.4,163.12,163.78,3.67),(67.3,163.00,163.66,3.60),
+        (68.2,162.86,163.56,3.60),(69.2,162.69,163.44,3.60),
+        (70.3,162.50,163.29,3.60),(71.4,162.32,163.14,3.60),
+        (72.5,162.14,163.06,3.60),(73.5,161.98,162.95,3.60),
+        (74.4,161.84,162.84,3.60)]:
+        lane.append(section((left,y),(right,y),h))
+    end=g.node(lane[-1][:2],lane[-1][2])[0]
+    g.edges.append(dict(id='w958107647',nodes=[node,end],rows=lane,kind='골목',steps=0,
+                        layer=0,shared_start=True,keep_sections=True,estimated=True,
+                        source='field: N311 parking gap / main walk grid; rear alignment estimated'))
+    g.omit[:]=[item for item in g.omit if item[0]!='w958107647']

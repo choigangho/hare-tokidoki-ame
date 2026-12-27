@@ -165,7 +165,7 @@ func run() -> void:
 			passage.reverse()
 	for pair in [["road49:1","road37"],["road52:0","road52:1"],["north-landing","road16:2"],["LN053","LN053-outer"],
 			["LN128:upper","join27"],["join27","w683812577-0"],["N142","LN053"],["LN055:0","LN055:1"],["w680495614-0","w680495615-0"],["yard-apron","east-door"],
-			["R56","road56"],["subway-s","w751921465"],["subway-n","w751921467"],
+			["R56","road56:rail"],["subway-s","w751921465"],["subway-n","w751921467"],
 			["w751921465","station-s"],["w751921467","station-n:0"]]:
 		var incoming: Array = by_id[pair[0]].rows
 		var outgoing_rows: Array = by_id[pair[1]].rows
@@ -228,7 +228,7 @@ func run() -> void:
 	# The forest path has narrow inside turns. Include both sides of
 	# every tread, across the next flight and the north and south arms.
 	for side in [.15,.85]:
-		for keys in [["side28"],["railpass:n","railpass:under"],["side3"],["side8"],["road11","road13"],["road12"],["road17:3"],["w683814427-0"],["road10:0"],["road10:1"],["LN069"],["LN130"],["side12"],["road27:2","join8"],["west-spur:0","LN061"],["shade-low"],["LN145"],["LN145:gate"],["LN079"],["LN067"],["shade-high"],["join18"],["LN114-lower"],["road40:1"],["LN029","join13"],["LN094"],["LN087:lamp","LN087:1"],["LN004"],["LN016"],["LN028"]]:
+		for keys in [["w958107647"],["w958107797-1"],["side28"],["railpass:n","railpass:under"],["side3"],["side8"],["road11","road13"],["road12"],["road17:3"],["w683814427-0"],["road10:0"],["road10:1"],["LN069"],["LN130"],["side12"],["road27:2","join8"],["west-spur:0","LN061"],["shade-low"],["LN145"],["LN145:gate"],["LN079"],["LN067"],["shade-high"],["join18"],["LN114-lower"],["road40:1"],["LN029","join13"],["LN094"],["LN087:lamp","LN087:1"],["LN004"],["LN016"],["LN028"]]:
 			var path := PackedVector3Array()
 			for key in keys:
 				var edge: Dictionary = by_id[key]
@@ -420,7 +420,7 @@ func run() -> void:
 			["w680493170-0:1","paving-sign"],["paving-cross","paving-cross-back"],
 			["paving-link","paving-west"],["paving-east","paving-return"],
 			["LN053-outer","join18"],["LN114","LN114-lower"],["road40:0","road40:1"],
-			["paving-turn","paving-offset"],["w683812577-0","join13"],["R47","road47"],["LN139","LN139:toe"],["LN065:west","LN065:1"],["LN106","LN106:rise"],["LN028","LN126"],["railpass:west","railpass:apron"],["LN017:0","LN017:1"],["railpass:under","railpass:s"]]:
+			["paving-turn","paving-offset"],["w683812577-0","join13"],["R47","road47"],["LN139","LN139:toe"],["LN065:west","LN065:1"],["LN106","LN106:rise"],["LN028","LN126"],["road56","road49:0"],["railpass:west","railpass:apron"],["LN017:0","LN017:1"],["railpass:under","railpass:s"]]:
 		for side in [.2,.8]:
 			var route := PackedVector3Array()
 			var first_rows: Array = by_id[pair[0]].rows
