@@ -355,7 +355,7 @@ func answer() -> void:
 	body.busy = 60.
 	for line: Array in [["여보, 지금 어디야?","아내"],["잠깐 바람 쐬러.","나"],["애가 없어졌어.","아내"],["…뭐?","나"],["놀이방에 있었는데 없어. 빨리 와. 빨리.","아내"]]:
 		say(line[0],0.,line[1])
-		await quiet(1.5+(line[0] as String).length()*.1)
+		await tell.quiet()
 		if over:
 			return
 	await veil(1.,1.2)

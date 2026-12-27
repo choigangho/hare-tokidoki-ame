@@ -2,7 +2,6 @@ class_name HareTrek extends Node3D
 ## 혼자 헤매는 장면의 바탕. 몸과 불빛, 안내, 만질 것, 토막(stage)마다의 할 일과 건너뛰기를 맡는다.
 ## 이 장면들은 finished 를 한 번 내고 끝난다. goal 과 beacon 은 흐름(story/flow)이 읽어 화면에 띄운다.
 signal finished
-const TELL := "res://story/flow/Tell.gd"
 ## 주인공 몸만 있는 그림 층. 손에 든 불빛이 코앞의 팔을 태우지 않게 따로 둔다.
 const FIGURE := 4
 var goal := ""
@@ -11,7 +10,7 @@ var checkpoint := ""
 var body: HareBody
 var guide := HareStoryPrompt.new()
 var form := HareRough.new()
-var tell: Object
+var tell: HareStoryTell
 var torch: SpotLight3D
 var halo: OmniLight3D
 var air := Environment.new()
@@ -32,8 +31,7 @@ var made_sounds := {}
 
 func _ready() -> void:
 	dice.seed = 11
-	if ResourceLoader.exists(TELL):
-		tell = load(TELL).call("of",self)
+	tell = HareStoryTell.of(self)
 	var world := WorldEnvironment.new()
 	world.environment = air
 	air.background_mode = Environment.BG_COLOR
@@ -158,23 +156,13 @@ func finish() -> void:
 
 func say(text: String,seconds := 0.,who := "") -> void:
 	var long := seconds if seconds>0. else 1.4+text.length()*.09
-	if tell:
-		tell.call("say",text,long,who)
-	else:
-		guide.told = 0.
-		body.notice = (who+"  " if who!="" else "")+text
+	tell.say(text,long,who)
 
 ## 같은 혼잣말은 한 번만
 func think(text: String) -> void:
 	if not said.has(text):
 		said[text] = true
 		say(text)
-
-func quiet(seconds: float) -> void:
-	if tell:
-		await tell.call("quiet")
-	else:
-		await get_tree().create_timer(seconds,false,true).timeout
 
 func clip(name_of: String,loud := .6,pitch := 1.) -> void:
 	body.sound.play("res://assets/audio/sfx/"+name_of,loud,pitch)
@@ -238,6 +226,9 @@ func _physics_process(dt: float) -> void:
 			one.what.call()
 	if body.global_position.y<-30.:
 		jump(stage)
+	# 미끄러져 지나온 표시는 되돌아가라는 말이 된다.
+	if body.act==HareBody.Act.SLIDE:
+		beacon = Vector3.INF
 	if not over and body.act==HareBody.Act.WALK and body.busy<=0.:
 		choose()
 	step(dt)
