@@ -28,7 +28,10 @@ func run() -> void:
 				["down",Vector3(167.94,35.12,-191.60),Vector3(173.6,29.90,-187.0)]]
 	if "--match" in OS.get_cmdline_user_args():
 		lab.eye.fov = 90
-		for pose in [["N370-parking",26.4,4.64,-20.8,135.0],
+		for pose in [["court-turn",220.65,24.04,-155.17,341.0],
+				["court-down",214.98,24.75,-162.52,133.0],
+				["court-stair",221.525,23.02,-151.773,344.0],
+				["N370-parking",26.4,4.64,-20.8,135.0],
 				["N369-parking",16.6,4.63,-20.8,135.0],
 				["N365-parking",53.3,4.68,-21.2,225.0],
 				["park-walk",32.0,4.48,-13.1,86.0],

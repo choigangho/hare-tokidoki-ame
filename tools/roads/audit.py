@@ -193,8 +193,8 @@ def check_ferry(by):
     assert floor.geom_type=='Polygon' and not floor.interiors
     assert abs(sh.area(panels).sum()-floor.area)<1e-6
     for e in by.values():
-        if 'on_paving' in e and e['on_paving']!='station-fork':
-            assert e['on_paving'] in keys and not e['steps']
+        if e.get('on_paving') in keys:
+            assert not e['steps']
             assert floor.buffer(.001).covers(sh.union_all(bands(e))),e['id']
     for side,index in [('w887936476-0',5),('w887936477-0',3)]:
         deck=by['w887936475-0']
@@ -231,6 +231,22 @@ def check(d):
     check_tree(by_id)
     check_ferry(by_id)
     check_station_front(by_id)
+    arm=by_id['w1463673886-0']
+    head=by_id['LN131']['on_paving']
+    terrace=sh.Polygon(np.array(by_id[head]['paving'])[:,:2])
+    parts=[*bands(by_id['LN039']),terrace,*bands(arm)]
+    surface=sh.union_all(parts)
+    assert surface.geom_type=='Polygon' and not surface.interiors
+    assert abs(sum(sh.area(parts))-surface.area)<1e-6
+    assert not arm['steps'] and arm['nodes'][1]==by_id[head]['nodes'][0]
+    offsets=np.diff(np.array(arm['rows'])[:,:3],axis=0)
+    assert np.all(abs(offsets[:,2])<.12*np.linalg.norm(offsets[:,:2],axis=1))
+    for k in ('LN034','LN131',head):
+        assert by_id[k]['on_paving']==head
+        assert surface.buffer(.001).covers(sh.union_all(bands(by_id[k]))),k
+    for e in roads:
+        if 'on_paving' in e:
+            assert e['on_paving'] in (head,'station-fork','w389515937-0:1','w887936479-0','road93')
     incoming,outgoing,turn=(by_id[k] for k in ('road52:0','road52:1','w123167252-0'))
     assert incoming['rows'][-1][:7]==outgoing['rows'][0][:7]
     surface=sh.union_all([*bands(incoming),*bands(outgoing)])

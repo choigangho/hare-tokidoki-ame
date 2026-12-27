@@ -171,6 +171,20 @@ func run() -> void:
 					fails += 1
 					print("TREE BLOCK ",pair," ",side," ",direction)
 				path.reverse()
+	# Both shoulders of the approach across the GSI landing to LN039.
+	for side in [.15,.85]:
+		var path := PackedVector3Array()
+		for row in by_id["w1463673886-0"].rows:
+			path.append(across(row,side))
+		var upper: Array = by_id["LN039"].rows
+		for i in range(upper.size()-1,upper.size()-6,-1):
+			path.append(tread_point(by_id["LN039"],i,1.0-side))
+		for direction in 2:
+			turns += 1
+			if not walk_path(path):
+				fails += 1
+				print("GROVE LANDING BLOCK ",side," ",direction)
+			path.reverse()
 	# Walk through the station forecourt and turn along the former pinch.
 	for side in [.15,.85]:
 		var path := PackedVector3Array()

@@ -201,6 +201,8 @@ def generate(cache,expand):
     ferry.connect(g)
     import station_front
     station_front.fence(g)
+    import grove_landing
+    grove_landing.connect(g)
     from ridge_yard import connect
     connect(g)
     compact(g)

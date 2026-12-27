@@ -89,7 +89,7 @@ static func track_position(track: Array, row: int) -> float:
 	return lerpf(track[2],track[3],t)
 
 func make_road(e: Dictionary) -> void:
-	# The ferry queue and the pedestrian turns use one paved surface.
+	# Turns and pedestrian routes may share one paved surface.
 	# Keep each route for the walking tour without stacking collision.
 	if e.has("paving"):
 		var polygon := PackedVector2Array()
@@ -100,6 +100,10 @@ func make_road(e: Dictionary) -> void:
 		for i in indices:
 			faces.append(point(e.paving[i]))
 			shades.append(Color(.64,.64,.64))
+		for side in e.get("paving_sides",[]):
+			var start := point(e.paving[side])
+			var end := point(e.paving[(int(side)+1)%polygon.size()])
+			quad(start,end,base(end),base(start),.38)
 	if e.has("on_paving"):
 		return
 	var rows: Array = e.rows
