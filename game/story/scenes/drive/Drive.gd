@@ -17,6 +17,7 @@ var me := HareStoryPerson.make("husband")
 var p: HareStoryActing
 var beams: Array[SpotLight3D] = []
 var tails := SpotLight3D.new()
+var air: Environment
 var winks: Array[OmniLight3D] = []
 
 func set_stage() -> void:
@@ -24,6 +25,7 @@ func set_stage() -> void:
 	road.wild = false
 	road.build()
 	add_child(road)
+	air = road.air()
 	add_child(slope)
 	slope.transform = HareSlope.seat(road)
 	slope.build()
@@ -115,6 +117,8 @@ func act(t: float) -> void:
 	car.transform = here
 	road.tend(s if t<5.5 or t>=8.8 else 286.)
 	var on := 1.-smoothstep(BAY+7.1,BAY+7.16,t)
+	# 앞등을 끄고 나면 눈이 어둠에 익어 차와 비탈이 드러난다.
+	air.ambient_light_energy = lerpf(.34,1.25,smoothstep(BAY+7.2,BAY+10.,t)) if t>=BAY else .34
 	var brake := smoothstep(BAY+.4,BAY+.6,t)*(1.-smoothstep(BAY+6.5,BAY+6.6,t))
 	car.lights(6.*on,(.9+2.6*brake)*on,0.)
 	for beam in beams:

@@ -2,11 +2,12 @@ extends HareStoryTroupe
 ## 2시 14분. 5년 전 이 방. 카메라는 움직이지 않고 자르지도 않는다.
 ## 기억에 남을 것: 이불 위에 놓인 창문 모양 불빛이 아래에서부터 줄어들다 없어지는 것. 아무도 깨지 않고, 아이만 본다.
 ## 누구의 눈: 방. 안 보여 주는 것: 무너지는 산, 방이 부서지는 것. 방은 멀쩡한 채로 묻힌다.
-## 소리: 코 고는 소리와 시계가 흙보다 먼저 있고 흙보다 오래 남는다. 자르는 때: 꼬마전구가 나가고 시계만 네 번 친 뒤.
-const WAKE := 7.
-const EARTH := 14.5
-const FULL := 27.
-const OUT := 42.5
+## 누구 이야기인지: 엄마가 아이를 "치사"라고 한 번 부른다. 블로그에 적힌 그 아이다.
+## 소리: 코 고는 소리와 시계가 흙보다 먼저 있고 흙보다 오래 남는다. 자르는 때: 꼬마전구가 나가고 시계만 세 번 친 뒤.
+const WAKE := 1.6
+const EARTH := 6.
+const FULL := 15.5
+const OUT := 21.
 ## 누운 차례는 지금의 이불방(Below.gd)과 같다. 깨는 아이의 자리는 나중에 내가 눕는 자리다.
 const WHO := ["guest_lady2","bucho","village_girl","guest_judge","clerk"]
 var room := HareTombRoom.new()
@@ -18,11 +19,11 @@ var crumbs: Array[Array] = []
 
 func set_stage() -> void:
 	add_child(stage)
-	stage.indoors(Color(.42,.50,.72),.10)
+	stage.indoors(Color(.42,.50,.72),.16)
 	room.then = true
 	room.mud = 0.
 	add_child(room)
-	length = 47.
+	length = 24.
 	outdoors()
 	# 천장에서 내려온 갓등. 꼬마전구만 켜 두었다.
 	cord.position = Vector3(.98,2.4,-.35)
@@ -63,18 +64,18 @@ func set_stage() -> void:
 		stage.add_child(stuffed)
 	# 아이가 깨어 앉았다가 도로 눕는다. 누운 채로도 창을 본다.
 	var c: HareStoryActing = people.village_girl
-	c.bend = {"spine_01":[[WAKE,Vector3.ZERO],[WAKE+1.6,Vector3(56,0,0)],[EARTH+8.2,Vector3(56,0,0)],[EARTH+10.,Vector3.ZERO]],
-		"spine_03":[[WAKE,Vector3.ZERO],[WAKE+1.6,Vector3(34,0,0)],[EARTH+8.2,Vector3(34,0,0)],[EARTH+10.,Vector3.ZERO]],
-		"Head":[[0.,Vector3(0,14,0)],[WAKE+1.,Vector3(0,14,0)],[WAKE+2.4,Vector3(0,0,0)],[EARTH-.6,Vector3(0,0,0)],[EARTH+.5,Vector3(-6,72,0)],[EARTH+6.2,Vector3(-6,72,0)],[EARTH+7.2,Vector3(4,58,0)],[EARTH+10.,Vector3(0,24,0)]]}
-	say(WAKE+2.4,WAKE+3.5,"village_girl","…엄마.")
-	say(EARTH+2.4,EARTH+4.2,"village_girl","창문이 까매져.")
-	say(EARTH+5.6,EARTH+7.6,"clerk","…밤이니까 그렇지. 자.")
-	say(33.4,35.4,"village_girl","엄마. 귀가 먹먹해.")
+	c.bend = {"spine_01":[[WAKE,Vector3.ZERO],[WAKE+1.6,Vector3(56,0,0)],[EARTH+6.6,Vector3(56,0,0)],[EARTH+8.2,Vector3.ZERO]],
+		"spine_03":[[WAKE,Vector3.ZERO],[WAKE+1.6,Vector3(34,0,0)],[EARTH+6.6,Vector3(34,0,0)],[EARTH+8.2,Vector3.ZERO]],
+		"Head":[[0.,Vector3(0,14,0)],[WAKE+1.,Vector3(0,14,0)],[WAKE+2.4,Vector3(0,0,0)],[EARTH-.6,Vector3(0,0,0)],[EARTH+.5,Vector3(-6,72,0)],[EARTH+5.2,Vector3(-6,72,0)],[EARTH+6.2,Vector3(4,58,0)],[EARTH+8.2,Vector3(0,24,0)]]}
+	say(WAKE+1.8,WAKE+2.9,"village_girl","…엄마.")
+	say(EARTH+1.8,EARTH+3.4,"village_girl","창문이 까매져.")
+	say(EARTH+4.3,EARTH+6.6,"clerk","밤이니까 그렇지. 치사야, 자.")
+	say(17.2,19.,"village_girl","엄마. 귀가 먹먹해.")
 	shots = [[0.,func(t: float,_k: float) -> Dictionary:
 		var hit := .9*exp(-maxf(t-EARTH,0.)*.28)*float(t>EARTH)*(1.-fade(t,FULL-1.,1.))
-		return {"eye":Vector3(-.72,.98,2.30),"to":Vector3(.10,.78,-1.4),"fov":50.,"blur":0.,"shake":hit,"dark":maxf(1.-fade(t,.2,1.6),float(t>length-.05))}]]
+		return {"eye":Vector3(-.72,.98,2.30),"to":Vector3(.10,.78,-1.4),"fov":46.,"blur":0.,"shake":hit,"dark":maxf(1.-fade(t,.1,.9),float(t>length-.05))}]]
 	var here := "res://story/scenes/tomb/sound/"
-	cues = [[0.,here+"room.ogg",-3.],[EARTH-1.2,here+"earth.ogg",0.],[WAKE+.2,"cloth_soft",-2.],[EARTH+8.4,"cloth_soft",-3.],[OUT,here+"click.ogg",-6.]]
+	cues = [[0.,here+"room.ogg",-3.],[EARTH-1.2,here+"earth.ogg",0.],[WAKE+.2,"cloth_soft",-2.],[EARTH+6.8,"cloth_soft",-3.],[OUT,here+"click.ogg",-6.]]
 
 # 창밖. 맞은편 지붕과 가로등 하나
 func outdoors() -> void:
@@ -91,11 +92,11 @@ func outdoors() -> void:
 	rng.seed = 12
 	for i in 120:
 		var one := stage.box(Vector3.ZERO,Vector3(1.2,.8,1.)*rng.randf_range(.02,.09),soil,rng.randf()*TAU)
-		crumbs.append([one,EARTH+rng.randf_range(-.6,11.6),rng.randf_range(-.8,.8),rng.randf_range(-3.,3.)])
+		crumbs.append([one,EARTH+rng.randf_range(-.6,8.6),rng.randf_range(-.8,.8),rng.randf_range(-3.,3.)])
 
 ## 흙이 창을 덮은 높이. 처음에 한 번 쏟아지고, 천천히 차오른다.
 func level(t: float) -> float:
-	return .14*fade(t,EARTH,.5)+.26*fade(t,EARTH+1.2,4.6)+.60*clampf((t-EARTH-4.6)/(FULL-EARTH-4.6),0.,1.)
+	return .14*fade(t,EARTH,.5)+.26*fade(t,EARTH+1.2,3.2)+.60*clampf((t-EARTH-3.2)/(FULL-EARTH-3.2),0.,1.)
 
 func act(t: float) -> void:
 	pose_all(t)
