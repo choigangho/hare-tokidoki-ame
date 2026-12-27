@@ -5,6 +5,7 @@ const EDGE := Vector3(3.3,.05,4.7)
 const LOW := HarePlayroom.PIT
 var t: HareResortTale
 var man: HareTaleMate
+var face: OmniLight3D
 ## 0 숨어 있음, 1 잡음, 2 쫓음, 3 끝
 var state := 0
 var trail: Array[Vector3] = []
@@ -13,7 +14,7 @@ var pulls := 0
 var since := 0.
 var spoke := 0.
 var rustle := 0.
-var lines := ["손님.","영업 끝났습니다, 손님.","방에서 기다리셔야죠.","거기 좁아요, 손님."]
+var lines := ["손님.","방에서 기다리셔야죠.","거기 좁아요, 손님."]
 
 func _init(tale: HareResortTale) -> void:
 	t = tale
@@ -39,14 +40,14 @@ func take(p: Vector3) -> void:
 	pulls = 0
 	since = t.clock
 	var back := Vector3(sin(t.body.look.x),0,cos(t.body.look.x))
-	var at := t.ROOM+p+back*1.0
+	var at := t.ROOM+p+back*.72
 	at.x = clampf(at.x,LOW.position.x+.35,LOW.end.x-.35)
 	at.z = minf(at.z,LOW.end.y-.4)
 	at.y = HareResort.KIDS+.05
 	man.stand(at,rad_to_deg(atan2(-back.x,-back.z)),"Crouch_Idle_Loop")
 	# 공을 헤치고 솟는다.
 	man.acting.path = [[t.clock,at-Vector3(0,1.05,0),man.yaw()],[t.clock+.35,at-Vector3(0,.7,0),man.yaw()],[t.clock+1.5,at,man.yaw()]]
-	man.acting.bend = {"spine_01":[[0.,Vector3(22,0,0)]],"neck_01":[[0.,Vector3(-30,0,0)]]}
+	man.acting.bend = {"spine_01":[[0.,Vector3(22,0,0)]],"neck_01":[[0.,Vector3(-34,0,0)]]}
 	man.watch(func() -> Vector3: return t.body.camera.global_position)
 	man.acting.hold.r = [[-1.,1e9,.01,func(_n: float) -> Vector3: return t.body.global_position+Vector3(0,.13,0)]]
 	t.body.busy = 1e6
@@ -58,10 +59,17 @@ func take(p: Vector3) -> void:
 	HareStoryBank.play(t,"ball_burst",0.,at)
 	HareStoryBank.play(t,"breath_in",6.)
 	t.body.kick_speed += Vector2(3.,1.)
+	# 누군지 첫눈에 보이게 얼굴을 비추고 먼저 말을 건다.
+	if not is_instance_valid(face):
+		face = t.resort.lamp(at,1.7,1.5,Color(1.,.86,.7))
+		t.things.append(face)
+	face.visible = true
+	t.murmur("지배인","손님. 영업 끝났습니다.")
 
 func hold_on(dt: float) -> void:
 	# 놀라 내려다본다.
 	var turned := t.clock-since
+	face.global_position = man.acting.spot("Head")+(t.body.camera.global_position-man.acting.spot("Head")).normalized()*.42+Vector3(0,.12,0)
 	if turned<.7:
 		var way := man.at()-t.body.global_position
 		t.body.look.x = lerp_angle(t.body.look.x,atan2(-way.x,-way.z),dt*7.)
@@ -79,6 +87,7 @@ func hold_on(dt: float) -> void:
 
 func loose() -> void:
 	state = 2
+	face.visible = false
 	t.guide.hint = ""
 	t.body.busy = 0.
 	t.goal = "통으로 도망친다"
@@ -146,6 +155,7 @@ func give_up() -> void:
 
 func caught() -> void:
 	state = -1
+	face.visible = false
 	t.body.busy = 1e6
 	t.guide.hint = ""
 	HareStoryBank.play(t,"fall",3.)
