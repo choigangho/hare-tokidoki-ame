@@ -364,7 +364,7 @@ class Graph:
                     e['estimated']=True
             for orig,r in zip(e['rows'],rows):
                 if r[8]:orig[3:7]=r[3:7].round(3).tolist();orig[8]=1
-    def save(self,area):
+    def save(self,area,cache=None):
         nodes=[[float(x),float(y),z] for (x,y),(i,z) in sorted(self.nodes.items(),key=lambda item:item[1][0])]
         houses=[]
         for b in base['buildings']+east['buildings']:
@@ -539,6 +539,9 @@ class Graph:
         east_steps633.fit(self,nodes)
         import east_entry555
         east_entry555.fit(self,nodes)
+        import east_f037
+        east_f037.fit(self,nodes)
+        if cache is not None:east_f037.blocks(cache,houses)
         import gable_forks
         gable_forks.fit(self,nodes)
         import temple_turn

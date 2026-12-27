@@ -31,11 +31,11 @@ def varints(blob):
             yield n
             n=k=0
 
-def decode(path,tx,ty):
+def decode(path,tx,ty,layer_name=b'road',codes=('2201','2221','2711','2701')):
     for tag,chunk in fields(path.read_bytes()):
         if tag!=3:continue
         layer=list(fields(chunk))
-        if dict(layer)[1]!=b'road':continue
+        if dict(layer)[1]!=layer_name:continue
         keys=[v.decode() for k,v in layer if k==3]
         values=[next(fields(v))[1] for k,v in layer if k==4]
         size=dict(layer).get(5,4096)
@@ -45,7 +45,7 @@ def decode(path,tx,ty):
             t=iter(varints(f[2]))
             attrs={keys[i]:values[j] for i,j in zip(t,t)}
             code=str(attrs.get('ftCode'))
-            if code not in ('2201','2221','2711','2701'):continue
+            if code not in codes:continue
             x=y=0
             it=iter(varints(f[4]))
             pl=[]

@@ -249,7 +249,7 @@ def generate(cache,expand):
     import rail_walk
     rail_walk.connect(g)
     compact(g)
-    g.save(area)
+    g.save(area,cache if expand else None)
     return g
 
 def consolidate(g):
