@@ -877,6 +877,19 @@ func run() -> void:
 			fails += 1
 			print("LOOP BLOCK ",direction)
 		circuit.reverse()
+	for side in [.24,.76]:
+		var passage := PackedVector3Array()
+		for key in ["osm_1306592139.0:1","osm_1306592138.0","osm_403822731.0:0"]:
+			var edge: Dictionary = by_id[key]
+			var count: int = edge.rows.size()
+			for i in range(count-3 if key.ends_with(":1") else 1,3 if key.ends_with(":0") else count):
+				passage.append(tread_point(edge,i,side))
+		for direction in 2:
+			turns += 1
+			if not walk_path(passage):
+				fails += 1
+				print("PASSAGE BLOCK ",direction," ",side)
+			passage.reverse()
 	print("CROSSING DIRECTIONS ",turns," TOTAL FAILURES ",fails)
 	quit(1 if fails else 0)
 

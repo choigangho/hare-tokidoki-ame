@@ -460,6 +460,7 @@ def check_stone_forks(by):
                   ['osm_123167321.0:4','osm_403817508.0:1','osm_403817508.0:2',
                    'osm_234829116.0:0','osm_665815456.0:0','back:stone'],
                   ['back:lower','back:top'],
+                  ['osm_1306592138.0','osm_1306592139.0:1','osm_1306592139.0:0'],
                   ['osm_403822731.0:2','osm_308828080.0:2','cross:garden','osm_679798406.0:0'],
                   ['osm_403822732.0:1','return:lane'],
                   ['osm_308674457.0:0','osm_403817511.0:0','osm_403817511.0:2','osm_680062761.0:1']):
@@ -726,6 +727,19 @@ def check(d):
     check_diagonal(by_id)
     check_north_bank(by_id)
     check_stone_forks(by_id)
+    passage=by_id['osm_1306592138.0']
+    assert passage['layer']==-1 and passage['estimated']
+    assert passage['rows'][0]==by_id['osm_1306592139.0:1']['rows'][-1]
+    assert passage['rows'][-1]==by_id['osm_403822731.0:0']['rows'][0]
+    building={h[0]:h for h in d['houses'] if h[0].startswith('EPB_1047')}
+    deck=building['EPB_1047']
+    assert deck[3]-max(row[2] for row in passage['rows'])>=2.4
+    floor=sh.union_all(bands(passage))
+    assert floor.intersection(sh.Polygon(deck[2])).area>10
+    for side in ('north','south'):
+        wing=building['EPB_1047:'+side]
+        assert abs(wing[1]+5-deck[3])<.001
+        assert not floor.intersects(sh.Polygon(wing[2]))
     check_bath_fork(by_id)
     lane=by_id['LN059']
     tiles=[*bands(by_id['tile-s']),*bands(by_id['tile-n'])]
@@ -1100,7 +1114,7 @@ def check(d):
     assert merged.geom_type=="Polygon" and not merged.interiors
     assert abs(merged.area-sum(sh.area(surfaces)))<1e-6
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==141
+    assert len(patches)==142
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']

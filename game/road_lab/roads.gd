@@ -249,6 +249,9 @@ func make_block(record: Array) -> void:
 	var indices := Geometry2D.triangulate_polygon(pts)
 	for k in range(0,indices.size(),3):
 		triangle(roof[indices[k]],roof[indices[k+1]],roof[indices[k+2]],.56)
+		if record[0] == "EPB_1047" and record[3] != null:
+			var drop: Vector3 = Vector3.DOWN*(roof[0].y-record[3])
+			triangle(roof[indices[k+2]]+drop,roof[indices[k+1]]+drop,roof[indices[k]]+drop,.38)
 
 func _ready() -> void:
 	var file := ProjectSettings.globalize_path("res://").path_join("../tools/roads/roads.json")
