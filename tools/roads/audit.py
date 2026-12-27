@@ -1035,6 +1035,25 @@ def check_limit889(by):
     assert abs(merged.area-sum(sh.area(panels)))<1e-6
 
 
+def check_entry555(by):
+    south,upper=[by[f'osm_683812140.0:{i}'] for i in (0,1)]
+    west,link=by['gsi_rdcl_80.0'],by['join96']
+    assert west['rows'][-1]==link['rows'][0]
+    assert south['nodes'][1]==link['nodes'][1]==upper['nodes'][0]
+    faces=[sh.Polygon(upper['junction'])]
+    for e in (south,upper,west,link):
+        faces.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
+    surface=sh.union_all(faces)
+    assert surface.geom_type=='Polygon' and not surface.interiors
+    assert abs(sum(sh.area(faces))-surface.area)<1e-6
+    flight=np.array([r for r in upper['rows'] if r[1]<338 and r[7]])
+    for k in (0,3,5):
+        run=np.linalg.norm(np.diff(flight[:,k:k+2],axis=0),axis=1)
+        assert run.min()>.25 and run.max()>2
+    for r in south['rows'][7:-1]:
+        assert np.linalg.norm(np.subtract(r[3:5],r[:2]))>.60
+
+
 def check_steps633(by):
     low,mid,high=[by[f'osm_123167254.0:{k}'] for k in range(3)]
     tube,west,east,link=[by[k] for k in ('osm_679798425.0','osm_403822730.0',
@@ -1393,6 +1412,7 @@ def check(d):
     check_gate593(by_id)
     check_court589(by_id)
     check_steps633(by_id)
+    check_entry555(by_id)
     check_limit889(by_id)
     check_shelf588(by_id)
     check_hill626(by_id)
@@ -2087,7 +2107,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==276
+    assert len(patches)==277
     # Nine port junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -2203,6 +2223,7 @@ def check(d):
         expected["osm_123166858.0:1"]=5
         expected["osm_123166823.0:1"]=3
         expected["osm_403817511.0:7"]=3
+        expected["osm_683812140.0:1"]=3
         expected.update({"osm_123167254.0:1":3,"osm_123167254.0:2":3})
         mouths=[e['mouth' if e['nodes'][0]==n else 'end_mouth'] for e in arms]
         assert len(arms)==expected.get(owner['id'],4) and sorted(mouths)==sorted(owner['open_sides'])

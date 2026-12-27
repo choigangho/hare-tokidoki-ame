@@ -537,6 +537,8 @@ class Graph:
         east_court589.fit(self,nodes)
         import east_steps633
         east_steps633.fit(self,nodes)
+        import east_entry555
+        east_entry555.fit(self,nodes)
         import gable_forks
         gable_forks.fit(self,nodes)
         import temple_turn
