@@ -263,6 +263,8 @@ def consolidate(g):
     crossings(g)
     from quay import waterfront
     waterfront(g)
+    from school_entry import entry
+    entry(g)
     from precinct import precinct
     precinct(g)
     from arcade_end import connect

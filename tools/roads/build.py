@@ -436,6 +436,11 @@ class Graph:
             if e['steps']:
                 spans=np.diff(rows[:,:3],axis=0)
                 grade=abs(rows[-1,2]-rows[0,2])/max(.001,np.linalg.norm(spans[:,:2],axis=1).sum())
+                if key=='LN062:gate':
+                    # Exclude the common forecourt and level doorstep.
+                    noses=rows[rows[:,7]==1,:3]
+                    run=np.diff(noses,axis=0)
+                    grade=np.abs(run[:,2]).sum()/np.linalg.norm(run[:,:2],axis=1).sum()
                 e['tread']='긴 디딤' if grade<=.25 else '일반'
                 e['step_source']=e['source'] if fixed or key=='bath_steps' else 'DEM1 slope + source tags (estimated)'
                 if not fixed and key in ('LN028','LN047','LN087:0','LN087:1'):

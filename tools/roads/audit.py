@@ -135,8 +135,16 @@ def check_gate(by):
     for a,b in [('LN055:0','LN055:1'),('w680495614-0','w680495615-0'),('yard-apron','east-door')]:
         assert by[a]['rows'][-1][:7]==by[b]['rows'][0][:7]
         assert by[a]['nodes'][1]==by[b]['nodes'][0]
+    stair=by['school-stair']
+    assert stair['steps']==28 and stair['paved_strip']['side']=='left'
+    assert by['LN062:gate']['steps']==6
+    for key in ['front','LN062:west','LN062']:
+        assert not by[key]['steps']
+    assert by['front']['rows'][-1][:3]==by['LN062:west']['rows'][-1][:3]
+    for r in by['LN062']['rows'][1:8]:
+        assert np.linalg.norm(np.subtract(r[3:5],r[5:7]))>.94
     patches=[]
-    for key in ('gym-steps','school-stair','court','court-s','gate','w307858894-0',
+    for key in ('front','LN062:west','LN062:gate','LN062','LN051','gym-steps','school-stair','court','court-s','gate','w307858894-0',
                 'w680493171-0','w680493170-0:0','w680493170-0:1','yard-apron','east-door','w680495614-0','LN054','LN055:0','LN055:1','LN056','door-foot',
                 'w680495615-0',*(k for k in by if k.startswith('paving-'))):
         e=by[key]
@@ -304,14 +312,14 @@ def check(d):
     assert by_id['road35:park']['rows'][-1][:7]==west[:3]+west[5:7]+west[3:5]
     assert by_id['LN010:1']['rows'][1][3:7]==[11.32,16.96,8.73,17.06]
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==47
+    assert len(patches)==49
     for owner in patches:
         n=owner['nodes'][0]
         outline=owner['junction']
         surface=sh.Polygon(outline)
         assert surface.is_valid and surface.contains(sh.Point(d['nodes'][n][:2]))
         arms=[e for e in roads if n in e['nodes']]
-        expected={'LN128:recess':3,'road17:1':3,'bank:lane':3,'bank:foot':3,'osm_308680084.0':3,'bank:west':3,'deck:court':3,'deck:ramp':3,'deck:turn':3,'osm_307858878.0:2':3,
+        expected={'school-stair':3,'LN062:gate':3,'LN128:recess':3,'road17:1':3,'bank:lane':3,'bank:foot':3,'osm_308680084.0':3,'bank:west':3,'deck:court':3,'deck:ramp':3,'deck:turn':3,'osm_307858878.0:2':3,
                   'LN058':3,'LN060':3,'LN120':3,'w751921469':3,'road35:park':3,
                   'paving-sign':3,'paving-cross-back':3,'paving-west':3,'paving-return':3,'paving-offset':3,
                   'w680493171-0':3,'road84:plaza':3,'road63:quay':5,'LN007':3,'road86':3,'road86:east':3,'road85:mid':3,'road79:alley':3,'road81:coast':3,

@@ -79,7 +79,7 @@ def forecourt(g,by):
     joint=g.node(center,24.14)[0]
     ring=[pos(-3.01,-3.57),start[3:5],start[5:7],
           pos(3.17,-.54),pos(5.45,-.66),pos(5.45,-2.11),pos(5.60,-4.4),
-          pos(5.45,-5.25),pos(2.805,-4.95),pos(-1.995,-4.95),pos(-2.98,-4.96)]
+          pos(5.45,-5.25),pos(2.805,-4.95),pos(-3.795,-4.95),pos(-3.52,-4.40)]
     def opening(e,i,tail,stop):
         a,b=np.array(ring[i:i+2])
         t=(b-a)/np.linalg.norm(b-a)

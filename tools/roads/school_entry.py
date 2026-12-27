@@ -1,0 +1,76 @@
+"""N107–103 forecourt and the two distinct paths seen at N091."""
+import numpy as np
+from arcade_end import junction,reverse
+from field import section
+from locked import constants
+
+
+def entry(g):
+    by={e['id']:e for e in g.edges}
+    stairs=by['school-stair']
+    front=by['front']
+    south=by['LN051']
+    east=by['LN062']
+    src='N103/107 school_front + N096/091 shrine_lane (estimated ties)'
+    # The stair is stone across 4.80 m. Extend only the left margin for
+    # the adjacent concrete plane. Do not move the measured stone nosings.
+    school=constants('school_front',{'SIDE','LEFT','SLOPE','RIGHT','COUNT'})
+    width=school['LEFT']-school['SLOPE']
+    for r in stairs['rows']:
+        r[3:5]=(np.array(r[3:5])-width*np.array(school['SIDE'])).tolist()
+    stairs['paved_strip']=dict(first=2,last=1+school['COUNT'],side='left',
+                              fraction=width/(school['RIGHT']-school['SLOPE']))
+    side=constants('shrine_lane',{'AT','U','N','RISE_S','RISE_Z','SIDE_S','SOUTH','NORTH',
+                                  'FOOT','COUNT','RUN','GATE','LANDING'})
+    def xy(s,d):
+        return np.round(side['AT']+s*np.array(side['U'])+d*np.array(side['N']),3).tolist()
+    def level(s):
+        return round(float(np.interp(s,side['RISE_S'],side['RISE_Z'])),3)
+    def lane(s):
+        # The survey runs into the original house polygon by a few
+        # centimetres at the eaves. Keep a continuous clear margin there.
+        lo=max(.22 if 0<s<10 else -.7,np.interp(s,side['SIDE_S'],side['SOUTH']))
+        hi=np.interp(s,side['SIDE_S'],side['NORTH'])
+        return section(xy(s,hi),xy(s,lo),level(s))
+    lip=stairs['rows'][0]
+    mouth=lane(-1.45)
+    lower=[r for r in south['rows'] if r[1]<179.42]
+    foot=reverse(lower.pop())
+    ring=[np.round(lip[3:5],3).tolist(),np.round(lip[5:7],3).tolist(),mouth[3:5],mouth[5:7],foot[3:5],foot[5:7],[277.86,181.57]]
+    arm=junction(g,(280.54,182.26,18.85),ring,src,[0,2,4])
+    arm(stairs,0,stairs['rows'][1:],stairs['nodes'][1])
+    arm(south,4,[reverse(r) for r in lower[::-1]],south['nodes'][0])
+    front.update(kind="비탈",steps=0)
+    # Turn the former diagonal connector into the east mouth of the
+    # plaza. Rejoin at a full cross section before the house entrance.
+    mid=lane(5.4)
+    stop=g.node(mid[:2],mid[2])[0]
+    arm(front,2,[lane(s) for s in [-.5,0,1.5,2.9,3.16,4.2]]+[mid],stop)
+
+    # Six steps hug the stone bank and end at a gate. The lower bypass
+    # continues towards N086 at grade, separated by a 16 cm curb.
+    start=side['FOOT']-.28
+    z=level(start)
+    west=lane(9.54)
+    ring=[xy(start,2.03),xy(start,1.08),xy(start,.92),xy(start,-.06),
+          west[5:7],west[3:5]]
+    fork=junction(g,(*xy(9.99,1.07),z),ring,src)
+    count=side['COUNT']
+    gate=dict(id='LN062:gate',kind='계단',steps=count,layer=0)
+    back=dict(id='LN062:west',kind='비탈',steps=0,layer=0)
+    g.edges.extend([gate,back])
+    tail=[]
+    for i in range(count):
+        s=side['FOOT']+i*side['RUN']
+        h=z+(side['LANDING']-z)*(i+1)/count
+        tail.append(section(xy(s,2.03),xy(s,1.08),h,1))
+    for s,d in [(12.35,2.03),(12.67,2.41),(side['GATE']-.06,2.41)]:
+        tail.append(section(xy(s,d),xy(s,1.08),side['LANDING']))
+    fork(gate,0,tail,g.node(tail[-1][:2],side['LANDING'])[0])
+    fork(back,4,[reverse(lane(s)) for s in [8.2,6.75,5.4]],stop)
+    outer=[reverse(r) for r in reversed(east['rows']) if r[0]>300.2]
+    tail=[lane(s) for s in [10.93,11.8,12.6,13.45,14.7]]
+    tail.extend([section((298.75,188.47),(299.06,187.27),19.51),
+                 section((299.49,188.54),(299.68,187.39),19.52)])
+    east.update(steps=0,kind='비탈')
+    fork(east,2,tail+outer,east['nodes'][0])

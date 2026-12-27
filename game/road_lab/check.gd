@@ -167,6 +167,22 @@ func run() -> void:
 				fails += 1
 				print("N008 BLOCK ",side," ",direction)
 			path.reverse()
+	# Follow the N096 alley through to the low side of the gate steps.
+	for side in [.2,.8]:
+		var alley := PackedVector3Array()
+		for row in by_id["front"].rows.slice(1):
+			alley.append(across(row,side))
+		var west: Array = by_id["LN062:west"].rows
+		for i in range(west.size()-2,0,-1):
+			alley.append(across(west[i],1.0-side))
+		for row in by_id["LN062"].rows.slice(1,9):
+			alley.append(across(row,side))
+		for direction in 2:
+			turns += 1
+			if not walk_path(alley):
+				fails += 1
+				print("N091 BYPASS BLOCK ",side," ",direction)
+			alley.reverse()
 	# Follow both sides of the entire bike-compound turn and the avenue
 	# between adjacent junctions, where the two arms finish back to back.
 	for side in [.2,.8]:
