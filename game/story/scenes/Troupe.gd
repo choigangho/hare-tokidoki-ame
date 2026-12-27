@@ -58,3 +58,23 @@ func shoes_of(who: String,at: Vector3,yaw := 0.) -> Node3D:
 	one.free()
 	stage.add_child(pair)
 	return pair
+
+## 한 짝만. 원점은 발목 아래 바닥이다.
+func shoe_of(who: String) -> Node3D:
+	var one := shoes_of(who,Vector3.ZERO)
+	for part: MeshInstance3D in one.get_children():
+		var data := (part.mesh as ArrayMesh).surface_get_arrays(0)
+		var v: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+		var index: PackedInt32Array = data[Mesh.ARRAY_INDEX]
+		var kept := PackedInt32Array()
+		for k in range(0,index.size(),3):
+			if v[index[k]].x>0.:
+				kept.append_array([index[k],index[k+1],index[k+2]])
+		for k in v.size():
+			v[k].x -= .09
+		data[Mesh.ARRAY_VERTEX] = v
+		data[Mesh.ARRAY_INDEX] = kept
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
+		part.mesh = mesh
+	return one

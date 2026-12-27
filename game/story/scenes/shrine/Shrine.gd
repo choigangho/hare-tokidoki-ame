@@ -18,7 +18,7 @@ const LAST_DIG := 85.5
 
 func set_stage() -> void:
 	add_child(stage)
-	stage.indoors(Color(.62,.58,.66),.22)
+	stage.indoors(Color(.62,.58,.66),.32)
 	add_child(shrine)
 	for one in shrine.lights:
 		power.append(one.light_energy)
@@ -133,23 +133,7 @@ const LIE := Vector3(-.95,.02,1.55)
 func fetch_child() -> void:
 	var c := cast("child",LIE,90.,"Death01",2.3)
 	c.clips = [[-1.,"Death01",2.3,0.,.1]]
-	small = shoes_of("child",Vector3.ZERO)
-	# 한 짝만 남긴다. 다른 쪽 발은 신고 있다.
-	for part: MeshInstance3D in small.get_children():
-		var data := (part.mesh as ArrayMesh).surface_get_arrays(0)
-		var v: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
-		var index: PackedInt32Array = data[Mesh.ARRAY_INDEX]
-		var kept := PackedInt32Array()
-		for k in range(0,index.size(),3):
-			if v[index[k]].x>0.:
-				kept.append_array([index[k],index[k+1],index[k+2]])
-		for k in v.size():
-			v[k].x -= .09
-		data[Mesh.ARRAY_VERTEX] = v
-		data[Mesh.ARRAY_INDEX] = kept
-		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
-		part.mesh = mesh
+	small = shoe_of("child")
 	var a: HareStoryActing = people.officer
 	var home: Vector3 = CREW[0][1]
 	var by := Vector3(-.15,0,1.45)
@@ -264,6 +248,6 @@ func act(t: float) -> void:
 	for i in power.size():
 		var out: float = [OFF-1.6,OFF-.9,OFF,OFF+1.1,OFF+1.1][i]
 		shrine.lights[i].light_energy = power[i]*(1.-float(t>=out))*(1.+.05*sin(t*7.+i*2.)*float(i<3))
-	stage.get_child(0).environment.ambient_light_energy = lerpf(.22,.012,fade(t,OFF+1.05,.1))
+	stage.get_child(0).environment.ambient_light_energy = lerpf(.32,.012,fade(t,OFF+1.05,.1))
 	for name_ in ["officer","staff","boss"]:
 		people[name_].person.visible = t<OFF+1.1
