@@ -95,7 +95,7 @@ func _ready() -> void:
 	talk.scroll_active = false
 	talk.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	talk.add_theme_font_override("normal_font",HareFonts.of(HareFonts.GOTHIC))
-	talk.add_theme_font_size_override("normal_font_size",23)
+	talk.add_theme_font_size_override("normal_font_size",25)
 	talk.add_theme_color_override("default_color",CREAM)
 	talk.add_theme_color_override("font_shadow_color",Color(0,0,0,.9))
 	talk.add_theme_constant_override("shadow_outline_size",7)
@@ -462,7 +462,7 @@ func talk_on(dt: float) -> void:
 			speaking = row[1]
 			speaking_for = 0.
 			var who := "[color=#f5c75c]%s[/color]   "%row[2] if row[2]!="" else ""
-			talk.text = "[center]%s%s[/center]"%[who,row[0]]
+			talk.text = "[center][bgcolor=#0000008c] %s%s [/bgcolor][/center]"%[who,row[0]]
 			# 소리가 나는 동안 글자가 한 자씩 나온다. 혼잣말(이름 없음)은 소리 없이 바로 보인다.
 			typing = minf(row[1]*.75,row[0].length()*.075) if row[2]!="" else 0.
 			if typing>0.:
