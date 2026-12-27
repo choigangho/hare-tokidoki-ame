@@ -24,6 +24,8 @@ var id := {}
 var rest_turn: Array[Quaternion] = []
 var rest_shift: Array[Vector3] = []
 static var known := {}
+## 있던 몸에 견준 골반 높이
+var tall := 1.
 
 func _init(who: HareStoryPerson) -> void:
 	person = who
@@ -32,6 +34,7 @@ func _init(who: HareStoryPerson) -> void:
 		id[bones.get_bone_name(i)] = i
 		rest_turn.append(bones.get_bone_rest(i).basis.get_rotation_quaternion())
 		rest_shift.append(bones.get_bone_rest(i).origin)
+	tall = bones.get_bone_global_rest(id.pelvis).origin.y/.9167
 
 static func ease_in(k: float) -> float:
 	k = clampf(k,0.,1.)
@@ -82,7 +85,8 @@ func tracks_of(name_: String,clip: Animation) -> Array:
 
 func sample(row: Array,t: float) -> Array:
 	var name_: String = row[1]
-	var clip := person.player.get_animation(name_)
+	var own := name_=="Idle_Loop"
+	var clip := HareStoryPoise.stand(self) if own else person.player.get_animation(name_)
 	var at: float = row[2]+(t-row[0])*row[3]
 	at = fposmod(at,clip.length) if name_.ends_with("Loop") else clampf(at,0.,clip.length-.001)
 	# 재생기를 거치지 않고 줄을 바로 읽는다. 같은 때를 여러 번 물어도 늘 같은 자세가 나온다.
@@ -90,10 +94,16 @@ func sample(row: Array,t: float) -> Array:
 	var shift: Array[Vector3] = []
 	turn.resize(bones.get_bone_count())
 	shift.resize(bones.get_bone_count())
-	var rows: Array = tracks_of(name_,clip)
+	var rows: Array = tracks_of("Idle "+person.who if own else name_,clip)
 	for i in bones.get_bone_count():
 		turn[i] = clip.rotation_track_interpolate(rows[i][0],at) if rows[i][0]>=0 else rest_turn[i]
 		shift[i] = clip.position_track_interpolate(rows[i][1],at) if rows[i][1]>=0 else rest_shift[i]
+	# 다리 길이가 다르면 골반 높이도 그만큼 바꾼다. 뼈 길이는 늘 제 것을 쓴다.
+	for i in bones.get_bone_count():
+		if i!=id.pelvis and i!=id.root:
+			shift[i] = rest_shift[i]
+	if not own:
+		shift[id.pelvis] *= tall
 	return [turn,shift]
 
 func pose(t: float) -> void:
@@ -113,6 +123,7 @@ func pose(t: float) -> void:
 	for i in bones.get_bone_count():
 		bones.set_bone_pose_rotation(i,mix[0][i])
 		bones.set_bone_pose_position(i,mix[1][i])
+	stroll(t,now)
 	var down: Vector3 = curve(sink,t,Vector3.ZERO)
 	if down!=Vector3.ZERO:
 		var hips: int = id.pelvis
@@ -146,6 +157,23 @@ func pose(t: float) -> void:
 			fingers(side,curve(grip[side],t))
 	bones.force_update_all_bone_transforms()
 
+# 걸을 때도 서 있던 등과 손이 남는다.
+func stroll(t: float,now: int) -> void:
+	var walks := func(i: int) -> float: return 1. if String(clips[i][1]) in ["Walk_Loop","Jog_Fwd_Loop"] else 0.
+	var w: float = walks.call(now)
+	if now>0 and clips[now][4]>.02:
+		w = lerpf(walks.call(now-1),w,ease_in((t-clips[now][0])/clips[now][4]))
+	if w<=0.:
+		return
+	var way := HareStoryPoise.of(person.who)
+	# 있던 걸음은 싸우러 가는 듯 숙이고 있어 먼저 조금 세운다.
+	twist(id.spine_01,Basis(Vector3.RIGHT,-.10*w))
+	for part: String in way.lean:
+		twist(id[part],Basis.from_euler(way.lean[part]*PI/180.*.6*w))
+	if String(clips[now][1])!="Jog_Fwd_Loop":
+		for side: String in way.get("carry",[]):
+			HareStoryPoise.carry(self,way,side,bones.get_bone_global_pose(id.pelvis).origin.y,w)
+
 func window(row: Array,t: float) -> float:
 	# 섞는 시간이 아주 짧으면 컷이 바뀌는 자리라 바로 바꾼다.
 	if row[2]<.02:
@@ -153,10 +181,10 @@ func window(row: Array,t: float) -> float:
 	return ease_in((t-row[0])/row[2])*(1.-ease_in((t-row[1])/row[2]))
 
 func spot(bone: String) -> Vector3:
-	return bones.global_transform*bones.get_bone_global_pose(id[bone]).origin
+	return world()*bones.get_bone_global_pose(id[bone]).origin
 
 func frame(bone: String) -> Transform3D:
-	var g := bones.global_transform*bones.get_bone_global_pose(id[bone])
+	var g := world()*bones.get_bone_global_pose(id[bone])
 	return Transform3D(g.basis.orthonormalized(),g.origin)
 
 # 몸 기준(앞 +Z)으로 돌린다. x 는 앞으로 숙임
@@ -169,7 +197,7 @@ func set_turn(i: int,turn: Basis) -> void:
 	bones.set_bone_pose_rotation(i,(up.inverse()*turn).get_rotation_quaternion())
 
 func face_to(goal: Vector3,w: float) -> void:
-	var local := bones.global_transform.affine_inverse()*goal
+	var local := world().affine_inverse()*goal
 	for pair: Array in [["neck_01",.35],["Head",.65]]:
 		var i: int = id[pair[0]]
 		var head := bones.get_bone_global_pose(id.Head)
@@ -179,12 +207,12 @@ func face_to(goal: Vector3,w: float) -> void:
 		var q := Quaternion(ahead.normalized(),want)
 		var most := deg_to_rad(65.)
 		var angle := q.get_angle()
-		if angle<.001:
+		if angle<.01:
 			continue
-		twist(i,Basis(q.get_axis(),minf(angle,most)*w*(pair[1] if pair[0]=="neck_01" else 1.)))
+		twist(i,Basis(q.get_axis().normalized(),minf(angle,most)*w*(pair[1] if pair[0]=="neck_01" else 1.)))
 
 func reach(a: String,b: String,c: String,goal: Vector3,w: float,turn: Variant = null,pole := Vector3.INF) -> void:
-	var back := bones.global_transform.affine_inverse()
+	var back := world().affine_inverse()
 	var ga := bones.get_bone_global_pose(id[a])
 	var gb := bones.get_bone_global_pose(id[b])
 	var gc := bones.get_bone_global_pose(id[c])
@@ -235,7 +263,7 @@ func put_foot(side: String,t: float,w: float) -> void:
 	var rest := bones.get_bone_global_rest(id["foot_"+side])
 	var ankle := at+Vector3(0,rest.origin.y*s+lift,0)+turn*Vector3(0,0,-.03)
 	var pitch := Basis(Vector3.RIGHT,lift*3.)
-	var knee := bones.global_transform.basis.inverse()*(turn*Vector3(0,.15,1.))
+	var knee := world().basis.inverse()*(turn*Vector3(0,.15,1.))
 	reach("thigh_"+side,"calf_"+side,"foot_"+side,ankle,w,turn*pitch*rest.basis.orthonormalized(),knee.normalized())
 	# 발끝은 바닥과 나란히
 	var i: int = id["ball_"+side]
@@ -255,3 +283,7 @@ func curl(bone: String,axis: Vector3,angle: float) -> void:
 	var up := bones.get_bone_global_rest(bones.get_bone_parent(i)).basis.get_rotation_quaternion()
 	var own := bones.get_bone_rest(i).basis.get_rotation_quaternion()
 	bones.set_bone_pose_rotation(i,up.inverse()*Quaternion(axis,angle)*up*own)
+
+# 아직 장면에 붙지 않았을 때는 뼈대 자리를 그대로 쓴다.
+func world() -> Transform3D:
+	return bones.global_transform if bones.is_inside_tree() else Transform3D.IDENTITY

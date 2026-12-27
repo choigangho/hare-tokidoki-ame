@@ -46,6 +46,14 @@ func shoes_of(who: String,at: Vector3,yaw := 0.) -> Node3D:
 			continue
 		var mesh := ArrayMesh.new()
 		var data := one.body.mesh.surface_get_arrays(i)
+		# 발목은 떼고 신만 남긴다.
+		var points: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+		var order: PackedInt32Array = data[Mesh.ARRAY_INDEX]
+		var low := PackedInt32Array()
+		for k in range(0,order.size(),3):
+			if maxf(points[order[k]].y,maxf(points[order[k+1]].y,points[order[k+2]].y))<.098:
+				low.append_array([order[k],order[k+1],order[k+2]])
+		data[Mesh.ARRAY_INDEX] = low
 		data[Mesh.ARRAY_BONES] = null
 		data[Mesh.ARRAY_WEIGHTS] = null
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
