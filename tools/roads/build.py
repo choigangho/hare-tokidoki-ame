@@ -444,6 +444,8 @@ class Graph:
         east_rail_square.fit(self,nodes)
         import rail_entry
         rail_entry.fit(self,nodes)
+        import south_lane
+        south_lane.fit(self,nodes)
         field.yard_slope(self.edges,nodes,l2['road_cl'][40]['pts'])
         import ridge_steps
         ridge_steps.fit(self.edges,nodes,net)

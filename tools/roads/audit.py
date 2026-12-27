@@ -339,6 +339,16 @@ def check_forest(by):
 
 
 def check_arcade_walk(by):
+    turns=[]
+    for key in ('road53:2','road55:0','road54','road61','road62'):
+        edge=by[key]
+        assert edge['shared_start'] and edge['shared_end']
+        turns.extend(bands(edge)[1:-1])
+    turns.extend(sh.Polygon(by[k]['junction']) for k in ('road54','road61'))
+    joined=sh.union_all(turns)
+    assert joined.geom_type=='Polygon' and not joined.interiors
+    assert abs(sum(sh.area(turns))-joined.area)<1e-6
+
     parts=[sh.Polygon(np.array(by[k]['paving'])[:,:2]) for k in ('road50','road57:0','road69:2')]
     for key in ('road57:1','road60','road52:0','road52:1','park:exit','road58:0','road58:1','road58:2',
                 'road53:2','road51:0','road59','road61'):
@@ -1185,7 +1195,7 @@ def check(d):
     assert merged.geom_type=="Polygon" and not merged.interiors
     assert abs(merged.area-sum(sh.area(surfaces)))<1e-6
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==156
+    assert len(patches)==158
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']
@@ -1208,6 +1218,7 @@ def check(d):
         expected.update({'osm_890077'+k:3 for k in ('581.0:0','581.0:1','581.0:3','582.0:2',
                                                    '587.0:0','587.0:1','587.0:2','587.0:3','587.0:5')})
         expected['osm_890077582.0:0']=5
+        expected["road61"]=expected["road54"]=3
         expected["road68"]=expected["road43"]=expected["road41"]=3
         expected["osm_308674483.0:0"]=3
         expected["osm_123166675.0:1"]=expected["osm_1033108545.0:4"]=4
