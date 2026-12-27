@@ -1035,6 +1035,20 @@ def check_limit889(by):
     assert abs(merged.area-sum(sh.area(panels)))<1e-6
 
 
+def check_court589(by):
+    west,blind=[by[f'osm_403817511.0:{i}'] for i in (6,7)]
+    hill=by['osm_683812142.0']
+    assert west['nodes'][1]==blind['nodes'][0]==hill['nodes'][0]
+    faces=[sh.Polygon(blind['junction'])]
+    for arm in (west,blind,hill):
+        faces.extend(bands(arm)[int(arm.get('shared_start',False)):-1 if arm.get('shared_end') else None])
+    surface=sh.union_all(faces)
+    assert surface.geom_type=='Polygon' and not surface.interiors
+    assert abs(sum(sh.area(faces))-surface.area)<1e-6
+    # Both sides of the turn must keep going uphill in plan.
+    assert np.all(np.diff(np.array(hill['rows'][1:18])[:,[4,6]],axis=0)>0)
+
+
 def check_gate593(by):
     west,link=[by[f'osm_683812140.0:{i}'] for i in (3,4)]
     south=by['osm_683812142.0']
@@ -1343,6 +1357,7 @@ def check(d):
     check_arcade_return(by_id)
     check_hill572(by_id)
     check_gate593(by_id)
+    check_court589(by_id)
     check_limit889(by_id)
     check_shelf588(by_id)
     check_hill626(by_id)
@@ -2037,7 +2052,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==273
+    assert len(patches)==274
     # Nine port junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -2152,6 +2167,7 @@ def check(d):
         expected.update({k:3 for k in ("hill626:porch","hill626:tail","osm_599997417.0:3")})
         expected["osm_123166858.0:1"]=5
         expected["osm_123166823.0:1"]=3
+        expected["osm_403817511.0:7"]=3
         mouths=[e['mouth' if e['nodes'][0]==n else 'end_mouth'] for e in arms]
         assert len(arms)==expected.get(owner['id'],4) and sorted(mouths)==sorted(owner['open_sides'])
         grid=d['ground']
