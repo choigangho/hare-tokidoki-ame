@@ -1,0 +1,1 @@
+wait:.5 aim:g E:.1 wait:2 C wait:.4 to:0,6.8:W:5 C wait:.4 to:.2,1.6:W:7 aim:g E:.1 wait:1.3 +E wait:18 -E wait:12

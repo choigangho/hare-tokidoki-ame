@@ -161,6 +161,11 @@ func go(to: int,checkpoint := "",with := "") -> void:
 	how = with
 	if testing():
 		print("[이어 하기] %.0f초 %s %s"%[Time.get_ticks_msec()/1000.,LIST[at][0],how])
+		var words := OS.get_cmdline_user_args()
+		if "--until" in words and words[words.find("--until")+1]==LIST[at][0]:
+			print("[이어 하기] 여기까지")
+			get_tree().quit()
+			return
 	kept = checkpoint
 	write({"at":LIST[at][0],"checkpoint":checkpoint,"how":how})
 	await tell.dark(.4)
@@ -270,10 +275,6 @@ func pilot() -> void:
 	if not "--walk" in words:
 		return
 	var name_: String = LIST[at][0]
-	if "--until" in words and words[words.find("--until")+1]==name_:
-		print("[이어 하기] 여기까지")
-		get_tree().quit()
-		return
 	# 리조트는 할 일을 보고 스스로 길을 고르는 도구가 이미 있다.
 	var tale := name_ in ["day","lost"]
 	var keys: Node = load("res://story/resort/tale/Pilot.gd" if tale else "res://tests/StoryWalk.gd").new()
