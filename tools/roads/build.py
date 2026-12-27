@@ -501,6 +501,8 @@ class Graph:
         east_tree_ridge.fit(self,nodes)
         import east_market_square
         east_market_square.fit(self,nodes,houses)
+        import east_arcade_return
+        east_arcade_return.fit(self,nodes)
         import gable_forks
         gable_forks.fit(self,nodes)
         import temple_turn

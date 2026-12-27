@@ -770,6 +770,29 @@ def check_arcade_gate(by):
     assert abs(sum(sh.area(panels))-surface.area)<1e-6
 
 
+def check_arcade_return(by):
+    panels=[]
+    for e in by.values():
+        if 'arcade return /' not in e['source']:continue
+        if 'junction' in e:panels.append(sh.Polygon(e['junction']))
+        panels.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
+    street=sh.union_all(panels)
+    assert street.geom_type=='Polygon' and len(street.interiors)==1
+    assert sh.Polygon(street.interiors[0]).contains(sh.Point(596,210))
+    assert abs(sum(sh.area(panels))-street.area)<1e-6
+    link=by['return:289']
+    assert link['nodes']==[by['osm_308674453.0']['nodes'][1],by['gsi_rdcl_289.0']['nodes'][1]]
+    assert link['estimated'] and by['gsi_rdcl_289.0:east']['nodes'][0]==link['nodes'][1]
+    for key in ('return:289','osm_480657394.0:0','osm_308674453.0'):
+        e=by[key]
+        r=np.array(e['rows'][1:-1])
+        grade=-np.diff(r[:,2])/np.linalg.norm(np.diff(r[:,:2],axis=0),axis=1)
+        assert np.all((grade>=0)&(grade<.12)) and not e['steps']
+        if key=='return:289':
+            widths=np.linalg.norm(r[:,3:5]-r[:,5:7],axis=1)
+            assert widths.min()>1.1 and widths.max()<1.4
+
+
 def check_market_square(d):
     panels=[]
     for e in d['edges']:
@@ -1008,6 +1031,7 @@ def check(d):
     check_saddle(by_id)
     check_wooded_ridge(by_id)
     check_ridge(by_id)
+    check_arcade_return(by_id)
     check_market_square(d)
     check_quay(roads)
     check_arcade_gate(by_id)
@@ -1690,7 +1714,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==235
+    assert len(patches)==241
     # Nine port junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -1700,7 +1724,7 @@ def check(d):
     kerb+=drive[4]['rows'][1:7]
     foot=by_id['osm_465895939.0:4']['rows']
     assert [r[5:7]+[r[2]] for r in kerb]==[r[5:7]+[r[2]] for r in reversed(foot)]
-    port=[*drive,by_id['gsi_rdcl_289.0'],by_id['osm_308674460.0:1'],by_id['osm_308674460.0:2'],
+    port=[*drive,by_id["osm_308674460.0:3"],by_id["return:289"],by_id["gsi_rdcl_289.0:east"],by_id['gsi_rdcl_289.0'],by_id['osm_308674460.0:1'],by_id['osm_308674460.0:2'],
           by_id['gsi_rdcl_279.0:0'],by_id['gsi_rdcl_279.0:1'],by_id['join112'],by_id['gsi_rdcl_283.0'],by_id['osm_465895939.0:4'],
           by_id['osm_663081894.0:1'],by_id['osm_480657394.0:2'],by_id['osm_308674460.0:0'],
           by_id['osm_123166858.0:0'],*(by_id[f'osm_123166595.0:{i}'] for i in range(4)),
@@ -1710,9 +1734,9 @@ def check(d):
     for e in port:
         deck.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
     joined=sh.union_all(deck)
-    # Two loops around built blocks, no additional slivers at the mouths.
-    assert joined.geom_type=='Polygon' and len(joined.interiors)==2
-    for xy in ((544,157),(551,147)):
+    # Three loops around built blocks, no additional slivers at the mouths.
+    assert joined.geom_type=="Polygon" and len(joined.interiors)==3
+    for xy in ((544,157),(551,147),(583,183)):
         assert sum(sh.Polygon(r).contains(sh.Point(xy)) for r in joined.interiors)==1
     assert abs(sum(sh.area(deck))-joined.area)<1e-6
     hill,door,lane=[by_id['garden:'+k] for k in ('hill','door','lane')]
@@ -1747,6 +1771,7 @@ def check(d):
         expected.update({'osm_890077'+k:3 for k in ('581.0:0','581.0:1','581.0:3','582.0:2',
                                                    '587.0:0','587.0:1','587.0:2','587.0:3','587.0:5')})
         expected['osm_890077582.0:0']=5
+        expected.update({k:3 for k in ("osm_123167195.0:2","gsi_rdcl_289.0:east","osm_480657394.0:1","osm_480657394.0:2")})
         expected.update({f"osm_465927337.0:{i}":3 for i in range(3,7)})
         expected.update({f"osm_663081894.0:{i}":3 for i in range(2)})
         expected.update({"osm_890077"+k:3 for k in ("582.0:3","582.0:4","583.0:2","587.0:6","596.0:0","596.0:1","596.0:4")})
