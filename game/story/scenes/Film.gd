@@ -46,7 +46,7 @@ func _ready() -> void:
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	layer.add_child(words)
-	set_stage()
+	build_ahead()
 	arrange()
 	get_viewport().size_changed.connect(arrange)
 	made = true
@@ -58,7 +58,14 @@ func _ready() -> void:
 		set_process(false)
 		keep(orders)
 
-## 장면마다: 무대와 배우를 세우고 shots, cues, lines 를 채운다.
+## 이어 할 때는 앞 장면을 보는 동안 다른 스레드에서 불린다(docs/work/STORY.md 의 「기다림 없이 넘기기」).
+var staged := false
+func build_ahead() -> void:
+	if not staged:
+		staged = true
+		set_stage()
+
+## 장면마다: 무대와 배우를 세우고 shots, cues, lines 를 채운다. global_ 자리, get_tree(), look_at 을 쓰지 않는다.
 func set_stage() -> void:
 	pass
 

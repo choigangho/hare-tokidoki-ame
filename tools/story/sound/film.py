@@ -1,6 +1,6 @@
 """동영상 장면(game/story/scenes/*/sound)의 소리를 녹음으로 갈고, 남은 것은 낮은 쿵 소리를 깎는다.
     python3 tools/story/sound/film.py            먼저 make.py 를 돌려 두어야 한다. scenes/*_sound.py 를 다시 돌렸으면 이것도 다시 돌린다.
-이름과 길이를 그대로 두어 장면 코드의 때와 크기를 바꾸지 않아도 된다. 두 번 돌려도 결과가 같다(원본은 git 의 BASE 에서 읽는다). strike 와 drive 는 여기서 하지 않고 자기 *_sound.py 가 다듬는 것까지 한다."""
+이름과 길이를 그대로 두어 장면 코드의 때와 크기를 바꾸지 않아도 된다. 두 번 돌려도 결과가 같다(원본은 git 의 BASE 에서 읽는다). strike, drive, home, family 는 여기서 하지 않고 자기 *_sound.py 가 다듬는 것까지 한다."""
 import subprocess
 import tempfile
 from pathlib import Path
@@ -30,19 +30,17 @@ def put(name, x, q=3):
 
 HOME = make.OUT
 # 바탕: 이름 → [새 녹음, RMS dB]. 거의 들리지 않게 둔다. 정적이 앞에 나와야 한다.
-BEDS = {'home/room': ('bed_room', -36), 'parking/night': ('bed_woods', -20), 'shrine/den': ('bed_deep', -34), 'buried/den': ('bed_deep', -34), 'boss/hall': ('bed_lobby', -24)}
+BEDS = {'parking/night': ('bed_woods', -20), 'shrine/den': ('bed_deep', -34), 'buried/den': ('bed_deep', -34), 'boss/hall': ('bed_lobby', -24)}
 # 한 번 나는 소리: 이름 → [(때, 크기, 창고 소리)…], 가장 큰 자리의 dB
 ONES = {
-    'parking/cloth': ([(0, 1, 'cloth_3')], -19), 'home/cloth': ([(0, 1, 'cloth_1'), (.62, .8, 'cloth_6'), (1.15, .6, 'cloth_soft_2')], -23),
+    'parking/cloth': ([(0, 1, 'cloth_3')], -19),
     'parking/fall': ([(0, 1, 'fall_1'), (.02, .5, 'cloth_4')], -14), 'parking/shove': ([(0, 1, 'cloth_7'), (.05, .7, 'fall_3')], -15),
     'parking/skull': ([(0, 1, 'wood_knock_2')], -17),
     'shrine/pat': ([(0, 1, 'pat')], -17), 'shrine/drop': ([(0, 1, 'fall_0')], -18), 'shrine/shoe': ([(0, 1, 'cloth_soft_0')], -24),
     'shrine/soil0': ([(0, 1, 'soil_fall_0'), (.4, .4, 'crumbs_0')], -17), 'shrine/soil1': ([(0, 1, 'soil_fall_3'), (.4, .4, 'crumbs_2')], -17),
     'shrine/stab0': ([(0, 1, 'dig_in_2'), (.4, .5, 'dig_lift_1')], -18), 'shrine/stab1': ([(0, 1, 'dig_in_5'), (.4, .5, 'dig_lift_3')], -18),}
 # 나머지는 이 아래(Hz)를 깎고, 가장 큰 자리를 이만큼(dB)으로 누른다. 엔진은 부르릉만 남기고 웅 하는 바닥은 뺀다.
-TRIM = {'drive/pass': (75, -15),
-        'family/cabin': (80, -21), 'family/hold': (85, -19), 'family/out': (80, -23), 'family/bay': (75, -17), 'home/shut': (95, -20), 'home/door': (80, -19),
-        'parking/lid': (95, -14), 'parking/hum': (90, -20), 'parking/latch': (90, -17), 'shrine/off': (90, -18), 'buried/under': (90, -15), 'buried/cry': (120, -18)}
+TRIM = {'parking/lid': (95, -14), 'parking/hum': (90, -20), 'parking/latch': (90, -17), 'shrine/off': (90, -18), 'buried/under': (90, -15), 'buried/cry': (120, -18)}
 
 
 def main():
@@ -58,14 +56,6 @@ def main():
     for name, (low, loud) in TRIM.items():
         x = tone(old(name), low, 0, 3)
         put(name, fade(even(x, loud, 11), .004, .02))
-    # 손 씻는 물. 틀고 잠그는 데까지
-    n = len(old('home/water'))
-    x = np.tile(piece('basin'), 5)[:n]
-    put('home/water', fade(even(x, -20, 11), .25, .5))
-    drip = np.zeros(len(old('home/drip')))
-    for i, when in enumerate((.4, 4.9, 9.1, 14.6, 18.7, 24.2)):
-        y = piece(f'drip_{i}'); a = int(when * R); drip[a:a + len(y)] += y[:len(drip) - a]
-    put('home/drip', even(drip, -22, 13))
     # 땅속에서 숨죽인 숨. 들키지 않으려고 참다가 짧게 쉰다.
     n = len(old('shrine/breath')); x = np.zeros(n); dice = make.rng(21); when = 1.; k = 0
     while when < n / R - 2:
