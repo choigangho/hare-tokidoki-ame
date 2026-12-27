@@ -422,6 +422,30 @@ def check_rail_walk(by):
         assert surface.buffer(.001).covers(sh.union_all(bands(guide))),guide['id']
 
 
+def check_ridge(by):
+    assert 'join100' not in by
+    panels=[]
+    for key in ('osm_234829112.0:2','osm_234829112.0:3','osm_234829112.0:4',
+                'osm_454313735.0','gsi_rdcl_123.0','gsi_rdcl_124.0','ridge:south'):
+        e=by[key]
+        if 'junction' in e:panels.append(sh.Polygon(e['junction']))
+        panels.extend(bands(e)[int(e.get('shared_start',False)):])
+        rows=np.array(e['rows'])
+        mask=rows[1:,7]==1
+        v=rows[1:,3:5]-rows[1:,5:7]
+        normal=v[:,::-1]*[1,-1]/np.linalg.norm(v,axis=1)[:,None]
+        for j in (3,5):
+            run=(np.diff(rows[:,j:j+2],axis=0)*normal).sum(axis=1)
+            assert min(run[mask])>.18,(key,min(run[mask]))
+        assert max(abs(np.diff(rows[:,2])[mask]))<.201
+    for a,b in [('gsi_rdcl_123.0','gsi_rdcl_124.0'),('ridge:south','osm_234829112.0:3')]:
+        p,q=by[a]['rows'][-1],by[b]['rows'][-1]
+        assert p[:7]==q[:3]+q[5:7]+q[3:5] and not (p[7] or q[7])
+    merged=sh.union_all(panels)
+    assert merged.geom_type=='Polygon' and not merged.interiors
+    assert abs(sum(sh.area(panels))-merged.area)<1e-6
+
+
 def check_saddle(by):
     assert 'join98' not in by and 'join99' not in by
     near,far,lower,upper=[by[k] for k in ('osm_123167254.0:7','osm_123167254.0:8',
@@ -565,6 +589,7 @@ def check(d):
     check_market_bridge(by_id)
     check_rail_walk(by_id)
     check_saddle(by_id)
+    check_ridge(by_id)
     check_bath_fork(by_id)
     lane=by_id['LN059']
     tiles=[*bands(by_id['tile-s']),*bands(by_id['tile-n'])]
@@ -939,7 +964,7 @@ def check(d):
     assert merged.geom_type=="Polygon" and not merged.interiors
     assert abs(merged.area-sum(sh.area(surfaces)))<1e-6
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==78
+    assert len(patches)==80
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']
@@ -953,7 +978,7 @@ def check(d):
         surface=sh.Polygon(outline)
         assert surface.is_valid and surface.contains(sh.Point(d['nodes'][n][:2]))
         arms=[e for e in roads if n in e['nodes']]
-        expected={'saddle:north':3,'osm_123167321.0:0':3,'LN092':3,'LN022':3,'LN146:0':3,'LN106':3,'road47':3,'LN145:gate':3,'shade-low':3,'LN069':3,'road10:1':3,'road11':3,'LN107:1':3,'tree:step':2,'tree:west':3,'tree:climb':2,'LN140':3,'osm_680062782.0':3,'school-stair':3,'LN062:gate':3,'LN128:recess':3,'road17:1':3,'bank:lane':3,'bank:foot':3,'osm_308680084.0':3,'bank:west':3,'deck:court':3,'deck:ramp':3,'deck:turn':3,'osm_307858878.0:2':3,
+        expected={'gsi_rdcl_123.0':3,'osm_234829112.0:2':3,'saddle:north':3,'osm_123167321.0:0':3,'LN092':3,'LN022':3,'LN146:0':3,'LN106':3,'road47':3,'LN145:gate':3,'shade-low':3,'LN069':3,'road10:1':3,'road11':3,'LN107:1':3,'tree:step':2,'tree:west':3,'tree:climb':2,'LN140':3,'osm_680062782.0':3,'school-stair':3,'LN062:gate':3,'LN128:recess':3,'road17:1':3,'bank:lane':3,'bank:foot':3,'osm_308680084.0':3,'bank:west':3,'deck:court':3,'deck:ramp':3,'deck:turn':3,'osm_307858878.0:2':3,
                   'LN058':3,'LN060':3,'LN120':3,'w751921469':3,'road35:park':3,
                   'paving-sign':3,'paving-cross-back':3,'paving-west':3,'paving-return':3,'paving-offset':3,
                   'w680493171-0':3,'road84:plaza':3,'road63:quay':5,'LN007':3,'road86':3,'road86:east':3,'road85:mid':3,'road79:alley':3,'road81:coast':3,
