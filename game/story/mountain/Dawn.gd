@@ -85,6 +85,9 @@ func _ready() -> void:
 	bundle.fold(lying,1.5,1.)
 	bundle.arms(lying,1.15,.9,.5)
 	body = HareBody.new()
+	# 운전 장면의 주인공이 입은 짙은 양복
+	body.shirt = Color(.052,.058,.072)
+	body.trousers = Color(.045,.05,.062)
 	add_child(body)
 	body.place(Vector3(.6,.06,-3.4),-2.2)
 	body.use = use

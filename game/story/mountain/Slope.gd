@@ -258,7 +258,7 @@ func wood() -> void:
 			soil.set_shader_parameter(key[0],grove.picture(key[1],key[2]))
 	var lots := {}
 	# [수, 골 바닥에서 떨어진 거리, 서로 떨어진 거리, 줄기 반지름, 종류]
-	for rule: Array in [[185,1.15,2.3,.3,["sugi0","sugi1","sugi2"]],[18,1.6,2.4,.2,["shii0","shii1"]],[80,.85,1.,.05,["young0","young1"]]]:
+	for rule: Array in [[185,1.15,2.3,.3,["sugi0","sugi1","sugi2"]],[18,1.6,2.4,.2,["shii0","shii1"]],[80,1.8,1.,.05,["young0","young1"]]]:
 		var made := 0
 		for n in range(5000):
 			if made>=rule[0]:

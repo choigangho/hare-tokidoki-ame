@@ -41,6 +41,9 @@ var camera: Camera3D
 var sense := HareBodySense.new()
 var sound: HareBodySound
 var figure: HareBodyFigure
+## 윗옷과 바지 빛깔. 장면이 몸을 넣기 전에 바꾼다.
+var shirt := Color(.78,.77,.73)
+var trousers := Color(.17,.19,.25)
 
 var taps := {}
 var wish := Vector3.ZERO
