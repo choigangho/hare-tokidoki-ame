@@ -51,3 +51,41 @@ def inside(sec, enter):
         first = False
         at += 10.5 / 13
     return x
+# 라디오에서 나오는 노래. 여기서 지은 느린 단조 가락이고 첫날 밤, 가는 길, 노래방에서 되풀이된다. from_ 초부터 sec 초
+NOTE = lambda n: 440 * 2 ** ((n - 69) / 12)
+TUNE = ((69, 3), (72, 1), (71, 2), (69, 3), (64, 3), (67, 1), (69, 2), (71, 1), (72, 1), (71, 1), (69, 3), (0, 3),
+        (69, 3), (72, 1), (76, 2), (74, 3), (72, 2), (71, 1), (69, 2), (67, 1), (64, 3), (67, 1), (69, 5),
+        (76, 3), (77, 1), (76, 2), (74, 3), (69, 3), (74, 3), (76, 1), (74, 2), (72, 3), (0, 3),
+        (71, 2), (72, 1), (74, 2), (71, 1), (72, 2), (69, 1), (64, 3), (71, 2), (68, 1), (69, 6))
+CHORDS = ((45, 60, 64), (45, 60, 64), (43, 59, 62), (45, 60, 64), (45, 60, 64), (50, 62, 65), (40, 56, 59), (45, 60, 64),
+          (41, 60, 65), (50, 62, 65), (43, 59, 62), (48, 60, 64), (43, 59, 62), (45, 60, 64), (40, 56, 59), (45, 60, 64))
+def song(from_, sec):
+    beat = .40
+    whole = sum(b for _, b in TUNE) * beat
+    x = np.zeros(int((whole + 3) * R))
+    at = 0.
+    for n, b in TUNE:
+        if n:
+            long = b * beat + .12
+            f = NOTE(n) * (1 + .007 * np.sin(2 * np.pi * 5.4 * t(long)) * np.clip((t(long) - .18) / .3, 0, 1)) * (1 - .035 * np.exp(-t(long) * 26))
+            p = 2 * np.pi * np.cumsum(f) / R
+            env = np.clip(t(long) / .05, 0, 1) * np.clip((long - t(long)) / .14, 0, 1) * (1 - .25 * t(long) / long)
+            put(x, at, env * sum(a * np.sin(k * p) for k, a in ((1, .5), (2, .28), (3, .20), (4, .08), (5, .06))) * .55)
+        at += b * beat
+    pluck = lambda n, a, rate: a * sum(np.sin(2 * np.pi * NOTE(n) * k * t(.9)) / k ** 1.3 for k in (1, 2, 3, 4)) * fall(.9, rate)
+    bars = int(whole / (beat * 6)) + 1
+    for i in range(bars):
+        root, a, b = CHORDS[i % len(CHORDS)]
+        s = i * beat * 6
+        for k, n, v in ((0, root, .34), (1, a, .12), (2, b, .12), (3, root + 7, .24), (4, a, .12), (5, b, .12)):
+            put(x, s + k * beat, pluck(n, v, 5 if n < 55 else 7))
+    whole = int(bars * beat * 6 * R)
+    x = np.concatenate([x, np.zeros(max(0, whole - len(x)))])[:whole]
+    i = int(from_ * R) % whole
+    return np.resize(np.roll(x, -i), int(sec * R)) / np.abs(x).max()
+# 자동차 라디오의 좁은 소리. noisy 는 잡음에 묻힌 정도(0~1, 배열이어도 된다)
+def radio(from_, sec, noisy=0.):
+    x = np.tanh(band(song(from_, sec), 320, 3000) * 2.2)
+    n = np.asarray(noisy) * np.ones(int(sec * R))
+    crackle = noise(sec, 900, 6000) * (.6 + 1.2 * slow(sec, 23, 6) * slow(sec, 3, 9))
+    return x * (1 - n) ** 1.5 * .55 + crackle * np.minimum(n * 1.6, 1) * .8 + .02 * noise(sec, 900, 6000)
