@@ -52,12 +52,19 @@ def check(d):
     corner=[by_id[k]['rows'][i] for k,i in [('LN004',0),('LN016',-1),('LN028',0),('LN106',-1)]]
     assert all(r[:3]==corner[0][:3] and not r[7] for r in corner)
     assert by_id['LN004']['rows'][24][2]==by_id['LN004']['rows'][25][2]==27.55
+    assert not by_id['road41']['steps'] and np.ptp(widths('road41'))>.25
     graph=nx.Graph()
     grid=np.array(d['ground']['cm'])/100
     lines=[]
     for e in roads:
         graph.add_edge(*e['nodes'])
-        assert sh.is_valid(bands(e)).all(),e['id']
+        panels=bands(e)
+        assert sh.is_valid(panels).all(),e['id']
+        # Convex panels for both possible triangle diagonals, with no loops.
+        assert np.all(sh.equals(panels,sh.convex_hull(panels))),e['id']
+        i,j=sh.STRtree(panels).query(panels,predicate='intersects')
+        select=i<j
+        assert not np.any(sh.area(sh.intersection(panels[i[select]],panels[j[select]]))>1e-7),e['id']
         if e.get('rounded_corners'):
             assert e['estimated'] and 0<=e['measured_sections']<=e['survey_sections']<len(e['rows'])
             assert e['id'] not in ('tile-s','tile-n','school-pass')

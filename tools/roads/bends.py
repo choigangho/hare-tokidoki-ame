@@ -93,5 +93,130 @@ def rounded(edge,walls):
 
 def apply(edges,houses):
     walls=sh.STRtree([sh.Polygon(p).buffer(0) for _,_,p,_ in houses])
+    low=sh.STRtree([sh.Polygon(p).buffer(0) for _,_,p,h in houses if h is None])
     for edge in edges:
         rounded(edge,walls)
+        # Station exit runs below the elevated floor of B2326.
+        obstacles=low if edge["id"]=="station-s" else walls
+        fan(edge,obstacles)
+        inside_corner(edge,obstacles)
+
+
+def winding(left,right):
+    # Each end of both margins must advance relative to BOTH sections.
+    # A simple quadrilateral alone may still have an inverted triangle.
+    across=right-left
+    def cross(a,b):
+        return a[:,0]*b[:,1]-a[:,1]*b[:,0]
+    return np.column_stack([cross(w,np.diff(side,axis=0))
+                            for w in (across[:-1],across[1:]) for side in (left,right)])
+
+
+def fan(edge,walls):
+    """Spread turns over nearby cross sections without moving foot positions."""
+    from scipy.optimize import minimize
+    raw=edge['rows']
+    r=np.array(raw)
+    sides=r[:,3:7].reshape(-1,2,2)
+    area=winding(sides[:,0],sides[:,1])
+    sign=np.sign(np.median(area))
+    bad=np.flatnonzero((area*sign<=0).any(axis=1))
+    if not len(bad):return
+    assert edge['id'] not in ('tile-s','tile-n','school-pass')
+    for group in np.split(bad,np.flatnonzero(np.diff(bad)>6)+1):
+        i=max(0,group[0]-3)
+        j=min(len(raw),group[-1]+5)
+        original=sides[i:j].copy()
+        center=r[i:j,None,:2]
+        delta=original-center
+        def shifted(x):
+            theta=x[:,None]
+            return center+np.cos(theta)[:,:,None]*delta+np.sin(theta)[:,:,None]*np.stack([-delta[:,:,1],delta[:,:,0]],2)
+        def margin(x):
+            q=shifted(x)
+            return (sign*winding(q[:,0],q[:,1])-.006).ravel()
+        bounds=[(-1.45,1.45)]*(j-i)
+        if i:bounds[0]=(0.,0.)
+        if j<len(raw):bounds[-1]=(0.,0.)
+        cost=lambda x: x@x+.3*np.sum(np.diff(x)**2)
+        sol=minimize(cost,np.zeros(j-i),method='SLSQP',bounds=bounds,
+                     constraints={'type':'ineq','fun':margin},options={'maxiter':60})
+        a=shifted(sol.x).round(3)
+        l,b=a[:,0],a[:,1]
+        polys=sh.polygons(np.stack([l[:-1],l[1:],b[1:],b[:-1]],1))
+        if not sol.success or (sign*winding(l,b)<=0).any() or walls.query(polys,predicate='intersects').size:
+            # If rotation alone fails, solve the inner edge separately.
+            continue
+        for k,pair in enumerate(a,i):
+            if (sides[k]==pair).all():continue
+            raw[k][3:7]=pair.ravel().tolist()
+            raw[k][8]=1
+            edge['estimated']=True
+            edge['fan_adjusted']=True
+
+
+def loops(rows):
+    """Detect nonadjacent overlaps as well as reversed individual triangles."""
+    a,b=rows[:,3:5],rows[:,5:7]
+    poly=sh.polygons(np.stack([a[:-1],b[:-1],b[1:],a[1:]],1))
+    i,j=sh.STRtree(poly).query(poly,predicate='intersects')
+    keep=i+1<j
+    i,j=i[keep],j[keep]
+    k=sh.area(sh.intersection(poly[i],poly[j]))>1e-7
+    return list(zip(i[k],j[k]))
+
+
+def inside_corner(edge,walls):
+    from scipy.optimize import minimize
+    raw=edge['rows']
+    rows=np.array(raw)
+    for trial in range(10):
+        a,b=rows[:,3:5],rows[:,5:7]
+        area=winding(a,b)
+        sign=np.sign(np.median(area))
+        rev=np.flatnonzero((sign*area<=0).any(axis=1))
+        pairs=loops(rows)
+        if len(rev):pairs.append((rev[0],rev[0]+1))
+        if not pairs:return
+        assert edge['id'] not in ('tile-s','tile-n','school-pass')
+        i,j=pairs[0]
+        start=max(0,i-5)
+        stop=min(j+7,len(raw))
+        l=rows[start:stop,3:5].copy()
+        r=rows[start:stop,5:7].copy()
+        c=rows[start:stop,:2]
+        target=[l,r]
+        n=stop-start
+        def cost(x):
+            offsets=x.reshape(-1,2)
+            return x@x+.2*np.sum(np.diff(offsets,axis=0)**2)
+        for which in sorted([0,1],key=lambda k:np.linalg.norm(target[k][j-start]-target[k][i-start])):
+            p=target[which]
+            axis=c[-1]-c[0]
+            axis/=max(.001,np.linalg.norm(axis))
+            def positions(x):
+                result=target.copy()
+                result[which]=p+x.reshape(-1,2)
+                return result
+            def limits(x):
+                q=positions(x)
+                return np.r_[(sign*winding(*q)-.004).ravel(),
+                             np.diff(q[which],axis=0)@axis-.0015,
+                             np.linalg.norm(q[which]-c,axis=1)-.21]
+            sol=minimize(cost,np.zeros(n*2),method='SLSQP',
+                         bounds=[(0,0)]*2+[(-.45,.45)]*(2*n-4)+[(0,0)]*2,
+                         constraints={'type':'ineq','fun':limits},options={'maxiter':70})
+            if not sol.success:continue
+            left,right=np.round(positions(sol.x),3)
+            strips=sh.polygons(np.stack([left[:-1],left[1:],right[1:],right[:-1]],1))
+            if walls.query(strips,predicate='intersects').size:continue
+            for k,pair in enumerate(zip(left,right),start):
+                if (rows[k,3:7]==np.r_[pair]).all():continue
+                rows[k,3:7]=np.r_[pair]
+                raw[k][3:7]=rows[k,3:7].tolist()
+                raw[k][8]=1
+                edge['estimated']=edge['fan_adjusted']=True
+            break
+        else:
+            break
+    raise ValueError((edge['id'], 'folded road margin',i,j))

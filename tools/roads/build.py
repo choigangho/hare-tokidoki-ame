@@ -207,6 +207,20 @@ class Graph:
         if key=='LN016':
             measured=np.minimum(measured,1.23)
             ok[:]=False
+        if key=='road41':
+            # N143/144/155: continuous paving around the mirror, with a
+            # flat shoulder beside the timber building before the descent.
+            kind='비탈'
+            source='field: N143/144/155 + lanes_l2 road41 / GSI'
+            surveyed=np.array(l2['road_cl'][41]['pts'])
+            distance=np.r_[0,np.cumsum(np.linalg.norm(np.diff(surveyed[:,:2],axis=0),axis=1))]
+            height=np.interp(s,distance,surveyed[:,2])
+            h=height+np.interp(s,[0,3,s[-1]-3,s[-1]],[z0-height[0],0,0,z1-height[-1]])
+            at=(p[:,0]>208)&(p[:,1]>150.)
+            stations_at=[150.,152.,153.5,154.45]
+            measured[at,0]=np.interp(p[at,1],stations_at,[1.28,1.36,1.45,1.57])
+            measured[at,1]=np.interp(p[at,1],stations_at,[1.32,1.48,1.57,1.68])
+            ok[at]=False
         if key=='road45:0':
             # N203/204 look past the pole on continuous pavement. No stair
             # tag on w600003124. Retain the steep upper profile as estimated.
