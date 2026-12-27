@@ -106,15 +106,34 @@ def check(d):
     assert 'LN086' not in by_id and 'LN096' not in by_id
     assert by_id['annex-end']['rows'][-1][3:7]==[183.4,230.7,182.16,231.54]
     assert sum(r[7] for r in by_id['LN120']['rows'] if r[0]>177.15)==2
+    # The island platform has just one exit. No ground-level shortcuts
+    # may cross a track anywhere between the station entrances.
+    assert 'station-w' not in by_id
+    rails=sh.union_all([sh.LineString(r['pts']) for r in base['rails']])
+    zone=sh.box(42,-34,77,7)
+    for e in roads:
+        path=sh.LineString([r[:2] for r in e['rows']])
+        if path.intersects(zone) and path.intersects(rails.intersection(zone)):
+            assert e['id'] in ('subway-s','subway-n') and e['layer']==-1,e['id']
+    for a,b in [('subway-s','w751921465'),('subway-n','w751921467'),
+                ('w751921465','station-s'),('w751921467','station-n:0')]:
+        incoming,outgoing=by_id[a],by_id[b]
+        assert incoming['rows'][-1][:7]==outgoing['rows'][0][:7]
+        assert sh.intersection(bands(incoming)[-1],bands(outgoing)[0]).area<1e-7
+    for key in ('w751921465','w751921467','w751921469'):
+        r=np.array(by_id[key]['rows'])
+        steps=r[r[:,7]==1]
+        assert np.all(np.diff(steps[:,2])>0)
+        assert np.max(np.linalg.norm(np.diff(steps[:,:2],axis=0),axis=1))>=1.14
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==5
+    assert len(patches)==6
     for owner in patches:
         n=owner['nodes'][0]
         outline=owner['junction']
         surface=sh.Polygon(outline)
         assert surface.is_valid and surface.contains(sh.Point(d['nodes'][n][:2]))
         arms=[e for e in roads if n in e['nodes']]
-        assert len(arms)==(3 if owner['id'] in ('LN058','LN060','LN120') else 4) and sorted(e['mouth'] for e in arms)==sorted(owner['open_sides'])
+        assert len(arms)==(3 if owner['id'] in ('LN058','LN060','LN120','w751921469') else 4) and sorted(e['mouth'] for e in arms)==sorted(owner['open_sides'])
         grid=d['ground']
         lo,hi=(np.array(surface.bounds).reshape(2,2)-grid['origin'])/grid['spacing']
         x,y=np.floor(lo).astype(int)

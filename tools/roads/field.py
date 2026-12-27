@@ -1053,3 +1053,74 @@ def annex(g):
     spur=dict(id='annex-end',nodes=[node,g.node(end[:2],end[2])[0]],layer=0)
     tie(spur,4,[section((184.23,231.89),(182.79,232.64),38.09),end])
     g.edges.append(spur)
+
+
+def station(g):
+    """OSM station subway. Three stair flights face the same platform direction."""
+    by={e['id']:e for e in g.edges}
+    mid=np.array([64.73,-10.43])
+    north=np.array([55.84,6.15])
+    south=np.array([73.36,-26.51])
+    v=(north-south)/np.linalg.norm(north-south)
+    u=np.array([-v[1],v[0]])
+    z=-.4
+    # Envelope estimates: three metres in the tunnel, 2.2 on the stairs.
+    # The center of the T is the full intersection, not three overlapping runs.
+    ring=[np.round(mid+u*a+v*b,3).tolist() for a,b in
+          [(-1.5,-1.1),(1.5,-1.1),(1.5,1.1),(-1.5,1.1)]]
+    def mouth(e,i):
+        e.update(mouth=i,shared_start=True,keep_sections=True)
+        a,b=np.array(ring[i:i+2])
+        n=(b-a)/np.linalg.norm(b-a)
+        return [section(mid-n*.35,mid+n*.35,z),section(a,b,z)]
+
+    for name,key,origin,side,account in [
+            ('subway-s','w751921465',south,0,24),
+            ('subway-n','w751921467',north,2,24),
+            (None,'w751921469',mid,1,22)]:
+        stair=by[key]
+        top=stair['rows'][-1 if side else 0]
+        if side==0:stair['nodes'].reverse()
+        if name:
+            tunnel=by[name]
+            if side==0:tunnel['nodes'].reverse()
+            # Cut both elbow slabs on a shared diagonal. Extend to the
+            # far corner and remove the duplicate quarter on the inside.
+            a,b=origin+u*1.5-v*1.1,origin-u*1.5+v*1.1
+            if not side:a,b=origin-u*1.5-v*1.1,origin+u*1.5+v*1.1
+            joint=section(a,b,z,center=origin)
+            tunnel.update(rows=mouth(tunnel,side)+[joint],estimated=True,
+                          source='field: OSM w751921466 / width and level estimated')
+            rows=[joint]
+        else:
+            stair.update(junction=ring,open_sides=[0,1,2])
+            rows=mouth(stair,side)
+        # Keep the first 1.5 m completely clear of risers. Split the
+        # remaining rise at a level rest, leaving room for the top exit.
+        dest=np.array(top[:2])
+        length=np.linalg.norm(dest-origin)
+        along=(dest-origin)/length
+        cross=np.array([-along[1],along[0]])
+        def at(s,h,k=0):
+            p=origin+along*s
+            return section(p+cross*1.1,p-cross*1.1,h,k)
+        rows.append(at(1.78,z))
+        landing=1.80 if side==2 else .60
+        run=(length-2.04-landing-1.15)/(account-2)
+        for i in range(account):
+            s=2.04+run*i+(1.15-run if i>=account//2 else 0)
+            h=z+(top[2]-z)*(i+1)/account
+            rows.append(at(s,h,1))
+        if side==2:
+            # The north exit turns almost back over the stair. Clear
+            # the upper riser before joining the platform diagonally.
+            lip=section((45.28,-.15),(47.28,2.73),top[2],center=dest)
+            ramp=by['station-n:0']
+            ramp['rows']=[lip,section((45.13,3.25),(47.30,3.25),3.395)]+ramp['rows'][5:]
+            rows.append(lip)
+        elif side==0:
+            rows.append(by['station-s']['rows'][0])
+        else:
+            rows.append(at(length,top[2]))
+        replace(stair,rows,'OSM '+key+' covered steps / split, count, widths and levels estimated')
+        stair['keep_sections']=True

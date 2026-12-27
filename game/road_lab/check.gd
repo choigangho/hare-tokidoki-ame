@@ -119,6 +119,26 @@ func run() -> void:
 					if not walk_path(path):
 						fails += 1
 						print("TURN BLOCK ",a.id," -> ",b.id," ",side," ",lab.foot)
+	# At the station, the four diagonal or transverse seams are away
+	# from the T junction. Walk through them near both margins.
+	var by_id := {}
+	for edge in lab.edges:
+		by_id[edge.id] = edge
+	for pair in [["subway-s","w751921465"],["subway-n","w751921467"],
+			["w751921465","station-s"],["w751921467","station-n:0"]]:
+		var incoming: Array = by_id[pair[0]].rows
+		var outgoing_rows: Array = by_id[pair[1]].rows
+		for side in [.2,.8]:
+			var seam := across(incoming[-1],side)
+			var a := seam.move_toward(across(incoming[-2],side),.30)
+			var b := seam.move_toward(across(outgoing_rows[1],side),.30)
+			var path := PackedVector3Array([a,seam,b])
+			for direction in 2:
+				turns += 1
+				if not walk_path(path):
+					fails += 1
+					print("SEAM BLOCK ",pair," ",side," ",direction)
+				path.reverse()
 	print("CROSSING DIRECTIONS ",turns," TOTAL FAILURES ",fails)
 	quit(1 if fails else 0)
 

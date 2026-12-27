@@ -96,7 +96,8 @@ def generate(cache,expand):
     put('station-n',[(46.28,1.29),(46.15,4.38),(49.8,5.9),(53.6,8.2),(49.5,17.4),(44.82,20.99)],2.2,'골목','역 지하도 북쪽 출구')
     put('station-s',[(62.75,-32.03),(60.58,-33.26),(73.29,-56)],2.4,'골목','w751921470 역 남쪽 출구 (상부 추정)',-1)
     join('station-fork',(41.4,12.67),(49.5,17.4),1.2)
-    join('station-w',(54.73,-15.66),(62.75,-32.03),1.6)
+    # The platform is reached through w751921469. A surface link
+    # to the southern stair would cross two live tracks.
 
     # Compare against existing surfaces before adding missing OSM portions.
     core=graph_edges(g)+[(p[0],p[1]) for p in raw]
@@ -193,6 +194,7 @@ def generate(cache,expand):
     field.bamboo(g)
     field.vine(g)
     field.annex(g)
+    field.station(g)
     g.save(area)
     return g
 
