@@ -35,6 +35,7 @@ var best := INF
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	process_physics_priority = -100
+	(yard.get("body") as HareBody).led = true
 	var words := OS.get_cmdline_user_args()
 	folder = words[words.find("--play")+1]
 	if "--film" in words:
@@ -139,6 +140,8 @@ func run(word: String) -> void:
 	var head := parts[0]
 	if head=="snap":
 		snap()
+	elif head=="quit":
+		get_tree().quit()
 	elif head=="draw":
 		# 영상에서 가는 길은 그리지 않고 빨리 지나간다. draw:0 끄기, draw:1 켜기.
 		drawing(parts[1]=="1")
@@ -257,6 +260,10 @@ func drawing(on: bool) -> void:
 	get_viewport().disable_3d = not on
 
 func snap() -> void:
+	# 화면 없이(--headless) 걷기만 볼 때는 자리만 적는다.
+	if DisplayServer.get_name()=="headless":
+		say("  %.2fs %s [%s]"%[frame/60.,report(),yard.get("guide").hint if yard.get("guide") else ""])
+		return
 	var off := get_viewport().disable_3d
 	get_viewport().disable_3d = false
 	RenderingServer.force_draw(false)

@@ -28,6 +28,8 @@ const FALL_LANDING := 7.2
 ## 밧줄에서 땅으로 내려서는 차례(초): 발끝으로 더듬기, 첫발 딛기, 체중 옮기기, 남은 발 딛기, 손 놓기
 const SETTLE := [.7,.86,1.3,1.68,2.0]
 
+## 시험이 마우스를 대신 움직인다. 화면 없이 돌릴 때는 마우스를 잡아 둘 수 없다.
+var led := false
 var act := Act.WALK
 var pose := Pose.STAND
 var clock := 0.
@@ -178,7 +180,7 @@ func place(at: Vector3,yaw: float) -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	if event is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
+	if event is InputEventMouseMotion and (led or Input.mouse_mode==Input.MOUSE_MODE_CAPTURED):
 		turn_view(-event.relative*.0022)
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key: int = event.physical_keycode
