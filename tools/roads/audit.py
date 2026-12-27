@@ -1258,7 +1258,23 @@ def check(d):
     assert len(risers)==95 and risers[6]>risers[5]+1
     assert np.max(np.diff(climb[:,2])[risers-1])<=.18
     assert np.linalg.norm(climb[risers[6],:2]-climb[risers[5],:2])>4.5
-    assert len(patches)==169
+    forks=[]
+    for key in ('LN043','LN090','LN090-high','needle','LN078','LN089','N072-bend','N085-turn'):
+        e=by_id[key]
+        forks.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
+        if 'junction' in e:forks.append(sh.Polygon(e['junction']))
+    fork=sh.union_all(forks)
+    assert fork.geom_type=='Polygon' and not fork.interiors
+    assert abs(sum(sh.area(forks))-fork.area)<1e-6
+    assert by_id['LN090']['steps']+by_id['LN090-high']['steps']==58 and not by_id['LN089']['steps']
+    assert by_id['N085-turn']['steps']==11
+    short=by_id['needle']
+    assert short['nodes']==[by_id['LN078']['nodes'][0],by_id['LN090']['nodes'][0]]
+    assert short['steps']==14 and by_id['LN078']['steps']==10
+    assert short['rows'][0][3:7]==by_id['LN078']['rows'][0][5:7]+by_id['LN078']['rows'][0][3:5]
+    cross=np.array(short['rows'])[1:-1]
+    assert np.min(np.linalg.norm(cross[:,3:5]-cross[:,5:7],axis=1))>.74
+    assert len(patches)==172
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']
@@ -1284,6 +1300,7 @@ def check(d):
         expected["park:gate"]=expected["park:rise"]=3
         expected["R44out"]=3
         expected["LN111"]=expected["LN064"]=3
+        expected["LN090"]=expected["N072-bend"]=expected["LN089"]=3
         expected["LN117"]=expected["LN044"]=3
         expected["LN059"]=expected["road31"]=expected["road32:1"]=3
         expected["road61"]=expected["road54"]=3

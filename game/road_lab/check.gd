@@ -713,7 +713,9 @@ func run() -> void:
 					trace.reverse()
 	# Walk the two northern forks and both drains of the shaded spur,
 	# including the skew foot of the N276 stairs.
-	for pair in [["LN146:1","LN111","LN064"],["-LN124","LN111","-LN012"],
+	for pair in [["LN043","N072-bend","LN089"],["LN090-high","LN090","N072-bend","N085-turn"],
+			["LN043","-LN090","-LN090-high"],["-LN078","needle","LN090"],["-LN078","needle","-LN090-high"],["-LN089","N085-turn"],
+			["LN146:1","LN111","LN064"],["-LN124","LN111","-LN012"],
 			["LN146:1","LN124"],["LN012","LN064"],
 			["bath_path","bath_steps","R44out","road45:0"],
 			["R44e","R44out","road42"],["-road42","road45:0","road45:1"],

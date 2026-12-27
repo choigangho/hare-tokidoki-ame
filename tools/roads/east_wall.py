@@ -95,3 +95,151 @@ def continuous(g):
     rest['source']+=' / '+provenance
     arm(east,4,[reverse(cross(x)) for x in np.linspace(416.84,380,94)],west['nodes'][1])
     east['source']+=' / '+src
+
+
+def stair_forks(g,nodes):
+    """Separate the N072 public climb from the turning stair at N085."""
+    from east_passage import cap
+    from east_switchback import relocate
+    from west_turn import set_rows
+    from locked import constants
+    by={e['id']:e for e in g.edges}
+    if 'LN089' not in by:return
+    west,climb,lane=[by[k] for k in ('LN043','LN090','LN089')]
+    def node(row):
+        i=g.node(row[:2],row[2])[0]
+        assert i==len(nodes)
+        nodes.append(row[:3])
+        return i
+    def add(key,kind):
+        e=dict(id=key,kind=kind,layer=0,steps=0)
+        g.edges.append(e)
+        return e
+    s=section
+    hub=lane['nodes'][0]
+    relocate(g,nodes,hub,[362.94,188.41,12.08])
+    ring=[[364.45,188.71],[363.25,186.48],[361.60,187.16],
+          [361.42,189.46],[362.02,189.51],[364.31,189.24]]
+    arm=junction(g,nodes[hub],ring,'N072 h000/090 / GSI 2221 / east_climb foot estimated')
+    cap(nodes,west,ring,2,west['rows'][:35]+[s([360.85,189.50],[361.13,187.34],12.08)])
+    west['source']+=' / N078 fence return'
+
+    # Main's walk test records 58 lips, not a flight spanning the entire hill.
+    # Sample the existing two GSI margins independently at each landing.
+    stops=constants('east_climb',['LANDINGS'])['LANDINGS']
+    old=np.array(climb['rows'][1:][::-1])
+    dist=np.r_[0,np.cumsum(np.linalg.norm(np.diff(old[:,:2],axis=0),axis=1))]
+    def rise(t,z,step):
+        d=(t-1.6)/(140.6-1.6)*(dist[-1]-.48)
+        r=[np.interp(d,dist,v) for v in old[:,3:7].T]
+        return s(r[:2],r[2:],round(z,3),step)
+    # N072 h000: ten steps starting inside the wall, narrowing to the rail.
+    tail=[s([364.30,189.49],[362.07,189.71],12.08)]
+    for i,(x,y,u,v) in enumerate([
+        (364.25,189.83,362.13,190.05),(364.21,190.24,362.20,190.49),
+        (364.18,190.70,362.27,190.96),(364.13,191.15,362.34,191.41),
+        (364.09,191.61,362.41,191.86),(364.05,192.08,362.48,192.31),
+        (364.01,192.55,362.54,192.75),(363.98,193.03,362.60,193.20),
+        (363.95,193.51,362.60,193.66),(363.91,193.99,362.54,194.11)]):
+        tail.append(s([x,y],[u,v],round(12.08+.169*i,3),1))
+    tail.append(s([363.87,194.35],[362.50,194.46],13.77))
+    for (a,z,_),(b,h,count) in zip(stops[3:-2],stops[4:-1]):
+        n=count or int(np.ceil(b-a))
+        for j in range(n):
+            tail.append(rise(a+(b-a)*j/n,z+(h-z)*j/n,int(count>0)))
+    tail.append(rise(stops[-2][0],stops[-2][1],0))
+    cap(nodes,climb,ring,4,climb['rows'][:2]+tail[::-1])
+    climb['source']+=' / N072, east_climb.LANDINGS + GSI 2221 (estimated)'
+
+    # N072 h090 and N085 h315 show continuous pavement along the
+    # corrugated fence. Only the branch beside the stone wall has steps.
+    link=add('N072-bend','비탈')
+    mid=node([365.91,186.78,11.48])
+    arm(link,0,[s([364.83,188.47],[363.59,186.33],11.926),
+                s([365.12,188.29],[363.96,186.17],11.77),
+                s([365.39,188.13],[364.32,186.02],11.625)],mid)
+    yard=[[366.95,186.39],[366.55,185.02],[364.72,185.82],
+          [365.72,187.99],[366.82,187.99],[366.87,186.64]]
+    arm=junction(g,nodes[mid],yard,'N085/090 fence / GSI 2221 / widths estimated')
+    cap(nodes,link,yard,2,link['rows'])
+    profile=lane['source']
+    arm(lane,0,[s([367.36,186.32],[366.96,184.86],11.45),
+                s([367.85,186.25],[367.32,184.67],11.44)]+lane['rows'][36:],lane['nodes'][1])
+    lane['source']=profile+' / N085 fence return'
+
+    # N085 h045: the upper treads turn left out of sight. No visible
+    # evidence that the door at the head leads to a public through lane.
+    branch=add('N085-turn','계단')
+    run=[s([367.06,187.99],[367.11,186.66],11.48)]
+    for x,y,u,v,z in [
+        (367.31,187.99,367.36,186.68,11.63),(367.56,188,367.64,186.72,11.79),
+        (367.82,188.02,367.94,186.78,11.95),(368.06,188.05,368.27,186.86,12.12),
+        (368.29,188.10,368.61,186.98,12.29),(368.50,188.17,368.96,187.15,12.46),
+        (368.69,188.27,369.29,187.37,12.63),(368.86,188.40,369.57,187.65,12.79),
+        (369.01,188.55,369.82,187.99,12.95),(369.12,188.74,370.00,188.39,13.11),
+        (369.19,188.98,370.13,188.82,13.27)]:
+        run.append(s([x,y],[u,v],z,1))
+    run.append(s([369.24,189.67],[370.20,189.60],13.27))
+    arm(branch,4,run,node(run[-1]))
+    branch['source']='field: N072 h090 + N085 h045 / turn and last lips estimated'
+    for e in (west,link,lane,climb,branch):
+        set_rows(e,e['rows'],e['source'].removeprefix('field: '))
+
+    # The main bake explicitly includes needle_lane between B2121 and B2123.
+    # Its opening is narrower than the nominal stair. Keep the actual house
+    # corners, and join the second step above the N072 lower flights.
+    back=by['LN078']
+    middle=add('needle','계단')
+    high=add('LN090-high','계단')
+    src=climb['source']
+    rows=climb['rows']
+    j=next(i for i,r in enumerate(rows) if r[7] and r[2]==14.944)
+    fork=node([360.59,207.81,14.944])
+    rim=[[361.37,207.56],[360.06,207.07],[359.43,207.51],
+         [359.29,208.29],[359.80,208.40],[361.04,208.72]]
+    attach=junction(g,nodes[fork],rim,'LN090 / needle_lane landing estimated')
+    high.update(nodes=[climb['nodes'][0],fork],mouth=climb.pop('mouth'),shared_start=True)
+    cap(nodes,high,rim,4,rows[:j-2]+[
+        s([360.82,209.56],[359.62,209.32],15.279,1),
+        s([360.91,209.22],[359.72,208.93],15.111,1),
+        s([361.00,208.91],[359.78,208.62],14.944,1),
+        s([361.02,208.83],[359.79,208.52],14.944)])
+    attach(climb,0,[s([361.50,207.37],[360.13,206.85],14.944),
+                    s([361.60,207.19],[360.20,206.60],14.777,1)]+rows[j+2:],hub)
+    # Existing three-sided junction at the bottom still uses this approach.
+    climb['source']=src
+    start=s([351.94,205.76],[352.0,206.99],17.295)
+    relocate(g,nodes,back['nodes'][0],start[:3])
+    # Use the two separate five-step runs in the recorded shortcut.
+    cross=[start,s([351.81,205.78],[351.85,206.99],17.295)]
+    for a,b,c,d,z in [(351.62,205.76,351.64,206.98,17.467),
+                      (351.29,205.74,351.28,206.98,17.639),
+                      (350.96,205.72,350.91,206.98,17.811),
+                      (350.63,205.69,350.55,206.98,17.983),
+                      (350.31,205.64,350.19,206.98,18.155),
+                      (349.94,205.60,349.78,206.97,18.327),
+                      (349.55,205.55,349.36,206.92,18.499),
+                      (349.14,205.49,348.92,206.85,18.671),
+                      (348.72,205.41,348.47,206.77,18.843),
+                      (348.29,205.34,348.02,206.68,19.015)]:
+        cross.append(s([a,b],[c,d],z,1))
+    cross.extend([s([347.81,205.18],[347.45,206.43],19.04),
+                  s([347.36,205.04],[346.91,206.21],19.058),
+                  s([346.95,204.96],[346.54,206.04],19.037),
+                  s([346.49,204.91],[346.13,205.87],18.996)])
+    set_rows(back,cross+back['rows'][13:],'LN078 GSI + needle_lane west / margins estimated')
+    back['kind']='계단'
+    midrows=[reverse(start),s([352.66,206.85],[352.69,205.67],17.295),
+             s([353.02,206.68],[353.20,205.60],17.295),
+             s([353.52,206.67],[353.72,205.89],17.295)]
+    for k in range(14):
+        t=k/14
+        midrows.append(s([353.95+4.53*t,206.83+1.26*t],
+                         [354.22+4.51*t,206.04+1.25*t],
+                         round(17.295+(14.944-17.295)*(k+1)/14,3),1))
+    midrows.extend([s([358.48,208.09],[358.73,207.29],14.944),
+                    s([359.02,208.22],[359.19,207.46],14.944)])
+    middle['nodes']=[back['nodes'][0],fork]
+    cap(nodes,middle,rim,2,midrows)
+    set_rows(middle,middle['rows'],'needle_lane 14 steps / B2121 B2123 clearance estimated')
+    for e in (high,climb):set_rows(e,e['rows'],src.removeprefix('field: '))
