@@ -227,7 +227,7 @@ func swim() -> void:
 	t.clear()
 	t.resort.hour(1.)
 	bathers()
-	var boy := t.mate("child_swim" if HareTaleMate.dressed("child_swim") else "child","diver")
+	var boy := t.mate("child","diver")
 	t.titles["diver"] = HareResortTale.BOY
 	boy.stand(BLOCK,180.)
 	boy.watch(func() -> Vector3: return t.body.now.origin)
