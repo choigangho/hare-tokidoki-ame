@@ -19,7 +19,7 @@ func set_stage() -> void:
 	add_child(road)
 	add_child(slope)
 	slope.transform = HareSlope.seat(road)
-	slope.build(Rect2())
+	slope.build()
 	add_child(car)
 	car.furnish()
 	car.room.belt()

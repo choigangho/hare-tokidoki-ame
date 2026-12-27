@@ -293,6 +293,7 @@ func _process(dt: float) -> void:
 	# 어깨 너머로 돌아볼 때는 어깨가 눈에 닿으므로 다시 넓게 지운다.
 	if absf(wrapf(body.look.x-body.facing,-PI,PI))>.8:
 		close = .36
+	close = maxf(close,aside)
 	if veil!=close:
 		veil = close if close>veil else maxf(close,veil-dt*(2. if veil>.2 else .5))
 		cloth.set_shader_parameter("veil",veil)
@@ -309,6 +310,8 @@ func _process(dt: float) -> void:
 
 ## 장면에서 물건을 만질 때 왼손과 오른손이 닿을 자리. 비우면 쓰지 않는다.
 var grasp: Array[Vector3] = []
+## 몸을 숙여 손일을 할 때 눈앞을 가리는 제 옷을 이만큼 가까운 데까지 지운다(m). 장면이 정한다.
+var aside := 0.
 
 func hold_out() -> void:
 	if grasp.size()<2 or body.act!=HareBody.Act.WALK:
@@ -746,6 +749,8 @@ func over(at: Vector3,ahead: Vector3,side: Vector3,_shift: Vector3) -> void:
 			leg(left,at+side*s*.1+ahead*.15+Vector3.UP*.09,ahead,Vector3.DOWN,ahead+side*s*.3)
 		return
 	var edge := body.climb_over-ahead*.2
+	if body.climb_over.y<body.climb_from.y-.3:
+		edge = Vector3(body.climb_over.x,maxf(body.climb_from.y,at.y+.35),body.climb_over.z)-ahead*.34
 	for left in [true,false]:
 		var s := -1. if left else 1.
 		arm(left,edge+side*s*.22+Vector3.UP*.02,ahead,Vector3.DOWN,side*s+Vector3.UP*.2-ahead*.4,.1)

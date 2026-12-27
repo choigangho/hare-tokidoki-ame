@@ -1,5 +1,5 @@
 class_name HareDawn extends Node3D
-## 새벽 산. 갓길의 차에서 숲길을 올라 빈터를 파고, 땅속의 집에 들어갔다 나와 도로 덮는 데까지.
+## 새벽 산. 갓길의 차에서 풀숲을 헤치고 올라가 땅을 파고, 땅속의 집에 들어갔다 나와 도로 덮는 데까지.
 ## 켜기: Godot --path game res://story/mountain/Dawn.tscn
 enum Stage { CAR, HAUL, DIG, ROOF, INSIDE, OUT, COVER, END }
 const SHAKES := 3
@@ -8,7 +8,9 @@ const FIGURE := 4
 var stage := Stage.CAR
 var body: HareBody
 var slope := HareSlope.new()
-var grave := HareGrave.new()
+## 판 데마다 하나. 기와를 처음 뺀 구덩이가 grave 가 되고 그 밑에 집이 놓인다.
+var pits: Array[HareGrave] = []
+var grave: HareGrave
 var house := HareSunkenHouse.new()
 var bundle := HareBundle.new()
 var road := HareStoryRoad.new()
@@ -32,8 +34,6 @@ const TRAY := 32
 const TRUNK_SHOVEL := [Vector3(.50,.42,1.83),Vector3(-.50,.71,1.99)]
 var shell: StaticBody3D
 var tray: StaticBody3D
-## 시체와 함께 삽을 쥐고 끄는 중
-var toting := false
 var trunk_open := false
 var trunk_ready := false
 var day := 0.
@@ -43,7 +43,18 @@ var tries := 0
 var quake := 0.
 var quake_next := 0.
 var shaken := 0.
-var pushes := 0
+## 시체를 구멍 옆에 반듯이 눕혔는가, 다 내려 넣었는가
+var laid := false
+var lowered := false
+var side_in := Vector3.LEFT
+## 아래층까지 내려가 보았는가, 창을 열었는가, 들여다보는 중인가
+var been := false
+var spilled := false
+var peering := false
+var stooped := false
+var pushed := 0.
+var peered_for := 0.
+var spoken := {}
 var carried: MeshInstance3D
 ## 걷어서 옆에 쌓아 둔 기와. 덮을 때 하나씩 도로 쓴다.
 var stacked: Array[MeshInstance3D] = []
@@ -66,11 +77,11 @@ func _ready() -> void:
 			skin.set_shader_parameter("tone",.3)
 	road.tend(HareStoryRoad.PARK.x,0.,100.)
 	add_child(slope)
-	slope.build(HareGrave.area())
-	add_child(grave)
-	grave.build(slope)
+	slope.build()
+	# 집은 미리 지어 땅속 깊이 두었다가 기와를 처음 빼는 구덩이 밑에 놓는다.
 	add_child(house)
 	house.build()
+	house.position = Vector3(0,-60,-40)
 	add_child(car)
 	car.transform = HareSlope.seat_of_car()
 	car.wreck()
@@ -99,16 +110,42 @@ func _ready() -> void:
 	lights()
 	guide.body = body
 	add_child(guide)
-	grave.opened.connect(broke)
-	grave.cracked.connect(func() -> void: fall_dust(grave.hole_middle()+Vector3.UP*.2,14))
+	body.shovel.loose = false
+	body.shovel.belted = true
+	body.shovel.opens = open_ground
+	body.shovel.jabs = board_ahead
+	if "--woods" in OS.get_cmdline_user_args():
+		woods()
 	if "--play" in OS.get_cmdline_user_args():
 		var pilot: Node = load("res://tests/BodyPlay.gd").new()
 		pilot.set("yard",self)
 		add_child(pilot)
 	elif "--check" in OS.get_cmdline_user_args():
+		# 마구 누르기 검사는 집까지 다 놓인 데서 시작한다.
+		var pit := open_ground(Vector3(0,slope.ground(0,-40.),-40.)) as HareGrave
+		for tried in range(40):
+			if pit and pit.kind==HareGrave.Kind.ROOF:
+				break
+			pit = open_ground(Vector3(dice.randf_range(-6,6),0,dice.randf_range(-47,-34))) as HareGrave
+		settle(pit)
 		var checker: Node = load("res://tests/CheckBody.gd").new()
 		checker.set("yard",self)
 		add_child(checker)
+
+# 만드는 동안 끌고 올라오는 길을 건너뛰고 숲에서 시작한다(-- --woods).
+func woods() -> void:
+	open_trunk()
+	trunk_ready = true
+	bundle.pass_by(shell,false)
+	tray.queue_free()
+	tray = null
+	var lie := Vector3(3.4,slope.ground(3.4,-36.6)+.3,-36.6)
+	bundle.fold(Transform3D(Basis(Vector3.BACK,Vector3.RIGHT,Vector3.UP),lie),.1,.1)
+	bundle.arms(Transform3D(Basis(Vector3.BACK,Vector3.RIGHT,Vector3.UP),lie),1.,.4)
+	bundle.still(false)
+	body.shovel.sling()
+	body.place(Vector3(3.1,slope.ground(3.1,-37.)+.05,-37.),.4)
+	body.busy = 0.
 
 ## 마구 누르기 검사가 시작할 자리와 벗어나면 안 되는 범위
 func starts() -> Array[Vector3]:
@@ -117,11 +154,40 @@ func starts() -> Array[Vector3]:
 		var p := slope.on_hollow(far)
 		out.append(Vector3(p.x,slope.ground(p.x,p.y)+.12,p.y))
 	for p: Vector3 in [Vector3(0,HareSunkenHouse.FLOOR,1),Vector3(3,HareSunkenHouse.FLOOR,-.5),Vector3(-3.2,HareSunkenHouse.YARD,0),Vector3(-1,HareSunkenHouse.LOFT,.4)]:
-		out.append(house.at(p.x,p.y+.06,p.z))
+		out.append(house.spot(p.x,p.y+.06,p.z))
 	return out
 
+## 키로 몰아 보는 도구(tests/BodyPlay)가 찾는 자리. @x,z 는 집 안의 자리다.
+func mark(what: String) -> Vector3:
+	if what.begins_with("@"):
+		var at := what.substr(1).split(",")
+		return house.spot(float(at[0]),HareSunkenHouse.FLOOR+(float(at[2]) if at.size()>2 else 1.),float(at[1]))
+	match what:
+		"기와":
+			for n: int in (grave.block if grave and grave.peered else grave.slit):
+				if not grave.lifted.has(n):
+					return grave.places[n].origin
+		"판자":
+			for n in grave.block:
+				if grave.lifted.has(n) and not grave.gone.has(n):
+					return grave.boards[n].origin
+		"할 일":
+			if stage==Stage.COVER:
+				# 구멍에서 조금 떨어진 옆의 흙을 뜬다.
+				var by := (body.global_position-grave.hole_middle())*Vector3(1,0,1)
+				var p := body.global_position+by.normalized().rotated(Vector3.UP,1.5)*.8
+				return Vector3(p.x,ground_at(p),p.z)
+			if grave==null:
+				return shovel_mark() if not pits.is_empty() else looked()
+			var tile := mark("기와")
+			return tile if tile!=grave.hole_middle() else mark("판자")
+		"시체": return bundle.middle()
+		"발목": return (bundle.grips()[0]+bundle.grips()[1])*.5
+		"삽": return shovel_mark()
+	return grave.hole_middle()
+
 func room() -> AABB:
-	return AABB(Vector3(-27,-4,-56),Vector3(54,40,61))
+	return AABB(Vector3(-27,-6,-56),Vector3(54,42,61))
 
 # --- 하늘과 빛 ---
 
@@ -322,10 +388,23 @@ func _process(dt: float) -> void:
 	bounce.light_energy = lerpf(.3,1.3,under)
 	motes.emitting = under>.5
 	motes.global_position = eye.origin-eye.basis.z*1.6
-	hole_light.light_energy = lerpf(1.2,4.,day) if grave.broken else 0.
+	hole_light.light_energy = lerpf(1.2,4.,day) if grave and grave.broken else 0.
 
 func in_house(p: Vector3) -> bool:
-	return absf(p.x-house.middle.x)<HareSunkenHouse.X and absf(p.z-house.middle.y)<HareSunkenHouse.Z and p.y<grave.plane(p.z)-HareGrave.DECK
+	var by := p-house.position
+	return grave!=null and absf(by.x)<HareSunkenHouse.X and absf(by.z)<HareSunkenHouse.Z and p.y<grave.plane(p.z)-HareGrave.DECK
+
+func ground_at(p: Vector3) -> float:
+	for pit in pits:
+		if pit.area().has_point(Vector2(p.x,p.z)):
+			return pit.height(p)
+	return slope.ground(p.x,p.z)
+
+## 혼잣말. 같은 말은 한 번만 한다.
+func think(text: String,again := false) -> void:
+	if again or not spoken.has(text):
+		spoken[text] = true
+		body.notice = text
 
 # --- 지금 할 수 있는 일 ---
 
@@ -340,7 +419,13 @@ func flat(a: Vector3,b: Vector3) -> float:
 
 func looked() -> Vector3:
 	var eye := body.now.origin
-	var hit := body.ray(eye,eye-body.now.basis.z*2.6)
+	var line := -body.now.basis.z
+	var hit := body.ray(eye,eye+line*2.6)
+	# 판자가 부러진 틈을 보고 있으면 시선이 안으로 빠진다. 그때는 지붕 높이에서 본 자리로 친다.
+	if grave and line.y<-.2:
+		var deep := (grave.hole_middle().y-eye.y)/line.y
+		if deep>0. and deep<3.4 and grave.over_hole(eye+line*deep,.1):
+			return eye+line*deep
 	return hit.position if not hit.is_empty() else eye-body.now.basis.z*1.2
 
 func facing(p: Vector3,least := .35) -> bool:
@@ -352,57 +437,168 @@ func suggest(text: String,what: Callable) -> void:
 
 func _physics_process(dt: float) -> void:
 	clock += dt
+	if body.shovel.slung and body.act==HareBody.Act.WALK and body.busy<=0. and body.pose==HareBody.Pose.STAND and not in_house(body.global_position+Vector3.UP*.3) and (Input.is_physical_key_pressed(KEY_F) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)):
+		body.shovel.draw()
 	guide.hint = ""
 	offer = Callable()
 	follow(dt)
 	leave_trunk()
-	body.shovel.loose = tray==null
-	bring_shovel()
+	peep(dt)
 	press()
 	shake(dt)
-	drop_in(dt)
-	body.collision_mask = 1|(16 if stage==Stage.OUT else 0)|(2 if body.act!=HareBody.Act.HAUL and not close_to_bundle(.36) else 0)
+	stoop_in(dt)
+	body.collision_mask = 1|16|(2 if body.act!=HareBody.Act.HAUL and not laid and not close_to_bundle(.36) else 0)
 	if body.act==HareBody.Act.HAUL:
 		guide.hint = "WASD  끌기    E  놓기"
 		return
 	if body.act!=HareBody.Act.WALK or body.busy>0.:
+		if peering:
+			guide.hint = "마우스  둘러보기    E  그만 보기"
 		return
 	choose()
 
-# 구멍에 발이 빠지면 앞으로 날아가거나 턱에 얹히지 않고 가운데로 내려선다.
-func drop_in(dt: float) -> void:
-	if body.act not in [HareBody.Act.WALK,HareBody.Act.AIR] or body.velocity.y>.5:
-		return
+# 처음 보는 캄캄한 집에서는 조심조심 걷는다. 다락에서는 허리를 굽힌다.
+func stoop_in(dt: float) -> void:
 	var here := body.global_position
-	if grave.broken and stage<Stage.OUT and grave.over_hole(here,0. if body.is_on_floor() else .12) and here.y>HareSunkenHouse.LOFT+.05:
-		if body.shovel.held:
-			set_shovel_by(grave.hole_middle())
-		draw_to(grave.hole_middle(),dt)
-	# 다락에 내려서면 허리를 굽힌다. 선 채로는 구멍 턱에 머리가 걸려 움직이지 못한다.
-	if body.pose==HareBody.Pose.STAND and body.is_on_floor() and here.y>HareSunkenHouse.LOFT-.1 and in_house(here+Vector3.UP*.3):
-		body.set_pose(HareBody.Pose.CROUCH)
-	var hatch := HareSunkenHouse.HATCH
-	var spot := Vector2(here.x-house.middle.x,here.z-house.middle.y)
-	if hatch.grow(-.06).has_point(spot) and here.y>HareSunkenHouse.FLOOR+HareSunkenHouse.SHELF+.05 and here.y<HareSunkenHouse.LOFT+.5:
-		draw_to(house.at(hatch.get_center().x,0,hatch.get_center().y),dt)
+	var inside := in_house(here+Vector3.UP*.3)
+	body.sure = inside or pits.any(func(pit: HareGrave) -> bool: return pit.area().has_point(Vector2(here.x,here.z)))
+	body.calm = .62 if inside and quake<=0. else 1.
+	if inside and here.y<house.position.y+HareSunkenHouse.FLOOR+.2:
+		been = true
+	# 구덩이 벽과 구멍 사이에 끼면 발이 땅에 닿지 않은 채로 있기도 한다.
+	if body.act!=HareBody.Act.WALK and not (body.act==HareBody.Act.AIR and body.velocity.length()<1. and body.sure and not inside):
+		return
+	# 구덩이 벽에 대고 걸으면 짚고 올라선다.
+	pushed = pushed+dt if body.sure and not inside and body.wish.length()>.5 and Vector2(body.velocity.x,body.velocity.z).length()<.35 else 0.
+	if pushed>.3:
+		pushed = 0.
+		# 가려는 쪽이 구멍에 막혔으면 그 옆이나 뒤로라도 나온다.
+		for turn: float in [0.,.7,-.7,1.4,-1.4,2.2,-2.2,PI]:
+			for far: float in [.45,.6,.75,.9]:
+				var p := here+body.wish.normalized().rotated(Vector3.UP,turn)*far
+				p.y = ground_at(p)+.05
+				if p.y-here.y>.25 and p.y-here.y<1.3 and slope.ground(p.x,p.z)-p.y<.2 and body.climb_to(p,.8):
+					return
+	if not body.is_on_floor():
+		return
+	# 다락과 벽장 선반에서는 허리를 굽히고, 벗어나면 도로 선다.
+	var by := here-house.position
+	var low := inside and (by.y>HareSunkenHouse.LOFT-.1 or by.y>HareSunkenHouse.FLOOR+.4 and by.x>0. and by.x<1.8 and by.z>-1.8 and by.z<-.62)
+	if low and body.pose==HareBody.Pose.STAND:
+		stooped = body.set_pose(HareBody.Pose.CROUCH)
+	elif low and body.pose==HareBody.Pose.CROUCH:
+		stooped = true
+	elif stooped and body.pose==HareBody.Pose.CROUCH:
+		stooped = not body.set_pose(HareBody.Pose.STAND)
 
-func draw_to(p: Vector3,dt: float) -> void:
-	var by := p-body.global_position
-	var level := Vector2(body.velocity.x,body.velocity.z).move_toward(Vector2(by.x,by.z)*5.,26.*dt)
-	body.velocity.x = level.x
-	body.velocity.z = level.y
-	# 턱을 두 손으로 짚고 몸을 내린다.
-	if body.is_on_floor():
-		body.velocity.y = minf(body.velocity.y,-.5)
-	else:
-		body.velocity.y = maxf(body.velocity.y,-1.9)
+# --- 땅을 여는 일. 삽(HareBodyShovel)이 부른다. ---
 
-# 두 손을 써야 할 때 삽을 구멍 옆 땅에 꽂아 둔다.
-func set_shovel_by(p: Vector3) -> void:
-	var out := Vector3(1.05 if body.global_position.x>=p.x-.2 else -1.05,0,.1)
-	p += out
-	p.y = (grave.height(p) if HareGrave.area().has_point(Vector2(p.x,p.z)) else slope.ground(p.x,p.z))-.16
-	body.shovel.leave_at(p,Vector3(.16,1.,.1))
+## 아직 파지 않은 땅을 겨눴을 때. 길에서 얼마 들어오지 않은 데서는 파지 않는다.
+func open_ground(p: Vector3) -> HareDigPatch:
+	if p.z>HareSlope.SHELF.y+HareSlope.BROAD.y+1.:
+		think("좀 더 깊은 데 묻는 게 좋을 것 같다.",true)
+		return null
+	if tray==null and nearest(p)<.5:
+		think("몸을 피해서 파자.",true)
+		return null
+	for pit in pits:
+		if pit.area().has_point(Vector2(p.x,p.z)):
+			return pit
+	var made := HareGrave.new()
+	if not made.choose(slope,Vector2(p.x,p.z),grave):
+		made.free()
+		var best: HareGrave = null
+		var least := .8
+		for pit in pits:
+			var box := pit.area()
+			var far := Vector2(p.x,p.z).distance_to(Vector2(p.x,p.z).clamp(box.position,box.end))
+			if far<least:
+				least = far
+				best = pit
+		return best
+	add_child(made)
+	made.build()
+	made.settled.connect(settle.bind(made))
+	made.cracked.connect(chip)
+	made.opened.connect(broke)
+	pits.append(made)
+	stage = maxi(stage,Stage.DIG) as Stage
+	return made
+
+## 기와를 처음 뺀 구덩이 밑에 집을 놓는다. 이제부터 집 자리는 바뀌지 않는다.
+func settle(pit: HareGrave) -> void:
+	grave = pit
+	house.position = Vector3(pit.center.x,pit.ridge,pit.center.y)
+	for other in pits:
+		other.shut = other!=pit
+	blocker(Vector3(HareSunkenHouse.HATCH.size.x-.3,.9,HareSunkenHouse.HATCH.size.y-.3),house.spot(HareSunkenHouse.HATCH.get_center().x,HareSunkenHouse.LOFT+.42,HareSunkenHouse.HATCH.get_center().y))
+
+# 구멍에는 발을 헛디뎌 빠지지 않는다. 내려갈 때는 턱을 짚고 내려간다.
+func blocker(size: Vector3,at: Vector3) -> void:
+	var brink := StaticBody3D.new()
+	brink.collision_layer = 16
+	brink.collision_mask = 0
+	var shape := BoxShape3D.new()
+	shape.size = size
+	var holder := CollisionShape3D.new()
+	holder.shape = shape
+	brink.add_child(holder)
+	brink.position = at
+	add_child(brink)
+
+## 마지막으로 삽을 댄 자리. 발밑을 똑바로 보고 있지 않아도 방금 판 데를 만질 수 있다.
+func shovel_mark() -> Vector3:
+	return body.shovel.target
+
+func board_ahead() -> Array:
+	if grave==null or stage>Stage.ROOF:
+		return []
+	var n := grave.board_near(looked())
+	if n<0 and flat(shovel_mark(),body.global_position)<1.7:
+		n = grave.board_near(shovel_mark())
+	if n<0 or flat(grave.boards[n].origin,body.global_position)>2.:
+		return []
+	return [grave,n,grave.boards[n].origin]
+
+func chip(at: Vector3,through: bool) -> void:
+	fall_dust(at-Vector3.UP*.05,14)
+	if through and grave.gone.size()==1:
+		blocker(Vector3(grave.hole.size.x-.3,2.2,grave.hole.size.y-.3),grave.hole_middle()+Vector3.UP*1.)
+		hole_light.global_position = grave.hole_middle()+Vector3.UP*1.1
+		house.clear_rafters(Rect2(grave.hole.position-Vector2(house.position.x,house.position.z),grave.hole.size))
+	if through:
+		body.sound.thud("wood",.5)
+	if through and grave.slit_open() and not grave.peered:
+		think("밑이 비어 있다…")
+
+# --- 틈으로 들여다보기. 고개를 틈에 대고 손전등으로 여기저기 비춘다. ---
+
+func peep(dt: float) -> void:
+	body.peer = move_toward(body.peer,1. if peering else 0.,dt*1.4)
+	# 고개를 틈에 댔을 때 제 몸이 눈앞을 막지 않게 한다.
+	if (body.peer>.45)==body.figure.visible:
+		body.figure.visible = body.peer<=.45
+	if not peering:
+		return
+	peered_for += dt
+	body.busy = .12
+	var moved := false
+	for key: int in [KEY_W,KEY_A,KEY_S,KEY_D]:
+		moved = moved or Input.is_physical_key_pressed(key)
+	if peered_for>1.4 and (body.tapped(KEY_E) or moved):
+		peering = false
+		body.bend = 0.
+		grave.peered = true
+		think("…뭐야, 여기.")
+
+func look_in() -> void:
+	peering = true
+	peered_for = 0.
+	body.bend = 1.
+	var hole := grave.hole_middle()
+	var by := (body.global_position-hole)*Vector3(1,0,1)
+	body.peer_at = hole+Vector3.UP*.04+by.normalized()*.1
+	body.sound.step("leaves",.3)
 
 func close_to_bundle(near: float) -> bool:
 	for p in bundle.spots():
@@ -421,43 +617,50 @@ func choose() -> void:
 	if inside:
 		inside_offers(here)
 		return
-	var hole := grave.hole_middle() if grave.block.size()>0 else Vector3.INF
-	if stage==Stage.OUT and grave.broken:
-		if bundle.middle().y<hole.y-.35 and highest()<hole.y+.05:
+	if grave and stage==Stage.OUT and grave.broken:
+		var hole := grave.hole_middle()
+		if lowered:
 			if flat(here,hole)<1.9 and not grave.over_hole(here,.1):
 				suggest("E  판자와 기와 도로 덮기",close_roof)
 			return
-		if nearest(hole)<1.35 and close_to_bundle(1.1):
-			suggest("E  구멍으로 밀어 넣기",shove_in)
+		if laid:
+			if flat(here,bundle.middle())<1.7:
+				suggest("E  발부터 내려 넣기",lower_in)
 			return
-	var at_place := flat(here,clearing())<4.6
-	if body.shovel.held and at_place:
-		stage = maxi(stage,Stage.DIG) as Stage
-	if stage in [Stage.DIG,Stage.ROOF] and grave.patch_near(here):
-		var n := grave.pick(looked())
-		if n>=0:
-			suggest("E  기와 들어내기",lift_tile.bind(n))
+		if nearest(hole)<2.1 and close_to_bundle(1.2):
+			suggest("E  반듯이 눕히기",lay_straight)
 			return
-	if body.shovel.held:
-		if stage==Stage.COVER:
-			guide.hint = "F  흙 떠서 덮기"
-		elif stage in [Stage.DIG,Stage.ROOF] and grave.inside(here):
-			guide.hint = "F  땅 파기" if not grave.ready_to_break() else "F  판자 깨기"
-		if stage!=Stage.HAUL:
-			return
-	elif stage==Stage.HAUL and at_place and body.shovel.near() and flat(here,ankles)<1.6:
-		# 끌고 온 자리에서는 몸보다 삽을 보고 있을 때 삽을 든다.
-		var eye := body.now.origin
-		var seen := -body.now.basis.z
-		var middle := body.shovel.stuck_at*Vector3(0,.5,0)
-		if seen.dot((middle-eye).normalized())>seen.dot((ankles-eye).normalized()):
-			suggest("E  삽 들기",func() -> void: body.shovel.hand_or_plant())
-			return
+	if grave and grave.slit_open() and not grave.peered and flat(here,grave.hole_middle())<1.4:
+		suggest("E  안을 들여다보기",look_in)
+		return
+	if grave and grave.broken and stage<Stage.OUT and flat(here,grave.hole_middle())<1.4:
+		suggest("E  내려가기",climb_in)
+		return
+	if stage in [Stage.DIG,Stage.ROOF]:
+		for pit in pits:
+			if not pit.patch_near(here):
+				continue
+			var n := pit.pick(looked())
+			if n<0 and flat(shovel_mark(),here)<1.3:
+				n = pit.pick(shovel_mark())
+			if n>=0:
+				suggest("E  빼 보기" if grave==null else "E  기와 들어내기",lift_tile.bind(pit,n))
+				return
+	var shovel := body.shovel
+	if trunk_open and trunk_ready and not shovel.held and not shovel.slung:
+		if flat(here,rear())<1.6 and facing(rear(),.1):
+			suggest("E  삽 챙기기",shovel.sling)
+		return
+	var digs := ""
+	if stage==Stage.COVER:
+		digs = "F  흙 떠서 덮기" if grave.patch_near(here) else ""
+	elif stage in [Stage.HAUL,Stage.DIG,Stage.ROOF] and here.z<HareSlope.SHELF.y+HareSlope.BROAD.y-1.:
+		digs = "F  땅 파기" if board_ahead().is_empty() else "F  삽으로 찌르기"
+	guide.hint = digs
+	if shovel.held and shovel.stow<.1:
+		return
 	if trunk_ready and flat(here,ankles)<1.25 and absf(ankles.y-here.y)<1.4 and facing(ankles,.1) and stage<Stage.COVER:
-		suggest("E  발목 잡고 끌기",grab_bundle)
-
-func clearing() -> Vector3:
-	return Vector3(HareSlope.REST.x,HareSlope.TOP,HareSlope.REST.y)
+		suggest("E  발목 잡고 끌기"+("    "+digs if digs else ""),grab_bundle)
 
 func open_trunk() -> void:
 	trunk_open = true
@@ -502,15 +705,9 @@ func leave_trunk() -> void:
 
 func grab_bundle() -> void:
 	bundle.still(false)
-	var shovel := body.shovel
-	toting = stage==Stage.HAUL and (shovel.held or shovel.model.visible and shovel.stuck_at.origin.distance_to(bundle.middle())<1.9)
-	if body.haul.begin(bundle):
-		shovel.held = false
-		shovel.model.visible = true
-	else:
-		toting = false
-
-# --- 삽 옮기기. 오른손에 발목과 자루를 함께 쥐고, 날은 끌려오는 사람 배 위에 얹힌다. ---
+	laid = false
+	if body.haul.begin(bundle) and grave==null:
+		think("산속 깊은 데로 옮기자.")
 
 func place_shovel(tip: Vector3,grip: Vector3) -> void:
 	var shovel := body.shovel
@@ -519,70 +716,31 @@ func place_shovel(tip: Vector3,grip: Vector3) -> void:
 	shovel.stuck_at = Transform3D(shovel.frame(grip-tip,Vector3.UP),tip)
 	shovel.model.global_transform = shovel.stuck_at
 
-func bring_shovel() -> void:
-	if not toting:
-		return
-	var two := bundle.grips()
-	var right := body.now.basis.x
-	var hand := two[0] if two[0].dot(right)>two[1].dot(right) else two[1]
-	var long := HareBodyShovel.LONG
-	if body.act==HareBody.Act.HAUL:
-		var back := bundle.middle()-hand
-		back.y = 0.
-		var grip := hand-back.normalized()*.14+Vector3.UP*.07
-		var way := (bundle.middle()+Vector3.UP*.24-grip).normalized()
-		var was: Transform3D = body.shovel.model.global_transform
-		var now := Transform3D(body.shovel.frame(-way,Vector3.UP),grip+way*long)
-		place_shovel_at(was.interpolate_with(now,.25))
-		return
-	toting = false
-	if tray:
-		place_shovel(car.global_transform*TRUNK_SHOVEL[0],car.global_transform*TRUNK_SHOVEL[1])
-		return
-	# 놓으면 몸 옆 땅에 눕는다.
-	var along := bundle.middle()-hand
-	along.y = 0.
-	along = along.normalized()
-	var out := right-along*right.dot(along)
-	out.y = 0.
-	var ends: Array[Vector3] = []
-	for far: float in [long,0.]:
-		var p := hand+out.normalized()*.42+along*far
-		var hit := body.ray(p+Vector3.UP*.8,p+Vector3.DOWN*1.6)
-		p.y = (hit.position.y if not hit.is_empty() else p.y-.4)+.035
-		ends.append(p)
-	place_shovel(ends[0],ends[1])
-	body.sound.step("metal",.3)
-
 # 몸이 헤치고 들어간 덤불은 옆으로 벌어지고, 시체가 쓸고 간 자리는 누운 채로 남는다.
 func press() -> void:
 	var feet := body.global_position
 	var rows: Array[Vector4] = [Vector4(feet.x,feet.y,feet.z,.62)]
+	if not pits.is_empty() and flat(shovel_mark(),feet)<1.6:
+		var mark := shovel_mark()
+		rows.append(Vector4(mark.x,feet.y,mark.z,1.))
 	if tray==null:
 		for p: Vector3 in [(bundle.grips()[0]+bundle.grips()[1])*.5,bundle.middle(),bundle.parts["head"].global_position]:
 			rows.append(Vector4(p.x,p.y,p.z,.5))
 		if body.act==HareBody.Act.HAUL:
 			slope.flatten(bundle.middle(),(bundle.grips()[0]+bundle.grips()[1])*.5-bundle.middle())
+	rows.resize(mini(rows.size(),4))
 	while rows.size()<4:
 		rows.append(Vector4(0,-99,0,.1))
 	slope.thicket.set_shader_parameter("press",rows)
 
-func place_shovel_at(at: Transform3D) -> void:
-	body.shovel.stuck_at = at
-	body.shovel.model.global_transform = at
-
 # --- 기와 ---
 
-func lift_tile(n: int) -> void:
-	var shovel := body.shovel
-	if shovel.held:
-		var side := Vector3(cos(body.look.x),0,-sin(body.look.x))
-		var p := body.global_position+side*.75
-		p.y = grave.height(p)-.16 if HareGrave.area().has_point(Vector2(p.x,p.z)) else slope.ground(p.x,p.z)-.16
-		shovel.leave_at(p,Vector3(.16,1.,.1))
+func lift_tile(pit: HareGrave,n: int) -> void:
+	if body.shovel.held:
+		body.shovel.sling()
 	stage = Stage.ROOF
-	var from := grave.places[n]
-	grave.lift(n)
+	var from := pit.places[n]
+	pit.lift(n)
 	carried = MeshInstance3D.new()
 	carried.mesh = grave.tiles.mesh
 	add_child(carried)
@@ -594,7 +752,7 @@ func lift_tile(n: int) -> void:
 	way = way.normalized() if way.length()>.1 else Vector3.BACK
 	var out := way.cross(Vector3.UP)*(1. if grave.lifted.size()%2 else -1.)
 	var stack := Vector3(body.global_position.x,0,body.global_position.z)+out*(.62+.07*(grave.lifted.size()/2))-way*.05*grave.lifted.size()
-	stack.y = (grave.height(stack) if HareGrave.area().has_point(Vector2(stack.x,stack.z)) else slope.ground(stack.x,stack.z))+.05
+	stack.y = ground_at(stack)+.05
 	var laid := Transform3D(Basis.from_euler(Vector3(dice.randf_range(-.2,.2),dice.randf()*TAU,dice.randf_range(-.2,.2))),stack)
 	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tween.tween_method(func(t: float) -> void:
@@ -613,23 +771,10 @@ func lift_tile(n: int) -> void:
 		body.figure.grasp = []
 		body.bend = 0.
 		body.sound.play_made("tile",.3,1.25)
-		if grave.lifted.size()>=9:
-			body.notice = "기와 밑에 썩은 판자가 있음")
+		if grave.lifted.size()==1:
+			think("기와가 왜 여기서 나오지…"))
 
 func broke() -> void:
-	house.clear_rafters(grave.hole)
-	# 한 번 나온 뒤에는 구멍에 도로 빠지지 않게 가장자리에서 멈춘다.
-	var brink := StaticBody3D.new()
-	brink.collision_layer = 16
-	brink.collision_mask = 0
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(grave.hole.size.x-.3,2.4,grave.hole.size.y-.3)
-	var holder := CollisionShape3D.new()
-	holder.shape = shape
-	brink.add_child(holder)
-	brink.position = grave.hole_middle()+Vector3.UP*.7
-	add_child(brink)
-	hole_light.global_position = grave.hole_middle()+Vector3.UP*1.1
 	body.sound.thud("wood",.9)
 	body.sound.play_made("board",1.,.6)
 	body.sense.hit(Vector3(0,-1.1,0),Vector3(-.5,0,.3),.5)
@@ -645,66 +790,87 @@ func fall_dust(at: Vector3,_count: int) -> void:
 # --- 집 안 ---
 
 func inside_offers(here: Vector3) -> void:
-	var hole := grave.hole_middle()
-	if grave.broken and here.y>HareSunkenHouse.LOFT-.3 and flat(here,hole)<1.05:
+	var up := here.y-house.position.y
+	if grave.broken and up>HareSunkenHouse.LOFT-.3 and flat(here,grave.hole_middle())<1.05 and body.look.y>-.35:
 		suggest("E  밖으로 올라가기",climb_out)
 		return
-	var hatch := house.at(HareSunkenHouse.HATCH.get_center().x,HareSunkenHouse.LOFT,HareSunkenHouse.HATCH.get_center().y)
-	if here.y<HareSunkenHouse.LOFT-.8 and here.y>HareSunkenHouse.FLOOR+.5 and flat(here,hatch)<.8:
+	var c := HareSunkenHouse.HATCH.get_center()
+	var hatch := house.spot(c.x,HareSunkenHouse.LOFT,c.y)
+	if up>HareSunkenHouse.LOFT-.3 and flat(here,hatch)<1.15 and facing(hatch,.2):
+		suggest("E  벽장으로 내려가기",climb_down)
+		return
+	if up<HareSunkenHouse.LOFT-.8 and up>HareSunkenHouse.FLOOR+.5 and flat(here,hatch)<.8:
 		suggest("E  다락으로 올라가기",climb_loft)
 		return
-	if here.y<HareSunkenHouse.FLOOR+.3 and here.y>HareSunkenHouse.FLOOR-.2 and here.z>hatch.z+.3 and flat(here,hatch)<1.6 and facing(hatch+Vector3.DOWN*1.5,.3):
+	if up<HareSunkenHouse.FLOOR+.3 and up>HareSunkenHouse.FLOOR-.2 and here.z>hatch.z+.3 and flat(here,hatch)<1.6 and facing(hatch+Vector3.DOWN*1.5,.3):
 		suggest("E  벽장에 올라서기",climb_shelf)
 		return
-	var door := house.at(-3.15,HareSunkenHouse.YARD+1.,HareSunkenHouse.Z)
-	if stage==Stage.INSIDE and tries<SHAKES and flat(here,door)<1.15 and here.y<HareSunkenHouse.FLOOR and facing(door,.5):
-		suggest("E  문 열기" if tries==0 else "E  다시 열기",try_door)
+	var door := house.spot(-3.15,HareSunkenHouse.YARD+1.,HareSunkenHouse.Z)
+	if stage==Stage.INSIDE and tries<SHAKES and flat(here,door)<1.15 and up<HareSunkenHouse.FLOOR and facing(door,.5):
+		suggest("E  문 열기" if tries==0 else "E  더 세게 당기기",try_door)
+		return
+	var pane := house.spot(-.525,HareSunkenHouse.FLOOR+1.25,-HareSunkenHouse.Z)
+	if not spilled and flat(here,pane)<1.05 and up<HareSunkenHouse.FLOOR+.3 and facing(pane,.5):
+		suggest("E  창문 열기",open_window)
+
+# 구멍 턱을 짚고 다락 판자에 발을 디딘다.
+func climb_in() -> void:
+	if body.shovel.held:
+		body.shovel.sling()
+	var hole := grave.hole_middle()
+	if body.climb_to(Vector3(hole.x,house.position.y+HareSunkenHouse.LOFT+.01,hole.z),2.1):
+		body.sound.step("leaves",.4)
+
+func climb_down() -> void:
+	var c := HareSunkenHouse.HATCH.get_center()
+	if not body.climb_to(house.spot(c.x,HareSunkenHouse.FLOOR+HareSunkenHouse.SHELF+.01,c.y),2.1):
+		body.notice = "내려설 자리가 없음"
 
 func climb_out() -> void:
 	var middle := grave.hole_middle()
 	var best := Vector3.INF
 	var least := INF
-	for i in range(64):
+	for i in range(112):
 		var way := Vector2.from_angle(i/16.*TAU)
-		var far := grave.hole.size*.5+Vector2.ONE*(.3+.16*(i/16))
+		var far := grave.hole.size*.5+Vector2.ONE*(.3+.13*(i/16))
 		var p := Vector3(middle.x+way.x*far.x,0,middle.z+way.y*far.y)
-		p.y = grave.height(p)
 		# 파낸 비탈에 발을 디디므로 몸 둘레의 가장 높은 흙에 맞춘다.
+		p.y = ground_at(p)
 		for by: Vector2 in [Vector2(.2,0),Vector2(-.2,0),Vector2(0,.2),Vector2(0,-.2)]:
-			p.y = maxf(p.y,grave.height(p+Vector3(by.x,0,by.y))-.05)
+			p.y = maxf(p.y,ground_at(p+Vector3(by.x,0,by.y))-.05)
 		p.y += .05
 		if not body.fits(p,HareBody.GIRTH,HareBody.TALL[HareBody.Pose.STAND]):
 			continue
-		# 보는 쪽이면서 낮은 자리를 고른다.
-		var cost := p.y-(p-middle).normalized().dot(-body.now.basis.z)*.25+.2*(i/16)
+		# 구덩이 밖으로 한 번에 나가되 보는 쪽이면서 가까운 자리를 고른다.
+		var cost := maxf(0.,slope.ground(p.x,p.z)-p.y-.12)*3.+.13*(i/16)-(p-middle).normalized().dot(-body.now.basis.z)*.3
 		if cost<least:
 			least = cost
 			best = p
-	if best.is_finite() and body.climb_to(best,1.5):
-		if tries>0 and quake>0.:
-			quake = 0.
+	if best.is_finite() and body.climb_to(best,1.9):
+		quake = 0.
+		if been:
 			stage = Stage.OUT
 	else:
 		body.notice = "올라설 자리가 없음"
 
 func climb_shelf() -> void:
 	var c := HareSunkenHouse.HATCH.get_center()
-	if not body.climb_to(house.at(c.x,HareSunkenHouse.FLOOR+HareSunkenHouse.SHELF+.01,c.y),.9):
+	if not body.climb_to(house.spot(c.x,HareSunkenHouse.FLOOR+HareSunkenHouse.SHELF+.01,c.y),.9):
 		body.notice = "올라설 자리가 없음"
 
 func climb_loft() -> void:
 	for by: Vector2 in [Vector2(.75,.1),Vector2(-.75,.1),Vector2(0,.75),Vector2(.6,.5),Vector2(-.6,.5)]:
 		var c := HareSunkenHouse.HATCH.get_center()+by
-		if body.climb_to(house.at(c.x,HareSunkenHouse.LOFT+.01,c.y),1.5):
+		if body.climb_to(house.spot(c.x,HareSunkenHouse.LOFT+.01,c.y),1.5):
 			return
 	body.notice = "올라설 자리가 없음"
 
-# 문은 꿈쩍도 하지 않는다. 세 번째에 천장이 울기 시작한다.
+# 문은 꿈쩍도 하지 않는다. 세 번째에, 창을 이미 열었으면 두 번째에 천장이 울기 시작한다.
 func try_door() -> void:
 	tries += 1
 	body.busy = 1.2
 	var leaf := house.door
-	var grip := house.at(-2.98,HareSunkenHouse.YARD+1.05,HareSunkenHouse.Z-.07)
+	var grip := house.spot(-2.98,HareSunkenHouse.YARD+1.05,HareSunkenHouse.Z-.07)
 	var hard := 1.+tries*.5
 	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tween.tween_method(func(t: float) -> void:
@@ -716,15 +882,68 @@ func try_door() -> void:
 		,0.,1.,1.15)
 	tween.tween_callback(func() -> void:
 		body.figure.grasp = []
-		leaf.position = Vector3.ZERO)
+		leaf.position = Vector3.ZERO
+		think("안 열린다." if tries==1 else "흙으로 막혀 있는 듯하다."))
 	for i in range(3):
 		get_tree().create_timer(.1+i*.36,true,true).timeout.connect(func() -> void:
 			body.sound.play("res://assets/audio/sfx/wood_close.ogg",.45+.12*tries,.8)
 			body.sound.play_made("tear",.25+.1*tries,.8))
-	fall_dust(house.at(-3.1,HareSunkenHouse.YARD+1.95,HareSunkenHouse.Z-.15),20)
-	if tries>=SHAKES:
-		quake = .01
-		quake_next = clock+1.1
+	fall_dust(house.spot(-3.1,HareSunkenHouse.YARD+1.95,HareSunkenHouse.Z-.15),20)
+	if tries>=SHAKES or tries>=2 and spilled:
+		stir()
+
+func stir() -> void:
+	tries = SHAKES
+	quake = .01
+	quake_next = clock+1.6
+
+# 뻑뻑한 창을 옆으로 밀면 눌려 있던 흙이 방 안으로 쏟아진다.
+func open_window() -> void:
+	spilled = true
+	body.busy = 3.6
+	var pane := house.window
+	var edge := house.spot(-.86,HareSunkenHouse.FLOOR+1.28,-HareSunkenHouse.Z+.1)
+	var state := {"poured":0,"shown":-1.}
+	for beat: float in [.15,.6,1.02]:
+		get_tree().create_timer(beat,true,true).timeout.connect(func() -> void:
+			body.sound.play("res://assets/audio/sfx/wood_close.ogg",.4,.9)
+			body.sound.play_made("tear",.3,.8)
+			body.sense.hit(Vector3(.3,-.05,0),Vector3(0,-.1,-.1),.08))
+	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	tween.tween_method(func(t: float) -> void:
+		# 두 번은 꿈틀거리기만 하고 세 번째에 확 밀린다.
+		var give := .012*smoothstep(.15,.3,t)+.02*smoothstep(.6,.75,t)+.56*smoothstep(1.02,1.3,t)
+		pane.position = Vector3(give,0,.003*sin(t*60.)*(1.-smoothstep(1.2,1.4,t)))
+		if t<1.34:
+			var at := edge+Vector3(give,0,0)
+			body.figure.grasp = [at+Vector3(-.0,.1,0),at+Vector3(.05,-.12,0)]
+		else:
+			body.figure.grasp = []
+		var grown := smoothstep(1.2,2.9,t)
+		if grown>0. and grown-state.shown>.035 or grown>=1. and state.shown<1.:
+			state.shown = grown
+			house.spill(maxf(grown,.02))
+		while state.poured<int(64*smoothstep(1.15,2.6,t)):
+			state.poured += 1
+			var clod := lump_at(house.spot(dice.randf_range(-.84,-.3),HareSunkenHouse.FLOOR+dice.randf_range(.8,1.6),-HareSunkenHouse.Z+.07),dice.randf_range(.016,.06))
+			clod.linear_velocity = Vector3(dice.randf_range(-.5,.5),dice.randf_range(-.4,.5),dice.randf_range(.9,2.6))
+		# 밀려오는 흙에 뒷걸음친다.
+		if t>1.2 and body.global_position.z<house.position.z-HareSunkenHouse.Z+1.32:
+			body.move_and_collide(Vector3(0,0,.022))
+		,0.,3.2,3.2)
+	get_tree().create_timer(1.18,true,true).timeout.connect(func() -> void:
+		body.sound.thud("leaves",1.)
+		body.sound.play_made("tear",1.,.45)
+		body.sense.hit(Vector3(0,.2,.9),Vector3(.5,0,.2),.4)
+		fall_dust(house.spot(-.6,HareSunkenHouse.FLOOR+1.5,-HareSunkenHouse.Z+.3),40))
+	for beat: float in [1.5,1.8,2.2]:
+		get_tree().create_timer(beat,true,true).timeout.connect(func() -> void:
+			body.sound.step("dirt",.9)
+			body.sound.play_made("tear",.6,.6))
+	tween.tween_callback(func() -> void:
+		think("창밖이 전부 흙이다.")
+		if tries>=2:
+			stir())
 
 # 흔들릴 뿐 무너지지는 않는다. 밖으로 나가면 멎는다.
 func shake(dt: float) -> void:
@@ -740,23 +959,28 @@ func shake(dt: float) -> void:
 		rumble.play()
 		dust.one_shot = true
 		dust.emission_box_extents = Vector3(2.6,.02,2.2)
-		dust.global_position = Vector3(body.global_position.x,(HareSunkenHouse.LOFT-.08) if body.global_position.y<HareSunkenHouse.LOFT-.5 else grave.plane(body.global_position.z)-.2,body.global_position.z)
+		dust.global_position = Vector3(body.global_position.x,house.position.y+HareSunkenHouse.LOFT-.08 if low_floor() else grave.plane(body.global_position.z)-.2,body.global_position.z)
 		dust.restart()
 		for i in range(5):
 			crumb()
 	if shaken>0.:
 		body.sense.tremble(.62*smoothstep(0.,.8,shaken)*smoothstep(2.7,2.3,shaken)+.12)
 
+func low_floor() -> bool:
+	return body.global_position.y<house.position.y+HareSunkenHouse.LOFT-.5
+
 func crumb() -> void:
 	var p := body.global_position+Vector3(dice.randf_range(-1.6,1.6),0,dice.randf_range(-1.6,1.6))
-	p.x = clampf(p.x,house.middle.x-4.2,house.middle.x+4.2)
-	p.z = clampf(p.z,house.middle.y-2.4,house.middle.y+2.4)
-	p.y = HareSunkenHouse.LOFT-.14 if body.global_position.y<HareSunkenHouse.LOFT-.5 else grave.plane(p.z)-.25
+	p.x = clampf(p.x,house.position.x-4.2,house.position.x+4.2)
+	p.z = clampf(p.z,house.position.z-2.4,house.position.z+2.4)
+	p.y = house.position.y+HareSunkenHouse.LOFT-.14 if low_floor() else grave.plane(p.z)-.25
+	lump_at(p,dice.randf_range(.012,.035))
+
+func lump_at(p: Vector3,r: float) -> RigidBody3D:
 	var clod := RigidBody3D.new()
 	clod.mass = .3
 	clod.collision_layer = 4
 	clod.set_meta("surface","dirt")
-	var r := dice.randf_range(.012,.035)
 	var shape := SphereShape3D.new()
 	shape.radius = r
 	var holder := CollisionShape3D.new()
@@ -765,10 +989,12 @@ func crumb() -> void:
 	var shown := MeshInstance3D.new()
 	shown.mesh = HareBodyShovel.crumble(dice.randi()%4)
 	shown.scale = Vector3(r,r*.8,r)
-	shown.material_override = HareForm.skin(HareForm.KINDS.earth,true)
+	shown.material_override = HareForm.skin(HareSunkenHouse.DAMP,true)
+	shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	clod.add_child(shown)
 	add_child(clod)
 	clod.global_position = p
+	return clod
 
 # --- 두고 덮기 ---
 
@@ -778,56 +1004,156 @@ func nearest(p: Vector3) -> float:
 		best = minf(best,flat(p,q))
 	return best
 
-func highest() -> float:
-	var best := -INF
-	for q in bundle.spots():
-		best = maxf(best,q.y)
-	return best
+## 몸을 곧게 편 자리. feet 는 발끝, up 은 발에서 머리 쪽
+func straight(feet: Vector3,up: Vector3) -> void:
+	var y := up.normalized()
+	var z := (Vector3.UP-y*y.y).normalized() if absf(y.y)<.999 else Vector3.FORWARD
+	var at := Transform3D(Basis(y.cross(z),y,z),feet)
+	bundle.fold(at,0.,0.)
+	bundle.arms(at,1.38,.12,.06)
 
-# 어깨로 받쳐 구멍 쪽으로 민다. 한 번에 다 들어가지 않는다.
-func shove_in() -> void:
-	pushes += 1
-	body.busy = 1.
-	body.sound.thud("leaves",.4)
-	body.sense.hit(Vector3(0,-.4,-.5),Vector3(-.35,0,.1),.12)
+## 구멍 쪽으로 난 가로 방향. 시체가 있는 쪽에서 구멍으로 넣되 그쪽에 나무가 서 있으면 건너편에서 넣는다.
+func inward() -> Vector3:
 	var hole := grave.hole_middle()
-	var across := flat(bundle.middle(),hole)<.4
-	var force := across and pushes>2
-	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	tween.tween_method(func(t: float) -> void:
-		body.bend = sin(t*PI)
-		var close := bundle.middle()
-		var least := INF
+	var out := 1. if bundle.middle().x>hole.x else -1.
+	for far: float in [.7,1.1,1.5,1.9]:
+		if slope.trunk_near(Vector2(hole.x+out*far,hole.z))<.32:
+			return Vector3(out,0,0)
+	return Vector3(-out,0,0)
+
+## 시체 쪽으로 고개를 돌린다.
+func watch(p: Vector3) -> void:
+	var by := p-body.now.origin
+	body.look.x = lerp_angle(body.look.x,atan2(-by.x,-by.z),.05)
+	body.facing = body.look.x
+	body.look.y = lerpf(body.look.y,clampf(atan2(by.y,Vector2(by.x,by.z).length()),-1.1,-.3),.05)
+
+# 몸이 지나갈 자리에 빼 둔 기와는 손으로 옆에 밀어 놓는다.
+func clear_tiles(hole: Vector3,up: Vector3) -> void:
+	var n := 0
+	for one in stacked:
+		var by := one.global_position-hole
+		if absf(by.z)>.55 or by.x*up.x<-.3:
+			continue
+		var side := 1. if by.z>0. else -1.
+		var at := one.global_position
+		at.z = hole.z+side*(.72+.05*(n%3))
+		at.y = ground_at(at)+.05+.03*(n%3)
+		create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).tween_property(one,"global_position",at,.35+.08*n).set_trans(Tween.TRANS_SINE)
+		n += 1
+	if n>0:
+		body.sound.play_made("tile",.35,1.1)
+
+## 두 손으로 몸의 그 자리를 받친다. 멀면 놓는다.
+func hold(p: Vector3,on: bool) -> void:
+	body.figure.grasp.clear()
+	if on and p.distance_to(body.now.origin)<1.2:
+		body.figure.grasp.append_array([p+Vector3(-.12,.06,0),p+Vector3(.12,.06,0)])
+
+# 발을 구멍 쪽으로 두고 곧게 눕힌다. 주인공은 어깨 옆으로 옮겨 앉는다.
+func lay_straight() -> void:
+	laid = true
+	if body.shovel.held:
+		body.shovel.sling()
+	body.busy = 2.3
+	var hole := grave.hole_middle()
+	side_in = inward()
+	var to := side_in
+	var feet := hole-to*(grave.hole.size.x*.5+.02)
+	feet.y = 0.
+	# 울퉁불퉁한 흙 위에 얹히게 기울기와 높이를 맞춘다.
+	var lean := (ground_at(feet-to*1.5)-ground_at(feet-to*.1))/1.4
+	var base := -INF
+	for i in range(9):
+		var far := i*.21
+		for off: float in [-.12,.12]:
+			base = maxf(base,ground_at(feet-to*far+Vector3(0,0,off))-lean*far)
+	feet.y = base+.12
+	var up := (-to+Vector3.UP*lean).normalized()
+	bundle.still(true)
+	var from := {}
+	for label: String in bundle.parts:
+		from[label] = bundle.parts[label].global_transform
+	straight(feet,up)
+	var goal := {}
+	for label: String in bundle.parts:
+		goal[label] = bundle.parts[label].global_transform
+	var start := body.global_position
+	var beside := feet+up*1.28+Vector3(0,0,.62 if start.z>hole.z else -.62)
+	if slope.trunk_near(Vector2(beside.x,beside.z))<.27:
+		beside.z = hole.z*2.-beside.z
+	var set_to := func(t: float) -> void:
+		var w := smoothstep(.12,.95,t)
 		for label: String in bundle.parts:
-			var part: RigidBody3D = bundle.parts[label]
-			part.sleeping = false
-			var gap := hole-part.global_position
-			var level := Vector2(gap.x,gap.z).length()
-			if part.global_position.y>hole.y-.1 and level>.12:
-				var push := Vector3(gap.x,0,gap.z).normalized()*lerpf(17.,9.,clampf(level,0.,1.))
-				if level>.45:
-					push.y = 4.2
-				# 허리가 구멍에 걸쳐 누우면 접어서 넣는다. 팔다리와 머리는 들리고 허리는 눌린다.
-				if across:
-					push.y = 15. if level>.3 else -16.
-				# 두 번 밀어도 걸려 있으면 구멍 턱을 비집고 들어간다.
-				if force:
-					push.y = -14.
-				part.set_collision_mask_value(1,not force or level>1.)
-				part.apply_central_force(push*part.mass*sin(t*PI))
-			else:
-				part.set_collision_mask_value(1,true)
-			if part.global_position.distance_to(body.global_position)<least:
-				least = part.global_position.distance_to(body.global_position)
-				close = part.global_position
-		var side := Vector3(cos(body.look.x),0,-sin(body.look.x))
-		body.figure.grasp = [close-side*.14+Vector3.UP*.08,close+side*.14+Vector3.UP*.08]
-		,0.,1.,.95)
+			var now := (from[label] as Transform3D).interpolate_with(goal[label],w)
+			now.origin.y += sin(w*PI)*.10
+			bundle.parts[label].global_transform = now
+		var at := start.lerp(beside,smoothstep(0.,.7,t))
+		var hit := body.ray(at*Vector3(1,0,1)+Vector3.UP*(start.y+1.),at*Vector3(1,0,1)+Vector3.UP*(start.y-1.5))
+		at.y = (hit.position.y if not hit.is_empty() else ground_at(at))+.02
+		body.global_position = at
+		body.velocity = Vector3.ZERO
+		body.bend = .45*smoothstep(.1,.35,t)*(1.-smoothstep(.85,1.,t))
+		body.figure.aside = .62*body.bend/.45
+		var chest: Vector3 = bundle.parts["chest"].global_position
+		watch(chest-up*.25)
+		hold(chest+up*.16,t>.2 and t<.88)
+	# 오가며 밟은 자리와 몸이 놓이는 자리의 풀은 눕는다.
+	for i in range(5):
+		slope.flatten(beside.lerp(hole,i/4.),up,.5)
+		slope.flatten(feet+up*i*.4,up,.5)
+	clear_tiles(hole,up)
+	set_to.call(0.)
+	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	tween.tween_method(set_to,0.,1.,2.2)
 	tween.tween_callback(func() -> void:
 		body.bend = 0.
-		body.figure.grasp = []
-		for label: String in bundle.parts:
-			(bundle.parts[label] as RigidBody3D).set_collision_mask_value(1,true))
+		body.figure.grasp = [])
+	body.sound.thud("leaves",.35)
+
+# 겨드랑이를 받치고 발부터 비스듬히 내려 다락 판자에 곧게 눕힌다.
+func lower_in() -> void:
+	lowered = true
+	body.busy = 5.2
+	var hole := grave.hole_middle()
+	var to := side_in
+	var up: Vector3 = (bundle.parts["head"].global_position-bundle.parts["hip"].global_position).normalized()
+	var two := bundle.grips()
+	var feet := (two[0]+two[1])*.5-up*.12
+	# 몸이 구덩이 옆 흙에 파묻히지 않을 만큼 세운다.
+	var clear := .3
+	for i in range(2,9):
+		var far := i*.2
+		clear = maxf(clear,atan2(ground_at(hole-to*far)+.14-hole.y-.13,far))
+	clear = minf(clear,1.2)
+	var steep := maxf(.92,clear)
+	var tall := hole.y-(house.position.y+HareSunkenHouse.LOFT)-.12
+	var deep := tall/sin(steep)
+	var tilted := func(angle: float) -> Vector3: return -to*cos(angle)+Vector3.UP*sin(angle)
+	var landed: Vector3 = hole-(tilted.call(steep) as Vector3)*deep
+	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	tween.tween_method(func(t: float) -> void:
+		var a := smoothstep(0.,.2,t)
+		var b := smoothstep(.14,.68,t)
+		var c := smoothstep(.70,.95,t)
+		var angle := lerpf(clear,steep,smoothstep(.1,.5,t))*(1.-c)
+		var line: Vector3 = tilted.call(angle)
+		var at := hole+Vector3.UP*.13*(1.-b)-line*lerpf(.12,deep,b)
+		at = at.lerp(landed+to*.12,c)
+		straight(feet.lerp(at,a)+Vector3.UP*sin(a*PI)*.12,up.slerp(line,a))
+		body.bend = .45*smoothstep(0.,.12,t)*(1.-smoothstep(.74,.9,t))
+		body.figure.aside = .62*body.bend/.45
+		var chest: Vector3 = bundle.parts["chest"].global_position
+		hold(chest+line*.18,t<.7)
+		watch(hole.lerp(chest,.55))
+		,0.,1.,5.)
+	tween.tween_callback(func() -> void:
+		body.bend = 0.
+		body.figure.grasp = [])
+	for beat: Array in [[.8,"leaves",.3],[2.,"leaves",.35],[3.3,"wood",.4],[4.6,"wood",.55]]:
+		get_tree().create_timer(beat[0],true,true).timeout.connect(func() -> void:
+			body.sound.thud(beat[1],beat[2])
+			body.sense.hit(Vector3(0,-.25,-.1),Vector3(-.1,0,.05),.08))
 
 func close_roof() -> void:
 	body.busy = 3.4
@@ -845,6 +1171,8 @@ func close_roof() -> void:
 				stage = Stage.COVER)
 
 func follow(dt: float) -> void:
+	if grave==null and body.act==HareBody.Act.WALK and pits.any(func(pit: HareGrave) -> bool: return pit.kind==HareGrave.Kind.ROOTS and pit.knocks>=3):
+		think("나무 밑이라 뿌리가 많네.")
 	var goal: float = [0.,.12,.34,.42,.5,.62,.8,1.][stage]
 	if stage==Stage.HAUL:
 		goal = lerpf(.0,.2,clampf(-body.global_position.z/40.,0.,1.))

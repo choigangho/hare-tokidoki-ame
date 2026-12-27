@@ -10,13 +10,32 @@ const TOSS := 1.98
 const DONE := 2.3
 const BLADE := .29
 const LONG := 1.06
-const REACH := 2.4
+const REACH := 3.
+## 선 채로 날이 닿는 거리와, 한 발 다가서면 닿는 거리
+const NEAR := 1.02
+const FAR := 1.6
+## 찌르기: 두 번 내리찍는 때와 끝나는 때
+const JABS := [.36,.74]
+const JABBED := 1.02
 ## 지금 집을 수 있는지. 장면이 끈다.
 var loose := true
 const SOIL := "res://assets/textures/cc0/Ground037/Ground037_1K-JPG_Color.jpg"
 const SOIL_BUMPS := "res://assets/textures/cc0/Ground037/Ground037_1K-JPG_NormalGL.jpg"
 var body: HareBody
 var held := false
+## 등 뒤 벨트에 끼워 두 손이 빈 상태. 장면이 belted 를 켜면 E 로 끼우고 F 로 뺀다.
+var slung := false
+var belted := false
+## 손에서 벨트로 옮겨 간 정도
+var stow := 0.
+## 벨트에서 빼는 동안 눌러 둔 한 삽
+var eager := false
+var came := Transform3D.IDENTITY
+var coming := 0.
+## 아직 파지 않은 땅을 겨눴을 때 팔 땅을 만들어 주는 것(자리 → HareDigPatch 나 null), 찌를 것이 있는지([patch, 번호, 자리] 나 [])
+var opens := Callable()
+var jabs := Callable()
+var jab := -1
 var stuck_at := Transform3D.IDENTITY
 var model: Node3D
 var lump: Node3D
@@ -163,13 +182,16 @@ func clod() -> Node3D:
 # --- 들기와 꽂아 두기 ---
 
 func near() -> bool:
-	return loose and not held and model.visible and body.global_position.distance_to(Geometry3D.get_closest_point_to_segment(body.global_position,stuck_at.origin,stuck_at*Vector3(0,LONG,0)))<1.5
+	return loose and not held and not slung and model.visible and body.global_position.distance_to(Geometry3D.get_closest_point_to_segment(body.global_position,stuck_at.origin,stuck_at*Vector3(0,LONG,0)))<1.5
 
 func hand_or_plant() -> bool:
 	if near():
 		held = true
 		body.sound.step("metal",.35)
 		body.sense.hit(Vector3(0,-.12,0),Vector3(-.1,0,.1),0.)
+		return true
+	if held and belted:
+		sling()
 		return true
 	if held:
 		var spot := body.global_position+Vector3(-sin(body.look.x),0,-cos(body.look.x))*.65
@@ -182,11 +204,27 @@ func hand_or_plant() -> bool:
 		return true
 	return false
 
+func sling() -> void:
+	if not held and not slung:
+		came = model.global_transform
+		coming = 1.
+		stow = 0.
+	held = false
+	slung = true
+	eager = false
+	body.sound.step("leaves",.3)
+
+func draw() -> void:
+	eager = true
+	slung = false
+	held = true
+	body.sound.step("leaves",.25)
+
 func asked() -> bool:
 	var on := Input.is_physical_key_pressed(KEY_F) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 	if not on:
 		again = false
-	return held and on and not again
+	return held and stow<.05 and (on or eager) and not again
 
 # --- 한 삽 ---
 
@@ -200,31 +238,62 @@ func aim() -> bool:
 		var by: Vector3 = hit.position-body.global_position
 		by.y = 0.
 		if by.length()>.05:
-			flat = by.normalized()*clampf(by.length(),.58,.84)
+			flat = by.normalized()*clampf(by.length(),.58,FAR if opens.is_valid() else NEAR)
 	var over := body.global_position+flat
-	hit = body.ray(over+Vector3.UP*.9,over+Vector3.DOWN*.75)
-	if hit.is_empty() or not hit.collider.has_meta("dig"):
+	hit = body.ray(over+Vector3.UP*.9,over+Vector3.DOWN*1.3)
+	if hit.is_empty() and not opens.is_valid():
 		return false
-	patch = hit.collider.get_meta("dig")
-	if not patch.inside(hit.position):
+	# 뚫린 구멍 위를 겨눴으면 밑에 닿는 것이 없다. 그 둘레를 판다.
+	target = over if hit.is_empty() else hit.position
+	if not hit.is_empty() and hit.collider.has_meta("dig"):
+		patch = hit.collider.get_meta("dig")
+	elif opens.is_valid():
+		patch = opens.call(target)
+		if patch==null:
+			return false
+	else:
 		return false
-	target = hit.position
+	if not patch.inside(target):
+		# 가장자리를 겨눴으면 조금 안쪽을 판다.
+		var edge := patch.count*HareDigPatch.CELL-.32
+		var near := Vector3(clampf(target.x,patch.position.x+.32,patch.position.x+edge),0,clampf(target.z,patch.position.z+.32,patch.position.z+edge))
+		if Vector2(near.x-target.x,near.z-target.z).length()>.8 or not patch.inside(near):
+			return false
+		target = near
+	target = patch.lure(target)
+	target.y = patch.height(target)
 	way = flat.normalized()
 	side = Vector3(-way.z,0,way.x)
 	return true
 
 func begin() -> bool:
+	eager = false
 	if body.pose!=HareBody.Pose.STAND or body.depth>.2:
 		return false
-	if not aim():
-		body.notice = "여기는 팔 수 없음"
+	jab = -1
+	if jabs.is_valid():
+		var found: Array = jabs.call()
+		if not found.is_empty():
+			patch = found[0]
+			jab = found[1]
+			target = found[2]
+			way = (target-body.global_position)*Vector3(1,0,1)
+			way = way.normalized() if way.length()>.05 else Vector3(-sin(body.look.x),0,-cos(body.look.x))
+			side = Vector3(-way.z,0,way.x)
+	if jab<0 and not aim():
+		if not opens.is_valid():
+			body.notice = "여기는 팔 수 없음"
 		again = true
 		return false
 	body.velocity = Vector3.ZERO
 	body.facing = atan2(-way.x,-way.z)
 	beat = 0
 	clang = -1.
-	bite = .16
+	bite = .19
+	load_size = 0.
+	if jab>=0:
+		body.enter(HareBody.Act.DIG)
+		return true
 	throw_to = patch.dump_spot(body.global_position,side,way)
 	hand_side = signf((throw_to-body.global_position).dot(side))
 	if hand_side==0.:
@@ -234,10 +303,26 @@ func begin() -> bool:
 
 func stroke(dt: float) -> void:
 	body.motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
-	body.velocity = Vector3(0,-1.5,0)
+	# 조금 먼 데를 겨눴으면 삽을 내리기 전에 한 발 다가선다.
+	var gap := Vector2(target.x-body.global_position.x,target.z-body.global_position.z).length()-NEAR-.03
+	body.velocity = way*(clampf(gap*9.,0.,1.7) if gap>0. and beat==0 else 0.)+Vector3(0,-1.5,0)
 	body.move_and_slide()
 	recoil = move_toward(recoil,0.,dt*4.)
 	var t := body.clock
+	if jab>=0:
+		if beat<JABS.size() and t>=JABS[beat]:
+			beat += 1
+			recoil = .7
+			body.sound.play_made("board",.8,.8+.1*beat)
+			body.sense.hit(Vector3(0,-.45,-.2),Vector3(-.3,0,.12),.16)
+			patch.call("poke",jab)
+			var next: Array = jabs.call()
+			if next.is_empty() or next[1]!=jab:
+				beat = JABS.size()
+		if t>=JABBED:
+			body.stride = 0.
+			body.enter(HareBody.Act.WALK)
+		return
 	if beat==0 and t>=HIT:
 		beat = 1
 		var room := patch.cover(target)
@@ -304,15 +389,41 @@ func eye() -> float:
 
 func twist() -> Vector3:
 	var t := body.clock
+	if jab>=0:
+		return Vector3(-.05*stoop,0,0)
 	var turn := smoothstep(PRY,TOSS,t)*(1.-smoothstep(TOSS,DONE,t))
 	# 파는 동안 눈은 날 끝을 본다. 발밑을 똑바로 내려다보고 있었으면 고개를 조금 든다.
 	var raised := maxf(0.,-1.08-body.look.y)
 	return Vector3(raised-.16*stoop*(1. if raised==0. else .3),-turn*.32*hand_side,-turn*.06*hand_side)
 
+## 등에 찬 삽은 제 눈에 안 보인다. 눈앞의 옷을 지운 틈으로 비치지 않게 그림자만 남긴다.
+func unseen(on: bool) -> void:
+	var way := GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if on else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for one: GeometryInstance3D in model.find_children("*","GeometryInstance3D",true,false)+([model] if model is GeometryInstance3D else []):
+		one.cast_shadow = way
+
+## 벨트에 끼운 자리. 날의 어깨가 벨트에 걸리고 자루는 엉덩이 뒤로 비스듬히 내려간다.
+func belt() -> Transform3D:
+	var figure := body.figure
+	var space := figure.space()
+	var hips := space*figure.where("pelvis")
+	var spine := (space*figure.where("spine_03")-hips).normalized()
+	var back := Vector3(sin(body.facing),0,cos(body.facing))
+	back = (back-spine*back.dot(spine)).normalized()
+	var across := spine.cross(back)
+	return Transform3D(frame(-spine-across*.42,back),hips+spine*.40+back*.165+across*.1)
+
 func _process(_dt: float) -> void:
-	if not held:
+	if not held and not slung:
 		return
 	model.visible = true
+	stow = move_toward(stow,1. if slung else 0.,_dt/.65)
+	coming = move_toward(coming,0.,_dt/.45)
+	unseen(slung and stow>.85 and not body.figure.outside)
+	if slung and stow>=1.:
+		stoop = move_toward(stoop,0.,_dt*3.)
+		model.global_transform = belt()
+		return
 	var at := body.seen
 	var ahead := Vector3(-sin(body.look.x),0,-cos(body.look.x))
 	var right := Vector3(cos(body.look.x),0,-sin(body.look.x))
@@ -331,7 +442,17 @@ func _process(_dt: float) -> void:
 			shaft = (Vector3.DOWN+back*.1) if body.pose!=HareBody.Pose.LIE else back
 			face = -back+Vector3.UP*.2
 			model.visible = body.pose!=HareBody.Pose.LIE
-		model.global_transform = Transform3D(frame(shaft,face),tip)
+		var now := Transform3D(frame(shaft,face),tip)
+		if coming>0.:
+			now = now.interpolate_with(came,smoothstep(0.,1.,coming))
+		if stow>0.:
+			# 오른쪽 허리를 돌아 등 뒤로 간다.
+			var w := smoothstep(0.,1.,stow)
+			now = now.interpolate_with(belt(),w)
+			now.origin += right*sin(w*PI)*.38
+			tip = now.origin
+			shaft = now.basis.y
+		model.global_transform = now
 		return
 	var t := body.clock
 	var up := Vector3.UP
@@ -340,6 +461,22 @@ func _process(_dt: float) -> void:
 	var into := bite
 	if clang>=0.:
 		into = maxf(0.,patch.cover_was)
+	if jab>=0:
+		var from := (at+way*.24+up*1.06-target).normalized()
+		var low := target-from*.02
+		var parts := [[0.,rest_tip,rest_dir,up],[JABS[0]-.12,target+from*.3,from,way],[JABS[0],low,from,way],[JABS[0]+.06,low,from,way],[JABS[1]-.13,target+from*.24,from,way],[JABS[1],low,from,way],[JABS[1]+.06,low,from,way],[JABBED,rest_tip,rest_dir,up]]
+		for i in range(parts.size()-1):
+			if t>=parts[i][0] and (t<parts[i+1][0] or i==parts.size()-2):
+				var w := smoothstep(0.,1.,clampf((t-parts[i][0])/(parts[i+1][0]-parts[i][0]),0.,1.))
+				tip = parts[i][1].lerp(parts[i+1][1],w)
+				shaft = (parts[i][2] as Vector3).normalized().slerp((parts[i+1][2] as Vector3).normalized(),w)
+				face = (parts[i][3] as Vector3).normalized().slerp((parts[i+1][3] as Vector3).normalized(),w)
+				break
+		stoop = .55*smoothstep(0.,.25,t)*(1.-smoothstep(JABS[1]+.06,JABBED,t))
+		model.global_transform = Transform3D(frame(shaft,face),tip)
+		if flying<0.:
+			lump.visible = false
+		return
 	var keys := [
 		[0.,rest_tip,rest_dir,up],
 		[LIFT,target-way*.1+up*.36+side*.03,(up-way*.3+side*.1),way],
@@ -376,7 +513,7 @@ func pose_figure(figure: HareBodyFigure,at: Vector3,ahead: Vector3,right: Vector
 	figure.base("Idle_Loop",0.)
 	var up := Vector3.UP
 	var t := body.clock
-	var turn := smoothstep(PRY,TOSS,t)*(1.-smoothstep(TOSS,DONE,t))*hand_side
+	var turn := smoothstep(PRY,TOSS,t)*(1.-smoothstep(TOSS,DONE,t))*hand_side if jab<0 else 0.
 	var bend := (up+ahead*(.12+stoop*.62)+right*turn*.12).normalized()
 	var front := ahead.rotated(up,-turn*.5)
 	figure.torso(at+up*(.9-stoop*.1)-ahead*(.12+stoop*.12),bend,front,(bend+ahead*.12).normalized(),front.rotated(up,-turn*.25))
@@ -393,7 +530,7 @@ func hands(figure: HareBodyFigure,ahead: Vector3,right: Vector3) -> void:
 ## 삽날을 밟는 오른발. 발 맞추기가 끝난 뒤에 덮어쓴다.
 func stamp(figure: HareBodyFigure) -> void:
 	var t := body.clock
-	if body.act!=HareBody.Act.DIG or t<HIT or t>PRY+.1:
+	if body.act!=HareBody.Act.DIG or jab>=0 or t<HIT or t>PRY+.1:
 		return
 	if clang>=0. and clang<HIT+.15:
 		return
@@ -406,7 +543,7 @@ func stamp(figure: HareBodyFigure) -> void:
 
 ## 걸을 때 삽을 쥔 오른손
 func carry(figure: HareBodyFigure) -> void:
-	if not held or not model.visible or body.act!=HareBody.Act.WALK or body.pose==HareBody.Pose.LIE:
+	if not held and (not slung or stow>.75) or not model.visible or body.act!=HareBody.Act.WALK or body.pose==HareBody.Pose.LIE:
 		return
 	var right := Vector3(cos(body.look.x),0,-sin(body.look.x))
 	var spot := tip+shaft.normalized()*.5

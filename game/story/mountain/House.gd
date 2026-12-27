@@ -11,15 +11,23 @@ const LINTEL := 1.8
 ## 벽장 천장 구멍
 const HATCH := Rect2(.08,-1.74,.76,.74)
 const SHELF := .6
+## 막 쏟아진 축축한 속흙
+const DAMP := ["cc0/Ground037/Ground037_1K-JPG",.9,Color(.27,.20,.16),.95,"dirt"]
 var form := HareForm.new()
 var dice := RandomNumberGenerator.new()
 var clods := FastNoiseLite.new()
 var door: Node3D
 var rafters: Array[MeshInstance3D] = []
-var middle := HareSlope.REST
+var window: Node3D
+var mess: MeshInstance3D
 
+## 짓는 동안의 자리. 용마루 가운데가 원점이다.
 func at(x: float,y: float,z: float) -> Vector3:
-	return Vector3(middle.x+x,y,middle.y+z)
+	return Vector3(x,y,z)
+
+## 집이 놓인 뒤의 세상 자리
+func spot(x: float,y: float,z: float) -> Vector3:
+	return position+Vector3(x,y,z)
 
 func build() -> void:
 	dice.seed = 31
@@ -226,21 +234,25 @@ func loft() -> void:
 			add_child(shown)
 			rafters.append(shown)
 
+## hole 은 집 가운데에서 잰 네모
 func clear_rafters(hole: Rect2) -> void:
 	for one in rafters:
 		var x := one.position.x
-		if x>hole.position.x-.03 and x<hole.end.x+.03 and signf(one.position.z-middle.y)==signf(hole.get_center().y-middle.y):
+		if x>hole.position.x-.03 and x<hole.end.x+.03 and signf(one.position.z)==signf(hole.get_center().y):
 			one.visible = false
 
 # --- 흙이 눌린 창과 문 ---
 
 func openings() -> void:
 	var f := FLOOR
+	# 뒤쪽 창의 한 짝은 옆으로 밀린다.
+	window = Node3D.new()
+	add_child(window)
 	for i in range(4):
 		sash(Vector3(-1.35+i*.9,f,Z),Vector3.RIGHT,.9,LINTEL,4,i==2)
 	for i in range(2):
 		sash(Vector3(2.775+i*.75,f+.7,Z),Vector3.RIGHT,.75,LINTEL-.7,3,false)
-		sash(Vector3(-.525+i*.75,f+.75,-Z),Vector3.LEFT,.75,LINTEL-.75,3,false)
+		sash(Vector3(-.525+i*.75,f+.75,-Z+.03*(1-i)),Vector3.LEFT,.75,LINTEL-.75,3,false,window if i==0 else null)
 		sash(Vector3(X,f+.45,-.15+i*.9),Vector3.FORWARD,.9,LINTEL-.45,3,i==0)
 	sash(Vector3(-X,YARD+1.15,-.6),Vector3.BACK,1.2,.8,2,false)
 	# 현관문. 두 짝 가운데 한 짝이 흔들린다.
@@ -275,7 +287,7 @@ func sash(low: Vector3,side: Vector3,wide: float,tall: float,rows: int,cracked: 
 		bar.call(0.,tall*.5,.018,tall,.022)
 	frame.pour()
 	pressed(base,side,inward,wide,tall,cracked)
-	glass(base,side,inward,wide,tall)
+	glass(base,side,inward,wide,tall,into)
 
 # 유리에 눌린 흙. 닿은 데는 납작하고 덜 닿은 데는 움푹하다. 뿌리와 잔돌이 박혀 있다.
 func pressed(base: Vector3,side: Vector3,inward: Vector3,wide: float,tall: float,loose: bool) -> void:
@@ -349,7 +361,7 @@ func pressed(base: Vector3,side: Vector3,inward: Vector3,wide: float,tall: float
 			roots.root("bark",line,thick,false)
 	roots.pour()
 
-func glass(base: Vector3,side: Vector3,inward: Vector3,wide: float,tall: float) -> void:
+func glass(base: Vector3,side: Vector3,inward: Vector3,wide: float,tall: float,into: Node3D = null) -> void:
 	var pane := QuadMesh.new()
 	pane.size = Vector2(wide-.06,tall-.06)
 	var shown := MeshInstance3D.new()
@@ -365,7 +377,49 @@ func glass(base: Vector3,side: Vector3,inward: Vector3,wide: float,tall: float) 
 	shown.material_override = skin
 	shown.layers = 2
 	shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(shown)
+	(into if into else self).add_child(shown)
+
+# --- 창을 열면 쏟아지는 흙. grown 0~1 만큼 창틀에서 바닥까지 흘러내린 모양이다. ---
+
+func spill(grown: float) -> void:
+	if not mess:
+		heap()
+	# 창턱에서 흘러내려 높이와 길이가 함께 자란다.
+	mess.scale = Vector3(1.,maxf(.01,grown),.35+.65*grown)
+	if grown>=1. and not mess.has_meta("solid"):
+		mess.set_meta("solid",true)
+		var solid := HareForm.body_of(mess.mesh.get_faces(),"dirt")
+		solid.position = mess.position
+		add_child(solid)
+
+func heap() -> void:
+	mess = MeshInstance3D.new()
+	mess.material_override = HareForm.skin(DAMP,true)
+	mess.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mess.layers = 2
+	mess.position = at(-.7,FLOOR-.012,-Z+.02)
+	add_child(mess)
+	const N := 30
+	const WIDE := .95
+	const LONG := 1.15
+	var made := SurfaceTool.new()
+	made.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in range(N+1):
+		for i in range(N+1):
+			var u := i/float(N)*2.-1.
+			var v := k/float(N)
+			# 창턱에서는 창 너비로 나오고 바닥에서 퍼진다.
+			var side := absf(u)*WIDE/lerpf(.44,WIDE,smoothstep(0.,.6,v))
+			var lump := clods.get_noise_2d(u*3.1,v*4.+7.)*.09+clods.get_noise_2d(u*11.,v*11.)*.035
+			made.set_smooth_group(0)
+			made.add_vertex(Vector3(u*WIDE,maxf(0.,(1.22*pow(1.-v,1.35)+lump)*smoothstep(1.,.45,side)),v*LONG))
+	for k in range(N):
+		for i in range(N):
+			var a := k*(N+1)+i
+			for c: int in [a,a+1,a+N+2,a,a+N+2,a+N+1]:
+				made.add_index(c)
+	made.generate_normals()
+	mess.mesh = made.commit()
 
 # --- 다다미. 한 장마다 결과 천 테두리가 있고 조금씩 꺼지고 들떴다. ---
 

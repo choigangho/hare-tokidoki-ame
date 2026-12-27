@@ -57,6 +57,10 @@ func inside(p: Vector3) -> bool:
 	var far := count*CELL-edge
 	return p.x-position.x>edge and p.z-position.z>edge and p.x-position.x<far and p.z-position.z<far
 
+## 겨눈 데를 조금 고쳐 준다. 파야 할 것이 바로 옆에 있으면 그쪽을 판다.
+func lure(p: Vector3) -> Vector3:
+	return p
+
 ## 묻힌 단단한 것을 칠 때 나는 소리(BodySound.play_made)
 func knock_sound(_p: Vector3) -> String:
 	return "tile"

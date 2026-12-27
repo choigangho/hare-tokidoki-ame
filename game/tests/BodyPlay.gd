@@ -10,6 +10,11 @@ var film := false
 var queue: Array[String] = []
 var left := 0
 var held_now := ""
+var seek := ""
+var job := ""
+var rest := 0
+var tapping := ""
+var look_for := ""
 var drag := Vector2.ZERO
 var shots := 0
 var every := 0
@@ -101,6 +106,21 @@ func _physics_process(_dt: float) -> void:
 		return
 	if left>0:
 		left -= 1
+		if job!="":
+			labour(b)
+			return
+		if look_for!="":
+			var by: Vector3 = yard.call("mark",look_for)-b.now.origin
+			var turn := Vector2(wrapf(atan2(-by.x,-by.z)-b.look.x,-PI,PI),atan2(by.y,Vector2(by.x,by.z).length())-b.look.y)
+			mouse((-turn*60.).limit_length(16.))
+			if left==0:
+				look_for = ""
+			return
+		if seek!="" and (left==0 or yard.guide.hint.contains(seek)):
+			say("  %.2fs 안내 %s %s"%[frame/60.,seek,"나옴" if yard.guide.hint.contains(seek) else "안 나옴"])
+			seek = ""
+			left = 0
+			return
 		if drag!=Vector2.ZERO:
 			mouse(drag)
 		if left==0:
@@ -119,6 +139,29 @@ func _physics_process(_dt: float) -> void:
 		busy = false
 		say("끝: "+report())
 		finish.call_deferred()
+
+func labour(b: HareBody) -> void:
+	var hint: String = yard.guide.hint
+	if tapping!="":
+		key(tapping,false)
+		tapping = ""
+	if hint.contains(job) or left==0:
+		say("  %.2fs 할 일 %s %s: %s"%[frame/60.,job,"나옴" if hint.contains(job) else "안 나옴",report()])
+		job = ""
+		left = 0
+		return
+	if b.act!=HareBody.Act.WALK or b.busy>0.:
+		rest = 14
+		return
+	var by: Vector3 = yard.call("mark","할 일")-b.now.origin
+	var turn := Vector2(wrapf(atan2(-by.x,-by.z)-b.look.x,-PI,PI),atan2(by.y,Vector2(by.x,by.z).length())-b.look.y)
+	if turn.length()>.02:
+		mouse((-turn*40.).limit_length(13.))
+	rest -= 1
+	if rest<=0 and turn.length()<.12 and hint!="" and not b.shovel.eager:
+		tapping = hint.substr(0,1)
+		key(tapping,true)
+		rest = 24
 
 # 사람이 하듯 가려는 쪽으로 마우스를 천천히 돌리며 앞(W)이나 뒤(S)로 걷는다.
 func steer() -> void:
@@ -161,8 +204,14 @@ func run(word: String) -> void:
 		every = int(float(parts[1])*60.)
 	elif head=="to":
 		# to:x,z[:키[:초[:가까이]]] 그 자리까지 간다. 키가 S 면 등지고 뒷걸음으로 간다.
-		var spot := parts[1].split(",")
-		goal = Vector2(float(spot[0]),float(spot[1]))
+		# to:이름 이나 to:@x,z(장면이 정한 기준에서) 도 된다.
+		var at := parts[1].trim_prefix("@")
+		var spot := at.split(",")
+		if at!=parts[1] or spot.size()<2:
+			var found: Vector3 = yard.call("mark",parts[1])
+			goal = Vector2(found.x,found.z)
+		else:
+			goal = Vector2(float(spot[0]),float(spot[1]))
 		goal_key = parts[2] if parts.size()>2 else "W"
 		goal_time = int((float(parts[3]) if parts.size()>3 else 20.)*60.)
 		goal_near = float(parts[4]) if parts.size()>4 else .35
@@ -175,6 +224,19 @@ func run(word: String) -> void:
 		patience = 2.
 	elif head=="wait":
 		left = int(float(parts[1])*60.)
+	elif head=="work":
+		# work:글자[:초] 사람이 하듯 안내를 따라 한다. E 가 나오면 누르고, F 가 나오면 할 일(mark)을 겨누고 누른다. 글자가 나오면 끝.
+		job = parts[1]
+		left = int((float(parts[2]) if parts.size()>2 else 60.)*60.)
+		rest = 20
+	elif head=="aim":
+		# aim:이름[:초] 장면이 mark(이름) 으로 알려 주는 것을 마우스로 겨눈다.
+		look_for = parts[1]
+		left = int((float(parts[2]) if parts.size()>2 else 1.2)*60.)
+	elif head=="till":
+		# till:글자[:초] 화면 안내에 그 글자가 나올 때까지 누르던 키를 그대로 두고 기다린다.
+		seek = parts[1]
+		left = int((float(parts[2]) if parts.size()>2 else 10.)*60.)
 	elif head=="mouse":
 		var by := parts[1].split(",")
 		left = maxi(1,int(float(parts[2])*60.)) if parts.size()>2 else 12

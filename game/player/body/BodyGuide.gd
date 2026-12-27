@@ -58,7 +58,7 @@ func _process(dt: float) -> void:
 		elif body.shovel.held:
 			line = "F 또는 왼쪽 단추  땅 파기   E  꽂아 두기"
 	if body.notice!="":
-		told = 1.6
+		told = maxf(1.6,body.notice.length()*.16)
 		prompt.text = body.notice
 		body.notice = ""
 	told -= dt
