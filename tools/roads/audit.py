@@ -422,6 +422,25 @@ def check_rail_walk(by):
         assert surface.buffer(.001).covers(sh.union_all(bands(guide))),guide['id']
 
 
+def check_diagonal(by):
+    lane=by['osm_308674483.0:1']
+    rows=np.array(lane['rows'][1:-1])
+    width=np.linalg.norm(rows[:,3:5]-rows[:,5:7],axis=1)
+    turn=np.argmin(width)
+    assert np.allclose(rows[turn,3:5],[754.999,382.456])
+    assert 1.47<width[turn]<1.50 and min(width[0],width[-1])>1.70
+    grade=-np.diff(rows[:,2])/np.linalg.norm(np.diff(rows[:,:2],axis=0),axis=1)
+    assert np.all((grade>0)&(grade<.12)) and grade[:12].mean()>.095
+    panels=[]
+    for e in by.values():
+        if '483 diagonal' not in e['source'] and e['id'] not in ('osm_1463673880.0:7','osm_123167178.0:3'):continue
+        if 'junction' in e:panels.append(sh.Polygon(e['junction']))
+        panels.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
+    surface=sh.union_all(panels)
+    assert surface.geom_type=='Polygon' and not surface.interiors
+    assert abs(sum(sh.area(panels))-surface.area)<1e-6
+
+
 def check_arcade_gate(by):
     assert not {'join102','join103'}.intersection(by)
     alley=by['osm_1463673887.0:0']
@@ -625,6 +644,7 @@ def check(d):
     check_ridge(by_id)
     check_quay(roads)
     check_arcade_gate(by_id)
+    check_diagonal(by_id)
     check_bath_fork(by_id)
     lane=by_id['LN059']
     tiles=[*bands(by_id['tile-s']),*bands(by_id['tile-n'])]
@@ -999,7 +1019,7 @@ def check(d):
     assert merged.geom_type=="Polygon" and not merged.interiors
     assert abs(merged.area-sum(sh.area(surfaces)))<1e-6
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==103
+    assert len(patches)==106
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']
@@ -1022,6 +1042,7 @@ def check(d):
         expected.update({'osm_890077'+k:3 for k in ('581.0:0','581.0:1','581.0:3','582.0:2',
                                                    '587.0:0','587.0:1','587.0:2','587.0:3','587.0:5')})
         expected['osm_890077582.0:0']=5
+        expected["osm_308674483.0:0"]=3
         expected['osm_890077583.0:0']=3
         expected['osm_62102346.0:6']=expected['osm_308674472.0']=3
         expected['osm_62102346.0:7']=expected['osm_890077585.0:0']=3

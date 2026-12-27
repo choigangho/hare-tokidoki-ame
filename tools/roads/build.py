@@ -418,6 +418,8 @@ class Graph:
         east_quay.quay(self,nodes)
         import east_arcade_gate
         east_arcade_gate.gate(self,nodes)
+        import east_diagonal
+        east_diagonal.connect(self,nodes)
         field.yard_slope(self.edges,nodes,l2['road_cl'][40]['pts'])
         import ridge_steps
         ridge_steps.fit(self.edges,nodes,net)
