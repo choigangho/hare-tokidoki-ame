@@ -436,6 +436,8 @@ class Graph:
         east_cross_lane.fit(self,nodes)
         import east_passage
         east_passage.fit(self,nodes,houses)
+        import east_viaduct
+        east_viaduct.fit(self,nodes)
         field.yard_slope(self.edges,nodes,l2['road_cl'][40]['pts'])
         import ridge_steps
         ridge_steps.fit(self.edges,nodes,net)
