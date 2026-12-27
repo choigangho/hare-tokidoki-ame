@@ -261,6 +261,8 @@ def consolidate(g):
     g.edges=[e for e in g.edges if e['id'] not in removed]
     from crossings import crossings
     crossings(g)
+    from quay import waterfront
+    waterfront(g)
     used=sorted({n for e in g.edges for n in e['nodes']})
     # Fill vacant slots from the tail to retain unrelated node IDs.
     remap={n:n for n in used}

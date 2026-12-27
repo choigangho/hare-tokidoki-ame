@@ -158,6 +158,31 @@ func run() -> void:
 					fails += 1
 					print("PARK BLOCK ",path[0]," ",side," ",direction)
 				path.reverse()
+	# Both deck ramps and the continuous OSM footway across the avenue.
+	var waterfront := PackedVector3Array()
+	for row in by_id["road63:quay"].footway:
+		waterfront.append(lab.point(row))
+	for direction in 2:
+		turns += 1
+		if not walk_path(waterfront):
+			fails += 1
+			print("SIDEWALK BLOCK ",direction," ",lab.foot)
+		waterfront.reverse()
+	for pair in [["LN020","LN020:pier"],["LN093","LN093:pier"],
+			["road84","road84:plaza"],["road63:quay","road63:1"]]:
+		for side in [.2,.8]:
+			var route := PackedVector3Array()
+			for row in by_id[pair[0]].rows.slice(1):
+				route.append(across(row,side))
+			var next: Array = by_id[pair[1]].rows
+			for i in range(next.size()-2,0,-1):
+				route.append(across(next[i],1.0-side))
+			for direction in 2:
+				turns += 1
+				if not walk_path(route):
+					fails += 1
+					print("QUAY BLOCK ",pair," ",direction," ",side)
+				route.reverse()
 	print("CROSSING DIRECTIONS ",turns," TOTAL FAILURES ",fails)
 	quit(1 if fails else 0)
 

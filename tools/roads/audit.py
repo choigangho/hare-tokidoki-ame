@@ -7,11 +7,40 @@ import shapely as sh
 from survey import base,l2,east,net,read
 from inspect_roads import audit,bands
 
+def check_waterfront(by_id):
+    # The first section of a shared arm is a routing guide only.
+    keys=('road63:1','road63:quay','road64','road84','road84:plaza','road62',
+          'road82','LN020','LN020:pier','LN093','LN093:pier','LN007')
+    def paving(k):
+        e=by_id[k]
+        patches=list(bands(e)[int(e.get('shared_start',False)):])
+        if 'junction' in e:
+            patches.append(sh.Polygon(e['junction']))
+        return sh.union_all(patches)
+    surfaces={k:paving(k) for k in keys}
+    for i,k in enumerate(keys):
+        for j in keys[:i]:
+            assert surfaces[k].intersection(surfaces[j]).area<1e-6,(k,j)
+    for a,b in [('LN020','LN020:pier'),('LN093','LN093:pier'),
+                ('road84','road84:plaza'),('road63:1','road63:quay')]:
+        end=by_id[a]['rows'][-1]
+        assert by_id[b]['rows'][-1][:7]==end[:3]+end[5:7]+end[3:5]
+    paved=sh.union_all(list(surfaces.values()))
+    bed=sh.Polygon([(256.23,-20.2),(253.2,-25.51),(258.78,-28.65)])
+    assert paved.intersection(bed.buffer(-.025)).area<1e-6
+    route=sh.LineString([r[:2] for r in by_id['road63:quay']['footway']])
+    osm=next(p for p in base['paths'] if p['id']=='w706001191')
+    assert route.hausdorff_distance(sh.LineString(osm['pts']) & sh.box(-26,-56,380,340))<.001
+    complete=sh.union_all([paved,paving('road86'),paving('road87:0')])
+    assert route.difference(complete.buffer(.001)).length<.001
+
+
 def check(d):
     roads=d['edges']
     assert not audit(d)
     assert len(set(e['id'] for e in roads))==len(roads)
     by_id={e['id']:e for e in roads}
+    check_waterfront(by_id)
     assert by_id['LN126']['steps']==0 and by_id['east-door']['steps']==16
     assert all(e['steps']==0 for e in roads if e['id'].startswith('LN055:'))
     bend=np.array(by_id['N142']['rows'])
@@ -146,14 +175,16 @@ def check(d):
     assert by_id['road35:park']['rows'][-1][:7]==west[:3]+west[5:7]+west[3:5]
     assert by_id['LN010:1']['rows'][1][3:7]==[11.32,16.96,8.73,17.06]
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==9
+    assert len(patches)==12
     for owner in patches:
         n=owner['nodes'][0]
         outline=owner['junction']
         surface=sh.Polygon(outline)
         assert surface.is_valid and surface.contains(sh.Point(d['nodes'][n][:2]))
         arms=[e for e in roads if n in e['nodes']]
-        assert len(arms)==(3 if owner['id'] in ('LN058','LN060','LN120','w751921469','road35:park') else 4) and sorted(e['mouth'] for e in arms)==sorted(owner['open_sides'])
+        expected={'LN058':3,'LN060':3,'LN120':3,'w751921469':3,'road35:park':3,
+                  'road84:plaza':3,'road63:quay':5,'LN007':3}
+        assert len(arms)==expected.get(owner['id'],4) and sorted(e['mouth'] for e in arms)==sorted(owner['open_sides'])
         grid=d['ground']
         lo,hi=(np.array(surface.bounds).reshape(2,2)-grid['origin'])/grid['spacing']
         x,y=np.floor(lo).astype(int)
