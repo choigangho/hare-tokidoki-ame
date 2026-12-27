@@ -41,3 +41,7 @@ await tell.card("이튿날")                    # 검은 화면 글자. dark() /
 - `Sets.gd`: 사무실, 집 책상, 과장 집. 상자로만 짓는다.
 - `Search.gd`: 검색 화면. 낱말 두 개로 찾고, 결과와 블로그 글은 맨 위 표에 있다. 묻힌 마을의 이름은 네무리자와(眠沢, 지어낸 이름)다.
 - 과장(`kacho`), 부장(`bucho`), 동료(`clerk`)는 `HareStoryPerson.LOOKS`와 GLB가 생기면 저절로 그 몸을 쓴다. 없으면 주인공 몸에 옷 색만 바꾼다.
+
+## 맥에서 두 번 눌러 켜기
+
+`tools/story/play.command` 가 고도를 찾아 바로 켠다. 놀이용 폴더는 작업 폴더와 따로 두고 그 안에 빈 파일 `.play-here` 를 만들어 두면, 켤 때마다 최신 main 을 받는다. 숲(`game/generated/forest`)은 Git 에 없으니 작업 폴더의 것을 이어 둔다.

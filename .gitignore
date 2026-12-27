@@ -15,3 +15,4 @@ __pycache__/
 # 사진을 다시 찍을 때만 만드는 인물(tools/story/people/make.py)
 /game/assets/characters/story/mother.glb
 /game/assets/characters/story/child.glb
+.play-here
