@@ -1035,6 +1035,40 @@ def check_limit889(by):
     assert abs(merged.area-sum(sh.area(panels)))<1e-6
 
 
+def check_steps633(by):
+    low,mid,high=[by[f'osm_123167254.0:{k}'] for k in range(3)]
+    tube,west,east,link=[by[k] for k in ('osm_679798425.0','osm_403822730.0',
+                                          'gsi_rdcl_73.0','join95')]
+    assert tube['rows'][-1]==low['rows'][0]
+    assert east['rows'][-1]==link['rows'][0]
+    assert low['nodes'][1]==mid['nodes'][0]==link['nodes'][1]
+    assert mid['nodes'][1]==high['nodes'][0]==west['nodes'][1]
+    # Compare every pair of overlapping floor panels, including the
+    # outside corners of the underpass where the centreline misses.
+    overhead=by['osm_680062761.0:2']
+    i,j=np.where(sh.intersects(np.array(bands(tube))[:,None],bands(overhead)))
+    assert len(i)>0
+    for a,b in zip(i,j):
+        ceiling=min(r[2] for r in overhead['rows'][b:b+2])
+        assert ceiling-max(r[2] for r in tube['rows'][a:a+2])>2.1
+    faces=[]
+    for e in (tube,low,mid,high,west,east,link):
+        if 'junction' in e:faces.append(sh.Polygon(e['junction']))
+        faces.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
+        rows=np.array(e['rows'])
+        if e is tube:rows=rows[rows[:,1]>316]
+        if e is west:rows=rows[(rows[:,0]>624)&(rows[:,1]>328.15)]
+        if e is high:rows=rows[rows[:,1]<350]
+        lips=rows[rows[:,7]==1]
+        for k in (0,3,5):
+            assert min(np.linalg.norm(np.diff(lips[:,k:k+2],axis=0),axis=1))>.25,e['id']
+        if e in (west,mid,link,low):
+            assert rows[-3,2]==rows[-1,2] and not rows[-3,7]
+    surface=sh.union_all(faces)
+    assert surface.geom_type=='Polygon' and not surface.interiors
+    assert abs(sum(sh.area(faces))-surface.area)<1e-6
+
+
 def check_court589(by):
     west,blind=[by[f'osm_403817511.0:{i}'] for i in (6,7)]
     hill=by['osm_683812142.0']
@@ -1358,6 +1392,7 @@ def check(d):
     check_hill572(by_id)
     check_gate593(by_id)
     check_court589(by_id)
+    check_steps633(by_id)
     check_limit889(by_id)
     check_shelf588(by_id)
     check_hill626(by_id)
@@ -2052,7 +2087,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==274
+    assert len(patches)==276
     # Nine port junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -2168,6 +2203,7 @@ def check(d):
         expected["osm_123166858.0:1"]=5
         expected["osm_123166823.0:1"]=3
         expected["osm_403817511.0:7"]=3
+        expected.update({"osm_123167254.0:1":3,"osm_123167254.0:2":3})
         mouths=[e['mouth' if e['nodes'][0]==n else 'end_mouth'] for e in arms]
         assert len(arms)==expected.get(owner['id'],4) and sorted(mouths)==sorted(owner['open_sides'])
         grid=d['ground']
