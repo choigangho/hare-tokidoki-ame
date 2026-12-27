@@ -38,7 +38,7 @@ def connect(g):
         e.update(rows=[slice_at(a,l,r,quay),slice_at(b,l,r,stage)],
                  kind='찻길' if number==475 else '비탈')
         for idx,row in zip(e['nodes'],e['rows']):move(idx,row)
-        if number!=475:e['footway']=True
+        if number!=475:e['pedestrian_strip']=True
         runs.append(e)
     outer,vehicle,inner=runs
     # A common landing replaces a triangle of independent narrow strips.

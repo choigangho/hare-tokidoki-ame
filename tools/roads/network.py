@@ -199,6 +199,8 @@ def generate(cache,expand):
     tree_turn.connect(g)
     import ferry
     ferry.connect(g)
+    import station_front
+    station_front.fence(g)
     from ridge_yard import connect
     connect(g)
     compact(g)

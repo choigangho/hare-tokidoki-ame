@@ -392,6 +392,8 @@ class Graph:
         self.trim(houses)
         import bends
         bends.apply(self.edges,houses)
+        import station_front
+        station_front.frontage(self.edges)
         for e in self.edges:
             key=e['id']
             if key=='LN073:0':

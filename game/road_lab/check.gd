@@ -171,6 +171,23 @@ func run() -> void:
 					fails += 1
 					print("TREE BLOCK ",pair," ",side," ",direction)
 				path.reverse()
+	# Walk through the station forecourt and turn along the former pinch.
+	for side in [.15,.85]:
+		var path := PackedVector3Array()
+		for key in ["LN010:0","LN142","station-fork"]:
+			var rows: Array = by_id[key].rows.duplicate()
+			if key != "station-fork":
+				rows.reverse()
+			for row in rows:
+				var p := across(row,side if key == "station-fork" else 1.0-side)
+				if path.is_empty() or path[-1].distance_to(p) > .001:
+					path.append(p)
+		for direction in 2:
+			turns += 1
+			if not walk_path(path):
+				fails += 1
+				print("STATION FRONT BLOCK ",side," ",direction)
+			path.reverse()
 	# Keep to each outer walkway from the apron onto the floating stage.
 	for key in ["w887936476-0","w887936475-0","w887936477-0"]:
 		var deck: Array = by_id[key].rows

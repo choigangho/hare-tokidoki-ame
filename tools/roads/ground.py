@@ -16,7 +16,8 @@ def relief(edges,area):
             i,j=np.floor((ring.min(0)-[x+.04,y+.04])/2).astype(int)
             k,m=np.ceil((ring.max(0)-[x-.04,y-.04])/2).astype(int)
             sub=z[max(0,j):m+1,max(0,i):k+1]
-            np.minimum(sub,r[0,2]-.09,out=sub)
+            floor=min(t[2] for t in e['paving']) if 'paving' in e else r[0,2]
+            np.minimum(sub,floor-.09,out=sub)
         a=np.stack([r[:-1,3:5],r[:-1,5:7],r[1:,3:5],r[1:,5:7]],1)
         lo=np.floor((a.min(1)-[x+.04,y+.04])/2).astype(int)
         hi=np.ceil((a.max(1)-[x-.04,y-.04])/2).astype(int)

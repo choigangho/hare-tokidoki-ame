@@ -143,11 +143,11 @@ func make_road(e: Dictionary) -> void:
 			left.y = e.side_heights[i][0]
 			right.y = e.side_heights[i][1]
 		var tangent := Vector3(b[0]-a[0],0,a[1]-b[1]).normalized()*.025
-		if i == 1:
+		if i == 1 and not e.get("pedestrian_strip",false):
 			quad(l-tangent,r-tangent,r,l,.64)
-		if i == rows.size()-1:
+		if i == rows.size()-1 and not e.get("pedestrian_strip",false):
 			quad(left,right,right+tangent,left+tangent,.64)
-		var value := 0.56 if e.get("footway",false) else 0.64
+		var value := 0.56 if e.get("pedestrian_strip",false) else 0.64
 		var edge_l := left
 		var edge_r := right
 		var strip: Dictionary = e.get("paved_strip", {})
