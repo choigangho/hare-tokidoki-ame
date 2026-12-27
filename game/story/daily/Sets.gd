@@ -330,7 +330,7 @@ func washroom() -> void:
 	add_child(cubicle)
 	leaf(cubicle,.78,1.83,Color(.62,.68,.62))
 	cubicle.rotation.y = -PI/2
-	spots["stall"] = Vector3(2.35,0,13.95)
+	spots["stall"] = Vector3(2.3,0,14.03)
 	slab("steel",4.8,0,10.75,5.18,.55,11.1,Color(.6,.62,.62))
 	glow(Transform3D(Basis(Vector3.RIGHT,PI/2),Vector3(3.8,2.39,13.)),Vector2(.9,.2),Color(.85,1.,.95),1.4)
 	lamps["wc"] = lamp(Vector3(3.8,2.1,13.),4.2,.62,Color(.84,1.,.94))

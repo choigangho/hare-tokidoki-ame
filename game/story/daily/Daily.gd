@@ -465,8 +465,12 @@ func wash_hands() -> void:
 	cast("부장","bucho",Vector3(3.45,0,10.9),0.,"Idle_Loop")
 	HareStoryBank.play(self,"step_concrete",-2.,Vector3(3.4,0,11.))
 	tell.say("♪ 흐흥, 3년, 3년 치라네.",0.,"부장")
-	await march("부장",[Vector3(4.35,0,11.3),Vector3(4.3,0,13.45)],1.2)
-	turn_to("부장",Vector3(6.,0,13.45))
+	# 손 씻는 사람을 뚫고 지나가지 않게 등 뒤로 돌아 빈 세면대에 선다.
+	var me := body.now.origin
+	var lane := 3.35 if me.x>3.85 else 4.4
+	var basin := 13.5 if me.z<12.95 else 12.4
+	await march("부장",[Vector3(4.15,0,11.3),Vector3(4.15,0,11.95),Vector3(lane,0,12.45),Vector3(lane,0,basin-.1),Vector3(4.3,0,basin)],1.4)
+	turn_to("부장",Vector3(6.,0,basin))
 	(sets.sink_water.material_override as StandardMaterial3D).emission_energy_multiplier = .4
 	await tell.quiet()
 	talking = false
@@ -475,11 +479,13 @@ func wash_hands() -> void:
 	await talk("부장",[["부장",["아, 빨간 펜. 나도 결재하고 나면 손이 꼭 그래.","월요일 아침부터? 역시 되는 사람은 다르네."][pick]]])
 	talking = true
 	HareStoryBank.play(self,"pat",-2.,body.now.origin)
-	await march("부장",[Vector3(4.35,0,11.3),Vector3(3.45,0,10.7)],1.3)
+	await march("부장",[Vector3(lane,0,basin-.1),Vector3(lane,0,12.45),Vector3(4.15,0,11.95),Vector3(4.15,0,11.3),Vector3(3.45,0,10.7)],1.4)
 	people["부장"].person.visible = false
+	# 빈 벽 말고, 빠져나가는 붉은 물을 내려다본다.
+	await gaze(Vector3(4.92,.83,12.6),.7)
 	var fade := create_tween()
 	fade.tween_property(sets.sink_water.material_override,"emission",Color(.55,.66,.68),2.2)
-	await wait(2.4)
+	await wait(2.)
 	stream.queue_free()
 	HareStoryBank.play(self,"basin_drain",4.,sets.spots.sink)
 	sets.tap.visible = false
@@ -494,7 +500,7 @@ func wash_hands() -> void:
 	ease_to(sets.cubicle,"rotation:y",-PI/2+1.5,1.6)
 	await wait(.5)
 	await gaze(sets.spots.stall+Vector3(0,1.55,0),.7)
-	await march("과장",[Vector3(3.55,0,13.75)],.8)
+	await march("과장",[Vector3(3.6,0,14.0)],.8)
 	turn_to("과장",body.global_position)
 	talking = false
 	await talk("과장",[["과장","소매에 흙 묻었어요."],["나","…아. 분갈이를 해서요."],["과장","화분이 꽤 컸나 봐요."]])
