@@ -770,6 +770,29 @@ def check_arcade_gate(by):
     assert abs(sum(sh.area(panels))-surface.area)<1e-6
 
 
+def check_court568(by):
+    climb,a,b,upper=[by[f'osm_403817511.0:{i}'] for i in range(3,7)]
+    east,west,ridge,spur=[by[k] for k in ('osm_403822730.0','osm_403817512.0',
+                                        'osm_683812140.0:0','court568:blind')]
+    assert climb['nodes'][0]==spur['nodes'][0] and spur['rows'][-1][:2]==[584.274,285.956]
+    assert climb['nodes'][1]==a['nodes'][0]==east['nodes'][0]
+    assert west['nodes'][1]==a['nodes'][1]==b['nodes'][0]
+    assert b['nodes'][1]==upper['nodes'][0]==ridge['nodes'][0]
+    panels=[]
+    for e in (climb,a,b,upper,east,west,ridge,spur):
+        if 'junction' in e:panels.append(sh.Polygon(e['junction']))
+        panels.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
+    court=sh.union_all(panels)
+    assert court.geom_type=='Polygon' and not court.interiors
+    assert abs(court.area-sum(sh.area(panels)))<1e-6
+    r=np.array(climb['rows'][1:-1])
+    assert min(np.linalg.norm(r[:,3:5]-r[:,5:7],axis=1))>1.4
+    for col in (0,3,5):
+        noses=r[r[:,7]==1,col:col+2]
+        run=np.linalg.norm(np.diff(noses,axis=0),axis=1)
+        assert run.min()>.25 and run.max()>.9
+
+
 def check_limit889(by):
     east,north=[by[f'osm_123166823.0:{i}'] for i in (0,1)]
     south=by['osm_1151227577.0:0']
@@ -1101,6 +1124,7 @@ def check(d):
     check_hill572(by_id)
     check_gate593(by_id)
     check_limit889(by_id)
+    check_court568(by_id)
     check_market_square(d)
     check_quay(roads)
     check_arcade_gate(by_id)
@@ -1783,7 +1807,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==248
+    assert len(patches)==251
     # Nine port junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -1862,7 +1886,8 @@ def check(d):
         expected["osm_1151227572.0:4"]=3
         expected["osm_1033108545.0:2"]=3
         expected["osm_403822729.0:1"]=3
-        expected["osm_403817511.0:3"]=3
+        expected["osm_403817511.0:3"]=4
+        expected.update({f"osm_403817511.0:{i}":3 for i in (4,5,6)})
         expected["osm_123167321.0:4"]=3
         expected["osm_234829116.0:1"]=3
         expected["osm_123167321.0:3"]=3
@@ -2000,6 +2025,8 @@ def ledger(d):
                 'w600003128':'B2250·B2254 관통 잔여부 제외',
                 'w403807204':'B2403 관통 잔여부 제외',
                 'w958107647':'N311 주차면 옆 틈으로 이동·B2368 뒤 연장 미확인'})
+    for key in ('osm_403817511','osm_403822730'):
+        why[key]='EPB_0210 내부 통행 미확인·건물 서쪽 공동 통로와 북쪽 갈림으로 이동'
     result=['source,id,in_scope_m,outside_3m_m,disposition']
     for tag,group in groups:
         for i,r in enumerate(group):
