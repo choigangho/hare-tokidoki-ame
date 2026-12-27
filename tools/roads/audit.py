@@ -26,7 +26,19 @@ def check(d):
         r=np.array(by_id[key]['rows'])
         return np.linalg.norm(r[:,3:5]-r[:,5:7],axis=1)
     assert widths('LN047')[1]>1.45 and widths('LN047')[6]<1.1
-    assert widths('LN041')[-3]<.8 and widths('LN126')[4]<1.3
+    station=np.argmin(abs(np.array(by_id['LN126']['rows'])[:,0]-248.1))
+    assert widths('LN041')[-3]<.8 and widths('LN126')[station]<1.3
+    assert not any(by_id[k]['steps'] for k in ('LN075','LN082','LN148'))
+    ridge=by_id['LN105']
+    assert ridge['shared_start'] and ridge['steps']==20
+    assert by_id['LN140']['shared_end'] and by_id['LN140']['steps']==27
+    lane=by_id['LN082']['rows']
+    turn=by_id['LN148']['rows']
+    assert lane[0][:3]+lane[0][5:7]+lane[0][3:5]==turn[0][:7]
+    assert turn[-1][:7]==by_id['LN126']['rows'][0][:7]
+    assert np.ptp(np.array(lane)[:,2])<=.2
+    assert ridge['rows'][1][2:5]==by_id['LN075']['rows'][-2][2:5]
+    assert ridge['rows'][1][5:7]==lane[-2][5:7]
     # Check the same location even if a nearby bend gains extra sections.
     station=np.argmin(abs(np.array(by_id['R38']['rows'])[:,0]-134.331))
     assert widths('R38')[station]<1.35 and np.ptp(widths('LN112'))>.85

@@ -84,6 +84,10 @@ func flush_mesh(layer: int) -> void:
 func point(row: Array) -> Vector3:
 	return Vector3(row[0],row[2],-row[1])
 
+static func track_position(track: Array, row: int) -> float:
+	var t := float(row-int(track[0])+1)/(int(track[1])-int(track[0])+1)
+	return lerpf(track[2],track[3],t)
+
 func make_road(e: Dictionary) -> void:
 	var rows: Array = e.rows
 	if e.has("junction"):
@@ -110,6 +114,8 @@ func make_road(e: Dictionary) -> void:
 			triangle(point(boundary[0]),point(boundary[i-1]),point(boundary[i]),.64)
 	for i in range(1,rows.size()):
 		# The route starts on an existing lane. Only mesh beyond its lip.
+		if i==rows.size()-1 and e.get("shared_end",false):
+			continue
 		if i==1 and e.get("shared_start",false):
 			continue
 		var a: Array = rows[i-1]
@@ -153,6 +159,24 @@ func make_road(e: Dictionary) -> void:
 				triangle(start,Vector3(end.x,start.y,end.z),end,.39)
 				r = start
 				right = end
+		for track in e.get("tracks",[]):
+			if i < track[0] or i > track[1]:
+				continue
+			var u := track_position(track,i-1)
+			var v := track_position(track,i)
+			var half_width := float(track[4])*.5
+			var a0 := l.lerp(r,u-half_width)
+			var a1 := l.lerp(r,u+half_width)
+			var b0 := left.lerp(right,v-half_width)
+			var b1 := left.lerp(right,v+half_width)
+			var bottom := Vector3(b0.x,a0.y,b0.z)
+			quad(l,a0,bottom,Vector3(left.x,l.y,left.z),.69 if i%2 else .63)
+			quad(Vector3(left.x,l.y,left.z),bottom,b0,left,.39 if i%2 else .34)
+			triangle(a0,b0,bottom,.39)
+			quad(a0,a1,b1,b0,.55)
+			triangle(a1,Vector3(b1.x,a1.y,b1.z),b1,.39)
+			l = a1
+			left = b1
 		if b[7]:
 			var low := Vector3(left.x,l.y,left.z)
 			var high := Vector3(right.x,r.y,right.z)
@@ -169,6 +193,9 @@ func make_road(e: Dictionary) -> void:
 			if on_right:
 				r = Vector3(a[5],a[2],-a[6])
 				right = edge_r
+		if e.has("tracks"):
+			l = Vector3(a[3],a[2],-a[4])
+			left = edge_l
 		var over_cut: bool = e.id=="osm_680062761.0:2" and absf(a[0]-645.0)<4.0
 		if e.kind!="육교" and e.layer<=0 and not over_cut:
 			quad(l,left,base(left),base(l),.38)

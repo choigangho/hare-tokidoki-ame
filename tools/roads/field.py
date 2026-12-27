@@ -696,3 +696,112 @@ def grove(g):
         rows.append(section(coords[3:5],coords[5:7],z,int(i>0),coords[:2]))
     rows.append(old[-1].tolist())
     replace(stairs,rows,'N179/189 + grove_steps + world_v11 LN039 / GSI')
+
+
+def ridge_lane(g):
+    """N027–N013 rooftop walk, its two stair mouths and the return toward N017."""
+    from locked import constants
+    ref=constants('ridge_lane',{'WAY','FOOT','FOOT_Y','RISE'})
+    way=ref['WAY']
+    edges={e['id']:e for e in g.edges}
+
+    def move(old,row):
+        i=g.nodes.pop(old)[0]
+        key=tuple(row[:2])
+        assert key not in g.nodes
+        g.nodes[key]=[i,row[2]]
+
+    def set_lane(key,rows,src):
+        replace(edges[key],rows,src)
+        # Surveyed mouths are shared exactly with another section.
+        edges[key]['keep_sections']=True
+
+    # Heights at the two T junctions belong to the walking lane, not
+    # the wall on the north side of the steps.
+    level=34.79
+    fork=section((211.60,258.82),(211.925,256.45),level)
+    move((211.15,255.67),fork)
+    west=edges['LN141']['rows']
+    set_lane('LN141',[r for r in west if r[0]<204.45]+[section(*p) for p in way[:3]]+
+             [section(way[3][0],way[3][1],level),fork],'N027 / ridge_lane.WAY + lane_net')
+    down=edges['LN140']['rows'][:-1]
+    down.extend([section((210.82,255.18),(212.76,255.66),34.45,1),
+                 section((210.865,255.72),(212.87,256.01),34.62,1),
+                 section((210.9,256.30),(212.95,256.30),level,1),
+                 section((210.9,256.45),(212.95,256.45),level),
+                 section((211.21,258.02),(212.31,257.25),level,center=fork[:2])])
+    set_lane('LN140',down,'N027 h090 / LN140 + ridge_lane.LN140')
+    edges['LN140']['shared_end']=True
+
+    foot=np.array(ref['FOOT'])[::-1]
+    z=ref['FOOT_Y']
+    landing=section(foot.mean(0),(217.72,260.36),z)
+    move((216.15,262.17),landing)
+    rows=[fork,section(way[4][0],way[4][1],level),section(*way[5]),
+          section(foot[0],way[6][1],z),landing]
+    set_lane('LN075',rows,'N027 h000 / N013 h090 / ridge_lane.WAY')
+    north=[section((216.96,261.18),(218.11,261.91),z,center=landing[:2]),
+           section(*foot,z)]
+    # Follow each side independently. The top narrows and the stair turns
+    # left after the gate. Leave a longer tread at that change of direction.
+    # N013 h180: the first lips fan out from the diagonal rail. The
+    # sixth lip (199,240)..(551,273) is nearly east-west. Rays near
+    # the horizon are unreliable, so keep the surveyed flight levels.
+    lower,upper=ref['RISE']
+    assert lower[2]==upper[2]==9
+    for l,r in [
+        ((216.04,262.18),(218.59,263.56)),
+        ((216.01,262.58),(218.56,263.65)),
+        ((215.92,262.99),(218.53,263.74)),
+        ((215.72,263.44),(218.49,263.84)),
+        ((215.57,263.80),(218.43,263.94)),
+        ((215.48,264.10),(218.38,264.05)),
+        ((215.38,264.35),(218.15,264.22)),
+        ((215.26,264.61),(217.82,264.47)),
+        ((215.15,264.85),(217.44,264.74))]:
+        north.append(section(l,r,z+(lower[3]-z)*(len(north)-1)/9,1))
+    # The right edge rounds the corner of B1986 without suddenly
+    # widening as soon as the building clearance ceases to bind.
+    north.append(section((215.105,264.92),(217.11,264.99),lower[3]))
+    for k,r in enumerate([(216.85,265.21),(216.46,265.51),(216.05,265.86),
+                          (216.05,266.25),(216.09,266.73),(216.11,267.15),
+                          (216.03,267.50),(215.82,267.82),(215.52,268.13)]):
+        t=(k+.45)/9
+        l=np.array([215.15,264.85])*(1-t)+np.array(upper[1])*t
+        north.append(section(l,r,lower[3]+(upper[3]-lower[3])*(k+1)/9,1))
+    foot,z=upper[:2][::-1],upper[3]
+    north.extend([section(*foot,z),
+                  section((213.21,268.55),(215.21,268.89),37.94,1),
+                  section((213.08,268.91),(215.08,269.25),38.091,1),
+                  edges['LN105']['rows'][-1]])
+    set_lane('LN105',north,'N013 h180 / ridge_lane.FOOT + RISE / upper tie-in estimated')
+    edges['LN105']['shared_start']=True
+    # Narrow cart tracks visible on either side of a bare landing.
+    edges['LN105']['tracks']=[[2,7,.30,.40,.135],[12,20,.55,.48,.15]]
+
+    # GSI 2221 both sides from the tiled roof to the pass. Keep the two
+    # diagonal joints shared instead of stopping both lanes at right angles.
+    east=[landing,section(ref['FOOT'][0],way[7][1],34.55)]
+    east.extend(section(*p) for p in way[8:])
+    east.extend([section((234.54,268.46),(233.91,266.02),34.60),
+                 section((235.17,268.66),(234.34,266.20),34.56)])
+    move((234.4,266.67),east[-1])
+    set_lane('LN082',[section(r[5:7],r[3:5],r[2]) for r in reversed(east)],
+             'N013 h270 / ridge_lane.WAY + GSI 2221')
+    # The lane_net kicks count is generated from distance. The main
+    # walk surface has a graded descent, not nine full-width risers.
+    curve=[east[-1]]
+    for y,h in [(265.81,34.36),(265.20,34.19),(264.0,33.96),(263.3,33.87),
+                (261.8,33.66),(260.9,33.55),(260.26,33.43)]:
+        t=(y-266.2)/(257.64-266.2)
+        x=234.34+t*(237.75-234.34)
+        y2=y+.70
+        x2=235.17+(y2-268.66)*(238.96-235.17)/(259.98-268.66)
+        curve.append(section((x2,y2),(x,y),h))
+    curve.extend([section((238.85,260.23),(237.46,258.39),33.36),
+                  section((238.96,259.98),(237.75,257.64),33.339)])
+    move((238.9,259.17),curve[-1])
+    set_lane('LN148',curve,'GSI 2221 / main walk profile, grade estimated')
+    arm=edges['LN126']
+    arm['rows'][0]=curve[-1]
+    arm['rows'].insert(1,section((239.45,260.08),(238.37,257.58),33.31))

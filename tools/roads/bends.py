@@ -10,7 +10,7 @@ def turn(v):
 
 def rounded(edge,walls):
     raw=edge['rows']
-    if (len(raw)<3 or edge['layer'] or edge.get('shared_start') or 'side_heights' in edge
+    if (len(raw)<3 or edge.get('keep_sections') or edge['layer'] or edge.get('shared_start') or 'side_heights' in edge
             or edge.get('paved_strip') or edge['id'].startswith(('tile-','north-','gym','gate','school-','shade-'))):
         return
     rows=np.array(raw)

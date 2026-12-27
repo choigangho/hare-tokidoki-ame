@@ -74,6 +74,16 @@ func run() -> void:
 	print("WALK ",walked," FAILED ",fails," TICKS ",ticks)
 	var strips := 0
 	for edge in lab.edges:
+		for track in edge.get("tracks",[]):
+			var path := PackedVector3Array()
+			for i in range(int(track[0])-1,int(track[1])+1):
+				path.append(across(edge.rows[i],Lab.track_position(track,i)))
+			for direction in 2:
+				strips += 1
+				if not walk_path(path):
+					fails += 1
+					print("TRACK BLOCK ",edge.id," ",track," ",direction)
+				path.reverse()
 		if not edge.has("paved_strip"):
 			continue
 		for side in ["left","right"]:
@@ -138,9 +148,11 @@ func walk_path(path: PackedVector3Array) -> bool:
 		lab.face(path[i])
 		for j in count:
 			if not lab.walk(delta.length()/count/1.65):
+				print("PATH STOP ",lab.foot," target ",path[i])
 				Input.action_release("ui_up")
 				return false
 		if absf(lab.foot.y-path[i].y)>.06:
+			print("PATH HEIGHT ",lab.foot," target ",path[i])
 			Input.action_release("ui_up")
 			return false
 	Input.action_release("ui_up")
