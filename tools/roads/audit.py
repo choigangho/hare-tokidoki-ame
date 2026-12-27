@@ -422,6 +422,33 @@ def check_rail_walk(by):
         assert surface.buffer(.001).covers(sh.union_all(bands(guide))),guide['id']
 
 
+def check_north_bank(by):
+    apron=by['osm_234829115.0:0']
+    flight=by['osm_234829115.0:1']
+    assert not apron['steps'] and flight['steps']==21
+    assert by['osm_1458383971.0']['steps']==9
+    assert not any(by[f'osm_680062761.0:{k}']['steps'] for k in (3,4))
+    r=np.array(flight['rows'])
+    assert np.array_equal(r[1,3:7],[733.106,425.317,734.441,427.417])
+    assert r[0,2]==6.55 and np.all(r[-4:,2]==10)
+    assert np.allclose(np.diff(r[:,2])[r[1:,7]==1],[.17]*15+[.15]*6)
+    # Include all incoming strips. Only the sloping verge between the
+    # high footpath and carriageway should be outside the joined surface.
+    ids=['osm_234829115.0:1','osm_123166675.0:1','osm_1458383969.0',
+         'osm_1458383971.0','osm_123166752.0:2','join107']
+    nodes={n for key in ids for n in by[key]['nodes']}
+    panels=[]
+    for e in by.values():
+        if not nodes.intersection(e['nodes']):continue
+        if 'junction' in e:panels.append(sh.Polygon(e['junction']))
+        if 'paving' in e:panels.append(sh.Polygon(np.array(e['paving'])[:,:2]))
+        panels.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
+    surface=sh.union_all(panels)
+    assert surface.geom_type=='Polygon' and len(surface.interiors)==1
+    assert sh.Polygon(surface.interiors[0]).area>100
+    assert abs(sum(sh.area(panels))-surface.area)<1e-6
+
+
 def check_diagonal(by):
     lane=by['osm_308674483.0:1']
     rows=np.array(lane['rows'][1:-1])
@@ -645,6 +672,7 @@ def check(d):
     check_quay(roads)
     check_arcade_gate(by_id)
     check_diagonal(by_id)
+    check_north_bank(by_id)
     check_bath_fork(by_id)
     lane=by_id['LN059']
     tiles=[*bands(by_id['tile-s']),*bands(by_id['tile-n'])]
@@ -1019,7 +1047,7 @@ def check(d):
     assert merged.geom_type=="Polygon" and not merged.interiors
     assert abs(merged.area-sum(sh.area(surfaces)))<1e-6
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==106
+    assert len(patches)==115
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']
@@ -1043,6 +1071,10 @@ def check(d):
                                                    '587.0:0','587.0:1','587.0:2','587.0:3','587.0:5')})
         expected['osm_890077582.0:0']=5
         expected["osm_308674483.0:0"]=3
+        expected["osm_123166675.0:1"]=expected["osm_1033108545.0:4"]=4
+        expected["osm_234829115.0:2"]=3
+        expected["osm_1151227572.0:4"]=3
+        expected["osm_1033108545.0:2"]=3
         expected['osm_890077583.0:0']=3
         expected['osm_62102346.0:6']=expected['osm_308674472.0']=3
         expected['osm_62102346.0:7']=expected['osm_890077585.0:0']=3

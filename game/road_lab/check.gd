@@ -239,8 +239,8 @@ func run() -> void:
 			continue
 		for side in [.15,.85]:
 			var quay_path := PackedVector3Array()
-			for row in edge.rows:
-				quay_path.append(across(row,side))
+			for i in range(edge.rows.size()):
+				quay_path.append(tread_point(edge,i,side))
 			for direction in 2:
 				turns += 1
 				if not walk_path(quay_path):
