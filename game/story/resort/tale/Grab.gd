@@ -27,7 +27,7 @@ func step(dt: float) -> void:
 	var p := here()
 	match state:
 		0:
-			if p.x>LOW.position.x+.5 and p.x<LOW.end.x-.2 and p.z<2.75 and p.z>.4 and p.y<.5:
+			if p.x>LOW.position.x+.5 and p.x<LOW.end.x-.2 and p.z<2.35 and p.z>.4 and p.y<.5:
 				take(p)
 		1:
 			hold_on(dt)
@@ -39,12 +39,14 @@ func take(p: Vector3) -> void:
 	pulls = 0
 	since = t.clock
 	var back := Vector3(sin(t.body.look.x),0,cos(t.body.look.x))
-	var at := t.ROOM+p+back*.85
+	var at := t.ROOM+p+back*1.0
 	at.x = clampf(at.x,LOW.position.x+.35,LOW.end.x-.35)
 	at.z = minf(at.z,LOW.end.y-.4)
-	at.y = HareResort.KIDS-.28
+	at.y = HareResort.KIDS+.05
 	man.stand(at,rad_to_deg(atan2(-back.x,-back.z)),"Crouch_Idle_Loop")
-	man.acting.bend = {"spine_01":[[0.,Vector3(34,0,0)]],"neck_01":[[0.,Vector3(-38,0,0)]]}
+	# 공을 헤치고 솟는다.
+	man.acting.path = [[t.clock,at-Vector3(0,1.05,0),man.yaw()],[t.clock+.35,at-Vector3(0,.7,0),man.yaw()],[t.clock+1.5,at,man.yaw()]]
+	man.acting.bend = {"spine_01":[[0.,Vector3(22,0,0)]],"neck_01":[[0.,Vector3(-30,0,0)]]}
 	man.watch(func() -> Vector3: return t.body.camera.global_position)
 	man.acting.hold.r = [[-1.,1e9,.01,func(_n: float) -> Vector3: return t.body.global_position+Vector3(0,.13,0)]]
 	t.body.busy = 1e6
@@ -63,7 +65,7 @@ func hold_on(dt: float) -> void:
 	if turned<.7:
 		var way := man.at()-t.body.global_position
 		t.body.look.x = lerp_angle(t.body.look.x,atan2(-way.x,-way.z),dt*7.)
-		t.body.look.y = lerpf(t.body.look.y,-.62,dt*7.)
+		t.body.look.y = lerpf(t.body.look.y,-.68,dt*7.)
 	t.guide.hint = "E  발을 뺀다"
 	if turned>.5 and t.body.tapped(KEY_E):
 		pulls += 1
@@ -99,6 +101,8 @@ func follow(dt: float,p: Vector3) -> void:
 		state = 0
 		man.hide()
 		return
+	if t.clock-since<.5:
+		t.body.look.y = lerpf(t.body.look.y,-.05,dt*8.)
 	# 공을 헤치고 일어나는 동안은 못 따라온다.
 	if t.clock-since>1.3:
 		# 가까우면 구멍에 걸려 더디고, 멀어지면 서두른다. 멈춰 서 있으면 잡힌다.

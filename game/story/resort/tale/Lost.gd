@@ -443,7 +443,7 @@ func wait_room() -> void:
 	var y := 7.8
 	var clock_ := bed_clock("22:10")
 	var her := t.mate("mother").stand(Vector3(30.95,y,-5.25),-60.,"Sitting_Idle_Loop")
-	var me := t.mate("father").stand(Vector3(29.9,y,-3.5),150.)
+	var me := t.mate("father").stand(Vector3(29.35,y,-4.5),115.)
 	her.watch(func() -> Vector3: return Vector3(30.6,y+.6,-6.4))
 	me.watch(her.eyes)
 	# 아이 잠옷을 개고 있다.

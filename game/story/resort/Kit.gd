@@ -20,10 +20,13 @@ var pots := {}
 var skins := {}
 var shells := {}
 static var paints := {}
+## 다음 장면은 뒤에서 다른 스레드가 짓는다. 나눠 쓰는 재질표는 한 번에 하나만 만진다.
+static var paints_door := Mutex.new()
 
 ## 한 색으로 칠한 재질. 같은 색은 하나를 나눠 쓴다.
 static func paint(tint: Color,glow := 0.,kind := 0,grit := .05,other := Color(.5,.5,.5)) -> ShaderMaterial:
 	var key := [tint,glow,kind,grit,other]
+	paints_door.lock()
 	if not paints.has(key):
 		var made := ShaderMaterial.new()
 		made.shader = preload("res://story/resort/low.gdshader")
@@ -33,10 +36,13 @@ static func paint(tint: Color,glow := 0.,kind := 0,grit := .05,other := Color(.5
 		made.set_shader_parameter("grit",grit)
 		made.set_shader_parameter("glow",glow)
 		paints[key] = made
-	return paints[key]
+	var out: ShaderMaterial = paints[key]
+	paints_door.unlock()
+	return out
 
 ## 비치는 유리. 색의 알파가 진하기다.
 static func glass(tint: Color) -> StandardMaterial3D:
+	paints_door.lock()
 	if not paints.has(tint):
 		var made := StandardMaterial3D.new()
 		made.albedo_color = tint
@@ -44,7 +50,9 @@ static func glass(tint: Color) -> StandardMaterial3D:
 		made.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		made.cull_mode = BaseMaterial3D.CULL_DISABLED
 		paints[tint] = made
-	return paints[tint]
+	var out: StandardMaterial3D = paints[tint]
+	paints_door.unlock()
+	return out
 
 func skin(kind: String) -> Material:
 	if not skins.has(kind):

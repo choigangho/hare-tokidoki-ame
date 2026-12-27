@@ -48,9 +48,7 @@ func face(x: float,y: float,z: float,yaw: float) -> Transform3D:
 func build() -> void:
 	# 벽과 나무의 결은 이 해상도에서 덩어리로 뭉쳐 보이니 눌러 둔다.
 	for kind: String in ["plaster","wood"]:
-		var paint := skin(kind) as StandardMaterial3D
-		paint.normal_scale = .03
-		paint.albedo_color = Color(.95,.94,.92) if kind=="plaster" else Color(.52,.44,.35)
+		skins[kind] = paint(Color(.95,.94,.92) if kind=="plaster" else Color(.52,.44,.35),0.,SKIN[kind][1],.03)
 	office()
 	study()
 	flat()
