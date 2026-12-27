@@ -983,9 +983,10 @@ def check(d):
     assert len(lips)==2 and lips[-1,4]-lips[-1,6]>.4
     assert by_id['LN094']['steps']==27
     assert 'rail-foot' not in by_id
-    rail=[sh.Polygon(by_id['road47']['junction'])]
-    for k in ('LN094','road47','road48'):
-        rail.extend(bands(by_id[k])[1:])
+    rail=[sh.Polygon(by_id[k]['junction']) for k in ('road47','road68','road43','road41')]
+    for k in ('LN094','road47','road48','road68','bridge','road43','road67','road41','road42'):
+        edge=by_id[k]
+        rail.extend(bands(edge)[int(edge.get('shared_start',False)):-1 if edge.get('shared_end') else None])
     joint=sh.union_all(rail)
     assert joint.geom_type=='Polygon' and not joint.interiors
     assert abs(sum(sh.area(rail))-joint.area)<1e-6
@@ -1184,7 +1185,7 @@ def check(d):
     assert merged.geom_type=="Polygon" and not merged.interiors
     assert abs(merged.area-sum(sh.area(surfaces)))<1e-6
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==153
+    assert len(patches)==156
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']
@@ -1207,6 +1208,7 @@ def check(d):
         expected.update({'osm_890077'+k:3 for k in ('581.0:0','581.0:1','581.0:3','582.0:2',
                                                    '587.0:0','587.0:1','587.0:2','587.0:3','587.0:5')})
         expected['osm_890077582.0:0']=5
+        expected["road68"]=expected["road43"]=expected["road41"]=3
         expected["osm_308674483.0:0"]=3
         expected["osm_123166675.0:1"]=expected["osm_1033108545.0:4"]=4
         expected["osm_234829115.0:2"]=3

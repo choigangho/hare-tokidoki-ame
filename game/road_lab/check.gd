@@ -133,7 +133,8 @@ func run() -> void:
 		by_id[edge.id] = edge
 	# Shop and park sidewalks share the road surface. Follow both kerbs,
 	# then turn off at each of the two GSI openings.
-	for route in [["-osm_123167427.0:0","rail10:cross","-osm_1151227572.0:island","osm_1151227571.0:0","osm_1151227571.0:1","osm_1151227571.0:2"],
+	for route in [["road48","road68","road67"],["road68","road43"],["-road43","road67"],["road48","bridge"],["-road68","bridge"],
+			["-osm_123167427.0:0","rail10:cross","-osm_1151227572.0:island","osm_1151227571.0:0","osm_1151227571.0:1","osm_1151227571.0:2"],
 			["osm_680062761.0:5","osm_680062761.0:6","osm_680062761.0:7"],
 			["osm_1151224315.0:2","osm_1151224315.0:outer"],
 			["-osm_123166706.0:0","osm_1384191899.0:0","osm_1384191899.0:1","osm_1384191899.0:outer"],

@@ -442,6 +442,8 @@ class Graph:
         east_market_crossing.fit(self,nodes)
         import east_rail_square
         east_rail_square.fit(self,nodes)
+        import rail_entry
+        rail_entry.fit(self,nodes)
         field.yard_slope(self.edges,nodes,l2['road_cl'][40]['pts'])
         import ridge_steps
         ridge_steps.fit(self.edges,nodes,net)
