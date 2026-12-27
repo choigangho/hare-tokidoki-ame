@@ -8,7 +8,7 @@ const EARTH := 14.5
 const FULL := 27.
 const OUT := 42.5
 ## 누운 차례는 지금의 이불방(Below.gd)과 같다. 깨는 아이의 자리는 나중에 내가 눕는 자리다.
-const WHO := ["child","bucho","village_girl","guest_judge","clerk"]
+const WHO := ["guest_lady2","bucho","village_girl","guest_judge","clerk"]
 var room := HareTombRoom.new()
 var night: OmniLight3D
 var street: SpotLight3D
@@ -49,7 +49,7 @@ func set_stage() -> void:
 		for part: String in ["shoe","sole"]:
 			if a.person.materials.has(part):
 				a.person.materials[part].set_shader_parameter("tone",Color("b98a6e"))
-		var small := i==0 or i==2
+		var small := i==2
 		var puff := SphereMesh.new()
 		puff.radius = .5
 		puff.height = 1.
