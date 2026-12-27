@@ -71,6 +71,37 @@ def check_diagonal_228(by):
         assert floor.covers(p),e['id']
 
 
+def check_hairpin(by):
+    parts=[]
+    routes=[e for e in by.values() if 'hairpin 29' in e['source']]
+    for e in routes:
+        if 'junction' in e:parts.append(sh.Polygon(e['junction']))
+        if 'paving' in e:parts.append(sh.Polygon(np.array(e['paving'])[:,:2]))
+        if 'on_paving' not in e:
+            parts.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
+    floor=sh.union_all(parts)
+    assert floor.geom_type=='Polygon' and not floor.interiors
+    assert abs(sum(sh.area(parts))-floor.area)<1e-6
+    floor=floor.buffer(.002)
+    for e in routes:
+        start=int(e['id'] in ('osm_454313735.0','gsi_rdcl_92.0:0'))
+        p=sh.union_all(bands(e)[start:])
+        assert floor.covers(p),e['id']
+    for key in ('ridge29:west','ridge29:upper','gsi_rdcl_29.0:1'):
+        r=np.array(by[key]['rows'])
+        mask=r[1:,7]==1
+        rise=abs(np.diff(r[:,2])[mask])
+        assert len(rise)>0 and max(rise)<.18 and not r[-1,7]
+        v=r[1:,3:5]-r[1:,5:7]
+        normal=v[:,::-1]*[1,-1]/np.linalg.norm(v,axis=1)[:,None]
+        for j in (3,5):
+            depth=(np.diff(r[:,j:j+2],axis=0)*normal).sum(axis=1)
+            assert min(depth[mask])>.175,key
+    assert by['ridge29:west']['rows'][-1][0]==370
+    assert by['ridge29:upper']['rows'][-1][3:7]==[412.49,535.836,413.23,535.843]
+    assert by['osm_160609401.0:2']['rows'][-1][2]-by['join97']['rows'][0][2]>6
+
+
 def check_east_ferry(by):
     quay=by['osm_389515938.0:0']
     stage=by['osm_887936498.0:1']
@@ -968,6 +999,7 @@ def check(d):
     check_boulevard(by_id)
     check_arcade_forks(by_id)
     check_diagonal_228(by_id)
+    check_hairpin(by_id)
     check_east_ferry(by_id)
     check_tree(by_id)
     check_ferry(by_id)
@@ -990,7 +1022,7 @@ def check(d):
         assert surface.buffer(.001).covers(sh.union_all(bands(by_id[k]))),k
     for e in roads:
         if 'on_paving' in e:
-            assert e['on_paving'] in (head,'join108','osm_485587686.0:1','osm_62102346.0:12','osm_62102346.0:15','osm_887936498.0:1','osm_389515938.0:0','tile-s','shade-apron','road71','road75:2','road70','road69:2','road50','road57:0','station-fork','w389515937-0:1','w887936479-0','road93','rail10:cross','osm_1384191899.0:0','osm_1151227571.0:0','osm_123167178.0:7','osm_1151227576.0:1')
+            assert e['on_paving'] in (head,'join97','osm_160609401.0:1','join108','osm_485587686.0:1','osm_62102346.0:12','osm_62102346.0:15','osm_887936498.0:1','osm_389515938.0:0','tile-s','shade-apron','road71','road75:2','road70','road69:2','road50','road57:0','station-fork','w389515937-0:1','w887936479-0','road93','rail10:cross','osm_1384191899.0:0','osm_1151227571.0:0','osm_123167178.0:7','osm_1151227576.0:1')
     incoming,outgoing,turn=(by_id[k] for k in ('road52:0','road52:1','w123167252-0'))
     assert incoming['rows'][-1][:7]==outgoing['rows'][0][:7]
     surface=sh.union_all([*bands(incoming),*bands(outgoing)])
@@ -1588,7 +1620,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==210
+    assert len(patches)==212
     # Nine port junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -1646,6 +1678,7 @@ def check(d):
                                                    '587.0:0','587.0:1','587.0:2','587.0:3','587.0:5')})
         expected['osm_890077582.0:0']=5
         expected['osm_123166543.0']=3
+        expected['ridge29:west']=expected['ridge29:upper']=3
         expected["park:gate"]=expected["park:rise"]=3
         expected["LN091"]=expected["R44w"]=expected["R44out"]=3
         expected.update({k:3 for k in ("R44e","chimney","BathLane","N216-west")})

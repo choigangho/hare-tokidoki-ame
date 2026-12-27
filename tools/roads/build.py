@@ -492,6 +492,8 @@ class Graph:
         east_arcade_forks.fit(self,nodes)
         import east_diagonal_228
         east_diagonal_228.fit(self,nodes)
+        import east_hairpin_29
+        east_hairpin_29.fit(self,nodes)
         import gable_forks
         gable_forks.fit(self,nodes)
         import temple_turn
