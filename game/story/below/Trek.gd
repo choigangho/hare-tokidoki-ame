@@ -47,7 +47,7 @@ func _ready() -> void:
 	build()
 	form.pour()
 	body = HareBody.new()
-	body.outfit = HareStoryPerson.make("husband")
+	body.outfit = HareStoryPerson.make("father")
 	add_child(body)
 	for shown: MeshInstance3D in body.figure.find_children("*","MeshInstance3D",true,false):
 		shown.layers = FIGURE
@@ -83,7 +83,7 @@ func prepare() -> void:
 func light_up() -> void:
 	torch = SpotLight3D.new()
 	torch.light_color = Color(1.,.95,.84)
-	torch.light_energy = 5.
+	torch.light_energy = 3.6
 	torch.spot_range = 13.
 	torch.spot_angle = 40.
 	torch.spot_attenuation = .8
@@ -366,3 +366,39 @@ func mark(_what: String) -> Vector3:
 		if not best.is_finite() or (one.at as Vector3).distance_to(body.global_position)<best.distance_to(body.global_position):
 			best = one.at
 	return best if best.is_finite() else body.now.origin-body.now.basis.z
+
+# --- 화면에 얹는 것 ---
+
+## 화면을 덮거나 걷는다. deep 1 이면 새까맣다.
+func veil(deep: float,seconds: float) -> void:
+	var tween := create_tween()
+	tween.tween_property(guide.veil,"color:a",deep,maxf(seconds,.01))
+	await tween.finished
+
+## 휴대폰 화면. 줄마다 [글자 크기, 글]. 도로 받은 것을 queue_free 하면 사라진다.
+func phone(rows: Array) -> Control:
+	var case := Panel.new()
+	var look := StyleBoxFlat.new()
+	look.bg_color = Color(.09,.11,.13,.96)
+	look.border_color = Color(.5,.56,.6)
+	look.set_border_width_all(3)
+	look.set_content_margin_all(14)
+	case.add_theme_stylebox_override("panel",look)
+	case.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	case.offset_left = -330
+	case.offset_right = -40
+	case.offset_top = -210
+	case.offset_bottom = -30
+	guide.add_child(case)
+	var list := VBoxContainer.new()
+	list.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT,Control.PRESET_MODE_MINSIZE,16)
+	list.add_theme_constant_override("separation",8)
+	case.add_child(list)
+	for row: Array in rows:
+		var line := Label.new()
+		line.add_theme_font_override("font",HareFonts.of(HareFonts.GOTHIC))
+		line.add_theme_font_size_override("font_size",row[0])
+		line.text = row[1]
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		list.add_child(line)
+	return case

@@ -6,6 +6,9 @@ var form: HareForm
 var cells := {}
 ## 벽을 세우지 않는 칸. 다른 덩어리로 이어지는 데다.
 var open := {}
+## 계단 밑에 까는, 보이지 않는 비탈
+var hidden := PackedVector3Array()
+var hidden_kind := "stone"
 var bumps := FastNoiseLite.new()
 
 func _init(into: HareForm) -> void:
@@ -64,7 +67,10 @@ func build() -> void:
 		for one in c:
 			low.append(height(cell,one))
 		if region.look[0]!="":
-			form.quad(region.look[0],spot(c[0],low[0],.12),spot(c[1],low[1],.12),spot(c[2],low[2],.12),spot(c[3],low[3],.12))
+			form.quad(region.look[0],spot(c[0],low[0],.12),spot(c[1],low[1],.12),spot(c[2],low[2],.12),spot(c[3],low[3],.12),not region.steps)
+		if region.steps:
+			# 계단은 눈에만 단으로 보이고 발은 그 밑의 비탈을 밟는다. 엎드려도 걸리지 않는다.
+			ramp(region,c)
 		var t: float = region.tall
 		if region.look[2]!="":
 			form.quad(region.look[2],spot(c[3],low[3]+t,1.),spot(c[2],low[2]+t,1.),spot(c[1],low[1]+t,1.),spot(c[0],low[0]+t,1.))
@@ -84,15 +90,36 @@ func build() -> void:
 			var na := height(next,a)
 			var nb := height(next,b)
 			if na>ya+.002 or nb>yb+.002:
-				wall(other.look[0] if other.look[0]!="" else region.look[1],a,b,ya,yb,maxf(na,ya),maxf(nb,yb),.12,.12)
+				wall(other.look[0] if other.look[0]!="" else region.look[1],a,b,ya,yb,maxf(na,ya),maxf(nb,yb),.12,.12,not (region.steps or other.steps))
 			if na+other.tall<ya+t-.002 or nb+other.tall<yb+t-.002:
 				wall(region.look[1],a,b,minf(na+other.tall,ya+t),minf(nb+other.tall,yb+t),ya+t,yb+t,1.,1.)
+	if not hidden.is_empty():
+		form.add_child(HareForm.body_of(hidden,HareRough.LOOKS[hidden_kind][4]))
 
-func wall(kind: String,a: Vector2i,b: Vector2i,a0: float,b0: float,a1: float,b1: float,foot: float,head: float) -> void:
+func ramp(region: Dictionary,c: Array[Vector2i]) -> void:
+	var p: Array[Vector3] = []
+	for one in c:
+		var y := INF
+		for by: Vector2 in [Vector2(.5,.5),Vector2(-.5,.5),Vector2(.5,-.5),Vector2(-.5,-.5)]:
+			var at := (Vector2(one)+by)*CELL
+			y = minf(y,region.at.call(at.x,at.y))
+		p.append(Vector3(one.x*CELL,y,one.y*CELL))
+	hidden.append_array([p[0],p[1],p[2],p[0],p[2],p[3]])
+	hidden_kind = region.look[0]
+	# 울퉁불퉁한 옆벽이 바깥으로 물러난 데로 빠지지 않게 벽 뒤까지 넓힌다.
+	for i in range(4):
+		var out: Vector2i = [Vector2i(0,-1),Vector2i(1,0),Vector2i(0,1),Vector2i(-1,0)][i]
+		if not cells.has(c[0]+out):
+			var by := Vector3(out.x,0,out.y)*CELL
+			var a := p[i]
+			var b := p[(i+1)%4]
+			hidden.append_array([a+by,b+by,b,a+by,b,a])
+
+func wall(kind: String,a: Vector2i,b: Vector2i,a0: float,b0: float,a1: float,b1: float,foot: float,head: float,solid := true) -> void:
 	var rows := maxi(1,roundi(maxf(a1-a0,b1-b0)/.55)) if coarse(a)+coarse(b)>0. else 1
 	for i in range(rows):
 		var p := i/float(rows)
 		var q := (i+1)/float(rows)
 		var lift := foot if i==0 else .5
 		var rise := head if i==rows-1 else .5
-		form.quad(kind,spot(a,lerpf(a0,a1,q),rise),spot(b,lerpf(b0,b1,q),rise),spot(b,lerpf(b0,b1,p),lift),spot(a,lerpf(a0,a1,p),lift))
+		form.quad(kind,spot(a,lerpf(a0,a1,q),rise),spot(b,lerpf(b0,b1,q),rise),spot(b,lerpf(b0,b1,p),lift),spot(a,lerpf(a0,a1,p),lift),solid)
