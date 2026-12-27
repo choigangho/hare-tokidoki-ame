@@ -409,10 +409,10 @@ func heap() -> void:
 			var u := i/float(N)*2.-1.
 			var v := k/float(N)
 			# 창턱에서는 창 너비로 나오고 바닥에서 퍼진다.
-			var side := absf(u)*WIDE/lerpf(.44,WIDE,smoothstep(0.,.6,v))
+			var side := absf(u)*WIDE/lerpf(.54,WIDE,smoothstep(0.,.6,v))
 			var lump := clods.get_noise_2d(u*3.1,v*4.+7.)*.09+clods.get_noise_2d(u*11.,v*11.)*.035
 			made.set_smooth_group(0)
-			made.add_vertex(Vector3(u*WIDE,maxf(0.,(1.26*pow(1.-v,1.7)*(1.-.35*u*u)+lump*1.7+maxf(0.,clods.get_noise_2d(u*26.+3.,v*26.))*.07)*smoothstep(1.05,.2,side+lump*1.5)),v*LONG))
+			made.add_vertex(Vector3(u*WIDE,maxf(0.,(1.08*pow(1.-v,1.45)*(1.-.12*u*u)+lump*1.7+maxf(0.,clods.get_noise_2d(u*26.+3.,v*26.))*.07)*smoothstep(1.05,.2,side+lump*1.5)),v*LONG))
 	for k in range(N):
 		for i in range(N):
 			var a := k*(N+1)+i
