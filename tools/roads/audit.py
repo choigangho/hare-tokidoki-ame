@@ -156,6 +156,11 @@ def check(d):
     assert by_id['LN126']['steps']==0 and by_id['east-door']['steps']==16
     assert all(e['steps']==0 for e in roads if e['id'].startswith('LN055:'))
     assert by_id['LN128']['steps']==0 and by_id['LN128:upper']['steps']==3
+    assert 'north-exit' not in by_id
+    apron=by_id['north-landing']['rows']
+    road=by_id['road16:2']['rows']
+    assert apron[-1]==road[0]
+    assert np.all(np.diff([r[1] for r in apron+road[1:]])>0)
     outer=by_id['LN053-outer']
     assert outer['steps']==18
     assert outer['rows'][0]==by_id['LN053']['rows'][-1]

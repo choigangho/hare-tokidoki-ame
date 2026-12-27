@@ -333,3 +333,38 @@ def below_lookout(g):
         rows.append(section(left,right,h,int(i>0),(x,y)))
     rows.append(end['rows'][0].copy())
     replace(edge,rows,'LN053 lane_net edges_t + lookout_bend / cf7d39a4 walk grid / GSI 2221')
+
+
+def north_through(g):
+    """Road 16 reached south of the landing, making a 1.8 m return lap."""
+    from field import section
+    from arcade_end import reverse
+    edges={e['id']:e for e in g.edges}
+    landing,road=edges['north-landing'],edges['road16:2']
+    link=edges['north-exit']
+    assert link['nodes']==[landing['nodes'][1],road['nodes'][1]]
+    g.edges.remove(link)
+    g.omit.append(['road16','북 187.6~189.4의 중복 바닥을 NorthSteps 층계참으로 통합'])
+    # Keep every original NorthSteps cut. The east boundary narrows more
+    # quickly than the west as it joins the narrower GSI 2221 shoulders.
+    # Interpolate only between the recorded sections. The west wall
+    # flares out just before y=187.4, then runs straight to the exit.
+    from scipy.interpolate import PchipInterpolator
+    anchors=np.array(landing['rows'])
+    survey=PchipInterpolator(anchors[:,1],anchors[:,2:7])
+    smooth=[landing['rows'][0]]
+    for a,b in zip(landing['rows'],landing['rows'][1:]):
+        for y in np.linspace(a[1],b[1],6)[1:-1]:
+            z,lx,ly,rx,ry=survey(y)
+            smooth.append(section((lx,ly),(rx,ry),z))
+        smooth.append(b)
+    landing.update(rows=smooth,estimated=True,source='field: NorthSteps.json + interpolated margins')
+    left=landing['rows'][-1]
+    rows=[left.copy(),section((240.72,189.77),(243.21,189.89),22.904),
+          section((240.63,190.09),(242.89,190.27),22.891),
+          section((240.45,190.59),(242.45,190.79),22.872),
+          section((240.27,191.04),(242.10,191.38),22.854)]
+    assert not road['steps']
+    rows.extend(reverse(r) for r in reversed(road['rows']) if r[1]>191.65)
+    road.update(nodes=[landing['nodes'][1],road['nodes'][0]],rows=rows,estimated=True,
+                source='field: NorthSteps 189.4 / GSI 2221 + DEM1, taper estimated')
