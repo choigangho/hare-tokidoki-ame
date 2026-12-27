@@ -711,9 +711,31 @@ func run() -> void:
 						fails += 1
 						print("LANDING BLOCK ",key," ",side," ",direction)
 					trace.reverse()
+	# CheckRoute.check_upper_lane: cross the apartment yard, both flights
+	# and the corridor along the three original lines, in both directions.
+	var along := Vector2(5.9,12.2).normalized()
+	var outside := Vector2(-along.y,along.x)
+	for offset in [-.2,0.,.2]:
+		var trail := PackedVector3Array()
+		for q in [Vector3(12.1,8.72,8.4),Vector3(12.3,8.70,3.0),Vector3(13.8,8.70,2.2),
+				Vector3(13.85,8.70,.66+offset),Vector3(9.4,11.87,.66+offset),
+				Vector3(4.4,11.87,.66+offset),Vector3(.6,14.35,.66+offset),
+				Vector3(-.6,14.35,.66+offset),Vector3(-1.5,14.35,.66+offset),Vector3(-1.55,14.35,2.6)]:
+			var xy: Vector2 = Vector2(314.3,-161.6)+along*q.x+outside*q.z
+			trail.append(Vector3(xy.x,q.y,xy.y))
+		for direction in 2:
+			turns += 1
+			if not walk_path(trail):
+				fails += 1
+				print("TERRACE BLOCK ",offset," ",direction)
+			trail.reverse()
 	# Walk the two northern forks and both drains of the shaded spur,
 	# including the skew foot of the N276 stairs.
-	for pair in [["w958107797-1","-bay-back","-LN000","LN081","-R33e"],
+	for pair in [["upper-lane","upper-east","LN112","LN050","LN033"],
+			["LN048","LN112","-LN062"],["LN062","LN050","-LN078"],
+			["LN078","LN033"],["upper-lane","upper-east","-LN048"],["side27","-terrace-steps","upper-east","LN112"],
+			["upper-lane","terrace-steps","-side27"],
+			["w958107797-1","-bay-back","-LN000","LN081","-R33e"],
 			["-w958107797-west","-bay-back","-LN000","LN046"],
 			["w958107797-1","w958107797-west"],["-LN046","LN081","R39"],
 			["LN011:ridge","ridge-link","LN127","R33e","R39"],

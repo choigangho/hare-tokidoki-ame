@@ -148,7 +148,7 @@ def check_gate(by):
                 'w680493171-0','w680493170-0:0','w680493170-0:1','yard-apron','east-door','w680495614-0','LN054','LN055:0','LN055:1','LN056','door-foot',
                 'w680495615-0',*(k for k in by if k.startswith('paving-'))):
         e=by[key]
-        patches.extend(bands(e)[int(e.get('shared_start',False)):])
+        patches.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
         if 'junction' in e:
             patches.append(sh.Polygon(e['junction']))
     assert abs(sum(p.area for p in patches)-sh.union_all(patches).area)<1e-6
@@ -988,6 +988,25 @@ def check(d):
         for col in (0,3,5):
             vx,vy=np.diff(trace[:,col:col+2],axis=0).T
             assert max(abs(np.diff(np.unwrap(np.arctan2(vy,vx)))))<np.deg2rad(21)
+    # The occupied old footprint used to block the entire yard.
+    assert not any(h[0]=='B2508' for h in d['houses'])
+    assert by_id['terrace-steps']['steps']==31 and by_id['upper-east']['steps']==11
+    assert by_id['upper-east']['paved_strip']['side']=='right'
+    terrace=by_id['terrace-steps']['rows']
+    assert terrace[-1][:3]==by_id['side27']['rows'][-1][:3]
+    assert sum(r[7] for r in terrace if r[2]>=11.87)==14
+    assert sum(r[7] for r in terrace if r[2]<11.87)==17
+    joined=[]
+    for key in ('LN048','upper-lane','upper-east','terrace-steps','side27','LN112','LN050','LN062','LN078','LN033'):
+        e=by_id[key]
+        pieces=bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None]
+        if key=='LN033':pieces=pieces[:9]
+        if key=='LN078':pieces=pieces[-18:]
+        joined.extend(pieces)
+        if key in ('upper-east','LN112','LN050','LN033'):joined.append(sh.Polygon(e['junction']))
+    whole=sh.union_all(joined)
+    assert whole.geom_type=='Polygon' and not whole.interiors
+    assert abs(sum(sh.area(joined))-whole.area)<1e-6
     low=by_id['LN011:0']['rows']
     assert by_id['side11']['rows'][1][3:7]==low[-1][5:7]+low[-2][5:7]
     woods=[sh.Polygon(by_id['R33e']['junction']),sh.Polygon(by_id['R39']['junction']),
@@ -1246,7 +1265,7 @@ def check(d):
                 'railpass:under','railpass:s','road73:rail'):
         e=by_id[key]
         if 'junction' in e:surfaces.append(sh.Polygon(e['junction']))
-        panels=bands(e)[int(e.get('shared_start',False)):]
+        panels=bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None]
         tracks=sh.union_all(panels).intersection(rails)
         if key=='railpass:under':
             assert e['layer']==-1 and e['kind']=='지하도'
@@ -1367,7 +1386,7 @@ def check(d):
     joined=sh.union_all(roof_pad)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(roof_pad))-joined.area)<1e-6
-    assert len(patches)==182
+    assert len(patches)==186
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']
@@ -1422,7 +1441,7 @@ def check(d):
         expected.update({k:3 for k in ('osm_123167427.0:2','osm_123167427.0:3',
                                         'osm_454313736.0:1','osm_599997417.0:yard','osm_599997417.0:2')})
         expected.update({k:3 for k in ('osm_123166756.0:1','osm_1151227577.0:1')})
-        expected.update({k:3 for k in ('R33e','R39','ridge-link','LN081','w958107797-west')})
+        expected.update({k:3 for k in ('R33e','R39','ridge-link','LN081','w958107797-west','LN112','LN050','LN033','upper-east')})
         mouths=[e['mouth' if e['nodes'][0]==n else 'end_mouth'] for e in arms]
         assert len(arms)==expected.get(owner['id'],4) and sorted(mouths)==sorted(owner['open_sides'])
         grid=d['ground']

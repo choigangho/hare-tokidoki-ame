@@ -372,6 +372,8 @@ class Graph:
             if b['id']=='B2232' and any(e['id']=='road15:school' for e in self.edges):
                 # Same 14% tip setback along the wall as school_turn._marks.
                 b=dict(b,poly=[[170.199,184.592] if x==171.04 and y==185.03 else [x,y] for x,y in b['poly']])
+            # HillTerrace and check_upper_lane both replace B2508 with a yard.
+            if b['id']=='B2508' and any(e['id']=='upper-lane' for e in self.edges):continue
             if b['id']=='B2367' and any(e['id']=='LN011:0' for e in self.edges):
                 # bay_stairs.setback plus 4 cm clearance at the stair lip.
                 poly=b['poly'].copy()
@@ -477,6 +479,8 @@ class Graph:
         import locked
         import rail_ridge
         rail_ridge.fit(self,nodes)
+        import gable_forks
+        gable_forks.fit(self,nodes)
         locked.shade_lip(self.edges)
         for e in self.edges:
             key=e['id']
