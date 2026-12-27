@@ -29,6 +29,10 @@ var hunter: HareWalker
 var boss: HareWalker
 var wife: HareWalker
 var beside: HareStoryPerson
+## 5년 전 2시 14분. 처음부터 뒤에 지어 두었다가 이불 속에 누웠을 때 한 번 튼다.
+var that_night: HareStoryFilm
+var glass := SubViewportContainer.new()
+var seen_night := false
 ## 내가 지나온 자리. 아내와 쫓는 사람이 이 자리를 밟고 온다.
 var trail: Array[Vector3] = []
 var with_wife := false
@@ -67,6 +71,8 @@ func build() -> void:
 	add_child(shrine)
 	form.box("wood",Vector3(10.2,.7,-20.46),Vector3(10.6,3.4,-20.34))
 	form.box("wood",Vector3(11.8,.7,-20.46),Vector3(12.2,3.4,-20.34))
+	that_night = (load("res://story/scenes/tomb/Tomb.tscn") as PackedScene).instantiate()
+	that_night.build_ahead()
 	gate("east",GATE_E,1.2,0.)
 	gate("west",GATE_W,1.2,0.)
 	gate("north",GATE_N,1.2,0.)
@@ -179,13 +185,14 @@ func swing(name_of: String,open_it: bool,quick := false) -> void:
 # --- 차례 ---
 
 func prepare() -> void:
+	hang_glass()
 	for i in range(2):
 		crew.append(HareWalker.new(self,CREW[i],true))
 	hunter = HareWalker.new(self,"keeper",true)
 	boss = HareWalker.new(self,"boss",true)
 	wife = HareWalker.new(self,"mother")
 	for i: int in [0,1,4]:
-		tomb.lay(i,["child","bucho","clerk"][[0,1,4].find(i)])
+		tomb.lay(i,["guest_lady2","bucho","clerk"][[0,1,4].find(i)])
 	beside = tomb.lay(3,"mother",false)
 	HareBelowHomes.new(self).things_to_touch()
 	var out := YARD+HareShrine.NEST
@@ -322,8 +329,56 @@ func lie_down() -> void:
 		return
 	body.global_position = TOMB+Vector3(HareTombRoom.BEDS[2],.05,.9)
 	hush_air(.6)
+	await remember()
+	if not hiding:
+		return
 	think("움직이지 마.")
 	await sweep()
+
+# 그날 밤은 따로 된 세계라 같은 화면 위에 유리처럼 겹쳐 둔다. 레트로 화면(-10층) 밑이다.
+func hang_glass() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = -11
+	add_child(layer)
+	var view := SubViewport.new()
+	view.own_world_3d = true
+	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_NEAREST
+	view.positional_shadow_atlas_size = 1024
+	glass.stretch = true
+	glass.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	glass.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	glass.visible = false
+	layer.add_child(glass)
+	that_night.process_mode = Node.PROCESS_MODE_DISABLED
+	glass.add_child(view)
+	view.add_child(that_night)
+	# 어두워졌다 밝아지는 대신 지금의 방과 겹쳐 넘어간다.
+	that_night.black.visible = false
+
+func remember() -> void:
+	if seen_night:
+		return
+	seen_night = true
+	var view: SubViewport = glass.get_child(0)
+	view.scaling_3d_scale = get_viewport().scaling_3d_scale
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	that_night.process_mode = Node.PROCESS_MODE_INHERIT
+	glass.modulate.a = 0.
+	glass.visible = true
+	create_tween().tween_property(glass,"modulate:a",1.,1.8)
+	while hiding and not that_night.over:
+		await get_tree().process_frame
+	if hiding:
+		var back_to := create_tween()
+		back_to.tween_property(glass,"modulate:a",0.,1.6)
+		await back_to.finished
+	put_away()
+
+func put_away() -> void:
+	glass.visible = false
+	if is_instance_valid(that_night):
+		that_night.queue_free()
 
 # 불빛이 하나씩 얼굴을 훑는다. 문 쪽에서부터 센다.
 func sweep() -> void:
