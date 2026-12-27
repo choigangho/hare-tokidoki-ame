@@ -18,6 +18,23 @@ const LOOKS := {
 	"bucho":{"tall":.95,"head":1.15,"hair":Color("2b2521")},
 	"clerk":{"tall":.93,"head":1.19,"hair":Color("402419")},
 	"stranger":{"tall":.965,"head":1.13,"hair":Color("29231f"),"mud":.8},
+	# 리조트의 손님(tools/story/people/guests.py)
+	"father_swim":{"tall":.985,"head":1.12,"hair":Color("16110f")},
+	"guest_girl":{"tall":.7,"head":1.54,"hair":Color("3a241a")},
+	"village_girl":{"tall":.70,"head":1.52,"hair":Color("15100e")},
+	"guest_swim_man":{"tall":1.,"head":1.11,"hair":Color("241a15")},
+	"guest_swim_man2":{"tall":.96,"head":1.13,"hair":Color("4a4540")},
+	"guest_swim_woman":{"tall":.94,"head":1.17,"hair":Color("33201a")},
+	"guest_swim_woman2":{"tall":.92,"head":1.18,"hair":Color("54423a")},
+	"guest_drunk":{"tall":.95,"head":1.14,"hair":Color("1a1613")},
+	"guest_judge":{"tall":.98,"head":1.13,"hair":Color("8d8a84")},
+	"guest_judge2":{"tall":.975,"head":1.12,"hair":Color("55504a")},
+	"guest_reporter":{"tall":1.,"head":1.12,"hair":Color("3a2416")},
+	"guest_lady":{"tall":.94,"head":1.18,"hair":Color("2b1c15")},
+	"guest_lady2":{"tall":.92,"head":1.17,"hair":Color("6a5a4a")},
+	"guest_lady3":{"tall":.97,"head":1.15,"hair":Color("120d0b")},
+	"guest_oldman":{"tall":.92,"head":1.16,"hair":Color("cfccc4")},
+	"guest_young":{"tall":.99,"head":1.12,"hair":Color("20140f")},
 }
 static var moves: AnimationLibrary
 var who := ""
