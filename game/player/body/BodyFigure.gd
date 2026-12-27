@@ -152,7 +152,7 @@ func sew(parts: Array,low: PackedInt32Array) -> Array:
 				nearest = edge[0]
 		var hub := count+from.size()
 		from.append(nearest)
-		points.append(middle+out*.035)
+		points.append(middle+out*.015)
 		normals.append(out)
 		for edge: Array in rims[part]:
 			order.append_array([count+from.size()+1,count+from.size(),hub])
