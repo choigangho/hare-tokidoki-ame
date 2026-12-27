@@ -410,6 +410,8 @@ class Graph:
         field.bath_mouths(self.edges)
         field.gym_alley(self.edges)
         field.cemetery_ridge(self,nodes)
+        import east_saddle
+        east_saddle.saddle(self,nodes)
         field.yard_slope(self.edges,nodes,l2['road_cl'][40]['pts'])
         import ridge_steps
         ridge_steps.fit(self.edges,nodes,net)
