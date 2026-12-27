@@ -412,6 +412,25 @@ def check_rail_walk(by):
         assert surface.buffer(.001).covers(sh.union_all(bands(guide))),guide['id']
 
 
+def check_bath_fork(by):
+    up,mid,down,path=[by[k] for k in ('R41','R41out','road41','bath_path')]
+    ring=path['paving']
+    faces=[]
+    for a,b in zip(ring,ring[1:]+ring[:1]):
+        t=np.array([path['paving_center'],a,b])
+        faces.append(sh.Polygon(t[:,:2]))
+        grade=np.linalg.solve(np.c_[t[:,:2],np.ones(3)],t[:,2])[:2]
+        assert np.linalg.norm(grade)<.30,grade
+    pieces=[*faces,*bands(up)[:-1],*bands(mid)[1:],*bands(path)[1:8],*bands(down)[-12:]]
+    union=sh.union_all(pieces)
+    assert union.geom_type=='Polygon' and not union.interiors
+    assert abs(sum(sh.area(pieces))-union.area)<1e-6
+    a,b=mid['rows'][-1],down['rows'][-1]
+    assert a[:7]==b[:3]+b[5:7]+b[3:5]
+    street=np.array(up['rows']+mid['rows'][1:]+down['rows'][-2:-14:-1])
+    assert np.all(np.diff(street[:,2])<0)
+
+
 def check(d):
     roads=d['edges']
     assert not audit(d)
@@ -420,6 +439,7 @@ def check(d):
     check_arcade_walk(by_id)
     check_market_bridge(by_id)
     check_rail_walk(by_id)
+    check_bath_fork(by_id)
     check_waterfront(by_id)
     check_tree(by_id)
     check_ferry(by_id)

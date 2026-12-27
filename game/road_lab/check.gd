@@ -240,6 +240,25 @@ func run() -> void:
 					fails += 1
 					print("FOREST BLOCK ",keys," ",side," ",direction)
 				path.reverse()
+	# Downhill past N145, including the survey cut at x=200.
+	for side in [.18,.82]:
+		var slope := PackedVector3Array()
+		for key in ["R41","R41out","road41"]:
+			var downhill_rows: Array = by_id[key].rows.duplicate()
+			if key == "road41":
+				downhill_rows.reverse()
+			for row in downhill_rows:
+				if row[0] < 180 or row[0] > 208 or row[0] == 191.83:
+					continue
+				var pos := across(row,1.0-side if key == "road41" else side)
+				if slope.is_empty() or slope[-1].distance_to(pos) > .01:
+					slope.append(pos)
+		for direction in 2:
+			turns += 1
+			if not walk_path(slope):
+				fails += 1
+				print("N145 BLOCK ",side," ",direction)
+			slope.reverse()
 	# F062 west: the side flight is a dead end. Walk to its doorstep.
 	for side in [.2,.8]:
 		var stair: Dictionary = by_id["LN107:1"]

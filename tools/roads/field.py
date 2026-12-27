@@ -1289,3 +1289,60 @@ def woodland_spur(g):
                   section((68.00,104.19),(68.56,104.90),z)]+[
                       r for r in spur['rows'] if r[0]<68.0]
     spur.update(shared_start=True,estimated=True,source='field: LN011 landing / lanes_l2.side_paths / DEM1 under trees')
+
+
+def bath_fork(edges,nodes,profile):
+    """N145 to N144: the tile cut is on a continuous downhill street."""
+    by={e['id']:e for e in edges}
+    if 'road41' not in by or 'R41out' not in by:return
+    up,mid,down,path=[by[k] for k in ('R41','R41out','road41','bath_path')]
+    data=np.array([r for r in profile if 178<r[0]<206])[::-1]
+    assert np.all(np.diff(data[:,0])>0)
+    def height(x):
+        return round(float(np.interp(x,data[:,0],data[:,2])),3)
+    def revise(e,rows):
+        e.update(rows=rows,estimated=True,
+                 source='field: N145/144 + GSI 2201 + lanes_l2 road41, bath entrance estimated')
+        for key in ('rounded_corners','survey_sections','measured_sections'):
+            e.pop(key,None)
+
+    # The wall changes alignment at x=195 and 197.5. The garage side
+    # continues on a single bearing through the x=200 survey cut.
+    west=[r for r in up['rows'] if r[0]<189.8]
+    for r in west:
+        if r[0]>178.17:r[2]=height(r[0])
+    west.append(section((190.21,154.54),(190.21,150.896),height(190.21)))
+    hub=up['rows'][-1][:3]
+    revise(up,west+[section((191.83,153.02),(191.83,152.34),hub[2])])
+    up['shared_end']=True
+    midrows=[section((191.83,153.02),(191.83,152.34),hub[2])]
+    for x,north in [(193.41,154.407),(195.02,154.34),(197.50,153.75),(200.,153.778)]:
+        south=150.79+(x-183.72)*.32/19.6
+        midrows.append(section((x,north),(x,south),height(x),center=(x,np.interp(x,[191.83,200],[152.68,152.45]))))
+    revise(mid,midrows)
+    mid['shared_start']=True
+    nodes[mid['nodes'][1]][2]=height(200.)
+    lower=[r for r in down['rows'] if r[0]>202.5]
+    for r in lower:
+        if r[0]<205.8:r[2]=height(r[0])
+    cut=midrows[-1]
+    revise(down,lower+[section((202.06,151.089),(202.06,153.80),height(202.06),center=(202.06,152.64)),
+                       section(cut[5:7],cut[3:5],cut[2],center=cut[:2])])
+
+    # Meet the branch at its existing width. Keep the grade across the
+    # uphill and downhill lips instead of leveling the whole crossing.
+    # Set the fan near the side mouth so the crossfall dissipates
+    # along the branch rather than on one short triangle at its edge.
+    lip=path['rows'][8]
+    # Carry some of the uphill edge into the first two metres, then
+    # return to the existing branch profile before the first bend.
+    for r in path['rows'][8:]:
+        if r[1]<147:break
+        r[2]=round(r[2]+.068*(r[1]-147)/(lip[1]-147),3)
+    revise(path,[section((192.15,152.68),(191.51,152.68),hub[2])]+path['rows'][8:])
+    w,e=west[-1],midrows[1]
+    ring=[w[3:5]+[w[2]],w[5:7]+[w[2]],[191.06,150.91,21.844],
+          lip[5:7]+[lip[2]],lip[3:5]+[lip[2]],[192.54,150.935,21.566],
+          e[5:7]+[e[2]],e[3:5]+[e[2]],[191.83,154.47,21.76]]
+    path.update(shared_start=True,paving=ring,paving_center=[191.83,151.10,21.70],
+                paving_sides=[1,2,4,5,7,8])

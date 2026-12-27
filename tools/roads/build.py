@@ -405,6 +405,8 @@ class Graph:
         market_bridge.apron(self.edges)
         import rail_walk
         rail_walk.fit(self.edges)
+        import field
+        field.bath_fork(self.edges,nodes,l2['road_cl'][41]['pts'])
         for e in self.edges:
             key=e['id']
             if key=='LN073:0':
