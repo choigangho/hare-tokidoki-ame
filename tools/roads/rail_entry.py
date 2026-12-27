@@ -61,3 +61,70 @@ def fit(g,nodes):
         r[2]=z
     cap(nodes,spur,ring,4,rise)
     spur['source']+=' / N180 branch pitch estimated'
+
+    if 'R44out' in by:
+        bath_corner(g,nodes,by)
+
+
+def bath_corner(g,nodes,by):
+    from east_switchback import relocate
+    from field import graded_return, replace
+    west,steps,link,east,down=[by[k] for k in ('R44e','bath_steps','R44out','road42','road45:0')]
+    # The six noses are on the garden side of the GSI road edge,
+    # not across the through lane. Preserve bath_path.py FOOT/RUN/LEVELS.
+    ring=[[197.65,120.45],[197.92,118.78],[197.62,118.74],
+          [195.69,118.49],[195.53,120.10],[195.96,120.38],[197.64,120.53]]
+    arm=junction(g,nodes[link['nodes'][0]],ring,'bath_path foot / GSI 2201 / apron estimated',[0,3,5])
+    cap(nodes,west,ring,3,west['rows'][:69])
+    west['source']='field: R44e / GSI 2201 / bath_path foot estimated'
+    flight=[by['bath_path']['rows'][-1]]
+    for y,z in [(122.56,19.125),(122.21,18.93),(121.86,18.75),
+                (121.51,18.57),(121.16,18.39),(120.81,18.22)]:
+        flight.append(s([197.64,y],[195.96,y],z,1))
+    flight.append(s([197.64,120.67],[195.96,120.62],18.22))
+    cap(nodes,steps,ring,5,flight)
+    steps['source']='field: bath_path.py LEVELS / landing estimated'
+    # The wall turns before the descending lane. Use a graded fan so
+    # that the drop starts inside the bend without a second surface.
+    hub=link['nodes'][1]
+    relocate(g,nodes,hub,[200.30,120.05,17.90])
+    arm(link,0,[s([198.10,120.52],[198.31,118.83],18.184),
+                s([198.52,120.59],[198.71,118.88],18.132),
+                s([198.96,120.66],[199.12,118.94],18.064),
+                s([200.23,120.38],[200.37,119.72],17.90)],hub)
+    link['shared_end']=True
+    east['rows'][:6]=[s([200.14,120.33],[200.46,119.77],17.90),
+                      s([201.14,121.38],[202.22,119.47],17.861),
+                      s([201.53,121.61],[202.60,119.71],17.844)]
+    for row,z in zip(east['rows'][3:5],[17.83,17.815]):
+        row[2]=z
+    east['shared_start']=True
+    east['source']+=' / lanes_l2 road45 upper fork estimated'
+    slope=[s([200.59,120.16],[200.01,119.94],17.90),
+           s([201.54,119.10],[200.04,118.54],17.70),
+           s([201.68,118.70],[200.21,118.11],17.51),
+           s([201.82,118.23],[200.40,117.68],17.31),
+           s([201.95,117.80],[200.59,117.26],17.11),
+           s([202.09,117.38],[200.78,116.86],16.91),
+           s([202.23,116.97],[200.96,116.45],16.71),
+           s([202.37,116.57],[201.14,116.05],16.51)]
+    for row,z in zip(down['rows'][10:17],[16.316,16.12,15.93,15.74,15.555,15.375,15.20]):
+        row[2]=z
+    for row,x in zip(down["rows"][10:15],[201.903,202.048,202.19,202.33,202.47]):
+        row[0]=x
+    replace(down,slope+down['rows'][10:],'N203/204 / GSI 2201 / upper grade estimated')
+    down['shared_start']=True
+    ring=[]
+    for row,incoming in [(link['rows'][-2],True),(down['rows'][1],False),(east['rows'][1],False)]:
+        a,b=row[3:5]+[row[2]],row[5:7]+[row[2]]
+        ring.extend([a,b] if incoming else [b,a])
+    # 2201 breaks at (199.82,119.04) and (200.30,120.88). Keep
+    # the house corner at (201.55,119.06) sharp. Fit the two returns
+    # independently within their sloped faces, without changing grade.
+    def bend(i,control):
+        return graded_return(ring,nodes[hub],i,control,(.22,.45,.68,.84))
+    outline=ring[:2]+bend(1,(199.82,119.04))+ring[2:]+bend(5,(200.30,120.88))
+    down.update(paving=outline,paving_center=nodes[hub],paving_sides=[1,2,3,4,5,7,9,10,11,12,13])
+    for e in (west,link,down,steps):
+        for k in ('rounded_corners','survey_sections','measured_sections'):
+            e.pop(k,None)

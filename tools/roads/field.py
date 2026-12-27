@@ -1348,6 +1348,16 @@ def bath_fork(edges,nodes,profile):
                 paving_sides=[1,2,4,5,7,8])
 
 
+def graded_return(ring,hub,i,control,samples=(.2,.4,.6,.8)):
+    a=np.array(ring[i])
+    b=np.array(ring[(i+1)%len(ring)])
+    t=np.array([hub,a,b])
+    plane=np.linalg.solve(np.c_[t[:,:2],np.ones(3)],t[:,2])
+    c=np.array([*control,np.dot(plane,[*control,1])])
+    return [np.round((1-u)**2*a+2*u*(1-u)*c+u*u*b,3).tolist()
+            for u in samples]
+
+
 def bath_mouths(edges):
     """N202 door landing and N203 fork, either side of the red house."""
     by={e['id']:e for e in edges}
@@ -1412,15 +1422,10 @@ def bath_mouths(edges):
     # independently. Keep new vertices on the existing sloping planes.
     ring=out['paving']
     def return_edge(i,control):
-        a=np.array(ring[i])
-        b=np.array(ring[(i+1)%len(ring)])
-        t=np.array([out['paving_center'],a,b])
-        plane=np.linalg.solve(np.c_[t[:,:2],np.ones(3)],t[:,2])
-        c=np.array([*control,np.dot(plane,[*control,1])])
-        return [np.round((1-u)**2*a+2*u*(1-u)*c+u*u*b,3).tolist()
-                for u in (.2,.4,.6,.8)]
-    out['paving']=ring[:2]+return_edge(1,(202.777,111.387))+ring[2:]+return_edge(5,(202.145,112.303))
-    out['paving_sides']=[1,2,3,4,5,7,9,10,11,12,13]
+        return graded_return(ring,out['paving_center'],i,control)
+    # Break the pole-side grade at the landing before the lower flight.
+    out['paving']=ring[:2]+return_edge(1,(202.777,111.387))+ring[2:4]+[[203.76,112.50,14.76]]+ring[4:]+return_edge(5,(202.145,112.303))
+    out['paving_sides']=[1,2,3,4,5,7,8,10,11,12,13,14]
 
 
 def yard_slope(edges,nodes,profile):

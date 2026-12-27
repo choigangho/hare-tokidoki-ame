@@ -728,11 +728,12 @@ def check_bath_fork(by):
 
 def check_bath_mouths(by):
     panels=[]
-    for key in ('BathLane','N202-door','bath-lower','bath-exit','road45:0','road45:1'):
+    for key in ('R44e','bath_path','bath_steps','R44out','road42','BathLane','N202-door','bath-lower','bath-exit','road45:0','road45:1'):
         e=by[key]
         pieces=bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None]
         panels.extend(pieces[-5:] if key=='BathLane' else pieces)
-        if key not in ('bath-exit','N202-door'):continue
+        if key=='R44out':panels.append(sh.Polygon(e['junction']))
+        if key not in ('road45:0','bath-exit','N202-door'):continue
         ring=e['paving']
         for a,b in zip(ring,ring[1:]+ring[:1]):
             t=np.array([e['paving_center'],a,b])
@@ -742,6 +743,10 @@ def check_bath_mouths(by):
     surface=sh.union_all(panels)
     assert surface.geom_type=='Polygon' and not surface.interiors
     assert abs(sum(sh.area(panels))-surface.area)<1e-6
+    assert by['bath_path']['rows'][-1]==by['bath_steps']['rows'][0]
+    assert [r[1] for r in by['bath_steps']['rows'] if r[7]]==[122.56,122.21,121.86,121.51,121.16,120.81]
+    grade=np.diff(np.array(by['road45:0']['rows'])[:,:3],axis=0)
+    assert np.all(abs(grade[:,2])<.48*np.linalg.norm(grade[:,:2],axis=1))
     assert by['bath-lower']['rows'][-1]==by['bath-exit']['rows'][0]
 
 
@@ -1238,7 +1243,7 @@ def check(d):
     assert merged.geom_type=="Polygon" and not merged.interiors
     assert abs(merged.area-sum(sh.area(surfaces)))<1e-6
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==166
+    assert len(patches)==167
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']
@@ -1262,6 +1267,7 @@ def check(d):
                                                    '587.0:0','587.0:1','587.0:2','587.0:3','587.0:5')})
         expected['osm_890077582.0:0']=5
         expected["park:gate"]=expected["park:rise"]=3
+        expected["R44out"]=3
         expected["LN117"]=expected["LN044"]=3
         expected["LN059"]=expected["road31"]=expected["road32:1"]=3
         expected["road61"]=expected["road54"]=3
