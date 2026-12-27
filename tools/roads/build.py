@@ -485,6 +485,8 @@ class Graph:
         temple_turn.fit(self,nodes)
         import hill_forks
         hill_forks.fit(self,nodes)
+        import drain_fork
+        drain_fork.fit(self,nodes)
         locked.shade_lip(self.edges)
         for e in self.edges:
             key=e['id']

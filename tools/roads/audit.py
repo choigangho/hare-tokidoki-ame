@@ -1409,7 +1409,23 @@ def check(d):
         treads=np.linalg.norm(np.diff(r[:,:2],axis=0),axis=1)[r[1:,7]==1]
         assert treads.min()>.18 and np.ptp(treads)>.02
     assert by_id['shrine-elbow']['rows'][-1][:3]==by_id['LN025']['rows'][-1][:3]
-    assert len(patches)==190
+    # At N231 the two routes run alongside one another. Joining at
+    # the upper platform instead leaves the lower stairs inaccessible.
+    slope,steps,bend=[by_id[k] for k in ('R38','LN119','R44w')]
+    assert slope['nodes'][1]==steps['nodes'][1]==bend['nodes'][0]
+    apron=sh.Polygon(bend['junction'])
+    assert apron.contains(sh.Point(147.44,102.46))
+    lower=np.asarray(steps['rows'][-12:-3])
+    assert lower[:,7].sum()==9 and np.all(np.diff(lower[:,2])<0)
+    assert all(not r[7] for r in steps['rows'][-15:-12])
+    assert np.linalg.norm(np.subtract(steps['rows'][-13][:2],steps['rows'][-16][:2]))>1.4
+    west_lip=sh.LineString(np.asarray(slope['rows'][-6:-1])[:,3:5])
+    assert max(west_lip.distance(sh.Point(r[5:7])) for r in lower[-4:])<.18
+    faces=[apron,*bands(slope)[1:-1],*bands(steps)[1:-1],*bands(bend)[1:]]
+    joined=sh.union_all(faces)
+    assert joined.geom_type=='Polygon' and not joined.interiors
+    assert abs(sum(sh.area(faces))-joined.area)<1e-6
+    assert len(patches)==191
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']
@@ -1433,7 +1449,7 @@ def check(d):
                                                    '587.0:0','587.0:1','587.0:2','587.0:3','587.0:5')})
         expected['osm_890077582.0:0']=5
         expected["park:gate"]=expected["park:rise"]=3
-        expected["R44out"]=3
+        expected["R44w"]=expected["R44out"]=3
         expected["LN111"]=expected["LN064"]=3
         expected["LN090"]=expected["N072-bend"]=expected["LN089"]=3
         expected["LN075"]=expected["LN141"]=expected["LN074"]=expected["LN023"]=expected["LN114"]=3
