@@ -11,3 +11,7 @@ __pycache__/
 /game/assets/fab/
 # Mixamo 동작은 게임에 넣어 쓸 수 있지만 파일 재배포가 금지다. 원본과 변환본(moves.res)을 로컬에만 둔다.
 /game/modules/story/anim/mixamo/
+
+# 사진을 다시 찍을 때만 만드는 인물(tools/story/people/make.py)
+/game/assets/characters/story/mother.glb
+/game/assets/characters/story/child.glb
