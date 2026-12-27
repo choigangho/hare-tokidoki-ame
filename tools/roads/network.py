@@ -207,6 +207,21 @@ def consolidate(g):
     by_id={e['id']:e for e in g.edges}
     removed=set()
     lines=dict(graph_edges(g))
+    # N312. Four lane skeleton pieces trace the pavement inside the
+    # same level crossing. Both gates and tracks remain on road 57.
+    stubs={'LN008','LN063','LN122:0','LN122:1'}
+    through={'road57:1','road57:2','R57'}
+    orphan={n for k in stubs for n in by_id[k]['nodes']}-{n for k in through for n in by_id[k]['nodes']}
+    assert all(e['id'] in stubs or not orphan.intersection(e['nodes']) for e in g.edges)
+    removed.update(stubs)
+    for key in ['LN008','LN063','LN122']:
+        g.omit.append([key,'N312 건널목 포장 안에 있어 road57에 통합'])
+    # Opposite ends meet across the pilot boundary at y=60.
+    end=by_id['R57']['rows'][-1]
+    arm=by_id['road57:2']
+    arm['rows'][-1]=field.section(end[5:7],end[3:5],end[2],center=end[:2])
+    arm['rows'][-1][8]=end[8]
+
     for duplicate,through in [('road0','road23:0'),('road17:0','road23:2'),
                               ('road9','road35:1'),('road22','road16:2'),
                               ('road18','road40:1'),('road20:0','road11:12'),

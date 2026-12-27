@@ -119,12 +119,12 @@ func run() -> void:
 					if not walk_path(path):
 						fails += 1
 						print("TURN BLOCK ",a.id," -> ",b.id," ",side," ",lab.foot)
-	# At the station, the four diagonal or transverse seams are away
+	# At the station and N312, the diagonal or transverse seams are away
 	# from the T junction. Walk through them near both margins.
 	var by_id := {}
 	for edge in lab.edges:
 		by_id[edge.id] = edge
-	for pair in [["subway-s","w751921465"],["subway-n","w751921467"],
+	for pair in [["R47","road47"],["R56","road56"],["subway-s","w751921465"],["subway-n","w751921467"],
 			["w751921465","station-s"],["w751921467","station-n:0"]]:
 		var incoming: Array = by_id[pair[0]].rows
 		var outgoing_rows: Array = by_id[pair[1]].rows

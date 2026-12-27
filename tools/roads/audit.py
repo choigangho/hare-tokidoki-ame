@@ -106,6 +106,16 @@ def check(d):
     assert 'LN086' not in by_id and 'LN096' not in by_id
     assert by_id['annex-end']['rows'][-1][3:7]==[183.4,230.7,182.16,231.54]
     assert sum(r[7] for r in by_id['LN120']['rows'] if r[0]>177.15)==2
+    assert not any(e['id'].split(':')[0] in ('LN008','LN063','LN122') for e in roads)
+    pad=sh.union_all([sh.union_all(bands(by_id[k])) for k in ('R57','road57:1','road57:2')])
+    for lane in net:
+        if lane['id'] in ('LN008','LN063','LN122'):
+            assert pad.buffer(.2).covers(sh.LineString(np.asarray(lane['pts'])[:,:2])),lane['id']
+    for number in ('47','56'):
+        assert by_id['R'+number]['rows'][-1][:7]==by_id['road'+number]['rows'][0][:7]
+    tip=by_id['R57']['rows'][-1]
+    assert by_id['road57:2']['rows'][-1][:7]==tip[:3]+tip[5:7]+tip[3:5]
+    assert by_id['LN144']['steps']==10 and not any(r[7] for r in by_id['LN144']['rows'] if r[1]<81)
     # The island platform has just one exit. No ground-level shortcuts
     # may cross a track anywhere between the station entrances.
     assert 'station-w' not in by_id
@@ -126,7 +136,7 @@ def check(d):
         assert np.all(np.diff(steps[:,2])>0)
         assert np.max(np.linalg.norm(np.diff(steps[:,:2],axis=0),axis=1))>=1.14
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==6
+    assert len(patches)==7
     for owner in patches:
         n=owner['nodes'][0]
         outline=owner['junction']
@@ -217,7 +227,7 @@ def ledger(d):
     groups=[('lane_net',net),('road_cl',l2['road_cl']),('side_paths',l2['side_paths']),
             ('base',base['paths']),('east',east['roads'])]
     aliases={'road30':'shade-middle/steps/high','road38':'R38','road39':'R39',
-             'road44':'R44w/e/out','road46':'R46','osm_1463673879':'road89:2',
+             'road44':'R44w/e/out','road46':'N312 공통 바닥','osm_1463673879':'road89:2',
              'LN038':'LN066 / osm_403822728','LN084':'osm_403822728',
              'LN080':'osm_307662550 / osm_403816087','LN085':'osm_307662542 / osm_307858878',
              'LN103':'osm_680062782','LN132':'osm_599997426'}
@@ -233,6 +243,7 @@ def ledger(d):
             why[key]=(why.get(key,'')+' / '+reason).strip(' /')
     why.update({'w958107595':'굴뚝 서쪽 GSI 끝까지 반영·선로 쪽 미확인 연장 제외',
                 'w751921468':'B2305 역 실내 corridor 외부 연결 미확인',
+                'w958105876':'LN144 굽이까지 반영·서쪽 연장은 B2385 관통으로 제외',
                 'w600003116':'B2250·B2253 관통 잔여부 제외',
                 'w600003128':'B2250·B2254 관통 잔여부 제외',
                 'w403807204':'B2403 관통 잔여부 제외',

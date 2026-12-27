@@ -21,7 +21,7 @@ def crossings(g):
                     internal.add(edge['id'])
         for i,(key,reverse,side,cut) in enumerate(arms):
             e=by_id[key]
-            assert not e['steps'] and not e['layer']
+            assert (not e['steps'] or key=='LN144') and not e['layer']
             if reverse:
                 e['rows'].reverse()
                 e['nodes'].reverse()
@@ -89,3 +89,61 @@ def crossings(g):
           [('road3:1',False,0,2.8),('w600003126-0',False,2,1.8),
            ('road35:0',True,4,1.),('road4',True,7,2.)],
           {'road3:0','road8','road35:1'})
+
+    # N312: the two northern T nodes actually lie inside the same paved
+    # junction. LN144 climbs only beyond the alley between B2388/B2392.
+    from survey import world
+    lane=by_id['LN144']
+    stair=next(e for e in world['lanes'] if e['id']=='LN144')['segs'][-1]
+    assert stair['steps']==10 and stair['kind']=='계단'
+    lane['rows']=[
+        section((184.01,73.27),(187.83,72.89),3.791),
+        section((185.23,74.09),(187.49,73.76),4.00),
+        section((185.08,74.78),(187.19,74.57),4.17),
+        section((184.91,75.45),(186.79,75.51),4.34),
+        section((184.62,76.59),(186.30,76.64),4.57),
+        section((184.28,78.02),(185.91,78.16),4.82),
+        section((183.94,79.35),(185.45,79.55),5.01),
+        section((183.65,80.44),(185.09,80.86),5.21),
+        section((183.53,80.89),(184.96,81.36),stair['z'][0])]
+    # Narrow the inside treads separately on the left-hand return.
+    for i,(a,b) in enumerate([
+        ((183.43,81.17),(184.84,81.69)),((183.33,81.50),(184.68,82.11)),
+        ((183.22,81.83),(184.46,82.58)),((183.11,82.13),(184.18,83.09)),
+        ((182.98,82.36),(183.85,83.55)),((182.78,82.56),(183.39,83.95)),
+        ((182.54,82.72),(182.86,84.22)),((182.21,82.82),(182.35,84.28)),
+        ((181.75,82.89),(181.82,84.23)),((181.19,82.89),(181.23,84.18))]):
+        lane['rows'].append(section(a,b,stair['z'][0]+stair['rise']*(i+1),1))
+    lip=section((180.65,82.84),(180.65,84.0),stair['z'][1])
+    lane['rows'].append(lip)
+    g.nodes[tuple(lip[:2])]=[g.nodes.pop((179.8,83.61))[0],lip[2]]
+    lane.update(steps=stair['steps'],keep_sections=True)
+    paved('N312',(184.,67.2,3.791),
+          [(180.92,61.28),(176.31,68.07),(184.01,73.27),(187.83,72.89),
+           (188.91,73.72),(191.59,70.13),(190.46,69.35),(189.73,68.24),
+           (189.27,65.29),(184.64,59.84)],
+          [('R56',True,0,.8),('LN144',False,2,.2),('R47',False,4,1.),
+           ('R57',False,8,1.)],{'R46'})
+    lane['source']='field: N312 h315 / GSI 2201,2221 / world_v11.LN144 + Alley, margins estimated'
+
+    # Ease the approaches into the shared plane instead of absorbing
+    # the full level difference on the first narrow wedge.
+    for key,reach in [('R47',5.),('R57',2.4)]:
+        rows=by_id[key]['rows']
+        lip=np.array(rows[1][:2])
+        for r in rows[2:]:
+            t=min(1,np.linalg.norm(np.array(r[:2])-lip)/reach)
+            r[2]=round(3.791+(r[2]-3.791)*t,3)
+    # Both sides have GSI observations but the sampling axes differ at
+    # the pilot cuts. Fade the angular difference along each road edge.
+    for num in ('47','56'):
+        pair=(by_id['R'+num]['rows'][::-1],by_id['road'+num]['rows'])
+        common=np.round(np.mean([r[0][3:7] for r in pair],axis=0),3)
+        for rows in pair:
+            base=np.array(rows[0][:2])
+            change=common-rows[0][3:7]
+            for r in rows:
+                t=np.linalg.norm(np.array(r[:2])-base)/2.4
+                if t>=1:break
+                r[3:7]=np.round(r[3:7]+change*(1-t)**2,3).tolist()
+                r[8]=1
