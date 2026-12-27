@@ -372,6 +372,9 @@ class Graph:
             if b['id']=='B2381':
                 from field import bath_outline
                 b=dict(b,poly=bath_outline(b['poly']))
+            if b['id']=='B2539' and any(e['id']=='parking-screen' for e in self.edges):
+                from arcade_end import rear
+                b=dict(b,poly=rear(b['poly']))
             if b['id']=='B2547':
                 from quay import cycle_outline
                 b=dict(b,poly=cycle_outline())
@@ -380,6 +383,11 @@ class Graph:
             c=poly.representative_point()
             h=terrain(np.array([c.x]),np.array([c.y]))[0]
             if np.isfinite(h):houses.append([b['id'],round(float(h),2),b['poly'],{'B2000':21.6,'B2087':28.0,'B2326':6.0,'B2327':6.45}.get(b['id'])])
+        if any(e['id']=='parking-screen' for e in self.edges):
+            # N196/217: missing footprint between survey extents. Keep the
+            # visible corner only, aligned to the east edge of the alley.
+            houses.append(['N196-estimate',3.70,[[385.30,115.67],[391.20,117.87],
+                           [394.98,109.83],[389.31,107.19],[385.30,115.67]],None])
         for edge in self.edges:unfold(edge)
         self.trim(houses)
         import bends
