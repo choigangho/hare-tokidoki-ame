@@ -139,6 +139,25 @@ func run() -> void:
 					fails += 1
 					print("SEAM BLOCK ",pair," ",side," ",direction)
 				path.reverse()
+	# Follow both sides of the entire bike-compound turn and the avenue
+	# between adjacent junctions, where the two arms finish back to back.
+	for side in [.2,.8]:
+		var bend := PackedVector3Array()
+		for row in by_id["LN010:1"].rows.slice(1):
+			bend.append(across(row,side))
+		var avenue := PackedVector3Array()
+		for row in by_id["road35:0"].rows.slice(1):
+			avenue.append(across(row,side))
+		var other: Array = by_id["road35:park"].rows
+		for i in range(other.size()-2,0,-1):
+			avenue.append(across(other[i],1.0-side))
+		for path: PackedVector3Array in [bend,avenue]:
+			for direction in 2:
+				turns += 1
+				if not walk_path(path):
+					fails += 1
+					print("PARK BLOCK ",path[0]," ",side," ",direction)
+				path.reverse()
 	print("CROSSING DIRECTIONS ",turns," TOTAL FAILURES ",fails)
 	quit(1 if fails else 0)
 

@@ -102,6 +102,37 @@ def crossings(g):
           [('road3:1',False,0,2.8),('w600003126-0',False,2,1.8),
            ('road35:0',True,4,1.),('road4',True,7,2.)],
           {'road3:0','road8','road35:1'})
+    # Park row. Split the avenue between adjacent junctions so both
+    # own a start section, with a common transverse seam between them.
+    west=by_id['road35:0']
+    split=min(range(len(west['rows'])),key=lambda i:abs(west['rows'][i][0]-1.5))
+    at=west['rows'][split]
+    node,_=g.node(at[:2],at[2])
+    arm=dict(id='road35:park',kind=west['kind'],layer=0,source=west['source'],
+             steps=0,nodes=[node,west['nodes'][1]],rows=[r[:] for r in west['rows'][split:]])
+    g.edges.append(arm)
+    by_id[arm['id']]=arm
+    west['nodes'][1]=node
+    west['rows']=west['rows'][:split+1]
+    paved('N366/369',(9.18,21.24,2.717),
+          [(6.32,17.051),(6.32,25.353),(13.7,25.127),(13.7,16.898),
+           (11.32,16.96),(8.73,17.06)],
+          [('road35:park',True,0,.8),('road36',True,2,.8),('LN010:1',True,4,.5)],set())
+    # GSI 2221: the outer edge runs 6.37 m to its corner, while the
+    # bicycle compound's inner return reaches the turn in only 3.83 m.
+    lane=by_id['LN010:1']
+    lane['source']='field: N366 h135 / N369 h225 / GSI 2221, estimated corner radii'
+    tail=[r for r in lane['rows'][2:] if r[0]>15.4]
+    lane['rows']=lane['rows'][:2]+[section(a,b,z) for a,b,z in [
+        ((12.12,16.18),(9.28,15.54),2.742),
+        ((13.35,14.98),(10.25,12.85),2.822),
+        ((13.93,14.42),(10.72,11.54),2.867),
+        ((14.02,14.35),(10.88,11.25),2.875),
+        ((14.12,14.31),(11.08,11.12),2.879),
+        ((14.28,14.30),(11.41,11.08),2.883),
+        ((14.63,14.30),(12.61,11.10),2.886),
+        ((15.10,14.32),(14.59,11.14),2.888)]]+tail
+    lane['keep_sections']=True
 
     # N312: the two northern T nodes actually lie inside the same paved
     # junction. LN144 climbs only beyond the alley between B2388/B2392.

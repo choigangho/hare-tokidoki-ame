@@ -142,15 +142,18 @@ def check(d):
         steps=r[r[:,7]==1]
         assert np.all(np.diff(steps[:,2])>0)
         assert np.max(np.linalg.norm(np.diff(steps[:,:2],axis=0),axis=1))>=1.14
+    west=by_id['road35:0']['rows'][-1]
+    assert by_id['road35:park']['rows'][-1][:7]==west[:3]+west[5:7]+west[3:5]
+    assert by_id['LN010:1']['rows'][1][3:7]==[11.32,16.96,8.73,17.06]
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==8
+    assert len(patches)==9
     for owner in patches:
         n=owner['nodes'][0]
         outline=owner['junction']
         surface=sh.Polygon(outline)
         assert surface.is_valid and surface.contains(sh.Point(d['nodes'][n][:2]))
         arms=[e for e in roads if n in e['nodes']]
-        assert len(arms)==(3 if owner['id'] in ('LN058','LN060','LN120','w751921469') else 4) and sorted(e['mouth'] for e in arms)==sorted(owner['open_sides'])
+        assert len(arms)==(3 if owner['id'] in ('LN058','LN060','LN120','w751921469','road35:park') else 4) and sorted(e['mouth'] for e in arms)==sorted(owner['open_sides'])
         grid=d['ground']
         lo,hi=(np.array(surface.bounds).reshape(2,2)-grid['origin'])/grid['spacing']
         x,y=np.floor(lo).astype(int)
