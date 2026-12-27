@@ -1238,12 +1238,27 @@ def check(d):
     assert "join74" not in by_id
     surfaces=[sh.Polygon(by_id["LN146:0"]["junction"])]
     for key in ("LN146:0","LN146:1","side8"):
-        surfaces.extend(bands(by_id[key])[1:])
+        surfaces.extend(bands(by_id[key])[1:-1 if by_id[key].get("shared_end") else None])
     merged=sh.union_all(surfaces)
     assert merged.geom_type=="Polygon" and not merged.interiors
     assert abs(merged.area-sum(sh.area(surfaces)))<1e-6
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==167
+    coast=[]
+    for key in ('LN146:1','LN124','LN111','LN012','LN064'):
+        e=by_id[key]
+        coast.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
+        if 'junction' in e:coast.append(sh.Polygon(e['junction']))
+    joined=sh.union_all(coast)
+    assert joined.geom_type=='Polygon' and not joined.interiors
+    assert abs(sum(sh.area(coast))-joined.area)<1e-6
+    assert by_id['LN124']['steps']==25 and by_id['LN146:1']['steps']==2
+    assert by_id['LN012']['steps']==6 and by_id['LN064']['rows'][7][2]==46.54
+    climb=np.array(by_id['LN064']['rows'])
+    risers=np.flatnonzero(climb[:,7])
+    assert len(risers)==95 and risers[6]>risers[5]+1
+    assert np.max(np.diff(climb[:,2])[risers-1])<=.18
+    assert np.linalg.norm(climb[risers[6],:2]-climb[risers[5],:2])>4.5
+    assert len(patches)==169
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']
@@ -1268,6 +1283,7 @@ def check(d):
         expected['osm_890077582.0:0']=5
         expected["park:gate"]=expected["park:rise"]=3
         expected["R44out"]=3
+        expected["LN111"]=expected["LN064"]=3
         expected["LN117"]=expected["LN044"]=3
         expected["LN059"]=expected["road31"]=expected["road32:1"]=3
         expected["road61"]=expected["road54"]=3
