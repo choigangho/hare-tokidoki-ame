@@ -2,7 +2,7 @@
     python3 tools/story/scenes/tomb_sound.py"""
 from kit import *
 
-L, EARTH, FULL, OUT = 47., 14.5, 27., 42.5
+L, EARTH, FULL, OUT = 24., 6., 15.5, 21.
 # 방. 창밖 벌레 소리는 흙에 덮이며 먹먹해진다.
 out = np.resize(recorded('bed_woods'), int(L * R))
 dull = band(out, 40, 300)
@@ -13,8 +13,8 @@ for i in range(int(L)):
     y = band(rng.normal(0, 1, int(.05 * R)), 1500, 5200) * fall(.05, 160) * (.9 if i % 2 else .7)
     put(tick, i + .3, y / np.abs(y).max() * .16)
 # 코 고는 할아버지. 날숨 녹음을 낮추고 목젖이 떠는 만큼 끊는다.
-snore = np.zeros(int(L * R)); at, i = 1.4, 0
-while at < OUT - 2.5:
+snore = np.zeros(int(L * R)); at, i = .5, 0
+while at < OUT - 1.5:
     y = np.interp(np.arange(0, len(recorded('breath_dead')), .72), np.arange(len(recorded('breath_dead'))), recorded('breath_dead'))
     n = np.arange(len(y)) / R
     y = band(y, 70, 900) * (.35 + .65 * np.clip(np.sin(2 * np.pi * (27 - 3 * n) * n), 0, 1)) * np.sin(np.pi * np.clip(n / n[-1], 0, 1)) ** .7

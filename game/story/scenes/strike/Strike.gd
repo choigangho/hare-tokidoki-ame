@@ -58,6 +58,11 @@ var boot := OmniLight3D.new()
 var near := OmniLight3D.new()
 var screen := StandardMaterial3D.new()
 var typed := Label3D.new()
+var air: Environment
+## 계기판이 얼굴과 앞자리에 비치는 빛
+var dash := OmniLight3D.new()
+## 차 뒤에서 일하는 사람의 등과 손이 보이게 하는 옅은 빛
+var behind := OmniLight3D.new()
 var faces := {}
 var showing := "?"
 var trail: Array[HareStoryStain] = []
@@ -104,6 +109,18 @@ func set_stage() -> void:
 	bounce.omni_attenuation = .7
 	bounce.shadow_enabled = true
 	add_child(bounce)
+	air = road.air()
+	dash.position = Vector3(.12,1.12,-.42)
+	dash.light_color = Color(1.,.80,.56)
+	dash.omni_range = 1.9
+	dash.light_specular = 0.
+	car.add_child(dash)
+	behind.position = Vector3(1.6,2.6,6.4)
+	behind.light_color = Color(.66,.76,1.)
+	behind.light_energy = 1.5
+	behind.omni_range = 9.
+	behind.light_specular = .1
+	add_child(behind)
 	bus_stop()
 	add_child(me)
 	add_child(man)
@@ -343,6 +360,11 @@ func move_car(t: float) -> void:
 	boot.omni_range = 2.6 if u<HAUL else 2.2
 	boot.light_energy = 1.6 if u<HAUL else 2.4
 	near.visible = u>=GRASP
+	# 부딪힌 뒤로는 눈이 어둠에 익는다.
+	air.ambient_light_energy = lerpf(.20,.52,smoothstep(1.,4.,k))
+	dash.light_energy = lerpf(.06,.34,smoothstep(.4,3.,k))
+	dash.visible = u<OUT
+	behind.visible = u>=HAUL_CAR and u<LAST
 	bounce.visible = (u>=OPEN and u<TURN) or u>=GRASP
 
 # ---------------------------------------------------------------- 운전석의 주인공

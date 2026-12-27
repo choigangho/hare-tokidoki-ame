@@ -175,6 +175,13 @@ func build() -> void:
 	rail()
 	trees()
 
+## 하늘과 공기. 장면에서 컷마다 밝기를 바꿀 때 쓴다.
+func air() -> Environment:
+	for one in get_children():
+		if one is WorldEnvironment:
+			return one.environment
+	return null
+
 # ---------------------------------------------------------------- 길바닥
 func pavement() -> void:
 	var mat := ShaderMaterial.new()

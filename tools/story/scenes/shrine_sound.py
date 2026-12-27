@@ -1,4 +1,4 @@
-"""땅속 신사의 소리. 숨은 그의 것이고 Shrine.gd 의 때에 맞춘다. 아내와 눈이 마주치는 동안(46.1~56.5초) 멎는다.
+"""땅속 신사의 소리. 숨은 그의 것이고 Shrine.gd 의 때에 맞춘다. 아내와 눈이 마주치는 동안(37.4~46.8초) 멎는다.
     python3 tools/story/scenes/shrine_sound.py"""
 import numpy as np
 from kit import *
@@ -7,12 +7,12 @@ L = 32
 x = np.resize(recorded('bed_deep'), L * R)
 keep('shrine', 'den', x * ramp(L, (0, 0), (.8, 1), (L - .8, 1), (L, 0)), 60, -34)
 # 숨. 들숨과 날숨을 번갈아, 아내가 뛰어나온 뒤로는 짧고 크게
-L = 97.4
+L = 74.
 x = np.zeros(int(L * R)); dice = np.random.default_rng(21)
 at, k = 1.2, 0
 while at < L - 1.6:
-    if 45.6 < at < 56.6: at = 56.6
-    fast = np.interp(at, (0, 14, 16, 24, 31, 33, 45, 56, 60, 70, 88, 97), (.2, .2, .7, .3, .3, 1, .8, 1, .7, .5, .35, .3))
+    if 36.6 < at < 46.8: at = 46.8
+    fast = np.interp(at, (0, 9.8, 12, 19, 25, 27, 36, 46.8, 50, 57, 66, 74), (.2, .2, .7, .3, .3, 1, .8, 1, .7, .5, .35, .3))
     for name, wait, much in ((f'breath_in_{k % 5}', 1.25 - .75 * fast, .5 + .6 * fast), (f'breath_out_{k % 6}', 2.3 - 1.7 * fast, .6 + .6 * fast)):
         y = recorded(name)
         n = min(len(y), int(max(wait, .55) * R)); y = y[:n] * np.interp(np.arange(n), (0, n * .8, n), (1, 1, 0))
