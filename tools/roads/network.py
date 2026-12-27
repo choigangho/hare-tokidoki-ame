@@ -365,7 +365,9 @@ def assemble(g,raw,clearance):
         r[1]=LineString(p)
     for key,line,_,kind,*_ in raw:
         if line.is_ring or line.length<=.2:
-            g.omit.append([key,'상가 외곽 폐곡선, 보행축 제외' if line.is_ring and kind=='골목' else '접속점에 통합'])
+            reason='상가 외곽 폐곡선, 보행축 제외' if line.is_ring and kind=='골목' else '접속점에 통합'
+            if key=='osm_664567547.0':reason='광장 경계로 사용, 외곽선 중복 보행축 제외'
+            g.omit.append([key,reason])
     raw=[r for r in raw if r[1].length>.2 and not r[1].is_ring]
     # Project after endpoint snapping so both routes share one landing.
     spine=next(line for key,line,*_ in raw if key=='road45')

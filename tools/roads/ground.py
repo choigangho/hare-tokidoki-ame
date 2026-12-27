@@ -11,12 +11,20 @@ def relief(edges,area):
     for e in edges:
         if e['kind']=='육교':continue
         r=np.array(e['rows'])
-        if 'junction' in e or 'paving' in e:
-            ring=np.array(e.get('junction',e.get('paving')))[:,:2]
+        # A lane can own an adjoining plaza as well as a junction.
+        # Keep the legacy joint cut for existing, locked approaches.
+        for key in ('junction','paving'):
+            if key not in e:continue
+            separate=e.get('separate_plaza_cut',False)
+            if key=='paving' and 'junction' in e and not separate:continue
+            ring=np.array(e[key])[:,:2]
             i,j=np.floor((ring.min(0)-[x+.04,y+.04])/2).astype(int)
             k,m=np.ceil((ring.max(0)-[x-.04,y-.04])/2).astype(int)
             sub=z[max(0,j):m+1,max(0,i):k+1]
-            floor=min(t[2] for t in e['paving']) if 'paving' in e else r[0,2]
+            floor=r[0,2]
+            if key=='paving' or ('paving' in e and not separate):
+                floor=min(t[2] for t in e['paving'])
+                if separate:floor=min(floor,e['paving_center'][2])
             np.minimum(sub,floor-.09,out=sub)
         a=np.stack([r[:-1,3:5],r[:-1,5:7],r[1:,3:5],r[1:,5:7]],1)
         lo=np.floor((a.min(1)-[x+.04,y+.04])/2).astype(int)

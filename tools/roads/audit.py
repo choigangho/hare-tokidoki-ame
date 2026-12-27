@@ -770,6 +770,33 @@ def check_arcade_gate(by):
     assert abs(sum(sh.area(panels))-surface.area)<1e-6
 
 
+def check_market_square(d):
+    panels=[]
+    for e in d['edges']:
+        if not e['source'].startswith('field: east arcade /'):continue
+        if 'junction' in e:panels.append(sh.Polygon(e['junction']))
+        panels.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
+        if 'paving' in e:
+            p=e['paving']
+            grid=d['ground']
+            ring=np.array(p+[e['paving_center']])
+            coords=(ring[:,:2]-grid['origin'])/grid['spacing']
+            x,y=np.floor(coords.min(axis=0)).astype(int)
+            u,v=np.ceil(coords.max(axis=0)).astype(int)
+            assert max(max(row[x:u+1]) for row in grid['cm'][y:v+1])<100*min(ring[:,2])
+            for a,b in zip(p,p[1:]+p[:1]):
+                panels.append(sh.Polygon(np.array([a,b,e['paving_center']])[:,:2]))
+    surface=sh.union_all(panels)
+    assert surface.geom_type=='Polygon' and not surface.interiors
+    assert abs(sum(sh.area(panels))-surface.area)<1e-6
+    assert all(surface.contains(sh.Point(x,y)) for x,y in
+               [(408.2,129.3),(443.7,146.4),(455.5,140.5),(473.7,156),(475.5,150)])
+    assert any(b[0]=='F209-estimate' for b in d['houses'])
+    for _,_,outline,lower in d['houses']:
+        if lower is None:
+            assert surface.intersection(sh.Polygon(outline).buffer(0)).area<1e-6
+
+
 def check_quay(roads):
     by={e["id"]:e for e in roads}
     for key in ("611.0","615.0","616.0"):
@@ -981,6 +1008,7 @@ def check(d):
     check_saddle(by_id)
     check_wooded_ridge(by_id)
     check_ridge(by_id)
+    check_market_square(d)
     check_quay(roads)
     check_arcade_gate(by_id)
     check_diagonal(by_id)
@@ -1662,7 +1690,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==229
+    assert len(patches)==235
     # Nine port junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -1719,6 +1747,8 @@ def check(d):
         expected.update({'osm_890077'+k:3 for k in ('581.0:0','581.0:1','581.0:3','582.0:2',
                                                    '587.0:0','587.0:1','587.0:2','587.0:3','587.0:5')})
         expected['osm_890077582.0:0']=5
+        expected.update({f"osm_465927337.0:{i}":3 for i in range(3,7)})
+        expected.update({f"osm_663081894.0:{i}":3 for i in range(2)})
         expected.update({"osm_890077"+k:3 for k in ("582.0:3","582.0:4","583.0:2","587.0:6","596.0:0","596.0:1","596.0:4")})
         expected['osm_123166543.0']=3
         expected['ridge29:west']=expected['ridge29:upper']=3

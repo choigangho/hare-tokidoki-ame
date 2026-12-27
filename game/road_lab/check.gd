@@ -832,6 +832,10 @@ func run() -> void:
 			["osm_890077587.0:5","osm_890077587.0:6","-osm_890077596.0:0","-osm_890077582.0:4"],
 			["-osm_890077611.0","osm_890077613.0:0","osm_890077596.0:2","osm_890077596.0:3","osm_890077615.0","osm_890077616.0"],
 			["-osm_890077613.0:1","-osm_890077596.0:1","-osm_890077596.0:0"],
+			["osm_123166385.0","osm_465927337.0:3","-osm_1463673881.0"],
+			["osm_465927337.0:2","osm_465927337.0:3","osm_465927337.0:4","osm_465927337.0:5","-osm_465927337.0:6","-osm_123167195.0:4"],
+			["osm_465927338.0:0","osm_465927337.0:6","osm_663081894.0:0","osm_663081894.0:1"],
+			["osm_465927337.0:5","osm_663081894.0:0","osm_664567546.0"],
 			["osm_890077586.0:0","osm_890077586.0:1"],
 			["gsi_rdcl_48.0:0","gsi_rdcl_48.0:1","-osm_1463673888.0:0"],
 			["-osm_1463673888.0:2","gsi_rdcl_48.0:1","gsi_rdcl_48.0:2"],
@@ -885,6 +889,36 @@ func run() -> void:
 					fails += 1
 					print("STAIR ROUTE BLOCK ",pair," ",side," ",direction)
 				trace.reverse()
+	# Cross both halves of the square, including the former roof site.
+	var arcade: Dictionary = by_id["osm_465927337.0:5"]
+	var square: Dictionary = by_id["osm_663081894.0:0"]
+	var rear: Dictionary = by_id["osm_664567546.0"]
+	for branch in [[arcade,2,4],[square,4,2]]:
+		var plaza_route := PackedVector3Array([lab.point(arcade.rows[branch[1]]),
+				lab.point(branch[0].paving_center),lab.point(rear.rows[branch[2]])])
+		for direction in 2:
+			turns += 1
+			if not walk_path(plaza_route):
+				fails += 1
+				print("SQUARE BLOCK ",branch[1]," ",direction)
+			plaza_route.reverse()
+	var south_exit: Dictionary = by_id["osm_663081894.0:1"]
+	var through_square := PackedVector3Array([lab.point(arcade.rows[2]),lab.point(arcade.paving_center),
+			lab.point(rear.rows[4]),lab.point(rear.paving_center),lab.point(south_exit.rows[10])])
+	for direction in 2:
+		turns += 1
+		if not walk_path(through_square):
+			fails += 1
+			print("SQUARE SOUTH BLOCK ",direction)
+		through_square.reverse()
+	var across_square := PackedVector3Array([lab.point(rear.rows[7]),
+			lab.point(arcade.paving_center),lab.point(square.paving_center),lab.point(square.rows[3])])
+	for direction in 2:
+		turns += 1
+		if not walk_path(across_square):
+			fails += 1
+			print("SQUARE CROSS BLOCK ",direction)
+		across_square.reverse()
 	# Cross the LN121/LN135 seam on each L-shaped tread without
 	# descending to the lower landing, including the upper approach.
 	for level in [[-.18,37.095],[.16,36.905],[.48,36.715],[.73,36.53]]:

@@ -499,6 +499,8 @@ class Graph:
         east_hill_loop.fit(self,nodes)
         import east_tree_ridge
         east_tree_ridge.fit(self,nodes)
+        import east_market_square
+        east_market_square.fit(self,nodes,houses)
         import gable_forks
         gable_forks.fit(self,nodes)
         import temple_turn
