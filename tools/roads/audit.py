@@ -53,6 +53,16 @@ def check(d):
     assert all(r[:3]==corner[0][:3] and not r[7] for r in corner)
     assert by_id['LN004']['rows'][24][2]==by_id['LN004']['rows'][25][2]==27.55
     assert not by_id['road41']['steps'] and np.ptp(widths('road41'))>.25
+    lower,upper=by_id['osm_307662526.0'],by_id['osm_307662550.0']
+    assert lower['rows'][-1][3:7]==upper['rows'][-1][5:7]+upper['rows'][-1][3:5]
+    side=by_id['osm_403816087.0:0']
+    assert side['shared_start']
+    assert side['rows'][1][3:7]==lower['rows'][-1][5:7]+lower['rows'][-2][5:7]
+    assert side['side_heights'][1]==[row[2] for row in lower['rows'][-2:][::-1]]
+    for flight in (lower,upper):
+        strip=flight['paved_strip']
+        assert strip['side']=='both' and 0<strip['fraction']<.5
+        assert [i for i,row in enumerate(flight['rows']) if row[7]]==list(range(strip['first'],strip['last']+1))
     graph=nx.Graph()
     grid=np.array(d['ground']['cm'])/100
     lines=[]

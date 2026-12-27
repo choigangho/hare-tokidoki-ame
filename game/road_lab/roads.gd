@@ -111,10 +111,12 @@ func make_road(e: Dictionary) -> void:
 		var edge_r := right
 		var strip: Dictionary = e.get("paved_strip", {})
 		var split := not strip.is_empty() and i >= int(strip.first) and i <= int(strip.last)
-		var on_left: bool = split and strip.side == "left"
+		var on_left: bool = split and strip.side != "right"
+		var on_right: bool = split and strip.side != "left"
 		if split:
 			# The ramp shares its inner edge with the stepped portion.
 			var t := float(strip.fraction)
+			var original_l := l
 			if on_left:
 				var start := l.lerp(r,t)
 				var end := left.lerp(right,t)
@@ -122,9 +124,9 @@ func make_road(e: Dictionary) -> void:
 				triangle(start,end,Vector3(end.x,start.y,end.z),.39)
 				l = start
 				left = end
-			else:
-				var start := r.lerp(l,t)
-				var end := right.lerp(left,t)
+			if on_right:
+				var start := r.lerp(original_l,t)
+				var end := right.lerp(edge_l,t)
 				quad(start,r,right,end,.58)
 				triangle(start,Vector3(end.x,start.y,end.z),end,.39)
 				r = start
@@ -132,7 +134,8 @@ func make_road(e: Dictionary) -> void:
 		if b[7]:
 			var low := Vector3(left.x,l.y,left.z)
 			var high := Vector3(right.x,r.y,right.z)
-			quad(low,high,right,left,0.39)
+			# Above eye level, only risers are visible in the gray lab.
+			quad(low,high,right,left,.39 if i%2 else .34)
 			left = low
 			right = high
 			value = 0.69 if i%2 else 0.63
@@ -141,7 +144,7 @@ func make_road(e: Dictionary) -> void:
 			if on_left:
 				l = Vector3(a[3],a[2],-a[4])
 				left = edge_l
-			else:
+			if on_right:
 				r = Vector3(a[5],a[2],-a[6])
 				right = edge_r
 		var over_cut: bool = e.id=="osm_680062761.0:2" and absf(a[0]-645.0)<4.0

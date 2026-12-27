@@ -571,3 +571,57 @@ def chimney(g):
         spur=dict(id='N216-'+name,nodes=[branch,stop],layer=0)
         replace(spur,rows,'N216 h270/h045 + BathSteps.gd / '+name)
         g.edges.append(spur)
+
+
+def temple(g):
+    """Two separate flights. Coordinates run west to east across the climb."""
+    edges={e['id']:e for e in g.edges}
+    lower=edges['osm_307662526.0']
+    upper=edges['osm_307662550.0']
+    # F126/F123: paving to the first continuous flight. No separate four
+    # steps at the entrance. West boundary converges near the upper terrace.
+    def lower_row(y,z,width,step=0):
+        x=np.interp(y,[241.69,246,252.8,257.1,264.6],[461.07,459.57,457.31,456.32,454.47])
+        dx=width*.478
+        dy=width*.146
+        return section((x-dx,y-dy),(x+dx,y+dy),z,step)
+    rows=[lower_row(*p) for p in [(241.69,14.326,4.9),(243,14.51,5.29),
+            (244.45,14.74,5.65),(245.46,14.93,5.92),(245.76,14.95,5.94)]]
+    # Intermediate noses are estimates between the entrance, shadow line
+    # and the two pillars. The lower approach is partially occluded.
+    for i in range(1,26):
+        y,z,w=[np.interp(i,[0,1,7,15,22,25],v) for v in [
+                [245.76,246.06,247.85,250.03,251.93,252.8],
+                [14.95,15.105,16.10,17.47,18.66,19.16],
+                [5.94,5.94,5.82,5.66,5.53,5.5]]]
+        rows.append(lower_row(y,z,w,1))
+    rows.extend(lower_row(*p) for p in [(253.3,19.17,5.62),(255.,19.33,5.96),
+            (257.1,19.43,6.12),(260.7,19.58,6.36),(264.6,19.64,6.26)])
+    rows.extend([section((450.55,265.61),(456.3,267.41),19.68),
+                 section((449.55,268.69),(455.56,270.45),19.91),
+                 section((448.83,270.92),(454.65,272.75),20.108,center=(452,271.89))])
+    replace(lower,rows,'F115/119/123/126 + GSI 2221 / DEM1, estimated')
+    lower['paved_strip']=dict(first=5,last=29,side='both',fraction=.10)
+    # F086/095/103: continuous sloping margins. Reverse the section order
+    # on descent. The side lane crosses the toe on a single level landing.
+    rows=[section((452.92,280.32),(447.86,278.65),22.655,center=(450.47,279.5)),
+          section((452.56,278.06),(447.13,276.15),22.655)]
+    for i in range(1,17):
+        east_y,z=np.interp(i,[0,5,12,16],[278.06,276.56,274.55,273.32]),np.interp(
+                i,[0,5,12,16],[22.655,21.884,20.74,20.108])
+        west_y=east_y-np.interp(i,[0,16],[1.91,1.84])
+        rows.append(section((452.60+.383*(277.86-east_y),east_y),
+                            (447.19+.324*(275.97-west_y),west_y),z,1))
+    rows.append(section((454.65,272.75),(448.83,270.92),20.108,center=(452,271.89)))
+    replace(upper,rows,'F086/095/103 + GSI 2221 / DEM1, estimated')
+    upper['paved_strip']=dict(first=2,last=17,side='both',fraction=.17)
+    # The side street starts at the eastern lip of the terrace. A separate
+    # surface over the landing leaves a visible seam and a second floor.
+    side=edges['osm_403816087.0:0']
+    prev,end=lower['rows'][-2:]
+    tail=[r for r in side['rows'] if r[0]>456.1]
+    joint=section(end[5:7],prev[5:7],(end[2]+prev[2])/2)
+    side['rows']=[section((452.25,272.54),(451.75,271.24),end[2]),joint]+tail
+    side['shared_start']=True
+    side['side_heights']=[[end[2]]*2,[end[2],prev[2]]]+[[r[2]]*2 for r in tail]
+    side['source']+=' / F103 shared landing'

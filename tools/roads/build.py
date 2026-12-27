@@ -88,17 +88,6 @@ class Graph:
         n=normal(np.diff(np.vstack([p[0],p]),axis=0)+np.diff(np.vstack([p,p[-1]]),axis=0))
         n=np.stack([-n[:,1],n[:,0]],1)
         measured,ok=self.measure(p,n,width)
-        if key.startswith(('osm_307662526.','osm_307662550.')):
-            # At the T the west boundary is continuous but the east edge
-            # opens onto a side street. Interpolate that side at the mouth.
-            y=p[:,1]
-            west=np.interp(y,[264.59,275.968],[450.884,447.193])
-            east_x=np.interp(y,[264.59,271.262,277.864],[457.,455.132,452.599])
-            mask=(y>=264.59)&(y<=277.864)
-            n[mask]=[-1,0]
-            measured[mask,0]=p[mask,0]-west[mask]
-            measured[mask,1]=east_x[mask]-p[mask,0]
-            ok[mask]=False
         if source=='lanes_l2.side_paths' or source.startswith('snap:side'):
             measured[:]=width/2
             ok[:]=False
@@ -390,7 +379,7 @@ class Graph:
             if key=='LN025':e['height_source']='shrine_corner.LEVEL_Z + DEM1'
             if key=='tile-s':e['height_source']='cf7d39a4 walk.bin + school_pass.ALLEY_Z'
             if key.startswith(('osm_307662526.','osm_307662550.')):
-                e['width_source']='GSI 2221 + interpolated junction'
+                e['width_source']='GSI 2221 + estimated stair margins'
                 e['estimated']=True
             if e['layer']:e['height_source']='level-specific estimate'
             if key.startswith('north-') or key=='tile-s':

@@ -76,19 +76,22 @@ func run() -> void:
 	for edge in lab.edges:
 		if not edge.has("paved_strip"):
 			continue
-		for reverse in [false,true]:
-			strips += 1
-			if not check_strip(edge,reverse):
-				fails += 1
-				print("STRIP BLOCK ",edge.id," ",reverse)
+		for side in ["left","right"]:
+			if edge.paved_strip.side != "both" and edge.paved_strip.side != side:
+				continue
+			for reverse in [false,true]:
+				strips += 1
+				if not check_strip(edge,reverse,side):
+					fails += 1
+					print("STRIP BLOCK ",edge.id," ",side," ",reverse)
 	print("SIDE DIRECTIONS ",strips," TOTAL FAILURES ",fails)
 	quit(1 if fails else 0)
 
-func check_strip(edge: Dictionary,reverse: bool) -> bool:
+func check_strip(edge: Dictionary,reverse: bool,side: String) -> bool:
 	var strip: Dictionary = edge.paved_strip
 	var path := PackedVector3Array()
 	var t := float(strip.fraction)*.5
-	if strip.side == "right":
+	if side == "right":
 		t = 1.0-t
 	for i in range(int(strip.first)-1,int(strip.last)+1):
 		var row: Array = edge.rows[i]

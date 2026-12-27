@@ -185,6 +185,7 @@ def generate(cache,expand):
     field.ridge(g)
     field.port(g)
     field.school_corner(g)
+    if expand:field.temple(g)
     g.save(area)
     return g
 

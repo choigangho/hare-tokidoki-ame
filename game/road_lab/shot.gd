@@ -31,6 +31,9 @@ func run() -> void:
 		for pose in [["N143",213.1,19.31,-154.1,135.0],
 				["N144",204.3,21.05,-153.0,90.0],
 				["F095",452.55,21.88,-272.9,347.0],
+				["F103",453.02,21.59,-269.50,348.0],
+				["F119",460.18,16.49,-244.23,344.0],
+				["F086",450.3,24.24,-279.4,165.0],
 				["fold-school",214.09,18.88,-152.25,309.0],
 				["fold-bend",264.88,26.86,-211.77,142.0],
 				["fold-hill",308.62,49.46,-323.20,142.0],
@@ -68,7 +71,7 @@ func run() -> void:
 				["N098",175.511,29.601,-184.041,308.215],
 				["N067",168.22,35.55,-192.85,149.5]]:
 			lab.eye.position = Vector3(pose[1],pose[2],pose[3])
-			lab.eye.rotation = Vector3(deg_to_rad(-25),-deg_to_rad(pose[4]),0)
+			lab.eye.rotation = Vector3(deg_to_rad(0 if pose[0].begins_with("F") else -25),-deg_to_rad(pose[4]),0)
 			for i in 4:
 				await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png(folder.path_join(pose[0]+".png"))
