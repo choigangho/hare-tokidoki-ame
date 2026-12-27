@@ -5,6 +5,21 @@ from east_switchback import relocate
 from west_turn import set_rows
 
 
+def landing(nodes,n,ring,arms):
+    arms[0][0].update(junction=ring,open_sides=[j for _,j in arms])
+    for e,j in arms:
+        a,b=np.array([ring[j],ring[(j+1)%len(ring)]])
+        i=e['nodes'].index(n)
+        if i:a,b=b,a
+        xy=np.array(nodes[n][:2])
+        z=nodes[n][2]
+        offset=.32*(a-b)/np.linalg.norm(a-b)
+        guide=section(xy+offset,xy-offset,z)
+        lip=section(a,b,z)
+        if i:e.update(shared_end=True,end_mouth=j,rows=e['rows']+[lip,guide])
+        else:e.update(shared_start=True,mouth=j,rows=[guide,lip]+e['rows'])
+
+
 def fit(g,nodes):
     by={e['id']:e for e in g.edges}
     if 'osm_683812144.0' not in by:return
@@ -119,25 +134,12 @@ def fit(g,nodes):
     store(spur,[p]+flight([p,paired(534.72,380.82,534.16,382.33,37.86),q])+
           [cut(529.23,378.62,528.60,380.17,37.12),paired(525.94,377.30,525.31,378.89,36.91)])
 
-    def landing(n,ring,arms):
-        arms[0][0].update(junction=ring,open_sides=[j for _,j in arms])
-        for e,j in arms:
-            a,b=np.array([ring[j],ring[(j+1)%len(ring)]])
-            i=e['nodes'].index(n)
-            if i:a,b=b,a
-            xy=np.array(nodes[n][:2])
-            z=nodes[n][2]
-            offset=.32*(a-b)/np.linalg.norm(a-b)
-            guide=section(xy+offset,xy-offset,z)
-            lip=section(a,b,z)
-            if i:e.update(shared_end=True,end_mouth=j,rows=e['rows']+[lip,guide])
-            else:e.update(shared_start=True,mouth=j,rows=[guide,lip]+e['rows'])
-    landing(a,[[558.34,374.43],[558.98,372.13],[557.32,371.36],[555.62,369.50],
+    landing(nodes,a,[[558.34,374.43],[558.98,372.13],[557.32,371.36],[555.62,369.50],
                [554.04,371.42],[554.84,372.68],[555.83,374.64],[557.66,374.31]],
             [(low,0),(approach,3),(up,5)])
-    landing(b,[[580.01,383.25],[580.94,382.43],[578.56,380.41],[577.54,380.02],
+    landing(nodes,b,[[580.01,383.25],[580.94,382.43],[578.56,380.41],[577.54,380.02],
                [576.45,382.48],[575.96,382.99],[576.77,385.53],[577.16,385.31]],
             [(out,0),(low,3),(down,5)])
-    landing(c,[[541.84,387.10],[542.71,384.85],[542.24,383.71],[540.71,382.16],
+    landing(nodes,c,[[541.84,387.10],[542.71,384.85],[542.24,383.71],[540.71,382.16],
                [540.07,382.97],[538.94,384.43],[539.05,385.78]],
             [(down,0),(up,2),(spur,4)])

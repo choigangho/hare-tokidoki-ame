@@ -770,6 +770,30 @@ def check_arcade_gate(by):
     assert abs(sum(sh.area(panels))-surface.area)<1e-6
 
 
+def check_gate593(by):
+    west,link=[by[f'osm_683812140.0:{i}'] for i in (3,4)]
+    south=by['osm_683812142.0']
+    foot,middle,north=[by[f'osm_123167254.0:{i}'] for i in ('2','2b','3')]
+    spur=by['gate593:east']
+    assert west['nodes'][1]==south['nodes'][1]==link['nodes'][0]
+    assert link['nodes'][1]==middle['nodes'][1]==north['nodes'][0]
+    assert foot['nodes'][1]==middle['nodes'][0]==spur['nodes'][0]
+    assert spur['estimated'] and spur['rows'][-1][:2]==[613.69,394.335]
+    faces=[]
+    for e in (west,link,south,foot,middle,north,spur):
+        if 'junction' in e:faces.append(sh.Polygon(e['junction']))
+        faces.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
+        rows=np.array(e['rows'])
+        lips=rows[(rows[:,7]==1)&(rows[:,1]>352)]
+        for i in (0,3,5):
+            assert np.all(np.linalg.norm(np.diff(lips[:,i:i+2],axis=0),axis=1)>.25), e['id']
+    surface=sh.union_all(faces)
+    assert surface.geom_type=='Polygon' and not surface.interiors
+    assert abs(sum(sh.area(faces))-surface.area)<1e-6
+    shelf=np.array([r for r in north['rows'] if 423.2<r[1]<430])
+    assert len(shelf)>=4 and not shelf[:,7].any() and np.ptp(shelf[:,2])<.3
+
+
 def check_hill572(by):
     low=by['osm_683812140.0:2']
     up,down,spur=[by[k] for k in ('osm_683812144.0','osm_683812144.0:north','hill572:west')]
@@ -1053,6 +1077,7 @@ def check(d):
     check_ridge(by_id)
     check_arcade_return(by_id)
     check_hill572(by_id)
+    check_gate593(by_id)
     check_market_square(d)
     check_quay(roads)
     check_arcade_gate(by_id)
@@ -1735,7 +1760,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==244
+    assert len(patches)==247
     # Nine port junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -1835,6 +1860,7 @@ def check(d):
         expected.update({k:3 for k in ("osm_308674460.0:1","osm_62102346.0:1","osm_62102346.0:2","osm_62102346.0:3","osm_62102346.0:4","osm_123166595.0:1","osm_123166595.0:2")})
         expected.update({"gsi_rdcl_48.0:1":3,"gsi_rdcl_48.0:2":3,"osm_234829113.0:1":3,"osm_234829113.0:2":3,"osm_234829113.0:3":3,"osm_234829113.0:4":3})
         expected.update({k:3 for k in ("osm_683812140.0:2","osm_683812140.0:3","osm_683812144.0:north")})
+        expected.update({k:3 for k in ("osm_683812140.0:4","osm_123167254.0:3","osm_123167254.0:2b")})
         mouths=[e['mouth' if e['nodes'][0]==n else 'end_mouth'] for e in arms]
         assert len(arms)==expected.get(owner['id'],4) and sorted(mouths)==sorted(owner['open_sides'])
         grid=d['ground']
