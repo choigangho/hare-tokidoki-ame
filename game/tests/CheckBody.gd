@@ -103,6 +103,7 @@ func watch(b: HareBody) -> void:
 	ask.shape = ball
 	ask.transform = Transform3D(Basis.IDENTITY,b.now.origin)
 	ask.exclude = [b.get_rid()]
+	ask.collision_mask = b.collision_mask
 	var touched := false
 	for found in b.get_world_3d().direct_space_state.intersect_shape(ask,4):
 		touched = touched or not found.collider is RigidBody3D

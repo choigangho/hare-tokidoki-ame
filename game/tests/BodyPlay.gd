@@ -21,6 +21,11 @@ var pad: Label
 var holding := {}
 var across: Camera3D
 var across_far := 0.
+## go:x,z 로 걸어가는 중인 자리와 남은 시간, 이만큼 가까우면 다 온 것
+var target := Vector2.INF
+var patience := 0.
+var close_by := .16
+var best := INF
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -82,6 +87,9 @@ func _physics_process(_dt: float) -> void:
 	if b.act!=last_act:
 		last_act = b.act
 		say("  %.2fs → %s"%[frame/60.,report()])
+	if target!=Vector2.INF:
+		walk_on()
+		return
 	if left>0:
 		left -= 1
 		if drag!=Vector2.ZERO:
@@ -93,9 +101,9 @@ func _physics_process(_dt: float) -> void:
 				held_now = ""
 			drag = Vector2.ZERO
 		return
-	while not queue.is_empty() and left==0:
+	while not queue.is_empty() and left==0 and target==Vector2.INF:
 		run(queue.pop_front())
-	if queue.is_empty() and left==0:
+	if queue.is_empty() and left==0 and target==Vector2.INF:
 		if film:
 			get_tree().quit()
 			return
@@ -111,6 +119,7 @@ func run(word: String) -> void:
 	elif head=="draw":
 		# 영상에서 가는 길은 그리지 않고 빨리 지나간다. draw:0 끄기, draw:1 켜기.
 		RenderingServer.render_loop_enabled = parts[1]=="1"
+		print("[draw] %s %d"%[parts[1],Engine.get_process_frames()])
 	elif head=="sharp":
 		# 그래픽카드 없는 곳에서 영상을 빨리 찍을 때만 쓴다. 같은 모습에 가장자리만 거칠다.
 		get_viewport().scaling_3d_scale = float(parts[1])
@@ -121,6 +130,13 @@ func run(word: String) -> void:
 		look_across(float(parts[1]))
 	elif head=="every":
 		every = int(float(parts[1])*60.)
+	elif head=="go":
+		# 마우스로 그쪽을 보며 W 를 누르고 간다. go:x,z 또는 go:x,z,가까운 거리. 2초 동안 가까워지지 않으면 막힌 것으로 적는다.
+		var spot := parts[1].split(",")
+		target = Vector2(float(spot[0]),float(spot[1]))
+		close_by = float(spot[2]) if spot.size()>2 else .16
+		best = INF
+		patience = 2.
 	elif head=="wait":
 		left = int(float(parts[1])*60.)
 	elif head=="mouse":
@@ -136,6 +152,25 @@ func run(word: String) -> void:
 			key(one,true)
 		held_now = head
 		left = maxi(2,int(float(parts[1])*60.)) if parts.size()>1 else 4
+
+func walk_on() -> void:
+	var b: HareBody = yard.body
+	var gap := target-Vector2(b.global_position.x,b.global_position.z)
+	var turn := wrapf(atan2(-gap.x,-gap.y)-b.look.x,-PI,PI)
+	if gap.length()<best-.03:
+		best = gap.length()
+		patience = 2.
+	patience -= 1./60.
+	if gap.length()<close_by or patience<=0.:
+		if patience<=0.:
+			say("  막힘: (%.2f, %.2f) 까지 %.2f · %s"%[target.x,target.y,gap.length(),report()])
+		if holding.has("W"):
+			key("W",false)
+		target = Vector2.INF
+		return
+	mouse(Vector2(-clampf(turn*.1,-.045,.045)/.0022,0.))
+	if (absf(turn)<.5)!=holding.has("W"):
+		key("W",not holding.has("W"))
 
 func look_across(far: float) -> void:
 	yard.body.figure.show_outside(far>0.)

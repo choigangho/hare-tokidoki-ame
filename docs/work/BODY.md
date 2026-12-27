@@ -6,6 +6,7 @@
 "$bin" --path game res://world/trial/BodyYard.tscn   # 계단·담·사다리·배수로
 "$bin" --path game res://world/trial/BodyHill.tscn   # 산길·땅 파는 빈터·밧줄·둥근 관
 "$bin" --path game res://world/trial/BodyShaft.tscn  # 45도로 기운 콘크리트 통로와 손잡이
+"$bin" --path game res://story/resort/Playroom.tscn  # 놀이방 미로·볼풀·숨은 통로
 ```
 
 | 키 | 하는 일 |
@@ -35,6 +36,8 @@
 
 새 장소에 쓰려면 바닥과 벽에 충돌 모양(`StaticBody3D`)이 있어야 하고, `surface` 메타로 바닥 종류를 적는다. 물은 `body_water` 그룹의 `pool` 메타(AABB)로 알린다. 물은 허리까지만 다룬다. 헤엄은 없다.
 
+엎드린 채 좌우가 약 70cm보다 좁아지면 어깨를 번갈아 밀어 넣으며 느려진다(`tight`). 볼풀처럼 몸을 붙잡는 것은 `burden`(0~1)을 넣어 느리게 한다. 놀이방 바닥은 `vinyl`(매트), `plastic`(통, 비탈에서 잘 미끄러짐), `net`이다. 몸이 부딪치지 않을 물건은 몸의 `collision_mask`에 없는 층에 둔다.
+
 ## 검사
 
 ```sh
@@ -42,4 +45,4 @@
 "$bin" --headless --path game --fixed-fps 60 res://world/trial/BodyYard.tscn -- --check --seed 1 --minutes 10   # BodyHill 도 같다
 ```
 
-`game/tests/BodyPlay.gd`는 키와 마우스 입력만 넣어 몸을 직접 몰아 보는 도구다. 폴더의 `cmd.txt`에 `+Shift W:2 -Shift mouse:400,0:0.4 Space snap`처럼 적으면 그만큼 움직이고 사진과 상태를 남긴다. `--film 파일`로 같은 입력을 다시 틀어 영상으로 찍는다. 그래픽카드가 없으면 맨 앞에 `sharp:.65`를 넣고 `--fixed-fps 30`으로 찍는다(약 네 배 빠름). `side:2.8`은 옆벽을 잘라 몸 자세를 보여 준다. `draw:0`과 `draw:1` 사이는 그리지 않고 지나간다.
+`game/tests/BodyPlay.gd`는 키와 마우스 입력만 넣어 몸을 직접 몰아 보는 도구다. 폴더의 `cmd.txt`에 `+Shift W:2 -Shift mouse:400,0:0.4 Space snap`처럼 적으면 그만큼 움직이고 사진과 상태를 남긴다. `--film 파일`로 같은 입력을 다시 틀어 영상으로 찍는다. 그래픽카드가 없으면 맨 앞에 `sharp:.65`를 넣고 `--fixed-fps 30`으로 찍는다(약 네 배 빠름). `side:2.8`은 옆벽을 잘라 몸 자세를 보여 준다. `draw:0`과 `draw:1` 사이는 그리지 않고 지나간다. `go:x,z`는 그 자리까지 마우스로 방향을 잡고 W로 걸어가며, 2초 동안 가까워지지 않으면 `막힘`으로 적는다.
