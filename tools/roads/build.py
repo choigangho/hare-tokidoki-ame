@@ -383,11 +383,17 @@ class Graph:
         bends.apply(self.edges,houses)
         for e in self.edges:
             key=e['id']
+            if key=='LN073:0':
+                # Fit the decks after the final plan bend resamples the approach.
+                from crossings import shrine_decks
+                shrine_decks(e)
             rows=np.array(e['rows'])
             measured=rows[:,8]==0
             fixed=e['source'].startswith('field:') or key.startswith('shade-') or key in {'east-door','LN126','N142','LN053','upper-lane','tile-s','tile-n','school-pass','north-steps','north-ramp','north-left','north-right','north-landing','gate','gym','gym-steps','school-stair','LN094'}
             e['width_source']=e['source'] if fixed else ('GSI 2201/2221' if e.get('measured_sections',measured.any()) else 'fallback')
             e['height_source']=e['source'] if fixed else 'DEM1 + junction profile'
+            if key=='LN073:0':
+                e['height_source']='main walk grid cf7d39a4 + world_v11.LN073 foot / DEM1 riser proportions estimated'
             if key.startswith('LN055:'):e['height_source']='gate_lane.LEVEL_Z + junction'
             if key=='road45:0':
                 e['estimated']=True

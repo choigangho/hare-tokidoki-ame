@@ -116,6 +116,13 @@ def check(d):
     tip=by_id['R57']['rows'][-1]
     assert by_id['road57:2']['rows'][-1][:7]==tip[:3]+tip[5:7]+tip[3:5]
     assert by_id['LN144']['steps']==10 and not any(r[7] for r in by_id['LN144']['rows'] if r[1]<81)
+    assert len({by_id[k]['nodes'][0] for k in ('road73','road74','LN073:0','road76:2')})==1
+    track=np.asarray(by_id['LN073:0']['rows'])
+    apron=track[track[:,1]<137.8]
+    assert not apron[:,7].any() and np.max(np.abs(np.diff(apron[:,2]))/np.linalg.norm(np.diff(apron[:,:2],axis=0),axis=1))<.20
+    for low,high,z in [(131.3,133.5,4.91),(134.8,137.4,5.025)]:
+        deck=apron[(apron[:,1]>=low)&(apron[:,1]<=high)]
+        assert len(deck)>=4 and np.allclose(deck[:,2],z)
     # The island platform has just one exit. No ground-level shortcuts
     # may cross a track anywhere between the station entrances.
     assert 'station-w' not in by_id
@@ -136,7 +143,7 @@ def check(d):
         assert np.all(np.diff(steps[:,2])>0)
         assert np.max(np.linalg.norm(np.diff(steps[:,:2],axis=0),axis=1))>=1.14
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==7
+    assert len(patches)==8
     for owner in patches:
         n=owner['nodes'][0]
         outline=owner['junction']

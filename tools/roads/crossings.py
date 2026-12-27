@@ -21,7 +21,7 @@ def crossings(g):
                     internal.add(edge['id'])
         for i,(key,reverse,side,cut) in enumerate(arms):
             e=by_id[key]
-            assert (not e['steps'] or key=='LN144') and not e['layer']
+            assert (not e['steps'] or key in ('LN144','LN073:0')) and not e['layer']
             if reverse:
                 e['rows'].reverse()
                 e['nodes'].reverse()
@@ -70,9 +70,22 @@ def crossings(g):
                 e['junction']=ring
                 e['open_sides']=[arm[2] for arm in arms]
         for key in sorted(internal):
-            if not key.startswith('join'):
+            if key in ('w1463673882-0','w1463673882-1'):
+                g.omit.append([key,key+' 남측 길을 road73·74 포장과 N186 교차로에 통합'])
+            elif not key.startswith('join'):
                 g.omit.append([key.split(':')[0],key+' 교차로 내부를 '+name+' 공통 바닥에 통합'])
         g.edges=[e for e in g.edges if e['id'] not in internal]
+
+    # N186. The path parallel to the southern kerb is already inside
+    # roads 73/74. Link the crossing directly across the avenue instead.
+    inner={'road76:0','road76:1','w1463673882-0','w1463673882-1'}
+    inner.update(k for k,e in by_id.items() if e['source'] in
+                 ('snap:w1463673882-0','snap:w1463673882-1'))
+    paved('N186',(310.77,121.76,4.214),
+          [(310.725,113.672),(304.408,126.844),(306.20,126.96),(308.74,128.15),
+           (310.581,129.592),(316.638,116.552),(314.85,115.52),(312.48,114.44)],
+          [('road74',True,0,1.),('LN073:0',False,2,.6),
+           ('road73',False,4,1.),('road76:2',False,6,1.)],inner)
 
     # F345/355: the SW corner has no matched GSI return. Continue the
     # southern edge from the east, estimating the width of the south street.
@@ -147,3 +160,25 @@ def crossings(g):
                 if t>=1:break
                 r[3:7]=np.round(r[3:7]+change*(1-t)**2,3).tolist()
                 r[8]=1
+
+
+
+def shrine_decks(lane):
+    # LN073 crosses two separate decks before the shrine stairs. Heights
+    # are centre samples of the main walking grid (west/east offsets .65 m).
+    rows=lane['rows']
+    first=next(i for i,r in enumerate(rows) if r[7])
+    assert 137.5<rows[first-1][1]<138 and lane['steps']==22
+    old=rows[first-1][2]
+    # Spread the 23 cm lip at the south deck over the approach ramp.
+    deck=[(rows[1][1],rows[1][2]),
+          (131.23,4.91),(133.54,4.91),(133.93,4.935),(134.31,4.995),
+          (134.70,5.025),(137.45,5.025),(137.77,4.98)]
+    for r in rows[:first]:
+        r[2]=round(float(np.interp(r[1],*zip(*deck))),3)
+    # Preserve relative riser differences and the upper junction height.
+    foot=rows[first-1][2]
+    top=rows[-1][2]
+    for r in rows[first:]:
+        r[2]=round(foot+(r[2]-old)*(top-foot)/(top-old),3)
+    lane['estimated']=True
