@@ -209,6 +209,17 @@ func chirp(notes: Array,loud := -14.) -> void:
 	speaker.volume_db = loud
 	speaker.play()
 
+## 바탕 소리를 끊고 잇는다. 건너뛰는 사이에는 바탕 소리가 없을 수 있다.
+func hush_air(seconds := .08) -> void:
+	var around := HareStoryAir.of(self) if is_inside_tree() else null
+	if around:
+		around.hush(seconds)
+
+func open_air(seconds := 2.) -> void:
+	var around := HareStoryAir.of(self) if is_inside_tree() else null
+	if around:
+		around.back(seconds)
+
 # --- 만지기 ---
 
 func thing(at: Vector3,text: String,what: Callable,near := 1.6,when := Callable()) -> Dictionary:
@@ -331,6 +342,30 @@ func piece(at: Vector3,fill: Callable,yaw := 0.) -> HareRough:
 	made.pour()
 	return made
 
+## 판에 쓴 글씨. at 의 +Z 가 읽는 쪽이다.
+func words(text: String,at: Transform3D,tall: float,ink := Color(.12,.13,.14)) -> Label3D:
+	var made := Label3D.new()
+	made.font = HareFonts.of(HareFonts.GOTHIC)
+	made.text = text
+	made.font_size = 64
+	made.outline_size = 0
+	made.pixel_size = tall/64.
+	made.modulate = ink
+	made.double_sided = false
+	made.transform = at
+	add_child(made)
+	return made
+
+## 흙더미 하나
+func hump(into: HareForm,at: Vector3,r: float,tall: float,kind: String,solid := true) -> void:
+	var p := func(a: int,t: int) -> Vector3:
+		var turn := (a%9)*TAU/9.
+		var far: float = [r,r*.66,0.][t]*(1.+.16*sin(a%9*2.3+at.x*3.))
+		return at+Vector3(cos(turn)*far,[-.05,tall*.68,tall][t],sin(turn)*far)
+	for k in range(9):
+		for t in range(2):
+			into.quad(kind,p.call(k,t),p.call(k+1,t),p.call(k+1,t+1),p.call(k,t+1),solid)
+
 func hush(one: Node3D,on: bool) -> void:
 	one.visible = not on
 	for hull: CollisionShape3D in one.find_children("*","CollisionShape3D",true,false):
@@ -367,7 +402,10 @@ func starts() -> Array[Vector3]:
 func room() -> AABB:
 	return AABB(Vector3(-80,-28,-80),Vector3(160,60,160))
 
-func mark(_what: String) -> Vector3:
+func mark(what: String) -> Vector3:
+	for one in things:
+		if (one.text as String).contains(what):
+			return one.at
 	var best := Vector3.INF
 	for one in things:
 		if one.done or one.when.is_valid() and not one.when.call():

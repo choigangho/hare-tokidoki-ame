@@ -817,9 +817,11 @@ func grab_bundle() -> void:
 		if slipped>0. and not sighed:
 			sighed = true
 			# 가슴에 남은 공기가 목을 긁으며 길게 빠진다.
-			HareStoryAir.of(self).hush(.05)
+			var around := HareStoryAir.of(self)
+			if around:
+				around.hush(.05)
+				get_tree().create_timer(3.).timeout.connect(around.back.bind(4.))
 			HareStoryBank.play(self,"breath_dead")
-			get_tree().create_timer(3.).timeout.connect(HareStoryAir.of(self).back.bind(4.))
 			await get_tree().create_timer(2.2,false,true).timeout
 			think("숨 쉰 거 아니야. 몸에 남은 공기가 빠진 거야.")
 

@@ -1,632 +1,632 @@
 class_name HareBelow extends HareTrek
-## 놀이방 숨은 통로 아래. 묻힌 집 거실 → 파낸 골목 → 물길 → 물에 잠긴 사장의 옛집 → 비탈을 도로 올라 → 신사 뒤 나무 밑동.
-## 길은 하나뿐이고 좁다. 퍼즐은 둘이다. 물막이 판으로 물 빼기, 꺼진 방바닥에 미닫이문 걸치기. 켜기: Godot --path game res://story/below/Below.tscn (-- --from=4 는 다섯째 토막부터)
-const LOW := -16.6
-## 물 높이. 물막이 판을 하나 내릴 때마다 한 뼘 넘게 낮아지고, 빠지는 구멍까지 열면 발목에 온다.
-const WET := -15.45
-const SINK := .36
-const DRY := -16.45
-## 물이 들어오는 두 자리(벽 아래 가운데)와 빠지는 자리
-const SPOUTS := [Vector3(11.2,LOW+1.75,-47.8),Vector3(6.,LOW+1.75,-46.6)]
-const PLUG := Vector3(10.4,LOW,-53.98)
-const LANE := -10.16
-const TOP := -7.36
-const HALF := .27
-## 신사의 자리. 반대로 돌려 놓아 뿌리 틈이 이쪽을 본다.
-const YARD := Vector3(-6.4,TOP,-8.8)
-var patience := 150.
+## 리조트 밑의 카사네 마을. 둥근 관 끝에서 어느 집 마당으로 나온다. 골목은 고리로 이어지고 집은 아무 순서로나 들어간다.
+## 가운데 공터의 구덩이 셋을 보면 사람이 오고, 이불방에 누워 숨으면 옆자리가 아내다. 그 뒤로 위쪽 문 둘이 열려 신사로 가는 길도 둘이 된다.
+## 켜기: Godot --path game res://story/below/Below.tscn (-- --from=2 는 셋째 토막부터). 집과 살림은 Homes.gd, 이불방은 Tomb.gd.
+const TOP := 1.2
+const COURT := .5
+const LAND := -1.9
+const LOW := -2.8
+const WET := -2.
+## 신사의 자리. 뿌리 틈이 남쪽(+Z)을 본다.
+const YARD := Vector3(-8.4,TOP,-38.)
+const TOMB := Vector3(-5.2,COURT+.2,-15.2)
+const GATE_E := Vector3(11.2,1.02,-20.4)
+const GATE_W := Vector3(-11.4,TOP,-22.7)
+const GATE_N := Vector3(.2,.56,-18.4)
+const HOLE := Vector3(-8.4,TOP,-24.8)
+const CREW := ["staff","officer"]
+## 어디로 들어왔나. basement 면 직원 층 철문의 계단에서 시작한다.
+var part := ""
+## 관으로 넘어온 몸의 상태
+var carry := {}
+var pipe := HareStoryPipe.new()
 var burrow: HareBurrow
-var drain := PackedVector3Array()
-var ball: MeshInstance3D
-var seeker: HareSeeker
-var falls := 0
-var pool: MeshInstance3D
-var boards: Array[HareRough] = []
-var shut := [false,false]
-var streams: Array[MeshInstance3D] = []
-var duck: HareRough
-var level_now := WET
-var level_goal := WET
-var panel: HareRough
-var carried := false
-var bridged := false
-var drained := false
-var door: HareRough
-var chest: HareRough
-var pushes := 0
+var tomb: HareTombRoom
 var shrine: HareShrine
+var gates := {}
+var crew: Array[HareWalker] = []
+var hunter: HareWalker
+var boss: HareWalker
+var wife: HareWalker
+var beside: HareStoryPerson
+## 내가 지나온 자리. 아내와 쫓는 사람이 이 자리를 밟고 온다.
+var trail: Array[Vector3] = []
+var with_wife := false
+var hiding := false
+var hunted := false
+var met := false
+var talks := 0
+var talk_next := 0.
+var chair: HareRough
+var chair_turn := 0.
+var chair_goal := 0.
+var spade: HareRough
+var hung := []
+
+# --- 짓기 ---
 
 func build() -> void:
 	air.background_color = Color.BLACK
-	air.fog_light_color = Color(.035,.032,.03)
-	air.fog_density = .03
-	air.ambient_light_color = Color(.55,.58,.66)
-	air.ambient_light_energy = .17
+	air.fog_light_color = Color(.055,.05,.045)
+	air.fog_density = .024
+	air.ambient_light_color = Color(.60,.60,.66)
+	air.ambient_light_energy = .42
+	pipe.wall = true
+	add_child(pipe)
 	burrow = HareBurrow.new(form)
-	first_house()
-	alley()
-	water_way()
-	sunken_house()
-	way_up()
-	old_house()
-	last_climb()
+	lanes()
+	HareBelowHomes.new(self).build()
 	burrow.build()
+	tags()
+	tomb = HareTombRoom.new()
+	tomb.position = TOMB
+	add_child(tomb)
 	shrine = HareShrine.new()
 	shrine.back = true
-	shrine.fill = 0.
-	shrine.transform = Transform3D(Basis(Vector3.UP,PI),YARD)
+	shrine.position = YARD
 	add_child(shrine)
+	form.box("wood",Vector3(10.2,.7,-20.46),Vector3(10.6,3.4,-20.34))
+	form.box("wood",Vector3(11.8,.7,-20.46),Vector3(12.2,3.4,-20.34))
+	gate("east",GATE_E,1.2,0.)
+	gate("west",GATE_W,1.2,0.)
+	gate("north",GATE_N,1.2,0.)
 
-func room_of(low: Vector2,high: Vector2,y: float,tall: float,look: Array,rough := 0.) -> void:
-	burrow.dig(low,high,HareBurrow.flat(y),tall,look,rough)
+func dig(x0: float,z0: float,x1: float,z1: float,y: Variant,tall: float,look: Array,rough := 0.,steps := false) -> void:
+	burrow.dig(Vector2(x0,z0),Vector2(x1,z1),y if y is Callable else HareBurrow.flat(y),tall,look,rough,steps)
 
-# --- 1. 통로 끝과 묻힌 집 ---
-
-func first_house() -> void:
-	var fall := func(_x: float,z: float) -> float: return maxf(0.,z)*.14
-	burrow.dig(Vector2(-.4,3.2),Vector2(.4,6.4),fall,.86,["vinyl","vinyl","vinyl"])
-	burrow.dig(Vector2(-.4,0),Vector2(.4,3.2),fall,.86,["concrete","concrete","concrete"])
-	room_of(Vector2(-.4,-.4),Vector2(.4,0),0.,.86,["concrete","concrete","concrete"])
-	room_of(Vector2(-2.8,-4.4),Vector2(2.,-.4),0.,2.4,["mat","wall","dark"])
-	room_of(Vector2(.8,-4.8),Vector2(1.6,-4.4),0.,1.85,["wood","dark","dark"])
-	# 장롱, 낮은 상, 텔레비전, 뒤집힌 방석
-	form.box("dark",Vector3(-2.75,0,-3.4),Vector3(-2.2,1.8,-1.8))
-	form.slab("wood",Transform3D(Basis(Vector3.FORWARD,.5),Vector3(-1.2,.32,-3.2)),Vector3(1.,.05,.7))
-	form.box("wood",Vector3(-1.9,0,-4.35),Vector3(-1.2,.5,-3.95))
-	form.box("black",Vector3(-1.85,.5,-4.3),Vector3(-1.25,.98,-4.))
-	form.slab("cloth",Transform3D(Basis(Vector3.UP,.4),Vector3(.3,.04,-2.9)),Vector3(.5,.07,.5))
-	# 벽에서 터져 들어온 흙
-	for i in range(5):
-		form.slab("soil",Transform3D(Basis.from_euler(Vector3(.5,i*.9,.4)),Vector3(1.75,.1+.12*(i%3),-2.9+i*.42)),Vector3(.6,.4,.5))
-	# 작은 신발 자국이 문까지 가는 사이 큰 장화 자국으로 바뀐다.
-	for i in range(11):
-		var u := i/10.
-		var small := i<6
-		var at := Vector3(lerpf(0.,1.2,smoothstep(0.,1.,u)),.004,lerpf(-.6,-4.5,u))+Vector3(.07 if i%2 else -.07,0,0)*(1. if small else 1.6)
-		form.slab("soil",Transform3D(Basis(Vector3.UP,-.3),at),Vector3(.055,.006,.14) if small else Vector3(.11,.007,.29),false)
-
-# --- 2. 파낸 골목 ---
-
-func alley() -> void:
+func lanes() -> void:
 	var look := ["soil","clay","soil"]
-	room_of(Vector2(.4,-13.2),Vector2(1.6,-4.8),0.,2.3,look,.5)
-	room_of(Vector2(1.6,-13.2),Vector2(9.6,-12.),0.,2.3,look,.5)
-	room_of(Vector2(8.4,-17.6),Vector2(9.6,-13.2),0.,2.3,look,.5)
-	room_of(Vector2(-1.2,-9.2),Vector2(.4,-8.),0.,1.9,look,.35)
-	room_of(Vector2(5.2,-12.),Vector2(6.4,-10.4),0.,1.9,look,.35)
-	room_of(Vector2(3.2,-12.),Vector2(4.,-11.6),0.,2.,["concrete","clay","soil"])
-	burrow.pass_through(Vector2(8.4,-18.),Vector2(9.6,-17.6))
-	# 흙에서 비어져 나온 옛 동네: 담, 처마, 우체통, 전봇대, 문패 없는 대문
-	form.box("stone",Vector3(1.56,0,-7.6),Vector3(1.85,1.3,-5.2))
-	form.slab("tile",Transform3D(Basis(Vector3.FORWARD,-.45),Vector3(.55,2.15,-6.6)),Vector3(1.,.1,2.2))
-	form.box("red",Vector3(1.5,0,-10.9),Vector3(1.85,1.15,-10.5))
-	form.box("black",Vector3(1.48,.82,-10.82),Vector3(1.51,.87,-10.58),false)
-	form.root("concrete",PackedVector3Array([Vector3(.52,-.2,-12.9),Vector3(.55,2.6,-12.95)]),PackedFloat32Array([.17,.15]))
-	form.box("wood",Vector3(6.9,0,-12.1),Vector3(8.1,1.9,-11.95))
-	form.box("dark",Vector3(6.8,1.9,-12.2),Vector3(8.2,2.05,-11.9))
-	form.slab("tile",Transform3D(Basis(Vector3.RIGHT,-.4),Vector3(2.6,2.2,-13.1)),Vector3(2.4,.1,.9))
-	form.box("iron",Vector3(9.5,0,-15.4),Vector3(9.56,2.3,-15.34))
-	form.box("iron",Vector3(9.5,0,-15.),Vector3(9.56,2.3,-14.94))
-	for i in range(7):
-		form.box("iron",Vector3(9.5,.3+i*.3,-15.4),Vector3(9.54,.33+i*.3,-14.94))
-	# 땅속에서도 불이 들어온 자판기
-	form.box("red",Vector3(3.24,0,-12.05),Vector3(3.96,1.75,-11.62))
-	var glow := MeshInstance3D.new()
-	var pane := BoxMesh.new()
-	pane.size = Vector3(.58,.6,.02)
-	glow.mesh = pane
-	var lit := StandardMaterial3D.new()
-	lit.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	lit.albedo_color = Color(.85,.9,.8)
-	glow.material_override = lit
-	glow.position = Vector3(3.6,1.25,-12.06)
-	add_child(glow)
-	HareStoryBank.loop(self,"bed_vend",Vector3(3.6,.7,-12.1),0.,1.6)
-	# 위층 연회장 음악이 통로를 타고 내려온다. 안으로 들어갈수록 멀어진다.
-	HareStoryBank.loop(self,"bed_feast",Vector3(0,1.5,6.),-4.,3.)
+	var by_x := func(a: float,b: float,ya: float,yb: float) -> Callable: return func(x: float,_z: float) -> float: return lerpf(ya,yb,clampf((x-a)/(b-a),0.,1.))
+	var by_z := func(a: float,b: float,ya: float,yb: float) -> Callable: return func(_x: float,z: float) -> float: return lerpf(ya,yb,clampf((z-a)/(b-a),0.,1.))
+	# 관이 나오는 집 마당
+	dig(-2.4,-4.8,2.8,-.4,0.,2.7,["soil","wall","soil"],.12)
+	dig(-3.2,-4.,-2.4,-1.6,.36,2.2,["wood","wood","dark"])
+	dig(2.4,-4.8,2.8,-3.2,0.,2.7,look,.4)
+	burrow.pass_through(Vector2(-1.2,-.4),Vector2(1.2,0.))
+	form.box("wall",Vector3(-1.25,2.36,-.42),Vector3(1.25,2.8,-.3))
+	dig(.4,-8.,1.6,-4.8,0.,2.3,look,.45)
+	# 네거리와 서쪽 내리막
+	dig(-4.4,-9.6,2.,-8.,0.,2.4,look,.5)
+	dig(-2.,-10.,-.4,-9.6,0.,1.9,look,.4)
+	dig(-10.8,-9.6,-4.4,-8.,by_x.call(-10.8,-4.4,LAND,0.),2.5,look,.5)
+	dig(-12.,-9.6,-10.8,-8.,LAND,2.5,look,.4)
+	# 물골목. 고인 물을 허리까지 적시며 지난다.
+	dig(-12.,-12.,-10.8,-9.6,by_z.call(-12.,-9.6,LOW,LAND),2.6,["concrete","clay","soil"],.4)
+	dig(-12.,-16.,-10.8,-12.,LOW,3.1,["concrete","stone","soil"],.3)
+	dig(-10.8,-14.8,-9.6,-13.2,LOW+.1,2.7,["concrete","concrete","concrete"])
+	dig(-12.,-23.2,-10.8,-16.,func(_x: float,z: float) -> float: return TOP-.222*clampf(floorf((z+23.2)/.4+.001)+1.,0.,18.),2.6,["stone","clay","soil"],.35,true)
+	# 가운데 길과 공터
+	dig(.4,-12.8,2.,-9.6,by_z.call(-12.8,-9.6,COURT,0.),2.3,look,.45)
+	dig(-2.,-18.,4.4,-12.8,COURT,3.1,look,.6)
+	dig(4.4,-16.4,5.2,-14.,COURT+.1,2.,look,.4)
+	for one: Array in PITS:
+		var r: Rect2 = one[0]
+		dig(r.position.x,r.position.y,r.end.x,r.end.y,COURT-float(one[1]),3.1+float(one[1]),look,.25)
+	dig(-2.4,-15.2,-2.,-14.4,COURT+.1,1.85,["wood","dark","dark"])
+	burrow.pass_through(Vector2(-2.8,-15.2),Vector2(-2.4,-14.4))
+	dig(-.4,-23.2,.8,-18.,by_z.call(-23.2,-18.,TOP,COURT),2.3,look,.4)
+	# 동쪽 골목. 두 번 꺾인다.
+	dig(2.,-9.6,5.6,-8.,by_x.call(2.,5.6,0.,.1),2.4,look,.5)
+	dig(5.2,-10.,12.,-8.4,by_x.call(5.2,10.,.1,.2),2.4,look,.5)
+	dig(10.4,-16.,12.,-10.,by_z.call(-16.,-10.,.66,.2),2.3,look,.5)
+	dig(10.4,-23.2,12.,-16.,by_z.call(-22.8,-16.,TOP,.66),2.3,look,.5)
+	# 신사 앞 윗골목
+	dig(-12.,-24.8,12.,-23.2,TOP,2.5,look,.5)
+	dig(-3.2,-25.6,2.4,-24.8,TOP,2.3,look,.45)
+	dig(5.2,-26.,7.6,-24.8,TOP+.1,1.9,look,.4)
+	# 나무뿌리 밑 구멍. 기어서만 지난다.
+	dig(-8.8,-28.,-8.,-24.8,TOP,.9,["soil","soil","bark"],.14)
+	dig(-9.2,-25.6,-7.6,-24.8,TOP,1.2,["soil","bark","bark"],.2)
+	burrow.pass_through(Vector2(-8.8,-28.4),Vector2(-8.,-28.))
+	# 구멍 천장 위는 꽉 찬 흙이다. 위로 기어오를 데가 없다.
+	form.box("soil",Vector3(-10.,TOP+1.3,-28.4),Vector3(-6.8,TOP+4.,-24.9))
 	for i in range(8):
-		form.box(["white","yellow","black"][i%3],Vector3(3.37+(i%4)*.13,1.02+floorf(i/4.)*.27,-12.1),Vector3(3.44+(i%4)*.13,1.19+floorf(i/4.)*.27,-12.065),false)
-	lamp(Vector3(3.6,1.3,-12.5),3.,.9,Color(.8,.9,.8))
-	lamp(Vector3(1.,2.,-5.6),3.4,.5)
-	lamp(Vector3(9.,2.,-16.2),4.,.7)
-
-# --- 3. 물길 ---
-
-func water_way() -> void:
-	var a := Vector3(9.,0,-17.6)
-	var knots := PackedVector3Array([Vector3(9,.4,-17.4),Vector3(9,-1.05,-20.2),Vector3(9.8,-2.4,-22.8),Vector3(11.2,-3.9,-25.4),Vector3(11.,-5.4,-28.2),Vector3(9.2,-6.9,-30.8),
-			Vector3(7.6,-8.4,-33.4),Vector3(7.6,-9.9,-36.2),Vector3(8.8,-11.4,-38.8),Vector3(9.2,-12.9,-41.4),Vector3(8.8,-14.1,-43.8),Vector3(8.8,-14.9,-45.6),Vector3(8.8,-15.5,-47.)])
-	for i in range(1,knots.size()-2):
-		for k in range(10):
-			drain.append(knots[i].cubic_interpolate(knots[i+1],knots[i-1],knots[i+2],k/10.))
-	drain.append(knots[-2])
-	# 골목 바닥이 물받이로 모인다.
-	var m := drain[0]
-	form.quad("moss",a+Vector3(-.6,0,0),m+Vector3(-HALF,0,0),m+Vector3(HALF,0,0),a+Vector3(.6,0,0))
-	form.quad("concrete",a+Vector3(-.6,2.4,0),m+Vector3(-HALF,1.5,0),m+Vector3(-HALF,0,0),a+Vector3(-.6,0,0))
-	form.quad("concrete",m+Vector3(HALF,1.5,0),a+Vector3(.6,2.4,0),a+Vector3(.6,0,0),m+Vector3(HALF,0,0))
-	form.quad("soil",a+Vector3(.6,2.4,0),m+Vector3(HALF,1.5,0),m+Vector3(-HALF,1.5,0),a+Vector3(-.6,2.4,0))
-	var before := PackedVector3Array()
-	var gone := 0.
-	for i in range(drain.size()):
-		var ahead := drain[mini(i+1,drain.size()-1)]-drain[maxi(i-1,0)]
-		var side := Vector3(-ahead.z,0,ahead.x).normalized()
-		var row := PackedVector3Array()
-		for q: Vector2 in [Vector2(-1,1.5),Vector2(-1,.16),Vector2(-.62,0),Vector2(.62,0),Vector2(1,.16),Vector2(1,1.5)]:
-			row.append(drain[i]+side*q.x*HALF+Vector3.UP*q.y)
-		if not before.is_empty():
-			for k in range(5):
-				form.quad("moss" if k in [1,2,3] else "concrete",before[k],row[k],row[k+1],before[k+1])
-			form.quad("concrete",before[0],before[5],row[5],row[0])
-			var drop := Vector3.UP*.8
-			if lidded(i):
-				form.quad("concrete",before[0]-drop,before[5]-drop,row[5]-drop,row[0]-drop)
-				if not lidded(i-1):
-					form.quad("concrete",before[0],before[5],before[5]-drop,before[0]-drop)
-			elif lidded(i-1):
-				form.quad("concrete",before[5],before[0],before[0]-drop,before[5]-drop)
-			# 토막을 이은 자리. 빠르기를 눈으로 느끼게 한다.
-			gone += drain[i].distance_to(drain[i-1])
-			if gone>.75:
-				gone = 0.
-				var on := ahead.normalized()*.03
-				for k in range(5):
-					var lift := (drain[i]+Vector3.UP*.7-(row[k]+row[k+1])*.5).normalized()*.004
-					form.quad("black",row[k]+lift,row[k]+on+lift,row[k+1]+on+lift,row[k+1]+lift,false)
-		before = row
-	for i in [8,34,62,88]:
-		lamp(drain[i]+Vector3.UP*1.3,3.2,.55,Color(.6,.75,.7))
-
-func lidded(i: int) -> bool:
-	return i>18 and i<32 or i>48 and i<58 or i>74 and i<84
-
-# --- 4. 물에 잠긴 집 ---
-
-func sunken_house() -> void:
-	room_of(Vector2(6.,-49.6),Vector2(11.2,-45.6),LOW,2.9,["mat","wall","dark"])
-	room_of(Vector2(8.,-50.),Vector2(8.8,-49.6),LOW,2.,["wood","dark","dark"])
-	room_of(Vector2(6.,-54.),Vector2(11.2,-50.),LOW,2.9,["wood","wall","dark"])
-	room_of(Vector2(5.6,-52.4),Vector2(6.,-51.6),LOW,2.2,["wood","dark","dark"])
-	burrow.pass_through(Vector2(8.4,-45.6),Vector2(9.2,-45.2))
-	var z := -45.6
-	form.box("wall",Vector3(8.4,LOW,z),Vector3(9.2,-14.9,z+.3))
-	form.box("wall",Vector3(8.4,-14.9,z),Vector3(8.8-HALF,LOW+2.9,z+.3))
-	form.box("wall",Vector3(8.8+HALF,-14.9,z),Vector3(9.2,LOW+2.9,z+.3))
-	form.box("wall",Vector3(8.4,-14.9+1.18,z),Vector3(9.2,LOW+2.95,z+.3))
-	# 물 위로 나온 것들
-	form.box("dark",Vector3(6.05,LOW,-48.6),Vector3(6.6,LOW+1.75,-47.))
-	form.box("wood",Vector3(10.6,LOW,-49.5),Vector3(11.15,LOW+.62,-48.6))
-	form.box("iron",Vector3(6.6,LOW,-53.95),Vector3(9.4,LOW+.95,-53.35))
-	form.box("white",Vector3(9.6,LOW,-53.95),Vector3(10.2,LOW+1.7,-53.35))
-	form.box("wood",Vector3(7.,LOW+1.7,-53.95),Vector3(9.,LOW+2.3,-53.6))
-	lamp(Vector3(8.8,-14.3,-46.8),6.5,.7,Color(.6,.8,.78))
-	lamp(Vector3(9.8,-14.4,-51.6),6.,.75,Color(.6,.8,.78))
-	# 물이 빠져야 드러나는 것: 액자(젊은 남자와 여자아이, 할머니)와 키를 잰 기둥
-	form.box("dark",Vector3(11.13,LOW+.68,-49.45),Vector3(11.18,LOW+1.2,-48.65),false)
-	form.box("white",Vector3(11.12,LOW+.72,-49.41),Vector3(11.135,LOW+1.16,-48.69),false)
-	for one: Array in [[-49.2,.36,.1],[-48.98,.24,.075],[-48.81,.3,.09]]:
-		form.box("black",Vector3(11.105,LOW+.72,one[0]-one[2]*.7),Vector3(11.125,LOW+.62+one[1],one[0]+one[2]*.7),false)
-		form.box("wood",Vector3(11.103,LOW+.62+one[1],one[0]-.04),Vector3(11.125,LOW+.72+one[1],one[0]+.04),false)
-	form.box("wood",Vector3(7.88,LOW,-49.66),Vector3(8.02,LOW+2.9,-49.52))
-	for i in range(7):
-		form.box("black",Vector3(7.9,LOW+.5+i*.075,-49.525),Vector3(7.99,LOW+.508+i*.075,-49.505),false)
-	# 물막이 판이 오르내리는 틀과 구멍
-	for i in range(2):
-		var at: Vector3 = SPOUTS[i]
-		var into := -1. if i==0 else 1.
-		form.box("black",at+Vector3(minf(0.,into*.02),0,-.3),at+Vector3(maxf(0.,into*.02),.4,.3),false)
-		for side: float in [-.36,.36]:
-			form.box("dark",Vector3(minf(at.x,at.x+into*.1),at.y-.1,at.z+side-.05),Vector3(maxf(at.x,at.x+into*.1),LOW+2.9,at.z+side+.05))
-	form.box("black",PLUG+Vector3(-.28,.02,0),PLUG+Vector3(.28,.45,.02),false)
-	for side: float in [-.34,.34]:
-		form.box("dark",PLUG+Vector3(side-.05,0,0),PLUG+Vector3(side+.05,1.6,.1))
-	# 오르는 계단과 위층 방. 방 가운데 바닥이 아래로 꺼졌다.
-	burrow.dig(Vector2(1.6,-52.4),Vector2(5.6,-51.2),func(x: float,_z: float) -> float: return LOW+.28*clampf(floorf((5.6-x)/.4+.001)+1.,0.,10.),2.9,["wood","wall","dark"],0.,true)
-	room_of(Vector2(-2.8,-54.),Vector2(1.6,-50.),-13.8,2.3,["mat","wall","dark"])
-	burrow.dig(Vector2(-1.6,-54.),Vector2(0.,-50.),HareBurrow.flat(-16.2),4.7,["soil","wall","dark"])
-	room_of(Vector2(-3.2,-52.4),Vector2(-2.8,-51.6),-13.52,1.75,["wood","wood","wood"])
-	# 차려진 채로 남은 밥상
-	form.box("wood",Vector3(.35,-13.52,-53.7),Vector3(1.35,-13.47,-52.9))
-	for q: Vector2 in [Vector2(.4,-53.65),Vector2(1.25,-53.65),Vector2(.4,-53.),Vector2(1.25,-53.)]:
-		form.box("wood",Vector3(q.x,-13.8,q.y),Vector3(q.x+.05,-13.52,q.y+.05))
-	for q: Vector2 in [Vector2(.55,-53.5),Vector2(1.1,-53.5),Vector2(.85,-53.1)]:
-		form.box("white",Vector3(q.x-.06,-13.47,q.y-.06),Vector3(q.x+.06,-13.4,q.y+.06),false)
-		form.box("dark",Vector3(q.x+.09,-13.47,q.y-.1),Vector3(q.x+.1,-13.462,q.y+.1),false)
-	form.box("cloth",Vector3(.6,-13.8,-52.7),Vector3(1.05,-13.74,-52.3))
-	# 꺼진 데로 부러져 내린 마루
+		var z := -25.5-i*.34
+		form.root("bark",PackedVector3Array([Vector3(-9.0,TOP+.1,z),Vector3(-8.75,TOP+.7,z-.1),Vector3(-8.35,TOP+.93,z),Vector3(-7.95,TOP+.66,z+.08),Vector3(-7.82,TOP+.1,z)]),PackedFloat32Array([.07,.05,.05,.05,.08]),false)
 	for i in range(6):
-		form.slab("wood",Transform3D(Basis.from_euler(Vector3(.3*sin(i*2.),i*.8,.6)),Vector3(-.9+.1*i,-16.05,-53.5+i*.6)),Vector3(1.1,.05,.16),false)
-	form.box("dark",Vector3(-2.75,-13.8,-53.9),Vector3(-2.2,-12.2,-53.1))
-	lamp(Vector3(-1.,-12.,-51.8),4.5,.5)
+		var x := -10.2+i*.72
+		form.root("bark",PackedVector3Array([Vector3(x,TOP+2.6,-24.7),Vector3(x+.1*sin(i*3.),TOP+1.5,-24.6),Vector3(lerpf(x,-8.4+signf(x+8.4)*.75,.6),TOP+.8,-24.58),Vector3(-8.4+signf(x+8.35)*(.62+.2*absf(x+8.4)),TOP-.05,-24.5)]),PackedFloat32Array([.2,.16,.13,.1]),false)
 
-# --- 5. 비탈을 도로 오르는 길 ---
+# --- 공터의 구덩이 셋 ---
 
-func way_up() -> void:
-	var look := ["stone","clay","soil"]
-	room_of(Vector2(-6.4,-52.4),Vector2(-3.2,-51.2),-13.52,2.3,look,.45)
-	burrow.dig(Vector2(-6.4,-51.2),Vector2(-5.2,-45.2),func(_x: float,z: float) -> float:
-		var n := floorf((z+51.2)/.4+.001)+1.
-		n = maxf(n,0.)
-		return -13.52+.28*(n if n<=6. else (6. if n<=9. else minf(n-3.,12.))),3.,look,.4,true)
-	room_of(Vector2(-6.4,-45.2),Vector2(-5.2,-41.2),LANE,2.3,look,.45)
-	room_of(Vector2(-6.4,-42.),Vector2(-5.2,-41.2),LANE,2.3,look)
-	room_of(Vector2(-6.,-41.2),Vector2(-5.6,-40.),LANE,2.1,["soil","stone","soil"])
-	# 틈으로 몸이 저절로 모이게 비스듬한 돌 두 장
-	for x: float in [-6.4,-5.2]:
-		var near := Vector3(-5.8+signf(x+5.8)*.2,LANE,-41.2)
-		var far := Vector3(x,LANE,-41.9)
-		if x<-5.8:
-			form.quad("stone",near+Vector3.UP*2.3,far+Vector3.UP*2.3,far,near)
-		else:
-			form.quad("stone",far+Vector3.UP*2.3,near+Vector3.UP*2.3,near,far)
-	form.box("stone",Vector3(-5.35,LANE-3.,-50.8),Vector3(-5.1,LANE+.6,-46.))
-	form.slab("tile",Transform3D(Basis(Vector3.FORWARD,.45),Vector3(-6.3,LANE+2.1,-43.6)),Vector3(1.,.1,2.4))
-	form.box("wood",Vector3(-6.5,LANE,-44.6),Vector3(-6.3,LANE+1.6,-43.7))
-	lamp(Vector3(-5.8,LANE+1.9,-44.4),4.2,.6)
-	lamp(Vector3(-5.8,-11.6,-49.6),4.,.5)
+## [자리, 깊이, 이름표]
+const PITS := [[Rect2(2.8,-17.2,1.2,2.4),.95,"나"],[Rect2(1.2,-17.2,.8,1.6),.75,"아내"],[Rect2(1.2,-14.8,.8,1.2),.6,"아들"]]
 
-# --- 6. 사장의 옛집 ---
+func tags() -> void:
+	for one: Array in PITS:
+		var r: Rect2 = one[0]
+		var at := Vector3(r.position.x-.12,COURT,r.end.y+.12)
+		form.stick("wood",at,at+Vector3.UP*.72,.05,.05,false)
+		form.box("white",at+Vector3(-.19,.52,.03),at+Vector3(.19,.78,.05),false)
+		words(one[2],Transform3D(Basis.IDENTITY,at+Vector3(0,.65,.06)),.13)
+	# 파낸 흙과, 흙에 꽂아 둔 삽 두 자루
+	hump(form,Vector3(4.6,COURT-.05,-13.5),.75,.8,"soil")
+	hump(form,Vector3(.3,COURT-.05,-17.5),.5,.45,"soil")
+	hump(form,Vector3(4.7,COURT,-16.9),.6,.9,"soil")
+	for x: float in [4.3,4.62]:
+		form.stick("wood",Vector3(x,COURT+.35,-13.6),Vector3(x-.1,COURT+1.35,-13.9),.035,.035,false)
+		form.box("iron",Vector3(x-.1,COURT+.1,-13.6),Vector3(x+.1,COURT+.42,-13.57),false)
+	lamp(Vector3(1.6,COURT+2.5,-15.4),7.,1.1,Color(1.,.86,.62))
+	form.box("white",Vector3(1.5,COURT+2.62,-15.5),Vector3(1.7,COURT+2.76,-15.3),false)
 
-func old_house() -> void:
-	var look := ["mat","wall","dark"]
-	room_of(Vector2(-8.4,-40.),Vector2(-3.6,-36.4),LANE,2.4,look)
-	room_of(Vector2(-5.2,-36.4),Vector2(-4.4,-36.),LANE,1.85,["wood","dark","dark"])
-	room_of(Vector2(-8.4,-36.),Vector2(-3.6,-32.),LANE,2.4,["wood","wall","dark"])
-	room_of(Vector2(-6.8,-32.),Vector2(-6.,-31.6),LANE,1.85,["wood","dark","dark"])
-	form.box("wood",Vector3(-7.,LANE+.28,-38.9),Vector3(-5.9,LANE+.33,-38.1))
-	for x: float in [-6.95,-5.99]:
-		form.box("wood",Vector3(x,LANE,-38.85),Vector3(x+.05,LANE+.28,-38.15))
-	form.box("cloth",Vector3(-6.7,LANE,-37.8),Vector3(-6.2,LANE+.08,-37.3))
-	form.box("dark",Vector3(-4.2,LANE,-39.9),Vector3(-3.65,LANE+1.6,-38.6))
-	form.box("iron",Vector3(-8.35,LANE,-35.9),Vector3(-7.8,LANE+.85,-33.6))
-	form.box("white",Vector3(-4.2,LANE,-35.4),Vector3(-3.65,LANE+1.5,-34.8))
-	lamp(Vector3(-6.,LANE+2.,-38.2),4.6,.6)
-	lamp(Vector3(-6.,LANE+2.,-34.),4.4,.45)
+# --- 위쪽 문 셋. 처음에는 저쪽에서 빗장이 걸려 있다. ---
 
-# --- 7. 신사 뒤로 ---
+func gate(name_of: String,at: Vector3,wide: float,_turn: float) -> void:
+	var made := piece(at+Vector3(-wide*.5,0,0),func(into: HareRough) -> void:
+		for i in range(5):
+			into.box("wood",Vector3(i*wide/5.+.01,.02,-.03),Vector3((i+1)*wide/5.-.01,2.05-.06*(i%2),.02),i==0)
+		into.box("wood",Vector3(0,0,-.05),Vector3(wide,2.3,.03))
+		for y: float in [.45,1.5]:
+			into.box("dark",Vector3(0,y,.03),Vector3(wide,y+.12,.07),false))
+	gates[name_of] = {"at":at,"door":made,"open":false}
+	thing(at+Vector3(0,1.1,.1),"문 밀기",func() -> void:
+		body.sound.play_made("board",.5,.7)
+		say("저쪽에서 빗장을 걸었다."),1.6,func() -> bool: return not gates[name_of].open and body.global_position.z>at.z)
 
-func last_climb() -> void:
-	burrow.dig(Vector2(-7.2,-31.6),Vector2(-6.,-24.),func(_x: float,z: float) -> float:
-		return LANE+.28*clampf(floorf((z+31.6)/.4+.001)-3.,0.,10.),3.,["stone","clay","soil"],.4,true)
-	room_of(Vector2(-6.8,-24.),Vector2(-6.,-18.4),TOP,.88,["soil","soil","bark"],.16)
-	burrow.pass_through(Vector2(-6.8,-18.4),Vector2(-6.,-18.))
-	for i in range(9):
-		var z := -23.6+i*.6
-		form.root("bark",PackedVector3Array([Vector3(-6.95,TOP+.2+.07*(i%3),z),Vector3(-6.4,TOP+.86,z+.12),Vector3(-5.85,TOP+.3,z+.05)]),PackedFloat32Array([.05,.04,.045]),false)
-	lamp(Vector3(-6.4,TOP+1.6,-25.4),4.,.5)
+func swing(name_of: String,open_it: bool,quick := false) -> void:
+	var one: Dictionary = gates[name_of]
+	one.open = open_it
+	var goal := 1.5 if open_it else 0.
+	if quick:
+		one.door.rotation.y = goal
+		return
+	HareStoryBank.play(self,"creak",4.,one.at+Vector3.UP)
+	create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).tween_property(one.door,"rotation:y",goal,1.1)
+	if not open_it:
+		await get_tree().create_timer(1.1,false,true).timeout
+		HareStoryBank.play(self,"wood_knock",4.,one.at+Vector3.UP)
+
+# --- 차례 ---
 
 func prepare() -> void:
-	ball = MeshInstance3D.new()
-	var round_one := SphereMesh.new()
-	round_one.radius = .035
-	round_one.height = .07
-	round_one.radial_segments = 8
-	round_one.rings = 5
-	ball.mesh = round_one
-	ball.material_override = HareRough.coat(HareRough.LOOKS.red)
-	ball.position = Vector3(.45,.036,-1.8)
-	add_child(ball)
-	seeker = HareSeeker.new()
-	seeker.body = body
-	seeker.way = PackedVector3Array([Vector3(1.,0,-5.7),Vector3(1.,0,-12.6),Vector3(9.,0,-12.6),Vector3(9.,0,-16.)])
-	add_child(seeker)
-	seeker.caught.connect(found_out)
-	seeker.turned = func(way: float) -> void:
-		say("여기도 없네. …못 찾겠다." if way>0. else "어디 있니?",0.,"경찰")
-	pool = water(Vector3(6.,LOW,-54.),Vector3(11.2,WET,-45.6))
-	sluices()
-	add_child(HareBodyHold.ladder(Vector3(-.06,-16.2,-50.8),Vector3.LEFT,2.4,Vector3(.7,-13.8,-50.8)))
-	panel = piece(Vector3(1.53,-13.8,-50.9),func(into: HareRough) -> void:
-		into.box("paper",Vector3(-.95,-.012,-.36),Vector3(.95,.008,.36))
-		for z: float in [-.38,0.,.38]:
-			into.box("dark",Vector3(-.98,-.025,z-.025),Vector3(.98,.022,z+.025))
-		for x: float in [-.96,-.32,.32,.96]:
-			into.box("dark",Vector3(x-.025,-.025,-.4),Vector3(x+.025,.022,.4)))
-	lean_panel()
-	door = piece(Vector3(5.97,LOW,-52.4),func(into: HareRough) -> void:
-		into.box("wood",Vector3(-.05,0,0),Vector3(0,2.2,.8))
-		into.box("iron",Vector3(0,.92,.66),Vector3(.05,.98,.74)))
-	chest = piece(Vector3(-6.4,LANE,-32.32),func(into: HareRough) -> void:
-		into.box("dark",Vector3(-.55,0,-.27),Vector3(.55,1.95,.27))
-		for y: float in [.35,.7,1.05]:
-			into.box("iron",Vector3(-.12,y,-.29),Vector3(.12,y+.03,-.27),false))
-	var out := seat(HareShrine.NEST)
+	for i in range(2):
+		crew.append(HareWalker.new(self,CREW[i],true))
+	hunter = HareWalker.new(self,"keeper",true)
+	boss = HareWalker.new(self,"boss",true)
+	wife = HareWalker.new(self,"mother")
+	for i: int in [0,1,4]:
+		tomb.lay(i,["child","bucho","clerk"][[0,1,4].find(i)])
+	beside = tomb.lay(3,"mother",false)
+	HareBelowHomes.new(self).things_to_touch()
+	var out := YARD+HareShrine.NEST
 	stages = [
-		{"name":"tube","goal":"통로 끝까지 기어간다","at":Vector3(0,.86,5.5),"yaw":0.},
-		{"name":"house","goal":"아이가 지나간 자리를 따라간다","at":Vector3(0,.03,-1.),"yaw":0.},
-		{"name":"hide","goal":"들키지 않고 골목을 지나간다","at":Vector3(1.2,.03,-3.8),"yaw":0.,"ready":hide_again},
-		{"name":"drain","goal":"물길로 내려간다","at":Vector3(9.,.05,-16.6),"yaw":0.,"beacon":Vector3(9.,.4,-18.),"ready":func() -> void: seeker.stop()},
-		{"name":"flood","goal":"물 찬 집에서 나갈 데를 찾는다","at":Vector3(8.8,LOW+.05,-47.4),"yaw":0.,"beacon":Vector3(6.1,LOW+1.2,-52.)},
-		{"name":"up","goal":"계단을 올라 창으로 나간다","at":Vector3(6.5,LOW+.05,-52.),"yaw":PI/2.,"ready":dry_out},
-		{"name":"lane","goal":"위로 올라간다","at":Vector3(-4.2,-13.47,-51.8),"yaw":PI/2.,"ready":func() -> void:
-			carried = true
-			lay_panel()},
-		{"name":"old","goal":"집을 지나 위로 간다","at":Vector3(-5.8,LANE+.05,-39.2),"yaw":PI},
-		{"name":"roots","goal":"불빛 쪽으로 기어간다","at":Vector3(-6.6,LANE+.05,-31.),"yaw":PI,"ready":clear_chest},
-		{"name":"peep","goal":"틈으로 내다본다","at":out+Vector3(0,.05,0),"yaw":PI,"beacon":seat(HareShrine.PEEP)},
+		{"name":"tube","goal":"관 끝까지 기어간다","why":"아내와 하루가 이 안으로 들어갔다","at":Vector3(0,.05,1.6),"yaw":0.},
+		{"name":"yard","goal":"아내와 하루를 찾는다","why":"누가 여기에 골목을 파 놓았다","at":Vector3(0,.05,-1.4),"yaw":0.},
+		{"name":"court","goal":"아내와 하루를 찾는다","why":"애는 벌써 신사에 있다고 했다","at":Vector3(1.,COURT+.05,-12.4),"yaw":0.},
+		{"name":"hide","goal":"이불방에 숨는다","why":"아까 그 사람들이 돌아온다","at":Vector3(-1.,COURT+.05,-14.2),"yaw":PI*.5,"beacon":TOMB+Vector3(2.9,1.,.4),"ready":seen_pits},
+		{"name":"out","goal":"신사로 간다","why":"두 시 십사 분 전에 하루를 데려와야 한다","at":TOMB+Vector3(2.1,.05,.6),"yaw":-PI*.5,"ready":joined},
+		{"name":"chase","goal":"뿌리 밑 구멍으로 들어간다","why":"어른 하나 겨우 들어가는 데라 못 따라온다","at":Vector3(.2,TOP+.05,-23.8),"yaw":PI*.5,"beacon":HOLE+Vector3(0,.5,-.2),"ready":all_open},
+		{"name":"peep","goal":"틈으로 내다본다","why":"하루가 저기 있다","at":out+Vector3(0,.05,.1),"yaw":0.,"beacon":YARD+HareShrine.PEEP,"ready":safe},
 	]
-	things_to_touch()
-	zone(Vector3(-2.8,-.2,-4.4),Vector3(2.,2.,-.75),func() -> void:
-		reach("house")
-		body.stand_as_fits(HareBody.Pose.STAND))
-	zone(Vector3(.4,-.2,-6.),Vector3(1.6,2.,-4.7),func() -> void:
-		reach("hide")
-		seeker.start()
-		say("…아흔여덟, 아흔아홉, 백. 이제 찾는다.",0.,"경찰"))
-	zone(Vector3(8.4,-.5,-18.),Vector3(9.6,2.,-16.2),func() -> void: reach("drain"))
-	zone(Vector3(6.,LOW-.2,-49.6),Vector3(11.2,LOW+1.8,-45.7),func() -> void:
-		reach("flood")
-		seeker.stop()
-		think("물이 허리까지 찼네."))
-	zone(Vector3(-6.4,-14.,-52.4),Vector3(-3.2,-11.,-51.),func() -> void:
-		reach("lane")
-		think("집 위에 또 집이 있어."))
-	zone(Vector3(-8.4,LANE-.2,-40.),Vector3(-3.6,LANE+2.,-36.4),func() -> void: reach("old"))
-	zone(Vector3(-7.2,LANE-.2,-31.6),Vector3(-6.,LANE+3.,-29.),func() -> void: reach("roots"))
-	zone(Vector3(-6.8,TOP-.2,-24.),Vector3(-6.,TOP+1.,-22.),func() -> void: say("하나, 둘.",0.,"멀리서"))
+	zone(Vector3(-3.2,-.3,-4.8),Vector3(2.8,2.6,-.9),enter_yard)
+	zone(Vector3(-2.,COURT-1.5,-18.),Vector3(4.4,COURT+2.5,-13.4),func() -> void:
+		if stage<3:
+			reach("court")
+			talk_next = clock+7.)
+	zone(Vector3(-12.,TOP-.3,-24.8),Vector3(12.,TOP+2.,-23.),func() -> void:
+		if with_wife:
+			say("저 뿌리 밑. 들어가는 거 봤어.",0.,"아내"))
+	zone(Vector3(-9.2,TOP-.2,-27.9),Vector3(-7.6,TOP+1.,-25.05),func() -> void:
+		safe()
+		reach("peep"))
 	zone(out+Vector3(-.8,-.2,-.6),out+Vector3(.8,2.,.6),func() -> void:
 		reach("peep")
 		body.stand_as_fits(HareBody.Pose.STAND))
+	thing(YARD+HareShrine.PEEP+Vector3(0,0,-.1),"틈으로 내다보기",peep,1.5,func() -> bool: return stage==6)
+	thing(TOMB+Vector3(HareTombRoom.BEDS[2],.25,HareTombRoom.HEAD+.8),"이불 사이에 눕기",lie_down,3.,func() -> bool: return stage==3 and not hiding).slack = 1.
+	var pit := func(i: int) -> Vector3:
+		var r: Rect2 = PITS[i][0]
+		return Vector3(r.get_center().x,COURT+.1,r.get_center().y)
+	# 구덩이에 빠져 있을 때는 E 가 올라오는 데 쓰인다.
+	var dry := func() -> bool: return body.global_position.y>COURT-.3
+	for one: Array in [[1,"아내의 구덩이 보기","'아내'라고 적혀 있다. 키까지 맞춰 팠다."],[2,"작은 구덩이 보기","'아들'… 하루 키만 하다."],[0,"큰 구덩이 보기","'나'. 내 것이 제일 크네."]]:
+		thing(pit.call(one[0]),one[1],func() -> void:
+			say(one[2])
+			count_pit(),2.6,dry)
+	if part=="basement" and carry.is_empty() and checkpoint=="":
+		stages[0].at = Vector3(11.4,2.65,1.8)
+		stages[0].yaw = 0.
+		stages[0].goal = "계단을 내려간다"
 
-func seat(p: Vector3) -> Vector3:
-	return Vector3(YARD.x-p.x,YARD.y+p.y,YARD.z-p.z)
-
-func things_to_touch() -> void:
-	var got: Array[Dictionary] = []
-	got.append(thing(ball.position,"공 줍기",func() -> void:
-		got[0].done = true
-		ball.visible = false
-		clip("bag_pick.ogg",.4,1.6)
-		say("볼풀에 있던 공이다. …이리로 왔구나."),1.5))
-	look_at_it(Vector3(-1.55,.75,-3.98),"텔레비전 보기","먼지에 손자국이 나 있다. 작다.",Callable(),1.5)
-	look_at_it(Vector3(3.6,1.1,-12.1),"자판기 보기","땅속인데 불이 들어와 있다. 따뜻한 커피만 다 나갔네.",func() -> void: chirp([[660,.07],[880,.07]],-22.),1.3)
-	look_at_it(Vector3(1.4,1.,-10.7),"우체통 보기","마지막으로 걷어 간 게 팔월이다.",Callable(),1.1)
-	thing(Vector3(6.05,LOW+1.2,-52.),"문 밀기",push_door,1.5,func() -> bool: return stage==4)
-	for i in range(2):
-		var at: Vector3 = SPOUTS[i]
-		var one: Array[Dictionary] = []
-		one.append(thing(at+Vector3(-.1 if i==0 else .1,.1,0),"물막이 판 내리기",func() -> void: slide_board(i,one[0]),1.5,func() -> bool: return stage==4 and not drained))
-	thing(PLUG+Vector3(0,1.1,.1),"물막이 판 들어 올리기",lift_plug,1.5,func() -> bool: return stage==4 and not drained)
-	look_at_it(Vector3(11.1,LOW+.95,-49.),"사진 보기","사장님이다. 젊을 때네. 옆은 따님하고… 할머니인가.",Callable(),1.6)
-	things[-1].when = func() -> bool: return level_now<LOW+.75
-	look_at_it(Vector3(7.95,LOW+.75,-49.5),"기둥 보기","키를 잰 자국이다. 아홉 살에서 끝났다.",Callable(),1.4)
-	things[-1].when = func() -> bool: return level_now<LOW+.75
-	look_at_it(Vector3(.85,-13.4,-53.3),"밥상 보기","젓가락까지 놓여 있다. 아무도 몰랐던 거야.",Callable(),1.7)
-	thing(Vector3(1.45,-12.9,-50.9),"미닫이문 떼기",take_panel,1.5,func() -> bool: return not carried and not bridged)
-	thing(Vector3(-.5,-13.7,-52.),"문짝 걸치기",lay_panel_now,1.8,func() -> bool: return carried and not bridged)
-	thing(Vector3(-6.4,LANE+1.1,-32.6),"장롱 밀기",push_chest,1.6,func() -> bool: return pushes<3)
-	thing(seat(HareShrine.PEEP),"틈에 눈 대기",peep,1.5,func() -> bool: return stage==9)
-
-# --- 숨바꼭질 ---
-
-func hide_again() -> void:
-	seeker.start()
-
-func found_out() -> void:
-	falls += 1
-	seeker.dim = maxf(.45,1.-falls*.2)
-	say("거기 있었네.",2.,"경찰")
-	body.busy = 3.
-	body.sense.hit(Vector3(0,-.2,.3),Vector3(.2,0,0),.4)
-	await veil(1.,.9)
-	if over:
+func jump(i: int) -> void:
+	trail.clear()
+	super(i)
+	if carry.is_empty() or i>0:
 		return
-	if stage==2:
-		for one in zones:
-			if (one.space as AABB).has_point(Vector3(1.,.2,-5.3)):
-				one.done = true
-		jump(2)
-		think("벽이 파인 데로 비켜 서 있으면 지나가겠지.")
-	await veil(0.,.6)
+	pipe.put(body,carry)
 
-# --- 물 빼기 ---
+## 관으로 되올라갔다가 다시 내려왔을 때
+func back(carried: Dictionary) -> void:
+	pipe.put(body,carried)
 
-func sluices() -> void:
-	for i in range(2):
-		var at: Vector3 = SPOUTS[i]
-		var into := -1. if i==0 else 1.
-		boards.append(piece(at+Vector3(into*.05,.46,0),func(one: HareRough) -> void:
-			one.box("wood",Vector3(-.025,0,-.31),Vector3(.025,.46,.31))
-			one.box("iron",Vector3(minf(0.,into*.08),.03,-.12),Vector3(maxf(0.,into*.08),.07,.12))))
-		var stream := MeshInstance3D.new()
-		var sheet := BoxMesh.new()
-		sheet.size = Vector3(.1,1.,.5)
-		stream.mesh = sheet
-		var skin := StandardMaterial3D.new()
-		skin.albedo_color = Color(.34,.42,.42,.6)
-		skin.albedo_texture = HareRough.print_of("board",.5)
-		skin.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		skin.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		stream.material_override = skin
-		stream.position = at+Vector3(into*.14,0,0)
-		add_child(stream)
-		streams.append(stream)
-	boards.append(piece(PLUG+Vector3(0,.02,.05),func(one: HareRough) -> void:
-		one.box("wood",Vector3(-.29,0,-.025),Vector3(.29,1.15,.025))
-		one.box("iron",Vector3(-.12,1.02,.02),Vector3(.12,1.06,.1))))
-	duck = piece(PLUG+Vector3(0,.2,.2),func(into: HareRough) -> void:
-		into.box("yellow",Vector3(-.06,-.03,-.08),Vector3(.06,.05,.08),false)
-		into.box("yellow",Vector3(-.04,.05,.01),Vector3(.04,.13,.09),false)
-		into.box("red",Vector3(-.025,.07,.09),Vector3(.025,.09,.13),false)
-		for s: float in [-1.,1.]:
-			into.box("black",Vector3(s*.042-.004,.095,.055),Vector3(s*.042+.004,.11,.07),false))
-	duck.visible = false
+# --- 1. 마당 ---
 
-func measure() -> float:
-	return DRY if drained else WET-SINK*(int(shut[0])+int(shut[1]))
-
-func slide_board(i: int,one: Dictionary) -> void:
-	var board := boards[i]
-	var from := board.position.y
-	var to: float = SPOUTS[i].y-.02 if not shut[i] else SPOUTS[i].y+.46
-	var into := -1. if i==0 else 1.
-	body.sound.play_made("board",.6,.6)
-	work(1.4,func(t: float) -> void:
-		board.position.y = lerpf(from,to,smoothstep(.15,.9,t))
-		var grip := board.position+Vector3(into*.1,.05,0)
-		body.figure.grasp = [grip-Vector3(0,0,.12*into),grip+Vector3(0,0,.12*into)],func() -> void:
-		shut[i] = not shut[i]
-		streams[i].visible = not shut[i]
-		one.text = "물막이 판 올리기" if shut[i] else "물막이 판 내리기"
-		level_goal = measure()
-		body.sound.splash(.6)
-		if shut[0] and shut[1]:
-			say("이제 들어오는 물은 없다. 빠질 데가 있을 텐데.")
-			goal = "물이 빠질 데를 찾는다"
-			beacon = PLUG+Vector3(0,1.3,.2)
-		elif shut[i]:
-			say("물이 조금 줄었다."))
-
-func lift_plug() -> void:
-	var board := boards[2]
-	var from := board.position.y
-	var free: bool = shut[0] and shut[1]
-	body.sound.play_made("board",.6,.5)
-	work(1.8 if free else 1.2,func(t: float) -> void:
-		board.position.y = from+(.62*smoothstep(.2,.95,t) if free else .012*absf(sin(t*15.)))
-		var grip := board.position+Vector3(0,1.04,.1)
-		body.figure.grasp = [grip-Vector3(.1,0,0),grip+Vector3(.1,0,0)],func() -> void:
-		if not free:
-			say("꿈쩍도 안 한다. 들어오는 물부터 막아야겠어.")
-			goal = "들어오는 물을 막는다"
-			beacon = Vector3.INF
-			return
-		duck.visible = true
-		duck.position = PLUG+Vector3(0,level_now-LOW,.3)
-		chirp([[1900,.05],[1500,.09]],-12.)
-		say("…오리가 막고 있었네.")
-		drained = true
-		level_goal = measure()
-		goal = "문을 다시 민다"
-		beacon = Vector3(6.1,LOW+1.2,-52.)
-		body.sound.splash(1.),.2)
-
-func push_door() -> void:
-	var grip := Vector3(6.02,LOW+1.15,-52.)
-	if level_now<LOW+.3:
-		body.sound.play_made("board",.5,.7)
-		work(1.,func(t: float) -> void:
-			body.figure.grasp = [grip+Vector3(0,.1,.16),grip+Vector3(0,.05,-.16)]
-			door.rotation.y = -1.45*smoothstep(.2,1.,t),func() -> void: reach("up"))
+func enter_yard() -> void:
+	reach("yard")
+	body.stand_as_fits(HareBody.Pose.STAND)
+	if crew[0].here():
 		return
-	clip("wood_close.ogg",.6,.7)
-	work(1.4,func(t: float) -> void:
-		body.figure.grasp = [grip+Vector3(0,.1,.16),grip+Vector3(0,.05,-.16)]
-		door.position.x = 5.97-.012*sin(t*18.),func() -> void:
-		say("안 밀린다. 물이 누르고 있어.")
-		if not (shut[0] and shut[1]):
-			goal = "들어오는 물을 막는다"
-			beacon = Vector3.INF)
+	# 담 너머로 둘이 지나간다.
+	crew[0].stand(Vector3(-5.2,0,-8.4),PI*.5)
+	crew[1].stand(Vector3(-6.3,0,-8.8),PI*.5)
+	var way := [Vector3(1.,0,-8.6),Vector3(5.4,0,-8.7),Vector3(9.8,0,-9.),Vector3(11.,0,-10.2),Vector3(11.,0,-15.6),Vector3(11.2,0,-16.6),Vector3(11.2,0,-22.)]
+	for one in crew:
+		one.go(way,1.5)
+	await wait(1.4)
+	say("두 시 십사 분 맞춰. 애는 벌써 신사에 있어.",0.,"담 너머")
+	say("애 엄마는요?",0.,"담 너머")
+	say("찾는 중이래. 나갈 데도 없는데 뭐.",0.,"담 너머")
+	await wait(9.)
+	if stage==1:
+		why = "애는 벌써 신사에 있다고 했다"
 
-func level(y: float) -> void:
-	level_now = y
-	pool.position.y = y
-	var space: AABB = pool.get_meta("pool")
-	space.size.y = y-space.position.y
-	pool.set_meta("pool",space)
-	for one in streams:
-		var top: float = SPOUTS[0].y+.3
-		one.scale.y = top-y
-		one.position.y = (top+y)*.5
+func wait(seconds: float) -> void:
+	await get_tree().create_timer(seconds,false,true).timeout
 
-func dry_out() -> void:
-	drained = true
-	level_goal = DRY
-	level(DRY)
-	for one in streams:
-		one.visible = false
-	door.rotation.y = -1.45
+# --- 2. 구덩이와 이불방 ---
 
-# --- 꺼진 방바닥 ---
+func count_pit() -> void:
+	talks += 1
+	if talks>=2:
+		talk_next = minf(talk_next,clock+2.4)
 
-func lean_panel() -> void:
-	panel.transform = Transform3D(Basis(Vector3.UP,Vector3.RIGHT,Vector3.FORWARD)*Basis(Vector3.BACK,.0),Vector3(1.5,-12.83,-50.9))
+func seen_pits() -> void:
+	swing("east",true,true)
+	wait_there()
 
-func take_panel() -> void:
-	body.sound.play_made("board",.5,1.1)
-	work(.9,func(_t: float) -> void:
-		body.figure.grasp = [panel.position+Vector3(-.05,0,.25),panel.position+Vector3(-.05,0,-.25)],func() -> void:
-		carried = true
-		for hull: CollisionShape3D in panel.find_children("*","CollisionShape3D",true,false):
-			hull.set_deferred("disabled",true)
-		say("이거면 건너가겠는데."))
+func wait_there() -> void:
+	crew[0].stand(Vector3(1.3,0,-8.8),PI*.6)
+	crew[1].stand(Vector3(2.1,0,-8.3),-PI*.6)
+	talk_next = clock+5.
 
-func lay_panel_now() -> void:
-	var from := panel.global_transform
-	var z := clampf(body.global_position.z,-52.6,-51.4)
-	var to := Transform3D(Basis.IDENTITY,Vector3(-.8,-13.775,z))
-	work(1.3,func(t: float) -> void:
-		panel.global_transform = from.interpolate_with(to,smoothstep(0.,1.,t))
-		var end := panel.global_transform*Vector3(.9,0,0)
-		body.figure.grasp = [end+Vector3(0,0,.25),end+Vector3(0,0,-.25)],func() -> void:
-		body.sound.thud("wood",.9)
-		lay_panel(z),.25)
+# 구덩이를 보고 있으면 아까 그 둘이 네거리로 돌아온다. 담배를 피우느라 한참 거기 서 있다.
+func they_return() -> void:
+	reach("hide")
+	swing("east",true,true)
+	crew[0].stand(Vector3(3.6,.05,-8.6),-PI*.5)
+	crew[1].stand(Vector3(4.6,.05,-8.4),-PI*.5)
+	crew[0].go([Vector3(1.3,0,-8.8)],1.3,func() -> void: crew[0].yaw = PI*.6)
+	crew[1].go([Vector3(2.1,0,-8.3)],1.3,func() -> void: crew[1].yaw = -PI*.6)
+	crew[0].aim = Vector3(1.,.6,-12.6)
+	say("셋이면 월요일은 넘긴다.",0.,"골목 쪽")
+	say("그 집 아빠가 신고하면요?",0.,"골목 쪽")
+	say("과장이 보증했어. 그 집 사람은 신고 못 해.",0.,"골목 쪽")
+	think("이쪽으로 온다.")
+	talk_next = clock+16.
 
-func lay_panel(z := -52.) -> void:
-	bridged = true
-	panel.global_transform = Transform3D(Basis.IDENTITY,Vector3(-.8,-13.775,z))
-	for hull: CollisionShape3D in panel.find_children("*","CollisionShape3D",true,false):
-		hull.set_deferred("disabled",false)
+const IDLE_TALK := [["한 대만 피우고 가죠.","골목 쪽"],["여기 금연이야.","골목 쪽"],["땅속인데요?","골목 쪽"],["사장님이 냄새 싫어하셔.","골목 쪽"]]
 
-# --- 장롱 ---
-
-func push_chest() -> void:
-	var from := chest.position
-	body.sound.thud("wood",.8)
-	body.sound.play_made("board",.5,.6)
-	work(1.5,func(t: float) -> void:
-		chest.position.x = from.x+.42*smoothstep(.15,.9,t)
-		var hold := Vector3(minf(chest.position.x-.3,body.global_position.x+.2),LANE+1.15,-32.6)
-		body.figure.grasp = [hold+Vector3(.18,.1,0),hold+Vector3(-.18,0,0)],func() -> void:
-		pushes += 1
-		if pushes==1:
-			say("뭐야, 쥐야?",0.,"벽 너머")
-		elif pushes==2:
-			say("쥐치고는 크지 않냐?",0.,"벽 너머")
-		else:
-			say("…큰 쥐겠지.",0.,"벽 너머")
-			goal = "뒷문으로 나간다"
-			beacon = Vector3(-6.4,LANE+1.2,-31.8),.15)
-
-func clear_chest() -> void:
-	pushes = 3
-	chest.position.x = -5.14
-
-# --- 내다보기 ---
-
-func peep() -> void:
+func lie_down() -> void:
+	hiding = true
 	goal = ""
+	why = ""
 	beacon = Vector3.INF
 	torch.visible = false
 	halo.visible = false
-	body.busy = 30.
-	body.peer_at = seat(HareShrine.PEEP)
-	var tween := create_tween()
-	tween.tween_property(body,"peer",1.,1.2)
-	tween.parallel().tween_property(body,"look",Vector2(body.look.x+wrapf(PI-body.look.x,-PI,PI),-.06),1.2)
+	body.busy = 999.
+	body.velocity = Vector3.ZERO
+	HareStoryBank.play(self,"cloth",2.)
+	body.peer_at = tomb.eye(2)
+	var from := body.look
+	var turn := wrapf(PI-from.x,-PI,PI)
+	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	tween.tween_method(func(t: float) -> void:
+		if not hiding:
+			return
+		var k := smoothstep(0.,1.,t)
+		body.peer = k
+		body.look = from.lerp(Vector2(from.x+turn,.35),k)
+		body.figure.visible = k<.4,0.,1.,1.6)
 	await tween.finished
-	await get_tree().create_timer(2.2,false,true).timeout
-	await veil(1.,1.)
+	if not hiding:
+		return
+	body.global_position = TOMB+Vector3(HareTombRoom.BEDS[2],.05,.9)
+	hush_air(.6)
+	think("움직이지 마.")
+	await sweep()
+
+# 불빛이 하나씩 얼굴을 훑는다. 문 쪽에서부터 센다.
+func sweep() -> void:
+	var door := TOMB+Vector3(2.3,0,.4)
+	crew[0].go([Vector3(1.,0,-9.4),Vector3(1.,0,-13.2),Vector3(-1.4,0,-14.7),door+Vector3(-.5,0,-.1)],1.7)
+	crew[1].go([Vector3(1.4,0,-9.2),Vector3(1.,0,-13.6),Vector3(-1.2,0,-14.8)],1.6)
+	crew[0].aim = Vector3.INF
+	while hiding and not crew[0].points.is_empty():
+		await get_tree().physics_frame
+	if not is_inside_tree() or not hiding:
+		return
+	crew[0].yaw = -PI*.6
+	crew[0].surface = "mat"
+	var face := func(i: int) -> Vector3: return TOMB+Vector3(HareTombRoom.BEDS[i],.24,HareTombRoom.HEAD)
+	crew[0].aim = face.call(4)
+	say("몇이었지?",0.,"문가")
+	await wait(2.2)
+	for one: Array in [[4,"하나."],[3,"둘."],[2,"셋…"],[1,"넷."],[0,"다섯."]]:
+		if not hiding:
+			return
+		crew[0].aim = face.call(one[0])
+		await wait(.7)
+		say(one[1],1.2,"문가")
+		await wait(3. if one[0]==2 else 1.2)
+	say("다섯 맞아?",0.,"문가")
+	say("넷 아니었어요?",0.,"문 밖")
+	say("…네가 다시 셀래?",0.,"문가")
+	say("아뇨. 다섯 맞네요.",0.,"문 밖")
+	await tell.quiet()
+	if not hiding:
+		return
+	crew[0].aim = Vector3.INF
+	crew[0].surface = "dirt"
+	crew[0].go([Vector3(-1.4,0,-14.8),Vector3(-.6,0,-17.),Vector3(.2,0,-18.),Vector3(.2,0,-22.6)],1.6)
+	crew[1].go([Vector3(-.6,0,-17.),Vector3(.2,0,-18.),Vector3(.2,0,-22.6)],1.6)
+	swing("north",true)
+	while hiding and not crew[0].points.is_empty():
+		await get_tree().physics_frame
+	if not hiding:
+		return
+	swing("north",false)
+	for one in crew:
+		one.gone()
+	await wait(2.2)
+	var mouth: Vector3 = face.call(3)
+	HareStoryBank.play(self,"breath_near",-4.,mouth)
+	breathe(1.)
+	await wait(2.8)
+	if not hiding:
+		return
+	HareStoryBank.play(self,"breath_near",6.,mouth)
+	breathe(1.6)
+	think("…옆에서 숨을 쉰다.")
+	# 고개가 저절로 옆으로 돈다.
+	var turned := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	turned.tween_property(body,"look",Vector2(PI+1.25,.02),1.5).set_trans(Tween.TRANS_SINE)
+	await wait(2.6)
+	if not hiding:
+		return
+	beside.face(0.,0.)
+	await wait(1.)
+	for line: Array in [["나야. 소리 내지 마.","아내"],["…당신이었어?","나"],["하루가 신사에 있대.","아내"],["아빠도 올 거라고 했어, 저 사람들이.","아내"]]:
+		say(line[0],0.,line[1])
+	await tell.quiet()
+	if not hiding:
+		return
+	rise()
+
+func breathe(much: float) -> void:
+	var cover := tomb.covers[3]
+	var tween := create_tween()
+	tween.tween_property(cover,"scale:y",1.+.09*much,1.1).set_trans(Tween.TRANS_SINE)
+	tween.tween_property(cover,"scale:y",1.,1.3).set_trans(Tween.TRANS_SINE)
+
+func rise() -> void:
+	HareStoryBank.play(self,"cloth",2.)
+	joined()
+	wife.stand(TOMB+Vector3(1.75,0,.55),-PI*.5)
+	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	tween.tween_method(func(t: float) -> void:
+		body.peer = 1.-smoothstep(0.,1.,t)
+		body.look.y = lerpf(body.look.y,0.,.05)
+		body.figure.visible = t>.6,0.,1.,1.4)
+	await tween.finished
+	body.busy = 0.
+	reach("out")
+	say("그 사람들이 들어온 문은 안 잠갔을 거야.",0.,"아내")
+
+func joined() -> void:
+	hiding = false
+	with_wife = true
+	beside.visible = false
+	lit = not dim()
+	body.peer = 0.
+	body.figure.visible = true
+	open_air(3.)
+	for one in crew:
+		one.gone()
+	# 네거리에서 사장이 혼자 옛집으로 간다.
+	boss.stand(Vector3(.2,0,-8.6),-PI*.5)
+	gates.north.open = false
+	swing("east",true,true)
+	swing("west",true,true)
+	(tomb.covers[3] as Node3D).scale.y = .55
+	if not wife.here():
+		wife.stand(TOMB+Vector3(1.4,0,.5),-PI*.5)
+
+func all_open() -> void:
+	met = true
+
+# --- 3. 사장 ---
+
+func boss_walks() -> void:
+	met = true
+	boss.go([Vector3(-4.4,0,-8.6),Vector3(-10.6,LAND,-8.6),Vector3(-11.6,LAND,-8.8),Vector3(-12.6,LAND,-8.8),Vector3(-14.2,LAND,-9.4)],1.05,sit_down)
+	say("저 할아버지… 혼자네.",0.,"아내")
+	await wait(5.)
+	say("문도 안 잠그고 들어가네.",0.,"나")
+
+func sit_down() -> void:
+	boss.stand(HareBelowHomes.SEAT,PI,"Sitting_Idle_Loop")
+	boss.lamp.visible = false
+
+func raise_spade() -> void:
+	over = true
+	goal = ""
+	why = ""
+	beacon = Vector3.INF
+	hush_air(.2)
+	HareStoryBank.play(self,"creak",2.)
+	body.busy = 99.
+	var from := spade.global_transform
+	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	tween.tween_method(func(t: float) -> void:
+		var eye := body.now
+		var way := Vector3(-sin(body.look.x),0,-cos(body.look.x))
+		var side := Vector3(cos(body.look.x),0,-sin(body.look.x))
+		var up := smoothstep(.35,.95,t)
+		var hold := body.global_position+way*lerpf(.42,.34,up)+Vector3.UP*lerpf(1.05,1.86,up)+side*(lerpf(.1,.3,up)+.3*sin(up*PI))
+		var axis := (Vector3.UP*lerpf(.55,1.,up)-way*lerpf(-.5,.55,up)).normalized()
+		var to := Transform3D(Basis(axis.cross(way).normalized(),-axis,axis.cross(way).normalized().cross(-axis)),hold+axis*.55)
+		spade.global_transform = from.interpolate_with(to,smoothstep(0.,.35,t))
+		body.figure.grasp = [hold+axis*.18,hold-axis*.2]
+		if eye.origin.is_finite():
+			watch(boss.eyes()),0.,1.,3.2)
+	await wait(1.7)
+	say("…왔나.",0.,"사장")
+	await tween.finished
+	await wait(.5)
+	finished.emit("boss")
+
+func watch(p: Vector3) -> void:
+	var by := p-body.now.origin
+	body.look.x = lerp_angle(body.look.x,atan2(-by.x,-by.z),.12)
+	body.look.y = lerpf(body.look.y,atan2(by.y,Vector2(by.x,by.z).length()),.12)
+
+# --- 4. 한 번뿐인 쫓김 ---
+
+func hunt() -> void:
+	hunted = true
+	var east := body.global_position.x>HOLE.x+1.5 and body.global_position.z<-23.
+	if east:
+		swing("north",true)
+		hunter.stand(Vector3(maxf(body.global_position.x+6.5,.2),TOP,-23.8) if stage==5 else Vector3(.2,TOP-.3,-20.),PI)
+	else:
+		hunter.stand(Vector3(-11.4,LOW+1.2,-15.),PI)
+	reach("chase")
+	say("거기 누구야!",0.,"뒤에서")
+	say("뛰어!",0.,"아내")
+	hush_air(.4)
+	hunter.aim = Vector3.INF
+	trail.clear()
+	wife.go([Vector3(HOLE.x,TOP,HOLE.z+.5),HOLE+Vector3(0,0,-.2)],5.4,func() -> void: wife.gone())
+
+func caught() -> void:
+	hunted = false
+	body.sense.hit(Vector3(0,.2,.6),Vector3(.5,0,.2),.8)
+	HareStoryBank.play(self,"fall",3.)
+	say("잡았다.",1.2,"뒤에서")
+	hunter.stand(hunter.pos,hunter.yaw)
+	body.busy = 1.2
+	await wait(1.)
+	wife.stand(Vector3(-1.2,TOP,-23.8),-PI*.5)
+	hunter.gone()
+	stage = 4
+	jump(5)
+
+func safe() -> void:
+	hunted = true
+	with_wife = false
+	wife.stand(YARD+HareShrine.NEST+Vector3(-.5,0,-.1),PI,"Crouch_Idle_Loop")
+	if hunter.here():
+		hunter.go([HOLE+Vector3(0,0,.7)],2.2,func() -> void:
+			hunter.aim = HOLE+Vector3(0,.3,-3.)
+			say("…쥐새끼들 같으니. 그 끝은 신사야.",0.,"구멍 밖"))
+
+func peep() -> void:
+	goal = ""
+	why = ""
+	beacon = Vector3.INF
+	torch.visible = false
+	halo.visible = false
+	hunter.gone()
+	body.busy = 30.
+	body.peer_at = YARD+HareShrine.PEEP
+	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	tween.tween_property(body,"peer",1.,1.2)
+	tween.parallel().tween_property(body,"look",Vector2(body.look.x+wrapf(-body.look.x,-PI,PI),-.06),1.2)
+	await tween.finished
+	await wait(1.6)
 	finish()
 
+# --- 매 순간 ---
+
+func dim() -> bool:
+	return not hiding
+
 func step(dt: float) -> void:
-	if level_now!=level_goal:
-		level(move_toward(level_now,level_goal,dt*(.3 if drained else .16)))
-	if duck.visible:
-		duck.position.y = level_now+.012*sin(clock*2.)
-		duck.rotation.y = sin(clock*.5)*.8
-		if duck.position.z<-50.8:
-			duck.position.z += dt*.12
-	if carried and not bridged:
-		var eye := body.now
-		var ahead := Vector3(-sin(body.look.x),0,-cos(body.look.x))
-		var side := Vector3(cos(body.look.x),0,-sin(body.look.x))
-		var at := body.global_position+ahead*.5+side*.12+Vector3.UP*.85
-		panel.global_transform = panel.global_transform.interpolate_with(Transform3D(Basis(ahead,Vector3.UP.lerp(-side,.75).normalized(),ahead.cross(Vector3.UP.lerp(-side,.75).normalized())).orthonormalized(),at),1.-exp(-9.*dt))
-		if body.busy<=0. and eye.origin.is_finite():
-			body.figure.grasp = [at-side*.05+ahead*.1+Vector3.UP*.3,at+side*.05-ahead*.1-Vector3.UP*.1]
-	elif body.busy<=0. and not body.figure.grasp.is_empty():
-		body.figure.grasp = []
+	var here := body.global_position
+	for one in crew:
+		one.step(dt)
+	hunter.step(dt)
+	wife.step(dt)
+	boss.step(dt)
+	chair_turn = lerp_angle(chair_turn,chair_goal,1.-exp(-1.6*dt))
+	chair.rotation.y = chair_turn
+	if pipe.inside(body.middle()) and pipe.along(body.middle())<pipe.middle()-.3 and not over:
+		over = true
+		carry = pipe.hold(body)
+		finished.emit("back")
+		return
+	if trail.is_empty() or trail[-1].distance_to(here)>.35:
+		trail.append(here)
+		if trail.size()>80:
+			trail.pop_front()
+	if over:
+		return
+	match stage:
+		1:
+			# 앞서가는 둘을 바짝 따라가면 걸음을 재촉한다.
+			for one in crew:
+				if one.here():
+					one.pace = 2.3 if one.pos.distance_to(here)<4.5 else 1.5
+					if one.points.is_empty():
+						if one==crew[0]:
+							HareStoryBank.play(self,"wood_knock",2.,GATE_E+Vector3.UP)
+						one.gone()
+		2:
+			if clock>talk_next:
+				they_return()
+		3:
+			if not hiding:
+				if clock>talk_next and tell.queue.is_empty():
+					var line: Array = IDLE_TALK[int(talk_next)%IDLE_TALK.size()]
+					say(line[0],0.,line[1])
+					talk_next = clock+9.
+				if here.z>-11.4 and here.x<3.:
+					grabbed()
+		4:
+			if not met and here.distance_to(Vector3(1.,0,-9.6))<2.6:
+				boss_walks()
+			if not hunted and (here.z<-23. and here.x<.2 or here.x<-10. and here.z<-19.4):
+				hunt()
+	if hunted and stage==5 and here.z<-24.7 and absf(here.x-HOLE.x)<.95:
+		safe()
+		reach("peep")
+	if hunted and stage==5 and hunter.here():
+		# 바로 뒤까지 붙지만 구멍 앞에서는 한 걸음 늦는다.
+		hunter.pace = 4. if hunter.pos.distance_to(here)>3. else 3.1
+		if hunter.pos.distance_to(here)<.85 and body.busy<=0.:
+			caught()
+		elif trail.is_empty():
+			pass
+		elif hunter.points.size()<2:
+			hunter.go([trail[maxi(0,trail.size()-3)] if hunter.pos.distance_to(here)>2. else here],hunter.pace if hunter.pace>0. else 4.)
+	elif with_wife and wife.here() and not hunted:
+		follow()
+
+# 아내는 내가 지나온 자리를 밟고 두 걸음 뒤에서 온다.
+func follow() -> void:
+	var far := wife.pos.distance_to(body.global_position)
+	if far<1.7 or trail.is_empty():
+		wife.points.clear()
+		return
+	var from := 0
+	var least := INF
+	for i in range(trail.size()):
+		var d := trail[i].distance_to(wife.pos)
+		if d<=least:
+			least = d
+			from = i
+	var way := trail.slice(mini(from+1,trail.size()-1))
+	wife.points.assign(way)
+	wife.pace = clampf(1.2+(far-1.7)*1.6,1.3,5.6)
+
+# 숨지 않고 그 사람들 쪽으로 나갔다.
+func grabbed() -> void:
+	hiding = false
+	say("어, 여기 있네.",1.4,"골목 쪽")
+	body.sense.hit(Vector3(0,.2,.6),Vector3(.5,0,.2),.8)
+	stage = 2
+	jump(3)
+	wait_there()
 
 func room() -> AABB:
-	return AABB(Vector3(-15,-17.,-55),Vector3(29,20.,63))
+	return AABB(Vector3(-19,-6.,-48),Vector3(36,16.,66))
