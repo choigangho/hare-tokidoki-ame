@@ -33,6 +33,8 @@ var goal := Vector2.INF
 var goal_key := ""
 var goal_near := .35
 var goal_time := 0
+var halted := 0
+var beside := 0
 ## go:x,z 로 걸어가는 중인 자리와 남은 시간, 이만큼 가까우면 다 온 것
 var target := Vector2.INF
 var patience := 0.
@@ -174,7 +176,10 @@ func steer() -> void:
 	var by := goal-Vector2(b.global_position.x,b.global_position.z)
 	goal_time -= 1
 	if by.length()<goal_near or goal_time<=0:
-		key(goal_key,false)
+		for one: String in [goal_key,"A","D"]:
+			if holding.has(one):
+				key(one,false)
+		beside = 0
 		say("  %.2fs %s: %s"%[frame/60.,"닿음" if goal_time>0 else "못 닿음",report()])
 		goal = Vector2.INF
 		return
@@ -182,6 +187,22 @@ func steer() -> void:
 	mouse(Vector2(clampf(-turn*28.,-14.,14.),0))
 	if absf(turn)<.5 and not holding.has(goal_key):
 		key(goal_key,true)
+	# 나무 같은 것에 가로막혀 서면 사람처럼 옆으로 비켜 간다.
+	if goal_key=="W" and holding.has("W"):
+		var side := "A" if (goal_time/240)%2 else "D"
+		if beside>0:
+			beside -= 1
+			if beside==0:
+				key("A",false)
+				key("D",false)
+		elif Vector2(b.velocity.x,b.velocity.z).length()<.15:
+			halted += 1
+			if halted>40:
+				halted = 0
+				beside = 45
+				key(side,true)
+		else:
+			halted = 0
 
 func run(word: String) -> void:
 	var parts := word.split(":")
