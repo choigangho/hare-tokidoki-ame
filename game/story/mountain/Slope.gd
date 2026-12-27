@@ -94,7 +94,7 @@ static func seat_of_car() -> Transform3D:
 
 ## 다른 장면이 이 산을 제 도로 옆에 놓을 때의 자리
 static func seat(road: HareStoryRoad) -> Transform3D:
-	return road.global_transform*road.parked()*seat_of_car().affine_inverse()
+	return road.transform*road.parked()*seat_of_car().affine_inverse()
 
 ## 옹벽 밑동의 z. 갓길에서는 산 쪽으로 물러난다.
 func verge(x: float) -> float:

@@ -68,6 +68,7 @@ var wetness: MeshInstance3D
 
 func set_stage() -> void:
 	# 등은 세계 좌표로 놓이므로 길을 먼저 짓고 나서 옮긴다.
+	road.build()
 	add_child(road)
 	road.transform = (road.place(REAL)*Transform3D(Basis(Vector3.UP,PI),Vector3.ZERO)).affine_inverse()
 	add_child(car)
@@ -201,7 +202,8 @@ func bus_stop() -> void:
 	var bar := road.box(Vector3(0,2.25,.07),Vector3(.44,.13,.01),white)
 	bar.reparent(here,false)
 	var light := road.lamp(Vector3(-2.98,2.92,-11.4),Vector3(-1.7,0,-10.6),Color(.74,.95,.92),7.5,66.,8.5,.5,true)
-	light.reparent(self)
+	light.reparent(self,false)
+	light.transform = road.transform*light.transform
 
 func blood() -> void:
 	pool = HareStoryStain.pool(1.5,3.)

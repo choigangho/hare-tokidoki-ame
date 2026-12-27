@@ -46,7 +46,8 @@ func prop(name_: String,at: Vector3,yaw: float) -> Node3D:
 func lamp(at: Vector3,to: Vector3,color: Color,power: float,angle: float,reach: float,mist := 1.,shadow := true) -> SpotLight3D:
 	var light := SpotLight3D.new()
 	add_child(light)
-	light.look_at_from_position(at,to,Vector3.UP if absf((to-at).normalized().y)<.98 else Vector3.FORWARD)
+	# 나무에 붙이기 전에도 부를 수 있게 look_at 을 쓰지 않는다.
+	light.transform = Transform3D(Basis.looking_at(to-at,Vector3.UP if absf((to-at).normalized().y)<.98 else Vector3.FORWARD),at)
 	light.light_color = color
 	light.light_energy = power
 	light.spot_angle = angle

@@ -154,7 +154,15 @@ static func arch(x_from: float,x_to: float) -> Array[Vector2]:
 			out.append(Vector2(x,SPRING+sin(a)*(CROWN-SPRING)))
 	return out
 
+## 나무에 붙이기 전에 다른 스레드에서 먼저 지어도 된다. 부르지 않으면 붙을 때 짓는다.
+var built := false
 func _ready() -> void:
+	build()
+
+func build() -> void:
+	if built:
+		return
+	built = true
 	if sky:
 		night(.20)
 	concrete = paint(1)
@@ -364,7 +372,7 @@ func slopes() -> void:
 				out.append(Vector2(x,above(deep,x)+rough(s,x)*minf(1.,deep*.2)))
 			return out,minf(a,b),maxf(a,b),3.,earth,true)
 	# 멀리 겹친 산등성이
-	var far := plain(Color(.010,.012,.018),1.)
+	var far := plain(Color(.010,.012,.018) if sky else Color(.17,.25,.28),1.)
 	for k in 14:
 		var a := TAU*k/14.
 		var ridge := PrismMesh.new()
