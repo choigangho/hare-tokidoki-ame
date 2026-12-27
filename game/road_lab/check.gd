@@ -177,7 +177,8 @@ func run() -> void:
 			fails += 1
 			print("SIDEWALK BLOCK ",direction," ",lab.foot)
 		waterfront.reverse()
-	for pair in [["LN020","LN020:pier"],["LN093","LN093:pier"],
+	for pair in [["road85:mid","road85:1"],["road82","road82:bend"],["road86","road86:east"],
+			["LN020","LN020:pier"],["LN093","LN093:pier"],
 			["road84","road84:plaza"],["road63:quay","road63:1"],
 			["w680493170-0:1","paving-sign"],["paving-cross","paving-cross-back"],
 			["paving-link","paving-west"],["paving-east","paving-return"],

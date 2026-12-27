@@ -10,7 +10,7 @@ from inspect_roads import audit,bands
 def check_waterfront(by_id):
     # The first section of a shared arm is a routing guide only.
     keys=('road63:1','road63:quay','road64','road84','road84:plaza','road62',
-          'road82','LN020','LN020:pier','LN093','LN093:pier','LN007')
+          'road82','road82:bend','road83','road85:0','road85:mid','join80','side36','road85:1','road86','road86:east','road87:0','LN020','LN020:pier','LN093','LN093:pier','LN007')
     def paving(k):
         e=by_id[k]
         patches=list(bands(e)[int(e.get('shared_start',False)):])
@@ -21,18 +21,24 @@ def check_waterfront(by_id):
     for i,k in enumerate(keys):
         for j in keys[:i]:
             assert surfaces[k].intersection(surfaces[j]).area<1e-6,(k,j)
-    for a,b in [('LN020','LN020:pier'),('LN093','LN093:pier'),
+    for a,b in [('road85:mid','road85:1'),('road82','road82:bend'),('road86','road86:east'),('LN020','LN020:pier'),('LN093','LN093:pier'),
                 ('road84','road84:plaza'),('road63:1','road63:quay')]:
         end=by_id[a]['rows'][-1]
         assert by_id[b]['rows'][-1][:7]==end[:3]+end[5:7]+end[3:5]
+    assert by_id["join80"]["rows"][-1][:7]==by_id["side36"]["rows"][0][:7]
+    # Verify both surveyed lips and the narrow corridor between them.
+    assert by_id['road85:1']['rows'][1][3:7]==[317.91,38.61,318.77,38.99]
+    for key in ('road85:1','road85:mid','road85:0'):
+        for row in by_id[key]['rows'][1:]:
+            if row[1]<83.7:
+                assert .82<np.linalg.norm(np.subtract(row[3:5],row[5:7]))<1.12
     paved=sh.union_all(list(surfaces.values()))
     bed=sh.Polygon([(256.23,-20.2),(253.2,-25.51),(258.78,-28.65)])
     assert paved.intersection(bed.buffer(-.025)).area<1e-6
     route=sh.LineString([r[:2] for r in by_id['road63:quay']['footway']])
     osm=next(p for p in base['paths'] if p['id']=='w706001191')
     assert route.hausdorff_distance(sh.LineString(osm['pts']) & sh.box(-26,-56,380,340))<.001
-    complete=sh.union_all([paved,paving('road86'),paving('road87:0')])
-    assert route.difference(complete.buffer(.001)).length<.001
+    assert route.difference(paved.buffer(.001)).length<.001
 
 
 def check_gate(by):
@@ -206,7 +212,7 @@ def check(d):
     assert by_id['road35:park']['rows'][-1][:7]==west[:3]+west[5:7]+west[3:5]
     assert by_id['LN010:1']['rows'][1][3:7]==[11.32,16.96,8.73,17.06]
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==20
+    assert len(patches)==23
     for owner in patches:
         n=owner['nodes'][0]
         outline=owner['junction']
@@ -215,7 +221,7 @@ def check(d):
         arms=[e for e in roads if n in e['nodes']]
         expected={'LN058':3,'LN060':3,'LN120':3,'w751921469':3,'road35:park':3,
                   'paving-sign':3,'paving-cross-back':3,'paving-west':3,'paving-return':3,'paving-offset':3,
-                  'w680493171-0':3,'road84:plaza':3,'road63:quay':5,'LN007':3}
+                  'w680493171-0':3,'road84:plaza':3,'road63:quay':5,'LN007':3,'road86':3,'road86:east':3,'road85:mid':3}
         assert len(arms)==expected.get(owner['id'],4) and sorted(e['mouth'] for e in arms)==sorted(owner['open_sides'])
         grid=d['ground']
         lo,hi=(np.array(surface.bounds).reshape(2,2)-grid['origin'])/grid['spacing']
