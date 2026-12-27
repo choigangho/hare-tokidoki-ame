@@ -412,6 +412,8 @@ class Graph:
         ridge_steps.fit(self.edges,nodes,net)
         import west_turn
         west_turn.fit(self.edges,nodes)
+        import locked
+        locked.shade_lip(self.edges)
         for e in self.edges:
             key=e['id']
             if key=='LN073:0':

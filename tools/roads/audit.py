@@ -294,6 +294,16 @@ def check_forest(by):
     assert by['west-spur:0']['rows'][-1][:7]==by['LN061']['rows'][0][:7]
     assert all(by[k]['steps']==0 for k in ('road27:2','join8','shade-low'))
     assert 'join19' not in by and 'join76' not in by
+    apron=by['shade-apron']
+    ring=apron['paving']
+    parts.extend(sh.Polygon(np.array([apron['paving_center'],a,b])[:,:2])
+                 for a,b in zip(ring,ring[1:]+ring[:1]))
+    for key in ('shade-middle','shade-wood','shade-landing'):
+        parts.extend(bands(by[key]))
+    surface=sh.union_all(parts)
+    assert surface.geom_type=='Polygon' and not surface.interiors
+    assert abs(sum(sh.area(parts))-surface.area)<1e-6
+    assert by['shade-wood']['steps']==18
     parts=[sh.Polygon(by['LN069']['junction'])]
     for key in ('LN069','LN130','side12','w600003126-0'):
         parts.extend(bands(by[key])[1:])
@@ -533,7 +543,7 @@ def check(d):
         assert surface.buffer(.001).covers(sh.union_all(bands(by_id[k]))),k
     for e in roads:
         if 'on_paving' in e:
-            assert e['on_paving'] in (head,'road71','road75:2','road70','road69:2','road50','road57:0','station-fork','w389515937-0:1','w887936479-0','road93')
+            assert e['on_paving'] in (head,'shade-apron','road71','road75:2','road70','road69:2','road50','road57:0','station-fork','w389515937-0:1','w887936479-0','road93')
     incoming,outgoing,turn=(by_id[k] for k in ('road52:0','road52:1','w123167252-0'))
     assert incoming['rows'][-1][:7]==outgoing['rows'][0][:7]
     surface=sh.union_all([*bands(incoming),*bands(outgoing)])
