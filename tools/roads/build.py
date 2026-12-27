@@ -395,6 +395,8 @@ class Graph:
         self.trim(houses)
         import bends
         bends.apply(self.edges,houses)
+        import grove_landing
+        grove_landing.hill_mouth(self.edges)
         import station_front
         station_front.frontage(self.edges)
         for e in self.edges:

@@ -239,6 +239,7 @@ def generate(cache,expand):
     station_front.shop_row(g)
     grove_landing.shrine_side(g)
     grove_landing.ridge_fork(g)
+    grove_landing.hill_rest(g)
     compact(g)
     g.save(area)
     return g

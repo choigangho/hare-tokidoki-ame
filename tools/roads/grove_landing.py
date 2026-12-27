@@ -165,3 +165,80 @@ def ridge_fork(g):
     source=south['source']
     arm(south,4,run,south['nodes'][1])
     south['source']+=' / lower '+source
+
+
+def hill_rest(g):
+    """LN134 crosses the pilot tile on an almost level shoulder."""
+    by={e['id']:e for e in g.edges}
+    if 'LN134-outer' not in by:return
+    low,high=by['LN134'],by['LN134-outer']
+    # West and east GSI 2221 margins change direction at different
+    # stations. Sample across the path, softening each break separately.
+    left=[(142.31,121.90),(153.16,126.60),(155.87,127.43),
+          (158.93,127.53),(166.04,125.97)]
+    right=[(141.83,123.01),(153.79,128.19),(156.37,128.78),(159.32,128.88),(164.71,127.96)]
+    def margin(line,y):
+        return [np.average([np.interp(y+d,*zip(*line)) for d in (-.42,0,.42)],
+                           weights=[1,2,1]),y]
+    def pair(y,offset,z,step=1):
+        return section(margin(left,y+offset),margin(right,y-offset),z,step)
+    # DEM1 has already reached 48.43 by y=156.48. The walk grid also
+    # flattens here. Keep the rise sequence but end it before the turn.
+    a=low['rows']
+    b=high['rows']
+    stations=[(153.26,.211),(153.63,.197),(154.02,.179),(154.39,.164),
+              (154.76,.143),(155.13,.117),(155.52,.083),(155.98,.049),
+              (156.52,.023),(157.18,.018)]
+    for r,t in zip(a[-15:-11],[.10,.35,.68,.91],strict=True):
+        r[0]=round(r[0]+t*((r[3]+r[5])/2-r[0]),3)
+    for r,(y,offset) in zip(a[-11:-1],stations,strict=True):
+        r[:]=pair(y,offset,r[2])
+    landing=[pair(y,o,a[-1][2],0) for y,o in [
+        (157.91,.007),(158.61,-.017),(159.02,-.052),(159.35,-.083),(159.66,-.110)]]
+    seam=pair(160,-.127,a[-1][2],0)
+    node=g.node(seam[:2],seam[2])[0]
+    low['nodes'][1]=high['nodes'][0]=node
+    a[-1:]=landing+[seam]
+    b[0]=seam.copy()
+    for r in b[1:8]:
+        r[:]=pair(r[1],-.14,r[2])
+    for r,t in zip(b[8:12],[.89,.63,.32,.10],strict=True):
+        r[0]=round(r[0]+t*((r[3]+r[5])/2-r[0]),3)
+    for e in (low,high):
+        e.update(keep_sections=True,estimated=True,
+                 source='field: LN134 GSI 2221 + DEM1 + main walk grid / rest and noses estimated')
+
+
+def hill_mouth(edges):
+    """Seat the uphill end after the long LN036 flight is sampled."""
+    by={e['id']:e for e in edges}
+    if 'LN134-outer' not in by:return
+    w,e,s=[by[k] for k in ('LN087:1','LN036','LN134-outer')]
+    west,east,climb=w['rows'],e['rows'],s['rows']
+    # The broad stair follows the GSI line (110.74,172.27) to
+    # (126.71,179.06). Keep a flat span across the side entrance.
+    z=west[-1][2]
+    west[-2]=section((121.25,180.79),(122.00,177.055),z,1)
+    west[-1]=section((121.76,181.03),(122.78,177.39),z,center=(122.65,177.92))
+    east[0]=west[-1].copy()
+    east[1]=section((121.97,181.13),(123.56,177.725),z,center=(123.04,178.27))
+    east[2]=section((122.12,181.20),(123.94,177.88),z,center=(123.39,178.53))
+    for i in range(3,12):
+        row=east[i]
+        x=row[3]+.20*(12-i)/9
+        u=row[5]
+        row[:]=section((x,178.96+(x-117.46)*5.14/10.67),
+                       (u,172.27+(u-110.74)*6.79/15.97),row[2],row[7],center=row[:2])
+    # Follow the GSI dogleg past the corner of the building. Finish
+    # the last rise before reaching the junction, never on top of it.
+    for row,(x,y,u,v) in zip(climb[-8:-1],[
+            (122.24,174.68,123.80,174.61),(122.36,174.98,124.02,174.95),
+            (122.51,175.29,124.22,175.36),(122.59,175.63,124.33,175.83),
+            (122.47,176.00,124.23,176.32),(122.29,176.36,123.97,176.79),
+            (122.13,176.73,123.71,177.29)],strict=True):
+        row[:]=section((x,y),(u,v),row[2],1)
+    climb[-1:]=[section(west[-2][5:7],east[1][5:7],z),
+                section((122.36,177.79),(122.94,178.05),z)]
+    s['shared_end']=True
+    for road in (w,e):
+        road['source']+=' / LN134 GSI 2221 landing estimated'

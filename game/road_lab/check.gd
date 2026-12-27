@@ -228,7 +228,7 @@ func run() -> void:
 	# The forest path has narrow inside turns. Include both sides of
 	# every tread, across the next flight and the north and south arms.
 	for side in [.15,.85]:
-		for keys in [["LN022","side2"],["LN108"],["w958107647"],["w958107797-1"],["side28"],["railpass:n","railpass:under"],["side3"],["side8"],["road11","road13"],["road12"],["road17:3"],["w683814427-0"],["road10:0"],["road10:1"],["LN069"],["LN130"],["side12"],["road27:2","join8"],["west-spur:0","LN061"],["shade-low"],["LN145"],["LN145:gate"],["LN079"],["LN067"],["shade-high"],["join18"],["LN114-lower"],["road40:1"],["LN029","join13"],["LN094"],["LN087:lamp","LN087:1"],["LN004"],["LN016"],["LN028"]]:
+		for keys in [["LN134","LN134-outer"],["LN022","side2"],["LN108"],["w958107647"],["w958107797-1"],["side28"],["railpass:n","railpass:under"],["side3"],["side8"],["road11","road13"],["road12"],["road17:3"],["w683814427-0"],["road10:0"],["road10:1"],["LN069"],["LN130"],["side12"],["road27:2","join8"],["west-spur:0","LN061"],["shade-low"],["LN145"],["LN145:gate"],["LN079"],["LN067"],["shade-high"],["join18"],["LN114-lower"],["road40:1"],["LN029","join13"],["LN094"],["LN087:lamp","LN087:1"],["LN004"],["LN016"],["LN028"]]:
 			var path := PackedVector3Array()
 			for key in keys:
 				var edge: Dictionary = by_id[key]
@@ -465,6 +465,24 @@ func run() -> void:
 						fails += 1
 						print("LANDING BLOCK ",key," ",side," ",direction)
 					trace.reverse()
+	# Both sides of the upper fork, including the former 16 cm overlap.
+	for key in ["LN036","LN087:1"]:
+		var flight: Dictionary = by_id[key]
+		var climb: Dictionary = by_id["LN134-outer"]
+		for side in [.2,.8]:
+			var path := PackedVector3Array()
+			for i in range(climb.rows.size()-8,climb.rows.size()-1):
+				path.append(tread_point(climb,i,side))
+			path.append(lab.point(climb.rows[-1]))
+			for j in range(1,8):
+				var index: int = j if key=="LN036" else flight.rows.size()-1-j
+				path.append(tread_point(flight,index,side if key=="LN036" else 1.0-side))
+			for direction in 2:
+				turns += 1
+				if not walk_path(path):
+					fails += 1
+					print("HILL FORK BLOCK ",key," ",side," ",direction)
+				path.reverse()
 	# N112. Enter the porch both from the upper stairs and downhill.
 	for key in ["LN087:0","LN087:lamp"]:
 		var edge: Dictionary = by_id[key]

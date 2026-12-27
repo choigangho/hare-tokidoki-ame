@@ -417,6 +417,16 @@ def check(d):
     landing=sh.union_all(panels)
     assert landing.geom_type=='Polygon' and not landing.interiors
     assert abs(sum(sh.area(panels))-landing.area)<1e-6
+    # LN134 crosses the tile boundary on a rest and reaches one
+    # shared floor, with no upper step across the west walking line.
+    base_flight,climb,east_flight=[by_id[k] for k in ('LN134','LN134-outer','LN036')]
+    assert base_flight['rows'][-1]==climb['rows'][0]
+    assert lower['rows'][-1]==east_flight['rows'][0] and climb['shared_end']
+    assert climb['rows'][-2][3:7]==lower['rows'][-2][5:7]+east_flight['rows'][1][5:7]
+    surfaces=[*bands(lower),*bands(east_flight)[:16],*bands(climb)[:-1],*bands(base_flight)[8:]]
+    hill=sh.union_all(surfaces,grid_size=.001)
+    assert hill.geom_type=='Polygon' and not hill.interiors
+    assert abs(sum(sh.area(surfaces))-hill.area)<1e-6
     # N009, including the lower house return and both approaches.
     assert by_id['LN065:front']['steps']==3 and by_id['LN065:0']['steps']==2
     assert by_id['side5']['rows'][-1][2]==26.65
@@ -816,7 +826,8 @@ def ledger(d):
         key=root(k)
         if reason not in why.get(key,''):
             why[key]=(why.get(key,'')+' / '+reason).strip(' /')
-    why.update({'w958107595':'굴뚝 서쪽 GSI 끝까지 반영·선로 쪽 미확인 연장 제외',
+    why.update({'w599997942':'LN028·LN041·LN108에 대응·지리원 끝선 북쪽 4.1m는 수관 아래 통행 미확인',
+                'w958107595':'굴뚝 서쪽 GSI 끝까지 반영·선로 쪽 미확인 연장 제외',
                 'w751921468':'B2305 역 실내 corridor 외부 연결 미확인',
                 'w958105876':'LN144 굽이까지 반영·서쪽 연장은 B2385 관통으로 제외',
                 'w600003116':'B2250·B2253 관통 잔여부 제외',
