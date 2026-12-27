@@ -49,6 +49,8 @@ var hand_side := 1.
 var stoop := 0.
 var beat := 0
 var bite := .2
+## 한 삽에 들어가는 깊이. 장면이 바꾼다.
+var heft := .19
 ## 단단한 것에 걸린 시각. 걸리지 않았으면 음수
 var clang := -1.
 var clangs := 0
@@ -289,7 +291,7 @@ func begin() -> bool:
 	body.facing = atan2(-way.x,-way.z)
 	beat = 0
 	clang = -1.
-	bite = .19
+	bite = heft
 	load_size = 0.
 	if jab>=0:
 		body.enter(HareBody.Act.DIG)

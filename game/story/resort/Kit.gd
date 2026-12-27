@@ -1,85 +1,63 @@
 class_name HareResortKit extends Node3D
 ## 리조트를 짓는 공용 도구. 면을 재질별로 모았다가 pour_all() 에서 눈에 보이는 것과 부딪히는 것을 함께 만든다.
-## 재질은 SKIN 에 [색, 거칠기, 결의 세기, 발소리·마찰 종류]로 적는다.
+## 불투명한 재질은 모두 low.gdshader 하나로 칠한다. SKIN 에 [색, 무늬(셰이더의 kind), 점의 진하기, 발소리·마찰 종류]로 적는다.
 const SKIN := {
-	"concrete":[Color(.52,.51,.48),.92,.5,"concrete"],"plaster":[Color(.86,.83,.76),.9,.18,"plaster"],"carpet":[Color(.36,.3,.27),1.,.9,"vinyl"],
-	"wood":[Color(.47,.33,.21),.55,.3,"wood"],"stone":[Color(.6,.57,.52),.5,.3,"stone"],"tile":[Color(.8,.8,.77),.3,.1,"tile"],
-	"grass":[Color(.24,.34,.15),1.,1.,"dirt"],"asphalt":[Color(.2,.2,.21),.95,.8,"concrete"],"sand":[Color(.78,.7,.55),1.,.6,"dirt"],
-	"steel":[Color(.6,.62,.63),.4,.1,"metal"],"white":[Color(.9,.89,.86),.75,.2,"plaster"],
-	"brass":[Color(.72,.56,.3),.3,.04,"metal"],"dark":[Color(.07,.07,.075),.45,.1,"plastic"],"leaf":[Color(1,1,1),.42,.25,"plaster"],"soil":[Color(.16,.11,.08),1.,1.,"dirt"],"glaze":[Color(1,1,1),.16,.04,"tile"],
-	"vinyl":[Color(1,1,1),.42,.07,"vinyl"],"mat":[Color(1,1,1),.7,.5,"vinyl"],"plastic":[Color(1,1,1),.3,.12,"plastic"],
+	"concrete":[Color(.52,.51,.48),0,.14,"concrete"],"plaster":[Color(.86,.83,.76),0,.05,"plaster"],"carpet":[Color(.36,.3,.27),0,.2,"vinyl"],
+	"wood":[Color(.47,.33,.21),3,.06,"wood"],"stone":[Color(.6,.57,.52),1,.1,"stone"],"tile":[Color(.8,.8,.77),6,.04,"tile"],
+	"grass":[Color(.24,.34,.15),9,.3,"dirt"],"asphalt":[Color(.2,.2,.21),9,.16,"concrete"],"sand":[Color(.78,.7,.55),9,.1,"dirt"],
+	"steel":[Color(.6,.62,.63),0,.05,"metal"],"white":[Color(.9,.89,.86),0,.04,"plaster"],
+	"brass":[Color(.72,.56,.3),0,.05,"metal"],"dark":[Color(.07,.07,.075),0,.1,"plastic"],"leaf":[Color(1,1,1),0,.16,"plaster"],"soil":[Color(.16,.11,.08),0,.3,"dirt"],"glaze":[Color(1,1,1),0,.03,"tile"],
+	"vinyl":[Color(1,1,1),0,.07,"vinyl"],"mat":[Color(1,1,1),0,.1,"vinyl"],"plastic":[Color(1,1,1),0,.05,"plastic"],
+	"rug":[Color(.1,.17,.25),2,.16,"vinyl"],"hallrug":[Color(.33,.13,.12),2,.16,"vinyl"],"marble":[Color(.8,.71,.58),1,.06,"tile"],"darkstone":[Color(.2,.18,.17),1,.1,"tile"],
+	"veneer":[Color(.45,.27,.15),3,.06,"wood"],"terrazzo":[Color(.74,.68,.58),4,.05,"stone"],"paper":[Color.WHITE,5,.03,"plaster"],"linen":[Color(.85,.79,.68),5,.04,"plaster"],
+	"cloth":[Color.WHITE,0,.12,"vinyl"],"board":[Color(.88,.87,.83),6,.05,"plaster"],
+	"floor":[Color(.10,.47,.22),7,.06,"vinyl"],"ceiling":[Color(.80,.78,.71),6,.05,"plaster"],
 }
-## 무늬가 있는 마감재(stuff.gdshader): 셰이더의 kind, 바탕색, 곁들이는 색, 발소리·마찰 종류
-const STUFF := {
-	"marble":[0,Color(.8,.71,.58),Color(.5,.38,.27),"tile"],"darkstone":[0,Color(.2,.18,.17),Color(.42,.38,.33),"tile"],
-	"rug":[1,Color(.1,.17,.25),Color(.55,.49,.36),"vinyl"],"hallrug":[1,Color(.33,.13,.12),Color(.62,.45,.29),"vinyl"],
-	"veneer":[2,Color(.45,.27,.15),Color.WHITE,"wood"],"terrazzo":[3,Color(.74,.68,.58),Color(.5,.36,.27),"stone"],
-	"paper":[4,Color.WHITE,Color.WHITE,"plaster"],"linen":[4,Color(.85,.79,.68),Color.WHITE,"plaster"],"cloth":[5,Color.WHITE,Color.WHITE,"vinyl"],"board":[6,Color(.88,.87,.83),Color.WHITE,"plaster"],
-}
-const CHUNK := 5.
+## 무늬에 곁들이는 색
+const SECOND := {"rug":Color(.55,.49,.36),"hallrug":Color(.62,.45,.29),"marble":Color(.5,.38,.27),"darkstone":Color(.42,.38,.33),"stone":Color(.42,.4,.36),"terrazzo":Color(.5,.36,.27),"floor":Color(.93,.47,.13)}
+const CHUNK := 9.
 var pots := {}
 var skins := {}
 var shells := {}
-static var grain: Array[Texture2D] = []
+static var paints := {}
+## 다음 장면은 뒤에서 다른 스레드가 짓는다. 나눠 쓰는 재질표는 한 번에 하나만 만진다.
+static var paints_door := Mutex.new()
 
-func _init() -> void:
-	if grain.is_empty():
-		grain = [speckle(false),speckle(true),cloudy()]
+## 한 색으로 칠한 재질. 같은 색은 하나를 나눠 쓴다.
+static func paint(tint: Color,glow := 0.,kind := 0,grit := .05,other := Color(.5,.5,.5)) -> ShaderMaterial:
+	var key := [tint,glow,kind,grit,other]
+	paints_door.lock()
+	if not paints.has(key):
+		var made := ShaderMaterial.new()
+		made.shader = preload("res://story/resort/low.gdshader")
+		made.set_shader_parameter("base",tint)
+		made.set_shader_parameter("other",other)
+		made.set_shader_parameter("kind",kind)
+		made.set_shader_parameter("grit",grit)
+		made.set_shader_parameter("glow",glow)
+		paints[key] = made
+	var out: ShaderMaterial = paints[key]
+	paints_door.unlock()
+	return out
 
-## 이음새 없는 잔무늬. rough 면 요철(법선)로 만든다.
-static func speckle(rough: bool) -> Texture2D:
-	var noise := FastNoiseLite.new()
-	noise.seed = 11
-	noise.frequency = .035
-	noise.fractal_octaves = 5
-	var picture := noise.get_seamless_image(256,256,false,false,.2)
-	picture.convert(Image.FORMAT_RGBA8)
-	if rough:
-		picture.bump_map_to_normal_map(5.)
-	else:
-		for y in range(256):
-			for x in range(256):
-				var shade := .9+picture.get_pixel(x,y).r*.2
-				picture.set_pixel(x,y,Color(shade,shade,shade))
-	picture.generate_mipmaps()
-	return ImageTexture.create_from_image(picture)
-
-## 0~1 을 고루 쓰는 잔무늬. stuff.gdshader 가 쓴다.
-static func cloudy() -> Texture2D:
-	var noise := FastNoiseLite.new()
-	noise.seed = 23
-	noise.frequency = .02
-	noise.fractal_octaves = 5
-	var picture := noise.get_seamless_image(512,512)
-	picture.generate_mipmaps()
-	return ImageTexture.create_from_image(picture)
+## 비치는 유리. 색의 알파가 진하기다.
+static func glass(tint: Color) -> StandardMaterial3D:
+	paints_door.lock()
+	if not paints.has(tint):
+		var made := StandardMaterial3D.new()
+		made.albedo_color = tint
+		made.roughness = .3
+		made.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		made.cull_mode = BaseMaterial3D.CULL_DISABLED
+		paints[tint] = made
+	var out: StandardMaterial3D = paints[tint]
+	paints_door.unlock()
+	return out
 
 func skin(kind: String) -> Material:
-	if not skins.has(kind) and STUFF.has(kind):
-		var stuff := ShaderMaterial.new()
-		stuff.shader = load("res://story/resort/stuff.gdshader")
-		stuff.set_shader_parameter("kind",STUFF[kind][0])
-		stuff.set_shader_parameter("base",STUFF[kind][1])
-		stuff.set_shader_parameter("other",STUFF[kind][2])
-		stuff.set_shader_parameter("grain",grain[2])
-		skins[kind] = stuff
 	if not skins.has(kind):
 		var look: Array = SKIN[kind]
-		var made := StandardMaterial3D.new()
-		made.albedo_color = look[0]
-		made.vertex_color_use_as_albedo = true
-		made.vertex_color_is_srgb = true
-		made.albedo_texture = grain[0]
-		made.normal_enabled = true
-		made.normal_texture = grain[1]
-		made.normal_scale = look[2]
-		made.uv1_triplanar = true
-		made.uv1_world_triplanar = true
-		made.uv1_scale = Vector3.ONE*(1.3 if kind!="vinyl" else 2.2)
-		made.roughness = look[1]
-		made.metallic = .7 if kind in ["steel","brass"] else 0.
-		made.cull_mode = BaseMaterial3D.CULL_DISABLED
-		skins[kind] = made
+		skins[kind] = paint(look[0],0.,look[1],look[2],SECOND.get(kind,Color(.5,.5,.5)))
 	return skins[kind]
 
 func pot(kind: String,at: Vector3) -> SurfaceTool:
@@ -98,7 +76,7 @@ func wall(surface: String,a: Vector3,b: Vector3,c: Vector3,d: Vector3) -> void:
 	shells[surface].append_array(PackedVector3Array([a,b,c,a,c,d]))
 
 func surface_of(kind: String) -> String:
-	return STUFF[kind][3] if STUFF.has(kind) else SKIN[kind][3]
+	return SKIN[kind][3]
 
 func quad(kind: String,a: Vector3,b: Vector3,c: Vector3,d: Vector3,tint := Color.WHITE,solid := true,home := Vector3.INF) -> void:
 	var made := pot(kind,(a+c)*.5 if home==Vector3.INF else home)

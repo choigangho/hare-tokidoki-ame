@@ -511,8 +511,7 @@ func vend(count: int) -> void:
 		tin.height = .11
 		tin.radial_segments = 8
 		can.mesh = tin
-		can.material_override = sets.skin("glaze").duplicate()
-		(can.material_override as StandardMaterial3D).albedo_color = [Color(.45,.25,.12),Color(.75,.15,.12),Color(.2,.45,.3)][cans%3]
+		can.material_override = HareResortKit.paint([Color(.45,.25,.12),Color(.75,.15,.12),Color(.2,.45,.3)][cans%3])
 		add_child(can)
 		can.position = Vector3(.8,.4,5.7)
 		var end: Vector3 = sets.spots.cans+Vector3(.12+.13*(cans%5)+randf()*.05,.034,-.35+.17*(cans/5%4)+randf()*.06)

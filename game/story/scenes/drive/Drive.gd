@@ -1,8 +1,14 @@
 extends HareStoryFilm
-## 밤 운전. 산길을 올라 오래된 터널을 지나고, 터널을 나와 갓길에 차를 세운다. 대사는 없다.
-## 길과 터널은 story/road/Road.gd 에 있고 나중에 가족과 리조트로 갈 때도 쓴다.
+## 되돌아가는 터널. 도시 쪽 어귀로 다시 들어가 바다 쪽으로 나오고, 첫 갓길에 차를 세운다. 대사는 없다.
+## 누구의 눈: 빈 뒷자리. 기억에 남을 것: 트렁크에서 두 번 두드리는 소리와, 굴을 나오는 순간 같은 노래로 돌아오는 라디오.
+## 안 보여 주는 것: 트렁크. 자르는 때: 시동을 끈 뒤 한 번 더 두드린 다음.
+## 길과 터널은 story/road/Road.gd 에 있고 나중에 가족과 리조트로 갈 때도 쓴다. 가는 길(family)이 이 컷들을 낮에 되풀이한다.
 ## [시작, 그때의 자리 s, 빠르기 m/s]. 컷마다 필요한 데로 건너뛴다.
-const RUN := [[0.,22.,13.],[6.5,120.,13.],[11.5,178.,13.],[16.,263.,13.],[19.3,366.,13.],[24.8,424.,13.],[29.8,436.,13.]]
+const RUN := [[0.,182.,13.],[5.5,263.,13.],[8.8,289.5,13.],[20.5,436.,13.]]
+## 두드리는 소리, 굴을 나오는 때, 갓길로 들어서는 때
+const KNOCK := 12.4
+const OUTSIDE := 17.3
+const BAY := 20.5
 const STOP := 5.6
 var road := HareStoryRoad.new()
 var slope := HareSlope.new()
@@ -25,6 +31,7 @@ func set_stage() -> void:
 	car.room.belt()
 	# 앞 장면에서 사람을 친 차라 앞등이 하나만 켜진다.
 	car.wreck()
+	car.blood(1.,0.,true,1.)
 	car.add_child(me)
 	for x: float in [.60]:
 		var beam := road.lamp(Vector3(x,.68,-2.24),Vector3(x*1.6,-.55,-30.),Color(1.,.93,.80),15.,34.,64.,.35,x>0.)
@@ -46,7 +53,7 @@ func set_stage() -> void:
 		one.omni_range = 5.
 		car.add_child(one)
 		winks.append(one)
-	length = 41.3
+	length = 34.4
 	drive()
 	film()
 	sound()
@@ -73,16 +80,19 @@ func turn_of(t: float) -> float:
 	var s := gone(t)
 	var way: float = HareStoryActing.curve(HareStoryRoad.BENDS,s)*22.
 	if t>RUN[-1][0]:
-		way += .9*sin(clampf((t-30.6)/3.6,0.,1.)*TAU)
+		way += .9*sin(clampf((t-BAY-.8)/3.6,0.,1.)*TAU)
 	return way+.025*sin(t*1.9)+.015*sin(t*4.3)
 
 func drive() -> void:
 	p = HareStoryActing.new(me)
 	p.clips = [[-1.,"Driving_Loop",0.,.25,.1]]
 	p.path = [[0.,Vector3(.37,-.01,-.15),180.],[60.,Vector3(.37,-.01,-.15),180.]]
-	p.look = [[0.,26.5,.01,func(t: float) -> Vector3: return inside(Vector3(.30+.10*sin(t*.7),1.02,-6.))],
-		[26.5,28.3,.28,func(_t: float) -> Vector3: return inside(Vector3(.03,1.24,-.42))],
-		[28.6,60.,.35,func(_t: float) -> Vector3: return inside(Vector3(.1,1.0,-6.))]]
+	p.look = [[0.,KNOCK+.35,.01,func(t: float) -> Vector3: return inside(Vector3(.30+.10*sin(t*.7),1.02,-6.))],
+		# 뒷거울만 본다. 고개는 돌리지 않는다.
+		[KNOCK+.5,KNOCK+3.3,.28,func(_t: float) -> Vector3: return inside(Vector3(.03,1.24,-.42))],
+		[KNOCK+3.6,60.,.35,func(_t: float) -> Vector3: return inside(Vector3(.1,1.0,-6.))]]
+	p.bend = {"spine_03":[[KNOCK,Vector3.ZERO],[KNOCK+.12,Vector3(-4,0,0)],[KNOCK+3.,Vector3(-3,0,0)],[OUTSIDE,Vector3(-2,0,0)],[OUTSIDE+1.,Vector3(4,0,0)]]}
+	me.bleed(["hand_l","hand_r","cuff_l","cuff_r","belly"])
 	for one: Array in [["l",-1.],["r",1.]]:
 		p.hold[one[0]] = [[-1.,99.,.01,func(t: float) -> Vector3:
 			var g := car.room.grip_at(one[1]*1.25-turn_of(t))
@@ -99,17 +109,17 @@ func act(t: float) -> void:
 		yaw = 6.*k*(1.-k)*(HareStoryRoad.LANE-HareStoryRoad.PARK.y)/28.
 	var here := road.place(s)
 	here.origin = road.spot(s,side,.02+.006*sin(s*.9)+.004*sin(s*2.3))
-	var dip := .010*clampf((t-30.3)/1.,0.,1.)*(1.-clampf((t-35.3)/.35,0.,1.))
+	var dip := .010*clampf((t-BAY-.5)/1.,0.,1.)*(1.-clampf((t-BAY-5.5)/.35,0.,1.))
 	here.basis = here.basis*Basis(Vector3.UP,yaw)*Basis.from_euler(Vector3(-dip+.0012*sin(s*.7),0,.0018*sin(s*.5)))
 	car.transform = here
-	road.tend(s if t<16. or t>=19.3 else 286.)
-	var on := 1.-smoothstep(36.9,36.96,t)
-	var brake := smoothstep(30.2,30.4,t)*(1.-smoothstep(36.3,36.4,t))
+	road.tend(s if t<5.5 or t>=8.8 else 286.)
+	var on := 1.-smoothstep(BAY+7.1,BAY+7.16,t)
+	var brake := smoothstep(BAY+.4,BAY+.6,t)*(1.-smoothstep(BAY+6.5,BAY+6.6,t))
 	car.lights(6.*on,(.9+2.6*brake)*on,0.)
 	for beam in beams:
 		beam.visible = on>0.
 	tails.light_energy = (.7+1.8*brake)*on
-	var wink := float(t>30.1 and t<35.9 and fposmod(t-30.1,.72)<.38)
+	var wink := float(t>BAY+.3 and t<BAY+6.1 and fposmod(t-BAY-.3,.72)<.38)
 	car.lights(6.*on,(.9+2.6*brake)*on,wink*3.)
 	for one in winks:
 		one.visible = wink>0.
@@ -118,19 +128,20 @@ func act(t: float) -> void:
 	car.room.dials(pace(t)*3.6,on)
 	p.pose(t)
 	var beat := fposmod(t,3.7)
-	me.face(0.,clampf(1.-absf(beat-3.5)/.09,0.,1.))
+	# 두드린 뒤로 굴을 나올 때까지 눈을 깜빡이지 않는다.
+	me.face(0.,0. if t>KNOCK and t<OUTSIDE+.5 else clampf(1.-absf(beat-3.5)/.09,0.,1.))
 
 func film() -> void:
 	shots = [
-		[0.,func(t: float,k: float) -> Dictionary: return {"eye":road.spot(87.,2.75,.62),"to":car.global_transform*Vector3(0,.8,0) if t>.1 else road.spot(30.,-1.4,.8),"fov":lerpf(34.,42.,k),"blur":0.,"shake":.5,"dark":1.-HareStoryActing.ease_in(t/1.4)}],
-		[6.5,func(_t: float,k: float) -> Dictionary: return {"eye":inside(Vector3(-.24,1.10,-.60).lerp(Vector3(-.20,1.11,-.56),k)),"to":inside(Vector3(.34,1.13,.12)),"fov":44.,"focus":.95,"blur":.05,"shake":.4}],
-		[11.5,func(_t: float,k: float) -> Dictionary: return {"eye":inside(Vector3(-.03,1.185,.60).lerp(Vector3(-.02,1.18,.54),k)),"to":inside(Vector3(.12,1.02,-1.6)),"fov":50.,"focus":4.,"blur":.02,"shake":.4}],
+		# 피를 문지른 앞유리 너머로 굴이 온다.
+		[0.,func(t: float,k: float) -> Dictionary: return {"eye":inside(Vector3(-.10,1.19,.66).lerp(Vector3(-.10,1.185,.58),k)),"to":inside(Vector3(.03,1.03,-1.6)),"fov":52.,"blur":0.,"shake":.4,"dark":1.-HareStoryActing.ease_in(t/1.2)}],
 		# 철문은 여기서 한 번, 차가 지나가는 화면 한쪽에만 보인다.
-		[16.,func(_t: float,k: float) -> Dictionary: return {"eye":road.spot(279.5,-3.72,HareStoryRoad.WALK+1.30),"to":road.spot(296.,-1.9+.1*k,HareStoryRoad.WALK+.75),"fov":44.,"blur":.0,"shake":.25}],
-		[19.3,func(_t: float,k: float) -> Dictionary: return {"eye":inside(Vector3(-.75,1.18,5.6).lerp(Vector3(-.60,1.10,5.0),k)),"to":inside(Vector3(.05,.82,1.6)),"fov":40.,"blur":0.,"shake":.7}],
-		[24.8,func(_t: float,k: float) -> Dictionary: return {"eye":inside(Vector3(.10,1.13,-.62).lerp(Vector3(.12,1.13,-.58),k)),"to":inside(Vector3(.37,1.14,.12)),"fov":38.,"focus":.82,"blur":.05,"shake":.4}],
-		[29.8,func(t: float,k: float) -> Dictionary: return {"eye":road.spot(486.,-3.1,1.0).lerp(road.spot(485.2,-3.2,1.05),k),"to":road.spot(462.,-3.7,1.25),"fov":31.,"blur":0.,"shake":.25,"dark":HareStoryActing.ease_in((t-39.3)/1.6)}]]
+		[5.5,func(_t: float,k: float) -> Dictionary: return {"eye":road.spot(279.5,-3.72,HareStoryRoad.WALK+1.30),"to":road.spot(296.,-1.9+.1*k,HareStoryRoad.WALK+.75),"fov":44.,"blur":.0,"shake":.25}],
+		# 얼굴에서 자르지 않는다. 두드리는 소리도, 돌아오는 노래도 이 얼굴로만 본다.
+		[8.8,func(_t: float,k: float) -> Dictionary: return {"eye":inside(Vector3(-.04,1.14,-.66).lerp(Vector3(.08,1.14,-.56),k)),"to":inside(Vector3(.36,1.14,.12)),"fov":41.,"focus":.84,"blur":.04,"shake":.4}],
+		[OUTSIDE+.9,func(_t: float,k: float) -> Dictionary: return {"eye":inside(Vector3(-.75,1.18,5.6).lerp(Vector3(-.60,1.10,5.0),k)),"to":inside(Vector3(.05,.82,1.6)),"fov":40.,"blur":0.,"shake":.7}],
+		[BAY,func(t: float,k: float) -> Dictionary: return {"eye":road.spot(486.,-3.1,1.0).lerp(road.spot(485.2,-3.2,1.05),k),"to":road.spot(462.,-3.7,1.25),"fov":31.,"blur":0.,"shake":.25 if t<BAY+7.1 else 0.,"dark":float(t>length-.6)}]]
 
 func sound() -> void:
 	var here := "res://story/scenes/drive/sound/"
-	cues = [[0.,here+"pass.ogg",2.],[6.5,here+"cabin.ogg",0.],[16.,here+"left.ogg",1.],[19.3,here+"chase.ogg",-1.],[24.8,here+"dark.ogg",-1.],[26.05,here+"trunk.ogg",1.],[29.8,here+"stop.ogg",2.]]
+	cues = [[0.,here+"ride.ogg",0.],[KNOCK,"knock_trunk",0.],[BAY,here+"stop.ogg",2.],[BAY+10.6,"knock_trunk",-1.]]

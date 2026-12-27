@@ -5,6 +5,8 @@ signal finished
 ## 주인공 몸만 있는 그림 층. 손에 든 불빛이 코앞의 팔을 태우지 않게 따로 둔다.
 const FIGURE := 4
 var goal := ""
+## 할 일 밑에 작게 뜨는 까닭
+var why := ""
 var beacon := Vector3.INF
 var checkpoint := ""
 var body: HareBody
@@ -25,6 +27,9 @@ var zones: Array[Dictionary] = []
 var offer := Callable()
 var said := {}
 var over := false
+var built := false
+## 어두우면 손전등이 저절로 켜진다. 장면이 dim() 으로 어두운 데를 알려 준다.
+var lit := true
 var clock := 0.
 var dice := RandomNumberGenerator.new()
 var made_sounds := {}
@@ -41,9 +46,7 @@ func _ready() -> void:
 	add_child(world)
 	speaker = AudioStreamPlayer.new()
 	add_child(speaker)
-	add_child(form)
-	build()
-	form.pour()
+	build_ahead()
 	body = HareBody.new()
 	body.outfit = HareStoryPerson.make("father")
 	add_child(body)
@@ -69,6 +72,20 @@ func _ready() -> void:
 			var helper: Node = load(tool[1]).new()
 			helper.set("yard",self)
 			add_child(helper)
+
+## 앞 장면을 하는 동안 뒤에서 미리 짓는다(STORY.md 의 「기다림 없이 넘기기」).
+func build_ahead() -> void:
+	if built:
+		return
+	built = true
+	dice.seed = 11
+	add_child(form)
+	build()
+	form.pour()
+
+## 지금 선 데가 어두운가
+func dim() -> bool:
+	return true
 
 ## 장면마다 짓는 것. form 에 쌓고, 따로 움직일 것은 바로 붙인다.
 func build() -> void:
@@ -120,6 +137,7 @@ func reach(name_of: String) -> void:
 func begin(i: int) -> void:
 	stage = i
 	goal = stages[i].goal
+	why = stages[i].get("why","")
 	beacon = stages[i].get("beacon",Vector3.INF)
 	checkpoint = stages[i].name
 
@@ -149,6 +167,7 @@ func finish() -> void:
 		return
 	over = true
 	goal = ""
+	why = ""
 	beacon = Vector3.INF
 	finished.emit()
 
@@ -231,6 +250,11 @@ func _physics_process(dt: float) -> void:
 		beacon = Vector3.INF
 	if not over and body.act==HareBody.Act.WALK and body.busy<=0.:
 		choose()
+	if dim()!=lit:
+		lit = not lit
+		torch.visible = lit
+		halo.visible = lit
+		body.sound.step("metal",.1)
 	step(dt)
 
 func step(_dt: float) -> void:
@@ -238,20 +262,14 @@ func step(_dt: float) -> void:
 
 func choose() -> void:
 	var eye := body.now.origin
-	var way := -body.now.basis.z
-	var best := .2
+	var rows := []
 	for one in things:
-		if one.done or one.when.is_valid() and not one.when.call():
-			continue
-		var by: Vector3 = one.at-eye
-		var far := Vector2(by.x,by.z).length()
-		if far>one.reach or absf(by.y)>1.9:
-			continue
-		var worth := way.dot(by.normalized())+(.35 if far<.7 else 0.)
-		if worth>best:
-			best = worth
-			guide.hint = "E  "+one.text
-			offer = one.what
+		if not one.done and not (one.when.is_valid() and not one.when.call()):
+			rows.append({"at":one.at,"far":one.reach+.3,"wide":38.,"slack":one.get("slack",.6),"one":one})
+	var best := HareStoryReach.pick(body,rows)
+	if best:
+		guide.hint = "E  "+best.one.text
+		offer = best.one.what
 
 ## 두 손으로 무엇을 하는 동안. each(0~1) 를 매 순간 부르고, 끝나면 done 을 부른다.
 func work(seconds: float,each: Callable,done := Callable(),stoop := 0.) -> void:

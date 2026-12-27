@@ -13,13 +13,12 @@ const ROOMS := [
 	["현관",Vector3(-3,ROAD,-24),Vector3(3,3.2,-21),"marble","linen",false],
 	["사무실",Vector3(-20,ROAD,-21),Vector3(-14,3,-14),"carpet","white",false],
 	["CCTV실",Vector3(-20,ROAD,-14),Vector3(-14,3,-8),"carpet","white",false],
-	["매점",Vector3(-20,ROAD,-8),Vector3(-14,3,-2),"wood","plaster",true],
+	["전시실",Vector3(-20,ROAD,-8),Vector3(-14,3,-2),"wood","plaster",true],
 	["지하 복도",Vector3(-14,KIDS,-8),Vector3(14,-2.6,-5),"hallrug","linen",false],
 	["식당",Vector3(-14,KIDS,-5),Vector3(14,-.2,6),"wood","linen",true],
-	["탈의실",Vector3(14,KIDS,-5),Vector3(20,-2.6,6),"tile","white",false],
+	["오락실",Vector3(14,KIDS,-5),Vector3(20,-2.6,6),"rug","white",false],
 	["직원 복도",Vector3(-14,STAFF,-8),Vector3(14,-6.8,-5.5),"concrete","concrete",false],
 	["세탁실",Vector3(-14,STAFF,-5.5),Vector3(-4,-6.8,4),"concrete","concrete",false],
-	["기계실",Vector3(-4,STAFF,-5.5),Vector3(6,-6.8,4),"concrete","concrete",false],
 	["창고",Vector3(6,STAFF,-5.5),Vector3(14,-6.8,4),"concrete","concrete",false],
 	["산 쪽 복도",Vector3(-14,STAFF,-20),Vector3(-11.6,-7,-8),"concrete","concrete",false],
 	["객실 복도",Vector3(20,7.8,-12.2),Vector3(62,10.4,-10.4),"carpet","plaster",false],
@@ -31,15 +30,18 @@ const DOORS := [
 	[Vector3(14,ROAD,-12),2.2,2.4,false],[Vector3(6,ROAD,-2),1.8,2.2,true],
 	[Vector3(14,KIDS,-6.5),1.8,2.2,false],[Vector3(0,KIDS,-5),22.,2.6,true],[Vector3(0,KIDS,-8),17.8,2.5,true],[Vector3(6,KIDS,6),1.8,2.2,true],
 	[Vector3(17,KIDS,-5),.9,2.1,true],[Vector3(17,KIDS,6),.9,2.1,true],
-	[Vector3(14,STAFF,-6.7),1.2,2.1,false],[Vector3(-9,STAFF,-5.5),1.6,2.1,true],[Vector3(1,STAFF,-5.5),.9,2.1,true],[Vector3(10,STAFF,-5.5),.9,2.1,true],
+	[Vector3(14,STAFF,-6.7),1.2,2.1,false],[Vector3(-9,STAFF,-5.5),1.6,2.1,true],[Vector3(10,STAFF,-5.5),.9,2.1,true],
 	[Vector3(-12.8,STAFF,-8),1.2,2.1,true],
 	[Vector3(20,7.8,-11.3),1.6,2.1,false],[Vector3(29.35,7.8,-10.4),1.,2.05,true],
 ]
 ## 등과 가구를 따로 놓은 방(Lobby.gd, Hall.gd)
-const DRESSED := ["로비","현관","지하 복도"]
+const DRESSED := ["로비","현관","지하 복도","식당","오락실","전시실"]
 const ROOM_WIDE := 4.2
 var body: HareBody
 var playroom: HarePlayroom
+var front: HareResortFront
+var grounds: HareResortGrounds
+var rooms: HareResortRooms
 var shot := false
 ## 이야기(tale/Tale.gd)가 세울 때는 몸과 안내를 여기서 만들지 않는다.
 var told := false
@@ -60,6 +62,12 @@ func _ready() -> void:
 	pour_all()
 	add_child(HareResortLobby.new())
 	add_child(HareResortHall.new())
+	front = HareResortFront.new()
+	add_child(front)
+	grounds = HareResortGrounds.new()
+	add_child(grounds)
+	rooms = HareResortRooms.new()
+	add_child(rooms)
 	playroom = HarePlayroom.new()
 	playroom.alone = false
 	playroom.position = Vector3(0,KIDS,-21)
@@ -168,6 +176,8 @@ func hour(day: float) -> void:
 	sun.light_color = Color(1.,.95,.86) if day>.6 else Color(1.,.62,.36)
 	air.ambient_light_energy = lerpf(.13,.38,day)
 	air.ambient_light_color = Color(.45,.52,.75).lerp(Color(.75,.78,.82),day)
+	front.hour(day)
+	grounds.evening(day<.8)
 	playroom.outside = air.ambient_light_energy
 	playroom.daylight = -1.
 	for one: Light3D in get_tree().get_nodes_in_group("resort_daylight"):
@@ -184,12 +194,7 @@ func strip(kind: String,x: Vector2,a: Vector2,b: Vector2) -> void:
 func sheet(low: Vector3,high: Vector3,tint: Color) -> void:
 	var flat := PlaneMesh.new()
 	flat.size = Vector2(high.x-low.x,high.z-low.z)
-	var paint := StandardMaterial3D.new()
-	paint.albedo_color = tint
-	paint.roughness = .08
-	if tint.a<1.:
-		paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	show_mesh(flat,paint,Transform3D(Basis.IDENTITY,(low+high)*.5),false)
+	show_mesh(flat,glass(tint) if tint.a<1. else paint(tint,0.,9,.12),Transform3D(Basis.IDENTITY,(low+high)*.5),false)
 
 # --- 방 ---
 
@@ -268,13 +273,7 @@ func pane(low: Vector3,high: Vector3) -> void:
 	block("tile",low-Vector3(0,0,.03),high+Vector3(0,0,.03))
 
 func clear_glass() -> Material:
-	if not skins.has("glass"):
-		var paint := StandardMaterial3D.new()
-		paint.albedo_color = GLASS
-		paint.roughness = .04
-		paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		skins["glass"] = paint
-	return skins["glass"]
+	return glass(GLASS)
 
 # --- 계단실. 직원 층부터 객실 층까지 한 통으로 이어진다. ---
 
@@ -312,16 +311,20 @@ func flight(low: float,high: float) -> void:
 	for i in range(half):
 		var top := low+(i+1)*rise
 		var z := start-i*run
-		box("terrazzo",Vector3(14.1,maxf(top-.4,low-.2),z-run),Vector3(15.65,top,z))
+		box("terrazzo",Vector3(14.1,maxf(top-.4,low-.2),z-run),Vector3(15.65,top,z),Color.WHITE,false)
 		box("dark",Vector3(14.12,top,z-.05),Vector3(15.63,top+.004,z-.012),Color(1.5,1.4,1.3),false)
 		top = low+(half+i+1)*rise
 		z = start-half*run+i*run
-		box("terrazzo",Vector3(15.75,top-.4,z),Vector3(17.24,top,z+run))
+		box("terrazzo",Vector3(15.75,top-.4,z),Vector3(17.24,top,z+run),Color.WHITE,false)
 		box("dark",Vector3(15.77,top,z+.012),Vector3(17.22,top+.004,z+.05),Color(1.5,1.4,1.3),false)
 	var turn := low+half*rise
 	box("terrazzo",Vector3(14.1,turn-.2,-20.9),Vector3(17.24,turn,start-half*run))
-	# 계단 밑면은 매끈하게 바른다.
+	# 발은 단 모서리를 이은 비탈을 밟는다. 단마다 걸리지 않는다.
 	var foot := start-half*run
+	wall("stone",Vector3(14.1,low,start+run),Vector3(15.65,low,start+run),Vector3(15.65,turn,foot+run),Vector3(14.1,turn,foot+run))
+	wall("stone",Vector3(14.1,turn,foot+run),Vector3(15.65,turn,foot+run),Vector3(15.65,turn,foot),Vector3(14.1,turn,foot))
+	wall("stone",Vector3(15.75,turn,foot),Vector3(17.24,turn,foot),Vector3(17.24,high,start),Vector3(15.75,high,start))
+	# 계단 밑면은 매끈하게 바른다.
 	quad("white",Vector3(14.1,low-.41,start),Vector3(15.65,low-.41,start),Vector3(15.65,turn-.41,foot),Vector3(14.1,turn-.41,foot),Color.WHITE,false)
 	quad("white",Vector3(15.75,turn-.41,foot),Vector3(17.24,turn-.41,foot),Vector3(17.24,high-.41,start),Vector3(15.75,high-.41,start),Color.WHITE,false)
 	box("linen",Vector3(15.65,low,start-half*run),Vector3(15.75,high+.9,start-.3))
@@ -355,11 +358,7 @@ func guest_wing() -> void:
 func glass_front(low: Vector3,high: Vector3) -> void:
 	var flat := QuadMesh.new()
 	flat.size = Vector2(high.x-low.x,high.y-low.y)
-	var paint := StandardMaterial3D.new()
-	paint.albedo_color = Color(.12,.17,.2)
-	paint.roughness = .06
-	paint.metallic_specular = .8
-	show_mesh(flat,paint,Transform3D(Basis.IDENTITY,(low+high)*.5+Vector3(0,0,.01)),false)
+	show_mesh(flat,paint(Color(.12,.17,.2)),Transform3D(Basis.IDENTITY,(low+high)*.5+Vector3(0,0,.01)),false)
 
 func guest_room(x: float,y: float) -> void:
 	var b := x+ROOM_WIDE
@@ -371,8 +370,11 @@ func guest_room(x: float,y: float) -> void:
 	# 욕실, 침대 둘, 낮은 탁자, 발코니 창
 	box("white",Vector3(x+1.7,y,-10.3),Vector3(b-.1,y+2.6,-7.9))
 	for z: float in [-7.4,-5.7]:
-		box("wood",Vector3(b-2.2,y,z),Vector3(b-.15,y+.25,z+1.3))
-		box("white",Vector3(b-2.2,y+.25,z),Vector3(b-.15,y+.5,z+1.3))
+		box("wood",Vector3(b-2.2,y+.2,z),Vector3(b-.15,y+.29,z+1.3))
+		box("white",Vector3(b-2.2,y+.29,z),Vector3(b-.15,y+.5,z+1.3))
+		for leg: Vector2 in [Vector2(-2.16,.04),Vector2(-2.16,1.18),Vector2(-.27,.04),Vector2(-.27,1.18)]:
+			box("wood",Vector3(b+leg.x,y,z+leg.y),Vector3(b+leg.x+.08,y+.2,z+leg.y+.08),Color(.8,.8,.8))
+		box("dark",Vector3(b-.2,y,z+.1),Vector3(b-.16,y+.2,z+1.2),Color.WHITE,false)
 	box("wood",Vector3(x+.1,y,-7.),Vector3(x+.55,y+.7,-4.2))
 	box("wood",Vector3(x+1.2,y,-3.7),Vector3(x+2.,y+.4,-3.))
 	pane(Vector3(x+2.1,y,-2.),Vector3(b-.1,y+2.3,-2.))
@@ -412,23 +414,16 @@ func insides() -> void:
 	box("wood",Vector3(-19.95,0,-8.55),Vector3(-18.2,2.,-8.15),Color(.75,.75,.72))
 	for i in range(6):
 		box("plaster",Vector3(-19.8+i*.26,1.2,-8.65),Vector3(-19.6+i*.26,1.55,-8.5),[Color(.3,.4,.6),Color(.7,.3,.25),Color(.8,.75,.6)][i%3],false)
-	# 식당
-	for i in range(4):
-		for z: float in [-2.6,1.6]:
-			box("wood",Vector3(-11.6+i*6.,KIDS,z),Vector3(-9.8+i*6.,KIDS+.7,z+.9))
-	# 직원 층
-	for i in range(4):
-		box("white",Vector3(-13.6+i*1.1,STAFF,2.8),Vector3(-12.7+i*1.1,STAFF+1.2,3.8))
-	box("steel",Vector3(-2.5,STAFF,-2.5),Vector3(1.,STAFF+2.2,.5))
-	box("steel",Vector3(3.,STAFF,-3.),Vector3(4.6,STAFF+1.8,2.5))
-	for x: float in [7.,9.6,12.2]:
-		box("steel",Vector3(x,STAFF,-3.4),Vector3(x+.6,STAFF+2.,3.4))
 	# 산 쪽 복도 끝의 닫힌 철문. 뒤는 아직 정하지 않았다.
 	box("steel",Vector3(-13.4,STAFF,-19.9),Vector3(-12.2,STAFF+2.05,-19.82))
 
 # --- 정해진 자리 사진 --- 실행: -- --look 폴더 [이름 …]
 
 const VIEWS := {
+	"front":[Vector3(-13,1.6,-34.5),Vector3(3,2.4,-22)],"road":[Vector3(6,1.6,-31.5),Vector3(-20,2.6,-36)],
+	"pool":[Vector3(-12.6,KIDS+1.9,22.8),Vector3(5.,KIDS+.4,12.)],"pool2":[Vector3(13.,KIDS+1.6,8.),Vector3(-6.,KIDS+.8,20.)],"garden":[Vector3(-15.4,KIDS+1.7,9.4),Vector3(-26.,KIDS+.4,16.)],"beach":[Vector3(-7.,-14.4,51.),Vector3(6.,-15.9,58.)],"deck":[Vector3(-2,1.7,2.),Vector3(-4,-1.6,22.)],
+	"dine":[Vector3(6.,KIDS+1.7,-3.9),Vector3(-12.,KIDS+1.,1.)],"buffet":[Vector3(9.,KIDS+1.6,3.4),Vector3(13.,KIDS+.7,-1.)],"arcade":[Vector3(17.2,KIDS+1.6,-4.6),Vector3(17.,KIDS+1.,4.)],"claw":[Vector3(17.6,KIDS+1.5,1.2),Vector3(19.1,KIDS+1.3,1.2)],
+	"show":[Vector3(-14.5,1.7,-3.),Vector3(-18.,.9,-6.)],"model":[Vector3(-17.,1.75,-3.2),Vector3(-17.,.8,-5.3)],"wing":[Vector3(21.,9.4,-11.),Vector3(50.,8.9,-11.5)],"wing2":[Vector3(44.,9.4,-10.9),Vector3(39.,9.2,-12.)],"laundry":[Vector3(-9.,STAFF+1.6,-5.2),Vector3(-11.,STAFF+.9,2.)],"storage":[Vector3(9.,STAFF+1.6,-5.),Vector3(10.4,STAFF+.9,2.)],
 	"enter":[Vector3(0,1.6,-20.4),Vector3(-1.2,1.3,-4.)],"desk":[Vector3(-7.9,1.6,-12.6),Vector3(-13.6,1.3,-17.4)],"lounge":[Vector3(1.2,1.6,-10.6),Vector3(-6.4,.7,-4.6)],
 	"door":[Vector3(4.6,1.6,-9.4),Vector3(-.6,1.2,-22.)],"hall":[Vector3(12.4,KIDS+1.55,-6.4),Vector3(-6.,KIDS+1.2,-7.)],"hall2":[Vector3(-3.,KIDS+1.55,-5.6),Vector3(-14.,KIDS+1.1,-7.4)],"lockers":[Vector3(-8.2,KIDS+1.5,-5.4),Vector3(-12.6,KIDS+.7,-8.)],
 	"stair":[Vector3(18.6,1.6,-9.),Vector3(15.6,.6,-18.)],"stair2":[Vector3(15.2,-1.2,-19.9),Vector3(17.4,-4.2,-12.)],"east":[Vector3(3.6,1.6,-8.6),Vector3(14.,1.5,-14.6)],
@@ -453,9 +448,9 @@ func look_round(folder: String) -> void:
 
 ## 이름표: 글, 자리(높이는 층 바닥)
 const NAMES := [
-	["로비",Vector3(0,ROAD,-11)],["현관",Vector3(0,ROAD,-22.5)],["사무실",Vector3(-17,ROAD,-17.5)],["CCTV실",Vector3(-17,ROAD,-11)],["매점",Vector3(-17,ROAD,-5)],["바다 쪽 마루",Vector3(0,ROAD,2.4)],["찻길",Vector3(-24,ROAD,-33.6)],["계단",Vector3(17,ROAD,-9)],
-	["놀이방",Vector3(0,KIDS,-11.4)],["볼풀",Vector3(4.8,KIDS,-19.)],["식당",Vector3(0,KIDS,.6)],["탈의실",Vector3(17,KIDS,.5)],["수영장",Vector3(1,KIDS,16)],["숨은 통로",Vector3(-6.4,KIDS,-28.6)],["45도 통로",Vector3(8.6,KIDS,-24.6)],["계단",Vector3(17,KIDS,-9)],
-	["직원 복도",Vector3(0,STAFF,-6.8)],["세탁실",Vector3(-9,STAFF,-1)],["기계실",Vector3(1,STAFF,2.4)],["창고",Vector3(10,STAFF,-1)],["산 쪽 복도 (끝은 닫힌 철문)",Vector3(-6.6,STAFF,-15)],["계단",Vector3(17,STAFF,-9)],["숨은 통로 끝",Vector3(-4.6,STAFF,-38.4)],
+	["로비",Vector3(0,ROAD,-11)],["현관",Vector3(0,ROAD,-22.5)],["사무실",Vector3(-17,ROAD,-17.5)],["CCTV실",Vector3(-17,ROAD,-11)],["전시실",Vector3(-17,ROAD,-5)],["바다 쪽 마루",Vector3(0,ROAD,2.4)],["찻길",Vector3(-24,ROAD,-33.6)],["계단",Vector3(17,ROAD,-9)],
+	["놀이방",Vector3(0,KIDS,-11.4)],["볼풀",Vector3(4.8,KIDS,-19.)],["식당",Vector3(0,KIDS,.6)],["오락실",Vector3(17,KIDS,.5)],["수영장",Vector3(1,KIDS,16)],["숨은 통로",Vector3(-6.4,KIDS,-28.6)],["45도 통로",Vector3(8.6,KIDS,-24.6)],["계단",Vector3(17,KIDS,-9)],
+	["직원 복도",Vector3(0,STAFF,-6.8)],["세탁실",Vector3(-9,STAFF,-1)],["창고",Vector3(10,STAFF,-1)],["산 쪽 복도 (끝은 닫힌 철문)",Vector3(-6.6,STAFF,-15)],["계단",Vector3(17,STAFF,-9)],["숨은 통로 끝",Vector3(-4.6,STAFF,-38.4)],
 	["객실 복도",Vector3(44,7.8,-11.3)],["묵는 방",Vector3(30.5,7.8,-3.4)],["계단",Vector3(17,7.8,-9)],
 ]
 const PLANS := [[ROAD,Vector2(-1,-13)],[KIDS,Vector2(-1,-6)],[STAFF,Vector2(-1,-16)],[7.8,Vector2(36,-8)]]
