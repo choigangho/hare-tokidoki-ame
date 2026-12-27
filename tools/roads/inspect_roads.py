@@ -23,6 +23,7 @@ def audit(d):
         surfaces=bands(e)
         if 'mouth' in e:surfaces=surfaces[1:]
         shape=sh.union_all(sh.make_valid(surfaces))
+        if 'paving' in e:shape=shape.union(Polygon(np.array(e['paving'])[:,:2]))
         if 'junction' in e:shape=shape.union(Polygon(e['junction']))
         for i in tree.query(shape,predicate='intersects'):
             if len(d['houses'][i])>3 and d['houses'][i][3] is not None:
@@ -43,6 +44,8 @@ def plate(cache,X,Y,d,S=720):
             for e in d['edges']:
                 if not LineString([p[:2] for p in e['rows']]).intersects(box(X,Y,X+100,Y+100)):continue
                 if 'junction' in e:canvas.polygon([tr(p) for p in e['junction']],palette['찻길']+'dd')
+                if 'paving' in e:canvas.polygon([tr(p) for p in e['paving']],palette['찻길']+'dd')
+                if 'on_paving' in e:continue
                 rows=e['rows']
                 for k,(u,v) in enumerate(zip(rows,rows[1:]),1):
                     if k==1 and e.get('shared_start'):continue

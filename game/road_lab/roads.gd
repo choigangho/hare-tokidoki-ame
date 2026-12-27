@@ -89,6 +89,19 @@ static func track_position(track: Array, row: int) -> float:
 	return lerpf(track[2],track[3],t)
 
 func make_road(e: Dictionary) -> void:
+	# The ferry queue and the pedestrian turns use one paved surface.
+	# Keep each route for the walking tour without stacking collision.
+	if e.has("paving"):
+		var polygon := PackedVector2Array()
+		for p in e.paving:
+			polygon.append(Vector2(p[0],-p[1]))
+		var indices := Geometry2D.triangulate_polygon(polygon)
+		assert(indices.size() == (polygon.size()-2)*3)
+		for i in indices:
+			faces.append(point(e.paving[i]))
+			shades.append(Color(.64,.64,.64))
+	if e.has("on_paving"):
+		return
 	var rows: Array = e.rows
 	if e.has("junction"):
 		var outline := PackedVector2Array()
@@ -134,7 +147,7 @@ func make_road(e: Dictionary) -> void:
 			quad(l-tangent,r-tangent,r,l,.64)
 		if i == rows.size()-1:
 			quad(left,right,right+tangent,left+tangent,.64)
-		var value := 0.64
+		var value := 0.56 if e.get("footway",false) else 0.64
 		var edge_l := left
 		var edge_r := right
 		var strip: Dictionary = e.get("paved_strip", {})

@@ -197,6 +197,8 @@ def generate(cache,expand):
     field.station(g)
     import tree_turn
     tree_turn.connect(g)
+    import ferry
+    ferry.connect(g)
     from ridge_yard import connect
     connect(g)
     compact(g)

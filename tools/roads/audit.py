@@ -178,6 +178,31 @@ def check_tree(by):
     assert abs(sum(sh.area(patches))-shape.area)<1e-6
 
 
+def check_ferry(by):
+    keys=['road87:0','road87:1','road81:coast','road93','w307664399-0:0',
+          'w389515937-0:1','w887936475-0','w887936476-0','w887936477-0','w887936479-0']
+    panels=[]
+    for key in keys:
+        e=by[key]
+        if 'paving' in e:
+            panels.append(sh.Polygon(np.array(e['paving'])[:,:2]))
+        else:
+            panels.extend(bands(e)[int(e.get('shared_start',False)):])
+        if 'junction' in e:panels.append(sh.Polygon(e['junction']))
+    floor=sh.union_all(panels)
+    assert floor.geom_type=='Polygon' and not floor.interiors
+    assert abs(sh.area(panels).sum()-floor.area)<1e-6
+    for e in by.values():
+        if 'on_paving' in e:
+            assert e['on_paving'] in keys and not e['steps']
+            assert floor.buffer(.001).covers(sh.union_all(bands(e))),e['id']
+    for side,index in [('w887936476-0',5),('w887936477-0',3)]:
+        deck=by['w887936475-0']
+        assert by[side]['footway'] and not by[side]['steps'] and not deck['steps']
+        for a,b in zip(deck['rows'],by[side]['rows'],strict=True):
+            assert a[2]==b[2] and a[index:index+2]==b[8-index:10-index]
+
+
 def check(d):
     roads=d['edges']
     assert not audit(d)
@@ -185,6 +210,7 @@ def check(d):
     by_id={e['id']:e for e in roads}
     check_waterfront(by_id)
     check_tree(by_id)
+    check_ferry(by_id)
     incoming,outgoing,turn=(by_id[k] for k in ('road52:0','road52:1','w123167252-0'))
     assert incoming['rows'][-1][:7]==outgoing['rows'][0][:7]
     surface=sh.union_all([*bands(incoming),*bands(outgoing)])

@@ -171,6 +171,21 @@ func run() -> void:
 					fails += 1
 					print("TREE BLOCK ",pair," ",side," ",direction)
 				path.reverse()
+	# Keep to each outer walkway from the apron onto the floating stage.
+	for key in ["w887936476-0","w887936475-0","w887936477-0"]:
+		var deck: Array = by_id[key].rows
+		for side in [.1,.9]:
+			var a := across(deck[0],side)
+			var b := across(deck[1],side)
+			var along := (b-a).normalized()
+			along.y = 0
+			var path := PackedVector3Array([a-along*1.4,a,a.lerp(b,.5),b,b+along*6.9])
+			for direction in 2:
+				turns += 1
+				if not walk_path(path):
+					fails += 1
+					print("FERRY BLOCK ",key," ",side," ",direction)
+				path.reverse()
 	# Both surveys now end at one cross section on the x=380 boundary.
 	for side in [.2,.8]:
 		var path := PackedVector3Array()

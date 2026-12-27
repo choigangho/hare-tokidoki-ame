@@ -11,8 +11,8 @@ def relief(edges,area):
     for e in edges:
         if e['kind']=='육교':continue
         r=np.array(e['rows'])
-        if 'junction' in e:
-            ring=np.array(e['junction'])
+        if 'junction' in e or 'paving' in e:
+            ring=np.array(e.get('junction',e.get('paving')))[:,:2]
             i,j=np.floor((ring.min(0)-[x+.04,y+.04])/2).astype(int)
             k,m=np.ceil((ring.max(0)-[x-.04,y-.04])/2).astype(int)
             sub=z[max(0,j):m+1,max(0,i):k+1]
