@@ -6,6 +6,8 @@
 "$bin" --path game res://story/flow/Story.tscn                       # 첫 화면부터
 "$bin" --path game res://story/flow/Story.tscn -- --from daily       # 그 장면부터(저장은 건드리지 않음)
 "$bin" --headless --path game res://story/flow/Story.tscn -- --tour  # 장면마다 켜지는지, 약속을 지키는지만
+"$bin" --headless --path game --fixed-fps 60 res://story/flow/Story.tscn -- --rush  # 건너뛰기만 눌러 끝까지. --from 이름 으로 나눠 돌린다
+"$bin" --headless --path game --fixed-fps 60 res://story/flow/Story.tscn -- --walk  # 정해 둔 키로 진짜 걸어서 끝까지(tests/walk/이름.txt)
 ```
 
 ## 장면이 지킬 약속

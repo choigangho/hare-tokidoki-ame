@@ -353,7 +353,8 @@ func talk_on(dt: float) -> void:
 
 func point_to(at: Vector3) -> void:
 	var eye := get_viewport().get_camera_3d()
-	mark.visible = at.is_finite() and eye!=null and not veil.visible
+	# 눈높이와 같은 면에 있는 자리는 화면으로 옮길 수 없어(0 으로 나눔) 그 순간은 감춘다.
+	mark.visible = at.is_finite() and eye!=null and not veil.visible and absf((eye.global_transform.affine_inverse()*at).z)>.01
 	if not mark.visible:
 		return
 	var far := eye.global_position.distance_to(at)

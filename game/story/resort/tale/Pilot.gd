@@ -32,7 +32,7 @@ func _ready() -> void:
 	process_physics_priority = -100
 	yard.body.led = true
 	var words := OS.get_cmdline_user_args()
-	folder = words[words.find("--tour")+1]
+	folder = words[words.find("--tour")+1] if "--tour" in words else "user://"
 	fast = "--fast" in words
 	leaping = "--leap" in words
 	if "--pick" in words:
@@ -43,7 +43,9 @@ func _ready() -> void:
 		drawing(false)
 	yard.finished.connect(func(how: String) -> void:
 		print("[tour] 끝: ",how," 걸린 때 %.0f초" % yard.clock)
-		get_tree().quit())
+		# 이어진 이야기 안에서는 다음 장면으로 넘어간다.
+		if get_tree().current_scene==yard:
+			get_tree().quit())
 
 func say(line: String) -> void:
 	print(line)
