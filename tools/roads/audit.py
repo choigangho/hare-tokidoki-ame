@@ -446,6 +446,11 @@ def check_stone_forks(by):
     circuit=['back:lower','back:garden','back:top','osm_403817509.0','osm_123167321.0:4','back:stone']
     ring=nx.Graph([by[k]['nodes'] for k in circuit])
     assert nx.is_connected(ring) and len(ring)==6 and all(n==2 for _,n in ring.degree)
+    cross=np.array(by['osm_308828080.0:2']['rows'])
+    assert not cross[cross[:,0]<735,7].any()
+    assert cross[cross[:,0]>735,7].any()
+    assert by['cross:door']['rows'][-1][1]>530
+    assert by['cross:porch']['nodes'][0]==by['osm_599997419.0']['nodes'][1]
     assert not by['osm_403817509.0']['steps']
     for i in range(3):
         r=np.array(by[f'osm_403817508.0:{i}']['rows'])
@@ -455,6 +460,7 @@ def check_stone_forks(by):
                   ['osm_123167321.0:4','osm_403817508.0:1','osm_403817508.0:2',
                    'osm_234829116.0:0','osm_665815456.0:0','back:stone'],
                   ['back:lower','back:top'],
+                  ['osm_403822731.0:2','osm_308828080.0:2','cross:garden','osm_679798406.0:0'],
                   ['osm_403822732.0:1','return:lane'],
                   ['osm_308674457.0:0','osm_403817511.0:0','osm_403817511.0:2','osm_680062761.0:1']):
         nodes={n for key in links for n in by[key]['nodes']}
@@ -1094,7 +1100,7 @@ def check(d):
     assert merged.geom_type=="Polygon" and not merged.interiors
     assert abs(merged.area-sum(sh.area(surfaces)))<1e-6
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==135
+    assert len(patches)==141
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']
@@ -1130,6 +1136,8 @@ def check(d):
         expected["ridge:north"]=expected["return:lane"]=3
         expected.update({k:3 for k in ("back:lower","back:garden","back:top")})
         expected["osm_308828080.0:1"]=3
+        expected["osm_308828080.0:2"]=expected["osm_403822731.0:2"]=3
+        expected.update({k:3 for k in ("cross:garden","osm_403822731.0:1","osm_680495524.0")})
         expected.update({f"osm_403817508.0:{i}":3 for i in range(3)})
         expected['osm_890077583.0:0']=3
         expected['osm_62102346.0:6']=expected['osm_308674472.0']=3
