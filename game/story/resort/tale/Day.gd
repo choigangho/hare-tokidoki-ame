@@ -825,7 +825,7 @@ func exhibition() -> void:
 	await t.press(Vector3(-19.7,1.5,-3.4),"이름 읽기",1.7)
 	await t.tell.read_sheet("산사태 희생자","오카모토 다케시   61세\n오카모토 지에   58세\n사카이 요시오   73세\n…\n미나세 사요   36세\n미나세 치사   9세\n…\n\n카사네 마을, 스물여섯 집","paper")
 	HareStoryBag.mark("minase_names")
-	await t.say(HareResortTale.THINK,"미나세. …그 남자의 아내하고 딸이다.")
+	await t.say(HareResortTale.THINK,"…미나세.")
 	await t.say(boy,"아빠? 손이 차.")
 	await t.dark(.6)
 
