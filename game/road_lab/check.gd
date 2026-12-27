@@ -124,6 +124,26 @@ func run() -> void:
 	var by_id := {}
 	for edge in lab.edges:
 		by_id[edge.id] = edge
+	# Shop and park sidewalks share the road surface. Follow both kerbs,
+	# then turn off at each of the two GSI openings.
+	for route in [["w533075207-0","w533075210-0","w533075210-1:0","w533075210-1:1"],
+			["w465893695-0:0","w465893695-0:1","w558519991-0","park:exit"],
+			["-w465893695-0:0","join37","road57:1","road57:2"],["w533075207-0","road53:2"],["w533075210-0","-road51:0","road59"]]:
+		for side in [.15,.85]:
+			var kerb := PackedVector3Array()
+			for name in route:
+				var reverse_route: bool = name.begins_with("-")
+				var rows: Array = by_id[name.trim_prefix("-")].rows
+				for idx in rows.size():
+					var pt := across(rows[-1-idx] if reverse_route else rows[idx],1.0-side if reverse_route else side)
+					if kerb.is_empty() or pt.distance_to(kerb[-1])>.001:
+						kerb.append(pt)
+			for direction in 2:
+				turns += 1
+				if not walk_path(kerb):
+					fails += 1
+					print("ARCADE WALK BLOCK ",route," ",side," ",direction)
+				kerb.reverse()
 	# N097 crest to the N166 crosswalk, without resetting at either portal.
 	for side in [.2,.5,.8]:
 		var passage := PackedVector3Array()

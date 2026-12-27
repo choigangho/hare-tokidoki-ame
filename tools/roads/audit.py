@@ -328,11 +328,32 @@ def check_forest(by):
     assert flight['rows'][-1][:7]==by['road13']['rows'][0][:7]
 
 
+def check_arcade_walk(by):
+    parts=[sh.Polygon(np.array(by[k]['paving'])[:,:2]) for k in ('road50','road57:0')]
+    for key in ('road57:1','road60','road52:0','road52:1','park:exit','road58:0','road58:1','road58:2',
+                'road53:2','road51:0','road59','road61'):
+        e=by[key]
+        parts.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
+        if 'junction' in e:parts.append(sh.Polygon(e['junction']))
+    surface=sh.union_all(parts,grid_size=.001)
+    assert surface.geom_type=='Polygon' and not surface.interiors
+    assert abs(sum(sh.area(parts))-surface.area)<1e-6
+    for e in by.values():
+        if e.get('on_paving')=='road50':
+            assert surface.buffer(.001).covers(sh.union_all(bands(e))),e['id']
+    for a,b in [('w533075207-0','w533075210-0'),('w533075210-0','w533075210-1:0'),
+                ('w465893695-0:0','w465893695-0:1'),('w465893695-0:1','w558519991-0'),
+                ('w558519991-0','park:exit')]:
+        assert by[a]['rows'][-1][:3]==by[b]['rows'][0][:3]
+    assert by['w558519991-0']['rows'][-1]==by['park:exit']['rows'][0]
+
+
 def check(d):
     roads=d['edges']
     assert not audit(d)
     assert len(set(e['id'] for e in roads))==len(roads)
     by_id={e['id']:e for e in roads}
+    check_arcade_walk(by_id)
     check_waterfront(by_id)
     check_tree(by_id)
     check_ferry(by_id)
@@ -355,7 +376,7 @@ def check(d):
         assert surface.buffer(.001).covers(sh.union_all(bands(by_id[k]))),k
     for e in roads:
         if 'on_paving' in e:
-            assert e['on_paving'] in (head,'station-fork','w389515937-0:1','w887936479-0','road93')
+            assert e['on_paving'] in (head,'road50','road57:0','station-fork','w389515937-0:1','w887936479-0','road93')
     incoming,outgoing,turn=(by_id[k] for k in ('road52:0','road52:1','w123167252-0'))
     assert incoming['rows'][-1][:7]==outgoing['rows'][0][:7]
     surface=sh.union_all([*bands(incoming),*bands(outgoing)])
@@ -642,7 +663,7 @@ def check(d):
     assert merged.geom_type=="Polygon" and not merged.interiors
     assert abs(merged.area-sum(sh.area(surfaces)))<1e-6
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==70
+    assert len(patches)==71
     for owner in patches:
         n=owner['nodes'][0]
         outline=owner['junction']
@@ -653,7 +674,7 @@ def check(d):
                   'LN058':3,'LN060':3,'LN120':3,'w751921469':3,'road35:park':3,
                   'paving-sign':3,'paving-cross-back':3,'paving-west':3,'paving-return':3,'paving-offset':3,
                   'w680493171-0':3,'road84:plaza':3,'road63:quay':5,'LN007':3,'road86':3,'road86:east':3,'road85:mid':3,'road79:alley':3,'road81:coast':3,
-                  'side28':3,'LN048':3,'LN017:1':3,'road73:rail':4,'road88:east':3,'osm_1033108545.0:11':3,'rail:approach':3,
+                  'road51:0':3,'side28':3,'LN048':3,'LN017:1':3,'road73:rail':4,'road88:east':3,'osm_1033108545.0:11':3,'rail:approach':3,
                   'road80:west':3,'road80:gate':3}
         assert len(arms)==expected.get(owner['id'],4) and sorted(e['mouth'] for e in arms)==sorted(owner['open_sides'])
         grid=d['ground']

@@ -234,6 +234,8 @@ def generate(cache,expand):
     tree_turn.east_bank(g)
     import rail_pass
     rail_pass.connect(g)
+    import arcade_walk
+    arcade_walk.connect(g)
     compact(g)
     g.save(area)
     return g
