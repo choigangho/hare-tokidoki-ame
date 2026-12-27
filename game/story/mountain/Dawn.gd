@@ -18,6 +18,7 @@ var air: Environment
 var sun: DirectionalLight3D
 var torch: SpotLight3D
 var glow: OmniLight3D
+var fill: OmniLight3D
 var bounce: OmniLight3D
 var hole_light: SpotLight3D
 var dust: CPUParticles3D
@@ -86,8 +87,8 @@ func _ready() -> void:
 	bundle.arms(lying,1.15,.9,.5)
 	body = HareBody.new()
 	# 운전 장면의 주인공이 입은 짙은 양복
-	body.shirt = Color(.052,.058,.072)
-	body.trousers = Color(.045,.05,.062)
+	body.shirt = Color(.15,.155,.175)
+	body.trousers = Color(.125,.13,.15)
 	add_child(body)
 	body.place(Vector3(.6,.06,-3.4),-2.2)
 	body.use = use
@@ -201,6 +202,14 @@ func lights() -> void:
 	glow.omni_range = 2.6
 	glow.light_cull_mask = FIGURE
 	add_child(glow)
+	# 되비친 빛은 아래와 앞에서만 온다. 내려다보이는 어깨와 배 위쪽이 까만 구멍처럼 보이지 않게 눈 위에서 아주 옅게 더한다.
+	fill = OmniLight3D.new()
+	fill.light_color = Color(1.,.88,.72)
+	fill.light_energy = .3
+	fill.light_specular = 0.
+	fill.omni_range = 2.
+	fill.light_cull_mask = FIGURE
+	add_child(fill)
 	hole_light = SpotLight3D.new()
 	hole_light.light_color = Color(.5,.68,1.)
 	hole_light.light_energy = 0.
@@ -295,6 +304,7 @@ func _input(event: InputEvent) -> void:
 		torch.visible = not torch.visible
 		bounce.visible = torch.visible
 		glow.visible = torch.visible
+		fill.visible = torch.visible
 		body.sound.step("metal",.12)
 
 # 손전등은 가슴에 꽂아 두 손이 빈다. 고개보다 조금 늦게 따라온다.
@@ -305,6 +315,7 @@ func _process(dt: float) -> void:
 	var soft := 1.-exp(-11.*dt)
 	torch.global_transform = Transform3D(torch.global_basis.orthonormalized().slerp(goal,soft),chest)
 	glow.global_position = eye.origin-eye.basis.z*1.15+Vector3.UP*.1+eye.basis.x*.45
+	fill.global_position = eye.origin+Vector3.UP*.4-eye.basis.x*.2
 	var inside := 1. if in_house(body.camera.global_position) else 0.
 	under = move_toward(under,inside,dt*1.6)
 	brighten()
