@@ -485,6 +485,7 @@ class Graph:
         temple_turn.fit(self,nodes)
         import hill_forks
         hill_forks.fit(self,nodes)
+        hill_forks.gate(self,nodes)
         import drain_fork
         drain_fork.fit(self,nodes)
         import bath_forks

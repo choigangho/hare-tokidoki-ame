@@ -53,3 +53,66 @@ def fit(g,nodes):
     cap(nodes,right,base,2,right['rows'][:-3])
     for e in (left,right):
         set_rows(e,e['rows'],e['source'].removeprefix('field: ')+' + N185 / apron estimated')
+
+
+def gate(g,nodes):
+    """N197 glass blocks, N191 red sheet corner and the run up to N185."""
+    by={e['id']:e for e in g.edges}
+    if 'LN011:ridge' not in by:return
+    climb,down,west=[by[k] for k in ('LN013','LN011:ridge','LN012')]
+    src='N197 h000/045 + N191 h315 + N185 h180 / lips and landing estimated'
+    ring=[[78.12,123.04],[78.65,121.99],[78.57,121.80],
+          [78.52,121.60],[77.34,121.69],[77.18,121.73],
+          [77.06,121.80],[77.67,123.20],[77.88,123.09]]
+    arm=junction(g,nodes[climb['nodes'][0]],ring,src,[0,3,6])
+    # The roof side of the west approach swings out first. Keep the
+    # widening towards the old GSI edge instead of a notch at the corner.
+    tail=[s([76.80,121.77],[77.49,123.40],44.64),
+          s([76.50,121.74],[77.27,123.58],44.61),
+          s([76.22,121.78],[77.09,123.73],44.58),
+          s([75.91,121.85],[76.82,123.92],44.54),
+          s([75.47,122.00],[76.40,124.16],44.48)]
+    arm(west,6,tail+west['rows'][12:],west['nodes'][1])
+    set_rows(west,west['rows'],'N191 h180 / summit.LOWER + GSI 2221 / inside bend estimated')
+    # From the gate the pavement descends past the glass blocks before
+    # reaching the stairs below. Keep the reverse view open at the bend.
+    tail=[s([78.56,121.36],[77.39,121.32],44.62),
+          s([78.60,120.98],[77.39,121.02],44.53),
+          s([78.62,120.54],[77.36,120.68],44.45),
+          s([78.58,120.03],[77.31,120.31],44.34),
+          s([78.48,119.53],[77.21,119.86],44.25),
+          s([78.34,119.10],[77.08,119.51],44.10),
+          s([78.21,118.71],[76.93,119.18],43.94,1),
+          s([78.08,118.35],[76.76,118.85],43.78,1),
+          s([77.96,117.98],[76.60,118.54],43.62,1),
+          s([77.82,117.59],[76.42,118.25],43.46,1),
+          s([77.64,117.17],[76.23,117.96],43.30,1)]
+    # The lane_net centre runs west of both midpoint traces, then
+    # doubles back at the ridge link. Follow the actual stair centre.
+    for row in down['rows'][17:-4]:
+        tail.append(s(row[3:5],row[5:7],row[2],row[7]))
+    arm(down,3,tail+down['rows'][-4:],down['nodes'][1])
+    set_rows(down,down['rows'],'N191 h090 + N197 h225 / lane_net + ridge_link / glass wall end estimated')
+    # Five compact noses alongside the drain, then two longer inclined
+    # pads, with a diagonal break under the sheet wall. The last three
+    # risers and the junction at the pole retain the N185 alignment.
+    tail=[s([78.25,123.10],[78.84,122.05],44.84,1),
+          s([78.43,123.20],[79.11,122.18],44.99,1),
+          s([78.66,123.30],[79.39,122.34],45.15,1),
+          s([78.92,123.42],[79.63,122.50],45.30,1),
+          s([79.17,123.58],[79.83,122.68],45.46,1),
+          s([79.37,123.76],[80.09,122.85],45.51),
+          s([79.55,123.99],[80.38,123.08],45.61),
+          s([79.68,124.19],[80.73,123.23],45.74,1),
+          s([79.90,124.43],[80.95,123.48],45.83),
+          s([80.11,124.74],[81.27,123.69],45.96),
+          s([80.23,124.98],[81.53,123.88],46.07),
+          s([80.36,125.24],[81.74,124.06],46.25,1),
+          s([80.54,125.53],[81.93,124.27],46.42,1),
+          s([80.87,125.84],[82.08,124.50],46.59,1),
+          s([81.40,126.14],[82.21,124.77],46.75,1),
+          s([82.06,126.36],[82.47,124.99],46.91,1),
+          s([82.62,126.45],[82.81,125.10],47.075,1)]
+    arm(climb,0,tail+climb['rows'][20:],climb['nodes'][1])
+    climb.pop('fan_adjusted',None)
+    set_rows(climb,climb['rows'],src+' / summit.FORK_TREAD')
