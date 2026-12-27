@@ -408,6 +408,7 @@ class Graph:
         import field
         field.bath_fork(self.edges,nodes,l2['road_cl'][41]['pts'])
         field.bath_mouths(self.edges)
+        field.yard_slope(self.edges,nodes,l2['road_cl'][40]['pts'])
         import ridge_steps
         ridge_steps.fit(self.edges,nodes,net)
         import west_turn

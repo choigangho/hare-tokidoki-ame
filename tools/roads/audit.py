@@ -431,7 +431,7 @@ def check_bath_fork(by):
         faces.append(sh.Polygon(t[:,:2]))
         grade=np.linalg.solve(np.c_[t[:,:2],np.ones(3)],t[:,2])[:2]
         assert np.linalg.norm(grade)<.30,grade
-    pieces=[*faces,*bands(up)[:-1],*bands(mid)[1:],*bands(path)[1:8],*bands(down)[-12:]]
+    pieces=[*faces,*bands(up)[1:-1],*bands(mid)[1:],*bands(path)[1:8],*bands(down)[-12:]]
     union=sh.union_all(pieces)
     assert union.geom_type=='Polygon' and not union.interiors
     assert abs(sum(sh.area(pieces))-union.area)<1e-6
@@ -439,6 +439,23 @@ def check_bath_fork(by):
     assert a[:7]==b[:3]+b[5:7]+b[3:5]
     street=np.array(up['rows']+mid['rows'][1:]+down['rows'][-2:-14:-1])
     assert np.all(np.diff(street[:,2])<0)
+    rise,west,north=[by[k] for k in ('R40','R41fork','road40:0')]
+    assert rise['rows'][0][:7]==north['rows'][0][:3]+north['rows'][0][5:7]+north['rows'][0][3:5]
+    climb=rise['rows'][-2::-1]+north['rows'][1:8]
+    assert np.all(np.diff(np.asarray(climb)[:,2])>0)
+    panels=[*bands(rise)[:-1],*bands(west)[1:-1],*bands(up)[1:-1],*bands(north)]
+    panels.append(sh.Polygon(np.array(west['paving'])[:,:2]))
+    for k in ('R41a','R41b'):
+        panels.extend(bands(by[k])[1:])
+    ring=rise['paving']
+    for a,b in zip(ring,ring[1:]+ring[:1]):
+        t=np.array([rise['paving_center'],a,b])
+        panels.append(sh.Polygon(t[:,:2]))
+        grade=np.linalg.solve(np.c_[t[:,:2],np.ones(3)],t[:,2])[:2]
+        assert np.linalg.norm(grade)<.30,grade
+    surface=sh.union_all(panels)
+    assert surface.geom_type=='Polygon' and not surface.interiors
+    assert abs(sum(sh.area(panels))-surface.area)<1e-6
 
 
 def check_bath_mouths(by):

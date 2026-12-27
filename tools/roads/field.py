@@ -1421,3 +1421,100 @@ def bath_mouths(edges):
                 for u in (.2,.4,.6,.8)]
     out['paving']=ring[:2]+return_edge(1,(202.777,111.387))+ring[2:]+return_edge(5,(202.145,112.303))
     out['paving_sides']=[1,2,3,4,5,7,9,10,11,12,13]
+
+
+def yard_slope(edges,nodes,profile):
+    """N149: the wall and the playground fence enclose one sloping fork."""
+    by={e['id']:e for e in edges}
+    if 'road40:0' not in by:return
+    north,rise,east,west=[by[k] for k in ('road40:0','R40','R41','R41fork')]
+    data=np.asarray(profile)
+    def height(y):
+        return round(float(np.interp(y,data[:,1],data[:,2])),3)
+    # A mesh cut across an uninterrupted climb, not a level landing.
+    for r in north['rows']:
+        if r[1]>164:break
+        r[2]=height(r[1])
+    for r in rise['rows']:
+        if r[1]>153:r[2]=height(r[1])
+    nodes[north['nodes'][0]][2]=height(160)
+    cut=north['rows'][0]
+    cut[3:7]=[176.145,159.933,179.061,160.065]
+    rise['rows'][0][3:7]=cut[5:7]+cut[3:5]
+    north['flush_start']=rise['flush_start']=True
+    hub=east['rows'][0][:3]
+    # Skew the lips at the inside corner. Perpendicular cuts would put
+    # both the north and east drops into one narrow triangle by the fence.
+    n=section((179.30,154.35),(176.60,152.9),24.90)
+    upper=[r for r in rise['rows'] if r[1]>156.9]
+    rise['rows']=upper+[section((179.23,155.76),(176.43,155.03),25.17),n,
+        section((178.29,149.92),(177.65,149.92),hub[2])]
+    rise['shared_end']=True
+    lower=[r for r in east['rows'] if r[0]>185.8]
+    east['rows']=[section((177.86,150.22),(178.08,149.62),hub[2]),
+                  section((181.60,152.96),(180.85,149.87),24.16),
+                  section((182.9,153.27),(182.54,150.41),23.78),
+                  section((184.20,153.59),(184.20,150.80),23.39)]+lower
+    east['shared_start']=True
+    west['rows']=[section((178.22,149.72),(177.72,150.12),hub[2]),
+                  section((176.96,147.65),(175.71,149.03),24.725)]
+    west['shared_start']=True
+    e,w=east['rows'][1],west['rows'][1]
+    # From the north lip turn clockwise past the fence, then follow
+    # the GSI parking edge back to the lane at the blue sheet.
+    ring=[n[3:5]+[n[2]],[179.38,152.46,24.625],e[3:5]+[e[2]],e[5:7]+[e[2]],
+          [179.78,149.52,24.24],w[3:5]+[w[2]],w[5:7]+[w[2]],
+          [176.82,150.23,24.72],n[5:7]+[n[2]]]
+    rise.update(paving=ring,paving_center=hub,paving_sides=[0,1,3,4,6,7])
+    for arm in (rise,east,west):
+        arm.update(estimated=True,source='field: N149 / GSI 2201 + lanes_l2 road40/41, fork crossfall estimated')
+        for tag in ('rounded_corners','measured_sections','survey_sections'):arm.pop(tag,None)
+
+    # N148 h315 / N149 h270. A single narrow approach along the railing.
+    # GSI encloses the house entrance and the two stair mouths together.
+    # Keep the first full tread beyond the shared turning space.
+    a,b=by['R41a'],by['R41b']
+    z=nodes[west['nodes'][1]][2]
+    corner=[173.51,144.89]
+    left=[174.36,143.96]
+    right=[173.58,146.21]
+    ring=[[174.28,146.72],[175.52,145.48],left,corner,right]
+    west.update(shared_end=True,paving=[[*p,z] for p in ring],paving_center=[174.1,145.17,z],
+                paving_sides=[1,4])
+    # The throat follows the blue sheet on the uphill side.
+    west['rows']+=[
+        section((176.38,146.81),(175.25,147.74),24.94),
+        section((175.96,146.15),(174.79,147.20),25.09),
+        section(ring[1],ring[0],z),
+        section((174.35,144.97),(173.85,145.37),z)]
+    def cut_arm(arm,guide,lip,rows):
+        arm.update(shared_start=True,rows=[section(*guide,z),section(*lip,z)]+rows,
+                   estimated=True,source='field: N148/149 rail fork / GSI 2201 + estimated flights')
+        arm['steps']=sum(r[7] for r in arm['rows'])
+    # The southern opening is behind the small house. Its upper flight
+    # follows the existing DEM profile; the lower run is not visible.
+    tail=a['rows']
+    bottom=[section((174.12,143.77),(173.36,144.69),z)]
+    target=tail[14]
+    for i,row in enumerate(r for r in tail[:15] if r[7]):
+        c=np.array(bottom[0][3:7])+(np.array(target[3:7])-bottom[0][3:7])*(i+1)/10
+        bottom.append(section(c[:2],c[2:],row[2],1))
+    cut_arm(a,[(174.31,144.93),(173.89,145.41)],[left,corner],bottom+tail[15:])
+    # Track the oblique foot beside the wall, leaving a longer tread at
+    # the tree after the first eight visible rises. The upper bend is hidden.
+    tail=b['rows']
+    front=[section((173.31,144.90),(173.34,146.16),z)]
+    for x,y,u,v,h in [
+        (173.08,144.92,173.04,146.14,25.38),(172.80,144.94,172.76,146.12,25.54),
+        (172.53,144.97,172.50,146.10,25.71),(172.25,145.00,172.24,146.10,25.87),
+        (171.99,145.04,171.98,146.12,26.03),(171.72,145.06,171.73,146.14,26.19),
+        (171.45,145.08,171.48,146.16,26.34),(171.20,145.10,171.24,146.18,26.49)]:
+        front.append(section((x,y),(u,v),h,1))
+    front.append(section((170.74,145.13),(170.89,146.22),26.49))
+    # Fan the inside of the bend toward the two GSI margins.
+    for i,row in enumerate(r for r in tail[11:24] if r[7]):
+        s=(i+1)/13
+        l=[170.74-2.02*s,145.13+.12*s+.8*s*s]
+        r=[170.89-1.30*s,146.22+.19*s+.91*s*s]
+        front.append(section(l,r,row[2],1))
+    cut_arm(b,[(174.1,144.85),(174.1,145.49)],[corner,right],front+tail[24:])

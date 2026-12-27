@@ -228,7 +228,7 @@ func run() -> void:
 	# The forest path has narrow inside turns. Include both sides of
 	# every tread, across the next flight and the north and south arms.
 	for side in [.15,.85]:
-		for keys in [["shade-apron","shade-wood","shade-landing"],["shade-middle","shade-steps"],["LN136"],["LN092","LN092-outer"],["w1463673882-2","w1463673882-3"],["bridge","bridge-s","arcade-bridge"],["w533075209-0","road69:2"],["w1463673882-3","road69:1"],["LN134","LN134-outer"],["LN022","side2"],["LN108"],["w958107647"],["w958107797-1"],["side28"],["railpass:n","railpass:under"],["side3"],["side8"],["road11","road13"],["road12"],["road17:3"],["w683814427-0"],["road10:0"],["road10:1"],["LN069"],["LN130"],["side12"],["road27:2","join8"],["west-spur:0","LN061"],["shade-low"],["LN145"],["LN145:gate"],["LN079"],["LN067"],["shade-high"],["join18"],["LN114-lower"],["road40:1"],["LN029","join13"],["LN094"],["LN087:lamp","LN087:1"],["LN004"],["LN016"],["LN028"]]:
+		for keys in [["R41a"],["R41b"],["shade-apron","shade-wood","shade-landing"],["shade-middle","shade-steps"],["LN136"],["LN092","LN092-outer"],["w1463673882-2","w1463673882-3"],["bridge","bridge-s","arcade-bridge"],["w533075209-0","road69:2"],["w1463673882-3","road69:1"],["LN134","LN134-outer"],["LN022","side2"],["LN108"],["w958107647"],["w958107797-1"],["side28"],["railpass:n","railpass:under"],["side3"],["side8"],["road11","road13"],["road12"],["road17:3"],["w683814427-0"],["road10:0"],["road10:1"],["LN069"],["LN130"],["side12"],["road27:2","join8"],["west-spur:0","LN061"],["shade-low"],["LN145"],["LN145:gate"],["LN079"],["LN067"],["shade-high"],["join18"],["LN114-lower"],["road40:1"],["LN029","join13"],["LN094"],["LN087:lamp","LN087:1"],["LN004"],["LN016"],["LN028"]]:
 			var path := PackedVector3Array()
 			for key in keys:
 				var edge: Dictionary = by_id[key]
@@ -335,6 +335,53 @@ func run() -> void:
 					fails += 1
 					print("BATH FORK BLOCK ",arm," ",side," ",direction)
 				approach.reverse()
+	# N149: cross the sloping fork from each lip, including the north survey cut.
+	for pair in [["R40","R41"],["R40","R41fork"],["R41fork","R41"]]:
+		for side in [.2,.8]:
+			var turn := PackedVector3Array()
+			for i in 2:
+				var arm: Array = by_id[pair[i]].rows.duplicate()
+				if pair[i]=="R40":
+					arm.reverse()
+					arm.append_array(by_id["road40:0"].rows.slice(1,7))
+				var points := PackedVector3Array()
+				for row in arm.slice(1,arm.size() if pair[i]=="R40" else mini(arm.size()-1,7)):
+					points.append(across(row,side if pair[i]=="R40" or i==1 else 1.0-side))
+				if i==0:
+					points.reverse()
+				else:
+					turn.append(lab.point(by_id["R40"].paving_center))
+				turn.append_array(points)
+			for direction in 2:
+				turns += 1
+				if not walk_path(turn):
+					fails += 1
+					print("N149 BLOCK ",pair," ",side," ",direction)
+				turn.reverse()
+	# Blue sheet: both approaches to each flight and the turn between them.
+	for pair in [["R41fork","R41a"],["R41fork","R41b"],["R41a","R41b"]]:
+		for side in [.2,.8]:
+			var turn := PackedVector3Array()
+			for i in 2:
+				var edge: Dictionary = by_id[pair[i]]
+				var points := PackedVector3Array()
+				if pair[i]=="R41fork":
+					for j in range(edge.rows.size()-2,0,-1):
+						points.append(across(edge.rows[j],side))
+				else:
+					for j in range(1,9):
+						points.append(tread_point(edge,j,side if i==1 else 1.0-side))
+				if i==0:
+					points.reverse()
+				else:
+					turn.append(lab.point(by_id["R41fork"].paving_center))
+				turn.append_array(points)
+			for direction in 2:
+				turns += 1
+				if not walk_path(turn):
+					fails += 1
+					print("N148 BLOCK ",pair," ",side," ",direction)
+				turn.reverse()
 	# Downhill past N145, including the survey cut at x=200.
 	for side in [.18,.82]:
 		var slope := PackedVector3Array()
