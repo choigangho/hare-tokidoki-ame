@@ -1,47 +1,51 @@
-"""구덩이에서 올려다보는 끝 장면의 소리.
+"""끝 장면의 소리. 까만 동안은 이것만으로 끌고 간다. 때는 Buried.gd 와 같다.
     python3 tools/story/scenes/buried_sound.py"""
 from kit import *
 
-def puff(sec, low, high, a, up=.4):
-    return noise(sec, low, high) * np.interp(t(sec), (0, sec * up, sec), (0, a, 0))
-# 19.4초에 화면과 함께 뚝 끊긴다.
-L = 19.4
-x = noise(L, 45, 180) * .5 + .04 * noise(L, 300, 1200)
-save('buried', 'den', x * np.interp(t(L), (0, 1, L - .004, L), (0, 1, 1, 0)), .2)
-# 울음 끝의 떨리는 숨. 16초에 말을 듣고 멎는다.
-x = np.zeros(int(17 * R)); at = 0.
-while at < 14.4:
-    a = np.interp(at, (0, 14), (1., .55))
-    for k in range(3): put(x, at + k * .24, puff(.24, 900, 3600, .5 * a))
-    put(x, at + .95, puff(1.3, 350, 1800, .7 * a, .2))
-    at += 2.7
-save('buried', 'cry', x, .5)
-# 흙 속. 0초는 까매지고 5초 뒤. 숨이 갇혀서 둔하고 가깝다.
-L = 37.2; END = 37.15
+LAST, CUT = 31., 48.
+near = lambda name, much, high: band(recorded(name), 60, high) * much
+def one(x, at, k, way, much, high=9000, stretch=1.):
+    y = near(f'breath_{way}_{k % (5 if way == "in" else 6)}', much, high)
+    if stretch != 1.: y = np.interp(np.arange(0, len(y), 1 / stretch), np.arange(len(y)), y)
+    put(x, at, y); return len(y) / R
+
+# 판자 밑. 두드리기 전에 이것까지 멎는다.
+x = np.resize(recorded('bed_deep'), int(46 * R))
+keep('buried', 'den', x * ramp(46, (0, 0), (1.5, 1), (41, 1), (43.5, 0), (46, 0)), 60, -36)
+
+# 불빛이 있는 동안: 내 숨은 가깝고 가쁘다. 말을 주고받는 동안에는 낮춘다.
+L = LAST - .2
+x = np.zeros(int(L * R)); at, k = .4, 0
+while at < L - 1.4:
+    calm = float(np.interp(at, (0, 6, 10, 18, 27, 31), (.3, .2, .1, .75, .8, .6)))
+    much = np.interp(calm, (0, 1), (1.1, .42))
+    at += max(one(x, at, k, 'in', much), .5) + .12 + .3 * calm
+    at += max(one(x, at, k + 2, 'out', much), .5) + .25 + 1.2 * calm
+    k += 1
+# 아들이 크게 들이마신다. 그 뒤로 내쉬는 소리가 없다.
+put(x, 27.9, near('breath_in_3', 1.5, 9000))
+keep('buried', 'breath', x, 110, -19, 12)
+
+# 까맣다. 아내의 숨은 점점 뜸하고 길어지다 멎는다. 내 숨은 그것을 들으려고 참는다.
+L = CUT - LAST - .6
 x = np.zeros(int(L * R))
-dull = lambda sig, high: band(sig, 30, high)
-at = 0.
-put(x, at, puff(.9, 250, 2600, 1.3, .55))
-for at, a, gap in ((1.5, .8, .9), (3.6, .9, .8), (5.5, 1., .7), (7.2, 1., .6), (8.7, 1.1, .5), (10., 1.1, .5), (11.3, 1.1, .5), (12.5, 1.2, .45), (13.7, 1.2, .45), (14.8, 1.2, .45)):
-    put(x, at, puff(gap, 700, 2800, a * .8)); put(x, at + gap, puff(gap * 1.1, 200, 1300, a, .2))
-# 위에서 흙이 얹힌다. 갈수록 둔하고 멀다.
-up = np.zeros(int(L * R))
-for k in range(8):
-    at = 2.6 + k * 1.75; high = np.interp(k, (0, 7), (900, 170))
-    s = np.sin(2 * np.pi * 58 * t(.6)) * fall(.6, 12) * 1.1 + noise(.6, 60, 2000) * fall(.6, 8)
-    put(up, at, dull(s, high) * np.interp(k, (0, 7), (1.2, .8)))
-# 손뼉 두 번, 멀어지는 발소리
-for at in (19.6, 20.8): put(up, at, dull(noise(.3, 60, 900) * fall(.3, 26), 420) * .9)
-for k in range(7): put(up, 23. + k * .72, dull(np.sin(2 * np.pi * 70 * t(.3)) * fall(.3, 26), 200) * .42 * .84 ** k)
-# 16.2초에 크게 들이쉬고 참는다. 심장만 들린다.
-put(x, 16.2, puff(1.3, 500, 3200, 1.6, .7))
-at = 17.8
-while at < 35.2:
-    a = np.interp(at, (17.8, 24, 35), (.12, .3, .75))
-    for d, b in ((0, 1.), (.17, .6)): put(x, at + d, np.sin(2 * np.pi * 47 * t(.22)) * fall(.22, 17) * a * b)
-    at += np.interp(at, (17.8, 35), (.92, .55))
-for at in (30.4, 32.6, 34.1, 35.1): put(x, at, puff(.16, 200, 1100, .45, .2))
-# 못 참고 들이쉬는 숨. 한가운데서 끊긴다.
-put(x, 36.05, puff(2.2, 450, 3800, 2.2, .62))
-x = x + up
-save('buried', 'under', x * (t(L)[:len(x)] < END), .7)
+for i, (at, gap, much, long) in enumerate(((.6, .75, .62, 1.), (3., .85, .58, 1.1), (5.7, 1., .52, 1.25), (8.9, 1.2, .42, 1.5))):
+    one(x, at, i, 'in', much * .8, 3400, long); one(x, at + gap, i + 3, 'out', much, 3000, long)
+for i, (at, much) in enumerate(((1.9, .7), (4.5, .55), (7.4, .4))):
+    one(x, at, i + 1, 'in', much, 9000); one(x, at + .55, i, 'out', much, 9000)
+# 다 멎은 뒤의 내 숨 하나
+one(x, 14.2, 4, 'in', .8)
+keep('buried', 'last', x, 110, -20, 12)
+
+# 위에 얹히는 흙. 판자를 때리고 부스러기가 구른다.
+for i, (a, b) in enumerate((('soil_fall_1', 'wood_knock_1'), ('soil_fall_4', 'wood_knock_4'))):
+    x = np.zeros(int(1.8 * R)); put(x, 0, recorded(a)); put(x, .01, band(recorded(b), 60, 700) * .7); put(x, .5, recorded('crumbs_%d' % (i + 1)) * .4)
+    keep('buried', f'soil{i}', x, 60, -17, 11)
+
+# 두드림. 첫 번은 판자 밑에서, 두 번째는 자른 뒤 대리석 밑에서 들린다. knock_lid 의 두 박자는 .7초 사이
+x = recorded('knock_lid'); n = int(.69 * R)
+keep('buried', 'knock', x[:n], 45, -13, 11)
+y = np.zeros(int(1.2 * R)); put(y, 0, band(x[int(.7 * R):], 45, 420))
+keep('buried', 'through', cave(y, .5, .15), 40, -22, 11)
+x = recorded('bed_lobby'); long = 31.2
+keep('buried', 'lobby', np.resize(x, int(long * R)) * ramp(long, (0, .5), (.6, 1), (30.6, 1), (long, 0)), 70, -26)

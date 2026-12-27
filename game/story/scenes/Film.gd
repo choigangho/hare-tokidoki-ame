@@ -5,7 +5,7 @@ class_name HareStoryFilm extends Node3D
 ##     ... -- --at 31.5 --keep /tmp/a.jpg                                       그 순간 한 장
 ##     ... -- --frames /tmp/폴더 --from 0 --to 12 --fps 24                       장마다 그림으로(나눠서 함께 돌릴 수 있다)
 signal finished
-## [시작, 카메라 함수(때, 진행 0~1) -> {eye, to, fov, focus, roll, shake}]
+## [시작, 카메라 함수(때, 진행 0~1) -> {eye, to, fov, focus, roll, shake, up}]
 var shots: Array = []
 var length := 10.
 ## [때, 소리 파일이나 소리 창고의 이름, 크기 dB, 자리(없으면 화면 전체)]
@@ -105,7 +105,8 @@ func show_at(t: float) -> void:
 	var much: float = view.get("shake",.5)
 	var drift := Vector3(sin(t*1.31)+.5*sin(t*2.7+1.),sin(t*1.07+2.)+.5*sin(t*2.3),0)*.0045*much
 	var gap := eye.distance_to(goal)
-	camera.look_at_from_position(eye+drift*.6,goal+camera.basis*drift*gap*.6,Vector3.UP)
+	# 누워서 보는 눈은 정수리 쪽(up)이 위다.
+	camera.look_at_from_position(eye+drift*.6,goal+camera.basis*drift*gap*.6,view.get("up",Vector3.UP))
 	camera.rotate_object_local(Vector3.BACK,deg_to_rad(view.get("roll",0.)+sin(t*.8)*.12*much))
 	camera.fov = view.get("fov",40.)
 	var focus: float = view.get("focus",gap)

@@ -1,6 +1,6 @@
 """동영상 장면(game/story/scenes/*/sound)의 소리를 녹음으로 갈고, 남은 것은 낮은 쿵 소리를 깎는다.
     python3 tools/story/sound/film.py            먼저 make.py 를 돌려 두어야 한다. scenes/*_sound.py 를 다시 돌렸으면 이것도 다시 돌린다.
-이름과 길이를 그대로 두어 장면 코드의 때와 크기를 바꾸지 않아도 된다. 두 번 돌려도 결과가 같다(원본은 git 의 BASE 에서 읽는다). strike, drive, home, family, shrine 은 여기서 하지 않고 자기 *_sound.py 가 다듬는 것까지 한다."""
+이름과 길이를 그대로 두어 장면 코드의 때와 크기를 바꾸지 않아도 된다. 두 번 돌려도 결과가 같다(원본은 git 의 BASE 에서 읽는다). strike, drive, home, family, bulb, shrine, buried, boss, tomb 는 여기서 하지 않고 자기 *_sound.py 가 다듬는 것까지 한다."""
 import subprocess
 import tempfile
 from pathlib import Path
@@ -30,7 +30,7 @@ def put(name, x, q=3):
 
 HOME = make.OUT
 # 바탕: 이름 → [새 녹음, RMS dB]. 거의 들리지 않게 둔다. 정적이 앞에 나와야 한다.
-BEDS = {'parking/night': ('bed_woods', -20), 'buried/den': ('bed_deep', -34), 'boss/hall': ('bed_lobby', -24)}
+BEDS = {'parking/night': ('bed_woods', -20)}
 # 한 번 나는 소리: 이름 → [(때, 크기, 창고 소리)…], 가장 큰 자리의 dB
 ONES = {
     'parking/cloth': ([(0, 1, 'cloth_3')], -19),
@@ -38,7 +38,7 @@ ONES = {
     'parking/skull': ([(0, 1, 'wood_knock_2')], -17),
 }
 # 나머지는 이 아래(Hz)를 깎고, 가장 큰 자리를 이만큼(dB)으로 누른다. 엔진은 부르릉만 남기고 웅 하는 바닥은 뺀다.
-TRIM = {'parking/lid': (95, -14), 'parking/hum': (90, -20), 'parking/latch': (90, -17), 'buried/under': (90, -15), 'buried/cry': (120, -18)}
+TRIM = {'parking/lid': (95, -14), 'parking/hum': (90, -20), 'parking/latch': (90, -17)}
 
 
 def main():

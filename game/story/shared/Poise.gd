@@ -55,10 +55,13 @@ const WAYS := {
 		"l":[Vector3(.250,-.045,.190),.6,Vector3.ZERO],"r":[Vector3(-.245,-.030,.200),.6,Vector3.ZERO],
 		"keys":{"hip":[[0.,Vector3(.016,0,0)],[1.5,Vector3(-.016,0,0)],[3.,Vector3(.016,0,0)],[4.5,Vector3(-.016,0,0)],[6.,Vector3(.016,0,0)],[7.5,Vector3(-.016,0,0)],[9.,Vector3(.016,0,0)],[10.5,Vector3(-.016,0,0)],[12.,Vector3(.016,0,0)]],"Head":[[3.,Vector3.ZERO],[3.3,Vector3(0,28,0)],[5.,Vector3(0,26,0)],[5.6,Vector3.ZERO]]}},
 }
+## 버릇을 나눠 쓰는 사람들
+const ALIKE := {"father":"husband","father_swim":"husband","guest_girl":"child","village_girl":"child","guest_swim_man":"officer","guest_swim_man2":"bucho","guest_swim_woman":"clerk","guest_swim_woman2":"mother","guest_drunk":"bucho","guest_judge":"keeper","guest_judge2":"boss",
+	"guest_reporter":"husband","guest_lady":"clerk","guest_lady2":"mother","guest_lady3":"clerk","guest_oldman":"boss","guest_young":"husband"}
 static var made := {}
 
 static func of(who: String) -> Dictionary:
-	return WAYS.get({"father":"husband"}.get(who,who),WAYS.husband)
+	return WAYS.get(ALIKE.get(who,who),WAYS.husband)
 
 ## 되풀이하는 서 있는 동작 하나. 사람마다 한 번만 만들어 둔다.
 static func stand(acting: HareStoryActing) -> Animation:

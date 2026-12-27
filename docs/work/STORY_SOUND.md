@@ -17,7 +17,7 @@ body.sound.play_made("pat",.8,1.)                    # 몸이 내는 소리로
 - **큰 상승음, 영화 예고편 같은 저음 쿵, 줄곧 깔리는 음산한 웅 소리는 쓰지 않는다.** 평소에는 평범하게 두고, 터질 때 그 일이 내는 소리만 확실히 낸다. 첫 기와에 닿으면 숲이 5초 조용해진다.
 - 흙을 두 번 토닥이는 소리는 `pat` 하나뿐이다. 첫날 밤, 정원의 할아버지, 신사에서 똑같아야 한다.
 
-동영상 장면(`story/scenes/*/sound`)은 `tools/story/sound/film.py`가 같은 이름과 길이로 간다. strike, drive, home, family, bulb, shrine 은 `*_sound.py`가 다듬는 것까지 한다. 나머지는 `*_sound.py`를 다시 돌렸으면 이것도 다시 돌린다.
+동영상 장면(`story/scenes/*/sound`)은 `tools/story/sound/film.py`가 같은 이름과 길이로 간다. strike, drive, home, family, bulb, shrine, buried, boss, tomb 는 `*_sound.py`가 다듬는 것까지 한다. 나머지는 `*_sound.py`를 다시 돌렸으면 이것도 다시 돌린다.
 
 ## 어디에 무엇을 쓰나
 
