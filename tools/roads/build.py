@@ -517,6 +517,8 @@ class Graph:
         east_corner469.fit(self,nodes)
         import east_parking826
         east_parking826.fit(self,nodes)
+        import east_garden730
+        east_garden730.fit(self,nodes)
         import gable_forks
         gable_forks.fit(self,nodes)
         import temple_turn

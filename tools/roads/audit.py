@@ -770,6 +770,32 @@ def check_arcade_gate(by):
     assert abs(sum(sh.area(panels))-surface.area)<1e-6
 
 
+def check_garden730(by):
+    from scipy.ndimage import map_coordinates
+    west=by['osm_679798404.0']
+    north,south=[by[f'osm_679798406.0:{i}'] for i in (1,2)]
+    assert west['nodes'][0]==south['nodes'][0]==north['nodes'][1]
+    assert west['rows'][-1][3:7]==[716.329,498.547,716.801,500.639]
+    assert south['rows'][-1][3:7]==[727.093,482.823,724.991,483.415]
+    panels=[sh.Polygon(west['junction']),*bands(west)[1:],*bands(south)[1:],*bands(north)[1:-1]]
+    surface=sh.union_all(panels)
+    assert surface.geom_type=='Polygon' and not surface.interiors
+    assert abs(surface.area-sum(sh.area(panels)))<1e-6
+
+    # Check the chosen contour approximation, not the unknown real riser heights.
+    stair=by['osm_680495524.0']
+    assert stair['estimated'] and stair['steps']==6
+    r=np.array(stair['rows'])
+    i=np.flatnonzero(r[:,7])
+    with np.load(Path(__file__).parents[1]/'world/data/east_pagoda/dem.npz') as data:
+        h=data['h'].astype(float)/100
+    for j in (3,5):
+        ends=r[i,j:j+2]
+        z=map_coordinates(h,[ends[:,1]-100,ends[:,0]-370],order=1)
+        assert np.max(np.abs(z-(r[i,2]+r[i-1,2])/2))<.005
+        assert np.linalg.norm(np.diff(ends,axis=0),axis=1).min()>.25
+
+
 def check_parking826(by):
     east,west=[by[f'osm_123166752.0:{i}'] for i in (0,1)]
     north,neck=by['gsi_rdcl_211.0:1'],by['join106']
@@ -1181,6 +1207,7 @@ def check(d):
     check_hill572(by_id)
     check_gate593(by_id)
     check_limit889(by_id)
+    check_garden730(by_id)
     check_parking826(by_id)
     check_corner469(by_id)
     check_hill503(by_id)
@@ -1867,7 +1894,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==257
+    assert len(patches)==258
     # Nine port junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -1949,6 +1976,7 @@ def check(d):
         expected["osm_403817511.0:3"]=4
         expected["osm_123167464.0:2"]=3
         expected["osm_123166752.0:1"]=3
+        expected["osm_679798404.0"]=3
         expected.update({k:3 for k in ("hill503:blind","osm_403817510.0:0","osm_403817510.0:1")})
         expected.update({f"osm_403817511.0:{i}":3 for i in (4,5,6)})
         expected["osm_123167321.0:4"]=3
