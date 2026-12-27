@@ -3,9 +3,16 @@ class_name HareDawn extends Node3D
 ## 켜기: Godot --path game res://story/mountain/Dawn.tscn
 enum Stage { CAR, HAUL, DIG, ROOF, INSIDE, OUT, COVER, END }
 const SHAKES := 3
+## 할 일 한 줄. 흐름(story/flow)이 읽어 화면에 띄운다.
+const TASKS := ["트렁크를 연다","풀숲 안쪽, 안 보이는 데까지 끌고 간다","묻을 자리를 판다","구멍을 넓히고 내려가 본다","집 안을 둘러본다","밖으로 나간다","시체를 넣고 도로 덮는다",""]
+signal finished
 ## 주인공 몸만 있는 그림 층
 const FIGURE := 4
 var stage := Stage.CAR
+var goal: String:
+	get: return TASKS[stage]
+## 익숙하지 않으면 오래 걸리는 장면이라 건너뛰기를 늦게 권한다.
+var patience := 150.
 var body: HareBody
 var slope := HareSlope.new()
 ## 판 데마다 하나. 기와를 처음 뺀 구덩이가 grave 가 되고 그 밑에 집이 놓인다.
@@ -112,6 +119,7 @@ func _ready() -> void:
 	lights()
 	guide.body = body
 	add_child(guide)
+	HareStoryTell.of(self)
 	body.shovel.loose = false
 	body.shovel.belted = true
 	body.shovel.opens = open_ground
@@ -134,13 +142,24 @@ func _ready() -> void:
 		checker.set("yard",self)
 		add_child(checker)
 
-# 만드는 동안 끌고 올라오는 길을 건너뛰고 숲에서 시작한다(-- --woods).
+## 막힌 대목을 건너뛴다. 끌고 가는 데까지는 숲에 다 온 것으로, 그 뒤로는 다 덮은 것으로 한다.
+func skip() -> void:
+	if stage<=Stage.HAUL:
+		if body.act==HareBody.Act.WALK:
+			woods()
+			stage = Stage.DIG
+	elif stage!=Stage.END:
+		stage = Stage.END
+
+# 끌고 올라오는 길을 건너뛰고 숲에서 시작한다. 만드는 동안에는 -- --woods 로 켠다.
 func woods() -> void:
-	open_trunk()
+	if not trunk_open:
+		open_trunk()
 	trunk_ready = true
 	bundle.pass_by(shell,false)
-	tray.queue_free()
-	tray = null
+	if tray:
+		tray.queue_free()
+		tray = null
 	var lie := Vector3(3.4,slope.ground(3.4,-36.6)+.3,-36.6)
 	bundle.fold(Transform3D(Basis(Vector3.BACK,Vector3.RIGHT,Vector3.UP),lie),.1,.1)
 	bundle.arms(Transform3D(Basis(Vector3.BACK,Vector3.RIGHT,Vector3.UP),lie),1.,.4)
@@ -1220,9 +1239,8 @@ func follow(dt: float) -> void:
 		covered = grave.buried_by()>.16 and grave.bare(.05).size()<=2
 	if stage==Stage.COVER and covered:
 		stage = Stage.END
-	if stage==Stage.END and over<9.:
+	if stage==Stage.END and over<6.:
 		over += dt
 		guide.veil.color.a = smoothstep(2.5,5.5,over)
-		if over>6.:
-			guide.words.visible = true
-			guide.words.text = "첫 장면은 여기까지"
+		if over>=6.:
+			finished.emit()

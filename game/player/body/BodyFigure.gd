@@ -135,6 +135,9 @@ func wear(shown: MeshInstance3D) -> void:
 			var spot := points[order[i]]
 			if label in ["shirt","skin","tie"] and absf(spot.x)<.5:
 				a = -1.
+			# 바지 허리춤은 겉옷 안쪽에 있어, 겉옷을 잘라 메운 자리로 테두리만 비친다.
+			if label=="trousers" and spot.y>1.04:
+				a = -1.
 			var some := maxf(a,maxf(b,c))>0. if label=="jacket" else minf(a,minf(b,c))>0.
 			for pair: Array in [[low,some and label!="hair"],[high,minf(a,minf(b,c))<=0. or label=="hair"]]:
 				if pair[1]:
