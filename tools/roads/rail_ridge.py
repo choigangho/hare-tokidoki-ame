@@ -1,0 +1,76 @@
+"""Two N271 landings and the missing ridge connection above the tiled lane."""
+import sys
+from survey import ROOT
+from arcade_end import junction
+from east_switchback import relocate
+from east_passage import cap
+from field import section as s
+from west_turn import set_rows
+
+
+def fit(g,nodes):
+    by={e['id']:e for e in g.edges}
+    if 'LN011:0' not in by:return
+    sys.path.append(str(ROOT/'tools/world'))
+    import tile_pass,ridge_link
+    west,mid,east,up,down,low=[by[k] for k in
+        ('R33w','R33e','R39','LN127','LN081','LN011:0')]
+    a,b=mid['nodes']
+    top=up['nodes'][0]
+    relocate(g,nodes,a,[115.57,81.64,29.33])
+    relocate(g,nodes,b,[119.10,83.61,29.15])
+    relocate(g,nodes,top,[98.85,100.725,39.95])
+    src='N271/N267 + bay_stairs, tile_pass mouths / interpolated apron'
+    bank=[[116.52,83.26],[117.30,81.65],[115.13,79.98],[114.09,81.14],
+          [114.51,81.25],[115.99,82.63]]
+    toe=[[118.62,85.54],[120.43,84.38],[120.18,83.40],[119.16,82.39],
+         [118.52,82.31],[117.70,84.30]]
+    rows=west['rows'][:43]
+    for i,row in enumerate(rows[-13:]):
+        row[2]=round(row[2]-(i+1)*.033,3)
+        row[:2]=[round((row[k]+row[k+2])/2,3) for k in (3,4)]
+    cap(nodes,west,bank,2,rows)
+    junction(g,nodes[a],bank,src)(mid,0,[
+        s([117.02,83.47],[117.69,81.90],29.27),
+        s([117.38,83.90],[118.10,82.11],29.21)],b)
+    cap(nodes,mid,toe,4,mid['rows'])
+    junction(g,nodes[b],toe,src)(east,0,east['rows'][4:],east['nodes'][1])
+    rows=down['rows'][:-10]
+    rows.extend([s([120.32,81.48],[121.17,82.19],28.395,1),
+                 s([120.10,81.62],[121.04,82.43],28.59,1),
+                 s([119.87,81.77],[120.89,82.64],28.78,1),
+                 s([119.65,81.93],[120.72,82.89],28.97,1),
+                 s([119.46,82.08],[120.53,83.06],29.15,1),
+                 s([119.30,82.25],[120.34,83.25],29.15)])
+    cap(nodes,down,toe,2,rows)
+    for edge in (west,mid,east,down):set_rows(edge,edge['rows'],src)
+
+    # The courses run uphill, opposite our direction. Transfer the riser
+    # flag with its interval, not with its original endpoint.
+    def reverse(courses):
+        return [s(*p,h,int(step)) for p,q,h,k,step in reversed(courses)]
+    seam=s([99.08,101.49],[98.62,99.96],39.95)
+    flight=tile_pass.courses(ROOT/'game/assets/map/world_v11.json')
+    cap(nodes,up,bank,4,[seam]+reverse(flight[3:-2])+[
+        s([115.85,82.77],[114.49,81.39],29.33,1),
+        s([115.92,82.70],[114.50,81.32],29.33)])
+    set_rows(up,up['rows'],'tile_pass.courses / N271 lower flight and ridge seam')
+
+    n=g.node([73.79,112.08],41.09)[0]
+    assert n==len(nodes)
+    nodes.append([73.79,112.08,41.09])
+    high=dict(id='LN011:ridge',nodes=[low['nodes'][0],n],kind='계단',layer=0)
+    link=dict(id='ridge-link',kind='계단',layer=0)
+    g.edges.extend([high,link])
+    ring=[[74.72,112.17],[74.21,111.44],[72.95,112.10],[73.51,113.22],[74.78,112.42]]
+    src='N191 lane_net + ridge_link.courses / estimated fork'
+    rows=low['rows']
+    cap(nodes,high,ring,3,rows[:30]+[s([74.88,112.59],[73.61,113.39],41.09,1),s([74.83,112.50],[73.56,113.31],41.09)])
+    set_rows(high,high['rows'],src)
+    arms=junction(g,nodes[n],ring,src,[0,1,3])
+    arms(link,0,reverse(ridge_link.courses()[2:])+[seam],top)
+    rows=[s([74.04,111.19],[72.77,111.88],41.09)]+rows[35:]
+    for i,row in enumerate(rows[1:15]):
+        row[2]=round(row[2]+.67*(14-i)/14,3)
+    arms(low,1,rows,low['nodes'][1])
+    for edge in (low,link):set_rows(edge,edge['rows'],src)

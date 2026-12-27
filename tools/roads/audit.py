@@ -761,7 +761,7 @@ def check_ridge_steps(by):
         if 'paving' in e:
             p=e['paving']
             panels.extend(sh.Polygon([e['paving_center'],a,b]) for a,b in zip(p,p[1:]+p[:1]))
-        if 'junction' in e:panels.append(sh.Polygon(e['junction']))
+        if 'junction' in e and key!='R39':panels.append(sh.Polygon(e['junction']))
     surface=sh.union_all(panels)
     assert surface.geom_type=='Polygon' and not surface.interiors
     assert abs(sum(sh.area(panels))-surface.area)<1e-6
@@ -968,9 +968,19 @@ def check(d):
     joined=sh.union_all(panels)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(panels))-joined.area)<1e-6
+    assert by_id['LN127']['steps']==61 and by_id['ridge-link']['steps']==10
+    assert by_id['ridge-link']['rows'][-1]==by_id['LN127']['rows'][0]
+    for key in ('R33w','R33e','R39','LN081','LN127'):
+        e=by_id[key]
+        strip=bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None]
+        assert sh.is_valid(strip).all()
     low=by_id['LN011:0']['rows']
     assert by_id['side11']['rows'][1][3:7]==low[-1][5:7]+low[-2][5:7]
-    woods=[*bands(by_id['LN011:0']),*bands(by_id['LN011:1']),*bands(by_id['side11'])[1:]]
+    woods=[sh.Polygon(by_id['R33e']['junction']),sh.Polygon(by_id['R39']['junction']),
+           *bands(by_id['R33w'])[:-1],*bands(by_id['R33e'])[1:-1],*bands(by_id['R39'])[1:10],
+           *bands(by_id['LN127'])[:-1],*bands(by_id['LN081'])[:-1],
+           sh.Polygon(by_id['ridge-link']['junction']),*bands(by_id['ridge-link'])[1:],
+           *bands(by_id['LN011:ridge'])[:-1],*bands(by_id['LN011:0'])[1:],*bands(by_id['LN011:1']),*bands(by_id['side11'])[1:]]
     path=sh.union_all(woods)
     assert path.geom_type=='Polygon' and not path.interiors
     assert abs(sum(sh.area(woods))-path.area)<1e-6
@@ -1339,7 +1349,7 @@ def check(d):
     joined=sh.union_all(roof_pad)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(roof_pad))-joined.area)<1e-6
-    assert len(patches)==177
+    assert len(patches)==180
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']
@@ -1394,6 +1404,7 @@ def check(d):
         expected.update({k:3 for k in ('osm_123167427.0:2','osm_123167427.0:3',
                                         'osm_454313736.0:1','osm_599997417.0:yard','osm_599997417.0:2')})
         expected.update({k:3 for k in ('osm_123166756.0:1','osm_1151227577.0:1')})
+        expected.update({k:3 for k in ('R33e','R39','ridge-link')})
         mouths=[e['mouth' if e['nodes'][0]==n else 'end_mouth'] for e in arms]
         assert len(arms)==expected.get(owner['id'],4) and sorted(mouths)==sorted(owner['open_sides'])
         grid=d['ground']

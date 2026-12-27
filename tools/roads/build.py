@@ -469,6 +469,8 @@ class Graph:
         import west_turn
         west_turn.fit(self.edges,nodes)
         import locked
+        import rail_ridge
+        rail_ridge.fit(self,nodes)
         locked.shade_lip(self.edges)
         for e in self.edges:
             key=e['id']
