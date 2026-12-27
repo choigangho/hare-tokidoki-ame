@@ -139,7 +139,9 @@ func make_road(e: Dictionary) -> void:
 		var edge_r := right
 		var strip: Dictionary = e.get("paved_strip", {})
 		var split := not strip.is_empty() and i >= int(strip.first) and i <= int(strip.last)
-		var tread_y := maxf(l.y,left.y-float(strip.riser)) if split and strip.has("riser") else l.y
+		var tread_y := l.y
+		if split and strip.has("riser"):
+			tread_y = move_toward(left.y,l.y,float(strip.riser)) if b[7] else left.y
 		var on_left: bool = split and strip.side != "right"
 		var on_right: bool = split and strip.side != "left"
 		if split:

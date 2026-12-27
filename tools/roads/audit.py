@@ -95,15 +95,24 @@ def check(d):
         assert arm['steps']==count and strip['side']=='left'
         assert 0<strip['fraction']<.5 and 0<strip['riser']<=.30
         assert [i for i,r in enumerate(arm['rows']) if r[7]]==list(range(strip['first'],strip['last']+1))
+    for name,side,count,other in [('vine-low','left',21,'LN138'),('vine-high','right',15,'LN095')]:
+        e=by_id[name]
+        strip=e['paved_strip']
+        assert e['steps']==count and strip['side']==side
+        assert .4<strip['fraction']<.45 and 0<strip['riser']<=.17
+        assert all(strip['first']<=i<=strip['last'] for i,r in enumerate(e['rows']) if r[7])
+        assert e['rows'][-1][3:7]==by_id[other]['rows'][-1][5:7]+by_id[other]['rows'][-1][3:5]
+    assert by_id['LN060']['rows'][-1]==by_id['LN147']['rows'][0]
+    assert 'LN086' not in by_id and 'LN096' not in by_id
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==3
+    assert len(patches)==4
     for owner in patches:
         n=owner['nodes'][0]
         outline=owner['junction']
         surface=sh.Polygon(outline)
         assert surface.is_valid and surface.contains(sh.Point(d['nodes'][n][:2]))
         arms=[e for e in roads if n in e['nodes']]
-        assert len(arms)==(3 if owner['id']=='LN058' else 4) and sorted(e['mouth'] for e in arms)==sorted(owner['open_sides'])
+        assert len(arms)==(3 if owner['id'] in ('LN058','LN060') else 4) and sorted(e['mouth'] for e in arms)==sorted(owner['open_sides'])
         grid=d['ground']
         lo,hi=(np.array(surface.bounds).reshape(2,2)-grid['origin'])/grid['spacing']
         x,y=np.floor(lo).astype(int)
@@ -133,6 +142,7 @@ def check(d):
             assert e['id'] not in ('tile-s','tile-n','school-pass')
             assert not e['layer'] and not e.get('paved_strip')
         r=np.array(e['rows'])
+        assert np.isin(r[:,7],[0,1]).all(),e['id']
         assert int(r[1:,7].sum())==e['steps'],e['id']
         assert np.all(abs(np.diff(r[:,2])[r[1:,7]==1])<=.30001),e['id']
         # Even the highest of the surrounding grid vertices must be below

@@ -894,3 +894,117 @@ def bamboo(g):
     replace(upper,hill,'N042 h000 / stone_ridge.CLIMB / upper tie-in estimated')
     for e in (east,upper):e['paved_strip']['riser']=s['RISER']
     g.edges.append(upper)
+
+
+def vine(g):
+    """N084–N065: offset strip, sloping treads and one common fork."""
+    import json
+    from survey import ROOT
+    v=json.loads((ROOT/'game/world/districts/west/VineLane.json').read_text())
+    axis=np.array(v['axis'])
+    dist=np.r_[0,np.linalg.norm(np.diff(axis[:,:2],axis=0),axis=1).cumsum()]
+    way=np.gradient(axis[:,:2],axis=0)
+    normals=way[:,::-1]*[1,-1]/np.linalg.norm(way,axis=1)[:,None]
+    def row(s,reverse=False):
+        x,y,z=[np.interp(s,dist,col) for col in axis.T]
+        n=np.array([np.interp(s,dist,col) for col in normals.T])
+        pair=[[x,y]+n*v[key] for key in ('left','right')]
+        if reverse:pair.reverse()
+        return section(*pair,z)
+
+    by={e['id']:e for e in g.edges}
+    # Reuse the two redundant ends of the LN060/086/096 triangle as
+    # breakpoints between the surveyed flights and the connecting lanes.
+    for key in ('LN086','LN096'):
+        g.edges.remove(by[key])
+        g.omit.append([key,'N065 삼거리 공통 참과 LN060 옆길에 통합'])
+    lo=g.nodes.pop((83.65,196.92))[0]
+    hi=g.nodes.pop((81.65,197.67))[0]
+    start,end=row(0),row(dist[-1])
+    g.nodes[tuple(start[:2])]=[lo,start[2]]
+    g.nodes[tuple(end[:2])]=[hi,end[2]]
+    foot=by['LN138']
+    foot['nodes'][1]=lo
+    replace(foot,foot['rows'][:10]+[
+        section((91.76,169.35),(92.45,171.29),65.47,1),
+        section((90.96,169.68),(91.76,171.70),65.63,1),
+        section((89.93,170.32),(91.18,172.05),65.78,1),
+        section((89.11,170.96),(90.67,172.54),65.94,1),
+        section((88.31,171.87),(90.20,173.12),66.10,1),
+        section((87.75,172.78),(89.88,173.73),66.27,1),
+        section((87.43,173.55),(89.69,174.14),66.45,1),
+        section((87.21,174.19),(89.60,174.59),66.64,1),
+        section((87.15,174.80),(89.59,174.96),66.81,1),start],
+        'N114 h135 / GSI 2221 to VineLane, lower bend estimated')
+    ridge=by['LN095']
+    ridge['nodes'][1]=hi
+    rows=[r for r in ridge['rows'] if r[0]<68.0]
+    rows.append(section(end[5:7],end[3:5],end[2]))
+    replace(ridge,rows,'N048 h270 / bamboo_turn.SOUTH to VineLane / middle grade estimated')
+
+    c=(82.88,196.10)
+    height=74.53
+    node=g.node(c,height)[0]
+    ring=[(81.55,195.35),(83.01,197.25),(84.39,196.26),(82.83,194.40)]
+    def arm(e,side,stop):
+        a,b=np.array(ring[side:side+2])
+        n=(b-a)/np.linalg.norm(b-a)
+        e.update(mouth=side,shared_start=True,keep_sections=True,nodes=[node,stop])
+        return [section(c-n*.20,c+n*.20,height),section(a,b,height)]
+
+    branch=by['LN060']
+    rows=arm(branch,1,by['LN147']['nodes'][0])
+    # N065 h315: the drain and hedge converge at the rock. Do not
+    # widen to the full branch polygon (it also includes the verge).
+    rows.extend([section((83.07,197.79),(84.42,196.82),74.65),
+                 section((83.27,198.23),(84.54,197.43),74.75),
+                 section((83.59,198.70),(84.79,197.97),74.86),
+                 section((83.93,199.22),(85.04,198.57),74.96),
+                 section((84.26,199.82),(85.36,199.21),75.07),
+                 section((84.56,200.49),(85.72,199.86),75.17),
+                 section((84.82,201.16),(86.11,200.44),75.26),
+                 section((85.07,201.85),(86.54,200.86),75.33),
+                 by['LN147']['rows'][0]])
+    replace(branch,rows,'N065 h315 / VineLane branch + LN147, grade estimated')
+    branch.update(junction=ring,open_sides=[0,1,2])
+    for key,rev,stop in [('low',True,lo),('high',False,hi)]:
+        cfg=v[key]
+        e=dict(id='vine-'+key,layer=0)
+        rows=arm(e,2 if rev else 0,stop)
+        # Blend the two entries onto the level shared landing.
+        entry=row(21 if rev else 24.5,rev)
+        entry[2]=74.20 if rev else 74.83
+        rows.append(entry)
+        first=len(rows)
+        cuts=cfg['start']+cfg['going']*np.arange(cfg['count'])
+        if rev:cuts=cuts[::-1]
+        for s in cuts:
+            lip=row(s,rev)
+            if rev and s>17:
+                lip[2]=round(lip[2]+.33*(s-17)/4,3)
+            # The path itself rises underneath each shallow concrete lip.
+            # Retain an intermediate point when the combined rise exceeds
+            # the character step limit. It is not a second riser.
+            if abs(lip[2]-rows[-1][2])>.295:
+                a,b=np.array([rows[-1],lip])
+                t=max(.36,1-.26/abs(b[2]-a[2]))
+                sample=np.round(a[:7]+(b[:7]-a[:7])*t,3)
+                rows.append([*sample,0,1])
+            lip[7]=1
+            rows.append(lip)
+        if not rev:
+            # N065 h180: five lips from the rail post to the tree, with
+            # decreasing skew. The side nearer the drain is a continuous ramp.
+            assert len(rows)==3+cfg['count']
+            rows[2:6]=[
+                section((81.48,195.44),(82.77,197.39),74.68,1),
+                section((80.90,195.79),(82.04,197.68),74.87,1),
+                section((80.06,195.94),(81.08,198.17),75.08,1),
+                section((79.38,196.15),(80.20,198.55),75.32,1),
+                section((78.68,196.60),(79.33,198.89),75.57,1)]
+            first=2
+        e['paved_strip']=dict(first=first,last=len(rows)-1,side='left' if rev else 'right',
+            fraction=(v['right']-v['split'])/(v['right']-v['left']),riser=cfg['riser'])
+        rows.append(section(start[5:7],start[3:5],start[2]) if rev else end)
+        replace(e,rows,'VineLane axis / N084 h000 + N065 h180 / individual rises estimated')
+        g.edges.append(e)

@@ -43,10 +43,26 @@ def plate(cache,X,Y,d,S=720):
             for e in d['edges']:
                 if not LineString([p[:2] for p in e['rows']]).intersects(box(X,Y,X+100,Y+100)):continue
                 if 'junction' in e:canvas.polygon([tr(p) for p in e['junction']],palette['찻길']+'dd')
-                rows=e['rows'][1:] if 'mouth' in e else e['rows']
-                for u,v in zip(rows,rows[1:]):
+                rows=e['rows']
+                for k,(u,v) in enumerate(zip(rows,rows[1:]),1):
+                    if k==1 and e.get('shared_start'):continue
+                    if k==len(rows)-1 and e.get('shared_end'):continue
                     canvas.polygon([tr(u[3:5]),tr(v[3:5]),tr(v[5:7]),tr(u[5:7])],palette[e['kind']]+'dd')
-                    if v[7]:canvas.line([tr(v[3:5]),tr(v[5:7])],'#fff5be',1)
+                    if not v[7]:continue
+                    a,b=np.array(v[3:7],float).reshape(2,2)
+                    strip=e.get('paved_strip')
+                    if strip and strip['first']<=k<=strip['last']:
+                        inset=(b-a)*strip['fraction']
+                        if strip['side']!='right':a+=inset
+                        if strip['side']!='left':b-=inset
+                    cuts=[a]
+                    for start,end,t0,t1,width in e.get('tracks',[]):
+                        if start<=k<=end:
+                            t=t0+(t1-t0)*(k-start+1)/(end-start+1)
+                            cuts.extend(a+(b-a)*(t+off) for off in (-width/2,width/2))
+                    cuts.append(b)
+                    for l,h in zip(cuts[::2],cuts[1::2]):
+                        canvas.line([tr(l),tr(h)],'#fff5be',1)
         else:
             for p in world['lanes']+world['roads']:
                 canvas.line(list(map(tr,p['pts'])),'#df6427bd',round(p.get('w',p.get('w_med',1.5))*S/100),joint='curve')
@@ -70,7 +86,13 @@ def profiles(cache,d):
             for k in range(1,len(r)):
                 if np.isfinite(z[k-1:k+1]).all():draw.line([pt(k-1,z[k-1]),pt(k,z[k])],'#b3a58a',3)
                 line=[pt(k-1,r[k-1,2]),pt(k,r[k,2])]
-                if r[k,7]:line.insert(1,pt(k,r[k-1,2]))
+                if r[k,7]:
+                    base=r[k-1,2]
+                    strip=e.get('paved_strip')
+                    if strip and 'riser' in strip and strip['first']<=k<=strip['last']:
+                        # Follow the actual inclined tread, including descending runs.
+                        base=r[k,2]+np.clip(base-r[k,2],-strip['riser'],strip['riser'])
+                    line.insert(1,pt(k,base))
                 draw.line(line,'#1c6591',2)
         page.save(cache/f'profile-{start}.png')
 if __name__=='__main__':

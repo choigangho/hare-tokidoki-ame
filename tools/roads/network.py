@@ -191,6 +191,7 @@ def generate(cache,expand):
     if expand:field.temple(g)
     consolidate(g)
     field.bamboo(g)
+    field.vine(g)
     g.save(area)
     return g
 
