@@ -500,7 +500,7 @@ func wash_hands() -> void:
 	ease_to(sets.cubicle,"rotation:y",-PI/2+1.5,1.6)
 	await wait(.5)
 	await gaze(sets.spots.stall+Vector3(0,1.55,0),.7)
-	await march("과장",[Vector3(3.55,0,13.75)],.8)
+	await march("과장",[Vector3(3.6,0,14.0)],.8)
 	turn_to("과장",body.global_position)
 	talking = false
 	await talk("과장",[["과장","소매에 흙 묻었어요."],["나","…아. 분갈이를 해서요."],["과장","화분이 꽤 컸나 봐요."]])
