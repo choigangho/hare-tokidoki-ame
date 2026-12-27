@@ -212,6 +212,8 @@ def generate(cache,expand):
     forest_turns.west_fork(g)
     import station_return
     station_return.connect(g)
+    import fern_lane
+    fern_lane.connect(g)
     from ridge_yard import connect
     connect(g)
     compact(g)
