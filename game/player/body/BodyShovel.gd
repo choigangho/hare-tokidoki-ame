@@ -13,6 +13,8 @@ const LONG := 1.06
 const REACH := 2.4
 ## 지금 집을 수 있는지. 장면이 끈다.
 var loose := true
+const SOIL := "res://assets/textures/cc0/Ground037/Ground037_1K-JPG_Color.jpg"
+const SOIL_BUMPS := "res://assets/textures/cc0/Ground037/Ground037_1K-JPG_NormalGL.jpg"
 var body: HareBody
 var held := false
 var stuck_at := Transform3D.IDENTITY
@@ -114,7 +116,7 @@ func rod(root: Node3D,a: Vector3,b: Vector3,r: float,skin: Material) -> void:
 
 static var crumbs := {}
 
-## 반지름 1m 의 울퉁불퉁한 흙덩이. 면마다 꺾여 부서진 흙처럼 보인다.
+## 반지름 1m 의 울퉁불퉁한 흙덩이. 삽과 천장의 흙에 쓴다.
 static func crumble(seed_of: int) -> ArrayMesh:
 	if crumbs.has(seed_of):
 		return crumbs[seed_of]
@@ -131,7 +133,6 @@ static func crumble(seed_of: int) -> ArrayMesh:
 	fine.frequency = 2.6
 	var sheet := SurfaceTool.new()
 	sheet.begin(Mesh.PRIMITIVE_TRIANGLES)
-	sheet.set_smooth_group(-1)
 	for p in ball.get_faces():
 		sheet.add_vertex(p*(.86+rough.get_noise_3dv(p)*.75+fine.get_noise_3dv(p)*.4))
 	sheet.generate_normals()
@@ -144,7 +145,13 @@ func clod() -> Node3D:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 11
 	var earth := StandardMaterial3D.new()
-	earth.albedo_color = Color(.19,.135,.095)
+	earth.albedo_color = Color(.34,.25,.2)
+	earth.albedo_texture = HarePictures.file(ProjectSettings.globalize_path(SOIL),false)
+	earth.normal_enabled = true
+	earth.normal_texture = HarePictures.file(ProjectSettings.globalize_path(SOIL_BUMPS),true)
+	earth.normal_scale = 1.6
+	earth.uv1_triplanar = true
+	earth.uv1_scale = Vector3.ONE*.25
 	earth.roughness = 1.
 	for i in range(17):
 		var r := dice.randf_range(.018,.055)

@@ -74,8 +74,6 @@ func dress(shown: MeshInstance3D) -> void:
 				color = Color(.16,.15,.15)
 			elif p.y<.98:
 				color = body.trousers
-			# 가슴 위쪽을 뗄 선에서 떨어진 거리. 양수면 남는 쪽이다.
-			color.a = clampf(.5+rim(p)*2.,0.,1.)
 			tint.append(color)
 		parts[Mesh.ARRAY_COLOR] = tint
 		var order: PackedInt32Array = parts[Mesh.ARRAY_INDEX]
@@ -85,16 +83,16 @@ func dress(shown: MeshInstance3D) -> void:
 			var a := rim(points[order[i]])
 			var b := rim(points[order[i+1]])
 			var c := rim(points[order[i+2]])
-			# 선에 걸친 면은 양쪽에 모두 넣고, 보이는 몸 쪽은 셰이더가 선을 따라 자른다.
+			# 선에 걸친 면은 양쪽에 모두 넣고, 보이는 몸 쪽은 선까지 당겨 끝을 가지런히 한다.
 			for pair: Array in [[low,maxf(a,maxf(b,c))>0.],[high,minf(a,minf(b,c))<=0.]]:
 				if pair[1]:
 					pair[0].append_array([order[i],order[i+1],order[i+2]])
 		var flags: int = shown.mesh.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
-		for pair: Array in [[low,trunk],[high,top]]:
-			if pair[0].is_empty():
-				continue
-			parts[Mesh.ARRAY_INDEX] = pair[0]
-			pair[1].add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,parts,[],{},flags)
+		if not high.is_empty():
+			parts[Mesh.ARRAY_INDEX] = high
+			top.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,parts,[],{},flags)
+		if not low.is_empty():
+			trunk.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,sew(parts,low),[],{},flags)
 	cloth = ShaderMaterial.new()
 	cloth.shader = preload("Suit.gdshader")
 	cloth.set_shader_parameter("veil",veil)
@@ -104,17 +102,74 @@ func dress(shown: MeshInstance3D) -> void:
 	head.mesh = top
 	head.skeleton = shown.skeleton
 	head.skin = shown.skin
-	var whole := cloth.duplicate() as ShaderMaterial
-	whole.set_shader_parameter("open_top",false)
-	shown.material_override = cloth
-	head.material_override = whole
 	for one: MeshInstance3D in [shown,head]:
+		one.material_override = cloth
 		one.extra_cull_margin = 2.
 	skins.append(shown)
 	head_skins.append(head)
 
+## 가슴 위쪽을 뗄 선에서 떨어진 거리. 양수면 남는 쪽이다.
 func rim(p: Vector3) -> float:
 	return maxf(absf(p.x)-.19,1.16-p.y)
+
+# 떼어 낸 자리(허리와 두 어깨)를 도톰하게 메운다. 내려다볼 때 옷 속이 비어 보이지 않는다.
+func sew(parts: Array,low: PackedInt32Array) -> Array:
+	var made := parts.duplicate(true)
+	var points: PackedVector3Array = made[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = made[Mesh.ARRAY_NORMAL]
+	var count := points.size()
+	var pulled := {}
+	for i in low:
+		var p := points[i]
+		if rim(p)>0. or pulled.has(i):
+			continue
+		pulled[i] = 0 if p.y-1.16<.19-absf(p.x) else (1 if p.x<0. else 2)
+		points[i] = Vector3(p.x,1.16,p.z) if pulled[i]==0 else Vector3(signf(p.x)*.19,p.y,p.z)
+	var edges := {}
+	for i in range(0,low.size(),3):
+		for k in range(3):
+			edges[[points[low[i+k]].snappedf(.0001),points[low[i+(k+1)%3]].snappedf(.0001)]] = true
+	var rims := [[],[],[]]
+	for i in range(0,low.size(),3):
+		for k in range(3):
+			var a := low[i+k]
+			var b := low[i+(k+1)%3]
+			if pulled.has(a) and pulled.has(b) and not edges.has([points[b].snappedf(.0001),points[a].snappedf(.0001)]):
+				rims[pulled[a]].append([a,b])
+	# 덮개는 점을 새로 만든다. 가장자리는 옷의 결을 반쯤 이어받아 둥글게 보인다.
+	var from := PackedInt32Array()
+	var order := low.duplicate()
+	for part in range(3):
+		if rims[part].is_empty():
+			continue
+		var out: Vector3 = [Vector3.UP,Vector3.RIGHT,Vector3.LEFT][part]
+		var middle := Vector3.ZERO
+		for edge: Array in rims[part]:
+			middle += (points[edge[0]]+points[edge[1]])*.5/rims[part].size()
+		var nearest: int = rims[part][0][0]
+		for edge: Array in rims[part]:
+			if points[edge[0]].distance_to(middle)<points[nearest].distance_to(middle):
+				nearest = edge[0]
+		var hub := count+from.size()
+		from.append(nearest)
+		points.append(middle+out*.035)
+		normals.append(out)
+		for edge: Array in rims[part]:
+			order.append_array([count+from.size()+1,count+from.size(),hub])
+			for i: int in edge:
+				from.append(i)
+				points.append(points[i])
+				normals.append((normals[i]+out).normalized())
+	made[Mesh.ARRAY_VERTEX] = points
+	made[Mesh.ARRAY_NORMAL] = normals
+	for kind in range(Mesh.ARRAY_TANGENT,Mesh.ARRAY_INDEX):
+		if made[kind]==null or made[kind].is_empty():
+			continue
+		var wide: int = made[kind].size()/count
+		for i in from:
+			made[kind].append_array(made[kind].slice(i*wide,(i+1)*wide))
+	made[Mesh.ARRAY_INDEX] = order
+	return made
 
 func show_outside(on: bool) -> void:
 	outside = on
