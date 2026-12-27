@@ -450,6 +450,31 @@ def check_bath_mouths(by):
     assert by['bath-lower']['rows'][-1]==by['bath-exit']['rows'][0]
 
 
+def check_ridge_steps(by):
+    panels=[]
+    for key in ('LN092','LN092-outer','LN071','LN136','R38','R39','LN134','LN119','LN143'):
+        e=by[key]
+        pieces=bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None]
+        if key in ('LN092-outer','LN119','LN134','LN143','R38'):pieces=pieces[:12]
+        if key=='R39':pieces=pieces[-10:]
+        panels.extend(pieces)
+        if 'paving' in e:
+            p=e['paving']
+            panels.extend(sh.Polygon([e['paving_center'],a,b]) for a,b in zip(p,p[1:]+p[:1]))
+        if 'junction' in e:panels.append(sh.Polygon(e['junction']))
+    surface=sh.union_all(panels)
+    assert surface.geom_type=='Polygon' and not surface.interiors
+    assert abs(sum(sh.area(panels))-surface.area)<1e-6
+    assert by['LN092']['rows'][-1]==by['LN092-outer']['rows'][0]
+    assert by['LN092']['steps']==4 and by['LN071']['steps']==9
+    assert not any(r[7] for r in by['LN071']['rows'][:6])
+    stair=np.array(by['LN136']['rows'])
+    assert by['LN136']['steps']==4+91+12
+    assert np.max(np.abs(np.diff(stair[:,2])))<.18
+    assert sum(np.linalg.norm(np.diff(stair[5:97,:2],axis=0),axis=1)>.72)==5
+    assert not np.any(stair[97:100,7]) and np.all(stair[100:112,7])
+
+
 def check(d):
     roads=d['edges']
     assert not audit(d)
@@ -460,6 +485,7 @@ def check(d):
     check_rail_walk(by_id)
     check_bath_fork(by_id)
     check_bath_mouths(by_id)
+    check_ridge_steps(by_id)
     check_waterfront(by_id)
     check_tree(by_id)
     check_ferry(by_id)
@@ -817,14 +843,14 @@ def check(d):
     assert merged.geom_type=="Polygon" and not merged.interiors
     assert abs(merged.area-sum(sh.area(surfaces)))<1e-6
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==73
+    assert len(patches)==74
     for owner in patches:
         n=owner['nodes'][0]
         outline=owner['junction']
         surface=sh.Polygon(outline)
         assert surface.is_valid and surface.contains(sh.Point(d['nodes'][n][:2]))
         arms=[e for e in roads if n in e['nodes']]
-        expected={'LN022':3,'LN146:0':3,'LN106':3,'road47':3,'LN145:gate':3,'shade-low':3,'LN069':3,'road10:1':3,'road11':3,'LN107:1':3,'tree:step':2,'tree:west':3,'tree:climb':2,'LN140':3,'osm_680062782.0':3,'school-stair':3,'LN062:gate':3,'LN128:recess':3,'road17:1':3,'bank:lane':3,'bank:foot':3,'osm_308680084.0':3,'bank:west':3,'deck:court':3,'deck:ramp':3,'deck:turn':3,'osm_307858878.0:2':3,
+        expected={'LN092':3,'LN022':3,'LN146:0':3,'LN106':3,'road47':3,'LN145:gate':3,'shade-low':3,'LN069':3,'road10:1':3,'road11':3,'LN107:1':3,'tree:step':2,'tree:west':3,'tree:climb':2,'LN140':3,'osm_680062782.0':3,'school-stair':3,'LN062:gate':3,'LN128:recess':3,'road17:1':3,'bank:lane':3,'bank:foot':3,'osm_308680084.0':3,'bank:west':3,'deck:court':3,'deck:ramp':3,'deck:turn':3,'osm_307858878.0:2':3,
                   'LN058':3,'LN060':3,'LN120':3,'w751921469':3,'road35:park':3,
                   'paving-sign':3,'paving-cross-back':3,'paving-west':3,'paving-return':3,'paving-offset':3,
                   'w680493171-0':3,'road84:plaza':3,'road63:quay':5,'LN007':3,'road86':3,'road86:east':3,'road85:mid':3,'road79:alley':3,'road81:coast':3,

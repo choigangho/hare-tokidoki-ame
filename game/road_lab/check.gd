@@ -228,7 +228,7 @@ func run() -> void:
 	# The forest path has narrow inside turns. Include both sides of
 	# every tread, across the next flight and the north and south arms.
 	for side in [.15,.85]:
-		for keys in [["w1463673882-2","w1463673882-3"],["bridge","bridge-s","arcade-bridge"],["w533075209-0","road69:2"],["w1463673882-3","road69:1"],["LN134","LN134-outer"],["LN022","side2"],["LN108"],["w958107647"],["w958107797-1"],["side28"],["railpass:n","railpass:under"],["side3"],["side8"],["road11","road13"],["road12"],["road17:3"],["w683814427-0"],["road10:0"],["road10:1"],["LN069"],["LN130"],["side12"],["road27:2","join8"],["west-spur:0","LN061"],["shade-low"],["LN145"],["LN145:gate"],["LN079"],["LN067"],["shade-high"],["join18"],["LN114-lower"],["road40:1"],["LN029","join13"],["LN094"],["LN087:lamp","LN087:1"],["LN004"],["LN016"],["LN028"]]:
+		for keys in [["LN136"],["LN092","LN092-outer"],["w1463673882-2","w1463673882-3"],["bridge","bridge-s","arcade-bridge"],["w533075209-0","road69:2"],["w1463673882-3","road69:1"],["LN134","LN134-outer"],["LN022","side2"],["LN108"],["w958107647"],["w958107797-1"],["side28"],["railpass:n","railpass:under"],["side3"],["side8"],["road11","road13"],["road12"],["road17:3"],["w683814427-0"],["road10:0"],["road10:1"],["LN069"],["LN130"],["side12"],["road27:2","join8"],["west-spur:0","LN061"],["shade-low"],["LN145"],["LN145:gate"],["LN079"],["LN067"],["shade-high"],["join18"],["LN114-lower"],["road40:1"],["LN029","join13"],["LN094"],["LN087:lamp","LN087:1"],["LN004"],["LN016"],["LN028"]]:
 			var path := PackedVector3Array()
 			for key in keys:
 				var edge: Dictionary = by_id[key]
@@ -240,6 +240,40 @@ func run() -> void:
 					fails += 1
 					print("FOREST BLOCK ",keys," ",side," ",direction)
 				path.reverse()
+	# Turn from the N171 west path into each arm of the tree landing.
+	for key in ["LN119","LN134","LN143"]:
+		for side in [.20,.80]:
+			var tree_path := PackedVector3Array()
+			var west_lane: Dictionary = by_id["LN071"]
+			for i in range(west_lane.rows.size()-5,west_lane.rows.size()-1):
+				tree_path.append(tread_point(west_lane,i,side))
+			tree_path.append(lab.point(west_lane.rows[-1]))
+			for i in range(1,9):
+				tree_path.append(tread_point(by_id[key],i,side))
+			for direction in 2:
+				turns += 1
+				if not walk_path(tree_path):
+					fails += 1
+					print("N171 BLOCK ",key," ",side," ",direction)
+				tree_path.reverse()
+	# Follow the sloping N243 landing across the drain, then turn
+	# onto both shoulders. The center lies between two different grades.
+	for key in ["R38","R39"]:
+		for side in [.18,.82]:
+			var foot_flight: Dictionary = by_id["LN136"]
+			var branch: Dictionary = by_id[key]
+			var way := PackedVector3Array()
+			for i in range(foot_flight.rows.size()-15,foot_flight.rows.size()-1):
+				way.append(tread_point(foot_flight,i,side))
+			way.append(lab.point(foot_flight.rows[-1]))
+			for i in range(1,8):
+				way.append(across(branch.rows[i if key=="R38" else -1-i],side))
+			for direction in 2:
+				turns += 1
+				if not walk_path(way):
+					fails += 1
+					print("N243 BLOCK ",key," ",side," ",direction)
+				way.reverse()
 	# From the foot of the door flight into both arms of the lower fork.
 	for side in [.24,.76]:
 		for arm in ["road45:0","road45:1"]:

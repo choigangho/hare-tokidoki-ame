@@ -408,6 +408,8 @@ class Graph:
         import field
         field.bath_fork(self.edges,nodes,l2['road_cl'][41]['pts'])
         field.bath_mouths(self.edges)
+        import ridge_steps
+        ridge_steps.fit(self.edges,nodes,net)
         for e in self.edges:
             key=e['id']
             if key=='LN073:0':
