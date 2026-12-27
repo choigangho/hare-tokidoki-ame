@@ -253,7 +253,10 @@ func _process(dt: float) -> void:
 		palms = [Vector3.INF,Vector3.INF]
 	splash_out(kind)
 	# 밧줄을 쥐면 소매가 눈앞에 온다. 그때만 가까이까지 그려 팔이 비쳐 보이지 않게 한다.
-	var close := .07 if kind in ["rope","settle"] else .2
+	var close := .07 if kind in ["rope","settle","slant","slant_off","brim"] else .2
+	# 어깨 너머로 돌아볼 때는 어깨가 눈에 닿으므로 다시 넓게 지운다.
+	if absf(wrapf(body.look.x-body.facing,-PI,PI))>.8:
+		close = .36
 	if veil!=close:
 		veil = close if close>veil else maxf(close,veil-dt*(2. if veil>.2 else .5))
 		cloth.distance_fade_min_distance = veil
@@ -288,8 +291,8 @@ func pick() -> String:
 		HareBody.Act.SLIDE: return "slide"
 		HareBody.Act.FALL: return "fall_"+body.fell
 		HareBody.Act.RISE: return "rise"
-		HareBody.Act.HOLD: return "rope" if body.hold.rope else "ladder"
-		HareBody.Act.CLIMB: return "air" if body.hop else "climb"
+		HareBody.Act.HOLD: return "rope" if body.hold.rope else ("slant" if body.hold.slant() else "ladder")
+		HareBody.Act.CLIMB: return "air" if body.hop else ("slant_off" if body.climb_off else ("brim" if body.brim else "climb"))
 		HareBody.Act.SETTLE: return "settle"
 		HareBody.Act.DIG: return "dig"
 	return "squeeze"
@@ -300,7 +303,7 @@ func settle(kind: String) -> void:
 	var yaw := body.look.x
 	var ahead := Vector3(-sin(yaw),0,-cos(yaw))
 	var side := Vector3(cos(yaw),0,-sin(yaw))
-	if kind in ["lie","slide","rise","ladder","rope","climb","settle","dig"] or kind.begins_with("fall"):
+	if kind in ["lie","slide","rise","slant","slant_off","brim","ladder","rope","climb","settle","dig"] or kind.begins_with("fall"):
 		ahead = Vector3(-sin(body.facing),0,-cos(body.facing))
 		side = Vector3(cos(body.facing),0,-sin(body.facing))
 	elif kind=="squeeze":
@@ -310,7 +313,7 @@ func settle(kind: String) -> void:
 	var eye := body.camera.global_position
 	# 눈 바로 아래에서 몸통이 시야를 가리지 않게 조금 물러선다.
 	var root := Vector3(eye.x,at.y+minf(0.,body.lag.y+.0),eye.z)-ahead*.13
-	if kind in ["lie","slide","ladder","rope","climb","squeeze","settle","dig"] or kind.begins_with("fall"):
+	if kind in ["lie","slide","slant","slant_off","brim","ladder","rope","climb","squeeze","settle","dig"] or kind.begins_with("fall"):
 		root = at
 	if kind=="squeeze":
 		root -= side*.17+Vector3.UP*.05
@@ -348,6 +351,9 @@ func settle(kind: String) -> void:
 				var s := -1. if left else 1.
 				arm(left,at+ahead*.42+side*s*.26+Vector3.UP*.02,ahead,Vector3.DOWN,side*s+Vector3.UP*.3,.05)
 		"ladder": on_ladder(at,ahead,side)
+		"slant": on_slant(at,ahead,side)
+		"slant_off": off_slant(at,ahead,side)
+		"brim": over_brim(at,ahead,side)
 		"rope": on_rope(at,ahead,side,step)
 		"settle": step_off(at,ahead,side)
 		"dig": body.shovel.pose_figure(self,at,ahead,side)
@@ -524,6 +530,100 @@ func on_ladder(at: Vector3,ahead: Vector3,side: Vector3) -> void:
 				arm(left,spot+side*s*.15+hold.out()*(.01+lift),Vector3.UP*.75+ahead*.65,ahead-Vector3.UP*.5,side*s*.7+Vector3.DOWN,.85)
 			else:
 				leg(left,spot+side*s*.1+hold.out()*(.1+lift)+Vector3.UP*.09,ahead,Vector3.DOWN,ahead+side*s*.5)
+
+# 비탈에 박힌 손잡이. 왼손과 오른발, 오른손과 왼발이 번갈아 한 단씩 간다.
+func on_slant(at: Vector3,ahead: Vector3,side: Vector3) -> void:
+	base("Idle_Loop",0.)
+	var hold := body.hold
+	var up := hold.way
+	var n := hold.off()
+	var pull := sin(body.stride*PI)
+	var pelvis := at+Vector3.UP*HareBody.LOW_GIRTH-up*.1+n*.02+side*body.foot_side*pull*.04
+	torso(pelvis,up+n*.04,-n,up+n*.16,ahead-n*.5)
+	var low := body.reach-HareBody.SLANT_LEG
+	for left in [true,false]:
+		var s := -1. if left else 1.
+		for hand in [true,false]:
+			var u := low/(HareBodyHold.RUNG*2.)+(.5 if left==hand else 0.)
+			var k := floorf(u)
+			var part := clampf((u-k-.4)/.6,0.,1.)
+			var rung := (k+smoothstep(0.,1.,part))*2.-(1. if left==hand else 0.)
+			var lift := sin(part*PI)
+			if hand:
+				slant_hand(hold,left,(rung+5.)*HareBodyHold.RUNG,lift*.09,side,ahead)
+			else:
+				slant_foot(hold,left,rung*HareBodyHold.RUNG,lift,side,ahead)
+
+func slant_hand(hold: HareBodyHold,left: bool,along: float,lift: float,side: Vector3,ahead: Vector3) -> void:
+	var s := -1. if left else 1.
+	var up := hold.way
+	var n := hold.off()
+	var over := smoothstep(hold.length-.12,hold.length+.02,along)
+	var spot := hold.at(along)+n*(HareBodyHold.PROUD+.01+lift)
+	if over>0.:
+		# 마지막 손잡이 위로는 윗바닥 모서리를 짚는다.
+		spot = spot.lerp(hold.top()+ahead*(.1+maxf(0.,along-hold.length)*.6)+Vector3.UP*(.02+lift),over)
+	arm(left,spot+side*s*.12,(up+n*.25).lerp(ahead,over),(-n-up*.25).lerp(Vector3.DOWN,over),side*s*.8-up*.8+n*.1,.95*(1.-over)+.1*over)
+
+func slant_foot(hold: HareBodyHold,left: bool,along: float,lift: float,side: Vector3,_ahead: Vector3) -> void:
+	var s := -1. if left else 1.
+	var up := hold.way
+	var n := hold.off()
+	# 발 앞쪽이 손잡이를 딛고, 내려갈 때는 발끝을 뻗어 다음 단을 찾는다.
+	var feel := lift if body.keys.y<0. else 0.
+	var ankle := hold.at(along)+n*(HareBodyHold.PROUD+.1+lift*.07)-up*(.02+feel*.03)+side*s*.11
+	# 맨 아래에서는 바닥을 딛는다.
+	ankle.y = maxf(ankle.y,hold.foot().y+.1)
+	var toes := (-n*.75+up*.65-up*feel*.8).normalized()
+	leg(left,ankle,toes,-up*.75-n*.65,side*s*.55+up*.7+n*.1)
+
+# 맨 위 모서리. 두 손으로 윗바닥을 짚고 한쪽 무릎씩 올린다. 내려설 때는 거꾸로 한 발씩 비탈로 뻗는다.
+func over_brim(at: Vector3,ahead: Vector3,side: Vector3) -> void:
+	base("Crouch_Idle_Loop",0.)
+	var hold := body.brim
+	var w := body.brim_part()
+	var up := hold.way
+	var n := hold.off()
+	var flat := smoothstep(.25,.9,w)
+	var pelvis := at+Vector3.UP*lerpf(HareBody.LOW_GIRTH,.5,flat)-up*.1*(1.-flat)-ahead*.16*flat
+	torso(pelvis,(up+n*.04).lerp(ahead+Vector3.UP*.8,flat),(-n).lerp(ahead*.6+Vector3.DOWN,flat),(up+n*.16).lerp(ahead+Vector3.UP*.95,flat),(ahead-n*.5).lerp(ahead,flat))
+	var level := body.climb_from if body.climb_into else body.climb_over
+	for left in [true,false]:
+		var s := -1. if left else 1.
+		var first := s==body.foot_side
+		# 손은 모서리를 짚은 채 버티다가 끝에 가서 뗀다.
+		var reach := smoothstep(0.,.22,w) if first else smoothstep(.12,.34,w)
+		var from := hold.at(hold.length-(.1 if first else .4))+n*HareBodyHold.PROUD+side*s*.12
+		var plant := hold.top()+ahead*(.3 if first else .2)+side*s*.25+Vector3.UP*.02
+		var free := smoothstep(.8,1.,w)
+		var rest_hand := pelvis+ahead*.3+side*s*.24+Vector3.UP*.02
+		var spot := from.lerp(plant,reach).lerp(rest_hand,free)+Vector3.UP*sin(reach*PI)*.06
+		arm(left,spot,(up+n*.25).lerp(ahead+side*s*.25,reach),(-n).lerp(Vector3.DOWN,reach),side*s*.9-ahead*.5+Vector3.UP*.1,lerpf(.9,.08,reach))
+		var go := smoothstep(.3,.62,w) if first else smoothstep(.58,.92,w)
+		var rung := hold.at(hold.length-HareBody.SLANT_HIGH-HareBody.SLANT_LEG+(.28 if first else .0)+minf(w,.5)*.7)+n*.17+side*s*.11
+		var floor_spot := level+side*s*.13+ahead*(.1 if first else -.1)+Vector3.UP*.09
+		var ankle := rung.lerp(floor_spot,go)+(Vector3.UP*.16+n*.1)*sin(go*PI)
+		leg(left,ankle,(up*.65-n*.75).lerp(ahead,go),(-up*.75-n*.65).lerp(Vector3.DOWN,go),(side*s*.5+up*.7).lerp(ahead+side*s*.35,go))
+
+# 손잡이를 놓기 전에 발부터 바닥에 내려 한 발씩 물러난다.
+func off_slant(at: Vector3,ahead: Vector3,side: Vector3) -> void:
+	base("Crouch_Idle_Loop",0.)
+	var hold := body.climb_into
+	if not hold:
+		return
+	var t := clampf(body.clock/body.climb_time,0.,1.)
+	var up := hold.way
+	var n := hold.off()
+	var pelvis := at+Vector3.UP*lerpf(HareBody.LOW_GIRTH,.52,t)-(up*.1)*(1.-t)-ahead*.12*t
+	torso(pelvis,(up+n*.04).lerp(Vector3.UP+ahead*.75,t),(-n).lerp(ahead,t),(up+n*.16).lerp(Vector3.UP+ahead*.55,t),ahead-n*.4*(1.-t))
+	for left in [true,false]:
+		var s := -1. if left else 1.
+		var first := s==body.foot_side
+		var go := smoothstep(0.,.5,t) if first else smoothstep(.45,.95,t)
+		var from := hold.at(.12)+n*.16+side*s*.11
+		var spot := body.climb_over+side*s*.13+ahead*(-.12 if first else .06)+Vector3.UP*.09
+		leg(left,from.lerp(spot,go)+Vector3.UP*sin(go*PI)*.05,ahead,Vector3.DOWN,ahead+side*s*.4)
+		slant_hand(hold,left,HareBodyHold.RUNG*(4. if first else 3.),0.,side,ahead)
 
 func on_rope(at: Vector3,ahead: Vector3,side: Vector3,step: float) -> void:
 	base("Idle_Loop",0.)

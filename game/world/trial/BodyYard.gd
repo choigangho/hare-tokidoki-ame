@@ -2,7 +2,7 @@ class_name HareBodyYard extends Node3D
 ## 몸을 시험하는 작은 비탈. 형태만 있다. 마을과 이어지지 않는다.
 ## 윗골목 → 배수로 → 물 찬 지하 → 낮은 구멍 → 벽 틈 → 사다리 → 아랫골목 → 밧줄 → 돌계단 → 윗골목으로 한 바퀴 돈다.
 const PAINT := {
-	"concrete":Color(.56,.55,.52),"stone":Color(.44,.43,.4),"moss":Color(.27,.33,.2),"dirt":Color(.42,.33,.24),
+	"concrete":Color(.56,.55,.52),"damp":Color(.43,.43,.41),"stone":Color(.44,.43,.4),"moss":Color(.27,.33,.2),"dirt":Color(.42,.33,.24),
 	"leaves":Color(.45,.31,.17),"wood":Color(.42,.31,.21),"metal":Color(.33,.33,.34),"plaster":Color(.74,.71,.64),"tile":Color(.17,.18,.2),
 }
 const LANE_Y := 0.

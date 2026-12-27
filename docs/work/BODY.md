@@ -5,6 +5,7 @@
 ```sh
 "$bin" --path game res://world/trial/BodyYard.tscn   # 계단·담·사다리·배수로
 "$bin" --path game res://world/trial/BodyHill.tscn   # 산길·땅 파는 빈터·밧줄·둥근 관
+"$bin" --path game res://world/trial/BodyShaft.tscn  # 45도로 기운 콘크리트 통로와 손잡이
 ```
 
 | 키 | 하는 일 |
@@ -14,7 +15,7 @@
 | Space | 뛰기. 앞에 턱이 있으면 짚고 올라선다 |
 | C | 웅크리기. 달리다 누르면 미끄러진다 |
 | Z | 엎드려 기기 |
-| E | 사다리·밧줄 잡기, 놓기. 삽 들기, 꽂아 두기 |
+| E | 사다리·밧줄·비탈 손잡이 잡기, 놓기. 비탈 손잡이는 Space 로 손을 놓으면 배를 깔고 미끄러진다. 삽 들기, 꽂아 두기 |
 | F · 왼쪽 단추 | 삽을 들었을 때 땅 파기. 누르고 있으면 이어서 판다 |
 | 미끄러지는 중 W · S · A D | 눕기(빨라짐) · 뒤꿈치로 버티기 · 몸 쏠기 |
 | V · H | 바깥에서 보기 · 안내 접기 |
@@ -29,6 +30,7 @@
 - `BodySense.gd` 카메라 반응과 패드 진동(`strength`로 줄이거나 끈다), `BodyFigure.gd` 보이는 몸, `BodySound.gd` 소리, `BodyHold.gd` 사다리와 밧줄, `BodyGuide.gd` 안내와 바깥 시점.
 - `BodyFeet.gd` 울퉁불퉁한 땅의 발: 디딘 발은 떼기 전까지 땅에 고정하고, 드는 발만 다음 자리로 옮긴다. 낮은 쪽 발에 맞춰 골반을 내린다.
 - `BodyShovel.gd` 삽질, `game/world/trial/DigPatch.gd` 파이는 땅(높이표). 다른 땅을 파게 하려면 충돌 모양에 `dig` 메타로 이 땅을 단다. 판 흙은 옆에 쌓이고 가파르면 흘러내린다. 묻힌 기와에 닿으면 삽이 튕기고 이어 파기가 멈춘다.
+- 기운 통로의 손잡이는 `HareBodyHold.staples(바닥, 내려가는 쪽, 길이, 기울기, 위에서 설 자리)`로 단다. 천장까지 1m 남짓한 좁은 통로에 맞춘 자세다. 통로 바닥은 옆벽보다 넓게 깐다(Jolt 에서 모서리로 새는 것을 막음).
 - 몸 모형과 걷는 동작은 `game/assets/characters/body/UAL1_Standard.glb`(Quaternius Universal Animation Library, CC0).
 
 새 장소에 쓰려면 바닥과 벽에 충돌 모양(`StaticBody3D`)이 있어야 하고, `surface` 메타로 바닥 종류를 적는다. 물은 `body_water` 그룹의 `pool` 메타(AABB)로 알린다. 물은 허리까지만 다룬다. 헤엄은 없다.
@@ -40,4 +42,4 @@
 "$bin" --headless --path game --fixed-fps 60 res://world/trial/BodyYard.tscn -- --check --seed 1 --minutes 10   # BodyHill 도 같다
 ```
 
-`game/tests/BodyPlay.gd`는 키와 마우스 입력만 넣어 몸을 직접 몰아 보는 도구다. 폴더의 `cmd.txt`에 `+Shift W:2 -Shift mouse:400,0:0.4 Space snap`처럼 적으면 그만큼 움직이고 사진과 상태를 남긴다. `--film 파일`로 같은 입력을 다시 틀어 영상으로 찍는다. 그래픽카드가 없으면 맨 앞에 `sharp:.65`를 넣고 `--fixed-fps 30`으로 찍는다(약 네 배 빠름). `draw:0`과 `draw:1` 사이는 그리지 않고 지나간다.
+`game/tests/BodyPlay.gd`는 키와 마우스 입력만 넣어 몸을 직접 몰아 보는 도구다. 폴더의 `cmd.txt`에 `+Shift W:2 -Shift mouse:400,0:0.4 Space snap`처럼 적으면 그만큼 움직이고 사진과 상태를 남긴다. `--film 파일`로 같은 입력을 다시 틀어 영상으로 찍는다. 그래픽카드가 없으면 맨 앞에 `sharp:.65`를 넣고 `--fixed-fps 30`으로 찍는다(약 네 배 빠름). `side:2.8`은 옆벽을 잘라 몸 자세를 보여 준다. `draw:0`과 `draw:1` 사이는 그리지 않고 지나간다.

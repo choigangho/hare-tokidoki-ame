@@ -14,9 +14,14 @@ const STEP := .32
 const FALLS := 9.81
 const JUMP := 2.95
 ## 바닥마다 서 있을 수 있는 기울기(tan)와 미끄러질 때의 마찰
-const GRIP := {"concrete":[1.,.55],"stone":[1.,.55],"moss":[.36,.1],"dirt":[1.15,.42],"leaves":[.5,.25],"wood":[.8,.4],"metal":[.7,.3],"plaster":[.9,.5],"tile":[.7,.4]}
+const GRIP := {"concrete":[1.,.55],"damp":[.6,.26],"stone":[1.,.55],"moss":[.36,.1],"dirt":[1.15,.42],"leaves":[.5,.25],"wood":[.8,.4],"metal":[.7,.3],"plaster":[.9,.5],"tile":[.7,.4]}
 ## 밧줄은 가슴 앞에 온다.
 const ROPE_AHEAD := .27
+## 비탈 손잡이를 쥔 몸: 비탈에서 골반까지, 골반에서 딛는 발까지, 맨 아래와 맨 위에서 멈추는 길이
+const SLANT_OFF := .42
+const SLANT_LEG := .46
+const SLANT_LOW := .66
+const SLANT_HIGH := .95
 const HARD_LANDING := 5.4
 const FALL_LANDING := 7.2
 ## 밧줄에서 땅으로 내려서는 차례(초): 발끝으로 더듬기, 첫발 딛기, 체중 옮기기, 남은 발 딛기, 손 놓기
@@ -78,6 +83,10 @@ var climb_time := .6
 var climb_after := Pose.STAND
 ## 위에서 사다리로 내려설 때, 자리를 잡은 뒤 붙잡을 사다리
 var climb_into: HareBodyHold
+## 비탈 손잡이에서 바닥으로 뒷걸음쳐 내려서는 중
+var climb_off := false
+## 비탈 손잡이의 맨 위 모서리를 넘는 중. 올라올 때와 내려설 때 같은 길을 거꾸로 간다.
+var brim: HareBodyHold
 var squeeze_way := Vector3.ZERO
 var hips := Vector3.ZERO
 var feet := Vector3.ZERO
@@ -183,7 +192,7 @@ func turn_view(by: Vector2) -> void:
 	if act==Act.SLIDE or act==Act.FALL:
 		free = 1.9
 	elif act==Act.HOLD:
-		free = 2.1
+		free = 2.1 if not hold.slant() else 2.5
 	if free<PI:
 		var off := wrapf(look.x-facing,-PI,PI)
 		look.x = wrapf(facing+clampf(off,-free,free),-PI,PI)
@@ -990,6 +999,13 @@ func near_hold() -> HareBodyHold:
 	var best: HareBodyHold
 	var least := 1.3
 	for thing: HareBodyHold in get_tree().get_nodes_in_group("body_hold"):
+		if thing.slant():
+			var chest := global_position+Vector3.UP*minf(.6,tall()*.5)
+			var close := chest.distance_to(thing.at(clampf((chest-thing.foot()).dot(thing.way),0.,thing.length)))
+			if close<minf(least,1.1 if global_position.y<thing.top().y-.3 else 1.4):
+				least = close
+				best = thing
+			continue
 		var s := clampf(global_position.y+1.-thing.foot().y,0.,thing.length)
 		var spot := thing.at(s)
 		if thing.rope and thing.nodes.size()>0:
@@ -1014,6 +1030,9 @@ func grab() -> bool:
 	hand_wall = Vector3.INF
 	resize(GIRTH*.92,1.6)
 	reach = clampf(global_position.y-found.foot().y,0.,found.length-1.3)
+	if found.slant():
+		resize(LOW_GIRTH,TALL[Pose.LIE])
+		reach = clampf((global_position-found.foot()).dot(found.way),SLANT_LOW+.06,found.length-SLANT_HIGH-.02)
 	if found.rope:
 		found.gripped = clampf(found.top().y-(global_position.y+1.55),.4,found.length-.2)
 	var out := found.out()
@@ -1029,11 +1048,16 @@ func grab() -> bool:
 func step_down_to(found: HareBodyHold) -> bool:
 	reach = found.length-1.25
 	var spot := found.at(reach)+found.out()*.37
-	if not fits(spot,GIRTH*.92,1.6):
+	if found.slant():
+		reach = found.length-SLANT_HIGH-.04
+		spot = slant_spot(found,reach)
+		brim = found
+	elif not fits(spot,GIRTH*.92,1.6):
 		return false
 	climb_from = global_position
 	climb_over = spot
-	climb_time = 1.15
+	climb_time = 1.15 if not found.slant() else 2.1
+	climb_off = false
 	climb_into = found
 	hold = null
 	var out := found.out()
@@ -1045,6 +1069,10 @@ func step_down_to(found: HareBodyHold) -> bool:
 	sound.step("metal",.4)
 	enter(Act.CLIMB)
 	return true
+
+## 비탈 손잡이를 s 만큼 올랐을 때 몸통 공의 자리
+func slant_spot(on: HareBodyHold,s: float) -> Vector3:
+	return on.at(s)+on.off()*SLANT_OFF+Vector3.DOWN*LOW_GIRTH
 
 func let_go(push: Vector3) -> void:
 	if hold and hold.rope:
@@ -1060,7 +1088,12 @@ func hang_on(dt: float) -> void:
 	# 막 붙잡았을 때만 고개를 손 쪽으로 돌린다.
 	if hold_view>0.:
 		look.x = lerp_angle(look.x,facing,1.-exp(-9.*dt))
+		if hold.slant():
+			look.y = lerpf(look.y,.36,1.-exp(-7.*dt))
 	if tapped(KEY_SPACE):
+		if hold.slant():
+			let_go(Vector3.ZERO)
+			return
 		if hold.rope and mantle(1.9):
 			return
 		var away := Vector3(-sin(look.x),0,-cos(look.x))
@@ -1077,6 +1110,8 @@ func hang_on(dt: float) -> void:
 	var beat := .35+.95*absf(sin(stride*PI))
 	if hold.rope:
 		on_rope(dt,beat)
+	elif hold.slant():
+		on_slant(dt,beat)
 	else:
 		on_ladder(dt,beat)
 
@@ -1118,6 +1153,61 @@ func on_ladder(dt: float,beat: float) -> void:
 			return
 		reach = hold.length-.95
 	reach = clampf(reach,0.,hold.length)
+
+# 비탈에 몸을 붙이고 네 발로 오른다. 내려갈 때는 뒤로, 발을 먼저 보낸다.
+func on_slant(dt: float,beat: float) -> void:
+	var by := keys.y*(.74 if keys.y>0. else .62)*beat*dt
+	var move := slant_spot(hold,reach)-global_position
+	if move.length()>.02:
+		var hit := move_and_collide(move.limit_length(1.7*dt))
+		if hit and clock>1.2:
+			let_go(Vector3.ZERO)
+			return
+		if move.length()>.1:
+			return
+	if absf(by)<.0001:
+		return
+	if by<0. and reach+by<=SLANT_LOW:
+		step_off_slant()
+		return
+	if move_and_collide(hold.way*by):
+		return
+	reach += by
+	hand_over(by,HareBodyHold.RUNG)
+	if reach>hold.length-SLANT_HIGH and by>0.:
+		var over_edge := hold
+		if hold.landing!=Vector3.INF and climb_to(hold.landing,1.7):
+			brim = over_edge
+			return
+		reach = hold.length-SLANT_HIGH
+
+# 맨 아래에서는 뒷발로 바닥을 짚고 몸을 물린다.
+func step_off_slant() -> void:
+	var back := hold.foot()+hold.out()*.42
+	var under := ray(back+Vector3.UP*.5,back+Vector3.DOWN*.4)
+	if under.is_empty() or not fits(under.position+Vector3.UP*.01,LOW_GIRTH,TALL[Pose.LIE]):
+		let_go(Vector3.ZERO)
+		return
+	climb_from = global_position
+	climb_over = under.position+Vector3.UP*.01
+	climb_time = .85
+	climb_off = true
+	climb_into = hold
+	hold = null
+	velocity = Vector3.ZERO
+	enter(Act.CLIMB)
+
+## 모서리를 얼마나 넘었는가. 0 은 비탈, 1 은 윗바닥.
+func brim_part() -> float:
+	var t := clampf(clock/climb_time,0.,1.)
+	return 1.-t if climb_into else t
+
+func over_brim() -> void:
+	var slope := climb_over if climb_into else climb_from
+	var level := climb_from if climb_into else climb_over
+	var bend := brim.top()+brim.off()*.2+Vector3.UP*.02
+	var w := smoothstep(0.,1.,brim_part())
+	global_position = slope.lerp(bend,w).lerp(bend.lerp(level,w),w)
 
 # 쥔 자리까지가 진자다. A·D 로 흔들고 W·S 로 오르내린다.
 func on_rope(dt: float,beat: float) -> void:
@@ -1236,6 +1326,8 @@ func climb_to(spot: Vector3,seconds: float) -> bool:
 		hold.gripped = -1.
 	hold = null
 	climb_into = null
+	climb_off = false
+	brim = null
 	climb_from = global_position
 	climb_over = spot+Vector3.UP*.01
 	climb_time = seconds
@@ -1251,17 +1343,34 @@ func climb_to(spot: Vector3,seconds: float) -> bool:
 
 func climb(dt: float) -> void:
 	var t := clampf(clock/climb_time,0.,1.)
+	if climb_off:
+		global_position = climb_from.lerp(climb_over,smoothstep(0.,1.,t))
+		if t>=1.:
+			climb_off = false
+			climb_into = null
+			hush_back = true
+			stand_as_fits(Pose.STAND)
+			stride = 0.
+			peak = global_position.y
+			sound.step(ground,.35)
+			enter(Act.WALK)
+		return
 	if climb_into:
 		look.x = lerp_angle(look.x,facing,1.-exp(-7.*dt))
-		look.y = lerpf(look.y,-.35,1.-exp(-4.*dt))
+		look.y = lerpf(look.y,-.35 if not climb_into.slant() else -.6*(1.-t),1.-exp(-4.*dt))
 		resize(LOW_GIRTH,TALL[Pose.LIE])
 		var away := smoothstep(0.,.6,t)
 		var low := smoothstep(.42,1.,t)
-		global_position = Vector3(lerpf(climb_from.x,climb_over.x,away),lerpf(climb_from.y,climb_over.y,low),lerpf(climb_from.z,climb_over.z,away))
+		if brim:
+			over_brim()
+		else:
+			global_position = Vector3(lerpf(climb_from.x,climb_over.x,away),lerpf(climb_from.y,climb_over.y,low),lerpf(climb_from.z,climb_over.z,away))
 		if t>=1.:
 			hold = climb_into
 			climb_into = null
-			resize(GIRTH*.92,1.6)
+			brim = null
+			if not hold.slant():
+				resize(GIRTH*.92,1.6)
 			hold_view = 0.
 			enter(Act.HOLD)
 		return
@@ -1269,9 +1378,13 @@ func climb(dt: float) -> void:
 	var up := smoothstep(0.,.68,t)
 	var on := smoothstep(.48,1.,t)
 	resize(LOW_GIRTH,TALL[Pose.LIE])
-	global_position = Vector3(lerpf(climb_from.x,climb_over.x,on),lerpf(climb_from.y,climb_over.y,up),lerpf(climb_from.z,climb_over.z,on))
+	if brim:
+		over_brim()
+	else:
+		global_position = Vector3(lerpf(climb_from.x,climb_over.x,on),lerpf(climb_from.y,climb_over.y,up),lerpf(climb_from.z,climb_over.z,on))
 	if t>=1.:
 		pose = climb_after
+		brim = null
 		resize(LOW_GIRTH if pose==Pose.LIE else GIRTH,TALL[pose])
 		if pose==Pose.LIE:
 			lay_out(Vector3(sin(facing),0,cos(facing)))
@@ -1402,15 +1515,28 @@ func see(dt: float) -> void:
 		Act.HOLD:
 			goal = 1.5
 			rest = Vector3(0,0,foot_side*sin(stride*PI)*.03)
+			if hold.slant():
+				# 체중이 딛는 발 쪽으로 넘어가고, 당길 때마다 비탈 쪽으로 가까워진다.
+				var pull := sin(stride*PI)
+				goal = .76-pull*.03
+				lean_to = ahead*.32+Vector3(cos(facing),0,-sin(facing))*foot_side*pull*.035
+				rest = Vector3(-pull*.03,0,-foot_side*pull*.05)
 		Act.CLIMB:
 			var t := clock/climb_time
 			goal = lerpf(1.3,.62,smoothstep(.2,.7,t))
 			if climb_into:
 				goal = 1.4
+			if brim:
+				# 두 손으로 짚고 낮게 넘는다. 무릎을 올릴 때마다 몸이 한쪽으로 기운다.
+				var w := brim_part()
+				goal = lerpf(.76,1.,smoothstep(.5,1.,w))-.1*sin(w*PI)
+				lean_to = ahead*lerpf(.32,.2,w)+Vector3(cos(facing),0,-sin(facing))*foot_side*sin(w*TAU)*.05
 			if hop:
 				goal = 1.5
 			quick = 14.
 			rest = Vector3(-.22*sin(clampf(t,0.,1.)*PI),0,foot_side*.07*sin(clampf(t,0.,1.)*PI))*(.25 if hop else 1.)
+			if brim:
+				rest = Vector3(-.12*sin(clampf(t,0.,1.)*PI),0,-foot_side*.08*sin(clampf(t,0.,1.)*TAU))
 		Act.SQUEEZE:
 			rest = Vector3(0,0,foot_side*.035)
 		Act.SETTLE:
