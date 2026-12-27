@@ -63,7 +63,7 @@ func dress(shown: MeshInstance3D) -> void:
 		var points: PackedVector3Array = parts[Mesh.ARRAY_VERTEX]
 		var tint := PackedColorArray()
 		for p in points:
-			var color := Color(.78,.77,.73)
+			var color := body.shirt
 			if absf(p.x)>.7:
 				color = Color(.79,.6,.48)
 			elif p.y>1.7:
@@ -73,7 +73,7 @@ func dress(shown: MeshInstance3D) -> void:
 			elif p.y<.09:
 				color = Color(.16,.15,.15)
 			elif p.y<.98:
-				color = Color(.17,.19,.25)
+				color = body.trousers
 			tint.append(color)
 		parts[Mesh.ARRAY_COLOR] = tint
 		var order: PackedInt32Array = parts[Mesh.ARRAY_INDEX]
