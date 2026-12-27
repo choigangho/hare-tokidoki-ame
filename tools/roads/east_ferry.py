@@ -1,0 +1,112 @@
+"""Eastern vehicle ferry. Keep all OSM routes, with a single floor per landing."""
+import numpy as np
+from east_switchback import relocate
+from field import section
+from west_turn import set_rows
+
+
+def fit(g,nodes):
+    by={e['id']:e for e in g.edges}
+    if 'osm_887936494.0' not in by:return
+    def ferry(number,suffix=''):
+        return by[f'osm_887936{number}.0{suffix}']
+    def move(n,point):
+        if nodes[n][:2]!=point[:2]:
+            relocate(g,nodes,n,point[:3])
+        else:
+            nodes[n][2]=point[2]
+            g.nodes[tuple(point[:2])][1]=point[2]
+    def flat(e,h):
+        for n in e['nodes']:move(n,nodes[n][:2]+[h])
+    def guide(e,owner,width,via=()):
+        xy=np.array([nodes[e['nodes'][0]],*via,nodes[e['nodes'][1]]])
+        along=np.gradient(xy[:,:2],axis=0)
+        across=along[:,::-1]*[-1,1]*width*.5/np.linalg.norm(along,axis=1)[:,None]
+        rows=[section(p[:2]+v,p[:2]-v,p[2]) for p,v in zip(xy,across)]
+        e['on_paving']=owner['id']
+        e.pop('tread',None)
+        e.pop('step_source',None)
+        set_rows(e,rows,owner['surface_source'])
+    def lip(r):
+        return [r[i:i+2]+[r[2]] for i in (3,5)]
+
+    # Three nearly parallel traces on the same moving bridge. The four
+    # boundaries come from transverse samples of the GSI aerial image.
+    # DEM sea voids are not a survey of the deck or a stair at the quay.
+    quay,stage=2.142,1.29
+    a,b=np.array([701.53,186.26]),np.array([709.18,170.61])
+    axis=b-a
+    normal=axis[::-1]*[-1,1]/np.linalg.norm(axis)
+    strips=[]
+    for number,l,r in [(495,4.0,2.0),(494,2.0,-1.1),(496,-1.1,-3.0)]:
+        e=ferry(number)
+        rows=[section(p+l*normal,p+r*normal,h) for p,h in ((a,quay),(b,stage))]
+        for n,row in zip(e['nodes'],rows):move(n,row)
+        set_rows(e,rows,'OSM bridge + GSI aerial cross sections / tide and height estimated')
+        e.update(kind='찻길' if number==494 else '비탈',layer=1,flush_start=True,flush_end=True)
+        if number!=494:e['pedestrian_strip']=True
+        strips.append(e)
+    def hinge(i):
+        return [lip(e['rows'][i])[0] for e in strips]+[lip(strips[-1]['rows'][i])[1]]
+
+    # Three paths converge on a broad platform, not three strips tapering
+    # into open water. Keep the lateral walking links inside the footprint.
+    pontoon=ferry(498,':1')
+    pontoon['surface_source']='GSI aerial pontoon perimeter + OSM 887936498..500 / tide estimated'
+    fan=[ferry(498,':0'),pontoon,ferry(499),ferry(500,':0'),ferry(500,':1'),
+         by['join88'],by['join89'],by['join90']]
+    for e in fan:
+        flat(e,stage)
+        e['layer']=1
+        guide(e,pontoon,1.05 if e['kind']=='골목' else 1.8)
+    pontoon['paving']=hinge(-1)+[[x,y,stage] for x,y in
+        [(700.95,166.64),(703.22,163.58),(712.81,157.83),
+         (721.03,161.14),(720.82,175.54),(717.82,175.44)]]
+    pontoon['paving_center']=[713.20,165.73,stage]
+
+    road,bend,exit_=[by[f'osm_62102346.0:{i}'] for i in (4,5,6)]
+    apron,drive=[by[f'osm_389515938.0:{i}'] for i in range(2)]
+    cross,promenade=[by[f'osm_890077586.0:{i}'] for i in range(2)]
+    path,arc,walk,west,coast=[by[f'osm_465895939.0:{i}'] for i in range(5)]
+    finger=by['osm_307664399.0']
+    apron['surface_source']='GSI 2201 quay + DEM1 dry pavement + OSM ferry access / margins estimated'
+    # Both footways can be entered on land. The east one previously
+    # had a node at the hinge but was only reachable via the pontoon.
+    east=dict(id='ferry:shore',kind='골목',layer=0,
+              nodes=[drive['nodes'][1],strips[0]['nodes'][0]])
+    g.edges.append(east)
+    shore=[east,apron,drive,cross,bend,arc,walk,west,ferry(501),by['join85']]
+    for e in shore:flat(e,quay)
+    ferry(501)['kind']='골목'
+    for e in shore:
+        via=[[693.85,186.32,quay]] if e is ferry(501) else []
+        if e is east:via=[[702.88,188.14,quay]]
+        if e is west:via=[[680.84,191.67,quay]]
+        guide(e,apron,1.10 if e['kind']=='골목' else 2.2,via)
+
+    west['rows'][-1]=coast['rows'][0].copy()
+
+    # Guide rows across the perimeter are not extra rendered floor.
+    # Match the measured street and sidewalk sections vertex for vertex.
+    for e,i in [(road,-1),(exit_,-1),(promenade,0),(path,-1),(finger,0)]:
+        row=e['rows'][i]
+        row[2]=quay
+        e['shared_start' if i==0 else 'shared_end']=True
+        set_rows(e,e['rows'],e['source'].removeprefix('field: ')+' + quay lip')
+    for r in road['rows'][6:]:r[2]=quay
+    for e in (exit_,path):e['flush_end']=True
+    for e in (promenade,finger):e['flush_start']=True
+    coast['flush_start']=True
+    exit_['rows']=exit_['rows'][:7]+[section([701.39,213.94],[692.94,216.54],quay),exit_['rows'][-1]]
+    path['rows']=path['rows'][:6]+[section([703.65,212.97],[701.39,213.94],quay),path['rows'][-1]]
+    promenade['rows']=[promenade['rows'][0],section([703.98,205.876],[701.987,204.943],quay)]+promenade['rows'][10:]
+    finger['rows']=[finger['rows'][0],section([678.76,189.67],[676.982,188.869],quay)]+finger['rows'][4:]
+    def q(x,y):return [x,y,quay]
+    apron['paving']=[*[lip(r)[1] for r in road['rows'][6:-1]],
+                      lip(road['rows'][-2])[0],q(689.55,210.38),
+                      *lip(exit_['rows'][-2])[::-1],lip(path['rows'][-2])[0],
+                      q(702.82,209.57),*lip(promenade['rows'][1]),q(702.47,201.10),
+                      q(703.12,195.08),q(704.15,191.74),q(705.16,189.57),*hinge(0),q(694.004,184.702),
+                      q(688.854,193.978),*lip(finger['rows'][1])]
+    # Only exposed edges need a vertical return. Keep the shared lips open.
+    apron['paving_sides']=[5,6,9,10,12,13,14,15,16,20,21,22]

@@ -484,6 +484,8 @@ class Graph:
         red_fork.fit(self,nodes)
         import east_port_approach
         east_port_approach.fit(self,nodes)
+        import east_ferry
+        east_ferry.fit(self,nodes)
         import gable_forks
         gable_forks.fit(self,nodes)
         import temple_turn
@@ -521,7 +523,8 @@ class Graph:
             if key.startswith(('osm_307662526.','osm_307662550.')):
                 e['width_source']='GSI 2221 + estimated stair margins'
                 e['estimated']=True
-            if e['layer']:e['height_source']='level-specific estimate'
+            if e['layer']:
+                e['height_source']=e['source'] if key.startswith('osm_887936') or 'on_paving' in e and e['on_paving']=='osm_887936498.0:1' else 'level-specific estimate'
             if key.startswith('north-') or key=='tile-s':
                 e['estimated']=True
             if key.startswith(('join','side')) or 'detour' in e['source'] or e['layer']:

@@ -7,6 +7,41 @@ import shapely as sh
 from survey import base,l2,east,net,read
 from inspect_roads import audit,bands
 
+def check_east_ferry(by):
+    quay=by['osm_389515938.0:0']
+    stage=by['osm_887936498.0:1']
+    ramps=[by[f'osm_887936{i}.0'] for i in (495,494,496)]
+    assert by['ferry:shore']['nodes']==[ramps[1]['nodes'][0],ramps[0]['nodes'][0]]
+    assert by['osm_887936501.0']['steps']==0
+    panels=[sh.Polygon(np.array(quay['paving'])[:,:2])]
+    hub=stage['paving_center'][:2]
+    ring=stage['paving']
+    panels.extend(sh.Polygon([a[:2],b[:2],hub]) for a,b in zip(ring,ring[1:]+ring[:1]))
+    for e in ramps:
+        assert e['layer']==1 and not e['steps'] and e['estimated']
+        panels.extend(bands(e))
+    for i,owner in ((0,quay),(-1,stage)):
+        rows=[e['rows'][i] for e in ramps]
+        for a,b in zip(rows,rows[1:]):
+            assert a[5:7]==b[3:5] and a[2]==b[2]
+        for r in rows:
+            for j in [3,5]:
+                assert r[j:j+2]+[r[2]] in owner['paving']
+    deck=sh.union_all(panels)
+    assert deck.geom_type=='Polygon' and not deck.interiors
+    assert abs(sh.area(panels).sum()-deck.area)<1e-6
+    for e in by.values():
+        if e.get('on_paving') in (quay['id'],stage['id']):
+            assert deck.buffer(.001).covers(sh.union_all(bands(e))),e['id']
+    for key in ('osm_62102346.0:4','osm_62102346.0:6','osm_465895939.0:0',
+                'osm_465895939.0:4','osm_890077586.0:1','osm_307664399.0'):
+        e=by[key]
+        panels.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
+    joined=sh.union_all(panels)
+    assert joined.geom_type=='Polygon' and not joined.interiors
+    assert abs(sh.area(panels).sum()-joined.area)<1e-6
+
+
 def check_waterfront(by_id):
     # The first section of a shared arm is a routing guide only.
     keys=('rail:deck','osm_1463673880.0:3','osm_680062762.0','osm_123166858.0:1','osm_123166858.0:0',
@@ -866,6 +901,7 @@ def check(d):
     check_ridge_steps(by_id)
     check_west_turn(by_id)
     check_waterfront(by_id)
+    check_east_ferry(by_id)
     check_tree(by_id)
     check_ferry(by_id)
     check_station_front(by_id)
@@ -887,7 +923,7 @@ def check(d):
         assert surface.buffer(.001).covers(sh.union_all(bands(by_id[k]))),k
     for e in roads:
         if 'on_paving' in e:
-            assert e['on_paving'] in (head,'tile-s','shade-apron','road71','road75:2','road70','road69:2','road50','road57:0','station-fork','w389515937-0:1','w887936479-0','road93','rail10:cross','osm_1384191899.0:0','osm_1151227571.0:0','osm_123167178.0:7','osm_1151227576.0:1')
+            assert e['on_paving'] in (head,'osm_887936498.0:1','osm_389515938.0:0','tile-s','shade-apron','road71','road75:2','road70','road69:2','road50','road57:0','station-fork','w389515937-0:1','w887936479-0','road93','rail10:cross','osm_1384191899.0:0','osm_1151227571.0:0','osm_123167178.0:7','osm_1151227576.0:1')
     incoming,outgoing,turn=(by_id[k] for k in ('road52:0','road52:1','w123167252-0'))
     assert incoming['rows'][-1][:7]==outgoing['rows'][0][:7]
     surface=sh.union_all([*bands(incoming),*bands(outgoing)])
