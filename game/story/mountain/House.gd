@@ -400,19 +400,21 @@ func heap() -> void:
 	mess.position = at(-.7,FLOOR-.012,-Z+.02)
 	add_child(mess)
 	const N := 64
-	const WIDE := .95
-	const LONG := 1.15
+	const WIDE := 1.4
+	const LONG := 1.2
 	var made := SurfaceTool.new()
 	made.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for k in range(N+1):
 		for i in range(N+1):
 			var u := i/float(N)*2.-1.
 			var v := k/float(N)
-			# 창턱에서는 창 너비로 나오고 바닥에서 퍼진다.
-			var side := absf(u)*WIDE/lerpf(.54,WIDE,smoothstep(0.,.6,v))
-			var lump := clods.get_noise_2d(u*3.1,v*4.+7.)*.09+clods.get_noise_2d(u*11.,v*11.)*.035
+			# 창턱에서 흘러내려 부채꼴로 퍼진 흙. 물매는 어디나 비슷하고 끝에서만 눕는다.
+			var lump := clods.get_noise_2d(u*4.3,v*4.+7.)*.10+clods.get_noise_2d(u*15.,v*11.)*.04
+			var far := Vector2(maxf(0.,absf(u)*WIDE-.34),v*LONG).length()*(1.+clods.get_noise_2d(u*2.+9.,v*2.)*.35)
+			var rise := .97-far*.98+.10*smoothstep(.75,1.15,far)
+			var edge := smoothstep(1.,.86,maxf(absf(u),v))
 			made.set_smooth_group(0)
-			made.add_vertex(Vector3(u*WIDE,maxf(0.,(1.08*pow(1.-v,1.45)*(1.-.12*u*u)+lump*1.7+maxf(0.,clods.get_noise_2d(u*26.+3.,v*26.))*.07)*smoothstep(1.05,.2,side+lump*1.5)),v*LONG))
+			made.add_vertex(Vector3(u*WIDE,maxf(0.,(rise+(lump*1.3+maxf(0.,clods.get_noise_2d(u*36.+3.,v*26.))*.06)*smoothstep(0.,.25,rise))*edge),v*LONG))
 	for k in range(N):
 		for i in range(N):
 			var a := k*(N+1)+i
