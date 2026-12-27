@@ -539,7 +539,7 @@ east,gsi_rdcl_29,73.81,0.00,포함
 east,gsi_rdcl_38,54.90,0.00,포함
 east,gsi_rdcl_48,52.46,0.00,포함
 east,gsi_rdcl_73,15.65,0.00,포함
-east,gsi_rdcl_79,111.44,0.00,포함
+east,gsi_rdcl_79,111.44,0.00,포함 / 2221 양쪽 선 안의 같은 길을 OSM 403817511에 통합
 east,gsi_rdcl_80,25.82,0.00,포함
 east,gsi_rdcl_92,67.89,0.00,포함
 east,gsi_rdcl_115,4.75,0.00,포함
