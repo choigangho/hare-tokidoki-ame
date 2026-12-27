@@ -20,7 +20,10 @@ def audit(d):
         for i,k in [(a,0),(b,-1)]:
             assert np.max(np.abs(np.subtract(rows[k][:3],d['nodes'][i])))<.002,(e['id'],i)
         l=LineString([p[:2] for p in rows])
-        shape=sh.union_all(sh.make_valid(bands(e)))
+        surfaces=bands(e)
+        if 'mouth' in e:surfaces=surfaces[1:]
+        shape=sh.union_all(sh.make_valid(surfaces))
+        if 'junction' in e:shape=shape.union(Polygon(e['junction']))
         for i in tree.query(shape,predicate='intersects'):
             if len(d['houses'][i])>3 and d['houses'][i][3] is not None:
                 if max(p[2] for p in rows)+1.75<d['houses'][i][3]:continue
@@ -39,7 +42,9 @@ def plate(cache,X,Y,d,S=720):
         if side:
             for e in d['edges']:
                 if not LineString([p[:2] for p in e['rows']]).intersects(box(X,Y,X+100,Y+100)):continue
-                for u,v in zip(e['rows'],e['rows'][1:]):
+                if 'junction' in e:canvas.polygon([tr(p) for p in e['junction']],palette['찻길']+'dd')
+                rows=e['rows'][1:] if 'mouth' in e else e['rows']
+                for u,v in zip(rows,rows[1:]):
                     canvas.polygon([tr(u[3:5]),tr(v[3:5]),tr(v[5:7]),tr(u[5:7])],palette[e['kind']]+'dd')
                     if v[7]:canvas.line([tr(v[3:5]),tr(v[5:7])],'#fff5be',1)
         else:

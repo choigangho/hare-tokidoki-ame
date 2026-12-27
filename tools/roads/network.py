@@ -238,6 +238,8 @@ def consolidate(g):
             graph.remove_edge(a,b)
             break
     g.edges=[e for e in g.edges if e['id'] not in removed]
+    from crossings import crossings
+    crossings(g)
     used=sorted({n for e in g.edges for n in e['nodes']})
     # Fill vacant slots from the tail to retain unrelated node IDs.
     remap={n:n for n in used}

@@ -28,7 +28,12 @@ func run() -> void:
 				["down",Vector3(167.94,35.12,-191.60),Vector3(173.6,29.90,-187.0)]]
 	if "--match" in OS.get_cmdline_user_args():
 		lab.eye.fov = 90
-		for pose in [["school-south",175.511,29.601,-184.041,173.215],
+		for pose in [["F345",171.1,4.27,44.8,90.0],
+				["F355",177.6,4.15,53.3,0.0],
+				["N363",-11.0,4.66,-20.8,0.0],
+				["N375",-16.1,4.62,-17.35,45.0],
+				["F345-turn",171.1,4.27,44.8,128.0],
+				["school-south",175.511,29.601,-184.041,173.215],
 				["west-double",-9.4,53.38,-175.68,228.0],
 				["ridge-double",16.54,67.68,-197.31,125.0],
 				["gate-double",241.51,24.44,-190.09,342.0],
@@ -79,7 +84,7 @@ func run() -> void:
 				["N098",175.511,29.601,-184.041,308.215],
 				["N067",168.22,35.55,-192.85,149.5]]:
 			lab.eye.position = Vector3(pose[1],pose[2],pose[3])
-			lab.eye.rotation = Vector3(deg_to_rad(0 if pose[0].begins_with("F") else -25),-deg_to_rad(pose[4]),0)
+			lab.eye.rotation = Vector3(deg_to_rad(-38 if pose[0].ends_with("-turn") else (0 if pose[0].begins_with("F") else -25)),-deg_to_rad(pose[4]),0)
 			for i in 4:
 				await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png(folder.path_join(pose[0]+".png"))

@@ -85,7 +85,35 @@ func run() -> void:
 					fails += 1
 					print("STRIP BLOCK ",edge.id," ",side," ",reverse)
 	print("SIDE DIRECTIONS ",strips," TOTAL FAILURES ",fails)
+	var turns := 0
+	for owner in lab.edges:
+		if not owner.has("junction"):
+			continue
+		var arms := []
+		for e in lab.edges:
+			if e.nodes[0] == owner.nodes[0] and e.has("mouth"):
+				arms.append(e)
+		if arms.size() != 4:
+			fails += 1
+		for a in arms:
+			for b in arms:
+				if a.id == b.id:
+					continue
+				for side in [.2,.8]:
+					var center := lab.point(a.rows[0])
+					var entry := across(a.rows[1], side)
+					var exit := across(b.rows[1], 1.0-side)
+					var path := PackedVector3Array([across(a.rows[2], side),entry,
+						entry.lerp(center,.6),exit.lerp(center,.6),exit,across(b.rows[2],1.0-side)])
+					turns += 1
+					if not walk_path(path):
+						fails += 1
+						print("TURN BLOCK ",a.id," -> ",b.id," ",side," ",lab.foot)
+	print("CROSSING DIRECTIONS ",turns," TOTAL FAILURES ",fails)
 	quit(1 if fails else 0)
+
+func across(row: Array,t: float) -> Vector3:
+	return Vector3(row[3],row[2],-row[4]).lerp(Vector3(row[5],row[2],-row[6]),t)
 
 func check_strip(edge: Dictionary,reverse: bool,side: String) -> bool:
 	var strip: Dictionary = edge.paved_strip
@@ -95,9 +123,12 @@ func check_strip(edge: Dictionary,reverse: bool,side: String) -> bool:
 		t = 1.0-t
 	for i in range(int(strip.first)-1,int(strip.last)+1):
 		var row: Array = edge.rows[i]
-		path.append(Vector3(row[3],row[2],-row[4]).lerp(Vector3(row[5],row[2],-row[6]),t))
+		path.append(across(row,t))
 	if reverse:
 		path.reverse()
+	return walk_path(path)
+
+func walk_path(path: PackedVector3Array) -> bool:
 	lab.foot = path[0]
 	Input.action_press("ui_up")
 	for i in range(1,path.size()):

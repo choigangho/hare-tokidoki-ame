@@ -73,6 +73,27 @@ def check(d):
         strip=flight['paved_strip']
         assert strip['side']=='both' and 0<strip['fraction']<.5
         assert [i for i,row in enumerate(flight['rows']) if row[7]]==list(range(strip['first'],strip['last']+1))
+    patches=[e for e in roads if 'junction' in e]
+    assert len(patches)==2
+    for owner in patches:
+        n=owner['nodes'][0]
+        outline=owner['junction']
+        surface=sh.Polygon(outline)
+        assert surface.is_valid and surface.contains(sh.Point(d['nodes'][n][:2]))
+        arms=[e for e in roads if n in e['nodes']]
+        assert len(arms)==4 and sorted(e['mouth'] for e in arms)==sorted(owner['open_sides'])
+        grid=d['ground']
+        lo,hi=(np.array(surface.bounds).reshape(2,2)-grid['origin'])/grid['spacing']
+        x,y=np.floor(lo).astype(int)
+        u,v=np.ceil(hi).astype(int)
+        assert max(max(row[x:u+1]) for row in grid['cm'][y:v+1]) < d['nodes'][n][2]*100
+        for arm in arms:
+            i=arm['mouth']
+            start,lip=arm['rows'][:2]
+            assert arm['shared_start'] and arm['nodes'][0]==n
+            assert lip[3:7]==outline[i]+outline[(i+1)%len(outline)],(arm['id'],lip)
+            assert lip[2]==start[2] and surface.buffer(.001).covers(sh.LineString([start[:2],lip[:2]]))
+            assert not (sh.area(sh.intersection(surface,bands(arm)[1:]))>1e-6).any()
     graph=nx.Graph()
     grid=np.array(d['ground']['cm'])/100
     lines=[]

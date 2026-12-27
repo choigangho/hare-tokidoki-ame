@@ -86,6 +86,24 @@ func point(row: Array) -> Vector3:
 
 func make_road(e: Dictionary) -> void:
 	var rows: Array = e.rows
+	if e.has("junction"):
+		var outline := PackedVector2Array()
+		for xy in e.junction:
+			outline.append(Vector2(xy[0],-xy[1]))
+		for i in outline.size():
+			if i in e.open_sides:
+				continue
+			var a := outline[i]
+			var b := outline[(i+1)%outline.size()]
+			var start := Vector3(a.x,rows[0][2],a.y)
+			var end := Vector3(b.x,rows[0][2],b.y)
+			quad(start,end,base(end),base(start),.38)
+		var indices := Geometry2D.triangulate_polygon(outline)
+		assert(indices.size() == (outline.size()-2)*3)
+		for index in indices:
+			var p := outline[index]
+			faces.append(Vector3(p.x,rows[0][2],p.y))
+			shades.append(Color(.64,.64,.64))
 	if e.has("apron"):
 		var boundary: Array = e.apron
 		for i in range(2,boundary.size()):
