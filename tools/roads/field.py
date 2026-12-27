@@ -1182,3 +1182,37 @@ def school_field_bend(g):
         rows.append(section(p[:2],p[2:],height(s),center=center(s)))
     rows.append(end[:3]+end[5:7]+end[3:5]+[0,1])
     approach.update(rows=rows,estimated=True,source='field: N098 / GSI 2201 / main walk grid, curve estimated')
+
+
+def railway_mouth(g):
+    """N256. The oblique stone sill meets the road directly."""
+    from arcade_end import junction,reverse
+    by={e['id']:e for e in g.edges}
+    if 'rail-foot' not in by:return
+    west,steps,east=[by[k] for k in ('road47','LN094','road48')]
+    g.edges.remove(by['rail-foot'])
+    g.omit.append(['rail-foot','N256 입구를 선로 앞 큰길 공통 포장에 통합'])
+    # GSI 2201 and 2221 meet at the two ends of the drainage strip.
+    arm=junction(g,[211.40,83.68,6.083],[
+        [210.89,81.19],[209.497,85.10],[210.03,85.26],[211.26,85.77],
+        [211.76,86.146],[213.842,83.443],[213.13,82.89],[212.40,82.34],
+        [211.69,81.79],[211.30,81.49]],
+        'N256 / GSI 2201,2221 / rail_lane levels / lower lips estimated',[0,2,4])
+    arm(west,0,[reverse(r) for r in reversed(west['rows']) if r[0]<209.97],west['nodes'][0])
+    arm(east,4,[section((212.117,86.415),(214.198,83.715),6.14),
+                section((212.475,86.685),(214.554,83.986),6.21)]+
+                [r for r in east['rows'] if r[0]>213.70],east['nodes'][1])
+    # N256 h315 and h000: the low threshold fans out over the gutter.
+    # Upper narrow stone treads do not run parallel to the road edge.
+    lower=[section((a,b),(c,d),h,1) for a,b,c,d,h in [
+        (209.99,85.63,211.17,85.90,6.16),
+        (209.96,85.96,211.02,86.10,6.29),
+        (209.93,86.25,210.91,86.40,6.43),
+        (209.89,86.57,210.79,86.70,6.56),
+        (209.81,86.86,210.69,86.99,6.70),
+        (209.70,87.18,210.59,87.27,6.83),
+        (209.55,87.50,210.50,87.67,6.95)]]
+    arm(steps,2,lower+[section((209.27,88.25),(210.27,88.51),6.97)]+
+        [r for r in steps['rows'] if r[1]>89],steps['nodes'][1])
+    steps['steps']=sum(r[7] for r in steps['rows'])
+    steps['source']+=' / N244-246 + DEM1'

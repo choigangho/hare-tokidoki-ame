@@ -223,6 +223,7 @@ def generate(cache,expand):
     cedar_pass.connect(g)
     from ridge_yard import connect
     connect(g)
+    field.railway_mouth(g)
     compact(g)
     g.save(area)
     return g

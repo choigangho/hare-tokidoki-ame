@@ -450,7 +450,14 @@ def check(d):
     descent=np.array(by_id['road45:1']['rows'])
     lips=descent[descent[:,7]==1]
     assert len(lips)==2 and lips[-1,4]-lips[-1,6]>.4
-    assert by_id['LN094']['steps']==25
+    assert by_id['LN094']['steps']==27
+    assert 'rail-foot' not in by_id
+    rail=[sh.Polygon(by_id['road47']['junction'])]
+    for k in ('LN094','road47','road48'):
+        rail.extend(bands(by_id[k])[1:])
+    joint=sh.union_all(rail)
+    assert joint.geom_type=='Polygon' and not joint.interiors
+    assert abs(sum(sh.area(rail))-joint.area)<1e-6
     landing=by_id['BathLane']['nodes'][1]
     assert by_id['bath-lower']['nodes']==[landing,approach['nodes'][0]]
     assert by_id['N202-door']['nodes'][0]==landing and by_id['N202-door']['steps']==15
@@ -519,8 +526,9 @@ def check(d):
     for lane in net:
         if lane['id'] in ('LN008','LN063','LN122'):
             assert pad.buffer(.2).covers(sh.LineString(np.asarray(lane['pts'])[:,:2])),lane['id']
-    for number in ('47','56'):
-        assert by_id['R'+number]['rows'][-1][:7]==by_id['road'+number]['rows'][0][:7]
+    tip=by_id['R47']['rows'][-1]
+    assert by_id['road47']['rows'][-1][:7]==tip[:3]+tip[5:7]+tip[3:5]
+    assert by_id['R56']['rows'][-1][:7]==by_id['road56']['rows'][0][:7]
     tip=by_id['R57']['rows'][-1]
     assert by_id['road57:2']['rows'][-1][:7]==tip[:3]+tip[5:7]+tip[3:5]
     assert by_id['LN144']['steps']==10 and not any(r[7] for r in by_id['LN144']['rows'] if r[1]<81)
@@ -554,14 +562,14 @@ def check(d):
     assert by_id['road35:park']['rows'][-1][:7]==west[:3]+west[5:7]+west[3:5]
     assert by_id['LN010:1']['rows'][1][3:7]==[11.32,16.96,8.73,17.06]
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==63
+    assert len(patches)==64
     for owner in patches:
         n=owner['nodes'][0]
         outline=owner['junction']
         surface=sh.Polygon(outline)
         assert surface.is_valid and surface.contains(sh.Point(d['nodes'][n][:2]))
         arms=[e for e in roads if n in e['nodes']]
-        expected={'LN145:gate':3,'shade-low':3,'LN069':3,'road10:1':3,'road11':3,'LN107:1':3,'tree:step':2,'tree:west':3,'tree:climb':2,'LN140':3,'osm_680062782.0':3,'school-stair':3,'LN062:gate':3,'LN128:recess':3,'road17:1':3,'bank:lane':3,'bank:foot':3,'osm_308680084.0':3,'bank:west':3,'deck:court':3,'deck:ramp':3,'deck:turn':3,'osm_307858878.0:2':3,
+        expected={'road47':3,'LN145:gate':3,'shade-low':3,'LN069':3,'road10:1':3,'road11':3,'LN107:1':3,'tree:step':2,'tree:west':3,'tree:climb':2,'LN140':3,'osm_680062782.0':3,'school-stair':3,'LN062:gate':3,'LN128:recess':3,'road17:1':3,'bank:lane':3,'bank:foot':3,'osm_308680084.0':3,'bank:west':3,'deck:court':3,'deck:ramp':3,'deck:turn':3,'osm_307858878.0:2':3,
                   'LN058':3,'LN060':3,'LN120':3,'w751921469':3,'road35:park':3,
                   'paving-sign':3,'paving-cross-back':3,'paving-west':3,'paving-return':3,'paving-offset':3,
                   'w680493171-0':3,'road84:plaza':3,'road63:quay':5,'LN007':3,'road86':3,'road86:east':3,'road85:mid':3,'road79:alley':3,'road81:coast':3,
