@@ -116,8 +116,12 @@ func wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds,false).timeout
 
 ## 말이 오가는 동안에는 걷지 못하고, 말하는 사람 쪽으로 고개가 간다.
-func talk(who: String,rows: Array) -> void:
-	talking = true
+## walk 를 주면 전화하는 동안 걸으며 둘러볼 수 있다.
+func talk(who: String,rows: Array,walk := false) -> void:
+	talking = not walk
+	var near := extras
+	if walk:
+		extras = {}
 	var kept := goal
 	goal = ""
 	for row: Array in rows:
@@ -128,6 +132,8 @@ func talk(who: String,rows: Array) -> void:
 	await tell.quiet()
 	facing = ""
 	talking = false
+	if walk:
+		extras = near
 	goal = kept if want.is_empty() else goal
 
 var facing := ""
@@ -466,7 +472,7 @@ func wash_hands() -> void:
 	talking = false
 	await talk("부장",[["부장","자네도 손 씻나?"],["부장","…거 색이 왜 그래?"]])
 	var pick: int = await tell.ask("세면대에 붉은 물이 고여 있다.",["빨간 펜이 터져서요","고기를 좀 만졌습니다"])
-	await talk("부장",[["부장",["나도 자주 그래. 결재할 때마다 마음이 아파서.","월요일 아침부터? 역시 되는 사람은 다르네."][pick]]])
+	await talk("부장",[["부장",["아, 빨간 펜. 나도 결재하고 나면 손이 꼭 그래.","월요일 아침부터? 역시 되는 사람은 다르네."][pick]]])
 	talking = true
 	HareStoryBank.play(self,"pat",-2.,body.now.origin)
 	await march("부장",[Vector3(4.35,0,11.3),Vector3(3.45,0,10.7)],1.3)
@@ -745,9 +751,9 @@ func night() -> void:
 	await tell.quiet()
 	await wait(.6)
 	talking = false
-	await talk("아이",[["아이","쟤 누구야? 왜 우리 차에 있어?"]])
+	await talk("아이",[["아이","쟤 누구야? 왜 아빠한테 아빠래?"]])
 	var pick: int = await tell.ask("뭐라고 할까",["텔레비전 소리야","회사 전화야"])
-	await talk("아이",[["아이",["텔레비전이 왜 차에 있어?","회사에 애도 있어?"][pick]],["나","들어가자. 춥다."],["아이","걔는 안 추워?"]])
+	await talk("아이",[["아이",["텔레비전에 나오는 애가 아빠를 알아?","회사에 애도 있어?"][pick]],["나","들어가자. 춥다."],["아이","걔는 안 추워?"]])
 	talking = true
 	await wait(1.8)
 	talking = false
@@ -774,6 +780,8 @@ func holiday() -> void:
 	await tell.dark(.6)
 	enter(sets.spots.lift_in,-PI/2,.40)
 	office_people(true,false)
+	# 이날은 부장이 문가까지 나와 기다린다.
+	cast("부장","bucho",Vector3(3.7,0,7.3),-90.,"Idle_Loop")
 	office_extras()
 	extras.erase("board")
 	lift_doors(0,false)
@@ -828,13 +836,13 @@ func holiday() -> void:
 	await reach("복도로 나간다",Vector3(8.65,0,10.0),.8)
 	wife_call()
 	await step("전화가 온다",sets.spots.board,"게시판 보며 받기",1.7)
-	await talk("",[["아내","총무부에서 전화 왔어! 리조트라며? 애가 벌써 수영복 입었어. 11월인데."],["나","그거 안 가기로 할까 하는데."],["아내","벌써 자랑하러 나갔어, 당신 아들."]])
+	await talk("",[["아내","총무부에서 전화 왔어! 리조트라며? 애가 벌써 수영복 입었어. 11월인데."],["나","그거 안 가기로 할까 하는데."],["아내","벌써 자랑하러 나갔어, 당신 아들."]],true)
 	await tell.read_sheet("알림","고갯마루 도로 넓히기\n11월 30일(월)부터 터널 앞 갓길과 그 위쪽 숲의 나무를 베고 땅을 깎습니다.\n\n공사 전까지 숲길은 막습니다.\n리조트 손님은 산책로로 드나들 수 있습니다.\n\n모리베 건설")
 	talking = true
 	place_air.hush(.2)
 	await wait(2.)
 	talking = false
-	await talk("",[["나","…아니야. 가자."],["아내","진짜? 근데 길은 알아? 산 넘어간대."],["나","아는 길이야."]])
+	await talk("",[["나","…아니야. 가자."],["아내","진짜? 근데 길은 알아? 산 넘어간대."],["나","아는 길이야."]],true)
 	await wait(1.2)
 	await tell.dark(1.)
 

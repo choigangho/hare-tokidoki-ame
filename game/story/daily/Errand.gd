@@ -33,6 +33,9 @@ func run() -> void:
 	await d.wait(1.)
 	await d.tell.light(.9)
 	d.when("금요일")
+	# 걸어가는 동안 부장이 전화로 시킨다. 왜 혼자 이 집에 들어가는지 여기서 안다.
+	d.tell.say("과장이 출장 가면서 계약서를 집에 두고 갔대. 자네 집이 제일 가깝잖아.",0.,"부장")
+	d.tell.say("열쇠는 우편함에 있어. 금방 들고 나오면 돼.",0.,"부장")
 	await d.step("과장 집에서 서류를 가져온다",s.mailbox,"우편함 뒤지기",1.7,"부장 심부름이다. 과장은 출장 중이고 열쇠는 우편함에 있다")
 	d.sound("sfx/metal_open.ogg",s.mailbox,-8.)
 	await d.wait(.4)
