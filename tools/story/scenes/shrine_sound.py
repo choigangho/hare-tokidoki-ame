@@ -1,40 +1,39 @@
-"""땅속 신사의 소리. 그의 숨은 20초쯤부터 얕아지고 노인이 앉을 때(33.6초) 멎는다.
+"""땅속 신사의 소리. 숨은 그의 것이고 Shrine.gd 의 때에 맞춘다. 아내와 눈이 마주치는 동안(46.1~56.5초) 멎는다.
     python3 tools/story/scenes/shrine_sound.py"""
+import numpy as np
 from kit import *
 
-def puff(sec, low, high, a, up=.4):
-    return noise(sec, low, high) * np.interp(t(sec), (0, sec * up, sec), (0, a, 0))
 L = 32
-x = noise(L, 45, 180) * .5 + .04 * noise(L, 300, 1200)
-for k in range(9):
-    at = 2 + k * 3.3 + rng.uniform(-1, 1)
-    f = rng.uniform(700, 1000)
-    put(x, at, np.sin(2 * np.pi * np.cumsum(f * (1 + t(.1))) / R) * fall(.1, 42) * .10)
-save('shrine', 'den', cave(x, 1.6, .5), .20)
-# 가까운 숨. 코로 들이쉬고 입으로 내쉰다.
-L = 84
-x = np.zeros(int(L * R)); at = .6
-while at < 33.:
-    deep = np.interp(at, (0, 13, 14.5, 17, 24, 33), (.7, .7, 1.3, 1., .7, .35))
-    put(x, at, puff(1.0, 900, 3800, deep * .55)); put(x, at + 1.15, puff(1.3, 350, 1900, deep * .8, .25))
-    if 14 < at < 18: put(x, at + .5, puff(.18, 1200, 4500, 1.1))
-    at += np.interp(at, (0, 14, 18, 33), (2.68, 1.9, 2.1, 3.0))
-# 참는 동안에는 새어 나오는 숨 몇 번뿐이다.
-for at in (44.2, 51., 57.2, 63.8, 69.6): put(x, at, puff(.7, 900, 3600, .16)); put(x, at + .9, puff(.8, 400, 1700, .16))
-save('shrine', 'breath', x, .5)
-x = puff(1.6, 700, 4200, 1.3, .3); y = np.zeros(int(4.6 * R)); put(y, 0, puff(.9, 350, 2400, 1.5, .12)); put(y, .8, x); put(y, 2.2, puff(1.0, 350, 2000, 1.2, .2)); put(y, 3.1, puff(.9, 800, 4200, 1.2))
-save('shrine', 'burst', y, .72)
-save('shrine', 'pull', noise(2.4, 200, 2200) * (.3 + slow(2.4, 6, 4)) * np.interp(t(2.4), (0, .2, 2.1, 2.4), (0, 1, .9, 0)), .35)
-thud = lambda f, r, sec=.6: np.sin(2 * np.pi * f * t(sec)) * fall(sec, r) + noise(sec, 120, 1100) * fall(sec, r * 1.6)
-save('shrine', 'drop', cave(thud(62, 13), 1., .4), .5)
-save('shrine', 'shoe', cave(thud(170, 40, .3), .8, .4), .3)
-for k in range(2):
-    x = np.zeros(int(1. * R)); put(x, 0, noise(.35, 900, 6500) * fall(.35, 13) * 1.2); put(x, 0, np.sin(2 * np.pi * (830 + 90 * k) * t(.4)) * fall(.4, 22) * .10); put(x, .30, noise(.5, 300, 2600) * np.interp(t(.5), (0, .2, .5), (0, .35, 0)))
-    save('shrine', f'stab{k}', cave(x, 1.1, .3), .5)
-    x = np.zeros(int(1.1 * R)); put(x, 0, thud(80 + 9 * k, 18, .5) * .8)
-    for _ in range(26): put(x, rng.exponential(.12), noise(.05, 500, 3600) * fall(.05, 80) * rng.uniform(.2, .9))
-    save('shrine', f'soil{k}', cave(x, 1.1, .35), .5)
-save('shrine', 'pat', cave(thud(95, 24, .5), 1., .35), .5)
-save('shrine', 'clap', cave(band(rng.normal(0, 1, int(1.2 * R)), 600, 5200) * fall(1.2, 70), 1.9, .9), .7)
+x = np.resize(recorded('bed_deep'), L * R)
+keep('shrine', 'den', x * ramp(L, (0, 0), (.8, 1), (L - .8, 1), (L, 0)), 60, -34)
+# 숨. 들숨과 날숨을 번갈아, 아내가 뛰어나온 뒤로는 짧고 크게
+L = 97.4
+x = np.zeros(int(L * R)); dice = np.random.default_rng(21)
+at, k = 1.2, 0
+while at < L - 1.6:
+    if 45.6 < at < 56.6: at = 56.6
+    fast = np.interp(at, (0, 14, 16, 24, 31, 33, 45, 56, 60, 70, 88, 97), (.2, .2, .7, .3, .3, 1, .8, 1, .7, .5, .35, .3))
+    for name, wait, much in ((f'breath_in_{k % 5}', 1.25 - .75 * fast, .5 + .6 * fast), (f'breath_out_{k % 6}', 2.3 - 1.7 * fast, .6 + .6 * fast)):
+        y = recorded(name)
+        n = min(len(y), int(max(wait, .55) * R)); y = y[:n] * np.interp(np.arange(n), (0, n * .8, n), (1, 1, 0))
+        put(x, at, y * much); at += wait * dice.uniform(.9, 1.15)
+    k += 1
+keep('shrine', 'breath', x, 120, -20, 12)
+# 불이 꺼지고 나서야 터지는 숨
+x = np.zeros(int(4.4 * R))
+for at, name, much in ((0, 'breath_out_2', 1.), (.55, 'breath_in_1', 1.1), (1.5, 'breath_out_4', 1.), (2.1, 'breath_in_3', .9), (2.9, 'breath_out_0', .8)): put(x, at, recorded(name) * much)
+keep('shrine', 'burst', x, 120, -16, 12)
+def lay(name, sec, loud, *parts):
+    x = np.zeros(int(sec * R))
+    for at, much, what in parts: put(x, at, recorded(what) * much)
+    keep('shrine', name, cave(x, 1.1, .3), 70, loud, 12)
+lay('pull', 2.6, -21, (0, 1, 'cloth_2'), (.5, .7, 'soil_fall_1'), (.75, 1, 'cloth_5'), (1.4, 1, 'cloth_9'), (1.7, .6, 'crumbs_1'))
+lay('drop', 1.4, -18, (0, 1, 'fall_0'), (.1, .4, 'soil_fall_2'))
+lay('shoe', .8, -25, (0, 1, 'cloth_soft_0'))
+lay('soil0', 1.5, -17, (0, 1, 'soil_fall_0'), (.4, .4, 'crumbs_0'))
+lay('soil1', 1.5, -17, (0, 1, 'soil_fall_3'), (.4, .4, 'crumbs_2'))
+lay('stab0', 1.3, -18, (0, 1, 'dig_in_2'), (.4, .5, 'dig_lift_1'))
+lay('stab1', 1.3, -18, (0, 1, 'dig_in_5'), (.4, .5, 'dig_lift_3'))
+# 작업등 스위치
 x = np.zeros(int(1.2 * R)); put(x, 0, np.sin(2 * np.pi * 210 * t(.2)) * fall(.2, 40) + noise(.2, 800, 5000) * fall(.2, 70))
-save('shrine', 'off', cave(x, 1.4, .5), .5)
+keep('shrine', 'off', cave(x, 1.4, .5), 90, -18)
