@@ -22,7 +22,7 @@ const LINKS := [
 	[0,2,4,2,5,"open"],[0,6,4,6,5,"open"],[0,8,4,8,5,"open"],[0,9,4,9,5,"open"],[0,7,3,8,3,"open"],[0,9,4,10,4,"open"],[0,8,3,8,2,"low"],[0,9,3,9,2,"low"],
 	[0,3,3,4,3,"net"],[0,3,4,4,4,"pad"],[0,1,2,1,3,"pad"],[0,5,2,5,3,"pad"],[0,6,2,6,3,"pad"],[0,2,3,2,4,"net"],[0,3,2,4,2,"roll"],
 	[0,5,1,5,2,60],[0,5,0,6,0,"pad"],[0,6,1,7,1,"net"],
-	[0,0,1,0,2,"pad"],[0,3,1,3,2,"pad"],[0,2,1,3,1,"pad"],[0,2,0,3,0,"roll"],[0,1,0,2,0,"pad"],[0,0,0,1,0,"net"],
+	[0,0,1,0,2,"pad"],[0,3,1,3,2,"pad"],[0,2,1,3,1,"pad"],[0,2,0,3,0,"roll"],[0,1,0,2,0,"pad"],[0,0,0,1,0,"pad"],[0,-1,0,0,0,"pad"],[0,-1,1,0,1,"pad"],
 	[1,5,4,5,5,"open"],[1,7,4,7,5,"open"],[1,5,4,6,4,"net"],[1,3,3,4,3,"pad"],[1,3,2,4,2,60],[1,5,2,5,3,"pad"],[1,1,2,1,3,"net"],[1,6,3,7,3,"roll"],
 	[1,4,1,4,2,55],[1,3,0,4,0,"pad"],[1,3,1,4,1,"pad"],[1,0,1,0,2,"pad"],[1,1,1,1,2,"pad"],[1,5,0,6,0,"pad"],[1,5,1,6,1,"net"],
 	[1,0,1,1,1,"pad"],[1,1,0,2,0,53],[1,1,1,2,1,"pad"],[1,2,0,3,0,"net"],[1,10,3,10,2,"open"],
@@ -38,8 +38,8 @@ const PIT := Rect2(X0+8*C,Z0,4*C,3*C)
 const PIT_WALL := .62
 ## 볼풀 앞쪽 바닥 높이. 뒷벽 쪽으로 깊어진다.
 const SHELF := .2
-## 숨은 길의 가운데 줄
-const DEEP_WAY := [Vector3(-6.6,.43,.12),Vector3(-6.6,.43,-1.1),Vector3(-6.5,.38,-2.5),Vector3(-5.7,.2,-3.9),Vector3(-4.2,-.1,-4.7),Vector3(-2.6,-.55,-5.2),
+## 숨은 길의 가운데 줄. 어귀는 가리지 않는다. 구석을 돌아야 보이고, 들어가자마자 굽어 끝이 안 보인다.
+const DEEP_WAY := [Vector3(-6.6,.43,.0),Vector3(-6.6,.43,-.7),Vector3(-6.25,.41,-1.9),Vector3(-5.4,.22,-3.3),Vector3(-4.2,-.1,-4.7),Vector3(-2.6,-.55,-5.2),
 		Vector3(-1.2,-1.1,-6.2),Vector3(-.5,-1.8,-7.8),Vector3(-.6,-2.5,-9.6),Vector3(-1.5,-3.1,-11.2),Vector3(-2.9,-3.55,-12.5),Vector3(-4.4,-3.9,-13.6)]
 const END := Vector3(-4.4,-4.38,-13.6)
 ## 볼풀 뒤 비탈
@@ -52,7 +52,6 @@ var alone := true
 var body: HareBody
 var air: Environment
 var balls: HareBallPit
-var curtains: Array[Node3D] = []
 var pieces := {}
 var dice := RandomNumberGenerator.new()
 var daylight := -1.
@@ -736,35 +735,15 @@ func pit() -> void:
 func deep_look(s: float) -> Array:
 	var r := .39
 	# 두 군데가 유독 좁다.
-	r -= .105*exp(-pow((s-5.6)/.55,2.))+.1*exp(-pow((s-10.4)/.7,2.))
-	r = lerpf(r,r+.05,smoothstep(12.,17.,s))
-	var turned := smoothstep(2.4,11.5,s)
-	return [r,TUBES[2].lerp(PAINTS[6]*.8,smoothstep(1.2,4.,s)),0.,turned,"plastic" if turned<.42 else ("concrete" if s<13. else "damp")]
+	r -= .105*exp(-pow((s-5.1)/.55,2.))+.1*exp(-pow((s-9.9)/.7,2.))
+	r = lerpf(r,r+.05,smoothstep(11.5,16.5,s))
+	var turned := smoothstep(1.6,10.8,s)
+	return [r,TUBES[2].lerp(PAINTS[6]*.8,smoothstep(2.,5.,s)),0.,turned,"plastic" if turned<.3 else ("concrete" if s<12.5 else "damp")]
 
 func deep_way() -> void:
 	var mouth := Vector3(X0,0,.0)
 	plate(Vector3(X0,0,.03),Vector3(C,0,0),Vector3.BACK,C-DECK,PAINTS[2],PIPE,.43)
 	tube(smooth(DEEP_WAY,.1),deep_look,.12,.16)
-	# 어귀를 가리는 비닐 자락
-	var strip := SurfaceTool.new()
-	strip.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for n in range(6):
-		for c: Vector2 in [Vector2(-.5,0),Vector2(.5,0),Vector2(.5,1),Vector2(-.5,0),Vector2(.5,1),Vector2(-.5,1)]:
-			strip.set_normal(Vector3.BACK)
-			strip.set_color(Color.WHITE)
-			strip.add_vertex(Vector3(c.x*.17,-(n+c.y)*.14,0))
-	var sheet := strip.commit()
-	for n in range(6):
-		var hinge := Node3D.new()
-		hinge.position = Vector3(X0+.16+n*.176,.9,.1+(n%2)*.008)
-		add_child(hinge)
-		var paint := (skin("vinyl") as StandardMaterial3D).duplicate()
-		paint.albedo_color = PAINTS[2]*.75 if n%2 else PAINTS[2]*.6
-		var shown := MeshInstance3D.new()
-		shown.mesh = sheet
-		shown.material_override = paint
-		hinge.add_child(shown)
-		curtains.append(hinge)
 	# 처음 일어설 수 있는 자리. 여기서 어디로 이어지는지는 정하지 않아 비워 둔다.
 	var e := END
 	var stone := Color(.62,.6,.56)
@@ -912,18 +891,13 @@ func _process(_dt: float) -> void:
 		part = smoothstep(-5.2,.0,p.z) if p.x<2. else smoothstep(-1.6,.0,p.z)
 	if alone or p.z<.5:
 		shed(part*part)
-	for n in range(curtains.size()):
-		var hinge := curtains[n]
-		var at := to_local(body.global_position)
-		var push := clampf(1.-absf(at.z-.1)/.75,0.,1.)*float(absf(at.x-hinge.position.x)<.42 and at.y<1.)
-		var way := -1. if at.z>.1 else 1.
-		hinge.rotation.x = lerpf(hinge.rotation.x,-way*push*1.25+.03*sin(n*2.4),.12)
 
 # --- 사진만 찍기: -- --look 폴더 [이름] ---
 
 const VIEWS := {
 	"entry":[Vector3(3.6,1.55,12.4),Vector3(-.6,1.3,4.)],"left":[Vector3(-7.6,1.5,12.),Vector3(-2.,1.4,3.)],"pit":[Vector3(3.2,1.6,7.6),Vector3(5.,.5,1.)],
 	"l1":[Vector3(-.6,2.05,5.3),Vector3(-5.,1.7,3.6)],"tube":[Vector3(-.2,2.85,4.32),Vector3(4.,2.8,4.32)],"nook":[Vector3(-5.2,.75,1.9),Vector3(-6.8,.4,.1)],
+	"mouth":[Vector3(-6.6,.62,2.1),Vector3(-6.6,.42,0.)],"aisle":[Vector3(-8.5,1.5,3.2),Vector3(-6.6,.4,.3)],
 	"deep":[Vector3(-6.6,.5,-.4),Vector3(-6.5,.4,-2.6)],"deep2":[Vector3(-4.6,.1,-4.55),Vector3(-2.6,-.5,-5.3)],"high":[Vector3(0,4.3,12.6),Vector3(0,1.2,2.)],
 }
 
