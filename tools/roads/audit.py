@@ -770,6 +770,27 @@ def check_arcade_gate(by):
     assert abs(sum(sh.area(panels))-surface.area)<1e-6
 
 
+def check_hill503(by):
+    west,link,south,spur,climb,east,north=edges=[by[k] for k in (
+        'osm_307663053.0:0','osm_307663053.0:fork','osm_307663053.0:1','hill503:blind',
+        'osm_403817510.0:0','osm_403817510.0:1','osm_683812576.0')]
+    assert west['nodes'][1]==link['nodes'][0]==spur['nodes'][0]
+    assert link['nodes'][1]==south['nodes'][0]==climb['nodes'][0]
+    assert north['nodes'][1]==east['nodes'][0]==climb['nodes'][1]
+    assert spur['rows'][-1][:3]==[489.105,386.315,39.04]
+    panels=[]
+    for e in edges:
+        if 'junction' in e:panels.append(sh.Polygon(e['junction']))
+        panels.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
+        r=np.array(e['rows'])
+        for j in (0,3,5):
+            noses=r[r[:,7]==1,j:j+2]
+            assert np.linalg.norm(np.diff(noses,axis=0),axis=1).min()>.25
+    surface=sh.union_all(panels)
+    assert surface.geom_type=='Polygon' and not surface.interiors
+    assert abs(surface.area-sum(sh.area(panels)))<1e-6
+
+
 def check_court568(by):
     climb,a,b,upper=[by[f'osm_403817511.0:{i}'] for i in range(3,7)]
     east,west,ridge,spur=[by[k] for k in ('osm_403822730.0','osm_403817512.0',
@@ -1124,6 +1145,7 @@ def check(d):
     check_hill572(by_id)
     check_gate593(by_id)
     check_limit889(by_id)
+    check_hill503(by_id)
     check_court568(by_id)
     check_market_square(d)
     check_quay(roads)
@@ -1807,7 +1829,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==251
+    assert len(patches)==254
     # Nine port junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -1887,6 +1909,7 @@ def check(d):
         expected["osm_1033108545.0:2"]=3
         expected["osm_403822729.0:1"]=3
         expected["osm_403817511.0:3"]=4
+        expected.update({k:3 for k in ("hill503:blind","osm_403817510.0:0","osm_403817510.0:1")})
         expected.update({f"osm_403817511.0:{i}":3 for i in (4,5,6)})
         expected["osm_123167321.0:4"]=3
         expected["osm_234829116.0:1"]=3

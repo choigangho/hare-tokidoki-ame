@@ -511,6 +511,8 @@ class Graph:
         east_limit889.fit(self,nodes)
         import east_court568
         east_court568.fit(self,nodes)
+        import east_hill503
+        east_hill503.fit(self,nodes)
         import gable_forks
         gable_forks.fit(self,nodes)
         import temple_turn
