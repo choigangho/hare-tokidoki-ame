@@ -31,6 +31,7 @@
 - `game/player/body/Body.gd`: 움직임과 충돌, 눈높이. 바닥마다 버티는 기울기와 마찰은 맨 위 `GRIP`에 있다.
 - `BodySense.gd` 카메라 반응과 패드 진동(`strength`로 줄이거나 끈다), `BodyFigure.gd` 보이는 몸, `BodySound.gd` 소리, `BodyHold.gd` 사다리와 밧줄, `BodyGuide.gd` 안내와 바깥 시점.
 - `BodyFeet.gd` 울퉁불퉁한 땅의 발: 디딘 발은 떼기 전까지 땅에 고정하고, 드는 발만 다음 자리로 옮긴다. 낮은 쪽 발에 맞춰 골반을 내린다.
+- 다른 몸을 입히려면 `add_child` 전에 `body.outfit = HareStoryPerson.make("husband")`처럼 넣는다. 뼈가 같은 인물만 된다. 비우면 기본 몸이다.
 - `BodyShovel.gd` 삽질(조금 먼 데를 겨누면 한 발 다가선다), 등 쪽 벨트에 끼우기(장면이 `belted`를 켠다), 찌르기(`jabs`). `game/world/trial/DigPatch.gd` 파이는 땅(높이표). 다른 땅을 파게 하려면 충돌 모양에 `dig` 메타로 이 땅을 단다. 판 흙은 옆에 쌓이고 가파르면 흘러내린다. 묻힌 기와에 닿으면 삽이 튕기고 이어 파기가 멈춘다.
 - `BodyHaul.gd` 무거운 것 끌기. 짐은 실제 물리로 따라오고, 걸리면 몸도 멈추며 두 손을 들어 올려 턱을 넘긴다. 짐이 갖출 함수는 파일 맨 위에 있다.
 - 기운 통로의 손잡이는 `HareBodyHold.staples(바닥, 내려가는 쪽, 길이, 기울기, 위에서 설 자리)`로 단다. 천장까지 1m 남짓한 좁은 통로에 맞춘 자세다. 통로 바닥은 옆벽보다 넓게 깐다(Jolt 에서 모서리로 새는 것을 막음).

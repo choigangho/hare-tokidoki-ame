@@ -224,6 +224,13 @@ func dug_over(p: Vector2) -> bool:
 ## 이 네모의 땅을 비운다. 그 자리는 HareDigPatch 가 맡는다. 네모는 GRID 에 맞춘다.
 func open_up(gap: Rect2) -> void:
 	gaps.append(gap)
+	var cut := PackedVector3Array()
+	for one: Rect2 in gaps.slice(-6):
+		cut.append(Vector3(one.get_center().x,one.get_center().y,one.size.x*.5))
+	cut.resize(6)
+	for one: ShaderMaterial in grove.coats:
+		if one.shader==preload("res://shaders/GroveBark.gdshader"):
+			one.set_shader_parameter("dug",cut)
 	var low := Vector2i(((gap.position-Vector2(WIDE.x,DEEP.x)+Vector2.ONE*.01)/GRID/PIECE).floor())
 	var high := Vector2i(((gap.end-Vector2(WIDE.x,DEEP.x)-Vector2.ONE*.01)/GRID/PIECE).floor())
 	for k in range(low.y,high.y+1):
