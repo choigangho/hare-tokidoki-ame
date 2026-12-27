@@ -38,7 +38,7 @@
 - 피: `person.bleed(["hand_l","hand_r","cuff_r"])`. 자리 이름은 `WOUNDS`(head, temple, mouth, chest, belly, back, hand_l/r, cuff_l/r, shoulder, knees), 여섯 군데까지. 둘째 값 `0.`은 마른 피, 빈 목록이면 닦는다.
 - 시체: `person.die()`는 반쯤 뜬 눈, `die(true)`는 감은 눈. 살빛도 바뀐다.
 - 핏자국: `HareStoryStain.pool(1.1)` 고인 피, `drops(1.2)` 방울, `drag(a,b)` 끌린 자국, `palm()` 손자국. `grow` 0~1 로 번지고 `fresh` 0 이면 마른다.
-- 생김새 고치기: `python3 tools/story/people/cast.py 이름`. 사람마다 몸과 옷 그림이 한 묶음(`PEOPLE`, `p_이름`)이고 2초면 나온다. 키, 머리 크기, 머리 빛깔은 `Person.gd`의 `LOOKS`.
+- 생김새 고치기: `python3 tools/story/people/cast.py 이름`. 사람마다 몸과 옷 그림이 한 묶음(`PEOPLE`, `p_이름`)이고 2초면 나온다. 키, 머리 크기, 머리 빛깔은 `Person.gd`의 `LOOKS`. 리조트의 손님은 `guests.py`에 따로 있고 쓰는 법이 같다. 수영장 손님은 어른만 만든다.
 
 ## 밤 주차장
 
