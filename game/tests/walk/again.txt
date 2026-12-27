@@ -1,0 +1,1 @@
+wait:.4 to:-0.6,3.6 aim:g E:.1 wait:8 to:0,-6 +W wait:9 -W wait:1 to:0,-36:W:12 to:-1,-37.6:W:6 aim:g E:.1 wait:3.5 E:.1 wait:3.5 E:.1 wait:4 to:0,-39.4:W:8:.2 aim:g E:.1 wait:2.5 E:.1 wait:2.5 E:.1 wait:3 E:.1 wait:4 wait:46 E:.1 wait:35
