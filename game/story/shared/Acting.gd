@@ -217,6 +217,9 @@ func put_foot(side: String,t: float,w: float) -> void:
 	var lift := 0.
 	for i in range(1,rows.size()):
 		var k: float = (t-rows[i][0])/.34+1.
+		if at.distance_to(rows[i][1])>1.2:
+			# 한 걸음에 갈 수 없는 자리는 컷이 바뀐 것이다.
+			k = 1. if t>=rows[i][0] else 0.
 		if k>=1.:
 			at = rows[i][1]
 			yaw = rows[i][2]

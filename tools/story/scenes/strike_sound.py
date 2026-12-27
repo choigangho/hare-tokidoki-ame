@@ -46,20 +46,20 @@ save('strike', 'hit', x + scrape, .95)
 # 4. 멈춘 차의 낮은 엔진. 안과 밖
 def idle(sec): return engine(sec, 760 * (1 + .012 * (slow(sec, 3, 7) - .5)))
 save('strike', 'idle_in', band(idle(7.8), 25, 240) + .05 * noise(7.8, 50, 300), .22)
-x = idle(47.) * .5 + .10 * noise(47., 300, 2600) * (.8 + .3 * slow(47., 6, 2))
+x = idle(76.) * .5 + .10 * noise(76., 300, 2600) * (.8 + .3 * slow(76., 6, 2))
 save('strike', 'idle', x, .24)
 # 5. 손에 대고 내쉬는 숨
 save('strike', 'breath', noise(1.1, 500, 2400) * np.interp(t(1.1), (0, .25, .6, 1.1), (0, 1, .7, 0)), .30)
-# 6. 마주 오는 차. 멀리서부터 커져 16초에 곁을 지난다.
-L = 22.
-gap = np.hypot(12 * (t(L) - 16.), 3.6)
-near = 3.6 / gap
-dull = band(noise(L, 90, 900), 60, 500)
-x = noise(L, 600, 7000) * near ** 1.2 + .8 * dull * near ** .55 + .7 * engine(L, 2300 * (1 - .035 * np.tanh((t(L) - 16.) * 3))) * near ** .8
-save('strike', 'other', x * ramp(L, (0, 0), (2.5, 1), (20, 1), (L, 0)), .80)
+# 6. 한 번 당길 때마다 옷과 뒤꿈치가 젖은 아스팔트에 끌린다.
+x = noise(.85, 260, 2800) * (.5 + .8 * slow(.85, 34, 12)) * np.interp(t(.85), (0, .12, .5, .85), (0, 1, .7, 0))
+save('strike', 'pull', x + .5 * noise(.85, 70, 260) * np.interp(t(.85), (0, .1, .4, .85), (0, 1, .4, 0)), .42)
 # 7. 삽을 짐칸에 놓는다.
 x = ring(.8, IRON, 10) * .4
 put(x, .10, ring(.6, IRON, 13) * .25)
 put(x, .02, np.sin(2 * np.pi * 110 * t(.3)) * fall(.3, 22) * .7)
 save('strike', 'shovel', x, .60)
+# 8. 바닥의 삽을 집어 든다.
+x = noise(.9, 1900, 6400) * np.interp(t(.9), (0, .05, .3, .9), (0, 1, .15, 0)) * .5
+put(x, .04, ring(.8, IRON, 8) * .22)
+save('strike', 'pick', x, .40)
 print('소리', len(list((SCENES / 'strike/sound').glob('*.ogg'))), '개')
