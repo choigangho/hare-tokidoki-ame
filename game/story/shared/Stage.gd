@@ -105,3 +105,61 @@ func night(fill := .055) -> void:
 	e.adjustment_saturation = .92
 	world.environment = e
 	add_child(world)
+
+## 낮. 해 하나와 하늘
+func day(tone := Color(1.,.95,.86),power := 1.5,turn := Vector3(-.85,.6,0)) -> DirectionalLight3D:
+	var world := WorldEnvironment.new()
+	var e := Environment.new()
+	var dome := Sky.new()
+	var air := ProceduralSkyMaterial.new()
+	air.sky_top_color = Color(.23,.42,.68)
+	air.sky_horizon_color = Color(.70,.78,.84)
+	air.ground_horizon_color = Color(.60,.66,.68)
+	air.ground_bottom_color = Color(.25,.28,.26)
+	dome.sky_material = air
+	dome.radiance_size = Sky.RADIANCE_SIZE_64
+	e.background_mode = Environment.BG_SKY
+	e.sky = dome
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color(.66,.74,.84)
+	e.ambient_light_energy = .42
+	e.tonemap_mode = Environment.TONE_MAPPER_AGX
+	e.tonemap_exposure = 1.1
+	e.fog_enabled = true
+	e.fog_light_color = Color(.68,.76,.82)
+	e.fog_density = .0035
+	world.environment = e
+	add_child(world)
+	var sun := DirectionalLight3D.new()
+	sun.rotation = turn
+	sun.light_color = tone
+	sun.light_energy = power
+	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = 60.
+	add_child(sun)
+	return sun
+
+## 방 안. 고르게 어두운 바탕만 깔고 등은 장면이 놓는다.
+func indoors(tint: Color,fill: float) -> void:
+	var world := WorldEnvironment.new()
+	var e := Environment.new()
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color.BLACK
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = tint
+	e.ambient_light_energy = fill
+	e.tonemap_mode = Environment.TONE_MAPPER_AGX
+	e.tonemap_exposure = 1.25
+	world.environment = e
+	add_child(world)
+
+func bulb(at: Vector3,color: Color,power: float,reach: float,shade := false) -> OmniLight3D:
+	var light := OmniLight3D.new()
+	light.position = at
+	light.light_color = color
+	light.light_energy = power
+	light.omni_range = reach
+	light.shadow_enabled = shade
+	add_child(light)
+	return light
