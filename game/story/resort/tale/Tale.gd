@@ -1,7 +1,8 @@
 class_name HareResortTale extends Node3D
 ## 리조트에서 벌어지는 이야기의 틀. part 를 정하고 띄우면 대목(beat)을 차례로 하고 끝에서 finished 를 알린다.
 ##   day   도착부터 주인공이 혼자 차로 나가는 데까지. finished("leave")
-##   lost  산에서 돌아와 놀이방 통로로 다시 들어가는 데까지. finished("tube") 또는 finished("basement")
+##   lost  산에서 돌아와 가족을 찾아 나서는 데까지. finished("tube") 통로로, finished("basement") 직원 층 철문으로, finished("flee") 차로
+## 통로로 나갈 때는 carry 에 몸의 상태를 담는다. 지하에서 도로 올라오면 공통 틀이 back(carry) 를 부른다.
 ## 대목은 Day.gd 와 Lost.gd 에 있고, 여기 있는 say, shot, press 같은 짧은 함수만 불러서 적는다.
 ## 혼자 켜기: godot --path game res://story/resort/tale/Tale.tscn -- --part lost --from 놀이방
 signal finished(how: String)
@@ -9,6 +10,8 @@ const KIDS := HareResort.KIDS
 const ROOM := Vector3(0,HareResort.KIDS,-21)
 const HER := "아내"
 const BOY := "아들"
+## 아들 이름. 아내가 부른다.
+const SON := "하루"
 const ME := "나"
 ## 소리 내지 않는 혼잣말
 const THINK := ""
@@ -18,6 +21,11 @@ var part := "day"
 var checkpoint := ""
 ## 할 일 한 줄과 목적지 표시. HareStoryTell 이 읽는다.
 var goal := ""
+## 그 일을 하는 까닭 한 줄. 할 일이 바뀌면 함께 바꾼다.
+var why := ""
+## 미리 불러 둘 다음 장면
+var coming := ""
+var carry := {}
 var beacon := Vector3.INF
 var resort := HareResort.new()
 var body: HareBody
@@ -37,9 +45,11 @@ var film_for := 0.
 ## 막힌 대목을 넘어가라는 부탁
 var leap := false
 var offer := Callable()
+var touching := false
 var shot_now := {}
 var over := false
 var things: Array[Node3D] = []
+var cups: Array = []
 
 func _ready() -> void:
 	var orders := OS.get_cmdline_user_args()
@@ -119,10 +129,23 @@ func run() -> void:
 	over = true
 	finished.emit(how)
 
+## 지하에서 관을 도로 기어 올라왔다. 하던 데서 이어 간다.
+func back(with: Dictionary) -> void:
+	carry = {}
+	coming = ""
+	over = false
+	checkpoint = "통로"
+	body.process_mode = Node.PROCESS_MODE_INHERIT
+	body.camera.make_current()
+	resort.playroom.pipe.put(body,with)
+	run()
+
 func _process(dt: float) -> void:
 	clock += dt
 	for one: HareTaleMate in mates.values():
 		one.step(clock)
+	for pair: Array in cups:
+		pair[0].global_position = pair[1].acting.spot("hand_r")+Vector3.UP*.05
 	film_for = film_for+dt if filming else 0.
 	how_to_skip.modulate.a = clampf(minf(film_for*2.,6.-film_for),0.,.75)
 	if filming:
@@ -158,12 +181,46 @@ func clear() -> void:
 	for one in things:
 		one.queue_free()
 	things.clear()
+	cups.clear()
 	resort.playroom.shine(true)
 	tell.hush()
 	guide.hint = ""
 	offer = Callable()
+	touching = false
 	goal = ""
+	why = ""
 	beacon = Vector3.INF
+
+## 하던 일을 되풀이한다. stops 의 한 줄: [자리, 각도, 거기서 하는 동작, 머무는 초, (할 말)]
+func roam(one: HareTaleMate,stops: Array,run_ := false) -> void:
+	one.stand(stops[0][0],stops[0][1],stops[0][2])
+	var mine := one.turn_no
+	var n := 0
+	while is_inside_tree() and one.turn_no==mine:
+		var stop: Array = stops[n%stops.size()]
+		if n>0:
+			one.rest = stop[2]
+			one.go([stop[0]] if stop[0] is Vector3 else stop[0],run_,stop[1])
+		var until := maxf(one.arrive,clock)+float(stop[3])
+		if stop.size()>4 and not filming:
+			murmur(one,stop[4])
+		while clock<until and one.turn_no==mine:
+			await get_tree().process_frame
+			if not is_inside_tree():
+				return
+		n += 1
+
+## 둘이 마주 서서 이야기한다.
+func chat(a: HareTaleMate,b: HareTaleMate,at: Vector3,yaw: float,gap := .85) -> void:
+	var way := Vector3(sin(deg_to_rad(yaw)),0,cos(deg_to_rad(yaw)))
+	a.stand(at-way*gap*.5,yaw,"Idle_Talking_Loop",true).watch(b.eyes)
+	b.stand(at+way*gap*.5,yaw+180.,"Idle_Loop",true).watch(a.eyes)
+
+## 잔에 든 것. 손을 따라다닌다.
+func glass_for(one: HareTaleMate) -> void:
+	one.acting.hold.r = [[-1.,1e9,.01,func(_t: float) -> Vector3: return one.acting.spot("spine_03")+one.who.global_basis.orthonormalized()*Vector3(-.17,-.06,.27)]]
+	var cup := thing(Vector3.ZERO,Vector3(.045,.1,.045),Color(.85,.62,.2),0.,.25)
+	cups.append([cup,one])
 
 # --- 때 ---
 
@@ -180,7 +237,7 @@ func say(who: Variant,text: String,seconds := 0.) -> void:
 	if who is HareTaleMate:
 		who.talking = clock+long-.3
 		name_ = mates.find_key(who)
-		name_ = {"mother":HER,"child":BOY,"staff":"직원","keeper":"지배인","officer":"경찰","partner":"경찰","father":ME,"boss":"사장"}.get(name_,name_)
+		name_ = {"mother":HER,"child":BOY,"judge":"손님","staff":"직원","keeper":"지배인","officer":"경찰","partner":"경찰","father":ME,"boss":"사장"}.get(name_,name_)
 	elif who is String:
 		name_ = who
 	# 장면에서는 앞 대사가 남아 있으면 치우고 화면과 맞춘다. 마우스를 누르면 다음 대사로 넘어간다.
@@ -232,6 +289,7 @@ func film() -> void:
 	skipping = false
 	enter_for = 0.
 	goal = ""
+	why = ""
 	beacon = Vector3.INF
 	guide.hint = ""
 	guide.visible = false
@@ -315,13 +373,13 @@ func reach(at: Vector3,r := 1.4,seen := true,high := 1.6,pose := HareBody.Pose.S
 			await bright(.3)
 	beacon = Vector3.INF
 
-## 가까이 가서 E 를 누를 때까지 기다린다. 자리가 INF 면 어디서든 누를 수 있다.
+## 가까이 가서 E 를 누를 때까지 기다린다. 자리가 INF 면 어디서든 누를 수 있다. 벽 너머의 것은 뜨지 않는다.
 func press(at: Vector3,text: String,r := 1.5,seen := true) -> void:
 	if seen and at.is_finite():
 		beacon = at
 	var done := [false]
 	while not done[0] and not leap:
-		var near := not at.is_finite() or flat(body.global_position,at)<r and absf(body.global_position.y-at.y)<2.2
+		var near := not at.is_finite() or not HareStoryReach.pick(body,[{"at":at,"far":r+.4,"wide":50.,"slack":.6}]).is_empty()
 		guide.hint = "E  "+text if near else ""
 		offer = (func() -> void: done[0] = true) if near else Callable()
 		await get_tree().process_frame
@@ -329,6 +387,22 @@ func press(at: Vector3,text: String,r := 1.5,seen := true) -> void:
 	guide.hint = ""
 	offer = Callable()
 	beacon = Vector3.INF
+
+## 만질 수 있는 것 여럿. 줄: {"at","text","do": 누르면 부를 것(await 해도 된다),"far","when": 지금 되는가}. 하던 일이 끝날 때까지 되풀이해서 부른다.
+func touch(rows: Array) -> void:
+	if touching:
+		return
+	var open := rows.filter(func(row: Dictionary) -> bool: return not row.has("when") or row.when.call())
+	var one := HareStoryReach.pick(body,open)
+	guide.hint = "E  "+str(one.text) if not one.is_empty() else ""
+	offer = Callable() if one.is_empty() else (func() -> void: use_it(one))
+
+func use_it(one: Dictionary) -> void:
+	touching = true
+	guide.hint = ""
+	offer = Callable()
+	await one.do.call()
+	touching = false
 
 ## 아이가 앞서 가며 기다려 준다. 멀어지면 멈춰서 돌아본다.
 func lead(one: HareTaleMate,points: Array,calls: Array) -> void:

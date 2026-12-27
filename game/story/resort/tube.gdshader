@@ -13,17 +13,15 @@ float hash(vec2 p) {
 void fragment() {
 	vec2 at = vec2(fract(UV.x / seg) * seg - seg * .5, UV.y);
 	if (length(at) < UV2.x) discard;
-	float seam = step(seg * .5 - abs(at.x), .015);
-	float turned = UV2.y;
 	float fine = hash(floor(UV / .03));
 	float wide = hash(floor(UV / vec2(.24, .15)));
 	vec3 plastic = COLOR.rgb * (.92 + .1 * fine);
-	plastic = mix(plastic, vec3(dot(plastic, vec3(.33))), smoothstep(.05, .7, turned) * .75) * mix(1., .6, smoothstep(.1, .8, turned));
-	// 콘크리트는 얼룩이 먼저 번지고 나중에 전부 덮는다.
-	float t = step(1. - turned * 1.25, wide * .7 + fine * .3);
-	vec3 stone = vec3(.40, .385, .355) * (.72 + .3 * fine) * mix(1., .7, step(.8, wide));
-	ALBEDO = mix(plastic, stone, t) * (1. - seam * .5);
+	// 콘크리트. 원심력으로 다져 만든 관이라 둘레를 따라 옅은 줄이 있고, 군데군데 물이 배어 있다.
+	float ring = hash(vec2(floor(UV.x / .06), 2.));
+	vec3 stone = COLOR.rgb * vec3(.40, .385, .355) * (.8 + .22 * fine + .12 * ring) * mix(1., .7, step(.86, wide));
+	float seam = step(seg * .5 - abs(at.x), .015) * (1. - UV2.y);
+	ALBEDO = mix(plastic, stone, UV2.y) * (1. - seam * .5);
 	ROUGHNESS = 1.;
 	// 통은 빛을 조금 통과시켜 안쪽까지 제 색으로 물든다.
-	EMISSION = plastic * glow * (1. - smoothstep(0., .3, turned)) * (1. - seam);
+	EMISSION = plastic * glow * (1. - UV2.y) * (1. - seam);
 }

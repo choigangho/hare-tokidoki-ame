@@ -2,7 +2,7 @@ class_name HarePlayroom extends HareResortKit
 ## 리조트의 큰 놀이방. 스펀지 기둥 틀 3층, 통, 볼풀, 통 미끄럼틀이 있고 두 길이 숨어 있다.
 ## 바닥 가운데 뒤쪽 벽이 z 0, 복도 쪽 유리벽이 z 13 이다. 틀은 1.2m 칸 12×5×3 이다.
 ## 길을 바꾸려면 LEVELS(칸이 속한 구역)와 LINKS(칸 사이)를 고친다. 같은 구역끼리는 뚫려 있고 다른 구역 사이는 그물이다.
-## 숨은 길 1: 위층 뒤쪽 통 → 왼쪽 끝 구멍 → 50cm 구멍 → 아래층 뒤 구석(G) → 벽 속 통이 콘크리트로 바뀐다.
+## 숨은 길 1: 위층 뒤쪽 통 → 왼쪽 끝 구멍 → 50cm 구멍 → 아래층 뒤 구석(G) → 벽 속 통이 하수관에 물린다.
 ## 숨은 길 2: 볼풀 뒷벽 아래, 공에 덮인 낮은 구멍 → 45도로 오르는 손잡이 비탈. 위에 무엇이 있는지는 정하지 않았다.
 const C := 1.2
 const X0 := -7.2
@@ -21,15 +21,15 @@ const LEVELS := [
 const LINKS := [
 	[0,2,4,2,5,"open"],[0,6,4,6,5,"open"],[0,8,4,8,5,"open"],[0,9,4,9,5,"open"],[0,7,3,8,3,"open"],[0,9,4,10,4,"open"],[0,8,3,8,2,"low"],[0,9,3,9,2,"low"],
 	[0,3,3,4,3,"net"],[0,3,4,4,4,"pad"],[0,1,2,1,3,"pad"],[0,5,2,5,3,"pad"],[0,6,2,6,3,"pad"],[0,2,3,2,4,"net"],[0,3,2,4,2,"roll"],
-	[0,5,1,5,2,60],[0,5,0,6,0,"pad"],[0,6,1,7,1,"net"],
+	[0,5,1,5,2,78],[0,5,0,6,0,"pad"],[0,6,1,7,1,"net"],
 	[0,0,1,0,2,"pad"],[0,3,1,3,2,"pad"],[0,2,1,3,1,"pad"],[0,2,0,3,0,"roll"],[0,1,0,2,0,"pad"],[0,0,0,1,0,"pad"],[0,-1,0,0,0,"pad"],[0,-1,1,0,1,"pad"],
-	[1,5,4,5,5,"open"],[1,7,4,7,5,"open"],[1,5,4,6,4,"net"],[1,3,3,4,3,"pad"],[1,3,2,4,2,60],[1,5,2,5,3,"pad"],[1,1,2,1,3,"net"],[1,6,3,7,3,"roll"],
-	[1,4,1,4,2,55],[1,3,0,4,0,"pad"],[1,3,1,4,1,"pad"],[1,0,1,0,2,"pad"],[1,1,1,1,2,"pad"],[1,5,0,6,0,"pad"],[1,5,1,6,1,"net"],
-	[1,0,1,1,1,"pad"],[1,1,0,2,0,53],[1,1,1,2,1,"pad"],[1,2,0,3,0,"net"],[1,10,3,10,2,"open"],
-	[2,5,3,6,3,"pipe"],[2,5,2,6,2,"pipe"],[2,5,0,6,0,"pipe"],[2,9,3,10,3,"pipe"],[2,1,4,1,5,"pipe"],[2,4,2,4,3,"pad"],[2,1,1,1,2,"pad"],[2,2,0,3,0,60],[2,1,2,1,3,"net"],
+	[1,5,4,5,5,"open"],[1,7,4,7,5,"open"],[1,5,4,6,4,"net"],[1,3,3,4,3,"pad"],[1,3,2,4,2,78],[1,5,2,5,3,"pad"],[1,1,2,1,3,"net"],[1,6,3,7,3,"roll"],
+	[1,4,1,4,2,78],[1,3,0,4,0,"pad"],[1,3,1,4,1,"pad"],[1,0,1,0,2,"pad"],[1,1,1,1,2,"pad"],[1,5,0,6,0,"pad"],[1,5,1,6,1,"net"],
+	[1,0,1,1,1,"pad"],[1,1,0,2,0,78],[1,1,1,2,1,"pad"],[1,2,0,3,0,"net"],[1,10,3,10,2,"open"],
+	[2,5,3,6,3,"pipe"],[2,5,2,6,2,"pipe"],[2,5,0,6,0,"pipe"],[2,9,3,10,3,"pipe"],[2,1,4,1,5,"pipe"],[2,4,2,4,3,"pad"],[2,1,1,1,2,"pad"],[2,2,0,3,0,78],[2,1,2,1,3,"net"],
 ]
-## 바닥판에 난 구멍: 층, 칸, 구멍이 붙는 쪽(칸 가운데에서)
-const HOLES := [[2,2,3,Vector2(0,0)],[2,4,0,Vector2(0,1)],[2,0,1,Vector2(0,0)],[1,3,1,Vector2(0,0)],[2,11,4,Vector2(0,0)],[1,11,3,Vector2(0,0)]]
+## 위층으로 오르는 칸: 층, 칸, 오르는 쪽. 바닥판 대신 스펀지 단 셋이 놓여 있어 걸어서 오르내린다. 맨 윗단에서는 어느 쪽으로든 나간다.
+const CLIMBS := [[2,2,3,Vector2i(-1,0)],[2,4,0,Vector2i(-1,0)],[2,0,1,Vector2i(0,1)],[1,3,1,Vector2i(0,1)],[2,11,4,Vector2i(1,0)],[1,11,3,Vector2i(1,0)]]
 const YELLOW := Color(.96,.66,.0)
 const PAINTS := [Color(.10,.46,.24),Color(.93,.44,.10),Color(.10,.27,.62),Color(.74,.10,.09),Color(.93,.62,.08),Color(.86,.45,.60),Color(.42,.70,.72)]
 ## 통은 빛이 비쳐 판보다 밝다.
@@ -38,10 +38,8 @@ const PIT := Rect2(X0+8*C,Z0,4*C,3*C)
 const PIT_WALL := .62
 ## 볼풀 앞쪽 바닥 높이. 뒷벽 쪽으로 깊어진다.
 const SHELF := .2
-## 숨은 길의 가운데 줄. 어귀는 가리지 않는다. 구석을 돌아야 보이고, 들어가자마자 굽어 끝이 안 보인다.
-const DEEP_WAY := [Vector3(-6.6,.43,.0),Vector3(-6.6,.43,-.7),Vector3(-6.25,.41,-1.9),Vector3(-5.4,.22,-3.3),Vector3(-4.2,-.1,-4.7),Vector3(-2.6,-.55,-5.2),
-		Vector3(-1.2,-1.1,-6.2),Vector3(-.5,-1.8,-7.8),Vector3(-.6,-2.5,-9.6),Vector3(-1.5,-3.1,-11.2),Vector3(-2.9,-3.55,-12.5),Vector3(-4.4,-3.9,-13.6)]
-const END := Vector3(-4.4,-4.38,-13.6)
+## 숨은 길의 어귀. 가리지 않는다. 구석을 돌아야 보이고, 들어가자마자 굽어 끝이 안 보인다.
+const MOUTH := Vector3(-6.6,.43,.0)
 ## 볼풀 뒤 비탈
 const EGG_X := 5.4
 const EGG_HALF := .475
@@ -52,6 +50,8 @@ var alone := true
 var body: HareBody
 var air: Environment
 var balls: HareBallPit
+var pipe: HareStoryPipe
+var lit := true
 var pieces := {}
 var dice := RandomNumberGenerator.new()
 var daylight := -1.
@@ -102,7 +102,6 @@ func stand_alone() -> void:
 	var guide := HareBodyGuide.new()
 	guide.body = walker
 	add_child(guide)
-	guide.lines.text += " · L 휴대폰 불빛"
 	for pair: Array in [["--play","BodyPlay"],["--check","CheckBody"]]:
 		if pair[0] in words_in:
 			var pilot: Node = load("res://tests/"+pair[1]+".gd").new()
@@ -114,13 +113,21 @@ func meet(walker: HareBody) -> void:
 	balls.body = walker
 	var phone := HarePhoneLight.new()
 	phone.body = walker
+	phone.dim = dim
 	add_child(phone)
 	if not air:
 		for thing: WorldEnvironment in get_tree().root.find_children("*","WorldEnvironment",true,false):
 			air = thing.environment
 
+## 휴대폰 불이 필요한 자리인가: 불 꺼진 놀이방, 벽 속의 관, 볼풀 뒤 비탈
+func dim() -> bool:
+	var p := to_local(body.middle())
+	if p.z<-.35 and (pipe.inside(body.middle()) or absf(p.x-EGG_X)<1.5 and p.y>-.5):
+		return true
+	return not lit and room().has_point(p) and p.z>-.4
+
 func starts() -> Array[Vector3]:
-	var out: Array[Vector3] = [Vector3(3.6,.03,11.6),Vector3(-7.5,.03,9.),Vector3(EGG_X,.03,-.5),Vector3(EGG_X,EGG_RISE+.03,-7.),END+Vector3.UP*.05,Vector3(3.6,.03,5.)]
+	var out: Array[Vector3] = [Vector3(3.6,.03,11.6),Vector3(-7.5,.03,9.),Vector3(EGG_X,.03,-.5),Vector3(EGG_X,EGG_RISE+.03,-7.),MOUTH-HareStoryPipe.mouth()+Vector3(0,.05,-1.),Vector3(3.6,.03,5.)]
 	for level in range(3):
 		for spot: Vector2i in [Vector2i(0,0),Vector2i(1,1),Vector2i(3,0),Vector2i(5,0),Vector2i(5,3),Vector2i(7,1),Vector2i(1,3),Vector2i(10,4),Vector2i(11,3)]:
 			if region(level,spot.x,spot.y) not in [".","P"]:
@@ -289,8 +296,8 @@ func between(level: int,a: Vector2i,step: Vector2i,kind: Variant,me: String,othe
 	elif kind=="pad":
 		plate(low,along,out,tall,tint,0.,0.)
 	elif kind=="roll":
-		for side: float in [.17,C-.17]:
-			roller(low+along.normalized()*side,low+along.normalized()*side+Vector3.UP*tall,.16,tint)
+		for side: float in [.14,C-.14]:
+			roller(low+along.normalized()*side,low+along.normalized()*side+Vector3.UP*tall,.11,tint)
 	elif kind=="net":
 		net(low,along,C)
 
@@ -372,22 +379,31 @@ func deck(level: int,i: int,k: int) -> void:
 	if level==0:
 		return
 	var tint: Color = PAINTS[hash2(i,k,level+7)%PAINTS.size()]
-	var hole := Rect2()
-	for one: Array in HOLES:
+	for one: Array in CLIMBS:
 		if one[0]==level and one[1]==i and one[2]==k:
-			var size := Vector2(.86,.86) if one[3]==Vector2.ZERO else Vector2(.9,.64)
-			hole = Rect2(Vector2(C,C)*.5-size*.5+one[3]*(Vector2(C,C)-size)*.46,size)
-	var y1 := low.y-DECK
-	if hole.size==Vector2.ZERO:
-		box("vinyl",Vector3(low.x+.012,y1,low.z+.012),Vector3(low.x+C-.012,low.y,low.z+C-.012),tint)
-		block("vinyl",Vector3(low.x,y1,low.z),Vector3(low.x+C,low.y,low.z+C))
-		return
-	for part: Rect2 in [Rect2(0,0,C,hole.position.y),Rect2(0,hole.end.y,C,C-hole.end.y),Rect2(0,hole.position.y,hole.position.x,hole.size.y),Rect2(hole.end.x,hole.position.y,C-hole.end.x,hole.size.y)]:
-		if part.size.x>.005 and part.size.y>.005:
-			box("vinyl",Vector3(low.x+part.position.x,y1,low.z+part.position.y),Vector3(low.x+part.end.x,low.y,low.z+part.end.y),tint)
-	var rim := [Vector2(hole.position.x,hole.position.y),Vector2(hole.end.x,hole.position.y),hole.end,Vector2(hole.position.x,hole.end.y)]
-	for n in range(4):
-		foam(low+Vector3(rim[n].x,-.03,rim[n].y),low+Vector3(rim[(n+1)%4].x,-.03,rim[(n+1)%4].y),.04,PAINTS[3])
+			climb(low,one[3])
+			return
+	box("vinyl",Vector3(low.x+.012,low.y-DECK,low.z+.012),Vector3(low.x+C-.012,low.y,low.z+C-.012),tint)
+	block("vinyl",Vector3(low.x,low.y-DECK,low.z),Vector3(low.x+C,low.y,low.z+C))
+
+# 아래 칸 바닥에서 이 층 바닥까지 30cm 씩 오르는 폭신한 단. 모서리는 닳아 색이 옅다.
+func climb(low: Vector3,way: Vector2i) -> void:
+	var foot := low-Vector3(0,C,0)
+	var stops := [.0,.3,.6,C]
+	for n in 3:
+		var a := Vector2(stops[n],.02)
+		var b := Vector2(stops[n+1],C-.02)
+		if way.x+way.y<0:
+			a.x = C-stops[n+1]
+			b.x = C-stops[n]
+		var p := Vector3(a.x,0,a.y) if way.x else Vector3(a.y,0,a.x)
+		var q := Vector3(b.x,.3*(n+1),b.y) if way.x else Vector3(b.y,.3*(n+1),b.x)
+		box("vinyl",foot+p,foot+q,PAINTS[[4,1,0][n]])
+		var nose := Vector3(way.x,0,way.y)
+		var edge := foot+(p+q)*.5-nose*((q-p)*nose.abs()).length()*.5
+		var across := nose.cross(Vector3.UP)*(C*.5-.05)
+		edge.y = foot.y+q.y-.012
+		foam(edge-across,edge+across,.03,PAINTS[[4,1,0][n]]*1.25)
 
 # 스펀지를 끼운 쇠파이프. 짧은 토막으로 이어지고 사이가 조금 벌어져 있다.
 func foam(a: Vector3,b: Vector3,r: float,tint: Color) -> void:
@@ -504,14 +520,12 @@ func smooth(knots: Array,step: float) -> PackedVector3Array:
 	return out
 
 ## look(길이) 는 [반지름, 색, 창 반지름, 콘크리트로 바뀐 정도, 표면] 을 준다.
-func tube(path: PackedVector3Array,look: Callable,glow: float,rough := 0.) -> void:
+func tube(path: PackedVector3Array,look: Callable,glow: float) -> void:
 	var around := 12
 	var paint := shader("tube")
 	paint.set_shader_parameter("glow",glow)
 	var gone := 0.
 	var rows := []
-	var noise := FastNoiseLite.new()
-	noise.frequency = 1.1
 	for i in range(path.size()):
 		if i>0:
 			gone += path[i].distance_to(path[i-1])
@@ -523,7 +537,7 @@ func tube(path: PackedVector3Array,look: Callable,glow: float,rough := 0.) -> vo
 		for k in range(around+1):
 			var a := (k%around)*TAU/around
 			var way := x*cos(a)+y*sin(a)
-			var r: float = said[0]*(1.+noise.get_noise_3dv((path[i]+way)*1.)*rough*said[3])
+			var r: float = said[0]
 			ring.append(path[i]+way*r)
 		rows.append([ring,said,gone,along])
 	var made := SurfaceTool.new()
@@ -532,9 +546,6 @@ func tube(path: PackedVector3Array,look: Callable,glow: float,rough := 0.) -> vo
 		var said: Array = rows[i][1]
 		for k in range(around):
 			for skin_no in range(2):
-				# 바깥 껍질은 통 두께만큼 크다. 벽 속 통에는 필요 없다.
-				if skin_no==1 and rough>0.:
-					continue
 				for c: Vector2i in ([Vector2i(0,0),Vector2i(1,1),Vector2i(1,0),Vector2i(0,0),Vector2i(0,1),Vector2i(1,1)] if skin_no==0 else [Vector2i(0,0),Vector2i(1,0),Vector2i(1,1),Vector2i(0,0),Vector2i(1,1),Vector2i(0,1)]):
 					var row: Array = rows[i+c.y]
 					var p: Vector3 = row[0][k+c.x]
@@ -553,8 +564,6 @@ func tube(path: PackedVector3Array,look: Callable,glow: float,rough := 0.) -> vo
 					made.add_vertex(p+way*(.012 if skin_no==1 else 0.))
 			wall(said[4],rows[i][0][k],rows[i][0][k+1],rows[i+1][0][k+1],rows[i+1][0][k])
 	show_mesh(made.commit(),paint)
-	if rough>0.:
-		return
 	joints(path,rows,look)
 
 const SEG := 1.2
@@ -696,46 +705,13 @@ func pit() -> void:
 	# 어귀의 디딤 쿠션
 	box("vinyl",Vector3(a.x+.35,0,b.y+.1),Vector3(a.x+1.9,.3,b.y+.5),PAINTS[4])
 
-# --- 숨은 길 1. 놀이터 통이 어느새 콘크리트 관이 된다. ---
-
-func deep_look(s: float) -> Array:
-	var r := .39
-	# 두 군데가 유독 좁다.
-	r -= .105*exp(-pow((s-5.1)/.55,2.))+.1*exp(-pow((s-9.9)/.7,2.))
-	r = lerpf(r,r+.05,smoothstep(11.5,16.5,s))
-	var turned := smoothstep(1.6,10.8,s)
-	return [r,TUBES[2].lerp(PAINTS[6]*.8,smoothstep(2.,5.,s)),0.,turned,"plastic" if turned<.3 else ("concrete" if s<12.5 else "damp")]
+# --- 숨은 길 1. 놀이터 통이 땅속 하수관에 물려 있다. 지하 장면도 똑같은 관을 세운다. ---
 
 func deep_way() -> void:
-	var mouth := Vector3(X0,0,.0)
 	plate(Vector3(X0,0,.03),Vector3(C,0,0),Vector3.BACK,C-DECK,PAINTS[2],PIPE,.43)
-	tube(smooth(DEEP_WAY,.1),deep_look,.12,.16)
-	# 처음 일어설 수 있는 자리. 여기서 어디로 이어지는지는 정하지 않아 비워 둔다.
-	var e := END
-	var stone := Color(.62,.6,.56)
-	var low := e+Vector3(-1.5,0,-2.)
-	var high := e+Vector3(1.1,2.15,.0)
-	box("concrete",Vector3(low.x-.2,low.y-.2,low.z-.2),Vector3(high.x+.2,low.y,high.z+.25),stone)
-	box("concrete",Vector3(low.x-.2,high.y,low.z-.2),Vector3(high.x+.2,high.y+.2,high.z+.25),stone)
-	box("concrete",Vector3(low.x-.2,low.y,low.z-.2),Vector3(high.x+.2,high.y,low.z),stone)
-	for x: float in [low.x-.2,high.x]:
-		box("concrete",Vector3(x,low.y,low.z),Vector3(x+.2,high.y,high.z+.2),stone)
-	round_wall(Vector3(low.x,low.y,high.z-.02),high.x-low.x,high.y-low.y,Vector2(e.x-low.x,DEEP_WAY[-1].y-low.y),.44,stone)
-
-## 둥근 구멍이 난 콘크리트 벽(한 겹)
-func round_wall(low: Vector3,wide: float,tall: float,middle: Vector2,r: float,tint: Color) -> void:
-	var bends := turns(-middle,Vector2(wide,tall)-middle)
-	for k in range(bends.size()-1):
-		var ring := []
-		for a: float in [bends[k],bends[k+1]]:
-			var way := Vector2(cos(a),sin(a))
-			var far := INF
-			for edge: Vector2 in [Vector2(wide-middle.x,way.x),Vector2(-middle.x,way.x),Vector2(tall-middle.y,way.y),Vector2(-middle.y,way.y)]:
-				if edge.x*edge.y>.00001:
-					far = minf(far,edge.x/edge.y)
-			ring.append(middle+way*minf(r,far))
-			ring.append(middle+way*far)
-		quad("concrete",low+Vector3(ring[1].x,ring[1].y,0),low+Vector3(ring[3].x,ring[3].y,0),low+Vector3(ring[2].x,ring[2].y,0),low+Vector3(ring[0].x,ring[0].y,0),tint)
+	pipe = HareStoryPipe.new()
+	pipe.position = MOUTH-HareStoryPipe.mouth()
+	add_child(pipe)
 
 # --- 숨은 길 2. 볼풀 뒤에서 45도로 오르는 콘크리트 비탈 ---
 
@@ -813,6 +789,7 @@ func furniture() -> void:
 func shine(on: bool) -> void:
 	for one: Light3D in get_tree().get_nodes_in_group("playroom_lamp"):
 		one.visible = on
+	lit = on
 	glow.set_shader_parameter("glow",5. if on else .0)
 
 func lights() -> void:
@@ -872,7 +849,7 @@ const VIEWS := {
 	"entry":[Vector3(3.6,1.55,12.4),Vector3(-.6,1.3,4.)],"left":[Vector3(-7.6,1.5,12.),Vector3(-2.,1.4,3.)],"pit":[Vector3(3.2,1.6,7.6),Vector3(5.,.5,1.)],
 	"l1":[Vector3(-.6,2.05,5.3),Vector3(-5.,1.7,3.6)],"tube":[Vector3(-.2,2.85,4.32),Vector3(4.,2.8,4.32)],"nook":[Vector3(-5.2,.75,1.9),Vector3(-6.8,.4,.1)],
 	"mouth":[Vector3(-6.6,.62,2.1),Vector3(-6.6,.42,0.)],"aisle":[Vector3(-8.5,1.5,3.2),Vector3(-6.6,.4,.3)],
-	"deep":[Vector3(-6.6,.5,-.4),Vector3(-6.5,.4,-2.6)],"deep2":[Vector3(-4.6,.1,-4.55),Vector3(-2.6,-.5,-5.3)],"high":[Vector3(0,4.3,12.6),Vector3(0,1.2,2.)],
+	"deep":[Vector3(-6.6,.5,-.4),Vector3(-6.5,.4,-2.6)],"seam":[Vector3(-5.55,.2,-2.85),Vector3(-4.2,-.25,-4.3)],"deep2":[Vector3(-3.3,-.55,-5.2),Vector3(-2.2,-.95,-6.7)],"climb":[Vector3(-2.4,2.1,4.5),Vector3(-4.4,1.7,4.2)],"high":[Vector3(0,4.3,12.6),Vector3(0,1.2,2.)],
 }
 
 func look_round(folder: String) -> void:
@@ -887,7 +864,7 @@ func look_round(folder: String) -> void:
 		if words_in.size()>words_in.find("--look")+2 and not label in words_in:
 			continue
 		eye.look_at_from_position(VIEWS[label][0],VIEWS[label][1])
-		if label.begins_with("deep"):
+		if label.begins_with("deep") or label=="seam":
 			var beam := SpotLight3D.new()
 			beam.light_energy = 1.2
 			beam.spot_range = 7.

@@ -21,7 +21,8 @@ float hash(vec2 p) {
 }
 
 void vertex() {
-	dye = pow(COLOR.rgb, vec3(2.2));
+	// 색이 짙은 것이 어두운 데서 까맣게 뭉개지지 않게 물을 조금 뺀다.
+	dye = pow(mix(COLOR.rgb, vec3(dot(COLOR.rgb, vec3(.3, .5, .2))), .1), vec3(1.7));
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
 	way = normalize((MODEL_MATRIX * vec4(NORMAL, 0.)).xyz);
 }

@@ -17,14 +17,6 @@ func _ready() -> void:
 	entrance()
 	signs()
 	pour_all()
-	var mirror := ReflectionProbe.new()
-	mirror.position = Vector3(0,2.2,-11.5)
-	mirror.size = Vector3(28.4,4.8,19.4)
-	mirror.box_projection = true
-	mirror.interior = true
-	mirror.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
-	mirror.intensity = .8
-	add_child(mirror)
 
 # 벽을 따라 내려온 천장 턱과 그 위에 숨은 간접등, 가운데는 높은 천장.
 func ceiling() -> void:

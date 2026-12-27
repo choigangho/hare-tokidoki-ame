@@ -301,16 +301,20 @@ func flight(low: float,high: float) -> void:
 	for i in range(half):
 		var top := low+(i+1)*rise
 		var z := start-i*run
-		box("terrazzo",Vector3(14.1,maxf(top-.4,low-.2),z-run),Vector3(15.65,top,z))
+		box("terrazzo",Vector3(14.1,maxf(top-.4,low-.2),z-run),Vector3(15.65,top,z),Color.WHITE,false)
 		box("dark",Vector3(14.12,top,z-.05),Vector3(15.63,top+.004,z-.012),Color(1.5,1.4,1.3),false)
 		top = low+(half+i+1)*rise
 		z = start-half*run+i*run
-		box("terrazzo",Vector3(15.75,top-.4,z),Vector3(17.24,top,z+run))
+		box("terrazzo",Vector3(15.75,top-.4,z),Vector3(17.24,top,z+run),Color.WHITE,false)
 		box("dark",Vector3(15.77,top,z+.012),Vector3(17.22,top+.004,z+.05),Color(1.5,1.4,1.3),false)
 	var turn := low+half*rise
 	box("terrazzo",Vector3(14.1,turn-.2,-20.9),Vector3(17.24,turn,start-half*run))
-	# 계단 밑면은 매끈하게 바른다.
+	# 발은 단 모서리를 이은 비탈을 밟는다. 단마다 걸리지 않는다.
 	var foot := start-half*run
+	wall("stone",Vector3(14.1,low,start+run),Vector3(15.65,low,start+run),Vector3(15.65,turn,foot+run),Vector3(14.1,turn,foot+run))
+	wall("stone",Vector3(14.1,turn,foot+run),Vector3(15.65,turn,foot+run),Vector3(15.65,turn,foot),Vector3(14.1,turn,foot))
+	wall("stone",Vector3(15.75,turn,foot),Vector3(17.24,turn,foot),Vector3(17.24,high,start),Vector3(15.75,high,start))
+	# 계단 밑면은 매끈하게 바른다.
 	quad("white",Vector3(14.1,low-.41,start),Vector3(15.65,low-.41,start),Vector3(15.65,turn-.41,foot),Vector3(14.1,turn-.41,foot),Color.WHITE,false)
 	quad("white",Vector3(15.75,turn-.41,foot),Vector3(17.24,turn-.41,foot),Vector3(17.24,high-.41,start),Vector3(15.75,high-.41,start),Color.WHITE,false)
 	box("linen",Vector3(15.65,low,start-half*run),Vector3(15.75,high+.9,start-.3))
