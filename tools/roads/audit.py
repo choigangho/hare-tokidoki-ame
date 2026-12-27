@@ -398,7 +398,8 @@ def check_wood(by):
             assert plaza.buffer(.001).covers(r[0])
             r=r[1:]
         if e.get('shared_end'):
-            assert plaza.buffer(.001).covers(r[-1])
+            end=sh.Polygon(by["osm_403822728.0:1"]["junction"]) if k==route[-1] else plaza
+            assert end.buffer(.001).covers(r[-1])
             r=r[:-1]
         parts.extend(r)
     shape=sh.union_all(parts)
@@ -768,6 +769,20 @@ def check_arcade_gate(by):
     assert surface.geom_type=='Polygon' and len(surface.interiors)==2
     assert 17<min(sh.Polygon(h).area for h in surface.interiors)<18
     assert abs(sum(sh.area(panels))-surface.area)<1e-6
+
+
+def check_lane413(by):
+    west,link,east=[by[f'osm_403822728.0:{i}'] for i in range(3)]
+    hill,up,down=[by[k] for k in ('osm_599997426.1:2','lane413:upper','LN066')]
+    assert not link['steps'] and not any(r[7] for r in hill['rows'] if r[1]<280)
+    assert up['steps'] and down['steps'] and up['rows'][-1][2]>up['rows'][0][2]>down['rows'][-1][2]
+    pieces=[]
+    for e in (west,link,east,hill,up,down):
+        if 'junction' in e:pieces.append(sh.Polygon(e['junction']))
+        pieces.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
+    surface=sh.union_all(pieces)
+    assert surface.geom_type=='Polygon' and not surface.interiors
+    assert abs(surface.area-sum(sh.area(pieces)))<1e-6
 
 
 def check_offset566(by):
@@ -1249,6 +1264,7 @@ def check(d):
     check_hill572(by_id)
     check_gate593(by_id)
     check_limit889(by_id)
+    check_lane413(by_id)
     check_offset566(by_id)
     check_ridge530(by_id)
     check_garden730(by_id)
@@ -1938,7 +1954,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==261
+    assert len(patches)==263
     # Nine port junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -1976,7 +1992,7 @@ def check(d):
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']
-    faces=[*bands(ridge)[1:],*bands(ridge_out)]
+    faces=[*bands(ridge)[1:],*bands(ridge_out)[:-1]]
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
@@ -2046,6 +2062,7 @@ def check(d):
         expected.update({"gsi_rdcl_48.0:1":3,"gsi_rdcl_48.0:2":3,"osm_234829113.0:1":3,"osm_234829113.0:2":3,"osm_234829113.0:3":3,"osm_234829113.0:4":3})
         expected.update({k:3 for k in ("osm_683812140.0:2","osm_683812140.0:3","osm_683812144.0:north")})
         expected.update({k:3 for k in ("osm_683812140.0:4","osm_123167254.0:3","osm_123167254.0:2b")})
+        expected["osm_403822728.0:1"]=3
         expected["osm_123166823.0:1"]=3
         mouths=[e['mouth' if e['nodes'][0]==n else 'end_mouth'] for e in arms]
         assert len(arms)==expected.get(owner['id'],4) and sorted(mouths)==sorted(owner['open_sides'])
