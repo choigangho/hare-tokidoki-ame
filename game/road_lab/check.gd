@@ -750,6 +750,45 @@ func run() -> void:
 				fails += 1
 				print("TERRACE BLOCK ",offset," ",direction)
 			trail.reverse()
+	# Follow each panel of the school fan, including the narrow inside
+	# triangle. Probe the tread interiors, away from vertical faces.
+	var trunk: Dictionary = by_id["north-steps"]
+	var wing: Dictionary = by_id["north-right"]
+	var upper: Dictionary = by_id["north-left"]
+	for side in [.2,.8]:
+		for panel in 3:
+			var trail := PackedVector3Array()
+			for j in range(1,17):
+				trail.append(tread_point(trunk,j,side))
+			trail.append(tread_point(upper,0,side).lerp(across(upper.rows[1],side),.4))
+			trail[-1].y = trunk.rows[-1][2]
+			if panel == 0:
+				for j in range(1,upper.rows.size()):
+					trail.append(tread_point(upper,j,side))
+			else:
+				for j in range(1,6):
+					trail.append(fan_point(wing,j,panel,side))
+				# N102 h045: the marker plinth occupies the inside corner.
+				# Round the elbow along the 22nd tread before the ramp.
+				if panel == 1:
+					trail.append(fan_point(wing,5,1,.99))
+					trail.append(fan_point(wing,5,2,.12))
+				trail.append(across(by_id["north-ramp"].rows[1],side))
+			for direction in 2:
+				turns += 1
+				if not walk_path(trail):
+					fails += 1
+					print("FAN BLOCK ",panel," ",side," ",direction)
+				trail.reverse()
+	for j in range(1,5):
+		var cross_fan := PackedVector3Array([tread_point(upper,j,.25),tread_point(upper,j,.95),
+			fan_point(wing,j,1,.1),fan_point(wing,j,1,.9),fan_point(wing,j,2,.1),fan_point(wing,j,2,.85)])
+		for direction in 2:
+			turns += 1
+			if not walk_path(cross_fan):
+				fails += 1
+				print("FAN SIDE BLOCK ",j," ",direction)
+			cross_fan.reverse()
 	# Walk the two northern forks and both drains of the shaded spur,
 	# including the skew foot of the N276 stairs.
 	for pair in [["R44w","chimney-in","chimney","BathLane"],["-R44e","chimney-in","chimney-stop"],
@@ -1107,3 +1146,12 @@ func walk_path(path: PackedVector3Array) -> bool:
 			return false
 	Input.action_release("ui_up")
 	return true
+
+func fan_point(e: Dictionary,j: int,panel: int,t: float) -> Vector3:
+	var p := Vector3.ZERO
+	for i in [j,j+1]:
+		var mid := Vector3(e.elbows[i][0],e.rows[j][2],-e.elbows[i][1])
+		var edge := across(e.rows[i],float(panel-1))
+		edge.y = mid.y
+		p += edge.lerp(mid,t if panel==1 else 1.0-t)*.5
+	return p

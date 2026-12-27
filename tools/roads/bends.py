@@ -98,6 +98,9 @@ def apply(edges,houses):
     walls=sh.STRtree([sh.Polygon(p).buffer(0) for _,_,p,_ in houses])
     low=sh.STRtree([sh.Polygon(p).buffer(0) for _,_,p,h in houses if h is None])
     for edge in edges:
+        # Bent stair noses have two panels and start at a triangular tip.
+        # Their individual polygons are verified in audit.py.
+        if "elbows" in edge:continue
         rounded(edge,walls)
         # Station exit runs below the elevated floor of B2326.
         obstacles=low if edge["id"]=="station-s" else walls

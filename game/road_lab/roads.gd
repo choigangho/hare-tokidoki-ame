@@ -151,6 +151,24 @@ func make_road(e: Dictionary) -> void:
 			r.y = e.side_heights[i-1][1]
 			left.y = e.side_heights[i][0]
 			right.y = e.side_heights[i][1]
+		if e.has("elbows"):
+			# A winding nose has a real corner. Both panels of each
+			# tread meet the straight flight at the same elevation.
+			var mid := Vector3(e.elbows[i-1][0],l.y,-e.elbows[i-1][1])
+			var elbow := Vector3(e.elbows[i][0],l.y,-e.elbows[i][1])
+			var inner := Vector3(left.x,l.y,left.z)
+			var outer := Vector3(right.x,r.y,right.z)
+			var shade := .69 if i%2 else .63
+			quad(l,mid,elbow,inner,shade)
+			quad(mid,r,outer,elbow,shade)
+			if b[7]:
+				var lip := Vector3(elbow.x,left.y,elbow.z)
+				quad(inner,elbow,lip,left,.39)
+				quad(elbow,outer,right,lip,.39)
+			else:
+				quad(l,inner,base(inner),base(l),.38)
+			quad(r,outer,base(outer),base(r),.38)
+			continue
 		var tangent := Vector3(b[0]-a[0],0,a[1]-b[1]).normalized()*.025
 		if i == 1 and not e.get("flush_start",false) and not e.get("pedestrian_strip",false):
 			quad(l-tangent,r-tangent,r,l,.64)
@@ -227,7 +245,8 @@ func make_road(e: Dictionary) -> void:
 		var over_cut: bool = e.id=="osm_680062761.0:2" and absf(a[0]-645.0)<4.0
 		if e.kind!="육교" and e.layer<=0 and not over_cut:
 			quad(l,left,base(left),base(l),.38)
-			quad(r,right,base(right),base(r),.38)
+			if i > e.get("open_right_until",0):
+				quad(r,right,base(right),base(r),.38)
 
 func make_block(record: Array) -> void:
 	var pts := PackedVector2Array()

@@ -897,6 +897,25 @@ def check(d):
     assert by_id['LN126']['steps']==0 and by_id['east-door']['steps']==16
     assert all(e['steps']==0 for e in roads if e['id'].startswith('LN055:'))
     assert by_id['LN128']['steps']==0 and by_id['LN128:upper']['steps']==3
+    # Verify the three actual strips, not the chord across a winding nose.
+    ns=read(Path(__file__).resolve().parents[2]/'game/world/districts/east/NorthSteps.json')
+    trunk,left,right,ramp=[by_id['north-'+k] for k in ('steps','left','right','ramp')]
+    assert [e['steps'] for e in (trunk,left,right)]==[17,7,5]
+    assert left['rows'][0][:3]==right['rows'][0][:3]==trunk['rows'][-1][:3]
+    assert right['rows'][-1][:3]==ramp['rows'][0][:3]
+    assert right['elbows'][-1]+right['rows'][-1][5:7]==ramp['rows'][0][3:7]
+    for j in range(6):
+        a,b=left['rows'][j],right['rows'][j]
+        assert a[5:7]==b[3:5] and a[2]==b[2]==ns['low']+(17+j)*ns['rise']
+        line=[a[3:5],a[5:7],right['elbows'][j],b[5:7]]
+        expected_line=ns['steps'][16+j]['front'] if j<5 else ns['steps'][20]['back']
+        assert line==expected_line
+    assert right['rows'][-1][3:5]==ns['steps'][22]['back'][0]
+    fan=[*bands(trunk),*bands(left),*bands(right),*bands(ramp)]
+    surf=sh.union_all(fan)
+    assert surf.geom_type=='Polygon' and not surf.interiors
+    assert abs(sum(sh.area(fan))-surf.area)<1e-6
+    assert surf.intersection(sh.Polygon(ns['plinth'])).area<1e-7
     assert 'north-exit' not in by_id
     apron=by_id['north-landing']['rows']
     road=by_id['road16:2']['rows']

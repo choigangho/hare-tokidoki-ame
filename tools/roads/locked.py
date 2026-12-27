@@ -77,12 +77,25 @@ def fixed(g):
     # Keep the 176.4 apron intact. The lower stair fronts intersected it.
     for k,row in enumerate([lead,*stairs[:17]]):
         for j in (1,4,6):row[j]+=1.29*(1-k/17)
-    add('north-steps',[lead,*stairs[:22]],'계단','NorthSteps.json')
-    add('north-left',[[*stairs[21][:7],0,0],*stairs[22:],*land[:1]],'계단','NorthSteps.json')
-    # The level branch must turn east before descending diagonally.
-    # Otherwise its triangular apron covers the next two noses.
-    add('north-right',[pair((244.73,182.89),(244.13,182.65),ramp[0][2]),
-                       pair((245.27,182.59),(244.91,181.99),ramp[0][2]),pair((245.52,182.42),(246.28,180.61),ramp[0][2]),ramp[0]],'골목','NorthSteps.json')
+    # The last five rises share a bent nose. Split the routes on
+    # tread 17, where the outer two panels fan out of a single point.
+    # Each front is split along the same seam as HareTileSteps.turned.
+    add('north-steps',[lead,*stairs[:17]],'계단','NorthSteps.json')
+    g.edges[-1]['flush_end']=True
+    add('north-left',[[*stairs[16][:7],0,0],*stairs[17:],*land[:1]],'계단','NorthSteps.json')
+    g.edges[-1].update(open_right_until=5,flush_start=True)
+    wing=[item for item in ns['steps'] if item['level']>=17 and len(item['front'])>2]
+    fronts=[item['front'][-3:] for item in wing]+[wing[-1]['back']]
+    right=[]
+    for i,(l,m,r) in enumerate(fronts):
+        row=pair(l,r,ns['low']+min(17+i,22)*ns['rise'],int(1<=i<=5))
+        # The bisector lies on the physical nose, unlike its chord.
+        row[:2]=m
+        right.append(row)
+    right[0][:3]=stairs[16][:3]
+    right[-1][:3]=ramp[0][:3]
+    add('north-right',right,'계단','NorthSteps.json')
+    g.edges[-1].update(elbows=[f[1] for f in fronts],keep_sections=True,flush_end=True)
     add('north-landing',land,'비탈','NorthSteps.json')
     gym=constants('gym_lane',{'ROUTE'})['ROUTE']
     def strip(line,l,r):
@@ -92,6 +105,7 @@ def fixed(g):
         return [[*p,*(p[:2]+l*v),*(p[:2]-r*v),0,0] for p,v in zip(pts,n)]
     gymrows=strip(gym,1.22,1.02)
     add('north-ramp',[*ramp[:-1],gymrows[0]],'비탈','NorthSteps.json + gym_lane.py')
+    g.edges[-1]['flush_start']=True
     add('gym',gymrows[:-1],'골목','gym_lane.py')
     def climb_rows(a,b,count):
         return [a,*[[*p,1,0] for p in np.linspace(a[:7],b[:7],count+2)[1:-1]],b]

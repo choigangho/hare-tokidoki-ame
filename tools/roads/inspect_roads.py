@@ -7,7 +7,10 @@ from PIL import ImageOps
 palette={'계단':'#bc5224','비탈':'#8f65a9','찻길':'#20608d','골목':'#218f72','육교':'#a33956','지하도':'#353442'}
 def bands(e):
     r=np.asarray(e['rows'])
-    return sh.polygons(np.stack((r[:-1,3:5],r[1:,3:5],r[1:,5:7],r[:-1,5:7]),axis=1))
+    lines=[r[:,3:5],r[:,5:7]]
+    if 'elbows' in e:lines.insert(1,np.asarray(e['elbows']))
+    return np.concatenate([sh.polygons(np.stack((a[:-1],a[1:],b[1:],b[:-1]),axis=1))
+                           for a,b in zip(lines,lines[1:])])
 def audit(d):
     graph=nx.Graph()
     houses=[Polygon(p).buffer(0) for _,_,p,*_ in d['houses']]
@@ -50,6 +53,11 @@ def plate(cache,X,Y,d,S=720):
                 for k,(u,v) in enumerate(zip(rows,rows[1:]),1):
                     if k==1 and e.get('shared_start'):continue
                     if k==len(rows)-1 and e.get('shared_end'):continue
+                    if 'elbows' in e:
+                        a,b=e['elbows'][k-1:k+1]
+                        canvas.polygon(list(map(tr,[u[3:5],v[3:5],b,v[5:7],u[5:7],a])),palette[e['kind']]+'dd')
+                        if v[7]:canvas.line(list(map(tr,[v[3:5],b,v[5:7]])),'#fff5be',1)
+                        continue
                     canvas.polygon([tr(u[3:5]),tr(v[3:5]),tr(v[5:7]),tr(u[5:7])],palette[e['kind']]+'dd')
                     if not v[7]:continue
                     a,b=np.array(v[3:7],float).reshape(2,2)

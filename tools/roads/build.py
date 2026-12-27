@@ -309,7 +309,7 @@ class Graph:
         walls=[p.buffer(.19) for p in outlines]
         tree=sh.STRtree(walls)
         for e in self.edges:
-            if e['id'] in ['tile-s','tile-n','school-pass'] or (e['layer'] and not e['id'].startswith(('osm_1306592138','osm_307662546.'))):continue
+            if "elbows" in e or e["id"] in ["tile-s","tile-n","school-pass"] or (e['layer'] and not e['id'].startswith(('osm_1306592138','osm_307662546.'))):continue
             rows=np.array(e['rows'])
             for a in [3,5]:
                 lines=sh.linestrings(np.stack([rows[:,:2],rows[:,a:a+2]],1))
