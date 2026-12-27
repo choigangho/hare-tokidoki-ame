@@ -487,6 +487,8 @@ class Graph:
         hill_forks.fit(self,nodes)
         import drain_fork
         drain_fork.fit(self,nodes)
+        import bath_forks
+        bath_forks.fit(self,nodes)
         locked.shade_lip(self.edges)
         for e in self.edges:
             key=e['id']

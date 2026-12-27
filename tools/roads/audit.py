@@ -1130,6 +1130,22 @@ def check(d):
         side=by_id['N216-'+suffix]
         assert side['nodes'][0]==by_id['N216-apron']['nodes'][1] and side['steps']==n
     assert by_id['chimney-stop']['rows'][-1][:2]==[175.54,99.52]
+    # Only physical sections belong here. The two short guides at the
+    # foot of the stairs lead across different level junction surfaces.
+    rear=[]
+    for key in ('R44w','R44e','chimney-in','chimney','chimney-stop',
+                'BathLane','N216-apron','N216-west','N216-east'):
+        e=by_id[key]
+        rear.extend(bands(e)[1:-1 if e.get('shared_end') else None])
+        if key in ('R44e','chimney','BathLane','N216-west'):
+            rear.append(sh.Polygon(e['junction']))
+    floor=sh.union_all(rear)
+    assert floor.geom_type=='Polygon' and not floor.interiors
+    assert abs(sum(sh.area(rear))-floor.area)<1e-6
+    assert np.min(widths('N216-east')[-4:])>1.0
+    assert np.allclose(widths('N216-apron')[1:-1],.68,atol=.005)
+    inlet=np.array(by_id['chimney-in']['rows'])
+    assert np.all(np.diff(inlet[:,2])<=0)
     assert .95<widths('LN004')[-2]<1.17 and widths('LN028').max()<2.6
     corner=[by_id[k]['rows'][i] for k,i in [('LN004',0),('LN016',0),('LN028',0),('LN106:rise',0)]]
     assert all(r[:3]==corner[0][:3] and not r[7] for r in corner)
@@ -1425,7 +1441,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==191
+    assert len(patches)==195
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']
@@ -1450,6 +1466,7 @@ def check(d):
         expected['osm_890077582.0:0']=5
         expected["park:gate"]=expected["park:rise"]=3
         expected["R44w"]=expected["R44out"]=3
+        expected.update({k:3 for k in ("R44e","chimney","BathLane","N216-west")})
         expected["LN111"]=expected["LN064"]=3
         expected["LN090"]=expected["N072-bend"]=expected["LN089"]=3
         expected["LN075"]=expected["LN141"]=expected["LN074"]=expected["LN023"]=expected["LN114"]=3
