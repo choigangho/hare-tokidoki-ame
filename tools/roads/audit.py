@@ -386,6 +386,16 @@ def check(d):
     assert np.ptp(np.diff(noses[:,0]))>.2 and np.ptp(np.diff(noses[:,2]))>.015
     assert abs(noses[-2,3]-noses[-2,5])>.30 and abs(noses[0,3]-noses[0,5])<.03
     assert np.min(noses[:,4]-noses[:,6])<.85 and np.max(noses[:,4]-noses[:,6])>1.05
+    upper,lamp,lower,door=[by_id[k] for k in ('LN087:0','LN087:lamp','LN087:1','side0')]
+    assert upper['rows'][-1]==lamp['rows'][0] and lamp['rows'][-1]==lower['rows'][0]
+    assert door['rows'][1][3:7]==lamp['rows'][0][3:5]+lamp['rows'][1][3:5]
+    assert door['steps']==27 and door['rows'][-1][2]==64.8
+    r=np.array(door['rows'])
+    assert np.min(np.linalg.norm(np.diff(r[r[:,7]==1,:2],axis=0),axis=1))>.16
+    panels=[*bands(upper),*bands(lamp),*bands(lower),*bands(door)[1:]]
+    landing=sh.union_all(panels)
+    assert landing.geom_type=='Polygon' and not landing.interiors
+    assert abs(sum(sh.area(panels))-landing.area)<1e-6
     low=by_id['LN011:0']['rows']
     assert by_id['side11']['rows'][1][3:7]==low[-1][5:7]+low[-2][5:7]
     woods=[*bands(by_id['LN011:0']),*bands(by_id['LN011:1']),*bands(by_id['side11'])[1:]]

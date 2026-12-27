@@ -225,6 +225,8 @@ def generate(cache,expand):
     connect(g)
     field.railway_mouth(g)
     field.woodland_spur(g)
+    import lookout_entry
+    lookout_entry.connect(g)
     compact(g)
     g.save(area)
     return g

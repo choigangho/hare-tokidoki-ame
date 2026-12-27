@@ -189,7 +189,7 @@ func run() -> void:
 	# The forest path has narrow inside turns. Include both sides of
 	# every tread, across the next flight and the north and south arms.
 	for side in [.15,.85]:
-		for keys in [["road11","road13"],["road12"],["road17:3"],["w683814427-0"],["road10:0"],["road10:1"],["LN069"],["LN130"],["side12"],["road27:2","join8"],["west-spur:0","LN061"],["shade-low"],["LN145"],["LN145:gate"],["LN079"],["LN067"],["shade-high"],["join18"],["LN114-lower"],["road40:1"],["LN029","join13"],["LN094"]]:
+		for keys in [["road11","road13"],["road12"],["road17:3"],["w683814427-0"],["road10:0"],["road10:1"],["LN069"],["LN130"],["side12"],["road27:2","join8"],["west-spur:0","LN061"],["shade-low"],["LN145"],["LN145:gate"],["LN079"],["LN067"],["shade-high"],["join18"],["LN114-lower"],["road40:1"],["LN029","join13"],["LN094"],["LN087:lamp","LN087:1"]]:
 			var path := PackedVector3Array()
 			for key in keys:
 				var edge: Dictionary = by_id[key]
@@ -424,6 +424,24 @@ func run() -> void:
 				if not walk_path(trace):
 					fails += 1
 					print("WOODLAND BLOCK ",key," ",side," ",direction)
+				trace.reverse()
+	# N112. Enter the porch both from the upper stairs and downhill.
+	for key in ["LN087:0","LN087:lamp"]:
+		var edge: Dictionary = by_id[key]
+		var porch: Dictionary = by_id["side0"]
+		for side in [.2,.8]:
+			var trace := PackedVector3Array()
+			for i in [5,4,3,2,1]:
+				var station: int = edge.rows.size()-i if key=="LN087:0" else i
+				trace.append(tread_point(edge,station,side))
+			trace.append(lab.point(porch.rows[0]))
+			for i in range(1,porch.rows.size()):
+				trace.append(tread_point(porch,i,side))
+			for direction in 2:
+				turns += 1
+				if not walk_path(trace):
+					fails += 1
+					print("N112 BLOCK ",key," ",side," ",direction)
 				trace.reverse()
 	# Inspect the actual inclined treads at F098 and F125.
 	for edge in lab.edges:
