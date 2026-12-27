@@ -1,70 +1,57 @@
 class_name HareDailySearch extends CanvasLayer
-## 밤의 컴퓨터 화면. 낱말 두 개를 골라 찾아 들어가면 횡설수설하는 블로그가 나온다.
-## 산속·기와집·흙 가운데 둘 → 뉴스에서 "산사태"를 얻음 → 산사태와 기와집(또는 흙) → 블로그.
+## 밤의 컴퓨터 화면. 회람판에서 본 마을 이름을 찾는다. 광고, 뉴스, 지도, 묻고 답하기, 블로그가 섞여 나오고 눌러 읽는다.
+## 블로그를 끝까지 읽고 새 글이 올라오면 저절로 닫힌다(closed). 숫자 키나 마우스로 고른다.
 signal closed
 const INK := Color(.13,.13,.16)
 const LINK := Color(.10,.20,.62)
+const PALE := Color(.42,.42,.44)
+const RED := Color(.65,.15,.12)
 const RECENT := ["사슴 치었을 때 수리비","양복 흙 얼룩 지우는 법","술 마시고 몇 시간 뒤 운전","최근 검색어 지우는 법"]
-const WORDS := ["산속","기와집","흙","터널","빈집","삽"]
-## 낱말 둘(가나다순) → [제목, 설명] 셋
-const FOUND := {
-	"기와집+산속":["산사태로 마을 하나 사라져","폭우로 산이 무너져 비탈 마을이 묻혔다. 그날 밤 마을에 있던 사람은 모두…","국내 뉴스"],
-	"기와집+흙":["산사태로 마을 하나 사라져","폭우로 산이 무너져 비탈 마을이 묻혔다. 그날 밤 마을에 있던 사람은 모두…","국내 뉴스"],
-	"산속+흙":["산사태로 마을 하나 사라져","폭우로 산이 무너져 비탈 마을이 묻혔다. 그날 밤 마을에 있던 사람은 모두…","국내 뉴스"],
-	"기와집+빈집":["빈 기와집 무료로 드립니다","조건: 지붕 수리비 2천만 엔은 본인 부담. 귀신 없음(확인함).","중고 장터"],
-	"기와집+삽":["마당에서 기와가 나왔어요. 신고해야 하나요?","답변: 유물이면 공사가 3년 멈춥니다. 못 본 걸로 하세요.","묻고 답하기"],
-	"기와집+터널":["터널 옆 기와집 카페","별 두 개. 커피에서 흙 맛이 나요.","맛집 후기"],
-	"삽+흙":["초보자도 쉬운 구덩이 파기","깊이 1미터는 생각보다 깊습니다. 허리를 조심하세요.","생활 정보"],
-	"산속+삽":["산에서 삽질하면 불법인가요?","답변: 무엇을 묻느냐에 따라 다릅니다.","묻고 답하기"],
-	"빈집+삽":["빈집 마당 정리 업체","삽 한 자루로 시작한 회사입니다.","광고"],
-	"산속+터널":["야간 터널 운전 요령","졸리면 창문을 여세요. 그래도 졸리면 세우세요. 제발.","교통 안전"],
-	"빈집+산속":["산속 빈집에서 하룻밤","무서웠어요. 모기가요.","체험단 후기"],
-	"빈집+흙":["흙집의 장점 열 가지","여름에 시원하고 겨울에 춥습니다.","생활 정보"],
-	"터널+흙":["터널 공사장 흙 무료 나눔","덤프트럭 직접 가져오실 분.","중고 장터"],
-	"삽+터널":["숟가락으로 터널을 판 남자","17년 걸렸다. 나오니 옆 감방이었다.","세상에 이런 일이"],
-	"빈집+터널":["터널 근처 빈집 급매","조용합니다. 아주 조용합니다.","부동산"]}
-const SLIDE_JUNK := ["산사태 때 대피하는 법","먼저 산에서 멀어지세요.","생활 정보"]
+## [종류, 제목, 주소, 한 줄, 눌렀을 때 글] 글이 "blog" 면 블로그로 간다.
+const FOUND := [
+	["광고","카사네 그릇 12종 세트. 겹쳐 쌓으면 한 칸!","kitchen-pile.example","오늘만 반값. 오늘은 매일입니다.","주문이 많아 배송이 늦어지고 있습니다.\n\n후기 1: 겹쳐 놨더니 안 빠져요.\n후기 2: 안 빠지는 게 장점입니다."],
+	["뉴스","태풍에 산 무너져… 카사네 마을 통째로 묻혀","지역 신문 · 5년 전 8월 13일","12일 새벽 2시 14분께 비탈이 무너져 예순여섯 집이 흙에 묻혔다. 주민 143명 전원이…",
+		"12일 새벽 2시 14분께 카사네 마을 뒷산이 무너져 집 예순여섯 채가 흙에 묻혔다. 그날 마을에 있던 143명은 모두 연락이 닿지 않는다.\n\n시장은 \"예상할 수 없는 자연재해\"라고 말했다. 찾는 일은 3주 만에 끝났다.\n\n공사를 맡았던 모리베 건설은 \"빈 땅을 그냥 두지 않고 주민의 뜻을 잇겠다\"며 땅을 사들였다."],
+	["지도","카사네 마을","지도","이 장소는 없어진 곳으로 표시되어 있습니다.","이 장소는 없어진 곳으로 표시되어 있습니다.\n\n가까운 곳: 고갯마루 터널 1.1km, 바닷가 리조트(별 4.6) 0.7km\n\n리조트 후기: \"조용해서 좋아요. 밤에는 너무 조용해요.\""],
+	["묻고 답하기","아이 숙제인데 카사네 마을은 왜 이름이 카사네예요?","답변 1","집 위에 집이 겹쳐 있는 것처럼 보여서요.","답변: 비탈이 가팔라서 아랫집 지붕이 윗집 마당 높이였어요. 멀리서 보면 집 위에 집이 겹쳐 있었죠.\n\n질문한 사람: 감사합니다! 견학 갈 수 있나요?\n\n답변: 아니요."],
+	["블로그","치사 데리러 가기","개인 블로그 · 이웃 0명","오늘은 두 자 팠다. 아직 지붕도 안 나왔다.","blog"],
+	["묻고 답하기","산에서 삽을 든 아저씨를 봤어요. 신고해야 하나요?","답변 3","밤마다 터널로 걸어 들어가요. 인사하니까 인사는 받아 주셨어요.","답변 1: 농사짓는 분입니다.\n답변 2: 밤에요?\n답변 3: 저도 봤어요. 비 오는 날에도 가요."]]
 const BLOG := [
-	["3월 2일","마을이 없어졌다. 산이 내려왔다고 한다.\n산은 다리가 없는데 어떻게 내려오나."],
-	["5월 19일","구청에서 새 지도를 줬다. 네무리자와가 없다.\n나는 없는 데서 태어난 사람이 됐다.\n세금은 계속 나온다."],
-	["8월 7일","삽을 새로 샀다. 세 번째다. 싼 것은 부러진다.\n이번 것은 튼튼하다. 별 다섯 개."],
-	["10월 4일","흙은 셈을 한다. 묻은 만큼 온다. 할머니가 그랬다.\n마을 사람은 다 알았다. 알아서 아무도 안 했다.\n한 명만 했다."],
-	["10월 30일","바닷가에 큰 건물이 섰다. 수영장이 있다고 한다.\n우리 집이 그쯤이다.\n딸은 수영을 못 한다."],
-	["11월 14일","기와가 나왔다. 우리 집 것은 아니다. 그래도 나왔다.\n오늘 밤에 또 간다.\n거기는 밤에 차가 빨리 다닌다. 조심해야지."]]
+	["8월 12일","오늘이 다섯 번째다.\n케이크는 치사가 좋아하던 가게에서 샀다. 아홉 살 초로 샀다.\n초는 해마다 같은 것을 산다."],
+	["10월 30일","회사 사람이 또 나를 내려보냈다. 낮에는 이제 못 간다.\n막차를 타고 밤에 걸어서 넘는다.\n삽이 부러졌다. 새것을 사야 한다."],
+	["11월 9일","윗마을 첫 집 자리를 찾았다. 우리 집은 그 아래다.\n하나 찾았으니 이제 줄을 맞춰 내려가면 된다.\n조금만 기다려."],
+	["11월 13일","새 삽을 샀다. 가볍다.\n오늘 밤에 간다. 터널은 차가 빨리 다녀서 벽에 붙어 걷는다."]]
+const LAST := ["11월 16일 · 방금","사흘 안에 제가 지우지 않으면 저절로 올라가게 해 둔 글입니다.\n\n이 글이 보이면 저는 집에 못 돌아온 것입니다.\n고갯마루 터널 위쪽 숲을 찾아봐 주세요.\n제 휴대폰은 켜 두었습니다."]
 var page: VBoxContainer
-var box: Label
-var chosen: Array[String] = []
-var words: Array[String] = []
-var known := false
 var rows: Array[Button] = []
 var at := 0
 var tick := AudioStreamPlayer.new()
 var state := ""
+var read := {}
 
 func _ready() -> void:
 	layer = 20
-	words.assign(WORDS)
 	var back := ColorRect.new()
 	back.color = Color(.03,.035,.05)
 	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(back)
 	var frame := PanelContainer.new()
 	var skin := StyleBoxFlat.new()
-	skin.bg_color = Color(.90,.90,.86)
+	skin.bg_color = Color(.91,.91,.88)
 	skin.border_color = Color(.35,.42,.58)
 	skin.set_border_width_all(3)
-	skin.border_width_top = 30
-	skin.set_content_margin_all(26)
-	skin.content_margin_top = 44
+	skin.border_width_top = 26
+	skin.set_content_margin_all(22)
+	skin.content_margin_top = 34
 	frame.add_theme_stylebox_override("panel",skin)
 	back.add_child(frame)
 	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	frame.offset_left = 120
-	frame.offset_right = -120
-	frame.offset_top = 74
-	frame.offset_bottom = -90
+	frame.offset_left = 110
+	frame.offset_right = -110
+	frame.offset_top = 70
+	frame.offset_bottom = -34
 	page = VBoxContainer.new()
-	page.add_theme_constant_override("separation",7)
+	page.add_theme_constant_override("separation",3)
 	frame.add_child(page)
 	tick.stream = AudioStreamWAV.load_from_file(ProjectSettings.globalize_path("res://assets/audio/sfx/switch.wav"))
 	tick.volume_db = -12.
@@ -88,119 +75,113 @@ func line(text: String,points: int,ink := INK) -> Label:
 	page.add_child(made)
 	return made
 
-func link(text: String,act: Callable,where: Node = page,points := 19) -> void:
+func link(text: String,act: Callable,points := 19,seen := false) -> void:
 	var made := Button.new()
 	made.text = "%d  %s"%[rows.size()+1,text]
 	made.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	made.add_theme_font_override("font",HareFonts.of(HareFonts.GOTHIC))
 	made.add_theme_font_size_override("font_size",points)
 	for tone: String in ["font_color","font_hover_color","font_focus_color","font_pressed_color"]:
-		made.add_theme_color_override(tone,LINK if tone=="font_color" else Color(.65,.15,.12))
+		made.add_theme_color_override(tone,(Color(.40,.20,.50) if seen else LINK) if tone=="font_color" else RED)
 	for look: String in ["normal","hover","pressed","focus"]:
 		var skin := StyleBoxFlat.new()
-		skin.bg_color = Color(.82,.84,.86) if look=="normal" else Color(.96,.93,.74)
-		skin.set_content_margin_all(6)
-		skin.content_margin_left = 10
+		skin.bg_color = Color(0,0,0,0) if look=="normal" else Color(.96,.93,.74)
+		skin.set_content_margin_all(2)
+		skin.content_margin_left = 6
 		skin.content_margin_right = 10
 		made.add_theme_stylebox_override(look,skin)
 	made.pressed.connect(func() -> void:
 		tick.play()
 		act.call())
-	where.add_child(made)
+	page.add_child(made)
 	rows.append(made)
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and not get_tree().paused:
 		var n: int = event.physical_keycode-KEY_1
+		if event.physical_keycode==KEY_E and rows.size()==1:
+			n = 0
 		if n>=0 and n<rows.size():
 			get_viewport().set_input_as_handled()
-			tick.play()
 			(rows[n] as Button).pressed.emit()
 
 func home() -> void:
 	state = "home"
-	chosen.clear()
 	clear()
-	line("검색",30)
-	box = line("",22)
-	show_box()
-	line("생각나는 낱말 두 개를 고른다.",15,Color(.4,.4,.42))
-	var grid := HFlowContainer.new()
-	grid.add_theme_constant_override("h_separation",8)
-	grid.add_theme_constant_override("v_separation",8)
-	page.add_child(grid)
-	for one in words:
-		link(one,choose.bind(one),grid,21)
-	line("\n최근 검색어",16,Color(.4,.4,.42))
+	line("검색",28)
+	link("카사네 마을",results,24)
+	line("\n최근 검색어",16,PALE)
 	for one: String in RECENT:
 		line("   "+one,17,Color(.33,.33,.36))
 
-func show_box() -> void:
-	box.text = "[ "+("  +  ".join(chosen) if not chosen.is_empty() else "              ")+" ]"
-
-func choose(word: String) -> void:
-	if word in chosen:
-		chosen.erase(word)
-	else:
-		chosen.append(word)
-	show_box()
-	if chosen.size()==2:
-		results()
-
 func results() -> void:
-	var pair := chosen.duplicate()
-	pair.sort()
-	var key := "+".join(pair)
+	state = "results"
 	clear()
-	line("검색    "+"  +  ".join(chosen),22)
-	if "산사태" in pair:
-		if "기와집" in pair or "흙" in pair or "산속" in pair:
-			state = "found"
-			line("결과 1건",15,Color(.4,.4,.42))
-			link("잠이 안 온다",blog.bind(0))
-			line("네무리자와 살던 사람의 일기. 흙은 셈을 한다…",16)
-			line("개인 블로그 · 구독자 0명",14,Color(.4,.4,.42))
-		else:
-			state = "miss"
-			result(SLIDE_JUNK)
-	else:
-		state = "miss"
-		result(FOUND[key])
-		if FOUND[key][2]=="국내 뉴스" and not known:
-			known = true
-			state = "news"
-			words.append("산사태")
-			line("\n「산사태」를 낱말에 적어 두었다.",17,Color(.62,.12,.10))
-	line("",6)
-	link("다시 찾기",home)
+	line("검색   카사네 마을          결과 6건",17,PALE)
+	for i in FOUND.size():
+		var row: Array = FOUND[i]
+		link(row[1],open.bind(i),19,read.has(i))
+		line("      "+row[0]+"  ·  "+row[2],13,PALE)
+		line("      "+row[3],15)
 
-func result(row: Array) -> void:
-	line(row[0],22,LINK)
-	line(row[1],17)
-	line(row[2],14,Color(.4,.4,.42))
+func open(i: int) -> void:
+	read[i] = true
+	if FOUND[i][4]=="blog":
+		blog(0)
+		return
+	state = "page"
+	clear()
+	line(FOUND[i][0]+"  ·  "+FOUND[i][2],15,PALE)
+	line(FOUND[i][1],25)
+	line("",6)
+	line(FOUND[i][4],19).add_theme_constant_override("line_spacing",6)
+	line("",8)
+	link("돌아가기",results)
 
 func blog(to: int) -> void:
 	state = "blog"
 	at = to
 	clear()
-	line("잠이 안 온다",26,Color(.25,.10,.10))
-	line("방문자 오늘 1 · 전체 1",14,Color(.4,.4,.42))
-	line("",4)
-	line(BLOG[at][0],17,Color(.4,.4,.42))
-	var text := line(BLOG[at][1],23)
-	text.add_theme_constant_override("line_spacing",9)
-	line("",8)
+	line("치사 데리러 가기",26,Color(.20,.16,.14))
+	line("오늘 방문 1  ·  전체 1",14,PALE)
+	line("",6)
+	line(BLOG[at][0],17,PALE)
+	line(BLOG[at][1],22).add_theme_constant_override("line_spacing",9)
+	line("",10)
 	if at==BLOG.size()-1:
-		line("댓글 1",15,Color(.4,.4,.42))
-		line("삽 최저가! 무료 배송! 지금 바로 클릭!",16,LINK)
-		line("",4)
-		link("창 닫기",leave)
+		line("마지막 글입니다.",16,PALE)
+		link("새로 고침",fresh)
 	else:
 		link("다음 글",blog.bind(at+1))
 
-func leave() -> void:
-	closed.emit()
+## 죽은 사람이 미리 걸어 둔 글이 올라온다.
+func fresh() -> void:
+	state = "wait"
+	clear()
+	line("치사 데리러 가기",26,Color(.20,.16,.14))
+	line("새 글 1",14,RED)
+	await get_tree().create_timer(1.4).timeout
+	if state!="wait":
+		return
+	state = "last"
+	line("",6)
+	line(LAST[0],17,PALE)
+	line(LAST[1],22).add_theme_constant_override("line_spacing",9)
+	await get_tree().create_timer(6.5).timeout
+	leave()
 
-## 막혔을 때: 낱말 찾기는 건너고 블로그를 바로 편다. 읽는 중이면 마지막 글로 간다.
+func leave() -> void:
+	if state!="done":
+		state = "done"
+		closed.emit()
+
+## 막혔을 때: 블로그를 바로 펴고, 읽는 중이면 마지막 글로, 그다음은 닫는다.
 func jump() -> void:
-	blog(0 if state!="blog" else BLOG.size()-1)
+	match state:
+		"home","results","page": blog(0)
+		"blog":
+			if at<BLOG.size()-1:
+				blog(BLOG.size()-1)
+			else:
+				fresh()
+		_: leave()

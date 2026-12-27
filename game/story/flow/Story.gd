@@ -436,8 +436,9 @@ func pilot() -> void:
 	var name_: String = LIST[at][0]
 	# 리조트는 할 일을 보고 스스로 길을 고르는 도구가 이미 있다.
 	var tale := name_ in ["day","lost"]
-	var keys: Node = load("res://story/resort/tale/Pilot.gd" if tale else "res://tests/StoryWalk.gd").new()
+	var daily := name_=="daily"
+	var keys: Node = load("res://story/resort/tale/Pilot.gd" if tale else ("res://tests/DailyWalk.gd" if daily else "res://tests/StoryWalk.gd")).new()
 	keys.set("yard",scene)
-	if not tale:
+	if not tale and not daily:
 		keys.set("name_",name_)
 	scene.add_child(keys)

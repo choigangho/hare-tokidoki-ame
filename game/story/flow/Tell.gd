@@ -492,9 +492,10 @@ func limit() -> float:
 	return float(own) if own!=null else STUCK
 
 func skip_on(dt: float) -> void:
-	var able := can_skip() and goal!=""
+	# 할 일을 감춘 채 읽게 하는 화면은 장면이 reading 을 켜 둔다.
+	var able: bool = can_skip() and (goal!="" or scene.get("reading")==true)
 	stuck = stuck+dt if able else 0.
-	var press := able and (Input.is_physical_key_pressed(KEY_ENTER) or Input.is_joy_button_pressed(0,JOY_BUTTON_BACK))
+	var press: bool = able and (Input.is_physical_key_pressed(KEY_ENTER) or Input.is_joy_button_pressed(0,JOY_BUTTON_BACK))
 	holding = holding+dt if press else 0.
 	tip.text = "막혔으면 Enter 를 길게 눌러 건너뛰기" if able and (stuck>limit() or press) else ""
 	ring.visible = holding>.05
