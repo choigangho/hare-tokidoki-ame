@@ -5,7 +5,7 @@ const FOLDER := "res://assets/characters/story/"
 const MOVES := "res://assets/characters/body/UAL1_Standard.glb"
 ## 재질마다 [종류, 빛깔, 거칠기, 올 굵기, 도드라짐, 낡음]
 const LOOKS := {
-	"stranger":{"head":1.09,"tall":.945,"skin":Color("9c705a"),"beard":1.,"hair":Color("1d1a19"),
+	"stranger":{"mud":1.,"head":1.09,"tall":.945,"skin":Color("9c705a"),"beard":1.,"hair":Color("1d1a19"),
 		"jacket":[1,Color("5d5946"),.82,.0016,.9,1.],"shirt":[1,Color("3a3f47"),.85,.0010,.6,.7],"trousers":[1,Color("2b2c2f"),.86,.0012,.8,.7],"shoe":[2,Color("0d0c0c"),.42,.001,.5,1.],"sole":[2,Color("17130f"),.8,.001,.5,1.]},
 	"husband":{"head":1.09,"tall":.965,"skin":Color("ac7f66"),"beard":.32,"hair":Color("0f0d0d"),
 		"jacket":[1,Color("15181f"),.74,.0008,.55,.1],"shirt":[1,Color("b9bcc0"),.72,.0006,.45,.1],"tie":[1,Color("30222a"),.5,.0009,.2,0.],"trousers":[1,Color("15181f"),.74,.0008,.55,.1],"shoe":[2,Color("0b0a0a"),.26,.001,.3,.2],"sole":[2,Color("0d0c0b"),.7,.001,.3,.2]},
@@ -63,8 +63,10 @@ func build() -> void:
 				set_all(mat,[4,Color.WHITE,.1,.001,1.,0.])
 			else:
 				set_all(mat,look[part])
+			mat.set_shader_parameter("mud",look.get("mud",0.))
 			shown.set_surface_override_material(i,mat)
 			materials[part] = mat
+	nails(materials["skin"],look.get("mud",0.))
 	bones_size(look.get("head",1.10))
 	if not moves:
 		var source := open(MOVES)
@@ -74,6 +76,19 @@ func build() -> void:
 	scene.add_child(player)
 	player.add_animation_library("",moves)
 	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+
+func nails(mat: ShaderMaterial,grime: float) -> void:
+	var tips := PackedVector3Array()
+	var ways := PackedVector3Array()
+	for side: String in ["l","r"]:
+		for one: String in ["index","middle","ring","pinky","thumb"]:
+			var tip := skeleton.get_bone_global_rest(skeleton.find_bone("%s_04_leaf_%s" % [one,side])).origin
+			var root := skeleton.get_bone_global_rest(skeleton.find_bone("%s_03_%s" % [one,side])).origin
+			tips.append(tip)
+			ways.append((tip-root).normalized())
+	mat.set_shader_parameter("tips",tips)
+	mat.set_shader_parameter("ways",ways)
+	mat.set_shader_parameter("grime",grime)
 
 # 있던 몸은 머리가 작은 여덟 등신이라 사람만큼 키운다.
 func bones_size(much: float) -> void:
