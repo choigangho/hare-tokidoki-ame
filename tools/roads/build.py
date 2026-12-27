@@ -507,6 +507,8 @@ class Graph:
         east_fork572.fit(self,nodes)
         import east_gate593
         east_gate593.fit(self,nodes)
+        import east_limit889
+        east_limit889.fit(self,nodes)
         import gable_forks
         gable_forks.fit(self,nodes)
         import temple_turn
