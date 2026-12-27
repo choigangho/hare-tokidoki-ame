@@ -18,6 +18,11 @@ var awake := {}
 var turn := 0
 var far_set: MultiMesh
 var near_set: MultiMesh
+## 그림의 몇 번째 자리에 어느 공이 있는지와 그 반대
+var far_slots: Array[int] = []
+var near_slots: Array[int] = []
+var far_seat := {}
+var near_seat := {}
 var pushers: Array[RID] = []
 var push_shapes: Array[RID] = []
 var space: RID
@@ -47,6 +52,7 @@ func _ready() -> void:
 		PhysicsServer3D.body_set_state(pusher,PhysicsServer3D.BODY_STATE_TRANSFORM,Transform3D(Basis.IDENTITY,Vector3(0,-90,0)))
 		PhysicsServer3D.body_set_space(pusher,space)
 		pushers.append(pusher)
+	shade()
 	rattle = AudioStreamPlayer3D.new()
 	rattle.stream = clatter()
 	rattle.volume_db = -60.
@@ -128,24 +134,56 @@ func show_set(around: int,rings: int) -> MultiMesh:
 	many.use_colors = true
 	many.mesh = mesh
 	many.instance_count = spots.size()
+	many.visible_instance_count = 0
 	many.custom_aabb = AABB(Vector3(HarePlayroom.PIT.position.x-2.,-.2,-3.5),Vector3(8.8,2.6,11.))
-	for i in range(spots.size()):
-		var hue: Color = HUES[absi(i*7919+i/13)%HUES.size()]
-		many.set_instance_color(i,(hue*(.9+.12*sin(i*1.7))).srgb_to_linear())
 	var paint := ShaderMaterial.new()
 	paint.shader = load("res://story/resort/ball.gdshader")
 	paint.set_shader_parameter("level",LEVEL)
 	var shown := MultiMeshInstance3D.new()
 	shown.multimesh = many
 	shown.material_override = paint
+	# 공 9천여 개가 등마다 그림자를 그리면 무겁다. 묻힌 만큼 어두운 것은 셰이더가, 몸에 지는 그늘은 shade() 가 맡는다.
+	shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(shown)
 	return many
 
-const GONE := Transform3D(Basis(Vector3.ZERO,Vector3.ZERO,Vector3.ZERO),Vector3(0,-5,0))
+func shade() -> void:
+	var pit := HarePlayroom.PIT
+	var cover := PlaneMesh.new()
+	cover.size = pit.size
+	var shown := MeshInstance3D.new()
+	shown.mesh = cover
+	shown.position = Vector3(pit.get_center().x,LEVEL-.08,pit.get_center().y)
+	shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	add_child(shown)
 
+# 그릴 공만 앞에서부터 채워 둔다. 표면에서 한참 묻힌 먼 공은 보이지 않으니 그리지 않는다.
 func draw_ball(i: int,near: bool) -> void:
-	far_set.set_instance_transform(i,GONE if near else Transform3D(Basis.IDENTITY,spots[i]))
-	near_set.set_instance_transform(i,Transform3D(Basis.IDENTITY,spots[i]) if near else GONE)
+	keep(far_set,far_slots,far_seat,i,not near and spots[i].y>LEVEL-.24)
+	keep(near_set,near_slots,near_seat,i,near)
+
+func keep(many: MultiMesh,slots: Array[int],seat: Dictionary,i: int,shown: bool) -> void:
+	if shown:
+		if not seat.has(i):
+			seat[i] = slots.size()
+			slots.append(i)
+			many.set_instance_color(seat[i],hue_of(i))
+			many.visible_instance_count = slots.size()
+		many.set_instance_transform(seat[i],Transform3D(Basis.IDENTITY,spots[i]))
+	elif seat.has(i):
+		var hole: int = seat[i]
+		var last: int = slots.pop_back()
+		seat.erase(i)
+		if last!=i:
+			slots[hole] = last
+			seat[last] = hole
+			many.set_instance_color(hole,hue_of(last))
+			many.set_instance_transform(hole,Transform3D(Basis.IDENTITY,spots[last]))
+		many.visible_instance_count = slots.size()
+
+func hue_of(i: int) -> Color:
+	var hue: Color = HUES[absi(i*7919+i/13)%HUES.size()]
+	return (hue*(.9+.12*sin(i*1.7))).srgb_to_linear()
 
 # --- 몸과 만나기 ---
 
@@ -194,7 +232,7 @@ func _physics_process(dt: float) -> void:
 			awake.erase(i)
 			draw_ball(i,false)
 		else:
-			near_set.set_instance_transform(i,Transform3D(Basis.IDENTITY,at))
+			near_set.set_instance_transform(near_seat[i],Transform3D(Basis.IDENTITY,at))
 			if inside and awake[i]>5.:
 				awake[i] = 0.
 	rattle.position = p
