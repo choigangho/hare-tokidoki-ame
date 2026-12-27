@@ -129,7 +129,7 @@ def rail_yards(g,nodes,by):
 
 def cap(nodes,edge,ring,i,rows):
     x,y,z=nodes[edge['nodes'][1]]
-    l,r=ring[i+1],ring[i]
+    l,r=ring[(i+1)%len(ring)],ring[i]
     guide=s([x+.11*(l[0]-r[0]),y+.11*(l[1]-r[1])],
             [x-.11*(l[0]-r[0]),y-.11*(l[1]-r[1])],z)
     edge.update(rows=rows+[s(l,r,z),guide],shared_end=True,end_mouth=i,

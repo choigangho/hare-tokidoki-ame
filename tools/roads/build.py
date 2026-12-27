@@ -482,6 +482,8 @@ class Graph:
         rail_ridge.fit(self,nodes)
         import red_fork
         red_fork.fit(self,nodes)
+        import east_port_approach
+        east_port_approach.fit(self,nodes)
         import gable_forks
         gable_forks.fit(self,nodes)
         import temple_turn
