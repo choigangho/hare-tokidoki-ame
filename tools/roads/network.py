@@ -207,6 +207,8 @@ def generate(cache,expand):
     wood_stairs.connect(g)
     import wood_spur
     wood_spur.connect(g)
+    import forest_turns
+    forest_turns.connect(g)
     from ridge_yard import connect
     connect(g)
     compact(g)

@@ -171,6 +171,21 @@ func run() -> void:
 					fails += 1
 					print("TREE BLOCK ",pair," ",side," ",direction)
 				path.reverse()
+	# The forest path has narrow inside turns. Include both sides of
+	# every tread, across the next flight and the north and south arms.
+	for side in [.15,.85]:
+		for keys in [["road11","road13"],["road12"],["road17:3"]]:
+			var path := PackedVector3Array()
+			for key in keys:
+				var edge: Dictionary = by_id[key]
+				for i in range(1,edge.rows.size()):
+					path.append(tread_point(edge,i,side))
+			for direction in 2:
+				turns += 1
+				if not walk_path(path):
+					fails += 1
+					print("FOREST BLOCK ",keys," ",side," ",direction)
+				path.reverse()
 	# F062 west: the side flight is a dead end. Walk to its doorstep.
 	for side in [.2,.8]:
 		var stair: Dictionary = by_id["LN107:1"]
