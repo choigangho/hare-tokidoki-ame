@@ -408,6 +408,8 @@ func walk(dt: float) -> void:
 	# 발이 버티지 못하는 기울기면 미끄러진다. 계단 모서리에서 잠깐 나온 값은 거른다.
 	slope_time = slope_time+dt if solid and steep>float(grip[0]) and depth<.3 and slope_around()>float(grip[0])*.92 else 0.
 	if slope_time>(.05 if speed>2.6 else .16):
+		if catch_rung():
+			return
 		fell = "seat"
 		sense.hit(Vector3(0,-.9,.3),Vector3(.9,0,foot_side*.5),.3)
 		begin_slide(false)
@@ -756,6 +758,8 @@ func land(held: Vector3) -> void:
 # --- 미끄러지기. 엉덩이를 대고 다리를 앞으로 뻗는다. ---
 
 func begin_slide(chosen: bool) -> void:
+	if not chosen and catch_rung():
+		return
 	var was := global_position
 	resize(LOW_GIRTH,LOW_GIRTH*2.)
 	pose = Pose.LIE
@@ -791,7 +795,7 @@ func slide(dt: float) -> void:
 	glide(dt,drag,3.2)
 	throw_weight(dt)
 	var speed := velocity.length()
-	if tapped(KEY_E) and grab():
+	if tapped(KEY_E) and grab() or steepness()>float(rub[0]) and catch_rung():
 		return
 	if air>.22:
 		peak = global_position.y
@@ -1044,6 +1048,11 @@ func grab() -> bool:
 	enter(Act.HOLD)
 	return true
 
+# 손잡이가 박힌 비탈에서는 미끄러지는 대신 손잡이를 잡는다.
+func catch_rung() -> bool:
+	var found := near_hold()
+	return found!=null and found.slant() and grab()
+
 # 위에서는 돌아서서 뒷걸음으로 구멍 위로 나간 뒤 첫 단까지 몸을 내린다.
 func step_down_to(found: HareBodyHold) -> bool:
 	reach = found.length-1.25
@@ -1090,10 +1099,8 @@ func hang_on(dt: float) -> void:
 		look.x = lerp_angle(look.x,facing,1.-exp(-9.*dt))
 		if hold.slant():
 			look.y = lerpf(look.y,.36,1.-exp(-7.*dt))
-	if tapped(KEY_SPACE):
-		if hold.slant():
-			let_go(Vector3.ZERO)
-			return
+	# 비탈 손잡이에서는 손을 놓지 않는다. 내리는 곳은 위아래 끝뿐이다.
+	if tapped(KEY_SPACE) and not hold.slant():
 		if hold.rope and mantle(1.9):
 			return
 		var away := Vector3(-sin(look.x),0,-cos(look.x))
@@ -1103,7 +1110,7 @@ func hang_on(dt: float) -> void:
 		sound.step("wood",.4)
 		let_go(push)
 		return
-	if tapped(KEY_C) or tapped(KEY_E):
+	if (tapped(KEY_C) or tapped(KEY_E)) and not hold.slant():
 		let_go(Vector3.ZERO)
 		return
 	# 손을 바꿔 잡을 때마다 한 번씩 힘이 들어간다.

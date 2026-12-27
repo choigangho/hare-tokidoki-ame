@@ -1,8 +1,9 @@
 class_name HareBodySound extends Node3D
 ## 몸이 내는 소리. 발소리는 있던 녹음을 쓰고, 쓸리는 소리와 숨은 만들어 쓴다.
 const FOLDER := "res://assets/audio/town10/steps/"
+# 바닥 → [녹음 이름, 몇 개, 몇 번부터]. 쇠는 앞의 11개가 길게 웅웅거리는 계단 소리라 짧은 것만 쓴다.
 const FEET := {"concrete":["concrete",14],"stone":["concrete",14],"moss":["wet",16],"dirt":["gravel",10],"leaves":["grass",30],
-		"wood":["wood",12],"metal":["metal",40],"plaster":["concrete",14],"tile":["concrete",14],"water":["water",16]}
+		"wood":["wood",12],"metal":["metal",49,11],"plaster":["concrete",14],"tile":["concrete",14],"water":["water",16]}
 var cache := {}
 var voices: Array[AudioStreamPlayer3D] = []
 var turn := 0
@@ -77,15 +78,17 @@ func play(path: String,loud: float,pitch: float) -> void:
 	voice.pitch_scale = pitch*dice.randf_range(.94,1.06)
 	voice.play()
 
-func step(kind: String,loud: float) -> void:
+func foot(kind: String) -> String:
 	var set_of: Array = FEET.get(kind,FEET.concrete)
-	play(FOLDER+"%s_%d.ogg"%[set_of[0],dice.randi()%int(set_of[1])],loud,1.)
+	return FOLDER+"%s_%d.ogg"%[set_of[0],dice.randi()%int(set_of[1])+(int(set_of[2]) if set_of.size()>2 else 0)]
+
+func step(kind: String,loud: float) -> void:
+	play(foot(kind),loud,1.)
 
 ## 몸통이 부딪히는 둔한 소리
 func thud(kind: String,loud: float) -> void:
 	play("res://assets/audio/sfx/bag_drop.ogg",loud,.72)
-	var set_of: Array = FEET.get(kind,FEET.concrete)
-	play(FOLDER+"%s_%d.ogg"%[set_of[0],dice.randi()%int(set_of[1])],loud*.8,.62)
+	play(foot(kind),loud*.8,.62)
 
 ## 녹음이 없는 소리는 만들어 쓴다. cut 은 날이 흙을 가르는 소리, tear 는 흙이 뜯기는 소리, tile 은 기와에 쇠가 부딪는 소리.
 func play_made(name_of: String,loud: float,pitch: float) -> void:

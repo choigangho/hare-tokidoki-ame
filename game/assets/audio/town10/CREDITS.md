@@ -21,3 +21,4 @@
 | beds/rain_umbrella | Light Rain Hitting Umbrella With Background Rain And Birds Chirping In a City Park | YouMightLikeThis | https://freesound.org/people/YouMightLikeThis/sounds/787951/ | CC0 1.0 |
 
 Freesound는 원본 대신 HQ 미리듣기(mp3)를 받았다.
+463666(쇠 발소리)은 앞 5초에 녹음한 사람의 말소리가 있어 5.5초부터 쓴다.
