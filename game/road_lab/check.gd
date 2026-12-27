@@ -247,6 +247,32 @@ func run() -> void:
 					fails += 1
 					print("QUAY BLOCK ",edge.id," ",side," ",direction)
 				quay_path.reverse()
+	# Follow the two different paths around the arcade entrance and
+	# the narrow lane to the raised bank. Negative traversal swaps sides.
+	for keys in [["gsi_rdcl_136.0:0","gsi_rdcl_136.0:1","-gsi_rdcl_136.0:2"],
+			["osm_123167178.0:1","-osm_123167178.0:2"],
+			["osm_1463673887.0:0","-osm_1463673887.0:1"],
+			["osm_123167099.0:entry","-osm_123167099.0"],
+			["osm_123166488.0:0","-osm_123166488.0:1"]]:
+		for side in [.15,.85]:
+			var points := PackedVector3Array()
+			for key in keys:
+				var inward: bool = key.begins_with("-")
+				var edge: Dictionary = by_id[key.trim_prefix("-")]
+				var segment := PackedVector3Array()
+				for i in range(1,edge.rows.size()):
+					segment.append(tread_point(edge,i,1.0-side if inward else side))
+				if inward:
+					segment.reverse()
+				for p in segment:
+					if points.is_empty() or points[-1].distance_to(p) > .001:
+						points.append(p)
+			for direction in 2:
+				turns += 1
+				if not walk_path(points):
+					fails += 1
+					print("ARCADE GATE BLOCK ",keys," ",side," ",direction)
+				points.reverse()
 	# The forest path has narrow inside turns. Include both sides of
 	# every tread, across the next flight and the north and south arms.
 	for side in [.15,.85]:

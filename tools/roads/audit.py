@@ -422,6 +422,25 @@ def check_rail_walk(by):
         assert surface.buffer(.001).covers(sh.union_all(bands(guide))),guide['id']
 
 
+def check_arcade_gate(by):
+    assert not {'join102','join103'}.intersection(by)
+    alley=by['osm_1463673887.0:0']
+    rows=np.array(alley['rows'])
+    widths=np.linalg.norm(rows[-6:,3:5]-rows[-6:,5:7],axis=1)
+    assert np.all(np.diff(widths)<0) and widths[0]>1.53 and widths[-1]<1.24
+    assert alley['steps']==10 and np.isclose(rows[1,2]-rows[11,2],1.66)
+    panels=[]
+    for e in by.values():
+        if 'RDCL 136' not in e['source']:continue
+        if 'junction' in e:panels.append(sh.Polygon(e['junction']))
+        panels.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
+    surface=sh.union_all(panels)
+    # One block and the island where the two streets separate.
+    assert surface.geom_type=='Polygon' and len(surface.interiors)==2
+    assert 17<min(sh.Polygon(h).area for h in surface.interiors)<18
+    assert abs(sum(sh.area(panels))-surface.area)<1e-6
+
+
 def check_quay(roads):
     # The five interior spaces are the planted strips. Detect extra
     # slits, or a link covering the same ground as a second pavement.
@@ -605,6 +624,7 @@ def check(d):
     check_saddle(by_id)
     check_ridge(by_id)
     check_quay(roads)
+    check_arcade_gate(by_id)
     check_bath_fork(by_id)
     lane=by_id['LN059']
     tiles=[*bands(by_id['tile-s']),*bands(by_id['tile-n'])]
@@ -979,7 +999,7 @@ def check(d):
     assert merged.geom_type=="Polygon" and not merged.interiors
     assert abs(merged.area-sum(sh.area(surfaces)))<1e-6
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==97
+    assert len(patches)==103
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']
@@ -993,7 +1013,7 @@ def check(d):
         surface=sh.Polygon(outline)
         assert surface.is_valid and surface.contains(sh.Point(d['nodes'][n][:2]))
         arms=[e for e in roads if n in e['nodes']]
-        expected={'gsi_rdcl_123.0':3,'osm_234829112.0:2':3,'saddle:north':3,'osm_123167321.0:0':3,'LN092':3,'LN022':3,'LN146:0':3,'LN106':3,'road47':3,'LN145:gate':3,'shade-low':3,'LN069':3,'road10:1':3,'road11':3,'LN107:1':3,'tree:step':2,'tree:west':3,'tree:climb':2,'LN140':3,'osm_680062782.0':3,'school-stair':3,'LN062:gate':3,'LN128:recess':3,'road17:1':3,'bank:lane':3,'bank:foot':3,'osm_308680084.0':3,'bank:west':3,'deck:court':3,'deck:ramp':3,'deck:turn':3,'osm_307858878.0:2':3,
+        expected={'osm_1463673880.0:6':3,'gsi_rdcl_123.0':3,'osm_234829112.0:2':3,'saddle:north':3,'osm_123167321.0:0':3,'LN092':3,'LN022':3,'LN146:0':3,'LN106':3,'road47':3,'LN145:gate':3,'shade-low':3,'LN069':3,'road10:1':3,'road11':3,'LN107:1':3,'tree:step':2,'tree:west':3,'tree:climb':2,'LN140':3,'osm_680062782.0':3,'school-stair':3,'LN062:gate':3,'LN128:recess':3,'road17:1':3,'bank:lane':3,'bank:foot':3,'osm_308680084.0':3,'bank:west':3,'deck:court':3,'deck:ramp':3,'deck:turn':3,'osm_307858878.0:2':3,
                   'LN058':3,'LN060':3,'LN120':3,'w751921469':3,'road35:park':3,
                   'paving-sign':3,'paving-cross-back':3,'paving-west':3,'paving-return':3,'paving-offset':3,
                   'w680493171-0':3,'road84:plaza':3,'road63:quay':5,'LN007':3,'road86':3,'road86:east':3,'road85:mid':3,'road79:alley':3,'road81:coast':3,
