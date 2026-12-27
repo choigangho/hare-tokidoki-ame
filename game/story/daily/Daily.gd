@@ -1,11 +1,12 @@
 class_name HareDaily extends Node3D
-## 일상 부분. 회사 일이 이상하게 잘 풀림 → 밤에 검색 → 과장 집의 욕조 → 휴가.
-##     godot --path game res://story/daily/Daily.tscn [-- --part bath]
+## 일상 부분. 회사 일이 이상하게 잘 풀림 → 주차장의 트렁크 → 밤에 검색과 벨 소리 → 과장 집(Errand.gd) → 휴가.
+##     godot --path game res://story/daily/Daily.tscn [-- --part evening]
 signal finished
 signal stepped
-const PARTS := ["monday","night","friday","home","holiday"]
+const PARTS := ["monday","evening","night","home","holiday"]
 const FLAT := 80.
 var goal := ""
+var why := ""
 var beacon := Vector3.INF
 var checkpoint := ""
 var body: HareBody
@@ -14,6 +15,7 @@ var tell: HareStoryTell
 var sets := HareDailySets.new()
 var air := Environment.new()
 var search: HareDailySearch
+var reading := false
 ## 지금 해야 하는 일 하나와, 언제든 해 볼 수 있는 일들 {이름: [자리, 글, 할 일]}
 var want := {}
 var extras := {}
@@ -23,16 +25,14 @@ var clock := 0.
 var talking := false
 var seen := {}
 var cans := 0
-var hum := AudioStreamPlayer.new()
-var dread := AudioStreamPlayer.new()
-var cats: Array[Node3D] = []
-var carrier: Node3D
-var kitten: Node3D
-var uncovered := 0
-var freed := false
+var errand: HareErrand
 var sheet: Array[MeshInstance3D] = []
+var car: HareStoryCar
+var his: HareStoryCar
+var day: Label
 
 var built := false
+var place_air: HareStoryAir
 
 ## 나무에 붙기 전에 다른 스레드에서 지어 둔다.
 func build_ahead() -> void:
@@ -63,13 +63,24 @@ func _ready() -> void:
 	guide.body = body
 	add_child(guide)
 	guide.lines.text = "WASD 걷기 · 마우스 둘러보기 · E 하기 · Esc 메뉴"
-	dread.stream = drone(48.,.5)
-	dread.volume_db = -60.
-	hum.stream = drone(100.,.08)
-	hum.volume_db = -34.
-	for one: AudioStreamPlayer in [dread,hum]:
-		add_child(one)
-		one.play()
+	place_air = HareStoryAir.of(self)
+	errand = HareErrand.new()
+	errand.d = self
+	add_child(errand)
+	car = HareStoryCar.new()
+	add_child(car)
+	car.wreck()
+	car.solid()
+	his = HareStoryCar.new()
+	add_child(his)
+	his.solid()
+	# 쓰지 않는 때에는 땅 밑에 둔다.
+	car.position = Vector3(0,-40,45)
+	his.position = Vector3(12.2,-40,45)
+	day = tell.label(30,HORIZONTAL_ALIGNMENT_LEFT)
+	day.add_theme_font_override("font",HareFonts.of(HareFonts.MINCHO))
+	day.position = Vector2(60,520)
+	day.modulate.a = 0.
 	var words := OS.get_cmdline_user_args()
 	if "--part" in words and checkpoint=="":
 		checkpoint = words[words.find("--part")+1]
@@ -87,22 +98,6 @@ func run() -> void:
 	finished.emit()
 
 # --- 도구 ---
-
-static func drone(low: float,rough: float) -> AudioStreamWAV:
-	# 1초짜리가 이음매 없이 되풀이되도록 높이를 정수로 둔다.
-	var data := PackedByteArray()
-	data.resize(44100)
-	for i in 22050:
-		var t := i/22050.
-		var v := sin(TAU*low*t)*.5+sin(TAU*(low+1.)*t)*.3+sin(TAU*low*3.*t)*rough*.3+sin(TAU*(low*2.+3.)*t)*rough*.2
-		data.encode_s16(i*2,int(clampf(v,-1.,1.)*20000.))
-	var made := AudioStreamWAV.new()
-	made.format = AudioStreamWAV.FORMAT_16_BITS
-	made.mix_rate = 22050
-	made.data = data
-	made.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	made.loop_end = 22050
-	return made
 
 func sound(name_: String,at := Vector3.INF,db := 0.) -> void:
 	var path := ProjectSettings.globalize_path("res://assets/audio/"+name_)
@@ -137,28 +132,34 @@ func talk(who: String,rows: Array) -> void:
 
 var facing := ""
 
-func step(text: String,at: Vector3,hint: String,far := 1.75) -> void:
+func step(text: String,at: Vector3,hint: String,far := 1.75,because := "") -> void:
 	goal = text
+	why = because
 	beacon = at
 	want = {"at":at,"hint":hint,"far":far}
 	await stepped
 	want = {}
 	goal = ""
+	why = ""
 	beacon = Vector3.INF
 
 ## 그 자리에 닿으면 끝나는 일
-func reach(text: String,at: Vector3,near := 1.) -> void:
+func reach(text: String,at: Vector3,near := 1.,because := "") -> void:
 	goal = text
+	why = because
 	beacon = at+Vector3.UP
 	want = {"at":at,"hint":"","near":near}
 	await stepped
 	want = {}
 	goal = ""
+	why = ""
 	beacon = Vector3.INF
 
 func skip() -> void:
 	if search:
 		search.jump()
+	elif errand.busy:
+		errand.jump()
 	elif not want.is_empty() and not talking:
 		sound("sfx/switch.wav",Vector3.INF,-12.)
 		stepped.emit()
@@ -194,14 +195,6 @@ func _physics_process(_dt: float) -> void:
 
 func _process(dt: float) -> void:
 	clock += dt
-	if tidy_clock>0. and not talking:
-		# 덮지 않고 나가거나 너무 머뭇거리면 과장이 먼저 들어온다.
-		tidy_clock -= dt
-		if body.global_position.x>FLAT+3. :
-			tidy_clock = -1.
-		if tidy_clock<=0. and want.get("hint","")=="덮기":
-			tidy_clock = -1.
-			stepped.emit()
 	if talking:
 		body.keys = Vector2.ZERO
 		body.busy = maxf(body.busy,.1)
@@ -213,10 +206,10 @@ func _process(dt: float) -> void:
 			body.look.y = lerpf(body.look.y,goal_.y,1.-exp(-4.*dt))
 	for name_: String in people:
 		var one: Dictionary = people[name_]
-		if one.person.visible and body.global_position.distance_to(one.at)<14.:
+		if one.person.visible and body.global_position.distance_to(one.at)<20.:
 			one.acting.pose(clock+one.offset)
 			var beat := fposmod(clock+one.offset,3.9)
-			var mouth := 0.
+			var mouth := .2 if one.get("grin",false) else 0.
 			if tell.speaking>0. and tell.talk.visible_ratio<1. and tell.talk.get_parsed_text().strip_edges().begins_with(name_):
 				mouth = absf(sin(clock*13.))*.3
 			one.person.face(mouth,clampf(1.-absf(beat-3.7)/.09,0.,1.))
@@ -247,7 +240,7 @@ func cast(name_: String,model: String,at: Vector3,yaw: float,clip: String,eye :=
 		var ahead := Basis(Vector3.UP,deg_to_rad(acting.path[0][2]))*Vector3(0,0,1)
 		# 앞쪽 가까이 온 사람만 쳐다본다.
 		return there if by.length()<3.4 and by.normalized().dot(ahead)>.15 else people[name_].at+ahead*3.+Vector3.UP*1.1]]
-	people[name_] = {"person":person,"acting":acting,"at":at,"eye":eye,"offset":people.size()*1.7}
+	people[name_] = {"person":person,"acting":acting,"at":at,"eye":eye,"offset":people.size()*1.7,"grin":false,"moving":false}
 
 ## 앉은 채로 의자를 돌려 이쪽을 본다.
 func swivel(name_: String) -> void:
@@ -265,6 +258,7 @@ func hide_all() -> void:
 
 func office_people(boss: bool,chief: bool) -> void:
 	hide_all()
+	place_air.place("office")
 	if boss:
 		cast("부장","bucho",sets.spots.bucho,-90.,"Idle_Loop")
 	if chief:
@@ -272,48 +266,151 @@ func office_people(boss: bool,chief: bool) -> void:
 	cast("동료","clerk",sets.spots.clerk,180.,"Sitting_Idle_Loop",1.12)
 
 func enter(at: Vector3,yaw: float,ambient: float,tint := Color(.85,.92,1.)) -> void:
+	body.velocity = Vector3.ZERO
 	air.ambient_light_energy = ambient
 	air.ambient_light_color = tint
 	body.place(at+Vector3.UP*.03,yaw)
 	extras.clear()
 
+## 까만 화면에 글을 띄우지 않고, 그림 위에 때만 적었다 지운다.
+func when(text: String) -> void:
+	day.visible = true
+	day.text = text
+	var move := create_tween()
+	move.tween_property(day,"modulate:a",1.,.6)
+	move.tween_interval(2.4)
+	move.tween_property(day,"modulate:a",0.,.9)
+
+func note(key: String,at: Vector3,hint: String,text: String) -> void:
+	extras[key] = [at,hint,func() -> void:
+		seen[key] = true
+		tell.hush()
+		tell.say(text)]
+
+## 펴서 읽는 것. id 를 주면 주머니에 넣는다.
+func paper(key: String,at: Vector3,hint: String,title: String,text: String,look := "paper",id := "") -> void:
+	extras[key] = [at,hint,func() -> void:
+		seen[key] = true
+		tell.hush()
+		if id!="":
+			extras.erase(key)
+			HareStoryBank.play(self,"cloth",0.,at)
+			await tell.found(id,title,text,look)
+		else:
+			await tell.read_sheet(title,text,look)]
+
+func ease_to(node: Node3D,what: String,to: Variant,seconds: float) -> void:
+	create_tween().tween_property(node,what,to,seconds).set_trans(Tween.TRANS_SINE)
+
+## 승강기 문. which 0 위층, 1 지하
+func lift_doors(which: int,open: bool) -> void:
+	sound("sfx/slide_open.wav" if open else "sfx/slide_close.wav",Vector3(-1.5,1.2,9.6+which*sets.DOWN),-8.)
+	for k in 2:
+		var door := sets.lifts[which*2+k]
+		var side := -1. if k==0 else 1.
+		create_tween().tween_property(door,"position:z",9.6+which*sets.DOWN+side*(.74 if open else .25),1.1).set_trans(Tween.TRANS_SINE)
+
+func ding(at: Vector3) -> void:
+	var bell := AudioStreamPlayer3D.new()
+	bell.stream = HareStoryTell.chime()
+	bell.volume_db = -8.
+	bell.unit_size = 4.
+	add_child(bell)
+	bell.global_position = at
+	bell.finished.connect(bell.queue_free)
+	bell.play()
+
+## 사람을 줄 따라 걷게 한다. 끝날 때까지 기다린다. rows 는 자리들
+func march(name_: String,rows: Array,speed := 1.25,clip := "Walk_Loop",after := "Idle_Loop") -> void:
+	var one: Dictionary = people[name_]
+	var now_: float = clock+one.offset
+	var way := [[now_,one.at,one.acting.path[-1][2]]]
+	var at: Vector3 = one.at
+	var t := now_
+	for to: Vector3 in rows:
+		var by := to-at
+		var yaw := rad_to_deg(atan2(by.x,by.z))
+		way.append([t+.22,at,yaw])
+		t += maxf(.3,by.length()/speed)
+		way.append([t,to,yaw])
+		at = to
+	one.acting.path = way
+	one.acting.clips = [[0.,one.acting.clips[-1][1],0.,1.,0.],[now_,clip,0.,maxf(.7,speed/(1.35 if clip=="Walk_Loop" else 3.6)),.2],[t-.1,after,0.,1.,.25]]
+	one.moving = true
+	while clock+one.offset<t:
+		one.at = one.acting.place(clock+one.offset).origin
+		await get_tree().process_frame
+	one.at = at
+	one.moving = false
+	one.acting.path = [[0.,at,way[-1][2]]]
+	one.acting.clips = [[0.,after,0.,1.,0.]]
+
+## 그 사람이 이쪽을 보게 돌려 세운다.
+func turn_to(name_: String,to: Vector3,seconds := .6) -> void:
+	var one: Dictionary = people[name_]
+	var by: Vector3 = to-one.at
+	var from: float = deg_to_rad(one.acting.path[-1][2])
+	var end := from+wrapf(atan2(by.x,by.z)-from,-PI,PI)
+	create_tween().tween_method(func(a: float) -> void: one.acting.path = [[0.,one.at,rad_to_deg(a)]],from,end,seconds).set_trans(Tween.TRANS_SINE)
+
+## 눈길을 그쪽으로 천천히 돌린다.
+func gaze(at: Vector3,seconds := .8) -> void:
+	var by := at-body.now.origin
+	var to := body.look.x+wrapf(atan2(-by.x,-by.z)-body.look.x,-PI,PI)
+	var move := create_tween().set_parallel()
+	move.tween_property(body,"look",Vector2(to,atan2(by.y,Vector2(by.x,by.z).length())),seconds).set_trans(Tween.TRANS_SINE)
+	await move.finished
+
 # --- 월요일: 이상하게 잘 풀리는 회사 ---
 
 func monday() -> void:
-	await tell.dark(.01,"월요일")
-	enter(sets.spots.office_door,-1.04,.42)
-	office_people(true,true)
+	await tell.dark(.01)
+	enter(sets.spots.lift_in,-PI/2,.40)
+	office_people(true,false)
 	office_extras()
-	await wait(1.6)
+	await wait(.8)
 	await tell.light(.8)
-	await talk("부장",[["부장","자네! 이리 좀 와 봐!"]])
-	await step("부장에게 가기",sets.spots.bucho+Vector3(-.2,1.4,0),"말 걸기",2.3)
-	await talk("부장",[["부장","지난번에 같이 술 마신 거래처 있잖아."],["나","…네."],["부장","아침에 전화 왔어. 계약하겠대."],["나","네?"],
-		["부장","3년 치로. 값도 그쪽에서 먼저 올려 부르고."]])
-	var pick: int = await tell.ask("부장: 술자리에서 대체 뭐라고 한 거야?",["열심히 하겠다고요","기억이 안 납니다"])
-	await talk("부장",[["부장",["그런 말로 되는 거였어? 나는 20년을 했는데.","그래. 진짜 고수는 기억을 못 하지."][pick]],["부장","이거 세 부만 복사해 와."]])
+	when("월요일")
+	await wait(1.)
+	ding(Vector3(-2.4,2.1,9.6))
+	lift_doors(0,true)
+	await reach("사무실로 간다",Vector3(1.65,0,8.0),1.1,"이번 달에 계약이 없으면 내 책상도 없어진다")
+	await talk("부장",[["부장","자네! 이리 와 봐!"]])
+	await step("부장에게 간다",sets.spots.bucho+Vector3(-.2,1.4,0),"말 걸기",2.3)
+	await talk("부장",[["부장","금요일에 술 마신 거래처 있잖아. 아침에 전화 왔어."],["나","…네."],["부장","계약하겠대. 3년 치로."],["나","네?"]])
+	var pick: int = await tell.ask("부장: 대체 뭐라고 한 거야?",["열심히 하겠다고요","기억이 안 납니다"])
+	await talk("부장",[["부장",["그런 말로 되는 거였어? 나는 20년을 했는데.","그래. 진짜 고수는 기억을 못 하지."][pick]]])
+	await applause()
+	await talk("부장",[["부장","이거 세 부만 복사해 와. 되면 말이지."]])
 	copy_warning()
-	await step("계약서 세 부 복사하기",sets.spots.copier,"복사하기")
+	await step("계약서 세 부를 복사한다",sets.spots.copier,"복사하기")
 	warned = true
 	await copy_three()
-	await step("부장에게 계약서 주기",sets.spots.bucho+Vector3(-.2,1.4,0),"건네기",2.3)
-	await talk("부장",[["부장","빠르네. 저기 가서 커피라도 뽑아 먹어."]])
-	await step("자판기에서 커피 뽑기",sets.spots.vending,"100엔 넣기")
-	await vend(3)
-	await talk("",[["나","…하나만 눌렀는데."],["동료","그 자판기, 원래 돈만 먹는 애거든요?"]])
-	extras["vending"] = [sets.spots.vending,"또 눌러 보기",func() -> void: vend(1)]
-	await step("과장에게 커피 하나 주기",sets.spots.kacho+Vector3(.1,1.15,0),"커피 주기",2.4)
-	swivel("과장")
-	await talk("과장",[["과장","아, 고마워요."],["과장","요즘 일이 잘 풀리죠?"],["나","네. 이상하게요."],["과장","이상할 건 없죠."]])
-	# 말장난 하나를 위해 사무실 소리를 끊는다.
-	hum.stream_paused = true
-	await wait(.9)
-	await talk("과장",[["과장","근데 뭐 묻었어요."]])
-	await wait(1.7)
-	await talk("과장",[["나","…네?",2.],["과장","소매에요. 흙."]])
-	hum.stream_paused = false
-	await talk("과장",[["나","아. 화분을 좀, 분갈이를 하느라."],["과장","그거 얕게 묻으면 안 돼요. 다 드러나요."]])
-	await wait(.6)
+	await talk("",[["동료","손에 뭐 묻었어요. 빨간 거."]])
+	await wash_hands()
+
+## 다들 일어나 손뼉을 치는데 소리가 하나도 안 들린다.
+func applause() -> void:
+	talking = true
+	place_air.hush(.1)
+	cast("동료","clerk",sets.spots.clerk+Vector3(.75,0,.35),60.,"Idle_Loop")
+	turn_to("동료",body.global_position,.01)
+	for name_: String in ["부장","동료"]:
+		var one: Dictionary = people[name_]
+		var from: float = clock+one.offset
+		for k in 2:
+			var side := -1. if k==0 else 1.
+			one.acting.hold["lr"[k]] = [[from,from+4.6,.5,func(t: float) -> Vector3:
+				var turn := Basis(Vector3.UP,deg_to_rad(one.acting.path[-1][2]))
+				return one.at+turn*Vector3(-side*(.025+.11*absf(sin(t*7.))),1.12+.02*side,.30)]]
+	await wait(2.4)
+	await gaze(people["동료"].at+Vector3.UP*1.4,1.1)
+	await wait(1.4)
+	for name_: String in ["부장","동료"]:
+		people[name_].acting.hold = {"l":[],"r":[]}
+	place_air.back(1.2)
+	talking = false
+	cast("동료","clerk",sets.spots.clerk,180.,"Sitting_Idle_Loop",1.12)
 
 var warned := false
 
@@ -333,18 +430,75 @@ func copy_three() -> void:
 	mat.emission = Color(.2,.95,.35)
 	sound("sfx/slide_open.wav",sets.spots.copier)
 	for i in 3:
-		await wait(.55)
+		await wait(.5)
 		sound("sfx/slide_close.wav",sets.spots.copier,-4.)
-		var paper := sets.glow(Transform3D(Basis(Vector3.RIGHT,-PI/2),Vector3(10.95,.70+i*.006,6.6)),Vector2(.28,.4),Color(.95,.95,.92),.7)
-		sheet.append(paper)
-		var slide := create_tween()
-		slide.tween_property(paper,"position:x",10.76,.35)
-	await wait(.5)
+		var one := sets.glow(Transform3D(Basis(Vector3.RIGHT,-PI/2),Vector3(10.95,.70+i*.006,6.6)),Vector2(.28,.4),Color(.95,.95,.92),.7)
+		sheet.append(one)
+		create_tween().tween_property(one,"position:x",10.76,.35)
+	await wait(.4)
 	for one in sheet:
 		one.queue_free()
 	sheet.clear()
 	talking = false
-	await talk("",[["동료","…어?"],["동료","그거 때문에 본사에 열두 번 전화했거든요, 제가."]])
+	await talk("",[["동료","…어? 그거 때문에 본사에 열두 번 전화했거든요, 제가."]])
+
+# 손톱 밑의 피를 씻는다. 안쪽 칸에 사람이 있었다.
+func wash_hands() -> void:
+	sets.cubicle.rotation.y = -PI/2
+	extras.erase("vending")
+	await step("화장실에서 손을 씻는다",sets.spots.sink,"물 틀기",1.5,"세 번 씻었는데 손톱 밑에 아직 남아 있다")
+	talking = true
+	place_air.place("room")
+	sets.tap.visible = true
+	sets.sink_water.visible = true
+	sound("sfx/tap_turn.wav",sets.spots.sink,-6.)
+	var stream := HareStoryBank.loop(self,"basin",sets.spots.sink,6.)
+	await gaze(Vector3(4.92,.83,12.6),.7)
+	await wait(1.8)
+	# 붉은 물이 안 빠지는데 부장이 들어온다.
+	cast("부장","bucho",Vector3(3.45,0,10.9),0.,"Idle_Loop")
+	HareStoryBank.play(self,"step_concrete",-2.,Vector3(3.4,0,11.))
+	tell.say("♪ 흐흥, 3년, 3년 치라네.",0.,"부장")
+	await march("부장",[Vector3(4.35,0,11.3),Vector3(4.3,0,13.45)],1.2)
+	turn_to("부장",Vector3(6.,0,13.45))
+	(sets.sink_water.material_override as StandardMaterial3D).emission_energy_multiplier = .4
+	await tell.quiet()
+	talking = false
+	await talk("부장",[["부장","자네도 손 씻나?"],["부장","…거 색이 왜 그래?"]])
+	var pick: int = await tell.ask("세면대에 붉은 물이 고여 있다.",["빨간 펜이 터져서요","고기를 좀 만졌습니다"])
+	await talk("부장",[["부장",["나도 자주 그래. 결재할 때마다 마음이 아파서.","월요일 아침부터? 역시 되는 사람은 다르네."][pick]]])
+	talking = true
+	HareStoryBank.play(self,"pat",-2.,body.now.origin)
+	await march("부장",[Vector3(4.35,0,11.3),Vector3(3.45,0,10.7)],1.3)
+	people["부장"].person.visible = false
+	var fade := create_tween()
+	fade.tween_property(sets.sink_water.material_override,"emission",Color(.55,.66,.68),2.2)
+	await wait(2.4)
+	stream.queue_free()
+	HareStoryBank.play(self,"basin_drain",4.,sets.spots.sink)
+	sets.tap.visible = false
+	sets.sink_water.visible = false
+	sound("sfx/tap_turn.wav",sets.spots.sink,-8.)
+	await wait(1.6)
+	# 물을 내리지 않았다. 처음부터 거기 서 있었다.
+	cast("과장","kacho",sets.spots.stall,90.,"Idle_Loop")
+	sound("sfx/switch.wav",Vector3(2.8,1.,13.6),-6.)
+	await wait(.7)
+	HareStoryBank.play(self,"creak",4.,Vector3(2.8,1.4,13.6))
+	ease_to(sets.cubicle,"rotation:y",-PI/2+1.5,1.6)
+	await wait(.5)
+	await gaze(sets.spots.stall+Vector3(0,1.55,0),.7)
+	await march("과장",[Vector3(3.55,0,13.75)],.8)
+	turn_to("과장",body.global_position)
+	talking = false
+	await talk("과장",[["과장","소매에 흙 묻었어요."],["나","…아. 분갈이를 해서요."],["과장","화분이 꽤 컸나 봐요."]])
+	await wait(1.)
+	await talk("과장",[["과장","일이 잘 풀리시죠, 요즘."],["과장","그럴 때가 제일 좋아요."]])
+	talking = true
+	march("과장",[Vector3(4.35,0,11.4),Vector3(3.45,0,10.7)],1.1)
+	await wait(2.6)
+	people["과장"].person.visible = false
+	talking = false
 
 func vend(count: int) -> void:
 	for i in count:
@@ -367,380 +521,325 @@ func vend(count: int) -> void:
 		roll.tween_property(can,"rotation",Vector3(PI/2,randf()*TAU,0),.4)
 		cans += 1
 		await wait(.4)
-	if cans==8:
+	if cans==3:
+		tell.say("하나만 눌렀는데.")
+		tell.say("그 자판기, 원래 돈만 먹는 애거든요?",0.,"동료")
+	elif cans==8:
 		tell.say("그만 눌러요. 무서워요.",0.,"동료")
 	elif cans==14:
-		tell.say("이제 자판기가 비었다.")
+		tell.say("자판기가 비었다.")
 		extras.erase("vending")
-
-func note(key: String,at: Vector3,hint: String,text: String) -> void:
-	extras[key] = [at,hint,func() -> void:
-		seen[key] = true
-		tell.hush()
-		tell.say(text)]
 
 func office_extras() -> void:
 	note("clerk",sets.spots.clerk+Vector3(0,1.15,0),"말 걸기","바빠 보인다. 화면에는 카드놀이가 떠 있다.")
 	note("goal_paper",Vector3(7.2,1.9,8.4),"읽기","이달의 목표: 열심히 하기. 지난달에도 같았다.")
+	extras["vending"] = [sets.spots.vending,"100엔 넣기",func() -> void: vend(3 if cans==0 else 1)]
+	extras["harada"] = [sets.spots.harada,"서랍 열기",func() -> void:
+		sound("sfx/slide_open.wav",sets.spots.harada,-6.)
+		if HareStoryBag.has("vouchers"):
+			tell.say("이제 비었다.")
+			return
+		tell.say("하라다 씨 자리요. 8월에 가족이랑 쉬러 갔다가 고향으로 아주 내려갔대요.",0.,"동료")
+		await tell.quiet()
+		await tell.found("vouchers","하라다의 서랍","회사 리조트 숙박권 세 장. 쓰지 않은 돌아오는 차표가 끼워져 있다.\n\n경위서 (쓰다 만 것)\n「회삿돈에 손을 댄 것은 사실입니다. 과장님은 다 이해한다고, 가족과 며칠 쉬다 오면 없던 일로 해 주겠다고 하셨습니다.」")]
+	paper("paper",sets.spots.paper,"옛 사보 보기","사보 「모리베」 31년 전 봄호","표지: 산비탈 마을의 배수로 공사를 마친 모리베 토건의 젊은 사장. 삽을 짚고 웃고 있다.\n\n「작은 가게였습니다. 그해 봄부터 이상할 만큼 일이 잘 풀리더군요.」")
+	paper("board",sets.spots.board,"게시판 보기","알림","2호점 심의: 11월 30일(월)\n모두 한마음으로 기다립시다.\n\n사내 기록: 무사고 31년")
 
-# --- 그날 밤: 검색 ---
+# --- 저녁: 지하 주차장 ---
+
+func evening() -> void:
+	await tell.dark(.6)
+	enter(sets.spots.my_seat+Vector3(.7,0,.3),-1.2,.22,Color(.75,.82,1.))
+	office_people(false,false)
+	people["동료"].person.visible = false
+	office_extras()
+	extras.erase("clerk")
+	car.position = sets.spots.my_car
+	his.position = sets.spots.his_car
+	car.open_trunk(0.)
+	dirt_boot()
+	lift_doors(0,true)
+	await wait(.8)
+	await tell.light(.8)
+	when("그날 저녁")
+	await step("집에 간다",sets.spots.lift,"내려가는 단추 누르기",1.6)
+	ding(Vector3(-2.4,2.1,9.6))
+	await reach("승강기에 탄다",Vector3(-2.4,0,9.6),.55)
+	talking = true
+	lift_doors(0,false)
+	place_air.place("room")
+	await wait(1.6)
+	# 위층과 지하의 승강기는 똑같이 생겨서, 닫힌 동안 몸만 옮긴다.
+	body.global_position.z += sets.DOWN
+	body.hips.z += sets.DOWN
+	body.feet.z += sets.DOWN
+	body.was_at.z += sets.DOWN
+	body.seen.z += sets.DOWN
+	gaze(Vector3(0,1.5,9.6+sets.DOWN),1.2)
+	cast("동료","clerk",Vector3(8.9,0,sets.DOWN+9.6),-90.,"Idle_Loop")
+	cast("과장","kacho",sets.spots.his_car+Vector3(.37,-.01,-.15),180.,"Driving_Loop",1.1)
+	people["과장"].person.visible = false
+	await wait(2.2)
+	ding(Vector3(-2.4,2.1,9.6+sets.DOWN))
+	lift_doors(1,true)
+	await wait(.9)
+	talking = false
+	await reach("차로 간다",Vector3(7.4,0,sets.DOWN+9.9),1.9)
+	await talk("동료",[["동료","마침 잘됐다. 역까지만 태워 주시면 안 돼요?"],["동료","짐은 뒤에 실을게요."]])
+	talking = true
+	march("동료",[Vector3(7.55,0,sets.DOWN+9.15)],1.5)
+	await wait(1.1)
+	talking = false
+	tell.say("거기 말고, 뒷자리에…",1.6,"나")
+	await wait(.7)
+	sound("sfx/metal_open.ogg",sets.spots.my_car+Vector3(0,.9,2.),-4.)
+	create_tween().tween_method(car.open_trunk,0.,1.,.8).set_trans(Tween.TRANS_SINE)
+	boot_lamp.visible = true
+	turn_to("동료",sets.spots.my_car+Vector3(0,0,1.6))
+	await step("트렁크로 간다",sets.spots.my_car+Vector3(0,.75,1.75),"들여다보기",2.2)
+	talking = true
+	await gaze(sets.spots.my_car+Vector3(-.1,.45,1.5),.6)
+	await wait(1.6)
+	talking = false
+	await talk("",[["동료","…이거 뭐예요?"]])
+	var pick: int = await tell.ask("바닥 천이 검붉게 굳어 있다. 머리카락이 엉겨 있다.",["사슴을 쳤어","김치가 샜어"])
+	await talk("동료",[["동료",["사슴이 단추도 달아요?","김치에 단추가 들어가요?"][pick]]])
+	await tell.found("button","단추","낡은 비옷의 단추. 실이 뜯긴 채 달려 있다.","thing")
+	await wait(.6)
+	await talk("동료",[["동료","저… 그냥 지하철 탈게요. 가까워요."]])
+	talking = true
+	march("동료",[Vector3(5.2,0,sets.DOWN+9.9),Vector3(-1.2,0,sets.DOWN+9.6)],2.1)
+	await wait(3.2)
+	talking = false
+	await step("트렁크를 닫는다",sets.spots.my_car+Vector3(0,1.3,1.75),"닫기",2.2)
+	sound("sfx/metal_close.ogg",sets.spots.my_car+Vector3(0,.9,2.),0.)
+	create_tween().tween_method(car.open_trunk,1.,0.,.28)
+	boot_lamp.visible = false
+	people["동료"].person.visible = false
+	talking = true
+	await wait(1.5)
+	# 불이 먼 쪽부터 하나씩 꺼진다. 건너편 차 안에 사람이 앉아 있다.
+	for i in 3:
+		sound("sfx/switch.wav",Vector3(3.+i*5.6,2.3,sets.DOWN+10.4),-4.)
+		sets.garage_lamps[i].visible = i==2
+		sets.garage_tubes[i].visible = false
+		await wait(.75)
+	people["과장"].person.visible = true
+	his.lights(1.,1.,0.)
+	sets.garage_lamps[2].visible = false
+	var beam := SpotLight3D.new()
+	beam.light_color = Color(1.,.94,.8)
+	beam.light_energy = 5.
+	beam.spot_range = 14.
+	beam.spot_angle = 38.
+	beam.shadow_enabled = false
+	add_child(beam)
+	beam.global_position = sets.spots.his_car+Vector3(0,.7,-2.3)
+	beam.rotation_degrees = Vector3(3,-3,0)
+	sound("sfx/metal_close.ogg",sets.spots.his_car,-10.)
+	await gaze(sets.spots.his_car+Vector3(.37,1.15,-.3),.5)
+	await wait(2.6)
+	tell.say("트렁크는 물로 닦으면 안 져요.",0.,"과장")
+	tell.say("소금이요.",0.,"과장")
+	await tell.quiet()
+	await wait(.8)
+	await tell.dark(.5)
+	beam.queue_free()
+	his.lights(0.,0.,0.)
+	for i in 3:
+		sets.garage_lamps[i].visible = true
+		sets.garage_tubes[i].visible = true
+	talking = false
+
+var stained := false
+var boot_lamp := OmniLight3D.new()
+
+func dirt_boot() -> void:
+	if stained:
+		return
+	stained = true
+	car.add_child(boot_lamp)
+	boot_lamp.position = Vector3(0,.86,1.2)
+	boot_lamp.omni_range = 1.5
+	boot_lamp.light_energy = .9
+	boot_lamp.light_color = Color(1.,.86,.62)
+	boot_lamp.visible = false
+	for row: Array in [[.62,-.12,1.45,3.],[.34,.28,1.75,5.]]:
+		var spot := HareStoryStain.pool(row[0],row[3])
+		car.add_child(spot)
+		spot.position = Vector3(row[1],.425,row[2])
+		spot.fresh = .55
+
+# --- 그날 밤: 검색, 벨 소리 ---
 
 func night() -> void:
-	await tell.dark(.7,"그날 밤")
+	await tell.dark(.6)
 	hide_all()
-	enter(sets.spots.study_in,.35,.13,Color(.5,.6,.9))
-	hum.volume_db = -42.
+	place_air.place("room")
+	enter(sets.spots.study_in,.35,.15,Color(.5,.6,.9))
+	car.position = sets.spots.home_car
+	car.open_trunk(0.)
+	his.position = Vector3(12.2,-40,45)
+	sets.front_doors.home.rotation.y = -PI/2
 	note("books",Vector3(42.9,1.2,2.1),"보기","육아책 사이에 『좋은 아빠가 되는 법』이 있다. 비닐도 안 뜯었다.")
 	note("toy",Vector3(40.6,.15,1.8),"보기","아이가 두고 간 덤프트럭. 짐칸에 진짜 흙이 들어 있다.")
-	await wait(1.4)
+	note("son",sets.spots.son_door,"들여다보기","자고 있다. 이불을 걷어찼다.")
+	paper("drawing",sets.spots.drawing,"그림 보기","아들의 그림","크레용으로 그린 세 식구.\n\n아빠 손만 새까맣다. 종이가 찢어질 만큼 여러 번 덧칠했다.","note")
+	await wait(1.)
 	await tell.light(.8)
-	tell.say("그 집이 자꾸 생각난다.")
-	await step("컴퓨터 켜기",sets.spots.pc,"앉기")
+	when("그날 밤")
+	tell.say("그 집에 있던 회람판. 카사네 마을.")
+	await step("컴퓨터를 켠다",sets.spots.pc,"앉기",1.75,"그 집이 뭔지 알아야 잠이 올 것 같다")
 	sound("sfx/switch.wav",sets.spots.pc)
 	search = HareDailySearch.new()
 	add_child(search)
+	reading = true
 	body.process_mode = Node.PROCESS_MODE_DISABLED
-	goal = "땅속의 집에 대해 찾아보기"
+	tell.hush()
+	day.visible = false
 	await search.closed
+	reading = false
+	# 글을 읽는 가운데 집 안 어딘가에서 모르는 벨이 울린다.
+	goal = ""
+	why = ""
+	bell()
+	await wait(2.6)
 	search.queue_free()
 	search = null
-	goal = ""
 	body.process_mode = Node.PROCESS_MODE_INHERIT
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	talking = true
-	await wait(1.2)
-	tell.say("14일이면…",2.2)
-	await tell.quiet()
-	await wait(1.)
-	await talk("",[["나","미친 사람이네."]])
-	await wait(.8)
-	sound("sfx/wood_open.ogg",Vector3(41.,1.,4.2))
-	talking = true
-	await wait(.5)
-	# 뒤에서 아이가 부른다. 고개가 문 쪽으로 간다.
-	var turn := create_tween()
-	turn.tween_method(func(k: float) -> void: body.look.x = k,body.look.x,PI*.92,1.1).set_trans(Tween.TRANS_SINE)
-	tell.say("아빠, 뭐 봐?",0.,"아이")
-	await tell.quiet()
-	talking = false
-	var pick: int = await tell.ask("뭐라고 할까",["낚시 도구","일하는 거야"])
-	await talk("",[["나",["낚시 도구 봐.","일하는 거야."][pick]],["아이",["아빠 낚시 안 하잖아.","회사 좋아졌다며. 근데 왜 안 웃어?"][pick]],
-		["아이","삽 살 거면 내 것도 사 줘. 바다 가서 쓰게."]])
-	talking = true
-	await wait(1.6)
-	talking = false
-	hum.volume_db = -34.
-
-# --- 금요일: 심부름 ---
-
-func friday() -> void:
-	await tell.dark(.7,"금요일")
-	enter(sets.spots.my_seat+Vector3(.7,0,.3),-.9,.42)
-	office_people(true,false)
-	office_extras()
-	await wait(1.6)
-	await tell.light(.8)
-	await step("부장에게 가기",sets.spots.bucho+Vector3(-.2,1.4,0),"말 걸기",2.3)
-	await talk("부장",[["부장","과장이 출장 갔는데 서류를 집에 두고 갔대."],["부장","자네가 좀 갔다 와. 열쇠는 우편함에 있다고."],
-		["나","제가요?"],["부장","자네를 콕 집던데? 둘이 친했어?"]])
-	await step("회사 나가기",sets.spots.door_out,"나가기")
-	sound("sfx/wood_open.ogg")
-
-# --- 과장 집 ---
-
-func home() -> void:
-	await tell.dark(.7,"과장 집")
-	hide_all()
-	dress_tub()
-	enter(sets.spots.entry,0.,.20,Color(1.,.9,.78))
-	var s := sets.spots
-	note("calendar",s.calendar,"달력 보기","점을 찍은 날이 있다. 그 이틀 뒤마다 별이 있다.")
-	note("flyers",s.flyers,"전단지 보기","고양이와 개를 찾는 전단지. 여섯 장을 줄 맞춰 붙여 놨다. 미캉, 구로, 소라…")
-	note("prizes",s.prizes,"상자 보기","전부 경품이다. 밥솥, 쌀, 여행 가방. 운이 좋은 사람이네.")
-	note("feed",s.feed,"포대 보기","사료가 세 포대. 밥그릇은 안 보인다.")
-	note("fridge",s.fridge,"냉장고 열기","얼음뿐이다. 위 칸도 아래 칸도 얼음.")
-	note("bedroom",s.bedroom,"문 열기","잠겨 있다.")
-	await wait(1.5)
-	sound("sfx/metal_close.ogg",s.front)
-	await tell.light(.9)
-	goal = "거실에서 서류 봉투 찾기"
-	beacon = Vector3(FLAT+3.5,1.2,3.4)
-	want = {"at":Vector3(0,-50,0),"hint":"","far":0.}
-	look_round()
-	await stepped
-	want = {}
-	ring()
-	await step("전화 받기",s.phone,"받기")
+	tell.say("…내 것이 아니다.")
+	extras.erase("toy")
+	var at: Vector3 = sets.spots.home_car
+	await reach("벨이 울리는 데를 찾는다",Vector3(46.6,0,5.),.9,"아내와 아이가 깨면 안 된다")
+	await step("밖에서 난다",sets.spots.home_door,"문 열기",1.6)
+	sound("sfx/wood_open.ogg",sets.spots.home_door,-4.)
+	ease_to(sets.front_doors.home,"rotation:y",-PI/2-1.5,.9)
+	place_air.place("woods")
+	await step("차 안이다",at+Vector3(.75,.9,-.1),"차 문 열기",1.9)
+	sound("sfx/metal_open.ogg",at,-6.)
 	ringing = false
-	await talk("",[["과장","저예요. 서류 못 찾으셨죠?"],["나","네, 거실에는 없는데요."],["과장","세면대 옆 선반이요. 이 닦으면서 봤거든요."],
-		["과장","욕실은 안 쓰셔도 돼요."],["나","네?"],["과장","물이 안 나와서요. 그럼."]])
-	await step("세면장 선반에서 서류 챙기기",s.papers,"서류 챙기기")
-	sound("sfx/bag_pick.ogg",s.papers)
 	await wait(.7)
-	sound("animals/meow_0.ogg",s.bath_door+Vector3(0,-.6,.6),2.)
-	await wait(1.1)
-	await step("소리 나는 쪽 보기",s.bath_door,"문 열기")
-	sound("sfx/slide_open.wav",s.bath_door)
-	create_tween().tween_property(sets.bath_door,"rotation:y",-1.75,.9).set_trans(Tween.TRANS_SINE)
-	create_tween().tween_property(dread,"volume_db",-22.,6.)
-	await wait(.9)
-	await step("불 켜기",s.switch,"불 켜기")
-	sound("sfx/switch.wav",s.switch)
-	await flicker()
-	sound("animals/meow_1.ogg",carrier.global_position)
-	extras["carrier"] = [carrier.global_position+Vector3.UP*.15,"들여다보기",func() -> void: tell.say("이동장에 고양이가 있다. 물그릇이 비었다.")]
-	for i in 3:
-		await step("욕조 덮개 걷기" if i==0 else "마저 걷기",s.tub+Vector3(.25-.3*i,0,0),"걷기",1.6)
-		await unroll(i)
-	# 아무 말도, 할 일도 없이 둔다.
-	create_tween().tween_property(dread,"volume_db",-9.,2.5)
-	await wait(4.5)
-	tell.say("목줄에 이름표가 있다.")
-	tell.say("미캉. 전단지에서 본 이름이다." if seen.has("flyers") else "미캉.")
+	talking = true
+	tell.say("아빠, 일어나. 나 데리러 와야지.",0.,"휴대폰")
 	await tell.quiet()
-	await wait(1.2)
-	sound("animals/meow_1.ogg",carrier.global_position)
-	await step("이동장 보기",carrier.global_position+Vector3.UP*.15,"손대기",1.6)
-	extras.erase("carrier")
-	var pick: int = await tell.ask("고양이가 쳐다본다.",["열어 준다","그냥 둔다"])
-	if pick==0:
-		freed = true
-		run_away()
-		await wait(1.4)
-	sound("sfx/metal_open.ogg",s.front,3.)
-	await wait(.6)
-	tell.say("현관에서 열쇠 소리가 난다.")
-	tidy_clock = 14.
-	await step("덮개 덮어 놓기",s.tub+Vector3(-.2,0,0),"덮기",1.6)
-	var tidy := tidy_clock>0.
-	tidy_clock = -1.
-	if tidy:
-		await cover()
-	cast("과장","kacho",Vector3(FLAT+3.5,0,8.15),180.,"Idle_Loop")
-	await reach("세면장에서 나가기",Vector3(FLAT+3.45,0,6.1),.62)
-	dread.volume_db = -60.
-	await wait(.3)
-	await talk("과장",[["과장","비행기가 안 떠서요."],["과장","서류는 찾으셨어요?"],["나","네. 여기."]]
-		+([["과장","욕실은 안 쓰셨죠?"],["나","네."],["과장","잘하셨어요."]] if tidy else [["과장","욕실에 불이 켜져 있네요."],["나","손을 좀 씻으려고요."],["과장","물 안 나온다니까요."]]))
-	if freed:
-		await wait(.8)
-		await talk("과장",[["과장","나가다가 뭐 지나가는 거 못 보셨어요?"],["나","못 봤습니다."],["과장","그럼 됐어요. 또 구하면 되니까."]])
 	await wait(1.)
-	await talk("과장",[["과장","작은 건 얼마 안 가요. 이틀이면 끝나."],["나","…뭐가요?"],["과장","월요일에 봬요."]])
+	talking = false
+	await tell.found("phone","운전석 밑의 휴대폰","화면에 금이 갔다. 흙이 끼어 있다.\n\n바탕 그림: 수염 난 남자와 아홉 살쯤 된 여자아이.\n\n알람 「치사 데리러 가기」\n날마다 울림. 소리: 녹음 1","thing")
+	await step("끈다",at+Vector3(.75,.9,-.1),"전원 끄기",1.9)
+	sound("sfx/switch.wav",at,-10.)
+	# 돌아서면 아이가 맨발로 서 있다.
+	var there := Vector3(51.6,0,8.1)
+	await wait(1.4)
+	talking = true
+	place_air.hush(.05)
+	# 등 뒤에서 차고의 불이 저절로 켜진다. 사람이 지나가야 켜지는 불이다.
+	cast("아이","child",there,180.,"Idle_Loop",1.05)
+	turn_to("아이",body.global_position,.01)
+	sound("sfx/switch.wav",there+Vector3.UP*2.,0.)
+	sets.lamps.carport.light_energy = .95
+	await wait(1.7)
+	await gaze(there+Vector3.UP*1.02,.35)
+	await wait(.7)
+	place_air.back(2.)
+	tell.say("아빠.",1.2,"아이")
+	await tell.quiet()
+	await wait(.6)
+	talking = false
+	await talk("아이",[["아이","쟤 누구야? 왜 우리 차에 있어?"]])
+	var pick: int = await tell.ask("뭐라고 할까",["텔레비전 소리야","회사 전화야"])
+	await talk("아이",[["아이",["텔레비전이 왜 차에 있어?","회사에 애도 있어?"][pick]],["나","들어가자. 춥다."],["아이","걔는 안 추워?"]])
+	talking = true
+	await wait(1.8)
+	talking = false
+	await tell.dark(.6)
+	sets.lamps.carport.light_energy = 0.
 
 var ringing := false
-var tidy_clock := -1.
 
-func look_round() -> void:
-	# 셋을 살펴보거나 30초가 지나면 전화가 온다.
-	var since := clock
-	while not want.is_empty():
-		if seen.has("done") or clock-since>32. and tell.speaking<=0. or count_seen()>=3 and tell.speaking<=0. and tell.queue.is_empty():
-			stepped.emit()
-			return
-		await get_tree().process_frame
-
-func count_seen() -> int:
-	var n := 0
-	for key: String in ["calendar","flyers","prizes","feed","fridge"]:
-		n += int(seen.has(key))
-	return n
-
-func ring() -> void:
+func bell() -> void:
 	ringing = true
-	while ringing:
-		for i in 2:
-			var bell := AudioStreamPlayer3D.new()
-			bell.stream = HareStoryTell.chime()
-			bell.volume_db = 2.
-			bell.pitch_scale = 1.6
-			add_child(bell)
-			bell.global_position = sets.spots.phone
-			bell.finished.connect(bell.queue_free)
-			bell.play()
-			await wait(.35)
-		await wait(1.1)
+	var one := HareStoryBank.loop(self,"alarm",sets.spots.home_car+Vector3(0,.5,0),8.,6.)
+	while ringing and is_inside_tree():
+		await get_tree().process_frame
+	one.queue_free()
 
-func flicker() -> void:
-	create_tween().tween_property(air,"ambient_light_energy",.09,2.)
-	for k: float in [.2,0.,.1,0.,.35]:
-		sets.bath_light.light_energy = k
-		await wait(.09)
-	sets.bath_light.light_energy = .42
+# --- 금요일: 과장 집 ---
 
-## 욕조 안: 얼음물에 잠긴 고양이와 개. 동물 모형의 자는 자세를 쓴다.
-func dress_tub() -> void:
-	if not cats.is_empty():
-		return
-	var ice := MeshInstance3D.new()
-	var top := PlaneMesh.new()
-	top.size = Vector2(1.5,.69)
-	ice.mesh = top
-	var water := StandardMaterial3D.new()
-	water.albedo_color = Color(.30,.36,.36,.80)
-	water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	water.roughness = .15
-	ice.material_override = water
-	add_child(ice)
-	ice.position = Vector3(FLAT+2.1,.36,8.625)
-	var dice := RandomNumberGenerator.new()
-	dice.seed = 5
-	for i in 26:
-		var cube := MeshInstance3D.new()
-		var block := BoxMesh.new()
-		block.size = Vector3(.05,.04,.05)*dice.randf_range(.8,1.5)
-		cube.mesh = block
-		var clear := StandardMaterial3D.new()
-		clear.albedo_color = Color(.80,.88,.90)
-		clear.roughness = .1
-		cube.material_override = clear
-		add_child(cube)
-		cube.position = Vector3(FLAT+dice.randf_range(1.42,2.78),.365,dice.randf_range(8.33,8.92))
-		cube.rotation = Vector3(dice.randf(),dice.randf()*3.,dice.randf())
-	for row: Array in [["cat_ginger",1.62,8.52,.4,1.],["cat_black",1.98,8.74,2.4,1.],["cat_grey",2.02,8.46,-1.,1.],["cat_tabby",2.62,8.76,3.6,1.],["cat_black",2.42,8.52,.9,1.75]]:
-		var one := HareStoryPerson.open("res://assets/animals/"+row[0]+".glb") as Node3D
-		add_child(one)
-		one.position = Vector3(FLAT+row[1],.30 if row[4]<1.5 else .22,row[2])
-		one.scale = Vector3.ONE*row[4]
-		one.rotation = Vector3(0,row[3],0)
-		var mover := one.find_children("*","AnimationPlayer",true,false)[0] as AnimationPlayer
-		mover.play("sleep")
-		mover.advance(.1)
-		mover.pause()
-		# 모로 뉘어 물에 반쯤 잠기게 한다. 젖은 털은 어둡다.
-		one.rotate_object_local(Vector3.BACK,.55)
-		coat(one,row[0],1.)
-		cats.append(one)
-	# 첫 고양이의 목줄과 이름표
-	var tag := MeshInstance3D.new()
-	var plate := BoxMesh.new()
-	plate.size = Vector3(.05,.05,.008)
-	tag.mesh = plate
-	var red := StandardMaterial3D.new()
-	red.albedo_color = Color(.85,.12,.10)
-	tag.material_override = red
-	add_child(tag)
-	tag.position = Vector3(FLAT+1.72,.42,8.45)
-	tag.rotation = Vector3(-1.1,.3,0)
-	# 이동장과 산 고양이
-	carrier = Node3D.new()
-	add_child(carrier)
-	carrier.position = Vector3(FLAT+2.68,0,7.55)
-	for bar: Array in [[Vector3(0,.02,0),Vector3(.42,.04,.34)],[Vector3(0,.36,0),Vector3(.42,.03,.34)],[Vector3(.2,.19,0),Vector3(.02,.34,.34)],[Vector3(0,.19,.16),Vector3(.42,.34,.02)],[Vector3(0,.19,-.16),Vector3(.42,.34,.02)]]:
-		var side := MeshInstance3D.new()
-		var form := BoxMesh.new()
-		form.size = bar[1]
-		side.mesh = form
-		var paint := StandardMaterial3D.new()
-		paint.albedo_color = Color(.55,.60,.70)
-		side.material_override = paint
-		side.position = bar[0]
-		carrier.add_child(side)
-	for i in 5:
-		var rail := MeshInstance3D.new()
-		var form := BoxMesh.new()
-		form.size = Vector3(.01,.32,.012)
-		rail.mesh = form
-		rail.position = Vector3(-.2,.19,-.13+i*.065)
-		rail.name = "Bar%d"%i
-		carrier.add_child(rail)
-	kitten = HareStoryPerson.open("res://assets/animals/cat_calico.glb") as Node3D
-	add_child(kitten)
-	kitten.position = carrier.position+Vector3(.02,.04,0)
-	kitten.rotation.y = -PI/2
-	kitten.scale = Vector3.ONE*.72
-	coat(kitten,"cat_calico",0.)
-	animate("sit")
+func home() -> void:
+	await errand.run()
 
-## 낮은 해상도라 털 가닥은 감추고 살갗에 털색만 칠한다. [바탕, 줄무늬]
-const FUR := {"cat_ginger":["c98a4a","9c5c26"],"cat_black":["2a2624","1c1a19"],"cat_grey":["8b8c8c","6a6b6e"],"cat_tabby":["8d7a62","453729"],"cat_calico":["ece4d6","c07a3c"]}
-
-static func coat(one: Node3D,kind: String,wet: float) -> void:
-	var hide := StandardMaterial3D.new()
-	hide.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	hide.albedo_color = Color(0,0,0,0)
-	var fur := ShaderMaterial.new()
-	fur.shader = preload("res://story/daily/coat.gdshader")
-	fur.set_shader_parameter("base",Color(FUR[kind][0]))
-	fur.set_shader_parameter("stripe",Color(FUR[kind][1]))
-	fur.set_shader_parameter("wet",wet)
-	var eye := StandardMaterial3D.new()
-	eye.albedo_color = Color(.05,.06,.03)
-	eye.roughness = .1
-	for skin: MeshInstance3D in one.find_children("*","MeshInstance3D",true,false):
-		for k in skin.mesh.get_surface_count():
-			skin.set_surface_override_material(k,{"Skin":fur,"Eyes":eye}.get(skin.mesh.surface_get_material(k).resource_name,hide))
-
-func animate(clip: String) -> void:
-	var mover := kitten.find_children("*","AnimationPlayer",true,false)[0] as AnimationPlayer
-	mover.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
-	mover.play(clip,.15,2.4 if clip=="walk" else 1.)
-
-func run_away() -> void:
-	for i in 5:
-		carrier.get_node("Bar%d"%i).visible = false
-	sound("sfx/metal_open.ogg",carrier.global_position,-6.)
-	animate("walk")
-	var way := [Vector3(FLAT+2.15,0,7.5),Vector3(FLAT+2.15,0,6.2),Vector3(FLAT+3.4,0,6.1),Vector3(FLAT+3.5,0,9.9)]
-	var go := create_tween()
-	var from := kitten.position
-	for to: Vector3 in way:
-		var by := to-from
-		go.tween_callback(func() -> void: kitten.rotation.y = atan2(by.x,by.z))
-		go.tween_property(kitten,"position",to,by.length()/3.4)
-		from = to
-	go.tween_callback(func() -> void: kitten.visible = false)
-
-## 덮개를 세 번에 나눠 말아 걷는다.
-func unroll(part: int) -> void:
-	talking = true
-	sound("sfx/lid_open.ogg",sets.spots.tub,-4.)
-	sets.roll.visible = true
-	var last := [3,7,10][part] as int
-	for i in range([0,3,7][part],last):
-		var one := sets.lids[9-i]
-		one.visible = false
-		sets.roll.position.x = one.position.x-.08
-		sets.roll.scale = Vector3(1.+i*.13,1.,1.+i*.13)
-		await wait(.085)
-	uncovered = last
-	if part==2:
-		# 다 말리면 욕조 끝에 얹힌다.
-		sets.roll.position = Vector3(FLAT+1.33,.66,8.62)
-	talking = false
-
-func cover() -> void:
-	talking = true
-	sound("sfx/lid_close.ogg",sets.spots.tub,-4.)
-	for one in sets.lids:
-		one.visible = true
-		await wait(.05)
-	sets.roll.visible = false
-	talking = false
-
-# --- 다음 월요일: 휴가 ---
+# --- 화요일: 휴가 ---
 
 func holiday() -> void:
-	await tell.dark(.8,"월요일")
-	enter(sets.spots.office_door,-1.04,.42)
-	office_people(true,true)
+	await tell.dark(.6)
+	enter(sets.spots.lift_in,-PI/2,.40)
+	office_people(true,false)
 	office_extras()
-	await wait(1.6)
+	extras.erase("board")
+	lift_doors(0,false)
+	await wait(.8)
 	await tell.light(.8)
-	await step("부장에게 가기",sets.spots.bucho+Vector3(-.2,1.4,0),"말 걸기",2.3)
-	await talk("부장",[["부장","자네, 휴가 가."],["나","네?"],["부장","가족하고 푹 쉬다 와. 우리 회사 리조트 있잖아. 바닷가에."],["나","제가 왜…"],
-		["부장","위에서 그러래. 이름까지 딱 집어서. 복사기 고친 게 컸나?"]])
-	await talk("",[["동료","좋겠다. 저는 9년째 신청만 하는데."]])
-	extras["kacho"] = [sets.spots.kacho+Vector3(.1,1.15,0),"말 걸기",func() -> void:
-		extras.erase("kacho")
-		swivel("과장")
-		talk("과장",[["과장","잘 다녀오세요."],["과장","산 쪽은 볼 거 없어요."]])]
-	await step("아내에게 전화하기",sets.spots.my_desk,"전화하기")
-	await talk("",[["아내","진짜? 회사가 웬일이래."],["아내","애가 벌써 수영복 입었어. 11월인데."],["나","주소 보낼게."],
-		["아내","잠깐만. 산을 넘어가네? 터널 하나 지나서."]])
-	hum.stream_paused = true
-	await wait(1.8)
-	await talk("",[["나","…어. 아는 길이야."]])
-	await wait(1.)
-	await tell.dark(1.2)
+	when("화요일")
+	ding(Vector3(-2.4,2.1,9.6))
+	lift_doors(0,true)
+	await reach("사무실로 간다",Vector3(1.65,0,7.9),1.1,"과장과 마주치지 않게")
+	await talk("부장",[["부장","자네, 휴가 가."],["나","네?"],["부장","금요일부터. 가족하고 우리 리조트에서 푹 쉬다 와. 위에서 자네 이름을 콕 집었어."],
+		["나","저는 괜찮…"],["부장","신청서만 써 와. 자료실 맨 안쪽 서류함에 있어."]])
+	for i in 3:
+		sets.archive_lamps[i].visible = true
+	await step("자료실에서 휴가 신청서를 찾는다",sets.spots.forms,"서류함 열기",1.7)
+	sound("sfx/slide_open.wav",sets.spots.forms,-4.)
+	await wait(.5)
+	await tell.read_sheet("휴가 신청서","이름: 하라다\n기간: 8월 21일(금) ~ 23일(일)\n가는 곳: 우리 회사 리조트\n함께 가는 사람: 아내, 딸(7살)\n신청: 본인이 아니라 과장이 대신 냄\n\n돌아온 날:\n(비어 있다)")
+	# 불이 안쪽부터 꺼진다. 문가에 사람이 서 있다.
+	talking = true
+	place_air.hush(.1)
+	for i in [2,1,0]:
+		sound("sfx/switch.wav",Vector3(8.7,2.3,11.9+i*1.9),-2.)
+		sets.archive_lamps[i].visible = false
+		(sets.archive_tubes[i].material_override as StandardMaterial3D).emission_energy_multiplier = .04
+		await wait(.5)
+	air.ambient_light_energy = .05
+	await wait(1.6)
+	talking = false
+	cast("과장","kacho",Vector3(8.95,0,14.9),0.,"Idle_Loop")
+	turn_to("과장",body.global_position,.01)
+	await reach("밖으로 나간다",Vector3(8.75,0,15.5),.95)
+	talking = true
+	for i in 3:
+		sets.archive_lamps[i].visible = true
+		(sets.archive_tubes[i].material_override as StandardMaterial3D).emission_energy_multiplier = 1.3
+	air.ambient_light_energy = .34
+	sound("sfx/switch.wav",Vector3(8.7,2.3,14.),0.)
+	turn_to("과장",body.global_position,.01)
+	await gaze(people["과장"].at+Vector3.UP*1.58,.16)
+	await wait(1.6)
+	talking = false
+	await talk("과장",[["과장","여기 불은 시간이 되면 꺼져요. 움직이면 다시 켜지고."],["나","…언제부터 계셨어요?"],["과장","가만히 있었으니까요."]])
+	await talk("과장",[["과장","저 텔레비전 당첨됐어요. 일요일에."],["과장","금요일에 화분 보셨죠."]])
+	await wait(1.2)
+	await talk("과장",[["과장","가족분들이 좋아하실 거예요. 하라다 씨네도 좋아했어요."]])
+	talking = true
+	march("과장",[Vector3(8.9,0,11.6),Vector3(8.65,0,10.2)],1.3)
+	await wait(3.4)
+	people["과장"].person.visible = false
+	place_air.back(2.)
+	talking = false
+	await reach("복도로 나간다",Vector3(8.65,0,10.0),.8)
+	wife_call()
+	await step("전화가 온다",sets.spots.board,"게시판 보며 받기",1.7)
+	await talk("",[["아내","총무부에서 전화 왔어! 리조트라며? 애가 벌써 수영복 입었어. 11월인데."],["나","그거 안 가기로 할까 하는데."],["아내","벌써 자랑하러 나갔어, 당신 아들."]])
+	await tell.read_sheet("알림","고갯마루 도로 넓히기\n11월 30일(월)부터 터널 앞 갓길과 그 위쪽 숲의 나무를 베고 땅을 깎습니다.\n\n공사 전까지 숲길은 막습니다.\n리조트 손님은 산책로로 드나들 수 있습니다.\n\n모리베 건설")
+	talking = true
+	place_air.hush(.2)
+	await wait(2.)
+	talking = false
+	await talk("",[["나","…아니야. 가자."],["아내","진짜? 근데 길은 알아? 산 넘어간대."],["나","아는 길이야."]])
+	await wait(1.2)
+	await tell.dark(1.)
 
+func wife_call() -> void:
+	for i in 3:
+		ding(body.now.origin+Vector3(0,-.4,0))
+		await wait(.9)
