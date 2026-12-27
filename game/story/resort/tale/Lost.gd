@@ -1,23 +1,19 @@
 class_name HareResortLost extends RefCounted
-## 산에서 돌아온 뒤. 아이가 없어졌고, 직원은 찾는 척만 하고, 놀이방 안쪽에서 통로를 찾은 사이 아내도 사라진다.
+## 토요일 저녁. 산에서 돌아오니 로비는 잔치로 붐비고 아이가 없다. 직원과 경찰은 찾는 시늉만 하고, 기다리던 방에서 아내마저 혼자 통으로 들어간다.
+## 마지막 대목(통로)은 정해 주지 않는다. 관으로 기어가든, 직원 층의 철문을 열든, 차를 타든 그대로 다음 장면이 된다.
 var t: HareResortTale
 var car: HareStoryCar
+var party: HareResortParty
 const HALL := HareResort.KIDS
 const DESK := Vector3(-11.7,0,-16.4)
-## 놀이방에 떨어진 것: 자리, 그때의 할 일, 다가갔을 때 하는 말. 낮에 숨바꼭질하던 길을 그대로 되짚는다.
-const CRUMBS := [
-	[Vector3(-6.3,1.23,5.2),"아들이 처음 숨었던 자리를 본다  (C 웅크리기 · Z 엎드리기)","아들 양말이다. 한 짝."],
-	[Vector3(-4.2,2.43,3.2),"두 번째로 숨었던 자리로 올라간다","공이 여기까지 올라와 있다."],
-	[Vector3(-.8,2.43,.72),"두 번째로 숨었던 자리를 본다","나머지 한 짝."],
-	[Vector3(-6.5,2.43,.8),"‘맨 밑에 구석 있잖아. 저 안에 길 또 있어.’","로비에 있던 사탕 껍질. 세 개나 먹었네."],
-	[Vector3(-3.,.03,1.8),"맨 밑으로 내려간다","또 공. 볼풀은 저 반대쪽인데."],
-]
+const CAR := Vector3(.4,0,-28.)
+const DOOR := Vector3(29.35,8.8,-10.35)
 
 func _init(tale: HareResortTale) -> void:
 	t = tale
 
 func beats() -> Array:
-	return [["돌아옴",come_back],["실랑이",quarrel],["사장",boss],["CCTV",tape],["놀이방",search],["통로",tunnel],["아내",she_too],["경찰",police],["방",wait_room],["경찰 놀이",at_play],["지하",basement]]
+	return [["돌아옴",come_back],["실랑이",quarrel],["사장",boss],["CCTV",tape],["경찰",police],["경찰 놀이",at_play],["방",wait_room],["통로",night]]
 
 func park(at: Vector3,yaw: float) -> void:
 	if not car:
@@ -29,14 +25,36 @@ func park(at: Vector3,yaw: float) -> void:
 
 func desk_people() -> Array:
 	var a := t.mate("staff").stand(Vector3(-13.5,0,-16.4),90.)
-	var b := t.mate("staff","keeper").stand(Vector3(-13.5,0,-18.2),80.)
+	var b := t.mate("keeper").stand(Vector3(-13.5,0,-18.2),80.)
 	var c := t.mate("mother").stand(Vector3(-11.6,0,-15.4),-110.)
 	return [a,b,c]
+
+## 2호점 심의위원과 기자를 부른 개관 2주년 잔치
+func guests() -> void:
+	if not party:
+		party = HareResortParty.new()
+		t.add_child(party)
+	party.visible = true
+	var m := func(name_: String) -> HareTaleMate: return t.mate(name_)
+	t.chat(m.call("judge"),m.call("lady"),Vector3(4.5,0,-14.2),100.)
+	t.glass_for(m.call("judge"))
+	t.chat(m.call("oldman"),m.call("lady2"),Vector3(-4.5,0,-11.6),-20.)
+	t.glass_for(m.call("oldman"))
+	t.chat(m.call("judge2"),m.call("lady3"),Vector3(5.6,0,-8.3),160.)
+	t.glass_for(m.call("lady3"))
+	# 기자는 돌아다니며 찍고, 젊은 사원은 음식상과 손님 사이를 오간다.
+	t.roam(m.call("reporter"),[[Vector3(-.9,0,-17.2),0.,"Interact",5.],[Vector3(2.4,0,-15.4),60.,"Interact",4.],[Vector3(2.9,0,-9.6),20.,"Idle_Loop",5.]])
+	t.roam(m.call("young"),[[Vector3(9.4,0,-16.3),180.,"Interact",4.],[Vector3(6.4,0,-14.9),-60.,"Idle_Talking_Loop",5.],[Vector3(7.4,0,-10.4),-110.,"Idle_Talking_Loop",4.]])
+
+func no_party() -> void:
+	if party:
+		party.visible = false
 
 func come_back() -> void:
 	t.clear()
 	t.film()
 	t.resort.hour(.42)
+	guests()
 	park(Vector3(-22,0,-28.),-90.)
 	t.shot(Vector3(5.5,1.1,-30.5),Vector3(-6,1.,-27.5),50.)
 	t.bright(.4)
@@ -46,19 +64,30 @@ func come_back() -> void:
 		car.position.x = lerpf(-22.,.4,1.-(1.-k)*(1.-k))
 		car.rotation_degrees.y = -90.+smoothstep(.55,1.,k)*32.
 		await t.get_tree().process_frame
-	park(Vector3(.4,0,-28.),-58.)
+	park(CAR,-58.)
 	await t.after(.5)
 	desk_people()
+	# 아내는 가만히 있지 않는다. 손님들 사이를 헤집고 다니며 아이를 부른다.
+	var her := t.mate("mother")
+	t.roam(her,[[Vector3(-7.6,0,-9.4),40.,"Idle_Loop",.5,"하루야!"],[Vector3(-2.,0,-10.6),110.,"Idle_Loop",.5,"하루야! 어디 있어!"],[Vector3(2.6,0,-12.6),200.,"Idle_Loop",.4,"저기요, 여섯 살 남자애 못 보셨어요?"],[Vector3(-3.4,0,-15.4),-60.,"Idle_Loop",.5,"하루야!"]],true)
 	t.play_from(Vector3(1.2,.05,-26.4),180.)
 	t.goal = "아내에게 간다"
-	t.murmur(HareResortTale.HER,"여보! 여기!")
-	await t.reach(DESK,3.4)
+	t.why = "아들이 없어졌다"
+	var seen := false
+	while not t.leap and t.flat(t.body.global_position,her.at())>2.1:
+		t.beacon = her.at()+Vector3.UP*1.2
+		if not seen and t.body.global_position.z>-21.:
+			seen = true
+			t.murmur("손님","어머, 아이를 잃어버렸나 봐.")
+		await t.get_tree().process_frame
+	t.leap = false
 
 func quarrel() -> void:
 	t.clear()
 	t.film()
 	t.resort.hour(.42)
-	park(Vector3(.4,0,-28.),-58.)
+	park(CAR,-58.)
+	guests()
 	var p := desk_people()
 	var me := t.mate("father").stand(Vector3(-10.6,0,-16.3),-70.)
 	var her: HareTaleMate = p[2]
@@ -67,16 +96,18 @@ func quarrel() -> void:
 	her.turn_to(me.at())
 	t.bright(.2)
 	t.over_shoulder(her,me)
-	await t.say(her,"애가 없어졌어. 놀이방에 들어갔는데 안 나와.")
+	await t.say(her,"하루가 없어졌어! 놀이방에 들어갔는데 안 나와.")
 	t.over_shoulder(me,her,-1.)
 	await t.say(me,"언제부터?")
 	t.over_shoulder(her,me)
-	await t.say(her,"물 뽑으러 잠깐, 진짜 잠깐 갔다 왔는데…")
+	await t.say(her,"네 시쯤. 물 뽑으러 갔다 온 사이에.")
 	her.watch(p[0].eyes)
 	me.watch(p[0].eyes)
 	me.turn_to(p[0].at())
 	t.shot(Vector3(-10.4,1.55,-17.5),Vector3(-13.5,1.35,-16.6),44.)
-	await t.say(p[0],"걱정하지 마십시오. 저희가 전부 찾아봤습니다.")
+	await t.say(p[0],"손님, 조금만 조용히 부탁드립니다. 오늘은 기자분들도 오셔서요.")
+	await t.say(her,"애가 없어졌다고요!")
+	await t.say(p[0],"네. 그래서 저희가 전부 찾아봤습니다.")
 	await t.say(me,"어디를요?")
 	await t.say(p[0],"전부요.")
 	# 찾는 시늉 세 가지
@@ -106,8 +137,13 @@ func quarrel() -> void:
 	await t.say(me,"그럼 경찰을 부르겠습니다." if pick==0 else "애가 없어졌다고! 당장 보여 달라고!")
 	t.over_shoulder(p[0],me)
 	p[0].watch(p[1].eyes)
-	await t.say(p[0],"손님, 다른 손님들께서 놀라십니다.")
-	await t.say(me,"다른 손님이 어디 있어요!")
+	# 온 로비가 이쪽을 돌아본다.
+	for one in ["judge","lady","oldman","lady2","reporter"]:
+		t.mate(one).turn_to(me.at()).watch(me.eyes)
+	t.shot(me.eyes()+Vector3(-.5,.15,-.7),Vector3(1.,1.2,-13.),50.)
+	await t.after(1.6)
+	t.over_shoulder(p[0],me)
+	await t.say(p[0],"손님들께서 놀라십니다.")
 
 func boss() -> void:
 	t.clear()
@@ -140,27 +176,38 @@ func boss() -> void:
 	me.turn_to(he.at())
 	t.over_shoulder(he,me)
 	await t.say(he,"아이는 금방 나올 겁니다. 다들 그러니까요.")
-	t.shot(Vector3(-9.4,.5,-15.6),Vector3(-10.6,.05,-16.3),40.)
-	await t.after(1.1)
+	# 눈이 내 소매로 내려간다. 흙이 조금 묻어 있다.
+	he.watch(func() -> Vector3: return me.acting.spot("hand_r"))
+	t.shot(he.eyes()+Vector3(-.2,.02,.75),he.eyes()-Vector3(0,.05,0),30.)
+	await t.after(1.2)
 	t.over_shoulder(he,me)
-	await t.say(he,"구두에 흙이. 산 쪽으로 갔다 오셨나 봐요.")
+	await t.say(he,"소매에 흙이 묻으셨네요. 산에 다녀오셨나 봐요.")
 	await t.after(.8)
 
-# --- 감시 카메라. A·D 로 돌려 본다. ---
+# --- 감시 카메라. 누르면 그대로 보여 준다. ---
 
 const CAM := Vector3(12.3,HareResort.KIDS+2.72,-5.75)
+## [화면의 분(16시부터), 흐르는 데 걸리는 초]. 아이가 들어가는 데만 제 속도에 가깝고 나머지는 빨리 돌린다.
+const REEL := [[5.6,0.],[6.2,1.6],[7.7,6.4],[20.,3.2],[31.,2.2],[40.,1.8],[51.4,2.],[53.,4.4],[56.,1.2]]
 
 func tape() -> void:
 	t.clear()
 	t.resort.hour(.42)
+	park(CAR,-58.)
+	guests()
 	var p := desk_people()
 	p[0].stand(Vector3(-18.2,0,-9.2),-120.)
 	p[1].hide()
-	p[2].stand(Vector3(-16.6,0,-9.6),-90.)
+	t.roam(p[2],[[Vector3(-15.6,0,-11.8),-90.,"Idle_Loop",3.],[Vector3(-15.6,0,-9.8),-120.,"Idle_Loop",3.]])
 	t.play_from(Vector3(-16.9,.05,-12.9),180.)
 	t.goal = "CCTV 화면을 본다"
+	t.why = "아들이 놀이방에서 나왔는지 봐야 한다"
 	t.bright(.5)
-	await t.press(Vector3(-18.7,1.2,-11.),"화면 보기",1.7)
+	# 산에 다녀온 것을 들켰다. 크게 떠들 수 없는 까닭이다.
+	if HareStoryBag.did("garden_grandpa"):
+		t.murmur(HareResortTale.THINK,"정원에서 하루한테 사탕을 준 할아버지다. 사장이었어.")
+	t.murmur(HareResortTale.THINK,"내 소매를 봤다. 더 떠들면 산에서 뭘 했냐고 묻겠지.")
+	await t.press(Vector3(-19.6,1.2,-11.),"화면 보기",1.7)
 	t.film()
 	await t.dark(.2)
 	t.resort.playroom.visible = true
@@ -181,51 +228,24 @@ func tape() -> void:
 	stamp.add_theme_font_size_override("font_size",26)
 	stamp.position = Vector2(40,76)
 	layer.add_child(stamp)
-	t.guide.visible = true
-	t.guide.lines.visible = false
 	await t.bright(.2)
-	var minute := 0.
-	var found := false
-	var end := false
-	var held := false
-	t.goal = "아들이 놀이방에 들어간 때를 찾는다"
-	t.leap = false
-	while not end:
-		var way := float(Input.is_physical_key_pressed(KEY_D) or Input.is_joy_button_pressed(0,JOY_BUTTON_DPAD_RIGHT))-float(Input.is_physical_key_pressed(KEY_A) or Input.is_joy_button_pressed(0,JOY_BUTTON_DPAD_LEFT))
-		var dt := t.get_process_delta_time()
-		# 사람이 지나가는 때에는 천천히 돌아간다.
-		var slow := 1. if minute>6.2 and minute<8. or minute>51.6 and minute<53. else 5.
-		minute = clampf(minute+way*dt*slow,0.,70.)
-		paint.set_shader_parameter("rush",absf(way)*slow*.2+.02)
-		stamp.text = "CAM 2   14:%02d:%02d" % [int(minute),int(fposmod(minute,1.)*60.)] if minute<60. else "CAM 2   15:%02d:%02d" % [int(minute)-60,int(fposmod(minute,1.)*60.)]
-		play_tape(minute)
-		t.guide.hint = "A  되감기   D  빨리 감기   E  여기다" if not found else "A  되감기   D  빨리 감기"
-		var down := Input.is_physical_key_pressed(KEY_E) or Input.is_joy_button_pressed(0,JOY_BUTTON_X)
-		var over := t.leap or t.skipping
-		t.leap = false
-		t.skipping = false
-		if over and found:
-			minute = 70.
-		elif over:
-			minute = 7.1
-		if (down and not held or over) and not found:
-			if minute>6.5 and minute<8.3:
-				found = true
-				t.murmur(HareResortTale.THINK,"14시 7분. 들어갔다. 그럼 언제 나왔지?")
-				t.goal = "아들이 나온 때를 찾는다"
-			else:
-				t.murmur(HareResortTale.THINK,"여기는 아니다.")
-		held = down
-		if found and minute>=69.9:
-			end = true
-		await t.get_tree().process_frame
-	t.goal = ""
-	t.guide.hint = ""
-	t.guide.visible = false
-	await t.say(HareResortTale.THINK,"끝까지 안 나왔어.")
+	var said := 0
+	for i in range(1,REEL.size()):
+		var from := t.clock
+		while t.clock-from<REEL[i][1] and not t.skipping:
+			var minute := lerpf(REEL[i-1][0],REEL[i][0],(t.clock-from)/REEL[i][1])
+			paint.set_shader_parameter("rush",.9 if i>2 and i!=7 else .05)
+			stamp.text = "CAM 2   16:%02d:%02d" % [int(minute),int(fposmod(minute,1.)*60.)]
+			play_tape(minute)
+			if said==0 and minute>6.95:
+				said = 1
+				t.murmur(HareResortTale.THINK,"하루다. …누가 부른 것처럼 들어가네.")
+			await t.get_tree().process_frame
+	await t.say(HareResortTale.THINK,"끝까지 안 나온다. 아직 저 안에 있어.")
 	await t.dark(.2)
 	layer.queue_free()
 	t.resort.hour(.42)
+	guests()
 	p = desk_people()
 	p[0].stand(Vector3(-18.2,0,-9.4),-160.)
 	p[1].hide()
@@ -241,6 +261,8 @@ func tape() -> void:
 	await t.say(me,"찾아보셨다면서요.")
 	t.over_shoulder(p[0],me)
 	await t.say(p[0],"밖에서 불러 봤습니다.")
+	t.over_shoulder(p[2],p[0])
+	await t.say(p[2],"경찰 불러요. 지금 당장.")
 	await t.dark(.4)
 
 func tape_pose(one: HareTaleMate,at: Vector3,yaw: float,clip: String,minute: float) -> void:
@@ -255,25 +277,20 @@ func play_tape(m: float) -> void:
 	var he := t.mate("staff")
 	boy.hide()
 	he.hide()
-	if m>6.6 and m<7.6:
-		var k := (m-6.6)
-		if k<.7:
-			tape_pose(boy,Vector3(lerpf(11.4,3.6,k/.7),HALL,-6.8),-90.,"Jog_Fwd_Loop",m)
+	if m>6.2 and m<7.7:
+		if m<6.75:
+			tape_pose(boy,Vector3(lerpf(11.4,5.4,(m-6.2)/.55),HALL,-6.6),-90.,"Walk_Loop",m)
+		elif m<7.15:
+			# 소리 나는 쪽으로 고개를 돌린 채 서 있다.
+			tape_pose(boy,Vector3(5.4,HALL,-6.6),lerpf(-90.,-170.,smoothstep(6.85,7.05,m)),"Idle_Loop",m)
 		else:
-			tape_pose(boy,Vector3(3.6,HALL,lerpf(-6.8,-10.,(k-.7)/.3)),180.,"Jog_Fwd_Loop",m)
-	if m<6.8:
-		her.hide()
-	elif m<7.7:
-		tape_pose(her,Vector3(lerpf(11.6,4.9,(m-6.8)/.9),HALL,-6.2),-90.,"Walk_Loop",m)
-	elif m<20.:
-		tape_pose(her,Vector3(4.9,HALL,-6.8),180.,"Idle_Loop",m)
-	elif m<20.7:
-		tape_pose(her,Vector3(lerpf(4.9,-11.,(m-20.)/.7),HALL,-6.4),-90.,"Walk_Loop",m)
-	elif m<22.:
+			tape_pose(boy,Vector3(lerpf(5.4,3.6,clampf((m-7.15)/.2,0.,1.)),HALL,lerpf(-6.6,-10.5,(m-7.15)/.55)),190.,"Jog_Fwd_Loop",m)
+	# 아내는 자판기 앞에 있다가 돌아와 기다리고, 부르다가, 뛰어다니며 찾는다.
+	if m<9.:
 		tape_pose(her,Vector3(-11.,HALL,-6.4),-90.,"Interact",m)
-	elif m<22.7:
-		tape_pose(her,Vector3(lerpf(-11.,4.9,(m-22.)/.7),HALL,-6.4),90.,"Walk_Loop",m)
-	elif m<31.:
+	elif m<11.:
+		tape_pose(her,Vector3(lerpf(-11.,4.9,(m-9.)/2.),HALL,-6.4),90.,"Walk_Loop",m)
+	elif m<20.:
 		tape_pose(her,Vector3(4.9,HALL,-6.8),180.,"Idle_Loop",m)
 	elif m<40.:
 		tape_pose(her,Vector3(3.6+sin(m*3.)*2.,HALL,-6.9),90. if cos(m*3.)>0. else -90.,"Jog_Fwd_Loop",m)
@@ -288,233 +305,88 @@ func play_tape(m: float) -> void:
 		else:
 			he.acting.bend = {}
 
-# --- 놀이방 뒤지기 ---
-
-func drop_crumbs() -> void:
-	for i in CRUMBS.size():
-		var at: Vector3 = t.ROOM+CRUMBS[i][0]
-		if i in [1,4]:
-			t.ball(at+Vector3.UP*.02,Color(.95,.75,.1))
-		elif i==3:
-			for k in 3:
-				t.thing(at+Vector3(k*.07-.07,0,(k%2)*.05),Vector3(.035,.008,.03),Color(.9,.25,.2),k*50.,.3)
-		else:
-			t.thing(at,Vector3(.06,.03,.15),Color(.92,.92,.95),35.,.35)
-
-func search() -> void:
-	t.clear()
-	t.resort.hour(.42)
-	t.mate("mother").stand(Vector3(5.6,HALL,-6.),190.,"Idle_Loop",true)
-	t.mate("staff").stand(Vector3(6.8,HALL,-5.7),200.,"Idle_Loop",true)
-	t.play_from(Vector3(4.6,HALL+.05,-6.8),20.)
-	drop_crumbs()
-	await t.bright(.5)
-	await t.say("직원","어린이 전용입니다만.")
-	t.resort.playroom.shine(false)
-	await t.say("직원","그리고 여섯 시까지입니다.")
-	await t.say(HareResortTale.ME,"불 켜 주세요.")
-	await t.say("직원","규정상 어렵습니다.")
-	light_on()
-	for i in CRUMBS.size():
-		t.goal = CRUMBS[i][1]
-		await crumb(i)
-	t.goal = "아이가 말한 구석을 찾는다"
-	await t.reach(t.ROOM+Vector3(-6.6,0,1.9),.9,true,.7,HareBody.Pose.LIE)
-	await t.say(HareResortTale.THINK,"통이 하나 더 있다. 이거였구나.",2.2)
-
-# 첫 자리는 바로, 다음부터는 25초 헤매면 알려 준다.
-func crumb(i: int) -> void:
-	var at: Vector3 = t.ROOM+CRUMBS[i][0]
-	var start := t.clock
-	while not t.leap:
-		var p := t.body.global_position
-		if t.flat(p,at)<.95 and absf(p.y-at.y)<.7:
-			break
-		if t.clock-start>(12. if i==0 else 25.):
-			t.beacon = at+Vector3.UP*.15
-		await t.get_tree().process_frame
-	t.beacon = Vector3.INF
-	if t.leap:
-		t.leap = false
-		await t.dark(.3)
-		t.put(at+Vector3.UP*.05,0.,HareBody.Pose.LIE)
-		await t.bright(.3)
-	t.murmur(HareResortTale.THINK,CRUMBS[i][2])
-
-func light_on() -> void:
-	for one: HarePhoneLight in t.resort.playroom.find_children("*","SpotLight3D",false,false).filter(func(n: Node) -> bool: return n is HarePhoneLight):
-		one.on = true
-
-func tunnel() -> void:
-	t.clear()
-	t.resort.hour(.42)
-	if t.curtain.color.a>.5:
-		t.play_from(t.ROOM+Vector3(-6.6,.05,1.4),0.,HareBody.Pose.LIE)
-		t.bright(.4)
-	t.resort.playroom.shine(false)
-	t.goal = "통을 따라 들어간다  (Z 엎드리기 · L 휴대폰 불빛)"
-	var ring_at: Vector3 = t.ROOM+HarePlayroom.DEEP_WAY[7]
-	var lit := false
-	while not t.leap and t.body.global_position.z>ring_at.z:
-		if not lit and t.body.global_position.z<t.ROOM.z-1.2:
-			lit = true
-			light_on()
-		await t.get_tree().process_frame
-	t.leap = false
-	await t.say(HareResortTale.THINK,"플라스틱이 아니다. 콘크리트야.")
-	t.goal = "전화를 받는다"
-	var bell := t.ring()
-	await t.press(Vector3.INF,"전화 받기")
-	bell.queue_free()
-	t.goal = ""
-	t.body.busy = 1e6
-	await t.say(HareResortTale.HER,"여보, 어디야? 이 사람들이 자꾸 방에 가 있으래.")
-	await t.say("직원","손님, 이쪽입니다.",1.6)
-	await t.say(HareResortTale.HER,"아니, 안 간다고요. 남편 올 때까지…")
-	await t.say(HareResortTale.HER,"왜 잡아요? 놔요. 놔! 여보!",2.4)
-	await t.say("","(끊김)",1.4)
-	t.body.busy = 0.
-	await t.say(HareResortTale.ME,"여보?",1.4)
-	t.goal = "로비로 돌아간다"
-	await t.after(2.2)
-	await t.dark(.6)
-
-func she_too() -> void:
-	t.clear()
-	t.resort.hour(0.)
-	var a := t.mate("staff").stand(Vector3(-13.5,0,-16.4),90.)
-	var b := t.mate("staff","keeper").stand(Vector3(-13.5,0,-17.5),80.)
-	var spot := Vector3(-8.4,.03,-13.4)
-	t.thing(spot,Vector3(.075,.012,.15),Color(.75,.85,1.),25.,1.4)
-	t.thing(spot+Vector3(.5,.03,.45),Vector3(.09,.06,.24),Color(.25,.17,.13),70.)
-	t.play_from(Vector3(12.6,.05,-12.),90.)
-	t.goal = "아내를 찾는다"
-	t.bright(.6)
-	t.murmur(HareResortTale.ME,"여보!")
-	await t.press(spot,"줍기",1.4)
-	t.film()
-	var me := t.mate("father").stand(Vector3(-9.6,0,-15.),-120.)
-	me.watch(a.eyes)
-	a.watch(me.eyes)
-	b.watch(a.eyes)
-	t.shot(spot+Vector3(.9,.7,.7),spot+Vector3(.15,0,.1),40.)
-	await t.say(HareResortTale.THINK,"아내 휴대폰. 신발도 한 짝.")
-	me.go([Vector3(-11.4,0,-16.3)],true,-90.)
-	t.shot(Vector3(-10.2,1.6,-14.6),Vector3(-13.,1.4,-16.8),46.)
-	await t.after(1.)
-	await t.say(me,"제 아내 어디 있습니까?")
-	t.over_shoulder(a,me)
-	await t.say(a,"어떤 분이요?")
-	t.over_shoulder(me,a,-1.)
-	await t.say(me,"방금까지 여기 있었잖아요! 전화로 다 들었어요!")
-	t.shot(Vector3(-11.7,1.6,-16.9),Vector3(-13.5,1.5,-17.),40.,5.,Vector3(-12.2,1.58,-16.9))
-	a.watch(b.eyes)
-	await t.after(.9)
-	b.watch(me.eyes)
-	a.watch(me.eyes)
-	await t.say(b,"아, 네. (웃음을 참으며) 찾아볼게요.",2.8)
-	await t.say(a,"찾아볼게요.",1.7)
-	t.over_shoulder(me,a,-1.)
-	await t.say(me,"…경찰 부르겠습니다.")
-	await t.dark(.5)
+# --- 경찰 ---
 
 func police() -> void:
 	t.clear()
 	t.film()
-	t.resort.hour(0.)
-	await t.card("이십 분 뒤",1.6)
+	t.resort.hour(.2)
+	park(CAR,-58.)
+	guests()
+	# 기다린 시간은 바깥이 저문 것과 유리에 도는 경광등으로 보인다.
+	await t.dark(.4)
+	var beacon_ := t.resort.lamp(Vector3(-2.6,1.6,-24.6),11.,0.,Color(1.,.08,.05))
+	t.things.append(beacon_)
+	spin(beacon_)
+	t.shot(Vector3(-3.6,1.5,-13.4),Vector3(-.4,1.35,-22.),44.,3.,Vector3(-3.2,1.5,-14.4))
+	await t.bright(.4)
+	await t.after(2.4)
 	var a := t.mate("staff").stand(Vector3(-13.5,0,-16.4),90.)
 	var me := t.mate("father").stand(Vector3(-4.6,0,-16.),40.)
 	var one := t.mate("officer").stand(Vector3(-.5,0,-22.2),0.)
-	var two := t.mate("officer","partner").stand(Vector3(.6,0,-22.8),0.)
-	a.watch(one.eyes)
+	var two := t.mate("partner").stand(Vector3(.6,0,-22.8),0.)
+	# 아내는 기둥 뒤쪽, 안내대 앞에서 직원에게 따지다가 이쪽 말을 듣는다.
+	var her := t.mate("mother").stand(Vector3(-9.8,0,-14.2),-120.,"Idle_Talking_Loop")
+	a.watch(her.eyes)
 	me.watch(one.eyes)
 	one.watch(me.eyes)
 	two.watch(me.eyes)
 	t.shot(Vector3(-6.2,1.5,-14.8),Vector3(-1.4,1.4,-20.),46.)
 	one.go([Vector3(-.6,0,-19.),Vector3(-3.6,0,-16.8)],false,-55.)
 	two.go([Vector3(.5,0,-19.2),Vector3(-2.7,0,-15.9)],false,-85.)
-	await t.bright(.5)
 	await t.after(3.6)
 	me.turn_to(one.at())
 	t.over_shoulder(one,me)
-	await t.say(one,"많이 놀라셨죠. 이제 괜찮습니다. 저희가 왔으니까요.")
-	await t.say(one,"보신 걸 처음부터, 천천히 말씀해 주세요.")
+	await t.say(one,"많이 놀라셨죠. 저희가 왔으니까 이제 괜찮습니다.")
 	t.over_shoulder(me,one,-1.)
-	var pick := await t.ask("",["놀이방 안에 통로가 있습니다","산에서 돌아와 보니"])
-	if pick==0:
-		await t.say(me,"놀이방 제일 안쪽에 통이 하나 더 있습니다. 들어가면 콘크리트로 바뀌어요.")
-		t.over_shoulder(one,me)
-		await t.say(one,"콘크리트. 네. 그건 언제 보셨습니까?")
-		t.over_shoulder(me,one,-1.)
-		await t.say(me,"산에서 전화를 받고 바로 돌아와서…")
-	else:
-		await t.say(me,"산에서 전화를 받고 돌아와 보니…")
-	t.shot(me.eyes()+Vector3(.75,.02,-.35),me.eyes()-Vector3(0,.05,0),34.)
+	await t.say(me,"놀이방 맨 안쪽에 통이 하나 더 있어요. 오늘 아침에 애가 찾은 겁니다. 거기로 들어갔을 거예요.")
+	t.over_shoulder(one,me)
+	await t.say(one,"통이 어디로 이어지는지도 아십니까?")
+	t.over_shoulder(me,one,-1.)
+	await t.say(me,"땅속 배수관이요. 산에 있는—")
 	t.over_shoulder(one,me)
 	await t.say(one,"산이요?")
 	t.over_shoulder(me,one,-1.,30.)
 	await t.after(1.1)
 	await t.say(me,"…산은 아니에요.")
-	if pick==1:
-		await t.say(me,"놀이방이요. 놀이방 안쪽에 통로가 있습니다.")
 	t.over_shoulder(two,me)
 	await t.say(two,"(적으며) 산은, 아니고.")
+	# 아내가 다 들었다.
+	her.play("Idle_Loop")
+	her.turn_to(me.at()).watch(me.eyes)
+	t.shot(her.eyes()+Vector3(1.5,.02,-.25),her.eyes()-Vector3(0,.06,0),32.)
+	await t.after(1.5)
 	t.over_shoulder(one,me)
-	await t.say(one,"접수했습니다. 꼭 찾아 드리겠습니다.")
-	await t.say(one,"방에서 기다려 주십시오. 저희가 놀이방부터 보겠습니다.")
+	await t.say(one,"접수했습니다. 저희가 놀이방부터 찾아보겠습니다.")
+	await t.say(one,"그런데 이 통 이야기, 부인께서도 아십니까?")
 	t.over_shoulder(me,one,-1.)
-	await t.say(me,"감사합니다. 정말 감사합니다.")
-	await t.dark(.6)
-
-func wait_room() -> void:
-	t.clear()
-	t.resort.hour(0.)
-	var y := 7.8
-	t.play_from(Vector3(30.2,y+.05,-4.6),200.)
-	var clock_ := Label3D.new()
-	clock_.font = HareFonts.of(HareFonts.GOTHIC)
-	clock_.font_size = 64
-	clock_.pixel_size = .0016
-	clock_.modulate = Color(1.,.3,.15)
-	clock_.shaded = false
-	clock_.position = Vector3(28.985,y+.8,-5.6)
-	clock_.rotation_degrees.y = 90.
-	t.add_child(clock_)
-	t.things.append(clock_)
-	t.thing(Vector3(28.86,y+.8,-5.6),Vector3(.22,.16,.36),Color(.06,.06,.07))
-	var bed := Vector3(30.6,y,-5.)
-	var hours := ["22:10","23:40","01:15"]
-	var words := ["찾았으면 전화가 왔을 텐데.","옆 침대에 아이 잠옷이 그대로 있다.","…세 시간이다. 못 기다리겠다."]
-	t.thing(Vector3(31.4,y+.52,-6.7),Vector3(.5,.03,.4),Color(.35,.55,.8),12.)
-	for i in 3:
-		clock_.text = hours[i]
-		t.goal = "연락을 기다린다"
-		t.bright(.6)
-		await t.press(bed,"기다린다",2.2,i==0)
-		t.body.busy = 1e6
-		await t.say(HareResortTale.THINK,words[i])
-		if i<2:
-			await t.dark(.7)
-		t.body.busy = 0.
-	t.goal = "놀이방으로 가 본다"
-	await t.press(Vector3(29.35,y+1.,-10.2),"나간다",1.3)
+	await t.say(me,"…아뇨. 아직요.")
 	await t.dark(.5)
 
-func at_play() -> String:
+func spin(light: OmniLight3D) -> void:
+	while is_instance_valid(light) and light.is_inside_tree():
+		light.light_energy = 7.*pow(maxf(0.,sin(t.clock*5.2)),2.)
+		await t.get_tree().process_frame
+
+func at_play() -> void:
 	t.clear()
 	t.resort.hour(0.)
+	park(CAR,-58.)
+	guests()
 	var one := t.mate("officer").stand(t.ROOM+Vector3(5.,-.05,2.2),30.,"Crouch_Idle_Loop")
-	var two := t.mate("officer","partner").stand(t.ROOM+Vector3(2.4,0,5.4),140.,"Dance_Loop")
-	t.play_from(Vector3(9.4,HALL+.05,-6.5),90.)
-	t.goal = "놀이방으로 간다"
+	var two := t.mate("partner").stand(t.ROOM+Vector3(2.4,0,5.4),140.,"Dance_Loop")
+	t.play_from(Vector3(10.8,.05,-12.),-90.)
+	t.goal = "놀이방으로 내려간다"
+	t.why = "경찰이 제대로 찾고 있는지 봐야 한다"
 	t.bright(.6)
 	var calls := [["경찰","어디 있니~?"],["경찰","하하하! 거기 말고, 거기!"],["경찰","못 찾겠다, 꾀꼬리!"]]
 	var start := t.clock
 	var n := 0
 	t.beacon = Vector3(3.6,HALL+1.2,-8.)
-	while not t.leap and t.flat(t.body.global_position,Vector3(3.6,0,-9.4))>1.5:
-		if t.clock-start>1.+n*3.2 and n<9:
+	while not t.leap and (t.flat(t.body.global_position,Vector3(3.6,0,-9.4))>1.5 or t.body.global_position.y>HALL+1.):
+		if t.body.global_position.y>HALL+2.:
+			start = t.clock
+		elif t.clock-start>.6+n*3.2 and n<9:
 			t.murmur(calls[n%3][0],calls[n%3][1])
 			n += 1
 		await t.get_tree().process_frame
@@ -551,59 +423,206 @@ func at_play() -> String:
 	one.stand(mouth+Vector3(0,.42,2.75),70.)
 	one.watch(me.eyes)
 	t.over_shoulder(me,one,-1.)
-	await t.say(me,"말씀드렸잖아요. 제일 안쪽까지 들어가면 통로가 나온다고.")
+	await t.say(me,"말씀드렸잖아요. 맨 안쪽 구석이라고.")
 	t.over_shoulder(one,me)
-	await t.say(one,"저희는 허리가 안 좋아서요.")
+	await t.say(one,"거기는 좁아서요. 저희는 허리가 안 좋습니다.")
 	t.over_shoulder(me,one,-1.)
-	var pick := await t.ask("",["직접 들어가 본다","아니요"])
-	if pick==1:
-		return ""
-	await t.say(me,"비키세요. 제가 들어갑니다.")
-	await t.dark(.5)
-	t.clear()
-	for who: HareTaleMate in t.mates.values():
-		who.hide()
-	t.play_from(t.ROOM+Vector3(-6.6,.05,1.),0.,HareBody.Pose.LIE)
-	light_on()
-	t.goal = "통로 끝까지 들어간다"
-	t.bright(.5)
-	var told := false
-	while not t.leap and t.flat(t.body.global_position,t.ROOM+HarePlayroom.END)>1.1:
-		if not told and t.body.global_position.z<t.ROOM.z-4.:
-			told = true
-			t.murmur("경찰","(멀리서) 조심히 다녀오세요~!")
-		await t.get_tree().process_frame
-	t.leap = false
+	await t.say(me,"그럼 제가 들어갈게요.")
+	t.over_shoulder(one,me)
+	await t.say(one,"안 됩니다. 현장이라서요. 방에서 기다려 주십시오. 찾으면 바로 전화드리겠습니다.")
 	await t.dark(.6)
-	return "tube"
 
-# 아니요를 고르면 직원 층을 뒤진다.
-func basement() -> String:
+# --- 방 ---
+
+func wait_room() -> void:
 	t.clear()
+	no_party()
 	t.film()
 	t.resort.hour(0.)
-	var me := t.mate("father").stand(t.ROOM+Vector3(-2.6,0,11.4),-100.)
-	var one := t.mate("officer").stand(t.ROOM+Vector3(-4.,0,11.9),70.)
-	t.over_shoulder(me,one,-1.)
-	t.bright(.2)
-	await t.say(me,"…아니요. 됐습니다. 다른 데를 찾아보죠.")
-	t.over_shoulder(one,me)
-	await t.say(one,"지하 2층은 직원 전용입니다. 혹시 가실까 봐요.")
-	await t.dark(.4)
-	t.play_from(Vector3(12.6,HALL+.05,-6.5),-90.)
-	var a := t.mate("staff").stand(Vector3(-8.2,HareResort.STAFF,-2.6),70.,"Idle_Talking_Loop")
-	var b := t.mate("staff","keeper").stand(Vector3(-7.,HareResort.STAFF,-2.2),-110.)
+	park(CAR,-58.)
+	var y := 7.8
+	var clock_ := bed_clock("22:10")
+	var her := t.mate("mother").stand(Vector3(30.95,y,-5.25),-60.,"Sitting_Idle_Loop")
+	var me := t.mate("father").stand(Vector3(29.35,y,-4.5),115.)
+	her.watch(func() -> Vector3: return Vector3(30.6,y+.6,-6.4))
+	me.watch(her.eyes)
+	# 아이 잠옷을 개고 있다.
+	t.thing(Vector3(30.75,y+.62,-5.5),Vector3(.34,.05,.26),Color(.35,.55,.8),20.)
+	t.shot(Vector3(29.15,y+1.35,-2.6),Vector3(30.9,y+.8,-5.6),50.)
+	await t.bright(.6)
+	await t.after(1.)
+	await t.say(her,"당신, 여기 처음 오는 거 아니지.")
+	t.shot(me.eyes()+Vector3(.5,-.05,-.85),me.eyes()-Vector3(0,.04,0),34.)
+	her.watch(me.eyes)
+	await t.say(me,"…지금 그게 중요해?")
+	t.shot(her.eyes()+Vector3(-.85,.05,.35),her.eyes()-Vector3(0,.05,0),34.)
+	await t.say(her,"사슴 쳤다는 것도 이 근처고. 차에 모르는 신발도 있고.")
+	await t.say(her,"아까 그 통 얘기. 경찰한테는 하면서 왜 나한테는 안 했어?")
+	t.shot(me.eyes()+Vector3(.5,-.05,-.85),me.eyes()-Vector3(0,.04,0),34.)
+	await t.after(1.2)
+	await t.say(me,"…찾으면 전화 준댔어. 좀 기다려 보자.")
+	t.shot(Vector3(29.15,y+1.35,-2.6),Vector3(30.9,y+.8,-5.6),50.)
+	await t.after(1.6)
+	await t.dark(.8)
+	# 깜빡 잠든 사이
+	her.hide()
+	me.hide()
+	clock_.text = "22:38"
+	t.play_from(Vector3(29.75,y+.05,-3.4),-150.)
+	t.body.look.y = -.35
+	await t.bright(1.2)
+	t.murmur(HareResortTale.THINK,"…잠들었나.")
+	await t.after(1.4)
+	var bell := t.ring()
+	t.goal = "전화를 받는다"
+	t.why = "아내가 방에 없다"
+	await t.press(Vector3.INF,"전화 받기")
+	bell.queue_free()
+	t.goal = ""
+	t.why = ""
+	t.body.busy = 1e6
+	await t.say(HareResortTale.HER,"(울리는 목소리로) 나 지금 그 통 안이야.")
+	await t.say(HareResortTale.ME,"뭐? 나와. 내가 갈게.")
+	await t.say(HareResortTale.HER,"하루 사탕 껍질이 있어. 안쪽으로 계속 떨어져 있어.")
+	await t.say(HareResortTale.ME,"더 들어가지 마. 거기 그냥 통이 아니야!")
+	await t.say(HareResortTale.HER,"…것 봐. 당신은 알고 있었잖아.")
+	await t.say("","(끊겼다)",1.4)
+	t.body.busy = 0.
+
+func bed_clock(text: String) -> Label3D:
+	var made := Label3D.new()
+	made.font = HareFonts.of(HareFonts.GOTHIC)
+	made.font_size = 64
+	made.pixel_size = .0016
+	made.modulate = Color(1.,.3,.15)
+	made.shaded = false
+	made.position = Vector3(28.985,8.6,-5.6)
+	made.rotation_degrees.y = 90.
+	made.text = text
+	t.add_child(made)
+	t.things.append(made)
+	t.thing(Vector3(28.86,8.6,-5.6),Vector3(.22,.16,.36),Color(.06,.06,.07))
+	return made
+
+# --- 밤. 어디로 갈지는 몸이 정한다. ---
+
+## 되돌아온 뒤에도 이어지도록 여기 둔다.
+var called := 0
+var call_at := 0.
+
+func night() -> String:
+	var again := not t.carry.is_empty() or called>0
+	t.clear()
+	no_party()
+	t.resort.hour(0.)
+	t.resort.playroom.shine(false)
+	t.resort.playroom.close_up(true)
+	var grab := HareResortGrab.new(t)
+	park(CAR,-58.)
+	bed_clock("22:41")
+	var y := 7.8
+	if not HareStoryBag.has("car_key"):
+		keys_on_table(Vector3(30.05,y+.42,-3.35))
+	if not again:
+		if t.filming or t.curtain.color.a>.5 or t.flat(t.body.global_position,Vector3(29.75,0,-3.4))>6.:
+			t.play_from(Vector3(29.75,y+.05,-3.4),-150.)
+		t.bright(.4)
+	t.goal = "놀이방의 통으로 들어간다"
+	t.why = "아내가 혼자 하루를 찾으러 들어갔다"
+	var out := [""]
+	var a := t.mate("staff")
+	var b := t.mate("keeper")
+	a.stand(Vector3(-8.2,HareResort.STAFF,-2.6),70.,"Idle_Talking_Loop")
+	b.stand(Vector3(-7.,HareResort.STAFF,-2.2),-110.)
 	a.watch(b.eyes)
 	b.watch(a.eyes)
-	t.goal = "직원 전용 층으로 내려간다"
-	t.bright(.5)
-	await t.reach(Vector3(15.,HareResort.STAFF,-6.7),1.8)
-	t.goal = "직원 층을 살핀다"
-	await t.reach(Vector3(-5.6,HareResort.STAFF,-6.8),1.3)
-	t.murmur(a,"내일 조식, 두 명 빼래.")
-	t.murmur(b,"둘? 셋 아니고?")
-	t.murmur(a,"아직은 둘.")
-	t.goal = "복도 끝의 철문을 연다"
-	await t.press(Vector3(-12.8,HareResort.STAFF+1.,-19.3),"철문 열기",1.5)
-	await t.dark(.7)
-	return "basement"
+	recorder()
+	var wrappers := [Vector3(2.9,.03,7.4),Vector3(-6.3,.03,1.5),Vector3(-6.7,.03,.7),Vector3(-6.55,.06,-.7)]
+	for i in 4:
+		t.thing(t.ROOM+wrappers[i],Vector3(.035,.008,.03),Color(.9,.25,.2),i*50.,.3)
+	var rows := [
+		{"at":Vector3(30.05,y+.45,-3.35),"text":"차 열쇠 챙기기","when":func() -> bool: return not HareStoryBag.has("car_key"),"do":take_key},
+		{"at":CAR+Vector3(-.6,1.,-.4),"far":2.6,"wide":60.,"slack":1.6,"text":"차에 탄다","when":func() -> bool: return HareStoryBag.has("car_key"),"do":func() -> void: out[0] = "flee"},
+		{"at":Vector3(-12.8,HareResort.STAFF+1.1,-19.8),"text":"철문 열기","do":func() -> void: out[0] = "basement"},
+		{"at":Vector3(-4.25,HareResort.STAFF+.8,-7.75),"text":"녹음기 누르기","do":press_recorder},
+		{"at":Vector3(4.4,HareResort.STAFF+1.5,-7.86),"text":"도면 보기","do":func() -> void: await t.tell.read_sheet("벽에 붙은 도면","카사네 마을 배수관 정비도\n\n산 위 취수구  →  배수관(안지름 80)  →  바다 쪽 수문\n\n놀이방 뒤 벽: 관을 뚫어 마지막 통에 연결할 것.\n마감은 놀이 기구와 같은 색으로. 손님이 물으면 '공사 중'이라고 답할 것.\n\n모리베 토건","paper")},
+	]
+	var pipe := t.resort.playroom.pipe
+	var heard := false
+	while out[0]=="" and not t.leap:
+		var p := t.body.global_position
+		grab.step(t.get_process_delta_time())
+		if not t.touching and grab.state!=1:
+			t.touch(rows)
+		# 깜깜한 놀이방. 세 번이 숨 쉬는 데까지 똑같다.
+		if called<3 and absf(p.y-HALL)<3. and p.z<-8.3 and p.x<9.:
+			if t.clock>call_at:
+				call_at = t.clock+4.2
+				called += 1
+				t.murmur(HareResortTale.BOY,"아빠.")
+		elif called==3 and t.clock>call_at-1.6:
+			called = 4
+			t.murmur(HareResortTale.THINK,"…세 번 다 똑같다. 숨 쉬는 데까지.")
+		if pipe.inside(t.body.middle()):
+			t.coming = "below"
+			t.beacon = Vector3.INF
+			if pipe.along(t.body.middle())>pipe.middle():
+				t.carry = pipe.hold(t.body)
+				return "tube"
+		elif absf(p.y-HALL)<3. and p.z<-8.:
+			t.beacon = way_in(p-t.ROOM) if grab.state!=1 else Vector3.INF
+		else:
+			t.beacon = Vector3(3.6,HALL+1.2,-8.) if p.y<2. else Vector3.INF
+		# 엿듣는 말. 조식 이야기다.
+		if not heard and absf(p.y-HareResort.STAFF)<1.5 and p.x<-1.5:
+			heard = true
+			t.murmur(a,"내일 조식, 두 명 빼래.")
+			t.murmur(b,"둘? 셋 아니고?")
+			t.murmur(a,"아빠는 아직 방에 있대.")
+		await t.get_tree().process_frame
+	if t.leap:
+		t.leap = false
+		return "tube"
+	t.goal = ""
+	t.why = ""
+	await t.dark(.5)
+	return out[0]
+
+## 다음에 지날 구멍
+func way_in(p: Vector3) -> Vector3:
+	var pit := HarePlayroom.PIT
+	if p.x<-3.65:
+		return t.ROOM+Vector3(-6.6,.5,.4)
+	if p.x<pit.position.x and p.z<2.6:
+		return t.ROOM+Vector3(-2.4,.6,.72)
+	if p.z<pit.end.y+.1 and p.x>pit.position.x:
+		return t.ROOM+Vector3(pit.position.x,.7,1.92)
+	return t.ROOM+Vector3(3.3,1.,5.) if p.z>5.6 else t.ROOM+Vector3(3.3,.9,3.)
+
+func keys_on_table(at: Vector3) -> void:
+	var ring := t.thing(at,Vector3(.05,.012,.03),Color(.1,.1,.11),30.)
+	ring.name = "car_key"
+	t.thing(at+Vector3(.05,0,.02),Vector3(.06,.006,.012),Color(.75,.75,.78),12.).name = "car_key_2"
+
+func take_key() -> void:
+	HareStoryBag.put("car_key","차 열쇠","우리 차 열쇠. 탁자 위에 있었다.","thing")
+	for one in t.things:
+		if is_instance_valid(one) and one.name.begins_with("car_key"):
+			one.visible = false
+	await t.get_tree().process_frame
+
+# 직원 복도의 녹음기. 테이프마다 이름이 적혀 있다.
+func recorder() -> void:
+	var at := Vector3(-4.25,HareResort.STAFF,-7.72)
+	t.thing(at+Vector3(0,.36,0),Vector3(.7,.72,.36),Color(.42,.4,.36))
+	t.thing(at+Vector3(0,.79,0),Vector3(.32,.12,.2),Color(.12,.12,.13))
+	t.thing(at+Vector3(-.07,.855,.02),Vector3(.12,.012,.08),Color(.75,.7,.6))
+	t.thing(at+Vector3(.1,.86,.06),Vector3(.03,.02,.02),Color(.8,.15,.12),0.,.6)
+	for i in 3:
+		t.thing(at+Vector3(.24,.735+i*.017,.02),Vector3(.11,.015,.07),[Color(.8,.78,.7),Color(.7,.72,.74),Color(.82,.74,.6)][i],i*7.)
+	t.thing(Vector3(4.4,HareResort.STAFF+1.5,-7.885),Vector3(.9,.62,.01),Color(.78,.84,.88))
+
+func press_recorder() -> void:
+	await t.say(HareResortTale.BOY,"아빠.")
+	await t.say(HareResortTale.THINK,"놀이방에서 들은 그 목소리다.")
+	await t.tell.read_sheet("녹음테이프 셋","하라다, 여, 7세\n\n\n(다른 하나에는 이름 없이 날짜만)\n8월\n\n\n(맨 위의 새것)\n하루, 남, 6세","note")

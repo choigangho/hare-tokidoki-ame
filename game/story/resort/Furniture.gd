@@ -17,53 +17,58 @@ func tri(made: SurfaceTool,tint: Color,p: Array,n: Array) -> void:
 		made.set_normal(n[i])
 		made.add_vertex(p[i])
 
-## 모서리를 r 만큼 둥글린 덩어리. puff 는 가운데가 부푸는 높이(방석).
+## 모서리를 r 만큼 깎은 덩어리. 작은 것은 그냥 상자다. puff 는 가운데가 부푸는 높이(방석).
 func soft(kind: String,at: Transform3D,low: Vector3,high: Vector3,r: float,tint := Color.WHITE,puff := 0.) -> void:
 	var half := (high-low)*.5
-	var middle := (high+low)*.5
-	r = minf(r,minf(half.x,minf(half.y,half.z)))
-	var made := pot(kind,at*middle)
-	var stops := [-1.,-.72,-.4,0.,.4,.72,1.] if puff>0. else [-1.,-.6,0.]
+	var made := pot(kind,at*((high+low)*.5))
+	var home := at*Transform3D(Basis.IDENTITY,(high+low)*.5)
+	r = minf(r,minf(half.x,minf(half.y,half.z))*.9)
+	var cut := r if r>.02 else 0.
+	var face := func(points: Array) -> void:
+		var n: Vector3 = (points[2]-points[0]).cross(points[1]-points[0])
+		if n.length_squared()<1e-12:
+			return
+		if n.dot(points[0]+points[1]+points[2])<0.:
+			points.reverse()
+			n = -n
+		n = (home.basis*n).normalized()
+		for i in range(1,points.size()-1):
+			tri(made,tint,[home*points[0],home*points[i],home*points[i+1]],[n,n,n])
 	for axis in range(3):
 		var u := (axis+1)%3
 		var v := (axis+2)%3
-		var lines := []
-		for one in [u,v]:
-			var line := []
-			for k in range(4):
-				line.append(-half[one]+r*(1.-tan((1.-k/3.)*PI/4.)))
-			if puff>0.:
-				for k in range(1,4):
-					line.append(lerpf(-half[one]+r,half[one]-r,k/4.))
-			for k in range(4):
-				line.append(half[one]-r*(1.-tan(k/3.*PI/4.)))
-			lines.append(line)
-		for way in [-1.,1.]:
-			var spots := []
-			for a: float in lines[0]:
-				var row := []
-				for b: float in lines[1]:
-					var p := Vector3.ZERO
-					p[axis] = way*half[axis]
-					p[u] = a
-					p[v] = b
-					var core := p.clamp(-half+Vector3.ONE*r,half-Vector3.ONE*r)
-					var n := (p-core).normalized()
-					var lift := puff*(1.-pow(a/half[u],2.))*(1.-pow(b/half[v],2.)) if axis==1 and way>0. else 0.
-					if lift>0.:
-						n = (n+Vector3(a/half.x if u==0 else b/half.x,0,a/half.z if u==2 else b/half.z)*puff*2.).normalized()
-					row.append([at*(middle+core+(p-core).normalized()*r+Vector3.UP*lift),(at.basis*n).normalized()])
-				spots.append(row)
-			for i in range(spots.size()-1):
-				for j in range(spots[0].size()-1):
-					var q := [spots[i][j],spots[i+1][j],spots[i+1][j+1],spots[i][j+1]]
-					if way>0.:
-						q.reverse()
-					tri(made,tint,[q[0][0],q[1][0],q[2][0]],[q[0][1],q[1][1],q[2][1]])
-					tri(made,tint,[q[0][0],q[2][0],q[3][0]],[q[0][1],q[2][1],q[3][1]])
+		var spot := func(a: float,b: float,c: float) -> Vector3:
+			var p := Vector3.ZERO
+			p[axis] = a
+			p[u] = b
+			p[v] = c
+			return p
+		for way: float in [-1.,1.]:
+			var x := way*half[axis]
+			var y: float = half[u]-cut
+			var z: float = half[v]-cut
+			if axis==1 and way>0. and puff>0.:
+				var top := Vector3(0,half.y+puff,0)
+				var ring := [spot.call(x,-y,-z),spot.call(x,y,-z),spot.call(x,y,z),spot.call(x,-y,z)]
+				for i in 4:
+					face.call([ring[i],ring[(i+1)%4],top])
+			else:
+				face.call([spot.call(x,-y,-z),spot.call(x,y,-z),spot.call(x,y,z),spot.call(x,-y,z)])
+			if cut>0.:
+				# 이 면과 u 쪽 이웃 면 사이의 깎인 모서리
+				for side: float in [-1.,1.]:
+					var e: float = side*half[u]
+					face.call([spot.call(x,e-side*cut,-z),spot.call(x,e-side*cut,z),spot.call(x-way*cut,e,z),spot.call(x-way*cut,e,-z)])
+	if cut>0.:
+		for sx: float in [-1.,1.]:
+			for sy: float in [-1.,1.]:
+				for sz: float in [-1.,1.]:
+					var s := Vector3(sx,sy,sz)
+					face.call([s*Vector3(half.x,half.y-cut,half.z-cut),s*Vector3(half.x-cut,half.y,half.z-cut),s*Vector3(half.x-cut,half.y-cut,half.z)])
 
 ## 굽은 통을 돌려 깎은 것. shape 는 (반지름, 높이) 줄.
 func spun(kind: String,at: Transform3D,shape: Array,tint := Color.WHITE,around := 20) -> void:
+	around = mini(around,8)
 	var made := pot(kind,at.origin)
 	for i in range(shape.size()-1):
 		var a: Vector2 = shape[i]
@@ -82,7 +87,8 @@ func spun(kind: String,at: Transform3D,shape: Array,tint := Color.WHITE,around :
 			tri(made,tint,[p[0],p[1],p[2]],[n[0],n[1],n[2]])
 			tri(made,tint,[p[0],p[2],p[3]],[n[0],n[2],n[3]])
 
-func rod(kind: String,a: Vector3,b: Vector3,r: float,tint := Color.WHITE,around := 10) -> void:
+func rod(kind: String,a: Vector3,b: Vector3,r: float,tint := Color.WHITE,around := 6) -> void:
+	around = mini(around,6) if r>.012 else 4
 	var up := (b-a).normalized()
 	var x := up.cross(Vector3(.31,.2,.93)).normalized()
 	var turn := Transform3D(Basis(x,up,x.cross(up)),a)
@@ -97,11 +103,7 @@ func plank(kind: String,at: Transform3D,low: Vector3,high: Vector3,tint := Color
 func glow(at: Transform3D,size: Vector2,tint: Color,power := 1.) -> void:
 	var flat := QuadMesh.new()
 	flat.size = size
-	var paint := StandardMaterial3D.new()
-	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	paint.albedo_color = tint*power
-	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
-	show_mesh(flat,paint,at,false)
+	show_mesh(flat,paint(tint*.2,5.*power),at,false)
 
 # --- 앉는 것 ---
 
@@ -156,21 +158,21 @@ func palm(at: Vector3,tall: float,pot_tint := Color(.86,.84,.78)) -> void:
 		var from := at+Vector3(0,.41,0)+out*.05
 		var before := from
 		var tint := Color(.2,.36,.13).lerp(Color(.33,.46,.16),dice.randf())
-		for k in range(1,15):
-			var t := k/14.
+		for k in range(1,8):
+			var t := k/7.
 			var p := from+out*reach*pow(t,1.5)+Vector3.UP*(top-.41)*(1.-pow(1.-t,1.7)-.28*pow(t,4.))
 			var along := (p-before).normalized()
 			rod("leaf",before,p,.008*(1.-t*.7),tint*.8,5)
 			if t>.32:
 				var side := along.cross(Vector3.UP).normalized()
 				for way: float in [-1.,1.]:
-					var long := tall*.2*sin(clampf((t-.22)*1.25,0.,1.)*PI)**.6+.04
+					var long := tall*.24*sin(clampf((t-.22)*1.25,0.,1.)*PI)**.6+.04
 					frond(p,(side*way+along*.75-Vector3.UP*.12).normalized(),along,long,tint*dice.randf_range(.85,1.15))
 			before = p
 
 func frond(p: Vector3,out: Vector3,along: Vector3,long: float,tint: Color) -> void:
 	var made := pot("leaf",p)
-	var broad := (along-out*along.dot(out)).normalized()*long*.075
+	var broad := (along-out*along.dot(out)).normalized()*long*.15
 	var up := broad.cross(out).normalized()
 	if up.y<0.:
 		up = -up
@@ -221,12 +223,9 @@ func sconce(at: Transform3D,power := .5) -> void:
 	cup.top_radius = .075
 	cup.bottom_radius = .05
 	cup.height = .17
-	var paint := StandardMaterial3D.new()
-	paint.albedo_color = Color(1.,.93,.8)
-	paint.emission_enabled = true
-	paint.emission = Color(1.,.8,.52)
-	paint.emission_energy_multiplier = 1.3
-	show_mesh(cup,paint,shade*Transform3D(Basis.IDENTITY,Vector3(0,.09,0)),false)
+	cup.radial_segments = 8
+	cup.rings = 0
+	show_mesh(cup,paint(Color(1.,.85,.62),1.2),shade*Transform3D(Basis.IDENTITY,Vector3(0,.09,0)),false)
 	lamp(at*Vector3(0,.1,.28),2.8,power,Color(1.,.82,.58))
 
 ## 벽에 붙이는 표지판. 줄마다 [글, 글자 높이, 위에서부터 자리]
@@ -267,12 +266,12 @@ func curtain(a: Vector3,b: Vector3,tall: float,tint: Color) -> void:
 	var made := pot("cloth",(a+b)*.5)
 	var way := (b-a).normalized()
 	var out := way.cross(Vector3.UP)
-	var count := int(a.distance_to(b)/.018)
+	var count := int(a.distance_to(b)/.0575)
 	for i in range(count):
 		var p := []
 		var n := []
 		for k: int in [i,i+1]:
-			var s := k*.018
+			var s := k*.0575
 			var turn := s*TAU/.115
 			p.append(a+way*s+out*(sin(turn)*.035+sin(s*9.)*.008))
 			n.append((out-way*cos(turn)*1.6).normalized())

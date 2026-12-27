@@ -28,6 +28,8 @@ def make(row, pitch, size, rng):
     n0, n1, n2 = (int(RATE * s) for s in (breath, long, tail))
     n = n0 + n1 + n2
     f0 = pitch * glide(line, n) * (1 + .012 * np.interp(np.arange(n), np.arange(0, n + 200, 200), rng.normal(size=len(np.arange(0, n + 200, 200)))))
+    # 성대는 한 번 한 번이 조금씩 다르다.
+    f0 *= 1 + .006 * np.interp(np.arange(n), np.arange(0, n + 40, 40), rng.normal(size=len(np.arange(0, n + 40, 40))))
     phase = np.cumsum(f0 / RATE)
     # 성대가 천천히 열리고 빨리 닫히는 모양의 기울기
     x = phase % 1
@@ -60,7 +62,12 @@ def make(row, pitch, size, rng):
         soft[t] = s
     edge = np.minimum(1, np.minimum(np.arange(n) / 60, (n - np.arange(n)) / 500))
     soft *= edge * (1 - .25 * k)
-    return soft / np.abs(soft).max() * .7
+    # 기계음처럼 쏘는 높은 데를 덜고 가슴 울림을 조금 더한 뒤, 여덟 소리의 크기를 고르게 맞춘다.
+    f = np.fft.rfftfreq(2 * n, 1 / RATE)
+    warm = (1 + .5 * np.exp(-((f - 2 * pitch) / pitch) ** 2)) / np.sqrt(1 + (f / 2600) ** 4) / np.sqrt(1 + (90 / np.maximum(f, 1)) ** 4)
+    soft = np.fft.irfft(np.fft.rfft(soft, 2 * n) * warm)[:n] * np.minimum(1, (n - np.arange(n)) / 500)
+    soft = soft / np.sqrt((soft ** 2).mean()) * .16
+    return np.tanh(soft / .6) * .6
 
 
 OUT.mkdir(parents=True, exist_ok=True)

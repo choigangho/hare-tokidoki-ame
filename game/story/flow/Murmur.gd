@@ -23,6 +23,9 @@ var dice := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
+	# 그 방의 울림이 목소리에도 묻는다.
+	HareStoryBank.open_buses()
+	player.bus = &"StoryBody"
 	add_child(player)
 
 static func sound(name_: String) -> AudioStreamWAV:
