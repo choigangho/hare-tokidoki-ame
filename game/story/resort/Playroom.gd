@@ -566,7 +566,7 @@ func tube(path: PackedVector3Array,look: Callable,glow: float,rough := 0.) -> vo
 					elif k%12==6 and c.x==0:
 						turn = -PI/2.
 					made.set_normal(way*(-1. if skin_no==0 else 1.))
-					made.set_color((said[1] as Color).srgb_to_linear())
+					made.set_color(Color((said[1] as Color).srgb_to_linear(),row[1][0]))
 					made.set_uv(Vector2(row[2],turn*row[1][0]))
 					made.set_uv2(Vector2(said[2],row[1][3]))
 					made.add_vertex(p+way*(.012 if skin_no==1 else 0.))
