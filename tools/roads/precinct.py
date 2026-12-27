@@ -58,17 +58,10 @@ def precinct(g):
     rows=[section(a,b,z) for a,b,z in [
         ((272.06,209.34),(273.28,208.44),25.259),
         ((272.87,209.87),(273.64,208.80),25.227),
-        ((274.20,210.54),(274.76,209.39),25.196),
-        ((276.10,211.51),(276.68,210.29),25.21),
-        ((278.02,212.29),(278.54,211.1),25.24),
-        ((281.05,213.61),(281.57,212.42),25.265),
-        ((282.22,214.14),(282.98,213.06),25.298),
-        ((283.11,214.81),(283.96,213.8),25.323),
-        ((284.15,215.68),(285.05,214.72),25.34),
-        ((286.39,217.85),(287.27,216.85),25.346),
-        ((287.43,218.59),(288.07,217.43),25.387)]]
-    arm(east['id'],4,rows+[r for r in east['rows'] if r[0]>289.1],east['nodes'][1])
-
+    ]]
+    stop=g.node(rows[-1][:2],rows[-1][2])[0]
+    arm(east['id'],4,rows,stop)
+    paving(g,by,rows[-1])
     forecourt(g,by)
 
 
@@ -110,3 +103,102 @@ def forecourt(g,by):
     opening(side,4,[r for r in side['rows'] if r[0]>280.5],side['nodes'][1])
     side['source']='field: GateCourt.YARD / w307858894, east exit estimated'
     g.edges.remove(old_tie)
+
+
+def paving(g,by,west):
+    """N055 fork, N053 transverse slabs, N052 offset approach to the gate."""
+    def reverse(r):
+        return r[:3]+r[5:7]+r[3:5]+[0,r[8]]
+    def node(r):
+        return g.node(r[:2],r[2])[0]
+    def fork(center,ring,arms):
+        # Mouth numbers refer to the clockwise boundary. Inner guide
+        # points route the walker but never create a second pavement.
+        for i,(side,key,tail) in enumerate(arms):
+            a,b=np.array(ring[side:side+2])
+            u=(b-a)/np.linalg.norm(b-a)
+            first=section(center[:2]-u*.32,center[:2]+u*.32,center[2])
+            e=dict(id=key,nodes=[node(center),node(tail[-1])],layer=0,kind='골목',
+                   rows=[first,section(a,b,center[2])]+tail,steps=0,estimated=True,
+                   source='field: N056–050 / ShrineYard.WAYS + ShrineEast.EAST_WAYS / DEM1, margins estimated',
+                   mouth=side,shared_start=True,keep_sections=True)
+            if key=='w680495614-0':
+                e['source']='field: N052 north fork / OSM 680495614 + DEM1, return behind plants estimated'
+            if not i:
+                e.update(junction=ring,open_sides=[k for k,_,_ in arms])
+            g.edges.append(e)
+
+    # In reverse views at N055 and N056 the two approaches leave
+    # different sides of the planted strip, before the eastern fork.
+    across=section((278.02,212.29),(278.54,211.10),25.24)
+    fork((275.50,210.46,25.216),
+         [(274.76,209.39),(274.20,210.54),(274.46,210.95),
+          (275.54,211.45),(276.10,211.51),(276.68,210.29)],[
+        (0,'paving-sign',[reverse(west)]),
+        (2,'paving-shrub',[
+            section((273.94,212.32),(275.03,212.73),25.296),
+            section((273.56,213.28),(274.60,213.71),25.34),
+            section((273.19,214.09),(274.17,214.58),25.38)]),
+        (4,'paving-cross',[across])])
+    west=section((283.11,214.81),(283.96,213.80),25.323)
+    fork((281.06,212.91,25.276),
+         [(280.05,211.76),(279.55,212.99),(280.04,213.43),
+          (281.12,213.90),(282.22,214.14),(282.98,213.06)],[
+        (0,'paving-cross-back',[reverse(across)]),
+        (2,'paving-porch',[
+            section((279.33,215.24),(280.36,215.68),25.36),
+            section((278.73,216.72),(279.79,217.18),25.395),
+            section((278.22,218.09),(279.35,218.56),25.403),
+            section((277.94,218.82),(279.03,219.24),25.41)]),
+        (4,'paving-link',[west])])
+    mid=section((288.64,216.68),(288.85,215.39),25.28)
+    fork((284.91,215.29,25.31),
+         [(284.56,214.32),(283.70,215.33),(285.60,217.01),(286.64,216.16),
+          (286.94,216.39),(287.19,215.12)],[
+        (0,'paving-west',[reverse(west)]),
+        (2,'paving-hall',[
+            section((286.43,217.87),(287.39,216.98),25.35),
+            section((287.07,218.73),(288.12,217.98),25.42),
+            section((288.47,220.76),(289.53,220.04),25.52)]),
+        (4,'paving-east',[mid])])
+
+    # N053: three slab rows on the through way. The short south arm
+    # curves towards the pavilion rather than continuing to the wall.
+    turn=section((294.87,217.58),(295.03,216.32),25.25)
+    fork((292.10,216.55,25.27),
+         [(290.85,215.72),(290.64,217.0),(293.51,217.42),(293.67,216.15),
+          (292.69,215.84),(291.42,215.66)],[
+        (0,'paving-return',[section((289.99,215.58),(289.8,216.86),25.28),reverse(mid)]),
+        (2,'paving-turn',[turn]),
+        (4,'paving-basin',[
+            section((292.62,214.63),(291.33,214.75),25.25),
+            section((292.50,213.51),(291.31,213.91),25.26),
+            section((292.29,213.07),(291.22,213.75),25.27),
+            section((291.64,212.03),(290.56,212.77),25.30)])])
+
+    # The incoming and outgoing alignments miss one another by about
+    # two metres. Keep the B2110 corner clear on the south side.
+    door=by['east-door']['rows'][0]
+    upper=by['w680495615-0']['rows'][0]
+    for key in ('yard-apron','w680495614-0'):
+        g.edges.remove(by[key])
+    fork((296.88,218.08,25.245),
+         [(296.18,216.46),(295.91,217.76),(296.01,218.20),
+          (295.00,219.00),(295.77,220.04),(296.82,219.80),
+          (298.56,219.72),(298.84,218.46),(297.94,218.11),(298.04,216.83)],[
+        (0,'paving-offset',[reverse(turn)]),
+        (3,'w680495614-0',[
+            section((293.84,219.38),(294.33,220.61),25.29),
+            section((292.33,219.89),(293.10,221.01),25.34),
+            section((291.68,220.52),(292.95,221.23),25.36),
+            section((291.53,221.37),(292.86,221.41),25.36),
+            section((291.83,222.25),(292.98,221.71),25.36),
+            section((292.69,223.65),(293.61,222.63),25.357),
+            section((293.51,224.12),(294.05,222.94),25.36),
+            section((295.18,224.51),(295.53,223.25),25.38),
+            section((297.22,224.98),(297.54,223.65),25.39),
+            upper[:]]),
+        (6,'yard-apron',[
+            section((299.68,219.69),(299.81,218.37),25.23),
+            section((300.83,219.70),(300.94,218.38),25.235),
+            door[:]])])

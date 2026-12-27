@@ -45,9 +45,19 @@ def check_gate(by):
         end=by[stairs]['rows'][-1]
         assert by[link]['nodes'][1]==by[stairs]['nodes'][1]
         assert by[link]['rows'][-1][:7]==end[:3]+end[5:7]+end[3:5]
+    for a,b in [('w680493170-0:1','paving-sign'),('paving-cross','paving-cross-back'),
+                ('paving-link','paving-west'),('paving-east','paving-return'),
+                ('paving-turn','paving-offset')]:
+        end=by[a]['rows'][-1]
+        assert end[:3]+end[5:7]+end[3:5]==by[b]['rows'][-1][:7]
+        assert by[a]['nodes'][1]==by[b]['nodes'][1]
+    for a,b in [('w680495614-0','w680495615-0'),('yard-apron','east-door')]:
+        assert by[a]['rows'][-1][:7]==by[b]['rows'][0][:7]
+        assert by[a]['nodes'][1]==by[b]['nodes'][0]
     patches=[]
     for key in ('gym-steps','school-stair','court','court-s','gate','w307858894-0',
-                'w680493171-0','w680493170-0:0','w680493170-0:1'):
+                'w680493171-0','w680493170-0:0','w680493170-0:1','yard-apron','east-door','w680495614-0',
+                'w680495615-0',*(k for k in by if k.startswith('paving-'))):
         e=by[key]
         patches.extend(bands(e)[int(e.get('shared_start',False)):])
         if 'junction' in e:
@@ -196,7 +206,7 @@ def check(d):
     assert by_id['road35:park']['rows'][-1][:7]==west[:3]+west[5:7]+west[3:5]
     assert by_id['LN010:1']['rows'][1][3:7]==[11.32,16.96,8.73,17.06]
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==14
+    assert len(patches)==19
     for owner in patches:
         n=owner['nodes'][0]
         outline=owner['junction']
@@ -204,6 +214,7 @@ def check(d):
         assert surface.is_valid and surface.contains(sh.Point(d['nodes'][n][:2]))
         arms=[e for e in roads if n in e['nodes']]
         expected={'LN058':3,'LN060':3,'LN120':3,'w751921469':3,'road35:park':3,
+                  'paving-sign':3,'paving-cross-back':3,'paving-west':3,'paving-return':3,'paving-offset':3,
                   'w680493171-0':3,'road84:plaza':3,'road63:quay':5,'LN007':3}
         assert len(arms)==expected.get(owner['id'],4) and sorted(e['mouth'] for e in arms)==sorted(owner['open_sides'])
         grid=d['ground']

@@ -119,12 +119,13 @@ func run() -> void:
 					if not walk_path(path):
 						fails += 1
 						print("TURN BLOCK ",a.id," -> ",b.id," ",side," ",lab.foot)
-	# At the station and N312, the diagonal or transverse seams are away
+	# At the station, shrine and N312, the seams are away
 	# from the T junction. Walk through them near both margins.
 	var by_id := {}
 	for edge in lab.edges:
 		by_id[edge.id] = edge
-	for pair in [["R47","road47"],["R56","road56"],["subway-s","w751921465"],["subway-n","w751921467"],
+	for pair in [["w680495614-0","w680495615-0"],["yard-apron","east-door"],
+			["R47","road47"],["R56","road56"],["subway-s","w751921465"],["subway-n","w751921467"],
 			["w751921465","station-s"],["w751921467","station-n:0"]]:
 		var incoming: Array = by_id[pair[0]].rows
 		var outgoing_rows: Array = by_id[pair[1]].rows
@@ -132,7 +133,15 @@ func run() -> void:
 			var seam := across(incoming[-1],side)
 			var a := seam.move_toward(across(incoming[-2],side),.30)
 			var b := seam.move_toward(across(outgoing_rows[1],side),.30)
+			# An outgoing riser has a horizontal landing right up to its
+			# lip. Check that surface and the next tread independently.
+			if outgoing_rows[1][7]:
+				b.y = seam.y
 			var path := PackedVector3Array([a,seam,b])
+			if outgoing_rows[1][7]:
+				var tread := across(outgoing_rows[1],side).lerp(across(outgoing_rows[2],side),.5)
+				tread.y = outgoing_rows[1][2]
+				path.append(tread)
 			for direction in 2:
 				turns += 1
 				if not walk_path(path):
@@ -169,7 +178,10 @@ func run() -> void:
 			print("SIDEWALK BLOCK ",direction," ",lab.foot)
 		waterfront.reverse()
 	for pair in [["LN020","LN020:pier"],["LN093","LN093:pier"],
-			["road84","road84:plaza"],["road63:quay","road63:1"]]:
+			["road84","road84:plaza"],["road63:quay","road63:1"],
+			["w680493170-0:1","paving-sign"],["paving-cross","paving-cross-back"],
+			["paving-link","paving-west"],["paving-east","paving-return"],
+			["paving-turn","paving-offset"]]:
 		for side in [.2,.8]:
 			var route := PackedVector3Array()
 			for row in by_id[pair[0]].rows.slice(1):
@@ -181,7 +193,7 @@ func run() -> void:
 				turns += 1
 				if not walk_path(route):
 					fails += 1
-					print("QUAY BLOCK ",pair," ",direction," ",side)
+					print("LINK BLOCK ",pair," ",direction," ",side)
 				route.reverse()
 	# Cross both margins of each stair landing without snapping to a node.
 	for pair in [["court","gym-steps"],["court-s","school-stair"],["w680493171-0","gate"]]:
