@@ -5,7 +5,7 @@ enum Act { WALK, AIR, SLIDE, FALL, RISE, HOLD, CLIMB, SQUEEZE, SETTLE, DIG, HAUL
 enum Pose { STAND, CROUCH, LIE }
 const TALL := {Pose.STAND:1.7,Pose.CROUCH:1.08,Pose.LIE:.46}
 const EYES := {Pose.STAND:1.56,Pose.CROUCH:.93,Pose.LIE:.34}
-const PACE := {Pose.STAND:2.05,Pose.CROUCH:1.05,Pose.LIE:.62}
+const PACE := {Pose.STAND:2.05,Pose.CROUCH:1.6,Pose.LIE:1.1}
 const RUN := 5.1
 const GIRTH := .24
 const LOW_GIRTH := .23
@@ -141,6 +141,16 @@ var peer_at := Vector3.ZERO
 var peer := 0.
 ## 엎드린 어깨가 벽에 끼인 정도(0~1). 어깨너비보다 좁으면 1 이다.
 var tight := 0.
+## 낮은 데로 걸어 들어가면 저절로 숙이고 엎드리는가(새 게임). 책상 밑까지 기지 않게 하려면 장면이 끈다.
+var stoops := true
+## 앞에 턱이 있을 때 E 로 오를 수 있는가
+var climbs := true
+## 저절로 낮춘 자세인가. 손으로 낮춘 자세는 저절로 일어서지 않는다.
+var stooped := false
+var pushing := 0.
+var clear_for := 0.
+## 지금 E 를 누르면 올라설 턱. 없으면 INF
+var ledge := Vector3.INF
 ## 둘레에 쌓인 물건이 몸을 붙잡는 정도(0~1). 볼풀이 정한다.
 var burden := 0.
 
@@ -406,7 +416,7 @@ func enter(next: int) -> void:
 
 func walk(dt: float) -> void:
 	motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
-	if busy<=0. and tapped(KEY_E) and (use.is_valid() and use.call() or grab() or shovel.hand_or_plant()):
+	if busy<=0. and tapped(KEY_E) and (use.is_valid() and use.call() or grab() or shovel.hand_or_plant() or climbs and mantle(2.)):
 		return
 	if shovel.asked() and shovel.begin():
 		return
@@ -423,6 +433,7 @@ func walk(dt: float) -> void:
 			return
 	var speed := Vector2(velocity.x,velocity.z).length()
 	if tapped(KEY_C):
+		stooped = false
 		if speed>3.6 and pose==Pose.STAND:
 			begin_slide(true)
 			return
@@ -431,10 +442,15 @@ func walk(dt: float) -> void:
 		else:
 			set_pose(Pose.CROUCH)
 	if tapped(KEY_Z):
+		stooped = false
 		if pose==Pose.LIE:
 			rise_or_bump(Pose.CROUCH)
 		else:
 			set_pose(Pose.LIE)
+	if stoops and busy<=0.:
+		stoop(dt)
+	if climbs and Engine.get_physics_frames()%8==0:
+		ledge = ledge_ahead(2.) if pose==Pose.STAND and velocity.y>-1. else Vector3.INF
 	var solid := feel_ground()
 	var grip: Array = GRIP.get(ground,GRIP.concrete)
 	var steep := steepness()
@@ -494,15 +510,20 @@ func walk(dt: float) -> void:
 	velocity = Vector3(flat.x,clampf(-(under.x*flat.x+under.z*flat.z)/maxf(under.y,.4),-3.,3.)-.35,flat.z)
 	# 단에 올라서며 앞질러 간 만큼은 다음 틱들에서 덜 간다. 울퉁불퉁한 비탈에서 저절로 빨라지지 않는다.
 	var pace := flat.length()*dt
+	var kept := 1.
 	if step_debt>0. and pace>0.:
-		var eaten := minf(step_debt,pace*.85)
+		var eaten := minf(step_debt,pace*.4)
 		step_debt -= eaten
-		velocity *= 1.-eaten/pace
-	elif pose!=Pose.LIE:
+		kept = 1.-eaten/pace
+	if pose!=Pose.LIE:
 		step_up(flat*dt)
 	var held := velocity
 	var at := global_position
+	velocity *= kept
 	move_and_slide()
+	# 덜 간 것은 이번 틱뿐이다. 빠르기까지 깎으면 단마다 멈칫거린다.
+	velocity.x /= kept
+	velocity.z /= kept
 	if act==Act.WALK and not is_on_floor() and pose!=Pose.LIE:
 		step_down()
 	lag.y -= global_position.y-at.y
@@ -516,6 +537,68 @@ func walk(dt: float) -> void:
 	peak = global_position.y
 	stepping(moved,speed,dt)
 	touch_wall(speed)
+
+## 그쪽으로 조금 간 자리에 그 자세로 들어가는가. 바닥이 오르내리면 그 높이에서 본다.
+func fits_ahead(way: Vector3,far: float,trial: int) -> bool:
+	var spot := global_position+way*far
+	var hit := ray(spot+Vector3.UP*.38,spot+Vector3.DOWN*.6)
+	if not hit.is_empty():
+		spot.y = hit.position.y
+	return fits(spot+Vector3.UP*.04,LOW_GIRTH if trial==Pose.LIE else GIRTH,TALL[trial]-.03)
+
+## 걸어가다 머리가 걸리면 그 밑이 지나갈 만한지 보고 몸을 낮춘다. 넓은 데로 나오면 도로 일어선다.
+func stoop(dt: float) -> void:
+	var way := Vector3(wish.x,0,wish.z)
+	if way.length()<.2:
+		pushing = 0.
+	else:
+		way = way.normalized()
+		var stuck: bool = Vector2(velocity.x,velocity.z).length()<float(PACE[pose])*.4
+		pushing = pushing+dt if stuck else 0.
+		if pushing>.1:
+			pushing = 0.
+			if pose==Pose.STAND and fits_ahead(way,.45,pose):
+				return
+			var side := Vector3(-way.z,0,way.x)
+			for trial in range(maxi(pose,Pose.CROUCH),Pose.LIE+1):
+				for off: float in [0.,.12,-.12,.24,-.24,.36,-.36]:
+					var line := (way*.5+side*off).normalized()
+					if trial==pose and off==0. or not under_way(line,trial):
+						continue
+					# 구멍과 조금 어긋나 있으면 그쪽으로 밀어 준다.
+					if off!=0.:
+						velocity += side*signf(off)*.9
+					if trial!=pose and set_pose(trial):
+						stooped = true
+						clear_for = 0.
+						sound.step(ground,.25)
+					return
+	if not stooped or pose==Pose.STAND:
+		return
+	for trial in range(Pose.STAND,pose):
+		var roomy := fits_ahead(Vector3.ZERO,0.,trial)
+		for turn in 4:
+			roomy = roomy and fits_ahead(Vector3(sin(look.x+turn*PI*.5),0,cos(look.x+turn*PI*.5)),.3,trial)
+		if roomy and way.length()>.2:
+			roomy = fits_ahead(way,.6,trial)
+		if roomy:
+			clear_for += dt
+			if clear_for>.12 and set_pose(trial):
+				clear_for = 0.
+				stooped = trial!=Pose.STAND
+			return
+	clear_for = 0.
+
+# 앞이 벽이 아니라 낮은 구멍이나 길게 이어지는 낮은 데인가. 책상과 의자 밑은 아니다.
+func under_way(line: Vector3,trial: int) -> bool:
+	if not fits_ahead(line,.45,trial):
+		return false
+	if trial==pose:
+		return true
+	var head := global_position+Vector3.UP*(1.3 if pose==Pose.STAND else .85)
+	if not ray(head,head+line*.85).is_empty():
+		return true
+	return fits_ahead(line,.85,trial) and fits_ahead(line,1.55,trial) and not fits_ahead(line,.85,pose) and not fits_ahead(line,1.55,pose)
 
 # 어깨너비(51cm)보다 좁은 데서는 어깨를 번갈아 밀어 넣으며 조금씩 나아간다.
 func feel_tight(dt: float) -> void:
@@ -563,8 +646,20 @@ func step_up(by: Vector3) -> void:
 	if test_move(global_transform,Vector3.UP*STEP,rise_hit):
 		lift = rise_hit.get_travel().y
 	var raised := global_transform.translated(Vector3.UP*lift)
-	if lift<.03 or test_move(raised,reach_by):
+	if lift<.03:
 		return
+	# 옆벽에 어깨를 대고 비스듬히 오를 때는 벽을 따라간다.
+	var wall := KinematicCollision3D.new()
+	for i in 3:
+		if not test_move(raised,reach_by,wall):
+			break
+		var n := wall.get_normal()*Vector3(1,0,1)
+		if i==2 or n.length()<.7:
+			return
+		reach_by = reach_by.slide(n.normalized())+n.normalized()*.004
+		if reach_by.length()<.02:
+			return
+	way = reach_by.normalized()
 	var down := KinematicCollision3D.new()
 	var over := raised.translated(reach_by)
 	if not test_move(over,Vector3.DOWN*(lift+.02),down):
@@ -577,7 +672,7 @@ func step_up(by: Vector3) -> void:
 		return
 	lag -= land-global_position
 	global_position = land
-	step_debt = reach_by.length()-by.length()
+	step_debt = maxf(0.,step_debt)+maxf(0.,reach_by.length()-by.length())
 
 func stepping(moved: float,speed: float,dt: float) -> void:
 	var length := .7
@@ -1359,6 +1454,11 @@ func settle(dt: float) -> void:
 
 ## 앞에 손이 닿는 턱이 있으면 짚고 올라선다. high 는 발에서 턱까지의 한도.
 func mantle(high: float) -> bool:
+	var spot := ledge_ahead(high)
+	return spot.is_finite() and climb_to(spot,.42+(spot.y-global_position.y)*.36)
+
+## 바로 앞에 짚고 올라설 턱이 있으면 그 자리, 없으면 INF
+func ledge_ahead(high: float) -> Vector3:
 	var way := Vector3(-sin(look.x),0,-cos(look.x))
 	var space := get_world_3d().direct_space_state
 	for far in [.36,.5,.68]:
@@ -1372,9 +1472,9 @@ func mantle(high: float) -> bool:
 		# 턱보다 위로 손을 뻗을 틈이 있어야 한다.
 		if not space.intersect_ray(PhysicsRayQueryParameters3D.create(middle()+Vector3.UP*maxf(0.,gain-tall()*.5+.2),over+Vector3.UP*(gain+.2),1,[get_rid()])).is_empty():
 			continue
-		if climb_to(hit.position,.42+gain*.36):
-			return true
-	return false
+		if fits(hit.position,LOW_GIRTH,TALL[Pose.LIE]):
+			return hit.position
+	return Vector3.INF
 
 func climb_to(spot: Vector3,seconds: float) -> bool:
 	hop = false

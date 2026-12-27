@@ -38,6 +38,8 @@ var veil_words: Label
 var panel: VBoxContainer
 var panel_back: ColorRect
 var question: Label
+## 할 일 밑의 까닭 한 줄
+var why: Label
 var sheet_back: ColorRect
 var sheet_since := 0
 ## 주머니를 보는 중이면 지금 편 것의 차례
@@ -78,7 +80,13 @@ func _ready() -> void:
 	task_box.add_theme_stylebox_override("panel",skin)
 	task_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(task_box)
-	task = label(19,HORIZONTAL_ALIGNMENT_LEFT,task_box)
+	var lines := VBoxContainer.new()
+	lines.add_theme_constant_override("separation",1)
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	task_box.add_child(lines)
+	task = label(19,HORIZONTAL_ALIGNMENT_LEFT,lines)
+	why = label(15,HORIZONTAL_ALIGNMENT_LEFT,lines)
+	why.modulate.a = .72
 	task_box.position = Vector2(26,24)
 	task_box.visible = false
 	talk = RichTextLabel.new()
@@ -422,6 +430,9 @@ func _process(dt: float) -> void:
 		now = said if said is String else ""
 		var there: Variant = scene.get("beacon")
 		at = there if there is Vector3 else Vector3.INF
+		var because: Variant = scene.get("why")
+		why.text = because if because is String else ""
+		why.visible = why.text!=""
 	if now!=goal:
 		goal = now
 		stuck = 0.

@@ -32,6 +32,14 @@ var uncovered := 0
 var freed := false
 var sheet: Array[MeshInstance3D] = []
 
+var built := false
+
+## 나무에 붙기 전에 다른 스레드에서 지어 둔다.
+func build_ahead() -> void:
+	if not built:
+		built = true
+		sets.build()
+
 func _ready() -> void:
 	tell = HareStoryTell.of(self)
 	var world := WorldEnvironment.new()
@@ -43,13 +51,15 @@ func _ready() -> void:
 	air.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	world.environment = air
 	add_child(world)
+	build_ahead()
 	add_child(sets)
-	sets.build()
 	body = HareBody.new()
 	body.outfit = HareStoryPerson.make("husband")
 	add_child(body)
 	body.use = use
 	body.shovel.loose = false
+	body.stoops = false
+	body.climbs = false
 	guide.body = body
 	add_child(guide)
 	guide.lines.text = "WASD 걷기 · 마우스 둘러보기 · E 하기 · Esc 메뉴"
@@ -162,36 +172,25 @@ func use() -> bool:
 func mark(_what: String) -> Vector3:
 	return want.at if not want.is_empty() else body.now.origin-body.now.basis.z
 
-func aimed(at: Vector3,far: float) -> float:
-	var by := at-body.now.origin
-	if by.length()>far+.55:
-		return -1.
-	return by.normalized().dot(-body.now.basis.z)
-
 func _physics_process(_dt: float) -> void:
 	guide.hint = ""
 	offer = Callable()
 	if talking or search:
 		return
-	var best := .80
+	var rows := []
 	if not want.is_empty():
 		if want.has("near"):
 			if Vector2(body.global_position.x-want.at.x,body.global_position.z-want.at.z).length()<want.near:
 				stepped.emit()
 				return
 		else:
-			var a := aimed(want.at,want.far)
-			if a>.72:
-				best = a+.04
-				guide.hint = "E  "+want.hint
-				offer = func() -> void: stepped.emit()
+			rows.append({"at":want.at,"far":want.far,"hint":want.hint,"act":func() -> void: stepped.emit(),"first":.3,"slack":.6})
 	for key: String in extras:
-		var row: Array = extras[key]
-		var a := aimed(row[0],1.6)
-		if a>best:
-			best = a
-			guide.hint = "E  "+row[1]
-			offer = row[2]
+		rows.append({"at":extras[key][0],"hint":extras[key][1],"act":extras[key][2],"slack":.6})
+	var row := HareStoryReach.pick(body,rows)
+	if not row.is_empty():
+		guide.hint = "E  "+row.hint
+		offer = row.act
 
 func _process(dt: float) -> void:
 	clock += dt
