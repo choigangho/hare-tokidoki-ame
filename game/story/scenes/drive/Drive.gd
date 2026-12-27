@@ -22,6 +22,7 @@ var winks: Array[OmniLight3D] = []
 func set_stage() -> void:
 	# 차를 세우는 갓길의 비탈은 새벽 산 놀이에서 시체를 끌고 오르는 바로 그 비탈이다.
 	road.wild = false
+	road.build()
 	add_child(road)
 	add_child(slope)
 	slope.transform = HareSlope.seat(road)
