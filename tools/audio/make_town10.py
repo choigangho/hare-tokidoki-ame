@@ -24,7 +24,7 @@ STEPS = {
     "gravel":   [("637557_637557_612689-hq.mp3", "highpass=f=80,treble=g=-5:f=5000,lowpass=f=10000", 0, 99, 0.45)],
     "grass":    [("206030_grass-hq.mp3", "highpass=f=120,lowpass=f=7000,treble=g=-3:f=4000", 0, 34.0, 0.38)],
     "metal":    [("451864_metal-hq.mp3", "highpass=f=60,treble=g=-3:f=5000", 0, 99, 0.60),
-                 ("463666_metal-hq.mp3", "highpass=f=60", 0, 60.0, 0.60)],
+                 ("463666_metal-hq.mp3", "highpass=f=60", 5.5, 54.5, 0.60)],   # 앞 5초는 녹음한 사람의 말소리
     "water":    [("787465_787465_6783419-hq.mp3", "highpass=f=90,lowpass=f=9000,treble=g=-3:f=5000", 0, 99, 0.65)],
 }
 # 비 올 때 콘크리트 발소리에 얹는 얇은 물기(웅덩이 녹음을 짧고 작게)
