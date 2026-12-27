@@ -170,3 +170,95 @@ def waterfront(g):
          next_road['nodes'][1],'찻길')
     for key in ('road83','road85:1','road86','road87:0'):
         g.edges.remove(by[key])
+
+    arcade(g)
+
+
+def arcade(g):
+    """N265. Two offset entries into one uninterrupted strip of paving."""
+    by={e['id']:e for e in g.edges}
+    # EastFront.spot uses N277 as the origin and positive s to the sea.
+    origin=np.array([278.6,78.])
+    u=np.array([.9285,.3714])
+    v=np.array([.3714,-.9285])
+
+    def xy(a,s):
+        return (origin+a*u+s*v).round(3).tolist()
+
+    def axis(row):
+        return (row[:2]-origin)@u
+
+    def offset(row):
+        return (row[:2]-origin)@v
+
+    # The photo shows the notice board, not an open 4.6 m intersection.
+    # Use the game's 1.10 m gap (EastStreet.notice_wall). South opening:
+    # keep the measured GSI termini between B2527 and B2529.
+    ring=[xy(22,3.76),xy(22,-4.10),xy(26.92,-4.10),xy(28.02,-4.10),
+          xy(31.1,-4.10),xy(31.1,4.20),xy(29.25,4.17),
+          [303.64,83.76],[302.78,83.38]]
+    level=3.211
+    center=np.array(xy(26.35,0))
+    joint=g.node(center,level)[0]
+    def outlet(e,i,rows,stop):
+        a,b=np.array(ring[i:i+2])
+        n=(b-a)/np.linalg.norm(b-a)
+        e.update(nodes=[joint,stop],mouth=i,shared_start=True,keep_sections=True,
+                 estimated=True,source='field: N265,N279,N252 / EastStreet.notice_wall + GSI; levels estimated',
+                 rows=[section(center-.32*n,center+.32*n,level),section(a,b,level)]+rows)
+    west=by['road72']
+    tail=[r for r in west['rows'] if axis(r)<7.5]
+    outlet(west,0,[section(xy(a,s),xy(a,n),z) for a,s,n,z in [
+        (18,3.74,-4.11,3.226),(15,3.72,-4.23,3.24),(13,3.59,-4.43,3.248),
+        (11,3.70,-4.64,3.256),(9,3.75,-4.85,3.264)]]+tail,west['nodes'][1])
+    west.update(junction=ring,open_sides=[0,2,4,7])
+    east=by['road79']
+    # Keep the edge by the fenced yard aligned with the pavement, not
+    # with the setback of the building behind the yard.
+    middle=section(xy(40,-4.16),xy(40,4.10),3.263)
+    mid=g.node(middle[:2],middle[2])[0]
+    outlet(east,4,[section(xy(33,-4.12),xy(33,4.20),3.228),
+                   section(xy(36,-4.14),xy(36,4.16),3.242),middle],mid)
+    north=by['road75:0']
+    tail=[r for r in north['rows'] if offset(r)<-10.5]
+    outlet(north,2,[section(xy(a,s),xy(b,s),z) for a,b,s,z in [
+        (26.95,28.05,-5.26,3.27),(27.08,28.35,-5.98,3.315),
+        (27.19,29.24,-6.92,3.37),(27.18,30.65,-8.37,3.46),
+        (27.1,31.36,-9.75,3.545)]]+tail,north['nodes'][1])
+    south=by['road85:0']
+    south['rows']=[r for r in south['rows'] if r[1]<81.5]
+    end=south['rows'][-1]
+    stop=g.node(end[:2],end[2])[0]
+    south['nodes'][1]=stop
+    link=dict(id='road85:entry',kind='골목',steps=0,layer=0)
+    outlet(link,7,[end[:3]+end[5:7]+end[3:5]+[0,1]],stop)
+    g.edges.append(link)
+    g.edges.remove(by['road78'])
+    g.omit.append(['road78','road72 상점가 공통 바닥에 통합'])
+
+    # N252: the gap between the northern shop fronts is a real side
+    # alley. Keep its surveyed jambs separate from the narrower door.
+    ring=[xy(44,4.05),xy(44,-4.12),[319.89,98.90],[321.72,99.67],
+          xy(50,-4.05),xy(50,3.78),xy(48.6,3.97)]
+    center=np.array(xy(47.23,0))
+    level=3.306
+    joint=g.node(center,level)[0]
+    back=dict(id='road79:alley',kind='찻길',steps=0,layer=0)
+    outlet(back,0,[middle[:3]+middle[5:7]+middle[3:5]+[0,1]],mid)
+    back.update(junction=ring,open_sides=[0,2,4])
+    g.edges.append(back)
+    alley=by['road76:2']
+    # Preserve the opposite shared mouth at the N186 crossing. Split
+    # at a measured section, with identical endpoints in reverse order.
+    cut=next(i for i,r in enumerate(alley['rows']) if r[1]<107.0)
+    tail=[r[:3]+r[5:7]+r[3:5]+[0,r[8]] for r in reversed(alley['rows'][cut:]) if offset(r)<-5.0]
+    alley['rows']=alley['rows'][:cut+1]
+    mid=g.node(tail[-1][:2],tail[-1][2])[0]
+    alley['nodes'][1]=mid
+    approach=dict(id='road76:market',kind='골목',steps=0,layer=0)
+    outlet(approach,2,tail,mid)
+    g.edges.append(approach)
+    onward=by['road77']
+    tail=[r[:3]+r[5:7]+r[3:5]+[0,r[8]] for r in reversed(onward['rows']) if axis(r)>55.8]
+    outlet(onward,4,[section(xy(52,-4.13),xy(52,3.82),3.332),
+                     section(xy(55,-4.18),xy(55,3.89),3.357)]+tail,onward['nodes'][0])
