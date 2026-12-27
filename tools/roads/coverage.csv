@@ -552,7 +552,7 @@ east,gsi_rdcl_141,13.77,0.00,포함
 east,gsi_rdcl_156,4.37,0.00,포함
 east,gsi_rdcl_211,108.70,0.00,포함
 east,gsi_rdcl_227,38.59,0.00,포함
-east,gsi_rdcl_228,43.81,37.67,포함
+east,gsi_rdcl_228,43.81,40.57,포함 / 건물을 가로지르는 원선 대신 GSI 양쪽 경계 사이로 이동·건물 뒤 회차 근거 없음
 east,gsi_rdcl_234,16.03,0.00,포함
 east,gsi_rdcl_241,15.82,0.00,포함
 east,gsi_rdcl_279,10.84,0.00,포함

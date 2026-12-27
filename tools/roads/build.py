@@ -490,6 +490,8 @@ class Graph:
         east_boulevard.fit(self,nodes)
         import east_arcade_forks
         east_arcade_forks.fit(self,nodes)
+        import east_diagonal_228
+        east_diagonal_228.fit(self,nodes)
         import gable_forks
         gable_forks.fit(self,nodes)
         import temple_turn

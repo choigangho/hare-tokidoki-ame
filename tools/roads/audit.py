@@ -29,7 +29,7 @@ def check_boulevard(by):
     for e in routes:
         # These three approaches start on earlier junctions outside this floor.
         skip=int(e['id'] in ('osm_62102346.0:10','osm_308674483.0:2','osm_890077579.0:2'))
-        assert floor.covers(sh.union_all(bands(e)[skip:-1 if e['id']=='osm_123166874.0' else None])),e['id']
+        assert floor.covers(sh.union_all(bands(e)[skip:-1 if e['id'] in ('osm_123166874.0','osm_485587686.0:0') else None])),e['id']
 
 
 def check_arcade_forks(by):
@@ -48,6 +48,27 @@ def check_arcade_forks(by):
         v=np.diff(axis,axis=0)
         turns=np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))
         assert np.max(np.abs(turns))<np.radians(15)
+
+
+def check_diagonal_228(by):
+    parts=[]
+    routes=[e for e in by.values() if '228 kerbs' in e['source']]
+    for e in routes:
+        if 'paving' in e:parts.append(sh.Polygon(np.array(e['paving'])[:,:2]))
+        if 'on_paving' not in e:
+            parts.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
+    floor=sh.union_all(parts)
+    assert len(routes)==8 and floor.geom_type=='Polygon' and not floor.interiors
+    assert abs(sum(sh.area(parts))-floor.area)<1e-6
+    lane=by['gsi_rdcl_228.0']['rows']
+    assert lane[-1][3:7]==[857.182,410.504,857.42,411.365]
+    assert all(a[0]>b[0] and a[1]<b[1] for a,b in zip(lane,lane[1:]))
+    assert by['gsi_rdcl_241.0:1']['rows'][-1][:7]==by['gsi_rdcl_141.0']['rows'][0][:7]
+    floor=floor.buffer(.002)
+    for e in routes:
+        start=int(e['id']=='osm_485587686.0:0')
+        p=sh.union_all(bands(e)[start:])
+        assert floor.covers(p),e['id']
 
 
 def check_east_ferry(by):
@@ -946,6 +967,7 @@ def check(d):
     check_waterfront(by_id)
     check_boulevard(by_id)
     check_arcade_forks(by_id)
+    check_diagonal_228(by_id)
     check_east_ferry(by_id)
     check_tree(by_id)
     check_ferry(by_id)
@@ -968,7 +990,7 @@ def check(d):
         assert surface.buffer(.001).covers(sh.union_all(bands(by_id[k]))),k
     for e in roads:
         if 'on_paving' in e:
-            assert e['on_paving'] in (head,'osm_62102346.0:12','osm_62102346.0:15','osm_887936498.0:1','osm_389515938.0:0','tile-s','shade-apron','road71','road75:2','road70','road69:2','road50','road57:0','station-fork','w389515937-0:1','w887936479-0','road93','rail10:cross','osm_1384191899.0:0','osm_1151227571.0:0','osm_123167178.0:7','osm_1151227576.0:1')
+            assert e['on_paving'] in (head,'join108','osm_485587686.0:1','osm_62102346.0:12','osm_62102346.0:15','osm_887936498.0:1','osm_389515938.0:0','tile-s','shade-apron','road71','road75:2','road70','road69:2','road50','road57:0','station-fork','w389515937-0:1','w887936479-0','road93','rail10:cross','osm_1384191899.0:0','osm_1151227571.0:0','osm_123167178.0:7','osm_1151227576.0:1')
     incoming,outgoing,turn=(by_id[k] for k in ('road52:0','road52:1','w123167252-0'))
     assert incoming['rows'][-1][:7]==outgoing['rows'][0][:7]
     surface=sh.union_all([*bands(incoming),*bands(outgoing)])
@@ -1783,6 +1805,7 @@ def ledger(d):
             k=r.get('id',('side' if tag=='side_paths' else 'road')+str(i))
             parts=['포함'] if k in included else []
             if k=="osm_123167427":parts.append("고가 서쪽 굽이는 GSI 양쪽 경계에 맞춰 북쪽으로 이동")
+            if k=="gsi_rdcl_228":parts.append("건물을 가로지르는 원선 대신 GSI 양쪽 경계 사이로 이동·건물 뒤 회차 근거 없음")
             if k=="side28":parts.append("N122·124 철길 옆 평길로 이동·계단 중간 연결 제외")
             if k in aliases:parts.append('통합 '+aliases[k])
             if k in why:parts.append(why[k].replace(',','·'))
