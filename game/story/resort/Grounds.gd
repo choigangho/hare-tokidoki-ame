@@ -9,7 +9,7 @@ const EAST := 16.
 const NEAR := 6.1
 const FAR := 24.4
 ## 정원에서 할아버지가 앉은 자리. 조작 없는 장면(bulb/Bulb.tscn)도 이 자리에서 열린다.
-const BULB := Vector3(-19.6,Y,14.)
+const BULB := Vector3(-19.6,Y,16.4)
 const TAGS := [["3월",2],["5월",4],["8월",3],["11월",3]]
 ## 모래밭의 불꽃놀이 자리
 const SHORE := Vector3(0,-16.13,54.)

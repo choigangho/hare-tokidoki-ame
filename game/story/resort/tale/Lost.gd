@@ -35,6 +35,7 @@ func guests() -> void:
 		party = HareResortParty.new()
 		t.add_child(party)
 	party.visible = true
+	t.bed("bed_feast",Vector3(0,2.5,-12.),0.,9.)
 	var m := func(name_: String) -> HareTaleMate: return t.mate(name_)
 	t.chat(m.call("judge"),m.call("lady"),Vector3(4.5,0,-14.2),100.)
 	t.glass_for(m.call("judge"))
@@ -537,6 +538,7 @@ func night() -> String:
 	a.watch(b.eyes)
 	b.watch(a.eyes)
 	recorder()
+	watchers()
 	var wrappers := [Vector3(2.9,.03,7.4),Vector3(-6.3,.03,1.5),Vector3(-6.7,.03,.7),Vector3(-6.55,.06,-.7)]
 	for i in 4:
 		t.thing(t.ROOM+wrappers[i],Vector3(.035,.008,.03),Color(.9,.25,.2),i*50.,.3)
@@ -547,6 +549,8 @@ func night() -> String:
 		{"at":Vector3(-4.25,HareResort.STAFF+.8,-7.75),"text":"녹음기 누르기","do":press_recorder},
 		{"at":Vector3(4.4,HareResort.STAFF+1.5,-7.86),"text":"도면 보기","do":func() -> void: await t.tell.read_sheet("벽에 붙은 도면","카사네 마을 배수관 정비도\n\n산 위 취수구  →  배수관(안지름 80)  →  바다 쪽 수문\n\n놀이방 뒤 벽: 관을 뚫어 마지막 통에 연결할 것.\n마감은 놀이 기구와 같은 색으로. 손님이 물으면 '공사 중'이라고 답할 것.\n\n모리베 토건","paper")},
 	]
+	rows.append({"at":Vector3(9.85,HareResort.STAFF+1.25,-2.9),"text":"가방 꼬리표 보기","do":func() -> void: await t.tell.read_sheet("가방 꼬리표","하라다   세 분\n8월 14일 입실\n퇴실\n\n\n(맨 앞의 새 가방)\n11월 27일 입실   세 분\n퇴실","note")})
+	rows.append({"at":Vector3(-9.,HareResort.STAFF+1.3,-3.4),"text":"제복 소매 보기","do":func() -> void: await t.say(HareResortTale.THINK,"소매마다 흙이 묻어 있다. 내 것하고 똑같다.")})
 	var pipe := t.resort.playroom.pipe
 	var heard := false
 	while out[0]=="" and not t.leap:
@@ -560,6 +564,7 @@ func night() -> String:
 				call_at = t.clock+4.2
 				called += 1
 				t.murmur(HareResortTale.BOY,"아빠.")
+				HareStoryBank.play(t,"papa_tape",0.,t.ROOM+Vector3(-6.6,.6,.6))
 		elif called==3 and t.clock>call_at-1.6:
 			called = 4
 			t.murmur(HareResortTale.THINK,"…세 번 다 똑같다. 숨 쉬는 데까지.")
@@ -599,6 +604,26 @@ func way_in(p: Vector3) -> Vector3:
 		return t.ROOM+Vector3(pit.position.x,.7,1.92)
 	return t.ROOM+Vector3(3.3,1.,5.) if p.z>5.6 else t.ROOM+Vector3(3.3,.9,3.)
 
+## 낮에 밥을 먹던 식당. 불 꺼진 상마다 직원이 서 있다. 말도 하지 않고, 내가 지나가면 고개만 따라온다.
+func watchers() -> void:
+	var y := HareResort.KIDS
+	var ghosts: Array[HareTaleMate] = []
+	for i in 5:
+		var at: Vector3 = [Vector3(9.3,y,-1.9),Vector3(5.2,y,-2.1),Vector3(6.4,y,.6),Vector3(1.6,y,-.6),Vector3(11.6,y,1.8)][i]
+		ghosts.append(t.mate(["staff","keeper","staff","young","staff"][i],"watch%d"%i).stand(at,[90.,60.,120.,80.,100.][i],"Idle_Loop",true))
+	var song := t.bed("bed_karaoke",HareResortRooms.STAGE+Vector3(0,1.,0),-13.,5.)
+	var mine := ghosts[0].turn_no
+	var turned := false
+	while t.is_inside_tree() and ghosts[0].turn_no==mine:
+		var p := t.body.global_position
+		if not turned and absf(p.y-y)<1.5 and p.x<11.2 and p.z>-8.2:
+			turned = true
+			if is_instance_valid(song):
+				song.stop()
+			for one in ghosts:
+				one.watch(func() -> Vector3: return t.body.now.origin)
+		await t.get_tree().process_frame
+
 func keys_on_table(at: Vector3) -> void:
 	var ring := t.thing(at,Vector3(.05,.012,.03),Color(.1,.1,.11),30.)
 	ring.name = "car_key"
@@ -623,6 +648,7 @@ func recorder() -> void:
 	t.thing(Vector3(4.4,HareResort.STAFF+1.5,-7.885),Vector3(.9,.62,.01),Color(.78,.84,.88))
 
 func press_recorder() -> void:
+	HareStoryBank.play(t,"papa_tape",0.,Vector3(-4.25,HareResort.STAFF+.8,-7.7))
 	await t.say(HareResortTale.BOY,"아빠.")
 	await t.say(HareResortTale.THINK,"놀이방에서 들은 그 목소리다.")
 	await t.tell.read_sheet("녹음테이프 셋","하라다, 여, 7세\n\n\n(다른 하나에는 이름 없이 날짜만)\n8월\n\n\n(맨 위의 새것)\n하루, 남, 6세","note")

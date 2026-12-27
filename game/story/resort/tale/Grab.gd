@@ -55,7 +55,7 @@ func take(p: Vector3) -> void:
 	t.beacon = Vector3.INF
 	for i in 5:
 		HareStoryBank.play(t,"ball",5.-i,t.body.global_position,.8+i*.08)
-	HareStoryBank.play(t,"fall",-4.,t.body.global_position)
+	HareStoryBank.play(t,"ball_burst",0.,at)
 	HareStoryBank.play(t,"breath_in",6.)
 	t.body.kick_speed += Vector2(3.,1.)
 

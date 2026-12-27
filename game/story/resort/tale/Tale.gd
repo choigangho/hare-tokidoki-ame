@@ -50,6 +50,8 @@ var shot_now := {}
 var over := false
 var things: Array[Node3D] = []
 var cups: Array = []
+## 그 대목에서만 달리 부르는 이름. 정원의 사장은 할아버지다.
+var titles := {}
 
 func _ready() -> void:
 	var orders := OS.get_cmdline_user_args()
@@ -131,6 +133,9 @@ func run() -> void:
 		if said is String and said!="":
 			how = said
 			break
+		# 한 대목만 해 보는 검사
+		if "--one" in OS.get_cmdline_user_args():
+			break
 	over = true
 	finished.emit(how)
 
@@ -186,6 +191,7 @@ func clear() -> void:
 	for one in things:
 		one.queue_free()
 	things.clear()
+	titles.clear()
 	cups.clear()
 	resort.playroom.shine(true)
 	resort.playroom.close_up(false)
@@ -243,7 +249,7 @@ func say(who: Variant,text: String,seconds := 0.) -> void:
 	if who is HareTaleMate:
 		who.talking = clock+long-.3
 		name_ = mates.find_key(who)
-		name_ = {"mother":HER,"child":BOY,"judge":"손님","staff":"직원","keeper":"지배인","officer":"경찰","partner":"경찰","father":ME,"boss":"사장"}.get(name_,name_)
+		name_ = titles.get(name_,{"mother":HER,"child":BOY,"judge":"손님","staff":"직원","keeper":"지배인","officer":"경찰","partner":"경찰","father":ME,"boss":"사장"}.get(name_,"손님"))
 	elif who is String:
 		name_ = who
 	# 장면에서는 앞 대사가 남아 있으면 치우고 화면과 맞춘다. 마우스를 누르면 다음 대사로 넘어간다.
@@ -436,6 +442,18 @@ func lead(one: HareTaleMate,points: Array,calls: Array) -> void:
 	beacon = Vector3.INF
 
 # --- 물건 ---
+
+## 그 대목 동안 깔아 두는 소리
+func bed(name_: String,at: Vector3,db := 0.,unit := 6.) -> AudioStreamPlayer3D:
+	var voice := HareStoryBank.loop(self,name_,at,db,unit)
+	things.append(voice)
+	return voice
+
+## 손에 들린 물건. 손을 따라다닌다.
+func carry_in_hand(one: HareTaleMate,what: Node3D) -> void:
+	add_child(what)
+	things.append(what)
+	cups.append([what,one])
 
 ## 거친 상자 하나. 떨어진 양말, 휴대폰 같은 작은 것에 쓴다.
 func thing(at: Vector3,size: Vector3,tint: Color,yaw := 0.,shine := 0.) -> MeshInstance3D:
