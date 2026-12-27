@@ -167,17 +167,19 @@ func run() -> void:
 					fails += 1
 					print("PARK BLOCK ",path[0]," ",side," ",direction)
 				path.reverse()
-	# Both deck ramps and the continuous OSM footway across the avenue.
-	var waterfront := PackedVector3Array()
-	for row in by_id["road63:quay"].footway:
-		waterfront.append(lab.point(row))
-	for direction in 2:
-		turns += 1
-		if not walk_path(waterfront):
-			fails += 1
-			print("SIDEWALK BLOCK ",direction," ",lab.foot)
-		waterfront.reverse()
-	for pair in [["road80","road80:west"],["road80:front","road80:gate"],
+	# Follow both OSM sidewalk traces on the shared paving.
+	for avenue in ["road63:quay","osm_1033108545.0:11"]:
+		var sidewalk := PackedVector3Array()
+		for row in by_id[avenue].footway:
+			sidewalk.append(lab.point(row))
+		for direction in 2:
+			turns += 1
+			if not walk_path(sidewalk):
+				fails += 1
+				print("SIDEWALK BLOCK ",avenue," ",direction," ",lab.foot)
+			sidewalk.reverse()
+	for pair in [["rail:carriageway","rail:cross"],["road73", "road73:rail"], ["road88", "road88:east"], ["road89:2", "road89:0"], ["road91:1", "road91:2"], ["road90", "osm_1033108545.0:11"], ["rail:front", "rail:approach"],
+			["road80","road80:west"],["road80:front","road80:gate"],
 			["road92","osm_465916998.0"],["road77:screen","road77"],["road81:coast","road81"],
 			["road76:market","road76:2"],["road79:alley","road79"],["road85:entry","road85:0"],["road85:mid","road85:1"],["road82","road82:bend"],["road86","road86:east"],
 			["LN020","LN020:pier"],["LN093","LN093:pier"],
@@ -198,26 +200,30 @@ func run() -> void:
 					fails += 1
 					print("LINK BLOCK ",pair," ",direction," ",side)
 				route.reverse()
-	# Walk the shopping street at a constant lateral fraction. Crossing
-	# the surveys should not require steering back to a graph node.
-	for side in [.10,.5,.90]:
-		var straight := PackedVector3Array()
-		for key in ["road80:west","road80:front","road80:gate","road92","osm_465916998.0","osm_465927337.0:2"]:
-			var rows: Array = by_id[key].rows
-			if key in ["road80:west","road80:gate","osm_465916998.0"]:
-				for j in range(rows.size()-1,0,-1):
-					if j == rows.size()-1 and not straight.is_empty():
-						continue
-					straight.append(across(rows[j],1.0-side))
-			else:
-				for row in rows.slice(1):
-					straight.append(across(row,side))
-		for direction in 2:
-			turns += 1
-			if not walk_path(straight):
-				fails += 1
-				print("ARCADE EDGE BLOCK ",side," ",direction)
-			straight.reverse()
+	# Stay on each margin across the survey boundary without steering to
+	# graph nodes. Consecutive arms meet on the same reversed section.
+	for corridor in [
+			["road80:west","road80:front","road80:gate","road92","osm_465916998.0","osm_465927337.0:2"],
+			["road73:rail","road88","road88:east","road90","osm_1033108545.0:11","rail:front",
+			 "rail:approach","rail:carriageway","rail:cross","osm_1033108545.0:10"]]:
+		for side in [.10,.5,.90]:
+			var straight := PackedVector3Array()
+			for index in corridor.size():
+				var rows: Array = by_id[corridor[index]].rows
+				if index % 2 == 0:
+					for j in range(rows.size()-1,0,-1):
+						if j == rows.size()-1 and not straight.is_empty():
+							continue
+						straight.append(across(rows[j],1.0-side))
+				else:
+					for row in rows.slice(1):
+						straight.append(across(row,side))
+			for direction in 2:
+				turns += 1
+				if not walk_path(straight):
+					fails += 1
+					print("EDGE BLOCK ",corridor[0]," ",side," ",direction)
+				straight.reverse()
 	# Stop inside the blind aisle and verify that a further input cannot
 	# continue through the back or onto the parallel lane.
 	var aisle: Array = by_id["cycle-aisle"].rows

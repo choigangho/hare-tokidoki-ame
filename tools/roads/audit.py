@@ -9,7 +9,10 @@ from inspect_roads import audit,bands
 
 def check_waterfront(by_id):
     # The first section of a shared arm is a routing guide only.
-    keys=('road63:1','road63:quay','road64','road84','road84:plaza','road62',
+    keys=('road73','road73:rail','road88','road88:east','road89:0','road90','road91:2',
+          'osm_1033108545.0:11','osm_1463673881.0','rail:front','rail:approach','rail:carriageway',
+          'rail:cross','osm_1463673880.0:2','osm_1033108545.0:10','osm_307662536.0',
+          'road63:1','road63:quay','road64','road84','road84:plaza','road62',
           'road82','road82:bend','road83','road72','road79','road79:alley','road76:2','road76:market','road77',
           'road80:west','road80:front','road80:gate','parking-screen','road89:2','road92',
           'osm_465916998.0','osm_308674462.0','road91:1','osm_465927337.0:2',
@@ -26,7 +29,8 @@ def check_waterfront(by_id):
     for i,k in enumerate(keys):
         for j in keys[:i]:
             assert surfaces[k].intersection(surfaces[j]).area<1e-6,(k,j)
-    for a,b in [('road80','road80:west'),('road80:front','road80:gate'),
+    for a,b in [('rail:carriageway','rail:cross'),('road73', 'road73:rail'), ('road88', 'road88:east'), ('road89:2', 'road89:0'), ('road91:1', 'road91:2'), ('road90', 'osm_1033108545.0:11'), ('rail:front', 'rail:approach'),
+                ('road80','road80:west'),('road80:front','road80:gate'),
                 ('road92','osm_465916998.0'),('road77:screen','road77'),('road81:coast','road81'),
                 ('road76:market','road76:2'),('road79:alley','road79'),('road85:entry','road85:0'),
                 ('road85:mid','road85:1'),('road82','road82:bend'),('road86','road86:east'),
@@ -65,6 +69,10 @@ def check_waterfront(by_id):
     assert by_id['road91:1']['rows'][1][3:7]==[384.61,124.6,385.35,124.97]
     assert sum(by_id['parking-screen']['nodes'][1] in e['nodes'] for e in by_id.values())==1
     paved=sh.union_all(list(surfaces.values()))
+    rail=by_id['osm_1033108545.0:11']['footway']
+    trace=next(p for p in base['paths'] if p['id']=='w1463673880')['pts'][:4]
+    assert [r[:2] for r in rail]==trace
+    assert paved.difference(surfaces['osm_307662536.0']).covers(sh.LineString(trace))
     bed=sh.Polygon([(256.23,-20.2),(253.2,-25.51),(258.78,-28.65)])
     assert paved.intersection(bed.buffer(-.025)).area<1e-6
     route=sh.LineString([r[:2] for r in by_id['road63:quay']['footway']])
@@ -244,7 +252,7 @@ def check(d):
     assert by_id['road35:park']['rows'][-1][:7]==west[:3]+west[5:7]+west[3:5]
     assert by_id['LN010:1']['rows'][1][3:7]==[11.32,16.96,8.73,17.06]
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==30
+    assert len(patches)==35
     for owner in patches:
         n=owner['nodes'][0]
         outline=owner['junction']
@@ -254,6 +262,7 @@ def check(d):
         expected={'LN058':3,'LN060':3,'LN120':3,'w751921469':3,'road35:park':3,
                   'paving-sign':3,'paving-cross-back':3,'paving-west':3,'paving-return':3,'paving-offset':3,
                   'w680493171-0':3,'road84:plaza':3,'road63:quay':5,'LN007':3,'road86':3,'road86:east':3,'road85:mid':3,'road79:alley':3,'road81:coast':3,
+                  'road73:rail':3,'road88:east':3,'osm_1033108545.0:11':3,'rail:approach':3,
                   'road80:west':3,'road80:gate':3}
         assert len(arms)==expected.get(owner['id'],4) and sorted(e['mouth'] for e in arms)==sorted(owner['open_sides'])
         grid=d['ground']
