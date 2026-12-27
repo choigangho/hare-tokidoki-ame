@@ -109,6 +109,35 @@ func wreck(much := 1.) -> void:
 	if pane:
 		(pane.material_override as ShaderMaterial).set_shader_parameter("crack",much)
 
+## 앞유리의 피. k 는 와이퍼가 움직인 정도(0 서 있음, 1 끝까지, 2 돌아옴). done 이면 이미 문질러 놓은 유리다. furnish() 뒤에 쓴다.
+var blades: Array[Node3D] = []
+func blood(much: float,k := 0.,done := false,run := 0.) -> void:
+	if blades.is_empty():
+		var rubber := flat(Color("0b0b0b"),.8)
+		for x: float in [-.50,.10]:
+			# 유리를 눕힌 면 위에서 돈다.
+			var seat := Node3D.new()
+			seat.position = Vector3(x,.955,-1.0)
+			seat.rotation.x = -atan2(.68,.38)
+			add_child(seat)
+			var arm := Node3D.new()
+			seat.add_child(arm)
+			for part: Array in [[Vector3(.17,0,.022),Vector3(.34,.014,.010)],[Vector3(.33,0,.012),Vector3(.46,.010,.014)]]:
+				var bit := MeshInstance3D.new()
+				var box := BoxMesh.new()
+				box.size = part[1]
+				bit.mesh = box
+				bit.material_override = rubber
+				bit.position = part[0]
+				arm.add_child(bit)
+			blades.append(arm)
+	var turn := .06+1.80*(1.-absf(1.-clampf(k,0.,2.)))
+	for arm in blades:
+		arm.rotation.z = turn
+	var mat := pane.material_override as ShaderMaterial
+	for pair: Array in [["blood",much],["smear",1. if done or k>=1. else 0.],["sweep",turn if k>0. else 0.],["run",run]]:
+		mat.set_shader_parameter(pair[0],pair[1])
+
 ## 끌어내고 부딪힐 수 있게 충돌 모양을 단다. 짐칸은 비어 있다.
 func solid() -> StaticBody3D:
 	var hard := StaticBody3D.new()
