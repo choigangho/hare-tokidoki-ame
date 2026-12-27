@@ -531,7 +531,6 @@ func unearthed() -> void:
 func read_map() -> void:
 	reach("tree")
 	tell.found("pipe_map","손으로 그린 배수관 지도","윗동네 수문 → 산속 → 아랫동네 → 바다\n\n· 관은 하나로 이어져 있다. 어른도 기어서 들어갈 굵기\n· 2년 전부터 윗입구에 쇠창살. 자물쇠는 모리베 토건\n· 아랫동네 출구는 이제 리조트 놀이방 밑이다\n\n(귀퉁이에 빨간 연필로)  그날 밤 수문은 잠겨 있었다. 당번이던 내가 안다.","note")
-	think("…그 남자가 여기서 지냈구나.")
 	reach("house")
 
 func read_note() -> void:
@@ -651,11 +650,24 @@ func answer() -> void:
 		if over:
 			return
 	called = true
-	body.busy = 0.
 	reach("race")
-	await get_tree().create_timer(1.,false,true).timeout
-	if not over:
-		think("…이걸 보면 아무도 못 덮는다.")
+	# 전화를 내리면 눈이 저절로 구덩이로 간다. 파낸 사람이 이쪽을 올려다보고 있다.
+	var way := (body.global_position-pit)*Vector3(1,0,1)
+	way = way.normalized() if way.length()>.1 else Vector3.BACK
+	body.peer_at = pit+way*.42+Vector3.UP*.72
+	# 전화를 받는 사이에 이쪽으로 돌아앉아 있다.
+	lay_body()
+	var gleam := lamp(pit+way*.35+Vector3.UP*.45,1.8,.9,Color(.9,.95,1.))
+	work(4.6,func(t: float) -> void:
+		watch(pit+Vector3.DOWN*.3)
+		body.peer = smoothstep(.05,.4,t)*smoothstep(1.,.78,t)
+		body.figure.visible = body.peer<.2
+		if t>.42 and not said.has("proof"):
+			said.proof = true
+			think("…이걸 보면 아무도 못 덮는다."),func() -> void:
+		body.peer = 0.
+		gleam.queue_free()
+		body.figure.visible = true)
 
 func drive_off() -> void:
 	body.busy = 9.

@@ -2,7 +2,7 @@ class_name HareBareHands extends HareTrek
 ## 사람들이 떠난 신사 마당. 뿌리 틈에서 기어 나와 갓 메운 자리를 맨손으로 판다. 세 번 파면 두 사람이 나오고, 그때는 등 뒤에 사람들이 서 있다.
 ## 켜기: Godot --path game res://story/below/Dig.tscn
 ## 한 번 누르면 세 번씩 긁어낸다. [메워진 정도, 안내]
-const TURNS := [[.7,"맨손으로 파기"],[.36,"더 깊이 파기"],[.13,"마저 파기"]]
+const TURNS := [[.7,"맨손으로 파기"],[.36,"더 깊이 파기"],[.03,"마저 파기"]]
 var shrine := HareShrine.new()
 var mother: HareStoryPerson
 var child: HareStoryPerson
@@ -35,6 +35,9 @@ func build() -> void:
 	add_child(lid)
 	mother = laid("mother",Vector3(.12,-.96,-.27),PI/2.)
 	child = laid("child",Vector3(-.1,-.96,.33),-PI/2.)
+	# 배와 다리 위에 덜 걷힌 흙. 몸은 이어져 보인다.
+	hump(form,Vector3(.42,-.98,-.3),.32,.3,"soil")
+	hump(form,Vector3(-.5,-.98,.3),.22,.24,"soil")
 
 # 반듯이 누운 몸. 머리가 way 쪽을 본다.
 func laid(who: String,at: Vector3,way: float) -> HareStoryPerson:
@@ -47,6 +50,7 @@ func laid(who: String,at: Vector3,way: float) -> HareStoryPerson:
 	var small := one.scale
 	one.basis = Basis(Vector3.UP,way)*Basis(Vector3.RIGHT,-PI/2.)
 	one.scale = small
+	one.set_every("mud",.95)
 	one.position = at+one.basis.y.normalized()*-tall*.5+Vector3.UP*.08
 	return one
 

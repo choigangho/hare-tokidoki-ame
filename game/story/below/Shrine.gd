@@ -9,6 +9,8 @@ const STONE := Vector3(0,.45,-3.5)
 const PEEP := Vector3(0,.84,8.35)
 ## 나무 밑동 속에 서는 자리
 const NEST := Vector3(0,0,9.)
+## 밑동 왼쪽의 좁은 틈
+const CRACK := Vector3(-.8,.9,9.)
 ## 틈 바깥, 마당으로 나와 서는 자리
 const OUT := Vector3(0,0,7.)
 const DARK := Color(.06,.05,.05)
@@ -67,6 +69,11 @@ func hall() -> void:
 	# 뿌리 틈과 나무 밑동
 	burrow.dig(Vector2(-.4,7.6),Vector2(.4,8.4),ground,1.15,["soil","bark","bark"],.0)
 	burrow.dig(Vector2(-.8,8.4),Vector2(.8,9.6),ground,2.3,["soil","bark","bark"],.12)
+	# 밑동 왼쪽의 좁은 틈. 몸이 작은 사람만 옆으로 빠져 마당 왼쪽 골목으로 돌아 나간다.
+	burrow.dig(Vector2(-2.4,8.8),Vector2(-.8,9.2),ground,1.7,["soil","bark","bark"],0.)
+	burrow.dig(Vector2(-2.4,8.),Vector2(-2.,8.8),ground,1.7,["soil","bark","bark"],0.)
+	for z: float in [8.82,9.18]:
+		form.root("bark",PackedVector3Array([Vector3(-.92,-.05,z),Vector3(-.95,.8,z+(9.-z)*.12),Vector3(-.9,1.75,z)]),PackedFloat32Array([.1,.085,.11]))
 	if back:
 		burrow.pass_through(Vector2(-.4,9.6),Vector2(.4,10.))
 	burrow.build()
