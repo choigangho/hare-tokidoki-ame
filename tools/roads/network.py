@@ -238,6 +238,7 @@ def generate(cache,expand):
     arcade_walk.connect(g)
     station_front.shop_row(g)
     grove_landing.shrine_side(g)
+    grove_landing.ridge_fork(g)
     compact(g)
     g.save(area)
     return g

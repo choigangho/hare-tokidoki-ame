@@ -106,3 +106,62 @@ def shrine_side(g):
     up['rows'].insert(1,section(c[1][5:7],b[-2][5:7],13.47))
     up.update(shared_start=True,keep_sections=True,
               source='field: upper_lane.py + w307858902 / recessed landing rim estimated')
+
+
+def ridge_fork(g):
+    """Above N012, GSI 2221 wraps a single three-way stair landing."""
+    from arcade_end import junction
+    by={e['id']:e for e in g.edges}
+    if 'LN022' not in by:return
+    west,south,north,path=[by[k] for k in ('LN022','LN041','LN108','side2')]
+    arm=junction(g,(275.02,289.22,46.298),[
+        [274.07,288.075],[274.07,289.654],[274.67,289.68],
+        [276.60,290.02],[276.82,289.37],[274.56,288.08]],
+        'GSI 2221 above N012 / lane_net + DEM1 / landing and treads estimated')
+
+    # West GSI strip runs almost level in plan, then bends round
+    # B2076. Leave a short rest before entering the narrow access.
+    tip=section((271.14,289.15),(271.66,289.69),47.693)
+    run=[]
+    for row,(x,y,u,v) in zip(west['rows'][-3::-1],[
+            (273.82,288.073,273.82,289.643),(273.55,288.07,273.55,289.63),
+            (273.28,288.067,273.29,289.62),(273.01,288.065,273.05,289.61),
+            (272.74,288.062,272.82,289.60),(272.46,288.06,272.60,289.59),
+            (272.15,288.067,272.39,289.58),(271.85,288.13,272.19,289.57),
+            (271.56,288.30,272.00,289.58)],strict=True):
+        run.append(section((x,y),(u,v),row[2],1))
+    run.append(tip)
+    arm(west,0,run,west['nodes'][0])
+    path['rows']=[tip.copy(),
+                  section((270.98,289.42),(271.52,289.90),47.693),
+                  section((270.82,289.74),(271.39,290.22),47.693),
+                  section((270.67,290.03),(271.20,290.59),47.693),
+                  section((270.56,290.22),(270.95,290.89),47.693),
+                  section((270.43,290.32),(270.62,291.05),47.693),
+                  section((270.22,290.37),(270.27,291.12),47.693),
+                  section((269.81,290.34),(269.81,291.16),47.693),
+                  path['rows'][-1]]
+    path.update(source='field: B2071 approach around B2076 / width estimated',keep_sections=True)
+
+    # Follow the two distinct curbs of the north arm to the blunt end.
+    run=[]
+    for row,(x,y,u,v) in zip(north['rows'][1:],[
+            (274.49,290.16,276.46,290.43),(274.29,290.69,276.28,290.96),
+            (274.09,291.22,276.10,291.49),(273.89,291.75,275.90,292.08),
+            (273.70,292.26,275.70,292.62),(273.55,292.81,275.49,293.16),
+            (273.15,293.72,274.99,294.47)],strict=True):
+        run.append(section((x,y),(u,v),row[2],row[7]))
+    arm(north,2,run,g.node(run[-1][:2],run[-1][2])[0])
+
+    # The next flight descends between diverging GSI lines. Keep its
+    # existing vertical profile and the lower tie-in by N012 intact.
+    run=south['rows'][1:]
+    for i,(x,y,u,v) in enumerate([
+            (276.91,289.10,274.62,287.86),(277.00,288.84,274.69,287.65),
+            (277.09,288.59,274.78,287.44),(277.18,288.35,274.87,287.23),
+            (277.27,288.11,274.97,287.02),(277.37,287.87,275.08,286.81),
+            (277.47,287.63,275.18,286.60),(277.58,287.40,275.29,286.39)]):
+        run[i]=section((x,y),(u,v),run[i][2],1)
+    source=south['source']
+    arm(south,4,run,south['nodes'][1])
+    south['source']+=' / lower '+source
