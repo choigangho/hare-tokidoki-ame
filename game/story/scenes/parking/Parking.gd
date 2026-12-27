@@ -62,7 +62,7 @@ func play_me() -> void:
 	p.look = [[7.0,9.6,.4,func(_t: float) -> Vector3: return Vector3(1.0,.9,-.6)],[9.9,13.6,.35,func(_t: float) -> Vector3: return m.spot("Head")+Vector3(0,.08,0)],
 		[13.9,19.8,.5,func(_t: float) -> Vector3: return photo.position],[20.1,22.7,.4,func(_t: float) -> Vector3: return m.spot("Head")+Vector3(0,.08,0)],
 		[23.1,24.9,.5,func(_t: float) -> Vector3: return Vector3(.5,1.1,-1.)],[25.2,36.8,.3,func(_t: float) -> Vector3: return m.spot("Head")],
-		[39.,41.7,.01,func(_t: float) -> Vector3: return m.spot("Head")],[42.0,43.2,.35,func(_t: float) -> Vector3: return Vector3(5.,1.0,2.2)],[43.3,44.4,.3,func(_t: float) -> Vector3: return Vector3(6.,1.15,-2.4)],
+		[39.,41.7,.01,func(_t: float) -> Vector3: return m.spot("Head")],[42.0,43.2,.35,func(_t: float) -> Vector3: return Vector3(5.,.95,.1)],[43.3,44.4,.3,func(_t: float) -> Vector3: return Vector3(6.,1.15,-2.4)],
 		[44.5,46.9,.01,func(_t: float) -> Vector3: return Vector3(0,.45,1.6)],[47.0,48.,.35,func(_t: float) -> Vector3: return Vector3(4.,.6,.6)],[52.2,55.8,.01,func(_t: float) -> Vector3: return Vector3(0,.5,1.5)]]
 	# 오른손: 주머니에서 열쇠, 잡힌 손목, 밀치기. 왼손: 막기, 밀치기
 	p.hold.r = [[6.7,8.7,.45,func(t: float) -> Vector3: return Vector3(1.90,.98,1.36).lerp(Vector3(2.02,1.0,.92),HareStoryActing.ease_in((t-7.1)/.5))],
@@ -239,7 +239,7 @@ func eye_gap(eye: Vector3) -> float:
 func sound() -> void:
 	var here := "res://story/scenes/parking/sound/"
 	var step := "res://assets/audio/sfx/step_concrete_%d.ogg"
-	cues = [[0.,here+"night.ogg",-9.],[0.,here+"hum.ogg",-6.,lot.hum_at]]
+	cues = [[0.,here+"night.ogg",-20.],[0.,here+"hum.ogg",-20.,lot.hum_at]]
 	for k in 9:
 		cues.append([.18+k*.655,step % (k%4),-11.+k*.6])
 	for k in 5:
