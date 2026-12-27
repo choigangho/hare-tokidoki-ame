@@ -6,12 +6,14 @@ const WIDE := Vector2(-30,30)
 const DEEP := Vector2(-60,16)
 const GRID := .4
 const PIECE := 24
-const TOP := 10.
+## 다 오른 높이와, 거기까지 오르는 거리. 끌고 가는 길이 지루하지 않게 짧다.
+const TOP := 4.8
+const RUN := 10.5
 ## 골을 다 오르면 나오는, 기울기가 누그러진 숲의 가운데와 반쪽 크기
-const SHELF := Vector2(0,-41.5)
+const SHELF := Vector2(-.5,-29.)
 const BROAD := Vector2(8.5,9.5)
 ## 골이 굽어 오르는 줄. 땅과 나무를 놓을 때만 쓰고 눈에는 보이지 않는다.
-const HOLLOW: Array[Vector2] = [Vector2(.2,-7.6),Vector2(-1.4,-12.),Vector2(-5.2,-16.5),Vector2(-6.6,-21.5),Vector2(-2.6,-26.3),Vector2(3.2,-30.8),Vector2(3.,-36.),Vector2(1.,-41.)]
+const HOLLOW: Array[Vector2] = [Vector2(.2,-7.6),Vector2(-1.2,-11.),Vector2(-3.6,-14.4),Vector2(-3.4,-18.6),Vector2(-1.4,-23.),Vector2(-.6,-29.)]
 ## 차가 선 자리. 도로를 여기에 맞춰 놓는다.
 const CAR := Vector3(5.7,.02,-4.95)
 ## 도로 건너 골짜기 쪽 비탈의 단면(z, 높이). HareStoryRoad 의 길섶과 같다.
@@ -96,9 +98,9 @@ func rise(x: float,z: float) -> float:
 	var deep := verge(x)-z+.3
 	if deep<=0.:
 		return 0.
-	var t := deep/22.
+	var t := deep/RUN
 	var h := TOP*(t*.82+.18*(1.-pow(1.-t,3.))) if t<1. else TOP
-	return h+clampf(deep-22.,0.,20.)*.05+maxf(0.,-52.-z)*.6
+	return h+clampf(deep-RUN,0.,20.)*.05+maxf(0.,-52.-z)*.6
 
 func shape(x: float,z: float) -> float:
 	if z>VALLEY[0].x:
@@ -273,7 +275,7 @@ func wall_off(from: Vector3,to: Vector3,surface := "") -> void:
 # --- 골을 가로지르는 뿌리, 쓰러진 나무 ---
 
 func roots() -> void:
-	for spot: Array in [[10.,1.],[17.5,-1.],[26.,1.]]:
+	for spot: Array in [[6.5,1.]]:
 		var at := on_hollow(spot[0])
 		var way := (on_hollow(spot[0]+.5)-at).normalized()
 		var side := Vector2(-way.y,way.x)*float(spot[1])
@@ -287,17 +289,6 @@ func roots() -> void:
 				points.append(Vector3(p.x,ground(p.x,p.y)+lerpf(.05,-.06,t)+.03*sin(t*9.+n),p.y))
 				thick.append(lerpf(.085,.022,t)*(1. if n==0 else .7))
 			form.root("bark",points,thick)
-	# 반쯤 묻힌 통나무. 넘어서 끌고 간다.
-	var at := on_hollow(22.)
-	var way := (on_hollow(22.5)-at).normalized()
-	var side := Vector2(-way.y,way.x).rotated(.25)
-	var points := PackedVector3Array()
-	var thick := PackedFloat32Array()
-	for i in range(9):
-		var p := at+side*(i/8.*5.2-2.2)
-		points.append(Vector3(p.x,maxf(ground(p.x,p.y),ground(at.x,at.y)-.1)-.03,p.y))
-		thick.append(.13-.004*i)
-	form.root("bark",points,thick)
 
 func on_hollow(far: float) -> Vector2:
 	for i in range(line.size()-1):
@@ -319,7 +310,7 @@ func wood() -> void:
 			soil.set_shader_parameter(key[0],grove.picture(key[1],key[2]))
 	var lots := {}
 	# [수, 골 바닥에서 떨어진 거리, 서로 떨어진 거리, 줄기 반지름, 종류]
-	for rule: Array in [[185,1.15,2.3,.3,["sugi0","sugi1","sugi2"]],[18,1.6,2.4,.2,["shii0","shii1"]],[80,1.8,1.,.05,["young0","young1"]]]:
+	for rule: Array in [[150,1.7,2.3,.3,["sugi0","sugi1","sugi2"]],[18,1.9,2.4,.2,["shii0","shii1"]],[60,1.8,1.,.05,["young0","young1"]]]:
 		var made := 0
 		for n in range(5000):
 			if made>=rule[0]:
@@ -336,7 +327,7 @@ func wood() -> void:
 			trunks.append(Vector3(p.x,p.y,float(rule[3])*size))
 			stem(stand.origin,float(rule[3])*size)
 			made += 1
-	for rule: Array in [["fern",420,.2,3],["shrub",150,1.5,2],["tuft",420,.3,3],["litter",420,.5,3],["twigs",60,.7,2],["stone",30,1.1,3]]:
+	for rule: Array in [["fern",260,.2,3],["shrub",110,1.5,2],["tuft",220,.3,3],["litter",200,.5,3],["twigs",40,.7,2],["stone",30,1.1,3]]:
 		var kind: String = rule[0]
 		var made := 0
 		for n in range(6000):
@@ -371,12 +362,12 @@ func bamboo_grass() -> void:
 	thicket = ShaderMaterial.new()
 	thicket.shader = preload("Thicket.gdshader")
 	var cells := {}
-	for n in range(19500):
+	for n in range(11000):
 		var p := Vector2(dice.randf_range(-20,20),dice.randf_range(-54,-6.5))
-		if n>=15000:
+		if n>=8000:
 			p = SHELF+Vector2(dice.randf_range(-1.,1.),dice.randf_range(-1.,1.))*(BROAD+Vector2.ONE*2.)
 		elif n%5<2:
-			p = on_hollow(dice.randf_range(0.,38.))+Vector2(dice.randf_range(-3.2,3.2),dice.randf_range(-1.,1.))
+			p = on_hollow(dice.randf_range(0.,20.))+Vector2(dice.randf_range(-3.2,3.2),dice.randf_range(-1.,1.))
 		var far := minf(away(p),off_shelf(p)+1.4)
 		if p.y>verge(p.x)-.35 or p.y>verge(p.x)-1. and gate(p.x)<.5:
 			continue
@@ -433,6 +424,30 @@ func flatten(p: Vector3,way: Vector3,reach := .42) -> void:
 					batch.set_instance_transform(one[2],at)
 			if stalks.has(cell):
 				stalks[cell] = left
+
+## 그 둘레의 풀과 떨기를 가운데에서 바깥으로 눕힌다. 파려는 자리가 풀에 가리지 않는다.
+func spread(p: Vector3,reach: float) -> void:
+	for shelf: Dictionary in [stalks,litter]:
+		for i in range(-2,3):
+			for k in range(-2,3):
+				var cell := Vector2i(floori(p.x)+i,floori(p.z)+k)
+				var left: Array = []
+				for one: Array in shelf.get(cell,[]):
+					var at: Transform3D = one[0]
+					var out := (at.origin-p)*Vector3(1,0,1)
+					if out.length()>reach or one.size()>3:
+						left.append(one)
+						continue
+					out = out.normalized() if out.length()>.05 else Vector3.RIGHT
+					# 누우며 바깥으로 조금 밀려난다. 큰 떨기는 납작해진다.
+					at.basis = Basis(Vector3.UP.cross(out),1.25)*at.basis*(.6 if shelf==litter else 1.)
+					at.origin += out*.18
+					for batch: MultiMesh in one[1]:
+						batch.set_instance_transform(one[2],at)
+					# 누운 것도 삽이 닿으면 걷히게 남겨 둔다.
+					left.append([at,one[1],one[2],true])
+				if shelf.has(cell):
+					shelf[cell] = left
 
 ## 사람이 드나드는 구멍 둘레의 풀은 모두 걷는다. 옆에서 드리운 큰 잎이 구멍을 가리지 않는다.
 func clear_round(p: Vector3,reach: float) -> void:

@@ -15,7 +15,8 @@ func build(at: Transform3D) -> void:
 	who.scale = Vector3.ONE
 	add_child(who)
 	who.player.queue_free()
-	who.face(.12,.82)
+	who.die()
+	who.bleed(["head","temple","chest"],.6)
 	skeleton = who.skeleton
 	skeleton.reset_bone_poses()
 	for i in range(skeleton.get_bone_count()):

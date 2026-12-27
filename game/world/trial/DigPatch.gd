@@ -6,6 +6,8 @@ const FIRM := 1.7
 const LOOSE := .85
 const DEEP := 1.7
 var count := 56
+## 한 삽이 넓게 떠내고 쌓는 정도
+var broad := 1.
 var high := PackedFloat32Array()
 var bed := PackedFloat32Array()
 ## 원래 겉흙이면 0, 파헤친 흙이면 1
@@ -85,13 +87,13 @@ func dump_spot(from: Vector3,side: Vector3,way: Vector3) -> Vector3:
 func scoop(p: Vector3,way: Vector3,deep: float,scrape: bool) -> float:
 	var gone := 0.
 	var side := Vector3(-way.z,0,way.x)
-	var wide := .2 if not scrape else .3
-	var long := .21 if not scrape else .32
+	var wide := (.2 if not scrape else .3)*broad
+	var long := (.21 if not scrape else .32)*broad
 	var top := height(p)
 	for k in range(1,count):
 		for i in range(1,count):
 			var by := Vector3(position.x+i*CELL-p.x,0,position.z+k*CELL-p.z)
-			if absf(by.x)>.4 or absf(by.z)>.4:
+			if absf(by.x)>.4*broad or absf(by.z)>.4*broad:
 				continue
 			var far := Vector2(by.dot(side)/wide,(by.dot(way)-.04)/long).length()
 			if far>=1.25:
@@ -110,7 +112,7 @@ func scoop(p: Vector3,way: Vector3,deep: float,scrape: bool) -> float:
 
 # 파낸 흙은 부풀어 1.25배로 쌓인다.
 func heap(p: Vector3,size: float) -> void:
-	var r := .2
+	var r := .2*broad
 	var total := 0.
 	var near := {}
 	for k in range(1,count):
