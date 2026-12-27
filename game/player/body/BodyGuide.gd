@@ -57,6 +57,8 @@ func _process(dt: float) -> void:
 			line = "E  삽 들기"
 		elif body.shovel.held:
 			line = "F 또는 왼쪽 단추  땅 파기   E  꽂아 두기"
+		elif body.ledge.is_finite() and body.act==HareBody.Act.WALK:
+			line = "E  오르기"
 	if body.notice!="":
 		told = maxf(1.6,body.notice.length()*.16)
 		prompt.text = body.notice

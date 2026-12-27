@@ -21,8 +21,16 @@ const LIST := [
 	["shrine","11  신사","res://story/scenes/shrine/Shrine.tscn","","숨어서 다 보았다."],
 	["dig","12  흙","res://story/below/Dig.tscn","","사람들이 떠난 뒤 손으로 팠다."],
 	["buried","13  끝","res://story/scenes/buried/Buried.tscn","","끝"]]
+## 갈린 길. 장면이 finished 로 이 말을 내고 그 장면이 만들어져 있으면 그리로 간다. 거기서 끝나면 첫 화면으로 돌아간다.
+const ENDS := {"carry":["end_carry","res://story/ends/Carry.tscn"],"flee":["end_flee","res://story/ends/Flee.tscn"],"boss":["end_boss","res://story/ends/Boss.tscn"]}
 var tell := HareStoryTell.new()
 var scene: Node
+## 하는 동안 뒤에서 지어 두는 다음 장면 {name, path, node, task}
+var ahead := {}
+## 관을 지나 넘어온 앞 장면. 되돌아가면 그대로 다시 쓴다. [차례, 장면]
+var parked := []
+var on_end := false
+var shown_for := 0.
 var at := -1
 ## 다음 장면에 넘길 말(예: 지하로 들어간 길)
 var how := ""
@@ -156,12 +164,145 @@ func drop() -> void:
 	if is_instance_valid(scene):
 		scene.queue_free()
 	scene = null
+	if not parked.is_empty():
+		parked[1].free()
+		parked = []
+
+# --- 미리 지어 두기 ---
+
+## 다음 장면을 뒤에서 불러 짓는다. 장면이 build_ahead() 를 가지고 있으면 나무에 붙이기 전에 다른 스레드에서 부른다.
+## 그 안에서는 global_ 로 시작하는 자리, get_tree(), 물리에 묻는 것을 쓰지 않는다.
+func prepare(name_: String) -> void:
+	if ahead.get("name","")==name_ or find(name_)==0 or not ResourceLoader.exists(LIST[find(name_)][2]):
+		return
+	if ahead.get("leaving",false):
+		return
+	ahead.leaving = true
+	await forget()
+	ahead = {"name":name_,"path":LIST[find(name_)][2]}
+	ResourceLoader.load_threaded_request(ahead.path)
+
+func tend() -> void:
+	if ahead.is_empty() or ahead.has("node") or ResourceLoader.load_threaded_get_status(ahead.path)!=ResourceLoader.THREAD_LOAD_LOADED:
+		return
+	var made := (ResourceLoader.load_threaded_get(ahead.path) as PackedScene).instantiate()
+	ahead.node = made
+	dress(made,LIST[find(ahead.name)][3],"")
+	if made.has_method("build_ahead"):
+		ahead.task = WorkerThreadPool.add_task(made.build_ahead,false,"다음 장면 짓기")
+
+func forget() -> void:
+	if ahead.has("task"):
+		while not WorkerThreadPool.is_task_completed(ahead.task):
+			await get_tree().process_frame
+		WorkerThreadPool.wait_for_task_completion(ahead.task)
+	if ahead.has("node"):
+		ahead.node.free()
+	ahead = {}
+
+## 지어 둔 것이 있으면 그것을, 없으면 지금 불러온다.
+func take(name_: String,path: String) -> Node:
+	if ahead.get("name","")==name_:
+		while not ahead.has("node"):
+			tend()
+			await get_tree().process_frame
+		if ahead.has("task"):
+			while not WorkerThreadPool.is_task_completed(ahead.task):
+				await get_tree().process_frame
+			WorkerThreadPool.wait_for_task_completion(ahead.task)
+		var made: Node = ahead.node
+		ahead = {}
+		return made
+	await forget()
+	return (load(path) as PackedScene).instantiate()
+
+func dress(made: Node,part: String,checkpoint: String) -> void:
+	for pair: Array in [["part",part],["checkpoint",checkpoint]]:
+		if pair[1]!="" and made.get(pair[0])!=null:
+			made.set(pair[0],pair[1])
+
+## 관 한가운데처럼 양쪽이 똑같이 보이는 자리에서 어두워지지 않고 한순간에 바꾼다. carry 는 몸의 자리와 눈, 자세, 불빛.
+func slip(to: int,said: String,carry: Dictionary) -> void:
+	changing = true
+	var old := scene
+	var back: bool = said=="back" and not parked.is_empty() and parked[1].has_method("back")
+	var made: Node = parked[1] if back else await take(LIST[to][0],LIST[to][2])
+	if not back:
+		dress(made,LIST[to][3],"통로" if said=="back" else "")
+		if made.get("carry")!=null:
+			made.set("carry",carry)
+		made.connect("finished",next)
+	if back:
+		remove_child(old)
+		old.queue_free()
+		parked = []
+	else:
+		remove_child(old)
+		if not parked.is_empty():
+			parked[1].free()
+		old.set("carry",{})
+		parked = [at,old]
+	at = to
+	how = said
+	scene = made
+	add_child(made)
+	tell.scene = made
+	if back:
+		made.call("back",carry)
+	kept = ""
+	shown_for = 0.
+	var bags: Dictionary = read().get("bags",{})
+	bags[LIST[at][0]] = HareStoryBag.save()
+	write({"at":LIST[at][0],"checkpoint":"","how":how,"bags":bags})
+	changing = false
+	if testing():
+		print("[이어 하기] %.0f초 %s %s (이어서)"%[Time.get_ticks_msec()/1000.,LIST[at][0],how])
+	pilot()
+
+## 엔딩 하나로 갈라진다.
+func branch(said: String) -> void:
+	changing = true
+	on_end = true
+	if testing():
+		print("[이어 하기] %.0f초 %s"%[Time.get_ticks_msec()/1000.,ENDS[said][0]])
+	await tell.dark(.4)
+	drop()
+	scene = await take(ENDS[said][0],ENDS[said][1])
+	scene.connect("finished",func(_what := "") -> void: over(ENDS[said][0]))
+	add_child(scene)
+	tell.scene = scene
+	for i in 3:
+		await get_tree().process_frame
+	tell.light(.8)
+	changing = false
+
+## 끝을 보았다. 본 끝을 적어 두고 첫 화면으로.
+func over(name_: String) -> void:
+	if testing():
+		print("[이어 하기] 끝까지 감 · %.0f초"%(Time.get_ticks_msec()/1000.))
+		get_tree().quit()
+		return
+	var ends: Array = read().get("ends",[])
+	if not name_ in ends:
+		ends.append(name_)
+	write({"ends":ends,"at":LIST[0][0],"checkpoint":""})
+	changing = true
+	await tell.dark(.01)
+	drop()
+	tell.veil_words.text = ""
+	# 소리가 끊긴 뒤의 고요를 그대로 둔다.
+	await get_tree().create_timer(3.).timeout
+	changing = false
+	front()
+	tell.light(1.)
 
 ## fresh 는 앞 장면을 마치고 넘어온 것. 아니면 저장된 때의 주머니로 되돌린다.
 func go(to: int,checkpoint := "",with := "",fresh := false) -> void:
 	if changing:
 		return
 	changing = true
+	on_end = false
+	shown_for = 0.
 	at = to
 	how = with
 	if testing():
@@ -182,9 +323,6 @@ func go(to: int,checkpoint := "",with := "",fresh := false) -> void:
 	await tell.dark(.4)
 	drop()
 	tell.veil_words.text = ""
-	# 앞 장면이 다 비워진 다음에 불러온다(램 8GB).
-	for i in 4:
-		await get_tree().process_frame
 	var spec: Array = LIST[at]
 	if not ResourceLoader.exists(spec[2]):
 		await tell.light(.01)
@@ -192,10 +330,8 @@ func go(to: int,checkpoint := "",with := "",fresh := false) -> void:
 		changing = false
 		next(how)
 		return
-	scene = (load(spec[2]) as PackedScene).instantiate()
-	for pair: Array in [["part",how if how!="" and spec[3]=="" else spec[3]],["checkpoint",checkpoint]]:
-		if pair[1]!="" and scene.get(pair[0])!=null:
-			scene.set(pair[0],pair[1])
+	scene = await take(spec[0],spec[2])
+	dress(scene,how if how!="" and spec[3]=="" else spec[3],checkpoint)
 	scene.connect("finished",next)
 	add_child(scene)
 	tell.scene = scene
@@ -208,26 +344,31 @@ func go(to: int,checkpoint := "",with := "",fresh := false) -> void:
 func next(said := "") -> void:
 	if changing:
 		return
+	if said in ENDS and ResourceLoader.exists(ENDS[said][1]):
+		branch(said)
+		return
+	var carry: Variant = scene.get("carry") if is_instance_valid(scene) else null
+	var to := at-1 if said=="back" else at+1
+	if carry is Dictionary and not carry.is_empty() and to<LIST.size() and ResourceLoader.exists(LIST[to][2]):
+		slip(to,said,carry)
+		return
 	if at+1>=LIST.size():
-		if testing():
-			print("[이어 하기] 끝까지 감 · %.0f초"%(Time.get_ticks_msec()/1000.))
-			get_tree().quit()
-			return
-		write({"done":true,"at":LIST[0][0],"checkpoint":""})
-		# 숨소리가 끊긴 뒤의 고요를 그대로 둔다.
-		changing = true
-		await tell.dark(.01)
-		drop()
-		tell.veil_words.text = ""
-		await get_tree().create_timer(3.).timeout
-		changing = false
-		front()
-		tell.light(1.)
+		over(LIST[at][0])
 		return
 	go(at+1,"",said,true)
 
-func _process(_dt: float) -> void:
-	if is_instance_valid(scene) and not changing:
+func _process(dt: float) -> void:
+	tend()
+	if is_instance_valid(scene) and not changing and not on_end:
+		# 장면이 자리를 잡으면 다음 장면을 뒤에서 짓기 시작한다.
+		shown_for += dt
+		# 장면이 coming 으로 다른 장면을 부르면(되돌아가기 직전처럼) 그것을 짓는다.
+		if shown_for>1.5:
+			var asked: Variant = scene.get("coming")
+			if asked is String and asked!="" and asked!=ahead.get("name",""):
+				prepare(asked)
+			elif at+1<LIST.size() and ahead.is_empty():
+				prepare(LIST[at+1][0])
 		var now: Variant = scene.get("checkpoint")
 		if now is String and now!=kept:
 			kept = now
