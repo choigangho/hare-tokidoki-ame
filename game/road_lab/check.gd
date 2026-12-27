@@ -713,7 +713,8 @@ func run() -> void:
 					trace.reverse()
 	# Walk the two northern forks and both drains of the shaded spur,
 	# including the skew foot of the N276 stairs.
-	for pair in [["LN036","LN023","LN114"],["LN120","LN023","-LN074-outer"],
+	for pair in [["LN121","LN141"],["LN135","LN141"],["LN121","-LN135"],
+			["LN036","LN023","LN114"],["LN120","LN023","-LN074-outer"],
 			["LN036","-LN120"],["LN143","LN074","LN074-outer","LN114"],["LN143","N142","LN053"],
 			["LN043","N072-bend","LN089"],["LN090-high","LN090","N072-bend","N085-turn"],
 			["LN043","-LN090","-LN090-high"],["-LN078","needle","LN090"],["-LN078","needle","-LN090-high"],["-LN089","N085-turn"],
@@ -744,6 +745,21 @@ func run() -> void:
 					fails += 1
 					print("STAIR ROUTE BLOCK ",pair," ",side," ",direction)
 				trace.reverse()
+	# Cross the LN121/LN135 seam on each L-shaped tread without
+	# descending to the lower landing, including the upper approach.
+	for level in [[-.18,37.095],[.16,36.905],[.48,36.715],[.73,36.53]]:
+		var dd: float = level[0]
+		var ss := dd-.96
+		var cross_path := PackedVector3Array()
+		for uv in [Vector2(dd,1.1),Vector2(dd,ss),Vector2(1.3,ss)]:
+			var p: Vector2 = Vector2(192.62,244.15)+uv.x*Vector2(.8,.6)+uv.y*Vector2(.6,-.8)
+			cross_path.append(Vector3(p.x,level[1],-p.y))
+		for direction in 2:
+			turns += 1
+			if not walk_path(cross_path):
+				fails += 1
+				print("SCHOOL ROOF TURN BLOCK ",level," ",direction)
+			cross_path.reverse()
 	# N131: walk both sides from the upper-lane landing onto the ramp
 	# and turn into each exit. Include the school-to-alley turn too.
 	for pair in [["LN073:2","LN051"],["LN073:2","LN059"],["LN051","LN059"]]:

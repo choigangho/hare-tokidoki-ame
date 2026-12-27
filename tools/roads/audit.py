@@ -1310,7 +1310,21 @@ def check(d):
     grade=np.diff(roof[:,:3],axis=0)
     assert np.all(abs(grade[:,2])<=np.where(roof[1:,7],.18,.20*np.linalg.norm(grade[:,:2],axis=1)))
     assert by_id['LN143']['steps']==9 and by_id['LN074-outer']['steps']==31
-    assert len(patches)==175
+    roof_pad=[sh.Polygon(by_id['LN141']['junction'])]
+    for key in ('LN121','LN135','LN141'):
+        e=by_id[key]
+        roof_pad.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
+    upper=by_id['LN135']['rows']
+    entry=next(i for i,r in enumerate(upper) if r[2]==44.57)
+    foot=next(i for i,r in enumerate(upper) if r[2]==38.03)
+    assert sum(r[7] for r in upper[:entry])==3 and foot-entry==39
+    assert all(r[7] for r in upper[entry+1:foot+1])
+    for a,b in zip(by_id['LN121']['rows'][-7:-1],upper[-7:-1],strict=True):
+        assert a[2:5]==[b[2],*b[5:7]]
+    joined=sh.union_all(roof_pad)
+    assert joined.geom_type=='Polygon' and not joined.interiors
+    assert abs(sum(sh.area(roof_pad))-joined.area)<1e-6
+    assert len(patches)==176
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']
@@ -1337,7 +1351,7 @@ def check(d):
         expected["R44out"]=3
         expected["LN111"]=expected["LN064"]=3
         expected["LN090"]=expected["N072-bend"]=expected["LN089"]=3
-        expected["LN074"]=expected["LN023"]=expected["LN114"]=3
+        expected["LN141"]=expected["LN074"]=expected["LN023"]=expected["LN114"]=3
         expected["LN117"]=expected["LN044"]=3
         expected["LN059"]=expected["road31"]=expected["road32:1"]=3
         expected["road61"]=expected["road54"]=3
