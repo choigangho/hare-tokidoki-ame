@@ -381,8 +381,13 @@ func _process(dt: float) -> void:
 var grasp: Array[Vector3] = []
 ## 몸을 숙여 손일을 할 때 눈앞을 가리는 제 옷을 이만큼 가까운 데까지 지운다(m). 장면이 정한다.
 var aside := 0.
+## 발로 차는 동안 오른발이 가 있을 자리. INF 면 쓰지 않는다.
+var boot := Vector3.INF
 
 func hold_out() -> void:
+	if boot.is_finite() and body.act==HareBody.Act.WALK:
+		var front := Vector3(-sin(body.look.x),0,-cos(body.look.x))
+		leg(false,boot,Vector3.UP,front,front+Vector3.UP*.4)
 	if grasp.size()<2 or body.act!=HareBody.Act.WALK:
 		return
 	var ahead := Vector3(-sin(body.look.x),0,-cos(body.look.x))
