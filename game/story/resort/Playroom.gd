@@ -55,6 +55,9 @@ var balls: HareBallPit
 var pieces := {}
 var dice := RandomNumberGenerator.new()
 var daylight := -1.
+## 리조트 안에 있을 때 바탕 빛의 세기. Resort.hour() 가 때에 맞춘다.
+var outside := .38
+var glow := StandardMaterial3D.new()
 
 func _ready() -> void:
 	dice.seed = 3
@@ -841,12 +844,19 @@ func furniture() -> void:
 
 # --- 빛 ---
 
+## 놀이방 불을 켜고 끈다. 꺼도 바닥이 어렴풋이 보일 만큼은 남는다.
+func shine(on: bool) -> void:
+	for one: Light3D in get_tree().get_nodes_in_group("playroom_lamp"):
+		one.visible = on
+	glow.emission_energy_multiplier = 5. if on else .02
+	glow.albedo_color = Color.WHITE if on else Color(.3,.3,.32)
+
 func lights() -> void:
 	var disc := CylinderMesh.new()
 	disc.top_radius = .085
 	disc.bottom_radius = .085
 	disc.height = .012
-	var bright := StandardMaterial3D.new()
+	var bright := glow
 	bright.albedo_color = Color.WHITE
 	bright.emission_enabled = true
 	bright.emission = Color(1.,.93,.8)
@@ -869,9 +879,11 @@ func lights() -> void:
 			down.shadow_enabled = true
 			down.shadow_blur = 1.8
 			add_child(down)
+			down.add_to_group("playroom_lamp")
 	# 바닥과 벽에서 되튄 빛
 	for x: float in [-5.,5.]:
 		var back := lamp(Vector3(x,2.3,9.),13.,.75,Color(1.,.84,.62))
+		back.add_to_group("playroom_lamp")
 		back.omni_attenuation = .6
 
 ## 땅속으로 들어갈수록 방에서 새어 오던 빛이 사라진다.
@@ -880,7 +892,7 @@ func shed(part: float) -> void:
 		return
 	daylight = part
 	air.ambient_light_color = Color(1.,.9,.74)
-	air.ambient_light_energy = lerpf(.006,.3,part) if alone else lerpf(.006,.38,part)
+	air.ambient_light_energy = lerpf(.006,.3,part) if alone else lerpf(.006,outside,part)
 
 func _process(_dt: float) -> void:
 	if not body:

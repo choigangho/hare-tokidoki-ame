@@ -41,6 +41,11 @@ const ROOM_WIDE := 4.2
 var body: HareBody
 var playroom: HarePlayroom
 var shot := false
+## 이야기(tale/Tale.gd)가 세울 때는 몸과 안내를 여기서 만들지 않는다.
+var told := false
+var air: Environment
+var tone: ProceduralSkyMaterial
+var sun: DirectionalLight3D
 ## 배치 그림에 진하게 그릴 벽
 var walls := []
 
@@ -59,6 +64,8 @@ func _ready() -> void:
 	playroom.alone = false
 	playroom.position = Vector3(0,KIDS,-21)
 	add_child(playroom)
+	if told:
+		return
 	var words_in := OS.get_cmdline_user_args()
 	if "--plan" in words_in:
 		draw_plan(words_in[words_in.find("--plan")+1])
@@ -85,9 +92,9 @@ func _process(_dt: float) -> void:
 
 func sky() -> void:
 	var world := WorldEnvironment.new()
-	var air := Environment.new()
+	air = Environment.new()
 	air.background_mode = Environment.BG_SKY
-	var tone := ProceduralSkyMaterial.new()
+	tone = ProceduralSkyMaterial.new()
 	tone.sky_top_color = Color(.25,.45,.72)
 	tone.sky_horizon_color = Color(.72,.82,.88)
 	tone.ground_horizon_color = Color(.6,.7,.75)
@@ -98,12 +105,12 @@ func sky() -> void:
 	air.ambient_light_color = Color(.75,.78,.82)
 	air.ambient_light_energy = .38
 	air.tonemap_mode = Environment.TONE_MAPPER_AGX
-	air.ssao_enabled = true
-	air.ssr_enabled = true
+	air.ssao_enabled = not told
+	air.ssr_enabled = not told
 	air.ssr_max_steps = 48
 	world.environment = air
 	add_child(world)
-	var sun := DirectionalLight3D.new()
+	sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-42,150,0)
 	sun.light_energy = 1.3
 	sun.light_color = Color(1.,.95,.86)
@@ -149,6 +156,22 @@ func land() -> void:
 	for x: float in [-60.,80.]:
 		block("dirt",Vector3(x-.2,-20,-90),Vector3(x+.2,40,80))
 	block("dirt",Vector3(-60,0,-60),Vector3(80,40,-59.5))
+
+## 하늘과 밖에서 드는 빛. day 1 낮, .4 저녁, 0 밤
+func hour(day: float) -> void:
+	tone.sky_top_color = Color(.01,.015,.04).lerp(Color(.25,.45,.72),day)
+	tone.sky_horizon_color = Color(.03,.04,.08).lerp(Color(.72,.82,.88) if day>.6 else Color(.95,.5,.25),day)
+	tone.ground_horizon_color = tone.sky_horizon_color*.8
+	tone.ground_bottom_color = Color(.01,.015,.02).lerp(Color(.2,.3,.35),day)
+	sun.light_energy = 1.3*day
+	sun.visible = day>.05
+	sun.light_color = Color(1.,.95,.86) if day>.6 else Color(1.,.62,.36)
+	air.ambient_light_energy = lerpf(.13,.38,day)
+	air.ambient_light_color = Color(.45,.52,.75).lerp(Color(.75,.78,.82),day)
+	playroom.outside = air.ambient_light_energy
+	playroom.daylight = -1.
+	for one: Light3D in get_tree().get_nodes_in_group("resort_daylight"):
+		one.visible = day>.2
 
 func strip(kind: String,x: Vector2,a: Vector2,b: Vector2) -> void:
 	var step := 10.
@@ -355,6 +378,27 @@ func guest_room(x: float,y: float) -> void:
 	pane(Vector3(x+2.1,y,-2.),Vector3(b-.1,y+2.3,-2.))
 	box("white",Vector3(x,y+2.3,-2.1),Vector3(b,y+2.6,-2.))
 	lamp(Vector3(x+2.,y+2.2,-5.),6.,.8)
+	# 오래된 관광호텔처럼: 나무 띠벽, 색 바랜 이불, 두꺼운 커튼, 텔레비전, 그림
+	var dull := false
+	box("plaster",Vector3(b-.1,y+.9,-7.9),Vector3(b-.075,y+2.6,-2.1),Color(.86,.80,.66),dull)
+	box("plaster",Vector3(x+.075,y+.9,-10.3),Vector3(x+.1,y+2.6,-2.1),Color(.86,.80,.66),dull)
+	box("plaster",Vector3(x+1.7,y+.9,-7.9),Vector3(b-.1,y+2.6,-7.88),Color(.86,.80,.66),dull)
+	box("wood",Vector3(b-.13,y,-7.88),Vector3(b-.08,y+.9,-2.1),Color.WHITE,dull)
+	box("wood",Vector3(x+.08,y,-10.3),Vector3(x+.12,y+.9,-2.1),Color.WHITE,dull)
+	box("wood",Vector3(x+1.7,y,-7.9),Vector3(b-.1,y+.9,-7.86),Color.WHITE,dull)
+	box("wood",Vector3(x+2.2,y,-7.88),Vector3(x+3.,y+2.,-7.84),Color(.8,.7,.6),dull)
+	for z: float in [-7.4,-5.7]:
+		box("carpet",Vector3(b-1.7,y+.5,z-.02),Vector3(b-.75,y+.53,z+1.32),Color(.75,.42,.30),dull)
+		box("white",Vector3(b-.6,y+.5,z+.3),Vector3(b-.2,y+.64,z+1.),Color.WHITE,dull)
+		box("wood",Vector3(b-.2,y+.25,z),Vector3(b-.1,y+1.05,z+1.3),Color.WHITE,dull)
+	box("wood",Vector3(b-.6,y,-6.05),Vector3(b-.15,y+.5,-5.75),Color.WHITE,dull)
+	box("plaster",Vector3(b-.45,y+.62,-5.98),Vector3(b-.29,y+.84,-5.82),Color(1.,.85,.5),dull)
+	box("asphalt",Vector3(x+.14,y+.7,-5.),Vector3(x+.5,y+1.2,-4.35),Color(.35,.35,.36),dull)
+	box("asphalt",Vector3(x+.5,y+.76,-4.93),Vector3(x+.505,y+1.14,-4.5),Color(.1,.16,.16),dull)
+	box("wood",Vector3(b-.11,y+1.35,-4.),Vector3(b-.08,y+1.95,-3.),Color.WHITE,dull)
+	box("plaster",Vector3(b-.12,y+1.41,-3.94),Vector3(b-.1,y+1.89,-3.06),Color(.3,.5,.55),dull)
+	for side: Array in [[x+1.2,x+2.1],[b-.55,b-.1]]:
+		box("carpet",Vector3(side[0],y+.05,-2.2),Vector3(side[1],y+2.4,-2.12),Color(.62,.5,.34),dull)
 
 # --- 방 안의 큰 물건만 ---
 
@@ -363,6 +407,11 @@ func insides() -> void:
 	box("wood",Vector3(-19.8,0,-12.6),Vector3(-19.,.72,-9.2))
 	for i in range(8):
 		box("asphalt",Vector3(-19.88,1.1+(i/4)*.5,-12.5+(i%4)*.8),Vector3(-19.82,1.54+(i/4)*.5,-11.78+(i%4)*.8),Color(.4,.5,.6),false)
+	box("asphalt",Vector3(-19.55,.72,-11.6),Vector3(-19.2,.75,-10.9),Color(.5,.5,.5),false)
+	box("plaster",Vector3(-19.5,.72,-10.5),Vector3(-19.25,.8,-10.2),Color(.9,.85,.7),false)
+	box("wood",Vector3(-19.95,0,-8.55),Vector3(-18.2,2.,-8.15),Color(.75,.75,.72))
+	for i in range(6):
+		box("plaster",Vector3(-19.8+i*.26,1.2,-8.65),Vector3(-19.6+i*.26,1.55,-8.5),[Color(.3,.4,.6),Color(.7,.3,.25),Color(.8,.75,.6)][i%3],false)
 	# 식당
 	for i in range(4):
 		for z: float in [-2.6,1.6]:
@@ -424,7 +473,6 @@ func draw_plan(folder: String) -> void:
 		await shoot(folder.path_join(view[0]+".png"))
 	for thing in find_children("*","DirectionalLight3D",false,false)+find_children("*","OmniLight3D",true,false)+find_children("*","SpotLight3D",true,false):
 		thing.visible = false
-	var air: Environment = find_children("*","WorldEnvironment",false,false)[0].environment
 	air.background_mode = Environment.BG_COLOR
 	air.background_color = Color(.09,.1,.12)
 	air.ambient_light_energy = 1.1
