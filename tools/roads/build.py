@@ -544,6 +544,8 @@ class Graph:
         east_f037.fit(self,nodes)
         import east_ridge427
         east_ridge427.fit(self,nodes)
+        import east_f078
+        east_f078.fit(self,nodes,cache,houses)
         if cache is not None:east_f037.blocks(cache,houses)
         import gable_forks
         gable_forks.fit(self,nodes)

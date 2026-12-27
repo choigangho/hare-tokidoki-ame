@@ -674,17 +674,24 @@ def temple(g):
     lower['paved_strip']=dict(first=5,last=29,side='both',fraction=.10)
     # F086/095/103: continuous sloping margins. Reverse the section order
     # on descent. The side lane crosses the toe on a single level landing.
-    rows=[section((452.92,280.32),(447.86,278.65),22.655,center=(450.47,279.5)),
-          section((452.56,278.06),(447.13,276.15),22.655)]
-    for i in range(1,17):
-        east_y,z=np.interp(i,[0,5,12,16],[278.06,276.56,274.55,273.32]),np.interp(
-                i,[0,5,12,16],[22.655,21.884,20.74,20.108])
-        west_y=east_y-np.interp(i,[0,16],[1.91,1.84])
+    # F103: digitised right-hand riser boundaries in a 3x crop, including
+    # the foot. Undo the projective compression before comparing depths.
+    # The view constrains spacing along the pitch, not individual rises.
+    pixels=np.array([55,66,77,90,102,116,131,147,164,182,201,222,
+                     243,268,293,324,355,394,435,478,530,588,660])
+    offset=pixels-pixels[0]
+    distance=offset/(10.2552+.0283935*offset)
+    rows=[section((452.46,280.36),(446.16,278.04),22.655),
+          section((452.47,278.34),(447.04,276.42),22.655)]
+    for i,t in enumerate(distance[:-1]/distance[-2]):
+        east_y=278.06-4.74*t
+        west_y=east_y-(1.91-.07*t)
+        z=22.655-2.547*(i+1)/22
         rows.append(section((452.60+.383*(277.86-east_y),east_y),
                             (447.19+.324*(275.97-west_y),west_y),z,1))
     rows.append(section((454.65,272.75),(448.83,270.92),20.108,center=(452,271.89)))
-    replace(upper,rows,'F086/095/103 + GSI 2221 / DEM1, estimated')
-    upper['paved_strip']=dict(first=2,last=17,side='both',fraction=.17)
+    replace(upper,rows,'F086/095/103: 22 risers, GSI 2221 / DEM1, rise estimated')
+    upper['paved_strip']=dict(first=2,last=23,side='both',fraction=.20)
     # The side street starts at the eastern lip of the terrace. A separate
     # surface over the landing leaves a visible seam and a second floor.
     side=edges['osm_403816087.0:0']

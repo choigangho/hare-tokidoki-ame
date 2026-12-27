@@ -851,6 +851,23 @@ def check_cross502(by):
     assert abs(deck.area-sum(sh.area(parts)))<1e-6
 
 
+def check_f078(by):
+    court,north,west,steps,hall=[by[k] for k in ('osm_307662554.0','osm_307662546.0',
+                                              'osm_403822728.0:2','osm_307662550.0','F072:hall')]
+    assert court['nodes'][0]==west['nodes'][1]==north['nodes'][1]==hall['nodes'][0]
+    assert court['rows'][-1]==steps['rows'][0]
+    assert not court['steps'] and steps['steps']==22
+    assert [r[7] for r in hall['rows'][3:-1]]==[1,1,0,1,1,1,1,1]
+    faces=[sh.Polygon(court['junction'])]
+    for e in (court,north,west,steps,hall):
+        faces.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
+    surface=sh.union_all(faces)
+    assert surface.geom_type=='Polygon' and not surface.interiors
+    assert abs(surface.area-sum(sh.area(faces)))<1e-6
+    assert all(surface.contains(sh.Point(x,y)) for x,y in
+               [(442.80,288.54),(446.84,286.30),(447.97,283.91),(448.89,281.05)])
+
+
 def check_lane413(by):
     west,link,east=[by[f'osm_403822728.0:{i}'] for i in range(3)]
     hill,up,down=[by[k] for k in ('osm_599997426.1:2','lane413:upper','LN066')]
@@ -1470,6 +1487,8 @@ def check(d):
     check_hill626(by_id)
     check_cross502(by_id)
     check_lane413(by_id)
+    check_f078(by_id)
+    assert {'F072-GSI','F078-bell-est'}<={h[0] for h in d['houses']}
     check_offset566(by_id)
     check_ridge530(by_id)
     check_garden730(by_id)
@@ -2159,7 +2178,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==284
+    assert len(patches)==285
     # Nine port junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
