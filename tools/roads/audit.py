@@ -935,7 +935,11 @@ def check(d):
     assert door['steps']==27 and door['rows'][-1][2]==64.8
     r=np.array(door['rows'])
     assert np.min(np.linalg.norm(np.diff(r[r[:,7]==1,:2],axis=0),axis=1))>.16
-    panels=[*bands(upper),*bands(lamp),*bands(lower),*bands(door)[1:]]
+    assert upper['shared_start'] and by_id['LN047']['shared_end']
+    assert by_id['LN138']['shared_start']
+    panels=[sh.Polygon(by_id['LN047']['junction']),*bands(by_id['LN047'])[1:-1],
+            *bands(by_id['LN013'])[:-1],*bands(by_id['LN092-outer'])[-12:-1],*bands(by_id['LN138'])[1:],
+            sh.Polygon(upper['junction']),*bands(upper)[1:],*bands(lamp),*bands(lower),*bands(door)[1:]]
     landing=sh.union_all(panels)
     assert landing.geom_type=='Polygon' and not landing.interiors
     assert abs(sum(sh.area(panels))-landing.area)<1e-6
@@ -1068,7 +1072,7 @@ def check(d):
     def widths(key):
         r=np.array(by_id[key]['rows'])
         return np.linalg.norm(r[:,3:5]-r[:,5:7],axis=1)
-    assert widths('LN047')[1]>1.45 and widths('LN047')[6]<1.1
+    assert widths('LN047')[2]>1.45 and widths('LN047')[7]<1.1
     station=np.argmin(abs(np.array(by_id['LN126']['rows'])[:,0]-248.1))
     assert widths('LN041')[-3]<.8 and widths('LN126')[station]<1.3
     assert not any(by_id[k]['steps'] for k in ('LN075','LN082','LN148'))
@@ -1405,7 +1409,7 @@ def check(d):
         treads=np.linalg.norm(np.diff(r[:,:2],axis=0),axis=1)[r[1:,7]==1]
         assert treads.min()>.18 and np.ptp(treads)>.02
     assert by_id['shrine-elbow']['rows'][-1][:3]==by_id['LN025']['rows'][-1][:3]
-    assert len(patches)==188
+    assert len(patches)==190
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']
@@ -1460,7 +1464,7 @@ def check(d):
         expected.update({k:3 for k in ('osm_123167427.0:2','osm_123167427.0:3',
                                         'osm_454313736.0:1','osm_599997417.0:yard','osm_599997417.0:2')})
         expected.update({k:3 for k in ('osm_123166756.0:1','osm_1151227577.0:1')})
-        expected.update({k:3 for k in ('R33e','R39','ridge-link','LN081','w958107797-west','LN112','LN050','LN033','upper-east','LN118','shrine-elbow')})
+        expected.update({k:3 for k in ('R33e','R39','ridge-link','LN081','w958107797-west','LN112','LN050','LN033','upper-east','LN118','shrine-elbow','LN087:0','LN047')})
         mouths=[e['mouth' if e['nodes'][0]==n else 'end_mouth'] for e in arms]
         assert len(arms)==expected.get(owner['id'],4) and sorted(mouths)==sorted(owner['open_sides'])
         grid=d['ground']
