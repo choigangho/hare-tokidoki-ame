@@ -431,7 +431,13 @@ def check_stone_forks(by):
     stairs=np.array(by['osm_403822729.0:0']['rows'])
     assert np.array_equal(stairs[-2,3:7],[702.485,380.939,701.023,379.205])
     assert sum(stairs[stairs[:,0]>696,7])==16
+    assert not by['osm_403817509.0']['steps']
+    for i in range(3):
+        r=np.array(by[f'osm_403817508.0:{i}']['rows'])
+        widths=np.linalg.norm(r[1:-1,3:5]-r[1:-1,5:7],axis=1)
+        assert widths.min()>1.9 and np.ptp(widths)>.15
     for links in (['osm_403822729.0:1'],
+                  ['osm_123167321.0:4','osm_403817508.0:1','osm_403817508.0:2'],
                   ['osm_308674457.0:0','osm_403817511.0:0','osm_403817511.0:2','osm_680062761.0:1']):
         nodes={n for key in links for n in by[key]['nodes']}
         panels=[]
@@ -1070,7 +1076,7 @@ def check(d):
     assert merged.geom_type=="Polygon" and not merged.interiors
     assert abs(merged.area-sum(sh.area(surfaces)))<1e-6
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==121
+    assert len(patches)==125
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']
@@ -1100,6 +1106,8 @@ def check(d):
         expected["osm_1033108545.0:2"]=3
         expected["osm_403822729.0:1"]=3
         expected["osm_403817511.0:3"]=3
+        expected["osm_123167321.0:4"]=3
+        expected.update({f"osm_403817508.0:{i}":3 for i in range(3)})
         expected['osm_890077583.0:0']=3
         expected['osm_62102346.0:6']=expected['osm_308674472.0']=3
         expected['osm_62102346.0:7']=expected['osm_890077585.0:0']=3

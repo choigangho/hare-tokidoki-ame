@@ -424,6 +424,8 @@ class Graph:
         east_bank_steps.fit(self,nodes)
         import east_stone_fork
         east_stone_fork.fit(self,nodes)
+        import east_hill_run
+        east_hill_run.fit(self,nodes)
         field.yard_slope(self.edges,nodes,l2['road_cl'][40]['pts'])
         import ridge_steps
         ridge_steps.fit(self.edges,nodes,net)
