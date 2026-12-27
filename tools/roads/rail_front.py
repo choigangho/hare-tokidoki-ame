@@ -11,8 +11,8 @@ def avenue(g):
     def node(row):
         return g.node(row[:2],row[2])[0]
 
-    def extra(key):
-        e=dict(id=key,kind='찻길',steps=0,layer=0)
+    def extra(key,kind='찻길'):
+        e=dict(id=key,kind=kind,steps=0,layer=0)
         g.edges.append(e)
         return e
 
@@ -101,6 +101,7 @@ def avenue(g):
                      (4.678,4.79,4.817,5.239),strict=True)]
 
     landing(g,by,extra,node)
+    crossing(g,by,extra,node)
 
 
 def landing(g,by,extra,node):
@@ -170,3 +171,95 @@ def landing(g,by,extra,node):
         fork(e,i,tail,end)
     g.edges.remove(by['join87'])
     g.omit.append(['join87','F145 육교 계단과 보도의 공통 바닥에 포함'])
+
+
+def crossing(g,by,extra,node):
+    """F142/F135: level over the rails, split grade only on the north bank."""
+    import numpy as np
+
+    # West arm, north crossing, east arm. No retaining skirts under a deck.
+    west=junction(g,[473.65,206.63,11.5],
+        [[472.42,204.87],[471.47,206.83],[471.97,207.07],[474.63,208.18],
+         [475.04,208.35],[475.82,206.50]],
+        'F142,F135 / OSM overpass path / level deck height estimated')
+    spur=section((476.20,208.84),(476.98,206.99),11.5)
+    west(by['osm_307662531.0'],4,[spur],node(spur))
+    ramp=by['osm_307662536.0']
+    ramp['rows'].pop()
+    r=ramp['rows'][-1]
+    ramp['nodes'][1]=node(r)
+    approach=extra('deck:ramp','비탈')
+    approach['layer']=1
+    west(approach,0,[reverse(r)],node(r))
+
+    bridge=by['osm_680062757.0']
+    end=section((469.67,212.98),(472.30,214.08),11.43)
+    west(bridge,2,[section((470.98,209.64),(473.64,210.74),11.47),end],node(end))
+    bridge.update(kind='육교',steps=0)
+
+    east=junction(g,[478.67,208.76,11.5],
+        [[477.51,207.22],[476.74,209.07],[479.33,210.44],[480.32,208.72],
+         [480.11,208.45],[478.65,207.26]],
+        'F142,F154 / steel bridge turn and stair landing estimated')
+    link=extra('deck:turn','육교')
+    link['layer']=1
+    east(link,0,[reverse(spur)],node(spur))
+    deck=by['osm_307662547.0']
+    east(deck,4,[r for r in deck['rows'] if r[1]<206.90],deck['nodes'][1])
+    steps=by['osm_307662549.0']
+    base=reverse(steps['rows'][0])
+    flight=[]
+    # Climb from the railway crossing, leaving level pavement at the foot.
+    for i in range(1,30):
+        f=i/30
+        a=np.array([479.33,210.44])*(1-f)+np.array(base[3:5])*f
+        b=np.array([480.32,208.72])*(1-f)+np.array(base[5:7])*f
+        flight.append(section(a,b,11.5-4.7*i/29,1))
+    east(steps,2,flight+[base],node(base))
+
+    # F135 shows a T above the railway, not a 3 cm link to a second node.
+    gate=junction(g,[469.10,216.26,11.37],
+        [[468.14,214.23],[466.97,216.46],[466.91,216.60],[470.51,218.19],
+         [471.59,215.75],[469.00,214.56]],
+        'F135,F132,F131 / GSI 2201+2221 / split ramp, count and heights estimated')
+    lane=by['osm_307858878.0:1']
+    lane['rows']=[r for r in lane['rows'] if r[0]<464.4]
+    for row in lane['rows']:
+        if row[0]>455:
+            row[2]=round(float(np.interp(row[0],[455,458.54,461.2,463.4,467.55],
+                                        [9.95,9.76,9.92,10.59,11.37])),3)
+    row=lane['rows'][-1]
+    lane['nodes'][1]=node(row)
+    lane['source']='field: F135 / west drain low point DEM1, rising approach estimated'
+    gate(by['osm_307858878.0:2'],0,[reverse(row)],node(row))
+    gate(by['osm_307662527.0'],4,[reverse(end)],node(end))
+    # F135 bright tread edges, x=217..245 in the 640px north view.
+    # Approximate perspective correction from near/far pitch ratio.
+    # These identify the runs, not absolute riser heights.
+    climb=by['osm_307662542.0']
+    north=[section((465.07,220.80),(468.64,222.29),11.44),
+           section((464.69,221.68),(468.37,223.18),11.48)]
+    noses=[403,394,386,378,371,364,358,351,346,341,335,331,326,322,317,313]
+    for i,y in enumerate(noses,1):
+        fraction=(412-y)/(412-313)
+        s=fraction/(1.56-.56*fraction)
+        a=np.array([464.69,221.68])*(1-s)+np.array([461.55,229.54])*s
+        b=np.array([468.37,223.18])*(1-s)+np.array([465.93,231.10])*s
+        north.append(section(a,b,11.48+2.48*i/16,1))
+    seam=section((461.32,230.13),(465.69,231.69),13.97)
+    gate(climb,2,north+[seam],node(seam))
+    climb.update(steps=16,paved_strip=dict(side='left',fraction=.55,first=4,last=19))
+
+    # F130 and F126: preserve a shared level area before the narrow gate.
+    court=junction(g,[463.97,233.62,13.993],
+        [[465.53,232.11],[461.15,230.56],[459.69,234.55],[465.06,236.51],
+         [466.22,235.64],[466.98,233.98]],
+        'F130,F126 / GSI 2201 / gate forecourt and side lane width estimated')
+    court(extra('deck:court','골목'),0,[reverse(seam)],node(seam))
+    entry=by['osm_679824251.0']
+    beyond=by['osm_679824250.0']
+    court(entry,2,[section((461.12,236.37),(463.95,237.41),14.16),
+                   beyond['rows'][0]],entry['nodes'][1])
+    branch=by['osm_308680085.0']
+    court(branch,4,[r for r in branch['rows'] if r[0]>468],branch['nodes'][1])
+    branch['source']+=' / farther grade from DEM1, unconfirmed'

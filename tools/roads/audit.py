@@ -30,7 +30,8 @@ def check_waterfront(by_id):
     for i,k in enumerate(keys):
         for j in keys[:i]:
             assert surfaces[k].intersection(surfaces[j]).area<1e-6,(k,j)
-    for a,b in [('osm_1033108545.0:10', 'rail:deck'), ('osm_1463673880.0:2', 'osm_1463673880.0:3'), ('osm_680062762.0', 'osm_123166858.0:1'), ('osm_307662540.0', 'osm_307662547.0'),
+    for a,b in [('osm_307662542.0','deck:court'),('osm_307662536.0', 'deck:ramp'), ('osm_307662531.0', 'deck:turn'), ('osm_680062757.0', 'osm_307662527.0'), ('osm_307858878.0:1', 'osm_307858878.0:2'),
+                ('osm_1033108545.0:10', 'rail:deck'), ('osm_1463673880.0:2', 'osm_1463673880.0:3'), ('osm_680062762.0', 'osm_123166858.0:1'), ('osm_307662540.0', 'osm_307662547.0'),
                 ('rail:carriageway','rail:cross'),('road73', 'road73:rail'), ('road88', 'road88:east'), ('road89:2', 'road89:0'), ('road91:1', 'road91:2'), ('road90', 'osm_1033108545.0:11'), ('rail:front', 'rail:approach'),
                 ('road80','road80:west'),('road80:front','road80:gate'),
                 ('road92','osm_465916998.0'),('road77:screen','road77'),('road81:coast','road81'),
@@ -86,6 +87,22 @@ def check_waterfront(by_id):
     assert sh.union_all(climb).intersection(paving('osm_307662547.0')).area<1e-6
     assert sh.disjoint(climb[:12],paved.buffer(-.001)).all()
     assert (np.linalg.norm(np.diff(np.array(stairs['rows'])[1:-1,:2],axis=0),axis=1)>.27).all()
+    # F135 looks straight over the rails. The split stairs start only
+    # after the T. Exclude the separate ground-level road below the deck.
+    above=['deck:ramp','deck:turn','osm_307662531.0','osm_307662536.0','osm_680062757.0',
+           'osm_307662527.0','osm_307662549.0','osm_307662547.0','osm_307858878.0:2',
+           'osm_307858878.0:1','osm_307662542.0','deck:court','osm_679824251.0',
+           'osm_679824250.0','osm_308680085.0']
+    parts=[paving(k) for k in above]
+    for j,part in enumerate(parts):
+        for i in range(j):
+            assert (parts[i]&part).area<1e-6,(above[i],above[j])
+    for key in ['osm_680062757.0','osm_307662527.0']:
+        assert not by_id[key]['steps']
+        assert np.ptp(np.array(by_id[key]['rows'])[:,2])<.08
+    uphill=by_id['osm_307662542.0']
+    assert uphill['steps']==16 and uphill['paved_strip']['side']=='left'
+    assert all(4<=i<=19 for i,r in enumerate(uphill['rows']) if r[7])
     bed=sh.Polygon([(256.23,-20.2),(253.2,-25.51),(258.78,-28.65)])
     assert paved.intersection(bed.buffer(-.025)).area<1e-6
     route=sh.LineString([r[:2] for r in by_id['road63:quay']['footway']])
@@ -265,14 +282,15 @@ def check(d):
     assert by_id['road35:park']['rows'][-1][:7]==west[:3]+west[5:7]+west[3:5]
     assert by_id['LN010:1']['rows'][1][3:7]==[11.32,16.96,8.73,17.06]
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==37
+    assert len(patches)==41
     for owner in patches:
         n=owner['nodes'][0]
         outline=owner['junction']
         surface=sh.Polygon(outline)
         assert surface.is_valid and surface.contains(sh.Point(d['nodes'][n][:2]))
         arms=[e for e in roads if n in e['nodes']]
-        expected={'LN058':3,'LN060':3,'LN120':3,'w751921469':3,'road35:park':3,
+        expected={'deck:court':3,'deck:ramp':3,'deck:turn':3,'osm_307858878.0:2':3,
+                  'LN058':3,'LN060':3,'LN120':3,'w751921469':3,'road35:park':3,
                   'paving-sign':3,'paving-cross-back':3,'paving-west':3,'paving-return':3,'paving-offset':3,
                   'w680493171-0':3,'road84:plaza':3,'road63:quay':5,'LN007':3,'road86':3,'road86:east':3,'road85:mid':3,'road79:alley':3,'road81:coast':3,
                   'road73:rail':3,'road88:east':3,'osm_1033108545.0:11':3,'rail:approach':3,

@@ -95,7 +95,7 @@ func make_road(e: Dictionary) -> void:
 		for xy in e.junction:
 			outline.append(Vector2(xy[0],-xy[1]))
 		for i in outline.size():
-			if i in e.open_sides:
+			if e.layer > 0 or i in e.open_sides:
 				continue
 			var a := outline[i]
 			var b := outline[(i+1)%outline.size()]
