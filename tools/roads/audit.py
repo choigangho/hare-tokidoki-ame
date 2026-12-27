@@ -156,6 +156,11 @@ def check(d):
     assert by_id['LN126']['steps']==0 and by_id['east-door']['steps']==16
     assert all(e['steps']==0 for e in roads if e['id'].startswith('LN055:'))
     assert by_id['LN128']['steps']==0 and by_id['LN128:upper']['steps']==3
+    outer=by_id['LN053-outer']
+    assert outer['steps']==18
+    assert outer['rows'][0]==by_id['LN053']['rows'][-1]
+    assert outer['rows'][-1]==by_id['join18']['rows'][0]
+    assert all(not r[7] for r in outer['rows'] if 160.4<r[0]<171.0 or r[1]<164.1)
     lower=by_id['LN117']['rows'][-1]
     assert lower[:3]+lower[5:7]+lower[3:5]==by_id['LN128']['rows'][-1][:7]
     for a,b in [('LN128:upper','join27'),('join27','w683812577-0')]:

@@ -275,6 +275,7 @@ def consolidate(g):
     fork(g)
     from wall_lane import wall_lane
     wall_lane(g)
+    locked.below_lookout(g)
     used=sorted({n for e in g.edges for n in e['nodes']})
     # Fill vacant slots from the tail to retain unrelated node IDs.
     remap={n:n for n in used}

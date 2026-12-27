@@ -124,7 +124,8 @@ func run() -> void:
 	var by_id := {}
 	for edge in lab.edges:
 		by_id[edge.id] = edge
-	for pair in [["LN128:upper","join27"],["join27","w683812577-0"],["N142","LN053"],["LN055:0","LN055:1"],["w680495614-0","w680495615-0"],["yard-apron","east-door"],
+	for pair in [["LN053","LN053-outer"],["LN053-outer","join18"],
+			["LN128:upper","join27"],["join27","w683812577-0"],["N142","LN053"],["LN055:0","LN055:1"],["w680495614-0","w680495615-0"],["yard-apron","east-door"],
 			["R47","road47"],["R56","road56"],["subway-s","w751921465"],["subway-n","w751921467"],
 			["w751921465","station-s"],["w751921467","station-n:0"]]:
 		var incoming: Array = by_id[pair[0]].rows
@@ -136,7 +137,11 @@ func run() -> void:
 			# An outgoing riser has a horizontal landing right up to its
 			# lip. Check that surface and the next tread independently.
 			if outgoing_rows[1][7]:
-				b.y = seam.y
+				# The vertical face has two possible heights at the exact
+				# edge. Stop 2 cm before it, then test the next tread.
+				var lip := across(outgoing_rows[1],side)
+				lip.y = seam.y
+				b = lip.move_toward(seam,minf(.02,lip.distance_to(seam)*.5))
 			var path := PackedVector3Array([a,seam,b])
 			if outgoing_rows[1][7]:
 				var tread := across(outgoing_rows[1],side).lerp(across(outgoing_rows[2],side),.5)

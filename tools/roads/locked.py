@@ -272,3 +272,64 @@ def summit_turn(g):
               [83.50,125.80,rows[-1][2],83.50,126.47,83.50,125.13,1,1],
               [83.90,126.42,rows[-1][2],83.90,126.53,83.90,125.13,0,1]]
     stair.update(steps=sum(r[7] for r in rows),estimated=True)
+
+
+def below_lookout(g):
+    """Carry the N142 descent over the pilot cut and restore LN053 courses."""
+    from field import section,replace
+    from shapely import Point
+    edges={e['id']:e for e in g.edges}
+    if 'LN053-outer' not in edges:return
+    edge=edges['LN053-outer']
+    end=next(e for e in g.edges if e['nodes'][0]==edge['nodes'][1] and e['id'].startswith('join'))
+    lane=next(l for l in world['lanes'] if l['id']=='LN053')
+    path=LineString(np.array(lane['pts'])[:,:2])
+    data=constants('lookout_bend',{'LANE','JOIN','JOIN_LEVEL','KEPT'})
+    a,b,c,d,z=data['LANE'][-1]
+    rows=[edges['LN053']['rows'][-1].copy(),section((a,b),(c,d),z)]
+    join=data['JOIN']
+    p,q=(np.array(path.interpolate(join+t).coords[0]) for t in (-.30,.30))
+    v=(q-p)/np.linalg.norm(q-p)
+    left=np.array([-v[1],v[0]])
+    # Enter along the house wall, finish parallel to the first oblique
+    # tread. Interpolate the two shoulders separately, retaining the cuts.
+    last=section((p+q)/2+.72*left,(p+q)/2-.68*left,data['JOIN_LEVEL'])
+    foot=np.array(rows[-1][3:7])
+    finish=np.array(last[3:7])
+    u=foot-np.array(rows[-2][3:7])
+    v=np.tile(v,2)
+    for t in np.arange(1,8)/8:
+        ab=(1-t)**3*foot+3*t*(1-t)**2*(foot+1.38*u)+3*t*t*(1-t)*(finish-.82*v)+t**3*finish
+        rows.append(section(ab[:2],ab[2:],z+t*(data['JOIN_LEVEL']-z)))
+    rows.append(last)
+    # Match the oblique nosings of lookout_bend.link. For the remainder,
+    # resample the paired GSI margins at the actual lane_net stations.
+    rows.extend([section((151.627,164.567),(152.75,163.72),33.388,1),
+                 section((151.892,164.848),(153.00,163.98),33.219,1),
+                 section((152.221,165.197),(153.348,164.168),33.05,1)])
+    r=np.array(edge['rows'])
+    station=np.array([path.project(Point(x,y)) for x,y in r[:,:2]])
+    def cut(t,h,step=0):
+        ab=[np.interp(t,station,col) for col in r[:,3:7].T]
+        rows.append(section(ab[:2],ab[2:],h,step,path.interpolate(t).coords[0]))
+    upper,_,middle,_,foot=lane['segs']
+    assert upper['edges_t'][data['KEPT']]==join
+    for t,h in zip(upper['edges_t'][-2:],[32.88,32.71],strict=True):cut(t,h,1)
+    # The intermediate drain and shallow sag follow main's walking grid.
+    for t,h in [(9.58,32.61),(10.8,32.39),(12.3,32.20),(13.8,32.09),(14.62,31.99),(15.13,31.87)]:
+        cut(t,h)
+    for t,h in zip(middle['edges_t'][1:],np.linspace(*middle['z'],middle['steps']+1)[1:],strict=True):
+        cut(t,h,1)
+    for t,h in [(18.7,30.57),(20.3,30.51),(22.3,30.50),(24.8,30.45),(26.3,30.46),
+                (28.3,30.58),(29.3,30.63),(29.8,30.64),(30.3,30.65),(30.8,30.64),
+                (31.8,30.59),(32.3,30.52),(32.8,30.40)]:
+        cut(t,h)
+    # The sixth drop is already the first step of the N098 side flight.
+    # Taper into its 1.10 m cut without changing the shared landing level.
+    for i,(t,h) in enumerate(zip(foot['edges_t'][:-1],[30.26,30.09,29.92,29.76,29.59,29.435],strict=True)):
+        x,y=path.interpolate(t).coords[0]
+        left=(x-.12,183.112) if i==0 else (x-.09,183.2)
+        right=(x+.10,181.56) if i==0 else (x+.07,2*y-183.2)
+        rows.append(section(left,right,h,int(i>0),(x,y)))
+    rows.append(end['rows'][0].copy())
+    replace(edge,rows,'LN053 lane_net edges_t + lookout_bend / cf7d39a4 walk grid / GSI 2221')
