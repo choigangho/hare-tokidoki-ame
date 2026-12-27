@@ -305,9 +305,10 @@ func plant(kind: String,at: Array[Transform3D]) -> void:
 		return
 	var near := calm(grove.model(kind))
 	var far := calm(grove.model(kind+"_far"))
+	# 그림자를 그릴 때는 거리별 모형이 함께 그려진다. 가벼운 쪽에만 그림자를 맡긴다.
 	for t in at:
 		var one: Array[Transform3D] = [t]
-		grove.many(kind,one,9.,true,near)
+		grove.many(kind,one,9.,false,near)
 		grove.many(kind+"_far",one,0.,true,far,9.)
 
 # --- 바깥 ---
