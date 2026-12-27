@@ -18,6 +18,10 @@ uniform float mud = .0;
 uniform vec3 tips[10];
 uniform vec3 ways[10];
 uniform float grime = .0;
+// 1인칭 몸으로 쓸 때 눈에 바짝 붙은 데를 잘라 낸다. player/body/Suit.gdshader 와 같은 일
+uniform float veil = .0;
+// 가슴과 배는 팔보다 넓게 잘라 낸다. 내려다볼 때 제 몸통이 화면을 막지 않는다.
+uniform float core = .0;
 varying vec3 at;
 
 float hash(vec3 p) {
@@ -53,6 +57,8 @@ void vertex() {
 }
 
 void fragment() {
+	if (!IN_SHADOW_PASS && length(VERTEX)<(abs(at.x)<.25 && at.y>(core>.6 ? .83 : .86) ? max(veil,core) : veil)) discard;
+	if (veil>0. && !FRONT_FACING) NORMAL = normalize(-VERTEX);
 	vec3 c = tone;
 	float r = rough;
 	SPECULAR = .5;

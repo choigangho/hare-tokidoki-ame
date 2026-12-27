@@ -13,7 +13,10 @@ uniform float triplanar = 0.;
 uniform float finish_wet = 0.;
 varying vec3 place;
 varying vec3 way;
+// 땅을 판 네모(가운데 x, z, 반 너비). 그 안에 뻗은 뿌리는 삽에 끊겨 나갔다. 줄기는 남긴다.
+uniform vec3 dug[6];
 varying float rise;
+varying float out_from;
 
 float hash(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 float soft(vec2 p) { vec2 i=floor(p), f=fract(p); f*=f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
@@ -22,11 +25,15 @@ void vertex() {
 	place = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	way = normalize(mat3(MODEL_MATRIX)*NORMAL);
 	rise = VERTEX.y;
+	out_from = distance(place.xz,MODEL_MATRIX[3].xz);
 }
 
 vec4 three(sampler2D s, vec3 p, vec3 w) { return texture(s,p.zy)*w.x+texture(s,p.xz)*w.y+texture(s,p.xy)*w.z; }
 
 void fragment() {
+	if (rise<.5 && out_from>.5) {
+		for (int i=0;i<6;i++) if (max(abs(place.x-dug[i].x),abs(place.z-dug[i].y))<dug[i].z) discard;
+	}
 	vec3 w = pow(abs(normalize(way)),vec3(5.)); w /= w.x+w.y+w.z;
 	vec4 b; vec2 n;
 	if (triplanar>.5) { b = three(bark,place*1.3,w); n = three(bark_way,place*1.3,w).xy*2.-1.; }

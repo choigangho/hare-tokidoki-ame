@@ -31,7 +31,7 @@ var tint: ProceduralSkyMaterial
 ## 짐칸 받침이 쓰는 충돌 층
 const TRAY := 32
 ## 트렁크에 실린 삽의 날 끝과 손잡이(차 기준)
-const TRUNK_SHOVEL := [Vector3(.50,.42,1.83),Vector3(-.50,.71,1.99)]
+const TRUNK_SHOVEL := [Vector3(.50,.42,1.70),Vector3(-.50,.66,1.80)]
 var shell: StaticBody3D
 var tray: StaticBody3D
 var trunk_open := false
@@ -98,8 +98,7 @@ func _ready() -> void:
 	bundle.arms(lying,1.15,.9,.5)
 	body = HareBody.new()
 	# 운전 장면의 주인공이 입은 짙은 양복
-	body.shirt = Color(.078,.084,.102)
-	body.trousers = Color(.066,.071,.087)
+	body.outfit = HareStoryPerson.make("husband")
 	add_child(body)
 	body.place(Vector3(.6,.06,-3.4),-2.2)
 	body.use = use
@@ -462,6 +461,9 @@ func stoop_in(dt: float) -> void:
 	var here := body.global_position
 	var inside := in_house(here+Vector3.UP*.3)
 	body.sure = inside or pits.any(func(pit: HareGrave) -> bool: return pit.area().has_point(Vector2(here.x,here.z)))
+	# 오르내릴 때는 발밑만 보지 않고 짚은 손과 디딜 자리를 본다.
+	if body.act==HareBody.Act.CLIMB and body.look.y<-.72:
+		body.look.y = lerpf(body.look.y,-.72,.07)
 	body.calm = .62 if inside and quake<=0. else 1.
 	if inside and here.y<house.position.y+HareSunkenHouse.FLOOR+.2:
 		been = true
@@ -1047,7 +1049,7 @@ func clear_tiles(hole: Vector3,up: Vector3) -> void:
 ## 두 손으로 몸의 그 자리를 받친다. 멀면 놓는다.
 func hold(p: Vector3,on: bool) -> void:
 	body.figure.grasp.clear()
-	if on and p.distance_to(body.now.origin)<1.2:
+	if on and p.distance_to(body.now.origin)<1.5:
 		body.figure.grasp.append_array([p+Vector3(-.12,.06,0),p+Vector3(.12,.06,0)])
 
 # 발을 구멍 쪽으로 두고 곧게 눕힌다. 주인공은 어깨 옆으로 옮겨 앉는다.
@@ -1130,6 +1132,7 @@ func lower_in() -> void:
 	var tall := hole.y-(house.position.y+HareSunkenHouse.LOFT)-.12
 	var deep := tall/sin(steep)
 	var tilted := func(angle: float) -> Vector3: return -to*cos(angle)+Vector3.UP*sin(angle)
+	var stood := body.global_position
 	var landed: Vector3 = hole-(tilted.call(steep) as Vector3)*deep
 	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tween.tween_method(func(t: float) -> void:
@@ -1144,7 +1147,15 @@ func lower_in() -> void:
 		body.bend = .45*smoothstep(0.,.12,t)*(1.-smoothstep(.74,.9,t))
 		body.figure.aside = .62*body.bend/.45
 		var chest: Vector3 = bundle.parts["chest"].global_position
-		hold(chest+line*.18,t<.7)
+		# 어깨를 받친 채 몸을 따라 구멍 옆까지 옮겨 앉는다.
+		var by := stood+to*clampf((chest-stood).dot(to)+.1,0.,maxf(0.,(hole-stood).dot(to)-.05))
+		by.y = body.global_position.y
+		var hit := body.ray(by+Vector3.UP,by+Vector3.DOWN*1.5)
+		if not hit.is_empty() and t<.75:
+			by.y = hit.position.y+.02
+			body.global_position = body.global_position.lerp(by,.12)
+			body.velocity = Vector3.ZERO
+		hold(chest+line*.18,t<.62)
 		watch(hole.lerp(chest,.55))
 		,0.,1.,5.)
 	tween.tween_callback(func() -> void:

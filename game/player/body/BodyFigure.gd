@@ -15,8 +15,9 @@ var old_hips := Vector3.ZERO
 var last_pose: Array[Quaternion] = []
 var last_hips := Vector3.ZERO
 var fade := 0.
-var cloth: ShaderMaterial
+var cloth: Array[ShaderMaterial] = []
 var veil := .2
+var core := 0.
 var shown_kind := ""
 var idle := 0.
 var outside := false
@@ -48,7 +49,11 @@ func _ready() -> void:
 		bone[label] = i
 		rest[label] = skeleton.get_bone_global_rest(i)
 	for shown: MeshInstance3D in scene.find_children("*","MeshInstance3D",true,false):
-		dress(shown)
+		if body.outfit:
+			wear(shown)
+			body.outfit.free()
+		else:
+			dress(shown)
 	process_priority = 10
 	feet.figure = self
 	make_spray()
@@ -93,9 +98,10 @@ func dress(shown: MeshInstance3D) -> void:
 			top.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,parts,[],{},flags)
 		if not low.is_empty():
 			trunk.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,sew(parts,low),[],{},flags)
-	cloth = ShaderMaterial.new()
-	cloth.shader = preload("Suit.gdshader")
-	cloth.set_shader_parameter("veil",veil)
+	var suit := ShaderMaterial.new()
+	suit.shader = preload("Suit.gdshader")
+	suit.set_shader_parameter("veil",veil)
+	cloth.append(suit)
 	var head := shown.duplicate() as MeshInstance3D
 	shown.get_parent().add_child(head)
 	shown.mesh = trunk
@@ -103,7 +109,53 @@ func dress(shown: MeshInstance3D) -> void:
 	head.skeleton = shown.skeleton
 	head.skin = shown.skin
 	for one: MeshInstance3D in [shown,head]:
-		one.material_override = cloth
+		one.material_override = suit
+		one.extra_cull_margin = 2.
+	skins.append(shown)
+	head_skins.append(head)
+
+## 뼈가 같은 다른 몸을 입힌다. 옷가지마다 재질이 달라 면을 그대로 나누고, 겉옷만 끝을 메운다.
+func wear(shown: MeshInstance3D) -> void:
+	var from: MeshInstance3D = body.outfit.body
+	var trunk := ArrayMesh.new()
+	var top := ArrayMesh.new()
+	for s in range(from.mesh.get_surface_count()):
+		var label: String = (from.mesh as ArrayMesh).surface_get_name(s)
+		var parts := from.mesh.surface_get_arrays(s)
+		var points: PackedVector3Array = parts[Mesh.ARRAY_VERTEX]
+		var order: PackedInt32Array = parts[Mesh.ARRAY_INDEX]
+		var low := PackedInt32Array()
+		var high := PackedInt32Array()
+		for i in range(0,order.size(),3):
+			var a := rim(points[order[i]])
+			var b := rim(points[order[i+1]])
+			var c := rim(points[order[i+2]])
+			# 셔츠는 앞섶과 소매 끝만 남긴다. 겉옷을 잘라 낸 자리로 비치지 않는다.
+			var spot := points[order[i]]
+			if label in ["shirt","skin"] and absf(spot.x)<.5 and (label=="skin" or absf(spot.x)>.08 or spot.z<0.):
+				a = -1.
+			var some := maxf(a,maxf(b,c))>0. if label=="jacket" else minf(a,minf(b,c))>0.
+			for pair: Array in [[low,some and label!="hair"],[high,minf(a,minf(b,c))<=0. or label=="hair"]]:
+				if pair[1]:
+					pair[0].append_array([order[i],order[i+1],order[i+2]])
+		var flags: int = from.mesh.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+		var mat: ShaderMaterial = from.get_surface_override_material(s)
+		mat.set_shader_parameter("veil",veil)
+		cloth.append(mat)
+		for half: Array in [[trunk,low],[top,high]]:
+			if half[1].is_empty():
+				continue
+			parts[Mesh.ARRAY_INDEX] = half[1]
+			var mesh: ArrayMesh = half[0]
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,sew(parts,low) if mesh==trunk and label=="jacket" else parts,[],{},flags)
+			mesh.surface_set_material(mesh.get_surface_count()-1,mat)
+	var head := shown.duplicate() as MeshInstance3D
+	shown.get_parent().add_child(head)
+	shown.mesh = trunk
+	head.mesh = top
+	for one: MeshInstance3D in [shown,head]:
+		one.skin = from.skin
+		one.skeleton = one.get_path_to(skeleton)
 		one.extra_cull_margin = 2.
 	skins.append(shown)
 	head_skins.append(head)
@@ -296,7 +348,13 @@ func _process(dt: float) -> void:
 	close = maxf(close,aside)
 	if veil!=close:
 		veil = close if close>veil else maxf(close,veil-dt*(2. if veil>.2 else .5))
-		cloth.set_shader_parameter("veil",veil)
+		for one in cloth:
+			one.set_shader_parameter("veil",veil)
+	var middle := .8 if kind in ["climb","brim","air"] else .52
+	if core!=middle:
+		core = move_toward(core,middle,dt*4.)
+		for one in cloth:
+			one.set_shader_parameter("core",core)
 	fade = maxf(0.,fade-dt/(.3 if kind in ["walk","idle"] else .2))
 	if fade>0. and old_pose.size()==skeleton.get_bone_count():
 		var w := smoothstep(0.,1.,fade)

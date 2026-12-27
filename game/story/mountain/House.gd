@@ -399,7 +399,7 @@ func heap() -> void:
 	mess.layers = 2
 	mess.position = at(-.7,FLOOR-.012,-Z+.02)
 	add_child(mess)
-	const N := 30
+	const N := 64
 	const WIDE := .95
 	const LONG := 1.15
 	var made := SurfaceTool.new()
@@ -412,7 +412,7 @@ func heap() -> void:
 			var side := absf(u)*WIDE/lerpf(.44,WIDE,smoothstep(0.,.6,v))
 			var lump := clods.get_noise_2d(u*3.1,v*4.+7.)*.09+clods.get_noise_2d(u*11.,v*11.)*.035
 			made.set_smooth_group(0)
-			made.add_vertex(Vector3(u*WIDE,maxf(0.,(1.22*pow(1.-v,1.35)+lump)*smoothstep(1.,.45,side)),v*LONG))
+			made.add_vertex(Vector3(u*WIDE,maxf(0.,(1.26*pow(1.-v,1.7)*(1.-.35*u*u)+lump*1.7+maxf(0.,clods.get_noise_2d(u*26.+3.,v*26.))*.07)*smoothstep(1.05,.2,side+lump*1.5)),v*LONG))
 	for k in range(N):
 		for i in range(N):
 			var a := k*(N+1)+i
