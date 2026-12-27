@@ -157,7 +157,8 @@ def blocks(cache,houses):
     shapes=[Polygon(p) for _,p in decode(tile,57015,26089,b'building',('3101',)) if len(p)>2]
     for i,(x,y) in enumerate([(417.84,389.14),(429.03,384.52),(439.86,388.46),
                               (431.36,367.25),(449.25,379.72),(442.58,362.84),
-                              (456.51,365.91),(465.30,352.56)]):
+                              (456.51,365.91),(465.30,352.56),
+                              (420.46,406.36),(422.17,396.31),(441.24,410.79)]):
         q=max((p for p in shapes if p.contains(Point(x,y))),key=lambda p:p.area)
         z=terrain(np.array([x]),np.array([y]))[0]
         houses.append([f'F032-GSI-{i}',round(float(z),2),np.array(q.exterior.coords)[:-1].tolist(),None])

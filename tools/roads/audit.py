@@ -1035,6 +1035,28 @@ def check_limit889(by):
     assert abs(merged.area-sum(sh.area(panels)))<1e-6
 
 
+def check_ridge427(by):
+    north,west,end,slot=[by['ridge427:'+k] for k in ('north','west','end','slot')]
+    low,old,high,east=[by[k] for k in ('osm_123167464.0:0','osm_683812137.0',
+                                      'osm_307858897.0','osm_307663053.0:0')]
+    assert low['nodes'][0]==old['nodes'][1]==north['nodes'][0]==west['nodes'][0]
+    assert north['nodes'][1]==high['nodes'][1]==east['nodes'][0]
+    assert west['nodes'][1]==end['nodes'][0]==slot['nodes'][0]
+    faces=[]
+    for e in (north,west,end,slot,low,old,high,east):
+        if 'junction' in e:faces.append(sh.Polygon(e['junction']))
+        faces.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
+    surface=sh.union_all(faces)
+    assert surface.geom_type=='Polygon' and not surface.interiors
+    assert abs(sum(sh.area(faces))-surface.area)<1e-6
+    for e in (north,west,end,slot):
+        r=np.array(e['rows'])
+        assert np.all((np.diff(r[:,2])>=0)&(np.diff(r[:,2])<=.17001))
+        lips=r[r[:,7]>0]
+        for k in (0,3,5):
+            assert min(np.linalg.norm(np.diff(lips[:,k:k+2],axis=0),axis=1))>.25
+
+
 def check_f037(by):
     up,mid,low=[by['osm_123167464.0:'+k] for k in ('0','0b','1')]
     entry,crest,west=[by[k] for k in ('F032:entry','osm_683812137.0','osm_683812138.0')]
@@ -1435,7 +1457,8 @@ def check(d):
     check_steps633(by_id)
     check_entry555(by_id)
     check_f037(by_id)
-    assert len([h for h in d['houses'] if h[0].startswith('F032-GSI-')])==8
+    check_ridge427(by_id)
+    assert len([h for h in d['houses'] if h[0].startswith('F032-GSI-')])==11
     check_limit889(by_id)
     check_shelf588(by_id)
     check_hill626(by_id)
@@ -2130,7 +2153,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==280
+    assert len(patches)==282
     # Nine port junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -2247,8 +2270,9 @@ def check(d):
         expected["osm_123166823.0:1"]=3
         expected["osm_403817511.0:7"]=3
         expected["osm_683812140.0:1"]=3
-        expected.update({"osm_123167464.0:0":2,"osm_123167464.0:0b":3,"osm_123167464.0:1":3})
+        expected.update({"osm_123167464.0:0":4,"osm_123167464.0:0b":3,"osm_123167464.0:1":3})
         expected.update({"osm_123167254.0:1":3,"osm_123167254.0:2":3})
+        expected.update({"ridge427:end":3,"osm_307663053.0:0":3})
         mouths=[e['mouth' if e['nodes'][0]==n else 'end_mouth'] for e in arms]
         assert len(arms)==expected.get(owner['id'],4) and sorted(mouths)==sorted(owner['open_sides'])
         grid=d['ground']
