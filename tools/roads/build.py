@@ -403,6 +403,8 @@ class Graph:
         arcade_walk.market_edges(self.edges)
         import market_bridge
         market_bridge.apron(self.edges)
+        import rail_walk
+        rail_walk.fit(self.edges)
         for e in self.edges:
             key=e['id']
             if key=='LN073:0':

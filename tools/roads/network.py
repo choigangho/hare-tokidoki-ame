@@ -246,6 +246,8 @@ def generate(cache,expand):
     grove_landing.shrine_side(g)
     grove_landing.ridge_fork(g)
     grove_landing.hill_rest(g)
+    import rail_walk
+    rail_walk.connect(g)
     compact(g)
     g.save(area)
     return g

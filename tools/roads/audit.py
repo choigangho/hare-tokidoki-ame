@@ -353,7 +353,7 @@ def check_arcade_walk(by):
     for e in by.values():
         if e.get('on_paving')=='road69:2':
             assert outline.buffer(.001).covers(sh.union_all(bands(e))),e['id']
-    panels=[outline,*bands(by['road60'])[1:-1],*bands(by['road71'])[1:20],*bands(by['road69:0'])[1:-1]]
+    panels=[outline,*bands(by['road60'])[1:-1],*bands(by['road71'])[1:-1],*bands(by['road69:0'])[1:-1]]
     area=sh.union_all(panels)
     assert area.geom_type=='Polygon' and not area.interiors
     assert abs(sum(sh.area(panels))-area.area)<1e-6
@@ -380,7 +380,7 @@ def check_market_bridge(by):
     base=sh.Polygon(np.array(by['road69:2']['paving'])[:,:2])
     for i,face in enumerate(bands(stair)):
         floor=max(row[2] for row in by['road69:2']['paving']) if face.intersects(base) else 0
-        for j in np.flatnonzero(sh.intersects(bands(road)[1:20],face)):
+        for j in np.flatnonzero(sh.intersects(bands(road)[1:-1],face)):
             floor=max(floor,road['rows'][j+1][2],road['rows'][j+2][2])
         if floor:assert min(r[i:i+2,2])-floor>2.1
     main=by['road70']
@@ -395,6 +395,23 @@ def check_market_bridge(by):
     assert abs(sum(sh.area(panels))-surface.area)<1e-6
 
 
+def check_rail_walk(by):
+    alley=by['road75:2']
+    ring=sh.Polygon(np.array(alley['paving'])[:,:2])
+    panels=[ring,sh.Polygon(np.array(by['road69:2']['paving'])[:,:2])]
+    for key in ('road71','road74','road75:0'):
+        e=by[key]
+        assert e['shared_start'] and e['shared_end']
+        panels.extend(bands(e)[1:-1])
+    surface=sh.union_all(panels)
+    assert surface.geom_type=='Polygon' and not surface.interiors
+    assert abs(sum(sh.area(panels))-surface.area)<1e-6
+    path=by['w1463673882-2']
+    assert path['nodes']==[alley['nodes'][0],by['w1463673882-3']['nodes'][0]]
+    for guide in (path,alley):
+        assert surface.buffer(.001).covers(sh.union_all(bands(guide))),guide['id']
+
+
 def check(d):
     roads=d['edges']
     assert not audit(d)
@@ -402,6 +419,7 @@ def check(d):
     by_id={e['id']:e for e in roads}
     check_arcade_walk(by_id)
     check_market_bridge(by_id)
+    check_rail_walk(by_id)
     check_waterfront(by_id)
     check_tree(by_id)
     check_ferry(by_id)
@@ -424,7 +442,7 @@ def check(d):
         assert surface.buffer(.001).covers(sh.union_all(bands(by_id[k]))),k
     for e in roads:
         if 'on_paving' in e:
-            assert e['on_paving'] in (head,'road70','road69:2','road50','road57:0','station-fork','w389515937-0:1','w887936479-0','road93')
+            assert e['on_paving'] in (head,'road71','road75:2','road70','road69:2','road50','road57:0','station-fork','w389515937-0:1','w887936479-0','road93')
     incoming,outgoing,turn=(by_id[k] for k in ('road52:0','road52:1','w123167252-0'))
     assert incoming['rows'][-1][:7]==outgoing['rows'][0][:7]
     surface=sh.union_all([*bands(incoming),*bands(outgoing)])
