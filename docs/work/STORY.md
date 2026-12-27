@@ -26,7 +26,9 @@
 - `func build_ahead() -> void`: 있으면 나무에 붙이기 전에 다른 스레드에서 불린다. 무거운 짓기를 여기로 옮기고, `_ready`에서는 지어 둔 것이 있으면 다시 짓지 않는다(혼자 켜면 불리지 않으니 `_ready`가 대신 부른다. 예: `Daily.gd`). 안에서는 `global_`로 시작하는 자리, `get_tree()`, `look_at`, 물리에 묻는 것을 쓰지 않는다.
 - 어두워지지 않고 이어 가기: 끝나기 직전에 `var carry := {"at":몸 자리,"look":시선,"pose":자세,"light":손전등}`을 채우고 `finished`를 내면, 같은 이름의 `carry`를 받은 다음 장면으로 한순간에 바뀐다. 양쪽이 똑같이 보이는 자리(둥근 관 한가운데)에서만 쓴다.
 - 되돌아가기: `carry`를 채우고 `finished.emit("back")`. 앞 장면은 지우지 않고 두었다가 `func back(carry: Dictionary)`를 부르며 그대로 다시 쓴다.
-- 갈리는 엔딩: `finished.emit("carry")`(산에서 시체를 끌고 감), `"flee"`(혼자 차로 떠남), `"boss"`(사장의 옛집). `Story.gd`의 `ENDS`에 있고, 그 장면 파일이 아직 없으면 다음 차례로 간다.
+- 갈리는 엔딩: `finished.emit("carry")`(산에서 시체를 끌고 감), `"flee"`(혼자 차로 떠남), `"boss"`(사장의 옛집). `Story.gd`의 `ENDS` 표가 `story/ends/` 의 장면으로 잇는다. 갈림을 알리는 글이나 고르는 창은 두지 않는다. `flee` 에서 차를 돌리면 `"back"` 을 내고 잃어버린 밤으로 돌아간다.
+- 엔딩만 보기: `-- --end carry|flee|boss` 에 `--rush` 나 `--walk`. 걷는 것은 `tests/EndWalk.gd`(달아나는 끝만 `DailyWalk.gd`). 본 엔딩은 `story.json` 의 `ends` 에 남고 첫 화면에 수가 나온다.
+- 엔딩에 쓴 땅속(`Boss.gd`의 `DEEP`)은 높이 -30 이다. `HareBody` 는 -40 아래로 떨어지면 건져 올리니 더 내리지 않는다.
 
 ## 화면 글자와 목소리
 
