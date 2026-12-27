@@ -10,10 +10,10 @@ var gauge := ShaderMaterial.new()
 var glow := OmniLight3D.new()
 var clock := Label3D.new()
 
-func paint(color: Color,rough := .7,kind := 2,relief := .5) -> ShaderMaterial:
+func paint(color: Color,rough := .7) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://story/shared/Person.gdshader")
-	for pair: Array in [["kind",kind],["tone",color],["rough",rough],["relief",relief],["thread",.0016]]:
+	for pair: Array in [["kind",3],["tone",color],["rough",rough]]:
 		mat.set_shader_parameter(pair[0],pair[1])
 	return mat
 
@@ -82,7 +82,7 @@ static func run(line: Array,wide: float) -> ArrayMesh:
 func _ready() -> void:
 	var vinyl := paint(Color("1b1c1e"),.62)
 	var hard := paint(Color("131416"),.5)
-	var fabric := paint(Color("26282c"),.92,1,1.)
+	var fabric := paint(Color("26282c"),.92)
 	var chrome := StandardMaterial3D.new()
 	chrome.albedo_color = Color(.45,.45,.45)
 	chrome.metallic = .8
@@ -182,7 +182,7 @@ func _ready() -> void:
 	silver.roughness = .06
 	add(glass,Vector3(.02,1.292,-.385)+Basis.from_euler(Vector3(.10,.24,0))*Vector3(0,0,.0165),silver,Vector3(.10,.24,0))
 	for x: float in [-.33,.33]:
-		box(Vector3(x,1.352,-.19),Vector3(.38,.012,.13),paint(Color("77736a"),.9,1),Vector3(.20,0,0))
+		box(Vector3(x,1.352,-.19),Vector3(.38,.012,.13),paint(Color("77736a"),.9),Vector3(.20,0,0))
 	glow.position = Vector3(HUB.x,.95,-.52)
 	glow.light_color = Color(.95,.86,.70)
 	glow.omni_range = 1.5
@@ -213,7 +213,7 @@ func belt() -> void:
 			st.set_uv2(Vector2.ZERO)
 			st.add_vertex(fine[one[0]]+edge[one[0]]*one[1])
 	st.generate_normals()
-	add(st.commit(),Vector3.ZERO,paint(Color("202124"),.7,1,.3))
+	add(st.commit(),Vector3.ZERO,paint(Color("202124"),.7))
 	box(Vector3(.14,.55,.165),Vector3(.022,.06,.045),paint(Color("0e0e0f"),.5))
 
 func steer(turn: float) -> void:

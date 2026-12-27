@@ -75,7 +75,7 @@ func make(_kind: String,paint: Color) -> void:
 func cloth(color: Color) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://story/shared/Person.gdshader")
-	for pair: Array in [["kind",1],["tone",color],["rough",.95],["relief",.3]]:
+	for pair: Array in [["kind",3],["tone",color],["rough",.95]]:
 		mat.set_shader_parameter(pair[0],pair[1])
 	return mat
 

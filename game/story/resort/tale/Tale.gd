@@ -171,7 +171,7 @@ func skip() -> void:
 func mate(name_: String,tag := "") -> HareTaleMate:
 	var key := tag if tag!="" else name_
 	if not mates.has(key):
-		mates[key] = HareTaleMate.new(self,name_)
+		mates[key] = HareTaleMate.new(self,key if HareStoryPerson.LOOKS.has(key) else name_)
 		mates[key].now = clock
 	return mates[key]
 

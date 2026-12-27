@@ -16,8 +16,28 @@
 - `game/story/scenes/Film.gd`를 물려받아 `set_stage()`에서 `shots`(카메라), `cues`(소리), `lines`(대사 JSON)를 채우고 `act(때)`에서 그 순간의 모습을 맞춘다. 모든 것이 때만으로 정해져 어디로 건너뛰어도 같다. 끝나거나 건너뛰면 `finished`를 알린다.
 - `game/story/shared/Acting.gd`가 연기 줄이다. UAL 동작을 바탕에 깔고 발 디딜 자리, 손 뻗을 자리, 보는 곳, 몸 기울기, 손가락을 얹는다.
 - 사람이 여럿 나오면 `scenes/Troupe.gd`를 물려받는다. `cast`로 세우고 `feet`로 딛고 `say`로 말한다.
-- `Person.gd` 인물(`LOOKS`에 있는 것. `stranger` 죽은 남자, `husband`와 `father`는 주인공), `Car.gd` 주인공 차(열리는 트렁크, 등, `solid()` 충돌 모양). 놀이 장면도 이것을 쓴다.
-- 인물은 `python3 tools/story/people/make.py 이름`이 거리 함수로 빚는다(NumPy, SciPy, scikit-image). 뼈 이름은 `UAL1_Standard.glb`와 같다. 얼굴과 옷은 임시 모습이다. 옷에 구멍이 나면 `coarse`를 낮춘다.
+- `Car.gd` 주인공 차(열리는 트렁크, 등, `solid()` 충돌 모양).
+
+## 사람들
+
+`HareStoryPerson.make("이름")` 하나면 된다. 2026-12-28 사용자 결정으로 기본 모형 티와 전투 자세를 버리고 새로 만들었다. 몸은 모난 덩어리이고 얼굴과 옷은 작은 그림이다.
+
+| 이름 | 누구 | 알아보는 데 | 서 있는 버릇 |
+| --- | --- | --- | --- |
+| `husband`, `father` | 주인공(양복, 휴가 옷) | 뒤통수에 솟은 머리 | 처진 어깨, 뒷목 문지르기 |
+| `mother` | 아내 | 단발, 긴 치마, 빨간 가방 | 가방끈을 잡고 둘레 살피기 |
+| `child` | 아들 | 큰 머리, 아빠처럼 솟은 머리, 노란 점퍼, 빨간 신 | 옷자락 쥐고 몸 흔들기 |
+| `boss` | 사장, 정원 할아버지 | 작업복에 넥타이, 목의 수건, 장화 | 굽은 등에 뒷짐(걸을 때도) |
+| `staff`, `keeper` | 직원, 지배인 | 긴 목과 나비넥타이 / 가르마와 콧수염 | 두 손 모으고 허리 굽히기 / 콧수염 만지기 |
+| `officer`, `partner` | 경찰 둘 | 뚱뚱한 쪽 / 껑충한 쪽 | 허리띠에 손 걸기 / 팔짱 |
+| `kacho`, `bucho`, `clerk` | 과장, 부장, 동료 | 네모 안경과 볼의 발톱 자국 / 배와 멜빵 / 올린 머리와 사원증 | 꼼짝 않다가 안경 올리기 / 배 쓰다듬기 / 사원증 만지작 |
+| `stranger` | 죽은 남자 미나세 | 엉킨 머리와 수염, 흙투성이 긴 비옷 | 웅크리고 흔들리기 |
+
+- **서 있는 자세는 저절로 들어간다.** `HareStoryActing`에 `"Idle_Loop"`를 시키면 그 사람의 자세와 버릇(`Poise.gd`)이 나온다. 걸을 때도 등과 손에 조금 남는다. 앉기, 운전 같은 다른 동작은 그대로다.
+- 피: `person.bleed(["hand_l","hand_r","cuff_r"])`. 자리 이름은 `WOUNDS`(head, temple, mouth, chest, belly, back, hand_l/r, cuff_l/r, shoulder, knees), 여섯 군데까지. 둘째 값 `0.`은 마른 피, 빈 목록이면 닦는다.
+- 시체: `person.die()`는 반쯤 뜬 눈, `die(true)`는 감은 눈. 살빛도 바뀐다.
+- 핏자국: `HareStoryStain.pool(1.1)` 고인 피, `drops(1.2)` 방울, `drag(a,b)` 끌린 자국, `palm()` 손자국. `grow` 0~1 로 번지고 `fresh` 0 이면 마른다.
+- 생김새 고치기: `python3 tools/story/people/cast.py 이름`. 사람마다 몸과 옷 그림이 한 묶음(`PEOPLE`, `p_이름`)이고 2초면 나온다. 키, 머리 크기, 머리 빛깔은 `Person.gd`의 `LOOKS`.
 
 ## 밤 주차장
 
