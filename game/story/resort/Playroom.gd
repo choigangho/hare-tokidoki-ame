@@ -22,7 +22,7 @@ const LINKS := [
 	[0,2,4,2,5,"open"],[0,6,4,6,5,"open"],[0,8,4,8,5,"open"],[0,9,4,9,5,"open"],[0,7,3,8,3,"open"],[0,9,4,10,4,"open"],[0,8,3,8,2,"low"],[0,9,3,9,2,"low"],
 	[0,3,3,4,3,"net"],[0,3,4,4,4,"pad"],[0,1,2,1,3,"pad"],[0,5,2,5,3,"pad"],[0,6,2,6,3,"pad"],[0,2,3,2,4,"net"],[0,3,2,4,2,"roll"],
 	[0,5,1,5,2,78],[0,5,0,6,0,"pad"],[0,6,1,7,1,"net"],
-	[0,2,1,2,2,78],[0,0,1,0,2,"pad"],[0,3,1,3,2,"pad"],[0,2,1,3,1,"pad"],[0,2,0,3,0,"roll"],[0,1,0,2,0,"pad"],[0,0,0,1,0,"pad"],[0,-1,0,0,0,"pad"],[0,-1,1,0,1,"pad"],
+	[0,2,1,2,2,78],[0,7,1,8,1,78],[0,3,0,4,0,78],[0,0,1,0,2,"pad"],[0,3,1,3,2,"pad"],[0,2,1,3,1,"pad"],[0,2,0,3,0,"roll"],[0,1,0,2,0,"pad"],[0,0,0,1,0,"pad"],[0,-1,0,0,0,"pad"],[0,-1,1,0,1,"pad"],
 	[1,5,4,5,5,"open"],[1,7,4,7,5,"open"],[1,5,4,6,4,"net"],[1,3,3,4,3,"pad"],[1,3,2,4,2,78],[1,5,2,5,3,"pad"],[1,1,2,1,3,"net"],[1,6,3,7,3,"roll"],
 	[1,4,1,4,2,78],[1,3,0,4,0,"pad"],[1,3,1,4,1,"pad"],[1,0,1,0,2,"pad"],[1,1,1,1,2,"pad"],[1,5,0,6,0,"pad"],[1,5,1,6,1,"net"],
 	[1,0,1,1,1,"pad"],[1,1,0,2,0,78],[1,1,1,2,1,"pad"],[1,2,0,3,0,"net"],[1,10,3,10,2,"open"],
@@ -35,7 +35,7 @@ const PAINTS := [Color(.10,.46,.24),Color(.93,.44,.10),Color(.10,.27,.62),Color(
 ## 통은 빛이 비쳐 판보다 밝다.
 const TUBES := [Color(.14,.6,.26),Color(.98,.5,.1),Color(.14,.38,.82),Color(.88,.16,.12),Color(.97,.74,.1)]
 const PIT := Rect2(X0+8*C,Z0,4*C,3*C)
-const PIT_WALL := .62
+const PIT_WALL := .6
 ## 볼풀 앞쪽 바닥 높이. 뒷벽 쪽으로 깊어진다.
 const SHELF := .2
 ## 숨은 길의 어귀. 가리지 않는다. 구석을 돌아야 보이고, 들어가자마자 굽어 끝이 안 보인다.
@@ -282,6 +282,10 @@ func between(level: int,a: Vector2i,step: Vector2i,kind: Variant,me: String,othe
 			cushion(low+along,low,tall,Vector3(0,0,.03),tint)
 		return
 	# 볼풀 둘레는 낮은 벽을 세운다.
+	if level==0 and (me=="P")!=(other=="P") and kind is int:
+		# 공에 반쯤 덮인 둥근 구멍
+		plate(low,along,out,tall,PAINTS[2],kind*.005,kind*.005+.1)
+		return
 	if level==0 and (me=="P")!=(other=="P"):
 		var rail := out*.08
 		box("vinyl",low-rail,low+along+rail+Vector3.UP*PIT_WALL,PAINTS[2])
@@ -786,6 +790,18 @@ func furniture() -> void:
 # --- 빛 ---
 
 ## 놀이방 불을 켜고 끈다. 꺼도 바닥이 어렴풋이 보일 만큼은 남는다.
+var closed: HareResortClosed
+## 문 닫은 뒤. 볼풀 쪽 말고는 어귀마다 접는 문을 친다.
+func close_up(on: bool) -> void:
+	if on==(closed!=null):
+		return
+	if on:
+		closed = HareResortClosed.new()
+		add_child(closed)
+	else:
+		closed.queue_free()
+		closed = null
+
 func shine(on: bool) -> void:
 	for one: Light3D in get_tree().get_nodes_in_group("playroom_lamp"):
 		one.visible = on

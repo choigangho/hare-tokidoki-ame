@@ -10,7 +10,8 @@ const WAYS := {
 	"차로":"go:0,-9.6 go:2.8,-12 go:.6,-16 go:0,-20 go:0,-25 go:-3.2,-26.2,.4 aim:-3.4;1;-28.2 E:.1",
 	"아내에게":"go:0,-23 go:0,-19.6 go:-1.4,-14.6 go:-2.6,-15.2","CCTV":"go:-17.4,-11.2,.4 aim:-19.6;1.2;-11 E:.1",
 	"놀이방으로 내려간다":"go:15.4,-12 "+DOWN+" go:4,-6.8 go:3.6,-8.4 go:3.6,-9.2","전화를":"wait:.5 E:.1",
-	"놀이방의 통":"aim:30.05;8.25;-3.35 E:.1 wait:.4 go:29.35,-6. go:29.35,-11.3 go:18.,-11.3 "+DOWN+" "+DOWN+" "+DOWN+" go:4,-6.8 go:3.6,-9 go:-1.4,-10.4 go:-4.2,-13.6 crouch go:-4.2,-15.4 go:-3.1,-15.48 go:-3,-16.68 go:-4.2,-16.9 go:-4.2,-17.75 lie wait:.4 go:-4.2,-19.08 go:-5.4,-19.08 go:-6.6,-19.08 go:-6.6,-20.1 lie wait:.4 go:-6.6,-21.9 go:-6.3,-22.9 go:-5.65,-23.75 go:-4.88,-24.5 go:-3.2,-26.1 go:-1.75,-28. go:-.6,-30.1",
+	"발을":"wait:.6 E:.1 wait:.3 E:.1 wait:.3 E:.1 wait:.3 E:.1","통으로 도망":"lie go:3.,-19.08 go:1.8,-19.08 go:1.8,-20.28 go:.6,-20.28 go:.6,-19.08 go:-.6,-19.08 go:-1.8,-19.08 go:-1.8,-20.28 go:-3,-20.28 go:-4.2,-20.28 go:-4.2,-19.08 go:-5.4,-19.08 go:-6.6,-19.08 go:-6.6,-20.1 lie wait:.4 go:-6.6,-21.9 go:-6.3,-22.9 go:-5.65,-23.75 go:-4.88,-24.5 go:-3.2,-26.1 go:-1.75,-28. go:-.6,-30.1",
+	"놀이방의 통":"aim:30.05;8.25;-3.35 E:.1 wait:.4 go:29.35,-6. go:29.35,-11.3 go:18.,-11.3 "+DOWN+" "+DOWN+" "+DOWN+" go:4,-6.8 go:3.6,-9 go:3.3,-14.6 go:3.3,-16.4 Space:.1 wait:.5 W:.5 go:3.6,-18.3 go:3.,-19.08",
 }
 ## --way 이름 을 주면 밤에 관 대신 이리로 간다.
 const OTHER := {
@@ -24,6 +25,7 @@ var fast := false
 var leaping := false
 var pick := "1"
 var quiet := 0
+var page := 0
 var tried := 0
 
 func _ready() -> void:
@@ -53,6 +55,14 @@ func _process(_dt: float) -> void:
 	pass
 
 func _physics_process(dt: float) -> void:
+	# 펼친 종이는 잠깐 보고 덮는다. 그동안 놀이는 멈춰 있다.
+	if yard.tell.sheet_back.visible:
+		page += 1
+		if page%40==39:
+			OS.delay_msec(270)
+			key("E",true)
+			key("E",false)
+		return
 	quiet += 1
 	if snap_in>0:
 		snap_in -= 1

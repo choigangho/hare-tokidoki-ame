@@ -188,6 +188,7 @@ func clear() -> void:
 	things.clear()
 	cups.clear()
 	resort.playroom.shine(true)
+	resort.playroom.close_up(false)
 	tell.hush()
 	guide.hint = ""
 	offer = Callable()

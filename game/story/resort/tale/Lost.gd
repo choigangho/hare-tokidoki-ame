@@ -176,10 +176,12 @@ func boss() -> void:
 	me.turn_to(he.at())
 	t.over_shoulder(he,me)
 	await t.say(he,"아이는 금방 나올 겁니다. 다들 그러니까요.")
-	t.shot(Vector3(-9.4,.5,-15.6),Vector3(-10.6,.05,-16.3),40.)
-	await t.after(1.1)
+	# 눈이 내 소매로 내려간다. 흙이 조금 묻어 있다.
+	he.watch(func() -> Vector3: return me.acting.spot("hand_r"))
+	t.shot(he.eyes()+Vector3(-.2,.02,.75),he.eyes()-Vector3(0,.05,0),30.)
+	await t.after(1.2)
 	t.over_shoulder(he,me)
-	await t.say(he,"구두에 흙이. 산 쪽으로 갔다 오셨나 봐요.")
+	await t.say(he,"소매에 흙이 묻으셨네요. 산에 다녀오셨나 봐요.")
 	await t.after(.8)
 
 # --- 감시 카메라. 누르면 그대로 보여 준다. ---
@@ -204,7 +206,7 @@ func tape() -> void:
 	# 산에 다녀온 것을 들켰다. 크게 떠들 수 없는 까닭이다.
 	if HareStoryBag.did("garden_grandpa"):
 		t.murmur(HareResortTale.THINK,"정원에서 하루한테 사탕을 준 할아버지다. 사장이었어.")
-	t.murmur(HareResortTale.THINK,"내 구두의 흙을 봤다. 더 떠들면 산에 갔던 것까지 묻겠지.")
+	t.murmur(HareResortTale.THINK,"내 소매를 봤다. 더 떠들면 산에서 뭘 했냐고 묻겠지.")
 	await t.press(Vector3(-19.6,1.2,-11.),"화면 보기",1.7)
 	t.film()
 	await t.dark(.2)
@@ -311,7 +313,14 @@ func police() -> void:
 	t.resort.hour(.2)
 	park(CAR,-58.)
 	guests()
-	await t.card("이십 분 뒤",1.6)
+	# 기다린 시간은 바깥이 저문 것과 유리에 도는 경광등으로 보인다.
+	await t.dark(.4)
+	var beacon_ := t.resort.lamp(Vector3(-2.6,1.6,-24.6),11.,0.,Color(1.,.08,.05))
+	t.things.append(beacon_)
+	spin(beacon_)
+	t.shot(Vector3(-3.6,1.5,-13.4),Vector3(-.4,1.35,-22.),44.,3.,Vector3(-3.2,1.5,-14.4))
+	await t.bright(.4)
+	await t.after(2.4)
 	var a := t.mate("staff").stand(Vector3(-13.5,0,-16.4),90.)
 	var me := t.mate("father").stand(Vector3(-4.6,0,-16.),40.)
 	var one := t.mate("officer").stand(Vector3(-.5,0,-22.2),0.)
@@ -325,7 +334,6 @@ func police() -> void:
 	t.shot(Vector3(-6.2,1.5,-14.8),Vector3(-1.4,1.4,-20.),46.)
 	one.go([Vector3(-.6,0,-19.),Vector3(-3.6,0,-16.8)],false,-55.)
 	two.go([Vector3(.5,0,-19.2),Vector3(-2.7,0,-15.9)],false,-85.)
-	await t.bright(.5)
 	await t.after(3.6)
 	me.turn_to(one.at())
 	t.over_shoulder(one,me)
@@ -354,6 +362,11 @@ func police() -> void:
 	t.over_shoulder(me,one,-1.)
 	await t.say(me,"…아뇨. 아직요.")
 	await t.dark(.5)
+
+func spin(light: OmniLight3D) -> void:
+	while is_instance_valid(light) and light.is_inside_tree():
+		light.light_energy = 7.*pow(maxf(0.,sin(t.clock*5.2)),2.)
+		await t.get_tree().process_frame
 
 func at_play() -> void:
 	t.clear()
@@ -503,6 +516,8 @@ func night() -> String:
 	no_party()
 	t.resort.hour(0.)
 	t.resort.playroom.shine(false)
+	t.resort.playroom.close_up(true)
+	var grab := HareResortGrab.new(t)
 	park(CAR,-58.)
 	bed_clock("22:41")
 	var y := 7.8
@@ -522,21 +537,22 @@ func night() -> String:
 	a.watch(b.eyes)
 	b.watch(a.eyes)
 	recorder()
-	var wrappers := [Vector3(-6.3,.03,1.5),Vector3(-6.7,.03,.7),Vector3(-6.55,.06,-.7)]
-	for i in 3:
+	var wrappers := [Vector3(2.9,.03,7.4),Vector3(-6.3,.03,1.5),Vector3(-6.7,.03,.7),Vector3(-6.55,.06,-.7)]
+	for i in 4:
 		t.thing(t.ROOM+wrappers[i],Vector3(.035,.008,.03),Color(.9,.25,.2),i*50.,.3)
 	var rows := [
 		{"at":Vector3(30.05,y+.45,-3.35),"text":"차 열쇠 챙기기","when":func() -> bool: return not HareStoryBag.has("car_key"),"do":take_key},
 		{"at":CAR+Vector3(-.6,1.,-.4),"far":2.6,"wide":60.,"slack":1.6,"text":"차에 탄다","when":func() -> bool: return HareStoryBag.has("car_key"),"do":func() -> void: out[0] = "flee"},
 		{"at":Vector3(-12.8,HareResort.STAFF+1.1,-19.8),"text":"철문 열기","do":func() -> void: out[0] = "basement"},
 		{"at":Vector3(-4.25,HareResort.STAFF+.8,-7.75),"text":"녹음기 누르기","do":press_recorder},
-		{"at":Vector3(4.4,HareResort.STAFF+1.5,-7.86),"text":"도면 보기","do":func() -> void: await t.tell.read_sheet("벽에 붙은 도면","히나타니 배수관 정비도\n\n산 위 취수구  →  배수관(안지름 80)  →  바다 쪽 수문\n\n놀이방 뒤 벽: 관을 뚫어 마지막 통에 연결할 것.\n마감은 놀이 기구와 같은 색으로. 손님이 물으면 '공사 중'이라고 답할 것.\n\n모리베 토건","paper")},
+		{"at":Vector3(4.4,HareResort.STAFF+1.5,-7.86),"text":"도면 보기","do":func() -> void: await t.tell.read_sheet("벽에 붙은 도면","카사네 마을 배수관 정비도\n\n산 위 취수구  →  배수관(안지름 80)  →  바다 쪽 수문\n\n놀이방 뒤 벽: 관을 뚫어 마지막 통에 연결할 것.\n마감은 놀이 기구와 같은 색으로. 손님이 물으면 '공사 중'이라고 답할 것.\n\n모리베 토건","paper")},
 	]
 	var pipe := t.resort.playroom.pipe
 	var heard := false
 	while out[0]=="" and not t.leap:
 		var p := t.body.global_position
-		if not t.touching:
+		grab.step(t.get_process_delta_time())
+		if not t.touching and grab.state!=1:
 			t.touch(rows)
 		# 깜깜한 놀이방. 세 번이 숨 쉬는 데까지 똑같다.
 		if called<3 and absf(p.y-HALL)<3. and p.z<-8.3 and p.x<9.:
@@ -554,7 +570,7 @@ func night() -> String:
 				t.carry = pipe.hold(t.body)
 				return "tube"
 		elif absf(p.y-HALL)<3. and p.z<-8.:
-			t.beacon = t.ROOM+Vector3(-6.6,.5,.4)
+			t.beacon = way_in(p-t.ROOM) if grab.state!=1 else Vector3.INF
 		else:
 			t.beacon = Vector3(3.6,HALL+1.2,-8.) if p.y<2. else Vector3.INF
 		# 엿듣는 말. 조식 이야기다.
@@ -571,6 +587,17 @@ func night() -> String:
 	t.why = ""
 	await t.dark(.5)
 	return out[0]
+
+## 다음에 지날 구멍
+func way_in(p: Vector3) -> Vector3:
+	var pit := HarePlayroom.PIT
+	if p.x<-3.65:
+		return t.ROOM+Vector3(-6.6,.5,.4)
+	if p.x<pit.position.x and p.z<2.6:
+		return t.ROOM+Vector3(-2.4,.6,.72)
+	if p.z<pit.end.y+.1 and p.x>pit.position.x:
+		return t.ROOM+Vector3(pit.position.x,.7,1.92)
+	return t.ROOM+Vector3(3.3,1.,5.) if p.z>5.6 else t.ROOM+Vector3(3.3,.9,3.)
 
 func keys_on_table(at: Vector3) -> void:
 	var ring := t.thing(at,Vector3(.05,.012,.03),Color(.1,.1,.11),30.)
