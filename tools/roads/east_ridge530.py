@@ -1,0 +1,106 @@
+"""Stone stair saddle above the steep cross-slope west of EPB_0040."""
+import numpy as np
+from scipy.interpolate import PchipInterpolator
+from east_fork572 import landing
+from east_switchback import relocate
+from field import section
+from west_turn import set_rows
+
+
+def flight(controls,counts):
+    # Parameterize each rail independently. Contour elevations constrain
+    # the pitch; shorter inside margins are not scaled copies of the outside.
+    c=np.asarray(controls)
+    t=np.arange(counts[-1])
+    sides=[]
+    for j in (0,2):
+        bank=c[:,j:j+2]
+        distance=np.r_[0,np.cumsum(np.linalg.norm(np.diff(bank,axis=0),axis=1))]
+        stations=np.interp(t+.55,counts,distance)
+        sides.append(PchipInterpolator(distance,bank)(stations))
+    heights=PchipInterpolator(counts,c[:,4])(t+1)
+    return [section(a,b,z,1) for a,b,z in zip(*sides,heights)]
+
+
+def fit(g,nodes):
+    by={e['id']:e for e in g.edges}
+    if 'osm_123167254.0:5' not in by:return
+    east,west=[by[f'osm_123167254.0:{i}'] for i in (5,6)]
+    south=by['osm_683812576.0']
+    a=south['nodes'][0]
+    relocate(g,nodes,a,[528.30,485.68,57.85])
+
+    def put(e,rows):
+        set_rows(e,rows,'ridge530 / GSI 2221, DEM1 interpolated flights and landing / '+e['source'])
+        e['keep_sections']=True
+
+    def cut(x,y,u,v,z):
+        return section([x,y],[u,v],z)
+
+    # The paired GSI lines spread out below the blue roof. Keep the
+    # near-level shelf below this flight before the next descent.
+    put(east,east['rows'][:5]+flight([
+            (562.98,447.93,564.49,449.09,40.988),
+            (560.22,449.51,562.97,452.64,42.16),
+            (557.83,452.46,560.64,455.68,43.32),
+            (555.01,455.95,558.03,458.96,44.44),
+            (551.40,460.41,554.43,463.18,45.78)],
+            [0,7,14,21,29])+[
+        cut(551.22,460.63,554.26,463.38,45.78),
+        cut(550.52,461.49,553.52,464.25,45.78)] + flight([
+            (550.52,461.49,553.52,464.25,45.78),
+            (548.55,463.93,551.36,466.78,46.92),
+            (546.37,466.62,548.96,469.59,48.34),
+            (543.15,470.27,545.41,473.75,50.13),
+            (540.26,473.54,542.93,476.65,51.63),
+            (537.88,476.23,539.43,479.89,53.25),
+            (535.05,479.16,536.57,482.54,54.72),
+            (533.35,480.77,534.79,483.43,55.55),
+            (530.81,482.70,532.05,485.14,56.77),
+            (529.42,483.75,530.18,487.18,57.85)],
+            [0,7,16,27,36,46,55,60,67,74])+[cut(529.29,483.65,530.09,487.28,57.85)])
+
+    # Flatten the hairpin rather than running steps through the apex.
+    put(west,west['rows'][:-35]+flight([
+            (529.19,506.83,527.26,507.80,63.90),
+            (526.50,504.22,524.27,505.43,63.06),
+            (525.44,502.24,521.71,502.58,62.57),
+            (523.23,498.91,520.14,499.37,61.91)],[0,5,8,12])+
+        [cut(523.26,498.77,520.10,499.08,61.91),
+         cut(523.36,498.30,520.03,497.65,61.87)]+flight([
+            (523.36,498.30,520.03,497.65,61.87),
+            (524.45,496.47,520.91,495.82,61.09),
+            (526.64,492.82,522.67,491.79,59.81),
+            (528.16,490.26,524.35,488.79,58.99),
+            (529.41,488.17,525.94,486.10,57.85)],[0,5,13,18,25])+
+        [cut(529.51,488.02,525.88,485.78,57.85)])
+
+    # The original path followed the high bank west of the GSI corridor.
+    # Its new centre stays near 2711 rather than the wall height.
+    put(south,[
+        cut(527.72,482.46,525.71,483.04,57.83),
+        cut(527.51,481.94,525.81,481.90,57.77),
+        cut(527.88,479.50,526.11,480.17,57.63),
+        cut(528.37,476.24,526.76,476.86,57.35),
+        cut(528.79,473.44,526.99,474.16,57.06),
+        cut(528.69,470.98,527.08,471.70,56.91),
+        cut(528.35,467.91,526.39,468.31,56.62),
+        cut(527.25,463.44,525.47,463.76,56.47),
+        cut(526.42,460.11,524.79,460.40,56.30),
+        cut(525.86,457.82,524.14,457.19,56.34),
+        cut(525.76,455.49,524.36,454.99,56.21)]+flight([
+            (525.76,455.49,524.36,454.99,56.21),
+            (525.87,454.12,524.49,453.63,55.72),
+            (526.03,452.10,524.67,451.91,54.91),
+            (526.33,448.37,525.02,448.39,53.94)],[0,3,8,14])+
+        [cut(526.33,448.37,525.02,448.39,53.94),
+         cut(526.91,447.90,525.07,447.84,53.91)]+flight([
+            (526.91,447.90,525.07,447.84,53.91),
+            (527.23,444.33,525.41,445.30,53.24),
+            (528.16,440.52,526.35,440.72,52.58),
+            (528.91,437.47,527.07,437.21,51.96),
+            (529.28,435.23,527.49,435.20,51.79),
+            (529.64,433.24,527.87,433.27,51.062)],[0,4,8,12,13,17])+south['rows'][161:])
+    landing(nodes,a,[[528.24,482.85],[525.97,483.47],[525.22,484.69],
+                     [525.83,485.44],[529.63,487.81],[529.95,487.44],[529.09,483.50]],
+            [(south,0),(west,3),(east,5)])
