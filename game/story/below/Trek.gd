@@ -2,7 +2,6 @@ class_name HareTrek extends Node3D
 ## 혼자 헤매는 장면의 바탕. 몸과 불빛, 안내, 만질 것, 토막(stage)마다의 할 일과 건너뛰기를 맡는다.
 ## 이 장면들은 finished 를 한 번 내고 끝난다. goal 과 beacon 은 흐름(story/flow)이 읽어 화면에 띄운다.
 signal finished
-const TELL := "res://story/flow/Tell.gd"
 ## 주인공 몸만 있는 그림 층. 손에 든 불빛이 코앞의 팔을 태우지 않게 따로 둔다.
 const FIGURE := 4
 var goal := ""
@@ -11,7 +10,7 @@ var checkpoint := ""
 var body: HareBody
 var guide := HareStoryPrompt.new()
 var form := HareRough.new()
-var tell: Object
+var tell: HareStoryTell
 var torch: SpotLight3D
 var halo: OmniLight3D
 var air := Environment.new()
@@ -32,8 +31,7 @@ var made_sounds := {}
 
 func _ready() -> void:
 	dice.seed = 11
-	if ResourceLoader.exists(TELL):
-		tell = load(TELL).call("of",self)
+	tell = HareStoryTell.of(self)
 	var world := WorldEnvironment.new()
 	world.environment = air
 	air.background_mode = Environment.BG_COLOR
@@ -47,7 +45,7 @@ func _ready() -> void:
 	build()
 	form.pour()
 	body = HareBody.new()
-	body.outfit = HareStoryPerson.make("husband")
+	body.outfit = HareStoryPerson.make("father")
 	add_child(body)
 	for shown: MeshInstance3D in body.figure.find_children("*","MeshInstance3D",true,false):
 		shown.layers = FIGURE
@@ -83,7 +81,7 @@ func prepare() -> void:
 func light_up() -> void:
 	torch = SpotLight3D.new()
 	torch.light_color = Color(1.,.95,.84)
-	torch.light_energy = 5.
+	torch.light_energy = 3.6
 	torch.spot_range = 13.
 	torch.spot_angle = 40.
 	torch.spot_attenuation = .8
@@ -158,23 +156,13 @@ func finish() -> void:
 
 func say(text: String,seconds := 0.,who := "") -> void:
 	var long := seconds if seconds>0. else 1.4+text.length()*.09
-	if tell:
-		tell.call("say",text,long,who)
-	else:
-		guide.told = 0.
-		body.notice = (who+"  " if who!="" else "")+text
+	tell.say(text,long,who)
 
 ## 같은 혼잣말은 한 번만
 func think(text: String) -> void:
 	if not said.has(text):
 		said[text] = true
 		say(text)
-
-func quiet(seconds: float) -> void:
-	if tell:
-		await tell.call("quiet")
-	else:
-		await get_tree().create_timer(seconds,false,true).timeout
 
 func clip(name_of: String,loud := .6,pitch := 1.) -> void:
 	body.sound.play("res://assets/audio/sfx/"+name_of,loud,pitch)
@@ -238,6 +226,9 @@ func _physics_process(dt: float) -> void:
 			one.what.call()
 	if body.global_position.y<-30.:
 		jump(stage)
+	# 미끄러져 지나온 표시는 되돌아가라는 말이 된다.
+	if body.act==HareBody.Act.SLIDE:
+		beacon = Vector3.INF
 	if not over and body.act==HareBody.Act.WALK and body.busy<=0.:
 		choose()
 	step(dt)
@@ -366,3 +357,39 @@ func mark(_what: String) -> Vector3:
 		if not best.is_finite() or (one.at as Vector3).distance_to(body.global_position)<best.distance_to(body.global_position):
 			best = one.at
 	return best if best.is_finite() else body.now.origin-body.now.basis.z
+
+# --- 화면에 얹는 것 ---
+
+## 화면을 덮거나 걷는다. deep 1 이면 새까맣다.
+func veil(deep: float,seconds: float) -> void:
+	var tween := create_tween()
+	tween.tween_property(guide.veil,"color:a",deep,maxf(seconds,.01))
+	await tween.finished
+
+## 휴대폰 화면. 줄마다 [글자 크기, 글]. 도로 받은 것을 queue_free 하면 사라진다.
+func phone(rows: Array) -> Control:
+	var case := Panel.new()
+	var look := StyleBoxFlat.new()
+	look.bg_color = Color(.09,.11,.13,.96)
+	look.border_color = Color(.5,.56,.6)
+	look.set_border_width_all(3)
+	look.set_content_margin_all(14)
+	case.add_theme_stylebox_override("panel",look)
+	case.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	case.offset_left = -330
+	case.offset_right = -40
+	case.offset_top = -210
+	case.offset_bottom = -30
+	guide.add_child(case)
+	var list := VBoxContainer.new()
+	list.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT,Control.PRESET_MODE_MINSIZE,16)
+	list.add_theme_constant_override("separation",8)
+	case.add_child(list)
+	for row: Array in rows:
+		var line := Label.new()
+		line.add_theme_font_override("font",HareFonts.of(HareFonts.GOTHIC))
+		line.add_theme_font_size_override("font_size",row[0])
+		line.text = row[1]
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		list.add_child(line)
+	return case
