@@ -6,7 +6,15 @@ const SKIN := {
 	"wood":[Color(.47,.33,.21),.55,.3,"wood"],"stone":[Color(.6,.57,.52),.5,.3,"stone"],"tile":[Color(.8,.8,.77),.3,.1,"tile"],
 	"grass":[Color(.24,.34,.15),1.,1.,"dirt"],"asphalt":[Color(.2,.2,.21),.95,.8,"concrete"],"sand":[Color(.78,.7,.55),1.,.6,"dirt"],
 	"steel":[Color(.6,.62,.63),.4,.1,"metal"],"white":[Color(.9,.89,.86),.75,.2,"plaster"],
+	"brass":[Color(.72,.56,.3),.3,.04,"metal"],"dark":[Color(.07,.07,.075),.45,.1,"plastic"],"leaf":[Color(1,1,1),.42,.25,"plaster"],"soil":[Color(.16,.11,.08),1.,1.,"dirt"],"glaze":[Color(1,1,1),.16,.04,"tile"],
 	"vinyl":[Color(1,1,1),.42,.07,"vinyl"],"mat":[Color(1,1,1),.7,.5,"vinyl"],"plastic":[Color(1,1,1),.3,.12,"plastic"],
+}
+## 무늬가 있는 마감재(stuff.gdshader): 셰이더의 kind, 바탕색, 곁들이는 색, 발소리·마찰 종류
+const STUFF := {
+	"marble":[0,Color(.8,.71,.58),Color(.5,.38,.27),"tile"],"darkstone":[0,Color(.2,.18,.17),Color(.42,.38,.33),"tile"],
+	"rug":[1,Color(.1,.17,.25),Color(.55,.49,.36),"vinyl"],"hallrug":[1,Color(.33,.13,.12),Color(.62,.45,.29),"vinyl"],
+	"veneer":[2,Color(.45,.27,.15),Color.WHITE,"wood"],"terrazzo":[3,Color(.74,.68,.58),Color(.5,.36,.27),"stone"],
+	"paper":[4,Color.WHITE,Color.WHITE,"plaster"],"linen":[4,Color(.85,.79,.68),Color.WHITE,"plaster"],"cloth":[5,Color.WHITE,Color.WHITE,"vinyl"],"board":[6,Color(.88,.87,.83),Color.WHITE,"plaster"],
 }
 const CHUNK := 5.
 var pots := {}
@@ -16,7 +24,7 @@ static var grain: Array[Texture2D] = []
 
 func _init() -> void:
 	if grain.is_empty():
-		grain = [speckle(false),speckle(true)]
+		grain = [speckle(false),speckle(true),cloudy()]
 
 ## 이음새 없는 잔무늬. rough 면 요철(법선)로 만든다.
 static func speckle(rough: bool) -> Texture2D:
@@ -36,7 +44,25 @@ static func speckle(rough: bool) -> Texture2D:
 	picture.generate_mipmaps()
 	return ImageTexture.create_from_image(picture)
 
+## 0~1 을 고루 쓰는 잔무늬. stuff.gdshader 가 쓴다.
+static func cloudy() -> Texture2D:
+	var noise := FastNoiseLite.new()
+	noise.seed = 23
+	noise.frequency = .02
+	noise.fractal_octaves = 5
+	var picture := noise.get_seamless_image(512,512)
+	picture.generate_mipmaps()
+	return ImageTexture.create_from_image(picture)
+
 func skin(kind: String) -> Material:
+	if not skins.has(kind) and STUFF.has(kind):
+		var stuff := ShaderMaterial.new()
+		stuff.shader = load("res://story/resort/stuff.gdshader")
+		stuff.set_shader_parameter("kind",STUFF[kind][0])
+		stuff.set_shader_parameter("base",STUFF[kind][1])
+		stuff.set_shader_parameter("other",STUFF[kind][2])
+		stuff.set_shader_parameter("grain",grain[2])
+		skins[kind] = stuff
 	if not skins.has(kind):
 		var look: Array = SKIN[kind]
 		var made := StandardMaterial3D.new()
@@ -51,7 +77,7 @@ func skin(kind: String) -> Material:
 		made.uv1_world_triplanar = true
 		made.uv1_scale = Vector3.ONE*(1.3 if kind!="vinyl" else 2.2)
 		made.roughness = look[1]
-		made.metallic = .7 if kind=="steel" else 0.
+		made.metallic = .7 if kind in ["steel","brass"] else 0.
 		made.cull_mode = BaseMaterial3D.CULL_DISABLED
 		skins[kind] = made
 	return skins[kind]
@@ -71,6 +97,9 @@ func wall(surface: String,a: Vector3,b: Vector3,c: Vector3,d: Vector3) -> void:
 		shells[surface] = PackedVector3Array()
 	shells[surface].append_array(PackedVector3Array([a,b,c,a,c,d]))
 
+func surface_of(kind: String) -> String:
+	return STUFF[kind][3] if STUFF.has(kind) else SKIN[kind][3]
+
 func quad(kind: String,a: Vector3,b: Vector3,c: Vector3,d: Vector3,tint := Color.WHITE,solid := true,home := Vector3.INF) -> void:
 	var made := pot(kind,(a+c)*.5 if home==Vector3.INF else home)
 	made.set_normal((c-a).cross(b-a).normalized())
@@ -78,7 +107,7 @@ func quad(kind: String,a: Vector3,b: Vector3,c: Vector3,d: Vector3,tint := Color
 	for p in [a,b,c,a,c,d]:
 		made.add_vertex(p)
 	if solid:
-		wall(SKIN[kind][3],a,b,c,d)
+		wall(surface_of(kind),a,b,c,d)
 
 func corners(low: Vector3,high: Vector3) -> Array[Vector3]:
 	var out: Array[Vector3] = []
