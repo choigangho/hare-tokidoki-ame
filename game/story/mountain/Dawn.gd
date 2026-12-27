@@ -463,7 +463,7 @@ func stoop_in(dt: float) -> void:
 	body.sure = inside or pits.any(func(pit: HareGrave) -> bool: return pit.area().has_point(Vector2(here.x,here.z)))
 	# 오르내릴 때는 발밑만 보지 않고 짚은 손과 디딜 자리를 본다.
 	if body.act==HareBody.Act.CLIMB:
-		body.look.x = lerp_angle(body.look.x,body.facing,.09)
+		body.look.x = lerp_angle(body.look.x,body.facing,.045)
 		if body.look.y<-.72:
 			body.look.y = lerpf(body.look.y,-.72,.07)
 	body.calm = .62 if inside and quake<=0. else 1.
@@ -755,15 +755,16 @@ func lift_tile(pit: HareGrave,n: int) -> void:
 	var way := (body.global_position-from.origin)*Vector3(1,0,1)
 	way = way.normalized() if way.length()>.1 else Vector3.BACK
 	var out := way.cross(Vector3.UP)*(1. if grave.lifted.size()%2 else -1.)
-	var stack := Vector3(body.global_position.x,0,body.global_position.z)+out*(.62+.07*(grave.lifted.size()/2))-way*.05*grave.lifted.size()
+	# 몸 앞 비스듬한 데에 내려놓는다. 바로 옆에 놓으면 손이 얼굴 앞을 스친다.
+	var stack := Vector3(body.global_position.x,0,body.global_position.z)+out*(.62+.07*(grave.lifted.size()/2))-way*(.22+.05*grave.lifted.size())
 	stack.y = ground_at(stack)+.05
 	var laid := Transform3D(Basis.from_euler(Vector3(dice.randf_range(-.2,.2),dice.randf()*TAU,dice.randf_range(-.2,.2))),stack)
 	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tween.tween_method(func(t: float) -> void:
-		body.bend = sin(minf(t*1.3,1.)*PI*.5)*(1.-smoothstep(.8,1.,t))
+		body.bend = sin(minf(t*1.3,1.)*PI*.5)*(1.-smoothstep(.5,.95,t))
 		var w := smoothstep(.3,.88,t)
 		var here := from.interpolate_with(laid,w)
-		here.origin.y = lerpf(from.origin.y,laid.origin.y,w)+sin(w*PI)*.28+smoothstep(.12,.3,t)*.05*(1.-w)
+		here.origin.y = lerpf(from.origin.y,laid.origin.y,w)+sin(w*PI)*.12+smoothstep(.12,.3,t)*.05*(1.-w)
 		carried.global_transform = here
 		var side := Vector3(cos(body.look.x),0,-sin(body.look.x))
 		if t<.9:
@@ -1016,6 +1017,18 @@ func straight(feet: Vector3,up: Vector3) -> void:
 	bundle.fold(at,0.,0.)
 	bundle.arms(at,1.38,.12,.06)
 
+## 울퉁불퉁한 흙 위에 얹히게 기울기와 높이를 맞춘 발 자리와 머리 쪽(y).
+func lie_on(feet: Vector3,way: Vector3) -> Transform3D:
+	var lean := (ground_at(feet+way*1.5)-ground_at(feet+way*.1))/1.4
+	var across := Vector3(way.z,0,-way.x)*.12
+	var base := -INF
+	for i in range(9):
+		var far := i*.21
+		for off: Vector3 in [-across,across]:
+			base = maxf(base,ground_at(feet+way*far+off)-lean*far)
+	var up := (way+Vector3.UP*lean).normalized()
+	return Transform3D(Basis(across.normalized(),up,across.normalized().cross(up)),Vector3(feet.x,base+.12,feet.z))
+
 ## 구멍 쪽으로 난 가로 방향. 시체가 있는 쪽에서 구멍으로 넣되 그쪽에 나무가 서 있으면 건너편에서 넣는다.
 func inward() -> Vector3:
 	var hole := grave.hole_middle()
@@ -1061,57 +1074,57 @@ func lay_straight() -> void:
 	laid = true
 	if body.shovel.held:
 		body.shovel.sling()
-	body.busy = 2.3
+	body.busy = 3.7
 	var hole := grave.hole_middle()
 	side_in = inward()
 	var to := side_in
 	var feet := hole-to*(grave.hole.size.x*.5+.02)
-	feet.y = 0.
-	# 울퉁불퉁한 흙 위에 얹히게 기울기와 높이를 맞춘다.
-	var lean := (ground_at(feet-to*1.5)-ground_at(feet-to*.1))/1.4
-	var base := -INF
-	for i in range(9):
-		var far := i*.21
-		for off: float in [-.12,.12]:
-			base = maxf(base,ground_at(feet-to*far+Vector3(0,0,off))-lean*far)
-	feet.y = base+.12
-	var up := (-to+Vector3.UP*lean).normalized()
+	# 먼저 있던 자리에서 팔다리를 펴고, 어깨를 잡아 발끝이 구멍을 보게 통째로 돌린다.
+	var two := bundle.grips()
+	var first: Vector3 = (two[0]+two[1])*.5
+	var lies: Vector3 = (bundle.parts["head"].global_position-first)*Vector3(1,0,1)
+	var turned := atan2(lies.x,lies.z)
+	var aimed := atan2(-to.x,-to.z)
 	bundle.still(true)
 	var from := {}
 	for label: String in bundle.parts:
 		from[label] = bundle.parts[label].global_transform
-	straight(feet,up)
-	var goal := {}
-	for label: String in bundle.parts:
-		goal[label] = bundle.parts[label].global_transform
 	var start := body.global_position
-	var beside := feet+up*1.28+Vector3(0,0,.62 if start.z>hole.z else -.62)
+	var hand := signf(start.z-hole.z)*signf(-to.x)
+	if hand==0.:
+		hand = 1.
+	var beside := feet-to*1.28+Vector3(0,0,-.62*signf(to.x)*hand)
 	if slope.trunk_near(Vector2(beside.x,beside.z))<.27:
-		beside.z = hole.z*2.-beside.z
+		hand = -hand
 	var set_to := func(t: float) -> void:
-		var w := smoothstep(.12,.95,t)
-		for label: String in bundle.parts:
-			var now := (from[label] as Transform3D).interpolate_with(goal[label],w)
-			now.origin.y += sin(w*PI)*.10
-			bundle.parts[label].global_transform = now
-		var at := start.lerp(beside,smoothstep(0.,.7,t))
+		var swing := smoothstep(.38,.96,t)
+		var angle := lerp_angle(turned,aimed,swing)
+		var lie := lie_on(first.lerp(feet,swing),Vector3(sin(angle),0,cos(angle)))
+		straight(lie.origin,lie.basis.y)
+		var w := smoothstep(.08,.42,t)
+		if w<1.:
+			for label: String in bundle.parts:
+				bundle.parts[label].global_transform = (from[label] as Transform3D).interpolate_with(bundle.parts[label].global_transform,w)
+		var up := lie.basis.y
+		var side := Vector3(up.z,0,-up.x).normalized()*hand
+		var at := start.lerp(lie.origin+up*1.28+side*.62,smoothstep(.0,.42,t))
 		var hit := body.ray(at*Vector3(1,0,1)+Vector3.UP*(start.y+1.),at*Vector3(1,0,1)+Vector3.UP*(start.y-1.5))
 		at.y = (hit.position.y if not hit.is_empty() else ground_at(at))+.02
 		body.global_position = at
 		body.velocity = Vector3.ZERO
-		body.bend = .45*smoothstep(.1,.35,t)*(1.-smoothstep(.85,1.,t))
+		body.bend = .45*smoothstep(.22,.4,t)*(1.-smoothstep(.9,1.,t))
 		body.figure.aside = .62*body.bend/.45
 		var chest: Vector3 = bundle.parts["chest"].global_position
 		watch(chest-up*.25)
-		hold(chest+up*.02,t>.2 and t<.88)
+		hold(chest-up*.12,t>.32 and t<.92)
 	# 오가며 밟은 자리와 몸이 놓이는 자리의 풀은 눕는다.
 	for i in range(5):
-		slope.flatten(beside.lerp(hole,i/4.),up,.5)
-		slope.flatten(feet+up*i*.4,up,.5)
-	clear_tiles(hole,up)
+		slope.flatten(beside.lerp(hole,i/4.),-to,.5)
+		slope.flatten(feet-to*i*.4,-to,.5)
+	clear_tiles(hole,-to)
 	set_to.call(0.)
 	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	tween.tween_method(set_to,0.,1.,2.2)
+	tween.tween_method(set_to,0.,1.,3.6)
 	tween.tween_callback(func() -> void:
 		body.bend = 0.
 		body.figure.grasp = [])

@@ -16,6 +16,8 @@ var rest := 0
 var tapping := ""
 var look_for := ""
 var drag := Vector2.ZERO
+## at:초 로 적어 둔, 저절로 찍을 시각
+var moments := PackedFloat64Array()
 var shots := 0
 var every := 0
 var frame := 0
@@ -94,6 +96,9 @@ func _physics_process(_dt: float) -> void:
 	if not busy:
 		return
 	frame += 1
+	if not moments.is_empty() and frame/60.>=moments[0]:
+		moments.remove_at(0)
+		snap()
 	var b: HareBody = yard.body
 	if b.act!=last_act:
 		last_act = b.act
@@ -183,6 +188,9 @@ func run(word: String) -> void:
 	var head := parts[0]
 	if head=="snap":
 		snap()
+	elif head=="at":
+		# at:초,초,… 다른 일을 하는 가운데서도 그 시각이 되면 찍는다. 영상에서 본 흠을 다시 볼 때 쓴다.
+		moments = parts[1].split_floats(",")
 	elif head=="quit":
 		get_tree().quit()
 	elif head=="draw":

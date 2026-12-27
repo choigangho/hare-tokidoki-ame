@@ -178,6 +178,13 @@ func sew(parts: Array,low: PackedInt32Array) -> Array:
 			continue
 		pulled[i] = 0 if p.y-1.16<.19-absf(p.x) else (1 if p.x<0. else 2)
 		points[i] = Vector3(p.x,1.16,p.z) if pulled[i]==0 else Vector3(signf(p.x)*.19,p.y,p.z)
+	# 재질은 처음 자세의 자리(UV)로 가슴을 넓게 지운다. 어깨 덮개까지 지워져 소매가 뚫려 보이지 않게 팔 쪽으로 친다.
+	if made[Mesh.ARRAY_TEX_UV]:
+		var spots: PackedVector2Array = made[Mesh.ARRAY_TEX_UV]
+		for i in low:
+			if absf(points[i].x)>=.1899 and absf(points[i].x)<.215 and points[i].y>1.16:
+				spots[i].x = signf(points[i].x)*.215
+		made[Mesh.ARRAY_TEX_UV] = spots
 	var edges := {}
 	for i in range(0,low.size(),3):
 		for k in range(3):
@@ -346,7 +353,9 @@ func _process(dt: float) -> void:
 	# 어깨 너머로 돌아볼 때는 어깨가 눈에 닿으므로 다시 넓게 지운다.
 	if absf(wrapf(body.look.x-body.facing,-PI,PI))>.8:
 		close = .36
-	if not body.dressed:
+	if body.dressed:
+		close = minf(close,.11)
+	else:
 		close = maxf(close,aside)
 	if veil!=close:
 		veil = close if close>veil else maxf(close,veil-dt*(2. if veil>.2 else .5))
@@ -799,7 +808,9 @@ func step_off(at: Vector3,ahead: Vector3,side: Vector3) -> void:
 func over(at: Vector3,ahead: Vector3,side: Vector3,_shift: Vector3) -> void:
 	base("Crouch_Idle_Loop",0.)
 	var t := body.clock/body.climb_time
-	torso(at+Vector3.UP*lerpf(.8,.42,smoothstep(.3,.8,t))-ahead*.12,Vector3.UP+ahead*.5*t,ahead,Vector3.UP+ahead*.45,ahead)
+	# 웅크린 채 오르기 시작하면 눈이 낮다. 골반을 그만큼 낮추고 뒤로 빼야 눈이 제 가슴속에 들어가지 않는다.
+	var eye := body.now.origin.y-at.y
+	torso(at+Vector3.UP*maxf(.16,minf(lerpf(.8,.42,smoothstep(.3,.8,t)),eye-.68))-ahead*lerpf(.32,.12,smoothstep(.7,1.4,eye)),Vector3.UP+ahead*.5*t,ahead,Vector3.UP+ahead*.45,ahead)
 	if body.climb_into:
 		var top := body.climb_into.top()
 		torso(at+Vector3.UP*.85-ahead*.05,Vector3.UP,ahead,Vector3.UP+ahead*.25,ahead)
@@ -815,7 +826,9 @@ func over(at: Vector3,ahead: Vector3,side: Vector3,_shift: Vector3) -> void:
 		var s := -1. if left else 1.
 		# 올라서는 끝에는 손이 몸 옆으로 벌어지고 팔꿈치가 뒤로 빠진다. 앞에 두면 소매가 눈을 가린다.
 		var late := smoothstep(.3,.65,t) if body.climb_over.y>body.climb_from.y else 0.
-		arm(left,edge+side*s*lerpf(.22,.4,late)-ahead*.12*late+Vector3.UP*.02,ahead,Vector3.DOWN,side*s+Vector3.UP*lerpf(.2,-.3,late)-ahead*lerpf(.4,1.6,late),.1)
+		# 짚을 데가 눈보다 높으면 팔을 어깨너비보다 벌려 든다. 좁게 들면 소매가 눈앞을 가로지른다.
+		var high := smoothstep(-.1,.25,edge.y-body.now.origin.y)
+		arm(left,edge+side*s*maxf(lerpf(.22,.4,late),.5*high)-ahead*.12*late+Vector3.UP*.02,ahead,Vector3.DOWN,side*s*(1.+high)+Vector3.UP*lerpf(.2,-.3,late)-ahead*lerpf(.4,1.6,late),.1)
 		leg(left,at-ahead*.2+side*s*.12+Vector3.UP*(.1+(.22 if left else 0.)*sin(minf(t,1.)*PI)),ahead,Vector3.DOWN,ahead+side*s*.3)
 
 # --- 미끄러질 때 튀는 물방울과 낙엽 ---
