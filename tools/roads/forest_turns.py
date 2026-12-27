@@ -160,3 +160,62 @@ def connect(g):
         top.append(section(p[:2],p[2:],r[2],int(r[7])))
     top.append(finish['rows'][-1])
     assign(finish,top,'road13')
+
+
+def west_fork(g):
+    """Meet the OSM approach at its actual last bearing, before the old snap."""
+    import bends, shapely
+    from survey import terrain
+    by={e['id']:e for e in g.edges}
+    if 'join52' not in by:return
+    north,south,west,link=[by[k] for k in ('road10:1','road10:0','w683814427-0','join52')]
+    node=north['nodes'][0]
+    assert link['nodes']==[west['nodes'][1],node]
+    g.edges.remove(link)
+    west['nodes']=[node,west['nodes'][0]]
+    south['nodes'].reverse()
+    xy=np.array([-5.105,207.99])
+    z=55.629
+    del g.nodes[next(p for p,v in g.nodes.items() if v[0]==node)]
+    g.nodes[tuple(xy)]=[node,z]
+    ring=[[-5.96,208.61],[-4.87,209.04],[-4.24,207.39],[-5.33,206.96],[-6.23,207.20]]
+    def start(e,i):
+        a,b=ring[i],ring[(i+1)%len(ring)]
+        h=np.subtract(a,b)*.26
+        e.update(shared_start=True,mouth=i)
+        return [section(xy+h,xy-h,z),section(a,b,z)]
+    # Retain the original bends over the ridge beyond the mouth.
+    bends.rounded(north,shapely.STRtree([]))
+    north.update(junction=ring,open_sides=[0,2,4])
+    north['rows']=start(north,0)+north['rows']
+    prev=by['road12']['rows'][-1]
+    south['rows']=start(south,2)+[section(prev[5:7],prev[3:5],prev[2],center=prev[:2])]
+    # OSM bend stations; terrain is monotone on this approach, unlike
+    # the old long climb already level with the ridge 3m too early.
+    rows=start(west,4)
+    end=west['rows'][0]
+    p=np.array([rows[-1][:2],[-7.65,208.12],[-9.60,208.58],[-10.34,208.76],
+                [-11.02,209.54],[-15.35,214.5],[-16.08,215.34],[-16.4,216.6],
+                [-19.88,230.27],[-20.19,231.49],[-20.84,232.28],
+                [-24.67,236.95],[-25.19,237.59],end[:2]])
+    # Round only at the surveyed changes in bearing.
+    for i in [3,6,9,12]:
+        p[i]=.6*p[i]+.2*(p[i-1]+p[i+1])
+    s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))]
+    curve=PchipInterpolator(s,p)
+    elevation=terrain(*p.T)
+    elevation[0],elevation[-1]=z,end[2]
+    # Use the turns as vertical controls. No riser on the boundary:
+    # leave a short tread beyond the last nose to receive a walker.
+    controls=[0,3,6,8,11,13]
+    stops=s[controls]
+    stops[-1]-=.68
+    station=PchipInterpolator(elevation[controls][::-1],stops[::-1])
+    for height in np.linspace(z,end[2],72)[1:]:
+        t=station(height)
+        x,y=curve(t)
+        dx,dy=curve(t,1)
+        h=np.array([-dy,dx])*.725/np.hypot(dx,dy)
+        rows.append(section([x,y]+h,[x,y]-h,height,1))
+    rows.append(section(end[5:7],end[3:5],end[2],center=end[:2]))
+    west.update(rows=rows,steps=len(rows)-3,source='field: OSM 683814427 / DEM1, width and treads estimated')

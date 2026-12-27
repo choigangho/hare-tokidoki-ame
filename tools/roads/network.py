@@ -209,6 +209,7 @@ def generate(cache,expand):
     wood_spur.connect(g)
     import forest_turns
     forest_turns.connect(g)
+    forest_turns.west_fork(g)
     from ridge_yard import connect
     connect(g)
     compact(g)
