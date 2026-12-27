@@ -166,6 +166,22 @@ func run() -> void:
 				fails += 1
 				print("N092 BLOCK ",side," ",direction)
 			path.reverse()
+	# F125 to F108: test the sloping strip and the outer side of the
+	# stone steps through the forecourt, including both approaches.
+	var ridge: Dictionary = by_id["stone-ridge"]
+	var drive: Array = by_id["road14"].rows
+	for side in [.1,.9]:
+		var path := PackedVector3Array()
+		for i in ridge.rows.size():
+			path.append(tread_point(ridge,i,side))
+		for k in range(-2,-43,-1):
+			path.append(across(drive[k],1.0-side))
+		for direction in 2:
+			turns += 1
+			if not walk_path(path):
+				fails += 1
+				print("F118 BLOCK ",side," ",direction)
+			path.reverse()
 	# At N008 both arcs end at the drain. Change sides when leaving
 	# the fan-shaped stair landing in the reverse direction of LN128.
 	for side in [.2,.8]:
@@ -253,7 +269,7 @@ func run() -> void:
 					fails += 1
 					print("LINK BLOCK ",pair," ",direction," ",side)
 				route.reverse()
-	# Inspect the actual inclined treads on the way to F098.
+	# Inspect the actual inclined treads at F098 and F125.
 	for edge in lab.edges:
 		if not edge.has("riser_m"):
 			continue
@@ -351,6 +367,9 @@ func tread_point(edge: Dictionary,index: int,side: float) -> Vector3:
 		spot.y = rows[index][2]
 		if edge.has("riser_m"):
 			var lip := move_toward(float(rows[index+1][2]),spot.y,float(edge.riser_m[index+1]))
+			spot.y = (spot.y+lip)*.5
+		elif strip.has("riser") and index+1 >= strip.first and index+1 <= strip.last:
+			var lip := move_toward(float(rows[index+1][2]),spot.y,float(strip.riser))
 			spot.y = (spot.y+lip)*.5
 	return spot
 

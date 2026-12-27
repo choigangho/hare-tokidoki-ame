@@ -195,6 +195,9 @@ def generate(cache,expand):
     field.vine(g)
     field.annex(g)
     field.station(g)
+    from ridge_yard import connect
+    connect(g)
+    compact(g)
     g.save(area)
     return g
 
@@ -282,6 +285,9 @@ def consolidate(g):
     locked.north_through(g)
     from east_wall import continuous
     continuous(g)
+    compact(g)
+
+def compact(g):
     used=sorted({n for e in g.edges for n in e['nodes']})
     # Fill vacant slots from the tail to retain unrelated node IDs.
     remap={n:n for n in used}

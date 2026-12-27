@@ -2,10 +2,10 @@ source,id,in_scope_m,outside_3m_m,disposition
 lane_net,LN000,25.89,0.00,포함
 lane_net,LN001,9.37,0.00,통합 osm_307858878
 lane_net,LN002,2.30,0.00,LN002 LN093 북측 입구 포장에 통합
-lane_net,LN003,3.26,0.00,포함
+lane_net,LN003,3.26,0.00,통합 stone-ridge
 lane_net,LN004,18.57,0.00,포함
 lane_net,LN005,1.35,0.00,학교·육교·교차로 재구성에 포함
-lane_net,LN006,4.33,0.00,포함
+lane_net,LN006,4.33,0.00,통합 stone-ridge
 lane_net,LN007,30.23,0.00,포함
 lane_net,LN008,2.50,0.00,N312 건널목 포장 안에 있어 road57에 통합
 lane_net,LN009,1.35,0.00,접속점에 통합

@@ -259,9 +259,17 @@ def check(d):
     bamboo=by_id['LN058']
     summit=by_id['stone-ridge']
     assert bamboo['rows'][-1]==summit['rows'][0]
+    forecourt=by_id['road14']
+    assert summit['nodes'][1]==forecourt['nodes'][1]
+    top,drive=summit['rows'][-1],forecourt['rows'][-1]
+    assert top[3:7]==drive[5:7]+drive[3:5]
+    assert summit['riser_m'][9] < summit['riser_m'][12]
+    panels=np.concatenate([bands(road) for road in (summit,forecourt)])
+    assert sh.is_valid(panels).all()
+    assert abs(sum(sh.area(panels))-sh.union_all(panels).area)<1e-6
     assert by_id['join3']['rows'][-1][3:7]==by_id['LN040']['rows'][-1][5:7]+by_id['LN040']['rows'][-1][3:5]
     assert not any(r[7] for r in bamboo['rows'][21:])
-    for arm,count in [(bamboo,19),(summit,33)]:
+    for arm,count in [(bamboo,19),(summit,41)]:
         strip=arm['paved_strip']
         assert arm['steps']==count and strip['side']=='left'
         assert 0<strip['fraction']<.5 and 0<strip['riser']<=.30
@@ -417,7 +425,7 @@ def ledger(d):
     cover=sh.union_all([sh.LineString([r[:2] for r in e['rows']]).buffer(3) for e in d['edges']])
     groups=[('lane_net',net),('road_cl',l2['road_cl']),('side_paths',l2['side_paths']),
             ('base',base['paths']),('east',east['roads'])]
-    aliases={'road30':'shade-middle/steps/high','road38':'R38','road39':'R39',
+    aliases={'LN003':'stone-ridge','LN006':'stone-ridge','road30':'shade-middle/steps/high','road38':'R38','road39':'R39',
              'road44':'R44w/e/out','road46':'N312 공통 바닥','osm_1463673879':'road89:2',
              'LN038':'LN066 / osm_403822728','LN084':'osm_403822728',
              'LN080':'osm_307662550 / osm_403816087','LN085':'osm_307662542 / osm_307858878',
