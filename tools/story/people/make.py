@@ -1,5 +1,5 @@
-"""새 게임의 인물을 빚어 GLB 로 낸다. 뼈대는 UAL1_Standard.glb 와 같아서 그 동작을 그대로 쓴다.
-    python3 tools/story/people/make.py [이름 ...]      기본은 모두
+"""새 게임 인물의 뼈대, 손, 신과 GLB 내보내기. 사람은 cast.py 가 만든다. 뼈대는 UAL1_Standard.glb 와 같아서 그 동작을 그대로 쓴다.
+
 색은 넣지 않고 재질 이름만 단다. 무늬와 주름은 game/story/shared/Person.gd 가 처음 자세의 자리(UV, UV2.x)로 그린다."""
 from pathlib import Path
 import json, struct, sys
@@ -113,267 +113,6 @@ def legs(p, thigh, knee, hem, low):
     # 두 다리는 가랑이 아래에서 떨어진다.
     return cut(d, np.maximum(q[:, 0] - .0045, p[:, 1] - .81), .012)
 
-def folds(p, spots, seed, depth):
-    """당겨지는 자리(가운데, 방향, 퍼짐)를 둘러 접힌 주름. 방향은 주름 골이 눕는 쪽이다."""
-    out = 0
-    for i, (c, along, far, many) in enumerate(spots):
-        c = V(*c)
-        q = p.copy()
-        if c[0] >= 0:
-            side = np.sign(p[:, 0])
-            q[:, 0] = np.abs(q[:, 0])
-            q[:, 1] += .011 * side
-        along = V(*along) / np.linalg.norm(along)
-        q = q - c
-        w = np.exp(-(q * q).sum(1) / (far * far))
-        bend = noise(p, .075, seed + i) * 1.7 + noise(p, .03, seed + 9 + i) * .45
-        t = (q @ along) / far * many + bend * 1.3
-        ridge = 1 - np.abs(((t / 2) % 1) * 2 - 1)
-        out = out + w * (step(0, 1, ridge) - .5) * (.65 + .6 * noise(p, .05, seed + 5 + i))
-    return out * depth
-
-ARM_FOLDS = [((ELBOW, Y, Z), (1, .35, .1), .09, 3.2), ((ELBOW + .15, Y, Z), (1, -.5, .2), .08, 2.6), ((.20, Y - .04, Z), (.8, .7, 0), .09, 3.5)]
-LEG_FOLDS = [((.09, .53, -.02), (.3, 1, .2), .11, 2.8), ((.09, .13, .0), (.25, 1, .3), .10, 3.6), ((.05, .88, .08), (.8, .7, 0), .09, 3.)]
-
-# ---------------------------------------------------------------- 머리
-def head(who):
-    wide, long, thin = who.get('wide', 1.), who.get('long', 1.), who.get('thin', 0.)
-    child = who.get('child', 0.)
-
-    def f(p, lids=True):
-        q = (p - HEAD) / V(wide, long, 1.)
-        o = q
-        q = mirror(q)
-        d = egg(q, (0, .034, -.014), (.0755, .083, .096))
-        d = join(d, egg(q, (0, -.022, .024), (.0635, .088, .066)), .03)
-        jaw = rod(q, (.046 - .004 * child, -.050, .002), (.011, -.097 + .008 * child, .058), .019, .0175)
-        d = join(d, jaw, .032)
-        d = join(d, egg(q, (0, -.101 + .010 * child, .068 - .004 * child), (.019, .014, .016)), .018)
-        d = join(d, egg(q, (.044, -.019, .057), (.020, .014, .019)), .026)
-        d = join(d, rod(q, (.010, .021, .0835), (.046, .023, .063), .0085, .0075), .018)
-        # 볼이 꺼진 정도
-        d = cut(d, egg(q, (.066, -.056, .050), (.017, .030, .024)) + .006 - .004 * thin, .030)
-        # 눈구멍과 눈꺼풀
-        d = cut(d, egg(q, (.0315, .001, .097), (.0190, .0115, .024)), .014)
-        d = join(d, ball(q, (.0315, .000, .0668), .0142), .007)
-        # 코
-        nose = rod(q, (0, .012, .084), (0, -.030, .104 - .010 * child), .0070, .0085)
-        nose = join(nose, egg(q, (0, -.034, .1045 - .010 * child), (.0105, .0092, .0105)), .008)
-        nose = join(nose, egg(q, (.0115, -.0375, .0935 - .006 * child), (.0078, .0072, .0100)), .006)
-        d = join(d, nose, .011)
-        d = cut(d, egg(q, (.0065, -.0445, .0965 - .006 * child), (.0034, .0035, .0055)), .003)
-        # 입
-        d = join(d, egg(q, (0, -.066, .072), (.028, .019, .019)), .018)
-        d = cut(d, rod(q, (0, -.048, .0985), (0, -.0565, .0985), .0032), .005)
-        up = join(egg(q, (.006, -.0632, .0885), (.0125, .0042, .0068)), egg(q, (.015, -.0655, .0845), (.0100, .0034, .0062)), .006)
-        d = join(d, up, .004)
-        d = join(d, egg(q, (0, -.0722, .0868), (.0185, .0050, .0072)), .005)
-        d = cut(d, rod(q, (0, -.0676, .0965), (.0245, -.0686, .0820), .0016, .0014), .0035)
-        d = cut(d, egg(q, (0, -.082, .094), (.013, .0040, .0060)), .008)
-        # 팔자주름과 이마 주름
-        old = who.get('old', 0.)
-        if old:
-            d = cut(d, rod(q, (.0165, -.040, .0935), (.030, -.066, .0785), .0022), .010 * old + .001)
-            line = np.abs(((q[:, 1] - .046 - .004 * np.cos(q[:, 0] * 60)) / .012) % 1 - .5) - .5
-            d = d - line * .0011 * old * np.exp(-((q[:, 1] - .052) / .014) ** 2) * (q[:, 2] > .05) * (q[:, 0] < .045)
-        # 귀
-        e = turned(q, (.074, -.008, -.010), 'y', .45)
-        e = turned(e, (.074, -.008, -.010), 'x', -.18)
-        ear = egg(e, (.079, -.006, -.012), (.0065, .030, .0175))
-        ear = cut(ear, egg(e, (.0845, -.004, -.0085), (.0055, .020, .0105)), .004)
-        ear = join(ear, egg(e, (.0785, -.032, -.004), (.0050, .0085, .0070)), .005)
-        d = join(d, ear, .006)
-        # 목
-        neck = rod(o, (0, -.052, -.022), (0, -.190, -.050), .050 - .006 * who.get('slim', 0.), .058 - .008 * who.get('slim', 0.))
-        neck = join(neck, rod(q, (.052, -.060, -.012), (.014, -.190, .000), .010, .009), .014)
-        if not who.get('slim') and not child:
-            neck = join(neck, egg(q, (0, -.135, .012), (.009, .012, .010)), .014)
-        d = join(d, neck, .016)
-        return np.maximum(d, -(p[:, 1] - 1.448))
-    return f
-
-def head_parts(who):
-    f = head(who)
-    v, n, t = mesh(f, (-.105, 1.44, -.125), (.105, 1.815, .150), .0023, .5)
-    y = (v[:, 1] - HEAD[1]) / who.get('long', 1.)
-    z = v[:, 2] - HEAD[2]
-    # 턱 아래는 목뼈와 등뼈로 풀린다.
-    down = step(-.075, -.155, y - .5 * np.clip(z, -.03, .06))
-    chest = step(-.165, -.215, y)
-    w = only(v, {'Head': 1 - down, 'neck_01': down * (1 - chest), 'spine_03': chest})
-    # 입 벌리기: 턱을 귀 앞 축으로 돌린다.
-    hinge = HEAD + V(0, -.028, .004)
-    low = step(-.0672, -.0695, y + .0008) * step(.020, .062, z) + step(-.075, -.095, y) * (1 - step(.020, .062, z)) * step(-.01, .03, z)
-    low = low * step(-.175, -.115, y)
-    lip = step(-.0668, -.0690, y) * step(.055, .075, z)
-    low = np.clip(np.maximum(low, lip * step(-.175, -.115, y)), 0, 1)
-    a = .17
-    q = v - hinge
-    r = np.stack([q[:, 0], q[:, 1] * np.cos(a) - q[:, 2] * np.sin(a), q[:, 1] * np.sin(a) + q[:, 2] * np.cos(a)], 1)
-    talk = (r - q) * low[:, None]
-    parts = [('face', v, n, t, w, talk, None)]
-    # 눈알, 위아래 눈꺼풀. 눈꺼풀은 눈알을 감싼 껍질이고 감기 모양은 위 껍질을 내린 것이다.
-    wide, long = who.get('wide', 1.), who.get('long', 1.)
-    for side in (-1, 1):
-        c = HEAD + V(.0315 * side * wide, 0, .0685)
-        e, en, et = globe(.0136, 28, 20)
-        parts.append(('eye', e + c, en, et, only(e, {'Head': 1.}), None, None))
-        droop = who.get('droop', 0.)
-        for up in (1, -1):
-            open_, shut = (.14 - droop, -.36) if up > 0 else (-.34, -.34)
-            lid, ln, lt = shell(.0146, open_, up)
-            shape = lambda ang: lid_place(lid, ang, side, up)
-            at, closed = shape(open_), shape(shut)
-            nn = at / np.linalg.norm(at, axis=1, keepdims=True)
-            parts.append(('lid', at + c, nn, lt if up * 1 > 0 else lt[:, ::-1], only(at, {'Head': 1.}), None, closed - at))
-    return parts
-
-def globe(r, u, k):
-    a = np.linspace(0, 2 * np.pi, u, endpoint=False)
-    b = np.linspace(0, np.pi, k)
-    v = np.array([(r * np.sin(y) * np.cos(x), r * np.sin(y) * np.sin(x), r * np.cos(y)) for y in b for x in a], np.float32)
-    t = []
-    for i in range(k - 1):
-        for j in range(u):
-            m, n_ = i * u + j, i * u + (j + 1) % u
-            t += [(m, m + u, n_), (n_, m + u, n_ + u)]
-    return v, v / r, np.array(t, np.uint32)
-
-ROWS, COLS = 7, 25
-def shell(r, ang, up):
-    v = np.array([(j / (COLS - 1) * 2 - 1, i / (ROWS - 1), r) for i in range(ROWS) for j in range(COLS)], np.float32)
-    t = []
-    for i in range(ROWS - 1):
-        for j in range(COLS - 1):
-            a = i * COLS + j
-            t += [(a, a + 1, a + COLS), (a + 1, a + COLS + 1, a + COLS)]
-    return v, v, np.array(t, np.uint32)
-
-def lid_place(g, edge, side, up):
-    """g=(옆 -1..1, 가장자리 0..1, 반지름). edge 는 가운데 눈꺼풀 끝의 각도"""
-    x = g[:, 0] * 1.32
-    corner = np.abs(g[:, 0]) ** 2.2
-    slant = .05 * g[:, 0] * side
-    lim = edge * (1 - corner) + (-.12 + slant) * corner
-    far = 1.25 if up > 0 else -1.25
-    a = lim + (far - lim) * g[:, 1]
-    r = g[:, 2] + .0007 * np.exp(-(g[:, 1] / .12) ** 2)
-    return np.stack([r * np.sin(x) * np.cos(a), r * np.sin(a) * np.sqrt(np.clip(1 - .55 * np.sin(x) ** 2, 0, 1)), r * np.cos(x) * np.cos(a)], 1).astype(np.float32)
-
-# ---------------------------------------------------------------- 머리카락과 눈썹
-def ribbons(roots, normals, flow, length, width, lift, seed, bones='Head', curl=.35, steps=4):
-    """뿌리마다 끝이 뾰족한 머리카락 다발을 하나씩 세운다."""
-    rng = np.random.default_rng(seed)
-    n = len(roots)
-    f = flow - (flow * normals).sum(1, keepdims=True) * normals
-    f /= np.maximum(np.linalg.norm(f, axis=1, keepdims=True), 1e-6)
-    f = f + rng.normal(0, curl, (n, 3)) * .5
-    f -= (f * normals).sum(1, keepdims=True) * normals
-    f /= np.maximum(np.linalg.norm(f, axis=1, keepdims=True), 1e-6)
-    side = np.cross(normals, f)
-    L = length * rng.uniform(.7, 1.15, n)
-    W = width * rng.uniform(.6, 1.3, n)
-    up = lift * rng.uniform(.4, 1.5, n)
-    verts, nors, tris = [], [], []
-    centre = HEAD + V(0, .02, -.01)
-    at = roots - normals * .001
-    direction = f * .9 + normals * up[:, None]
-    for s in range(steps + 1):
-        k = s / steps
-        w = W * (1 - k ** 1.7) * .5 + .0001
-        verts += [at - side * w[:, None], at + side * w[:, None]]
-        out = at - centre
-        out /= np.linalg.norm(out, axis=1, keepdims=True)
-        nors += [out - side * .35, out + side * .35]
-        direction = direction / np.linalg.norm(direction, axis=1, keepdims=True)
-        at = at + direction * (L / steps)[:, None]
-        direction = direction - out * (.30 + .25 * k) * .9 + V(0, -.12, 0) + rng.normal(0, curl * .22, (n, 3))
-    v = np.stack(verts, 1).reshape(-1, 3)
-    nn = np.stack(nors, 1).reshape(-1, 3)
-    nn /= np.linalg.norm(nn, axis=1, keepdims=True)
-    row = (steps + 1) * 2
-    base = np.arange(n)[:, None] * row
-    for s in range(steps):
-        a = s * 2
-        tris += [np.concatenate([base + a, base + a + 1, base + a + 2], 1), np.concatenate([base + a + 1, base + a + 3, base + a + 2], 1)]
-    t = np.concatenate(tris).astype(np.uint32)
-    return v.astype(np.float32), nn.astype(np.float32), t
-
-def hair(who):
-    h = who['hair']
-    f = head({**who, 'old': 0})
-    v, n, t = mesh(f, (-.105, 1.60, -.125), (.105, 1.825, .150), .004, 1.)
-    q = (v - HEAD) / V(who.get('wide', 1.), who.get('long', 1.), 1.)
-    x, y, z = np.abs(q[:, 0]), q[:, 1], q[:, 2]
-    # 머리털이 나는 선: 이마, 관자놀이, 구레나룻, 귀 뒤, 목덜미
-    a = np.arctan2(x, z)
-    line = np.interp(a, [0, .35, .62, .80, 1.02, 1.32, 1.50, 1.75, 2.1, np.pi], np.array([.071, .073, .066, .042, .022, -.028, .010, .026, -.052, -.066]) + np.array([1, 1.2, 1.2, .5, 0, 0, 0, 0, 0, 0]) * h.get('bald', 0.))
-    inside = y - line + noise(v, .012, 3) * .005
-    ok = inside > 0
-    ear = (x > .0745) & (y < .026) & (y > -.05)
-    ok &= ~ear
-    parts = []
-    # 두피를 덮는 얇은 바탕
-    keep = ok[t].all(1)
-    used = np.unique(t[keep])
-    back = np.full(len(v), -1)
-    back[used] = np.arange(len(used))
-    cap = v[used] + n[used] * (.0012 + .004 * step(0, .02, inside[used]))[:, None]
-    parts.append(('hair', cap, n[used], back[t[keep]].astype(np.uint32), only(cap, {'Head': 1.}), None, None))
-    rng = np.random.default_rng(h.get('seed', 1))
-    tri = t[keep]
-    area = np.linalg.norm(np.cross(v[tri[:, 1]] - v[tri[:, 0]], v[tri[:, 2]] - v[tri[:, 0]]), axis=1)
-    pick = rng.choice(len(tri), h['count'], p=area / area.sum())
-    b = rng.dirichlet((1, 1, 1), h['count']).astype(np.float32)
-    p = np.einsum('nk,nkj->nj', b, v[tri[pick]])
-    m = np.einsum('nk,nkj->nj', b, n[tri[pick]])
-    m /= np.linalg.norm(m, axis=1, keepdims=True)
-    g = (p - HEAD)
-    part = h.get('part', .03)
-    side = np.where(g[:, 0] > part, 1., -1.)
-    crown = V(.0, .10, -.055)
-    out = g - crown
-    front = step(.0, .05, g[:, 2]) * step(.02, .06, g[:, 1])
-    flow = np.stack([side * .9 * front + out[:, 0] * 14 * (1 - front), -.55 - .8 * (1 - front), h.get('sweep', .25) * front + out[:, 2] * 9 * (1 - front)], 1)
-    low = step(.03, -.05, g[:, 1])
-    length = h['length'] * (1 - low * h.get('taper', .65)) * (1 - .25 * front)
-    rv, rn, rt = ribbons(p + m * .003, m, flow.astype(np.float32), length, h.get('width', .0042), h.get('lift', .35) * (1 - .6 * low), h.get('seed', 1), curl=h.get('mess', .35), steps=5 if h['length'] > .1 else 4)
-    weight = only(rv, {'Head': 1.})
-    if h['length'] > .1:
-        lowv = step(-.10, -.20, rv[:, 1] - HEAD[1])
-        weight = only(rv, {'Head': 1 - .75 * lowv, 'spine_03': .75 * lowv})
-        # 긴 머리는 목과 어깨를 파고들지 않게 밀어낸다.
-        c = HEAD + V(0, 0, -.015)
-        o = rv - c
-        r = np.linalg.norm(o[:, [0, 2]], axis=1)
-        want = np.where(rv[:, 1] < HEAD[1] - .05, .078, 0)
-        grow = np.maximum(want / np.maximum(r, 1e-4), 1)
-        rv[:, 0] = c[0] + o[:, 0] * grow
-        # 얼굴 앞으로 흘러든 머리는 뺨 옆으로 넘긴다.
-        low = step(.02, -.02, rv[:, 1] - HEAD[1])
-        rv[:, 0] += np.where(o[:, 2] > .0, np.sign(o[:, 0]) * np.maximum(.078 - np.abs(rv[:, 0]), 0) * low, 0)
-        rv[:, 2] = np.where(rv[:, 1] < 1.50, np.minimum(c[2] + o[:, 2] * grow, -.10), c[2] + o[:, 2] * grow)
-    parts.append(('hair', rv, rn, rt, weight, None, None))
-    # 눈썹
-    brow = []
-    for s in (-1, 1):
-        k = 90
-        u = rng.uniform(0, 1, k)
-        bx = (.012 + .036 * u)
-        by = .0195 + .0065 * np.sin(u * 2.2) - .003 * u + rng.normal(0, .0018, k) * (1 - .5 * u)
-        q = np.stack([bx, by, np.full(k, .10)], 1).astype(np.float32) * V(who.get('wide', 1.), who.get('long', 1.), 1) + HEAD
-        for _ in range(12):
-            q[:, 2] -= f(q)
-        nn = np.stack([bx * 9 * 1, np.full(k, .15), np.ones(k)], 1)
-        nn /= np.linalg.norm(nn, axis=1, keepdims=True)
-        fl = np.stack([.9 - .1 * u, .55 - 1.0 * u, -.3 * np.ones(k)], 1)
-        for arr in (q, nn, fl):
-            arr[:, 0] *= s
-        brow.append(ribbons(q.astype(np.float32), nn.astype(np.float32), fl.astype(np.float32), .0095, .0015, .10, 5 + s, curl=.15, steps=2))
-    for a_, b_, c_ in brow:
-        parts.append(('hair', a_, b_, c_, only(a_, {'Head': 1.}), None, None))
-    return parts
-
 # ---------------------------------------------------------------- 손
 def hands(who):
     parts = []
@@ -443,22 +182,6 @@ def hang(v, w, top, much):
         w[:, ID['pelvis']] += give
     return w
 
-def trousers(who):
-    low = .062
-    slack = who.get('slack', 0.)
-    def f(p):
-        d = legs(p, .080 + slack, .059 + slack, .054 + slack, .0)
-        d = join(d, np.maximum(both(torso(p, .006), p[:, 1] - 1.01), .815 - p[:, 1]), .035)
-        d = d + folds(p, LEG_FOLDS, 20, .013 + .004 * who.get('worn', 0))
-        # 앞 주름
-        q = mirror(p)
-        d = d - .004 * np.exp(-((q[:, 0] - .088) / .006) ** 2) * step(.0, .05, p[:, 2]) * step(.80, .60, p[:, 1]) * (1 - who.get('worn', 0) * .8)
-        d = np.maximum(d, p[:, 1] - 1.0)
-        inner = rod(mirror(p), (FOOT[0], .16, FOOT[2] + .008), (FOOT[0], .0, FOOT[2] + .008), .047)
-        d = np.maximum(d, low - p[:, 1] + .010 * step(0, .08, p[:, 2]) * -1)
-        return cut(d, inner, .003)
-    return garment('trousers', f, (-.24, .03, -.21), (.24, 1.02, .19), .0070)
-
 def shoes(who):
     parts = []
     def outline(q):
@@ -492,166 +215,19 @@ def shoes(who):
         parts.append((tag, v, n, t, w, None, None))
     return parts
 
-def chest_opening(q, x, width_top, bottom, top=1.50):
-    """앞섶이 벌어진 V. 안쪽이면 음수"""
-    half = np.interp(q[:, 1], [bottom, top], [0., width_top])
-    return np.maximum(q[:, 0] - half, bottom - q[:, 1])
-
-def suit(who):
-    belly = who.get('belly', 0.)
-    def body(p, g):
-        d = join(torso(p, .016 + g, belly), shoulders(p, .012 + g), .045)
-        d = join(d, sleeve(p, .068 + g, .056 + g, .044 + g, WRIST - .012), .05)
-        return d
-    def jacket(p):
-        q = mirror(p)
-        d = body(p, .004)
-        # 아래로 갈수록 살짝 벌어진 자락
-        d = d - .012 * step(1.02, .82, p[:, 1]) * (q[:, 0] < .3)
-        d = d + folds(p, ARM_FOLDS + [((.10, 1.10, .10), (.5, 1, 0), .10, 3.), ((.10, 1.05, -.10), (.2, 1, 0), .12, 3.)], 40, .010)
-        d = np.maximum(d, .80 - p[:, 1] + .02 * step(.10, .0, q[:, 0]) * (p[:, 2] > 0))
-        d = np.maximum(d, q[:, 0] - (WRIST - .022))
-        d = np.maximum(d, p[:, 1] - np.where(q[:, 0] < .2, 1.545 - .25 * np.maximum(p[:, 2] + .06, 0), 9))
-        shell = np.maximum(d, -(d + .009))
-        front = p[:, 2] > -.01
-        v = chest_opening(q, 0, .078, 1.085, 1.52)
-        gap = np.where(front, np.maximum(v, -(p[:, 2] - .0)), 1.)
-        shell = cut(shell, gap, .002)
-        # 단추 아래로 갈라진 앞자락과 포갠 섶
-        split = np.where(front, np.maximum(np.abs(p[:, 0] - .012) - np.interp(p[:, 1], [.80, .98, 1.08], [.030, .0035, .0012]), p[:, 1] - 1.10), 1.)
-        shell = cut(shell, split, .002)
-        # 깃: 벌어진 V 를 따라 접힌 두 장
-        lap = np.interp(p[:, 1], [1.10, 1.30, 1.40, 1.42, 1.50], [.002, .046, .062, .040, .040])
-        edge = q[:, 0] - np.interp(p[:, 1], [1.085, 1.52], [0., .078])
-        band = np.maximum(np.maximum(-edge - .002, edge - lap), 1.09 - p[:, 1])
-        fold = both(np.abs(d - .0050) - .0046, np.where(front, band, 1.), .002)
-        shell = np.minimum(shell, np.where((p[:, 1] < 1.525) & front, fold, 1.))
-        # 목 뒤로 넘어가는 깃
-        ring = stack(p, [(1.40, .082, .080, .080, -.034), (1.50, .074, .072, .070, -.036), (1.60, .066, .062, .060, -.034)])
-        collar = both(np.abs(ring - .006) - .0048, np.abs(p[:, 1] - 1.505 + .35 * (p[:, 2] + .06)) - .026, .003)
-        return np.minimum(shell, np.where(p[:, 2] < .012, collar, 1.))
-    def shirt(p):
-        q = mirror(p)
-        d = join(torso(p, .006, belly), shoulders(p, .002), .045)
-        d = np.maximum(d, 1.075 - p[:, 1])
-        d = np.maximum(d, q[:, 0] - .135)
-        d = np.maximum(d, p[:, 1] - 1.49)
-        ring = stack(p, [(1.40, .072, .070, .070, -.030), (1.50, .0625, .060, .060, -.028), (1.60, .058, .055, .056, -.022)])
-        high = 1.532 - .30 * (p[:, 2] + .03)
-        band = both(np.abs(ring - .003) - .0032, np.abs(p[:, 1] - high + .018) - .020, .002)
-        wing = both(np.abs(ring - .0085 - .10 * (high - p[:, 1])) - .0032, np.maximum(np.abs(p[:, 1] - high + .020 + .55 * np.maximum(.034 - q[:, 0], 0) * -1) - .021, -(q[:, 0] - .004 - .35 * (high - p[:, 1]))), .002)
-        d = np.minimum(d, np.minimum(band, np.where(p[:, 2] > -.05, wing, band)))
-        cuff = np.maximum(np.abs(rod(q, (WRIST - .08, Y, Z), (WRIST + .004, Y, Z), .0335) ) - .0018, np.maximum(q[:, 0] - WRIST + .004, WRIST - .06 - q[:, 0]))
-        return np.minimum(d, cuff)
-    def tie(p):
-        front = join(torso(p, .006, belly), shoulders(p, .002), .045)
-        half = np.interp(p[:, 1], [1.02, 1.05, 1.42, 1.44], [.002, .040, .019, .016])
-        x = p[:, 0] - .006 * np.sin((p[:, 1] - 1.45) * 9)
-        d = both(np.abs(front - .004) - .003, np.maximum(np.abs(x) - half, np.maximum(1.02 - p[:, 1], p[:, 1] - 1.448)), .003)
-        d = np.where(p[:, 2] > .0, d, 1.)
-        half = np.interp(p[:, 1], [1.435, 1.475], [.0085, .0165])
-        knot = both(np.maximum(np.abs(p[:, 0]) - half, np.abs(p[:, 1] - 1.455) - .017), np.abs(p[:, 2] - .047 - .2 * (1.455 - p[:, 1])) - .012, .008)
-        return np.minimum(d, knot)
-    tune = lambda v, w: hang(v, w, .98, .75)
-    parts = garment('jacket', jacket, (-.75, .77, -.20), (.75, 1.57, .22), .0062, tune)
-    parts += garment('shirt', shirt, (-.75, .99, -.17), (.75, 1.56, .18), .0040)
-    parts += garment('tie', tie, (-.06, 1.0, .0), (.06, 1.50, .20), .003)
-    return parts
-
-def blouson(who):
-    """지퍼를 반쯤 연 낡은 점퍼와 안에 받쳐 입은 셔츠"""
-    def body(p, g):
-        d = join(torso(p, .024 + g), shoulders(p, .016 + g), .05)
-        return join(d, sleeve(p, .074 + g, .062 + g, .052 + g, WRIST - .02), .055)
-    def jacket(p):
-        q = mirror(p)
-        d = body(p, .004)
-        loose = step(.93, 1.02, p[:, 1]) * step(1.30, 1.05, p[:, 1])
-        d = d - .012 * loose * (q[:, 0] < .3)
-        cuff = step(WRIST - .075, WRIST - .055, q[:, 0])
-        d = d + cuff * .013
-        d = d - .010 * np.exp(-((q[:, 0] - WRIST + .095) / .022) ** 2)
-        d = d + folds(p, ARM_FOLDS + [((.12, 1.02, .10), (.4, 1, 0), .11, 4.), ((.10, 1.02, -.12), (.2, 1, 0), .13, 4.), ((.11, 1.30, .09), (1, .6, 0), .10, 2.5)], 60, .015)
-        rib = step(.925, .91, p[:, 1])
-        d = d + rib * .012 - .0014 * rib * np.cos(np.arctan2(p[:, 0], p[:, 2]) * 150)
-        d = np.maximum(d, .865 - p[:, 1])
-        d = np.maximum(d, q[:, 0] - (WRIST - .018))
-        d = np.maximum(d, p[:, 1] - np.where(q[:, 0] < .2, 1.52 - .30 * np.maximum(p[:, 2] + .06, 0), 9))
-        shell = np.maximum(d, -(d + .010))
-        front = p[:, 2] > -.01
-        gap = np.where(front, chest_opening(q, 0, .070, 1.17, 1.52), 1.)
-        shell = cut(shell, gap, .003)
-        zipline = np.where(front, np.maximum(np.abs(p[:, 0]) - .0022, p[:, 1] - 1.2), 1.)
-        shell = cut(shell, np.maximum(zipline, -(d + .004)), .001)
-        ring = stack(p, [(1.40, .096, .094, .092, -.034), (1.50, .086, .082, .080, -.038), (1.60, .088, .080, .080, -.040)])
-        high = 1.530 - .42 * (p[:, 2] + .06)
-        collar = both(np.abs(ring - .008 - .12 * np.maximum(high - p[:, 1], -.02)) - .0042, np.maximum(np.abs(p[:, 1] - high + .012) - .036, np.where(p[:, 2] > 0, .032 - q[:, 0], -1.)), .004)
-        return join(shell, collar, .006)
-    def shirt(p):
-        q = mirror(p)
-        d = join(torso(p, .006), shoulders(p, .002), .045)
-        d = np.maximum(np.maximum(d, .93 - p[:, 1]), np.maximum(q[:, 0] - .135, p[:, 1] - 1.485))
-        ring = stack(p, [(1.40, .070, .070, .070, -.030), (1.50, .0615, .060, .060, -.028), (1.60, .058, .055, .056, -.022)])
-        high = 1.505 - .40 * (p[:, 2] + .03)
-        return join(d, both(np.abs(ring - .002) - .0035, np.abs(p[:, 1] - high + .010) - .012, .003), .004)
-    parts = garment('jacket', jacket, (-.75, .84, -.21), (.75, 1.60, .22), .0062, lambda v, w: hang(v, w, 1.0, .8))
-    return parts + garment('shirt', shirt, (-.20, .91, -.17), (.20, 1.54, .18), .0050)
-
-def cardigan(who):
-    def f(p):
-        q = mirror(p)
-        d = join(torso(p, .002), rod(q, (.045, 1.475, -.040), (.160, Y - .004, Z + .004), .042, .046), .045)
-        d = join(d, sleeve(p, .050, .045, .037, WRIST - .02), .045)
-        d = d + folds(p, ARM_FOLDS, 80, .009)
-        d = np.maximum(np.maximum(d, .86 - p[:, 1]), q[:, 0] - WRIST + .02)
-        return np.maximum(d, p[:, 1] - np.where(q[:, 0] < .2, 1.50 - .3 * np.maximum(p[:, 2], 0), 9))
-    def skirt(p):
-        a = np.arctan2(p[:, 0], p[:, 2])
-        flare = np.interp(p[:, 1], [.30, .90, 1.0], [.235, .165, .150])
-        r = np.sqrt(p[:, 0] ** 2 + ((p[:, 2] + .01) * 1.15) ** 2)
-        d = r - flare - .012 * np.cos(a * 11 + noise(p, .3, 5)) * step(.9, .4, p[:, 1])
-        return np.maximum(np.maximum(d * .9, .30 - p[:, 1]), p[:, 1] - 1.0)
-    return garment('jacket', f, (-.75, .84, -.19), (.75, 1.52, .19), .007) + garment('trousers', skirt, (-.27, .28, -.27), (.27, 1.02, .27), .008)
-
-def bare_legs(who):
-    f = lambda p: np.maximum(legs(p, .070, .048, .032, .06), p[:, 1] - .80)
-    return garment('skin', f, (-.2, .05, -.17), (.2, .82, .15), .006)
-
-PEOPLE = {
-    # 주차장에서 붙잡는 남자. 쉰 살 안팎, 며칠 못 잔 얼굴
-    'stranger': dict(old=1., thin=1., long=1.03, droop=.10, worn=1, slack=.006, dress=[blouson, trousers, shoes],
-        hair=dict(count=5200, length=.062, mess=.62, lift=.55, sweep=.45, part=.02, bald=.008, seed=4, taper=.45)),
-    # 주인공. 서른다섯 안팎의 회사원
-    'husband': dict(old=0., thin=.25, wide=1.01, droop=.02, dress=[suit, trousers, shoes],
-        hair=dict(count=5200, length=.046, mess=.24, lift=.32, sweep=.15, part=.035, seed=7, taper=.70)),
-    # 사진 속 가족
-    'mother': dict(slim=1., coarse=1.1, wide=.95, long=.96, dress=[cardigan, bare_legs, shoes], hair=dict(count=2600, length=.115, mess=.12, lift=.12, sweep=.1, part=.01, seed=9, taper=0., width=.010)),
-    'child': dict(slim=1., coarse=1.1, child=1., wide=1.03, long=.93, dress=[lambda w: cardigan(w)[:1], trousers, shoes], hair=dict(count=2100, length=.075, mess=.2, lift=.2, sweep=.5, part=.0, seed=11, taper=.2)),
-    # 휴가 차림 주인공. 얼굴은 husband 와 같다.
-    'father': dict(old=0., thin=.25, wide=1.01, droop=.02, coarse=1., keep=.45, slack=.010, dress=[blouson, trousers, shoes],
-        hair=dict(count=1800, length=.046, mess=.24, lift=.32, sweep=.15, part=.035, seed=7, taper=.70)),
-    # 사장. 일흔 안팎, 배가 조금 나온 온화한 얼굴
-    'boss': dict(old=1., thin=.55, wide=1.035, long=1.02, droop=.09, belly=.030, coarse=1.1, dress=[suit, trousers, shoes],
-        hair=dict(count=1500, length=.040, mess=.14, lift=.20, sweep=-.35, part=.045, bald=.022, seed=21, taper=.75)),
-    # 리조트 직원
-    'staff': dict(old=0., thin=.1, wide=.98, long=1.01, slim=.6, coarse=1.1, dress=[suit, trousers, shoes],
-        hair=dict(count=1500, length=.050, mess=.10, lift=.22, sweep=.05, part=-.03, seed=31, taper=.7)),
-    # 동네 경찰. 모자는 Person.gd 가 씌운다.
-    'officer': dict(old=.6, thin=.0, wide=1.05, long=.99, droop=.04, coarse=1.1, dress=[blouson, trousers, shoes],
-        hair=dict(count=1300, length=.030, mess=.15, lift=.25, sweep=.1, part=.03, seed=41, taper=.8)),
-    # 회사 사람들: 과장, 부장, 옆자리 동료
-    'kacho': dict(old=.45, thin=.7, wide=.96, long=1.03, droop=.05, coarse=1.1, dress=[suit, trousers, shoes],
-        hair=dict(count=3000, length=.050, mess=.05, lift=.10, sweep=.05, part=.045, seed=21, taper=.75)),
-    'bucho': dict(old=.9, wide=1.07, droop=.14, belly=.07, slack=.010, coarse=1.1, dress=[suit, trousers, shoes],
-        hair=dict(count=2200, length=.034, mess=.10, lift=.12, sweep=.05, part=.03, bald=.030, seed=22, taper=.6)),
-    'clerk': dict(slim=1., wide=.97, long=.98, coarse=1.1, dress=[cardigan, bare_legs, shoes],
-        hair=dict(count=2600, length=.110, mess=.08, lift=.10, sweep=.2, part=-.01, seed=23, taper=0., width=.009)),
-}
-
 # ---------------------------------------------------------------- 내보내기
-def export(name, parts):
+def export(name, parts, new=None, *_):
+    """new 는 옮긴 뼈 자리. 점마다 처음 자리(UV, UV2.x)와 앞뒤(UV2.y)를 남긴다. 얼굴(face)만 따로 둔다."""
+    new = new or J
     nodes = json.loads(json.dumps(doc['nodes']))
-    out = {'asset': {'version': '2.0', 'generator': 'tools/story/people/make.py'}, 'scene': 0, 'scenes': doc['scenes'], 'nodes': nodes, 'materials': [], 'accessors': [], 'bufferViews': [], 'buffers': []}
+    turn = {n: np.linalg.inv(m)[:3, :3] for n, m in zip(names, bind)}
+    up = {j: i for i in range(len(nodes)) for j in nodes[i].get('children', [])}
+    joint = {j: n for j, n in zip(skin['joints'], names)}
+    for j, n in joint.items():
+        if up.get(j) in joint:
+            q = joint[up[j]]
+            nodes[j]['translation'] = (np.linalg.inv(turn[q]) @ (new[n] - new[q])).tolist()
+    out = {'asset': {'version': '2.0', 'generator': 'tools/story/people/cast.py'}, 'scene': 0, 'scenes': doc['scenes'], 'nodes': nodes, 'materials': [], 'accessors': [], 'bufferViews': [], 'buffers': []}
     data = bytearray()
 
     def put(a, kind, target=None, bounds=False):
@@ -666,42 +242,35 @@ def export(name, parts):
         return len(out['accessors']) - 1
     out['meshes'] = []
     total = 0
-    # 얼굴만 표정 모양을 갖는다. 나머지는 가볍게 따로 둔다.
-    for label, tags in (('body', [x for x in dict.fromkeys(p[0] for p in parts)]), ('face', ['face', 'lid', 'eye'])):
+    for label in ('body', 'face'):
         prims = []
-        for tag in tags:
-            if (tag in ('face', 'lid', 'eye')) != (label == 'face'): continue
+        for tag in dict.fromkeys(p[0] for p in parts):
+            if (tag == 'face') != (label == 'face'): continue
             group = [p for p in parts if p[0] == tag]
-            base, vs, ns, ts, ws, talk, blink = 0, [], [], [], [], [], []
-            for _, v, n, t, w, a, b in group:
-                vs.append(v); ns.append(n); ts.append(t + base); ws.append(w)
-                talk.append(np.zeros_like(v) if a is None else a)
-                blink.append(np.zeros_like(v) if b is None else b)
-                base += len(v)
-            v, n, t, w = np.concatenate(vs).astype('f4'), np.concatenate(ns).astype('f4'), np.concatenate(ts).astype('u4'), np.concatenate(ws)
+            base, ts = 0, []
+            for g in group:
+                ts.append(g[3] + base); base += len(g[1])
+            v, n, w, at = (np.concatenate([g[k] for g in group]).astype('f4') for k in (1, 2, 4, 5))
+            side = np.concatenate([g[6] for g in group]); t = np.concatenate(ts).astype('u2')
             total += len(t)
-            n = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
             top = np.argsort(-w, 1)[:, :4]
             k = np.take_along_axis(w, top, 1)
             k = np.round(k / k.sum(1, keepdims=True) * 255)
             k[:, 0] += 255 - k.sum(1)
-            attr = {'POSITION': put(v, 'VEC3', 34962, True), 'NORMAL': put(n.astype('f4'), 'VEC3', 34962), 'JOINTS_0': put(top.astype('u1'), 'VEC4', 34962), 'WEIGHTS_0': put(k.astype('u1'), 'VEC4', 34962)}
+            attr = {'POSITION': put(v, 'VEC3', 34962, True), 'NORMAL': put(n, 'VEC3', 34962), 'TEXCOORD_0': put(at[:, :2].copy(), 'VEC2', 34962), 'TEXCOORD_1': put(np.stack([at[:, 2], side], 1).astype('f4'), 'VEC2', 34962),
+                'JOINTS_0': put(top.astype('u1'), 'VEC4', 34962), 'WEIGHTS_0': put(k.astype('u1'), 'VEC4', 34962)}
             out['accessors'][attr['WEIGHTS_0']]['normalized'] = True
-            one = {'attributes': attr, 'indices': put(t.reshape(-1, 1), 'SCALAR', 34963), 'material': len(out['materials'])}
-            if label == 'face':
-                one['targets'] = [{'POSITION': put(np.concatenate(x).astype('f4'), 'VEC3', 34962, True)} for x in (talk, blink)]
+            prims.append({'attributes': attr, 'indices': put(t.reshape(-1, 1), 'SCALAR', 34963), 'material': len(out['materials'])})
             out['materials'].append({'name': tag})
-            prims.append(one)
-            print(f'  {tag}: 점 {len(v)}, 면 {len(t)}')
-        out['meshes'].append({'name': label, 'primitives': prims, **({'weights': [0, 0], 'extras': {'targetNames': ['talk', 'blink']}} if label == 'face' else {})})
-    # 몸 노드 옆에 얼굴 노드를 하나 더 단다.
+        out['meshes'].append({'name': label, 'primitives': prims})
     at = next(i for i, x in enumerate(nodes) if 'mesh' in x)
     nodes[at]['name'] = 'Body'
     nodes.append({**nodes[at], 'name': 'Face', 'mesh': 1})
     for x in nodes:
         if at in x.get('children', []): x['children'].append(len(nodes) - 1)
     s = json.loads(json.dumps(skin))
-    s['inverseBindMatrices'] = put(read(skin['inverseBindMatrices']).astype('f4'), 'MAT4')
+    back = np.stack([np.linalg.inv(np.block([[turn[n], new[n][:, None]], [np.zeros((1, 3)), np.ones((1, 1))]])) for n in names])
+    s['inverseBindMatrices'] = put(back.transpose(0, 2, 1).reshape(-1, 16).astype('f4'), 'MAT4')
     out['skins'] = [s]
     while len(data) % 4: data.append(0)
     out['buffers'] = [{'byteLength': len(data)}]
@@ -710,15 +279,4 @@ def export(name, parts):
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / f'{name}.glb'
     path.write_bytes(struct.pack('<III', 0x46546c67, 2, 28 + len(text) + len(data)) + struct.pack('<II', len(text), 0x4e4f534a) + text + struct.pack('<II', len(data), 0x004e4942) + bytes(data))
-    print(f'{path.name}: 면 {total}, {path.stat().st_size / 1e6:.1f} MB')
-
-if __name__ == '__main__':
-    for name in sys.argv[1:] or PEOPLE:
-        who = PEOPLE[name]
-        KEEP = who.get('keep', .25) if 'coarse' in who else 1.
-        COARSE = 1. + (who.get('coarse', 1.) - 1.) * .4
-        parts = head_parts(who) + hair(who) + hands(who)
-        COARSE = who.get('coarse', 1.)
-        for make in who['dress']:
-            parts += make(who)
-        export(name, parts)
+    print(f'{path.name}: 면 {total}, {path.stat().st_size / 1e6:.2f} MB')
