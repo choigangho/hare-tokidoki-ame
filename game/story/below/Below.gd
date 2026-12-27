@@ -46,6 +46,9 @@ var chair_turn := 0.
 var chair_goal := 0.
 var spade: HareRough
 var hung := []
+## 아내가 좁은 틈으로 먼저 빠져나갔는가, 나는 걸렸는가
+var gone_out := false
+var stuck := false
 
 # --- 짓기 ---
 
@@ -203,7 +206,7 @@ func prepare() -> void:
 		{"name":"hide","goal":"이불방에 숨는다","why":"아까 그 사람들이 돌아온다","at":Vector3(-1.,COURT+.05,-14.2),"yaw":PI*.5,"beacon":TOMB+Vector3(2.9,1.,.4),"ready":seen_pits},
 		{"name":"out","goal":"신사로 간다","why":"두 시 십사 분 전에 하루를 데려와야 한다","at":TOMB+Vector3(2.1,.05,.6),"yaw":-PI*.5,"ready":joined},
 		{"name":"chase","goal":"뿌리 밑 구멍으로 들어간다","why":"어른 하나 겨우 들어가는 데라 못 따라온다","at":Vector3(.2,TOP+.05,-23.8),"yaw":PI*.5,"beacon":HOLE+Vector3(0,.5,-.2),"ready":all_open},
-		{"name":"peep","goal":"틈으로 내다본다","why":"하루가 저기 있다","at":out+Vector3(0,.05,.1),"yaw":0.,"beacon":YARD+HareShrine.PEEP,"ready":safe},
+		{"name":"peep","goal":"아내를 따라간다","why":"하루가 바로 저 너머에 있다","at":out+Vector3(0,.05,.1),"yaw":0.,"beacon":YARD+HareShrine.CRACK,"ready":safe},
 	]
 	zone(Vector3(-3.2,-.3,-4.8),Vector3(2.8,2.6,-.9),enter_yard)
 	zone(Vector3(-2.,COURT-1.5,-18.),Vector3(4.4,COURT+2.5,-13.4),func() -> void:
@@ -218,8 +221,10 @@ func prepare() -> void:
 		reach("peep"))
 	zone(out+Vector3(-.8,-.2,-.6),out+Vector3(.8,2.,.6),func() -> void:
 		reach("peep")
+		slip_out()
 		body.stand_as_fits(HareBody.Pose.STAND))
-	thing(YARD+HareShrine.PEEP+Vector3(0,0,-.1),"틈으로 내다보기",peep,1.5,func() -> bool: return stage==6)
+	thing(YARD+HareShrine.PEEP+Vector3(0,0,-.1),"틈으로 내다보기",peep,1.5,func() -> bool: return stage==6 and stuck)
+	thing(YARD+HareShrine.CRACK,"좁은 틈으로 나가기",wedge,1.7,func() -> bool: return stage==6 and gone_out and not stuck)
 	thing(TOMB+Vector3(HareTombRoom.BEDS[2],.25,HareTombRoom.HEAD+.8),"이불 사이에 눕기",lie_down,3.,func() -> bool: return stage==3 and not hiding).slack = 1.
 	var pit := func(i: int) -> Vector3:
 		var r: Rect2 = PITS[i][0]
@@ -295,9 +300,9 @@ func they_return() -> void:
 	crew[0].go([Vector3(1.3,0,-8.8)],1.3,func() -> void: crew[0].yaw = PI*.6)
 	crew[1].go([Vector3(2.1,0,-8.3)],1.3,func() -> void: crew[1].yaw = -PI*.6)
 	crew[0].aim = Vector3(1.,.6,-12.6)
-	say("셋이면 월요일은 넘긴다.",0.,"골목 쪽")
-	say("그 집 아빠가 신고하면요?",0.,"골목 쪽")
-	say("과장이 보증했어. 그 집 사람은 신고 못 해.",0.,"골목 쪽")
+	say("…셋이면 월요일까진…",0.,"골목 쪽")
+	say("애 아빠는요?",0.,"골목 쪽")
+	say("…제 발로 온대.",0.,"골목 쪽")
 	think("이쪽으로 온다.")
 	talk_next = clock+16.
 
@@ -569,11 +574,48 @@ func caught() -> void:
 func safe() -> void:
 	hunted = true
 	with_wife = false
-	wife.stand(YARD+HareShrine.NEST+Vector3(-.5,0,-.1),PI,"Crouch_Idle_Loop")
+	if not gone_out:
+		wife.stand(YARD+HareShrine.NEST+Vector3(-.34,0,-.3),PI)
 	if hunter.here():
 		hunter.go([HOLE+Vector3(0,0,.7)],2.2,func() -> void:
 			hunter.aim = HOLE+Vector3(0,.3,-3.)
 			say("…쥐새끼들 같으니. 그 끝은 신사야.",0.,"구멍 밖"))
+
+# 아내가 뿌리 틈으로 하루를 보고, 옆의 좁은 틈으로 먼저 빠져나간다.
+func slip_out() -> void:
+	if gone_out:
+		return
+	var out := YARD+HareShrine.NEST
+	wife.stand(out+Vector3(-.34,0,-.3),PI)
+	say("하루야…",0.,"아내")
+	await wait(1.3)
+	HareStoryBank.play(self,"cloth",3.,YARD+HareShrine.CRACK)
+	wife.go([out+Vector3(-.5,0,0),out+Vector3(-1.7,0,0),out+Vector3(-1.75,0,-.8)],.75,func() -> void: wife.gone())
+	await wait(1.9)
+	gone_out = true
+
+# 따라 들어가려다 어깨가 걸린다. 손과 눈만 저쪽으로 넘어간다.
+func wedge() -> void:
+	gone_out = true
+	var from := body.global_position
+	var mouth := YARD+HareShrine.CRACK
+	var bumped := [0]
+	work(3.2,func(t: float) -> void:
+		var by := mouth+Vector3(-.6,.3,0)-body.now.origin
+		body.look = Vector2(lerp_angle(body.look.x,atan2(-by.x,-by.z),.1),lerpf(body.look.y,-.05,.1))
+		var push := smoothstep(.08,.25,t)-.35*smoothstep(.36,.44,t)+.35*smoothstep(.5,.58,t)-smoothstep(.8,1.,t)
+		body.global_position = from.lerp(Vector3(mouth.x+.34,from.y,mouth.z),clampf(push,0.,1.))
+		body.figure.grasp = [mouth+Vector3(-.28*push,.18,.06),mouth+Vector3(-.4*push,-.05,-.05)]
+		for k in range(2):
+			if t>[.24,.57][k] and bumped[0]==k:
+				bumped[0] = k+1
+				body.sound.thud("wood",.5)
+				HareStoryBank.play(self,"cloth",2.)
+				body.sense.hit(Vector3(0,0,.4),Vector3(.1,0,.45*(1-2*k)),.5),func() -> void:
+		stuck = true
+		goal = "틈으로 내다본다"
+		why = "어깨가 걸려 못 나간다"
+		beacon = YARD+HareShrine.PEEP)
 
 func peep() -> void:
 	goal = ""

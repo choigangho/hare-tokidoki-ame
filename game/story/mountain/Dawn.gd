@@ -63,6 +63,10 @@ var lowered := false
 var side_in := Vector3.LEFT
 ## 등 뒤에서 시체가 구멍으로 미끄러져 들어왔는가, 회람판이 바닥에 떨어졌는가, 덮은 흙을 다졌는가
 var slid := false
+## 미끄러져 들어온 시체를 한 번 본 뒤에 눈을 떼면, 등 뒤에서 소리가 나고 고개가 들려 있다.
+var noticed := false
+var stirred := false
+var seat := Transform3D()
 ## 발목을 놓친 뒤로 흐른 시간. 아직 놓치지 않았으면 음수
 var slipped := -1.
 ## 굴러 내려가다 걸릴 나무
@@ -1078,6 +1082,7 @@ func slide_in() -> void:
 	var c := HareSunkenHouse.HATCH.get_center()
 	var at := Transform3D(Basis(Vector3.RIGHT,-.1),house.spot(c.x,HareSunkenHouse.FLOOR-.76,-.66))
 	bundle.still(true)
+	seat = at
 	bundle.fold(at,1.42,.35)
 	bundle.arms(at,1.25,.35,.2)
 	var head: RigidBody3D = bundle.parts["head"]
@@ -1096,7 +1101,25 @@ func slide_in() -> void:
 	HareStoryBank.play(self,"slump",0.,house.spot(c.x,HareSunkenHouse.FLOOR+.6,-.7))
 	body.sense.hit(Vector3(0,-.5,-.3),Vector3(-.3,0,.1),.45)
 
+func look_up() -> void:
+	var face: Vector3 = bundle.parts["head"].global_position
+	if not noticed:
+		noticed = flat(body.global_position,face)<3.6 and facing(face,.86)
+		return
+	if facing(face,.3) and low_floor():
+		return
+	stirred = true
+	bundle.arms(seat,.75,.9,.75)
+	var by := seat.affine_inverse()*body.now.origin
+	var turn := Basis(Vector3.UP,clampf(atan2(by.x,by.z),-.9,.9))*Basis(Vector3.RIGHT,-.42)
+	var head: RigidBody3D = bundle.parts["head"]
+	head.transform = seat*bundle.around(bundle.where("neck_01"),turn)*(bundle.rests["head"] as Transform3D)
+	HareStoryBank.play(self,"cloth",5.,face)
+	HareStoryBank.play(self,"crumbs",0.,face)
+
 func startle() -> void:
+	if slid and not stirred and not lowered and stage<Stage.COVER:
+		look_up()
 	if slid or not been or grave==null or not HareStoryBag.has("circular") or quake<1.2:
 		return
 	# 벽장을 보고 있지 않고 멀찍이 있을 때만
