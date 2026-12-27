@@ -47,10 +47,12 @@ func _process(dt: float) -> void:
 	var line := ""
 	if body.act==HareBody.Act.HOLD:
 		line = "W·S 오르내리기   A·D 흔들기   Space 뛰어내리기" if body.hold.rope else "W·S 오르내리기   Space 뛰어내리기"
+		if body.hold.slant():
+			line = "W·S 오르내리기   Space 손 놓고 미끄러지기"
 	elif body.act in [HareBody.Act.WALK,HareBody.Act.AIR]:
 		var near := body.near_hold()
 		if near:
-			line = "E  밧줄 잡기" if near.rope else "E  사다리 잡기"
+			line = "E  밧줄 잡기" if near.rope else ("E  손잡이 잡기" if near.slant() else "E  사다리 잡기")
 		elif body.shovel.near():
 			line = "E  삽 들기"
 		elif body.shovel.held:

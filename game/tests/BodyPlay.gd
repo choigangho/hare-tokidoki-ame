@@ -19,6 +19,8 @@ var busy := false
 var last_act := -1
 var pad: Label
 var holding := {}
+var across: Camera3D
+var across_far := 0.
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -114,6 +116,9 @@ func run(word: String) -> void:
 		get_viewport().scaling_3d_scale = float(parts[1])
 		RenderingServer.directional_shadow_atlas_set_size(1024 if float(parts[1])<1. else 4096,true)
 		get_viewport().msaa_3d = Viewport.MSAA_DISABLED
+	elif head=="side":
+		# 옆에서 벽을 잘라 보고 몸의 자세를 살핀다. side:0 이면 끈다.
+		look_across(float(parts[1]))
 	elif head=="every":
 		every = int(float(parts[1])*60.)
 	elif head=="wait":
@@ -132,7 +137,24 @@ func run(word: String) -> void:
 		held_now = head
 		left = maxi(2,int(float(parts[1])*60.)) if parts.size()>1 else 4
 
+func look_across(far: float) -> void:
+	yard.body.figure.show_outside(far>0.)
+	if far<=0.:
+		yard.body.camera.make_current()
+		return
+	if not across:
+		across = Camera3D.new()
+		across.fov = 42.
+		add_child(across)
+	across.near = far-.45
+	across_far = far
+	across.make_current()
+
 func _process(_dt: float) -> void:
+	if across and across.current:
+		var b: HareBody = yard.body
+		var out := Vector3(cos(b.facing),0,-sin(b.facing))
+		across.look_at_from_position(b.seen+Vector3.UP*.45+out*across_far,b.seen+Vector3.UP*.45)
 	if film:
 		pad.text = "누른 키  "+" ".join(holding.keys())
 		return
