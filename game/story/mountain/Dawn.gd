@@ -87,8 +87,8 @@ func _ready() -> void:
 	bundle.arms(lying,1.15,.9,.5)
 	body = HareBody.new()
 	# 운전 장면의 주인공이 입은 짙은 양복
-	body.shirt = Color(.15,.155,.175)
-	body.trousers = Color(.125,.13,.15)
+	body.shirt = Color(.078,.084,.102)
+	body.trousers = Color(.066,.071,.087)
 	add_child(body)
 	body.place(Vector3(.6,.06,-3.4),-2.2)
 	body.use = use
@@ -205,7 +205,7 @@ func lights() -> void:
 	# 되비친 빛은 아래와 앞에서만 온다. 내려다보이는 어깨와 배 위쪽이 까만 구멍처럼 보이지 않게 눈 위에서 아주 옅게 더한다.
 	fill = OmniLight3D.new()
 	fill.light_color = Color(1.,.88,.72)
-	fill.light_energy = .3
+	fill.light_energy = .13
 	fill.light_specular = 0.
 	fill.omni_range = 2.
 	fill.light_cull_mask = FIGURE
