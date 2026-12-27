@@ -57,7 +57,7 @@ void vertex() {
 }
 
 void fragment() {
-	if (!IN_SHADOW_PASS && length(VERTEX)<(abs(at.x)>.48 ? veil*.4 : (abs(at.x)<.206 && at.y>(core>.6 ? .83 : .86) ? max(veil,core) : veil))) discard;
+	if (!IN_SHADOW_PASS && length(VERTEX)<(abs(at.x)>.48 ? veil*.4 : ((abs(at.x)<.206 || (abs(at.x)<.32 && at.y<1.2)) && at.y>(core>.6 ? .83 : .86) ? max(veil,core) : veil))) discard;
 	if (veil>0. && !FRONT_FACING) NORMAL = normalize(-VERTEX);
 	vec3 c = tone;
 	float r = rough;

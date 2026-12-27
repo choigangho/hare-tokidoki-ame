@@ -434,6 +434,22 @@ func flatten(p: Vector3,way: Vector3,reach := .42) -> void:
 			if stalks.has(cell):
 				stalks[cell] = left
 
+## 사람이 드나드는 구멍 둘레의 풀은 모두 걷는다. 옆에서 드리운 큰 잎이 구멍을 가리지 않는다.
+func clear_round(p: Vector3,reach: float) -> void:
+	for i in range(-2,3):
+		for k in range(-2,3):
+			var cell := Vector2i(floori(p.x)+i,floori(p.z)+k)
+			var left: Array = []
+			for one: Array in stalks.get(cell,[]):
+				var at: Transform3D = one[0]
+				if Vector2(at.origin.x-p.x,at.origin.z-p.z).length()>reach*clampf(at.basis.y.length(),1.,1.5):
+					left.append(one)
+					continue
+				for batch: MultiMesh in one[1]:
+					batch.set_instance_transform(one[2],Transform3D(Basis.from_scale(Vector3.ONE*.0001),at.origin+Vector3.DOWN*2.))
+			if stalks.has(cell):
+				stalks[cell] = left
+
 ## 삽이 지나간 둘레의 풀을 걷는다. 날이 닿은 것, 뿌리가 드러난 것, 흙에 덮인 것만 사라지고 나머지는 그대로 서 있다.
 func mow(patch: HareDigPatch,p: Vector3,reach := 1.1) -> void:
 	for shelf: Dictionary in [stalks,litter]:

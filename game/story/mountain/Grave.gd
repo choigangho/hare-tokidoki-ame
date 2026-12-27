@@ -400,9 +400,26 @@ func knock_sound(p: Vector3) -> String:
 	knocks += 1
 	return "board" if kind==Kind.ROOTS or kind==Kind.SIDE and tile_at(p.x,p.z)<0 or lifted.has(tile_at(p.x,p.z)) else "tile"
 
+## 덮을 때는 겉흙만 떠서 단단한 것에 걸리지 않는다.
+func cover(p: Vector3) -> float:
+	return 1. if covering else super(p)
+
 func scoop(p: Vector3,way: Vector3,deep: float,scrape: bool) -> float:
 	last = p
-	var out := super(p,way,deep,scrape)
+	var out := 0.
+	if covering:
+		# 숨기려고 뜨는 흙이라 새 기와를 드러내지 않게 그 위로 한 뼘은 남긴다.
+		var was := bed.duplicate()
+		for k in range(count+1):
+			for i in range(count+1):
+				var x := position.x+i*CELL
+				var z := position.z+k*CELL
+				if absf(x-p.x)<.5 and absf(z-p.z)<.5:
+					bed[spot(i,k)] = minf(high[spot(i,k)],maxf(bed[spot(i,k)],under(x,z)+.08))
+		out = maxf(super(p,way,minf(deep,.1),false),.006)
+		bed = was
+	else:
+		out = super(p,way,deep,scrape)
 	land.mow(self,p)
 	# 딛고 선 앞쪽의 풀은 발에 밟혀 옆으로 눕는다.
 	for far: float in [.45,.85]:
@@ -512,8 +529,14 @@ func close_over(n: int) -> void:
 
 func dump_spot(from: Vector3,side: Vector3,way: Vector3) -> Vector3:
 	if covering:
-		var spread := hole.grow(.1)
-		var p := Vector3(dice.randf_range(spread.position.x,spread.end.x),0,dice.randf_range(spread.position.y,spread.end.y))
+		# 기와가 가장 많이 드러난 데로 던진다.
+		var p := Vector3(hole.get_center().x,0,hole.get_center().y)
+		var least := INF
+		for one: Vector3 in bare(.16):
+			var thin := one.y+dice.randf()*.03
+			if thin<least:
+				least = thin
+				p = one
 		p.y = height(p)
 		return p
 	# 파낸 흙은 되도록 드러난 지붕을 비켜 쌓는다.
@@ -527,6 +550,22 @@ func dump_spot(from: Vector3,side: Vector3,way: Vector3) -> Vector3:
 			other.y = height(other)
 			return other
 	return best
+
+## 파헤친 자리에서 흙이 thick 보다 얇게 덮인 점들. y 에는 둘레까지 고른 두께를 담는다.
+func bare(thick: float) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for k in range(3,count-2,2):
+		for i in range(3,count-2,2):
+			var p := Vector3(position.x+i*CELL,0,position.z+k*CELL)
+			if worked[spot(i,k)]<=0. or not (hole.grow(.02).has_point(Vector2(p.x,p.z)) or tile_at(p.x,p.z)>=0 and high[spot(i,k)]-under(p.x,p.z)<.03):
+				continue
+			var sum := 0.
+			for off: Vector2 in [Vector2.ZERO,Vector2(.12,0),Vector2(-.12,0),Vector2(0,.12),Vector2(0,-.12)]:
+				var q := p+Vector3(off.x,0,off.y)
+				sum += clampf(height(q)-under(q.x,q.z),0.,.4)
+			if sum/5.<thick:
+				out.append(Vector3(p.x,sum/5.,p.z))
+	return out
 
 ## 구멍 자리를 덮은 흙의 평균 두께
 func buried_by() -> float:
@@ -546,7 +585,7 @@ func heap(p: Vector3,size: float) -> void:
 	last = p
 	if covering:
 		filled += 1
-		size = maxf(size,.006)*2.4
+		size = maxf(size,.006)*3.
 	super(p,size)
 	land.mow(self,p,.6)
 
