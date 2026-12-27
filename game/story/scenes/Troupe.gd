@@ -27,8 +27,6 @@ func pose_all(t: float) -> void:
 	for name_: String in people:
 		var a: HareStoryActing = people[name_]
 		n += 1
-		if not a.person.visible:
-			continue
 		a.pose(t)
 		var beat := fposmod(t+n*1.37,3.3+n*.41)
 		a.person.face(speaking(name_,t),1. if beat<.10 else 0.)

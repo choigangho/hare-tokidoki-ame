@@ -9,8 +9,9 @@ from sdf import V, ball, egg, rod, join, cut, both, mirror, turned, step, noise,
 
 # 레트로 화면에 나올 사람은 성기게 빚고 면을 넷에 하나만 남긴다(1이면 가까이 봐도 되는 굵기).
 COARSE = 1.
+KEEP = 1.
 def mesh(f, low, high, cell, keep=.4):
-    return fine_mesh(f, low, high, cell * COARSE, keep * (.25 if COARSE > 1. else 1.))
+    return fine_mesh(f, low, high, cell * COARSE, keep * KEEP)
 
 ROOT = Path(__file__).resolve().parents[3]
 BASE = ROOT / 'game/assets/characters/body/UAL1_Standard.glb'
@@ -624,20 +625,27 @@ PEOPLE = {
     'husband': dict(old=0., thin=.25, wide=1.01, droop=.02, dress=[suit, trousers, shoes],
         hair=dict(count=5200, length=.046, mess=.24, lift=.32, sweep=.15, part=.035, seed=7, taper=.70)),
     # 사진 속 가족
-    'mother': dict(slim=1., coarse=1.4, wide=.95, long=.96, dress=[cardigan, bare_legs, shoes], hair=dict(count=2600, length=.115, mess=.12, lift=.12, sweep=.1, part=.01, seed=9, taper=0., width=.010)),
-    'child': dict(slim=1., coarse=1.4, child=1., wide=1.03, long=.93, dress=[lambda w: cardigan(w)[:1], trousers, shoes], hair=dict(count=2100, length=.075, mess=.2, lift=.2, sweep=.5, part=.0, seed=11, taper=.2)),
+    'mother': dict(slim=1., coarse=1.1, wide=.95, long=.96, dress=[cardigan, bare_legs, shoes], hair=dict(count=2600, length=.115, mess=.12, lift=.12, sweep=.1, part=.01, seed=9, taper=0., width=.010)),
+    'child': dict(slim=1., coarse=1.1, child=1., wide=1.03, long=.93, dress=[lambda w: cardigan(w)[:1], trousers, shoes], hair=dict(count=2100, length=.075, mess=.2, lift=.2, sweep=.5, part=.0, seed=11, taper=.2)),
     # 휴가 차림 주인공. 얼굴은 husband 와 같다.
-    'father': dict(old=0., thin=.25, wide=1.01, droop=.02, coarse=1.3, slack=.004, dress=[blouson, trousers, shoes],
+    'father': dict(old=0., thin=.25, wide=1.01, droop=.02, coarse=1., keep=.45, slack=.010, dress=[blouson, trousers, shoes],
         hair=dict(count=1800, length=.046, mess=.24, lift=.32, sweep=.15, part=.035, seed=7, taper=.70)),
     # 사장. 일흔 안팎, 배가 조금 나온 온화한 얼굴
-    'boss': dict(old=1., thin=.55, wide=1.035, long=1.02, droop=.09, belly=.030, coarse=1.3, dress=[suit, trousers, shoes],
+    'boss': dict(old=1., thin=.55, wide=1.035, long=1.02, droop=.09, belly=.030, coarse=1.1, dress=[suit, trousers, shoes],
         hair=dict(count=1500, length=.040, mess=.14, lift=.20, sweep=-.35, part=.045, bald=.022, seed=21, taper=.75)),
     # 리조트 직원
-    'staff': dict(old=0., thin=.1, wide=.98, long=1.01, slim=.6, coarse=1.4, dress=[suit, trousers, shoes],
+    'staff': dict(old=0., thin=.1, wide=.98, long=1.01, slim=.6, coarse=1.1, dress=[suit, trousers, shoes],
         hair=dict(count=1500, length=.050, mess=.10, lift=.22, sweep=.05, part=-.03, seed=31, taper=.7)),
     # 동네 경찰. 모자는 Person.gd 가 씌운다.
-    'officer': dict(old=.6, thin=.0, wide=1.05, long=.99, droop=.04, coarse=1.4, dress=[blouson, trousers, shoes],
+    'officer': dict(old=.6, thin=.0, wide=1.05, long=.99, droop=.04, coarse=1.1, dress=[blouson, trousers, shoes],
         hair=dict(count=1300, length=.030, mess=.15, lift=.25, sweep=.1, part=.03, seed=41, taper=.8)),
+    # 회사 사람들: 과장, 부장, 옆자리 동료
+    'kacho': dict(old=.45, thin=.7, wide=.96, long=1.03, droop=.05, coarse=1.1, dress=[suit, trousers, shoes],
+        hair=dict(count=3000, length=.050, mess=.05, lift=.10, sweep=.05, part=.045, seed=21, taper=.75)),
+    'bucho': dict(old=.9, wide=1.07, droop=.14, belly=.07, slack=.010, coarse=1.1, dress=[suit, trousers, shoes],
+        hair=dict(count=2200, length=.034, mess=.10, lift=.12, sweep=.05, part=.03, bald=.030, seed=22, taper=.6)),
+    'clerk': dict(slim=1., wide=.97, long=.98, coarse=1.1, dress=[cardigan, bare_legs, shoes],
+        hair=dict(count=2600, length=.110, mess=.08, lift=.10, sweep=.2, part=-.01, seed=23, taper=0., width=.009)),
 }
 
 # ---------------------------------------------------------------- 내보내기
@@ -707,6 +715,7 @@ def export(name, parts):
 if __name__ == '__main__':
     for name in sys.argv[1:] or PEOPLE:
         who = PEOPLE[name]
+        KEEP = who.get('keep', .25) if 'coarse' in who else 1.
         COARSE = 1. + (who.get('coarse', 1.) - 1.) * .4
         parts = head_parts(who) + hair(who) + hands(who)
         COARSE = who.get('coarse', 1.)
