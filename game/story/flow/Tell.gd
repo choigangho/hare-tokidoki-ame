@@ -367,12 +367,17 @@ func point_to(at: Vector3) -> void:
 	mark.position = spot-Vector2(60,14)
 	mark.modulate.a = clampf((far-1.)/1.2,0.,.85)
 
+## 장면이 patience 를 적어 두면 그만큼 기다렸다가 권한다.
+func limit() -> float:
+	var own: Variant = scene.get("patience")
+	return float(own) if own!=null else STUCK
+
 func skip_on(dt: float) -> void:
 	var able := can_skip() and goal!=""
 	stuck = stuck+dt if able else 0.
 	var press := able and (Input.is_physical_key_pressed(KEY_ENTER) or Input.is_joy_button_pressed(0,JOY_BUTTON_BACK))
 	holding = holding+dt if press else 0.
-	tip.text = "막혔으면 Enter 를 길게 눌러 건너뛰기" if able and (stuck>STUCK or press) else ""
+	tip.text = "막혔으면 Enter 를 길게 눌러 건너뛰기" if able and (stuck>limit() or press) else ""
 	ring.visible = holding>.05
 	ring.value = holding/HOLD
 	if holding>=HOLD:
