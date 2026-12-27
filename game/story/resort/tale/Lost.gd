@@ -455,8 +455,11 @@ func wait_room() -> void:
 	await t.say(her,"당신, 여기 처음 오는 거 아니지.")
 	t.shot(me.eyes()+Vector3(.5,-.05,-.85),me.eyes()-Vector3(0,.04,0),34.)
 	her.watch(me.eyes)
+	me.watch(func() -> Vector3: return her.acting.spot("Head"))
 	await t.say(me,"…지금 그게 중요해?")
-	t.shot(her.eyes()+Vector3(-.85,.05,.35),her.eyes()-Vector3(0,.05,0),34.)
+	# 앉아 있어 눈이 낮다.
+	var face := her.acting.spot("Head")+Vector3(0,.07,0)
+	t.shot(face+Vector3(-.85,.05,.35),face-Vector3(0,.05,0),34.)
 	await t.say(her,"사슴 쳤다는 것도 이 근처고. 차에 모르는 신발도 있고.")
 	await t.say(her,"아까 그 통 얘기. 경찰한테는 하면서 왜 나한테는 안 했어?")
 	t.shot(me.eyes()+Vector3(.5,-.05,-.85),me.eyes()-Vector3(0,.04,0),34.)

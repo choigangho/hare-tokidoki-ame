@@ -637,7 +637,11 @@ func slump() -> void:
 	# 쌓인 흙은 흘러내리고, 파 내려간 옆벽은 뿌리가 붙들어 꽤 곧게 선다.
 	var steep := CELL*WALL
 	var soft := CELL*LOOSE
-	for turn in range(12):
+	if covering:
+		# 도로 던져 넣은 흙은 뿌리가 없어 구덩이 안에서도 평평하게 퍼진다.
+		steep = CELL*.42
+		soft = CELL*.42
+	for turn in range(40 if covering else 12):
 		var stir := false
 		for k in range(low.y,far.y+1):
 			for i in range(low.x,far.x+1):

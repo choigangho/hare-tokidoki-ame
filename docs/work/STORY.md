@@ -67,3 +67,4 @@ await tell.card("이튿날")                    # 검은 화면 글자. dark() /
 ## 맥에서 두 번 눌러 켜기
 
 `tools/story/play.command` 가 고도를 찾아 바로 켠다. 놀이용 폴더는 작업 폴더와 따로 두고 그 안에 빈 파일 `.play-here` 를 만들어 두면, 켤 때마다 최신 main 을 받는다. 숲(`game/generated/forest`)은 Git 에 없으니 작업 폴더의 것을 이어 둔다.
+- 화면 전체 훑기: xvfb 로 켜고 `-- --walk --reel 폴더 --every 4 [--only day,again]`. 몇 초마다 한 장씩 남고 `words.txt` 에 나온 글이 남는다(`tests/Reel.gd`). `--from` 으로 중간부터 켜면 앞 장면이 남긴 것(묻은 자리, 카메라)이 없으니, 마지막에는 처음부터 돌려 본다.

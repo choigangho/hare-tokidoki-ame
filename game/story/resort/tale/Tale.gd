@@ -356,6 +356,8 @@ func over_shoulder(speaker: HareTaleMate,listener: HareTaleMate,side := 1.,fov :
 ## 다른 스레드가 만든 장면을 트는 동안 이쪽을 숨기고 멈춘다.
 func aside(on: bool) -> void:
 	visible = not on
+	# 어둡게 덮어 둔 막까지 치워야 끼워 넣은 장면이 보인다.
+	(curtain.get_parent() as CanvasLayer).visible = not on
 	resort.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
 	for one in resort.find_children("*","WorldEnvironment",false,false):
 		one.environment = null if on else resort.air

@@ -20,10 +20,6 @@ func _ready() -> void:
 	prompt.offset_left = -240
 	prompt.offset_right = 240
 	prompt.offset_top = -120
-	watcher = Camera3D.new()
-	watcher.fov = 60.
-	watcher.near = .05
-	add_child(watcher)
 
 func label(font: Font,points: int) -> Label:
 	var made := Label.new()
@@ -39,6 +35,12 @@ func _input(event: InputEvent) -> void:
 		if event.physical_keycode==KEY_H:
 			lines.visible = not lines.visible
 		elif event.physical_keycode==KEY_V:
+			# 미리 나무에 넣어 두면 앞 장면의 카메라가 사라질 때 이것이 켜져, 이야기 속에서 제 등이 보인다.
+			if not watcher:
+				watcher = Camera3D.new()
+				watcher.fov = 60.
+				watcher.near = .05
+				add_child(watcher)
 			var on := not watcher.current
 			body.figure.show_outside(on)
 			(watcher if on else body.camera).make_current()
@@ -66,7 +68,7 @@ func _process(dt: float) -> void:
 	told -= dt
 	if told<=0.:
 		prompt.text = line
-	if watcher.current:
+	if watcher and watcher.current:
 		var eye := body.global_position+Vector3.UP*maxf(.5,body.eye_tall*.8)
 		var back := Basis.from_euler(Vector3(body.look.y*.6-.18,body.look.x+.5,0)).z
 		watcher.global_position = eye+back*far*body.sweep(eye,back*far,.12)
