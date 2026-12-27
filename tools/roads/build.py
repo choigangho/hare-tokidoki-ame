@@ -369,6 +369,9 @@ class Graph:
         houses=[]
         for b in base['buildings']+east['buildings']:
             if b.get('ft',b.get('ft_code'))==3111:continue
+            if b['id']=='B2232' and any(e['id']=='road15:school' for e in self.edges):
+                # Same 14% tip setback along the wall as school_turn._marks.
+                b=dict(b,poly=[[170.199,184.592] if x==171.04 and y==185.03 else [x,y] for x,y in b['poly']])
             if b['id']=='B2381':
                 from field import bath_outline
                 b=dict(b,poly=bath_outline(b['poly']))

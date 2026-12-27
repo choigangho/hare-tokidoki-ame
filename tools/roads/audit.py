@@ -373,8 +373,8 @@ def check(d):
     outer=by_id['LN053-outer']
     assert outer['steps']==18
     assert outer['rows'][0]==by_id['LN053']['rows'][-1]
-    assert outer['rows'][-1]==by_id['join18']['rows'][0]
-    assert all(not r[7] for r in outer['rows'] if 160.4<r[0]<171.0 or r[1]<164.1)
+    assert outer['rows'][-1][:7]==by_id['join18']['rows'][-1][:3]+by_id['join18']['rows'][-1][5:7]+by_id['join18']['rows'][-1][3:5]
+    assert all(not r[7] for r in outer['rows'] if 160.4<r[0]<169.25 or r[1]<164.1)
     lower=by_id['LN117']['rows'][-1]
     assert lower[:3]+lower[5:7]+lower[3:5]==by_id['LN128']['rows'][-1][:7]
     for a,b in [('LN128:upper','join27'),('join27','w683812577-0')]:
@@ -403,7 +403,17 @@ def check(d):
     shape=sh.union_all(panels)
     assert shape.geom_type=='Polygon' and not shape.interiors
     assert abs(sum(sh.area(panels))-shape.area)<1e-6
-    assert by_id['road32:0']['steps']==0 and by_id['LN114-lower']['nodes'][1] in by_id['road15:0']['nodes']
+    assert by_id['road32:0']['steps']==0 and by_id['LN114-lower']['nodes'][0]==by_id['road15:school']['nodes'][0]
+    assert sum(r[7] for r in outer['rows'] if r[0]>=169.25)==5
+    school=[sh.Polygon(approach['junction'])]
+    for key in ('LN053-outer','join18','LN114','LN114-lower','road15:school','road40:1','road40:0','LN042'):
+        arm=by_id[key]
+        school.extend(bands(arm)[int(arm.get('shared_start',False)):])
+    apron=sh.union_all(school)
+    assert apron.geom_type=='Polygon' and not apron.interiors
+    assert abs(sum(sh.area(school))-apron.area)<1e-6
+    lower=by_id['LN114-lower']['rows']
+    assert by_id['LN042']['rows'][1][3:7]==lower[-2][3:5]+lower[-1][3:5]
     def widths(key):
         r=np.array(by_id[key]['rows'])
         return np.linalg.norm(r[:,3:5]-r[:,5:7],axis=1)
@@ -448,7 +458,7 @@ def check(d):
     assert by_id['LN004']['rows'][24][2]==by_id['LN004']['rows'][25][2]==27.55
     assert not by_id['road41']['steps'] and np.ptp(widths('road41'))>.25
     assert all(by_id[k]['kind']=='비탈' and not by_id[k]['steps'] for k in ('road42','road43'))
-    assert by_id['road40:0']['rows'][-1][:7]==by_id['road40:1']['rows'][0][:7]
+    assert by_id['road40:0']['rows'][-1][:7]==by_id['road40:1']['rows'][-1][:3]+by_id['road40:1']['rows'][-1][5:7]+by_id['road40:1']['rows'][-1][3:5]
     assert not by_id['road40:1']['steps']
     grove=by_id['LN039']
     risers=np.flatnonzero(np.array(grove['rows'])[:,7])
@@ -536,7 +546,7 @@ def check(d):
     assert by_id['road35:park']['rows'][-1][:7]==west[:3]+west[5:7]+west[3:5]
     assert by_id['LN010:1']['rows'][1][3:7]==[11.32,16.96,8.73,17.06]
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==62
+    assert len(patches)==63
     for owner in patches:
         n=owner['nodes'][0]
         outline=owner['junction']

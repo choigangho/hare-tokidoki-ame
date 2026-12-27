@@ -217,6 +217,8 @@ def generate(cache,expand):
     import pier_lane
     pier_lane.connect(g)
     field.school_field_bend(g)
+    import school_fork
+    school_fork.connect(g)
     from ridge_yard import connect
     connect(g)
     compact(g)

@@ -124,7 +124,7 @@ func run() -> void:
 	var by_id := {}
 	for edge in lab.edges:
 		by_id[edge.id] = edge
-	for pair in [["road49:1","road37"],["road52:0","road52:1"],["north-landing","road16:2"],["LN053","LN053-outer"],["LN053-outer","join18"],
+	for pair in [["road49:1","road37"],["road52:0","road52:1"],["north-landing","road16:2"],["LN053","LN053-outer"],
 			["LN128:upper","join27"],["join27","w683812577-0"],["N142","LN053"],["LN055:0","LN055:1"],["w680495614-0","w680495615-0"],["yard-apron","east-door"],
 			["R47","road47"],["R56","road56"],["subway-s","w751921465"],["subway-n","w751921467"],
 			["w751921465","station-s"],["w751921467","station-n:0"]]:
@@ -189,7 +189,7 @@ func run() -> void:
 	# The forest path has narrow inside turns. Include both sides of
 	# every tread, across the next flight and the north and south arms.
 	for side in [.15,.85]:
-		for keys in [["road11","road13"],["road12"],["road17:3"],["w683814427-0"],["road10:0"],["road10:1"],["LN069"],["LN130"],["side12"],["road27:2","join8"],["west-spur:0","LN061"],["shade-low"],["LN145"],["LN145:gate"],["LN079"],["LN067"],["shade-high"]]:
+		for keys in [["road11","road13"],["road12"],["road17:3"],["w683814427-0"],["road10:0"],["road10:1"],["LN069"],["LN130"],["side12"],["road27:2","join8"],["west-spur:0","LN061"],["shade-low"],["LN145"],["LN145:gate"],["LN079"],["LN067"],["shade-high"],["join18"],["LN114-lower"],["road40:1"]]:
 			var path := PackedVector3Array()
 			for key in keys:
 				var edge: Dictionary = by_id[key]
@@ -380,6 +380,7 @@ func run() -> void:
 			["road84","road84:plaza"],["road63:quay","road63:1"],
 			["w680493170-0:1","paving-sign"],["paving-cross","paving-cross-back"],
 			["paving-link","paving-west"],["paving-east","paving-return"],
+			["LN053-outer","join18"],["LN114","LN114-lower"],["road40:0","road40:1"],
 			["paving-turn","paving-offset"]]:
 		for side in [.2,.8]:
 			var route := PackedVector3Array()
@@ -395,6 +396,19 @@ func run() -> void:
 					fails += 1
 					print("LINK BLOCK ",pair," ",direction," ",side)
 				route.reverse()
+	for key in ["LN114","LN114-lower"]:
+		var a: Dictionary = by_id[key]
+		var path := PackedVector3Array()
+		for i in range(a.rows.size()-4,a.rows.size()):
+			path.append(tread_point(a,i,.5))
+		for i in [1,2]:
+			path.append(across(by_id["LN042"].rows[i],.5))
+		for direction in 2:
+			turns += 1
+			if not walk_path(path):
+				fails += 1
+				print("SIDE DOOR BLOCK ",key," ",direction)
+			path.reverse()
 	# Inspect the actual inclined treads at F098 and F125.
 	for edge in lab.edges:
 		if not edge.has("riser_m"):
