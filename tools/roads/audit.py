@@ -771,6 +771,28 @@ def check_arcade_gate(by):
     assert abs(sum(sh.area(panels))-surface.area)<1e-6
 
 
+def check_shelf588(by):
+    west,east=[by[f'osm_123167321.0:{i}'] for i in (1,2)]
+    north=by['osm_599997424.0']
+    assert west['nodes'][1]==east['nodes'][0]==north['nodes'][1]
+    assert north['rows'][0][4:7:2]==[640,640]
+    assert max(r[2] for r in north['rows'])>70
+    assert not any(r[7] for r in north['rows'] if 530<r[1]<580)
+    pieces=[sh.Polygon(east['junction'])]
+    for e in (west,east,north):
+        pieces.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
+        r=np.array(e['rows'])
+        j=np.flatnonzero(r[:,7])
+        v=r[j,3:5]-r[j,5:7]
+        normal=v[:,::-1]*[1,-1]/np.linalg.norm(v,axis=1)[:,None]
+        for k in (3,5):
+            depth=(np.diff(r[j,k:k+2],axis=0)*normal[1:]).sum(axis=1)
+            assert min(depth)>.19,(e['id'],min(depth))
+    shape=sh.union_all(pieces)
+    assert shape.geom_type=='Polygon' and not shape.interiors
+    assert abs(shape.area-sum(sh.area(pieces)))<1e-6
+
+
 def check_hill626(by):
     climb,tail,porch,path=[by['hill626:'+k] for k in ('climb','tail','porch','path')]
     east,north=[by[f'osm_599997417.0:{i}'] for i in (2,3)]
@@ -1183,7 +1205,7 @@ def check_saddle(by):
                 'saddle:north','gsi_rdcl_116.0','saddle:elbow','saddle:toe'):
         e=by[key]
         if 'junction' in e:panels.append(sh.Polygon(e['junction']))
-        panels.extend(bands(e)[int(e.get('shared_start',False)):])
+        panels.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
     surface=sh.union_all(panels)
     assert surface.geom_type=='Polygon' and not surface.interiors
     assert abs(sum(sh.area(panels))-surface.area)<1e-6
@@ -1313,6 +1335,7 @@ def check(d):
     check_hill572(by_id)
     check_gate593(by_id)
     check_limit889(by_id)
+    check_shelf588(by_id)
     check_hill626(by_id)
     check_cross502(by_id)
     check_lane413(by_id)
@@ -2005,7 +2028,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==272
+    assert len(patches)==273
     # Nine port junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -2115,6 +2138,7 @@ def check(d):
         expected.update({k:3 for k in ("osm_683812140.0:4","osm_123167254.0:3","osm_123167254.0:2b")})
         expected["osm_403822728.0:1"]=3
         expected.update({k:3 for k in ("osm_665815456.0:1","osm_665815456.0:2","hill626:shoulder")})
+        expected["osm_123167321.0:2"]=3
         expected["cross502:gate"]=3
         expected.update({k:3 for k in ("hill626:porch","hill626:tail","osm_599997417.0:3")})
         expected["osm_123166858.0:1"]=5
@@ -2226,6 +2250,7 @@ def ledger(d):
         key=root(k)
         if reason not in why.get(key,''):
             why[key]=(why.get(key,'')+' / '+reason).strip(' /')
+    why['osm_599997424']='북쪽 굽이와 경계 끝을 GSI 2201 양쪽 선 안으로 이동·기존 OSM 선의 별도 통로는 미확인'
     why.update({'w599997942':'LN028·LN041·LN108에 대응·지리원 끝선 북쪽 4.1m는 수관 아래 통행 미확인',
                 'w958107595':'굴뚝 서쪽 GSI 끝까지 반영·선로 쪽 미확인 연장 제외',
                 'w751921468':'B2305 역 실내 corridor 외부 연결 미확인',
