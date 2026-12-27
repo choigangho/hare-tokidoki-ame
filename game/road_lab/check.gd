@@ -183,6 +183,20 @@ func run() -> void:
 					fails += 1
 					print("QUAY BLOCK ",pair," ",direction," ",side)
 				route.reverse()
+	# Cross both margins of each stair landing without snapping to a node.
+	for pair in [["court","gym-steps"],["court-s","school-stair"],["w680493171-0","gate"]]:
+		var link: Array = by_id[pair[0]].rows
+		var flight: Array = by_id[pair[1]].rows
+		for side in [.2,.8]:
+			var end := across(link[-1],side)
+			var path := PackedVector3Array([across(link[1],side),end,
+					end.lerp(across(flight[-2],1.0-side),.7)])
+			for direction in 2:
+				turns += 1
+				if not walk_path(path):
+					fails += 1
+					print("GATE BLOCK ",pair," ",direction," ",side)
+				path.reverse()
 	print("CROSSING DIRECTIONS ",turns," TOTAL FAILURES ",fails)
 	quit(1 if fails else 0)
 

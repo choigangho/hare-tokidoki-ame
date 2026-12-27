@@ -263,6 +263,8 @@ def consolidate(g):
     crossings(g)
     from quay import waterfront
     waterfront(g)
+    from precinct import precinct
+    precinct(g)
     used=sorted({n for e in g.edges for n in e['nodes']})
     # Fill vacant slots from the tail to retain unrelated node IDs.
     remap={n:n for n in used}

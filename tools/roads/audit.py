@@ -35,12 +35,33 @@ def check_waterfront(by_id):
     assert route.difference(complete.buffer(.001)).length<.001
 
 
+def check_gate(by):
+    from locked import constants
+    gate=by['gate']
+    levels=constants('shrine_yard',{'TREADS'})['TREADS']
+    assert [r[2] for r in gate['rows'] if r[7]]==[h for _,_,h in levels]
+    assert by['court']['nodes'][0]==gate['nodes'][0]==by['court-s']['nodes'][0]
+    for link,stairs in [('court','gym-steps'),('court-s','school-stair'),('w680493171-0','gate')]:
+        end=by[stairs]['rows'][-1]
+        assert by[link]['nodes'][1]==by[stairs]['nodes'][1]
+        assert by[link]['rows'][-1][:7]==end[:3]+end[5:7]+end[3:5]
+    patches=[]
+    for key in ('gym-steps','school-stair','court','court-s','gate','w307858894-0',
+                'w680493171-0','w680493170-0:0','w680493170-0:1'):
+        e=by[key]
+        patches.extend(bands(e)[int(e.get('shared_start',False)):])
+        if 'junction' in e:
+            patches.append(sh.Polygon(e['junction']))
+    assert abs(sum(p.area for p in patches)-sh.union_all(patches).area)<1e-6
+
+
 def check(d):
     roads=d['edges']
     assert not audit(d)
     assert len(set(e['id'] for e in roads))==len(roads)
     by_id={e['id']:e for e in roads}
     check_waterfront(by_id)
+    check_gate(by_id)
     assert by_id['LN126']['steps']==0 and by_id['east-door']['steps']==16
     assert all(e['steps']==0 for e in roads if e['id'].startswith('LN055:'))
     bend=np.array(by_id['N142']['rows'])
@@ -175,7 +196,7 @@ def check(d):
     assert by_id['road35:park']['rows'][-1][:7]==west[:3]+west[5:7]+west[3:5]
     assert by_id['LN010:1']['rows'][1][3:7]==[11.32,16.96,8.73,17.06]
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==12
+    assert len(patches)==14
     for owner in patches:
         n=owner['nodes'][0]
         outline=owner['junction']
@@ -183,7 +204,7 @@ def check(d):
         assert surface.is_valid and surface.contains(sh.Point(d['nodes'][n][:2]))
         arms=[e for e in roads if n in e['nodes']]
         expected={'LN058':3,'LN060':3,'LN120':3,'w751921469':3,'road35:park':3,
-                  'road84:plaza':3,'road63:quay':5,'LN007':3}
+                  'w680493171-0':3,'road84:plaza':3,'road63:quay':5,'LN007':3}
         assert len(arms)==expected.get(owner['id'],4) and sorted(e['mouth'] for e in arms)==sorted(owner['open_sides'])
         grid=d['ground']
         lo,hi=(np.array(surface.bounds).reshape(2,2)-grid['origin'])/grid['spacing']
