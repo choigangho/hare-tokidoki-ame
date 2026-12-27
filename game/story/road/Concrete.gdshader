@@ -2,6 +2,8 @@ shader_type spatial;
 render_mode cull_disabled;
 // 오래된 터널과 옹벽의 콘크리트. UV 는 단면을 따라간 길이와 길 따라 잰 거리(m), UV2 는 단면 좌표다.
 // kind: 0 터널 벽과 천장, 1 턱과 계단(세계 좌표), 2 인도, 3 옹벽과 어귀
+// 비에 젖어 짙어진 정도. 달빛만 있는 장면에서는 낮춘다.
+uniform float tone = 1.;
 uniform int kind = 0;
 uniform sampler2D stone : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D bump : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -81,7 +83,7 @@ void fragment() {
 	} else {
 		c *= .55+.6*cloud(q*1.4);
 	}
-	ALBEDO = c;
+	ALBEDO = c*tone;
 	ROUGHNESS = r;
 	SPECULAR = .4;
 	NORMAL_MAP = n;

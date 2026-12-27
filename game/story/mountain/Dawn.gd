@@ -59,6 +59,10 @@ func _ready() -> void:
 	road.sky = false
 	road.transform = HareSlope.seat_of_car()*road.parked().affine_inverse()
 	add_child(road)
+	for part: MeshInstance3D in road.find_children("*","MeshInstance3D",true,false):
+		var skin := part.material_override as ShaderMaterial
+		if skin and skin.shader==preload("res://story/road/Concrete.gdshader"):
+			skin.set_shader_parameter("tone",.3)
 	road.tend(HareStoryRoad.PARK.x,0.,100.)
 	add_child(slope)
 	slope.build(HareGrave.area())
