@@ -933,6 +933,6 @@ func leave() -> String:
 	await t.reach(Vector3(0,0,-19.6),2.4,false)
 	f[3].watch(func() -> Vector3: return t.body.now.origin)
 	t.murmur(f[3],"다녀오십시오. 저녁은 카레입니다.")
-	await t.press(Vector3(-3.4,1.,-28.2),"차에 탄다",2.9)
+	await t.press(Vector3(-3.4,1.,-27.4),"차에 탄다",2.2)
 	await t.dark(.8)
 	return "leave"
