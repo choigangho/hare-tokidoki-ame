@@ -460,6 +460,7 @@ class Graph:
         school_lookout.fit(self,nodes)
         import school_roof
         school_roof.fit(self,nodes)
+        school_roof.tiled_corner(self,nodes)
         import south_lane
         south_lane.fit(self,nodes)
         field.yard_slope(self.edges,nodes,l2['road_cl'][40]['pts'])

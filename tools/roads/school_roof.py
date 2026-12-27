@@ -93,3 +93,80 @@ def fit(g,nodes):
     house['step_source']='CheckRoute 39 + 3 entry / LN135 lower grade estimated / ridge_forks'
     for edge in (school,house,lower):
         set_rows(edge,edge['rows'],edge['source'].removeprefix('field: '))
+
+
+def tiled_corner(g,nodes):
+    """N027 / N013: drain by the white house, then the long tiled eave."""
+    by={e['id']:e for e in g.edges}
+    if 'LN075' not in by:return
+    west,down,walk,east,rock=[by[k] for k in ('LN141','LN140','LN075','LN082','LN105')]
+    n=walk['nodes'][0]
+    # A single level apron. The short return by the drain and the turn
+    # under the eave do not start at the same distance along the lane.
+    pad=[[212.83,259.88],[213.52,257.10],[213.18,256.71],
+         [212.96,256.45],[210.71,256.03],[210.56,255.97],
+         [210.48,255.84],[210.43,255.62],
+         [209.56,257.15],[210.18,257.60],[210.70,258.03],
+         [211.22,258.50],[211.68,258.88],[212.24,259.34]]
+    arm=junction(g,nodes[n],pad,'N027 h000 h090 h135 / ridge_lane.WAY estimated',[0,3,7])
+    rows=[r for r in west['rows'] if r[0]<202.7]
+    for x,y,u,v,h in [
+        (202.82,252.51,203.73,251.27,36.035),
+        (203.34,252.91,204.23,251.61,35.95),
+        (203.91,253.41,204.87,251.89,35.88),
+        (204.55,254,205.65,252.22,35.82),
+        (205.26,254.54,206.35,252.50,35.76),
+        (206.60,255.40,207.70,253.1,35.62),
+        (207.72,256.04,208.84,253.63,35.43),
+        (208.56,256.51,209.62,254.01,35.25),
+        (209.02,256.77,210.04,254.32,35.12),
+        (209.29,256.96,210.22,254.72,34.99),
+        (209.44,257.06,210.34,255.12,34.88)]:
+        rows.append(section([x,y],[u,v],h))
+    cap(nodes,west,pad,7,rows)
+    # N027 h090. Looking downhill the grooved paving is on the left
+    # and the short nosings follow the white house on the right.
+    rows=down['rows'][:15]
+    for i,(x,y) in enumerate([(211.87,250.45),(211.86,250.89),(211.87,251.33),
+                              (211.85,251.78),(211.81,252.16)],15):
+        r=down['rows'][i]
+        rows.append(section([x,y],r[5:7],r[2],1))
+    for r in rows[2:15]:
+        r[:2]=np.round((np.array(r[3:5])+r[5:7])*.5,3).tolist()
+    for i,(x,y,u,v) in enumerate([
+        (211.74,252.55,213.39,253.17),(211.60,252.93,213.27,253.55),
+        (211.44,253.31,213.15,253.94),(211.26,253.71,213.05,254.33),
+        (211.06,254.12,212.98,254.72),(210.88,254.50,212.93,255.12),
+        (210.78,254.93,212.91,255.51),(210.72,255.38,212.91,255.90),
+        (210.70,255.81,212.94,256.24)],20):
+        rows.append(section([x,y],[u,v],down['rows'][i][2],1))
+    rows.append(section([210.70,255.92],[212.95,256.35],34.79))
+    down['paved_strip']=dict(first=2,last=28,side='right',fraction=.64)
+    cap(nodes,down,pad,3,rows)
+    down['source']+=' / N027 h090 grooved grade extent estimated'
+    # Hold the stone stair foot. Turn the southern edge earlier than
+    # the wall, keeping the path clear of the B1987 roof footprint.
+    arm(walk,0,[
+        section([213.28,260.29],[213.92,257.50],34.765),
+        section([213.91,260.80],[214.40,257.95],34.72),
+        section([214.63,261.23],[214.96,258.52],34.67),
+        section([215.37,261.60],[215.56,259.04],34.61),
+        section([216.10,261.95],[216.10,259.50],34.55),
+        walk['rows'][-1]],walk['nodes'][1])
+    east['rows'][-3:-2]=[
+        section([222.20,262.25],[221.4,264.45],34.45),
+        section([220.98,261.81],[220.33,264.05],34.485),
+        section([220.03,261.45],[219.46,263.77],34.52)]
+    # N013 h180. The first visible treads at the exposed rock are
+    # substantially deeper than at the handrail. Keep the drain paths
+    # and the gate landing, easing the tight corner just past the gate.
+    lips=rock['rows']
+    for i,(x,y) in enumerate([(218.58,263.60),(218.54,263.70),(218.50,263.80),
+                              (218.45,263.90),(218.38,264.00),(218.29,264.12),
+                              (218.10,264.26),(217.81,264.47)],2):
+        lips[i]=section(lips[i][3:5],[x,y],lips[i][2],1)
+    for i,(x,y) in enumerate([(217.14,264.99),(216.80,265.26),(216.43,265.53),
+                              (216.11,265.88),(216.035,266.23),(216.04,266.68)],11):
+        lips[i]=section(lips[i][3:5],[x,y],lips[i][2],lips[i][7])
+    for e in (west,down,walk,east,rock):
+        set_rows(e,e['rows'],e['source'].removeprefix('field: '))

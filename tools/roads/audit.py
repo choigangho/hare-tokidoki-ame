@@ -1029,6 +1029,21 @@ def check(d):
     ridge=by_id['LN105']
     assert ridge['shared_start'] and ridge['steps']==20
     assert by_id['LN140']['shared_end'] and by_id['LN140']['steps']==27
+    grooved=by_id['LN140']
+    strip=grooved['paved_strip']
+    assert strip['side']=='right' and strip['first']==2 and strip['last']==len(grooved['rows'])-4
+    assert .56<strip['fraction']<.72
+    ridge_lane=[sh.Polygon(by_id['LN075']['junction'])]
+    for key in ('LN141','LN140','LN075','LN082','LN105'):
+        road=by_id[key]
+        ridge_lane.extend(bands(road)[int(road.get('shared_start',False)):-1 if road.get('shared_end') else None])
+    surface=sh.union_all(ridge_lane)
+    assert surface.geom_type=='Polygon' and not surface.interiors
+    assert abs(sum(sh.area(ridge_lane))-surface.area)<1e-6
+    # RidgeGoods route past the drain and the gate.
+    for p in [(207.2,254.2),(210.4,256.2),(212.4,256.9),(213.2,258.6),(215.4,260.4),
+              (217.8,261.7),(218.4,262),(219.7,262.75),(220.8,263.15),(222.4,263.4)]:
+        assert surface.covers(sh.Point(p)),p
     lane=by_id['LN082']['rows']
     turn=by_id['LN148']['rows']
     assert lane[0][:3]+lane[0][5:7]+lane[0][3:5]==turn[0][:7]
@@ -1324,7 +1339,7 @@ def check(d):
     joined=sh.union_all(roof_pad)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(roof_pad))-joined.area)<1e-6
-    assert len(patches)==176
+    assert len(patches)==177
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']
@@ -1351,7 +1366,7 @@ def check(d):
         expected["R44out"]=3
         expected["LN111"]=expected["LN064"]=3
         expected["LN090"]=expected["N072-bend"]=expected["LN089"]=3
-        expected["LN141"]=expected["LN074"]=expected["LN023"]=expected["LN114"]=3
+        expected["LN075"]=expected["LN141"]=expected["LN074"]=expected["LN023"]=expected["LN114"]=3
         expected["LN117"]=expected["LN044"]=3
         expected["LN059"]=expected["road31"]=expected["road32:1"]=3
         expected["road61"]=expected["road54"]=3
