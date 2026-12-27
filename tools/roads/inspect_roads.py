@@ -89,7 +89,10 @@ def profiles(cache,d):
                 if r[k,7]:
                     base=r[k-1,2]
                     strip=e.get('paved_strip')
-                    if strip and 'riser' in strip and strip['first']<=k<=strip['last']:
+                    if 'riser_m' in e:
+                        rise=e['riser_m'][k]
+                        base=r[k,2]+np.clip(base-r[k,2],-rise,rise)
+                    elif strip and 'riser' in strip and strip['first']<=k<=strip['last']:
                         # Follow the actual inclined tread, including descending runs.
                         base=r[k,2]+np.clip(base-r[k,2],-strip['riser'],strip['riser'])
                     line.insert(1,pt(k,base))

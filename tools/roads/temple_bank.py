@@ -97,3 +97,112 @@ def hillside(g):
         flight.append(section(a,b,18.47-(18.47-foot[2])*i/14,1))
     turn(stair,2,flight+[foot],stair['nodes'][1])
     stair.update(steps=14,paved_strip=dict(side='left',fraction=.18,first=2,last=15))
+
+    # F085: two offset landings at different heights. The path up to
+    # the tiled lane does not run straight across the long stair.
+    lower=junction(g,[481.10,288.82,16.273],
+        [[481.76,287.61],[480.08,288.94],[480.80,289.90],[481.97,290.34],
+         [482.14,290.38],[481.99,287.32]],
+        'F085,F074 / GSI 2221 / landing width estimated')
+    end=section((479.91,288.72),(481.55,287.42),16.273)
+    stair['rows'][-1]=end
+    stair['nodes'][1]=node(end)
+    lower(extra('bank:foot'),0,[reverse(end)],node(end))
+    north=by['osm_403816087.0:2']
+    lower(north,2,north['rows'][1:],north['nodes'][1])
+    # Keep the step faces away from the common cut.
+    cut=section((482.62,290.50),(482.52,287.25),16.083)
+    link=extra('bank:pair','계단')
+    lower(link,4,[section((482.41,290.45),(482.32,287.29),16.083,1),cut],node(cut))
+    link['steps']=1
+
+    east=junction(g,[483.51,288.98,15.89],
+        [[483.07,287.07],[483.22,290.77],[484.74,290.98],[484.72,288.39],
+         [485.39,287.84],[483.47,286.06]],
+        'F098,F085,F074,F071,F067 / GSI 2221 / steps and tile pitch estimated')
+    pair=by['osm_308680084.0']
+    east(pair,0,[section((482.74,287.17),(482.83,290.65),16.083,1),reverse(cut)],node(cut))
+    pair['steps']=1
+    tiles=by['osm_425895873.0']
+    # Low risers separated by sloping tile runs. Beyond the dark
+    # timber corner the width decreases and the path bends to the left.
+    path=[]
+    for x,y,w,h,rise in [
+        (485.31,289.737,2.70,15.998,.15),(486.62,289.75,2.21,16.46,.165),
+        (488.15,289.76,1.94,16.98,.16),(489.54,289.81,1.77,17.47,.145),
+        (490.71,289.89,1.68,17.91,.155),(491.98,289.98,1.51,18.35,.16),
+        (493.06,290.04,1.43,18.74,.15)]:
+        a,b=(x-.04,y+w/2),(x+.04,y-w/2)
+        path.extend([section(a,b,h),section((a[0]+.06,a[1]),(b[0]+.06,b[1]),h+rise,1)])
+    # First curb spans the full GSI pair before the timber frontage.
+    path[0]=section((485.265,291.085),(485.293,288.385),15.998)
+    path[0][8]=0
+    path.extend([section((493.81,290.84),(493.95,289.38),19.06),
+                 section((494.94,291.1),(495.39,289.61),19.29),
+                 section((496.01,291.51),(496.70,290.06),19.54)])
+    last=section((496.80,291.99),(497.68,290.56),19.72)
+    east(tiles,2,path+[last],node(last))
+    tiles['steps']=7
+
+    junction_east=junction(g,[498.86,292.44,19.98],
+        [[498.62,291.14],[497.44,292.49],[497.945,293.178],[499.421,293.561],
+         [500.82,294.10],[501.42,292.84]],
+        'F067 / GSI 2221 bend / end of slope and gate access estimated')
+    junction_east(extra('bank:lane','비탈'),0,[reverse(last)],node(last))
+    northbound=by['osm_123167464.0:3']
+    tail=[section((497.19,295.22),(498.71,295.58),20.25),
+          section((496.48,297.25),(497.96,297.73),20.53),
+          section((495.89,299.0),(497.43,299.44),20.77)]
+    tail.extend(reverse(r) for r in reversed(northbound['rows']) if r[1]>302.5)
+    junction_east(northbound,2,tail,northbound['nodes'][0])
+    along=by['osm_403817512.0']
+    out=[section((502.26,294.66),(502.91,293.55),20.14),
+         section((505.22,295.83),(505.63,294.54),20.22),
+         section((508.44,297.06),(508.89,295.82),20.31)]
+    out.extend(r for r in along['rows'] if r[0]>510.1)
+    junction_east(along,4,out,along['nodes'][1])
+    southeast(by['osm_425895872.0'],east)
+
+
+def southeast(e,arm):
+    # Paired map edges turn independently above F098. The first run
+    # bends by the masonry corner. Lower treads are further apart.
+    # Align cross cuts with the visible paving rather than joining
+    # unrelated vertices on opposite sides of a bend.
+    cuts=np.array([
+        [485.39,287.84,483.47,286.06],
+        [486.66,287.29,484.65,284.88],
+        [489.27,284.99,485.98,283.09],
+        [490.54,281.69,487.33,280.13],
+        [491.55,279.61,487.85,277.94],
+        [492.07,276.63,488.51,275.37],
+        [492.34,274.22,488.94,273.12],
+        [492.76,269.44,489.75,268.42],
+        [493.04,266.00,490.39,264.70]])
+    # DEM1 samples along the alley, away from the retaining wall.
+    heights=[15.89,15.27,14.15,13.04,12.25,11.29,10.65,9.54,8.859]
+    # F097 and F098 show inclined treads. Use relative nose spacing
+    # within each view, constrained to the mapped turning points.
+    # The horizon intercepts are fitted estimates, not camera metadata.
+    def runs(noses,limit):
+        lengths=-np.diff(1/(np.array(noses)-limit))
+        return lengths/lengths.mean()
+
+    bend=runs([249,256,266,274,286,300,313,334,360,399,460,590],194)
+    lower=runs([275,289,305,325,352,384,432,521],213)
+    groups=[np.ones(4),np.ones(6),bend[:5],bend[5:8],np.r_[bend[8:],1.],
+            lower[:3],np.r_[lower[3:],1.],np.ones(3)]
+    face=[.145,.155,.153,.148,.141,.128,.116,.12]
+    rows=[]
+    risers=[0,0]  # routing guide and mouth
+    knots=np.r_[0,np.cumsum([len(group) for group in groups])]
+    edges=CubicSpline(knots,cuts,bc_type='natural')
+    for i,group in enumerate(groups):
+        for u in np.cumsum(group)/group.sum():
+            a,b=edges(knots[i]+len(group)*u).reshape(2,2)
+            h=(1-u)*heights[i]+u*heights[i+1]
+            rows.append(section(a,b,h,1))
+            risers.append(face[i])
+    rows.extend([section((493.10,264.44),(490.55,263.35),8.709,1),e['rows'][-1]])
+    arm(e,4,rows,e['nodes'][1])
+    e.update(steps=len(rows)-1,riser_m=risers+[.115,0])

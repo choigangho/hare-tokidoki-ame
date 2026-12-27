@@ -178,7 +178,8 @@ func run() -> void:
 				fails += 1
 				print("SIDEWALK BLOCK ",avenue," ",direction," ",lab.foot)
 			sidewalk.reverse()
-	for pair in [["osm_308680085.0","bank:south"],["osm_403816087.0:0","bank:west"],
+	for pair in [["osm_425895873.0","bank:lane"],["osm_403816087.0:1","bank:foot"],["bank:pair","osm_308680084.0"],
+			["osm_308680085.0","bank:south"],["osm_403816087.0:0","bank:west"],
 			["osm_307662542.0","deck:court"],["osm_307662536.0", "deck:ramp"], ["osm_307662531.0", "deck:turn"], ["osm_680062757.0", "osm_307662527.0"], ["osm_307858878.0:1", "osm_307858878.0:2"],
 			["osm_1033108545.0:10", "rail:deck"], ["osm_1463673880.0:2", "osm_1463673880.0:3"], ["osm_680062762.0", "osm_123166858.0:1"], ["osm_307662540.0", "osm_307662547.0"],
 			["rail:carriageway","rail:cross"],["road73", "road73:rail"], ["road88", "road88:east"], ["road89:2", "road89:0"], ["road91:1", "road91:2"], ["road90", "osm_1033108545.0:11"], ["rail:front", "rail:approach"],
@@ -193,29 +194,30 @@ func run() -> void:
 		for side in [.2,.8]:
 			var route := PackedVector3Array()
 			var first_rows: Array = by_id[pair[0]].rows
-			var strip: Dictionary = by_id[pair[0]].get("paved_strip",{})
 			for j in range(1,first_rows.size()):
-				var spot := across(first_rows[j],side)
-				if first_rows[j][7]:
-					# At a vertical face both heights are valid. Sample
-					# the flat middle of the tread above each riser.
-					spot = spot.lerp(across(first_rows[j+1],side),.5)
-					# The adjoining slope rises continuously through the
-					# same interval. Keep the interpolated height there.
-					var on_slope := false
-					if not strip.is_empty() and j >= strip.first and j < strip.last:
-						on_slope = (strip.side != "right" and side < strip.fraction) or (strip.side != "left" and 1.0-side < strip.fraction)
-					if not on_slope:
-						spot.y = first_rows[j][2]
-				route.append(spot)
+				route.append(tread_point(by_id[pair[0]],j,side))
 			var next: Array = by_id[pair[1]].rows
 			for i in range(next.size()-2,0,-1):
-				route.append(across(next[i],1.0-side))
+				route.append(tread_point(by_id[pair[1]],i,1.0-side))
 			for direction in 2:
 				turns += 1
 				if not walk_path(route):
 					fails += 1
 					print("LINK BLOCK ",pair," ",direction," ",side)
+				route.reverse()
+	# Inspect the actual inclined treads on the way to F098.
+	for edge in lab.edges:
+		if not edge.has("riser_m"):
+			continue
+		for side in [.2,.8]:
+			var route := PackedVector3Array()
+			for i in range(1,edge.rows.size()):
+				route.append(tread_point(edge,i,side))
+			for direction in 2:
+				turns += 1
+				if not walk_path(route):
+					fails += 1
+					print("TREAD BLOCK ",edge.id," ",direction," ",side)
 				route.reverse()
 	# Stay on each margin across the survey boundary without steering to
 	# graph nodes. Consecutive arms meet on the same reversed section.
@@ -282,6 +284,27 @@ func run() -> void:
 				path.reverse()
 	print("CROSSING DIRECTIONS ",turns," TOTAL FAILURES ",fails)
 	quit(1 if fails else 0)
+
+func tread_point(edge: Dictionary,index: int,side: float) -> Vector3:
+	var rows: Array = edge.rows
+	var spot := across(rows[index],side)
+	if not rows[index][7] or index == rows.size()-1:
+		return spot
+	# The riser has two valid heights. Inspect the middle of the next
+	# surface, which can be either a flat tread or the parallel slope.
+	spot = spot.lerp(across(rows[index+1],side),.5)
+	var strip: Dictionary = edge.get("paved_strip",{})
+	if not strip.is_empty() and index >= strip.first and index < strip.last:
+		if strip.side != "right" and side < strip.fraction:
+			return spot
+		if strip.side != "left" and 1.0-side < strip.fraction:
+			return spot
+	if rows[index+1][7]:
+		spot.y = rows[index][2]
+		if edge.has("riser_m"):
+			var lip := move_toward(float(rows[index+1][2]),spot.y,float(edge.riser_m[index+1]))
+			spot.y = (spot.y+lip)*.5
+	return spot
 
 func approach(arm: Dictionary,side: float) -> Vector3:
 	var p := across(arm.rows[2],side)

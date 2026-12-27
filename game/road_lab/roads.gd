@@ -140,7 +140,10 @@ func make_road(e: Dictionary) -> void:
 		var strip: Dictionary = e.get("paved_strip", {})
 		var split := not strip.is_empty() and i >= int(strip.first) and i <= int(strip.last)
 		var tread_y := l.y
-		if split and strip.has("riser"):
+		if e.has("riser_m"):
+			# Long sloped treads share the grade with the vertical face.
+			tread_y = move_toward(left.y,l.y,float(e.riser_m[i]))
+		elif split and strip.has("riser"):
 			tread_y = move_toward(left.y,l.y,float(strip.riser)) if b[7] else left.y
 		var on_left: bool = split and strip.side != "right"
 		var on_right: bool = split and strip.side != "left"
@@ -182,7 +185,7 @@ func make_road(e: Dictionary) -> void:
 			left = b1
 		if b[7]:
 			var low := Vector3(left.x,tread_y,left.z)
-			var high := Vector3(right.x,tread_y if strip.has("riser") else r.y,right.z)
+			var high := Vector3(right.x,tread_y if e.has("riser_m") or strip.has("riser") else r.y,right.z)
 			# Above eye level, only risers are visible in the gray lab.
 			quad(low,high,right,left,.39 if i%2 else .34)
 			left = low
