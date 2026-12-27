@@ -249,6 +249,18 @@ func run() -> void:
 				fails += 1
 				print("FIELD BLOCK ",side," ",direction)
 			path.reverse()
+	# Walk the seaward edge and the inside bend off the OSM centreline.
+	for points in [[[703,194],[706,191.30],[713,195.15],[719,198.48],[721,200.05]],
+			[[703,205],[706.15,200.98],[708.95,199.3],[711,199.45],[720.5,204.1]]]:
+		var pier_path := PackedVector3Array()
+		for xy in points:
+			pier_path.append(Vector3(xy[0],2.142,-xy[1]))
+		for direction in 2:
+			turns += 1
+			if not walk_path(pier_path):
+				fails += 1
+				print("PIER TURN BLOCK ",points[0]," ",direction)
+			pier_path.reverse()
 	# Trace the two sides from one junction to the next, including
 	# the diagonal paths between the waterfront trees.
 	for edge in lab.edges:
@@ -900,6 +912,9 @@ func run() -> void:
 			["osm_465927337.0:2","osm_465927337.0:3","osm_465927337.0:4","osm_465927337.0:5","-osm_465927337.0:6","-osm_123167195.0:4"],
 			["osm_465927338.0:0","osm_465927337.0:6","osm_663081894.0:0","osm_663081894.0:1"],
 			["osm_465927337.0:5","osm_663081894.0:0","osm_664567546.0"],
+			["osm_890077586.0:1","osm_890077586.0:2"],
+			["osm_890077581.0:0","osm_890077586.0:2"],
+			["osm_890077581.0:0","-osm_890077586.0:1","-osm_890077586.0:0"],
 			["osm_890077586.0:0","osm_890077586.0:1"],
 			["gsi_rdcl_48.0:0","gsi_rdcl_48.0:1","-osm_1463673888.0:0"],
 			["-osm_1463673888.0:2","gsi_rdcl_48.0:1","gsi_rdcl_48.0:2"],

@@ -146,8 +146,17 @@ def check_east_ferry(by):
     for e in by.values():
         if e.get('on_paving') in (quay['id'],stage['id']):
             assert deck.buffer(.001).covers(sh.union_all(bands(e))),e['id']
+    west,pier=[by[f'osm_890077586.0:{i}'] for i in (1,2)]
+    path=by['osm_890077581.0:0']
+    assert west['on_paving']==quay['id']
+    assert west['nodes'][1]==path['nodes'][1]==pier['nodes'][0]
+    assert pier['rows'][-1][3:7]==[728.711,191.316,723.927,188.812]
+    for edge,row in ((path,-2),(pier,1)):
+        r=edge['rows'][row]
+        assert panels[0].boundary.covers(sh.LineString([r[3:5],r[5:7]]))
+        assert r[2]==west['rows'][-1][2]
     for key in ('osm_62102346.0:4','osm_62102346.0:6','osm_465895939.0:0',
-                'osm_465895939.0:4','osm_890077586.0:1','osm_307664399.0'):
+                'osm_465895939.0:4','osm_890077586.0:2','osm_890077581.0:0','osm_307664399.0'):
         e=by[key]
         panels.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
     joined=sh.union_all(panels)
