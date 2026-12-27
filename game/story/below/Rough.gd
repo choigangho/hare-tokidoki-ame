@@ -13,7 +13,7 @@ const LOOKS := {
 	"wall":["stain",2.4,Color(.56,.50,.39),1.,"plaster",.4],
 	"wood":["board",.9,Color(.38,.28,.19),.95,"wood",.5],
 	"dark":["board",.7,Color(.22,.16,.12),.95,"wood",.5],
-	"mat":["weave",.9,Color(.44,.41,.30),1.,"wood",.3],
+	"mat":["weave",.9,Color(.44,.41,.30),1.,"mat",.3],
 	"paper":["pane",.9,Color(.66,.62,.50),1.,"plaster",.4],
 	"tile":["roof",.9,Color(.23,.25,.28),.7,"tile",.6],
 	"iron":["stain",.8,Color(.30,.26,.24),.7,"metal",.6],

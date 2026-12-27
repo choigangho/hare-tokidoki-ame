@@ -100,7 +100,7 @@ func stroke() -> void:
 	var ahead := -signf(body.global_position.z)
 	var at := Vector3(body.global_position.x*.6,0,-ahead*.42)
 	var quick := lerpf(1.25,.85,strokes/float(STROKES))
-	body.sound.play_made("tear",.45,dice.randf_range(.8,1.2))
+	body.sound.play_made("dig_hand",.6,1.)
 	body.busy = quick+.2
 	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tween.tween_method(func(t: float) -> void:

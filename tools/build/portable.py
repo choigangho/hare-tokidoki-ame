@@ -95,6 +95,8 @@ def listed():
     yield project/'assets/characters/body/UAL1_Standard.glb'
     yield project/'assets/audio/sfx/bag_drop.ogg'
     yield from sorted((project/'assets/audio/town10/steps').glob('*.ogg'))
+    # 새 게임 소리(story/sound)
+    yield from sorted((project/'assets/audio/story').iterdir())
     # 마을 길 둘레에서 튕긴 빛(TownLight.gd)
     yield from sorted((project/'generated/light').glob('*.bin'))
     # 켜면서 지어 둔 모형. 없으면 처음 켤 때 짓는다.

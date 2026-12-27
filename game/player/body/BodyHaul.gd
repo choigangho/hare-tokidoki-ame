@@ -112,7 +112,7 @@ func step(dt: float) -> void:
 		body.foot_side = -body.foot_side
 		body.sound.step(body.ground,.42)
 		body.sense.hit(Vector3(body.foot_side*.1,-.16,0),Vector3(-.05,0,body.foot_side*.12),0.)
-	body.sound.scrape_goal = clampf(load.speed()*.045,0.,.04)
+	body.sound.scrape_goal = 0.
 	if strain>.75 and asked:
 		body.sense.tremble(.2+.16*heave)
 
