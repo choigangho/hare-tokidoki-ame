@@ -329,7 +329,7 @@ def check_forest(by):
 
 
 def check_arcade_walk(by):
-    parts=[sh.Polygon(np.array(by[k]['paving'])[:,:2]) for k in ('road50','road57:0')]
+    parts=[sh.Polygon(np.array(by[k]['paving'])[:,:2]) for k in ('road50','road57:0','road69:2')]
     for key in ('road57:1','road60','road52:0','road52:1','park:exit','road58:0','road58:1','road58:2',
                 'road53:2','road51:0','road59','road61'):
         e=by[key]
@@ -341,6 +341,22 @@ def check_arcade_walk(by):
     for e in by.values():
         if e.get('on_paving')=='road50':
             assert surface.buffer(.001).covers(sh.union_all(bands(e))),e['id']
+    market=by['road69:2']
+    outline=sh.Polygon(np.array(market['paving'])[:,:2])
+    faces=[]
+    for a,b in zip(market['paving'],market['paving'][1:]+market['paving'][:1]):
+        t=np.array([market['paving_center'],a,b])
+        faces.append(sh.Polygon(t[:,:2]))
+        gradient=np.linalg.solve(np.c_[t[:,:2],np.ones(3)],t[:,2])[:2]
+        assert np.linalg.norm(gradient)<.065
+    assert abs(sum(sh.area(faces))-outline.area)<1e-6
+    for e in by.values():
+        if e.get('on_paving')=='road69:2':
+            assert outline.buffer(.001).covers(sh.union_all(bands(e))),e['id']
+    panels=[outline,*bands(by['road60'])[1:-1],*bands(by['road71'])[1:20],*bands(by['road69:0'])[:-1]]
+    area=sh.union_all(panels)
+    assert area.geom_type=='Polygon' and not area.interiors
+    assert abs(sum(sh.area(panels))-area.area)<1e-6
     for a,b in [('w533075207-0','w533075210-0'),('w533075210-0','w533075210-1:0'),
                 ('w465893695-0:0','w465893695-0:1'),('w465893695-0:1','w558519991-0'),
                 ('w558519991-0','park:exit')]:
@@ -376,7 +392,7 @@ def check(d):
         assert surface.buffer(.001).covers(sh.union_all(bands(by_id[k]))),k
     for e in roads:
         if 'on_paving' in e:
-            assert e['on_paving'] in (head,'road50','road57:0','station-fork','w389515937-0:1','w887936479-0','road93')
+            assert e['on_paving'] in (head,'road69:2','road50','road57:0','station-fork','w389515937-0:1','w887936479-0','road93')
     incoming,outgoing,turn=(by_id[k] for k in ('road52:0','road52:1','w123167252-0'))
     assert incoming['rows'][-1][:7]==outgoing['rows'][0][:7]
     surface=sh.union_all([*bands(incoming),*bands(outgoing)])

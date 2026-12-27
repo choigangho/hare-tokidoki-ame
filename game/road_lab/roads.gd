@@ -95,11 +95,16 @@ func make_road(e: Dictionary) -> void:
 		var polygon := PackedVector2Array()
 		for p in e.paving:
 			polygon.append(Vector2(p[0],-p[1]))
-		var indices := Geometry2D.triangulate_polygon(polygon)
-		assert(indices.size() == (polygon.size()-2)*3)
-		for i in indices:
-			faces.append(point(e.paving[i]))
-			shades.append(Color(.64,.64,.64))
+		if e.has("paving_center"):
+			var hub := point(e.paving_center)
+			for i in polygon.size():
+				triangle(hub,point(e.paving[i]),point(e.paving[(i+1)%polygon.size()]),.64)
+		else:
+			var indices := Geometry2D.triangulate_polygon(polygon)
+			assert(indices.size() == (polygon.size()-2)*3)
+			for i in indices:
+				faces.append(point(e.paving[i]))
+				shades.append(Color(.64,.64,.64))
 		for side in e.get("paving_sides",[]):
 			var start := point(e.paving[side])
 			var end := point(e.paving[(int(side)+1)%polygon.size()])

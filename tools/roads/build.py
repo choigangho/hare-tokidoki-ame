@@ -399,6 +399,8 @@ class Graph:
         grove_landing.hill_mouth(self.edges)
         import station_front
         station_front.frontage(self.edges)
+        import arcade_walk
+        arcade_walk.market_edges(self.edges)
         for e in self.edges:
             key=e['id']
             if key=='LN073:0':

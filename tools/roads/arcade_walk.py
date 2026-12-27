@@ -214,3 +214,100 @@ def connect(g):
         edge['source']='field: N319/321/331, GSI 2201 and OSM footway / grade estimated'
     for edge in (bus,park,exit_path):
         edge['source']='field: N382/391/400/451, GSI 2201 and OSM park walk / offsets estimated'
+
+
+def market(g):
+    """N282 to N297. One graded floor below the five walking axes."""
+    by={e['id']:e for e in g.edges}
+    if 'join39' not in by:return
+    owner=by['road69:2']
+    origin=[242.28,79.08,3.358]
+    # GSI 2201, with heights from DEM1 and the main walk grid. Keep
+    # the changes of grade between the railway and the tiled entrance.
+    ring=[[226.632,52.572,3.233],[233.3,55.38,3.095],[249.84,62.34,3.10],
+          [259.291,65.905,3.109],[255.41,73.33,3.109],
+          [253.51,77.73,3.215],[261.46,84.31,3.531],[262.774,85.25,3.577],
+          [253.925,97.31,3.577],[252.58,96.37,3.57],[240.34,87.66,3.40],
+          [225.41,76.34,3.28],[218.06,71.35,3.24],[214.378,68.213,3.233]]
+    owner.update(paving=ring,paving_center=origin,
+                 paving_sides=[i for i in range(len(ring)) if i not in (3,7,13)])
+    planes=[]
+    for i,p in enumerate(ring):
+        q=ring[(i+1)%len(ring)]
+        tri=np.array([origin,p,q])
+        basis=np.c_[tri[:,:2],np.ones(3)]
+        assert np.linalg.det(basis)>0
+        planes.append((np.linalg.inv(basis),tri[:,2]))
+    def floor(xy):
+        for inv,z in planes:
+            weights=np.r_[xy,1.]@inv
+            if min(weights)>=-1e-6:return round(float(weights@z),3)
+        return None
+    def guide(e,points,half):
+        tangent=np.gradient(np.array(points),axis=0)
+        offsets=tangent[:,::-1]*[-1,1]*half/np.linalg.norm(tangent,axis=1)[:,None]
+        rows=[]
+        for p,v in zip(points,offsets,strict=True):
+            h=floor(p)
+            assert h is not None,(e['id'],p)
+            rows.append(section(p+v,p-v,h))
+        for i in (0,-1):
+            g.nodes[tuple(rows[i][:2])][1]=rows[i][2]
+        e.update(rows=rows,keep_sections=True,estimated=True,on_paving=owner['id'],
+                 source='field: N282/295/297 GSI 2201 + OSM walk / DEM1 grade estimated')
+
+    # Keep the original OSM routes across the apron. The short
+    # perpendicular snaps had added a second collision mesh.
+    west=by['w533075209-0']
+    north=by['w1463673882-3']
+    a,b=by['road69:1']['rows'][0][:2],owner['rows'][0][:2]
+    for path,key in [(west,'join39'),(north,'join68')]:
+        join=by[key]
+        path['nodes'][1]=join['nodes'][1]
+        g.edges.remove(join)
+        g.omit.append([key,'N295 같은 포장 위 보행선에 통합'])
+    guide(west,[r[:2] for r in west['rows'] if r[0]<249.6]+[[250.17,66.47],[250.99,67.12],b],.53)
+    guide(north,[[260.376,85.804],[255.5,82.04],[253.08,80.18],[252.49,79.62],
+                 [252.32,79.23],[252.35,78.82],[253.11,76.06],[254.22,72.03],a],.47)
+    guide(by['road69:1'],[a,[254.18,68.73],[253.31,68.39],[252.53,68.17],b],1.25)
+    guide(owner,[b,[250.76,69.12],[248.65,71.61],[245.66,75.14],origin[:2]],1.42)
+    for r in by['w533075210-1:1']['rows']:
+        h=floor(r[:2])
+        if h is not None:r[2]=h
+    shop=by['road69:0']
+    shop['rows'][-1][2]=by['road69:1']['rows'][0][2]
+
+
+def market_edges(edges):
+    """Clip after bending to preserve the rest of the arterial."""
+    by={e['id']:e for e in edges}
+    if 'road69:2' not in by or 'paving_center' not in by['road69:2']:return
+    ring=by['road69:2']['paving']
+    for key,i,x in [('road60',0,219.715),('road71',8,258.545)]:
+        e=by[key]
+        rows=e['rows']
+        j=min(range(len(rows)),key=lambda j:abs(rows[j][0]-x))
+        assert rows[j][3:7]==ring[i][:2]+ring[i-1][:2]
+        v=np.subtract(ring[i][:2],ring[i-1][:2])
+        v=.65*v/np.linalg.norm(v)
+        p=np.array(rows[0][:2])
+        e.update(shared_start=True,rows=[section(p+v,p-v,rows[0][2])]+rows[j:],
+                 source='field: N282 GSI 2201 graded market approach / DEM1 estimated')
+        if e.get('rounded_corners'):
+            e['survey_sections']=len(e['rows'])-1
+            e['measured_sections']=sum(1-r[8] for r in e['rows'][1:])
+    # Follow the facade rather than turning into each recess.
+    e=by['road69:0']
+    a=by['road70']['rows'][-1].copy()
+    rows=[a]
+    for left,right,z in [
+        ((263.35,67.76),(260.77,75.87),3.205),
+        ((262.49,67.36),(259.94,75.35),3.179),
+        ((261.54,66.93),(259.12,74.99),3.155),
+        ((260.46,66.43),(257.76,74.41),3.13),
+        (ring[3][:2],ring[4][:2],3.109)]:
+        rows.append(section(left,right,z))
+    rows.append(e['rows'][-1])
+    for k in ('rounded_corners','survey_sections','measured_sections'):e.pop(k,None)
+    e.update(rows=rows,shared_end=True,estimated=True,
+             source='field: N297 shop frontage + GSI 2201 / recess width estimated')
