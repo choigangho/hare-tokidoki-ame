@@ -26,7 +26,8 @@ var near_seat := {}
 var pushers: Array[RID] = []
 var push_shapes: Array[RID] = []
 var space: RID
-var rattle: AudioStreamPlayer3D
+## 공이 움직인 만큼 쌓였다가 넘칠 때마다 공 하나가 부딪는 소리를 낸다.
+var jostle := 0.
 
 func _ready() -> void:
 	space = get_world_3d().space
@@ -53,12 +54,6 @@ func _ready() -> void:
 		PhysicsServer3D.body_set_space(pusher,space)
 		pushers.append(pusher)
 	shade()
-	rattle = AudioStreamPlayer3D.new()
-	rattle.stream = clatter()
-	rattle.volume_db = -60.
-	rattle.unit_size = 3.
-	add_child(rattle)
-	rattle.play()
 
 func _exit_tree() -> void:
 	for rid: RID in rids+pushers+push_shapes+[ball]:
@@ -235,8 +230,10 @@ func _physics_process(dt: float) -> void:
 			near_set.set_instance_transform(near_seat[i],Transform3D(Basis.IDENTITY,at))
 			if inside and awake[i]>5.:
 				awake[i] = 0.
-	rattle.position = p
-	rattle.volume_db = lerpf(rattle.volume_db,linear_to_db(clampf(stir*.006*(1. if inside else .4),.0005,.8)),.18)
+	jostle += minf(stir*.3,14.)*dt*(1. if inside else .4)
+	if jostle>1.:
+		jostle -= randf_range(.6,1.4)
+		body.sound.say("ball",clampf(.2+stir*.015,.2,.8)*randf_range(.4,1.),randf_range(.88,1.12))
 
 ## 몸통 줄에서 공까지의 수평 거리
 func away(at: Vector3,from: Vector3,to: Vector3) -> float:
@@ -245,29 +242,3 @@ func away(at: Vector3,from: Vector3,to: Vector3) -> float:
 	var t := clampf(gap.dot(line)/maxf(line.length_squared(),.0001),0.,1.)
 	return gap.distance_to(line*t)
 
-# 속이 빈 플라스틱 공이 서로 부딪는 소리를 한 줄로 이어 만든다.
-func clatter() -> AudioStreamWAV:
-	var dice := RandomNumberGenerator.new()
-	dice.seed = 5
-	var rate := 22050
-	var count := rate*3
-	var wave := PackedFloat32Array()
-	wave.resize(count)
-	for n in range(150):
-		var from := dice.randi()%count
-		var tone := dice.randf_range(520.,1250.)
-		var loud := pow(dice.randf(),2.)*.5+.05
-		for i in range(900):
-			var t := i/float(rate)
-			wave[(from+i)%count] += loud*exp(-t*150.)*(sin(TAU*tone*t)*.7+sin(TAU*tone*2.31*t)*.3+dice.randf_range(-.5,.5)*exp(-t*900.))
-	var bytes := PackedByteArray()
-	bytes.resize(count*2)
-	for i in range(count):
-		bytes.encode_s16(i*2,int(clampf(wave[i]*.7,-1.,1.)*32000))
-	var sound := AudioStreamWAV.new()
-	sound.format = AudioStreamWAV.FORMAT_16_BITS
-	sound.mix_rate = rate
-	sound.data = bytes
-	sound.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	sound.loop_end = count
-	return sound

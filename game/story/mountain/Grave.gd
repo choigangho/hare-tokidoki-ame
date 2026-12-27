@@ -24,6 +24,7 @@ var size := 2.4
 var center := Vector2.ZERO
 ## 삽날이 단단한 것에 부딪힌 횟수
 var knocks := 0
+var stilled := false
 var ridge := 0.
 var first := 0.
 var land: HareSlope
@@ -398,7 +399,15 @@ func hole_middle() -> Vector3:
 
 func knock_sound(p: Vector3) -> String:
 	knocks += 1
-	return "board" if kind==Kind.ROOTS or kind==Kind.SIDE and tile_at(p.x,p.z)<0 or lifted.has(tile_at(p.x,p.z)) else "tile"
+	var found := "board" if kind==Kind.ROOTS or kind==Kind.SIDE and tile_at(p.x,p.z)<0 or lifted.has(tile_at(p.x,p.z)) else "tile"
+	# 처음 기와에 닿는 순간 숲이 조용해진다.
+	if found=="tile" and not stilled:
+		stilled = true
+		var air := HareStoryAir.of(self)
+		if air:
+			air.hush(.05)
+			get_tree().create_timer(5.).timeout.connect(air.back.bind(7.))
+	return found
 
 ## 덮을 때는 겉흙만 떠서 단단한 것에 걸리지 않는다.
 func cover(p: Vector3) -> float:

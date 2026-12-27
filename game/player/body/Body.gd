@@ -526,7 +526,7 @@ func feel_tight(dt: float) -> void:
 		var hit := ray(from,from+way*.5)
 		wide += from.distance_to(hit.position) if not hit.is_empty() else .5
 	tight = move_toward(tight,1.-smoothstep(.56,.72,wide),dt*3.)
-	sound.scrape_goal = (.05+(.1+.24*tight)*absf(sin(stride*PI))) if wish.length()>.2 else 0.
+	sound.scrape_goal = 0.
 
 # 이끼 위에서 뛰다 급히 꺾거나 멈추면 발이 한 번 밀린다. 넘어지지는 않는다.
 func watch_slip(flat: Vector3,goal: Vector3,dt: float) -> void:
@@ -603,7 +603,7 @@ func stepping(moved: float,speed: float,dt: float) -> void:
 		sense.hit(Vector3(aslant*.25,-rough*.9,0),Vector3(-rough*.25,0,-aslant*.5),0.)
 	var kind := "water" if depth>.03 else ground
 	if pose==Pose.LIE:
-		sound.step(kind,.12)
+		sound.crawl(kind,tight)
 		sense.hit(Vector3(foot_side*(.08+tight*.2),-.05,-tight*.12),Vector3(-tight*.1,0,foot_side*(.12+tight*.55)),tight*.05)
 		if tight>.6:
 			sound.thud(kind,.1)
@@ -1506,11 +1506,11 @@ func squeeze(dt: float) -> void:
 	move_and_slide()
 	var moved := Vector2(global_position.x-at.x,global_position.z-at.z).length()
 	stride += moved/.3
-	sound.scrape_goal = clampf(moved/dt,0.,.6)*.3
+	sound.scrape_goal = 0.
 	if stride>=1.:
 		stride -= 1.
 		foot_side = -foot_side
-		sound.step("plaster",.14)
+		sound.brush(.45)
 		sense.hit(Vector3(0,-.04,.05),Vector3(0,0,foot_side*.12),.03)
 	if not feel_ground() and not is_on_floor():
 		stand_as_fits(pose)
