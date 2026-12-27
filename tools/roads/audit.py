@@ -1289,7 +1289,20 @@ def check(d):
         e=by_id[key]
         shelf=sh.union_all([p for p,r in zip(bands(e),e['rows']) if r[2]==z])
         assert all(shelf.covers(sh.Point(pt)) for pt in probes),(key,z)
-    assert len(patches)==174
+    apron=[sh.Polygon(by_id['LN074']['junction'])]
+    for key in ('LN143','LN074','N142'):
+        e=by_id[key]
+        apron.extend(bands(e)[1:-1 if e.get('shared_end') else None])
+    union=sh.union_all(apron)
+    assert union.geom_type=='Polygon' and not union.interiors
+    assert abs(sum(sh.area(apron))-union.area)<1e-6
+    roof=np.array(by_id['LN074-outer']['rows'])
+    ridge=roof[(roof[:,1]>=163.59)&(roof[:,1]<175.5)]
+    assert ridge[:,2].min()>=39.09 and not ridge[:,7].any()
+    grade=np.diff(roof[:,:3],axis=0)
+    assert np.all(abs(grade[:,2])<=np.where(roof[1:,7],.18,.20*np.linalg.norm(grade[:,:2],axis=1)))
+    assert by_id['LN143']['steps']==9 and by_id['LN074-outer']['steps']==31
+    assert len(patches)==175
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']
@@ -1316,7 +1329,7 @@ def check(d):
         expected["R44out"]=3
         expected["LN111"]=expected["LN064"]=3
         expected["LN090"]=expected["N072-bend"]=expected["LN089"]=3
-        expected["LN023"]=expected["LN114"]=3
+        expected["LN074"]=expected["LN023"]=expected["LN114"]=3
         expected["LN117"]=expected["LN044"]=3
         expected["LN059"]=expected["road31"]=expected["road32:1"]=3
         expected["road61"]=expected["road54"]=3
