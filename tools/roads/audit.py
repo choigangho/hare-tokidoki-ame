@@ -7,6 +7,31 @@ import shapely as sh
 from survey import base,l2,east,net,read
 from inspect_roads import audit,bands
 
+def check_boulevard(by):
+    keys={'osm_62102346.0:12','osm_62102346.0:15'}
+    panels=[sh.Polygon(np.array(by[k]['paving'])[:,:2]) for k in keys]
+    routes=[]
+    for e in by.values():
+        if 'DEM1 approach and kerbs' not in e['source']:continue
+        assert not e['steps'] and e['estimated']
+        routes.append(e)
+        if 'on_paving' in e:
+            assert e['on_paving'] in keys
+            continue
+        pieces=bands(e)
+        if e.get('shared_start'):pieces=pieces[1:]
+        if e.get('shared_end'):pieces=pieces[:-1]
+        panels.extend(pieces)
+    floor=sh.union_all(panels)
+    assert len(routes)==29 and floor.geom_type=='Polygon' and not floor.interiors
+    assert abs(sum(sh.area(panels))-floor.area)<1e-6
+    floor=floor.buffer(.002)
+    for e in routes:
+        # These three approaches start on earlier junctions outside this floor.
+        skip=int(e['id'] in ('osm_62102346.0:10','osm_308674483.0:2','osm_890077579.0:2'))
+        assert floor.covers(sh.union_all(bands(e)[skip:])),e['id']
+
+
 def check_east_ferry(by):
     quay=by['osm_389515938.0:0']
     stage=by['osm_887936498.0:1']
@@ -901,6 +926,7 @@ def check(d):
     check_ridge_steps(by_id)
     check_west_turn(by_id)
     check_waterfront(by_id)
+    check_boulevard(by_id)
     check_east_ferry(by_id)
     check_tree(by_id)
     check_ferry(by_id)
@@ -923,7 +949,7 @@ def check(d):
         assert surface.buffer(.001).covers(sh.union_all(bands(by_id[k]))),k
     for e in roads:
         if 'on_paving' in e:
-            assert e['on_paving'] in (head,'osm_887936498.0:1','osm_389515938.0:0','tile-s','shade-apron','road71','road75:2','road70','road69:2','road50','road57:0','station-fork','w389515937-0:1','w887936479-0','road93','rail10:cross','osm_1384191899.0:0','osm_1151227571.0:0','osm_123167178.0:7','osm_1151227576.0:1')
+            assert e['on_paving'] in (head,'osm_62102346.0:12','osm_62102346.0:15','osm_887936498.0:1','osm_389515938.0:0','tile-s','shade-apron','road71','road75:2','road70','road69:2','road50','road57:0','station-fork','w389515937-0:1','w887936479-0','road93','rail10:cross','osm_1384191899.0:0','osm_1151227571.0:0','osm_123167178.0:7','osm_1151227576.0:1')
     incoming,outgoing,turn=(by_id[k] for k in ('road52:0','road52:1','w123167252-0'))
     assert incoming['rows'][-1][:7]==outgoing['rows'][0][:7]
     surface=sh.union_all([*bands(incoming),*bands(outgoing)])

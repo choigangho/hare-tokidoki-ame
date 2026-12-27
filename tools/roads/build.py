@@ -486,6 +486,8 @@ class Graph:
         east_port_approach.fit(self,nodes)
         import east_ferry
         east_ferry.fit(self,nodes)
+        import east_boulevard
+        east_boulevard.fit(self,nodes)
         import gable_forks
         gable_forks.fit(self,nodes)
         import temple_turn
