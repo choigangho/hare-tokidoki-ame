@@ -930,6 +930,18 @@ def check(d):
     for k in ('LN021','LN026','LN044','LN105','LN117'):
         e=by_id[k]
         forks.extend(bands(e)[1:-1 if e.get('shared_end') else None])
+    high,low=by_id['LN091'],by_id['LN045']
+    forks.extend([sh.Polygon(high['junction']),*bands(high)[1:],*bands(low)[:-1]])
+    assert high['steps']==17 and low['steps']==10
+    assert not any(r[7] for r in low['rows'][:7])
+    assert all(r[7] for r in low["rows"][-11:-3])
+    from survey import gsi
+    area=sh.box(228,277,242,294)
+    banks=sh.union_all([sh.LineString(l) for l in gsi['2221']
+                        if len(l)>1 and sh.LineString(l).intersects(area)])
+    for arm in (high['rows'][1:],low['rows'][:-1]):
+        ends=np.array(arm)[:,3:7].reshape(-1,2)
+        assert sh.distance(sh.points(ends),banks).max()<.04
     saddle=sh.union_all(forks)
     assert saddle.geom_type=='Polygon' and not saddle.interiors
     assert abs(sum(sh.area(forks))-saddle.area)<1e-6
@@ -1473,7 +1485,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==196
+    assert len(patches)==197
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']
@@ -1497,7 +1509,7 @@ def check(d):
                                                    '587.0:0','587.0:1','587.0:2','587.0:3','587.0:5')})
         expected['osm_890077582.0:0']=5
         expected["park:gate"]=expected["park:rise"]=3
-        expected["R44w"]=expected["R44out"]=3
+        expected["LN091"]=expected["R44w"]=expected["R44out"]=3
         expected.update({k:3 for k in ("R44e","chimney","BathLane","N216-west")})
         expected["LN111"]=expected["LN064"]=3
         expected["LN090"]=expected["N072-bend"]=expected["LN089"]=3

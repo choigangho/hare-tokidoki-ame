@@ -458,6 +458,7 @@ class Graph:
         west_port.fit(self,nodes)
         import north_saddle
         north_saddle.fit(self,nodes)
+        north_saddle.crest(self,nodes)
         import park_corner
         park_corner.fit(self,nodes)
         import west_ridge
