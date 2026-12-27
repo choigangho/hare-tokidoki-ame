@@ -3,7 +3,8 @@ class_name HareBodySound extends Node3D
 const FOLDER := "res://assets/audio/town10/steps/"
 # 바닥 → [녹음 이름, 몇 개, 몇 번부터]. 쇠는 앞의 11개가 길게 웅웅거리는 계단 소리라 짧은 것만 쓴다.
 const FEET := {"concrete":["concrete",14],"stone":["concrete",14],"moss":["wet",16],"dirt":["gravel",10],"leaves":["grass",30],
-		"wood":["wood",12],"metal":["metal",49,11],"plaster":["concrete",14],"tile":["concrete",14],"water":["water",16]}
+		"wood":["wood",12],"metal":["metal",49,11],"plaster":["concrete",14],"tile":["concrete",14],"water":["water",16],
+		"vinyl":["grass",30],"plastic":["wood",12],"net":["grass",30]}
 var cache := {}
 var voices: Array[AudioStreamPlayer3D] = []
 var turn := 0

@@ -15,6 +15,9 @@ var heave := 0.
 ## 짐이 버텨 팔이 당겨진 정도
 var strain := 0.
 var loose := 0.
+## 턱에 걸려 꿈쩍 않을 때 두 손을 들어 올린 정도
+var hoist := 0.
+var flip := 1.
 
 func begin(thing: Node3D) -> bool:
 	if body.pose!=HareBody.Pose.STAND or body.depth>.4:
@@ -27,6 +30,8 @@ func begin(thing: Node3D) -> bool:
 	beat = 0.
 	strain = 0.
 	loose = 0.
+	hoist = 0.
+	flip = 0.
 	body.stride = 0.
 	body.sound.step("leaves",.4)
 	body.sense.hit(Vector3(0,-.35,-.1),Vector3(-.25,0,.08),.05)
@@ -67,13 +72,16 @@ func step(dt: float) -> void:
 	var goals: Array[Vector3] = []
 	var two: Array[Vector3] = load.grips()
 	# 왼손 오른손이 서로 엇갈리지 않게 가까운 쪽을 쥔다.
-	var flip := signf((two[0]-two[1]).dot(side))
+	var apart := (two[0]-two[1]).dot(side)
+	if flip==0. or absf(apart)>.1:
+		flip = signf(apart) if apart!=0. else 1.
 	for k in range(2):
 		var s := flip*(1. if k==0 else -1.)
-		goals.append(at+way*(AHEAD if not lead else -.3)+side*s*.13+Vector3.UP*HOLD_HIGH)
+		goals.append(at+way*(AHEAD if not lead else -.3)+side*s*.13+Vector3.UP*(HOLD_HIGH+.5*hoist))
 	var gap := Vector2(two[0].x+two[1].x-goals[0].x-goals[1].x,two[0].z+two[1].z-goals[0].z-goals[1].z).length()*.5
 	strain = lerpf(strain,clampf((gap-.06)/.3,0.,1.),1.-exp(-10.*dt))
 	var asked := body.wish.length()>.1
+	hoist = move_toward(hoist,1. if asked and strain>.45 and load.speed()<.3 else 0.,dt*(1.4 if strain>.45 else .7))
 	beat = fposmod(beat+dt/lerpf(.82,1.15,strain),1.) if asked else move_toward(beat,0.,dt*2.)
 	heave = pow(maxf(0.,sin(beat*PI)),2.) if asked else move_toward(heave,0.,dt*3.)
 	load.pull(goals,lerpf(480.,1500.,heave))
@@ -109,7 +117,7 @@ func step(dt: float) -> void:
 		body.sense.tremble(.2+.16*heave)
 
 func eye() -> float:
-	return 1.4-.1*heave-.04*strain
+	return 1.4-.1*heave-.04*strain+.1*hoist
 
 func lean() -> Vector3:
 	# 짐을 보고 끌 때는 뒤로 버티고, 등지고 끌 때는 앞으로 쏟는다.

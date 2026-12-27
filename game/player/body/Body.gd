@@ -14,7 +14,8 @@ const STEP := .32
 const FALLS := 9.81
 const JUMP := 2.95
 ## 바닥마다 서 있을 수 있는 기울기(tan)와 미끄러질 때의 마찰
-const GRIP := {"concrete":[1.,.55],"damp":[.6,.26],"stone":[1.,.55],"moss":[.36,.1],"dirt":[1.15,.42],"leaves":[.5,.25],"wood":[.8,.4],"metal":[.7,.3],"plaster":[.9,.5],"tile":[.7,.4]}
+const GRIP := {"concrete":[1.,.55],"damp":[.6,.26],"stone":[1.,.55],"moss":[.36,.1],"dirt":[1.15,.42],"leaves":[.5,.25],"wood":[.8,.4],"metal":[.7,.3],"plaster":[.9,.5],"tile":[.7,.4],
+	"vinyl":[1.1,.95],"plastic":[.44,.17],"net":[1.2,.7]}
 ## 밧줄은 가슴 앞에 온다.
 const ROPE_AHEAD := .27
 ## 비탈 손잡이를 쥔 몸: 비탈에서 골반까지, 골반에서 딛는 발까지, 맨 아래와 맨 위에서 멈추는 길이
@@ -123,6 +124,10 @@ var use := Callable()
 ## 손으로 무엇을 만지는 동안(초) 걸음을 멈춘다. bend 는 그때 허리를 굽힌 정도(0~1).
 var busy := 0.
 var bend := 0.
+## 엎드린 어깨가 벽에 끼인 정도(0~1). 어깨너비보다 좁으면 1 이다.
+var tight := 0.
+## 둘레에 쌓인 물건이 몸을 붙잡는 정도(0~1). 볼풀이 정한다.
+var burden := 0.
 
 func _ready() -> void:
 	add_to_group("body")
@@ -251,6 +256,7 @@ func fits(at: Vector3,r: float,high: float) -> bool:
 	ask.shape = probe
 	ask.transform = Transform3D(Basis.IDENTITY,at+Vector3.UP*(probe.height*.5+.03))
 	ask.exclude = [get_rid()]
+	ask.collision_mask = collision_mask
 	for found in get_world_3d().direct_space_state.intersect_shape(ask,8):
 		if not found.collider is RigidBody3D:
 			return false
@@ -269,6 +275,7 @@ func sweep(from: Vector3,by: Vector3,r: float) -> float:
 	ask.transform = Transform3D(Basis.IDENTITY,from)
 	ask.motion = by
 	ask.exclude = [get_rid()]
+	ask.collision_mask = collision_mask
 	return get_world_3d().direct_space_state.cast_motion(ask)[0]
 
 func kind_of(thing: Object) -> String:
@@ -433,7 +440,7 @@ func walk(dt: float) -> void:
 	top *= lerpf(1.,.72,maxf(0.,-keys.y))
 	if not dash:
 		top *= lerpf(1.,.86,absf(keys.x))
-	top /= 1.+depth*1.15
+	top /= 1.+depth*1.15+burden*1.3
 	if stagger>0.:
 		top *= .25
 	# 오르막은 느리고 내리막은 조금 빠르다. 계단은 실제로 올라간 높이로 잰다.
@@ -443,7 +450,8 @@ func walk(dt: float) -> void:
 		top *= clampf(1.-grade*(.9 if grade>0. else .35),.45,1.14)
 	# 기어갈 때는 팔을 당길 때마다 조금씩 나아간다.
 	if pose==Pose.LIE:
-		top *= .5+.85*absf(sin(stride*PI))
+		feel_tight(dt)
+		top *= lerpf(.5+.85*absf(sin(stride*PI)),.1+.62*pow(absf(sin(stride*PI)),1.6),tight)
 	var goal := wish*top
 	var flat := Vector3(velocity.x,0,velocity.z)
 	var gain := 9.
@@ -479,6 +487,8 @@ func walk(dt: float) -> void:
 	var held := velocity
 	var at := global_position
 	move_and_slide()
+	if act==Act.WALK and not is_on_floor() and pose!=Pose.LIE:
+		step_down()
 	lag.y -= global_position.y-at.y
 	meet_walls(held,dt)
 	if act!=Act.WALK:
@@ -490,6 +500,17 @@ func walk(dt: float) -> void:
 	peak = global_position.y
 	stepping(moved,speed,dt)
 	touch_wall(speed)
+
+# 어깨너비(51cm)보다 좁은 데서는 어깨를 번갈아 밀어 넣으며 조금씩 나아간다.
+func feel_tight(dt: float) -> void:
+	var from := global_position+Vector3.UP*LOW_GIRTH
+	var across := Vector3(cos(look.x),0,-sin(look.x))
+	var wide := 0.
+	for way: Vector3 in [across,-across]:
+		var hit := ray(from,from+way*.5)
+		wide += from.distance_to(hit.position) if not hit.is_empty() else .5
+	tight = move_toward(tight,1.-smoothstep(.56,.72,wide),dt*3.)
+	sound.scrape_goal = (.05+(.1+.24*tight)*absf(sin(stride*PI))) if wish.length()>.2 else 0.
 
 # 이끼 위에서 뛰다 급히 꺾거나 멈추면 발이 한 번 밀린다. 넘어지지는 않는다.
 func watch_slip(flat: Vector3,goal: Vector3,dt: float) -> void:
@@ -503,6 +524,12 @@ func watch_slip(flat: Vector3,goal: Vector3,dt: float) -> void:
 		slip_load = 0.
 		sense.hit(Vector3(foot_side*.5,-.35,0),Vector3(.2,0,foot_side*.9),.12)
 		sound.step(ground,.7)
+
+# 내려가는 계단에서 둥근 발끝이 단 모서리를 지나면 바닥을 놓친다. 떠 버리지 않게 다음 단까지 내려 준다.
+func step_down() -> void:
+	var under := KinematicCollision3D.new()
+	if test_move(global_transform,Vector3.DOWN*STEP,under) and under.get_normal().y>.2:
+		global_position += under.get_travel()
 
 func step_up(by: Vector3) -> void:
 	if by.length()<.002:
@@ -560,9 +587,10 @@ func stepping(moved: float,speed: float,dt: float) -> void:
 		sense.hit(Vector3(aslant*.25,-rough*.9,0),Vector3(-rough*.25,0,-aslant*.5),0.)
 	var kind := "water" if depth>.03 else ground
 	if pose==Pose.LIE:
-		sound.scrape_goal = .16
 		sound.step(kind,.12)
-		sense.hit(Vector3(foot_side*.08,-.05,0),Vector3(0,0,foot_side*.12),0.)
+		sense.hit(Vector3(foot_side*(.08+tight*.2),-.05,-tight*.12),Vector3(-tight*.1,0,foot_side*(.12+tight*.55)),tight*.05)
+		if tight>.6:
+			sound.thud(kind,.1)
 		return
 	sound.step(kind,lerpf(.22,.95,hard)*(.6 if pose==Pose.CROUCH else 1.))
 	sense.hit(Vector3(0,-lerpf(.05,.42,hard),0),Vector3(-lerpf(.02,.16,hard),0,foot_side*lerpf(.03,.14,hard)),0.)
@@ -749,7 +777,8 @@ func land(held: Vector3) -> void:
 		velocity = held.slide(ground_normal)
 		begin_slide(false)
 		return
-	if seated and (flat>1.5 or down>3.):
+	# 푹신한 매트에서는 한 층 떨어져도 주저앉지 않고 쪼그려 받는다.
+	if seated and (flat>1.5 or down>(3. if ground!="vinyl" else 4.8)):
 		seated = false
 		fall_down("seat",maxf(down,flat))
 		return

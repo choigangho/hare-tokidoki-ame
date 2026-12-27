@@ -269,8 +269,20 @@ func break_through() -> void:
 			splinter(boards[block[row*3+1]]*Transform3D(Basis.IDENTITY,Vector3(-.2+half*.4,-.03,0)),Vector3(.38,.018,ROW-.01))
 	redeck()
 	refill_order()
+	crumble()
 	rebuild()
 	opened.emit()
+
+# 판자가 꺼질 때 둘레 흙도 흘러 들어가 비스듬해진다. 곧은 흙벽과 구멍 사이에 몸이 끼지 않는다.
+func crumble() -> void:
+	for k in range(1,count):
+		for i in range(1,count):
+			var p := Vector2(position.x+i*CELL,position.z+k*CELL)
+			var near := p.clamp(hole.position,hole.end)
+			var to := maxf(plane(near.y)+.03+p.distance_to(near)*.42,bed[spot(i,k)])
+			if high[spot(i,k)]>to:
+				high[spot(i,k)] = to
+				worked[spot(i,k)] = 1.
 
 func splinter(at: Transform3D,size: Vector3) -> void:
 	var thing := RigidBody3D.new()

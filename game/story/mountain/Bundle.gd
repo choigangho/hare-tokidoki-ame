@@ -1,7 +1,7 @@
 class_name HareBundle extends Node3D
 ## 산으로 끌고 가는 몸. 무릎 위는 방수포로 싸 묶었고 종아리와 발만 나와 있다. 관절마다 실제 물리로 꺾이고 걸리고 구른다.
-## 뼈 이름은 주인공 몸(UAL1_Standard)과 같다. 겉모습을 바꾸려면 같은 뼈대의 모형을 MODEL 에 넣는다.
-const MODEL := "res://assets/characters/body/UAL1_Standard.glb"
+## 다리는 앞 장면에서 차에 실린 남자(HareStoryPerson 의 stranger)의 바지와 구두 그대로다.
+const WHO := "stranger"
 const SHEET := Color(.10,.22,.42)
 ## 끈으로 조인 높이(선 자세 기준)
 const TIES := [.67,1.0,1.28,1.52]
@@ -17,12 +17,7 @@ var drives := {}
 
 func build(at: Transform3D) -> void:
 	top_level = true
-	var document := GLTFDocument.new()
-	var state := GLTFState.new()
-	if document.append_from_file(ProjectSettings.globalize_path(MODEL),state)!=OK:
-		push_error("[mountain] 몸 모형을 읽지 못함")
-		return
-	var scene := document.generate_scene(state)
+	var scene := HareStoryPerson.open(HareStoryPerson.FOLDER+WHO+".glb")
 	add_child(scene)
 	skeleton = scene.find_children("*","Skeleton3D",true,false)[0]
 	for player: AnimationPlayer in scene.find_children("*","AnimationPlayer",true,false):
@@ -42,42 +37,41 @@ func where(label: String) -> Vector3:
 # --- 다리만 남긴다 ---
 
 func trousers(shown: MeshInstance3D) -> void:
+	if shown.mesh.get_blend_shape_count()>0:
+		shown.visible = false
+		return
+	var look: Dictionary = HareStoryPerson.LOOKS[WHO]
+	var tailor := HareStoryPerson.new()
+	var whole := tailor.marked(shown.mesh)
+	tailor.free()
 	var out := ArrayMesh.new()
-	var folds := FastNoiseLite.new()
-	folds.seed = 4
-	folds.frequency = 1.
-	for s in range(shown.mesh.get_surface_count()):
-		var made := shown.mesh.surface_get_arrays(s)
+	var skins: Array[ShaderMaterial] = []
+	for s in range(whole.get_surface_count()):
+		var part := whole.surface_get_name(s)
+		if part not in ["trousers","shoe","sole"]:
+			continue
+		var made := whole.surface_get_arrays(s)
 		var points: PackedVector3Array = made[Mesh.ARRAY_VERTEX]
-		var tint := PackedColorArray()
-		var ways: PackedVector3Array = made[Mesh.ARRAY_NORMAL]
-		for i in range(points.size()):
-			var p := points[i]
-			# 바지통. 살에 붙지 않게 부풀리고 무릎과 밑단에 주름을 준다.
-			if p.y>.085 and p.y<1.02:
-				var out_way := (ways[i]*Vector3(1,.15,1)).normalized()
-				var ruck := folds.get_noise_3d(p.x*5.,p.y*13.+p.x*4.,p.z*5.)*.013*(1.4-smoothstep(.12,.5,p.y)*.6)
-				points[i] = p+out_way*(.019+ruck+.008*(1.-smoothstep(.1,.3,p.y)))*smoothstep(.085,.10,p.y)
-			tint.append(Color(.030,.026,.024) if p.y<.09 else (Color(.05,.05,.055) if p.y<.115 else Color(.052,.055,.062)))
-		made[Mesh.ARRAY_VERTEX] = points
-		made[Mesh.ARRAY_COLOR] = tint
 		var order: PackedInt32Array = made[Mesh.ARRAY_INDEX]
 		var low := PackedInt32Array()
 		for i in range(0,order.size(),3):
-			var p := points[order[i]]
-			if p.y<HEM+.09:
+			if points[order[i]].y<HEM+.09:
 				low.append_array([order[i],order[i+1],order[i+2]])
 		if low.is_empty():
 			continue
 		made[Mesh.ARRAY_INDEX] = low
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,made,[],{},shown.mesh.surface_get_format(s)&Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,made,[],{},whole.surface_get_format(s)&Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+		var skin := ShaderMaterial.new()
+		skin.shader = preload("res://story/shared/Person.gdshader")
+		var values: Array = look[part]
+		var keys := ["kind","tone","rough","thread","relief","worn"]
+		for k in range(keys.size()):
+			skin.set_shader_parameter(keys[k],values[k])
+		skins.append(skin)
 	shown.mesh = out
 	shown.extra_cull_margin = 3.
-	var cloth := StandardMaterial3D.new()
-	cloth.vertex_color_use_as_albedo = true
-	cloth.roughness = .9
-	cloth.metallic_specular = .25
-	shown.material_override = cloth
+	for i in range(skins.size()):
+		shown.set_surface_override_material(i,skins[i])
 
 # --- 방수포. 뼈를 따라 휘는 자루다. ---
 
@@ -237,19 +231,49 @@ func joint_up(at: Transform3D) -> void:
 		foot.shape = sole
 		foot.transform = (rests["shin"+s] as Transform3D).affine_inverse()*Transform3D(Basis.IDENTITY,Vector3(ankle.x,.045,ankle.z+.05))
 		parts["shin"+s].add_child(foot)
-		cone("hip","thigh"+s,at,top,.85,.25)
-		hinge("thigh"+s,"shin"+s,at,knee)
+	# 엉덩관절은 앞으로 굽는 쪽이 넓다. 반쯤 굽힌 자세에서 이어야 그 자세가 움직임의 가운데가 된다.
+	fold(at,.75,0.)
+	for s: String in ["_l","_r"]:
+		var turned := at*about(where("thigh"+s),-.75)
+		cone("hip","thigh"+s,turned,where("thigh"+s),1.05,.25)
+		hinge("thigh"+s,"shin"+s,turned,where("calf"+s))
 	cone("hip","chest",at,where("spine_01"),.42,.25)
 	cone("chest","head",at,neck,.8,.5)
 	for row: Array in [["pelvis","hip"],["spine_01","hip"],["spine_02","chest"],["spine_03","chest"],["neck_01","chest"],["Head","head"],
 			["thigh_l","thigh_l"],["calf_l","shin_l"],["foot_l","shin_l"],["thigh_r","thigh_r"],["calf_r","shin_r"],["foot_r","shin_r"]]:
 		drives[row[0]] = row[1]
 
+func about(spot: Vector3,angle: float) -> Transform3D:
+	var turn := Basis(Vector3.RIGHT,angle)
+	return Transform3D(turn,spot-turn*spot)
+
+## 누운 자리와 엉덩이, 무릎을 굽힌 정도(라디안). 싣거나 내려놓을 때 한 번 쓴다.
+func fold(at: Transform3D,hips: float,knees: float) -> void:
+	for label: String in ["hip","chest","head"]:
+		parts[label].transform = at*(rests[label] as Transform3D)
+	for s: String in ["_l","_r"]:
+		var thigh := at*about(where("thigh"+s),-hips)
+		parts["thigh"+s].transform = thigh*(rests["thigh"+s] as Transform3D)
+		parts["shin"+s].transform = thigh*about(where("calf"+s),knees)*(rests["shin"+s] as Transform3D)
+
+## 움직이지 않게 재워 두거나 깨운다.
+func still(on: bool) -> void:
+	for label: String in parts:
+		parts[label].freeze = on
+
+## 그 물체와 서로 지나치게 하거나 다시 부딪치게 한다.
+func pass_by(solid: PhysicsBody3D,on: bool) -> void:
+	for label: String in parts:
+		if on:
+			parts[label].add_collision_exception_with(solid)
+		else:
+			parts[label].remove_collision_exception_with(solid)
+
 func part(label: String,at: Transform3D,middle: Vector3,up: Vector3,long: float,r: float,weight: float) -> void:
 	var thing := RigidBody3D.new()
 	thing.mass = weight
 	thing.collision_layer = 2
-	thing.collision_mask = 1
+	thing.collision_mask = 1|32
 	thing.set_meta("surface","leaves")
 	thing.linear_damp = .15
 	thing.angular_damp = 2.2
@@ -281,8 +305,8 @@ func hinge(a: String,b: String,at: Transform3D,spot: Vector3) -> void:
 	var made := HingeJoint3D.new()
 	made.set_flag(HingeJoint3D.FLAG_USE_LIMIT,true)
 	# 무릎은 뒤로만 굽는다.
-	made.set_param(HingeJoint3D.PARAM_LIMIT_LOWER,-2.)
-	made.set_param(HingeJoint3D.PARAM_LIMIT_UPPER,.05)
+	made.set_param(HingeJoint3D.PARAM_LIMIT_LOWER,-.05)
+	made.set_param(HingeJoint3D.PARAM_LIMIT_UPPER,2.2)
 	pin(made,a,b,at*Transform3D(Basis(Vector3.BACK,Vector3.UP,Vector3.LEFT),spot))
 
 func pin(made: Joint3D,a: String,b: String,at: Transform3D) -> void:
@@ -290,6 +314,13 @@ func pin(made: Joint3D,a: String,b: String,at: Transform3D) -> void:
 	add_child(made)
 	made.node_a = made.get_path_to(parts[a])
 	made.node_b = made.get_path_to(parts[b])
+
+# 좁은 데서 관절끼리 다투어 튀어 나가지 않게 사람 몸이 낼 만한 빠르기로 묶는다.
+func _physics_process(_dt: float) -> void:
+	for label: String in parts:
+		var thing: RigidBody3D = parts[label]
+		thing.linear_velocity = thing.linear_velocity.limit_length(5.)
+		thing.angular_velocity = thing.angular_velocity.limit_length(9.)
 
 func _process(_dt: float) -> void:
 	if parts.is_empty():
@@ -317,7 +348,7 @@ func pull(goals: Array[Vector3],most: float) -> void:
 		thing.sleeping = false
 		var by := now[k]-thing.global_position
 		var speed := thing.linear_velocity+thing.angular_velocity.cross(by)
-		thing.apply_force(((goals[k]-now[k])*2600.-speed*150.).limit_length(most*.5),by)
+		thing.apply_force(((goals[k]-now[k])*1900.-speed*62.).limit_length(most*.5),by)
 
 func speed() -> float:
 	return parts.chest.linear_velocity.length()

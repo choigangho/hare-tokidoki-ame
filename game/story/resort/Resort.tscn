@@ -1,0 +1,4 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://story/resort/Resort.gd" id="1"]
+[node name="Resort" type="Node3D"]
+script = ExtResource("1")

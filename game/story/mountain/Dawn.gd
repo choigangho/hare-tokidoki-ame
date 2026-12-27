@@ -16,6 +16,7 @@ var guide := HareStoryPrompt.new()
 var air: Environment
 var sun: DirectionalLight3D
 var torch: SpotLight3D
+var glow: OmniLight3D
 var bounce: OmniLight3D
 var hole_light: SpotLight3D
 var dust: CPUParticles3D
@@ -23,6 +24,12 @@ var motes: CPUParticles3D
 var rumble: AudioStreamPlayer
 var birds: AudioStreamPlayer
 var tint: ProceduralSkyMaterial
+## 짐칸 받침이 쓰는 충돌 층
+const TRAY := 32
+var shell: StaticBody3D
+var tray: StaticBody3D
+var trunk_open := false
+var trunk_ready := false
 var day := 0.
 var under := 0.
 var offer := Callable()
@@ -52,11 +59,16 @@ func _ready() -> void:
 	add_child(car)
 	car.position = Vector3(5.7,.02,-3.95)
 	car.rotation.y = -PI/2.
-	car.set_up()
-	# 짐칸에 누워 있다. 발이 뒷문 쪽이다.
+	shell = car.solid()
+	shell.set_meta("surface","metal")
+	chute()
+	# 짐칸에 모로 누워 무릎을 굽히고 있다. 발이 트렁크 턱 쪽이다.
 	add_child(bundle)
-	var lying := Basis(Vector3.RIGHT,-PI/2.)
-	bundle.build(car.global_transform*Transform3D(lying,Vector3(0,HareStoryCar.BED+.2,2.0)))
+	var lying := car.global_transform*Transform3D(Basis(Vector3.DOWN,Vector3.RIGHT,Vector3.BACK),Vector3(-1.19,.59,1.2))
+	bundle.build(lying)
+	bundle.still(true)
+	bundle.pass_by(shell,true)
+	bundle.fold(lying,1.5,1.)
 	body = HareBody.new()
 	add_child(body)
 	body.place(Vector3(.9,.06,-1.6),-2.05)
@@ -163,6 +175,13 @@ func lights() -> void:
 	bounce.omni_range = 6.5
 	bounce.shadow_enabled = false
 	add_child(bounce)
+	# 손전등에서 뺀 제 몸이 종이처럼 납작해 보이지 않게, 땅에서 되비친 빛만 몸에 따로 준다.
+	glow = OmniLight3D.new()
+	glow.light_color = Color(1.,.84,.64)
+	glow.light_energy = .42
+	glow.omni_range = 2.6
+	glow.light_cull_mask = FIGURE
+	add_child(glow)
 	hole_light = SpotLight3D.new()
 	hole_light.light_color = Color(.5,.68,1.)
 	hole_light.light_energy = 0.
@@ -246,6 +265,7 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_L:
 		torch.visible = not torch.visible
 		bounce.visible = torch.visible
+		glow.visible = torch.visible
 		body.sound.step("metal",.12)
 
 # 손전등은 가슴에 꽂아 두 손이 빈다. 고개보다 조금 늦게 따라온다.
@@ -255,6 +275,7 @@ func _process(dt: float) -> void:
 	var goal := (eye.basis*Basis(Vector3.RIGHT,-.07)).orthonormalized()
 	var soft := 1.-exp(-11.*dt)
 	torch.global_transform = Transform3D(torch.global_basis.orthonormalized().slerp(goal,soft),chest)
+	glow.global_position = eye.origin-eye.basis.z*1.15+Vector3.UP*.1+eye.basis.x*.45
 	var inside := 1. if in_house(body.camera.global_position) else 0.
 	under = move_toward(under,inside,dt*1.6)
 	brighten()
@@ -294,6 +315,7 @@ func _physics_process(dt: float) -> void:
 	guide.hint = ""
 	offer = Callable()
 	follow(dt)
+	leave_trunk()
 	shake(dt)
 	drop_in(dt)
 	body.collision_mask = 1|(16 if stage==Stage.OUT else 0)|(2 if body.act!=HareBody.Act.HAUL and not close_to_bundle(.36) else 0)
@@ -350,7 +372,7 @@ func choose() -> void:
 	var two := bundle.grips()
 	var ankles := (two[0]+two[1])*.5
 	var inside := in_house(here+Vector3.UP*.3)
-	if not car.opening and flat(here,car.rear())<1.5 and facing(car.rear()):
+	if not trunk_open and flat(here,rear())<1.5 and facing(rear()):
 		suggest("E  트렁크 열기",open_trunk)
 		return
 	if inside:
@@ -379,19 +401,55 @@ func choose() -> void:
 		elif stage in [Stage.DIG,Stage.ROOF] and grave.inside(here):
 			guide.hint = "F  땅 파기" if not grave.ready_to_break() else "F  판자 깨기"
 		return
-	if car.opened>.7 and flat(here,ankles)<1.1 and absf(ankles.y-here.y)<1.4 and facing(ankles,.1) and stage<Stage.COVER:
+	if trunk_ready and flat(here,ankles)<1.25 and absf(ankles.y-here.y)<1.4 and facing(ankles,.1) and stage<Stage.COVER:
 		suggest("E  발목 잡고 끌기",grab_bundle)
 
 func clearing() -> Vector3:
 	return Vector3(HareSlope.REST.x,HareSlope.TOP,HareSlope.REST.y)
 
 func open_trunk() -> void:
-	car.opening = true
+	trunk_open = true
+	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	tween.tween_method(car.open_trunk,0.,1.,1.1).set_trans(Tween.TRANS_SINE)
+	tween.tween_callback(func() -> void: trunk_ready = true)
 	body.busy = .7
 	body.sound.play("res://assets/audio/sfx/metal_open.ogg",.7,.7)
 	stage = Stage.HAUL
 
+func rear() -> Vector3:
+	return car.global_transform*Vector3(0,.8,2.3)
+
+# 짐칸 안쪽에서 턱까지 매끈하게 이어지는 받침. 시체만 여기에 닿고, 다 빠져나오면 차 몸체에 닿는다.
+func chute() -> void:
+	tray = StaticBody3D.new()
+	tray.collision_layer = TRAY
+	tray.collision_mask = 0
+	var slick := PhysicsMaterial.new()
+	slick.friction = .2
+	tray.physics_material_override = slick
+	for side: Array in [[[.7,.15],[.7,.39],[1.8,.39],[1.8,.15]],[[1.75,.15],[1.75,.39],[2.08,.67],[2.16,.67],[2.2,.62],[2.2,.15]],[[.6,.15],[.6,1.1],[.8,1.1],[.8,.15]]]:
+		var points := PackedVector3Array()
+		for at: Array in side:
+			points.append_array([Vector3(-.83,at[1],at[0]),Vector3(.83,at[1],at[0])])
+		var block := ConvexPolygonShape3D.new()
+		block.points = points
+		var shape := CollisionShape3D.new()
+		shape.shape = block
+		tray.add_child(shape)
+	car.add_child(tray)
+
+func leave_trunk() -> void:
+	if tray==null or not trunk_ready:
+		return
+	for label: String in bundle.parts:
+		if car.to_local(bundle.parts[label].global_position).z<2.45:
+			return
+	bundle.pass_by(shell,false)
+	tray.queue_free()
+	tray = null
+
 func grab_bundle() -> void:
+	bundle.still(false)
 	body.haul.begin(bundle)
 
 # 삽은 시체를 묶은 끈에 끼워 함께 끌고 온다.
@@ -463,7 +521,7 @@ func broke() -> void:
 	brink.collision_layer = 16
 	brink.collision_mask = 0
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(grave.hole.size.x-.1,2.4,grave.hole.size.y-.1)
+	shape.size = Vector3(grave.hole.size.x-.3,2.4,grave.hole.size.y-.3)
 	var holder := CollisionShape3D.new()
 	holder.shape = shape
 	brink.add_child(holder)
