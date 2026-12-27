@@ -11,6 +11,10 @@ const SETS := {
 	"dig_in":[8,2.],"dig_lift":[5,-1.],"dig_hand":[9,-2.],"soil_fall":[5,0.],"crumbs":[4,-6.],"pat":[0,-3.],
 	"tile":[9,-4.],"tile_lift":[5,-3.],"tile_break":[0,0.],"wood_knock":[7,-1.],"wood_crack":[6,1.],"creak":[9,-8.],"strain":[3,-5.],
 	"door_slide":[2,-3.],"door_stuck":[2,-2.],"drip":[8,-14.],"ball":[10,-9.],
+	"trunk":[2,-6.],"slump":[0,2.],"ice":[0,1.],"knife":[8,-6.],"basin":[0,-10.],"basin_drain":[0,-9.],"sparkler":[0,-12.],"tambourine":[8,-9.],"alarm":[0,-6.],
+	"laugh":[4,-6.],"laugh_tape":[0,-7.],"papa_tape":[0,-4.],"pipe_laugh":[0,-8.],"pipe_papa":[0,-8.],"breath_near":[3,-9.],
+	"knock_trunk":[0,2.],"knock_soil":[0,3.],"knock_bed":[0,2.],"knock_lid":[0,6.],"breath_dead":[0,1.],"roll_body":[0,5.],"soil_pour":[0,7.],"ball_burst":[0,6.],"run_behind":[0,5.],
+	"bed_pool":[0,-9.],"bed_sea":[0,-12.],"bed_karaoke":[0,-6.],"bed_pipe":[0,-14.],
 	"bed_woods":[0,-17.],"bed_room":[0,-28.],"bed_office":[0,-20.],"bed_lobby":[0,-20.],"bed_vend":[0,-12.],"bed_deep":[0,-27.],"bed_feast":[0,-20.]}
 static var shelf := {}
 static var last := {}
@@ -48,7 +52,8 @@ static func play(from: Node,name_: String,db := 0.,at := Vector3.INF,pitch := 1.
 	var voice: Node = AudioStreamPlayer3D.new() if at.is_finite() else AudioStreamPlayer.new()
 	voice.set("stream",pick(name_))
 	voice.set("volume_db",gain(name_)+db)
-	voice.set("pitch_scale",pitch*randf_range(.97,1.03))
+	# 하나뿐인 소리는 늘 똑같이 난다.
+	voice.set("pitch_scale",pitch*(randf_range(.97,1.03) if int(SETS[name_][0])>0 else 1.))
 	voice.set("bus",&"StoryBody")
 	from.add_child(voice)
 	if at.is_finite():

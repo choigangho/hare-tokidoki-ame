@@ -328,8 +328,202 @@ def bed_feast():
     save('bed_feast', bed(tone(x[:int(total * R)], 120, 520, 2)), 3)
 
 
+# --- 장면에서 쓰는 것 ---
+
+def mix(sec, *parts):
+    """(시작 초, 크기, 소리) 들을 한 줄에 겹친다."""
+    x = np.zeros(int(sec * R))
+    for when, much, y in parts:
+        i = int(when * R)
+        y = y[:len(x) - i]
+        x[i:i + len(y)] += y * much
+    return x
+
+
+def speed(x, k): return np.interp(np.arange(0, len(x), k), np.arange(len(x)), x)
+
+
+def piece(name): return load(OUT / f'{name}.ogg')
+
+
+def trunk():
+    # 트렁크 안에서 무엇이 한 번 기우는 소리. 철판 너머라 먹먹하고 작다. 울리지 않는다.
+    many('trunk', [mix(.6, (0, 1., tone(piece(f'fall_{i}'), 110, 620)), (.05, .25, tone(piece(f'cloth_{i}'), 160, 900))) for i in (1, 3)], b=.2, crest=10)
+def slump():
+    # 등 뒤에서 시체가 구멍으로 미끄러져 들어와 앉는 소리. 흙이 먼저 흐르고, 몸이 닿고, 옷이 접힌다.
+    save('slump', fade(even(mix(2.6, (0, .5, piece('crumbs_0')), (.25, .7, piece('soil_fall_1')), (.75, 1., piece('fall_2')), (.8, .6, piece('cloth_3')), (1.05, .4, piece('fall_4')), (1.5, .3, piece('crumbs_2'))), crest=12), .01, .4))
+def ice():
+    # 얼음이 무너지며 물에 잠기는 소리. 기와 부딪는 소리를 빨리 돌려 잘게 겹친다.
+    dice = rng(12)
+    bits = [(dice.uniform(0, .9) ** 1.4, dice.uniform(.15, .8), tone(speed(piece(f'tile_{i % 9}'), dice.uniform(1.7, 2.5)), 700, 8000)) for i in range(22)]
+    save('ice', fade(even(mix(2., *bits, (.45, .8, piece('plunge_1'))), crest=14), .002, .5))
+def knife(): many('knife', strokes(tone(clean(load(569389)), 120, 6500), .34, 8, .3, 12), .003, .1, 14)
+def knock():
+    # 밑에서 둔하게 두 번. 네 자리에서 나도 같은 사람이 두드린 것으로 들리게, 두드린 주먹과 사이는 똑같고 거치는 것만 다르다.
+    fist = strokes(tone(load(616858, 14, 45), 80, 6000), .4, 7, .3, 14)[2]
+    fist = tone(speed(even(fist, crest=12), .72), 85, 2200)
+    two = mix(1.9, (.02, 1., fist), (.72, .82, speed(fist, 1.03)))
+    size = np.arange(int(.35 * R)) / R
+    hollow = rng(13).normal(0, 1, len(size)) * np.exp(-size * 22); hollow[0] = 14
+    def through(name, low, high, a=0.):
+        y = tone(two, low, high, 2)
+        if a: y = y + a * np.fft.irfft(np.fft.rfft(y, 2 * len(y)) * np.fft.rfft(tone(hollow, 150, 900), 2 * len(y)))[:len(y)] / 6
+        save(name, fade(even(y, crest=12), .002, .5))
+    through('knock_trunk', 120, 900, .8)
+    through('knock_soil', 90, 330)
+    through('knock_bed', 100, 620, .3)
+    through('knock_lid', 90, 2200, .5)
+def breath_dead():
+    # 눌린 가슴에서 남은 숨이 길게 새는 소리. 끝에 목이 조금 떨린다.
+    air = tone(speed(piece('breath_out_2'), .13), 150, 1500)
+    n = len(air); t = np.arange(n) / R; f = np.interp(t / t[-1], (0, 1), (96, 62))
+    p = np.cumsum(f * (1 + .05 * np.sin(2 * np.pi * 6.1 * t)) / R)
+    rasp = tone(((p % 1) < .12).astype(float) - .12, 180, 1300) * np.interp(t / t[-1], (0, .25, .6, .9, 1), (0, .3, 1., .5, 0))
+    grain = np.interp(t, np.arange(0, t[-1] + .03, .03), rng(14).uniform(.4, 1.2, len(np.arange(0, t[-1] + .03, .03))))
+    x = air / np.abs(air).max() + rasp / np.abs(rasp).max() * .45 * grain
+    save('breath_dead', fade(even(x, crest=12), .12, .5))
+def roll_body():
+    # 시체가 낙엽 비탈을 굴러 내려온다. 사이가 점점 짧아지다가 마지막에 멈춘다.
+    when, gap, parts = 0., .62, []
+    for i in range(8):
+        parts += [(when, .5 + .06 * i, piece(f'fall_{i % 5}')), (when + .05, .6, piece(f'step_leaves_{i}')), (when + gap * .45, .4, piece(f'step_leaves_{(i + 5) % 12}')), (when + .08, .35, piece(f'cloth_{i}'))]
+        when += gap; gap *= .88
+    parts += [(when + .1, 1.1, piece('fall_0')), (when + .3, .5, piece('crumbs_1'))]
+    save('roll_body', fade(even(mix(when + 1.4, *parts), crest=12), .01, .4))
+def soil_pour():
+    # 창이 밀리며 흙이 방 안으로 쏟아진다. 처음에 확 터지고 부스러기로 끝난다.
+    dice = rng(15); parts = [(0, 1.3, piece('fall_1')), (0, .6, piece('wood_crack_0'))]
+    for i in range(34):
+        u = dice.uniform(0, 1) ** 1.5
+        parts.append((.03 + u * 2.6, (1.1 - u * .8) * dice.uniform(.5, 1), speed(piece(f'soil_fall_{i % 5}'), dice.uniform(.72, 1.1))))
+    parts += [(1.6 + i * .5, .5 - i * .1, piece(f'crumbs_{i}')) for i in range(4)]
+    save('soil_pour', fade(even(tone(mix(4.4, *parts), 90, 5500), crest=13), .002, .7))
+def ball_burst():
+    # 볼풀 밑에서 무엇이 솟으며 공이 확 갈라진다.
+    dice = rng(16)
+    parts = [(dice.uniform(0, 1.) ** 2.2 * 1.6, dice.uniform(.3, 1.), speed(piece(f'ball_{i % 10}'), dice.uniform(.8, 1.25))) for i in range(80)]
+    save('ball_burst', fade(even(mix(2.2, *parts, (0, .9, piece('fall_3')), (.05, .6, piece('cloth_1'))), crest=13), .001, .4))
+def run_behind():
+    # 뒤에서 뛰어온다. 멀 때는 먹먹하고 바로 뒤에서 뚝 멎는다.
+    parts = []
+    for i in range(11):
+        u = i / 10
+        parts.append((i * .29, .12 + .88 * u ** 1.6, tone(piece(f'step_concrete_{i % 10}'), 70, 700 + 4300 * u ** 2)))
+        if u > .5: parts.append((i * .29 + .06, .35 * u, tone(piece(f'cloth_{i % 12}'), 200, 4000)))
+    save('run_behind', fade(even(mix(3.5, *parts), crest=13), .002, .15))
+def basin(): save('basin', bed(loop(tone(load(488748, 2.8, 7.4), 220, 5200), .6), LOUD), 3)
+def basin_drain(): save('basin_drain', fade(even(flat(tone(clean(load(783805, 18, 32.5), 1.2), 90, 3500), 2.5), crest=14), .5, .8), 3)
+def bed_pool(): save('bed_pool', bed(np.tanh(bed(loop(flat(tone(load(624436, 0, 30), 160, 3600), .5), 2.), -12))), 3)
+def bed_sea(): save('bed_sea', bed(loop(tone(load(510236, 20, 56), 70, 4000), 4.)), 3)
+def sparkler(): save('sparkler', bed(np.tanh(bed(loop(tone(load(102264, 14.5, 26), 900, 9000), 1.), -10))), 3)
+def tambourine(): many('tambourine', strokes(tone(load(406992, 1.9), 2200, 11000), .3, 8, .2, 10), .002, .1, 14)
+def alarm():
+    # 미나세의 휴대폰 알람. 지어낸 네 마디. 오래된 전화기의 작은 스피커로 난다.
+    notes = [(0, 7), (.22, 12), (.44, 16), (.88, 14), (1.32, 12), (1.54, 7), (1.98, 9), (2.42, 7)]
+    x = np.zeros(int(3.3 * R))
+    for when, n in notes:
+        f = 523.25 * 2 ** (n / 12)
+        y = fade(hit(.5, (f, .8, 7), (f * 2, .25, 12), (f * 3.98, .12, 30)), .003, .05)
+        i = int(when * R); x[i:i + len(y)] += y
+    save('alarm', bed(tone(np.tanh(x * 1.4), 700, 5000), -22))
+
+
+def voice(line, sec, shape, seed=3, size=1.28, air=.03):
+    """말 아닌 목소리. line 은 높이(Hz), shape 는 (때, 크기, 첫째 울림, 둘째 울림)."""
+    n = int(sec * R); t = np.arange(n) / R; dice = rng(seed)
+    f0 = np.interp(t, *zip(*line)) * (1 + .008 * np.interp(t, np.arange(0, sec + .05, .05), dice.normal(size=len(np.arange(0, sec + .05, .05)))))
+    p = np.cumsum(f0 / R)
+    src = sum(np.sin(2 * np.pi * k * p) / k ** 1.25 for k in range(1, 22))
+    src += dice.normal(0, 1, n) * air * 4
+    when, amp, f1, f2 = zip(*shape)
+    out = np.zeros(n)
+    N, H = 1024, 256; w = np.hanning(N + 1)[:N]
+    src = np.pad(src, (N, N)); y = np.zeros(len(src)); f = np.fft.rfftfreq(N, 1 / R)
+    for i in range(0, len(src) - N, H):
+        now = (i - N / 2) / R
+        g = .02 + 0 * f
+        for c, b, a in ((np.interp(now, when, f1) * size, 110, 1.), (np.interp(now, when, f2) * size, 150, .55), (2750 * size, 260, .22)):
+            g = g + a / np.sqrt(1 + ((f - c) / b) ** 2)
+        y[i:i + N] += np.fft.irfft(np.fft.rfft(src[i:i + N] * w) * g) * w
+    out = y[N:N + n] * np.interp(t, when, amp)
+    return out
+
+
+def tape(x):
+    """녹음기에서 다시 나오는 소리. 높낮이가 조금 흔들리고 바닥에 쉬 하는 소리가 있다."""
+    t = np.arange(len(x)) / R
+    k = np.arange(len(x)) + .0006 * R * np.sin(2 * np.pi * 1.7 * t) + .00012 * R * np.sin(2 * np.pi * 9 * t)
+    x = np.interp(k, np.arange(len(x)), x)
+    x = np.tanh(tone(x, 380, 3000, 3) / np.abs(x).max() * 2.)
+    return x + tone(rng(6).normal(0, 1, len(x)), 900, 4500) * .018
+
+
+def laugh():
+    x = clean(load(660407), 1.5)
+    many('laugh', [tone(y, 220, 7000) for y in at(x, (.05, 1.35), (4.15, 5.1), (10.95, 12.6), (13.2, 14.4))], .02, .15)
+def papa():
+    # "아빠" 라고 부르는 듯한 두 마디. 앞뒤 숨과 덜컥 하는 단추 소리까지 늘 똑같아야 녹음인 줄 안다. 한 벌뿐이다.
+    call = voice([(0, 290), (.22, 300), (.34, 330), (.5, 372), (.95, 300)], 1.05,
+                 [(0, 0, 800, 1300), (.04, .7, 850, 1350), (.2, .75, 850, 1350), (.25, 0, 500, 1000), (.33, 0, 500, 1000), (.345, 1., 820, 1300), (.6, .9, 880, 1380), (.95, 0, 780, 1300), (1.05, 0, 780, 1300)])
+    call = call / np.abs(call).max()
+    breath = piece('breath_in_1'); breath = breath / np.abs(breath).max()
+    x = mix(2.3, (.12, .22, speed(breath, 1.25)), (.5, 1., call), (1.7, .16, speed(breath, 1.35)))
+    x = tape(x)
+    click = tone(piece('tile_2'), 900, 5000); click = click / np.abs(click).max() * .3
+    x = x + mix(2.3, (.0, 1., click), (2.12, 1., click))
+    save('papa_tape', fade(even(x, crest=12), .002, .04))
+def laugh_tape(): save('laugh_tape', fade(even(tape(np.concatenate([piece('laugh_2'), np.zeros(int(.25 * R)), piece('laugh_0')])), crest=12), .01, .1))
+def pipe():
+    # 지름 1m 콘크리트 관을 타고 올라온 소리. 관의 울림만 남고 말은 뭉개진다.
+    n = int(3.2 * R); t = np.arange(n) / R
+    room = rng(9).normal(0, 1, n) * np.exp(-t * 2.4) * np.clip(t * 9, 0, 1)
+    for d, a in ((.0058, .75), (.0117, .5), (.031, .4)):
+        k = int(d * R)
+        for _ in range(2): room[k:] += room[:-k] * a
+    for name, src in (('pipe_laugh', 'laugh_2'), ('pipe_papa', 'papa_tape')):
+        x = np.pad(piece(src), (0, n))
+        y = np.fft.irfft(np.fft.rfft(x, 2 * len(x)) * np.fft.rfft(room, 2 * len(x)))[:len(x)]
+        save(name, fade(even(tone(y, 190, 1100, 2), crest=11), .02, 1.2))
+    air = tone(rng(10).normal(0, 1, int(14 * R)), 90, 420)
+    m = 2 * len(air)
+    air = np.fft.irfft(np.fft.rfft(air, m) * np.fft.rfft(room, m))[n:len(air)]
+    slow = 1 + .35 * np.sin(2 * np.pi * np.arange(len(air)) / len(air) * 2)
+    save('bed_pipe', bed(loop(air * slow, 1.5)), 3)
+def breath_near():
+    # 바로 옆에서 자는 듯 쉬는 숨. 들숨, 쉼, 날숨이 한 벌이다.
+    rows = []
+    for k in range(3):
+        a = tone(speed(piece(f'breath_in_{k}'), .42), 260, 2600); b = tone(speed(piece(f'breath_out_{k + 1}'), .36), 200, 1900)
+        rows.append(mix(2.6, (.05, .55, fade(a, .25, .2)), (1.15, 1., fade(b, .15, .45))))
+    many('breath_near', rows, .02, .3)
+def bed_karaoke():
+    # 노래방 반주. 지어낸 가락을 작은 방의 싸구려 스피커로 튼 소리. 사람 목소리는 없다.
+    beat = 60 / 116
+    chords = [(0, 4, 7), (-3, 0, 4), (5, 9, 12), (7, 11, 14)] * 3 + [(5, 9, 12), (7, 11, 14), (0, 4, 7), (0, 4, 7)]
+    tune = [7, 9, 12, None, 12, 14, 12, 9, 4, 7, 9, None, 9, 7, 4, 2, 5, 9, 12, None, 14, 12, 9, 5, 7, 11, 14, None, 14, 16, 14, 11]
+    total = len(chords) * 4 * beat
+    x = np.zeros(int((total + 1) * R))
+    def note(when, sec, f, a, k, slow=3.):
+        u = np.arange(int(sec * R)) / R
+        y = a * sum(np.sin(2 * np.pi * f * j * u) / j ** k for j in range(1, 7)) * np.minimum(1, u / .008) * np.exp(-u * slow) * np.minimum(1, (sec - u) / .03)
+        i = int(when * R); x[i:i + len(y)] += y[:len(x) - i]
+    for bar, tones in enumerate(chords):
+        for b in range(4):
+            when = (bar * 4 + b) * beat
+            note(when, beat * .9, 130.81 * 2 ** ((tones[0] - 12 if b % 2 == 0 else tones[0] - 5) / 12), .5, 1.5, 4)
+            for n in tones: note(when + beat / 2, beat * .4, 261.63 * 2 ** (n / 12), .13, 1.2, 5)
+            c = tone(rng(b).normal(0, 1, int(.1 * R)), 1500, 6000) * np.exp(-np.arange(int(.1 * R)) / R * (28 if b % 2 else 90)) * (.7 if b % 2 else .35)
+            i = int(when * R); x[i:i + len(c)] += c
+        for h in range(8):
+            n = tune[(bar * 8 + h) % len(tune)]
+            if n is not None: note((bar * 8 + h) * beat / 2, beat * .48, 523.25 * 2 ** (n / 12), .28, 1.4, 2.5)
+    x[:R] += x[int(total * R):int(total * R) + R]
+    save('bed_karaoke', bed(np.tanh(tone(x[:int(total * R)], 140, 4200) * .9)), 3)
+
+
 ALL = [step_concrete, step_wood, step_dirt, step_metal, step_water, step_leaves, step_soft, step_mat, cloth, cloth_soft, rub_leaves, rub_hard, fall, dig_in, dig_lift, dig_hand, soil_fall, crumbs, pat,
-       tile, tile_lift, tile_break, wood_knock, wood_crack, creak, strain, door_slide, door_stuck, wade, plunge, drip, breath, ball, bed_woods, bed_room, bed_office, bed_lobby, bed_vend, bed_deep, bed_feast]
+       tile, tile_lift, tile_break, wood_knock, wood_crack, creak, strain, door_slide, door_stuck, wade, plunge, drip, breath, ball, bed_woods, bed_room, bed_office, bed_lobby, bed_vend, bed_deep, bed_feast,
+       trunk, slump, ice, knife, knock, breath_dead, roll_body, soil_pour, ball_burst, run_behind, basin, basin_drain, bed_pool, bed_sea, sparkler, tambourine, alarm, laugh, papa, laugh_tape, pipe, breath_near, bed_karaoke]
 if __name__ == '__main__':
     asked = sys.argv[1:]
     for one in ALL:
