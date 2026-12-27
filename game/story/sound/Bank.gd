@@ -73,9 +73,16 @@ static func loop(from: Node,name_: String,at: Vector3,db := 0.,unit := 2.) -> Au
 	voice.unit_size = unit
 	voice.max_db = gain(name_)+db
 	voice.bus = &"StoryAir"
-	from.add_child(voice)
-	voice.global_position = at
-	voice.play(randf()*voice.stream.get_length())
+	var begin := func() -> void:
+		voice.global_position = at
+		voice.play(randf()*voice.stream.get_length())
+	# 뒤에서 미리 짓는 장면은 아직 나무에 없으니 들어온 뒤에 튼다.
+	if from.is_inside_tree():
+		from.add_child(voice)
+		begin.call()
+	else:
+		voice.ready.connect(begin,CONNECT_ONE_SHOT)
+		from.add_child(voice)
 	return voice
 
 ## StoryBody 는 방 크기만큼 울리고, StoryAir 는 바탕 소리다. 마지막에 찢어지지 않게만 막는다.
