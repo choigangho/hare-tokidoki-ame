@@ -228,7 +228,7 @@ func lounge() -> void:
 		palm(Vector3(one[0],0,one[1]),one[2],Color(.86,.84,.78) if one[2]>1.8 else Color(.27,.33,.35))
 	# 창에서 드는 하늘빛
 	for x: float in [-9.,-3.,3.,9.]:
-		lamp(Vector3(x,2.3,-2.6),8.,.9,Color(.8,.9,1.))
+		lamp(Vector3(x,2.3,-2.6),8.,.9,Color(.8,.9,1.)).add_to_group("resort_daylight")
 	# 창가 커튼
 	for one: Vector2 in [Vector2(-13.85,-12.75),Vector2(12.75,13.85)]:
 		curtain(Vector3(one.x,HIGH-DROP-.02,-2.24),Vector3(one.y,HIGH-DROP-.02,-2.24),HIGH-DROP-.05,Color(.72,.66,.54))
