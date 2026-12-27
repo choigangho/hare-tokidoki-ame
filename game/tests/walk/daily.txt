@@ -1,0 +1,5 @@
+wait:8 till:말:1 to:9.0,5.2:W:12 to:9.0,2.9:W:8 aim:x:1 snap E wait:22 1 wait:9 to:9.0,5.5:W:8 to:10.2,6.6:W:8 aim:x:1 snap E wait:12 to:9.0,5.5:W:8 to:8.9,2.8:W:8 aim:x:1 snap E wait:6 to:8.7,5.6:W:8 to:1.7,5.8:W:12 aim:x:1 snap E wait:10 to:1.9,4.4:W:8 aim:x:1 snap E wait:30 snap
+wait:8 to:41.8,1.9:W:6 aim:x:1 snap E wait:1 1 wait:.2 2 wait:.5 1 wait:.3 7 wait:.2 2 wait:.3 1 wait:.3 1 wait:.3 1 wait:.3 1 wait:.3 1 wait:.3 1 wait:.3 1 wait:16 1 wait:13 snap wait:4 snap
+wait:8 to:8.9,4.6:W:8 to:8.9,2.8:W:8 aim:x:1 snap E wait:16 to:8.7,5.6:W:8 to:1.7,7.6:W:12 aim:x:1 snap E wait:4 snap
+wait:9 to:83.5,4.4:W:9 snap to:83.6,1.6:W:6 mouse:250,0:.3 snap wait:32 snap to:82.0,3.4:W:6 aim:x:1 snap E wait:17 to:83.5,3.4:W:6 to:83.5,6.1:W:7 to:82.2,6.2:W:6 aim:x:1 snap E wait:3 aim:x:1 snap E wait:2 aim:x:1 snap E wait:2 to:82.0,7.8:W:5 aim:x:1 snap E wait:1.5 aim:x:1 snap E wait:1.5 aim:x:1 snap E wait:12 aim:x:1 snap E wait:.6 1 wait:3 aim:x:1 snap E wait:2 to:82.2,6.3:W:6 to:83.4,6.1:W:6 wait:28 snap
+wait:8 to:9.0,5.2:W:12 to:9.0,2.9:W:8 aim:x:1 snap E wait:24 to:8.4,5.6:W:8 to:6.9,5.2:W:8 aim:x:1 snap E wait:26 snap

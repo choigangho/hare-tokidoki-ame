@@ -93,7 +93,7 @@ func _ready() -> void:
 		var pilot: Node = load("res://tests/BodyPlay.gd").new()
 		pilot.set("yard",self)
 		add_child(pilot)
-	if "--tour" in orders:
+	if "--tour" in orders and get_tree().current_scene==self:
 		var pilot: Node = load("res://story/resort/tale/Pilot.gd").new()
 		pilot.set("yard",self)
 		add_child(pilot)

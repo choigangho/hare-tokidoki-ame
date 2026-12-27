@@ -3,6 +3,8 @@ class_name HareStory extends Node
 ##     godot --path game res://story/flow/Story.tscn
 ##     ... -- --from daily      그 장면부터(저장은 건드리지 않는다)
 ##     ... -- --tour            장면마다 켜 보고 약속(finished)을 지키는지만 본다. --from 이름 이면 그것만, --snap 폴더 면 그림도 남긴다
+##     ... -- --rush            건너뛰기(Enter)와 1번 답만 눌러 끝까지 간다. 이음새와 건너뛰기가 막히지 않는지 본다. --from 과 함께 쓸 수 있다
+##     ... -- --walk            정해 둔 키를 눌러 처음부터 끝까지 걷는다(tests/StoryWalk.gd)
 const SAVE := "user://story.json"
 ## [이름, 고르는 화면의 글, 장면, part, 파일이 없을 때 대신 보일 글]
 const LIST := [
@@ -50,6 +52,13 @@ func _ready() -> void:
 	if "--tour" in words:
 		saves = false
 		tour(words)
+	elif "--rush" in words:
+		saves = false
+		rush()
+		go(find(words[words.find("--from")+1]) if "--from" in words else 0)
+	elif "--walk" in words:
+		saves = false
+		go(find(words[words.find("--from")+1]) if "--from" in words else 0)
 	elif "--from" in words:
 		saves = false
 		go(find(words[words.find("--from")+1]))
@@ -150,6 +159,8 @@ func go(to: int,checkpoint := "",with := "") -> void:
 	changing = true
 	at = to
 	how = with
+	if testing():
+		print("[이어 하기] %.0f초 %s %s"%[Time.get_ticks_msec()/1000.,LIST[at][0],how])
 	kept = checkpoint
 	write({"at":LIST[at][0],"checkpoint":checkpoint,"how":how})
 	await tell.dark(.4)
@@ -177,11 +188,16 @@ func go(to: int,checkpoint := "",with := "") -> void:
 		await get_tree().process_frame
 	tell.light(.8)
 	changing = false
+	pilot()
 
 func next(said := "") -> void:
 	if changing:
 		return
 	if at+1>=LIST.size():
+		if testing():
+			print("[이어 하기] 끝까지 감 · %.0f초"%(Time.get_ticks_msec()/1000.))
+			get_tree().quit()
+			return
 		write({"done":true,"at":LIST[0][0],"checkpoint":""})
 		await tell.dark(1.)
 		front()
@@ -225,3 +241,43 @@ func tour(words: PackedStringArray) -> void:
 	drop()
 	print("[tour] 문제 %d"%bad)
 	get_tree().quit(bad)
+
+static func press(key: Key,down: bool) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = key
+	event.keycode = key
+	event.pressed = down
+	Input.parse_input_event(event)
+
+func rush() -> void:
+	var said := ""
+	while true:
+		for row: Array in [[KEY_ENTER,1.2],[KEY_1,.05],[KEY_E,.05]]:
+			press(row[0],true)
+			await get_tree().create_timer(row[1],true).timeout
+			press(row[0],false)
+			await get_tree().create_timer(.1,true).timeout
+		if tell.goal!=said:
+			said = tell.goal
+			print("[rush]      할 일: ",said)
+
+static func testing() -> bool:
+	var words := OS.get_cmdline_user_args()
+	return "--rush" in words or "--walk" in words
+
+func pilot() -> void:
+	var words := OS.get_cmdline_user_args()
+	if not "--walk" in words:
+		return
+	var name_: String = LIST[at][0]
+	if "--until" in words and words[words.find("--until")+1]==name_:
+		print("[이어 하기] 여기까지")
+		get_tree().quit()
+		return
+	# 리조트는 할 일을 보고 스스로 길을 고르는 도구가 이미 있다.
+	var tale := name_ in ["day","lost"]
+	var keys: Node = load("res://story/resort/tale/Pilot.gd" if tale else "res://tests/StoryWalk.gd").new()
+	keys.set("yard",scene)
+	if not tale:
+		keys.set("name_",name_)
+	scene.add_child(keys)
