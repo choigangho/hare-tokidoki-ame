@@ -481,6 +481,8 @@ class Graph:
         rail_ridge.fit(self,nodes)
         import gable_forks
         gable_forks.fit(self,nodes)
+        import temple_turn
+        temple_turn.fit(self,nodes)
         locked.shade_lip(self.edges)
         for e in self.edges:
             key=e['id']

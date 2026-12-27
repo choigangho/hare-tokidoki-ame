@@ -1152,7 +1152,7 @@ def check(d):
     assert joint[2]==30.32 and by_id['LN106:rise']['rows'][-1][:7]==joint[:3]+joint[5:7]+joint[3:5]
     panels=[sh.Polygon(by_id['LN004']['junction'])]
     for key in ('LN004','LN016','LN028','LN106:rise','LN106'):
-        panels.extend(bands(by_id[key])[1:])
+        panels.extend(bands(by_id[key])[1:-1 if by_id[key].get('shared_end') else None])
     path=sh.union_all(panels)
     assert path.geom_type=='Polygon' and not path.interiors
     assert abs(sum(sh.area(panels))-path.area)<1e-6
@@ -1386,7 +1386,26 @@ def check(d):
     joined=sh.union_all(roof_pad)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(roof_pad))-joined.area)<1e-6
-    assert len(patches)==186
+    # Cover the actual paved parts only. The short guide inside each
+    # junction is not a second slab. Require both forks to be watertight.
+    for owner,arms in [('LN118',('LN033','LN054','LN118')),
+                       ('shrine-elbow',('LN004','LN055:1','shrine-elbow','LN025'))]:
+        surfaces=[sh.Polygon(by_id[owner]['junction'])]
+        for arm in arms:
+            e=by_id[arm]
+            physical=bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None]
+            surfaces.extend(physical)
+        union=sh.union_all(surfaces)
+        assert union.geom_type=='Polygon' and not union.interiors
+        assert abs(sum(sh.area(surfaces))-union.area)<1e-6
+    for arm,count in [('LN033',5),('LN054',7),('LN118',3)]:
+        r=np.array(by_id[arm]['rows'])
+        assert r[:,7].sum()==count
+        assert abs(np.diff(r[:,2])).max()<.18
+        treads=np.linalg.norm(np.diff(r[:,:2],axis=0),axis=1)[r[1:,7]==1]
+        assert treads.min()>.18 and np.ptp(treads)>.02
+    assert by_id['shrine-elbow']['rows'][-1][:3]==by_id['LN025']['rows'][-1][:3]
+    assert len(patches)==188
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']
@@ -1441,7 +1460,7 @@ def check(d):
         expected.update({k:3 for k in ('osm_123167427.0:2','osm_123167427.0:3',
                                         'osm_454313736.0:1','osm_599997417.0:yard','osm_599997417.0:2')})
         expected.update({k:3 for k in ('osm_123166756.0:1','osm_1151227577.0:1')})
-        expected.update({k:3 for k in ('R33e','R39','ridge-link','LN081','w958107797-west','LN112','LN050','LN033','upper-east')})
+        expected.update({k:3 for k in ('R33e','R39','ridge-link','LN081','w958107797-west','LN112','LN050','LN033','upper-east','LN118','shrine-elbow')})
         mouths=[e['mouth' if e['nodes'][0]==n else 'end_mouth'] for e in arms]
         assert len(arms)==expected.get(owner['id'],4) and sorted(mouths)==sorted(owner['open_sides'])
         grid=d['ground']
