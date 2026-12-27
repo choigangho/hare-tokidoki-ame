@@ -29,6 +29,8 @@ void fragment() {
 	float rib = (1.-smoothstep(.02,.09,abs(UV.x-.5)))*leaf;
 	// 그늘진 숲 바닥이라 볕 드는 담 위의 조릿대보다 짙다.
 	ALBEDO = COLOR.rgb*vec3(1.2,1.,1.02)*(1.+.30*rib)*mix(1.,.80+.28*UV.y,leaf);
+	// 손전등을 받아도 형광빛으로 뜨지 않게 누르스름하게 바랜 색을 섞는다.
+	ALBEDO = mix(ALBEDO,vec3(dot(ALBEDO,vec3(.3,.6,.1)))*vec3(1.08,1.,.74),.45)*.72;
 	ROUGHNESS = mix(.9,.55,leaf);
 	SPECULAR = mix(.2,.35,leaf);
 	if (!FRONT_FACING) ALBEDO = mix(ALBEDO,vec3(dot(ALBEDO,vec3(.333))),.25)*1.12;

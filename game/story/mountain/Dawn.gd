@@ -246,20 +246,17 @@ func grains(count: int,size: float,color: Color,life: float) -> CPUParticles3D:
 	made.direction = Vector3.DOWN
 	made.spread = 40.
 	made.initial_velocity_max = .4
-	made.scale_amount_min = .3
-	made.scale_amount_max = 1.5
-	var bit := SphereMesh.new()
-	bit.radius = size
-	bit.height = size*2.
-	bit.radial_segments = 5
-	bit.rings = 3
+	made.scale_amount_min = size*.3
+	made.scale_amount_max = size*1.5
 	var skin := StandardMaterial3D.new()
 	skin.albedo_color = color
 	skin.roughness = 1.
 	skin.ao_enabled = true
 	skin.ao_texture = HareForm.night()
-	bit.material = skin
-	made.mesh = bit
+	made.material_override = skin
+	made.mesh = HareBodyShovel.crumble(2)
+	made.particle_flag_rotate_y = true
+	made.angle_max = 360.
 	made.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(made)
 	return made
@@ -754,13 +751,9 @@ func crumb() -> void:
 	var holder := CollisionShape3D.new()
 	holder.shape = shape
 	clod.add_child(holder)
-	var ball := SphereMesh.new()
-	ball.radius = r
-	ball.height = r*1.7
-	ball.radial_segments = 7
-	ball.rings = 4
 	var shown := MeshInstance3D.new()
-	shown.mesh = ball
+	shown.mesh = HareBodyShovel.crumble(dice.randi()%4)
+	shown.scale = Vector3(r,r*.8,r)
 	shown.material_override = HareForm.skin(HareForm.KINDS.earth,true)
 	clod.add_child(shown)
 	add_child(clod)

@@ -112,22 +112,45 @@ func rod(root: Node3D,a: Vector3,b: Vector3,r: float,skin: Material) -> void:
 	pipe.radial_segments = 10
 	piece(root,pipe,skin,Transform3D(frame(b-a,Vector3(.01,.02,1.)),(a+b)*.5))
 
+static var crumbs := {}
+
+## 반지름 1m 의 울퉁불퉁한 흙덩이. 면마다 꺾여 부서진 흙처럼 보인다.
+static func crumble(seed_of: int) -> ArrayMesh:
+	if crumbs.has(seed_of):
+		return crumbs[seed_of]
+	var ball := SphereMesh.new()
+	ball.radius = 1.
+	ball.height = 2.
+	ball.radial_segments = 9
+	ball.rings = 5
+	var rough := FastNoiseLite.new()
+	rough.seed = seed_of
+	rough.frequency = .9
+	var fine := FastNoiseLite.new()
+	fine.seed = seed_of+50
+	fine.frequency = 2.6
+	var sheet := SurfaceTool.new()
+	sheet.begin(Mesh.PRIMITIVE_TRIANGLES)
+	sheet.set_smooth_group(-1)
+	for p in ball.get_faces():
+		sheet.add_vertex(p*(.86+rough.get_noise_3dv(p)*.75+fine.get_noise_3dv(p)*.4))
+	sheet.generate_normals()
+	crumbs[seed_of] = sheet.commit()
+	return crumbs[seed_of]
+
 # 삽에 얹힌 흙. 크기가 다른 덩이 여럿을 겹친다.
 func clod() -> Node3D:
 	var root := Node3D.new()
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 11
 	var earth := StandardMaterial3D.new()
-	earth.albedo_color = Color(.25,.18,.12)
+	earth.albedo_color = Color(.19,.135,.095)
 	earth.roughness = 1.
-	for i in range(13):
-		var ball := SphereMesh.new()
-		ball.radius = dice.randf_range(.022,.062)
-		ball.height = ball.radius*1.6
-		ball.radial_segments = 7
-		ball.rings = 4
-		var spot := Vector3(dice.randf_range(-.075,.075),dice.randf_range(-.09,.1),dice.randf_range(0.,.05))
-		piece(root,ball,earth,Transform3D(Basis.from_euler(Vector3(dice.randf()*6.,dice.randf()*6.,0)),spot))
+	for i in range(17):
+		var r := dice.randf_range(.018,.055)
+		var spot := Vector3(dice.randf_range(-.075,.075),dice.randf_range(-.09,.1),dice.randf_range(0.,.04))
+		var turned := Basis.from_euler(Vector3(dice.randf()*6.,dice.randf()*6.,0)).scaled(Vector3(r,r*.75,r))
+		piece(root,crumble(i%4),earth,Transform3D(turned,spot))
 	return root
 
 # --- 들기와 꽂아 두기 ---
@@ -275,7 +298,9 @@ func eye() -> float:
 func twist() -> Vector3:
 	var t := body.clock
 	var turn := smoothstep(PRY,TOSS,t)*(1.-smoothstep(TOSS,DONE,t))
-	return Vector3(-.16*stoop,-turn*.32*hand_side,-turn*.06*hand_side)
+	# 파는 동안 눈은 날 끝을 본다. 발밑을 똑바로 내려다보고 있었으면 고개를 조금 든다.
+	var raised := maxf(0.,-1.08-body.look.y)
+	return Vector3(raised-.16*stoop*(1. if raised==0. else .3),-turn*.32*hand_side,-turn*.06*hand_side)
 
 func _process(_dt: float) -> void:
 	if not held:
