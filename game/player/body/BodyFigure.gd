@@ -15,7 +15,7 @@ var old_hips := Vector3.ZERO
 var last_pose: Array[Quaternion] = []
 var last_hips := Vector3.ZERO
 var fade := 0.
-var cloth: StandardMaterial3D
+var cloth: ShaderMaterial
 var veil := .2
 var shown_kind := ""
 var idle := 0.
@@ -74,67 +74,47 @@ func dress(shown: MeshInstance3D) -> void:
 				color = Color(.16,.15,.15)
 			elif p.y<.98:
 				color = body.trousers
+			# 가슴 위쪽을 뗄 선에서 떨어진 거리. 양수면 남는 쪽이다.
+			color.a = clampf(.5+rim(p)*2.,0.,1.)
 			tint.append(color)
 		parts[Mesh.ARRAY_COLOR] = tint
 		var order: PackedInt32Array = parts[Mesh.ARRAY_INDEX]
 		var low := PackedInt32Array()
 		var high := PackedInt32Array()
 		for i in range(0,order.size(),3):
-			var p := points[order[i]]
-			var goes := high if p.y>1.16 and absf(p.x)<.19 else low
-			goes.append_array([order[i],order[i+1],order[i+2]])
-		low.append_array(lid(points,low,high))
+			var a := rim(points[order[i]])
+			var b := rim(points[order[i+1]])
+			var c := rim(points[order[i+2]])
+			# 선에 걸친 면은 양쪽에 모두 넣고, 보이는 몸 쪽은 셰이더가 선을 따라 자른다.
+			for pair: Array in [[low,maxf(a,maxf(b,c))>0.],[high,minf(a,minf(b,c))<=0.]]:
+				if pair[1]:
+					pair[0].append_array([order[i],order[i+1],order[i+2]])
 		var flags: int = shown.mesh.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
 		for pair: Array in [[low,trunk],[high,top]]:
 			if pair[0].is_empty():
 				continue
 			parts[Mesh.ARRAY_INDEX] = pair[0]
 			pair[1].add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,parts,[],{},flags)
-	cloth = StandardMaterial3D.new()
-	cloth.vertex_color_use_as_albedo = true
-	cloth.roughness = .85
-	# 눈 바로 앞의 살은 그리지 않는다. 자세가 급히 바뀌어도 몸속이 보이지 않는다.
-	cloth.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
-	cloth.distance_fade_min_distance = veil
-	cloth.distance_fade_max_distance = veil*1.4
+	cloth = ShaderMaterial.new()
+	cloth.shader = preload("Suit.gdshader")
+	cloth.set_shader_parameter("veil",veil)
 	var head := shown.duplicate() as MeshInstance3D
 	shown.get_parent().add_child(head)
 	shown.mesh = trunk
 	head.mesh = top
 	head.skeleton = shown.skeleton
 	head.skin = shown.skin
+	var whole := cloth.duplicate() as ShaderMaterial
+	whole.set_shader_parameter("open_top",false)
+	shown.material_override = cloth
+	head.material_override = whole
 	for one: MeshInstance3D in [shown,head]:
-		one.material_override = cloth
 		one.extra_cull_margin = 2.
 	skins.append(shown)
 	head_skins.append(head)
 
-# 위쪽을 떼어 낸 자리를 덮는다. 앉아서 내려다볼 때 몸속이 비어 보이지 않는다.
-func lid(points: PackedVector3Array,low: PackedInt32Array,high: PackedInt32Array) -> PackedInt32Array:
-	var above := {}
-	for i in range(0,high.size(),3):
-		for k in range(3):
-			above[[points[high[i+k]].snappedf(.0001),points[high[i+(k+1)%3]].snappedf(.0001)]] = true
-	# 허리, 왼팔, 오른팔 자리를 따로 덮는다.
-	var rims := [[],[],[]]
-	for i in range(0,low.size(),3):
-		for k in range(3):
-			var a := low[i+k]
-			var b := low[i+(k+1)%3]
-			if above.has([points[b].snappedf(.0001),points[a].snappedf(.0001)]):
-				var middle := (points[a]+points[b])*.5
-				rims[0 if middle.y<1.22 and absf(middle.x)<.19 else (1 if middle.x<0. else 2)].append([a,b])
-	var out := PackedInt32Array()
-	for rim: Array in rims:
-		if rim.is_empty():
-			continue
-		var back: int = rim[0][0]
-		for edge: Array in rim:
-			if points[edge[0]].z<points[back].z:
-				back = edge[0]
-		for edge: Array in rim:
-			out.append_array([edge[1],edge[0],back])
-	return out
+func rim(p: Vector3) -> float:
+	return maxf(absf(p.x)-.19,1.16-p.y)
 
 func show_outside(on: bool) -> void:
 	outside = on
@@ -254,14 +234,13 @@ func _process(dt: float) -> void:
 		palms = [Vector3.INF,Vector3.INF]
 	splash_out(kind)
 	# 밧줄을 쥐면 소매가 눈앞에 온다. 그때만 가까이까지 그려 팔이 비쳐 보이지 않게 한다.
-	var close := .07 if kind in ["rope","settle","slant","slant_off","brim"] else .2
+	var close := .07 if kind in ["rope","settle","slant","slant_off","brim","dig"] else .2
 	# 어깨 너머로 돌아볼 때는 어깨가 눈에 닿으므로 다시 넓게 지운다.
 	if absf(wrapf(body.look.x-body.facing,-PI,PI))>.8:
 		close = .36
 	if veil!=close:
 		veil = close if close>veil else maxf(close,veil-dt*(2. if veil>.2 else .5))
-		cloth.distance_fade_min_distance = veil
-		cloth.distance_fade_max_distance = veil*1.4
+		cloth.set_shader_parameter("veil",veil)
 	fade = maxf(0.,fade-dt/(.3 if kind in ["walk","idle"] else .2))
 	if fade>0. and old_pose.size()==skeleton.get_bone_count():
 		var w := smoothstep(0.,1.,fade)

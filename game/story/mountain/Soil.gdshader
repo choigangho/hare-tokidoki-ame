@@ -36,7 +36,7 @@ void fragment() {
 	vec3 leaves = f.rgb*mix(vec3(.74,.72,.70),vec3(1.05,.95,.82),big);
 	vec3 path = mix(f.rgb*.55,e*vec3(.60,.49,.40),.7);
 	// 속흙은 축축해서 겉흙보다 붉고 어둡다.
-	vec3 deep = e*vec3(.46,.34,.27)*mix(.6,1.05,small);
+	vec3 deep = mix(vec3(tone),e,.6)*vec3(.44,.31,.235)*mix(.6,1.05,small);
 	ALBEDO = mix(mix(mix(leaves,path,trod),m.rgb*.8,green),deep,dug);
 	ROUGHNESS = mix(.88,.8,dug);
 	SPECULAR = .3;
