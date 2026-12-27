@@ -821,6 +821,8 @@ func run() -> void:
 			["R44e","R44out","road42"],["-road42","road45:0","road45:1"],
 			["-park:gate","LN133","LN029"],["-LN139","LN133","LN098"],
 			["-LN029","-park:rise","park:walk","park:exit-east"],["LN057","park:rise","LN098"],
+			["road33","garden:lane","R33w"],["road33","garden:hill"],["road33","garden:door"],
+			["-garden:door","garden:hill"],["-garden:hill","garden:lane","R33w"],["-garden:door","garden:lane","R33w"],
 			["LN026","LN091"],["LN026","-LN045"],["LN045","LN091"],
 			["-LN117","LN021","LN044"],["-LN026","LN021","-LN105"],
 			["-LN117","LN026"],["LN105","LN044"],

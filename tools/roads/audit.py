@@ -1485,7 +1485,17 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==197
+    assert len(patches)==198
+    hill,door,lane=[by_id['garden:'+k] for k in ('hill','door','lane')]
+    assert [hill['steps'],door['steps']]==[41,12]
+    assert not any(r[7] for r in hill['rows'][15:17])
+    assert lane['rows'][-1]==by_id['R33w']['rows'][0]
+    assert np.all(np.diff(np.array(lane['rows'][1:])[:,2])<0)
+    garden=[sh.Polygon(hill['junction']),*bands(by_id['road33'])[:-1],
+            *bands(hill)[1:],*bands(door)[1:],*bands(lane)[1:],*bands(by_id['R33w'])[:-1]]
+    joined=sh.union_all(garden)
+    assert joined.geom_type=='Polygon' and not joined.interiors
+    assert abs(sum(sh.area(garden))-joined.area)<1e-6
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']

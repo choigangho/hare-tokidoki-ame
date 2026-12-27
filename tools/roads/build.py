@@ -480,6 +480,8 @@ class Graph:
         import locked
         import rail_ridge
         rail_ridge.fit(self,nodes)
+        import red_fork
+        red_fork.fit(self,nodes)
         import gable_forks
         gable_forks.fit(self,nodes)
         import temple_turn
