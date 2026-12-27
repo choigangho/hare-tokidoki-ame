@@ -47,4 +47,4 @@
 "$bin" --headless --path game --fixed-fps 60 res://world/trial/BodyYard.tscn -- --check --seed 1 --minutes 10   # BodyHill 도 같다
 ```
 
-`game/tests/BodyPlay.gd`는 키와 마우스 입력만 넣어 몸을 직접 몰아 보는 도구다. 폴더의 `cmd.txt`에 `+Shift W:2 -Shift mouse:400,0:0.4 Space snap`처럼 적으면 그만큼 움직이고 사진과 상태를 남긴다. `--film 파일`로 같은 입력을 다시 틀어 영상으로 찍는다. 그래픽카드가 없으면 맨 앞에 `sharp:.65`를 넣고 `--fixed-fps 30`으로 찍는다(약 네 배 빠름). `side:2.8`은 옆벽을 잘라 몸 자세를 보여 준다. `draw:0`과 `draw:1` 사이는 그리지 않고 지나간다. `go:x,z`는 그 자리까지 마우스로 방향을 잡고 W로 걸어가며, 2초 동안 가까워지지 않으면 `막힘`으로 적는다. `to:x,z:S`는 같은 일을 뒷걸음으로 한다(짐을 끌 때).
+`game/tests/BodyPlay.gd`는 키와 마우스 입력만 넣어 몸을 직접 몰아 보는 도구다. 폴더의 `cmd.txt`에 `+Shift W:2 -Shift mouse:400,0:0.4 Space snap`처럼 적으면 그만큼 움직이고 사진과 상태를 남긴다. `--film 파일`로 같은 입력을 다시 틀어 영상으로 찍는다. 그래픽카드가 없으면 맨 앞에 `sharp:.65`를 넣고 `--fixed-fps 30`으로 찍는다(약 네 배 빠름). `side:2.8`은 옆벽을 잘라 몸 자세를 보여 준다. 화면이 필요 없으면 `--headless`로 켠다. 5분 걷기가 30초쯤 걸리고 `snap`은 자리와 할 수 있는 일만 적는다. `quit`은 끝낸다. `draw:0`과 `draw:1` 사이는 그리지 않고 지나간다. `go:x,z`는 그 자리까지 마우스로 방향을 잡고 W로 걸어가며, 2초 동안 가까워지지 않으면 `막힘`으로 적는다. `to:x,z:S`는 같은 일을 뒷걸음으로 한다(짐을 끌 때).

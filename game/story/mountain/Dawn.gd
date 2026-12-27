@@ -68,6 +68,7 @@ func _ready() -> void:
 	house.build()
 	add_child(car)
 	car.transform = HareSlope.seat_of_car()
+	car.wreck()
 	shell = car.solid()
 	shell.set_meta("surface","metal")
 	chute()
@@ -157,7 +158,7 @@ func brighten() -> void:
 	tint.ground_horizon_color = tint.sky_horizon_color*.8
 	tint.ground_bottom_color = Color(.01,.014,.02)
 	air.ambient_light_color = Color(.24,.36,.60).lerp(Color(.52,.60,.72),d)
-	air.ambient_light_energy = lerpf(.6,1.,d)*lerpf(1.,.02,under)
+	air.ambient_light_energy = lerpf(.8,1.05,d)*lerpf(1.,.02,under)
 	air.fog_light_color = Color(.06,.085,.13).lerp(Color(.30,.34,.40),d)*lerpf(1.,.05,under)
 	air.volumetric_fog_albedo = Color(.75,.82,.95)
 	sun.light_color = Color(.50,.66,1.).lerp(Color(1.,.80,.66),d*.8)

@@ -274,7 +274,7 @@ func wood() -> void:
 			lots.get_or_add(which,[] as Array[Transform3D]).append(stand)
 			stem(stand.origin,float(rule[3])*size)
 			made += 1
-	for rule: Array in [["fern",420,.2,3],["shrub",170,.75,2],["tuft",420,.3,3],["litter",420,.5,3],["twigs",60,.7,2],["stone",30,1.1,3]]:
+	for rule: Array in [["fern",420,.2,3],["shrub",150,1.5,2],["tuft",420,.3,3],["litter",420,.5,3],["twigs",60,.7,2],["stone",30,1.1,3]]:
 		var kind: String = rule[0]
 		var made := 0
 		for n in range(6000):
