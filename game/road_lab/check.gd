@@ -124,7 +124,7 @@ func run() -> void:
 	var by_id := {}
 	for edge in lab.edges:
 		by_id[edge.id] = edge
-	for pair in [["w680495614-0","w680495615-0"],["yard-apron","east-door"],
+	for pair in [["LN055:0","LN055:1"],["w680495614-0","w680495615-0"],["yard-apron","east-door"],
 			["R47","road47"],["R56","road56"],["subway-s","w751921465"],["subway-n","w751921467"],
 			["w751921465","station-s"],["w751921467","station-n:0"]]:
 		var incoming: Array = by_id[pair[0]].rows
@@ -196,7 +196,7 @@ func run() -> void:
 					print("LINK BLOCK ",pair," ",direction," ",side)
 				route.reverse()
 	# Cross both margins of each stair landing without snapping to a node.
-	for pair in [["court","gym-steps"],["court-s","school-stair"],["w680493171-0","gate"]]:
+	for pair in [["door-foot","east-door"],["court","gym-steps"],["court-s","school-stair"],["w680493171-0","gate"]]:
 		var link: Array = by_id[pair[0]].rows
 		var flight: Array = by_id[pair[1]].rows
 		for side in [.2,.8]:

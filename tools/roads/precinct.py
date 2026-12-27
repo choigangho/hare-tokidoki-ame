@@ -63,6 +63,7 @@ def precinct(g):
     arm(east['id'],4,rows,stop)
     paving(g,by,rows[-1])
     forecourt(g,by)
+    door_landing(g,by)
 
 
 def forecourt(g,by):
@@ -202,3 +203,44 @@ def paving(g,by,west):
             section((299.68,219.69),(299.81,218.37),25.23),
             section((300.83,219.70),(300.94,218.38),25.235),
             door[:]])])
+
+
+def door_landing(g,by):
+    # N049 looks across the gutter into the narrow east alley. N046 shows
+    # the wall turning along the right edge of the flight. The south lane
+    # skirts the last steps, not underneath them.
+    stair=by['east-door']
+    z=stair['rows'][-1][2]
+    foot=section((306.077,223.775),(307.483,222.214),z)
+    stair['rows'][-1]=foot
+    stair['nodes'][1]=g.node(foot[:2],z)[0]
+    ring=[[305.65,224.60],[307.94,225.05],[308.26,225.29],[308.65,223.97],
+          [308.70,223.26],[307.60,222.28],[307.59,222.31],[306.18,223.88]]
+    origin=np.array([307.29,224.02])
+    joint=g.node(origin,z)[0]
+    def outlet(e,i,tail):
+        a,b=np.array(ring[i:i+2])
+        n=(b-a)/np.linalg.norm(b-a)
+        e.update(rows=[section(origin-.24*n,origin+.24*n,z),section(a,b,z)]+tail,
+                 mouth=i,shared_start=True,keep_sections=True,estimated=True,
+                 source='field: shrine_yard.EXIT + gate_lane / N049,N046,N040; mouth estimates')
+        e['nodes'][0]=joint
+    link=dict(id='door-foot',nodes=[joint,stair['nodes'][1]],kind='골목',layer=0,
+              steps=0,junction=ring,open_sides=[0,2,4,6])
+    outlet(link,6,[foot[:3]+foot[5:7]+foot[3:5]+[0,1]])
+    g.edges.append(link)
+    north=by['LN055:1']['rows'][0]
+    outlet(by['LN055:0'],0,[section((305.38,225.54),(307.64,225.99),22.58),
+                              section((305.10,226.24),(307.08,226.77),22.564),north.copy()])
+    east=by['LN056']
+    outlet(east,2,[section((308.79,225.58),(309.18,224.25),22.51),
+                   section((309.30,225.89),(309.69,224.51),22.38)
+                   ]+[r for r in east['rows'] if r[0]>309.7])
+    south=by['LN054']
+    outlet(south,4,[section((308.87,222.66),(307.32,221.77),22.60),
+                    section((308.93,221.96),(306.57,220.95),22.61),
+                    section((308.91,221.13),(306.72,220.18),22.63),
+                    section((308.81,220.22),(306.78,219.42),22.67),
+                    section((308.75,219.14),(306.90,218.52),22.69)
+                    ]+[r[:2]+[round(np.interp(r[1],[216,218.83],[r[2],22.69]),3)]+r[3:]
+                       for r in south['rows'] if r[1]<218.35])
