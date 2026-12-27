@@ -14,6 +14,8 @@ uniform float talk = .0;
 uniform float blink = .0;
 // 죽은 살빛 0~1. 얼굴 그림도 바뀐다
 uniform float pale = .0;
+// 젖은 진흙 속에서 희게 굳은 몸 0~1. 옷까지 같은 빛이 된다
+uniform float chalk = .0;
 // 피. 자리(처음 자세)와 퍼진 넓이(m) 여섯 군데. fresh 0 은 마른 피, 1 은 방금
 uniform vec4 blood[6];
 uniform float fresh = 1.;
@@ -88,6 +90,7 @@ void fragment() {
 		float cake = value(q*13.)*.6+value(q*47.)*.4;
 		c = mix(c,mix(vec3(.040,.025,.014),vec3(.115,.078,.048),value(q*60.)),mud*step(.68,cake+low+arm));
 	}
+	if (chalk>0.) c = mix(c,vec3(.50,.47,.39)*(.62+.38*value(at*22.))*(.75+.5*dot(c,vec3(.4))),chalk*.88);
 	ALBEDO = mix(c,c*.6,wet);
 	ROUGHNESS = clamp(mix(r,r*.45,wet),.05,1.);
 }
