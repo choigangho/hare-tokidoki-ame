@@ -113,7 +113,7 @@ func bathers() -> void:
 	if HareTaleMate.dressed("swim_man"):
 		laps(t.mate("swim_man"))
 	if HareTaleMate.dressed("swim_woman") and HareTaleMate.dressed("swim_woman2"):
-		t.chat(t.mate("swim_woman"),t.mate("swim_woman2"),Vector3(-8.2,Y-.55,14.2),70.,.9)
+		t.chat(t.mate("swim_woman"),t.mate("swim_woman2"),Vector3(-8.2,HareResortGrounds.DEEP,14.2),70.,.9)
 	if HareTaleMate.dressed("swim_man2"):
 		t.mate("swim_man2").stand(Vector3(6.4,Y+.02,9.75),0.,"Sitting_Idle_Loop")
 
