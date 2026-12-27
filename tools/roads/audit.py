@@ -618,6 +618,17 @@ def check(d):
     assert by_id['LN144']['steps']==10 and not any(r[7] for r in by_id['LN144']['rows'] if r[1]<81)
     assert len({by_id[k]['nodes'][0] for k in ('road73','road74','LN073:0','road76:2')})==1
     track=np.asarray(by_id['LN073:0']['rows'])
+    # Both side paths emerge from one landing surface each.
+    for lower,upper,spur in [('LN073:0','LN073:1','side27'),('LN073:1','LN073:2','upper-lane')]:
+        a,b,c=[by_id[k]['rows'] for k in (lower,upper,spur)]
+        assert by_id[spur]['shared_start'] and a[-1][:7]==b[0][:7]
+        assert a[-2][2]==a[-1][2]==b[1][2]==c[1][2]
+        assert c[1][3:7]==b[1][5:7]+a[-2][5:7]
+        faces=np.concatenate([bands(by_id[lower])[-5:],bands(by_id[upper])[:5],bands(by_id[spur])[1:6]])
+        faces=sh.set_precision(faces,.001)
+        landing=sh.union_all(faces,grid_size=.001)
+        assert landing.geom_type=='Polygon' and not landing.interiors
+        assert abs(sum(sh.area(faces))-landing.area)<1e-6
     apron=track[track[:,1]<137.8]
     assert not apron[:,7].any() and np.max(np.abs(np.diff(apron[:,2]))/np.linalg.norm(np.diff(apron[:,:2],axis=0),axis=1))<.20
     for low,high,z in [(131.3,133.5,4.91),(134.8,137.4,5.025)]:

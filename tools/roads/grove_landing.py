@@ -48,3 +48,61 @@ def connect(g):
     link['paving_sides']=[1,2,4,5]
     link['paving']=[bottom[3:5]+[h],bottom[5:7]+[h],[222.36,157.81,h],
                     lip[3:5]+[lip[2]],lip[5:7]+[lip[2]],[217.94,156.66,h]]
+
+
+def shrine_side(g):
+    """LN073. Follow the east rim of the landing, not a second floor."""
+    by={e['id']:e for e in g.edges}
+    if 'join78' not in by:return
+    low,high,side=[by[k] for k in ('LN073:0','LN073:1','side27')]
+    a,b=low['rows'],high['rows']
+    assert a[-1][:7]==b[0][:7] and not a[-2][7] and b[1][7]
+    # The landing extends past the node up to the next riser. Split
+    # that tread without shifting either nosing. The surveyed right
+    # edge is locally straight to within 3 mm.
+    a[-2][5:7]=[300.757,145.722]
+    b.insert(1,section((296.34,144.62),(300.339,146.580),8.77,
+                       center=(298.252,145.557)))
+    rows=[section((298.32,145.42),(298.604,144.838),8.77),
+          section(b[1][5:7],a[-2][5:7],8.77)]
+    # B2508: the house path has no paired GSI edges. Both the DEM
+    # and the main walk grid crest near 8.98 then fall to 8.84.
+    for x,y,u,v,h in [
+            (300.60,146.72,300.97,145.86,8.800),
+            (300.85,146.88,301.19,146.01,8.835),
+            (301.12,147.02,301.37,146.13,8.865),
+            (301.42,147.13,301.58,146.23,8.900),
+            (301.76,147.19,301.83,146.29,8.930)]:
+        rows.append(section((x,y),(u,v),h))
+    stations=[(302.30,8.966),(303.18,8.98),(304.94,8.97),(306.70,8.94),
+              (307.65,8.92),(308.85,8.90),(309.88,8.89),(311.13,8.86),(311.75,8.837)]
+    for row in side['rows']:
+        if row[0]<302.2:continue
+        row[2]=round(float(np.interp(row[0],*zip(*stations))),3)
+        rows.append(row)
+    side.update(nodes=[low['nodes'][1],side['nodes'][1]],rows=rows,shared_start=True,
+                keep_sections=True,estimated=True,
+                source='field: LN073 landing to B2508 / DEM1 + main walk grid / hidden width estimated')
+    g.edges.remove(by['join78'])
+    g.omit.append(['join78','LN073 중간참에 side27 직접 접속'])
+
+    # At the next landing upper_lane.FIRST starts inside the GSI
+    # outline. Recess the rim here, preserving every measured riser.
+    up=by['upper-lane']
+    c=by['LN073:2']['rows']
+    b[-1][5:7]=c[0][5:7]=[296.101,154.646]
+    b[-1][8]=c[0][8]=1
+    b.insert(-1,section((292.432,152.244),(296.368,154.087),13.47,
+                        center=(294.50,153.22)))
+    c.insert(1,section((292.07,153.419),(295.834,155.205),13.47,
+                        center=(293.952,154.336)))
+    # Round the outside of the turn over several treads instead of
+    # leaving two acute notches at the ends of the first nosing.
+    for rows,offsets in [(b[-3:-8:-1],[.248,.219,.147,.069,.018]),
+                         (c[2:5],[.149,.079,.021])]:
+        for tread,offset in zip(rows,offsets,strict=True):
+            tread[5:7]=np.round(tread[5:7]-offset*np.array([.9024,.4309]),3).tolist()
+            tread[8]=1
+    up['rows'].insert(1,section(c[1][5:7],b[-2][5:7],13.47))
+    up.update(shared_start=True,keep_sections=True,
+              source='field: upper_lane.py + w307858902 / recessed landing rim estimated')

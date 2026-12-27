@@ -448,22 +448,23 @@ func run() -> void:
 				fails += 1
 				print("SIDE DOOR BLOCK ",key," ",direction)
 			path.reverse()
-	for key in ["LN011:0","LN011:1"]:
-		for side in [.2,.8]:
-			var trace := PackedVector3Array()
-			var edge: Dictionary = by_id[key]
-			for i in [4,3,2,1]:
-				var index: int = edge.rows.size()-i if key=="LN011:0" else i
-				trace.append(tread_point(edge,index,side))
-			trace.append(lab.point(by_id["side11"].rows[0]))
-			for i in range(1,by_id["side11"].rows.size()):
-				trace.append(tread_point(by_id["side11"],i,side))
-			for direction in 2:
-				turns += 1
-				if not walk_path(trace):
-					fails += 1
-					print("WOODLAND BLOCK ",key," ",side," ",direction)
-				trace.reverse()
+	for branch in [["LN011:0","LN011:1","side11"],["LN073:0","LN073:1","side27"],["LN073:1","LN073:2","upper-lane"]]:
+		for key in [branch[0],branch[1]]:
+			for side in [.2,.8]:
+				var trace := PackedVector3Array()
+				var edge: Dictionary = by_id[key]
+				for i in [4,3,2,1]:
+					var index: int = edge.rows.size()-i if key==branch[0] else i
+					trace.append(tread_point(edge,index,side))
+				trace.append(lab.point(by_id[branch[2]].rows[0]))
+				for i in range(1,by_id[branch[2]].rows.size()):
+					trace.append(tread_point(by_id[branch[2]],i,side))
+				for direction in 2:
+					turns += 1
+					if not walk_path(trace):
+						fails += 1
+						print("LANDING BLOCK ",key," ",side," ",direction)
+					trace.reverse()
 	# N112. Enter the porch both from the upper stairs and downhill.
 	for key in ["LN087:0","LN087:lamp"]:
 		var edge: Dictionary = by_id[key]

@@ -237,6 +237,7 @@ def generate(cache,expand):
     import arcade_walk
     arcade_walk.connect(g)
     station_front.shop_row(g)
+    grove_landing.shrine_side(g)
     compact(g)
     g.save(area)
     return g
