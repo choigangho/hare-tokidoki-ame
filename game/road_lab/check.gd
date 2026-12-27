@@ -153,6 +153,19 @@ func run() -> void:
 					fails += 1
 					print("SEAM BLOCK ",pair," ",side," ",direction)
 				path.reverse()
+	# Both surveys now end at one cross section on the x=380 boundary.
+	for side in [.2,.8]:
+		var path := PackedVector3Array()
+		for row in by_id["LN089"].rows.slice(-12):
+			path.append(across(row,side))
+		for k in range(-2,-30,-1):
+			path.append(across(by_id["osm_307858878.0:0"].rows[k],1.0-side))
+		for direction in 2:
+			turns += 1
+			if not walk_path(path):
+				fails += 1
+				print("N092 BLOCK ",side," ",direction)
+			path.reverse()
 	# At N008 both arcs end at the drain. Change sides when leaving
 	# the fan-shaped stair landing in the reverse direction of LN128.
 	for side in [.2,.8]:
