@@ -11,6 +11,7 @@ var slope := HareSlope.new()
 var grave := HareGrave.new()
 var house := HareSunkenHouse.new()
 var bundle := HareBundle.new()
+var road := HareStoryRoad.new()
 var car := HareStoryCar.new()
 var guide := HareStoryPrompt.new()
 var air: Environment
@@ -26,8 +27,12 @@ var birds: AudioStreamPlayer
 var tint: ProceduralSkyMaterial
 ## 짐칸 받침이 쓰는 충돌 층
 const TRAY := 32
+## 트렁크에 실린 삽의 날 끝과 손잡이(차 기준)
+const TRUNK_SHOVEL := [Vector3(.50,.42,1.83),Vector3(-.50,.71,1.99)]
 var shell: StaticBody3D
 var tray: StaticBody3D
+## 시체와 함께 삽을 쥐고 끄는 중
+var toting := false
 var trunk_open := false
 var trunk_ready := false
 var day := 0.
@@ -49,6 +54,12 @@ var dice := RandomNumberGenerator.new()
 func _ready() -> void:
 	dice.seed = 2
 	weather()
+	# 운전 장면이 차를 세운 바로 그 갓길이다. 도로를 차 자리에 맞춰 놓는다.
+	road.wild = false
+	road.sky = false
+	road.transform = HareSlope.seat_of_car()*road.parked().affine_inverse()
+	add_child(road)
+	road.tend(HareStoryRoad.PARK.x,0.,100.)
 	add_child(slope)
 	slope.build(HareGrave.area())
 	add_child(grave)
@@ -56,8 +67,7 @@ func _ready() -> void:
 	add_child(house)
 	house.build()
 	add_child(car)
-	car.position = Vector3(5.7,.02,-3.95)
-	car.rotation.y = -PI/2.
+	car.transform = HareSlope.seat_of_car()
 	shell = car.solid()
 	shell.set_meta("surface","metal")
 	chute()
@@ -71,13 +81,12 @@ func _ready() -> void:
 	bundle.arms(lying,1.15,.9,.5)
 	body = HareBody.new()
 	add_child(body)
-	body.place(Vector3(.9,.06,-1.6),-2.05)
+	body.place(Vector3(.6,.06,-3.4),-2.2)
 	body.use = use
 	for shown: MeshInstance3D in body.figure.find_children("*","MeshInstance3D",true,false):
 		shown.layers = FIGURE
-	# 삽을 어디서 구할지 정할 때까지 임시로 빈터에 꽂아 둔다.
-	var by := clearing()+Vector3(1.3,0,2.1)
-	body.shovel.leave_at(Vector3(by.x,slope.ground(by.x,by.z)-.16,by.z),Vector3(.16,1.,.1))
+	# 그 사람이 들고 있던 삽. 날은 머리 쪽 바닥에 닿고 손잡이는 정강이에 걸쳐 있다.
+	place_shovel(car.global_transform*TRUNK_SHOVEL[0],car.global_transform*TRUNK_SHOVEL[1])
 	lights()
 	guide.body = body
 	add_child(guide)
@@ -94,9 +103,9 @@ func _ready() -> void:
 
 ## 마구 누르기 검사가 시작할 자리와 벗어나면 안 되는 범위
 func starts() -> Array[Vector3]:
-	var out: Array[Vector3] = [Vector3(1,.1,-1.6),Vector3(-6,.1,1)]
+	var out: Array[Vector3] = [Vector3(1,.1,-2.4),Vector3(-6,.1,1)]
 	for far: float in [8.,20.,30.,38.]:
-		var p := slope.on_trail(far)
+		var p := slope.on_hollow(far)
 		out.append(Vector3(p.x,slope.ground(p.x,p.y)+.12,p.y))
 	for p: Vector3 in [Vector3(0,HareSunkenHouse.FLOOR,1),Vector3(3,HareSunkenHouse.FLOOR,-.5),Vector3(-3.2,HareSunkenHouse.YARD,0),Vector3(-1,HareSunkenHouse.LOFT,.4)]:
 		out.append(house.at(p.x,p.y+.06,p.z))
@@ -331,6 +340,9 @@ func _physics_process(dt: float) -> void:
 	offer = Callable()
 	follow(dt)
 	leave_trunk()
+	body.shovel.loose = tray==null
+	bring_shovel()
+	press()
 	shake(dt)
 	drop_in(dt)
 	body.collision_mask = 1|(16 if stage==Stage.OUT else 0)|(2 if body.act!=HareBody.Act.HAUL and not close_to_bundle(.36) else 0)
@@ -402,7 +414,8 @@ func choose() -> void:
 		if nearest(hole)<1.35 and close_to_bundle(1.1):
 			suggest("E  구멍으로 밀어 넣기",shove_in)
 			return
-	if body.shovel.held:
+	var at_place := flat(here,clearing())<4.6
+	if body.shovel.held and at_place:
 		stage = maxi(stage,Stage.DIG) as Stage
 	if stage in [Stage.DIG,Stage.ROOF] and grave.patch_near(here):
 		var n := grave.pick(looked())
@@ -414,7 +427,16 @@ func choose() -> void:
 			guide.hint = "F  흙 떠서 덮기"
 		elif stage in [Stage.DIG,Stage.ROOF] and grave.inside(here):
 			guide.hint = "F  땅 파기" if not grave.ready_to_break() else "F  판자 깨기"
-		return
+		if stage!=Stage.HAUL:
+			return
+	elif stage==Stage.HAUL and at_place and body.shovel.near() and flat(here,ankles)<1.6:
+		# 끌고 온 자리에서는 몸보다 삽을 보고 있을 때 삽을 든다.
+		var eye := body.now.origin
+		var seen := -body.now.basis.z
+		var middle := body.shovel.stuck_at*Vector3(0,.5,0)
+		if seen.dot((middle-eye).normalized())>seen.dot((ankles-eye).normalized()):
+			suggest("E  삽 들기",func() -> void: body.shovel.hand_or_plant())
+			return
 	if trunk_ready and flat(here,ankles)<1.25 and absf(ankles.y-here.y)<1.4 and facing(ankles,.1) and stage<Stage.COVER:
 		suggest("E  발목 잡고 끌기",grab_bundle)
 
@@ -464,7 +486,74 @@ func leave_trunk() -> void:
 
 func grab_bundle() -> void:
 	bundle.still(false)
-	body.haul.begin(bundle)
+	var shovel := body.shovel
+	toting = stage==Stage.HAUL and (shovel.held or shovel.model.visible and shovel.stuck_at.origin.distance_to(bundle.middle())<1.9)
+	if body.haul.begin(bundle):
+		shovel.held = false
+		shovel.model.visible = true
+	else:
+		toting = false
+
+# --- 삽 옮기기. 오른손에 발목과 자루를 함께 쥐고, 날은 끌려오는 사람 배 위에 얹힌다. ---
+
+func place_shovel(tip: Vector3,grip: Vector3) -> void:
+	var shovel := body.shovel
+	shovel.held = false
+	shovel.model.visible = true
+	shovel.stuck_at = Transform3D(shovel.frame(grip-tip,Vector3.UP),tip)
+	shovel.model.global_transform = shovel.stuck_at
+
+func bring_shovel() -> void:
+	if not toting:
+		return
+	var two := bundle.grips()
+	var right := body.now.basis.x
+	var hand := two[0] if two[0].dot(right)>two[1].dot(right) else two[1]
+	var long := HareBodyShovel.LONG
+	if body.act==HareBody.Act.HAUL:
+		var back := bundle.middle()-hand
+		back.y = 0.
+		var grip := hand-back.normalized()*.14+Vector3.UP*.07
+		var way := (bundle.middle()+Vector3.UP*.24-grip).normalized()
+		var was: Transform3D = body.shovel.model.global_transform
+		var now := Transform3D(body.shovel.frame(-way,Vector3.UP),grip+way*long)
+		place_shovel_at(was.interpolate_with(now,.25))
+		return
+	toting = false
+	if tray:
+		place_shovel(car.global_transform*TRUNK_SHOVEL[0],car.global_transform*TRUNK_SHOVEL[1])
+		return
+	# 놓으면 몸 옆 땅에 눕는다.
+	var along := bundle.middle()-hand
+	along.y = 0.
+	along = along.normalized()
+	var out := right-along*right.dot(along)
+	out.y = 0.
+	var ends: Array[Vector3] = []
+	for far: float in [long,0.]:
+		var p := hand+out.normalized()*.42+along*far
+		var hit := body.ray(p+Vector3.UP*.8,p+Vector3.DOWN*1.6)
+		p.y = (hit.position.y if not hit.is_empty() else p.y-.4)+.035
+		ends.append(p)
+	place_shovel(ends[0],ends[1])
+	body.sound.step("metal",.3)
+
+# 몸이 헤치고 들어간 덤불은 옆으로 벌어지고, 시체가 쓸고 간 자리는 누운 채로 남는다.
+func press() -> void:
+	var feet := body.global_position
+	var rows: Array[Vector4] = [Vector4(feet.x,feet.y,feet.z,.62)]
+	if tray==null:
+		for p: Vector3 in [(bundle.grips()[0]+bundle.grips()[1])*.5,bundle.middle(),bundle.parts["head"].global_position]:
+			rows.append(Vector4(p.x,p.y,p.z,.5))
+		if body.act==HareBody.Act.HAUL:
+			slope.flatten(bundle.middle(),(bundle.grips()[0]+bundle.grips()[1])*.5-bundle.middle())
+	while rows.size()<4:
+		rows.append(Vector4(0,-99,0,.1))
+	slope.thicket.set_shader_parameter("press",rows)
+
+func place_shovel_at(at: Transform3D) -> void:
+	body.shovel.stuck_at = at
+	body.shovel.model.global_transform = at
 
 # --- 기와 ---
 
@@ -690,6 +779,8 @@ func shove_in() -> void:
 	body.sound.thud("leaves",.4)
 	body.sense.hit(Vector3(0,-.4,-.5),Vector3(-.35,0,.1),.12)
 	var hole := grave.hole_middle()
+	var across := flat(bundle.middle(),hole)<.4
+	var force := across and pushes>2
 	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tween.tween_method(func(t: float) -> void:
 		body.bend = sin(t*PI)
@@ -704,7 +795,16 @@ func shove_in() -> void:
 				var push := Vector3(gap.x,0,gap.z).normalized()*lerpf(17.,9.,clampf(level,0.,1.))
 				if level>.45:
 					push.y = 4.2
+				# 허리가 구멍에 걸쳐 누우면 접어서 넣는다. 팔다리와 머리는 들리고 허리는 눌린다.
+				if across:
+					push.y = 15. if level>.3 else -16.
+				# 두 번 밀어도 걸려 있으면 구멍 턱을 비집고 들어간다.
+				if force:
+					push.y = -14.
+				part.set_collision_mask_value(1,not force or level>1.)
 				part.apply_central_force(push*part.mass*sin(t*PI))
+			else:
+				part.set_collision_mask_value(1,true)
 			if part.global_position.distance_to(body.global_position)<least:
 				least = part.global_position.distance_to(body.global_position)
 				close = part.global_position
@@ -713,7 +813,9 @@ func shove_in() -> void:
 		,0.,1.,.95)
 	tween.tween_callback(func() -> void:
 		body.bend = 0.
-		body.figure.grasp = [])
+		body.figure.grasp = []
+		for label: String in bundle.parts:
+			(bundle.parts[label] as RigidBody3D).set_collision_mask_value(1,true))
 
 func close_roof() -> void:
 	body.busy = 3.4

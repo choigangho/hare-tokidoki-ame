@@ -11,6 +11,8 @@ const DONE := 2.3
 const BLADE := .29
 const LONG := 1.06
 const REACH := 2.4
+## 지금 집을 수 있는지. 장면이 끈다.
+var loose := true
 var body: HareBody
 var held := false
 var stuck_at := Transform3D.IDENTITY
@@ -131,7 +133,7 @@ func clod() -> Node3D:
 # --- 들기와 꽂아 두기 ---
 
 func near() -> bool:
-	return not held and model.visible and body.global_position.distance_to(stuck_at.origin)<1.5
+	return loose and not held and model.visible and body.global_position.distance_to(Geometry3D.get_closest_point_to_segment(body.global_position,stuck_at.origin,stuck_at*Vector3(0,LONG,0)))<1.5
 
 func hand_or_plant() -> bool:
 	if near():
