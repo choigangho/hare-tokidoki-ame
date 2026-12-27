@@ -5,6 +5,7 @@ extends HareStoryFilm
 const RUN := [[0.,22.,13.],[6.5,120.,13.],[11.5,178.,13.],[16.,263.,13.],[19.3,366.,13.],[24.8,424.,13.],[29.8,436.,13.]]
 const STOP := 5.6
 var road := HareStoryRoad.new()
+var slope := HareSlope.new()
 var car := HareStoryCar.new()
 var me := HareStoryPerson.make("husband")
 var p: HareStoryActing
@@ -13,7 +14,12 @@ var tails := SpotLight3D.new()
 var winks: Array[OmniLight3D] = []
 
 func set_stage() -> void:
+	# 차를 세우는 갓길의 비탈은 새벽 산 놀이에서 시체를 끌고 오르는 바로 그 비탈이다.
+	road.wild = false
 	add_child(road)
+	add_child(slope)
+	slope.transform = HareSlope.seat(road)
+	slope.build(Rect2())
 	add_child(car)
 	car.furnish()
 	car.room.belt()

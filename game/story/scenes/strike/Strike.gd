@@ -314,7 +314,7 @@ func gaze(t: float) -> Vector3:
 		return screen
 	if t<55.3:
 		return screen.lerp(up,HareStoryActing.ease_in((t-53.)/.45))
-	return up.lerp(lying+Vector3(0,1.25,0),HareStoryActing.ease_in((t-55.3)/.35)).lerp(Vector3(-1.2,.9,0.),HareStoryActing.ease_in((t-56.3)/.4))
+	return up.lerp(lying+Vector3(0,.55,0),HareStoryActing.ease_in((t-55.7)/.4))
 
 func touch(t: float,far: float) -> Vector3:
 	var chest := m.spot("spine_03")+Vector3(.10,.14,0)-Vector3(.35,0,.94)*(far-.04)

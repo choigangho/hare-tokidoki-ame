@@ -181,7 +181,7 @@ func pavement() -> void:
 			var b := bay(s)
 			return [Vector2(-3.95,.10*(1.-b)),Vector2(-3.80,.10*(1.-b)),Vector2(-3.78,-.12*(1.-b)),Vector2(-3.42,-.12*(1.-b)),Vector2(-3.40,.0),Vector2(-3.25,.0)],part[0],part[1],2.,concrete)
 	var earth := surface("p_soil_weedy",1.6,Color(.50,.50,.44),.95)
-	sweep(func(s: float) -> Array: return [Vector2(-3.95-4.2*bay(s),.03),Vector2(-3.9,.012)],PULL-36.,PULL+32.,1.,surface("gravel",1.2,Color(.24,.23,.21),.95))
+	sweep(func(s: float) -> Array: return [Vector2(-3.95-5.25*bay(s),.03),Vector2(-3.9,.012)],PULL-36.,PULL+32.,1.,surface("gravel",1.2,Color(.24,.23,.21),.95))
 	for part: Array in [[FROM,MOUTH.x],[MOUTH.y,TO]]:
 		sweep(func(s: float) -> Array: return [Vector2(3.25,.0),Vector2(4.6,.03+.05*sin(s*.9)),Vector2(7.,-1.0),Vector2(14.,-6.),Vector2(30.,-17.)],part[0],part[1],2.,earth,true)
 
