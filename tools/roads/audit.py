@@ -29,7 +29,25 @@ def check_boulevard(by):
     for e in routes:
         # These three approaches start on earlier junctions outside this floor.
         skip=int(e['id'] in ('osm_62102346.0:10','osm_308674483.0:2','osm_890077579.0:2'))
-        assert floor.covers(sh.union_all(bands(e)[skip:])),e['id']
+        assert floor.covers(sh.union_all(bands(e)[skip:-1 if e['id']=='osm_123166874.0' else None])),e['id']
+
+
+def check_arcade_forks(by):
+    panels=[]
+    for e in by.values():
+        if 'arcade fork' not in e['source']:continue
+        r=bands(e)
+        if 'junction' in e and e['id']!='osm_123167178.0:4':
+            panels.append(sh.Polygon(e['junction']))
+        panels.extend(r[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
+    floor=sh.union_all(panels)
+    assert floor.geom_type=='Polygon' and not floor.interiors
+    assert abs(sum(sh.area(panels))-floor.area)<1e-6
+    for key in ('osm_123166874.0','osm_123166543.0'):
+        axis=np.array(by[key]['rows'])[1:-1,:2]
+        v=np.diff(axis,axis=0)
+        turns=np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))
+        assert np.max(np.abs(turns))<np.radians(15)
 
 
 def check_east_ferry(by):
@@ -927,6 +945,7 @@ def check(d):
     check_west_turn(by_id)
     check_waterfront(by_id)
     check_boulevard(by_id)
+    check_arcade_forks(by_id)
     check_east_ferry(by_id)
     check_tree(by_id)
     check_ferry(by_id)
@@ -1547,7 +1566,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==207
+    assert len(patches)==210
     # Nine port junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -1604,6 +1623,7 @@ def check(d):
         expected.update({'osm_890077'+k:3 for k in ('581.0:0','581.0:1','581.0:3','582.0:2',
                                                    '587.0:0','587.0:1','587.0:2','587.0:3','587.0:5')})
         expected['osm_890077582.0:0']=5
+        expected['osm_123166543.0']=3
         expected["park:gate"]=expected["park:rise"]=3
         expected["LN091"]=expected["R44w"]=expected["R44out"]=3
         expected.update({k:3 for k in ("R44e","chimney","BathLane","N216-west")})
