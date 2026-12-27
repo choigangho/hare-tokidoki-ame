@@ -496,6 +496,8 @@ class Graph:
         east_hairpin_29.fit(self,nodes)
         import east_hill_loop
         east_hill_loop.fit(self,nodes)
+        import east_tree_ridge
+        east_tree_ridge.fit(self,nodes)
         import gable_forks
         gable_forks.fit(self,nodes)
         import temple_turn

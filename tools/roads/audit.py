@@ -783,6 +783,22 @@ def check_quay(roads):
     assert abs(sum(sh.area(panels))-surface.area)<1e-6
 
 
+def check_wooded_ridge(by):
+    assert 'osm_1463673888.0:1' not in by
+    assert by['osm_234829112.1:1']['steps']==8
+    faces=[]
+    for key in ('gsi_rdcl_124.0','join94','osm_1463673888.0:0','osm_1463673888.0:2',
+                *(f'gsi_rdcl_48.0:{i}' for i in range(4)),
+                *(f'osm_234829112.1:{i}' for i in range(2)),
+                *(f'osm_234829113.0:{i}' for i in range(1,5))):
+        e=by[key]
+        if 'junction' in e:faces.append(sh.Polygon(e['junction']))
+        faces.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
+    joined=sh.union_all(faces)
+    assert joined.geom_type=='Polygon' and len(joined.interiors)==2
+    assert abs(sum(sh.area(faces))-joined.area)<1e-6
+
+
 def check_ridge(by):
     assert 'join100' not in by
     panels=[]
@@ -955,6 +971,7 @@ def check(d):
     check_market_bridge(by_id)
     check_rail_walk(by_id)
     check_saddle(by_id)
+    check_wooded_ridge(by_id)
     check_ridge(by_id)
     check_quay(roads)
     check_arcade_gate(by_id)
@@ -1637,7 +1654,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==214
+    assert len(patches)==221
     # Nine port junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -1731,6 +1748,7 @@ def check(d):
         expected.update({k:3 for k in ('osm_123166756.0:1','osm_1151227577.0:1')})
         expected.update({k:3 for k in ('R33e','R39','ridge-link','LN081','w958107797-west','LN112','LN050','LN033','upper-east','LN118','shrine-elbow','LN087:0','LN047','LN013')})
         expected.update({k:3 for k in ("osm_308674460.0:1","osm_62102346.0:1","osm_62102346.0:2","osm_62102346.0:3","osm_62102346.0:4","osm_123166595.0:1","osm_123166595.0:2")})
+        expected.update({"gsi_rdcl_48.0:1":3,"gsi_rdcl_48.0:2":3,"osm_234829113.0:1":3,"osm_234829113.0:2":3,"osm_234829113.0:3":3,"osm_234829113.0:4":3})
         mouths=[e['mouth' if e['nodes'][0]==n else 'end_mouth'] for e in arms]
         assert len(arms)==expected.get(owner['id'],4) and sorted(mouths)==sorted(owner['open_sides'])
         grid=d['ground']
