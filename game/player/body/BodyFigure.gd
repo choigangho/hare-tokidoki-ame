@@ -243,12 +243,13 @@ func _process(dt: float) -> void:
 		if kind=="slide":
 			veil = .5
 	settle(kind)
-	if kind in ["walk","jog","sprint","crouch","crouch_idle","idle","dig"]:
+	if kind in ["walk","jog","sprint","crouch","crouch_idle","idle","dig","haul"]:
 		feet.place(kind,dt)
 		body.shovel.stamp(self)
 		body.shovel.carry(self)
 	else:
 		feet.forget()
+	hold_out()
 	if kind!="slide":
 		palms = [Vector3.INF,Vector3.INF]
 	splash_out(kind)
@@ -271,6 +272,18 @@ func _process(dt: float) -> void:
 	for i in range(skeleton.get_bone_count()):
 		last_pose.append(skeleton.get_bone_pose_rotation(i))
 	last_hips = skeleton.get_bone_pose_position(bone.pelvis)
+
+## 장면에서 물건을 만질 때 왼손과 오른손이 닿을 자리. 비우면 쓰지 않는다.
+var grasp: Array[Vector3] = []
+
+func hold_out() -> void:
+	if grasp.size()<2 or body.act!=HareBody.Act.WALK:
+		return
+	var ahead := Vector3(-sin(body.look.x),0,-cos(body.look.x))
+	var side := Vector3(cos(body.look.x),0,-sin(body.look.x))
+	for left in [true,false]:
+		var s := -1. if left else 1.
+		arm(left,grasp[0 if left else 1],(ahead+Vector3.DOWN*.2-side*s*.2).normalized(),(-side*s*.7+Vector3.DOWN*.5).normalized(),side*s+Vector3.DOWN*.6-ahead*.3,.45)
 
 func pick() -> String:
 	var speed := Vector2(body.velocity.x,body.velocity.z).length()
@@ -295,6 +308,7 @@ func pick() -> String:
 		HareBody.Act.CLIMB: return "air" if body.hop else ("slant_off" if body.climb_off else ("brim" if body.brim else "climb"))
 		HareBody.Act.SETTLE: return "settle"
 		HareBody.Act.DIG: return "dig"
+		HareBody.Act.HAUL: return "haul"
 	return "squeeze"
 
 func settle(kind: String) -> void:
@@ -303,7 +317,7 @@ func settle(kind: String) -> void:
 	var yaw := body.look.x
 	var ahead := Vector3(-sin(yaw),0,-cos(yaw))
 	var side := Vector3(cos(yaw),0,-sin(yaw))
-	if kind in ["lie","slide","rise","slant","slant_off","brim","ladder","rope","climb","settle","dig"] or kind.begins_with("fall"):
+	if kind in ["lie","slide","rise","slant","slant_off","brim","ladder","rope","climb","settle","dig","haul"] or kind.begins_with("fall"):
 		ahead = Vector3(-sin(body.facing),0,-cos(body.facing))
 		side = Vector3(cos(body.facing),0,-sin(body.facing))
 	elif kind=="squeeze":
@@ -357,6 +371,7 @@ func settle(kind: String) -> void:
 		"rope": on_rope(at,ahead,side,step)
 		"settle": step_off(at,ahead,side)
 		"dig": body.shovel.pose_figure(self,at,ahead,side)
+		"haul": body.haul.pose_figure(self,ahead,side)
 		"climb": over(at,ahead,side,shift)
 		"squeeze":
 			base("Walk_Loop",.12+sin(step*TAU)*.05)

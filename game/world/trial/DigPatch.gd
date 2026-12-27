@@ -57,6 +57,10 @@ func inside(p: Vector3) -> bool:
 	var far := count*CELL-edge
 	return p.x-position.x>edge and p.z-position.z>edge and p.x-position.x<far and p.z-position.z<far
 
+## 묻힌 단단한 것을 칠 때 나는 소리(BodySound.play_made)
+func knock_sound(_p: Vector3) -> String:
+	return "tile"
+
 ## 묻힌 것까지 남은 흙 두께
 func cover(p: Vector3) -> float:
 	cover_was = maxf(0.,height(p)-float(buried.call(p.x,p.z)))

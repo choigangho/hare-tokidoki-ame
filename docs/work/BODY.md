@@ -7,6 +7,7 @@
 "$bin" --path game res://world/trial/BodyHill.tscn   # 산길·땅 파는 빈터·밧줄·둥근 관
 "$bin" --path game res://world/trial/BodyShaft.tscn  # 45도로 기운 콘크리트 통로와 손잡이
 "$bin" --path game res://story/resort/Playroom.tscn  # 놀이방 미로·볼풀·숨은 통로
+"$bin" --path game res://story/mountain/Dawn.tscn    # 새벽 산: 시체 끌기·삽질·묻힌 집
 ```
 
 | 키 | 하는 일 |
@@ -31,6 +32,7 @@
 - `BodySense.gd` 카메라 반응과 패드 진동(`strength`로 줄이거나 끈다), `BodyFigure.gd` 보이는 몸, `BodySound.gd` 소리, `BodyHold.gd` 사다리와 밧줄, `BodyGuide.gd` 안내와 바깥 시점.
 - `BodyFeet.gd` 울퉁불퉁한 땅의 발: 디딘 발은 떼기 전까지 땅에 고정하고, 드는 발만 다음 자리로 옮긴다. 낮은 쪽 발에 맞춰 골반을 내린다.
 - `BodyShovel.gd` 삽질, `game/world/trial/DigPatch.gd` 파이는 땅(높이표). 다른 땅을 파게 하려면 충돌 모양에 `dig` 메타로 이 땅을 단다. 판 흙은 옆에 쌓이고 가파르면 흘러내린다. 묻힌 기와에 닿으면 삽이 튕기고 이어 파기가 멈춘다.
+- `BodyHaul.gd` 무거운 것 끌기. 짐은 실제 물리로 따라오고, 걸리면 몸도 멈추며 두 손을 들어 올려 턱을 넘긴다. 짐이 갖출 함수는 파일 맨 위에 있다.
 - 기운 통로의 손잡이는 `HareBodyHold.staples(바닥, 내려가는 쪽, 길이, 기울기, 위에서 설 자리)`로 단다. 천장까지 1m 남짓한 좁은 통로에 맞춘 자세다. 통로 바닥은 옆벽보다 넓게 깐다(Jolt 에서 모서리로 새는 것을 막음).
 - 몸 모형과 걷는 동작은 `game/assets/characters/body/UAL1_Standard.glb`(Quaternius Universal Animation Library, CC0).
 
@@ -45,4 +47,4 @@
 "$bin" --headless --path game --fixed-fps 60 res://world/trial/BodyYard.tscn -- --check --seed 1 --minutes 10   # BodyHill 도 같다
 ```
 
-`game/tests/BodyPlay.gd`는 키와 마우스 입력만 넣어 몸을 직접 몰아 보는 도구다. 폴더의 `cmd.txt`에 `+Shift W:2 -Shift mouse:400,0:0.4 Space snap`처럼 적으면 그만큼 움직이고 사진과 상태를 남긴다. `--film 파일`로 같은 입력을 다시 틀어 영상으로 찍는다. 그래픽카드가 없으면 맨 앞에 `sharp:.65`를 넣고 `--fixed-fps 30`으로 찍는다(약 네 배 빠름). `side:2.8`은 옆벽을 잘라 몸 자세를 보여 준다. `draw:0`과 `draw:1` 사이는 그리지 않고 지나간다. `go:x,z`는 그 자리까지 마우스로 방향을 잡고 W로 걸어가며, 2초 동안 가까워지지 않으면 `막힘`으로 적는다.
+`game/tests/BodyPlay.gd`는 키와 마우스 입력만 넣어 몸을 직접 몰아 보는 도구다. 폴더의 `cmd.txt`에 `+Shift W:2 -Shift mouse:400,0:0.4 Space snap`처럼 적으면 그만큼 움직이고 사진과 상태를 남긴다. `--film 파일`로 같은 입력을 다시 틀어 영상으로 찍는다. 그래픽카드가 없으면 맨 앞에 `sharp:.65`를 넣고 `--fixed-fps 30`으로 찍는다(약 네 배 빠름). `side:2.8`은 옆벽을 잘라 몸 자세를 보여 준다. `draw:0`과 `draw:1` 사이는 그리지 않고 지나간다. `go:x,z`는 그 자리까지 마우스로 방향을 잡고 W로 걸어가며, 2초 동안 가까워지지 않으면 `막힘`으로 적는다. `to:x,z:S`는 같은 일을 뒷걸음으로 한다(짐을 끌 때).

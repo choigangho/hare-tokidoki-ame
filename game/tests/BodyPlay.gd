@@ -3,7 +3,7 @@ extends Node
 ## 실행: Godot --path game --fixed-fps 60 res://world/trial/BodyYard.tscn -- --play 폴더 [--film 기록파일]
 ## 폴더의 cmd.txt 를 읽고 done.txt 에 답한다. 한 줄 예: "W:1.5 +Shift W:2 -Shift mouse:400,-50:0.4 Space snap"
 const NAMES := {"Shift":KEY_SHIFT,"Space":KEY_SPACE,"Esc":KEY_ESCAPE}
-const STATES := ["걷기","공중","미끄러짐","넘어짐","일어남","매달림","넘어가기","틈","내려서기","삽질"]
+const STATES := ["걷기","공중","미끄러짐","넘어짐","일어남","매달림","넘어가기","틈","내려서기","삽질","끌기"]
 var yard: Node
 var folder := ""
 var film := false
@@ -21,6 +21,11 @@ var pad: Label
 var holding := {}
 var across: Camera3D
 var across_far := 0.
+# to:x,z 로 갈 자리와 누를 키, 남은 시간
+var goal := Vector2.INF
+var goal_key := ""
+var goal_near := .35
+var goal_time := 0
 ## go:x,z 로 걸어가는 중인 자리와 남은 시간, 이만큼 가까우면 다 온 것
 var target := Vector2.INF
 var patience := 0.
@@ -41,7 +46,7 @@ func _ready() -> void:
 		show_keys()
 	else:
 		get_tree().paused = true
-		RenderingServer.render_loop_enabled = false
+		drawing(false)
 
 func key(label: String,down: bool) -> void:
 	var event := InputEventKey.new()
@@ -87,6 +92,9 @@ func _physics_process(_dt: float) -> void:
 	if b.act!=last_act:
 		last_act = b.act
 		say("  %.2fs → %s"%[frame/60.,report()])
+	if goal.is_finite():
+		steer()
+		return
 	if target!=Vector2.INF:
 		walk_on()
 		return
@@ -101,15 +109,30 @@ func _physics_process(_dt: float) -> void:
 				held_now = ""
 			drag = Vector2.ZERO
 		return
-	while not queue.is_empty() and left==0 and target==Vector2.INF:
+	while not queue.is_empty() and left==0 and not goal.is_finite() and target==Vector2.INF:
 		run(queue.pop_front())
-	if queue.is_empty() and left==0 and target==Vector2.INF:
+	if queue.is_empty() and left==0 and not goal.is_finite() and target==Vector2.INF:
 		if film:
 			get_tree().quit()
 			return
 		busy = false
 		say("끝: "+report())
 		finish.call_deferred()
+
+# 사람이 하듯 가려는 쪽으로 마우스를 천천히 돌리며 앞(W)이나 뒤(S)로 걷는다.
+func steer() -> void:
+	var b: HareBody = yard.body
+	var by := goal-Vector2(b.global_position.x,b.global_position.z)
+	goal_time -= 1
+	if by.length()<goal_near or goal_time<=0:
+		key(goal_key,false)
+		say("  %.2fs %s: %s"%[frame/60.,"닿음" if goal_time>0 else "못 닿음",report()])
+		goal = Vector2.INF
+		return
+	var turn := wrapf(atan2(-by.x,-by.y)+(PI if goal_key=="S" else 0.)-b.look.x,-PI,PI)
+	mouse(Vector2(clampf(-turn*28.,-14.,14.),0))
+	if absf(turn)<.5 and not holding.has(goal_key):
+		key(goal_key,true)
 
 func run(word: String) -> void:
 	var parts := word.split(":")
@@ -118,7 +141,7 @@ func run(word: String) -> void:
 		snap()
 	elif head=="draw":
 		# 영상에서 가는 길은 그리지 않고 빨리 지나간다. draw:0 끄기, draw:1 켜기.
-		RenderingServer.render_loop_enabled = parts[1]=="1"
+		drawing(parts[1]=="1")
 		print("[draw] %s %d"%[parts[1],Engine.get_process_frames()])
 	elif head=="sharp":
 		# 그래픽카드 없는 곳에서 영상을 빨리 찍을 때만 쓴다. 같은 모습에 가장자리만 거칠다.
@@ -130,6 +153,13 @@ func run(word: String) -> void:
 		look_across(float(parts[1]))
 	elif head=="every":
 		every = int(float(parts[1])*60.)
+	elif head=="to":
+		# to:x,z[:키[:초[:가까이]]] 그 자리까지 간다. 키가 S 면 등지고 뒷걸음으로 간다.
+		var spot := parts[1].split(",")
+		goal = Vector2(float(spot[0]),float(spot[1]))
+		goal_key = parts[2] if parts.size()>2 else "W"
+		goal_time = int((float(parts[3]) if parts.size()>3 else 20.)*60.)
+		goal_near = float(parts[4]) if parts.size()>4 else .35
 	elif head=="go":
 		# 마우스로 그쪽을 보며 W 를 누르고 간다. go:x,z 또는 go:x,z,가까운 거리. 2초 동안 가까워지지 않으면 막힌 것으로 적는다.
 		var spot := parts[1].split(",")
@@ -218,9 +248,17 @@ func _process(_dt: float) -> void:
 	busy = true
 	get_tree().paused = false
 
+# 그리기 고리를 꺼도 화면이 그려지는 일이 있어 3D 를 함께 끈다. 나무가 많은 장면에서는 이것이 거의 모든 시간이다.
+func drawing(on: bool) -> void:
+	RenderingServer.render_loop_enabled = on
+	get_viewport().disable_3d = not on
+
 func snap() -> void:
+	var off := get_viewport().disable_3d
+	get_viewport().disable_3d = false
 	RenderingServer.force_draw(false)
 	get_viewport().get_texture().get_image().save_jpg(folder.path_join("s%02d.jpg"%shots),.85)
+	get_viewport().disable_3d = off
 	say("  %.2fs 사진 %d: %s"%[frame/60.,shots,report()])
 	shots += 1
 
