@@ -131,7 +131,7 @@ func root(kind: String,line: PackedVector3Array,thick: PackedFloat32Array,solid 
 	for i in range(line.size()-1):
 		for k in range(8):
 			var four := [rings[i][k],rings[i][k+1],rings[i+1][k+1],rings[i+1][k]]
-			for c: int in [0,1,2,0,2,3]:
+			for c: int in [0,2,1,0,3,2]:
 				made.set_normal((four[c]-line[i+(1 if c>1 else 0)]).normalized())
 				made.add_vertex(four[c])
 
