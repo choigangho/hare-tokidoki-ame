@@ -171,5 +171,5 @@ void fragment() {
 	EMISSION = vec3(1.,.93,.80)*lit*shine.x*smoothstep(.10,.0,bulb)+vec3(1.,.035,.015)*red*(1.-amber)*shine.y*ribs+vec3(1.,.36,.03)*(amber*ribs+lit*smoothstep(lamp.x+lamp.z*.74,lamp.x+lamp.z*.78,f.x))*shine.z;
 	if (!FRONT_FACING || part==3) { EMISSION = vec3(0.); ROUGHNESS = .8; ALBEDO = vec3(.015); METALLIC = 0.; }
 	// 뚫린 창으로 보이는 안쪽: 천장 천과 문 안쪽
-	if (!FRONT_FACING && clear>.5) { ROUGHNESS = .9; ALBEDO = mix(vec3(.030,.031,.033),vec3(.20,.195,.18),smoothstep(body.z+.02,body.z+.05,at.y)); }
+	if (!FRONT_FACING && clear>.5) { ROUGHNESS = .9; ALBEDO = mix(vec3(.030,.031,.033),vec3(.20,.195,.18),smoothstep(body.z+.02,body.z+.05,at.y))*mix(1.,.10,smoothstep(.75,1.05,at.z)); }
 }
