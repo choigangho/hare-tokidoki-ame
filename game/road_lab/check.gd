@@ -711,6 +711,26 @@ func run() -> void:
 						fails += 1
 						print("LANDING BLOCK ",key," ",side," ",direction)
 					trace.reverse()
+	# N131: walk both sides from the upper-lane landing onto the ramp
+	# and turn into each exit. Include the school-to-alley turn too.
+	for pair in [["LN073:2","LN051"],["LN073:2","LN059"],["LN051","LN059"]]:
+		for side in [.2,.8]:
+			var trace := PackedVector3Array()
+			var approach: Dictionary = by_id[pair[0]]
+			var exit_arm: Dictionary = by_id[pair[1]]
+			for i in range(1,approach.rows.size()-1):
+				trace.append(tread_point(approach,i,side))
+			trace.append(lab.point(approach.rows[-1]))
+			for i in range(1,exit_arm.rows.size()-1):
+				var outward: bool = pair[1]=="LN059"
+				var idx: int = i if outward else exit_arm.rows.size()-1-i
+				trace.append(tread_point(exit_arm,idx,side if outward else 1.0-side))
+			for direction in 2:
+				turns += 1
+				if not walk_path(trace):
+					fails += 1
+					print("SHRINE TOP BLOCK ",pair," ",side," ",direction)
+				trace.reverse()
 	# Both sides of the upper fork, including the former 16 cm overlap.
 	for key in ["LN036","LN087:1"]:
 		var flight: Dictionary = by_id[key]

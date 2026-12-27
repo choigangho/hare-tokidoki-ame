@@ -825,7 +825,19 @@ def check(d):
     tiles=[*bands(by_id['tile-s']),*bands(by_id['tile-n'])]
     assert sh.union_all(tiles).buffer(.001).covers(sh.union_all(bands(by_id['entry'])))
     ring=lane['paving']
-    pieces=tiles+list(bands(lane)[:-1])
+    pieces=tiles+list(bands(lane)[1:-1])+[sh.Polygon(lane['junction'])]
+    pieces.extend(bands(by_id['LN051'])[1:-1])
+    upper=by_id['LN073:2']
+    pieces.extend(bands(upper)[:-1])
+    steps=np.array(upper['rows'][:-1])
+    noses=np.flatnonzero(steps[:,7])
+    assert len(noses)==upper['steps']==19
+    assert np.allclose(steps[noses[-1],:3],[290.50,161.38,16.69],atol=.01)
+    slope=steps[noses[-1]:]
+    assert 5.8<np.linalg.norm(np.diff(slope[:,:2],axis=0),axis=1).sum()<6.5
+    for col in (3,5):
+        run=np.linalg.norm(np.diff(slope[:,col:col+2],axis=0),axis=1)
+        assert np.all((np.diff(slope[:,2])>0)&(np.diff(slope[:,2])<.25*run))
     for a,b in zip(ring,ring[1:]+ring[:1]):
         pieces.append(sh.Polygon(np.array([a,b,lane['paving_center']])[:,:2]))
     union=sh.union_all(pieces)
@@ -1195,7 +1207,7 @@ def check(d):
     assert merged.geom_type=="Polygon" and not merged.interiors
     assert abs(merged.area-sum(sh.area(surfaces)))<1e-6
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==158
+    assert len(patches)==159
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']
@@ -1218,6 +1230,7 @@ def check(d):
         expected.update({'osm_890077'+k:3 for k in ('581.0:0','581.0:1','581.0:3','582.0:2',
                                                    '587.0:0','587.0:1','587.0:2','587.0:3','587.0:5')})
         expected['osm_890077582.0:0']=5
+        expected["LN059"]=3
         expected["road61"]=expected["road54"]=3
         expected["road68"]=expected["road43"]=expected["road41"]=3
         expected["osm_308674483.0:0"]=3
