@@ -208,7 +208,7 @@ func peep(t: float,_k: float) -> Dictionary:
 	var held := fade(t,33.4,.8)-fade(t,RISE+3.,2.)
 	var breath := sin(t*2.35)*(1.-held)+.10*sin(t*7.)*held
 	var eye := HareShrine.PEEP+Vector3(.03+.07*back,-.02+.007*breath-.05*back,.34*back)
-	return {"eye":eye,"to":Vector3(-.05+.12*back,.42+.02*breath+.12*back,0.),"fov":46.,"blur":0.,"shake":.10,"dark":maxf(1.-fade(t,.4,2.2),float(t>length-.08))}
+	return {"eye":eye,"to":Vector3(-.05+.12*back,.58+.02*breath-.04*back,0.),"fov":35.+11.*back,"blur":0.,"shake":.10,"dark":maxf(1.-fade(t,.4,2.2),float(t>length-.08))}
 
 func act(t: float) -> void:
 	now_ = t
