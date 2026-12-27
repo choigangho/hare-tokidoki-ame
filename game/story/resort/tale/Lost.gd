@@ -25,7 +25,7 @@ func park(at: Vector3,yaw: float) -> void:
 
 func desk_people() -> Array:
 	var a := t.mate("staff").stand(Vector3(-13.5,0,-16.4),90.)
-	var b := t.mate("staff","keeper").stand(Vector3(-13.5,0,-18.2),80.)
+	var b := t.mate("keeper").stand(Vector3(-13.5,0,-18.2),80.)
 	var c := t.mate("mother").stand(Vector3(-11.6,0,-15.4),-110.)
 	return [a,b,c]
 
@@ -315,7 +315,7 @@ func police() -> void:
 	var a := t.mate("staff").stand(Vector3(-13.5,0,-16.4),90.)
 	var me := t.mate("father").stand(Vector3(-4.6,0,-16.),40.)
 	var one := t.mate("officer").stand(Vector3(-.5,0,-22.2),0.)
-	var two := t.mate("officer","partner").stand(Vector3(.6,0,-22.8),0.)
+	var two := t.mate("partner").stand(Vector3(.6,0,-22.8),0.)
 	# 아내는 기둥 뒤쪽, 안내대 앞에서 직원에게 따지다가 이쪽 말을 듣는다.
 	var her := t.mate("mother").stand(Vector3(-9.8,0,-14.2),-120.,"Idle_Talking_Loop")
 	a.watch(her.eyes)
@@ -361,7 +361,7 @@ func at_play() -> void:
 	park(CAR,-58.)
 	guests()
 	var one := t.mate("officer").stand(t.ROOM+Vector3(5.,-.05,2.2),30.,"Crouch_Idle_Loop")
-	var two := t.mate("officer","partner").stand(t.ROOM+Vector3(2.4,0,5.4),140.,"Dance_Loop")
+	var two := t.mate("partner").stand(t.ROOM+Vector3(2.4,0,5.4),140.,"Dance_Loop")
 	t.play_from(Vector3(10.8,.05,-12.),-90.)
 	t.goal = "놀이방으로 내려간다"
 	t.why = "경찰이 제대로 찾고 있는지 봐야 한다"
@@ -516,7 +516,7 @@ func night() -> String:
 	t.why = "아내가 혼자 하루를 찾으러 들어갔다"
 	var out := [""]
 	var a := t.mate("staff")
-	var b := t.mate("staff","keeper")
+	var b := t.mate("keeper")
 	a.stand(Vector3(-8.2,HareResort.STAFF,-2.6),70.,"Idle_Talking_Loop")
 	b.stand(Vector3(-7.,HareResort.STAFF,-2.2),-110.)
 	a.watch(b.eyes)

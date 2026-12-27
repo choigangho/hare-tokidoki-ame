@@ -109,6 +109,11 @@ func _ready() -> void:
 		add_child(pilot)
 	run()
 
+## 걸어 보는 도구가 겨눌 자리. aim:x;y;z
+func mark(what: String) -> Vector3:
+	var p := what.trim_prefix("@").split_floats(";")
+	return Vector3(p[0],p[1],p[2]) if p.size()>2 else Vector3.ZERO
+
 func run() -> void:
 	var book: RefCounted = (HareResortDay if part=="day" else HareResortLost).new(self)
 	var beats: Array = book.beats()

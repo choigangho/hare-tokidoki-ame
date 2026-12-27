@@ -20,7 +20,7 @@ func park(at: Vector3,yaw: float) -> void:
 	car.rotation_degrees.y = yaw
 
 func family() -> Array:
-	return [t.mate("mother"),t.mate("child"),t.mate("father"),t.mate("staff"),t.mate("staff","keeper")]
+	return [t.mate("mother"),t.mate("child"),t.mate("father"),t.mate("staff"),t.mate("keeper")]
 
 func arrive() -> void:
 	t.clear()

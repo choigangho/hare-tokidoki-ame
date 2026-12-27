@@ -28,9 +28,9 @@ func banner() -> void:
 
 ## 서서 먹는 높은 상. 흰 보를 씌워 다리 쪽을 묶었다.
 func table(at: Vector3) -> void:
-	spun("cloth",Transform3D(Basis.IDENTITY,at),[Vector2(.34,.0),Vector2(.2,.34),Vector2(.13,.55),Vector2(.24,.8),Vector2(.4,1.),Vector2(.42,1.05),Vector2(.0,1.055)],Color(.93,.91,.86),12)
+	spun("cloth",Transform3D(Basis.IDENTITY,at),[Vector2(.36,.0),Vector2(.27,.3),Vector2(.2,.55),Vector2(.3,.92),Vector2(.37,1.),Vector2(.38,1.05),Vector2(.0,1.055)],Color(.93,.91,.86),12)
 	block("vinyl",at+Vector3(-.36,0,-.36),at+Vector3(.36,1.05,.36))
-	spun("cloth",Transform3D(Basis.IDENTITY,at),[Vector2(.15,.52),Vector2(.165,.55),Vector2(.15,.58)],Color(.62,.1,.1),10)
+	spun("cloth",Transform3D(Basis.IDENTITY,at),[Vector2(.21,.52),Vector2(.23,.55),Vector2(.21,.58)],Color(.62,.1,.1),10)
 	for i in 5:
 		var a := i*TAU/5.+dice.randf()*.5
 		var p := at+Vector3(cos(a)*.27,1.055,sin(a)*.27)

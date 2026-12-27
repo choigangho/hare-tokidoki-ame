@@ -40,6 +40,7 @@ const DRESSED := ["로비","현관","지하 복도"]
 const ROOM_WIDE := 4.2
 var body: HareBody
 var playroom: HarePlayroom
+var front: HareResortFront
 var shot := false
 ## 이야기(tale/Tale.gd)가 세울 때는 몸과 안내를 여기서 만들지 않는다.
 var told := false
@@ -60,6 +61,8 @@ func _ready() -> void:
 	pour_all()
 	add_child(HareResortLobby.new())
 	add_child(HareResortHall.new())
+	front = HareResortFront.new()
+	add_child(front)
 	playroom = HarePlayroom.new()
 	playroom.alone = false
 	playroom.position = Vector3(0,KIDS,-21)
@@ -168,6 +171,7 @@ func hour(day: float) -> void:
 	sun.light_color = Color(1.,.95,.86) if day>.6 else Color(1.,.62,.36)
 	air.ambient_light_energy = lerpf(.13,.38,day)
 	air.ambient_light_color = Color(.45,.52,.75).lerp(Color(.75,.78,.82),day)
+	front.hour(day)
 	playroom.outside = air.ambient_light_energy
 	playroom.daylight = -1.
 	for one: Light3D in get_tree().get_nodes_in_group("resort_daylight"):
@@ -418,6 +422,7 @@ func insides() -> void:
 # --- 정해진 자리 사진 --- 실행: -- --look 폴더 [이름 …]
 
 const VIEWS := {
+	"front":[Vector3(-13,1.6,-34.5),Vector3(3,2.4,-22)],"road":[Vector3(6,1.6,-31.5),Vector3(-20,2.6,-36)],
 	"enter":[Vector3(0,1.6,-20.4),Vector3(-1.2,1.3,-4.)],"desk":[Vector3(-7.9,1.6,-12.6),Vector3(-13.6,1.3,-17.4)],"lounge":[Vector3(1.2,1.6,-10.6),Vector3(-6.4,.7,-4.6)],
 	"door":[Vector3(4.6,1.6,-9.4),Vector3(-.6,1.2,-22.)],"hall":[Vector3(12.4,KIDS+1.55,-6.4),Vector3(-6.,KIDS+1.2,-7.)],"hall2":[Vector3(-3.,KIDS+1.55,-5.6),Vector3(-14.,KIDS+1.1,-7.4)],"lockers":[Vector3(-8.2,KIDS+1.5,-5.4),Vector3(-12.6,KIDS+.7,-8.)],
 	"stair":[Vector3(18.6,1.6,-9.),Vector3(15.6,.6,-18.)],"stair2":[Vector3(15.2,-1.2,-19.9),Vector3(17.4,-4.2,-12.)],"east":[Vector3(3.6,1.6,-8.6),Vector3(14.,1.5,-14.6)],

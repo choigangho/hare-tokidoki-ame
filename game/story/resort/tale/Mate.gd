@@ -1,12 +1,10 @@
 class_name HareTaleMate extends RefCounted
 ## 리조트 이야기의 인물 하나. 걷기, 동작, 보기, 말하기를 시키면 HareStoryActing 이 그 순간의 자세를 만든다.
 ## 때는 이야기 시계(now)를 쓴다. 앞은 +Z 이고 각도는 도(度)다.
-## 잔치 손님. 있는 몸에 옷과 머리 색, 키만 바꿔 입힌다: [몸, 윗옷, 바지, 머리, 키]
+## 손님. 제 몸(guest_이름)이 아직 없으면 있는 몸으로 대신 세운다: [몸, 머리 색, 키]
 const GUESTS := {
-	"judge":["bucho",Color("23262e"),Color("23262e"),Color("8d8a84"),1.],"judge2":["kacho",Color("3b3f4a"),Color("33363f"),Color("55504a"),.98],
-	"reporter":["husband",Color("6d6249"),Color("2f3338"),Color("20140f"),1.02],"lady":["clerk",Color("6b2338"),Color("201a22"),Color("2b1c15"),1.],
-	"lady2":["mother",Color("2f4a44"),Color("22282c"),Color("6a5a4a"),.98],"oldman":["bucho",Color("6f6a58"),Color("4a463c"),Color("cfccc4"),.95],
-	"young":["father",Color("1d2230"),Color("1d2230"),Color("3a2416"),1.01],"lady3":["clerk",Color("c9b48a"),Color("4b3a33"),Color("120d0b"),1.03]}
+	"judge":["bucho",Color("8d8a84"),1.02],"judge2":["kacho",Color("55504a"),.97],"reporter":["husband",Color("3a2416"),1.02],"lady":["clerk",Color("2b1c15"),1.],
+	"lady2":["mother",Color("6a5a4a"),.98],"oldman":["bucho",Color("cfccc4"),.94],"young":["husband",Color("20140f"),1.],"lady3":["clerk",Color("120d0b"),1.03]}
 var who: HareStoryPerson
 var acting: HareStoryActing
 var now := 0.
@@ -38,14 +36,13 @@ func _init(home: Node3D,name_: String) -> void:
 
 ## 아직 없는 인물은 있는 몸으로 대신 세운다.
 static func cast(name_: String) -> HareStoryPerson:
+	if HareStoryPerson.LOOKS.has("guest_"+name_):
+		return HareStoryPerson.make("guest_"+name_)
 	if GUESTS.has(name_):
 		var row: Array = GUESTS[name_]
 		var guest := HareStoryPerson.make(row[0])
-		guest.scale *= row[4]
-		for i in 3:
-			var part: ShaderMaterial = guest.materials.get(["jacket","trousers","hair"][i])
-			if part:
-				part.set_shader_parameter("tone",row[i+1])
+		guest.scale *= row[2]
+		guest.materials.hair.set_shader_parameter("tone",row[1])
 		return guest
 	if HareStoryPerson.LOOKS.has(name_) and FileAccess.file_exists(HareStoryPerson.FOLDER+name_+".glb"):
 		return HareStoryPerson.make(name_)
