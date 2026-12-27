@@ -1518,3 +1518,63 @@ def yard_slope(edges,nodes,profile):
         r=[170.89-1.30*s,146.22+.19*s+.91*s*s]
         front.append(section(l,r,row[2],1))
     cut_arm(b,[(174.1,144.85),(174.1,145.49)],[corner,right],front+tail[24:])
+
+
+def gym_alley(edges):
+    """Side branch only. Leave both locked tile strips in place."""
+    by={e['id']:e for e in edges}
+    if 'LN059' not in by:return
+    guide,alley=by['entry'],by['LN059']
+    for r in guide['rows']:
+        r[3:7]=[r[0],round(r[1]+.32,3),r[0],round(r[1]-.32,3)]
+        r[8]=1
+    guide.update(on_paving='tile-s',estimated=True,source='field: TilePath.gd route only')
+    # The first five vertices follow the actual curb, including each change
+    # in elevation. No new floor beneath the school passage.
+    tile=by['tile-s']['rows'][-4:]+by['tile-n']['rows'][1:2]
+    rim=[[*p[5:7],p[2]] for p in tile]+[[243.97,153.27,14.61],[243.97,152.03,14.61]]
+    assert all(p[0]==243.5 for p in rim[:5])
+    # Downhill order. N139 h045 and N138 h045 show a scored ramp along
+    # the school wall. Two worn bands at the doorway are shallow breaks.
+    upper=[r for r in alley['rows'] if r[0]>=258.5]
+    for r in upper:
+        if r[0]<260:r[2]=round(float(np.interp(r[0],[258.5,260],[17.73,17.91])),3)
+    for x,s,n,z in [(257.82,157.69,158.73,17.63),(257.30,157.40,158.54,17.53),
+                    (256.57,157.03,158.22,17.40),(255.62,156.6,157.82,17.25),
+                    (254.64,156.18,157.4,17.09),(253.75,155.79,157.02,16.96),
+                    (252.6,155.30,156.53,16.83),(251.4,154.78,156.02,16.70),
+                    (250.17,154.27,155.50,16.58),(249.61,154.03,155.27,16.55),
+                    (249.16,153.84,155.08,16.49),(248.72,153.65,154.9,16.44),
+                    (247.6,153.16,154.41,16.42)]:
+        z+=np.interp(x,[247.6,250.17,253.75,256.57],[.20,.19,.10,0])
+        upper.append(section((x+.22,s),(x-.22,n),round(z,3)))
+    # N136 h090/h135: narrow ramp on the north side, steps tight against
+    # the house. The count and run are estimates, not the locked eight steps.
+    front=[(247.26,153.01,154.27),(246.99,152.89,154.15),
+           (246.72,152.77,154.03),(246.45,152.65,153.92),
+           (246.18,152.54,153.81),(245.90,152.43,153.70),
+           (245.62,152.32,153.59),(245.34,152.23,153.49),
+           (245.06,152.15,153.42),(244.76,152.09,153.36),
+           (244.48,152.05,153.32),(244.21,152.03,153.29),
+           (243.97,152.03,153.27)]
+    first=len(upper)+1
+    for i,(x,s,n) in enumerate(front):
+        skew=np.interp(x,[243.97,244.76,245.90,247.26],[0,.065,.17,.22])
+        upper.append(section((x+skew,s),(x-skew,n),14.61,int(i>0)))
+    # At the strip boundary read the twelve noses from top to bottom.
+    # Back-project relative levels, constraining the full rise to 2 m
+    # because camera height and the top two obscured lips are uncertain.
+    uv=np.asarray(upper[-12:])
+    axis=np.radians(86)
+    fraction=.32
+    depth=(fraction*uv[:,3:5]+(1-fraction)*uv[:,5:7]-[241.64,153.15])@[np.sin(axis),np.cos(axis)]
+    image_y=np.array([299,307,319,335,350,370,389,407,435,467,503,544])
+    dz=depth*(320-image_y)/320
+    levels=14.77+(dz-dz[-1])*(16.61-14.77)/(dz[0]-dz[-1])
+    for row,level in zip(upper[-13:-1],levels):row[2]=round(float(level),3)
+    last=len(upper)-1
+    upper.append(section((243.4,152.35),(243.4,152.99),14.61))
+    replace(alley,upper,'N136 h090/135 / N139 / N138 / GSI 2221, lower risers estimated')
+    alley.update(shared_end=True,paving=rim,paving_center=[243.71,152.65,14.61],paving_sides=[4,6],
+                 paved_strip=dict(first=first,last=last,side='right',fraction=fraction))
+    for tag in ('rounded_corners','measured_sections','survey_sections'):alley.pop(tag,None)

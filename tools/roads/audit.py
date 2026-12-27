@@ -535,6 +535,19 @@ def check(d):
     check_market_bridge(by_id)
     check_rail_walk(by_id)
     check_bath_fork(by_id)
+    lane=by_id['LN059']
+    tiles=[*bands(by_id['tile-s']),*bands(by_id['tile-n'])]
+    assert sh.union_all(tiles).buffer(.001).covers(sh.union_all(bands(by_id['entry'])))
+    ring=lane['paving']
+    pieces=tiles+list(bands(lane)[:-1])
+    for a,b in zip(ring,ring[1:]+ring[:1]):
+        pieces.append(sh.Polygon(np.array([a,b,lane['paving_center']])[:,:2]))
+    union=sh.union_all(pieces)
+    assert union.geom_type=='Polygon' and not union.interiors
+    assert abs(sum(sh.area(pieces))-union.area)<1e-6
+    strip=lane['paved_strip']
+    assert lane['steps']==12 and strip['side']=='right'
+    assert [i for i,r in enumerate(lane['rows']) if r[7]]==list(range(strip['first'],strip['last']+1))
     check_bath_mouths(by_id)
     check_ridge_steps(by_id)
     check_west_turn(by_id)
@@ -560,7 +573,7 @@ def check(d):
         assert surface.buffer(.001).covers(sh.union_all(bands(by_id[k]))),k
     for e in roads:
         if 'on_paving' in e:
-            assert e['on_paving'] in (head,'shade-apron','road71','road75:2','road70','road69:2','road50','road57:0','station-fork','w389515937-0:1','w887936479-0','road93')
+            assert e['on_paving'] in (head,'tile-s','shade-apron','road71','road75:2','road70','road69:2','road50','road57:0','station-fork','w389515937-0:1','w887936479-0','road93')
     incoming,outgoing,turn=(by_id[k] for k in ('road52:0','road52:1','w123167252-0'))
     assert incoming['rows'][-1][:7]==outgoing['rows'][0][:7]
     surface=sh.union_all([*bands(incoming),*bands(outgoing)])
