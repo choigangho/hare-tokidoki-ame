@@ -77,3 +77,42 @@ def frontage(edges):
     front['paving']=pavement
     front['shared_end']=True
     exit_path['on_paving']=front['id']
+    rail_bend(by)
+
+
+def rail_bend(by):
+    """N338: sweep through the road_cl split using each 2201 verge separately."""
+    import numpy as np
+    from scipy.interpolate import CubicHermiteSpline
+    from scipy.special import ndtr
+    west=by['road37']['rows']
+    east=by['road49:1']['rows']
+    # Work west to east. The old two normals at the cut were 5.5°
+    # apart and put the shop-side lip almost on top of its neighbour.
+    run=west[14:0:-1]+east[-1:-16:-1]
+    s=np.arange(-14,15)
+    a=np.array(run)
+    for col in (0,3,5):
+        c=a[:,col:col+2]
+        start=c[1]-c[0]
+        finish=c[-1]-c[-2]
+        center=c[14] if not col else (west[0][col:col+2]+c[14])/2
+        tangent=(c[-1]-c[0])/28
+        xy=CubicHermiteSpline([-14,0,14],[c[0],center,c[-1]],[start,tangent,finish])(s)
+        if col:
+            # The rail side changes bearing 1.57m beyond the shop side.
+            # Round each vertex over a short distance; retain the asymmetry
+            # and the original cross sections outside this stretch.
+            q=np.array([(106.91,27.26),(126.46,33.11),(135.55,36.51)] if col==3 else
+                       [(110.02,36.87),(124.89,41.81),(151.30,52.26)])
+            m=np.diff(q[:,1])/np.diff(q[:,0])
+            d=xy[:,0]-q[1,0]
+            radius=1.35
+            positive=d*ndtr(d/radius)+radius*np.exp(-.5*(d/radius)**2)/np.sqrt(2*np.pi)
+            xy[:,1]=q[1,1]+m[0]*d+(m[1]-m[0])*positive
+        for row,p in zip(run[1:-1],xy[1:-1],strict=True):
+            row[col:col+2]=np.round(p,3).tolist()
+            row[8]=1
+    west[0]=east[-1].copy()
+    for key in ('road37','road49:1'):
+        by[key]['source']+=' / N338 GSI 2201 two verge curves, rounding estimated'

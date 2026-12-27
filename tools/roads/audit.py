@@ -204,6 +204,17 @@ def check_ferry(by):
 
 
 def check_station_front(by):
+    assert by['road49:1']['rows'][-1]==by['road37']['rows'][0]
+    swept_rows=np.array(by['road49:1']['rows'][-16:]+by['road37']['rows'][1:16])
+    for i in (0,3,5):
+        delta=np.diff(swept_rows[:,i:i+2],axis=0)
+        assert np.linalg.norm(delta,axis=1).min()>.40
+        angles=np.unwrap(np.arctan2(delta[:,1],delta[:,0]))
+        assert np.abs(np.diff(angles)).max()<np.deg2rad(1)
+    pieces=[*bands(by['road49:1'])[-15:],*bands(by['road37'])[:15]]
+    swept=sh.union_all(pieces)
+    assert swept.geom_type=='Polygon' and not swept.interiors
+    assert abs(sum(sh.area(pieces))-swept.area)<1e-6
     key='station-fork'
     panels=[sh.Polygon(np.array(by[key]['paving'])[:,:2])]
     for name in ['road36','road37','LN010:0','LN010:1','station-n:0','LN142',key]:
