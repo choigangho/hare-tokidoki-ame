@@ -21,7 +21,6 @@ const LIST := [
 	["shrine","11  신사","res://story/scenes/shrine/Shrine.tscn","","숨어서 다 보았다."],
 	["dig","12  흙","res://story/below/Dig.tscn","","사람들이 떠난 뒤 손으로 팠다."],
 	["buried","13  끝","res://story/scenes/buried/Buried.tscn","","끝"]]
-const WAITS := ["불러오는 중","불러오는 중. 산이 좀 큽니다.","불러오는 중. 나무를 한 그루씩 심고 있습니다.","불러오는 중. 이 틈에 물 한잔."]
 var tell := HareStoryTell.new()
 var scene: Node
 var at := -1
@@ -31,7 +30,6 @@ var saves := true
 var changing := false
 var kept := ""
 var cover: Control
-var waits := 0
 ## 걸어 보는 도구(tests/BodyPlay.gd)가 지금 장면의 것을 읽는다.
 var body: HareBody:
 	get: return scene.get("body") as HareBody if is_instance_valid(scene) else null
@@ -110,10 +108,16 @@ func front() -> void:
 	var first: Button
 	if all.has("at"):
 		first = row(rows,"이어하기   "+str(LIST[last][1]).substr(2).strip_edges(),func() -> void: go(last,all.get("checkpoint",""),all.get("how","")))
-	var fresh := row(rows,"처음부터",func() -> void: go(0))
+	var fresh := row(rows,"처음부터",func() -> void: start())
 	row(rows,"장면 고르기",func() -> void: chapters(rows))
 	row(rows,"끝내기",func() -> void: get_tree().quit())
 	(first if first else fresh).grab_focus.call_deferred()
+
+## 새로 시작하면 주머니를 비운다. 본 끝은 남긴다.
+func start() -> void:
+	HareStoryBag.load_(null)
+	write({"bags":{}})
+	go(0,"","",true)
 
 func row(home: Node,text: String,act: Callable) -> Button:
 	var made := HareStoryTell.button(text)
@@ -153,7 +157,8 @@ func drop() -> void:
 		scene.queue_free()
 	scene = null
 
-func go(to: int,checkpoint := "",with := "") -> void:
+## fresh 는 앞 장면을 마치고 넘어온 것. 아니면 저장된 때의 주머니로 되돌린다.
+func go(to: int,checkpoint := "",with := "",fresh := false) -> void:
 	if changing:
 		return
 	changing = true
@@ -167,11 +172,16 @@ func go(to: int,checkpoint := "",with := "") -> void:
 			get_tree().quit()
 			return
 	kept = checkpoint
-	write({"at":LIST[at][0],"checkpoint":checkpoint,"how":how})
+	# 장면마다 들어설 때의 주머니를 남겨, 장면을 골라 들어가도 그때 가지고 있던 것 그대로 시작한다.
+	var bags: Dictionary = read().get("bags",{})
+	if fresh:
+		bags[LIST[at][0]] = HareStoryBag.save()
+	else:
+		HareStoryBag.load_(bags.get(LIST[at][0]+":"+checkpoint,bags.get(LIST[at][0])))
+	write({"at":LIST[at][0],"checkpoint":checkpoint,"how":how,"bags":bags})
 	await tell.dark(.4)
 	drop()
-	waits += 1
-	tell.veil_words.text = WAITS[waits%WAITS.size()]
+	tell.veil_words.text = ""
 	# 앞 장면이 다 비워진 다음에 불러온다(램 8GB).
 	for i in 4:
 		await get_tree().process_frame
@@ -214,14 +224,16 @@ func next(said := "") -> void:
 		front()
 		tell.light(1.)
 		return
-	go(at+1,"",said)
+	go(at+1,"",said,true)
 
 func _process(_dt: float) -> void:
 	if is_instance_valid(scene) and not changing:
 		var now: Variant = scene.get("checkpoint")
 		if now is String and now!=kept:
 			kept = now
-			write({"checkpoint":kept})
+			var bags: Dictionary = read().get("bags",{})
+			bags[LIST[at][0]+":"+kept] = HareStoryBag.save()
+			write({"checkpoint":kept,"bags":bags})
 
 # 장면마다 켜서 3초 두고, finished 를 대신 내서 다음으로 넘긴다.
 func tour(words: PackedStringArray) -> void:
