@@ -42,6 +42,13 @@ await tell.card("이튿날")                    # 검은 화면 글자. dark() /
 - `Search.gd`: 검색 화면. 낱말 두 개로 찾고, 결과와 블로그 글은 맨 위 표에 있다. 묻힌 마을의 이름은 네무리자와(眠沢, 지어낸 이름)다.
 - 과장(`kacho`), 부장(`bucho`), 동료(`clerk`)는 `HareStoryPerson.LOOKS`와 GLB가 생기면 저절로 그 몸을 쓴다. 없으면 주인공 몸에 옷 색만 바꾼다.
 
+## 문서, 주머니, 만질 것 고르기
+
+- `await tell.found("circular","히나타니 회람판","…")` 는 종이를 펴 보이고 주머니에 넣는다. 덮을 때까지 게임이 멈춘다. 네 번째 값은 `paper`(인쇄물), `note`(손글씨), `thing`(물건). 가져가지 않는 것은 `tell.read_sheet(이름,글)`. Tab 으로 주머니를 다시 본다.
+- `HareStoryBag.has("notebook")` 은 주웠는지, `HareStoryBag.mark("freed_cat")`·`did("freed_cat")` 은 해 본 일. 장면마다 들어설 때의 주머니가 저장되어, 장면을 골라 들어가도 그때 가진 것으로 시작한다.
+- 만질 것이 둘 이상이면 `HareStoryReach.pick(body,[{"at":자리,"far":1.6}, …])` 로 하나만 고른다. 벽 너머 것은 빠지고, 겨눈 것이 앞선다. 줄에 다른 값을 함께 넣어 두면 그대로 돌려준다. 하나만 볼 때는 `HareStoryReach.seen(body,자리)`.
+- 불러오는 동안에는 글 없이 어두운 화면만 둔다.
+
 ## 맥에서 두 번 눌러 켜기
 
 `tools/story/play.command` 가 고도를 찾아 바로 켠다. 놀이용 폴더는 작업 폴더와 따로 두고 그 안에 빈 파일 `.play-here` 를 만들어 두면, 켤 때마다 최신 main 을 받는다. 숲(`game/generated/forest`)은 Git 에 없으니 작업 폴더의 것을 이어 둔다.
