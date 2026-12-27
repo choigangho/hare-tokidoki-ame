@@ -23,6 +23,8 @@ uniform vec3 shine = vec3(0.);
 uniform vec4 lid = vec4(0.);
 uniform int part = 0;
 uniform vec3 shift = vec3(0.);
+// 1이면 창을 뚫어 차 안이 보인다.
+uniform float clear = 0.;
 varying vec3 at;
 varying vec3 face;
 
@@ -108,6 +110,7 @@ void fragment() {
 	tone = mix(tone,vec3(.022),gum);
 	rough = mix(rough,.6,gum);
 	metal *= 1.-gum;
+	if (clear>.5 && (glass>.5 || pane<0. && at.z<0.)) discard;
 	// 어두운 안쪽. 등받이 윗선이 희미하게 비친다.
 	float seat = smoothstep(.02,-.02,at.y-body.z-.24+.05*cos(at.z*7.+at.x*9.));
 	tone = mix(tone,mix(vec3(.050,.060,.064),vec3(.030,.033,.035),seat),glass);
@@ -167,4 +170,6 @@ void fragment() {
 	float ribs = .55+.45*smoothstep(.2,.5,abs(fract(at.x*30.)-.5));
 	EMISSION = vec3(1.,.93,.80)*lit*shine.x*smoothstep(.10,.0,bulb)+vec3(1.,.035,.015)*red*(1.-amber)*shine.y*ribs+vec3(1.,.36,.03)*(amber*ribs+lit*smoothstep(lamp.x+lamp.z*.74,lamp.x+lamp.z*.78,f.x))*shine.z;
 	if (!FRONT_FACING || part==3) { EMISSION = vec3(0.); ROUGHNESS = .8; ALBEDO = vec3(.015); METALLIC = 0.; }
+	// 뚫린 창으로 보이는 안쪽: 천장 천과 문 안쪽
+	if (!FRONT_FACING && clear>.5) { ROUGHNESS = .9; ALBEDO = mix(vec3(.030,.031,.033),vec3(.20,.195,.18),smoothstep(body.z+.02,body.z+.05,at.y)); }
 }

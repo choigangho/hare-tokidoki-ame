@@ -12,6 +12,7 @@
 
 ## 새 장면 만들기
 
+- 무대는 `game/story/shared/Stage.gd`를 물려받는다. 재질, 상자, 등, 밤하늘이 들어 있다.
 - `game/story/scenes/Film.gd`를 물려받아 `set_stage()`에서 `shots`(카메라), `cues`(소리), `lines`(대사 JSON)를 채우고 `act(때)`에서 그 순간의 모습을 맞춘다. 모든 것이 때만으로 정해져 어디로 건너뛰어도 같다. 끝나거나 건너뛰면 `finished`를 알린다.
 - `game/story/shared/Acting.gd`가 연기 줄이다. UAL 동작을 바탕에 깔고 발 디딜 자리, 손 뻗을 자리, 보는 곳, 몸 기울기, 손가락을 얹는다.
 - `Person.gd` 인물(`stranger` 죽은 남자, `husband` 주인공), `Car.gd` 주인공 차(열리는 트렁크, 등, `solid()` 충돌 모양). 놀이 장면도 이것을 쓴다.
@@ -20,3 +21,9 @@
 ## 밤 주차장
 
 `lines.json`의 대사는 임시다. `text`와 때를 고치면 자막과 입 모양이 따라간다. `voice`는 목소리를 넣을 자리이고 아직 읽지 않는다. 소리는 `tools/story/scenes/parking_sound.py`가 계산으로 만든다.
+
+## 밤 운전과 터널
+
+`game/story/road/Road.gd`가 산길과 터널이다. **나중에 가족과 리조트로 갈 때 같은 길을 다시 쓴다.** 자리는 길을 따라 잰 거리 `s`와 길 가운데에서 옆으로 잰 `x`로 부르고 `spot(s, x, y)`가 세계 좌표를 준다. 터널은 s 160~400, 철문은 286, 차 세울 갓길은 478 둘레다. 인도는 차도보다 72cm(18cm씩 네 칸) 높다. `door`를 돌리면 철문이 열리지만 뒤는 아직 막힌 판이다. 충돌 모양은 아직 없다. `tend(s)`를 매 순간 불러야 가까운 등에만 그림자가 생긴다.
+
+차 안이 보이는 장면은 `HareStoryCar.furnish()`를 부른다. 창이 뚫리고 `room`(운전대 `steer`, 계기판 `dials`, 안전벨트 `belt`)이 들어온다. 소리는 `tools/story/scenes/drive_sound.py`가 컷의 때에 맞춰 만든다. 컷을 옮기면 소리도 다시 만든다.

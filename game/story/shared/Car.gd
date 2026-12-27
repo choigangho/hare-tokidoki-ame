@@ -1,7 +1,7 @@
 class_name HareStoryCar extends "res://world/roads/CityCar.gd"
 ## 주인공의 차. 상표 없는 네 문 승용차이고 트렁크가 실제로 열린다. 앞은 -Z, 원점은 바닥 가운데다.
 ## 4.40 x 1.69 x 1.44 m. 짐칸 안쪽 폭 1.16, 길이 1.06, 바닥 높이 .40, 턱 높이 .66
-## open_trunk(0~1) 뚜껑, lights(앞, 뒤, 깜빡이) 등, solid() 충돌 모양
+## furnish() 창을 뚫고 차 안을 넣는다. open_trunk(0~1) 뚜껑, lights(앞, 뒤, 깜빡이) 등, solid() 충돌 모양
 const LINE := {
 	# 앞뒤 자리마다의 가운데 높이, 아래 끝, 폭의 절반
 	"top":[[-2.20,.63],[-2.17,.71],[-2.08,.775],[-1.90,.82],[-1.50,.885],[-1.12,.935],[-.98,.965],[-.60,1.185],[-.30,1.345],[-.05,1.415],[.30,1.44],[.70,1.418],[.98,1.345],[1.25,1.175],[1.50,1.02],[1.60,.995],[1.85,.985],[2.08,.965],[2.15,.93],[2.18,.82],[2.20,.70]],
@@ -12,6 +12,7 @@ const HINGE := Vector3(0,1.005,1.50)
 const BOOT := AABB(Vector3(-.58,.40,1.03),Vector3(1.16,.50,1.06))
 var lid := Node3D.new()
 var skins: Array[ShaderMaterial] = []
+var room: HareStoryCabin
 
 func _init() -> void:
 	make("sedan",Color("23282d"))
@@ -83,6 +84,21 @@ func open_trunk(k: float) -> void:
 func lights(front: float,back: float,blink: float) -> void:
 	for skin in skins:
 		skin.set_shader_parameter("shine",Vector3(front,back,blink))
+
+## 차 안이 보이는 장면에서만 부른다.
+func furnish() -> HareStoryCabin:
+	for skin in skins:
+		skin.set_shader_parameter("clear",1.)
+	var pane := MeshInstance3D.new()
+	pane.mesh = hull(1)
+	pane.scale = Vector3(.997,.999,.999)
+	pane.material_override = ShaderMaterial.new()
+	(pane.material_override as ShaderMaterial).shader = preload("res://story/shared/CarGlass.gdshader")
+	pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(pane)
+	room = HareStoryCabin.new()
+	add_child(room)
+	return room
 
 ## 끌어내고 부딪힐 수 있게 충돌 모양을 단다. 짐칸은 비어 있다.
 func solid() -> StaticBody3D:
