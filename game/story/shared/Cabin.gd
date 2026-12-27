@@ -106,7 +106,7 @@ func _ready() -> void:
 		for k in 5:
 			box(Vector3(x,.868+k*.012,-.636),Vector3(.12,.003,.014),vinyl,Vector3(.5,0,0))
 	box(Vector3(0,.775,-.632),Vector3(.18,.052,.012),hard,Vector3(-.10,0,0))
-	clock.text = "0:41"
+	clock.text = "0:40"
 	clock.font_size = 64
 	clock.pixel_size = .00042
 	clock.modulate = Color(.35,.95,.75)

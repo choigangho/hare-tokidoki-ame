@@ -8,7 +8,7 @@ signal finished
 ## [시작, 카메라 함수(때, 진행 0~1) -> {eye, to, fov, focus, roll, shake}]
 var shots: Array = []
 var length := 10.
-## [때, 소리 파일, 크기 dB, 자리(없으면 화면 전체)]
+## [때, 소리 파일이나 소리 창고의 이름, 크기 dB, 자리(없으면 화면 전체)]
 var cues: Array = []
 ## 대사. lines.json 의 [{from, to, who, text, voice}]
 var lines: Array = []
@@ -131,6 +131,10 @@ func play(row: Array) -> void:
 		var foot := "step_mat" if path.contains("tatami") else "step_wood" if path.contains("wood") else "step_concrete"
 		stream = HareStoryBank.pick(foot)
 		db += HareStoryBank.gain(foot)+3.
+	elif not path.begins_with("res://"):
+		# 소리 창고의 이름만 적은 것(docs/work/STORY_SOUND.md)
+		stream = HareStoryBank.pick(path)
+		db += HareStoryBank.gain(path)
 	else:
 		stream = AudioStreamOggVorbis.load_from_file(ProjectSettings.globalize_path(path))
 	if not stream:
