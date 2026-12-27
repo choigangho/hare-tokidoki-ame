@@ -448,7 +448,12 @@ def shrine_return(g):
     # stair. four_steps.arms has a level return between two rotated runs.
     e=next(e for e in g.edges if e['id']=='LN004')
     old=e['rows']
-    rows=[section((297.85,263.17),(295.45,263.17),old[0][2],0,old[0][:2])]
+    from arcade_end import junction,reverse
+    # four_steps.LEVEL, confirmed by the main walking grid.
+    ring=[[297.85,263.24],[295.45,263.24],[295.45,265.21],[297.85,265.21]]
+    arm=junction(g,[296.65,264.225,31.74],ring,
+                 'four_steps LEVEL and arms / lane_net / shrine_corner N036', [0,1,2,3])
+    rows=[section(ring[0],ring[1],31.74)]
     def run(left,right,height,count):
         start=np.array(rows[-1][2:7])
         end=np.array([height,*left,*right])
@@ -476,32 +481,79 @@ def shrine_return(g):
         (0,23.06,.53,.56,-.09,0)]:
         point=foot+d*up
         rows.append(section(point+side*left+up*skew,point-side*right-up*skew,z,lip,point))
-    replace(e,rows,'four_steps south + shrine_back / N036 h000 + shrine_corner / junction')
-    # Keep the four approaches on a single apron before the first drop.
+    arm(e,0,rows[1:],e['nodes'][1])
+    e['steps']=sum(r[7] for r in rows)
     edges={e['id']:e for e in g.edges}
-    east=edges['LN106']
-    r=east['rows'][:-6]
-    r.extend([section((298.44,263.65),(298.07,265.92),31.353),
-              section((297.85,263.17),(297.85,265.21),31.269),
-              section((296.4,263.17),(296.4,265.21),31.269,0,(296.4,263.17))])
-    replace(east,r,'four_steps east apron / lane_net')
     north=edges['LN016']
-    rows=[section((296.55,268.92),(294.25,268.92),33.684,0,(295.4,268.92))]
-    run((297.85,265.21),(295.45,265.21),31.269,14)
-    rows.append(section((297.85,263.17),(295.45,263.17),31.269,0,(296.4,263.17)))
-    replace(north,rows,'four_steps north apron / lane_net elevation')
+    rows=[section(ring[2],ring[3],31.74)]
+    run((294.50,267.99),(296.59,267.99),33.34,10)
+    rows.append(section((294.41,268.39),(296.56,268.39),33.512,1))
+    rows.append(section((294.29,268.74),(296.54,268.74),33.684,1))
+    rows.append(section((294.25,268.92),(296.55,268.92),33.684))
+    arm(north,2,rows[1:],north['nodes'][0])
+    north['steps']=12
     west=edges['LN028']
-    rows=[section((296.4,263.17),(296.4,265.21),31.269,0,(296.4,263.17)),
-          section((295.45,263.17),(295.45,265.21),31.269),
-          section((293.18,262.16),(293.18,264.35),31.65)]
+    rows=[section(ring[1],ring[2],31.74),
+          section((293.18,262.16),(293.18,264.35),31.97)]
     # Angled noses and two separate rests between the garden and the house.
-    run((289.73,263.96),(290.72,266.02),33.56,11)
-    rows.append(section((289.03,264.36),(289.91,266.35),33.60))
-    run((287.04,265.02),(288.09,266.93),34.79,7)
-    rows.append(section((285.68,265.86),(286.76,267.88),34.89))
+    run((289.73,263.96),(290.72,266.02),33.91,11)
+    rows.append(section((289.03,264.36),(289.91,266.35),33.95))
+    run((287.04,265.02),(288.09,266.93),35.08,7)
+    rows.append(section((285.68,265.86),(286.76,267.88),35.18))
     run((284.64,267.16),(284.85,269.42),36.39,8)
-    rows.append(section((284.15,267.46),(284.15,269.45),36.39,0,(284.15,268.67)))
-    replace(west,rows,'four_steps west fan / LN126 junction')
+    # At N012 the last tread doubles as the floor for the north stair.
+    rows.append(section((284.20,267.32),(284.42,269.33),36.39))
+    rows.append(section((283.54,267.83),(283.61,269.19),36.39))
+    landing=g.node(rows[-1][:2],36.39)[0]
+    arm(west,1,rows[1:],landing)
+    west['steps']=26
+
+    # Finish N012 after both stair profiles have been built.
+    north,ramp=edges['LN041'],edges['LN126']
+    ramp['rows'][-1]=reverse(west['rows'][-1])
+    ramp['nodes'][1]=north['nodes'][1]=west['nodes'][1]
+    north['rows'][-5:]=[
+        section((284.01,270.64),(283.26,270.52),36.847,1),
+        section((284.13,270.19),(283.39,270.04),36.693,1),
+        section((284.27,269.73),(283.50,269.59),36.541,1),
+        section(west['rows'][-2][5:7],west['rows'][-1][5:7],36.39,1),
+        section((283.91,268.51),(283.24,268.51),36.39)]
+    north['shared_end']=True
+
+    # Split at the low point between two junctions. The east flight has
+    # eight noses and a separate turn from the sloping trail.
+    east=edges['LN106']
+    bottom=section((301.56,268.89),(302.82,267.34),30.32)
+    n=g.node(bottom[:2],bottom[2])[0]
+    flight=dict(id='LN106:rise',layer=0,kind='계단',steps=8)
+    g.edges.append(flight)
+    rows=[section((298.51,265.77),(298.51,263.73),31.74)]
+    run((301.44,268.35),(301.44,266.05),30.46,8)
+    arm(flight,3,rows+[bottom],n)
+    east['nodes'][1]=n
+    # Three low lips on the upper path. GSI includes the landings at
+    # the fork. Taper the walking width separately on its two sides.
+    trail=[east['rows'][0]]
+    for a,b,c,d,h,step in [
+        (308.29,277.72,305.36,278.38,31.86,1),
+        (307.94,277.32,305.53,277.88,31.70,0),
+        (307.67,276.92,305.57,277.43,31.53,1),
+        (307.50,276.36,305.48,276.91,31.39,0),
+        (307.32,275.73,305.33,276.38,31.22,1),
+        (307.13,275.05,305.13,275.85,31.09,0),
+        (306.89,274.34,304.85,275.29,30.96,0),
+        (306.56,273.62,304.51,274.74,30.82,0),
+        (306.18,272.92,304.19,274.15,30.73,0),
+        (305.82,272.27,303.92,273.51,30.65,0),
+        (305.45,271.59,303.64,272.83,30.59,0),
+        (305.10,270.95,303.35,272.15,30.53,0),
+        (304.75,270.32,303.04,271.50,30.47,0),
+        (304.36,269.68,302.74,270.93,30.42,0),
+        (303.94,269.01,302.39,270.29,30.37,0),
+        (303.47,268.31,302.00,269.56,30.33,0)]:
+        trail.append(section((a,b),(c,d),h,step))
+    replace(east,trail+[reverse(bottom)],'LN106 lane_net / DEM1 + four_steps east')
+
 
 # Same local basis as BathLane.gd and terrain/story_bld.py.
 def bath_xy(u,v):

@@ -189,7 +189,7 @@ func run() -> void:
 	# The forest path has narrow inside turns. Include both sides of
 	# every tread, across the next flight and the north and south arms.
 	for side in [.15,.85]:
-		for keys in [["road11","road13"],["road12"],["road17:3"],["w683814427-0"],["road10:0"],["road10:1"],["LN069"],["LN130"],["side12"],["road27:2","join8"],["west-spur:0","LN061"],["shade-low"],["LN145"],["LN145:gate"],["LN079"],["LN067"],["shade-high"],["join18"],["LN114-lower"],["road40:1"],["LN029","join13"],["LN094"],["LN087:lamp","LN087:1"]]:
+		for keys in [["road11","road13"],["road12"],["road17:3"],["w683814427-0"],["road10:0"],["road10:1"],["LN069"],["LN130"],["side12"],["road27:2","join8"],["west-spur:0","LN061"],["shade-low"],["LN145"],["LN145:gate"],["LN079"],["LN067"],["shade-high"],["join18"],["LN114-lower"],["road40:1"],["LN029","join13"],["LN094"],["LN087:lamp","LN087:1"],["LN004"],["LN016"],["LN028"]]:
 			var path := PackedVector3Array()
 			for key in keys:
 				var edge: Dictionary = by_id[key]
@@ -381,7 +381,7 @@ func run() -> void:
 			["w680493170-0:1","paving-sign"],["paving-cross","paving-cross-back"],
 			["paving-link","paving-west"],["paving-east","paving-return"],
 			["LN053-outer","join18"],["LN114","LN114-lower"],["road40:0","road40:1"],
-			["paving-turn","paving-offset"],["w683812577-0","join13"],["R47","road47"],["LN139","LN139:toe"],["LN065:west","LN065:1"]]:
+			["paving-turn","paving-offset"],["w683812577-0","join13"],["R47","road47"],["LN139","LN139:toe"],["LN065:west","LN065:1"],["LN106","LN106:rise"],["LN028","LN126"]]:
 		for side in [.2,.8]:
 			var route := PackedVector3Array()
 			var first_rows: Array = by_id[pair[0]].rows
@@ -460,6 +460,22 @@ func run() -> void:
 				if not walk_path(trace):
 					fails += 1
 					print("N009 BLOCK ",pair," ",side," ",direction)
+				trace.reverse()
+	# N012: follow the narrow steps onto the upper tread from both lanes.
+	for key in ["LN028","LN126"]:
+		for side in [.2,.8]:
+			var trace := PackedVector3Array()
+			var lane: Dictionary = by_id[key]
+			for i in range(lane.rows.size()-5,lane.rows.size()):
+				trace.append(tread_point(lane,i,side))
+			var spur: Dictionary = by_id["LN041"]
+			for i in range(spur.rows.size()-2,spur.rows.size()-8,-1):
+				trace.append(tread_point(spur,i,side))
+			for direction in 2:
+				turns += 1
+				if not walk_path(trace):
+					fails += 1
+					print("N012 BLOCK ",key," ",side," ",direction)
 				trace.reverse()
 	# Inspect the actual inclined treads at F098 and F125.
 	for edge in lab.edges:

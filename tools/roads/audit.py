@@ -495,9 +495,27 @@ def check(d):
         assert side['nodes'][0]==by_id['N216-apron']['nodes'][1] and side['steps']==n
     assert by_id['chimney-stop']['rows'][-1][:2]==[175.54,99.52]
     assert .95<widths('LN004')[-2]<1.17 and widths('LN028').max()<2.6
-    corner=[by_id[k]['rows'][i] for k,i in [('LN004',0),('LN016',-1),('LN028',0),('LN106',-1)]]
+    corner=[by_id[k]['rows'][i] for k,i in [('LN004',0),('LN016',0),('LN028',0),('LN106:rise',0)]]
     assert all(r[:3]==corner[0][:3] and not r[7] for r in corner)
-    assert by_id['LN004']['rows'][24][2]==by_id['LN004']['rows'][25][2]==27.55
+    upper=by_id['LN041']
+    assert upper['shared_end']
+    west=by_id['LN028']['rows']
+    assert upper['rows'][-2][3:7]==west[-2][5:7]+west[-1][5:7]
+    parts=[*bands(upper)[:-1],*bands(by_id['LN028'])[1:],*bands(by_id['LN126'])]
+    rest=sh.union_all(parts)
+    assert rest.geom_type=='Polygon' and not rest.interiors
+    assert abs(sum(sh.area(parts))-rest.area)<1e-6
+    assert corner[0][2]==31.74
+    assert by_id['LN106']['steps']==3 and by_id['LN106:rise']['steps']==8
+    joint=by_id['LN106']['rows'][-1]
+    assert joint[2]==30.32 and by_id['LN106:rise']['rows'][-1][:7]==joint[:3]+joint[5:7]+joint[3:5]
+    panels=[sh.Polygon(by_id['LN004']['junction'])]
+    for key in ('LN004','LN016','LN028','LN106:rise','LN106'):
+        panels.extend(bands(by_id[key])[1:])
+    path=sh.union_all(panels)
+    assert path.geom_type=='Polygon' and not path.interiors
+    assert abs(sum(sh.area(panels))-path.area)<1e-6
+    assert by_id['LN004']['rows'][25][2]==by_id['LN004']['rows'][26][2]==27.55
     assert not by_id['road41']['steps'] and np.ptp(widths('road41'))>.25
     assert all(by_id[k]['kind']=='비탈' and not by_id[k]['steps'] for k in ('road42','road43'))
     assert by_id['road40:0']['rows'][-1][:7]==by_id['road40:1']['rows'][-1][:3]+by_id['road40:1']['rows'][-1][5:7]+by_id['road40:1']['rows'][-1][3:5]
@@ -589,7 +607,7 @@ def check(d):
     assert by_id['road35:park']['rows'][-1][:7]==west[:3]+west[5:7]+west[3:5]
     assert by_id['LN010:1']['rows'][1][3:7]==[11.32,16.96,8.73,17.06]
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==65
+    assert len(patches)==66
     for owner in patches:
         n=owner['nodes'][0]
         outline=owner['junction']

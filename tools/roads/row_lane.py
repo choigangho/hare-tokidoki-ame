@@ -86,10 +86,11 @@ def connect(g):
 
     # Replace the intersecting ends of three ribbons with one flat fork.
     fork=junction(g,[307.15,279.42,32.024],[
-        [309.036,278.117],[305.141,278.920],[304.83,279.34],
-        [306.02,280.70],[308.25,280.86],[309.31,279.10]],
+        [308.76,278.14],[305.20,278.93],[304.83,279.34],
+        [306.02,280.70],[308.25,280.86],[309.14,279.45]],
         'LN106 / LN139 / LN065 GSI 2221, N009 h000 / corner estimated')
-    fork(south,0,[r for r in south['rows'] if r[1]<278.42],south['nodes'][1])
+    fork(south,0,south['rows'][1:],south['nodes'][1])
+    south['source']+=' / LN106 three lips from lane_net, positions estimated'
     steps=extra('LN139:toe')
     high=[r for r in hill['rows'] if r[1]>=281.01]
     hill['nodes'][1]=node(high[-1])
@@ -101,9 +102,9 @@ def connect(g):
     steps.update(kind='계단',steps=3)
     approach=extra('LN065:west')
     fork(approach,4,[
-        section((308.81,281.24),(309.84,279.45),31.83),
-        section((309.28,281.55),(310.19,279.96),31.66),
-        section((309.81,281.82),(310.55,280.47),31.49),
+        section((308.81,281.24),(309.62,279.97),31.83),
+        section((309.28,281.55),(310.01,280.36),31.66),
+        section((309.81,281.82),(310.48,280.69),31.49),
         section((310.34,282.05),(310.93,280.90),31.39),
         section((310.84,282.23),(311.27,281.14),31.35),
         section((311.31,282.36),(311.64,281.26),31.33),section((311.85,282.52),(312.16,281.39),31.32),start,threshold],split)
