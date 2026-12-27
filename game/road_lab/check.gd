@@ -855,6 +855,28 @@ func run() -> void:
 					fails += 1
 					print("GATE BLOCK ",pair," ",direction," ",side)
 				path.reverse()
+	# Walk the new hillside loop without resetting at either staircase.
+	var circuit := PackedVector3Array()
+	for key in ["back:lower","back:garden","back:top","osm_403817509.0","osm_123167321.0:4","back:stone"]:
+		var edge: Dictionary = by_id[key]
+		var legs := PackedVector3Array([lab.point(edge.rows[0])])
+		for i in range(1,edge.rows.size()-1):
+			legs.append(tread_point(edge,i,.5))
+		legs.append(lab.point(edge.rows[-1]))
+		if not circuit.is_empty():
+			if legs[0].distance_to(circuit[-1]) > .002:
+				legs.reverse()
+			if legs[0].distance_to(circuit[-1]) > .002:
+				fails += 1
+				print("LOOP GAP ",key)
+			legs.remove_at(0)
+		circuit.append_array(legs)
+	for direction in 2:
+		turns += 1
+		if not walk_path(circuit) or lab.foot.distance_to(circuit[0]) > .06:
+			fails += 1
+			print("LOOP BLOCK ",direction)
+		circuit.reverse()
 	print("CROSSING DIRECTIONS ",turns," TOTAL FAILURES ",fails)
 	quit(1 if fails else 0)
 

@@ -428,6 +428,10 @@ class Graph:
         east_hill_run.fit(self,nodes)
         import east_switchback
         east_switchback.fit(self,nodes)
+        import east_return
+        east_return.fit(self,nodes)
+        import east_back_lane
+        east_back_lane.fit(self,nodes)
         field.yard_slope(self.edges,nodes,l2['road_cl'][40]['pts'])
         import ridge_steps
         ridge_steps.fit(self.edges,nodes,net)

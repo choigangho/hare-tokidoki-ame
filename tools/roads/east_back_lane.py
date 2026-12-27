@@ -1,0 +1,113 @@
+"""GSI 2221 passage behind EPB_0092, missing from both centreline sources."""
+from east_switchback import relocate
+from arcade_end import junction
+from east_hill_run import noses
+from field import section as s
+
+
+def fit(g,nodes):
+    by={e['id']:e for e in g.edges}
+    if 'return:west' not in by:return
+    ridge=by['osm_308828080.0:0']
+    side=by['osm_683812575.0']
+    slope=by['osm_403817509.0']
+    stone=by['osm_123167321.0:3']
+    src='field: GSI 2221 passage / DEM1 estimated landings and risers'
+    def node(x,y,z):
+        n=g.node([x,y],z)[0]
+        assert n==len(nodes)
+        nodes.append([x,y,z])
+        return n
+    def new(key,kind='계단'):
+        e=dict(id='back:'+key,layer=0,kind=kind)
+        g.edges.append(e)
+        return e
+    a=node(628.64,493.05,42.10)
+    b=node(631.10,508.83,44.04)
+    c=node(641.98,539.00,41.03)
+    d=ridge['nodes'][0]
+    relocate(g,nodes,d,[650.08,538.31,36.334])
+    west=node(628.117,509.186,44.95)
+    end=node(640.446,539.568,41.03)
+    base=[[628.208,494.212],[629.199,493.731],[629.52,493.56],[628.29,491.10],
+          [626.47,492.10],[627.713,494.33]]
+    fork=[[630.882,510.073],[631.97,509.99],[631.57,507.48],[630.414,507.613],
+          [630.30,507.63],[630.75,510.09]]
+    upper=[[642.78,540.13],[642.45,537.60],[642.192,537.683],[641.573,537.922],
+           [641.36,537.99],[642.09,540.34]]
+    main=[[650.674,540.224],[652.15,539.11],[650.104,535.677],[648.872,535.542],
+          [648.58,535.63],[649.48,537.998],[648.28,540.65],[649.98,541.47]]
+    def arm(n,ring):
+        return junction(g,nodes[n],ring,src)
+    def cap(e,n,ring,i,tail):
+        x,y,z=nodes[n]
+        l,r=ring[i+1],ring[i]
+        e['nodes'][1]=n
+        e.update(rows=tail+[s(l,r,z),s([x+(l[0]-r[0])*.15,y+(l[1]-r[1])*.15],
+                                       [x+(r[0]-l[0])*.15,y+(r[1]-l[1])*.15],z)],
+                 shared_end=True,end_mouth=i,estimated=True,keep_sections=True)
+    # Level the side door across the full flight. Preserve the existing
+    # lower landing at the entrance to the next stair.
+    low=new('stone')
+    last=stone['rows'][-3:]
+    low.update(shared_end=True,end_mouth=stone['end_mouth'])
+    tail=noses([base[2],last[0][3:5]],[base[3],last[0][5:7]],42.10,37.864,
+               [(1,.06),(9,.47),(17,.73),(26,.955)])
+    arm(a,base)(low,2,tail+last,stone['nodes'][1])
+    r=[row for row in stone['rows'] if row[0]<624]
+    r+=noses([r[-1][3:5],base[5]],[r[-1][5:7],base[4]],r[-1][2],42.10,
+             [(1,.08),(5,.51),(9,.918)])
+    cap(stone,a,base,4,r)
+    lower=new('lower')
+    tail=noses([base[0],[628.69,497.22]],[base[1],[629.79,497.18]],42.10,42.74,
+               [(1,.21),(4,.90)])
+    tail.extend([s([628.93,498.61],[630.04,498.53],42.78),
+                 s([629.84,504.14],[631.02,504.40],43.35)])
+    tail+=noses([tail[-1][3:5],fork[3]],[tail[-1][5:7],fork[2]],43.35,44.04,
+                [(1,.26),(4,.93)])
+    arm(a,base)(lower,0,tail,b)
+    cap(lower,b,fork,2,lower['rows'])
+    door=new('door')
+    tail=noses([fork[4],[627.945,507.957]],[fork[5],[628.289,510.415]],
+               44.04,44.95,[(1,.095),(3,.35),(6,.82)])
+    arm(b,fork)(door,4,tail+[s([627.945,507.957],[628.289,510.415],44.95)],west)
+    middle=new('garden')
+    tail=[s([631.588,513.394],[632.64,512.82],44.09),
+          s([632.93,517.28],[633.57,515.92],43.76)]
+    tail+=noses([tail[-1][3:5],[634.223,521.031],[635.35,523.10]],
+                [tail[-1][5:7],[634.848,520.179],[636.18,522.98]],43.76,42.55,
+                [(1,.13),(5,.60),(8,.92)])
+    tail.append(s([636.644,525.475],[636.901,524.496],42.55))
+    tail+=noses([tail[-1][3:5],[640.657,531.039]],
+                [tail[-1][5:7],[641.277,530.677]],42.55,41.45,
+                [(1,.12),(4,.51),(7,.91)])
+    tail.extend([s([640.657,531.039],[641.277,530.677],41.45),
+                 s([641.19,535.02],[641.82,534.91],41.69)])
+    tail+=noses([tail[-1][3:5],upper[3]],[tail[-1][5:7],upper[2]],41.69,41.03,
+                [(1,.22),(4,.874)])
+    arm(b,fork)(middle,0,tail,c)
+    cap(middle,c,upper,2,middle['rows'])
+    pocket=new('end','골목')
+    arm(c,upper)(pocket,4,[s([640.088,538.398],[640.804,540.738],41.03)],end)
+    top=new('top')
+    tail=noses([upper[0],[644.268,539.668],main[5]],
+               [upper[1],[644.295,536.968],main[4]],41.03,36.334,
+               [(1,.044),(9,.239),(18,.65),(29,.946)])
+    arm(c,upper)(top,0,tail,d)
+    cap(top,d,main,4,top['rows'])
+    cap(slope,d,main,2,slope['rows'][:-1]+[s([648.25,533.62],[649.41,533.46],36.51)])
+    r=side['rows'][:37]
+    r+=noses([r[-1][3:5],[649.493,547.209]],[r[-1][5:7],[647.66,545.594]],
+             r[-1][2],38.68,[(1,.14),(5,.63),(8,.89)])
+    r.extend([s([649.493,547.209],[647.66,545.594],38.68),
+              s([649.62,545.60],[647.76,544.85],38.68)])
+    r+=noses([r[-1][3:5],main[7]],[r[-1][5:7],main[6]],
+             38.68,36.334,[(1,.08),(8,.54),(15,.94)])
+    cap(side,d,main,6,r)
+    tail=noses([main[0],[652.848,544.665],[654.549,547.138]],
+               [main[1],[654.226,542.593],[656.95,545.87]],
+               36.334,33.93,[(1,.09),(6,.53),(15,.952)])
+    arm(d,main)(ridge,0,tail+[r for r in ridge['rows'] if r[0]>657.2],ridge['nodes'][1])
+    for e in (lower,middle,pocket,door,top,low,side,stone,slope,ridge):
+        e.update(steps=sum(p[7] for p in e['rows']),estimated=True,keep_sections=True)
+        if e is side:e['source']=src

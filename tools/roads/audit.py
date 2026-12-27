@@ -439,6 +439,13 @@ def check_stone_forks(by):
     side=by['ridge:blind']
     assert side['nodes'][0]==by['osm_665815456.0:0']['nodes'][1]
     assert np.allclose(side['rows'][-1][3:7],[612.46,527.07,612.236,524.858])
+    # The east path descends south first and turns back into the gap.
+    hairpin=np.array(by['osm_1463675969.0']['rows'])
+    assert hairpin[:,1].min()<543.5 and hairpin[hairpin[:,0]>695,1].max()>547
+    assert by['return:west']['nodes'][0]==by['osm_1463675969.0']['nodes'][0]
+    circuit=['back:lower','back:garden','back:top','osm_403817509.0','osm_123167321.0:4','back:stone']
+    ring=nx.Graph([by[k]['nodes'] for k in circuit])
+    assert nx.is_connected(ring) and len(ring)==6 and all(n==2 for _,n in ring.degree)
     assert not by['osm_403817509.0']['steps']
     for i in range(3):
         r=np.array(by[f'osm_403817508.0:{i}']['rows'])
@@ -446,7 +453,9 @@ def check_stone_forks(by):
         assert widths.min()>1.9 and np.ptp(widths)>.15
     for links in (['osm_403822729.0:1'],
                   ['osm_123167321.0:4','osm_403817508.0:1','osm_403817508.0:2',
-                   'osm_234829116.0:0','osm_665815456.0:0'],
+                   'osm_234829116.0:0','osm_665815456.0:0','back:stone'],
+                  ['back:lower','back:top'],
+                  ['osm_403822732.0:1','return:lane'],
                   ['osm_308674457.0:0','osm_403817511.0:0','osm_403817511.0:2','osm_680062761.0:1']):
         nodes={n for key in links for n in by[key]['nodes']}
         panels=[]
@@ -1085,7 +1094,7 @@ def check(d):
     assert merged.geom_type=="Polygon" and not merged.interiors
     assert abs(merged.area-sum(sh.area(surfaces)))<1e-6
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==128
+    assert len(patches)==135
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']
@@ -1118,7 +1127,9 @@ def check(d):
         expected["osm_123167321.0:4"]=3
         expected["osm_234829116.0:1"]=3
         expected["osm_123167321.0:3"]=3
-        expected["ridge:north"]=3
+        expected["ridge:north"]=expected["return:lane"]=3
+        expected.update({k:3 for k in ("back:lower","back:garden","back:top")})
+        expected["osm_308828080.0:1"]=3
         expected.update({f"osm_403817508.0:{i}":3 for i in range(3)})
         expected['osm_890077583.0:0']=3
         expected['osm_62102346.0:6']=expected['osm_308674472.0']=3
