@@ -32,7 +32,12 @@ var level_goal := 1.
 var level_pace := 1.
 
 static func of(from: Node) -> HareStoryAir:
-	return from.get_tree().get_first_node_in_group("story_air") as HareStoryAir
+	var one := from.get_tree().get_first_node_in_group("story_air") as HareStoryAir
+	if one==null:
+		# 바탕 소리를 두지 않은 장면에서 불러도 멈추지 않게 그 자리에 만든다.
+		one = HareStoryAir.new()
+		from.add_child(one)
+	return one
 
 func _ready() -> void:
 	add_to_group("story_air")
