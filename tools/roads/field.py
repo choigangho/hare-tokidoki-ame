@@ -1008,3 +1008,48 @@ def vine(g):
         rows.append(section(start[5:7],start[3:5],start[2]) if rev else end)
         replace(e,rows,'VineLane axis / N084 h000 + N065 h180 / individual rises estimated')
         g.edges.append(e)
+
+
+def annex(g):
+    """Rejoin the two GSI 2221 sides behind the school, including the south stub."""
+    by={e['id']:e for e in g.edges}
+    west,east=by['LN120'],by['LN121']
+    # The short return around B1990 is a closed end of the outline.
+    # The earlier node lay at the tip, pulling both streets into the stub.
+    center=(184.59,234.57)
+    node=g.nodes.pop((183.4,231.17))[0]
+    assert west['nodes'][0]==east['nodes'][0]==node
+    g.nodes[center]=[node,38.16]
+    ring=[(183.37,233.64),(182.78,234.89),(184.85,236.62),(186.50,235.13),(184.99,232.98)]
+    def tie(edge,i,tail):
+        a,b=np.array([ring[i],ring[(i+1)%len(ring)]])
+        n=(b-a)/np.linalg.norm(b-a)
+        guide=section(center-.35*n,center+.35*n,38.16)
+        replace(edge,[guide,section(a,b,38.16)]+tail,
+                'GSI 2221 / DEM1 and cf7d39a4 walk / access and grade estimated')
+        edge.update(mouth=i,shared_start=True,keep_sections=True)
+    # Two long treads at the top of the first lane_net segment.
+    tie(west,0,[
+        section((182.87,233.23),(182.23,234.43),38.22),
+        section((182.04,232.54),(181.40,233.73),38.38,1),
+        section((181.37,231.98),(180.72,233.17),38.44),
+        section((180.43,231.20),(179.83,232.42),38.60,1),
+        section((179.76,230.65),(179.16,231.86),38.69),
+        section((179.33,230.29),(178.60,231.39),38.75),
+        section((178.69,230.10),(177.85,230.76),38.79),
+        section((177.78,229.84),(177.32,230.66),38.82)
+    ]+[r for r in west['rows'] if r[0]<177.15])
+    west.update(junction=ring,open_sides=[0,2,4])
+    tie(east,2,[
+        section((186.16,237.72),(187.29,236.26),37.95),
+        section((186.94,238.51),(188.16,237.27),37.78),
+        section((187.54,239.12),(188.95,238.19),37.62),
+        section((188.37,239.97),(189.68,239.04),37.47),
+        section((189.16,240.77),(190.35,239.82),37.31),
+        section((189.82,241.44),(190.98,240.55),37.17),
+        section((190.35,241.98),(191.46,241.10),37.05)
+    ]+[r for r in east['rows'] if r[0]>191.30])
+    end=section((183.40,230.70),(182.16,231.54),38.04)
+    spur=dict(id='annex-end',nodes=[node,g.node(end[:2],end[2])[0]],layer=0)
+    tie(spur,4,[section((184.23,231.89),(182.79,232.64),38.09),end])
+    g.edges.append(spur)

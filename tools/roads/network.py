@@ -192,6 +192,7 @@ def generate(cache,expand):
     consolidate(g)
     field.bamboo(g)
     field.vine(g)
+    field.annex(g)
     g.save(area)
     return g
 

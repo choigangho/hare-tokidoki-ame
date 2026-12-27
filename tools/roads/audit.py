@@ -104,15 +104,17 @@ def check(d):
         assert e['rows'][-1][3:7]==by_id[other]['rows'][-1][5:7]+by_id[other]['rows'][-1][3:5]
     assert by_id['LN060']['rows'][-1]==by_id['LN147']['rows'][0]
     assert 'LN086' not in by_id and 'LN096' not in by_id
+    assert by_id['annex-end']['rows'][-1][3:7]==[183.4,230.7,182.16,231.54]
+    assert sum(r[7] for r in by_id['LN120']['rows'] if r[0]>177.15)==2
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==4
+    assert len(patches)==5
     for owner in patches:
         n=owner['nodes'][0]
         outline=owner['junction']
         surface=sh.Polygon(outline)
         assert surface.is_valid and surface.contains(sh.Point(d['nodes'][n][:2]))
         arms=[e for e in roads if n in e['nodes']]
-        assert len(arms)==(3 if owner['id'] in ('LN058','LN060') else 4) and sorted(e['mouth'] for e in arms)==sorted(owner['open_sides'])
+        assert len(arms)==(3 if owner['id'] in ('LN058','LN060','LN120') else 4) and sorted(e['mouth'] for e in arms)==sorted(owner['open_sides'])
         grid=d['ground']
         lo,hi=(np.array(surface.bounds).reshape(2,2)-grid['origin'])/grid['spacing']
         x,y=np.floor(lo).astype(int)
