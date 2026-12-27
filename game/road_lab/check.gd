@@ -153,6 +153,24 @@ func run() -> void:
 					fails += 1
 					print("SEAM BLOCK ",pair," ",side," ",direction)
 				path.reverse()
+	# Walk both sides of the two returns, including the narrow east
+	# entrance. Sample on the tread rather than exactly on a riser.
+	for pair in [["LN113","tree:lower"],["tree:side","tree:side-top"],
+			["tree:east","tree:step"],["tree:west","LN125"],["tree:climb","LN032"]]:
+		var a: Dictionary = by_id[pair[0]]
+		var b: Dictionary = by_id[pair[1]]
+		for side in [.2,.8]:
+			var path := PackedVector3Array()
+			for i in range(1,a.rows.size()):
+				path.append(tread_point(a,i,side))
+			for i in range(b.rows.size()-2,0,-1):
+				path.append(tread_point(b,i,1.0-side))
+			for direction in 2:
+				turns += 1
+				if not walk_path(path):
+					fails += 1
+					print("TREE BLOCK ",pair," ",side," ",direction)
+				path.reverse()
 	# Both surveys now end at one cross section on the x=380 boundary.
 	for side in [.2,.8]:
 		var path := PackedVector3Array()

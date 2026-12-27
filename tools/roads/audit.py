@@ -154,12 +154,37 @@ def check_gate(by):
     assert abs(sum(p.area for p in patches)-sh.union_all(patches).area)<1e-6
 
 
+def check_tree(by):
+    # Each flight starts at a landing and meets its opposite at a
+    # single, level cross-section. Include the short eastern return.
+    for a,b in [('LN113','tree:lower'),('tree:side','tree:side-top'),
+                ('tree:east','tree:step'),('tree:west','LN125'),('tree:climb','LN032')]:
+        x,y=by[a],by[b]
+        assert x['nodes'][1]==y['nodes'][1]
+        r,s=x['rows'][-1],y['rows'][-1]
+        assert r[:7]==s[:3]+s[5:7]+s[3:5]
+    assert by['tree:climb']['steps']==6
+    patches=[]
+    for key in ('LN113','LN125','LN032','LN104','LN140','road15:3','road16:0',
+                *(k for k in by if k.startswith('tree:'))):
+        e=by[key]
+        if key in ('LN032','LN104','road15:3','road16:0'):
+            r=np.diff(np.array(e['rows'])[:,:3],axis=0)
+            assert not e['steps'] and np.all(abs(r[:,2])<.30*np.linalg.norm(r[:,:2],axis=1))
+        patches.extend(bands(e)[1:-1 if e.get('shared_end') else None])
+        if 'junction' in e:patches.append(sh.Polygon(e['junction']))
+    shape=sh.union_all(patches)
+    assert shape.geom_type=='Polygon' and not shape.interiors
+    assert abs(sum(sh.area(patches))-shape.area)<1e-6
+
+
 def check(d):
     roads=d['edges']
     assert not audit(d)
     assert len(set(e['id'] for e in roads))==len(roads)
     by_id={e['id']:e for e in roads}
     check_waterfront(by_id)
+    check_tree(by_id)
     incoming,outgoing,turn=(by_id[k] for k in ('road52:0','road52:1','w123167252-0'))
     assert incoming['rows'][-1][:7]==outgoing['rows'][0][:7]
     surface=sh.union_all([*bands(incoming),*bands(outgoing)])
@@ -325,14 +350,14 @@ def check(d):
     assert by_id['road35:park']['rows'][-1][:7]==west[:3]+west[5:7]+west[3:5]
     assert by_id['LN010:1']['rows'][1][3:7]==[11.32,16.96,8.73,17.06]
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==50
+    assert len(patches)==55
     for owner in patches:
         n=owner['nodes'][0]
         outline=owner['junction']
         surface=sh.Polygon(outline)
         assert surface.is_valid and surface.contains(sh.Point(d['nodes'][n][:2]))
         arms=[e for e in roads if n in e['nodes']]
-        expected={'osm_680062782.0':3,'school-stair':3,'LN062:gate':3,'LN128:recess':3,'road17:1':3,'bank:lane':3,'bank:foot':3,'osm_308680084.0':3,'bank:west':3,'deck:court':3,'deck:ramp':3,'deck:turn':3,'osm_307858878.0:2':3,
+        expected={'tree:step':2,'tree:west':3,'tree:climb':2,'LN140':3,'osm_680062782.0':3,'school-stair':3,'LN062:gate':3,'LN128:recess':3,'road17:1':3,'bank:lane':3,'bank:foot':3,'osm_308680084.0':3,'bank:west':3,'deck:court':3,'deck:ramp':3,'deck:turn':3,'osm_307858878.0:2':3,
                   'LN058':3,'LN060':3,'LN120':3,'w751921469':3,'road35:park':3,
                   'paving-sign':3,'paving-cross-back':3,'paving-west':3,'paving-return':3,'paving-offset':3,
                   'w680493171-0':3,'road84:plaza':3,'road63:quay':5,'LN007':3,'road86':3,'road86:east':3,'road85:mid':3,'road79:alley':3,'road81:coast':3,

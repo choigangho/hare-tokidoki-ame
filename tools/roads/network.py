@@ -195,6 +195,8 @@ def generate(cache,expand):
     field.vine(g)
     field.annex(g)
     field.station(g)
+    import tree_turn
+    tree_turn.connect(g)
     from ridge_yard import connect
     connect(g)
     compact(g)
