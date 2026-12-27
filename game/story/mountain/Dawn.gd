@@ -197,12 +197,25 @@ func lights() -> void:
 	motes.emission_box_extents = Vector3(2.2,1.2,2.2)
 	motes.initial_velocity_max = .05
 	motes.emitting = false
+	soften()
 	rumble = AudioStreamPlayer.new()
 	rumble.stream = growl()
 	add_child(rumble)
 	birds = AudioStreamPlayer.new()
 	birds.volume_db = -20.
 	add_child(birds)
+
+# 삽질과 울림이 겹칠 때 소리가 찢어지지 않게 끝에서 눌러 준다. 장면을 나가면 뺀다.
+func soften() -> void:
+	var limit := AudioEffectHardLimiter.new()
+	limit.pre_gain_db = -5.
+	limit.ceiling_db = -1.
+	AudioServer.add_bus_effect(0,limit)
+	tree_exited.connect(func() -> void:
+		for i in range(AudioServer.get_bus_effect_count(0)):
+			if AudioServer.get_bus_effect(0,i)==limit:
+				AudioServer.remove_bus_effect(0,i)
+				return)
 
 func grains(count: int,size: float,color: Color,life: float) -> CPUParticles3D:
 	var made := CPUParticles3D.new()
@@ -633,7 +646,7 @@ func shake(dt: float) -> void:
 	if clock>=quake_next:
 		shaken = 2.7
 		quake_next = clock+dice.randf_range(5.,7.5)
-		rumble.volume_db = -5.
+		rumble.volume_db = -11.
 		rumble.pitch_scale = dice.randf_range(.86,1.02)
 		rumble.play()
 		dust.one_shot = true
