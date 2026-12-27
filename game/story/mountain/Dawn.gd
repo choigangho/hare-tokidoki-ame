@@ -32,7 +32,6 @@ var bounce: OmniLight3D
 var hole_light: SpotLight3D
 var dust: CPUParticles3D
 var motes: CPUParticles3D
-var rumble: AudioStreamPlayer
 var birds: AudioStreamPlayer
 var tint: ProceduralSkyMaterial
 ## 짐칸 받침이 쓰는 충돌 층
@@ -312,25 +311,9 @@ func lights() -> void:
 	motes.emission_box_extents = Vector3(2.2,1.2,2.2)
 	motes.initial_velocity_max = .05
 	motes.emitting = false
-	soften()
-	rumble = AudioStreamPlayer.new()
-	rumble.stream = growl()
-	add_child(rumble)
 	birds = AudioStreamPlayer.new()
 	birds.volume_db = -20.
 	add_child(birds)
-
-# 삽질과 울림이 겹칠 때 소리가 찢어지지 않게 끝에서 눌러 준다. 장면을 나가면 뺀다.
-func soften() -> void:
-	var limit := AudioEffectHardLimiter.new()
-	limit.pre_gain_db = -5.
-	limit.ceiling_db = -1.
-	AudioServer.add_bus_effect(0,limit)
-	tree_exited.connect(func() -> void:
-		for i in range(AudioServer.get_bus_effect_count(0)):
-			if AudioServer.get_bus_effect(0,i)==limit:
-				AudioServer.remove_bus_effect(0,i)
-				return)
 
 func grains(count: int,size: float,color: Color,life: float) -> CPUParticles3D:
 	var made := CPUParticles3D.new()
@@ -356,35 +339,6 @@ func grains(count: int,size: float,color: Color,life: float) -> CPUParticles3D:
 	made.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(made)
 	return made
-
-# 낮게 두두두 울리는 소리. 흙 무게가 들보를 누르는 소리와 삐걱임을 겹친다.
-func growl() -> AudioStreamWAV:
-	var rate := 22050
-	var count := int(rate*3.4)
-	var bytes := PackedByteArray()
-	bytes.resize(count*2)
-	var low := 0.
-	var lower := 0.
-	var phase := 0.
-	for i in range(count):
-		var t := i/float(rate)
-		low = lerpf(low,dice.randf_range(-1,1),.045)
-		lower = lerpf(lower,low,.05)
-		var knock := pow(absf(sin(PI*t*(7.5+sin(t*2.)*1.3))),5.)
-		var shape := smoothstep(0.,.35,t)*smoothstep(3.4,1.9,t)
-		var creak := 0.
-		for from: float in [.5,1.35,2.2]:
-			var c := (t-from)/.55
-			if c>0. and c<1.:
-				phase += (95.+140.*c+30.*sin(c*11.))/rate
-				creak += (fposmod(phase,1.)*2.-1.)*sin(c*PI)*.085*(.4+.6*absf(sin(c*70.)))
-		var value := (low-lower)*2.6*(.3+knock)*shape+lower*5.*shape+creak
-		bytes.encode_s16(i*2,int(clampf(value,-1.,1.)*30000))
-	var sound := AudioStreamWAV.new()
-	sound.format = AudioStreamWAV.FORMAT_16_BITS
-	sound.mix_rate = rate
-	sound.data = bytes
-	return sound
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_L:
@@ -914,7 +868,7 @@ func try_door() -> void:
 		think("안 열린다." if tries==1 else "흙으로 막혀 있는 듯하다."))
 	for i in range(3):
 		get_tree().create_timer(.1+i*.36,true,true).timeout.connect(func() -> void:
-			body.sound.play("res://assets/audio/sfx/wood_close.ogg",.45+.12*tries,.8)
+			body.sound.play_made("door_stuck",minf(.45+.12*tries,.9),.9)
 			body.sound.play_made("tear",.25+.1*tries,.8))
 	fall_dust(house.spot(-3.1,HareSunkenHouse.YARD+1.95,HareSunkenHouse.Z-.15),20)
 	if tries>=SHAKES or tries>=2 and spilled:
@@ -934,7 +888,7 @@ func open_window() -> void:
 	var state := {"poured":0,"shown":-1.}
 	for beat: float in [.15,.6,1.02]:
 		get_tree().create_timer(beat,true,true).timeout.connect(func() -> void:
-			body.sound.play("res://assets/audio/sfx/wood_close.ogg",.4,.9)
+			body.sound.play_made("door_stuck",.4,1.)
 			body.sound.play_made("tear",.3,.8)
 			body.sense.hit(Vector3(.3,-.05,0),Vector3(0,-.1,-.1),.08))
 	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
@@ -982,9 +936,9 @@ func shake(dt: float) -> void:
 	if clock>=quake_next:
 		shaken = 2.7
 		quake_next = clock+dice.randf_range(5.,7.5)
-		rumble.volume_db = -11.
-		rumble.pitch_scale = dice.randf_range(.86,1.02)
-		rumble.play()
+		# 들보가 버티는 소리와 떨어지는 흙 부스러기. 낮은 울림은 넣지 않는다.
+		HareStoryBank.play(self,"strain",4.,body.global_position+Vector3(dice.randf_range(-1.5,1.5),2.,dice.randf_range(-1.5,1.5)))
+		HareStoryBank.play(self,"crumbs",3.,body.global_position+Vector3(dice.randf_range(-1.5,1.5),.6,-1.))
 		dust.one_shot = true
 		dust.emission_box_extents = Vector3(2.6,.02,2.2)
 		dust.global_position = Vector3(body.global_position.x,house.position.y+HareSunkenHouse.LOFT-.08 if low_floor() else grave.plane(body.global_position.z)-.2,body.global_position.z)

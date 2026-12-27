@@ -121,6 +121,9 @@ func alley() -> void:
 	glow.material_override = lit
 	glow.position = Vector3(3.6,1.25,-12.06)
 	add_child(glow)
+	HareStoryBank.loop(self,"bed_vend",Vector3(3.6,.7,-12.1),0.,1.6)
+	# 위층 연회장 음악이 통로를 타고 내려온다. 안으로 들어갈수록 멀어진다.
+	HareStoryBank.loop(self,"bed_feast",Vector3(0,1.5,6.),-4.,3.)
 	for i in range(8):
 		form.box(["white","yellow","black"][i%3],Vector3(3.37+(i%4)*.13,1.02+floorf(i/4.)*.27,-12.1),Vector3(3.44+(i%4)*.13,1.19+floorf(i/4.)*.27,-12.065),false)
 	lamp(Vector3(3.6,1.3,-12.5),3.,.9,Color(.8,.9,.8))

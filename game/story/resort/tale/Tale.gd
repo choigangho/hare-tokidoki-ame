@@ -414,7 +414,7 @@ func ring() -> AudioStreamPlayer:
 	wave.loop_end = rate*2
 	var voice := AudioStreamPlayer.new()
 	voice.stream = wave
-	voice.volume_db = -10.
+	voice.volume_db = -16.
 	add_child(voice)
 	voice.play()
 	return voice
