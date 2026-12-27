@@ -388,6 +388,21 @@ def check(d):
     assert np.min(noses[:,4]-noses[:,6])<.85 and np.max(noses[:,4]-noses[:,6])>1.05
     port=np.array(by_id['LN011:1']['rows'])[-14:-1]
     assert port[:,7].sum()==13 and port[-1,6]-port[-1,4]>.7
+    approach=by_id['road15:school']
+    bend=by_id['road15:3']
+    assert 'road15:1' not in by_id and 'road15:2' not in by_id
+    end=bend['rows'][-1]
+    assert approach['rows'][-1][:7]==end[:3]+end[5:7]+end[3:5]
+    turn=np.array(approach['rows'][-42:]+[
+        r[:3]+r[5:7]+r[3:5]+r[7:] for r in bend['rows'][-2:-5:-1]])
+    for j in (0,3,5):
+        delta=np.diff(turn[:,j:j+2],axis=0)
+        bearings=np.unwrap(np.arctan2(delta[:,1],delta[:,0]))
+        assert abs(np.diff(bearings)).max()<np.deg2rad(5)
+    panels=[*bands(approach),*bands(bend)[1:]]
+    shape=sh.union_all(panels)
+    assert shape.geom_type=='Polygon' and not shape.interiors
+    assert abs(sum(sh.area(panels))-shape.area)<1e-6
     assert by_id['road32:0']['steps']==0 and by_id['LN114-lower']['nodes'][1] in by_id['road15:0']['nodes']
     def widths(key):
         r=np.array(by_id[key]['rows'])

@@ -171,6 +171,21 @@ func run() -> void:
 					fails += 1
 					print("TREE BLOCK ",pair," ",side," ",direction)
 				path.reverse()
+	# Run along the playing field past both former cut points and
+	# over the new shared section on the straight to the northeast.
+	for side in [.1,.9]:
+		var path := PackedVector3Array()
+		for row in by_id["road15:school"].rows:
+			path.append(across(row,side))
+		var beyond: Array = by_id["road15:3"].rows
+		for i in range(beyond.size()-2,beyond.size()-11,-1):
+			path.append(across(beyond[i],1.0-side))
+		for direction in 2:
+			turns += 1
+			if not walk_path(path):
+				fails += 1
+				print("FIELD BLOCK ",side," ",direction)
+			path.reverse()
 	# The forest path has narrow inside turns. Include both sides of
 	# every tread, across the next flight and the north and south arms.
 	for side in [.15,.85]:

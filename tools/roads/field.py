@@ -1129,3 +1129,56 @@ def station(g):
             rows.append(at(length,top[2]))
         replace(stair,rows,'OSM '+key+' covered steps / split, count, widths and levels estimated')
         stair['keep_sections']=True
+
+
+def school_field_bend(g):
+    """North of N098: a single sweep around the playing field."""
+    from scipy.interpolate import CubicSpline, PchipInterpolator
+    by={e['id']:e for e in g.edges}
+    if 'road15:school' not in by:return
+    approach,a,b,north=[by[k] for k in ('road15:school','road15:1','road15:2','road15:3')]
+    assert approach['nodes'][1]==a['nodes'][0] and a['nodes'][1]==b['nodes'][0]
+    assert b['nodes'][1]==north['nodes'][1]
+    interior=set(a['nodes'])
+    assert not any(interior.intersection(e['nodes']) for e in g.edges if e not in (approach,a,b))
+    for e in (a,b):
+        g.edges.remove(e)
+        g.omit.append([e['id'],'운동장 굽이의 중간 절단점. road15:school에 통합'])
+    # End on a straight stretch. Neither the approach to the N098 stair
+    # nor the junction at the far end of road15:3 moves.
+    cut=next(i for i,r in enumerate(north['rows']) if r[1]<203.1)
+    north['rows']=north['rows'][:cut+1]
+    end=north['rows'][-1]
+    node=north['nodes'][1]
+    del g.nodes[next(xy for xy,v in g.nodes.items() if v[0]==node)]
+    g.nodes[tuple(end[:2])]=[node,end[2]]
+    approach['nodes'][1]=node
+    rows=[r for r in approach['rows'] if r[1]<191.6]
+    # GSI 2201: the outside edge turns at y197.96 and runs almost
+    # three metres before the next direction change. The school fence
+    # on the inside cuts the corner earlier. Heights from the main grid.
+    rim=np.array([[*rows[-1][3:7],rows[-1][2]],
+                  [174.75,193.36,177.82,193.08,27.51],
+                  [175.00,195.72,177.99,195.46,27.48],
+                  [175.24,197.86,178.16,197.62,27.44],
+                  [175.55,199.08,178.41,198.45,27.42],
+                  [176.18,200.60,179.36,200.03,27.40],
+                  [177.05,201.69,180.16,200.84,27.42],
+                  [*end[5:7],*end[3:5],end[2]]])
+    mid=(rim[:,:2]+rim[:,2:4])/2
+    t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(mid,axis=0),axis=1))]
+    edges=CubicSpline(t,rim[:,:4],bc_type='natural')
+    # At the far end road_cl runs a few centimetres off the road
+    # midpoint. Blend its tangent in instead of snapping on the last row.
+    mid[0],mid[-1]=rows[-1][:2],end[:2]
+    def direction(u,v):
+        delta=np.subtract(u[:2],v[:2])
+        return delta/np.linalg.norm(delta)
+    center=CubicSpline(t,mid,bc_type=((1,direction(rows[-1],rows[-2])),
+                                    (1,direction(north['rows'][-2],end))))
+    height=PchipInterpolator(t,rim[:,4])
+    for s in np.linspace(0,t[-1],42)[1:-1]:
+        p=edges(s)
+        rows.append(section(p[:2],p[2:],height(s),center=center(s)))
+    rows.append(end[:3]+end[5:7]+end[3:5]+[0,1])
+    approach.update(rows=rows,estimated=True,source='field: N098 / GSI 2201 / main walk grid, curve estimated')
