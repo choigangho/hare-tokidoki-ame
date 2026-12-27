@@ -103,6 +103,13 @@ func run() -> void:
 		for e in lab.edges:
 			if e.nodes[0] == owner.nodes[0] and e.has("mouth"):
 				arms.append(e)
+			elif e.nodes[1] == owner.nodes[0] and e.has("end_mouth"):
+				# Approach the second junction looking out along the same link.
+				var reversed_rows := []
+				for j in range(1,4):
+					var r: Array = e.rows[-j]
+					reversed_rows.append([r[0],r[1],r[2],r[5],r[6],r[3],r[4],0,r[8]])
+				arms.append({"id": e.id, "rows": reversed_rows})
 		if arms.size() != owner.open_sides.size():
 			fails += 1
 		for a in arms:
@@ -225,6 +232,21 @@ func run() -> void:
 				fails += 1
 				print("FIELD BLOCK ",side," ",direction)
 			path.reverse()
+	# Trace the two sides from one junction to the next, including
+	# the diagonal paths between the waterfront trees.
+	for edge in lab.edges:
+		if not edge.has("end_mouth"):
+			continue
+		for side in [.15,.85]:
+			var quay_path := PackedVector3Array()
+			for row in edge.rows:
+				quay_path.append(across(row,side))
+			for direction in 2:
+				turns += 1
+				if not walk_path(quay_path):
+					fails += 1
+					print("QUAY BLOCK ",edge.id," ",side," ",direction)
+				quay_path.reverse()
 	# The forest path has narrow inside turns. Include both sides of
 	# every tread, across the next flight and the north and south arms.
 	for side in [.15,.85]:

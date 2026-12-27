@@ -414,6 +414,8 @@ class Graph:
         east_saddle.saddle(self,nodes)
         import east_ridge
         east_ridge.ridge(self,nodes)
+        import east_quay
+        east_quay.quay(self,nodes)
         field.yard_slope(self.edges,nodes,l2['road_cl'][40]['pts'])
         import ridge_steps
         ridge_steps.fit(self.edges,nodes,net)

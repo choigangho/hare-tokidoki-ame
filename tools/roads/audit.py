@@ -422,6 +422,20 @@ def check_rail_walk(by):
         assert surface.buffer(.001).covers(sh.union_all(bands(guide))),guide['id']
 
 
+def check_quay(roads):
+    # The five interior spaces are the planted strips. Detect extra
+    # slits, or a link covering the same ground as a second pavement.
+    panels=[]
+    for e in roads:
+        if '890077 waterfront' not in e['source']:continue
+        if 'junction' in e:panels.append(sh.Polygon(e['junction']))
+        panels.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
+    surface=sh.union_all(panels)
+    assert surface.geom_type=='Polygon' and len(surface.interiors)==5
+    assert min(sh.Polygon(h).area for h in surface.interiors)>30
+    assert abs(sum(sh.area(panels))-surface.area)<1e-6
+
+
 def check_ridge(by):
     assert 'join100' not in by
     panels=[]
@@ -590,6 +604,7 @@ def check(d):
     check_rail_walk(by_id)
     check_saddle(by_id)
     check_ridge(by_id)
+    check_quay(roads)
     check_bath_fork(by_id)
     lane=by_id['LN059']
     tiles=[*bands(by_id['tile-s']),*bands(by_id['tile-n'])]
@@ -964,7 +979,7 @@ def check(d):
     assert merged.geom_type=="Polygon" and not merged.interiors
     assert abs(merged.area-sum(sh.area(surfaces)))<1e-6
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==80
+    assert len(patches)==97
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']
@@ -984,19 +999,30 @@ def check(d):
                   'w680493171-0':3,'road84:plaza':3,'road63:quay':5,'LN007':3,'road86':3,'road86:east':3,'road85:mid':3,'road79:alley':3,'road81:coast':3,
                   'road49:0':3,'road51:0':3,'side28':3,'LN048':3,'LN017:1':3,'road73:rail':4,'road88:east':3,'osm_1033108545.0:11':3,'rail:approach':3,
                   'road80:west':3,'road80:gate':3}
-        assert len(arms)==expected.get(owner['id'],4) and sorted(e['mouth'] for e in arms)==sorted(owner['open_sides'])
+        expected.update({'osm_890077'+k:3 for k in ('581.0:0','581.0:1','581.0:3','582.0:2',
+                                                   '587.0:0','587.0:1','587.0:2','587.0:3','587.0:5')})
+        expected['osm_890077582.0:0']=5
+        expected['osm_890077583.0:0']=3
+        expected['osm_62102346.0:6']=expected['osm_308674472.0']=3
+        expected['osm_62102346.0:7']=expected['osm_890077585.0:0']=3
+        mouths=[e['mouth' if e['nodes'][0]==n else 'end_mouth'] for e in arms]
+        assert len(arms)==expected.get(owner['id'],4) and sorted(mouths)==sorted(owner['open_sides'])
         grid=d['ground']
         lo,hi=(np.array(surface.bounds).reshape(2,2)-grid['origin'])/grid['spacing']
         x,y=np.floor(lo).astype(int)
         u,v=np.ceil(hi).astype(int)
         assert max(max(row[x:u+1]) for row in grid['cm'][y:v+1]) < d['nodes'][n][2]*100
-        for arm in arms:
-            i=arm['mouth']
-            start,lip=arm['rows'][:2]
-            assert arm['shared_start'] and arm['nodes'][0]==n
+        for arm,i in zip(arms,mouths):
+            if arm['nodes'][0]==n:
+                assert arm['shared_start']
+                start,lip=arm['rows'][:2]
+            else:
+                assert arm['shared_end'] and arm['nodes'][1]==n
+                start,lip=arm['rows'][-1:-3:-1]
+                lip=lip[:3]+lip[5:7]+lip[3:5]+lip[7:]
             assert lip[3:7]==outline[i]+outline[(i+1)%len(outline)],(arm['id'],lip)
             assert lip[2]==start[2] and surface.buffer(.001).covers(sh.LineString([start[:2],lip[:2]]))
-            assert not (sh.area(sh.intersection(surface,bands(arm)[1:]))>1e-6).any()
+            assert not (sh.area(sh.intersection(surface,bands(arm)[int(arm.get('shared_start',False)):-1 if arm.get('shared_end') else None]))>1e-6).any()
     graph=nx.Graph()
     grid=np.array(d['ground']['cm'])/100
     lines=[]
