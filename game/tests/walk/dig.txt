@@ -1,1 +1,1 @@
-wait:.5 aim:g E:.1 wait:2 C wait:.4 to:0,6.8:W:5 C wait:.4 to:.2,1.6:W:7 aim:g E:.1 wait:1.3 +E wait:18 -E wait:12
+wait:.5 aim:뿌리 till:뿌리:2 E wait:1.8 to:0,6.8:W:6 to:.2,1.6:W:7 aim:맨손 till:맨손:2 E:.1 wait:5.5 E:.1 wait:4.4 E:.1 wait:22
