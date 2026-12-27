@@ -450,6 +450,8 @@ class Graph:
         west_port.fit(self,nodes)
         import north_saddle
         north_saddle.fit(self,nodes)
+        import park_corner
+        park_corner.fit(self,nodes)
         import south_lane
         south_lane.fit(self,nodes)
         field.yard_slope(self.edges,nodes,l2['road_cl'][40]['pts'])

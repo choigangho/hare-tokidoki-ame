@@ -989,8 +989,17 @@ def check(d):
     assert abs(sum(sh.area(school))-apron.area)<1e-6
     lower=by_id['LN114-lower']['rows']
     assert by_id['LN042']['rows'][1][3:7]==lower[-2][3:5]+lower[-1][3:5]
+    park=[]
+    for key in ('LN029','LN057','LN133','LN139','LN098','park:gate','park:walk','park:rise','park:exit-east'):
+        e=by_id[key]
+        park.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
+        if 'junction' in e:park.append(sh.Polygon(e['junction']))
+    surface=sh.union_all(park)
+    assert surface.geom_type=='Polygon' and not surface.interiors
+    assert abs(sum(sh.area(park))-surface.area)<1e-6
+    assert not by_id['park:walk']['steps'] and by_id['park:walk']['rows'][-1]==by_id['park:exit-east']['rows'][0]
     ridge=[by_id[k] for k in ('LN029','join13','w683812577-0')]
-    panels=[p for e in ridge for p in bands(e)]
+    panels=[p for e in ridge for p in bands(e)[int(e.get('shared_start',False)):]]
     walk=sh.union_all(panels)
     assert walk.geom_type=='Polygon' and not walk.interiors
     assert abs(sum(sh.area(panels))-walk.area)<1e-6
@@ -1229,7 +1238,7 @@ def check(d):
     assert merged.geom_type=="Polygon" and not merged.interiors
     assert abs(merged.area-sum(sh.area(surfaces)))<1e-6
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==163
+    assert len(patches)==166
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']
@@ -1252,6 +1261,7 @@ def check(d):
         expected.update({'osm_890077'+k:3 for k in ('581.0:0','581.0:1','581.0:3','582.0:2',
                                                    '587.0:0','587.0:1','587.0:2','587.0:3','587.0:5')})
         expected['osm_890077582.0:0']=5
+        expected["park:gate"]=expected["park:rise"]=3
         expected["LN117"]=expected["LN044"]=3
         expected["LN059"]=expected["road31"]=expected["road32:1"]=3
         expected["road61"]=expected["road54"]=3
