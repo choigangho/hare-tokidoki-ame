@@ -53,6 +53,11 @@ func _ready() -> void:
 	layer = 60
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("story_tell")
+	# 창이 크든 작든 글자가 화면에서 차지하는 크기를 같게 한다. 3D 의 거칠기는 Retro 가 따로 맞춘다.
+	var window := get_tree().root
+	window.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+	window.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
+	window.content_scale_size = Vector2i(1152,648)
 	mark = label(17,HORIZONTAL_ALIGNMENT_CENTER)
 	mark.add_theme_color_override("font_color",ACCENT)
 	mark.size = Vector2(120,44)

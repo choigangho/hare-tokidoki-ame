@@ -204,7 +204,13 @@ func next(said := "") -> void:
 			get_tree().quit()
 			return
 		write({"done":true,"at":LIST[0][0],"checkpoint":""})
-		await tell.dark(1.)
+		# 숨소리가 끊긴 뒤의 고요를 그대로 둔다.
+		changing = true
+		await tell.dark(.01)
+		drop()
+		tell.veil_words.text = ""
+		await get_tree().create_timer(3.).timeout
+		changing = false
 		front()
 		tell.light(1.)
 		return
