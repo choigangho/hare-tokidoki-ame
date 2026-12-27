@@ -462,8 +462,10 @@ func stoop_in(dt: float) -> void:
 	var inside := in_house(here+Vector3.UP*.3)
 	body.sure = inside or pits.any(func(pit: HareGrave) -> bool: return pit.area().has_point(Vector2(here.x,here.z)))
 	# 오르내릴 때는 발밑만 보지 않고 짚은 손과 디딜 자리를 본다.
-	if body.act==HareBody.Act.CLIMB and body.look.y<-.72:
-		body.look.y = lerpf(body.look.y,-.72,.07)
+	if body.act==HareBody.Act.CLIMB:
+		body.look.x = lerp_angle(body.look.x,body.facing,.09)
+		if body.look.y<-.72:
+			body.look.y = lerpf(body.look.y,-.72,.07)
 	body.calm = .62 if inside and quake<=0. else 1.
 	if inside and here.y<house.position.y+HareSunkenHouse.FLOOR+.2:
 		been = true
@@ -1050,7 +1052,9 @@ func clear_tiles(hole: Vector3,up: Vector3) -> void:
 func hold(p: Vector3,on: bool) -> void:
 	body.figure.grasp.clear()
 	if on and p.distance_to(body.now.origin)<1.5:
-		body.figure.grasp.append_array([p+Vector3(-.12,.06,0),p+Vector3(.12,.06,0)])
+		# 눌러 박히지 않게 가슴 위에 얹는다. 왼손은 보는 쪽에서 왼쪽을 잡는다.
+		var side := Vector3(cos(body.look.x),0,-sin(body.look.x))
+		body.figure.grasp.append_array([p-side*.13+Vector3.UP*.15,p+side*.13+Vector3.UP*.15])
 
 # 발을 구멍 쪽으로 두고 곧게 눕힌다. 주인공은 어깨 옆으로 옮겨 앉는다.
 func lay_straight() -> void:
@@ -1099,7 +1103,7 @@ func lay_straight() -> void:
 		body.figure.aside = .62*body.bend/.45
 		var chest: Vector3 = bundle.parts["chest"].global_position
 		watch(chest-up*.25)
-		hold(chest+up*.16,t>.2 and t<.88)
+		hold(chest+up*.02,t>.2 and t<.88)
 	# 오가며 밟은 자리와 몸이 놓이는 자리의 풀은 눕는다.
 	for i in range(5):
 		slope.flatten(beside.lerp(hole,i/4.),up,.5)
@@ -1155,7 +1159,7 @@ func lower_in() -> void:
 			by.y = hit.position.y+.02
 			body.global_position = body.global_position.lerp(by,.12)
 			body.velocity = Vector3.ZERO
-		hold(chest+line*.18,t<.62)
+		hold(chest-line*.04,t<.68)
 		watch(hole.lerp(chest,.55))
 		,0.,1.,5.)
 	tween.tween_callback(func() -> void:

@@ -19,6 +19,7 @@ const KINDS := {
 }
 static var shelf := {}
 static var black: ImageTexture
+static var plain: ImageTexture
 var kinds := KINDS
 ## 하늘빛이 닿지 않는 곳이면 참. 등불만 비춘다.
 var dark := false
@@ -33,6 +34,17 @@ static func picture(name_of: String,channel: String) -> Texture2D:
 			return HarePictures.file(path,channel!="Color")
 	return null
 
+## 이끼 낀 땅 그림에서 빛깔을 빼고 결만 남긴 속흙. 땅속 흙에는 이끼가 없다.
+static func bare() -> ImageTexture:
+	if not plain:
+		var shot := Image.load_from_file(ProjectSettings.globalize_path(TEXTURES+"cc0/Ground037/Ground037_1K-JPG_Color.jpg"))
+		shot.convert(Image.FORMAT_L8)
+		shot.convert(Image.FORMAT_RGB8)
+		shot.adjust_bcs(1.,1.35,1.)
+		shot.generate_mipmaps()
+		plain = ImageTexture.create_from_image(shot)
+	return plain
+
 static func night() -> ImageTexture:
 	if not black:
 		var dot := Image.create(4,4,false,Image.FORMAT_L8)
@@ -46,6 +58,8 @@ static func skin(row: Array,unlit: bool) -> StandardMaterial3D:
 	var made := StandardMaterial3D.new()
 	made.albedo_color = row[2]
 	made.albedo_texture = picture(row[0],"Color") if row[0] is String else row[0]
+	if row[0] is String and row[0].contains("Ground037"):
+		made.albedo_texture = bare()
 	var bumps := picture(row[0],"NormalGL") if row[0] is String else null
 	if bumps:
 		made.normal_enabled = true

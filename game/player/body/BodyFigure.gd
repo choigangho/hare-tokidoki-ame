@@ -51,6 +51,7 @@ func _ready() -> void:
 	for shown: MeshInstance3D in scene.find_children("*","MeshInstance3D",true,false):
 		if body.outfit:
 			wear(shown)
+			body.dressed = true
 			body.outfit.free()
 		else:
 			dress(shown)
@@ -130,9 +131,9 @@ func wear(shown: MeshInstance3D) -> void:
 			var a := rim(points[order[i]])
 			var b := rim(points[order[i+1]])
 			var c := rim(points[order[i+2]])
-			# 셔츠는 앞섶과 소매 끝만 남긴다. 겉옷을 잘라 낸 자리로 비치지 않는다.
+			# 셔츠는 소매 끝만 남긴다. 겉옷을 잘라 낸 자리로 비치지 않는다.
 			var spot := points[order[i]]
-			if label in ["shirt","skin"] and absf(spot.x)<.5 and (label=="skin" or absf(spot.x)>.08 or spot.z<0.):
+			if label in ["shirt","skin","tie"] and absf(spot.x)<.5:
 				a = -1.
 			var some := maxf(a,maxf(b,c))>0. if label=="jacket" else minf(a,minf(b,c))>0.
 			for pair: Array in [[low,some and label!="hair"],[high,minf(a,minf(b,c))<=0. or label=="hair"]]:
@@ -345,12 +346,13 @@ func _process(dt: float) -> void:
 	# 어깨 너머로 돌아볼 때는 어깨가 눈에 닿으므로 다시 넓게 지운다.
 	if absf(wrapf(body.look.x-body.facing,-PI,PI))>.8:
 		close = .36
-	close = maxf(close,aside)
+	if not body.dressed:
+		close = maxf(close,aside)
 	if veil!=close:
 		veil = close if close>veil else maxf(close,veil-dt*(2. if veil>.2 else .5))
 		for one in cloth:
 			one.set_shader_parameter("veil",veil)
-	var middle := .8 if kind in ["climb","brim","air"] else .52
+	var middle := maxf(.8 if kind in ["climb","brim","air"] else .52,aside)
 	if core!=middle:
 		core = move_toward(core,middle,dt*4.)
 		for one in cloth:
@@ -811,7 +813,9 @@ func over(at: Vector3,ahead: Vector3,side: Vector3,_shift: Vector3) -> void:
 		edge = Vector3(body.climb_over.x,maxf(body.climb_from.y,at.y+.35),body.climb_over.z)-ahead*.34
 	for left in [true,false]:
 		var s := -1. if left else 1.
-		arm(left,edge+side*s*.22+Vector3.UP*.02,ahead,Vector3.DOWN,side*s+Vector3.UP*.2-ahead*.4,.1)
+		# 올라서는 끝에는 손이 몸 옆으로 벌어지고 팔꿈치가 뒤로 빠진다. 앞에 두면 소매가 눈을 가린다.
+		var late := smoothstep(.3,.65,t) if body.climb_over.y>body.climb_from.y else 0.
+		arm(left,edge+side*s*lerpf(.22,.4,late)-ahead*.12*late+Vector3.UP*.02,ahead,Vector3.DOWN,side*s+Vector3.UP*lerpf(.2,-.3,late)-ahead*lerpf(.4,1.6,late),.1)
 		leg(left,at-ahead*.2+side*s*.12+Vector3.UP*(.1+(.22 if left else 0.)*sin(minf(t,1.)*PI)),ahead,Vector3.DOWN,ahead+side*s*.3)
 
 # --- 미끄러질 때 튀는 물방울과 낙엽 ---
