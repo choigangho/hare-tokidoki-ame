@@ -262,3 +262,80 @@ def arcade(g):
     tail=[r[:3]+r[5:7]+r[3:5]+[0,r[8]] for r in reversed(onward['rows']) if axis(r)>55.8]
     outlet(onward,4,[section(xy(52,-4.13),xy(52,3.82),3.332),
                      section(xy(55,-4.18),xy(55,3.89),3.357)]+tail,onward['nodes'][0])
+
+    # N242 sees two separate ways south: a screened cycle store with
+    # a blind aisle and a slit between buildings going down to the quay.
+    ring=[xy(56,3.93),xy(56,-3.96),xy(64.65,-3.85),xy(64.65,4.02),
+          xy(63.37,4.05),xy(63.37,6.98),xy(62.59,6.98),xy(58.36,6.98),
+          xy(58.36,4.12),[334.10,95.73],[333.48,95.48]]
+    center=np.array(xy(60.05,0))
+    level=3.38
+    joint=g.node(center,level)[0]
+    source='field: N242,N233 / EastSouth.screen_passage + GSI 2221; aisle depth and grade estimated'
+    onward['rows']=[r for r in onward['rows'] if axis(r)<54]
+    seam=onward['rows'][-1]
+    stop=g.node(seam[:2],seam[2])[0]
+    onward['nodes'][1]=stop
+    west=dict(id='road77:screen',kind='찻길',steps=0,layer=0)
+    outlet(west,0,[seam[:3]+seam[5:7]+seam[3:5]+[0,1]],stop)
+    west.update(junction=ring,open_sides=[0,2,5,9],source=source)
+    g.edges.append(west)
+    blind=dict(id='cycle-aisle',kind='골목',steps=0,layer=0)
+    end=section(xy(63.31,12.0),xy(62.60,12.0),3.416)
+    outlet(blind,5,[section(xy(63.35,8.1),xy(62.59,8.1),3.399),end],
+           g.node(end[:2],end[2])[0])
+    blind['source']=source
+    g.edges.append(blind)
+
+    through=by['road80']
+    tail=[r[:3]+r[5:7]+r[3:5]+[0,r[8]] for r in reversed(through['rows']) if axis(r)>83]
+    outlet(through,2,[section(xy(a,n),xy(a,s),z) for a,n,s,z in [
+        (67,-3.85,4.12,3.42),(70,-3.86,4.17,3.436),(73,-3.92,4.14,3.452),
+        (76,-3.84,4.15,3.471),(77.4,-3.52,4.12,3.481),
+        (79,-3.52,4.08,3.493),(82,-3.57,4.02,3.509)]]+tail,through['nodes'][0])
+    through['source']=source
+
+    # Two independent GSI lines diverge towards the seafront. Interpolate
+    # each side between its own vertices, retaining the change of bearing
+    # at y=76.28/76.29. The old profile crested above the market threshold.
+    lane=by['road81']
+    top=np.array(ring[9:11])
+    bend=np.array([[341.94,76.29],[340.83,76.28]])
+    low=np.array([[350.20,52.56],[349.09,52.18]])
+    from scipy.interpolate import PchipInterpolator
+    profile=PchipInterpolator([52.37,58,66,70,75,79,84,89,95.605],
+                              [2.126,2.218,2.29,2.39,2.71,3.04,3.22,3.32,3.38])
+    def between(a,b,t):
+        p,q=a+(b-a)*t
+        y=(p[1]+q[1])*.5
+        return section(p,q,float(profile(y)))
+    high=[between(top,bend,t) for t in np.linspace(.025,1,40)]
+    tie=high[-1]
+    stop=g.node(tie[:2],tie[2])[0]
+    outlet(lane,9,high,stop)
+    lane['source']=source
+
+    ring=[[350.12,36.36],[344.42,50.16],low[1].tolist(),low[0].tolist(),
+          [353.65,53.95],[359.56,40.34]]
+    center=np.array([352.24,45.59])
+    level=2.126
+    joint=g.node(center,level)[0]
+    lower=dict(id='road81:coast',kind='골목',steps=0,layer=0)
+    outlet(lower,2,[between(low[::-1],bend[::-1],t) for t in np.linspace(.02,1,50)],stop)
+    coast='field: GSI 2201 + 2221 / interpolated seafront grade'
+    lower.update(junction=ring,open_sides=[0,2,4],source=coast)
+    g.edges.append(lower)
+    quay=by['road87:1']
+    tail=[r[:3]+r[5:7]+r[3:5]+[0,r[8]] for r in reversed(quay['rows']) if r[0]<346.5]
+    outlet(quay,0,tail,quay['nodes'][0])
+    quay['source']=coast
+    road=by['road93']
+    tail=[r for r in road['rows'] if r[0]>359.5]
+    outlet(road,4,[section((355.52,54.62),(361.51,41.17),2.129)]+tail,road['nodes'][1])
+    road['source']=coast
+
+
+def cycle_outline():
+    # EastSouth.screen_passage: ground floor only, under the upper storey.
+    return [[round(278.6+.9285*a+.3714*s,3),round(78+.3714*a-.9285*s,3)]
+            for a,s in [(58.36,7.25),(62.37,7.25),(62.37,12.4),(58.36,12.4),(58.36,7.25)]]

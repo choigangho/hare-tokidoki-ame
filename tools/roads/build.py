@@ -372,6 +372,9 @@ class Graph:
             if b['id']=='B2381':
                 from field import bath_outline
                 b=dict(b,poly=bath_outline(b['poly']))
+            if b['id']=='B2547':
+                from quay import cycle_outline
+                b=dict(b,poly=cycle_outline())
             poly=Polygon(b['poly']).buffer(0)
             if not area.intersects(poly):continue
             c=poly.representative_point()

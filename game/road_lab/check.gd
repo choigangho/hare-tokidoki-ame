@@ -177,7 +177,8 @@ func run() -> void:
 			fails += 1
 			print("SIDEWALK BLOCK ",direction," ",lab.foot)
 		waterfront.reverse()
-	for pair in [["road76:market","road76:2"],["road79:alley","road79"],["road85:entry","road85:0"],["road85:mid","road85:1"],["road82","road82:bend"],["road86","road86:east"],
+	for pair in [["road77:screen","road77"],["road81:coast","road81"],
+			["road76:market","road76:2"],["road79:alley","road79"],["road85:entry","road85:0"],["road85:mid","road85:1"],["road82","road82:bend"],["road86","road86:east"],
 			["LN020","LN020:pier"],["LN093","LN093:pier"],
 			["road84","road84:plaza"],["road63:quay","road63:1"],
 			["w680493170-0:1","paving-sign"],["paving-cross","paving-cross-back"],
@@ -196,6 +197,31 @@ func run() -> void:
 					fails += 1
 					print("LINK BLOCK ",pair," ",direction," ",side)
 				route.reverse()
+	# Stop inside the blind aisle and verify that a further input cannot
+	# continue through the back or onto the parallel lane.
+	var aisle: Array = by_id["cycle-aisle"].rows
+	for side in [.2,.8]:
+		var end := across(aisle[-1],side)
+		var path := PackedVector3Array([across(aisle[1],side),across(aisle[2],side),
+				end.move_toward(across(aisle[2],side),.025)])
+		for direction in 2:
+			turns += 1
+			if not walk_path(path):
+				fails += 1
+				print("AISLE BLOCK ",side," ",direction)
+			if direction == 0:
+				lab.face(end)
+				Input.action_press("ui_up")
+				# The mesh has a 25 mm end cap for shared-edge ray precision.
+				# Step to the edge in 1 cm increments and stop on that cap.
+				for tick in 10:
+					if not lab.walk(.01/1.65):
+						break
+				if lab.foot.distance_to(end)>.027:
+					fails += 1
+					print("AISLE OVERRUN ",side," ",lab.foot)
+				Input.action_release("ui_up")
+			path.reverse()
 	# Cross both margins of each stair landing without snapping to a node.
 	for pair in [["door-foot","east-door"],["court","gym-steps"],["court-s","school-stair"],["w680493171-0","gate"]]:
 		var link: Array = by_id[pair[0]].rows
