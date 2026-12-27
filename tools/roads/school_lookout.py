@@ -77,7 +77,7 @@ def fit(g,nodes):
          [161.40,206.60],[161.76,206.20],[162.00,205.75]]
     arm=junction(g,nodes[head],rim,'N060/061/062 / SchoolLanding curb and ridge_forks estimated',[0,2,5])
     # Keep the fence-side outline. The drain turns sooner than the fence.
-    west=view['rows'][:141]
+    west=brow(view['rows'])
     for x,y,u,v,z in [
         (152.30,205.08,152.69,202.62,43.313),
         (152.72,204.99,153.07,202.68,43.152),
@@ -96,7 +96,7 @@ def fit(g,nodes):
         west.append(s([x,y],[u,v],z,1))
     west.append(s([158.92,205.94],[159.51,204.08],41.032))
     cap(nodes,view,rim,2,west)
-    view['source']+=' / N057 N061 lookout_fork and CheckRoute long landing'
+    view['source']+=' / N070 N080 BrowLine / ridge_forks / world_v11 LN036 / N057 N061 lookout_fork and CheckRoute long landing'
     # N061 h090: bound the narrow flight by the two stone cheeks.
     north=rock['rows'][:86]
     north.append(s([159.64,212.91],[158.52,212.78],42.01))
@@ -204,4 +204,96 @@ def roof_profile(rows):
                      (42.98,.028,33.71),(43.21,.035,33.55)]:
         sample(t,h,1,skew)
     sample(43.41,33.55)
+    return out
+
+
+def brow(rows):
+    """N080 tree to N070 lamp. Coordinates run downhill, toward N061."""
+    # Retain the side entrance at the orchard. Follow BrowLine and the
+    # surveyed BROW_RIM / SEA_BEND instead of the inland lane_net chord.
+    out=rows[:11]
+    # Ease the walking line off the side entrance toward mid-tread.
+    for row in out[1:]:
+        left,right=np.array(row[3:5]),np.array(row[5:7])
+        weight=np.interp(right[0],[122.78,124.5,125.5,126.57],[.855,.66,.54,.5])
+        row[:2]=np.round(left+weight*(right-left),3).tolist()
+    for x,y,u,v,h in [
+        (124.35,182.15,126.57,178.98,54.49),
+        (124.90,182.19,127.13,179.21,54.32),
+        (125.44,182.19,127.62,179.45,54.14),
+        (126.04,182.19,128.11,179.69,53.96),
+        (126.69,182.24,128.64,179.94,53.79),
+        (127.38,182.37,129.14,180.18,53.61),
+        (128.11,182.55,129.66,180.43,53.43),
+        (128.88,182.80,130.25,180.72,53.25),
+        (129.68,183.10,130.90,181.01,53.06),
+        (130.33,183.43,131.55,181.31,52.88),
+        # N080 h000: deep slab above the painted lip. The lowest
+        # nosing turns around the tree instead of following the drain.
+        (130.83,183.72,132.11,181.63,52.69),
+        (131.63,184.27,132.97,182.38,52.53),
+        (131.93,184.54,133.38,182.70,52.39),
+        (132.17,184.76,133.79,182.99,52.24),
+        (132.47,185.05,134.22,183.37,52.09)]:
+        out.append(s([x,y],[u,v],h,1))
+
+    # Grid wall. Its drain skirts the lamp footing while the edge
+    # above the rock remains a continuous sweep down to the sea.
+    stations=np.array([
+        (14.5,132.47,185.05,134.22,183.37),
+        (13.2,133.30,185.77,135.00,184.35),
+        (12.2,133.85,186.41,135.56,185.37),
+        (11.1,134.28,186.99,136.03,186.38),
+        (10.1,134.64,187.84,136.42,187.40),
+        (9.2,134.97,188.70,136.715,188.388),
+        (8.3,135.37,189.79,136.994,189.415),
+        (7.6,135.82,190.47,137.296,190.369),
+        (7.1,135.92,190.97,137.46,190.80),
+        (6.5,135.94,191.65,137.641,191.248),
+        (5.5,136.28,192.56,138.023,192.033),
+        (4.2,136.61,193.76,138.53,193.05),
+        (3.4,136.78,194.61,138.96,194.22),
+        (2.2,137.13,195.69,139.55,195.44),
+        (1.2,137.61,196.83,139.97,196.06),
+        (0,138.24,197.91,140.36,196.51)])[::-1]
+    xy=PchipInterpolator(stations[:,0],stations[:,1:],axis=0)
+    # N070 h270 resolves three separate short drops, not the single
+    # threshold in BrowLine.LOW. Leave the lamp approach step-free.
+    for t,h,k in [(13.8,51.97,0),(13.2,51.88,0),(12.6,51.79,0),
+                  (12.0,51.72,0),(11.48,51.66,0),(11.18,51.52,1),
+                  (10.84,51.38,1),(10.49,51.24,1),(10.1,51.16,0),
+                  (9.6,51.05,0),(9.2,50.96,0),(8.7,50.85,0),
+                  (8.3,50.76,0),(7.94,50.68,0),(7.6,50.61,0),
+                  (7.35,50.56,0),(7.1,50.50,0),(6.8,50.44,0),
+                  (6.5,50.38,0),(6.0,50.26,0),(5.5,50.14,0),
+                  (4.9,50.02,0),(4.2,49.88,0),(3.8,49.79,0),
+                  (3.4,49.69,0),(2.8,49.55,0),(2.2,49.41,0),
+                  (1.7,49.31,0),(1.2,49.22,0),(.6,49.11,0),(0,49.01,0)]:
+        p=xy(t)
+        out.append(s(p[:2],p[2:],h,k))
+
+    # Join the lower N057 steps at their original level. Distinct
+    # inside and outside runs share the LN036 tread stations.
+    rail=np.array([[138.24,197.91,140.36,196.51],
+        [139.04,199.14,141.10,197.46],[140.27,200.54,141.97,198.47],
+        [141.52,201.64,142.94,199.40],[142.95,202.51,144.05,200.18],
+        [144.64,203.24,145.53,200.95],[146.52,203.96,147.28,201.54],
+        [148.34,204.52,149.06,201.99],[150.14,204.89,150.90,202.33],
+        [151.916,205.064,152.304,202.571]])
+    distance=np.r_[0,np.linalg.norm(np.diff(rail[:,:2]+rail[:,2:],axis=0),axis=1).cumsum()]
+    sides=PchipInterpolator(distance/distance[-1],rail,axis=0)
+    lane=next(l for l in world['lanes'] if l['id']=='LN036')
+    nosings=lane['segs'][-1]['edges_t']
+    path=np.asarray(lane['pts'])
+    d=np.r_[0,np.linalg.norm(np.diff(path[:,:2],axis=0),axis=1).cumsum()]
+    t=np.asarray(nosings[:34])
+    fraction=(t-t[0])/(t[-1]-t[0])
+    # Use the smoothed station elevations to distribute the fall,
+    # suppressing individual wall-height spikes in the DEM.
+    fall=-np.diff(np.interp(t,d,path[:,2]))
+    fall=np.clip(fall,.145,.19)
+    heights=49.01-(49.01-43.475)*fall.cumsum()/fall.sum()
+    for f,h in zip(fraction[1:],heights,strict=True):
+        p=sides(f)
+        out.append(s(p[:2],p[2:],h,1))
     return out

@@ -942,6 +942,14 @@ def check(d):
     # LN134 crosses the tile boundary on a rest and reaches one
     # shared floor, with no upper step across the west walking line.
     base_flight,climb,east_flight=[by_id[k] for k in ('LN134','LN134-outer','LN036')]
+    ridge_path=np.array(east_flight['rows'])
+    # The grade around the lamp and between the short flights has no
+    # other risers. Keep the house and the coast in the photo alignment.
+    for lo,hi,count in [(183.1,184.4,4),(185,188,3),(188,197.3,0)]:
+        rows=ridge_path[(ridge_path[:,1]>=lo)&(ridge_path[:,1]<hi)]
+        assert len(rows)>0 and rows[:,7].sum()==count
+    for x,y in [(136.2,188.0),(134.9,184.6),(139.46,197.29)]:
+        assert any(panel.covers(sh.Point(x,y)) for panel in bands(east_flight))
     assert base_flight['rows'][-1]==climb['rows'][0]
     assert lower['rows'][-1]==east_flight['rows'][0] and climb['shared_end']
     assert climb['rows'][-2][3:7]==lower['rows'][-2][5:7]+east_flight['rows'][1][5:7]
