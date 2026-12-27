@@ -521,6 +521,8 @@ class Graph:
         east_garden730.fit(self,nodes)
         import east_ridge530
         east_ridge530.fit(self,nodes)
+        import east_offset566
+        east_offset566.fit(self,nodes)
         import gable_forks
         gable_forks.fit(self,nodes)
         import temple_turn
