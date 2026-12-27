@@ -132,7 +132,7 @@ func quarrel() -> void:
 	t.over_shoulder(me,p[0],-1.)
 	await t.say(me,"CCTV를 보여 주세요.")
 	t.over_shoulder(p[0],me)
-	await t.say(p[0],"규정상 어렵습니다.")
+	await t.say(p[0],"담당자가 퇴근했습니다.")
 	t.over_shoulder(me,p[0],-1.)
 	var pick := await t.ask("",["경찰을 부르겠습니다","당장 보여 달라고!"])
 	await t.say(me,"그럼 경찰을 부르겠습니다." if pick==0 else "애가 없어졌다고! 당장 보여 달라고!")
