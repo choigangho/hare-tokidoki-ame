@@ -396,6 +396,17 @@ def check(d):
     landing=sh.union_all(panels)
     assert landing.geom_type=='Polygon' and not landing.interiors
     assert abs(sum(sh.area(panels))-landing.area)<1e-6
+    # N009, including the lower house return and both approaches.
+    assert by_id['LN065:front']['steps']==3 and by_id['LN065:0']['steps']==2
+    assert by_id['side5']['rows'][-1][2]==26.65
+    assert by_id['LN139']['steps']+by_id['LN139:toe']['steps']==31
+    panels=[sh.Polygon(by_id['LN106']['junction'])]
+    for key in ('LN065:west','LN065:0','LN065:1','LN065:front','side5','LN106','LN139','LN139:toe'):
+        arm=by_id[key]
+        panels.extend(bands(arm)[int(arm.get('shared_start',False)):])
+    joined=sh.union_all(panels)
+    assert joined.geom_type=='Polygon' and not joined.interiors
+    assert abs(sum(sh.area(panels))-joined.area)<1e-6
     low=by_id['LN011:0']['rows']
     assert by_id['side11']['rows'][1][3:7]==low[-1][5:7]+low[-2][5:7]
     woods=[*bands(by_id['LN011:0']),*bands(by_id['LN011:1']),*bands(by_id['side11'])[1:]]
@@ -578,14 +589,14 @@ def check(d):
     assert by_id['road35:park']['rows'][-1][:7]==west[:3]+west[5:7]+west[3:5]
     assert by_id['LN010:1']['rows'][1][3:7]==[11.32,16.96,8.73,17.06]
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==64
+    assert len(patches)==65
     for owner in patches:
         n=owner['nodes'][0]
         outline=owner['junction']
         surface=sh.Polygon(outline)
         assert surface.is_valid and surface.contains(sh.Point(d['nodes'][n][:2]))
         arms=[e for e in roads if n in e['nodes']]
-        expected={'road47':3,'LN145:gate':3,'shade-low':3,'LN069':3,'road10:1':3,'road11':3,'LN107:1':3,'tree:step':2,'tree:west':3,'tree:climb':2,'LN140':3,'osm_680062782.0':3,'school-stair':3,'LN062:gate':3,'LN128:recess':3,'road17:1':3,'bank:lane':3,'bank:foot':3,'osm_308680084.0':3,'bank:west':3,'deck:court':3,'deck:ramp':3,'deck:turn':3,'osm_307858878.0:2':3,
+        expected={'LN106':3,'road47':3,'LN145:gate':3,'shade-low':3,'LN069':3,'road10:1':3,'road11':3,'LN107:1':3,'tree:step':2,'tree:west':3,'tree:climb':2,'LN140':3,'osm_680062782.0':3,'school-stair':3,'LN062:gate':3,'LN128:recess':3,'road17:1':3,'bank:lane':3,'bank:foot':3,'osm_308680084.0':3,'bank:west':3,'deck:court':3,'deck:ramp':3,'deck:turn':3,'osm_307858878.0:2':3,
                   'LN058':3,'LN060':3,'LN120':3,'w751921469':3,'road35:park':3,
                   'paving-sign':3,'paving-cross-back':3,'paving-west':3,'paving-return':3,'paving-offset':3,
                   'w680493171-0':3,'road84:plaza':3,'road63:quay':5,'LN007':3,'road86':3,'road86:east':3,'road85:mid':3,'road79:alley':3,'road81:coast':3,

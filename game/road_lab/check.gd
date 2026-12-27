@@ -381,7 +381,7 @@ func run() -> void:
 			["w680493170-0:1","paving-sign"],["paving-cross","paving-cross-back"],
 			["paving-link","paving-west"],["paving-east","paving-return"],
 			["LN053-outer","join18"],["LN114","LN114-lower"],["road40:0","road40:1"],
-			["paving-turn","paving-offset"],["w683812577-0","join13"],["R47","road47"]]:
+			["paving-turn","paving-offset"],["w683812577-0","join13"],["R47","road47"],["LN139","LN139:toe"],["LN065:west","LN065:1"]]:
 		for side in [.2,.8]:
 			var route := PackedVector3Array()
 			var first_rows: Array = by_id[pair[0]].rows
@@ -442,6 +442,24 @@ func run() -> void:
 				if not walk_path(trace):
 					fails += 1
 					print("N112 BLOCK ",key," ",side," ",direction)
+				trace.reverse()
+	# N009. Reach each doorstep from both directions on the row lane.
+	for pair in [["LN065:west","LN065:front"],["LN065:1","LN065:front"],["LN065:0","side5"],["LN065:1","side5"]]:
+		var lane: Dictionary = by_id[pair[0]]
+		var branch: Dictionary = by_id[pair[1]]
+		for side in [.2,.8]:
+			var trace := PackedVector3Array()
+			for i in [3,2,1]:
+				var station: int = lane.rows.size()-i if lane.nodes[1]==branch.nodes[0] else i
+				trace.append(tread_point(lane,station,side))
+			trace.append(lab.point(branch.rows[0]))
+			for i in range(1,branch.rows.size()):
+				trace.append(tread_point(branch,i,side))
+			for direction in 2:
+				turns += 1
+				if not walk_path(trace):
+					fails += 1
+					print("N009 BLOCK ",pair," ",side," ",direction)
 				trace.reverse()
 	# Inspect the actual inclined treads at F098 and F125.
 	for edge in lab.edges:

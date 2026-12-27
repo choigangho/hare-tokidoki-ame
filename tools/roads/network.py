@@ -227,6 +227,8 @@ def generate(cache,expand):
     field.woodland_spur(g)
     import lookout_entry
     lookout_entry.connect(g)
+    import row_lane
+    row_lane.connect(g)
     compact(g)
     g.save(area)
     return g
