@@ -121,7 +121,7 @@ func bed(i: int) -> HareRough:
 	var over := HareRough.new()
 	over.position = Vector3(x,0,HEAD)
 	add_child(over)
-	var small := i==2 or i==0
+	var small := i==2
 	var long := 1.2 if small else 1.72
 	var p := func(a: int,b: int) -> Vector3:
 		var u := a/6.-.5
@@ -155,6 +155,8 @@ func lay(i: int,who: String,clay := true) -> HareStoryPerson:
 		var turn := Quaternion(down.normalized(),Vector3(.1*signf(down.x),-1.,.12).normalized())
 		bent.basis = Basis(turn)*bent.basis
 		one.skeleton.set_bone_global_pose(arm,bent)
+		# 치마와 발끝이 이불을 뚫지 않게 이불 속 다리만 납작하게 한다.
+		one.skeleton.set_bone_pose_scale(one.skeleton.find_bone("thigh_"+side),Vector3(.2,.7,.2))
 	if clay:
 		one.die(true)
 		one.set_every("chalk",1.)
