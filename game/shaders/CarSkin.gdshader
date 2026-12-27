@@ -25,6 +25,10 @@ uniform int part = 0;
 uniform vec3 shift = vec3(0.);
 // 1이면 창을 뚫어 차 안이 보인다.
 uniform float clear = 0.;
+// 왼쪽 앞이 찌그러진 정도(0~1). 그쪽 앞등은 깨져 꺼진다.
+uniform float dent = 0.;
+varying float crushed;
+uniform float crack = 0.;
 varying vec3 at;
 varying vec3 face;
 
@@ -50,9 +54,33 @@ float boot(vec3 p) {
 	return max(max(abs(p.x)-wide,lid.x-p.z),lid.y-p.y);
 }
 
+// 부딪힌 자리에서 뻗은 금. 0~1
+float cracks(vec2 p) {
+	vec2 d = p-vec2(-.34,1.06);
+	d.y *= 1.9;
+	float r = length(d);
+	float a = atan(d.y,d.x)*19./6.2832;
+	float k = floor(a);
+	float turn = fract(sin(k*91.7)*437.5);
+	float ray = abs(fract(a)-.5-.32*(turn-.5)-.03*sin(r*55.+k*3.))*r*.33;
+	float out_ = .10+.26*fract(turn*7.3);
+	float w = max(fwidth(p.x)*.45,.0007);
+	float c = (1.-smoothstep(w*.4,w*1.4,ray))*step(r,out_);
+	float ring = abs(r-.045-.018*turn)*step(.3,fract(turn*3.7));
+	c = max(c,(1.-smoothstep(w*.5,w*1.6,ring))*step(r,.09));
+	return max(c,(1.-smoothstep(.004,.016,r))*.6);
+}
+
 void vertex() {
 	at = VERTEX+shift;
 	face = NORMAL;
+	crushed = 0.;
+	if (dent>0.) {
+		vec3 d = (at-vec3(-.50,.74,-2.12))/vec3(.40,.36,.52);
+		crushed = dent*exp(-dot(d,d)*1.3);
+		float fold = sin(at.x*23.+at.z*9.)*.5+sin(at.z*31.-at.y*17.)*.5;
+		VERTEX += crushed*vec3(.05,-.055,.20)+crushed*(1.-crushed)*vec3(.0,.085,.03)*fold;
+	}
 }
 
 void fragment() {
@@ -115,6 +143,7 @@ void fragment() {
 	float seat = smoothstep(.02,-.02,at.y-body.z-.24+.05*cos(at.z*7.+at.x*9.));
 	tone = mix(tone,mix(vec3(.050,.060,.064),vec3(.030,.033,.035),seat),glass);
 	rough = mix(rough,.05,glass);
+	if (crack>0. && at.z<0.) tone = mix(tone,vec3(.34,.37,.38),glass*(1.-side)*crack*cracks(at.xy));
 	// 와이퍼
 	float wiper = abs(at.y-body.z-.055-.05*sin(at.x*5.+1.))-.007;
 	tone = mix(tone,vec3(.012),front*step(f.x,screen.y-.06)*cover(wiper));
@@ -163,6 +192,17 @@ void fragment() {
 	}
 	tone = mix(tone,vec3(.055),step(at.y,.235)*cover(at.y-.235));
 	tone = mix(tone,paint*.35,side*cover(abs(arch-.012)-.007));
+	if (crushed>.02) {
+		// 눌린 면은 새로 기울기를 잡고, 접힌 자리는 칠이 벗겨진다.
+		vec3 bent = normalize(cross(dFdy(VERTEX),dFdx(VERTEX)));
+		if (dot(bent,NORMAL)<0.) bent = -bent;
+		NORMAL = normalize(mix(NORMAL,bent,smoothstep(.02,.15,crushed)));
+		float chip = smoothstep(.60,.75,fract(sin(dot(floor(at*70.),vec3(12.9,78.2,37.7)))*43758.5)*.45+crushed*.6);
+		tone = mix(tone,vec3(.10,.10,.105),chip*(1.-glass));
+		tone = mix(tone,vec3(.012),lit*step(at.x,0.)*step(.25,fract(sin(dot(floor(at*38.),vec3(3.1,5.7,9.2)))*917.)));
+		rough = mix(rough,.6,chip);
+	}
+	if (dent>.5 && at.x<0.) lit = 0.;
 	ALBEDO = tone;
 	ROUGHNESS = rough;
 	METALLIC = metal;

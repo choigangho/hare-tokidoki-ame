@@ -12,6 +12,12 @@ uniform float relief = .5;
 uniform float worn = .0;
 uniform float beard = .0;
 uniform float wet = .0;
+// 흙이 묻은 정도
+uniform float mud = .0;
+// 손끝 열 군데의 자리와 뻗은 쪽. 여기에 손톱을 그린다. grime 은 손톱 밑에 낀 흙
+uniform vec3 tips[10];
+uniform vec3 ways[10];
+uniform float grime = .0;
 varying vec3 at;
 
 float hash(vec3 p) {
@@ -74,6 +80,26 @@ void fragment() {
 		c = mix(c,vec3(.055,.050,.050),chin*beard*.42);
 		r -= .10*exp(-pow(length((h-vec3(0.,.03,.085))/vec3(.035,.05,.05)),2.));
 		SSS_STRENGTH = .25;
+		if (abs(at.x)>.62) {
+			for (int k=0;k<10;k++) {
+				vec3 q = at-tips[k];
+				if (dot(q,q)>.0009) continue;
+				bool thumb = k%5==4;
+				vec3 up = thumb ? vec3(0.,.72,.69) : vec3(0.,1.,0.);
+				up = normalize(up-ways[k]*dot(up,ways[k]));
+				vec3 wide = cross(ways[k],up);
+				vec2 u = vec2(dot(q,ways[k]),dot(q,wide));
+				float size = thumb ? 1.25 : 1.;
+				vec2 h = abs(u-vec2(-.0035,0.))-vec2(.0062,.0047)*size+.003;
+				float d = length(max(h,0.))+min(max(h.x,h.y),0.)-.003;
+				float over = step(.0025,dot(q,up));
+				float nail = over*(1.-smoothstep(-.0003,.0004,d));
+				float rim = over*smoothstep(.0015,.0002,abs(d));
+				c = mix(c,mix(vec3(.52,.36,.30),vec3(.40,.31,.24),grime),nail*.8);
+				r = mix(r,.32+.3*grime,nail);
+				c = mix(c,mix(c*.6,vec3(.030,.018,.012),grime),rim*(.5+.5*grime));
+			}
+		}
 	} else if (kind==1) {
 		float old = cloud(at*9.)*.6+cloud(at*31.)*.4;
 		c *= mix(1.,.55+.8*old,.25+.55*worn);
@@ -96,6 +122,17 @@ void fragment() {
 		iris = mix(vec3(.004),iris,smoothstep(.0019,.0024,d));
 		c = mix(iris,white,smoothstep(.0053,.0060,d));
 		r = .08;
+	}
+	if (mud>0. && kind<4) {
+		// 무릎, 정강이, 팔꿈치 아래와 손에 많이, 나머지는 얼룩으로
+		float low = smoothstep(1.02,.30,at.y)*.34+.22*exp(-pow((at.y-.50)/.09,2.))*smoothstep(-.02,.06,at.z);
+		float arm = smoothstep(.40,.74,abs(at.x))*.36;
+		float cake = cloud(at*13.)*.62+cloud(at*47.)*.38;
+		float m = mud*smoothstep(.62,.80,cake+low+arm+(kind==0 ? (abs(at.x)<.3 ? .03 : 0.) : .15));
+		if (kind==0 && abs(at.x)>.3) m = mud*.94*smoothstep(.43,.55,cloud(at*80.)*.55+cloud(at*230.)*.45);
+		float dry = value(at*260.);
+		c = mix(c,mix(vec3(.040,.025,.014),vec3(.115,.078,.048),dry*smoothstep(.35,.70,cloud(at*21.))),m*(kind==0 ? .92 : .93))*(kind==0 ? mix(1.,.45,m) : 1.);
+		r = mix(r,.93,m);
 	}
 	r = mix(r,r*.45,wet);
 	c = mix(c,c*.6,wet*(kind==1 ? 1. : .2));

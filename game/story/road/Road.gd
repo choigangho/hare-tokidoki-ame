@@ -2,7 +2,7 @@ class_name HareStoryRoad extends HareStoryStage
 ## 산길과 오래된 터널. 주인공이 밤에 지나가고, 나중에 가족과 리조트에 갈 때 같은 길을 다시 지난다.
 ## 길은 한 줄 거리 s(m)로 잰다. spot(s, x, y)가 그 자리의 세계 좌표이고 x 는 길 가운데에서 오른쪽, y 는 길바닥에서 위다.
 ## 차는 왼쪽으로 다닌다(x=-1.45). 터널 왼쪽에 차도보다 네 칸(72cm) 높은 인도가 있고 가운데쯤에 철문이 하나 있다.
-const FROM := -60.
+const FROM := -330.
 const TO := 640.
 const MOUTH := Vector2(160,400)
 const DOOR := 286.
@@ -13,7 +13,15 @@ const WALL := Vector2(-4.75,3.65)
 const SPRING := 2.80
 const CROWN := 6.10
 ## [s, 1m 마다 도는 각도(라디안, 왼쪽이 양수)]
-const BENDS := [[-60.,.0],[10.,.0],[40.,.011],[95.,.011],[130.,.0],[200.,-.0012],[380.,-.0012],[410.,.0],[500.,.0],[540.,.012],[640.,.012]]
+const BENDS := [[-330.,.0],[-292.,.0],[-278.,.0125],[-206.,.0125],[-184.,.0],[-60.,.0],[10.,.0],[40.,.011],[95.,.011],[130.,.0],[200.,-.0012],[380.,-.0012],[410.,.0],[500.,.0],[540.,.012],[640.,.012]]
+## 차를 세우는 자리: 길 거리와 가운데에서 옆으로 잰 거리. 새벽 산 놀이도 여기서 시작한다.
+const PARK := Vector2(472.4,-5.35)
+## wild 를 끄면 왼쪽 비탈과 나무를 비우는 구간
+const BARE := Vector2(436,502)
+## 갓길 뒤 비탈과 나무를 여기서 그릴지. 새벽 산은 끄고 자기 비탈을 끼운다.
+var wild := true
+## 밤하늘과 공기를 여기서 만들지
+var sky := true
 var points: PackedVector3Array = []
 var turns: PackedFloat32Array = []
 var lamps: Array = []
@@ -29,9 +37,9 @@ func _init() -> void:
 		yaw += HareStoryActing.curve(BENDS,FROM+i)
 		at += Basis(Vector3.UP,yaw)*Vector3(0,rise(FROM+i),-1.)
 
-# 터널 안은 완만하게 오른다.
+# 터널로 가면서 완만하게 오르고, 사람을 치는 자리(s=-155 둘레)는 평평하다.
 static func rise(s: float) -> float:
-	return .018+.022*smoothstep(-40.,60.,s)-.030*smoothstep(330.,430.,s)
+	return .018*smoothstep(-105.,-60.,s)+.022*smoothstep(-40.,60.,s)-.030*smoothstep(330.,430.,s)
 
 func place(s: float) -> Transform3D:
 	var f := clampf(s-FROM,0.,points.size()-1.001)
@@ -47,6 +55,15 @@ func spot(s: float,x: float,y := 0.) -> Vector3:
 ## 갓길이 벌어지는 정도. 터널을 나와 왼쪽에 차 세울 자리가 있다.
 static func bay(s: float) -> float:
 	return smoothstep(PULL-34.,PULL-16.,s)*(1.-smoothstep(PULL+12.,PULL+30.,s))
+
+## 갓길 뒤에 옹벽이 끊기고 산비탈로 곧장 이어지는 정도
+static func gate(s: float) -> float:
+	return smoothstep(PULL-20.,PULL-16.,s)*(1.-smoothstep(PULL+4.,PULL+8.,s))
+
+func parked() -> Transform3D:
+	var here := place(PARK.x)
+	here.origin = spot(PARK.x,PARK.y,.02)
+	return here
 
 func paint(kind: int) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
@@ -138,7 +155,8 @@ static func arch(x_from: float,x_to: float) -> Array[Vector2]:
 	return out
 
 func _ready() -> void:
-	night(.20)
+	if sky:
+		night(.20)
 	concrete = paint(1)
 	pavement()
 	tunnel()
@@ -325,14 +343,16 @@ func slopes() -> void:
 		# 왼쪽 옹벽과 그 위 비탈
 		sweep(func(s: float) -> Array:
 			var x := -4.95-4.2*bay(s)
-			return [Vector2(x-.62,2.9),Vector2(x-.42,2.9),Vector2(x+.0,-.1)],part[0],part[1],2.,stone)
-		sweep(func(s: float) -> Array:
-			var x := -5.5-4.2*bay(s)
-			var out := []
-			for k in range(9,-1,-1):
-				var d := k*k*.55
-				out.append(Vector2(x-d,2.88+d*.85+(rough(s,d)*minf(1.,d*.3))))
-			return out,part[0],part[1],2.,earth,true)
+			var h := lerpf(2.9,.02,gate(s))
+			return [Vector2(x-.62,h),Vector2(x-.42*h/2.9,h),Vector2(x+.0,-.1)],part[0],part[1],2.,stone)
+		for piece: Array in ([part] if wild or part[1]<PULL else [[part[0],BARE.x],[BARE.y,part[1]]]):
+			sweep(func(s: float) -> Array:
+				var x := -5.5-4.2*bay(s)
+				var out := []
+				for k in range(9,-1,-1):
+					var d := k*k*.55
+					out.append(Vector2(x-d,lerpf(2.88,.02,gate(s))+d*.85+(rough(s,d)*minf(1.,d*.3))))
+				return out,piece[0],piece[1],2.,earth,true)
 	for end: Array in [[MOUTH.x,1.],[MOUTH.y,-1.]]:
 		var a: float = end[0]
 		var b: float = end[0]+end[1]*60.
@@ -409,7 +429,7 @@ func trees() -> void:
 	var mesh := st.commit()
 	mesh.surface_set_material(0,needles)
 	var spots: Array[Transform3D] = []
-	for k in 900:
+	for k in 1250:
 		var s := rng.randf_range(FROM,TO)
 		var x := 0.
 		var y := 0.
@@ -422,7 +442,9 @@ func trees() -> void:
 		elif rng.randf()<.62:
 			var d := rng.randf_range(2.,34.)
 			x = -5.5-4.2*bay(s)-d
-			y = 2.7+d*.85
+			y = lerpf(2.7,-.1,gate(s))+d*.85
+			if not wild and s>BARE.x and s<BARE.y:
+				continue
 		else:
 			x = rng.randf_range(8.,26.)
 			y = -1.2-(x-7.)*.72
