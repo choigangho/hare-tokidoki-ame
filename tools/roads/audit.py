@@ -1274,7 +1274,22 @@ def check(d):
     assert short['rows'][0][3:7]==by_id['LN078']['rows'][0][5:7]+by_id['LN078']['rows'][0][3:5]
     cross=np.array(short['rows'])[1:-1]
     assert np.min(np.linalg.norm(cross[:,3:5]-cross[:,5:7],axis=1))>.74
-    assert len(patches)==172
+    terrace=[]
+    for key in ('LN036','LN023','LN120','LN074-outer','LN114'):
+        e=by_id[key]
+        terrace.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
+        if key in ('LN023','LN114'):terrace.append(sh.Polygon(e['junction']))
+    joined=sh.union_all(terrace)
+    assert joined.geom_type=='Polygon' and not joined.interiors
+    assert abs(sum(sh.area(terrace))-joined.area)<1e-6
+    for key,z,probes in [
+        ('LN036',41.704,[(157.55,204.72),(157.98,204.82),(157.80,205.23),(158,204.33)]),
+        ('LN023',34.381,[(167,195.37),(167.34,194.65),(166.78,194.90),(167.5,195.24)]),
+        ('LN023',35.215,[(166.13,197.24),(166.26,196.96),(165.92,196.97),(166.47,197.23)])]:
+        e=by_id[key]
+        shelf=sh.union_all([p for p,r in zip(bands(e),e['rows']) if r[2]==z])
+        assert all(shelf.covers(sh.Point(pt)) for pt in probes),(key,z)
+    assert len(patches)==174
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']
@@ -1301,6 +1316,7 @@ def check(d):
         expected["R44out"]=3
         expected["LN111"]=expected["LN064"]=3
         expected["LN090"]=expected["N072-bend"]=expected["LN089"]=3
+        expected["LN023"]=expected["LN114"]=3
         expected["LN117"]=expected["LN044"]=3
         expected["LN059"]=expected["road31"]=expected["road32:1"]=3
         expected["road61"]=expected["road54"]=3

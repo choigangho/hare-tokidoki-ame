@@ -456,6 +456,8 @@ class Graph:
         west_ridge.lookout(self,nodes)
         import east_wall
         east_wall.stair_forks(self,nodes)
+        import school_lookout
+        school_lookout.fit(self,nodes)
         import south_lane
         south_lane.fit(self,nodes)
         field.yard_slope(self.edges,nodes,l2['road_cl'][40]['pts'])
