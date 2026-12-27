@@ -21,11 +21,15 @@ var bars: Array[ColorRect] = []
 var skip := 0.
 var made := false
 var over := false
+var hum := HareStoryMurmur.new()
+var heard := -1
 
 func _ready() -> void:
 	camera.near = .03
 	camera.far = 400.
 	camera.attributes = lens
+	HareStoryRetro.of(self)
+	add_child(hum)
 	add_child(camera)
 	camera.make_current()
 	var layer := CanvasLayer.new()
@@ -143,6 +147,7 @@ func _process(delta: float) -> void:
 	for row: Array in cues:
 		if row[0]>=before and row[0]<now or before==0. and row[0]==0.:
 			play(row)
+	mumble()
 	show_at(now)
 	skip = skip+delta if Input.is_key_pressed(KEY_ENTER) or Input.is_joy_button_pressed(0,JOY_BUTTON_A) else 0.
 	if now>=length or skip>.8:
@@ -150,6 +155,15 @@ func _process(delta: float) -> void:
 		finished.emit()
 		if get_tree().current_scene==self:
 			get_tree().quit()
+
+## 대사가 바뀌는 순간 말하는 사람의 웅얼거림을 튼다.
+func mumble() -> void:
+	for i in lines.size():
+		var one: Dictionary = lines[i]
+		if now>=one.from and now<one.to and heard!=i:
+			heard = i
+			if one.get("who","")!="":
+				hum.talk(one.text,one.who,minf((one.to-one.from)*.8,one.text.length()*.075))
 
 func order(orders: PackedStringArray,key: String,none: String) -> String:
 	var i := orders.find(key)
