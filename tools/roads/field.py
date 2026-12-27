@@ -625,3 +625,61 @@ def temple(g):
     side['shared_start']=True
     side['side_heights']=[[end[2]]*2,[end[2],prev[2]]]+[[r[2]]*2 for r in tail]
     side['source']+=' / F103 shared landing'
+
+
+def grove(g):
+    """School steps seen from N179. Keep the tile lane untouched."""
+    from locked import constants
+    from flights import lanes
+    e={a['id']:a for a in g.edges}
+    stairs=e['LN039']
+    old=np.array(stairs['rows'])
+    foot=constants('grove_steps',{'FOOT','HEAD','SOUTH','NORTH','COUNT','TERRACE_Z'})
+    # The old snap line ran through the bottom flight. Walk over the tile
+    # approach only once, then leave its west lip for the bottom riser.
+    idx=g.nodes.pop(tuple(old[0,:2]))[0]
+    g.nodes[239.20,132.41]=[idx,11.375]
+    joint=e['join15']
+    assert joint['nodes']==[idx,e['tile-s']['nodes'][0]]
+    joint['rows']=[section((239.38,132.64),(239.02,132.18),11.375),
+                   section((240.58,131.83),(240.22,131.37),11.26)]
+    joint['shared_start']=True
+    joint.update(estimated=True,source='field: N179 tile approach',steps=0,kind='비탈')
+    plaza=e['road67']
+    # Do not let the plaza extend below the stairs.
+    for row in plaza['rows']:
+        if row[1]>=128.73:
+            row[3]=round(float(np.interp(row[1],[128.73,129.96,131.6],[236.1,239.2,239.2])),3)
+            row[4]=round(float(np.interp(row[1],[128.73,129.96,131.6],[129.48,130.2,131.6])),3)
+            row[8]=1
+    plaza['rows'][-1][5:7]=e['tile-s']['rows'][0][5:7]
+    plaza['side_heights']=[[r[2],r[2]] for r in plaza['rows']]
+    # Fan from the edge of the first tread to the actual west boundary
+    # of the locked tile lane, including its intermediate break points.
+    tile=e['tile-s']['rows']
+    joint['apron']=[[239.20,131.60,11.26],[239.20,134.62,11.375]]
+    for r in reversed(tile[1:4]):
+        if r[1]>134.62:
+            f=(134.62-tile[2][1])/(r[1]-tile[2][1])
+            joint['apron'].append([tile[2][3]+f*(r[3]-tile[2][3]),134.62,
+                                   tile[2][2]+f*(r[2]-tile[2][2])])
+        else:joint['apron'].append([r[3],r[4],r[2]])
+    rows=[section((239.20,130.2),(239.20,134.62),11.375)]
+    run=(foot['FOOT']-foot['HEAD'])/foot['COUNT']
+    for i,z in enumerate(np.linspace(11.56,foot['TERRACE_Z']-.01,foot['COUNT'])):
+        x=foot['FOOT']-.05-run*i
+        rows.append(section((x,foot['SOUTH']),(x,foot['NORTH']),z,1))
+    rows.extend([section((233.54,130.5),(233.54,134.79),13.93),
+                 section((231.75,130.5),(232.36,135.55),13.93),
+                 section((230.49,131.95),(231.25,136.01),14.30)])
+    # Retain the two longer treads in the bend and the variable spacing
+    # from the upper flight in the main game. Sample its two GSI margins.
+    seg=lanes['LN039'][2]
+    dist=np.r_[0,np.cumsum(np.linalg.norm(np.diff(old[:,:2],axis=0),axis=1))]
+    first=dist[np.argmin(np.linalg.norm(old[:,:2]-[229.56,134.82],axis=1))]
+    target=np.interp(seg['edges_t'],seg['t'],[first,dist[-1]-.96])
+    for i,(t,z) in enumerate(zip(target,np.linspace(*seg['z'],len(target)))):
+        coords=[np.interp(t,dist,col) for col in old.T[:7]]
+        rows.append(section(coords[3:5],coords[5:7],z,int(i>0),coords[:2]))
+    rows.append(old[-1].tolist())
+    replace(stairs,rows,'N179/189 + grove_steps + world_v11 LN039 / GSI')

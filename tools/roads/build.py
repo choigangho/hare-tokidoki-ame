@@ -196,6 +196,20 @@ class Graph:
         if key=='LN016':
             measured=np.minimum(measured,1.23)
             ok[:]=False
+        if key in ('road42','road43'):
+            # N180 shows the narrow paved spur beside the parking space.
+            # N172 sees the continuous service road toward the same mirror.
+            kind='비탈'
+            reference='N180 / w599997939' if key=='road42' else 'N169/172 / w392650469'
+            source='field: '+reference+' + lanes_l2 '+key+' / GSI'
+            surveyed=np.array(l2['road_cl'][int(key[4:])]['pts'])
+            # The imported centerline is clipped at the pilot cell border.
+            # Project each station instead of stretching the entire profile.
+            axis=LineString(surveyed[:,:2])
+            dist=sh.line_locate_point(axis,sh.points(p))
+            ticks=np.r_[0,np.cumsum(np.linalg.norm(np.diff(surveyed[:,:2],axis=0),axis=1))]
+            h=np.interp(dist,ticks,surveyed[:,2])
+            h+=np.interp(s,[0,3,s[-1]-3,s[-1]],[z0-h[0],0,0,z1-h[-1]])
         if key=='road41':
             # N143/144/155: continuous paving around the mirror, with a
             # flat shoulder beside the timber building before the descent.

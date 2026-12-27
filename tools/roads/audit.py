@@ -53,6 +53,14 @@ def check(d):
     assert all(r[:3]==corner[0][:3] and not r[7] for r in corner)
     assert by_id['LN004']['rows'][24][2]==by_id['LN004']['rows'][25][2]==27.55
     assert not by_id['road41']['steps'] and np.ptp(widths('road41'))>.25
+    assert all(by_id[k]['kind']=='비탈' and not by_id[k]['steps'] for k in ('road42','road43'))
+    grove=by_id['LN039']
+    risers=np.flatnonzero(np.array(grove['rows'])[:,7])
+    assert len(risers)==59 and risers[14]-risers[13]>2
+    assert by_id['join15']['nodes']==[grove['nodes'][0],by_id['tile-s']['nodes'][0]]
+    apron=sh.Polygon([p[:2] for p in by_id['join15']['apron']])
+    assert apron.is_valid and apron.area>1
+    assert not any(apron.intersection(sh.Polygon(p).buffer(0)).area>1e-6 for _,_,p,_ in d['houses'])
     lower,upper=by_id['osm_307662526.0'],by_id['osm_307662550.0']
     assert lower['rows'][-1][3:7]==upper['rows'][-1][5:7]+upper['rows'][-1][3:5]
     side=by_id['osm_403816087.0:0']

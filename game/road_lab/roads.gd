@@ -86,6 +86,10 @@ func point(row: Array) -> Vector3:
 
 func make_road(e: Dictionary) -> void:
 	var rows: Array = e.rows
+	if e.has("apron"):
+		var boundary: Array = e.apron
+		for i in range(2,boundary.size()):
+			triangle(point(boundary[0]),point(boundary[i-1]),point(boundary[i]),.64)
 	for i in range(1,rows.size()):
 		# The route starts on an existing lane. Only mesh beyond its lip.
 		if i==1 and e.get("shared_start",false):
