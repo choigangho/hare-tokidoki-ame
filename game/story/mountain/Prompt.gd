@@ -18,6 +18,10 @@ func _ready() -> void:
 	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	words.visible = false
 
+## 이야기에서는 밖에서 보는 키(V)를 쓰지 않는다.
+func _input(_event: InputEvent) -> void:
+	pass
+
 func _process(dt: float) -> void:
 	super(dt)
 	if shown_for>0.:

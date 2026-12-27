@@ -71,6 +71,10 @@ func _ready() -> void:
 		go(find(words[words.find("--from")+1]) if "--from" in words else 0)
 	elif "--walk" in words:
 		saves = false
+		if "--reel" in words:
+			var reel: Node = load("res://tests/Reel.gd").new()
+			reel.set("story",self)
+			add_child(reel)
 		go(find(words[words.find("--from")+1]) if "--from" in words else 0)
 	elif "--from" in words:
 		saves = false

@@ -67,6 +67,8 @@ void fragment() {
 	} else {
 		c *= .88+.24*value(at*vec3(180.,60.,180.));
 	}
+	// 1인칭으로 내려다보면 지워진 앞섶으로 옷의 안쪽 면이 보인다. 옷 속이니 어둡다.
+	if (veil>0. && !FRONT_FACING && abs(at.x)<.24) c = vec3(.052,.056,.054)*(.7+.6*value(vec3(at.x*30.,at.y*8.,at.z*30.)));
 	if (kind==0 || kind==4) c = mix(c,mix(vec3(dot(c,vec3(.3,.5,.2))),vec3(.38,.40,.36),.35),pale*.6);
 	// 피는 네모 점으로 번지고 아래로 흘러내린다.
 	vec3 s = floor(at/.006)*.006;
