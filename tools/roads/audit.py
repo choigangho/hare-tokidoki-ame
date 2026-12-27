@@ -1265,6 +1265,7 @@ def check_wooded_ridge(by):
     assert by['osm_234829112.1:1']['steps']==8
     faces=[]
     for key in ('gsi_rdcl_124.0','join94','osm_1463673888.0:0','osm_1463673888.0:2',
+                "osm_1463673888.0:3","osm_1463673888.0:shelf","osm_234829113.0:0","ridge390:spur",
                 *(f'gsi_rdcl_48.0:{i}' for i in range(4)),
                 *(f'osm_234829112.1:{i}' for i in range(2)),
                 *(f'osm_234829113.0:{i}' for i in range(1,5))):
@@ -1272,7 +1273,12 @@ def check_wooded_ridge(by):
         if 'junction' in e:faces.append(sh.Polygon(e['junction']))
         faces.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
     joined=sh.union_all(faces)
-    assert joined.geom_type=='Polygon' and len(joined.interiors)==2
+    assert joined.geom_type=='Polygon' and len(joined.interiors)==3
+    # The southern return closes the large loop around the wooded hillside.
+    assert sorted(int(sh.Polygon(r).area) for r in joined.interiors)[:2]==[9,19]
+    spur=by['ridge390:spur']
+    assert spur['nodes'][0]==by['osm_1463673888.0:shelf']['nodes'][1]
+    assert all(r[2]>=q[2] for r,q in zip(spur['rows'],spur['rows'][1:]))
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
 
 
@@ -2153,7 +2159,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==282
+    assert len(patches)==284
     # Nine port junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -2273,6 +2279,7 @@ def check(d):
         expected.update({"osm_123167464.0:0":4,"osm_123167464.0:0b":3,"osm_123167464.0:1":3})
         expected.update({"osm_123167254.0:1":3,"osm_123167254.0:2":3})
         expected.update({"ridge427:end":3,"osm_307663053.0:0":3})
+        expected.update({"osm_234829113.0:0":4,"osm_1463673888.0:shelf":2})
         mouths=[e['mouth' if e['nodes'][0]==n else 'end_mouth'] for e in arms]
         assert len(arms)==expected.get(owner['id'],4) and sorted(mouths)==sorted(owner['open_sides'])
         grid=d['ground']
@@ -2399,6 +2406,8 @@ def ledger(d):
             if l.length==0:continue
             k=r.get('id',('side' if tag=='side_paths' else 'road')+str(i))
             parts=['포함'] if k in included else []
+            if k=="osm_1463673888":parts.append("북측 비탈에 놓인 OSM 선을 2201 평탄부와 회차부로 이동·평행 보행로 미확인")
+            if k=="osm_234829113":parts.append("서쪽 삼거리를 2701과 DEM 평탄부에 맞춤")
             if k=="osm_123167464":parts.append("F032·F037 원본의 비탈과 지리원 양쪽 경계로 이동·옛 선 별도 통로 미확인")
             if k=="osm_123167427":parts.append("고가 서쪽 굽이는 GSI 양쪽 경계에 맞춰 북쪽으로 이동")
             if k=="gsi_rdcl_228":parts.append("건물을 가로지르는 원선 대신 GSI 양쪽 경계 사이로 이동·건물 뒤 회차 근거 없음")

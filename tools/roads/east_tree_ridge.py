@@ -119,3 +119,97 @@ def fit(g,nodes):
     put(down,down['rows'][:-4]+mouth(down,-1,base,4))
     put(spur,mouth(spur,0,base,0)+spur['rows'][1:])
     stone['rows']=mouth(stone,0,base,2)+stone['rows'][1:]
+
+
+def terrace(g,nodes):
+    """The 2201 turning head and shelf lie below the OSM trace in plan."""
+    from east_fork572 import landing
+    by={e['id']:e for e in g.edges}
+    if 'osm_1463673888.0:3' not in by:return
+    steps,trail=[by['osm_1463673888.0:'+i] for i in ('2','3')]
+    south=by['osm_234829113.0:0']
+    a=trail['nodes'][0]
+    relocate(g,nodes,a,[385.737,620.256,142.60])
+    b=g.node([419.08,620.16],141.71)[0]
+    assert b==len(nodes)
+    nodes.append([419.08,620.16,141.71])
+    steps['nodes'][1]=b
+    shelf=dict(id='osm_1463673888.0:shelf',kind='찻길',layer=0,nodes=[b,a])
+    g.edges.append(shelf)
+
+    def put(e,rows):
+        e.pop('fan_adjusted',None)
+        set_rows(e,rows,'GSI 2201 / 2701 terrace, OSM footway tie-ins and DEM1 estimated')
+        e['keep_sections']=True
+
+    def bank(x,z):
+        r=s([x,617.131+(x-392.181)*.471/22.19],
+            [x,622.062+(x-382.266)*.453/32.425],z)
+        r[8]=0
+        return r
+
+    put(shelf,[bank(x,h) for x,h in [(413,141.81),(409,141.91),(405,142.01),
+                                      (401,142.16),(397,142.28),(394,142.37)]])
+    # Start the path to the west at the open NW corner, rather than
+    # stretching the 1.9 m footway down the northern bank of the shelf.
+    put(trail,[s([383.10,622.69],[385.02,623.00],142.65),
+               s([382.98,623.24],[384.91,623.58],142.69),
+               s([382.81,623.96],[384.70,624.60],142.74),
+               s([382.56,624.39],[384.41,625.33],142.78),
+               s([382.23,624.76],[383.94,626.12],142.81),
+               s([381.93,624.98],[383.27,626.65],142.85),
+               s([381.55,625.13],[382.55,626.98],142.89)]+trail['rows'][22:])
+    put(south,slope([
+        ([390.003,613.058],[382.87,613.96],142.60,0),
+        ([389.80,612.20],[384.49,612.69],142.44,0),
+        ([389.85,611.58],[385.61,611.81],142.30,1),
+        ([389.94,611.16],[386.34,611.23],142.14,1),
+        ([390.05,610.81],[387.02,610.70],141.98,1),
+        ([390.18,610.46],[387.77,610.11],141.82,1),
+        ([390.32,610.13],[388.34,609.67],141.66,1),
+        ([390.48,609.87],[388.90,609.23],141.50,1),
+        ([390.68,609.67],[389.44,608.80],141.34,1),
+        ([390.96,609.54],[390.01,608.36],141.183,1)
+    ])[1:]+south['rows'][56:])
+    put(steps,steps['rows'][:70]+[
+        s([425.32,624.32],[425.41,626.29],140.81),
+        s([424.92,624.10],[424.83,626.09],140.98,1),
+        s([424.60,623.85],[424.20,625.76],141.14,1),
+        s([424.29,623.54],[423.66,625.32],141.29,1),
+        s([424.02,623.20],[423.20,624.89],141.44,1),
+        s([423.79,622.84],[422.86,624.47],141.58,1),
+        s([423.59,622.48],[422.58,624.06],141.71,1)])
+    # A separate 2711 runs down inside the two 2221 banks. At its
+    # blind end the DEM straddles two levels, not a second ascent.
+    c=g.node([417.057,608.117],138.82)[0]
+    assert c==len(nodes)
+    nodes.append([417.057,608.117,138.82])
+    spur=dict(id='ridge390:spur',kind='계단',layer=0,nodes=[a,c])
+    g.edges.append(spur)
+    def lower(x):
+        return [x,613.058-(x-390.003)*8.322/26.595]
+    def flight(x,h,step=1):
+        r=s([x,617.131-(x-392.181)*5.475/16.825],lower(x-1.48),h,step)
+        r[8]=0
+        return r
+    rows=[flight(393.30,142.47,0)]
+    for x,h,n in [(395.72,141.84,4),(398.86,140.88,6),(401.28,140.25,4),
+                  (404.53,139.29,6)]:
+        last=rows[-1]
+        for i in range(1,n+1):
+            rows.append(flight(last[3]+(x-last[3])*i/n,last[2]+(h-last[2])*i/n))
+    rows.extend([flight(405.37,139.29,0),flight(407.62,139.21,0),
+                 s([409.006,611.656],lower(407.76),139.16),
+                 s([412.217,611.197],lower(411.29),139.04),
+                 s([417.516,611.497],[416.598,604.736],138.82)])
+    put(spur,rows)
+    spur['source']='field: 2221 / 2711 dead end, DEM1 lower level and steps estimated'
+    landing(nodes,a,[[392.181,622.201],[392.181,617.131],[390.003,613.058],
+                     [382.87,613.96],[380.231,616.027],
+                     [382.266,622.062],[383.23,622.075],[385.12,622.102]],
+            [(south,2),(trail,6),(shelf,0),(spur,1)])
+    landing(nodes,b,[[414.691,622.515],[416.768,624.377],[418.243,624.883],
+                     [420.092,624.902],[422.446,623.821],[423.54,622.29],
+                     [423.952,621.259],[423.619,617.573],[421.669,615.344],
+                     [420.07,614.959],[417.852,614.814],[416.615,615.17],
+                     [414.371,617.602]],[(shelf,12),(steps,4)])
