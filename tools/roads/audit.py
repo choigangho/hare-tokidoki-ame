@@ -30,7 +30,8 @@ def check_waterfront(by_id):
     for i,k in enumerate(keys):
         for j in keys[:i]:
             assert surfaces[k].intersection(surfaces[j]).area<1e-6,(k,j)
-    for a,b in [('osm_307662542.0','deck:court'),('osm_307662536.0', 'deck:ramp'), ('osm_307662531.0', 'deck:turn'), ('osm_680062757.0', 'osm_307662527.0'), ('osm_307858878.0:1', 'osm_307858878.0:2'),
+    for a,b in [('osm_308680085.0','bank:south'),('osm_403816087.0:0','bank:west'),
+                ('osm_307662542.0','deck:court'),('osm_307662536.0', 'deck:ramp'), ('osm_307662531.0', 'deck:turn'), ('osm_680062757.0', 'osm_307662527.0'), ('osm_307858878.0:1', 'osm_307858878.0:2'),
                 ('osm_1033108545.0:10', 'rail:deck'), ('osm_1463673880.0:2', 'osm_1463673880.0:3'), ('osm_680062762.0', 'osm_123166858.0:1'), ('osm_307662540.0', 'osm_307662547.0'),
                 ('rail:carriageway','rail:cross'),('road73', 'road73:rail'), ('road88', 'road88:east'), ('road89:2', 'road89:0'), ('road91:1', 'road91:2'), ('road90', 'osm_1033108545.0:11'), ('rail:front', 'rail:approach'),
                 ('road80','road80:west'),('road80:front','road80:gate'),
@@ -92,7 +93,8 @@ def check_waterfront(by_id):
     above=['deck:ramp','deck:turn','osm_307662531.0','osm_307662536.0','osm_680062757.0',
            'osm_307662527.0','osm_307662549.0','osm_307662547.0','osm_307858878.0:2',
            'osm_307858878.0:1','osm_307662542.0','deck:court','osm_679824251.0',
-           'osm_679824250.0','osm_308680085.0']
+           'osm_679824250.0','osm_308680085.0','bank:south','bank:west',
+           'osm_403816087.0:0','osm_403816087.0:1']
     parts=[paving(k) for k in above]
     for j,part in enumerate(parts):
         for i in range(j):
@@ -282,14 +284,14 @@ def check(d):
     assert by_id['road35:park']['rows'][-1][:7]==west[:3]+west[5:7]+west[3:5]
     assert by_id['LN010:1']['rows'][1][3:7]==[11.32,16.96,8.73,17.06]
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==41
+    assert len(patches)==42
     for owner in patches:
         n=owner['nodes'][0]
         outline=owner['junction']
         surface=sh.Polygon(outline)
         assert surface.is_valid and surface.contains(sh.Point(d['nodes'][n][:2]))
         arms=[e for e in roads if n in e['nodes']]
-        expected={'deck:court':3,'deck:ramp':3,'deck:turn':3,'osm_307858878.0:2':3,
+        expected={'bank:west':3,'deck:court':3,'deck:ramp':3,'deck:turn':3,'osm_307858878.0:2':3,
                   'LN058':3,'LN060':3,'LN120':3,'w751921469':3,'road35:park':3,
                   'paving-sign':3,'paving-cross-back':3,'paving-west':3,'paving-return':3,'paving-offset':3,
                   'w680493171-0':3,'road84:plaza':3,'road63:quay':5,'LN007':3,'road86':3,'road86:east':3,'road85:mid':3,'road79:alley':3,'road81:coast':3,
