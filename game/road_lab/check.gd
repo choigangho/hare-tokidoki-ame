@@ -124,7 +124,7 @@ func run() -> void:
 	var by_id := {}
 	for edge in lab.edges:
 		by_id[edge.id] = edge
-	for pair in [["north-landing","road16:2"],["LN053","LN053-outer"],["LN053-outer","join18"],
+	for pair in [["road52:0","road52:1"],["north-landing","road16:2"],["LN053","LN053-outer"],["LN053-outer","join18"],
 			["LN128:upper","join27"],["join27","w683812577-0"],["N142","LN053"],["LN055:0","LN055:1"],["w680495614-0","w680495615-0"],["yard-apron","east-door"],
 			["R47","road47"],["R56","road56"],["subway-s","w751921465"],["subway-n","w751921467"],
 			["w751921465","station-s"],["w751921467","station-n:0"]]:

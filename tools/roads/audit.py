@@ -160,6 +160,11 @@ def check(d):
     assert len(set(e['id'] for e in roads))==len(roads)
     by_id={e['id']:e for e in roads}
     check_waterfront(by_id)
+    incoming,outgoing,turn=(by_id[k] for k in ('road52:0','road52:1','w123167252-0'))
+    assert incoming['rows'][-1][:7]==outgoing['rows'][0][:7]
+    surface=sh.union_all([*bands(incoming),*bands(outgoing)])
+    assert turn['shared_start'] and len(turn['rows'])==2
+    assert surface.covers(bands(turn)[0])
     check_gate(by_id)
     assert by_id['LN126']['steps']==0 and by_id['east-door']['steps']==16
     assert all(e['steps']==0 for e in roads if e['id'].startswith('LN055:'))

@@ -269,8 +269,9 @@ def consolidate(g):
     precinct(g)
     from arcade_end import connect
     connect(g)
-    from rail_front import avenue
+    from rail_front import avenue,bus_stop
     avenue(g)
+    bus_stop(g)
     from temple_bank import hillside
     hillside(g)
     from grove import fork

@@ -263,3 +263,27 @@ def crossing(g,by,extra,node):
     branch=by['osm_308680085.0']
     court(branch,4,[r for r in branch['rows'] if r[0]>468],branch['nodes'][1])
     branch['source']+=' / farther grade from DEM1, unconfirmed'
+
+
+def bus_stop(g):
+    """N451. Both turn guides lie inside the paved bus intersection."""
+    by={e['id']:e for e in g.edges}
+    if 'w123167252-0' not in by:return
+    main,exit_lane=by['road52:0'],by['road52:1']
+    branch=by['w123167252-0']
+    guide=next(e for e in g.edges if e['nodes']==[branch['nodes'][0],main['nodes'][1]])
+    assert guide['source']=='snap:w123167252-0'
+    g.edges.remove(guide)
+    cut=main['rows'][-1]
+    # Continue the surveyed curbs across the final 1.9 m instead of
+    # reverting to the default width at an artificial sheet boundary.
+    for r in exit_lane['rows']:
+        r[3:7]=[round(cut[j]+r[(j-3)%2]-cut[(j-3)%2],3) for j in range(3,7)]
+    src='field: N451/N460 road52 paved crossing / south extent estimated'
+    exit_lane.update(source=src,keep_sections=True,estimated=True)
+    goal=branch['rows'][-1]
+    goal[2]=cut[2]
+    g.nodes[tuple(goal[:2])]=[branch['nodes'][1],goal[2]]
+    start=reverse(guide['rows'][-1])
+    branch.update(source=src,kind='찻길',rows=[start,goal],shared_start=True,
+                  nodes=[main['nodes'][1],branch['nodes'][1]],keep_sections=True,estimated=True)
