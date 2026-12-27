@@ -410,6 +410,8 @@ class Graph:
         field.bath_mouths(self.edges)
         import ridge_steps
         ridge_steps.fit(self.edges,nodes,net)
+        import west_turn
+        west_turn.fit(self.edges,nodes)
         for e in self.edges:
             key=e['id']
             if key=='LN073:0':

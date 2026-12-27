@@ -240,6 +240,50 @@ func run() -> void:
 					fails += 1
 					print("FOREST BLOCK ",keys," ",side," ",direction)
 				path.reverse()
+	# West return. Cover the full width of the cut and both turns,
+	# including the short climb between the two small footprints.
+	for side in [.2,.8]:
+		var lower_route := PackedVector3Array()
+		var stairs_route := PackedVector3Array()
+		for key in ["road28","road26:0","road26:1","road26:2","road7:1"]:
+			var link: Dictionary = by_id[key]
+			var first: int = link.rows.size()-10 if key=="road28" else 1
+			for i in range(first,link.rows.size()):
+				lower_route.append(tread_point(link,i,side))
+		for key in ["join21","LN097"]:
+			var link: Dictionary = by_id[key]
+			for i in range(1,link.rows.size()):
+				stairs_route.append(tread_point(link,i,side))
+		for route in [lower_route,stairs_route]:
+			for direction in 2:
+				turns += 1
+				if not walk_path(route):
+					fails += 1
+					print("WEST RETURN BLOCK ",side," ",direction)
+				route.reverse()
+	# Test entry into the foot flight from either direction, and leave
+	# the upper landing on both the short return and the ridge stair.
+	for side in [.2,.8]:
+		for key in ["road28","road26:0","LN146:0","LN102"]:
+			var foot_turn: bool = key in ["road28","road26:0"]
+			var trace := PackedVector3Array()
+			var arm: Dictionary = by_id[key]
+			var run: Dictionary = by_id["join21" if foot_turn else "LN097"]
+			if key in ["road28","LN146:0"]:
+				for i in range(arm.rows.size()-5,arm.rows.size()-1):
+					trace.append(tread_point(arm,i,side))
+			else:
+				for i in range(arm.rows.size()-1,0,-1):
+					trace.append(tread_point(arm,i,1.0-side))
+			trace.append(lab.point(run.rows[0 if foot_turn else -1]))
+			for i in range(1,8):
+				trace.append(tread_point(run,i if foot_turn else run.rows.size()-1-i,side))
+			for direction in 2:
+				turns += 1
+				if not walk_path(trace):
+					fails += 1
+					print("WEST LANDING BLOCK ",key," ",side," ",direction)
+				trace.reverse()
 	# Turn from the N171 west path into each arm of the tree landing.
 	for key in ["LN119","LN134","LN143"]:
 		for side in [.20,.80]:

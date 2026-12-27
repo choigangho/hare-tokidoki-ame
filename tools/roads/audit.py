@@ -475,6 +475,30 @@ def check_ridge_steps(by):
     assert not np.any(stair[97:100,7]) and np.all(stair[100:112,7])
 
 
+def check_west_turn(by):
+    pieces=[]
+    for key in ('road28','road26:0','road26:1','road26:2','road7:1','join21','LN097','LN146:0','LN102'):
+        e=by[key]
+        pieces.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
+        if 'paving' in e:
+            ring=e['paving']
+            for a,b in zip(ring,ring[1:]+ring[:1]):
+                parts=np.array([e['paving_center'],a,b])
+                pieces.append(sh.Polygon(parts[:,:2]))
+    merged=sh.union_all(pieces)
+    assert merged.geom_type=='Polygon' and not merged.interiors
+    assert abs(sum(sh.area(pieces))-merged.area)<1e-6
+    for a,b in [('road26:0','road26:1'),('road26:1','road26:2'),('road26:2','road7:1'),('join21','LN097')]:
+        assert by[a]['rows'][-1]==by[b]['rows'][0]
+    foot=by['join21']
+    assert foot['steps']==15 and foot['rows'][-1][2]==31.69
+    flight=np.array(by['LN097']['rows'])
+    assert np.allclose(flight[-4:-2,1:3],[[158.51,45.39],[158.87,45.57]])
+    assert np.all(np.diff(flight[:,2])>=0)
+    assert np.all(np.diff([p[2] for k in ('road26:1','road26:2','road7:1')
+                           for p in by[k]['rows'][1:]])>0)
+
+
 def check(d):
     roads=d['edges']
     assert not audit(d)
@@ -486,6 +510,7 @@ def check(d):
     check_bath_fork(by_id)
     check_bath_mouths(by_id)
     check_ridge_steps(by_id)
+    check_west_turn(by_id)
     check_waterfront(by_id)
     check_tree(by_id)
     check_ferry(by_id)
