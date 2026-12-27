@@ -16,7 +16,9 @@ void vertex() {
 		vec2 off = at.xz-press[i].xz;
 		float far = length(off);
 		float bite = smoothstep(press[i].w,press[i].w*.25,far)*smoothstep(.02,.35,high);
-		push.xz += off/max(far,.02)*bite*(press[i].w-min(far,press[i].w));
+		// 한 포기는 같은 쪽으로 민다. 잎마다 다른 쪽으로 밀면 늘어나 찢어진다.
+		vec2 out_of = foot.xz-press[i].xz+vec2(.013,.007);
+		push.xz += normalize(out_of)*bite*(press[i].w-min(far,press[i].w));
 		push.y -= bite*high*.6;
 	}
 	VERTEX += (inverse(MODEL_MATRIX)*vec4(push,0.)).xyz;
