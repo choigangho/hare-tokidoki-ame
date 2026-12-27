@@ -2,7 +2,7 @@ class_name HareBodyHaul extends RefCounted
 ## 무거운 것의 두 끝을 쥐고 끌기. 짐은 실제 물리로 움직이고, 짐이 걸리면 몸도 멈춘다.
 ## 짐이 갖출 것: grips() 쥐는 두 자리, pull(두 손이 갈 자리, 힘), speed() 빠르기.
 ## 짐을 보고 있으면 뒷걸음으로, 등지고 보면 앞으로 걸으며 끈다.
-const PACE := .95
+const PACE := 1.6
 const HOLD_HIGH := .56
 const AHEAD := .4
 var body: HareBody
