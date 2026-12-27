@@ -17,14 +17,6 @@ func _ready() -> void:
 	entrance()
 	signs()
 	pour_all()
-	var mirror := ReflectionProbe.new()
-	mirror.position = Vector3(0,2.2,-11.5)
-	mirror.size = Vector3(28.4,4.8,19.4)
-	mirror.box_projection = true
-	mirror.interior = true
-	mirror.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
-	mirror.intensity = .8
-	add_child(mirror)
 
 # 벽을 따라 내려온 천장 턱과 그 위에 숨은 간접등, 가운데는 높은 천장.
 func ceiling() -> void:
@@ -65,13 +57,9 @@ func pendant(at: Vector3) -> void:
 	shade.bottom_radius = .34
 	shade.height = .24
 	shade.cap_top = false
-	var paint := StandardMaterial3D.new()
-	paint.albedo_color = Color(.93,.87,.75)
-	paint.emission_enabled = true
-	paint.emission = Color(1.,.76,.47)
-	paint.emission_energy_multiplier = .75
-	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
-	show_mesh(shade,paint,Transform3D(Basis.IDENTITY,at-Vector3(0,.87,0)),false)
+	shade.radial_segments = 12
+	shade.rings = 0
+	show_mesh(shade,paint(Color(.96,.82,.6),.8),Transform3D(Basis.IDENTITY,at-Vector3(0,.87,0)),false)
 	for y: float in [.752,.985]:
 		spun("brass",Transform3D(Basis.IDENTITY,at-Vector3(0,y,0)),[Vector2(.302 if y<.8 else .341,0),Vector2(.307 if y<.8 else .346,0),Vector2(.307 if y<.8 else .346,.012),Vector2(.302 if y<.8 else .341,.012)],Color.WHITE,28)
 	lamp(at-Vector3(0,1.05,0),7.5,1.7,Color(1.,.85,.66))
@@ -297,11 +285,7 @@ func entrance() -> void:
 			var x := way*1.72
 			var flat := BoxMesh.new()
 			flat.size = Vector3(1.02,2.3,.012)
-			var paint := StandardMaterial3D.new()
-			paint.albedo_color = Color(.75,.88,.92,.2)
-			paint.roughness = .04
-			paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			show_mesh(flat,paint,Transform3D(Basis.IDENTITY,Vector3(x,1.17,z+.14)),false)
+			show_mesh(flat,glass(Color(.75,.88,.92,.2)),Transform3D(Basis.IDENTITY,Vector3(x,1.17,z+.14)),false)
 			for one: Array in [[-.54,0.,.54,.07],[-.54,2.3,.54,2.36],[-.54,.07,-.49,2.3],[.49,.07,.54,2.3]]:
 				box("steel",Vector3(x+one[0],one[1],z+.12),Vector3(x+one[2],one[3],z+.16),Color.WHITE,false)
 		box("steel",Vector3(-2.3,2.36,z+.1),Vector3(2.3,2.52,z+.2),Color.WHITE,false)
@@ -313,17 +297,19 @@ func entrance() -> void:
 	bench(turned(Vector3(8.9,0,-20.4)),1.9,SEA)
 	palm(Vector3(-2.35,0,-20.4),1.75)
 	palm(Vector3(6.9,0,-20.4),1.6,Color(.27,.33,.35))
-	var paint := ShaderMaterial.new()
-	paint.shader = load("res://story/resort/sea_picture.gdshader")
-	paint.set_shader_parameter("grain",grain[2])
-	picture(turned(Vector3(8.9,2.05,-20.88)),Vector2(2.7,1.25),paint)
-	var other := paint.duplicate() as ShaderMaterial
-	other.set_shader_parameter("seed",3.7)
-	other.set_shader_parameter("horizon",.6)
+	sea_picture(turned(Vector3(8.9,2.05,-20.88)),Vector2(2.7,1.25),.42)
 	for x: float in [-10.6,-7.6]:
-		picture(turned(Vector3(x,2.05,-20.88)),Vector2(1.1,1.5),other if x<-9. else paint)
+		sea_picture(turned(Vector3(x,2.05,-20.88)),Vector2(1.1,1.5),.6 if x<-9. else .42)
 	for x: float in [-10.6,-7.6,8.2]:
 		downlight(Vector3(x,HIGH-DROP,-20.1),1.8,38.,5.)
+
+## 띠 몇 줄로 그린 바다 그림. line 은 수평선 높이(위에서부터)
+func sea_picture(at: Transform3D,size: Vector2,line: float) -> void:
+	picture(at,size,paint(Color(.62,.66,.6)))
+	var h := size*.5
+	for one: Array in [[0.,line*.5,Color(.55,.6,.58)],[line*.5,line,Color(.86,.72,.5)],[line,line+.12,Color(.30,.46,.48)],[line+.12,line+.3,Color(.14,.30,.36)],[line+.3,1.,Color(.07,.17,.24)]]:
+		plank("glaze",at,Vector3(-h.x,h.y-size.y*one[1],.012),Vector3(h.x,h.y-size.y*one[0],.016),one[2])
+	plank("glaze",at,Vector3(h.x*.2,h.y-size.y*line-.01,.012),Vector3(h.x*.5,h.y-size.y*line+.05,.02),Color(.12,.2,.2))
 
 func umbrellas(at: Vector3) -> void:
 	for y: float in [.06,.5]:

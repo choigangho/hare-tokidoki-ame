@@ -125,11 +125,7 @@ func vending(at: Transform3D,tint: Color,start: int) -> void:
 			glow(at*Transform3D(Basis.IDENTITY,Vector3(-.41+i*.095,y-.032,.4375)),Vector2(.022,.012),Color(.3,.75,.95),1.)
 	var cover := BoxMesh.new()
 	cover.size = Vector3(.88,.94,.008)
-	var clear := StandardMaterial3D.new()
-	clear.albedo_color = Color(.9,.95,1.,.08)
-	clear.roughness = .03
-	clear.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	show_mesh(cover,clear,at*Transform3D(Basis.IDENTITY,Vector3(-.03,1.3,.455)),false)
+	show_mesh(cover,glass(Color(.9,.95,1.,.08)),at*Transform3D(Basis.IDENTITY,Vector3(-.03,1.3,.455)),false)
 	# 돈 넣는 곳, 거스름돈, 꺼내는 곳
 	plank("steel",at,Vector3(.2,.5,.36),Vector3(.4,.76,.372))
 	plank("dark",at,Vector3(.24,.7,.372),Vector3(.36,.708,.375))
@@ -192,11 +188,8 @@ func round_light(at: Vector3) -> void:
 	var shade := SphereMesh.new()
 	shade.radius = .19
 	shade.height = .14
-	var paint := StandardMaterial3D.new()
-	paint.albedo_color = Color(.95,.93,.88)
-	paint.emission_enabled = true
-	paint.emission = Color(1.,.88,.7)
-	paint.emission_energy_multiplier = 1.4
-	show_mesh(shade,paint,Transform3D(Basis.IDENTITY,at),false)
+	shade.radial_segments = 10
+	shade.rings = 4
+	show_mesh(shade,paint(Color(1.,.9,.75),1.3),Transform3D(Basis.IDENTITY,at),false)
 	spun("brass",Transform3D(Basis(Vector3.RIGHT,PI),at),[Vector2(.185,0),Vector2(.2,0),Vector2(.2,-.03),Vector2(0,-.03)],Color.WHITE,28)
 	lamp(at-Vector3(0,.25,0),8.,2.4,Color(1.,.88,.7))
