@@ -214,6 +214,8 @@ def generate(cache,expand):
     station_return.connect(g)
     import fern_lane
     fern_lane.connect(g)
+    import pier_lane
+    pier_lane.connect(g)
     from ridge_yard import connect
     connect(g)
     compact(g)
