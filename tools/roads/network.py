@@ -271,6 +271,8 @@ def consolidate(g):
     avenue(g)
     from temple_bank import hillside
     hillside(g)
+    from grove import fork
+    fork(g)
     used=sorted({n for e in g.edges for n in e['nodes']})
     # Fill vacant slots from the tail to retain unrelated node IDs.
     remap={n:n for n in used}
