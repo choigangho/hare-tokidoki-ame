@@ -15,6 +15,14 @@ uniform vec4 axle = vec4(-1.16,1.24,.28,.335);
 uniform vec4 lamp = vec4(.53,.77,.17,.105);
 // 그릴 아래, 위, 절반 폭
 uniform vec3 grille = vec3(.70,.84,.33);
+// 뒷등의 자리와 크기. 비우면 앞등에 맞춘 세로 등
+uniform vec4 tail = vec4(0.);
+// 켜진 밝기: 앞등, 뒷등, 깜빡이
+uniform vec3 shine = vec3(0.);
+// 따로 열리는 트렁크 뚜껑: 앞 끝, 아래 높이, 위쪽 폭의 절반, 뒷면 폭의 절반. part 0 전체, 1 뚜껑을 뺀 몸, 2 뚜껑만, 3 뚜껑 안쪽
+uniform vec4 lid = vec4(0.);
+uniform int part = 0;
+uniform vec3 shift = vec3(0.);
 varying vec3 at;
 varying vec3 face;
 
@@ -34,8 +42,14 @@ float seam_at(float d) {
 	return (1.-smoothstep(.0025,.0025+w,d))*clamp(.009/w,0.,1.);
 }
 
+// 뚜껑 테두리까지의 거리. 안쪽이 음수
+float boot(vec3 p) {
+	float wide = mix(lid.w,lid.z,smoothstep(-.10,-.03,p.y-tail.y-tail.w));
+	return max(max(abs(p.x)-wide,lid.x-p.z),lid.y-p.y);
+}
+
 void vertex() {
-	at = VERTEX;
+	at = VERTEX+shift;
 	face = NORMAL;
 }
 
@@ -51,6 +65,8 @@ void fragment() {
 	float w1 = length(s-vec2(axle.y,axle.z))-axle.w;
 	float arch = min(w0,w1);
 	if (arch<0. && abs(at.x)>.40) discard;
+	float gap = boot(at);
+	if (part==1 && gap<.0025 || part==2 && gap>-.0025 || part==3 && gap>-.022) discard;
 	vec3 tone = paint;
 	float rough = .30;
 	float metal = .30;
@@ -131,8 +147,11 @@ void fragment() {
 	rough = mix(rough,.55,card);
 	metal *= 1.-card;
 	// 뒷등
-	float tail = step(body.y-.12,at.z)*cover(slab(f,vec2(lamp.x+.12,.98),vec2(.075,.22),.03));
-	tone = mix(tone,vec3(.40,.03,.025),tail);
+	vec4 rear = tail.z>0. ? tail : vec4(lamp.x+.12,.98,.075,.22);
+	float red = step(body.y-(tail.z>0. ? .42 : .12),at.z)*cover(slab(vec2(f.x+(tail.z>0. ? max(0.,body.y-.14-at.z)*.9 : 0.),f.y),rear.xy,rear.zw,.03));
+	tone = mix(tone,vec3(.40,.03,.025),red);
+	float amber = red*step(tail.z*.0+rear.y+rear.w*.25,at.y)*step(.001,tail.z);
+	tone = mix(tone,vec3(.45,.22,.10),amber);
 	// 문 손잡이와 옆 보호대
 	for (int k=1;k<3;k++) {
 		float d = slab(s,vec2(cuts[k]-.13,body.z-.12),vec2(.078,.016),.012);
@@ -145,5 +164,7 @@ void fragment() {
 	ROUGHNESS = rough;
 	METALLIC = metal;
 	SPECULAR = .5;
-	if (!FRONT_FACING) { NORMAL = -NORMAL; ALBEDO = vec3(.015); METALLIC = 0.; }
+	float ribs = .55+.45*smoothstep(.2,.5,abs(fract(at.x*30.)-.5));
+	EMISSION = vec3(1.,.93,.80)*lit*shine.x*smoothstep(.10,.0,bulb)+vec3(1.,.035,.015)*red*(1.-amber)*shine.y*ribs+vec3(1.,.36,.03)*(amber*ribs+lit*smoothstep(lamp.x+lamp.z*.74,lamp.x+lamp.z*.78,f.x))*shine.z;
+	if (!FRONT_FACING || part==3) { EMISSION = vec3(0.); ROUGHNESS = .8; ALBEDO = vec3(.015); METALLIC = 0.; }
 }
