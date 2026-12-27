@@ -1,7 +1,7 @@
 class_name HareSunkenHouse extends Node3D
 ## 흙 속에 통째로 묻힌 작은 기와집. 하늘빛이 닿지 않아 등불만 비춘다(그림 층 2).
 ## 다락 → 벽장 천장 구멍 → 가운데 방 → 동쪽 방과 뒤쪽 툇마루, 서쪽 흙바닥 현관으로 한 바퀴 돈다.
-## 살림은 하나도 없다. 창과 문마다 흙이 눌려 있다.
+## 사람이 살다 그대로 두고 간 살림이 남아 있고, 창과 문마다 흙이 눌려 있다.
 const X := 4.5
 const Z := 2.7
 const LOFT := HareGrave.RIDGE-1.75
@@ -20,6 +20,12 @@ var door: Node3D
 var rafters: Array[MeshInstance3D] = []
 var window: Node3D
 var mess: MeshInstance3D
+## 현관 옆에 걸린 회람판
+var circular: HareForm
+const BOARD := Vector3(-1.99,YARD+1.42,Z-.09)
+## 아이 방의 낮은 책상 위에 펴 둔 그림일기
+const DIARY := Vector3(3.62,FLOOR+.36,-1.75)
+const STOVE := Vector3(-3.6,YARD+.86,-2.3)
 
 ## 짓는 동안의 자리. 용마루 가운데가 원점이다.
 func at(x: float,y: float,z: float) -> Vector3:
@@ -42,6 +48,7 @@ func build() -> void:
 	floors()
 	loft()
 	openings()
+	living()
 	form.pour()
 	mats()
 
@@ -240,6 +247,69 @@ func clear_rafters(hole: Rect2) -> void:
 		var x := one.position.x
 		if x>hole.position.x-.03 and x<hole.end.x+.03 and signf(one.position.z)==signf(hole.get_center().y):
 			one.visible = false
+
+# --- 살림 ---
+
+func living() -> void:
+	var f := FLOOR
+	# 현관: 신발장과 그 위의 우산, 벗어 둔 신발 세 켤레. 하나는 작다.
+	box("plank",Vector3(-4.44,YARD,1.),Vector3(-4.1,YARD+.8,1.95))
+	box("post",Vector3(-4.46,YARD+.8,.97),Vector3(-4.07,YARD+.84,1.98))
+	for i in range(3):
+		box("post",Vector3(-4.1,YARD+.2+i*.2,1.02),Vector3(-4.085,YARD+.22+i*.2,1.93),false)
+	form.stick("iron",at(-4.38,YARD+.02,2.12),at(-4.3,YARD+.86,2.3),.018,.02)
+	for i in range(6):
+		var small := .66 if i>3 else 1.
+		var x := -2.62+(i/2)*.2
+		box("beam" if i<4 else "line",Vector3(x+(i%2)*.09*small,YARD,1.1),Vector3(x+(i%2)*.09*small+.075*small,YARD+.06*small,1.1+.25*small),false)
+	# 부엌: 흙바닥 안쪽의 개수대와 가마솥, 벽에 건 국자와 소쿠리
+	box("block",Vector3(-4.4,YARD,-2.62),Vector3(-3.1,YARD+.72,-2.1))
+	box("line",Vector3(-3.05,YARD,-2.62),Vector3(-2.3,YARD+.68,-2.12))
+	box("iron",Vector3(-2.98,YARD+.62,-2.56),Vector3(-2.37,YARD+.69,-2.18),false)
+	form.stick("iron",at(-3.75,YARD+.70,-2.36),at(-3.75,YARD+.92,-2.36),.2,.24)
+	form.stick("plank",at(-3.75,YARD+.92,-2.36),at(-3.75,YARD+.95,-2.36),.25,.25)
+	form.stick("iron",at(-2.67,YARD+1.02,-2.6),at(-2.67,YARD+1.02,-2.44),.014,.014)
+	for i in range(3):
+		form.stick("iron",at(-3.5+i*.22,YARD+1.5,-2.62),at(-3.5+i*.22,YARD+1.18,-2.6),.01,.012)
+		form.stick("post",at(-3.5+i*.22,YARD+1.18,-2.6),at(-3.5+i*.22,YARD+1.14,-2.55),.04+.012*i,.045+.012*i)
+	# 가운데 방: 낮은 상과 방석 셋, 넘어진 찻잔
+	box("beam",Vector3(-1.45,f+.27,.62),Vector3(-.45,f+.32,1.38))
+	for p: Vector2 in [Vector2(-1.4,.67),Vector2(-.55,.67),Vector2(-1.4,1.28),Vector2(-.55,1.28)]:
+		box("beam",Vector3(p.x,f,p.y),Vector3(p.x+.05,f+.27,p.y+.05))
+	for one: Array in [[-1.15,.95,0.],[-.78,1.15,0.],[-.72,.8,PI*.5]]:
+		form.stick("line",at(one[0],f+(.32 if one[2]==0. else .35),one[1]),at(one[0]+(.08 if one[2]!=0. else 0.),f+(.4 if one[2]==0. else .35),one[1]),.03,.04)
+	for p: Vector2 in [Vector2(-1.3,1.75),Vector2(-.55,.1),Vector2(-1.35,.05)]:
+		box("mud",Vector3(p.x-.24,f,p.y-.24),Vector3(p.x+.24,f+.06,p.y+.24),false)
+	# 벽의 시계와 달력
+	box("beam",Vector3(-1.45,f+1.3,-.86),Vector3(-1.15,f+1.72,-.78),false)
+	box("line",Vector3(-1.41,f+1.44,-.785),Vector3(-1.19,f+1.68,-.77),false)
+	form.stick("iron",at(-1.3,f+1.56,-.765),at(-1.225,f+1.6,-.765),.006,.006)
+	form.stick("iron",at(-1.3,f+1.56,-.765),at(-1.24,f+1.49,-.765),.005,.005)
+	box("line",Vector3(-.75,f+1.15,-.855),Vector3(-.42,f+1.62,-.84),false)
+	box("rust" if form.kinds.has("rust") else "iron",Vector3(-.75,f+1.5,-.845),Vector3(-.42,f+1.62,-.835),false)
+	# 아이 방: 낮은 책상과 책가방, 개어 둔 이불
+	box("plank",Vector3(3.1,f+.3,-2.1),Vector3(4.1,f+.34,-1.55))
+	for p: Vector2 in [Vector2(3.12,-2.08),Vector2(4.03,-2.08),Vector2(3.12,-1.62),Vector2(4.03,-1.62)]:
+		box("post",Vector3(p.x,f,p.y),Vector3(p.x+.05,f+.3,p.y+.05))
+	box("line",Vector3(DIARY.x-.17,f+.34,DIARY.z-.12),Vector3(DIARY.x+.17,f+.352,DIARY.z+.12),false)
+	for i in range(4):
+		form.stick(["post","iron","line","beam"][i],at(3.2+i*.03,f+.35,-1.95+i*.02),at(3.32+i*.03,f+.35,-1.85+i*.03),.006,.006)
+	box("beam",Vector3(4.12,f,-2.25),Vector3(4.4,f+.32,-1.98))
+	box("post",Vector3(4.1,f+.2,-2.26),Vector3(4.42,f+.36,-1.96),false)
+	for i in range(3):
+		box("line" if i%2 else "mud",Vector3(2.15+.03*i,f+.12*i,-2.55),Vector3(2.95-.02*i,f+.12*(i+1)-.01,-1.95),i==0)
+	# 문 옆에 못으로 건 회람판. 문을 세게 당기면 떨어진다.
+	circular = HareForm.new()
+	circular.dark = true
+	circular.layer = 2
+	add_child(circular)
+	circular.position = BOARD
+	circular.box("plank",Vector3(-.13,-.18,-.012),Vector3(.13,.18,.008),false)
+	circular.box("line",Vector3(-.105,-.15,-.018),Vector3(.105,.13,-.012),false)
+	circular.box("iron",Vector3(-.05,.12,-.026),Vector3(.05,.155,-.01),false)
+	for i in range(6):
+		circular.box("post",Vector3(-.085,.08-i*.036,-.0195),Vector3(.085-.03*(i%3),.086-i*.036,-.018),false)
+	circular.pour()
 
 # --- 흙이 눌린 창과 문 ---
 

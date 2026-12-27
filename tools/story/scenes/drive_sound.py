@@ -24,12 +24,7 @@ drop = np.zeros(int(1.2 * R)); put(drop, 0, np.sin(2 * np.pi * 1500 * t(.07) * (
 put(walk, 5.5 + 2.7, cave(drop, 1.1, .8))
 behind = .45 * (noise(L, 60, 500) + .5 * noise(L, 500, 4000) + .7 * engine(L, 2050)) + .5 * noise(L, 1200, 7000) + band(tune, 60, 900) * .9
 def between(a, b): return ramp(L, (0, float(a == 0)), (max(a - .03, 0), float(a == 0)), (a + .03, 1), (b - .03, 1), (min(b + .03, L), float(b == L)), (L, float(b == L)))
-save('drive', 'ride', cabin * (between(0, 5.5) + between(8.8, OUT + .9)) + walk * between(5.5, 8.8) * 1.1 + behind * between(OUT + .9, L) * .8, .66)
-# 2. 쿵, 쿵. 짐칸 안에서 두 번 두드린다.
-x = np.zeros(int(1.5 * R))
-for at, a in ((0, 1.), (.62, .92)):
-    put(x, at, a * (np.sin(2 * np.pi * 61 * t(.4)) * fall(.4, 15) + .6 * band(rng.normal(0, 1, int(.4 * R)), 70, 420) * fall(.4, 24) + .10 * np.sin(2 * np.pi * 214 * t(.4)) * fall(.4, 18)))
-save('drive', 'trunk', x, .90)
+keep('drive', 'ride', cabin * (between(0, 5.5) + between(8.8, OUT + .9)) + walk * between(5.5, 8.8) * 1.1 + behind * between(OUT + .9, L) * .8, 78, -19)
 # 6. 갓길에 선다: 다가오는 바퀴, 자갈, 손잡이, 시동을 끈 뒤 식는 쇠
 L = 13.9
 speed = np.clip(1 - t(L) / 5.6, 0, 1)
@@ -49,5 +44,5 @@ put(x, 7.05, np.sin(2 * np.pi * 95 * t(.2)) * fall(.2, 25) * .4)
 for at, f in ((8.1, 2900), (8.75, 3400), (9.7, 2700), (10.9, 3150)):
     put(x, at, np.sin(2 * np.pi * f * t(.05)) * fall(.05, 120) * .07)
 x += .030 * noise(L, 60, 500) * (.6 + .6 * slow(L, .5, 8))
-save('drive', 'stop', x, .66)
+keep('drive', 'stop', x, 65, -18)
 print('소리', len(list((SCENES / 'drive/sound').glob('*.ogg'))), '개')

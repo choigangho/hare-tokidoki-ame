@@ -829,11 +829,11 @@ func sound() -> void:
 	voicemail()
 	# 내린 뒤
 	var after := [
-		[OUT-.9,kept+"latch.ogg",-9.],[33.5,kept+"cloth.ogg",-6.],[39.9,kept+"cloth.ogg",-7.],[42.6,kept+"cloth.ogg",-13.],[44.,here+"tap.ogg",-14.],[44.5,here+"tap.ogg",-14.],[45.3,here+"tap.ogg",-14.],[48.7,here+"breath.ogg",-9.],[51.5,here+"tap.ogg",-16.],[52.,here+"tap.ogg",-16.],[52.5,here+"tap.ogg",-16.],[54.2,kept+"cloth.ogg",-16.],
-		[OPEN+.55,kept+"latch.ogg",-3.],[OPEN+1.2,kept+"cloth.ogg",-14.],
-		[LIFT+1.1,kept+"cloth.ogg",-3.],[LIFT+1.9,kept+"fall.ogg",-14.],[LIFT+3.4,kept+"cloth.ogg",-1.],[LIFT+4.3,kept+"fall.ogg",-8.],[LIFT+5.9,kept+"cloth.ogg",-3.],[LIFT+6.8,kept+"fall.ogg",-9.],
-		[TUCK+.3,kept+"cloth.ogg",-5.],[TUCK+1.6,kept+"cloth.ogg",-4.],[FETCH+2.65,here+"pick.ogg",-6.],[STOW+1.75,here+"shovel.ogg",-3.],[SHUT+1.62,kept+"lid.ogg",2.],[LAST+2.7,kept+"cloth.ogg",-12.],
-		[GRASP+.2,kept+"cloth.ogg",-7.],[GRASP+1.3,kept+"cloth.ogg",-4.],[GRASP+2.2,here+"breath.ogg",-10.],[PEEL[0]+GRASP,kept+"cloth.ogg",-17.],[PEEL[1]+GRASP,kept+"cloth.ogg",-17.],[PEEL[2]+GRASP,kept+"cloth.ogg",-17.],[PEEL[3]+GRASP,kept+"cloth.ogg",-15.],[GRASP+6.75,kept+"fall.ogg",-15.],
+		[OUT-.9,kept+"latch.ogg",-9.],[33.5,"cloth",0.],[39.9,"cloth",-1.],[42.6,"cloth",-7.],[44.,here+"tap.ogg",-14.],[44.5,here+"tap.ogg",-14.],[45.3,here+"tap.ogg",-14.],[48.6,"breath_out",0.],[51.5,here+"tap.ogg",-16.],[52.,here+"tap.ogg",-16.],[52.5,here+"tap.ogg",-16.],[54.2,"cloth",-10.],
+		[OPEN+.55,kept+"latch.ogg",-3.],[OPEN+1.2,"cloth",-8.],
+		[LIFT+1.1,"cloth",0.],[LIFT+1.9,"fall",-7.],[LIFT+3.4,"cloth",0.],[LIFT+4.3,"fall",-4.],[LIFT+5.9,"cloth",0.],[LIFT+6.8,"fall",-5.],
+		[TUCK+.3,"cloth",0.],[TUCK+1.6,"cloth",0.],[FETCH+2.65,here+"pick.ogg",-6.],[STOW+1.75,here+"shovel.ogg",-3.],[SHUT+1.62,kept+"lid.ogg",2.],[LAST+2.7,"cloth",-6.],
+		[GRASP+.2,"cloth",-1.],[GRASP+1.3,"cloth",0.],[GRASP+2.1,"breath_dead",-6.],[PEEL[0]+GRASP,"cloth",-11.],[PEEL[1]+GRASP,"cloth",-11.],[PEEL[2]+GRASP,"cloth",-11.],[PEEL[3]+GRASP,"cloth",-9.],[GRASP+6.75,"fall",-8.],
 		[POUR+1.1,here+"pour.ogg",-7.],[TURN-.9,kept+"latch.ogg",-10.],[TURN,here+"turn.ogg",0.]]
 	for k in 9:
 		after.append([OUT+.35+k*.57,step % (k%4),-9.+k*.5])
@@ -841,7 +841,7 @@ func sound() -> void:
 	for t: float in [HAUL+.35,HAUL+1.35,HAUL+2.35,HAUL+3.30,HAUL+4.25,HAUL_CAR+.30,HAUL_CAR+1.25,HAUL_CAR+2.20,HAUL_CAR+4.35,HAUL_CAR+5.30,HAUL_CAR+6.25,HAUL_CAR+7.20]:
 		after.append([t,step % (int(t)%4),-10.])
 		if t<LIFT-.5:
-			after.append([t-.10,here+"pull.ogg",-5.])
+			after.append([t-.10,"cloth",0.])
 	for t: float in [LIFT+3.5,LIFT+6.,FETCH+.55,FETCH+1.10,FETCH+1.55,POUR+3.4,POUR+4.1]:
 		after.append([t,step % (int(t*2.)%4),-9.])
 	var from := DOWN

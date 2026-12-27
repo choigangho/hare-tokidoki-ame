@@ -8,7 +8,7 @@ signal finished
 ## [시작, 카메라 함수(때, 진행 0~1) -> {eye, to, fov, focus, roll, shake}]
 var shots: Array = []
 var length := 10.
-## [때, 소리 파일, 크기 dB, 자리(없으면 화면 전체)]
+## [때, 소리 파일이나 소리 창고의 이름, 크기 dB, 자리(없으면 화면 전체)]
 var cues: Array = []
 ## 대사. lines.json 의 [{from, to, who, text, voice}]
 var lines: Array = []
@@ -123,7 +123,20 @@ func speaking(who: String,t: float) -> float:
 	return 0.
 
 func play(row: Array) -> void:
-	var stream := AudioStreamOggVorbis.load_from_file(ProjectSettings.globalize_path(row[1]))
+	# 옛 발소리 파일을 적은 것은 새 녹음으로 낸다.
+	var path := str(row[1])
+	var stream: AudioStream
+	var db := float(row[2])
+	if path.contains("sfx/step_"):
+		var foot := "step_mat" if path.contains("tatami") else "step_wood" if path.contains("wood") else "step_concrete"
+		stream = HareStoryBank.pick(foot)
+		db += HareStoryBank.gain(foot)+3.
+	elif not path.begins_with("res://"):
+		# 소리 창고의 이름만 적은 것(docs/work/STORY_SOUND.md)
+		stream = HareStoryBank.pick(path)
+		db += HareStoryBank.gain(path)
+	else:
+		stream = AudioStreamOggVorbis.load_from_file(ProjectSettings.globalize_path(path))
 	if not stream:
 		return
 	var voice: Node
@@ -134,7 +147,7 @@ func play(row: Array) -> void:
 	else:
 		voice = AudioStreamPlayer.new()
 	voice.set("stream",stream)
-	voice.set("volume_db",row[2])
+	voice.set("volume_db",db)
 	add_child(voice)
 	voice.connect("finished",voice.queue_free)
 	voice.call("play")

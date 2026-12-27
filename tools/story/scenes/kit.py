@@ -37,6 +37,20 @@ def save(scene, name, x, peak):
     x[:n] *= np.linspace(0, 1, n); x[-n:] *= np.linspace(1, 0, n)
     out.mkdir(parents=True, exist_ok=True)
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 's16le', '-ar', str(R), '-ac', '1', '-i', '-', '-c:a', 'libvorbis', '-q:a', '4', str(out / f'{name}.ogg')], input=(x * 32767).astype('<i2').tobytes(), check=True)
+# 녹음에서 자른 소리(tools/story/sound)와 같은 크기로 다듬는다. low 아래는 깎고 가장 큰 자리를 loud dB 로 맞춘다.
+def keep(scene, name, x, low, loud, crest=11.):
+    import sys
+    sys.path.insert(0, str(SCENES.parents[2] / 'tools/story/sound'))
+    import make
+    n = len(x)
+    make.OUT = SCENES / scene / 'sound'
+    make.save(name, make.fade(make.even(make.tone(np.asarray(x), low, 0, 3), loud, crest), .004, .02), 3)
+    make.OUT = make.AUDIO / 'story'
+def recorded(name):
+    import sys
+    sys.path.insert(0, str(SCENES.parents[2] / 'tools/story/sound'))
+    import make
+    return make.piece(name)
 # 달리는 차 안. enter 초에 굴로 들어가고, 이어 친 자리마다 바퀴가 두 번 튄다.
 def inside(sec, enter):
     k = ramp(sec, (0, 0), (max(enter - .08, 0), 0), (enter + .12, 1), (sec, 1)) if enter < sec else np.zeros(int(sec * R))

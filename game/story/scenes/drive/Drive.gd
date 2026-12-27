@@ -144,4 +144,4 @@ func film() -> void:
 
 func sound() -> void:
 	var here := "res://story/scenes/drive/sound/"
-	cues = [[0.,here+"ride.ogg",0.],[KNOCK,here+"trunk.ogg",2.],[BAY,here+"stop.ogg",2.],[BAY+10.6,here+"trunk.ogg",-1.]]
+	cues = [[0.,here+"ride.ogg",0.],[KNOCK,"knock_trunk",0.],[BAY,here+"stop.ogg",2.],[BAY+10.6,"knock_trunk",-1.]]
