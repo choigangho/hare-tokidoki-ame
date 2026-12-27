@@ -172,9 +172,13 @@ func _process(delta: float) -> void:
 	skip = skip+delta if Input.is_key_pressed(KEY_ENTER) or Input.is_joy_button_pressed(0,JOY_BUTTON_A) else 0.
 	if now>=length or skip>.8:
 		over = true
-		finished.emit()
+		done()
 		if get_tree().current_scene==self:
 			get_tree().quit()
+
+## 끝났음을 알린다. 갈리는 장면은 여기서 finished 에 말을 붙인다.
+func done() -> void:
+	finished.emit()
 
 ## 대사가 바뀌는 순간 말하는 사람의 웅얼거림을 튼다.
 func mumble() -> void:

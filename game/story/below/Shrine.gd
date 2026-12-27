@@ -176,6 +176,39 @@ func yard_goods() -> void:
 	for i in range(4):
 		hump(Vector3(-5.6,0,-5.4+i*1.5),.62,.35)
 		form.box("wood",Vector3(-6.35,0,-5.43+i*1.5),Vector3(-6.29,.55,-5.35+i*1.5))
+		card(Vector3(-6.26,.44,-5.39+i*1.5),90.,"")
+	# 가장 나중 것은 틈 바로 앞에 있다. 꽂아 둔 사원증의 이름이 보인다.
+	hump(Vector3(-1.02,0,5.95),.52,.34)
+	form.box("wood",Vector3(-.74,0,6.20),Vector3(-.70,.50,6.24))
+	card(Vector3(-.72,.40,6.27),4.,"하라다")
+
+## 흙더미마다 꽂아 둔 사원증
+func card(at: Vector3,yaw: float,who: String) -> void:
+	var one := Node3D.new()
+	one.position = at
+	one.rotation = Vector3(-.06,deg_to_rad(yaw),.05)
+	add_child(one)
+	for row: Array in [[Vector3.ZERO,Vector3(.115,.165,.004),Color(.78,.78,.74)],[Vector3(0,.062,.003),Vector3(.115,.040,.003),Color(.12,.34,.30)],[Vector3(-.026,.008,.003),Vector3(.042,.052,.003),Color(.40,.42,.44)]]:
+		var node := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = row[1]
+		node.mesh = mesh
+		node.position = row[0]
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = row[2]
+		mat.roughness = .5
+		node.material_override = mat
+		one.add_child(node)
+	if who!="":
+		var words := Label3D.new()
+		words.text = who
+		words.font_size = 48
+		words.pixel_size = .00072
+		words.modulate = Color(.08,.08,.08)
+		words.outline_size = 0
+		words.shaded = true
+		words.position = Vector3(0,-.048,.004)
+		one.add_child(words)
 
 func hump(at: Vector3,r: float,tall := .75) -> void:
 	for k in range(8):
