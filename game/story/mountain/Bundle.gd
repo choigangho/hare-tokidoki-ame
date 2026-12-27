@@ -1,6 +1,7 @@
 class_name HareBundle extends Node3D
 ## 산으로 끌고 가는 몸. 앞 장면의 남자(HareStoryPerson 의 stranger)가 입던 옷 그대로다. 관절마다 실제 물리로 꺾이고 걸리고 구른다.
-const WHO := "stranger"
+## 누구의 몸인가. build() 앞에서 바꾼다.
+var whose := "stranger"
 var who: HareStoryPerson
 var skeleton: Skeleton3D
 var rest := {}
@@ -11,7 +12,7 @@ var drives := {}
 
 func build(at: Transform3D) -> void:
 	top_level = true
-	who = HareStoryPerson.make(WHO)
+	who = HareStoryPerson.make(whose)
 	who.scale = Vector3.ONE
 	add_child(who)
 	who.player.queue_free()
@@ -198,7 +199,7 @@ func _process(_dt: float) -> void:
 		var shown := thing.get_global_transform_interpolated() if thing.is_physics_interpolated_and_enabled() else thing.global_transform
 		var pose: Transform3D = into*shown*(rests[drives[label]] as Transform3D).affine_inverse()*rest[label]
 		if label=="Head":
-			pose.basis = pose.basis.scaled_local(Vector3.ONE*float(HareStoryPerson.LOOKS[WHO].head))
+			pose.basis = pose.basis.scaled_local(Vector3.ONE*float(HareStoryPerson.LOOKS[whose].head))
 		skeleton.set_bone_global_pose(bone[label],pose)
 
 # --- 끌기(HareBodyHaul)가 부르는 것 ---

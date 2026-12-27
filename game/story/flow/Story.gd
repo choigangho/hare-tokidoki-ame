@@ -58,6 +58,13 @@ func _ready() -> void:
 	if "--tour" in words:
 		saves = false
 		tour(words)
+	elif "--end" in words:
+		saves = false
+		at = find("lost")
+		if "--rush" in words:
+			rush()
+		await get_tree().process_frame
+		branch(words[words.find("--end")+1])
 	elif "--rush" in words:
 		saves = false
 		rush()
@@ -110,8 +117,9 @@ func front() -> void:
 	title.add_theme_font_override("font",HareFonts.of(HareFonts.MINCHO))
 	title.text = "제목 미정"
 	var under := tell.label(16,HORIZONTAL_ALIGNMENT_LEFT,rows)
-	under.text = "소리를 켜고 하세요.\n"
 	var all := read()
+	var seen: Array = all.get("ends",[])
+	under.text = "소리를 켜고 하세요."+("" if seen.is_empty() else "   본 엔딩 %d / %d"%[seen.size(),ENDS.size()+1])+"\n"
 	var last: int = find(all.get("at",""))
 	var first: Button
 	if all.has("at"):
@@ -268,13 +276,24 @@ func branch(said: String) -> void:
 	await tell.dark(.4)
 	drop()
 	scene = await take(ENDS[said][0],ENDS[said][1])
-	scene.connect("finished",func(_what := "") -> void: over(ENDS[said][0]))
+	# 마음을 돌려 되돌아오면 갈라졌던 장면의 마지막 대목부터 다시 한다.
+	scene.connect("finished",func(what := "") -> void:
+		if what=="back":
+			on_end = false
+			changing = false
+			go(maxi(at,0),"통로","return")
+		else:
+			over(ENDS[said][0]))
 	add_child(scene)
 	tell.scene = scene
 	for i in 3:
 		await get_tree().process_frame
 	tell.light(.8)
 	changing = false
+	if "--walk" in OS.get_cmdline_user_args():
+		var keys: Node = load("res://tests/DailyWalk.gd" if scene is HareDaily else "res://tests/EndWalk.gd").new()
+		keys.set("yard",scene)
+		scene.add_child(keys)
 
 ## 끝을 보았다. 본 끝을 적어 두고 첫 화면으로.
 func over(name_: String) -> void:

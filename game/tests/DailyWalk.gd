@@ -7,6 +7,7 @@ const SPOTS := [Vector3(1.65,0,8.0),Vector3(1.65,0,9.6),Vector3(-1.,0,9.6),Vecto
 	Vector3(3.45,0,11.2),Vector3(4.2,0,11.4),Vector3(4.25,0,12.6),Vector3(3.5,0,13.),Vector3(8.65,0,11.),Vector3(8.65,0,13.),Vector3(8.75,0,15.9),
 	Vector3(-2.4,0,39.6),Vector3(-1.,0,39.6),Vector3(5.4,0,39.9),Vector3(7.4,0,39.9),Vector3(7.4,0,39.4),
 	Vector3(41.,0,3.6),Vector3(41.8,0,2.1),Vector3(40.95,0,5.),Vector3(43.5,0,5.),Vector3(46.6,0,5.),Vector3(48.3,0,5.),Vector3(48.4,0,7.9),Vector3(50.6,0,7.9),Vector3(51.95,0,7.9),Vector3(51.95,0,5.),
+	Vector3(44.65,0,5.),Vector3(44.65,0,3.7),Vector3(44.75,0,2.7),Vector3(45.2,0,1.9),
 	Vector3(87.4,-.08,11.1),Vector3(84.4,-.08,11.1),Vector3(83.5,-.08,11.),Vector3(83.5,0,9.5),Vector3(83.5,0,7.4),Vector3(83.5,0,6.1),Vector3(82.2,0,6.1),Vector3(82.1,0,6.8),Vector3(82.1,0,7.7),
 	Vector3(83.5,0,4.4),Vector3(83.6,0,3.7),Vector3(83.9,0,1.3),Vector3(81.8,0,3.7),Vector3(81.5,0,1.1),Vector3(89.,-.08,11.4),Vector3(89.,-2.9,5.4),Vector3(89.,-2.9,-4.),Vector3(88.1,-2.9,-10.6)]
 var yard: HareDaily
@@ -55,19 +56,18 @@ func _exit_tree() -> void:
 	for code: Key in down.keys():
 		key(code,false)
 
-## 찍을 때 앞뒤 몇 장만 그린다. 그래픽카드 없는 곳에서 나머지를 그리지 않아 빠르다(--fixed-fps 필요).
+## 찍을 때 한 장만 그린다. 그 사이에는 3D 를 꺼 두어야 그래픽카드 없는 곳에서 빠르다.
 func _process(dt: float) -> void:
 	if folder=="":
 		return
+	RenderingServer.render_loop_enabled = false
+	get_viewport().disable_3d = true
 	since += dt
-	var on := since>every-.09
-	if RenderingServer.render_loop_enabled!=on:
-		RenderingServer.render_loop_enabled = on
-		yard.body.camera.cull_mask = 0xFFFFF if on else 0
 	if since>every:
 		since = 0.
-		var image := get_viewport().get_texture().get_image()
-		image.save_jpg(folder.path_join("%03d.jpg"%shot))
+		get_viewport().disable_3d = false
+		RenderingServer.force_draw(false)
+		get_viewport().get_texture().get_image().save_jpg(folder.path_join("%03d.jpg"%shot))
 		shot += 1
 
 func _physics_process(dt: float) -> void:
@@ -89,11 +89,14 @@ func _physics_process(dt: float) -> void:
 		return
 	if tell.sheet_back.visible:
 		key(KEY_W,false)
-		# 문서는 실제 시간으로 0.25초가 지나야 덮인다. 빨리 돌리면 그 시간이 안 간다.
-		if Time.get_ticks_msec()-tell.sheet_since<260:
-			OS.delay_msec(20)
+		if Engine.get_process_frames()-tell.sheet_since<20:
 			return
 		tap(KEY_E)
+		return
+	# 혼자 달아나는 끝의 밤길. 전화를 받지 않고 밟기만 한다.
+	if yard.get("driving")==true:
+		key(KEY_W,true)
+		idle = 0.
 		return
 	if tell.asking:
 		tap(KEY_1)
