@@ -282,7 +282,7 @@ func lay_sheet(name_: String,text: String,look: String,foot: String) -> void:
 	under.offset_top = -48
 	under.text = "E  덮기"+("     "+foot if foot!="" else "")
 	sheet_back.visible = true
-	sheet_since = Time.get_ticks_msec()
+	sheet_since = Engine.get_process_frames()
 	get_tree().paused = true
 
 func close_sheet() -> void:
@@ -302,7 +302,7 @@ func open_pocket(at := -1) -> void:
 	lay_sheet(one.name,one.text,one.look,"%d / %d     A D  넘기기"%[pocket+1,all.size()])
 
 func sheet_key(key: Key) -> void:
-	if Time.get_ticks_msec()-sheet_since<250:
+	if Engine.get_process_frames()-sheet_since<15:
 		return
 	if pocket>=0 and key in [KEY_A,KEY_LEFT]:
 		open_pocket(wrapi(pocket-1,0,HareStoryBag.things.size()))

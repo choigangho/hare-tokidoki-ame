@@ -1,7 +1,7 @@
 class_name HareGrave extends HareDigPatch
 ## 파기 시작한 자리의 땅과 그 밑. 숲이 누그러진 데면 어디를 파도 묻힌 기와지붕이 나온다.
 ## 기와 한 장을 처음 빼는 순간 집이 그 밑에 놓인다. 그 뒤에 딴 데를 파면 얕은 데서 뿌리에 걸리고, 같은 집 위면 그 지붕이 이어진다.
-## 기와 세 장 → 판자를 찔러 좁은 틈 → 들여다보기 → 여섯 장을 더 걷고 판자를 마저 부수면 몸이 들어간다. 나중에 도로 덮는다.
+## 기와 한 장, 이어서 두 장 → 판자를 찔러 좁은 틈 → 들여다보기 → 나머지를 세 장씩 걷고 판자를 마저 부수면 몸이 들어간다. 나중에 도로 덮는다.
 enum Kind { ROOF, SIDE, ROOTS }
 const SIZE := 4.8
 const COL := .27
@@ -11,6 +11,8 @@ const CAP := .17
 const COLS := 18
 const ROWS := 9
 const DECK := .075
+## 판자가 꺼질 때까지 찌르는 횟수. 한 번 누르면 두 번 찌른다.
+const BLOWS := 2
 ## 집을 지을 때의 용마루 높이. 실제 높이는 땅을 보고 정한다(ridge).
 const RIDGE := 0.
 ## 묻힌 기와까지의 흙 두께. 이보다 깊으면 팔 엄두가 나지 않는다.
@@ -40,8 +42,8 @@ var lifted := {}
 var block: Array[int] = []
 ## 처음 빼는 석 장. 이 밑의 판자를 부수면 들여다볼 틈이 난다.
 var slit: Array[int] = []
-## 판자마다 찔린 횟수와 부서진 판자
-var blows := {}
+## 드러난 판자를 찌른 횟수와 부서진 판자
+var blows := 0
 var gone := {}
 ## 틈으로 안을 들여다보았는가
 var peered := false
@@ -113,6 +115,7 @@ func hang(aim: Vector2) -> bool:
 	return deep<DEEPEST
 
 func build() -> void:
+	broad = 1.45
 	dice.seed = 8
 	knots.seed = 5
 	knots.frequency = .9
@@ -317,7 +320,22 @@ func pick(look: Vector3) -> int:
 			best = n
 	return best
 
+## 집 자리가 정해진 뒤 다음에 걷을 기와. 흙에 덮여 있어도 된다. 지금 걷을 것이 없으면 -1
+func next_tile() -> int:
+	if shut or broken or covering:
+		return -1
+	for n: int in (block if peered else slit):
+		if not lifted.has(n):
+			return n
+	return -1
+
 func lure(p: Vector3) -> Vector3:
+	# 지붕 끝이나 용마루를 겨눴으면 기와를 뺄 수 있는 줄로 당겨 판다. 몇 삽을 파도 아무것도 안 나오는 데가 없게 한다.
+	if kind==Kind.ROOF and block.is_empty() and not shut:
+		var by := p.z-center.y
+		var far := clampf(absf(by),CAP+1.5*ROW,CAP+4.5*ROW)
+		var x := clampf(p.x,first+1.5*COL,first+(COLS-1.5)*COL)
+		return Vector3(x,0,center.y+(far if by>=0. else -far))
 	var best := p
 	# 이미 드러났거나 걷어 낸 자리를 겨눴으면 남은 데를 찾아 판다.
 	var here := tile_at(p.x,p.z)
@@ -381,7 +399,7 @@ func board_near(p: Vector3) -> int:
 	var best := -1
 	if broken or covering or not all_in(slit,lifted) or slit_open() and not (peered and all_in(block,lifted)):
 		return best
-	var least := .5
+	var least := 1.
 	for n in block:
 		if lifted.has(n) and not gone.has(n):
 			var far := Vector2(boards[n].origin.x-p.x,boards[n].origin.z-p.z).length()
@@ -428,27 +446,34 @@ func scoop(p: Vector3,way: Vector3,deep: float,scrape: bool) -> float:
 		out = maxf(super(p,way,minf(deep,.1),false),.006)
 		bed = was
 	else:
-		out = super(p,way,deep,scrape)
+		out = super(p,way,deep*1.35,scrape)
 	land.mow(self,p)
 	# 딛고 선 앞쪽의 풀은 발에 밟혀 옆으로 눕는다.
 	for far: float in [.45,.85]:
 		land.flatten(p-way*far,Vector3(-way.z,0,way.x),.4)
 	return out
 
-## 삽 끝으로 판자를 찌른다. 썩은 나무라 몇 번이면 부러진다.
+## 삽 끝으로 판자를 찌른다. 썩은 나무라 몇 번이면 드러난 것이 한꺼번에 꺼진다.
 func poke(n: int) -> void:
-	blows[n] = blows.get(n,0)+1
-	if blows[n]<3:
-		var bent := boards[n]
-		bent.basis = bent.basis*Basis.from_euler(Vector3(dice.randf_range(-.1,.1),dice.randf_range(-.05,.05),dice.randf_range(-.16,.16)))
-		bent.origin.y -= .012*blows[n]
-		decks.set_instance_transform(n,bent)
+	blows += 1
+	var bare: Array[int] = []
+	for one in block:
+		if lifted.has(one) and not gone.has(one):
+			bare.append(one)
+	if blows<BLOWS:
+		for one in bare:
+			var bent := boards[one]
+			bent.basis = bent.basis*Basis.from_euler(Vector3(dice.randf_range(-.1,.1),dice.randf_range(-.05,.05),dice.randf_range(-.16,.16)))
+			bent.origin.y -= .02*blows
+			decks.set_instance_transform(one,bent)
 		cracked.emit(boards[n].origin,false)
 		return
-	gone[n] = true
-	decks.set_instance_transform(n,Transform3D(Basis.from_scale(Vector3.ONE*.0001),boards[n].origin))
-	for half in range(2):
-		splinter(boards[n]*Transform3D(Basis.from_euler(Vector3(0,dice.randf_range(-.2,.2),0)),Vector3(-.066+half*.132,-.03,0)),Vector3(.12,.018,ROW-.02))
+	blows = 0
+	for one in bare:
+		gone[one] = true
+		decks.set_instance_transform(one,Transform3D(Basis.from_scale(Vector3.ONE*.0001),boards[one].origin))
+		for half in range(2):
+			splinter(boards[one]*Transform3D(Basis.from_euler(Vector3(0,dice.randf_range(-.2,.2),0)),Vector3(-.066+half*.132,-.03,0)),Vector3(.12,.018,ROW-.02))
 	broken = gone.size()>=block.size()
 	redeck()
 	refill_order()
@@ -594,7 +619,7 @@ func heap(p: Vector3,size: float) -> void:
 	last = p
 	if covering:
 		filled += 1
-		size = maxf(size,.006)*3.
+		size = maxf(size,.006)*5.5
 	super(p,size)
 	land.mow(self,p,.6)
 
@@ -680,3 +705,45 @@ func rebuild() -> void:
 
 func patch_near(p: Vector3) -> bool:
 	return area().grow(-.2).has_point(Vector2(p.x,p.z))
+
+# --- 그날의 모양을 남기고 되살리기 ---
+
+## 판 자리의 모양. 저장할 수 있게 수와 배열만 담는다. dirt 는 [칸 번호, 높이(mm)] 를 이어 적은 것
+func keep() -> Dictionary:
+	var dirt: Array = []
+	for n in range(high.size()):
+		if worked[n]>0.:
+			dirt.append_array([n,roundi(high[n]*1000.)])
+	return {"center":[center.x,center.y],"ridge":ridge,"block":block,"hole":[hole.position.x,hole.position.y,hole.size.x,hole.size.y],"dirt":dirt}
+
+## keep() 이 남긴 자리를 그대로 다시 놓는다. land 는 같은 산이어야 한다.
+func restore(slope: HareSlope,kept: Dictionary) -> void:
+	land = slope
+	size = SIZE
+	kind = Kind.ROOF
+	center = Vector2(kept.center[0],kept.center[1])
+	ridge = kept.ridge
+	first = center.x-SIZE*.5
+	build()
+	for n: Variant in kept.block:
+		block.append(int(n))
+	hole = Rect2(kept.hole[0],kept.hole[1],kept.hole[2],kept.hole[3])
+	for i in range(0,(kept.dirt as Array).size(),2):
+		var at := int(kept.dirt[i])
+		high[at] = float(kept.dirt[i+1])*.001
+		worked[at] = 1.
+	last = Vector3.INF
+	rebuild()
+
+## 덮은 흙이 밑에서 한 번 들썩인다.
+func heave(tall: float) -> void:
+	var was := high.duplicate()
+	var c := hole.get_center()
+	create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).tween_method(func(t: float) -> void:
+		for k in range(1,count):
+			for i in range(1,count):
+				var far := Vector2(position.x+i*CELL-c.x,position.z+k*CELL-c.y).length()
+				if far<.9:
+					high[spot(i,k)] = was[spot(i,k)]+tall*sin(t*PI)*(1.-smoothstep(.15,.9,far))
+		last = Vector3.INF
+		rebuild(),0.,1.,.55)
