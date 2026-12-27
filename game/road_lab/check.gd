@@ -171,6 +171,18 @@ func run() -> void:
 					fails += 1
 					print("TREE BLOCK ",pair," ",side," ",direction)
 				path.reverse()
+	# F062 west: the side flight is a dead end. Walk to its doorstep.
+	for side in [.2,.8]:
+		var stair: Dictionary = by_id["LN107:1"]
+		var path := PackedVector3Array()
+		for i in range(1,stair.rows.size()):
+			path.append(tread_point(stair,i,side))
+		for direction in 2:
+			turns += 1
+			if not walk_path(path):
+				fails += 1
+				print("SPUR BLOCK ",side," ",direction)
+			path.reverse()
 	# F039 to F062. Traverse both edges, then turn into the west lane.
 	for side in [.15,.85]:
 		var path := PackedVector3Array()
