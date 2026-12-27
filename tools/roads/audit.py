@@ -771,6 +771,37 @@ def check_arcade_gate(by):
     assert abs(sum(sh.area(panels))-surface.area)<1e-6
 
 
+def check_hill626(by):
+    climb,tail,porch,path=[by['hill626:'+k] for k in ('climb','tail','porch','path')]
+    east,north=[by[f'osm_599997417.0:{i}'] for i in (2,3)]
+    south=by['osm_665815456.0:2']
+    assert east['nodes'][1]==porch['nodes'][0]==climb['nodes'][0]
+    assert south['nodes'][1]==tail['nodes'][0]==path['nodes'][0]
+    assert climb['nodes'][1]==tail['nodes'][1]==north['nodes'][0]
+    patches=[]
+    link=by['osm_665815456.0:1']
+    fork=by['hill626:shoulder']
+    assert fork['nodes'][0]==by['osm_973877530.0']['nodes'][1]==by['hill626:hollow']['nodes'][1]
+    assert fork['nodes'][1]==by['ridge:north']['nodes'][1]==link['nodes'][0]
+    assert link['nodes'][1]==south['nodes'][0]==by['osm_683812575.0']['nodes'][0]
+    for e in (climb,tail,porch,path,east,north,south,link,fork,by['hill626:hollow'],
+              by['osm_973877530.0'],by['ridge:north'],by['osm_683812575.0']):
+        if 'junction' in e:patches.append(sh.Polygon(e['junction']))
+        patches.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
+        if not e['steps']:continue
+        r=np.array(e['rows'])
+        j=np.flatnonzero(r[:,7])
+        # A flat tread can contain intermediate survey cuts. Measure nose to nose.
+        v=r[j,3:5]-r[j,5:7]
+        normal=v[:,::-1]*[1,-1]/np.linalg.norm(v,axis=1)[:,None]
+        for k in (3,5):
+            depth=((r[j[1:],k:k+2]-r[j[:-1],k:k+2])*normal[1:]).sum(axis=1)
+            assert min(depth)>.19,(e['id'],min(depth))
+    surface=sh.union_all(patches)
+    assert surface.geom_type=='Polygon' and not surface.interiors
+    assert abs(surface.area-sum(sh.area(patches)))<1e-6
+
+
 def check_cross502(by):
     gate,lane,track,yard,exit_path=[by['cross502:'+k] for k in ('gate','lane','track','yard','exit')]
     assert gate['nodes'][0]==lane['nodes'][0]==by['osm_425895874.0']['nodes'][1]
@@ -1282,6 +1313,7 @@ def check(d):
     check_hill572(by_id)
     check_gate593(by_id)
     check_limit889(by_id)
+    check_hill626(by_id)
     check_cross502(by_id)
     check_lane413(by_id)
     check_offset566(by_id)
@@ -1973,7 +2005,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==266
+    assert len(patches)==272
     # Nine port junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -2082,7 +2114,9 @@ def check(d):
         expected.update({k:3 for k in ("osm_683812140.0:2","osm_683812140.0:3","osm_683812144.0:north")})
         expected.update({k:3 for k in ("osm_683812140.0:4","osm_123167254.0:3","osm_123167254.0:2b")})
         expected["osm_403822728.0:1"]=3
+        expected.update({k:3 for k in ("osm_665815456.0:1","osm_665815456.0:2","hill626:shoulder")})
         expected["cross502:gate"]=3
+        expected.update({k:3 for k in ("hill626:porch","hill626:tail","osm_599997417.0:3")})
         expected["osm_123166858.0:1"]=5
         expected["osm_123166823.0:1"]=3
         mouths=[e['mouth' if e['nodes'][0]==n else 'end_mouth'] for e in arms]
