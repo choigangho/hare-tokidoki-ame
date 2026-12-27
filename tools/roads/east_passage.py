@@ -1,4 +1,5 @@
 """OSM tunnel under EPB_1047 and the split above the railway."""
+import numpy as np
 from shapely.geometry import LineString, Polygon
 from arcade_end import junction
 from east_hill_run import noses
@@ -49,14 +50,7 @@ def fit(g,nodes,houses):
                s([775.44,518.82],[776.17,518.797],9.97),
                s([776.46,520.76],[777.22,520.91],9.97)]+low['rows'][26:],low['nodes'][1])
 
-    def incoming(edge,i,rows):
-        l,r=ring[i+1],ring[i]
-        x,y,_=nodes[fork]
-        guide=s([x+.11*(l[0]-r[0]),y+.11*(l[1]-r[1])],
-                [x-.11*(l[0]-r[0]),y-.11*(l[1]-r[1])],z)
-        edge.update(rows=rows+[s(l,r,z),guide],shared_end=True,end_mouth=i)
-
-    incoming(high,2,high['rows'][:81]+[
+    cap(nodes,high,ring,2,high['rows'][:81]+[
         s([767.00,523.35],[765.60,523.51],10.78),
         s([766.84,521.95],[765.42,521.62],10.80),
         s([766.85,521.45],[765.395,520.94],10.81),
@@ -68,7 +62,7 @@ def fit(g,nodes,houses):
             [[770.252,518.982],ring[3]],[[769.147,518.48],ring[2]],10.72,z,
             [(0,0),(1,.16),(4,.58),(7,.92)]))
     start=lower['rows'][0]
-    incoming(lower,6,[start]+noses([start[3:5],[778.34,509.99]],
+    cap(nodes,lower,ring,6,[start]+noses([start[3:5],[778.34,509.99]],
                                   [start[5:7],[779.16,511.82]],start[2],8.08,
                                   [(0,0),(2,.26),(6,.855)])+[
         s([776.70,510.89],[777.78,512.75],8.08)]+noses(
@@ -83,3 +77,60 @@ def fit(g,nodes,houses):
             e.pop(k,None)
         e.update(steps=sum(r[7] for r in e['rows']),estimated=True,keep_sections=True,
                  source='field: '+source)
+    rail_yards(g,nodes,by)
+
+
+def rail_yards(g,nodes,by):
+    """Two offset cul-de-sacs and their outlet onto the hill road."""
+    south,link,out=[by[f'osm_1463675535.0:{i}'] for i in range(3)]
+    first,second=[by[f'osm_146367553{i}.0'] for i in (7,6)]
+    east,west=[by[f'osm_599997417.0:{i}'] for i in range(2)]
+    a,b=link['nodes']
+    c=out['nodes'][1]
+    source='GSI 2201/2221 rail yards / DEM1 estimated mouths'
+    # At the first entrance the eastern edge steps back 1.60 m.
+    one=[[788.44,561.657],[788.44,562.96],[788.11,564.20],[789.65,564.20],
+         [789.78,564.104],[791.247,564.121],[791.273,561.42],[788.804,561.42]]
+    two=[[788.30,573.46],[788.30,574.835],[788.957,575.11],[790.845,575.10],
+         [790.421,572.93],[788.538,572.93]]
+    three=[[789.34,581.58],[789.57,583.48],[792.94,583.10],[792.70,581.23],
+           [792.03,581.17],[789.68,581.38]]
+
+    cap(nodes,south,one,6,south['rows'][:115]+[s([788.797,560.60],[791.28,560.60],8.30)])
+    j=junction(g,nodes[a],one,source,[0,2,6])
+    # Both shoulders stay near 9.1 until the final three metres.
+    tail=[r for r in first['rows'] if 765.3<r[0]<787.95]
+    for row in tail:
+        row[2]=round(float(np.interp(row[0],[765.3,768.9,772.5,776.05,781,785,788],
+                                            [9.21,9.09,9.0,8.89,8.74,8.53,8.27])),3)
+    toe=s([764.58,562.73],[764.65,564.39],9.33)
+    stop=first['rows'][-1]
+    flight=noses([toe[3:5],stop[3:5]],[toe[5:7],stop[5:7]],toe[2],stop[2],
+                 [(0,0),(1,.19),(3,.545),(5,.84)])
+    for row in flight:row[8]=1
+    j(first,0,tail+[toe]+flight[:-1]+[stop],first['nodes'][1])
+    first.update(kind='계단',steps=5)
+    j(link,2,[s([788.23,566.61],[789.795,566.61],8.19),
+              s([788.35,569.12],[789.946,569.12],8.08),
+              s([788.45,571.10],[790.066,571.105],7.96)],b)
+    cap(nodes,link,two,4,link['rows'])
+    j=junction(g,nodes[b],two,source)
+    j(second,0,second['rows'][4:],second['nodes'][1])
+    j(out,2,[s([789.24,577.51],[791.29,577.24],7.62),
+             s([789.54,580.10],[791.79,579.95],7.47)],c)
+    cap(nodes,out,three,4,out['rows'])
+    cap(nodes,east,three,2,east['rows'][:102])
+    junction(g,nodes[c],three,source)(west,0,west['rows'][6:],west['nodes'][1])
+    for edge in (east,link,out):
+        edge['source']='field: '+source
+    for key in ('rounded_corners','measured_sections','survey_sections','fan_adjusted'):
+        east.pop(key,None)
+
+
+def cap(nodes,edge,ring,i,rows):
+    x,y,z=nodes[edge['nodes'][1]]
+    l,r=ring[i+1],ring[i]
+    guide=s([x+.11*(l[0]-r[0]),y+.11*(l[1]-r[1])],
+            [x-.11*(l[0]-r[0]),y-.11*(l[1]-r[1])],z)
+    edge.update(rows=rows+[s(l,r,z),guide],shared_end=True,end_mouth=i,
+                estimated=True,keep_sections=True)

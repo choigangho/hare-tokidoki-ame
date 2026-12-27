@@ -460,6 +460,7 @@ def check_stone_forks(by):
                   ['osm_123167321.0:4','osm_403817508.0:1','osm_403817508.0:2',
                    'osm_234829116.0:0','osm_665815456.0:0','back:stone'],
                   ['back:lower','back:top'],
+                  ['osm_1463675535.0:1','osm_1463675535.0:2'],
                   ['osm_1306592138.0','osm_1306592139.0:1','osm_1306592139.0:0'],
                   ['osm_403822731.0:2','osm_308828080.0:2','cross:garden','osm_679798406.0:0'],
                   ['osm_403822732.0:1','return:lane'],
@@ -1114,7 +1115,7 @@ def check(d):
     assert merged.geom_type=="Polygon" and not merged.interiors
     assert abs(merged.area-sum(sh.area(surfaces)))<1e-6
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==142
+    assert len(patches)==145
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']
@@ -1156,6 +1157,7 @@ def check(d):
         expected['osm_890077583.0:0']=3
         expected['osm_62102346.0:6']=expected['osm_308674472.0']=3
         expected['osm_62102346.0:7']=expected['osm_890077585.0:0']=3
+        expected.update({k:3 for k in ('osm_1463675537.0','osm_1463675536.0','osm_599997417.0:1')})
         mouths=[e['mouth' if e['nodes'][0]==n else 'end_mouth'] for e in arms]
         assert len(arms)==expected.get(owner['id'],4) and sorted(mouths)==sorted(owner['open_sides'])
         grid=d['ground']
