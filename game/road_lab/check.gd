@@ -711,9 +711,11 @@ func run() -> void:
 						fails += 1
 						print("LANDING BLOCK ",key," ",side," ",direction)
 					trace.reverse()
-	# Follow both drains of the shaded spur, then either side of
-	# the landing into the skew foot of the N276 stairs.
-	for pair in [["-road31","-road32:1","-join12","-LN011:1"],
+	# Walk the two northern forks and both drains of the shaded spur,
+	# including the skew foot of the N276 stairs.
+	for pair in [["-LN117","LN021","LN044"],["-LN026","LN021","-LN105"],
+			["-LN117","LN026"],["LN105","LN044"],
+			["-road31","-road32:1","-join12","-LN011:1"],
 			["road29:0","-road32:1","-road32:0","road33"],
 			["LN011:1","join12","-road32:0","road33"]]:
 		for side in [.2,.8]:
@@ -730,7 +732,7 @@ func run() -> void:
 				turns += 1
 				if not walk_path(trace):
 					fails += 1
-					print("PORT STEPS BLOCK ",pair," ",side," ",direction)
+					print("STAIR ROUTE BLOCK ",pair," ",side," ",direction)
 				trace.reverse()
 	# N131: walk both sides from the upper-lane landing onto the ramp
 	# and turn into each exit. Include the school-to-alley turn too.

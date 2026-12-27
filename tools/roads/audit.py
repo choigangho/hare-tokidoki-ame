@@ -902,6 +902,17 @@ def check(d):
     assert outer['rows'][0]==by_id['LN053']['rows'][-1]
     assert outer['rows'][-1][:7]==by_id['join18']['rows'][-1][:3]+by_id['join18']['rows'][-1][5:7]+by_id['join18']['rows'][-1][3:5]
     assert all(not r[7] for r in outer['rows'] if 160.4<r[0]<169.25 or r[1]<164.1)
+    forks=[sh.Polygon(by_id[k]['junction']) for k in ('LN117','LN044')]
+    for k in ('LN021','LN026','LN044','LN105','LN117'):
+        e=by_id[k]
+        forks.extend(bands(e)[1:-1 if e.get('shared_end') else None])
+    saddle=sh.union_all(forks)
+    assert saddle.geom_type=='Polygon' and not saddle.interiors
+    assert abs(sum(sh.area(forks))-saddle.area)<1e-6
+    link=np.array(by_id['LN021']['rows'])
+    assert not link[4:6,7].any() and np.ptp(link[4:6,2])<.02
+    assert np.linalg.norm(link[5,:2]-link[4,:2])>1.20
+    assert link[-3,2]==link[-2,2]==link[-1,2]
     lower=by_id['LN117']['rows'][-1]
     assert lower[:3]+lower[5:7]+lower[3:5]==by_id['LN128']['rows'][-1][:7]
     for a,b in [('LN128:upper','join27'),('join27','w683812577-0')]:
@@ -1218,7 +1229,7 @@ def check(d):
     assert merged.geom_type=="Polygon" and not merged.interiors
     assert abs(merged.area-sum(sh.area(surfaces)))<1e-6
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==161
+    assert len(patches)==163
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']
@@ -1241,6 +1252,7 @@ def check(d):
         expected.update({'osm_890077'+k:3 for k in ('581.0:0','581.0:1','581.0:3','582.0:2',
                                                    '587.0:0','587.0:1','587.0:2','587.0:3','587.0:5')})
         expected['osm_890077582.0:0']=5
+        expected["LN117"]=expected["LN044"]=3
         expected["LN059"]=expected["road31"]=expected["road32:1"]=3
         expected["road61"]=expected["road54"]=3
         expected["road68"]=expected["road43"]=expected["road41"]=3
