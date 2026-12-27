@@ -20,17 +20,17 @@ def reverse(row):
     return row[:3]+row[5:7]+row[3:5]+[0,row[8]]
 
 
-def junction(g,center,ring,source):
+def junction(g,center,ring,source,open_sides=None):
     joint=g.node(center[:2],center[2])[0]
     def arm(e,i,tail,stop):
-        a,b=np.array(ring[i:i+2])
+        a,b=np.array([ring[i],ring[(i+1)%len(ring)]])
         t=(b-a)/np.linalg.norm(b-a)
         guide=section(center[:2]-.32*t,center[:2]+.32*t,center[2])
         e.update(nodes=[joint,stop],mouth=i,shared_start=True,keep_sections=True,
                  estimated=True,source='field: '+source,
                  rows=[guide,section(a,b,center[2])]+tail)
         if i==0:
-            e.update(junction=ring,open_sides=list(range(0,len(ring),2)))
+            e.update(junction=ring,open_sides=open_sides or list(range(0,len(ring),2)))
     return arm
 
 

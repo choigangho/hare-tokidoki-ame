@@ -9,7 +9,8 @@ from inspect_roads import audit,bands
 
 def check_waterfront(by_id):
     # The first section of a shared arm is a routing guide only.
-    keys=('road73','road73:rail','road88','road88:east','road89:0','road90','road91:2',
+    keys=('rail:deck','osm_1463673880.0:3','osm_680062762.0','osm_123166858.0:1','osm_123166858.0:0',
+          'road73','road73:rail','road88','road88:east','road89:0','road90','road91:2',
           'osm_1033108545.0:11','osm_1463673881.0','rail:front','rail:approach','rail:carriageway',
           'rail:cross','osm_1463673880.0:2','osm_1033108545.0:10','osm_307662536.0',
           'road63:1','road63:quay','road64','road84','road84:plaza','road62',
@@ -29,7 +30,8 @@ def check_waterfront(by_id):
     for i,k in enumerate(keys):
         for j in keys[:i]:
             assert surfaces[k].intersection(surfaces[j]).area<1e-6,(k,j)
-    for a,b in [('rail:carriageway','rail:cross'),('road73', 'road73:rail'), ('road88', 'road88:east'), ('road89:2', 'road89:0'), ('road91:1', 'road91:2'), ('road90', 'osm_1033108545.0:11'), ('rail:front', 'rail:approach'),
+    for a,b in [('osm_1033108545.0:10', 'rail:deck'), ('osm_1463673880.0:2', 'osm_1463673880.0:3'), ('osm_680062762.0', 'osm_123166858.0:1'), ('osm_307662540.0', 'osm_307662547.0'),
+                ('rail:carriageway','rail:cross'),('road73', 'road73:rail'), ('road88', 'road88:east'), ('road89:2', 'road89:0'), ('road91:1', 'road91:2'), ('road90', 'osm_1033108545.0:11'), ('rail:front', 'rail:approach'),
                 ('road80','road80:west'),('road80:front','road80:gate'),
                 ('road92','osm_465916998.0'),('road77:screen','road77'),('road81:coast','road81'),
                 ('road76:market','road76:2'),('road79:alley','road79'),('road85:entry','road85:0'),
@@ -73,6 +75,17 @@ def check_waterfront(by_id):
     trace=next(p for p in base['paths'] if p['id']=='w1463673880')['pts'][:4]
     assert [r[:2] for r in rail]==trace
     assert paved.difference(surfaces['osm_307662536.0']).covers(sh.LineString(trace))
+    # The foot of the steel stairs is between two independent strips.
+    # Check every tread for a safe margin along both walking routes.
+    stairs=by_id['osm_307662540.0']
+    climb=bands(stairs)[1:]
+    # The flank sampled at 39 risers and its straight neighbour are
+    # rounded independently to millimetres. Test inside that boundary.
+    for key in ('rail:deck','osm_1463673880.0:3'):
+        assert sh.disjoint(climb,surfaces[key].buffer(-.001)).all()
+    assert sh.union_all(climb).intersection(paving('osm_307662547.0')).area<1e-6
+    assert sh.disjoint(climb[:12],paved.buffer(-.001)).all()
+    assert (np.linalg.norm(np.diff(np.array(stairs['rows'])[1:-1,:2],axis=0),axis=1)>.27).all()
     bed=sh.Polygon([(256.23,-20.2),(253.2,-25.51),(258.78,-28.65)])
     assert paved.intersection(bed.buffer(-.025)).area<1e-6
     route=sh.LineString([r[:2] for r in by_id['road63:quay']['footway']])
@@ -252,7 +265,7 @@ def check(d):
     assert by_id['road35:park']['rows'][-1][:7]==west[:3]+west[5:7]+west[3:5]
     assert by_id['LN010:1']['rows'][1][3:7]==[11.32,16.96,8.73,17.06]
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==35
+    assert len(patches)==37
     for owner in patches:
         n=owner['nodes'][0]
         outline=owner['junction']

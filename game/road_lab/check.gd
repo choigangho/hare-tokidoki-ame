@@ -178,7 +178,8 @@ func run() -> void:
 				fails += 1
 				print("SIDEWALK BLOCK ",avenue," ",direction," ",lab.foot)
 			sidewalk.reverse()
-	for pair in [["rail:carriageway","rail:cross"],["road73", "road73:rail"], ["road88", "road88:east"], ["road89:2", "road89:0"], ["road91:1", "road91:2"], ["road90", "osm_1033108545.0:11"], ["rail:front", "rail:approach"],
+	for pair in [["osm_1033108545.0:10", "rail:deck"], ["osm_1463673880.0:2", "osm_1463673880.0:3"], ["osm_680062762.0", "osm_123166858.0:1"], ["osm_307662540.0", "osm_307662547.0"],
+			["rail:carriageway","rail:cross"],["road73", "road73:rail"], ["road88", "road88:east"], ["road89:2", "road89:0"], ["road91:1", "road91:2"], ["road90", "osm_1033108545.0:11"], ["rail:front", "rail:approach"],
 			["road80","road80:west"],["road80:front","road80:gate"],
 			["road92","osm_465916998.0"],["road77:screen","road77"],["road81:coast","road81"],
 			["road76:market","road76:2"],["road79:alley","road79"],["road85:entry","road85:0"],["road85:mid","road85:1"],["road82","road82:bend"],["road86","road86:east"],
@@ -189,8 +190,15 @@ func run() -> void:
 			["paving-turn","paving-offset"]]:
 		for side in [.2,.8]:
 			var route := PackedVector3Array()
-			for row in by_id[pair[0]].rows.slice(1):
-				route.append(across(row,side))
+			var first_rows: Array = by_id[pair[0]].rows
+			for j in range(1,first_rows.size()):
+				var spot := across(first_rows[j],side)
+				if first_rows[j][7]:
+					# At a vertical face both heights are valid. Sample
+					# the flat middle of the tread above each riser.
+					spot = spot.lerp(across(first_rows[j+1],side),.5)
+					spot.y = first_rows[j][2]
+				route.append(spot)
 			var next: Array = by_id[pair[1]].rows
 			for i in range(next.size()-2,0,-1):
 				route.append(across(next[i],1.0-side))

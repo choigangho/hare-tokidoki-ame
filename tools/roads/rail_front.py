@@ -99,3 +99,74 @@ def avenue(g):
     path=next(p for p in base['paths'] if p['id']=='w1463673880')
     main['footway']=[[*point,z] for point,z in zip(path['pts'][:4],
                      (4.678,4.79,4.817,5.239),strict=True)]
+
+    landing(g,by,extra,node)
+
+
+def landing(g,by,extra,node):
+    """F145 / F156. The stairs leave a narrow through walk on the house side."""
+    import numpy as np
+    origin=np.array([498.60,204.63])
+    t=origin-[487.38,198.02]
+    t/=np.linalg.norm(t)
+    n=np.array([-t[1],t[0]])
+
+    def xy(s,d):
+        return np.round(origin+t*s+n*d,3).tolist()
+
+    def meet(key,row):
+        e=by[key]
+        e.update(rows=e['rows'][:2]+[row],nodes=[e['nodes'][0],node(row)])
+
+    # The first three mouths look west along road, pavement and steps.
+    # The fourth carries both level strips onward to the next crossing.
+    foot=junction(g,xy(1.17,2.26)+[5.225],
+        [xy(-.24,1.39),xy(-.24,12.07),xy(2.06,12.06),xy(2.06,-2.16),
+         xy(-.24,-2.08),xy(-.24,-.49)],
+        'F145,F156 / GSI 2201 + OSM 307662540 / landing height and stair count estimated',[0,2,4,5])
+    mid=section(xy(-10,12.25),xy(-10,1.39),5.231)
+    meet('osm_1033108545.0:10',mid)
+    foot(extra('rail:deck'),0,[reverse(mid)],node(mid))
+    walkway=section(xy(-10,-.49),xy(-10,-1.85),5.231)
+    meet('osm_1463673880.0:2',walkway)
+    # Turn at the landing rather than cutting across the rising steps.
+    by['osm_1463673880.0:2']['rows'].insert(2,section(xy(-14.1,-.49),xy(-14.1,-1.66),5.235))
+    foot(by['osm_1463673880.0:3'],4,[reverse(walkway)],node(walkway))
+    east=section(xy(3.25,12.04),xy(3.25,-2.19),5.227)
+    foot(by['osm_680062762.0'],2,[east],node(east))
+    by['osm_680062762.0']['kind']='찻길'
+
+    # A straight steel flight. F156 shows the turn *after* the final
+    # riser. Mitre the two deck ends so the corner has a full walking floor.
+    lift=by['osm_307662540.0']
+    deck=by['osm_307662547.0']
+    rows=[]
+    for i in range(1,40):
+        s=-.24-10.91*i/39
+        rows.append(section(xy(s,-.49),xy(s,1.39),5.225+6.275*i/39,1))
+    corner=section(xy(-14.02,-.49),xy(-12.02,1.39),11.5)
+    stop=node(corner)
+    foot(lift,5,rows+[corner],stop)
+    deck['rows']=[r for r in deck['rows'] if r[1]>200.5]+[reverse(corner)]
+    deck['nodes'][1]=stop
+    deck['keep_sections']=True
+    deck['source']='field: F156 / shared steel landing, estimated turn'
+
+    # Street continues across the alley opposite the railway fence.
+    fork=junction(g,[502.48,213.25,5.229],
+        [xy(4.37,-2.20),xy(4.37,12.03),xy(11.45,11.98),xy(11.45,1.06),
+         xy(11.45,.92),xy(11.45,-2.28),[506.962,206.855],[504.53,205.39]],
+        'F145 / GSI 2201+2221 / estimated kerb and approach grade')
+    fork(by['osm_123166858.0:1'],0,[reverse(east)],node(east))
+    for i,key,x in [(2,'osm_1033108545.0:9',511),(4,'osm_1463673880.0:4',513),
+                    (6,'osm_123166858.0:0',199)]:
+        e=by[key]
+        if i==4:
+            tail=[r for r in e['rows'] if r[0]>x]
+            end=e['nodes'][1]
+        else:
+            tail=[reverse(r) for r in reversed(e['rows']) if (r[0]>x if i==2 else r[1]<x)]
+            end=e['nodes'][0]
+        fork(e,i,tail,end)
+    g.edges.remove(by['join87'])
+    g.omit.append(['join87','F145 육교 계단과 보도의 공통 바닥에 포함'])
