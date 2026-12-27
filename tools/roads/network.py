@@ -232,6 +232,8 @@ def generate(cache,expand):
     import west_ridge
     west_ridge.connect(g)
     tree_turn.east_bank(g)
+    import rail_pass
+    rail_pass.connect(g)
     compact(g)
     g.save(area)
     return g

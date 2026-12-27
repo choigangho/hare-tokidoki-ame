@@ -588,6 +588,25 @@ def check(d):
     # may cross a track anywhere between the station entrances.
     assert 'station-w' not in by_id
     rails=sh.union_all([sh.LineString(r['pts']) for r in base['rails']])
+    # Only the below-grade corridor should cut the two rail axes.
+    surfaces=[]
+    for key in ('LN048','LN043','LN017:0','LN017:1','side28','railpass:yard','railpass:apron','railpass:west','railpass:n',
+                'railpass:under','railpass:s','road73:rail'):
+        e=by_id[key]
+        if 'junction' in e:surfaces.append(sh.Polygon(e['junction']))
+        panels=bands(e)[int(e.get('shared_start',False)):]
+        tracks=sh.union_all(panels).intersection(rails)
+        if key=='railpass:under':
+            assert e['layer']==-1 and e['kind']=='지하도'
+            assert len(sh.get_parts(tracks))==2
+            assert max(r[2] for r in e['rows'])+2.1<5.18
+        else:
+            assert tracks.is_empty,key
+        surfaces.extend(panels)
+    merged=sh.union_all(surfaces)
+    assert merged.geom_type=='Polygon' and not merged.interiors
+    assert abs(merged.area-sum(sh.area(surfaces)))<1e-6
+    assert by_id['side28']['steps']==0 and 'join79' not in by_id
     zone=sh.box(42,-34,77,7)
     for e in roads:
         path=sh.LineString([r[:2] for r in e['rows']])
@@ -623,7 +642,7 @@ def check(d):
     assert merged.geom_type=="Polygon" and not merged.interiors
     assert abs(merged.area-sum(sh.area(surfaces)))<1e-6
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==67
+    assert len(patches)==70
     for owner in patches:
         n=owner['nodes'][0]
         outline=owner['junction']
@@ -634,7 +653,7 @@ def check(d):
                   'LN058':3,'LN060':3,'LN120':3,'w751921469':3,'road35:park':3,
                   'paving-sign':3,'paving-cross-back':3,'paving-west':3,'paving-return':3,'paving-offset':3,
                   'w680493171-0':3,'road84:plaza':3,'road63:quay':5,'LN007':3,'road86':3,'road86:east':3,'road85:mid':3,'road79:alley':3,'road81:coast':3,
-                  'road73:rail':3,'road88:east':3,'osm_1033108545.0:11':3,'rail:approach':3,
+                  'side28':3,'LN048':3,'LN017:1':3,'road73:rail':4,'road88:east':3,'osm_1033108545.0:11':3,'rail:approach':3,
                   'road80:west':3,'road80:gate':3}
         assert len(arms)==expected.get(owner['id'],4) and sorted(e['mouth'] for e in arms)==sorted(owner['open_sides'])
         grid=d['ground']
@@ -753,6 +772,7 @@ def ledger(d):
             if l.length==0:continue
             k=r.get('id',('side' if tag=='side_paths' else 'road')+str(i))
             parts=['포함'] if k in included else []
+            if k=="side28":parts.append("N122·124 철길 옆 평길로 이동·계단 중간 연결 제외")
             if k in aliases:parts.append('통합 '+aliases[k])
             if k in why:parts.append(why[k].replace(',','·'))
             if tag=='side_paths' and not parts and l.within(sh.box(100,60,200,160)):
