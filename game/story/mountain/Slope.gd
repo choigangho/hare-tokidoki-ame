@@ -316,7 +316,7 @@ func bamboo_grass() -> void:
 			continue
 		var size := dice.randf_range(.8,1.15)*lerpf(.62,1.2,smoothstep(.3,3.,far))
 		var turned := Basis.from_euler(Vector3(dice.randf_range(-.12,.12),dice.randf()*TAU,dice.randf_range(-.12,.12))).scaled(Vector3(size*1.25,size,size*1.25))
-		cells.get_or_add(Vector3i(floori(p.x/7.),floori(p.y/7.),dice.randi()%3),[] as Array[Transform3D]).append(Transform3D(turned,Vector3(p.x,ground(p.x,p.y)-.03,p.y)))
+		cells.get_or_add(Vector3i(floori(p.x/4.),floori(p.y/4.),dice.randi()%3),[] as Array[Transform3D]).append(Transform3D(turned,Vector3(p.x,ground(p.x,p.y)-.03,p.y)))
 	for cell: Vector3i in cells:
 		var here: Array[Transform3D] = cells[cell]
 		var both: Array[MultiMesh] = []
@@ -328,16 +328,21 @@ func bamboo_grass() -> void:
 			for i in here.size():
 				batch.set_instance_transform(i,here[i])
 			both.append(batch)
-			var node := MultiMeshInstance3D.new()
-			node.multimesh = batch
-			node.material_override = thicket
-			node.visibility_range_begin = 9. if far else 0.
-			node.visibility_range_end = 30. if far else 9.
-			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if far else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-			add_child(node)
+			reed(batch,5. if far else 0.,28. if far else 5.,GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+		# 그림자는 가까운 데서만, 잎 수가 적은 모양이 맡는다.
+		reed(both[1],0.,8.,GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 		for i in here.size():
 			var p := here[i].origin
 			stalks.get_or_add(Vector2i(floori(p.x),floori(p.z)),[]).append([here[i],both,i])
+
+func reed(batch: MultiMesh,from: float,to: float,shade: GeometryInstance3D.ShadowCastingSetting) -> void:
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = batch
+	node.material_override = thicket
+	node.visibility_range_begin = from
+	node.visibility_range_end = to
+	node.cast_shadow = shade
+	add_child(node)
 
 ## 무거운 것이 지나간 자리의 조릿대는 그쪽으로 눕고 다시 서지 않는다.
 func flatten(p: Vector3,way: Vector3,reach := .42) -> void:
