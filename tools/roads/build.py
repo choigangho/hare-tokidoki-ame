@@ -488,6 +488,7 @@ class Graph:
         east_ferry.fit(self,nodes)
         import east_boulevard
         east_boulevard.fit(self,nodes)
+        east_quay.eastern(self,nodes)
         import east_arcade_forks
         east_arcade_forks.fit(self,nodes)
         import east_diagonal_228

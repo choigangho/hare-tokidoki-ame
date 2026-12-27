@@ -12,7 +12,8 @@ def check_boulevard(by):
     panels=[sh.Polygon(np.array(by[k]['paving'])[:,:2]) for k in keys]
     routes=[]
     for e in by.values():
-        if 'DEM1 approach and kerbs' not in e['source']:continue
+        if 'DEM1 approach and kerbs' not in e['source'] and e['id'] not in (
+                'osm_890077582.0:5','osm_890077584.0','osm_890077596.0:4'):continue
         assert not e['steps'] and e['estimated']
         routes.append(e)
         if 'on_paving' in e:
@@ -27,9 +28,9 @@ def check_boulevard(by):
     assert abs(sum(sh.area(panels))-floor.area)<1e-6
     floor=floor.buffer(.002)
     for e in routes:
-        # These three approaches start on earlier junctions outside this floor.
-        skip=int(e['id'] in ('osm_62102346.0:10','osm_308674483.0:2','osm_890077579.0:2'))
-        assert floor.covers(sh.union_all(bands(e)[skip:-1 if e['id'] in ('osm_123166874.0','osm_485587686.0:0') else None])),e['id']
+        # Clip the routing guides on the two separate quay junctions too.
+        skip=int(e['id'] in ('osm_62102346.0:10','osm_308674483.0:2','osm_890077579.0:2','osm_890077582.0:5','osm_890077596.0:4'))
+        assert floor.covers(sh.union_all(bands(e)[skip:-1 if e['id'] in ('osm_123166874.0','osm_485587686.0:0','osm_890077584.0') else None])),e['id']
 
 
 def check_arcade_forks(by):
@@ -770,16 +771,23 @@ def check_arcade_gate(by):
 
 
 def check_quay(roads):
-    # The five interior spaces are the planted strips. Detect extra
+    by={e["id"]:e for e in roads}
+    for key in ("611.0","615.0","616.0"):
+        e=by["osm_890077"+key]
+        assert e["estimated"] and not e["steps"] and min(r[2] for r in e["rows"])>2.3
+    assert by["osm_890077616.0"]["layer"]==1
+    assert all(sh.LineString([r[:2] for r in e["rows"]]).length>0.5 for e in roads if "OSM east quay" in e["source"])
+    # Seven planted strips and the two blocks behind the quay. Detect extra
     # slits, or a link covering the same ground as a second pavement.
     panels=[]
     for e in roads:
-        if '890077 waterfront' not in e['source']:continue
+        if "890077 waterfront" not in e["source"] and "OSM east quay" not in e["source"]:continue
         if 'junction' in e:panels.append(sh.Polygon(e['junction']))
         panels.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
     surface=sh.union_all(panels)
-    assert surface.geom_type=='Polygon' and len(surface.interiors)==5
-    assert min(sh.Polygon(h).area for h in surface.interiors)>30
+    assert surface.geom_type=='Polygon' and len(surface.interiors)==9
+    areas=sorted(sh.Polygon(h).area for h in surface.interiors)
+    assert 23<areas[0]<26 and areas[1]>30
     assert abs(sum(sh.area(panels))-surface.area)<1e-6
 
 
@@ -1654,7 +1662,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==221
+    assert len(patches)==229
     # Nine port junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -1711,6 +1719,7 @@ def check(d):
         expected.update({'osm_890077'+k:3 for k in ('581.0:0','581.0:1','581.0:3','582.0:2',
                                                    '587.0:0','587.0:1','587.0:2','587.0:3','587.0:5')})
         expected['osm_890077582.0:0']=5
+        expected.update({"osm_890077"+k:3 for k in ("582.0:3","582.0:4","583.0:2","587.0:6","596.0:0","596.0:1","596.0:4")})
         expected['osm_123166543.0']=3
         expected['ridge29:west']=expected['ridge29:upper']=3
         expected["park:gate"]=expected["park:rise"]=3

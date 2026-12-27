@@ -8,7 +8,7 @@ from arcade_end import reverse
 from field import section
 
 
-def quay(g,nodes):
+def _layout(g,nodes):
     by={e['id'].removeprefix('osm_890077'):e for e in g.edges}
     if '581.0:3' not in by:return
     axis=np.array([19.35,10.22])
@@ -52,6 +52,13 @@ def quay(g,nodes):
                 assert n==e['nodes'][1]
                 e.update(end_mouth=i,shared_end=True,rows=e['rows']+[reverse(lip),reverse(guide)])
 
+    return by,cross,paired,passage,move,fork,xy
+
+
+def quay(g,nodes):
+    layout=_layout(g,nodes)
+    if not layout:return
+    by,cross,paired,passage,move,fork,xy=layout
     # Orient the outer approaches away from their junction.
     for key in ('osm_62102346.0:6','osm_62102346.0:7','581.0:0','581.0:1','582.0:0','585.0:1','587.0:0','587.0:1','587.0:2','587.0:3'):
         e=by[key]
@@ -222,3 +229,127 @@ def quay(g,nodes):
          [(66.32,43.12),(66.52,40.19),(65.09,39.93),(59.02,38.92),
           (58.89,39.50),(58.61,42.36),(60.25,42.52),(64.64,42.86)],
          [('579.0:2',0),('583.0:1',2),('579.0:1',4),('583.0:0',6)])
+
+
+def eastern(g,nodes):
+    """Quay east of the last broad tree island, after the boulevard fit."""
+    layout=_layout(g,nodes)
+    if not layout:return
+    by,cross,paired,_,move,fork,xy=layout
+    def path(key,rows):
+        e=by[key]
+        e.update(rows=rows,estimated=True,keep_sections=True,
+                 source='field: GSI 2201 / OSM east quay, DEM1 and tree margins estimated')
+        for tag in ('measured_sections','survey_sections','rounded_corners','fan_adjusted'):
+            e.pop(tag,None)
+
+    # At the narrow passage 2201 puts the two corners only 1.13 m
+    # apart. Downstream the carriageway fans out towards the tree belt.
+    path('583.0:1',by['583.0:1']['rows'][:-8])
+    path('584.0',by['584.0']['rows'][:-8])
+    path('583.0:2',[paired((68.49,20.12),(61.00,20.12),2.21),
+                    paired((69.25,15.42),(61.31,15.42),2.22),
+                    paired((69.94,11.17),(61.55,11.17),2.22)])
+    fork(by['583.0:2']['nodes'][0],
+         [(67.93,23.60),(60.84,23.62),(60.55,26.89),(67.31,26.90),
+          (67.43,26.16),(67.69,25.06)],
+         [('583.0:2',0),('583.0:1',2),('584.0',4)])
+
+    # Offset the two junction cuts. Each link shares a lip, but the
+    # crossing to the quay starts east of the centre of the side street.
+    move(by['582.0:3']['nodes'][0],66.22,6.41)
+    move(by['582.0:4']['nodes'][0],70.43,6.38)
+    path('582.0:2',by['582.0:2']['rows'][:5]+[
+         cross((56.16,8.65),(56.14,3.90),2.268),
+         cross((59.92,8.77),(59.81,3.96),2.246)])
+    path('582.0:3',[])
+    path('582.0:4',[cross((74.61,9.61),(74.60,4.02),2.215),
+                    cross((77.12,9.57),(77.16,3.97),2.206)])
+    path('582.0:5',[
+         paired((83.65,11.34),(87.44,6.24),2.21),
+         paired((86.21,14.00),(92.46,8.91),2.22),
+         paired((88.43,16.31),(96.75,11.19),2.24),
+         paired((90.68,17.91),(96.77,13.68),2.25),
+         paired((92.37,19.11),(96.79,15.59),2.267),
+         paired((92.02,23.17),(97.77,19.37),2.282)
+    ]+by['582.0:5']['rows'][-2:])
+    path('595.0',[cross((70.86,2.53),(68.89,2.52),2.33)])
+    fork(by['582.0:3']['nodes'][0],
+         [(70.18,9.69),(67.92,3.91),(61.25,3.99),(61.14,8.80),
+          (61.68,8.82),(61.61,10.01),(70.09,10.25)],
+         [('582.0:3',0),('582.0:2',2),('583.0:2',5)])
+    fork(by['582.0:4']['nodes'][0],
+         [(72.45,9.65),(72.21,3.95),(70.86,3.48),
+          (68.94,3.48),(68.71,3.89),(70.63,9.68)],
+         [('582.0:4',0),('595.0',2),('582.0:3',4)])
+    path('587.0:5',by['587.0:5']['rows'][:-5])
+    path('587.0:6',[cross((75.40,1.13),(75.34,-1.22),2.436)])
+    path('596.0:0',[cross((83.24,2.32),(79.77,2.37),2.32)])
+    # The end of the quay projects out over the water. 2201 records a
+    # square outside corner, not a constant-radius bend around the shed.
+    # Follow the two parallel kerbs to the break at the pier approach.
+    path('596.0:1',[
+        paired((82.97,-3.44),(77.09,-3.44),2.50),
+        paired((82.88,-5.43),(77.19,-6.13),2.56),
+        cross((82.86,-5.81),(77.31,-9.31),2.61),
+        paired((85.16,-5.82),(85.16,-9.30),2.676),
+        paired((90.04,-5.84),(90.04,-9.29),2.69),
+        paired((94.71,-5.85),(94.71,-9.29),2.65),
+        paired((99.51,-5.87),(99.51,-9.28),2.62),
+    ])
+    fork(by['596.0:0']['nodes'][0],
+         [(83.27,2.81),(79.69,3.35),(78.65,3.93),(78.72,9.54),
+          (81.86,9.48),(85.09,5.00),(83.95,4.39)],
+         [('596.0:0',0),('582.0:4',2),('582.0:5',4)])
+    fork(by['587.0:6']['nodes'][0],
+         [(71.66,1.09),(71.65,-1.09),(68.27,-1.03),(68.29,1.04),
+          (68.87,1.59),(70.87,1.61)],
+         [('587.0:6',0),('587.0:5',2),('595.0',4)])
+    fork(by['596.0:1']['nodes'][0],
+         [(83.03,-2.27),(77.05,-2.27),(77.07,-1.17),(77.06,1.16),
+          (79.73,1.62),(83.21,1.65)],
+         [('596.0:1',0),('587.0:6',2),('596.0:0',4)])
+
+    # The raw split was just 1 cm east of the crossing. Put it at
+    # the first continuous pair of banks beyond the pier instead.
+    move(by['596.0:2']['nodes'][1],108.01,-7.64,2.66)
+    seam=paired((108.01,-5.90),(108.01,-9.38),2.66)
+    path('596.0:2',[seam])
+    path('596.0:3',[seam,paired((114.93,-5.93),(114.93,-9.33),2.69),
+         paired((126.11,-5.96),(126.11,-9.32),2.72),
+         cross((130.62,-5.98),(133.89,-9.32),2.70),
+         paired((130.35,-1.0),(133.65,-1.0),2.67),
+         paired((130.03,4.83),(133.47,4.83),2.51)])
+    path('596.0:4',[paired((129.82,14.51),(133.19,14.51),2.40),
+         paired((129.19,21.55),(133.00,21.55),2.36),
+         paired((128.85,26.35),(132.84,26.35),2.30)]+by['596.0:4']['rows'][-2:])
+    by['596.0:2']['flush_end']=by['596.0:3']['flush_start']=True
+
+    # The DEM samples water below both decks. Use the bank level as
+    # the anchor; neither the covered berth nor the footbridge has a
+    # surveyed deck profile or a stair tag at the entrance.
+    move(by['611.0']['nodes'][0],103.46,-10.45,2.57)
+    move(by['611.0']['nodes'][1],103.55,-23.91,2.52)
+    lip=cross((100.76,-10.45),(106.16,-10.45),2.57)
+    path('613.0:0',[lip])
+    path('611.0',[cross((106.16,-10.45),(100.76,-10.45),2.57),
+                  cross((106.24,-23.91),(100.86,-23.91),2.52)])
+    by['613.0:0']['flush_start']=by['611.0']['flush_start']=True
+    path('613.0:1',by['613.0:1']['rows'][-1:])
+    fork(by['596.0:2']['nodes'][0],
+         [(106.57,-5.89),(106.57,-9.33),(106.12,-9.44),(100.79,-9.44),
+          (100.34,-9.28),(100.34,-5.87),(102.51,-5.84),(104.41,-5.84)],
+         [('596.0:2',0),('613.0:0',2),('596.0:1',4),('613.0:1',6)])
+
+    walk=by['616.0']
+    move(walk['nodes'][0],135.35,10.0,2.41)
+    move(walk['nodes'][1],149.95,11.23,2.37)
+    seam=cross((135.27,10.95),(135.43,9.05),2.41)
+    path('615.0',[seam])
+    by['615.0'].update(kind='골목',steps=0,flush_end=True)
+    path('616.0',[seam,cross((149.87,12.18),(150.03,10.28),2.37)])
+    walk.update(kind='육교',flush_start=True)
+    fork(by['596.0:4']['nodes'][0],
+         [(129.68,11.64),(133.27,11.64),(133.30,10.93),
+          (133.35,9.03),(133.37,8.47),(129.83,8.47)],
+         [('596.0:4',0),('615.0',2),('596.0:3',4)])
