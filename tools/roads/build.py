@@ -446,6 +446,8 @@ class Graph:
         rail_entry.fit(self,nodes)
         import shrine_top
         shrine_top.fit(self,nodes)
+        import west_port
+        west_port.fit(self,nodes)
         import south_lane
         south_lane.fit(self,nodes)
         field.yard_slope(self.edges,nodes,l2['road_cl'][40]['pts'])

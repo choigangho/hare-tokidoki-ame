@@ -275,10 +275,21 @@ def check_spur(by):
 
 
 def check_forest(by):
-    parts=[sh.Polygon(by[k]['junction']) for k in ('LN145','LN145:gate')]
-    for key in ('LN145','LN145:gate','LN079','LN067','road28','road29:0','shade-high','shade-steps'):
+    # At N276 the bottom tread flares into a skew apron, not into
+    # overlapping ribbons. At the other end both spur margins narrow.
+    assert by['LN011:1']['rows'][-1]==by['join12']['rows'][0]
+    assert by['road32:0']['rows'][0][:3]==by['road33']['rows'][0][:3]
+    spur=np.array(by['road31']['rows'][1:])
+    width=np.linalg.norm(spur[:,3:5]-spur[:,5:7],axis=1)
+    assert .60<width.min()<.65 and .89<width.max()<.95
+    for j in (3,5):
+        assert np.linalg.norm(np.diff(spur[:,j:j+2],axis=0),axis=1).min()>.25
+    assert np.allclose(spur[-1,3:7],[12.90,56.14,12.40,56.50])
+
+    parts=[sh.Polygon(by[k]['junction']) for k in ('LN145','LN145:gate','road31','road32:1')]
+    for key in ('LN145','LN145:gate','LN079','LN067','road28','road29:0','road31','road32:1','join12','road32:0','road33','shade-high','shade-steps'):
         e=by[key]
-        parts.extend(bands(e)[int(e.get('shared_start',False)):])
+        parts.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
     surface=sh.union_all(parts)
     assert surface.geom_type=='Polygon' and not surface.interiors
     assert abs(sum(sh.area(parts))-surface.area)<1e-6
@@ -1207,7 +1218,7 @@ def check(d):
     assert merged.geom_type=="Polygon" and not merged.interiors
     assert abs(merged.area-sum(sh.area(surfaces)))<1e-6
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==159
+    assert len(patches)==161
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']
@@ -1230,7 +1241,7 @@ def check(d):
         expected.update({'osm_890077'+k:3 for k in ('581.0:0','581.0:1','581.0:3','582.0:2',
                                                    '587.0:0','587.0:1','587.0:2','587.0:3','587.0:5')})
         expected['osm_890077582.0:0']=5
-        expected["LN059"]=3
+        expected["LN059"]=expected["road31"]=expected["road32:1"]=3
         expected["road61"]=expected["road54"]=3
         expected["road68"]=expected["road43"]=expected["road41"]=3
         expected["osm_308674483.0:0"]=3
