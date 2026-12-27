@@ -494,6 +494,8 @@ class Graph:
         east_diagonal_228.fit(self,nodes)
         import east_hairpin_29
         east_hairpin_29.fit(self,nodes)
+        import east_hill_loop
+        east_hill_loop.fit(self,nodes)
         import gable_forks
         gable_forks.fit(self,nodes)
         import temple_turn

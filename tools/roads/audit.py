@@ -73,18 +73,22 @@ def check_diagonal_228(by):
 
 def check_hairpin(by):
     parts=[]
-    routes=[e for e in by.values() if 'hairpin 29' in e['source']]
+    routes=[e for e in by.values() if 'hairpin 29' in e['source'] or 'ridge loop' in e['source'] or e['id'] in ('osm_234829112.0:2','gsi_rdcl_115.0')]
     for e in routes:
         if 'junction' in e:parts.append(sh.Polygon(e['junction']))
         if 'paving' in e:parts.append(sh.Polygon(np.array(e['paving'])[:,:2]))
         if 'on_paving' not in e:
             parts.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
     floor=sh.union_all(parts)
-    assert floor.geom_type=='Polygon' and not floor.interiors
+    # The service road encloses a house and an open island. A small
+    # sliver elsewhere must not be mistaken for either one.
+    assert floor.geom_type=='Polygon' and len(floor.interiors)==2
+    holes=[sh.Polygon(r) for r in floor.interiors]
+    assert all(any(p.contains(sh.Point(pt)) for p in holes) for pt in [(514,559),(498,550)])
     assert abs(sum(sh.area(parts))-floor.area)<1e-6
     floor=floor.buffer(.002)
     for e in routes:
-        start=int(e['id'] in ('osm_454313735.0','gsi_rdcl_92.0:0'))
+        start=int(e['id']=='gsi_rdcl_92.0:0')
         p=sh.union_all(bands(e)[start:])
         assert floor.covers(p),e['id']
     for key in ('ridge29:west','ridge29:upper','gsi_rdcl_29.0:1'):
@@ -97,6 +101,19 @@ def check_hairpin(by):
         for j in (3,5):
             depth=(np.diff(r[:,j:j+2],axis=0)*normal).sum(axis=1)
             assert min(depth[mask])>.175,key
+    for key in ('gsi_rdcl_38.0','gsi_rdcl_115.0','osm_234829114.0:west',
+                'osm_454313735.0:west','ridge29:cross'):
+        r=np.array(by[key]['rows'])
+        steps=r[1:,7]==1
+        assert np.max(np.abs(np.diff(r[:,2])[steps]))<.18
+        normal=(r[1:,3:5]-r[1:,5:7])[:,::-1]*[1,-1]
+        normal/=np.linalg.norm(normal,axis=1)[:,None]
+        for j in (3,5):
+            depth=(np.diff(r[:,j:j+2],axis=0)*normal).sum(axis=1)
+            assert min(depth[steps])>.25,key
+    assert by['gsi_rdcl_38.0']['rows'][-1]==by['gsi_rdcl_115.0']['rows'][0]
+    assert by['gsi_rdcl_115.0']['rows'][-1][3:7]==[493.857,500.945,493.869,499.84]
+    assert by['osm_234829114.0']['nodes'][0]==by['osm_234829112.0:2']['nodes'][0]
     assert by['ridge29:west']['rows'][-1][0]==370
     assert by['ridge29:upper']['rows'][-1][3:7]==[412.49,535.836,413.23,535.843]
     assert by['osm_160609401.0:2']['rows'][-1][2]-by['join97']['rows'][0][2]>6
@@ -1620,7 +1637,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==212
+    assert len(patches)==214
     # Nine port junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -1668,7 +1685,7 @@ def check(d):
         surface=sh.Polygon(outline)
         assert surface.is_valid and surface.contains(sh.Point(d['nodes'][n][:2]))
         arms=[e for e in roads if n in e['nodes']]
-        expected={'osm_1463673880.0:6':3,'gsi_rdcl_123.0':3,'osm_234829112.0:2':3,'saddle:north':3,'osm_123167321.0:0':3,'LN092':3,'LN022':3,'LN146:0':3,'LN106':3,'road47':3,'LN145:gate':3,'shade-low':3,'LN069':3,'road10:1':3,'road11':3,'LN107:1':3,'tree:step':2,'tree:west':3,'tree:climb':2,'LN140':3,'osm_680062782.0':3,'school-stair':3,'LN062:gate':3,'LN128:recess':3,'road17:1':3,'bank:lane':3,'bank:foot':3,'osm_308680084.0':3,'bank:west':3,'deck:court':3,'deck:ramp':3,'deck:turn':3,'osm_307858878.0:2':3,
+        expected={'osm_1463673880.0:6':3,'gsi_rdcl_123.0':3,'osm_234829112.0:2':4,'osm_234829114.0:west':3,'osm_454313735.0:west':3,'saddle:north':3,'osm_123167321.0:0':3,'LN092':3,'LN022':3,'LN146:0':3,'LN106':3,'road47':3,'LN145:gate':3,'shade-low':3,'LN069':3,'road10:1':3,'road11':3,'LN107:1':3,'tree:step':2,'tree:west':3,'tree:climb':2,'LN140':3,'osm_680062782.0':3,'school-stair':3,'LN062:gate':3,'LN128:recess':3,'road17:1':3,'bank:lane':3,'bank:foot':3,'osm_308680084.0':3,'bank:west':3,'deck:court':3,'deck:ramp':3,'deck:turn':3,'osm_307858878.0:2':3,
                   'LN058':3,'LN060':3,'LN120':3,'w751921469':3,'road35:park':3,
                   'paving-sign':3,'paving-cross-back':3,'paving-west':3,'paving-return':3,'paving-offset':3,
                   'w680493171-0':3,'road84:plaza':3,'road63:quay':5,'LN007':3,'road86':3,'road86:east':3,'road85:mid':3,'road79:alley':3,'road81:coast':3,
