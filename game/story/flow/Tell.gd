@@ -7,6 +7,8 @@ class_name HareStoryTell extends CanvasLayer
 ##     var pick: int = await tell.ask("들어가 볼까?",["들어가 본다","아니요"])
 ##     await tell.card("이튿날")
 signal answered(which: int)
+## 펴 둔 문서를 덮었을 때
+signal shut
 signal menu_picked(what: String)
 ## 할 일이 이만큼 그대로면 건너뛰기를 권한다(초).
 const STUCK := 90.
@@ -36,6 +38,10 @@ var veil_words: Label
 var panel: VBoxContainer
 var panel_back: ColorRect
 var question: Label
+var sheet_back: ColorRect
+var sheet_since := 0
+## 주머니를 보는 중이면 지금 편 것의 차례
+var pocket := -1
 var ding: AudioStreamPlayer
 var hum := HareStoryMurmur.new()
 var was_mouse := Input.MOUSE_MODE_CAPTURED
@@ -130,6 +136,11 @@ func _ready() -> void:
 	question = label(24,HORIZONTAL_ALIGNMENT_CENTER,panel)
 	question.custom_minimum_size = Vector2(460,56)
 	question.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sheet_back = ColorRect.new()
+	sheet_back.color = Color(0,0,0,.6)
+	sheet_back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sheet_back.visible = false
+	add_child(sheet_back)
 	ding = AudioStreamPlayer.new()
 	ding.stream = chime()
 	ding.volume_db = -20.
@@ -208,6 +219,89 @@ func light(seconds := .7) -> void:
 	move.tween_property(veil,"modulate:a",0.,maxf(.01,seconds))
 	await move.finished
 	veil.visible = false
+
+# --- 문서와 주머니 ---
+
+## 주운 것을 펴 보이고 주머니에 넣는다. 덮을 때까지 기다린다. look 은 paper(종이), note(손글씨), thing(물건)
+func found(id: String,name_: String,text: String,look := "paper") -> void:
+	var fresh := not HareStoryBag.has(id)
+	HareStoryBag.put(id,name_,text,look)
+	await show_sheet(name_,text,look,"주머니에 넣었다  ·  Tab 으로 다시 보기" if fresh else "")
+
+## 가져가지 않고 읽기만 하는 것
+func read_sheet(name_: String,text: String,look := "paper") -> void:
+	await show_sheet(name_,text,look,"")
+
+func show_sheet(name_: String,text: String,look: String,foot: String) -> void:
+	lay_sheet(name_,text,look,foot)
+	await shut
+
+func lay_sheet(name_: String,text: String,look: String,foot: String) -> void:
+	if sheet_back.get_child_count()>0:
+		for one in sheet_back.get_children():
+			sheet_back.remove_child(one)
+			one.queue_free()
+	var ink := Color(.13,.12,.11)
+	var skin := StyleBoxFlat.new()
+	skin.bg_color = {"note":Color(.86,.82,.70),"thing":Color(.07,.07,.08,.96)}.get(look,Color(.84,.84,.80))
+	skin.set_content_margin_all(34)
+	skin.set_expand_margin_all(0)
+	skin.border_color = ACCENT if look=="thing" else Color(0,0,0,.35)
+	skin.border_width_bottom = 5
+	var frame := PanelContainer.new()
+	frame.add_theme_stylebox_override("panel",skin)
+	var middle := CenterContainer.new()
+	middle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sheet_back.add_child(middle)
+	middle.add_child(frame)
+	var rows := VBoxContainer.new()
+	rows.custom_minimum_size = Vector2(580,0)
+	rows.add_theme_constant_override("separation",16)
+	frame.add_child(rows)
+	var font := HareFonts.of(HareFonts.MINCHO if look=="paper" else HareFonts.GOTHIC)
+	for row: Array in [[name_,27],[text,20]]:
+		var made := Label.new()
+		made.text = row[0]
+		made.custom_minimum_size.x = 580
+		made.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		made.add_theme_font_override("font",font)
+		made.add_theme_font_size_override("font_size",row[1])
+		made.add_theme_constant_override("line_spacing",7)
+		made.add_theme_color_override("font_color",CREAM if look=="thing" else ink)
+		rows.add_child(made)
+	var under := label(16,HORIZONTAL_ALIGNMENT_CENTER,sheet_back)
+	under.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	under.offset_top = -48
+	under.text = "E  덮기"+("     "+foot if foot!="" else "")
+	sheet_back.visible = true
+	sheet_since = Time.get_ticks_msec()
+	get_tree().paused = true
+
+func close_sheet() -> void:
+	sheet_back.visible = false
+	get_tree().paused = false
+	pocket = -1
+	shut.emit()
+
+## 주머니를 연다. 좌우로 넘긴다.
+func open_pocket(at := -1) -> void:
+	var all := HareStoryBag.things
+	if all.is_empty():
+		say("주머니가 비었다.",1.6)
+		return
+	pocket = wrapi(all.size()-1 if at==-1 else at,0,all.size())
+	var one: Dictionary = all[pocket]
+	lay_sheet(one.name,one.text,one.look,"%d / %d     A D  넘기기"%[pocket+1,all.size()])
+
+func sheet_key(key: Key) -> void:
+	if Time.get_ticks_msec()-sheet_since<250:
+		return
+	if pocket>=0 and key in [KEY_A,KEY_LEFT]:
+		open_pocket(wrapi(pocket-1,0,HareStoryBag.things.size()))
+	elif pocket>=0 and key in [KEY_D,KEY_RIGHT]:
+		open_pocket(wrapi(pocket+1,0,HareStoryBag.things.size()))
+	elif key in [KEY_E,KEY_TAB,KEY_ESCAPE,KEY_ENTER,KEY_SPACE]:
+		close_sheet()
 
 # --- 선택지와 메뉴 ---
 
@@ -289,6 +383,11 @@ func can_skip() -> bool:
 
 func _input(event: InputEvent) -> void:
 	var down: bool = event is InputEventKey and event.pressed and not event.echo
+	if sheet_back.visible:
+		if down or event is InputEventMouseButton and event.pressed:
+			get_viewport().set_input_as_handled()
+			sheet_key(event.physical_keycode if down else KEY_E)
+		return
 	if panel_back.visible:
 		if down and event.physical_keycode>=KEY_1 and event.physical_keycode<KEY_1+choices.size():
 			get_viewport().set_input_as_handled()
@@ -301,6 +400,9 @@ func _input(event: InputEvent) -> void:
 		was_mouse = Input.mouse_mode
 		get_viewport().set_input_as_handled()
 		open_menu()
+	elif down and event.physical_keycode==KEY_TAB and is_instance_valid(scene) and scene.get("body")!=null and not get_tree().paused:
+		get_viewport().set_input_as_handled()
+		open_pocket()
 	elif event is InputEventMouseButton and event.pressed and speaking>.0 and speaking_for>.35:
 		speaking = 0.
 		hum.hush()
