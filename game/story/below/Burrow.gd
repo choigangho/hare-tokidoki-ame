@@ -117,6 +117,14 @@ func ramp(region: Dictionary,c: Array[Vector2i]) -> void:
 
 func wall(kind: String,a: Vector2i,b: Vector2i,a0: float,b0: float,a1: float,b1: float,foot: float,head: float,solid := true) -> void:
 	var rows := maxi(1,roundi(maxf(a1-a0,b1-b0)/.55)) if coarse(a)+coarse(b)>0. else 1
+	if coarse(a)+coarse(b)>0. and maxf(a1-a0,b1-b0)>.5:
+		# 울퉁불퉁한 면끼리 어긋난 틈으로 허공이 보이지 않게 뒤에 한 겹 더 댄다.
+		var along := Vector2(b-a)
+		var out := Vector3(along.y,0,-along.x)*.34
+		var side := Vector3(along.x,0,along.y)*.2
+		var from := Vector3(a.x*CELL,0,a.y*CELL)+out-side
+		var to := Vector3(b.x*CELL,0,b.y*CELL)+out+side
+		form.quad("soil",from+Vector3.UP*(a1+.4),to+Vector3.UP*(b1+.4),to+Vector3.UP*(b0-.3),from+Vector3.UP*(a0-.3),false)
 	for i in range(rows):
 		var p := i/float(rows)
 		var q := (i+1)/float(rows)

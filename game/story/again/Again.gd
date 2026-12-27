@@ -136,7 +136,7 @@ func trail() -> void:
 	for z: float in [-.55,.55]:
 		form.box("wood",at+Vector3(-.04,-.2,z-.04),at+Vector3(.04,1.75,z+.04))
 	form.box("white",at+Vector3(.04,.92,-.7),at+Vector3(.07,1.72,.7))
-	words("새소리 산책로\\n\\n11월 30일 월요일부터\\n공사로 닫습니다\\n카사네 리조트".c_unescape(),Transform3D(Basis(Vector3.UP,PI*.5),at+Vector3(.08,1.33,0)),.085)
+	words("새소리 산책로\n\n11월 30일 월요일부터\n공사로 닫습니다\n카사네 리조트",Transform3D(Basis(Vector3.UP,PI*.5),at+Vector3(.08,1.33,0)),.085)
 	# 갓길 쪽은 줄로 막아 두었다. 그 아래에 측량 차가 서 있다.
 	for x: float in [-7.,-4.6,-2.2,.2]:
 		var p := on(x,-18.6)
@@ -163,19 +163,6 @@ func band(at: Vector3,r: float) -> void:
 		var b := Vector3(cos((i+1)*TAU/8.),0,sin((i+1)*TAU/8.))*r
 		form.quad("yellow",at+a+Vector3.UP*.06,at+b+Vector3.UP*.06,at+b,at+a,false)
 		form.quad("yellow",at+b+Vector3.UP*.06,at+a+Vector3.UP*.06,at+a,at+b,false)
-
-func words(text: String,at: Transform3D,tall: float,ink := Color(.12,.13,.14)) -> Label3D:
-	var made := Label3D.new()
-	made.font = HareFonts.of(HareFonts.GOTHIC)
-	made.text = text
-	made.font_size = 64
-	made.outline_size = 0
-	made.pixel_size = tall/64.
-	made.modulate = ink
-	made.double_sided = false
-	made.transform = at
-	add_child(made)
-	return made
 
 # --- 큰 나무 속 ---
 
@@ -318,15 +305,6 @@ func front_wall() -> void:
 		into.box("iron",Vector3(-.1,-.08,-.015),Vector3(.1,.27,.015),false))
 	hush(spade,true)
 
-func hump(into: HareForm,at: Vector3,r: float,tall: float,kind: String,solid := true) -> void:
-	var p := func(a: int,t: int) -> Vector3:
-		var turn := (a%9)*TAU/9.
-		var far: float = [r,r*.66,0.][t]*(1.+.16*sin(a%9*2.3+at.x*3.))
-		return at+Vector3(cos(turn)*far,[-.05,tall*.68,tall][t],sin(turn)*far)
-	for k in range(9):
-		for t in range(2):
-			into.quad(kind,p.call(k,t),p.call(k+1,t),p.call(k+1,t+1),p.call(k,t+1),solid)
-
 func living() -> void:
 	var y := FLOOR
 	# 진흙이 구석부터 밀려와 살림을 반쯤 삼켰다.
@@ -390,7 +368,7 @@ func drain() -> void:
 	var at := on(PIPE.x+.9,PIPE.z+1.15)
 	form.box("iron",at+Vector3(-.03,-.2,-.03),at+Vector3(.03,1.5,.03))
 	form.slab("white",Transform3D(Basis(Vector3.UP,.75),at+Vector3(.03,1.3,.0)),Vector3(.04,.5,.86),false)
-	words("배수관 1호\\n출구  리조트 놀이방 밑\\n모리베 토건".c_unescape(),Transform3D(Basis(Vector3.UP,.75+PI*.5),at+Vector3(.05,1.31,-.02)),.075)
+	words("배수관 1호\n출구  리조트 놀이방 밑\n모리베 토건",Transform3D(Basis(Vector3.UP,.75+PI*.5),at+Vector3(.05,1.31,-.02)),.075)
 
 # --- 차례 ---
 
@@ -496,7 +474,7 @@ func uncover() -> void:
 		body.figure.grasp = [held-eye.basis.x*.38,held+eye.basis.x*.38]
 		if turn>.5 and not said.has("nails"):
 			said.nails = true
-			HareStoryAir.of(self).hush(.4),func() -> void:
+			hush_air(.4),func() -> void:
 		var side := (body.global_position-pit).cross(Vector3.UP).normalized()
 		board.global_transform = Transform3D(Basis.from_euler(Vector3(PI,.7,0)),on(pit.x+side.x*1.1,pit.z+side.z*1.1,.06))
 		peeled = 2
@@ -529,7 +507,7 @@ func peer() -> void:
 		body.peer = 0.
 		torch.light_energy = 3.6
 		body.figure.visible = true
-		HareStoryAir.of(self).back(5.)
+		open_air(5.)
 		HareStoryBank.play(self,"wood_crack",-3.,on(-11.,-32.,1.))
 		await get_tree().create_timer(1.2,false,true).timeout
 		reach("down"))
@@ -591,7 +569,7 @@ func bury() -> void:
 	hush(fill,false)
 	spill.visible = true
 	digger.stand(Vector3(-24.75,ground(-24.75,FRONT+.75),FRONT+.75),180.)
-	HareStoryAir.of(self).hush(.3)
+	hush_air(.3)
 	var lines := {1:["여기도 누가 파 놨네.","벽 너머"],3:["메워. 월요일 전에 싹 메우래.","멀리서"],6:["안에 누구 없겠지?","벽 너머"],8:["있으면 뭐. 조용해지겠지.","멀리서"]}
 	while scoops<9:
 		scoops += 1
@@ -635,7 +613,7 @@ func unplug() -> void:
 
 func listen() -> void:
 	hum = HareStoryBank.loop(self,"bed_pipe",PIPE)
-	HareStoryAir.of(self).hush(.5)
+	hush_air(.5)
 	beacon = Vector3.INF
 	var played := [false,false]
 	work(7.2,func(t: float) -> void:
@@ -648,7 +626,7 @@ func listen() -> void:
 		if t>.68 and not played[1]:
 			played[1] = true
 			HareStoryBank.play(self,"pipe_papa",4.),func() -> void:
-		HareStoryAir.of(self).back(4.)
+		open_air(4.)
 		create_tween().tween_property(hum,"volume_db",-60.,3.)
 		say("…우리 애 목소리 같은데.")
 		reach("back"))
@@ -769,9 +747,6 @@ func mark(what: String) -> Vector3:
 		"구덩이": return pit
 		"차": return car.position+Vector3.UP
 		"발목": return (bundle.grips()[0]+bundle.grips()[1])*.5
-	for one in things:
-		if (one.text as String).contains(what):
-			return one.at
 	return super(what)
 
 func room() -> AABB:
