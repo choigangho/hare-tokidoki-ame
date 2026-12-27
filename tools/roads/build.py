@@ -525,6 +525,8 @@ class Graph:
         east_offset566.fit(self,nodes)
         import east_lane413
         east_lane413.fit(self,nodes)
+        import east_cross502
+        east_cross502.fit(self,nodes)
         import gable_forks
         gable_forks.fit(self,nodes)
         import temple_turn
