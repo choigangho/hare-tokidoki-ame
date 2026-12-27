@@ -56,6 +56,9 @@ var pushed := 0.
 var peered_for := 0.
 var spoken := {}
 var carried: MeshInstance3D
+## 덮으며 던진 흙의 수와, 기와가 다 가려졌는가
+var filled := 0
+var covered := false
 ## 걷어서 옆에 쌓아 둔 기와. 덮을 때 하나씩 도로 쓴다.
 var stacked: Array[MeshInstance3D] = []
 var over := 0.
@@ -785,6 +788,7 @@ func broke() -> void:
 	body.sense.hit(Vector3(0,-1.1,0),Vector3(-.5,0,.3),.5)
 	fall_dust(grave.hole_middle(),60)
 	stage = Stage.INSIDE
+	slope.clear_round(grave.hole_middle(),.72)
 
 func fall_dust(at: Vector3,_count: int) -> void:
 	dust.global_position = at
@@ -1101,6 +1105,10 @@ func lay_straight() -> void:
 		var angle := lerp_angle(turned,aimed,swing)
 		var lie := lie_on(first.lerp(feet,swing),Vector3(sin(angle),0,cos(angle)))
 		straight(lie.origin,lie.basis.y)
+		# 몸이 놓이고 쓸고 간 자리의 풀은 발치부터 차례로 눕는다.
+		slope.flatten(lie.origin+lie.basis.y*minf(t*12.,4.2)*.42,lie.basis.y,.5)
+		if swing>0.:
+			slope.flatten(lie.origin+lie.basis.y*fmod(t*37.,1.)*1.8,lie.basis.y,.45)
 		var w := smoothstep(.08,.42,t)
 		if w<1.:
 			for label: String in bundle.parts:
@@ -1117,10 +1125,6 @@ func lay_straight() -> void:
 		var chest: Vector3 = bundle.parts["chest"].global_position
 		watch(chest-up*.25)
 		hold(chest-up*.12,t>.32 and t<.92)
-	# 오가며 밟은 자리와 몸이 놓이는 자리의 풀은 눕는다.
-	for i in range(5):
-		slope.flatten(beside.lerp(hole,i/4.),-to,.5)
-		slope.flatten(feet-to*i*.4,-to,.5)
 	clear_tiles(hole,-to)
 	set_to.call(0.)
 	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
@@ -1172,7 +1176,7 @@ func lower_in() -> void:
 			by.y = hit.position.y+.02
 			body.global_position = body.global_position.lerp(by,.12)
 			body.velocity = Vector3.ZERO
-		hold(chest-line*.04,t<.68)
+		hold(chest-line*.18,t<.68)
 		watch(hole.lerp(chest,.55))
 		,0.,1.,5.)
 	tween.tween_callback(func() -> void:
@@ -1211,7 +1215,10 @@ func follow(dt: float) -> void:
 		birds.volume_db = lerpf(-34.,-19.,day)+dice.randf_range(-4.,2.)
 		birds.pitch_scale = dice.randf_range(.8,1.1)
 		birds.play()
-	if stage==Stage.COVER and grave.buried_by()>.16:
+	if stage==Stage.COVER and grave.filled>filled:
+		filled = grave.filled
+		covered = grave.buried_by()>.16 and grave.bare(.05).size()<=2
+	if stage==Stage.COVER and covered:
 		stage = Stage.END
 	if stage==Stage.END and over<9.:
 		over += dt

@@ -183,7 +183,7 @@ func sew(parts: Array,low: PackedInt32Array) -> Array:
 		var spots: PackedVector2Array = made[Mesh.ARRAY_TEX_UV]
 		for i in low:
 			if absf(points[i].x)>=.1899 and absf(points[i].x)<.215 and points[i].y>1.16:
-				spots[i].x = signf(points[i].x)*.215
+				spots[i] = Vector2(signf(points[i].x)*.215,maxf(spots[i].y,1.25))
 		made[Mesh.ARRAY_TEX_UV] = spots
 	var edges := {}
 	for i in range(0,low.size(),3):
