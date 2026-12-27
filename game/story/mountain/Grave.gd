@@ -11,6 +11,7 @@ const CAP := .17
 const COLS := 18
 const ROWS := 9
 const DECK := .075
+const CAP_ROWS := 2
 ## 판자가 꺼질 때까지 찌르는 횟수. 한 번 누르면 두 번 찌른다.
 const BLOWS := 2
 ## 집을 지을 때의 용마루 높이. 실제 높이는 땅을 보고 정한다(ridge).
@@ -732,6 +733,48 @@ func restore(slope: HareSlope,kept: Dictionary) -> void:
 		var at := int(kept.dirt[i])
 		high[at] = float(kept.dirt[i+1])*.001
 		worked[at] = 1.
+	last = Vector3.INF
+	rebuild()
+
+## 새벽 산을 건너뛰어 남은 것이 없을 때, 흔한 자리에 팠다가 덮은 것으로 한다.
+func pretend(slope: HareSlope) -> void:
+	choose(slope,Vector2(-1.3,-25.2),null)
+	build()
+	lift(CAP_ROWS*COLS+COLS/2)
+	for n: int in block:
+		close_over(n)
+	loosen(1.)
+
+## 덮은 흙을 걷어 낸 정도. 1 이면 덮인 그대로, 0 이면 기와와 판자가 드러난다.
+func loosen(left: float) -> void:
+	for k in range(1,count):
+		for i in range(1,count):
+			var p := Vector2(position.x+i*CELL,position.z+k*CELL)
+			var far := p.distance_to(p.clamp(hole.position,hole.end))
+			if far>1.1:
+				continue
+			var low := under(p.x,p.y)+.01+far*.8
+			var a := spot(i,k)
+			if left>=1.:
+				high[a] = minf(top[a],low+.13)
+			else:
+				high[a] = minf(high[a],maxf(low,lerpf(low,high[a],left)))
+			worked[a] = 1.
+	last = Vector3.INF
+	rebuild()
+
+## 기와와 판자를 한꺼번에 들어내 구멍을 연다.
+func burst() -> void:
+	covering = false
+	for n: int in block:
+		lifted[n] = true
+		gone[n] = true
+		for group: MultiMesh in [tiles,decks]:
+			group.set_instance_transform(n,Transform3D(Basis.from_scale(Vector3.ONE*.0001),places[n].origin+Vector3.DOWN*.3))
+	broken = true
+	redeck()
+	refill_order()
+	crumble()
 	last = Vector3.INF
 	rebuild()
 

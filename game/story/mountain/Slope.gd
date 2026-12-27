@@ -44,6 +44,16 @@ var stalks := {}
 ## 삽이 닿으면 걷히는 나머지 풀과 낙엽. 모양은 위와 같다.
 var litter := {}
 
+## 두 주 뒤의 같은 산. 동쪽에 산책로가 새로 났고, 서쪽으로 내려가는 골이 이어진다. 나무와 풀은 그 자리만 비고 나머지는 그날과 똑같다.
+var later := false
+const TRAIL := [Vector3(26,5.2,-31.5),Vector3(20,5.2,-32),Vector3(13,5.05,-30.5),Vector3(7,5.,-30.)]
+const GULLY := [Vector3(-9.6,4.9,-31.),Vector3(-12.8,3.5,-33.2),Vector3(-16.6,1.9,-33.2),Vector3(-19.4,.7,-34.6),Vector3(-22.6,-1.2,-36.6),Vector3(-25.,-2.4,-38.),Vector3(-27.6,-2.5,-38.)]
+## 골이 끝나는 우묵한 데와 거기 묻힌 둘째 집의 앞줄(z), 덮인 높이
+const POCKET := Vector3(-25.6,-2.5,-38.2)
+const NOOK := [Vector3(-17.,1.9,-32.4),Vector3(-17.4,2.05,-30.6)]
+const FRONT := -40.8
+const ROOFED := .7
+
 func build() -> void:
 	dice.seed = 20261227
 	big.seed = 3
@@ -135,7 +145,40 @@ func shape(x: float,z: float) -> float:
 	h += big.get_noise_2d(x,z)*2.2*free*lerpf(1.,.2,open_wood)
 	h = lerpf(h,height_there,smoothstep(2.4,.4,near)*(1.-open_wood)*.75*smoothstep(-8.,-10.,z))
 	var rough := small.get_noise_2d(x,z)*.17+small.get_noise_2d(x*2.4+40.,z*2.4)*.07
-	return h+rough*free*lerpf(1.,.6,open_wood)
+	h += rough*free*lerpf(1.,.6,open_wood)
+	return carve(Vector2(x,z),h,rough) if later else h
+
+## 길과 골의 한가운데 줄까지의 거리와 그 자리의 높이
+static func along_line(p: Vector2,points: Array) -> Vector2:
+	var best := Vector2(INF,0.)
+	for i in range(points.size()-1):
+		var a := Vector2(points[i].x,points[i].z)
+		var b := Vector2(points[i+1].x,points[i+1].z)
+		var q := Geometry2D.get_closest_point_to_segment(p,a,b)
+		if q.distance_to(p)<best.x:
+			best = Vector2(q.distance_to(p),lerpf(points[i].y,points[i+1].y,q.distance_to(a)/a.distance_to(b)))
+	return best
+
+func carve(p: Vector2,h: float,rough: float) -> float:
+	var trail := along_line(p,TRAIL)
+	trail.x = minf(trail.x,maxf(0.,p.distance_to(Vector2(22.,-32.))-3.6))
+	h = lerpf(trail.y+rough*.3,h,smoothstep(1.1,4.,trail.x))
+	var down := along_line(p,GULLY)
+	var bowl := maxf(0.,p.distance_to(Geometry2D.get_closest_point_to_segment(p,Vector2(-28.,-38.4),Vector2(-25.,-38.6)))-1.8)
+	# 큰 나무가 선 옆자리
+	var nook := along_line(p,NOOK)
+	h = lerpf(nook.y+rough*.4,h,smoothstep(1.5,4.,nook.x)) if nook.x<4. else h
+	h = lerpf(POCKET.y+rough,h,smoothstep(.6,3.4,bowl))
+	h = lerpf(down.y+rough,h,smoothstep(.8,2.2+2.4*smoothstep(0.,3.,minf(bowl,nook.x-1.5)),down.x))
+	if p.y<FRONT-.3 and p.x<-19.:
+		h = maxf(h,ROOFED+rough+(FRONT-p.y)*.35)
+	return h
+
+## 새로 난 길과 골에서 벗어난 거리
+func cut(p: Vector2) -> float:
+	if not later:
+		return INF
+	return minf(minf(along_line(p,TRAIL).x,p.distance_to(Vector2(22.,-32.))-3.),minf(along_line(p,GULLY).x,minf(along_line(p,NOOK).x-1.2,p.distance_to(Vector2(POCKET.x,POCKET.z))-2.6)))
 
 func ground(x: float,z: float) -> float:
 	var u := clampf((x-WIDE.x)/GRID,0.,across-.001)
@@ -323,10 +366,12 @@ func wood() -> void:
 			spots.append(Vector3(p.x,p.y,rule[2]*.5))
 			var which: String = rule[4][dice.randi()%(rule[4] as Array).size()]
 			var stand := Transform3D(Basis.from_euler(Vector3(dice.randf_range(-.03,.03),dice.randf()*TAU,dice.randf_range(-.03,.03))).scaled(Vector3.ONE*size),Vector3(p.x,ground(p.x,p.y)-.06,p.y))
+			made += 1
+			if cut(p)<1.7:
+				continue
 			lots.get_or_add(which,[] as Array[Transform3D]).append(stand)
 			trunks.append(Vector3(p.x,p.y,float(rule[3])*size))
 			stem(stand.origin,float(rule[3])*size)
-			made += 1
 	for rule: Array in [["fern",260,.2,3],["shrub",110,1.5,2],["tuft",220,.3,3],["litter",200,.5,3],["twigs",40,.7,2],["stone",30,1.1,3]]:
 		var kind: String = rule[0]
 		var made := 0
@@ -348,8 +393,11 @@ func wood() -> void:
 			var slope := Vector3(ground(p.x-.3,p.y)-ground(p.x+.3,p.y),.6,ground(p.x,p.y-.3)-ground(p.x,p.y+.3)).normalized()
 			var up := Vector3.UP.slerp(slope,.95 if kind in ["litter","twigs","stone"] else .35)
 			var x := up.cross(Vector3.FORWARD.rotated(Vector3.UP,dice.randf()*TAU)).normalized()
-			lots.get_or_add(kind+str(dice.randi()%int(rule[3])),[] as Array[Transform3D]).append(Transform3D(Basis(x,up,x.cross(up))*size,Vector3(p.x,ground(p.x,p.y)+.015,p.y)))
+			var one := kind+str(dice.randi()%int(rule[3]))
 			made += 1
+			if cut(p)<(.5 if kind in ["litter","twigs"] else 1.3):
+				continue
+			lots.get_or_add(one,[] as Array[Transform3D]).append(Transform3D(Basis(x,up,x.cross(up))*size,Vector3(p.x,ground(p.x,p.y)+.015,p.y)))
 	if ready:
 		for kind: String in lots:
 			plant(kind,lots[kind])
@@ -376,7 +424,10 @@ func bamboo_grass() -> void:
 			continue
 		var size := dice.randf_range(.8,1.15)*lerpf(.62,1.2,smoothstep(.3,3.,far))
 		var turned := Basis.from_euler(Vector3(dice.randf_range(-.12,.12),dice.randf()*TAU,dice.randf_range(-.12,.12))).scaled(Vector3(size*1.25,size,size*1.25))
-		cells.get_or_add(Vector3i(floori(p.x/4.),floori(p.y/4.),dice.randi()%3),[] as Array[Transform3D]).append(Transform3D(turned,Vector3(p.x,ground(p.x,p.y)-.03,p.y)))
+		var form_of := dice.randi()%3
+		if cut(p)<.75:
+			continue
+		cells.get_or_add(Vector3i(floori(p.x/4.),floori(p.y/4.),form_of),[] as Array[Transform3D]).append(Transform3D(turned,Vector3(p.x,ground(p.x,p.y)-.03,p.y)))
 	for cell: Vector3i in cells:
 		var here: Array[Transform3D] = cells[cell]
 		var both: Array[MultiMesh] = []
@@ -538,8 +589,10 @@ func plant(kind: String,at: Array[Transform3D]) -> void:
 
 # 숲 끝과 도로 끝은 보이지 않는 벽으로 막는다. 길 끝은 안개와 어둠에 묻힌다.
 func fence() -> void:
-	for block: Array in [[Vector3(-30,-12,-61),Vector3(-26,40,17)],[Vector3(26,-12,-61),Vector3(30,40,17)],[Vector3(-31,-12,-61),Vector3(31,40,-55)],[Vector3(-31,-12,4.2),Vector3(31,40,8.)]]:
+	for block: Array in [[Vector3(-30,-12,-35.2 if later else -61.),Vector3(-26,40,17)],[Vector3(26,-12,-61),Vector3(30,40,17)],[Vector3(-31,-12,-61),Vector3(31,40,-55)],[Vector3(-31,-12,4.2),Vector3(31,40,8.)]]:
 		wall_off(block[0],block[1])
+	if later:
+		wall_off(Vector3(-32,-12,-61),Vector3(-29.2,40,-35.2))
 
 # 골짜기 건너 산줄기. 멀수록 하늘빛에 가깝다.
 func hills() -> void:
