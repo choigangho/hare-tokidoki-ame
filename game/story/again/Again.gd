@@ -389,8 +389,9 @@ func prepare() -> void:
 		{"name":"race","goal":"빨리 차로 돌아간다","why":"애가 없어졌다","at":on(by.x,by.z,.05),"yaw":atan2(-side.x,-side.z),"beacon":car.position+Vector3.UP,"ready":rang},
 	]
 	var hold := func(n: int) -> Callable: return func() -> bool: return stage==n
-	thing(pit,"흙 걷어 내기",peel,1.75,func() -> bool: return stage<=1 and peeled==0)
-	thing(pit,"기와와 판자 들어내기",uncover,1.75,func() -> bool: return stage<=1 and peeled==1)
+	# 새벽에 덮은 흙이 한 뼘에서 한 자까지 다르다. 그 밑에 있어도 잡히게 한다.
+	thing(pit,"흙 걷어 내기",peel,1.75,func() -> bool: return stage<=1 and peeled==0).slack = 1.4
+	thing(pit,"기와와 판자 들어내기",uncover,1.75,func() -> bool: return stage<=1 and peeled==1).slack = 1.4
 	thing(pit,"안을 비춰 보기",peer,1.75,func() -> bool: return stage<=1 and peeled==2)
 	var foot := Vector3(TREE.x,ground(TREE.x,TREE.z),TREE.z)
 	thing(foot+Vector3(.55,1.05,.9),"벽의 지도 보기",read_map,1.9)

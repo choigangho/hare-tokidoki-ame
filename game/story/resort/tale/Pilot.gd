@@ -52,7 +52,7 @@ func _ready() -> void:
 	yard.finished.connect(func(how: String) -> void:
 		print("[tour] 끝: ",how," 걸린 때 %.0f초" % yard.clock)
 		# 이어진 이야기 안에서는 다음 장면으로 넘어간다.
-		if get_tree().current_scene==yard:
+		if is_inside_tree() and get_tree().current_scene==yard:
 			get_tree().quit())
 
 func say(line: String) -> void:
