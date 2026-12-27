@@ -908,7 +908,14 @@ def check(d):
     assert merged.geom_type=="Polygon" and not merged.interiors
     assert abs(merged.area-sum(sh.area(surfaces)))<1e-6
     patches=[e for e in roads if 'junction' in e]
-    assert len(patches)==74
+    assert len(patches)==75
+    ridge=by_id['LN083']
+    ridge_out=by_id['osm_403822728.0:0']
+    assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']
+    faces=[*bands(ridge)[1:],*bands(ridge_out)]
+    joined=sh.union_all(faces)
+    assert joined.geom_type=='Polygon' and not joined.interiors
+    assert abs(sum(sh.area(faces))-joined.area)<1e-6
     for owner in patches:
         n=owner['nodes'][0]
         outline=owner['junction']

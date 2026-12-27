@@ -409,6 +409,7 @@ class Graph:
         field.bath_fork(self.edges,nodes,l2['road_cl'][41]['pts'])
         field.bath_mouths(self.edges)
         field.gym_alley(self.edges)
+        field.cemetery_ridge(self,nodes)
         field.yard_slope(self.edges,nodes,l2['road_cl'][40]['pts'])
         import ridge_steps
         ridge_steps.fit(self.edges,nodes,net)

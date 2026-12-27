@@ -1578,3 +1578,56 @@ def gym_alley(edges):
     alley.update(shared_end=True,paving=rim,paving_center=[243.71,152.65,14.61],paving_sides=[4,6],
                  paved_strip=dict(first=first,last=last,side='right',fraction=fraction))
     for tag in ('rounded_corners','measured_sections','survey_sections'):alley.pop(tag,None)
+
+
+def cemetery_ridge(g,nodes):
+    """N026 to N019. The drainage covers cross an uninterrupted tiled path."""
+    from arcade_end import junction
+    by={e['id']:e for e in g.edges}
+    if 'osm_403822728.0:0' not in by:return
+    w,n,e,s,out=[by[k] for k in ('LN025','LN057','LN083','LN090','osm_403822728.0:0')]
+    center=w['rows'][0][:3]
+    assert e['nodes'][1]==s['nodes'][0]==n['nodes'][0]==w['nodes'][0]
+    # North stairs are a side turn. The long landing and drain across
+    # the east-west walk must not be buried under the downhill stair.
+    ring=[[349.09,258.28],[350.92,258.65],[351.06,258.67],[351.24,257.30],
+          [350.47,256.82],[349.35,257.05],[349.28,257.03],[349.12,258.26]]
+    arm=junction(g,center,ring,'N025/026, GSI 2221, side stair lips estimated')
+    arm(n,0,[section((349.02,258.64),(350.87,259.01),23.70,1)]+n['rows'][2:],n['nodes'][1])
+    arm(s,4,s['rows'][1:],s['nodes'][1])
+    arm(w,6,w['rows'][2:],w['nodes'][1])
+    # Visible pavement is inside the GSI boundaries along the hedge.
+    # Ease the two margins separately past the drain and temple entrance.
+    cross=[
+        (352.28,259.03,257.58,23.76),(353.82,259.51,258.0,24.04),
+        (355.4,260.0,258.46,24.35),(357.6,260.69,259.11,24.79),
+        (359.85,261.40,259.79,25.25),(360.31,261.54,259.94,25.33),
+        (362.36,262.17,260.58,25.68),(364.05,262.67,261.02,25.94),
+        (365.04,262.92,261.18,26.07),(365.93,263.06,261.24,26.18),
+        (366.80,263.09,261.29,26.29),(367.45,263.04,261.32,26.36),
+        (368.46,262.89,261.36,26.49),(370.00,262.64,261.13,26.72),
+        (371.62,262.36,260.82,26.97),(372.10,262.22,260.73,27.06),
+        (372.63,262.03,260.63,27.16),(373.62,261.84,260.46,27.30),
+        (375.81,261.57,260.12,27.49),(377.49,261.43,259.99,27.61),
+        (378.54,261.44,259.92,27.69),(379.22,261.51,259.93,27.73),
+        (380.,261.61,260.00,27.77)]
+    rows=[section((x,u),(x,l),z) for x,u,l,z in cross]
+    rows[-1][:2]=[380.,260.862]
+    end=e['nodes'][0]
+    nodes[end][2]=rows[-1][2]
+    arm(e,2,rows,end)
+    e.update(kind='비탈',steps=0,source='field: N026/024/023/015/018/021 + GSI 2221, crest and hidden hedge estimated')
+    e['flush_end']=out['flush_start']=True
+    for edge in (w,out):
+        for key in ('rounded_corners','survey_sections','measured_sections'):edge.pop(key,None)
+    # Stay on the same course across x=380 instead of bending south
+    # to an independent OSM sample and rising to a false local summit.
+    east=[rows[-1].copy()]
+    for x,u,l,h in [(380.91,261.75,260.09,27.80),(381.94,261.94,260.23,27.83),
+                    (383.20,262.18,260.43,27.86),(385.64,262.61,260.83,27.93),
+                    (388.21,263.03,261.23,28.02),(391.66,263.48,261.68,28.13),
+                    (393.18,263.65,261.88,28.14)]:
+        east.append(section((x,u),(x,l),h))
+    out.update(rows=east+[r for r in out['rows'] if r[0]>394.0],
+               source='field: N019/020/016, east_ridge + GSI 2221, eastern grade estimated',
+               estimated=True)
