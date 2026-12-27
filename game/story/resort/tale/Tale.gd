@@ -188,6 +188,8 @@ func mate(name_: String,tag := "") -> HareTaleMate:
 func clear() -> void:
 	for one: HareTaleMate in mates.values():
 		one.hide()
+		# 앞 장면에서 붙들어 둔 손을 놓는다. 안 놓으면 다음 장면에서 팔이 그 자리로 뻗는다.
+		one.acting.hold = {"l":[],"r":[]}
 	for one in things:
 		one.queue_free()
 	things.clear()
