@@ -19,6 +19,12 @@ const LOOKS := {
 		"jacket":[1,Color("b3a88f"),.80,.0014,.8,.1],"shirt":[1,Color("d8d5cc"),.74,.0007,.45,.1],"tie":[1,Color("4a2f2c"),.5,.0009,.2,0.],"trousers":[1,Color("a3987f"),.80,.0014,.8,.1],"shoe":[2,Color("4a3222"),.28,.001,.3,.2],"sole":[2,Color("14100d"),.7,.001,.3,.2]},
 	"staff":{"head":1.10,"tall":.950,"skin":Color("b98d75"),"beard":.1,"hair":Color("16110f"),
 		"jacket":[1,Color("274a50"),.72,.0008,.5,.05],"shirt":[1,Color("dfdeda"),.72,.0006,.45,.05],"tie":[1,Color("a98a4a"),.5,.0009,.2,0.],"trousers":[1,Color("1a1d21"),.74,.0008,.5,.05],"shoe":[2,Color("0b0a0a"),.26,.001,.3,.1],"sole":[2,Color("0d0c0b"),.7,.001,.3,.2]},
+	"kacho":{"head":1.09,"tall":.965,"skin":Color("b39a88"),"beard":.05,"hair":Color("100e0e"),
+		"jacket":[1,Color("5c5f63"),.76,.0008,.5,.05],"shirt":[1,Color("dddddc"),.72,.0006,.45,.05],"tie":[1,Color("1d3a2c"),.5,.0009,.2,0.],"trousers":[1,Color("54575b"),.76,.0008,.5,.05],"shoe":[2,Color("0b0a0a"),.24,.001,.3,.1],"sole":[2,Color("0d0c0b"),.7,.001,.3,.2]},
+	"bucho":{"head":1.10,"tall":.940,"skin":Color("b97862"),"beard":.25,"hair":Color("2a2624"),
+		"jacket":[1,Color("5a4331"),.80,.0012,.6,.2],"shirt":[1,Color("d9d3c2"),.74,.0007,.45,.1],"tie":[1,Color("7a3a24"),.5,.0009,.2,0.],"trousers":[1,Color("4f3b2c"),.80,.0012,.6,.2],"shoe":[2,Color("23150e"),.34,.001,.3,.3],"sole":[2,Color("0d0c0b"),.7,.001,.3,.2]},
+	"clerk":{"head":1.12,"tall":.885,"skin":Color("bd9079"),"beard":0.,"hair":Color("211613"),
+		"jacket":[1,Color("9fb9c9"),.85,.0020,1.,.05],"trousers":[1,Color("1f2a44"),.8,.001,.5,.05],"shoe":[2,Color("151416"),.4,.001,.3,.1],"sole":[2,Color("1a1816"),.8,.001,.3,.2]},
 	"officer":{"head":1.09,"tall":.970,"skin":Color("a87a60"),"beard":.4,"hair":Color("141110"),"cap":Color("171d2b"),
 		"jacket":[1,Color("1d2638"),.70,.0010,.5,.2],"shirt":[1,Color("8fa6bd"),.76,.0008,.45,.1],"trousers":[1,Color("1b2232"),.76,.0010,.6,.2],"shoe":[2,Color("0b0b0c"),.34,.001,.3,.2],"sole":[2,Color("0d0c0b"),.7,.001,.3,.2]},
 }

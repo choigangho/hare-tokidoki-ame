@@ -29,6 +29,7 @@ func set_stage() -> void:
 	for x: float in [.60]:
 		var beam := road.lamp(Vector3(x,.68,-2.24),Vector3(x*1.6,-.55,-30.),Color(1.,.93,.80),15.,34.,64.,.35,x>0.)
 		beam.spot_attenuation = .8
+		beam.light_specular = .22
 		beam.reparent(car,false)
 		beams.append(beam)
 	tails.position = Vector3(0,.75,2.3)

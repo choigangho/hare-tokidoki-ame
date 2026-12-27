@@ -90,6 +90,8 @@ func set_stage() -> void:
 func headlight(on: Node3D,x: float,power: float) -> SpotLight3D:
 	var beam := road.lamp(Vector3(x,.68,-2.24),Vector3(x*1.6,-.55,-30.),Color(1.,.93,.80),power,34.,64.,.35,x>0.)
 	beam.spot_attenuation = .8
+	# 레트로 화면은 밝은 곳이 하얗게 뭉친다. 길에 비친 번쩍임만 줄인다.
+	beam.light_specular = .22
 	beam.reparent(on,false)
 	beam.transform = Transform3D(Basis.looking_at(Vector3(x*.6,-1.23,-27.76)),Vector3(x,.68,-2.30))
 	return beam
