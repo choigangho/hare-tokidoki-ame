@@ -57,7 +57,8 @@ var dice := RandomNumberGenerator.new()
 var daylight := -1.
 ## 리조트 안에 있을 때 바탕 빛의 세기. Resort.hour() 가 때에 맞춘다.
 var outside := .38
-var glow := StandardMaterial3D.new()
+## 천장 등의 재질. 불을 끄면 함께 꺼진다.
+var glow := HareResortKit.paint(Color(1.,.93,.8),5.,0,0.).duplicate() as ShaderMaterial
 
 func _ready() -> void:
 	dice.seed = 3
@@ -134,13 +135,9 @@ func room() -> AABB:
 func shader(file: String) -> ShaderMaterial:
 	var made := ShaderMaterial.new()
 	made.shader = load("res://story/resort/"+file+".gdshader")
-	made.set_shader_parameter("grain",grain[0])
 	return made
 
 func shell() -> void:
-	skins["floor"] = shader("mat")
-	skins["floor"].set_shader_parameter("bumps",grain[1])
-	skins["ceiling"] = shader("ceiling")
 	var a := Vector3(-WIDE,0,0)
 	var b := Vector3(WIDE,HIGH,DEEP)
 	flat("floor",Vector3(a.x,0,a.z),Vector3(b.x,0,a.z),Vector3(b.x,0,b.z),Vector3(a.x,0,b.z),"vinyl")
@@ -169,16 +166,13 @@ func flat(kind: String,a: Vector3,b: Vector3,c: Vector3,d: Vector3,surface: Stri
 	for i in range(4):
 		for k in range(3):
 			var at := func(u: float,v: float) -> Vector3: return a.lerp(b,u/4.).lerp(d.lerp(c,u/4.),v/3.)
-			var made := pot(kind,Vector3(i*CHUNK+1.,900.,k*CHUNK+1.))
+			var made := pot(kind,Vector3(i*5.+1.,900.,k*5.+1.))
 			made.set_normal((c-a).cross(b-a).normalized())
 			made.set_uv(Vector2.ZERO)
 			var p := [at.call(i,k),at.call(i+1,k),at.call(i+1,k+1),at.call(i,k+1)]
 			for n in [0,1,2,0,2,3]:
 				made.add_vertex(p[n])
 	wall(surface,a,b,c,d)
-
-func skin(kind: String) -> Material:
-	return skins[kind] if skins.has(kind) else super(kind)
 
 ## 벽 아래 쿠션판. 30cm 폭으로 색이 번갈아 선다.
 func pads(a: Vector3,b: Vector3,out: Vector3) -> void:
@@ -210,9 +204,8 @@ func mural(x: float) -> void:
 	var paint := StandardMaterial3D.new()
 	paint.albedo_texture = picture
 	paint.roughness = .85
-	paint.normal_enabled = true
-	paint.normal_texture = grain[1]
-	paint.normal_scale = .15
+	paint.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+	paint.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	var board := QuadMesh.new()
 	board.size = Vector2(6.5,2.6)
 	show_mesh(board,paint,Transform3D(Basis.looking_at(Vector3(signf(x),0,0)),Vector3(x-signf(x)*.006,2.62,9.7)))
@@ -230,13 +223,9 @@ func front_wall() -> void:
 		for i in range(many+1):
 			var x := lerpf(part.x,part.y-.09,i/float(many))
 			box("wood",Vector3(x,.75,z-.11),Vector3(x+.09,2.35,z-.01),wood)
-		var glass := BoxMesh.new()
-		glass.size = Vector3(part.y-part.x,1.6,.012)
-		var paint := StandardMaterial3D.new()
-		paint.albedo_color = Color(.8,.9,.92,.14)
-		paint.roughness = .05
-		paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		show_mesh(glass,paint,Transform3D(Basis.IDENTITY,Vector3((part.x+part.y)*.5,1.55,z-.06)),false)
+		var sheet := BoxMesh.new()
+		sheet.size = Vector3(part.y-part.x,1.6,.012)
+		show_mesh(sheet,glass(Color(.8,.9,.92,.14)),Transform3D(Basis.IDENTITY,Vector3((part.x+part.y)*.5,1.55,z-.06)),false)
 		block("tile",Vector3(part.x,.75,z-.1),Vector3(part.y,2.35,z-.02))
 	box("wood",Vector3(DOOR.x,2.1,z-.12),Vector3(DOOR.y,2.5,z),wood)
 	box("plaster",Vector3(-WIDE,2.5,z-.1),Vector3(WIDE,HIGH,z),Color(1.02,.95,.78))
@@ -402,7 +391,7 @@ func deck(level: int,i: int,k: int) -> void:
 
 # 스펀지를 끼운 쇠파이프. 짧은 토막으로 이어지고 사이가 조금 벌어져 있다.
 func foam(a: Vector3,b: Vector3,r: float,tint: Color) -> void:
-	var count := maxi(1,roundi(a.distance_to(b)/.4))
+	var count := maxi(1,roundi(a.distance_to(b)/.6))
 	var up := (b-a).normalized()
 	var x := up.cross(Vector3(.3,.2,.9)).normalized()
 	for i in range(count):
@@ -468,26 +457,16 @@ func pour_foam() -> void:
 	var rings := [Vector2(.9,-.5),Vector2(1.,-.485),Vector2(1.,.485),Vector2(.9,.5)]
 	var shade := [.45,1.,1.,.45]
 	for n in range(3):
-		for k in range(14):
+		for k in range(7):
 			for c: Vector2i in [Vector2i(0,0),Vector2i(1,0),Vector2i(1,1),Vector2i(0,0),Vector2i(1,1),Vector2i(0,1)]:
-				var a := (k+c.x)*TAU/14.
+				var a := (k+c.x)*TAU/7.
 				var ring: Vector2 = rings[n+c.y]
 				rod.set_normal(Vector3(cos(a),0,sin(a)))
 				rod.set_color(Color.WHITE*shade[n+c.y])
-				rod.set_uv(Vector2((k+c.x)/14.,ring.y))
+				rod.set_uv(Vector2((k+c.x)/7.,ring.y))
 				rod.add_vertex(Vector3(cos(a)*ring.x,ring.y,sin(a)*ring.x))
 	var mesh := rod.commit()
-	var paint := StandardMaterial3D.new()
-	paint.vertex_color_use_as_albedo = true
-	paint.vertex_color_is_srgb = true
-	paint.roughness = .62
-	paint.albedo_texture = grain[0]
-	paint.normal_enabled = true
-	paint.normal_texture = grain[1]
-	paint.normal_scale = .12
-	paint.uv1_triplanar = true
-	paint.uv1_world_triplanar = true
-	paint.uv1_scale = Vector3.ONE*3.
+	var coat := paint(Color.WHITE,0.,0,.09)
 	# 등이 닿는 범위에 맞춰 조각을 묶는다.
 	var bins := {}
 	for one: Array in pieces.get("foam",[]):
@@ -506,7 +485,7 @@ func pour_foam() -> void:
 			many.set_instance_color(i,bins[cell][i][1])
 		var shown := MultiMeshInstance3D.new()
 		shown.multimesh = many
-		shown.material_override = paint
+		shown.material_override = coat
 		add_child(shown)
 
 # --- 통 ---
@@ -526,7 +505,7 @@ func smooth(knots: Array,step: float) -> PackedVector3Array:
 
 ## look(길이) 는 [반지름, 색, 창 반지름, 콘크리트로 바뀐 정도, 표면] 을 준다.
 func tube(path: PackedVector3Array,look: Callable,glow: float,rough := 0.) -> void:
-	var around := 24
+	var around := 12
 	var paint := shader("tube")
 	paint.set_shader_parameter("glow",glow)
 	var gone := 0.
@@ -563,9 +542,9 @@ func tube(path: PackedVector3Array,look: Callable,glow: float,rough := 0.) -> vo
 					var a := (k+c.x)*TAU/around
 					# 창은 양옆에 하나씩: 둘레 길이를 가까운 창 가운데에서 잰다.
 					var turn := wrapf(a+PI/2.,0.,PI)-PI/2. if k+c.x<around else 0.
-					if k%12==5 and c.x==1:
+					if k%6==2 and c.x==1:
 						turn = PI/2.
-					elif k%12==6 and c.x==0:
+					elif k%6==3 and c.x==0:
 						turn = -PI/2.
 					made.set_normal(way*(-1. if skin_no==0 else 1.))
 					made.set_color(Color((said[1] as Color).srgb_to_linear(),row[1][0]))
@@ -593,7 +572,8 @@ func joints(path: PackedVector3Array,rows: Array,look: Callable) -> void:
 	bolt.top_radius = .011
 	bolt.bottom_radius = .013
 	bolt.height = .1
-	bolt.radial_segments = 8
+	bolt.radial_segments = 4
+	bolt.rings = 0
 	var s := 0.
 	while s<total+.01:
 		var here: Array = spot.call(minf(s,total))
@@ -601,16 +581,13 @@ func joints(path: PackedVector3Array,rows: Array,look: Callable) -> void:
 		var band := TorusMesh.new()
 		band.inner_radius = said[0]+.004
 		band.outer_radius = said[0]+.055
-		band.rings = 28
-		band.ring_segments = 8
+		band.rings = 14
+		band.ring_segments = 4
 		var up: Vector3 = here[1]
 		var x := up.cross(Vector3(.1,.9,.2)).normalized()
-		var paint := StandardMaterial3D.new()
-		paint.albedo_color = (said[1] as Color)*.8
-		paint.roughness = .35
-		show_mesh(band,paint,Transform3D(Basis(x,up,x.cross(up)),here[0]))
-		for k in range(8):
-			var way := x.rotated(up,k*TAU/8.)
+		show_mesh(band,paint((said[1] as Color)*.8),Transform3D(Basis(x,up,x.cross(up)),here[0]))
+		for k in range(6):
+			var way := x.rotated(up,k*TAU/6.)
 			show_mesh(bolt,skin("steel"),Transform3D(Basis(x,up,x.cross(up)),here[0]+way*(said[0]+.038)),false)
 		if said[2]>0. and s+SEG*.5<total:
 			var mid: Array = spot.call(s+SEG*.5)
@@ -623,34 +600,20 @@ func bubble(at: Vector3,out: Vector3,r: float) -> void:
 	dome.radius = r+.01
 	dome.height = r*.9
 	dome.is_hemisphere = true
-	dome.radial_segments = 24
-	dome.rings = 8
-	if not skins.has("bubble"):
-		var paint := StandardMaterial3D.new()
-		paint.albedo_color = Color(.86,.92,.94,.17)
-		paint.albedo_texture = grain[0]
-		paint.uv1_scale = Vector3(4,2,1)
-		paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		paint.roughness = .16
-		paint.cull_mode = BaseMaterial3D.CULL_DISABLED
-		skins["bubble"] = paint
+	dome.radial_segments = 12
+	dome.rings = 4
 	var x := out.cross(Vector3.UP).normalized()
 	var turn := Basis(x,out,x.cross(out))
-	show_mesh(dome,skins["bubble"],Transform3D(turn,at),false)
+	show_mesh(dome,glass(Color(.86,.92,.94,.17)),Transform3D(turn,at),false)
 	var ring := TorusMesh.new()
 	ring.inner_radius = r-.008
 	ring.outer_radius = r+.03
-	ring.rings = 24
-	ring.ring_segments = 8
+	ring.rings = 12
+	ring.ring_segments = 4
 	show_mesh(ring,foam_black(),Transform3D(turn*Basis.from_scale(Vector3(1,.7,1)),at+out*.012))
 
 func foam_black() -> Material:
-	if not skins.has("rubber"):
-		var paint := StandardMaterial3D.new()
-		paint.albedo_color = Color(.05,.05,.055)
-		paint.roughness = .6
-		skins["rubber"] = paint
-	return skins["rubber"]
+	return paint(Color(.05,.05,.055))
 
 func cell(level: int,i: float,k: float) -> Vector3:
 	return Vector3(X0+i*C,level*C+PIPE+.02,Z0+k*C)
@@ -839,6 +802,8 @@ func furniture() -> void:
 	var cam := SphereMesh.new()
 	cam.radius = .07
 	cam.height = .14
+	cam.radial_segments = 8
+	cam.rings = 4
 	for x: float in [-8.2,8.2]:
 		show_mesh(cam,foam_black(),Transform3D(Basis.IDENTITY,Vector3(x,HIGH-.02,12.2)))
 
@@ -848,19 +813,16 @@ func furniture() -> void:
 func shine(on: bool) -> void:
 	for one: Light3D in get_tree().get_nodes_in_group("playroom_lamp"):
 		one.visible = on
-	glow.emission_energy_multiplier = 5. if on else .02
-	glow.albedo_color = Color.WHITE if on else Color(.3,.3,.32)
+	glow.set_shader_parameter("glow",5. if on else .0)
 
 func lights() -> void:
 	var disc := CylinderMesh.new()
 	disc.top_radius = .085
 	disc.bottom_radius = .085
 	disc.height = .012
+	disc.radial_segments = 8
+	disc.rings = 0
 	var bright := glow
-	bright.albedo_color = Color.WHITE
-	bright.emission_enabled = true
-	bright.emission = Color(1.,.93,.8)
-	bright.emission_energy_multiplier = 5.
 	for i in range(7):
 		for k in range(5):
 			show_mesh(disc,bright,Transform3D(Basis.IDENTITY,Vector3(-7.8+i*2.6,HIGH-.006,1.3+k*2.6)),false)

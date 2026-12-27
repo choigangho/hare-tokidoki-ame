@@ -184,12 +184,7 @@ func strip(kind: String,x: Vector2,a: Vector2,b: Vector2) -> void:
 func sheet(low: Vector3,high: Vector3,tint: Color) -> void:
 	var flat := PlaneMesh.new()
 	flat.size = Vector2(high.x-low.x,high.z-low.z)
-	var paint := StandardMaterial3D.new()
-	paint.albedo_color = tint
-	paint.roughness = .08
-	if tint.a<1.:
-		paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	show_mesh(flat,paint,Transform3D(Basis.IDENTITY,(low+high)*.5),false)
+	show_mesh(flat,glass(tint) if tint.a<1. else paint(tint,0.,9,.12),Transform3D(Basis.IDENTITY,(low+high)*.5),false)
 
 # --- 방 ---
 
@@ -268,13 +263,7 @@ func pane(low: Vector3,high: Vector3) -> void:
 	block("tile",low-Vector3(0,0,.03),high+Vector3(0,0,.03))
 
 func clear_glass() -> Material:
-	if not skins.has("glass"):
-		var paint := StandardMaterial3D.new()
-		paint.albedo_color = GLASS
-		paint.roughness = .04
-		paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		skins["glass"] = paint
-	return skins["glass"]
+	return glass(GLASS)
 
 # --- 계단실. 직원 층부터 객실 층까지 한 통으로 이어진다. ---
 
@@ -355,11 +344,7 @@ func guest_wing() -> void:
 func glass_front(low: Vector3,high: Vector3) -> void:
 	var flat := QuadMesh.new()
 	flat.size = Vector2(high.x-low.x,high.y-low.y)
-	var paint := StandardMaterial3D.new()
-	paint.albedo_color = Color(.12,.17,.2)
-	paint.roughness = .06
-	paint.metallic_specular = .8
-	show_mesh(flat,paint,Transform3D(Basis.IDENTITY,(low+high)*.5+Vector3(0,0,.01)),false)
+	show_mesh(flat,paint(Color(.12,.17,.2)),Transform3D(Basis.IDENTITY,(low+high)*.5+Vector3(0,0,.01)),false)
 
 func guest_room(x: float,y: float) -> void:
 	var b := x+ROOM_WIDE

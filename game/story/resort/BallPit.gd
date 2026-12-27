@@ -36,8 +36,8 @@ func _ready() -> void:
 	recall()
 	for i in range(spots.size()):
 		rids.append(make_ball(spots[i]))
-	far_set = show_set(12,6)
-	near_set = show_set(24,12)
+	far_set = show_set(7,3)
+	near_set = show_set(9,5)
 	for i in range(spots.size()):
 		draw_ball(i,false)
 	for r: float in [.25,.22,.17,.19,.11,.11]:
@@ -136,12 +136,11 @@ func show_set(around: int,rings: int) -> MultiMesh:
 	many.instance_count = spots.size()
 	many.visible_instance_count = 0
 	many.custom_aabb = AABB(Vector3(HarePlayroom.PIT.position.x-2.,-.2,-3.5),Vector3(8.8,2.6,11.))
-	var paint := ShaderMaterial.new()
-	paint.shader = load("res://story/resort/ball.gdshader")
-	paint.set_shader_parameter("level",LEVEL)
 	var shown := MultiMeshInstance3D.new()
 	shown.multimesh = many
-	shown.material_override = paint
+	# 묻힌 깊이는 세계 높이로 잰다.
+	shown.material_override = HareResortKit.paint(Color.WHITE,.05,8,0.)
+	(shown.material_override as ShaderMaterial).set_shader_parameter("sunk",global_position.y+LEVEL)
 	# 공 9천여 개가 등마다 그림자를 그리면 무겁다. 묻힌 만큼 어두운 것은 셰이더가, 몸에 지는 그늘은 shade() 가 맡는다.
 	shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(shown)
@@ -183,7 +182,7 @@ func keep(many: MultiMesh,slots: Array[int],seat: Dictionary,i: int,shown: bool)
 
 func hue_of(i: int) -> Color:
 	var hue: Color = HUES[absi(i*7919+i/13)%HUES.size()]
-	return (hue*(.9+.12*sin(i*1.7))).srgb_to_linear()
+	return (hue*(.9+.12*sin(i*1.7)))
 
 # --- 몸과 만나기 ---
 
