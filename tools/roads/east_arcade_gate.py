@@ -137,7 +137,7 @@ def gate(g,nodes):
     path=by['osm_1463673880.0:5']
     landing=entry['nodes'][1]
     ring=[[646.93,304.30],[654.50,308.60],[655.67,309.90],[657.52,308.55],
-          [659.22,306.36],[650.92,298.79],[649.25,299.75],[647.64,301.03]]
+          [659.22,306.36],[650.92,298.79],[649.25,299.75],[648.1,301.5]]
     arm=junction(g,nodes[landing],ring,source+' / south of underpass')
     arm(entry,0,[reverse(r) for r in entry['rows'][:9][::-1]],entry['nodes'][0])
     arm(path,6,[reverse(r) for r in path['rows'][:-20][::-1]],path['nodes'][0])

@@ -168,6 +168,16 @@ func run() -> void:
 				fails += 1
 				print("FRONTAGE BLOCK ",i," ",direction)
 			cross_path.reverse()
+	frontage = by_id["osm_1463673880.0:5"].rows
+	avenue_rows = by_id["osm_1033108545.0:7"].rows
+	for i in range(1,frontage.size()-1):
+		var crossing := PackedVector3Array([across(avenue_rows[i],.22),across(frontage[i],.33)])
+		for direction in 2:
+			turns += 1
+			if not walk_path(crossing):
+				fails += 1
+				print("TUNNEL FRONTAGE BLOCK ",i," ",direction)
+			crossing.reverse()
 	# Shop and park sidewalks share the road surface. Follow both kerbs,
 	# then turn off at each of the two GSI openings.
 	for route in [["road53:2","-road55:0"],["road53:2","road54","road61"],

@@ -173,7 +173,7 @@ def fit(g,nodes):
                 r[5:7]=np.round(q-(.14+.51*max(0,gap/.65)**2)*v,3).tolist()
     arrive(avenue,main,6,avenue['rows'][:-10])
     edge=[[591.42,255.28],[588.06,254.0],[586.94,252.24],[585.48,255.30],
-          [586.96,256.26],[590.08,257.86],[591.06,258.39],[592.25,256.89]]
+          [586.96,256.26],[590.08,257.86],[591.06,258.39],[592.5,255.96]]
     junction(g,nodes[kerb],edge,source)(branch,0,branch['rows'][8:],branch['nodes'][1])
     # GSI 2201 runs along the house fronts, not the OSM footway axis.
     # Share the actual carriageway vertices. Leave the two junction mouths
@@ -197,7 +197,11 @@ def fit(g,nodes):
     zebra['paving']=([r[5:7]+[r[2]] for r in avenue['rows'][len(path)-1:-1]]+
                      [main[5]+[nodes[centre][2]],edge[4]+[nodes[kerb][2]],
                       edge[3]+[nodes[kerb][2]]])
-    arrive(far,edge,6,far['rows'][:-10])
+    _tunnel_walk(trunk,far,by['osm_62102347.0:0'])
+    arrive(far,edge,6,far['rows'])
+    far['paving']=[trunk['rows'][-3][3:5]+[trunk['rows'][-3][2]],
+                   main[3]+[nodes[centre][2]],main[4]+[nodes[centre][2]],
+                   edge[5]+[nodes[kerb][2]],edge[6]+[nodes[kerb][2]]]
     # Ground samples stay near 4.9 across the road. Only the bank rises.
     fork=[[581.912,269.606],[583.503,270.85],[584.02,270.93],[584.629,269.265],
           [584.42,268.86],[582.85,267.92],[582.28,267.78],[581.12,269.03]]
@@ -287,3 +291,30 @@ def yard(g,nodes):
     upper['steps']=sum(r[7] for r in upper['rows'])
     lower['source']=upper['source']+' / '+source
     g.edges.extend([spur,lower])
+
+
+def _tunnel_walk(road,walk,crossing):
+    # The house-side boundary follows GSI 2201. Pair its two bends with
+    # the nearest kerb stations, keeping the portico and underpass mouths.
+    from shapely.geometry import Point
+    street=road['rows'][2:-2]
+    kerb=np.array([r[3:5] for r in street])
+    line=LineString(kerb)
+    along=np.r_[0,np.cumsum(np.linalg.norm(np.diff(kerb,axis=0),axis=1))]
+    outer=np.array([[646.726,298.498],[643.399,298.219],
+                    [609.174,268.656],[591.432,255.096]])
+    stations=[0.]
+    for p in outer[1:3]:
+        stations.append(along[np.argmin(abs(along-line.project(Point(p))))])
+    axis=outer[-1]-outer[-2]
+    stations.append(line.length+(outer[-1]-kerb[-1])@axis/np.linalg.norm(axis))
+    face=np.column_stack([np.interp(along,stations,col) for col in outer.T])
+    # The two corners of EPB_0311 sit on the survey line. Keep the
+    # walking surface clear of that footprint, easing into the next block.
+    face[:,1]+=np.interp(face[:,0],[633.,634.,639.5,641.],[0.,.16,.16,0.])
+    walk['rows']=walk['rows'][:2]+[section(p,r[3:5],r[2]) for p,r in zip(face,street,strict=True)]
+    walk['source']+=' / 2201 house fronts; EPB_0311 clearance and kerb grades estimated'
+    # Preserve separate elevations of the crossing and the curb landing.
+    road['paving']=[r[i:i+2]+[r[2]] for r,i in [
+        (street[0],3),(road['rows'][1],3),(crossing['rows'][2],3),
+        (crossing['rows'][1],3),(walk['rows'][1],5)]]

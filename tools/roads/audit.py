@@ -1127,9 +1127,16 @@ def check_arcade_gate(by):
     panels=[]
     for e in by.values():
         if 'RDCL 136' not in e['source']:continue
+        if 'paving' in e:panels.append(sh.Polygon(np.array(e['paving'])[:,:2]))
         if 'junction' in e:panels.append(sh.Polygon(e['junction']))
         panels.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
     surface=sh.union_all(panels)
+    road=np.array(by['osm_1033108545.0:7']['rows'])
+    walk=np.array(by['osm_1463673880.0:5']['rows'])
+    assert np.array_equal(road[2:-2,[3,4,2]],walk[2:-2,[5,6,2]])
+    survey=sh.LineString([(646.726,298.498),(643.399,298.219),
+                          (609.174,268.656),(591.432,255.096)])
+    assert sh.distance(sh.points(walk[2:-1,3:5]),survey).max()<.13
     # One block and the island where the two streets separate.
     assert surface.geom_type=='Polygon' and len(surface.interiors)==2
     assert 17<min(sh.Polygon(h).area for h in surface.interiors)<18
