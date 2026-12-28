@@ -1,6 +1,6 @@
 extends Node
 ## 소리. sound/ 의 임시 효과음(tools/pixel/move_sound.py)과 있던 발소리·옷 소리 녹음을 쓴다.
-const MORE := {"step":"res://assets/audio/story/step_concrete_%d.ogg","cloth":"res://assets/audio/story/cloth_%d.ogg"}
+const MORE := {"step":"res://assets/audio/story/step_concrete_%d.ogg","cloth":"res://assets/audio/story/cloth_%d.ogg","creak":"res://assets/audio/story/creak_%d.ogg","slide":"res://assets/audio/story/door_slide_%d.ogg","meow":"res://assets/audio/animals/meow_%d.ogg"}
 var pool := {}
 var loops := {}
 var n := 0
@@ -13,7 +13,7 @@ func fetch(path: String) -> AudioStream:
 
 func play(name: String,at := Vector3.INF,db := 0.,pitch := 1.) -> void:
 	n += 1
-	var s := fetch(MORE[name]%(n%8) if MORE.has(name) else "res://pixel/move/sound/%s.wav"%name)
+	var s := fetch(MORE[name]%(n%(2 if name in ["slide","meow"] else 8)) if MORE.has(name) else "res://pixel/move/sound/%s.wav"%name)
 	if not s: return
 	var p: Node
 	if at==Vector3.INF: p = AudioStreamPlayer.new()

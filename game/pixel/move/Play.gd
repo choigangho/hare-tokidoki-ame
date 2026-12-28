@@ -26,8 +26,10 @@ var was := {}
 var calm_cam := 0.
 var pilot: Node
 var veiled := true
-var life: Node               # 일상
+var life: Node3D             # 일상
 var scooter: Node3D
+var loose: Node3D            # 부딪히면 날아가는 상자들
+var first := false           # 1인칭
 var span := Vector2.ZERO       # 영상을 나눠 찍을 때 이 사이만 그린다
 
 func _ready() -> void:
@@ -38,6 +40,9 @@ func _ready() -> void:
 	ears = preload("res://pixel/move/Ears.gd").new(); add_child(ears)
 	cam = preload("res://pixel/move/Cam.gd").new(); cam.game = self; cam.near = .06; cam.set("far",700.); cam.fov = 60.; add_child(cam); cam.make_current()
 	nagi = preload("res://pixel/move/Nagi.gd").new(); nagi.game = self; nagi.position = Vector3(0,0,6); nagi.yaw = PI; add_child(nagi)
+	scooter = preload("res://pixel/move/Scooter.gd").new(); scooter.game = self; scooter.position = Vector3(4.2,0,3.2); scooter.yaw = -PI*.5; add_child(scooter)
+	loose = preload("res://pixel/move/Loose.gd").new(); loose.game = self; add_child(loose)
+	life = preload("res://pixel/move/Life.gd").new(); life.game = self; add_child(life)
 	cam.yaw = 0.; cam.focus = nagi.position+Vector3(0,1.4,0)
 	help(true)
 	var args := OS.get_cmdline_user_args()
@@ -96,9 +101,16 @@ func stick() -> Vector3:
 	return Vector3(v.x,0,v.y).rotated(Vector3.UP,cam.yaw)
 
 func act(what: String) -> void:
+	if life.press(what): return
 	if what=="help": help(over.keys.text==""); return
 	if what=="fight": return call_foes()
 	if what=="use" and opened() and not riding: nagi.ask("grab"); return
+	if what=="view": first = not first; return
+	if riding or scooter.state in ["mount","leave"]: scooter.act(what); return
+	if what=="use" and nagi.state=="free" and scooter.near(nagi.position): scooter.mount(nagi); return
+	if what=="use" and nagi.state=="free":
+		var s: Dictionary = life.here()
+		if s.size(): s.run.call(); return
 	if what in ["hit","sweep","rise","dodge"] and not riding: nagi.ask(what)
 
 func _process(delta: float) -> void:
@@ -121,17 +133,29 @@ func _process(delta: float) -> void:
 	for k: String in beat: beat[k] -= d
 	over.calm_to = 1. if slow<.6 and slow_for>0. else 0.
 	order(d)
-	nagi.step(d)
+	if nagi.state!="ride": nagi.step(d)
+	scooter.tick(d)
+	loose.tick(d)
+	life.tick(d)
+	nagi.show_head(not (first and riding))
 	for f in foes: if f.state!="out": f.step(d)
 	apart()
 	nagi.apron.tick(d)
 	fx.tick(d,delta,cam.position)
 	if cam.shots.is_empty()!=veiled: veiled = cam.shots.is_empty(); Foe.veil(veiled)
 	cam.tick(d,delta)
+	for f in foes: f.puppet.visible = f.state=="cine" or cam.shots.is_empty() or cam.position.distance_to(f.position+Vector3(0,1.,0))>2.3
 	over.tick(delta)
+	near_tip()
 	if fighting:
 		over.tip("E  두 다리로 집기" if opened() else "")
 		if foes.all(func(f: Node3D) -> bool: return f.beaten and f.state in ["lie","out"]): fighting = false; over.tip(""); yard.shut(false)
+
+func near_tip() -> void:
+	if fighting: return
+	if nagi.state!="free" or riding: return
+	var s: Dictionary = life.here()
+	over.tip("E  타기" if scooter.near(nagi.position) else ("E  "+s.label if s.size() else ""))
 
 ## 한 프레임에 여러 번 부르지 않게 박자를 센다
 func odd(every: float) -> bool:
@@ -175,6 +199,7 @@ func order(d: float) -> void:
 func apart() -> void:
 	var all: Array[Node3D] = [nagi]
 	all.append_array(foes)
+	for id: String in life.people: all.append(life.people[id])
 	for i in all.size():
 		for j in range(i+1,all.size()):
 			var a := all[i]; var b := all[j]
@@ -183,7 +208,9 @@ func apart() -> void:
 			var need: float = (a.wide*a.size+b.wide*b.size)*.95
 			if d.length()<need and d.length()>.001:
 				var k := d.normalized()*(need-d.length())
-				if i==0: b.position += k*.8; a.position -= k*.2
+				if i==0:
+					if j>foes.size(): a.position -= k      # 동네 사람은 밀지 않고 내가 비켜 간다
+					else: b.position += k*.8; a.position -= k*.2
 				else: b.position += k*.5; a.position -= k*.5
 
 func threat() -> Node3D:
@@ -301,9 +328,26 @@ func film_grab(n: Node3D,f: Node3D,u: Vector3) -> void:
 		return [base+d*2.6+s*(4.3-x*.3)+Vector3(0,.35,0),base+d*(1.4+x*.6)+Vector3(0,.75-x*.2,0),52.,-.05])
 	get_tree().create_timer(2.6).timeout.connect(func() -> void: over.band_to = 0.)
 
+## 뜀판에서 떴을 때: 옆에서 한 번 느리게
+func film_jump() -> void:
+	var s := scooter
+	var side: Vector3 = s.ahead().cross(Vector3.UP)*(1. if s.position.x>0. else -1.)
+	slowly(.38,.62); over.punch(.5)
+	var a: Vector3 = s.position+s.ahead()*5.5+side*4.2+Vector3(0,-1.1,0)
+	a.y = maxf(a.y,yard.ground(a)+.4)
+	cam.shot(.36,func(_x: float) -> Array: return [a,s.position+Vector3(0,.9,0),56.,.04])
+
 ## 평소 눈이 볼 곳
 func view(delta: float) -> Array:
 	calm_cam -= delta
+	if riding or scooter.state in ["mount","leave"]:
+		var s: Node3D = scooter
+		if calm_cam<0. and riding:
+			cam.yaw = lerp_angle(cam.yaw,lerp_angle(s.way,s.yaw,.5)+PI,1.-exp(-delta*(4.2 if s.v>2. else 1.2)))
+			cam.pitch = lerpf(cam.pitch,-.13-clampf(s.tilt,-.25,.3)*.8+(.0 if s.on else -.06),1.-exp(-delta*3.))
+		cam.tip = lerpf(cam.tip,s.lean*-.12,1.-exp(-delta*5.))
+		return [s.position+Vector3(0,1.12,0)+s.ahead()*clampf(s.v*.06,0.,1.1),3.5-clampf(s.v*.03,0.,.55)+(.8 if not s.on else 0.),62.+clampf(s.v,0.,24.)*.95]
+	cam.tip = lerpf(cam.tip,0.,1.-exp(-delta*5.))
 	var head: Vector3 = nagi.position+Vector3(0,1.35,0)
 	if fighting:
 		var mid := head; var many := 1.; var wide := 0.
@@ -321,4 +365,5 @@ func view(delta: float) -> Array:
 			var side: float = signf(angle_difference(a,cam.yaw))
 			cam.yaw = lerp_angle(cam.yaw,a+side*.75,1.-exp(-delta*.9)); cam.pitch = lerpf(cam.pitch,-.13,1.-exp(-delta*1.2))
 		return [mid,clampf(2.7+wide*.22,3.1,4.2),56. if slow>.6 else 48.]
-	return [head,3.6,60.]
+	if life.inside(nagi.position): return [head+Vector3(0,.12,0),2.3,66.,.35]
+	return [head,3.3,58.,.28]

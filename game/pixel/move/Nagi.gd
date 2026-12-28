@@ -16,6 +16,7 @@ var apron: Node3D
 var cine := {}
 var foot := 0.
 var last_step := 0
+var carry := Vector3.ZERO    # 스쿠터에서 뛰어내릴 때 남은 빠르기
 var plain := false            # 변신 전(일상)
 var gear: Array[Node3D] = []
 var tint := {}
@@ -98,6 +99,7 @@ func ask(what: String) -> void:
 	want = what; fresh = .28
 
 func live(delta: float) -> void:
+	if carry!=Vector3.ZERO: position += carry*delta; carry = carry.move_toward(Vector3.ZERO,delta*9.)
 	fresh -= delta; linger -= delta; parry -= delta; counter -= delta; safe -= delta
 	if fresh<0.: want = ""
 	if visor: visor.emission_energy_multiplier = lerpf(visor.emission_energy_multiplier,1.3+(1.6 if counter>0. else 0.),1.-exp(-delta*10.))
@@ -241,7 +243,7 @@ func trail(delta: float) -> void:
 		var h: float = move.hits[0][0]
 		if t>h-.1 and t<h+.12: game.fx.streak("n"+move.trail,puppet.spot(move.trail),Color(1.,.62,.2),.13)
 	else: super(delta)
-	if state=="act" and title in ["twofeet","palm"] and t>.12 and t<.32 and stop<=0. and game.odd(.028): game.fx.ghost(puppet)
+	if state=="act" and title in ["twofeet","palm","rider"] and t>.1 and t<.36 and stop<=0. and game.odd(.028): game.fx.ghost(puppet)
 
 func take(kind: String,way: Vector3,_pain: float,hold: float) -> void:
 	hp = 1e9
@@ -344,3 +346,8 @@ func chopsticks(f: Node3D) -> void:
 		if x<1.5: yaw = (c.ang if c.has("ang") else ang)+PI
 		puppet.pose = Moves.still(p)
 		if f.state=="cine": f.puppet.pose = Moves.still(q)}
+
+## 1인칭으로 볼 때 머리에 쓴 것을 감춘다
+func show_head(on: bool) -> void:
+	for g in gear:
+		if g.get_parent().get_parent().bone_name=="Head": g.visible = on

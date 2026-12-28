@@ -33,6 +33,7 @@ func _ready() -> void:
 	skins.append(m); m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER; m.distance_fade_min_distance = 1.2; m.distance_fade_max_distance = 2.9
 	# 얼굴 자리에 흰 판 하나. 무엇이 될지는 나중에
 	plate = StandardMaterial3D.new(); plate.albedo_color = Color("e8e2d6"); plate.roughness = .5; plate.emission_enabled = true; plate.emission = Color("ffb060"); plate.emission_energy_multiplier = 0.
+	skins.append(plate); plate.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER; plate.distance_fade_min_distance = 1.2; plate.distance_fade_max_distance = 2.9
 	var mask := MeshInstance3D.new(); var s := SphereMesh.new(); s.radius = .105; s.height = .25; mask.mesh = s; mask.material_override = plate
 	mask.position = Vector3(0,1.69,.075); mask.scale = Vector3(.95,1.,.62); puppet.wear("Head",mask)
 	if big:

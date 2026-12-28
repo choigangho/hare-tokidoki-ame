@@ -13,7 +13,7 @@ def run(args, limit):
         try: subprocess.run(args, stdout=log, stderr=subprocess.STDOUT, timeout=limit)
         except subprocess.TimeoutExpired: print("시간 초과")
         log.seek(0); s = log.read()
-    return list(dict.fromkeys(re.findall(r"^.*(?:SCRIPT ERROR|Parse Error|SHADER ERROR|Invalid|\[몰기\]).*(?:\n +at.*)?", s, re.M)))[:10]
+    return list(dict.fromkeys(re.findall(r"^.*(?:SCRIPT ERROR|Parse Error|SHADER ERROR|Invalid|\[몰기\]).*(?:\n +at.*)?", s, re.M)))[:200 if os.environ.get("PATHLOG") else 10]
 
 
 # 이 시험장만 떼어 낸 작은 프로젝트. 마을 자료를 하나도 읽지 않아 금방 켜진다.

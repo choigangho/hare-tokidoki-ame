@@ -103,6 +103,8 @@ func tick(delta: float) -> void:
 	else:
 		var long: float = length[clip]
 		var now := fposmod(at,long) if loops else clampf(at,0.,long-.001)
+		# 동작에 없는 뼈에 지난 기울기가 쌓이지 않게 처음 자세에서 시작한다
+		for i in rest_local.size(): skeleton.set_bone_pose_rotation(i,rest_local[i].basis.get_rotation_quaternion())
 		player.play(clip)
 		player.seek(now,true)
 		for i in turns.size(): turns[i] = skeleton.get_bone_pose_rotation(i)

@@ -24,6 +24,7 @@ func key(name: String,on: bool) -> void:
 	Input.parse_input_event(e)
 
 func tick(delta: float) -> void:
+	if game.riding and OS.has_environment("PATHLOG") and fmod(game.clock,.5)<delta: print("[몰기] %.1f %s v%.1f d%.0f y%.2f %s %s"%[game.clock,game.scooter.position.snapped(Vector3.ONE*.1),game.scooter.v,game.scooter.drift,game.scooter.yaw,game.scooter.on,words[i]])
 	for u: Array in up.duplicate():
 		u[1] -= delta
 		if u[1]<=0.: key(u[0],false); up.erase(u)
@@ -48,6 +49,35 @@ func tick(delta: float) -> void:
 		if w.begins_with("near:"):
 			var f: Node3D = game.nagi.pick(20.)
 			if f and f.position.distance_to(game.nagi.position)<=float(w.substr(5)): next(); continue
+			return
+		if w.begins_with("ride:"):        # ride:x,z  그 자리 쪽으로 손잡이를 돌리며 달린다(W 는 따로)
+			var v := w.substr(5).split_floats(","); var c: Node3D = game.scooter
+			var d := Vector2(v[0]-c.position.x,v[1]-c.position.z)
+			var off := angle_difference(c.way,atan2(d.x,d.y))
+			steer("A",off>.05); steer("D",off<-.05)
+			if d.length()<(v[2] if v.size()>2 else 4.): steer("A",false); steer("D",false); next(); continue
+			return
+		if w.begins_with("tour:"):        # tour:x,z;x,z;…  모퉁이 앞에서 늦추고 미끄러뜨리며 따라 달린다
+			var c: Node3D = game.scooter; var pts := w.substr(5).split(";")
+			if leg>=pts.size(): leg = 0; steer("A",false); steer("D",false); steer("Space",false); steer("S",false); next(); continue
+			age = 0.
+			var here := pts[leg].split_floats(",")
+			var d := Vector2(here[0]-c.position.x,here[1]-c.position.z)
+			if d.length()<clampf(c.v*.36,2.,6.): leg += 1; continue
+			var off := angle_difference(c.yaw if c.drift==0. else lerp_angle(c.way,c.yaw,.45),atan2(d.x,d.y))
+			var slide: bool = c.drift!=0. and absf(off)>.12 or absf(off)>.5 and c.v>8.5
+			steer("A",off>.04); steer("D",off<-.04); steer("Space",slide)
+			var turn := 0.
+			if leg+1<pts.size():
+				var then := pts[leg+1].split_floats(","); turn = absf(angle_difference(atan2(d.x,d.y),atan2(then[0]-here[0],then[1]-here[1])))
+			var fast: bool = c.v>12.5 and (turn>.6 and d.length()<13. or absf(off)>.9)
+			steer("W",not fast); steer("S",fast)
+			return
+		if w=="on":
+			if game.riding: next(); continue
+			return
+		if w=="land":
+			if game.scooter.on: next(); continue
 			return
 		if w=="warn":
 			for f: Node3D in game.foes:
@@ -78,6 +108,11 @@ func tick(delta: float) -> void:
 			return
 		key(w,true); up.append([w,.06]); next()
 	if i>=words.size(): get_tree().quit()
+
+var steering := {}
+var leg := 0
+func steer(k: String,want: bool) -> void:
+	if steering.get(k,false)!=want: key(k,want); steering[k] = want
 
 func next() -> void: i += 1; age = 0.
 ## win: 남은 상대를 다 눕힐 때까지 잘하는 사람처럼 싸운다

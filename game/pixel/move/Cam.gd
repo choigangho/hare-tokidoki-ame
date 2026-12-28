@@ -35,6 +35,17 @@ func tick(slow: float,delta: float) -> void:
 			if shots.is_empty(): back = .55; from = transform; from_fov = fov
 		tremble()
 		return
+	if game.first and game.riding:
+		var s: Node3D = game.scooter
+		var b0: Basis = s.global_basis*Basis(Vector3.BACK,-s.lean*.55)
+		var eye0: Vector3 = s.global_transform*s.body.transform*Vector3(0,1.47,-.06)
+		position = eye0
+		var to: Vector3 = b0*Vector3(sin(s.steer*.28+s.drift*-.12),-.33,1.)
+		basis = Basis.looking_at(to,(b0*Vector3.UP).normalized())
+		fov = lerpf(fov,74.+clampf(s.v,0.,24.)*.7+kick,1.-exp(-delta*8.))
+		yaw = s.yaw+PI; focus = s.position+Vector3(0,1.1,0)
+		tremble()
+		return
 	var want: Array = game.view(delta)          # [보는 곳, 거리, 각]
 	focus = focus.lerp(want[0],1.-exp(-delta*(9. if not game.riding else 16.)))
 	away = lerpf(away,want[1],1.-exp(-delta*4.))
@@ -48,6 +59,7 @@ func tick(slow: float,delta: float) -> void:
 	inside = lerpf(inside,free,1.-exp(-delta*(20. if free<inside else 4.)))
 	eye = focus.lerp(eye,maxf(.12,inside))
 	eye.y = maxf(eye.y,game.yard.ground(eye)+.15)
+	if game.life.inside(game.nagi.position): eye.y = minf(eye.y,2.6)
 	position = eye
 	look(focus,tip)
 	fov = lerpf(fov,want[2]+kick,1.-exp(-delta*9.))

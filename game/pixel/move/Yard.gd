@@ -216,6 +216,29 @@ func roads() -> void:
 		if absf(x)>7.: block(Vector3(x,.02,0),Vector3(1.8,.012,.1),"d8cfbe",0.,.002)
 		block(Vector3(x,slope(x,62)+.03 if absf(x)>33. else LOW+.02,62),Vector3(1.8,.012,.1),"d8cfbe",0.,.002)
 
+	# 길가 가로등과 난간: 달릴 때 빠르기가 느껴지게
+	for i in 24:
+		for lane: Array in [[-46.8,8.+i*7.,1.],[46.8,8.+i*7.,-1.]]:
+			if lane[1]<60.: lamp(Vector3(lane[0],slope(lane[0],lane[1]),lane[1]),PI*.5*lane[2])
+		var x := -40.+i*8.
+		if x<42.: lamp(Vector3(x,LOW,67.),PI)
+	for x: float in [-37.3,37.3]:
+		for i in 14:
+			var z := 11.+i*3.2
+			if z>54.: continue
+			var y := slope(x,z)
+			block(Vector3(x,y+.35,z),Vector3(.12,.7,.12),"b9b2a8"); 
+			var y2 := slope(x,z+3.2)
+			var n := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3(.06,.2,3.25); n.mesh = b; n.material_override = color("cfc7ba"); add_child(n)
+			n.position = Vector3(x,(y+y2)*.5+.6,z+1.6); n.rotation.x = atan2(y-y2,3.2)
+			wall(x-.12,z,x+.12,z+3.2,y+.9,y2-.5)
+
+func lamp(at: Vector3,turn: float) -> void:
+	block(at+Vector3(0,2.6,0),Vector3(.13,5.2,.13),"77716e")
+	var out := Vector3(sin(turn),0,cos(turn))
+	block(at+Vector3(0,5.15,0)+out*.7,Vector3(.09,.09,1.5),"77716e",turn)
+	block(at+Vector3(0,5.05,0)+out*1.35,Vector3(.26,.1,.5),"ffe9b8",turn)
+
 func shop(x0: float,x1: float,north: bool,high: float,name: String,door := INF,wide := 1.4,deep := 6.) -> void:
 	var z := -5.6 if north else 5.6
 	var s := -1. if north else 1.
