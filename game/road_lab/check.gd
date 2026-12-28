@@ -277,21 +277,23 @@ func run() -> void:
 				fails += 1
 				print("PIER TURN BLOCK ",points[0]," ",direction)
 			pier_path.reverse()
-	# Trace the two sides from one junction to the next, including
-	# the diagonal paths between the waterfront trees.
+	# Shared pavements have route guides, not independent road edges.
+	# Preserve the existing through-link walks and cover every other
+	# physical strip, including short branches and dead ends.
+	var margin_count := 0
 	for edge in lab.edges:
-		if not edge.has("end_mouth"):
+		if edge.has("on_paving"):
 			continue
 		for side in [.15,.85]:
-			var quay_path := PackedVector3Array()
-			for i in range(edge.rows.size()):
-				quay_path.append(tread_point(edge,i,side))
+			var margin := margin_path(edge,side,by_id)
 			for direction in 2:
 				turns += 1
-				if not walk_path(quay_path):
+				margin_count += 1
+				if not walk_path(margin):
 					fails += 1
-					print("QUAY BLOCK ",edge.id," ",side," ",direction)
-				quay_path.reverse()
+					print("MARGIN BLOCK ",edge.id," ",side," ",direction)
+				margin.reverse()
+	print("MARGIN DIRECTIONS ",margin_count," TOTAL FAILURES ",fails)
 	# Follow the two different paths around the arcade entrance and
 	# the narrow lane to the raised bank. Negative traversal swaps sides.
 	for keys in [["gsi_rdcl_136.0:0","gsi_rdcl_136.0:1","-gsi_rdcl_136.0:2"],
@@ -1421,6 +1423,34 @@ func run() -> void:
 				trace.reverse()
 	print("CROSSING DIRECTIONS ",turns," TOTAL FAILURES ",fails)
 	quit(1 if fails else 0)
+
+func margin_path(edge: Dictionary,side: float,by_id: Dictionary) -> PackedVector3Array:
+	var path := PackedVector3Array()
+	var rows: Array = edge.rows
+	for i in rows.size():
+		if edge.has("end_mouth"):
+			path.append(tread_point(edge,i,side))
+		elif i == 0 and edge.get("shared_start",false):
+			# A guide at a shared node has no physical width. Follow the
+			# centre of the apron, then the actual edge from its mouth.
+			path.append(lab.point(rows[0]))
+			if edge.id == "LN020:pier":
+				# The pier wraps around a concave notch.
+				path.append(lab.point(rows[0]).lerp(lab.point(rows[1]),.67))
+		elif (edge.id == "north-steps" and i == rows.size()-1) or (i == 0 and edge.id in ["north-left","north-right"]):
+			# The 17th riser is also the split. Cross onto the actual
+			# tread, where the two wing panels still share one point.
+			var upper: Array = by_id["north-left"].rows
+			var t := side if edge.id != "north-right" else .97
+			var p := across(upper[0],t).lerp(across(upper[1],t),.4)
+			p.y = upper[0][2]
+			path.append(p)
+		else:
+			if i == 2 and edge.has("mouth") and rows[i][7]:
+				# Pass the lip before heading to the middle of the tread.
+				path.append(approach(edge,side))
+			path.append(tread_point(edge,i,side))
+	return path
 
 func tread_point(edge: Dictionary,index: int,side: float) -> Vector3:
 	var rows: Array = edge.rows
