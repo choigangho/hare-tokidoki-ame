@@ -490,6 +490,8 @@ class Graph:
         east_cross_lane.fit(self,nodes)
         import east_passage
         east_passage.fit(self,nodes,houses)
+        from rail_front import gate_walk
+        gate_walk(self,nodes)
         import east_viaduct
         east_viaduct.fit(self,nodes)
         import east_market_crossing

@@ -930,6 +930,7 @@ func run() -> void:
 			["F066:east","-F066:east-end","F066:west-end","-F066:west"],
 			["F061:yard","-F060:toe","-F066:entry","F066:stair","F066:deck"],
 			["-F066:view","F066:west-end","-F066:west","F066:stair","F066:deck"],
+			["osm_679824251.0","osm_679824250.0","osm_307662526.0"],
 			["-F047:limit","-F060:drive","F060:rock"],
 			["-road14:north","-F060:drive","-F060:rise","-F066:entry"],
 			["F061:yard","-F060:toe","F060:rise","F060:rock"],

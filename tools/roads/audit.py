@@ -2988,6 +2988,14 @@ def check(d):
     assert apron.is_valid and apron.area>1
     assert not any(apron.intersection(sh.Polygon(p).buffer(0)).area>1e-6 for _,_,p,_ in d['houses'])
     lower,upper=by_id['osm_307662526.0'],by_id['osm_307662550.0']
+    entry=by_id['osm_679824251.0']['rows']
+    gate=by_id['osm_679824250.0']['rows']
+    assert entry[-1]==gate[0] and gate[-1]==lower['rows'][0]
+    path=np.array(entry[1:-1]+gate+lower['rows'][1:5])
+    widths=np.linalg.norm(path[:,3:5]-path[:,5:7],axis=1)
+    assert 3.5<min(widths)<3.7 and np.all(np.diff(widths[3:])>0)
+    assert sh.Polygon(np.vstack((path[:,3:5],path[::-1,5:7]))).is_valid
+    assert np.all(np.diff(path[:,2])>=0)
     # F119: the outer margins diverge slightly toward the two pillars.
     banks=np.array(lower['rows'][4:30])
     spans=np.linalg.norm(banks[:,3:5]-banks[:,5:7],axis=1)

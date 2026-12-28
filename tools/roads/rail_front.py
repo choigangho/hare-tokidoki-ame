@@ -306,3 +306,32 @@ def bus_stop(g):
     start=reverse(guide['rows'][-1])
     branch.update(source=src,kind='찻길',rows=[start,goal],shared_start=True,
                   nodes=[main['nodes'][1],branch['nodes'][1]],keep_sections=True,estimated=True)
+
+
+def gate_walk(g,nodes):
+    """F046/126. Keep one passage on the EPB_0862 axis up to the stair apron."""
+    from east_switchback import relocate
+    by={e['id']:e for e in g.edges}
+    if 'osm_679824250.0' not in by:return
+    entry,gate,flight=[by[k] for k in ('osm_679824251.0','osm_679824250.0','osm_307662526.0')]
+
+    def cut(x,y,z,half_x,half_y):
+        return section((x-half_x,y-half_y),(x+half_x,y+half_y),z)
+
+    # The roof spans about 5 m. F046 looks back past the west jamb;
+    # the opposite jamb is outside the frame. Allow for both door leaves.
+    rows=[cut(462.05,236.90,14.24,1.72,.55),
+          cut(461.62,238.22,14.31,1.71,.55),
+          cut(461.14,239.72,14.32,1.73,.55),
+          cut(460.94,240.35,14.32,1.85,.59),
+          cut(460.74,240.96,14.323,2.14,.67),
+          cut(460.51,241.69,14.326,2.342,.715)]
+    for n,r in zip(gate['nodes'],(rows[0],rows[-1])):
+        relocate(g,nodes,n,r[:3])
+    entry['rows'][2:]=[cut(462.27,236.14,14.11,2.01,.69),rows[0]]
+    gate.update(rows=rows,keep_sections=True,estimated=True,
+                source='field: F046/126 + EPB_0862 axis / DEM1, opening estimated')
+    entry['source']+=' / F046 gate approach estimated'
+    flight['rows'][:3]=[rows[-1],cut(460.06,242.94,14.51,2.75,.84),
+                        cut(459.57,244.27,14.74,3.16,.965)]
+    flight['source']+=' / F046 apron estimated'
