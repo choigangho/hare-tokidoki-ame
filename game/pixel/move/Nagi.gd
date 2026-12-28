@@ -90,7 +90,7 @@ var full_flow: StandardMaterial3D
 var dry: StandardMaterial3D
 const ROAD := [[-.165,1.0,-.02],[-.198,.9,-.01],[-.196,.74,.0],[-.17,.56,.0],[-.158,.48,-.012],[-.16,.36,-.03],[-.142,.2,-.045],[-.128,.1,-.06],[-.118,.035,-.095]]
 func broth() -> void:
-	dry = flat(Color("1c2545")); full_flow = flat(Color("ffa52e")); full_flow.emission_enabled = true; full_flow.emission = Color("ff9320"); full_flow.emission_energy_multiplier = 3.
+	dry = flat(Color("1c2545")); full_flow = flat(Color("f07a14")); full_flow.emission_enabled = true; full_flow.emission = Color("ff6a08"); full_flow.emission_energy_multiplier = 1.7
 	var tank := CylinderMesh.new(); tank.top_radius = .03; tank.bottom_radius = .033; tank.height = .11
 	lump(tank,Vector3(-.178,1.05,-.03),visor,"pelvis")
 	for i in 40:

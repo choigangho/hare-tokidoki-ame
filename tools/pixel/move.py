@@ -2,7 +2,7 @@
     python3 tools/pixel/move.py film 놀이이름 나올파일.mp4 [--res 1280x720] [--fps 30] [--jobs 3]   소리까지 담은 영상(시간을 나눠 함께 찍는다)
     python3 tools/pixel/move.py film 놀이이름 나올파일.mp4 --span 3,6                                그 사이만
     python3 tools/pixel/move.py try 놀이이름                                                      그림 없이 빨리(오류와 막힘만)"""
-import argparse, os, re, subprocess, sys, tempfile, time
+import argparse, os, re, shutil, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent)); from shoot import godot, GAME
@@ -26,7 +26,7 @@ def pack(to, res="1280x720", link=True):
     for part in PARTS:
         d = to / part; d.parent.mkdir(parents=True, exist_ok=True)
         if link and not d.exists(): d.symlink_to(GAME / part)
-        elif not link: subprocess.run(["rsync", "-a", "--exclude=*.import", f"{GAME / part}/", f"{d}/"], check=True)
+        elif not link: shutil.copytree(GAME / part, d, ignore=shutil.ignore_patterns("*.import"), dirs_exist_ok=True)
     c = GAME / ".godot"
     if link:
         for n in ("global_script_class_cache.cfg", "uid_cache.bin", "imported"):

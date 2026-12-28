@@ -74,7 +74,7 @@ func poses(said: String) -> void:
 	get_tree().quit()
 
 func help(on: bool) -> void:
-	over.keys.text = "WASD 걷기 · Shift 달리기 · 마우스 둘러보기\nJ·왼쪽 단추 때리기(이어서 네 번, 달리면서 누르면 두 발 차기)\nK·오른쪽 단추 흘리기 · I 차올리기(띄운 뒤 J 로 따라 뛰기) · Space 구르기\nE 비틀거리는 상대를 두 다리로 집기 · F 상대 부르기 · H 안내 접기" if on else ""
+	over.keys.text = "WASD 걷기 · Shift 달리기 · 마우스 둘러보기 · E 말 걸기, 앉기, 타기\nF 상대 부르기 · J·왼쪽 단추 때리기(뒤에 있으면 돌아보지 않고 참) · K·오른쪽 단추 잡아 치우기\n걸어가는 동안에는 저절로 비켜 감 · 혼자 남은 상대가 비틀거리면 E 마무리 차기\nI 차올리기 · Space 구르기, 스쿠터에서는 미끄러뜨리기 · V 시점 · H 안내 접기" if on else ""
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
