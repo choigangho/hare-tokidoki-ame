@@ -398,6 +398,9 @@ class Graph:
                 poly[0]=poly[-1]=[149.34,61.86]
                 poly[-2]=[147.42,68.75]
                 b=dict(b,poly=poly)
+            if b['id']=='B2284' and any(e['id']=='R33w' for e in self.edges):
+                from red_fork import red_outline
+                b=dict(b,poly=red_outline(b['poly']))
             if b['id']=='B2381':
                 from field import bath_outline
                 b=dict(b,poly=bath_outline(b['poly']))

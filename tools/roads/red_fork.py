@@ -30,6 +30,20 @@ def garden():
     return rows
 
 
+def red_outline(poly):
+    # Main RedHome.front_frame / doorway, in east,north. Only replace
+    # the two faces visible from N288. Keep the mapped rear of B2284.
+    corner=np.array([95.65,72.90])
+    along=np.array([-.391,.920])
+    along/=np.linalg.norm(along)
+    face=corner+1.96*along
+    jamb=face+.55*np.array([along[1],-along[0]])
+    # At h090 the corner projects just right of the frame centre.
+    # Keep the doorway fixed and bring only the toe toward the lane.
+    return [poly[0],[97.927,73.480],[95.65,72.62],face.round(3).tolist(),
+            jamb.round(3).tolist(),(jamb+1.68*along).round(3).tolist(),*poly[2:]]
+
+
 def doorstep():
     # N288 h090 down and h045: the low side wall stops below the last
     # few treads. Only the left bank fans out towards the bicycle.
@@ -42,7 +56,12 @@ def doorstep():
         (93.79,73.37,30.39),(93.77,73.57,30.50),(93.75,73.77,30.62),
         (93.54,73.94,30.73),(93.48,74.14,30.84),(93.45,74.34,30.96)]):
         rows.append(s([x,y],[94.79-.022*i,72.30+.198*i],z,1))
-    rows.append(s([93.36,75.25],[94.48,75.40],30.96))
+    # The wall bends toward the bicycle. The recessed door faces the
+    # landing from its east side rather than straight down the steps.
+    rows.extend([s([93.33,74.81],[94.79,74.79],30.96),
+                 s([93.60,75.40],[95.24,75.02],30.96),
+                 s([93.86,75.97],[94.93,75.81],30.96),
+                 s([94.10,76.48],[94.69,76.36],30.96)])
     return rows
 
 
@@ -63,7 +82,7 @@ def fit(g,nodes):
     src='N288 h315 p-25/p0, GardenSteps + GSI 2201 / upper stairs estimated'
     arms=junction(g,nodes[joint],ring,src,[0,2,4,7])
     for name,side,tail,ref in [('garden:hill',0,garden(),src),
-                               ('garden:door',2,doorstep(),'N288 h090/h045 / estimated porch steps')]:
+                               ('garden:door',2,doorstep(),'N288 h090/h045 / RedHome doorway / estimated porch steps and landing')]:
         edge=dict(id=name,kind='계단',layer=0)
         arms(edge,side,tail,node(tail[-1][:3]))
         set_rows(edge,edge['rows'],ref)

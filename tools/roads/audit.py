@@ -2909,6 +2909,13 @@ def check(d):
     assert [hill['steps'],door['steps']]==[41,12]
     assert not any(r[7] for r in hill['rows'][15:17])
     check_garden_flight(hill)
+    # N288: check the rebuilt house frame, not the superseded survey door.
+    landing=sh.union_all(bands(door)[-3:])
+    assert landing.covers(sh.Point(94.77,75.57))
+    assert landing.distance(sh.Point(95.06,75.69))<.12
+    red=sh.Polygon(next(h[2] for h in d['houses'] if h[0]=='B2284'))
+    assert red.distance(landing)>.05
+    assert red.exterior.distance(sh.Point(95.06,75.69))<.01
     assert lane['rows'][-1]==by_id['R33w']['rows'][0]
     assert np.all(np.diff(np.array(lane['rows'][1:])[:,2])<0)
     approach=np.array(by_id['road33']['rows'])

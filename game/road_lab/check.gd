@@ -1099,6 +1099,18 @@ func run() -> void:
 					fails += 1
 					print("STAIR ROUTE BLOCK ",pair," ",side," ",direction)
 				trace.reverse()
+	# N288 porch: turn right to approach the recessed door.
+	var red_approach := PackedVector3Array()
+	var red_steps: Dictionary = by_id["garden:door"]
+	for i in range(1,red_steps.rows.size()-1):
+		red_approach.append(tread_point(red_steps,i,.5))
+	red_approach.append(Vector3(94.77,30.96,-75.57))
+	for direction in 2:
+		turns += 1
+		if not walk_path(red_approach):
+			fails += 1
+			print("N288 DOOR BLOCK ",direction)
+		red_approach.reverse()
 	# Cross both halves of the square, including the former roof site.
 	var arcade: Dictionary = by_id["osm_465927337.0:5"]
 	var square: Dictionary = by_id["osm_663081894.0:0"]
