@@ -1470,6 +1470,25 @@ def check_ridge530(by):
     assert max(r[2] for r in south['rows'] if 470<r[1]<475)<57.2
 
 
+def check_crest706(by):
+    from scipy.ndimage import map_coordinates
+    e=by['osm_308828080.0:1']
+    assert e['estimated'] and e['steps']==28
+    r=np.array(e['rows'])[1:31]
+    assert r[1:-1,7].all() and not r[1:-1,8].any()
+    assert (np.diff(r[:,0])>0).all()
+    drop=-np.diff(r[:-1,2])
+    assert drop.min()>=.1499 and drop.max()<=.1701
+    # Sample the whole walk from the upper landing, not just the
+    # tread centres used for the constrained fit.
+    x=np.arange(694.5,710.,.05)
+    y=np.interp(x,r[:,0],r[:,1])
+    with np.load(Path(__file__).parents[1]/'world/data/east_pagoda/dem.npz') as data:
+        h=map_coordinates(data['h']*.01,[y-100,x-370],order=1)
+    err=np.abs(r[np.searchsorted(r[:,0],x,side='right')-1,2]-h)
+    assert err.mean()<.10 and err.max()<.33
+
+
 def check_garden730(by):
     from scipy.ndimage import map_coordinates
     west=by['osm_679798404.0']
@@ -2477,6 +2496,7 @@ def check(d):
     assert {'F072-GSI','F078-bell-est'}<={h[0] for h in d['houses']}
     check_offset566(by_id)
     check_ridge530(by_id)
+    check_crest706(by_id)
     check_garden730(by_id)
     check_parking826(by_id)
     check_corner469(by_id)

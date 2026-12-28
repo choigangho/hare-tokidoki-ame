@@ -126,9 +126,21 @@ def fit(g,nodes):
     tail=noses([r[-1][3:5],high[5]],[r[-1][5:7],high[4]],r[-1][2],21.96,
                [(1,.08),(7,.51),(14,.94)])
     cap(ridge,high,4,r+tail)
-    tail=noses([high[0],[699.735,565.887],[701.42,565.72],[705.33,564.85],[710.68,563.29]],
-               [high[1],[700.255,563.315],[701.483,563.818],[710.12,561.32]],
-               21.96,17.48,[(1,.039),(12,.34),(21,.60),(28,.958)])
+    # At the 2221/2201 seam the south bank turns first. The north edge
+    # still runs straight past the corner of EPB_0109. Use centre DEM1
+    # stations, avoiding the drop outside the north bank at EPB_0108.
+    tail=noses([high[0],[699.735,565.887],[702.573,565.671],[710.68,563.251]],
+               [high[1],[700.255,563.315],[701.483,563.818],[710.12,561.146]],
+               21.96,17.48,[(1,.024),(5,.106),(11,.263),(16,.42),
+                            (20,.53),(23,.63),(26,.792),(28,.955)])
+    # Regularized DEM1 fit at the 28 tread midpoints, retaining the two
+    # landings and bounding each drop to 15–17 cm. These are estimates.
+    levels=[21.790,21.620,21.450,21.280,21.110,20.941,20.773,
+            20.606,20.442,20.281,20.124,19.970,19.819,19.669,
+            19.519,19.369,19.219,19.069,18.918,18.765,18.611,
+            18.455,18.299,18.142,17.981,17.817,17.649,17.480]
+    for row,z in zip(tail[:-1],levels,strict=True):row[2]=z
+    g.mark_paired_margins(tail)
     for r in down['rows']:
         if r[0]<711:continue
         r[2]=round(17.48-(r[0]-710.4)*1.262/14.98,3)
@@ -137,3 +149,4 @@ def fit(g,nodes):
     crest(down,0,tail,down['nodes'][1])
     for e in (south,north,blind,ridge,down,east,link,yard):
         e.update(estimated=True,source=src if e is not yard else e['source'],steps=sum(r[7] for r in e['rows']),keep_sections=True)
+    down['source']='field: GSI 2221 to 2201 / DEM1 centre profile, estimated risers'
