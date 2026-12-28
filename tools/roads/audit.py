@@ -2712,6 +2712,10 @@ def check(d):
     kerb+=drive[-1]['rows'][1:7]
     foot=by_id['osm_465895939.0:4']['rows']
     assert [r[5:7]+[r[2]] for r in kerb]==[r[5:7]+[r[2]] for r in reversed(foot)]
+    quay=np.array(by_id['osm_308674460.0:2']['rows'][:-1])
+    for col in (3,5):
+        assert np.min(np.linalg.norm(quay[:,:2]-quay[:,col:col+2],axis=1))>.45
+    assert by_id['osm_308674460.0:1']['rows'][-1]==quay[0].tolist()
     port=[*drive,*(by_id["harbour555:"+k] for k in ("north","south","row","shops")),by_id["osm_308674460.0:3"],by_id["return:289"],by_id["gsi_rdcl_289.0:east"],by_id['gsi_rdcl_289.0'],by_id['osm_308674460.0:1'],by_id['osm_308674460.0:2'],
           by_id['gsi_rdcl_279.0:0'],by_id['gsi_rdcl_279.0:1'],by_id['join112'],by_id['gsi_rdcl_283.0'],by_id['osm_465895939.0:4'],
           by_id['osm_663081894.0:1'],by_id['osm_480657394.0:2'],by_id['osm_308674460.0:0'],

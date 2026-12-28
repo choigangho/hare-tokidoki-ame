@@ -148,10 +148,16 @@ def fit(g,nodes):
     junction_top=[[570.44,180.01],[570.871,179.274],[569.89,178.773],[569.45,179.42]]
     cap(nodes,lane,junction_top,2,lane['rows'][:187])
     arm=junction(g,nodes[tee],junction_top,source,[0,1,2])
-    edge=back['rows'][16]
+    # The old OSM trace grazes EPB_0732. Use the paired GSI edges,
+    # retaining the slight change of direction at the 2221 endpoints.
+    edge=s([573.205,181.946],[573.76,180.98],2.413)
     relocate(g,nodes,stub['nodes'][1],edge[:3])
     arm(stub,0,[s([571.72,181.12],[572.32,180.05],2.404),edge],stub['nodes'][1])
-    back['rows']=back['rows'][16:]
+    back['rows']=[edge,
+        s([575.762,183.374],[576.29,182.481],2.426),
+        s([577.22,184.23],[577.735,183.394],2.435),
+        s([581.00,186.45],[581.51,185.61],2.46),
+        back['rows'][-1]]
     edge=s([572.87,175.39],[571.95,175.01],2.34)
     relocate(g,nodes,upper_link['nodes'][0],edge[:3])
     upper_link['nodes'].reverse()
