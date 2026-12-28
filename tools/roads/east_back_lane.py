@@ -107,7 +107,22 @@ def fit(g,nodes):
     tail=noses([main[0],[652.848,544.665],[654.549,547.138]],
                [main[1],[654.226,542.593],[656.95,545.87]],
                36.334,33.93,[(1,.09),(6,.53),(15,.952)])
-    arm(d,main)(ridge,0,tail+[r for r in ridge['rows'] if r[0]>657.2],ridge['nodes'][1])
+    # Continue both mapped margins to the next turn. Cutting at an OSM
+    # centre station reversed the outer tread and left a notch on each side.
+    descent=[r for r in ridge['rows'] if r[0]>657.2]
+    start=tail[-1]
+    bend=noses([start[3:5],[654.549,547.138],[659.912,553.329]],
+               [start[5:7],[662.144,552.125]],start[2],descent[16][2],
+               [(1,.072),(8,.49),(17,1.)])[:-1]
+    for i,row in enumerate(bend):
+        row[2]=descent[i][2]
+    target=descent[33]
+    blend=noses([bend[-1][3:5],[662.602,555.566],[666.769,558.064],target[3:5]],
+                [bend[-1][5:7],[670.106,557.238],target[5:7]],
+                bend[-1][2],target[2],[(1,.055),(7,.395),(13,.75),(17,1.)])[:-1]
+    for i,row in enumerate(blend):
+        row[2]=descent[17+i][2]
+    arm(d,main)(ridge,0,tail+bend+blend+descent[34:],ridge['nodes'][1])
     for e in (lower,middle,pocket,door,top,low,side,stone,slope,ridge):
         e.update(steps=sum(p[7] for p in e['rows']),estimated=True,keep_sections=True)
         if e is side:e['source']=src

@@ -806,6 +806,10 @@ def check_stone_forks(by):
     circuit=['back:lower','back:garden','back:top','osm_403817509.0','osm_123167321.0:4','back:stone']
     ring=nx.Graph([by[k]['nodes'] for k in circuit])
     assert nx.is_connected(ring) and len(ring)==6 and all(n==2 for _,n in ring.degree)
+    ridge=np.array(by['osm_308828080.0:0']['rows'])
+    run=ridge[(ridge[:,0]>655.6)&(ridge[:,0]<670)]
+    assert len(run)==35 and (np.diff(run[:,3:7],axis=0)>0).all()
+    assert np.min(np.linalg.norm(run[:,3:7]-[659.912,553.329,662.144,552.125],axis=1))<.01
     cross=np.array(by['osm_308828080.0:2']['rows'])
     assert not cross[cross[:,0]<735,7].any()
     assert cross[cross[:,0]>735,7].any()
