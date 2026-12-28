@@ -295,6 +295,12 @@ def check_waterfront(by_id):
     # F067 southern dead end. The boundary continues around EPB_0179
     # but neither gap beside that footprint supports a through route.
     spur=by_id['bank:lower']
+    # Check in mesh order on both sides of the F068 seam: reversing
+    # a strip also changes the diagonal used for its two triangles.
+    tiled=np.array(by_id['osm_425895873.0']['rows'][-5:])
+    bend=np.array(by_id['bank:lane']['rows'][-2:])
+    assert not tiled[1:,7].any() and not bend[:,7].any()
+    assert max(ramp_grades(tiled))<.31 and max(ramp_grades(bend))<.31
     assert spur['nodes'][0]==by_id['bank:lane']['nodes'][0]
     assert spur['estimated'] and spur['steps']==26
     cuts=np.array(spur['rows'][1:])
@@ -2158,6 +2164,11 @@ def check_bath_mouths(by):
     angle=np.degrees(np.arccos(u@v/(np.linalg.norm(u)*np.linalg.norm(v))))
     assert 95<angle<125 and u[0]>0
     assert max(ramp_grades(descent[1:8]))<.54
+    # N224: the patched stretch immediately above the lower lip is continuous.
+    lower = np.flatnonzero(descent[:,7])[-1]
+    patch = descent[lower-4:lower]
+    assert np.all(np.diff(patch[:,2]) < 0) and not patch[:,7].any()
+    assert max(ramp_grades(patch)) < .32
     for r in (uphill[1:-1],descent[1:8]):
         for j in (0,3,5):
             length=np.linalg.norm(np.diff(r[:,j:j+2],axis=0),axis=1)
@@ -3394,7 +3405,16 @@ def check(d):
         e=by_id[name]
         strip=e['paved_strip']
         assert e['steps']==count and strip['side']==side
-        assert .4<strip['fraction']<.45 and 0<strip['riser']<=.17
+        assert 0<strip['riser']<=.17
+        if name=='vine-low':
+            run=np.array(e['rows'][strip['first']-1:strip['last']+1])
+            span=np.linalg.norm(run[:,3:5]-run[:,5:7],axis=1)
+            ramp=span*np.array(strip['fractions'])
+            assert np.max(abs(span-ramp-1.38))<.005
+            assert ramp[np.argmin(abs(run[:,1]-181.21))]>1.36
+            assert ramp[np.argmin(abs(run[:,1]-177.82))]<.97
+        else:
+            assert .4<strip['fraction']<.45
         assert all(strip['first']<=i<=strip['last'] for i,r in enumerate(e['rows']) if r[7])
         assert e['rows'][-1][3:7]==by_id[other]['rows'][-1][5:7]+by_id[other]['rows'][-1][3:5]
     assert by_id['LN060']['rows'][-1]==by_id['LN147']['rows'][0]

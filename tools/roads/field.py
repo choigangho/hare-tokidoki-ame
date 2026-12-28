@@ -427,8 +427,10 @@ def rail_descent(g):
         ((204.55,109.83),(203.48,109.59),13.95,0),
         ((204.78,109.14),(203.66,108.80),13.66,0),
         ((204.88,108.94),(203.74,108.56),13.57,0),
-        ((205.10,108.23),(203.99,107.84),13.38,0),
-        ((205.38,107.46),(204.19,107.13),13.22,0),
+        # N224 looks uphill across one continuous repair to the black cover.
+        # Ease off towards the oblique lip, retaining the lip itself.
+        ((205.10,108.23),(203.99,107.84),13.36,0),
+        ((205.38,107.46),(204.19,107.13),13.155,0),
         ((205.49,107.07),(204.41,106.65),13.04,0),
         ((205.54,106.86),(204.44,106.41),12.91,1),
         ((205.73,106.07),(204.56,105.78),12.77,0),
@@ -1247,7 +1249,23 @@ def vine(g):
         e['paved_strip']=dict(first=first,last=len(rows)-1,side='left' if rev else 'right',
             fraction=(v['right']-v['split'])/(v['right']-v['left']),riser=cfg['riser'])
         rows.append(section(start[5:7],start[3:5],start[2]) if rev else end)
-        replace(e,rows,'VineLane axis / N084 h000 + N065 h180 / individual rises estimated')
+        if rev:
+            # N084 h180/h225: the outside curb recedes near the camera
+            # and turns back below the pole. Retain the stair-side seam.
+            strip=e['paved_strip']
+            base_fraction=strip.pop('fraction')
+            strip['fractions']=[]
+            for i in range(first-1,strip['last']+1):
+                r=rows[i]
+                a,b=np.array(r[3:5]),np.array(r[5:7])
+                change=np.interp(r[1],
+                    [175.89,176.51,176.86,177.82,178.76,179.69,180.62,181.21,181.54,182.14,182.52,183.13],
+                    [0,-.06,-.11,-.14,-.065,.105,.29,.325,.31,.19,.09,0])
+                span=np.linalg.norm(a-b)
+                rows[i]=section(a+(a-b)*change/span,b,r[2],r[7])
+                strip['fractions'].append(round((span*base_fraction+change)/(span+change),6))
+        views='N084 h000,h180,h225' if rev else 'N084 h000'
+        replace(e,rows,f'VineLane axis / {views} + N065 h180 / individual rises estimated')
         g.edges.append(e)
 
 

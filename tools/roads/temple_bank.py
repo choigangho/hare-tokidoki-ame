@@ -174,10 +174,12 @@ def hillside(g):
             toe=lip-.06*tangent/np.linalg.norm(tangent,axis=1)[:,None]
         path.extend([section(*toe,h),section(*lip,h+rise,1)])
     path[0][8]=0
-    path.extend([section((494.38,291.39),(494.69,289.94),19.09),
-                 section((495.13,291.58),(495.58,290.02),19.28),
-                 section((496.01,291.81),(496.70,290.30),19.54)])
-    last=section((496.80,291.99),(497.68,290.56),19.72)
+    # F068: past the last lip the tiles continue into the fork. Keep
+    # the cut across the bend close to normal on the short inside edge.
+    path.extend([section((494.38,291.39),(494.69,289.94),19.16),
+                 section((495.13,291.58),(495.58,290.02),19.37),
+                 section((496.01,291.81),(496.70,290.30),19.60)])
+    last=section((496.80,291.99),(497.32,290.465),19.77)
     east(tiles,2,path+[last],node(last))
     tiles.update(steps=len(curbs),estimated=True,
                  source='field: F074/F071 h090 tile lips, GSI 2221 / lower treads and levels estimated')
