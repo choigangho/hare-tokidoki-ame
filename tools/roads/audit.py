@@ -1864,7 +1864,36 @@ def check_band_contacts(roads):
         assert area<1e-6,(edges[i]['id'],edges[j]['id'],area)
 
 
+def check_nose_spacing(edges):
+    """Distance from each walking margin to the neighbouring stair lip."""
+    pairs=0
+    short={}
+    # Screening threshold only. N013 has a photographed fan at the rail.
+    checked={'osm_403817508.0:2':.25,'osm_403822729.0:0':.17,
+             'osm_1463673888.0:2':.15,'back:stone':.18}
+    for edge in edges:
+        if edge['steps']<2:continue
+        rows=np.asarray(edge['rows'])
+        mask=rows[:,7]==1
+        parts=[rows[mask,3:5],rows[mask,5:7]]
+        if 'elbows' in edge:
+            parts.insert(1,np.asarray(edge['elbows'])[mask])
+        lines=sh.linestrings(np.stack(parts,axis=1))
+        for side in (.15,.85):
+            feet=sh.line_interpolate_point(lines,side,normalized=True)
+            width=np.minimum(sh.distance(feet[1:],lines[:-1]),sh.distance(feet[:-1],lines[1:]))
+            key=edge['id']
+            assert np.all(np.isfinite(width)) and np.all(width>0),key
+            if key in checked:
+                assert min(width)>=checked[key],(key,min(width))
+            if min(width)<.15:
+                short[key]=min(short.get(key,.15),round(float(min(width)),4))
+        pairs+=len(lines)-1
+    print('stair pairs',pairs,'short margins',short)
+
+
 def check(d):
+    check_nose_spacing(d['edges'])
     check_band_contacts(d['edges'])
     roads=d['edges']
     assert not audit(d)

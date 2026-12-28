@@ -171,6 +171,13 @@ def terrace(g,nodes):
         ([390.68,609.67],[389.44,608.80],141.34,1),
         ([390.96,609.54],[390.01,608.36],141.183,1)
     ])[1:]+south['rows'][56:])
+    # Inner lip just before the turning head. Keep the sharpest point
+    # between treads, not in a nearly collapsed riser on the inside.
+    r=steps['rows']
+    assert np.linalg.norm(np.subtract(r[55][:2],[429.171,625.486]))<.01
+    for i,inside in [(53,[429.130,626.621]),(54,[429.011,626.498]),
+                     (55,[428.867,626.407]),(56,[428.82,626.412])]:
+        r[i]=s(r[i][3:5],inside,r[i][2],r[i][7])
     put(steps,steps['rows'][:70]+[
         s([425.32,624.32],[425.41,626.29],140.81),
         s([424.92,624.10],[424.83,626.09],140.98,1),

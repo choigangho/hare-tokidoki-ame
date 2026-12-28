@@ -82,7 +82,10 @@ def stone_banks(edges):
         (101,648.401,436.605,647.652,437.456),
         (109,647.23,435.205,646.32,436.10),
         (116,646.33,434.129,645.334,435.101),
-        (118,646.32,433.94,644.88,434.64),
+        # Carry two noses around the inside corner, leaving a short
+        # flat apron to meet the side door without moving its sill.
+        (117,646.325,433.97,645.107,434.87),
+        (118,646.331,433.765,644.88,434.64),
         (119,*rows[-2][3:7])])
     # Both margins climb together at x658. The high reading along
     # the north wall past x654 is absent on the south side. Use one
