@@ -76,7 +76,13 @@ def hillside(g):
     for r in west['rows'][2:]:
         if r[0]>457.1:
             r[2]=round(float(np.interp(r[0],[457.1,461,466,471,474.3],
-                                      [19.74,19.16,19.04,18.77,18.56])),3)
+                                      [19.716,19.16,19.04,18.77,18.56])),3)
+    # OSM runs up to 48 cm off the midpoint of the two 2221 edges.
+    # Follow their centre and ease back to the existing F090 turning node.
+    for i,r in enumerate(west['rows'][2:-1],2):
+        midpoint=(np.array(r[3:5])+r[5:7])*.5
+        t=min(1.,(len(west['rows'])-1-i)/8)
+        r[:2]=np.round(r[:2]+t*t*(3-2*t)*(midpoint-r[:2]),3).tolist()
     west['side_heights']=west['side_heights'][:2]+[[r[2]]*2 for r in west['rows'][2:]]
     tip=west['rows'][-1]
     west['nodes'][1]=node(tip)

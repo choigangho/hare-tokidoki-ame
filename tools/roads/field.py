@@ -738,7 +738,9 @@ def temple(g):
     rows.extend(lower_row(*p) for p in [(253.3,19.17,5.62),(255.,19.33,5.96),
             (257.1,19.43,6.12),(260.7,19.58,6.36),(264.6,19.64,6.26)])
     rows.extend([section((450.55,265.61),(456.3,267.41),19.68),
-                 section((449.55,268.69),(455.56,270.45),19.91),
+                 # GSI 2221: the side passage opens before the stair foot.
+                 section((449.93,267.54),(455.768,269.427),19.765),
+                 section((449.31,269.45),(455.132,271.262),19.915),
                  section((448.83,270.92),(454.65,272.75),20.108,center=(452,271.89))])
     replace(lower,rows,'F115/119/123/126 + GSI 2221 / DEM1, estimated')
     lower['paved_strip']=dict(first=5,last=29,side='both',fraction=.10)
@@ -765,13 +767,20 @@ def temple(g):
     # The side street starts at the eastern lip of the terrace. A separate
     # surface over the landing leaves a visible seam and a second floor.
     side=edges['osm_403816087.0:0']
-    prev,end=lower['rows'][-2:]
-    tail=[r for r in side['rows'] if r[0]>456.1]
+    prev,end=lower['rows'][-3:-1]
+    # Match each wall separately. The old first section doubled back
+    # towards the gate, making a notch along the stone bank.
+    tail=[section((455.43,271.437),(456.16,269.693),19.803),
+          section((455.781,271.641),(456.718,270.071),19.765),
+          section((456.164,271.865),(457.086,270.321),19.737)]
+    tail.extend(r for r in side['rows'] if r[0]>457.1)
     joint=section(end[5:7],prev[5:7],(end[2]+prev[2])/2)
-    side['rows']=[section((452.25,272.54),(451.75,271.24),end[2]),joint]+tail
+    # The guide to the graph node is internal to the landing.
+    hub=lower['rows'][-1]
+    side['rows']=[section((452.25,272.54),(451.75,271.24),hub[2]),joint]+tail
     side['shared_start']=True
-    side['side_heights']=[[end[2]]*2,[end[2],prev[2]]]+[[r[2]]*2 for r in tail]
-    side['source']+=' / F103 shared landing'
+    side['side_heights']=[[hub[2]]*2,[end[2],prev[2]]]+[[r[2]]*2 for r in tail]
+    side['source']='field: F099/103 + GSI 2221 gate and stone bank / DEM1 grade estimated'
 
 
 def grove(g):

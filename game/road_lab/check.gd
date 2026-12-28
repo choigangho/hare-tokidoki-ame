@@ -1280,6 +1280,22 @@ func run() -> void:
 				fails += 1
 				print("PASSAGE BLOCK ",direction," ",side)
 			passage.reverse()
+	# F103 turns from both the temple stairs and the south terrace.
+	for from_above in [false,true]:
+		var path_edge: Dictionary = by_id["osm_307662550.0" if from_above else "osm_307662526.0"]
+		var alley: Dictionary = by_id["osm_403816087.0:0"]
+		for side in [.21,.79]:
+			var trace := PackedVector3Array()
+			for i in range(path_edge.rows.size()-5,path_edge.rows.size()-(0 if from_above else 2)):
+				trace.append(tread_point(path_edge,i,.5))
+			for i in range(1,10):
+				trace.append(tread_point(alley,i,side))
+			for direction in 2:
+				turns += 1
+				if not walk_path(trace):
+					fails += 1
+					print("F103 BLOCK ",from_above," ",side," ",direction)
+				trace.reverse()
 	print("CROSSING DIRECTIONS ",turns," TOTAL FAILURES ",fails)
 	quit(1 if fails else 0)
 

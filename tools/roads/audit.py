@@ -1993,8 +1993,18 @@ def check(d):
     assert lower['rows'][-1][3:7]==upper['rows'][-1][5:7]+upper['rows'][-1][3:5]
     side=by_id['osm_403816087.0:0']
     assert side['shared_start']
-    assert side['rows'][1][3:7]==lower['rows'][-1][5:7]+lower['rows'][-2][5:7]
-    assert side['side_heights'][1]==[row[2] for row in lower['rows'][-2:][::-1]]
+    assert side['rows'][1][3:7]==lower['rows'][-2][5:7]+lower['rows'][-3][5:7]
+    assert side['side_heights'][1]==[row[2] for row in lower['rows'][-3:-1][::-1]]
+    assert side['rows'][1][3:7]==[455.132,271.262,455.768,269.427]
+    # lane_net extends beyond the old DEM. Its eastern heights clamp
+    # to x=380. Check against the local east raster, including both landings.
+    from survey import terrain
+    for e in (lower,upper,side):
+        profile=np.array(e['rows'])
+        assert np.max(np.abs(profile[:,2]-terrain(*profile[:,:2].T)))<.65
+    arm=np.array(side['rows'][1:8])
+    assert np.all(np.diff(arm[:,[0,1,3,4,5,6]],axis=0)>0)
+    assert np.all(np.diff(arm[:,2])<0)
     for flight in (lower,upper):
         strip=flight['paved_strip']
         assert strip['side']=='both' and 0<strip['fraction']<.5
