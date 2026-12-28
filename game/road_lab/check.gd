@@ -1134,6 +1134,7 @@ func run() -> void:
 			["osm_123166815.0","osm_123166543.0","osm_123166752.0:0"],
 			["osm_123166691.0","osm_123166543.0","-slot796:out","-osm_123167178.0:5","-osm_123166874.0"],
 			["-osm_123166675.0:0","osm_123167178.0:5","slot796:out","-osm_123166543.0","-osm_123166815.0"],
+			["osm_62102346.0:8","osm_62102346.0:9","osm_62102346.0:10"],
 			["osm_62102346.0:10","osm_62102346.0:11","osm_62102346.0:12","osm_62102346.0:13","osm_62102346.0:14","osm_62102346.0:15","osm_62102346.0:16"],
 			["osm_890077579.0:2","market:kerb","osm_890077579.0:3","osm_890077579.0:4","osm_890077579.0:5","osm_890077579.0:6"],
 			["osm_890077582.0:5","osm_890077582.0:6","osm_890077582.0:7","-osm_62102346.0:13","osm_123167058.0","osm_485587686.0:0"],
@@ -1174,6 +1175,20 @@ func run() -> void:
 					fails += 1
 					print("STAIR ROUTE BLOCK ",pair," ",side," ",direction)
 				trace.reverse()
+	# Follow the house-side frontage through the two quay junctions,
+	# half a metre inside the mapped limit, away from the node guides.
+	var quay_edge := PackedVector3Array()
+	for suffix in [8,9,10]:
+		var avenue: Array = by_id["osm_62102346.0:"+str(suffix)].rows
+		for i in range(1,avenue.size()-1):
+			var kerb_point := across(avenue[i],0.)
+			quay_edge.append(kerb_point.move_toward(across(avenue[i],1.),.5))
+	for direction in 2:
+		turns += 1
+		if not walk_path(quay_edge):
+			fails += 1
+			print("QUAY FRONTAGE BLOCK ",direction)
+		quay_edge.reverse()
 	# N288 porch: turn right to approach the recessed door.
 	var red_approach := PackedVector3Array()
 	var red_steps: Dictionary = by_id["garden:door"]

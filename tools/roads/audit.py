@@ -1841,6 +1841,14 @@ def check_quay(roads):
         assert e["estimated"] and not e["steps"] and min(r[2] for r in e["rows"])>2.3
     assert by["osm_890077616.0"]["layer"]==1
     assert all(sh.LineString([r[:2] for r in e["rows"]]).length>0.5 for e in roads if "OSM east quay" in e["source"])
+    limit=sh.LineString([(760.40,275.85),(796.41,300.15),(819.32,314.62)])
+    frontage=sh.LineString([row[3:5] for i in (8,9,10)
+                            for row in by[f'osm_62102346.0:{i}']['rows'][1:-1]])
+    assert frontage.length>65 and sh.Point(796.41,300.15).distance(frontage)<.001
+    assert frontage.covered_by(limit.buffer(.01))
+    road=np.array(by['osm_62102346.0:9']['rows'][1:-1])
+    sidewalk=np.array(by['osm_890077579.0:1']['rows'][1:-1])
+    assert np.array_equal(road[:,[5,6,2]],sidewalk[:,[3,4,2]])
     # Seven planted strips and the two blocks behind the quay. Detect extra
     # slits, or a link covering the same ground as a second pavement.
     panels=[]
