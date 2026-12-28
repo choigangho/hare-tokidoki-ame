@@ -2058,7 +2058,19 @@ def check_ridge427(by):
         assert ridge[idx,2]==ridge[-2 if idx==-1 else 1,2]
         dz=sign*np.diff(ridge[:,2])
         assert np.all((dz>=0)&(dz<=.17))
-        assert np.max(np.linalg.norm(ridge[:,3:5]+ridge[:,5:7]-2*ridge[:,:2],axis=1))<.003
+        offset=np.linalg.norm(ridge[:,:2]-(ridge[:,3:5]+ridge[:,5:7])*.5,axis=1)
+        if road is not by['grove418:cap']:
+            corner=[392.72,418.19] if road is high else [424.83,426.89]
+            k=next(i for i,r in enumerate(road['rows']) if r[3:5]==corner)
+            landing=k if road is high else k+1
+            assert ridge[landing,2]==ridge[landing+1,2]
+            v=np.diff(ridge[k-3:k+5,:2],axis=0)
+            assert np.max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(9)
+            for r in ridge[k-1:k+3]:
+                assert sh.LineString([r[3:5],r[5:7]]).distance(sh.Point(r[:2]))<.001
+            assert max(offset[k-1:k+3])<.12
+            offset=np.delete(offset,np.s_[k-1:k+3])
+        assert max(offset)<.0015
     assert sum(r[8]==0 for r in high['rows'])>40
     assert garden['rows'][-1][3:7]==[383.479,405.677,382.625,404.809]
     assert grove['rows'][-1][3:7]==[381.008,478.93,381.865,479.553]

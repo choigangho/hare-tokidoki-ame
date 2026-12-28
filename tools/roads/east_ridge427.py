@@ -219,6 +219,12 @@ def short_returns(g,nodes):
         (426.82,423.76,426.093,422.803,47.25,4),
         (428.445,421.968,427.66,421.15,46.765,3),
         (429.61,421.16,428.35,420.19,46.765,0)])
+    # One margin jumps at each landing. Keep the surveyed recess and
+    # the level treads, but do not route walkers into that recess.
+    from east_elbows import follow_bend
+    for run,corner in ((upper,[392.72,418.19]),(lower,[424.83,426.89])):
+        k=next(i for i,r in enumerate(run) if r[3:5]==corner)
+        follow_bend(run[k-3:k+5])
     # The remaining tail is split off at bend444 by east_caps.
     j=next(i for i,r in enumerate(rows) if r[:2]==[428.777,420.111])
     g.mark_paired_margins(upper[2:])
