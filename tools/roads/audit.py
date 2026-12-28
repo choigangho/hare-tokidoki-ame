@@ -419,6 +419,13 @@ def check_waterfront(by_id):
     ref=[610,550,500,462,431,406,385,367,352,339,327,317,308,299,291,284]
     assert abs(lip_y[0]-ref[0])<10 and max(abs(lip_y[1:]-ref[1:]))<4
     assert all(not by_id[k]['steps'] for k in ('rail:alley','osm_307858878.0:1'))
+    ramp=np.array(by_id['rail:alley']['rows'])
+    gate=np.array(by_id['osm_307858878.0:2']['rows'][1])
+    travel=np.diff(np.vstack([ramp[:,:2],gate[:2]]),axis=0)
+    assert max(abs(np.diff(np.unwrap(np.arctan2(travel[:,1],travel[:,0])))))<np.radians(7)
+    assert min(np.linalg.norm(ramp[1:,3:5]-ramp[1:,:2],axis=1))>.50
+    assert max(ramp_grades(ramp[1:]))<.23
+    assert np.argmin(ramp[:,2])==3 and np.all(np.diff(ramp[3:,2])>0)
     image=view(seam,rows[lips-1,2],(487.091,289.361,18.901,276.068,.075))
     assert max(abs(image[1]-[337,342,346,351,356,361,367,372,379,385,392,399,407,415,424,434]))<3
     assert np.max(abs(image[0,[0,-1]]-[126,242]))<4

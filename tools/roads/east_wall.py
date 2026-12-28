@@ -369,7 +369,34 @@ def rail_stair(g,west):
     steps=add('rail:stone','계단')
     arm(steps,0,climb,g.node(climb[-1][:2],15.27)[0])
     steps['steps']=len(rise)+17
-    arm(add('rail:alley','골목'),3,rows[b+1:],west['nodes'][1])
+    alley=add('rail:alley','골목')
+    arm(alley,3,rows[b+1:],west['nodes'][1])
+    # F137 east and F136 west show one continuous ramp along the bikes.
+    # The DEM samples the roof and the lower tracks at opposite edges.
+    # Keep the low drain by the stairs and meet the upper ramp at
+    # its actual pitch. Give the bicycle side room at the narrowest cut.
+    from scipy.interpolate import CubicSpline, CubicHermiteSpline
+    cuts=alley['rows']
+    start,end=np.array(cuts[1][:3]),np.array(cuts[-1][:3])
+    across=np.subtract(cuts[1][3:5],cuts[1][5:7])
+    axis=np.array([across[1],-across[0]])/np.linalg.norm(across)
+    def along(p):
+        return float((p[:2]-start[:2])@axis)
+    length=along(end)
+    gate=next(e for e in g.edges if e['id']=='osm_307858878.0:2')
+    approach=np.subtract(start,cuts[0][:3])
+    exit_run=np.subtract(gate['rows'][1][:3],end)
+    incoming,outgoing=[v/(v[:2]@axis) for v in (approach,exit_run)]
+    narrow=cuts[9]
+    mid=.65*np.array(narrow[3:5])+.35*np.array(narrow[5:7])
+    route=CubicSpline([0,along(mid),length],[start[:2],mid,end[:2]],
+                      bc_type=((1,incoming[:2]),(1,outgoing[:2])))
+    profile=CubicHermiteSpline([0,along(cuts[3]),length],[z,9.78,end[2]],
+                               [0,0,outgoing[2]])
+    for cut in cuts[2:-1]:
+        station=along(cut)
+        cut[:3]=np.round([*route(station),float(profile(station))],4).tolist()
+    alley['source']+=' / F137 east and F136 west bicycle ramp, grade estimated'
     stub={}
     arm(stub,5,[],west['nodes'][0])
     west.update(shared_end=True,end_mouth=5,nodes=[west['nodes'][0],stub['nodes'][0]],
