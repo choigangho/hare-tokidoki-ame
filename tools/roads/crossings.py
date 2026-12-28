@@ -3,6 +3,18 @@ import numpy as np
 from field import section
 
 
+def sightline(rows):
+    """Guide between visible endpoints, retaining both mapped edges."""
+    start=np.array(rows[0][:2])
+    normal=(rows[-1][:2]-start)[::-1]*[1,-1]
+    for row in rows[1:-1]:
+        a=np.array(row[3:5])
+        across=row[5:7]-a
+        t=((start-a)@normal)/(across@normal)
+        assert 0<t<1
+        row[:2]=(a+t*across).round(4).tolist()
+
+
 def crossings(g):
     by_id={e['id']:e for e in g.edges}
 
@@ -192,6 +204,9 @@ def crossings(g):
                 r[3:7]=np.round(r[3:7]+change*(1-t)**2,3).tolist()
                 r[8]=1
 
+    # N308 and N311: the rail frontage continues straight through
+    # the junction. The midpoint of the flared mouth was off axis.
+    sightline(by_id['R56']['rows'])
 
 
 def shrine_decks(lane):
@@ -201,12 +216,28 @@ def shrine_decks(lane):
     first=next(i for i,r in enumerate(rows) if r[7])
     assert 137.5<rows[first-1][1]<138 and lane['steps']==22
     old=rows[first-1][2]
-    # Spread the 23 cm lip at the south deck over the approach ramp.
-    deck=[(rows[1][1],rows[1][2]),
-          (131.23,4.91),(133.54,4.91),(133.93,4.935),(134.31,4.995),
+    # N186 and N182 look through the two barriers towards the foot
+    # of the steps. The old OSM guide veered east at the first cut.
+    # Intersect the sightline with each surveyed pair of banks. Keep
+    # the deck levels on their original cuts, independent of the guide.
+    deck=[(131.23,4.91),(133.54,4.91),(133.93,4.935),(134.31,4.995),
           (134.70,5.025),(137.45,5.025),(137.77,4.98)]
-    for r in rows[:first]:
+    low=next(i for i,r in enumerate(rows) if r[1]>=deck[0][0])
+    for r in rows[low:first]:
         r[2]=round(float(np.interp(r[1],*zip(*deck))),3)
+    sightline(rows[1:first])
+    # The flared lip is oblique. Use the shorter of the perpendicular
+    # runs of each pair of triangles so neither edge gets a steep wedge.
+    cuts=np.asarray(rows[1:low+1])
+    a,b=cuts[:-1,3:5],cuts[:-1,5:7]
+    c,d=cuts[1:,5:7],cuts[1:,3:5]
+    def distance(p,q,r):
+        v=q-p
+        normal=v[:,::-1]*[-1,1]/np.linalg.norm(v,axis=1)[:,None]
+        return abs(((r-p)*normal).sum(axis=1))
+    run=np.cumsum(np.minimum(distance(a,b,c),distance(c,d,a)))
+    for r,t in zip(rows[2:low],run[:-1]/run[-1],strict=True):
+        r[2]=round(float(rows[1][2]+t*(deck[0][1]-rows[1][2])),4)
     # Preserve relative riser differences and the upper junction height.
     foot=rows[first-1][2]
     top=rows[-1][2]

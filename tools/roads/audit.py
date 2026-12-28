@@ -3828,6 +3828,17 @@ def check(d):
         assert landing.geom_type=='Polygon' and not landing.interiors
         assert abs(sum(sh.area(faces))-landing.area)<1e-6
     apron=track[track[:,1]<137.8]
+    # Entry kinks can pass a collision test when the whole forecourt
+    # is paved. Check actual direction and clearance to both banks.
+    for key,limit,clear in [('LN073:0',5,1.1),('R56',1,3.3),('osm_308674472.0',5,.70)]:
+        lane=by_id[key]
+        cuts=apron if key=='LN073:0' else np.asarray(lane['rows'])
+        guide=sh.LineString(cuts[:,:2])
+        v=np.diff(cuts[:,:2],axis=0)
+        assert max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(limit),key
+        banks=cuts[1:-1 if lane.get('shared_end') else None]
+        assert all(guide.distance(sh.LineString(banks[:,i:i+2]))>clear for i in (3,5)),key
+    assert max(ramp_grades(apron[1:]))<.20
     assert not apron[:,7].any() and np.max(np.abs(np.diff(apron[:,2]))/np.linalg.norm(np.diff(apron[:,:2],axis=0),axis=1))<.20
     for low,high,z in [(131.3,133.5,4.91),(134.8,137.4,5.025)]:
         deck=apron[(apron[:,1]>=low)&(apron[:,1]<=high)]

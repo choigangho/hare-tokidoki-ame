@@ -120,3 +120,7 @@ def fit(g,nodes):
     fork([(.39,-41.20),(-1.95,-41.20),(-2.05,-38.19),(-.32,-38.19),
           (.93,-38.19),(.95,-40.62),(.38,-40.62)],
          [(sea,0),(short,2),(quay,4)])
+    # Both openings look down the same straight passage. The original
+    # OSM guide ran against the southern frontage at the narrow return.
+    from crossings import sightline
+    sightline(quay['rows'][1:-1])
