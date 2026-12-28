@@ -110,6 +110,12 @@ def fit(g,nodes):
         [484.80,336.62,482.94,337.24,25.07],
         [483.47,334.58,481.59,334.81,24.59]],[0,7,12,15])+[c(483.37,334.40,481.58,334.74,24.59)])
 
+    # Six inherited OSM guide points cut across the west side of this
+    # flight. The 2221 banks continue straight across both joins.
+    for row in high['rows']:
+        if 346.0 < row[1] < 350.0:
+            row[:2]=[round((a+b)/2,3) for a,b in zip(row[3:5],row[5:7])]
+
     landing(nodes,a,[[466.50,329.93],[466.90,331.89],[467.09,332.02],[469.31,332.66],
                      [470.49,333.00],[470.91,331.29],[469.91,331.08],[467.91,330.50]],
             [(west,0),(north,2),(lane,4),(south,6)])

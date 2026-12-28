@@ -1708,6 +1708,12 @@ def check_corner469(by):
     south=by['osm_403816087.0:2']
     west=by['osm_307662546.0']
     high=by['osm_307663053.0:1']
+    flight=np.asarray(high['rows'])
+    run=flight[(flight[:,1]>345)&(flight[:,1]<350.6)]
+    assert len(run)==10 and run[:,7].sum()>=8
+    assert np.max(abs(run[:,:2]-(run[:,3:5]+run[:,5:7])/2))<.001
+    delta=np.diff(run[:,:2],axis=0)
+    assert max(abs(np.diff(np.arctan2(delta[:,1],delta[:,0]))))<np.radians(6)
     assert west['nodes'][0]==north['nodes'][1]==lane['nodes'][1]==south['nodes'][1]
     assert lane['nodes'][0]==high['nodes'][1]==slope['nodes'][1]
     panels=[]
