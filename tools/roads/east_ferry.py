@@ -100,7 +100,10 @@ def fit(g,nodes):
     exit_['rows']=exit_['rows'][:7]+[section([701.39,213.94],[692.94,216.54],quay),exit_['rows'][-1]]
     path['rows']=path['rows'][:6]+[section([703.65,212.97],[701.39,213.94],quay),path['rows'][-1]]
     promenade['rows']=[promenade['rows'][0],section([703.98,205.876],[701.987,204.943],quay)]+promenade['rows'][10:]
-    finger['rows']=[finger['rows'][0],section([678.76,189.67],[676.982,188.869],quay)]+finger['rows'][4:]
+    # From the coastal pavement, stay on the west of the skew lip
+    # rather than walking east and immediately backtracking west.
+    mouth=section([678.76,189.67],[676.982,188.869],quay,center=[677.302,189.013])
+    finger['rows']=[finger['rows'][0],mouth]+finger['rows'][4:]
     def q(x,y):return [x,y,quay]
     apron['paving']=[*[lip(r)[1] for r in road['rows'][6:-1]],
                       lip(road['rows'][-2])[0],q(689.55,210.38),

@@ -39,6 +39,9 @@ def entry(g):
     ring=[np.round(lip[3:5],3).tolist(),np.round(lip[5:7],3).tolist(),mouth[3:5],mouth[5:7],foot[3:5],foot[5:7],[277.86,181.57]]
     arm=junction(g,(280.54,182.26,18.85),ring,src,[0,2,4])
     arm(stairs,0,stairs['rows'][1:],stairs['nodes'][1])
+    # Aim at the stone steps, not the midpoint of stone + concrete.
+    # Bisect the turn from the forecourt into the first two risers.
+    stairs['rows'][1][:2]=[279.215,182.430]
     arm(south,4,[reverse(r) for r in lower[::-1]],south['nodes'][0])
     front.update(kind="비탈",steps=0)
     # Turn the former diagonal connector into the east mouth of the

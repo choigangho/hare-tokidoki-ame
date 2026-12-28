@@ -45,7 +45,12 @@ def waterfront(g):
         rows=[mid]
         if key=='LN093':
             rows.insert(0,section((260.85,-20.42),(256.68,-21.69),2.574))
-        arm(key,street,st,i,rows,node(mid),'비탈')
+        approach=arm(key,street,st,i,rows,node(mid),'비탈')
+        if key=='LN093':
+            # From the west cross the diagonal seam near the planter
+            # before straightening towards the pier on the next band.
+            approach['rows'][1][:2]=[256.686,-19.477]
+            approach['rows'][2][:2]=[258.348,-21.182]
         back=section(mid[5:7],mid[3:5],mid[2])
         arm(key+':pier',deck,quay,j,[back],node(mid))
     south=by['LN007']

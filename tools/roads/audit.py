@@ -1861,6 +1861,22 @@ def check_west_turn(by):
                            for p in by[k]['rows'][1:]])>0)
 
 
+def check_mouth_guides(roads):
+    """The centre walk must not double back across a junction lip."""
+    count=0
+    for e in roads:
+        if e.get('on_paving'):continue
+        for end,step in [('shared_start',1),('shared_end',-1)]:
+            if not e.get(end) or len(e['rows'])<3:continue
+            a,b,c=e['rows'][::step][:3]
+            lip=sh.LineString([b[3:5],b[5:7]])
+            assert lip.distance(sh.Point(b[:2]))<.003,(e['id'],end)
+            first,second=np.diff(np.array([a[:2],b[:2],c[:2]]),axis=0)
+            assert first@second>0,(e['id'],end,first,second)
+            count+=1
+    print('forward junction guides',count)
+
+
 def check_band_contacts(roads):
     # Omit guide strips inside shared plazas. Their per-plaza tests check
     # the paving itself. Compare real road bands and junctions across IDs.
@@ -1908,6 +1924,7 @@ def check_nose_spacing(edges):
 def check(d):
     check_nose_spacing(d['edges'])
     check_band_contacts(d['edges'])
+    check_mouth_guides(d['edges'])
     roads=d['edges']
     assert not audit(d)
     assert len(set(e['id'] for e in roads))==len(roads)
