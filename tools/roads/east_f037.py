@@ -45,7 +45,7 @@ def fit(g,nodes):
     # The F032 270 view looks up a local entrance. The drainage slabs
     # in both views along the through road have no riser faces.
     lip=road(376.37,375.36,31.95)
-    back=road(378.116,376.509,31.95)
+    back=road(378.116,377.10,31.95)
     n=point([437.52,376.55,31.95])
     upper['nodes'][1]=n
     upper['kind']='비탈'
@@ -84,8 +84,7 @@ def fit(g,nodes):
                road(390.35,389.443,35.04),road(389.15,388.18,34.66),
                road(387.20,386.25,34.06),road(386.289,385.26,33.80),
                road(384.49,383.592,33.36),road(382.40,381.56,32.99),
-               road(380.47,379.64,32.69),road(378.99,377.72,32.25),
-               road(378.49,377.01,32.08)])
+               road(380.47,379.64,32.69),road(378.99,377.86,32.17)])
     landing(nodes,a,[[428.10,391.74],[426.93,390.69],[426.04,392.62],
                      [426.57,392.95],[427.88,392.27]],[(upper,0),(crest,1)])
     put(middle,[road(375.47,374.39,31.77),road(374.22,373.08,31.56),
@@ -97,18 +96,23 @@ def fit(g,nodes):
                 road(358.55,357.09,28.65),road(357.664,356.16,28.48)])
     # Only model the visible flight and the paved return. No connection
     # through the dwelling or the unverified yard beyond the top.
-    steps=[c(436.57,375.66,436.14,376.54,32.11,1),
-           c(436.24,375.78,435.86,376.70,32.275,1),
-           c(435.91,375.88,435.58,376.91,32.436,1),
-           c(435.59,375.96,435.29,376.99,32.59,1),
-           c(435.25,376.02,434.98,377.03,32.75,1),
-           c(434.76,376.05,434.57,377.05,32.77),
+    # F032 h270. Back-project both ends independently onto the five
+    # estimated levels. The lower tread is further along the apron and
+    # the stair veers left as it rises between the two houses.
+    steps=[c(436.026,376.425,435.54,377.38,32.11,1),
+           c(435.785,376.292,435.32,377.21,32.275,1),
+           c(435.555,376.163,435.10,377.06,32.436,1),
+           c(435.286,376.029,434.88,376.93,32.59,1),
+           c(435.054,375.915,434.65,376.80,32.75,1),
+           c(434.69,375.97,434.43,376.91,32.77),
            c(434.17,376.06,434.06,377.01,32.82)]
     door=dict(id='F032:entry',nodes=[n,point(steps[-1])],kind='계단',layer=0)
     put(door,steps,' / F032 west entry dimensions estimated, access beyond unknown')
     g.edges.extend([middle,door])
-    landing(nodes,n,[lip[3:5],lip[5:7],[436.99,375.54],[436.47,376.31],
-                     back[5:7],back[3:5]],[(middle,0),(door,2),(upper,4)])
+    # Share the uphill bank at the foot. A separate short edge here
+    # pinched the line of travel when approaching the first riser.
+    landing(nodes,n,[lip[3:5],lip[5:7],[436.54,376.02],
+                     back[5:7],back[3:5]],[(middle,0),(door,2),(upper,3)])
 
     # The stone garden projects towards the black fence. The west slot
     # is about 1 m wide, not a continuation of the wider paved descent.

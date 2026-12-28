@@ -1282,6 +1282,14 @@ def check_f037(by):
         r=np.array(e['rows'])
         assert not r[:,7].any() and np.all(np.diff(r[:,2])<=0)
     lips=np.array([r for r in entry['rows'] if r[7]])
+    # F032 h270. The five visible noses taper uphill, swinging toward
+    # the low roof. Check the approach as well as the step spacing.
+    assert len(lips)==5 and np.all(np.diff(lips[:,1])<0)
+    span=np.linalg.norm(lips[:,3:5]-lips[:,5:7],axis=1)
+    assert 1.04<span[0]<1.12 and .93<span[-1]<1.02
+    apron=np.array(entry['rows'][1:3])
+    assert sh.LineString(apron[:,3:5]).distance(sh.LineString(apron[:,5:7]))>.64
+    assert entry['rows'][1][5:7]==up['rows'][-2][5:7]
     for k in (0,3,5):
         assert min(np.linalg.norm(np.diff(lips[:,k:k+2],axis=0),axis=1))>.25
 
