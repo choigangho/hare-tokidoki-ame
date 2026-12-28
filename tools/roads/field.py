@@ -446,25 +446,32 @@ def bath_gate(g):
     g.edges.append(spur)
 
 def shrine_return(g):
-    # The GSI parcel at the four-way crossing is wider than the actual
-    # stair. four_steps.arms has a level return between two rotated runs.
-    e=next(e for e in g.edges if e['id']=='LN004')
-    old=e['rows']
     from arcade_end import junction,reverse
-    # four_steps.LEVEL, confirmed by the main walking grid.
-    ring=[[297.85,263.24],[295.45,263.24],[295.45,265.21],[297.85,265.21]]
-    arm=junction(g,[296.65,264.225,31.74],ring,
-                 'four_steps LEVEL and arms / lane_net / shrine_corner N036', [0,1,2,3])
-    rows=[section(ring[0],ring[1],31.74)]
-    def run(left,right,height,count):
-        start=np.array(rows[-1][2:7])
-        end=np.array([height,*left,*right])
-        for k in range(1,count+1):
-            z,ax,ay,bx,by=start+(end-start)*(k/count)
-            rows.append(section((ax,ay),(bx,by),z,1))
-    run((300.64,259.06),(298.29,259.06),27.55,24)
-    rows.append(section((300.86,258.55),(298.58,258.55),27.55))
-    run((301.4,256.73),(299.28,256.73),26.43,7)
+    edges={e['id']:e for e in g.edges}
+    e=edges['LN004']
+    old=e['rows']
+    # N022: two separate Y junctions. 2711 turns back west of the bank.
+    # Sections follow opposing 2221 margins. The visible pavement at the
+    # red cover continues downhill before the first inferred stair.
+    low=[[300.05,260.27],[298.15,259.99],[297.01,260.02],
+         [296.93,261.37],[298.24,262.54],[299.30,261.83]]
+    arm=junction(g,[298.26,261.32,28.49],low,
+                 'N022 lower / GSI 2221+2711 and DEM1 / hidden steps estimated')
+    def profile(samples):
+        return [section((x,y),(u,v),z,step) for x,y,u,v,z,step in samples]
+    rows=[section(*low[:2],28.49)]+profile([
+        (300.11,259.89,298.29,259.65,28.29,0),
+        (300.15,259.58,298.42,259.36,28.13,0),
+        (300.19,259.32,298.55,259.10,27.97,0),
+        (300.23,259.06,298.67,258.83,27.80,0),
+        (300.30,258.81,298.76,258.57,27.64,0),
+        (300.39,258.53,298.85,258.30,27.47,1),
+        (300.50,258.25,298.95,258.02,27.31,1),
+        (300.63,257.96,299.06,257.74,27.14,1),
+        (300.75,257.69,299.16,257.49,26.96,1),
+        (300.86,257.43,299.26,257.25,26.78,1),
+        (300.99,257.15,299.37,256.98,26.61,1),
+        (301.15,256.84,299.53,256.62,26.43,1)])
     rows.extend(r for r in old if 250.2<r[1]<256.73)
     # N036: the parcel includes the corner of the stone bank. At the
     # mirror the lower exposed tread spans about 1.05 m, flaring uphill.
@@ -485,20 +492,38 @@ def shrine_return(g):
         rows.append(section(point+side*left+up*skew,point-side*right-up*skew,z,lip,point))
     arm(e,0,rows[1:],e['nodes'][1])
     e['steps']=sum(r[7] for r in rows)
-    edges={e['id']:e for e in g.edges}
+    high=[[292.79,264.46],[292.76,266.09],[293.79,266.64],
+          [295.46,266.14],[294.32,263.97],[292.63,264.10]]
+    top=junction(g,[294.03,265.33,32.55],high,
+                 'N022 upper / GSI 2221 + DEM1 / north branch and stairs estimated')
     north=edges['LN016']
-    rows=[section(ring[2],ring[3],31.74)]
-    run((294.50,267.99),(296.59,267.99),33.34,10)
-    rows.append(section((294.41,268.39),(296.56,268.39),33.512,1))
-    rows.append(section((294.29,268.74),(296.54,268.74),33.684,1))
-    rows.append(section((294.25,268.92),(296.55,268.92),33.684))
-    arm(north,2,rows[1:],north['nodes'][0])
-    north['steps']=12
+    rows=profile([
+        (294.02,266.94,295.62,266.50,32.71,1),
+        (294.23,267.23,295.75,266.85,32.87,1),
+        (294.40,267.52,295.88,267.17,33.04,1),
+        (294.55,267.82,296.02,267.50,33.20,1),
+        (294.63,268.13,296.14,267.86,33.36,1),
+        (294.68,268.43,296.26,268.23,33.52,1),
+        (294.58,268.69,296.39,268.61,33.684,1),
+        (294.25,268.92,296.55,268.92,33.684,0)])
+    top(north,2,rows,north['nodes'][0])
+    north['steps']=7
     west=edges['LN028']
-    rows=[section(ring[1],ring[2],31.74),
-          section((293.18,262.16),(293.18,264.35),31.97)]
-    # Angled noses and two separate rests between the garden and the house.
-    run((289.73,263.96),(290.72,266.02),33.91,11)
+    rows=[section(*high[:2],32.55)]+profile([
+        (292.42,264.36,292.45,266.11,32.72,1),
+        (292.13,264.31,292.15,266.12,32.88,1),
+        (291.84,264.28,291.86,266.13,33.05,1),
+        (291.51,264.25,291.56,266.14,33.22,1),
+        (291.16,264.20,291.25,266.15,33.39,1),
+        (290.80,264.16,290.98,266.15,33.56,1),
+        (290.42,264.10,290.69,266.14,33.73,1),
+        (290.01,264.06,290.39,266.13,33.91,1)])
+    def run(left,right,height,count):
+        start=np.array(rows[-1][2:7])
+        end=np.array([height,*left,*right])
+        for k in range(1,count+1):
+            z,ax,ay,bx,by=start+(end-start)*(k/count)
+            rows.append(section((ax,ay),(bx,by),z,1))
     rows.append(section((289.03,264.36),(289.91,266.35),33.95))
     run((287.04,265.02),(288.09,266.93),35.08,7)
     rows.append(section((285.68,265.86),(286.76,267.88),35.18))
@@ -507,8 +532,8 @@ def shrine_return(g):
     rows.append(section((284.20,267.32),(284.42,269.33),36.39))
     rows.append(section((283.54,267.83),(283.61,269.19),36.39))
     landing=g.node(rows[-1][:2],36.39)[0]
-    arm(west,1,rows[1:],landing)
-    west['steps']=26
+    top(west,0,rows[1:],landing)
+    west['steps']=sum(r[7] for r in rows)
 
     # Finish N012 after both stair profiles have been built.
     north,ramp=edges['LN041'],edges['LN126']
@@ -522,16 +547,59 @@ def shrine_return(g):
         section((283.91,268.51),(283.24,268.51),36.39)]
     north['shared_end']=True
 
-    # Split at the low point between two junctions. The east flight has
-    # eight noses and a separate turn from the sloping trail.
+    # The white rail wraps around the low side. Rests at the tight
+    # turn are flat across both edges, including the inner shoulder.
+    turn=dict(id='N022:return',layer=0,kind='계단',shared_end=True,end_mouth=4)
+    g.edges.append(turn)
+    rows=profile([
+        (296.37,260.00,296.33,261.47,28.75,0),
+        (295.66,259.96,295.72,261.38,28.99,0),
+        (294.89,259.92,294.99,261.15,29.24,0),
+        (294.21,259.89,294.31,260.98,29.45,0),
+        (293.57,259.86,293.66,260.91,29.62,0),
+        (293.02,259.83,293.10,260.87,29.78,0),
+        (292.48,259.81,292.55,260.83,29.91,0),
+        (291.95,259.78,292.02,260.80,30.04,0),
+        (291.56,259.76,291.69,260.78,30.20,1),
+        (291.14,259.74,291.39,260.76,30.36,1),
+        (290.69,259.72,291.17,260.79,30.52,1),
+        (290.23,259.76,291.05,260.84,30.52,0),
+        (289.91,259.98,291.02,260.90,30.52,0),
+        (289.84,260.30,291.05,260.96,30.52,0),
+        (289.98,260.63,291.16,261.02,30.52,0),
+        (290.26,260.96,291.36,261.15,30.67,1),
+        (290.54,261.21,291.56,261.34,30.83,1),
+        (290.87,261.51,291.78,261.56,31.00,1),
+        (291.18,261.79,291.99,261.78,31.16,1),
+        (291.47,262.04,292.20,261.99,31.33,1),
+        (291.76,262.29,292.43,262.22,31.51,1),
+        (292.00,262.54,292.68,262.45,31.68,1),
+        (292.16,262.77,292.94,262.71,31.86,1),
+        (292.26,263.00,293.20,262.98,32.03,1),
+        (292.37,263.26,293.51,263.26,32.21,1),
+        (292.46,263.52,293.78,263.53,32.38,1),
+        (292.54,263.79,294.04,263.74,32.55,1)])
+    rows.extend([section(high[5],high[4],32.55),
+                 section([293.71,265.33],[294.35,265.33],32.55)])
+    arm(turn,2,rows,west['nodes'][0])
+    turn['steps']=sum(r[7] for r in rows)
     east=edges['LN106']
     bottom=section((301.56,268.89),(302.82,267.34),30.32)
     n=g.node(bottom[:2],bottom[2])[0]
-    flight=dict(id='LN106:rise',layer=0,kind='계단',steps=8)
+    flight=dict(id='LN106:rise',layer=0,kind='계단',steps=3)
     g.edges.append(flight)
-    rows=[section((298.51,265.77),(298.51,263.73),31.74)]
-    run((301.44,268.35),(301.44,266.05),30.46,8)
-    arm(flight,3,rows+[bottom],n)
+    rows=profile([
+        (298.46,262.88,299.56,262.15,28.64,1),
+        (298.67,263.17,299.84,262.46,28.80,1),
+        (298.88,263.49,300.07,262.74,28.95,1),
+        (299.14,263.84,300.33,263.02,29.02,0),
+        (299.59,264.48,300.79,263.70,29.24,0),
+        (300.03,265.13,301.20,264.35,29.43,0),
+        (300.46,265.80,301.60,265.02,29.60,0),
+        (300.84,266.47,301.97,265.69,29.74,0),
+        (301.12,267.19,302.29,266.36,29.91,0),
+        (301.34,267.98,302.54,266.94,30.12,0)])
+    arm(flight,4,rows+[bottom],n)
     east['nodes'][1]=n
     # Three low lips on the upper path. GSI includes the landings at
     # the fork. Taper the walking width separately on its two sides.

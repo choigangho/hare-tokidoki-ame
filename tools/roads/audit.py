@@ -1917,8 +1917,15 @@ def check(d):
     inlet=np.array(by_id['chimney-in']['rows'])
     assert np.all(np.diff(inlet[:,2])<=0)
     assert .95<widths('LN004')[-2]<1.17 and widths('LN028').max()<2.6
-    corner=[by_id[k]['rows'][i] for k,i in [('LN004',0),('LN016',0),('LN028',0),('LN106:rise',0)]]
-    assert all(r[:3]==corner[0][:3] and not r[7] for r in corner)
+    turn=by_id['N022:return']
+    for i,keys,h in [(0,('LN004','LN106:rise'),28.49),(-1,('LN016','LN028'),32.55)]:
+        corner=turn['rows'][i]
+        assert corner[2]==h and not corner[7]
+        assert all(by_id[k]['rows'][0][:3]==corner[:3] for k in keys)
+    assert turn['rows'][-3][2]==turn['rows'][-2][2]==32.55
+    assert np.flatnonzero(np.array(by_id['LN106:rise']['rows'])[:,7]).tolist()==[2,3,4]
+    assert min(r[0] for r in turn['rows'])<290.7
+    assert not any(r[7] for r in turn['rows'][:10])
     # All three flights around the ridge landing share full edges.
     ridge=by_id['LN022']
     assert ridge['rows'][-1]==by_id['side2']['rows'][0]
@@ -1936,17 +1943,16 @@ def check(d):
     rest=sh.union_all(parts)
     assert rest.geom_type=='Polygon' and not rest.interiors
     assert abs(sum(sh.area(parts))-rest.area)<1e-6
-    assert corner[0][2]==31.74
-    assert by_id['LN106']['steps']==3 and by_id['LN106:rise']['steps']==8
+    assert by_id['LN106']['steps']==3 and by_id['LN106:rise']['steps']==3
     joint=by_id['LN106']['rows'][-1]
     assert joint[2]==30.32 and by_id['LN106:rise']['rows'][-1][:7]==joint[:3]+joint[5:7]+joint[3:5]
-    panels=[sh.Polygon(by_id['LN004']['junction'])]
-    for key in ('LN004','LN016','LN028','LN106:rise','LN106'):
+    panels=[sh.Polygon(by_id[k]['junction']) for k in ('LN004','LN028')]
+    for key in ('LN004','LN016','LN028','LN106:rise','LN106','N022:return'):
         panels.extend(bands(by_id[key])[1:-1 if by_id[key].get('shared_end') else None])
     path=sh.union_all(panels)
     assert path.geom_type=='Polygon' and not path.interiors
     assert abs(sum(sh.area(panels))-path.area)<1e-6
-    assert by_id['LN004']['rows'][25][2]==by_id['LN004']['rows'][26][2]==27.55
+    assert by_id['LN004']['rows'][13][2]==by_id['LN004']['rows'][14][2]==26.43
     assert not by_id['road41']['steps'] and np.ptp(widths('road41'))>.25
     assert all(by_id[k]['kind']=='비탈' and not by_id[k]['steps'] for k in ('road42','road43'))
     assert by_id['road40:0']['rows'][-1][:7]==by_id['road40:1']['rows'][-1][:3]+by_id['road40:1']['rows'][-1][5:7]+by_id['road40:1']['rows'][-1][3:5]
@@ -2211,7 +2217,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==285
+    assert len(patches)==286
     # Nine port junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -2332,6 +2338,7 @@ def check(d):
         expected.update({"osm_123167254.0:1":3,"osm_123167254.0:2":3})
         expected.update({"ridge427:end":3,"osm_307663053.0:0":3})
         expected.update({"osm_234829113.0:0":4,"osm_1463673888.0:shelf":2})
+        expected.update({'LN004':3,'LN028':3})
         mouths=[e['mouth' if e['nodes'][0]==n else 'end_mouth'] for e in arms]
         assert len(arms)==expected.get(owner['id'],4) and sorted(mouths)==sorted(owner['open_sides'])
         grid=d['ground']

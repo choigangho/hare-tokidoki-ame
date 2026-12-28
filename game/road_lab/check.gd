@@ -109,7 +109,7 @@ func run() -> void:
 				for j in range(1,4):
 					var r: Array = e.rows[-j]
 					reversed_rows.append([r[0],r[1],r[2],r[5],r[6],r[3],r[4],0,r[8]])
-				arms.append({"id": e.id, "rows": reversed_rows})
+				arms.append({"id": e.id, "rows": reversed_rows, "reverse_link": e})
 		if arms.size() != owner.open_sides.size():
 			fails += 1
 		for a in arms:
@@ -122,6 +122,16 @@ func run() -> void:
 					var exit := across(b.rows[1], 1.0-side)
 					var path := PackedVector3Array([approach(a,side),entry,
 						entry.lerp(center,.6),exit.lerp(center,.6),exit,approach(b,1.0-side)])
+					# A reversed stair ends at a vertical face with two heights.
+					# Walk both treads instead of sampling exactly on the lip.
+					if a.has("reverse_link") and a.reverse_link.rows[-3][7]:
+						var link: Dictionary = a.reverse_link
+						path[0] = tread_point(link,link.rows.size()-3,1.0-side)
+						path.insert(0,tread_point(link,link.rows.size()-4,1.0-side))
+					if b.has("reverse_link") and b.reverse_link.rows[-3][7]:
+						var link: Dictionary = b.reverse_link
+						path[-1] = tread_point(link,link.rows.size()-3,side)
+						path.append(tread_point(link,link.rows.size()-4,side))
 					turns += 1
 					if not walk_path(path):
 						fails += 1
@@ -810,6 +820,8 @@ func run() -> void:
 		["LN013","LN047"],["LN092-outer","LN047"],["LN013","-LN092-outer"],
 		["LN047","LN087:0","LN087:lamp"],["LN047","LN138"],["-LN138","LN087:0"],
 		["LN033","-LN054"],["LN054","LN118"],["LN033","LN118"],
+			["-LN004","N022:return","LN028"],["-LN106:rise","N022:return","LN016"],
+			["-LN004","LN106:rise"],["-LN028","LN016"],
 			["LN055:0","LN055:1","-LN004"],["LN004","shrine-elbow","-LN025"],
 			["LN055:0","LN055:1","shrine-elbow","-LN025"],
 			["upper-lane","upper-east","LN112","LN050","LN033"],

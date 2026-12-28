@@ -90,25 +90,28 @@ def fit(g,nodes):
           [303.55,246.35],[304.62,246.65],[305.45,247.10]]
     src='N036/037 + shrine_corner and gate_lane / drain edge estimated'
     rows=stairs['rows'][:-1]
-    rows[34:36]=[s([301.42,256.34],[299.62,255.96],26.43),
+    # Work from the N036 approach, independent of the N022 stair count.
+    start=next(i for i,r in enumerate(rows) if r[1]<256.72)
+    stem,rows=rows[:start],rows[start:]
+    rows[:2]=[s([301.42,256.34],[299.62,255.96],26.43),
                  s([301.47,255.90],[299.94,255.48],26.40)]
     # Keep the small GSI jog at the bank but round each shoulder.
-    rows[38:42]=[s([301.92,254.62],[300.51,254.19],26.295),
+    rows[4:8]=[s([301.92,254.62],[300.51,254.19],26.295),
                  s([302.09,254.21],[300.55,253.78],26.261),
                  s([302.22,253.86],[300.51,253.19],26.227),
                  s([302.37,253.53],[300.64,252.72],26.193)]
-    rows[48]=s([303.49,250.63],[302.08,249.99],25.96)
-    for r in rows[36:38]:
+    rows[14]=s([303.49,250.63],[302.08,249.99],25.96)
+    for r in rows[2:4]:
         r[:2]=[round((r[i]+r[i+2])/2,3) for i in (3,4)]
     # Shift the lower noses toward the stone wall, clear of the mirror.
     # The former centreline missed all three CheckRoute approaches.
-    for i in range(49,len(rows)):
+    for i in range(15,len(rows)):
         r=rows[i]
-        u=min(1,(i-49)/8)
+        u=min(1,(i-15)/8)
         offset=np.array([.30,.16])*u*u*(3-2*u)
         rows[i]=s(np.array(r[3:5])-offset,np.array(r[5:7])-offset,r[2],r[7])
     rows.append(s([304.56,246.75],[303.51,246.46],23.06))
-    cap(nodes,stairs,ring,8,rows)
+    cap(nodes,stairs,ring,8,stem+rows)
     set_rows(stairs,stairs['rows'],stairs['source'].removeprefix('field: ')+' / N036 level lip')
     rows=approach['rows'][:42]
     rows.extend([s([303.03,244.38],[305.12,244.10],23.04),
