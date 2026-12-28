@@ -3,10 +3,10 @@ extends Node3D
 ## 걷기·앉기 같은 것은 있던 동작 모음(UAL, CC0)의 clip 을, 싸움과 스쿠터는 Moves.gd 의 열쇠 자세(key)를 쓴다.
 ## 두 가지는 fade 로 이어진다. 손발은 자리만 적으면 관절 둘을 풀어 맞춘다.
 const MODEL := "res://assets/characters/body/UAL1_Standard.glb"
-const SLOTS := {"hip":0,"rot":3,"spine":6,"head":9,"lh":12,"rh":15,"lf":18,"rf":21,"le":24,"re":27,"lk":30,"rk":33,"lt":36,"rt":39,"air":42,"fist":43,"tip":44}
-const WIDE := 47
+const SLOTS := {"hip":0,"rot":3,"spine":6,"head":9,"lh":12,"rh":15,"lf":18,"rf":21,"le":24,"re":27,"lk":30,"rk":33,"lt":36,"rt":39,"air":42,"fist":43,"tip":44,"point":47}
+const WIDE := 48
 const STAND := {"hip":[0,.9,0],"rot":[0,0,0],"spine":[0,0,0],"head":[0,0,0],"lh":[.26,-.5,.08],"rh":[-.26,-.5,.08],"lf":[.11,0,0],"rf":[-.11,0,0],
-	"le":[.5,-.4,-1],"re":[-.5,-.4,-1],"lk":[.15,0,1],"rk":[-.15,0,1],"lt":[0,0,0],"rt":[0,0,0],"air":[0],"fist":[.4],"tip":[0,0,0]}
+	"le":[.5,-.4,-1],"re":[-.5,-.4,-1],"lk":[.15,0,1],"rk":[-.15,0,1],"lt":[0,0,0],"rt":[0,0,0],"air":[0],"fist":[.4],"tip":[0,0,0],"point":[0]}   # point: 오른발이 땅이 아니라 정강이를 따라간다(발등을 펴고 찰 때)
 const CHEST := Vector3(0,1.44,-.03)
 static var source: Node3D
 static var library := {}
@@ -230,7 +230,7 @@ func shape() -> Array[Transform3D]:
 		g[ca] = leg[1]
 		var sole := twist*rest[fo].basis
 		var hang: Basis = leg[1].basis*rest[ca].basis.inverse()*twist*rest[fo].basis
-		g[fo] = Transform3D(Basis(sole.get_rotation_quaternion().slerp(hang.get_rotation_quaternion(),air)),leg[2])
+		g[fo] = Transform3D(Basis(sole.get_rotation_quaternion().slerp(hang.get_rotation_quaternion(),air if s==0 else maxf(air,pose[SLOTS.point]))),leg[2])
 		var curl := pose[SLOTS.fist]
 		for f in ["index","middle","ring","pinky"]:
 			for n in 3:

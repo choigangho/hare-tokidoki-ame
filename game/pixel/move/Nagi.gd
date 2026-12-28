@@ -287,7 +287,8 @@ func take(kind: String,way: Vector3,_pain: float,hold: float) -> void:
 	if game.riding: return
 	super(kind,way,0.,hold)
 
-const KICK := 5.05-Bout.HEEL
+const REACH := 1.03                     # 발등이 옆머리에 얹히는 거리
+const KICK := 5.05-Bout.INSTEP
 # ── 마무리 차기: 등을 보이고 서서 젓가락을 가른다. 육수가 다리로 내려가고, 달려드는 것을 보지 않고 찬다 ──
 func finisher(f: Node3D) -> void:
 	target = f; state = "cine"; f.state = "cine"
@@ -344,12 +345,12 @@ func finisher(f: Node3D) -> void:
 		elif x<5.02:                          # 달려든다. 나기는 그대로 서 있다
 			if once.call("rush"): c.from = f.position; game.sound("cloth",f.position,0.,.7); f.plate.emission_energy_multiplier = 3.
 			var e := clampf((x-4.05)/.95,0.,1.)
-			var goal := position-way*.98*maxf(1.,f.size*.9)
+			var goal := position-way*REACH*maxf(1.,f.size*.9)
 			f.position = c.from.lerp(goal,e*e*.5+e*.5); f.position.y = f.floor_y(); f.face(position,delta,20.)
 			if x<4.72: f.puppet.use("Sprint_Loop",.12,1.05/f.size)
 			else:
 				if not f.puppet.keyed: f.puppet.hold(.08)
-				Moves.sample(Moves.baked("swing"),lerpf(.3,.56,(x-4.72)/.3),f.puppet.pose)
+				lunge((x-4.72)/.3,f.puppet.pose)
 			puppet.pose = Moves.still(Moves.REST)
 			if x>KICK:
 				yaw = turn1+Bout.kick(x-KICK,puppet.pose)
@@ -366,18 +367,28 @@ func finisher(f: Node3D) -> void:
 				f.puppet.hold(.03); game.over.impact(3.); game.freeze(.26); game.shake(.9); game.fx.flash(at,2.6); game.fx.ring(at,4.,.4,Color(1.,.7,.3),way); game.fx.burst(at,-way+side*.6,50,10.)
 				game.sound("hit_big",at,5.,.75); game.sound("slam",at,0.,.8); game.slowly(.55,.22)
 			if k>.03 and k<1.75:               # 맞은 채로 굳는다. 아무 소리도 없다
-				var q := Moves.HURT.duplicate(true); var g := smoothstep(.05,.3,k)
-				q.head = [-.2,-1.1,-.4]; q.rot = [-.2*g,-.6*g,-.2*g]; q.spine = [-.25*g,-.4*g,0]; q.hip = [0,.84,-.16*g]; q.lh = [.42,-.2,.0]; q.rh = [-.42,-.3,.1]; q.rf = [-.17,0,-.36*g]
-				f.puppet.pose = Moves.still(q); f.position -= way*delta*6.5*exp(-k*3.4)
+				f.puppet.pose = Moves.still(reel(k)); f.position -= way*delta*6.5*exp(-k*3.4)
 				if k<.7 and game.odd(.06): game.fx.dust(f.position,2,.9,.4)
 				f.plate.emission_energy_multiplier = smoothstep(.7,1.7,k)*6.; f.jolt = smoothstep(.8,1.7,k)*.7; f.puppet.position = Vector3(sin(x*71.),0,cos(x*53.))*.05*f.jolt
 			if k>1.2: pour(1.-smoothstep(1.3,1.9,k)); buckle.emission_energy_multiplier = lerpf(5.,1.3,smoothstep(1.3,1.9,k))
 			if k>1.75 and once.call("burst"):
 				game.blown(f)
 			if k>1.02:                         # 몸을 세우며 다시 등을 돌리고, 팔을 내린 채 걸어간다
-				yaw = turn1+deg_to_rad(lerpf(-184.,-360.,smoothstep(1.02,1.6,k)))
+				yaw = turn1+deg_to_rad(lerpf(218.,360.,smoothstep(1.02,1.6,k)))
 				puppet.use("Walk_Loop",.4,1.02); position += way*1.45*delta*smoothstep(1.35,1.75,k); position.y = floor_y(); steps(delta,1.45)
 			if k>3.7: pour(0.); state = "free"; speed = way*1.4}
+
+## 덩치가 몸을 던지듯 숙이며 주먹을 뻗는다(x 0~1). 그래서 머리가 발등 높이로 내려온다
+func lunge(x: float,into: PackedFloat32Array) -> void:
+	Moves.sample(Moves.baked("swing"),lerpf(.3,.56,x),into)
+	var low := smoothstep(.2,1.,x)
+	into[1] -= .13*low; into[3] += .36*low; into[6] += .28*low; into[9] -= .4*low
+
+## 발등에 옆머리를 맞고 제 오른쪽으로 꺾인 채 굳는다
+func reel(k: float) -> Dictionary:
+	var q := Moves.HURT.duplicate(true); var g := smoothstep(.0,.14,k)
+	q.head = [lerpf(-.45,-.1,g),-.3-.8*g,.2+.3*g]; q.rot = [lerpf(.42,-.05,g),-.6*g,.2*g]; q.spine = [lerpf(.38,-.1,g),-.4*g,.15*g]; q.hip = [-.1*g,lerpf(.7,.8,g),lerpf(.06,-.08,g)]; q.lh = [.42,-.2,.0]; q.rh = [-.42,-.3,.1]; q.lf = [.17,0,.2]; q.rf = [-.17,0,-.36]
+	return q
 
 # ── 젓가락 다리: 두 다리로 목을 집고, 나사처럼 돌아, 메다꽂는다 ──
 func chopsticks(f: Node3D) -> void:

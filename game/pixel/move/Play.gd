@@ -52,6 +52,9 @@ func _ready() -> void:
 	if "--poses" in args:
 		poses.call_deferred(args[args.find("--poses")+1])
 		return
+	if "--kick" in args:
+		kick_view.call_deferred()
+		return
 	if "--play" in args:
 		pilot = preload("res://pixel/move/Pilot.gd").new(); pilot.game = self; add_child(pilot); pilot.begin(args[args.find("--play")+1])
 	else: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -61,7 +64,7 @@ func poses(said: String) -> void:
 	set_process(false); help(false)
 	var name := said.split(":")[0]; var times := said.split(":")[1].split_floats(",")
 	var from := 0. if said.split(":").size()<3 else float(said.split(":")[2])
-	nagi.visible = false; nagi.apron.visible = false
+	nagi.visible = false; nagi.apron.visible = false; life.visible = false
 	for i in times.size():
 		var n: Node3D = Foe.new() if name in ["swing","boot","smash","face_l","face_r","gut","reel","rise_up"] else preload("res://pixel/move/Nagi.gd").new()
 		n.game = self; add_child(n); n.position = Vector3((i-(times.size()-1)*.5)*1.75,0,2.); n.yaw = PI*.5+from; n.rotation.y = n.yaw
@@ -72,6 +75,40 @@ func poses(said: String) -> void:
 	yard.get_children().filter(func(c: Node) -> bool: return c is DirectionalLight3D)[0].rotation_degrees = Vector3(-35,30,0)
 	await get_tree().create_timer(.2).timeout
 	get_tree().quit()
+
+## 마무리 차기만 옆, 위, 뒤에서 느리게 본다. move.py kick 나올파일.mp4
+func kick_view() -> void:
+	set_process(false); help(false); over.visible = false; nagi.visible = false; nagi.apron.visible = false; life.visible = false
+	var n: Node3D = preload("res://pixel/move/Nagi.gd").new(); var f: Node3D = Foe.new(); f.big = true
+	for w: Node3D in [n,f]: w.game = self; add_child(w); w.set_process(false); w.puppet.hold(0.)
+	var here := Vector3(0,0,2); var gap: float = nagi.REACH*maxf(1.,f.size*.9)
+	var sheet := Label.new(); sheet.add_theme_font_override("font",over.keys.get_theme_font("font")); sheet.add_theme_font_size_override("font_size",26); sheet.position = Vector2(24,18)
+	sheet.add_theme_color_override("font_outline_color",Color(.1,.08,.12)); sheet.add_theme_constant_override("outline_size",8)
+	var top := CanvasLayer.new(); add_child(top); top.add_child(sheet)
+	yard.get_children().filter(func(c: Node) -> bool: return c is DirectionalLight3D)[0].rotation_degrees = Vector3(-48,-60,0)
+	# 이름, 눈 자리, 보는 곳, 화각, 빠르기, 맞는 순간에 멈추는 시간
+	var mid := here+Vector3(0,1.05,-gap*.5)
+	for v: Array in [["옆에서, 느리게",mid+Vector3(-3.9,.15,.2),mid,42.,.2,1.],["위에서, 느리게",mid+Vector3(-.02,4.6,.01),mid,42.,.2,1.],["상대 맞은편에서, 느리게",mid+Vector3(1.5,1.,3.4),mid,42.,.2,1.],["닿는 자리",here+Vector3(.5,2.5,2.4),here+Vector3(.08,1.6,-gap+.3),17.,.07,1.4],["옆에서, 실제 빠르기",mid+Vector3(-3.9,.15,.2),mid,42.,1.,.2],["옆에서, 실제 빠르기",mid+Vector3(-3.9,.15,.2),mid,42.,1.,.2]]:
+		sheet.text = v[0]; cam.fov = v[3]; cam.look_at_from_position(v[1],v[2],Vector3.UP if absf(v[1].y-v[2].y)<3. else Vector3.FORWARD)
+		var x := -.12 if v[4]>.1 else .42
+		var hold: float = v[5]; var end := 1.15 if v[4]>.1 else .66
+		n.position = here; f.position = here-Vector3(0,0,gap)
+		for i in 60: kick_at(n,f,x,0.016)
+		while x<end:
+			await get_tree().process_frame
+			var d := 1./30.
+			if x>=nagi.Bout.INSTEP+.012 and hold>0.: hold -= d; kick_at(n,f,x,.0); continue
+			x += d*v[4]; kick_at(n,f,x,d*v[4])
+		for i in 8: await get_tree().process_frame
+	get_tree().quit()
+
+func kick_at(n: Node3D,f: Node3D,x: float,d: float) -> void:
+	n.yaw = nagi.Bout.kick(maxf(x,0.),n.puppet.pose); n.rotation.y = n.yaw; f.rotation.y = 0.
+	var k: float = x-nagi.Bout.INSTEP
+	if k<.012: nagi.lunge(clampf((k+.3)/.3,0.,1.),f.puppet.pose)
+	else: f.puppet.pose = nagi.Moves.still(nagi.reel(k))
+	for w: Node3D in [n,f]: w.puppet.fade = 0.; w.puppet.tick(0.)
+	n.pour(1.); if d>0.: n.apron.tick(d)
 
 func help(on: bool) -> void:
 	over.keys.text = "WASD 걷기 · Shift 달리기 · 마우스 둘러보기 · E 말 걸기, 앉기, 타기\nF 상대 부르기 · J·왼쪽 단추 때리기(뒤에 있으면 돌아보지 않고 참) · K·오른쪽 단추 잡아 치우기\n걸어가는 동안에는 저절로 비켜 감 · 혼자 남은 상대가 비틀거리면 E 마무리 차기\nI 차올리기 · Space 구르기, 스쿠터에서는 미끄러뜨리기 · V 시점 · H 안내 접기" if on else ""
@@ -363,7 +400,7 @@ func film_finish(n: Node3D,f: Node3D,stand: Vector3,way: Vector3,side: Vector3) 
 		return [stand+side*1.15-way*.75+Vector3(0,y+.22,0),stand+side*.1+Vector3(0,y,0),42.,.06])
 	# 낮게 앞에서: 달려든다
 	cam.shot(.48,func(x: float) -> Array: return [stand+way*(2.1-x*.2)+side*.95+Vector3(0,.42,0),stand-way*.9+Vector3(0,1.2,0),50.,-.07])
-	# 옆에서: 웅크리고, 돌고, 뒤꿈치가 휘감아 들어오고, 낮게 내려서는 것을 한눈에
+	# 옆에서: 웅크리고, 돌고, 발등이 크게 휘둘려 들어오고, 내려서는 것을 한눈에
 	cam.shot(1.66,func(x: float) -> Array: return [stand+side*3.5+way*(.5-x*.5)+Vector3(0,.8,0),stand-way*(.45+x*.35)+Vector3(0,1.12,0),47.,-.04])
 	# 앞에서: 걸어오고, 뒤에서 터진다
 	cam.shot(2.53,func(x: float) -> Array: return [stand+way*(5.3+x*.7)-side*.55+Vector3(0,.62,0),stand+way*1.2+Vector3(0,1.25,0),36.,.02])

@@ -37,6 +37,11 @@ def pack(to, res="1280x720", link=True):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); p.add_argument("what"); p.add_argument("play"); p.add_argument("out", nargs="?")
     p.add_argument("--res", default="1280x720"); p.add_argument("--fps", type=int, default=30); p.add_argument("--jobs", type=int, default=3); p.add_argument("--span"); p.add_argument("--limit", type=int, default=600); o = p.parse_args()
+    if o.what == "kick":       # move.py kick 나올파일.mp4  마무리 차기만 느리게 여러 쪽에서
+        with tempfile.TemporaryDirectory() as d:
+            print("\n".join(run(["xvfb-run", "-a", "-s", "-screen 0 1920x1080x24", godot(), "--path", str(pack(tempfile.mkdtemp(), o.res)), "--rendering-method", "gl_compatibility", "--audio-driver", "Dummy", "--fixed-fps", "30", "--write-movie", f"{d}/a.avi", "res://pixel/move/Play.tscn", "--", "--kick"], o.limit)))
+            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-ss", "0.1", "-i", f"{d}/a.avi", "-an", "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", o.play], check=True)
+        return
     if o.what == "pack": print(pack(o.play, o.res, False)); return
     here = pack(tempfile.mkdtemp(), "1600x560" if o.what == "poses" else o.res)
     if o.what == "poses":
