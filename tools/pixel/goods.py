@@ -245,6 +245,8 @@ def goods():
     c.rect(2, 60, 8, 22, "s6"); c.rect(3, 62, 6, 3, "r3"); c.rect(3, 67, 6, 1, "s3"); c.rect(3, 70, 5, 1, "s3"); c.save("pole_wood")
     c = Canvas(20, 32, "s2", 7); c.rect(0, 0, 4, 32, "s3"); c.rect(15, 0, 5, 32, "s1"); c.rect(0, 0, 20, 3, "s4"); c.rect(0, 28, 20, 2, "k1"); c.rect(6, 12, 8, 6, "o3"); c.drips(0, 4, 20, 5, 24); c.save("trans")
     c = Canvas(24, 8, "s6", 1); c.g[:] = 255; c.edge(0, 0, 24, 8, "s3", "s1"); c.g[0] = 0; c.save("lamp")
+    for n, k in (("o", "o5"), ("r", "r5"), ("b", "b5")):
+        c = Canvas(5, 7, None, 1); c.rect(1, 0, 3, 2, "k1"); c.rect(0, 2, 5, 4, k, 255); c.rect(1, 6, 3, 1, k, 255); c.rect(1, 3, 1, 1, "s6", 255); c.save("bulb_" + n)
     c = Canvas(8, 5, None, 1); c.rows(0, 0, ["...#....", ".#...#..", "........", "#......#", "..#..#.."], {"#": "b5"}); c.save("splash1")
     c = Canvas(8, 5, None, 1); c.rows(0, 0, ["........", "........", "...##...", "..#..#..", "...##..."], {"#": "b4"}); c.save("splash0")
     c = Canvas(28, 20, None, 1)

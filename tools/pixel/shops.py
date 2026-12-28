@@ -1,6 +1,7 @@
 """가게 앞면과 간판을 한 채씩 찍는다."""
 from brush import Canvas
 from parts import *
+from rooms import picture
 
 
 def coin():
@@ -15,9 +16,7 @@ def coin():
     c.rect(18, 126, 72, 98, "k0"); c.rect(20, 128, 68, 96, "b0", 40); c.fade(20, 128, 68, 40, 1, .8, 0.)
     for j in range(136, 210, 14): c.rect(20, j, 68, 1, "k1")
     c.rect(20, 212, 68, 12, "k3")
-    shutter(c, 104, 132, 138, 92, "w", 3)
-    c.slab(212, 150, 22, 28, "s5", "s6", "s3"); c.text("20時", 223, 158, 10, "r2"); c.rect(215, 166, 16, 1, "s3"); c.rect(215, 170, 13, 1, "s3"); c.rect(215, 174, 15, 1, "s3")
-    foot(c, 256); c.save("n_coin")
+    foot(c, 256); picture(c, 104, 136, 140, 88, "locker"); c.save("n_coin")
     c = neon(152, 22, "コインロッカー", 16, "b", "k1"); c.save("sign_coin")
     c = Canvas(256, H, "s1", 12); tin(c, 0, 0, 256, H, "s", 0)
     window(c, 40, 20, 60, 40, 3, None, "s3"); window(c, 160, 20, 60, 40, 3, "b", "s3", "blind")
@@ -37,8 +36,7 @@ def exchange():
     for j in (64, 82, 98): c.rect(2, j, 140, 3, "w5"); c.rect(2, j, 140, 1, "w6"); c.rect(2, j + 2, 140, 1, "w3")
     c.rect(0, 101, 144, 22, "w4"); c.rect(0, 101, 144, 2, "w5"); awning_shade(c, 0, 104, 144, 12)
     mortar(c, 0, 123, 144, 101, "w", 4)
-    shutter(c, 16, 136, 112, 88, "w", 5)
-    foot(c, 144); c.save("n_exchange")
+    foot(c, 144); picture(c, 10, 136, 124, 88, "taiyaki"); c.save("n_exchange")
     c = Canvas(26, 80, None, 5)   # 천 깃발
     c.rect(1, 1, 24, 78, "r3", 0); c.rect(1, 1, 2, 78, "r2"); c.rect(23, 1, 2, 78, "r2")
     c.rect(3, 4, 20, 10, "r4"); c.text("両替", 13, 9, 9, "s6"); c.text("外貨両替", 13, 47, 15, "s6", down=True)
@@ -79,11 +77,7 @@ def yosai():
     window(c, 12, 42, 72, 38, 4, None, "s3")
     c.rect(10, 6, 76, 24, "r1"); c.edge(10, 6, 76, 24, "r2", "k1"); c.text("はなむら洋裁", 48, 18, 11, "o4", font="min"); c.specks(10, 6, 76, 24, 26, -1)
     tin(c, 0, 110, 96, 28, "s", 2); awning_shade(c, 0, 110, 96, 8)
-    uprights(c, 0, 138, 96, 86, "w", 4, 9); awning_shade(c, 0, 138, 96)
-    c.rect(18, 150, 28, 74, "o1"); c.edge(18, 150, 28, 74, "o2", "o0"); c.rect(22, 154, 20, 30, "o3", 90); c.fade(22, 154, 20, 30, -1, 0, .7); c.rect(31, 154, 1, 30, "o1"); c.rect(22, 168, 20, 1, "o1")
-    c.rect(26, 172, 12, 7, "s6"); c.rect(28, 174, 8, 1, "r2"); c.rect(28, 176, 6, 1, "r2"); c.rect(41, 192, 2, 5, "o4"); c.rect(23, 200, 18, 16, "o0"); c.edge(23, 200, 18, 16, "k0", "o2")
-    shutter(c, 56, 150, 34, 74, "s", 2)
-    foot(c, 96); c.save("s_yosai")
+    uprights(c, 0, 138, 96, 86, "w", 4, 9); foot(c, 96); picture(c, 6, 138, 84, 86, "tailor"); c.save("s_yosai")
 
 
 def concrete():
@@ -127,10 +121,7 @@ def brickhouse():
     window(c, 20, 34, 56, 34, 3, None, "s4"); window(c, 96, 40, 40, 26, 2, "b", "s4", "blind")
     c.rect(0, 96, 160, 4, "w4"); c.rect(0, 96, 160, 1, "w6"); c.fade(0, 100, 160, 12, -1, 1, 0)
     bricks(c, 0, 178, 160, 46); c.rect(0, 175, 160, 3, "s4"); c.rect(0, 177, 160, 1, "s1")
-    shutter(c, 20, 132, 62, 92, "s", 4)
-    c.slab(94, 126, 48, 34, "k1", "s4", "s2")
-    for i, (a, k) in enumerate((("貸", "r3"), ("店", "r3"))): c.slab(97 + i * 22, 130, 20, 26, "s6", None, "s4"); c.text(a, 107 + i * 22, 143, 16, k)
-    foot(c, 160); c.save("s_brick")
+    foot(c, 160); picture(c, 8, 136, 144, 88, "flower"); c.save("s_brick")
 
 
 def kaban():
@@ -145,14 +136,10 @@ def kaban():
     for i in range(102, 210, 6): c.rect(i, 18, 2, 66, "w2"); c.rect(i, 18, 1, 66, "w4")
     for j in (18, 40, 60, 82): c.rect(100, j, 112, 2, "w3"); c.rect(100, j, 112, 1, "w5")
     c.rect(0, 118, 224, 14, "s4"); c.rect(0, 118, 224, 2, "s6"); c.fade(0, 126, 224, 6, -1, 0, 1)
-    for i in range(3): shutter(c, 6 + i * 73, 142, 66, 82, "t", 2)
-    # 셔터에 남은 낙서
-    c.text("SHIO", 40, 184, 24, "p1", font="min", bold=1, under="v2")
-    foot(c, 224); c.save("s_kaban")
+    c.rect(0, 132, 224, 92, "r1"); foot(c, 224); picture(c, 8, 136, 208, 88, "bag"); c.save("s_kaban")
 
 
-def shop(name, w, wall, k, lo, upper, ground, seed, lit="o", col="r", words="", blind="curtain", room=None):
-    room = room or inside
+def shop(name, w, wall, k, lo, upper, ground, seed, lit="o", blind="curtain"):
     c = Canvas(w, H, None, seed)
     dict(boards=lambda: boards(c, 0, 0, w, 116, k, lo), mortar=lambda: mortar(c, 0, 0, w, 116, k, lo), tin=lambda: tin(c, 0, 0, w, 116, k, lo), tiles=lambda: tiles(c, 0, 0, w, 116, k, lo))[wall]()
     c.fade(0, 0, w, 24, -1, 1.2, 0.)
@@ -160,17 +147,9 @@ def shop(name, w, wall, k, lo, upper, ground, seed, lit="o", col="r", words="", 
     elif upper == "two": window(c, 12, 34, w // 2 - 22, 38, 2, lit, "s4", blind); window(c, w // 2 + 10, 34, w // 2 - 22, 38, 2, None, "s4")
     elif upper == "dark": window(c, 18, 36, w - 36, 36, max(2, w // 40), None, "w3")
     c.rect(0, 116, w, 10, "s2"); c.rect(0, 116, w, 1, "s4"); c.fade(0, 121, w, 5, -1, 0, 1)
-    if ground == "shut":
-        c.rect(0, 126, w, 98, f"{k}{max(lo-1,0)}"); n = max(1, w // 84); q = (w - 8) // n
-        for i in range(n): shutter(c, 8 + i * q, 138, q - 10, 86, col, 3 if col in "sw" else 2)
-        if words: c.slab(w // 2 - 11, 164, 22, 30, "s6", None, "s4"); c.text(words, w // 2, 178, 9, "k2", down=True)
-    elif ground == "glass":
-        c.rect(0, 126, w, 98, f"{k}{max(lo-1,0)}"); room(c, 10, 136, w - 20, 88); doors(c, 10, 136, w - 20, 88, max(2, w // 40), "s4", "o")
-    elif ground == "wood":
-        uprights(c, 0, 126, w, 98, "w", 2, 7); room(c, 16, 146, w - 60, 78); doors(c, 16, 146, w - 60, 78, 2, "w3")
-        window(c, w - 36, 150, 26, 30, 2, "o", "w4", "plain")
-        for j in range(150, 180, 5): c.rect(w - 36, j, 26, 1, "w2")
-    foot(c, w); c.save(name); return c
+    c.rect(0, 126, w, 98, f"{k}{max(lo-1,0)}"); foot(c, w)
+    picture(c, 10, 136, w - 20, 88, ground, seed)
+    c.save(name)
 
 
 def signs():
@@ -181,10 +160,22 @@ def signs():
     S("kissa", neon(112, 26, "喫茶 ともしび", 14, "o", "w0", font="min", bold=1))
     S("book", sign(130, 24, "b1", "古書 かもめ堂", 16, "s6", "k1", 90, 220, font="min", bold=1))
     S("sake", sign(136, 26, "r2", "地酒 なみのや", 16, "o5", "r0", 140, 255, font="min", under="r0", bold=1))
-    S("watch", sign(108, 24, "w5", "時計 眼鏡", 16, "w1", "w2", 0, 0))
+    S("watch", sign(108, 24, "o4", "時計 眼鏡", 16, "w1", "w2", 170, 40, bold=1))
     S("oden", sign(118, 26, "w1", "おでん 夜汐", 16, "o5", "k0", 60, 235, font="min", bold=1))
-    S("futon", sign(130, 24, "s5", "ふとんの丸福", 16, "r2", "s2", 0, 0, bold=1))
-    S("bag", sign(120, 24, "s5", "かばん コタニ", 15, "r2", "s2", 0, 0, bold=1))
+    S("candy", sign(136, 26, "o4", "だがし 丸福", 18, "r2", "r1", 190, 60, bold=1))
+    S("toy", neon(150, 28, "おもちゃ ブリキ堂", 15, "t", "k1", border="o", bold=1))
+    S("record", neon(140, 28, "レコード 夜風", 17, "p", "k1", border="v", bold=1))
+    S("fish", neon(120, 28, "金魚 みなも", 17, "b", "b0", border="r", bold=1))
+    S("yaki", sign(136, 28, "r2", "やきとり 炭火", 17, "o5", "r0", 170, 255, under="r0", bold=1))
+    S("flower", sign(110, 26, "g2", "花 はるの", 18, "s6", "g0", 120, 255, font="min", bold=1))
+    S("taiyaki", sign(124, 28, "o4", "たいやき", 20, "r2", "r1", 200, 50, bold=1))
+    S("tailor", sign(84, 20, "r1", "はなむら洋裁", 11, "o5", "k1", 90, 240, font="min"))
+    S("v_toy", sign(26, 92, "t3", "おもちゃ", 17, "o5", "t0", 190, 255, down=True, under="t0", bold=1))
+    S("v_fish", neon(26, 64, "金魚", 20, "r", "b0", True, "b"))
+    S("v_yaki", sign(26, 96, "o4", "やきとり", 17, "r1", "r1", 220, 50, down=True, bold=1))
+    S("v_flower", neon(26, 50, "花", 20, "p", "k1", True, "g"))
+    S("v_record", neon(26, 104, "レコード", 18, "v", "k1", True, "p"))
+    S("bag", sign(140, 26, "s6", "かばん コタニ", 17, "r2", "s2", 170, 60, bold=1))
     # 길 쪽으로 내민 세로 간판
     S("v_kissa", neon(26, 84, "喫茶店", 18, "p", "k1", True, "o"))
     S("v_game", neon(26, 100, "ゲーム", 20, "b", "k1", True, "p"))
@@ -226,15 +217,16 @@ def gable():
 
 def all_shops():
     for f in (coin, exchange, ramen, yosai, concrete, brickhouse, kaban, signs, gable): f()
-    shop("n_barber", 160, "tiles", "b", 2, "wide", "glass", 51, "b", blind="blind", room=salon)
-    shop("n_drug", 160, "mortar", "s", 4, "two", "glass", 52, "o")
-    shop("n_game", 192, "tin", "v", 1, "dark", "glass", 53, "v", room=arcade_room)
-    c = shop("n_kissa", 144, "boards", "w", 2, "two", "wood", 54, "o", room=counter)
-    shop("n_shut", 176, "mortar", "w", 4, "wide", "shut", 55, None, "s", "閉店")
-    shop("n_book", 160, "boards", "w", 3, "wide", "glass", 56, "o")
-    shop("n_shut2", 192, "tin", "s", 2, "dark", "shut", 57, None, "t")
-    shop("s_sake", 160, "boards", "w", 2, "wide", "wood", 61, "r")
-    shop("s_watch", 128, "tiles", "w", 4, "dark", "shut", 62, None, "s", "休業")
-    shop("s_oden", 144, "mortar", "w", 3, "two", "wood", 63, "o", room=counter)
-    shop("s_futon", 192, "mortar", "s", 3, "wide", "shut", 64, "b", "w", blind="blind")
-    shop("s_shut", 176, "boards", "w", 2, "dark", "shut", 65, None, "g")
+    shop("n_barber", 160, "tiles", "b", 2, "wide", "barber", 51, "b", "blind")
+    shop("n_drug", 160, "mortar", "s", 4, "two", "drug", 52, "o")
+    shop("n_game", 192, "tin", "v", 1, "wide", "game", 53, "v", "blind")
+    shop("n_kissa", 144, "boards", "w", 2, "two", "kissa", 54, "o")
+    shop("n_toy", 176, "mortar", "w", 4, "wide", "toy", 55, "o")
+    shop("n_book", 160, "boards", "w", 3, "wide", "book", 56, "o")
+    shop("n_record", 192, "tin", "s", 2, "wide", "record", 57, "v")
+    shop("n_fish", 176, "tiles", "t", 2, "two", "fish", 58, "b")
+    shop("s_sake", 160, "boards", "w", 2, "wide", "sake", 61, "r")
+    shop("s_watch", 128, "tiles", "w", 4, "two", "clock", 62, "o")
+    shop("s_oden", 144, "mortar", "w", 3, "two", "oden", 63, "o")
+    shop("s_candy", 192, "mortar", "s", 3, "wide", "candy", 64, "o")
+    shop("s_yaki", 176, "boards", "w", 2, "wide", "yaki", 65, "r")

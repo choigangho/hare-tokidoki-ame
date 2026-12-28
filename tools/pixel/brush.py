@@ -19,7 +19,14 @@ RAMPS = {
     "w": "231620 3b2428 5a3a35 7d5646 a37a5c c9a67e e6d0a6",
     "s": "2e3040 45485a 646879 8a8f9a b4b8bb dcdfd8 f8f6ea",
 }
-NAMES, COLORS, STEP = [], [], {}
+
+
+class Steps(dict):
+    def __missing__(self, n):   # 색 묶음 끝을 넘는 단계는 끝 색으로
+        return self[f"{n[0]}{min(int(n[1:]), len(RAMPS[n[0]].split()) - 1)}"]
+
+
+NAMES, COLORS, STEP = [], [], Steps()
 for key, line in RAMPS.items():
     for i, h in enumerate(line.split()):
         STEP[f"{key}{i}"] = len(NAMES)

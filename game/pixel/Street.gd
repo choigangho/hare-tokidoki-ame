@@ -1,7 +1,9 @@
 extends Control
 ## 손으로 찍은 도트를 입힌 3D 상점가 입구(실험). 본편과 이어지지 않고 이 장면만 따로 켠다.
 ## 그림은 tools/pixel/draw.py 가 찍고, hand/ 에 같은 이름의 PNG 를 두면 그것을 먼저 쓴다.
-const DOTS := Vector2i(640,360)
+const ROUGH := Vector2i(640,360)
+# 고운 화면은 창 크기 그대로 그린다.
+var FINE := Vector2i(1280,720)
 const M := 1./32.
 const NORTH := -3.4
 const SOUTH := 4.2
@@ -9,19 +11,24 @@ const HIGH := 7.
 const EAST := 46.
 const WEST := -29.
 # [그림, 서쪽 끝]
-const NORTH_ROW := [["n_coin",-28.6],["n_exchange",-20.6],["n_game",-10.],["n_shut",-4.],["n_drug",1.5],["n_barber",6.5],["n_book",11.5],["n_shut2",16.5],["n_kissa",22.5],["n_shut",27.],["n_game",32.5],["n_book",38.5]]
-const SOUTH_ROW := [["s_ramen",-28.6],["s_yosai",-23.6],["s_brick",-16.6],["s_kaban",-11.6],["s_sake",-4.6],["s_watch",.4],["s_oden",4.4],["s_futon",8.9],["s_shut",14.9],["s_sake",20.4],["s_kaban",25.4],["s_watch",32.4],["s_oden",36.4]]
+const NORTH_ROW := [["n_coin",-28.6],["n_exchange",-20.6],["n_game",-10.],["n_toy",-4.],["n_drug",1.5],["n_barber",6.5],["n_book",11.5],["n_record",16.5],["n_kissa",22.5],["n_fish",27.],["n_game",32.5],["n_book",38.5]]
+const SOUTH_ROW := [["s_ramen",-28.6],["s_yosai",-23.6],["s_brick",-16.6],["s_kaban",-11.6],["s_sake",-4.6],["s_watch",.4],["s_oden",4.4],["s_candy",8.9],["s_yaki",14.9],["s_sake",20.4],["s_kaban",25.4],["s_watch",32.4],["s_oden",36.4]]
 const LANES := [[-16.1,-10.,-1.],[-20.6,-16.6,1.]]
 # 벽에 붙는 간판: 그림, 가운데 x, 아랫변 높이, 어느 쪽, 두께, 불빛 색(없으면 빈칸), 세기
-const FLAT := [["sign_coin",-24.8,3.62,-1,.16,"6fc8ff",1.2],["sign_ramen",-25.95,2.78,1,.2,"ffb45e",.6],["sign_uta",-26.2,3.92,1,.12,"ffb45e",.4],
-	["sign_game",-7.,3.2,-1,.18,"ff5fa8",1.6],["sign_drug",4.,3.2,-1,.16,"8cff9a",1.],["sign_barber",9.,3.2,-1,.14,"cfe6ff",.7],["sign_book",14.,3.2,-1,.14,"7fb0ff",.5],["sign_kissa",24.7,3.2,-1,.14,"ffb45e",.8],
-	["sign_bag",-8.1,2.98,1,.14,"",0.],["sign_sake",-2.1,3.2,1,.16,"ff9a5e",1.],["sign_watch",2.4,3.2,1,.12,"",0.],["sign_oden",6.6,3.2,1,.14,"ffb45e",.8],["sign_futon",11.9,3.2,1,.12,"",0.],["sign_sake",22.9,3.2,1,.16,"ff9a5e",.8]]
+const FLAT := [["sign_coin",-23.2,3.62,-1,.16,"6fc8ff",.8],["sign_ramen",-25.95,2.78,1,.2,"ffb45e",.5],["sign_uta",-26.2,3.92,1,.12,"ffb45e",.4],
+	["sign_taiyaki",-18.35,2.98,-1,.16,"ffc04a",.8],["sign_tailor",-22.1,3.7,1,.12,"ff8a5a",.4],["sign_flower",-14.1,3.2,1,.14,"a8ff9a",.6],
+	["sign_game",-7.,3.2,-1,.18,"ff5fa8",1.3],["sign_toy",-1.25,3.2,-1,.16,"5effd0",.9],["sign_drug",4.,3.2,-1,.16,"8cff9a",.8],["sign_barber",9.,3.2,-1,.14,"cfe6ff",.6],["sign_book",14.,3.2,-1,.14,"7fb0ff",.5],["sign_record",19.5,3.2,-1,.16,"ff66c0",1.],["sign_kissa",24.7,3.2,-1,.14,"ffb45e",.7],["sign_fish",29.75,3.2,-1,.16,"60b0ff",1.],
+	["sign_bag",-8.1,3.2,1,.14,"ffe8c0",.5],["sign_sake",-2.1,3.2,1,.16,"ff9a5e",.8],["sign_watch",2.4,3.2,1,.12,"ffd060",.5],["sign_oden",6.6,3.2,1,.14,"ffb45e",.7],["sign_candy",11.9,3.2,1,.14,"ffc040",.8],["sign_yaki",17.65,3.2,1,.16,"ff7a48",.9],["sign_sake",22.9,3.2,1,.16,"ff9a5e",.8]]
 # 길로 내민 세로 간판: 그림, x, 아랫변, 어느 쪽, 불빛
-const BLADE := [["sign_v_ramen",-23.9,3.1,1,"ff5a48"],["sign_v_bag",-11.7,3.2,1,"ff5a48"],["sign_v_game",-9.8,3.2,-1,"58b8ff"],["sign_v_kissa",-1.,3.5,-1,"ff66b0"],["sign_v_sake",-4.7,3.4,1,"ffc04a"],["sign_v_drug",1.3,3.5,-1,"a8ffb0"],["sign_v_oden",4.2,3.4,1,"ff6a48"],["sign_v_pawn",9.2,3.7,1,"ffc04a"],["sign_v_book",11.3,3.4,-1,"60a0ff"],["sign_v_hotel",17.4,3.,-1,"5effd0"],["sign_v_watch",.2,3.7,1,"ffffff"],["sign_v_ramen",20.2,3.,1,"ff5a48"],["sign_v_kissa",27.2,3.4,-1,"ff66b0"],["sign_v_bag",25.2,3.,1,"ff5a48"]]
+const BLADE := [["sign_v_ramen",-23.9,3.1,1,"ff5a48"],["sign_v_flower",-11.9,3.7,1,"ff66b0"],["sign_v_bag",-10.9,3.3,1,"ff5a48"],["sign_v_game",-9.8,3.3,-1,"58b8ff"],["sign_v_toy",-3.9,3.6,-1,"5effd0"],["sign_v_sake",-4.7,3.6,1,"ffc04a"],["sign_v_drug",1.3,3.7,-1,"a8ffb0"],["sign_v_oden",4.2,3.6,1,"ff6a48"],["sign_v_pawn",9.2,3.9,1,"ffc04a"],["sign_v_book",11.3,3.6,-1,"60a0ff"],["sign_v_record",16.7,3.3,-1,"c070ff"],["sign_v_yaki",15.1,3.3,1,"ffb040"],["sign_v_watch",.2,3.9,1,"ffffff"],["sign_v_kissa",22.3,3.5,-1,"ff66b0"],["sign_v_fish",27.2,3.7,-1,"58b8ff"],["sign_v_sake",20.2,3.6,1,"ffc04a"],["sign_v_bag",25.2,3.3,1,"ff5a48"]]
+# 줄무늬 차양: 가운데 x, 너비, 어느 쪽, 색
+const AWNINGS := [[-18.35,4.,-1,3],[-14.1,4.6,1,2],[-8.1,6.6,1,0],[-1.25,5.,-1,5],[4.,4.6,-1,2],[9.,4.6,-1,1],[14.,4.6,-1,1],[24.75,4.2,-1,0],[2.4,3.6,1,3],[11.9,5.6,1,4],[17.65,5.,1,0],[29.75,5.,-1,1]]
+# 들어갈 수 있는 문: 가운데 x, 어느 쪽, 가게
+const DOORS := [[-26.1,1,"ramen"],[-22.1,1,"tailor"],[-14.1,1,"flower"],[-8.1,1,"bag"],[-2.1,1,"sake"],[2.4,1,"clock"],[6.65,1,"oden"],[11.9,1,"candy"],[17.65,1,"yaki"],[22.9,1,"sake"],
+	[-23.16,-1,"locker"],[-18.35,-1,"taiyaki"],[-7.,-1,"game"],[-1.25,-1,"toy"],[4.,-1,"drug"],[9.,-1,"barber"],[14.,-1,"book"],[19.5,-1,"record"],[24.75,-1,"kissa"],[29.75,-1,"fish"],[35.5,-1,"game"]]
 const VIEWS := {
 	"front":[Vector3(-40.2,1.6,.2),Vector3(-28.,4.05,.55),66.],
 	"mouth":[Vector3(-30.6,1.65,1.5),Vector3(-12.,2.9,-.2),66.],
-	"ramen":[Vector3(-30.2,1.6,-1.6),Vector3(-25.2,2.35,4.2),66.],
 	"deep":[Vector3(-13.,1.6,.9),Vector3(4.,2.9,.1),62.],
 	"back":[Vector3(-19.,1.6,-1.2),Vector3(-31.,2.6,1.2),66.]}
 var world: SubViewport
@@ -38,11 +45,26 @@ var solid: Array[Rect2] = []
 var turn := Vector2(0,.12)
 var lit: Array[OmniLight3D] = []
 var parade := false
+var street: Node3D
+var stage: Node3D
+var last: ShaderMaterial
+var hint: Label
+var fine := true
+var trades := {}
+var rooms := {}
+# 지금 있는 가게(없으면 빈 글자), 드나드는 중이면 그 시각
+var inside := ""
+var going := ""
+var step_at := -1.
+var came := Vector3.ZERO
+var facing := Vector2.ZERO
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	world = screen(DOTS)
-	below = screen(DOTS/2)
+	FINE = Vector2i(get_window().size)
+	fine = "--rough" not in OS.get_cmdline_user_args()
+	world = screen(FINE)
+	below = screen(FINE/2)
 	add_child(world)
 	below.world_3d = world.find_world_3d()
 	world.add_child(below)
@@ -56,12 +78,17 @@ func _ready() -> void:
 	under.near = .06
 	under.far = 260.
 	below.add_child(under)
+	street = Node3D.new()
+	world.add_child(street)
+	stage = street
+	trades = JSON.parse_string(FileAccess.get_file_as_string("res://pixel/art/trades.json"))
 	air()
 	ground()
 	rows()
 	roof()
 	west_end()
 	goods()
+	festive()
 	rain()
 	pack()
 	var show := TextureRect.new()
@@ -70,12 +97,23 @@ func _ready() -> void:
 	show.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	show.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	show.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var last := ShaderMaterial.new()
+	last = ShaderMaterial.new()
 	last.shader = load("res://pixel/palette.gdshader")
 	last.set_shader_parameter("colors",ImageTexture.create_from_image(picture("palette")))
-	last.set_shader_parameter("dots",Vector2(DOTS))
 	show.material = last
 	add_child(show)
+	hint = Label.new()
+	hint.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM,PRESET_MODE_MINSIZE,40)
+	hint.grow_horizontal = GROW_DIRECTION_BOTH
+	var font := FontFile.new()
+	font.load_dynamic_font(ProjectSettings.globalize_path("res://assets/fonts/GowunBatang-Regular.ttf"))
+	hint.add_theme_font_override("font",font)
+	hint.add_theme_font_size_override("font_size",24)
+	hint.add_theme_color_override("font_color",Color("fff2b0"))
+	hint.add_theme_color_override("font_outline_color",Color("0b0a14"))
+	hint.add_theme_constant_override("outline_size",8)
+	add_child(hint)
+	grain(fine)
 	look("front")
 	var args := OS.get_cmdline_user_args()
 	if "--shots" in args or "--film" in args:
@@ -83,6 +121,19 @@ func _ready() -> void:
 		record(args)
 	else:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+# 고운 화면(도트 그림에 매끄러운 빛)과 굵은 도트 화면(640×360, 56색)을 바꾼다.
+func grain(smooth: bool) -> void:
+	fine = smooth
+	var size_now := FINE if smooth else ROUGH
+	world.size = size_now
+	below.size = size_now/2
+	world.msaa_3d = Viewport.MSAA_4X if smooth else Viewport.MSAA_DISABLED
+	last.set_shader_parameter("dots",Vector2(size_now))
+	for mat: ShaderMaterial in skins.values()+threads+[last]:
+		mat.set_shader_parameter("fine",float(smooth))
+
+var threads: Array[ShaderMaterial] = []
 
 func screen(size_in: Vector2i) -> SubViewport:
 	var v := SubViewport.new()
@@ -111,6 +162,7 @@ func skin(title: String,shader := "dot") -> ShaderMaterial:
 	if g:
 		g.generate_mipmaps()
 		mat.set_shader_parameter("glow",ImageTexture.create_from_image(g))
+	mat.set_shader_parameter("fine",float(fine))
 	mat.set_meta("size",Vector2(im.get_size())*M)
 	skins[title] = mat
 	return mat
@@ -164,19 +216,21 @@ func loose(title: String,at: Vector3,facing := true,pin := false) -> MeshInstanc
 	node.mesh = tool.commit()
 	node.material_override = skin(title)
 	node.position = at
-	world.add_child(node)
+	stage.add_child(node)
 	if facing:
 		boards.append(node)
 	return node
 
 func pack() -> void:
+	# 모아 둔 네모를 그림마다 한 덩어리로 묶어 지금 무대에 세운다.
 	for title: String in bins:
 		var node := MeshInstance3D.new()
 		node.name = title.replace(".","_")
 		node.mesh = bins[title].commit()
 		node.material_override = skin(title)
 		node.layers = 2 if title=="floor" else 1
-		world.add_child(node)
+		stage.add_child(node)
+	bins = {}
 
 func lamp(at: Vector3,tint: String,energy: float,reach: float,shadow := false) -> OmniLight3D:
 	var l := OmniLight3D.new()
@@ -185,9 +239,10 @@ func lamp(at: Vector3,tint: String,energy: float,reach: float,shadow := false) -
 	l.light_energy = energy
 	l.omni_range = reach
 	l.omni_attenuation = 1.1
+	l.light_volumetric_fog_energy = 3.
 	l.shadow_enabled = shadow
 	l.shadow_bias = .06
-	world.add_child(l)
+	stage.add_child(l)
 	lit.append(l)
 	return l
 
@@ -199,7 +254,15 @@ func air() -> void:
 	env.ambient_light_color = Color.BLACK
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.glow_enabled = true
-	env.glow_intensity = .8
+	env.glow_intensity = .7
+	# 등불 둘레와 길 안쪽에 끼는 옅은 안개. 빛이 닿은 자리만 뿌옇게 떠오른다.
+	env.volumetric_fog_enabled = "--no-fog" not in OS.get_cmdline_user_args()
+	env.volumetric_fog_density = .021
+	env.volumetric_fog_albedo = Color("c8ccff")
+	env.volumetric_fog_emission = Color("0a0c1c")
+	env.volumetric_fog_length = 48.
+	env.volumetric_fog_ambient_inject = 0.
+	env.volumetric_fog_temporal_reprojection_enabled = true
 	env.glow_bloom = .02
 	env.glow_hdr_threshold = .74
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
@@ -207,14 +270,14 @@ func air() -> void:
 		env.set_glow_level(i,[0.,.5,.8,.7,.35,0.,0.][i])
 	var node := WorldEnvironment.new()
 	node.environment = env
-	world.add_child(node)
+	stage.add_child(node)
 	var moon := DirectionalLight3D.new()
 	moon.rotation_degrees = Vector3(-58,-62,0)
 	moon.light_color = Color("7c8cff")
-	moon.light_energy = .42
+	moon.light_energy = .34
 	moon.shadow_enabled = true
 	moon.directional_shadow_max_distance = 60.
-	world.add_child(moon)
+	stage.add_child(moon)
 
 func ground() -> void:
 	skin("floor","wet")
@@ -285,7 +348,7 @@ func roof() -> void:
 			face("tube",at+Vector3(0,-.05,-.05),Vector3.RIGHT,Vector3.BACK,Vector2(2.4,.1))
 			face("metal",at+Vector3(-.1,.06,-.1),Vector3.RIGHT,Vector3.BACK,Vector2(2.6,.2))
 			if side==0:
-				lamp(Vector3(x+1.2,6.2,.4),"ffd9a0",1.15 if x<10. else .8,8.5)
+				lamp(Vector3(x+1.2,6.2,.4),"ffc88a",.62 if x<10. else .45,8.5)
 			x += 5.5
 	for x: float in [-28.4,-20.7,-16.3,-9.9,-4.1,1.4,6.4,11.4,16.4,22.4,27.,32.5,38.4]:
 		crate("post","post",Vector3(x,0,NORTH+.3),.22,0.,false,Vector2(.22,6.9))
@@ -348,7 +411,7 @@ func west_end() -> void:
 		node.position = [Vector3(-90,42,-105),Vector3(118,40,-100),Vector3(118,30,40)][k]
 		node.rotation.y = [0.,-PI*.5,-PI*.5][k]
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		world.add_child(node)
+		stage.add_child(node)
 	# 바깥 전봇대와 전선
 	crate("pole_wood","pole_wood",Vector3(-32.6,0,-4.6),.34,PI*.5,true,Vector2(.34,10.))
 	crate("trans","trans",Vector3(-32.6,7.2,-4.1),.6,PI*.5,true)
@@ -365,7 +428,7 @@ func west_end() -> void:
 	node.material_override = thin(0,Color("0b0a14"))
 	node.layers = 1
 	node.custom_aabb = AABB(Vector3(-70,0,-20),Vector3(120,20,40))
-	world.add_child(node)
+	stage.add_child(node)
 
 func wire(tool: SurfaceTool,a: Vector3,b: Vector3,sag: float) -> void:
 	const N := 16
@@ -385,6 +448,7 @@ func thin(kind: int,tint: Color) -> ShaderMaterial:
 	mat.shader = load("res://pixel/thread.gdshader")
 	mat.set_shader_parameter("kind",kind)
 	mat.set_shader_parameter("tint",tint)
+	threads.append(mat)
 	return mat
 
 func rain() -> void:
@@ -410,7 +474,7 @@ func rain() -> void:
 		node.layers = 4
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.custom_aabb = AABB(Vector3(-100,-2,-60),Vector3(200,30,120))
-		world.add_child(node)
+		stage.add_child(node)
 
 func flag(title: String,at: Vector3,turn_in: float) -> void:
 	crate("metal","metal",at,.04,0.,false,Vector2(.04,2.75))
@@ -444,9 +508,6 @@ func goods() -> void:
 	for i in 4:
 		var b := loose(["bike_r","bike_b","bike_s","bike_b"][i],Vector3(-15.2+i*.75,0,NORTH-.9-.1*(i%2)),false)
 		b.rotation.y = PI*.5-.28
-	for i in 2:
-		var b := loose(["bike_s","bike_r"][i],Vector3(-13.5+i*2.3,0,SOUTH-.55),false)
-		b.rotation.y = .06
 	for k: Array in [[-7.,4.6,-1],[-14.6,3.3,1],[3.1,2.,1],[15.,4.6,-1],[-22.1,5.95,1]]:
 		crate("aircon","metal",Vector3(k[0],k[1]+(0. if k[1]<4. else .2),(NORTH+.2) if k[2]<0 else (SOUTH-.2)),.36,0. if k[2]<0 else PI)
 	# 표지, 십자, 이발소 등
@@ -455,22 +516,228 @@ func goods() -> void:
 	lamp(Vector3(1.4,3.3,NORTH+.8),"7dff8a",.9,4.5)
 	var pole := loose("pole0",Vector3(6.9,1.3,NORTH+.3))
 	frames[pole] = [["pole0","pole1","pole2","pole3"],6.]
-	for x: float in [-3.6,-.6]:
-		loose("lantern",Vector3(x,2.2,SOUTH-.35))
-	for x: float in [4.9,8.2]:
-		loose("lantern_w",Vector3(x,2.2,SOUTH-.35))
-	lamp(Vector3(-2.2,1.5,SOUTH-1.),"ff9850",1.1,4.5)
-	lamp(Vector3(6.5,1.5,SOUTH-1.),"ffb050",1.1,4.5)
-	lamp(Vector3(-7.,1.5,NORTH+1.),"e070ff",1.5,5.)
-	lamp(Vector3(4.,1.5,NORTH+1.),"ffd890",1.,4.5)
-	lamp(Vector3(9.,1.5,NORTH+1.),"8fd0ff",1.,4.5)
-	lamp(Vector3(14.,1.5,NORTH+1.),"ffc070",.9,4.5)
+	for k: Array in [[-3.9,1],[-2.7,1],[-1.5,1],[-.3,1],[5.,1],[6.1,1],[7.2,1],[8.3,1],[21.2,1],[22.4,1],[23.6,1]]:
+		loose("lantern" if k[0]<4.9 or k[0]>20. else "lantern_w",Vector3(k[0],2.35,SOUTH-.5))
+	# 열린 가게마다 문 앞으로 쏟아지는 불빛
+	for d: Array in DOORS:
+		if d[2]!="ramen":
+			lamp(Vector3(d[0],1.7,(SOUTH-1.1) if d[1]>0 else (NORTH+1.1)),trades[d[2]].light,1.25,5.6)
 	var cat := loose("cat0",Vector3(-22.55,.375,SOUTH-.34))
 	frames[cat] = [["cat0","cat0","cat0","cat1"],1.6]
 	walker = loose("walker0",Vector3(-31.6,0,-.7))
 	frames[walker] = [["walker0","walker1","walker2","walker3"],5.]
 	for title: String in ["pole1","pole2","pole3","cat1","walker1","walker2","walker3"]:
 		skin(title)
+
+# 차양, 길을 가로지르는 꼬마 등, 손님
+func festive() -> void:
+	for a: Array in AWNINGS:
+		var out: float = -a[2]*1.
+		var wall: float = NORTH if a[2]<0 else SOUTH
+		var right := Vector3.RIGHT if a[2]<0 else Vector3.LEFT
+		var from: Vector3 = Vector3(a[0],3.16,wall)-right*a[1]*.5
+		var slope := Vector3(0,-.42,out*.95)
+		face("awn%d"%a[3],from,right,slope.normalized(),Vector2(a[1],slope.length()))
+		face("awn%d_hem"%a[3],from+slope,right,Vector3.DOWN,Vector2(a[1],.28))
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 0
+	for x: float in [-27.,-22.4,-14.6,-8.4,-2.8,3.,8.6,14.4,20.,26.]:
+		var a := Vector3(x,5.9,NORTH+.2)
+		var b := Vector3(x+1.5,5.9,SOUTH-.2)
+		wire(tool,a,b,.85)
+		for i in range(1,12):
+			var t := i/12.
+			var p := a.lerp(b,t)
+			p.y -= .85*4.*t*(1.-t)+.17
+			loose(["bulb_o","bulb_r","bulb_o","bulb_b"][(i+n)%4],p)
+		n += 1
+		lamp(Vector3(x+.75,4.7,.4),"ffbe70",.42,5.5)
+	var node := MeshInstance3D.new()
+	node.mesh = tool.commit()
+	node.material_override = thin(0,Color("0b0a14"))
+	node.custom_aabb = AABB(Vector3(-70,0,-20),Vector3(120,20,40))
+	stage.add_child(node)
+	for k: Array in [["folk6_back",-17.6,NORTH+1.35],["folk9_back",-13.4,SOUTH-1.5],["folk2",-5.3,NORTH+1.6],["folk8_back",-1.9,NORTH+1.4],["folk7_back",-2.6,SOUTH-1.4],["folk3",.6,1.1],["folk9",5.7,-.9],["folk6_back",11.2,SOUTH-1.4],["folk1_back",13.2,NORTH+1.5],["folk4",18.2,.7],["folk8_back",17.1,SOUTH-1.4],["folk7",24.2,-.6],["folk0_back",29.2,NORTH+1.5]]:
+		loose(k[0],Vector3(k[1],0,k[2]))
+	for k: Array in [[-25.2,2.55,SOUTH-.5],[-18.7,2.2,NORTH+1.2],[6.9,2.3,SOUTH-1.2],[17.9,2.3,SOUTH-1.2]]:
+		frames[loose("steam0",Vector3(k[0],k[1],k[2]))] = [["steam0","steam1","steam2"],4.]
+	for title: String in ["steam1","steam2"]:
+		skin(title)
+
+const WIDE := 6.
+const DEEP := 5.
+const TALL := 3.
+
+# 가게 안. 문이 있는 면이 z=0 이고 안쪽이 -z. 처음 들어갈 때 한 번만 짓는다.
+func room(trade: String) -> Node3D:
+	if trade in rooms:
+		return rooms[trade]
+	var kept := bins
+	bins = {}
+	var node := Node3D.new()
+	node.position = Vector3(rooms.size()*14.,0,200)
+	world.add_child(node)
+	stage = node
+	var info: Dictionary = trades[trade]
+	var t := "in_"+trade
+	face(t+"_back",Vector3(-WIDE*.5,TALL,-DEEP),Vector3.RIGHT,Vector3.DOWN,Vector2(WIDE,TALL))
+	face(t+"_left",Vector3(-WIDE*.5,TALL,0),Vector3.FORWARD,Vector3.DOWN,Vector2(DEEP,TALL))
+	face(t+"_right",Vector3(WIDE*.5,TALL,-DEEP),Vector3.BACK,Vector3.DOWN,Vector2(DEEP,TALL))
+	face("in_floor_"+info.floor,Vector3(-WIDE*.5,0,-DEEP),Vector3.RIGHT,Vector3.BACK,Vector2(WIDE,DEEP))
+	face("in_ceil",Vector3(-WIDE*.5,TALL,-DEEP),Vector3.RIGHT,Vector3.BACK,Vector2(WIDE,DEEP))
+	for x: float in [-2.,0.,2.]:
+		crate("in_ceil","in_ceil",Vector3(x,TALL-.2,-DEEP*.5),DEEP,0.,false,Vector2(.18,.2))
+	var keeper := "folk%d"%int(info.who)
+	match info.style:
+		"bar":
+			table(t,Vector3(-.45,0,-2.75),4.,.6,0.,[0,1],[-.12,.12])
+			table(t,Vector3(-.6,0,-4.65),4.,.6,0.,[2],[0.])
+			loose(keeper,Vector3(-.2,0,-3.75))
+			loose("folk5" if keeper!="folk5" else "folk1",Vector3(1.3,0,-3.95))
+			for k in 2:
+				crate("in_pot","metal",Vector3(-1.9+k*1.15,.94,-4.6),.5)
+				frames[loose("steam%d"%k,Vector3(-1.9+k*1.15,1.7,-4.4))] = [["steam0","steam1","steam2"],3.+k]
+			for k in 5:
+				loose("in_stool",Vector3(-2.1+k*.82,0,-2.05))
+			loose("folk6_seat",Vector3(-2.1,.45,-2.02))
+			loose("folk8_seat",Vector3(-1.28,.45,-2.02))
+			loose("folk9_seat",Vector3(1.18,.45,-2.02))
+			# 옆 벽에 붙인 작은 상
+			table(t,Vector3(2.45,0,-2.2),1.5,.75,-PI*.5,[1],[0.])
+			loose("in_stool",Vector3(2.1,0,-1.2))
+			loose("standsign",Vector3(-2.7,0,-.5))
+		"game":
+			for k in 6:
+				crate("in_cab%d"%(k%4),"in_cab%d_side"%(k%4),Vector3(-2.1+k*.8,0,-4.5),.75)
+			for k in 4:
+				crate("in_cab%d"%((k+1)%4),"in_cab%d_side"%((k+1)%4),Vector3(-2.55,0,-3.4+k*.8),.75,PI*.5)
+				crate("in_cab%d"%((k+2)%4),"in_cab%d_side"%((k+2)%4),Vector3(2.55,0,-3.4+k*.8),.75,-PI*.5)
+			loose("folk8_back",Vector3(-.5,0,-3.7))
+			loose("folk6_back",Vector3(1.1,0,-3.7))
+			loose("folk4",Vector3(1.5,0,-2.3))
+		"barber":
+			for k in 3:
+				loose("in_chair",Vector3(-1.7+k*1.5,0,-3.1))
+			loose("folk9_seat",Vector3(-.2,.5,-3.05))
+			loose(keeper,Vector3(.55,0,-3.5))
+			table(t,Vector3(-.2,0,-4.7),4.,.45,0.,[0,1],[0.])
+			table(t,Vector3(2.6,0,-2.4),3.,.5,-PI*.5,[2],[0.])
+			loose("plant1",Vector3(-2.6,0,-.6))
+		"locker":
+			table(t,Vector3(-.3,0,-2.6),2.4,.6,0.,[0],[0.])
+			loose("folk9_back",Vector3(1.4,0,-3.9))
+			loose("folk7",Vector3(-1.9,0,-3.4))
+			crate("vending","vending_side",Vector3(2.55,0,-1.6),.75,-PI*.5)
+		_:
+			table(t,Vector3(-.75,0,-2.55),2.4,1.,0.,[0,1,2],[-.32,0.,.32])
+			table(t,Vector3(1.75,0,-3.75),2.,.55,0.,[1],[.05])
+			loose(keeper,Vector3(1.75,0,-4.3))
+			table(t,Vector3(-2.7,0,-2.7),3.4,.5,PI*.5,[2,0],[.0,.14])
+			table(t,Vector3(2.7,0,-1.6),2.4,.5,-PI*.5,[0],[.05])
+			table(t,Vector3(-1.2,0,-4.7),3.4,.5,0.,[1],[.05])
+			loose("folk7_back",Vector3(-1.75,0,-1.8))
+			loose("folk2" if keeper!="folk2" else "folk8",Vector3(.75,0,-3.2))
+			loose("plant0",Vector3(2.6,0,-.35))
+	for k in 3:
+		var p := Vector3(-1.7+k*1.5,2.05,-2.75)
+		loose("in_lamp",p)
+		crate("metal","metal",p+Vector3(0,.28,0),.03,0.,false,Vector2(.03,.7))
+		lamp(p+Vector3(0,-.12,.05),info.light,1.05,4.,k==1)
+	lamp(Vector3(0,2.2,-1.3),info.light,.85,6.)
+	pack()
+	# 들어온 문은 펼쳐진 다음에 닫힌다.
+	face("in_door",Vector3(WIDE*.5,TALL,0),Vector3.LEFT,Vector3.DOWN,Vector2(WIDE,TALL))
+	var before := node.get_child_count()
+	pack()
+	node.set_meta("door",node.get_child(before))
+	bins = kept
+	stage = street
+	rooms[trade] = node
+	node.visible = false
+	return node
+
+# 탁자와 그 위에 앞뒤로 늘어놓은 물건
+func table(t: String,at: Vector3,wide: float,deep: float,turned: float,which: Array,depths: Array) -> void:
+	crate(t+"_desk","in_floor_plank",at,deep,turned,false,Vector2(wide,30*M))
+	var b := Basis(Vector3.UP,turned)
+	for i in depths.size():
+		var x := -wide*.5+.05
+		var k := i
+		while x<wide*.5-.3:
+			var s := Vector2(minf(76*M,wide*.5-x),30*M)
+			face("%s_row%d"%[t,which[k%which.size()]],at+b*Vector3(x,30*M*2.,depths[i]),b.x,Vector3.DOWN,s)
+			x += 76*M
+			k += 1
+
+func near_door() -> Array:
+	for d: Array in DOORS:
+		var gap: float = (SOUTH-eye.position.z) if d[1]>0 else (eye.position.z-NORTH)
+		if absf(eye.position.x-d[0])<1.7 and gap<1.9:
+			return d
+	return []
+
+const SHUT := .4
+const UNFOLD := 1.1
+
+func enter(trade: String) -> void:
+	room(trade)
+	grain(fine)
+	came = eye.position
+	facing = turn
+	going = trade
+	step_at = 0.
+
+func leave() -> void:
+	going = ""
+	step_at = 0.
+
+# 들어갈 때: 가리고 → 납작한 그림 앞에 서고 → 그림이 안쪽으로 펼쳐진다. 나올 때는 거꾸로.
+func travel(delta: float) -> void:
+	step_at += delta
+	var t := step_at
+	if going!="":
+		var node: Node3D = rooms[going]
+		last.set_shader_parameter("wipe",clampf(t/SHUT,0.,1.) if t<SHUT else clampf(1.-(t-SHUT)/SHUT,0.,1.))
+		if t>=SHUT:
+			if inside=="":
+				inside = going
+				swap(node,true)
+			open_up(node,clampf((t-SHUT*2.2)/UNFOLD,0.,1.))
+		if t>=SHUT*2.2+UNFOLD:
+			step_at = -1.
+			node.get_meta("door").visible = true
+	else:
+		var node: Node3D = rooms[inside] if inside!="" else null
+		if node:
+			node.get_meta("door").visible = false
+			open_up(node,1.-clampf(t/(UNFOLD*.7),0.,1.))
+		var u := t-UNFOLD*.7
+		last.set_shader_parameter("wipe",clampf(u/SHUT,0.,1.) if u<SHUT else clampf(2.-u/SHUT,0.,1.))
+		if u>=SHUT and node:
+			swap(node,false)
+			inside = ""
+			eye.position = came
+			turn = Vector2(facing.x+PI,0.)
+			eye.rotation = Vector3(turn.y,turn.x,0)
+		if u>=SHUT*2.:
+			step_at = -1.
+
+func swap(node: Node3D,into: bool) -> void:
+	node.visible = into
+	street.visible = not into
+	node.get_meta("door").visible = false
+	below.render_target_update_mode = SubViewport.UPDATE_DISABLED if into else SubViewport.UPDATE_ALWAYS
+	for mat in threads:
+		mat.set_shader_parameter("dry",float(into))
+
+func open_up(node: Node3D,t: float) -> void:
+	var e := 1.-pow(1.-t,3.)
+	node.scale = Vector3(1,1,lerpf(.02,1.,e))
+	eye.fov = 66.
+	eye.position = node.position+Vector3(0,1.5,lerpf(2.28,-.45,smoothstep(.1,1.,t)))
+	turn = Vector2.ZERO
+	eye.rotation = Vector3.ZERO
 
 func look(title: String) -> void:
 	var v: Array = VIEWS[title]
@@ -489,7 +756,9 @@ func refresh() -> void:
 	under.fov = eye.fov
 	var now := Time.get_ticks_msec()*.001 if not parade else clock
 	for node in boards:
-		var to := eye.position-node.position
+		if not node.is_visible_in_tree():
+			continue
+		var to := eye.position-node.global_position
 		node.rotation.y = atan2(to.x,to.z)
 	for node in cloths:
 		node.rotation.y = node.get_meta("turn")+.16*roundf(2.*sin(floorf(now*6.)/6.*2.3+node.position.x))/2.
@@ -501,7 +770,9 @@ var clock := 0.
 func _process(delta: float) -> void:
 	clock += delta
 	walker.position.x = -33.+fposmod(clock*.55+1.4,30.)
-	if not parade:
+	if step_at>=0.:
+		travel(delta)
+	elif not parade:
 		var push := Input.get_vector("ui_left","ui_right","ui_up","ui_down")
 		push += Vector2(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
 		if push.length()>.1:
@@ -511,9 +782,16 @@ func _process(delta: float) -> void:
 					eye.position += step
 			eye.position.y = 1.6+.03*sin(clock*9.)
 		eye.rotation = Vector3(turn.y,turn.x,0)
+		var d := near_door() if inside=="" else []
+		hint.text = "E  %s 들어가기"%trades[d[2]].name if d.size() else ("E  나가기" if inside!="" and eye.position.z>198.6 else "")
+	if step_at>=0. or parade:
+		hint.text = ""
 	refresh()
 
 func open(p: Vector3) -> bool:
+	if inside!="":
+		var r := p-(rooms[inside] as Node3D).position
+		return absf(r.x)<2. and r.z<-.3 and r.z>-1.75
 	var q := Vector2(p.x,p.z)
 	for r in solid:
 		if r.has_point(q):
@@ -533,35 +811,81 @@ func _input(event: InputEvent) -> void:
 		turn.y = clampf(turn.y,-1.2,1.2)
 	elif event is InputEventKey and event.pressed and event.physical_keycode==KEY_ESCAPE:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_P:
+		grain(not fine)
+	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_E and step_at<0.:
+		if inside!="":
+			if eye.position.z>198.6:
+				leave()
+		elif near_door().size():
+			enter(near_door()[2])
 	elif event is InputEventMouseButton and event.pressed and not parade:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
-# --shots 폴더 [시점…]  또는  --film 폴더 장수. 창은 640×360 으로 켠다.
+# --shots 폴더 [시점이나 가게 이름…]  또는  --film 폴더 a|b(앞뒤 토막). --rough 를 붙이면 굵은 도트 화면
 func record(args: PackedStringArray) -> void:
 	var film := "--film" in args
-	var at := args.find("--film" if film else "--shots")
-	var folder := args[at+1]
+	var folder := args[args.find("--film" if film else "--shots")+1]
 	if film:
-		var count := int(args[at+2])
-		var path := Curve3D.new()
-		for p: Vector3 in [Vector3(-41.5,1.6,1.7),Vector3(-34,1.6,1.5),Vector3(-27.5,1.6,.6),Vector3(-20.,1.6,.9),Vector3(-12.,1.6,.3)]:
-			path.add_point(p,Vector3(-2.,0,0),Vector3(2.,0,0))
-		for i in count:
-			var t := float(i)/count
-			eye.fov = 66.
-			eye.position = path.sample_baked(t*path.get_baked_length(),true)+Vector3(0,.03*sin(i*.75),0)
-			var aim := eye.position+Vector3(10,2.0-1.0*smoothstep(0.,.5,t),lerpf(-1.1,2.4,smoothstep(.25,.5,t))-3.2*smoothstep(.55,.85,t))
-			eye.look_at(aim)
-			refresh()
-			await RenderingServer.frame_post_draw
-			if i>0:
-				get_viewport().get_texture().get_image().save_png("%s/%04d.png"%[folder,i])
+		await story(folder,"b" in args)
 	else:
-		var wanted := args.slice(at+2)
-		for title: String in (wanted if wanted.size() else PackedStringArray(VIEWS.keys())):
-			look(title)
-			for i in 4:
+		var wanted := Array(args.slice(args.find("--shots")+2)).filter(func(a: String) -> bool: return not a.begins_with("--"))
+		for title: String in (wanted if wanted.size() else VIEWS.keys()):
+			if title in trades:
+				var node := room(title)
+				grain(fine)
+				swap(node,true)
+				inside = title
+				open_up(node,1.)
+				eye.position += Vector3(.5,.1,0)
+				eye.rotation = Vector3(-.06,.12,0)
+				refresh()
+			else:
+				look(title)
+			for i in 7:
 				await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png("%s/%s.png"%[folder,title])
-			print("shot ",title)
+			save("%s/%s.png"%[folder,title])
+			if title in trades:
+				swap(rooms[title],false)
+				inside = ""
 	OS.kill(OS.get_process_id())
+
+func save(path: String) -> void:
+	get_viewport().get_texture().get_image().save_png(path)
+
+# 거리를 걷다가 라멘집과 금붕어 가게에 들어가 보는 영상
+func story(folder: String,later: bool) -> void:
+	var shot := [0]
+	var frame := func() -> void:
+		await RenderingServer.frame_post_draw
+		save("%s/%04d.png"%[folder,shot[0]])
+		shot[0] += 1
+	var walk := func(points: Array,count: int) -> void:
+		for i in count:
+			var t := smoothstep(0.,1.,float(i)/(count-1))*(points.size()-1)
+			var k := mini(int(t),points.size()-2)
+			eye.fov = 66.
+			eye.position = (points[k][0] as Vector3).lerp(points[k+1][0],t-k)+Vector3(0,.025*sin(i*.7),0)
+			eye.look_at((points[k][1] as Vector3).lerp(points[k+1][1],t-k))
+			turn = Vector2(eye.rotation.y,eye.rotation.x)
+			await frame.call()
+	var ride := func(tail: int) -> void:
+		while step_at>=0.:
+			await frame.call()
+		for i in tail:
+			var s := float(i)/tail
+			var z: float = (rooms[inside] as Node3D).position.z
+			eye.position.z = z-.45-.7*smoothstep(0.,1.,s)
+			eye.rotation = Vector3(-.05,.55*sin(s*TAU),0)
+			await frame.call()
+	if not later:
+		await walk.call([[Vector3(-39.5,1.6,.6),Vector3(-28,3.7,.5)],[Vector3(-31,1.6,.9),Vector3(-20,2.8,.6)],[Vector3(-26.6,1.6,.9),Vector3(-26.1,1.9,4.2)],[Vector3(-26.1,1.55,2.3),Vector3(-26.1,1.6,4.2)]],80)
+		enter("ramen")
+		await ride.call(46)
+		leave()
+		while step_at>=0. and inside!="":
+			await frame.call()
+	else:
+		await walk.call([[Vector3(-22.,1.6,.8),Vector3(-12,2.6,.2)],[Vector3(-12.,1.6,.5),Vector3(-2,2.5,.5)],[Vector3(-2.5,1.6,.3),Vector3(8,2.5,-.4)]],60)
+		enter("toy")
+		await ride.call(40)

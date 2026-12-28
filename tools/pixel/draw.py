@@ -4,12 +4,14 @@ from PIL import Image
 from brush import ART, COLORS
 from shops import all_shops
 from goods import all_goods
+from rooms import all_rooms
 
-all_shops(); all_goods()
+for old in ART.glob('*.png'): old.unlink()
+all_shops(); all_goods(); all_rooms()
 Image.fromarray(COLORS[None]).save(ART / "palette.png")
 if len(sys.argv) > 1:   # 모아 보기
     fs = [f for f in sorted(ART.glob("*.png")) if ".glow" not in f.name and not f.name.startswith("floor") and f.name != "palette.png"]
-    W, x, y, row = Image.new("RGB", (1500, 2400), (60, 70, 90)), 4, 4, 0
+    W, x, y, row = Image.new("RGB", (1500, 4000), (60, 70, 90)), 4, 4, 0
     for im, _ in sorted(((Image.open(f), f) for f in fs), key=lambda t: -t[0].height):
         if x + im.width > 1496: x, y, row = 4, y + row + 4, 0
         W.paste(im, (x, y), im.convert("RGBA")); x += im.width + 4; row = max(row, im.height)

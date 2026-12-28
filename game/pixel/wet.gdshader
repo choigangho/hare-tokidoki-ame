@@ -1,12 +1,14 @@
 shader_type spatial;
 // 젖은 길바닥. 아래에서 올려다본 화면(mirror)을 점마다 한 번씩만 읽어 비침도 도트로 찍힌다.
 render_mode cull_disabled, specular_disabled;
-uniform sampler2D art : source_color, filter_nearest_mipmap, repeat_enable;
-uniform sampler2D wet : filter_nearest_mipmap, repeat_enable;
+uniform sampler2D art : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D wet : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D mirror : source_color, filter_linear, repeat_disable;
 uniform vec2 dots = vec2(32.);
+// 1이면 도트 그림은 그대로 두고 빛만 매끄럽게(고운 화면), 0이면 빛과 안개도 점으로 끊는다.
+uniform float fine = 1.;
 // 그늘에서 남는 바탕빛(푸른 밤)
-uniform vec3 night = vec3(.10, .115, .22);
+uniform vec3 night = vec3(.075, .082, .145);
 varying vec3 at;
 varying vec3 across;
 varying vec3 downward;
@@ -25,13 +27,19 @@ void vertex() {
 }
 
 void fragment() {
-	vec4 c = texture(art, UV);
+	// 점 가운데의 색만 읽고, 고운 화면에서는 점과 점의 경계만 화면 한 점 너비로 잇는다.
+	vec2 q = UV * dots;
+	vec2 wide = max(fwidth(q), vec2(1e-4));
+	vec2 seam = floor(q + .5);
+	vec2 uv = mix(floor(q) + .5, seam + clamp((q - seam) / wide, -.5, .5), fine) / dots;
+	vec2 gx = dFdx(UV), gy = dFdy(UV);
+	vec4 c = textureGrad(art, uv, gx, gy);
 	if (c.a < .5) discard;
 	cell = floor(UV * dots);
 	vec2 off = (cell + .5 - UV * dots) / 32.;
 	vec3 snapped = at + across * off.x + downward * off.y;
 	LIGHT_VERTEX = (VIEW_MATRIX * vec4(snapped, 1.)).xyz;
-	float w = texture(wet, UV).r;
+	float w = textureGrad(wet, uv, gx, gy).r;
 	float puddle = step(.9, w);
 	vec4 p0 = PROJECTION_MATRIX * vec4(VERTEX, 1.);
 	vec4 p1 = PROJECTION_MATRIX * vec4(LIGHT_VERTEX, 1.);
@@ -48,19 +56,20 @@ void fragment() {
 	float sum = 0.;
 	for (int i = -3; i < 9; i++) {
 		float k = 1. - abs(float(i) - 1.) / 9.;
-		vec3 s = texture(mirror, look + vec2((n - .5) * .022, (float(i) + n - .5) * .026) * near).rgb;
+		vec3 s = texture(mirror, look + vec2((n - .5) * mix(.022, .012, fine), (float(i) + n - .5) * .026) * near).rgb;
 		smear += s * s * k; sum += k;
 	}
 	smear = sqrt(smear / sum);
 	float graze = pow(1. - clamp(dot(normalize(VIEW), NORMAL), 0., 1.), 1.6);
-	vec3 seen = mix(smear * (.55 + .75 * n), clear, puddle);
+	vec3 seen = mix(smear * mix(.55 + .75 * n, .85 + .3 * n, fine), clear, puddle);
 	float amount = mix(clamp(w * 1.1, 0., 1.) * mix(.35, .95, graze), mix(.6, .95, graze), puddle);
 	c.rgb *= mix(1., .5, w) * mix(1., .45, puddle);
 	ALBEDO = c.rgb;
 	EMISSION = c.rgb * night + seen * amount;
 	float g = 0.;
 	// 멀어질수록 푸른 밤안개가 몇 단으로 끼운다.
-	float far = floor(clamp((length(VERTEX) - 16.) / 60., 0., 1.) * 8. + grid(FRAGCOORD.xy)) / 8.;
+	float far = clamp((length(VERTEX) - 16.) / 60., 0., 1.);
+	far = mix(floor(far * 8. + grid(FRAGCOORD.xy)) / 8., far, fine);
 	EMISSION += vec3(.022, .026, .075) * far * (1. - g * .7);
 	ROUGHNESS = 1.;
 }
@@ -69,6 +78,7 @@ void light() {
 	float face = clamp(dot(NORMAL, LIGHT) * .75 + .25, 0., 1.);
 	float a = face * ATTENUATION;
 	// 여섯 단으로 끊고 사이는 점을 엇갈려 찍는다.
-	a = floor(sqrt(clamp(a, 0., 2.5)) * 6. + mix(.5, grid(cell), .7)) / 6.;
+	a = sqrt(clamp(a, 0., 2.5));
+	a = mix(floor(a * 6. + mix(.5, grid(cell), .7)) / 6., a, fine);
 	DIFFUSE_LIGHT += a * a * LIGHT_COLOR / PI;
 }
