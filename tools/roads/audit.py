@@ -1201,7 +1201,20 @@ def check_ridge427(by):
     assert north['nodes'][1]==high['nodes'][1]==east['nodes'][0]
     assert west['nodes'][1]==end['nodes'][0]==slot['nodes'][0]
     faces=[]
-    for e in (north,west,end,slot,low,old,high,east):
+    branches=[by['F012:'+key] for key in ('approach','link','garden','grove','slope','gate')]
+    approach,link,garden,grove,slope,gate=branches
+    assert slope['nodes'][1]==gate['nodes'][0]==approach['nodes'][0]
+    assert approach['nodes'][1]==garden['nodes'][0]==link['nodes'][0]
+    assert link['nodes'][1]==grove['nodes'][0]==high['nodes'][0]
+    assert not any(e['steps'] for e in (slope,approach,link))
+    assert gate['steps']==3 and gate['rows'][-1][3:7:2]==[370,370]
+    assert garden['rows'][-1][3:7]==[383.479,405.677,382.625,404.809]
+    assert grove['rows'][-1][3:7]==[381.008,478.93,381.865,479.553]
+    for e,sign in [(grove,1),(garden,-1)]:
+        r=np.asarray(e['rows'][1:])
+        assert np.all((np.diff(r[:,2])*sign>=0)&(np.abs(np.diff(r[:,2]))<.171))
+        assert np.min(np.linalg.norm(r[:,3:5]-r[:,5:7],axis=1))>.9
+    for e in (north,west,end,slot,low,old,high,east,*branches):
         if 'junction' in e:faces.append(sh.Polygon(e['junction']))
         faces.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
     surface=sh.union_all(faces)
@@ -2442,7 +2455,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==287
+    assert len(patches)==290
     # Nine port junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -2526,7 +2539,7 @@ def check(d):
         expected["osm_1151227572.0:4"]=3
         expected["osm_1033108545.0:2"]=3
         expected["osm_403822729.0:1"]=3
-        expected["stone:yard"]=3
+        expected["stone:yard"]=expected["F012:garden"]=expected["F012:grove"]=expected["F012:gate"]=3
         expected["osm_403817511.0:3"]=4
         expected["osm_123167464.0:2"]=3
         expected["osm_123166752.0:1"]=3

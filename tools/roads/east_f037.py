@@ -182,10 +182,15 @@ def blocks(cache,houses):
     # outline that covers each interior point, never duplicate its parts.
     tile=cache/'experimental_bvmap_16_57015_26089.pbf'
     shapes=[Polygon(p) for _,p in decode(tile,57015,26089,b'building',('3101',)) if len(p)>2]
-    for i,(x,y) in enumerate([(417.84,389.14),(429.03,384.52),(439.86,388.46),
-                              (431.36,367.25),(449.25,379.72),(442.58,362.84),
-                              (456.51,365.91),(465.30,352.56),
-                              (420.46,406.36),(422.17,396.31),(441.24,410.79)]):
+    ridge=[(417.84,389.14),(429.03,384.52),(439.86,388.46),
+           (431.36,367.25),(449.25,379.72),(442.58,362.84),
+           (456.51,365.91),(465.30,352.56),
+           (420.46,406.36),(422.17,396.31),(441.24,410.79)]
+    # Sample inside each outline on the side covered by the east DEM.
+    grove=[(376.52,484.42),(378.13,467.80),(375.62,420.3),(371.0,412.0),
+           (370.16,393.0),(400.32,414.12),(393.80,410.42)]
+    for i,(x,y) in enumerate(ridge+grove):
+        key=f'F032-GSI-{i}' if i<len(ridge) else f'F012-GSI-{i-len(ridge)}'
         q=max((p for p in shapes if p.contains(Point(x,y))),key=lambda p:p.area)
         z=terrain(np.array([x]),np.array([y]))[0]
-        houses.append([f'F032-GSI-{i}',round(float(z),2),np.array(q.exterior.coords)[:-1].tolist(),None])
+        houses.append([key,round(float(z),2),np.array(q.exterior.coords)[:-1].tolist(),None])
