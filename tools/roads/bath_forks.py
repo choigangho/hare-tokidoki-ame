@@ -105,11 +105,11 @@ def pole_turn(g,nodes,houses):
     north['keep_sections']=True
     # Red corner and grey facade turn separately. Keep the N225 repair
     # and its shallow seam further downhill.
-    toe=s([203.69,111.61],[202.74,110.98],14.79)
+    toe=s([203.69,111.61],[202.74,110.98],14.77)
     south['rows'][:5]=[guide(.26,.18),toe,
-        s([203.86,111.43],[202.87,110.86],14.70),
-        s([204.00,111.23],[203.00,110.75],14.61),
-        s([204.17,111.00],[203.12,110.62],14.52)]
+        s([203.86,111.43],[202.87,110.86],14.68),
+        s([204.00,111.23],[203.00,110.75],14.595),
+        s([204.17,111.00],[203.12,110.62],14.505)]
     # Distribute the remaining drop on the short inner edge, keeping
     # the shallow joint above the patch and the oblique sill below.
     for r,h in zip(south["rows"][5:10],[14.42,14.28,14.17,14.12,13.97],strict=True):
@@ -118,9 +118,9 @@ def pole_turn(g,nodes,houses):
     r=rows[-1]
     out['paving_center']=hub
     out['paving']=out['paving'][:2]+[
-        [202.51,111.14,14.864],[202.61,111.07,14.83],
+        [202.51,111.14,14.862],[202.61,111.07,14.82],
         toe[5:7]+[toe[2]],toe[3:5]+[toe[2]],
-        [203.56,111.75,14.827],[203.49,111.90,14.86],
+        [203.56,111.75,14.812],[203.49,111.90,14.86],
         r[3:5]+[r[2]],r[5:7]+[r[2]],
         [202.34,112.72,14.91],[202.02,112.26,14.90]]
     out['paving_sides']=[1,2,3,5,6,7,9,10,11]

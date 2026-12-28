@@ -1902,6 +1902,7 @@ def check_bath_mouths(by):
     v=descent[1,:2]-hub[:2]
     angle=np.degrees(np.arccos(u@v/(np.linalg.norm(u)*np.linalg.norm(v))))
     assert 95<angle<125 and u[0]>0
+    assert max(ramp_grades(descent[1:8]))<.54
     for r in (uphill[1:-1],descent[1:8]):
         for j in (0,3,5):
             length=np.linalg.norm(np.diff(r[:,j:j+2],axis=0),axis=1)
@@ -2714,7 +2715,12 @@ def check(d):
     assert by_id['LN106']['steps']==3 and by_id['LN106:rise']['steps']==2
     joint=by_id['LN106']['rows'][-1]
     assert joint[2]==30.32 and by_id['LN106:rise']['rows'][-1][:7]==joint[:3]+joint[5:7]+joint[3:5]
-    panels=[sh.Polygon(by_id[k]['junction']) for k in ('LN004','LN028')]
+    apron=np.asarray(by_id['LN004']['paving'])
+    panels=[sh.Polygon(apron[:,:2]),sh.Polygon(by_id['LN028']['junction'])]
+    assert max(ramp_grades(by_id['LN004']['rows'][1:7]))<.46
+    for a,b in zip(apron,np.roll(apron,-1,axis=0)):
+        v=np.array([a,b])-by_id['LN004']['paving_center']
+        assert np.linalg.norm(np.linalg.solve(v[:,:2],v[:,2]))<.45
     for key in ('LN004','LN016','LN028','LN106:rise','LN106','N022:return'):
         panels.extend(bands(by_id[key])[1:-1 if by_id[key].get('shared_end') else None])
     path=sh.union_all(panels)

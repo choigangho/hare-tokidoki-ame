@@ -471,11 +471,11 @@ def shrine_return(g):
                  'N022 lower / GSI 2221+2711 and DEM1 / hidden steps estimated')
     def profile(samples):
         return [section((x,y),(u,v),z,step) for x,y,u,v,z,step in samples]
-    rows=[section(*low[:2],28.49)]+profile([
-        (300.11,259.89,298.29,259.65,28.29,0),
-        (300.15,259.58,298.42,259.36,28.13,0),
-        (300.19,259.32,298.55,259.10,27.97,0),
-        (300.23,259.06,298.67,258.83,27.80,0),
+    rows=[section(*low[:2],28.27)]+profile([
+        (300.11,259.89,298.29,259.65,28.115,0),
+        (300.15,259.58,298.42,259.36,27.983,0),
+        (300.19,259.32,298.55,259.10,27.87,0),
+        (300.23,259.06,298.67,258.83,27.754,0),
         (300.30,258.81,298.76,258.57,27.64,0),
         (300.39,258.53,298.85,258.30,27.47,1),
         (300.50,258.25,298.95,258.02,27.31,1),
@@ -504,6 +504,12 @@ def shrine_return(g):
         rows.append(section(point+side*left+up*skew,point-side*right-up*skew,z,lip,point))
     arm(e,0,rows[1:],e['nodes'][1])
     e['steps']=sum(r[7] for r in rows)
+    # Begin the descent at the red cover, preserving both uphill lips.
+    e['rows'][1]=rows[0]
+    e.pop('junction')
+    e.update(paving=[[*pt,rows[0][2] if i<2 else 28.49] for i,pt in enumerate(low)],
+             paving_center=e['rows'][0][:3],paving_sides=[1,3,5])
+    e['source']+=' / N022 red cover, approach grade estimated'
     high=[[292.79,264.46],[292.76,266.09],[293.79,266.64],
           [295.46,266.14],[294.32,263.97],[292.63,264.10]]
     top=junction(g,[294.03,265.33,32.55],high,
