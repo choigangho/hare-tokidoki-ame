@@ -118,3 +118,30 @@ def stone_banks(edges):
         x,y,u,v=[np.interp(i,anchors[:,0],p) for p in anchors[:,1:].T]
         row[:]=section((x,y),(u,v),row[2],row[7])
     road['source']+=' / GSI 2221 between EPB_0272 and EPB_0106'
+
+    # The EPB_0097 stair turns across a widening, not into its recess.
+    ridge=next(e for e in edges if e['id']=='osm_123167321.0:3')
+    assert np.allclose(ridge['rows'][67][3:5],[620.122,498.836],atol=.01)
+    follow_bend(ridge['rows'][59:73])
+    # The 70 cm throat needs its own tangent on the landing. A single
+    # curve across both turns would pass within 14 cm of the edge.
+    bank=next(e for e in edges if e['id']=='osm_403822729.0:bank')
+    assert np.allclose(bank['rows'][55][3:5],[644.584,421.197],atol=.01)
+    follow_bend(bank['rows'][49:57])
+    follow_bend(bank['rows'][53:63])
+
+
+def follow_bend(rows):
+    """Intersect the approach and exit tangent curve with each existing cut."""
+    from shapely.geometry import LineString
+    pts=np.asarray(rows)[:,:2]
+    a,b=pts[1],pts[-2]
+    tangents=np.diff(pts,axis=0)[[0,-1]]
+    scale=np.linalg.norm(b-a)/3
+    u,v=tangents*scale/np.linalg.norm(tangents,axis=1)[:,None]
+    t=np.linspace(0,1,101)[:,None]
+    path=LineString((1-t)**3*a+3*t*(1-t)**2*(a+u)+3*t*t*(1-t)*(b-v)+t**3*b)
+    for row in rows[2:-2]:
+        hit=path.intersection(LineString([row[3:5],row[5:7]]))
+        assert hit.geom_type=='Point' and not hit.is_empty
+        row[:2]=np.round(hit.coords[0],3).tolist()
