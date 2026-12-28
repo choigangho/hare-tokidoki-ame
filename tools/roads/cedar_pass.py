@@ -50,22 +50,30 @@ def connect(g):
     # steeper last metres. Infer nose positions between DEM samples.
     for x,h in [(294.60,54.25),(295.24,54.34),(296.01,54.40),(296.74,54.40)]:
         cross(x,319.874+.493*(x-293.874),-.32,.65,h)
-    levels=[54.40,53.71,53.46,52.98,52.52,52.24,52.09,51.84,51.39,50.87,50.10]
-    xs=[296.74,298,299,300,301,302,303,304,305,306,306.62]
-    for h in np.linspace(54.40,50.10,27)[1:]:
+    # DEM1 at the head, middle and tail of the turn: 50.54, 50.19,
+    # 49.77. Blend into the level turn along the final 1.6 m rather
+    # than consuming the entire correction in the last raster cell.
+    levels=[54.40,53.71,53.46,52.98,52.52,52.24,52.09,51.84,51.39,51.10,50.76,50.13]
+    xs=[296.74,298,299,300,301,302,303,304,305,305.5,306,306.62]
+    heights=np.linspace(54.40,50.13,26)
+    for h in heights[1:]:
         x=np.interp(h,levels[::-1],xs[::-1])
         cross(x,319.874+.493*(x-293.874),-.32,.65,h,1)
     for row in [(306.96,326.28,-.21,.69),(307.24,326.31,.06,.72),
                 (307.51,326.18,.42,.59),(307.70,325.93,.65,.30)]:
-        cross(*row,50.10)
-    for j,y in enumerate([325.68,325.44,325.21,324.99,324.78,324.57,324.36,324.16,323.96,
-                          323.76,323.56,323.36,323.15,322.91,322.61,322.28],1):
-        cross(307.70+.30*(325.93-y),y,.69,.207,50.10-j*2.64/16,1)
+        cross(*row,50.13)
+    # The steepest DEM interval is on leaving the upper return.
+    # At y=324 the centre is 48.75 m. The grade eases before the
+    # next level turn at 47.57 m, where the path heads east.
+    for j,y in enumerate([325.68,325.46,325.27,325.08,324.87,324.65,324.41,324.16,
+                          323.91,323.66,323.41,323.17,322.94,322.71,322.49,322.28],1):
+        cross(307.70+.30*(325.93-y),y,.69,.207,50.13-j*2.52/16,1)
     for row in [(308.94,321.99,.59,.38),(309.18,321.78,.33,.62),
                 (309.52,321.69,.08,.70)]:
-        cross(*row,47.46)
-    cross(309.73,321.68,.025,.71,47.30,1)
-    cross(310.00,321.65,.045,.71,47.14,1)
+        cross(*row,47.61)
+    cross(309.68,321.68,.045,.71,47.45,1)
+    cross(309.88,321.66,.055,.71,47.29,1)
+    cross(310.08,321.64,.055,.71,47.14,1)
     seam=section((310.28,322.35),(310.17,320.92),47.14)
     ridge['nodes'][1]=g.node(seam[:2],seam[2])[0]
     replace(ridge,west+[seam],'OSM 683812577 + DEM1 / return margins and treads estimated')

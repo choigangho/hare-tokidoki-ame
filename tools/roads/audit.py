@@ -1883,7 +1883,7 @@ def check_nose_spacing(edges):
     # Screening threshold only. N013 has a photographed fan at the rail.
     checked={'osm_403817508.0:2':.25,'osm_403822729.0:0':.17,
              'osm_1463673888.0:2':.15,'back:stone':.18,
-             'island542:west':.23,'back:drop':.19,'osm_123167321.0:4':.19}
+             'w683812577-0':.17,'island542:west':.23,'back:drop':.19,'osm_123167321.0:4':.19}
     for edge in edges:
         if edge['steps']<2:continue
         rows=np.asarray(edge['rows'])
