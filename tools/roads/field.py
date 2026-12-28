@@ -1018,14 +1018,39 @@ def bamboo(g):
     # right tips bunch up at the post as the left bank swings out.
     lower.extend([section((44.73,223.20),(47.51,222.76),84.26,1),
                   section((44.92,224.29),(47.59,222.98),b['LOW'],1)])
-    b['CLIMB'][0]=[lower[-1][3:5],lower[-1][5:7]]
-    strip=flight(lower,b,[1.5,1.35,1.2]+[1.]*14)
-    strip['first']=2
-    lower[4]=section((45.45,224.96),(47.72,223.08),lower[4][2],1)
-    lower[5]=section((46.25,225.41),(48.10,223.39),lower[5][2],1)
-    lower[6]=section((46.81,225.78),(48.55,223.60),lower[6][2],1)
-    lower[7]=section((47.22,226.01),(48.95,223.79),lower[7][2],1)
-    lower[8]=section((47.62,226.23),(49.30,223.98),lower[8][2],1)
+    # N045 h000 p-25: pixel rows of the thirteen visible lips on the
+    # stepped half. Project onto the common incline using the near/far
+    # apparent tread widths (~320/130 px); do not extend that perspective
+    # into the fan below the first readable nose.
+    y=np.array([600,525,468,418,365,327,288,256,233,210,185,168,150])
+    u=(y[0]-y)/(y[0]-y[-1])
+    t=u/(u+(320/130)*(1-u))
+    # Back-project the visible left ends onto each nose. The lip above
+    # the patched tread is partly obscured, so use its neighbours too.
+    strip=dict(first=2,last=20,side='left',fractions=[
+        .39,.39,.39,.39,.39,.39,.38,
+        .37,.35,.34,.34,.35,.37,.37,.38,.37,.37,.35,.34,.32])
+    for left,right,z in [
+        ((45.45,224.96),(47.72,223.08),84.65),
+        ((46.25,225.41),(48.10,223.39),84.86),
+        ((46.81,225.78),(48.55,223.60),85.07),
+        ((47.22,226.01),(48.95,223.79),85.28),
+        ((47.62,226.23),(49.30,223.98),85.494)]:
+        lower.append(section(left,right,z,1))
+    # The two margins converge differently at the foot. The section
+    # heights are constrained by both landings, not measured risers.
+    first=lower[-1]
+    banks=np.array([[first[3:5],first[5:7]],
+                    [[48.38,226.65],[49.96,224.27]],
+                    [[49.60,227.50],[50.9,224.60]],b['CLIMB'][-1]])
+    from scipy.interpolate import PchipInterpolator
+    edge=PchipInterpolator([0,.174,.443,1],banks)
+    for k,f in enumerate(t[1:],1):
+        z=first[2]+(b['HIGH']-first[2])*(.6*k/(len(t)-1)+.4*f)
+        # N045: midway up, the ramp-side tips are lower in the frame
+        # than a transverse cut predicts. Keep the rail-side stations.
+        lag=np.interp(f,[0,.14,.38,.58,.81,1],[0,.012,.036,.033,.015,0])
+        lower.append(section(edge(f-lag)[0],edge(f)[1],z,1))
     east['paved_strip']=strip
     lower.extend(section(*p) for p in s['WAY'])
     lower.extend([section((72.29,234.15),(75.28,231.60),92.65),

@@ -2269,8 +2269,18 @@ def check(d):
     for arm,count in [(bamboo,19),(summit,41)]:
         strip=arm['paved_strip']
         assert arm['steps']==count and strip['side']=='left'
-        assert 0<strip['fraction']<.5 and 0<strip['riser']<=.30
+        widths_here=np.array(strip['fractions'] if 'fractions' in strip else [strip['fraction']])
+        assert np.all((widths_here>0)&(widths_here<.5)) and 0<strip['riser']<=.30
         assert [i for i,r in enumerate(arm['rows']) if r[7]]==list(range(strip['first'],strip['last']+1))
+    # A backwards right tip used to create a wedge between lips 8 and 9.
+    run=np.asarray(bamboo['rows'][5:21])
+    fractions=np.asarray(bamboo['paved_strip']['fractions'][4:])[:,None]
+    left,right=run[:,3:5],run[:,5:7]
+    for bank in (left,right,left+(right-left)*fractions):
+        delta=np.diff(bank,axis=0)
+        assert np.all(delta>0)
+        assert np.linalg.norm(delta,axis=1).min()>.20
+    assert np.ptp(np.diff(run[3:,2]))>.015
     for name,side,count,other in [('vine-low','left',21,'LN138'),('vine-high','right',15,'LN095')]:
         e=by_id[name]
         strip=e['paved_strip']
