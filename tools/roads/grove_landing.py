@@ -235,6 +235,10 @@ def hill_mouth(edges):
         u=row[5]
         row[:]=section((x,178.96+(x-117.46)*5.14/10.67),
                        (u,172.27+(u-110.74)*6.79/15.97),row[2],row[7],center=row[:2])
+    # Approach the inside corner between both banks. The former
+    # guide hugged the east edge until the last full tread.
+    for row in climb[-14:-8]:
+        row[:2]=np.round((np.array(row[3:5])+row[5:7])/2,3).tolist()
     # Follow the GSI dogleg past the corner of the building. Finish
     # the last rise before reaching the junction, never on top of it.
     for row,(x,y,u,v) in zip(climb[-8:-1],[

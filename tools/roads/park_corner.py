@@ -51,6 +51,15 @@ def fit(g,nodes):
                  source='field: N004 h000/h045 gate, lower fan / ten rises and depth estimated')
     arm(west,5,[s([335.18,298.87],[335.16,300.15],36.50),
                 s([334.48,298.74],[334.37,300.19],36.49)]+west['rows'][10:],west['nodes'][1])
+    # N004 h315: the path beside the timber house does not dart
+    # toward the north edge. The skew cuts turn before the guide.
+    approach=west['rows'][3:12]
+    start,end=np.array(approach[0][:2]),np.array(approach[-1][:2])
+    for row in approach[1:-1]:
+        left,right=np.array(row[3:5]),np.array(row[5:7])
+        t=(start[0]-(left[0]+right[0])/2)/(start[0]-end[0])
+        y=start[1]+(end[1]-start[1])*t*t*(3-2*t)
+        row[:2]=np.round(left+(right-left)*(y-left[1])/(right[1]-left[1]),3).tolist()
     arm(link,2,[s([337.79,300.71],[338.46,299.04],36.52)],second)
 
     # N004 h090: two public climbs divide at the projecting stone wall.

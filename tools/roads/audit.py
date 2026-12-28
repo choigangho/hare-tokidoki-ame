@@ -2649,6 +2649,9 @@ def check(d):
     # LN134 crosses the tile boundary on a rest and reaches one
     # shared floor, with no upper step across the west walking line.
     base_flight,climb,east_flight=[by_id[k] for k in ('LN134','LN134-outer','LN036')]
+    for segment,limit in [(climb['rows'][29:40],22),(by_id['LN139']['rows'][1:14],15)]:
+        v=np.diff(np.array(segment)[:,:2],axis=0)
+        assert max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(limit)
     # Compare on a fixed vertical scanline between the wall and rail.
     # Positions only, no private images needed for regression checks.
     n167_rows=np.asarray(base_flight['rows'][2:16])

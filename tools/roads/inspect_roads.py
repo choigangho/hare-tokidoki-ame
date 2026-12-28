@@ -31,6 +31,12 @@ def audit(d):
         for i,k in [(a,0),(b,-1)]:
             assert np.max(np.abs(np.subtract(rows[k][:3],d['nodes'][i])))<.002,(e['id'],i)
         l=LineString([p[:2] for p in rows])
+        # Unioning repaired strips can hide a margin crossing itself
+        # several treads back. Check each raw line before any repair.
+        assert l.is_simple,(e['id'],'guide crosses itself')
+        for col in (3,5):
+            margin=LineString([p[col:col+2] for p in rows])
+            assert margin.is_simple,(e['id'],'margin crosses itself',col)
         surfaces=bands(e)
         if 'mouth' in e:surfaces=surfaces[1:]
         shape=sh.union_all(sh.make_valid(surfaces))
