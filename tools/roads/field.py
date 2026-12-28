@@ -752,14 +752,14 @@ def temple(g):
         dx=width*.478
         dy=width*.146
         return section((x-dx,y-dy),(x+dx,y+dy),z,step)
-    rows=[lower_row(*p) for p in [(241.69,14.326,4.9),(243,14.51,5.29),
-            (244.45,14.74,5.65),(245.46,14.93,5.92),(245.76,14.95,5.94)]]
-    # Intermediate noses are estimates between the entrance, shadow line
-    # and the two pillars. The lower approach is partially occluded.
+    rows=[lower_row(*p) for p in [(241.69,14.326,4.9),(243,14.37,5.29),
+            (244.45,14.52,5.65),(245.46,14.835,5.92),(245.76,14.916,5.94)]]
+    # F046 north, x=208: the first riser starts around y=361. The
+    # shaded lower flight is visible, the bright upper part is inferred.
     for i in range(1,26):
         y,z,w=[np.interp(i,[0,1,7,15,22,25],v) for v in [
                 [245.76,246.06,247.85,250.03,251.93,252.8],
-                [14.95,15.105,16.10,17.47,18.66,19.16],
+                [14.916,15.078,16.053,17.43,18.635,19.16],
                 [5.94,5.94,5.82,5.66,5.53,5.5]]]
         rows.append(lower_row(y,z,w,1))
     rows.extend(lower_row(*p) for p in [(253.3,19.17,5.62),(255.,19.33,5.96),

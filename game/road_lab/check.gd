@@ -178,6 +178,16 @@ func run() -> void:
 				fails += 1
 				print("TUNNEL FRONTAGE BLOCK ",i," ",direction)
 			crossing.reverse()
+	# F046: step around the open leaf, then return to the stair apron.
+	var gate_recess := PackedVector3Array([Vector3(461.62,14.31,-238.22),
+		Vector3(458.78,14.32,-238.88),Vector3(458.14,14.34,-240.18),
+		Vector3(458.6,14.323,-240.29),Vector3(460.51,14.326,-241.69)])
+	for direction in 2:
+		turns += 1
+		if not walk_path(gate_recess):
+			fails += 1
+			print("F046 GATE BLOCK ",direction)
+		gate_recess.reverse()
 	# Cross both sides of the alley south of the traffic island, then
 	# check the full oblique cut of the arterial just inside x=930.
 	for market_path in [

@@ -3109,6 +3109,12 @@ def check(d):
     entry=by_id['osm_679824251.0']['rows']
     gate=by_id['osm_679824250.0']['rows']
     assert entry[-1]==gate[0] and gate[-1]==lower['rows'][0]
+    recess=sh.Polygon(np.array(by_id['osm_679824250.0']['paving'])[:,:2])
+    assert recess.is_valid and recess.contains(sh.Point(458.14,240.18))
+    assert not recess.contains(sh.Point(457.9,241.3))
+    assert recess.intersection(sh.union_all(bands(by_id['osm_679824250.0']))).area<1e-6
+    assert lower['rows'][2][2]-gate[-1][2]<.22
+    assert np.max(np.diff(np.array(lower['rows'])[4:30,2]))<.18
     path=np.array(entry[1:-1]+gate+lower['rows'][1:5])
     widths=np.linalg.norm(path[:,3:5]-path[:,5:7],axis=1)
     assert 3.5<min(widths)<3.7 and np.all(np.diff(widths[3:])>0)

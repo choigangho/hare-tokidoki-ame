@@ -331,7 +331,14 @@ def gate_walk(g,nodes):
     entry['rows'][2:]=[cut(462.27,236.14,14.11,2.01,.69),rows[0]]
     gate.update(rows=rows,keep_sections=True,estimated=True,
                 source='field: F046/126 + EPB_0862 axis / DEM1, opening estimated')
+    # In F046 west, the open door and the raised planter enclose a
+    # short recess. Its floor ends at the flower bed, not at the wall.
+    gate['paving']=[rows[1][3:5]+[rows[1][2]],[458.53,238.56,14.32],
+                    [457.68,240.30,14.34],[458.06,240.66,14.33]]+[
+                    r[3:5]+[r[2]] for r in rows[5:1:-1]]
+    gate['paving_sides']=[0,1,2,3]
+    gate['source']+=' / F046 west door and planter, depth estimated'
     entry['source']+=' / F046 gate approach estimated'
-    flight['rows'][:3]=[rows[-1],cut(460.06,242.94,14.51,2.75,.84),
-                        cut(459.57,244.27,14.74,3.16,.965)]
+    flight['rows'][:3]=[rows[-1],cut(460.06,242.94,14.37,2.75,.84),
+                        cut(459.57,244.27,14.52,3.16,.965)]
     flight['source']+=' / F046 apron estimated'
