@@ -218,8 +218,14 @@ def hill_mouth(edges):
     # The broad stair follows the GSI line (110.74,172.27) to
     # (126.71,179.06). Keep a flat span across the side entrance.
     z=west[-1][2]
-    west[-2]=section((121.25,180.79),(122.00,177.055),z,1)
     west[-1]=section((121.76,181.03),(122.78,177.39),z,center=(122.65,177.92))
+    # The walking line stays near the south rail. The midpoint of the
+    # broad last tread would send it north, then back across the landing.
+    a,b=np.array([121.25,180.79]),np.array([122.,177.055])
+    start,end=np.array(west[-3][:2]),np.array(west[-1][:2])
+    t,_=np.linalg.solve(np.column_stack((b-a,start-end)),start-a)
+    assert 0<t<1
+    west[-2]=section(a,b,z,1,center=a+t*(b-a))
     east[0]=west[-1].copy()
     east[1]=section((121.97,181.13),(123.56,177.725),z,center=(123.04,178.27))
     east[2]=section((122.12,181.20),(123.94,177.88),z,center=(123.39,178.53))

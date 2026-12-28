@@ -243,3 +243,22 @@ def stair_forks(g,nodes):
     cap(nodes,middle,rim,2,midrows)
     set_rows(middle,middle['rows'],'needle_lane 14 steps / B2121 B2123 clearance estimated')
     for e in (high,climb):set_rows(e,e['rows'],src.removeprefix('field: '))
+
+
+def uphill_elbow(edges):
+    """F151 north. The inner margin doubles back after the building trim."""
+    road=next((e for e in edges if e['id']=='osm_680062782.0'),None)
+    if not road:return
+    rows=road['rows']
+    i=next(i for i,r in enumerate(rows) if abs(r[0]-409.345)<.002 and abs(r[1]-224.01)<.002)
+    run=rows[i-5:i+6]
+    # Intersect the two straight approaches, then ease around their corner.
+    # The wall hides this turn. Retain the outside trace and DEM heights.
+    a,b=np.array(run[0][3:5]),np.array(run[-1][3:5])
+    u,v=a-rows[i-6][3:5],b-rows[i+6][3:5]
+    t,s=np.linalg.solve(np.column_stack((u,-v)),b-a)
+    assert 0<t<2 and 0<s<2
+    corner=a+t*u
+    for r,f in zip(run[1:-1],np.linspace(.1,.9,9),strict=True):
+        r[3:5]=np.round((1-f)**2*a+2*f*(1-f)*corner+f*f*b,3).tolist()
+    road['source']+=' / north inner bend estimated from adjoining margins'

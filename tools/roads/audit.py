@@ -1769,6 +1769,10 @@ def check(d):
     assert abs(noses[-2,3]-noses[-2,5])>.30 and abs(noses[0,3]-noses[0,5])<.03
     assert np.min(noses[:,4]-noses[:,6])<.85 and np.max(noses[:,4]-noses[:,6])>1.05
     upper,lamp,lower,door=[by_id[k] for k in ('LN087:0','LN087:lamp','LN087:1','side0')]
+    # LN087 walking guide must cross the last nose on the way to LN036.
+    a,b,c=np.array(lower['rows'][-3:])[:,:2]
+    assert 0 < (b-a)@(c-a) < (c-a)@(c-a)
+    assert sh.Point(b).distance(sh.LineString([a,c])) < .001
     assert upper['rows'][-1]==lamp['rows'][0] and lamp['rows'][-1]==lower['rows'][0]
     assert door['rows'][1][3:7]==lamp['rows'][0][3:5]+lamp['rows'][1][3:5]
     assert door['steps']==27 and door['rows'][-1][2]==64.8
@@ -2380,6 +2384,10 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
+    uphill=np.array(by_id['osm_680062782.0']['rows'])
+    mid=np.argmin(np.linalg.norm(uphill[:,:2]-[409.345,224.01],axis=1))
+    inside=uphill[mid-5:mid+6,3:5]
+    assert (np.diff(inside,axis=0)@(inside[-1]-inside[0])>0).all()
     for owner in patches:
         n=owner['nodes'][0]
         outline=owner['junction']

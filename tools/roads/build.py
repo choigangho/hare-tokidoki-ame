@@ -405,6 +405,8 @@ class Graph:
         bends.apply(self.edges,houses)
         import grove_landing
         grove_landing.hill_mouth(self.edges)
+        import east_wall
+        east_wall.uphill_elbow(self.edges)
         import station_front
         station_front.frontage(self.edges)
         import arcade_walk
