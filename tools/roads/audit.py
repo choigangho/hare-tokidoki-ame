@@ -2796,6 +2796,18 @@ def check(d):
     foot=np.array(front['rows'])
     assert np.all(foot[2:7,7]) and not foot[7:9,7].any()
     assert foot[9,7] and not foot[10:13,7].any()
+    # N197 at the glass blocks. The first three noses are nearly
+    # horizontal in the front view, with no pinch on the gate side.
+    yaw,tilt=np.deg2rad([23,25])
+    delta=foot[2:5,3:7].reshape(3,2,2)-[77.58,120.40]
+    along=delta@[np.sin(yaw),np.cos(yaw)]
+    drop=45.90-foot[2:5,2,None]
+    depth=along*np.cos(tilt)+drop*np.sin(tilt)
+    assert np.min(depth)>0
+    lips=320*(1+(drop*np.cos(tilt)-along*np.sin(tilt))/depth)
+    assert np.max(abs(lips-[[304,301],[278,277],[255,256]]))<9
+    assert np.max(np.ptp(lips,axis=1))<10
+    assert np.min(np.linalg.norm(np.diff(foot[2:7,5:7],axis=0),axis=1))>.16
     # N191: narrow ramp by the drain, then a widening turn.
     width191=np.linalg.norm(foot[9:18,3:5]-foot[9:18,5:7],axis=1)
     assert np.all((width191[:4]>1.04)&(width191[:4]<1.20))

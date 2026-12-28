@@ -91,7 +91,7 @@ def gate(g,nodes):
     if 'LN011:ridge' not in by:return
     climb,down,west=[by[k] for k in ('LN013','LN011:ridge','LN012')]
     src='N197 h000/045 + N191 h315 + N185 h180 / lips and landing estimated'
-    ring=[[78.12,123.04],[78.65,121.99],[78.57,121.80],
+    ring=[[78.19,122.92],[78.87,121.85],[78.64,121.75],
           [78.52,121.60],[77.34,121.69],[77.18,121.73],
           [77.06,121.80],[77.67,123.20],[77.88,123.09]]
     arm=junction(g,nodes[climb['nodes'][0]],ring,src,[0,3,6])
@@ -126,12 +126,14 @@ def gate(g,nodes):
     # Five compact noses alongside the drain, then two longer inclined
     # pads, with a diagonal break under the sheet wall. The last three
     # risers and the junction at the pole retain the N185 alignment.
-    tail=[s([78.25,123.10],[78.84,122.05],44.84,1),
-          s([78.43,123.20],[79.11,122.18],44.99,1),
-          s([78.66,123.30],[79.39,122.34],45.15,1),
-          s([78.92,123.42],[79.63,122.50],45.30,1),
-          s([79.17,123.58],[79.83,122.68],45.46,1),
-          s([79.37,123.76],[80.09,122.85],45.51),
+    # N197 h000 and h045: the gate side projects farther along the
+    # stair than the pipe side. The skew eases before the first pad.
+    tail=[s([78.50,122.97],[79.46,122.36],44.84,1),
+          s([78.63,123.14],[79.57,122.51],44.99,1),
+          s([78.77,123.32],[79.68,122.65],45.15,1),
+          s([78.94,123.51],[79.80,122.78],45.30,1),
+          s([79.15,123.68],[79.94,122.90],45.46,1),
+          s([79.36,123.79],[80.15,123.01],45.51),
           s([79.55,123.99],[80.38,123.08],45.61),
           # At N191 h315 the narrow paving runs from the sheet drain
           # to the block wall. The riser by the wall is farther away.
