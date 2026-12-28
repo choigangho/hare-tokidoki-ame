@@ -130,6 +130,27 @@ def check_diagonal_228(by):
     floor=sh.union_all(parts)
     assert len(routes)==8 and floor.geom_type=='Polygon' and not floor.interiors
     assert abs(sum(sh.area(parts))-floor.area)<1e-6
+    # The banks step to the same side. Joining the ends of the
+    # vector tiles instead of opposing banks gave a false 7.64 m cut.
+    main=np.asarray(by['osm_485587686.0:0']['rows'][1:-1])
+    assert not main[:,8].any()
+    across=main[:,3:5]-main[:,5:7]
+    widths=np.linalg.norm(across,axis=1)
+    assert 3.7<min(widths)<3.8 and 5.4<max(widths)<5.6
+    assert max(abs(across.sum(axis=1))/np.sqrt(2))<.2
+    path=np.diff(main[:,:2],axis=0)
+    assert max(abs(np.diff(np.unwrap(np.arctan2(path[:,1],path[:,0])))))<np.radians(6)
+    assert min(main[(main[:,0]>849)&(main[:,0]<854),2])<2.37
+    link=np.asarray(by['osm_485587686.0:2']['rows'][1:-1])
+    outlet=np.asarray(by['osm_485587686.0:3']['rows'][1:])
+    assert not link[:,8].any() and not outlet[1:,8].any()
+    # Only the junction and the survey boundary cut the road obliquely.
+    assert link[0,3:7].tolist()==[877.956,368.614,880.817,366.188]
+    assert outlet[0,3:7].tolist()==[891.622,382.747,896.801,382.8]
+    for strip in (link[1:],outlet[1:-1]):
+        assert max(abs((strip[:,3:5]-strip[:,5:7]).sum(axis=1)))<.05
+    assert outlet[-1,0]==outlet[-1,3]==outlet[-1,5]==930
+    assert abs(np.diff(outlet[-2:,:2],axis=0)@[1,-1]).item()<.1
     lane=by['gsi_rdcl_228.0']['rows']
     v=np.diff(np.asarray(lane)[1:,:2],axis=0)
     assert max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(12)
