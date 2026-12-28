@@ -169,7 +169,7 @@ static func choose(f_: Node3D,back: bool,many: int) -> String:
 	if f_.big: return "heavy"
 	last += 1
 	if back: return ["throw","blind"][last%2]
-	return (["step","crowd","grip","still"] if many>1 else ["step","grip","still"])[(last-1)%(4 if many>1 else 3)]
+	return (["step","crowd","grip","frozen"] if many>1 else ["step","grip","frozen"])[(last-1)%(4 if many>1 else 3)]
 
 func begin(g: Node3D,foe: Node3D,what: String,from := 0.) -> void:
 	if foe.duel.size(): what = foe.duel.name; piece = foe.duel.piece; from = said(what).link[piece-1][2]
