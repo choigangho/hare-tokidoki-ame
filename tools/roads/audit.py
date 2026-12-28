@@ -1011,6 +1011,16 @@ def check_rail_square(by):
     assert surface.geom_type=='Polygon' and len(surface.interiors)==1
     assert sh.Polygon(surface.interiors[0]).contains(sh.Point(852,604))
     assert abs(sum(sh.area(panels))-surface.area)<1e-6
+    # GSI measures the full road reserve here, not the carriageway.
+    west=by['osm_680062761.0:7']['rows'][1:]
+    road=by['osm_216643644.0']['rows'][-2::-1]
+    east_walk=by['osm_1151224315.0:outer']['rows'][2:]
+    for a,b,c in zip(west,road,east_walk,strict=True):
+        assert a[5:7]==b[5:7] and b[3:5]==c[3:5] and a[2]==b[2]==c[2]
+    for rows,j,p,q in [(west,3,[856.576,638.802],[869.709,656.856]),
+                       (east_walk,5,[867.891,629.589],[878.223,644.178])]:
+        end=rows[-1][j:j+2]
+        assert end[1]==640 and sh.LineString([p,q]).distance(sh.Point(end))<.001
     rail=next(t for t in east['railways'] if t['id']=='gsi_rail_10')
     under=by['osm_1384191899.0:1']
     assert rail['elevated'] and under['layer']==-1 and under['kind']=='지하도'
