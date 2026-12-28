@@ -8,6 +8,38 @@ from field import section as s
 from west_turn import set_rows
 
 
+def ridge_paving(rows):
+    """Paved margins inside the GSI corridor, not the full width between lots."""
+    import numpy as np
+    from scipy.interpolate import CubicSpline, PchipInterpolator
+    from crossings import sightline
+    from east_elbows import follow_bend
+
+    cuts=np.asarray(rows)
+    assert len(rows)==37 and np.allclose(cuts[1,3:5],[118.62,85.54])
+    # Insets in metres from the wall and house sides. The shoulder by the
+    # pipe ends before the metal screen. Keep both existing junction lips.
+    anchors=np.array([
+        (1,0,0),(3,.44,.15),(6,.55,.24),(10,.50,.31),
+        (14,.36,.40),(17,.22,.56),(20,.32,.47),
+        (23,.49,.32),(27,.43,.35),(31,.40,.29),(35,0,0)])
+    stations=anchors[:,0].astype(int)
+    left,right=cuts[stations,3:5],cuts[stations,5:7]
+    across=(right-left)/np.linalg.norm(right-left,axis=1)[:,None]
+    banks=CubicSpline(stations,np.c_[left+across*anchors[:,1:2],
+                                     right-across*anchors[:,2:3]])
+    # N271 and N267 show uninterrupted pavement, no abrupt fall at the lip.
+    mid=(cuts[1:,3:5]+cuts[1:,5:7])/2
+    run=np.r_[0,np.cumsum(np.linalg.norm(np.diff(mid,axis=0),axis=1))]
+    grade=PchipInterpolator(run[[0,11,14]],cuts[[1,12,15],2])
+    for i in range(2,35):
+        a,b=banks(i).reshape(2,2)
+        rows[i]=s(a,b,grade(run[i-1]) if i<12 else cuts[i,2])
+    sightline(rows[:6])
+    follow_bend(rows[1:11])
+    follow_bend(rows[27:])
+
+
 def fit(g,nodes):
     by={e['id']:e for e in g.edges}
     if 'LN011:0' not in by:return
@@ -38,6 +70,9 @@ def fit(g,nodes):
     import bay_lane
     bay_lane.fit(g,nodes,bay_stairs.courses(ROOT/'game/assets/map/world_v11.json'),toe)
     for edge in (west,mid,east):set_rows(edge,edge['rows'],src)
+
+    ridge_paving(east['rows'])
+    east['source']+=' / N267,N261,N255,N249 estimated paving and grade'
 
     # The courses run uphill, opposite our direction. Transfer the riser
     # flag with its interval, not with its original endpoint.

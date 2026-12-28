@@ -3108,6 +3108,16 @@ def check(d):
         e=by_id[key]
         strip=bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None]
         assert sh.is_valid(strip).all()
+    # N267 paved shoulder and the narrower screen in N255/N249.
+    ridge=np.asarray(by_id['R39']['rows'])
+    width=np.linalg.norm(ridge[:,3:5]-ridge[:,5:7],axis=1)
+    assert 1.30<width[6:14].min()<=width[6:14].max()<1.55
+    assert 1.10<width[21:31].min()<=width[21:31].max()<1.28
+    assert max(ramp_grades(ridge[1:12]))<.12
+    for col in (0,3,5):
+        strip=ridge[1:-1] if col else ridge
+        v=np.diff(strip[:,col:col+2],axis=0)
+        assert np.max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(10)
     assert by_id['LN000']['rows'][-1]==by_id['bay-back']['rows'][0]
     assert not by_id['LN046']['steps']
     assert [by_id[k]['steps'] for k in ('bay-back','LN000','LN081')]==[4,45,94]
@@ -4624,6 +4634,7 @@ def ledger(d):
             why[key]=(why.get(key,'')+' / '+reason).strip(' /')
     why['gsi_rdcl_92']='서쪽 굽이에서 2221 양쪽 경계로 이동·지도 가운데선의 남쪽 2.52m는 별도 통로 미확인'
     why['osm_599997424']='북쪽 굽이와 경계 끝을 GSI 2201 양쪽 선 안으로 이동·기존 OSM 선의 별도 통로는 미확인'
+    why['w599997939']='R39·R38·R44w/e·road42로 연결, N267~N249는 포장 가장자리 안으로 조정'
     why.update({'w599997942':'LN028·LN041·LN108에 대응·지리원 끝선 북쪽 4.1m는 수관 아래 통행 미확인',
                 'w958107595':'굴뚝 서쪽 GSI 끝까지 반영·선로 쪽 미확인 연장 제외',
                 'w751921468':'B2305 역 실내 corridor 외부 연결 미확인',
