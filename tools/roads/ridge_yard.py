@@ -89,3 +89,68 @@ def connect(g):
             apron.append(section(row[3:5],row[5:7],row[2]))
     road.update(rows=head+apron+[entry],keep_sections=True,estimated=True,
                 source='field: road14 GSI 2201/2221 + F108 HotelYard, forecourt grade estimated')
+    yard_stairs(g,road)
+
+
+def yard_stairs(g,road):
+    """F057 to F061. The open stair stops on the fenced terrace."""
+    from arcade_end import junction
+    rows=road['rows']
+    # Follow the middle of the asphalt, excluding the high parcel edge.
+    # Retain both the northern boundary and the hotel apron tie-in.
+    y=[340,335,331,326,321,317,313,309,305,301,297,292,286,280,274,269]
+    z=[113.179,112.48,111.72,110.64,109.64,108.92,108.30,107.80,
+       107.30,106.82,106.36,105.78,105.12,104.47,103.91,103.60]
+    height=PchipInterpolator(y[::-1],z[::-1])
+    for r in rows:
+        if 269<=r[1]<340:r[2]=round(float(height(r[1])),3)
+    # Re-space the cuts along each GSI 2201 bank separately where
+    # the heading changes. Keep the gutter at the bend, not a spike.
+    for i,(left,right) in enumerate([
+        ((78.63,311.59),(74.53,313.25)),
+        ((78.53,311.25),(74.34,312.78)),
+        ((78.43,310.92),(74.14,312.27)),
+        ((78.32,310.56),(73.96,311.73)),
+        ((78.21,310.20),(73.85,311.14)),
+        ((78.10,309.84),(73.78,310.57)),
+        ((77.99,309.48),(73.73,310.08)),
+        ((77.88,309.12),(73.68,309.63))],71):
+        rows[i]=section(left,right,height((left[1]+right[1])/2))
+    assert rows[86][:2]==[75.416,305.822] and rows[92][:2]==[75.12,303.148]
+    north,south=rows[86],rows[92]
+    center=rows[89][:3]
+    ring=[south[3:5],south[5:7],north[5:7],north[3:5],rows[87][3:5],rows[90][3:5]]
+    src='F057/F061 GSI 2201 + DEM1 / drain and yard landing estimated'
+    arm=junction(g,center,ring,src)
+    upper=dict(id='road14:north',kind=road['kind'],layer=0,steps=0)
+    start,end=road['nodes']
+    arm(road,0,rows[93:],end)
+    arm(upper,2,[],start)
+    upper.update(rows=rows[:87]+[reverse(upper['rows'][0])],
+                 nodes=[start,road['nodes'][0]],shared_end=True,end_mouth=2)
+    del upper['shared_start'],upper['mouth']
+    g.edges.append(upper)
+    road['rows'][1]=south
+    road.pop('junction')
+    road['source']+=' / F108 HotelYard'
+    road.update(paving=[[*pt,h] for pt,h in zip(ring,[south[2]]*2+[north[2]]*2+[center[2]]*2)],
+                paving_center=center,paving_sides=[1,3,5])
+    # F061 180: oblique foot across the gutter. Count from the
+    # shaded toe towards the skyline. The last lip is partly hidden.
+    flight=dict(id='F061:yard',kind='계단',layer=0,steps=11)
+    cuts=[section([x,y],[u,v],h,step) for x,y,u,v,h,step in [
+        (77.52,305.10,77.33,303.82,107.24,0),
+        (77.80,305.05,77.62,303.76,107.40,1),
+        (78.08,305.00,77.91,303.69,107.56,1),
+        (78.37,304.94,78.20,303.63,107.73,1),
+        (78.67,304.88,78.49,303.56,107.90,1),
+        (78.96,304.82,78.78,303.50,108.06,1),
+        (79.25,304.76,79.07,303.44,108.23,1),
+        (79.55,304.70,79.37,303.38,108.40,1),
+        (79.85,304.64,79.66,303.32,108.56,1),
+        (80.14,304.58,79.95,303.26,108.72,1),
+        (80.43,304.52,80.24,303.20,108.89,1),
+        (80.73,304.46,80.54,303.14,109.05,1),
+        (81.68,304.25,81.49,302.93,109.07,0)]]
+    arm(flight,4,cuts,g.node(cuts[-1][:2],cuts[-1][2])[0])
+    g.edges.append(flight)

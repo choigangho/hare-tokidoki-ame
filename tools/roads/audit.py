@@ -2809,7 +2809,15 @@ def check(d):
     top,drive=summit['rows'][-1],forecourt['rows'][-1]
     assert top[3:7]==drive[5:7]+drive[3:5]
     assert summit['riser_m'][9] < summit['riser_m'][12]
-    panels=np.concatenate([bands(road) for road in (summit,forecourt)])
+    approach,stair=by_id['road14:north'],by_id['F061:yard']
+    assert approach['nodes'][1]==forecourt['nodes'][0]==stair['nodes'][0]
+    assert max(ramp_grades(approach['rows'][66:81]))<.21
+    t=np.asarray(stair['rows'])
+    assert np.flatnonzero(t[:,7]).tolist()==list(range(3,14))
+    assert np.all((.15<np.diff(t[2:14,2]))&(np.diff(t[2:14,2])<.18))
+    assert abs(t[-1,2]-109.05)<.05 and t[-1,0]>81
+    panels=np.concatenate([bands(summit),bands(forecourt)[1:],bands(approach)[:-1],
+                           bands(stair)[1:],[sh.Polygon(np.asarray(forecourt['paving'])[:,:2])]])
     assert sh.is_valid(panels).all()
     assert abs(sum(sh.area(panels))-sh.union_all(panels).area)<1e-6
     assert by_id['join3']['rows'][-1][3:7]==by_id['LN040']['rows'][-1][5:7]+by_id['LN040']['rows'][-1][3:5]
@@ -3076,7 +3084,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==305
+    assert len(patches)==306
     # Harbour junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -3235,7 +3243,7 @@ def check(d):
         expected.update({"osm_123167254.0:1":3,"osm_123167254.0:2":3})
         expected.update({"ridge427:end":3,"osm_307663053.0:0":3})
         expected.update({"osm_234829113.0:0":4,"osm_1463673888.0:shelf":2})
-        expected.update({'LN004':3,'LN028':3})
+        expected.update({'LN004':3,'LN028':3,'road14':3})
         expected.update({"harbour555:row":3,"harbour555:shore":3})
         mouths=[e['mouth' if e['nodes'][0]==n else 'end_mouth'] for e in arms]
         assert len(arms)==expected.get(owner['id'],4) and sorted(mouths)==sorted(owner['open_sides'])
