@@ -178,6 +178,20 @@ func run() -> void:
 				fails += 1
 				print("TUNNEL FRONTAGE BLOCK ",i," ",direction)
 			crossing.reverse()
+	# Leave the curved street, follow the outside of the forecourt,
+	# and rejoin the north alley. Also cut across the south mouth.
+	for track in [
+		[Vector3(717.07,4.52,-317.49),Vector3(706.6,4.62,-314.93),
+		 Vector3(712.85,4.61,-322.72),Vector3(721.3,4.54,-331.605)],
+		[Vector3(717.48,4.46,-315.22),Vector3(711.0,4.49,-310.0),
+		 Vector3(718.77,4.25,-301.2)]]:
+		var forecourt := PackedVector3Array(track)
+		for direction in 2:
+			turns += 1
+			if not walk_path(forecourt):
+				fails += 1
+				print("FORECOURT BLOCK ",direction)
+			forecourt.reverse()
 	# Shop and park sidewalks share the road surface. Follow both kerbs,
 	# then turn off at each of the two GSI openings.
 	for route in [["road53:2","-road55:0"],["road53:2","road54","road61"],

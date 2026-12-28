@@ -95,6 +95,15 @@ def gate(g,nodes):
                  s((731.14,337.16),(735.09,332.93),4.39)]+north['rows'][31:],north['nodes'][1])
     arm(inner,4,[s((729.23,321.15),(724.16,322.89),4.45),reverse(storefront)],m)
     arm(high,6,[reverse(into)],d)
+    # 2201 goes around the forecourt, not along the turning lane.
+    # The east lip follows the existing curved cuts and both entrances.
+    bow['paving']=([toe[5:7]+[toe[2]],[714.32,305.10,4.36]]+
+        [r[3:5]+[r[2]] for r in low['rows'][1:]+bow['rows'][1:]]+
+        [ring[7]+[nodes[top][2]],ring[0]+[nodes[top][2]],lane[3:5]+[lane[2]],
+         [712.32,323.348,4.65],[705.501,314.932,4.64],[713.982,305.444,4.33]])
+    bow['paving_sides']=list(range(len(bow['paving'])-4,len(bow['paving'])))
+    bow['source']+=' / GSI 2201 west forecourt; usable extent and wall-side grade estimated'
+
 
     # The 2201 pair below EPB_0903 starts at a three-way junction.
     # DEM1 drops abruptly at the raised bank and then stays near 4.59 m.
