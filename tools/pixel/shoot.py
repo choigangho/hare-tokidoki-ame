@@ -37,12 +37,13 @@ def game(args, res, limit):
             cmd = ["xvfb-run", "-a", "-s", "-screen 0 1920x1080x24", godot(), "--path", str(GAME), *tail]
         try: r = subprocess.run(cmd, env=env, timeout=limit, capture_output=True, text=True, errors="replace")
         except subprocess.TimeoutExpired: return "시간 초과"
+    if r.returncode < 0 or r.returncode > 128: return f"도중에 꺼짐({r.returncode}). 램이 모자랐을 수 있다"
     return "\n".join(re.findall(r"^.*(?:SCRIPT ERROR|Parse Error|SHADER ERROR|Invalid).*(?:\n.*){0,2}", r.stdout + r.stderr, re.M)[:6])
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("what", choices=("still", "film", "walk")); p.add_argument("args", nargs="+"); p.add_argument("--res"); p.add_argument("--jobs", type=int, default=3)
+    p.add_argument("what", choices=("still", "film", "walk")); p.add_argument("args", nargs="+"); p.add_argument("--res"); p.add_argument("--jobs", type=int, default=3); p.add_argument("--again", action="store_true", help="찍다 만 영상의 빠진 뒷부분만 이어 찍는다")
     o, extra = p.parse_known_intermixed_args()
     if o.what == "walk":
         return subprocess.run([godot(), "--headless", "--fixed-fps", "60", "--path", str(GAME), "--script", str(ROOT / "tools/pixel/walk.gd"), "--", *o.args], timeout=600).returncode
@@ -50,11 +51,16 @@ def main():
     with ThreadPoolExecutor(o.jobs) as pool:
         if o.what == "still": said = list(pool.map(lambda v: game(["--shots", str(out), v, *extra], o.res or "960x540", 240), o.args[1:]))
         else:
-            name = o.args[1]; n = seconds(name) * 15; step = -(-n // o.jobs)
-            for old in out.glob(f"{name}_*.jpg"): old.unlink()
-            said = list(pool.map(lambda a: game(["--film", str(out), name, str(a), str(min(a + step + 1, n)), *extra], o.res or "1280x720", 3600), range(0, n, step)))
+            name = o.args[1]; n = seconds(name) * 15; done = 0
+            if o.again:
+                while (out / f"{name}_{done + 1:04d}.jpg").exists(): done += 1
+                done = max(0, done - 1)
+            step = -(-(n - done) // o.jobs)
+            for old in out.glob(f"{name}_*.jpg"):
+                if int(old.stem[-4:]) > done: old.unlink()
+            said = list(pool.map(lambda a: game(["--film", str(out), name, str(a), str(min(a + step + 1, n)), *extra], o.res or "1280x720", 3600), range(done, n, step)))
             got = sorted(out.glob(f"{name}_*.jpg")); first = int(got[0].stem[-4:]) if got else 0
-            print(f"{len(got)}장"); assert got and len(got) == int(got[-1].stem[-4:]) - first + 1, "빠진 장이 있다"
+            print(f"{len(got)}장 / {n}", *filter(None, said)); assert len(got) >= n - 1 and len(got) == int(got[-1].stem[-4:]) - first + 1, "빠진 장이 있다"
             if shutil.which("ffmpeg"): subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-framerate", "15", "-start_number", str(first), "-i", str(out / f"{name}_%04d.jpg"), "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out / f"{name}.mp4")], check=True); print(out / f"{name}.mp4")
     for s in filter(None, said): print(s)
     return int(any(said))
