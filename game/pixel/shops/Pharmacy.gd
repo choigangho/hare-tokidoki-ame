@@ -277,6 +277,7 @@ func jar(at: Vector3,n: int,s := 1.) -> void:
 
 # ---- 가게 안
 func shop_(node: Node3D) -> void:
+	slab("kp_dark",Vector3(PORCH[0]+.55-SLIDE*.5,2.33,-THICK-.04),Vector3(1.24+SLIDE,.09,.09))      # 문이 매달려 가는 홈대
 	const Z := -THICK
 	deck("kp_floor",-HALF,HALF,BACK,.02,.015)
 	deck("kp_ceil",-HALF,HALF,BACK,Z,TOP)
@@ -480,17 +481,19 @@ func moving_(_node: Node3D) -> void:
 
 const SCALE := Vector3(.05,.725,-4.62)
 
-# ---- 문. 안으로 열린다
+# ---- 문. 벽 안쪽을 타고 왼쪽으로 미끄러지는 격자 미닫이. 안으로 여닫으면 왼쪽 통로로 가는 몸이 문짝을 뚫고 지나간다
+const SLIDE := 1.13
 func entrance() -> void:
 	door = Node3D.new()
-	door.position = Vector3(PORCH[0]+.01,.05,-THICK+.02)
+	door.position = Vector3(PORCH[0]+.01,.05,-THICK-.04)
 	add_child(door)
 	town.stage = door
 	town.bins = {}
 	var s := Vector2(1.10,2.26)
 	once("kp_door",Vector3(0,s.y,.02),Vector3.RIGHT,Vector3.DOWN,s)
 	once("kp_door",Vector3(s.x,s.y,-.02),Vector3.LEFT,Vector3.DOWN,s)
-	town.face("kp_dark",Vector3(s.x,s.y,.02),Vector3.FORWARD,Vector3.DOWN,Vector2(.04,s.y))
+	for x: float in [-.03,s.x+.03]:      # 문설주와 겹치는 문틀
+		slab("kp_dark",Vector3(x,0,0),Vector3(.06,s.y,.05))
 	town.pack()
 	for node in door.get_children():
 		node.layers = 4|ROOM
@@ -572,4 +575,4 @@ func tick(delta: float,at: Vector3) -> void:
 	dusk.light_energy = 3.4*(1.+.04*sin(now*.45))
 
 func settle() -> void:
-	door.rotation.y = 1.45*smoothstep(0.,1.,smoothstep(.05,1.,gap))
+	door.position.x = PORCH[0]+.01-SLIDE*smoothstep(0.,1.,smoothstep(.05,1.,gap))
