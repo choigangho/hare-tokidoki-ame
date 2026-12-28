@@ -153,25 +153,35 @@ def fit(g,nodes):
         [430.595,513.68,h],[430.353,513.187,h],[428.259,512.92,h],
         [428.243,514.516,102.79],[427.484,516.472,103.06],[426.86,517.202,103.23]]
     span(apron,[guide(apron,0,[0,.36]),s(bay[2],bay[3],104.12),
-        s([422.36,523.171],[423.886,518.645],103.99),
-        s([427.056,522.114],[425.77,517.73],103.63),
-        s([428.51,520.48],[426.41,517.42],103.40),
+        s([422.36,523.171],[421.558,518.621],104.04,center=[422.103,521.715]),
+        s([424.568,522.511],[423.886,518.645],103.91,center=[424.288,520.926]),
+        s([427.056,522.114],[425.223,517.996],103.69,center=[426.103,519.973]),
+        s([428.51,520.48],[426.1,517.571],103.45,center=[427.329,519.055]),
         s([429.84,519],[426.86,517.202],103.23),guide(apron,-1,[.22,.24])])
+    z=90.52
+    n=road['nodes'][1]
+    nodes[n][2]=g.nodes[tuple(nodes[n][:2])][1]=z
+    road['paving']=[[*p,z] for p in [[479.34,542.54],[482.68,545.142],
+        [487.821,548.876],[488.828,546.8],[488.969,545.083],[489.592,544.475],
+        [485.82,536.26],[483.99,534.87]]]
     # The upper road flattens after the bend. Its end meets the existing
     # saddle. Avoid using the footway DEM for this higher carriageway.
     span(road,[guide(road,0,[.33,.32]),s([432.17,516.397],[430.595,513.68],h),
-        s([439.131,510.944],[437.38,508.86],100.13),
-        s([442.851,508.895],[442.021,505.573],98.86),
-        s([445.072,508.672],[444.872,504.129],98.18),
-        s([446.674,508.811],[447.337,504.277],97.66),
-        s([448.516,509.567],[449.297,505.524],97.02),
-        s([451.576,511.807],[453.44,509.94],95.58),
-        s([457.52,518.84],[461.495,518.536],93.15),
-        s([461.26,523.25],[464.678,520.778],92.15),
-        s([465.33,528.07],[468.966,523.522],91.66),
-        s([473.142,537.312],[477.15,529.4],91.27),
-        s([475.34,539.421],[480.25,531.87],91.10),
-        road['rows'][-1]])
+        s([439.131,510.944],[437.691,508.64],100.14),
+        s([442.851,508.895],[441.769,505.752],98.87),
+        s([445.072,508.672],[444.872,504.129],98.16),
+        s([446.674,508.811],[447.337,504.277],97.68),
+        s([447.85,509.294],[449.297,505.524],97.20),
+        s([448.516,509.567],[450.215,506.503],96.86),
+        s([451.576,511.807],[453.377,509.876],95.65),
+        s([459.13,520.741],[461.495,518.536],92.82),
+        s([461.689,523.767],[464.678,520.778],92.12),
+        s([462.237,524.415],[464.916,521.64],92.015),
+        s([465.106,527.809],[468.966,523.522],91.76),
+        s([468.864,532.253],[473.744,526.639],91.46),
+        s([473.142,537.312],[479.188,531.051],91.12),
+        s([475.34,539.421],[481.321,532.779],90.94),
+        s([479.34,542.54],[483.99,534.87],z),guide(road,-1,[-.32,.41])])
     # Pair the 2221 margins independently of the service-road curve.
     end=down['rows'][-1]
     span(down,[guide(down,0,[.39,0])]+slope([
@@ -202,6 +212,51 @@ def fit(g,nodes):
     for e in (run,road):
         e['rows']=[e['rows'][0]]+bend(e['rows'][1:-1])+[e['rows'][-1]]
 
+    # At the bay the inside bank reaches the fork in 6.77 m, the
+    # outside in 12.10 m. Preserve both level mouths, not a level
+    # section at every station. Heights between the mouths are estimates.
+    def levels(edge,pairs):
+        rows=edge['rows']
+        edge['side_heights']=[[rows[0][2]]*2]+np.round(pairs,5).tolist()+[[rows[-1][2]]*2]
+        for row,(l,r) in zip(rows[1:-1],pairs,strict=True):
+            v=np.subtract(row[5:7],row[3:5])
+            t=np.dot(np.subtract(row[:2],row[3:5]),v)/np.dot(v,v)
+            row[2]=round(float(l+t*(r-l)),5)
+
+    levels(apron,[[104.12]*2,[104.085,104.0],[104.015,103.73],
+                  [103.81,103.52],[103.51,103.365],[103.23]*2])
+
+    # GSI 2701 follows the upper road around the hairpin. Keep the
+    # abrupt change of width at x465 off the walking line.
+    from scipy.interpolate import PchipInterpolator
+    panel=np.array(road['rows'][1:-1])
+    # Ease the two changes of heading around the inside of the bend
+    # without moving either measured bank.
+    for i in (8,11):
+        l=panel[i,3:5]
+        v=panel[i,5:7]-l
+        mid=(panel[i-1,:2]+panel[i+1,:2])/2
+        t=.25+.5*np.dot(mid-l,v)/np.dot(v,v)
+        road['rows'][i+1][:2]=np.round(l+t*v,3).tolist()
+    for i in range(25,31):
+        v=panel[i,5:7]-panel[i,3:5]
+        axis=panel[31,:2]-panel[24,:2]
+        t=np.linalg.solve(np.column_stack((v,-axis)),panel[24,:2]-panel[i,3:5])[0]
+        assert .35<t<.65
+        road['rows'][i+1][:2]=np.round(panel[i,3:5]+t*v,3).tolist()
+
+    # Interpolate each shoulder by its own arc length. Anchor the
+    # profile to the centre DEM trend, avoiding the lower 2221 stair.
+    def shoulder(j,values):
+        ds=np.linalg.norm(np.diff(panel[:,j:j+2],axis=0),axis=1)
+        distance=np.r_[0,np.cumsum(ds)]
+        # Middle of each selected rounded cut (three samples per bend).
+        stations=distance[np.r_[0,3*np.array([1,3,5,7,8,10,12,14])-1,-1]]
+        return PchipInterpolator(stations,values)(distance)
+    levels(road,np.column_stack((
+        shoulder(3,[h,100.10,98.09,97.20,95.65,93.04,92.14,91.57,91,90.52]),
+        shoulder(5,[h,100.17,98.15,97.00,95.47,92.82,91.97,91.42,90.91,90.52]))))
+
     # The upper road follows 2201, the descending stair follows 2221.
     # Only test their final sections, after corner rounding. Keep the
     # common mouth (where both line classes meet) and guides estimated.
@@ -228,14 +283,6 @@ def fit(g,nodes):
     # Wide apron at the upper divergence, fitted to the rounded island
     # rather than bringing two narrow lanes down to one metre-wide point.
     high,foot=by['osm_454313735.0'],by['osm_234829114.0']
-    z=90.52
-    n=road['nodes'][1]
-    nodes[n][2]=g.nodes[tuple(nodes[n][:2])][1]=z
-    road['paving']=[[*p,z] for p in [[479.34,542.54],[482.68,545.142],
-        [487.821,548.876],[488.828,546.8],[488.969,545.083],[489.592,544.475],
-        [485.82,536.26],[483.99,534.87]]]
-    span(road,road['rows'][:-1]+[s([479.34,542.54],[483.99,534.87],z),
-                                   guide(road,-1,[-.32,.41])])
     set_rows(high,high['rows'][:86]+[s([488.828,546.8],[487.821,548.876],z),
         guide(high,-1,[.28,-.36])],high['source'].removeprefix('field: ')+' + '+src)
     span(foot,foot['rows'][:121]+[s([489.77,540.02],[489.85,543.99],90.12),

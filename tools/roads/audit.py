@@ -1707,7 +1707,20 @@ def check_east_elbows(by):
     k=next(i for i,r in enumerate(rail) if r[:2]==[802.313,581.493])
     assert max(ramp_grades(rail[k-4:k+21]))<.15
     bay=by['osm_160609401.0:bay']['rows']
-    assert max(ramp_grades(bay[1:-1]))<.35
+    for suffix,limit in [('bay',.185),('2',.34)]:
+        road=by['osm_160609401.0:'+suffix]
+        r=np.array(road['rows'])[1:-1]
+        z=np.array(road['side_heights'])[1:-1]
+        assert np.all(z[[0,-1]]==r[[0,-1],2:3])
+        assert abs(np.diff(z,axis=1)[:,0]/np.linalg.norm(r[:,3:5]-r[:,5:7],axis=1)).max()<.09
+        grades=ramp_grades(r,z)
+        assert max(grades)<limit
+        if suffix=='2':
+            assert max(grades[r[1:,0]>456])<.29
+        delta=np.diff(r[:,:2],axis=0)
+        assert max(abs(np.diff(np.unwrap(np.arctan2(delta[:,1],delta[:,0])))))<np.radians(11)
+    upper,lower=(by[key] for key in ('osm_160609401.0:2','gsi_rdcl_29.0:1'))
+    assert sh.union_all(bands(upper)[1:-1]).distance(sh.union_all(bands(lower)[1:-1]))>.35
     seam=by['osm_160609401.0:1']
     hub=np.array(seam['paving_center'])
     rim=np.array(seam['paving'])
