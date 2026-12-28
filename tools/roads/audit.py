@@ -1854,10 +1854,18 @@ def check_quay(roads):
     panels=[]
     for e in roads:
         if "890077 waterfront" not in e["source"] and "OSM east quay" not in e["source"]:continue
+        if 'paving' in e:panels.append(sh.Polygon(np.asarray(e['paving'])[:,:2]))
         if 'junction' in e:panels.append(sh.Polygon(e['junction']))
         panels.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
     surface=sh.union_all(panels)
     assert surface.geom_type=='Polygon' and len(surface.interiors)==9
+    # Check the exposed waterline, including the inset between the two
+    # long sections. The last turn at the ferry must have no triangular gap.
+    shore=sh.LineString([(726.592,205.656),(729.225,201.387),(790.177,234.046),
+                         (789.299,235.510),(794.205,238.138),(795.208,236.430),
+                         (846.843,263.839)])
+    assert surface.boundary.buffer(.01).covers(shore)
+    assert surface.covers(sh.Point(727.9,205.65))
     areas=sorted(sh.Polygon(h).area for h in surface.interiors)
     assert 23<areas[0]<26 and areas[1]>30
     assert abs(sum(sh.area(panels))-surface.area)<1e-6

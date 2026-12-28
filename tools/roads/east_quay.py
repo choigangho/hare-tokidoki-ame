@@ -361,3 +361,61 @@ def eastern(g,nodes):
          [(129.68,11.64),(133.27,11.64),(133.30,10.93),
           (133.35,9.03),(133.37,8.47),(129.83,8.47)],
          [('596.0:4',0),('615.0',2),('596.0:3',4)])
+
+    _water_edge(by)
+
+
+def _water_edge(by):
+    """Keep the inland tree strip and follow both quay faces up to the piers."""
+    routes=[by[f'587.0:{i}'] for i in range(7)]
+    # GSI 2201 steps inland beside the opening between the two tree rows.
+    west=np.array([[729.225,201.387],[790.177,234.046]])
+    east=np.array([[795.208,236.43],[846.843,263.839]])
+    moved={}
+    for i,e in enumerate(routes):
+        rows=e['rows']
+        for j in range(1,len(rows)-1):
+            row=rows[j]
+            a,b=row[3:5],row[5:7]
+            water,trees=(a,b) if i<4 else (b,a)
+            if i==0 and j==len(rows)-2:continue
+            if i==0 and j==len(rows)-3:
+                point=west[0]
+            elif i==3 and j==len(rows)-2:
+                point=[789.299,235.51]
+            elif i==3 and j==len(rows)-3:
+                continue  # superseded by the junction return below
+            elif i==3 and j==len(rows)-4:
+                point=[794.205,238.138]
+            else:
+                start,end=west if i<3 else east
+                axis=end-start
+                point=start+axis*np.clip((water-start)@axis/(axis@axis),0.,1.)
+            moved[tuple(water)]=np.round(point,3).tolist()
+            sides=(point,trees) if i<4 else (trees,point)
+            rows[j]=section(*sides,row[2])
+        if i==0:
+            # Curve the walking line inside the broad corner, away from
+            # the point of the quay. Keep each guide on its own cut.
+            rows[-3][:2]=[730.173,205.32]
+            rows.insert(-2,section([727.54,204.13],[730.46,207.31],2.28,
+                                  center=[729.73,206.515]))
+        if i==3:
+            # The recessed edge returns along the junction itself.
+            # A separate sliver here would double back across its own lip.
+            rows.pop(-3)
+            routes[2]['junction'].append(west[1].tolist())
+            rows.insert(3,section(east[0],[793.76,240.41],2.45,
+                                  center=[794.231,239.116]))
+        e['source']+=' / GSI 2201 waterside; tree gaps estimated'
+    for e in [*routes,by['596.0:1']]:
+        if 'junction' in e:
+            e['junction']=[moved.get(tuple(p),p) for p in e['junction']]
+
+    # The street and the returning promenade share a paved corner at
+    # the slip. Use the heights of both lips, not a level extension.
+    approach=by['581.0:0']['rows']
+    turn=routes[0]['rows']
+    routes[0]['paving']=[r[3:5]+[r[2]] for r in
+                         (approach[2],approach[1],turn[-2],turn[-3])]
+    routes[0]['paving_sides']=[3]

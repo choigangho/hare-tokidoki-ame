@@ -983,6 +983,8 @@ func run() -> void:
 			["osm_62102346.0:5","-osm_62102346.0:6"],["osm_465895939.0:0","osm_465895939.0:1","osm_465895939.0:2","osm_465895939.0:3"],
 			["osm_890077583.0:1","osm_890077583.0:2","osm_890077582.0:3","osm_890077595.0","osm_890077587.0:6","osm_890077596.0:1"],
 			["osm_890077582.0:2","osm_890077582.0:3","osm_890077582.0:4","osm_890077582.0:5","osm_890077584.0","osm_890077583.0:2"],
+			["-osm_890077587.0:0","-osm_890077587.0:1","-osm_890077587.0:2","-osm_890077587.0:3",
+				"osm_890077587.0:4","osm_890077587.0:5","osm_890077587.0:6","osm_890077596.0:1"],
 			["osm_890077587.0:5","osm_890077587.0:6","-osm_890077596.0:0","-osm_890077582.0:4"],
 			["-osm_890077611.0","osm_890077613.0:0","osm_890077596.0:2","osm_890077596.0:3","osm_890077615.0","osm_890077616.0"],
 			["-osm_890077613.0:1","-osm_890077596.0:1","-osm_890077596.0:0"],
@@ -1199,6 +1201,21 @@ func run() -> void:
 			fails += 1
 			print("HARBOUR EDGE BLOCK ",direction)
 		shore_edge.reverse()
+	# The centre route misses the slip corner and the inset on the quay.
+	var waterline := PackedVector3Array([
+		Vector3(725.9,2.20,-206.44),Vector3(727.9,2.25,-205.65),
+		Vector3(729.5,2.34,-202.45),Vector3(746.9,2.42,-211.50),
+		Vector3(758.2,2.43,-217.55),Vector3(777.8,2.45,-228.08),
+		Vector3(789.32,2.45,-234.23),Vector3(788.68,2.45,-235.76),
+		Vector3(794.43,2.45,-238.93),Vector3(795.54,2.45,-237.27),
+		Vector3(804.7,2.44,-242.14),Vector3(821.5,2.46,-251.04),
+		Vector3(839.7,2.45,-260.70),Vector3(846.65,2.43,-264.53)])
+	for direction in 2:
+		turns += 1
+		if not walk_path(waterline):
+			fails += 1
+			print("WATERLINE BLOCK ",direction)
+		waterline.reverse()
 	# N288 porch: turn right to approach the recessed door.
 	var red_approach := PackedVector3Array()
 	var red_steps: Dictionary = by_id["garden:door"]
