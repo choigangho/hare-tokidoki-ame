@@ -1247,6 +1247,18 @@ def check_stone_forks(by):
         assert np.max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(12)
         for col in (3,5):
             assert np.min(np.linalg.norm(run[:,:2]-run[:,col:col+2],axis=1))>margin
+    # Check the full straight reach between the two house outlines.
+    slot=np.asarray(by['osm_308828080.0:3']['rows'][41:82])
+    east=np.interp(slot[:,4],[520.908,547.223],[766.533,771.197])
+    west=np.interp(slot[:,6],[520.404,527.162,545.975],[765.305,765.976,769.237])
+    assert max(abs(slot[:,3]-east))<.002 and max(abs(slot[:,5]-west))<.002
+    mouth=np.asarray(by['osm_1463675969.0']['rows'][-20:])
+    assert np.linalg.norm(mouth[-5,3:5]-mouth[-5,5:7])<1.10
+    for trace in (slot,mouth):
+        v=np.diff(trace[:,:2],axis=0)
+        assert max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(6)
+        for col in (3,5):
+            assert min(np.linalg.norm(trace[:-1,:2]-trace[:-1,col:col+2],axis=1))>.38
     # Do not follow the midpoint into the side streets or the hill recess.
     for run,margin in [(garden[:i+1],1.1),
                        (np.asarray(by['osm_1033108545.0:4']['rows'][:-1]),2.8),

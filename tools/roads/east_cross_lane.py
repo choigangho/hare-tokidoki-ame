@@ -41,6 +41,21 @@ def garden_turn(rows):
     return rows[:start+1]+arc[1:-1]+rows[stop:]
 
 
+def west_mouth(rows):
+    """The 2201 south margin indents before the lane opens at the fork."""
+    assert np.allclose(rows[-4][5:7],[717.816,546.187])
+    from east_elbows import follow_bend
+    for i in range(89,len(rows)-4):
+        r=rows[i]
+        x=r[5]
+        y=np.interp(x,[709.417,714.97,717.816],[547.574,547.14,546.187])
+        # Round the short transition on the approach to the narrow tip.
+        y-=.035*max(0,1-abs(x-714.97)/.5)
+        rows[i]=s(r[3:5],[x,y],r[2])
+    follow_bend(rows[84:94])
+    follow_bend(rows[-8:])
+
+
 def fit(g,nodes):
     by={e['id']:e for e in g.edges}
     if 'return:lane' not in by:return
@@ -75,6 +90,7 @@ def fit(g,nodes):
     cap(west,lower,4,[r for r in west['rows'] if r[0]<717.5]+[
         s([718.16,547.20],[717.816,546.187],15.84),
         s([719.14,546.87],[718.80,545.43],15.83)])
+    west_mouth(west['rows'])
     junction(g,nodes[a],lower,source)(link,0,[
         s([721.67,548.04],[723.26,548.04],16.03),
         s([722.574,551.145],[724.289,552.268],16.16),

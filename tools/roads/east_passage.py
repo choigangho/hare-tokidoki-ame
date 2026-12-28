@@ -7,6 +7,29 @@ from east_switchback import relocate
 from field import section as s
 
 
+def passage_banks(rows):
+    """Follow both 2201 lines in the slot between EPB_0422 and EPB_0433."""
+    from east_elbows import follow_bend
+    assert np.allclose(rows[81][3:5],[767.,523.35])
+    # Blend out of the rounded northern turn. The west wall changes
+    # direction at y=527.162 while the opposite side stays straight.
+    for i in range(29,83):
+        r=rows[i]
+        east,north,west,south=r[3:7]
+        t=np.clip((545.55-north)/4.8,0,1)
+        t=t*t*(3-2*t)
+        a=np.interp(north,[520.908,547.223],[766.533,771.197])
+        b=np.interp(south,[520.404,527.162,545.975],[765.305,765.976,769.237])
+        east+=t*(a-east)
+        west+=t*(b-west)
+        if i==82:
+            # Radius into the eastbound turn is not resolved in the tiles.
+            east=(east+r[3])/2
+        mid=np.array([(east+west)/2,(north+south)/2])
+        rows[i]=s([east,north],[west,south],r[2],r[7],center=(1-t)*np.array(r[:2])+t*mid)
+    follow_bend(rows[28:45])
+
+
 def fit(g,nodes,houses):
     by={e['id']:e for e in g.edges}
     if 'osm_1306592138.0' not in by:return
@@ -61,6 +84,7 @@ def fit(g,nodes,houses):
         s([770.252,518.982],[769.147,518.48],10.72)]+noses(
             [[770.252,518.982],ring[3]],[[769.147,518.48],ring[2]],10.72,z,
             [(0,0),(1,.16),(4,.58),(7,.92)]))
+    passage_banks(high['rows'])
     start=lower['rows'][0]
     cap(nodes,lower,ring,6,[start]+noses([start[3:5],[778.34,509.99]],
                                   [start[5:7],[779.16,511.82]],start[2],8.08,
