@@ -84,7 +84,7 @@ func live(delta: float) -> void:
 		stroll -= delta
 		if stroll<0.: stroll = game.dice.randf_range(.8,2.2); side = [-1.,0.,1.][game.dice.randi()%3]
 		var want := 3.3 if not big else 4.2
-		var v := to.normalized()*clampf(far-want,-1.,1.)*1.9+to.normalized().cross(Vector3.UP)*side*1.1
+		var v := to.normalized()*clampf(far-want,-.35 if game.nagi.calm else -1.,1.)*1.9+to.normalized().cross(Vector3.UP)*side*1.1
 		for f: Node3D in game.foes:
 			if f!=self and not f.beaten:
 				var d := position-f.position

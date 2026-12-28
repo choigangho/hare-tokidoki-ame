@@ -122,7 +122,8 @@ func tick(delta: float) -> void:
 			if s.z<-.38: walking.append("W")
 			for k: String in walking: key(k,true)
 			return
-		if w=="win":
+		if w=="old": game.nagi.calm = false; next(); continue
+		if w=="win" or w=="calm":
 			if extra(w): continue
 			return
 		key(w,true); up.append([w,.06]); next()
@@ -139,6 +140,7 @@ var beat_at := 0.
 var stuck := 0.
 var read := 0.
 func extra(w: String) -> bool:
+	if w=="calm": return extra_calm()
 	if w=="win":
 		age = 0.
 		if not game.fighting: next(); return true
@@ -153,6 +155,38 @@ func extra(w: String) -> bool:
 		elif n.state!="cine" and n.pick(3.4): tap("J"); beat_at = .2
 		return false
 	return false
+## calm: 가드를 내린 사람처럼. 가까운 상대에게 걸어가고, 덤비면 잡아 치우고, 마지막은 마무리로
+func extra_calm() -> bool:
+	age = 0.
+	var n: Node3D = game.nagi
+	if not game.fighting: stride(Vector3.ZERO); next(); return true
+	if n.state=="cine": stride(Vector3.ZERO); return false
+	beat_at -= get_process_delta_time(); stuck += get_process_delta_time()
+	if stuck>60.: print("[몰기] 오래 걸림 ",game.foes.map(func(f: Node3D) -> String: return "%s %.0f"%[f.state,f.hp])); next(); return true
+	if game.last_one(): stride(Vector3.ZERO); tap("E"); return false
+	var best: Node3D = null; var far := 99.
+	for f: Node3D in game.foes:
+		if f.beaten or f.state in ["lie","fly","out"]: continue
+		var d: float = f.position.distance_to(n.position)
+		if f.state=="act" and f.move.has("warn") and f.fired==0 and f.t>f.move.hits[0][0]-.13 and d<3. and n.parry<=0. and (f.big or tries%2==0): tries += 1; stride(Vector3.ZERO); tap("K"); return false
+		if d<far: far = d; best = f
+	if not best: stride(Vector3.ZERO); return false
+	if n.counter>0. and n.state=="act" and n.t>.42 or far<1.75 and beat_at<=0. and n.state=="free" and not (best.state=="act" and best.move.has("warn") and best.fired==0): tap("J"); beat_at = .75; return false
+	stride(best.position-n.position if far>1.5 else Vector3.ZERO)
+	return false
+var tries := 0
+func stride(d: Vector3) -> void:
+	for k: String in walking: key(k,false)
+	walking = []
+	d.y = 0.
+	if d.length()<.1: return
+	var s := d.normalized().rotated(Vector3.UP,-game.cam.yaw)
+	if s.x>.38: walking.append("D")
+	if s.x<-.38: walking.append("A")
+	if s.z>.38: walking.append("S")
+	if s.z<-.38: walking.append("W")
+	for k: String in walking: key(k,true)
+
 func tap(k: String) -> void:
 	if up.any(func(u: Array) -> bool: return u[0]==k): return
 	key(k,true); up.append([k,.05])

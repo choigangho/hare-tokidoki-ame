@@ -104,7 +104,7 @@ func act(what: String) -> void:
 	if life.press(what): return
 	if what=="help": help(over.keys.text==""); return
 	if what=="fight": return call_foes()
-	if what=="use" and opened() and not riding: nagi.ask("grab"); return
+	if what=="use" and (opened() or (nagi.calm and last_one())) and not riding: nagi.ask("grab"); return
 	if what=="view": first = not first; return
 	if riding or scooter.state in ["mount","leave"]: scooter.act(what); return
 	if what=="use" and nagi.state=="free" and scooter.near(nagi.position): scooter.mount(nagi); return
@@ -148,7 +148,7 @@ func _process(delta: float) -> void:
 	over.tick(delta)
 	near_tip()
 	if fighting:
-		over.tip("E  두 다리로 집기" if opened() else "")
+		over.tip("E  마무리 차기" if nagi.calm and last_one() else ("E  두 다리로 집기" if opened() else ""))
 		if foes.all(func(f: Node3D) -> bool: return f.beaten and f.state in ["lie","out"]): fighting = false; over.tip(""); yard.shut(false)
 
 func near_tip() -> void:
@@ -221,6 +221,14 @@ func threat() -> Node3D:
 		if f.state=="act" and f.move.has("warn") and d<far: best = f; far = d
 	return best if best else nagi.pick()
 
+## 혼자 남아 지쳤거나 빈틈을 보인 상대. 마무리 차기로 끝낼 수 있다.
+func last_one() -> Node3D:
+	if nagi.state in ["cine","air"]: return null
+	var left := foes.filter(func(f: Node3D) -> bool: return not f.beaten)
+	if left.size()!=1: return null
+	var f: Node3D = left[0]
+	return f if f.state in ["free","act"] and (f.hp<=f.full*.55 or f.open>0.) and f.position.distance_to(nagi.position)<5. else null
+
 func opened() -> Node3D:
 	if nagi.state in ["cine","air"]: return null
 	for f in foes: if f.open>0. and not f.beaten and f.state!="fly" and f.state!="lie" and f.position.distance_to(nagi.position)<4.2: return f
@@ -239,6 +247,9 @@ func strike(who: Node3D,h: Array) -> void:
 			return
 		if nagi.parry>0.:
 			parried(who); return
+		if nagi.calm and not who.big and nagi.state=="free" and stick().length()>.2:      # 걷던 채로 상체만 비켜 지나 보낸다
+			nagi.play("slip",.05); nagi.safe = .3; who.position += who.ahead()*.5; who.open = 1.2; who.stop = .12; slowly(.35,.3)
+			sound("whoosh",nagi.position,-3.,.6); return
 		if nagi.safe>0. or nagi.state in ["cine","air"]:
 			if nagi.safe>.12: slowly(.3,.35); sound("whoosh",nagi.position,-2.,.6); fx.ghost(nagi.puppet,Color(.6,.75,1.),.5)
 			return
@@ -254,9 +265,9 @@ func strike(who: Node3D,h: Array) -> void:
 		var flat := Vector2(d.x,d.z).length()
 		var near: bool = f==nagi.target
 		if flat>h[1]*maxf(1.,f.size*.9) or absf(d.y)>1.9 or (flat>.5 and absf(angle_difference(nagi.yaw,atan2(d.x,d.z)))>h[2]): continue
-		if h[3] in ["juggle","slam"] and not near: continue
+		if (h[3] in ["juggle","slam"] or nagi.move.get("only",false)) and not near: continue
 		var way = Vector3(d.x,0,d.z).normalized() if flat>.1 else nagi.ahead()
-		if h[3]=="blow": way = nagi.ahead()
+		if h[3]=="blow" and not nagi.move.get("only",false): way = nagi.ahead()
 		var last: bool = f.hp<=h[4]
 		var hold: float = h[5]*(1.35 if last else 1.)
 		f.take(h[3],way,h[4],hold)
@@ -267,11 +278,12 @@ func strike(who: Node3D,h: Array) -> void:
 		var heavy: bool = h[3] in ["blow","slam","launch","spin_l"]
 		fx.flash(at,1.9 if heavy else 1.05)
 		fx.burst(at,way+Vector3(0,.35,0),30 if heavy else 12,9. if heavy else 6.)
-		if heavy: fx.ring(at,2.6,.3,Color(1.,.72,.35),way); over.punch(1. if h[3]!="spin_l" else .6); cam.kick = -7.
+		if heavy: fx.ring(at,2.6 if not nagi.calm else 1.5,.3,Color(1.,.72,.35),way); over.punch(0. if nagi.calm else (1. if h[3]!="spin_l" else .6)); cam.kick = -7.
 		shake(h[6])
 		sound("hit_big" if heavy else "hit",at,0. if heavy else -3.,dice.randf_range(.94,1.08))
 		if h[3]=="blow": over.impact(2.)
 		hit = true
+	if hit and nagi.calm and h[3]=="blow": slowly(.3,.22)
 	if hit and h[3]=="blow" and foes.all(func(f: Node3D) -> bool: return f.beaten): slowly(.18,.7)
 
 func parried(who: Node3D) -> void:
@@ -329,6 +341,32 @@ func film_grab(n: Node3D,f: Node3D,u: Vector3) -> void:
 		return [base+d*2.6+s*(4.3-x*.3)+Vector3(0,.35,0),base+d*(1.4+x*.6)+Vector3(0,.75-x*.2,0),52.,-.05])
 	get_tree().create_timer(2.6).timeout.connect(func() -> void: over.band_to = 0.)
 
+## 마무리에 맞은 상대가 터진다
+func blown(f: Node3D) -> void:
+	var at: Vector3 = f.heart()
+	f.beaten = true; f.state = "out"; f.visible = false; f.hp = 0.
+	over.impact(2.); shake(.9); fx.flash(at,5.); fx.ring(at,9.,.6,Color(1.,.68,.3),(cam.position-at).normalized()); fx.ring(f.position+Vector3(0,.08,0),9.,.6)
+	fx.burst(at,Vector3.UP,90,12.); fx.burst(at,Vector3.UP,50,8.,Color("4a4660"),1.,.08); fx.dust(at,50,6.,1.3,Color("d8a066"),1.6); fx.crack(f.position,3.5)
+	sound("slam",at,6.,.65); sound("hit_big",at,3.,.6)
+
+func film_finish(n: Node3D,f: Node3D,stand: Vector3,way: Vector3,side: Vector3) -> void:
+	over.band_to = 1.; cam.shots.clear()
+	# 앞에서 물러나며: 걸어 나오는 나기와 뒤에서 일어서는 상대
+	cam.shot(2.,func(x: float) -> Array: return [stand+way*(2.5-x*.25)-side*.75+Vector3(0,1.12,0),n.position*.75+f.position*.25+Vector3(0,1.3,0),40.,.03])
+	# 허리: 젓가락을 가른다
+	cam.shot(.95,func(x: float) -> Array: return [stand+way*(1.15-x*.1)+side*.5+Vector3(0,1.08,0),stand+Vector3(0,1.04,0),38.,-.05])
+	# 오른쪽 뒤: 육수를 따라 내려간다
+	cam.shot(1.1,func(x: float) -> Array:
+		var y := lerpf(1.0,.74,smoothstep(.02,.3,x))-.62*smoothstep(.38,.92,x)
+		return [stand+side*1.15-way*.75+Vector3(0,y+.22,0),stand+side*.1+Vector3(0,y,0),42.,.06])
+	# 낮게 앞에서: 달려든다
+	cam.shot(.78,func(x: float) -> Array: return [stand+way*(2.1-x*.2)+side*.95+Vector3(0,.42,0),stand-way*.9+Vector3(0,1.2,0),50.,-.07])
+	# 옆에서: 한 방
+	cam.shot(1.45,func(x: float) -> Array: return [stand+side*(3.1+x*.25)+way*.35+Vector3(0,.75,0),stand-way*.55+Vector3(0,1.16,0),44.,-.04])
+	# 앞에서: 걸어오고, 뒤에서 터진다
+	cam.shot(2.44,func(x: float) -> Array: return [stand+way*(5.3+x*.7)-side*.55+Vector3(0,.62,0),stand+way*1.2+Vector3(0,1.25,0),36.,.02])
+	get_tree().create_timer(9.6).timeout.connect(func() -> void: over.band_to = 0.)
+
 ## 뜀판에서 떴을 때: 옆에서 한 번 느리게
 func film_jump() -> void:
 	var s := scooter
@@ -365,6 +403,7 @@ func view(delta: float) -> Array:
 			var a := atan2(d.x,d.z)
 			var side: float = signf(angle_difference(a,cam.yaw))
 			cam.yaw = lerp_angle(cam.yaw,a+side*.75,1.-exp(-delta*.9)); cam.pitch = lerpf(cam.pitch,-.13,1.-exp(-delta*1.2))
+		if nagi.calm: return [mid,clampf(3.+wide*.2,3.4,4.4),50. if slow>.6 else 44.,.2]
 		return [mid,clampf(2.7+wide*.22,3.1,4.2),56. if slow>.6 else 48.]
 	if life.inside(nagi.position): return [head+Vector3(0,.12,0),2.3,66.,.35]
 	return [head,3.3,58.,.28]

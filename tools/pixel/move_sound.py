@@ -51,3 +51,5 @@ save("scrape", band(.22, 1500, 6000) * np.exp(-t(.22) * 14), .5)
 def note(f, s, k): x = t(s); return (np.sin(2 * np.pi * f * x) + .35 * np.sin(2 * np.pi * f * 2.76 * x) * np.exp(-x * 6)) * np.exp(-x * k) * np.minimum(1, x * 200)
 save("bell", mix((note(2350, .9, 6), .7, 0), (note(2790, .9, 7), .6, .09), (note(2350, .7, 8), .3, .2)), .5, 1.); save("chime", mix((note(784, .8, 5), 1, 0), (note(988, .8, 5), 1, .22), (note(659, 1.1, 4), 1, .44)), .5, 1.); save("beep", np.sin(2 * np.pi * 1980 * t(.09)), .4, 1.)
 x = t(.75); save("slurp", band(.75, 900, 3800) * np.sin(np.pi * x / .75) ** .7 * (.55 + .45 * np.sin(2 * np.pi * (22 + 14 * x) * x)) * (1 + x), .5, 1.)
+# 육수가 다리로 쏟아져 내려가는 소리
+x = t(.8); save("pour", band(.8, 260, 1500) * np.sin(np.pi * x / .8) ** .5 * (.6 + .4 * np.sin(2 * np.pi * (9 + 12 * x) * x)) + .6 * np.sin(2 * np.pi * (70 + 60 * x) * x) * np.exp(-x * 3), .7, 1.)

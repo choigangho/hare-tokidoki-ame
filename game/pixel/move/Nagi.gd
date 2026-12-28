@@ -1,6 +1,8 @@
 extends "res://pixel/move/Fighter.gd"
 ## 나기. 누르는 대로 이어지는 공격, 흘리기, 피하기, 젓가락 다리.
 const CHAIN := ["straight","hook","round","twofeet"]
+const CALM := ["tap","flick","push"]
+var calm := true               # 가드를 내리고 걸어가며 싸운다
 var link := 0
 var linger := 0.
 var want := ""
@@ -75,11 +77,32 @@ func suit() -> void:
 	buckle = visor.duplicate()
 	var eye := CylinderMesh.new(); eye.top_radius = .044; eye.bottom_radius = .044; eye.height = .04
 	lump(eye,Vector3(0,1.02,.152),buckle,"pelvis",Vector3(PI*.5,0,0))
+	broth()
 	apron = preload("res://pixel/move/Apron.gd").new(); apron.body = self; game.add_child(apron)
 
 static func flat(c: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new(); m.albedo_color = c; m.roughness = .6
 	return m
+
+## 오른쪽 허리 육수통에서 오른다리 바깥을 타고 발꿈치까지 내려가는 길. 평소엔 남색, 마무리 때만 호박색으로 찬다.
+var flow: Array[MeshInstance3D] = []
+var full_flow: StandardMaterial3D
+var dry: StandardMaterial3D
+const ROAD := [[-.165,1.0,-.02],[-.198,.9,-.01],[-.196,.74,.0],[-.17,.56,.0],[-.158,.48,-.012],[-.16,.36,-.03],[-.142,.2,-.045],[-.128,.1,-.06],[-.118,.035,-.095]]
+func broth() -> void:
+	dry = flat(Color("1c2545")); full_flow = flat(Color("ffa52e")); full_flow.emission_enabled = true; full_flow.emission = Color("ff9320"); full_flow.emission_energy_multiplier = 3.
+	var tank := CylinderMesh.new(); tank.top_radius = .03; tank.bottom_radius = .033; tank.height = .11
+	lump(tank,Vector3(-.178,1.05,-.03),visor,"pelvis")
+	for i in 40:
+		var x := i/39.*(ROAD.size()-1.001); var k := int(x)
+		var a := Vector3(ROAD[k][0],ROAD[k][1],ROAD[k][2]); var b := Vector3(ROAD[k+1][0],ROAD[k+1][1],ROAD[k+1][2])
+		var bit := BoxMesh.new(); bit.size = Vector3(.016,.034,.022)
+		var at := a.lerp(b,x-k)
+		var n := lump(bit,at,dry,"pelvis" if at.y>.93 else ("thigh_r" if at.y>.5 else ("calf_r" if at.y>.09 else "foot_r")))
+		var up := (a-b).normalized(); n.basis = Basis(Vector3.UP.cross(up).normalized(),Vector3.UP.angle_to(up)) if up.dot(Vector3.UP)<.999 else Basis()
+		flow.append(n)
+func pour(x: float) -> void:
+	for i in flow.size(): flow[i].material_override = full_flow if i<x*flow.size() else dry
 
 ## 기울인 쪽에서 가장 때리기 좋은 상대
 func pick(reach := 4.2) -> Node3D:
@@ -123,9 +146,15 @@ func start() -> void:
 			target = pick()
 			if rising and is_instance_valid(rising) and rising.state=="fly" and rising.position.distance_to(position)<4.5: return leap()
 			var fast := Vector2(speed.x,speed.z).length()>4.6
+			if counter>0. and target and calm: aim(way); counter = 0.; link = 0; return play("push",.05)
 			if counter>0. and target: aim(way); counter = 0.; return play("palm",.04)
 			if fast: aim(way); link = 0; return play("twofeet",.05)
 			if linger<=0.: link = 0
+			if calm:
+				if target:
+					var off := absf(angle_difference(yaw,atan2(target.position.x-position.x,target.position.z-position.z)))
+					if off>1.9 and target.position.distance_to(position)<2.6: game.sound("whoosh",position,-7.,.8); return play("behind",.05)
+				aim(way); play(CALM[link],.05); link = (link+1)%CALM.size(); linger = 1.6; game.sound("whoosh",position,-8.,.85); return
 			aim(way)
 			play(CHAIN[link],.05)
 			link = (link+1)%CHAIN.size(); linger = 1.
@@ -133,9 +162,10 @@ func start() -> void:
 		"rise":
 			target = pick(); aim(way); link = 0; play("rise",.05); game.sound("whoosh",position,-7.,.85)
 		"sweep":
-			target = game.threat(); 
+			target = game.threat(); var yaw0 := yaw
 			if target: yaw = atan2(target.position.x-position.x,target.position.z-position.z)
-			parry = .24; play("sweep",.03)
+			if calm and target and absf(angle_difference(yaw0,yaw))>1.9 and target.position.distance_to(position)<2.7: yaw = yaw0; game.sound("whoosh",position,-7.,.8); return play("behind",.05)
+			parry = .24; play("catch" if calm else "sweep",.03)
 		"dodge":
 			dodge = way.normalized() if way.length()>.2 else -ahead()
 			state = "roll"; t = 0.; safe = .42
@@ -144,7 +174,8 @@ func start() -> void:
 			game.fx.dust(position,4,1.,.4)
 		"grab": 
 			var f: Node3D = game.opened()
-			if f: chopsticks(f)
+			if calm and game.last_one(): finisher(game.last_one())
+			elif f: chopsticks(f)
 
 func aim(way: Vector3) -> void:
 	if target: yaw = atan2(target.position.x-position.x,target.position.z-position.z)
@@ -153,18 +184,18 @@ func aim(way: Vector3) -> void:
 func roam(delta: float) -> void:
 	var way: Vector3 = game.stick()
 	var fast: bool = game.held("run")
-	var top := 0. if way.length()<.15 else ((5.6 if fast else (3.6 if game.fighting else 1.75))*minf(1.,way.length()))
+	var top := 0. if way.length()<.15 else ((5.6 if fast else (3.6 if game.fighting and not calm else 1.6 if game.fighting else 1.75))*minf(1.,way.length()))
 	var v := way.normalized()*top if way.length()>.15 else Vector3.ZERO
 	var k := 1.-exp(-delta*(11. if top>0. else 14.))
 	speed.x = lerpf(speed.x,v.x,k); speed.z = lerpf(speed.z,v.z,k)
 	var s := Vector2(speed.x,speed.z).length()
 	if top>0.:
 		var was := yaw
-		yaw = lerp_angle(yaw,atan2(way.x,way.z),1.-exp(-delta*11.))
+		yaw = lerp_angle(yaw,atan2(way.x,way.z),1.-exp(-delta*(6. if calm and game.fighting else 11.)))
 		puppet.lean = puppet.lean.lerp(Vector3(.03*s*.5,0,clampf(angle_difference(was,yaw)/maxf(delta,.001)*-.035*s*.2,-.3,.3)),1.-exp(-delta*8.))
 	else: puppet.lean = puppet.lean.lerp(Vector3.ZERO,1.-exp(-delta*8.))
 	if s<.25:
-		if game.fighting:
+		if game.fighting and not calm:
 			var f := pick(9.)
 			if f: face(f.position,delta,7.)
 			if not puppet.keyed: puppet.hold(.18)
@@ -249,6 +280,92 @@ func take(kind: String,way: Vector3,_pain: float,hold: float) -> void:
 	hp = 1e9
 	if game.riding: return
 	super(kind,way,0.,hold)
+
+# ── 마무리 차기: 등을 보이고 서서 젓가락을 가른다. 육수가 다리로 내려가고, 달려드는 것을 보지 않고 찬다 ──
+func finisher(f: Node3D) -> void:
+	target = f; state = "cine"; f.state = "cine"
+	for w: Node3D in [self,f]: w.stop = 0.; w.speed = Vector3.ZERO; w.knock = Vector3.ZERO; w.puppet.extra = Vector3.ZERO; w.puppet.lean = Vector3.ZERO
+	var u := position-f.position; u.y = 0.; u = u.normalized() if u.length()>.1 else -ahead()
+	# 벽에 닿지 않는 쪽으로 걸어 나온다
+	var way := u
+	for i in 12:
+		way = u.rotated(Vector3.UP,(i+1)/2*.5*(1. if i%2==0 else -1.))
+		var ok := true
+		for k in range(1,9):
+			var p: Vector3 = position+way*k*.7
+			if game.yard.push(p,.5)[1]!=Vector3.ZERO: ok = false
+		if ok: break
+	var turn0 := yaw; var turn1 := atan2(way.x,way.z); var from := position
+	var stand := position+way*2.7
+	var foe0: Vector3 = f.position
+	var side := way.cross(Vector3.UP)          # 나아가는 쪽의 오른쪽
+	var c := {"t":0.,"done":{}}
+	var once := func(name: String) -> bool:
+		if c.done.has(name): return false
+		c.done[name] = true; return true
+	f.puppet.hold(.12); f.move = {}; f.face(position,1.)
+	game.film_finish(self,f,stand,way,side)
+	cine = {"run":func(delta: float) -> void:
+		c.t += delta
+		var x: float = c.t
+		if x<2.:                              # 등을 돌리고 걸어 나온다. 뒤에서 상대가 일어선다
+			var e := clampf(x/1.75,0.,1.)
+			position = from.lerp(stand,e); position.y = floor_y()
+			yaw = lerp_angle(turn0,turn1,smoothstep(0.,.35,x))
+			if x<1.75: puppet.use("Walk_Loop",.2,1.05); steps(delta,1.5)
+			else:
+				if not puppet.keyed: puppet.hold(.25)
+				puppet.pose = Moves.still(Moves.REST)
+			var q := Moves.HURT.duplicate(true); var g := smoothstep(.7,1.9,x)
+			q.hip = [0,lerpf(.52,.83,g),0]; q.rot = [lerpf(.6,.1,g),0,0]; q.spine = [lerpf(.6,.15,g),0,0]; q.head = [lerpf(.4,-.15,g),0,0]; q.lh = [.25,-.45,.25]; q.rh = [-.25,-.45,.25]
+			f.puppet.pose = Moves.still(q)
+		elif x<4.05:                          # 쿵, 쿵, 세 번째에 쏟아진다
+			var p := Moves.REST.duplicate(true)
+			var h := smoothstep(2.,2.18,x)*(1.-smoothstep(2.5,2.8,x))
+			p.rh = [lerpf(-.25,-.02,h),lerpf(-.52,-.44,h),lerpf(.03,.27,h)]; p.lh = [lerpf(.25,.05,h),lerpf(-.52,-.44,h),lerpf(.03,.27,h)]
+			if x>2.42: p.rh[0] -= .1*h; p.lh[0] += .1*h
+			puppet.pose = Moves.still(p)
+			if x>2.42 and once.call("snap"): game.sound("clack",heart(),3.,.9); game.fx.flash(puppet.spot("pelvis")+way*.2,.7); buckle.emission_energy_multiplier = 5.
+			if x>2.7 and once.call("a"): game.sound("thud",heart(),0.,.7); game.shake(.16)
+			if x>3.02 and once.call("b"): game.sound("thud",heart(),1.,.7); game.shake(.2)
+			if x>3.34 and once.call("c"): game.sound("slam",heart(),-6.,.6); game.shake(.28); game.sound("pour",heart(),0.); game.over.punch(.4)
+			var wet: float = .1*smoothstep(2.7,2.85,x)+.3*smoothstep(3.02,3.2,x)+.6*smoothstep(3.36,3.95,x)
+			pour(wet)
+			if x>2.7 and game.odd(.05): game.fx.burst(flow[clampi(int(wet*39),0,39)].global_position,side,2,1.6,Color(1.,.66,.22),.5,.02)
+			if x>3.95 and once.call("heel"): game.fx.ring(position+Vector3(0,.04,0),1.8,.4); game.fx.dust(position,6,1.6,.4)
+			f.position = foe0; f.face(position,delta,9.); f.puppet.pose = Moves.still(Moves.GUARD)
+		elif x<5.02:                          # 달려든다. 나기는 그대로 서 있다
+			if once.call("rush"): c.from = f.position; game.sound("cloth",f.position,0.,.7); f.plate.emission_energy_multiplier = 3.
+			var e := clampf((x-4.05)/.95,0.,1.)
+			var goal := position-way*1.18*maxf(1.,f.size*.95)
+			f.position = c.from.lerp(goal,e*e*.5+e*.5); f.position.y = f.floor_y(); f.face(position,delta,20.)
+			if x<4.72: f.puppet.use("Sprint_Loop",.12,1.05/f.size)
+			else:
+				if not f.puppet.keyed: f.puppet.hold(.08)
+				Moves.sample(Moves.baked("swing"),lerpf(.3,.56,(x-4.72)/.3),f.puppet.pose)
+			puppet.pose = Moves.still(Moves.REST)
+			if x>4.8:
+				if once.call("slow"): game.slowly(.3,.62); game.sound("whoosh",position,0.,.5)
+				Moves.sample(Moves.baked("finish"),(x-4.8)*.62,puppet.pose)
+		else:
+			var k := x-5.02
+			Moves.sample(Moves.baked("finish"),.136+minf(k*1.3,.07) if k<.055 else .2+(k-.055)*.62,puppet.pose)
+			if k<1.: game.fx.streak("fin",puppet.spot("foot_r"),Color(1.,.62,.16),.22)
+			if k>.05 and once.call("hit"):
+				var at: Vector3 = f.puppet.spot("Head")
+				f.puppet.hold(.03); game.over.impact(3.); game.freeze(.3); game.shake(.9); game.fx.flash(at,2.6); game.fx.ring(at,4.,.4,Color(1.,.7,.3),way); game.fx.burst(at,-way+side*.6,50,10.)
+				game.sound("hit_big",at,5.,.75); game.sound("slam",at,0.,.8); game.slowly(.25,.35)
+			if k>.05 and k<1.75:               # 맞은 채로 굳는다. 아무 소리도 없다
+				var q := Moves.HURT.duplicate(true); var g := smoothstep(.05,.3,k)
+				q.head = [-.2,-1.1,-.4]; q.rot = [-.2*g,-.6*g,-.2*g]; q.spine = [-.25*g,-.4*g,0]; q.hip = [0,.84,-.16*g]; q.lh = [.42,-.2,.0]; q.rh = [-.42,-.3,.1]; q.rf = [-.17,0,-.36*g]
+				f.puppet.pose = Moves.still(q); f.position -= way*delta*.5*(1.-g)
+				f.plate.emission_energy_multiplier = smoothstep(.7,1.7,k)*6.; f.jolt = smoothstep(.8,1.7,k)*.7; f.puppet.position = Vector3(sin(x*71.),0,cos(x*53.))*.05*f.jolt
+			if k>1.2: pour(1.-smoothstep(1.3,1.9,k)); buckle.emission_energy_multiplier = lerpf(5.,1.3,smoothstep(1.3,1.9,k))
+			if k>1.75 and once.call("burst"):
+				game.blown(f)
+			if k>1.5:                          # 팔을 내린 채 걸어간다
+				puppet.use("Walk_Loop",.35,1.02); position += way*1.45*delta*smoothstep(1.5,1.8,k); position.y = floor_y(); steps(delta,1.45)
+			if k>3.7: pour(0.); state = "free"; speed = way*1.4}
 
 # ── 젓가락 다리: 두 다리로 목을 집고, 나사처럼 돌아, 메다꽂는다 ──
 func chopsticks(f: Node3D) -> void:
