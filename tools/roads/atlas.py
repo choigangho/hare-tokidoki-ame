@@ -24,10 +24,10 @@ def overview(d):
     draw.line([tr(p) for p in [(-26,-56),(380,-56),(380,100),(930,100),(930,640),(370,640),(370,340),(-26,340),(-26,-56)]],'#87979e',2)
     for k,z,p,*_ in d['houses']:draw.polygon(list(map(tr,p)),fill='#e4e2da')
     for e in d['edges']:
-        color=palette[e['kind']]
         rows=e['rows']
         length=0
         for a,b in zip(rows,rows[1:]):
+            color=palette['계단' if e['kind']=='골목' and b[7] else e['kind']]
             start,end=np.array(tr(a)),np.array(tr(b))
             s=np.linalg.norm(end-start)
             dashed=a[8] or b[8] or e['estimated'] and not any(r[8] for r in rows)

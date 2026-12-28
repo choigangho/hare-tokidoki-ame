@@ -985,6 +985,20 @@ def check_hill626(by):
 
 def check_cross502(by):
     gate,lane,track,yard,exit_path=[by['cross502:'+k] for k in ('gate','lane','track','yard','exit')]
+    awning=np.array(yard['rows'])[1:]
+    assert np.all(np.diff(awning[:,0])<0) and np.all(np.diff(awning[:,1])<0)
+    widths=np.linalg.norm(awning[:,3:5]-awning[:,5:7],axis=1)
+    assert widths.min()>.68 and widths[-1]<widths[0]-.4
+    assert np.allclose(awning[-1,:2],[492.31,227.08])
+    bank=np.array(by['gsi_rdcl_79.0:3']['rows'])[1:-1]
+    assert not bank[1:15,8].any()
+    assert bank[:,7].sum()==10 and np.all(bank[1:11,7]==1)
+    assert np.allclose(np.diff(bank[:11,2]),-.163)
+    assert np.all(np.diff(bank[:,0])<0)
+    assert np.max(np.abs(bank[:,:2]-(bank[:,3:5]+bank[:,5:7])*.5))<.002
+    shelf=bank[(bank[:,0]>503)&(bank[:,0]<570)]
+    assert np.all((shelf[:,2]>6.10)&(shelf[:,2]<6.85))
+    assert np.min(np.linalg.norm(shelf[:,3:5]-shelf[:,5:7],axis=1))>1.35
     assert gate['nodes'][0]==lane['nodes'][0]==by['osm_425895874.0']['nodes'][1]
     assert gate['steps']==3 and not track['steps']
     assert lane['nodes'][1]==track['nodes'][0]==by['gsi_rdcl_79.0:3']['nodes'][1]==yard['nodes'][0]
