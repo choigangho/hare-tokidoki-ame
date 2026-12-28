@@ -1092,6 +1092,24 @@ def check_hill503(by):
     assert abs(surface.area-sum(sh.area(panels)))<1e-6
 
 
+def check_east_elbows(by):
+    # Inspect every adjacent bank segment, including short returns at
+    # the quay. A single road can contain several independent folds.
+    for key,points in [
+        ('osm_234829112.0:1',[(533.1,540.8)]),
+        ('osm_308828080.0:3',[(771.17,546.51)]),
+        ('osm_307664399.0',[(679.46,176.14),(586.12,131.31),(581.04,129.67),
+                            (579.36,132.33),(559.47,122.93),(561.14,116.86)]),
+        ('osm_403822729.0:0',[(666.77,448.7)])]:
+        path=np.array(by[key]['rows'])
+        for point in points:
+            i=np.argmin(np.linalg.norm(path[:,:2]-point,axis=1))
+            assert np.linalg.norm(path[i,:2]-point)<.1
+            for col in (3,5):
+                v=np.diff(path[i-6:i+7,col:col+2],axis=0)
+                assert np.all(np.sum(v[1:]*v[:-1],axis=1)>0),(key,i,col)
+
+
 def check_court568(by):
     climb,a,b,upper=[by[f'osm_403817511.0:{i}'] for i in range(3,7)]
     east,west,ridge,spur=[by[k] for k in ('osm_403822730.0','osm_403817512.0',
@@ -1620,6 +1638,7 @@ def check(d):
     check_parking826(by_id)
     check_corner469(by_id)
     check_hill503(by_id)
+    check_east_elbows(by_id)
     check_court568(by_id)
     check_market_square(d)
     check_quay(roads)

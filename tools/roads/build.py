@@ -561,6 +561,8 @@ class Graph:
         import bath_forks
         bath_forks.fit(self,nodes)
         bath_forks.pole_turn(self,nodes,houses)
+        import east_elbows
+        east_elbows.fit(self.edges)
         market_bridge.camera_lane(self,nodes)
         locked.shade_lip(self.edges)
         # Share actual terminal sections after all local bank fits. At N224
