@@ -1981,7 +1981,12 @@ def check(d):
     def widths(key):
         r=np.array(by_id[key]['rows'])
         return np.linalg.norm(r[:,3:5]-r[:,5:7],axis=1)
-    assert widths('LN047')[2]>1.45 and widths('LN047')[7]<1.1
+    pole=widths('LN047')
+    assert pole[2]>1.45 and pole[7]<1.1
+    assert .84<pole[5]<.95 and np.max(np.diff(pole[5:16]))<.16
+    faces=np.array(by_id['LN047']['rows'])[2:10]
+    assert faces[2,3]-faces[0,3]>.19 and faces[0,5]-faces[2,5]>.25
+    assert np.ptp(faces[:,4]-faces[:,6])>.10
     station=np.argmin(abs(np.array(by_id['LN126']['rows'])[:,0]-248.1))
     assert widths('LN041')[-3]<.8 and widths('LN126')[station]<1.3
     assert not any(by_id[k]['steps'] for k in ('LN075','LN082','LN148'))

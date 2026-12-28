@@ -311,18 +311,24 @@ def tin_lane(g):
     e=edges['LN047']
     rows=[section((83.09,126.42),(84.71,126.42),47.211)]
     for a,b,z in [
-        ((83.13,127.03),(84.62,126.83),47.39),
-        ((83.15,127.58),(84.39,127.38),47.56),
-        ((83.16,128.02),(84.25,127.92),47.73),
-        ((83.13,128.44),(84.16,128.38),47.90),
-        ((83.09,128.85),(84.11,128.83),48.07),
-        ((83.02,129.39),(84.09,129.36),48.25),
-        ((83.00,129.93),(84.04,129.88),48.43),
-        ((83.02,130.36),(84.07,130.42),48.61),
-        ((83.12,130.75),(84.17,130.94),48.79)]:
+        ((83.15,126.84),(84.62,126.89),47.374),
+        ((83.31,127.31),(84.40,127.35),47.54),
+        ((83.37,127.72),(84.34,127.78),47.707),
+        ((83.39,128.11),(84.27,128.21),47.88),
+        ((83.34,128.46),(84.23,128.64),48.052),
+        ((83.23,129.18),(84.17,129.36),48.24),
+        ((83.13,129.87),(84.08,130.02),48.428),
+        ((83.08,130.38),(84.04,130.46),48.609),
+        ((83.05,130.79),(84.02,130.89),48.79)]:
         rows.append(section(a,b,z,1))
-    rows.extend(e['rows'][10:])
-    replace(e,rows,'N185 h000 + world_v11 / DEM1')
+    # The top disappears behind the masonry. Ease out of the visible
+    # pinch over several treads rather than jumping half a metre in one.
+    for r,w in zip(e['rows'][10:14],[1.00,1.07,1.19,1.34],strict=True):
+        axis=np.subtract(r[5:7],r[3:5])
+        half=axis*(.5*w/np.linalg.norm(axis))
+        rows.append(section(r[:2]-half,r[:2]+half,r[2],r[7]))
+    rows.extend(e['rows'][14:])
+    replace(e,rows,'N185 h000/315 + world_v11 / DEM1, hidden upper widths estimated')
     e=edges['LN013']
     rows=e['rows']
     # Long inclined pads precede the turn at the post (N191, N185 reverse).

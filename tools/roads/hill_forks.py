@@ -44,7 +44,7 @@ def fit(g,nodes):
           [83.22,125.13],[83.22,126.47]]
     arm=junction(g,nodes[j],base,'N185 h000/090/180 + DEM1 / pole apron estimated',[0,2,6])
     arm(stair,0,stair['rows'][1:],stair['nodes'][1])
-    set_rows(stair,stair['rows'],'N185 h000/090/180 + world_v11 / DEM1 + '+src)
+    set_rows(stair,stair['rows'],'N185 h000/090/180/315 + world_v11 / hidden widths estimated / DEM1 + '+src)
     cap(nodes,left,base,6,left['rows'][:-4]+[
         s([82.40,126.46],[82.48,125.09],46.91,1),
         s([82.73,126.47],[82.81,125.12],47.075,1),
