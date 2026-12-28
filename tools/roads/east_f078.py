@@ -1,4 +1,5 @@
 """Temple yard. The centre slabs in F072/078/083 do not bound the path."""
+from scipy.interpolate import PchipInterpolator
 from field import section
 from east_fork572 import landing
 from east_switchback import relocate
@@ -44,10 +45,19 @@ def fit(g,nodes,cache,houses):
         cut(452.81,282.64,445.59,281.01,22.69),
         cut(452.69,281.56,445.79,279.73,22.67),
         lip])
-    put(north,north['rows'][:-12]+[
-        cut(448.02,294.61,446.25,295.13,23.15),
-        cut(447.96,294.14,446.10,294.82,23.08),
-        cut(447.98,293.72,445.93,294.47,23.02)])
+    # F078 h000: the path by the hedge leaves the yard without a
+    # step. DEM1 stays near 22.91 until y301 and rises around y304.
+    approach=north['rows'][:-12]
+    profile=PchipInterpolator([294.61,296.23,299.69,301.41,303.14,304.87,306.59,308.32,310.077],
+                              [22.906,22.91,22.92,22.958,23.13,23.45,23.716,23.83,23.954])
+    for row in approach:
+        if 294.61<row[1]<310.077:
+            row[2]=round(float(profile(row[1])),3)
+    put(north,approach+[
+        cut(448.02,294.61,446.25,295.13,22.907),
+        cut(447.96,294.14,446.10,294.82,22.903),
+        cut(447.98,293.72,445.93,294.47,22.897)])
+    north['source']+=' / F078 north apron and DEM1 break of slope estimated'
     put(west,west['rows'][:75]+[
         cut(440.75,293.34,440.28,290.85,22.96),
         cut(441.28,293.30,440.69,290.51,22.93)])

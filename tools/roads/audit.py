@@ -1103,6 +1103,11 @@ def check_f078(by):
     assert court['nodes'][0]==west['nodes'][1]==north['nodes'][1]==hall['nodes'][0]
     assert court['rows'][-1]==steps['rows'][0]
     assert not court['steps'] and steps['steps']==22
+    hedge=np.array(north['rows'][:-1])
+    approach=hedge[hedge[:,1]<310.1]
+    assert np.all(np.diff(approach[:,2])<=0) and not np.any(approach[:,7])
+    assert max(ramp_grades(approach))<.22
+    assert np.ptp(approach[approach[:,1]<301,2])<.065
     assert [r[7] for r in hall['rows'][3:-1]]==[1,1,0,1,1,1,1,1]
     faces=[sh.Polygon(court['junction'])]
     for e in (court,north,west,steps,hall):
