@@ -196,6 +196,7 @@ python3 tools/pixel/shoot.py film /tmp/out flower
 - 화면 속 놀이처럼 그때그때 바뀌는 그림은 `Arcade.gd` 의 `play_0`~`play_3`: 작은 `Image` 에 점을 찍고 `ImageTexture.update()` 로 갈아 끼운다.
 - 부딪히며 구르는 공은 파이썬에서 미리 굴려 자리를 `art/gm_rolls.json` 에 적어 둔다(`own/arcade.py` 의 `billiards`·`pinball`). 파일이 있으면 다시 굴리지 않으니, 고쳤으면 지우고 그린다.
 - 볕이 비치는 종이나 천은 `leaf.gdshader`(그림의 glow 가 비치는 정도)로 입힌다. 펼친 우산은 `Umbrella.gd` 의 `cone()`·`brolly()`, 펴고 접는 것은 `trying()` 처럼 펴진 정도마다 새로 세운다. 손이 쥔 물건은 사람 그림의 손 자리와 같은 식을 쓴다.
+- 가게 안에 들어오면 벽 너머 다른 가게의 방은 숨긴다(`Street.gd` 의 `rest()`). 그림은 같고 이발소 영상이 세 배 빨라졌다. 새 가게는 `floors`(첫째가 겉, 나머지가 방)나 `room` 에 방을 담아 두면 저절로 된다.
 - 떼 지어 움직이는 것은 `Goldfish.gd` 의 `school()`: 몸·꼬리·지느러미를 `MultiMesh` 로 두고 자리를 시각의 함수로 정한다.
 - **움직임은 모두 `town.clock` 만 보고 정한다.** 쌓아 두는 값이 있으면 영상을 중간부터 이어 찍을 때 어긋난다.
 - `wall()` 의 구멍은 가로 자리가 겹치면 하나만 뚫린다. 위아래로 겹치는 창과 문은 벽을 위아래로 나눠 세운다.

@@ -848,7 +848,24 @@ func _process(delta: float) -> void:
 		eye.rotation = Vector3(turn.y-.10*low,turn.x,0)
 	for shop in shops:
 		shop.tick(delta,eye.position)
+	rest()
 	refresh()
+
+# 가게 안에 들어와 있으면, 벽 너머라 보일 수 없는 다른 가게의 방은 그리지 않는다(같은 줄의 모든 가게와, 건너편에서 아홉 걸음 넘게 비낀 가게).
+func rest() -> void:
+	var host: Node3D = null
+	for shop in shops:
+		var r: Vector3 = shop.to_local(eye.position)
+		if r.z<-1.2 and shop.covers(r):
+			host = shop
+	for shop in shops:
+		var off: bool = host!=null and shop!=host and (shop.basis.z.dot(host.basis.z)>0. or absf(shop.position.x-host.position.x)>9.)
+		if not off and not shop.get_meta("rests",false):
+			continue
+		shop.set_meta("rests",off)
+		var rooms: Array = shop.floors.slice(1) if "floors" in shop else [shop.room] if "room" in shop else []
+		for node: Node3D in rooms:
+			node.visible = not off
 
 # 발 디딘 자리의 높이. 위층이 있는 가게에서만 0이 아니다.
 func footing(p: Vector3) -> float:
@@ -922,12 +939,14 @@ func record(args: PackedStringArray) -> void:
 				clock = float(p[6])
 				for shop in shops:
 					shop.tick(0.,eye.position)
+				rest()
 				refresh()
 				title = p[0]
 			else:
 				look(title)
 				for shop in shops:
 					shop.tick(0.,eye.position)
+				rest()
 				refresh()
 			stop = true
 			for i in 6:
