@@ -1812,6 +1812,16 @@ def check(d):
     assert abs(noses[-2,3]-noses[-2,5])>.30 and abs(noses[0,3]-noses[0,5])<.03
     assert np.min(noses[:,4]-noses[:,6])<.85 and np.max(noses[:,4]-noses[:,6])>1.05
     upper,lamp,lower,door=[by_id[k] for k in ('LN087:0','LN087:lamp','LN087:1','side0')]
+    # N112 upper treads shorten uphill beyond the three long ones.
+    strip112=upper['paved_strip']
+    assert strip112['side']=='left' and upper['steps']==17
+    first,last=strip112['first'],strip112['last']
+    assert last-first+1==12
+    run112=np.array(upper['rows'][first:last+6])
+    assert len(run112)==17 and np.all(run112[:,7])
+    pitch112=np.linalg.norm(np.diff(run112[:,:2],axis=0),axis=1)
+    assert max(pitch112[:8])<.40 and min(pitch112[8:11])>.50
+    assert pitch112[11]>.95 and max(pitch112[12:])<.35
     # LN087 walking guide must cross the last nose on the way to LN036.
     a,b,c=np.array(lower['rows'][-3:])[:,:2]
     assert 0 < (b-a)@(c-a) < (c-a)@(c-a)

@@ -22,8 +22,33 @@ def fit(g,nodes):
           s([99.64,171.56],[100.32,169.91],63.52),
           s([100.16,171.79],[100.73,170.08],63.39),
           s([100.65,171.99],[101.17,170.24],63.25)]
-    arm(east,0,tail+east['rows'][9:],east['nodes'][1])
-    for k in ('first','last'):east['paved_strip'][k]-=2
+    # N112 h180 and h135: short noses under the lamp, three long
+    # treads by the drain, then the landing above the lower five.
+    # Heights between the fixed landing and the bend are estimates.
+    flight=[
+        s([100.91,172.09],[101.46,170.34],63.10,1),
+        s([101.19,172.18],[101.74,170.43],62.94,1),
+        s([101.51,172.26],[102.02,170.53],62.78,1),
+        s([101.80,172.34],[102.31,170.61],62.63,1),
+        s([102.11,172.40],[102.62,170.73],62.46,1),
+        s([102.43,172.48],[102.94,170.82],62.31,1),
+        s([102.73,172.56],[103.27,170.93],62.14,1),
+        s([103.05,172.68],[103.59,171.03],61.99,1),
+        s([103.40,172.80],[103.99,171.15],61.83,1),
+        s([103.91,172.99],[104.56,171.28],61.68,1),
+        s([104.53,173.16],[105.11,171.43],61.52,1),
+        s([105.17,173.36],[105.71,171.57],61.37,1)]
+    # Rail and drain diverge near the landing. The lower five end
+    # at different angles in h135 and h180, with no bypass strip.
+    lower=[
+        s([106.26,173.78],[106.70,171.75],61.20,1),
+        s([106.51,173.86],[106.99,171.77],61.03,1),
+        s([106.74,173.93],[107.26,171.83],60.84,1),
+        s([106.98,173.98],[107.49,171.97],60.65,1),
+        s([107.15,174.02],[107.73,172.05],60.47,1)]
+    arm(east,0,tail+flight+lower+east['rows'][-3:],east['nodes'][1])
+    east['steps']=sum(r[7] for r in east['rows'])
+    east['paved_strip'].update(first=2+len(tail),last=1+len(tail)+len(flight))
     arm(west,5,west['rows'][1:],west['nodes'][1])
     for k in ('first','last'):west['paved_strip'][k]+=1
     # Last two noses turn slightly away from the drop. Leave the
