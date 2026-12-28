@@ -9,7 +9,7 @@ from people import C, S_, V, keys
 from ramen import T, plank
 from uta import rub
 
-for names, how in (("front", (.42, .92, .8)), ("copper", (.42, .92, .8)), ("stone", (.4, .8, .7)), ("plaster", (.6, 1.0, .85)), ("walnut", (.4, 1.05, .9)), ("oak", (.4, 1.0, .95)), ("parquet", (.45, .95, .9)), ("ceil", (.5, .9, .8)), ("tile", (.35, .9, .8)), ("drawers", (.3, 1.05, .95)), ("velvet", (.4, 1., .8))):
+for names, how in (("front", (.42, 1.2, .85)), ("copper", (.42, 1.1, .85)), ("shade", (.2, .55, .9)), ("name", (0, 1.35, 1.)), ("skin", (.5, .95, .9)), ("trunk trunk_side boston3 boston3_side", (.1, 1.2, 1.05)), ("case case_side case2 case2_side boston2 boston2_side dulles2 dulles2_side brief brief_side satchel satchel_side satchel2 satchel2_side clasp2 clasp2_side tote tote_side", (.1, 1.05, 1.0)), ("boston boston_side brief2 brief2_side clasp clasp_side randoseru randoseru_side", (.1, 1.2, .95)), ("dulles dulles_side randoseru2 randoseru2_side", (.1, 1.25, .9)), ("stone", (.4, .8, .7)), ("plaster", (.6, 1.0, .85)), ("walnut", (.4, 1.05, .9)), ("oak", (.4, 1.0, .95)), ("parquet", (.45, .95, .9)), ("ceil", (.5, .9, .8)), ("tile", (.35, .9, .8)), ("drawers", (.3, 1.05, .95)), ("velvet", (.4, 1., .8))):
     HUSH["kb_" + names] = how
 
 W, TOP = 224, 224             # 7 m × 7 m
@@ -49,7 +49,7 @@ def outside():
     c.rect(9, up(2.6), W - 18, TOP, None); c.save("kb_front")
     c = Canvas(96, 96, "t2", 1102); sheet(c, 0, 0, 96, 96, 2, 6, 14); c.save("kb_copper")
     c = Canvas(122, 15, None, 1103); c.rect(0, 0, 122, 15, "k1"); plank(c, 0, 0, 122, 15, "w", 1, 15, False); c.edge(0, 0, 122, 15, "o2", "o1", T * 2); c.edge(1.4, 1.4, 119.2, 12.2, "o1", "o2", T)
-    for i, w in enumerate("帆影鞄店"): c.text(w, 24 + i * 24.6, 7.4, 10.6, "o4", None, "min", bold=1, under="k0")
+    for i, w in enumerate("帆影鞄店"): c.text(w, 24 + i * 24.6, 7.4, 10.6, "o4", None, "min", under="k0")
     c.save("kb_name")
     c = Canvas(96, 32, "s3", 1104); c.rect(0, 0, 96, 32, "s2"); c.specks(0, 0, 96, 32, 260, -1); c.specks(0, 0, 96, 32, 200, 1, 2); c.rect(0, 0, 96, .8, "s4"); [c.rect(x, 0, T, 32, "s0") for x in range(0, 96, 24)]; c.fade(0, 18, 96, 14, -1, 0, .8); c.save("kb_stone")
     c = Canvas(48, 48, "s4", 1105)                                                        # 문간의 육각 타일
@@ -87,13 +87,13 @@ def shell():
 
 # ---- 가죽 가방. 앞면 한 장과 옆면 한 장
 def leather(w, h, k, lo, seed):
-    c = Canvas(w, h, f"{k}{lo}", seed); c.specks(0, 0, w, h, int(w * h / 14), -1, 1); c.specks(0, 0, w, h, int(w * h / 26), 1, 1); c.fade(0, h * .72, w, h * .28, -1, 0, .6)
+    c = Canvas(w, h, f"{k}{lo}", seed); [c.shift(c.d.uniform(0, w), c.d.uniform(0, h), T, T, c.d.choice([-1, -1, 1])) for _ in range(int(w * h / 3))]; c.fade(0, h * .72, w, h * .28, -1, 0, .6)
     return c
 def seam(c, x, y, w, h, k, hi):
     """가장자리를 따라 도는 손바느질 땀. 땀 밑은 눌려 어둡다"""
     for a, b, l, v in ((x, y, w, 0), (x, y + h, w, 0), (x, y, h, 1), (x + w, y, h, 1)):
         n = max(1, int(l / 1.2))
-        for i in range(n): p = i * l / n; c.rect(a + (0 if v else p), b + (p if v else 0), T if v else .7, .7 if v else T, hi)
+        for i in range(n): p = i * l / n; c.rect(a + (0 if v else p), b + (p if v else 0), T if v else .7, .7 if v else T, hi[0] + str(max(0, int(hi[1:]) - 1)))
 def strap(c, x, y, w, h, k, lo): c.rect(x, y, w, h, f"{k}{lo}"); c.edge(x, y, w, h, f"{k}{lo+1}", f"{k}{max(0, lo-2)}", T)
 def buckle(c, x, y, s=2.4): c.rect(x - s / 2, y - s / 2, s, s, "o3"); c.edge(x - s / 2, y - s / 2, s, s, "o5", "o1", T); c.rect(x - s / 2 + T * 2, y - s / 2 + T * 2, max(T, s - T * 4), max(T, s - T * 4), "k1"); c.rect(x - T / 2, y - s / 2, T, s, "o4")
 def lock(c, x, y): c.rect(x - 1.4, y, 2.8, 3.2, "o3"); c.edge(x - 1.4, y, 2.8, 3.2, "o5", "o1", T); c.rect(x - T / 2, y + 1.2, T, 1.2, "k0")
@@ -141,9 +141,9 @@ def bags():
         c.save(f"kb_roll{n}")
     c = leather(40, 46, "w", 4, 1250)                                                     # 벽에 건 소 반 마리 가죽
     for j in range(46 * 3):
-        y = j / 46 / 3; r = 13 + 3.6 * math.sin(y * 9 + .6) + 5 * math.exp(-((y - .16) * 14) ** 2) + 5.5 * math.exp(-((y - .80) * 13) ** 2) - 9 * max(0, .06 - y) * 12 - 40 * max(0, y - .93)
+        y = j / 46 / 3; r = 14 + .7 * math.sin(y * 13 + .6) + 4.4 * math.exp(-((y - .17) * 13) ** 2) + 4.8 * math.exp(-((y - .82) * 12) ** 2) - 9 * max(0, .06 - y) * 12 - 40 * max(0, y - .93)
         a, b = 20 - r, 20 + r * (.96 + .05 * math.sin(y * 21)); c.rect(0, j * T, a, T, None); c.rect(b, j * T, 40 - b, T, None); c.rect(a, j * T, T * 2, T, "w5"); c.rect(b - T * 2, j * T, T * 2, T, "w3")
-    c.fade(16, 2, 8, 40, -1, .5, .3); c.save("kb_skin")
+    [c.shift(20 + c.d.gauss(0, 1.6), c.d.uniform(3, 42), T, c.d.uniform(1, 4), -1) for _ in range(60)]; c.save("kb_skin")
 
 
 def tools():
@@ -181,7 +181,6 @@ def awl(f, ends, face):
     f.stack(m + V(0, -.02, 0), m + V(0, .13, 0), [(0, .012, .10), (1, .012, .12)], "hide", .1, 3, 0, None, .02)
     for i, s in enumerate((-1, 1)): h = ends[i][0]; f.limb(m + V(0, .07, .02), h, .0045, .0045, "thread", push=.05); f.limb(h, h + V(-s * .05, .0, .01), .004, .003, "steel", push=.06)
 def cloth(f, ends, face): h = ends[1][0]; f.limb(h + V(-.04, -.02, .02), h + V(.04, -.02, .03), .028, .024, "rag", .6, 2)
-def mouth_bag(f, ends, face): pass
 def small(f, ends, face): h = (ends[0][0] + ends[1][0]) / 2; f.stack(h + V(0, -.16, .03), h + V(0, .02, .03), [(0, .115, .045), (.7, .10, .035), (1, .085, .018)], "hide", .12, 3); f.limb(h + V(-.05, .02, .03), h + V(-.03, .09, .03), .007, .007, "hide"); f.limb(h + V(.05, .02, .03), h + V(.03, .09, .03), .007, .007, "hide"); f.limb(h + V(-.03, .09, .03), h + V(.03, .09, .03), .008, .008, "hide"); f.limb(h + V(-.085, .0, .03), h + V(.085, .0, .03), .010, .010, "brass", push=.02)
 def pack(turn):
     """등에 멘 책가방"""
@@ -195,7 +194,7 @@ def stitch(t):
     return dict(sit=1, hip=(0, .50, -.04), lean=.20 + .08 * look - .06 * o, nod=.46 + .10 * look, look=.05 * S_(t), feet=((-.14, .075, .30), (.14, .075, .26)), hands=((-.07 - .30 * o, .875 + .10 * o + q, .30 - .06 * o), (.07 + .30 * o, .875 + .10 * o - q, .30 - .06 * o)), hold=[awl], blink=.72 < t < .75 or .21 < t < .24, pole=(.9, -.5, -.3))
 def buff(t):
     """가방에 밀랍을 바르고 천으로 둥글게 문지른 뒤 비스듬히 들어 윤을 본다"""
-    g = keys(t, (0, 1), (.62, 1), (.72, 0), (.90, 0)); return dict(hip=(.01 * S_(t), .905, 0), lean=.20 * g + .05, nod=.40 - .08 * (1 - g), look=-.18 + .15 * (1 - g), hands=((-.12, 1.04, .26), (.02 + .07 * S_(t, 9) * g, 1.10 + .03 * S_(t, 9, .25) * g, .31)), hold=[cloth], blink=.40 < t < .44 or .84 < t < .87, pole=(.8, -.7, -.2))
+    g = keys(t, (0, 1), (.62, 1), (.72, 0), (.90, 0)); return dict(hip=(.01 * S_(t), .905, 0), lean=.20 * g + .05, nod=.40 - .08 * (1 - g), look=-.18 + .15 * (1 - g), hands=((-.19, 1.10, .33), (.03 + .09 * S_(t, 9) * g, 1.19 + .03 * S_(t, 9, .25) * g, .31)), hold=[cloth], blink=.40 < t < .44 or .84 < t < .87, pole=(.8, -.7, -.2))
 def weighup(t):
     """손가방을 두 손에 들고 앞뒤로 돌려 보고, 살짝 들어 무게를 가늠한다"""
     a = keys(t, (0, 0), (.15, 0), (.30, 1), (.48, 1), (.62, 0)); b = .02 * max(0, S_(t, 6)) * (.66 < t < .84)
