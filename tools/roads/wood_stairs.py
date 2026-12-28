@@ -126,20 +126,25 @@ def connect(g):
                 (35.30,42.49),(35.88,42.33),(36.49,42.17),(37.08,42.01),
                 (37.70,41.85),(38.32,41.69),(38.99,41.53),(39.65,41.37)]:
         down.append(row(t,z,1))
-    # F062 north: longer treads near the gate. The rail-side end
-    # projects farther downhill. Leave the common entry level.
-    for t,z,skew in [(40.45,41.23,.08),(41.23,41.09,.11),(41.98,40.94,.13),
-                     (42.78,40.79,.16),(43.54,40.64,.20),(44.20,40.49,.26),
-                     (44.95,40.33,.27),(45.64,40.17,.24),(46.46,40.00,.17),
-                     (47.16,39.83,.17),(47.49,39.66,.09)]:
+    # F062 h000: estimate the short vertical faces separately from
+    # the pitch of each slab. The lowest lip is below the frame.
+    faces=[round(abs(r[2]-down[i-1][2]),3) if r[7] else 0 for i,r in enumerate(down)]
+    for t,z,skew,rise in [(40.45,41.23,.08,.125),(41.23,41.09,.11,.113),
+                          (41.98,40.94,.13,.092),(42.78,40.83,.16,.081),
+                          (43.54,40.705,.20,.067),(44.20,40.55,.26,.065),
+                          (44.95,40.376,.27,.054),(45.64,40.221,.24,.064),
+                          (46.46,40.084,.17,.055),(47.16,39.925,.17,.067),
+                          (47.49,39.758,.09,.155)]:
         down.append(section(edges(t+skew)[:2],edges(t-skew)[2:],z,1))
-    down.append(row(47.82,39.49))
+        faces.append(rise)
+    down.append(row(47.82,39.69))
     gate=39.49
     node=lower['nodes'][1]
     center=section((390.7,304.50),(390.1,304.34),gate)
     pin(node,center)
     set_rows(lower,down+[center])
-    lower['shared_end']=True
+    lower.update(shared_end=True,riser_m=faces+[0,0])
+    lower['source']+=' / F062 projected lips, sloped treads and apron estimated'
     lip=section((391.31,304.03),(390.03,303.62),gate)
     first_south=[section((390.69,304.51),(390.11,304.33),gate),lip]
     # F062 south: keep a short apron before descending. Heights at
@@ -157,12 +162,13 @@ def connect(g):
         r[3:7]=np.round(np.array(r[3:7])*blend+(1-blend)*np.array([r[0]+.51,r[1]+.206,r[0]-.51,r[1]-.206]),3).tolist()
     set_rows(south,first_south+tail)
     south['shared_start']=True
-    side=section((389.68,304.84),(389.77,303.86),gate)
+    side=section((389.68,304.84),(389.77,303.86),39.58)
     path=west['rows'][:-2]
     for r in path:
-        r[2]=round(float(np.interp(r[0],[380,383.8,386.9,388.1,389.725],[39.812,39.97,40.01,39.82,gate])),3)
+        r[2]=round(float(np.interp(r[0],[380,383.8,386.9,388.1,389.725],[39.812,39.97,40.01,39.82,side[2]])),3)
     set_rows(west,path+[side,section((390.37,304.71),(390.43,304.13),gate)])
     west['shared_end']=True
-    lower['paving']=[p[i:i+2]+[gate] for p,i in
+    lower['paving_center']=center[:3]
+    lower['paving']=[p[i:i+2]+[p[2]] for p,i in
                      [(down[-1],3),(lip,3),(lip,5),(side,5),(side,3),(down[-1],5)]]
     lower['paving_sides']=[0,2,4]

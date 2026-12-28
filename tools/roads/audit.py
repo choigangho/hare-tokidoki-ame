@@ -461,20 +461,34 @@ def check_wood(by):
         assert np.all(np.diff(r[:,2])<=0)
     gate=np.array(by[route[3]]['rows'])
     assert np.sum(gate[(gate[:,1]>306)&(gate[:,1]<313.3),7])>=8
-    # F062 north, 90 degree horizontal field, 640 px. Compare the
-    # upper lip on both sides, not the bottom of the vertical face.
-    a=np.deg2rad(351)
-    for i,expected in [(-4,[582,545]),(-5,[478,461])]:
-        rail_wall=gate[i,3:7].reshape(2,2)-[390.40,304.42]
-        depth=rail_wall @ [np.sin(a),np.cos(a)]
-        y=320+320*(41.15-gate[i-1,2])/depth
-        assert y[0]>y[1] and np.max(abs(y-expected))<15
+    # F062 h000: left and right ends of the projected upper edges,
+    # plus the bottom of the short faces on the four closest steps.
+    a=np.deg2rad(345.63)
+    faces=by[route[3]]['riser_m']
+    for i,x,y,base in [(-4,[395,252],[582,545],[596,558]),(-5,[373,273],[478,461],[486,469]),
+                       (-6,[363,285],[425,408],[433,416]),(-7,[355,290],[389,380],[396,386]),
+                       (-8,[350,297],[357,350],None)]:
+        bank=gate[i,3:7].reshape(2,2)-[390.595,304.345]
+        depth=bank @ [np.sin(a),np.cos(a)]
+        px=320+320*(bank @ [np.cos(a),-np.sin(a)])/depth
+        foot=320+320*(41.216-gate[i,2])/depth
+        top=foot-320*faces[i]/depth
+        assert max(abs(px-x))<8 and max(abs(top-y))<10
+        if base is not None:
+            assert max(abs(foot-base))<10 and max(foot-top)<18
+        assert top[0]>top[1]
     assert gate[-1,2]==by[route[4]]['rows'][1][2]==39.49
     for k,l in zip(route,route[1:]):
         assert by[k]['nodes'][1]==by[l]['nodes'][0]
         if k!=route[3]:
             assert by[k]['rows'][-1][:7]==by[l]['rows'][0][:7]
-    plaza=sh.Polygon(np.array(by[route[3]]['paving'])[:,:2])
+    fan=by[route[3]]
+    for p,q in zip(fan['paving'],np.roll(fan['paving'],-1,axis=0)):
+        v=np.array([p,q])-fan['paving_center']
+        assert np.linalg.det(v[:,:2])<0 and np.linalg.norm(np.linalg.solve(v[:,:2],v[:,2]))<.34
+    for r,i in [(gate[-2],5),(by[route[4]]['rows'][1],1),(by['osm_683812578.0']['rows'][-2],3)]:
+        assert fan['paving'][i][2]==r[2]==fan['paving'][(i+1)%6][2]
+    plaza=sh.Polygon(np.array(fan['paving'])[:,:2])
     parts=[plaza]
     for k in route+['osm_683812578.0']:
         e=by[k]
