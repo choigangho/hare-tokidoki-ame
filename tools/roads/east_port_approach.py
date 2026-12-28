@@ -66,6 +66,12 @@ def fit(g,nodes):
         s([478.86,106.97],[483.06,97.84],2.149),
         s([482.1,109.52],[486.89,99.43],2.151),
         s([485.12,111.53],[489.768,100.867],2.132)])
+    # The centre hits y=100 well before the northern edge. Clip the
+    # remaining pavement to the survey boundary, without a new road node.
+    cuts=start['rows'][:4]
+    start['paving']=[[458.605,100.,2.05],cuts[0][:3]]+[r[3:5]+[r[2]] for r in cuts]
+    start['paving_sides']=[0,5]
+    start['source']+=' / GSI 2201 north edge clipped at y=100, DEM1 grade estimated'
     junction(g,nodes[a],begin,src,[0,2,3])(west,0,[
         s([503.9,119.63],[508.60,109.33],2.155),
         s([512.743,123.445],[517.72,113.45],2.153),

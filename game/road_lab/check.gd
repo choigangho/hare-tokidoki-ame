@@ -178,6 +178,14 @@ func run() -> void:
 				fails += 1
 				print("TUNNEL FRONTAGE BLOCK ",i," ",direction)
 			crossing.reverse()
+	var clipped := PackedVector3Array([Vector3(484.495,2.151,-104.475),
+		Vector3(476.5,2.15,-105.8),Vector3(462,2.07,-100.7)])
+	for direction in 2:
+		turns += 1
+		if not walk_path(clipped):
+			fails += 1
+			print("PORT LIMIT BLOCK ",direction)
+		clipped.reverse()
 	# Leave the curved street, follow the outside of the forecourt,
 	# and rejoin the north alley. Also cut across the south mouth.
 	for track in [

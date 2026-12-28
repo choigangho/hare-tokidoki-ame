@@ -3466,6 +3466,10 @@ def check(d):
           *(by_id[f'osm_123167195.0:{i}'] for i in (2,3,4)),
           *(by_id[f'gsi_rdcl_282.0:{i}'] for i in range(2))]
     deck=[sh.Polygon(e['junction']) for e in port if 'junction' in e]
+    corner=sh.Polygon(np.asarray(drive[0]['paving'])[:,:2])
+    assert corner.is_valid and corner.bounds[1]==100 and corner.covers(sh.Point(462,101))
+    assert corner.intersection(sh.union_all(bands(drive[0]))).area<1e-8
+    deck.append(corner)
     for e in port:
         deck.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
     joined=sh.union_all(deck)
