@@ -133,6 +133,10 @@ def fit(g,nodes):
         s([519.49,550.917],[514.56,554.6],90.34),
         s([513.237,547.417],[513.72,554.2],90.30),
         s([512.356,549.126],[513.24,553.99],90.28)])+mouth(low,-1,b,4))
+    # The inside 2201 edge advances only 29 cm across the bend.
+    # DEM1 falls before this corner and flattens near 90.41 m.
+    for row,z in zip(low['rows'][3:8],[90.982,90.674,90.550,90.486,90.439],strict=True):
+        row[2]=z
     road(across,mouth(across,0,t,5)+slope([
         (t[5],t[0],91.96,0),
         ([507.52,555.7],[504.68,552.68],91.16,5),

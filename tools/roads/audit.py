@@ -1283,6 +1283,17 @@ def check_hill503(by):
 
 
 def check_east_elbows(by):
+    link=np.array(by['osm_234829113.0:3']['rows'])
+    last=np.flatnonzero(link[:,7])[-1]
+    assert max(ramp_grades(link[last:last+9]))<.18
+    assert link[last+2,2]==link[last,2]
+    taper=link[(link[:,0]>488.8)&(link[:,0]<491.85)&(link[:,1]<615)]
+    w=np.linalg.norm(taper[:,3:5]-taper[:,5:7],axis=1)
+    assert np.all(np.diff(w)<.002) and np.all(abs(np.diff(w))<=.42*np.diff(taper[:,0])+.002)
+    assert max(ramp_grades(by['osm_234829114.0']['rows'][1:12]))<.24
+    rail=by['osm_599997417.0:0']['rows']
+    k=next(i for i,r in enumerate(rail) if r[:2]==[802.313,581.493])
+    assert max(ramp_grades(rail[k-4:k+21]))<.15
     bay=by['osm_160609401.0:bay']['rows']
     assert max(ramp_grades(bay[1:-1]))<.35
     seam=by['osm_160609401.0:1']

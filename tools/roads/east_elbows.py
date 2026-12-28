@@ -5,6 +5,7 @@ from field import section
 
 def fit(edges):
     by={e['id']:e for e in edges}
+    from rail_entry import spread_rise
     def inside(key,anchor,pts,col=5):
         if key not in by:return
         road=by[key]
@@ -23,6 +24,12 @@ def fit(edges):
         (801.144, 582.647),(801.145, 582.62),(801.14, 582.6),
         (801.133, 582.587),
     ],5)
+    # The GSI corner runs beside the house. Take the small elevation
+    # change along the approach instead of the centimetre-wide inner tip.
+    if 'osm_599997417.0:0' in by:
+        rail=by['osm_599997417.0:0']['rows']
+        k=next(i for i,r in enumerate(rail) if r[:2]==[802.313,581.493])
+        spread_rise(rail,k-4,k+20,.145)
     inside('w683812577-0',(306.96, 326.28),[
         (307.027, 325.544),(307.069, 325.552),(307.096, 325.547),
     ],5)
@@ -39,7 +46,6 @@ def fit(edges):
     # into the unmapped west approach, without the thin spur between
     # the two earlier returns. Station by the outside bank's arc.
     if 'osm_683812142.0' in by:
-        from rail_entry import spread_rise
         gate=by['osm_683812142.0']
         hill=gate['rows']
         k=next(j for j,r in enumerate(hill) if r[:2]==[603.662,336.333])

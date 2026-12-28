@@ -116,7 +116,31 @@ def fit(g,nodes):
     base=[[494.61,611.94],[494.93,610.81],[494.31,610.69],
           [493.39,609.99],[492.38,610.88],[492.78,612.06]]
     spur.update(junction=base,open_sides=[0,2,4])
-    put(down,down['rows'][:-4]+mouth(down,-1,base,4))
+    # The aerial is obscured by trees here. Keep the last stair and
+    # the exit aligned, but let the two margins turn at different radii.
+    rows=down['rows']
+    last_step=max(i for i,r in enumerate(rows) if r[7])
+    assert rows[last_step][:2]==[486.988,616.688]
+    a,b=np.array([rows[last_step][3:7],rows[last_step+3][3:7]])
+    u=np.array([488.00,615.30,486.14,614.79])
+    v=np.array([488.04,614.70,486.53,613.49])
+    turn=[]
+    for f,z in [(.16,121.776),(.32,121.776),(.48,121.774),(.64,121.755),
+                (.76,121.73),(.88,121.699)]:
+        p=(1-f)**3*a+3*(1-f)**2*f*u+3*(1-f)*f*f*v+f**3*b
+        turn.append(s(p[:2],p[2:],z))
+    put(down,rows[:last_step+1]+turn+rows[last_step+3:-4]+mouth(down,-1,base,4))
+    # No paired 2221 under the canopy. Blend the estimated widths
+    # over the straight before the fork, keeping both surveyed ends.
+    run=down['rows']
+    for i,row in enumerate(run):
+        if not 488.89<row[0]<491.80:continue
+        u=(row[0]-488.89)/(491.80-488.89)
+        w=.95-.40*u*u*(3-2*u)
+        axis=np.subtract(row[3:5],row[5:7])
+        d=w*axis/np.linalg.norm(axis)
+        run[i]=s(row[:2]+d,row[:2]-d,row[2])
+    down['source']+=' / shaded landing return estimated'
     put(spur,mouth(spur,0,base,0)+spur['rows'][1:])
     stone['rows']=mouth(stone,0,base,2)+stone['rows'][1:]
 
