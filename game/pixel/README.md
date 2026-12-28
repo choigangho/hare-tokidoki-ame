@@ -11,4 +11,5 @@
 - 문 자리는 `Street.gd` 의 `DOORS`, 자기 파일이 있는 가게는 그 파일의 `DOOR`.
 - 손으로 고치기: `art/` 의 PNG 를 같은 크기로 고쳐 `hand/` 에 같은 이름으로 두면 그것을 먼저 쓴다. 빛나는 자리는 `이름.glow.png` (흰색일수록 밝음).
 - 찍기: `-- --shots 폴더 front mouth deep back`, 영상은 `-- --film 폴더 enter|leave 처음장 끝장`(길은 `Film.gd`). `--rough` 는 굵은 도트, `--no-fog` 는 안개 없이, `--rain` 은 비를 내린다.
+- 대사: `say.gdshader` 와 `Shop.gd` 의 `voice()`·`utter()`. 글자는 한국어이고, 그림은 `ramen.py` 의 `lines()`.
 - 움직이는 점: `steam`(김), `pane`(유리의 김과 물방울), `boil`(끓는 솥), `thread`(비), `dot`(천의 물결과 젖혀짐).

@@ -15,6 +15,9 @@ var front_: Node3D
 var tubes: Array[MeshInstance3D] = []
 var glow: OmniLight3D
 var big_lamp: Node3D
+var welcome: MeshInstance3D
+var order: MeshInstance3D
+var aye: MeshInstance3D
 
 func inside(p: Vector3) -> bool:
 	if p.z>-1.25:
@@ -88,6 +91,9 @@ func kitchen() -> void:
 		add_child(pool)
 		steam(at+Vector3(0,.3,.05),Vector2(.95,1.35),.62,k*2.+1.)
 	chef = person("chef_toss",Vector3(-2.1,.0,-1.2),0.,0.)
+	welcome = voice("welcome",Vector3(-1.05,1.62,-3.4))
+	order = voice("order",Vector3(-1.05,1.62,-3.4))
+	aye = voice("aye",Vector3(-1.12,1.60,-1.5))
 	greeter = person("mate_note",Vector3(-1.74,0,-3.5),PI*.5,0.)
 	box("rm_stove","rm_steel",Vector3(LEFT+.32,0,-2.6),.6,PI*.5,0.,Vector2(1.25,.875))
 	box("in_pot","rm_steel",Vector3(LEFT+.34,.875,-2.4),.42,0.,.04,Vector2(.44,.30))
@@ -281,7 +287,11 @@ func orders() -> void:
 		town.play(greeter,"mate_pin",t-2.)
 	else:
 		town.play(greeter,"mate_wipe")
+	# 점원이 밀어 보내며 주문을 부르고, 주방장이 떼어 보며 받는다. 손님을 맞는 동안에는 부르지 않는다.
+	utter(welcome,since-.3 if said>=0. else -1.,2.)
+	utter(order,t-3.1 if said<0. or since>3.2 else -1.,2.)
 	var cook := t-6.2
+	utter(aye,cook-1.2,1.3)
 	var busy := cook>-.3 and cook<2.45
 	town.play(chef,"chef_pluck" if cook>0. and cook<2.18 else "chef_toss",cook if cook>0. and cook<2.18 else -1.)
 	chef.set_meta("heading",PI*.5*(smoothstep(-.3,0.,cook)*(1.-smoothstep(2.18,2.45,cook))) if busy else 0.)

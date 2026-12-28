@@ -167,6 +167,36 @@ func one(node: MeshInstance3D,hop: float) -> MeshInstance3D:
 	node.set_meta("hop",hop)
 	return node
 
+# 사람 머리 위에 뜨는 대사 한 줄. utter() 로 말하게 한다.
+func voice(line: String,at: Vector3) -> MeshInstance3D:
+	var im: Image = town.picture("say_"+line)
+	var s := Vector2(im.get_size())*.0047
+	im.generate_mipmaps()
+	var quad := QuadMesh.new()
+	quad.size = s
+	quad.center_offset = Vector3(s.x*.5-.06,s.y*.5,0)
+	var node := MeshInstance3D.new()
+	node.mesh = quad
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://pixel/say.gdshader")
+	mat.set_shader_parameter("art",ImageTexture.create_from_image(im))
+	mat.set_shader_parameter("dots",Vector2(im.get_size()))
+	var l: Array = town.note("say")[line]
+	mat.set_shader_parameter("line",Vector3(l[0],l[1],l[2]))
+	mat.render_priority = 5
+	node.material_override = mat
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.position = at
+	node.visible = false
+	add_child(node)
+	town.boards.append(node)
+	return node
+
+func utter(node: MeshInstance3D,since: float,stay: float) -> void:
+	node.visible = since>=0. and since<stay+.5
+	if node.visible:
+		node.set_instance_shader_parameter("when",Vector2(since,stay))
+
 # 앞뒤로 두께가 있는 물건 하나를 따로 세운다(제자리를 잡을 때 저마다 튄다).
 func box(title: String,flank: String,at: Vector3,thick: float,turned := 0.,hop := .03,size_in := Vector2.ZERO) -> Node3D:
 	var kept: Dictionary = town.bins
