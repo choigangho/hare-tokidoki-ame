@@ -1218,6 +1218,20 @@ func run() -> void:
 					fails += 1
 					print("N012 BLOCK ",key," ",side," ",direction)
 				trace.reverse()
+	# N010 and N012 show direct side access to the last two worn steps.
+	var apron12: Dictionary = by_id["LN126"]
+	var upper12: Dictionary = by_id["LN041"]
+	for offset in [2,3]:
+		var k12: int = apron12.rows.size()-offset
+		var route12 := PackedVector3Array([
+			tread_point(apron12,k12,.42).lerp(tread_point(apron12,k12+1,.42),.5),
+			tread_point(upper12,upper12.rows.size()-offset-1,.55)])
+		for direction in 2:
+			turns += 1
+			if not walk_path(route12):
+				fails += 1
+				print("N012 SIDE BLOCK ",offset," ",direction)
+			route12.reverse()
 	# Inspect the actual inclined treads at F098 and F125.
 	for edge in lab.edges:
 		if not edge.has("riser_m"):

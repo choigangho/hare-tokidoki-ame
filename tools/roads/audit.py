@@ -2192,6 +2192,15 @@ def check(d):
     rest=sh.union_all(parts)
     # The camera and the western approach stand on the paved shoulder.
     assert rest.covers(sh.Point(282.99,267.66).buffer(.28))
+    assert rest.covers(sh.Point(284.24,267.42).buffer(.28))
+    # Paved bypass touches the stair side along two complete treads.
+    shoulder=np.array(by_id['LN126']['rows'][-3:])
+    toes=np.array(upper['rows'][-4:-1])
+    assert np.array_equal(toes[:,5:7],shoulder[:,3:5])
+    assert np.all(toes[:,7]==1) and np.all(shoulder[:,7]==0)
+    assert np.max(toes[:-1,2]-shoulder[1:,2])<.21
+    assert np.all((.20<np.linalg.norm(np.diff(toes[:,:2],axis=0),axis=1)))
+    assert np.ptp(np.diff(np.array(west[-11:-2])[:,5:7],axis=0)[:,1])>.12
     assert rest.geom_type=='Polygon' and not rest.interiors
     assert abs(sum(sh.area(parts))-rest.area)<1e-6
     assert by_id['LN106']['steps']==3 and by_id['LN106:rise']['steps']==3

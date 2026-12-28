@@ -398,6 +398,10 @@ class Graph:
             if not area.intersects(poly):continue
             c=poly.representative_point()
             h=terrain(np.array([c.x]),np.array([c.y]))[0]
+            if b['id']=='B2081' and any(e['id']=='LN041' for e in self.edges):
+                # N012 h000/h045: footprint unchanged. Match the lower
+                # roof in ShrineFork.roofs_below (block top = base + 5).
+                h=34.70-5
             if np.isfinite(h):houses.append([b['id'],round(float(h),2),b['poly'],{'B2000':21.6,'B2087':28.0,'B2326':6.0,'B2327':6.45}.get(b['id'])])
         if any(e['id']=='parking-screen' for e in self.edges):
             # N196/217: missing footprint between survey extents. Keep the
@@ -583,6 +587,8 @@ class Graph:
         # Share actual terminal sections after all local bank fits. At N224
         # the top landing of LN094 fixes the angle, not the descending strip.
         by={e['id']:e for e in self.edges}
+        from field import shrine_toe
+        shrine_toe(by,nodes)
         if 'road45:1' in by and 'LN094' in by:
             top=by['LN094']['rows'][-1]
             end=by['road45:1']['rows'][-1]

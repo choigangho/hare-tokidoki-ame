@@ -1740,3 +1740,47 @@ def cemetery_ridge(g,nodes):
     out.update(rows=east+[r for r in out['rows'] if r[0]>394.0],
                source='field: N019/020/016, east_ridge + GSI 2221, eastern grade estimated',
                estimated=True)
+
+
+def shrine_toe(edges,nodes):
+    """N010 h135/180 and N012 h225: short noses beside the level apron."""
+    if 'LN041' not in edges:return
+    stair,apron,down=(edges[k] for k in ('LN041','LN126','LN028'))
+    n=stair['nodes'][1]
+    assert n==apron['nodes'][1]==down['nodes'][1]
+    # Ease into the short lower run from the longer treads above.
+    # Both photo years show the last three edges turning by the patch.
+    # Heights between the two known levels remain estimates.
+    cuts=[
+        (284.02,270.81,283.26,270.69,36.906),
+        (284.11,270.31,283.34,270.14,36.810),
+        (284.21,269.84,283.42,269.61,36.706),
+        (284.31,269.44,283.49,269.19,36.595),
+        (284.39,269.12,283.62,268.95,36.488),
+        (284.56,268.84,283.80,268.70,36.390)]
+    tip=[283.80,267.86,36.39]
+    nodes[n]=tip
+    stair['rows'][-5:]=[section((x,y),(u,v),z,1) for x,y,u,v,z in cuts]+[
+        section((284.12,267.86),(283.48,267.86),36.39)]
+    stair['steps']=sum(r[7] for r in stair['rows'])
+    # The side of each low step also defines the edge of the bypass.
+    apron['rows'][-2:]=[
+        section((283.49,269.19),(283.31,267.02),36.41),
+        section((283.62,268.95),(283.55,267.02),36.39),
+        section((283.80,268.70),(283.80,267.02),36.39)]
+    # Fan the lower flight to the south-east, bringing the inside
+    # shoulder tangent to the upper step rather than leaving a V cut.
+    fan=[
+        (285.54,266.02,286.51,268.09,35.33),
+        (285.40,266.17,286.24,268.29,35.48),
+        (285.27,266.31,285.98,268.46,35.63),
+        (285.14,266.45,285.73,268.60,35.78),
+        (285.01,266.59,285.49,268.71,35.94),
+        (284.88,266.73,285.25,268.79,36.10),
+        (284.74,266.86,285.02,268.84,36.25),
+        (284.58,266.97,284.79,268.86,36.39)]
+    down['rows'][-10:]=[section((x,y),(u,v),z,1) for x,y,u,v,z in fan]+[
+        section((284.24,267.02),(284.56,268.84),36.39),
+        section((283.80,267.02),(283.80,268.70),36.39)]
+    for e in (stair,apron,down):
+        e['source']+=' / N010 h135 + N012 h225, estimated apron tie'
