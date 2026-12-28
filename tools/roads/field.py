@@ -1638,6 +1638,15 @@ def bath_mouths(edges):
             cuts.append(section(p[:2],p[2:],0))
     out['rows'][1:-2]=cuts[1:-1]
     approach=out['rows'][:-1]
+    # In N201 h090 and N203 h270, the strip between the red drain and
+    # stone toe stays narrow beyond the first tangent. Keep the drain
+    # against the house. Do not move the shared mouths at either end.
+    lengths=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.array(approach)[:,3:5],axis=0),axis=1))]
+    inset=PchipInterpolator([0,.25,.86,1.45,2.15,lengths[-1]],
+                            [0,.026,.135,.177,.140,0])
+    for row,t in zip(approach[1:-1],lengths[1:-1]):
+        a,b=np.array(row[3:5]),np.array(row[5:7])
+        row[:]=section(a+inset(t)*(b-a)/np.linalg.norm(b-a),b,row[2])
     distance=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.array(approach)[:,:2],axis=0),axis=1))]
     for r,s in zip(approach,distance):
         r[2]=round(float(np.interp(s,[0,.68,1.9,distance[-1]],[16.04,15.825,15.335,14.90])),3)

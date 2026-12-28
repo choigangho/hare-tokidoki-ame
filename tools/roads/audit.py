@@ -2246,6 +2246,14 @@ def check_bath_mouths(by):
         delta=np.diff(bend[:,j:j+2],axis=0)
         angle=np.degrees(np.arctan2(delta[:,1],delta[:,0]))
         assert np.all(delta>0) and max(abs(np.diff(angle)))<13
+    # Use the width normal to the walking direction, not the
+    # oblique section length where the two margins turn separately.
+    axis=np.gradient(bend[:,:2],axis=0)
+    normal=axis[:,::-1]*[-1,1]/np.linalg.norm(axis,axis=1)[:,None]
+    widths=((bend[:,3:5]-bend[:,5:7])*normal).sum(axis=1)
+    throat=widths[(bend[:,0]>200.3)&(bend[:,0]<201.45)]
+    assert len(throat)>=9 and .79<min(throat)<=max(throat)<.91
+    assert widths[-1]>1.04
     uphill=np.array(by['road45:0']['rows'])
     descent=np.array(by['road45:1']['rows'])
     hub=np.array(by['bath-exit']['paving_center'])
