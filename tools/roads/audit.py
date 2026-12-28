@@ -1147,6 +1147,13 @@ def check_f078(by):
 def check_lane413(by):
     west,link,east=[by[f'osm_403822728.0:{i}'] for i in range(3)]
     hill,up,down=[by[k] for k in ('osm_599997426.1:2','lane413:upper','LN066')]
+    # F082: no sideways jump from the curved approach into the wall channel.
+    channel=np.array([r for r in east['rows'] if 416<r[0]<434])
+    assert len(channel)>30
+    assert np.max(abs(channel[:,:2]-(channel[:,3:5]+channel[:,5:7])/2))<.002
+    for column in (0,3,5):
+        v=np.diff(channel[:,column:column+2],axis=0)
+        assert np.max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(4)
     # F084: the first long tread must not be filled with extra steps.
     stairs=np.array(hill['rows'])
     low=stairs[(stairs[:,7]==1)&(stairs[:,1]<285.4)]

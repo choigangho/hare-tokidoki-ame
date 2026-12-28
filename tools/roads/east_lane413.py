@@ -106,9 +106,19 @@ def fit(g,nodes):
         pair(407.54,270.53,408.91,268.81,25.73),
         pair(409.00,272.26,410.51,270.96,25.14),
         cut(409.47,273.03,410.95,271.55,24.95)],'tiled ramp')
+    # F082 looks down a continuous channel between the two walls. The
+    # inherited guide stays near the south wall even after the banks turn.
+    channel=east['rows'][24:]
+    for row in channel:
+        if row[0]>=435:break
+        # Keep the two distinct GSI 2221 bearings to the end of the
+        # straight. The old transition had an inset on both banks.
+        row[4]=round(281.536+(row[3]-415.322)*.58619,3)
+        row[6]=round(280.333+(row[5]-417.800)*.60347,3)
+        row[:2]=np.round((np.array(row[3:5])+row[5:7])/2,3).tolist()
     put(east,[cut(413.98,280.42,416.00,278.36,24.43),
         pair(415.32,281.54,417.32,279.80,24.21),
-        cut(417.60,282.88,419.18,281.16,24.09)]+east['rows'][24:],'shed bend')
+        pair(417.60,282.871,419.18,281.166,24.09)]+channel,'F082 shed bend, paired bank midpoints')
 
     # Lower treads hidden by shed. Concentrate the drop below the drain.
     put(down,[cut(413.27,273.97,412.36,273.12,24.737)]+flight([
