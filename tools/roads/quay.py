@@ -175,8 +175,14 @@ def waterfront(g):
     g.edges.remove(upper)
     g.edges.remove(by['join80'])
     next_road=by['road87:0']
-    fork('road87:0',east,narrow,4,[r for r in next_road['rows'] if r[0]>325.1],
+    forward=fork('road87:0',east,narrow,4,[r for r in next_road['rows'] if r[0]>325.1],
          next_road['nodes'][1],'찻길')
+    # N346 and N353 look through the junction along the same kerb.
+    # Unequal cuts across the road must not steer walkers into the spur.
+    from crossings import sightline
+    for direction in (back,forward):
+        sightline(direction['rows'])
+        direction['source']+=' / N346,N353 through alignment'
     for key in ('road83','road85:1','road86','road87:0'):
         g.edges.remove(by[key])
 

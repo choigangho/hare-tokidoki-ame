@@ -294,6 +294,10 @@ def check_waterfront(by_id):
           'road77:screen','cycle-aisle','road80','road81','road81:coast','road87:1','road93','road75:0',
           'road85:entry','road85:0','road85:mid','join80','side36','road85:1','road86',
           'road86:east','road87:0','LN020','LN020:pier','LN093','LN093:pier','LN007')
+    # Follow the coast through both sides of the side street.
+    through=np.array(by_id['road86:east']['rows'][:0:-1]+by_id['road87:0']['rows'])
+    v=np.diff(through[:,:2],axis=0)
+    assert np.max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(2)
     def paving(k):
         e=by_id[k]
         patches=list(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
