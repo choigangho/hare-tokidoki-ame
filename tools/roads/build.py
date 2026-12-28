@@ -611,7 +611,8 @@ class Graph:
         # Share actual terminal sections after all local bank fits. At N224
         # the top landing of LN094 fixes the angle, not the descending strip.
         by={e['id']:e for e in self.edges}
-        from field import shrine_toe
+        from field import shrine_toe,pass_walk
+        pass_walk(by,nodes)
         shrine_toe(by,nodes)
         if 'road45:1' in by and 'LN094' in by:
             top=by['LN094']['rows'][-1]

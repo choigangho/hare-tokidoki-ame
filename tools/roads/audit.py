@@ -2211,6 +2211,7 @@ def check(d):
     high,low=by_id['LN091'],by_id['LN045']
     forks.extend([sh.Polygon(high['junction']),*bands(high)[1:],*bands(low)[:-1]])
     assert high['steps']==17 and low['steps']==10
+    assert max(ramp_grades(low['rows'][11:18]))<.36
     assert not any(r[7] for r in low['rows'][:7])
     assert all(r[7] for r in low["rows"][-11:-3])
     from survey import gsi
@@ -2532,7 +2533,16 @@ def check(d):
     lane=by_id['LN082']['rows']
     turn=by_id['LN148']['rows']
     assert lane[0][:3]+lane[0][5:7]+lane[0][3:5]==turn[0][:7]
-    assert turn[-1][:7]==by_id['LN126']['rows'][0][:7]
+    south=by_id['LN126']['rows']
+    assert turn[-1][:7]==south[0][:7]
+    assert max(ramp_grades(turn))<.25
+    for rows in (lane[:9][::-1]+turn[1:9],turn[-8:]+south[1:7]):
+        path=np.array(rows)
+        v=np.diff(path[:,:2],axis=0)
+        angles=np.unwrap(np.arctan2(v[:,1],v[:,0]))
+        assert max(abs(np.diff(angles)))<np.deg2rad(14)
+        for k in (3,5):
+            assert min(np.linalg.norm(path[:,:2]-path[:,k:k+2],axis=1))>.55
     assert np.ptp(np.array(lane)[:,2])<=.2
     assert ridge['rows'][1][2:5]==by_id['LN075']['rows'][-2][2:5]
     assert ridge['rows'][1][5:7]==lane[-2][5:7]

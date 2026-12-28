@@ -976,7 +976,7 @@ def ridge_lane(g):
     # The lane_net kicks count is generated from distance. The main
     # walk surface has a graded descent, not nine full-width risers.
     curve=[east[-1]]
-    for y,h in [(265.81,34.36),(265.20,34.19),(264.0,33.96),(263.3,33.87),
+    for y,h in [(265.81,34.498),(265.20,34.34),(264.0,34.025),(263.3,33.87),
                 (261.8,33.66),(260.9,33.55),(260.26,33.43)]:
         t=(y-266.2)/(257.64-266.2)
         x=234.34+t*(237.75-234.34)
@@ -986,7 +986,7 @@ def ridge_lane(g):
     curve.extend([section((238.85,260.23),(237.46,258.39),33.36),
                   section((238.96,259.98),(237.75,257.64),33.339)])
     move((238.9,259.17),curve[-1])
-    set_lane('LN148',curve,'GSI 2221 / main walk profile, grade estimated')
+    set_lane('LN148',curve,'GSI 2221 / main walk profile + DEM1 / two diagonal turns, grade estimated')
     arm=edges['LN126']
     arm['rows'][0]=curve[-1]
     arm['rows'].insert(1,section((239.45,260.08),(238.37,257.58),33.31))
@@ -1816,6 +1816,43 @@ def cemetery_ridge(g,nodes):
     out.update(rows=east+[r for r in out['rows'] if r[0]>394.0],
                source='field: N019/020/016, east_ridge + GSI 2221, eastern grade estimated',
                estimated=True)
+
+
+def pass_walk(edges,nodes):
+    """Turn the walking line inside the two diagonal cuts of LN148."""
+    from shapely import LineString
+    if 'LN148' not in edges:return
+    lane=edges['LN148']
+    def bend(left,right,start,stop,node):
+        # The wall corners on both sides are surveyed. Subdivide their
+        # straight edges and intersect the walking arc with each section.
+        a,b,c=np.array([left[start][:2],left[-1][:2],right[stop][:2]])
+        t=np.linspace(0,1,101)[:,None]
+        arc=LineString((1-t)**2*a+2*t*(1-t)*b+t*t*c)
+        def sample(rows,at_exit=False):
+            out=[rows[0].copy()]
+            for r,s in zip(rows,rows[1:]):
+                count=int(np.ceil(np.linalg.norm(np.subtract(s[:2],r[:2]))/.32))
+                for f in np.arange(1,count+1)/count:
+                    row=np.round((1-f)*np.array(r[:7])+f*np.array(s[:7]),3).tolist()
+                    hit=arc.intersection(LineString([row[3:5],row[5:7]]))
+                    if at_exit and f==1 and s is rows[-1]:
+                        row[:2]=s[:2]
+                    else:
+                        assert hit.geom_type=='Point' and not hit.is_empty
+                        row[:2]=np.round(hit.coords[0],3).tolist()
+                    out.append(row+[0,1])
+            return out
+        before=sample(left[start:])
+        after=sample(right[:stop+1],at_exit=True)
+        after[0][:2]=before[-1][:2]
+        nodes[node][:2]=before[-1][:2]
+        left[start:]=before
+        right[:stop+1]=after
+    west=edges['LN082']['rows'][::-1]
+    bend(west,lane['rows'],-3,2,lane['nodes'][0])
+    edges['LN082']['rows']=west[::-1]
+    bend(lane['rows'],edges['LN126']['rows'],-3,4,lane['nodes'][1])
 
 
 def shrine_toe(edges,nodes):
