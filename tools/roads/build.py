@@ -166,8 +166,16 @@ class Graph:
         if key=='LN025':
             import locked
             turn=locked.constants('shrine_corner',{'LEVEL_X','LEVEL_Z'})
-            mask=p[:,0]<321.8
-            h[mask]=np.interp(p[mask,0],turn['LEVEL_X'],turn['LEVEL_Z'])
+            # N033/032: the paving continues past the end of shrine_corner.
+            # The high north DEM samples include the wall and side stairs.
+            # Use the centre east of the wall spike and return to the
+            # original profile at the first shallow crest, not in one cut.
+            x=p[:,0]
+            match=np.argmin(abs(x-340.73))
+            mask=x<x[match]
+            h[mask]=np.interp(x[mask],
+                [*turn['LEVEL_X'],324.,329.1,333.5,337.,x[match]],
+                [*turn['LEVEL_Z'],23.39,23.17,23.19,23.18,h[match]])
             h[-1]=z1
         if key=='LN112':
             import locked
@@ -637,7 +645,7 @@ class Graph:
             if key=='LN013':
                 e['width_source']+=' + summit.FORK_TREAD'
                 e['height_source']+=' + summit.FORK'
-            if key=='LN025':e['height_source']='shrine_corner.LEVEL_Z + DEM1'
+            if key=='LN025':e['height_source']='shrine_corner.LEVEL_Z + N032/033 paved lane, DEM1 transition estimated'
             if key=='tile-s':e['height_source']='cf7d39a4 walk.bin + school_pass.ALLEY_Z'
             if key.startswith(('osm_307662526.','osm_307662550.')):
                 e['width_source']='GSI 2221 + estimated stair margins'

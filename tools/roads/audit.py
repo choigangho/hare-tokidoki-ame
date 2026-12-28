@@ -3132,6 +3132,16 @@ def check(d):
         assert np.isin(r[:,7],[0,1]).all(),e['id']
         assert int(r[1:,7].sum())==e['steps'],e['id']
         assert np.all(abs(np.diff(r[:,2])[r[1:,7]==1])<=.30001),e['id']
+        # A near-vertical strip between height sources is still a continuous
+        # mesh and can pass the per-frame step check. Exclude junction guides.
+        floor_rows=r[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None]
+        run=np.linalg.norm(np.diff(floor_rows[:,:2],axis=0),axis=1)
+        rise=np.abs(np.diff(floor_rows[:,2]))
+        ramp=floor_rows[1:,7]==0
+        assert np.all(rise[ramp]<=run[ramp]+.001),e['id']
+        if e['id']=='LN025':
+            seam=(floor_rows[1:,0]>=319)&(floor_rows[1:,0]<=330)
+            assert np.all(ramp[seam]) and np.all(rise[seam]<.11*run[seam])
         # Even the highest of the surrounding grid vertices must be below
         # the walking surface. Do not compare to terrain cutouts as DEM truth.
         x,y=((r[:,:2]-d['ground']['origin'])/d['ground']['spacing']).astype(int).T
