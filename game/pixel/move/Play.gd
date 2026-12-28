@@ -17,6 +17,7 @@ var next_turn := 1.
 var fighting := false
 var riding := false
 var clock := 0.
+var plain := false           # 불꽃과 흔들림 없이(원본과 견줄 때)
 var staged := false          # 놀이 대본이 자리를 정한 장면
 var slow := 1.              # 느린 순간
 var slow_for := 0.

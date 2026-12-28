@@ -8,6 +8,7 @@ extends RefCounted
 ##   walk   [초, 다가가는 법, 미터]           둘이 함께 나기가 보는 쪽으로 밀려간 거리
 ##   yaw    [초, 다가가는 법, 도]             나기가 몸을 돌린 정도(0 이면 상대를 본다)
 ##   touch  [시작, 끝, 누구, 손, 상대 뼈]     그동안 손을 그 뼈에 갖다 댄다
+##   track  plays 폴더의 자료 이름            초마다 잰 두 사람의 자리와 자세를 그대로 튼다(n, f, gap, walk, yaw 대신)
 ##   on     [초, 무엇, …]                    hit 뼈,세기 / guard 뼈 / air / slow 빠르기,길이 / ground / end / toss 앞,위 / worn / prop 차례 / wake / next 장면,때
 const Moves := preload("res://pixel/move/Moves.gd")
 const Acts := preload("res://pixel/move/Acts.gd")      # 장면째 짠 합
@@ -124,6 +125,8 @@ var left := Vector3.LEFT       # axis 의 왼쪽
 var hung: Array[Node3D] = []   # 멈춘 시간 속의 다른 사람들
 var waked := false
 var walking := {}
+var tape := {}                 # track 자료
+var off0 := Vector3.ZERO
 
 static func said(what: String) -> Dictionary: return Acts.LIST[what]
 
@@ -134,6 +137,26 @@ static func bake(what: String) -> Dictionary:
 	got.on = s0.on.duplicate(); got.on.sort_custom(func(a: Array,b: Array) -> bool: return a[0]<b[0])
 	made[what] = got
 	return got
+
+## 잰 자료: 칸마다 [가로, 깊이, 방향, 자세 마흔여덟 칸]. 가로는 화면 오른쪽, 깊이는 눈 쪽이 +
+static var tracks := {}
+static func reel(what: String) -> Dictionary:
+	if not tracks.has(what): tracks[what] = JSON.parse_string(FileAccess.get_file_as_string("res://pixel/move/plays/%s.json"%what))
+	return tracks[what]
+static func frame(rows: Array,x: float) -> PackedFloat32Array:
+	var i := clampi(int(x),0,rows.size()-1); var j := mini(i+1,rows.size()-1); var k := clampf(x-i,0.,1.); var out := PackedFloat32Array()
+	for c in rows[i].size(): out.append(lerpf(rows[i][c],rows[j][c],k))
+	return out
+
+## 자료의 자리를 마을 자리로. 눈은 axis 의 왼쪽에 있고 상대는 화면 왼쪽이다
+func place(x: float,z: float) -> Vector3: return at-axis*(x-tape.n[0][0])+left*(z-tape.n[0][1])
+func replay(since: float) -> void:
+	for w: Node3D in [n,f]:
+		if w==f and (ending or loose): continue
+		var r := frame(tape["n" if w==n else "f"],t*tape.fps); var to := -axis*sin(r[2])+left*cos(r[2])
+		var there := place(r[0],r[1])+(off0*since if w==f else Vector3.ZERO)
+		w.position = Vector3(there.x,w.position.y,there.z); w.position.y = w.floor_y(); w.yaw = atan2(to.x,to.z)+(yaw0*since if w==n else 0.)
+		w.puppet.pose = r.slice(3)
 
 static func value(keys: Array,x: float) -> float:
 	var i := 0
@@ -161,10 +184,13 @@ func begin(g: Node3D,foe: Node3D,what: String,from := 0.) -> void:
 	yaw0 = angle_difference(atan2(axis.x,axis.z)+deg_to_rad(value(s.yaw,t)),n.yaw)
 	side = axis.cross(Vector3.UP); if side.dot(g.cam.position-n.position)<0.: side = -side
 	left = Vector3.UP.cross(axis)
+	if s.has("track"):
+		tape = reel(s.track); var r := frame(tape.n,t*tape.fps); var to := -axis*sin(r[2])+left*cos(r[2]); yaw0 = 0. if game.staged else angle_difference(atan2(to.x,to.z),n.yaw)
+		r = frame(tape.f,t*tape.fps); off0 = Vector3.ZERO if game.staged else (f.position-place(r[0],r[1]))*Vector3(1,0,1)
 	n.side_on = side
 	for w: Node3D in [n,f]:
 		w.state = "cine"; w.stop = 0.; w.speed = Vector3.ZERO; w.knock = Vector3.ZERO; w.jolt = 0.
-		w.puppet.extra = Vector3.ZERO; w.puppet.lean = Vector3.ZERO; w.puppet.hold(.16); w.move = {}; w.title = ""
+		w.puppet.extra = Vector3.ZERO; w.puppet.lean = Vector3.ZERO; w.puppet.hold(0. if tape.size() and game.staged else .16); w.move = {}; w.title = ""
 	n.target = f; n.counter = 0.; f.open = 0.
 	if g.turn==f: g.turn = null
 	var on: Array = bake(name).on
@@ -173,10 +199,13 @@ func begin(g: Node3D,foe: Node3D,what: String,from := 0.) -> void:
 	n.bout = self; n.rival = f
 	n.cine = {"run":step}
 	if s.has("props") and from<.5: props()
-	if s.has("cam"): film()
+	if s.has("cam") or tape.size(): film()
 
 ## 정해 둔 눈 자리로 찍는다. 눈이 벽 속이면 평소 눈 그대로 둔다
 func film() -> void:
+	if tape.size():
+		var eye := place(tape.eye[0],tape.eye[2])+Vector3(0,tape.eye[1],0); var to := place(tape.look[0],tape.look[2])+Vector3(0,tape.look[1],0)
+		game.cam.shots.clear(); game.cam.shot(99.,func(_x: float) -> Array: return [eye,to,tape.fov]); return
 	for k: Array in s.cam:
 		if k[0]>=t and game.yard.push(spot(k,2),.15)[1]!=Vector3.ZERO: return
 	game.cam.shots.clear()
@@ -230,21 +259,23 @@ func step(d: float) -> void:
 		if t>=s.link[piece][1]: return leave()
 	t += d
 	var b := bake(name); var since: float = maxf(0.,1.-smoothstep(0.,.28,t-t0))
-	# 자리
-	var here := at+axis*value(s.walk,t)
-	n.yaw = atan2(axis.x,axis.z)+deg_to_rad(value(s.yaw,t))+yaw0*since
-	n.position = Vector3(here.x,n.position.y,here.z); n.position.y = n.floor_y()
-	if not ending and not loose:
-		var way := axis.rotated(Vector3.UP,deg_to_rad(value(s.round,t))) if s.has("round") else axis
-		var there := here+way*(value(s.gap,t)*wide()+gap0*since)
-		f.position = Vector3(there.x,f.position.y,there.z); f.position.y = f.floor_y()+(value(s.lift,t) if s.has("lift") else 0.)
-		if s.has("flip"): f.puppet.extra = Vector3(deg_to_rad(value(s.flip,t)),0,0)
-		f.yaw = lerp_angle(f.yaw,atan2(-way.x,-way.z),1.-exp(-d*14.))
-		pace(f,"f",b.f)
-		for w: Node3D in [n,f]:                      # 벽에 닿으면 둘이 함께 밀린다
-			var p: Array = game.yard.push(w.position,w.wide*w.size)
-			if p[1]!=Vector3.ZERO: at += (p[0]-w.position)*Vector3(1,0,1)
-	pace(n,"n",b.n)
+	if tape.size(): replay(since)
+	else:
+		# 자리
+		var here := at+axis*value(s.walk,t)
+		n.yaw = atan2(axis.x,axis.z)+deg_to_rad(value(s.yaw,t))+yaw0*since
+		n.position = Vector3(here.x,n.position.y,here.z); n.position.y = n.floor_y()
+		if not ending and not loose:
+			var way := axis.rotated(Vector3.UP,deg_to_rad(value(s.round,t))) if s.has("round") else axis
+			var there := here+way*(value(s.gap,t)*wide()+gap0*since)
+			f.position = Vector3(there.x,f.position.y,there.z); f.position.y = f.floor_y()+(value(s.lift,t) if s.has("lift") else 0.)
+			if s.has("flip"): f.puppet.extra = Vector3(deg_to_rad(value(s.flip,t)),0,0)
+			f.yaw = lerp_angle(f.yaw,atan2(-way.x,-way.z),1.-exp(-d*14.))
+			pace(f,"f",b.f)
+			for w: Node3D in [n,f]:                      # 벽에 닿으면 둘이 함께 밀린다
+				var p: Array = game.yard.push(w.position,w.wide*w.size)
+				if p[1]!=Vector3.ZERO: at += (p[0]-w.position)*Vector3(1,0,1)
+		pace(n,"n",b.n)
 	for o in hung:
 		o.yaw += d*.03
 		if o.position.y>o.floor_y()+.2: o.position.y -= d*.05
@@ -273,6 +304,7 @@ func hands() -> void:
 		me.puppet.reach[h[3]] = [to,w*.95]
 
 func event(e: Array) -> void:
+	if tape.size() and game.plain and e[1]!="next": return      # 원본과 견줄 때는 효과 없이
 	match e[1]:
 		"air": game.sound("whoosh",f.position,-9.,.9)
 		"slow": game.slowly(e[2],e[3])
@@ -288,6 +320,9 @@ func event(e: Array) -> void:
 			game.sound("thud" if k==0 else ("hit_big" if k>1 else "hit"),p,[-8.,-3.,-3.,2.][k],game.dice.randf_range(.94,1.1))
 			if k==3: game.over.impact(2.); game.fx.ring(p,2.6,.35,Color(1.,.72,.35),to)
 			f.hp = maxf(1.,f.hp-[0.,4.,7.,20.][k]); f.plate.emission_energy_multiplier = 1.2*k
+		"land":      # 자료 속 때림: 멈칫은 이미 박자에 들어 있어 소리와 불꽃만
+			var p: Vector3 = f.puppet.spot(e[2])-axis*.12; game.fx.flash(p,e[3]); game.fx.burst(p,axis+Vector3(0,.4,0),14,6.); game.sound("hit_big" if e[3]>1. else "hit",p,-3.); f.hp = maxf(1.,f.hp-6.)
+		"drop": game.fx.dust(f.position,10,1.4,.6); game.sound("thud",f.position,-4.)
 		"ground": game.ground_hit(f.position-axis*.95,1.)
 		"end":
 			ending = true; f.state = "free"
@@ -326,7 +361,7 @@ func leave() -> void:
 	for w: Node3D in [n,f]:
 		for k: String in ["l","r"]: w.puppet.reach[k][1] = 0.
 	wake()
-	if s.has("cam") and game.cam.shots.size(): game.cam.done()
+	if (s.has("cam") or tape.size()) and game.cam.shots.size(): game.cam.done()
 	if f.state=="cine": f.state = "free"
 	n.bout = null; n.state = "free"; n.speed = Vector3.ZERO; n.linger = 1.
 	if not loose: n.rival = null

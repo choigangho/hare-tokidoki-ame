@@ -1,0 +1,1 @@
+H at:-14,-6,60.6,90 .1 foes:1,0 .3 plain scene:frozen,270 2.2 end
