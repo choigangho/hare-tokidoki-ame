@@ -79,7 +79,7 @@ def continuous(g):
         r[2]=round(float(height(x)),3)
     # The wall turns north at the lane mouth, not at the OSM vertex.
     uphill=by['osm_680062782.0']
-    arm=junction(g,turn[:3],[[416.65,204.61],[418.34,205.73],[419.57,205.08],
+    arm=junction(g,turn[:3],[[417.16,204.46],[418.49,204.91],[419.57,205.08],
                             [419.57,203.39],[417.85,202.76],[416.97,203.98]],
                  'F151 / GSI 2221, wall-side grade estimated from DEM1')
     climb=[r for r in uphill['rows'] if r[1]>205.6]
@@ -89,7 +89,22 @@ def continuous(g):
         u=(y-205.17)/(211-205.17)
         r[2]=round(12.51+(r[2]-12.51)*u*(2-u),3)
         r[:2]=np.round(np.mean([r[3:5],r[5:7]],axis=0)*(1-u)+np.array(r[:2])*u,3).tolist()
-    arm(uphill,0,climb,uphill['nodes'][1])
+    # F148 west: the near edge runs obliquely across the opening.
+    # A low first lip under the sign precedes the higher stone faces.
+    # The wall obscures the top, retain the survey there.
+    foot=[section([x,y],[u,v],z,step) for x,y,u,v,z,step in [
+        (417.09,204.71,418.36,205.08,12.608,1),
+        (416.94,204.98,418.18,205.36,12.749,1),
+        (416.79,205.24,418.02,205.64,12.903,1),
+        (416.65,205.49,417.88,205.93,13.056,1),
+        (416.52,205.75,417.75,206.22,13.218,1),
+        (416.35,206.11,417.62,206.56,13.249,0),
+        (416.11,206.49,417.50,206.94,13.321,0),
+        (415.79,206.93,417.31,207.46,13.421,0),
+        (415.45,207.32,417.10,208.01,13.544,0)]]
+    arm(uphill,0,foot+[r for r in climb if r[1]>207.9],uphill['nodes'][1])
+    uphill.update(kind='계단',steps=5)
+    uphill['source']+=' / F148 west stone lips; heights and hidden return estimated'
     provenance=rest['source']
     arm(rest,2,[cross(x) for x in np.linspace(420,421.75,5)]+tail,rest['nodes'][1])
     rest['source']+=' / '+provenance

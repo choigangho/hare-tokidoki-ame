@@ -1154,6 +1154,9 @@ def check_lane413(by):
     clear=np.linalg.norm(low[:,3:5]-low[:,5:7],axis=1)
     assert np.all((clear>.70)&(clear<.85))
     assert not link['steps'] and not any(r[7] for r in hill['rows'] if r[1]<280)
+    throat=stairs[:-1][stairs[:-1,1]<273]
+    assert len(throat)>15 and max(ramp_grades(throat))<.35
+    assert np.all(np.diff(throat[:,2])<0)
     assert up['steps'] and down['steps'] and up['rows'][-1][2]>up['rows'][0][2]>down['rows'][-1][2]
     pieces=[]
     for e in (west,link,east,hill,up,down):
@@ -3181,7 +3184,22 @@ def check(d):
     uphill=np.array(by_id['osm_680062782.0']['rows'])
     mid=np.argmax(uphill[:,6])
     assert np.max(np.abs(uphill[2:,:2]-(uphill[2:,3:5]+uphill[2:,5:7])/2))<.001
-    assert np.min(np.linalg.norm(uphill[2:,:2]-uphill[2:,5:7],axis=1))>.75
+    # The narrow stone opening visible from F148 is distinct from
+    # the wider path higher up. Check both, including the first lip.
+    half=np.linalg.norm(uphill[1:,:2]-uphill[1:,5:7],axis=1)
+    assert half[:9].min()>.59 and half[9:].min()>.75
+    assert np.flatnonzero(uphill[:,7]).tolist()==[2,3,4,5,6]
+    assert .08<uphill[2,2]-uphill[1,2]<.12
+    assert max(ramp_grades(uphill[6:16]))<.31
+    # Calibrated F148 270° west, 640px / 90°. Check both endpoints
+    # against the visible bottom corners, not only the midpoint.
+    angle=np.radians(281.7)
+    forward=np.array([np.sin(angle),np.cos(angle)])
+    delta=uphill[2,3:7].reshape(2,2)-[422.1,204.13]
+    z=delta@forward
+    image=320+320*np.column_stack((delta@(forward[::-1]*[1,-1]),
+                                    np.full(2,14.23-uphill[1,2])))/z[:,None]
+    assert min(z)>0 and np.max(abs(image-[[292,431],[333,464]]))<7
     inside=uphill[mid-5:mid+6,3:5]
     assert (np.diff(inside,axis=0)@(inside[-1]-inside[0])>0).all()
     for owner in patches:
