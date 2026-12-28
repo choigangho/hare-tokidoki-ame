@@ -47,13 +47,13 @@ python3 tools/roads/tiles.py "$cache" west
 python3 tools/roads/tiles.py "$cache" east
 python3 tools/roads/network.py "$cache" east
 python3 tools/roads/inspect_roads.py "$cache"
-python3 tools/roads/audit.py
+python3 tools/roads/audit.py --edge-cache "$cache"
 python3 tools/roads/atlas.py "$cache"
 godot --headless --path game --script res://road_lab/check.gd
 python3 tools/agent/render.py --resolution 760x480 --script res://road_lab/shot.gd -- "$cache"
 ```
 
-사진을 받지 않고도 저장소의 JSON으로 audit.py와 보행 검사를 실행할 수 있다. inspect_roads.py의 단면은 갈색이 원 지형, 파란색이 길이다. 첫 칸 비교의 기존 길은 world_v11의 지도 자료라 구역별 덧댐이 전부 들어간 최종 렌더와 다를 수 있다.
+캐시가 없을 때는 `python3 tools/roads/audit.py`로 기본 검사를 한다. 이때 지리원 길 가장자리 대조는 기존 마을 자료만 쓴다. `--edge-cache`를 주면 동쪽 벡터 타일도 대조하고 필요한 타일이 없으면 중단한다. 사진을 읽거나 내려받지 않는다. inspect_roads.py의 단면은 갈색이 원 지형, 파란색이 길이다. 첫 칸 비교의 기존 길은 world_v11의 지도 자료라 구역별 덧댐이 전부 들어간 최종 렌더와 다를 수 있다.
 
 ## 출처
 

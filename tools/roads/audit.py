@@ -3924,6 +3924,61 @@ def survey_region():
     return sh.box(-26,-56,380,340)|sh.box(370,100,930,640)
 
 
+def edge_gaps(index,lines):
+    # Clip each source independently. Noding nearly coincident updates
+    # together would split a long omission into many tiny fragments.
+    region=survey_region()
+    raw=[sh.LineString(t) for t in lines if len(t)>1]
+    traces=sh.line_merge(sh.union_all(raw) & region)
+    for line in [*sh.get_parts(traces),*sh.get_parts(sh.intersection(raw,region))]:
+        if line.length<4:continue
+        hits=index.query(line,predicate='dwithin',distance=1.25)
+        cover=sh.union_all(index.geometries[hits]).buffer(1.25,quad_segs=10)
+        for gap in sh.get_parts(line-cover):
+            if gap.length>=4:yield gap
+
+
+def check_map_edges(data,cache=None):
+    """Look for unmodelled spurs, including those with no centreline."""
+    from survey import gsi
+    sources=[gsi]
+    if cache is not None:
+        from tiles import squares,tile,more
+        required={(int(i)//4,int(j)//4) for x,y in squares(True)
+                  for a in (x,x+100) for b in (y,y+100) for i,j in [tile(a,b,18)]}
+        for x,y in required:
+            path=cache/f'experimental_bvmap_16_{x}_{y}.pbf'
+            assert path.is_file() and path.stat().st_size>0,path
+        sources.append(more(cache))
+    # Limits are the bounding boxes and longest individual unmatched
+    # line lengths from the reinspection in SURVEY.md. Closed edges
+    # may include both banks. They do not measure missing route length.
+    reviewed=[
+        ('N048',42,222,48,228,8.1),
+        ('LN036',126,183,140,202,23.3),
+        ('N098',170,188,174,193,4.8),
+        ('gym',246,184,269,194,24.3),
+        ('LN112',313,169,318,180,10.0),
+        ('F117',496,241,505,247,17.7),
+        ('EPB_0179',507,268,529,279,40.8),
+        ('EPB_1047',749,514,759,518,10.8)]
+    index=pavement_index(data['edges'])
+    seen={}
+    pending=set()
+    for layer in sources:
+        for code in ('2201','2221'):
+            assert layer[code],code
+            for gap in edge_gaps(index,layer[code]):
+                for name,x,y,u,v,limit in reviewed:
+                    if code=='2221' and sh.box(x,y,u,v).covers(gap) and gap.length<=limit:
+                        seen[name]=max(seen.get(name,0),round(gap.length,2))
+                        break
+                else:
+                    pending.add((code,tuple(round(v,2) for v in gap.bounds),round(gap.length,2)))
+    assert not pending,('review GSI edges',sorted(pending))
+    print('GSI edge sheets',len(sources),'reviewed gaps (m)',seen)
+
+
 def ledger(d):
     # Spatial correspondence does not prove access. Keep the residuals reviewable.
     region=survey_region()
@@ -4015,5 +4070,10 @@ def ledger(d):
 
 if __name__=='__main__':
     data=read(Path(__file__).with_name('roads.json'))
+    import argparse
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--edge-cache',type=Path,help='include cached GSI tiles for the east extension')
+    args=parser.parse_args()
     check(data)
+    check_map_edges(data,args.edge_cache)
     Path(__file__).with_name('coverage.csv').write_text(ledger(data))
