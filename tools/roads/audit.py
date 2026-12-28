@@ -1546,8 +1546,38 @@ def check_cross502(by):
 
 
 def check_f078(by):
-    court,north,west,steps,hall=[by[k] for k in ('osm_307662554.0','osm_307662546.0',
+    court,north,west,steps,hall=[by[k] for k in ('osm_307662554.0','F058:yard',
                                               'osm_403822728.0:2','osm_307662550.0','F072:hall')]
+    fork=by['F058:steps']
+    upper=by['osm_307662546.0']
+    assert upper['nodes'][1]==north['nodes'][0]==fork['nodes'][0]
+    assert fork['steps']==9 and not upper['steps'] and not north['steps']
+    # F058 h000, two columns away from the obscured left side.
+    climb=np.asarray(fork['rows'])
+    lips=climb[climb[:,7]==1]
+    assert len(lips)==9 and np.linalg.norm(climb[-1,:2]-lips[-1,:2])>.7
+    yaw=np.radians(2.82)
+    ends=lips[:,3:7].reshape(-1,2,2)-[450.515,306.877]
+    depth=ends@[np.sin(yaw),np.cos(yaw)]
+    x=320+320*(ends@[np.cos(yaw),-np.sin(yaw)])/depth
+    y=320+320*(25.74-lips[:,2:3])/depth
+    for col,lines in [(185,[398,389,379,371,362,353,345,339,333]),
+                      (250,[391,383,376,368,359,353,346,340,334])]:
+        t=(col-x[:,0])/(x[:,1]-x[:,0])
+        assert np.all((t>0)&(t<1))
+        error=y[:,0]+t*(y[:,1]-y[:,0])-lines
+        assert max(abs(error))<4
+    # F055 to F058: the two bends do not start at the same station.
+    run=np.asarray(upper['rows'])
+    assert not run[8:-2,8].any()
+    for col,bank in [(3,[(458.434,322.481),(454.319,314.828),(452.039,308.668)]),
+                     (5,[(457.313,323.574),(451.383,312.589),(450.297,310.246)])]:
+        line=sh.LineString(bank)
+        assert max(line.distance(sh.Point(p)) for p in run[8:-1,col:col+2])<.012
+    assert max(ramp_grades(run[7:-1]))<.30
+    assert np.ptp(run[2:14,2])<.13
+    assert run[17,2]-run[28,2]>1
+    assert np.all(np.diff(run[:,2])<=0)
     assert court['nodes'][0]==west['nodes'][1]==north['nodes'][1]==hall['nodes'][0]
     assert court['rows'][-1]==steps['rows'][0]
     assert not court['steps'] and steps['steps']==22
@@ -4252,7 +4282,7 @@ def check(d):
     assert by_id['grove:foot']['steps']+by_id['road23:0']['steps']==47
     assert forest['rows'][-1][3:7]==[-8.66,163.94,-8.66,163.45]
     assert forest['estimated'] and not forest['rows'][-1][7]
-    assert len(patches)==315 and 'junction' in by_id['osm_683812576.0:lower']
+    assert len(patches)==316 and 'junction' in by_id['F058:steps'] and 'junction' in by_id['osm_683812576.0:lower']
     # Harbour junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -4467,6 +4497,7 @@ def check(d):
         expected.update({"osm_234829113.0:0":4,"osm_1463673888.0:shelf":2})
         expected.update({'F060:rise':3,'F060:drive':3,'F047:limit':3,'F066:entry':4,'F066:west-end':3,'rail:stone':3,'LN004':3,'LN028':3,'road14':3,'road14:hotel':3})
         expected.update({"harbour555:row":3,"harbour555:shore":3})
+        expected["F058:steps"]=3
         expected["road23:0"]=3
         mouths=[e['mouth' if e['nodes'][0]==n else 'end_mouth'] for e in arms]
         assert len(arms)==expected.get(owner['id'],4) and sorted(mouths)==sorted(owner['open_sides'])
