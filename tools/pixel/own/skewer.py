@@ -12,6 +12,7 @@ from uta import rub
 
 for names, how in (("cedar", (.35, .95, .85)), ("wood", (.4, 1.0, .95)), ("beam", (.4, .9, .9)), ("soot", (.5, .95, .85)), ("ceil", (.45, .9, .9)), ("floor", (.55, .85, .8)), ("wall", (.6, 1.0, .85)), ("tatami", (.5, .95, 1.2)), ("tile", (.4, 1., .8)), ("counter", (.3, 1.05, .95)), ("tin", (.25, 1.05, .8)), ("duct", (.25, 1.1, .75)), ("greasy", (.2, 1., .9))):
     HUSH["yt_" + names] = how
+for n in range(10): HUSH[f"yt_menu{n}"] = (.1, .82, .95)       # 등 바로 곁에 걸려 하얗게 날아가지 않게
 
 
 def grease(c, x, y, w, h, n, long=9):
@@ -56,9 +57,9 @@ def shell():
 
 def metal():
     c = Canvas(64, 48, "s4", 1820)                                                        # 후드의 함석: 이어 붙인 판, 대갈못, 갈색 기름때
-    for x in (0, 32): c.fade(x, 0, 16, 48, 1, .7, 0, across=True); c.fade(x + 16, 0, 16, 48, -1, 0, .7, across=True); c.rect(x, 0, T * 2, 48, "s2"); c.rect(x + T * 2, 0, T, 48, "s6"); [c.rect(x + 1.4, y, .8, .8, "s5") or c.rect(x + 1.4, y + .5, .8, T, "k2") for y in range(2, 48, 5)]
-    [c.shift(c.d.uniform(0, 60), c.d.uniform(0, 47), c.d.uniform(2, 9), T, c.d.choice([1, -1])) for _ in range(110)]; c.fade(0, 20, 64, 28, -1, 0, .8)
-    [c.rect(c.d.uniform(0, 63), 47 - abs(c.d.gauss(0, 12)), T, T, c.d.choice(["o1", "w2", "o2", "w1"])) for _ in range(900)]; grease(c, 0, 14, 64, 34, 46, 14); c.save("yt_tin", .8)
+    for x in (0, 32): c.shift(x + 3, 0, 5, 48, 1); c.shift(x + 9, 0, 1, 48, 1); c.shift(x + 26, 0, 6, 48, -1); c.rect(x, 0, T * 2, 48, "s2"); c.rect(x + T * 2, 0, T, 48, "s6"); [c.rect(x + 1.4, y, .8, .8, "s5") or c.rect(x + 1.4, y + .5, .8, T, "k2") for y in range(2, 48, 5)]
+    [c.shift(c.d.uniform(0, 60), c.d.uniform(0, 47), c.d.uniform(2, 9), T, c.d.choice([1, -1])) for _ in range(36)]; c.fade(0, 30, 64, 18, -1, 0, .7)
+    [c.rect(c.d.uniform(0, 63), 47 - abs(c.d.gauss(0, 12)), T, T, c.d.choice(["o1", "w2", "o2", "w1"])) for _ in range(380)]; grease(c, 0, 22, 64, 26, 34, 14); c.save("yt_tin", .45)
     c = Canvas(64, 24, "w1", 1821)                                                        # 후드 안쪽: 검게 눌어붙은 기름과 비스듬한 거름판
     for x in np.arange(0, 64, 3.2): c.rect(x, 0, 1.6, 24, "s3"); c.rect(x, 0, T, 24, "s5"); c.rect(x + 1.6, 0, 1.6, 24, "k0"); c.fade(x, 10, 1.6, 14, -1, 0, .9)
     for x in (0, 21.4, 42.8): c.edge(x, 0, 21.2, 24, "s5", "k0", T * 2); c.rect(x + 8.6, 18, 4, .8, "s5"); c.rect(x + 8.6, 18.8, 4, T, "k0")

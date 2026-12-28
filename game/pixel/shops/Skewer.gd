@@ -517,8 +517,8 @@ func ground_(_node: Node3D) -> void:
 	slab("yt_wood",Vector3(.62,2.40,-2.90),Vector3(.03,.03,3.0))
 	for i in 10:
 		town.crate("yt_menu%d"%i,"yt_wall",Vector3(.60,1.66,-1.60-i*.29),.006,-PI*.5)
-	hung(Vector3(.30,1.98,-2.1),LID-.02,1.0,3.0,true)
-	hung(Vector3(.30,1.98,-3.7),LID-.02,.9,3.0)
+	hung(Vector3(-.10,2.02,-2.1),LID-.02,.95,3.0,true)
+	hung(Vector3(-.10,2.02,-3.7),LID-.02,.85,3.0)
 	# 부엌 뒤 선반
 	for k: Array in [[1.20,0],[1.62,1],[2.04,2]]:
 		slab("yt_wood",Vector3(HALF-.16,k[0],-3.6),Vector3(.30,.035,2.9))

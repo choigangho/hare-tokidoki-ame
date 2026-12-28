@@ -302,11 +302,17 @@ func front_(node: Node3D) -> void:
 	town.lamp(Vector3(-2.2,1.9,1.1),"ffdcae",.7,2.4)
 	# 지붕 너머 감나무와 빨래
 	var e: Vector2 = town.extent("dg_kaki1")
-	once("dg_kaki1",Vector3(-2.7,6.3,-6.4),Vector3.RIGHT,Vector3.DOWN,e*1.05)
-	for x: float in [.6,2.5]:
-		bar(Vector3(x,3.6,-4.6),Vector3(x,5.55,-4.6),.05,"dg_beam")
-	wash = piece(Vector3(1.55,5.5,-4.6),0.,func() -> void:
-		var l: Vector2 = town.extent("dg_laundry")*1.35
+	once("dg_kaki1",Vector3(-2.95,9.0,-6.6),Vector3.RIGHT,Vector3.DOWN,e*1.45)
+	# 지붕에 얹은 빨래 너는 마루
+	slab("dg_beam",Vector3(2.12,3.62,-1.9),Vector3(1.6,.05,1.3))
+	for x: float in [1.36,2.88]:
+		for z: float in [-1.3,-2.5]:
+			bar(Vector3(x,3.0,z),Vector3(x,3.64,z),.06,"dg_beam")
+			bar(Vector3(x,3.64,z),Vector3(x,4.36 if z>-2. else 5.35,z),.05,"dg_beam")
+	bar(Vector3(1.36,4.30,-1.3),Vector3(2.88,4.30,-1.3),.04,"dg_beam")
+	bar(Vector3(1.36,4.0,-1.3),Vector3(2.88,4.0,-1.3),.03,"dg_beam")
+	wash = piece(Vector3(2.12,5.28,-2.5),0.,func() -> void:
+		var l: Vector2 = town.extent("dg_laundry")*1.2
 		once("dg_laundry",Vector3(-l.x*.5,0,0),Vector3.RIGHT,Vector3.DOWN,l))
 
 func bench(at: Vector3,w: float) -> void:
@@ -340,8 +346,9 @@ func shop_(_node: Node3D) -> void:
 	for j in 3:
 		var y := .84+j*.45
 		slab("dg_wood",Vector3(-1.89,y,BACK+.17),Vector3(1.86,.028,.28))
-		for i in 6:
-			jar(Vector3(-2.65+i*.305,y+.028,BACK+.17+.02*(i%2)),(i*3+j*5)%8,1.)
+		quiet(piece(Vector3.ZERO,0.,func() -> void:
+			for i in 6:
+				jar(Vector3(-2.65+i*.305,y+.028,BACK+.17+.02*(i%2)),(i*3+j*5)%8,1.)))
 	slab("dg_wood",Vector3(-1.89,.02,BACK+.20),Vector3(1.86,.80,.36))
 	for i in 3:
 		slab("dg_beam",Vector3(-2.50+i*.61,.12,BACK+.385),Vector3(.55,.60,.012))
@@ -402,11 +409,11 @@ func shop_(_node: Node3D) -> void:
 	lamp_(Vector3(1.35,2.0,-3.15),LID-.14,.55)
 	# 뒷마당에서 드는 볕. 병을 지난 빛은 빛판에 찍어 둔 색으로 퍼진다
 	ray = SpotLight3D.new()
-	ray.transform = Transform3D(Basis.IDENTITY,Vector3(-2.75,3.25,-8.2)).looking_at(Vector3(-1.20,.55,-2.6),Vector3.UP)
-	ray.light_color = Color("ffc486")
-	ray.light_energy = 11.
+	ray.transform = Transform3D(Basis.IDENTITY,Vector3(-2.55,5.55,-8.9)).looking_at(Vector3(-1.86,1.50,BACK),Vector3.UP)
+	ray.light_color = Color("fff2dc")
+	ray.light_energy = 15.
 	ray.spot_range = 12.
-	ray.spot_angle = 17.
+	ray.spot_angle = 10.5
 	ray.spot_attenuation = .1
 	ray.spot_angle_attenuation = .2
 	ray.light_projector = town.skin("dg_rays").get_shader_parameter("art")
@@ -532,7 +539,7 @@ func tick(delta: float,at: Vector3) -> void:
 	wash.rotation.x = .05+.16*gust*sin(now*1.7)
 	cat.scale = Vector3(1.,1.+.03*sin(now*1.5),1.)
 	tube_.light_energy = .45+.22*sin(floorf(now*4.)*12.9)*sin(floorf(now*4.)*3.7)
-	ray.light_energy = 11.*(1.+.05*sin(now*.5)+.03*sin(now*1.3))
+	ray.light_energy = 15.*(1.+.05*sin(now*.5)+.03*sin(now*1.3))
 
 func settle() -> void:
 	for side in 2:

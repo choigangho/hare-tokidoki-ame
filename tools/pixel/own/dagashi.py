@@ -100,12 +100,12 @@ def jars():
                 x = (i + (j % 2) * .5) * 1. + c.d.uniform(-.2, .2); k = c.d.choice(ks); g = 150 + c.d.randrange(80); yy = y + c.d.uniform(-.15, .15)
                 if n == 4: c.rect(x, yy - .2, 1.1, .4, k, g // 2)
                 else: c.ring(x, yy, .54, k[0] + str(max(0, int(k[1]) - 1)), k, g, S6 * 1.4); c.rect(x - .24, yy - .3, S6, S6, "s6", 240); c.rect(x + .1, yy + .2, S6 * 2, S6, k[0] + str(max(0, int(k[1]) - 1)), g // 2)
-        for x in (3.4, 13.2, 23.4): c.rect(x, .6, S6 * 2, 9.6, "s6", 200); c.rect(x + .7, 1, S6, 6, "b5", 120); c.rect(x + 4.4, 1.4, S6, 8.6, "b4", 90)      # 유리에 앉은 빛줄기
+        for x in (3.4, 13.2, 23.4): c.rect(x, .6, S6, 6.4, "s6", 170); c.rect(x + S6, 2.4, S6, 3, "s6", 200); c.rect(x + .7, 1, S6, 3, "b5", 100); c.rect(x + 4.4, 1.4, S6, 7.6, "b4", 80)      # 유리에 앉은 빛줄기
         [c.rect(0, y, 30, S6, "b4", 110) for y in (.1, 10.8)]; c.save(f"dg_jar{n}", .2)
     c = Canvas(12, 4, "s5", 1969); c.rect(0, 0, 12, T, "s6"); [c.rect(x, 0, T, 4, "s3") for x in np.arange(0, 12, .9)]; c.save("dg_lid", .4)
     # 병을 지난 볕이 바닥에 떨구는 색. 등의 빛판으로 쓴다
-    c = Canvas(48, 48, "k0", 1970, scale=6); hue = ["r4", "o4", "t4", "b5", "w4", "p2", "o5", "v4"]
-    c.rect(3, 9, 42, 30, "s6"); [c.rect(x, 9, 1.2, 30, "k0") for x in (3, 16.4, 30, 43.8)]
+    c = Canvas(48, 48, "k0", 1970, scale=6); hue = ["r3", "b4", "o4", "t4", "p1", "b5", "g5", "v4"]
+    c.rect(3, 9, 42, 30, "o3"); [c.rect(x, 9, 1.2, 30, "k0") for x in (3, 16.4, 30, 43.8)]
     for j in range(3):
         c.rect(3, 17.6 + j * 10, 42, 1.4, "k0")
         for i in range(7): x = 7 + i * 5.7; k = hue[(i * 3 + j * 5) % 8]; y = 10.4 + j * 10; c.rect(x - 2.2, y + 1.8, 4.6, 5.6, k); c.rect(x - 1.5, y + .9, 3.2, 1, k); c.rect(x - 1.2, y, 2.6, .9, "k1"); c.rect(x - 1.1, y + 2.6, .8, 3.4, "s6")
