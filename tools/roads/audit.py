@@ -3629,7 +3629,16 @@ def check(d):
             assert ramp[np.argmin(abs(run[:,1]-181.21))]>1.36
             assert ramp[np.argmin(abs(run[:,1]-177.82))]<.97
         else:
-            assert .4<strip['fraction']<.45
+            # N065: check the real ramp triangles including the short
+            # entrance from the three-way landing, not just the centre.
+            run=np.array(e['rows'][strip['first']-1:strip['last']+1])
+            frac=np.asarray(strip['fractions'])
+            assert np.all((frac[9:]>.4)&(frac[9:]<.45))
+            run[:,3:5]=run[:,5:7]+frac[:,None]*(run[:,3:5]-run[:,5:7])
+            assert max(ramp_grades(run))<.50
+            ends=run[1:6][:,[3,4,2]]
+            pixels=photo_pixels(ends,(82.72,195.59,76.16),313)
+            assert np.max(abs(pixels-[(355,525),(352,385),(283,299),(268,260),(241,224)]))<16
         assert all(strip['first']<=i<=strip['last'] for i,r in enumerate(e['rows']) if r[7])
         assert e['rows'][-1][3:7]==by_id[other]['rows'][-1][5:7]+by_id[other]['rows'][-1][3:5]
     assert by_id['LN060']['rows'][-1]==by_id['LN147']['rows'][0]

@@ -1245,8 +1245,8 @@ def vine(g):
             # decreasing skew. The side nearer the drain is a continuous ramp.
             assert len(rows)==3+cfg['count']
             rows[2:6]=[
-                section((81.48,195.44),(82.77,197.39),74.68,1),
-                section((80.90,195.79),(82.04,197.68),74.87,1),
+                section((81.47,195.517),(82.751,197.404),74.64,1),
+                section((80.90,195.74),(82.025,197.76),74.87,1),
                 section((80.06,195.94),(81.08,198.17),75.08,1),
                 section((79.38,196.15),(80.20,198.55),75.32,1),
                 section((78.68,196.60),(79.33,198.89),75.57,1)]
@@ -1269,7 +1269,14 @@ def vine(g):
                 span=np.linalg.norm(a-b)
                 rows[i]=section(a+(a-b)*change/span,b,r[2],r[7])
                 strip['fractions'].append(round((span*base_fraction+change)/(span+change),6))
-        views='N084 h000,h180,h225' if rev else 'N084 h000'
+        else:
+            # N065 h225: short first edge in front of the marker stone,
+            # wider second lip, then a pinch where the tree meets the bank.
+            strip=e['paved_strip']
+            base_fraction=strip.pop('fraction')
+            visible=[.465,.521,.419,.455,.41,.468,.50,.49,.46]
+            strip['fractions']=visible+[base_fraction]*(strip['last']-first+2-len(visible))
+        views='N084 h000,h180,h225' if rev else 'N065 h225'
         replace(e,rows,f'VineLane axis / {views} + N065 h180 / individual rises estimated')
         g.edges.append(e)
 
