@@ -4,6 +4,7 @@ extends Node3D
 ## x 동쪽, z 남쪽(항구 쪽).
 const LOW := -6.
 var walls: Array[Dictionary] = []      # rect, top
+var gates: Array[Dictionary] = []      # 가게 문 자리. 싸우는 동안은 막아 둔다
 var steps: Array[Dictionary] = []      # rect, y0(북쪽 끝), y1(남쪽 끝): 밟는 상자와 비탈판
 var stuff := {}                        # 재질별로 모아 한 번에 그린다
 var paint := {}
@@ -70,6 +71,9 @@ func push(p: Vector3,r: float) -> Array:
 		p.z += n.y*away
 		hit = Vector3(n.x,0,n.y)
 	return [p,hit]
+
+func shut(on: bool) -> void:
+	for g in gates: g.on = on
 
 func wall(x0: float,z0: float,x1: float,z1: float,top := 3.,low := 0.) -> Dictionary:
 	var w := {"rect":Rect2(x0,z0,x1-x0,z1-z0),"top":top,"low":low,"on":true}
@@ -235,6 +239,7 @@ func shop(x0: float,x1: float,north: bool,high: float,name: String,door := INF,w
 		for w: Array in [[x0,door-wide*.5],[door+wide*.5,x1]]:
 			block(Vector3((w[0]+w[1])*.5,1.2,z+s*t*.5),Vector3(w[1]-w[0],2.4,t),name)
 			wall(w[0],minf(z,z+s*t),w[1],maxf(z,z+s*t),high)
+		gates.append(wall(door-wide*.5,minf(z,z+s*t),door+wide*.5,maxf(z,z+s*t),high)); gates[-1].on = false
 		block(Vector3(cx,(high+2.4)*.5,z+s*t*.5),Vector3(x1-x0,high-2.4,t),name)
 		block(Vector3(cx,2.95,(z+back)*.5),Vector3(x1-x0-.1,.1,deep+.9),"c9bfae")
 		block(Vector3(cx,high-.05,(z+back)*.5),Vector3(x1-x0,.12,deep+1.),name)

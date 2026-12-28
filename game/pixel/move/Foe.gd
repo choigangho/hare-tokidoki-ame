@@ -8,6 +8,8 @@ var gone := 0.
 var open := 0.             # 빈틈이 남은 시간(이때 E)
 var plate: StandardMaterial3D
 var stroll := 0.
+var stuck := 0.
+var along_wall := Vector3.ZERO
 static var skins: Array[StandardMaterial3D] = []
 
 ## 눈앞을 막는 상대를 성기게 비치게 하는 것. 정해 둔 카메라 자리에서는 끈다.
@@ -93,6 +95,9 @@ func live(delta: float) -> void:
 
 func walk(v: Vector3,delta: float) -> void:
 	v.y = 0.
+	if stuck>0.:      # 벽에 걸리면 벽을 따라 돈다
+		stuck -= delta
+		var along := along_wall.cross(Vector3.UP); v = along*signf(along.dot(v)+.01)*maxf(v.length(),2.)
 	speed.x = lerpf(speed.x,v.x,1.-exp(-delta*7.)); speed.z = lerpf(speed.z,v.z,1.-exp(-delta*7.))
 	var s := Vector2(speed.x,speed.z).length()
 	if s<.35: guard(delta)
@@ -112,6 +117,7 @@ func take(kind: String,way: Vector3,pain: float,hold: float) -> void:
 	super(kind,way,pain,hold)
 
 func bumped(n: Vector3) -> void:
+	along_wall = n; stuck = .35
 	if state=="fly" and Vector2(speed.x,speed.z).length()>5.5:
 		game.crashed(self,n,Vector2(speed.x,speed.z).length())
 		speed = n*2.2+Vector3(0,1.5,0)

@@ -131,7 +131,7 @@ func _process(delta: float) -> void:
 	over.tick(delta)
 	if fighting:
 		over.tip("E  두 다리로 집기" if opened() else "")
-		if foes.all(func(f: Node3D) -> bool: return f.beaten and f.state in ["lie","out"]): fighting = false; over.tip("")
+		if foes.all(func(f: Node3D) -> bool: return f.beaten and f.state in ["lie","out"]): fighting = false; over.tip(""); yard.shut(false)
 
 ## 한 프레임에 여러 번 부르지 않게 박자를 센다
 func odd(every: float) -> bool:
@@ -158,6 +158,7 @@ func call_foes(many := 5,chief := true) -> void:
 		f.yaw = a+PI; f.wait = 1.+i*.8
 		add_child(f); foes.append(f)
 		fx.dust(f.position,10,1.6,.7,Color("5b566e"),1.2)
+	yard.shut(true)
 	fighting = true; next_turn = 1.3
 
 ## 한 번에 한 명씩 덤비게 차례를 준다
