@@ -41,16 +41,18 @@ def connect(g):
     flight=[section(p+t,p-t,seam[2]),
             section(apron[3:5],seam[3:5],seam[2])]
     for i,(x,y,dx,dy) in enumerate([
-        (315.72,281.98,.46,.10),(315.69,281.77,.46,.05),
-        (315.69,281.55,.46,.01),(315.71,281.34,.45,.04),
-        (315.75,281.13,.44,.11),(315.82,280.93,.42,.16),
-        (315.91,280.74,.40,.21),(316.02,280.55,.38,.25),
-        (316.15,280.37,.36,.28),(316.29,280.20,.34,.30),
+        (315.731,282.086,.46,.10),(315.70,281.876,.46,.05),
+        (315.69,281.654,.46,.01),(315.70,281.439,.45,.04),
+        (315.73,281.22,.44,.11),(315.79,281.007,.42,.16),
+        (315.88,280.803,.40,.21),(315.99,280.595,.38,.25),
+        (316.13,280.395,.36,.28),(316.28,280.21,.34,.30),
         (316.43,280.04,.33,.31),(316.57,279.89,.33,.31),
-        (316.72,279.73,.33,.31),(316.87,279.57,.33,.31),
-        (317.02,279.41,.32,.32),(317.18,279.26,.30,.34),
-        (317.36,279.13,.24,.38)],1):
-        h=seam[2]+(stair['z0']-seam[2])*i/17
+        (316.72,279.73,.33,.31),(316.87,279.57,.32,.32),
+        (317.02,279.41,.30,.34),(317.18,279.26,.27,.36),
+        (317.36,279.13,.216,.395)],1):
+        # DEM1 falls faster at the top. Keep the landing elevations,
+        # absorbing only part of the residual near the building.
+        h=np.interp(i,[0,5,10,14,17],[seam[2],30.33,29.45,28.78,stair['z0']])
         flight.append(section((x+dx,y+dy),(x-dx,y-dy),h,1))
     flight.extend([section((317.55,279.45),(317.30,278.57),28.27),
                    section((317.64,279.29),(317.72,278.38),28.27)])
@@ -65,7 +67,7 @@ def connect(g):
     flight[-1][5:7]=[320.18,278.63]
     flight.append(section(c+v,(320.54,278.73),h))
     down.update(nodes=[east['nodes'][1],node(flight[-1])],shared_start=True,keep_sections=True)
-    replace(down,flight,'side_paths 5 + DEM1 / world_v11 B2098 stair shifted outside footprint, estimated')
+    replace(down,flight,'side_paths 5 + DEM1 estimated lip heights / world_v11 B2098 stair shifted outside footprint, estimated')
 
     # The three visible shallow steps break the long wall on the north.
     threshold=section((313.48,282.85),(313.73,281.75),31.31)
