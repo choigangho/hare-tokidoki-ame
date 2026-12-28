@@ -1390,6 +1390,18 @@ def check_hill626(by):
     south=by['osm_665815456.0:2']
     assert east['nodes'][1]==porch['nodes'][0]==climb['nodes'][0]
     assert south['nodes'][1]==tail['nodes'][0]==path['nodes'][0]
+    # A longitudinally skewed section can make the triangles steeper
+    # than the centreline even if the two endpoints lie on mapped banks.
+    bends=np.asarray(north['rows'][1:])
+    normals=bends[1:-1,3:5]-bends[1:-1,5:7]
+    along=bends[2:,:2]-bends[:-2,:2]
+    scale=np.linalg.norm(normals,axis=1)*np.linalg.norm(along,axis=1)
+    assert max(abs((normals*along).sum(axis=1))/scale)<np.sin(np.radians(11))
+    assert max(ramp_grades(bends))<.215
+    tangent=np.diff(bends[:,:2],axis=0)
+    assert max(abs(np.diff(np.unwrap(np.arctan2(tangent[:,1],tangent[:,0])))))<np.radians(9)
+    assert bends[-1,1]==bends[-1,4]==bends[-1,6]==640
+    assert not north['steps'] and north['estimated']
     assert climb['nodes'][1]==tail['nodes'][1]==north['nodes'][0]
     patches=[]
     link=by['osm_665815456.0:1']
@@ -4521,7 +4533,7 @@ def ledger(d):
         'osm_307858897':'F012·014의 벽과 비탈 및 북쪽 2221 갈림의 경계를 따름·원선 단독 통로 미확인',
         'osm_308828080':'철길 서쪽 두 건물 사이 지리원 골목 경계에 맞춤',
         'osm_403822729':'건물 모서리를 피해 계단을 옮기고 북쪽 2221 막다른 길은 stone:yard로 연결',
-        'osm_599997417':'수목 아래 지리원 2221 양쪽 선을 따라 굽이 이동',
+        'osm_599997417':'수목 아래 지리원 2221 계단과 북쪽 2201 산길의 양쪽 선을 따로 대조',
         'osm_307858878':'경계의 LN089 동쪽 굽이를 지리원 양쪽 선에 맞춤'})
     pavement=pavement_index(d['edges'])
     result=['source,id,in_scope_m,outside_3m_m,off_pavement_m,longest_gap_m,gap_x,gap_y,disposition']
