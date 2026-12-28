@@ -422,6 +422,14 @@ class Graph:
             if not area.intersects(poly):continue
             c=poly.representative_point()
             h=terrain(np.array([c.x]),np.array([c.y]))[0]
+            if b['id']=='B1939' and any(e['id']=='F066:deck' for e in self.edges):
+                # F093 north: the round support spans about 210 of the
+                # 275 px of the overhang. The west tab is open staircase.
+                ring=np.asarray(b['poly'])
+                center=np.array([87.0,283.68])
+                footprint=center+.76*(np.delete(ring,[12,13],axis=0)-center)
+                b=dict(b,poly=footprint.round(3).tolist())
+                h=113.13-5
             if b['id']=='B2081' and any(e['id']=='LN041' for e in self.edges):
                 # N012 h000/h045: footprint unchanged. Match the lower
                 # roof in ShrineFork.roofs_below (block top = base + 5).

@@ -155,6 +155,7 @@ def yard_stairs(g,road):
         (81.68,304.25,81.49,302.93,109.07,0)]]
     arm(flight,4,cuts,g.node(cuts[-1][:2],cuts[-1][2])[0])
     g.edges.append(flight)
+    lookout(g,flight)
 
 
 def parking(g,road,plan):
@@ -203,3 +204,106 @@ def parking(g,road,plan):
     park['paving_center']=[77.5,259.55,102.56]
     park['paving_sides']=[len(bend['rows'])-2]
     g.edges.extend([bend,park])
+
+
+def lookout(g,flight):
+    """F066 looks south to the round tower, F093 back along both paths."""
+    from arcade_end import junction
+    src='F061 F066 F069 F093 / B1939 + DEM1 / park limits, turns and surface estimated'
+    def edge(name):
+        e=dict(id='F066:'+name,kind='골목',layer=0,steps=0)
+        g.edges.append(e)
+        return e
+    def cuts(points):
+        return [section([x,y],[u,v],z) for x,y,u,v,z in points]
+    def join(e,arm,mouth,rows):
+        arm(e,mouth,rows,g.node(rows[-1][:2],rows[-1][2])[0])
+
+    # Hold the footpath inside the fence, leaving the east planting bed
+    # and the tree clump between the plateau and the adjacent lower road.
+    north=junction(g,[86.58,291.57,109.04],
+        [[80.06,294.62],[88.72,294.62],[92.74,289.82],
+         [88.92,289.82],[88.09,289.82],[86.76,289.82],[82.63,289.82],[79.32,289.82],
+         [79.57,290.43],[79.87,292.11]],src,[0,2,4,6])
+    throat=cuts([
+        (82.03,304.14,81.85,302.83,109.08),
+        (82.62,304.02,82.13,302.63,109.10),
+        (83.32,303.84,82.35,302.31,109.12),
+        (84.13,303.57,82.47,301.88,109.14),
+        (84.96,303.02,82.49,301.27,109.15),
+        (85.81,302.09,82.12,300.40,109.14),
+        (86.50,301.04,81.47,299.32,109.12),
+        (87.13,299.71,80.72,298.37,109.11),
+        (87.57,298.37,80.35,297.12,109.09),
+        (88.02,296.86,80.16,296.05,109.07)])
+    north(edge('entry'),0,[reverse(r) for r in [flight['rows'][-1],*throat][::-1]],flight['nodes'][1])
+
+    # The west side skirts the projecting stair. The east side follows
+    # a curb in the trees, not a concentric offset of the footprint.
+    west=cuts([
+        (82.24,288.91,79.12,287.98,109.02),
+        (81.81,287.78,78.96,287.12,109.01),
+        (81.28,286.61,78.80,286.20,109.00),
+        (80.61,286.05,78.61,285.28,108.97),
+        (80.47,285.28,78.48,284.19,108.95),
+        (80.40,284.21,78.41,283.32,108.94),
+        (80.39,283.51,78.43,282.54,108.93),
+        (80.62,282.93,78.59,281.83,108.93),
+        (81.41,282.39,78.76,281.05,108.94),
+        (82.15,281.67,79.06,280.27,108.95),
+        (82.71,280.86,79.46,279.56,108.96),
+        (83.38,280.06,79.92,278.90,108.98)])
+    east=cuts([
+        (93.32,288.11,90.21,288.01,109.04),
+        (93.94,286.96,91.17,286.69,109.04),
+        (94.38,285.87,91.65,285.64,109.04),
+        (94.65,284.71,91.98,284.58,109.04),
+        (94.76,283.48,92.06,283.37,109.03),
+        (94.67,282.24,91.85,282.22,109.02),
+        (94.40,281.08,91.41,281.19,109.02),
+        (93.94,279.97,90.78,280.30,109.01),
+        (93.25,278.98,89.98,279.46,109.00)])
+    south=junction(g,[86.71,275.43,109.0],
+        [[80.57,278.28],[85.12,278.28],[88.59,278.28],
+         [92.43,278.28],[90.55,273.82],[82.04,273.82]],src)
+    for side,i,j,path in [('west',6,0,west),('east',2,2,east)]:
+        join(edge(side),north,i,path)
+        join(edge(side+'-end'),south,j,[reverse(path[-1])])
+    join(edge('view'),south,4,cuts([
+        (90.36,272.75,82.38,272.83,109.01),
+        (89.98,271.84,82.73,271.93,109.00),
+        (89.45,271.06,83.26,271.22,108.99),
+        (88.63,270.37,84.05,270.48,108.97)]))
+
+    # F069 south. The first run is tangential to the north face, then
+    # a level elbow over the west path leads up to F077's deck.
+    stair=edge('stair')
+    run=cuts([(88.03,288.10,86.71,289.39,109.04),
+              (86.56,288.02,86.56,289.32,109.04)])
+    for x in np.linspace(86.27,82.50,14):
+        run.append(section([x,288.02],[x,289.32],109.04+(86.56-x)*2.39/4.06,1))
+    run.extend(cuts([(82.39,288.01,81.01,289.32,111.43),
+                     (82.32,287.91,80.99,287.91,111.43)]))
+    for y in np.linspace(287.60,284.19,12):
+        run.append(section([82.32,y],[80.99,y],111.43+(287.91-y)*1.76/3.72,1))
+    run.extend(cuts([(82.34,284.06,81.01,282.75,113.19),
+                     (82.46,284.02,82.46,282.72,113.19)]))
+    join(stair,north,4,run)
+    stair.update(steps=26,kind='계단',layer=1,slab_depth=.10,source=src+' / F069 external stair, count and rises estimated')
+    # Use the surveyed outer deck limits. Inset the walk at the curved
+    # lip. All cuts above the building are tested against its roof.
+    roof=[run[-1]]+cuts([
+        (82.82,285.00,82.82,282.00,113.19),
+        (83.38,286.01,83.38,281.31,113.19),
+        (84.36,286.98,84.36,280.37,113.19),
+        (85.51,287.57,85.51,279.82,113.19),
+        (86.35,287.85,86.35,279.57,113.19),
+        (87.51,287.80,87.51,279.52,113.19),
+        (88.21,287.74,88.21,279.74,113.19),
+        (89.48,287.10,89.48,280.33,113.19),
+        (90.32,286.21,90.32,281.12,113.19),
+        (90.85,285.11,90.85,282.10,113.19),
+        (91.17,284.29,91.17,282.98,113.19)])
+    edge('deck').update(rows=roof,layer=1,slab_depth=.34,estimated=True,keep_sections=True,
+        nodes=[stair['nodes'][1],g.node(roof[-1][:2],roof[-1][2])[0]],
+        source='field: F077 F081 F087 / B1939 rooftop, level and edge inset estimated')

@@ -265,6 +265,32 @@ func make_road(e: Dictionary) -> void:
 			if i > e.get("open_right_until",0):
 				quad(r,right,base(right),base(r),.38)
 
+# Undersides obstruct the body but must never be selected as a floor.
+func make_slab(edge: Dictionary) -> void:
+	var rows: Array = edge.rows
+	var drop := Vector3.DOWN * float(edge.slab_depth)
+	var first := 2 if edge.get("shared_start",false) else 1
+	var prev_l: Vector3
+	var prev_r: Vector3
+	for i in range(first,rows.size()):
+		var a: Array = rows[i-1]
+		var b: Array = rows[i]
+		var l := Vector3(a[3],a[2],-a[4])
+		var r := Vector3(a[5],a[2],-a[6])
+		var far_l := Vector3(b[3],a[2],-b[4])
+		var far_r := Vector3(b[5],a[2],-b[6])
+		if i == first:
+			prev_l = l+drop
+			prev_r = r+drop
+			quad(l,r,prev_r,prev_l,.43)
+		quad(l,prev_l,far_l+drop,far_l,.44)
+		quad(r,prev_r,far_r+drop,far_r,.39)
+		quad(prev_l,prev_r,far_r+drop,far_l+drop,.34)
+		prev_l = far_l+drop
+		prev_r = far_r+drop
+		if i == rows.size()-1:
+			quad(far_l,far_r,prev_r,prev_l,.42)
+
 func make_block(record: Array) -> void:
 	var pts := PackedVector2Array()
 	for p in record[2]:
@@ -299,6 +325,9 @@ func _ready() -> void:
 	for edge in edges:
 		make_road(edge)
 	flush_mesh(1)
+	for edge in edges:
+		if edge.has("slab_depth"):
+			make_slab(edge)
 	for house in data.houses:
 		make_block(house)
 	flush_mesh(2)

@@ -3032,6 +3032,37 @@ def check(d):
     top,drive=summit['rows'][-1],forecourt['rows'][-1]
     assert top[3:7]==drive[5:7]+drive[3:5]
     assert summit['riser_m'][9] < summit['riser_m'][12]
+    # F066/069/093. Check the walkable width under the stair, not just
+    # the crossing of two centre lines. Account for the sloping underside.
+    park_edges=[e for e in roads if e['id'].startswith('F066:')]
+    base_parts=[]
+    high=[]
+    for part in park_edges:
+        if part['layer']:continue
+        start=int(part.get('shared_start',False))
+        base_parts.extend(bands(part)[start:])
+        high.extend(max(a[2],b[2]) for a,b in zip(part['rows'][start:],part['rows'][start+1:]))
+        if 'junction' in part:
+            base_parts.append(sh.Polygon(part['junction']))
+            high.append(part['rows'][0][2])
+    court=sh.union_all(base_parts)
+    assert court.geom_type=='Polygon' and len(court.interiors)==1
+    assert court.covers(sh.Point(81.04,296.584))
+    assert abs(court.area-sum(sh.area(base_parts)))<1e-6
+    up,roof=by_id['F066:stair'],by_id['F066:deck']
+    assert up['rows'][-1]==roof['rows'][0] and up['steps']==26
+    assert up['layer']==roof['layer']==1
+    support=next(h for h in d['houses'] if h[0]=='B1939')
+    assert min(r[2] for r in roof['rows'])>support[1]+5
+    assert sh.union_all(bands(roof)).contains(sh.Polygon(support[2]).centroid)
+    assert not court.intersects(sh.Polygon(support[2]))
+    for part in (up,roof):
+        for j,panel in enumerate(bands(part)):
+            if j==0 and part.get('shared_start'):continue
+            below=sh.area(sh.intersection(base_parts,panel))>1e-6
+            if not below.any():continue
+            low=min(r[2] for r in part['rows'][max(0,j-1):j+1])-part['slab_depth']
+            assert low-np.max(np.array(high)[below])>2.1,(part['id'],j,low)
     approach,stair=by_id['road14:north'],by_id['F061:yard']
     assert approach['nodes'][1]==driveway['nodes'][0]==stair['nodes'][0]
     assert max(ramp_grades(approach['rows'][66:81]))<.21
@@ -3312,7 +3343,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==309 and 'junction' in by_id['osm_683812576.0:lower']
+    assert len(patches)==311 and 'junction' in by_id['osm_683812576.0:lower']
     # Harbour junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -3504,7 +3535,7 @@ def check(d):
         expected.update({"osm_123167254.0:1":3,"osm_123167254.0:2":3})
         expected.update({"ridge427:end":3,"osm_307663053.0:0":3})
         expected.update({"osm_234829113.0:0":4,"osm_1463673888.0:shelf":2})
-        expected.update({'rail:stone':3,'LN004':3,'LN028':3,'road14':3,'road14:hotel':3})
+        expected.update({'F066:entry':4,'F066:west-end':3,'rail:stone':3,'LN004':3,'LN028':3,'road14':3,'road14:hotel':3})
         expected.update({"harbour555:row":3,"harbour555:shore":3})
         mouths=[e['mouth' if e['nodes'][0]==n else 'end_mouth'] for e in arms]
         assert len(arms)==expected.get(owner['id'],4) and sorted(mouths)==sorted(owner['open_sides'])

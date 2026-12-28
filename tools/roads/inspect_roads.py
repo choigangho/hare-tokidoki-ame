@@ -39,6 +39,10 @@ def audit(d):
         for i in tree.query(shape,predicate='intersects'):
             if len(d['houses'][i])>3 and d['houses'][i][3] is not None:
                 if max(p[2] for p in rows)+1.75<d['houses'][i][3]:continue
+            # F077 is a rooftop walk. Only clear a projection if the
+            # entire deck lies above the actual top of the gray block.
+            if e['id']=='F066:deck' and d['houses'][i][0]=='B1939':
+                if e['layer']==1 and min(p[2] for p in rows)>d['houses'][i][1]+5:continue
             h=houses[i]
             if h.intersection(shape).area>1e-6:
                 issues.append([e['id'],d['houses'][i][0],round(h.intersection(shape).area,2),round(l.intersection(h).length,2)])
