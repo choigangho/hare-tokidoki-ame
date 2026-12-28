@@ -1316,6 +1316,11 @@ def check_hill626(by):
     assert np.max(np.linalg.norm(run[:,3:5]+run[:,5:7]-2*run[:,:2],axis=1))<.004
     assert fork['nodes'][1]==by['ridge:north']['nodes'][1]==link['nodes'][0]
     assert link['nodes'][1]==south['nodes'][0]==by['osm_683812575.0']['nodes'][0]
+    # The bottom of the southbound stair opens towards the east.
+    last=np.array(by['osm_683812575.0']['rows'])[-18:-3]
+    assert last[:,7].all() and not last[:,8].any()
+    assert last[-1,1]<540.8 and last[-1,3]>650.20
+    assert np.all(np.diff(last[:,1])<-.24)
     for e in (climb,tail,porch,path,east,north,south,link,fork,by['hill626:hollow'],
               by['osm_973877530.0'],by['ridge:north'],by['osm_683812575.0']):
         if 'junction' in e:patches.append(sh.Polygon(e['junction']))
