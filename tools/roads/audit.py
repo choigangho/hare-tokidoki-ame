@@ -2035,7 +2035,11 @@ def check(d):
     noses=bend[bend[:,7]==1]
     assert np.ptp(np.diff(noses[:,0]))>.2 and np.ptp(np.diff(noses[:,2]))>.015
     assert abs(noses[-2,3]-noses[-2,5])>.30 and abs(noses[0,3]-noses[0,5])<.03
-    assert np.min(noses[:,4]-noses[:,6])<.85 and np.max(noses[:,4]-noses[:,6])>1.05
+    assert np.min(noses[:,4]-noses[:,6])<.85
+    # N142 cover fits between the rails, with a long tread and no side lobes.
+    widths=np.linalg.norm(noses[:,3:5]-noses[:,5:7],axis=1)
+    assert .90<widths[5]<.97 and .85<widths[6]<.92
+    assert .48<noses[6,0]-noses[5,0]<.60 and np.max(widths)<1.06
     upper,lamp,lower,door=[by_id[k] for k in ('LN087:0','LN087:lamp','LN087:1','side0')]
     # N114 h135/h180: the first noses end closer to the rail
     # than the one at the lamp. The outer drain remains continuous.
