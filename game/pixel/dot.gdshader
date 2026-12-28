@@ -85,6 +85,7 @@ void fragment() {
 	LIGHT_VERTEX = (VIEW_MATRIX * vec4(snapped, 1.)).xyz;
 	if (bumpy > 0.) {
 		vec3 b = textureLod(bump, (cell + .5) / dots / sheet + cell_at / sheet, 0.).rgb * 2. - 1.;
+		b.z = sqrt(max(0., 1. - dot(b.xy, b.xy)));
 		vec3 up = (VIEW_MATRIX * vec4(0., 1., 0., 0.)).xyz;
 		vec3 out_ = normalize(FRONT_FACING ? NORMAL : -NORMAL);
 		NORMAL = normalize(cross(up, out_) * b.x + up * b.y + out_ * b.z);

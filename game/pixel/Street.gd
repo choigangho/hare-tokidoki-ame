@@ -685,15 +685,25 @@ func dress(node: MeshInstance3D,clip: String) -> void:
 		quad.size = Vector2(c[5],c[6])/float(people.ppm)
 		quad.center_offset = Vector3(c[3]+c[5]*.5-people.cell[0]*.5,people.cell[1]-people.foot-c[4]-c[6]*.5,0)/float(people.ppm)
 		mat.set_meta("quad",quad)
-		mat.set_shader_parameter("bump",ImageTexture.create_from_image(picture("p_"+clip+".norm")))
+		var lean := picture("p_"+clip+".norm")      # 셋째 값은 셰이더가 되살린다. 사람 그림이 램을 가장 많이 먹는다
+		if lean:
+			lean.convert(Image.FORMAT_RG8)
+			mat.set_shader_parameter("bump",ImageTexture.create_from_image(lean))
 		mat.set_shader_parameter("bumpy",1.)
 	node.material_override = mat
 	node.mesh = mat.get_meta("quad")
 
 # 보는 자리에 맞춰 여러 방향으로 그려 둔 그림 가운데 하나를 고르고, 동작을 한 칸씩 넘긴다.
 func pose(node: MeshInstance3D,now: float) -> void:
+	var inside := node.get_parent()!=street
+	if inside and node.material_override and node.global_position.distance_to(eye.position)>15.:
+		# 멀어진 가게 안 사람은 그림을 내려놓는다. 다가가면 다시 불러온다
+		node.material_override = null
+		node.mesh = null
+		skins.erase("p_"+node.get_meta("worn"))
+		node.set_meta("worn","")
 	if node.get_meta("worn","")!=node.get_meta("clip"):
-		if node.get_parent()!=street and node.global_position.distance_to(eye.position)>13.:
+		if inside and node.global_position.distance_to(eye.position)>10.5:
 			return
 		dress(node,node.get_meta("clip"))
 	var c: Array = people.clips[node.get_meta("clip")]
