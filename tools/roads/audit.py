@@ -2547,6 +2547,8 @@ def check(d):
     def widths(key):
         r=np.array(by_id[key]['rows'])
         return np.linalg.norm(r[:,3:5]-r[:,5:7],axis=1)
+    climb=np.array(by_id['LN047']['rows'][-27:-2])
+    assert np.max(abs(climb[:,:2]-(climb[:,3:5]+climb[:,5:7])/2))<.002
     pole=widths('LN047')
     assert pole[2]>1.45 and pole[7]<1.1
     assert .84<pole[5]<.95 and np.max(np.diff(pole[5:16]))<.16

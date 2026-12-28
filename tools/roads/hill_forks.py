@@ -57,6 +57,11 @@ def fit(g,nodes):
         s([97.70,167.18],[99.01,167.23],63.595,1),
         s([97.72,167.69],[98.98,167.77],63.758,1),
         s([97.75,168.30],[98.97,168.30],63.918,1)]
+    # N114: the actual flight follows the bend between both banks.
+    # The old guide hugged the west edge until the last three steps.
+    for row in rows:
+        if row[1]>158.55:
+            row[:2]=[round((row[j]+row[j+2])/2,3) for j in (3,4)]
     cap(nodes,stair,ring,3,rows)
 
     # N185: inset the last west riser before the pole so both the
