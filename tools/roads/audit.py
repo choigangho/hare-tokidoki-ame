@@ -1758,6 +1758,16 @@ def check(d):
         cap=by_id[key+':cap']
         assert cap['estimated'] and cap['rows'][-1][3:7]==tip
         assert cap['nodes'][0]==by_id[key+':out']['nodes'][0]
+    cap_rows=np.array(by_id['bend444:cap']['rows'])
+    check_tread_skew(cap_rows,12)
+    # The asymmetric tip must not pull the last treads towards the wall.
+    lips=cap_rows[1:,7]>0
+    assert lips.sum()==26 and not lips[-1]
+    delta=cap_rows[1:,3:5]-cap_rows[1:,5:7]
+    normal=delta[:,::-1]*[1,-1]/np.linalg.norm(delta,axis=1)[:,None]
+    for j in (3,5):
+        depth=(np.diff(cap_rows[:,j:j+2],axis=0)*normal).sum(axis=1)
+        assert np.all(depth[lips]>.22)
     descent=np.array(by_id['bend444:out']['rows'][1:24])
     assert descent[:,7].sum()==22
     assert np.linalg.norm(np.diff(descent[:,:2],axis=0),axis=1).min()>.20

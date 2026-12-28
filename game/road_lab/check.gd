@@ -414,7 +414,7 @@ func run() -> void:
 				print("N022 RETURN BLOCK ",side," ",direction)
 			rail_path.reverse()
 	# Walk both margins of the switchbacks and the F032 dead end.
-	for key in ["island542:inner","island542:north","F032:entry","gsi_rdcl_29.0:1"]:
+	for key in ["island542:inner","island542:north","F032:entry","gsi_rdcl_29.0:1","bend444:cap"]:
 		var branch_steps: Dictionary = by_id[key]
 		for side in [.20,.80]:
 			var step_path := PackedVector3Array()
