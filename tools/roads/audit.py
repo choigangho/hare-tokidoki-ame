@@ -222,7 +222,7 @@ def check_waterfront(by_id):
             assert surfaces[k].intersection(surfaces[j]).area<1e-6,(k,j)
     for a,b in [('osm_425895873.0','bank:lane'),('osm_403816087.0:1','bank:foot'),('bank:pair','osm_308680084.0'),
                 ('osm_308680085.0','bank:south'),('osm_403816087.0:0','bank:west'),
-                ('osm_307662542.0','deck:court'),('osm_307662536.0', 'deck:ramp'), ('osm_307662531.0', 'deck:turn'), ('osm_680062757.0', 'osm_307662527.0'), ('osm_307858878.0:1', 'osm_307858878.0:2'),
+                ('osm_307662542.0','deck:court'),('osm_307662536.0', 'deck:ramp'), ('osm_307662531.0', 'deck:turn'), ('osm_680062757.0', 'osm_307662527.0'), ('rail:alley', 'osm_307858878.0:2'),
                 ('osm_1033108545.0:10', 'rail:deck'), ('osm_1463673880.0:2', 'osm_1463673880.0:3'), ('osm_680062762.0', 'osm_123166858.0:1'), ('osm_307662540.0', 'osm_307662547.0'),
                 ('rail:carriageway','rail:cross'),('road73', 'road73:rail'), ('road88', 'road88:east'), ('road89:2', 'road89:0'), ('road91:1', 'road91:2'), ('road90', 'osm_1033108545.0:11'), ('rail:front', 'rail:approach'),
                 ('road80','road80:west'),('road80:front','road80:gate'),
@@ -283,7 +283,7 @@ def check_waterfront(by_id):
     # after the T. Exclude the separate ground-level road below the deck.
     above=['deck:ramp','deck:turn','osm_307662531.0','osm_307662536.0','osm_680062757.0',
            'osm_307662527.0','osm_307662549.0','osm_307662547.0','osm_307858878.0:2',
-           'osm_307858878.0:1','osm_307662542.0','deck:court','osm_679824251.0',
+           'rail:stone','rail:alley','osm_307858878.0:1','osm_307662542.0','deck:court','osm_679824251.0',
            'osm_679824250.0','osm_308680085.0','bank:south','bank:west',
            'osm_403816087.0:0','osm_403816087.0:1','bank:foot','bank:pair',
            'osm_403816087.0:2','osm_308680084.0','osm_425895872.0','osm_425895873.0',
@@ -317,6 +317,18 @@ def check_waterfront(by_id):
         assert np.all(depth>0)
         return 320+320*np.array([x*np.cos(yaw)-y*np.sin(yaw),
             depth*np.sin(pitch)-z*np.cos(pitch)])/(depth*np.cos(pitch)+z*np.sin(pitch))
+    # F138 west. Compare the two ends of each lower lip, allowing
+    # more uncertainty at the partially hidden bottom step.
+    branch=by_id['rail:stone']
+    assert branch['estimated'] and branch['steps']==33
+    cuts=np.array(branch['rows'])
+    assert cuts[2:18,7].all() and not cuts[18:21,7].any()
+    assert not np.ptp(cuts[17:21,2])
+    pose=(456.876,213.758,11.452,262.89,1.83)
+    lip_y=np.mean([view(cuts[2:18,k:k+2],cuts[2:18,2],pose)[1] for k in (3,5)],axis=0)
+    ref=[610,550,500,462,431,406,385,367,352,339,327,317,308,299,291,284]
+    assert abs(lip_y[0]-ref[0])<10 and max(abs(lip_y[1:]-ref[1:]))<4
+    assert all(not by_id[k]['steps'] for k in ('rail:alley','osm_307858878.0:1'))
     image=view(seam,rows[lips-1,2],(487.091,289.361,18.901,276.068,.075))
     assert max(abs(image[1]-[337,342,346,351,356,361,367,372,379,385,392,399,407,415,424,434]))<3
     assert np.max(abs(image[0,[0,-1]]-[126,242]))<4
@@ -3287,7 +3299,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==308 and 'junction' in by_id['osm_683812576.0:lower']
+    assert len(patches)==309 and 'junction' in by_id['osm_683812576.0:lower']
     # Harbour junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -3479,7 +3491,7 @@ def check(d):
         expected.update({"osm_123167254.0:1":3,"osm_123167254.0:2":3})
         expected.update({"ridge427:end":3,"osm_307663053.0:0":3})
         expected.update({"osm_234829113.0:0":4,"osm_1463673888.0:shelf":2})
-        expected.update({'LN004':3,'LN028':3,'road14':3,'road14:hotel':3})
+        expected.update({'rail:stone':3,'LN004':3,'LN028':3,'road14':3,'road14:hotel':3})
         expected.update({"harbour555:row":3,"harbour555:shore":3})
         mouths=[e['mouth' if e['nodes'][0]==n else 'end_mouth'] for e in arms]
         assert len(arms)==expected.get(owner['id'],4) and sorted(mouths)==sorted(owner['open_sides'])

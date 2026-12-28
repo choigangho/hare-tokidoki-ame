@@ -765,7 +765,7 @@ func run() -> void:
 			sidewalk.reverse()
 	for pair in [["osm_425895873.0","bank:lane"],["osm_403816087.0:1","bank:foot"],["bank:pair","osm_308680084.0"],
 			["osm_308680085.0","bank:south"],["osm_403816087.0:0","bank:west"],
-			["osm_307662542.0","deck:court"],["osm_307662536.0", "deck:ramp"], ["osm_307662531.0", "deck:turn"], ["osm_680062757.0", "osm_307662527.0"], ["osm_307858878.0:1", "osm_307858878.0:2"],
+			["osm_307662542.0","deck:court"],["osm_307662536.0", "deck:ramp"], ["osm_307662531.0", "deck:turn"], ["osm_680062757.0", "osm_307662527.0"], ["rail:alley", "osm_307858878.0:2"],
 			["osm_1033108545.0:10", "rail:deck"], ["osm_1463673880.0:2", "osm_1463673880.0:3"], ["osm_680062762.0", "osm_123166858.0:1"], ["osm_307662540.0", "osm_307662547.0"],
 			["rail:carriageway","rail:cross"],["road73", "road73:rail"], ["road88", "road88:east"], ["road89:2", "road89:0"], ["road91:1", "road91:2"], ["road90", "osm_1033108545.0:11"], ["rail:front", "rail:approach"],
 			["road80","road80:west"],["road80:front","road80:gate"],

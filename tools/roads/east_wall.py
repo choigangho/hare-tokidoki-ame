@@ -108,6 +108,7 @@ def continuous(g):
     provenance=rest['source']
     arm(rest,2,[cross(x) for x in np.linspace(420,421.75,5)]+tail,rest['nodes'][1])
     rest['source']+=' / '+provenance
+    rail_stair(g,rest)
     arm(east,4,[reverse(cross(x)) for x in np.linspace(416.84,380,94)],west['nodes'][1])
     east['source']+=' / '+src
 
@@ -289,3 +290,52 @@ def uphill_elbow(g,nodes):
         r[:2]=np.round(np.mean([r[3:5],r[5:7]],axis=0),3).tolist()
     relocate(g,nodes,road['nodes'][1],rows[-1][:3])
     road['source']+=' / north bend and dead end estimated from adjoining margins'
+
+
+def rail_stair(g,west):
+    """F137/138: stairs on the wall, not on the flat F141 path below."""
+    rows=west['rows']
+    a=next(i for i,r in enumerate(rows) if abs(r[0]-455.195)<.005)
+    b=next(i for i,r in enumerate(rows) if abs(r[0]-458.068)<.005)
+    z=9.84
+    def xy(s,t):
+        return np.round([455.65-.92*s-.392*t,213.10-.392*s+.92*t],3).tolist()
+    ring=[xy(0,-.03),xy(0,1.77),[456.19,215.79],rows[b][3:5],rows[b][5:7],
+          rows[a][5:7],rows[a][3:5]]
+    arm=junction(g,[456.54,212.38,z],ring,
+                 'F137 F138 F141 / GSI 2221 wall / scale, landing and upper stairs estimated',[0,3,5])
+    def add(key,kind):
+        e=dict(id=key,kind=kind,layer=0,steps=0)
+        g.edges.append(e)
+        return e
+    # F138 west. The 16 visible nosings converge from the bottom of the
+    # frame to just below the gate. Heights inferred at 32 cm depth.
+    rise=[.142,.277,.426,.573,.727,.88,1.039,1.2,1.357,1.514,1.681,
+          1.842,2.002,2.18,2.36,2.53]
+    climb=[]
+    for i,h in enumerate(rise):
+        # The first lip is partly obscured. Keep the rail outside the
+        # parallel lower lane and fit the exposed stone edge independently.
+        s=.19 if i==0 else .16+.32*i
+        left=np.interp(i,[0,4,15],[-.03,-.05,-.07])
+        right=np.interp(i,[0,4,15],[1.77,1.87,2.03])
+        climb.append(section(xy(s,left),xy(s,right),z+h,1))
+    # Follow the return to the right of the gate. The field of view
+    # ends here, so stop at the DEM plateau before the next building.
+    level=z+rise[-1]
+    climb.extend([section(xy(5.25,-.07),xy(5.25,2.03),level),
+                  section(xy(6.96,-.07),xy(5.37,2.10),level),
+                  section(xy(6.96,2.24),xy(5.45,2.24),level)])
+    for i in range(17):
+        t=2.49+.255*i
+        offset=.25*((i+1)/17)**2
+        climb.append(section(xy(6.96-offset,t),xy(5.45-offset,t),level+(15.27-level)*(i+1)/17,1))
+    climb.append(section(xy(6.68,6.99),xy(5.17,6.99),15.27))
+    steps=add('rail:stone','계단')
+    arm(steps,0,climb,g.node(climb[-1][:2],15.27)[0])
+    steps['steps']=len(rise)+17
+    arm(add('rail:alley','골목'),3,rows[b+1:],west['nodes'][1])
+    stub={}
+    arm(stub,5,[],west['nodes'][0])
+    west.update(shared_end=True,end_mouth=5,nodes=[west['nodes'][0],stub['nodes'][0]],
+                rows=rows[:a]+[reverse(r) for r in stub['rows'][::-1]])
