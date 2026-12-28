@@ -95,7 +95,7 @@ def fit(g,nodes):
         return e
     rim=[[373.719,540.965],[376.798,541.364],[377.493,533.639],
          [375.236,537.298],[373.874,537.898]]
-    fork('ridge29:west',w,rim,[
+    landing=fork('ridge29:west',w,rim,[
         ([373.831,542.071],[376.04,542.55],106.38,3),
         ([372.455,544.021],[375.169,543.926],106.99,4),
         ([371.941,546.102],[374.527,546.374],107.62,4),
@@ -223,6 +223,17 @@ def fit(g,nodes):
             t=np.dot(np.subtract(row[:2],row[3:5]),v)/np.dot(v,v)
             row[2]=round(float(l+t*(r-l)),5)
 
+    # The landing stays level at the stairs and west entrance. DEM1
+    # drops south across the oblique east mouth toward the houses.
+    landing.pop('junction')
+    landing.update(paving=[[*p,z] for p,z in zip(rim,[105.88,105.88,105.641,
+                                                      105.74,105.88],strict=True)],
+                   paving_center=nodes[w],paving_sides=[2,3])
+    # Fade the crossfall before the south bank reaches the drop at
+    # x385. Beyond it the DEM samples below the carriageway.
+    pairs=[[105.88,105.641],[105.79,105.59],[105.78,105.58],[105.76,105.56],
+           [105.68,105.49],[105.62,105.45],[105.53,105.38]]
+    levels(run,pairs+[[r[2]]*2 for r in run['rows'][1+len(pairs):-1]])
     levels(apron,[[104.12]*2,[104.085,104.0],[104.015,103.73],
                   [103.81,103.52],[103.51,103.365],[103.23]*2])
 

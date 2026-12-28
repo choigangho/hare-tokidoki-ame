@@ -1706,6 +1706,15 @@ def check_east_elbows(by):
     rail=by['osm_599997417.0:0']['rows']
     k=next(i for i,r in enumerate(rail) if r[:2]==[802.313,581.493])
     assert max(ramp_grades(rail[k-4:k+21]))<.15
+    landing=by['ridge29:west']
+    rim=np.asarray(landing['paving'])
+    assert np.all(rim[[0,1,4],2]==landing['rows'][1][2])
+    assert rim[2,2]<rim[3,2]<rim[4,2]
+    for a,b in zip(rim,np.roll(rim,-1,axis=0)):
+        v=np.array([a,b])-landing['paving_center']
+        assert np.linalg.det(v[:,:2])<0 and np.linalg.norm(np.linalg.solve(v[:,:2],v[:,2]))<.10
+    west=by['osm_160609401.0:west']
+    assert max(ramp_grades(west['rows'][1:-1],west['side_heights'][1:-1]))<.08
     bay=by['osm_160609401.0:bay']['rows']
     for suffix,limit in [('bay',.185),('2',.34)]:
         road=by['osm_160609401.0:'+suffix]
