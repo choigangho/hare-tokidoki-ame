@@ -1193,7 +1193,6 @@ def check_east_elbows(by):
     # the quay. A single road can contain several independent folds.
     for key,points in [
         ('osm_599997417.0:0',[(802.071,581.267)]),
-        ('osm_234829113.0:0',[(398.941,591.439)]),
         ('w683812577-0',[(307.24,326.31)]),
         ('osm_307664399.0',[(588.167,128.045)]),
         ('osm_403822730.0',[(628.5,327.752)]),
@@ -1557,7 +1556,7 @@ def check_wooded_ridge(by):
     assert 'osm_1463673888.0:1' not in by
     assert by['osm_234829112.1:1']['steps']==8
     faces=[]
-    for key in ('gsi_rdcl_124.0','join94','osm_1463673888.0:0','osm_1463673888.0:2',
+    for key in ('ridge390:east','ridge390:upper','ridge390:lower','gsi_rdcl_124.0','join94','osm_1463673888.0:0','osm_1463673888.0:2',
                 "osm_1463673888.0:3","osm_1463673888.0:shelf","osm_234829113.0:0","ridge390:spur",
                 *(f'gsi_rdcl_48.0:{i}' for i in range(4)),
                 *(f'osm_234829112.1:{i}' for i in range(2)),
@@ -1569,6 +1568,26 @@ def check_wooded_ridge(by):
     assert joined.geom_type=='Polygon' and len(joined.interiors)==3
     # The southern return closes the large loop around the wooded hillside.
     assert sorted(int(sh.Polygon(r).area) for r in joined.interiors)[:2]==[9,19]
+    # Survey centre lines continue past the OSM hairpin to the clip edge.
+    incoming=by['osm_234829113.0:0']
+    east,upper,lower=[by['ridge390:'+k] for k in ('east','upper','lower')]
+    assert incoming['nodes'][1]==east['nodes'][0]==upper['nodes'][0]==lower['nodes'][0]
+    assert east['nodes'][1]==by['osm_234829113.0:1']['nodes'][0]
+    for arm in (incoming,east,upper,lower):
+        r=np.array(arm['rows'])
+        j=np.flatnonzero(r[:,7])
+        v=r[j,3:5]-r[j,5:7]
+        normal=v[:,::-1]*[1,-1]/np.linalg.norm(v,axis=1)[:,None]
+        for k in (3,5):
+            depth=(np.diff(r[j,k:k+2],axis=0)*normal[1:]).sum(axis=1)
+            assert min(depth)>.19,(arm['id'],min(depth))
+    for arm,points in [(upper,[(370,596.527),(374.873,597.316),(376.601,597.088),
+                               (384.404,593.73),(386.875,593.265),(400.69,592.791)]),
+                       (lower,[(370,578.31),(378.223,583.112),(382.029,584.746),
+                               (398.888,588.109),(399.989,588.979),(400.69,592.791)])]:
+        assert arm['rows'][-1][3:7:2]==[370.,370.]
+        assert joined.buffer(.03).covers(sh.LineString(points))
+    assert upper['rows'][-1][2]-lower['rows'][-1][2]>9
     spur=by['ridge390:spur']
     assert spur['nodes'][0]==by['osm_1463673888.0:shelf']['nodes'][1]
     assert all(r[2]>=q[2] for r,q in zip(spur['rows'],spur['rows'][1:]))
@@ -2662,7 +2681,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==299
+    assert len(patches)==300
     # Nine port junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -2968,7 +2987,7 @@ def ledger(d):
             k=r.get('id',('side' if tag=='side_paths' else 'road')+str(i))
             parts=['포함'] if k in included else []
             if k=="osm_1463673888":parts.append("북측 비탈에 놓인 OSM 선을 2201 평탄부와 회차부로 이동·평행 보행로 미확인")
-            if k=="osm_234829113":parts.append("서쪽 삼거리를 2701과 DEM 평탄부에 맞춤")
+            if k=="osm_234829113":parts.append("서쪽 삼거리를 2701과 DEM 평탄부에 맞춤·남쪽 구간은 OSM보다 동쪽 2201 경계 사이로 이동·서쪽 두 갈래 복원")
             if k=="osm_123167464":parts.append("F032·F037 원본의 비탈과 지리원 양쪽 경계로 이동·옛 선 별도 통로 미확인")
             if k=="osm_123167427":parts.append("고가 서쪽 굽이는 GSI 양쪽 경계에 맞춰 북쪽으로 이동")
             if k=="gsi_rdcl_228":parts.append("건물을 가로지르는 원선 대신 GSI 양쪽 경계 사이로 이동·건물 뒤 회차 근거 없음")

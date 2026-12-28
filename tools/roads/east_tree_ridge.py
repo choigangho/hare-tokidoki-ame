@@ -213,3 +213,103 @@ def terrace(g,nodes):
                      [423.952,621.259],[423.619,617.573],[421.669,615.344],
                      [420.07,614.959],[417.852,614.814],[416.615,615.17],
                      [414.371,617.602]],[(shelf,12),(steps,4)])
+    forest_fork(g,nodes,south)
+
+
+def forest_fork(g,nodes,approach):
+    """Two unlabelled 2701 arms leave the forest towards the west boundary."""
+    from east_fork572 import landing
+    from east_ridge530 import flight
+
+    def node(x,y,h):
+        n=g.node([x,y],h)[0]
+        assert n==len(nodes)
+        nodes.append([x,y,h])
+        return n
+
+    def strip(road,rows,note):
+        set_rows(road,rows,'GSI 2201 / 2701 and DEM1 / '+note+' estimated')
+        road['keep_sections']=True
+
+    def row(x,y,u,v,h):
+        return s([x,y],[u,v],h)
+
+    pivot=node(400.61,592.70,133.35)
+    def arm(name,end):
+        e=dict(id='ridge390:'+name,kind='계단',nodes=[pivot,end],layer=0)
+        g.edges.append(e)
+        return e
+
+    east=arm('east',approach['nodes'][1])
+    east.update(shared_end=True,end_mouth=approach.pop('end_mouth'))
+    approach['nodes'][1]=pivot
+    old=approach['rows']
+    # Both edges turn at different stations. Keep a flat turn above
+    # the steeper southbound run, with the inside of the turn on the west.
+    upper=old[:11]+flight([
+        (390.96,609.54,390.01,608.36,141.183),
+        (395.18,607.38,394.48,605.99,139.96),
+        (399.76,604.96,399.15,603.65,138.85),
+        (402.05,603.76,400.89,602.78,138.29)],[0,8,15,19])
+    upper+=[row(402.554,603.489,401.206,602.616,138.29),
+            row(402.935,602.388,401.21,602.23,138.29)]
+    upper+=flight([
+        (402.935,602.388,401.21,602.23,138.29),
+        (402.599,599.071,401.243,599.057,136.64),
+        (402.12,596.73,400.90,596.86,135.33),
+        (401.55,593.97,400.35,594.45,133.35)],[0,10,18,30])
+    # The two 2201 banks are straight between the intermediate corners.
+    for r in upper:
+        if 599.12<r[1]<602.21:
+            r[3]=round(402.599+(r[4]-599.071)*.336/3.317,3)
+            r[5]=round(401.243-(r[6]-599.057)*.037/3.559,3)
+            r[0]=round((r[3]+r[5])/2,3)
+            r[8]=0
+    strip(approach,upper,'north return and stair landings')
+    # Keep the mapped east connection. Only the approach to the new
+    # landing moves; the far stair endpoints retain their previous levels.
+    tail=old[next(i for i,r in enumerate(old) if r[0]>404.4):]
+    # Spread the tight inside treads over the unused straight part of
+    # the landing before the east bend. Keep each original riser height.
+    for r in tail[:-1]:
+        for j in (3,5):
+            x=r[j]
+            if 436.4<x<443.89:
+                move=np.interp(x,[436.4,439.68,442.82,443.89],[0,.42,.68,0])
+                r[j]=round(x+move,3)
+                r[j+1]=round(r[j+1]+move*(.106 if x<(439.68 if j==3 else 439.95) else .257),3)
+        r[:2]=np.round((np.array(r[3:5])+r[5:7])*.5,3).tolist()
+    strip(east,flight([(401.34,593.00,401.08,591.47,133.35),
+                       (402.64,592.57,402.38,591.05,133.65),
+                       (404.35,592.37,404.29,590.84,tail[0][2])],[0,2,5])+tail,
+          'OSM wooded footway and east tie-in')
+    high=arm('upper',node(370.,596.54,136.06))
+    plateau=flight([(399.34,592.01,399.326,593.514,133.35),
+                    (398.475,592.278,398.55,593.54,133.03),
+                    (397.68,592.32,397.73,593.57,132.72)],[0,2,4])
+    plateau+=[row(*p) for p in [
+        (396.73,592.37,396.79,593.60,132.72),(394.1,592.51,394.16,593.68,133.03),
+        (390.28,592.70,390.34,593.81,133.42),(386.86,592.882,386.9,593.92,133.84),
+        (384.658,592.997,385.018,593.982,134.00),(380.31,594.84,380.69,595.77,134.54),
+        (375.618,596.832,375.731,597.816,135.47),(373.13,596.47,373.02,597.45,135.77),
+        (370.,596.022,370.,597.058,136.06)]]
+    strip(high,plateau,'upper west arm')
+    low=arm('lower',node(370.,578.24,126.46))
+    descent=flight([(401.04,591.11,399.843,591.187,133.35),
+                    (400.484,588.739,399.491,589.465,131.83)],[0,8])
+    descent+=[row(400.484,588.739,399.491,589.465,131.83),
+              row(399.877,587.873,398.635,588.72,131.83)]
+    descent+=flight([(399.877,587.873,398.635,588.72,131.83),
+                     (397.96,587.264,397.03,588.379,130.72),
+                     (395.077,586.965,394.83,587.91,129.76),
+                     (390.18,585.865,389.98,586.88,128.93)],[0,6,12,17])
+    descent+=[row(*p) for p in [(389.34,585.68,389.1,586.69,128.93),
+              (385.15,584.74,384.94,585.81,128.32),(381.913,584.008,381.655,585.11,128.07),
+              (378.598,582.625,378.095,583.601,127.82)]]
+    descent+=flight([(378.598,582.625,378.095,583.601,127.82),
+                     (374.1,580.03,373.56,581.01,127.18),
+                     (370.58,577.99,370.24,579.09,126.46)],[0,4,9])
+    strip(low,descent+[row(370.,577.66,370.,578.82,126.46)],'lower west arm')
+    landing(nodes,pivot,[[400.18,594.23],[401.50,593.71],[401.34,593.00],[401.08,591.47],
+                         [401.04,591.11],[399.843,591.187],[399.34,592.01],[399.326,593.514]],
+            [(east,2),(approach,0),(low,4),(high,6)])
