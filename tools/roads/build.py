@@ -568,6 +568,8 @@ class Graph:
         east_f012.fit(self,nodes)
         east_steps633.blind636(self,nodes)
         east_ridge427.short_returns(self,nodes)
+        import east_caps
+        east_caps.fit(self,nodes)
         market_bridge.camera_lane(self,nodes)
         locked.shade_lip(self.edges)
         # Share actual terminal sections after all local bank fits. At N224

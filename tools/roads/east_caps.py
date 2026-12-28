@@ -1,0 +1,73 @@
+"""Two closed GSI margins without corresponding OSM centre lines."""
+import numpy as np
+from east_f012 import profile
+from east_fork572 import landing
+from west_turn import set_rows
+
+
+def curve(points):
+    # Retain the mouth and capped end. Trim at most 65 cm along each
+    # tangent where the vector map reduces a bend to one vertex.
+    out=[points[0]]
+    p=np.asarray(points)
+    for a,b,c in zip(p,p[1:],p[2:]):
+        u,v=a-b,c-b
+        u*=min(.35,.65/np.linalg.norm(u))
+        v*=min(.35,.65/np.linalg.norm(v))
+        out.extend(b+u*(1-t)**2+v*t*t for t in np.linspace(0,1,6))
+    return out+[points[-1]]
+
+
+def fit(g,nodes):
+    by={e['id']:e for e in g.edges}
+    if 'grove418:east' not in by:return
+
+    def node(p):
+        n=g.node(p[:2],p[2])[0]
+        assert n==len(nodes)
+        nodes.append(p[:3])
+        return n
+
+    def tee(key,road,xyz,ring,before,after,side):
+        n=node(xyz)
+        spur=dict(id=key+':cap',kind='계단' if any(r[7] for r in side) else '골목',
+                  layer=0,nodes=[n,node(side[-1])],keep_sections=True)
+        set_rows(spur,side,'GSI 2221 '+key+' / DEM1, access and risers estimated')
+        tail=dict(id=key+':out',kind=road['kind'],layer=0,nodes=[n,road['nodes'][1]],
+                  keep_sections=True,shared_end=True,end_mouth=road['end_mouth'])
+        set_rows(tail,after,road['source'].removeprefix('field: '))
+        road.update(rows=before,steps=sum(r[7] for r in before))
+        road['nodes'][1]=n
+        landing(nodes,n,ring,[(spur,0),(road,3),(tail,1)])
+        g.edges.extend([spur,tail])
+
+    # Narrow passage beside EPB_0950. The surveyed south margin kinks
+    # near the upper end, the north one runs straight to the cap.
+    road=by['osm_123167178.0:5']
+    r=road['rows']
+    i=next(i for i,p in enumerate(r) if abs(p[1]-426.463)<.0011)
+    ring=[r[i-1][3:5],r[i+1][3:5],r[i+1][5:7],r[i-1][5:7]]
+    side=profile([ring[0],[806.566,428.399],[790.173,439.769],[785.077,443.768]],
+                 [ring[1],[806.931,428.893],[785.563,444.509]],
+                 [(0,3.912,0),(4,4.22,0),(14,4.34,0),(18,4.32,0),
+                  (20,4.47,0),(22.23,4.97,3),(24.55,5.43,3),(27.84,5.64,0)])
+    tee('slot796',road,r[i][:3],ring,r[:i-1],r[i+2:],side)
+
+    # The spur turns north then back south. Keep the landing on the
+    # upper terrace rather than sampling the adjacent retaining wall.
+    road=by['grove418:east']
+    r=road['rows']
+    i=next(i for i,p in enumerate(r) if p[:2]==[428.777,420.111])
+    j=next(i for i,p in enumerate(r) if p[:2]==[432.062,414.267])
+    ring=[[430.183,420.758],[431.27,419.02],[429.68,418.91],r[i][5:7]]
+    side=profile(curve([ring[0],[433.023,420.419],[436.581,422.174],[437.691,422.185],
+                  [441.662,419.648],[446.238,418.344],[455.973,418.934]]),
+                 curve([ring[1],[433.05,417.719],[437.466,419.973],[440.693,417.919],
+                  [443.169,416.963],[452.667,416.691],[458.346,416.012]]),
+                 [(0,46.765,0),(6.65,46.91,0),(9,46.95,0),(11.25,47.91,6),
+                  (13.47,49.22,8),(16.05,50.49,8),(18.3,50.74,0),
+                  (21,50.54,0),(25.23,49.93,4),(27.55,49.68,0)])
+    down=profile([ring[1],[432.056,417.81],r[j][3:5]],
+                 [ring[2],[430.536,416.891],r[j][5:7]],
+                 [(0,46.765,0),(1.96,45.48,8),(3.55,44.38,7),(5.21,43.27,7)])
+    tee('bend444',road,[429.94,419.84,46.765],ring,r[:i],down+r[j+1:],side)

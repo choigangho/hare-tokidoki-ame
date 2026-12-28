@@ -36,7 +36,7 @@ def check_boulevard(by):
 def check_arcade_forks(by):
     panels=[]
     for e in by.values():
-        if 'arcade fork' not in e['source']:continue
+        if 'arcade fork' not in e['source'] and e['id']!='slot796:cap':continue
         r=bands(e)
         if 'junction' in e and e['id']!='osm_123167178.0:4':
             panels.append(sh.Polygon(e['junction']))
@@ -1209,7 +1209,7 @@ def check_ridge427(by):
     low,old,high,east=[by[k] for k in ('osm_123167464.0:0','osm_683812137.0',
                                       'osm_307858897.0','osm_307663053.0:0')]
     assert low['nodes'][0]==old['nodes'][1]==north['nodes'][0]==west['nodes'][0]
-    assert north['nodes'][1]==by['grove418:east']['nodes'][1]==east['nodes'][0]
+    assert north['nodes'][1]==by['bend444:out']['nodes'][1]==east['nodes'][0]
     assert west['nodes'][1]==end['nodes'][0]==slot['nodes'][0]
     faces=[]
     branches=[by['F012:'+key] for key in ('approach','link','garden','grove','slope','gate')]
@@ -1225,7 +1225,7 @@ def check_ridge427(by):
         r=np.asarray(e['rows'][1:])
         assert np.all((np.diff(r[:,2])*sign>=0)&(np.abs(np.diff(r[:,2]))<.171))
         assert np.min(np.linalg.norm(r[:,3:5]-r[:,5:7],axis=1))>.9
-    for e in (north,west,end,slot,low,old,high,east,*branches,by['grove418:east'],
+    for e in (north,west,end,slot,low,old,high,east,*branches,by['grove418:east'],by['bend444:out'],by['bend444:cap'],
               by['grove418:cap'],by['house461:cap'],by['house461:east']):
         if 'junction' in e:faces.append(sh.Polygon(e['junction']))
         faces.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
@@ -1686,6 +1686,15 @@ def check(d):
     check_entry555(by_id)
     check_f037(by_id)
     check_ridge427(by_id)
+    for key,tip in [('slot796',[785.077,443.768,785.563,444.509]),
+                    ('bend444',[455.973,418.934,458.346,416.012])]:
+        cap=by_id[key+':cap']
+        assert cap['estimated'] and cap['rows'][-1][3:7]==tip
+        assert cap['nodes'][0]==by_id[key+':out']['nodes'][0]
+    descent=np.array(by_id['bend444:out']['rows'][1:24])
+    assert descent[:,7].sum()==22
+    assert np.linalg.norm(np.diff(descent[:,:2],axis=0),axis=1).min()>.20
+    assert np.max(np.abs(np.diff(descent[:,2])))<.171
     for key,tip in [('steps633:yard',[635.896,356.938,636.749,357.929]),
                     ('grove418:cap',[416.964,435.353,419.053,436.111]),
                     ('house461:cap',[459.583,403.505,461.556,403.525])]:
@@ -2477,7 +2486,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==293
+    assert len(patches)==295
     # Nine port junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -2561,6 +2570,7 @@ def check(d):
         expected["osm_1151227572.0:4"]=3
         expected["osm_1033108545.0:2"]=3
         expected["osm_403822729.0:1"]=3
+        expected["slot796:cap"]=expected["bend444:cap"]=3
         expected["house461:cap"]=expected["grove418:cap"]=3
         expected["steps633:yard"]=expected["stone:yard"]=expected["F012:garden"]=expected["F012:grove"]=expected["F012:gate"]=3
         expected["osm_403817511.0:3"]=4
