@@ -55,7 +55,7 @@ def main():
             said = list(pool.map(lambda a: game(["--film", str(out), name, str(a), str(min(a + step + 1, n)), *extra], o.res or "1280x720", 3600), range(0, n, step)))
             got = sorted(out.glob(f"{name}_*.jpg")); first = int(got[0].stem[-4:]) if got else 0
             print(f"{len(got)}장"); assert got and len(got) == int(got[-1].stem[-4:]) - first + 1, "빠진 장이 있다"
-            if shutil.which("ffmpeg"): subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-framerate", "15", "-start_number", str(first), "-i", str(out / f"{name}_%04d.jpg"), "-c:v", "libx264", "-crf", "17", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out / f"{name}.mp4")], check=True); print(out / f"{name}.mp4")
+            if shutil.which("ffmpeg"): subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-framerate", "15", "-start_number", str(first), "-i", str(out / f"{name}_%04d.jpg"), "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out / f"{name}.mp4")], check=True); print(out / f"{name}.mp4")
     for s in filter(None, said): print(s)
     return int(any(said))
 

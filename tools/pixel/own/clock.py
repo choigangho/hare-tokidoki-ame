@@ -1,6 +1,6 @@
 """시계방 時雨時計店 의 그림. 씻은돌로 앞을 꾸민 폭 좁고 천장 높은 집이고, 문 위에 비치는 큰 시계가 박혀 있다.
-꾸밈은 시계방의 정석(벽을 메운 추시계, 유리 진열대의 손목시계, 안쪽 고치는 책상, 키 큰 괘종시계)이고
-색은 해묵은 푸른 벽지와 호두나무와 놋쇠다. 바늘과 추는 그림에 없고 tick.gdshader 가 점으로 얹는다(자리는 Clock.gd 의 WORKS)."""
+안은 일본 동네 시계방의 정석(모래벽과 드러난 기둥, 팔각과 다루마 벽시계, 손목시계 유리장, 한 단 높은 다다미방의 앉은뱅이 작업대, 신단)이고
+색은 누런 모래벽과 먹감나무와 놋쇠다. 유럽 시계점처럼 보이는 벽지·판벽·뻐꾸기시계는 쓰지 않는다(12-28 사용자). 바늘과 추는 그림에 없고 tick.gdshader 가 점으로 얹는다(자리는 Clock.gd 의 WORKS)."""
 import math
 
 import numpy as np
@@ -10,7 +10,7 @@ from people import C, S_, V, keys
 from ramen import T, plank
 from uta import rub
 
-for names, how in (("front", (.45, 1.25, .9)), ("inner", (.5, 1.0, .9)), ("stone", (.45, 1.15, .85)), ("paper", (.5, 1.0, .9)), ("dado", (.4, 1.0, .9)), ("wood", (.4, 1.0, .95)), ("floor", (.55, .95, .8)), ("ceil", (.5, .95, .9)), ("drawers", (.25, 1., .95)), ("name", (0, 1.15, 1.))):
+for names, how in (("front", (.45, 1.25, .9)), ("inner", (.5, 1.0, .9)), ("stone", (.45, 1.15, .85)), ("paper", (.62, 1.0, .85)), ("tatami", (.5, .95, 1.35)), ("dado", (.4, 1.0, .9)), ("wood", (.4, 1.0, .95)), ("floor", (.55, .72, .8)), ("ceil", (.5, .95, .9)), ("drawers", (.25, 1., .95)), ("name", (0, 1.15, 1.))):
     HUSH["ck_" + names] = how
 
 W, TOP = 128, 224
@@ -95,14 +95,14 @@ def clocks():
         c = Canvas(w, h, f"{k}{lo}", seed); plank(c, 0, 0, w, h, k, lo, 4); c.fade(0, h * .6, w, h * .4, -1, 0, .6); q = c.a.copy(); keep(c, pts); m = c.a != CLEAR
         rim = m & ~(np.roll(m, 2, 0) & np.roll(m, 2, 1)); c.a[rim] = STEP[f"{k}{lo + 2}"]; rim = m & ~(np.roll(m, -2, 0) & np.roll(m, -2, 1)); c.a[rim] = STEP["k1"]; return c, name
     c, n = case("ck_a", 15, 24, OUT["a"], 1410, 3); face(c, 7.5, 7.5, 5.4); pit(c, 4.4, 15.6, 6.2, 5.6); c.text("8", 7.5, 11, 1.4, "r2"); c.save(n)      # 팔각 머리 교실 시계
-    c, n = case("ck_b", 12, 27, OUT["b"], 1411, 2); face(c, 6, 9, 4.4, "s6"); pit(c, 2.6, 15.6, 6.8, 9); c.rect(2, 2.4, 8, 1, "w4"); c.turned(6, .2, [(0, .3), (.8, .9), (2, .5)], "o", 3); [c.rect(x, 3.6, .8, 21, "w4") for x in (.8, 10.4)]; c.save(n)      # 긴 기둥 시계
+    c, n = case("ck_b", 12, 27, OUT["b"], 1411, 2); c.rect(0, 0, 12, 2, "w3"); c.rect(0, 0, 12, T, "w5"); c.rect(0, 2, 12, T, "k0"); face(c, 6, 9, 4.4, "s6", 3); pit(c, 2.6, 15.6, 6.8, 8.4); c.rect(0, 25, 12, 2, "w3"); c.rect(0, 25, 12, T, "w5"); c.edge(1.2, 3.4, 9.6, 21, "w4", "k0", T); c.save(n)      # 상자꼴 기둥시계
     c, n = case("ck_c", 13, 21, OUT["c"], 1412, 2, "w"); face(c, 6.5, 6.5, 4.8, "s5"); pit(c, 4, 13.8, 5, 4.6); c.ring(6.5, 16.2, 4.1, "w4", None, None, T); c.save(n)      # 동그라미 둘을 이은 시계
     c, n = case("ck_d", 11, 11, OUT["d"], 1413, 3); c.ring(5.4, 5.4, 5.2, "w4", None, None, .6); face(c, 5.4, 5.4, 4.4, "s6"); c.save(n)      # 둥근 벽시계
-    c, n = case("ck_e", 13, 17, OUT["e"], 1414, 2)                                                                                          # 뻐꾸기 시계
-    c.line(0, 6.4, 6.5, .6, "w4", None, 1.); c.line(13, 6.4, 6.5, .6, "w4", None, 1.); face(c, 6.5, 10.4, 3.3, "w5"); c.rect(5.1, 3.4, 2.8, 2.8, "w4"); c.rect(5.5, 3.8, 2, 2.4, "k1"); [c.ring(x, y, 1, "t2", "t3") for x, y in ((1.8, 8), (11.2, 8), (2.4, 14.4), (10.6, 14.4))]; c.save(n)
+    c, n = case("ck_e", 13, 23, OUT["e"], 1414, 1, "w"); face(c, 6.5, 6.2, 4.6, "s6"); pit(c, 4.2, 14.6, 4.6, 5)                       # 동그라미 넷을 이은 다루마 시계
+    c.ring(6.5, 17, 3.9, "w4", None, None, T); [c.ring(x, 12.4, 1.5, "w4", "w2", None, T) or c.ring(x, 12.4, .6, "o3", "o2") for x in (2.2, 10.8)]; c.save(n)
     c, n = case("ck_g", 17, 68, OUT["g"], 1415, 2)                                                                                          # 키 큰 괘종시계
     face(c, 8.5, 11, 6, "s6"); c.rect(1, 5, 15, T, "w4"); c.rect(0, 19, 17, 1.6, "w4"); c.rect(0, 20.6, 17, T * 2, "k0"); pit(c, 4, 23, 9, 28); c.rect(0, 53.4, 17, 1.6, "w4"); c.rect(0, 55, 17, T * 2, "k0"); c.edge(2.4, 57.4, 12.2, 7, "k1", "w4", T * 2); c.rect(0, 65.6, 17, 2.4, "w3"); c.rect(0, 65.6, 17, T, "w5"); [c.rect(x, 19, .8, 34, "w4") for x in (.6, 15.6)]; c.turned(8.5, 0, [(0, .3), (.9, 1.1), (2, .5)], "o", 3.4); c.save(n)
-    c, n = case("ck_m", 18, 9, OUT["m"], 1416, 3); face(c, 9, 4.7, 3.7, "s6"); c.rect(0, 7.8, 18, 1.2, "w2"); c.rect(0, 7.8, 18, T, "w5"); c.save(n)      # 낮은 탁상시계
+    c, n = case("ck_m", 18, 9, OUT["m"], 1416, 3); face(c, 9, 4.6, 3.5, "s6"); [c.rect(x, 1.4, T, 6.2, "w5") for x in (3, 14.8)]; c.rect(0, 0, 18, .8, "w5"); c.rect(0, 7.9, 18, 1.1, "w1"); c.rect(0, 7.9, 18, T, "w5"); c.save(n)      # 네모난 탁상시계
     c, n = case("ck_t", 7, 9, OUT["t"], 1417, 3, "o"); face(c, 3.5, 5, 2.5, "s6"); c.rect(1.6, .2, 3.8, T * 2, "o4"); c.rect(1.4, .2, T, 1.6, "o3"); c.rect(5.2, .2, T, 1.6, "o3"); c.rect(.4, 8.2, 6.2, .8, "o1"); c.save(n)      # 놋쇠 여행 시계
     c = Canvas(7, 8, None, 1418); c.ring(1.9, 1.7, 1.5, "o3", "o4"); c.ring(4.9, 1.7, 1.5, "o3", "o4"); c.rect(3.1, .3, .7, 1.6, "o2"); c.line(1.6, 6.4, .9, 7.8, "o2", None, .7); c.line(5.2, 6.4, 5.9, 7.8, "o2", None, .7); face(c, 3.4, 4.5, 3, "s6"); c.ring(3.4, 4.5, 3, "t2", None, None, .7); c.save("ck_bell")
     c = Canvas(48, 48, "w2", 1420); plank(c, 0, 0, 48, 48, "w", 2, 5); c.save("ck_case"); c = Canvas(16, 16, "k2", 1422); c.specks(0, 0, 16, 16, 20, 1); c.save("ck_iron"); c = Canvas(16, 16, "o2", 1421); [c.shift(0, y * T, 16, T, c.d.choice([0, 0, 1, -1])) for y in range(48)]; c.save("ck_brass")
@@ -110,45 +110,41 @@ def clocks():
 
 OUT = {      # 겉모양(눈금). Clock.gd 의 WORKS 와 같은 순서로 두께를 세운다
     "a": [(4.4, 0), (10.6, 0), (15, 4.4), (15, 10.6), (11.8, 14), (11.8, 22), (10, 24), (5, 24), (3.2, 22), (3.2, 14), (0, 10.6), (0, 4.4)],
-    "b": [(6, 0), (12, 3), (12, 24.6), (10, 27), (2, 27), (0, 24.6), (0, 3)],
+    "b": [(0, 0), (12, 0), (12, 27), (0, 27)],
     "c": [(4, 0), (9, 0), (13, 4), (13, 9), (10.6, 12.4), (11, 17), (8.6, 20.6), (4.4, 20.6), (2, 17), (2.4, 12.4), (0, 9), (0, 4)],
     "d": [(3.2, 0), (7.8, 0), (11, 3.2), (11, 7.8), (7.8, 11), (3.2, 11), (0, 7.8), (0, 3.2)],
-    "e": [(6.5, 0), (13, 5.8), (12, 7.6), (12, 15), (6.5, 17), (1, 15), (1, 7.6), (0, 5.8)],
+    "e": [(4, 0), (9, 0), (12.6, 3.6), (12.6, 8.8), (11, 10.8), (13, 12.4), (11, 14.2), (10.6, 18.6), (8.4, 21), (4.6, 21), (2.4, 18.6), (2, 14.2), (0, 12.4), (2, 10.8), (.4, 8.8), (.4, 3.6)],
     "g": [(5, 1.4), (8.5, 0), (12, 1.4), (17, 5), (17, 68), (0, 68), (0, 5)],
-    "m": [(6, 1), (9, 0), (12, 1), (14, 5.4), (18, 7.6), (18, 9), (0, 9), (0, 7.6), (4, 5.4)],
+    "m": [(0, 0), (18, 0), (18, 9), (0, 9)],
     "t": [(1, 1.2), (6, 1.2), (6.6, 2), (6.6, 8.2), (7, 9), (0, 9), (.4, 8.2), (.4, 2)],
 }
 
 
 def shell():
-    c = Canvas(96, 96, "b1", 1430)                                                        # 해묵은 푸른 벽지
-    for x in range(0, 96, 8): c.rect(x, 0, 4, 96, "b2"); c.rect(x, 0, T, 96, "b3"); c.rect(x + 3.7, 0, T, 96, "b1")
-    for x in range(0, 96, 8):
-        for y in range(0, 96, 12): q = y + (x // 8 % 2) * 6; c.rect(x + 1.7, q, T * 2, 3, "b3"); c.rect(x + 1, q + 1, 2, T * 2, "b3"); c.px(x + 1.5, q - 1, "o2")
-    for x, y, w, h in ((30, 0, 20, 40), (70, 30, 24, 50)): c.fade(x, y, w, h, 1, .3, 0)
-    c.drips(0, 0, 96, 16, 60); c.specks(0, 0, 96, 96, 90, -1); c.save("ck_paper"); paper = c
-    c = Canvas(96, 32, "w2", 1431); plank(c, 0, 0, 96, 32, "w", 2, 24)                     # 허리 아래 호두나무 판벽
-    for x in range(0, 96, 24): c.rect(x + 3, 5, 18, 21, "w2"); plank(c, x + 3, 5, 18, 21, "w", 2, 9); c.edge(x + 3, 5, 18, 21, "k0", "w4", T * 2); c.edge(x + 5, 7, 14, 17, "w4", "k0", T)
-    c.rect(0, 0, 96, 2, "w4"); c.rect(0, 0, 96, T, "w5"); c.rect(0, 2, 96, T, "k0"); c.rect(0, 28.6, 96, 3.4, "w1"); c.rect(0, 28.6, 96, T, "w4"); c.fade(0, 18, 96, 14, -1, 0, .7); c.save("ck_dado")
-    c = Canvas(W, 148, "b1", 1438)                                             # 앞벽의 안쪽. 큰 시계와 창과 문 자리를 비웠다
+    c = Canvas(96, 96, "o2", 1430); c.rect(0, 0, 96, 96, "w5")                            # 누렇게 바랜 모래벽
+    for _ in range(12): c.fade(c.d.uniform(-10, 80), c.d.uniform(0, 80), c.d.uniform(20, 44), c.d.uniform(16, 40), c.d.choice([1, -1]), .4, .1)
+    [c.px(c.d.uniform(0, 95), c.d.uniform(0, 95), c.d.choice(["w6", "w4", "o3", "w4"])) for _ in range(2600)]; c.drips(0, 0, 96, 14, 36); c.save("ck_paper"); paper = c
+    c = Canvas(96, 32, "w3", 1431); plank(c, 0, 0, 96, 32, "w", 3, 6)                      # 허리 아래의 세로 널
+    for x in range(0, 96, 6): c.rect(x, 0, T * 2, 32, "k1"); c.rect(x + T * 2, 0, T, 32, "w5")
+    c.rect(0, 0, 96, 1.6, "w3"); c.rect(0, 0, 96, T, "w5"); c.rect(0, 1.6, 96, T, "k0"); c.fade(0, 16, 96, 16, -1, 0, .8); [c.shift(c.d.uniform(0, 92), c.d.uniform(20, 31), c.d.uniform(2, 7), T, 1) for _ in range(40)]; c.save("ck_dado")
+    c = Canvas(W, 148, "w5", 1438)                                             # 앞벽의 안쪽. 큰 시계와 창과 문 자리를 비웠다
     for x in range(0, W, 96):
         for y in range(0, 148, 96): c.stamp(paper, x, y)
     y0 = 148 - 112.6; c.ring(64, y0, 27.6, "w3", None, None, 3.4); c.ring(64, y0, 27.6, "w5", None, None, T * 2); c.ring(64, y0, 25, "k0", None, None, T); cut(c, disc(64, y0, 24.6, 40))
     for x in (13, 85): m = shape(c, arch(x - 2.4, 148 - 82.6, 34.8, 59)); c.a[m] = STEP["w3"]; cut(c, arch(x, 148 - 80.6, 30, 56.4)); c.rect(x - 3, 148 - 24.4, 36, 24.4, "w2"); plank(c, x - 3, 148 - 24.4, 36, 24.4, "w", 2, 9); c.edge(x - 3, 148 - 24.4, 36, 24.4, "w4", "k0", T)
     c.rect(46, 148 - 81, 36, 81, "w3"); plank(c, 46, 148 - 81, 36, 81, "w", 3, 3); c.rect(49, 148 - 78, 30, 78, None); c.fade(0, 0, W, 20, -1, .8, 0); c.save("ck_inner")
-    c = Canvas(96, 96, "s3", 1432)                                                        # 바랜 두 빛깔 돌바닥
-    for j in range(8):
-        for i in range(8):
-            d = (i + j) % 2; c.rect(i * 12, j * 12, 12, 12, "s4" if d else "b2"); c.specks(i * 12, j * 12, 12, 12, 8, c.d.choice([1, -1])); c.edge(i * 12, j * 12, 12, 12, "s5" if d else "b3", "k2", T)
-            if c.d.random() < .2: c.line(i * 12 + c.d.uniform(1, 5), j * 12 + 1, i * 12 + c.d.uniform(6, 11), j * 12 + 11, "k3", None, T)
-    c.save("ck_floor")
-    c = Canvas(64, 64, "s4", 1433)                                                        # 석고 무늬를 찍은 높은 천장
-    for x in (0, 32):
-        for y in (0, 32): c.edge(x, y, 32, 32, "s5", "s2", 1); c.edge(x + 5, y + 5, 22, 22, "s3", "s6", T * 2); c.ring(x + 16, y + 16, 4, "s6", None, None, T * 2); c.ring(x + 16, y + 16, 2, "s3", None, None, T)
-    c.fade(0, 0, 64, 64, -1, .3, .3); c.save("ck_ceil")
+    c = Canvas(96, 96, "s4", 1432)                                                        # 시멘트를 바르고 줄눈을 그은 봉당
+    for _ in range(18): c.fade(c.d.uniform(-10, 80), c.d.uniform(0, 80), c.d.uniform(14, 44), c.d.uniform(10, 40), c.d.choice([1, -1]), .5, .1)
+    for q in range(0, 96, 32): c.rect(q, 0, T * 2, 96, "s2"); c.rect(q + T * 2, 0, T, 96, "s5"); c.rect(0, q, 96, T * 2, "s2"); c.rect(0, q + T * 2, 96, T, "s5")
+    x, y = 20, 34
+    for _ in range(70): c.rect(x, y, T * 2, T, "k3"); x += c.d.uniform(-.2, .9); y += c.d.uniform(-.5, .8)
+    c.specks(0, 0, 96, 96, 260, -1); c.specks(0, 0, 96, 96, 160, 1); c.save("ck_floor")
+    c = Canvas(64, 64, "w3", 1433); plank(c, 0, 0, 64, 64, "w", 3, 16)                     # 가는 대를 지른 널 천장
+    for y in range(0, 64, 16): c.rect(0, y, 64, 1.6, "w2"); c.rect(0, y, 64, T, "w5"); c.rect(0, y + 1.6, 64, T, "k0"); c.fade(0, y + 1.6, 64, 4, -1, .8, 0)
+    c.save("ck_ceil")
     c = Canvas(96, 48, "w3", 1434); plank(c, 0, 0, 96, 48, "w", 3, 12, False); c.save("ck_wood")
     c = Canvas(30, 78, "w2", 1435); plank(c, 0, 0, 30, 78, "w", 2, 6)                      # 유리문
-    c.edge(0, 0, 30, 78, "w4", "k0", T * 2); c.rect(4.4, 5, 21.2, 44, None); c.edge(4.4 - 1, 4, 23.2, 46, "k0", "w4", 1); c.rect(4.4, 5, 21.2, 44, None); c.edge(4.4, 54, 21.2, 18, "k0", "w4", T * 2); c.edge(6.4, 56, 17.2, 14, "w4", "k0", T); c.rect(26.4, 42, 1.8, 9, "o3"); c.edge(26.4, 42, 1.8, 9, "o5", "o1", T); c.rect(4.4, 73.6, 21.2, 2.6, "o2"); c.edge(4.4, 73.6, 21.2, 2.6, "o3", "o0", T); rub(c, 26, 47, 3, 7, 60, 1); c.save("ck_door")
+    c.edge(0, 0, 30, 78, "w4", "k0", T * 2); c.rect(4.4, 5, 21.2, 44, None); c.edge(4.4 - 1, 4, 23.2, 46, "k0", "w4", 1); c.rect(4.4, 5, 21.2, 44, None); [c.rect(x, 53, T * 2, 19, "k1") for x in np.arange(4.4, 26, 3)]; c.rect(4.4, 26, 21.2, 1, "w3"); c.rect(14.6, 5, 1, 44, "w3"); c.rect(26.4, 42, 1.8, 9, "o3"); c.edge(26.4, 42, 1.8, 9, "o5", "o1", T); c.rect(4.4, 73.6, 21.2, 2.6, "o2"); c.edge(4.4, 73.6, 21.2, 2.6, "o3", "o0", T); rub(c, 26, 47, 3, 7, 60, 1); c.save("ck_door")
     c = Canvas(112, 72, "w2", 1436); plank(c, 0, 0, 112, 72, "w", 1, 8)                    # 부속 서랍장
     for j in range(9):
         for i in range(14):
@@ -169,9 +165,26 @@ def goods():
     for x, y, r in ((9, 8, 3.2), (15, 11, 1.6), (18, 6, 2.2), (13.4, 4, 1.1)): c.ring(x, y, r, "o3", "o2", None, T * 2); c.ring(x, y, r * .3, "o5", "o1"); [c.px(x + math.sin(a) * (r + .3) - .3, y - math.cos(a) * (r + .3) - .3, "o4") for a in np.arange(0, 6.2, .55)]
     for i in range(6): c.line(22 + i * 1.2, 3, 22.6 + i * 1.2, 14, ("s5", "s4", "o3")[i % 3], None, T * 1.5); c.rect(22.4 + i * 1.2, 11, .9, 3.6, ("r2", "k1", "b3")[i % 3])
     [c.px(c.d.uniform(4, 20), c.d.uniform(2, 16), c.d.choice(["o4", "s6", "o3"])) for _ in range(16)]; c.save("ck_mat", .5)
-    c = Canvas(12, 15, None, 1441); c.line(2, 14, 4, 6, "o2", None, .9); c.line(4, 6, 8, 2.4, "o2", None, .9); c.rect(0, 13.8, 6, 1.2, "o1"); c.turned(8.4, 1, [(0, .8), (1, 1.4), (3.6, 3.2), (4, 3.3)], "t", 2.8); c.rect(6, 4.6, 5, .8, "o5", 220); c.save("ck_arm")      # 책상 등
+    c = Canvas(12, 15, None, 1441); c.line(2, 14, 4, 6, "o2", None, .9); c.line(4, 6, 8, 2.4, "o2", None, .9); c.rect(0, 13.8, 6, 1.2, "o1"); c.turned(8.4, 1, [(0, .8), (1, 1.4), (3.6, 3.2), (4, 3.3)], "s", 3.4); c.rect(6, 4.6, 5, .8, "o5", 220); c.save("ck_arm")      # 책상 등
     c = Canvas(16, 13, "s5", 1443); c.edge(0, 0, 16, 13, "o3", "w2", T * 2); c.text("修理", 8, 4.6, 5, "k1", None, "min"); c.text("承ります", 8, 9.4, 3, "k1", None, "min"); c.save("ck_card")
-    c = Canvas(14, 9, None, 1444); c.turned(7, 0, [(0, .6), (1.2, .8), (1.4, 1.6), (3, 5), (5.4, 6.6), (6.4, 6.8)], "o", 3.2); c.ring(7, 7, 1.6, "o5", "o5", 235); c.save("ck_lamp", .3)
+    c = Canvas(14, 9, None, 1444); c.turned(7, 0, [(0, .6), (1.2, .8), (1.4, 1.8), (2.8, 5.6), (4, 6.6), (4.6, 6.8)], "s", 5.2); c.ring(7, 6, 2., "o5", "o5", 235); c.save("ck_lamp", .3)      # 우윳빛 유리 갓
+    c = Canvas(29, 58, "s6", 1446)                                                        # 뒤에 불이 켜진 장지문
+    c.light(0, 0, 29, 58, 62)
+    for x in (1.2, 9.4, 18, 26.6): c.rect(x, 0, .8, 44, "w3", 0)
+    for y in np.arange(0, 44, 6.2): c.rect(0, y, 29, .7, "w3", 0)
+    c.rect(0, 0, 29, 1.6, "w3", 0); c.rect(0, 0, 1.4, 58, "w3", 0); c.rect(27.6, 0, 1.4, 58, "w3", 0); c.rect(0, 43, 29, 15, "w3", 0); plank(c, 1.4, 44, 26.2, 12, "w", 3, 12, False); c.rect(0, 43, 29, T, "w5", 0); c.rect(0, 56.6, 29, 1.4, "w2", 0); c.rect(19.4, 13, 6.4, 5, "s5"); c.save("ck_shoji")
+    c = Canvas(64, 32, "g4", 1447); c.rect(0, 0, 64, 32, "w6"); [c.shift(c.d.uniform(-4, 60), y, c.d.uniform(4, 18), T, c.d.choice([-1, -1, 0])) for y in np.arange(0, 32, T) for _ in range(3)]; [c.rect(c.d.uniform(0, 60), y, c.d.uniform(3, 10), T, c.d.choice(["g4", "o5"])) for y in np.arange(0, 32, T)]; c.fade(8, 4, 40, 24, 1, .3, .1)      # 다다미
+    for y in (0, 30.4): c.rect(0, y, 64, 1.6, "k2"); [c.rect(x, y + .5, T * 2, T * 2, "t2") for x in range(1, 64, 3)]
+    c.save("ck_tatami")
+    c = Canvas(30, 22, "b1", 1448); [c.shift(0, y, 30, T, (0, 1, 0)[int(y * 3) % 3]) for y in np.arange(0, 22, T)]; c.text("時雨", 15, 9.4, 9, "s6", None, "min"); c.rect(9.6, 3, .6, 19, None); c.rect(19.8, 3, .6, 19, None); c.fade(0, 14, 30, 8, -1, 0, .8); c.save("ck_noren")      # 살림집 앞의 짧은 천
+    c = Canvas(3.4, 30, "w1", 1449); c.rect(0, 0, 3.4, 30, "w1"); c.edge(0, 0, 3.4, 30, "w4", "k0", T); c.ring(1.6, 2.4, 1.3, "o4", "o2")      # 자시계: 추가 내려가며 눈금을 가리킨다
+    c.rect(.7, 5, 2, 24, "w2"); c.rect(1.5, 5, T, 24, "k0"); [(c.rect(.5, 6 + i * 1.9, .8, .9, "o4"), c.px(.7, 6.3 + i * 1.9, "k1")) for i in range(12)]; c.save("ck_shaku")
+    c = Canvas(2.4, 1.4, "o4", 1450); c.edge(0, 0, 2.4, 1.4, "o5", "o1", T); c.save("ck_weight")
+    c = Canvas(16, 24, "s6", 1451); c.rect(0, 0, 16, 1.6, "k2"); c.rect(1, 2.4, 14, 8.6, "b3"); c.fade(1, 2.4, 14, 8.6, 1, 0, 1); c.line(1, 9, 6, 5.6, "b1", None, 1); c.line(6, 5.6, 11, 8.6, "b1", None, 1); c.rect(1, 8.6, 14, 2.4, "t2"); c.text("十二月", 8, 13, 2.6, "k1", None, "min")      # 달력
+    [c.rect(1.4 + (i % 7) * 2, 15.4 + (i // 7) * 1.7, 1, .8, "r3" if i % 7 == 0 else ("b2" if i % 7 == 6 else "k2")) for i in range(2, 33)]; c.save("ck_calendar")
+    for n, (a, b) in enumerate((("電池交換", "すぐできます"), ("時計修理", "掛時計・腕時計"), ("ベルト", "各種"))): c = Canvas(18, 12, "s6", 1452 + n); c.text(a, 9, 4.4, 4, ("r2", "k1", "b2")[n], None, "min"); c.text(b, 9, 9, 2.3, "k1", None, "min"); c.fade(0, 0, 18, 12, -1, .1, .4); [c.rect(x, 0, 1.6, .8, "o4") for x in (1, 15)]; c.save(f"ck_note{n}")
+    c = Canvas(26, 18, "s6", 1455); c.edge(0, 0, 26, 18, "o3", "w1", 1); c.edge(2.4, 2.4, 21, 13, "o3", "o3", T); [c.text(w, 19 - i * 4, 8.6, 9 - (i > 0) * 2, "k1", None, "min", down=True) if 0 else c.text(w, 13, 5.6 + i * 3.6, 3.4 - i * .8, "k1", None, "min") for i, w in enumerate(("賞状", "時計技能"))]; c.rect(17, 11, 3, 3, "r2"); c.save("ck_award")
+    c = Canvas(20, 4, "b2", 1456); [c.shift(x, 0, 1.2, 4, 1) for x in range(0, 20, 3)]; c.edge(0, 0, 20, 4, "b4", "b0", T); c.save("ck_zabuton")
     c = Canvas(18, 13, "w3", 1445); plank(c, 0, 0, 18, 13, "w", 3, 13, False); c.edge(0, 0, 18, 13, "w5", "k0", T); c.rect(6, 3, 6, 2.4, "k1"); c.save("ck_stool")
 
 
@@ -188,7 +201,7 @@ def key(turn):
 def loupe(t):
     """눈에 확대경을 끼고 톱니 하나를 집어 제자리에 놓는다. 다 되면 귀에 대고 소리를 듣는다"""
     e = keys(t, (0, 0), (.58, 0), (.68, 1), (.82, 1), (.92, 0)); r = keys(t, (0, 0), (.06, 0), (.12, 1), (.18, 1), (.26, 0), (.32, 0), (.38, 1), (.44, 1), (.52, 0)); q = S_(t, 14) * .003 * (1 - r) * (1 - e)
-    return dict(sit=1, hip=(0, .52, -.04), lean=.34 - .20 * e, nod=.50 - .34 * e, look=-.30 * e, feet=((-.13, .075, .28), (.13, .075, .24)), hands=((-.05 - .06 * e, .90 + .30 * e, .32 - .18 * e), (.05 + .13 * r + .03 * e, .915 + q + .03 * r - .02 * e, .31 + .01 * r)), hold=[gear], blink=e > .8 or .20 < t < .22, tilt=-.22 * e, pole=(.9, -.5, -.3))
+    return dict(sit=1, hip=(0, .18, -.04), lean=.34 - .20 * e, nod=.50 - .34 * e, look=-.30 * e, feet=((.13, .06, .24), (-.13, .06, .20)), hands=((-.05 - .06 * e, .54 + .30 * e, .32 - .18 * e), (.05 + .13 * r + .03 * e, .555 + q + .03 * r - .02 * e, .31 + .01 * r)), hold=[gear], blink=e > .8 or .20 < t < .22, tilt=-.22 * e, pole=(.9, -.5, -.3))
 def wind(t):
     """받침에 올라서서 벽시계의 태엽을 감는다. 손목을 돌리고, 열쇠를 고쳐 쥐고, 또 돌린다"""
     n = keys(t, (0, 1), (.62, 1), (.72, 0), (.92, 0)); a = (t * 8) % 1; tw = (a / .6 if a < .6 else 1 - (a - .6) / .4) * 2.4 * n; back = 1 - n

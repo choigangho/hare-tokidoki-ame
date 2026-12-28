@@ -9,6 +9,7 @@ uniform vec2 dots = vec2(32.);
 uniform float ppm = 64.;
 // 길보다 낮은 방이 있는 자리(세계 x0, z0, x1, z1). 여기는 길바닥을 깔지 않는다.
 uniform vec4 pit = vec4(0.);
+uniform vec4 pit_book = vec4(0.);
 // 1이면 도트 그림은 그대로 두고 빛만 매끄럽게(고운 화면), 0이면 빛과 안개도 점으로 끊는다.
 uniform float fine = 1.;
 varying vec3 at;
@@ -30,6 +31,7 @@ void vertex() {
 
 void fragment() {
 	if (at.x > pit.x && at.z > pit.y && at.x < pit.z && at.z < pit.w) discard;
+	if (at.x > pit_book.x && at.z > pit_book.y && at.x < pit_book.z && at.z < pit_book.w) discard;
 	// 점 가운데의 색만 읽고, 고운 화면에서는 점과 점의 경계만 화면 한 점 너비로 잇는다.
 	vec2 q = UV * dots;
 	vec2 wide = max(fwidth(q), vec2(1e-4));
