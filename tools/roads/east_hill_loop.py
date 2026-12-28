@@ -1,5 +1,6 @@
 """The lower switchback and the separate service road above stone stair 112."""
 import numpy as np
+from crossings import sightline
 from east_switchback import relocate
 from east_hairpin_29 import slope, bend
 from field import section as s
@@ -142,6 +143,8 @@ def fit(g,nodes):
         s([513.237,547.417],[513.72,554.2],90.30),
         s([512.356,549.126],[513.24,553.99],90.28)])+mouth(low,-1,b,4))
     # The inside 2201 edge advances only 29 cm across the bend.
+    # The southern 2201 recess is outside the through path.
+    sightline(low['rows'][12:])
     # DEM1 falls before this corner and flattens near 90.41 m.
     for row,z in zip(low['rows'][3:8],[90.982,90.674,90.550,90.486,90.439],strict=True):
         row[2]=z

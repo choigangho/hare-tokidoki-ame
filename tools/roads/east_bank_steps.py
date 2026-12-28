@@ -1,5 +1,6 @@
 """North bank. Separate the street crossing from the actual hillside flight."""
 import numpy as np
+from crossings import sightline
 from scipy.interpolate import PchipInterpolator
 from field import section as s
 from arcade_end import junction
@@ -52,6 +53,8 @@ def fit(g,nodes):
     street=street[4:]+street[:4]
     arm=junction(g,nodes[road],street,source)
     arm(south,0,south['rows'][9:],south['nodes'][1])
+    # The side street flares into this mouth. Keep the shared kerb.
+    sightline(south['rows'][:-1])
     # Both crossings flank the same short sidewalk. Follow the shared
     # kerb back uphill and sample the 2201 frontage at matching stations.
     opposite=by['osm_308674483.0:0']

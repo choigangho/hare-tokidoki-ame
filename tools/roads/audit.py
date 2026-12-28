@@ -1236,6 +1236,14 @@ def check_stone_forks(by):
     garden=np.asarray(by['osm_403822731.0:1']['rows'])
     i,j=[np.argmin(np.linalg.norm(garden[:,:2]-p,axis=1))
          for p in [(722.585,522.047),(721.439,523.949)]]
+    # Do not follow the midpoint into the side streets or the hill recess.
+    for run,margin in [(garden[:i+1],1.1),
+                       (np.asarray(by['osm_1033108545.0:4']['rows'][:-1]),2.8),
+                       (np.asarray(by['osm_234829114.0']['rows'][12:]),2.0)]:
+        v=np.diff(run[:,:2],axis=0)
+        assert np.max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(5)
+        for col in (3,5):
+            assert np.min(np.linalg.norm(run[1:-1,:2]-run[1:-1,col:col+2],axis=1))>margin
     turn=garden[i-1:j+2]
     assert len(turn)>3 and max(ramp_grades(turn))<.09
     for col in (0,3,5):

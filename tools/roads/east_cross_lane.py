@@ -12,6 +12,12 @@ def garden_turn(rows):
     start=np.argmin(np.linalg.norm(cuts[:,:2]-[722.585,522.047],axis=1))
     stop=np.argmin(np.linalg.norm(cuts[:,:2]-[721.439,523.949],axis=1))
     assert start<stop and np.allclose(cuts[[start,stop],:2],[[722.585,522.047],[721.439,523.949]],atol=.01)
+    # Two straight 2221 runs between the east mouth and the west bend.
+    # Keep the mapped taper and the existing longitudinal height samples.
+    for i in range(2,start):
+        t=(cuts[i,0]-cuts[1,0])/(cuts[start,0]-cuts[1,0])
+        a,b=(cuts[1,3:7]+t*(cuts[start,3:7]-cuts[1,3:7])).reshape(2,2)
+        rows[i]=s(a,b,cuts[i,2])
     # Keep distinct tangencies on the broad approach and narrow exit.
     # Round only the tips. Imagery does not resolve the exact radii.
     def bank(col,tip,enter,leave):
@@ -124,7 +130,7 @@ def fit(g,nodes):
     across,below=[by[f'osm_679798406.0:{i}'] for i in (0,1)]
     walk=by['osm_680495524.0']
     j,k=across['nodes']
-    relocate(g,nodes,j,[736.85,520.24,15.44])
+    relocate(g,nodes,j,[736.941,520.729,15.44])
     def add(p):
         n=g.node(p[:2],p[2])[0]
         assert n==len(nodes)
