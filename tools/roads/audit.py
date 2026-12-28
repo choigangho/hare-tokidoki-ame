@@ -2538,6 +2538,24 @@ def check_ridge_steps(by):
     assert max(ramp_grades(turn[1:7]))<.23
     assert [r[7] for r in turn[7:11]]==[1,1,0,1]
     assert max(ramp_grades(turn[8:10]))<.24
+    # N178: both headings see the same descending flight. The high side
+    # of a descending nose is at the PREVIOUS cut's height (roads.gd).
+    cuts=np.asarray(turn[9:22])
+    assert cuts[1:,7].all()
+    endpoints=cuts[1:,3:7].reshape(-1,2,2)-[123.698,132.632]
+    height=cuts[:-1,2:3]-42.24
+    expected=np.array([458,440,424,412,401,392,383,372,362,353,342,333])
+    for heading,col in [(128,317),(173,173)]:
+        yaw,pitch=np.radians([heading,-25])
+        d=endpoints@[np.sin(yaw),np.cos(yaw)]
+        depth=d*np.cos(pitch)+height*np.sin(pitch)
+        x=244+244*(endpoints@[np.cos(yaw),-np.sin(yaw)])/depth
+        y=244-244*(height*np.cos(pitch)-d*np.sin(pitch))/depth
+        t=(col-x[:,0])/(x[:,1]-x[:,0])
+        assert np.all((t>0)&(t<1))
+        assert max(abs(y[:,0]+t*(y[:,1]-y[:,0])-expected))<5
+    run=np.diff(cuts[:,:2],axis=0)
+    assert max(abs(np.diff(np.unwrap(np.arctan2(run[:,1],run[:,0])))))<np.radians(5)
     panels=[]
     for key in ('LN092','LN092-outer','LN071','LN136','R38','R39','LN134','LN119','LN143','bank171:steps'):
         e=by[key]

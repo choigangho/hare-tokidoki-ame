@@ -142,6 +142,24 @@ def fit(g,nodes,net):
     flight.update(paving=ring,paving_center=r[-1][:3],paving_sides=[1,3,5])
 
 
+def n178_flight(rows):
+    """Fit the visible run without inferring width from the gap in foliage."""
+    from east_elbows import follow_bend
+    span=np.asarray(rows[9:29])
+    assert np.allclose(span[0,:2],[123.685,131.63]) and span[1:,7].all()
+    mid=(span[:,3:5]+span[:,5:7])/2
+    run=np.r_[0,np.cumsum(np.linalg.norm(np.diff(mid,axis=0),axis=1))]
+    # Distances from the last unstepped cut. N178 h180/h225 overlap:
+    # 12 likely lips, then an estimated return to the surveyed lower run.
+    stations=[.366,.596,.815,1.036,1.266,1.506,1.770,2.074,2.412,
+              2.785,3.193,3.616,4.039,4.448,4.841,5.216,5.577,5.928]
+    for row,d in zip(rows[10:28],stations,strict=True):
+        a,b=np.array([np.interp(d,run,span[:,k]) for k in range(3,7)]).reshape(2,2)
+        row[:]=section(a,b,row[2],1)
+    follow_bend(rows[5:16])
+    follow_bend(rows[20:33])
+
+
 def tree_landing(g,nodes,by):
     """N171 looks up from the dirt bend. Only N167 can turn west."""
     from east_switchback import relocate
@@ -244,5 +262,7 @@ def tree_landing(g,nodes,by):
     landing(nodes,lo,[[125.69,135.43],[126.34,136.06],[126.92,135.60],
                       [127.29,134.78],[126.11,133.88],[125.23,134.99]],
             [(link,0),(east,2),(south,4)])
+    n178_flight(south['rows'])
+    south['source']+=' / N178 h180,h225 visible nose spacing, camera and lower transition estimated'
     for e in (north,east,west,south):
         e.update(steps=sum(r[7] for r in e['rows']),estimated=True,source=e['source']+' / '+src)
