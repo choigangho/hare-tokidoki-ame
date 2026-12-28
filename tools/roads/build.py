@@ -360,7 +360,8 @@ class Graph:
             # checks the unbuffered building outlines.
             for r in rows:
                 v=r[3:5]-r[5:7]
-                if np.linalg.norm(v)<.64:
+                # Preserve the closed GSI spur down to its 49 cm tip.
+                if np.linalg.norm(v)<.64 and e["id"]!="grove:lower-spur":
                     n=normal(v)
                     r[3:5]=r[:2]+n*.32
                     r[5:7]=r[:2]-n*.32

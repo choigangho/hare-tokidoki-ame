@@ -3509,7 +3509,12 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==314 and 'junction' in by_id['osm_683812576.0:lower']
+    forest=by_id['grove:lower-spur']
+    assert forest['nodes'][0]==by_id['road23:0']['nodes'][0]==by_id['grove:foot']['nodes'][0]
+    assert by_id['grove:foot']['steps']+by_id['road23:0']['steps']==47
+    assert forest['rows'][-1][3:7]==[-8.66,163.94,-8.66,163.45]
+    assert forest['estimated'] and not forest['rows'][-1][7]
+    assert len(patches)==315 and 'junction' in by_id['osm_683812576.0:lower']
     # Harbour junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -3715,6 +3720,7 @@ def check(d):
         expected.update({"osm_234829113.0:0":4,"osm_1463673888.0:shelf":2})
         expected.update({'F060:rise':3,'F060:drive':3,'F047:limit':3,'F066:entry':4,'F066:west-end':3,'rail:stone':3,'LN004':3,'LN028':3,'road14':3,'road14:hotel':3})
         expected.update({"harbour555:row":3,"harbour555:shore":3})
+        expected["road23:0"]=3
         mouths=[e['mouth' if e['nodes'][0]==n else 'end_mouth'] for e in arms]
         assert len(arms)==expected.get(owner['id'],4) and sorted(mouths)==sorted(owner['open_sides'])
         grid=d['ground']

@@ -261,6 +261,8 @@ def generate(cache,expand):
     import rail_walk
     rail_walk.connect(g)
     compact(g)
+    from grove import lower_spur
+    lower_spur(g)
     g.save(area,cache if expand else None)
     return g
 

@@ -78,3 +78,51 @@ def fork(g):
     west['nodes'].reverse()
     levels=[r[2] for r in west['rows'][:-1]][::-1]
     flight(west,4,last,levels[1:])
+
+
+def lower_spur(g):
+    """The two copies of GSI 2201 trace the same narrow dead end."""
+    upper=next((e for e in g.edges if e['id']=='road23:0'),None)
+    if upper is None:return
+    foot,top=upper['nodes']
+    original=upper['rows']
+    source='GSI 2201 west grove closed tip, DEM1 cross slope / landing and stairs estimated'
+    ring=[[-21.66,166.18],[-20.98,165.33],[-20.64,164.90],
+          [-20.72,164.40],[-21.95,164.34],[-22.745,165.188]]
+    level=46.331
+    arm=junction(g,(-21.59,165.15,level),ring,source)
+    lower=dict(id='grove:foot',kind='계단',layer=0,steps=12)
+    side=dict(id='grove:lower-spur',kind='계단',layer=0)
+    g.edges.extend([lower,side])
+    # Keep the through flight's original heights, making space for a
+    # level turn instead of meeting a riser halfway up its side.
+    def flight(i,targets,heights):
+        # Blend the wider landing into the surveyed margins over the
+        # nearest few treads only. Keep the remaining nosings in place.
+        mouth=np.array(ring[i]+ring[i+1])
+        delta=mouth-np.array(targets[0][3:7])
+        for j,(target,z) in enumerate(zip(targets[1:],heights,strict=True),1):
+            cut=np.array(target[3:7])+delta*max(0,1-j/6)
+            yield section(cut[:2],cut[2:],z,1)
+    low=[reverse(r) for r in original[13:0:-1]]
+    arm(lower,4,list(flight(4,low,[r[2] for r in original[11::-1]]))+[reverse(original[0])],foot)
+    upper['steps']=35
+    high=list(flight(0,original[12:-1],[r[2] for r in original[13:-1]]))
+    arm(upper,0,high+[original[-1]],top)
+
+    # At the B2240 corner the DEM changes by 2 m across two metres
+    # laterally. Follow the longitudinal trend, not the higher bank.
+    cuts=np.array([ring[2]+ring[3],[-18.53,164.70,-18.53,164.08],
+                   [-13.3,164.297,-13.3,163.746],[-8.66,163.94,-8.66,163.45]])
+    mid=(cuts[:,:2]+cuts[:,2:])/2
+    s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(mid,axis=0),axis=1))]
+    z=terrain(*mid.T)
+    z[0]=level
+    z[2:]=round(float(np.mean(z[2:])),3)
+    side['steps']=round((z[2]-level)/.16)
+    rows=[]
+    for t,h in profile(s,z,0,s[2],level,z[2],np.ones(side['steps']),.28):
+        a,b,c,d=[np.interp(t,s,col) for col in cuts.T]
+        rows.append(section((a,b),(c,d),h,1))
+    rows.extend(section(p[:2],p[2:],z[2]) for p in cuts[2:])
+    arm(side,2,rows,g.node(mid[-1],z[2])[0])
