@@ -1812,6 +1812,17 @@ def check(d):
     assert abs(noses[-2,3]-noses[-2,5])>.30 and abs(noses[0,3]-noses[0,5])<.03
     assert np.min(noses[:,4]-noses[:,6])<.85 and np.max(noses[:,4]-noses[:,6])>1.05
     upper,lamp,lower,door=[by_id[k] for k in ('LN087:0','LN087:lamp','LN087:1','side0')]
+    # N114 h135/h180: the first noses end closer to the rail
+    # than the one at the lamp. The outer drain remains continuous.
+    west114=by_id['LN138']
+    ramp=west114['paved_strip']
+    assert ramp['side']=='right'
+    at=np.array(west114['rows'][ramp['first']-1:ramp['last']+1])
+    span=np.linalg.norm(at[:,3:5]-at[:,5:7],axis=1)
+    noses=span*(1-np.array(ramp['fractions']))
+    assert .85 < min(noses[1:3]) and max(noses[1:3]) < .97
+    assert 1.09 < noses[6] < 1.17 and min(span-noses)>.48
+    assert np.min(np.linalg.norm(np.diff(at[:,3:5],axis=0),axis=1))>.18
     # N112 upper treads shorten uphill beyond the three long ones.
     strip112=upper['paved_strip']
     assert strip112['side']=='left' and upper['steps']==17
@@ -2570,6 +2581,13 @@ def check(d):
             assert e['id'] not in ('tile-s','tile-n','school-pass')
             assert not e['layer'] and not e.get('paved_strip')
         r=np.array(e['rows'])
+        strip=e.get('paved_strip',{})
+        if 'fractions' in strip:
+            assert 'fraction' not in strip
+            assert 1<=strip['first']<=strip['last']<len(r)
+            ratios=np.asarray(strip['fractions'])
+            assert ratios.shape==(strip['last']-strip['first']+2,)
+            assert np.all((ratios>0)&(ratios<(.5 if strip['side']=='both' else 1)))
         if 'riser_m' in e:
             faces=np.array(e['riser_m'])
             assert len(faces)==len(r) and np.array_equal(faces>0,r[:,7]>0)

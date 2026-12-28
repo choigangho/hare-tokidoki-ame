@@ -224,20 +224,23 @@ def ridge(g):
     west=edges['LN138']
     rows=[west['rows'][0]]
     for south,north,z in [
-        ((96.86,168.81),(96.78,170.56),64.06),
-        ((96.63,168.82),(96.54,170.57),64.21),
-        ((96.38,168.84),(96.29,170.58),64.36),
-        ((96.11,168.86),(96.05,170.59),64.51),
-        ((95.82,168.91),(95.80,170.61),64.66),
-        ((95.52,168.94),(95.55,170.62),64.80),
-        ((94.56,168.98),(94.72,170.69),64.98),
-        ((93.72,169.04),(94.02,170.77),65.14),
-        ((92.64,169.18),(93.30,170.91),65.31)]:
+        ((96.86,168.84),(96.84,170.56),64.06),
+        ((96.66,168.87),(96.53,170.57),64.21),
+        ((96.34,168.89),(96.32,170.58),64.36),
+        ((96.09,168.91),(96.07,170.59),64.51),
+        ((95.86,168.93),(95.81,170.61),64.67),
+        ((95.48,168.97),(95.52,170.62),64.83),
+        ((94.55,169.00),(94.65,170.69),65.08),
+        ((93.62,169.05),(94.13,170.77),65.30),
+        ((92.64,169.18),(93.30,170.91),65.39)]:
         rows.append(section(south,north,z,1))
     rows[0]=section((97.81,168.44),(97.99,170.40),63.918,0,(97.9,169.42))
     rows.extend(west['rows'][10:])
-    replace(west,rows,'N114 h135 + lane_net / DEM1')
-    west['paved_strip']={'first':1,'last':9,'side':'right','fraction':.37}
+    replace(west,rows,'N114 h135/h180 + lane_net / DEM1, drain and rises estimated')
+    # Project the rail and the step/ramp seam separately. Include
+    # the approach row so the two surfaces share every seam vertex.
+    west['paved_strip']={'first':1,'last':9,'side':'right','riser':.16,
+                         'fractions':[.46,.46,.45,.42,.44,.43,.31,.33,.38,.37]}
     # N112 looks up the other arm of the fork. Looking downhill the smooth
     # strip is on the left; it ends at the landing above the bottom five.
     east=edges['LN087:0']

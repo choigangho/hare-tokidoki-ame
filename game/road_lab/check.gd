@@ -1316,9 +1316,10 @@ func tread_point(edge: Dictionary,index: int,side: float) -> Vector3:
 	spot = spot.lerp(across(rows[index+1],side),.5)
 	var strip: Dictionary = edge.get("paved_strip",{})
 	if not strip.is_empty() and index >= strip.first and index < strip.last:
-		if strip.side != "right" and side < strip.fraction:
+		var fraction := (Lab.strip_fraction(strip,index)+Lab.strip_fraction(strip,index+1))*.5
+		if strip.side != "right" and side < fraction:
 			return spot
-		if strip.side != "left" and 1.0-side < strip.fraction:
+		if strip.side != "left" and 1.0-side < fraction:
 			return spot
 	if rows[index+1][7]:
 		spot.y = rows[index][2]
@@ -1345,10 +1346,10 @@ func across(row: Array,t: float) -> Vector3:
 func check_strip(edge: Dictionary,reverse: bool,side: String) -> bool:
 	var strip: Dictionary = edge.paved_strip
 	var path := PackedVector3Array()
-	var t := float(strip.fraction)*.5
-	if side == "right":
-		t = 1.0-t
 	for i in range(int(strip.first)-1,int(strip.last)+1):
+		var t := Lab.strip_fraction(strip,i)*.5
+		if side == "right":
+			t = 1.0-t
 		var row: Array = edge.rows[i]
 		path.append(across(row,t))
 	if reverse:

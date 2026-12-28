@@ -84,6 +84,11 @@ func flush_mesh(layer: int) -> void:
 func point(row: Array) -> Vector3:
 	return Vector3(row[0],row[2],-row[1])
 
+static func strip_fraction(strip: Dictionary, row: int) -> float:
+	if strip.has("fractions"):
+		return strip.fractions[row-int(strip.first)+1]
+	return strip.fraction
+
 static func track_position(track: Array, row: int) -> float:
 	var t := float(row-int(track[0])+1)/(int(track[1])-int(track[0])+1)
 	return lerpf(track[2],track[3],t)
@@ -192,18 +197,19 @@ func make_road(e: Dictionary) -> void:
 		var on_right: bool = split and strip.side != "left"
 		if split:
 			# The ramp shares its inner edge with the stepped portion.
-			var t := float(strip.fraction)
+			var t0 := strip_fraction(strip,i-1)
+			var t1 := strip_fraction(strip,i)
 			var original_l := l
 			if on_left:
-				var start := l.lerp(r,t)
-				var end := left.lerp(right,t)
+				var start := l.lerp(r,t0)
+				var end := left.lerp(right,t1)
 				quad(l,start,end,left,.58)
 				triangle(start,end,Vector3(end.x,tread_y,end.z),.39)
 				l = start
 				left = end
 			if on_right:
-				var start := r.lerp(original_l,t)
-				var end := right.lerp(edge_l,t)
+				var start := r.lerp(original_l,t0)
+				var end := right.lerp(edge_l,t1)
 				quad(start,r,right,end,.58)
 				triangle(start,Vector3(end.x,tread_y,end.z),end,.39)
 				r = start

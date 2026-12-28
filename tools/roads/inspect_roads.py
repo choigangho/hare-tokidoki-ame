@@ -63,7 +63,9 @@ def plate(cache,X,Y,d,S=720):
                     a,b=np.array(v[3:7],float).reshape(2,2)
                     strip=e.get('paved_strip')
                     if strip and strip['first']<=k<=strip['last']:
-                        inset=(b-a)*strip['fraction']
+                        fraction=(strip['fractions'][k-strip['first']+1]
+                                  if 'fractions' in strip else strip['fraction'])
+                        inset=(b-a)*fraction
                         if strip['side']!='right':a+=inset
                         if strip['side']!='left':b-=inset
                     cuts=[a]
