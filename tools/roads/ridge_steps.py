@@ -187,6 +187,17 @@ def tree_landing(g,nodes,by):
         (122.539,139.968,123.807,140.694,43.39,1),
         (122.417,140.163,123.676,140.884,43.544,1),
         (122.301,140.349,123.553,141.066,43.705,1)])+north['rows'][18:]
+    # The two 2221 corners are staggered. Follow the long outside
+    # wall around the level rest before crossing the next 2711 flight.
+    run=north['rows'][15:]
+    for row in run:
+        if row[1]>152.8:break
+        row[:2]=np.round((np.array(row[3:5])+row[5:7])/2,3).tolist()
+    north['rows'][14:]=cuts([
+        (121.91,140.96,123.30,141.42,43.705,0),
+        (121.905,141.60,123.115,141.68,43.705,0),
+        (121.90,142.31,123.01,141.83,43.705,0)])+run
+    north['source']+=' / upper rest GSI 2221, hidden noses estimated'
     east['rows']=cuts([
         (127.87,136.55,128.43,135.19,40.49,0),
         (128.34,136.83,128.94,135.48,40.51,0),

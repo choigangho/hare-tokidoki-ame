@@ -1936,6 +1936,10 @@ def check_ridge_steps(by):
     assert low!=high and low==by['LN119']['nodes'][0]==by['LN143']['nodes'][0]
     assert high==by['LN071']['nodes'][1]==by['LN134']['nodes'][0]
     assert by['bank171:steps']['steps']==6
+    rest=np.asarray(by['LN134']['rows'][15:20])
+    assert rest[:,7].tolist()==[1,0,0,0,1] and np.ptp(rest[:-1,2])==0
+    assert rest[3,3:7].tolist()==[121.9,142.31,123.01,141.83]
+    assert np.all(np.diff(rest[:,4])>0) and np.all(np.diff(rest[:,6])>0)
     turn=by['LN119']['rows']
     assert not any(r[7] for r in turn[:7])
     assert max(ramp_grades(turn[1:7]))<.23
