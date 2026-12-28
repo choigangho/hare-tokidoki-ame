@@ -10,13 +10,16 @@ from west_turn import set_rows
 def garden():
     # GardenSteps.FOOT, UPHILL, RIGHT in east/north coordinates.
     def point(u,v):
-        return [92.626-.991445*u+.130526*v,73.001+.130526*u+.991445*v]
-    rows=[s(point(.222*i,-.49),point(.222*i,.49),29.6+.125*i,1)
+        return [92.626-.991445*u+.130526*v,72.718+.130526*u+.991445*v]
+    # N288 h315 p-25 and p0 agree on 13 near-regular treads. A
+    # 1.60 m eye gives about 1.18 m clear width between the curbs.
+    rows=[s(point(.222*i,-.59),point(.222*i,.59),29.6+.125*i,1)
           for i in range(1,14)]
-    # Turn on the landing, with a common diagonal across the corner.
-    rows.extend([s(point(3.92,-.49),point(3.04,.39),31.225),
-                 s(point(3.82,.55),point(3.04,.55),31.225)])
-    for j,start in enumerate([.55,5.63]):
+    # The outside meets the end wall squarely. Keep the inside margin
+    # moving past the rail foot rather than cutting back into the steps.
+    rows.extend([s(point(3.82,-.59),point(3.01,.59),31.225),
+                 s(point(3.82,.65),point(3.04,.65),31.225)])
+    for j,start in enumerate([.65,5.63]):
         if j:
             rows.append(s(point(3.82,start),point(3.04,start),33.815))
         for i in range(1,15):
@@ -31,12 +34,15 @@ def doorstep():
     # N288 h090 down and h045: the low side wall stops below the last
     # few treads. Only the left bank fans out towards the bicycle.
     rows=[]
-    for i,(x,y) in enumerate([(93.86,73.50),(93.78,73.76),(93.70,74.01),
-                               (93.61,74.27),(93.52,74.53),(93.42,74.79),
-                               (93.32,75.04),(93.21,75.30),(93.08,75.53),
-                               (92.85,75.71),(92.65,75.93),(92.54,76.19)]):
-        rows.append(s([x,y],[95.11-.10*i,73.84+.253*i],29.76+.16*i,1))
-    rows.append(s([92.40,77.02],[93.74,77.41],31.52))
+    # Fit both p-25 views at the same eye as the garden flight.
+    # The last few exposed ends run to the wall by the bicycle.
+    for i,(x,y,z) in enumerate([
+        (93.91,72.19,29.71),(93.89,72.39,29.82),(93.87,72.58,29.94),
+        (93.85,72.78,30.05),(93.83,72.98,30.16),(93.81,73.18,30.28),
+        (93.79,73.37,30.39),(93.77,73.57,30.50),(93.75,73.77,30.62),
+        (93.54,73.94,30.73),(93.48,74.14,30.84),(93.45,74.34,30.96)]):
+        rows.append(s([x,y],[94.79-.022*i,72.30+.198*i],z,1))
+    rows.append(s([93.36,75.25],[94.48,75.40],30.96))
     return rows
 
 
@@ -49,12 +55,12 @@ def fit(g,nodes):
         assert n==len(nodes)
         nodes.append(xyz)
         return n
-    joint=node([93.67,72.08,29.60])
+    joint=node([93.67,71.55,29.60])
     seam=east['nodes'][0]
     relocate(g,nodes,seam,[100.00,72.595,29.34])
-    ring=[[92.562,72.515],[92.69,73.487],[93.94,73.24],[95.21,73.59],
-          [95.40,72.78],[95.65,71.64],[94.48,71.14],[92.60,70.45],[92.43,71.70]]
-    src='N288 h315/h045, GardenSteps + GSI 2201 / upper stairs estimated'
+    ring=[[92.549,72.133],[92.703,73.303],[93.93,72.06],[94.82,72.16],
+          [95.40,72.38],[95.65,71.22],[94.48,70.91],[92.60,70.77],[92.43,71.89]]
+    src='N288 h315 p-25/p0, GardenSteps + GSI 2201 / upper stairs estimated'
     arms=junction(g,nodes[joint],ring,src,[0,2,4,7])
     for name,side,tail,ref in [('garden:hill',0,garden(),src),
                                ('garden:door',2,doorstep(),'N288 h090/h045 / estimated porch steps')]:
@@ -68,12 +74,21 @@ def fit(g,nodes):
         if r[0]>84:
             r[2]=round(np.interp(r[0],[84,86,88,90,91.5,92.515],
                                   [31.39,31.16,30.78,30.19,29.75,29.60]),3)
+    # The bed projects into the pavement before the turn. The fence
+    # opposite it approaches the cone on N288 h270.
+    for r in approach:
+        if r[0]>88:
+            t=np.interp(r[0],[88,90.5,91.74],[0,1,.86])
+            r[4]=round(r[4]+.26*t,3)
+            r[6]=round(r[6]+.58*t,3)
+            r[:2]=s(r[3:5],r[5:7],r[2])[:2]
+            r[8]=1
     west['nodes'][1]=joint
     cap(nodes,west,ring,7,approach)
     set_rows(west,west['rows'],west['source'].removeprefix('field: ')+' + N294/N288')
     # The pole is downhill from the stair apron. F6Section.ROWS gives
     # the offsets between the retaining wall and fence, not road heights.
-    run=[s([96.32,72.87],[96.48,71.82],29.56),
+    run=[s([96.32,72.68],[96.48,71.57],29.56),
          s([97.35,72.96],[97.55,71.95],29.50),
          s([98.35,73.03],[98.57,71.99],29.44),
          s([99.29,73.12],[99.51,71.965],29.38),

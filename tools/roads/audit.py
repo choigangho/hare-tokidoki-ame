@@ -390,6 +390,27 @@ def check_station_front(by):
     assert not any(k.startswith(('w751921464-','side13:')) for k in by)
 
 
+def check_garden_flight(hill):
+    # On the N288 return the outer bank is square, the inner one
+    # must not turn back across the last tread.
+    flight=np.array(hill['rows'])
+    for col in (0,3,5):
+        v=np.diff(flight[14:17,col:col+2],axis=0)
+        assert np.dot(*v)>-.002
+    # Intersect each projected lip with x=324 in the 640 px downward-facing
+    # camera frame. Check clear width as well as vertical separation.
+    yaw,pitch=np.deg2rad([291.785,-25])
+    p=flight[2:15,3:7].reshape(-1,2,2)-[93.362,71.78]
+    d=p @ [np.sin(yaw),np.cos(yaw)]
+    h=flight[2:15,2:3]-31.20
+    depth=d*np.cos(pitch)+h*np.sin(pitch)
+    x=320+320*(p @ [np.cos(yaw),-np.sin(yaw)])/depth
+    y=320-320*(h*np.cos(pitch)-d*np.sin(pitch))/depth
+    lip=y[:,0]+(324-x[:,0])*np.diff(y)[:,0]/np.diff(x)[:,0]
+    assert np.max(abs(lip-[491,440,397,360,327,298,273,251,231,213,197,182,168]))<5
+    assert np.max(abs(x[0]-[312,511]))<6
+
+
 def check_wood(by):
     route=['osm_599997426.0','LN109:0','LN109:1','osm_599997426.1:1','osm_599997426.1:2']
     assert 'osm_599997426.1:0' not in by
@@ -2334,6 +2355,7 @@ def check(d):
     hill,door,lane=[by_id['garden:'+k] for k in ('hill','door','lane')]
     assert [hill['steps'],door['steps']]==[41,12]
     assert not any(r[7] for r in hill['rows'][15:17])
+    check_garden_flight(hill)
     assert lane['rows'][-1]==by_id['R33w']['rows'][0]
     assert np.all(np.diff(np.array(lane['rows'][1:])[:,2])<0)
     garden=[sh.Polygon(hill['junction']),*bands(by_id['road33'])[:-1],
