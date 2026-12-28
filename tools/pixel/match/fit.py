@@ -62,6 +62,16 @@ def solve(A,air,flat=0.,it=60,extra=None,zs=.12,*,clock=None,project=pj,seed=Non
             x[i,s]=(a[k][0]-CX)/S
     if extra is not None: m,x=extra(fr,m,x)
     G=np.array([[0. if (f,s) in air else 1. for s in 'LR'] for f in fr])
+    # 근접 샷에서 머리 중심 하나로 목의 회전, 손이 안 보일 때 어깨의
+    # 회전까지 추론하면 관절이 뒤집힌다. 관측이 없는 자유도는 중립에 둔다.
+    if clock is not None:
+        weight=np.zeros((n,40))
+        weight[:,4:9]=[4,9,4,5,8]
+        weight[:,9:12]=[35,24,40]
+        for i,f in enumerate(fr):
+            for j,side in enumerate("LR"):
+                if "h"+side not in A[f]:
+                    weight[i,12+3*j:15+3*j]=10
     def res(x):              # (…,n,40) -> (…,n,k) 프레임 안에서만 정해지는 것
         o=fk(x); Q=np.stack([project(o[k]) for k in KP],-2); r=[((Q-T0)*ok*WW).reshape(*x.shape[:-1],-1)]
         c=o['ch'][...,:,2]; a=np.arctan2(c[...,0],c[...,2]) ; r.append((np.sin((a-cy)/2)*2/.2)[...,None]*np.clip(ln(c[...,[0,2]]),0,1)); r.append((np.sin((x[...,2]-py)/2)*2/.2)[...,None])
@@ -71,6 +81,7 @@ def solve(A,air,flat=0.,it=60,extra=None,zs=.12,*,clock=None,project=pj,seed=Non
         for v in o['over']: r.append((v/.01)[...,None])
         for k in ('hL','hR','kL','kR','hd'): r.append((np.minimum(0,o[k][...,1]-.05)/.02)[...,None])
         r.append((np.minimum(0,o['pel'][...,1]-.12)/.02)[...,None])
+        if clock is not None: r.append((x-m)*weight)
         return np.concatenate(r,-1)
     # 시간: 이차 차분 + 깊이 일차 차분
     K=[]; 

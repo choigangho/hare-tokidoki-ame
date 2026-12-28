@@ -19,7 +19,12 @@ def axes(camera):
         if np.any(size < 1e-7):
             raise ValueError("카메라 방향 확인 필요")
         v /= size
-    return right, np.cross(right, front), front
+    up = np.cross(right, front)
+    if camera.shape[1] == 8:
+        angle = camera[:, 7:8]
+        c, s = np.cos(angle), np.sin(angle)
+        right, up = c*right - s*up, s*right + c*up
+    return right, up, front
 
 
 def fit_actor(actor, frames, camera, center, fps):
@@ -79,7 +84,7 @@ def build(spec):
         raise ValueError("움직이는 카메라의 처음과 끝 필요")
     ix = [frames.index(k) for k, _ in points]
     samples = np.array([v for _, v in points], dtype=float)
-    if samples.shape != (len(ix), 7) or not np.isfinite(samples).all() or np.any(
+    if samples.shape not in ((len(ix), 7), (len(ix), 8)) or not np.isfinite(samples).all() or np.any(
             (samples[:, 6] <= 0) | (samples[:, 6] >= 180)):
         raise ValueError("카메라 값 확인 필요")
     camera = np.stack([np.interp(np.arange(len(frames)), ix, col) for col in samples.T], 1)
