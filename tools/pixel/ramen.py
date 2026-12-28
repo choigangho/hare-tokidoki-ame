@@ -121,6 +121,7 @@ def flank():
     for x, y, k in ((30, 28, "o"), (186, 28, None), (112, 170, "o")): window(c, x, y, 28, 26, 2, k, "w4", "blind")
     c.drips(0, 5, 243, 60, 90); c.drips(0, 79, 243, 40, 70, 1); c.fade(0, 180, 243, 44, -1, 0, 1)
     for i in range(0, 243, 13): c.rect(i, 217, 12.6, 7, "s2"); c.edge(i, 217, 12.6, 7, "s4", "k1", T)
+    c.rect(147.6, 44.6, 32, 67.4, "w1"); c.rect(149, 46, 29, 66, None)      # 2층 음악다방의 문 자리(Uta.gd)
     foot(c, 243); c.save("rm_side")
 
 

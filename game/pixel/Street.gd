@@ -67,7 +67,7 @@ func _ready() -> void:
 	below.world_3d = world.find_world_3d()
 	world.add_child(below)
 	eye = Camera3D.new()
-	eye.cull_mask = 0b1111
+	eye.cull_mask = 0b11111
 	eye.near = .06
 	eye.far = 260.
 	world.add_child(eye)
@@ -398,18 +398,18 @@ func west_end() -> void:
 	front("wall",-20.6,9.,NORTH-.02,-1.,Vector2(4.5,2.))
 	front("wall",-10.,9.,NORTH-.02,-1.,Vector2(56,2.))
 	# 남쪽 모퉁이의 콘크리트 집
-	front("s_concrete",-35.7,HIGH,SOUTH+.6,1.)
-	face("s_concrete_side",Vector3(-35.7,HIGH,SOUTH+.6),Vector3.BACK,Vector3.DOWN,Vector2(8,HIGH))
+	front("s_concrete",-36.6,HIGH,SOUTH+.6,1.)
+	face("s_concrete_side",Vector3(-36.6,HIGH,SOUTH+.6),Vector3.BACK,Vector3.DOWN,Vector2(8,HIGH))
 	# 모퉁이 여관 네온과 벽에 붙은 것들
-	crate("sign_v_hotel","metal",Vector3(-36.2,2.1,SOUTH+.75),.2,PI*.5,true)
+	crate("sign_v_hotel","metal",Vector3(-37.1,2.1,SOUTH+.75),.2,PI*.5,true)
 	for out: float in [-.8,.7]:
-		lamp(Vector3(-36.2+out,4.6,SOUTH+.9),"4effc8",1.1,6.)
+		lamp(Vector3(-37.1+out,4.6,SOUTH+.9),"4effc8",1.1,6.)
 	crate("sign_v_game","metal",Vector3(-29.1,5.9,NORTH-1.1),.2,PI*.5,true)
 	lamp(Vector3(-30.,7.4,NORTH-1.1),"58b8ff",1.,6.)
-	crate("aircon","metal",Vector3(-35.9,.12,SOUTH+2.6),.36,-PI*.5)
-	loose("plant2",Vector3(-36.1,0,SOUTH+1.5))
-	loose("bike_r",Vector3(-36.3,0,SOUTH+4.),false).rotation.y = -PI*.5
-	face("metal",Vector3(-35.9,7.2,SOUTH+.5),Vector3.RIGHT,Vector3.DOWN,Vector2(6.8,.3))
+	crate("aircon","metal",Vector3(-36.8,.12,SOUTH+2.6),.36,-PI*.5)
+	loose("plant2",Vector3(-37.,0,SOUTH+1.5))
+	loose("bike_r",Vector3(-37.2,0,SOUTH+4.),false).rotation.y = -PI*.5
+	face("metal",Vector3(-36.8,7.2,SOUTH+.5),Vector3.RIGHT,Vector3.DOWN,Vector2(6.8,.3))
 	front("wall",-29.2,9.2,SOUTH+.02,1.,Vector2(76,2.3))
 	lamp(Vector3(-32.4,2.4,SOUTH-.5),"ffb458",.8,5.5,true)
 	# 뒤 산비탈
@@ -509,7 +509,7 @@ func goods() -> void:
 	crate("board","board",Vector3(-28.15,0,SOUTH-1.15),.18,PI*.8,true)
 	for k: Array in [[-23.1,0,"crate",.0],[-22.55,0,"crate",.1]]:
 		crate(k[2],k[2],Vector3(k[0],k[1],SOUTH-.3),.36,PI+k[3])
-	for k: Array in [["plant0",-21.6,SOUTH-.35],["plant1",-20.95,SOUTH-.4],["plant2",-16.1,SOUTH-.4],["plant0",-20.2,NORTH+.35],["plant1",-17.2,NORTH+.35],["plant2",-16.6,NORTH+.4],["plant0",-9.4,NORTH+.4],["plant2",-1.,SOUTH-.4],["plant1",6.,NORTH+.4],["plant0",7.,SOUTH-.4],["plant1",-30.,SOUTH+.3],["plant2",-30.7,SOUTH+.3],["plant0",22.8,NORTH+.4]]:
+	for k: Array in [["plant0",-21.6,SOUTH-.35],["plant1",-20.95,SOUTH-.4],["plant2",-16.1,SOUTH-.4],["plant0",-20.2,NORTH+.35],["plant1",-17.2,NORTH+.35],["plant2",-16.6,NORTH+.4],["plant0",-9.4,NORTH+.4],["plant2",-1.,SOUTH-.4],["plant1",6.,NORTH+.4],["plant0",7.,SOUTH-.4],["plant1",-31.4,SOUTH+.3],["plant2",-30.7,SOUTH+.3],["plant0",22.8,NORTH+.4]]:
 		loose(k[0],Vector3(k[1],0,k[2]))
 	loose("umbrellas",Vector3(-24.35,0,SOUTH-.32))
 	loose("bags",Vector3(-10.6,0,NORTH-.5))
@@ -585,6 +585,11 @@ func open_shops() -> void:
 			shop.setup(self,d[2],x,NORTH if d[1]<0 else SOUTH,float(d[1]),Vector2(h[2],h[3]),h[4] if own else 5.)
 			shops.append(shop)
 			break
+	# 라멘집 2층이지만 옆 골목 계단으로만 올라가는 음악다방
+	var uta := Node3D.new()
+	uta.set_script(load("res://pixel/shops/Uta.gd"))
+	uta.open_up(self,Vector3(-26.85,0,SOUTH))
+	shops.append(uta)
 
 # 동작 한 벌을 하는 사람. heading 은 몸이 보는 쪽(라디안, 0이면 +z)
 func actor(clip: String,at: Vector3,heading: float,start := 0.) -> MeshInstance3D:
@@ -697,16 +702,24 @@ func _process(delta: float) -> void:
 						if open(eye.position+step+Vector3(side,0,0)) and open(eye.position+Vector3(signf(side)*delta,0,0)):
 							eye.position.x += signf(side)*delta
 							break
-			eye.position.y = 1.6+.025*sin(clock*9.)
+			eye.position.y = 1.6+footing(eye.position)+.025*sin(clock*9.)
 		eye.rotation = Vector3(turn.y,turn.x,0)
 	for shop in shops:
 		shop.tick(delta,eye.position)
 	refresh()
 
+# 발 디딘 자리의 높이. 위층이 있는 가게에서만 0이 아니다.
+func footing(p: Vector3) -> float:
+	for shop in shops:
+		var r: Vector3 = shop.to_local(p)
+		if shop.covers(r):
+			return shop.stand(r)
+	return 0.
+
 func open(p: Vector3) -> bool:
 	for shop in shops:
 		var r: Vector3 = shop.to_local(p)
-		if r.z<.5 and r.z>-shop.deep and absf(r.x)<shop.wide*.5+.3 and shop.near:
+		if shop.covers(r):
 			return shop.allows(r)
 	var q := Vector2(p.x,p.z)
 	for r in solid:

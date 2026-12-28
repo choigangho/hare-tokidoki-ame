@@ -363,6 +363,12 @@ def pluck(t):
     """줄 끝까지 미끄러져 온 주문표를 떼어 들여다보고 고개를 끄덕인다"""
     u = keys(t, (0, 0), (.10, 0), (.28, 1), (.36, 1), (.52, .25), (.84, .25), (.96, 0))
     return dict(hip=(0, .915, 0), lean=.06, nod=.10 - .45 * u * (t < .42) + .30 * keys(t, (0, 0), (.42, 0), (.54, 1), (.86, 1), (.98, 0)) + .12 * max(0, S_(t, 5)) * (.62 < t < .8), hands=((-.22, .86, .14), (.05, 1.06 + .56 * u, .22 + .10 * u)), hold=[slip] if .30 < t < .9 else [], mouth=1 if .62 < t < .8 else 0, blink=.56 < t < .6, pole=(.8, -.6, -.1))
+def listen(t):
+    """음악다방 의자에 깊이 기대 눈을 감고 듣는다. 고개와 한 손가락만 박자를 탄다"""
+    b = abs(S_(t, 4)); return dict(sit=1, hip=(0, .50, -.04), lean=-.10, nod=.16 + .05 * b, look=.06 * S_(t), feet=((-.12, .075, .40), (.13, .075, .30)), hands=((-.17, .60, .22), (.17, .60 + .012 * b, .24)), blink=True, mouth=0, pole=(.6, -.8, -.1))
+def page(t):
+    """앉아서 책을 읽다가 가끔 창밖을 본다"""
+    g = keys(t, (0, 0), (.55, 0), (.66, 1), (.86, 1), (.96, 0)); return dict(sit=1, hip=(0, .50, -.04), lean=.02, nod=.42 - .34 * g, look=.75 * g, feet=((-.10, .075, .36), (.12, .075, .30)), hands=((-.08, .86, .27), (.08, .86, .27)), hold=[book], blink=.3 < t < .34, pole=(.7, -.8, -.1))
 def wipe(t): return dict(hip=(.03 * S_(t), .89, 0), lean=.26, nod=.34, side=.05 * S_(t), hands=((-.16, .90, .28), (.10 + .13 * S_(t), .925, .36 + .03 * S_(t, 2))), hold=[rag], blink=.4 < t < .46)
 def browse(t): h = keys(t, (0, 0), (.3, 0), (.45, 1), (.7, 1), (.85, 0)); return dict(hip=(.015 * S_(t), .918, 0), lean=.05 + .05 * h, nod=.20 + .10 * h, look=.35 * S_(t), hands=((-.225, .80, .05), (.18, .82 + .34 * h, .06 + .26 * h)), feet=((-.10, .075, .02), (.12, .075, -.03)), blink=.2 < t < .25)
 def read(t): return dict(hip=(.0, .918 + .003 * S_(t), 0), lean=.03, nod=.40, look=.12 * S_(t), hands=((-.08, 1.12, .27), (.08, 1.12, .27)), hold=[book], feet=((-.09, .075, .02), (.13, .075, -.02)), blink=.5 < t < .56, pole=(.7, -.8, -.1))
@@ -373,6 +379,7 @@ CAST = {
     "chef": dict(colors=C("c98d68", "2a2226", "eae6dc", "2c3040", "e0ddd4", over="27406b", hat="f0eadc", trim="e8dcc4"), top="tee", low="pants", over="apron", hat="towel", hair="short", sleeve="roll", fat=1.12, belly=.03, beard=1, seed=2),
     "mate": dict(colors=C("e2b08c", "4a2e24", "a3382e", "2c3040", "2a2630", over="2a2a34", hat="a3382e", trim="c9a67e"), top="tee", low="pants", over="apron", hat="towel", hair="bun", sleeve="roll", fem=True, tall=.93, seed=4),
     "clerk": dict(colors=C("d9a27e", "3a2a22", "c9ac86", "6a4a3a", "3a2a2c", over="3f6a4c", trim="d8c8a0"), top="shirt", low="pants", over="apron", hair="side", sleeve="roll", seed=6, glasses="30303c"),
+    "master": dict(colors=C("cfa283", "8d8a88", "3c4448", "26282e", "1c1c20", over="1e2228", trim="d8d4c8"), top="shirt", low="pants", over="apron", hair="side", sleeve="roll", seed=6, glasses="30303c"),
     "suit": dict(colors=C("dba582", "1e1a22", "e4e6e8", "3a4056", "221c22", over="4a5272"), top="shirt", low="pants", over="jacket", hair="side", seed=1),
     "worker": dict(colors=C("bd835e", "2a2024", "6c7a86", "6a6250", "4a3a30", hat="d9a23c"), top="tee", low="pants", hat="cap", hair="buzz", sleeve="roll", fat=1.08, seed=3),
     "girl": dict(colors=C("eab896", "5a3428", "e0c8a8", "3b4668", "7a3a34", over="b8503f", scarf="e6d8b4", sock="2a2c40"), top="knit", low="skirt", over="jacket", hair="bob", fem=True, tall=.92, scarf=1, seed=5),
@@ -387,6 +394,7 @@ CLIPS = {
     "mate_note": ("mate", note, 20, 10, 16), "mate_pin": ("mate", pin, 20, 12, 16), "chef_pluck": ("chef", pluck, 24, 11, 16),
     "mate_bow": ("mate", bow, 16, 10, 16), "suit_eat": ("suit", eat, 20, 9, 16), "worker_drink": ("worker", drink, 16, 7, 16), "girl_eat": ("girl", eat, 20, 8, 16), "grandpa_sit": ("grandpa", sit_phone, 8, 5, 16), "student_talk": ("student", sit_talk, 16, 9, 16), "aunt_talk": ("aunt", sit_talk, 16, 7, 16),
     "suit_walk": ("suit", walk_um, 14, 14, 8), "aunt_walk": ("aunt", walk_bag, 14, 13, 8), "student_walk": ("student", walk_phone, 14, 13, 8), "coat_walk": ("coat", walk_um, 14, 14, 8), "worker_walk": ("worker", walk, 14, 14, 8), "girl_walk": ("girl", walk, 14, 15, 8), "grandpa_walk": ("grandpa", walk_um, 14, 10, 8),
+    "coat_listen": ("coat", listen, 16, 6, 16), "grandpa_listen": ("grandpa", listen, 16, 5, 16), "student_page": ("student", page, 20, 5, 16), "master_polish": ("master", wipe, 12, 7, 16),
     "girl_browse": ("girl", browse, 12, 6, 16), "coat_browse": ("coat", browse, 12, 5, 16), "grandpa_read": ("grandpa", read, 10, 4, 16), "student_read": ("student", read, 10, 4, 16), "clerk_idle": ("clerk", idle, 12, 6, 16), "clerk_bow": ("clerk", bow, 16, 9, 16), "aunt_browse": ("aunt", browse, 12, 5, 16), "worker_idle": ("worker", idle, 12, 6, 16), "suit_idle": ("suit", idle, 12, 6, 16),
 }
 

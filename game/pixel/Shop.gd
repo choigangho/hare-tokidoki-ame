@@ -93,6 +93,13 @@ func allows(p: Vector3) -> bool:
 		return absf(p.x)<leaf*(ease_door(gap))-.26
 	return p.z>-piston()+.45 and inside(p)
 
+# 이 자리를 이 가게가 맡는가
+func covers(p: Vector3) -> bool:
+	return near and p.z<.5 and p.z>-deep and absf(p.x)<wide*.5+.3 and p.y<3.
+
+# 서 있는 바닥의 높이
+func stand(_p: Vector3) -> float: return 0.
+
 func inside(p: Vector3) -> bool:
 	return absf(p.x)<wide*.5-.35 and p.z>(-1.38 if town.trades[trade].style=="bar" else -1.75)
 
@@ -123,7 +130,7 @@ func tick(delta: float,at: Vector3) -> void:
 	elif wanted:
 		wanted = (absf(p.x)<wide*.5+.5 or p.z<0.) and p.z<3. and p.z>-deep
 	else:
-		wanted = absf(p.x)<leaf+.35 and p.z<2.6 and p.z>-deep
+		wanted = p.y<3. and absf(p.x)<leaf+.35 and p.z<2.6 and p.z>-deep
 	# 문은 스스로 열리지만, 그림은 내가 걸어 들어간 만큼만 깊어진다. 멈추면 멈추고 물러나면 다시 납작해진다.
 	gap = move_toward(gap,1. if wanted or spread>.04 else 0.,delta/(.95 if wanted else 1.2))
 	var step := clampf((1.45-p.z)/stride,0.,1.) if wanted and gap>.45 else 0.

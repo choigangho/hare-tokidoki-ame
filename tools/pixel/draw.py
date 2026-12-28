@@ -8,9 +8,10 @@ from ramen import all_ramen
 from shops import all_shops
 from goods import all_goods
 from rooms import all_rooms
+from uta import all_uta
 
 for old in ART.glob('*.png'): old.unlink()
-all_shops(); all_goods(); all_rooms(); all_people(); all_ramen()
+all_shops(); all_goods(); all_rooms(); all_people(); all_ramen(); all_uta()
 # 앞면마다 비워 둔 문간의 자리(m): 왼쪽 끝, 위, 너비, 높이
 holes = {}
 for f in list(ART.glob("[ns]_*.png")) + [ART / "rm_front.png"]:
