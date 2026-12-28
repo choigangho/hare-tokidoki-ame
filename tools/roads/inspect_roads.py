@@ -49,6 +49,14 @@ def audit(d):
     print('components',sorted(map(len,nx.connected_components(graph)),reverse=True))
     print('outline overlaps',len(issues),'center crossing',sum(v[-1]>0 for v in issues))
     return issues
+def surface_bounds(e):
+    # Even if a route stays in the next square, its outer curb or
+    # junction can extend into this one. PIL clips to the actual tile.
+    pts=np.asarray(e['rows'])[:,3:7].reshape(-1,2)
+    for key in ('elbows','junction','paving'):
+        if key in e:pts=np.vstack((pts,np.asarray(e[key])[:,:2]))
+    return box(*pts.min(axis=0),*pts.max(axis=0))
+
 def plate(cache,X,Y,d,S=720):
     a,h=photo(cache,X,Y,S)
     result=Image.new('RGB',(2*S,S))
@@ -57,7 +65,7 @@ def plate(cache,X,Y,d,S=720):
         def tr(p):return ((p[0]-X)*S/100,(Y+100-p[1])*S/100)
         if side:
             for e in d['edges']:
-                if not LineString([p[:2] for p in e['rows']]).intersects(box(X,Y,X+100,Y+100)):continue
+                if not surface_bounds(e).intersects(box(X,Y,X+100,Y+100)):continue
                 if 'junction' in e:canvas.polygon([tr(p) for p in e['junction']],palette['찻길']+'dd')
                 if 'paving' in e:canvas.polygon([tr(p) for p in e['paving']],palette['찻길']+'dd')
                 if 'on_paving' in e:continue
@@ -125,7 +133,9 @@ def profiles(cache,d):
                 draw.line(line,'#1c6591',2)
         page.save(cache/f'profile-{start}.png')
 if __name__=='__main__':
-    cache=Path(sys.argv[1])
+    from tiles import more
+    cache=private_dir(Path(sys.argv[1]))
+    for key,lines in more(cache).items():gsi[key].extend(lines)
     load_south(cache)
     d=read(Path(__file__).with_name('roads.json'))
     issues=audit(d)

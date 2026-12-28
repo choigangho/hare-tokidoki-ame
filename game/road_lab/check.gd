@@ -413,7 +413,7 @@ func run() -> void:
 	# physical strip, including short branches and dead ends.
 	var margin_count := 0
 	for edge in lab.edges:
-		if edge.has("on_paving"):
+		if edge.has("on_paving") and edge.on_paving != "station:plaza":
 			continue
 		for side in [.15,.85]:
 			var margin := margin_path(edge,side,by_id)
@@ -1359,6 +1359,19 @@ func run() -> void:
 				fails += 1
 				print("SQUARE BLOCK ",branch[1]," ",direction)
 			plaza_route.reverse()
+	# Leave the south doors, cross the plaza off the guide and walk
+	# both towards the bus bay and along the outer edge of the forecourt.
+	var forecourt: Dictionary = by_id["station:plaza"]
+	for target in [by_id["park:exit"].rows[-2],by_id["w558519991-0"].rows[-3]]:
+		var south_path := PackedVector3Array([lab.point(by_id["station-s"].rows[-4]),
+				lab.point(forecourt.rows[0]),lab.point(forecourt.rows[3]),
+				lab.point(forecourt.paving_center),lab.point(target)])
+		for direction in 2:
+			turns += 1
+			if not walk_path(south_path):
+				fails += 1
+				print("STATION SOUTH BLOCK ",direction)
+			south_path.reverse()
 	var south_exit: Dictionary = by_id["osm_663081894.0:1"]
 	var through_square := PackedVector3Array([lab.point(arcade.rows[2]),lab.point(arcade.paving_center),
 			lab.point(rear.rows[4]),lab.point(rear.paving_center),lab.point(south_exit.rows[10])])

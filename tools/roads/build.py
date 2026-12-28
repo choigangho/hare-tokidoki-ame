@@ -639,6 +639,7 @@ class Graph:
                 head,tail=by[after]['rows'][0],by[before]['rows'][-1]
                 assert head[:3]==tail[:3] and np.max(np.abs(np.subtract(head[3:7],tail[3:7])))<.002
                 head[3:7]=tail[3:7]
+        station_front.south_square(self.edges,nodes)
         for e in self.edges:
             key=e['id']
             if key=='LN073:0':

@@ -49,6 +49,7 @@ def overview(d):
 def sheets(cache,d):
     cache=private_dir(cache)
     for key,lines in more(cache).items():gsi[key].extend(lines)
+    footprints=sh.STRtree([surface_bounds(e) for e in d['edges']])
     for eastward in (False,True):
         w=5+int(eastward)
         size=345
@@ -58,11 +59,19 @@ def sheets(cache,d):
             im=src.crop((0,0,src.width//2,src.height//2)).resize((size,size))
             draw=ImageDraw.Draw(im,'RGBA')
             def tr(p):return ((p[0]-x)*size/100,(y+100-p[1])*size/100)
+            for index in sorted(footprints.query(box(x,y,x+100,y+100))):
+                e=d['edges'][index]
+                for key in ('junction','paving'):
+                    if key in e:draw.polygon(list(map(tr,e[key])),'#ffce3980')
+                if 'on_paving' in e:continue
+                lo=int(e.get('shared_start',False))
+                hi=-1 if e.get('shared_end') else None
+                for part in bands(e)[lo:hi]:
+                    draw.polygon(list(map(tr,part.exterior.coords)),'#ffce3970')
+                for col in (3,5):
+                    draw.line([tr(p[col:col+2]) for p in e['rows'][lo:hi]],'#ffce39',1)
             for k in ['2201','2221']:
                 for line in gsi[k]:draw.line(list(map(tr,line)),'#44ffffbd',1)
-            for e in d['edges']:
-                if not LineString([p[:2] for p in e['rows']]).intersects(box(x,y,x+100,y+100)):continue
-                draw.line([tr(p) for p in e['rows']],'#ffce39',2)
             draw.text((3,2),f'{x},{y}','white',stroke_width=1,stroke_fill='black')
             sheet.paste(im,(j%w*size,(w-1-j//w)*size))
         sheet.save(cache/f'after-{int(eastward)}.jpg',quality=95)

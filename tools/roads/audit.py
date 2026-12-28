@@ -749,8 +749,8 @@ def check_arcade_walk(by):
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(turns))-joined.area)<1e-6
 
-    parts=[sh.Polygon(np.array(by[k]['paving'])[:,:2]) for k in ('road50','road57:0','road69:2','road52:0')]
-    for key in ('road57:1','road60','road52:0','road52:1','park:exit','road58:0','road58:1','road58:2',
+    parts=[sh.Polygon(np.array(by[k]['paving'])[:,:2]) for k in ('road50','road57:0','road69:2','road52:0','station:plaza')]
+    for key in ('road57:1','road60','road52:0','road52:1','road58:0','road58:1','road58:2',
                 'road53:2','road51:0','road59','road61'):
         e=by[key]
         parts.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
@@ -761,6 +761,19 @@ def check_arcade_walk(by):
     for e in by.values():
         if e.get('on_paving')=='road50':
             assert surface.buffer(.001).covers(sh.union_all(bands(e))),e['id']
+    plaza=by['station:plaza']
+    assert plaza['nodes']==[by['station-s']['nodes'][1],by['park:exit']['nodes'][0]]
+    ring=plaza['paving']
+    area=sh.Polygon(np.asarray(ring)[:,:2])
+    for e in (plaza,by['park:exit']):
+        assert e['on_paving']==plaza['id'] and area.buffer(.001).covers(sh.union_all(bands(e)))
+    assert area.covers(sh.LineString([(74,-55),(78.7,-53.7),(96,-48)]))
+    assert area.intersection(sh.union_all(bands(by['station-s']))).area<1e-6
+    for a,b in zip(ring,ring[1:]+ring[:1]):
+        t=np.array([plaza['paving_center'],a,b])
+        delta=t[1:]-t[0]
+        assert np.linalg.det(delta[:,:2])<0
+        assert np.linalg.norm(np.linalg.solve(delta[:,:2],delta[:,2]))<.10
     apron=np.array(by['road52:0']['paving'])
     assert apron[1,:2].tolist()==[115.93,-23.47]
     assert sh.Polygon(apron[:,:2]).contains(sh.Point(116.05,-24.22))
@@ -2447,7 +2460,7 @@ def check(d):
         assert surface.buffer(.001).covers(sh.union_all(bands(by_id[k]))),k
     for e in roads:
         if 'on_paving' in e:
-            assert e['on_paving'] in (head,'join97','osm_160609401.0:1','join108','osm_485587686.0:1','osm_62102346.0:12','osm_62102346.0:15','osm_887936498.0:1','osm_389515938.0:0','tile-s','shade-apron','road71','road75:2','road70','road69:2','road50','road57:0','station-fork','w389515937-0:1','w887936479-0','road93','rail10:cross','osm_1384191899.0:0','osm_1151227571.0:0','osm_123167178.0:7','osm_1151227576.0:1')
+            assert e['on_paving'] in (head,'station:plaza','join97','osm_160609401.0:1','join108','osm_485587686.0:1','osm_62102346.0:12','osm_62102346.0:15','osm_887936498.0:1','osm_389515938.0:0','tile-s','shade-apron','road71','road75:2','road70','road69:2','road50','road57:0','station-fork','w389515937-0:1','w887936479-0','road93','rail10:cross','osm_1384191899.0:0','osm_1151227571.0:0','osm_123167178.0:7','osm_1151227576.0:1')
     incoming,outgoing,turn=(by_id[k] for k in ('road52:0','road52:1','w123167252-0'))
     assert incoming['rows'][-1][:7]==outgoing['rows'][0][:7]
     surface=sh.union_all([*bands(incoming),*bands(outgoing)])
