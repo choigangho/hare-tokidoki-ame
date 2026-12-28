@@ -1,0 +1,346 @@
+extends "res://pixel/move/Fighter.gd"
+## 나기. 누르는 대로 이어지는 공격, 흘리기, 피하기, 젓가락 다리.
+const CHAIN := ["straight","hook","round","twofeet"]
+var link := 0
+var linger := 0.
+var want := ""
+var fresh := 0.
+var parry := 0.
+var counter := 0.
+var safe := 0.
+var dodge := Vector3.ZERO
+var rising: Node3D
+var visor: StandardMaterial3D
+var buckle: StandardMaterial3D
+var apron: Node3D
+var cine := {}
+var foot := 0.
+var last_step := 0
+var plain := false            # 변신 전(일상)
+var gear: Array[Node3D] = []
+var tint := {}
+
+func _ready() -> void:
+	good = true; hp = 1e9
+	super()
+	suit()
+
+func lump(mesh: Mesh,at: Vector3,m: Material,bone: String,turn := Vector3.ZERO,by := Vector3.ONE) -> MeshInstance3D:
+	var n := MeshInstance3D.new(); n.mesh = mesh; n.material_override = m; n.position = at; n.rotation = turn; n.scale = by
+	puppet.wear(bone,n); gear.append(n)
+	return n
+
+func suit() -> void:
+	var m := StandardMaterial3D.new(); m.vertex_color_use_as_albedo = true; m.roughness = .48
+	var white := Color("efe9dc"); var navy := Color("1c2545"); var black := Color("17171c")
+	puppet.dress(func(p: Vector3) -> Color:
+		var x := absf(p.x)
+		if x>.72: return black
+		if x>.52: return navy
+		if p.y>1.5 and x<.2: return white
+		if p.y>.93 and p.y<1.34 and x>.085 and x<.3: return navy
+		if p.y<.47: return navy if p.y>.075 else white
+		return white,m)
+	var bowl := SurfaceTool.new(); bowl.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var side := [[0.,.118],[.045,.12],[.05,.102],[.09,.092],[.135,.066],[.172,.028],[.198,-.012],[.206,-.022],[.196,-.024]]
+	for i in 29:
+		for q: Array in side:
+			var a := TAU*i/28.
+			bowl.set_uv(Vector2(i/28.,q[1])); bowl.add_vertex(Vector3(cos(a)*q[0],q[1],sin(a)*q[0]))
+	for i in 28:
+		for k in side.size()-1:
+			var a := i*side.size()+k; var b := a+side.size()
+			for v in [a,b,a+1,b,b+1,a+1]: bowl.add_index(v)
+	bowl.generate_normals()
+	var clay := StandardMaterial3D.new(); clay.albedo_color = Color("f4efe4"); clay.roughness = .22; clay.cull_mode = BaseMaterial3D.CULL_DISABLED
+	lump(bowl.commit(),Vector3(0,1.775,.0),clay,"Head",Vector3(-.06,0,0))
+	var ring := TorusMesh.new(); ring.inner_radius = .188; ring.outer_radius = .2; ring.rings = 28; ring.ring_segments = 6
+	var blue := flat(navy); lump(ring,Vector3(0,1.768,.0),blue,"Head",Vector3(-.06,0,0))
+	var shell := SphereMesh.new(); shell.radius = .128; shell.height = .29
+	lump(shell,Vector3(0,1.665,.018),flat(white),"Head")
+	visor = flat(Color("e08a28")); visor.emission_enabled = true; visor.emission = Color("ff9a2e"); visor.emission_energy_multiplier = 1.3; visor.roughness = .12
+	var pane := SphereMesh.new(); pane.radius = .124; pane.height = .15
+	lump(pane,Vector3(0,1.692,.032),visor,"Head",Vector3.ZERO,Vector3(.97,1.,1.))
+	var curl := SphereMesh.new(); curl.radius = .046; curl.height = .092; curl.radial_segments = 8; curl.rings = 5
+	var hair := flat(Color("2c2220"))
+	var dice := RandomNumberGenerator.new(); dice.seed = 5
+	for i in 34:
+		var a := lerpf(-1.75,1.75,dice.randf()); var y := dice.randf_range(1.575,1.755)
+		lump(curl,Vector3(-sin(a)*.137,y,-cos(a)*.13+.0),hair,"Head",Vector3.ZERO,Vector3.ONE*dice.randf_range(.75,1.2))
+	var belt := CylinderMesh.new(); belt.top_radius = .152; belt.bottom_radius = .158; belt.height = .055; belt.cap_top = false; belt.cap_bottom = false
+	lump(belt,Vector3(0,1.02,-.0),flat(Color("c08a3a")),"pelvis",Vector3.ZERO,Vector3(1.12,1,.92))
+	var disk := CylinderMesh.new(); disk.top_radius = .062; disk.bottom_radius = .068; disk.height = .035
+	lump(disk,Vector3(0,1.02,.15),clay,"pelvis",Vector3(PI*.5,0,0))
+	buckle = visor.duplicate()
+	var eye := CylinderMesh.new(); eye.top_radius = .044; eye.bottom_radius = .044; eye.height = .04
+	lump(eye,Vector3(0,1.02,.152),buckle,"pelvis",Vector3(PI*.5,0,0))
+	apron = preload("res://pixel/move/Apron.gd").new(); apron.body = self; game.add_child(apron)
+
+static func flat(c: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new(); m.albedo_color = c; m.roughness = .6
+	return m
+
+## 기울인 쪽에서 가장 때리기 좋은 상대
+func pick(reach := 4.2) -> Node3D:
+	var way: Vector3 = game.stick()
+	var best: Node3D = null; var score := INF
+	for f: Node3D in game.foes:
+		if f.beaten or f.state in ["lie","out"]: continue
+		var d: Vector3 = f.position-position; d.y = 0.
+		if d.length()>reach: continue
+		var s := d.length()
+		if way.length()>.2: s += (1.-way.normalized().dot(d.normalized()))*3.4
+		else: s += (1.-ahead().dot(d.normalized()))*1.1
+		if s<score: score = s; best = f
+	return best
+
+func ask(what: String) -> void:
+	want = what; fresh = .28
+
+func live(delta: float) -> void:
+	fresh -= delta; linger -= delta; parry -= delta; counter -= delta; safe -= delta
+	if fresh<0.: want = ""
+	if visor: visor.emission_energy_multiplier = lerpf(visor.emission_energy_multiplier,1.3+(1.6 if counter>0. else 0.),1.-exp(-delta*10.))
+	if state=="cine": cine.run.call(delta); return
+	if state=="roll":
+		t += delta
+		speed.x = dodge.x*(6.4*maxf(0.,1.-t/.62)); speed.z = dodge.z*(6.4*maxf(0.,1.-t/.62))
+		if t>.5: state = "free"
+		if t>.3 and want in ["hit","rise","sweep"]: state = "free"
+	if state=="air": return airborne(delta)
+	var open: bool = state=="free" or (state=="act" and t>=move.free) or (state=="act" and want in ["dodge","sweep"] and good and t<.07) or (state=="act" and want=="dodge" and t>float(move.get("hits",[[0.]])[0][0] if move.get("hits",[]).size() else 0.)+.05)
+	if want!="" and open and not game.riding: start()
+	if state=="free": roam(delta)
+
+func start() -> void:
+	var what := want
+	want = ""
+	var way: Vector3 = game.stick()
+	match what:
+		"hit":
+			target = pick()
+			if rising and is_instance_valid(rising) and rising.state=="fly" and rising.position.distance_to(position)<4.5: return leap()
+			var fast := Vector2(speed.x,speed.z).length()>4.6
+			if counter>0. and target: aim(way); counter = 0.; return play("palm",.04)
+			if fast: aim(way); link = 0; return play("twofeet",.05)
+			if linger<=0.: link = 0
+			aim(way)
+			play(CHAIN[link],.05)
+			link = (link+1)%CHAIN.size(); linger = 1.
+			game.sound("whoosh",position,-9.,1.+link*.06)
+		"rise":
+			target = pick(); aim(way); link = 0; play("rise",.05); game.sound("whoosh",position,-7.,.85)
+		"sweep":
+			target = game.threat(); 
+			if target: yaw = atan2(target.position.x-position.x,target.position.z-position.z)
+			parry = .24; play("sweep",.03)
+		"dodge":
+			dodge = way.normalized() if way.length()>.2 else -ahead()
+			state = "roll"; t = 0.; safe = .42
+			if way.length()>.2: yaw = atan2(dodge.x,dodge.z)
+			puppet.use("Roll",.06,2.1,true,.12); game.sound("cloth",position,-6.)
+			game.fx.dust(position,4,1.,.4)
+		"grab": 
+			var f: Node3D = game.opened()
+			if f: chopsticks(f)
+
+func aim(way: Vector3) -> void:
+	if target: yaw = atan2(target.position.x-position.x,target.position.z-position.z)
+	elif way.length()>.2: yaw = atan2(way.x,way.z)
+
+func roam(delta: float) -> void:
+	var way: Vector3 = game.stick()
+	var fast: bool = game.held("run")
+	var top := 0. if way.length()<.15 else ((5.6 if fast else (3.6 if game.fighting else 1.75))*minf(1.,way.length()))
+	var v := way.normalized()*top if way.length()>.15 else Vector3.ZERO
+	var k := 1.-exp(-delta*(11. if top>0. else 14.))
+	speed.x = lerpf(speed.x,v.x,k); speed.z = lerpf(speed.z,v.z,k)
+	var s := Vector2(speed.x,speed.z).length()
+	if top>0.:
+		var was := yaw
+		yaw = lerp_angle(yaw,atan2(way.x,way.z),1.-exp(-delta*11.))
+		puppet.lean = puppet.lean.lerp(Vector3(.03*s*.5,0,clampf(angle_difference(was,yaw)/maxf(delta,.001)*-.035*s*.2,-.3,.3)),1.-exp(-delta*8.))
+	else: puppet.lean = puppet.lean.lerp(Vector3.ZERO,1.-exp(-delta*8.))
+	if s<.25:
+		if game.fighting:
+			var f := pick(9.)
+			if f: face(f.position,delta,7.)
+			if not puppet.keyed: puppet.hold(.18)
+			puppet.pose = Moves.still(Moves.GUARD)
+			var b := sin(game.clock*3.4)
+			puppet.pose[1] += b*.014-.01; puppet.pose[13] += b*.014; puppet.pose[16] += b*.01
+		else: puppet.use("Idle_Loop",.25)
+	elif s<2.5: puppet.use("Walk_Loop",.2,s/1.42)
+	elif s<4.6: puppet.use("Jog_Fwd_Loop",.18,s/3.7)
+	else: puppet.use("Sprint_Loop",.18,s/6.2)
+	steps(delta,s)
+
+func steps(delta: float,s: float) -> void:
+	if s<.4: return
+	foot += delta*s/(.72 if s<2.5 else (1.25 if s<4.6 else 1.75))
+	if int(foot)!=last_step:
+		last_step = int(foot)
+		game.sound("step",position,-22.+minf(s,6.)*1.6,game.dice.randf_range(.9,1.1))
+		if s>4.: game.fx.dust(position-ahead()*.2,2,.5,.28)
+
+## 띄운 상대를 따라 뛰어올라 두 번 때리고 내리찍는다
+func leap() -> void:
+	target = rising
+	state = "air"; link = 0; t = 0.
+	speed = Vector3.ZERO
+	game.fx.dust(position,8,2.,.5); game.fx.ring(position+Vector3(0,.05,0),2.2,.3,Color(.9,.8,.7))
+	game.sound("jump",position,-4.)
+	blow("air1")
+
+func blow(name: String) -> void:
+	title = name; move = Moves.LIST[name]; t = 0.; fired = 0
+	puppet.extra = Vector3.ZERO
+	puppet.hold(.05)
+	Moves.sample(Moves.baked(name),0.,puppet.pose)
+
+func airborne(delta: float) -> void:
+	t += delta
+	Moves.sample(Moves.baked(title),t,puppet.pose)
+	if link<3 and is_instance_valid(target) and target.state=="fly":
+		# 상대 곁에 붙어 떠 있는다
+		var side: Vector3 = position-target.position; side.y = 0.
+		side = side.normalized() if side.length()>.05 else -ahead()
+		var want_at: Vector3 = target.position+side*(.85 if title!="axe" else .7)+Vector3(0,.12 if title!="axe" else .75,0)
+		position = position.lerp(want_at,1.-exp(-delta*26.))
+		yaw = atan2(-side.x,-side.z)
+		if game.odd(.03): game.fx.ghost(puppet)
+		speed = Vector3(0,1.2,0)
+	else:
+		speed.y -= 20.*delta
+		position += Vector3(0,speed.y*delta,0)
+	var hits: Array = move.hits
+	while fired<hits.size() and t>=hits[fired][0]:
+		game.strike(self,hits[fired]); fired += 1
+		if title=="axe": link = 3; speed = Vector3(0,-9.,0)
+	if link<3 and t>=move.free:
+		if want=="hit" or title=="air1":
+			if want=="hit":
+				want = ""; link += 1; blow(["air1","air2","axe"][link]); game.sound("whoosh",position,-8.,1.1)
+			elif t>.5: link = 3
+		elif t>.45: link = 3
+	var y := floor_y()
+	if link>=3 and position.y<=y+.02:
+		position.y = y
+		state = "free"; speed = Vector3.ZERO; rising = null
+		land()
+
+func land() -> void:
+	play("land",.05)
+	game.fx.dust(position,8,2.,.5); game.sound("thud",position,-9.,1.3)
+
+func grounded(delta: float) -> void:
+	if state!="air": super(delta)
+
+func trail(delta: float) -> void:
+	if state=="air":
+		var h: float = move.hits[0][0]
+		if t>h-.1 and t<h+.12: game.fx.streak("n"+move.trail,puppet.spot(move.trail),Color(1.,.62,.2),.13)
+	else: super(delta)
+	if state=="act" and title in ["twofeet","palm"] and t>.12 and t<.32 and stop<=0. and game.odd(.028): game.fx.ghost(puppet)
+
+func take(kind: String,way: Vector3,_pain: float,hold: float) -> void:
+	hp = 1e9
+	if game.riding: return
+	super(kind,way,0.,hold)
+
+# ── 젓가락 다리: 두 다리로 목을 집고, 나사처럼 돌아, 메다꽂는다 ──
+func chopsticks(f: Node3D) -> void:
+	target = f
+	state = "cine"; f.state = "cine"
+	stop = 0.; f.stop = 0.; f.speed = Vector3.ZERO; f.knock = Vector3.ZERO; speed = Vector3.ZERO; knock = Vector3.ZERO
+	puppet.hold(.05); f.puppet.hold(.08); f.puppet.extra = Vector3.ZERO; puppet.extra = Vector3.ZERO
+	var from := position
+	var u := position-f.position; u.y = 0.
+	u = u.normalized() if u.length()>.1 else ahead()*-1.
+	var a0 := atan2(u.x,u.z)
+	var k: float = f.size
+	var base: Vector3 = f.position
+	var neck: float = 1.5*k
+	var c := {"t":0.,"done":{}}
+	var once := func(name: String) -> bool:
+		if c.done.has(name): return false
+		c.done[name] = true
+		return true
+	game.film_grab(self,f,u)
+	var grip := {"tip":[-1.5,0,0],"air":[1],"head":[.5,0,0],"spine":[.12,0,0],"lh":[.5,.16,-.02],"rh":[-.5,.16,-.02],"lf":[.42,-.66,.05],"rf":[-.42,-.66,-.05],"lk":[.6,0,1],"rk":[-.6,0,1],"lt":[-.5,0,0],"rt":[-.5,0,0],"fist":[.2],"hip":[0,1.,0]}
+	var held := {"hip":[0,.86,0],"spine":[.1,0,0],"head":[0,0,.25],"lh":[.2,.02,.2],"rh":[-.2,.02,.2],"lf":[.22,0,.1],"rf":[-.22,0,-.12],"le":[1,-.3,0],"re":[-1,-.3,0],"fist":[.3]}
+	cine = {"run":func(delta: float) -> void:
+		c.t += delta
+		var x: float = c.t
+		var p := grip.duplicate(true); var q := held.duplicate(true)
+		var ang := a0; var far := .74; var high := neck
+		if x<.3:                                   # 뛰어올라 다리를 벌린다
+			var e := Moves.bend("out",x/.3)
+			position = from.lerp(base+u*far,e); position.y = lerpf(from.y,base.y,e)
+			p.hip = [0,lerpf(.7,high,e)+sin(e*PI)*.12,0]
+			p.tip = [lerpf(.3,-1.5,Moves.bend("io",x/.3)),0,0]
+			var o := sin(minf(1.,x/.24)*PI*.5)
+			p.lf = [lerpf(.1,.46,o),lerpf(-.4,-.68,o),lerpf(.3,0,o)]; p.rf = [-p.lf[0],p.lf[1],p.lf[2]]
+			q = Moves.HURT.duplicate(true); q.head = [-.3,0,0]; q.hip = [0,.85,-.04]; q.lh = [.4,-.1,.3]; q.rh = [-.4,-.1,.3]
+			if game.odd(.035): game.fx.ghost(puppet)
+		else:
+			if once.call("clamp"):
+				game.freeze(.13); game.shake(.35); game.sound("clack",f.puppet.spot("Head"),2.); game.sound("hit",position,-6.,1.3)
+				var at: Vector3 = f.puppet.spot("neck_01")
+				game.fx.flash(at,1.5); game.fx.burst(at,Vector3.UP,26,5.); game.over.punch(.5)
+			var shut := Moves.bend("snap",clampf((x-.28)/.06,0.,1.))
+			var s := clampf((x-.38)/.86,0.,1.)
+			var turn := pow(s,1.55)*TAU*2.25
+			ang = a0+turn
+			var fast := sin(s*PI)
+			p.lf = [lerpf(.46,.085,shut),-.8,.03]; p.rf = [lerpf(-.46,-.085,shut),-.8,-.03]
+			p.rot = [0,turn*1.35,0]                 # 나사처럼 제 몸도 돈다
+			p.spine = [.1-.35*fast,0,0]
+			p.lh = [lerpf(.5,.2,fast),lerpf(.16,.5,fast),-.02]; p.rh = [-p.lh[0],p.lh[1],-.02]
+			high = neck-.12*s-.18*fast*s
+			q.hip = [0,lerpf(.86,.72,s),0]; q.head = [.2,0,.4*sin(turn)]; q.spine = [.25*s,0,.2*sin(turn)]
+			q.lh = [lerpf(.2,.62,s),lerpf(.02,-.05,s),.1]; q.rh = [-q.lh[0],q.lh[1],.1]
+			var w := turn*2.
+			q.lf = [.2,maxf(0.,sin(w))*.14,.1*cos(w)]; q.rf = [-.2,maxf(0.,-sin(w))*.14,-.1*cos(w)]
+			var d := Vector3(sin(ang),0,cos(ang))
+			if x<1.24:
+				position = base+d*far; position.y = base.y
+				p.hip = [0,high,0]
+				f.yaw = ang; f.position = base+d*.06*s
+				if game.odd(.03): game.fx.ghost(puppet,Color(1.,.6,.2),.24)
+				game.fx.streak("spin",puppet.spot("Head"),Color(1.,.6,.2),.2)
+				game.fx.streak("spin2",puppet.spot("hand_l"),Color(1.,.75,.4),.09)
+				if game.odd(.045): game.fx.burst(puppet.spot("pelvis"),d+Vector3(0,.3,0),3,6.,Color(1.,.66,.22),.4)
+				if game.odd(.09): game.fx.dust(base,3,2.6,.5); game.sound("whoosh",base,-10.+s*5.,.8+s*.6)
+			else:                                   # 메다꽂는다
+				if once.call("throw"): c.dir = d; c.ang = ang; game.sound("whoosh",base,2.,.7)
+				d = c.dir
+				var y := clampf((x-1.24)/.26,0.,1.)
+				var e := Moves.bend("in",y)
+				if x<1.5:
+					# 상대: 머리부터 넘어간다
+					f.yaw = c.ang
+					f.position = base+d*1.7*e
+					q = {"tip":[lerpf(.2,4.73,e),0,0],"air":[1],"hip":[0,lerpf(.8,.16,e)+sin(y*PI)*.75,0],"lf":[.2,-.72,.2],"rf":[-.25,-.6,.35],"lh":[.5,.3,.1],"rh":[-.5,.3,.1],"spine":[.3,0,0],"head":[.4,0,0]}
+					# 나기: 다리로 끌어 내리며 뒤로 돈다
+					position = base+d*lerpf(.74,3.3,Moves.bend("out",y)); position.y = base.y
+					p.hip = [0,lerpf(high,.75,e)+sin(y*PI)*.35,0]
+					p.tip = [lerpf(-1.5,-6.1,Moves.bend("io",y)),0,0]; p.rot = [0,0,0]
+					p.lf = [.1,lerpf(-.8,-.45,y),lerpf(0,.3,y)]; p.rf = [-.1,p.lf[1],p.lf[2]]; p.spine = [.6*y,0,0]
+				else:
+					if once.call("slam"):
+						f.state = "lie"; f.position = base+d*1.7; f.lying = 2.; f.puppet.hold(.04); f.puppet.pose = Moves.still(Moves.LIE)
+						f.hp -= 90.; f.beaten = f.hp<=0.; if f.beaten: f.lying = 1e9
+						f.yaw = c.ang
+						game.slammed(f.position,self,f)
+						puppet.hold(.08)
+					var z := clampf((x-1.5)/.5,0.,1.)
+					position = base+d*lerpf(3.3,4.5,Moves.bend("out",z))
+					yaw = c.ang+PI
+					p = {"tip":[0,0,0],"air":[0],"hip":[0,lerpf(.5,.56,z),-.05],"rot":[.55,-.3,0],"spine":[.5,0,0],"head":[-.85,.2,0],"lf":[.3,0,.28],"rf":[-.42,0,-.4],"rt":[.75,-.5,0],"lt":[0,.4,0],"lh":[.14,-.62,.42],"rh":[-.62,.12,-.25],"fist":[.15],"lk":[.4,0,1],"rk":[-.9,0,.7]}
+					if z<1. and game.odd(.03): game.fx.dust(position,2,.8,.35)
+					if x>2.35:
+						state = "free"; puppet.hold(.35); puppet.pose = Moves.still(Moves.GUARD); position.y = floor_y(); return
+		if x<1.5: yaw = (c.ang if c.has("ang") else ang)+PI
+		puppet.pose = Moves.still(p)
+		if f.state=="cine": f.puppet.pose = Moves.still(q)}
