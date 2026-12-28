@@ -2614,14 +2614,29 @@ def check(d):
     assert by_id['road45:1']['rows'][-1][3:7]==top[5:7]+top[3:5]
     assert by_id['LN094']['steps']==27
     assert 'rail-foot' not in by_id
-    rail=[sh.Polygon(by_id[k]['junction']) for k in ('road47','road43','road41')]
+    rail=[sh.Polygon(by_id[k]['junction']) for k in ('road47','road41')]
+    plaza=by_id['road43']
+    high,low=by_id['N179:upper'],by_id['N189:lot']
+    assert high['nodes'][0]==low['nodes'][0]==plaza['nodes'][0]
+    assert high['nodes'][1]!=low['nodes'][1]
+    assert high['rows'][-1][2]-low['rows'][-1][2]>2.8
+    for branch in (high,low):
+        assert max(ramp_grades(branch['rows'][1:]))<.20
+        rail.append(sh.Polygon(np.asarray(branch['paving'])[:,:2]))
+    for drive_rows in (by_id['road67']['rows'],by_id['road68']['rows'][-4:]):
+        v=np.diff(np.asarray(drive_rows)[:,:2],axis=0)
+        assert max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(15)
+    rail.append(sh.Polygon(np.array(plaza['paving'])[:,:2]))
+    for p,q in zip(plaza['paving'],np.roll(plaza['paving'],-1,axis=0)):
+        v=np.array([p,q])-plaza['paving_center']
+        assert np.linalg.det(v[:,:2])<0 and np.linalg.norm(np.linalg.solve(v[:,:2],v[:,2]))<.24
     parking=by_id['road68']
     rail.append(sh.Polygon(np.array(parking['paving'])[:,:2]))
     assert max(ramp_grades(by_id['road48']['rows'][86:-1]))<.201
     for p,q in zip(parking['paving'],np.roll(parking['paving'],-1,axis=0)):
         v=np.array([p,q])-parking['paving_center']
         assert np.linalg.det(v[:,:2])<0 and np.linalg.norm(np.linalg.solve(v[:,:2],v[:,2]))<.21
-    for k in ('LN094','road47','road48','road68','bridge','road43','road67','road41','road42'):
+    for k in ('LN094','road47','road48','road68','bridge','road43','road67','road41','road42','N179:upper','N189:lot'):
         edge=by_id[k]
         rail.extend(bands(edge)[int(edge.get('shared_start',False)):-1 if edge.get('shared_end') else None])
     joint=sh.union_all(rail)
@@ -3235,7 +3250,8 @@ def check(d):
         expected["LN117"]=expected["LN044"]=3
         expected["LN059"]=expected["road31"]=expected["road32:1"]=3
         expected["road61"]=expected["road54"]=3
-        expected["road68"]=expected["road43"]=expected["road41"]=3
+        expected["road68"]=expected["road41"]=3
+        expected["road43"]=5
         expected["osm_308674483.0:0"]=3
         expected["osm_123166675.0:1"]=expected["osm_1033108545.0:4"]=4
         expected["osm_234829115.0:2"]=3

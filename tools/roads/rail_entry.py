@@ -71,21 +71,36 @@ def fit(g,nodes):
     # N189: cut the west incline back to the corner of the garage.
     # The upper edge under the stair and the tile entrance stay put.
     west,plaza=by['road43'],by['road67']
-    ring=[[235.4,124.23],[235.96,129.08],[236.10,129.48],[242.025,128.988],
-          [242.828,126.273],[236.942,121.84]]
-    join=junction(g,nodes[west['nodes'][0]],ring,'N189 garage / GSI 2201 / plaza levels estimated')
+    # N179 east: the raised drive starts above the parking gate.
+    # N189 and N198 look back across the separate lower opening.
+    ring=[[235.4,124.23],[235.96,129.08],[236.10,129.48],[238.17,129.96],
+          [239.20,130.20],[242.18,130.89],[242.14,129.23],
+          [242.33,128.10],[242.828,126.273],[236.942,121.84]]
+    hub=nodes[west['nodes'][0]]
+    join=junction(g,hub,ring,'N189 garage / GSI 2201 / plaza levels estimated',[0,4,5,7,8])
     for k in ('rounded_corners','measured_sections','survey_sections'):
         west.pop(k,None)
     join(west,0,[s([235.005,124.52],[235.48,129.14],11.01),
                  s([234.68,124.94],[235.04,129.19],11.097),
                  s([234.36,125.36],[234.65,129.23],11.184)]+west['rows'][17:],west['nodes'][1])
-    join(plaza,2,[s([237.133,129.72],[242.18,129.31],11.028),
-                  s([238.17,129.96],[242.45,129.57],11.131),
-                  s([239.20,130.20],[242.58,129.84],11.221),
-                  s([239.20,130.90],[242.56,130.52],11.26)]+plaza['rows'][-1:],plaza['nodes'][1])
+    join(plaza,4,[s([239.20,130.89],[242.20,131.23],11.20),
+                  plaza['rows'][-1]],plaza['nodes'][1])
+    plaza['rows'][1][2]=11.13
+    for row,x in zip(plaza['rows'][1:3],[240.26,240.33],strict=True):
+        f=(x-row[3])/(row[5]-row[3])
+        row[:2]=[x,round(row[4]+f*(row[6]-row[4]),3)]
     plaza['side_heights']=[[r[2],r[2]] for r in plaza['rows']]
-    cap(nodes,hill,ring,4,hill['rows'][:32])
+    cap(nodes,hill,ring,8,hill['rows'][:32])
+    # Keep the incoming line of travel through the broad diagonal cut.
+    # Its midpoint is about 0.85 m west of the line through the gate.
+    hill['rows'][-2][:2]=[240.55,124.557]
+    spread_rise(hill['rows'],26,32,.16)
     hill['source']+=' / N189 plaza'
+    heights=[10.914,10.914,10.95,11.05,11.13,11.13,11.13,10.914,10.914,10.914]
+    west.pop('junction')
+    west.update(paving=[[*p,z] for p,z in zip(ring,heights,strict=True)],
+                paving_center=hub,paving_sides=[1,2,3,6,9])
+    parking_drives(g,nodes,join,hill,plaza,by["tile-s"])
 
     # Beyond the garage the 1.07 m branch meets the slope obliquely.
     up,spur=by['road41'],by['road42']
@@ -177,3 +192,65 @@ def bath_corner(g,nodes,by):
     for e in (west,link,down,steps):
         for k in ('rounded_corners','survey_sections','measured_sections'):
             e.pop(k,None)
+
+
+def parking_drives(g,nodes,join,hill,plaza,tile):
+    # Left and right margins measured independently on the aerial.
+    # Above the retaining edge the lane climbs to B2488. Below it,
+    # the vehicle aisle runs between parked rows, not onto the rail bank.
+    def drive(key,mouth,z,points,source):
+        rows=[s([x,y],[u,v],h) for x,y,u,v,h in points]
+        edge=dict(id=key,kind='찻길',layer=0,steps=0)
+        join(edge,mouth,rows,g.node(rows[-1][:2],rows[-1][2])[0])
+        assert edge["nodes"][1]==len(nodes)
+        nodes.append(rows[-1][:3])
+        edge['rows'][1][2]=z
+        edge['source']='field: '+source+' / GSI aerial + DEM1, margins and end estimated'
+        g.edges.append(edge)
+        return edge
+
+    upper=drive('N179:upper',5,11.13,[
+        (242.55,131.60,243.00,129.43,11.14),
+        (242.98,132.31,243.91,129.65,11.17),
+        (243.55,132.98,244.79,130.04,11.21),
+        (244.41,133.65,245.95,130.63,11.28),
+        (245.65,134.38,247.72,131.54,11.42),
+        (247.56,135.34,249.86,132.76,11.69),
+        (250.02,136.56,252.12,133.96,12.05),
+        (252.59,137.72,254.35,135.02,12.36),
+        (255.47,138.92,257.14,136.16,12.63),
+        (258.49,140.14,260.05,137.34,12.81),
+        (261.42,141.32,262.98,138.52,12.96),
+        (264.12,142.39,265.56,139.56,13.03),
+        (266.63,143.38,268.02,140.49,13.04),
+        (268.60,144.12,269.95,141.24,13.04),
+        (270.03,144.60,271.33,141.81,13.05),
+        (271.27,145.00,272.49,142.30,13.08)],'N179 h090 upper drive')
+    lower=drive('N189:lot',7,10.914,[
+        (243.22,128.22,243.58,125.98,10.91),
+        (244.04,128.26,244.30,125.56,10.82),
+        (245.22,128.14,245.40,125.04,10.67),
+        (246.61,127.76,246.81,124.37,10.47),
+        (248.21,127.33,248.47,123.70,10.24),
+        (249.47,127.14,250.23,123.41,10.07),
+        (250.72,127.17,251.61,123.58,9.98),
+        (252.04,127.50,253.45,124.23,9.94),
+        (254.67,128.61,256.15,125.39,9.93),
+        (257.30,129.85,258.83,126.67,9.94),
+        (260.37,131.36,261.94,128.18,9.95),
+        (263.21,132.82,264.78,129.65,9.96),
+        (266.13,134.36,267.74,131.24,9.98),
+        (268.68,135.65,270.26,132.64,10.00),
+        (270.62,136.58,272.10,133.67,10.02)],'N189 h090 N198 h000 / plaza.LOT')
+
+    # The railings stop short of the plaza. Tie both entrance flares
+    # directly to the existing edges; do not move the locked tile path.
+    def edge(r,i):
+        return r[i:i+2]+[r[2]]
+    upper['paving']=([edge(r,5) for r in plaza['rows'][1:]]+
+        [edge(tile['rows'][1],5),[243.38,134.16,11.53],[244.56,134.31,11.46]]+
+        [edge(r,3) for r in upper['rows'][6:1:-1]])
+    upper['paving_sides']=[3,4,5]
+    lower['paving']=([edge(r,5) for r in lower['rows'][1:6]]+
+        [edge(r,5) for r in hill['rows'][24:32]])
+    lower['paving_sides']=[4]
