@@ -109,6 +109,18 @@ def fit(g,nodes):
     run(last,d,lower,noses([lower[0],[684.917,459.194],lip[3:5]],
                            [lower[1],[684.457,455.875],lip[5:7]],nodes[d][2],lip[2],
                            [(1,.09),(5,.225),(17,.445),(23,.57),(26,.704),(33,.884),(36,.954)])+[lip])
+    # Restore the break on the house side before the landing. Keep the
+    # existing tread stations and blend only the last steps into the lip.
+    paired=[]
+    for i,row in enumerate(last['rows']):
+        x,y,z,lx,ly,rx,ry,step,_=row
+        if not step or rx<684.457:continue
+        left=np.interp(lx,[684.917,694.127],[459.194,450.818])
+        right=np.interp(rx,[684.457,690.936,701.72],[455.875,449.313,443.777])
+        weight=min(1,(lip[0]-x)/.85)
+        last['rows'][i]=s([lx,ly+weight*(left-ly)],[rx,ry+weight*(right-ry)],z,step)
+        if weight==1:paired.append(last['rows'][i])
+    g.mark_paired_margins(paired)
     exit_path['rows']=exit_path['rows'][:-9]+[
         s([694.99,447.23],[695.94,449.49],18.616,1),
         s([694.63,447.42],[695.58,449.71],18.616),

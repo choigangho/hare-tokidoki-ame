@@ -4065,7 +4065,7 @@ def check(d):
     # A surveyed cross section does not establish the elevation or
     # count of the risers. Never promote the entire edge on that basis.
     for name,paired in [('osm_307662550.0',21),('osm_234829112.0:0',8),
-                        ('osm_680068777.0',7)]:
+                        ('osm_680068777.0',7),('osm_403817508.0:2',34)]:
         e=by_id[name]
         assert e['estimated'] and sum(not r[8] for r in e['rows'])>=paired,name
     print('eastern width resurvey')
