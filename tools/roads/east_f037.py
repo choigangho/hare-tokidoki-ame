@@ -114,6 +114,14 @@ def fit(g,nodes):
     landing(nodes,n,[lip[3:5],lip[5:7],[436.54,376.02],
                      back[5:7],back[3:5]],[(middle,0),(door,2),(upper,3)])
 
+    # Enter the diagonal apron before turning up the flight. The shortest
+    # clearance to both corners is greater than on the midpoint route.
+    # Move the guide only, retaining the photographed ends of each nose.
+    for row,offset in zip(door['rows'][1:4],(.21,-.13,-.04),strict=True):
+        across=np.subtract(row[5:7],row[3:5])
+        row[:2]=(np.mean([row[3:5],row[5:7]],axis=0)
+                 +offset*across/np.linalg.norm(across)).round(4).tolist()
+
     # The stone garden projects towards the black fence. The west slot
     # is about 1 m wide, not a continuation of the wider paved descent.
     put(south,[road(355.14,353.70,28.22),road(353.57,352.22,27.92),

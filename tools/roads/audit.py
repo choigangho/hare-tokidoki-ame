@@ -2024,6 +2024,12 @@ def check_f037(by):
     assert len(lips)==5 and np.all(np.diff(lips[:,1])<0)
     span=np.linalg.norm(lips[:,3:5]-lips[:,5:7],axis=1)
     assert 1.04<span[0]<1.12 and .93<span[-1]<1.02
+    route=np.asarray(entry['rows'][:6])
+    delta=np.diff(route[:,:2],axis=0)
+    assert max(abs(np.diff(np.unwrap(np.arctan2(delta[:,1],delta[:,0])))))<np.radians(22)
+    for side in (3,5):
+        margin=sh.LineString(route[1:,side:side+2])
+        assert sh.LineString(route[:,:2]).distance(margin)>.32
     apron=np.array(entry['rows'][1:3])
     assert sh.LineString(apron[:,3:5]).distance(sh.LineString(apron[:,5:7]))>.64
     assert entry['rows'][1][5:7]==up['rows'][-2][5:7]
