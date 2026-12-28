@@ -77,17 +77,28 @@ const F := {
 }
 ## 마무리 차기. 등을 보이고 선 데서 왼쪽(위에서 보아 시계 반대쪽)으로 돌아, 오른발 발등을 바깥에서 안으로 꽂는다. 맞는 때는 INSTEP
 const INSTEP := .56
-const FINISH := [[0.,"io","rest"],[.2,"out","k_wind"],[.28,"io","k_wind"],[.4,"in","k_turn"],[.48,"","k_cock"],[INSTEP,"","k_instep"],[.68,"","k_instep"],[.78,"","k_fold"],[.94,"out","k_land"],[1.5,"io","k_land"]]
-const SPIN := [[0.,"io",0.],[.2,"out",-20.],[.28,"io",-22.],[.4,"in",82.],[.48,"",178.],[INSTEP,"",239.],[.68,"",264.],[.94,"out",222.],[1.5,"io",218.]]
+const FINISH := [[0.,"io","rest"],[.2,"out","k_wind"],[.28,"io","k_wind"],[.4,"in","k_turn"],[.48,"","k_cock"],[INSTEP,"","k_instep"],[.74,"","k_instep"],[.86,"io","k_fold"],[1.,"in","k_land"],[1.5,"io","k_land"]]
+const SPIN := [[0.,"io",0.],[.2,"out",-4.],[.28,"io",-5.],[.4,"in",82.],[.48,"",178.],[INSTEP,"",239.],[.74,"out",246.],[1.,"io",226.],[1.5,"io",218.]]
 static func kick(t_: float,into: PackedFloat32Array) -> float:
 	if not made.has("FINISH"): made.FINISH = track(FINISH,N,Moves.REST)
 	Moves.sample(made.FINISH,t_,into)
 	return deg_to_rad(value(SPIN,t_))
 
+## 허리와 어깨를 덜 비튼다. 손은 비틀림이 준 만큼 돌려서 뻗는 쪽이 그대로다
+const TWIST := .55
+static func steady(p: Dictionary) -> Dictionary:
+	var d := p.duplicate(true); var lost := 0.
+	for k: String in ["rot","spine"]:
+		if d.has(k): lost += d[k][1]*(1.-TWIST); d[k][1] *= TWIST
+	if d.has("head"): d.head[1] *= TWIST+.1
+	for k: String in ["lh","rh","le","re"]:
+		if d.has(k): var v := Vector3(d[k][0],d[k][1],d[k][2]).rotated(Vector3.UP,lost); d[k] = [v.x,v.y,v.z]
+	return d
+
 static func track(keys: Array,poses: Dictionary,base: Dictionary) -> Array:
 	var all := []
 	for k: Array in keys:
-		var d: Dictionary = base.duplicate(); d.merge(poses[k[2]],true)
+		var d: Dictionary = base.duplicate(); d.merge(poses[k[2]] if k[2].begins_with("k_") else steady(poses[k[2]]),true)
 		all.append([k[0],k[1],Moves.still(d)])
 	return all
 
@@ -286,7 +297,7 @@ func event(e: Array) -> void:
 			if not s.get("quick",false): game.slowly(.25,.4)
 		"toss":      # 어깨 너머로 던져진다
 			ending = true; f.state = "free"; f.hp = 0.; f.beaten = true
-			var flip: Vector3 = f.puppet.extra; f.fly(axis*float(e[2])+Vector3(0,e[3],0),Vector3(5.5,1.2,.6),0.); f.puppet.extra = flip
+			var flip: Vector3 = f.puppet.extra; f.fly(axis*float(e[2])+Vector3(0,e[3],0),Vector3(5.5,0,0),0.); f.puppet.extra = flip
 			game.sound("whoosh",f.position,0.,.7); game.shake(.25)
 		"prop":
 			if hung.size()>e[2]:

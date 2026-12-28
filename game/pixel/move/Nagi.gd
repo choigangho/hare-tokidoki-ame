@@ -377,8 +377,8 @@ func finisher(f: Node3D) -> void:
 			if k>1.75 and once.call("burst"):
 				game.blown(f)
 			if k>1.02:                         # 몸을 세우며 다시 등을 돌리고, 팔을 내린 채 걸어간다
-				yaw = turn1+deg_to_rad(lerpf(218.,360.,smoothstep(1.02,1.6,k)))
-				puppet.walk(1.1,.4); position += way*1.1*delta*smoothstep(1.35,1.75,k); position.y = floor_y(); steps(delta,1.1)
+				yaw = turn1+deg_to_rad(lerpf(218.,360.,smoothstep(1.02,2.1,k)))
+				puppet.walk(1.1,.4); position += way*1.1*delta*smoothstep(1.7,2.2,k); position.y = floor_y(); steps(delta,1.1)
 			if k>3.7: pour(0.); state = "free"; speed = way*1.1}
 
 ## 덩치가 몸을 던지듯 숙이며 주먹을 뻗는다(x 0~1). 그래서 머리가 발등 높이로 내려온다
@@ -390,7 +390,7 @@ func lunge(x: float,into: PackedFloat32Array) -> void:
 ## 발등에 옆머리를 맞고 제 오른쪽으로 꺾인 채 굳는다
 func reel(k: float) -> Dictionary:
 	var q := Moves.HURT.duplicate(true); var g := smoothstep(.0,.14,k)
-	q.head = [lerpf(-.45,-.1,g),-.3-.8*g,.2+.3*g]; q.rot = [lerpf(.42,-.05,g),-.6*g,.2*g]; q.spine = [lerpf(.38,-.1,g),-.4*g,.15*g]; q.hip = [-.1*g,lerpf(.7,.8,g),lerpf(.06,-.08,g)]; q.lh = [.42,-.2,.0]; q.rh = [-.42,-.3,.1]; q.lf = [.17,0,.2]; q.rf = [-.17,0,-.36]
+	q.head = [lerpf(-.45,-.1,g),-.3-.45*g,.2+.35*g]; q.rot = [lerpf(.42,-.05,g),-.25*g,.22*g]; q.spine = [lerpf(.38,-.1,g),-.15*g,.2*g]; q.hip = [-.1*g,lerpf(.7,.8,g),lerpf(.06,-.08,g)]; q.lh = [.42,-.2,.0]; q.rh = [-.42,-.3,.1]; q.lf = [.17,0,.2]; q.rf = [-.17,0,-.36]
 	return q
 
 # ── 젓가락 다리: 두 다리로 목을 집고, 나사처럼 돌아, 메다꽂는다 ──
