@@ -415,7 +415,7 @@ class Graph:
         import grove_landing
         grove_landing.hill_mouth(self.edges)
         import east_wall
-        east_wall.uphill_elbow(self.edges)
+        east_wall.uphill_elbow(self,nodes)
         import station_front
         station_front.frontage(self.edges)
         import arcade_walk

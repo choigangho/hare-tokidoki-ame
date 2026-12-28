@@ -2765,7 +2765,9 @@ def check(d):
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
     uphill=np.array(by_id['osm_680062782.0']['rows'])
-    mid=np.argmin(np.linalg.norm(uphill[:,:2]-[409.345,224.01],axis=1))
+    mid=np.argmax(uphill[:,6])
+    assert np.max(np.abs(uphill[2:,:2]-(uphill[2:,3:5]+uphill[2:,5:7])/2))<.001
+    assert np.min(np.linalg.norm(uphill[2:,:2]-uphill[2:,5:7],axis=1))>.75
     inside=uphill[mid-5:mid+6,3:5]
     assert (np.diff(inside,axis=0)@(inside[-1]-inside[0])>0).all()
     for owner in patches:

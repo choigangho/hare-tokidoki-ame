@@ -245,15 +245,16 @@ def stair_forks(g,nodes):
     for e in (high,climb):set_rows(e,e['rows'],src.removeprefix('field: '))
 
 
-def uphill_elbow(edges):
+def uphill_elbow(g,nodes):
     """F151 north. The inner margin doubles back after the building trim."""
-    road=next((e for e in edges if e['id']=='osm_680062782.0'),None)
+    from east_switchback import relocate
+    road=next((e for e in g.edges if e['id']=='osm_680062782.0'),None)
     if not road:return
     rows=road['rows']
     i=next(i for i,r in enumerate(rows) if abs(r[0]-409.345)<.002 and abs(r[1]-224.01)<.002)
     run=rows[i-5:i+6]
     # Intersect the two straight approaches, then ease around their corner.
-    # The wall hides this turn. Retain the outside trace and DEM heights.
+    # The wall hides this turn. Hold the two tangents and DEM heights.
     a,b=np.array(run[0][3:5]),np.array(run[-1][3:5])
     u,v=a-rows[i-6][3:5],b-rows[i+6][3:5]
     t,s=np.linalg.solve(np.column_stack((u,-v)),b-a)
@@ -261,4 +262,15 @@ def uphill_elbow(edges):
     corner=a+t*u
     for r,f in zip(run[1:-1],np.linspace(.1,.9,9),strict=True):
         r[3:5]=np.round((1-f)**2*a+2*f*(1-f)*corner+f*f*b,3).tolist()
-    road['source']+=' / north inner bend estimated from adjoining margins'
+    # The aerial only resolves the approach axes. Ease the exposed
+    # tip inside their envelope without moving the straight boundaries.
+    for r,p in zip(run[3:8],[(409.85,223.40),(409.58,223.76),
+                             (409.26,223.94),(408.93,223.95),
+                             (408.51,223.87)],strict=True):
+        r[5:7]=p
+    # OSM ends 18 cm inside the outer edge, including the dead end.
+    # Use the midpoints of the actual cuts through the turn instead.
+    for r in rows[2:]:
+        r[:2]=np.round(np.mean([r[3:5],r[5:7]],axis=0),3).tolist()
+    relocate(g,nodes,road['nodes'][1],rows[-1][:3])
+    road['source']+=' / north bend and dead end estimated from adjoining margins'
