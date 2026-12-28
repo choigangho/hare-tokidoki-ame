@@ -653,12 +653,7 @@ func open_shops() -> void:
 
 # 동작 한 벌을 하는 사람. heading 은 몸이 보는 쪽(라디안, 0이면 +z)
 func actor(clip: String,at: Vector3,heading: float,start := 0.) -> MeshInstance3D:
-	var cell := Vector2(people.cell[0],people.cell[1])/float(people.ppm)
-	var quad := QuadMesh.new()
-	quad.size = cell
-	quad.center_offset = Vector3(0,cell.y*.5-people.foot/people.ppm,0)
 	var node := MeshInstance3D.new()
-	node.mesh = quad
 	node.position = at
 	node.set_meta("heading",heading)
 	node.set_meta("start",start)
@@ -673,18 +668,34 @@ func play(node: MeshInstance3D,clip: String,since := -1.) -> void:
 	if node.get_meta("clip","")==clip:
 		return
 	node.set_meta("clip",clip)
+	if not OS.get_cmdline_user_args().has("--film") and not OS.get_cmdline_user_args().has("--shots"):
+		dress(node,clip)
+
+# 사람 그림은 켤 때 모두 읽어 두지만, 찍을 때는 가까운 가게의 사람만 읽어 메모리를 아낀다(pose 가 부른다).
+func dress(node: MeshInstance3D,clip: String) -> void:
+	node.set_meta("worn",clip)
 	var mat := skin("p_"+clip)
 	if not mat.has_meta("people"):
 		var c: Array = people.clips[clip]
 		mat.set_meta("people",true)
 		mat.set_shader_parameter("sheet",Vector2(c[0],c[1]))
-		mat.set_shader_parameter("dots",Vector2(people.cell[0],people.cell[1]))
+		# c 의 넷째부터는 빈 테두리를 잘라 낸 칸: 왼쪽, 위, 너비, 높이(점)
+		mat.set_shader_parameter("dots",Vector2(c[5],c[6]))
+		var quad := QuadMesh.new()
+		quad.size = Vector2(c[5],c[6])/float(people.ppm)
+		quad.center_offset = Vector3(c[3]+c[5]*.5-people.cell[0]*.5,people.cell[1]-people.foot-c[4]-c[6]*.5,0)/float(people.ppm)
+		mat.set_meta("quad",quad)
 		mat.set_shader_parameter("bump",ImageTexture.create_from_image(picture("p_"+clip+".norm")))
 		mat.set_shader_parameter("bumpy",1.)
 	node.material_override = mat
+	node.mesh = mat.get_meta("quad")
 
 # 보는 자리에 맞춰 여러 방향으로 그려 둔 그림 가운데 하나를 고르고, 동작을 한 칸씩 넘긴다.
 func pose(node: MeshInstance3D,now: float) -> void:
+	if node.get_meta("worn","")!=node.get_meta("clip"):
+		if node.get_parent()!=street and node.global_position.distance_to(eye.position)>13.:
+			return
+		dress(node,node.get_meta("clip"))
 	var c: Array = people.clips[node.get_meta("clip")]
 	# 거울 속에 비친 사람은 거울 뒤의 눈(from)에 맞춘다.
 	var to: Vector3 = node.get_meta("from",eye.position)-node.global_position

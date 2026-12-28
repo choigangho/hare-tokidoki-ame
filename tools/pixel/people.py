@@ -411,8 +411,12 @@ def clip(job):
         for i in range(n):
             a, b = body(math.tau * d / dirs, i / n, who, pose) if who else pose(math.tau * d / dirs)
             A[d * H:d * H + H, i * W:i * W + W] = a; B[d * H:d * H + H, i * W:i * W + W] = b
+    # 어느 장에서도 비는 테두리는 잘라 낸다. 그대로 두면 그림 메모리의 절반이 빈칸이다.
+    on = A[..., 3].reshape(dirs, H, n, W).any((0, 2)); ys, xs = np.where(on.any(1))[0], np.where(on.any(0))[0]
+    x0, y0, x1, y1 = max(xs[0] - 2, 0), max(ys[0] - 2, 0), min(xs[-1] + 3, W), min(ys[-1] + 3, H)
+    A, B = (np.ascontiguousarray(k.reshape(dirs, H, n, W, -1)[:, y0:y1, :, x0:x1].reshape(dirs * (y1 - y0), n * (x1 - x0), -1)) for k in (A, B))
     Image.fromarray(A).save(ART / f"p_{name}.png"); Image.fromarray(B).save(ART / f"p_{name}.norm.png")
-    return name, [n, dirs, fps]
+    return name, [n, dirs, fps, *map(int, (x0, y0, x1 - x0, y1 - y0))]
 
 
 def all_people(clips, cast):
