@@ -3254,6 +3254,22 @@ def check(d):
     joined=sh.union_all(garden)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(garden))-joined.area)<1e-6
+    # N025 h000, 520 px square, 25 degrees down: two ends of the
+    # first four lips between the handrail and the stone wall.
+    north=np.array(by_id['LN057']['rows'][2:15])
+    assert np.all(north[:,7]==1)
+    assert np.max(np.linalg.norm(north[:,3:5]-north[:,5:7],axis=1))<1.12
+    assert np.min(np.diff(north[:4,1]))>.54 and np.max(np.diff(north[4:,1]))<.32
+    yaw,pitch=np.radians([3,25])
+    for side,ends in [(3,[[128,410],[134,333],[142,258],[143,206]]),
+                      (5,[[286,385],[263,307],[250,248],[243,198]])]:
+        x,y=(north[:4,side:side+2]-[350.25,257.65]).T
+        f=x*np.sin(yaw)+y*np.cos(yaw)
+        r=x*np.cos(yaw)-y*np.sin(yaw)
+        v=25.096-north[:4,2]
+        c,s=np.cos(pitch),np.sin(pitch)
+        uv=260+260*np.c_[r,v*c-f*s]/(f*c+v*s)[:,None]
+        assert np.max(abs(uv-ends))<15
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']
@@ -3570,6 +3586,9 @@ def ledger(d):
                 'w403807204':'N338 앞 B2403과 겹치는 부분은 별도 통로 미확인'})
     why.update({
         'LN112':'N118 돌담과 N109 흰 난간의 실제 연결에 따라 동쪽으로 옮김·서쪽 병행 통로 미확인',
+        'w403822728':'N024·025에서 담과 생울타리 사이 LN083 포장으로 통합',
+        'osm_403822728':'서쪽은 N024 타일 길 LN083으로 통합·x380에서 동쪽 길로 연결',
+        'w307858891':'N025 북쪽 부분은 LN057로 통합·상단 폭은 추정',
         'w465893695':'N417·423·427 공원 울타리와 지리원 2201을 따라 road52 보도 안으로 옮김',
         'w683812578':'N004 돌담 모서리에서 지리원 2221 사이의 LN098로 돌아 join22에 연결',
         'osm_683812578':'서쪽 w683812578과 겹침·LN098과 join22로 동쪽 연결',

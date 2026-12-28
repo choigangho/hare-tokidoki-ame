@@ -147,6 +147,40 @@ def fit(g,nodes):
     # No visible risers beside the railing below the park.
     for row in lower['rows'][51:]:
         row[7]=0
+    # N025 h000: the mapped corridor includes the rail and stone bank.
+    # Fit the clear lips. The four long treads climb before the short run.
+    ring=lower['junction']
+    ring[:2]=[[349.58,258.32],[350.54,258.52]]
+    lower['rows'][1]=s(*ring[:2],23.546)
+    flight=[
+        (349.55,258.66,350.48,258.79,23.70,.124),
+        (349.39,259.22,350.35,259.40,23.87,.131),
+        (349.22,259.92,350.23,260.08,24.13,.139),
+        (349.06,260.57,350.07,260.74,24.419,.132),
+        (349.00,260.80,350.01,260.95,24.617,.155),
+        (348.94,261.04,349.95,261.21,24.775,.158),
+        (348.89,261.27,349.89,261.45,24.932,.157),
+        (348.84,261.50,349.83,261.70,25.083,.151),
+        (348.79,261.73,349.77,261.94,25.24,.157),
+        (348.73,261.97,349.73,262.19,25.405,.165),
+        (348.67,262.22,349.68,262.44,25.56,.155),
+        (348.60,262.48,349.63,262.68,25.72,.160),
+        (348.52,262.76,349.58,262.98,25.89,.170)]
+    # Above the bend the tree hides the foot of the wall. Keep DEM1
+    # levels at the upper tie and restore the full margins progressively.
+    upper=[
+        (348.36,263.43,349.44,263.66,25.95,0),
+        (348.10,264.36,349.28,264.63,26.03,0),
+        (347.85,265.20,349.14,265.48,26.18,.15),
+        (347.59,266.09,349.02,266.40,26.23,0),
+        (347.31,267.00,348.92,267.33,26.35,.12),
+        (347.02,267.89,348.82,268.24,26.41,0),
+        (346.77,268.66,348.72,269.04,26.507,.097)]
+    lower['rows'][2:21]=[s([x,y],[u,v],z,int(h>0)) for x,y,u,v,z,h in flight+upper]
+    faces=[0,0]+[r[-1] for r in flight+upper]
+    for a,b in zip(lower['rows'][21:],lower['rows'][22:]):
+        faces.append(round(abs(b[2]-a[2]),3) if b[7] else 0)
+    lower.update(riser_m=faces,source=lower['source']+' / N025 h000 lower lips, upper return estimated')
     # N006: only extend as far as the visible fence, no inferred through path.
     descent=extra('park:exit-east','계단')
     rows=[route[-1],

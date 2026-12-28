@@ -934,6 +934,7 @@ func run() -> void:
 			["LN146:1","LN124"],["LN012","LN064"],
 			["bath_path","bath_steps","R44out","road45:0"],
 			["R44e","R44out","road42"],["-road42","road45:0","road45:1"],
+			["-LN025","LN057"],["-LN083","LN057"],
 			["-park:gate","LN133","LN029"],["-LN139","LN133","LN098"],
 			["-LN029","-park:rise","park:walk","park:exit-east"],["LN057","park:rise","LN098"],
 			["osm_389515938.0:0","osm_389515938.0:1","osm_887936494.0","osm_887936498.0:0","osm_887936498.0:1"],
