@@ -2738,6 +2738,9 @@ def check(d):
     assert not apron_end[7] and lip[7] and apron_end[2]==35.215
     assert 0 < apron_start[2]-apron_end[2] < .2*np.linalg.norm(np.subtract(apron_start[:2],apron_end[:2]))
     roof=np.array(by_id['LN074-outer']['rows'])
+    toe=roof[roof[:,7]==1][-3:]
+    for j in (3,5):
+        assert np.linalg.norm(np.diff(toe[:,j:j+2],axis=0),axis=1).min()>.15
     ridge=roof[(roof[:,1]>=163.59)&(roof[:,1]<175.5)]
     assert ridge[:,2].min()>=39.09 and not ridge[:,7].any()
     grade=np.diff(roof[:,:3],axis=0)
