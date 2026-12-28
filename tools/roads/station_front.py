@@ -44,7 +44,7 @@ def subway_turns(by):
     arc(by['station-n:0'],(46.15,4.38),(49.8,5.9),1.64,1.10,3.395,3.280)
 
 
-def frontage(edges):
+def frontage(edges,nodes):
     by={e['id']:e for e in edges}
     if 'station-fork' not in by:return
     lane=by['LN010:0']
@@ -68,7 +68,7 @@ def frontage(edges):
     ]+[r for r in lane['rows'] if r[0]<37]
     lip=lane['rows'][0]
     turn['rows']=[
-        section((41.02,14.04),(41.63,12.36),2.977,center=(41.4,12.67)),
+        section((41.02,14.04),(41.63,12.36),2.977),
         section((40.69,14.04),(41.17,12.18),2.961),
         section((40.31,14.12),(40.66,12.01),2.942),
         section((39.84,14.33),(40.22,11.91),2.924),
@@ -78,6 +78,11 @@ def frontage(edges):
     for e in (lane,turn,front,by['LN010:1']):e['pedestrian_strip']=True
     # The east footpath ends on the sloping wall of B2306. Hold the
     # inside margin clear of that face up to the subway mouth.
+    # The source node hugs the south wall. Put the guide on the
+    # actual cut shared with the eastbound pavement.
+    joint=turn['nodes'][0]
+    assert front['nodes'][0]==joint
+    nodes[joint]=turn['rows'][0][:3]
     front['rows']=[turn['rows'][0],
         section((41.44,14.11),(42.11,12.61),2.96),
         section((42.03,14.33),(42.75,12.93),2.938),
@@ -105,6 +110,10 @@ def frontage(edges):
     pavement+=rim([front['rows'][-2]],5)
     pavement+=rim([cut],3)+rim([cut],5)
     pavement+=rim([r for r in east[:-1] if r[0]<51.1],3)+rim(west[:0:-1],5)
+    # The pavement above follows the north rim west to east. The
+    # sections face east too, but the source trace ran west.
+    turn['rows'].reverse()
+    turn['nodes'].reverse()
     front['paving']=pavement
     front['shared_end']=True
     exit_path['on_paving']=front['id']

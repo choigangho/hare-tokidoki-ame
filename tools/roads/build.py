@@ -441,7 +441,7 @@ class Graph:
         import east_wall
         east_wall.uphill_elbow(self,nodes)
         import station_front
-        station_front.frontage(self.edges)
+        station_front.frontage(self.edges,nodes)
         import arcade_walk
         arcade_walk.market_edges(self.edges)
         import market_bridge

@@ -478,6 +478,11 @@ def check_station_front(by):
     assert swept.geom_type=='Polygon' and not swept.interiors
     assert abs(sum(sh.area(pieces))-swept.area)<1e-6
     key='station-fork'
+    turn=by['LN142']
+    assert turn['nodes'][1]==by[key]['nodes'][0]
+    track=np.array([*by['LN010:0']['rows'][2:0:-1],*turn['rows'],*by[key]['rows'][1:3]])[:,:2]
+    delta=np.diff(track,axis=0)
+    assert np.abs(np.diff(np.unwrap(np.arctan2(delta[:,1],delta[:,0])))).max()<np.deg2rad(20)
     panels=[sh.Polygon(np.array(by[key]['paving'])[:,:2])]
     for name in ['road36','road37','LN010:0','LN010:1','station-n:0','LN142',key]:
         e=by[name]
@@ -3499,6 +3504,8 @@ def check(d):
         graph.add_edge(*e['nodes'])
         panels=bands(e)
         assert sh.is_valid(panels).all(),e['id']
+        # Left bank forward, right bank back in east/north coordinates.
+        assert not sh.is_ccw(sh.get_exterior_ring(panels)).any(),e['id']
         # Convex panels for both possible triangle diagonals, with no loops.
         assert np.all(sh.equals(panels,sh.convex_hull(panels))),e['id']
         i,j=sh.STRtree(panels).query(panels,predicate='intersects')

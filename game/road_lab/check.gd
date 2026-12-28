@@ -633,10 +633,10 @@ func run() -> void:
 		var path := PackedVector3Array()
 		for key in ["LN010:0","LN142","station-fork"]:
 			var rows: Array = by_id[key].rows.duplicate()
-			if key != "station-fork":
+			if key == "LN010:0":
 				rows.reverse()
 			for row in rows:
-				var p := across(row,side if key == "station-fork" else 1.0-side)
+				var p := across(row,1.0-side if key == "LN010:0" else side)
 				if path.is_empty() or path[-1].distance_to(p) > .001:
 					path.append(p)
 		for direction in 2:
