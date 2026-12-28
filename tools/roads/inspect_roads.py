@@ -5,8 +5,15 @@ import shapely as sh
 import networkx as nx
 from PIL import ImageOps
 palette={'계단':'#bc5224','비탈':'#8f65a9','찻길':'#20608d','골목':'#218f72','육교':'#a33956','지하도':'#353442'}
+def lip_points(e,i):
+    r=e['rows'][i]
+    return [r[3:5],*e['nose_cuts'].get(str(i),[]),r[5:7]]
+
 def bands(e):
     r=np.asarray(e['rows'])
+    if 'nose_cuts' in e:
+        contours=[lip_points(e,i) for i in range(len(r))]
+        return np.array([sh.Polygon(a[::-1]+b) for a,b in zip(contours,contours[1:])])
     lines=[r[:,3:5],r[:,5:7]]
     if 'elbows' in e:lines.insert(1,np.asarray(e['elbows']))
     # A shared guide spans the full junction mouth. Keep one polygon

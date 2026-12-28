@@ -7,6 +7,24 @@ func _initialize() -> void:
 	root.add_child.call_deferred(lab)
 	run.call_deferred()
 
+# Probe both sides of each traced corner in the actual collision mesh.
+func check_lips(edge: Dictionary) -> int:
+	var failures := 0
+	for key in edge.nose_cuts:
+		var i := int(key)
+		var a: Array = edge.rows[i-1]
+		var b: Array = edge.rows[i]
+		var forward := (lab.point(b)-lab.point(a)) * Vector3(1,0,1)
+		for xy in edge.nose_cuts[key]:
+			for side in [-1,1]:
+				var p := Vector3(xy[0],b[2],-xy[1])+forward.normalized()*.012*float(side)
+				var hit := lab.ray(p+Vector3.UP*.40,p-Vector3.UP*.40,1)
+				var target := float(a[2] if side<0 else b[2])
+				if hit.is_empty() or absf(hit.position.y-target)>.015:
+					print("LIP FAILURE ",edge.id," ",key," ",xy," ",side)
+					failures += 1
+	return failures
+
 func run() -> void:
 	await physics_frame
 	await physics_frame
@@ -16,6 +34,8 @@ func run() -> void:
 	# Euler tour of both directions of every edge, starting at the playable spawn.
 	var outgoing := {}
 	for e in lab.edges:
+		if e.has("nose_cuts"):
+			fails += check_lips(e)
 		for rev in [false,true]:
 			var n := int(e.nodes[int(rev)])
 			if not outgoing.has(n):

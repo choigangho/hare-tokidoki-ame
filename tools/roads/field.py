@@ -1472,6 +1472,23 @@ def railway_mouth(g):
     arm(steps,2,lower+[section((209.27,88.25),(210.27,88.51),6.97)]+
         [r for r in steps['rows'] if r[1]>89],steps['nodes'][1])
     steps['steps']=sum(r[7] for r in steps['rows'])
+    # N246 h000: a joint at the bicycle threshold and three different
+    # worn fronts above it. Fractions run from the stone bank to the
+    # bicycle. Only the plan offsets are inferred, not extra rises.
+    steps['nose_cuts']={}
+    for y,marks in [
+        (99.75,[(.18,.006),(.424,.023),(.455,-.009),(.64,.003),(.88,.009)]),
+        (101.51,[(.19,-.018),(.46,-.024),(.73,-.012)]),
+        (101.80,[(.22,.012),(.53,.001),(.79,-.014)]),
+        (102.10,[(.12,.014),(.17,-.013),(.44,-.004),(.72,.009)])]:
+        i,lip=min(((i,r) for i,r in enumerate(steps['rows']) if r[7]),
+                  key=lambda pair:abs(pair[1][1]-y))
+        assert abs(lip[1]-y)<.08
+        a,b=np.array(lip[3:5]),np.array(lip[5:7])
+        axis=np.array([(b-a)[1],-(b-a)[0]])
+        axis/=np.linalg.norm(axis)
+        steps['nose_cuts'][str(i)]=[np.round(a+t*(b-a)-axis*delta,3).tolist()
+                                    for t,delta in marks]
     steps['source']+=' / N245,257 spaced lips + N244,246 upper run / DEM1 estimated heights'
 
 

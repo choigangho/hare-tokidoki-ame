@@ -100,6 +100,40 @@ static func track_half_width(track: Array, row: int) -> float:
 		return float(track[5][row-int(track[0])+1][1])*.5
 	return float(track[4])*.5
 
+# Each measured lip is shared by the riser and the panels above and
+# below it. Triangulate the outline once for both display and collision.
+func cut_section(row: Array, cuts: Array, height: float) -> PackedVector3Array:
+	var section := PackedVector3Array([Vector3(row[3],height,-row[4])])
+	for p in cuts:
+		section.append(Vector3(p[0],height,-p[1]))
+	section.append(Vector3(row[5],height,-row[6]))
+	return section
+
+func cut_tread(e: Dictionary, i: int) -> void:
+	var a: Array = e.rows[i-1]
+	var b: Array = e.rows[i]
+	var rim := cut_section(a,e.nose_cuts.get(str(i-1),[]),a[2])
+	var front := cut_section(b,e.nose_cuts.get(str(i),[]),a[2] if b[7] else b[2])
+	var shade := .64
+	if b[7]:
+		shade = .69 if i%2 else .63
+		var rise := Vector3.UP * float(b[2]-a[2])
+		for j in range(1,front.size()):
+			var u := front[j-1]
+			var v := front[j]
+			quad(u,v,v+rise,u+rise,.39 if i%2 else .34)
+	for j in [0,-1]:
+		quad(rim[j],front[j],base(front[j]),base(rim[j]),.38)
+	front.reverse()
+	rim.append_array(front)
+	var polygon := PackedVector2Array()
+	for p in rim:
+		polygon.append(Vector2(p.x,p.z))
+	var indices := Geometry2D.triangulate_polygon(polygon)
+	assert(indices.size()==(rim.size()-2)*3)
+	for j in range(0,indices.size(),3):
+		triangle(rim[indices[j]],rim[indices[j+2]],rim[indices[j+1]],shade)
+
 func make_road(e: Dictionary) -> void:
 	# Turns and pedestrian routes may share one paved surface.
 	# Keep each route for the walking tour without stacking collision.
@@ -166,6 +200,9 @@ func make_road(e: Dictionary) -> void:
 		var tangent := Vector3(b[0]-a[0],0,a[1]-b[1]).normalized()*.025
 		if i == rows.size()-1 and not e.get("flush_end",false) and not e.get("pedestrian_strip",false):
 			quad(left,right,right+tangent,left+tangent,.64)
+		if e.has("nose_cuts") and (e.nose_cuts.has(str(i)) or e.nose_cuts.has(str(i-1))):
+			cut_tread(e,i)
+			continue
 		if e.has("elbows"):
 			# A winding nose has a real corner. Both panels of each
 			# tread meet the straight flight at the same elevation.

@@ -5,7 +5,7 @@ import numpy as np
 import networkx as nx
 import shapely as sh
 from survey import base,l2,east,net,read
-from inspect_roads import audit,bands
+from inspect_roads import audit,bands,lip_points
 
 def check_drain_views(lower, landing_z):
     """N231 h000/h045 share a pose. N236 h270 sees the opposite approach."""
@@ -2427,7 +2427,18 @@ def check_nose_spacing(edges):
         parts=[rows[mask,3:5],rows[mask,5:7]]
         if 'elbows' in edge:
             parts.insert(1,np.asarray(edge['elbows'])[mask])
-        lines=sh.linestrings(np.stack(parts,axis=1))
+        if 'nose_cuts' in edge:
+            assert not {'elbows','paved_strip','riser_m','tracks','side_heights'} & edge.keys()
+            for k in edge['nose_cuts']:
+                assert mask[int(k)]
+            lines=np.array([sh.LineString(lip_points(edge,i)) for i in np.flatnonzero(mask)])
+            assert sh.is_simple(lines).all()
+            assert sh.distance(lines[1:],lines[:-1]).min()>.18
+            panels=bands(edge)[int(edge.get('shared_start',False)):]
+            assert sh.is_valid(panels).all()
+            assert abs(sh.area(panels).sum()-sh.union_all(panels).area)<1e-6
+        else:
+            lines=sh.linestrings(np.stack(parts,axis=1))
         for side in (.15,.85):
             feet=sh.line_interpolate_point(lines,side,normalized=True)
             width=np.minimum(sh.distance(feet[1:],lines[:-1]),sh.distance(feet[:-1],lines[1:]))
@@ -3111,6 +3122,13 @@ def check(d):
     rail_rows=np.asarray(by_id['LN094']['rows'])
     stair=rail_rows[rail_rows[:,7]==1]
     assert len(stair)==by_id['LN094']['steps']
+    cut_ids=sorted(map(int,by_id['LN094']['nose_cuts']))
+    assert np.array_equal(rail_rows[cut_ids],stair[12:16])
+    for i in cut_ids:
+        lip=lip_points(by_id['LN094'],i)
+        chord=sh.LineString([lip[0],lip[-1]])
+        deviation=sh.distance(sh.points(lip),chord).max()
+        assert .009<deviation<.03
     assert np.histogram(stair[:,1],[-np.inf,89,98,100.5,103,np.inf])[0].tolist()==[7,4,2,3,1]
     spaced=stair[7:11]
     assert np.min(np.diff(spaced[:,1]))>1.
@@ -4052,8 +4070,17 @@ def check(d):
         assert sh.is_valid(panels).all(),e['id']
         # Left bank forward, right bank back in east/north coordinates.
         assert not sh.is_ccw(sh.get_exterior_ring(panels)).any(),e['id']
-        # Convex panels for both possible triangle diagonals, with no loops.
-        assert np.all(sh.equals(panels,sh.convex_hull(panels))),e['id']
+        # Straight strips need both triangle diagonals. An explicitly
+        # traced lip instead uses polygon triangulation in the lab.
+        ordinary=panels
+        if 'nose_cuts' in e:
+            cuts=set(map(int,e['nose_cuts']))
+            ordinary=panels[[i not in cuts and i+1 not in cuts for i in range(len(panels))]]
+            for k in cuts:
+                pts=np.asarray(lip_points(e,k))
+                assert min(np.diff(pts,axis=0)@(pts[-1]-pts[0]))>0
+                assert 0<k<len(panels) and panels[k-1].intersection(panels[k]).equals(sh.LineString(pts))
+        assert np.all(sh.equals(ordinary,sh.convex_hull(ordinary))),e['id']
         i,j=sh.STRtree(panels).query(panels,predicate='intersects')
         select=i<j
         assert not np.any(sh.area(sh.intersection(panels[i[select]],panels[j[select]]))>1e-7),e['id']
