@@ -1767,6 +1767,10 @@ def check_ridge427(by):
         v=np.diff(np.array(road['rows'][lo:hi])[:,:2],axis=0)
         assert np.max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.deg2rad(20)
     heel=np.array(slope['rows'][:6])
+    ends=np.array(slope['side_heights'][:6])
+    assert abs(ends[0].mean()-heel[0,2])<.001
+    assert np.all(np.diff(ends,axis=0)<0)
+    assert max(ramp_grades(heel,ends))<.15
     assert np.all(heel[0,[0,3,5]]==370) and np.all(np.diff(heel[:,[0,1,3,5]],axis=0)>0)
     assert slope['nodes'][1]==gate['nodes'][0]==approach['nodes'][0]
     assert approach['nodes'][1]==garden['nodes'][0]==link['nodes'][0]
@@ -4203,12 +4207,15 @@ def check(d):
             assert np.all(ramp[seam]) and np.all(rise[seam]<.11*run[seam])
         # Even the highest of the surrounding grid vertices must be below
         # the walking surface. Do not compare to terrain cutouts as DEM truth.
-        x,y=((r[:,:2]-d['ground']['origin'])/d['ground']['spacing']).astype(int).T
-        x=x.clip(0,grid.shape[1]-2)
-        y=y.clip(0,grid.shape[0]-2)
-        for i in [0,1]:
-            for j in [0,1]:
-                assert (grid[y+i,x+j]<r[:,2]).all(),e['id']
+        points=np.stack([r[:,:2],r[:,3:5],r[:,5:7]])
+        levels=np.broadcast_to(r[:,2],points.shape[:2]).copy()
+        if 'side_heights' in e:
+            levels[1:]=np.asarray(e['side_heights']).T
+        cell=((points-d['ground']['origin'])/d['ground']['spacing']).astype(int)
+        x=cell[...,0].clip(0,grid.shape[1]-2)
+        y=cell[...,1].clip(0,grid.shape[0]-2)
+        highest=np.maximum.reduce([grid[y+i,x+j] for i in (0,1) for j in (0,1)])
+        assert np.all(highest<levels),(e['id'],np.min(levels-highest))
         lines.append(sh.LineString(r[:,:2]))
     assert nx.is_connected(graph) and graph.number_of_nodes()==len(d['nodes'])
     index=sh.STRtree(lines)

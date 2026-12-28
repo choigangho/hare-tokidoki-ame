@@ -29,7 +29,10 @@ def relief(edges,area):
         a=np.stack([r[:-1,3:5],r[:-1,5:7],r[1:,3:5],r[1:,5:7]],1)
         lo=np.floor((a.min(1)-[x+.04,y+.04])/2).astype(int)
         hi=np.ceil((a.max(1)-[x-.04,y-.04])/2).astype(int)
-        for (i,j),(k,m),h in zip(lo,hi,np.minimum(r[:-1,2],r[1:,2])):
+        floor=r[:,2]
+        if 'side_heights' in e:
+            floor=np.minimum(floor,np.min(e['side_heights'],axis=1))
+        for (i,j),(k,m),h in zip(lo,hi,np.minimum(floor[:-1],floor[1:])):
             sub=z[max(0,j):m+1,max(0,i):k+1]
             np.minimum(sub,h-.09,out=sub)
     return dict(origin=[x,y],spacing=2,cm=np.floor(z*100).astype(int).tolist())

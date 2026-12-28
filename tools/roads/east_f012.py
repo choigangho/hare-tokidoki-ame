@@ -78,6 +78,18 @@ def fit(g,nodes):
                   (8,55.98,0),(10,55.72,0),(12.3,55.59,0)])
     approach=edge('approach',gate,lo,road[:-1],'F012 h000 wall bend')
     landing(nodes,gate,porch,[(stair,0),(approach,1),(entry,3)])
+    # The cut at x=370 is oblique to the lane. A level cut compressed
+    # the fall into 2.5cm on the short bank. Continue the first full
+    # section as one plane through the surveyed boundary midpoint.
+    rows=entry['rows']
+    start=np.array(rows[0][:2])
+    section_xy=np.array(rows[3][3:7]).reshape(2,2)
+    slope=np.linalg.solve(section_xy-start,np.full(2,rows[3][2]-rows[0][2]))
+    entry['side_heights']=[[r[2],r[2]] for r in rows]
+    for i,r in enumerate(rows[:3]):
+        points=np.array(r[3:7]).reshape(2,2)
+        entry['side_heights'][i]=np.round(rows[0][2]+(points-start)@slope,5).tolist()
+        r[2]=round(float(rows[0][2]+(r[:2]-start)@slope),5)
     link=edge('link',lo,hi,[
         section([377.58,413.93],[377.96,412.355],55.54),
         section([378.10,414.30],[378.35,412.48],55.47),
