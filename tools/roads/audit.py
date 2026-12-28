@@ -2125,6 +2125,7 @@ def check(d):
     shop=by_id['road56']['rows']
     assert rail[-1]==shop[0]
     lip=by_id['w958107647']['rows'][1]
+    assert 1.05 < np.linalg.norm(np.subtract(lip[3:5],lip[5:7])) < 1.12
     assert lip[3:7]==shop[1][5:7]+rail[-2][5:7] and lip[2]==rail[-2][2]==shop[1][2]
     parts=[sh.Polygon(by_id['road49:0']['junction'])]
     for key in ('road49:0','road49:1','road56','road56:rail','w958107647','w958107797-1','w958107797-west'):

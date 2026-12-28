@@ -211,15 +211,17 @@ def shop_row(g):
     r=incoming
     z=r[15][2]
     r[14][2]=r[16][2]=z
-    r[14][6]=60.897
-    r[15][5:7]=[164.698,60.672]
+    # The first gap spans the gutter to the fence footing. Keep the
+    # opening collinear across both halves of the road and the alley.
+    r[14][5:7]=[165.251,61.021]
+    r[15][5:7]=[164.796,60.734]
     node=g.node(r[15][:2],z)[0]
     g.edges.append(dict(first,id='road56:rail',nodes=[first['nodes'][0],node],rows=r[:16]))
     first.update(nodes=[node,first['nodes'][1]],rows=r[15:])
     lane=[section((166.799,56.474),(167.347,56.826),z),
           section(r[16][5:7],r[14][5:7],z)]
     for y,left,right,h in [
-        (61.38,164.10,165.03,3.68),(62.2,163.94,164.91,3.67),
+        (61.38,164.10,165.18,3.68),(62.2,163.94,164.98,3.67),
         (63,163.71,164.69,3.68),(63.8,163.49,164.36,3.68),
         (64.6,163.33,164.02,3.70),(65.5,163.22,163.89,3.72),
         (66.4,163.12,163.78,3.67),(67.3,163.00,163.66,3.60),
