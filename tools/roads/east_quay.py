@@ -154,8 +154,10 @@ def quay(g,nodes):
                    passage(34.54,2.32)],
         '587.0:0':[cross((-36,-1.14),(-36,1.26),2.42),
                    cross((-50.54,-1.07),(-50.45,1.20),2.4),
-                   cross((-52.64,-1.03),(-51.84,1.39),2.37),
-                   cross((-54.16,.16),(-52.16,1.93),2.35)],
+                   # Spread the fall before the turn. The last 33 cm
+                   # along the trees must not absorb a 13 cm drop.
+                   cross((-52.64,-1.03),(-51.84,1.39),2.375),
+                   cross((-54.16,.16),(-52.16,1.93),2.32)],
         '587.0:1':[cross((-8,-1.13),(-8,1.19),2.44),
                    cross((-16,-1.06),(-16,1.08),2.43)],
         '587.0:2':[cross((5.51,-1.14),(5.51,1.36),2.44)],
@@ -397,9 +399,14 @@ def _water_edge(by):
         if i==0:
             # Curve the walking line inside the broad corner, away from
             # the point of the quay. Keep each guide on its own cut.
-            rows[-3][:2]=[730.173,205.32]
-            rows.insert(-2,section([727.54,204.13],[730.46,207.31],2.28,
-                                  center=[729.73,206.515]))
+            # Shift the pairing by one sample on the tree side only.
+            # Keep the curb vertices opposite the longer waterline.
+            elbow=rows[-4][5:7]
+            inner=rows[-3][5:7]
+            rows[-4]=section(rows[-4][3:5],[731.78,207.104],rows[-4][2])
+            rows[-3]=section(rows[-3][3:5],elbow,rows[-3][2],center=[730.564,205.182])
+            rows.insert(-2,section([727.54,204.13],inner,2.255,
+                                   center=[729.831,206.413]))
         if i==3:
             # The recessed edge returns along the junction itself.
             # A separate sliver here would double back across its own lip.

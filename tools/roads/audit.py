@@ -1929,6 +1929,8 @@ def check_quay(roads):
     road=np.array(by['osm_62102346.0:9']['rows'][1:-1])
     sidewalk=np.array(by['osm_890077579.0:1']['rows'][1:-1])
     assert np.array_equal(road[:,[5,6,2]],sidewalk[:,[3,4,2]])
+    quay_turn=by['osm_890077587.0:0']['rows'][1:-1]
+    assert max(ramp_grades(quay_turn))<.13
     # Seven planted strips and the two blocks behind the quay. Detect extra
     # slits, or a link covering the same ground as a second pavement.
     panels=[]
@@ -3775,6 +3777,7 @@ def check(d):
     assert np.flatnonzero(uphill[:,7]).tolist()==[2,3,4,5,6]
     assert .08<uphill[2,2]-uphill[1,2]<.12
     assert max(ramp_grades(uphill[6:16]))<.31
+    assert max(ramp_grades(uphill[mid-12:mid+6]))<.25
     # Calibrated F148 270° west, 640px / 90°. Check both endpoints
     # against the visible bottom corners, not only the midpoint.
     angle=np.radians(281.7)

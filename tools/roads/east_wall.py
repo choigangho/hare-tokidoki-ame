@@ -284,6 +284,14 @@ def uphill_elbow(g,nodes):
                              (409.26,223.94),(408.93,223.95),
                              (408.51,223.87)],strict=True):
         r[5:7]=p
+    # DEM1 rises before the elbow (15.43 at its entry, 15.60 at
+    # its exit). The old profile put the rise on 10 cm inner panels.
+    # Tie back into the unchanged wall grade on both approaches.
+    profile=[14.998,15.055,15.122,15.193,15.266,15.334,
+             15.360,15.384,15.406,15.427,15.447,15.467,
+             15.485,15.502,15.518]
+    for r,z in zip(rows[i-10:i+5],profile,strict=True):
+        r[2]=z
     # OSM ends 18 cm inside the outer edge, including the dead end.
     # Use the midpoints of the actual cuts through the turn instead.
     for r in rows[2:]:
