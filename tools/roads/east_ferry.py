@@ -124,3 +124,22 @@ def fit(g,nodes):
         [688.42,226.73,2.57],[690.031,223.696,2.50],[683.164,207.791,2.34]]
     exit_['paving_sides']=list(range(len(exit_['paving'])-4,len(exit_['paving'])))
     exit_['source']+=' / GSI 2201 west bend, frontage grade and arcade return inferred'
+
+    # Across the throat the GSI line turns at the end of the block.
+    # Hold back slightly from the projecting corner of EPB_0922.
+    main=by['osm_62102346.0:7']['rows']
+    uphill=by['osm_62102347.0:2']['rows']
+    # The last 2201 corner is only 45 cm from the carriageway. DEM1
+    # spans both sides there. Carry the neighbouring crossfall to the tip.
+    edge=np.array(main[-4][5:7])-main[-3][5:7]
+    normal=np.array([-edge[1],edge[0]])/np.linalg.norm(edge)
+    def offset(x,y):return ([x,y]-np.array(main[-3][5:7]))@normal
+    z=main[-3][2]
+    tip=z+(2.64-z)*offset(705.658,239.076)/offset(700.35,239.53)
+    link['paving']=[lip(uphill[-4])[0],[700.35,239.53,2.64],[705.658,239.076,round(tip,3)],
+                    *[lip(r)[1] for r in main[-4:-1]],
+                    lip(link['rows'][2])[0],lip(link['rows'][1])[0],
+                    lane['junction'][4]+[lane['rows'][1][2]],
+                    lip(uphill[-2])[0],lip(uphill[-3])[0]]
+    link['paving_sides']=[0,1,2]
+    link['source']+=' / GSI 2201 eastern return, EPB_0922 clearance and heights estimated'

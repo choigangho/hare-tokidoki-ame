@@ -178,6 +178,18 @@ func run() -> void:
 				fails += 1
 				print("TUNNEL FRONTAGE BLOCK ",i," ",direction)
 			crossing.reverse()
+	# Avoid accumulated movement rounding outside the open perimeter.
+	# Test both the lip and the line a pedestrian would use by the wall.
+	for inset in [.05,.40]:
+		var east_turn := PackedVector3Array([Vector3(692.379,2.849,-236.197),
+			Vector3(697.877,2.849,-239.178),Vector3(700.35,2.64,-239.53+inset),
+			Vector3(705.658,2.412,-239.076+inset),Vector3(706.329,2.382,-232.677)])
+		for direction in 2:
+			turns += 1
+			if not walk_path(east_turn):
+				fails += 1
+				print("EAST FERRY CORNER BLOCK ",direction," ",inset)
+			east_turn.reverse()
 	var bank_walk: Array = by_id["osm_1463673880.0:8"].rows
 	var bank_street: Array = by_id["osm_1033108545.0:4"].rows
 	for i in range(1,bank_walk.size()-1):

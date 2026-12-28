@@ -1890,6 +1890,11 @@ def check_quay(roads):
                          (846.843,263.839)])
     assert surface.boundary.buffer(.01).covers(shore)
     assert surface.covers(sh.Point(727.9,205.65))
+    # The turning apron should reach the surveyed block edge at EPB_0922.
+    assert surface.covers(sh.LineString([(700.35,239.53),(705.658,239.076)]))
+    assert surface.contains(sh.Point(702,237))
+    tip=by["osm_62102347.0:3"]["paving"][2]
+    assert 0 < tip[2]-by["osm_62102346.0:7"]["rows"][-3][2] < .045
     areas=sorted(sh.Polygon(h).area for h in surface.interiors)
     assert 23<areas[0]<26 and areas[1]>30
     assert abs(sum(sh.area(panels))-surface.area)<1e-6
