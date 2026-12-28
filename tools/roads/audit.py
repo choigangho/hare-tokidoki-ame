@@ -7,6 +7,19 @@ import shapely as sh
 from survey import base,l2,east,net,read
 from inspect_roads import audit,bands
 
+def ramp_grades(rows):
+    """Steepest grade of the two rendered triangles per plain road panel."""
+    cuts=np.asarray(rows)
+    a,b=cuts[:-1,3:5],cuts[:-1,5:7]
+    c,d=cuts[1:,5:7],cuts[1:,3:5]
+    dz=np.diff(cuts[:,2])
+    def grade(p,q,r,delta):
+        plane=np.stack((q-p,r-p),axis=1)
+        rhs=np.column_stack((np.zeros_like(delta),delta))
+        return np.linalg.norm(np.linalg.solve(plane,rhs[...,None])[:,:,0],axis=1)
+    return np.maximum(grade(a,b,c,dz),grade(c,d,a,-dz))
+
+
 def check_boulevard(by):
     keys={'osm_62102346.0:12','osm_62102346.0:15'}
     panels=[sh.Polygon(np.array(by[k]['paving'])[:,:2]) for k in keys]
@@ -2632,6 +2645,10 @@ def check(d):
     rest=mirror[(mirror[:,1]>249.9)&(mirror[:,1]<250.4)]
     assert len(rest)==2 and not rest[:,7].any() and np.ptp(rest[:,2])<.06
     assert by_id['LN004']['rows'][13][2]==by_id['LN004']['rows'][14][2]==26.43
+    for key,start,end,limit in [('road41',1,9,.39),('road41',44,71,.32),('road43',1,10,.30)]:
+        cuts=by_id[key]['rows'][start:end+1]
+        assert np.all(np.diff(np.array(cuts)[:,2])>=0)
+        assert max(ramp_grades(cuts))<=limit,key
     assert not by_id['road41']['steps'] and np.ptp(widths('road41'))>.25
     assert all(by_id[k]['kind']=='비탈' and not by_id[k]['steps'] for k in ('road42','road43'))
     assert by_id['road40:0']['rows'][-1][:7]==by_id['road40:1']['rows'][-1][:3]+by_id['road40:1']['rows'][-1][5:7]+by_id['road40:1']['rows'][-1][3:5]

@@ -1,7 +1,38 @@
 """N223 ascent, N198 parking edge and north mouth of the footbridge."""
+import numpy as np
 from arcade_end import junction
 from east_passage import cap
 from field import section as s
+
+
+def spread_rise(rows, start, stop, limit):
+    """Hold both ends. Limit the rise by the run on each face of the bend."""
+    part=rows[start:stop+1]
+    cuts=np.asarray(part)
+    a,b=cuts[:-1,3:5],cuts[:-1,5:7]
+    c,d=cuts[1:,5:7],cuts[1:,3:5]
+    # Same diagonal as roads.gd. Perpendicular distances, not lengths
+    # along the banks: a diagonal bank can hide a near-vertical face.
+    def altitude(edge,offset):
+        area=edge[:,0]*offset[:,1]-edge[:,1]*offset[:,0]
+        return area/np.linalg.norm(edge,axis=1)
+    run=np.minimum(altitude(b-a,c-b),altitude(c-d,d-a))
+    assert np.all(run>0)
+    # Retain the original variation where possible. Share excess rise
+    # with neighbouring panels in proportion to the available run.
+    dz=np.diff(cuts[:,2])
+    assert np.all(dz>0)
+    # Use whole millimetres so rounding cannot create a steep short face.
+    rise=round(1000*(cuts[-1,2]-cuts[0,2]))
+    capacity=np.floor(1000*limit*run).astype(int)
+    assert capacity.sum()>=rise
+    kept=np.minimum(np.rint(1000*dz).astype(int),capacity)
+    room=capacity-kept
+    spare=rise-kept.sum()
+    extra=np.rint(np.cumsum(room)*spare/max(1,room.sum()))
+    z=cuts[0,2]+(np.cumsum(kept)+extra)/1000
+    for r,h in zip(part[1:-1],z[:-1],strict=True):
+        r[2]=round(float(h),3)
 
 
 def fit(g,nodes):
@@ -52,6 +83,13 @@ def fit(g,nodes):
     join=junction(g,nodes[up['nodes'][0]],ring,'N180 stone wall / GSI 2201 / landing inferred')
     join(up,0,up['rows'][5:],up['nodes'][1])
     cap(nodes,west,ring,2,west['rows'][:54])
+    # N189 garage, N180 stone wall and N143 inside corner. All three
+    # are continuous inclines. Leave the shared level mouths unchanged.
+    spread_rise(west['rows'],1,10,.30)
+    spread_rise(up['rows'],1,9,.39)
+    spread_rise(up['rows'],44,71,.32)
+    west['source']+=' / N189 garage ramp grade estimated'
+    up['source']+=' / N180 and N143 inside grades estimated'
     for k in ('rounded_corners','measured_sections','survey_sections'):
         spur.pop(k,None)
     # Spread the lost run over the approach, not just its last two metres.
