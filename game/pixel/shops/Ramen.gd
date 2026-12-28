@@ -242,7 +242,7 @@ func small_moves() -> void:
 			moths[i][k].visible = k==beat
 
 func curtains() -> void:
-	curtain("rm_noren",1.6875,.625,2.03,3)
+	curtain("rm_noren",1.6875,.655,2.03,3)
 
 # ---- 앞으로 나온 건물. 방과 달리 멀리서도 언제나 서 있고 접히지 않는다.
 func outside() -> void:

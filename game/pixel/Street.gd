@@ -740,6 +740,7 @@ func refresh() -> void:
 		node.material_override = skin(f[0][int(now*f[1])%f[0].size()])
 
 var clock := 0.
+var stoop := 0.       # 지금 고개를 숙인 만큼(m)
 var stop := false
 func _process(delta: float) -> void:
 	if stop:
@@ -765,8 +766,12 @@ func _process(delta: float) -> void:
 						if open(eye.position+step+Vector3(side,0,0)) and open(eye.position+Vector3(signf(side)*delta,0,0)):
 							eye.position.x += signf(side)*delta
 							break
+			stoop = 0.
 			eye.position.y = 1.6+footing(eye.position)+.025*sin(clock*9.)
-		eye.rotation = Vector3(turn.y,turn.x,0)
+		var low := bowed(eye.position)
+		eye.position.y += stoop-.12*low
+		stoop = .12*low
+		eye.rotation = Vector3(turn.y-.10*low,turn.x,0)
 	for shop in shops:
 		shop.tick(delta,eye.position)
 	refresh()
@@ -778,6 +783,14 @@ func footing(p: Vector3) -> float:
 		if shop.covers(r):
 			return shop.stand(r)
 	return 0.
+
+# 문에 건 천 앞에서 고개를 숙이는 정도
+func bowed(p: Vector3) -> float:
+	var most := 0.
+	for shop in shops:
+		if shop.near:
+			most = maxf(most,shop.nod(shop.to_local(p)))
+	return most
 
 func open(p: Vector3) -> bool:
 	for shop in shops:

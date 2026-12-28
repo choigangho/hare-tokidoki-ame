@@ -1,6 +1,7 @@
 """라멘집: 앞면, 미닫이문, 안쪽 방과 집기. 눈금은 1/32 m, 점은 그 셋으로 쪼갠 1/96 m."""
 import math
 import numpy as np
+from cloth import hung
 from brush import Canvas, STEP, CLEAR, HUSH, mottle
 from parts import *
 
@@ -198,15 +199,11 @@ def over():
 
 
 def cloth():
-    c = Canvas(54, 20, "r2", 5)
-    for i in range(0, 54): c.shift(i + c.d.choice([0, T]), 0, T, 20, c.d.choice([-1, 1, 0, 0]))
-    c.fade(0, 0, 54, 5, -1, 1, 0); c.rect(0, 0, 54, 1.2, "w4"); c.rect(0, 0, 54, T, "w6")
-    for i in range(3): c.text("満天丸"[i], 9 + i * 18, 10, 12, "w5", None, "min", bold=1.4)
-    c.rect(0, 17.4, 54, T * 2, "o3"); c.fade(0, 13, 54, 7, 1, 0, .5)
-    for i in (1, 2): c.rect(i * 18 - T, 1.6, T * 2, 19, None)
-    for i in range(0, 54, 2): c.rect(i + c.d.random(), 19.6, T, T * 2, None)
-    c.rect(49.4, 13, 3.6, 3.6, "r3"); [(c.rect(49.2 + q, 12.7, .5, T, "w4"), c.rect(49.2 + q, 16.5, .5, T, "w4")) for q in range(4)]      # 덧대어 기운 자리
-    c.save("rm_noren")
+    def face(c):
+        for i in range(3): c.text("満天丸"[i], 9 + i * 18, 11, 12, "w5", None, "min", bold=1.4)
+        c.rect(0, 18.4, 54, T * 2, "o3")
+        c.rect(49.4, 14, 3.6, 3.6, "r3"); [(c.rect(49.2 + q, 13.7, .5, T / 2, "w4"), c.rect(49.2 + q, 17.5, .5, T / 2, "w4")) for q in range(4)]      # 덧대어 기운 자리
+    hung("rm_noren", 54, 21, 3, "r2", face, "r0", "w4", 5)
 
 
 def grime(c, w, h, top=1., low=1.):

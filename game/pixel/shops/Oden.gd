@@ -59,11 +59,8 @@ func open_up(town_in: Control,at: Vector3) -> void:
 	paint(room)
 	entrance()
 	town.stage = self
-	curtain("od_noren",1.0625,.50,1.985,4)
+	curtain("od_noren",1.0625,.53,1.985,4)
 	cloths[0].position = Vector3((HOLE[0]+HOLE[1])*.5,0,.05)
-	for node in get_children():
-		if node.position==Vector3.ZERO and node is MeshInstance3D and node!=cloths[0]:
-			node.position = cloths[0].position
 	town.stage = town.street
 	town.lamp_layers = 0
 	town.bins = kept
@@ -293,11 +290,7 @@ func tick(delta: float,at: Vector3) -> void:
 		wanted = p.z<(1.25 if not wanted else 1.6) and p.z>BACK and (p.z<-WALL or absf(p.x-1.08)<.7)
 	gap = move_toward(gap,1. if wanted else 0.,delta/1.05)
 	settle()
-	# 문 위의 천은 지나가는 어깨에 밀린다.
-	var w := exp(-pow(maxf(0.,absf(p.z-.10)-.12)*1.9,2.)) if absf(p.x-1.08)<.7 else 0.
-	w = lerpf(cloths[0].get_meta("was",0.),w,clampf(delta*7.,0.,1.))
-	cloths[0].set_meta("was",w)
-	cloths[0].set_instance_shader_parameter("push",Vector4(at.x,0,clampf(-p.z*4.+.6,-1.,1.),w))
+	cloths[0].move(delta,p,Vector2(HOLE[0],HOLE[0]+(HOLE[1]-HOLE[0])*ease_door(gap)))
 	var now: float = floorf(town.clock*15.)/15.
 	lantern.rotation.z = .035*sin(now*1.1)+.015*sin(now*2.9)
 	shade.rotation.z = .010*sin(now*.9)+.02*sin(gap*PI)*sin(now*3.)

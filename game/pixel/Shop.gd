@@ -19,7 +19,7 @@ var wanted := false
 var skins: Array[GeometryInstance3D] = []
 var movers: Array[Node3D] = []
 var panes: Array[GeometryInstance3D] = []
-var cloths: Array[GeometryInstance3D] = []
+var cloths: Array[Node3D] = []
 var swing: Array[Node3D] = []
 var spill: SpotLight3D
 var greeter: MeshInstance3D
@@ -157,12 +157,9 @@ func tick(delta: float,at: Vector3) -> void:
 	if absf(spread-step)<.0005:
 		spread = step
 	settle()
-	for i in cloths.size():
-		var w := exp(-pow(maxf(0.,absf(p.z-.05)-.12)*1.9,2.))
-		var from: float = cloths[i].get_meta("was",0.)
-		w = lerpf(from,w,clampf(delta*7.,0.,1.))
-		cloths[i].set_meta("was",w)
-		cloths[i].set_instance_shader_parameter("push",Vector4(at.x,0,side*clampf(-p.z*4.+.6,-1.,1.),w))
+	for node in cloths:
+		var half := leaf*ease_door(gap)
+		node.move(delta,p,Vector2(-half,half))
 	for i in swing.size():
 		swing[i].rotation.z = .035*sin(town.clock*1.3+i*1.9)+.05*sin(town.clock*3.7+i)*gap*(1.-spread)
 	if greeter:
@@ -339,27 +336,28 @@ func doorway() -> void:
 
 func curtains() -> void: pass
 
-func curtain(title: String,w: float,h: float,top: float,parts: int) -> void:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in parts:
-		var a := w/parts
-		town.face(title,Vector3(-w*.5+a*i,top,.07),Vector3.RIGHT,Vector3.DOWN,Vector2(a,h),Vector2(a*i,0),tool,Vector2i(5,7))
-	var node := MeshInstance3D.new()
-	node.mesh = tool.commit()
-	var mat: ShaderMaterial = town.skin(title).duplicate()
-	town.extra.append(mat)
-	mat.set_shader_parameter("strips",float(parts))
-	node.material_override = mat
-	node.layers = 4|LAYER
-	node.extra_cull_margin = 1.
+# 문에 거는 천. w·h 는 천의 크기(m), top 은 봉의 높이, parts 는 갈라진 폭 수. 그림은 cloth.py 의 noren() 으로 찍는다.
+func curtain(title: String,w: float,h: float,top: float,parts: int) -> Node3D:
+	var node: Node3D = load("res://pixel/Noren.gd").new()
 	add_child(node)
+	node.hang(town,title,Vector2(w,h),top+.018,parts,4|LAYER)
 	cloths.append(node)
 	var kept: Dictionary = town.bins
+	var before: Node3D = town.stage
 	town.bins = {}
-	town.crate("rm_beam","rm_beam",Vector3(0,top-.02,.07),.03,0.,false,Vector2(w+.2,.035))
+	town.stage = node
+	town.crate("rm_beam","rm_beam",Vector3(0,top-.012,.072),.026,0.,false,Vector2(w+.2,.026))
 	town.pack()
+	town.stage = before
 	town.bins = kept
+	return node
+
+# 천을 지날 때 고개를 숙이는 정도(0~1)
+func nod(p: Vector3) -> float:
+	var most := 0.
+	for node in cloths:
+		most = maxf(most,node.nod(p))
+	return most
 
 # 라멘집 말고 다른 가게들: 업종 자료 한 줄로 벽과 진열대, 사람을 놓는다.
 func common() -> void:

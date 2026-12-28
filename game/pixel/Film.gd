@@ -8,6 +8,9 @@ const TAKES := {
 	# 골목 계단을 올라 음악다방으로. 문간의 어둠에서 스피커 앞을 지나 창가까지 걸어가 돌아본다
 	"uta":[[0.,Vector3(-33.2,1.6,-.2),Vector3(-28.9,2.6,4.4)],[3.2,Vector3(-30.4,1.6,2.3),Vector3(-29.3,2.5,6.)],[4.8,Vector3(-29.4,1.6,4.2),Vector3(-29.35,3.,9.)],[10.4,Vector3(-29.35,5.,8.7),Vector3(-29.1,5.1,12.)],[12.,Vector3(-29.3,5.1,9.28),Vector3(-26.6,5.05,9.4)],[14.,Vector3(-29.2,5.1,9.3),Vector3(-26.6,5.05,9.4)],[16.6,Vector3(-27.9,5.1,9.35),Vector3(-25.,5.,8.9)],[19.4,Vector3(-26.8,5.1,9.2),Vector3(-24.6,4.8,8.2)],
 		[22.6,Vector3(-26.2,5.1,9.1),Vector3(-25.6,4.7,5.)],[25.4,Vector3(-26.,5.1,8.4),Vector3(-26.4,4.6,4.8)],[29.,Vector3(-25.8,5.1,6.4),Vector3(-27.6,4.5,5.4)],[31.6,Vector3(-25.75,5.1,5.3),Vector3(-24.4,4.7,7.8)],[34.6,Vector3(-25.85,5.1,4.95),Vector3(-26.1,4.65,10.5)],[39.,Vector3(-25.85,5.1,4.9),Vector3(-26.1,4.65,10.5)]],
+	# 오뎅집 천을 걷고 들어갔다가, 안에서 다시 걷고 나온다
+	"noren":[[0.,Vector3(4.9,1.6,1.7),Vector3(5.6,1.8,4.2)],[2.2,Vector3(5.5,1.6,2.85),Vector3(5.57,1.68,5.)],[3.6,Vector3(5.57,1.6,3.4),Vector3(5.6,1.62,6.)],[6.2,Vector3(5.57,1.6,4.2),Vector3(5.8,1.55,7.)],[8.,Vector3(5.57,1.6,5.1),Vector3(6.6,1.4,7.4)],[10.2,Vector3(5.5,1.6,5.8),Vector3(7.3,1.25,7.2)],[12.2,Vector3(5.45,1.6,6.),Vector3(7.1,1.5,4.9)],[13.6,Vector3(5.5,1.6,5.6),Vector3(5.57,1.6,3.)],[16.4,Vector3(5.57,1.6,4.2),Vector3(5.5,1.6,1.)],[18.6,Vector3(5.57,1.6,3.1),Vector3(5.2,1.7,-1.)],[20.2,Vector3(5.5,1.6,2.5),Vector3(5.,1.8,-2.)]],
+	"noren_ramen":[[0.,Vector3(-27.2,1.6,1.3),Vector3(-26.85,1.9,4.6)],[2.4,Vector3(-26.9,1.6,2.85),Vector3(-26.85,1.65,6.)],[3.8,Vector3(-26.85,1.6,3.4),Vector3(-26.85,1.6,7.)],[6.4,Vector3(-26.85,1.6,4.2),Vector3(-26.8,1.5,8.)],[8.2,Vector3(-26.9,1.6,5.2),Vector3(-26.7,1.42,9.)],[10.,Vector3(-27.,1.6,5.6),Vector3(-26.6,1.42,9.)]],
 	# 나오면서 돌아보면 물러난 만큼 다시 그림이 된다
 	"leave":[[0.,Vector3(-27.3,1.6,6.2),Vector3(-26.8,1.5,0.)],[2.4,Vector3(-26.9,1.6,4.2),Vector3(-26.9,1.7,-2.)],[4.4,Vector3(-26.7,1.6,1.9),Vector3(-27.6,1.8,-4.)],[6.2,Vector3(-26.4,1.6,.5),Vector3(-31.,2.,1.4)],[8.2,Vector3(-26.4,1.6,-.6),Vector3(-26.6,2.3,4.2)],[12.,Vector3(-26.2,1.6,-1.),Vector3(-26.5,2.7,4.2)]]}
 const RATE := 15.
@@ -32,8 +35,11 @@ func place(town: Control,take: Array,t: float) -> void:
 	var pace: float = ((c[1]-b[1]) as Vector3).length()/(c[0]-b[0])
 	at.y += .018*sin(t*TAU*1.7)*clampf(pace,0.,1.)
 	town.eye.fov = 66.
+	var low: float = town.bowed(at)
+	at.y -= .12*low
 	town.eye.position = at
 	town.eye.look_at(to)
+	town.eye.rotation.x -= .10*low
 
 func play(town: Control,folder: String,title: String,from: int,to: int,every := 1) -> void:
 	# 가게 파일에 const FILM := {"clock":시각,"take":[[시각, 눈, 보는 자리], …]} 이 있으면 그 가게 이름으로 찍는다.
@@ -41,7 +47,7 @@ func play(town: Control,folder: String,title: String,from: int,to: int,every := 
 	var own: Dictionary = shop_.get_script().get_script_constant_map().get("FILM",{}) if shop_ else {}
 	var take: Array = own.take if own else TAKES[title]
 	var last := mini(to,int(take[-1][0]*RATE))
-	town.clock = {"enter":10.3,"leave":47.,"uta":20.}.get(title,own.get("clock",0.))
+	town.clock = {"enter":10.3,"leave":47.,"uta":20.,"noren":20.,"noren_ramen":10.3}.get(title,own.get("clock",0.))
 	if title=="leave":
 		for shop: Node3D in town.shops:
 			if shop.trade=="ramen":

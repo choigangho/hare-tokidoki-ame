@@ -2,6 +2,7 @@
 꾸밈은 오래된 오뎅집의 정석(구리 냄비, 통나무 카운터, 나무 차림패, 됫병 술, 데운 술병, 다다미와 고타쓰)이고 색은 그을린 검은 나무와 국물의 호박색이다."""
 import math
 
+from cloth import hung
 from brush import Canvas, HUSH
 from parts import mortar
 from people import C, S_, V, keys
@@ -49,10 +50,7 @@ def outside():
     [c.rect(c.d.uniform(0, 94), c.d.uniform(0, 98), c.d.uniform(.6, 2), T * 2, c.d.choice(["g1", "g2"])) for _ in range(90)]; c.save("od_tile")
     c = Canvas(48, 48, "s6", 804); mortar(c, 0, 0, 48, 48, "s", 5); c.save("od_white")
     c = Canvas(48, 48, "k2", 805); plank(c, 0, 0, 48, 48, "w", 1, 8); c.save("od_black")
-    c = Canvas(34, 19, None, 806)                    # 쪽빛 천 네 폭에 おでん
-    for k in range(4):
-        x = k * 8.5; c.rect(x, 0, 8.2, 19, "b1"); [c.shift(x + a, 0, T * 2, 19, s) for a, s in ((1.6, 1), (4, -1), (6.4, 1))]; c.rect(x, 18.3, 8.2, T, "b0"); c.rect(x + 1, 0, 2, 1.4, "b2"); c.rect(x + 5.4, 0, 2, 1.4, "b2")
-    c.text("おでん", 17, 9.8, 9, "s6", None, "min"); [c.rect(x, 1.6, .4, 18, None) for x in (8.2, 16.7, 25.2)]; c.fade(0, 12, 34, 7, 1, 0, .4); c.save("od_noren")
+    hung("od_noren", 34, 17, 4, "b1", lambda c: c.text("おでん", 17, 9.2, 9, "s6", None, "min"), "b0", "b3", 806)      # 쪽빛 천 네 폭
     c = Canvas(13, 20, None, 807); c.turned(6.5, 1.6, [(0, 3), (1.2, 3.2), (1.4, 5), (4, 6), (8.4, 6.2), (13, 5.6), (15.4, 4.2), (15.6, 3.2), (17, 3)], "s", 4.4, 120, .4, 1.2)
     [c.rect(.8, 4 + q * 1.5, 11.4, T, "s4", 90) for q in range(9)]; c.rect(3.2, 1.4, 6.6, 1.4, "k1"); c.rect(3.2, 17, 6.6, 1.4, "k1"); c.rect(6.2, 0, T, 1.6, "k1"); c.text("夜汐", 6.5, 10, 4.4, "k0", None, "min", down=True, gap=-1); c.save("od_chochin", .4)
     c = Canvas(6, 5, None, 808); c.turned(3, 0, [(0, .2), (2.6, 1.7)], "s", 5.2); c.rect(.4, 2.6, 5.2, .7, "s4"); c.rect(1, 3.3, 4, .5, "s2"); c.save("od_salt")

@@ -168,6 +168,7 @@ python3 tools/pixel/shoot.py film /tmp/out flower
 - 살색에 가까운 옷은 멀리서 벗은 몸으로 보인다.
 - 네모난 판 하나로 세운 물건은 옆에서 종이처럼 보인다. 상자(`town.crate`, `box`)로 두께를 주거나 여러 겹으로 겹친다.
 - 길보다 낮은 방은 `wet.gdshader` 의 `pit` 으로 길바닥을 뚫고 `stand()` 로 높이를 준다(본보기 `Record.gd`). 구멍은 지금 하나만 된다.
+- 문에 거는 천은 `curtain(그림, 너비, 길이, 봉 높이, 폭 수)` 로 걸고 `tick()` 에서 `cloths[0].move(delta, 가게 기준 눈, 트인 문간의 왼쪽·오른쪽)` 을 부른다(본보기 `Oden.gd`. Shop 의 tick 을 그대로 쓰면 저절로). 그림은 `cloth.py` 의 `hung()` 으로 찍는다. 처음 받으면 `draw.py` 를 인자 없이 한 번 돌려야 손 그림이 생긴다.
 - `const DOOR` 는 `Shop.gd` 의 `open_up` 이 읽는 이름이다. 틀을 통째로 다시 쓰는 가게는 다른 이름(`HOLE` 등)을 쓴다. 겹치는 업종의 두 번째 자리는 공통 방으로 남는다.
 - 한 가게의 노드는 거리에서 24m 안에 들어올 때만 켠다(`tick` 의 `near`).
 

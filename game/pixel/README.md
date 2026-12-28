@@ -21,4 +21,5 @@
 - 손으로 고치기: `art/` 의 PNG 를 같은 크기로 고쳐 `hand/` 에 같은 이름으로 두면 그것을 먼저 쓴다. 빛나는 자리는 `이름.glow.png` (흰색일수록 밝음).
 - 찍기: `python3 tools/pixel/shoot.py`(가게마다 `FILM`·`WALK` 를 둔다). 직접 켤 때는 `-- --shots 폴더 front mouth deep back`, 영상은 `-- --film 폴더 enter|leave 처음장 끝장`(길은 `Film.gd`). `--rough` 는 굵은 도트, `--no-fog` 는 안개 없이, `--rain` 은 비를 내린다.
 - 대사: `say.gdshader` 와 `Shop.gd` 의 `voice()`·`utter()`. 글자는 한국어이고, 그림은 `ramen.py` 의 `lines()`.
-- 움직이는 점: `steam`(김), `pane`(유리의 김과 물방울), `boil`(끓는 솥), `thread`(비), `dot`(천의 물결과 젖혀짐).
+- 움직이는 점: `steam`(김), `pane`(유리의 김과 물방울), `boil`(끓는 솥), `thread`(비), `Noren.gd`(문에 건 천).
+- 문에 건 천 `Noren.gd`: 폭마다 매듭을 매단 진짜 천. 늘어나거나 흐려지지 않고 머리·어깨·손에 걸려 접힌다. 다가서면 손이 폭을 걷고 고개를 숙이는데, 둘 다 걸어간 만큼만 움직인다. 천과 손의 그림은 `tools/pixel/cloth.py`.

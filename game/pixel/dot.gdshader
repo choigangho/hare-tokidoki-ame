@@ -13,9 +13,12 @@ uniform vec2 sheet = vec2(1.);
 instance uniform vec2 cell_at = vec2(0.);
 uniform sampler2D bump : filter_nearest_mipmap, hint_default_black;
 uniform float bumpy = 0.;
-// 문에 건 천: 세로로 갈라진 폭 수. push 는 지나가는 사람의 자리와 세기
+// 문에 건 천(Noren.gd): 세로로 갈라진 폭 수, 폭마다 매듭의 가로세로 수, 매듭의 자리를 담은 그림
 uniform float strips = 0.;
-instance uniform vec4 push = vec4(0.);
+uniform vec2 knots = vec2(5., 12.);
+uniform sampler2D hung : filter_nearest, repeat_disable;
+// 1이면 내 손이다. 눈앞에서도 비켜 주지 않는다.
+uniform float mine = 0.;
 // 1이면 도트 그림은 그대로 두고 빛만 매끄럽게(고운 화면), 0이면 빛과 안개도 점으로 끊는다.
 uniform float fine = 1.;
 uniform float shine = 1.0;
@@ -25,24 +28,34 @@ varying vec3 across;
 varying vec3 downward;
 varying vec2 cell;
 
+// 매듭 넷을 지나는 곡선의 몫과 기울기
+vec4 curve(float t) { return .5 * vec4(-t + 2. * t * t - t * t * t, 2. - 5. * t * t + 3. * t * t * t, t + 4. * t * t - 3. * t * t * t, -t * t + t * t * t); }
+vec4 slope(float t) { return .5 * vec4(-1. + 4. * t - 3. * t * t, -10. * t + 9. * t * t, 1. + 8. * t - 9. * t * t, -2. * t + 3. * t * t); }
+
 void vertex() {
-	at = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
 	if (strips > 0.) {
-		// 천은 위가 매여 있고, 바람에 물결치며 사람이 지나가면 양옆과 안쪽으로 젖혀진다.
-		float n = floor(UV.x * strips - .001), low = UV.y;
-		float t = floor(TIME * 15.) / 15.;
-		at.z += (sin(t * 1.7 + n * 1.3) * .035 + sin(t * 3.1 - low * 3. + UV.x * 9.) * .018) * low;
-		float mid = at.x - push.x;
-		float near = exp(-mid * mid * 1.6) * push.w * smoothstep(0., .8, low);
-		at.x += sign(mid + .001) * near * .5;
-		at.z += push.z * near * .24;
-		at.y += near * .16 * low;
+		vec2 g = vec2(UV2.y, UV.y * (knots.y - 1.));
+		vec2 k = min(floor(g), knots - 2.);
+		vec4 a = curve(g.x - k.x), b = curve(g.y - k.y), da = slope(g.x - k.x), db = slope(g.y - k.y);
+		vec3 mid = vec3(0.), right = vec3(0.), down = vec3(0.);
+		for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) {
+			// 가장자리 밖의 매듭은 안쪽에서 곧게 이어 만든다.
+			vec2 c = k + vec2(float(i), float(j)) - 1., m = clamp(c, vec2(0.), knots - 1.), w = m * 2. - c;
+			ivec2 o = ivec2(int(UV2.x * knots.x), 0);
+			vec3 s = texelFetch(hung, o + ivec2(m), 0).rgb;
+			if (c != m) s = s * 2. - texelFetch(hung, o + ivec2(w), 0).rgb;
+			mid += s * a[i] * b[j]; right += s * da[i] * b[j]; down += s * a[i] * db[j];
+		}
+		VERTEX = mid;
+		TANGENT = normalize(right);
+		BINORMAL = normalize(down);
+		NORMAL = normalize(cross(down, right));
 	}
+	at = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
 	across = (MODEL_MATRIX * vec4(TANGENT, 0.)).xyz;
 	downward = (MODEL_MATRIX * vec4(BINORMAL, 0.)).xyz;
 	// 빛은 펼쳐진 자리에서 받고, 모습만 접는다. 그림자를 뜰 때도 펼쳐진 모양 그대로 쓴다.
 	if (!IN_SHADOW_PASS) VERTEX = (inverse(MODEL_MATRIX) * vec4(folded(at), 1.)).xyz;
-	else if (strips > 0.) VERTEX = (inverse(MODEL_MATRIX) * vec4(at, 1.)).xyz;
 }
 
 void fragment() {
@@ -55,8 +68,17 @@ void fragment() {
 	vec2 gx = dFdx(UV) / sheet, gy = dFdy(UV) / sheet;
 	vec4 c = textureGrad(art, uv, gx, gy);
 	if (c.a < .5) discard;
-	// 얼굴 바로 앞까지 온 천과 사람은 점점이 비켜 준다.
-	if ((strips > 0. || bumpy > 0.) && smoothstep(.18, .75, length(VERTEX)) < grid4(FRAGCOORD.xy / 2.)) discard;
+	// 얼굴 바로 앞까지 온 사람은 점점이 비켜 준다.
+	if (bumpy > 0. && mine < .5 && smoothstep(.18, .75, length(VERTEX)) < grid4(FRAGCOORD.xy / 2.)) discard;
+	if (strips > 0.) {
+		// 가까이서는 한 점 안에 날실과 씨실이 엇갈린 것까지 보인다.
+		vec2 y = UV * dots * 3., f = fract(y) * 2. - 1., n = floor(y);
+		float over = mod(n.x + n.y, 2.);
+		float yarn = over > .5 ? 1.10 - .26 * f.x * f.x : .98 - .24 * f.y * f.y;
+		yarn *= 1. + (hash(vec2(n.x, 3.)) - .5) * .16 + (hash(vec2(7., n.y)) - .5) * .16;
+		c.rgb *= mix(yarn, 1., smoothstep(.25, .8, max(fwidth(y.x), fwidth(y.y))));
+	}
+	if (strips > 0.) c.rgb *= .58 + .50 * abs(dot(normalize(NORMAL), normalize(VERTEX)));      // 비스듬히 접힌 면은 그늘진다
 	cell = floor(UV * dots);
 	vec2 off = (cell + .5 - UV * dots) / ppm;
 	vec3 snapped = at + across * off.x + downward * off.y;
@@ -87,6 +109,8 @@ void fragment() {
 
 void light() {
 	float face = clamp(dot(NORMAL, LIGHT) * .75 + .25, 0., 1.);
+	// 천은 얇아서 뒤에서 드는 빛이 조금 배어 나온다. 접힌 골은 더 어둡다.
+	if (strips > 0.) face = max(clamp(dot(NORMAL, LIGHT) * .95 + .05, 0., 1.), clamp(-dot(NORMAL, LIGHT), 0., 1.) * .34);
 	float a = face * ATTENUATION;
 	// 여섯 단으로 끊고 사이는 점을 엇갈려 찍는다.
 	a = sqrt(clamp(a, 0., 2.5));

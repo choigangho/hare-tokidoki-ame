@@ -28,7 +28,8 @@ def main(only):
     if not only:
         from goods import all_goods; from ramen import all_ramen; from rooms import all_rooms; from shops import all_shops; from uta import all_uta
         for old in ART.glob("*.png"): old.unlink()
-        all_shops(); all_goods(); all_rooms(); all_ramen(); all_uta()
+        from cloth import hand
+        hand(); all_shops(); all_goods(); all_rooms(); all_ramen(); all_uta()
     for m in mods: m.draw()
     found = people.all_people(clips, cast) if clips else {}
     if only: found = {**json.loads((ART / "people.json").read_text())["clips"], **found}
