@@ -292,12 +292,39 @@ def uphill_elbow(g,nodes):
              15.485,15.502,15.518]
     for r,z in zip(rows[i-10:i+5],profile,strict=True):
         r[2]=z
+    # The single 2221 trace wraps back on itself above F151. Pair
+    # opposite intersections only below the oblique end of the survey.
+    from shapely.geometry import LineString
+    banks=[LineString([(416.974,203.976),(408.041,221.438)]),
+           LineString([(418.689,205.098),(415.422,211.080),(411.886,219.268)])]
+    for r in rows[13:i-14]:
+        a,b=np.reshape(r[3:7],(2,2))
+        cut=LineString([2*a-b,2*b-a])
+        points=[cut.intersection(bank) for bank in banks]
+        assert all(p.geom_type=='Point' and not p.is_empty for p in points)
+        r[3:7]=np.round([v for p in points for v in p.coords[0]],3).tolist()
+        r[8]=0
+    # Ease the unmatched ends back to the stone mouth and the hidden
+    # elbow. Do not count these interpolated cuts as measured.
+    for lo,hi in [(7,13),(i-15,i-5)]:
+        for col in (3,5):
+            side=np.array([r[col:col+2] for r in rows])
+            start,end=side[lo],side[hi]
+            u=start-side[lo-1]
+            v=side[hi+1]-end
+            length=np.linalg.norm(end-start)/3
+            a=start+u*length/np.linalg.norm(u)
+            b=end-v*length/np.linalg.norm(v)
+            for j in range(lo+1,hi):
+                t=(j-lo)/(hi-lo)
+                p=(1-t)**3*start+3*t*(1-t)**2*a+3*t*t*(1-t)*b+t**3*end
+                rows[j][col:col+2]=p.round(3).tolist()
     # OSM ends 18 cm inside the outer edge, including the dead end.
     # Use the midpoints of the actual cuts through the turn instead.
     for r in rows[2:]:
         r[:2]=np.round(np.mean([r[3:5],r[5:7]],axis=0),3).tolist()
     relocate(g,nodes,road['nodes'][1],rows[-1][:3])
-    road['source']+=' / north bend and dead end estimated from adjoining margins'
+    road['source']+=' / paired 2221 banks above F151; north bend and dead end estimated from adjoining margins'
 
 
 def rail_stair(g,west):

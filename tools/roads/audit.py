@@ -3841,6 +3841,14 @@ def check(d):
     assert np.max(np.abs(uphill[2:,:2]-(uphill[2:,3:5]+uphill[2:,5:7])/2))<.001
     # The narrow stone opening visible from F148 is distinct from
     # the wider path higher up. Check both, including the first lip.
+    # Preserve the changing width above the stair, including both
+    # transitions from paired banks to estimated margins.
+    paired=uphill[uphill[:,8]==0]
+    width=np.linalg.norm(paired[:,3:5]-paired[:,5:7],axis=1)
+    assert len(width)==23 and 1.85<min(width)<1.87 and 2.34<width[-1]<2.37
+    for j in (3,5):
+        v=np.diff(uphill[6:mid-4,j:j+2],axis=0)
+        assert max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(8)
     half=np.linalg.norm(uphill[1:,:2]-uphill[1:,5:7],axis=1)
     assert half[:9].min()>.59 and half[9:].min()>.75
     assert np.flatnonzero(uphill[:,7]).tolist()==[2,3,4,5,6]
@@ -4137,6 +4145,12 @@ def check_map_edges(data,cache=None):
             path=cache/f'experimental_bvmap_16_{x}_{y}.pbf'
             assert path.is_file() and path.stat().st_size>0,path
         sources.append(more(cache))
+        # Both F151 banks belong to one returning 2221 trace. Compare
+        # the actual exported endpoints to the unmodified vector tiles.
+        lane=next(e for e in data['edges'] if e['id']=='osm_680062782.0')
+        ends=np.array([r[3:7] for r in lane['rows'] if not r[8]]).reshape(-1,2)
+        trace=next(line for line in sources[-1]['2221'] if [408.041,221.438] in line)
+        assert max(sh.distance(sh.points(ends),sh.LineString(trace)))<.001
     # Limits are the bounding boxes and longest individual unmatched
     # line lengths from the reinspection in SURVEY.md. Closed edges
     # may include both banks. They do not measure missing route length.
