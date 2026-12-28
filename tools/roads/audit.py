@@ -1508,6 +1508,10 @@ def check_hill572(by):
     # across both corners is acceptable on the rest, not on the steps.
     inner=np.asarray(by['island542:inner']['rows'])
     north=np.asarray(by['island542:north']['rows'])
+    west=np.asarray(by['island542:west']['rows'])
+    check_tread_skew(west,22)
+    assert np.allclose(west[1,5:7],[544.317,340.907])
+    assert np.allclose(west[8,3:7],[542.495,338.188,542.852,339.42])
     check_tread_skew(inner,32)
     check_tread_skew(north,36)
     assert np.any(np.all(inner[:,3:5]==[543.904,345.077],axis=1))
@@ -1879,7 +1883,7 @@ def check_nose_spacing(edges):
     # Screening threshold only. N013 has a photographed fan at the rail.
     checked={'osm_403817508.0:2':.25,'osm_403822729.0:0':.17,
              'osm_1463673888.0:2':.15,'back:stone':.18,
-             'back:drop':.19,'osm_123167321.0:4':.19}
+             'island542:west':.23,'back:drop':.19,'osm_123167321.0:4':.19}
     for edge in edges:
         if edge['steps']<2:continue
         rows=np.asarray(edge['rows'])
