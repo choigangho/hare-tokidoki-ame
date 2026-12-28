@@ -149,3 +149,68 @@ def fit(g,nodes):
     landing(nodes,fork,[[409.37,394.79],[409.465,396.735],[411.075,396.015],
                         [411.42,395.52],[411.29,394.34]],
             [(cap,0),(slot,1),(lane,3)])
+
+
+def short_returns(g,nodes):
+    """Two uphill 2221 caps along the ridge, each with a level mouth."""
+    from east_f012 import profile
+    by={e['id']:e for e in g.edges}
+    if 'F012:link' not in by:return
+
+    def node(p):
+        i=g.node(p[:2],p[2])[0]
+        assert i==len(nodes)
+        nodes.append(p[:3])
+        return i
+
+    def split(prefix,west,xyz,ring,end,upper,lower,marks):
+        n=node(xyz)
+        side=profile([ring[0],end[0]],[ring[1],end[1]],marks)
+        stair=dict(id=prefix+':cap',kind='계단',layer=0,nodes=[n,node(side[-1])],keep_sections=True)
+        set_rows(stair,side,'GSI 2221 closed '+prefix+' / DEM1, rises and access estimated')
+        east=dict(id=prefix+':east',kind='계단',layer=0,nodes=[n,west['nodes'][1]],
+                  keep_sections=True,shared_end=True,end_mouth=west['end_mouth'])
+        set_rows(east,lower,west['source'].removeprefix('field: '))
+        west['nodes'][1]=n
+        west['rows']=upper
+        west['steps']=sum(r[7] for r in upper)
+        landing(nodes,n,ring,[(stair,0),(west,3),(east,1)])
+        g.edges.extend([stair,east])
+
+    high=by['osm_307858897.0']
+    rows=high['rows']
+    i=next(i for i,r in enumerate(rows) if r[:2]==[417.746,428.194])
+    j=next(i for i,r in enumerate(rows) if r[:2]==[421.769,428.055])
+    # The old walking guide hugged the downhill edge. Ease it back
+    # toward the middle before it meets the wider landing.
+    for group in (rows[i-12:i],rows[j+12:j:-1]):
+        for k,r in enumerate(group,1):
+            for col in (0,1):
+                mid=(r[3+col]+r[5+col])*.5
+                r[col]=round(r[col]+(mid-r[col])*k/12,3)
+    split('grove418',high,[419.52,429.73,48.49],
+          [[418.487,431.073],[420.697,432.077],[420.114,428.757],[418.29,428.51]],
+          [[416.964,435.353],[419.053,436.111]],
+          rows[:i-3]+[section([415.98,429.75],[416.46,427.99],48.938),
+                     section([416.68,430.18],[416.99,428.29],48.78,1),
+                     section([417.37,430.56],[417.48,428.40],48.64,1),
+                    section([418.00,430.87],[417.89,428.46],48.49,1)],
+          [section([421.04,431.64],[420.50,428.58],48.35,1),
+           section([421.55,430.91],[421.22,428.26],48.20,1),
+           section([422.12,430.20],[421.72,427.92],48.20)]+rows[j+1:],
+          [(0,48.49,0),(1.22,49.46,6),(2.46,50.28,5),(4.24,51.76,9),(4.43,51.76,0)])
+
+    lane=by['osm_307663053.0:0']
+    rows=lane['rows']
+    i=next(i for i,r in enumerate(rows) if r[:2]==[459.356,397.111])
+    j=next(i for i,r in enumerate(rows) if r[:2]==[462.181,396.511])
+    split('house461',lane,[460.60,396.43,40.30],
+          [[459.645,397.368],[461.743,397.267],[461.57,395.44],[459.48,395.62]],
+          [[459.583,403.505],[461.556,403.525]],
+          rows[:i-1]+[section([458.69,397.52],[458.44,396.02],40.63,1),
+                      section([459.03,397.46],[458.84,395.78],40.47,1),
+                      section([459.38,397.41],[459.21,395.67],40.30,1)],
+          [section([462.06,397.23],[461.88,395.39],40.14,1),
+           section([462.49,397.19],[462.25,395.35],39.97,1)]+rows[j+2:],
+          [(0,40.30,0),(.39,40.30,0),(1.93,41.28,6),(3.62,42.25,6),
+           (5.97,43.69,9),(6.2,43.69,0)])

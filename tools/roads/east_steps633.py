@@ -129,3 +129,33 @@ def fit(g,nodes):
                      [635.60,337.541],[633.84,336.70]],[(mid,0),(link,1),(low,2)])
     landing(nodes,b,[[630.003,342.271],[631.593,343.515],
                      [632.88,341.53],[631.378,340.444]],[(high,0),(mid,2),(west,3)])
+
+
+def blind636(g,nodes):
+    """Map the capped passage between EPB_0282 and EPB_0287."""
+    from east_f012 import profile
+    by={e['id']:e for e in g.edges}
+    if 'gsi_rdcl_73.0' not in by:return
+    east,west=by['gsi_rdcl_156.0'],by['gsi_rdcl_73.0']
+    n=east['nodes'][1]
+    assert n==west['nodes'][0]
+    relocate(g,nodes,n,[645.10,348.08,11.51])
+    ring=[[644.001,348.060],[645.100,349.176],[646.221,348.083],[645.068,346.958]]
+    west['rows']=west['rows'][6:]
+    east['rows'][-1][2]=11.54
+    east['keep_sections']=True
+    # Flat up to the end of the house, then a steep bank. DEM samples
+    # across the lane agree on the rise but cannot resolve single steps.
+    left=[ring[0],[640.510,351.830],[635.896,356.938]]
+    right=[ring[1],[642.606,351.851],[636.749,357.929]]
+    rows=profile(left,right,[(0,11.51,0),(2.4,11.56,0),(5.45,11.63,0),
+        (7.25,12.27,4),(8.3,12.75,3),(9.54,13.56,5),
+        (10.76,14.40,5),(11.95,15.23,5),(12.13,15.23,0)])
+    end=rows[-1]
+    j=g.node(end[:2],end[2])[0]
+    assert j==len(nodes)
+    nodes.append(end[:3])
+    e=dict(id='steps633:yard',nodes=[n,j],kind='계단',layer=0,keep_sections=True)
+    set_rows(e,rows,'GSI 2221 closed end (636,357), DEM1 / upper steps and access estimated')
+    landing(nodes,n,ring,[(e,0),(east,1),(west,3)])
+    g.edges.append(e)

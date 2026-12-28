@@ -189,8 +189,11 @@ def blocks(cache,houses):
     # Sample inside each outline on the side covered by the east DEM.
     grove=[(376.52,484.42),(378.13,467.80),(375.62,420.3),(371.0,412.0),
            (370.16,393.0),(400.32,414.12),(393.80,410.42)]
-    for i,(x,y) in enumerate(ridge+grove):
+    caps=[(417.32,421.06),(421.60,432.76),(429.30,429.77),(424.29,423.15),
+          (433.90,424.85),(430.94,412.91),(450.34,393.32),(453.34,404.59),(466.64,400.78)]
+    for i,(x,y) in enumerate(ridge+grove+caps):
         key=f'F032-GSI-{i}' if i<len(ridge) else f'F012-GSI-{i-len(ridge)}'
+        if i>=len(ridge)+len(grove):key=f'Ridge-GSI-{i-len(ridge)-len(grove)}'
         q=max((p for p in shapes if p.contains(Point(x,y))),key=lambda p:p.area)
         z=terrain(np.array([x]),np.array([y]))[0]
         houses.append([key,round(float(z),2),np.array(q.exterior.coords)[:-1].tolist(),None])

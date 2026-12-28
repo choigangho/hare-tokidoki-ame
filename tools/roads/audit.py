@@ -1097,7 +1097,8 @@ def check_hill503(by):
     west,link,south,spur,climb,east,north=edges=[by[k] for k in (
         'osm_307663053.0:0','osm_307663053.0:fork','osm_307663053.0:1','hill503:blind',
         'osm_403817510.0:0','osm_403817510.0:1','osm_683812576.0')]
-    assert west['nodes'][1]==link['nodes'][0]==spur['nodes'][0]
+    edges.extend([by['house461:east'],by['house461:cap']])
+    assert by['house461:east']['nodes'][1]==link['nodes'][0]==spur['nodes'][0]
     assert link['nodes'][1]==south['nodes'][0]==climb['nodes'][0]
     assert north['nodes'][1]==east['nodes'][0]==climb['nodes'][1]
     assert spur['rows'][-1][:3]==[489.105,386.315,39.04]
@@ -1198,7 +1199,7 @@ def check_ridge427(by):
     low,old,high,east=[by[k] for k in ('osm_123167464.0:0','osm_683812137.0',
                                       'osm_307858897.0','osm_307663053.0:0')]
     assert low['nodes'][0]==old['nodes'][1]==north['nodes'][0]==west['nodes'][0]
-    assert north['nodes'][1]==high['nodes'][1]==east['nodes'][0]
+    assert north['nodes'][1]==by['grove418:east']['nodes'][1]==east['nodes'][0]
     assert west['nodes'][1]==end['nodes'][0]==slot['nodes'][0]
     faces=[]
     branches=[by['F012:'+key] for key in ('approach','link','garden','grove','slope','gate')]
@@ -1214,7 +1215,8 @@ def check_ridge427(by):
         r=np.asarray(e['rows'][1:])
         assert np.all((np.diff(r[:,2])*sign>=0)&(np.abs(np.diff(r[:,2]))<.171))
         assert np.min(np.linalg.norm(r[:,3:5]-r[:,5:7],axis=1))>.9
-    for e in (north,west,end,slot,low,old,high,east,*branches):
+    for e in (north,west,end,slot,low,old,high,east,*branches,by['grove418:east'],
+              by['grove418:cap'],by['house461:cap'],by['house461:east']):
         if 'junction' in e:faces.append(sh.Polygon(e['junction']))
         faces.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
     surface=sh.union_all(faces)
@@ -1674,6 +1676,16 @@ def check(d):
     check_entry555(by_id)
     check_f037(by_id)
     check_ridge427(by_id)
+    for key,tip in [('steps633:yard',[635.896,356.938,636.749,357.929]),
+                    ('grove418:cap',[416.964,435.353,419.053,436.111]),
+                    ('house461:cap',[459.583,403.505,461.556,403.525])]:
+        spur=by_id[key]
+        assert spur['rows'][-1][3:7]==tip and spur['estimated']
+        r=np.array(spur['rows'][1:])
+        assert (np.diff(r[:,2])>=0).all() and max(np.diff(r[:,2]))<.171
+        assert r[-1,7]==0 and r[-1,2]==r[-2,2]
+    first=np.array(by_id['steps633:yard']['rows'])
+    assert np.linalg.norm(first[np.flatnonzero(first[:,7])[0],:2]-first[1,:2])>5
     assert len([h for h in d['houses'] if h[0].startswith('F032-GSI-')])==11
     check_limit889(by_id)
     check_shelf588(by_id)
@@ -2455,7 +2467,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==290
+    assert len(patches)==293
     # Nine port junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -2539,7 +2551,8 @@ def check(d):
         expected["osm_1151227572.0:4"]=3
         expected["osm_1033108545.0:2"]=3
         expected["osm_403822729.0:1"]=3
-        expected["stone:yard"]=expected["F012:garden"]=expected["F012:grove"]=expected["F012:gate"]=3
+        expected["house461:cap"]=expected["grove418:cap"]=3
+        expected["steps633:yard"]=expected["stone:yard"]=expected["F012:garden"]=expected["F012:grove"]=expected["F012:gate"]=3
         expected["osm_403817511.0:3"]=4
         expected["osm_123167464.0:2"]=3
         expected["osm_123166752.0:1"]=3
@@ -2742,6 +2755,7 @@ def ledger(d):
     why.update({
         'w683812577':'서쪽 LN105·021·117·128과 동쪽 LN029는 지리원 골목 경계 우선·수관 아래 별도 길 미확인',
         'LN036':'N080·070 계단과 물길 옆 굽이로 이동·기존 중심선의 별도 통로 미확인',
+        'osm_307858897':'F012·014의 벽과 비탈 및 북쪽 2221 갈림의 경계를 따름·원선 단독 통로 미확인',
         'osm_308828080':'철길 서쪽 두 건물 사이 지리원 골목 경계에 맞춤',
         'osm_403822729':'건물 모서리를 피해 계단을 옮기고 북쪽 2221 막다른 길은 stone:yard로 연결',
         'osm_599997417':'수목 아래 지리원 2221 양쪽 선을 따라 굽이 이동',
