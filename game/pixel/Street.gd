@@ -877,7 +877,7 @@ func open(p: Vector3) -> bool:
 			return false
 	if p.x<-29.5:
 		return p.x>-46. and p.z>-8. and p.z<SOUTH+.2
-	if p.x>EAST-6.:
+	if p.x>EAST-2.2:
 		return false
 	for lane: Array in LANES:
 		if p.x>lane[0]+.4 and p.x<lane[1]-.4 and p.z*lane[2]>0. and absf(p.z)<10.:
