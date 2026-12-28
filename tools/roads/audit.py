@@ -575,6 +575,9 @@ def check_arcade_walk(by):
         edge=by[key]
         assert edge['shared_start'] and edge['shared_end']
         turns.extend(bands(edge)[1:-1])
+    drain=np.array(by['road62']['rows'][-6:-1])[:,5:7]
+    line=sh.LineString(drain[[0,-1]])
+    assert max(line.distance(sh.Point(q)) for q in drain)<.01
     turns.extend(sh.Polygon(by[k]['junction']) for k in ('road54','road61'))
     joined=sh.union_all(turns)
     assert joined.geom_type=='Polygon' and not joined.interiors

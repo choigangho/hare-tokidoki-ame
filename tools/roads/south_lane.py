@@ -29,6 +29,9 @@ def fit(g,nodes):
                  'N413 / GSI 2201 + 2221 / drain corners and levels estimated')
     alley.update(end_mouth=alley['mouth'],shared_end=True)
     arm(alley,0,[reverse(r) for r in reversed(alley['rows'][:28])],alley['nodes'][0])
-    cap(nodes,east,ring,2,east['rows'][:137])
+    # N413 h045: the drain follows B2443 up to the clipped corner.
+    # The last survey sample turns across it and back within 50 cm.
+    cap(nodes,east,ring,2,east['rows'][:136])
+    east['source']+=' / N413 B2443 straight drain'
     cap(nodes,cross,ring,4,cross['rows'])
     cross['source']+=' / N413'
