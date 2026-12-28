@@ -1,13 +1,14 @@
-"""음악다방 坂のうた 의 그림. 캄캄한 방에 드는 빛 한 줄기와 벽만 한 상아색 나팔이 주인공이다. 나무와 주황 불빛은 쓰지 않는다."""
+"""음악다방 坂のうた 의 그림. 오래된 음악다방의 흔한 꾸밈(큰 스피커 한 쌍, 음반장, 카운터, 우단 의자와 낮은 탁자)에
+짙은 초록 공기와 커튼 틈의 빛 한 줄기만 얹는다."""
 import math
 
 import numpy as np
 
 from brush import Canvas, HUSH
 from parts import mortar
-from ramen import T, H
+from ramen import T, plank
 
-for names, how in (("wall baffle front", (.30, 1.08, 1.0)), ("carpet ceil", (.5, .70, .8)), ("horn", (.45, .96, .80)), ("cloth", (.30, .82, .9)), ("cord", (.30, .85, .85)), ("black", (.4, .85, .5)), ("step side", (.45, .84, .55)), ("door", (.2, .92, .8))):
+for names, how in (("wall front", (.30, 1.08, 1.0)), ("carpet ceil", (.5, .70, .8)), ("speaker", (.2, .92, .8)), ("top wood", (.36, .82, .72)), ("cloth", (.30, .82, .9)), ("velvet", (.45, .92, .85)), ("black", (.4, .85, .5)), ("step side", (.45, .84, .55)), ("door", (.2, .92, .8))):
     for n in names.split(): HUSH["ut_" + n] = how
 
 
@@ -39,23 +40,8 @@ def panels(c, w, h, x0=0):
     c.rect(0, h - 3, w, 3, "k1"); c.rect(0, h - 3, w, T, "k3"); rub(c, w * .5, h - 6, w * .5, 5, int(w * 2)); c.specks(0, 0, w, h, int(w), -1)
 
 
-HORN = (67, 51, 53, 41.6)      # 나팔 입의 한가운데와 반너비·반높이. game/pixel/shops/Uta.gd 와 함께 쓴다.
-
-
 def room():
     c = Canvas(237, 99, "t1", 401); panels(c, 237, 99); c.save("ut_wall")
-    c = Canvas(150, 99, "t1", 402); panels(c, 150, 99, -2)
-    yy, xx = np.mgrid[0:c.a.shape[0], 0:c.a.shape[1]] / 3.; X, Y, A, B = HORN; r = (np.abs((xx - X) / A) ** 3 + np.abs((yy - Y) / B) ** 3) ** (1 / 3)
-    from brush import CLEAR, STEP
-    for lo, hi, k in ((1., 1.075, "s4"), (1.012, 1.02, "s2"), (1.05, 1.058, "s5"), (1.075, 1.085, "k0")): c.a[(r >= lo) & (r < hi)] = STEP[k]
-    c.a[r < 1] = CLEAR; c.save("ut_baffle")
-    # 나팔 안쪽: 얇은 널을 휘어 붙이고 상아색으로 칠한 것. 칠이 갈라지고 담배 연기에 누레졌다.
-    c = Canvas(96, 96, "s5", 403)
-    for i in range(16):
-        x = i * 6; k = c.d.choice(["s5", "s5", "s4", "s5"]); c.rect(x, 0, 6, 96, k); c.rect(x, 0, T, 96, "s3"); c.rect(x + T, 0, T, 96, "s6")
-        for _ in range(26): c.shift(x + c.d.uniform(.6, 5), c.d.uniform(0, 90), T, c.d.uniform(1, 12), c.d.choice([-1, 1]))
-        for _ in range(3): a, b = x + c.d.uniform(1, 4), c.d.uniform(0, 90); [c.rect(a + c.d.uniform(-.5, .5), b + q * .5, T, .5, "s2") for q in range(c.d.randrange(4, 15))]
-    c.save("ut_horn")
     c = Canvas(150, 99, "t0", 404); panels(c, 150, 99)       # 거리 쪽 벽: 천장부터 내려온 커튼. 한 군데가 덜 닫혔다.
     c.rect(56, 5, 90, 2, "s3"); c.rect(56, 5, 90, T, "s5"); pleats(c, 58, 7, 86, 88, "t", 1.3); c.fade(58, 7, 86, 9, -1, 1, 0); c.fade(58, 80, 86, 15, -1, 0, 1)
     for y in range(27 * 3, 80 * 3):
@@ -71,19 +57,49 @@ def room():
     c = Canvas(48, 48, "k2", 408)       # 여러 번 덧칠해 모서리가 닳은 까만 칠
     for i in range(144): c.shift(i * T, 0, T, 48, c.d.choice([-1, 0, 0, 0, 1]))
     c.edge(0, 0, 48, 48, "s3", "k0", T); rub(c, 24, 2, 22, 1.6, 120); c.save("ut_black")
-    c = Canvas(48, 32, "b1", 409)       # 골진 천
-    for i in range(48): c.rect(i, 0, .7, 32, "b2"); c.rect(i, 0, T, 32, "b3" if i % 5 else "b2"); c.shift(i, c.d.uniform(0, 20), 1, c.d.uniform(4, 12), c.d.choice([-1, 1]))
-    rub(c, 12, 18, 9, 9, 260); rub(c, 36, 18, 9, 9, 260); c.fade(0, 26, 48, 6, -1, 0, 1); c.save("ut_cord")
-    c = Canvas(15, 12, "s6", 410)       # 의자 머리맡에 씌운 뜨개 덮개
-    for i in range(45):
-        for j in range(36):
-            if (i * 5 + j * 3) % 7 < 2 or (i - j) % 9 == 0: c.rect(i * T, j * T, T, T, "s4")
-    for i in range(5): c.rect(i * 3, 10.6, .6, 1.5, None); c.rect(i * 3 + 2.4, 10.6, .6, 1.5, None); c.rect(i * 3 + .6, 10.4, 1.8, T, "s5")
-    c.rect(0, 0, 15, 1, "s5"); c.fade(3, 2, 9, 7, -1, .5, 0); c.save("ut_lace", .6)
-
+    c = Canvas(48, 32, "g1", 409); c.rect(0, 0, 48, 32, "t2")       # 우단: 단추로 누빈 자리마다 골이 지고, 앉는 데는 털이 누웠다
+    for _ in range(1500): c.shift(c.d.uniform(0, 47), c.d.uniform(0, 31), c.d.uniform(.3, 1.2), T, c.d.choice([-1, 1]))
+    for j in range(32 * 3):
+        for i in range(48 * 3):
+            u, v = (i / 3 + j / 3) % 11, (i / 3 - j / 3) % 11
+            if min(u, 11 - u, v, 11 - v) < .3: c.shift(i * T, j * T, T, T, -1)
+    for a in range(5):
+        for b in range(7): x, y = a * 11 + (b % 2) * 5.5, b * 5.5; c.rect(x - .4, y - .4, .9, .9, "t0"); c.shift(x - 1, y + .6, 2, T, 1)
+    rub(c, 12, 18, 9, 9, 160); rub(c, 36, 18, 9, 9, 160); c.save("ut_velvet")
+    c = Canvas(64, 24, "w3", 410); plank(c, 0, 0, 64, 24, "w", 3, 12, False); [c.ring(c.d.uniform(4, 60), c.d.uniform(4, 20), 1.8, "w4", thick=.35) for _ in range(9)]; [rub(c, x, 12, 7, 6, 90) for x in (10, 32, 54)]; c.edge(0, 0, 64, 24, "w5", "w1", T); c.save("ut_top")
+    c = Canvas(48, 48, "w2", 411); plank(c, 0, 0, 48, 48, "w", 2, 12); c.save("ut_wood")
+    c = Canvas(96, 14, None, 412)       # 카운터 뒤 선반의 잔과 원두 통
+    c.rect(0, 12.6, 96, 1.4, "k2"); c.rect(0, 12.6, 96, T, "s3"); x = 2.
+    while x < 90:
+        if c.d.random() < .25: c.turned(x + 2.6, 4, [(0, 1.6), (1, 1.7), (1.1, 2.5), (8.6, 2.5)], c.d.choice(["s", "b", "w"]), 2.8, 8); c.rect(x + .8, 7.4, 3.6, 2.6, "s5"); x += 6.6
+        else: c.turned(x + 1.8, 9, [(0, 1.8), (2.4, 1.7), (3.6, 1.)], "s", 4.6, 10); c.rect(x + 3.5, 9.6, 1, .5, "s5"); c.rect(x + 4.2, 9.6, T, 1.6, "s4"); x += 5.8
+    c.save("ut_cups")
+    # 벽에 건 액자: 연주자의 그림자만 그린, 지어낸 사진과 음반 표지
+    for n in range(4):
+        w, h = ((17, 22), (14, 14), (22, 16), (14, 14))[n]; c = Canvas(w, h, "k1", 413 + n); c.edge(0, 0, w, h, "s4", "k0", T * 2); c.rect(1.6, 1.6, w - 3.2, h - 3.2, "s6"); c.rect(3, 3, w - 6, h - 6, ("s3", "t2", "k3", "b1")[n])
+        if n == 0: c.turned(8, 6, [(0, 1), (1.4, 1.7), (3, 1.2), (3.6, 2.6), (12, 3.2)], "k", 1.4); c.line(5.6, 11, 11.8, 14.6, "o2", None, T * 2); c.ring(12, 15.6, 1.1, "o3", "k1", None, T)
+        if n == 1: [c.ring(7, 7, q, "s5", None, None, T) for q in (1, 2, 3)]
+        if n == 2: c.rect(5, 9, 8, 1.4, "k0"); c.rect(5.6, 10, .7, 2.6, "k0"); c.rect(11.6, 10, .7, 2.6, "k0"); c.turned(15.4, 5, [(0, .8), (1.4, 1.3), (2.4, 1), (3, 1.8), (7.6, 2.2)], "k", .8); c.shift(3, 3, 7, 5, 1)
+        if n == 3: [c.rect(3.8 + q * 1.4, 4 + (q * 5 % 4), .8, 6.6 - (q * 5 % 4), "s5") for q in range(5)]
+        c.save(f"ut_frame{n}")
 
 def things():
     c = Canvas(8, 11, None, 420); c.turned(4, .4, [(0, 1), (1, 2.6), (2.4, 3.6), (3.4, 3.7), (3.8, 3.2)], "s", 5.2, 170); c.rect(3.6, 4, .8, 5, "s3"); c.rect(3.6, 4, T, 5, "s5"); c.turned(4, 9, [(0, 1.2), (1, 2.2), (1.8, 2.4)], "s", 2.6); c.save("ut_lamp", 0)
+    c = Canvas(31, 50, "w3", 430); plank(c, 0, 0, 31, 50, "w", 3, 10.4); c.edge(0, 0, 31, 50, "w5", "w1", 1)       # 어른 허리를 넘는 나무 통 스피커. 위는 나팔, 아래는 큰 울림판
+    c.rect(2, 2, 27, 45, "k1"); c.edge(2, 2, 27, 45, "k0", "s3", T); c.rect(4, 4.4, 23, 10, "k2"); c.edge(4, 4.4, 23, 10, "s3", "k0", T); [(c.rect(5.6 + i * 3, 5.6, .6, 7.6, "s4"), c.rect(5.6 + i * 3, 5.6, T, 7.6, "s5")) for i in range(7)]
+    c.ring(15.5, 30.6, 12.2, "s3", "k0", None, .9); [c.ring(15.5, 30.6, a, "k2", None, None, T) for a in (10.6, 9)]; [c.rect(a, b, T * 2, T * 2, "s5") for a, b in ((5.4, 20.6), (25, 20.6), (5.4, 40.4), (25, 40.4))]
+    c.rect(11, 44.4, 9, 1.4, "o1"); c.rect(11, 44.4, 9, T, "o3"); c.save("ut_speaker")
+    c = Canvas(20, 20, None, 431); [c.ring(10, 10, a, k, k) for a, k in ((9.6, "k2"), (8, "k3"), (3.4, "s2"), (2.2, "s3"))]; [c.ring(10, 10, a, "k1", None, None, T) for a in (6.8, 5.4, 4.2)]; c.save("ut_cone", .5)
+    c = Canvas(24, 10, "s4", 432); c.edge(0, 0, 24, 10, "s6", "s2", T); c.rect(1.4, 1.4, 9, 4, "k1"); c.rect(2, 2, 7.8, 2.8, "o4", 90); c.line(6, 4.6, 7.6, 2.4, "k1", None, T); c.rect(12.4, 1.4, 9, 4, "k1"); c.rect(13, 2, 7.8, 2.8, "o4", 90); c.line(17, 4.6, 16, 2.4, "k1", None, T); [c.ring(3.6 + i * 4.2, 7.8, 1, "s6", "s3", None, T) for i in range(5)]; c.save("ut_amp", .4)
+    for n in range(4):       # 사이펀 두 대: 알코올불이 일렁이고 거품이 오른다
+        c = Canvas(20, 15, None, 433)
+        for k in range(2):
+            x = 5 + k * 10; c.rect(x + 3.1, 1, .6, 13, "s3"); c.rect(x - 3, 14, 7.4, 1, "k2"); c.rect(x - 1, 6.4, 4.6, .5, "s4"); c.turned(x, 1, [(0, 2.2), (4.6, 2.4), (5, .7), (6.6, .7)], "b", 3.4, 20); c.rect(x - 2, 3, 4, 2.4, "w2", 14); c.rect(x - 2, 3, 4, T, "w4", 30)
+            c.ring(x, 9.6, 2.5, "b3", "b1", 20); c.rect(x - 2, 9.4, 4, 2, "w2" if k else "b2", 40); [c.rect(x - 1.4 + (q * 1.1 + n * .7) % 2.8, 10.8 - (n + q * 1.3) % 2.2, T, T, "s6", 80) for q in range(3)]
+            h = (1.2, 1.7, 1.4, 1.9)[(n + k * 2) % 4]; c.rect(x - .8, 13.3, 1.6, .8, "s4"); c.rect(x - T, 13.3 - h, T * 2, h, "b4", 200)
+        c.save(f"ut_siphon{n}", 0)
+    c = Canvas(12, 22, None, 434); c.turned(6, 0, [(0, 5), (.5, 5.7), (2.6, 5.7), (3, 5.2)], "t", 1.8); c.rect(.6, 3, 10.8, T * 2, "s4"); c.rect(5.3, 3.6, 1.4, 16, "s3"); c.rect(5.3, 3.6, T, 16, "s5"); c.rect(1.6, 14.4, 8.8, .7, "s4"); c.turned(6, 19.4, [(0, 1.4), (1.4, 3.6), (2.4, 4.4)], "s", 2.4); c.save("ut_stool", .5)
+    c = Canvas(11, 13, None, 435); c.rect(.6, .6, 9.6, 9.6, "s6"); c.edge(.6, .6, 9.6, 9.6, "s6", "s2", T); c.rect(1.4, 3.4, 8, 6, "t2"); c.ring(5.4, 6.4, 2, "s5", "s5"); c.rect(1.4, 1.6, 5, .6, "k1"); c.rect(0, 10.6, 11, .8, "w4"); c.line(2, 11, .6, 13, "w3", None, T * 2); c.line(9, 11, 10.4, 13, "w3", None, T * 2); c.save("ut_now")
     c = Canvas(17, 9, "s6", 421); c.edge(0, 0, 17, 9, "s6", "s3", T); c.text("お静かに", 8.5, 4.4, 3.6, "k2", None, "min"); c.specks(0, 0, 17, 9, 6, -1); c.save("ut_card")
     c = Canvas(11, 11, None, 422); c.ring(5.5, 5.5, 5.1, "k1", "k0"); [c.ring(5.5, 5.5, r, "k2" if i % 2 else "k1", None, None, T) for i, r in enumerate((4.6, 4.1, 3.6, 3.1, 2.6))]; c.ring(5.5, 5.5, 1.7, "s5", "s6"); c.rect(5.7, 4.3, 1, T, "k2"); c.rect(5.3, 5.3, T, T, "k0")
     for q in range(12): a = .5 + q * .035; [c.rect(5.5 + r * math.cos(a), 5.5 + r * math.sin(a), T, T, "s5", 70) for r in (4.4, 3.4, 2.4)]

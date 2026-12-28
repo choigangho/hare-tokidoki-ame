@@ -24,6 +24,5 @@ void fragment() {
 	// 빛줄기 안에 들어서거나 결을 따라 보면 옅어진다.
 	haze *= smoothstep(.3, 1.8, length(VERTEX)) * smoothstep(.10, .60, abs(dot(normalize(NORMAL), normalize(VERTEX))));
 	a *= mix(1., smoothstep(.3, 1.4, length(VERTEX)), step(.001, beam));
-	haze = floor(haze * 90. + grid4(floor(p * 96.))) / 90.;
 	ALBEDO = vec3(1., .80, .52) * (a * e.x * e.y * .55 + haze);
 }
