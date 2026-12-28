@@ -288,6 +288,19 @@ def check_waterfront(by_id):
            'osm_403816087.0:0','osm_403816087.0:1','bank:foot','bank:pair',
            'osm_403816087.0:2','osm_308680084.0','osm_425895872.0','osm_425895873.0',
            'bank:lane','osm_123167464.0:3','osm_403817512.0']
+    # Behind the gate, preserve clearance on both sides of the bend.
+    from survey import terrain
+    bank=np.array(by_id['osm_308680085.0']['rows'])
+    bench=bank[(bank[:,1]>=238)&(bank[:,1]<249)]
+    assert np.max(abs(terrain(bench[:,0],bench[:,1])-bench[:,2]))<.85
+    pinch=bank[(bank[:,1]>245)&(bank[:,1]<256)]
+    assert np.linalg.norm(pinch[:,3:5]-pinch[:,5:7],axis=1).min()>1.0
+    for side in (3,5):
+        v=np.diff(pinch[:,side:side+2],axis=0)
+        assert max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(12)
+    steps=np.flatnonzero(bank[:,7])
+    assert len(steps)==24 and np.all(np.diff(steps)==1)
+    assert np.all((np.diff(bank[:,2])[steps-1]>=.15)&(np.diff(bank[:,2])[steps-1]<=.17))
     parts=[paving(k) for k in above]
     for j,part in enumerate(parts):
         for i in range(j):
@@ -3605,6 +3618,7 @@ def ledger(d):
         'w403822728':'N024·025에서 담과 생울타리 사이 LN083 포장으로 통합',
         'osm_403822728':'서쪽은 N024 타일 길 LN083으로 통합·x380에서 동쪽 길로 연결',
         'w307858891':'N025 북쪽 부분은 LN057로 통합·상단 폭은 추정',
+        'osm_308680085':'F130 철문 뒤는 건물과 비탈 사이 높은 대지를 따라 이동·F090 접속과 계단 및 출입 가능 여부 추정',
         'osm_683812140':'서쪽 집 앞 세 갈래와 위쪽 계단을 지리원 2221과 2711에 맞춰 연결·직선 지름길 미확인',
         'osm_683812142':'담 옆 굽이와 지리원 경계로 이동·두 번째 모퉁이와 위쪽 계단 높이는 추정',
         'gsi_rdcl_38':'지도 가운데선이 굽이 안쪽을 가로질러 지리원 2221 두 경계 사이로 연결·단 위치 추정',

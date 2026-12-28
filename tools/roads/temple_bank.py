@@ -26,22 +26,25 @@ def hillside(g):
         [466.60,234.81,.913,.913,13.993],
         [470.50,236.67,.93,.95,14.14],
         [473.20,237.92,.96,.94,14.31],
-        [475.75,238.98,.87,.88,14.38],
-        [478.02,240.02,.86,.83,14.36],
-        [480.39,241.44,.75,.81,14.28],
-        [482.51,242.84,.68,.74,14.12],
-        [484.23,244.03,.72,.78,13.96],
-        [485.12,245.47,.70,.81,13.90],
-        [485.31,247.91,.72,.74,13.99],
-        [485.25,250.56,.61,.72,14.19],
-        [484.72,253.19,.78,.81,14.39],
+        # Keep the centre on the high bench rather than above the
+        # downslope cells. EPB_0011 pinches it against the wall at y251.
+        [475.38,239.32,.87,.84,14.38],
+        [477.43,240.94,.78,.76,14.41],
+        [479.76,242.71,.74,.72,14.47],
+        [481.76,245.19,.69,.67,14.48],
+        [483.49,246.77,.74,.66,14.49],
+        [484.42,248.31,.68,.64,14.45],
+        [485.08,250.74,.51,.55,14.28],
+        [484.63,253.25,.64,.63,14.36],
         [483.85,256.18,.82,.87,14.53],
         [482.95,258.86,.81,.82,14.69],
-        [481.77,261.58,.73,.70,15.54],
-        [480.92,264.11,.69,.65,16.57],
-        [480.55,267.55,.68,.63,17.87],
-        [480.35,269.95,.70,.63,18.54],
-        [480.13,272.85,.69,.60,18.78],
+        [482.33,260.28,.75,.76,14.78],
+        [481.58,261.97,.73,.70,15.28],
+        [480.81,264.11,.69,.65,16.10],
+        [480.42,267.55,.68,.63,17.25],
+        [480.20,269.95,.70,.63,18.03],
+        [480.10,271.89,.69,.60,18.66],
+        [480.03,272.85,.69,.60,18.83],
         [479.76,275.42,.61,.75,18.90],
         [479.18,278.62,.58,.75,18.84],
         [478.89,280.51,.51,.70,18.62]])
@@ -59,15 +62,21 @@ def hillside(g):
 
     # Estimate the uphill flight from the two shoulders. No direct
     # imagery in this slot. Keep the full bend clear at either end.
-    lo,hi=distance[13],distance[17]
+    foot,head=np.searchsorted(control[:,1],[260.28,271.89])
+    lo,hi=distance[[foot,head]]
     rows=[station(s) for s in np.linspace(0,lo,74)[1:]]
-    for h in np.linspace(z(lo),z(hi),25)[1:]:
-        s=float(np.interp(h,control[13:18,4],distance[13:18]))
-        rows.append(station(s,h))
+    # Stations follow the changes in grade rather than equal increments
+    # of distance. Within each group keep the smoothed terrace profile.
+    lips=np.array([0,3,8,15,20,24])
+    indices=np.arange(1,lips[-1]+1)
+    marks=PchipInterpolator(lips,distance[foot:head+1])(indices)
+    levels=PchipInterpolator(lips,control[foot:head+1,4])(indices)
+    for mark,level in zip(marks,levels):
+        rows.append(station(mark,float(level)))
     rows.extend(station(s) for s in np.linspace(hi,distance[-1],22)[1:])
     bank=by['osm_308680085.0']
     bank.update(rows=bank['rows'][:2]+rows,nodes=[bank['nodes'][0],node(rows[-1])],
-                steps=24,source='field: F130 to F090 / OSM 308680085, DEM1 terrace shoulders / interior estimated')
+                steps=int(lips[-1]),source='field: F130 to F090 / OSM 308680085, EPB_0011 + DEM1 terrace / access and treads estimated')
 
     # The western approach retains the F103 side lip and the two
     # individual corner heights there. The descent begins after the turn.
