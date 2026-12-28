@@ -42,24 +42,33 @@ def connect(g):
     rows.append(lane['rows'][-1])
     replace(lane,rows,'GSI 2221 / DEM1 LN061, bank and steps estimated')
     # N302 shows continuous sloping pavement. Use the ShadeFork low
-    # axis as vertical control and share one landing with the side path.
+    # axis as vertical control. Keep the west stair threshold level but
+    # carry the slope across the fork instead of compressing it at the lips.
     z=17.44
     set_height(north['nodes'][0],z)
     ring=[[6.13,71.43],[7.37,70.45],[6.47,69.39],[5.38,70.23],[5.14,71.07],[5.53,71.82]]
-    north.update(junction=ring,open_sides=[0,2,4])
+    lips=[17.59,17.59,17.15,17.15,z,z]
+    north.update(paving=[p+[h] for p,h in zip(ring,lips,strict=True)],
+                 paving_center=[6.27,70.555,z],paving_sides=[1,3,5],open_sides=[0,2,4])
     def arm(e,i):
         e.update(shared_start=True,mouth=i,keep_sections=True)
         a,b=ring[i:i+2]
         h=np.subtract(a,b)*.24
-        return [section([6.27,70.555]+h,[6.27,70.555]-h,z),section(a,b,z)]
+        return [section([6.27,70.555]+h,[6.27,70.555]-h,z),section(a,b,lips[i])]
     replace(north,arm(north,0)+north['rows'][3:],'N302 / ShadeFork low, mouth estimated')
+    # Recover the old profile gradually before the turn under the trees.
+    rise=north['rows'][1:10]
+    run=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.array(rise)[:,:2],axis=0),axis=1))]
+    grade=PchipInterpolator([0,run[-2],run[-1]],[lips[0],19.07,rise[-1][2]])
+    for r,distance in zip(rise[1:-1],run[1:-1],strict=True):
+        r[2]=round(float(grade(distance)),3)
     approach=by['join8']
     set_height(south['nodes'][1],16.08)
     seam=section((4.68,67.20),(3.46,68.16),16.08,center=(4.03,67.71))
-    replace(south,arm(south,2)+[section((5.76,68.51),(4.47,69.44),16.85),seam],
+    replace(south,arm(south,2)+[section((5.76,68.51),(4.47,69.44),16.64),seam],
             'N302 / ShadeFork low, south tie estimated')
     tip=by['LN130']['rows'][-1]
-    replace(approach,[seam,section((3.70,65.95),(2.57,66.72),15.30),
+    replace(approach,[seam,section((3.70,65.95),(2.57,66.72),15.46),
                       section(tip[5:7],tip[3:5],tip[2],center=tip[:2])],
             'N302 / main walk grid, lower slope estimated')
     # 2201 lips run to the shed corner. The unmeasured interval back

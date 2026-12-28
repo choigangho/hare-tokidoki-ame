@@ -524,7 +524,25 @@ def check_forest(by):
     assert tip['rows'][1][3:7]==door['rows'][1][5:7]+approach['rows'][-2][5:7]
     assert tip['rows'][1][2]==tip['rows'][2][2]==approach['rows'][-1][2]
     assert 'join30' not in by and 'road29:1' not in by
-    parts=[sh.Polygon(by['shade-low']['junction'])]
+    fern_hub=by['shade-low']
+    rim=np.array(fern_hub['paving'])
+    center=np.array(fern_hub['paving_center'])
+    parts=[sh.Polygon(rim[:,:2])]
+    assert parts[0].contains(sh.Point(center[:2]))
+    for i in range(len(rim)):
+        triangle=rim[[i,(i+1)%len(rim)]]-center
+        assert np.linalg.norm(np.linalg.solve(triangle[:,:2],triangle[:,2]))<.5
+    for i,key in enumerate(('shade-low','road27:2','west-spur:0')):
+        arm=by[key]
+        first,lip=arm['rows'][:2]
+        assert arm['shared_start'] and arm['nodes'][0]==fern_hub['nodes'][0]
+        assert first[:3]==center.tolist() and arm['mouth']==2*i
+        assert lip[3:7]==rim[2*i:2*i+2,:2].flatten().tolist()
+        assert lip[2]==rim[2*i,2]==rim[2*i+1,2]
+        assert parts[0].buffer(.001).covers(sh.LineString([center[:2],lip[:2]]))
+    for key in ('road27:2','join8','shade-low'):
+        r=np.array(by[key]['rows'])
+        assert np.all(np.abs(np.diff(r[:,2]))<.5*np.linalg.norm(np.diff(r[:,:2],axis=0),axis=1))
     for key in ('LN061','west-spur:0','road27:2','join8','shade-low'):
         edge=by[key]
         parts.extend(bands(edge)[int(edge.get('shared_start',False)):])
@@ -2810,7 +2828,7 @@ def check(d):
     merged=sh.union_all(surfaces)
     assert merged.geom_type=="Polygon" and not merged.interiors
     assert abs(merged.area-sum(sh.area(surfaces)))<1e-6
-    patches=[e for e in roads if 'junction' in e]
+    patches=[e for e in roads if 'junction' in e or ('paving_center' in e and 'open_sides' in e)]
     coast=[]
     for key in ('LN146:1','LN124','LN111','LN012','LN064'):
         e=by_id[key]
@@ -2999,7 +3017,10 @@ def check(d):
     assert (np.diff(inside,axis=0)@(inside[-1]-inside[0])>0).all()
     for owner in patches:
         n=owner['nodes'][0]
-        outline=owner['junction']
+        graded='junction' not in owner
+        outline=[p[:2] for p in owner['paving']] if graded else owner['junction']
+        if graded:
+            assert owner['paving_center']==d['nodes'][n]
         surface=sh.Polygon(outline)
         assert surface.is_valid and surface.contains(sh.Point(d['nodes'][n][:2]))
         arms=[e for e in roads if n in e['nodes']]
@@ -3099,7 +3120,11 @@ def check(d):
                 start,lip=arm['rows'][-1:-3:-1]
                 lip=lip[:3]+lip[5:7]+lip[3:5]+lip[7:]
             assert lip[3:7]==outline[i]+outline[(i+1)%len(outline)],(arm['id'],lip)
-            assert lip[2]==start[2] and surface.buffer(.001).covers(sh.LineString([start[:2],lip[:2]]))
+            if graded:
+                assert lip[2]==owner['paving'][i][2]==owner['paving'][(i+1)%len(outline)][2]
+            else:
+                assert lip[2]==start[2]
+            assert surface.buffer(.001).covers(sh.LineString([start[:2],lip[:2]]))
             assert not (sh.area(sh.intersection(surface,bands(arm)[int(arm.get('shared_start',False)):-1 if arm.get('shared_end') else None]))>1e-6).any()
     graph=nx.Graph()
     grid=np.array(d['ground']['cm'])/100

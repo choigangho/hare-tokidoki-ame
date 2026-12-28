@@ -97,7 +97,7 @@ func run() -> void:
 	print("SIDE DIRECTIONS ",strips," TOTAL FAILURES ",fails)
 	var turns := 0
 	for owner in lab.edges:
-		if not owner.has("junction"):
+		if not owner.has("junction") and not (owner.has("paving_center") and owner.has("open_sides")):
 			continue
 		var arms := []
 		for e in lab.edges:
