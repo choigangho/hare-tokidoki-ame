@@ -41,11 +41,19 @@ def connect(g):
     for i,y in enumerate([161.33,161.58,161.82,162.05,162.27,162.48,
                           162.69,162.90,163.11,163.32,163.53,163.74,
                           163.95,164.16,164.37,164.58,164.79,165,165.21],1):
-        x=np.interp(y,[161.33,162.5,164,165.21],[22.72,22.75,22.63,22.33])
+        x=np.interp(y,[161.33,162.5,164,164.79,165.21],[22.72,22.75,22.48,22.12,22.03])
         rows.append(section((x-.45,y),(x+.45,y),50.58+(stair['z0']-50.58)*i/19,1))
     # Put the turn below the four risers. Leave clearance to the
     # uncut house polygon along the north side of the stair.
-    rows.append(section((21.95,166.30),(22.59,165.49),stair['z0']))
+    # Keep the inside edge advancing as the approach turns east.
+    # The outside edge has room under the eaves, below the house polygon.
+    for outside,inside in [
+        ((21.58,165.54),(22.48,165.27)),
+        ((21.71,165.91),(22.51,165.32)),
+        ((21.89,166.14),(22.55,165.37)),
+        ((22.18,166.29),(22.57,165.39)),
+        ((22.48,166.31),(22.59,165.40))]:
+        rows.append(section(outside,inside,stair['z0']))
     for j in range(1,stair['nst']+1):
         p=np.array(stair['s0'])+j*stair['tread']*np.array(stair['up'])-[0,.13]
         d=.5*stair['w']*np.array(stair['side'])

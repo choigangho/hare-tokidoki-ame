@@ -2170,6 +2170,14 @@ def check(d):
     assert abs(merged.area-sum(sh.area(surfaces)))<1e-6
     ridge=by_id["side8"]
     assert ridge["steps"]==38 and ridge["rows"][-1][2]==54.5
+    # The landing should turn gradually on BOTH banks before the
+    # first door step. Convex panels alone allow a reverse cusp.
+    flat=np.array([r for r in ridge["rows"] if r[2]==53.71])
+    assert len(flat)>=4
+    for col in (0,3,5):
+        v=np.diff(flat[:,col:col+2],axis=0)
+        assert np.all(np.sum(v[1:]*v[:-1],axis=1)>0)
+    assert np.all(np.diff(flat[:,5])>=0)
     assert "join74" not in by_id
     surfaces=[sh.Polygon(by_id["LN146:0"]["junction"])]
     for key in ("LN146:0","LN146:1","side8"):
