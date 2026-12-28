@@ -3,6 +3,37 @@ import numpy as np
 from field import section
 
 
+def narrow_gate(rows):
+    """Reconcile the 2221 east setback with the through 2711 alignment."""
+    from shapely.geometry import LineString
+    from east_elbows import follow_bend
+
+    end=next(i for i,r in enumerate(rows) if r[3:5]==[596,351.38])
+    axis=LineString([(602.814,337),(596.863,351.385),(595.107,355)])
+    # The setback ends at a short outward lip. Keep a separate cut on
+    # either side instead of turning the whole passage into the recess.
+    rows[end:end+1]=[
+        section([596,351.376],[597.265,352.111],20.576),
+        section([595.862,351.662],[597.265,352.211],20.58),
+        section([595.742,351.912],[597.35,352.291],20.583),
+        section([595.64,352.123],[597.515,352.348],20.584),
+        section([595.55,352.31],[597.563,352.434],20.587)]
+    for i in range(end-33,end+5):
+        r=rows[i]
+        a,b=r[3:5],r[5:7]
+        if i<end:
+            t=np.clip((a[1]-337.65)/2.7,0,1)
+            t=t*t*(3-2*t)
+            x=596+(351.376-a[1])*(601.97136-596)/(351.376-337)
+            y=min(b[1],351.391)
+            u=597.48+(351.391-y)*(603.65613-597.48)/(351.391-337)
+            a=[a[0]+t*(x-a[0]),a[1]]
+            b=[b[0]+t*(u-b[0]),y]
+        hit=axis.intersection(LineString([a,b]))
+        rows[i]=section(a,b,r[2],center=hit.coords[0])
+    follow_bend(rows[end-36:end-24])
+
+
 def fit(edges):
     by={e['id']:e for e in edges}
     from rail_entry import spread_rise
@@ -62,6 +93,7 @@ def fit(edges):
                +3*t*t*(1-t)*(q+[.082,-.196])+t**3*q)
         inside(gate['id'],hill[k-6][:2],curve.round(3).tolist(),3)
         spread_rise(hill,k-11,k+20,.13)
+        narrow_gate(hill)
     # Preserve the opening between EPB_0422 and EPB_0434 above the tunnel.
     inside('osm_308828080.0:3',(770.308,546.75),[
         (769.945,545.814),(769.965,545.808),(769.986,545.8),

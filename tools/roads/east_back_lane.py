@@ -130,6 +130,11 @@ def fit(g,nodes):
     cap(top,d,main,4,top['rows'])
     cap(slope,d,main,2,slope['rows'][:-1]+[s([648.25,533.62],[649.41,533.46],36.51)])
     r=side['rows'][:37]
+    # The north and south 2221 banks turn at different points. Follow
+    # the tread centres as the stair narrows, retaining every riser.
+    for row in r:
+        if 627.7<row[3]<644.5:
+            row[:2]=s(row[3:5],row[5:7],row[2])[:2]
     r+=noses([r[-1][3:5],[649.493,547.209]],[r[-1][5:7],[647.66,545.594]],
              r[-1][2],38.68,[(1,.14),(5,.63),(8,.89)])
     # Separate the corner landing from the toe flare. On the west

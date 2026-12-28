@@ -1462,6 +1462,13 @@ def check_hill626(by):
     assert np.max(np.linalg.norm(run[:,3:5]+run[:,5:7]-2*run[:,:2],axis=1))<.004
     assert fork['nodes'][1]==by['ridge:north']['nodes'][1]==link['nodes'][0]
     assert link['nodes'][1]==south['nodes'][0]==by['osm_683812575.0']['nodes'][0]
+    # Keep the walk between the two changing banks, without changing
+    # the measured nose locations or straightening the final turn.
+    upper=np.asarray(by['osm_683812575.0']['rows'][13:44])
+    for col in (3,5):
+        assert min(np.linalg.norm(upper[:,:2]-upper[:,col:col+2],axis=1))>.80
+    v=np.diff(upper[:,:2],axis=0)
+    assert max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(5)
     # The bottom of the southbound stair opens towards the east.
     last=np.array(by['osm_683812575.0']['rows'])[-18:-3]
     assert last[:,7].all() and not last[:,8].any()
@@ -2075,6 +2082,14 @@ def check_gate593(by):
     spur=by['gate593:east']
     from survey import terrain
     approach=np.array(south['rows'])
+    # The east bank of the gate steps out, but 2711 runs through it.
+    slot=approach[(approach[:,1]>341)&(approach[:,1]<353)]
+    edge=sh.LineString(slot[:,5:7])
+    for p in [(597.48,351.391),(597.224,352.248),(597.593,352.374)]:
+        assert edge.distance(sh.Point(p))<.07
+    axis=sh.LineString([(602.814,337),(596.863,351.385),(595.107,355)])
+    assert max(sh.distance(axis,sh.points(slot[:,:2])))<.005
+    assert max(ramp_grades(slot))<.10
     bend=approach[(approach[:,1]>374)&(approach[:,1]<382.1)]
     assert len(bend)>=6 and not bend[:,7].any() and max(ramp_grades(bend))<.12
     assert np.max(abs(bend[:,2]-terrain(bend[:,0],bend[:,1])))<.30
