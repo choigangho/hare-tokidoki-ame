@@ -1,5 +1,6 @@
 """N118 stone corner and the two landings beyond the N073 fence."""
 import numpy as np
+from scipy.interpolate import CubicHermiteSpline
 from arcade_end import junction,reverse
 from east_switchback import relocate
 from east_passage import cap
@@ -28,6 +29,16 @@ def fit(g,nodes):
     approach=[s([318.62,171.16],[320.90,171.21],16.36),
               s([318.58,171.60],[320.88,171.70],16.41)]
     north(lane,0,approach+[reverse(r) for r in lane['rows'][7:59][::-1]],fence)
+    # Keep the N118 lip flat. N109 to N105 has a measurable climb
+    # (about 18 percent), distinct from the flat apron below.
+    profile=CubicHermiteSpline(
+        [170.84,172.10,173.60,175.24,176.726],
+        [16.31,16.42,16.703,17.014,17.395],
+        [0,.158,.189,.201,.26])
+    for row in lane['rows'][1:]:
+        if row[1]>=176.726:break
+        row[2]=round(float(profile(row[1])),3)
+        row[:2]=[round((row[k]+row[k+2])/2,3) for k in (3,4)]
     rows=road['rows'][:57]
     # Ease into the downhill profile without a lip across LN048.
     for i,row in enumerate(rows[36:]):
@@ -76,7 +87,7 @@ def fit(g,nodes):
         s([311.45,187.55],[313.62,188.49],19.36),
         s([311.29,188.09],[313.48,188.93],19.51),
         s([311.11,188.71],[313.34,189.27],19.67)])
-    set_rows(lane,lane['rows'],src+' / N073 fence tie')
+    set_rows(lane,lane['rows'],src+' / N073 fence tie / N109-N105 stereo grade estimated')
     rows=school['rows'][:31]
     for row in rows[14:]:
         row[:2]=[round((row[k]+row[k+2])/2,3) for k in (3,4)]

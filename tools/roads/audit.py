@@ -2497,6 +2497,16 @@ def check(d):
     whole=sh.union_all(joined)
     assert whole.geom_type=='Polygon' and not whole.interiors
     assert abs(sum(sh.area(joined))-whole.area)<1e-6
+    # N118 starts level; N109 and N105 are already on the slope.
+    ascent=np.asarray(by_id['LN112']['rows'])
+    assert ascent[0,2]==ascent[1,2] and not np.any(ascent[:18,7])
+    tangent=np.diff(ascent[1:11,:2],axis=0)
+    grades=np.diff(ascent[1:11,2])/np.linalg.norm(tangent,axis=1)
+    assert 0<grades[0]<.04 and np.max(abs(np.diff(grades)))<.07
+    assert np.max(abs(np.diff(np.unwrap(np.arctan2(tangent[:,1],tangent[:,0])))))<np.radians(9)
+    pair=np.array([np.interp([173.6,175.24],ascent[:,1],ascent[:,j]) for j in range(3)])
+    delta=pair[:,1]-pair[:,0]
+    assert .16<delta[2]/np.linalg.norm(delta[:2])<.20
     low=by_id['LN011:0']['rows']
     assert by_id['side11']['rows'][1][3:7]==low[-1][5:7]+low[-2][5:7]
     woods=[sh.Polygon(by_id['R33e']['junction']),sh.Polygon(by_id['R39']['junction']),
@@ -3559,6 +3569,7 @@ def ledger(d):
                 'w600003128':'N275 난간 뒤 B2250·B2254 사이 연결 미확인',
                 'w403807204':'N338 앞 B2403과 겹치는 부분은 별도 통로 미확인'})
     why.update({
+        'LN112':'N118 돌담과 N109 흰 난간의 실제 연결에 따라 동쪽으로 옮김·서쪽 병행 통로 미확인',
         'w465893695':'N417·423·427 공원 울타리와 지리원 2201을 따라 road52 보도 안으로 옮김',
         'w683812578':'N004 돌담 모서리에서 지리원 2221 사이의 LN098로 돌아 join22에 연결',
         'osm_683812578':'서쪽 w683812578과 겹침·LN098과 join22로 동쪽 연결',
