@@ -2779,6 +2779,23 @@ def check(d):
     pitch112=np.linalg.norm(np.diff(run112[:,:2],axis=0),axis=1)
     assert max(pitch112[:8])<.40 and min(pitch112[8:11])>.50
     assert pitch112[11]>.95 and max(pitch112[12:])<.35
+    # N112: test the actual ramp triangles and the visible intersection
+    # of the stone noses with the bypass. The top is hidden by the lamp.
+    drain=np.array(upper['rows'][first-1:last+1])
+    split=np.array(strip112['fractions'])[:,None]
+    drain[:,5:7]=drain[:,3:5]+split*(drain[:,5:7]-drain[:,3:5])
+    assert max(ramp_grades(drain))<.60
+    end112=drain[1:,5:7]-[109.76,172.54]
+    z112=drain[1:,2]+upper['riser_m'][first:last+1]-62.09
+    for bearing,marks in [(281.6,[(180,115),(205,124),(198,135),(207,155),(225,170),(258,195)]),
+                          (236.6,[(500,113),(520,122),(506,136),(507,154),(523,170),(555,201)])]:
+        yaw,tilt=np.deg2rad([bearing,-25])
+        along=end112@[np.sin(yaw),np.cos(yaw)]
+        depth=along*np.cos(tilt)+z112*np.sin(tilt)
+        assert np.min(depth)>0
+        side=end112@[np.cos(yaw),-np.sin(yaw)]
+        screen=320+320*np.array([side,along*np.sin(tilt)-z112*np.cos(tilt)])/depth
+        assert np.max(abs(screen.T[-6:]-marks))<11
     # LN087 walking guide must cross the last nose on the way to LN036.
     a,b,c=np.array(lower['rows'][-3:])[:,:2]
     assert 0 < (b-a)@(c-a) < (c-a)@(c-a)
