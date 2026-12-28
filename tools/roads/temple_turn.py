@@ -111,9 +111,16 @@ def fit(g,nodes):
         u=min(1,(i-15)/8)
         offset=np.array([.30,.16])*u*u*(3-2*u)
         rows[i]=s(np.array(r[3:5])-offset,np.array(r[5:7])-offset,r[2],r[7])
+    # N036 h000: seven near lips, then a short rise and a sunlit
+    # landing. The stone bank masks the continuation beyond the pole.
+    # Keep the DEM tie at y=251.88 and the lower seven lips in place.
+    for r,(z,step) in zip(rows[11:21],[
+        (25.88,1),(25.67,1),(25.46,1),(25.41,0),(25.36,0),
+        (25.16,1),(25.14,0),(24.95,1),(24.93,0),(24.74,1)],strict=True):
+        r[2],r[7]=z,step
     rows.append(s([304.56,246.75],[303.51,246.46],23.06))
     cap(nodes,stairs,ring,8,stem+rows)
-    set_rows(stairs,stairs['rows'],stairs['source'].removeprefix('field: ')+' / N036 level lip')
+    set_rows(stairs,stairs['rows'],stairs['source'].removeprefix('field: ')+' / N036 h000 lip and landing; upper steps estimated')
     rows=approach['rows'][:42]
     rows.extend([s([303.03,244.38],[305.12,244.10],23.04),
                  s([303.15,245.08],[305.29,244.71],23.05)])

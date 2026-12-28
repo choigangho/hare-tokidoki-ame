@@ -2458,6 +2458,11 @@ def check(d):
     path=sh.union_all(panels)
     assert path.geom_type=='Polygon' and not path.interiors
     assert abs(sum(sh.area(panels))-path.area)<1e-6
+    mirror=np.asarray(by_id['LN004']['rows'])
+    lower=mirror[(mirror[:,1]>246.6)&(mirror[:,1]<248.35)&(mirror[:,7]==1)]
+    assert len(lower)==7 and lower[-1,2]==23.06
+    rest=mirror[(mirror[:,1]>249.9)&(mirror[:,1]<250.4)]
+    assert len(rest)==2 and not rest[:,7].any() and np.ptp(rest[:,2])<.06
     assert by_id['LN004']['rows'][13][2]==by_id['LN004']['rows'][14][2]==26.43
     assert not by_id['road41']['steps'] and np.ptp(widths('road41'))>.25
     assert all(by_id[k]['kind']=='비탈' and not by_id[k]['steps'] for k in ('road42','road43'))
