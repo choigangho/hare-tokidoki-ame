@@ -85,6 +85,7 @@ func live(delta: float) -> void:
 		if duel_for>4. or far>6.: duel = {}; wait = .4; if nagi.rival==self: nagi.rival = null
 		walk(to.normalized()*(-.5 if far<2.6 and not big else 0.),delta); return
 	wait = wait-delta if not spent() else 1.
+	if game.turn==self and nagi.rival: game.turn = null; wait = .8        # 하나를 몰아붙이는 동안은 끼어들지 않는다
 	if game.turn==self:
 		var reach := 2.5 if not big else 3.1
 		if far>reach: walk(to.normalized()*(3.6 if far>4. else 2.4),delta)

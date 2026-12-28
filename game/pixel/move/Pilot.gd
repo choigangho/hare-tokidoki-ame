@@ -169,7 +169,7 @@ func extra_calm() -> bool:
 	if n.state=="cine": stride(Vector3.ZERO); return false
 	beat_at -= get_process_delta_time(); stuck += get_process_delta_time()
 	if stuck>60.: print("[몰기] 오래 걸림 ",game.foes.map(func(f: Node3D) -> String: return "%s %.0f"%[f.state,f.hp])); next(); return true
-	if OS.has_environment("PATHLOG") and fmod(game.clock,1.)<.034: print("[몰기] %.0f %s %s rival %s %s"%[game.clock,n.state,n.title,n.rival.state+str(n.rival.duel)+" %.1f"%n.rival.position.distance_to(n.position) if n.rival else "",beat_at])
+	if OS.has_environment("PATHLOG") and fmod(game.clock,1.)<.034: print("[몰기] %.0f %s %s %s rival %s %s"%[game.clock,n.position.snapped(Vector3.ONE*.1),n.state,n.title,n.rival.state+str(n.rival.duel)+" %.1f"%n.rival.position.distance_to(n.position) if n.rival else "",beat_at])
 	if game.last_one(): stride(Vector3.ZERO); tap("E"); return false
 	var best: Node3D = null; var far := 99.
 	for f: Node3D in game.foes:
