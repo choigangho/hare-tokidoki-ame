@@ -2018,6 +2018,10 @@ def check(d):
     assert under['rows'][-1]==by_id['osm_123167427.0:exit']['rows'][0]
     assert max(row[2] for row in under['rows'])<6.1
     passage=by_id['osm_1306592138.0']
+    bank=np.array(by_id['osm_1306592139.0:1']['rows'])
+    assert np.flatnonzero(bank[:,8]==0).tolist()==list(range(24,30))
+    widths=np.linalg.norm(bank[24:30,3:5]-bank[24:30,5:7],axis=1)
+    assert min(widths)>4.20 and max(widths)<4.25
     assert passage['layer']==-1 and passage['estimated']
     assert passage['rows'][0]==by_id['osm_1306592139.0:1']['rows'][-1]
     assert passage['rows'][-1]==by_id['osm_403822731.0:0']['rows'][0]

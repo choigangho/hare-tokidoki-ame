@@ -77,6 +77,20 @@ def fit(g,nodes,houses):
             e.pop(k,None)
         e.update(steps=sum(r[7] for r in e['rows']),estimated=True,keep_sections=True,
                  source='field: '+source)
+    # Only the last stretch before the passage has two continuous
+    # banks. East of the return at x765.584 the north line bounds a
+    # different lane. West of the landing the house narrows the route.
+    south=LineString([(770.076,512.106),(753.149,515.371)])
+    north=LineString([(765.584,517.216),(750.385,520.375)])
+    rows=upper['rows']
+    for i in range(24,30):
+        row=rows[i]
+        left,right=np.asarray(row[3:7]).reshape(2,2)
+        along=(right-left)*.10
+        cut=LineString([left-along,right+along])
+        rows[i]=s(cut.intersection(south).coords[0],cut.intersection(north).coords[0],
+                  row[2],row[7])
+    g.mark_paired_margins(rows[24:30])
     rail_yards(g,nodes,by)
 
 
