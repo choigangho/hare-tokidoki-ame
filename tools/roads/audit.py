@@ -2146,6 +2146,8 @@ def check_quay(roads):
         panels.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
     surface=sh.union_all(panels)
     assert surface.geom_type=='Polygon' and len(surface.interiors)==9
+    pier=by['osm_890077596.0:1']
+    assert max(ramp_grades(pier['rows'][2:6],pier['side_heights'][2:6]))<.05
     # Check the exposed waterline, including the inset between the two
     # long sections. The last turn at the ferry must have no triangular gap.
     shore=sh.LineString([(726.592,205.656),(729.225,201.387),(790.177,234.046),

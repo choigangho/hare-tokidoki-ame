@@ -366,6 +366,17 @@ def eastern(g,nodes):
 
     _water_edge(by)
 
+    # At the shed the inner kerb travels just 38 cm while the outer
+    # edge runs 3.2 m. DEM1 on the outer corner samples the drop to
+    # water, so retain the quay profile there and fit only the inside.
+    bend=by['596.0:1']
+    banks=[[r[2],r[2]] for r in bend['rows']]
+    for i,z in enumerate((2.586,2.590,2.618),3):
+        banks[i][0]=z
+        bend['rows'][i][2]=round(sum(banks[i])/2,4)
+    bend['side_heights']=banks
+    bend['source']+=' / inner quay DEM1, water edge level estimated'
+
 
 def _water_edge(by):
     """Keep the inland tree strip and follow both quay faces up to the piers."""
