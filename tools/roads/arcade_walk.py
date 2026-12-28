@@ -113,6 +113,29 @@ def connect(g):
     a[5:7]=[117.06,-25.30]
     west.update(paving=[[*a[5:7],a[2]],[115.93,-23.47,a[2]],[*b[5:7],b[2]]],
                 paving_sides=[0,1],source=west['source']+' / N427 N435 GSI 2201 bus apron')
+    # N451: after the last normal hit the old fallback turned south-west
+    # in the middle of the entrance. Follow 2201 to its actual southern
+    # endpoint. Beyond the survey box blend back to the bus loop seam.
+    corner=np.array([123.58,-48.31])
+    south=np.array([126.38,-56.38])
+    i=min(range(len(w)),key=lambda j:np.linalg.norm(w[j][3:5]-corner))
+    assert abs(w[i][0]-117)<1
+    # The rounded pavement nose is visible, its setback is estimated.
+    first=np.array(w[i-3][3:5])
+    last=corner+.17*(south-corner)
+    for r,u in zip(w[i-2:i+4],np.linspace(0,1,7)[1:]):
+        r[3:5]=np.round((1-u)**2*first+2*u*(1-u)*corner+u*u*last,3).tolist()
+        r[8]=1
+    # Allocate the remaining cross-sections by distance on each bank leg.
+    reach=np.linalg.norm(south-last)
+    tail_length=np.linalg.norm(south-w[-1][3:5])
+    cut=i+3+round((len(w)-i-4)*reach/(reach+tail_length))
+    for r,pt in zip(w[i+4:cut+1],np.linspace(last,south,cut-i-2)[1:]):
+        r[3:5]=pt.round(3).tolist()
+    for r,pt in zip(w[cut+1:-1],np.linspace(south,w[-1][3:5],len(w)-cut)[1:-1]):
+        r[3:5]=pt.round(3).tolist()
+        r[8]=1
+    west['source']+=' / N451 GSI 2201, rounded nose and southern continuation estimated'
     kerb=np.array(t+w+by['road52:1']['rows'][1:])
     line=LineString(kerb[:,5:7])
     ref=LineString(kerb[:,:2])

@@ -2333,6 +2333,12 @@ def check(d):
     surface=sh.union_all([*bands(incoming),*bands(outgoing)])
     assert turn['shared_start'] and len(turn['rows'])==2
     assert surface.covers(bands(turn)[0])
+    bank=np.array(incoming['rows'])[:,3:5]
+    nose=bank[(bank[:,1]>-50.5)&(bank[:,1]<-46.9)]
+    vec=np.diff(nose,axis=0)
+    assert len(nose)>=7 and np.max(np.abs(np.diff(np.unwrap(np.arctan2(vec[:,1],vec[:,0])))))<np.deg2rad(16)
+    assert [126.38,-56.38] in bank.tolist()
+    assert surface.covers(sh.Point(125,-55)) and not surface.covers(sh.Point(126,-54))
     check_gate(by_id)
     assert by_id['LN126']['steps']==0 and by_id['east-door']['steps']==14
     door=np.array(by_id['east-door']['rows'])
