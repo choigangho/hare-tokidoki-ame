@@ -165,7 +165,7 @@ func shot(run: Callable) -> void:
 ## 걸어가서 서기
 func walk_to(p: Vector3,turn: float) -> Array:
 	var from := {}
-	return [clampf(game.nagi.position.distance_to(p)/1.3,.25,2.4),func() -> void: from.p = game.nagi.position; from.y = game.nagi.yaw; game.nagi.puppet.use("Walk_Loop",.2,1.),func(x: float,_d: float) -> void:
+	return [clampf(game.nagi.position.distance_to(p)/1.3,.25,2.4),func() -> void: from.p = game.nagi.position; from.y = game.nagi.yaw; game.nagi.puppet.walk(1.2),func(x: float,_d: float) -> void:
 		var n: Node3D = game.nagi; n.position = from.p.lerp(p,x)
 		var way := atan2(p.x-from.p.x,p.z-from.p.z)
 		n.yaw = lerp_angle(lerp_angle(from.y,way,minf(1.,x*4.)),turn,smoothstep(.6,1.,x)) if from.p.distance_to(p)>.3 else lerp_angle(from.y,turn,x)

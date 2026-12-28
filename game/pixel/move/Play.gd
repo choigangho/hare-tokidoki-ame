@@ -55,6 +55,9 @@ func _ready() -> void:
 	if "--kick" in args:
 		kick_view.call_deferred()
 		return
+	if "--walk" in args:
+		walk_view.call_deferred(args[args.find("--walk")+1])
+		return
 	if "--play" in args:
 		pilot = preload("res://pixel/move/Pilot.gd").new(); pilot.game = self; add_child(pilot); pilot.begin(args[args.find("--play")+1])
 	else: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -100,6 +103,27 @@ func kick_view() -> void:
 			if x>=nagi.Bout.INSTEP+.012 and hold>0.: hold -= d; kick_at(n,f,x,.0); continue
 			x += d*v[4]; kick_at(n,f,x,d*v[4])
 		for i in 8: await get_tree().process_frame
+	get_tree().quit()
+
+## 걸음만 앞이나 옆에서 본다. 옆에서는 왼쪽이 옛 걸음, 오른쪽이 지금 걸음. move.py walk:front, walk:side
+func walk_view(from: String) -> void:
+	set_process(false); help(false); over.visible = false; nagi.visible = false; nagi.apron.visible = false; life.visible = false
+	var them := []
+	for i in (1 if from=="front" else 2):
+		var n: Node3D = preload("res://pixel/move/Nagi.gd").new(); n.game = self; add_child(n); n.set_process(false); n.yaw = 0.; n.rotation.y = 0.; them.append(n); n.position = Vector3(0,0,-9.+i*1.7)
+	yard.get_children().filter(func(c: Node) -> bool: return c is DirectionalLight3D)[0].rotation_degrees = Vector3(-48,-60,0)
+	var v := 1.12 if from=="side" else .662      # 앞에서는 견줄 장면에 맞춰 한 걸음을 1초로
+	for k in 200:
+		await get_tree().process_frame
+		for i in them.size():
+			var n: Node3D = them[i]
+			if i==0 and them.size()==2: n.puppet.use("Walk_Loop",0.,v/1.42)
+			else: n.puppet.walk(1.12,0.); n.puppet.rate *= v/1.12
+			if k==0 and from=="front": n.puppet.at = .5
+			n.position.z += v/30.; n.puppet.tick(1./30.); n.apron.tick(1./30.)
+		var p: Vector3 = them[0].position
+		if from=="front": cam.fov = 17.; cam.look_at_from_position(p+Vector3(-.6,1.15,8.),p+Vector3(0,.93,0))
+		else: cam.fov = 30.; cam.look_at_from_position(p+Vector3(-5.6,1.2,.85),p+Vector3(0,.93,.85))
 	get_tree().quit()
 
 func kick_at(n: Node3D,f: Node3D,x: float,d: float) -> void:

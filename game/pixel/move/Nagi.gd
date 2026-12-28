@@ -190,7 +190,7 @@ func aim(way: Vector3) -> void:
 func roam(delta: float) -> void:
 	var way: Vector3 = game.stick()
 	var fast: bool = game.held("run")
-	var top := 0. if way.length()<.15 else ((5.6 if fast else (3.6 if game.fighting and not calm else 1.6 if game.fighting else 1.75))*minf(1.,way.length()))
+	var top := 0. if way.length()<.15 else ((5.6 if fast else (3.6 if game.fighting and not calm else 1.12 if game.fighting else 1.45))*minf(1.,way.length()))
 	var v := way.normalized()*top if way.length()>.15 else Vector3.ZERO
 	var k := 1.-exp(-delta*(11. if top>0. else 14.))
 	speed.x = lerpf(speed.x,v.x,k); speed.z = lerpf(speed.z,v.z,k)
@@ -198,7 +198,7 @@ func roam(delta: float) -> void:
 	if top>0.:
 		var was := yaw
 		yaw = lerp_angle(yaw,atan2(way.x,way.z),1.-exp(-delta*(6. if calm and game.fighting else 11.)))
-		puppet.lean = puppet.lean.lerp(Vector3(.03*s*.5,0,clampf(angle_difference(was,yaw)/maxf(delta,.001)*-.035*s*.2,-.3,.3)),1.-exp(-delta*8.))
+		puppet.lean = puppet.lean.lerp(Vector3(.015*maxf(0.,s-2.),0,clampf(angle_difference(was,yaw)/maxf(delta,.001)*-.035*s*.2,-.3,.3)),1.-exp(-delta*8.))
 	else: puppet.lean = puppet.lean.lerp(Vector3.ZERO,1.-exp(-delta*8.))
 	if s<.25:
 		if game.fighting and not calm:
@@ -209,14 +209,14 @@ func roam(delta: float) -> void:
 			var b := sin(game.clock*3.4)
 			puppet.pose[1] += b*.014-.01; puppet.pose[13] += b*.014; puppet.pose[16] += b*.01
 		else: puppet.use("Idle_Loop",.25)
-	elif s<2.5: puppet.use("Walk_Loop",.2,s/1.42)
+	elif s<2.5: puppet.walk(s)
 	elif s<4.6: puppet.use("Jog_Fwd_Loop",.18,s/3.7)
 	else: puppet.use("Sprint_Loop",.18,s/6.2)
 	steps(delta,s)
 
 func steps(delta: float,s: float) -> void:
 	if s<.4: return
-	foot += delta*s/(.72 if s<2.5 else (1.25 if s<4.6 else 1.75))
+	foot += delta*s/(puppet.pace if s<2.5 else (1.25 if s<4.6 else 1.75))
 	if int(foot)!=last_step:
 		last_step = int(foot)
 		game.sound("step",position,-22.+minf(s,6.)*1.6+(9. if calm and game.fighting else 0.),game.dice.randf_range(.9,1.1))
@@ -320,7 +320,7 @@ func finisher(f: Node3D) -> void:
 			var e := clampf(x/1.75,0.,1.)
 			position = from.lerp(stand,e); position.y = floor_y()
 			yaw = lerp_angle(turn0,turn1,smoothstep(0.,.35,x))
-			if x<1.75: puppet.use("Walk_Loop",.2,1.05); steps(delta,1.5)
+			if x<1.75: puppet.walk(1.54); steps(delta,1.54)
 			else:
 				if not puppet.keyed: puppet.hold(.25)
 				puppet.pose = Moves.still(Moves.REST)
@@ -375,8 +375,8 @@ func finisher(f: Node3D) -> void:
 				game.blown(f)
 			if k>1.02:                         # 몸을 세우며 다시 등을 돌리고, 팔을 내린 채 걸어간다
 				yaw = turn1+deg_to_rad(lerpf(218.,360.,smoothstep(1.02,1.6,k)))
-				puppet.use("Walk_Loop",.4,1.02); position += way*1.45*delta*smoothstep(1.35,1.75,k); position.y = floor_y(); steps(delta,1.45)
-			if k>3.7: pour(0.); state = "free"; speed = way*1.4}
+				puppet.walk(1.1,.4); position += way*1.1*delta*smoothstep(1.35,1.75,k); position.y = floor_y(); steps(delta,1.1)
+			if k>3.7: pour(0.); state = "free"; speed = way*1.1}
 
 ## 덩치가 몸을 던지듯 숙이며 주먹을 뻗는다(x 0~1). 그래서 머리가 발등 높이로 내려온다
 func lunge(x: float,into: PackedFloat32Array) -> void:

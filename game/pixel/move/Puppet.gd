@@ -7,6 +7,8 @@ const SLOTS := {"hip":0,"rot":3,"spine":6,"head":9,"lh":12,"rh":15,"lf":18,"rf":
 const WIDE := 48
 const STAND := {"hip":[0,.9,0],"rot":[0,0,0],"spine":[0,0,0],"head":[0,0,0],"lh":[.26,-.5,.08],"rh":[-.26,-.5,.08],"lf":[.11,0,0],"rf":[-.11,0,0],
 	"le":[.5,-.4,-1],"re":[-.5,-.4,-1],"lk":[.15,0,1],"rk":[-.15,0,1],"lt":[0,0,0],"rt":[0,0,0],"air":[0],"fist":[.4],"tip":[0,0,0],"point":[0]}   # point: 오른발이 땅이 아니라 정강이를 따라간다(발등을 펴고 찰 때)
+## 가드를 내리고 뚜벅뚜벅 걷는 걸음. at 이 1 가면 두 걸음이다. walk(속도)로 부른다
+const STROLL := "Stroll"
 const CHEST := Vector3(0,1.44,-.03)
 static var source: Node3D
 static var library := {}
@@ -21,6 +23,7 @@ var turns: Array[Quaternion] = []       # 지금 자세(뼈마다 제자리 회�
 var hips := Vector3.ZERO
 var old: Array[Quaternion] = []
 var old_hips := Vector3.ZERO
+var pace := .64                         # 한 걸음의 길이(m)
 var fade := 0.
 var fade_all := .1
 var clip := "Idle_Loop"
@@ -70,6 +73,7 @@ func _ready() -> void:
 	hips = rest_local[bone.pelvis].origin
 	old_hips = hips
 	for name in player.get_animation_list(): length[name] = player.get_animation(name).length
+	length[STROLL] = 1.
 
 func has_clip(name: String) -> bool: return length.has(name)
 
@@ -81,7 +85,7 @@ func use(name: String,blend := .18,speed := 1.,again := false,from := 0.) -> voi
 	keyed = false
 	clip = name
 	at = from
-	loops = name.ends_with("_Loop") or name=="Sword_Idle"
+	loops = name==STROLL or name.ends_with("_Loop") or name=="Sword_Idle"
 
 ## 열쇠 자세로 옮긴다. 자세 값은 부르는 쪽이 pose 에 넣는다.
 func hold(blend := .07) -> void:
@@ -94,12 +98,40 @@ func cut(blend: float) -> void:
 	fade = blend
 	fade_all = maxf(blend,.0001)
 
+func walk(speed: float,blend := .2) -> void:
+	pace = clampf(lerpf(.64,.8,(speed-1.05)/.5),.5,.86)
+	use(STROLL,blend,speed/(pace*2.))
+
+## 등과 고개는 곧게, 어깨는 수평으로 두고 팔은 몸에서 조금 떼어 늘어뜨린 채 거의 흔들지 않는다.
+## 두 발은 한 줄 위를 밟는다. 뒤꿈치부터 닿고, 디딘 쪽으로 골반만 살짝 실린다.
+func stroll(x: float) -> void:
+	fill(pose,STAND)
+	var far := pace/.64
+	var wave := cos(x*TAU)                 # 1 이면 왼발이 앞, -1 이면 오른발이 앞
+	for s in 2:
+		var q := fposmod(x+.5*s,1.)
+		var side := 1. if s==0 else -1.
+		var z: float; var y := 0.; var toe: float
+		if q<.6:                           # 디딘 발: 몸이 지나가는 만큼 뒤로
+			z = .33*far-pace*2.*q
+			toe = lerpf(-.34,0.,smoothstep(0.,.1,q))+.85*smoothstep(.36,.6,q)
+		else:
+			var e := (q-.6)/.4
+			z = lerpf(.33*far-pace*1.2,.33*far,e*e*(3.-2.*e)*.7+e*.3); y = .035*sin(e*PI)
+			toe = lerpf(.85,-.34,smoothstep(.05,.8,e))
+		y += .14*sin(maxf(toe,0.))+.05*sin(maxf(-toe,0.)); z += .14*(1.-cos(toe))
+		fill(pose,{"lf" if s==0 else "rf":[side*.03,y,z],"lt" if s==0 else "rt":[toe,side*.13,0],"lk" if s==0 else "rk":[side*.22,0,1]})
+	var load := sin(x*TAU-.25)             # 왼발에 실렸을 때 1
+	fill(pose,{"hip":[load*.022,.886-(pace-.64)*.24-.011*far*cos(x*TAU*2.-.3),0.],"rot":[-.01,-wave*.06,-load*.022],"spine":[-.02,wave*.04,load*.014],"head":[.02,wave*.01,0],
+		"lh":[.3,-.535,-wave*.045],"rh":[-.3,-.535,wave*.045],"le":[.35,0,-1],"re":[-.35,0,-1],"fist":[.4]})
+
 func over() -> bool: return not keyed and not loops and at>=length[clip]-.02
 
 func tick(delta: float) -> void:
 	at += delta*rate
 	var full: Array[Transform3D] = []
 	if keyed: full = shape()
+	elif clip==STROLL: stroll(fposmod(at,1.)); full = shape()
 	else:
 		var long: float = length[clip]
 		var now := fposmod(at,long) if loops else clampf(at,0.,long-.001)
