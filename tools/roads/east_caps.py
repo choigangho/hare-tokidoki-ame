@@ -94,4 +94,9 @@ def fit(g,nodes):
     down=profile([ring[1],[432.056,417.81],r[j][3:5]],
                  [ring[2],[430.536,416.891],r[j][5:7]],
                  [(0,46.765,0),(1.96,45.48,8),(3.55,44.38,7),(5.21,43.27,7)])
+    # Follow the narrowing below the last lip, between the two
+    # mapped margins, until the guide rejoins the lower stair.
+    for row in r[j+1:]:
+        if row[1]<411.5:break
+        row[:2]=np.round((np.array(row[3:5])+row[5:7])/2,3).tolist()
     tee('bend444',road,[429.94,419.84,46.765],ring,r[:i],down+r[j+1:],side)

@@ -114,6 +114,17 @@ def fit(g,nodes):
         s([694.63,447.42],[695.58,449.71],18.616),
         s([693.07,448.22],[694.60,450.38],18.616),
         lip[:3]+lip[5:7]+lip[3:5]+[0,1]]
+    # The north bank indents by the shelf at x705. Walk straight
+    # across this recess to the last riser rather than following it.
+    bank=exit_path['rows']
+    axis=next(r[:2] for r in bank if r[0]<711)
+    delta=np.subtract(bank[-4][:2],axis)
+    for r in bank[:-4]:
+        if r[0]>=axis[0]:continue
+        across=np.subtract(r[5:7],r[3:5])
+        t,u=np.linalg.solve(np.column_stack([delta,-across]),np.subtract(r[3:5],axis))
+        assert 0<t<1 and .15<u<.85
+        r[:2]=np.round(axis+t*delta,3).tolist()
     # The GSI north lane is not marked as stairs. The nine old
     # risers at 4–6 m intervals were a result of end-to-end relief.
     z=PchipInterpolator([485,489,496,502,511,522,530,536.7],

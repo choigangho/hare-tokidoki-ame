@@ -113,6 +113,11 @@ def fit(g,nodes):
         (618.16,557.32,618.30,554.38,46.64),
         (620.08,556.92,620.14,554.40,45.586)],[0,6,11,17])+
         [cut(620.19,556.90,620.22,554.40,45.586)],'ridge flight')
+    # The inherited OSM guide jumps sideways at the join with the
+    # surveyed stair. Keep the lips and centre the walk between them.
+    for r in ridge['rows'][:20]:
+        if 535.4 < r[1] < 538.1:
+            r[:2]=np.round((np.array(r[3:5])+r[5:7])/2,3).tolist()
     put(ridge,ridge['rows'][:20]+flight([
         (604.31,538.52,607.05,537.53,51.984),
         (606.32,543.20,609.08,542.72,50.98),

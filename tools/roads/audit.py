@@ -1228,6 +1228,8 @@ def check_hill626(by):
     link=by['osm_665815456.0:1']
     fork=by['hill626:shoulder']
     assert fork['nodes'][0]==by['osm_973877530.0']['nodes'][1]==by['hill626:hollow']['nodes'][1]
+    run=np.array(by['ridge:north']['rows'][12:22])
+    assert np.max(np.linalg.norm(run[:,3:5]+run[:,5:7]-2*run[:,:2],axis=1))<.004
     assert fork['nodes'][1]==by['ridge:north']['nodes'][1]==link['nodes'][0]
     assert link['nodes'][1]==south['nodes'][0]==by['osm_683812575.0']['nodes'][0]
     for e in (climb,tail,porch,path,east,north,south,link,fork,by['hill626:hollow'],
@@ -1609,6 +1611,11 @@ def check_ridge427(by):
     faces=[]
     branches=[by['F012:'+key] for key in ('approach','link','garden','grove','slope','gate')]
     approach,link,garden,grove,slope,gate=branches
+    for road,lo,hi in [(by['bend444:out'],21,35),(by['osm_234829115.0:2'],-10,-1)]:
+        v=np.diff(np.array(road['rows'][lo:hi])[:,:2],axis=0)
+        assert np.max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.deg2rad(20)
+    heel=np.array(slope['rows'][:6])
+    assert np.all(heel[0,[0,3,5]]==370) and np.all(np.diff(heel[:,[0,1,3,5]],axis=0)>0)
     assert slope['nodes'][1]==gate['nodes'][0]==approach['nodes'][0]
     assert approach['nodes'][1]==garden['nodes'][0]==link['nodes'][0]
     assert link['nodes'][1]==grove['nodes'][0]==high['nodes'][0]

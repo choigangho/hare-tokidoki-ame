@@ -3,6 +3,7 @@ import numpy as np
 from shapely.geometry import LineString
 from east_fork572 import landing
 from field import section
+from east_switchback import relocate
 
 
 def profile(left,right,marks):
@@ -53,7 +54,14 @@ def fit(g,nodes):
                   [b,[371.103,385.912],[373.034,389.982],[373.717,395.635],porch[3]],
                   [(0,59.934,0),(2,59.75,0),(5.7,59.25,0),(7.7,58.86,0),
                    (10.3,58.21,0),(12.4,57.41,0),(14.45,56.83,0)])
-    entry=edge('slope',east['nodes'][0],gate,[old[0]]+south[:-1],'grooved paving F017 h180')
+    # The two 2221 margins cross the survey boundary at different
+    # stations. Clip them separately and keep the guide on the approach.
+    cap=[section([370,387.542],[370,384.836],59.854),
+         section([370.025,387.591],[370.59,385.412],59.827,center=[370.3,386.482]),
+         section([370.075,387.69],[371.103,385.912],59.797,center=[370.593,386.854])]
+    relocate(g,nodes,east['nodes'][0],cap[0][:3])
+    entry=edge('slope',east['nodes'][0],gate,cap+south[4:-1],
+               'grooved paving F017 h180, x370 boundary DEM1')
     # Cut at x=370, not at the end of the stairs outside this survey.
     side=[section([371.01,399.536],[370.92,400.625],56.83),
           section([370.80,399.534],[370.71,400.613],56.98,1),
