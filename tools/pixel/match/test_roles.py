@@ -5,7 +5,7 @@ import unittest
 import numpy as np
 
 from bones import joints, skeleton
-from roles import PRIMARY, path, validate
+from roles import HEAD_REGIONS, PRIMARY, path, validate
 
 
 def read(code):
@@ -18,16 +18,82 @@ class RolesTest(unittest.TestCase):
             with self.subTest(code=code):
                 validate(code, read(code))
 
-    def test_foreground_and_reverse(self):
-        for code, excluded in [
-            ("029", range(184, 202)), ("159", range(14, 26)),
-            ("167", range(53, 122)), ("189", range(24)),
+    def test_excluded_people(self):
+        for code, start, end in [
+            ("006", 297, 341), ("024", 35, 50), ("029", 184, 201),
+            ("029", 247, 318), ("031", 162, 329), ("035", 0, 55),
+            ("035", 111, 124), ("036", 340, 354), ("046", 257, 313),
+            ("103", 9, 59), ("114", 77, 180), ("116", 110, 198),
+            ("157", 212, 261), ("167", 53, 121), ("189", 0, 22),
+            ("219", 166, 182),
+        ]:
+            with self.subTest(code=code, start=start):
+                t = read(code)
+                self.assertTrue(set(t["source"]).isdisjoint(range(start, end+1)))
+                t["source"][-1] = start
+                with self.assertRaises(ValueError):
+                    validate(code, t)
+
+    def test_wrong_actor_in_valid_frame(self):
+        t = read("195")
+        i = t["source"].index(77)
+        t["n"][i], t["f"][i] = t["f"][i], t["n"][i]
+        with self.assertRaisesRegex(ValueError, "좌우"):
+            validate("195", t)
+        for code, (start, _, axis, *_) in HEAD_REGIONS.items():
+            with self.subTest(code=code):
+                t = read(code)
+                frame = t["source"].index(start)
+                t["n"][frame][0 if axis == 0 else 4] += 5
+                with self.assertRaisesRegex(ValueError, "화면 위치"):
+                    validate(code, t)
+
+    def test_multiple_people_in_frame(self):
+        # 200×112 기준. 전경 인물, 아래 매달린 사람, 왼쪽 전투원으로 옮겨가지 않는다.
+        for code, start, end, axis, lo, hi in [
+            ("006", 276, 296, 0, 0, 61),
+            ("037", 61, 145, 1, 10, 39),
+            ("209", 0, 254, 0, 135, 159),
         ]:
             t = read(code)
-            self.assertTrue(set(t["source"]).isdisjoint(excluded))
-            t["source"][-1] = excluded.start
+            points = joints(t, "n", [200, 112])
+            selected = [pt["hd"][axis] for frame, pt in zip(t["source"], points)
+                        if start <= frame <= end]
+            self.assertGreaterEqual(min(selected), lo)
+            self.assertLessEqual(max(selected), hi)
+
+    def test_approach_from_left(self):
+        t = read("195")
+        n, f = [joints(t, who, [200, 112]) for who in "nf"]
+        for a, b in zip(n, f):
+            if b:
+                self.assertGreater(a["hd"][0], b["hd"][0])
+        # 77번 접촉 전후의 화면상 두 손 거리. 실제 충돌 깊이는 알 수 없다.
+        first = next(frame for frame, a, b in zip(t["source"], n, f)
+                     if b and np.linalg.norm(np.subtract(a["hR"], b["hL"])) < 2)
+        self.assertLessEqual(abs(first - 77), 1)
+        t["f"][t["source"].index(77)] = []
+        with self.assertRaises(ValueError):
+            validate("195", t)
+
+    def test_return_roll_and_cuts(self):
+        self.assertEqual(read("159")["source"], list(range(26)))
+        t = read("040")
+        self.assertEqual([t["source"][i] for i in t["cuts"]], [24, 44, 56, 78, 109, 150, 175])
+        t["cuts"][1] -= 1
+        with self.assertRaises(ValueError):
+            validate("040", t)
+
+    def test_index(self):
+        t = read("169")
+        self.assertAlmostEqual(max(t["index"]), .98)
+        for value in (-.01, 1.01, float("nan")):
+            t["index"][0] = value
             with self.assertRaises(ValueError):
-                validate(code, t)
+                validate("169", t)
+        t["index"].pop()
+        with self.assertRaises(ValueError):
+            validate("169", t)
 
     def test_unknown(self):
         with self.assertRaises(ValueError):
@@ -40,11 +106,12 @@ class RolesTest(unittest.TestCase):
             validate("029", t)
 
     def test_support(self):
-        t = read("089")
-        toe = skeleton(t["n"])["tL"]
-        held = toe[t["source"].index(38):t["source"].index(55)+1]
-        self.assertLess(np.ptp(held, axis=0).max(), 1e-5)
-        np.testing.assert_allclose(held[:, 1], .024, atol=1e-5)
+        for code, start, end in [("089", 38, 55), ("074", 188, 196), ("074", 205, 217)]:
+            t = read(code)
+            toe = skeleton(t["n"])["tL"]
+            held = toe[t["source"].index(start):t["source"].index(end)+1]
+            self.assertLess(np.ptp(held, axis=0).max(), 1e-5)
+            np.testing.assert_allclose(held[:, 1], .024, atol=1e-5)
 
     def test_punch(self):
         points = joints(read("167"), "n", [200, 112])

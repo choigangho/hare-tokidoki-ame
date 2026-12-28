@@ -45,6 +45,14 @@ class StudyTest(unittest.TestCase):
                         with self.subTest(clip=number, actor=who, bone=x+side):
                             np.testing.assert_allclose(measured, length, atol=1e-5)
 
+    def test_rival_only(self):
+        # 두 시험본의 재생 번호에는 첫 장을 한 번 더 둔 길이가 포함된다.
+        for number, start, end in [(13, 32, 34), (20, 103, 110)]:
+            t = read(number)
+            self.assertEqual([j for j, row in enumerate(t["n"]) if not row],
+                             list(range(start, end + 1)))
+            self.assertTrue(all(t["f"][start:end+1]))
+
     def test_support(self):
         groups = {
             127: [(51,132,"L"),(154,178,"L"),(201,204,"L"),

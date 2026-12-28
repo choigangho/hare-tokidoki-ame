@@ -49,6 +49,8 @@ func run() -> void:
 			actor.rotation.y = row[2]
 			actor.puppet.pose = PackedFloat32Array(row.slice(3))
 			actor.puppet.tick(dt)
+			if j == 0 and tape.has("index") and tape.index[i] > 0.:
+				point_up(actor.puppet, tape.index[i])
 		actors[0].apron.visible = actors[0].visible
 		if actors[0].visible:
 			if i==0 or i in tape.get("cuts",[]):
@@ -71,3 +73,19 @@ func run() -> void:
 	var puppet = load("res://pixel/move/Puppet.gd")
 	if is_instance_valid(puppet.source): puppet.source.free()
 	quit()
+
+# 시험 재생에서만 오른손 검지를 편다. 손 전체의 기존 쥐기 값은 유지한다.
+func point_up(puppet: Node3D, amount: float) -> void:
+	var sk: Skeleton3D = puppet.skeleton
+	var hand: int = puppet.bone.hand_r
+	var first: int = puppet.bone.index_01_r
+	var tip: int = puppet.bone.index_03_r
+	for id in [first, puppet.bone.index_02_r, tip]:
+		var rest: Quaternion = sk.get_bone_rest(id).basis.get_rotation_quaternion()
+		sk.set_bone_pose_rotation(id, sk.get_bone_pose_rotation(id).slerp(rest, amount))
+	var axis := sk.get_bone_global_pose(tip).origin - sk.get_bone_global_pose(first).origin
+	if axis.length_squared() < .000001: return
+	var delta := Quaternion.IDENTITY.slerp(Quaternion(axis.normalized(), Vector3.UP), amount)
+	var pose := sk.get_bone_global_pose(hand)
+	pose.basis = Basis(delta) * pose.basis
+	sk.set_bone_global_pose(hand, pose)
