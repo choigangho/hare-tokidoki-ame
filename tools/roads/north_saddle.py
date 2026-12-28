@@ -63,8 +63,7 @@ def fit(g,nodes):
     link['rows'].append(s([214.86,270.365],[213.005,271.01],38.091))
     cap(nodes,link,bottom,2,link['rows'])
     cap(nodes,low,bottom,4,low['rows'][:-1]+[s([213.06,268.995],[215.05,269.36],38.091)])
-    # Compress only the foot of the west stair, leaving its diagonal
-    # upper turn and house approach at their surveyed positions.
+    # Compress the foot of the west stair up to the final full tread.
     flight=next(l for l in world['lanes'] if l['id']=='LN044')['segs'][0]
     # The lower level requires one more rise than the source. Preserve
     # its wider ends, reserving at least 21 cm on the tighter bank.
@@ -77,7 +76,23 @@ def fit(g,nodes):
         y=212.77-.21*i-(3.88-.21*17)*t
         run.append(s([x,268.92+max(0,212.36-x)*.043],
                      [y,270.14+max(0,y-211.85)*.75-max(0,211.85-y)*.0105],r[2],1))
-    join(west,0,run+west['rows'][18:],west['nodes'][1])
+    # The 2221 boundary turns on the landing, not on a diagonal
+    # riser. The lane profile shows one kick above it and then a
+    # continuous incline to the closed end between B1975 and B1981.
+    from east_switchback import relocate
+    run.extend([
+        s([208.466,269.082],[208.494,270.107],40.98,1),
+        s([207.670,269.116],[208.030,270.102],40.98),
+        s([207.310,269.548],[207.821,270.390],41.016),
+        s([206.936,269.997],[207.637,270.642],41.16,1),
+        s([206.487,270.536],[207.221,271.215],41.253),
+        s([205.986,271.137],[206.759,271.850],41.34),
+        s([205.419,271.818],[206.208,272.608],41.425),
+        s([204.425,273.011],[205.904,273.026],41.48)])
+    relocate(g,nodes,west['nodes'][1],run[-1][:3])
+    join(west,0,run,west['nodes'][1])
+    west['steps']=sum(r[7] for r in run)
+    west['source']+=' / DEM1 upper incline and single kick estimated'
     for e in (ramp,link,west):
         for key in ('max_dem_delta','measured_sections','survey_sections','rounded_corners'):
             e.pop(key,None)

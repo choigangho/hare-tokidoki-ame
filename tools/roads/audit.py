@@ -2554,6 +2554,15 @@ def check(d):
     for arm in (high['rows'][1:],low['rows'][:-1]):
         ends=np.array(arm)[:,3:7].reshape(-1,2)
         assert sh.distance(sh.points(ends),banks).max()<.04
+    # LN044: preserve the landing, then one lip and a continuous ramp.
+    head=np.array(by_id['LN044']['rows'][-8:])
+    boundary=sh.box(204,269,209,274)
+    sides=sh.union_all([sh.LineString(l) for l in gsi['2221']
+                        if len(l)>1 and sh.LineString(l).intersects(boundary)])
+    assert sh.distance(sh.points(head[:,3:7].reshape(-1,2)),sides).max()<.02
+    assert head[:,7].tolist()==[1,0,0,1,0,0,0,0] and head[0,2]==head[1,2]
+    assert np.all(np.diff(head[3:,2])>0) and max(ramp_grades(head[3:]))<.15
+    assert np.linalg.norm(head[-1,3:5]-head[-1,5:7])>1.45
     saddle=sh.union_all(forks)
     assert saddle.geom_type=='Polygon' and not saddle.interiors
     assert abs(sum(sh.area(forks))-saddle.area)<1e-6
