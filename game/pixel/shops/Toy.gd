@@ -4,8 +4,8 @@ extends "res://pixel/Shop.gd"
 ## 위층은 어둑한 남빛 방이고, 이 마을을 줄여 만든 모형(town_) 둘레로 기차가 돈다. 벽의 높은 선반으로 도는 기차가 둥근 창을 지난다.
 ## 이 노드의 +z 가 거리, +x 가 동쪽이다.
 const LOT := [-4.,1.5,-1]
-const WALK := [Vector2(-1.25,-1.80),Vector2(-1.25,-4.40),Vector2(-2.40,-4.60),Vector2(-2.40,-7.80),Vector2(.35,-7.85),Vector2(.35,-4.60),Vector2(-2.40,-4.60),Vector2(-2.40,-5.55),Vector2(-3.55,-5.60),Vector2(-3.55,-9.30),Vector2(-2.60,-9.35),Vector2(-2.55,-4.35),Vector2(.95,-4.35),Vector2(.95,-8.80),Vector2(-2.60,-9.30),Vector2(-3.55,-9.30),Vector2(-3.55,-5.60),Vector2(-2.40,-5.50),Vector2(-1.25,-4.50),Vector2(-1.25,-1.80)]
-const FILM := {"clock":1.,"take":[[0.,Vector3(-4.60,1.60,.80),Vector3(-1.10,3.60,-3.40)],[4.5,Vector3(-2.30,1.60,-.10),Vector3(-1.05,4.50,-3.40)],[7.5,Vector3(-1.40,1.60,-1.50),Vector3(-1.20,1.70,-5.00)],[10.,Vector3(-1.25,1.60,-3.20),Vector3(-1.00,1.40,-7.00)],[13.,Vector3(-1.40,1.60,-4.45),Vector3(.40,1.35,-5.60)],[17.,Vector3(.20,1.60,-4.70),Vector3(1.40,1.50,-6.40)],[21.,Vector3(.35,1.60,-6.60),Vector3(-.90,1.15,-6.20)],[25.,Vector3(.30,1.60,-7.70),Vector3(.60,1.25,-9.00)],[29.,Vector3(-1.60,1.60,-7.85),Vector3(-2.80,1.40,-5.40)],[32.5,Vector3(-2.40,1.60,-6.20),Vector3(-3.60,1.40,-5.20)],[34.5,Vector3(-3.30,1.60,-5.55),Vector3(-3.60,1.80,-7.40)],[41.,Vector3(-3.55,4.55,-9.00),Vector3(-2.60,4.50,-9.60)],[43.5,Vector3(-2.75,4.55,-9.30),Vector3(-1.00,4.05,-7.40)],[47.,Vector3(-2.58,4.50,-8.00),Vector3(-.80,3.90,-6.60)],[52.,Vector3(-2.58,4.40,-6.20),Vector3(-.60,3.80,-6.00)],[56.,Vector3(-2.30,4.45,-4.40),Vector3(-.90,3.85,-6.40)],[61.,Vector3(-.30,4.50,-4.35),Vector3(-1.10,4.70,-3.40)],[65.,Vector3(.92,4.50,-4.60),Vector3(-.60,3.80,-6.20)],[71.,Vector3(.95,4.35,-7.00),Vector3(-1.00,3.80,-5.60)]]}
+const WALK := [Vector2(-1.25,-1.80),Vector2(-1.25,-4.40),Vector2(-2.40,-4.60),Vector2(-2.40,-7.80),Vector2(.35,-7.85),Vector2(.35,-4.60),Vector2(-2.40,-4.60),Vector2(-2.40,-5.55),Vector2(-3.55,-5.60),Vector2(-3.55,-9.30),Vector2(-2.60,-9.35),Vector2(-2.55,-4.35),Vector2(.95,-4.35),Vector2(.95,-8.80),Vector2(-2.60,-9.30),Vector2(-3.55,-9.30),Vector2(-3.55,-5.60),Vector2(-2.40,-5.50),Vector2(-1.25,-4.50),Vector2(-1.25,-1.80),Vector2(-4.60,-.40)]
+const FILM := {"clock":1.,"take":[[0.,Vector3(-4.60,1.60,.80),Vector3(-1.10,3.60,-3.40)],[4.5,Vector3(-2.30,1.60,-.10),Vector3(-1.05,4.50,-3.40)],[7.5,Vector3(-1.40,1.60,-1.50),Vector3(-1.20,1.70,-5.00)],[10.,Vector3(-1.25,1.60,-3.20),Vector3(-1.00,1.40,-7.00)],[13.,Vector3(-1.40,1.60,-4.45),Vector3(.40,1.35,-5.60)],[17.,Vector3(.20,1.60,-4.70),Vector3(1.40,1.50,-6.40)],[21.,Vector3(.35,1.60,-6.60),Vector3(-.90,1.15,-6.20)],[25.,Vector3(.30,1.60,-7.70),Vector3(.60,1.25,-9.00)],[29.,Vector3(-2.32,1.60,-7.75),Vector3(-2.80,1.40,-5.40)],[32.5,Vector3(-2.40,1.60,-6.20),Vector3(-3.60,1.40,-5.20)],[34.5,Vector3(-3.30,1.60,-5.55),Vector3(-3.60,1.80,-7.40)],[41.,Vector3(-3.55,4.55,-9.00),Vector3(-2.60,4.50,-9.60)],[43.5,Vector3(-2.75,4.55,-9.30),Vector3(-1.00,4.05,-7.40)],[47.,Vector3(-2.58,4.50,-8.00),Vector3(-.80,3.90,-6.60)],[52.,Vector3(-2.58,4.40,-6.20),Vector3(-.60,3.80,-6.00)],[56.,Vector3(-2.30,4.45,-4.40),Vector3(-.90,3.85,-6.40)],[61.,Vector3(-.30,4.50,-4.35),Vector3(-1.10,4.70,-3.40)],[65.,Vector3(.92,4.50,-4.60),Vector3(-.60,3.80,-6.20)],[71.,Vector3(.95,4.35,-7.00),Vector3(-1.00,3.80,-5.60)]]}
 const ROOM := 1024       # 음반 가게와 같은 층. 열다섯 걸음 넘게 떨어졌다
 const UP := 2048         # 위층. 찻집과 같은 층
 const HALF := 2.70
@@ -17,6 +17,7 @@ const PORCH := [-.52,.48]
 const EYE := Vector3(.20,4.62,0.)      # 둥근 창 한가운데
 const BED := Rect2(-.72,-4.72,2.42,3.36)       # 모형을 올린 상: x, z, 너비, 깊이
 const DECK := .80        # 상의 높이
+const TUNNEL := .66      # 여기부터 산이 선로를 덮는다
 const WAYS := [
 	[-2.7,2.7,.7,.95,0.,0.,0],[-.22,.18,-.85,.95,0.,0.,0],[-1.55,1.8,-1.32,-.72,0.,0.,0],[-1.55,-.95,-4.75,-.72,0.,0.,0],[1.42,1.8,-4.75,-.72,0.,0.,0],[-1.55,1.8,-4.75,-4.30,0.,0.,0],
 	[-2.45,-.95,-2.38,-2.02,0.,0.,0],[-2.45,-2.12,-5.72,-2.10,F2,0.,12],[-2.45,-1.05,-6.05,-5.66,F2,F2,0],[-1.52,-1.05,-6.05,-.72,F2,F2,0],[-1.52,2.35,-1.04,-.72,F2,F2,0],[2.02,2.35,-6.05,-.72,F2,F2,0],[-1.52,2.35,-6.05,-5.05,F2,F2,0]]
@@ -45,8 +46,8 @@ func open_up(town_in: Control,at: Vector3) -> void:
 	town.under.cull_mask |= ROOM|UP
 	storey(1,0.,front_)
 	storey(ROOM,1.2,shop_)
-	storey(UP,1.0,upper_)
-	storey(UP,1.0,town_)
+	storey(UP,1.7,upper_)
+	storey(UP,1.5,town_)
 	rolling()
 	entrance()
 	town.stage = town.street
@@ -205,7 +206,7 @@ func beam(from: Vector3,to: Vector3,angle: float,energy: float,mask: int,casters
 # ---- 거리에서 보이는 겉
 func front_(node: Node3D) -> void:
 	# 위층 비늘판. 둥근 창 둘레는 네모로 비우고 귀를 메운다
-	var r := .70
+	var r := .66
 	wall("om_clap",Vector2(-2.75,0),Vector2(2.75,0),2.80,6.40,[[2.75+EYE.x-r,2.75+EYE.x+r,EYE.y-r,EYE.y+r]])
 	corners("om_clap",Vector3(EYE.x,EYE.y,0.),r,.66)
 	wall("om_dark",Vector2(-2.75,0),Vector2(2.75,0),0.,2.80,[[.24,2.10,.62,2.34],[2.22,3.24,0.,2.30],[3.36,5.26,.62,2.34]])
@@ -265,7 +266,7 @@ func corners(title: String,c: Vector3,r: float,inner: float) -> void:
 		for i in 8:
 			var a := PI*.5*(q+i/8.)
 			var b := PI*.5*(q+(i+1)/8.)
-			for v: Vector3 in [c+k,c+Vector3(cos(b),sin(b),0)*inner,c+Vector3(cos(a),sin(a),0)*inner]:
+			for v: Vector3 in [c+k,c+Vector3(cos(a),sin(a),0)*inner,c+Vector3(cos(b),sin(b),0)*inner]:
 				tool.set_normal(Vector3.BACK)
 				tool.set_tangent(Plane(Vector3.RIGHT,1.))
 				tool.set_uv(Vector2((v.x+2.75)/s.x,(6.40-v.y)/s.y))
@@ -447,6 +448,15 @@ func shop_(_node: Node3D) -> void:
 	for i in 3:
 		bar(Vector3(.36+i*.05,.845,-5.42),Vector3(.40+i*.05,.845,-5.24),.010,"om_iron")
 	once("om_poster",Vector3(.28,2.02,BACK+.02),Vector3.RIGHT,Vector3.DOWN)
+	# 계단 옆 안쪽 벽의 좁은 선반
+	for k in 2:
+		slab("om_wood",Vector3(-.95,1.34+k*.46,BACK+.12),Vector3(1.5,.03,.22))
+		for i in 6:
+			if k==0:
+				kokeshi(Vector3(-1.56+i*.24,1.37,BACK+.13),1.15+.5*float(i%3==0))
+			else:
+				robot(Vector3(-1.56+i*.24,1.83,BACK+.12),dice.randf_range(-.3,.3),(i*3)%5,.95)
+	kits(Vector3(-1.62,.03,BACK+.03),Vector3.RIGHT,Vector3.BACK,1.45,.50)
 	for k in 3:
 		var y := 1.26+k*.42
 		slab("om_wood",Vector3(1.85,y-.03,BACK+.16),Vector3(1.5,.03,.28))
@@ -513,7 +523,7 @@ func upper_(_node: Node3D) -> void:
 	wall("om_night",Vector2(HALF,BACK),Vector2(HALF,Z),F2,TOP)
 	wall("om_night",Vector2(-HALF,BACK),Vector2(HALF,BACK),F2,TOP)
 	# 둥근 창이 난 앞벽
-	var r := .70
+	var r := .66
 	wall("om_night",Vector2(HALF,-.04),Vector2(-HALF,-.04),F2,TOP,[[HALF-EYE.x-r,HALF-EYE.x+r,EYE.y-r,EYE.y+r]])
 	for q in 4:
 		for i in 8:
@@ -552,25 +562,29 @@ func upper_(_node: Node3D) -> void:
 	kits(Vector3(.75,F2+.02,BACK+.03),Vector3.RIGHT,Vector3.BACK,1.7,.76)
 	town.lamp(Vector3(.46,F2+1.40,-5.10),"ffc478",.75,1.7)
 	town.lamp(Vector3(-2.2,F2+1.9,-5.9),"ffb870",.5,2.2)
-	for k: Array in [[-.15,-2.2],[1.0,-3.9]]:      # 모형을 비추는 갓등 둘
+	town.lamp(Vector3(.3,TOP-.45,-.95),"ffb870",.6,2.0)
+	for k: Array in [[-.15,-2.2],[.45,-3.75]]:      # 모형을 비추는 갓등 둘
 		slab("om_iron",Vector3(k[0],TOP-.62,k[1]),Vector3(.012,.62,.012))
 		town.loose("om_lamp",Vector3(k[0],TOP-.86,k[1]))
-		town.lamp(Vector3(k[0],TOP-.90,k[1]),"ffc890",.75,2.5)
+		town.lamp(Vector3(k[0],TOP-.90,k[1]),"ffc890",1.05,3.4)
 	# 둥근 창으로 드는 저녁볕
 	disc_ = beam(Vector3(-2.6,7.0,5.0),Vector3(.55,F2+.9,-2.1),13.,6.,UP,UP)
 
 # ---- 이 마을을 줄인 모형. 바다에서 산까지 턱을 지어 오른다
 func ground_at(x: float,z: float) -> float:
 	# x 0~1 은 서에서 동, z 0~1 은 바다에서 산
+	if z<TUNNEL and absf(x-.5)>.385:      # 양쪽 가장자리로 선로가 지나간다. 그 뒤는 굴
+		return 0.
 	var t := clampf((z-.24)/.76,0.,1.)
 	var k := floorf(t*6.+.35*sin(x*7.)+.2*sin(x*17.))/6.
-	return maxf(k,0.)*(.40+.12*sin(x*4.+1.))
+	k -= floorf(maxf(z-.86,0.)*24.)/8.      # 산등성이 너머는 다시 낮아진다
+	return maxf(k,.42 if z>TUNNEL and absf(x-.5)>.36 else 0.)*(.42+.12*sin(x*4.+1.))
 
 func town_(_node: Node3D) -> void:
 	var o := Vector3(BED.position.x,F2+DECK,BED.end.y)
 	var w := BED.size.x
 	var d := BED.size.y
-	slab("om_wood",Vector3(BED.get_center().x,F2+DECK-.16,BED.get_center().y),Vector3(w+.06,.18,d+.06))
+	slab("om_wood",Vector3(BED.get_center().x,F2+DECK-.16,BED.get_center().y),Vector3(w+.06,.155,d+.06))
 	for x: float in [BED.position.x+.08,BED.end.x-.08]:
 		for z: float in [BED.position.y+.08,BED.end.y-.08]:
 			slab("om_dark",Vector3(x,F2,z),Vector3(.09,DECK-.16,.09))
@@ -594,31 +608,49 @@ func town_(_node: Node3D) -> void:
 			var near_ := ground_at(u,(j-.5)/NZ) if j>0 else 0.
 			if h-near_>.001 or j==int(.20*NZ)+1:
 				town.face("om_stone",p+Vector3(0,0,cz),Vector3.RIGHT,Vector3.DOWN,Vector2(cx,maxf(h-near_,.02)),Vector2(i*cx,0.))
+			var far_ := ground_at(u,v+1./NZ) if j<NZ-1 else -.02
+			if h-far_>.001:
+				town.face("om_stone" if j<NZ-1 else "om_dark",p+Vector3(cx,0,0),Vector3.LEFT,Vector3.DOWN,Vector2(cx,h-far_),Vector2(i*cx,0.))
 			for side: float in [-1.,1.]:
-				var other := ground_at(u+side/NX,v)
-				if h-other>.001:
+				var rim: bool = i==(0 if side<0. else NX-1)
+				var other := -.02 if rim else ground_at(u+side/NX,v)
+				if rim:      # 상의 옆면. 산 모양대로 오려 낸 판자
+					var q := p+(Vector3.ZERO if side<0. else Vector3(cx,0,cz))
+					town.face("om_dark",q,Vector3.BACK if side<0. else Vector3.FORWARD,Vector3.DOWN,Vector2(cz,h-other),Vector2(j*cz,0.))
+				elif h-other>.001:
 					if side<0.:
 						town.face("om_stone",p,Vector3.BACK,Vector3.DOWN,Vector2(cz,h-other),Vector2(j*cz,0.))
 					else:
 						town.face("om_stone",p+Vector3(cx,0,cz),Vector3.FORWARD,Vector3.DOWN,Vector2(cz,h-other),Vector2(j*cz,0.))
+	# 굴 어귀. 돌을 두른 검은 구멍
+	for x: float in [o.x+.16,o.x+w-.16]:
+		var q := Vector3(x,o.y+.02,o.z-d*(floorf(TUNNEL*NZ+.5)/NZ)+.004)
+		for i in 10:
+			var a := PI*i/10.
+			var b := PI*(i+1)/10.
+			sheet_("om_iron",q+Vector3(0,.05,0),q+Vector3(cos(a)*.052,.06+sin(a)*.052,0),q+Vector3(cos(b)*.052,.06+sin(b)*.052,0),q+Vector3(0,.05,0))
+			bar(q+Vector3(cos(a)*.060,.06+sin(a)*.060,.004),q+Vector3(cos(b)*.060,.06+sin(b)*.060,.004),.018,"om_house0")
+		slab("om_iron",q+Vector3(0,0,-.002),Vector3(.104,.062,.004))
+		for k: float in [-.06,.06]:
+			slab("om_house0",q+Vector3(k,0,.004),Vector3(.018,.06,.018))
 	deck("om_sea",o.x,o.x+w,o.z-d*.205,o.z,o.y+.006)
 	# 집. 턱마다 거리를 보고 앉는다
 	var put := 0
-	for n in 900:
-		if put>=150:
+	for n in 2400:
+		if put>=230:
 			break
 		var u := dice.randf_range(.04,.96)
 		var v := dice.randf_range(.30,.97)
-		if absf(fposmod(u*3.1+v*.7,1.)-.5)<.10 or v>.60+.36*sin(u*3.):
+		if absf(fposmod(u*3.1+v*.7,1.)-.5)<.10 or v>.70+.26*sin(u*3.):
 			continue
-		var s := dice.randf_range(.8,1.25)
+		var s := dice.randf_range(.62,1.)
 		var p := o+Vector3(u*w,ground_at(u,v)+.022,-v*d)
 		if absf(p.x-o.x-.16)<.13 or absf(p.x-o.x-w+.16)<.13 or absf(-v*d+.55)<.16 or absf(-v*d+d-.16)<.13 or not free_(p,.105*s):
 			continue
 		spots_.append([p,.105*s])
 		cot(p,s,dice.randi()%6,dice.randf()<.3)
 		put += 1
-	for n in 420:
+	for n in 700:
 		var u := dice.randf_range(.02,.98)
 		var v := dice.randf_range(.27,.99)
 		var p := o+Vector3(u*w,ground_at(u,v)+.02,-v*d)
