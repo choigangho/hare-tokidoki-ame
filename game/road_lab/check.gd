@@ -413,7 +413,7 @@ func run() -> void:
 	# physical strip, including short branches and dead ends.
 	var margin_count := 0
 	for edge in lab.edges:
-		if edge.has("on_paving") and edge.on_paving != "station:plaza":
+		if edge.has("on_paving") and edge.on_paving not in ["station:plaza","station:crosswalk"]:
 			continue
 		for side in [.15,.85]:
 			var margin := margin_path(edge,side,by_id)
@@ -1361,6 +1361,14 @@ func run() -> void:
 			plaza_route.reverse()
 	# Leave the south doors, cross the plaza off the guide and walk
 	# both towards the bus bay and along the outer edge of the forecourt.
+	var parking_path := PackedVector3Array([Vector3(215,2.319,55.75),
+			Vector3(222.7,2.308,51.6),Vector3(227.3,2.274,43.9),Vector3(232,2.24,36.1)])
+	for direction in 2:
+		turns += 1
+		if not walk_path(parking_path):
+			fails += 1
+			print("PARKING KERB BLOCK ",direction)
+		parking_path.reverse()
 	var forecourt: Dictionary = by_id["station:plaza"]
 	for target in [by_id["park:exit"].rows[-2],by_id["w558519991-0"].rows[-3]]:
 		var south_path := PackedVector3Array([lab.point(by_id["station-s"].rows[-4]),

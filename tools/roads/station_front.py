@@ -289,3 +289,35 @@ def south_square(edges,nodes):
                       source=source,nodes=[hall['nodes'][1],walk['nodes'][0]],rows=rows,
                       on_paving='station:plaza',paving=ring,paving_center=hub,
                       paving_sides=[1,2,5,6,7,8,9,10,11]))
+
+
+def bus_corner(edges):
+    """N460/462. The road axis dips south of the clip but the shop
+    sidewalk and the north end of the crossing remain inside it."""
+    import numpy as np
+    by={e['id']:e for e in edges}
+    if 'w123167252-1' not in by:return
+    west,east=by['w123167252-0'],by['w123167252-1']
+    a,b=west['rows'][-1],east['rows'][-1]
+    # Reuse every cut along road52's rounded kerb. The narrow corner
+    # at B2414 is an estimate, not an extension through the storefront.
+    lip=[r[3:5]+[r[2]] for r in by['road52:0']['rows'] if 125.7<r[3]<=126.38 and -56.38<=r[4]<=-54.55]
+    assert len(lip)==4
+    ring=lip[::-1]+[[126.61,-54.29,2.87],[127.47,-54.21,2.86],
+                   [128.32,-54.30,2.85],[129.55,-54.52,2.83],
+                   [130.53,-54.52,2.82],[131.4,-54.38,2.80],
+                   [134.05,-53.65,2.76],b[5:7]+[b[2]],b[3:5]+[b[2]],
+                   [138.02,-56.,2.73],[134.05,-56.,2.76],[130.53,-56.,2.82]]
+    route=np.array([a[:3],[120.5,-55.80,2.875],[124.,-55.53,2.875],
+                    [126.4,-55.25,2.874],[128.32,-55.20,2.85],
+                    [130.53,-55.24,2.82],[132.,-55.18,2.795],
+                    [134.05,-55.,2.76],[136.,-55.03,2.744],
+                    [137.46,-55.36,2.73],b[:3]])
+    v=np.gradient(route[:,:2],axis=0)
+    n=v[:,::-1]*[-1,1]*.37/np.linalg.norm(v,axis=1)[:,None]
+    rows=[section(p[:2]+q,p[:2]-q,p[2]) for p,q in zip(route,n)]
+    east['flush_end']=True
+    edges.append(dict(id='station:crosswalk',nodes=[west['nodes'][1],east['nodes'][1]],
+                      kind='골목',layer=0,estimated=True,steps=0,rows=rows,
+                      source='field: N460/462 and GSI 2201, sidewalk extent and slope estimated',
+                      on_paving='station:crosswalk',paving=ring,paving_sides=[*range(3,11),12,13,14,15]))

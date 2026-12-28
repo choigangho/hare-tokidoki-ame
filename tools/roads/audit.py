@@ -2460,7 +2460,7 @@ def check(d):
         assert surface.buffer(.001).covers(sh.union_all(bands(by_id[k]))),k
     for e in roads:
         if 'on_paving' in e:
-            assert e['on_paving'] in (head,'station:plaza','join97','osm_160609401.0:1','join108','osm_485587686.0:1','osm_62102346.0:12','osm_62102346.0:15','osm_887936498.0:1','osm_389515938.0:0','tile-s','shade-apron','road71','road75:2','road70','road69:2','road50','road57:0','station-fork','w389515937-0:1','w887936479-0','road93','rail10:cross','osm_1384191899.0:0','osm_1151227571.0:0','osm_123167178.0:7','osm_1151227576.0:1')
+            assert e['on_paving'] in (head,'station:crosswalk','station:plaza','join97','osm_160609401.0:1','join108','osm_485587686.0:1','osm_62102346.0:12','osm_62102346.0:15','osm_887936498.0:1','osm_389515938.0:0','tile-s','shade-apron','road71','road75:2','road70','road69:2','road50','road57:0','station-fork','w389515937-0:1','w887936479-0','road93','rail10:cross','osm_1384191899.0:0','osm_1151227571.0:0','osm_123167178.0:7','osm_1151227576.0:1')
     incoming,outgoing,turn=(by_id[k] for k in ('road52:0','road52:1','w123167252-0'))
     assert incoming['rows'][-1][:7]==outgoing['rows'][0][:7]
     surface=sh.union_all([*bands(incoming),*bands(outgoing)])
@@ -2472,6 +2472,17 @@ def check(d):
     assert len(nose)>=7 and np.max(np.abs(np.diff(np.unwrap(np.arctan2(vec[:,1],vec[:,0])))))<np.deg2rad(16)
     assert [126.38,-56.38] in bank.tolist()
     assert surface.covers(sh.Point(125,-55)) and not surface.covers(sh.Point(126,-54))
+    crossing=by_id['station:crosswalk']
+    apron=sh.Polygon(np.array(crossing['paving'])[:,:2])
+    east_arm=by_id['w123167252-1']
+    assert crossing['nodes']==[turn['nodes'][1],east_arm['nodes'][1]]
+    approaches=sh.union_all([*bands(incoming)[1:],*bands(east_arm)[1:]])
+    assert apron.is_valid and apron.intersection(approaches).area<1e-6
+    joined=apron.union(approaches)
+    assert joined.geom_type=='Polygon' and not joined.interiors
+    assert joined.covers(sh.union_all(bands(crossing)))
+    assert sh.union_all(bands(by_id['road64'])[1:]).covers(sh.LineString(
+        [(215,-55.75),(222.7,-51.6),(227.3,-43.9),(232,-36.1)]))
     check_gate(by_id)
     assert by_id['LN126']['steps']==0 and by_id['east-door']['steps']==14
     door=np.array(by_id['east-door']['rows'])

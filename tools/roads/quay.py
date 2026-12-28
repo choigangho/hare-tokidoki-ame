@@ -68,10 +68,14 @@ def waterfront(g):
     link.update(junction=st,open_sides=[0,4,5,7,9])
     road=by['road64']
     # The southern boundary clips the visible avenue, including the sidewalk.
-    arm('road64',street,st,9,[section((244.02,-43.89),(226.54,-43.89),2.274),
+    # F363/F373: the pavement fans out between the parking bays and
+    # the kerb. Intersect the surveyed inland edge with the south cut.
+    corner=round(222.27-(56-51.36)*(222.27-205.95)/(59.75-51.36),3)
+    shore=arm('road64',street,st,9,[section((244.02,-43.89),(226.54,-43.89),2.274),
         section((239.8,-51.36),(222.27,-51.36),2.307),
-        section((237.067,-56.),(220.32,-56.),2.32,center=road['rows'][-1][:2])],
+        section((237.067,-56.),(corner,-56.),2.32,center=road['rows'][-1][:2])],
         road['nodes'][1],'찻길')
+    shore["source"]+=" / F363/373 parking apron, GSI 2201 south cut"
     # N392, N397, N406. The paving widens on the inland side. Three
     # formerly overlapping surfaces meet once around the plaza.
     plaza=(254.5,-7.94,2.244)
