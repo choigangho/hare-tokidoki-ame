@@ -494,13 +494,21 @@ def check_forest(by):
     assert np.allclose(spur[-1,3:7],[12.90,56.14,12.40,56.50])
 
     parts=[sh.Polygon(by[k]['junction']) for k in ('LN145','LN145:gate','road31','road32:1')]
-    for key in ('LN145','LN145:gate','LN079','LN067','road28','road29:0','road31','road32:1','join12','road32:0','road33','shade-high','shade-steps'):
+    for key in ('LN145','LN145:gate','LN079','LN079:door','w600003126:north','LN067','road28','road29:0','road31','road32:1','join12','road32:0','road33','shade-high','shade-steps'):
         e=by[key]
         parts.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
     surface=sh.union_all(parts)
     assert surface.geom_type=='Polygon' and not surface.interiors
     assert abs(sum(sh.area(parts))-surface.area)<1e-6
     assert by['LN145']['steps']==26 and by['LN145:gate']['steps']==6
+    approach,door,tip=[by[k] for k in ('LN079','LN079:door','w600003126:north')]
+    assert approach['nodes'][1]==door['nodes'][0]==tip['nodes'][0]
+    assert door['steps']==4 and tip['steps']==14 and tip['estimated']
+    trace=next(path['pts'] for path in base['paths'] if path['id']=='w600003126')
+    assert tip['rows'][-1][:2]==trace[-1]
+    assert surface.covers(sh.LineString(trace[-2:]))
+    assert tip['rows'][1][3:7]==door['rows'][1][5:7]+approach['rows'][-2][5:7]
+    assert tip['rows'][1][2]==tip['rows'][2][2]==approach['rows'][-1][2]
     assert 'join30' not in by and 'road29:1' not in by
     parts=[sh.Polygon(by['shade-low']['junction'])]
     for key in ('LN061','west-spur:0','road27:2','join8','shade-low'):
@@ -2593,6 +2601,33 @@ def check(d):
                 counts[0 if direct==surveyed else 1 if direct else 2]+=1
         print(mode,'all/partial/no pairs/not represented',counts)
 
+def pavement_index(edges):
+    # Plan projection of road_lab/roads.gd. Guide strips in shared plazas
+    # and at forks do not add walking surface. Ignore 25 mm seam skirts.
+    pieces=[]
+    for e in edges:
+        if 'paving' in e:
+            pieces.append(sh.Polygon(np.asarray(e['paving'])[:,:2]))
+        if 'on_paving' in e:continue
+        for key in ('junction','apron'):
+            if key in e:pieces.append(sh.Polygon(np.asarray(e[key])[:,:2]))
+        parts=bands(e).reshape(-1,len(e['rows'])-1)
+        start=int(e.get('shared_start',False))
+        end=parts.shape[1]-int(e.get('shared_end',False))
+        pieces.append(sh.union_all(parts[:,start:end]))
+    return sh.STRtree(pieces)
+
+
+def pavement_gap(index,line):
+    hits=index.query(line,predicate='intersects')
+    gaps=sh.get_parts(line-sh.union_all(index.geometries[hits]))
+    gaps=[g for g in gaps if g.length>1e-6]
+    if not gaps:return '0.00,0.00,,'
+    longest=max(gaps,key=lambda g:g.length)
+    mid=longest.interpolate(.5,normalized=True)
+    return f'{sum(g.length for g in gaps):.2f},{longest.length:.2f},{mid.x:.2f},{mid.y:.2f}'
+
+
 def ledger(d):
     # Spatial correspondence does not prove access. Keep the residuals reviewable.
     region=sh.box(-26,-56,380,340)|sh.box(370,100,930,640)
@@ -2619,13 +2654,18 @@ def ledger(d):
                 'w958107595':'굴뚝 서쪽 GSI 끝까지 반영·선로 쪽 미확인 연장 제외',
                 'w751921468':'B2305 역 실내 corridor 외부 연결 미확인',
                 'w958105876':'LN144 굽이까지 반영·서쪽 연장은 B2385 관통으로 제외',
-                'w600003116':'B2250·B2253 관통 잔여부 제외',
-                'w600003128':'B2250·B2254 관통 잔여부 제외',
-                'w403807204':'B2403 관통 잔여부 제외',
                 'w958107647':'N311 주차면 옆 틈으로 이동·B2368 뒤 연장 미확인'})
     for key in ('osm_403817511','osm_403822730'):
         why[key]='EPB_0210 내부 통행 미확인·건물 서쪽 공동 통로와 북쪽 갈림으로 이동'
-    result=['source,id,in_scope_m,outside_3m_m,disposition']
+    why.update({'w600003122':'LN143·N142·LN053 포장과 나란한 옛 선·별도 통로 미확인',
+                'w600003131':'LN136과 나란한 옛 선·집 옆 계단으로 통합',
+                'w600003126':'LN079 위쪽 북단은 OSM 끝까지 추정 복원·통행 미확인',
+                'w307858894':'체육관 뒤 타일과 시멘트 띠를 따라 gym에 통합',
+                'w600003116':'남쪽 LN061과 통합·북단 B2250 옆 통행 미확인',
+                'w600003128':'N275 난간 뒤 B2250·B2254 사이 연결 미확인',
+                'w403807204':'N338 앞 B2403과 겹치는 부분은 별도 통로 미확인'})
+    pavement=pavement_index(d['edges'])
+    result=['source,id,in_scope_m,outside_3m_m,off_pavement_m,longest_gap_m,gap_x,gap_y,disposition']
     for tag,group in groups:
         for i,r in enumerate(group):
             if len(r['pts'])<2:continue
@@ -2644,7 +2684,7 @@ def ledger(d):
             if tag=='side_paths' and not parts and l.within(sh.box(100,60,200,160)):
                 parts.append('첫 칸 가상 현관길·통행 근거 없음')
             assert parts,(tag,k)
-            result.append(f"{tag},{r.get('id',i)},{l.length:.2f},{(l-cover).length:.2f},{' / '.join(parts)}")
+            result.append(f"{tag},{r.get('id',i)},{l.length:.2f},{(l-cover).length:.2f},{pavement_gap(pavement,l)},{' / '.join(parts)}")
     return '\n'.join(result)+'\n'
 
 if __name__=='__main__':

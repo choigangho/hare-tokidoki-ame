@@ -134,3 +134,34 @@ def connect(g):
                       (20.94,121.11,21.61,122.12,33.87)]:
         rows.append(section((a,b),(c,d),h,1))
     assign(w,rows+[section((20.40,121.42),(20.90,121.92),33.87)],'2221 / upper_bend west doorstep')
+    north_spur(g,w)
+
+
+def north_spur(g,west):
+    # OSM 600003126 ends north of the 2221 doorstep, not at that door.
+    # Keep the old descent intact, with the junction on its level approach.
+    rows=west['rows']
+    a,hub,b=rows[-8:-5]
+    assert a[2]==hub[2]==b[2]==34.54 and abs(hub[0]-23.039)<.01
+    a[5:7],hub[5:7],b[5:7]=[23.831,121.01],[23.475,121.269],[23.119,121.528]
+    n=g.node(hub[:2],hub[2])[0]
+    door=dict(id='LN079:door',nodes=[n,west['nodes'][1]],layer=0,keep_sections=True)
+    replace(door,rows[-7:],'2221 / upper_bend west doorstep, margins estimated')
+    west['nodes'][1]=n
+    replace(west,rows[:-6],'2221 / upper_bend approach to OSM 600003126, margins estimated')
+    # The first DEM cells include the bank. Start at the existing landing,
+    # reach 36.6 on the flatter strip at y=125, stop at the surveyed tip.
+    cuts=[section((hub[0]-.23,hub[1]),(hub[0]+.23,hub[1]),hub[2]),
+          section(b[5:7],a[5:7],hub[2]),
+          section((23.09,121.84),(23.94,121.73),34.54)]
+    for j,h in enumerate(np.linspace(34.54,36.62,14)[1:],1):
+        t=j/13
+        cuts.append(section((23.09+.02*t,121.84+3.24*t),
+                            (23.94+.15*t,121.73+3.33*t),h,1))
+    cuts.extend([section((23.12,125.53),(24.11,125.51),36.68),
+                 section((23.14,125.84),(24.12,125.82),36.84,1),
+                 section((23.17,126.66),(24.11,126.66),36.98)])
+    spur=dict(id='w600003126:north',nodes=[n,g.node(cuts[-1][:2],36.98)[0]],
+              layer=0,shared_start=True,keep_sections=True)
+    replace(spur,cuts,'OSM 600003126 north tip / DEM1, width, access and risers estimated')
+    g.edges.extend([door,spur])
