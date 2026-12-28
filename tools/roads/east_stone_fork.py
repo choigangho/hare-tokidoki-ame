@@ -1,6 +1,7 @@
 """Separate the bank stair from the road centre at OSM 403822729."""
 import numpy as np
 from scipy.interpolate import PchipInterpolator
+from shapely.geometry import LineString
 from arcade_end import junction
 from field import section
 
@@ -74,14 +75,42 @@ def fit(g,nodes):
         r=section(b+t*v,a+t*u,z,step)
         r[8]=0
         return r
-    rows=stairs['rows'][:396]
-    rows.extend([cut(1,9.28),cut(.84,9.37),cut(.69,9.40)])
-    # Inferred from the change in grade. A tread's upper surface ends
-    # at its downhill lip. Leave clear space before the landing.
-    for i,t in enumerate([.60,.537,.484,.437,.395,.357,.322,.289,.257,
-                          .225,.193,.161,.129,.097,.065,.033],1):
+    # The 30 m hillside is steep on both sides of a shallow shelf
+    # near (685,394). The old last flight ended 3 m before the toe.
+    start=next(i for i,r in enumerate(stairs['rows']) if r[:2]==[670.938,405.383])
+    rows=stairs['rows'][:start+1]
+    # The alley widens beyond the two house corners. Stay centred
+    # as the right bank opens instead of following the far edge.
+    for r in rows:
+        if r[0]>662 and r[1]<413:
+            r[:2]=np.round((np.array(r[3:5])+r[5:7])*.5,3).tolist()
+    north_bank=LineString([rows[-1][3:5],[675.372,403.616],[694.405,387.239]])
+    south_bank=LineString([rows[-1][5:7],[678.254,399.104],[686.097,391.819],[693.309,385.878]])
+    # DEM1 chainage across the two banks. Use local drops to infer
+    # flights, not a single rise or run across the entire staircase.
+    pos,z=0,rows[-1][2]
+    for end,h,count in [
+            (1.15,22.61,0),(2.05,22.14,3),(4.10,20.70,9),
+            (6.02,19.60,7),(8.12,18.66,6),(9.25,18.34,2),
+            (12.04,16.90,9),(15.06,15.16,11),(16.92,14.38,5),
+            (17.73,14.23,1),(19.16,14.16,0),(20.24,13.84,2),
+            (22.12,12.88,6),(24.31,11.61,8),(26.25,10.34,8),
+            (27.91,9.70,4),(29.07,9.38,2)]:
+        n=count or 3
+        for m in range(1,n+1):
+            t=(pos+(end-pos)*m/n)/30
+            p,q=[line.interpolate(t,normalized=True).coords[0] for line in (north_bank,south_bank)]
+            row=section(p,q,z+(h-z)*m/n,int(count>0))
+            row[8]=0
+            rows.append(row)
+        pos,z=end,h
+    rows.extend([cut(1,9.34),cut(.84,9.37),cut(.69,9.40),cut(.49,9.40)])
+    # DEM1 remains level past x697. Keep the final sixteen inferred
+    # noses on the downhill side and leave the shared apron clear.
+    for i,t in enumerate([.402,.372,.343,.315,.288,.262,.237,.212,
+                          .188,.164,.141,.118,.095,.072,.049,.026],1):
         rows.append(cut(t,9.40-.15*min(i,8)-.17*max(0,i-8),1))
-    rows.append(cut(.015,6.84))
+    rows.append(cut(.013,6.84))
     arrive(stairs,fork,6,rows)
     stairs['steps']=sum(r[7] for r in stairs['rows'])
     for e in (stairs,west):
@@ -132,7 +161,6 @@ def fit(g,nodes):
     arrive(trunk,main,2,trunk['rows'][:-6])
     # Use the north edge of the existing sidewalk as the limit of
     # the adjacent carriageway. Smooth its transition near both forks.
-    from shapely import LineString
     kerb_line=LineString([r[3:5] for r in near['rows'][1:-8]])
     for r in avenue['rows'][2:-10]:
         l,h=np.array(r[3:5]),np.array(r[5:7])

@@ -788,7 +788,22 @@ def check_stone_forks(by):
     assert abs(sum(sh.area(panels))-joint.area)<1e-6
     stairs=np.array(b['rows'])
     assert np.array_equal(stairs[-2,3:7],[702.485,380.939,701.023,379.205])
-    assert sum(stairs[stairs[:,0]>696,7])==16
+    lower=stairs[(stairs[:,0]>696)&(stairs[:,7]==1)]
+    assert len(lower)==16 and lower[0,0]>698.4
+    # Sample by horizontal position so a dense cluster of stair noses
+    # cannot conceal the former 2 m error at the foot of the upper run.
+    from scipy.ndimage import map_coordinates
+    bank=stairs[(stairs[:,0]>670.5)&(stairs[:,0]<694)]
+    assert np.all(np.diff(bank[:,0])>0)
+    assert np.allclose(bank[:,:2],(bank[:,3:5]+bank[:,5:7])/2,atol=.001,rtol=0)
+    x=np.arange(671.,693.,.1)
+    y=np.interp(x,bank[:,0],bank[:,1])
+    with np.load(Path(__file__).parents[1]/'world/data/east_pagoda/dem.npz') as data:
+        h=map_coordinates(data['h']*.01,[y-100,x-370],order=1)
+    err=np.abs(bank[np.searchsorted(bank[:,0],x,side='right')-1,2]-h)
+    assert np.median(err)<.15 and err.max()<.65
+    shelf=bank[(bank[:,0]>684.8)&(bank[:,0]<685.6)]
+    assert len(shelf)>=2 and not shelf[:,7].any()
     switch=np.array(by['osm_234829116.0:0']['rows'])
     assert switch[:,0].min()<597 and switch[:,0].max()>601.4
     assert switch[-1,1]>472 and np.all(np.diff(switch[:,2])>=0)
