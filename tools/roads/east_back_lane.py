@@ -1,4 +1,5 @@
 """GSI 2221 passage behind EPB_0092, missing from both centreline sources."""
+from shapely.geometry import LineString
 from east_switchback import relocate
 from arcade_end import junction
 from east_hill_run import noses
@@ -29,8 +30,8 @@ def fit(g,nodes):
     relocate(g,nodes,d,[650.08,538.31,36.334])
     west=node(628.117,509.186,44.95)
     end=node(640.446,539.568,41.03)
-    base=[[628.208,494.212],[629.199,493.731],[629.52,493.56],[628.29,491.10],
-          [626.47,492.10],[627.713,494.33]]
+    base=[[628.208,494.212],[629.199,493.731],[629.52,493.562],[628.097,490.885],
+          [626.40,491.735],[627.713,494.33]]
     fork=[[630.882,510.073],[631.97,509.99],[631.57,507.48],[630.414,507.613],
           [630.30,507.63],[630.75,510.09]]
     upper=[[642.78,540.13],[642.45,537.60],[642.192,537.683],[641.573,537.922],
@@ -54,10 +55,38 @@ def fit(g,nodes):
     low.update(shared_end=True,end_mouth=stone['end_mouth'])
     tail=noses([base[2],last[0][3:5]],[base[3],last[0][5:7]],42.10,last[-1][2],
                [(1,.06),(9,.454),(17,.75),(22,.96)])
+    # One continuous south edge passes below the side entrance.
+    south=LineString([(618.319,496.566),(622.789,493.543),(634.563,487.648)])
+    lower_bank=LineString([(629.199,493.731),(635.15,490.6)])
+    paired=[]
+    for i,row in enumerate(tail):
+        row[8]=1
+        x,y,z=row[:3]
+        if x>634:continue
+        cut=LineString([(x-1.56,y-3),(x+1.56,y+3)])
+        l,h=[line.intersection(cut).coords[0] for line in (lower_bank,south)]
+        tail[i]=s(l,h,z,row[7])
+        paired.append(tail[i])
     arm(a,base)(low,2,tail+last,stone['nodes'][1])
     r=[row for row in stone['rows'] if row[0]<624]
     r+=noses([r[-1][3:5],base[5]],[r[-1][5:7],base[4]],r[-1][2],42.10,
              [(1,.08),(5,.51),(9,.918)])
+    # At EPB_0097 the two banks turn at different stations. Intersect
+    # the stair normals with each surveyed bank independently. Retain
+    # the height profile and taper into the shared, inset landing.
+    north=LineString([(620.147,498.671),(621.764,497.338),(627.713,494.330)])
+    for i,row in enumerate(r):
+        x,y,z=row[:3]
+        if x<619.77 or not row[7]:continue
+        ratio=max(.505,.826-(x-620)*.12)
+        cut=LineString([(x-3*ratio,y-3),(x+3*ratio,y+3)])
+        l,h=[line.intersection(cut).coords[0] for line in (north,south)]
+        weight=min(1,(x-619.77)/1.35)
+        ends=[[(1-weight)*old+weight*new for old,new in zip(row[j:j+2],pt)]
+              for j,pt in ((3,l),(5,h))]
+        r[i]=s(*ends,z,row[7])
+        if weight==1:paired.append(r[i])
+    g.mark_paired_margins(paired)
     cap(stone,a,base,4,r)
     lower=new('lower')
     tail=noses([base[0],[628.69,497.22]],[base[1],[629.79,497.18]],42.10,42.74,

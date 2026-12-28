@@ -4154,6 +4154,18 @@ def check_map_edges(data,cache=None):
             path=cache/f'experimental_bvmap_16_{x}_{y}.pbf'
             assert path.is_file() and path.stat().st_size>0,path
         sources.append(more(cache))
+        # Recheck the final geometry, including endpoints moved by
+        # junction fitting. A direct cut must touch both mapped banks.
+        ids={p['id'] for p in east['roads']}
+        index=sh.STRtree([sh.LineString(line) for code in ('2201','2221')
+                          for line in sources[-1][code] if len(line)>1])
+        for e in data['edges']:
+            if e['id'].split('.')[0] not in ids and e['id']!='back:stone':continue
+            cuts=[r[3:7] for r in e['rows'] if not r[8]]
+            if e['id'] in ('osm_123167321.0:3','back:stone'):assert len(cuts)>=19
+            if not cuts:continue
+            pts=sh.points(np.array(cuts).reshape(-1,2))
+            assert max(sh.distance(pts,index.geometries[index.nearest(pts)]))<=.01,e['id']
         bank=[e for e in data['edges'] if e['id'] in ('osm_403817511.0:1','osm_403817511.0:2')]
         cuts=np.unique([r[3:7] for e in bank for r in e['rows'] if not r[8]],axis=0)
         margins=next(l for l in sources[-1]['2221'] if [581.912,269.606] in l)

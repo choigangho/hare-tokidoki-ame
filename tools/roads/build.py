@@ -698,6 +698,14 @@ class Graph:
                     e['step_source']='world_v11.edges_t + DEM1 / estimated'
                     e['height_source']='world_v11.segs + junction'
                 if not fixed:e['estimated']=True
+        # Later clipping and junction edits can move an interpolated
+        # tread off a surveyed bank. Only downgrade previously paired
+        # cuts here, never promote an inferred width by proximity.
+        east_ids={p['id'] for p in east['roads']}
+        for edge in self.edges:
+            if edge['id'].split('.')[0] in east_ids:
+                cuts=[r for r in edge['rows'] if not r[8]]
+                if cuts:self.mark_paired_margins(cuts)
         from ground import relief
         out=dict(ground=relief(self.edges,area),columns='x y height left_x left_y right_x right_y riser estimated_width',
                  nodes=nodes,edges=self.edges,houses=houses,excluded=self.omit)
