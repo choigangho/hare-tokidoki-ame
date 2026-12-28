@@ -1735,6 +1735,11 @@ def check_bath_fork(by):
     assert np.all(np.diff(np.asarray(climb)[:,2])>0)
     panels=[*bands(rise)[:-1],*bands(west)[1:-1],*bands(up)[1:-1],*bands(north)]
     panels.append(sh.Polygon(np.array(west['paving'])[:,:2]))
+    flight=np.array(by['R41b']['rows'])
+    turn=flight[(flight[:,2]>=26.49)&(flight[:,2]<=28.849)&(flight[:,7]==1)]
+    assert len(turn)==16
+    for j in (3,5):
+        assert np.min(np.linalg.norm(np.diff(turn[:,j:j+2],axis=0),axis=1))>.20
     for k in ('R41a','R41b'):
         panels.extend(bands(by[k])[1:])
     ring=rise['paving']

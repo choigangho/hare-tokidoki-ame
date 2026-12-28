@@ -1638,13 +1638,26 @@ def yard_slope(edges,nodes,profile):
         (171.45,145.08,171.48,146.16,26.34),(171.20,145.10,171.24,146.18,26.49)]:
         front.append(section((x,y),(u,v),h,1))
     front.append(section((170.74,145.13),(170.89,146.22),26.49))
-    # Fan the inside of the bend toward the two GSI margins.
-    for i,row in enumerate(r for r in tail[11:24] if r[7]):
-        s=(i+1)/13
-        l=[170.74-2.02*s,145.13+.12*s+.8*s*s]
-        r=[170.89-1.30*s,146.22+.19*s+.91*s*s]
-        front.append(section(l,r,row[2],1))
-    cut_arm(b,[(174.1,144.85),(174.1,145.49)],[corner,right],front+tail[24:])
+    # The house hides the bend. Keep the eight exposed noses, then use
+    # the full length to the upper shelf rather than compressing thirteen
+    # lips into the first 1.8 m of the inside turn.
+    from shapely.geometry import LineString
+    cap=tail[28]
+    assert np.linalg.norm(np.subtract(cap[:2],[167.66,147.42]))<.04
+    def turn(j,a,b):
+        curve=np.array([front[-1][j:j+2],a,b,cap[j:j+2]])
+        t=np.linspace(0,1,81)[:,None]
+        points=np.hstack(((1-t)**3,3*t*(1-t)**2,3*t*t*(1-t),t**3))@curve
+        line=LineString(points)
+        return [line.interpolate(s,normalized=True).coords[0] for s in np.arange(1,16)/15]
+    outside=turn(3,[169.49,145.17],[168.55,146.18])
+    inside=turn(5,[170.03,146.34],[169.48,147.31])
+    for a1,b1,lip in zip(outside,inside,[r for r in tail[11:29] if r[7]],strict=True):
+        front.append(section(a1,b1,lip[2],1))
+    for i,row in enumerate(tail[29:34],1):
+        center=np.mean(np.reshape(row[3:7],(2,2)),axis=0)
+        row[:2]=np.round(center+(np.array(row[:2])-center)*i/6,3).tolist()
+    cut_arm(b,[(174.1,144.85),(174.1,145.49)],[corner,right],front+tail[29:])
 
 
 def gym_alley(edges):
