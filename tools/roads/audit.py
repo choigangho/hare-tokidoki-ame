@@ -3014,6 +3014,20 @@ def check(d):
     for j in (3,5):
         spacing=np.linalg.norm(np.diff(lower[:,j:j+2],axis=0),axis=1)
         assert spacing.min()>.26 and spacing.max()<.32
+    # N202 h270, pitch -25. Compare wall feet with the strip of
+    # visible asphalt, not the elevated railing beside the stair.
+    lower=np.asarray(by_id['BathLane']['rows'][-25:-1])
+    t,a=np.deg2rad([277.89,-25])
+    for col,target in [(5,[197,182,142,108]),(3,[254,280,308,328])]:
+        x,y=(lower[:,col:col+2]-[196.93,109.55]).T
+        f=x*np.sin(t)+y*np.cos(t)
+        z=lower[:,2]-18.11
+        depth=f*np.cos(a)+z*np.sin(a)
+        u=320*(1+(x*np.cos(t)-y*np.sin(t))/depth)
+        v=320*(1+(f*np.sin(a)-z*np.cos(a))/depth)
+        assert np.all(np.diff(v)>0)
+        assert max(abs(np.interp([260,330,450,540],v,u)-target))<12
+    assert min(np.linalg.norm(lower[:,3:5]-lower[:,5:7],axis=1))>.78
     landing=by_id['BathLane']['nodes'][1]
     assert by_id['bath-lower']['nodes']==[landing,approach['nodes'][0]]
     assert by_id['N202-door']['nodes'][0]==landing and by_id['N202-door']['steps']==21

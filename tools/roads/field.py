@@ -1572,6 +1572,18 @@ def bath_mouths(edges):
     # Keep the first oblique riser intact. Stop paving the walk under
     # the stair landing; it drains east toward the narrower lane.
     trim(lane,end=-3)
+    # N202 h270: the drain is nearly straight at the entry. The
+    # stair-side wall recedes independently; N208 looks back along
+    # the same narrow strip past the blue roof.
+    from scipy.interpolate import PchipInterpolator
+    stone=PchipInterpolator([188.434,189.72,191.51,193.27,194.89,196.1],
+                            [108.507,108.795,109.104,109.40,109.61,109.75])
+    drain=PchipInterpolator([188.767,190.04,191.70,193.46,194.97,195.928],
+                            [107.471,107.915,108.32,108.60,108.724,108.74])
+    for r in lane['rows'][:-1]:
+        if r[3]<=188.434:continue
+        r[:]=section((r[3],float(stone(r[3]))),(r[5],float(drain(r[5]))),r[2],r[7])
+    lane['source']+=' / N202 h270 and N208 drain and wall, width estimated'
     trim(gate,start=4)
     gate['rows'][1]=section((196.98,109.91),(197.74,110.1),16.308)
     trim(low,start=6)
