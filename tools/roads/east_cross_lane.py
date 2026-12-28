@@ -1,8 +1,38 @@
 """Cross lane between the two houses and the descending east path."""
+import numpy as np
 from arcade_end import junction
 from east_hill_run import noses
 from east_switchback import relocate
 from field import section as s
+
+
+def garden_turn(rows):
+    """Round the two distinct 2221 corners, keeping both surveyed approaches."""
+    cuts=np.asarray(rows)
+    start=np.argmin(np.linalg.norm(cuts[:,:2]-[722.585,522.047],axis=1))
+    stop=np.argmin(np.linalg.norm(cuts[:,:2]-[721.439,523.949],axis=1))
+    assert start<stop and np.allclose(cuts[[start,stop],:2],[[722.585,522.047],[721.439,523.949]],atol=.01)
+    # Keep distinct tangencies on the broad approach and narrow exit.
+    # Round only the tips. Imagery does not resolve the exact radii.
+    def bank(col,tip,enter,leave):
+        a=cuts[start,col:col+2]
+        b=cuts[stop,col:col+2]
+        p=a+enter*(tip-a)
+        q=b+leave*(tip-b)
+        t=np.linspace(0,1,15)[:,None]
+        arc=(1-t)**2*p+2*t*(1-t)*tip+t*t*q
+        return np.vstack([np.linspace(a,p,4,endpoint=False),arc,np.linspace(q,b,7)[1:]])
+    left=bank(3,[720.044,521.170],.65,.52)
+    right=bank(5,[721.625,523.273],.64,.44)
+    mid=(left+right)/2
+    dist=np.r_[0,np.cumsum(np.linalg.norm(np.diff(mid,axis=0),axis=1))]
+    run=np.r_[0,np.cumsum(np.linalg.norm(np.diff(right,axis=0),axis=1))]
+    z=np.interp(run,[0,run[-1]],cuts[[start,stop],2])
+    t=dist/dist[-1]
+    offset=cuts[[start,stop],:2]-mid[[0,-1]]
+    mid+=offset[0]+(offset[1]-offset[0])*(t*t*(3-2*t))[:,None]
+    arc=[s(a,b,h,center=c) for a,b,h,c in zip(left,right,z,mid,strict=True)]
+    return rows[:start+1]+arc[1:-1]+rows[stop:]
 
 
 def fit(g,nodes):
@@ -125,6 +155,8 @@ def fit(g,nodes):
                 s([740.22,530.20],[740.38,530.82],15.90)],door)
     fork=junction(g,nodes[j],left,src)
     fork(south,0,[r for r in south['rows'] if r[0]<734.87],a)
+    south['rows']=garden_turn(south['rows'])
+    south['source']+=' / GSI 2221 garden return, radius estimated'
     fork(across,4,[s([736.86,516.78],[734.89,517.21],15.47),
                    s([736.23,514.61],[734.24,514.97],15.48)],k)
     cap(across,lower,4,across['rows'])

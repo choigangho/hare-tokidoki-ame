@@ -1177,6 +1177,21 @@ def check_stone_forks(by):
         r=np.array(by[f'osm_403817508.0:{i}']['rows'])
         widths=np.linalg.norm(r[1:-1,3:5]-r[1:-1,5:7],axis=1)
         assert widths.min()>1.9 and np.ptp(widths)>.15
+    # At the garden elbow the old short bank turned back on itself
+    # before reaching the narrow alley. Check both margins and the walk.
+    garden=np.asarray(by['osm_403822731.0:1']['rows'])
+    i,j=[np.argmin(np.linalg.norm(garden[:,:2]-p,axis=1))
+         for p in [(722.585,522.047),(721.439,523.949)]]
+    turn=garden[i-1:j+2]
+    assert len(turn)>3 and max(ramp_grades(turn))<.09
+    for col in (0,3,5):
+        v=np.diff(turn[:,col:col+2],axis=0)
+        delta=np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))
+        assert np.min(np.linalg.norm(v,axis=1))>.03
+        assert np.max(abs(delta))<np.radians(13)
+        assert np.max(delta)<np.radians(5)
+    for col,tip,limit in [(3,(720.044,521.170),.42),(5,(721.625,523.273),.15)]:
+        assert sh.LineString(turn[:,col:col+2]).distance(sh.Point(tip))<limit
     for links in (['osm_403822729.0:1'],
                   ['osm_123167321.0:4','osm_403817508.0:1','osm_403817508.0:2',
                    'osm_234829116.0:0','osm_665815456.0:0','back:stone'],
