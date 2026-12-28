@@ -2387,6 +2387,11 @@ def check(d):
     joint=sh.union_all(rail)
     assert joint.geom_type=='Polygon' and not joint.interiors
     assert abs(sum(sh.area(rail))-joint.area)<1e-6
+    lower=np.asarray(by_id['LN127']['rows'][-17:-3])
+    assert lower[:,7].sum()==13
+    for j in (3,5):
+        spacing=np.linalg.norm(np.diff(lower[:,j:j+2],axis=0),axis=1)
+        assert spacing.min()>.26 and spacing.max()<.32
     landing=by_id['BathLane']['nodes'][1]
     assert by_id['bath-lower']['nodes']==[landing,approach['nodes'][0]]
     assert by_id['N202-door']['nodes'][0]==landing and by_id['N202-door']['steps']==21

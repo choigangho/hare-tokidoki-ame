@@ -48,6 +48,18 @@ def fit(g,nodes):
     cap(nodes,up,bank,4,[seam]+reverse(flight[3:-2])+[
         s([115.85,82.77],[114.49,81.39],29.33,1),
         s([115.92,82.70],[114.50,81.32],29.33)])
+    # N271 h315, column 256. The last two edges project near 496/571
+    # px, not 513/549. The truncated last run belongs to this whole
+    # flight. Keep the landing and levels and follow each curved margin.
+    from shapely.geometry import LineString
+    lower=up['rows'][-17:-3]
+    assert len(lower)==14 and sum(r[7] for r in lower)==13
+    for j in (3,5):
+        side=LineString([r[j:j+2] for r in lower])
+        for i,r in enumerate(lower[1:-1],1):
+            r[j:j+2]=[round(v,3) for v in side.interpolate(i/13,normalized=True).coords[0]]
+    for r in lower[1:-1]:
+        r[:2]=s(r[3:5],r[5:7],r[2])[:2]
     set_rows(up,up['rows'],'tile_pass.courses / N271 lower flight and ridge seam')
 
     n=g.node([73.79,112.08],41.09)[0]
