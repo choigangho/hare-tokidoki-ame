@@ -1189,6 +1189,16 @@ func run() -> void:
 			fails += 1
 			print("QUAY FRONTAGE BLOCK ",direction)
 		quay_edge.reverse()
+	# Include the newly restored seaward edge at the two ends of EPB_1040.
+	var shore_edge := PackedVector3Array()
+	for cut in by_id["osm_465895939.0:4"].rows:
+		shore_edge.append(across(cut,0.).move_toward(across(cut,1.),.25))
+	for direction in 2:
+		turns += 1
+		if not walk_path(shore_edge):
+			fails += 1
+			print("HARBOUR EDGE BLOCK ",direction)
+		shore_edge.reverse()
 	# N288 porch: turn right to approach the recessed door.
 	var red_approach := PackedVector3Array()
 	var red_steps: Dictionary = by_id["garden:door"]

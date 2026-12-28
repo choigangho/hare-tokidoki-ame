@@ -3431,6 +3431,14 @@ def check(d):
         kerb+=e['rows'][1:-1]
     kerb+=drive[-1]['rows'][1:7]
     foot=by_id['osm_465895939.0:4']['rows']
+    shore=sh.LineString([(487.248,96.181),(520.031,110.14),(648.001,173.431),(688.854,193.978)])
+    for row in foot[1:-1]:
+        gap=shore.distance(sh.Point(row[3:5]))
+        if 508<=row[5]<=518:
+            assert .10<gap<.35  # EPB_1040 facade takes precedence
+        else:
+            assert gap<.001
+    assert sh.LineString([r[3:5] for r in foot]).is_simple
     assert [r[5:7]+[r[2]] for r in kerb]==[r[5:7]+[r[2]] for r in reversed(foot)]
     quay=np.array(by_id['osm_308674460.0:2']['rows'][:-1])
     for col in (3,5):

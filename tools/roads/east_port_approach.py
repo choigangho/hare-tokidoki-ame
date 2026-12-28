@@ -104,11 +104,25 @@ def fit(g,nodes):
     kerb=start['rows'][-3:-1]
     for e in (west,east,third,last):
         kerb+=e['rows'][1:-1] if e is not last else e['rows'][1:7]
-    walkway=[s([r[5]+.844,r[6]-1.702],r[5:7],r[2]) for r in reversed(kerb)]
+    # Map each existing kerb contact to the seaward GSI 2201 polyline.
+    # Keep the ferry apron lip and the cut. At EPB_1040 the survey runs
+    # inside the footprint, so use its street face as the limiting line.
+    from shapely.geometry import LineString,Point
+    shore=LineString([(487.248,96.181),(520.031,110.14),(648.001,173.431),(688.854,193.978)])
+    def pavement(r):
+        x,y=r[5:7]
+        if x==517.72:return [519.25,110.12]
+        if x==508.60:return [510.06,106.11]
+        hit=shore.interpolate(shore.project(Point(x,y)))
+        return hit.coords[0]
+    walkway=[s(pavement(r),r[5:7],r[2]) for r in reversed(kerb)]
+    walkway[0]=s([676.982,188.869],kerb[-1][5:7],kerb[-1][2])
     walkway[-1]=foot['rows'][-1]
     foot['rows']=walkway
     for e in (upper,mid,short,lower,spur,alley,lane,west,east,start,third,last,ramp,cut,join,narrow,foot):
         set_rows(e,e['rows'],src)
+
+    foot['source']+=' / GSI 2201 shore, EPB_1040 clearance and end tapers estimated'
 
     # The two OSM arcade vertices both lie in one crossing. Move the
     # western split to the visible shopfront line, beyond the west lip.
