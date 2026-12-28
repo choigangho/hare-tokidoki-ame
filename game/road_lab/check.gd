@@ -1647,6 +1647,21 @@ func run() -> void:
 					print("AISLE OVERRUN ",side," ",lab.foot)
 				Input.action_release("ui_up")
 			path.reverse()
+	# Turn behind each stone pier and reach the outer slab before
+	# climbing the inner flight. Keep the opening clear in reverse too.
+	for sign63 in [-1.0,1.0]:
+		var route63 := PackedVector3Array()
+		for mark63 in [[.96,.35,24.54],[.96,1.32,24.62],[1.32,1.47,24.62],
+				[2.36,1.42,24.62],[2.36,3.1,24.62],[2.36,5.08,24.745]]:
+			var a63: float = sign63*mark63[0]
+			var b63: float = mark63[1]
+			route63.append(Vector3(274.202+.9375*a63-.3481*b63,mark63[2],-195.8375-.3481*a63-.9375*b63))
+		for dir63 in 2:
+			turns += 1
+			if not walk_path(route63):
+				fails += 1
+				print("GATE RETURN BLOCK ",sign63," ",dir63)
+			route63.reverse()
 	# Cross both margins of each stair landing without snapping to a node.
 	for pair in [["door-foot","east-door"],["court","gym-steps"],["court-s","school-stair"],["w680493171-0","gate"]]:
 		var link: Array = by_id[pair[0]].rows

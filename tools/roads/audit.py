@@ -404,6 +404,14 @@ def check_gate(by):
     threshold=np.flatnonzero((cuts[:,2]==24.62)&(cuts[:,7]==1))[0]
     assert np.allclose(clear[threshold-1:threshold+1],2.64,atol=.003)
     assert clear[threshold-4]>6 and clear[threshold+3]>5.59
+    # In the gate frame check both stone feet at the level of the
+    # walking surface, including the diagonal approach between cuts.
+    arc=np.vstack((cuts[:,3:5],cuts[::-1,5:7]))
+    local=sh.Polygon((arc-[274.202,195.8375])@np.array([[.9375,-.3481],[.3481,.9375]]))
+    for side in (-1,1):
+        x0,x1=sorted((side*1.49,side*2.20))
+        assert local.disjoint(sh.box(x0,-.79,x1,.79))
+        assert local.contains(sh.Point(2.36*side,1.42).buffer(.20))
     assert by['court']['nodes'][0]==gate['nodes'][0]==by['court-s']['nodes'][0]
     for link,stairs in [('door-foot','east-door'),('court','gym-steps'),('court-s','school-stair'),('w680493171-0','gate')]:
         end=by[stairs]['rows'][-1]

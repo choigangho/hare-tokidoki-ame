@@ -20,11 +20,15 @@ def precinct(g):
         return section(c-v,c+v,z)
     throat=next(i for i,r in enumerate(gate['rows']) if r[2]==24.62)
     gate['rows'][throat][3:7]=opening_cut(1,1.32,24.62)[3:7]
+    # At tread level the stone depth is about .79 m on each
+    # side of the gate axis. Clear the front corners before entering
+    # the throat. The paving opens immediately behind the inner lip
+    # (N063 h135/225), without a metre-long diagonal cut.
     gate['rows'][throat:throat+1]=[
-        opening_cut(-.87,2.80,24.54),opening_cut(-.67,1.47,24.54),
+        opening_cut(-.87,2.80,24.54),opening_cut(-.81,1.45,24.54),
         opening_cut(-.54,1.32,24.54),gate['rows'][throat],
-        opening_cut(1.23,1.47,24.62),opening_cut(1.64,2.40,24.62),
-        opening_cut(2.02,2.80,24.62)]
+        opening_cut(1.08,1.47,24.62),opening_cut(1.13,2.67,24.62),
+        opening_cut(1.22,2.80,24.62)]
     gate['source']='field: shrine_yard.TREADS + inner clearance / N044,063,064,066 estimated returns'
     gate['estimated']=True
     # Approaching from the landing, sand opens on the left. The bed
