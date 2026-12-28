@@ -1612,6 +1612,11 @@ def check_gate593(by):
     south=by['osm_683812142.0']
     foot,middle,north=[by[f'osm_123167254.0:{i}'] for i in ('2','2b','3')]
     spur=by['gate593:east']
+    from survey import terrain
+    approach=np.array(south['rows'])
+    bend=approach[(approach[:,1]>374)&(approach[:,1]<382.1)]
+    assert len(bend)>=6 and not bend[:,7].any() and max(ramp_grades(bend))<.12
+    assert np.max(abs(bend[:,2]-terrain(bend[:,0],bend[:,1])))<.30
     assert west['nodes'][1]==south['nodes'][1]==link['nodes'][0]
     assert link['nodes'][1]==middle['nodes'][1]==north['nodes'][0]
     assert foot['nodes'][1]==middle['nodes'][0]==spur['nodes'][0]
@@ -3600,6 +3605,8 @@ def ledger(d):
         'w403822728':'N024·025에서 담과 생울타리 사이 LN083 포장으로 통합',
         'osm_403822728':'서쪽은 N024 타일 길 LN083으로 통합·x380에서 동쪽 길로 연결',
         'w307858891':'N025 북쪽 부분은 LN057로 통합·상단 폭은 추정',
+        'osm_683812140':'서쪽 집 앞 세 갈래와 위쪽 계단을 지리원 2221과 2711에 맞춰 연결·직선 지름길 미확인',
+        'osm_683812142':'담 옆 굽이와 지리원 경계로 이동·두 번째 모퉁이와 위쪽 계단 높이는 추정',
         'gsi_rdcl_38':'지도 가운데선이 굽이 안쪽을 가로질러 지리원 2221 두 경계 사이로 연결·단 위치 추정',
         'LN053':'N098 흰 집 옆 계단 join18로 연결·북쪽 원선은 두 계단 사이를 가로질러 제외',
         'LN106':'N022 사거리와 동쪽 저점을 지리원 경계 사이로 연결·원선 별도 통로 미확인',
