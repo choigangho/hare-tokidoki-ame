@@ -50,9 +50,22 @@ def fork(g):
         e.update(estimated=True,keep_sections=True,source='field: '+source)
 
     upper=edges['road17:2']
-    neck=[-2.75,183.012,-1.925,183.012]
-    top=[-2.76,190.223,-1.965,190.223]
-    fit(upper,neck,top)
+    # Each GSI margin changes independently at the narrow landing
+    # and again near y=187.3. Centre the walk on the actual cuts.
+    def cut(y):
+        left=np.interp(y,[181.92,183.15,187.32,192.6],[-3.05,-2.69,-2.73,-2.79])
+        right=np.interp(y,[181.93,187.33,192.48],[-1.94,-1.87,-2.04])
+        return np.round([left,y,right,y],3).tolist()
+    for r in upper['rows']:
+        r[3:7]=cut(r[1])
+        r[0]=round((r[3]+r[5])*.5,3)
+    upper.update(estimated=True,keep_sections=True,source='field: '+source)
+    for index in (0,-1):
+        v=upper['nodes'][index]
+        old=next(k for k,item in g.nodes.items() if item[0]==v)
+        new=tuple(upper['rows'][index][:2])
+        assert new not in g.nodes or new==old
+        g.nodes[new]=g.nodes.pop(old)
     end=edges['road17:3']
     for r in end['rows']:
         if r[1]>194.8:break
@@ -60,6 +73,7 @@ def fork(g):
         left=np.interp(y,[190.223,192.6,195.18],[-2.76,-2.79,-2.07])
         right=np.interp(y,[190.223,192.48,194.94],[-1.965,-2.04,-1.45])
         r[3:7]=[round(left,3),y,round(right,3),y]
+    end['rows'][-1]=reverse(upper['rows'][-1])
     end.update(estimated=True,source='field: '+source)
     def flight(e,i,last,levels):
         p=np.array(ring[i]+ring[i+1])
@@ -68,8 +82,7 @@ def fork(g):
             q=p+u*(np.array(last[3:7])-p)
             tail.append(section(q[:2],q[2:],z,1))
         arm(e,i,tail+[last],e['nodes'][1])
-    last=north['rows'][-1]
-    last[3:7]=neck
+    last=upper['rows'][0].copy()
     flight(north,0,last,[r[2] for r in north['rows'] if r[7]])
     lower=edges['road23:1']
     base=[-7.93,177.45,-7.09,177.22]

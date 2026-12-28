@@ -3551,6 +3551,12 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
+    # The north landing must not pull the walking line towards the
+    # outside of the last stair while the banks run almost straight.
+    run=np.array(by_id['road17:1']['rows'][1:]+by_id['road17:2']['rows'][1:])
+    assert np.max(abs(run[:,0]-(run[:,3]+run[:,5])/2))<.001
+    delta=np.diff(run[:,:2],axis=0)
+    assert np.max(abs(np.diff(np.unwrap(np.arctan2(delta[:,1],delta[:,0])))))<np.radians(10)
     forest=by_id['grove:lower-spur']
     assert forest['nodes'][0]==by_id['road23:0']['nodes'][0]==by_id['grove:foot']['nodes'][0]
     assert by_id['grove:foot']['steps']+by_id['road23:0']['steps']==47
