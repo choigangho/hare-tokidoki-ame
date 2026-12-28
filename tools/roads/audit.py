@@ -527,6 +527,9 @@ def check_forest(by):
     surface=sh.union_all(parts)
     assert surface.geom_type=='Polygon' and not surface.interiors
     assert abs(sum(sh.area(parts))-surface.area)<1e-6
+    pitch237=np.array(by['shade-high']['rows'][1:])
+    assert np.all(np.diff(pitch237[:,2])<0) and max(ramp_grades(pitch237))<.44
+    assert 1.20<np.linalg.norm(pitch237[3,3:5]-pitch237[3,5:7])<1.30
     assert by['LN145']['steps']==26 and by['LN145:gate']['steps']==6
     approach,door,tip=[by[k] for k in ('LN079','LN079:door','w600003126:north')]
     assert approach['nodes'][1]==door['nodes'][0]==tip['nodes'][0]
@@ -2171,6 +2174,8 @@ def check(d):
     for j in (3,5):
         depths=np.linalg.norm(np.diff(side[2:-1,j:j+2],axis=0),axis=1)
         assert depths.argmax()==5 and depths.min()>.19 and depths[5]>.65
+    return98=np.array(outer['rows'][-13:])
+    assert np.all(np.diff(return98[:,2])<0) and max(ramp_grades(return98))<.45
     assert outer['rows'][0]==by_id['LN053']['rows'][-1]
     assert outer['rows'][-1][:7]==by_id['join18']['rows'][-1][:3]+by_id['join18']['rows'][-1][5:7]+by_id['join18']['rows'][-1][3:5]
     assert all(not r[7] for r in outer['rows'] if 160.4<r[0]<169.25 or r[1]<164.1)

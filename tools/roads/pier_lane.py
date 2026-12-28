@@ -61,17 +61,21 @@ def connect(g):
         turn.append(section((a,b),(c,d),h))
     assign(east,turn+[reverse(r) for r in reversed(east['rows']) if r[0]>35.90],
            'h090 / 2201 east return')
-    back=low(south,6)+[section((28.73,98.35),(27.40,99.40),28.20)]
-    for r in reversed(south['rows']):
-        if r[1]>=98.89:continue
-        # H180 shows the narrow sloping path, not the full width
-        # of the former apron carried down to its first few spans.
-        d=np.subtract(r[5:7],r[3:5])
-        h=d*min(.5,.82/np.linalg.norm(d))
-        back.append(section(r[:2]+h,r[:2]-h,r[2]))
+    # N237 h180 down: the drain and bank converge under the canopy.
+    # Resolve the visible taper first, then turn back to the fixed sill
+    # of shade-steps where the lower lane passes out of sight.
+    back=low(south,6)+[
+        section((28.423,98.568),(27.397,99.492),28.340),
+        section((27.967,98.247),(26.973,99.053),28.140),
+        section((27.628,97.864),(26.612,98.576),27.950),
+        section((27.390,97.442),(26.350,98.118),27.760),
+        section((27.206,97.005),(26.114,97.635),27.580),
+        section((27.093,96.592),(25.887,97.128),27.410),
+        section((26.989,96.128),(25.691,96.652),27.218),
+        section((26.830,95.574),(25.510,96.306),27.048)]
     last=by['shade-steps']['rows'][-1]
-    back[-1]=last[:3]+last[5:7]+last[3:5]+[0,0]
-    assign(south,back,'ShadeFork.high / 2201')
+    back.append(last[:3]+last[5:7]+last[3:5]+[0,0])
+    assign(south,back,'h180 drain / ShadeFork.high ends / profile estimated')
     # N237 h000 p-25: first lip near y=470, rail at x~300 and
     # opposite curb x~430. The near visible span is about 1.1m.
     # Use the upper_bend landing levels as controls where depth
