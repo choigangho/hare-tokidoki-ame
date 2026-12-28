@@ -3021,6 +3021,19 @@ def check(d):
     assert pole[2]>1.45 and pole[7]<1.1
     assert .84<pole[5]<.95 and np.max(np.diff(pole[5:16]))<.16
     faces=np.array(by_id['LN047']['rows'])[2:10]
+    # N185 right stone ends 6–8 in two 485px views, same camera.
+    offset=faces[5:8,5:7]-[83.8,126.12]
+    drop=48.74-faces[5:8,2]
+    tilt=np.deg2rad(25)
+    for angle,xref,yref in [(339,[360,344,335],[171,143,124]),
+                            (24,[152,133,120],[170,142,123])]:
+        yaw=np.deg2rad(angle)
+        along=offset@[np.sin(yaw),np.cos(yaw)]
+        side=offset@[np.cos(yaw),-np.sin(yaw)]
+        depth=along*np.cos(tilt)+drop*np.sin(tilt)
+        assert np.min(depth)>0
+        assert np.max(abs(242.5*(1+side/depth)-xref))<12
+        assert np.max(abs(242.5*(1+(drop*np.cos(tilt)-along*np.sin(tilt))/depth)-yref))<15
     assert faces[2,3]-faces[0,3]>.19 and faces[0,5]-faces[2,5]>.25
     assert np.ptp(faces[:,4]-faces[:,6])>.10
     station=np.argmin(abs(np.array(by_id['LN126']['rows'])[:,0]-248.1))
