@@ -2220,6 +2220,25 @@ def check(d):
     # LN134 crosses the tile boundary on a rest and reaches one
     # shared floor, with no upper step across the west walking line.
     base_flight,climb,east_flight=[by_id[k] for k in ('LN134','LN134-outer','LN036')]
+    # Compare on a fixed vertical scanline between the wall and rail.
+    # Positions only, no private images needed for regression checks.
+    n167_rows=np.asarray(base_flight['rows'][2:16])
+    assert np.all(n167_rows[:,7]==1) and not base_flight['rows'][16][7]
+    heading,pitch=np.deg2rad([-31.23,25])
+    def project(xy):
+        delta=xy-[125.088,137.611]
+        forward=delta@[np.sin(heading),np.cos(heading)]
+        right=delta@[np.cos(heading),-np.sin(heading)]
+        down=43.081-n167_rows[:,2]
+        depth=forward*np.cos(pitch)+down*np.sin(pitch)
+        assert np.all(depth>0)
+        return 320+320*right/depth,320+320*(down*np.cos(pitch)-forward*np.sin(pitch))/depth
+    x0,y0=project(n167_rows[:,3:5])
+    x1,y1=project(n167_rows[:,5:7])
+    assert np.all((x0<285)&(x1>285))
+    lips=y0+(y1-y0)*(285-x0)/(x1-x0)
+    reference=[532,466,410,361,319,281,248,219,195,170,154,134,119,104]
+    assert np.max(abs(lips-reference))<6, lips
     ridge_path=np.array(east_flight['rows'])
     # The grade around the lamp and between the short flights has no
     # other risers. Keep the house and the coast in the photo alignment.
