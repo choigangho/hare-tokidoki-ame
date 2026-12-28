@@ -220,6 +220,10 @@ func run() -> void:
 				var tread := across(outgoing_rows[1],side).lerp(across(outgoing_rows[2],side),.5)
 				tread.y = outgoing_rows[1][2]
 				path.append(tread)
+			# Follow the exit around the wall, beyond the shared cut.
+			if pair[1] in ["station-s","station-n:0"]:
+				for j in range(1,14):
+					path.append(across(outgoing_rows[j],side))
 			for direction in 2:
 				turns += 1
 				if not walk_path(path):

@@ -2153,6 +2153,13 @@ def check(d):
         incoming,outgoing=by_id[a],by_id[b]
         assert incoming['rows'][-1][:7]==outgoing['rows'][0][:7]
         assert sh.intersection(bands(incoming)[-1],bands(outgoing)[0]).area<1e-7
+    # A convex fan can still turn its inner edge back along itself.
+    for name in ('station-s','station-n:0'):
+        r=np.array(by_id[name]['rows'][:14])
+        for col in (0,3,5):
+            v=np.diff(r[:,col:col+2],axis=0)
+            theta=np.unwrap(np.arctan2(v[:,1],v[:,0]))
+            assert np.max(abs(np.diff(theta)))<np.deg2rad(15)
     for key in ('w751921465','w751921467','w751921469'):
         r=np.array(by_id[key]['rows'])
         steps=r[r[:,7]==1]

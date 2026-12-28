@@ -14,6 +14,36 @@ def fence(g):
         g.omit.append([k,'N369·370 화단과 울타리 연속. 역 내부 출입구 미확인으로 보류'])
 
 
+def subway_turns(by):
+    """Round the two estimated returns, preserving the shared top steps."""
+    import numpy as np
+
+    def arc(edge,corner,end,radius,half,z0,z1):
+        rows=edge['rows']
+        origin=np.array(rows[0][:2])
+        apex=np.array(corner)
+        incoming=apex-origin
+        outgoing=np.array(end)-apex
+        incoming/=np.linalg.norm(incoming)
+        outgoing/=np.linalg.norm(outgoing)
+        sweep=np.arctan2(incoming[0]*outgoing[1]-incoming[1]*outgoing[0],incoming@outgoing)
+        left=np.array([-incoming[1],incoming[0]])
+        offset=radius*np.tan(abs(sweep)/2)
+        center=apex-incoming*offset+left*np.sign(sweep)*radius
+        cuts=[rows[0]]
+        for t in np.linspace(0,1,11):
+            normal=np.cos(t*sweep)*left-np.sin(t*sweep)*incoming
+            p=center-np.sign(sweep)*radius*normal
+            cuts.append(section(p+normal*half,p-normal*half,z0+t*(z1-z0)))
+        # Return to the intact straight section beyond the last fitted cut.
+        j=next(i for i,r in enumerate(rows) if i and (np.array(r[:2])-p)@outgoing>.32)
+        edge['rows']=cuts+rows[j:]
+        edge['source']+=' / exit curve estimated from OSM tangents'
+
+    arc(by['station-s'],(60.58,-33.26),(73.29,-56),1.65,1.20,3.425,3.483)
+    arc(by['station-n:0'],(46.15,4.38),(49.8,5.9),1.64,1.10,3.395,3.280)
+
+
 def frontage(edges):
     by={e['id']:e for e in edges}
     if 'station-fork' not in by:return
@@ -27,6 +57,7 @@ def frontage(edges):
     for e in (lane,turn,front,subway,exit_path):
         e.update(source='field: N369/370/365 GSI 2221, parking edge and station return estimated',estimated=True)
         for key in ('rounded_corners','measured_sections','survey_sections'):e.pop(key,None)
+    subway_turns(by)
     # GSI's southern edge turns north at x=37.6. The opposite edge
     # continues beyond it, alongside the car bays seen from N370.
     lane['rows']=[
