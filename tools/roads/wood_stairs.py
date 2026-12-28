@@ -2,7 +2,7 @@
 import numpy as np
 from field import section
 from scipy.interpolate import PchipInterpolator
-from survey import net
+
 
 
 def connect(g):
@@ -29,7 +29,7 @@ def connect(g):
     def set_rows(e,rows):
         count=sum(r[7] for r in rows)
         e.update(rows=rows,steps=count,kind='계단' if count else '골목',
-                 source='field: F044/053/062 GSI 2221 + lane_net LN109/LN132, spacing estimated',
+                 source='field: F044/053/062 GSI 2221 + east DEM1, LN109 plan only / risers estimated',
                  keep_sections=True,estimated=True)
     # Distance along LN109, outside (rail) and inside (wall) measured
     # separately. Ease through the corner at the 332 m guide vertices.
@@ -55,23 +55,16 @@ def connect(g):
         [35.34,388.57,317.72,386.49,317.18],
         [36.36,388.96,316.89,386.98,316.40],
         [39.89,389.65,313.41,387.84,312.99],
-        [42.42,390.03,310.85,388.61,310.55],
-        [45.45,390.51,307.77,389.22,307.56],
-        [47.47,390.97,305.79,389.92,305.46]])
+        # F062: inside the handrail, distinct from the outer 2221 line.
+        [42.42,389.75,310.85,388.68,310.55],
+        [44.35,389.96,308.82,389.11,308.69],
+        [45.45,390.14,307.72,389.32,307.56],
+        [47.47,390.62,305.75,389.92,305.46],
+        [47.82,390.76,305.45,389.96,305.12]])
     edges=PchipInterpolator(margins[:,0],margins[:,1:])
     def row(t,z,step=0):
         q=edges(t)
         return section(q[:2],q[2:],z,step)
-    lane=next(e for e in net if e['id']=='LN109')
-    pts=np.array(lane['pts'])
-    seg=lane['segs']
-    def flight(i):
-        s=seg[i]
-        # Height samples and tread distances belong to the same survey.
-        # Preserve its endpoint levels and its local height changes.
-        z=np.interp(s['edges_t'],np.linspace(0,lane['len'],len(pts)),pts[:,2])
-        z[0],z[-1]=s['z']
-        return [row(t,h,1) for t,h in zip(s['edges_t'][1:],z[1:],strict=True)]
     # F044 faces uphill at h180. The uppermost visible return is a
     # longer tread, not part of the tight flight at the forest turn.
     first=section(margins[0,1:3],margins[0,3:],50.355,center=upper['rows'][-1][:2])
@@ -94,44 +87,68 @@ def connect(g):
           row(12.60,49.75,1),row(13.68,49.62),row(14.10,49.46,1),row(14.64,49.31)]
     set_rows(long,lead)
     pin(long['nodes'][1],lead[-1])
-    turn=[lead[-1],*flight(3),row(21.21,47.01)]
+    # The LN109 heights beyond x=380 sample the last column of the
+    # western raster. Keep plan stations only. Smooth the DEM1 profile
+    # through the bend, where the inside bank is a metre above the rail.
+    turn=[lead[-1]]
+    for t,z in [(15.04,49.16),(15.45,49.00),(15.85,48.84),(16.22,48.68),
+                (16.60,48.52),(16.97,48.35),(17.30,48.18),(17.62,48.01),
+                (17.93,47.84),(18.25,47.67),(18.56,47.50),(18.90,47.33),
+                (19.25,47.16),(19.62,46.99),(19.99,46.82),(20.37,46.66),
+                (20.75,46.50)]:
+        turn.append(row(t,z,1))
+    turn.append(row(21.21,46.37))
     set_rows(short,turn)
     pin(short['nodes'][1],turn[-1])
-    # Low steps above F053, then a flatter run before the lower flight.
-    down=[turn[-1],row(21.64,46.87,1),row(22.72,46.75),row(23.31,46.61,1),
-          row(24.24,46.45),row(25.16,46.28),row(25.75,46.16),row(26.41,46.09),row(27.27,46.01),row(28.78,45.91),
-          row(29.29,45.84),*flight(6),row(42.42,40.96),row(45.45,40.85),
-          row(46.46,40.72),row(47.47,40.39)]
-    # F062 looks across the narrow lane at a nearly level gate. The
-    # steep DEM falls on the downhill side of that junction.
+    # The F053 wall pinches the passage above two longer steps.
+    down=[turn[-1],row(21.64,46.20,1),row(22.28,45.98),row(22.72,45.82,1),
+          row(23.31,45.65,1),row(24.24,45.42),row(25.16,45.19),
+          row(25.75,45.08),row(26.41,44.99),row(27.27,44.88),row(28.78,44.65)]
+    # F053 looks past the fence. The lower run is hidden. Estimate it
+    # from local grade rather than repeating the flight at the boundary.
+    for t,z in [(29.26,44.49),(29.73,44.32),(30.21,44.15),(30.64,43.98),
+                (31.08,43.81),(31.52,43.64),(31.99,43.47),(32.48,43.30),
+                (33.03,43.13),(33.59,42.97),(34.17,42.81),(34.74,42.65),
+                (35.30,42.49),(35.88,42.33),(36.49,42.17),(37.08,42.01),
+                (37.70,41.85),(38.32,41.69),(38.99,41.53),(39.65,41.37)]:
+        down.append(row(t,z,1))
+    # F062 north: longer treads near the gate. The rail-side end
+    # projects farther downhill. Leave the common entry level.
+    for t,z,skew in [(40.45,41.23,.08),(41.23,41.09,.11),(41.98,40.94,.13),
+                     (42.78,40.79,.16),(43.54,40.64,.20),(44.20,40.49,.26),
+                     (44.95,40.33,.27),(45.64,40.17,.24),(46.46,40.00,.17),
+                     (47.16,39.83,.17),(47.49,39.66,.09)]:
+        down.append(section(edges(t+skew)[:2],edges(t-skew)[2:],z,1))
+    down.append(row(47.82,39.49))
+    gate=39.49
     node=lower['nodes'][1]
-    center=section((390.7,304.50),(390.1,304.34),40.39)
+    center=section((390.7,304.50),(390.1,304.34),gate)
     pin(node,center)
     set_rows(lower,down+[center])
     lower['shared_end']=True
-    lip=section((391.31,304.03),(390.03,303.62),40.39)
-    first_south=[section((390.69,304.51),(390.11,304.33),40.39),lip]
-    last=next(e for e in net if e['id']=='LN132')
-    nose=last['segs'][-1]['edges_t']
-    levels=np.interp(nose,np.linspace(0,last['len'],len(last['pts'])),np.array(last['pts'])[:,2])
-    levels+=np.linspace(39.036-levels[0],0,len(levels))
-    for i,t in enumerate(nose[-2::-1],1):
-        f=(nose[-1]-t)/(nose[-1]-nose[0])
+    lip=section((391.31,304.03),(390.03,303.62),gate)
+    first_south=[section((390.69,304.51),(390.11,304.33),gate),lip]
+    # F062 south: keep a short apron before descending. Heights at
+    # the mouth come from the local raster at x=390, not LN132.
+    for f,z,step in [(.11,39.43,0),(.23,39.28,1),(.35,39.12,1),(.47,38.96,1),
+                     (.60,38.80,1),(.73,38.64,1),(.86,38.50,1),(1.,38.42,0)]:
         first_south.append(section(np.array(lip[3:5])*(1-f)+np.array([392.07,301.754])*f,
                                    np.array(lip[5:7])*(1-f)+np.array([391.05,301.342])*f,
-                                   levels[-1-i],1))
+                                   z,step))
     tail=south['rows'][3:]
+    for i,r in enumerate(tail[:14]):
+        r[2]=round(r[2]-.616*(14-i)/14,3)
     for r in tail[:4]:
         blend=min(1,(301.548-r[1])/1.72)
         r[3:7]=np.round(np.array(r[3:7])*blend+(1-blend)*np.array([r[0]+.51,r[1]+.206,r[0]-.51,r[1]-.206]),3).tolist()
     set_rows(south,first_south+tail)
     south['shared_start']=True
-    side=section((389.68,304.84),(389.77,303.86),40.39)
+    side=section((389.68,304.84),(389.77,303.86),gate)
     path=west['rows'][:-2]
     for r in path:
-        r[2]=round(39.812+.578*(r[0]-380)/9.725,3)
-    set_rows(west,path+[side,section((390.37,304.71),(390.43,304.13),40.39)])
+        r[2]=round(float(np.interp(r[0],[380,383.8,386.9,388.1,389.725],[39.812,39.97,40.01,39.82,gate])),3)
+    set_rows(west,path+[side,section((390.37,304.71),(390.43,304.13),gate)])
     west['shared_end']=True
-    lower['paving']=[p[i:i+2]+[40.39] for p,i in
+    lower['paving']=[p[i:i+2]+[gate] for p,i in
                      [(down[-1],3),(lip,3),(lip,5),(side,5),(side,3),(down[-1],5)]]
     lower['paving_sides']=[0,2,4]
