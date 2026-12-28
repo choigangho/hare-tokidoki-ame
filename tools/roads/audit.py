@@ -2050,6 +2050,20 @@ def check_gate593(by):
     assert west['nodes'][1]==south['nodes'][1]==link['nodes'][0]
     assert link['nodes'][1]==middle['nodes'][1]==north['nodes'][0]
     assert foot['nodes'][1]==middle['nodes'][0]==spur['nodes'][0]
+    stone=np.asarray(foot['rows'])
+    stone=stone[(stone[:,1]>=352.1)&(stone[:,1]<385.4)]
+    assert np.max(np.diff(stone[:,2]))<.18
+    assert np.min(np.linalg.norm(stone[:,3:5]-[622.755,351.649],axis=1))<.01
+    bend=np.argmin(np.linalg.norm(stone[:,5:7]-[615.39,372.563],axis=1))
+    assert abs(stone[bend,5]-615.39)<.01
+    assert not stone[bend+1,7] and stone[bend+1,2]==stone[bend,2]
+    delta=np.diff(stone[:,:2],axis=0)
+    assert max(abs(np.diff(np.unwrap(np.arctan2(delta[:,1],delta[:,0])))))<np.radians(9)
+    # Use tread heights between noses, not a continuous ramp.
+    y=np.linspace(352.2,385,400)
+    x=np.interp(y,stone[:,1],stone[:,0])
+    z=stone[np.searchsorted(stone[:,1],y)-1,2]
+    assert np.mean(abs(z-terrain(x,y)))<.10
     assert spur['estimated'] and spur['rows'][-1][:2]==[613.69,394.335]
     faces=[]
     for e in (west,link,south,foot,middle,north,spur):

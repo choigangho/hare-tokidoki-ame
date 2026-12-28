@@ -7,6 +7,34 @@ from field import section
 from west_turn import set_rows
 
 
+def _stone_run():
+    """Turn at the staggered 2221 corners, leaving a tread at the bend."""
+    left=np.array([[622.755,351.649],[609.431,376.553],[604.415,384.726]])
+    right=np.array([[625.221,351.674],[624.472,352.648],
+                    [615.390,372.563],[606.859,386.960]])
+    def cut(y,h,step):
+        half=np.interp(y,[352.15,371.82,377,385.245],[.501,.743,.89,.515])
+        a,b=y-half,y+half
+        return section([np.interp(a,left[:,1],left[:,0]),a],
+                       [np.interp(b,right[:,1],right[:,0]),b],h,step)
+
+    # Local DEM1 slope breaks sampled down the middle of the passage.
+    # The transverse fall beside EPB_0167 is not a step.
+    def flight(points):
+        n,y,z=np.array(points).T
+        at=np.arange(1,int(n[-1])+1)
+        return [cut(p,h,1) for p,h in zip(PchipInterpolator(n,y)(at),
+                                          PchipInterpolator(n,z)(at))]
+
+    return (flight([(0,351.37,13.884),(1,352.15,14.05),(7,354.82,15.08),
+                    (17,359.80,16.71),(24,364.53,17.81),(30,368.44,18.78),
+                    (35,371.82,19.64)])+
+            [cut(372.51,19.64,0)]+
+            flight([(0,372.51,19.64),(4,374.84,20.30),(8,376.64,20.96),
+                    (12,378.19,21.61),(18,382.17,22.54),(23,384.55,23.34),
+                    (25,385.245,23.67)]))
+
+
 def fit(g,nodes):
     by={e['id']:e for e in g.edges}
     if 'osm_683812142.0' not in by:return
@@ -113,10 +141,10 @@ def fit(g,nodes):
         steps(u,cut(592.61,388.56,594.45,388.61,27.18),v))
 
     # Stone stair: separate lower and upper runs at the entrances.
-    p=cut(609.43,376.55,612.26,377.85,21.72)
-    q=cut(604.41,384.73,607.57,385.76,23.67)
-    put(foot,foot['rows'][:54]+steps(foot['rows'][53],p,
-        cut(606.88,380.71,609.60,382.33,22.86),q))
+    approach=foot['rows'][:16]
+    for row in approach[10:]:
+        row[:2]=np.mean([row[3:5],row[5:7]],axis=0).round(4).tolist()
+    put(foot,approach+_stone_run())
     p=cut(603.54,385.79,605.61,388.30,23.67)
     q=cut(598.74,391.62,600.96,393.82,26.22)
     put(middle,steps(p,cut(601.49,388.28,603.45,390.86,24.26),
