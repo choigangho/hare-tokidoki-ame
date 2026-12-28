@@ -125,6 +125,7 @@ var left := Vector3.LEFT       # axis 의 왼쪽
 var hung: Array[Node3D] = []   # 멈춘 시간 속의 다른 사람들
 var waked := false
 var walking := {}
+var first_sample := true
 var tape := {}                 # track 자료
 var off0 := Vector3.ZERO
 
@@ -203,6 +204,13 @@ func begin(g: Node3D,foe: Node3D,what: String,from := 0.) -> void:
 
 ## 정해 둔 눈 자리로 찍는다. 눈이 벽 속이면 평소 눈 그대로 둔다
 func film() -> void:
+	if tape.has("camera"):
+		# 자세와 같은 시계를 쓴다. 중복 프레임에는 카메라도 함께 멈춘다.
+		game.cam.shots.clear()
+		game.cam.shot(99.,func(_x: float) -> Array:
+			var c := frame(tape.camera,t*tape.fps)
+			return [place(c[0],c[2])+Vector3.UP*c[1],place(c[3],c[5])+Vector3.UP*c[4],c[6]])
+		return
 	if tape.size():
 		var eye := place(tape.eye[0],tape.eye[2])+Vector3(0,tape.eye[1],0); var to := place(tape.look[0],tape.look[2])+Vector3(0,tape.look[1],0)
 		game.cam.shots.clear(); game.cam.shot(99.,func(_x: float) -> Array: return [eye,to,tape.fov]); return
@@ -257,7 +265,11 @@ func step(d: float) -> void:
 	if piece<s.link.size() and t>=s.link[piece][0]:
 		if not loose: drive()
 		if t>=s.link[piece][1]: return leave()
-	t += d
+	# 촬영용 새 자료는 첫 화면을 0번으로 둔다. 기존 합의 시계는 유지한다.
+	if first_sample and tape.has("camera") and game.staged:
+		first_sample = false
+	else:
+		t += d
 	var b := bake(name); var since: float = maxf(0.,1.-smoothstep(0.,.28,t-t0))
 	if tape.size(): replay(since)
 	else:

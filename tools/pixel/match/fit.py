@@ -43,23 +43,27 @@ WT=dict(hd=1.2,nk=1.,sL=.8,sR=.8,pv=.8,eL=.9,eR=.9,hL=1.2,hR=1.2,kL=1,kR=1,aL=1.
 SIG=np.array([1,.5,1.2,.25,.3,.2,.4,.45,.25,.35,.5,.25,.3,.35,.3,.3,.35,.3,1,.25,.5,1,.25,.5,.5,.5,.5,.5,.5,.5,.25,.3,.3,.25,.3,.3,.45,.35,.45,.35])
 def prior(n,yaw):
     m=np.zeros((n,40)); m[:,2]=yaw; m[:,3]=.86; m[:,12:15]=[.25,-.4,.15]; m[:,15:18]=[-.25,-.4,.15]; m[:,24:27]=[.5,-.4,-1]; m[:,27:30]=[-.5,-.4,-1]; m[:,30:33]=[.15,0,1]; m[:,33:36]=[-.15,0,1]; return m
-def solve(A,air,flat=0.,it=60,extra=None,zs=.12):
-    fr=sorted(A); n=len(fr); t=np.array([uniq(f) for f in fr])/24.
+def solve(A,air,flat=0.,it=60,extra=None,zs=.12,*,clock=None,project=pj,seed=None):
+    fr=sorted(A); n=len(fr); t=np.array([uniq(f) for f in fr])/24. if clock is None else clock
     T=np.full((n,len(KP),2),np.nan)
     for i,f in enumerate(fr):
         for j,k in enumerate(KP):
             if k in A[f]: T[i,j]=A[f][k]
     WW=np.array([WT[k] for k in KP])[None,:,None]/1.3; ok=~np.isnan(T); T0=np.where(ok,T,0)
     cy=np.radians([A[f]['cy'] for f in fr]);py=np.radians([A[f]['py'] for f in fr])
+    if clock is not None: py=np.unwrap(py)
     m=prior(n,py); x=m.copy()
     for i,f in enumerate(fr):
+        if seed is not None:
+            seed(i,A[f],x[i])
+            continue
         a=A[f]; x[i,0]=(a['pv'][0]-CX)/S
         for k,s in (('aL',18),('aR',21)):
             x[i,s]=(a[k][0]-CX)/S
     if extra is not None: m,x=extra(fr,m,x)
     G=np.array([[0. if (f,s) in air else 1. for s in 'LR'] for f in fr])
     def res(x):              # (…,n,40) -> (…,n,k) 프레임 안에서만 정해지는 것
-        o=fk(x); Q=np.stack([pj(o[k]) for k in KP],-2); r=[((Q-T0)*ok*WW).reshape(*x.shape[:-1],-1)]
+        o=fk(x); Q=np.stack([project(o[k]) for k in KP],-2); r=[((Q-T0)*ok*WW).reshape(*x.shape[:-1],-1)]
         c=o['ch'][...,:,2]; a=np.arctan2(c[...,0],c[...,2]) ; r.append((np.sin((a-cy)/2)*2/.2)[...,None]*np.clip(ln(c[...,[0,2]]),0,1)); r.append((np.sin((x[...,2]-py)/2)*2/.2)[...,None])
         d=(x-m)/SIG; d[...,[0,1,2,18,21]]*=.02; d[...,[20,23]]*=.5; d[...,[19,22]]*=.05; r.append(d*.55)
         for s,k in enumerate('LR'):
@@ -75,7 +79,7 @@ def solve(A,air,flat=0.,it=60,extra=None,zs=.12):
         a,b=t[i]-t[i-1],t[i+1]-t[i]; w=np.zeros(n); w[i-1]=2/(a*(a+b));w[i]=-2/(a*b);w[i+1]=2/(b*(a+b)); K.append((w*np.sqrt((a+b)/2*12),acc))
     B1=np.zeros((n-1,n)); 
     for i in range(n-1): B1[i,i]=-1;B1[i,i+1]=1
-    A2=np.array([k[0] for k in K]); 
+    A2=np.array([k[0] for k in K]).reshape(-1,n)
     vs=np.full(40,np.inf); vs[[1]]=zs; vs[[20,23]]=zs; vs[:]=np.where(np.isinf(vs),SIG*1.2,vs); vs[[0,18,21]]=1.5; vs[2]=1.
     # 디딘 발은 미끄러지지 않게
     I=np.eye(n*40); 
@@ -84,6 +88,8 @@ def solve(A,air,flat=0.,it=60,extra=None,zs=.12):
         q=A2.T@A2/acc[j]**2+B1.T@B1/vs[j]**2; HS[j::40,j::40]+=q
     for s in range(2):
         for i in range(n-1):
+            ankle='a'+'LR'[s]
+            if ankle not in A[fr[i]] or ankle not in A[fr[i+1]]: continue
             if G[i,s] and G[i+1,s] and np.hypot(*(np.array(A[fr[i]]['a'+'LR'[s]])-A[fr[i+1]]['a'+'LR'[s]]))<4:
                 for j in (18+3*s,20+3*s):
                     v=np.zeros(n*40);v[i*40+j]=-1;v[(i+1)*40+j]=1; a=np.flatnonzero(v); HS[np.ix_(a,a)]+=np.outer(v[a],v[a])/.02**2
@@ -99,12 +105,29 @@ def solve(A,air,flat=0.,it=60,extra=None,zs=.12):
             lam*=5
         else: break
         if dc<1e-3*c/100: break
-    o=fk(x); Q=np.stack([pj(o[k]) for k in KP],-2); e=np.linalg.norm(np.where(ok,Q-T0,np.nan),axis=-1)
+    o=fk(x); Q=np.stack([project(o[k]) for k in KP],-2); e=np.linalg.norm(np.where(ok,Q-T0,np.nan),axis=-1)
     return fr,t,x,o,e
 def report(name,fr,e):
     print(name,'평균 %.2f px (%.1f cm), 최대 %.1f'%(np.nanmean(e),np.nanmean(e)/S*100,np.nanmax(e)))
     print('  관절별',{k:round(float(np.nanmean(e[:,j])),1) for j,k in enumerate(KP) if not np.all(np.isnan(e[:,j]))})
     print('  프레임별',{f:round(float(np.nanmean(e[i])),1) for i,f in enumerate(fr)})
+def pchip(t,y,u):
+    h=np.diff(t)[:,None]; d=np.diff(y,axis=0)/h; m=np.zeros_like(y); m[0]=d[0];m[-1]=d[-1]
+    w1=2*h[1:]+h[:-1];w2=h[1:]+2*h[:-1]; same=d[1:]*d[:-1]>0
+    with np.errstate(all='ignore'): m[1:-1]=np.where(same,(w1+w2)/(w1/d[:-1]+w2/d[1:]),0)
+    i=np.clip(np.searchsorted(t,u,'right')-1,0,len(t)-2); H1=h[i]; s=((u-t[i])[:,None])/H1
+    return (2*s**3-3*s**2+1)*y[i]+(s**3-2*s**2+s)*H1*m[i]+(-2*s**3+3*s**2)*y[i+1]+(s**3-s**2)*H1*m[i+1]
+def pose(x):
+    X,Z,yaw=x[:,0],x[:,1],x[:,2]; r=[]
+    for i in range(len(x)):
+        q=x[i]; c,s=np.cos(-yaw[i]),np.sin(-yaw[i]); p=np.zeros(48)
+        p[1]=q[3];p[3]=q[4];p[5]=q[5];p[6:9]=q[6:9];p[9:12]=q[9:12];p[12:18]=q[12:18];p[24:30]=q[24:30];p[30:36]=q[30:36]
+        for a,b in ((18,18),(21,21)):
+            dx,dz=q[a]-X[i],q[a+2]-Z[i]; p[b]=c*dx+s*dz;p[b+1]=q[a+1];p[b+2]=-s*dx+c*dz
+        p[36:38]=q[36:38];p[39:41]=q[38:40];p[43]=1.
+        r.append([round(float(v),4) for v in [X[i],Z[i],yaw[i],*p]])
+    return r
+
 if __name__=='__main__':
     an={(82,'L'),(83,'L'),(79,'L')}|{(f,'R') for f in (94,95,97,99,102)}|{(122,'R'),(124,'R')}
     af={(72,'L'),(74,'L')}|{(f,'L') for f in (87,88,89,112,114,117,119,122,124)}|{(f,'R') for f in (102,104,107,117,119,122,124)}
@@ -130,22 +153,6 @@ if __name__=='__main__':
             draw(d,rn[3],i,[(255,60,60),(0,230,255),(255,255,0)],box[0],box[1],k); draw(d,rf[3],i,[(255,120,0),(60,255,60),(255,0,255)],box[0],box[1],k); d.text((4,4),f'#{f}',fill=(255,0,0)); sh.paste(im,((j%3)*w,(j//3)*h))
         sh.save(WORK/f'ov{pg}.png')
     # 24fps 로 펴서 내보낸다
-    def pchip(t,y,u):
-        h=np.diff(t)[:,None]; d=np.diff(y,axis=0)/h; m=np.zeros_like(y); m[0]=d[0];m[-1]=d[-1]
-        w1=2*h[1:]+h[:-1];w2=h[1:]+2*h[:-1]; same=d[1:]*d[:-1]>0
-        with np.errstate(all='ignore'): m[1:-1]=np.where(same,(w1+w2)/(w1/d[:-1]+w2/d[1:]),0)
-        i=np.clip(np.searchsorted(t,u,'right')-1,0,len(t)-2); H1=h[i]; s=((u-t[i])[:,None])/H1
-        return (2*s**3-3*s**2+1)*y[i]+(s**3-2*s**2+s)*H1*m[i]+(-2*s**3+3*s**2)*y[i+1]+(s**3-s**2)*H1*m[i+1]
     u=np.arange(0,uniq(124)+1)/24.; out={'fps':24,'eye':[0,round(H,4),D],'look':[0,round(H+(147-141)/FO*D,4),0],'fov':round(float(np.degrees(2*np.arctan(141/FO))),3)}
-    def pose(x):
-        X,Z,yaw=x[:,0],x[:,1],x[:,2]; r=[]
-        for i in range(len(x)):
-            q=x[i]; c,s=np.cos(-yaw[i]),np.sin(-yaw[i]); p=np.zeros(48)
-            p[1]=q[3];p[3]=q[4];p[5]=q[5];p[6:9]=q[6:9];p[9:12]=q[9:12];p[12:18]=q[12:18];p[24:30]=q[24:30];p[30:36]=q[30:36]
-            for a,b in ((18,18),(21,21)):
-                dx,dz=q[a]-X[i],q[a+2]-Z[i]; p[b]=c*dx+s*dz;p[b+1]=q[a+1];p[b+2]=-s*dx+c*dz
-            p[36:38]=q[36:38];p[39:41]=q[38:40];p[43]=1.
-            r.append([round(float(v),4) for v in [X[i],Z[i],yaw[i],*p]])
-        return r
     out['n']=pose(pchip(rn[1],rn[2],u)); out['f']=pose(pchip(rf[1],rf[2],u))
     json.dump(out,open(ROOT/'game/pixel/move/plays/frozen.json','w'),separators=(',',':'))
