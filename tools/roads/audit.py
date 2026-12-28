@@ -2510,6 +2510,14 @@ def check(d):
         side=by_id['N216-'+suffix]
         assert side['nodes'][0]==by_id['N216-apron']['nodes'][1] and side['steps']==n
     assert by_id['chimney-stop']['rows'][-1][:2]==[175.54,99.52]
+    # Inspect actual walking margins too. A short drop between two
+    # continuous triangles can pass a per-tick step test.
+    for name,limit in [('chimney-stop',.28),('chimney',.36),('R44e',.26)]:
+        road=by_id[name]
+        cuts=np.array(road['rows'][1:-1 if road.get('shared_end') else None])
+        for j in (0,3,5):
+            run=np.linalg.norm(np.diff(cuts[:,j:j+2],axis=0),axis=1)
+            assert np.all(abs(np.diff(cuts[:,2]))<limit*run),name
     # Only physical sections belong here. The two short guides at the
     # foot of the stairs lead across different level junction surfaces.
     rear=[]

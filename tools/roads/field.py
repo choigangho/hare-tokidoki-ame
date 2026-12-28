@@ -688,6 +688,11 @@ def chimney(g):
     t=np.array([0,.18,.37,.56,.74,.86,.94,1.])
     xy=np.array(turn[:2])+t[:,None]*(np.array(tip)-turn[:2])
     h=terrain(*xy.T)
+    # South of y=100 the DEM blends the closed terrace with the drop
+    # beyond it. Continue the last metre of terrace grade to the cap.
+    rear,last=3,5  # y=101.225 and 100.062
+    slope=(h[last]-h[rear])/(t[last]-t[rear])
+    h[last+1:]=h[last]+slope*(t[last+1:]-t[last])
     heights=turn[2]+h-h[0]
     end=g.node(tip,round(heights[-1],3))[0]
     spur=dict(id='chimney-stop',nodes=[corner,end],layer=0)

@@ -22,7 +22,8 @@ def fit(g,nodes):
           [171.79,112.17],[170.79,111.74],[170.60,111.67],
           [170.45,111.61],[169.74,112.97],[170.51,113.35]]
     arm=junction(g,nodes[east['nodes'][0]],ring,src,[0,3,6])
-    arm(east,0,east['rows'][2:],east['nodes'][1])
+    # The first old cut doubled back toward the new level mouth.
+    arm(east,0,east['rows'][3:],east['nodes'][1])
     arm(spur,3,spur['rows'][3:],spur['nodes'][1])
     cap(nodes,west,ring,6,west['rows'][:-3])
     set_rows(west,west['rows'],west['source'].removeprefix('field: ')+' + '+src)
@@ -37,8 +38,8 @@ def fit(g,nodes):
     cap(nodes,spur,ring,7,spur['rows'][:-3]+[
         s([174.69,105.00],[173.65,104.73],19.94),
         s([174.80,104.58],[173.76,104.30],19.93)])
-    for e in (spur,blind):
-        set_rows(e,e['rows'],src+' / relative DEM1 at closed end')
+    set_rows(spur,spur['rows'],src)
+    set_rows(blind,blind['rows'],src+' / DEM1 terrace trend continued below y=100, estimated')
 
     lane,link,left,right=[by[k] for k in
         ('BathLane','N216-apron','N216-west','N216-east')]
@@ -51,7 +52,15 @@ def fit(g,nodes):
     arm(lane,0,lane['rows'][3:],lane['nodes'][1])
     arm(link,5,[],link['nodes'][1])
     cap(nodes,turn,ring,3,turn['rows'][:-4])
-    set_rows(turn,turn['rows'],src+' + BathLane / DEM1')
+    # The level junction has consumed part of the old descent. Follow
+    # the shorter bank around the corner to avoid a lip on the inside.
+    rows=turn['rows']
+    end=next(i for i,r in enumerate(rows) if r[0]>=178.75)
+    banks=np.array(rows[1:end+1])[:,3:7].reshape(-1,2,2)
+    run=np.cumsum(np.linalg.norm(np.diff(banks,axis=0),axis=2).min(axis=1))
+    for r,d in zip(rows[2:end],run[:-1],strict=True):
+        r[2]=round(float(rows[1][2]+(rows[end][2]-rows[1][2])*d/run[-1]),3)
+    set_rows(turn,rows,src+' + BathLane / shorter bank grade estimated')
     # The opposite flights are staggered. East turns behind a closed
     # white gate; west runs close to the low parapet on the lane.
     ring=local([(-3.79,-.34),(-3.89,-1.28),(-3.51,-1.34),
