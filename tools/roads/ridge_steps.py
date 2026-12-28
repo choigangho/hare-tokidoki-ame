@@ -198,11 +198,25 @@ def tree_landing(g,nodes,by):
         (121.905,141.60,123.115,141.68,43.705,0),
         (121.90,142.31,123.01,141.83,43.705,0)])+run
     north['source']+=' / upper rest GSI 2221, hidden noses estimated'
+    # The west approach has a continuous pair of banks even where
+    # the inherited lane guide approached the southern edge.
+    for row in west['rows'][2:19]:
+        row[:2]=np.round((np.array(row[3:5])+row[5:7])/2,3).tolist()
+    # N171: project the foot of the block wall in h045 and h090
+    # from the stair camera. Return to 2221 beyond the last visible post.
+    east['source']+=' / N171 h045 h090 estimated clear width at rail'
     east['rows']=cuts([
-        (127.87,136.55,128.43,135.19,40.49,0),
-        (128.34,136.83,128.94,135.48,40.51,0),
-        (128.89,137.15,129.48,135.79,40.52,0),
-        (129.40,137.48,130.02,136.09,40.53,0)])+east['rows'][10:]
+        (127.29,135.66,127.60,134.92,40.49,0),
+        (127.65,135.78,127.90,135.13,40.51,0),
+        (128.11,136.03,128.31,135.38,40.52,0),
+        (128.56,136.37,128.80,135.69,40.53,0),
+        (129.16,136.83,129.46,136.10,40.53,0),
+        (129.72,137.25,130.10,136.48,40.47,0),
+        (130.27,137.67,130.76,136.80,40.40,0),
+        (130.81,138.08,131.38,137.10,40.32,0),
+        (131.31,138.49,131.94,137.37,40.22,0),
+        (131.75,138.84,132.36,137.60,40.12,0),
+        (132.10,139.10,132.70,137.76,40.01,0)])+east['rows'][17:]
     # N178 turns around the bank. The sharp inside corner and the
     # longer outer margin do not share a radius. Start losing height
     # while both banks still have room, then ease onto the first nose.
@@ -219,8 +233,8 @@ def tree_landing(g,nodes,by):
     landing(nodes,hi,[[124.12,137.95],[125.30,138.57],[125.44,137.57],
                       [124.72,136.98],[123.93,136.68],[123.92,137.79]],
             [(north,0),(link,2),(west,4)])
-    landing(nodes,lo,[[125.69,135.43],[126.34,136.06],[127.45,136.28],
-                      [127.96,134.95],[126.11,133.88],[125.23,134.99]],
+    landing(nodes,lo,[[125.69,135.43],[126.34,136.06],[126.92,135.60],
+                      [127.29,134.78],[126.11,133.88],[125.23,134.99]],
             [(link,0),(east,2),(south,4)])
     for e in (north,east,west,south):
         e.update(steps=sum(r[7] for r in e['rows']),estimated=True,source=e['source']+' / '+src)

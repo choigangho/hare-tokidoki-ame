@@ -1936,6 +1936,23 @@ def check_ridge_steps(by):
     assert low!=high and low==by['LN119']['nodes'][0]==by['LN143']['nodes'][0]
     assert high==by['LN071']['nodes'][1]==by['LN134']['nodes'][0]
     assert by['bank171:steps']['steps']==6
+    # N171: project the same block corner from the stair camera into
+    # the oblique and side views. Pixel coordinates scaled to 640.
+    rail=np.array(by['LN143']['rows'][1:14])
+    dx,dy=rail[0,3:5]-[126.49,134.80]
+    pitch=np.radians(25)
+    for bearing,foot in [(19,[352,544]),(64,[193,583])]:
+        yaw=np.radians(bearing)
+        right=dx*np.cos(yaw)-dy*np.sin(yaw)
+        forward=dx*np.sin(yaw)+dy*np.cos(yaw)
+        depth=forward*np.cos(pitch)+1.55*np.sin(pitch)
+        uv=320+320*np.array([right,1.55*np.cos(pitch)-forward*np.sin(pitch)])/depth
+        assert np.linalg.norm(uv-foot)<8
+    rail_width=np.linalg.norm(rail[:,3:5]-rail[:,5:7],axis=1)
+    assert .65<min(rail_width)<.80 and rail_width[-1]>1.3
+    for guide in (rail,np.array(by['LN071']['rows'][1:19])):
+        delta=np.diff(guide[:,:2],axis=0)
+        assert np.max(abs(np.diff(np.unwrap(np.arctan2(delta[:,1],delta[:,0])))))<np.radians(12)
     rest=np.asarray(by['LN134']['rows'][15:20])
     assert rest[:,7].tolist()==[1,0,0,0,1] and np.ptp(rest[:-1,2])==0
     assert rest[3,3:7].tolist()==[121.9,142.31,123.01,141.83]
