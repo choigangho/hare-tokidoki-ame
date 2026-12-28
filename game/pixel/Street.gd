@@ -57,6 +57,33 @@ var cast: Array[MeshInstance3D] = []
 var walkers: Array[MeshInstance3D] = []
 var lamp_layers := 0
 
+# 자기 땅을 가진 가게들. shops/ 의 파일에 const LOT := [서쪽 끝, 동쪽 끝, 어느 쪽] 이 있으면 저절로 여기 들어오고,
+# 그 땅에 있던 옛 앞면·간판·차양·화분·문은 놓지 않는다.
+var lots: Array[GDScript] = []
+
+func shop_of(title: String) -> Node3D:
+	for shop in shops:
+		if shop.trade==title:
+			return shop
+	return null
+
+func claim() -> void:
+	for file: String in DirAccess.get_files_at("res://pixel/shops"):
+		if file.ends_with(".gd"):
+			var kind: GDScript = load("res://pixel/shops/"+file)
+			if "LOT" in kind.get_script_constant_map():
+				lots.append(kind)
+
+# 골목 쪽 옆벽을 스스로 세우는 가게(const FLANK := 그 벽의 x)
+func flanks() -> Array: return lots.map(func(kind: GDScript) -> float: return kind.get_script_constant_map().get("FLANK",INF))
+
+func taken(x: float,way: float) -> bool:
+	for kind in lots:
+		var l: Array = kind.get_script_constant_map().LOT
+		if x>l[0] and x<l[1] and signf(way)==signf(l[2]):
+			return true
+	return false
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	FINE = Vector2i(get_window().size)
@@ -83,6 +110,7 @@ func _ready() -> void:
 	sizes = note("sizes")
 	holes = note("holes")
 	people = note("people")
+	claim()
 	air()
 	ground()
 	rows()
@@ -305,6 +333,8 @@ func ground() -> void:
 func rows() -> void:
 	for row: Array in [[NORTH_ROW,NORTH,-1.],[SOUTH_ROW,SOUTH,1.]]:
 		for item: Array in row[0]:
+			if taken(item[1]+extent(item[0]).x*.5,row[2]):
+				continue
 			front(item[0],item[1],HIGH,row[1],row[2])
 	# 골목: 양옆 벽과 끝 집
 	for lane: Array in LANES:
@@ -312,17 +342,23 @@ func rows() -> void:
 		var far: float = z+lane[2]*8.
 		var wide: float = lane[1]-lane[0]
 		var a := minf(z,far)
-		face("lane",Vector3(lane[0],HIGH,a),Vector3.BACK,Vector3.DOWN,Vector2(8,HIGH),Vector2(0,-1.))
-		face("lane",Vector3(lane[1],HIGH,a+8.),Vector3.FORWARD,Vector3.DOWN,Vector2(8,HIGH),Vector2(0,-1.))
+		if not lane[0] in flanks():
+			face("lane",Vector3(lane[0],HIGH,a),Vector3.BACK,Vector3.DOWN,Vector2(8,HIGH),Vector2(0,-1.))
+		if not lane[1] in flanks():
+			face("lane",Vector3(lane[1],HIGH,a+8.),Vector3.FORWARD,Vector3.DOWN,Vector2(8,HIGH),Vector2(0,-1.))
 		front("lane",lane[0],6.,far,lane[2],Vector2(wide,6.))
 		lamp(Vector3((lane[0]+lane[1])*.5,3.4,z+lane[2]*5.),"ffb060",1.6,7.)
 	for item: Array in FLAT:
+		if taken(item[1],item[3]):
+			continue
 		var s := extent(item[0])
 		var z: float = (NORTH+item[4]*.5) if item[3]<0 else (SOUTH-item[4]*.5)
 		crate(item[0],"metal",Vector3(item[1],item[2],z),item[4],0. if item[3]<0 else PI)
 		if item[5]!="":
 			lamp(Vector3(item[1],item[2]+s.y*.3,z-item[3]*.75),item[5],item[6]*.45,5.)
 	for item: Array in BLADE:
+		if taken(item[1],item[3]):
+			continue
 		var s := extent(item[0])
 		var z: float = (NORTH+.25+s.x*.5) if item[3]<0 else (SOUTH-.25-s.x*.5)
 		crate(item[0],"metal",Vector3(item[1],item[2],z),.2,PI*.5,true)
@@ -503,14 +539,18 @@ func goods() -> void:
 	crate("vending_red","vending_red_side",Vector3(-26.3,0,NORTH-.02),.75)
 	lamp(Vector3(-26.9,1.3,NORTH+1.1),"bfe4ff",.9,5.,true)
 	flag("flag_pink",Vector3(-28.9,0,NORTH+.35),.35)
-	flag("flag_red",Vector3(-19.9,0,NORTH+.6),.2)
+	if not taken(-19.9,-1):
+		flag("flag_red",Vector3(-19.9,0,NORTH+.6),.2)
 	# 라멘집 앞: 천, 등, 접이 간판
 	lamp(Vector3(-26.6,1.3,SOUTH-1.9),"ffbe80",.36,4.5,true)
 	crate("board","board",Vector3(-28.15,0,SOUTH-1.15),.18,PI*.8,true)
 	for k: Array in [[-23.1,0,"crate",.0],[-22.55,0,"crate",.1]]:
+		if taken(k[0],1):
+			continue
 		crate(k[2],k[2],Vector3(k[0],k[1],SOUTH-.3),.36,PI+k[3])
 	for k: Array in [["plant0",-21.6,SOUTH-.35],["plant1",-20.95,SOUTH-.4],["plant2",-16.1,SOUTH-.4],["plant0",-20.2,NORTH+.35],["plant1",-17.2,NORTH+.35],["plant2",-16.6,NORTH+.4],["plant0",-9.4,NORTH+.4],["plant2",-1.,SOUTH-.4],["plant1",6.,NORTH+.4],["plant0",7.,SOUTH-.4],["plant1",-31.4,SOUTH+.3],["plant2",-30.7,SOUTH+.3],["plant0",22.8,NORTH+.4]]:
-		loose(k[0],Vector3(k[1],0,k[2]))
+		if not taken(k[1],k[2]):
+			loose(k[0],Vector3(k[1],0,k[2]))
 	loose("umbrellas",Vector3(-24.35,0,SOUTH-.32))
 	loose("bags",Vector3(-10.6,0,NORTH-.5))
 	loose("bags",Vector3(-19.6,0,SOUTH+.6))
@@ -519,27 +559,36 @@ func goods() -> void:
 		var b := loose(["bike_r","bike_b","bike_s","bike_b"][i],Vector3(-15.2+i*.75,0,NORTH-.9-.1*(i%2)),false)
 		b.rotation.y = PI*.5-.28
 	for k: Array in [[-7.,4.6,-1],[-14.6,3.3,1],[3.1,2.,1],[15.,4.6,-1],[-22.1,5.95,1]]:
+		if taken(k[0],k[2]):
+			continue
 		crate("aircon","metal",Vector3(k[0],k[1]+(0. if k[1]<4. else .2),(NORTH+.2) if k[2]<0 else (SOUTH-.2)),.36,0. if k[2]<0 else PI)
 	# 표지, 십자, 이발소 등
 	loose("walksign",Vector3(-16.3,2.7,NORTH+.55))
-	crate("cross","cross",Vector3(1.9,2.9,NORTH+.55),.12,PI*.5,true)
-	lamp(Vector3(1.4,3.3,NORTH+.8),"7dff8a",.9,4.5)
-	var pole := loose("pole0",Vector3(6.9,1.3,NORTH+.3))
-	frames[pole] = [["pole0","pole1","pole2","pole3"],6.]
+	if not taken(1.9,-1):
+		crate("cross","cross",Vector3(1.9,2.9,NORTH+.55),.12,PI*.5,true)
+		lamp(Vector3(1.4,3.3,NORTH+.8),"7dff8a",.9,4.5)
+	if not taken(6.9,-1):
+		var pole := loose("pole0",Vector3(6.9,1.3,NORTH+.3))
+		frames[pole] = [["pole0","pole1","pole2","pole3"],6.]
 	for k: Array in [[-3.9,1],[-2.7,1],[-1.5,1],[-.3,1],[5.,1],[6.1,1],[7.2,1],[8.3,1],[21.2,1],[22.4,1],[23.6,1]]:
+		if taken(k[0],k[1]):
+			continue
 		loose("lantern" if k[0]<4.9 or k[0]>20. else "lantern_w",Vector3(k[0],2.35,SOUTH-.5))
 	# 열린 가게마다 문 앞으로 쏟아지는 불빛
 	for d: Array in DOORS:
-		if d[2]!="ramen":
+		if d[2]!="ramen" and not taken(d[0],d[1]):
 			lamp(Vector3(d[0],1.7,(SOUTH-1.1) if d[1]>0 else (NORTH+1.1)),trades[d[2]].light,1.25,5.6)
-	var cat := loose("cat0",Vector3(-22.55,.375,SOUTH-.34))
-	frames[cat] = [["cat0","cat1","cat2","cat3","cat4","cat5","cat6","cat7"],5.]
+	if not taken(-22.55,1):
+		var cat := loose("cat0",Vector3(-22.55,.375,SOUTH-.34))
+		frames[cat] = [["cat0","cat1","cat2","cat3","cat4","cat5","cat6","cat7"],5.]
 	for title: String in ["pole1","pole2","pole3","cat1","cat2","cat3","cat4","cat5","cat6","cat7"]:
 		skin(title)
 
 # 차양, 길을 가로지르는 꼬마 등, 손님
 func festive() -> void:
 	for a: Array in AWNINGS:
+		if taken(a[0],a[2]):
+			continue
 		var out: float = -a[2]*1.
 		var wall: float = NORTH if a[2]<0 else SOUTH
 		var right := Vector3.RIGHT if a[2]<0 else Vector3.LEFT
@@ -570,6 +619,8 @@ func festive() -> void:
 # 거리에 문을 낸 가게들. 앞면 그림에서 비워 둔 자리를 읽어 그 뒤에 방을 세운다.
 func open_shops() -> void:
 	for d: Array in DOORS:
+		if taken(d[0],d[1]):
+			continue
 		for item: Array in (NORTH_ROW if d[1]<0 else SOUTH_ROW):
 			var w := extent(item[0]).x
 			if d[0]<item[1] or d[0]>item[1]+w or item[0] not in holes:
@@ -590,6 +641,12 @@ func open_shops() -> void:
 	uta.set_script(load("res://pixel/shops/Uta.gd"))
 	uta.open_up(self,Vector3(-26.85,0,SOUTH))
 	shops.append(uta)
+	for kind in lots:
+		var l: Array = kind.get_script_constant_map().LOT
+		var shop := Node3D.new()
+		shop.set_script(kind)
+		shops.append(shop)
+		shop.open_up(self,Vector3((l[0]+l[1])*.5,0,NORTH if l[2]<0 else SOUTH))
 
 # 동작 한 벌을 하는 사람. heading 은 몸이 보는 쪽(라디안, 0이면 +z)
 func actor(clip: String,at: Vector3,heading: float,start := 0.) -> MeshInstance3D:
@@ -644,6 +701,8 @@ func crowd() -> void:
 		node.set_meta("pace",k[3]*k[4])
 		walkers.append(node)
 	for k: Array in [["student_read",-19.4,NORTH+1.2,PI],["coat_browse",-13.4,SOUTH-1.2,0.],["girl_browse",-1.9,NORTH+1.2,PI],["aunt_browse",12.9,NORTH+1.2,PI],["grandpa_read",16.4,SOUTH-1.3,0.],["worker_idle",-10.6,NORTH+1.1,-1.],["suit_idle",-26.6,NORTH+1.9,PI]]:
+		if taken(k[1],k[2]):
+			continue
 		actor(k[0],Vector3(k[1],0,k[2]),k[3],absf(k[1])*.17)
 
 func look(title: String) -> void:

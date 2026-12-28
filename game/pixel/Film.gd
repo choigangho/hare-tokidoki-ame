@@ -36,9 +36,12 @@ func place(town: Control,take: Array,t: float) -> void:
 	town.eye.look_at(to)
 
 func play(town: Control,folder: String,title: String,from: int,to: int,every := 1) -> void:
-	var take: Array = TAKES[title]
+	# 가게 파일에 const FILM := {"clock":시각,"take":[[시각, 눈, 보는 자리], …]} 이 있으면 그 가게 이름으로 찍는다.
+	var shop_: Node3D = null if title in TAKES else town.shop_of(title)
+	var own: Dictionary = shop_.get_script().get_script_constant_map().get("FILM",{}) if shop_ else {}
+	var take: Array = own.take if own else TAKES[title]
 	var last := mini(to,int(take[-1][0]*RATE))
-	town.clock = {"enter":10.3,"leave":47.,"uta":20.}[title]
+	town.clock = {"enter":10.3,"leave":47.,"uta":20.}.get(title,own.get("clock",0.))
 	if title=="leave":
 		for shop: Node3D in town.shops:
 			if shop.trade=="ramen":

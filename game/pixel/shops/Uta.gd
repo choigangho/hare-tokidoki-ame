@@ -5,6 +5,7 @@ extends "res://pixel/Shop.gd"
 ## 문을 열면 빛줄기만 보이고, 걸어 들어간 만큼 눈이 어둠에 익어 방이 떠오른다. 말소리 금지라 대사가 없다.
 ## 좌표는 라멘집과 같다(+z 거리 쪽, 2층 바닥이 FLOOR).
 const ROOM := 16
+const WALK := [Vector2(-31.,1.),Vector2(-29.9,3.2),Vector2(-29.35,4.6),Vector2(-29.35,8.9),Vector2(-29.3,9.32),Vector2(-28.,9.32),Vector2(-25.68,9.2),Vector2(-25.68,5.1),Vector2(-25.68,9.2),Vector2(-28.,9.32),Vector2(-29.35,9.3),Vector2(-29.35,4.6),Vector2(-30.5,2.),Vector2(-34.,0.)]
 const FLOOR := 3.5
 const TOP := 6.59375
 const LEFT := -3.1

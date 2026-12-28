@@ -404,17 +404,17 @@ CLIPS = {
 }
 
 
-def clip(name):
-    who, pose, n, fps, dirs = CLIPS[name]
+def clip(job):
+    name, who, pose, n, fps, dirs = job
     A = np.zeros((H * dirs, W * n, 4), np.uint8); B = np.zeros((H * dirs, W * n, 3), np.uint8)
     for d in range(dirs):
         for i in range(n):
-            a, b = body(math.tau * d / dirs, i / n, CAST[who], pose)
+            a, b = body(math.tau * d / dirs, i / n, who, pose) if who else pose(math.tau * d / dirs)
             A[d * H:d * H + H, i * W:i * W + W] = a; B[d * H:d * H + H, i * W:i * W + W] = b
     Image.fromarray(A).save(ART / f"p_{name}.png"); Image.fromarray(B).save(ART / f"p_{name}.norm.png")
     return name, [n, dirs, fps]
 
 
-def all_people():
-    with Pool() as pool: found = dict(pool.map(clip, CLIPS, 1))
-    (ART / "people.json").write_text(json.dumps({"cell": [W, H], "foot": FOOT, "ppm": PPM, "clips": found}))
+def all_people(clips, cast):
+    """동작마다 한 장씩 찍고 목록을 돌려준다. 사람 자리가 None 이면 pose(yaw) 가 그림을 바로 준다(몸통 마네킹 같은 물건)."""
+    with Pool() as pool: return dict(pool.map(clip, [(k, cast[c[0]] if c[0] else None, *c[1:]) for k, c in clips.items()], 1))

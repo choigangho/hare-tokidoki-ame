@@ -31,9 +31,26 @@ var near := false
 var still := false     # 방을 접지 않고, 김과 역광이 걷히며 드러나는 가게인가
 var far_glow: MeshInstance3D
 
+var light := "ffd8a0"  # 문간에서 거리로 쏟아지는 빛의 색
+
+# 자기 땅(LOT)을 가진 가게가 스스로 서는 곳. Street.gd 가 부른다. at 은 땅 앞면의 가운데.
+# DOOR 는 앞면 그림에서 문 자리 [왼쪽, 위, 너비, 높이, 방 깊이](m), FRONT 는 앞면 그림, LIGHT 는 문간 빛의 색이다.
+# 문을 여러 층에 두거나 이 틀이 안 맞는 가게는 통째로 다시 쓴다(shops/Uta.gd).
+func open_up(town_in: Control,at: Vector3) -> void:
+	var c: Dictionary = (get_script() as GDScript).get_script_constant_map()
+	own = true
+	light = c.get("LIGHT",light)
+	var h: Array = c.DOOR
+	var size_in: Vector2 = town_in.extent(c.FRONT)
+	var x0: float = c.LOT[0]
+	town_in.front(c.FRONT,x0,size_in.y,at.z,c.LOT[2])
+	setup(town_in,String(get_script().resource_path.get_file().get_basename()).to_lower(),x0+(h[0]+h[2]*.5 if c.LOT[2]<0 else size_in.x-h[0]-h[2]*.5),at.z,float(c.LOT[2]),Vector2(h[2],h[3]),h[4])
+
 func setup(owner_in: Control,trade_in: String,x: float,front: float,side_in: float,hole: Vector2,room_deep := 5.) -> void:
 	town = owner_in
 	trade = trade_in
+	if trade in town.trades:
+		light = town.trades[trade].light
 	side = side_in
 	wide = hole.x
 	high = hole.y
@@ -60,7 +77,7 @@ func setup(owner_in: Control,trade_in: String,x: float,front: float,side_in: flo
 	# 멀리서는 방을 세우지 않고 불 켜진 문간만 남긴다.
 	var haze := StandardMaterial3D.new()
 	haze.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	haze.albedo_color = Color(town.trades[trade].light).darkened(.62)
+	haze.albedo_color = Color(light).darkened(.62)
 	far_glow = MeshInstance3D.new()
 	far_glow.mesh = QuadMesh.new()
 	far_glow.mesh.size = Vector2(wide,high)
@@ -74,7 +91,7 @@ func setup(owner_in: Control,trade_in: String,x: float,front: float,side_in: flo
 	spill.spot_range = 9.5
 	spill.spot_angle = 52.
 	spill.spot_attenuation = .8
-	spill.light_color = Color(town.trades[trade].light)
+	spill.light_color = Color(light)
 	spill.light_cull_mask = STREET
 	spill.shadow_enabled = own
 	spill.shadow_bias = .05
@@ -101,7 +118,7 @@ func covers(p: Vector3) -> bool:
 func stand(_p: Vector3) -> float: return 0.
 
 func inside(p: Vector3) -> bool:
-	return absf(p.x)<wide*.5-.35 and p.z>(-1.38 if town.trades[trade].style=="bar" else -1.75)
+	return absf(p.x)<wide*.5-.35 and p.z>(-1.38 if town.trades.get(trade,{}).get("style","")=="bar" else -1.75)
 
 # 가게마다 다시 쓰는 자리: 방 짓기, 앞으로 나온 건물, 가게만의 움직임
 func build() -> void: common()
@@ -306,7 +323,7 @@ func doorway() -> void:
 		var mat := ShaderMaterial.new()
 		mat.shader = load("res://pixel/pane.gdshader")
 		mat.set_shader_parameter("size",quad.size)
-		mat.set_shader_parameter("tint",Color(town.trades[trade].light))
+		mat.set_shader_parameter("tint",Color(light))
 		glass.material_override = mat
 		glass.position = Vector3(s.x*.5,door_high-.75,-.017)
 		glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
