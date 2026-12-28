@@ -3105,7 +3105,28 @@ def check(d):
     assert 109.9<lips[0,1]<110.2 and not any(r[7] for r in descent if 107<r[1]<109.7)
     top=by_id['LN094']['rows'][-1]
     assert by_id['road45:1']['rows'][-1][3:7]==top[5:7]+top[3:5]
-    assert by_id['LN094']['steps']==27
+    # LN094: sight the same four spaced edges from the cone (N257)
+    # and the repair patch (N245). Count the other groups separately:
+    # the old global count allowed a full flight over inclined pavement.
+    rail_rows=np.asarray(by_id['LN094']['rows'])
+    stair=rail_rows[rail_rows[:,7]==1]
+    assert len(stair)==by_id['LN094']['steps']
+    assert np.histogram(stair[:,1],[-np.inf,89,98,100.5,103,np.inf])[0].tolist()==[7,4,2,3,1]
+    spaced=stair[7:11]
+    assert np.min(np.diff(spaced[:,1]))>1.
+    assert max(ramp_grades(rail_rows[9:13]))<.35
+    for x,y,z,heading,size,lips,target in [
+        (209.395,90.253,9.74,359.265,480,spaced,[282,186,148,131]),
+        (210.02,88.502,9.22,357.885,480,spaced,[189,147,122,111]),
+        (207.085,99.168,12.114,355.774,640,stair[13:16],[287,264,243])]:
+        a,t=np.deg2rad([heading,-25])
+        f=(lips[:,0]-x)*np.sin(a)+(lips[:,1]-y)*np.cos(a)
+        h=lips[:,2]-z
+        depth=f*np.cos(t)+h*np.sin(t)
+        assert min(depth)>0
+        v=size*.5*(1+(f*np.sin(t)-h*np.cos(t))/depth)
+        assert max(abs(v-target))<11
+    assert np.min(np.linalg.norm(stair[:,3:5]-stair[:,5:7],axis=1))>.83
     assert 'rail-foot' not in by_id
     rail=[sh.Polygon(by_id[k]['junction']) for k in ('road47','road41')]
     plaza=by_id['road43']
