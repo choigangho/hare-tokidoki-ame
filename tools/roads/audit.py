@@ -651,7 +651,7 @@ def check_arcade_walk(by):
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(turns))-joined.area)<1e-6
 
-    parts=[sh.Polygon(np.array(by[k]['paving'])[:,:2]) for k in ('road50','road57:0','road69:2')]
+    parts=[sh.Polygon(np.array(by[k]['paving'])[:,:2]) for k in ('road50','road57:0','road69:2','road52:0')]
     for key in ('road57:1','road60','road52:0','road52:1','park:exit','road58:0','road58:1','road58:2',
                 'road53:2','road51:0','road59','road61'):
         e=by[key]
@@ -663,6 +663,15 @@ def check_arcade_walk(by):
     for e in by.values():
         if e.get('on_paving')=='road50':
             assert surface.buffer(.001).covers(sh.union_all(bands(e))),e['id']
+    apron=np.array(by['road52:0']['paving'])
+    assert apron[1,:2].tolist()==[115.93,-23.47]
+    assert sh.Polygon(apron[:,:2]).contains(sh.Point(116.05,-24.22))
+    rail=np.asarray(by['w465893695-0:1']['rows'])
+    rail=rail[(rail[:,0]>124.8)&(rail[:,0]<129.3)]
+    assert len(rail)>8
+    for j in (0,3,5):
+        v=np.diff(rail[:,j:j+2],axis=0)
+        assert np.max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(4)
     market=by['road69:2']
     outline=sh.Polygon(np.array(market['paving'])[:,:2])
     faces=[]
@@ -3550,6 +3559,7 @@ def ledger(d):
                 'w600003128':'N275 난간 뒤 B2250·B2254 사이 연결 미확인',
                 'w403807204':'N338 앞 B2403과 겹치는 부분은 별도 통로 미확인'})
     why.update({
+        'w465893695':'N417·423·427 공원 울타리와 지리원 2201을 따라 road52 보도 안으로 옮김',
         'w683812578':'N004 돌담 모서리에서 지리원 2221 사이의 LN098로 돌아 join22에 연결',
         'osm_683812578':'서쪽 w683812578과 겹침·LN098과 join22로 동쪽 연결',
         'w683812577':'서쪽 LN105·021·117·128과 동쪽 LN029는 지리원 골목 경계 우선·수관 아래 별도 길 미확인',

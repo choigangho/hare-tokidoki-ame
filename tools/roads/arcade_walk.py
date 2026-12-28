@@ -104,6 +104,15 @@ def connect(g):
     # Snap the bus apron cut by 7 mm to a vector divisible into 75
     # integer millimetre sections, so its short outlet shares an exact edge.
     by['road52:1']['rows'][-1][3:5]=[119.515,-61.562]
+    # N427/435. The park fence stops at the bus shelter apron.
+    # The GSI return runs backwards relative to a road-normal cut.
+    # Fill the triangular recess independently instead of folding a quad.
+    lip=min(range(len(w)),key=lambda i:abs(w[i][0]-125.406))
+    a,b=w[lip:lip+2]
+    assert abs(a[5]-117.389)<.03 and abs(b[5]-115.531)<.03
+    a[5:7]=[117.06,-25.30]
+    west.update(paving=[[*a[5:7],a[2]],[115.93,-23.47,a[2]],[*b[5:7],b[2]]],
+                paving_sides=[0,1],source=west['source']+' / N427 N435 GSI 2201 bus apron')
     kerb=np.array(t+w+by['road52:1']['rows'][1:])
     line=LineString(kerb[:,5:7])
     ref=LineString(kerb[:,:2])
@@ -130,6 +139,17 @@ def connect(g):
         mix=max(0,(pt[1]-38.7)/(first_y-38.7))
         pt[0]-=.405*mix
         pt[1]+=.305*mix
+    # N423: keep the fence corner but follow a tangent through its
+    # inside offset. Projecting each sample separately pinched the path.
+    start=next(i for i,p in enumerate(run) if p[0]<128.5)
+    end=next(i for i,p in enumerate(run) if p[0]<125.6)
+    p,q=np.array(run[start]),np.array(run[end])
+    u=p-np.array(run[start-1])
+    v=np.array(run[end+1])-q
+    for i in range(start+1,end):
+        f=(i-start)/(end-start)
+        run[i]=((1-f)**2*((1+2*f)*p+f*(end-start)*u)+
+                f**2*((3-2*f)*q-(1-f)*(end-start)*v)).tolist()
     run[0]=[187.43,42.72,3.059]
     g.nodes[tuple(run[0][:2])]=[park['nodes'][0],run[0][2]]
     guide(park,run)

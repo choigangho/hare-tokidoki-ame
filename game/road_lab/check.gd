@@ -322,6 +322,15 @@ func run() -> void:
 					fails += 1
 					print("ARCADE GATE BLOCK ",keys," ",side," ",direction)
 				points.reverse()
+	# Cross the oblique seam at N435 into the triangular bus apron.
+	var stop_path := PackedVector3Array([Vector3(116.76,2.89,26.49),
+			Vector3(116.05,2.89,24.22),Vector3(115.08,2.89,27.11)])
+	for direction in 2:
+		turns += 1
+		if not walk_path(stop_path):
+			fails += 1
+			print("BUS APRON BLOCK ",direction)
+		stop_path.reverse()
 	# The forest path has narrow inside turns. Include both sides of
 	# every tread, across the next flight and the north and south arms.
 	for side in [.15,.85]:
