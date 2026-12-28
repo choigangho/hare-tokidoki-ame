@@ -272,6 +272,13 @@ def check_waterfront(by_id):
     uphill=by_id['osm_307662542.0']
     assert uphill['steps']==16 and uphill['paved_strip']['side']=='left'
     assert all(4<=i<=19 for i,r in enumerate(uphill['rows']) if r[7])
+    flight=np.array(uphill['rows'][3:20])
+    assert np.flatnonzero(flight[:,8]==0).tolist()==[7,8,9,14,15,16]
+    split=np.array(uphill['paved_strip']['fractions'])
+    divider=flight[:,3:5]+(flight[:,5:7]-flight[:,3:5])*split[:,None]
+    # F132 north, 90 degree field of view. Avoid fanning the rail with the wall.
+    assert max(abs(240+240*(divider[:,0]-469.23)/(divider[:,1]-217.82)-140))<2
+    assert min(np.linalg.norm(flight[:,5:7]-divider,axis=1))>1.2
     bed=sh.Polygon([(256.23,-20.2),(253.2,-25.51),(258.78,-28.65)])
     assert paved.intersection(bed.buffer(-.025)).area<1e-6
     route=sh.LineString([r[:2] for r in by_id['road63:quay']['footway']])

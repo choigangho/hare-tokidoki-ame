@@ -240,15 +240,34 @@ def crossing(g,by,extra,node):
     north=[section((465.07,220.80),(468.64,222.29),11.44),
            section((464.69,221.68),(468.37,223.18),11.48)]
     noses=[403,394,386,378,371,364,358,351,346,341,335,331,326,322,317,313]
-    for i,y in enumerate(noses,1):
+    # GSI 2221 west cuts. Ease across the wall recess at the shoulder
+    # rather than reproducing the 49 cm transverse cap across a tread.
+    west=[(464.439,222.128),(464.179,222.613),(463.933,223.072),(463.670,223.563),
+          (463.425,224.020),(463.164,224.505),(462.929,224.945),(462.636,225.491),
+          (462.415,225.904),(462.230,226.350),(462.085,226.958),(461.995,227.383),
+          (461.85,227.93),(461.699,228.379),(461.393,228.930),(461.167,229.404)]
+    # The lower east map edge passes the rail outside the steps in
+    # F132 and F135. Use the wall line only above the change of bearing.
+    east_wall=[(467.442,226.674),(467.236,227.236),(467.085,227.661),
+               (466.927,228.108),(466.726,228.674),(466.585,229.071),
+               (466.401,229.591),(466.247,230.027),(466.044,230.599),(465.873,231.080)]
+    for i,(y,a) in enumerate(zip(noses,west,strict=True),1):
         fraction=(412-y)/(412-313)
         s=fraction/(1.56-.56*fraction)
-        a=np.array([464.69,221.68])*(1-s)+np.array([461.55,229.54])*s
-        b=np.array([468.37,223.18])*(1-s)+np.array([465.93,231.10])*s
+        b=east_wall[i-7] if i>=7 else np.array([468.37,223.18])+s*np.array([-2.17,8.15])
         north.append(section(a,b,11.48+2.48*i/16,1))
+    g.mark_paired_margins(north[2:])
+    # Project the divider independently of the two banks. F132 north
+    # (~140/480 px) and F135 (~150/480 px) both show a straight rail.
+    ratios=[]
+    for row in north[1:]:
+        left,right=np.array(row[3:7]).reshape(2,2)
+        normal=np.array([1.,.415])
+        t=(469.23-normal@(left-[0.,217.82]))/(normal@(right-left))
+        ratios.append(round(float(t),5))
     seam=section((461.32,230.13),(465.69,231.69),13.97)
     gate(climb,2,north+[seam],node(seam))
-    climb.update(steps=16,paved_strip=dict(side='left',fraction=.55,first=4,last=19))
+    climb.update(steps=16,paved_strip=dict(side='left',fractions=ratios,first=4,last=19))
 
     # F130 and F126: preserve a shared level area before the narrow gate.
     court=junction(g,[463.97,233.62,13.993],
