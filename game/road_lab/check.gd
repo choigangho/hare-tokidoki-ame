@@ -1372,7 +1372,7 @@ func run() -> void:
 				path.reverse()
 	# Walk the new hillside loop without resetting at either staircase.
 	var circuit := PackedVector3Array()
-	for key in ["back:lower","back:garden","back:top","osm_403817509.0","osm_123167321.0:4","back:stone"]:
+	for key in ["back:lower","back:garden","back:top","osm_403817509.0","osm_123167321.0:4","back:drop","back:stone"]:
 		var edge: Dictionary = by_id[key]
 		var legs := PackedVector3Array([lab.point(edge.rows[0])])
 		for i in range(1,edge.rows.size()-1):

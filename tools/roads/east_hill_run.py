@@ -46,7 +46,20 @@ def fit(g,nodes):
                  end_mouth=i,estimated=True,keep_sections=True)
     # Keep a landing at each of the side entrances, including the two
     # less than nine metres apart at the top.
-    high=[[638.70,488.22],[637.18,486.10],[636.053,486.682],[634.563,487.648],
+    # The DEM shelf at the south mouth is above the east exit. Split
+    # the former flat polygon at the east edge of the shelf.
+    from east_switchback import relocate
+    relocate(g,nodes,a,[635.44,488.35,38.499])
+    exit_l,exit_r=[638.28,488.49],[636.921,486.199]
+    court=[[639.07,487.97],[637.34,484.347],[636.937,484.604],exit_r,exit_l]
+    def place(x,y,z):
+        i=g.node([x,y],z)[0]
+        assert i==len(nodes)
+        nodes.append([x,y,z])
+        return i
+    low=place(638.10,486.91,37.699)
+    stop=place(633.600,485.430,39.309)
+    high=[[636.54,489.672],[636.14,486.637],[636.053,486.682],[634.563,487.648],
           [634.05,487.91],[635.68,490.25]]
     upper=[[646.461,481.755],[644.881,479.530],[641.13,481.93],[642.29,485.81],
            [642.351,485.764],[644.824,485.053]]
@@ -57,15 +70,30 @@ def fit(g,nodes):
     incoming['rows'][-2]=s([635.31,490.49],[633.78,488.04],37.864,1)
     lane['rows'][1]=s([603.47,460.11],[603.66,458.84],41.91,1)
     lane['rows'].insert(1,s([602.09,460.0],[602.22,458.69],42.065))
-    lane['rows'].insert(-1,s([634.61,486.83],[635.82,486.02],37.864))
+
     incoming['rows'].insert(-1,s([635.53,490.35],[633.94,487.96],37.864))
     cap(incoming,high,4,incoming['rows'][:-1])
-    cap(lane,high,2,lane['rows'][:-1])
+    # The return in 2221 is a blind stair, not the long southern lane.
+    blind=dict(id='back:blind',kind='계단',layer=0,steps=5)
+    link=dict(id='back:drop',kind='계단',layer=0,steps=5)
+    g.edges.extend([blind,link])
+    lip=[[634.221,484.945],[632.978,485.914]]
+    tail=noses([high[2],lip[0]],[high[3],lip[1]],nodes[a][2],nodes[stop][2],
+               [(1,.16),(3,.43),(5,.72)])[:-1]
+    junction(g,nodes[a],high,"GSI 2221 blind end / DEM1 estimated stairs")(blind,2,tail+[s(*lip,nodes[stop][2])],stop)
+    lane['nodes'][1]=low
+    cap(lane,court,2,lane['rows'][:-1])
 
     def run(e,n,ring,tail):
         junction(g,nodes[n],ring,source)(e,0,tail,e['nodes'][1])
-    run(short,a,high,noses([high[0],upper[3]],[high[1],upper[2]],nodes[a][2],nodes[b][2],
-                            [(1,.044),(5,.224),(12,.537),(19,.94)]))
+    throat=noses([high[0],exit_l],[high[1],exit_r],nodes[a][2],nodes[low][2],
+                 [(1,.10),(5,.87)])[:-1]
+
+    junction(g,nodes[a],high,source)(link,0,throat,low)
+    cap(link,court,3,link['rows'])
+    run(short,low,court,noses([court[0],upper[3]],[court[1],upper[2]],nodes[low][2],nodes[b][2],
+                            [(1,.034),(5,.24),(11,.545),(18,.94)]))
+    short["open_sides"]=[0,2,3]
     cap(short,upper,2,short['rows'])
     run(first,b,upper,noses([upper[0],[650.559,478.974],bend[3]],
                             [upper[1],[648.978,476.748],bend[2]],nodes[b][2],nodes[c][2],
@@ -137,12 +165,15 @@ def south_bend(edges):
         s([622.788,469.485],[624.402,468.397],39.573),
         s([623.74,470.27],[625.624,469.514],39.573),
         s([624.744,471.101],[626.22,470.309],39.573)]
-    # Keep the surveyed change in tread spacing, measuring along
-    # the two margins separately as the path flares into the court.
-    for r in rows[j:-3]:
-        u=(r[1]-471.672)/(485.686-471.672)
-        a=np.array([624.744,471.101])+u*np.array([9.477,13.844])
+    # The crossfall in the raster comes from the adjacent wall. At
+    # y=476,479,481 the midsurface is close to 38.2, not the bank at 39.
+    for u,z in [(0.10,39.41),(.17,39.25),(.23,39.09),(.28,38.93),
+                (.326,38.77),(.374,38.61),(.43,38.45),(.505,38.29),
+                (.61,38.13),(.78,37.98),(.93,37.84)]:
+        a=np.array([624.744,471.101])+u*np.array([12.177,15.098])
         b=np.array([626.22,470.309])+u*np.array([10.717,14.295])
-        turn.append(s(a,b,r[2],r[7]))
-    lane['rows']=rows[:i+1]+turn+[s([634.37,485.79],[636.46,485.56],37.864)]+rows[-2:]
+        turn.append(s(a,b,z,1))
+    turn.append(s([636.54,485.727],[636.602,484.157],rows[-1][2],1))
+    lane['rows']=rows[:i+1]+turn+rows[-2:]
+    lane['steps']=sum(r[7] for r in lane['rows'])
     lane['source']+=' / 2221 south bend, DEM1 wall filtered'

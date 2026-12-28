@@ -50,9 +50,10 @@ def fit(g,nodes):
     # lower landing at the entrance to the next stair.
     low=new('stone')
     last=stone['rows'][-3:]
+    for row in last:row[2]=nodes[stone['nodes'][1]][2]
     low.update(shared_end=True,end_mouth=stone['end_mouth'])
-    tail=noses([base[2],last[0][3:5]],[base[3],last[0][5:7]],42.10,37.864,
-               [(1,.06),(9,.439),(17,.690),(26,.96)])
+    tail=noses([base[2],last[0][3:5]],[base[3],last[0][5:7]],42.10,last[-1][2],
+               [(1,.06),(9,.454),(17,.75),(22,.96)])
     arm(a,base)(low,2,tail+last,stone['nodes'][1])
     r=[row for row in stone['rows'] if row[0]<624]
     r+=noses([r[-1][3:5],base[5]],[r[-1][5:7],base[4]],r[-1][2],42.10,

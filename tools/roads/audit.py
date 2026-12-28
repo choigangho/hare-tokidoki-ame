@@ -836,9 +836,17 @@ def check_stone_forks(by):
     lips=upper[upper[:,7]==1]
     for side in (3,5):
         assert np.min(np.linalg.norm(np.diff(lips[:,side:side+2],axis=0),axis=1))>.2
-    circuit=['back:lower','back:garden','back:top','osm_403817509.0','osm_123167321.0:4','back:stone']
+    # Two distinct south-facing mouths. The upper one is a dead end.
+    upper=by['back:stone']['rows'][-1][:3]
+    side=by['osm_234829116.0:1']['rows']
+    outlet=by['osm_123167321.0:4']['rows']
+    link=by['back:drop']['rows']
+    assert upper==by['back:blind']['rows'][0][:3]==link[0][:3]==[635.44,488.35,38.499]
+    assert side[-1][:3]==outlet[0][:3]==link[-1][:3]==[638.10,486.91,37.699]
+    assert [r[7] for r in link]==[0,0,1,1,1,1,1,0,0]
+    circuit=['back:lower','back:garden','back:top','osm_403817509.0','osm_123167321.0:4','back:drop','back:stone']
     ring=nx.Graph([by[k]['nodes'] for k in circuit])
-    assert nx.is_connected(ring) and len(ring)==6 and all(n==2 for _,n in ring.degree)
+    assert nx.is_connected(ring) and len(ring)==7 and all(n==2 for _,n in ring.degree)
     ridge=np.array(by['osm_308828080.0:0']['rows'])
     run=ridge[(ridge[:,0]>655.6)&(ridge[:,0]<670)]
     assert len(run)==35 and (np.diff(run[:,3:7],axis=0)>0).all()
@@ -1870,7 +1878,8 @@ def check_nose_spacing(edges):
     short={}
     # Screening threshold only. N013 has a photographed fan at the rail.
     checked={'osm_403817508.0:2':.25,'osm_403822729.0:0':.17,
-             'osm_1463673888.0:2':.15,'back:stone':.18}
+             'osm_1463673888.0:2':.15,'back:stone':.18,
+             'back:drop':.19,'osm_123167321.0:4':.19}
     for edge in edges:
         if edge['steps']<2:continue
         rows=np.asarray(edge['rows'])
@@ -1907,7 +1916,7 @@ def check(d):
     check_ridge(by_id)
     check_arcade_return(by_id)
     check_hill572(by_id)
-    for key,marks in [('osm_234829116.0:1',[(621.449,467.753),(634.221,484.945)]),
+    for key,marks in [('osm_234829116.0:1',[(621.449,467.753),(636.921,486.199)]),('back:blind',[(634.221,484.945),(632.978,485.914)]),
                       ('osm_403822729.0:0',[(673.878,453.435),(658.308,444.561),(647.652,437.456)])]:
         r=np.array(by_id[key]['rows'])
         banks=np.vstack((r[:,3:5],r[:,5:7]))
@@ -2824,7 +2833,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==304
+    assert len(patches)==305
     # Harbour junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -2939,7 +2948,7 @@ def check(d):
         expected.update({k:3 for k in ("osm_123167254.0:4","osm_123167254.0:5")})
         expected.update({k:3 for k in ("hill503:blind","osm_403817510.0:0","osm_403817510.0:1")})
         expected.update({f"osm_403817511.0:{i}":3 for i in (4,5,6)})
-        expected["osm_123167321.0:4"]=3
+        expected["back:drop"]=expected["osm_123167321.0:4"]=3
         expected["osm_234829116.0:1"]=3
         expected["osm_123167321.0:3"]=3
         expected["ridge:north"]=expected["return:lane"]=3
@@ -3169,6 +3178,7 @@ def ledger(d):
             k=r.get('id',('side' if tag=='side_paths' else 'road')+str(i))
             parts=['포함'] if k in included else []
             if k=="osm_1463673888":parts.append("북측 비탈에 놓인 OSM 선을 2201 평탄부와 회차부로 이동·평행 보행로 미확인")
+            if k=="osm_234829116":parts.append("남쪽 골목을 OSM보다 동쪽 2221 양 경계와 2711에 맞춰 아래 참에 연결·위 막다른 입구 분리")
             if k=="osm_234829113":parts.append("서쪽 삼거리를 2701과 DEM 평탄부에 맞춤·남쪽 구간은 OSM보다 동쪽 2201 경계 사이로 이동·서쪽 두 갈래 복원")
             if k=="osm_123167464":parts.append("F032·F037 원본의 비탈과 지리원 양쪽 경계로 이동·옛 선 별도 통로 미확인")
             if k=="osm_123167427":parts.append("고가 서쪽 굽이는 GSI 양쪽 경계에 맞춰 북쪽으로 이동")
