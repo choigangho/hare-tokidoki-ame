@@ -114,6 +114,13 @@ def fit(edges):
 def stone_banks(edges):
     road=next((e for e in edges if e['id']=='osm_403822729.0:0'),None)
     if not road:return
+    # Continuous parallel 2221 banks across the inherited OSM joins.
+    # Stop at the first cut beyond each drift, before the next bend.
+    from crossings import sightline
+    by={e['id']:e['rows'] for e in edges}
+    sightline(by['osm_308828080.0:0'][51:60])  # ridge descent
+    sightline(by['osm_403822731.0:0'][1:19])   # tunnel approach
+    sightline(by['osm_403817512.0'][25:39])    # west gate
     # 2221 passes between the buildings. The square notch at x673
     # opens to the side and must not deflect the entire walking line.
     rows=road['rows']
@@ -161,6 +168,15 @@ def stone_banks(edges):
     assert np.allclose(bank['rows'][55][3:5],[644.584,421.197],atol=.01)
     follow_bend(bank['rows'][49:57])
     follow_bend(bank['rows'][53:63])
+
+    # The old guide skimmed the inner wall by 27 cm below the lip.
+    # Follow both margins until the recess, then aim past the recess.
+    bank=by['osm_403822729.0:bank']
+    for row in bank[2:50]:
+        row[:2]=[(x+y)/2 for x,y in zip(row[3:5],row[5:7])]
+    follow_bend(bank[:8])
+    follow_bend(bank[5:22])
+    follow_bend(bank[48:60])
 
 
 def follow_bend(rows):

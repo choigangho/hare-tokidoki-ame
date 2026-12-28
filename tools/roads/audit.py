@@ -1781,6 +1781,17 @@ def check_hill503(by):
 
 
 def check_east_elbows(by):
+    for key,start,stop,limit in (
+        ('osm_308828080.0:0',50,61,4),
+        ('osm_403822731.0:0',0,20,5),
+        ('osm_403817512.0',24,40,5),
+        ('osm_403822729.0:bank',0,47,11)):
+        strip=np.asarray(by[key]['rows'][start:stop])
+        delta=np.diff(strip[:,:2],axis=0)
+        heading=np.unwrap(np.arctan2(delta[:,1],delta[:,0]))
+        assert max(abs(np.diff(heading)))<np.radians(limit),key
+        assert np.min(np.linalg.norm(strip[1:-1,3:7].reshape(-1,2,2)
+                                     -strip[1:-1,None,:2],axis=2))>.55,key
     link=np.array(by['osm_234829113.0:3']['rows'])
     last=np.flatnonzero(link[:,7])[-1]
     assert max(ramp_grades(link[last:last+9]))<.18
