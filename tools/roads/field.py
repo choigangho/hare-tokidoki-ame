@@ -754,6 +754,28 @@ def temple(g):
                  section((449.93,267.54),(455.768,269.427),19.765),
                  section((449.31,269.45),(455.132,271.262),19.915),
                  section((448.83,270.92),(454.65,272.75),20.108,center=(452,271.89))])
+    # F119 west: the toe abuts the drain, beyond the former straight
+    # margin. Cut GSI 2221 on each existing nosing, preserving its height.
+    # Bridge the short jog on the east at the landing, not on a step.
+    def cut(row,start,end):
+        a,b=np.asarray(row[3:7]).reshape(2,2)
+        t,u=np.linalg.solve(np.column_stack((b-a,np.subtract(start,end))),start-a)
+        assert 0<=u<=1
+        return a+t*(b-a)
+
+    west_bank=[(461.232,229.221),(452.981,252.459),(451.951,256.745),(450.884,264.590)]
+    east_bank=[(466.611,233.818),(459.995,253.881),(460.237,254.374),(455.768,269.427)]
+    for k in range(1,35):
+        r=rows[k]
+        j=0 if k<=30 else 1 if k<=32 else 2
+        west=cut(r,west_bank[j],west_bank[j+1])
+        east=(cut(r,*east_bank[:2]) if k<30 else
+              np.array([459.979,254.151]) if k==30 else cut(r,*east_bank[2:]))
+        blend=min(1.,k/3.)
+        left=r[3:5]+blend*(west-r[3:5])
+        right=r[5:7]+blend*(east-r[5:7])
+        rows[k]=section(left,right,r[2],r[7])
+    g.mark_paired_margins(rows[3:35])
     replace(lower,rows,'F115/119/123/126 + GSI 2221 / DEM1, estimated')
     lower['paved_strip']=dict(first=5,last=29,side='both',fraction=.10)
     # F086/095/103: continuous sloping margins. Reverse the section order
