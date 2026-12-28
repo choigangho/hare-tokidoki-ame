@@ -1993,7 +1993,12 @@ def check(d):
     assert apron[-1]==road[0]
     assert np.all(np.diff([r[1] for r in apron+road[1:]])>0)
     outer=by_id['LN053-outer']
-    assert outer['steps']==18
+    assert outer['steps']==13 and not any(p[7] for p in outer['rows'][-13:])
+    side=np.array(by_id['join18']['rows'])
+    assert side[:,7].sum()==by_id['join18']['steps']==8
+    for j in (3,5):
+        depths=np.linalg.norm(np.diff(side[2:-1,j:j+2],axis=0),axis=1)
+        assert depths.argmax()==5 and depths.min()>.19 and depths[5]>.65
     assert outer['rows'][0]==by_id['LN053']['rows'][-1]
     assert outer['rows'][-1][:7]==by_id['join18']['rows'][-1][:3]+by_id['join18']['rows'][-1][5:7]+by_id['join18']['rows'][-1][3:5]
     assert all(not r[7] for r in outer['rows'] if 160.4<r[0]<169.25 or r[1]<164.1)
@@ -2187,7 +2192,7 @@ def check(d):
     assert shape.geom_type=='Polygon' and not shape.interiors
     assert abs(sum(sh.area(panels))-shape.area)<1e-6
     assert by_id['road32:0']['steps']==0 and by_id['LN114-lower']['nodes'][0]==by_id['road15:school']['nodes'][0]
-    assert sum(r[7] for r in outer['rows'] if r[0]>=169.25)==5
+    assert np.all(np.diff(np.array(outer['rows'][-13:])[:,2])<0)
     school=[sh.Polygon(approach['junction'])]
     for key in ('LN053-outer','join18','LN114','LN114-lower','road15:school','road40:1','road40:0','LN042'):
         arm=by_id[key]
