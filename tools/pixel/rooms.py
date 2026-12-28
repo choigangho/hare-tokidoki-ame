@@ -1,13 +1,69 @@
-"""열린 가게의 안쪽. 같은 부품으로 바깥의 납작한 그림과, 들어갔을 때 입체로 세울 벽·탁자·물건을 함께 찍는다."""
+"""열린 가게의 안쪽. 벽·탁자·물건을 찍고, 방은 Shop.gd 가 앞면 바로 뒤에 세운다."""
 import json
 import math
-from brush import Canvas, ART
+import numpy as np
+from brush import Canvas, ART, STEP, CLEAR, RAMPS, mottle, triple
 from parts import *
 
 FLOWERS = ["p2", "r4", "o4", "s6", "v5", "p1", "o3", "b4"]
 
 
+def ball_art(c, cx, cy, rx, ry, k, base=2.8, glow=0, seed=1):
+    """둥근 덩어리 하나. 왼쪽 위에서 빛이 오고 아래는 그늘진다."""
+    s = c.s; H_, W_ = c.a.shape; x0, x1, y0, y1 = max(0, int((cx - rx) * s)), min(W_, int((cx + rx) * s) + 1), max(0, int((cy - ry) * s)), min(H_, int((cy + ry) * s) + 1)
+    if x0 >= x1 or y0 >= y1: return
+    yy, xx = np.mgrid[y0:y1, x0:x1]; u, v = ((xx + .5) / s - cx) / rx, ((yy + .5) / s - cy) / ry; q = u * u + v * v; on = q <= 1
+    n = np.sqrt(np.clip(1 - q, 0, 1)); l = (-.5 * u - .62 * v + .62 * n); w = base - 1.1 + 2.5 * l + (mottle(*on.shape, .33, .33, seed) - .5) * .8
+    lim = len(RAMPS[k].split()) - 1; idx = np.clip(np.round(w), 0, lim).astype(int); t = np.array([STEP[f"{k}{i}"] for i in range(lim + 1)], np.uint8)
+    b = slice(y0, y1), slice(x0, x1); c.a[b][on] = t[idx][on]; c.g[b][on] = glow
+
+
+def bear(c, x, y, g):
+    k, n = c.d.choice([("w", 3.4), ("w", 4.6), ("o", 1.8), ("v", 4.4), ("s", 5.4), ("p", 1.6)]); B = lambda a, b, r, q, m=n, kk=k: ball_art(c, x + a, y - b, r, q, kk, m, g // 3, c.d.randrange(90))
+    B(3, 2, 2.2, 2); B(9, 2, 2.2, 2); B(1.6, 6.6, 1.5, 2.6); B(10.4, 6.6, 1.5, 2.6); B(6, 5.4, 4.2, 5); B(6, 5, 2.6, 3.2, 5.4, "w"); B(2.6, 15.4, 1.9, 1.9); B(9.4, 15.4, 1.9, 1.9); B(2.6, 15.3, .9, .9, 5, "w"); B(9.4, 15.3, .9, .9, 5, "w"); B(6, 12, 4.8, 4.3); B(6, 10.7, 2.2, 1.7, 5.6, "w")
+    for a in (4, 7.4): c.rect(x + a, y - 13.2, .8, 1, "k0", 0); c.rect(x + a, y - 13.2, T_, T_, "s6", g)
+    c.rect(x + 5.4, y - 11.7, 1.2, .7, "k0", 0); c.rect(x + 5.8, y - 11, T_, 1, "w2", 0); c.rect(x + 3.4, y - 8.2, 5.2, .9, c.d.choice(["r3", "b3", "g3"]), g // 3); ball_art(c, x + 6, y - 7.7, .9, .9, "r", 3.4, g // 3); return 14
+
+
+def robot(c, x, y, g):
+    k = c.d.choice("rbog"); R = lambda a, b, w, h, q, gg=g // 3: c.rect(x + a, y - b, w, h, q, gg)
+    for a in (2.4, 7.4): c.turned(x + a + 1.4, y - 4.4, [(0, 1.1), (3, 1.1), (3.1, 1.8), (4.4, 1.9)], "s", 3.2, g // 3)
+    for a in (.2, 12.4): c.turned(x + a, y - 10.6, [(0, .9), (1.6, 1.1), (1.7, .7), (5, .7), (5.1, 1.2), (6.4, 1)], "s", 3.4, g // 3)
+    R(1.4, 11, 10, 7, k + "2"); R(1.4, 11, 10, .7, k + "4"); R(1.4, 11, T_, 7, k + "4"); R(10.7, 11, .7, 7, k + "1"); R(1.4, 4.4, 10, T_ * 2, k + "1")
+    for a, b in ((2, 10.4), (10, 10.4), (2, 5), (10, 5)): R(a, b, T_ * 2, T_ * 2, "s5")
+    R(3.6, 9.4, 5.6, 3.4, "k1"); R(4, 9, .8, .8, "g5", 250); R(5.6, 9, .8, .8, "r4", 250); R(7.2, 9, .8, .8, "o4", 250); R(4, 7.4, 4.6, T_, "b4", 160); R(4, 6.8, 2.6, T_, "b4", 160)
+    c.turned(x + 6.4, y - 17, [(0, 3), (.7, 3.6), (5.4, 3.6)], "s", 3.7, g // 3); R(5.2, 11.6, 2.4, .7, "s2")
+    for a in (4, 7): ball_art(c, x + a + .9, y - 14.8, 1.1, 1.1, "k", 1); ball_art(c, x + a + .9, y - 14.8, .75, .75, "o", 4.6, 240)
+    [R(4.6 + i * .7, 12.9, T_, .9, "k1") for i in range(6)]; R(6.2, 19, T_, 2, "s5"); ball_art(c, x + 6.4, y - 19.4, .7, .7, "r", 3.6, 240); return 15
+
+
 def thing(c, x, y, kind, g=70):
+    """물건 하나를 놓는다. 곰과 로봇은 잘게 새로 찍고, 나머지는 작은 그림을 세 배로 다듬어 굴곡과 때를 입힌다."""
+    if c.s == 1: return tiny(c, x, y, kind, g)
+    if kind == "bear": return bear(c, x, y, g)
+    if kind == "robot": return robot(c, x, y, g)
+    if kind == "ball":
+        k = c.d.choice("rbgo"); ball_art(c, x + 5, y - 4.8, 4.8, 4.8, k, 2.8, g // 3); s = c.s
+        for i in range(30): u = -1 + i / 15; c.rect(x + 5 + u * 4.4, y - 4.8 - (1 - u * u) * 1.4 + u, T_ * 1.2, 1, "s6", g // 3)
+        return 11
+    t = Canvas(34, 34, None, 1, 1); t.d = c.d; w = tiny(t, 3, 30, kind, g)
+    a = triple(t.a); q = np.kron(t.g, np.ones((3, 3), np.uint8)); m = a != CLEAR
+    f = Canvas(34, 34, None, 1); f.a, f.g = a, q; hh, ww = a.shape
+    near = lambda dx, dy: m & ~np.roll(np.roll(m, dx, 1), dy, 0)
+    n = _tile(hh, ww); full = slice(0, hh), slice(0, ww)
+    f.move(full, -1, near(-1, 0) | near(0, -1) | (near(-3, 0) & (n > .35)) | (near(0, -3) & (n > .5))); f.move(full, 1, near(1, 0) | (near(0, 1) & (n > .2)) | (near(2, 0) & (n > .6)))
+    f.move(full, -1, m & (n > .93)); f.move(full, 1, m & (n < .05)); c.lay(f.a, f.g, round((x - 3) * 3), round((y - 30) * 3))
+    if kind == "barrel": c.text(c.d.choice(["潮", "寿", "鶴", "波"]), x + 9.5, y - 9.4, 9.6, c.d.choice(["r2", "b1", "g1"]), g, "min", bold=1)
+    return w
+
+
+T_ = 1 / 3
+def _tile(h, w):
+    from brush import _N
+    return _N[:h, :w]
+
+
+def tiny(c, x, y, kind, g=70):
     """밑이 y 에 닿는 물건 하나를 찍고 차지한 너비를 돌려준다."""
     d = c.d; R = lambda a, b, w, h, k, q=g: c.rect(x + a, y - b, w, h, k, q)
     if kind == "bottle":
@@ -15,7 +71,7 @@ def thing(c, x, y, kind, g=70):
         R(0, h - 4, 5, h - 4, k); R(1, h, 3, 4, k); R(1, h, 3, 1, d.choice(["r3", "o4", "s6"])); R(0, h - 4, 1, h - 5, k[0] + str(min(5, int(k[1]) + 1))); R(0, 7, 5, 4, d.choice(["s6", "w6", "r3", "o5"])); R(1, 6, 3, 1, "k2"); return 6
     if kind == "barrel":
         R(0, 18, 20, 18, "w6"); R(0, 18, 20, 2, "w5"); R(0, 3, 20, 3, "w5"); R(0, 12, 20, 1, "o2"); R(17, 18, 3, 18, "w5")
-        k = d.choice(["r3", "b1", "g2"]); c.text(d.choice(["潮", "寿", "鶴", "波"]), x + 10, y - 9, 12, k, g, "min", bold=1); return 21
+        k = d.choice(["r3", "b1", "g2"]); return 21
     if kind == "jar":
         k = d.choice(FLOWERS + ["g4", "t4"]); R(0, 11, 9, 11, "b5"); R(1, 9, 7, 8, k)
         for _ in range(9): c.px(x + 1 + d.randrange(7), y - 1 - d.randrange(8), d.choice(FLOWERS), g + 30)
@@ -239,26 +295,6 @@ TRADES = {
     "locker": (wall_locker, "s1", "dark", "c0e0ff", "locker", ["case"], 4, "", "짐 맡기는 곳"),
     "taiyaki": (wall_taiyaki, "r2", "check", "ffc060", "bar", ["taiyaki", "taiyaki", "cup"], 0, "たいやき", "붕어빵집"),
 }
-# 머리, 옷, 앞치마, 살갗
-FOLK = [("k1", "s6", "b1", "r5"), ("w2", "o3", "g2", "r5"), ("w1", "p2", "s6", "r5"), ("s4", "g3", "w2", "w6"), ("o2", "v3", "k2", "r5"), ("k1", "s6", "s6", "w6"), ("w2", "b3", None, "r5"), ("k1", "r3", None, "w6"), ("w3", "t3", None, "r5"), ("s5", "o2", None, "w6")]
-
-
-def folk(n, back=False, seat=False):
-    """사람 하나(1.6m). seat 는 걸상에 앉은 뒷모습"""
-    hair, top, apron, skin = FOLK[n]; c = Canvas(20, 40 if seat else 54, None, n); lo, hi = (lambda k: k[0] + str(max(0, int(k[1]) - 1))), (lambda k: k[0] + str(int(k[1]) + 1) if k[1] < "5" else k)
-    c.rect(5, 1, 10, 11, hair if back else skin); c.rect(6, 0, 8, 1, hair); c.rect(4, 2, 1, 6, hair); c.rect(15, 2, 1, 6, hair)
-    if back: c.rect(6, 2, 3, 3, hi(hair)); c.rect(5, 9, 10, 2, lo(hair)); c.rect(7, 12, 6, 2, skin)
-    else:
-        c.rect(5, 1, 10, 4, hair); c.rect(5, 5, 2, 1, hair); c.rect(7, 6, 1, 2, "k0"); c.rect(12, 6, 1, 2, "k0"); c.rect(6, 8, 1, 1, "r4"); c.rect(13, 8, 1, 1, "r4"); c.rect(9, 9, 3, 1, "r2"); c.rect(7, 12, 6, 1, lo(skin) if skin != "r5" else "r4")
-        if n in (0, 1): c.rect(4, 3, 12, 2, "s6" if n == 0 else "r3"); c.rect(9, 3, 2, 2, "r3" if n == 0 else "o4")
-        if n in (3, 5): c.rect(6, 6, 3, 2, "s4"); c.rect(11, 6, 3, 2, "s4"); c.px(7, 6, "s6"); c.px(12, 6, "s6")
-    c.rect(3, 14, 14, 18, top); c.rect(3, 14, 2, 18, hi(top)); c.rect(14, 14, 3, 18, lo(top)); c.rect(1, 16, 3, 12, top); c.rect(16, 16, 3, 12, lo(top)); c.rect(1, 28, 3, 2, skin); c.rect(16, 28, 3, 2, skin)
-    if apron and not back: c.rect(5, 18, 10, 22, apron); c.rect(6, 14, 1, 4, apron); c.rect(13, 14, 1, 4, apron); c.rect(5, 18, 10, 1, hi(apron)); c.rect(7, 25, 6, 5, lo(apron))
-    if seat: c.rect(3, 31, 14, 6, "k2"); c.rect(3, 31, 14, 1, "k3")
-    else: c.rect(4, 32, 12, 8, apron if apron and not back else "b0"); c.rect(4, 38, 5, 13, "b0"); c.rect(11, 38, 5, 13, "b0"); c.rect(4, 38, 1, 13, "b1"); c.rect(11, 38, 1, 13, "b1"); c.rect(3, 51, 6, 3, "w2"); c.rect(11, 51, 6, 3, "w2")
-    c.outline("k0"); return c
-
-
 def base(trade, w, h=96, seed=0):
     f, wall, *_ = TRADES[trade]; c = Canvas(w, h, wall, 7 + seed + len(trade) * 3)
     c.g[:] = 24; c.fade(0, 0, w, h // 2, 1, .5, 0.); c.rect(0, h - 26, w, 26, wall[0] + str(max(0, int(wall[1]) - 1)), 14); c.rect(0, h - 27, w, 1, wall[0] + str(int(wall[1]) + 1) if wall[1] < "3" else "s5", 30)
@@ -274,31 +310,8 @@ def desk(trade, w, h=30):
 
 
 def picture(c, x, y, w, h, trade, seed=0):
-    """바깥에서 보이는 납작한 그림: 벽, 탁자, 주인과 손님, 옆으로 민 문"""
-    _, _, _, _, style, goods, who, word, _ = TRADES[trade]
-    b = base(trade, w, 96, seed); b.a[:h] = b.a[96 - h:]; b.g[:h] = b.g[96 - h:]; b.a, b.g, b.h = b.a[:h], b.g[:h], h
-    b.g = (b.g * 1.0).astype(b.g.dtype); import numpy as np; b.g = np.maximum(b.g, 60)
-    c.stamp(b, x, y)
-    floor_y = y + h
-    c.rect(x, floor_y - 12, w, 12, "w3", 50); c.rect(x, floor_y - 12, w, 1, "w5", 80); [c.rect(x + i, floor_y - 12, 1, 12, "w2", 20) for i in range(0, w, 12)]
-    p = folk(who); p.g[:] = 0; p.g[p.a != 255] = 60
-    if style in ("bar", "shop"):
-        c.stamp(p, x + int(w * (.5 if style == "bar" else .74)) - 10, floor_y - 62)
-        dw = w - 24 if style == "bar" else int(w * .5); dx = x + (12 if style == "bar" else 8)
-        t = desk(trade, dw, 27); t.g[:] = 50; c.stamp(t, dx, floor_y - 33); row(c, dx + 2, floor_y - 33, dw - 4, goods, 3, 100)
-        if style == "shop": t = desk(trade, int(w * .32), 30); t.g[:] = 50; c.stamp(t, x + int(w * .62), floor_y - 36)
-        for i in range(x + 20, x + w - 12, 40): c.rect(i, y, 1, 9, "k1"); c.rect(i - 4, y + 9, 9, 3, "r2", 90); c.rect(i - 3, y + 12, 7, 3, "o5", 255)
-        if style == "bar":
-            for n, i in enumerate(range(x + 26, x + w - 30, 44)): q = folk(6 + (n + seed) % 4, True, True); q.g[:] = 0; q.g[q.a != 255] = 30; c.stamp(q, i, floor_y - 48); c.rect(i + 6, floor_y - 9, 8, 2, "s4"); c.rect(i + 9, floor_y - 7, 2, 7, "s3")
-    elif style == "game": q = folk(8, True); q.g[q.a != 255] = 30; c.stamp(q, x + w // 3, floor_y - 56)
-    elif style == "barber":
-        for i in range(x + 14, x + w - 26, 40): chair_art(c, i, floor_y - 40)
-        c.stamp(p, x + w - 34, floor_y - 58)
-    elif style == "locker": q = folk(9, True); q.g[q.a != 255] = 30; c.stamp(q, x + w // 2, floor_y - 56)
-    # 양옆으로 민 미닫이와 위에 건 천
-    for a in (x, x + w - 9): c.rect(a, y, 9, h, "w3"); c.rect(a + 2, y + 3, 5, h - 22, "o4", 110); c.rect(a + 2, y + h // 2 - 8, 5, 1, "w3"); c.rect(a + 2, y + h - 16, 5, 12, "w2"); c.rect(a, y, 1, h, "w4"); c.rect(a + 8, y, 1, h, "w1")
-    c.rect(x, y, w, 3, "w3"); c.rect(x, y, w, 1, "w5"); c.rect(x, floor_y - 2, w, 2, "s3")
-    if word: noren(c, x + 12, y + 3, w - 24, 17, {"fish": "b", "flower": "g", "book": "b", "candy": "p", "toy": "t", "oden": "b"}.get(trade, "r"), word, 1 if trade == "candy" else 2)
+    """가게 앞의 트인 자리. 여기는 비워 두고, 뒤에 지은 방이 문유리 너머로 보인다(Shop.gd)."""
+    c.rect(x, y, w, h, None); c.edge(x - 2, y - 2, w + 4, h + 4, "w4", "w1", 2)
 
 
 def chair_art(c, x, y):
@@ -306,7 +319,6 @@ def chair_art(c, x, y):
 
 
 def all_rooms():
-    for n in range(len(FOLK)): folk(n).save(f"folk{n}"); folk(n, True).save(f"folk{n}_back"); folk(n, True, True).save(f"folk{n}_seat")
     for t, spec in TRADES.items():
         base(t, 192).save(f"in_{t}_back"); base(t, 160, 96, 3).save(f"in_{t}_left"); base(t, 160, 96, 5).save(f"in_{t}_right")
         desk(t, 128, 30).save(f"in_{t}_desk")
@@ -323,27 +335,11 @@ def all_rooms():
             c.specks(0, 0, 64, 64, 60, -1)
         c.save("in_floor_" + name)
     c = Canvas(64, 64, "w2", 3); boards(c, 0, 0, 64, 64, "w", 2, 16); c.save("in_ceil")
-    # 안에서 본 문: 비 오는 거리의 불빛이 비친 유리
-    c = Canvas(192, 96, "w2", 3); uprights(c, 0, 0, 192, 96, "w", 2, 8)
-    c.rect(44, 8, 104, 88, "w3")
-    for i in range(4):
-        a = 46 + i * 25; c.rect(a, 11, 23, 70, "b0", 60)
-        for _ in range(9): x, y = a + c.d.randrange(20), 11 + c.d.randrange(50); c.rect(x, y, c.d.randint(1, 3), c.d.randint(2, 6), c.d.choice(["o3", "p1", "b3", "r3", "o4"]), 130)
-        for _ in range(16): c.rect(a + c.d.randrange(23), 11 + c.d.randrange(66), 1, c.d.randint(2, 5), "b3", 60)
-        c.rect(a, 44, 23, 2, "w3"); c.rect(a + (19 if i % 2 == 0 else 2), 48, 2, 8, "o4")
-    c.rect(44, 8, 104, 2, "w5"); c.save("in_door")
-    c = Canvas(14, 9, None, 1); c.rect(6, 0, 2, 2, "s4"); c.rect(3, 2, 8, 1, "r2"); c.rect(1, 3, 12, 3, "r3", 120); c.rect(0, 6, 14, 1, "r4", 160); c.rect(3, 7, 8, 2, "o5", 255); c.save("in_lamp")
+
     c = Canvas(12, 20, None, 1); c.rect(0, 0, 12, 4, "r3"); c.rect(0, 0, 12, 1, "r4"); c.rect(0, 3, 12, 1, "r1"); c.rect(5, 4, 2, 14, "s4"); c.rect(6, 4, 1, 14, "s2"); c.rect(1, 18, 10, 2, "s4"); c.rect(2, 11, 8, 1, "s5"); c.save("in_stool")
     c = Canvas(24, 46, None, 1); chair_art(c, 1, 6); c.save("in_chair")
     for n, k in enumerate("brgo"): c = Canvas(22, 54, None, 9 + n); cabinet(c, 1, 0, k, 54); c.save(f"in_cab{n}"); c = Canvas(24, 54, f"{k}2", 3); c.edge(0, 0, 24, 54, f"{k}3", f"{k}0"); c.line(4, 44, 19, 8, f"{k}4"); c.line(6, 46, 21, 10, "o4"); c.save(f"in_cab{n}_side")
     c = Canvas(30, 26, "s4", 2); c.edge(0, 0, 30, 26, "s6", "s2"); c.rect(0, 5, 30, 1, "s2"); c.rect(3, 9, 24, 1, "s5"); c.rect(1, 1, 28, 2, "s6"); c.save("in_pot")
-    for n in range(3):   # 김
-        c = Canvas(24, 34, None, n)
-        for y in range(34):
-            x = 12 + 4 * math.sin(y * .28 + n * 2.1); w = 1 + (34 - y) * .16
-            for i in range(24):
-                if abs(i - x) < w and (i + y + n) % 2 == 0 and c.d.random() < .3 + y / 48: c.px(i, y, "s5")
-        c.save(f"steam{n}")
     # 줄무늬 차양과 아랫자락
     for n, (a, b) in enumerate((("r3", "s6"), ("b2", "s6"), ("g3", "w6"), ("o3", "r2"), ("p1", "s6"), ("t3", "s6"))):
         c = Canvas(32, 32, a, 1); c.rect(16, 0, 16, 32, b); c.fade(0, 0, 32, 10, -1, 1, 0); c.rect(0, 30, 32, 2, "k2"); [c.shift(i, 0, 1, 32, -1) for i in (15, 31)]; c.save(f"awn{n}")

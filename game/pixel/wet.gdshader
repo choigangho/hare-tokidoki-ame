@@ -5,6 +5,7 @@ uniform sampler2D art : source_color, filter_linear_mipmap_anisotropic, repeat_e
 uniform sampler2D wet : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D mirror : source_color, filter_linear, repeat_disable;
 uniform vec2 dots = vec2(32.);
+uniform float ppm = 64.;
 // 1이면 도트 그림은 그대로 두고 빛만 매끄럽게(고운 화면), 0이면 빛과 안개도 점으로 끊는다.
 uniform float fine = 1.;
 // 그늘에서 남는 바탕빛(푸른 밤)
@@ -36,7 +37,7 @@ void fragment() {
 	vec4 c = textureGrad(art, uv, gx, gy);
 	if (c.a < .5) discard;
 	cell = floor(UV * dots);
-	vec2 off = (cell + .5 - UV * dots) / 32.;
+	vec2 off = (cell + .5 - UV * dots) / ppm;
 	vec3 snapped = at + across * off.x + downward * off.y;
 	LIGHT_VERTEX = (VIEW_MATRIX * vec4(snapped, 1.)).xyz;
 	float w = textureGrad(wet, uv, gx, gy).r;

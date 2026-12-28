@@ -1,18 +1,22 @@
 """도트 그림을 모두 다시 찍는다: python3 tools/pixel/draw.py  (손으로 고친 그림은 game/pixel/hand/ 에 같은 이름으로 두면 그것을 쓴다)"""
-import sys
+import json
+import numpy as np
 from PIL import Image
-from brush import ART, COLORS
+from brush import ART, COLORS, SIZES
+from people import all_people
+from ramen import all_ramen
 from shops import all_shops
 from goods import all_goods
 from rooms import all_rooms
 
 for old in ART.glob('*.png'): old.unlink()
-all_shops(); all_goods(); all_rooms()
+all_shops(); all_goods(); all_rooms(); all_people(); all_ramen()
+# 앞면마다 비워 둔 문간의 자리(m): 왼쪽 끝, 위, 너비, 높이
+holes = {}
+for f in list(ART.glob("[ns]_*.png")) + [ART / "rm_front.png"]:
+    if ".glow" in f.name: continue
+    a = np.array(Image.open(f).convert("RGBA"))[..., 3] == 0
+    if a.any(): ys, xs = np.nonzero(a); holes[f.stem] = [round(float(v) / 96, 4) for v in (xs.min(), ys.min(), xs.max() + 1 - xs.min(), ys.max() + 1 - ys.min())]
+(ART / 'holes.json').write_text(json.dumps(holes))
+(ART / 'sizes.json').write_text(json.dumps(SIZES))
 Image.fromarray(COLORS[None]).save(ART / "palette.png")
-if len(sys.argv) > 1:   # 모아 보기
-    fs = [f for f in sorted(ART.glob("*.png")) if ".glow" not in f.name and not f.name.startswith("floor") and f.name != "palette.png"]
-    W, x, y, row = Image.new("RGB", (1500, 4000), (60, 70, 90)), 4, 4, 0
-    for im, _ in sorted(((Image.open(f), f) for f in fs), key=lambda t: -t[0].height):
-        if x + im.width > 1496: x, y, row = 4, y + row + 4, 0
-        W.paste(im, (x, y), im.convert("RGBA")); x += im.width + 4; row = max(row, im.height)
-    W.crop((0, 0, 1500, y + row + 4)).save(sys.argv[1])

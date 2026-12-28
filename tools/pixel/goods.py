@@ -2,7 +2,7 @@
 import math
 import numpy as np
 from PIL import Image
-from brush import Canvas, STEP, ART
+from brush import Canvas, STEP, ART, mottle
 from parts import *
 
 # 바닥 그림의 왼쪽 위가 놓이는 자리(m)와 크기
@@ -11,7 +11,7 @@ FX, FZ, FW, FD = -50, -16, 100, 32
 
 def floor():
     w, h = FW * 32, FD * 32
-    c = Canvas(w, h, "s1", 71); d = c.d
+    c = Canvas(w, h, "s1", 71, 2); d = c.d
     X = lambda m: int((m - FX) * 32)
     Z = lambda m: int((m - FZ) * 32)
     wet = np.zeros((h, w), np.uint8)
@@ -119,11 +119,9 @@ def roof():
 def bike(k="r"):
     c = Canvas(62, 38, None, 2)
     def wheel(cx, cy, r):
-        for a in range(0, 360, 3):
-            q = math.radians(a); c.px(round(cx + r * math.cos(q)), round(cy + r * math.sin(q)), "k1"); c.px(round(cx + (r - 1) * math.cos(q)), round(cy + (r - 1) * math.sin(q)), "s3")
-        for a in range(0, 180, 30):
-            q = math.radians(a); c.line(cx - (r - 2) * math.cos(q), cy - (r - 2) * math.sin(q), cx + (r - 2) * math.cos(q), cy + (r - 2) * math.sin(q), "s2")
-        c.rect(cx - 1, cy - 1, 3, 3, "s5")
+        c.ring(cx, cy, r, "k1", None, None, 1.1); c.ring(cx, cy, r - 1.1, "s4", None, None, .5)
+        for a in range(0, 180, 12): q = math.radians(a); c.line(cx - (r - 1.8) * math.cos(q), cy - (r - 1.8) * math.sin(q), cx + (r - 1.8) * math.cos(q), cy + (r - 1.8) * math.sin(q), "s2", t=1 / 3)
+        c.ring(cx, cy, 1, "s3", "s5"); c.line(cx - r + 1, cy - 6, cx - 3, cy - r - .4, "s5", t=1 / 3)
     wheel(12, 26, 11); wheel(48, 26, 11)
     a, b = f"{k}3", f"{k}1"
     for p in ((12, 26, 22, 12), (22, 12, 28, 27), (12, 26, 28, 27), (28, 27, 42, 12), (24, 16, 40, 17), (48, 26, 41, 6)): c.line(*p, a); c.line(p[0], p[1] + 1, p[2], p[3] + 1, b)
@@ -158,23 +156,35 @@ def vending(name, k, seed):
 
 def goods():
     bike("r"); bike("b"); bike("s"); vending("vending", "b", 4); vending("vending_red", "r", 6)
-    # 붉은 등. 살마다 그늘
-    c = Canvas(20, 26, None, 3)
-    for y in range(3, 23):
-        q = [4, 2, 1, 0][min(3, min(y - 3, 22 - y))]; c.rect(1 + q, y, 18 - 2 * q, 1, "r4" if y % 3 else "r2", 235); c.rect(1 + q, y, 2, 1, "r2", 120); c.rect(17 - q, y, 2, 1, "r2", 120); c.rect(7, y, 5, 1, "o4" if y % 3 else "r3", 255)
-    c.rect(6, 1, 8, 2, "k1"); c.rect(6, 23, 8, 2, "k1"); c.rect(9, 0, 2, 1, "s3"); c.text("酒", 10, 13, 11, "k1", 0, bold=0); c.save("lantern")
-    c = Canvas(20, 26, None, 3)
-    for y in range(3, 23):
-        q = [4, 2, 1, 0][min(3, min(y - 3, 22 - y))]; c.rect(1 + q, y, 18 - 2 * q, 1, "o5" if y % 3 else "o3", 235); c.rect(1 + q, y, 2, 1, "o3", 160); c.rect(17 - q, y, 2, 1, "o3", 160)
-    c.rect(6, 1, 8, 2, "k1"); c.rect(6, 23, 8, 2, "k1"); c.rect(9, 0, 2, 1, "s3"); c.text("祭", 10, 13, 11, "r2", 60); c.save("lantern_w")
+    # 종이 등: 대나무 살마다 불룩하고, 가운데가 불빛에 비쳐 밝다
+    for name, k, word, ink, glow in (("lantern", "r", "酒", "k1", 0), ("lantern_w", "o", "祭", "r2", 50)):
+        c = Canvas(20, 26, None, 3); hh, ww = c.a.shape; yy, xx = np.mgrid[0:hh, 0:ww] / 3.; u = (yy - 3) / 20.
+        half = 9.2 * np.sqrt(np.clip(1 - np.abs(2 * u - 1) ** 3.2, 0, 1)); x = xx - 9.8; on = (np.abs(x) < half) & (u > 0) & (u < 1)
+        rib = (yy - 3) % 2.2; q = np.abs(x) / np.maximum(half, .1); v = 3.7 - q ** 2 * 2.1 + 1.5 * np.exp(-(q * 2.2) ** 2 - ((u - .55) * 3) ** 2) - .9 * (rib < .5) + .35 * (rib > 1.5) + (mottle(hh, ww, .2, .2) - .5) * .7
+        for i in range(6): c.a[on & (np.clip(np.round(v), 0, 5) == i)] = STEP[f"{k}{i}"]
+        c.g[on] = np.clip(236 - q ** 2 * 150 - 60 * (rib < .5), 0, 255)[on]
+        for y in (1, 23): c.rect(5.4, y, 9, 2.2, "k1"); c.rect(5.4, y, 9, 1 / 3, "k3"); c.rect(6, y + .8, 7.8, 1 / 3, "o2")
+        c.rect(9.4, 0, 1, 1, "s3"); c.text(word, 9.8, 13, 10.4, ink, glow, "min", bold=1)
+        for i in range(5): c.rect(8.4 + i * .7, 25, 1 / 3, 1, k + "3")
+        c.save(name)
     # 화분
-    for n, (leaf, fl) in enumerate((("g", "p2"), ("t", "o4"), ("g", "s6"))):
-        c = Canvas(28, 34, None, 90 + n)
-        for _ in range(60):
-            x, y = c.d.gauss(14, 5), c.d.gauss(13, 5); v = 3 if y < 12 else 2
-            if 1 < x < 25 and 1 < y < 24: c.rect(x, y, 3, 2, f"{leaf}{v}"); c.px(int(x), int(y), f"{leaf}{v+1}"); c.px(int(x) + 2, int(y) + 1, f"{leaf}1")
-        for _ in range(7): x, y = c.d.randint(5, 22), c.d.randint(3, 17); c.rect(x, y, 2, 2, fl)
-        c.rect(7, 22, 14, 12, "o1"); c.rect(6, 21, 16, 3, "o2"); c.rect(6, 21, 16, 1, "o3"); c.rect(18, 24, 3, 10, "o0"); c.rect(8, 25, 1, 7, "o2"); c.save(f"plant{n}")
+    from rooms import ball_art
+    for n, (leaf, fl) in enumerate((("g", "p"), ("t", "o"), ("g", "s"))):
+        c = Canvas(28, 34, None, 90 + n); P = 1 / 3; d = c.d
+        for i in range(9): c.line(14 + d.uniform(-3, 3), 22, 14 + d.gauss(0, 6), d.uniform(5, 14), "g1", t=P)
+        for layer in range(3):      # 뒤쪽 어두운 잎부터 앞쪽 밝은 잎까지
+            for _ in range(110):
+                x, y = d.gauss(13.5, 4.6), d.gauss(12.5, 4.4); a = d.uniform(0, math.tau); L = d.uniform(1.2, 2.6)
+                if not (3 < x < 25 and 3 < y < 22): continue
+                v = max(0, min(5, round(layer + 1.2 + (12 - y) * .09 + d.uniform(-.5, .5))))
+                for i in range(int(L * 6)):
+                    t = i / (L * 6); w = .75 * math.sin(math.pi * min(1, t + .12)); u, q = x + math.cos(a) * L * t, y + math.sin(a) * L * t * .8
+                    c.rect(u, q - w / 2, P, max(P, w), f"{leaf}{v}"); c.rect(u, q - w / 2, P, P, f"{leaf}{min(5, v + 1)}")
+        for _ in range(8 + 3 * n):
+            x, y = 13.5 + d.gauss(0, 4.4), d.uniform(4, 17)
+            for i in range(5): a = i / 5 * math.tau; ball_art(c, x + math.cos(a) * .85, y + math.sin(a) * .75, .7, .65, fl, 5.4 if fl == "s" else (2.2 if fl == "p" else 3.8))
+            c.rect(x - P / 2, y - P / 2, P * 1.5, P * 1.5, "o4" if fl != "o" else "o1")
+        c.turned(14, 21, [(0, 8), (2.4, 8.2), (2.5, 7), (13, 5.4)], "o", 1.7, None, 1.4); c.rect(6, 21, 16, P, "o3"); c.fade(7, 23.4, 14, 2, -1, 1, 0); c.specks(8, 25, 12, 8, 8, -1); c.save(f"plant{n}")
     # 맥주 상자
     c = Canvas(16, 12, "o3", 5); c.edge(0, 0, 16, 12, "o4", "o1"); c.rect(5, 2, 6, 2, "o0"); c.rect(2, 6, 12, 4, "r2"); c.text("ｼｵ", 8, 8, 5, "s6"); c.save("crate")
     c = Canvas(16, 12, "g2", 5); c.edge(0, 0, 16, 12, "g3", "g0"); c.rect(5, 2, 6, 2, "g0"); 
@@ -188,70 +198,55 @@ def goods():
     c.drips(0, 0, 26, 5, 18); c.save("aircon")
     c = Canvas(26, 10, "s3", 6); c.edge(0, 0, 26, 10, "s5", "s2"); c.save("metal")
     # 접이 간판
-    c = Canvas(20, 32, "w1", 6); c.edge(0, 0, 20, 32, "w4", "w3"); c.rect(2, 2, 16, 26, "k2"); c.text("おすすめ", 10, 6, 5, "o4", 60)
-    for y, q in ((11, "s5"), (15, "s5"), (19, "p2"), (23, "s5")): c.rect(4, y, c.d.randint(8, 12), 1, q)
-    c.save("board")
-    c = Canvas(22, 36, "o3", 6); c.edge(0, 0, 22, 36, "o5", "o1"); c.g[2:34, 2:20] = 190; c.text("営業中", 11, 18, 11, "r1", 60, down=True, gap=-1); c.save("standsign")
+    c = Canvas(20, 32, "w2", 6); c.edge(0, 0, 20, 32, "w5", "w1"); c.rect(1.4, 1.4, 17.2, 27, "k1"); c.edge(1.4, 1.4, 17.2, 27, "k0", "w4", 1 / 3); c.text("おすすめ", 10, 4.6, 3.8, "o4", 40)
+    for y, a, b in ((9, "味噌", "九百"), (13.2, "塩", "八百"), (17.4, "餃子", "四百")): c.text(a, 2.8, y - 1.6, 3.6, "s6", 20, mid=False); c.text(b, 14.6, y, 3.2, "r5", 20)
+    c.rect(2.6, 20.6, 14.6, 1 / 3, "p2", 40); ball_art(c, 6, 25.2, 3.1, 1.2, "s", 5); c.turned(6, 24, [(0, 3.2), (1.6, 2.2), (2.6, 1.4)], "r", 3); [c.line(4.6 + i * 1.4, 23.4, 5 + i * 1.4 + (i % 2), 21.4, "s4", t=1 / 3) for i in range(3)]; c.text("熱々", 13.4, 24.4, 3.2, "o5", 20); c.specks(2, 2, 16, 26, 30, 1); c.save("board")
+    c = Canvas(22, 36, "o3", 6); c.edge(0, 0, 22, 36, "o5", "o1"); c.light(2, 2, 18, 32, 190); c.text("営業中", 11, 18, 11, "r1", 60, down=True, gap=-1); c.save("standsign")
     # 쓰레기 봉투
     c = Canvas(26, 18, None, 6)
-    for cx, cy, r, k in ((8, 11, 7, "b"), (18, 12, 6, "s")):
-        for y in range(18):
-            for x in range(26):
-                q = math.hypot(x - cx, y - cy)
-                if q < r: c.px(x, y, f"{k}{3 if (x - cx) + (y - cy) < -4 else (2 if q < r - 2 else 1)}")
-        c.rect(cx - 1, cy - r - 1, 3, 2, f"{k}3")
-    c.outline("k1"); c.save("bags")
+    for cx, cy, r, k in ((18, 11.6, 6.2, "s"), (8, 10.8, 7.2, "b")):      # 묶은 쓰레기 봉투
+        ball_art(c, cx, cy, r, r * .96, k, 2.4); ball_art(c, cx, cy - r + .2, 1.6, 1.5, k, 3.2); c.rect(cx - 1.2, cy - r + 1, 2.6, .7, "r3")
+        for i in range(9): a = c.d.uniform(.3, 2.8); c.line(cx + math.cos(a) * 1.4, cy - r + 2, cx + math.cos(a) * r * .75, cy + math.sin(a) * r * .55, f"{k}{c.d.choice([1, 3])}", t=1 / 3)
+    c.save("bags")
     # 고양이. 앉은 모습 두 장(꼬리)
-    for n in range(2):
-        c = Canvas(20, 20, None, 1)
-        c.rows(1, 1, [
-            "..#...#.........", "..##.##.........", "..#####.........", ".#e###e#........", ".#######........", "..##n##.........", "..######........", ".#wwx####.......",
-            ".#www#####......", ".#www######.....", "..#ww#######....", "..#ww#######....", "..#.w##x####....", "..#.#######.....", ".##.##.####.....", ".ww.ww.####....."],
-            {"#": "o2", "x": "o1", "w": "s5", "n": "r4", "e": "g5"}, {"e": 230})
-        t = [(12, 15), (13, 14), (14, 13), (15, 12), (15, 11), (15, 10)] if n else [(12, 15), (13, 15), (14, 15), (15, 15), (16, 14), (16, 13)]
-        for x, y in t: c.rect(x + 1, y + 1, 2, 2, "o2"); c.px(x + 1, y + 2, "o1")
-        c.outline("k0"); c.save(f"cat{n}")
-    # 비닐우산 쓴 사람(뒷모습). 걸음 넉 장
-    for n in range(4):
-        c = Canvas(40, 72, None, 1); bob = 1 if n % 2 else 0
-        for y in range(16):   # 우산
-            r = [5, 9, 11, 13, 14, 15, 16, 17, 17, 18, 18, 18, 18, 18, 18, 18][y]
-            for x in range(-r, r + 1): c.px(20 + x, 1 + y + bob, "b5" if x < -r * .45 and y > 2 else ("b4" if (x + 40) % 9 else "s6"))
-        for x in range(2, 39): 
-            if (x // 6) % 2 == 0: c.px(x, 17 + bob, "b3")
-        c.rect(20, 0 + bob, 1, 2, "s5")
-        b = bob
-        c.rect(16, 15 + b, 9, 10, "w1"); c.rect(17, 14 + b, 7, 2, "w2"); c.rect(16, 23 + b, 9, 3, "w0"); c.rect(17, 16 + b, 2, 5, "w2")   # 머리
-        c.rect(13, 26 + b, 15, 20, "o3"); c.rect(13, 26 + b, 2, 20, "o4"); c.rect(24, 26 + b, 4, 20, "o2"); c.rect(20, 28 + b, 1, 17, "o2")   # 노란 외투
-        c.rect(11, 28 + b, 3, 14, "o2"); c.rect(27, 24 + b, 3, 10, "o3"); c.rect(28, 16, 1, 12 + b, "s4"); c.rect(11, 42 + b, 3, 2, "r5")
-        c.rect(12, 45 + b, 17, 4, "o3"); c.rect(12, 48 + b, 17, 1, "o1")
-        l = [(0, 0), (0, 3), (0, 0), (3, 0)][n]
-        for i, x in enumerate((15, 22)):
-            up = l[i]; c.rect(x, 49 + b, 4, 14 - up, "b0"); c.rect(x, 49 + b, 1, 14 - up, "b1"); c.rect(x - 1, 62 - up + b * 0, 5, 7, "r2"); c.rect(x - 1, 62 - up, 1, 7, "r3"); c.rect(x - 1, 68 - up, 5, 2, "k0")
-        c.outline("k0"); c.save(f"walker{n}")
+    for n in range(8):      # 앉은 고양이: 숨 쉬고, 꼬리를 살랑이고, 가끔 눈을 감는다
+        from rooms import ball_art
+        c = Canvas(20, 19, None, 5); up = .3 * math.sin(n / 8 * math.tau); B = lambda x, y, r, q, m=2.4, k="o", z=0: ball_art(c, x, y, r, q, k, m, 0, z)
+        for i in range(12): t = i / 11; B(13 + t * 4.6, 17.4 - t * t * 5 - .4 * math.sin(n / 8 * math.tau + t * 3), 1.05 - t * .3, 1.05 - t * .3, 2.2 if i % 3 else 1.2)
+        B(9.6, 13.2 - up * .4, 4.6, 5.2); B(8, 14.2 - up * .3, 2.4, 3.8, 5.6, "w"); B(11.6, 16, 2.8, 2.6)
+        for i in range(4): c.line(12 + i * .5, 9.6 + i * 1.7, 14 - i * .1, 10.4 + i * 1.6, "o1", t=1 / 3)
+        for x in (6.6, 9.4): B(x, 17.6, 1.2, .9, 5.4, "w")
+        hy = 6.2 - up; B(4.8, hy - 3.2, 1.3, 2); B(10.6, hy - 3.2, 1.3, 2); B(4.9, hy - 2.8, .6, 1.2, 3.4, "r"); B(10.5, hy - 2.8, .6, 1.2, 3.4, "r"); B(7.7, hy, 4.1, 3.5); B(7.6, hy + 1.6, 1.9, 1.4, 5.8, "w")
+        for i in (-1, 0, 1): c.rect(7.5 + i * .9, hy - 3.3, 1 / 3, 1.3, "o1")
+        for x in (5.4, 9.2):
+            if n == 5: c.rect(x, hy, 1.1, 1 / 3, "k1")
+            else: c.rect(x, hy - .5, 1.1, 1.1, "g5"); c.rect(x + 1 / 3, hy - .5, 1 / 3, 1.1, "k0")
+        c.rect(7.3, hy + .9, .8, 1 / 3, "r3"); c.rect(7.6, hy + 1.3, 1 / 3, .5, "w2")
+        for q in (-1, 1): c.line(7.7 + q * 2, hy + 1.4, 7.7 + q * 4.6, hy + 1. , "s6", t=1 / 3)
+        c.save(f"cat{n}")
     # 둥근 표지, 십자 등, 이발소 등
     c = Canvas(24, 24, None, 1); c.ring(11.5, 11.5, 11, "s5", "b2"); c.g[:] = 0
     c.rows(8, 4, ["..##..", "..##..", "......", ".####.", "######", "#.##.#", "#.##.#", "..##..", ".####.", ".#..#.", ".#..#.", "##..##"], {"#": "s6"}); c.save("walksign")
     c = Canvas(26, 26, None, 1); c.rect(9, 1, 8, 24, "g4", 255); c.rect(1, 9, 24, 8, "g4", 255); c.rect(11, 3, 4, 20, "g5", 255); c.rect(3, 11, 20, 4, "g5", 255); c.outline("g1"); c.save("cross")
     for n in range(4):
         c = Canvas(10, 34, "s6", 1); c.g[:] = 220
-        for y in range(34):
-            for x in range(10):
-                q = (x + y + n * 4) % 16; c.a[y, x] = STEP["r3" if q < 4 else ("s6" if q < 8 else ("b2" if q < 12 else "s6"))]
+        yy, xx = np.mgrid[0:c.a.shape[0], 0:c.a.shape[1]]; q = ((xx + yy) / c.s + n * 4) % 16
+        c.a[:] = np.where(q < 4, STEP["r3"], np.where((q >= 8) & (q < 12), STEP["b2"], STEP["s6"]))
         c.shift(0, 0, 2, 34, -1); c.shift(8, 0, 2, 34, -1); c.rect(0, 0, 10, 4, "s3", 0); c.rect(0, 30, 10, 4, "s3", 0); c.rect(0, 0, 10, 1, "s5", 0); c.save(f"pole{n}")
     # 전봇대와 변압기
     c = Canvas(12, 128, "s3", 7); c.rect(0, 0, 3, 128, "s4"); c.rect(8, 0, 4, 128, "s1"); c.specks(0, 0, 12, 128, 30, -1)
     for y in range(8, 128, 26): c.rect(0, y, 12, 1, "s1"); c.rect(4, y + 9, 4, 1, "k1")
     c.rect(2, 60, 8, 22, "s6"); c.rect(3, 62, 6, 3, "r3"); c.rect(3, 67, 6, 1, "s3"); c.rect(3, 70, 5, 1, "s3"); c.save("pole_wood")
     c = Canvas(20, 32, "s2", 7); c.rect(0, 0, 4, 32, "s3"); c.rect(15, 0, 5, 32, "s1"); c.rect(0, 0, 20, 3, "s4"); c.rect(0, 28, 20, 2, "k1"); c.rect(6, 12, 8, 6, "o3"); c.drips(0, 4, 20, 5, 24); c.save("trans")
-    c = Canvas(24, 8, "s6", 1); c.g[:] = 255; c.edge(0, 0, 24, 8, "s3", "s1"); c.g[0] = 0; c.save("lamp")
+    c = Canvas(24, 8, "s6", 1); c.g[:] = 255; c.edge(0, 0, 24, 8, "s3", "s1"); c.light(0, 0, 24, 1, 0); c.save("lamp")
     for n, k in (("o", "o5"), ("r", "r5"), ("b", "b5")):
-        c = Canvas(5, 7, None, 1); c.rect(1, 0, 3, 2, "k1"); c.rect(0, 2, 5, 4, k, 255); c.rect(1, 6, 3, 1, k, 255); c.rect(1, 3, 1, 1, "s6", 255); c.save("bulb_" + n)
+        c = Canvas(5, 7, None, 1); c.turned(2.5, 0, [(0, .9), (1.8, 1.1)], "k", 2); c.turned(2.5, 1.8, [(0, .9), (.8, 1.7), (2, 2.2), (3.2, 1.9), (4.2, .8)], k[0], int(k[1]) + .4, 255); c.save("bulb_" + n)
     c = Canvas(8, 5, None, 1); c.rows(0, 0, ["...#....", ".#...#..", "........", "#......#", "..#..#.."], {"#": "b5"}); c.save("splash1")
     c = Canvas(8, 5, None, 1); c.rows(0, 0, ["........", "........", "...##...", "..#..#..", "...##..."], {"#": "b4"}); c.save("splash0")
     c = Canvas(28, 20, None, 1)
-    for x, k in ((3, "b4"), (9, "r3"), (14, "s5"), (20, "g3")): c.rect(x, 2, 2, 14, k); c.rect(x + 1, 5, 2, 9, k); c.shift(x + 2, 5, 1, 9, -1); c.px(x, 0, "s5"); c.px(x + 1, 0, "s5"); c.px(x, 1, "s3")
-    c.rect(1, 10, 25, 10, "s2"); c.edge(1, 10, 25, 10, "s4", "k1"); c.rect(1, 14, 25, 1, "s1"); c.save("umbrellas")
+    for i, (x, k) in enumerate(((3.6, "b"), (8.4, "r"), (13, "k"), (17.6, "g"), (22.4, "o"))):      # 접은 우산
+        c.turned(x, 3.4, [(0, .5), (1, .9), (6, 1.6), (13, 1.1), (15, .5)], k, 2.4 if k != "k" else 1.6, None, 1.2, seed=i); c.rect(x - .2, .8, .6, 3, "s4"); c.rect(x - .2, 0, 1.6, .7, "w4"); c.rect(x + 1, 0, .6, 1.6, "w4"); c.rect(x - 1.4, 8, 2.8, .5, f"{k}0")
+    c.rect(.6, 10, 26, 10, "w3"); [c.rect(.6 + i * 2.6, 10, 2.4, 10, f"w{3 + (i * 7 % 3 == 0)}") for i in range(10)]; c.edge(.6, 10, 26, 10, "w5", "w1"); c.rect(.6, 12.4, 26, .8, "s4"); c.rect(.6, 17, 26, .8, "s4"); c.fade(.6, 13, 26, 7, -1, 0, .8); c.save("umbrellas")
 
 
 def far():

@@ -4,7 +4,6 @@ extends Control
 const ROUGH := Vector2i(640,360)
 # 고운 화면은 창 크기 그대로 그린다.
 var FINE := Vector2i(1280,720)
-const M := 1./32.
 const NORTH := -3.4
 const SOUTH := 4.2
 const HIGH := 7.
@@ -12,7 +11,7 @@ const EAST := 46.
 const WEST := -29.
 # [그림, 서쪽 끝]
 const NORTH_ROW := [["n_coin",-28.6],["n_exchange",-20.6],["n_game",-10.],["n_toy",-4.],["n_drug",1.5],["n_barber",6.5],["n_book",11.5],["n_record",16.5],["n_kissa",22.5],["n_fish",27.],["n_game",32.5],["n_book",38.5]]
-const SOUTH_ROW := [["s_ramen",-28.6],["s_yosai",-23.6],["s_brick",-16.6],["s_kaban",-11.6],["s_sake",-4.6],["s_watch",.4],["s_oden",4.4],["s_candy",8.9],["s_yaki",14.9],["s_sake",20.4],["s_kaban",25.4],["s_watch",32.4],["s_oden",36.4]]
+const SOUTH_ROW := [["rm_front",-28.6],["s_yosai",-23.6],["s_brick",-16.6],["s_kaban",-11.6],["s_sake",-4.6],["s_watch",.4],["s_oden",4.4],["s_candy",8.9],["s_yaki",14.9],["s_sake",20.4],["s_kaban",25.4],["s_watch",32.4],["s_oden",36.4]]
 const LANES := [[-16.1,-10.,-1.],[-20.6,-16.6,1.]]
 # 벽에 붙는 간판: 그림, 가운데 x, 아랫변 높이, 어느 쪽, 두께, 불빛 색(없으면 빈칸), 세기
 const FLAT := [["sign_coin",-23.2,3.62,-1,.16,"6fc8ff",.8],["sign_ramen",-25.95,2.78,1,.2,"ffb45e",.5],["sign_uta",-26.2,3.92,1,.12,"ffb45e",.4],
@@ -25,7 +24,7 @@ const BLADE := [["sign_v_ramen",-23.9,3.1,1,"ff5a48"],["sign_v_flower",-11.9,3.7
 const AWNINGS := [[-18.35,4.,-1,3],[-14.1,4.6,1,2],[-8.1,6.6,1,0],[-1.25,5.,-1,5],[4.,4.6,-1,2],[9.,4.6,-1,1],[14.,4.6,-1,1],[24.75,4.2,-1,0],[2.4,3.6,1,3],[11.9,5.6,1,4],[17.65,5.,1,0],[29.75,5.,-1,1]]
 # 들어갈 수 있는 문: 가운데 x, 어느 쪽, 가게
 const DOORS := [[-26.1,1,"ramen"],[-22.1,1,"tailor"],[-14.1,1,"flower"],[-8.1,1,"bag"],[-2.1,1,"sake"],[2.4,1,"clock"],[6.65,1,"oden"],[11.9,1,"candy"],[17.65,1,"yaki"],[22.9,1,"sake"],
-	[-23.16,-1,"locker"],[-18.35,-1,"taiyaki"],[-7.,-1,"game"],[-1.25,-1,"toy"],[4.,-1,"drug"],[9.,-1,"barber"],[14.,-1,"book"],[19.5,-1,"record"],[24.75,-1,"kissa"],[29.75,-1,"fish"],[35.5,-1,"game"]]
+	[-23.16,-1,"locker"],[-18.35,-1,"taiyaki"],[-7.,-1,"game"],[-1.25,-1,"toy"],[4.,-1,"drug"],[9.,-1,"barber"],[14.,-1,"book"],[19.5,-1,"record"],[24.75,-1,"kissa"],[29.75,-1,"fish"],[35.5,-1,"game"],[41.,-1,"book"],[28.9,1,"bag"],[34.4,1,"clock"],[38.6,1,"oden"]]
 const VIEWS := {
 	"front":[Vector3(-40.2,1.6,.2),Vector3(-28.,4.05,.55),66.],
 	"mouth":[Vector3(-30.6,1.65,1.5),Vector3(-12.,2.9,-.2),66.],
@@ -40,7 +39,6 @@ var skins := {}
 var boards: Array[Node3D] = []
 var cloths: Array[Node3D] = []
 var frames := {}
-var walker: MeshInstance3D
 var solid: Array[Rect2] = []
 var turn := Vector2(0,.12)
 var lit: Array[OmniLight3D] = []
@@ -48,16 +46,16 @@ var parade := false
 var street: Node3D
 var stage: Node3D
 var last: ShaderMaterial
-var hint: Label
 var fine := true
 var trades := {}
-var rooms := {}
-# 지금 있는 가게(없으면 빈 글자), 드나드는 중이면 그 시각
-var inside := ""
-var going := ""
-var step_at := -1.
-var came := Vector3.ZERO
-var facing := Vector2.ZERO
+var shops: Array[Node3D] = []
+var extra: Array[ShaderMaterial] = []
+var sizes := {}
+var holes := {}
+var people := {}
+var cast: Array[MeshInstance3D] = []
+var walkers: Array[MeshInstance3D] = []
+var lamp_layers := 0
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -69,19 +67,22 @@ func _ready() -> void:
 	below.world_3d = world.find_world_3d()
 	world.add_child(below)
 	eye = Camera3D.new()
-	eye.cull_mask = 0b111
+	eye.cull_mask = 0b1111
 	eye.near = .06
 	eye.far = 260.
 	world.add_child(eye)
 	under = Camera3D.new()
-	under.cull_mask = 0b001
+	under.cull_mask = 0b1001
 	under.near = .06
 	under.far = 260.
 	below.add_child(under)
 	street = Node3D.new()
 	world.add_child(street)
 	stage = street
-	trades = JSON.parse_string(FileAccess.get_file_as_string("res://pixel/art/trades.json"))
+	trades = note("trades")
+	sizes = note("sizes")
+	holes = note("holes")
+	people = note("people")
 	air()
 	ground()
 	rows()
@@ -91,6 +92,8 @@ func _ready() -> void:
 	festive()
 	rain()
 	pack()
+	open_shops()
+	crowd()
 	var show := TextureRect.new()
 	show.texture = world.get_texture()
 	show.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -102,17 +105,6 @@ func _ready() -> void:
 	last.set_shader_parameter("colors",ImageTexture.create_from_image(picture("palette")))
 	show.material = last
 	add_child(show)
-	hint = Label.new()
-	hint.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM,PRESET_MODE_MINSIZE,40)
-	hint.grow_horizontal = GROW_DIRECTION_BOTH
-	var font := FontFile.new()
-	font.load_dynamic_font(ProjectSettings.globalize_path("res://assets/fonts/GowunBatang-Regular.ttf"))
-	hint.add_theme_font_override("font",font)
-	hint.add_theme_font_size_override("font_size",24)
-	hint.add_theme_color_override("font_color",Color("fff2b0"))
-	hint.add_theme_color_override("font_outline_color",Color("0b0a14"))
-	hint.add_theme_constant_override("outline_size",8)
-	add_child(hint)
 	grain(fine)
 	look("front")
 	var args := OS.get_cmdline_user_args()
@@ -130,7 +122,7 @@ func grain(smooth: bool) -> void:
 	below.size = size_now/2
 	world.msaa_3d = Viewport.MSAA_4X if smooth else Viewport.MSAA_DISABLED
 	last.set_shader_parameter("dots",Vector2(size_now))
-	for mat: ShaderMaterial in skins.values()+threads+[last]:
+	for mat: ShaderMaterial in skins.values()+threads+extra+[last]:
 		mat.set_shader_parameter("fine",float(smooth))
 
 var threads: Array[ShaderMaterial] = []
@@ -143,6 +135,8 @@ func screen(size_in: Vector2i) -> SubViewport:
 	v.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 	v.positional_shadow_atlas_size = 2048
 	return v
+
+func note(title: String) -> Dictionary: return JSON.parse_string(FileAccess.get_file_as_string("res://pixel/art/%s.json"%title))
 
 func picture(title: String) -> Image:
 	var hand := "res://pixel/hand/%s.png"%title
@@ -163,7 +157,9 @@ func skin(title: String,shader := "dot") -> ShaderMaterial:
 		g.generate_mipmaps()
 		mat.set_shader_parameter("glow",ImageTexture.create_from_image(g))
 	mat.set_shader_parameter("fine",float(fine))
-	mat.set_meta("size",Vector2(im.get_size())*M)
+	var ppm: float = sizes.get(title,96.)
+	mat.set_shader_parameter("ppm",ppm)
+	mat.set_meta("size",Vector2(im.get_size())/ppm)
 	skins[title] = mat
 	return mat
 
@@ -171,20 +167,25 @@ func extent(title: String) -> Vector2:
 	return skin(title).get_meta("size")
 
 # 그림 한 장을 붙인 네모. at 은 왼쪽 위, right·down 은 단위 방향, size 는 m. shift 만큼 그림을 밀어 쓴다.
-func face(title: String,at: Vector3,right: Vector3,down: Vector3,size_in: Vector2,shift := Vector2.ZERO,into: SurfaceTool = null) -> void:
+# cuts 는 가로세로로 나눌 칸, fit 이면 그림을 네모에 맞춰 늘인다.
+func face(title: String,at: Vector3,right: Vector3,down: Vector3,size_in: Vector2,shift := Vector2.ZERO,into: SurfaceTool = null,cuts := Vector2i.ONE,fit := false) -> void:
 	var tool := into
 	if not tool:
 		if title not in bins:
 			bins[title] = SurfaceTool.new()
 			bins[title].begin(Mesh.PRIMITIVE_TRIANGLES)
 		tool = bins[title]
-	var whole := extent(title)
+	var whole := size_in if fit else extent(title)
 	var n := right.cross(-down).normalized()
-	for k: Vector2 in [Vector2(0,0),Vector2(1,0),Vector2(1,1),Vector2(0,0),Vector2(1,1),Vector2(0,1)]:
-		tool.set_normal(n)
-		tool.set_tangent(Plane(right,1. if n.cross(right).dot(down)>0. else -1.))
-		tool.set_uv((k*size_in+shift)/whole)
-		tool.add_vertex(at+right*size_in.x*k.x+down*size_in.y*k.y)
+	var tangent := Plane(right,1. if n.cross(right).dot(down)>0. else -1.)
+	for i in cuts.x:
+		for j in cuts.y:
+			for q: Vector2 in [Vector2(0,0),Vector2(1,0),Vector2(1,1),Vector2(0,0),Vector2(1,1),Vector2(0,1)]:
+				var k := (q+Vector2(i,j))/Vector2(cuts)
+				tool.set_normal(n)
+				tool.set_tangent(tangent)
+				tool.set_uv((k*size_in+shift)/whole)
+				tool.add_vertex(at+right*size_in.x*k.x+down*size_in.y*k.y)
 
 # side<0 은 북쪽 줄(남쪽을 봄), side>0 은 남쪽 줄. x0 은 서쪽 끝, z 는 앞면
 func front(title: String,x0: float,y1: float,z: float,side: float,size_in := Vector2.ZERO,shift := Vector2.ZERO) -> void:
@@ -242,6 +243,7 @@ func lamp(at: Vector3,tint: String,energy: float,reach: float,shadow := false) -
 	l.light_volumetric_fog_energy = 3.
 	l.shadow_enabled = shadow
 	l.shadow_bias = .06
+	l.light_cull_mask = lamp_layers if lamp_layers else 7
 	stage.add_child(l)
 	lit.append(l)
 	return l
@@ -275,6 +277,7 @@ func air() -> void:
 	moon.rotation_degrees = Vector3(-58,-62,0)
 	moon.light_color = Color("7c8cff")
 	moon.light_energy = .34
+	moon.light_cull_mask = 7
 	moon.shadow_enabled = true
 	moon.directional_shadow_max_distance = 60.
 	stage.add_child(moon)
@@ -523,10 +526,8 @@ func goods() -> void:
 		if d[2]!="ramen":
 			lamp(Vector3(d[0],1.7,(SOUTH-1.1) if d[1]>0 else (NORTH+1.1)),trades[d[2]].light,1.25,5.6)
 	var cat := loose("cat0",Vector3(-22.55,.375,SOUTH-.34))
-	frames[cat] = [["cat0","cat0","cat0","cat1"],1.6]
-	walker = loose("walker0",Vector3(-31.6,0,-.7))
-	frames[walker] = [["walker0","walker1","walker2","walker3"],5.]
-	for title: String in ["pole1","pole2","pole3","cat1","walker1","walker2","walker3"]:
+	frames[cat] = [["cat0","cat1","cat2","cat3","cat4","cat5","cat6","cat7"],5.]
+	for title: String in ["pole1","pole2","pole3","cat1","cat2","cat3","cat4","cat5","cat6","cat7"]:
 		skin(title)
 
 # 차양, 길을 가로지르는 꼬마 등, 손님
@@ -558,186 +559,76 @@ func festive() -> void:
 	node.material_override = thin(0,Color("0b0a14"))
 	node.custom_aabb = AABB(Vector3(-70,0,-20),Vector3(120,20,40))
 	stage.add_child(node)
-	for k: Array in [["folk6_back",-17.6,NORTH+1.35],["folk9_back",-13.4,SOUTH-1.5],["folk2",-5.3,NORTH+1.6],["folk8_back",-1.9,NORTH+1.4],["folk7_back",-2.6,SOUTH-1.4],["folk3",.6,1.1],["folk9",5.7,-.9],["folk6_back",11.2,SOUTH-1.4],["folk1_back",13.2,NORTH+1.5],["folk4",18.2,.7],["folk8_back",17.1,SOUTH-1.4],["folk7",24.2,-.6],["folk0_back",29.2,NORTH+1.5]]:
-		loose(k[0],Vector3(k[1],0,k[2]))
-	for k: Array in [[-25.2,2.55,SOUTH-.5],[-18.7,2.2,NORTH+1.2],[6.9,2.3,SOUTH-1.2],[17.9,2.3,SOUTH-1.2]]:
-		frames[loose("steam0",Vector3(k[0],k[1],k[2]))] = [["steam0","steam1","steam2"],4.]
-	for title: String in ["steam1","steam2"]:
-		skin(title)
 
-const WIDE := 6.
-const DEEP := 5.
-const TALL := 3.
+# 거리에 문을 낸 가게들. 앞면 그림에서 비워 둔 자리를 읽어 그 뒤에 방을 세운다.
+func open_shops() -> void:
+	for d: Array in DOORS:
+		for item: Array in (NORTH_ROW if d[1]<0 else SOUTH_ROW):
+			var w := extent(item[0]).x
+			if d[0]<item[1] or d[0]>item[1]+w or item[0] not in holes:
+				continue
+			var h: Array = holes[item[0]]
+			var x: float = item[1]+(h[0]+h[2]*.5 if d[1]<0 else w-h[0]-h[2]*.5)
+			var shop := Node3D.new()
+			shop.set_script(load("res://pixel/Shop.gd"))
+			shop.setup(self,d[2],x,NORTH if d[1]<0 else SOUTH,float(d[1]),Vector2(h[2],h[3]),5.)
+			shops.append(shop)
+			break
 
-# 가게 안. 문이 있는 면이 z=0 이고 안쪽이 -z. 처음 들어갈 때 한 번만 짓는다.
-func room(trade: String) -> Node3D:
-	if trade in rooms:
-		return rooms[trade]
-	var kept := bins
-	bins = {}
-	var node := Node3D.new()
-	node.position = Vector3(rooms.size()*14.,0,200)
-	world.add_child(node)
-	stage = node
-	var info: Dictionary = trades[trade]
-	var t := "in_"+trade
-	face(t+"_back",Vector3(-WIDE*.5,TALL,-DEEP),Vector3.RIGHT,Vector3.DOWN,Vector2(WIDE,TALL))
-	face(t+"_left",Vector3(-WIDE*.5,TALL,0),Vector3.FORWARD,Vector3.DOWN,Vector2(DEEP,TALL))
-	face(t+"_right",Vector3(WIDE*.5,TALL,-DEEP),Vector3.BACK,Vector3.DOWN,Vector2(DEEP,TALL))
-	face("in_floor_"+info.floor,Vector3(-WIDE*.5,0,-DEEP),Vector3.RIGHT,Vector3.BACK,Vector2(WIDE,DEEP))
-	face("in_ceil",Vector3(-WIDE*.5,TALL,-DEEP),Vector3.RIGHT,Vector3.BACK,Vector2(WIDE,DEEP))
-	for x: float in [-2.,0.,2.]:
-		crate("in_ceil","in_ceil",Vector3(x,TALL-.2,-DEEP*.5),DEEP,0.,false,Vector2(.18,.2))
-	var keeper := "folk%d"%int(info.who)
-	match info.style:
-		"bar":
-			table(t,Vector3(-.45,0,-2.75),4.,.6,0.,[0,1],[-.12,.12])
-			table(t,Vector3(-.6,0,-4.65),4.,.6,0.,[2],[0.])
-			loose(keeper,Vector3(-.2,0,-3.75))
-			loose("folk5" if keeper!="folk5" else "folk1",Vector3(1.3,0,-3.95))
-			for k in 2:
-				crate("in_pot","metal",Vector3(-1.9+k*1.15,.94,-4.6),.5)
-				frames[loose("steam%d"%k,Vector3(-1.9+k*1.15,1.7,-4.4))] = [["steam0","steam1","steam2"],3.+k]
-			for k in 5:
-				loose("in_stool",Vector3(-2.1+k*.82,0,-2.05))
-			loose("folk6_seat",Vector3(-2.1,.45,-2.02))
-			loose("folk8_seat",Vector3(-1.28,.45,-2.02))
-			loose("folk9_seat",Vector3(1.18,.45,-2.02))
-			# 옆 벽에 붙인 작은 상
-			table(t,Vector3(2.45,0,-2.2),1.5,.75,-PI*.5,[1],[0.])
-			loose("in_stool",Vector3(2.1,0,-1.2))
-			loose("standsign",Vector3(-2.7,0,-.5))
-		"game":
-			for k in 6:
-				crate("in_cab%d"%(k%4),"in_cab%d_side"%(k%4),Vector3(-2.1+k*.8,0,-4.5),.75)
-			for k in 4:
-				crate("in_cab%d"%((k+1)%4),"in_cab%d_side"%((k+1)%4),Vector3(-2.55,0,-3.4+k*.8),.75,PI*.5)
-				crate("in_cab%d"%((k+2)%4),"in_cab%d_side"%((k+2)%4),Vector3(2.55,0,-3.4+k*.8),.75,-PI*.5)
-			loose("folk8_back",Vector3(-.5,0,-3.7))
-			loose("folk6_back",Vector3(1.1,0,-3.7))
-			loose("folk4",Vector3(1.5,0,-2.3))
-		"barber":
-			for k in 3:
-				loose("in_chair",Vector3(-1.7+k*1.5,0,-3.1))
-			loose("folk9_seat",Vector3(-.2,.5,-3.05))
-			loose(keeper,Vector3(.55,0,-3.5))
-			table(t,Vector3(-.2,0,-4.7),4.,.45,0.,[0,1],[0.])
-			table(t,Vector3(2.6,0,-2.4),3.,.5,-PI*.5,[2],[0.])
-			loose("plant1",Vector3(-2.6,0,-.6))
-		"locker":
-			table(t,Vector3(-.3,0,-2.6),2.4,.6,0.,[0],[0.])
-			loose("folk9_back",Vector3(1.4,0,-3.9))
-			loose("folk7",Vector3(-1.9,0,-3.4))
-			crate("vending","vending_side",Vector3(2.55,0,-1.6),.75,-PI*.5)
-		_:
-			table(t,Vector3(-.75,0,-2.55),2.4,1.,0.,[0,1,2],[-.32,0.,.32])
-			table(t,Vector3(1.75,0,-3.75),2.,.55,0.,[1],[.05])
-			loose(keeper,Vector3(1.75,0,-4.3))
-			table(t,Vector3(-2.7,0,-2.7),3.4,.5,PI*.5,[2,0],[.0,.14])
-			table(t,Vector3(2.7,0,-1.6),2.4,.5,-PI*.5,[0],[.05])
-			table(t,Vector3(-1.2,0,-4.7),3.4,.5,0.,[1],[.05])
-			loose("folk7_back",Vector3(-1.75,0,-1.8))
-			loose("folk2" if keeper!="folk2" else "folk8",Vector3(.75,0,-3.2))
-			loose("plant0",Vector3(2.6,0,-.35))
-	for k in 3:
-		var p := Vector3(-1.7+k*1.5,2.05,-2.75)
-		loose("in_lamp",p)
-		crate("metal","metal",p+Vector3(0,.28,0),.03,0.,false,Vector2(.03,.7))
-		lamp(p+Vector3(0,-.12,.05),info.light,1.05,4.,k==1)
-	lamp(Vector3(0,2.2,-1.3),info.light,.85,6.)
-	pack()
-	# 들어온 문은 펼쳐진 다음에 닫힌다.
-	face("in_door",Vector3(WIDE*.5,TALL,0),Vector3.LEFT,Vector3.DOWN,Vector2(WIDE,TALL))
-	var before := node.get_child_count()
-	pack()
-	node.set_meta("door",node.get_child(before))
-	bins = kept
-	stage = street
-	rooms[trade] = node
-	node.visible = false
+# 동작 한 벌을 하는 사람. heading 은 몸이 보는 쪽(라디안, 0이면 +z)
+func actor(clip: String,at: Vector3,heading: float,start := 0.) -> MeshInstance3D:
+	var cell := Vector2(people.cell[0],people.cell[1])/float(people.ppm)
+	var quad := QuadMesh.new()
+	quad.size = cell
+	quad.center_offset = Vector3(0,cell.y*.5-people.foot/people.ppm,0)
+	var node := MeshInstance3D.new()
+	node.mesh = quad
+	node.position = at
+	node.set_meta("heading",heading)
+	node.set_meta("start",start)
+	stage.add_child(node)
+	cast.append(node)
+	play(node,clip)
 	return node
 
-# 탁자와 그 위에 앞뒤로 늘어놓은 물건
-func table(t: String,at: Vector3,wide: float,deep: float,turned: float,which: Array,depths: Array) -> void:
-	crate(t+"_desk","in_floor_plank",at,deep,turned,false,Vector2(wide,30*M))
-	var b := Basis(Vector3.UP,turned)
-	for i in depths.size():
-		var x := -wide*.5+.05
-		var k := i
-		while x<wide*.5-.3:
-			var s := Vector2(minf(76*M,wide*.5-x),30*M)
-			face("%s_row%d"%[t,which[k%which.size()]],at+b*Vector3(x,30*M*2.,depths[i]),b.x,Vector3.DOWN,s)
-			x += 76*M
-			k += 1
+# since 를 주면 그 시각부터 처음 장면으로 센다.
+func play(node: MeshInstance3D,clip: String,since := -1.) -> void:
+	node.set_meta("since",since)
+	if node.get_meta("clip","")==clip:
+		return
+	node.set_meta("clip",clip)
+	var mat := skin("p_"+clip)
+	if not mat.has_meta("people"):
+		var c: Array = people.clips[clip]
+		mat.set_meta("people",true)
+		mat.set_shader_parameter("sheet",Vector2(c[0],c[1]))
+		mat.set_shader_parameter("dots",Vector2(people.cell[0],people.cell[1]))
+		mat.set_shader_parameter("bump",ImageTexture.create_from_image(picture("p_"+clip+".norm")))
+		mat.set_shader_parameter("bumpy",1.)
+	node.material_override = mat
 
-func near_door() -> Array:
-	for d: Array in DOORS:
-		var gap: float = (SOUTH-eye.position.z) if d[1]>0 else (eye.position.z-NORTH)
-		if absf(eye.position.x-d[0])<1.7 and gap<1.9:
-			return d
-	return []
+# 보는 자리에 맞춰 여러 방향으로 그려 둔 그림 가운데 하나를 고르고, 동작을 한 칸씩 넘긴다.
+func pose(node: MeshInstance3D,now: float) -> void:
+	var c: Array = people.clips[node.get_meta("clip")]
+	var to := eye.position-node.global_position
+	var yaw := atan2(to.x,to.z)
+	node.global_rotation = Vector3(0,yaw,0)
+	var facing: float = node.get_meta("heading")+(node.get_parent() as Node3D).global_rotation.y
+	var row := posmod(roundi((facing-yaw)/TAU*c[1]),int(c[1]))
+	var since: float = node.get_meta("since")
+	var t: float = since*c[2] if since>=0. else now*c[2]+node.get_meta("start")*c[0]
+	node.set_instance_shader_parameter("cell_at",Vector2(posmod(int(t),int(c[0])),row))
 
-const SHUT := .4
-const UNFOLD := 1.1
-
-func enter(trade: String) -> void:
-	room(trade)
-	grain(fine)
-	came = eye.position
-	facing = turn
-	going = trade
-	step_at = 0.
-
-func leave() -> void:
-	going = ""
-	step_at = 0.
-
-# 들어갈 때: 가리고 → 납작한 그림 앞에 서고 → 그림이 안쪽으로 펼쳐진다. 나올 때는 거꾸로.
-func travel(delta: float) -> void:
-	step_at += delta
-	var t := step_at
-	if going!="":
-		var node: Node3D = rooms[going]
-		last.set_shader_parameter("wipe",clampf(t/SHUT,0.,1.) if t<SHUT else clampf(1.-(t-SHUT)/SHUT,0.,1.))
-		if t>=SHUT:
-			if inside=="":
-				inside = going
-				swap(node,true)
-			open_up(node,clampf((t-SHUT*2.2)/UNFOLD,0.,1.))
-		if t>=SHUT*2.2+UNFOLD:
-			step_at = -1.
-			node.get_meta("door").visible = true
-	else:
-		var node: Node3D = rooms[inside] if inside!="" else null
-		if node:
-			node.get_meta("door").visible = false
-			open_up(node,1.-clampf(t/(UNFOLD*.7),0.,1.))
-		var u := t-UNFOLD*.7
-		last.set_shader_parameter("wipe",clampf(u/SHUT,0.,1.) if u<SHUT else clampf(2.-u/SHUT,0.,1.))
-		if u>=SHUT and node:
-			swap(node,false)
-			inside = ""
-			eye.position = came
-			turn = Vector2(facing.x+PI,0.)
-			eye.rotation = Vector3(turn.y,turn.x,0)
-		if u>=SHUT*2.:
-			step_at = -1.
-
-func swap(node: Node3D,into: bool) -> void:
-	node.visible = into
-	street.visible = not into
-	node.get_meta("door").visible = false
-	below.render_target_update_mode = SubViewport.UPDATE_DISABLED if into else SubViewport.UPDATE_ALWAYS
-	for mat in threads:
-		mat.set_shader_parameter("dry",float(into))
-
-func open_up(node: Node3D,t: float) -> void:
-	var e := 1.-pow(1.-t,3.)
-	node.scale = Vector3(1,1,lerpf(.02,1.,e))
-	eye.fov = 66.
-	eye.position = node.position+Vector3(0,1.5,lerpf(2.28,-.45,smoothstep(.1,1.,t)))
-	turn = Vector2.ZERO
-	eye.rotation = Vector3.ZERO
+# 길을 오가는 사람과 가게 앞에 선 사람
+func crowd() -> void:
+	for k: Array in [["suit_walk",-30.,1.5,1.,1.25],["aunt_walk",-20.,-.9,-1.,1.05],["student_walk",-14.,.3,1.,1.1],["coat_walk",-33.,-1.3,1.,1.2],["worker_walk",-24.5,.9,-1.,1.25],["girl_walk",-6.,1.7,-1.,1.3],["grandpa_walk",-17.,2.2,1.,.7],["suit_walk",4.,-1.2,-1.,1.25],["aunt_walk",10.,1.2,1.,1.05],["coat_walk",20.,.2,-1.,1.2]]:
+		var node := actor(k[0],Vector3(k[1],0,k[2]),PI*.5*k[3],absf(k[1])*.13)
+		node.set_meta("home",k[1])
+		node.set_meta("lane",k[2])
+		node.set_meta("pace",k[3]*k[4])
+		walkers.append(node)
+	for k: Array in [["student_read",-19.4,NORTH+1.2,PI],["coat_browse",-13.4,SOUTH-1.2,0.],["girl_browse",-1.9,NORTH+1.2,PI],["aunt_browse",12.9,NORTH+1.2,PI],["grandpa_read",16.4,SOUTH-1.3,0.],["worker_idle",-10.6,NORTH+1.1,-1.],["suit_idle",-26.6,NORTH+1.9,PI]]:
+		actor(k[0],Vector3(k[1],0,k[2]),k[3],absf(k[1])*.17)
 
 func look(title: String) -> void:
 	var v: Array = VIEWS[title]
@@ -754,12 +645,15 @@ func refresh() -> void:
 	under.basis = Basis(m.call(b.x),-m.call(b.y),m.call(b.z))
 	under.position = m.call(eye.position)
 	under.fov = eye.fov
-	var now := Time.get_ticks_msec()*.001 if not parade else clock
+	var now := clock
 	for node in boards:
 		if not node.is_visible_in_tree():
 			continue
 		var to := eye.position-node.global_position
-		node.rotation.y = atan2(to.x,to.z)
+		node.global_rotation = Vector3(0,atan2(to.x,to.z),0)
+	for node in cast:
+		if node.is_visible_in_tree():
+			pose(node,now)
 	for node in cloths:
 		node.rotation.y = node.get_meta("turn")+.16*roundf(2.*sin(floorf(now*6.)/6.*2.3+node.position.x))/2.
 	for node: MeshInstance3D in frames:
@@ -767,31 +661,36 @@ func refresh() -> void:
 		node.material_override = skin(f[0][int(now*f[1])%f[0].size()])
 
 var clock := 0.
+var stop := false
 func _process(delta: float) -> void:
+	if stop:
+		return
 	clock += delta
-	walker.position.x = -33.+fposmod(clock*.55+1.4,30.)
-	if step_at>=0.:
-		travel(delta)
-	elif not parade:
+	for node in walkers:
+		node.position.x = fposmod(node.get_meta("home")+45.+clock*node.get_meta("pace"),84.)-45.
+		# 나와 부딪칠 것 같으면 옆으로 비켜 지나간다.
+		var away := node.position-eye.position
+		var close := exp(-away.x*away.x*.35)*exp(-pow(node.get_meta("lane")-eye.position.z,2.)*1.2)
+		node.position.z = lerpf(node.position.z,node.get_meta("lane")+(.95 if node.get_meta("lane")>=eye.position.z else -.95)*close,minf(1.,delta*5.))
+	if not parade:
 		var push := Input.get_vector("ui_left","ui_right","ui_up","ui_down")
 		push += Vector2(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
 		if push.length()>.1:
-			var way := Basis(Vector3.UP,turn.x)*Vector3(push.x,0,push.y).normalized()*delta*(4.2 if Input.is_physical_key_pressed(KEY_SHIFT) else 2.1)
+			var way := Basis(Vector3.UP,turn.x)*Vector3(push.x,0,push.y).normalized()*delta*(3.6 if Input.is_physical_key_pressed(KEY_SHIFT) else 1.7)
 			for step: Vector3 in [Vector3(way.x,0,0),Vector3(0,0,way.z)]:
 				if open(eye.position+step):
 					eye.position += step
-			eye.position.y = 1.6+.03*sin(clock*9.)
+			eye.position.y = 1.6+.025*sin(clock*9.)
 		eye.rotation = Vector3(turn.y,turn.x,0)
-		var d := near_door() if inside=="" else []
-		hint.text = "E  %s 들어가기"%trades[d[2]].name if d.size() else ("E  나가기" if inside!="" and eye.position.z>198.6 else "")
-	if step_at>=0. or parade:
-		hint.text = ""
+	for shop in shops:
+		shop.tick(delta,eye.position)
 	refresh()
 
 func open(p: Vector3) -> bool:
-	if inside!="":
-		var r := p-(rooms[inside] as Node3D).position
-		return absf(r.x)<2. and r.z<-.3 and r.z>-1.75
+	for shop in shops:
+		var r: Vector3 = shop.to_local(p)
+		if r.z<.5 and r.z>-shop.deep and absf(r.x)<shop.wide*.5+.3 and shop.near:
+			return shop.allows(r)
 	var q := Vector2(p.x,p.z)
 	for r in solid:
 		if r.has_point(q):
@@ -813,79 +712,49 @@ func _input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_P:
 		grain(not fine)
-	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_E and step_at<0.:
-		if inside!="":
-			if eye.position.z>198.6:
-				leave()
-		elif near_door().size():
-			enter(near_door()[2])
 	elif event is InputEventMouseButton and event.pressed and not parade:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
-# --shots 폴더 [시점이나 가게 이름…]  또는  --film 폴더 a|b(앞뒤 토막). --rough 를 붙이면 굵은 도트 화면
+# --shots 폴더 시점…  또는  --film 폴더 이름 처음 끝. --rough 를 붙이면 굵은 도트 화면.
+# 시점은 VIEWS 의 이름이거나 "이름:x,y,z:보는x,y,z:각:문(0~1):펼침(0~1):시각"
 func record(args: PackedStringArray) -> void:
 	var film := "--film" in args
-	var folder := args[args.find("--film" if film else "--shots")+1]
+	var k := args.find("--film" if film else "--shots")
+	var folder := args[k+1]
 	if film:
-		await story(folder,"b" in args)
+		var tape: GDScript = load("res://pixel/Film.gd")
+		await tape.new().play(self,folder,args[k+2],int(args[k+3]),int(args[k+4]),int(args[k+5]) if args.size()>k+5 else 1)
 	else:
-		var wanted := Array(args.slice(args.find("--shots")+2)).filter(func(a: String) -> bool: return not a.begins_with("--"))
-		for title: String in (wanted if wanted.size() else VIEWS.keys()):
-			if title in trades:
-				var node := room(title)
-				grain(fine)
-				swap(node,true)
-				inside = title
-				open_up(node,1.)
-				eye.position += Vector3(.5,.1,0)
-				eye.rotation = Vector3(-.06,.12,0)
+		for title: String in args.slice(k+2):
+			if title.begins_with("--"):
+				continue
+			if ":" in title:
+				var p := title.split(":")
+				var v := func(t: String) -> Vector3: var f := t.split_floats(","); return Vector3(f[0],f[1],f[2])
+				eye.position = v.call(p[1])
+				eye.fov = float(p[3])
+				eye.look_at(v.call(p[2]))
+				for shop in shops:
+					if shop.to_local(eye.position).length()<9. and shop.trade==("ramen" if p.size()<8 else p[7]):
+						shop.gap = float(p[4])
+						shop.spread = float(p[5])
+						shop.hold = 0. if shop.gap<.01 else 1.
+				clock = float(p[6])
+				for shop in shops:
+					shop.tick(0.,eye.position)
 				refresh()
+				title = p[0]
 			else:
 				look(title)
-			for i in 7:
+				for shop in shops:
+					shop.tick(0.,eye.position)
+				refresh()
+			stop = true
+			for i in 6:
 				await RenderingServer.frame_post_draw
+			stop = false
 			save("%s/%s.png"%[folder,title])
-			if title in trades:
-				swap(rooms[title],false)
-				inside = ""
 	OS.kill(OS.get_process_id())
 
 func save(path: String) -> void:
 	get_viewport().get_texture().get_image().save_png(path)
-
-# 거리를 걷다가 라멘집과 금붕어 가게에 들어가 보는 영상
-func story(folder: String,later: bool) -> void:
-	var shot := [0]
-	var frame := func() -> void:
-		await RenderingServer.frame_post_draw
-		save("%s/%04d.png"%[folder,shot[0]])
-		shot[0] += 1
-	var walk := func(points: Array,count: int) -> void:
-		for i in count:
-			var t := smoothstep(0.,1.,float(i)/(count-1))*(points.size()-1)
-			var k := mini(int(t),points.size()-2)
-			eye.fov = 66.
-			eye.position = (points[k][0] as Vector3).lerp(points[k+1][0],t-k)+Vector3(0,.025*sin(i*.7),0)
-			eye.look_at((points[k][1] as Vector3).lerp(points[k+1][1],t-k))
-			turn = Vector2(eye.rotation.y,eye.rotation.x)
-			await frame.call()
-	var ride := func(tail: int) -> void:
-		while step_at>=0.:
-			await frame.call()
-		for i in tail:
-			var s := float(i)/tail
-			var z: float = (rooms[inside] as Node3D).position.z
-			eye.position.z = z-.45-.7*smoothstep(0.,1.,s)
-			eye.rotation = Vector3(-.05,.55*sin(s*TAU),0)
-			await frame.call()
-	if not later:
-		await walk.call([[Vector3(-39.5,1.6,.6),Vector3(-28,3.7,.5)],[Vector3(-31,1.6,.9),Vector3(-20,2.8,.6)],[Vector3(-26.6,1.6,.9),Vector3(-26.1,1.9,4.2)],[Vector3(-26.1,1.55,2.3),Vector3(-26.1,1.6,4.2)]],80)
-		enter("ramen")
-		await ride.call(46)
-		leave()
-		while step_at>=0. and inside!="":
-			await frame.call()
-	else:
-		await walk.call([[Vector3(-22.,1.6,.8),Vector3(-12,2.6,.2)],[Vector3(-12.,1.6,.5),Vector3(-2,2.5,.5)],[Vector3(-2.5,1.6,.3),Vector3(8,2.5,-.4)]],60)
-		enter("toy")
-		await ride.call(40)

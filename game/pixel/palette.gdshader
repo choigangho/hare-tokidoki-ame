@@ -5,13 +5,6 @@ uniform vec2 dots = vec2(640., 360.);
 uniform float dither = .032;
 // 1이면 색을 줄이지 않고 가장자리만 어둡게 눌러 필름처럼 마무리한다.
 uniform float fine = 1.;
-// 가게에 드나들 때 네모 조각으로 가리는 정도
-uniform float wipe = 0.;
-void cover(inout vec4 c, vec2 uv) {
-	vec2 block = floor(uv * vec2(32., 18.));
-	float order = fract(sin(dot(block, vec2(12.9898, 78.233))) * 43758.5) * .5 + length((block + .5) / vec2(32., 18.) - .5) * .7;
-	c.rgb = mix(c.rgb, vec3(.03, .025, .055), step(order, wipe * 1.05) * step(.001, wipe));
-}
 void fragment() {
 	if (fine > .5) {
 		vec3 f = texture(TEXTURE, UV).rgb;
@@ -23,7 +16,6 @@ void fragment() {
 		f += mix(vec3(-.004, .0, .014), vec3(.02, .006, -.012), smoothstep(.05, .7, l));
 		f += (fract(sin(dot(floor(UV * dots) + fract(TIME) * 61., vec2(12.9898, 78.233))) * 43758.5) - .5) * .014;
 		COLOR = vec4(f, 1.);
-		cover(COLOR, UV);
 	} else {
 	vec2 q = floor(UV * dots);
 	vec3 c = texture(TEXTURE, (q + .5) / dots).rgb;
@@ -42,6 +34,5 @@ void fragment() {
 		if (e < best) { best = e; to = p; }
 	}
 	COLOR = vec4(to, 1.);
-	cover(COLOR, UV);
 	}
 }

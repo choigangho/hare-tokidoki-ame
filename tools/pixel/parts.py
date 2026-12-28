@@ -163,7 +163,7 @@ def counter(c, x, y, w, h):
 
 def arcade_room(c, x, y, w, h):
     """오락기가 늘어선 방"""
-    inside(c, x, y, w, h, "v", False); c.shift(x, y, w, h, -1); c.g[y:y + h, x:x + w] = 90
+    inside(c, x, y, w, h, "v", False); c.shift(x, y, w, h, -1); c.light(x, y, w, h, 90)
     for i in range(x + 4, x + w, 22): c.rect(i, y + 4, 12, 2, "p2", 255)
     for n, i in enumerate(range(x + 4, x + w - 18, 21)):
         k = "brgp"[n % 4]; k = "b" if k == "p" else k
