@@ -1048,6 +1048,15 @@ def check_stone_forks(by):
     assert sh.Polygon(np.array(walk['paving'])[:,:2]).area>.3
     assert sh.Polygon(np.array(by['osm_308674457.0:0']['paving'])[:,:2]).is_valid
     assert by['osm_403817511.0:0']['steps']==15
+    # RDCL 79 between the stairheads: both 2221 banks, not the
+    # oblique line between the two offset approach vertices.
+    lower,upper=[by[f'osm_403817511.0:{i}']['rows'] for i in (1,2)]
+    assert lower[-1]==upper[0]
+    bank=np.array(lower[1:]+upper[1:-1])
+    assert np.all(bank[1:-1,8]==0) and not bank[:,7].any()
+    width=np.linalg.norm(bank[1:-1,3:5]-bank[1:-1,5:7],axis=1)
+    assert 1.99<min(width)<2.02 and 2.06<max(width)<2.09
+    assert np.all(np.diff(width)>0) and max(ramp_grades(bank))<.24
     yard=by['stone:yard']
     a,b=[by['osm_403822729.0:'+k] for k in ('0','bank')]
     assert a['nodes'][1]==yard['nodes'][0]==b['nodes'][0]
@@ -4145,6 +4154,11 @@ def check_map_edges(data,cache=None):
             path=cache/f'experimental_bvmap_16_{x}_{y}.pbf'
             assert path.is_file() and path.stat().st_size>0,path
         sources.append(more(cache))
+        bank=[e for e in data['edges'] if e['id'] in ('osm_403817511.0:1','osm_403817511.0:2')]
+        cuts=np.unique([r[3:7] for e in bank for r in e['rows'] if not r[8]],axis=0)
+        margins=next(l for l in sources[-1]['2221'] if [581.912,269.606] in l)
+        assert len(cuts)==7
+        assert max(sh.distance(sh.points(cuts.reshape(-1,2)),sh.LineString(margins)))<.001
         # Both F151 banks belong to one returning 2221 trace. Compare
         # the actual exported endpoints to the unmodified vector tiles.
         lane=next(e for e in data['edges'] if e['id']=='osm_680062782.0')

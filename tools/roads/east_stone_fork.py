@@ -149,7 +149,6 @@ def fit(g,nodes):
     shift(foot,[585.57,264.88,4.94])
     shift(upper,[582.98,269.52,7.38])
     shift(link,[580.88,267.47,7.30])
-    shift(tip,[580.62,274.47,7.83])
     shift(top,[578.54,278.99,7.95])
     # One road deck from the side lane to the toe of the stairs.
     main=[[584.84,264.07],[586.54,264.98],[587.14,265.24],[591.06,259.90],
@@ -206,13 +205,30 @@ def fit(g,nodes):
     fork=[[581.912,269.606],[583.503,270.85],[584.02,270.93],[584.629,269.265],
           [584.42,268.86],[582.85,267.92],[582.28,267.78],[581.12,269.03]]
     arm=junction(g,nodes[upper],fork,source)
-    # Project the two 2221 straight margins to the common intermediate
-    # section. Preserve the bend where the path turns along the bank.
-    mid=section([579.81,273.57],[581.43,275.37],7.83)
-    arm(low,0,[mid],tip)
     throat=[[577.90,280.05],[579.26,280.63],[579.477,278.665],[577.512,277.908],
             [576.84,277.48],[576.21,278.87]]
-    high['rows']=[mid]
+    # RDCL 79: the two 2221 margins are straight, but the two mouths
+    # are skewed in different directions. Cut normal to the lane between
+    # them. The original diagonal across the middle overstated its width.
+    banks=np.array(fork[:2])
+    runs=np.array(throat[3:1:-1])-banks
+    forward=runs.mean(axis=0)
+    forward/=np.linalg.norm(forward)
+    origin=np.mean(banks+runs*.5,axis=0)
+    def bank_cut(offset,z):
+        t=((origin-banks)@forward+offset)/(runs@forward)
+        assert np.all((0<t)&(t<1))
+        left,right=banks+t[:,None]*runs
+        cut=section(left,right,z)
+        cut[8]=0
+        return cut
+
+    # DEM1 flattens above the first landing, then dips slightly
+    # before meeting the next stair. Keep both common floor heights.
+    mid=bank_cut(0,7.86)
+    shift(tip,mid[:3])
+    arm(low,0,[bank_cut(-3.0,7.68),bank_cut(-2,7.80),bank_cut(-1,7.83),mid],tip)
+    high['rows']=[mid,bank_cut(1,7.85),bank_cut(2,7.81),bank_cut(3,7.84)]
     arrive(high,throat,2,high['rows'])
     join=junction(g,nodes[top],throat,source)
     join(climb,0,climb['rows'][1:],climb['nodes'][1])
