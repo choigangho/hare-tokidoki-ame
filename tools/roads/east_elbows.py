@@ -57,10 +57,6 @@ def fit(edges):
                +3*t*t*(1-t)*(q+[.082,-.196])+t**3*q)
         inside(gate['id'],hill[k-6][:2],curve.round(3).tolist(),3)
         spread_rise(hill,k-11,k+20,.13)
-    # Preserve the flat mountain landing and the first two stone noses.
-    inside('osm_234829112.0:1',(533.947,541.193),[
-        (533.658,542.108),(533.617,542.096),(533.584,542.093),
-        (533.553,542.096),(533.51,542.114),(533.465,542.16),(533.424,542.244)])
     # Preserve the opening between EPB_0422 and EPB_0434 above the tunnel.
     inside('osm_308828080.0:3',(770.308,546.75),[
         (769.945,545.814),(769.965,545.808),(769.986,545.8),

@@ -451,6 +451,21 @@ func run() -> void:
 			fails += 1
 			print("BUS APRON BLOCK ",direction)
 		stop_path.reverse()
+	# Walk both margins continuously through the relocated level stretch.
+	var lower_flight: Dictionary = by_id["osm_234829112.0:1"]
+	var upper_flight: Dictionary = by_id["osm_234829112.0:2"]
+	for side in [.15,.85]:
+		var ridge_stair := PackedVector3Array()
+		for i in range(1,lower_flight.rows.size()):
+			ridge_stair.append(tread_point(lower_flight,i,side))
+		for i in range(upper_flight.rows.size()-2,0,-1):
+			ridge_stair.append(tread_point(upper_flight,i,1.-side))
+		for direction in 2:
+			turns += 1
+			if not walk_path(ridge_stair):
+				fails += 1
+				print("RIDGE 528 BLOCK ",side," ",direction)
+			ridge_stair.reverse()
 	# The forest path has narrow inside turns. Include both sides of
 	# every tread, across the next flight and the north and south arms.
 	for side in [.15,.85]:

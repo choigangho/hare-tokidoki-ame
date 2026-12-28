@@ -65,8 +65,7 @@ def fit(g,nodes):
     stairs['open_sides']=[0,1,2,4]
     a=stairs['nodes'][0]
     below=by['osm_234829112.0:1']
-    r=stairs['rows'][-1]
-    below['rows'][-1][3:7]=r[5:7]+r[3:5]
+    stone_flights(g,nodes,below,stairs)
     below['flush_end']=stairs['flush_end']=True
     high=by['osm_454313735.0']
     low=by['osm_234829114.0']
@@ -155,3 +154,56 @@ def fit(g,nodes):
     # Flag only intact pairs of GSI vertices, never the interpolated steps.
     for e,idx in ((end,0),(end,-1),(path,-1),(inner,1),(outer,-4),(outer,-2),(across,1),(across,-2)):
         e['rows'][idx][8]=0
+
+
+def stone_flights(g,nodes,below,above):
+    # GSI 2221 gives a single pair of banks for the 27 m climb.
+    # DEM1 along its middle flattens near 86 m, not at the OSM split.
+    banks=np.array([[529.075,542.054],[532.148,542.945]])
+    ends=np.array([[521.536,567.999],[524.609,568.89]])
+    span=np.linalg.norm(ends[0]-banks[0])
+
+    def cut(t,z,step):
+        a,b=banks+(ends-banks)*(t/span)
+        return s(a,b,round(z,3),step)
+
+    def climb(start,stops):
+        rows=[]
+        distance,height=start
+        for t,z,n in stops:
+            for x,y in np.linspace([distance,height],[t,z],n+1)[1:]:
+                rows.append(cut(x,y,1))
+            distance,height=t,z
+        return rows
+
+    # Last rise before the turn. Use separate arcs for the long outside
+    # sweep and the short inside lip, meeting both surveyed corners.
+    old=below['rows']
+    i=next(j for j,r in enumerate(old) if r[:2]==[535.153,541.788])
+    lower=old[:i+1]+[s([535.109,540.707],[534.268,542.411],79.015,1),
+                     s([534.709,540.510],[533.868,542.213],79.18,1)]
+    start=np.array(lower[-1][3:7]).reshape(2,2)
+    first=np.array([[531.24,538.80],[532.87,541.72]])
+    second=np.array([[529.68,539.96],[532.40,542.07]])
+    for u in np.linspace(0,1,17)[1:]:
+        v=1-u
+        a,b=v**3*start+3*v*v*u*first+3*v*u*u*second+u**3*banks
+        lower.append(s(a,b,79.18))
+    lower+=climb((0.,79.18),[(1.,79.63,3),(4.,81.23,10),(6.9,82.42,7),
+                              (8.9,83.69,8),(11.,85.09,8),(12.9,85.91,5)])
+    lower.append(cut(14.1,86.,0))
+    relocate(g,nodes,below['nodes'][1],lower[-1][:3])
+    upper=[lower[-1],cut(15.1,86.06,0)]
+    upper+=climb((15.1,86.06),[(16.1,86.37,2),(19.,87.75,9),(22.,89.32,10),
+                                (25.,90.9,10),(26.95,91.68,5)])
+    # Taper only at the shared landing of the western service lane.
+    ring=above['junction']
+    ring[0]=[524.44,569.47]
+    ring[1]=[521.41,568.50]
+    upper.append(s(ring[1],ring[0],91.68))
+    upper=[above['rows'][0]]+[r[:3]+r[5:7]+r[3:5]+r[7:] for r in reversed(upper)]
+    for j,r in enumerate(upper[1:],1):
+        r[7]=int(upper[j-1][2]-r[2]>.10)
+    for edge,rows in ((below,lower),(above,upper)):
+        edge.update(rows=rows,steps=sum(r[7] for r in rows),estimated=True,
+                    source=edge['source']+' / GSI 2221 paired banks; DEM1 landing, tread positions and turn inferred')

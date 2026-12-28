@@ -1511,7 +1511,7 @@ def check_east_elbows(by):
         ('osm_307664399.0',[(588.167,128.045)]),
         ('osm_403822730.0',[(628.5,327.752)]),
         ('osm_683812142.0',[(603.825,336.556)]),
-        ('osm_234829112.0:1',[(533.1,540.8)]),
+        ('osm_234829112.0:1',[(531.773,540.961)]),
         ('osm_308828080.0:3',[(771.17,546.51)]),
         ('osm_307664399.0',[(679.46,176.14),(586.12,131.31),(581.04,129.67),
                             (579.36,132.33),(559.47,122.93),(561.14,116.86)]),
@@ -1948,6 +1948,19 @@ def check_wooded_ridge(by):
 
 
 def check_ridge(by):
+    lower,upper=[np.array(by[f'osm_234829112.0:{i}']['rows']) for i in (1,2)]
+    assert np.array_equal(lower[-1,:7],upper[-1,[0,1,2,5,6,3,4]])
+    foot=np.argmin(np.linalg.norm(lower[:,:2]-[530.6115,542.4995],axis=1))
+    climb=np.vstack([lower[foot:],upper[-2:1:-1][:,[0,1,2,5,6,3,4,7,8]]])
+    for col,start,end in [(3,[529.075,542.054],[521.536,567.999]),
+                          (5,[532.148,542.945],[524.609,568.89])]:
+        margin=climb[:,col:col+2]
+        assert sh.distance(sh.points(margin),sh.LineString([start,end])).max()<.002
+        assert np.min(np.linalg.norm(np.diff(margin,axis=0),axis=1))>.22
+    plateau=climb[(climb[:,1]>554.8)&(climb[:,1]<557.1)]
+    assert len(plateau)>=3 and np.ptp(plateau[:,2])<.16
+    assert np.all((np.diff(climb[:,2])>=0)&(np.diff(climb[:,2])<.18))
+
     assert 'join100' not in by
     panels=[]
     for key in ('osm_234829112.0:2','osm_234829112.0:3','osm_234829112.0:4',
