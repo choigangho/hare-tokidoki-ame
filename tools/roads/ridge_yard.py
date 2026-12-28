@@ -156,6 +156,7 @@ def yard_stairs(g,road):
     arm(flight,4,cuts,g.node(cuts[-1][:2],cuts[-1][2])[0])
     g.edges.append(flight)
     lookout(g,flight)
+    upper_park(g,upper)
 
 
 def parking(g,road,plan):
@@ -307,3 +308,99 @@ def lookout(g,flight):
     edge('deck').update(rows=roof,layer=1,slab_depth=.34,estimated=True,keep_sections=True,
         nodes=[stair['nodes'][1],g.node(roof[-1][:2],roof[-1][2])[0]],
         source='field: F077 F081 F087 / B1939 rooftop, level and edge inset estimated')
+
+
+def upper_park(g,upper):
+    """F066 north to the car park; raised spur at F059 and F060."""
+    from arcade_end import junction
+    src='F047 F059 F060 F066 / GSI 2201, DEM1 / access width, rises and rock margins estimated'
+    def edge(key,kind='골목'):
+        e=dict(id=key,kind=kind,layer=0,steps=0)
+        g.edges.append(e)
+        return e
+    def attach_end(e,arm,mouth,tail):
+        temp={}
+        arm(temp,mouth,[],e['nodes'][0])
+        e.update(shared_end=True,end_mouth=mouth,nodes=[e['nodes'][0],temp['nodes'][0]],
+                 rows=tail+[reverse(r) for r in temp['rows'][::-1]])
+    def cuts(data):
+        return [section([x,y],[u,v],z) for x,y,u,v,z in data]
+
+    entry=next(e for e in g.edges if e['id']=='F066:entry')
+    old=entry['rows']
+    lower=junction(g,[84.62,301.50,109.22],
+        [[85.06,303.32],[89.32,302.17],[87.57,298.37],[80.35,297.12],
+         [81.47,299.32],[82.12,300.40],[82.49,301.27],[82.47,301.88],
+         [82.13,302.63],[82.62,304.02]],src,[0,2,8])
+    toe=edge('F060:toe')
+    lower(toe,8,old[-2:],entry['nodes'][1])
+    attach_end(entry,lower,2,old[:3])
+    toe['rows'][2][2]=109.14
+    apron=junction(g,[92.13,317.25,111.72],
+        [[91.65,319.05],[95.20,319.05],[95.27,317.75],[94.90,315.56],
+         [92.13,315.04],[89.04,315.95],[89.58,316.57],[90.13,317.02]],src,[0,2,4])
+    # The fence follows the long side of B1938. Ease east before its
+    # corner, keeping the grade of the lane below the rocky knoll.
+    up=edge('F060:rise','비탈')
+    lower(up,0,[],g.node([92.13,317.25],111.72)[0])
+    # Interpolate between the two flats, checking the shorter edge of
+    # each oblique cut. The DEM at the east edge includes the rock.
+    attach_end(up,apron,4,up['rows']+cuts([
+        (85.48,303.87,89.97,303.34,109.36),
+        (85.83,304.65,90.46,304.81,109.54),
+        (86.14,305.67,90.86,306.06,109.77),
+        (86.38,306.74,91.10,307.52,110.01),
+        (86.74,308.32,91.32,309.12,110.35),
+        (87.12,310.04,91.53,310.70,110.69),
+        (87.53,311.77,91.72,312.24,111.05),
+        (87.91,313.33,91.89,313.49,111.35),
+        (88.32,314.55,92.01,314.26,111.53),
+        (88.68,315.38,92.08,314.72,111.64)]))
+
+    # F059 west: short drop to the car between the large rock and the
+    # fence. Only the top lip is exposed, so use the two DEM plateaus.
+    ledge=cuts([(95.72,317.57,95.05,315.44,111.765),
+                (96.00,317.43,95.14,315.30,111.804),
+                (96.26,317.25,95.23,315.17,111.84)])
+    for i in range(7):
+        ledge.append(section([96.54+.28*i,317.01-.38*i],
+                             [95.35+.135*i,314.96-.24*i],111.84+(i+1)*.16,1))
+    ledge.extend(cuts([(98.46,314.13,96.24,313.12,113.00),
+                       (98.77,313.41,96.23,312.55,113.03),
+                       (99.13,312.12,96.14,311.86,113.08),
+                       (99.42,310.60,96.13,310.57,113.10),
+                       (99.53,308.89,96.31,308.72,113.08),
+                       (99.24,307.32,96.66,307.49,113.01)]))
+    spur=edge('F060:rock','계단')
+    apron(spur,2,ledge,g.node(ledge[-1][:2],ledge[-1][2])[0])
+    spur['steps']=7
+
+    # F047. The light pole separates the paved turn from the lower
+    # roadside shoulder. Keep the short continuation to the survey limit.
+    r=upper['rows']
+    a,b=r[2],r[10]
+    fork=junction(g,[90.98,338.27,112.94],
+        [a[5:7],a[3:5],[96.52,337.40],[93.22,334.56],b[3:5],b[5:7]],src)
+    fork(edge('F047:limit','찻길'),0,[reverse(r[1]),reverse(r[0])],upper['nodes'][0])
+    fork(upper,4,r[11:],upper['nodes'][1])
+    # Carry the original graded foot of the T at F061.
+    top=next(e for e in g.edges if e['id']=='F047:limit')
+    outline=top.pop('junction')
+    top['rows'][1]=reverse(a)
+    upper['rows'][1]=b
+    top.update(paving=[[*pt,h] for pt,h in zip(outline,[a[2],a[2],112.94,112.94,b[2],b[2]])],
+               paving_center=top['rows'][0][:3],paving_sides=[1,3,5])
+    parking=edge('F060:drive','찻길')
+    apron(parking,0,[],upper['nodes'][0])
+    attach_end(parking,fork,2,parking['rows']+cuts([
+        (91.95,320.09,95.76,320.03,111.88),
+        (92.36,321.56,96.46,321.41,112.06),
+        (92.68,323.14,96.91,323.05,112.27),
+        (92.95,324.60,97.17,324.37,112.40),
+        (93.03,325.90,97.54,325.96,112.51),
+        (92.81,327.61,98.02,327.50,112.64),
+        (92.34,329.13,98.27,329.54,112.74),
+        (91.84,330.56,98.41,331.48,112.83),
+        (91.73,331.65,98.24,333.34,112.87),
+        (91.92,332.67,97.92,334.88,112.92),
+        (92.45,333.64,97.23,336.35,112.94)]))

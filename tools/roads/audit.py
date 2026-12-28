@@ -3040,8 +3040,9 @@ def check(d):
     for part in park_edges:
         if part['layer']:continue
         start=int(part.get('shared_start',False))
-        base_parts.extend(bands(part)[start:])
-        high.extend(max(a[2],b[2]) for a,b in zip(part['rows'][start:],part['rows'][start+1:]))
+        end=-1 if part.get('shared_end') else None
+        base_parts.extend(bands(part)[start:end])
+        high.extend(max(a[2],b[2]) for a,b in zip(part['rows'][start:],part['rows'][start+1:end]))
         if 'junction' in part:
             base_parts.append(sh.Polygon(part['junction']))
             high.append(part['rows'][0][2])
@@ -3065,12 +3066,32 @@ def check(d):
             assert low-np.max(np.array(high)[below])>2.1,(part['id'],j,low)
     approach,stair=by_id['road14:north'],by_id['F061:yard']
     assert approach['nodes'][1]==driveway['nodes'][0]==stair['nodes'][0]
-    assert max(ramp_grades(approach['rows'][66:81]))<.21
+    assert max(ramp_grades(approach['rows'][57:72]))<.21
+    # F047 to F066 is a continuous slope. F059's separate turn is
+    # steeper. No stairs on the lane alongside the yellow building.
+    path,drive,rock,toe=[by_id['F060:'+k] for k in ('rise','drive','rock','toe')]
+    assert path['nodes'][0]==toe['nodes'][0]==by_id['F066:entry']['nodes'][1]
+    assert path['nodes'][1]==drive['nodes'][0]==rock['nodes'][0]
+    assert drive['nodes'][1]==approach['nodes'][0]==by_id['F047:limit']['nodes'][0]
+    assert toe['nodes'][1]==stair['nodes'][1]
+    assert rock['estimated'] and rock['steps']==7 and not toe['steps']
+    assert np.allclose(toe['rows'][-1][:7],stair['rows'][-1][:3]+stair['rows'][-1][5:7]+stair['rows'][-1][3:5])
+    for part in (path,drive,rock):
+        line=np.array(part['rows'])[1:-1 if part.get('shared_end') else None]
+        for col in (3,5):
+            vec=np.diff(line[:,col:col+2],axis=0)
+            angle=np.unwrap(np.arctan2(vec[:,1],vec[:,0]))
+            assert np.max(abs(np.diff(angle)))<np.deg2rad(20)
+            grade=np.abs(np.diff(line[:,2]))/np.linalg.norm(vec,axis=1)
+            assert max(grade[line[1:,7]==0])<.25
+        if part!=rock:
+            assert not part['steps'] and min(np.diff(line[:,2]))>=0
     t=np.asarray(stair['rows'])
     assert np.flatnonzero(t[:,7]).tolist()==list(range(3,14))
     assert np.all((.15<np.diff(t[2:14,2]))&(np.diff(t[2:14,2])<.18))
     assert abs(t[-1,2]-109.05)<.05 and t[-1,0]>81
-    panels=np.concatenate([bands(summit),bands(forecourt)[1:],bands(approach)[:-1],
+    panels=np.concatenate([bands(summit),bands(forecourt)[1:],bands(approach)[1:-1],
+                           bands(by_id['F047:limit'])[1:],[sh.Polygon(np.asarray(by_id['F047:limit']['paving'])[:,:2])],
                            bands(stair)[1:],bands(driveway)[1:-1],bands(park)[1:],[sh.Polygon(np.asarray(park["paving"])[:,:2])],
                            [sh.Polygon(np.asarray(driveway['paving'])[:,:2]),sh.Polygon(ring[:,:2])]])
     lot=sh.union_all(panels)
@@ -3343,7 +3364,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==311 and 'junction' in by_id['osm_683812576.0:lower']
+    assert len(patches)==314 and 'junction' in by_id['osm_683812576.0:lower']
     # Harbour junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -3535,7 +3556,7 @@ def check(d):
         expected.update({"osm_123167254.0:1":3,"osm_123167254.0:2":3})
         expected.update({"ridge427:end":3,"osm_307663053.0:0":3})
         expected.update({"osm_234829113.0:0":4,"osm_1463673888.0:shelf":2})
-        expected.update({'F066:entry':4,'F066:west-end':3,'rail:stone':3,'LN004':3,'LN028':3,'road14':3,'road14:hotel':3})
+        expected.update({'F060:rise':3,'F060:drive':3,'F047:limit':3,'F066:entry':4,'F066:west-end':3,'rail:stone':3,'LN004':3,'LN028':3,'road14':3,'road14:hotel':3})
         expected.update({"harbour555:row":3,"harbour555:shore":3})
         mouths=[e['mouth' if e['nodes'][0]==n else 'end_mouth'] for e in arms]
         assert len(arms)==expected.get(owner['id'],4) and sorted(mouths)==sorted(owner['open_sides'])
