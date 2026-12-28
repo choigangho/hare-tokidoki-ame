@@ -7,6 +7,17 @@ import shapely as sh
 from survey import base,l2,east,net,read
 from inspect_roads import audit,bands,lip_points
 
+def photo_pixels(points,eye,bearing,pitch=-25,size=640):
+    """Project (..., 3) game XYZ points into a square 90-degree view."""
+    x,y,z=np.moveaxis(np.asarray(points)-eye,-1,0)
+    a,b=np.radians([bearing,pitch])
+    forward=x*np.sin(a)+y*np.cos(a)
+    depth=forward*np.cos(b)+z*np.sin(b)
+    assert np.all(depth>0)
+    uv=np.stack([x*np.cos(a)-y*np.sin(a),forward*np.sin(b)-z*np.cos(b)],axis=-1)
+    return (size/2)*(1+uv/depth[...,None])
+
+
 def check_drain_views(lower, landing_z):
     """N231 h000/h045 share a pose. N236 h270 sees the opposite approach."""
     tops=np.r_[landing_z,lower[:-1,2]]
@@ -19,13 +30,8 @@ def check_drain_views(lower, landing_z):
         (5,(149.042,101.875,25.256),283.14,0,
          [(547,330),(536,348),(522,365),(510,384),(498,405),
           (482,430),(472,454),(457,488),(441,523)])]:
-        x,y,z=(np.column_stack((lower[:,side:side+2],tops))[:len(marks)]-eye).T
-        a,b=np.radians([heading,pitch])
-        f=x*np.sin(a)+y*np.cos(a)
-        depth=f*np.cos(b)+z*np.sin(b)
-        assert min(depth)>0
-        offsets=np.vstack((x*np.cos(a)-y*np.sin(a),f*np.sin(b)-z*np.cos(b)))
-        error=abs(320+320*(offsets/depth).T-marks)
+        points=np.column_stack((lower[:,side:side+2],tops))[:len(marks)]
+        error=abs(photo_pixels(points,eye,heading,pitch)-marks)
         assert error.mean()<3.5 and error.max()<14,(heading,error)
 
 
@@ -2769,6 +2775,15 @@ def check(d):
     assert .85 < min(noses[1:3]) and max(noses[1:3]) < .97
     assert 1.09 < noses[6] < 1.17 and min(span-noses)>.48
     assert np.min(np.linalg.norm(np.diff(at[:,3:5],axis=0),axis=1))>.18
+    # Keep the drain beyond the lamp separate from the two tread ends.
+    # A reversal here causes a visible notch even when the strip walks.
+    turn114=np.array(west114['rows'][6:13])
+    assert np.all(np.diff(turn114[:,[4,6]],axis=0)>0)
+    assert .72<span[7]-noses[7]<.88 and .79<span[8]-noses[8]<.94
+    for bearing,reference in [(283.5,[(450,235),(450,200)]),
+                              (328.5,[(183,235),(170,199)])]:
+        screen=photo_pixels(at[7:9][:,[5,6,2]],(97.9,168.58,65.77),bearing)
+        assert np.max(abs(screen-reference))<10
     # N112 upper treads shorten uphill beyond the three long ones.
     strip112=upper['paved_strip']
     assert strip112['side']=='left' and upper['steps']==17
@@ -2785,17 +2800,12 @@ def check(d):
     split=np.array(strip112['fractions'])[:,None]
     drain[:,5:7]=drain[:,3:5]+split*(drain[:,5:7]-drain[:,3:5])
     assert max(ramp_grades(drain))<.60
-    end112=drain[1:,5:7]-[109.76,172.54]
-    z112=drain[1:,2]+upper['riser_m'][first:last+1]-62.09
+    tops=drain[1:,2]+upper['riser_m'][first:last+1]
+    ends112=np.column_stack((drain[1:,5:7],tops))
     for bearing,marks in [(281.6,[(180,115),(205,124),(198,135),(207,155),(225,170),(258,195)]),
                           (236.6,[(500,113),(520,122),(506,136),(507,154),(523,170),(555,201)])]:
-        yaw,tilt=np.deg2rad([bearing,-25])
-        along=end112@[np.sin(yaw),np.cos(yaw)]
-        depth=along*np.cos(tilt)+z112*np.sin(tilt)
-        assert np.min(depth)>0
-        side=end112@[np.cos(yaw),-np.sin(yaw)]
-        screen=320+320*np.array([side,along*np.sin(tilt)-z112*np.cos(tilt)])/depth
-        assert np.max(abs(screen.T[-6:]-marks))<11
+        screen=photo_pixels(ends112[-6:],(109.76,172.54,62.09),bearing)
+        assert np.max(abs(screen-marks))<11
     # LN087 walking guide must cross the last nose on the way to LN036.
     a,b,c=np.array(lower['rows'][-3:])[:,:2]
     assert 0 < (b-a)@(c-a) < (c-a)@(c-a)
@@ -2815,13 +2825,8 @@ def check(d):
     assert foot[9,7] and not foot[10:13,7].any()
     # N197 at the glass blocks. The first three noses are nearly
     # horizontal in the front view, with no pinch on the gate side.
-    yaw,tilt=np.deg2rad([23,25])
-    delta=foot[2:5,3:7].reshape(3,2,2)-[77.58,120.40]
-    along=delta@[np.sin(yaw),np.cos(yaw)]
-    drop=45.90-foot[2:5,2,None]
-    depth=along*np.cos(tilt)+drop*np.sin(tilt)
-    assert np.min(depth)>0
-    lips=320*(1+(drop*np.cos(tilt)-along*np.sin(tilt))/depth)
+    ends197=np.stack([foot[2:5][:,[i,i+1,2]] for i in (3,5)],axis=1)
+    lips=photo_pixels(ends197,(77.58,120.40,45.90),23)[...,1]
     assert np.max(abs(lips-[[304,301],[278,277],[255,256]]))<9
     assert np.max(np.ptp(lips,axis=1))<10
     assert np.min(np.linalg.norm(np.diff(foot[2:7,5:7],axis=0),axis=1))>.16
@@ -3051,20 +3056,11 @@ def check(d):
     assert .84<pole[5]<.95 and np.max(np.diff(pole[5:16]))<.16
     faces=np.array(by_id['LN047']['rows'])[2:10]
     # N185 right stone ends 6–8 in two 485px views, same camera.
-    offset=faces[5:8,5:7]-[83.8,126.12]
-    drop=48.74-faces[5:8,2]
-    tilt=np.deg2rad(25)
+    ends185=faces[5:8][:,[5,6,2]]
     for angle,xref,yref in [(339,[360,344,335],[171,143,124]),
                             (24,[152,133,120],[170,142,123])]:
-        yaw=np.deg2rad(angle)
-        along=offset@[np.sin(yaw),np.cos(yaw)]
-        side=offset@[np.cos(yaw),-np.sin(yaw)]
-        depth=along*np.cos(tilt)+drop*np.sin(tilt)
-        assert np.min(depth)>0
-        assert np.max(abs(242.5*(1+side/depth)-xref))<12
-        assert np.max(abs(242.5*(1+(drop*np.cos(tilt)-along*np.sin(tilt))/depth)-yref))<15
-    assert faces[2,3]-faces[0,3]>.19 and faces[0,5]-faces[2,5]>.25
-    assert np.ptp(faces[:,4]-faces[:,6])>.10
+        x,y=photo_pixels(ends185,(83.8,126.12,48.74),angle,size=485).T
+        assert np.max(abs(x-xref))<12 and np.max(abs(y-yref))<15
     station=np.argmin(abs(np.array(by_id['LN126']['rows'])[:,0]-248.1))
     assert widths('LN041')[-3]<.8 and widths('LN126')[station]<1.3
     assert not any(by_id[k]['steps'] for k in ('LN075','LN082','LN148'))

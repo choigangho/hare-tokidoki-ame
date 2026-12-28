@@ -234,11 +234,11 @@ def ridge(g):
         ((96.66,168.87),(96.53,170.57),64.21),
         ((96.34,168.89),(96.32,170.58),64.36),
         ((96.09,168.91),(96.07,170.59),64.51),
-        ((95.86,168.93),(95.81,170.61),64.67),
-        ((95.48,168.97),(95.52,170.62),64.83),
-        ((94.55,169.00),(94.65,170.69),65.08),
-        ((93.62,169.05),(94.13,170.77),65.30),
-        ((92.64,169.18),(93.30,170.91),65.39)]:
+        ((95.86,168.93),(95.81,170.68),64.67),
+        ((95.48,168.98),(95.52,170.75),64.83),
+        ((94.55,169.14),(94.65,170.89),65.105),
+        ((93.62,169.33),(94.13,171.20),65.39),
+        ((92.64,169.54),(93.30,171.47),65.45)]:
         rows.append(section(south,north,z,1))
     rows[0]=section((97.81,168.44),(97.99,170.40),63.918,0,(97.9,169.42))
     rows.extend(west['rows'][10:])
@@ -246,7 +246,7 @@ def ridge(g):
     # Project the rail and the step/ramp seam separately. Include
     # the approach row so the two surfaces share every seam vertex.
     west['paved_strip']={'first':1,'last':9,'side':'right','riser':.16,
-                         'fractions':[.46,.46,.45,.42,.44,.43,.31,.33,.38,.37]}
+                         'fractions':[.46,.46,.45,.42,.44,.45,.37,.46,.45,.41]}
     # N112 looks up the other arm of the fork. Looking downhill the smooth
     # strip is on the left; it ends at the landing above the bottom five.
     east=edges['LN087:0']
@@ -1172,9 +1172,10 @@ def vine(g):
     g.nodes[tuple(end[:2])]=[hi,end[2]]
     foot=by['LN138']
     foot['nodes'][1]=lo
+    # Ease the raised bank into the tree-covered bend beyond the lamp.
     replace(foot,foot['rows'][:10]+[
-        section((91.76,169.35),(92.45,171.29),65.47,1),
-        section((90.96,169.68),(91.76,171.70),65.63,1),
+        section((91.76,169.62),(92.45,171.64),65.51),
+        section((90.96,169.82),(91.76,171.90),65.64,1),
         section((89.93,170.32),(91.18,172.05),65.78,1),
         section((89.11,170.96),(90.67,172.54),65.94,1),
         section((88.31,171.87),(90.20,173.12),66.10,1),
