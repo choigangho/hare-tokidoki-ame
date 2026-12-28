@@ -2196,6 +2196,18 @@ def check(d):
     assert np.flatnonzero(np.array(by_id['LN106:rise']['rows'])[:,7]).tolist()==[2,3,4]
     assert min(r[0] for r in turn['rows'])<290.7
     assert not any(r[7] for r in turn['rows'][:10])
+    # Preserve the surveyed west corner and the taper of the upper run.
+    bank=np.asarray(turn['rows'])
+    assert any(np.array_equal(r[3:5],[289.64,260.01]) and r[2]==30.52 for r in bank)
+    top_run=bank[(bank[:,2]>30.52)&(bank[:,7]==1)]
+    widths_turn=np.linalg.norm(top_run[:,3:5]-top_run[:,5:7],axis=1)
+    assert len(top_run)==12 and widths_turn.min()>.74 and widths_turn[-1]>1.3
+    direction=bank[2:,:2]-bank[:-2,:2]
+    across=bank[1:-1,3:5]-bank[1:-1,5:7]
+    lips=bank[1:-1,7]==1
+    dot=np.sum(direction*across,axis=1)
+    scale=np.linalg.norm(direction,axis=1)*np.linalg.norm(across,axis=1)
+    assert np.all(abs(dot[lips])<np.sin(np.deg2rad(35))*scale[lips])
     # All three flights around the ridge landing share full edges.
     ridge=by_id['LN022']
     assert ridge['rows'][-1]==by_id['side2']['rows'][0]

@@ -402,6 +402,17 @@ func run() -> void:
 				fails += 1
 				print("EAST 692 BLOCK ",side," ",direction)
 			bend_path.reverse()
+	for side in [.20,.80]:
+		var rail_path := PackedVector3Array()
+		var rail_turn: Dictionary = by_id["N022:return"]
+		for i in range(1,rail_turn.rows.size()-1):
+			rail_path.append(tread_point(rail_turn,i,side))
+		for direction in 2:
+			turns += 1
+			if not walk_path(rail_path):
+				fails += 1
+				print("N022 RETURN BLOCK ",side," ",direction)
+			rail_path.reverse()
 	# Turn from the N171 west path into each arm of the tree landing.
 	for key in ["LN119","LN134","LN143"]:
 		for side in [.20,.80]:
