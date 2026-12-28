@@ -169,6 +169,13 @@ func screen(size_in: Vector2i) -> SubViewport:
 func note(title: String) -> Dictionary: return JSON.parse_string(FileAccess.get_file_as_string("res://pixel/art/%s.json"%title))
 
 func picture(title: String) -> Image:
+	if brought.has(title):      # 뒤에서 미리 읽어 둔 사람 그림
+		var im: Image = brought[title]
+		brought.erase(title)
+		return im
+	return raw(title)
+
+func raw(title: String) -> Image:
 	var hand := "res://pixel/hand/%s.png"%title
 	var path := hand if FileAccess.file_exists(hand) else "res://pixel/art/%s.png"%title
 	return Image.load_from_file(ProjectSettings.globalize_path(path)) if FileAccess.file_exists(path) else null
@@ -180,7 +187,8 @@ func skin(title: String,shader := "dot") -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://pixel/%s.gdshader"%shader)
 	mat.set_shader_parameter("dots",Vector2(im.get_size()))
-	im.generate_mipmaps()
+	if not im.has_mipmaps():
+		im.generate_mipmaps()
 	mat.set_shader_parameter("art",ImageTexture.create_from_image(im))
 	var g := picture(title+".glow")
 	if g:
@@ -672,10 +680,47 @@ func play(node: MeshInstance3D,clip: String,since := -1.) -> void:
 	if node.get_meta("clip","")==clip:
 		return
 	node.set_meta("clip",clip)
-	if not OS.get_cmdline_user_args().has("--film") and not OS.get_cmdline_user_args().has("--shots"):
-		dress(node,clip)
 
-# 사람 그림은 켤 때 모두 읽어 두지만, 찍을 때는 가까운 가게의 사람만 읽어 메모리를 아낀다(pose 가 부른다).
+# 사람 그림은 가까운 가게의 것만 읽는다(pose 가 부른다). 모두 읽으면 8GB 가 넘는다.
+# 걸어 다닐 때는 스물두 걸음 앞에서부터 뒤쪽 실로 읽어 두어 화면이 멈칫하지 않는다. 찍을 때는 그 자리에서 읽는다.
+var filming := OS.get_cmdline_user_args().has("--film") or OS.get_cmdline_user_args().has("--shots")
+var brought := {}
+var fetching := {}      # 동작 이름과 읽는 일의 번호
+var parcel := {}        # 뒤쪽 실이 두고 간 그림
+var lock := Mutex.new()
+
+func bring(clip: String) -> void:
+	var art := raw("p_"+clip)
+	art.generate_mipmaps()
+	var lean := raw("p_"+clip+".norm")
+	if lean:
+		lean.convert(Image.FORMAT_RG8)
+	lock.lock()
+	parcel[clip] = [art,lean]
+	lock.unlock()
+
+func _exit_tree() -> void:
+	for id: int in fetching.values():
+		WorkerThreadPool.wait_for_task_completion(id)
+
+# 읽어 두었으면 참. 아니면 읽기를 맡기고 거짓
+func ready_(clip: String) -> bool:
+	if filming or skins.has("p_"+clip):
+		return true
+	if not fetching.has(clip):
+		if fetching.size()<2:      # 한꺼번에 많이 읽으면 램이 튄다
+			fetching[clip] = WorkerThreadPool.add_task(bring.bind(clip))
+		return false
+	if not WorkerThreadPool.is_task_completed(fetching[clip]):
+		return false
+	WorkerThreadPool.wait_for_task_completion(fetching[clip])
+	fetching.erase(clip)
+	brought["p_"+clip] = parcel[clip][0]
+	if parcel[clip][1]:
+		brought["p_"+clip+".norm"] = parcel[clip][1]
+	parcel.erase(clip)
+	return true
+
 func dress(node: MeshInstance3D,clip: String) -> void:
 	node.set_meta("worn",clip)
 	var mat := skin("p_"+clip)
@@ -691,7 +736,8 @@ func dress(node: MeshInstance3D,clip: String) -> void:
 		mat.set_meta("quad",quad)
 		var lean := picture("p_"+clip+".norm")      # 셋째 값은 셰이더가 되살린다. 사람 그림이 램을 가장 많이 먹는다
 		if lean:
-			lean.convert(Image.FORMAT_RG8)
+			if lean.get_format()!=Image.FORMAT_RG8:
+				lean.convert(Image.FORMAT_RG8)
 			mat.set_shader_parameter("bump",ImageTexture.create_from_image(lean))
 		mat.set_shader_parameter("bumpy",1.)
 	node.material_override = mat
@@ -700,17 +746,20 @@ func dress(node: MeshInstance3D,clip: String) -> void:
 # 보는 자리에 맞춰 여러 방향으로 그려 둔 그림 가운데 하나를 고르고, 동작을 한 칸씩 넘긴다.
 func pose(node: MeshInstance3D,now: float) -> void:
 	var inside := node.get_parent()!=street
-	if inside and node.material_override and node.global_position.distance_to(eye.position)>15.:
+	if inside and node.material_override and node.global_position.distance_to(eye.position)>(15. if filming else 27.):
 		# 멀어진 가게 안 사람은 그림을 내려놓는다. 다가가면 다시 불러온다
 		node.material_override = null
 		node.mesh = null
 		skins.erase("p_"+node.get_meta("worn"))
 		node.set_meta("worn","")
 	if node.get_meta("worn","")!=node.get_meta("clip"):
-		if inside and node.global_position.distance_to(eye.position)>10.5:
+		if inside and node.global_position.distance_to(eye.position)>(10.5 if filming else 22.):
 			return
-		dress(node,node.get_meta("clip"))
-	var c: Array = people.clips[node.get_meta("clip")]
+		if ready_(node.get_meta("clip")):
+			dress(node,node.get_meta("clip"))
+		elif node.get_meta("worn","")=="":
+			return
+	var c: Array = people.clips[node.get_meta("worn")]
 	# 거울 속에 비친 사람은 거울 뒤의 눈(from)에 맞춘다.
 	var to: Vector3 = node.get_meta("from",eye.position)-node.global_position
 	var yaw := atan2(to.x,to.z)
