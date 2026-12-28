@@ -131,6 +131,9 @@ def check_diagonal_228(by):
     assert len(routes)==8 and floor.geom_type=='Polygon' and not floor.interiors
     assert abs(sum(sh.area(parts))-floor.area)<1e-6
     lane=by['gsi_rdcl_228.0']['rows']
+    v=np.diff(np.asarray(lane)[1:,:2],axis=0)
+    assert max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(12)
+    assert all(not row[8] for row in lane[1:])
     assert lane[-1][3:7]==[857.182,410.504,857.42,411.365]
     assert all(a[0]>b[0] and a[1]<b[1] for a,b in zip(lane,lane[1:]))
     assert by['gsi_rdcl_241.0:1']['rows'][-1][:7]==by['gsi_rdcl_141.0']['rows'][0][:7]
@@ -4377,6 +4380,13 @@ def check_map_edges(data,cache=None):
             if not cuts:continue
             pts=sh.points(np.array(cuts).reshape(-1,2))
             assert max(sh.distance(pts,index.geometries[index.nearest(pts)]))<=.01,e['id']
+        # Include the staggered widening on both sides and the final
+        # narrow neck, not just the distance at selected stations.
+        trace=next(line for line in sources[-1]['2201'] if [881.571,388.904] in line)
+        outline=trace[trace.index([890.646,381.755]):trace.index([891.622,382.747])+1]
+        alley=next(e for e in data['edges'] if e['id']=='gsi_rdcl_228.0')
+        pavement=sh.union_all(list(bands(alley))[1:])
+        assert pavement.symmetric_difference(sh.Polygon(outline)).area<.35
         # At the hairpin, a stair endpoint cannot borrow the edge of
         # the higher service road even where their banks nearly touch.
         for code,counts in [('2221',{'gsi_rdcl_29.0:1':106}),
