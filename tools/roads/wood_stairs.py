@@ -1,4 +1,4 @@
-"""F044–F062: one continuous survey across the two map cuts."""
+"""F039–F062: one continuous survey across the two map cuts."""
 import numpy as np
 from field import section
 from scipy.interpolate import PchipInterpolator
@@ -35,7 +35,7 @@ def connect(g):
     # separately. Ease through the corner at the 332 m guide vertices.
     # F053 has a narrow pinch between the wall and rail before the gate.
     margins=np.array([
-        [9.56,375.92,340.23,374.88,339.82],
+        [9.56,375.77,340.16,375.01,339.87],
         [12.12,376.83,337.82,375.84,337.4],
         [14.64,377.88,335.50,376.63,334.97],
         [16.79,378.87,333.67,377.23,332.96],
@@ -65,25 +65,39 @@ def connect(g):
     def row(t,z,step=0):
         q=edges(t)
         return section(q[:2],q[2:],z,step)
-    # F044 faces uphill at h180. The uppermost visible return is a
-    # longer tread, not part of the tight flight at the forest turn.
+    # F044 faces uphill at h180. Keep the seam on the long tread.
     first=section(margins[0,1:3],margins[0,3:],50.355,center=upper['rows'][-1][:2])
-    # The old DEM fit left 2.25 m empty at either end. At F044 the
-    # first visible nose is about 2.8 m from the camera. F039 and F042
-    # show longer treads by the door and stone-wall return respectively.
-    stops=[0,1,4,9,10,14,20,26,30,31,38,43,46,47,48,49,50]
-    north=[355.377,355.03,354.22,352.94,352.27,351.21,349.68,347.98,
-           346.88,346.15,344.29,342.86,341.88,341.54,341.21,340.88,340.49]
-    for i,r in enumerate(upper['rows'][1:-1],1):
-        y=np.interp(i,stops,north)
-        x=np.interp(y,[340,345.8,349.1,352.9,355.377],[375.387,373.50,372.33,370.85,370])
-        wall=np.interp(y,[340,343.5,346.2,349.1,353,355.377],[.51,.49,.57,.61,.56,.55])
-        rail=np.interp(y,[340,343.5,346.2,349.1,353,355.377],[.54,.49,.47,.53,.48,.55])
-        upper['rows'][i]=section((x+rail,y+.33*rail),(x-wall,y-.33*wall),r[2],1,(x,y))
-    upper['rows'][-1]=first
-    set_rows(upper,upper['rows'])
+    # Fit three sets of projected noses together, with eyes 1.66 m
+    # above the local step at F039 and F042. The top is clipped by x=370. Coordinates
+    # are fitted estimates, not measurements of each hidden riser.
+    north=[355.095,354.813,354.531,354.249,353.967,353.699,353.437,353.178,
+           352.916,352.647,352.368,352.077,351.773,351.458,351.134,350.81,
+           350.497,350.205,349.973,349.748,349.523,349.298,349.073,348.848,
+           348.515,348.19,347.553,347.286,346.995,346.692,346.391,346.105,
+           345.842,345.582,345.323,345.05,344.825,344.468,344.12,343.777,
+           343.442,343.217,342.992,342.767,342.542,342.317,342.092,341.865,
+           341.57,341.216,340.814,340.44]
+    heights=[58.190,58.029,57.869,57.708,57.547,57.387,57.226,57.065,
+             56.905,56.746,56.587,56.431,56.276,56.123,55.973,55.825,
+             55.681,55.540,55.402,55.267,55.132,54.997,54.862,54.726,
+             54.587,54.445,54.296,54.146,53.996,53.848,53.702,53.558,
+             53.414,53.269,53.124,52.978,52.830,52.681,52.529,52.375,
+             52.215,52.051,51.885,51.716,51.546,51.376,51.206,51.036,
+             50.866,50.696,50.526,50.355]
+    axis=PchipInterpolator([340,345.8,349.1,352.9,355.377],[375.387,373.50,372.33,370.85,370])
+    width=PchipInterpolator([340,340.44,342.3,344.8,347.55,348.85,351.2,355.377],
+                            [.81,.70,.76,.76,.97,.66,.81,1.10])
+    up=[upper['rows'][0]]
+    for y,z in zip(north,heights,strict=True):
+        x=float(axis(y))
+        tilt=np.interp(y,[340,340.44,340.814,341.216,344.8,348.85,355.377],
+                       [.36,.16,.44,.34,.43,.41,.35])
+        half=float(width(y))*.5/np.hypot(1,tilt)
+        up.append(section((x+half,y+tilt*half),(x-half,y-tilt*half),z,1))
+    set_rows(upper,up+[first])
+    upper['source']='field: F039/042/044 projected noses, GSI 2221 + DEM1 / count, width and risers estimated'
     upper['keep_sections']=True
-    lead=[first,row(10.40,50.22),row(10.85,50.06,1),row(12.12,49.91),
+    lead=[first,row(9.68,50.22,1),row(10.46,50.06,1),row(12.12,49.91),
           row(12.60,49.75,1),row(13.68,49.62),row(14.10,49.46,1),row(14.64,49.31)]
     set_rows(long,lead)
     pin(long['nodes'][1],lead[-1])

@@ -393,7 +393,19 @@ def check_station_front(by):
 def check_wood(by):
     route=['osm_599997426.0','LN109:0','LN109:1','osm_599997426.1:1','osm_599997426.1:2']
     assert 'osm_599997426.1:0' not in by
-    assert [by[k]['steps'] for k in route[1:4]]==[3,17,34]
+    assert [by[k]['steps'] for k in route[:4]]==[52,4,17,34]
+    # F039, F042 and F044: check the projected top lips, including
+    # the longer treads. The flight runs downhill in storage order.
+    upper=np.array(by[route[0]]['rows'])
+    for x,y,z,heading,start,lips in [
+        (372.927,347.579,56.105,321.13,24,[620,552,496,460,428,400]),
+        (374.23,343.455,54.035,315.057,37,[588,520,461,421,389,366]),
+        (375.78,338.614,51.662,336.156,52,[514,459,412,380,353,330])]:
+        a=np.deg2rad(heading)
+        idx=start-np.arange(len(lips))
+        depth=(upper[idx,:2]-[x,y]) @ [np.sin(a),np.cos(a)]
+        assert np.all(depth>0) and np.all(upper[idx,7])
+        assert np.max(abs(320+320*(z-upper[idx-1,2])/depth-lips))<16
     from survey import terrain
     for key in route[2:4]:
         r=np.array(by[key]['rows'])
