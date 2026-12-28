@@ -79,16 +79,24 @@ def fit(g,nodes):
     left,right=[687.518,542.687],[686.529,542.922]
     tail=noses([low[6],left],[low[7],right],20.94,22.24,[(1,.09),(5,.38),(8,.69)])
     foot(blind,6,tail+[s(left,right,22.24)],stop)
-    # The GSI contour folds south and then northeast. Keep the inner
-    # corner stationary only on the flat, clear of the first riser.
-    tail=noses([low[2],[691.691,544.57]],[low[3],[690.722,542.842]],20.94,19.18,
-               [(1,.08),(5,.51),(8,.78),(11,.94)])
-    tail.extend([s([691.691,544.57],[690.722,542.842],19.18),
-                 s([691.89,544.28],[691.594,541.992],19.18),
-                 s([692.066,544.083],[692.575,542.493],19.18)])
-    tail+=noses([[692.066,544.083],[694.00,547.63]],
-                [[692.575,542.493],[694.874,546.812]],19.18,17.27,
-                [(1,.075),(5,.29),(9,.61),(12,.89)])
+    # GSI 2201: the outer wall continues south past the inside corner.
+    # End the descending treads across the corridor. Pairing both wall
+    # endpoints by fraction instead puts 1.6 m of the turn on the stairs.
+    inner=[691.691,544.57]
+    outer=[690.750,544.60]
+    tail=noses([low[2],inner],[low[3],outer],20.94,19.18,
+               [(1,.08),(5,.43),(8,.70),(11,.93)])
+    # Rotate the crossing sections only on the level rest. Keep all five
+    # mapped vertices including the sharp inside return at 692.066.
+    leave=[692.066,544.083]
+    opposite=[693.115,543.507]
+    tail.extend([s(inner,outer,19.18),
+                 s([691.76,544.48],[690.722,542.842],19.18),
+                 s([691.84,544.377],[691.594,541.992],19.18),
+                 s(leave,[692.575,542.493],19.18)])
+    tail+=noses([leave,[693.826,547.314]],
+                [opposite,[694.874,546.812]],19.18,17.27,
+                [(1,.075),(5,.37),(9,.69),(12,.93)])
     tail.extend([s([694.487,548.527],[694.874,546.812],17.27),
                  s([694.79,548.45],[695.08,546.78],17.27)])
     tail+=noses([[694.79,548.45],[697.72,547.68]],[[695.08,546.78],[697.66,546.33]],

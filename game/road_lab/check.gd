@@ -388,6 +388,20 @@ func run() -> void:
 					fails += 1
 					print("WEST LANDING BLOCK ",key," ",side," ",direction)
 				trace.reverse()
+	# Descend into the 19.18 m return and back out along either margin.
+	var hairpin: Dictionary = by_id["osm_1463675969.0"]
+	for side in [.20,.80]:
+		var bend_path := PackedVector3Array()
+		for i in range(1,hairpin.rows.size()):
+			bend_path.append(tread_point(hairpin,i,side))
+			if hairpin.rows[i][0] > 697.5:
+				break
+		for direction in 2:
+			turns += 1
+			if not walk_path(bend_path):
+				fails += 1
+				print("EAST 692 BLOCK ",side," ",direction)
+			bend_path.reverse()
 	# Turn from the N171 west path into each arm of the tree landing.
 	for key in ["LN119","LN134","LN143"]:
 		for side in [.20,.80]:

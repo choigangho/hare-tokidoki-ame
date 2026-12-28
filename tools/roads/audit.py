@@ -781,6 +781,19 @@ def check_stone_forks(by):
     assert np.allclose(side['rows'][-1][3:7],[612.46,527.07,612.236,524.858])
     # The east path descends south first and turns back into the gap.
     hairpin=np.array(by['osm_1463675969.0']['rows'])
+    # At the surveyed return the outer margin is longer. Preserve the
+    # inside point, but keep the extra length off the treads.
+    flat=hairpin[hairpin[:,2]==19.18]
+    assert np.any(np.all(flat[:,3:5]==[692.066,544.083],axis=1))
+    assert np.any(np.all(flat[:,5:7]==[691.594,541.992],axis=1))
+    assert flat[:,7].sum()==1
+    lips=hairpin[(hairpin[:,7]==1)&(hairpin[:,2]>=17.27)]
+    assert len(lips)==23
+    for flight in (lips[:11],lips[11:]):
+        banks=flight[:,3:7].reshape(-1,2,2)
+        gaps=np.linalg.norm(np.diff(banks,axis=0),axis=2)
+        assert gaps.min()>.20 and gaps.max()<.33
+        assert np.max(np.linalg.norm(banks[:,0]-banks[:,1],axis=1))<1.22
     assert hairpin[:,1].min()<543.5 and hairpin[hairpin[:,0]>695,1].max()>547
     assert by['return:west']['nodes'][0]==by['osm_1463675969.0']['nodes'][0]
     circuit=['back:lower','back:garden','back:top','osm_403817509.0','osm_123167321.0:4','back:stone']
