@@ -51,7 +51,7 @@ def fronts():
     c = Canvas(29, 70, None, 2121); c.edge(0, 0, 29, 70, "s5", "s2", 1.8); c.rect(1.8, 54, 25.4, 14, "s4"); [c.rect(1.8, y, 25.4, T, "s3") for y in np.arange(55, 68, 1.4)]; c.rect(1.8, 52.6, 25.4, 1.4, "s5"); c.rect(3.2, 27, 1.2, 16, "o3"); c.rect(3.2, 27, T, 16, "o5"); c.rect(8, 12, 13, 7, "s6"); c.text("営業中", 14.5, 15.5, 3.6, "r2", None, "min"); c.edge(8, 12, 13, 7, "s6", "w3", T); c.rect(14.3, 9.4, T, 2.6, "k0"); c.save("rb_door", .5)
     c = Canvas(16, 40, "s6", 2122); m = np.zeros_like(c.a, bool); yy, xx = np.mgrid[0:120, 0:48]; q = ((yy / 120 * 40 + xx / 48 * 16) % 16); c.a[q < 4] = STEP["r3"]; c.a[(q >= 8) & (q < 12)] = STEP["b3"]; c.g[:] = 120; c.save("rb_pole", .2)      # 도는 기둥. 가로가 둘레
     c = Canvas(20, 62, "w1", 2123); plank(c, 0, 0, 20, 62, "w", 1, 20); c.edge(0, 0, 20, 62, "w3", "k0", T * 2); [c.text(q, 10, 9 + i * 13, 12, "s6", None, "min", bold=1) for i, q in enumerate("囲碁")]; [c.text(q, 10, 37 + i * 11, 9.6, "o4", None, "min", bold=1) for i, q in enumerate("烏鷺")]; c.ring(6, 57.6, 2.2, "k0", "k0"); c.ring(13.6, 57.6, 2.2, "s5", "s6"); c.save("rb_gosign")
-    c = Canvas(30, 12, "s6", 2124); c.text("碁会所  二階へ", 15, 4.4, 3.8, "k1", None, "min"); c.text("初めての方も どうぞ", 15, 9, 2.4, "k2", None, "min"); c.edge(0, 0, 30, 12, "s5", "w3", T); c.fade(0, 0, 30, 12, -1, .1, .3); c.save("rb_upsign", .5)
+    c = Canvas(30, 12, "s6", 2124); c.text("碁会所  二階へ", 15, 4.4, 3.8, "k1", None, "min"); c.text("どなたもどうぞ", 15, 9, 3.2, "k2"); c.edge(0, 0, 30, 12, "s5", "w3", T); c.fade(0, 0, 30, 12, -1, .1, .3); c.save("rb_upsign", .5)
     c = Canvas(26, 40, None, 2125); c.edge(0, 0, 26, 40, "s5", "s2", 1.2); c.rect(12.4, 0, 1.2, 40, "s4"); c.rect(1.2, 26, 23.6, 1, "s4"); c.save("rb_sash", .4)      # 이층의 쇠창틀
 
 
@@ -124,7 +124,7 @@ def place(t):
     g = keys(t, (0, 0), (.30, 0), (.36, 1), (.42, 0)); u = keys(t, (0, 0), (.38, 0), (.44, .8), (.48, .8), (.50, 1), (.54, 1), (.62, 0)); d = keys(t, (0, 0), (.46, 0), (.50, 1), (.54, 1), (.60, 0))
     def stone(f, ends, face):
         if .37 < t < .50: q = ends[1][0]; f.limb(q + V(-.02, -.02, .05), q + V(-.02, -.02, .055), .014, .014, STONE[0], push=.06)
-    return dict(GO, lean=.24 + .08 * u, nod=.34, look=.06 * S_(t, 2), hands=((-.20, .74, .24), (.22 - .18 * u, .78 + .10 * u - .10 * d - .03 * g, .22 + .26 * u)), hold=[stone], blink=.12 < t < .14 or .80 < t < .82, pole=(.9, -.5, -.1))
+    return dict(GO, lean=.24 + .08 * u, nod=.34, look=.06 * S_(t, 2), hands=((-.20, .74, .24), (.22 - .18 * u, .78 + .10 * u - .10 * d - .03 * g, .22 + .26 * u)), hold=[stone], blink=.12 < t < .14 or .80 < t < .82, pole=(.35, -1., -.15))
 STONE = ["black"]
 def place_white(t): STONE[0] = "white"; return place(t)
 def place_black(t): STONE[0] = "black"; return place(t)
@@ -132,7 +132,7 @@ def ponder(t):
     """턱을 괴고 판을 노려보며 부채를 접었다 편다"""
     w = S_(t, 6) * keys(t, (0, 1), (.5, 1), (.56, 0), (.9, 0), (1, 1))
     def fan(f, ends, face): b = ends[0][0]; m = b + V(.02, .07, .08); f.stack(b, m + V(.02 * w, .06, .03), [(0, .012, .006), (.5, .06, .006), (1, .10, .006)], "fan", push=.03)
-    return dict(GO, lean=.30, nod=.26 + .05 * S_(t), look=.08 * S_(t, 2), hands=((-.16, .84 + .02 * w, .24 + .02 * w), (.05, .93, .22)), hold=[fan], blink=.40 < t < .43 or .74 < t < .76, pole=(1., -.6, -.1))
+    return dict(GO, lean=.30, nod=.26 + .05 * S_(t), look=.08 * S_(t, 2), hands=((-.16, .84 + .02 * w, .24 + .02 * w), (.05, .93, .22)), hold=[fan], blink=.40 < t < .43 or .74 < t < .76, pole=(.4, -1., -.1))
 def watch(t):
     """뒷짐을 지고 어깨너머로 판을 보다가 고개를 갸웃하고 차를 한 모금 마신다"""
     u = keys(t, (0, 0), (.60, 0), (.68, 1), (.80, 1), (.88, 0))

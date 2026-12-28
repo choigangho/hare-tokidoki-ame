@@ -509,7 +509,8 @@ func club_(_node: Node3D) -> void:
 			lathe("rb_bowl",c+Vector3(side*.33,.645,side*.27),[[0.,.045],[.03,.066],[.06,.066],[.085,.05]])
 			lathe("rb_bowl",c+Vector3(side*.40,.645,-side*.20),[[0.,.045],[.012,.052]])
 			chair_(c+Vector3(side*.80,0,0),side)
-		once("rb_cup",c+Vector3(-.42,.70,.33),Vector3.RIGHT,Vector3.DOWN)
+		for b: Vector3 in [Vector3.RIGHT,Vector3.BACK]:
+			once("rb_cup",c+Vector3(-.40,.72,.12)-b*.038,b,Vector3.DOWN,Vector2(.076,.075))
 		stones.append(lay(c+Vector3(.24,.708,-.21),i))
 		hung_.append(piece(Vector3(c.x,TOP,z),0.,func() -> void:
 			slab("rb_iron",Vector3(0,-.62,0),Vector3(.012,.62,.012))
@@ -530,7 +531,8 @@ func club_(_node: Node3D) -> void:
 	slab("rb_table",Vector3(.95,F2+.78,BACK+.26),Vector3(2.36,.03,.50))
 	town.loose("rb_kettle",Vector3(.30,F2+.81,BACK+.26))
 	for i in 5:
-		once("rb_cup",Vector3(.58+i*.10-(i%2)*.02,F2+.97,BACK+.20+.07*(i%3)),Vector3.RIGHT,Vector3.DOWN)
+		for b: Vector3 in [Vector3.RIGHT,Vector3.BACK]:
+			once("rb_cup",Vector3(.58+i*.10,F2+.885,BACK+.20+.07*(i%3))-b*.038,b,Vector3.DOWN,Vector2(.076,.075))
 	once("rb_rule",Vector3(-.62,4.90,BACK+.03),Vector3.RIGHT,Vector3.DOWN)
 	chair_(Vector3(-1.95,F2,-5.60),1.)
 	town.lamp(Vector3(-1.2,4.7,-5.0),"ffcf90",.75,2.8)
