@@ -2647,6 +2647,15 @@ def check(d):
     assert by_id['LN004']['rows'][13][2]==by_id['LN004']['rows'][14][2]==26.43
     assert max(ramp_grades(by_id['LN051']['rows'][1:11]))<.20
     side=by_id['LN048']
+    wall97=by_id['N097-wall']
+    assert wall97['nodes'][0]==side['nodes'][0] and wall97['mouth']==1
+    assert side['rows'][1][5:7]==wall97['rows'][1][3:5]
+    assert wall97['rows'][1][5:7]==by_id['LN043']['rows'][1][3:5]
+    stairs97=np.array(wall97['rows'][1:])
+    assert wall97['steps']==23 and np.all(stairs97[1:-1,7]==1)
+    rises=np.diff(stairs97[:-1,2])
+    assert min(rises)>.12 and max(rises)<.18
+    assert stairs97[-1,2]==stairs97[-2,2] and np.linalg.norm(stairs97[-1,:2]-stairs97[-2,:2])>.8
     strip=side['paved_strip']
     assert (strip['side'],strip['first'],strip['last'])==('right',2,9)
     ramp=np.array(side['rows'][1:10])
@@ -2792,7 +2801,7 @@ def check(d):
     rails=sh.union_all([sh.LineString(r['pts']) for r in base['rails']])
     # Only the below-grade corridor should cut the two rail axes.
     surfaces=[]
-    for key in ('LN048','LN043','LN017:0','LN017:1','side28','railpass:yard','railpass:apron','railpass:west','railpass:n',
+    for key in ('LN048','N097-wall','LN043','LN017:0','LN017:1','side28','railpass:yard','railpass:apron','railpass:west','railpass:n',
                 'railpass:under','railpass:s','road73:rail'):
         e=by_id[key]
         if 'junction' in e:surfaces.append(sh.Polygon(e['junction']))
@@ -3058,7 +3067,7 @@ def check(d):
                   'LN058':3,'LN060':3,'LN120':3,'w751921469':3,'road35:park':3,
                   'paving-sign':3,'paving-cross-back':3,'paving-west':3,'paving-return':3,'paving-offset':3,
                   'w680493171-0':3,'road84:plaza':3,'road63:quay':5,'LN007':3,'road86':3,'road86:east':3,'road85:mid':3,'road79:alley':3,'road81:coast':3,
-                  'road49:0':3,'road51:0':3,'side28':3,'LN048':3,'LN017:1':3,'road73:rail':4,'road88:east':3,'osm_1033108545.0:11':3,'rail:approach':3,
+                  'road49:0':3,'road51:0':3,'side28':3,'LN048':4,'LN017:1':3,'road73:rail':4,'road88:east':3,'osm_1033108545.0:11':3,'rail:approach':3,
                   'road80:west':3,'road80:gate':3}
         expected.update({'osm_890077'+k:3 for k in ('581.0:0','581.0:1','581.0:3','582.0:2',
                                                    '587.0:0','587.0:1','587.0:2','587.0:3','587.0:5')})

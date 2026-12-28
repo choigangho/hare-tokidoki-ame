@@ -47,7 +47,13 @@ def fit(g,nodes):
     # N097 h180/h225: the south margin has its own stair. Fit the
     # visible nosings along that bank, leaving the wall-side ramp intact.
     rows=road['rows']
+    rows[1]=s(*road["junction"][:2],rows[1][2])
     bank=np.array(rows[1:11])[:,3:5]
+    # Ease the wall back from the north stair without moving the south nosings.
+    wall=[(343.065,181.137),(342.650,181.11),(342.26,181.032),
+          (341.90,180.923),(341.553,180.815),(341.21,180.68)]
+    for i,point in enumerate(wall,2):
+        rows[i][5:7]=list(point)
     stations=[1.139,2.065,2.922,3.850,4.884,5.714,6.965,8.350]
     levels=[13.297,13.452,13.600,13.734,13.862,13.993,14.122,14.252]
     for i,(t,h) in enumerate(zip(stations,levels,strict=True),2):

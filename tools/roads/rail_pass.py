@@ -22,10 +22,28 @@ def connect(g):
         g.edges.append(e)
         return e
     top=junction(g,[346.15,179.92,13.16],
-        [[344.55,178.60],[344.04,181.66],[345.51,182.45],[347.91,181.37],
-         pos(1.18,-14.95),pos(-1.23,-14.95)],'N097 / GSI 2221 crest, margins estimated')
+        [[344.55,178.60],[343.46,181.13],[344.93,181.92],[347.91,181.37],
+         pos(1.18,-14.95),pos(-1.23,-14.95)],'N097 / GSI 2221 crest, margins estimated',[0,1,2,4])
     top(west,0,[r for r in west['rows'] if r[0]<344.15],west['nodes'][1])
     top(east,2,[reverse(r) for r in reversed(east['rows']) if r[1]>182.35],east['nodes'][0])
+    # N097 h000/h045, N094 h000: flared foot at the gutter, then
+    # parallel cheek walls. End on the upper sill west of B2511.
+    north=add('N097-wall')
+    origin=np.array([344.195,181.525])
+    forward=np.array([-.474,.8805])
+    across=np.array([.8805,.474])
+    def wall(d,left,right,z,k=1):
+        c=origin+forward*d
+        return section(c-left*across,c+right*across,z,k)
+    landing=[wall(.32,.737,.715,13.29),wall(.59,.685,.638,13.44),
+             wall(.85,.644,.608,13.60)]
+    # Above the drain, interpolate the obscured run to the DEM terrace.
+    for i in range(1,21):
+        u=i/20
+        landing.append(wall(.85+4.82*u,.644-.056*u,.608-.115*u,13.60+3.39*u))
+    landing.append(wall(6.53,.588,.493,16.99,0))
+    top(north,1,landing,pin(landing[-1]))
+    north.update(steps=23,source='field: N097/N094 north stair, DEM1 terrace. Count, rise, width and sill estimated')
     # N122: two groups below the top flight, with clear breaks at the
     # tree and at the post. Keep the west wall and east frontage separate.
     rows=[]
