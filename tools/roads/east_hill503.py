@@ -57,11 +57,18 @@ def fit(g,nodes):
     # The narrow projecting island at 496.42 separates a through lane
     # from a much steeper blind stair. Never weld their northern ends.
     p=cut(484.27,389.03,482.77,387.80,36.16)
-    q=cut(495.69,371.63,493.57,371.32,32.64)
-    road(west,west['rows'][:146]+[p]+run([p,
-        cut(486.65,385.61,484.31,385.47,35.75),
-        cut(490.34,379.50,488.12,379.23,34.78),
-        cut(493.42,374.39,490.57,375.22,33.82),q],[0,3,9,15,22]))
+    # The south bank turns at y375.22. The opposite turn lies another
+    # two metres down the lane. Pair the lips across each straight
+    # section; keep the diagonal into the shared landing level.
+    q=cut(494.94,372.54,493.574,371.323,32.64)
+    # The last automatic step ended 2 cm before the right end of p,
+    # reversing the centreline. Put its riser at the surveyed cut.
+    p[7]=1
+    road(west,west['rows'][:145]+[p]+run([p,
+        cut(486.646,385.614,484.903,384.49,35.54),
+        cut(490.34,379.50,488.636,378.388,34.75),
+        cut(492.257,376.312,490.574,375.22,34.10),
+        cut(493.419,374.39,491.54,373.966,33.79),q],[0,4,9,13,15,22]))
     p=cut(496.66,370.99,498.40,372.14,32.64)
     q=cut(488.47,385.50,490.16,386.15,39.04)
     road(spur,run([p,cut(494.39,373.98,495.75,375.15,34.37),

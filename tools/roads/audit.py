@@ -1135,6 +1135,16 @@ def check_hill503(by):
     assert link['nodes'][1]==south['nodes'][0]==climb['nodes'][0]
     assert north['nodes'][1]==east['nodes'][0]==climb['nodes'][1]
     assert spur['rows'][-1][:3]==[489.105,386.315,39.04]
+    through=by['house461:east']
+    assert set(through['nodes'])&set(spur['nodes'])=={spur['nodes'][0]}
+    run=np.asarray(through['rows'])
+    start,=np.flatnonzero(np.all(run[:,:2]==[483.52,388.415],axis=1))
+    assert run[start,7] and np.all(np.diff(run[start-1:start+2,0])>0)
+    run=run[start:]
+    assert run[1:,7].sum()==22 and np.all(run[-3:,2]==32.64)
+    check_tread_skew(run,28)
+    # Near-parallel arms must not touch beyond the shared landing.
+    assert sh.union_all(bands(through)[1:-1]).disjoint(sh.union_all(bands(spur)[1:]))
     panels=[]
     for e in edges:
         if 'junction' in e:panels.append(sh.Polygon(e['junction']))
