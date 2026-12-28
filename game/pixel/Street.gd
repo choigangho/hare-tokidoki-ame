@@ -743,17 +743,24 @@ func dress(node: MeshInstance3D,clip: String) -> void:
 	node.material_override = mat
 	node.mesh = mat.get_meta("quad")
 
+# 찍을 때는 화면에 나올 수 없는 다른 가게 사람의 그림을 들고 있지 않는다. 다시 보이면 그 자리에서 읽는다. 두 벌을 함께 찍으면 램이 모자라서다.
+func unseen(node: MeshInstance3D) -> bool:
+	if host and host.is_ancestor_of(node):
+		return false
+	return not node.is_visible_in_tree() or eye.to_local(node.global_position).z>(2. if node.material_override else 1.2)
+
 # 보는 자리에 맞춰 여러 방향으로 그려 둔 그림 가운데 하나를 고르고, 동작을 한 칸씩 넘긴다.
 func pose(node: MeshInstance3D,now: float) -> void:
 	var inside := node.get_parent()!=street
-	if inside and node.material_override and node.global_position.distance_to(eye.position)>(15. if filming else 27.):
+	var off := inside and filming and unseen(node)
+	if inside and node.material_override and (off or node.global_position.distance_to(eye.position)>(15. if filming else 27.)):
 		# 멀어진 가게 안 사람은 그림을 내려놓는다. 다가가면 다시 불러온다
 		node.material_override = null
 		node.mesh = null
 		skins.erase("p_"+node.get_meta("worn"))
 		node.set_meta("worn","")
 	if node.get_meta("worn","")!=node.get_meta("clip"):
-		if inside and node.global_position.distance_to(eye.position)>(10.5 if filming else 22.):
+		if off or inside and node.global_position.distance_to(eye.position)>(10.5 if filming else 22.):
 			return
 		if ready_(node.get_meta("clip")):
 			dress(node,node.get_meta("clip"))
@@ -805,7 +812,7 @@ func refresh() -> void:
 		var to := eye.position-node.global_position
 		node.global_rotation = Vector3(0,atan2(to.x,to.z),0)
 	for node in cast:
-		if node.is_visible_in_tree():
+		if node.is_visible_in_tree() or node.material_override:      # 방이 감춰진 사람도 들고 있던 그림은 내려놓게
 			pose(node,now)
 	for node in cloths:
 		node.rotation.y = node.get_meta("turn")+.16*roundf(2.*sin(floorf(now*6.)/6.*2.3+node.position.x))/2.
@@ -852,8 +859,9 @@ func _process(delta: float) -> void:
 	refresh()
 
 # 가게 안에 들어와 있으면, 벽 너머라 보일 수 없는 다른 가게의 방은 그리지 않는다(같은 줄의 모든 가게와, 건너편에서 아홉 걸음 넘게 비낀 가게).
+var host: Node3D = null      # 지금 들어와 있는 가게
 func rest() -> void:
-	var host: Node3D = null
+	host = null
 	for shop in shops:
 		var r: Vector3 = shop.to_local(eye.position)
 		if r.z<-1.2 and shop.covers(r):
