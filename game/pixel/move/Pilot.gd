@@ -125,6 +125,14 @@ func tick(delta: float) -> void:
 			if s.z<-.38: walking.append("W")
 			for k: String in walking: key(k,true)
 			return
+		if w.begins_with("scene:"):        # scene:이름,도  그쪽에 선 상대와 그 장면을 처음부터
+			var n: Node3D = game.nagi; var said := w.substr(6).split(","); var name := said[0]; var a := deg_to_rad(float(said[1])); var f: Node3D = null
+			for o: Node3D in game.foes: if not o.beaten and not o.big: f = o; break
+			if n.state!="free" or not f: return
+			var way := Vector3(sin(a),0,cos(a)); f.state = "free"; f.duel = {}
+			f.position = n.position+way*n.Bout.value(n.Bout.said(name).gap,0.); f.yaw = a+PI
+			n.yaw = a+deg_to_rad(n.Bout.value(n.Bout.said(name).yaw,0.))
+			n.Bout.new().begin(game,f,name); next(); return
 		if w=="old": game.nagi.calm = false; next(); continue
 		if w=="win" or w=="calm":
 			if extra(w): continue

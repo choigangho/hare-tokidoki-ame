@@ -192,14 +192,15 @@ func _process(delta: float) -> void:
 	frozen = maxf(0.,frozen-delta)
 	var d := 0. if frozen>0. else delta*slow
 	for k: String in beat: beat[k] -= d
-	over.calm_to = 1. if slow<.6 and slow_for>0. and cam.shots.is_empty() else 0.      # 마무리에서는 호박색이 바래지 않게
+	over.calm_to = 1. if slow<.6 and slow_for>0. and cam.shots.is_empty() else (.55 if nagi.bout and nagi.bout.s.get("still",false) else 0.)      # 마무리에서는 호박색이 바래지 않게
 	order(d)
 	if nagi.state!="ride": nagi.step(d)
 	scooter.tick(d)
 	loose.tick(d)
 	life.tick(d)
 	nagi.show_head(not (first and riding))
-	for f in foes: if f.state!="out": f.step(d)
+	var hush: bool = nagi.bout and nagi.bout.s.get("still",false)      # 멈춘 시간: 맞붙은 둘만 움직인다
+	for f in foes: if f.state!="out": f.step(d if not hush or f.state=="cine" or f==nagi.bout.f else d*.03)
 	apart()
 	nagi.apron.tick(d)
 	fx.tick(d,delta,cam.position)

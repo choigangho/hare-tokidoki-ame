@@ -9,6 +9,7 @@ extends RefCounted
 ##   touch  [시작, 끝, 누구, 손, 상대 뼈]     그동안 손을 그 뼈에 갖다 댄다
 ##   on     [초, 무엇, …]                    hit 뼈,뼈,세기 / guard 뼈 / air / slow 빠르기,길이 / ground / third / end
 const Moves := preload("res://pixel/move/Moves.gd")
+const Acts := preload("res://pixel/move/Acts.gd")      # 장면째 짠 합
 const N := {
 	"rest":{},
 	"walk":{"hip":[0,.88,.05],"lf":[.12,0,.24],"rf":[-.12,.05,-.22],"rt":[.4,-.2,0]},
@@ -162,11 +163,16 @@ var gap0 := 1.
 var yaw0 := 0.
 var ending := false
 var side := Vector3.RIGHT
+var left := Vector3.LEFT       # axis 의 왼쪽
+var hung: Node3D               # 멈춘 시간 속에 떠 있는 사람
+var walking := {}
+
+static func said(what: String) -> Dictionary: return LIST[what] if LIST.has(what) else Acts.LIST[what]
 
 static func bake(what: String) -> Dictionary:
 	if made.has(what): return made[what]
-	var s0: Dictionary = LIST[what]; var got := {}
-	got.n = track(s0.n,N,Moves.REST); got.f = track(s0.f,F,Moves.GUARD)
+	var s0: Dictionary = said(what); var got := {}
+	got.n = track(s0.n,N.merged(Acts.N),Moves.REST); got.f = track(s0.f,F.merged(Acts.F),Moves.GUARD)
 	got.on = s0.on.duplicate(); got.on.sort_custom(func(a: Array,b: Array) -> bool: return a[0]<b[0])
 	made[what] = got
 	return got
@@ -174,7 +180,7 @@ static func bake(what: String) -> Dictionary:
 static func value(keys: Array,x: float) -> float:
 	var i := 0
 	while i<keys.size()-1 and keys[i+1][0]<=x: i += 1
-	if i==keys.size()-1: return keys[i][2]
+	if i==keys.size()-1 or x<=keys[0][0]: return keys[i][2]
 	return lerpf(keys[i][2],keys[i+1][2],Moves.bend(keys[i+1][1],clampf((x-keys[i][0])/(keys[i+1][0]-keys[i][0]),0.,1.)))
 
 static func choose(f_: Node3D,back: bool) -> String:
@@ -185,13 +191,14 @@ static func choose(f_: Node3D,back: bool) -> String:
 	return ["hold","behind","walkin"][(last-1)%3]
 
 func begin(g: Node3D,foe: Node3D,what: String,from := 0.) -> void:
-	if foe.duel.size(): what = foe.duel.name; piece = foe.duel.piece; from = LIST[what].link[piece-1][2]
-	game = g; n = g.nagi; f = foe; name = what; s = LIST[what]; t = from; t0 = from; f.duel = {}
+	if foe.duel.size(): what = foe.duel.name; piece = foe.duel.piece; from = said(what).link[piece-1][2]
+	game = g; n = g.nagi; f = foe; name = what; s = said(what); t = from; t0 = from; f.duel = {}
 	var u := f.position-n.position; u.y = 0.
 	axis = u.normalized() if u.length()>.05 else n.ahead()
 	gap0 = clampf(u.length(),.7,3.4)-value(s.gap,t)*wide(); at = n.position-axis*value(s.walk,t)
 	yaw0 = angle_difference(atan2(axis.x,axis.z)+deg_to_rad(value(s.yaw,t)),n.yaw)
 	side = axis.cross(Vector3.UP); if side.dot(g.cam.position-n.position)<0.: side = -side
+	left = Vector3.UP.cross(axis)
 	n.side_on = side
 	for w: Node3D in [n,f]:
 		w.state = "cine"; w.stop = 0.; w.speed = Vector3.ZERO; w.knock = Vector3.ZERO; w.jolt = 0.
@@ -203,6 +210,43 @@ func begin(g: Node3D,foe: Node3D,what: String,from := 0.) -> void:
 	while piece<s.link.size() and s.link[piece][0]<t: piece += 1
 	n.bout = self; n.rival = f
 	n.cine = {"run":step}
+	if s.has("hang"): hang()
+	if s.has("cam"): film()
+
+## 정해 둔 눈 자리로 찍는다. 눈이 벽 속이면 평소 눈 그대로 둔다
+func film() -> void:
+	for k: Array in s.cam:
+		if k[0]>=t and game.yard.push(spot(k,2),.15)[1]!=Vector3.ZERO: return
+	game.cam.shots.clear()
+	game.cam.shot(99.,func(_x: float) -> Array:
+		var i := 0
+		while i<s.cam.size()-1 and s.cam[i+1][0]<=t: i += 1
+		var a: Array = s.cam[i]; var b: Array = s.cam[mini(i+1,s.cam.size()-1)]
+		var x := 0. if b[1]=="cut" or b==a else Moves.bend(b[1],clampf((t-a[0])/(b[0]-a[0]),0.,1.))
+		var c: float = game.clock
+		var sway := Vector3(sin(c*1.7),sin(c*2.3+1.),sin(c*1.3+2.))*.012
+		return [spot(a,2).lerp(spot(b,2),x)+sway,spot(a,5).lerp(spot(b,5),x)+sway*.6,lerpf(a[8],b[8],x)])
+
+func spot(k: Array,i: int) -> Vector3: return at+axis*k[i]+Vector3(0,k[i+1],0)+left*k[i+2]
+
+func hang() -> void:
+	for o: Node3D in game.foes:
+		if o!=f and not o.beaten and not o.big and o.state in ["free","act"]: hung = o
+	if not hung: return
+	if game.turn==hung: game.turn = null
+	hung.state = "cine"; hung.speed = Vector3.ZERO; hung.knock = Vector3.ZERO; hung.puppet.extra = Vector3.ZERO; hung.puppet.hold(0.)
+	hung.position = at+axis*s.hang[0]+Vector3(0,s.hang[1],0)+left*s.hang[2]; hung.yaw = atan2(axis.x,axis.z)+.5
+	hung.puppet.pose = Moves.track_one(F.merged(Acts.F)["soar"],Moves.GUARD)
+
+## 걷거나 뛰는 동안은 자세 대신 걸음
+func pace(w: Node3D,who: String,keys: Array) -> void:
+	for k: Array in s.get("feet",[]):
+		if k[2]==who and t>=k[0] and t<k[1]:
+			if k[3]=="walk": w.puppet.walk(k[4],.12)
+			else: w.puppet.use(k[3],.1,k[4])
+			walking[who] = true; return
+	if walking.get(who,false): walking[who] = false; w.puppet.hold(.12)
+	Moves.sample(keys,t,w.puppet.pose)
 
 func wide() -> float: return 1. if f.size<1.1 else 1.12
 
@@ -217,14 +261,17 @@ func step(d: float) -> void:
 	n.yaw = atan2(axis.x,axis.z)+deg_to_rad(value(s.yaw,t))+yaw0*since
 	n.position = Vector3(here.x,n.position.y,here.z); n.position.y = n.floor_y()
 	if not ending and not loose:
-		var there := here+axis*(value(s.gap,t)*wide()+gap0*since)
-		f.position = Vector3(there.x,f.position.y,there.z); f.position.y = f.floor_y()
-		f.yaw = lerp_angle(f.yaw,atan2(-axis.x,-axis.z),1.-exp(-d*14.))
-		Moves.sample(b.f,t,f.puppet.pose)
+		var way := axis.rotated(Vector3.UP,deg_to_rad(value(s.round,t))) if s.has("round") else axis
+		var there := here+way*(value(s.gap,t)*wide()+gap0*since)
+		f.position = Vector3(there.x,f.position.y,there.z); f.position.y = f.floor_y()+(value(s.lift,t) if s.has("lift") else 0.)
+		if s.has("flip"): f.puppet.extra = Vector3(deg_to_rad(value(s.flip,t)),0,0)
+		f.yaw = lerp_angle(f.yaw,atan2(-way.x,-way.z),1.-exp(-d*14.))
+		pace(f,"f",b.f)
 		for w: Node3D in [n,f]:                      # 벽에 닿으면 둘이 함께 밀린다
 			var p: Array = game.yard.push(w.position,w.wide*w.size)
 			if p[1]!=Vector3.ZERO: at += (p[0]-w.position)*Vector3(1,0,1)
-	Moves.sample(b.n,t,n.puppet.pose)
+	pace(n,"n",b.n)
+	if hung: hung.position.y -= d*.05; hung.yaw += d*.03
 	hands()
 	if third: come(d)
 	if s.has("trail") and t>s.trail[0] and t<s.trail[1]:
@@ -279,7 +326,11 @@ func event(e: Array) -> void:
 			var way := axis if name!="behind" else (axis+side*-.35).normalized()
 			big_hit(f.heart() if name!="behind" else f.puppet.spot("Head"),way)
 			f.take("blow",way,999.,.14)
-			game.slowly(.25,.4)
+			if not s.get("quick",false): game.slowly(.25,.4)
+		"toss":      # 어깨 너머로 던져진다
+			ending = true; f.state = "free"; f.hp = 0.; f.beaten = true
+			var flip: Vector3 = f.puppet.extra; f.fly(axis*float(e[2])+Vector3(0,e[3],0),Vector3(5.5,1.2,.6),0.); f.puppet.extra = flip
+			game.sound("whoosh",f.position,0.,.7); game.shake(.25)
 		"worn":
 			f.hp = minf(f.hp,f.full*.3); f.state = "free"; f.play("reel",.3); f.open = 6.; n.rival = null
 
@@ -310,6 +361,8 @@ func leave() -> void:
 	for w: Node3D in [n,f]:
 		for k: String in ["l","r"]: w.puppet.reach[k][1] = 0.
 	if third: third.state = "free"; third = null
+	if hung: hung.state = "free"; hung.fly(axis*2.5,Vector3(.6,0,0),0.); hung = null
+	if s.has("cam") and game.cam.shots.size(): game.cam.done()
 	if f.state=="cine": f.state = "free"
 	n.bout = null; n.state = "free"; n.speed = Vector3.ZERO; n.linger = 1.
 	if not loose: n.rival = null

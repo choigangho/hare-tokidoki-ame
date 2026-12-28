@@ -1,0 +1,1 @@
+H at:-14,-6,60.6,90 .1 foes:3,0 .3 scene:blind,90 4.4 .3 end

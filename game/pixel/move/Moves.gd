@@ -223,6 +223,10 @@ static func sample(keys: Array,t: float,into: PackedFloat32Array) -> void:
 	var x := bend(keys[i+1][1],clampf((t-keys[i][0])/(keys[i+1][0]-keys[i][0]),0.,1.))
 	for k in into.size(): into[k] = lerpf(a[k],b[k],x)
 
+static func track_one(said: Dictionary,base: Dictionary) -> PackedFloat32Array:
+	var d := base.duplicate(); d.merge(said,true)
+	return still(d)
+
 static func still(said: Dictionary) -> PackedFloat32Array:
 	var p := PackedFloat32Array(); p.resize(Puppet.WIDE)
 	Puppet.fill(p,Puppet.STAND); Puppet.fill(p,said)

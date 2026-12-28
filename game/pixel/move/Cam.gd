@@ -19,6 +19,8 @@ var inside := 0.
 func shot(life: float,run: Callable,real := false) -> void:
 	shots.append({"life":life,"run":run,"t":0.,"real":real})
 
+func done() -> void: shots.clear(); back = .55; from = transform; from_fov = fov
+
 func tick(slow: float,delta: float) -> void:
 	clock += delta
 	trauma = maxf(0.,trauma-delta*1.9)
