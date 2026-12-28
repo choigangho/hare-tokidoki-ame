@@ -428,10 +428,12 @@ func west_end() -> void:
 		lamp(Vector3(WEST-1.7,7.3,z),"66cfff",.7,9.5)
 	lamp(Vector3(WEST-1.1,6.2,.4),"ff58a8",1.5,9.)
 	# 골함석 3층집: 서쪽 옆면과 위층
-	face("n_coin_side",Vector3(-28.6,10.5,NORTH-8.),Vector3.BACK,Vector3.DOWN,Vector2(8,10.5),Vector2(0,-3.5))
-	face("rooftile",Vector3(-28.9,10.7,NORTH+.3),Vector3.RIGHT,Vector3(0,.5,-1).normalized(),Vector2(9,5))
-	face("metal",Vector3(-28.9,10.72,NORTH-8.3),Vector3.BACK,Vector3.DOWN,Vector2(8.6,.3))
-	front("wall",-28.6,10.5,NORTH-.02,-1.,Vector2(8,3.5))
+	var corner := taken(-24.6,-1)      # 북쪽 모퉁이에 스스로 선 가게가 있으면 옛 집은 세우지 않는다
+	if not corner:
+		face("n_coin_side",Vector3(-28.6,10.5,NORTH-8.),Vector3.BACK,Vector3.DOWN,Vector2(8,10.5),Vector2(0,-3.5))
+		face("rooftile",Vector3(-28.9,10.7,NORTH+.3),Vector3.RIGHT,Vector3(0,.5,-1).normalized(),Vector2(9,5))
+		face("metal",Vector3(-28.9,10.72,NORTH-8.3),Vector3.BACK,Vector3.DOWN,Vector2(8.6,.3))
+		front("wall",-28.6,10.5,NORTH-.02,-1.,Vector2(8,3.5))
 	front("wall",-20.6,9.,NORTH-.02,-1.,Vector2(4.5,2.))
 	front("wall",-10.,9.,NORTH-.02,-1.,Vector2(56,2.))
 	# 남쪽 모퉁이의 콘크리트 집
@@ -441,8 +443,9 @@ func west_end() -> void:
 	crate("sign_v_hotel","metal",Vector3(-37.1,2.1,SOUTH+.75),.2,PI*.5,true)
 	for out: float in [-.8,.7]:
 		lamp(Vector3(-37.1+out,4.6,SOUTH+.9),"4effc8",1.1,6.)
-	crate("sign_v_game","metal",Vector3(-29.1,5.9,NORTH-1.1),.2,PI*.5,true)
-	lamp(Vector3(-30.,7.4,NORTH-1.1),"58b8ff",1.,6.)
+	if not corner:
+		crate("sign_v_game","metal",Vector3(-29.1,5.9,NORTH-1.1),.2,PI*.5,true)
+		lamp(Vector3(-30.,7.4,NORTH-1.1),"58b8ff",1.,6.)
 	crate("aircon","metal",Vector3(-36.8,.12,SOUTH+2.6),.36,-PI*.5)
 	loose("plant2",Vector3(-37.,0,SOUTH+1.5))
 	loose("bike_r",Vector3(-37.2,0,SOUTH+4.),false).rotation.y = -PI*.5
@@ -536,10 +539,11 @@ func flag(title: String,at: Vector3,turn_in: float) -> void:
 	cloths.append(node)
 
 func goods() -> void:
-	crate("vending","vending_side",Vector3(-27.45,0,NORTH-.02),.75)
-	crate("vending_red","vending_red_side",Vector3(-26.3,0,NORTH-.02),.75)
-	lamp(Vector3(-26.9,1.3,NORTH+1.1),"bfe4ff",.9,5.,true)
-	flag("flag_pink",Vector3(-28.9,0,NORTH+.35),.35)
+	if not taken(-24.6,-1):
+		crate("vending","vending_side",Vector3(-27.45,0,NORTH-.02),.75)
+		crate("vending_red","vending_red_side",Vector3(-26.3,0,NORTH-.02),.75)
+		lamp(Vector3(-26.9,1.3,NORTH+1.1),"bfe4ff",.9,5.,true)
+		flag("flag_pink",Vector3(-28.9,0,NORTH+.35),.35)
 	if not taken(-19.9,-1):
 		flag("flag_red",Vector3(-19.9,0,NORTH+.6),.2)
 	# 라멘집 앞: 천, 등, 접이 간판
