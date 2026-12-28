@@ -172,13 +172,25 @@ def parking(g,road,plan):
     bend=dict(id='road14:hotel',kind='찻길',layer=0,steps=0)
     # Under the hotel eave the long outer edge wraps around the short
     # corner of the parapet. Keep the 102.2 m sill level across its width.
-    inner=np.asarray(rows[101:])[:,5:7]
-    chain=np.r_[0,np.cumsum(np.linalg.norm(np.diff(inner,axis=0),axis=1))]
-    grade=PchipInterpolator([0,chain[6],chain[12],chain[-1]],[east[2],102.51,102.313,102.2])
-    for row,t in zip(rows[102:-1],chain[1:-1],strict=True):
-        row[2]=round(float(grade(t)),3)
+    def crossfall(edge,left,right):
+        heights=np.column_stack([left,right]).round(5).tolist()
+        edge['side_heights']=[[center[2],center[2]]]+heights
+        for row,pair in zip(edge['rows'][1:],heights,strict=True):
+            row[2]=round(sum(pair)/2,4)
+
     arm(bend,0,rows[102:],road['nodes'][1])
     bend['rows'][1]=east
+    # The door side passes HotelYard level marks at (84.8,262.8)
+    # and (84,257.4). It drops over 11.9 m, the inside over 3.65 m.
+    # Ease the inside corner into the flat top of the stone steps.
+    def profile(col,stations,levels):
+        bank=np.asarray(bend['rows'][1:])[:,col:col+2]
+        chain=np.r_[0,np.cumsum(np.linalg.norm(np.diff(bank,axis=0),axis=1))]
+        return PchipInterpolator(chain[stations],[east[2],*levels,bank_end])(chain)
+
+    bank_end=bend['rows'][-1][2]
+    crossfall(bend,profile(3,[0,4,9,16,-1],[102.70,102.62,102.39]),
+              profile(5,[0,4,10,15,-1],[102.607,102.342,102.234]))
     bend.pop('junction')
     elevations=[east[2],east[2],102.89,102.89,103.15,north[2],north[2],
                 103.30,103.20,103.09,102.96]
@@ -200,9 +212,13 @@ def parking(g,road,plan):
     park['rows'][1][2]=102.89
     # The parking lip meets the top of the ramp. Carry the actual
     # curved edge into the small infill instead of leaving a triangular pit.
-    park['paving']=[r[5:7]+[r[2]] for r in bend['rows'][1:]]+[
-        r[3:5]+[r[2]] for r in park['rows'][-2:0:-1]]
-    park['paving_center']=[77.5,259.55,102.56]
+    crossfall(park,[102.89,102.822,102.754,102.67,102.59,102.62],
+              [r[2] for r in park['rows'][1:]])
+    park['paving']=[r[5:7]+[h[1]] for r,h in zip(
+        bend['rows'][1:],bend['side_heights'][1:],strict=True)]+[
+        r[3:5]+[h[0]] for r,h in zip(
+            park['rows'][-2:0:-1],park['side_heights'][-2:0:-1],strict=True)]
+    park['paving_center']=[77.6,259.6,102.5]
     park['paving_sides']=[len(bend['rows'])-2]
     g.edges.extend([bend,park])
 

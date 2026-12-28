@@ -848,7 +848,7 @@ func run() -> void:
 		for i in ridge.rows.size():
 			path.append(tread_point(ridge,i,side))
 		for k in range(drive.size()-2,0,-1):
-			path.append(across(drive[k],1.0-side))
+			path.append(tread_point(by_id["road14:hotel"],k,1.0-side))
 		path.append(lab.point(drive[0]))
 		for k in range(-2,-14,-1):
 			path.append(across(approach_road[k],1.0-side))
@@ -860,7 +860,7 @@ func run() -> void:
 			path.reverse()
 	# F108: walk across the inside corner to the parking terrace as well.
 	var parking: Dictionary = by_id["F110:parking"]
-	var diagonal := PackedVector3Array([lab.point(drive[-1]),across(drive[-4],.99),
+	var diagonal := PackedVector3Array([lab.point(drive[-1]),tread_point(by_id["road14:hotel"],drive.size()-4,.99),
 			lab.point(parking.paving_center),lab.point(parking.rows[3])])
 	for direction in 2:
 		turns += 1

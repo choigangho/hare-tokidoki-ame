@@ -3572,13 +3572,22 @@ def check(d):
     assert bamboo['rows'][-1]==summit['rows'][0]
     forecourt,driveway,park=[by_id[k] for k in ('road14:hotel','road14','F110:parking')]
     assert forecourt['nodes'][0]==driveway['nodes'][1]==park['nodes'][0]
-    assert max(ramp_grades(forecourt['rows'][1:]))<.30
-    assert max(ramp_grades(park['rows'][1:]))<.10
+    # The curved drive and the parking strip have transverse fall.
+    # Test the rendered triangles and both shared lips at their own heights.
+    for edge,limit in [(forecourt,.22),(park,.10)]:
+        cuts=edge['rows'][1:]
+        heights=edge['side_heights'][1:]
+        assert max(ramp_grades(cuts,heights))<limit
+        assert np.allclose(np.mean(heights,axis=1),np.asarray(cuts)[:,2],atol=.0001,rtol=0)
+    assert forecourt['side_heights'][-1]==[102.2,102.2]
+    assert park['paving']==[r[5:7]+[h[1]] for r,h in zip(
+        forecourt['rows'][1:],forecourt['side_heights'][1:],strict=True)]+[
+        r[3:5]+[h[0]] for r,h in zip(park['rows'][-2:0:-1],park['side_heights'][-2:0:-1],strict=True)]
     assert max(ramp_grades(by_id['w958107797-west']['rows'][1:]))<.22
     lip=np.asarray(park['paving'])
     for a,b in zip(lip,np.roll(lip,-1,axis=0)):
         v=np.array([a,b])-park['paving_center']
-        assert np.linalg.det(v[:,:2])<0 and np.linalg.norm(np.linalg.solve(v[:,:2],v[:,2]))<.35
+        assert np.linalg.det(v[:,:2])<0 and np.linalg.norm(np.linalg.solve(v[:,:2],v[:,2]))<.24
     ring=np.asarray(forecourt['paving'])
     for a,b in zip(ring,np.roll(ring,-1,axis=0)):
         v=np.array([a,b])-forecourt['paving_center']
