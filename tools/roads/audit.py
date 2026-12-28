@@ -942,6 +942,14 @@ def check_shelf588(by):
 
 def check_hill626(by):
     climb,tail,porch,path=[by['hill626:'+k] for k in ('climb','tail','porch','path')]
+    school=np.array(by['osm_599997417.0:1']['rows'])[1:-1]
+    rise=np.array(by['osm_599997417.0:2']['rows'])[1:-1]
+    for rows,limit in ((school,.90),(rise,.69)):
+        for j in (3,5):
+            assert np.min(np.linalg.norm(rows[:,:2]-rows[:,j:j+2],axis=1))>limit
+    assert np.max(np.abs(np.diff(school[:,1])/np.diff(school[:,0])))<.15
+    for x,y in [(729.586,589.022),(729.695,590.373)]:
+        assert np.min(np.linalg.norm(rise[:,3:5]-[x,y],axis=1))<.01
     east,north=[by[f'osm_599997417.0:{i}'] for i in (2,3)]
     south=by['osm_665815456.0:2']
     assert east['nodes'][1]==porch['nodes'][0]==climb['nodes'][0]

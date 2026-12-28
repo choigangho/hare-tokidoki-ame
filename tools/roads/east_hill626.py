@@ -44,7 +44,22 @@ def fit(g,nodes):
     path=add('path',c,node(628.34,578.108,35.34),'비탈')
 
     # The east flight narrows to the 2221 strip west of the side entrance.
-    put(east,east['rows'][:133]+[
+    # The south edge steps in at the end of the building. Keep the walking
+    # line in the open half of the approach, then between the surveyed banks.
+    profile=east['rows']
+    throat=profile[:5]+[
+        section([731.12,588.772],[731.68,591.555],11.736),
+        section([729.586,589.022],[730.22,591.766],11.765,center=[729.96,591.015]),
+        section([729.695,590.373],[729.93,591.807],11.776)]
+    south_bank=[[682.50,598.27],[686.46,598.033],[706.85,593.70],[729.695,590.373]]
+    north_bank=[[682.60,599.85],[686.197,599.626],[709.799,594.712],[729.93,591.807]]
+    for row in profile[10:133]:
+        x=row[0]
+        shift=np.interp(x,[685.4,687.2,706.85,709.80,729.695],[.05,.155,.155,.10,.104])
+        l,r=x-shift,x+shift
+        throat.append(section([l,np.interp(l,*np.array(south_bank).T)],
+                              [r,np.interp(r,*np.array(north_bank).T)],row[2],row[7]))
+    put(east,throat+[
         cut(682.50,598.27,682.60,599.85,18.63),
         cut(679.80,598.44,679.89,600.01,18.83)]+flight([
         (679.80,598.44,679.89,600.01,18.83),

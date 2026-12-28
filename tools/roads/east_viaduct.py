@@ -70,9 +70,19 @@ def fit(g,nodes):
     # South of the long building, the centreline used to hug its eaves.
     court=[[753.72,585.37],[754.09,588.02],[757.53,587.412],
            [757.27,585.34],[756.98,584.99],[753.93,585.04]]
-    cap(nodes,school,court,2,school['rows'][:60]+[
-        s([762.90,584.83],[763.29,586.52],9.32),
-        s([759.50,585.19],[759.817,586.998],9.69)])
+    # The OSM stations approach within 13 cm of the north edge. Use
+    # their longitudinal profile only, between the two 2221 boundaries.
+    school_mouth=school['rows'][1]
+    assert school_mouth[3:7]==[789.34,581.58,789.57,583.48]
+    left_end,right_end=[759.50,585.19],[759.817,586.998]
+    lane=school['rows'][:2]
+    for row in school['rows'][2:]:
+        x=row[0]
+        if x<=763.29:break
+        t=(school_mouth[0]-x)/(school_mouth[0]-(left_end[0]+right_end[0])/2)
+        ends=(1-t)*np.array(school_mouth[3:7])+t*np.array(left_end+right_end)
+        lane.append(s(ends[:2],ends[2:],row[2]))
+    cap(nodes,school,court,2,lane+[s(left_end,right_end,9.69)])
     j=junction(g,nodes[yard],court,source)
     # The GSI line returns to the hillside at x=746. A short recess
     # between two buildings is separate from the through route.
