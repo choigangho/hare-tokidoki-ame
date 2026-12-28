@@ -14,7 +14,7 @@ const NORTH_ROW := [["n_coin",-28.6],["n_exchange",-20.6],["n_game",-10.],["n_to
 const SOUTH_ROW := [["rm_front",-28.6],["s_yosai",-23.6],["s_brick",-16.6],["s_kaban",-11.6],["s_sake",-4.6],["s_watch",.4],["s_oden",4.4],["s_candy",8.9],["s_yaki",14.9],["s_sake",20.4],["s_kaban",25.4],["s_watch",32.4],["s_oden",36.4]]
 const LANES := [[-16.1,-10.,-1.],[-20.6,-16.6,1.]]
 # 벽에 붙는 간판: 그림, 가운데 x, 아랫변 높이, 어느 쪽, 두께, 불빛 색(없으면 빈칸), 세기
-const FLAT := [["sign_coin",-23.2,3.62,-1,.16,"6fc8ff",.8],["sign_ramen",-25.95,2.78,1,.2,"ffb45e",.5],["sign_uta",-26.2,3.92,1,.12,"ffb45e",.4],
+const FLAT := [["sign_coin",-23.2,3.62,-1,.16,"6fc8ff",.8],
 	["sign_taiyaki",-18.35,2.98,-1,.16,"ffc04a",.8],["sign_tailor",-22.1,3.7,1,.12,"ff8a5a",.4],["sign_flower",-14.1,3.2,1,.14,"a8ff9a",.6],
 	["sign_game",-7.,3.2,-1,.18,"ff5fa8",1.3],["sign_toy",-1.25,3.2,-1,.16,"5effd0",.9],["sign_drug",4.,3.2,-1,.16,"8cff9a",.8],["sign_barber",9.,3.2,-1,.14,"cfe6ff",.6],["sign_book",14.,3.2,-1,.14,"7fb0ff",.5],["sign_record",19.5,3.2,-1,.16,"ff66c0",1.],["sign_kissa",24.7,3.2,-1,.14,"ffb45e",.7],["sign_fish",29.75,3.2,-1,.16,"60b0ff",1.],
 	["sign_bag",-8.1,3.2,1,.14,"ffe8c0",.5],["sign_sake",-2.1,3.2,1,.16,"ff9a5e",.8],["sign_watch",2.4,3.2,1,.12,"ffd060",.5],["sign_oden",6.6,3.2,1,.14,"ffb45e",.7],["sign_candy",11.9,3.2,1,.14,"ffc040",.8],["sign_yaki",17.65,3.2,1,.16,"ff7a48",.9],["sign_sake",22.9,3.2,1,.16,"ff9a5e",.8]]
@@ -90,7 +90,8 @@ func _ready() -> void:
 	west_end()
 	goods()
 	festive()
-	rain()
+	if "--rain" in OS.get_cmdline_user_args():
+		rain()
 	pack()
 	open_shops()
 	crowd()
@@ -248,39 +249,50 @@ func lamp(at: Vector3,tint: String,energy: float,reach: float,shadow := false) -
 	lit.append(l)
 	return l
 
+# 비가 갠 저녁. 해는 상점가 서쪽 입구 너머로 낮게 걸려 길 안쪽까지 길게 비춘다.
+const SUNWARD := Vector3(-1.,.235,-.40)
 func air() -> void:
 	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("1a1b38")
+	env.background_mode = Environment.BG_SKY
+	env.sky = Sky.new()
+	env.sky.sky_material = ShaderMaterial.new()
+	env.sky.sky_material.shader = load("res://pixel/sky.gdshader")
+	env.sky.sky_material.set_shader_parameter("sun",SUNWARD)
+	env.sky.radiance_size = Sky.RADIANCE_SIZE_32
+	env.sky.process_mode = Sky.PROCESS_MODE_QUALITY
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color.BLACK
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.glow_enabled = true
 	env.glow_intensity = .7
-	# 등불 둘레와 길 안쪽에 끼는 옅은 안개. 빛이 닿은 자리만 뿌옇게 떠오른다.
+	# 길 안쪽에 끼는 옅은 안개. 볕과 등불이 닿은 자리만 금빛으로 떠오른다.
 	env.volumetric_fog_enabled = "--no-fog" not in OS.get_cmdline_user_args()
-	env.volumetric_fog_density = .021
-	env.volumetric_fog_albedo = Color("c8ccff")
-	env.volumetric_fog_emission = Color("0a0c1c")
+	env.volumetric_fog_density = .016
+	env.volumetric_fog_albedo = Color("ffdcb4")
+	env.volumetric_fog_emission = Color("2a120c")
 	env.volumetric_fog_length = 48.
 	env.volumetric_fog_ambient_inject = 0.
+	env.volumetric_fog_sky_affect = .25
 	env.volumetric_fog_temporal_reprojection_enabled = true
 	env.glow_bloom = .02
-	env.glow_hdr_threshold = .74
+	env.glow_hdr_threshold = .8
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	for i in 7:
 		env.set_glow_level(i,[0.,.5,.8,.7,.35,0.,0.][i])
 	var node := WorldEnvironment.new()
 	node.environment = env
 	stage.add_child(node)
-	var moon := DirectionalLight3D.new()
-	moon.rotation_degrees = Vector3(-58,-62,0)
-	moon.light_color = Color("7c8cff")
-	moon.light_energy = .34
-	moon.light_cull_mask = 7
-	moon.shadow_enabled = true
-	moon.directional_shadow_max_distance = 60.
-	stage.add_child(moon)
+	var sun := DirectionalLight3D.new()
+	sun.look_at_from_position(SUNWARD,Vector3.ZERO)
+	sun.light_color = Color("ffa868")
+	sun.light_energy = 2.2
+	sun.light_volumetric_fog_energy = 1.1
+	sun.light_cull_mask = 7
+	sun.shadow_enabled = true
+	sun.shadow_bias = .04
+	sun.directional_shadow_max_distance = 60.
+	stage.add_child(sun)
 
 func ground() -> void:
 	skin("floor","wet")
@@ -493,13 +505,10 @@ func goods() -> void:
 	flag("flag_pink",Vector3(-28.9,0,NORTH+.35),.35)
 	flag("flag_red",Vector3(-19.9,0,NORTH+.6),.2)
 	# 라멘집 앞: 천, 등, 접이 간판
-	lamp(Vector3(-26.1,1.3,SOUTH-1.9),"ffae52",.9,6.,true)
-	for i in 4:
-		loose("lantern" if i%2==0 else "lantern_w",Vector3(-28.0+i*1.25,1.98,SOUTH-.42))
-	lamp(Vector3(-26.1,2.2,SOUTH-.9),"ff7a4a",.25,3.6)
+	lamp(Vector3(-26.6,1.3,SOUTH-1.9),"ffae52",.7,5.,true)
 	crate("standsign","metal",Vector3(-23.9,0,SOUTH-.75),.25,-PI*.5,true)
 	lamp(Vector3(-24.4,.7,SOUTH-.9),"ffc04a",.6,2.6)
-	crate("board","board",Vector3(-27.9,0,SOUTH-1.),.18,PI*.86,true)
+	crate("board","board",Vector3(-28.15,0,SOUTH-1.15),.18,PI*.8,true)
 	for k: Array in [[-23.1,0,"crate",.0],[-23.1,.375,"crate_g",.06],[-22.55,0,"crate",.1]]:
 		crate(k[2],k[2],Vector3(k[0],k[1],SOUTH-.3),.36,PI+k[3])
 	for k: Array in [["plant0",-21.6,SOUTH-.35],["plant1",-20.95,SOUTH-.4],["plant2",-16.1,SOUTH-.4],["plant0",-20.2,NORTH+.35],["plant1",-17.2,NORTH+.35],["plant2",-16.6,NORTH+.4],["plant0",-9.4,NORTH+.4],["plant2",-1.,SOUTH-.4],["plant1",6.,NORTH+.4],["plant0",7.,SOUTH-.4],["plant1",-30.,SOUTH+.3],["plant2",-30.7,SOUTH+.3],["plant0",22.8,NORTH+.4]]:
@@ -551,7 +560,7 @@ func festive() -> void:
 			var t := i/12.
 			var p := a.lerp(b,t)
 			p.y -= .85*4.*t*(1.-t)+.17
-			loose(["bulb_o","bulb_r","bulb_o","bulb_b"][(i+n)%4],p)
+			loose("bulb_o",p)
 		n += 1
 		lamp(Vector3(x+.75,4.7,.4),"ffbe70",.42,5.5)
 	var node := MeshInstance3D.new()
@@ -567,11 +576,15 @@ func open_shops() -> void:
 			var w := extent(item[0]).x
 			if d[0]<item[1] or d[0]>item[1]+w or item[0] not in holes:
 				continue
-			var h: Array = holes[item[0]]
+			var file := "res://pixel/shops/%s.gd"%String(d[2]).capitalize()
+			var kind: GDScript = load(file if ResourceLoader.exists(file) else "res://pixel/Shop.gd")
+			var own := "DOOR" in kind.get_script_constant_map()
+			var h: Array = kind.get_script_constant_map().DOOR if own else holes[item[0]]
 			var x: float = item[1]+(h[0]+h[2]*.5 if d[1]<0 else w-h[0]-h[2]*.5)
 			var shop := Node3D.new()
-			shop.set_script(load("res://pixel/Shop.gd"))
-			shop.setup(self,d[2],x,NORTH if d[1]<0 else SOUTH,float(d[1]),Vector2(h[2],h[3]),5.)
+			shop.set_script(kind)
+			shop.own = own
+			shop.setup(self,d[2],x,NORTH if d[1]<0 else SOUTH,float(d[1]),Vector2(h[2],h[3]),h[4] if own else 5.)
 			shops.append(shop)
 			break
 
@@ -680,6 +693,12 @@ func _process(delta: float) -> void:
 			for step: Vector3 in [Vector3(way.x,0,0),Vector3(0,0,way.z)]:
 				if open(eye.position+step):
 					eye.position += step
+				elif step.z!=0. and absf(way.z)>absf(way.x):
+					# 문설주나 탁자 귀에 걸리면 트인 쪽으로 스르르 비켜 간다.
+					for side: float in [.25,-.25,.5,-.5]:
+						if open(eye.position+step+Vector3(side,0,0)) and open(eye.position+Vector3(signf(side)*delta,0,0)):
+							eye.position.x += signf(side)*delta
+							break
 			eye.position.y = 1.6+.025*sin(clock*9.)
 		eye.rotation = Vector3(turn.y,turn.x,0)
 	for shop in shops:

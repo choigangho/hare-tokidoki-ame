@@ -21,14 +21,15 @@ def noise(x, y):
 
 
 def ramp(hexed):
-    """바탕색 하나에서 일곱 단을 뽑는다. 그늘은 푸른 쪽, 볕은 노란 쪽으로 조금씩 돈다."""
+    """바탕색 하나에서 일곱 단을 뽑는다. 그늘은 자줏빛 쪽, 볕은 노란 쪽으로 조금씩 돈다."""
     r, g, b = (int(hexed[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    m = .3 * r + .55 * g + .15 * b; r, g, b = ((m + (q - m) * .74) * w for q, w in ((r, .97), (g, .91), (b, .80)))      # 물 빠지고 볕에 익은 색
     h, s, v = colorsys.rgb_to_hsv(r, g, b)
     out = []
     for k in range(7):
         t = (k - 4) / 4.
         c = np.array(colorsys.hsv_to_rgb(h, min(1, s * (1 - .22 * t)), min(1, v * (1 + (.78 if t < 0 else .62) * t))))
-        c = c * (1 - .20 * max(0, -t)) + np.array([.16, .10, .28]) * .20 * max(0, -t) * (.4 + v)
+        c = c * (1 - .20 * max(0, -t)) + np.array([.17, .09, .13]) * .20 * max(0, -t) * (.4 + v)
         out.append(c + np.array([.05, .03, -.01]) * max(0, t))
     return (np.clip(out, 0, 1) * 255).astype(np.uint8)
 
@@ -314,6 +315,10 @@ def book(f, ends, face):
     a, b = ends[0][0], ends[1][0]; m = (a + b) / 2 + V(0, .05, .03)
     for sx in (-1, 1): f.limb(m + V(sx * .03, -.06, .0), m + V(sx * .03, .06, .02), .032, .032, "paper"); f.limb(m + V(sx * .036, -.06, .035), m + V(sx * .036, .06, .05), .034, .034, "bag")
 
+def pad(f, ends, face):         # 주문을 받아 적는 쪽지 묶음과 연필
+    a, b = ends[0][0], ends[1][0]; f.limb(a + V(.03, .0, .03), a + V(.03, .07, .05), .034, .034, "paper", push=.02); f.limb(b + V(0, -.05, .03), b + V(.02, .07, -.02), .006, .006, "stick", push=.04)
+def slip(f, ends, face): h = ends[1][0]; f.limb(h + V(0, .0, .02), h + V(0, -.12, .03), .026, .028, "paper", .3, 3, push=.03)
+
 # ---- 동작
 def idle(t): b = S_(t) * .004; return dict(hip=(.012, .918 + b, 0), side=.02, lean=.02 + b, blink=.90 < t < .97, look=.25 * keys(t, (0, 0), (.4, 0), (.5, 1), (.8, 1), (.9, 0)), hands=((-.225, .80 + b, .05), (.235, .80 + b, .04)), feet=((-.09, .075, .02), (.13, .075, -.02)))
 def walk(t, hold=(), swing=1.):
@@ -347,6 +352,17 @@ def toss(t):
     y = keys(t, (0, .0), (.16, 0), (.36, 1), (.44, 1.05), (.52, .55), (.62, 1.05), (.70, .5), (.80, .9), (.96, .05))
     return dict(hip=(0, .915 - .02 * (1 - y), 0), lean=.16 - .14 * min(1, y), nod=.36 - .22 * y, twist=.10 * y, look=.0, hands=((-.20, .98, .20), (.10, 1.10 + .24 * y, .24)), hold=[basket], blink=.24 < t < .28, mouth=1 if .5 < t < .72 else 0, pole=(.8, -.6, -.3))
 def stir(t): return dict(hip=(.01 * S_(t), .915, 0), lean=.13, nod=.38 + .03 * S_(t), hands=((-.20, .96, .16), (.10 + .055 * S_(t), 1.13 + .012 * S_(t, 2), .22 + .05 * S_(t, 1, .25))), hold=[ladle], blink=.5 < t < .55, look=keys(t, (0, 0), (.55, 0), (.66, -.6), (.84, -.6), (.95, 0)))
+def note(t):
+    """손님 쪽으로 몸을 기울여 듣고 받아 적는다"""
+    w = S_(t, 5) * (.15 < t < .8); return dict(hip=(.01 * S_(t), .905, 0), lean=.12, nod=.42 - .30 * keys(t, (0, 1), (.12, 0), (.8, 0), (.92, 1)), look=.25 * keys(t, (0, 1), (.15, 0), (.8, 0), (.92, 1)), hands=((-.05, 1.10, .27), (.03 + .018 * w, 1.15 + .010 * S_(t, 7), .27)), hold=[pad], blink=.44 < t < .49, mouth=1 if .86 < t < .96 else 0, pole=(.8, -.8, -.1))
+def pin(t):
+    """주문표를 뜯어 머리 위 줄에 집고 톡 튕긴다"""
+    u = keys(t, (0, 0), (.12, 0), (.36, 1), (.66, 1), (.86, 0)); q = keys(t, (0, 0), (.50, 0), (.60, 1), (.74, 0))
+    return dict(hip=(.0, .905 + .03 * u, .02 * u), lean=.10 - .06 * u, nod=.35 - .62 * u, twist=-.12 * u + .22 * q, hands=((-.06, 1.08 - .10 * u, .24), (.06 + .10 * q, 1.12 + .52 * u, .26 + .10 * u)), hold=[slip] if t < .54 else [], blink=.9 < t < .95, mouth=1 if .5 < t < .7 else 0, pole=(.8, -.6, -.1))
+def pluck(t):
+    """줄 끝까지 미끄러져 온 주문표를 떼어 들여다보고 고개를 끄덕인다"""
+    u = keys(t, (0, 0), (.10, 0), (.28, 1), (.36, 1), (.52, .25), (.84, .25), (.96, 0))
+    return dict(hip=(0, .915, 0), lean=.06, nod=.10 - .45 * u * (t < .42) + .30 * keys(t, (0, 0), (.42, 0), (.54, 1), (.86, 1), (.98, 0)) + .12 * max(0, S_(t, 5)) * (.62 < t < .8), hands=((-.22, .86, .14), (.05, 1.06 + .56 * u, .22 + .10 * u)), hold=[slip] if .30 < t < .9 else [], mouth=1 if .62 < t < .8 else 0, blink=.56 < t < .6, pole=(.8, -.6, -.1))
 def wipe(t): return dict(hip=(.03 * S_(t), .89, 0), lean=.26, nod=.34, side=.05 * S_(t), hands=((-.16, .90, .28), (.10 + .13 * S_(t), .925, .36 + .03 * S_(t, 2))), hold=[rag], blink=.4 < t < .46)
 def browse(t): h = keys(t, (0, 0), (.3, 0), (.45, 1), (.7, 1), (.85, 0)); return dict(hip=(.015 * S_(t), .918, 0), lean=.05 + .05 * h, nod=.20 + .10 * h, look=.35 * S_(t), hands=((-.225, .80, .05), (.18, .82 + .34 * h, .06 + .26 * h)), feet=((-.10, .075, .02), (.12, .075, -.03)), blink=.2 < t < .25)
 def read(t): return dict(hip=(.0, .918 + .003 * S_(t), 0), lean=.03, nod=.40, look=.12 * S_(t), hands=((-.08, 1.12, .27), (.08, 1.12, .27)), hold=[book], feet=((-.09, .075, .02), (.13, .075, -.02)), blink=.5 < t < .56, pole=(.7, -.8, -.1))
@@ -368,7 +384,8 @@ CAST = {
 # 이름: 사람, 동작, 장수, 빠르기, 방향 수
 CLIPS = {
     "chef_toss": ("chef", toss, 20, 12, 16), "chef_stir": ("chef", stir, 16, 9, 16), "mate_wipe": ("mate", wipe, 12, 11, 16),
-    "mate_bow": ("mate", bow, 16, 10, 16), "suit_eat": ("suit", eat, 20, 9, 16), "worker_drink": ("worker", drink, 16, 7, 16), "girl_eat": ("girl", eat, 20, 8, 16), "grandpa_sit": ("grandpa", sit_phone, 8, 5, 16), "student_talk": ("student", sit_talk, 16, 9, 16),
+    "mate_note": ("mate", note, 20, 10, 16), "mate_pin": ("mate", pin, 20, 12, 16), "chef_pluck": ("chef", pluck, 24, 11, 16),
+    "mate_bow": ("mate", bow, 16, 10, 16), "suit_eat": ("suit", eat, 20, 9, 16), "worker_drink": ("worker", drink, 16, 7, 16), "girl_eat": ("girl", eat, 20, 8, 16), "grandpa_sit": ("grandpa", sit_phone, 8, 5, 16), "student_talk": ("student", sit_talk, 16, 9, 16), "aunt_talk": ("aunt", sit_talk, 16, 7, 16),
     "suit_walk": ("suit", walk_um, 14, 14, 8), "aunt_walk": ("aunt", walk_bag, 14, 13, 8), "student_walk": ("student", walk_phone, 14, 13, 8), "coat_walk": ("coat", walk_um, 14, 14, 8), "worker_walk": ("worker", walk, 14, 14, 8), "girl_walk": ("girl", walk, 14, 15, 8), "grandpa_walk": ("grandpa", walk_um, 14, 10, 8),
     "girl_browse": ("girl", browse, 12, 6, 16), "coat_browse": ("coat", browse, 12, 5, 16), "grandpa_read": ("grandpa", read, 10, 4, 16), "student_read": ("student", read, 10, 4, 16), "clerk_idle": ("clerk", idle, 12, 6, 16), "clerk_bow": ("clerk", bow, 16, 9, 16), "aunt_browse": ("aunt", browse, 12, 5, 16), "worker_idle": ("worker", idle, 12, 6, 16), "suit_idle": ("suit", idle, 12, 6, 16),
 }

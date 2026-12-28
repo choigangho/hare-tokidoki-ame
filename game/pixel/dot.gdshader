@@ -2,6 +2,7 @@ shader_type spatial;
 // 도트 그림 한 장을 입은 면. 빛과 그림자를 점(1/96 m) 한가운데에서 셈해서, 한 점 안에서는 밝기가 갈리지 않는다.
 render_mode cull_disabled, specular_disabled;
 #include "res://pixel/fold.gdshaderinc"
+#include "res://pixel/dusk.gdshaderinc"
 uniform sampler2D art : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D glow : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_black;
 uniform vec2 dots = vec2(32.);
@@ -19,8 +20,6 @@ instance uniform vec4 push = vec4(0.);
 uniform float fine = 1.;
 uniform float shine = 1.25;
 uniform float blink = 0.;
-// 그늘에서 남는 바탕빛(푸른 밤)
-uniform vec3 night = vec3(.075, .082, .145);
 varying vec3 at;
 varying vec3 across;
 varying vec3 downward;
@@ -71,13 +70,13 @@ void fragment() {
 	float g = textureGrad(glow, uv, gx, gy).r;
 	if (blink > 0.) g *= step(.12, fract(sin(floor(TIME * 11.) * 12.99) * 437.5)) * .75 + .25;
 	ALBEDO = c.rgb;
-	EMISSION = c.rgb * night + c.rgb * g * shine;
+	EMISSION = c.rgb * SHADE + c.rgb * g * shine;
 	// 스스로 빛나는 점은 둘레 등불을 덜 받는다. 안 그러면 그림이 하얗게 날아간다.
 	ALBEDO *= 1. - g * .8;
-	// 멀어질수록 푸른 밤안개가 몇 단으로 끼운다.
+	// 멀어질수록 노을빛 공기가 몇 단으로 끼운다.
 	float far = clamp((length(VERTEX) - 16.) / 60., 0., 1.);
 	far = mix(floor(far * 8. + grid4(FRAGCOORD.xy)) / 8., far, fine);
-	EMISSION += vec3(.022, .026, .075) * far * (1. - g * .7);
+	EMISSION += HAZE * far * (1. - g * .7);
 	ROUGHNESS = 1.;
 }
 

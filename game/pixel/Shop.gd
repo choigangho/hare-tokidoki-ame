@@ -1,6 +1,7 @@
 extends Node3D
 ## 드나드는 가게 한 칸. 방은 앞면 바로 뒤에 진짜로 서 있고, 평소에는 그림 한 장 두께로 눌려 있다.
-## 다가가면 미닫이가 열리고, 눌린 그림이 뒤로 물러나며 물건을 제자리에 하나씩 남긴다. 화면을 가리거나 자리를 옮기지 않는다.
+## 다가가면 미닫이가 열리고, 걸어 들어간 만큼 눌린 그림이 뒤로 물러나며 물건을 제자리에 하나씩 남긴다.
+## 화면을 가리거나 자리를 옮기지 않는다. 자기만의 모양을 가진 가게는 shops/ 에 파일을 따로 두고 이것을 잇는다.
 ## 이 노드의 +z 가 거리 쪽, -z 가 안쪽이다.
 const LAYER := 8
 const STREET := 3
@@ -22,8 +23,9 @@ var cloths: Array[GeometryInstance3D] = []
 var swing: Array[Node3D] = []
 var spill: SpotLight3D
 var greeter: MeshInstance3D
-var say: MeshInstance3D
 var said := -1.
+var own := false       # 자기 파일(shops/)로 지은 가게인가
+var stride := 2.75     # 그림이 다 펼쳐질 때까지 걷는 거리(m)
 var hold := -1.        # 영상에서 문을 억지로 여닫을 때(-1이면 스스로)
 var near := false
 var far_glow: MeshInstance3D
@@ -45,10 +47,7 @@ func setup(owner_in: Control,trade_in: String,x: float,front: float,side_in: flo
 	town.lamp_layers = LAYER
 	leaf = wide*.5/ceilf(wide*.5/1.06)
 	var before := get_child_count()
-	if trade=="ramen":
-		ramen()
-	else:
-		common()
+	build()
 	town.pack()
 	for node in get_children().slice(before):
 		if node is GeometryInstance3D:
@@ -56,6 +55,7 @@ func setup(owner_in: Control,trade_in: String,x: float,front: float,side_in: flo
 			node.extra_cull_margin = 6.
 			skins.append(node)
 	doorway()
+	outside()
 	# 멀리서는 방을 세우지 않고 불 켜진 문간만 남긴다.
 	var haze := StandardMaterial3D.new()
 	haze.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -75,7 +75,7 @@ func setup(owner_in: Control,trade_in: String,x: float,front: float,side_in: flo
 	spill.spot_attenuation = .8
 	spill.light_color = Color(town.trades[trade].light)
 	spill.light_cull_mask = STREET
-	spill.shadow_enabled = trade=="ramen"
+	spill.shadow_enabled = own
 	spill.shadow_bias = .05
 	spill.light_volumetric_fog_energy = 1.4
 	add_child(spill)
@@ -90,8 +90,15 @@ func is_open() -> bool: return gap>.72
 func allows(p: Vector3) -> bool:
 	if p.z>-.35:
 		return absf(p.x)<leaf*(ease_door(gap))-.26
-	var end := -1.38 if trade=="ramen" or town.trades[trade].style=="bar" else -1.75
-	return absf(p.x)<wide*.5-(.35 if trade!="ramen" else .3) and p.z>maxf(end,-piston()+.45)
+	return p.z>-piston()+.45 and inside(p)
+
+func inside(p: Vector3) -> bool:
+	return absf(p.x)<wide*.5-.35 and p.z>(-1.38 if town.trades[trade].style=="bar" else -1.75)
+
+# 가게마다 다시 쓰는 자리: 방 짓기, 앞으로 나온 건물, 가게만의 움직임
+func build() -> void: common()
+func outside() -> void: pass
+func live(_delta: float,_at: Vector3) -> void: pass
 
 func ease_door(t: float) -> float:
 	# 뻑뻑하게 버티다가 드르륵 밀리고 끝에서 살짝 되튄다.
@@ -100,8 +107,7 @@ func ease_door(t: float) -> float:
 	return clampf(a+b*.965-.018*sin(clampf((t-.9)/.1,0.,1.)*PI),0.,1.)
 
 func piston() -> float:
-	var t := spread
-	return (deep+1.1)*(t*t*(3.-2.*t))
+	return (deep+1.1)*pow(spread,1.6)
 
 func tick(delta: float,at: Vector3) -> void:
 	var p := to_local(at)
@@ -114,12 +120,15 @@ func tick(delta: float,at: Vector3) -> void:
 	if hold>=0.:
 		wanted = hold>.5
 	elif wanted:
-		wanted = absf(p.x)<wide*.5+1.2 and p.z<3. and p.z>-deep
+		wanted = (absf(p.x)<wide*.5+.5 or p.z<0.) and p.z<3. and p.z>-deep
 	else:
-		wanted = absf(p.x)<leaf+.35 and p.z<2.2 and p.z>-deep
-	# 문이 먼저 열리고 방이 따라 펼쳐진다. 닫힐 때는 방이 먼저 눌리고 문이 닫힌다.
-	gap = move_toward(gap,1. if wanted or spread>.45 else 0.,delta/(.95 if wanted else 1.2))
-	spread = move_toward(spread,1. if wanted and gap>.5 else 0.,delta/(3.2 if wanted else 1.5))
+		wanted = absf(p.x)<leaf+.35 and p.z<2.6 and p.z>-deep
+	# 문은 스스로 열리지만, 그림은 내가 걸어 들어간 만큼만 깊어진다. 멈추면 멈추고 물러나면 다시 납작해진다.
+	gap = move_toward(gap,1. if wanted or spread>.04 else 0.,delta/(.95 if wanted else 1.2))
+	var step := clampf((1.45-p.z)/stride,0.,1.) if wanted and gap>.45 else 0.
+	spread = lerpf(spread,step,1.-exp(-delta*7.))
+	if absf(spread-step)<.0005:
+		spread = step
 	settle()
 	for i in cloths.size():
 		var w := exp(-pow(maxf(0.,absf(p.z-.05)-.12)*1.9,2.))
@@ -130,14 +139,11 @@ func tick(delta: float,at: Vector3) -> void:
 	for i in swing.size():
 		swing[i].rotation.z = .035*sin(town.clock*1.3+i*1.9)+.05*sin(town.clock*3.7+i)*gap*(1.-spread)
 	if greeter:
-		if said<0. and spread>.55:
+		if said<0. and spread>.72:
 			said = town.clock
-		elif said>=0. and spread<.05:
+		elif said>=0. and spread<.02:
 			said = -1.
-		var since: float = town.clock-said
-		say.visible = said>=0. and since>.25 and since<2.6
-		say.scale = Vector3.ONE*clampf((since-.25)*7.,.01,1.)
-		town.play(greeter,"mate_bow" if said>=0. and since<1.6 else "mate_wipe",since if said>=0. and since<1.6 else -1.)
+	live(delta,at)
 
 func settle() -> void:
 	var fold := Vector4(global_position.z+side*.12,side,piston(),0.)
@@ -224,74 +230,6 @@ func hang(at: Vector3,tint: String,energy: float,reach: float,shadow := false) -
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			skins.append(node)
 
-func ramen() -> void:
-	var w := 4.66
-	shell("rm_back","rm_left","rm_right","rm_floor","rm_ceil",w)
-	for z: float in [-.9,-2.,-3.1,-4.2]:
-		box("rm_beam","rm_beam",Vector3(0,tall-.17,z),.12,0.,0.,Vector2(w,.17))
-	# 카운터와 그 위
-	var cw := 3.8
-	var cx := -w*.5+cw*.5
-	town.face("rm_counter",Vector3(cx-cw*.5,1.,-2.15),Vector3.RIGHT,Vector3.DOWN,Vector2(cw,1.))
-	town.face("rm_countertop",Vector3(cx-cw*.5,1.,-2.77),Vector3.RIGHT,Vector3.BACK,Vector2(cw,.62),Vector2.ZERO,null,Vector2i(1,9))
-	town.face("rm_ledge",Vector3(cx-cw*.5,1.25,-2.77),Vector3.RIGHT,Vector3.DOWN,Vector2(cw,.25))
-	town.face("rm_ledge",Vector3(cx-cw*.5,1.25,-3.),Vector3.RIGHT,Vector3.BACK,Vector2(cw,.23),Vector2.ZERO,null,Vector2i(1,4))
-	town.face("rm_counter",Vector3(cx+cw*.5,1.,-2.15),Vector3.FORWARD,Vector3.DOWN,Vector2(.85,1.),Vector2.ZERO,null,Vector2i(12,1))
-	for k: Array in [["rm_set",-1.55,-2.6],["rm_set",.16,-2.6],["rm_set",1.02,-2.62],["rm_pitcher",-.72,-2.58],["rm_glass",-2.02,-2.42],["rm_glass",-.98,-2.36],["rm_glass",.78,-2.34],["rm_glass",1.44,-2.4],["rm_beer",-1.36,-2.5]]:
-		thing(k[0],Vector3(k[1],1.,k[2]),.06)
-	thing("rm_bowl",Vector3(-1.86,1.25,-2.88),.07)
-	thing("rm_bowl",Vector3(1.42,1.25,-2.9),.07)
-	steam(Vector3(-1.86,1.36,-2.86),Vector2(.4,.5),.45,3.)
-	steam(Vector3(1.42,1.36,-2.88),Vector2(.4,.5),.45,5.)
-	for x: float in [-1.92,-1.12,-.32,.5,1.24]:
-		thing("rm_stool",Vector3(x,0,-1.78),.05)
-	person("grandpa_sit",Vector3(-1.92,.19,-1.8),PI,.0)
-	person("worker_drink",Vector3(-1.12,.19,-1.8),PI-.05,.3)
-	person("girl_eat",Vector3(.5,.19,-1.8),PI+.12,.5)
-	person("suit_eat",Vector3(1.24,.19,-1.8),PI-.08,.1)
-	# 부엌
-	box("rm_stove","rm_steel",Vector3(-.62,0,-3.42),.5,0.,0.,Vector2(1.25,.875))
-	for k in 2:
-		var at := Vector3(-.88+k*.55,.875,-3.42)
-		box("in_pot","rm_steel",at,.42,0.,.04,Vector2(.44,.30))
-		var quad := PlaneMesh.new()
-		quad.size = Vector2(.4,.4)
-		var pool := MeshInstance3D.new()
-		pool.mesh = quad
-		pool.material_override = ShaderMaterial.new()
-		pool.material_override.shader = load("res://pixel/boil.gdshader")
-		pool.position = at+Vector3(0,.31,0)
-		add_child(pool)
-		steam(at+Vector3(0,.3,.05),Vector2(.95,1.35),.62,k*2.+1.)
-	person("chef_toss",Vector3(-.5,.14,-3.86),.06,.0)
-	greeter = person("mate_wipe",Vector3(.92,.0,-3.5),-.1,.4)
-	say = thing("rm_say",Vector3(.92,1.63,-2.45),0.)
-	box("rm_fridge","rm_ticket_side",Vector3(-1.92,0,-deep+.42),.6,0.,.0)
-	# 부엌 앞에 내린 판자와 나무패
-	box("rm_header","rm_beam",Vector3(0,2.02,-2.98),.05,0.,.0,Vector2(w,.73))
-	for i in 13:
-		var tag := thing("rm_tag%d"%i,Vector3(-2.02+i*.336,2.05,-2.93),.05,true)
-		tag.rotation.z = .03*sin(i*2.7)
-	# 들머리: 식권 기계, 우산통, 텔레비전
-	box("rm_ticket","rm_ticket_side",Vector3(2.0,0,-1.75),.5,-.0,.03)
-	thing("rm_umbrellas",Vector3(-2.02,0,-.42),.05)
-	thing("plant0",Vector3(2.0,0,-.5),.05)
-	box("rm_beam","rm_beam",Vector3(1.98,2.0,-2.45),.4,0.,.0,Vector2(.72,.04))
-	var tv := thing("rm_tv0",Vector3(1.98,2.04,-2.3),.04,true)
-	tv.rotation.y = -.3
-	var reel: Array = []
-	for i in 8:
-		reel.append("rm_tv%d"%i)
-	for i in 5:
-		reel.append("rm_tv7" if i%2 else "rm_tv0")
-	town.frames[tv] = [reel,6.]
-	town.lamp(Vector3(1.9,2.15,-1.95),"8fd0a0",.35,2.)
-	for k in 3:
-		hang(Vector3(-1.5+k*1.32,1.98,-2.15),"ffc98c",1.05,3.7,k==1)
-	town.lamp(Vector3(-.6,2.35,-3.9),"ffe2b0",1.25,3.6)
-	town.lamp(Vector3(1.1,2.3,-3.7),"ffd29a",.8,3.)
-	town.lamp(Vector3(0,2.3,-.8),"ffbd84",.7,3.6)
-
 func person(clip: String,at: Vector3,heading: float,start: float) -> MeshInstance3D:
 	var node: MeshInstance3D = town.actor(clip,at,heading,start)
 	return node
@@ -338,8 +276,9 @@ func doorway() -> void:
 			root.set_meta("way",-1. if i<n/2 else 1.)
 			movers.append(root)
 	town.stage = self
-	if trade=="ramen":
-		curtain("rm_noren",2.375,.5625,2.24,4)
+	curtains()
+
+func curtains() -> void: pass
 
 func curtain(title: String,w: float,h: float,top: float,parts: int) -> void:
 	var tool := SurfaceTool.new()

@@ -10,10 +10,10 @@ void fragment() {
 		vec3 f = texture(TEXTURE, UV).rgb;
 		vec2 e = (UV - .5) * vec2(1.05, 1.);
 		f *= 1. - smoothstep(.12, .62, dot(e, e) * 1.5) * .5;
-		// 어두운 곳은 푸르게, 밝은 곳은 따뜻하게
+		// 어두운 곳은 자줏빛으로, 밝은 곳은 볕에 익은 색으로
 		float l = dot(f, vec3(.3, .55, .15));
 		f = mix(f, f * f * (3. - 2. * f), .45);
-		f += mix(vec3(-.004, .0, .014), vec3(.02, .006, -.012), smoothstep(.05, .7, l));
+		f += mix(vec3(.0, .002, .010), vec3(.016, .006, -.010), smoothstep(.05, .7, l));
 		f += (fract(sin(dot(floor(UV * dots) + fract(TIME) * 61., vec2(12.9898, 78.233))) * 43758.5) - .5) * .014;
 		COLOR = vec4(f, 1.);
 	} else {

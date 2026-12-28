@@ -8,16 +8,16 @@ ROOT = Path(__file__).resolve().parents[2]
 ART = ROOT / "game/pixel/art"
 FONTS = ROOT / "game/assets/fonts"
 RAMPS = {
-    "k": "0b0a14 14131f 1e1d30 2a2b45",
-    "b": "1b2a4a 27406b 35608f 4f8bb5 7fbcd6 bfe8ee",
-    "t": "10282e 17434a 22666a 34918a 5fc4a8 a8ecc8",
-    "g": "14261f 1e4030 2f6240 4f8a4a 86b556 c8dc7a",
-    "v": "2a1b40 45285f 6b3a86 9a55ab cf82cc f2bfe6",
-    "r": "3a1024 6b1a34 a3283f d9434a f2765c ffb08a",
-    "p": "8a1f5c d12f7a ff5fa2",
-    "o": "5a2a1c 8f4a24 c9742e f0a63c ffd566 fff2b0",
-    "w": "231620 3b2428 5a3a35 7d5646 a37a5c c9a67e e6d0a6",
-    "s": "2e3040 45485a 646879 8a8f9a b4b8bb dcdfd8 f8f6ea",
+    "k": "0c090b 151012 201a1c 322a2c",
+    "b": "161c26 22303c 344a56 56727c 8ba3a2 c4cfc4",
+    "t": "14211f 20352f 335046 547666 8fa88c c6d0ac",
+    "g": "171c14 262f1e 3a4629 5b6638 8a8c4a bdb46c",
+    "v": "21171f 3a2631 573947 7c5562 a88086 d0b0a8",
+    "r": "24100e 45181a 74261f a23f2b c4683f e0a06c",
+    "p": "6b2430 a1403f d8785c",
+    "o": "43200f 75401b ab6727 d4933a ecbd62 f6e0a4",
+    "w": "1a110e 2e1d16 4a3022 6b4830 93694a bd9870 dcc49a",
+    "s": "26262a 3b3a3c 5a5651 7f786c a89f8c d0c6ae eee4cc",
 }
 
 

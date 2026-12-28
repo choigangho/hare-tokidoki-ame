@@ -54,37 +54,136 @@ def ramen_bowl(c, x, y):
     c.rect(x + 10.4, y - 10.4, 2.4, 3.2, "g1"); c.rect(x + 10.4, y - 10.4, T, 3.2, "g2"); c.specks(x + 10.4, y - 10.4, 2.4, 3, 5, -1)
 
 
+W, DOOR, PASS = 160, (78, 160, 52, 64), (8, 158, 42, 34)      # 앞면 너비, 문 자리, 거리로 난 주방 창
+
+
+def char(c, x, y, w, h, pitch=7):
+    """불에 그을려 까매진 삼나무 널. 세로로 갈라진 결에 붉은 속살이 비친다."""
+    plank(c, x, y, w, h, "w", 2, pitch)
+    for _ in range(int(w * h / 26)):
+        a, b, l = c.d.uniform(0, w - T), c.d.uniform(0, h), c.d.uniform(2, 16); l = min(l, h - b)
+        c.rect(x + a, y + b, T, l, c.d.choice(["w1", "w1", "k2", "w3", "o0"]))
+    for i in range(int(w // pitch) + 1):      # 못 자국
+        for j in range(8, int(h), 27): c.rect(x + i * pitch + 2, y + j, T * 2, T * 2, "k1"); c.shift(x + i * pitch + 2, y + j + T * 2, T, 5, -1)
+
+
+def post(c, x, y, w, h, k="w", lo=4):
+    """모를 죽인 굵은 기둥"""
+    c.rect(x, y, w, h, f"{k}{lo}")
+    for _ in range(int(w * h / 5)): c.shift(x + c.d.uniform(0, w - T), y + c.d.uniform(0, h - 3), T, c.d.uniform(2, 12), c.d.choice([-1, -1, 1]))
+    c.rect(x, y, T * 2, h, f"{k}{lo+2}"); c.rect(x + w - T * 2, y, T * 2, h, f"{k}{lo-2}"); c.rect(x + w - T * 4, y, T * 2, h, f"{k}{lo-1}")
+
+
 def front():
-    """앞면. 문간은 비워 뒤의 방이 그대로 보인다."""
-    import shops
-    c = Canvas(160, H, "w4", 21); mortar(c, 0, 0, 160, H, "w", 4)
-    window(c, 26, 26, 100, 46, 4, "o", "s5", "blind"); c.fade(0, 0, 160, 20, -1, 1.2, 0)
-    c.rect(26, 30, 8, 8, "r3"); c.rect(28, 32, 4, 4, "s6")
-    for x in (10, 142):     # 홈통과 전선관
-        c.rect(x, 0, 4, 136, "s3"); c.rect(x, 0, T * 2, 136, "s5"); c.rect(x + 3, 0, 1, 136, "s1")
-        for j in range(12, 136, 30): c.rect(x - 1, j, 6, 1.4, "s2"); c.rect(x - 1, j, 6, T, "s5"); c.drips(x - 1, j + 1.4, 6, 3, 12)
-    c.rect(0, 134, 160, 90, "w1"); plank(c, 0, 137, 160, 87, "w", 2, 7)
-    c.rect(0, 134, 160, 4, "w3"); c.rect(0, 134, 160, T * 2, "w5"); c.rect(0, 137.3, 160, 1, "k1"); c.fade(0, 138, 160, 14, -1, .9, 0)
-    x, y, w, h = OPEN
-    # 양옆 기둥과 가로대
-    for a in (x - 5, x + w):
-        c.rect(a, 138, 5, 86, "w3"); [c.shift(a + c.d.uniform(0, 4.6), c.d.uniform(138, 216), T, c.d.uniform(3, 9), c.d.choice([-1, 1, -1])) for _ in range(46)]
-        c.rect(a, 138, T * 2, 86, "w5"); c.rect(a + 4.3, 138, T * 2, 86, "w1"); c.fade(a, 206, 5, 18, -1, 0, 1); c.rect(a - .7, 218, 6.4, 6, "s3"); c.rect(a - .7, 218, 6.4, T, "s5")
-    # 왼쪽 세로 판, 오른쪽 차림표
-    c.rect(1, 146, 7, 64, "r1"); c.edge(1, 146, 7, 64, "r2", "k1"); c.text("らーめん", 4.5, 178, 6.4, "o4", 90, down=True)
-    c.rect(152, 146, 7, 44, "w5"); c.edge(152, 146, 7, 44, "w6", "w3")
-    for i, t in enumerate(("醤油", "味噌", "餃子", "塩")): c.text(t, 155.5, 152 + i * 11, 3.2, "r2", 20); c.text("八百円", 155.5, 156 + i * 11, 2, "k2", 20)
-    foot(c, 160); c.rect(x, y, w, h, None)
-    # 문 위 가로대와 그 위 유리창(살이 가는 창)
-    c.rect(x, y + 15, w, 3, "w3"); c.rect(x, y + 15, w, T * 2, "w5"); c.rect(x, y + 17.3, w, T * 2, "w1"); c.rect(x, y, w, 1.6, "w3"); c.rect(x, y, w, T, "w5")
-    for i in range(0, 133, 11): c.rect(x + i - (.6 if i else 0), y, 1.2, 15, "w3"); c.rect(x + i - (.6 if i else 0), y, T, 15, "w5")
-    c.rect(x, y + 7, w, 1, "w3"); c.rect(x, y + 7, w, T, "w5")
-    c.rect(x, y + h - 1.2, w, 1.2, "s3"); c.rect(x, y + h - 1.2, w, T, "s5")     # 문턱의 쇠 홈
-    c.save("rm_front")
+    """앞면. 문과 주방 창은 비워 뒤의 방이 그대로 보인다. 앞으로 나온 처마·2층·간판은 game/pixel/shops/Ramen.gd 가 세운다."""
+    c = Canvas(W, H, "w5", 21); mortar(c, 0, 0, W, 112, "w", 5); c.fade(0, 0, W, 26, -1, 1.2, 0); c.fade(0, 60, W, 50, -1, 0, .7)
+    for x, y, n in ((96, 18, 60), (30, 66, 30), (140, 40, 44)):      # 미장이 갈라진 금과 떨어져 나간 자리
+        for _ in range(n): c.rect(x, y, T, 1, "w2"); c.shift(x + T, y, T, 1, 1); y += 1; x += c.d.choice([-.7, -.33, 0, .33, .7])
+    for x, y, w, h in ((108, 84, 13, 8), (147, 66, 9, 12)):
+        c.rect(x, y, w, h, "w3"); c.rect(x + 1, y - 1, w - 3, 1, "w3"); [c.rect(x, y + j, w, T, "w5" if j % 3 else "w2") for j in range(h)]; c.rect(x, y, w, T, "w1")
+    for y in (4, 100): post(c, 0, y, W, 6, "w", 3); c.rect(0, y, W, T * 2, "w5"); c.rect(0, y + 5.4, W, T * 2, "w1"); c.fade(0, y + 6, W, 7, -1, 1, 0)
+    for x in (0, 74, 155): post(c, x, 0, 5, 112, "w", 3)
+    for k in range(3): c.line(150 - k * 1.4, 0, 150 - k * 1.4 + (k - 1), 100, "k1", None, T * 2)      # 전선 다발
+    c.rect(143, 50, 9, 13, "s4"); c.edge(143, 50, 9, 13, "s6", "s2", T); c.ring(147.5, 54.5, 2.6, "s2", "w6"); c.line(147.5, 54.5, 149, 53, "r3", None, T); c.rect(145, 59.6, 5, 1.6, "k2")
+    # 아래층: 그을린 삼나무 널, 굵은 기둥, 돌 받침
+    char(c, 0, 112, W, 112); c.rect(0, 112, W, 30, "w1"); char(c, 0, 112, W, 24, 9); c.fade(0, 136, W, 22, -1, 1.1, .1)
+    x, y, w, h = PASS
+    for a in (0, 53, 72, 131.4): post(c, a, 136, 6.4 if a != 53 else 4, 88)
+    c.rect(x - 2, y - 3, w + 4, h + 6, "w4"); c.edge(x - 2, y - 3, w + 4, h + 6, "w6", "w2", T); c.rect(x - 1, y - 1, w + 2, h + 2, "w2")
+    c.rect(x, y, w, h, None)
+    for i in (14, 28): c.rect(x + i, y, 1.2, h, "w4"); c.rect(x + i, y, T, h, "w6")
+    c.rect(x, y + 9, w, 1, "w4"); c.rect(x, y + 9, w, T, "w6")
+    c.rect(4, 195, 50, 2.6, "w5"); c.rect(4, 195, 50, T, "w6"); c.rect(4, 197.6, 50, 1, "k1")
+    for i in range(16):       # 창 밑의 대나무 발
+        c.rect(5 + i * 3, 199, 2.6, 19, "o1"); c.rect(5 + i * 3, 199, T * 2, 19, "o3"); c.rect(6.6 + i * 3, 199, T, 19, "w2"); [c.rect(5 + i * 3, 201 + j * 6 + (i * 5 % 4), 2.6, T, "w2") for j in range(3)]
+    for j in (202, 212): c.rect(5, j, 48, 1, "w2"); c.rect(5, j, 48, T, "w4")
+    # 문틀과 문 위 창살
+    x, y, w, h = DOOR
+    c.rect(x - 1, 138, w + 2, y - 138, "w2")
+    for i in range(1, 53, 4): c.rect(x + i, 140, 2.4, y - 144, "o3", 150); c.rect(x + i, 140, 2.4, 3, "o4", 190); c.rect(x + i, y - 9, 2.4, 5, "o2", 110)
+    c.rect(x - 1, 149, w + 2, 1, "w3"); c.rect(x - 1, 149, w + 2, T, "w5"); post(c, x - 2, y - 4, w + 4, 4, "w", 4); c.rect(x - 2, y - 4, w + 4, T * 2, "w6")
+    # 문 오른쪽의 붉은 그림판: 그릇 사진 넷
+    a = 139.5; c.rect(a, 142, 19, 74, "r2"); c.edge(a, 142, 19, 74, "r3", "k1"); c.text("自慢の一杯", a + 9.5, 145.6, 3.2, "o5", 60, "min")
+    for i, t in enumerate(("醤油", "味噌", "塩", "担々")):
+        b = 149 + i * 16.6; c.rect(a + 1.6, b, 15.8, 15, "k1", 10); q = Canvas(14, 11, None, 40 + i); ramen_bowl(q, 0, 11); q.g[:] = np.where(q.a != CLEAR, 70, 0); c.stamp(q, a + 2.5, b); c.text(t, a + 6, b + 12.9, 3.2, "o5", 90); c.text("%s百円" % "八九八九"[i], a + 13, b + 13, 2.4, "s6", 80)
+    for a in range(0, W, 13): c.rect(a, 217, 12.6, 7, "s2"); c.edge(a, 217, 12.6, 7, "s4", "k1", T); c.specks(a, 217, 12, 6, 7, 1)
+    c.drips(0, 112, W, 26, 60); c.fade(0, 112, W, 60, -1, .9, .1); c.fade(0, 190, W, 34, -1, 0, .7); foot(c, W); c.rect(*DOOR, None); c.rect(x, 223, w, 1, "s3"); c.save("rm_front")
+
+
+def flank():
+    """길 쪽으로 드러난 옆벽: 그을린 널과 빗물에 바랜 자국, 작은 창"""
+    c = Canvas(243, H, "w2", 22); char(c, 0, 0, 243, H, 8)
+    for y in (0, 74, 148): post(c, 0, y, 243, 5, "w", 3); c.fade(0, y + 5, 243, 8, -1, 1, 0)
+    for x in (0, 80, 160, 238): post(c, x, 0, 5, H, "w", 3)
+    for x, y, k in ((30, 28, "o"), (186, 28, None), (112, 170, "o")): window(c, x, y, 28, 26, 2, k, "w4", "blind")
+    c.drips(0, 5, 243, 60, 90); c.drips(0, 79, 243, 40, 70, 1); c.fade(0, 180, 243, 44, -1, 0, 1)
+    for i in range(0, 243, 13): c.rect(i, 217, 12.6, 7, "s2"); c.edge(i, 217, 12.6, 7, "s4", "k1", T)
+    foot(c, 243); c.save("rm_side")
+
+
+def outside():
+    """건물 앞으로 나온 것들: 기와, 2층 창, 간판, 그릇, 등"""
+    c = Canvas(96, 32, "s1", 101)       # 기와 한 자락: 물결 모양으로 겹친다
+    for j in range(4):
+        for i in range(12):
+            x, y = i * 8, j * 8; v = c.d.choice([0, 0, 1, -1]); c.rect(x, y, 8, 8, f"s{2 + max(0, v)}")
+            for q in range(24): c.shift(x + q * T, y, T, 8, [1, 2, 2, 1, 1, 0, 0, 0, 0, -1, -1, -1, -2, -2, -2, -1, -1, 0, 0, 1, 1, 1, 0, 0][q])
+            c.rect(x, y + 7.3, 8, T * 2, "k1"); c.rect(x, y, 5, T, "s5"); c.specks(x, y, 8, 7, 1, -1)
+            if c.d.random() < .16: c.rect(x + c.d.uniform(0, 5), y + 6.3, c.d.uniform(1, 3), 1, c.d.choice(["g2", "g3"]))
+    c.save("rm_tile")
+    c = Canvas(96, 5, None, 102)      # 처마 끝 막새
+    for i in range(12): c.ring(i * 8 + 3, 2.2, 2.1, "s4", "s2", None, .8); c.rect(i * 8 + 2.4, 1.6, 1.3, 1.3, "s4"); c.rect(i * 8 + 5, .6, 3, 1.8, "s2"); c.rect(i * 8 + 5, .6, 3, T, "s4")
+    c.save("rm_tile_end")
+    c = Canvas(96, 32, "w3", 103); plank(c, 0, 0, 96, 32, "w", 3, 6, False); [c.rect(i, 0, 3, 32, "w4") or c.rect(i, 0, T, 32, "w5") or c.rect(i + 2.4, 0, T * 2, 32, "w1") for i in range(2, 96, 12)]; c.save("rm_eave")
+    c = Canvas(147, 23, "k2", 104)       # 먹빛 간판
+    plank(c, 0, 0, 147, 23, "k", 2, 23, False); c.edge(0, 0, 147, 23, "w5", "w2", 1.2)
+    c.text("中華そば", 32, 12, 12, "w6", 150, "min", bold=1.4); c.rect(60, 2.6, 15, 18, "r3", 120); c.edge(60, 2.6, 15, 18, "r4", "r2", T); c.text("汐見", 67.5, 11.6, 7, "s6", 170, "min", down=True, gap=-1.6, bold=1); c.text("満天丸", 108, 12, 15, "o4", 190, "min", bold=1.8); c.save("rm_sign")
+    # 2층 내민 창: 노란 발, 가는 살, 난간
+    c = Canvas(74, 56, "w3", 105); post(c, 0, 0, 74, 56, "w", 3)
+    for i in range(4):
+        a = 4 + i * 17; c.rect(a, 5, 15, 34, "o3", 170)
+        for j in range(0, 34, 1): c.shift(a, 5 + j, 15, T, -1)
+        c.fade(a, 5, 15, 34, -1, .8, 0); c.rect(a, 5, 15, 1, "w1"); c.rect(a + 7, 5, .8, 34, "w4"); c.rect(a, 21, 15, .8, "w4"); c.edge(a - .6, 4.4, 16.2, 35.2, "w1", "w5", T)
+    q = Canvas(12, 26, None, 9); q.rect(3, 6, 6, 5, "k1"); q.rect(1.6, 11, 9, 15, "k1"); q.rect(9, 9, 2.6, 6, "k1"); c.shift(22, 12, 9, 6, -2); c.shift(20.5, 18, 12, 21, -2)      # 발에 비친 사람 그림자
+    for i in range(0, 74, 3): c.rect(i + .6, 41, 1.6, 12, "w4"); c.rect(i + .6, 41, T, 12, "w6"); c.rect(i + 2.2, 41, .8, 12, "k1")
+    c.rect(0, 39.6, 74, 2, "w5"); c.rect(0, 39.6, 74, T, "w6"); c.rect(0, 46, 74, 1, "w5"); c.rect(0, 53, 74, 3, "w3"); c.rect(0, 53, 74, T * 2, "w5"); c.save("rm_bay")
+    c = Canvas(20, 56, "w3", 106); post(c, 0, 0, 20, 56, "w", 3); c.rect(3, 5, 14, 34, "o3", 150); c.fade(3, 5, 14, 34, -1, .9, 0); [c.rect(3 + i * 3.5, 5, .8, 34, "w4") for i in range(5)]; c.rect(3, 21, 14, .8, "w4"); [c.rect(i + .6, 41, 1.6, 12, "w4") for i in range(0, 20, 3)]; c.rect(0, 39.6, 20, 2, "w5"); c.save("rm_bay_side")
+    c = Canvas(56, 15, "w3", 107); plank(c, 0, 0, 56, 15, "w", 3, 5, False); c.edge(0, 0, 56, 15, "w5", "w1"); c.text("坂のうた", 25, 6.2, 8, "o5", 140, "min", bold=1); c.text("音楽喫茶 ２階", 25, 12.2, 2.8, "w6", 110); c.ring(50, 7, 3.4, "o4", None, 120, .7); c.rect(49.6, 6.6, 1, 1, "o5", 140); c.save("rm_uta")
+    # 낡은 네온: 녹슨 틀, 유리관으로 구부린 그릇과 김 세 줄. 관마다 따로 켜지게 나눠 찍는다.
+    def tube(c, pts, k, on=True):
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            if on: c.line(x0 - .5, y0 - .5, x1 - .5, y1 - .5, f"{k}3", 150, 5 * T)
+            else: c.line(x0 - .3, y0 - .3, x1 - .3, y1 - .3, "s2", None, 1)
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]): c.line(x0, y0, x1, y1, f"{k}5" if on else "s4", 255 if on else None, 2 * T if on else T)
+    arc = lambda cx, cy, rx, ry, a, b, n=22: [(cx + rx * math.cos(a + (b - a) * i / n), cy + ry * math.sin(a + (b - a) * i / n)) for i in range(n + 1)]
+    wisp = lambda x: [(x + 2.2 * math.sin(j * .55), 21 - j * 1.1) for j in range(15)]
+    shape = {"a": [("r", arc(28, 27, 21, 17, 0, math.pi)), ("r", [(6, 27), (50, 27)]), ("r", [(20, 46), (36, 46)])], "b": [("o", arc(14 + i * 5, 26, 4.4, 3, math.pi, math.tau, 8)) for i in range(6)] + [("o", [(30, 25), (52, 7)]), ("o", [(33, 25), (54, 10)])], "c": [("o", wisp(x)) for x in (14, 21, 28)]}
+    c = Canvas(60, 54, None, 108)
+    for x, y, w, h in ((0, 0, 60, 2), (0, 52, 60, 2), (0, 0, 2, 54), (58, 0, 2, 54), (0, 34, 60, 1.4), (19, 0, 1.4, 54), (39, 0, 1.4, 54)): c.rect(x, y, w, h, "w2"); c.rect(x, y, w if w > h else T, T if w > h else h, "o1")
+    for _ in range(150): x, y = c.d.uniform(0, 59), c.d.uniform(0, 52); c.a[int(y * 3), int(x * 3)] != CLEAR and c.rect(x, y, T * 2, T * 2, c.d.choice(["o1", "o0", "o2", "w1"]))
+    c.a[1:][(c.a[1:] == CLEAR) & (c.a[:-1] == CLEAR)] = CLEAR
+    for k in shape.values(): [tube(c, pts, col, False) for col, pts in k]
+    c.save("rm_neon")
+    for n, k in shape.items(): c = Canvas(60, 54, None, 109); [tube(c, pts, col) for col, pts in k]; c.save(f"rm_neon_{n}", 0)
+    # 사람 키만 한 붉은 등
+    c = Canvas(28, 38, None, 113); hh, ww = c.a.shape; yy, xx = np.mgrid[0:hh, 0:ww] / 3.; u = (yy - 3) / 32.; half = 13.2 * np.sqrt(np.clip(1 - np.abs(2 * u - 1) ** 3.4, 0, 1)); x = xx - 14; on = (np.abs(x) < half) & (u > 0) & (u < 1)
+    rib = (yy - 3) % 2.4; q = np.abs(x) / np.maximum(half, .1); v = 3.5 - q ** 2 * 2.1 + 1.3 * np.exp(-(q * 2) ** 2 - ((u - .55) * 3) ** 2) - 1. * (rib < .5) + .4 * (rib > 1.7) + (mottle(hh, ww, .2, .2) - .5) * .7
+    for i in range(6): c.a[on & (np.clip(np.round(v), 0, 5) == i)] = STEP[f"r{i}"]
+    c.g[on] = np.clip(200 - q ** 2 * 140 - 60 * (rib < .5), 0, 255)[on]
+    for y in (1, 34): c.rect(8, y, 12, 2.6, "k1"); c.rect(8, y, 12, T, "o2"); c.rect(9, y + 1.6, 10, T, "o3")
+    c.text("らあめん", 14, 19, 7.4, "k1", 0, "min", down=True, gap=-1.7, bold=1.4); [c.rect(12 + i * .8, 36.6, T, 1.4, "r3") for i in range(6)]; c.save("rm_chochin")
+    # 연통
+    c = Canvas(12, 110, "s3", 114); [c.shift(i * T, 0, T, 110, [2, 2, 1, 1, 3, 1, 0, 0][i // 3 % 8] - 1) for i in range(36)]
+    for j in range(8, 110, 22): c.rect(0, j, 12, 1.6, "s4"); c.rect(0, j, 12, T, "s6"); c.rect(0, j + 1.6, 12, T, "s1"); c.drips(0, j + 2, 12, 3, 14)
+    for _ in range(22): c.rect(c.d.uniform(0, 11), c.d.uniform(0, 108), T * 2, c.d.uniform(1, 5), c.d.choice(["o1", "w3", "o0"]))
+    c.save("rm_duct")
+    # 줄에 거는 주문표
+    for n in range(4):
+        c = Canvas(5, 9, "w5", 120 + n); c.rect(0, 0, 5, 9, "w5"); c.edge(0, 0, 5, 9, "w6", "w4", T); c.rect(1.6, -.2, 1.8, 1.4, "r3", 40); c.text(("醤", "味", "塩", "餃")[n], 2.5, 3.4, 2.8, "k1", 20, "min"); [c.rect(.8, 5.4 + j, c.d.uniform(1.6, 3.4), T, "k3", 20) for j in range(3)]; c.save(f"rm_slip{n}")
 
 
 def door():
-    """미닫이 한 짝(33×64). 유리 자리는 비우고, 유리는 따로 끼운다."""
+    """미닫이 한 짝(34×64). 유리 자리는 비우고, 유리는 따로 끼운다."""
     for n in range(2):
         c = Canvas(34, 64, None, 30 + n); plank(c, 0, 0, 34, 64, "w", 4, 3.4)
         c.rect(3, 3, 28, 42, None)
@@ -108,26 +207,34 @@ def over():
 
 
 def cloth():
-    c = Canvas(76, 18, "b1", 5)
-    for i in range(0, 76, 1): c.shift(i + c.d.choice([0, T]), 0, T, 18, c.d.choice([-1, 1, 0, 0]))
-    c.fade(0, 0, 76, 5, -1, 1, 0); c.rect(0, 0, 76, 1.2, "w4"); c.rect(0, 0, 76, T, "w6")
-    for i in range(4):
-        cx = 9.5 + i * 19; c.ring(cx - .5, 9.4, 6.6, "s6", None, 40, .6); c.text("満天丸♨"[i] if i < 3 else "麺", cx, 9.6, 8.6, "s6", 40, "min", bold=1)
-    c.rect(0, 16.6, 76, T, "b3"); c.fade(0, 12, 76, 6, 1, 0, .5)
-    for i in (1, 2, 3): c.rect(i * 19 - T, 1.6, T * 2, 17, None)
-    for i in range(0, 76, 2): c.rect(i + c.d.random(), 17.6, T, T * 2, None)
+    c = Canvas(54, 20, "r2", 5)
+    for i in range(0, 54): c.shift(i + c.d.choice([0, T]), 0, T, 20, c.d.choice([-1, 1, 0, 0]))
+    c.fade(0, 0, 54, 5, -1, 1, 0); c.rect(0, 0, 54, 1.2, "w4"); c.rect(0, 0, 54, T, "w6")
+    for i in range(3): c.text("満天丸"[i], 9 + i * 18, 10, 12, "w5", None, "min", bold=1.4)
+    c.rect(0, 17.4, 54, T * 2, "o3"); c.fade(0, 13, 54, 7, 1, 0, .5)
+    for i in (1, 2): c.rect(i * 18 - T, 1.6, T * 2, 19, None)
+    for i in range(0, 54, 2): c.rect(i + c.d.random(), 19.6, T, T * 2, None)
     c.save("rm_noren")
+
+
+def grime(c, w, h, top=1., low=1.):
+    """세월: 위쪽은 담배 연기에 누렇게 그을고, 아래쪽은 손때와 기름때가 앉고, 군데군데 얼룩이 흘러내린다."""
+    c.fade(0, 0, w, h * .42, -1, top, 0); c.fade(0, h * .62, w, h * .38, -1, 0, low)
+    for _ in range(int(w / 22)):
+        x, y = c.d.uniform(0, w), c.d.uniform(0, h * .6)
+        for _ in range(14): a = c.d.gauss(0, 3.4); c.shift(x + a, y + abs(c.d.gauss(0, 2)), c.d.uniform(.4, 1.6), c.d.uniform(2, 16) * max(.2, 1 - abs(a) / 7), -1)
+    c.specks(0, 0, w, h, int(w * h / 90), -1)
 
 
 def back():
     """부엌 뒷벽: 흰 타일, 후드, 선반, 걸어 둔 국자"""
-    c = Canvas(150, 88, "s4", 61)
+    c = Canvas(160, 88, "s4", 61)
     tw = 4.
     for j in range(22):
-        for i in range(39):
+        for i in range(42):
             x = i * tw - (j % 2) * 2; v = c.d.random(); k = "w6" if v < .93 else "s5"
             c.rect(x, j * tw, tw - T, tw - T, k); c.rect(x, j * tw, tw - T, T, "s6"); c.rect(x + tw - T * 2, j * tw, T, tw - T, "w5")
-    c.fade(0, 0, 150, 30, -1, .9, .1); c.fade(0, 60, 150, 28, -1, 0, .8); c.drips(0, 24, 150, 9, 22); c.specks(0, 20, 150, 60, 40, -1)
+    c.fade(0, 0, 160, 30, -1, .9, .1); c.fade(0, 60, 160, 28, -1, 0, .8); c.drips(0, 24, 160, 9, 22); c.specks(0, 20, 160, 60, 40, -1)
     # 스테인리스 후드
     c.rect(14, 0, 76, 14, "s3"); c.rect(10, 14, 84, 8, "s4"); c.rect(10, 14, 84, T * 2, "s6"); c.rect(10, 21, 84, 1, "s1")
     for i in range(14, 90, 3): c.shift(i, 0, T, 14, c.d.choice([-1, 1]))
@@ -153,11 +260,13 @@ def back():
     # 왼쪽 위 시계와 부적, 아래 조리대 벽
     c.ring(5, 9, 4.4, "w2", "s6", 90, 1.); c.rect(5, 6, .6, 3.4, "k1", 0); c.rect(5, 9, 2.4, .6, "k1", 0)
     c.rect(2.4, 28, 5, 12, "w6", 30); c.text("商売繁盛", 5, 34, 2.4, "k1", 20, "min", down=True, gap=-1.8); c.rect(3.4, 28.6, 3, 1, "r3", 30)
-    c.rect(0, 66, 150, 22, "s3"); c.rect(0, 66, 150, .7, "s6"); [c.rect(i, 68, 24, 18, "s4") or c.edge(i, 68, 24, 18, "s5", "s1", T) or c.rect(i + 9, 70, 6, 1, "s1") for i in range(2, 146, 25)]
-    c.g[:] = np.maximum(c.g, 10); c.save("rm_back")
+    c.rect(0, 66, 160, 22, "s3"); c.rect(0, 66, 160, .7, "s6"); [c.rect(i, 68, 24, 18, "s4") or c.edge(i, 68, 24, 18, "s5", "s1", T) or c.rect(i + 9, 70, 6, 1, "s1") for i in range(2, 146, 25)]
+    grime(c, 160, 88, 1.1, .8); c.save("rm_kitchen")
+    e = Canvas(62, 88, "s4", 62); e.lay(c.a[:, 285:471], c.g[:, 285:471], 0, 0); e.save("rm_kitchen_end")      # 주방 끝벽의 선반
 
 
 def sides():
+    kept = {}
     for side in "lr":
         c = Canvas(160, 88, "w5", 71 if side == "l" else 74)
         mortar(c, 0, 0, 160, 60, "w", 5); c.fade(0, 0, 160, 26, -1, .9, 0)     # 담배 연기와 기름에 누레진 벽
@@ -202,7 +311,26 @@ def sides():
                 for q in range(26): nx = px + c.d.uniform(-.2, .8); ny = min(y + 9, max(y + 1, py + c.d.uniform(-2, 2))); c.line(px, py, min(nx, x + w - 1), ny, "k1", 6, T); px, py = min(nx, x + w - 1), ny
             for i in range(5): c.rect(90 + i * 11, 49, 1.4, 2.6, "o3"); c.rect(90 + i * 11, 49, T, 2.6, "o5")
             c.rect(86, 48, 60, 1.4, "w3"); c.rect(86, 48, 60, T, "w5")
-        c.save(f"rm_{'left' if side == 'l' else 'right'}")
+        kept[side] = c
+    cut = lambda k, x, w: (kept[k].a[:, round(x * 3):round((x + w) * 3)], kept[k].g[:, round(x * 3):round((x + w) * 3)])
+    # 오른쪽 벽: 안쪽(왼쪽)부터 만화 선반, 서랍 계단 위의 빈 벽, 들머리의 포스터
+    c = Canvas(238, 88, "w5", 72); mortar(c, 0, 0, 238, 60, "w", 5); c.fade(0, 0, 238, 26, -1, .9, 0); plank(c, 0, 58, 238, 30, "w", 3, 5); c.rect(0, 57, 238, 1.6, "w4"); c.rect(0, 57, 238, T, "w6"); c.rect(0, 58.6, 238, 1, "w1"); c.rect(0, 85, 238, 3, "w2")
+    c.lay(*cut("l", 85, 66), 6, 0); c.lay(*cut("l", 10, 66), 163 * 3, 0); c.lay(*cut("r", 113, 40), 92 * 3, 0)
+    for a in (0, 78, 157, 233): post(c, a, 0, 5, 88, "w", 3)
+    grime(c, 238, 88, 1.2, .9); c.save("rm_right")
+    c = Canvas(78, 88, "w5", 75); mortar(c, 0, 0, 78, 60, "w", 5); plank(c, 0, 58, 78, 30, "w", 3, 5); c.lay(*cut("r", 8, 66), 18, 0); [post(c, a, 0, 5, 88, "w", 3) for a in (0, 73)]; grime(c, 78, 88, 1.2, .8); c.save("rm_part")
+    # 안쪽 자리의 뒷벽: 노을이 비치는 창호, 족자
+    c = Canvas(90, 88, "w5", 76); mortar(c, 0, 0, 90, 88, "w", 5); c.fade(0, 0, 90, 24, -1, 1, 0); c.fade(0, 60, 90, 28, -1, 0, .5)
+    c.rect(10, 16, 46, 44, "w2"); c.rect(12, 18, 42, 40, "o5", 215); c.fade(12, 18, 42, 40, -1, .1, 1.0)
+    for i in range(9):       # 창호에 비친 나뭇가지
+        x, y = 54., 24. + i * .8; a = 2.6 + i * .12
+        for q in range(26 - i): c.shift(x, y, 1.2, T * 2, -1); x += math.cos(a) * 1.; y += math.sin(a) * .7; a += c.d.uniform(-.22, .22); c.d.random() < .4 and c.shift(x - 1, y - 1, 2, 1.3, -1)
+    for i in range(7): c.rect(12 + i * 7 - .5, 18, 1, 40, "w3"); c.rect(12 + i * 7 - .5, 18, T, 40, "w5")
+    for j in range(6): c.rect(12, 18 + j * 8 - .5, 42, 1, "w3"); c.rect(12, 18 + j * 8 - .5, 42, T, "w5")
+    c.rect(32, 17, 2, 42, "w3"); c.edge(9, 15, 48, 46, "w5", "w1", 1); c.rect(6, 60, 54, 2.4, "w4"); c.rect(6, 60, 54, T, "w6")
+    c.rect(66, 12, 14, 44, "w6", 20); c.rect(66, 12, 14, 5, "b1", 10); c.rect(66, 50, 14, 6, "b1", 10); c.rect(64.6, 10.6, 16.8, 1.4, "w2"); c.rect(64.6, 56, 16.8, 1.6, "w2"); c.text("和敬清友", 73, 33.6, 7, "k1", 10, "min", down=True, gap=-1.6, bold=1); c.rect(76, 45, 2.4, 2.4, "r3", 20)
+    for a in (0, 85): post(c, a, 0, 5, 88, "w", 3)
+    post(c, 0, 0, 90, 5, "w", 3); grime(c, 90, 88, .8, .6); c.save("rm_nook")
 
 
 def surfaces():
@@ -214,6 +342,19 @@ def surfaces():
     c.specks(0, 0, 96, 96, 260, -1); c.specks(0, 0, 96, 96, 80, 1, 2); c.save("rm_floor")
     c = Canvas(96, 96, "w2", 42); plank(c, 0, 0, 96, 96, "w", 2, 8); c.fade(0, 0, 96, 96, -1, .4, .4); c.save("rm_ceil")
     c = Canvas(32, 8, "w3", 43); plank(c, 0, 0, 32, 8, "w", 3, 8, False); c.save("rm_beam")
+    c = Canvas(96, 96, "g4", 50)      # 다다미
+    for j in range(2):
+        y = j * 48; c.rect(0, y, 96, 48, "o2" if j else "w5"); [c.shift(0, y + q * T, 96, T, c.d.choice([-1, 0, 1, 0])) for q in range(144)]; [c.shift(q * 1.6, y, T, 48, -1) for q in range(60)]; c.rect(0, y, 96, 2, "g1"); c.rect(0, y + 2, 96, T, "k1"); [c.rect(q, y + .7, 1.4, .7, "o2") for q in range(0, 96, 4)]
+    c.save("rm_tatami")
+    # 서랍 계단: 계단마다 서랍과 여닫이를 짜 넣은 옆면. 왼쪽이 높다.
+    c = Canvas(70, 70, None, 51)
+    for i in range(5):
+        x, y = i * 14, i * 14; h = 70 - y; plank(c, x, y, 14, h, "w", 3, 7, False); c.rect(x, y, 14, 1.6, "w5"); c.rect(x, y, 14, T, "w6"); c.edge(x, y, 14, h, "w5", "w1", T)
+        for j in range(5 - i):
+            b = y + 2.6 + j * 14; c.rect(x + 1, b, 12, 10.6, "w4"); plank(c, x + 1, b, 12, 10.6, "w", 4, 5.3, False); c.edge(x + 1, b, 12, 10.6, "w6", "w1", T)
+            if (i + j) % 3 == 1: c.rect(x + 6.7, b, T * 2, 10.6, "k1"); [c.rect(x + a, b + 4, .8, 2.4, "k1") for a in (5.2, 8.2)]; [c.rect(x + a, b + q, 1.6, 1, "k1") for a in (1, 11.4) for q in (1.4, 8)]
+            else: c.rect(x + 1, b + 5, 12, T * 2, "k1"); [(c.rect(x + 5, b + q, 4, .7, "k1"), c.rect(x + 5, b + q + .7, T, 1, "k1"), c.rect(x + 8.7, b + q + .7, T, 1, "k1"), c.rect(x + 5, b + q, 4, T, "o2")) for q in (2, 7)]
+    c.save("rm_tansu")
     # 카운터 앞판: 붉은 칠에 세로 살, 발걸이
     c = Canvas(122, 32, "r1", 44)
     for i in range(0, 122, 3): c.rect(i, 3, 2, 25, "r2"); c.rect(i, 3, T, 25, "r3"); c.rect(i + 2, 3, 1, 25, "k1"); c.shift(i + c.d.random(), c.d.uniform(4, 22), T, c.d.uniform(2, 6), 1)
@@ -241,13 +382,10 @@ def things():
     c = Canvas(9, 14, None, 5)        # 물병
     c.turned(3.6, 3, [(0, 2.6), (2, 2.8), (11, 3.2)], "b", 2.6, 14, 1.8); c.turned(3.6, .6, [(0, 1.4), (.5, 2.5), (2.4, 2.8)], "s", 4.4); c.rect(1, 5.2, 5.4, T, "b5", 50); [c.rect(1.4 + c.d.uniform(0, 3.6), c.d.uniform(5.4, 8), .9, .8, "b5", 24) for _ in range(6)]; [c.rect(.8 + c.d.uniform(0, 5), c.d.uniform(4, 13), T, T, "b5", 30) for _ in range(14)]
     c.rect(6.3, 4.4, 2, .8, "s5"); c.rect(7.6, 4.4, .8, 6, "s5"); c.rect(7.6, 4.4, T, 6, "s6"); c.rect(6.4, 9.8, 2, .8, "s4"); c.save("rm_pitcher")
-    c = Canvas(12, 26, None, 6); bottle(c, .6, 26, "w", "s6", 20, 6.4); c.text("港", 3.7, 18.6, 3, "r2", 10, "min"); c.turned(9.8, 17, [(0, 1.9), (9, 1.6)], "o", 3., 30, 2); c.turned(9.8, 15.8, [(0, 1.5), (.6, 1.9), (2.6, 1.9)], "s", 5.2, 30); [c.rect(8.4 + c.d.uniform(0, 2.6), c.d.uniform(18.6, 25), T, T, "o5", 60) for _ in range(12)]; c.save("rm_beer")
+    c = Canvas(12, 26, None, 6); bottle(c, .6, 26, "w", "s6", 20, 6.4); c.text("酒", 3.7, 18.4, 3.8, "r2", 10); c.turned(9.8, 17, [(0, 1.9), (9, 1.6)], "o", 3., 30, 2); c.turned(9.8, 15.8, [(0, 1.5), (.6, 1.9), (2.6, 1.9)], "s", 5.2, 30); [c.rect(8.4 + c.d.uniform(0, 2.6), c.d.uniform(18.6, 25), T, T, "o5", 60) for _ in range(12)]; c.save("rm_beer")
     # 법랑 등갓
     c = Canvas(16, 12, None, 7); c.rect(7.7, 0, .6, 3, "k2"); c.turned(8, 1.6, [(0, 1), (1.6, 1.3)], "o", 1.8); c.turned(8, 3.2, [(0, 1.8), (.9, 3), (2, 4.6), (3.4, 6.2), (5, 7.3), (5.6, 7.8)], "g", 2.0, 14, 2.2); c.rect(.2, 8.6, 15.6, T * 2, "s6", 120); c.turned(8, 9.3, [(0, 3), (.8, 3), (1.6, 2.4), (2.4, 1.2)], "o", 5, 255); c.save("rm_lamp")
-    c = Canvas(56, 17, None, 8)       # 어서 오라는 말
-    c.rect(1, 0, 54, 13, "k1", 255); c.rect(0, 1, 56, 11, "k1", 255); c.rect(1, 1, 54, 11, "s5", 255); c.rect(2, .7, 52, T, "s5", 255)
-    for j in range(5): c.rect(24 + j * .8, 12 + j, 6 - j, 1, "k1", 255); c.rect(24.7 + j * .8, 11.7 + j, 4.6 - j, 1, "s5", 255)
-    c.text("いらっしゃい！", 28, 6.6, 7.4, "k1", 60, bold=1); c.save("rm_say", 0)
+    c = Canvas(9, 5, None, 8); [(c.rect(x, 1.6, 3.6, 2.8, k), c.rect(x, 1.6, 3.6, T, "w5"), c.rect(x + .6, 1.6, 2.4, 1.2, "k0"), c.rect(x, 4.2, 3.6, .8, "k1")) for x, k in ((0, "w2"), (4.4, "w3"))]; c.save("rm_shoes")
     # 식권 기계
     c = Canvas(20, 52, "s5", 8); c.edge(0, 0, 20, 52, "s6", "s3"); c.rect(1, 1.4, 18, 6, "r2", 120); c.text("食券", 10, 4.2, 5, "s6", 200, bold=1)
     for j in range(5):
@@ -281,4 +419,4 @@ def things():
 
 
 def all_ramen():
-    front(); door(); over(); cloth(); back(); sides(); surfaces(); things()
+    front(); flank(); outside(); door(); over(); cloth(); back(); sides(); surfaces(); things()

@@ -1,6 +1,7 @@
 shader_type spatial;
 // 젖은 길바닥. 아래에서 올려다본 화면(mirror)을 점마다 한 번씩만 읽어 비침도 도트로 찍힌다.
 render_mode cull_disabled, specular_disabled;
+#include "res://pixel/dusk.gdshaderinc"
 uniform sampler2D art : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D wet : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D mirror : source_color, filter_linear, repeat_disable;
@@ -8,8 +9,6 @@ uniform vec2 dots = vec2(32.);
 uniform float ppm = 64.;
 // 1이면 도트 그림은 그대로 두고 빛만 매끄럽게(고운 화면), 0이면 빛과 안개도 점으로 끊는다.
 uniform float fine = 1.;
-// 그늘에서 남는 바탕빛(푸른 밤)
-uniform vec3 night = vec3(.075, .082, .145);
 varying vec3 at;
 varying vec3 across;
 varying vec3 downward;
@@ -66,12 +65,12 @@ void fragment() {
 	float amount = mix(clamp(w * 1.1, 0., 1.) * mix(.35, .95, graze), mix(.6, .95, graze), puddle);
 	c.rgb *= mix(1., .5, w) * mix(1., .45, puddle);
 	ALBEDO = c.rgb;
-	EMISSION = c.rgb * night + seen * amount;
+	EMISSION = c.rgb * SHADE + seen * amount;
 	float g = 0.;
-	// 멀어질수록 푸른 밤안개가 몇 단으로 끼운다.
+	// 멀어질수록 노을빛 공기가 몇 단으로 끼운다.
 	float far = clamp((length(VERTEX) - 16.) / 60., 0., 1.);
 	far = mix(floor(far * 8. + grid(FRAGCOORD.xy)) / 8., far, fine);
-	EMISSION += vec3(.022, .026, .075) * far * (1. - g * .7);
+	EMISSION += HAZE * far * (1. - g * .7);
 	ROUGHNESS = 1.;
 }
 
