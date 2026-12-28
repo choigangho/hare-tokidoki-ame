@@ -112,4 +112,15 @@ def fit(g,nodes):
                       q(703.12,195.08),q(704.15,191.74),q(705.16,189.57),*hinge(0),q(694.004,184.702),
                       q(688.854,193.978),*lip(finger['rows'][1])]
     # Only exposed edges need a vertical return. Keep the shared lips open.
-    apron['paving_sides']=[5,6,9,10,12,13,14,15,16,20,21,22]
+    apron['paving_sides']=[9,10,12,13,14,15,16,20,21,22]
+    # West of the ferry turn, 2201 runs along the buildings up to
+    # the arcade mouth. The inner edge shares the graded road vertices.
+    link=by['osm_62102347.0:3']
+    lane=by['osm_308674472.0']
+    exit_['paving']=[lip(r)[0] for r in road['rows'][-4:-1]]+[
+        q(689.55,210.38),*[lip(r)[1] for r in exit_['rows'][-2:0:-1]],
+        exit_['junction'][2]+[exit_['rows'][1][2]],
+        lip(link['rows'][2])[1],lip(link['rows'][1])[1],lip(lane['rows'][1])[0],
+        [688.42,226.73,2.57],[690.031,223.696,2.50],[683.164,207.791,2.34]]
+    exit_['paving_sides']=list(range(len(exit_['paving'])-4,len(exit_['paving'])))
+    exit_['source']+=' / GSI 2201 west bend, frontage grade and arcade return inferred'

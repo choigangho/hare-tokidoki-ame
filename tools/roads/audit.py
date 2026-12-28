@@ -192,6 +192,10 @@ def check_east_ferry(by):
                 'osm_465895939.0:4','osm_890077586.0:2','osm_890077581.0:0','osm_307664399.0'):
         e=by[key]
         panels.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
+    turn=by['osm_62102346.0:6']
+    panels.append(sh.Polygon(np.asarray(turn['paving'])[:,:2]))
+    panels.extend([sh.Polygon(turn['junction']),sh.Polygon(by['osm_308674472.0']['junction'])])
+    panels.extend(bands(by['osm_62102347.0:3'])[1:-1])
     joined=sh.union_all(panels)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sh.area(panels).sum()-joined.area)<1e-6

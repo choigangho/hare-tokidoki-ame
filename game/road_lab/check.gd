@@ -178,6 +178,14 @@ func run() -> void:
 				fails += 1
 				print("TUNNEL FRONTAGE BLOCK ",i," ",direction)
 			crossing.reverse()
+	var ferry_turn := PackedVector3Array([Vector3(686.13,2.142,-201.765),
+		Vector3(685.3,2.27,-209.5),Vector3(691,2.43,-223.7),Vector3(689.6,2.63,-228.6)])
+	for direction in 2:
+		turns += 1
+		if not walk_path(ferry_turn):
+			fails += 1
+			print("FERRY TURN BLOCK ",direction)
+		ferry_turn.reverse()
 	var clipped := PackedVector3Array([Vector3(484.495,2.151,-104.475),
 		Vector3(476.5,2.15,-105.8),Vector3(462,2.07,-100.7)])
 	for direction in 2:
