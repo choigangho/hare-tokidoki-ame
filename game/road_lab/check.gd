@@ -1156,6 +1156,24 @@ func run() -> void:
 					fails += 1
 					print("N009 BLOCK ",pair," ",side," ",direction)
 				trace.reverse()
+	# Enter the lane between EPB_0269 and EPB_0270 from either flight.
+	for key in ["osm_403822729.0:0","osm_403822729.0:bank"]:
+		var approach_edge: Dictionary = by_id[key]
+		var lane729: Dictionary = by_id["stone:yard"]
+		for side in [.2,.8]:
+			var trace := PackedVector3Array()
+			for j in range(7,0,-1):
+				var k: int = approach_edge.rows.size()-1-j if key.ends_with(":0") else j
+				trace.append(tread_point(approach_edge,k,side))
+			trace.append(across(lane729.rows[0],.5))
+			for i in range(1,lane729.rows.size()):
+				trace.append(tread_point(lane729,i,side))
+			for direction in 2:
+				turns += 1
+				if not walk_path(trace):
+					fails += 1
+					print("STONE YARD BLOCK ",key," ",side," ",direction)
+				trace.reverse()
 	# N012: follow the narrow steps onto the upper tread from both lanes.
 	for key in ["LN028","LN126"]:
 		for side in [.2,.8]:

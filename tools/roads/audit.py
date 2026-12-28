@@ -751,7 +751,21 @@ def check_stone_forks(by):
     assert not by['osm_403822729.0:1']['steps']
     assert not by['osm_1033108545.0:8']['steps']
     assert by['osm_403817511.0:0']['steps']==15
-    stairs=np.array(by['osm_403822729.0:0']['rows'])
+    yard=by['stone:yard']
+    a,b=[by['osm_403822729.0:'+k] for k in ('0','bank')]
+    assert a['nodes'][1]==yard['nodes'][0]==b['nodes'][0]
+    assert a['rows'][-1][:3]==yard['rows'][0][:3]==b['rows'][0][:3]
+    assert yard['rows'][-1][3:7]==[662.471,423.246,661.87,421.767]
+    alley=np.array(yard['rows'][1:])
+    assert not alley[:,7].any() and np.all(np.diff(alley[:,2])<=0)
+    for col,p in [(3,[646.335,433.638]),(5,[645.359,432.646])]:
+        margin=sh.LineString([p,alley[-1,col:col+2]])
+        assert max(margin.distance(sh.Point(r)) for r in alley[:,col:col+2])<.003
+    panels=[sh.Polygon(yard['junction']),*bands(yard)[1:],*bands(a)[-8:-1],*bands(b)[1:8]]
+    joint=sh.union_all(panels)
+    assert joint.geom_type=='Polygon' and not joint.interiors
+    assert abs(sum(sh.area(panels))-joint.area)<1e-6
+    stairs=np.array(b['rows'])
     assert np.array_equal(stairs[-2,3:7],[702.485,380.939,701.023,379.205])
     assert sum(stairs[stairs[:,0]>696,7])==16
     switch=np.array(by['osm_234829116.0:0']['rows'])
@@ -2419,7 +2433,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==286
+    assert len(patches)==287
     # Nine port junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -2503,6 +2517,7 @@ def check(d):
         expected["osm_1151227572.0:4"]=3
         expected["osm_1033108545.0:2"]=3
         expected["osm_403822729.0:1"]=3
+        expected["stone:yard"]=3
         expected["osm_403817511.0:3"]=4
         expected["osm_123167464.0:2"]=3
         expected["osm_123166752.0:1"]=3
@@ -2702,6 +2717,13 @@ def ledger(d):
                 'w600003116':'남쪽 LN061과 통합·북단 B2250 옆 통행 미확인',
                 'w600003128':'N275 난간 뒤 B2250·B2254 사이 연결 미확인',
                 'w403807204':'N338 앞 B2403과 겹치는 부분은 별도 통로 미확인'})
+    why.update({
+        'w683812577':'서쪽 LN105·021·117·128과 동쪽 LN029는 지리원 골목 경계 우선·수관 아래 별도 길 미확인',
+        'LN036':'N080·070 계단과 물길 옆 굽이로 이동·기존 중심선의 별도 통로 미확인',
+        'osm_308828080':'철길 서쪽 두 건물 사이 지리원 골목 경계에 맞춤',
+        'osm_403822729':'건물 모서리를 피해 계단을 옮기고 북쪽 2221 막다른 길은 stone:yard로 연결',
+        'osm_599997417':'수목 아래 지리원 2221 양쪽 선을 따라 굽이 이동',
+        'osm_307858878':'경계의 LN089 동쪽 굽이를 지리원 양쪽 선에 맞춤'})
     pavement=pavement_index(d['edges'])
     result=['source,id,in_scope_m,outside_3m_m,off_pavement_m,longest_gap_m,gap_x,gap_y,disposition']
     for tag,group in groups:

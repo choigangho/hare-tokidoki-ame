@@ -192,3 +192,50 @@ def fit(g,nodes):
         e.update(estimated=True,source='field: '+source,keep_sections=True,
                  steps=sum(r[7] for r in e['rows']))
         for k in ('rounded_corners','measured_sections','survey_sections'):e.pop(k,None)
+
+
+def yard(g,nodes):
+    """The closed 2221 return between EPB_0269 and EPB_0270 has no OSM way."""
+    upper=next((e for e in g.edges if e['id']=='osm_403822729.0:0'),None)
+    if upper is None:return
+    rows=upper['rows']
+    # The drain side of the landing cuts the GSI south edge where it
+    # meets the stair. The far cap is oblique, not perpendicular.
+    ring=[[646.335,433.638],[645.88,432.303],[644.10,432.87],[644.565,434.242]]
+    center=[645.43,433.26,24.728]
+    source='GSI 2221 closed return at (662,423) / DEM1, landing and access estimated'
+    def add_node(xyz):
+        n=g.node(xyz[:2],xyz[2])[0]
+        assert n==len(nodes)
+        nodes.append(list(xyz))
+        return n
+    joint=add_node(center)
+    arm=junction(g,center,ring,source,[0,1,3])
+    left=np.array([662.471,423.246])
+    right=np.array([661.870,421.767])
+    # Smooth the low dip in the last two DEM samples under the trees.
+    grade=PchipInterpolator([0,.16,.39,.65,.84,1],[24.728,24.56,24.33,24.28,24.23,24.16])
+    tail=[]
+    for t in np.linspace(0,1,41)[1:]:
+        tail.append(section((1-t)*np.array(ring[0])+t*left,
+                            (1-t)*np.array(ring[1])+t*right,float(grade(t))))
+    spur=dict(id='stone:yard',kind='골목',layer=0,steps=0)
+    arm(spur,0,tail,add_node(tail[-1][:3]))
+    lower=dict(id='osm_403822729.0:bank',kind='계단',layer=0,shared_end=True,
+               end_mouth=upper['end_mouth'])
+    # Keep the full width of the landing clear. Put the two drops
+    # formerly inside the opening on opposite approaches instead.
+    i=next(i for i,r in enumerate(rows) if r[:2]==[645.858,434.429])
+    j=next(i for i,r in enumerate(rows) if r[:2]==[645.118,432.162])
+    arm(lower,1,rows[j:],upper['nodes'][1])
+    lower['rows'][2][7]=1
+    lower['steps']=sum(r[7] for r in lower['rows'])
+    upper['nodes'][1]=joint
+    upper['end_mouth']=3
+    upper['rows']=rows[:i+1]+[
+        section([646.46,434.00],[644.77,434.51],center[2],1),
+        section(ring[0],ring[3],center[2]),
+        section([645.73,433.16],[645.13,433.36],center[2])]
+    upper['steps']=sum(r[7] for r in upper['rows'])
+    lower['source']=upper['source']+' / '+source
+    g.edges.extend([spur,lower])
