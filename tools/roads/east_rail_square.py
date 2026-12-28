@@ -160,6 +160,7 @@ def fit(g,nodes):
         for key in ('rounded_corners','measured_sections','survey_sections','fan_adjusted'):
             edge.pop(key,None)
         edge.update(source=source,estimated=True,keep_sections=True,steps=0)
+    market_mouth(by,around,cross)
 
 
 def walk_start(by,around,nodes):
@@ -167,3 +168,25 @@ def walk_start(by,around,nodes):
     pad=by['osm_1151227571.0:0']['paving']
     lip=s(pad[2][:2],pad[3][:2],pad[2][2])
     return [guide(nodes[around['nodes'][0]],lip),lip]
+
+
+def market_mouth(by,west,cross):
+    # The two 2201 house lines meet the existing alley on opposite
+    # sides of the same turn. The traffic island lies to the north.
+    alley=by['gsi_rdcl_211.0:1']['rows']
+    apron=by['osm_1151227571.0:0']
+    east=by['osm_1151227572.0:0']
+
+    def edge(rows,i):
+        return [r[i:i+2]+[r[2]] for r in rows]
+
+    west['paving']=[*edge(west['rows'][1:-1],3),cross['paving'][4],
+                    [845.357,590.326,5.56],
+                    *edge(alley[19:0:-1],5)]
+    west['paving_sides']=[5,6]
+    apron['paving_sides']=[3]
+    east['paving']=[*edge(alley[1:15],3),[855.492,587.975,5.62],
+                    *edge(east['rows'][-6:-2],3)]
+    east['paving_sides']=[13,14]
+    for arm in (west,east):
+        arm['source']+=' / GSI 2201 market mouth, clearances and crossfalls estimated'

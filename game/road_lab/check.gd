@@ -178,6 +178,23 @@ func run() -> void:
 				fails += 1
 				print("TUNNEL FRONTAGE BLOCK ",i," ",direction)
 			crossing.reverse()
+	# Cross both sides of the alley south of the traffic island, then
+	# check the full oblique cut of the arterial just inside x=930.
+	for market_path in [
+			[Vector3(846.09,5.56,-595.24),Vector3(852.28,5.45,-599.16),
+			 Vector3(855.646,5.41,-595.429),Vector3(856.41,5.41,-594.536)],
+			[Vector3(844.45,5.56,-591.8),Vector3(845.6,5.56,-590.9),Vector3(852.32,5.64,-587.3),
+			 Vector3(853.37,5.649,-586.173),Vector3(855.384,5.615,-588.238),Vector3(855.65,5.6,-588.46),
+			 Vector3(860.889,5.18,-586.623),Vector3(862.876,5.18,-588.322)],
+			[Vector3(927.235,4.196,-536.87),Vector3(929.65,4.18,-528.1),
+			 Vector3(929.65,4.18,-539.5),Vector3(927.235,4.196,-536.87)]]:
+		var crossing_path := PackedVector3Array(market_path)
+		for direction in 2:
+			turns += 1
+			if not walk_path(crossing_path):
+				fails += 1
+				print("MARKET MOUTH BLOCK ",direction)
+			crossing_path.reverse()
 	# Avoid accumulated movement rounding outside the open perimeter.
 	# Test both the lip and the line a pedestrian would use by the wall.
 	for inset in [.05,.40]:

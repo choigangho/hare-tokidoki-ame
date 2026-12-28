@@ -191,3 +191,14 @@ def fit(g,nodes):
         for key in ('rounded_corners','measured_sections','survey_sections','fan_adjusted'):
             edge.pop(key,None)
         edge.update(source='field: '+source,estimated=True,keep_sections=True)
+
+    # The two banks hit x=930 at different stations. Keep the original
+    # centre at grade, clipping the northern return at the boundary
+    # and extending the southern 2201 edge to its actual intersection.
+    rows=lower['rows']
+    first=next(i for i,r in enumerate(rows) if r[5]<930)
+    a,b=np.array(rows[first-1][5:7]),np.array(rows[first][5:7])
+    north=a+(930-a[0])/(b[0]-a[0])*(b-a)
+    rows[0][3:7]=[930.,527.376,930.,round(north[1],3)]
+    lower['rows']=rows[:1]+rows[first:]
+    lower['source']+=' / GSI 2201 oblique cut at x=930, crossfall estimated'

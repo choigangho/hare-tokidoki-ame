@@ -929,6 +929,11 @@ def check_market_block(by):
     surface=sh.union_all(panels)
     assert surface.geom_type=='Polygon' and len(surface.interiors)==1
     assert sh.Polygon(surface.interiors[0]).contains(sh.Point(886,594))
+    assert surface.covers(sh.LineString([(856.41,594.536),(854,593),(851,591)]))
+    assert surface.contains(sh.Point(858,589))
+    limit=np.array(by['osm_123166638.0']['rows'])
+    assert np.all(limit[:,[3,5]]<=930)
+    assert np.array_equal(limit[0,3:7],[930,527.376,930,539.942])
     assert abs(sum(sh.area(panels))-surface.area)<1e-6
     lane=by['osm_123166706.0:2']['rows'][1:-1][::-1]
     west=by['osm_1151227572.0:0']['rows'][1:1+len(lane)]
