@@ -2815,20 +2815,37 @@ def check(d):
     bamboo=by_id['LN058']
     summit=by_id['stone-ridge']
     assert bamboo['rows'][-1]==summit['rows'][0]
-    forecourt=by_id['road14']
+    forecourt,driveway,park=[by_id[k] for k in ('road14:hotel','road14','F110:parking')]
+    assert forecourt['nodes'][0]==driveway['nodes'][1]==park['nodes'][0]
+    assert max(ramp_grades(forecourt['rows'][1:]))<.30
+    assert max(ramp_grades(park['rows'][1:]))<.10
+    assert max(ramp_grades(by_id['w958107797-west']['rows'][1:]))<.22
+    lip=np.asarray(park['paving'])
+    for a,b in zip(lip,np.roll(lip,-1,axis=0)):
+        v=np.array([a,b])-park['paving_center']
+        assert np.linalg.det(v[:,:2])<0 and np.linalg.norm(np.linalg.solve(v[:,:2],v[:,2]))<.35
+    ring=np.asarray(forecourt['paving'])
+    for a,b in zip(ring,np.roll(ring,-1,axis=0)):
+        v=np.array([a,b])-forecourt['paving_center']
+        assert np.linalg.det(v[:,:2])<0 and np.linalg.norm(np.linalg.solve(v[:,:2],v[:,2]))<.21
     assert summit['nodes'][1]==forecourt['nodes'][1]
     top,drive=summit['rows'][-1],forecourt['rows'][-1]
     assert top[3:7]==drive[5:7]+drive[3:5]
     assert summit['riser_m'][9] < summit['riser_m'][12]
     approach,stair=by_id['road14:north'],by_id['F061:yard']
-    assert approach['nodes'][1]==forecourt['nodes'][0]==stair['nodes'][0]
+    assert approach['nodes'][1]==driveway['nodes'][0]==stair['nodes'][0]
     assert max(ramp_grades(approach['rows'][66:81]))<.21
     t=np.asarray(stair['rows'])
     assert np.flatnonzero(t[:,7]).tolist()==list(range(3,14))
     assert np.all((.15<np.diff(t[2:14,2]))&(np.diff(t[2:14,2])<.18))
     assert abs(t[-1,2]-109.05)<.05 and t[-1,0]>81
     panels=np.concatenate([bands(summit),bands(forecourt)[1:],bands(approach)[:-1],
-                           bands(stair)[1:],[sh.Polygon(np.asarray(forecourt['paving'])[:,:2])]])
+                           bands(stair)[1:],bands(driveway)[1:-1],bands(park)[1:],[sh.Polygon(np.asarray(park["paving"])[:,:2])],
+                           [sh.Polygon(np.asarray(driveway['paving'])[:,:2]),sh.Polygon(ring[:,:2])]])
+    lot=sh.union_all(panels)
+    assert lot.geom_type=='Polygon' and not lot.interiors
+    for pt in [(75.1,262.9),(73.6,260.7),(71.5,258.5)]:
+        assert lot.covers(sh.Point(pt))
     assert sh.is_valid(panels).all()
     assert abs(sum(sh.area(panels))-sh.union_all(panels).area)<1e-6
     assert by_id['join3']['rows'][-1][3:7]==by_id['LN040']['rows'][-1][5:7]+by_id['LN040']['rows'][-1][3:5]
@@ -3095,7 +3112,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==306
+    assert len(patches)==307
     # Harbour junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -3254,7 +3271,7 @@ def check(d):
         expected.update({"osm_123167254.0:1":3,"osm_123167254.0:2":3})
         expected.update({"ridge427:end":3,"osm_307663053.0:0":3})
         expected.update({"osm_234829113.0:0":4,"osm_1463673888.0:shelf":2})
-        expected.update({'LN004':3,'LN028':3,'road14':3})
+        expected.update({'LN004':3,'LN028':3,'road14':3,'road14:hotel':3})
         expected.update({"harbour555:row":3,"harbour555:shore":3})
         mouths=[e['mouth' if e['nodes'][0]==n else 'end_mouth'] for e in arms]
         assert len(arms)==expected.get(owner['id'],4) and sorted(mouths)==sorted(owner['open_sides'])

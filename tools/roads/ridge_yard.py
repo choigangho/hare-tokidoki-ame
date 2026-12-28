@@ -90,6 +90,7 @@ def connect(g):
     road.update(rows=head+apron+[entry],keep_sections=True,estimated=True,
                 source='field: road14 GSI 2201/2221 + F108 HotelYard, forecourt grade estimated')
     yard_stairs(g,road)
+    parking(g,road,plan)
 
 
 def yard_stairs(g,road):
@@ -154,3 +155,51 @@ def yard_stairs(g,road):
         (81.68,304.25,81.49,302.93,109.07,0)]]
     arm(flight,4,cuts,g.node(cuts[-1][:2],cuts[-1][2])[0])
     g.edges.append(flight)
+
+
+def parking(g,road,plan):
+    """Open the west drive opposite the hotel, above the last ramp."""
+    from arcade_end import junction
+    rows=road['rows']
+    north,east=rows[86],rows[101]
+    assert north[:2]==[73.611,266.584] and east[:2]==[79.645,262.554]
+    center=[75.2,263.55,103.10]
+    ring=[east[3:5],east[5:7],[76.10,260.70],[66.46,261.91],
+          [69.28,264.02],north[5:7],north[3:5]]+[r[3:5] for r in rows[88:99:3]]
+    arm=junction(g,center,ring,'F104/F108/F110 HotelYard / parking apron estimated',[0,2,5])
+    bend=dict(id='road14:hotel',kind='찻길',layer=0,steps=0)
+    # Under the hotel eave the long outer edge wraps around the short
+    # corner of the parapet. Keep the 102.2 m sill level across its width.
+    inner=np.asarray(rows[101:])[:,5:7]
+    chain=np.r_[0,np.cumsum(np.linalg.norm(np.diff(inner,axis=0),axis=1))]
+    grade=PchipInterpolator([0,chain[6],chain[12],chain[-1]],[east[2],102.51,102.313,102.2])
+    for row,t in zip(rows[102:-1],chain[1:-1],strict=True):
+        row[2]=round(float(grade(t)),3)
+    arm(bend,0,rows[102:],road['nodes'][1])
+    bend['rows'][1]=east
+    bend.pop('junction')
+    elevations=[east[2],east[2],102.89,102.89,103.15,north[2],north[2],
+                103.30,103.20,103.09,102.96]
+    bend.update(paving=[[*p,h] for p,h in zip(ring,elevations,strict=True)],
+                paving_center=center,paving_sides=[3,4,6,7,8,9,10])
+    road['nodes'][1]=bend['nodes'][0]
+    road.update(rows=rows[:87]+[section([75.501,263.658],[74.899,263.442],center[2])],
+                shared_end=True,end_mouth=5)
+    # Follow the edge of the parked row. The connection stops on the
+    # terrace; it must not continue through the drop to the stairs.
+    park=dict(id='F110:parking',kind='찻길',layer=0,steps=0)
+    lot=plan['yard']
+    strip=[section([76.04,259.93],[66.18,260.83],102.84),
+           section([76.05,259.17],[66.19,259.61],102.78),
+           section([76.14,258.17],[66.28,258.54],102.71),
+           section([76.25,257.268],[66.39,257.57],102.66),
+           section(lot[1],lot[2],102.62)]
+    arm(park,2,strip,g.node(strip[-1][:2],strip[-1][2])[0])
+    park['rows'][1][2]=102.89
+    # The parking lip meets the top of the ramp. Carry the actual
+    # curved edge into the small infill instead of leaving a triangular pit.
+    park['paving']=[r[5:7]+[r[2]] for r in bend['rows'][1:]]+[
+        r[3:5]+[r[2]] for r in park['rows'][-2:0:-1]]
+    park['paving_center']=[77.5,259.55,102.56]
+    park['paving_sides']=[len(bend['rows'])-2]
+    g.edges.extend([bend,park])

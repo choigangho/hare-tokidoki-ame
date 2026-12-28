@@ -666,19 +666,33 @@ func run() -> void:
 	# F125 to F108: test the sloping strip and the outer side of the
 	# stone steps through the forecourt, including both approaches.
 	var ridge: Dictionary = by_id["stone-ridge"]
-	var drive: Array = by_id["road14"].rows
+	var drive: Array = by_id["road14:hotel"].rows
+	var approach_road: Array = by_id["road14"].rows
 	for side in [.1,.9]:
 		var path := PackedVector3Array()
 		for i in ridge.rows.size():
 			path.append(tread_point(ridge,i,side))
-		for k in range(-2,-43,-1):
+		for k in range(drive.size()-2,0,-1):
 			path.append(across(drive[k],1.0-side))
+		path.append(lab.point(drive[0]))
+		for k in range(-2,-14,-1):
+			path.append(across(approach_road[k],1.0-side))
 		for direction in 2:
 			turns += 1
 			if not walk_path(path):
 				fails += 1
 				print("F118 BLOCK ",side," ",direction)
 			path.reverse()
+	# F108: walk across the inside corner to the parking terrace as well.
+	var parking: Dictionary = by_id["F110:parking"]
+	var diagonal := PackedVector3Array([lab.point(drive[-1]),across(drive[-4],.99),
+			lab.point(parking.paving_center),lab.point(parking.rows[3])])
+	for direction in 2:
+		turns += 1
+		if not walk_path(diagonal):
+			fails += 1
+			print("F108 BLOCK ",direction)
+		diagonal.reverse()
 	# At N008 both arcs end at the drain. Change sides when leaving
 	# the fan-shaped stair landing in the reverse direction of LN128.
 	for side in [.2,.8]:
@@ -900,6 +914,7 @@ func run() -> void:
 			["LN141","LN075","-LN082"],["LN140","LN075","LN105"],["LN140","-LN141"],
 			["LN121","LN141"],["LN135","LN141"],["LN121","-LN135"],
 			["LN036","LN023","LN114"],["LN120","LN023","-LN074-outer"],
+			["road14","F110:parking"],["-road14:hotel","F110:parking"],["road14","road14:hotel"],
 			["road14:north","F061:yard"],["-road14","F061:yard"],["road14:north","road14"],
 			["-LN119","LN143"],["-LN119","bank171:steps","LN134"],
 			["LN036","-LN120"],["LN143","LN074","LN074-outer","LN114"],["LN143","N142","LN053"],

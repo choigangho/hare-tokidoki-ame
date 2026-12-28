@@ -117,6 +117,10 @@ def fit(g,nodes,courses,toe):
     back=dict(id='bay-back',kind='계단',layer=0,nodes=[corner,n])
     g.edges.extend([west,back])
     junction(g,nodes[n],apron,src)(west,0,shop['rows'][13:],shop['nodes'][1])
+    # The first short inside edge previously carried 18 cm of rise.
+    # Retain the landing and meet the higher DEM behind the shop gradually.
+    for row,z in zip(west["rows"][2:6],[3.875,3.967,4.076,4.18],strict=True):
+        row[2]=z
     shop['nodes'][1]=n
     cap(nodes,shop,apron,4,shop['rows'][:9])
     rows=[downhill(i) for i in range(47,22,-1)]
