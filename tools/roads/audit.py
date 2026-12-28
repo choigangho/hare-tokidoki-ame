@@ -3109,9 +3109,29 @@ def check(d):
     from itertools import groupby
     assert [len(list(group)) for stair,group in groupby(profile[:,7]) if stair]==[8,7,8]
     for col in (0,3,5):
-        tangent=np.diff(profile[:,col:col+2],axis=0)
+        # The north wall ends at the exact LN041 corner on the
+        # level apron. Keep that square corner out of the stair turn.
+        bank=profile[:,col:col+2]
+        if col==5:
+            assert np.array_equal(bank[-2:],toes[-1,3:7].reshape(2,2))
+            assert profile[-3,2]==profile[-2,2]==profile[-1,2]
+            a,b=np.diff(bank[-3:],axis=0)
+            assert abs(a@b)<.22*np.linalg.norm(a)*np.linalg.norm(b)
+            bank=bank[:-1]
+        tangent=np.diff(bank,axis=0)
         angle=np.unwrap(np.arctan2(tangent[:,1],tangent[:,0]))
         assert np.max(np.abs(np.diff(angle)))<np.deg2rad(30)
+    # Project the upper eight treads into N012 h315, pitch -25.
+    # A two metre width spills out of the strip beside the rail.
+    flight=profile[profile[:,7]==1][-8:]
+    width=np.linalg.norm(flight[:,3:5]-flight[:,5:7],axis=1)
+    assert .8<width.min()<.92 and 1<width.max()<1.15
+    yaw,pitch=np.deg2rad([113,-25])
+    for j,low,high in [(3,180,236),(5,98,140)]:
+        x,y=(flight[:,j:j+2]-[283.37,267.77]).T
+        depth=(x*np.sin(yaw)+y*np.cos(yaw))*np.cos(pitch)+(flight[:,2]-37.99)*np.sin(pitch)
+        px=220*(1+(x*np.cos(yaw)-y*np.sin(yaw))/depth)
+        assert np.all((px>low)&(px<high))
     assert rest.geom_type=='Polygon' and not rest.interiors
     assert abs(sum(sh.area(parts))-rest.area)<1e-6
     assert by_id['LN106']['steps']==3 and by_id['LN106:rise']['steps']==2
@@ -4008,6 +4028,7 @@ def check_map_edges(data,cache=None):
         ('LN036',126,183,140,202,23.3),
         ('N098',170,188,174,193,4.8),
         ('gym',246,184,269,194,24.3),
+        ('N012',284.96,269.15,287.70,272.98,4.65),
         ('LN112',313,169,318,180,10.0),
         ('F117',496,241,505,247,17.7),
         ('EPB_0179',507,268,529,279,40.8),
