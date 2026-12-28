@@ -3278,6 +3278,23 @@ def check(d):
         widths_here=np.array(strip['fractions'] if 'fractions' in strip else [strip['fraction']])
         assert np.all((widths_here>0)&(widths_here<.5)) and 0<strip['riser']<=.30
         assert [i for i,r in enumerate(arm['rows']) if r[7]]==list(range(strip['first'],strip['last']+1))
+    # N045 h000 looking down 25 degrees. Check visible vertical
+    # faces at x340, separately from the total rise of each panel.
+    yaw,pitch=np.radians([54,-25])
+    forward=np.array([np.sin(yaw),np.cos(yaw),0])
+    normal=np.array([np.cos(yaw),-np.sin(yaw),0])-20/320*(
+        np.cos(pitch)*forward+[0,0,np.sin(pitch)])
+    eye=np.array([47.98,224.12,87.72])
+    for i,span in enumerate([6,8,10,10,11,11,11,12,12,10,11,12],8):
+        row=bamboo['rows'][i]
+        point=np.array(row[3:5]+[row[2]])-eye
+        tangent=np.r_[np.subtract(row[5:7],row[3:5]),0]
+        point-=tangent*((point@normal)/(tangent@normal))
+        depth=point@forward
+        heights=point[2]-np.array([0,bamboo['riser_m'][i]])
+        ordinates=320*np.tan(pitch-np.arctan2(heights,depth))
+        assert abs(ordinates[1]-ordinates[0]-span)<2,(i,ordinates)
+    assert all(.055<h<.09 for h in bamboo['riser_m'][3:5])
     # A backwards right tip used to create a wedge between lips 8 and 9.
     run=np.asarray(bamboo['rows'][5:21])
     fractions=np.asarray(bamboo['paved_strip']['fractions'][4:])[:,None]

@@ -1072,7 +1072,7 @@ def bamboo(g):
     # Back-project the visible left ends onto each nose. The lip above
     # the patched tread is partly obscured, so use its neighbours too.
     strip=dict(first=2,last=20,side='left',fractions=[
-        .39,.39,.39,.39,.39,.39,.38,
+        .39,.39,.434,.419,.402,.438,.425,
         .37,.35,.34,.34,.35,.37,.37,.38,.37,.37,.35,.34,.32])
     for left,right,z in [
         ((45.45,224.96),(47.72,223.08),84.65),
@@ -1109,6 +1109,14 @@ def bamboo(g):
     hill.append(section((74.247,255.323),(77.597,251.973),100.666,center=(75.9,253.67)))
     replace(upper,hill,'N042 h000 / stone_ridge.CLIMB / upper tie-in estimated')
     for e in (east,upper):e['paved_strip']['riser']=s['RISER']
+    # N048 h180 -25: the exposed lips on the cracked fan are much
+    # lower than the total climb. Preserve the slope between noses.
+    # N045 h000 -25 at x340: convert the visible face, not the spacing
+    # of successive tops, using its depth on the projected section.
+    faces=[0.0]*len(lower)
+    faces[2:8]=[.14,.069,.071,.105,.106,.08]
+    faces[8:21]=[.065,.082,.100,.101,.111,.112,.118,.132,.137,.119,.140,.159,s['RISER']]
+    east.update(riser_m=faces,source=east['source']+' / N048 and N045 projected face heights estimated')
     g.edges.append(upper)
 
 
