@@ -100,23 +100,35 @@ def lower_spur(g):
     foot,top=upper['nodes']
     original=upper['rows']
     source='GSI 2201 west grove closed tip, DEM1 cross slope / landing and stairs estimated'
-    ring=[[-21.66,166.18],[-20.98,165.33],[-20.64,164.90],
-          [-20.72,164.40],[-21.95,164.34],[-22.745,165.188]]
+    ring=[[-21.66,166.192],[-20.98,165.317],[-20.64,164.90],
+          [-20.72,164.40],[-22.04,164.417],[-22.745,165.181]]
     level=46.331
-    arm=junction(g,(-21.59,165.15,level),ring,source)
+    arm=junction(g,(-21.812,165.315,level),ring,source)
     lower=dict(id='grove:foot',kind='계단',layer=0,steps=12)
     side=dict(id='grove:lower-spur',kind='계단',layer=0)
     g.edges.extend([lower,side])
     # Keep the through flight's original heights, making space for a
     # level turn instead of meeting a riser halfway up its side.
     def flight(i,targets,heights):
-        # Blend the wider landing into the surveyed margins over the
-        # nearest few treads only. Keep the remaining nosings in place.
-        mouth=np.array(ring[i]+ring[i+1])
-        delta=mouth-np.array(targets[0][3:7])
-        for j,(target,z) in enumerate(zip(targets[1:],heights,strict=True),1):
-            cut=np.array(target[3:7])+delta*max(0,1-j/6)
-            yield section(cut[:2],cut[2:],z,1)
+        # GSI 2201 turns at different positions along the two banks.
+        # Keep the original spacing profile on each side of the landing.
+        from shapely.geometry import LineString
+        if i==0:
+            banks=(LineString([ring[0],[-18.57,168.75],targets[17][3:5]]),
+                   LineString([ring[1],[-18.56,167.52],targets[17][5:7]]))
+            stop=17
+        else:
+            banks=(LineString([ring[4],[-22.35,164.29],[-25.42,161.30]]),
+                   LineString([ring[5],[-26.03,162.03]]))
+            stop=12
+        lengths=np.linalg.norm(np.diff(np.array(targets[:stop+1])[:,:2],axis=0),axis=1)
+        t=np.cumsum(lengths)/sum(lengths)
+        for j,(target,z) in enumerate(zip(targets[1:],heights,strict=True)):
+            if j<stop:
+                a,b=[bank.interpolate(t[j],normalized=True).coords[0] for bank in banks]
+                yield section(a,b,z,1)
+            else:
+                yield section(target[3:5],target[5:7],z,1)
     low=[reverse(r) for r in original[13:0:-1]]
     arm(lower,4,list(flight(4,low,[r[2] for r in original[11::-1]]))+[reverse(original[0])],foot)
     upper['steps']=35

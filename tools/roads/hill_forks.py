@@ -77,17 +77,33 @@ def fit(g,nodes):
     j=stair['nodes'][0]
     relocate(g,nodes,j,[83.88,125.98,47.211])
     base=[[83.13,126.56],[84.65,126.53],[84.84,126.46],
-          [84.48,125.36],[84.05,125.20],[83.41,125.13],
+          [84.48,125.06],[84.19,125.10],[83.82,125.08],[83.53,125.04],
           [83.22,125.13],[83.22,126.47]]
-    arm=junction(g,nodes[j],base,'N185 h000/090/180 + DEM1 / pole apron estimated',[0,2,6])
+    arm=junction(g,nodes[j],base,'N185 h000/090/180 + DEM1 / pole apron estimated',[0,2,7])
     arm(stair,0,stair['rows'][1:],stair['nodes'][1])
     set_rows(stair,stair['rows'],'N185 h000/090/180/315 + world_v11 / hidden widths estimated / DEM1 + '+src)
-    cap(nodes,left,base,6,left['rows'][:-4]+[
+    cap(nodes,left,base,7,left['rows'][:-4]+[
         s([82.40,126.46],[82.48,125.09],46.91,1),
         s([82.73,126.47],[82.81,125.12],47.075,1),
         s([83.03,126.47],[83.06,125.13],47.211,1),
         s([83.13,126.47],[83.15,125.13],47.211)])
     cap(nodes,right,base,2,right['rows'][:-3])
+    # N185 h090/h135: the block wall bends before the hedge. The
+    # 2221 fork extends into the hedge on the house side.
+    from scipy.interpolate import PchipInterpolator
+    from east_elbows import follow_bend
+    rows=right['rows']
+    assert rows[-2][3:5]==[84.48,125.06]
+    ends=PchipInterpolator([57,60,63,66,69,72,75,77],
+        [rows[57][3:7],[86.795,123.39,88.00,124.33],
+         [85.96,124.19,86.85,125.29],[85.52,124.47,86.23,125.58],
+         [85.24,124.59,85.88,125.75],[84.97,124.78,85.55,125.98],
+         [84.68,124.98,85.15,126.27],rows[-2][3:7]])
+    for i in range(58,77):
+        x,y,u,v=ends(i)
+        rows[i]=s([x,y],[u,v],rows[i][2])
+    follow_bend(rows[70:])
+    right['source']+=' / N185 090+135 wall; hedge estimated'
     for e in (left,right):
         set_rows(e,e['rows'],e['source'].removeprefix('field: ')+' + N185 / apron estimated')
 

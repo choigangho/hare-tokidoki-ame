@@ -111,4 +111,13 @@ def fit(g,nodes):
     for i,row in enumerate(rows[1:15]):
         row[2]=round(row[2]+.67*(14-i)/14,3)
     arms(low,1,rows,low['nodes'][1])
+    # Keep the short 2221 jog in the west bank of the descent. Walk
+    # into the flared section before returning to the lower centreline.
+    from east_elbows import follow_bend
+    from crossings import sightline
+    follow_bend(low['rows'][:8])
+    # The branch turns past the shared corner, then opens on the right.
+    lip=link['rows'][1]
+    lip[:2]=[round(.4*a+.6*b,3) for a,b in zip(lip[3:5],lip[5:7])]
+    sightline(link['rows'][1:5])
     for edge in (low,link):set_rows(edge,edge['rows'],src)

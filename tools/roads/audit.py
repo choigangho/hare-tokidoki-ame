@@ -1545,6 +1545,29 @@ def check_cross502(by):
     assert abs(deck.area-sum(sh.area(parts)))<1e-6
 
 
+def check_west_turns(by):
+    # N185 wall foot in two adjacent views, including the landing return.
+    eye=(83.8,126.12,48.74)
+    flank=np.array(by['LN092-outer']['rows'])
+    wall=flank[[69,76]][:,[3,4,2]]
+    corner=np.c_[np.array(by['LN047']['junction'])[3:6],np.full(3,flank[-1,2])]
+    for h,points,observed in [
+        (114,wall,[(260,250),(277,300)]),
+        (159,np.vstack([wall,corner]),[(132,243),(159,288),(167,291),(196,306),(240,318)])]:
+        assert np.max(abs(photo_pixels(points,eye,h,size=390)-observed))<10
+    for key,start,end,cols,limit in [
+        ('LN092-outer',57,78,(0,3,5),12),
+        ('LN011:0',0,8,(0,),10),('ridge-link',1,6,(0,),10),
+        ('grove:foot',1,None,(3,5),25),('road23:0',1,21,(3,5),10)]:
+        rows=np.array(by[key]['rows'][start:end])
+        for col in cols:
+            v=np.diff(rows[:,col:col+2],axis=0)
+            if key in ('grove:foot','road23:0'):
+                assert np.min(np.linalg.norm(v,axis=1))>.30
+            angle=np.unwrap(np.arctan2(v[:,1],v[:,0]))
+            assert np.max(abs(np.diff(angle)))<np.radians(limit),key
+
+
 def check_f078(by):
     court,north,west,steps,hall=[by[k] for k in ('osm_307662554.0','F058:yard',
                                               'osm_403822728.0:2','osm_307662550.0','F072:hall')]
@@ -3178,6 +3201,7 @@ def check(d):
         r=np.array(by_id[k]['rows'][1:-1])
         v=np.diff(r[:,:2],axis=0)
         assert np.abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))).max()<np.radians(25)
+    check_west_turns(by_id)
     panels=[sh.Polygon(by_id['LN047']['junction']),*bands(by_id['LN047'])[1:-1],
             sh.Polygon(front['junction']),*bands(front)[1:-1],*bands(by_id['LN012'])[1:-1],
             *bands(by_id['LN011:ridge'])[1:-1],*bands(by_id['LN092-outer'])[-12:-1],
