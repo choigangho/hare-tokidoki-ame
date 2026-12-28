@@ -64,7 +64,27 @@ def fit(g,nodes):
     j(alley,0,[s([802.33,601.63],[802.69,603.98],6.35)]+alley['rows'][14:],alley['nodes'][1])
     j(rail,4,rail['rows'][8:],rail['nodes'][1])
     j=junction(g,nodes[top],crest,source)
-    j(uphill,0,[s([800.49,613.69],[801.13,615.71],6.48)]+uphill['rows'][10:],uphill['nodes'][1])
+    # North boundary. The outside bank keeps running west beyond the
+    # inside corner. Follow the 2201 return, not the OSM line at the eaves.
+    boundary=uphill['nodes'][1]
+    relocate(g,nodes,boundary,[770.740,640.,8.46])
+    bend_rows=[
+        (800.49,613.69,801.13,615.71,6.41),
+        (796.60,615.202,797.38,617.216,6.49),
+        (792.15,616.935,793.00,618.977,6.62),
+        (787.607,618.704,788.46,620.802,6.74),
+        (783.40,620.123,784.23,622.502,6.86),
+        (780.19,621.206,781.02,623.792,6.98),
+        (778.63,621.732,780.021,625.009,7.11),
+        (774.25,623.209,775.50,626.839,7.51),
+        (770.43,624.498,771.98,628.264,7.87),
+        (767.67,625.429,770.08,629.033,8.06),
+        (765.706,626.091,769.373,629.319,8.17),
+        (766.48,629.23,769.66,630.35,8.23),
+        (767.25,632.35,770.35,632.83,8.29),
+        (768.14,635.96,771.30,636.24,8.36),
+        (769.135,640.,772.345,640.,8.46)]
+    j(uphill,0,[s([x,y],[u,v],z) for x,y,u,v,z in bend_rows],boundary)
     j(spur,2,[s([804.55,617.08],[807.04,616.21],6.53)]+spur['rows'][11:],spur['nodes'][1])
 
     # South of the long building, the centreline used to hug its eaves.
