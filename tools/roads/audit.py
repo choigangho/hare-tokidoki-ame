@@ -3088,6 +3088,13 @@ def check(d):
     # The camera and the western approach stand on the paved shoulder.
     assert rest.covers(sh.Point(282.99,267.66).buffer(.28))
     assert rest.covers(sh.Point(284.24,267.42).buffer(.28))
+    assert rest.covers(sh.Point(283.37,267.77).buffer(.28))
+    neck=np.array(upper['rows'][-19:-9])
+    widths041=np.linalg.norm(neck[:,3:5]-neck[:,5:7],axis=1)
+    assert max(abs(np.diff(widths041)))<.34
+    for col,limit in [(0,10),(3,24),(5,24)]:
+        v=np.diff(neck[:,col:col+2],axis=0)
+        assert max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(limit)
     # Paved bypass touches the stair side along two complete treads.
     shoulder=np.array(by_id['LN126']['rows'][-3:])
     toes=np.array(upper['rows'][-4:-1])

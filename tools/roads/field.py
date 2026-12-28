@@ -391,8 +391,18 @@ def pass_fork(g):
     replace(e,rows,'N017 h225 / N012 h180 + shrine_fork.WAY')
     e=edges['LN041']
     rows=e['rows']
-    for r,w,skew in zip(rows[-14:],[1.46,1.27,1.12,.99,.91,.84,.80,.79,.76,.74,.71,.72,.76,.88],
-                        [.40,.31,.23,.19,.18,.14,.12,.16,.11,.08,.12,.15,.18,.20]):
+    # Below the final paired 2221 cuts the paved stairs narrow by
+    # the wall. The two shoulders turn at different stations. Avoid
+    # losing 77 cm of width on one tread at the change of source.
+    for r,t,(x,y,u,v) in zip(rows[-14:-9],[.45,.46,.473,.487,.497],[
+        (283.715,274.795,281.862,273.897),
+        (283.736,274.375,282.135,273.666),
+        (283.721,273.911,282.387,273.402),
+        (283.706,273.404,282.614,273.093),
+        (283.733,272.912,282.801,272.722)],strict=True):
+        r[:]=section((x,y),(u,v),r[2],r[7],center=[u+t*(x-u),v+t*(y-v)])
+    for r,w,skew in zip(rows[-9:],[.84,.80,.79,.76,.74,.71,.72,.76,.88],
+                        [.14,.12,.16,.11,.08,.12,.15,.18,.20],strict=True):
         x,y=r[:2]
         r[3:7]=[round(x+w/2,3),round(y+skew/2,3),round(x-w/2,3),round(y-skew/2,3)]
         r[8]=1
