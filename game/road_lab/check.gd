@@ -396,6 +396,11 @@ func run() -> void:
 			for i in range(west_lane.rows.size()-5,west_lane.rows.size()-1):
 				tree_path.append(tread_point(west_lane,i,side))
 			tree_path.append(lab.point(west_lane.rows[-1]))
+			if key != "LN134":
+				var lower: Dictionary = by_id["bank171:steps"]
+				for i in range(lower.rows.size()-2,0,-1):
+					tree_path.append(tread_point(lower,i,1.0-side))
+				tree_path.append(lab.point(lower.rows[0]))
 			for i in range(1,9):
 				tree_path.append(tread_point(by_id[key],i,side))
 			for direction in 2:
@@ -852,6 +857,7 @@ func run() -> void:
 			["LN141","LN075","-LN082"],["LN140","LN075","LN105"],["LN140","-LN141"],
 			["LN121","LN141"],["LN135","LN141"],["LN121","-LN135"],
 			["LN036","LN023","LN114"],["LN120","LN023","-LN074-outer"],
+			["-LN119","LN143"],["-LN119","bank171:steps","LN134"],
 			["LN036","-LN120"],["LN143","LN074","LN074-outer","LN114"],["LN143","N142","LN053"],
 			["LN043","N072-bend","LN089"],["LN090-high","LN090","N072-bend","N085-turn"],
 			["LN043","-LN090","-LN090-high"],["-LN078","needle","LN090"],["-LN078","needle","-LN090-high"],["-LN089","N085-turn"],

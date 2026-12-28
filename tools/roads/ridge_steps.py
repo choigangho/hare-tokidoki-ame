@@ -3,7 +3,8 @@ import numpy as np
 from field import section,replace
 
 
-def fit(edges,nodes,net):
+def fit(g,nodes,net):
+    edges=g.edges
     by={e['id']:e for e in edges}
     if 'LN092-outer' not in by:return
     lanes={l['id']:l for l in net}
@@ -60,8 +61,7 @@ def fit(edges,nodes,net):
         r.append(p)
     replace(east,r,'LN071 lane_net slope + nine breaks / GSI 2221; positions estimated')
     east.update(shared_end=True,riser_m=faces+[0])
-    r.append(section((125.68,135.90),(125.92,135.30),41.012))
-    tree_landing(by)
+    tree_landing(g,nodes,by)
 
     # Upper return. Three successive levels from summit.TURN below
     # the short step off the west landing.
@@ -134,42 +134,70 @@ def fit(edges,nodes,net):
     flight.update(paving=ring,paving_center=r[-1][:3],paving_sides=[1,3,5])
 
 
-def tree_landing(by):
-    """N171. Small return at the tree, followed by the longer climb."""
+def tree_landing(g,nodes,by):
+    """N171 looks up from the dirt bend. Only N167 can turn west."""
+    from east_switchback import relocate
+    from east_fork572 import landing
     west,north,east,south=[by[k] for k in ('LN071','LN134','LN143','LN119')]
-    hub=west['rows'][-1][:3]
-    z=hub[2]
-    def entry(e,a,b,tail):
-        v=np.subtract(a,b)
-        v=.32*v/np.linalg.norm(v)
-        rows=[section(hub[:2]+v,hub[:2]-v,z),section(a,b,z)]+tail
-        e.update(rows=rows,shared_start=True,steps=sum(t[7] for t in rows),
-                 estimated=True,source='field: N167/171/178 + GSI 2221, tree junction estimated')
-    # N171 h000: five risers below the turn. The first few steps run
-    # at a different angle from the flight above the rest.
-    steps=[section(a,b,h,k) for a,b,h,k in [
-        ((124.96,136.60),(125.98,137.01),41.16,1),
-        ((124.83,136.84),(125.88,137.24),41.31,1),
-        ((124.70,137.07),(125.78,137.45),41.458,1),
-        ((124.56,137.31),(125.67,137.68),41.611,1),
-        ((124.42,137.56),(125.56,137.91),41.767,1),
-        ((124.15,137.91),(125.35,138.48),41.767,0)]]
-    for a,b,h in [
-        ((123.97,138.08),(125.22,138.68),41.925),
-        ((123.80,138.26),(125.09,138.89),42.084),
-        ((123.64,138.44),(124.95,139.10),42.246),
-        ((123.48,138.62),(124.80,139.31),42.41),
-        ((123.34,138.80),(124.65,139.51),42.575)]:
-        steps.append(section(a,b,h,1))
-    entry(north,(125.08,136.37),(126.09,136.78),steps+north['rows'][11:])
-    entry(east,(126.84,136.26),(127.46,134.89),east['rows'][4:])
-    entry(south,(125.95,134.71),(124.79,135.20),[
-        section((125.76,134.49),(124.66,135.00),40.843,1),
-        section((125.43,133.99),(124.24,134.82),40.673,1),
-        section((125.05,133.49),(123.76,134.53),40.504,1),
-        section((124.645,132.91),(123.26,134.23),40.334,1)]+south['rows'][5:])
-    ring=[]
-    for r in (west['rows'][-2],south['rows'][1],east['rows'][1],north['rows'][1]):
-        pair=[r[3:5]+[z],r[5:7]+[z]]
-        ring.extend(pair if not ring else pair[::-1])
-    west.update(paving=ring,paving_center=hub,paving_sides=[1,3,5,7])
+    hi=north['nodes'][0]
+    relocate(g,nodes,hi,[124.89,137.59,41.45])
+    base=[126.41,135.03,40.48]
+    lo=g.node(base[:2],base[2])[0]
+    assert lo==len(nodes)
+    nodes.append(base)
+    south['nodes'][0]=east['nodes'][0]=lo
+    src='N171 h000/270, N167 h180/270, N178 h090 + GSI 2221 / lower toe and heights estimated'
+
+    def cuts(data):
+        return [section([a,b],[c,d],z,step) for a,b,c,d,z,step in data]
+
+    # Lower flight swings away from the tree before reaching the side
+    # path. The lowest lip is partly hidden by the camera.
+    link=dict(id='bank171:steps',kind='계단',layer=0,nodes=[lo,hi],keep_sections=True,
+              source='field: '+src,estimated=True,steps=6,rows=cuts([
+        (125.58,135.67,126.21,136.31,40.64,1),
+        (125.45,135.86,126.08,136.53,40.80,1),
+        (125.29,136.07,125.94,136.73,40.96,1),
+        (125.13,136.29,125.80,136.94,41.12,1),
+        (124.99,136.51,125.66,137.14,41.29,1),
+        (124.85,136.74,125.54,137.35,41.45,1)]))
+    g.edges.append(link)
+    west['rows']=west['rows'][:19]+cuts([
+        (118.55,135.63,118.85,134.37,42.35,0),
+        (119.40,135.99,119.77,134.79,42.16,1),
+        (120.30,136.34,120.69,135.20,42.08,0),
+        (121.21,136.74,121.57,135.57,41.87,1),
+        (122.13,137.10,122.43,135.99,41.76,0),
+        (123.00,137.44,123.20,136.37,41.54,1)])
+    north['rows']=cuts([
+        (124.02,138.06,125.21,138.69,41.61,1),
+        (123.92,138.17,125.12,138.82,41.77,1),
+        (123.81,138.29,125.03,138.95,41.93,1),
+        (123.70,138.41,124.94,139.09,42.09,1),
+        (123.58,138.54,124.85,139.23,42.25,1),
+        (123.46,138.67,124.75,139.37,42.41,1),
+        (123.34,138.80,124.65,139.51,42.575,1)])+north['rows'][11:]
+    east['rows']=cuts([
+        (127.87,136.55,128.43,135.19,40.49,0),
+        (128.34,136.83,128.94,135.48,40.51,0),
+        (128.89,137.15,129.48,135.79,40.52,0),
+        (129.40,137.48,130.02,136.09,40.53,0)])+east['rows'][10:]
+    # N178 turns around the bank. The sharp inside corner and the
+    # longer outer margin do not share a radius.
+    south['rows']=cuts([
+        (125.43,133.50,124.57,134.58,40.45,0),
+        (124.86,133.16,123.87,134.19,40.40,0),
+        (124.52,132.91,123.12,133.78,40.34,0),
+        (124.37,132.73,122.64,133.31,40.27,0),
+        (124.32,132.60,122.45,132.68,40.19,0),
+        (124.34,132.47,122.52,132.14,40.03,1),
+        (124.44,132.24,122.71,131.49,39.87,1),
+        (124.53,132.10,122.84,131.16,39.79,0)])+south['rows'][9:]
+    landing(nodes,hi,[[124.12,137.95],[125.30,138.57],[125.44,137.57],
+                      [124.72,136.98],[123.93,136.68],[123.92,137.79]],
+            [(north,0),(link,2),(west,4)])
+    landing(nodes,lo,[[125.69,135.43],[126.34,136.06],[127.45,136.28],
+                      [127.96,134.95],[126.11,133.88],[125.23,134.99]],
+            [(link,0),(east,2),(south,4)])
+    for e in (north,east,west,south):
+        e.update(steps=sum(r[7] for r in e['rows']),estimated=True,source=e['source']+' / '+src)

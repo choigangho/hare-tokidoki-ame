@@ -1605,8 +1605,13 @@ def check_bath_mouths(by):
 
 
 def check_ridge_steps(by):
+    low,high=by['bank171:steps']['nodes']
+    assert low!=high and low==by['LN119']['nodes'][0]==by['LN143']['nodes'][0]
+    assert high==by['LN071']['nodes'][1]==by['LN134']['nodes'][0]
+    assert by['bank171:steps']['steps']==6
+    assert not any(r[7] for r in by['LN119']['rows'][:7])
     panels=[]
-    for key in ('LN092','LN092-outer','LN071','LN136','R38','R39','LN134','LN119','LN143'):
+    for key in ('LN092','LN092-outer','LN071','LN136','R38','R39','LN134','LN119','LN143','bank171:steps'):
         e=by[key]
         pieces=bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None]
         if key in ('LN092-outer','LN119','LN134','LN143','R38'):pieces=pieces[:12]
@@ -2525,7 +2530,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==297
+    assert len(patches)==299
     # Nine port junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -2610,6 +2615,7 @@ def check(d):
         expected["osm_1033108545.0:2"]=3
         expected["osm_403822729.0:1"]=3
         expected["island542:inner"]=expected["island542:north"]=3
+        expected["bank171:steps"]=expected["LN134"]=3
         expected["slot796:cap"]=expected["bend444:cap"]=3
         expected["house461:cap"]=expected["grove418:cap"]=3
         expected["steps633:yard"]=expected["stone:yard"]=expected["F012:garden"]=expected["F012:grove"]=expected["F012:gate"]=3
