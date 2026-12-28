@@ -1221,6 +1221,15 @@ def check_f037(by):
     assert up['nodes'][1]==mid['nodes'][0]==entry['nodes'][0]
     assert mid['nodes'][1]==low['nodes'][0]==west['nodes'][1]
     assert crest['nodes'][1]==up['nodes'][0]
+    path=np.array(west['rows'])
+    assert np.array_equal(path[0,3:7],[423.991,350.608,424.614,350.0])
+    # Closed 2221 lane west of the OSM endpoint: two runs and a rest.
+    for col,points in [(3,[(423.991,350.608),(431.213,355.836),(438.225,357.503)]),
+                       (5,[(424.614,350.),(431.467,355.102),(435.033,356.121),(438.859,355.791)])]:
+        bank=sh.LineString(points)
+        assert max(bank.distance(sh.Point(p)) for p in path[:25,col:col+2])<.003
+    assert sum(path[:9,7])==8 and sum(path[11:24,7])==13
+    assert np.ptp(path[8:11,2])==np.ptp(path[23:27,2])==0
     faces=[]
     for e in (up,mid,low,west,entry,crest):
         if 'junction' in e:faces.append(sh.Polygon(e['junction']))

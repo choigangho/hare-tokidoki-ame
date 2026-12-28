@@ -1156,6 +1156,18 @@ func run() -> void:
 					fails += 1
 					print("N009 BLOCK ",pair," ",side," ",direction)
 				trace.reverse()
+	# Follow the narrow mapped return to the closed end west of F037.
+	var return_lane: Dictionary = by_id["osm_683812138.0"]
+	for side in [.2,.8]:
+		var trace := PackedVector3Array()
+		for i in range(return_lane.rows.size()-1):
+			trace.append(tread_point(return_lane,i,side))
+		for direction in 2:
+			turns += 1
+			if not walk_path(trace):
+				fails += 1
+				print("WEST RETURN BLOCK ",side," ",direction)
+			trace.reverse()
 	# Enter the lane between EPB_0269 and EPB_0270 from either flight.
 	for key in ["osm_403822729.0:0","osm_403822729.0:bank"]:
 		var approach_edge: Dictionary = by_id[key]

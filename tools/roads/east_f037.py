@@ -115,9 +115,36 @@ def fit(g,nodes):
     put(south,[road(355.14,353.70,28.22),road(353.57,352.22,27.92),
                road(352.06,350.79,27.63),*south['rows'][6:]],
         ' / '+south['source'].removeprefix('field: '))
-    start=c(439.69,356.59,438.84,355.78,29.84)
+    # The OSM dead end at the top stair is only a bend in GSI 2221.
+    # Follow both margins to the oblique closed end under the trees.
+    # DEM1 indicates long treads west of the first turn and shorter
+    # ones beside the house. The rises and tread stations are estimated.
+    start=c(423.991,350.608,424.614,350.000,33.21)
     relocate(g,nodes,west['nodes'][0],start[:3])
-    put(west,[start,
+    back=[start]
+    def drop(a,b,u,v,stations):
+        for t,h in stations:
+            back.append(section(np.array(a)*(1-t)+np.array(b)*t,
+                                np.array(u)*(1-t)+np.array(v)*t,h,1))
+    drop(start[3:5],[431.213,355.836],start[5:7],[431.467,355.102],
+         [(.10,33.06),(.24,32.91),(.38,32.75),(.52,32.59),
+          (.64,32.43),(.75,32.27),(.85,32.11),(.94,31.95)])
+    back.extend([c(431.213,355.836,431.467,355.102,31.95),
+                 c(431.63,355.935,431.79,355.194,31.95)])
+    # The first inside corner is reached at 52% along the outside.
+    for t,h in [(.12,31.79),(.20,31.63),(.28,31.47),(.36,31.31),(.44,31.15)]:
+        back.append(c(431.213+7.012*t,355.836+1.667*t,
+                      431.467+3.566*t/.52,355.102+1.019*t/.52,h,1))
+    # The inner margin turns twice while the outer one stays straight.
+    for t,x,y,z in [(.52,435.033,356.121,30.99),(.59,435.52,356.079,30.83),
+                     (.66,436.02,356.036,30.66),(.72,436.48,355.996,30.50),
+                     (.78,436.92,355.958,30.34),(.84,437.38,355.919,30.17),
+                     (.90,437.82,355.881,30.01),(.96,438.28,355.841,29.84)]:
+        back.append(c(431.213+7.012*t,355.836+1.667*t,x,y,z,1))
+    put(west,back+[
+              c(438.225,357.503,438.60,355.813,29.84),
+              c(439.08,356.992,438.859,355.791,29.84),
+              c(439.69,356.59,438.94,355.696,29.84),
               c(440.11,356.20,439.24,355.34,29.68,1),
               c(440.41,355.85,439.55,354.98,29.52,1),
               c(440.77,355.43,439.91,354.56,29.36,1),
