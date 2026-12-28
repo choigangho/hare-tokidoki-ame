@@ -68,7 +68,9 @@ def main():
 
 def seconds(name):
     """영상 길이. 가게 파일의 FILM 이나 Film.gd 의 TAKES 에서 마지막 시각을 읽는다."""
-    own = GAME / f"pixel/shops/{name.capitalize()}.gd"; text = own.read_text() if own.exists() else ""
+    own = GAME / f"pixel/shops/{name.capitalize()}.gd"      # 파일 이름이 업종과 다른 가게(Arcade 는 game)는 안에 적힌 trade 로 찾는다
+    if not own.exists(): own = next((f for f in (GAME / "pixel/shops").glob("*.gd") if f'trade = "{name}"' in f.read_text()), own)
+    text = own.read_text() if own.exists() else ""
     part = text[text.index("const FILM"):].split("}")[0] if "const FILM" in text else (GAME / "pixel/Film.gd").read_text().split(f'"{name}":[[', 1)[1].split("]]")[0]
     return round(max(float(v) for v in re.findall(r"\[(\d+\.?\d*),\s*Vector3", "[" + part)))
 
