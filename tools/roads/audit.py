@@ -418,6 +418,28 @@ def check_waterfront(by_id):
     assert route.difference(paved.buffer(.001)).length<.001
 
 
+def check_fixed_lane(by):
+    """Section 1 must survive stitching, trimming and end corrections intact."""
+    from build import Graph
+    from locked import fixed
+    source=Graph([])
+    fixed(source)
+    before={e['id']:e for e in source.edges}
+    for name in ('tile-s','tile-n','school-pass'):
+        assert np.array_equal(by[name]['rows'],before[name]['rows']),name
+        assert by[name]['steps']==before[name]['steps'] and by[name]['kind']==before[name]['kind']
+    # Independent anchors from lane_lock.md. The start of the first
+    # riser is at y=167.4, so sample its foot immediately to the south.
+    lane=np.asarray(by['school-pass']['rows'])
+    marks=np.array([(155.2,14.84),(158,15.30),(161,15.79),(164,16.28),
+                    (167.399,16.83),(171.2,18.38),(173,18.62),(176.4,18.80)])
+    assert np.allclose(np.interp(marks[:,0],lane[:,1],lane[:,2]),marks[:,1],rtol=0,atol=.0001)
+    steps=lane[lane[:,7]==1]
+    assert len(steps)==8
+    assert np.allclose(steps[:,1],167.40+.2786*np.arange(8),rtol=0,atol=.0001)
+    assert np.allclose(steps[:,2],16.83+.1525*np.arange(1,9),rtol=0,atol=.0001)
+
+
 def check_gate(by):
     from locked import constants
     yard=sh.Polygon(by['w680493171-0']['junction'])
@@ -2564,6 +2586,7 @@ def check(d):
     assert joined.covers(sh.union_all(bands(crossing)))
     assert sh.union_all(bands(by_id['road64'])[1:]).covers(sh.LineString(
         [(215,-55.75),(222.7,-51.6),(227.3,-43.9),(232,-36.1)]))
+    check_fixed_lane(by_id)
     check_gate(by_id)
     assert by_id['LN126']['steps']==0 and by_id['east-door']['steps']==14
     door=np.array(by_id['east-door']['rows'])
