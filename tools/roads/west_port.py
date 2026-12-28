@@ -11,6 +11,15 @@ from survey import gsi, terrain
 def fit(g,nodes):
     by={e['id']:e for e in g.edges}
     if 'road31' not in by:return
+    # Only the lower 13 lips were measured. The bend pass adds
+    # sections to the upper ramp, so index faces after that pass.
+    stair=by['LN011:1']
+    rows=stair['rows']
+    faces=stair.pop('port_faces')
+    assert len(faces)==13 and all(r[7] for r in rows[-14:-1])
+    stair['riser_m']=[round(abs(r[2]-rows[i-1][2]),3) if r[7] else 0
+                      for i,r in enumerate(rows[:-14])]+faces+[0]
+    stair['source']+=' / N276 projected lip heights estimated'
     west,drop,lane,link,toe,lower=[by[k] for k in
         ('road29:0','road31','road32:1','join12','road32:0','road33')]
     # A single GSI polyline descends, turns across the closed end and

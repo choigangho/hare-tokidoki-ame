@@ -630,6 +630,20 @@ def check_forest(by):
     # At N276 the bottom tread flares into a skew apron, not into
     # overlapping ribbons. At the other end both spur margins narrow.
     assert by['LN011:1']['rows'][-1]==by['join12']['rows'][0]
+    stair=by['LN011:1']
+    lower=np.array(stair['rows'][-15:-1])
+    lips=np.array(stair['riser_m'][-14:-1])
+    # In the descending strip each row stores the base of its lip.
+    # Compare the projected top AND base rather than just step pitch.
+    theta=np.radians(1.5)
+    for i,y0,y1 in [(-9,345,354),(-8,361,370),(-7,378,389),
+                    (-6,410,428),(-5,445,463),(-4,494,514),(-3,587,615)]:
+        r=stair['rows'][i]
+        depth=(r[5]-64.38)*np.sin(theta)+(r[6]-81.16)*np.cos(theta)
+        z=r[2]+np.array([stair['riser_m'][i],0])
+        assert max(abs(320*(1+(33.05-z)/depth)-[y0,y1]))<8
+    lower[1:,2]+=np.cumsum(lips)
+    assert max(ramp_grades(lower))<.30
     assert by['road32:0']['rows'][0][:3]==by['road33']['rows'][0][:3]
     spur=np.array(by['road31']['rows'][1:])
     width=np.linalg.norm(spur[:,3:5]-spur[:,5:7],axis=1)
