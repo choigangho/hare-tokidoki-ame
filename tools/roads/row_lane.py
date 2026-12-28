@@ -5,6 +5,14 @@ from arcade_end import reverse,junction
 from survey import world
 
 
+def check_door_fit(edge,outlines):
+    import shapely as sh
+    from inspect_roads import bands
+    strip=sh.union_all(bands(edge)[1:])
+    assert strip.geom_type=='Polygon' and not strip.interiors
+    assert sh.distance(strip,outlines).min()>.015
+
+
 def connect(g):
     by={e['id']:e for e in g.edges}
     if 'join73' not in by:return
@@ -33,41 +41,47 @@ def connect(g):
     replace(east,run+[apron,seam],'LN065 lane_net kicks / GSI 2221 and N009 h180, end estimated')
     east['keep_sections']=True
 
-    # No view through vegetation south of the path. Use the surveyed
-    # door stair length and elevations, offset to clear the uncut block.
+    # B2098 is obscured from N009. The source stair and its full
+    # landing already clear the uncut block by 2 cm.
     stair=next(h for h in world['houses'] if h['id']=='B2098')['door']['stair']
     p=np.array(seam[:2])
     t=np.array([.31,.07])
     flight=[section(p+t,p-t,seam[2]),
             section(apron[3:5],seam[3:5],seam[2])]
-    for i,(x,y,dx,dy) in enumerate([
-        (315.731,282.086,.46,.10),(315.70,281.876,.46,.05),
-        (315.69,281.654,.46,.01),(315.70,281.439,.45,.04),
-        (315.73,281.22,.44,.11),(315.79,281.007,.42,.16),
-        (315.88,280.803,.40,.21),(315.99,280.595,.38,.25),
-        (316.13,280.395,.36,.28),(316.28,280.21,.34,.30),
-        (316.43,280.04,.33,.31),(316.57,279.89,.33,.31),
-        (316.72,279.73,.33,.31),(316.87,279.57,.32,.32),
-        (317.02,279.41,.30,.34),(317.18,279.26,.27,.36),
-        (317.36,279.13,.216,.395)],1):
-        # DEM1 falls faster at the top. Keep the landing elevations,
-        # absorbing only part of the residual near the building.
-        h=np.interp(i,[0,5,10,14,17],[seam[2],30.33,29.45,28.78,stair['z0']])
+    # Descend toward the side_paths bend. DEM1 levels out near
+    # y=280.75 before the second drop to the entrance stair.
+    for x,y,dx,dy,h in [
+        (315.72,282.08,.461,-.010,31.061),
+        (315.67,281.88,.45,-.056,30.87),
+        (315.62,281.68,.44,-.09,30.68),
+        (315.57,281.48,.44,-.085,30.49),
+        (315.53,281.28,.45,-.06,30.30),
+        (315.50,281.08,.45,-.034,30.11),
+        (315.49,280.88,.45,-.008,29.93)]:
         flight.append(section((x+dx,y+dy),(x-dx,y-dy),h,1))
-    flight.extend([section((317.55,279.45),(317.30,278.57),28.27),
-                   section((317.64,279.29),(317.72,278.38),28.27)])
-    v=np.array(stair['side'])*.45
+    flight.append(section((315.95,280.69),(315.04,280.49),29.93))
+    for x,y,dx,dy,h in [
+        (315.55,280.30,.436,.11,29.78),
+        (315.62,280.05,.43,.14,29.63),
+        (315.70,279.82,.422,.156,29.47),
+        (315.78,279.61,.417,.17,29.31),
+        (315.87,279.41,.41,.19,29.14),
+        (315.96,279.22,.406,.198,28.97),
+        (316.03,279.03,.404,.201,28.80),
+        (316.11,278.83,.397,.211,28.63),
+        (316.20,278.62,.39,.228,28.45),
+        (316.31,278.405,.376,.247,stair['z0'])]:
+        flight.append(section((x+dx,y+dy),(x-dx,y-dy),h,1))
+    foot,wall,outer,lip=stair['poly'][:4]
+    flight.append(section(outer,wall,stair['z0']))
     for i in range(1,stair['nst']+1):
-        c=np.array([317.68,278.835])+np.array(stair['up'])*stair['tread']*i
-        h=stair['z0']+(stair['z1']-stair['z0'])*i/stair['nst']
-        flight.append(section(c+v,c-v,h,1))
-    c+=np.array(stair['up'])*.36
-    # The main entry has a wall recess absent from the gray footprint.
-    # Extend the bottom tread inward up to the exterior face only.
-    flight[-1][5:7]=[320.18,278.63]
-    flight.append(section(c+v,(320.54,278.73),h))
+        f=i/stair['nst']
+        h=stair['z0']+(stair['z1']-stair['z0'])*f
+        flight.append(section(np.array(outer)*(1-f)+np.array(lip)*f,
+                              np.array(wall)*(1-f)+np.array(foot)*f,h,1))
+    flight.append(section(stair['landing'][2],stair['landing'][1],stair['z1']))
     down.update(nodes=[east['nodes'][1],node(flight[-1])],shared_start=True,keep_sections=True)
-    replace(down,flight,'side_paths 5 + DEM1 estimated lip heights / world_v11 B2098 stair shifted outside footprint, estimated')
+    replace(down,flight,'side_paths 5 + DEM1 estimated lip heights / world_v11 B2098 stair and landing, site unconfirmed')
 
     # The three visible shallow steps break the long wall on the north.
     threshold=section((313.48,282.85),(313.73,281.75),31.31)

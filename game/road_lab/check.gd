@@ -1232,6 +1232,18 @@ func run() -> void:
 					fails += 1
 					print("N009 BLOCK ",pair," ",side," ",direction)
 				trace.reverse()
+	# B2098: leave the centreline on the last landing to face the door.
+	var approach_door := PackedVector3Array()
+	var side_stair: Dictionary = by_id["side5"]
+	for i in range(side_stair.rows.size()-11,side_stair.rows.size()):
+		approach_door.append(tread_point(side_stair,i,.5))
+	approach_door.append(Vector3(319.754,26.65,-278.581))
+	for direction in 2:
+		turns += 1
+		if not walk_path(approach_door):
+			fails += 1
+			print("N009 DOOR BLOCK ",direction)
+		approach_door.reverse()
 	# Follow the narrow mapped return to the closed end west of F037.
 	var return_lane: Dictionary = by_id["osm_683812138.0"]
 	for side in [.2,.8]:

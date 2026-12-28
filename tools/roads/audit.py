@@ -2256,7 +2256,18 @@ def check(d):
     assert abs(sum(sh.area(surfaces))-hill.area)<1e-6
     # N009, including the lower house return and both approaches.
     assert by_id['LN065:front']['steps']==3 and by_id['LN065:0']['steps']==2
-    assert by_id['side5']['rows'][-1][2]==26.65
+    from survey import world
+    door=next(h for h in world['houses'] if h['id']=='B2098')['door']
+    stair=door['stair']
+    path=by_id['side5']
+    lower_flight=np.asarray(path['rows'][-stair['nst']-2:])
+    assert lower_flight[-1,2]==door['z']==26.65
+    assert lower_flight[0,2]==stair['z0']
+    assert np.all(lower_flight[1:-1,7]==1) and not lower_flight[-1,7]
+    steps=bands(path)[-stair['nst']-1:]
+    assert sh.union_all(steps[:-1]).hausdorff_distance(sh.Polygon(stair['poly']))<.002
+    assert steps[-1].hausdorff_distance(sh.Polygon(stair['landing']))<.022
+    assert steps[-1].distance(sh.Point(door['at']))<.03
     assert by_id['LN139']['steps']+by_id['LN139:toe']['steps']==31
     panels=[sh.Polygon(by_id['LN106']['junction'])]
     for key in ('LN065:west','LN065:0','LN065:1','LN065:front','side5','LN106','LN139','LN139:toe'):

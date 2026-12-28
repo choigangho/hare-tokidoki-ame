@@ -317,6 +317,12 @@ class Graph:
         tree=sh.STRtree(walls)
         for e in self.edges:
             if "elbows" in e or e["id"] in ["tile-s","tile-n","school-pass"] or (e['layer'] and not e['id'].startswith(('osm_1306592138','osm_307662546.'))):continue
+            # The B2098 door flight runs flush along the surveyed facade.
+            # Keep its full width only if every band clears all footprints.
+            if e['id']=='side5':
+                from row_lane import check_door_fit
+                check_door_fit(e,outlines)
+                continue
             rows=np.array(e['rows'])
             for a in [3,5]:
                 lines=sh.linestrings(np.stack([rows[:,:2],rows[:,a:a+2]],1))
