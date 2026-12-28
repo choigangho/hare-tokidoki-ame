@@ -1,8 +1,10 @@
 extends "res://pixel/move/Fighter.gd"
 ## 나기. 누르는 대로 이어지는 공격, 흘리기, 피하기, 젓가락 다리.
 const CHAIN := ["straight","hook","round","twofeet"]
+const Bout := preload("res://pixel/move/Bout.gd")
 const CALM := ["tap","flick","push"]
 var calm := true               # 가드를 내리고 걸어가며 싸운다
+var bout: RefCounted            # 주고받는 합(Bout.gd)
 var link := 0
 var linger := 0.
 var want := ""
@@ -146,14 +148,14 @@ func start() -> void:
 			target = pick()
 			if rising and is_instance_valid(rising) and rising.state=="fly" and rising.position.distance_to(position)<4.5: return leap()
 			var fast := Vector2(speed.x,speed.z).length()>4.6
-			if counter>0. and target and calm: aim(way); counter = 0.; link = 0; return play("push",.05)
+			if calm and target and target.state in ["free","act"] and target.position.distance_to(position)<(3.4 if target.big else 2.8):
+				var held: bool = counter>0. and not target.big
+				var off := absf(angle_difference(yaw,atan2(target.position.x-position.x,target.position.z-position.z)))
+				return Bout.new().begin(game,target,"walkin" if held else Bout.choose(target,off>1.9),1. if held else 0.)
 			if counter>0. and target: aim(way); counter = 0.; return play("palm",.04)
 			if fast: aim(way); link = 0; return play("twofeet",.05)
 			if linger<=0.: link = 0
 			if calm:
-				if target:
-					var off := absf(angle_difference(yaw,atan2(target.position.x-position.x,target.position.z-position.z)))
-					if off>1.9 and target.position.distance_to(position)<2.6: game.sound("whoosh",position,-7.,.8); return play("behind",.05)
 				aim(way); play(CALM[link],.05); link = (link+1)%CALM.size(); linger = 1.6; game.sound("whoosh",position,-8.,.85); return
 			aim(way)
 			play(CHAIN[link],.05)
@@ -281,6 +283,7 @@ func take(kind: String,way: Vector3,_pain: float,hold: float) -> void:
 	if game.riding: return
 	super(kind,way,0.,hold)
 
+const SPIN := [[0.,"io",0.],[.12,"io",16.],[.22,"in",0.],[.37,"",-92.],[.66,"",-250.],[1.02,"out",-356.],[1.2,"io",-360.]]
 # ── 마무리 차기: 등을 보이고 서서 젓가락을 가른다. 육수가 다리로 내려가고, 달려드는 것을 보지 않고 찬다 ──
 func finisher(f: Node3D) -> void:
 	target = f; state = "cine"; f.state = "cine"
@@ -337,24 +340,27 @@ func finisher(f: Node3D) -> void:
 		elif x<5.02:                          # 달려든다. 나기는 그대로 서 있다
 			if once.call("rush"): c.from = f.position; game.sound("cloth",f.position,0.,.7); f.plate.emission_energy_multiplier = 3.
 			var e := clampf((x-4.05)/.95,0.,1.)
-			var goal := position-way*1.18*maxf(1.,f.size*.95)
+			var goal := position-way*.98*maxf(1.,f.size*.9)
 			f.position = c.from.lerp(goal,e*e*.5+e*.5); f.position.y = f.floor_y(); f.face(position,delta,20.)
 			if x<4.72: f.puppet.use("Sprint_Loop",.12,1.05/f.size)
 			else:
 				if not f.puppet.keyed: f.puppet.hold(.08)
 				Moves.sample(Moves.baked("swing"),lerpf(.3,.56,(x-4.72)/.3),f.puppet.pose)
 			puppet.pose = Moves.still(Moves.REST)
-			if x>4.8:
-				if once.call("slow"): game.slowly(.3,.62); game.sound("whoosh",position,0.,.5)
-				Moves.sample(Moves.baked("finish"),(x-4.8)*.62,puppet.pose)
+			if x>4.7:
+				Moves.sample(Moves.baked("finish"),x-4.7,puppet.pose); yaw = turn1+deg_to_rad(Bout.value(SPIN,x-4.7))
+				if x>4.79 and once.call("slow"): game.slowly(.34,.6); game.sound("whoosh",position,0.,.5); game.fx.dust(position,8,1.4,.5)
+				if x>4.86: game.fx.streak("fin",puppet.spot("foot_r"),Color(1.,.62,.16),.24)
+				if x>4.86 and game.odd(.025): game.fx.ghost(puppet,Color(1.,.6,.2),.3)
 		else:
 			var k := x-5.02
-			Moves.sample(Moves.baked("finish"),.136+minf(k*1.3,.07) if k<.055 else .2+(k-.055)*.62,puppet.pose)
-			if k<1.: game.fx.streak("fin",puppet.spot("foot_r"),Color(1.,.62,.16),.22)
+			if k<1.5: Moves.sample(Moves.baked("finish"),k+.32,puppet.pose); yaw = turn1+deg_to_rad(Bout.value(SPIN,k+.32))
+			if k<.5 and game.odd(.025): game.fx.ghost(puppet,Color(1.,.6,.2),.3)
+			if k<.6: game.fx.streak("fin",puppet.spot("foot_r"),Color(1.,.62,.16),.24)
 			if k>.05 and once.call("hit"):
 				var at: Vector3 = f.puppet.spot("Head")
 				f.puppet.hold(.03); game.over.impact(3.); game.freeze(.3); game.shake(.9); game.fx.flash(at,2.6); game.fx.ring(at,4.,.4,Color(1.,.7,.3),way); game.fx.burst(at,-way+side*.6,50,10.)
-				game.sound("hit_big",at,5.,.75); game.sound("slam",at,0.,.8); game.slowly(.25,.35)
+				game.sound("hit_big",at,5.,.75); game.sound("slam",at,0.,.8); game.slowly(.4,.5)
 			if k>.05 and k<1.75:               # 맞은 채로 굳는다. 아무 소리도 없다
 				var q := Moves.HURT.duplicate(true); var g := smoothstep(.05,.3,k)
 				q.head = [-.2,-1.1,-.4]; q.rot = [-.2*g,-.6*g,-.2*g]; q.spine = [-.25*g,-.4*g,0]; q.hip = [0,.84,-.16*g]; q.lh = [.42,-.2,.0]; q.rh = [-.42,-.3,.1]; q.rf = [-.17,0,-.36*g]

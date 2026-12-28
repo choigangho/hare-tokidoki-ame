@@ -131,7 +131,7 @@ func _process(delta: float) -> void:
 	frozen = maxf(0.,frozen-delta)
 	var d := 0. if frozen>0. else delta*slow
 	for k: String in beat: beat[k] -= d
-	over.calm_to = 1. if slow<.6 and slow_for>0. else 0.
+	over.calm_to = 1. if slow<.6 and slow_for>0. and cam.shots.is_empty() else 0.      # 마무리에서는 호박색이 바래지 않게
 	order(d)
 	if nagi.state!="ride": nagi.step(d)
 	scooter.tick(d)
@@ -221,13 +221,13 @@ func threat() -> Node3D:
 		if f.state=="act" and f.move.has("warn") and d<far: best = f; far = d
 	return best if best else nagi.pick()
 
-## 혼자 남아 지쳤거나 빈틈을 보인 상대. 마무리 차기로 끝낼 수 있다.
+## 혼자 남아 지친 상대. 마무리 차기로 끝낼 수 있다.
 func last_one() -> Node3D:
 	if nagi.state in ["cine","air"]: return null
 	var left := foes.filter(func(f: Node3D) -> bool: return not f.beaten)
 	if left.size()!=1: return null
 	var f: Node3D = left[0]
-	return f if f.state in ["free","act"] and (f.hp<=f.full*.55 or f.open>0.) and f.position.distance_to(nagi.position)<5. else null
+	return f if f.state in ["free","act"] and f.hp<=f.full*.55 and f.position.distance_to(nagi.position)<5. else null
 
 func opened() -> Node3D:
 	if nagi.state in ["cine","air"]: return null
@@ -360,9 +360,11 @@ func film_finish(n: Node3D,f: Node3D,stand: Vector3,way: Vector3,side: Vector3) 
 		var y := lerpf(1.0,.74,smoothstep(.02,.3,x))-.62*smoothstep(.38,.92,x)
 		return [stand+side*1.15-way*.75+Vector3(0,y+.22,0),stand+side*.1+Vector3(0,y,0),42.,.06])
 	# 낮게 앞에서: 달려든다
-	cam.shot(.78,func(x: float) -> Array: return [stand+way*(2.1-x*.2)+side*.95+Vector3(0,.42,0),stand-way*.9+Vector3(0,1.2,0),50.,-.07])
-	# 옆에서: 한 방
-	cam.shot(1.45,func(x: float) -> Array: return [stand+side*(3.1+x*.25)+way*.35+Vector3(0,.75,0),stand-way*.55+Vector3(0,1.16,0),44.,-.04])
+	cam.shot(.65,func(x: float) -> Array: return [stand+way*(2.1-x*.2)+side*.95+Vector3(0,.42,0),stand-way*.9+Vector3(0,1.2,0),50.,-.07])
+	# 발밑: 한 발을 비틀고 다른 발이 뜬다
+	cam.shot(.17,func(x: float) -> Array: return [stand+side*1.35+way*.9+Vector3(0,.22,0),stand+Vector3(0,.3+x*.45,0),46.,.08])
+	# 옆에서 넓게: 다리가 그리는 원이 다 들어오게
+	cam.shot(1.41,func(x: float) -> Array: return [stand+side*(3.3+x*.2)+way*.7+Vector3(0,1.0,0),stand-way*.4+Vector3(0,1.25,0),46.,-.04])
 	# 앞에서: 걸어오고, 뒤에서 터진다
 	cam.shot(2.44,func(x: float) -> Array: return [stand+way*(5.3+x*.7)-side*.55+Vector3(0,.62,0),stand+way*1.2+Vector3(0,1.25,0),36.,.02])
 	get_tree().create_timer(9.6).timeout.connect(func() -> void: over.band_to = 0.)
@@ -388,6 +390,12 @@ func view(delta: float) -> Array:
 		return [s.position+Vector3(0,1.12,0)+s.ahead()*clampf(s.v*.06,0.,1.1),3.5-clampf(s.v*.03,0.,.55)+(.8 if not s.on else 0.),62.+clampf(s.v,0.,24.)*.95]
 	cam.tip = lerpf(cam.tip,0.,1.-exp(-delta*5.))
 	var head: Vector3 = nagi.position+Vector3(0,1.35,0)
+	if nagi.bout:                         # 합은 옆에서 본다. 둘의 손발이 겹치지 않게
+		var b: RefCounted = nagi.bout
+		if calm_cam<0.:
+			var a := atan2(b.side.x,b.side.z)-.32*signf(b.side.cross(b.axis).y)
+			cam.yaw = lerp_angle(cam.yaw,a,1.-exp(-delta*3.2)); cam.pitch = lerpf(cam.pitch,-.07,1.-exp(-delta*3.))
+		return [nagi.position.lerp(b.f.position if not b.ending else nagi.position+b.axis*1.6,.45)+Vector3(0,1.12*maxf(1.,b.f.size*.95),0),2.9 if not b.f.big else 3.5,48. if slow>.6 else 43.,0.]
 	if fighting:
 		var mid := head; var many := 1.; var wide := 0.
 		for f in foes:

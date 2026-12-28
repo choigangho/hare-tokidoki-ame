@@ -160,6 +160,10 @@ func extra_calm() -> bool:
 	age = 0.
 	var n: Node3D = game.nagi
 	if not game.fighting: stride(Vector3.ZERO); next(); return true
+	if n.bout:
+		stride(Vector3.ZERO); beat_at -= get_process_delta_time()
+		if beat_at<=0.: tap("J"); beat_at = .3
+		return false
 	if n.state=="cine": stride(Vector3.ZERO); return false
 	beat_at -= get_process_delta_time(); stuck += get_process_delta_time()
 	if stuck>60.: print("[몰기] 오래 걸림 ",game.foes.map(func(f: Node3D) -> String: return "%s %.0f"%[f.state,f.hp])); next(); return true
