@@ -51,14 +51,15 @@ def main():
     with ThreadPoolExecutor(o.jobs) as pool:
         if o.what == "still": said = list(pool.map(lambda v: game(["--shots", str(out), v, *extra], o.res or "960x540", 240), o.args[1:]))
         else:
-            name = o.args[1]; n = seconds(name) * 15; done = 0
-            if o.again:
-                while (out / f"{name}_{done + 1:04d}.jpg").exists(): done += 1
-                done = max(0, done - 1)
-            step = -(-(n - done) // o.jobs)
+            name = o.args[1]; n = seconds(name) * 15; have = {int(q.stem[-4:]) for q in out.glob(f"{name}_*.jpg")} if o.again else set()
             for old in out.glob(f"{name}_*.jpg"):
-                if int(old.stem[-4:]) > done: old.unlink()
-            said = list(pool.map(lambda a: game(["--film", str(out), name, str(a), str(min(a + step + 1, n)), *extra], o.res or "1280x720", 3600), range(done, n, step)))
+                if not o.again: old.unlink()
+            lack = [k for k in range(1, n) if k not in have]; step = max(1, -(-len(lack) // o.jobs)); jobs = []      # 한 벌은 from+1 부터 to-1 까지 남긴다
+            for part in (lack[k:k + step] for k in range(0, len(lack), step)):
+                a = part[0]
+                for k, b in enumerate(part):
+                    if k + 1 == len(part) or part[k + 1] != b + 1: jobs.append((a - 1, b + 1)); a = part[k + 1] if k + 1 < len(part) else a
+            said = list(pool.map(lambda v: game(["--film", str(out), name, str(v[0]), str(v[1]), *extra], o.res or "1280x720", 3600), jobs))
             got = sorted(out.glob(f"{name}_*.jpg")); first = int(got[0].stem[-4:]) if got else 0
             print(f"{len(got)}장 / {n}", *filter(None, said)); assert len(got) >= n - 1 and len(got) == int(got[-1].stem[-4:]) - first + 1, "빠진 장이 있다"
             if shutil.which("ffmpeg"): subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-framerate", "15", "-start_number", str(first), "-i", str(out / f"{name}_%04d.jpg"), "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out / f"{name}.mp4")], check=True); print(out / f"{name}.mp4")

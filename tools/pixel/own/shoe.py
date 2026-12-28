@@ -139,11 +139,11 @@ def waitsock(t):
 GEAR = dict(shoe_="6a3424", sole_="c89a62", thread="efe6d0", strap="8a5a34", steel="c4c8c8", paper="e6d8b0")
 CAST = {
     "cobbler": dict(colors=C("c98f6e", "b4aca2", "b8b0a0", "38363c", "2a2420", over="5a3c28", trim="8a6a44", **GEAR), top="shirt", low="pants", over="apron", hair="buzz", old=1, sleeve="roll", glasses="4a3a2a", beard=1, seed=111),
-    "cutter": dict(colors=C("d9a07c", "2a2224", "7a8478", "3a3a44", "3a2a24", over="6a4a30", trim="9a7a50", **GEAR), top="tee", low="pants", over="apron", hair="mess", sleeve="roll", seed=112),
-    "cobwife": dict(colors=C("d8a486", "8a827c", "7a5a56", "4a4448", "3a2c2a", over="d4c8b0", trim="b09a7a", **GEAR), top="knit", low="skirt", over="apron", hair="bun", fem=True, old=1, tall=.92, glasses="6a4a3a", seed=113),
+    "clicker": dict(colors=C("d9a07c", "2a2224", "7a8478", "3a3a44", "3a2a24", over="6a4a30", trim="9a7a50", **GEAR), top="tee", low="pants", over="apron", hair="mess", sleeve="roll", seed=112),
+    "cobwife": dict(colors=C("d8a486", "8a827c", "7a5a56", "4a4448", "3a2c2a", over="d4c8b0", trim="b09a7a", **GEAR), top="knit", low="pants", over="apron", hair="bun", fem=True, old=1, tall=.92, glasses="6a4a3a", seed=113),
     "footsore": dict(colors=C("dba684", "33262a", "d8d2c4", "4a4a58", "7a4438", over="6a5a4c", scarf="8a4a34", **GEAR), top="shirt", low="pants", over="coat", hair="side", scarf=1, seed=114),
 }
-CLIPS = {"cobbler_stitch": ("cobbler", stitch, 64, 9, 16), "cutter_cut": ("cutter", cutting, 48, 8, 16), "cobwife_tie": ("cobwife", tie, 56, 7, 16), "footsore_wait": ("footsore", waitsock, 60, 7, 16)}
+CLIPS = {"cobbler_stitch": ("cobbler", stitch, 64, 9, 16), "clicker_cut": ("clicker", cutting, 48, 8, 16), "cobwife_tie": ("cobwife", tie, 56, 7, 16), "footsore_wait": ("footsore", waitsock, 60, 7, 16)}
 
 
 def draw(): outside(); shell(); goods()

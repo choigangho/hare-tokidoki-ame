@@ -528,7 +528,7 @@ func upper_(_node: Node3D) -> void:
 	for i in 5:
 		roll(i%4,Vector3(-1.44+i*.29,F2+.33+.02*(i%2),-5.2),Vector3(-1.44+i*.29,F2+.33+.02*(i%2),-4.6),.07)
 	pair(Vector3(-.20,F2+.87,-4.68),.5,4)
-	town.actor("cutter_cut",Vector3(-.80,F2,-5.62),0.,.1)
+	town.actor("clicker_cut",Vector3(-.80,F2,-5.62),0.,.1)
 	hung(Vector3(-.75,F2+1.70,-4.80),TOP-.24,1.25,3.6,true)
 	# 뒷벽: 연장과 가죽
 	town.crate("gt_tools","gt_beam",Vector3(-1.05,F2+1.25,BACK+.03),.03,0.,false)
