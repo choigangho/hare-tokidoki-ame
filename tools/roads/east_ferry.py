@@ -98,12 +98,32 @@ def fit(g,nodes):
     for e in (promenade,finger):e['flush_start']=True
     coast['flush_start']=True
     exit_['rows']=exit_['rows'][:7]+[section([701.39,213.94],[692.94,216.54],quay),exit_['rows'][-1]]
-    path['rows']=path['rows'][:6]+[section([703.65,212.97],[701.39,213.94],quay),path['rows'][-1]]
+    # The 2201 fence continues across the OSM split to the corner of
+    # the warehouse. Retain the surveyed carriageway side of the bend.
+    def fence(y):
+        return [703.495+(y-209.349)*(709.153-703.495)/(222.786-209.349),y]
+    north=by['osm_890077579.0:0']['rows']
+    # Use the actual kerb vertices on both sides of the crossing. The
+    # dry approach and the landing differ by 15 cm over the final 2.4 m.
+    kerb=exit_['rows'][6:0:-1]
+    north[:12]=[section(r[3:5],fence(r[4]-.88),r[2]) for r in kerb]
+    shared=north[0]
+    move(path['nodes'][0],shared[:3])
+    north[6][5:7]=[709.153,222.786]
+    north[7][5:7]=[710.858,224.89]
+    path['rows']=[section(shared[5:7],shared[3:5],shared[2]),
+                  section(fence(212.97),[701.39,213.94],quay,center=[702.98,213.515]),
+                  path['rows'][-1]]
+    path['source']+=' / 2201 fence, DEM1 apron transition estimated'
     promenade['rows']=[promenade['rows'][0],section([703.98,205.876],[701.987,204.943],quay)]+promenade['rows'][10:]
     # From the coastal pavement, stay on the west of the skew lip
     # rather than walking east and immediately backtracking west.
     mouth=section([678.76,189.67],[676.982,188.869],quay,center=[677.302,189.013])
     finger['rows']=[finger['rows'][0],mouth]+finger['rows'][4:]
+    # Follow the west lip into the open strip rather than snapping
+    # to the midpoint on the first full-width section.
+    for row,weight in zip(finger['rows'][2:6],[.65,.58,.53,.51]):
+        row[:2]=np.round(np.array(row[3:5])*weight+np.array(row[5:7])*(1-weight),3).tolist()
     def q(x,y):return [x,y,quay]
     apron['paving']=[*[lip(r)[1] for r in road['rows'][6:-1]],
                       lip(road['rows'][-2])[0],q(689.55,210.38),

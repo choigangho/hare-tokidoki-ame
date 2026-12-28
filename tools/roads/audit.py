@@ -234,6 +234,21 @@ def check_hairpin(by):
 
 
 def check_east_ferry(by):
+    # Crosswalk up to the warehouse. No slit between the road and
+    # sidewalk and no isolated drop onto the landing.
+    street=np.array(by['osm_62102346.0:6']['rows'][1:-1])
+    foot=np.array(by['osm_890077579.0:0']['rows'][:8])
+    end=np.array(by['osm_465895939.0:0']['rows'])
+    assert np.array_equal(foot[:6,[3,4,2]],street[5::-1][:,[3,4,2]])
+    assert np.array_equal(end[:2,[5,6,2]],street[-2:][:,[3,4,2]])
+    assert np.array_equal(foot[0,[5,6,2]],end[0,[3,4,2]])
+    bank=sh.LineString([(703.495,209.349),(709.153,222.786),(710.858,224.89)])
+    assert sh.LineString([end[1,3:5],*foot[:,5:7]]).covered_by(bank.buffer(.002))
+    assert max(ramp_grades(end[:2]))<.08
+    spur=np.array(by['osm_307664399.0']['rows'][1:8])
+    v=np.diff(spur[:,:2],axis=0)
+    assert np.max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(10)
+
     quay=by['osm_389515938.0:0']
     stage=by['osm_887936498.0:1']
     ramps=[by[f'osm_887936{i}.0'] for i in (495,494,496)]
