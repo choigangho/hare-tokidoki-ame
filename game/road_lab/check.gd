@@ -413,6 +413,19 @@ func run() -> void:
 				fails += 1
 				print("N022 RETURN BLOCK ",side," ",direction)
 			rail_path.reverse()
+	# The inside of the triangle and both sides of the northern return.
+	for key in ["island542:inner","island542:north"]:
+		var flight542: Dictionary = by_id[key]
+		for side in [.20,.80]:
+			var island_path := PackedVector3Array()
+			for i in range(1,flight542.rows.size()-1):
+				island_path.append(tread_point(flight542,i,side))
+			for direction in 2:
+				turns += 1
+				if not walk_path(island_path):
+					fails += 1
+					print("ISLAND 542 BLOCK ",key," ",side," ",direction)
+				island_path.reverse()
 	# Turn from the N171 west path into each arm of the tree landing.
 	for key in ["LN119","LN134","LN143"]:
 		for side in [.20,.80]:

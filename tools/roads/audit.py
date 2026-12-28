@@ -1377,7 +1377,29 @@ def check_gate593(by):
     assert len(shelf)>=4 and not shelf[:,7].any() and np.ptp(shelf[:,2])<.3
 
 
+def check_tread_skew(bank,limit):
+    direction=bank[2:,:2]-bank[:-2,:2]
+    across=bank[1:-1,3:5]-bank[1:-1,5:7]
+    lips=bank[1:-1,7]==1
+    dot=np.sum(direction*across,axis=1)
+    scale=np.linalg.norm(direction,axis=1)*np.linalg.norm(across,axis=1)
+    assert np.all(abs(dot[lips])<np.sin(np.deg2rad(limit))*scale[lips])
+
+
 def check_hill572(by):
+    # The walls meet at different distances along the turn. A diagonal
+    # across both corners is acceptable on the rest, not on the steps.
+    inner=np.asarray(by['island542:inner']['rows'])
+    north=np.asarray(by['island542:north']['rows'])
+    check_tread_skew(inner,32)
+    check_tread_skew(north,36)
+    assert np.any(np.all(inner[:,3:5]==[543.904,345.077],axis=1))
+    assert np.any(np.all(north[:,3:7]==[535.622,359.231,537.474,359.004],axis=1))
+    ramp=north[(north[:,2]>=30.63)&(north[:,2]<=30.91)&(north[:,1]>359.3)]
+    assert len(ramp)>=3 and not ramp[:,7].any()
+    rise=np.diff(ramp[:,:3],axis=0)
+    assert np.all((rise[:,2]>0)&(rise[:,2]<.12*np.linalg.norm(rise[:,:2],axis=1)))
+
     low=by['osm_683812140.0:2']
     up,down,spur=[by[k] for k in ('osm_683812144.0','osm_683812144.0:north','hill572:west')]
     assert up['nodes'][1]==down['nodes'][0]==spur['nodes'][0]
@@ -2202,12 +2224,7 @@ def check(d):
     top_run=bank[(bank[:,2]>30.52)&(bank[:,7]==1)]
     widths_turn=np.linalg.norm(top_run[:,3:5]-top_run[:,5:7],axis=1)
     assert len(top_run)==12 and widths_turn.min()>.74 and widths_turn[-1]>1.3
-    direction=bank[2:,:2]-bank[:-2,:2]
-    across=bank[1:-1,3:5]-bank[1:-1,5:7]
-    lips=bank[1:-1,7]==1
-    dot=np.sum(direction*across,axis=1)
-    scale=np.linalg.norm(direction,axis=1)*np.linalg.norm(across,axis=1)
-    assert np.all(abs(dot[lips])<np.sin(np.deg2rad(35))*scale[lips])
+    check_tread_skew(bank,35)
     # All three flights around the ridge landing share full edges.
     ridge=by_id['LN022']
     assert ridge['rows'][-1]==by_id['side2']['rows'][0]
