@@ -62,10 +62,11 @@ var lamp_layers := 0
 var lots: Array[GDScript] = []
 
 func shop_of(title: String) -> Node3D:
-	for shop in shops:
-		if shop.trade==title:
-			return shop
-	return null
+	var found: Node3D = null
+	for shop in shops:      # 같은 업종이 둘이면 자기 파일로 지은 쪽
+		if shop.trade==title and (shop.own or not found):
+			found = shop
+	return found
 
 func claim() -> void:
 	for file: String in DirAccess.get_files_at("res://pixel/shops"):
@@ -627,6 +628,8 @@ func open_shops() -> void:
 				continue
 			var file := "res://pixel/shops/%s.gd"%String(d[2]).capitalize()
 			var kind: GDScript = load(file if ResourceLoader.exists(file) else "res://pixel/Shop.gd")
+			if "LOT" in kind.get_script_constant_map():      # 자기 땅에만 서는 가게. 같은 업종의 다른 자리는 공통 방을 쓴다.
+				kind = load("res://pixel/Shop.gd")
 			var own := "DOOR" in kind.get_script_constant_map()
 			var h: Array = kind.get_script_constant_map().DOOR if own else holes[item[0]]
 			var x: float = item[1]+(h[0]+h[2]*.5 if d[1]<0 else w-h[0]-h[2]*.5)
