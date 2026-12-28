@@ -958,6 +958,7 @@ func run() -> void:
 			["osm_307663053.0:0","house461:cap"],
 			["-house461:east","house461:cap"],
 			["gsi_rdcl_156.0","steps633:yard"],
+			["join107","gsi_rdcl_227.0"],
 			["-gsi_rdcl_73.0","steps633:yard"],
 			["-ridge427:end","ridge427:slot"],
 			["osm_123167464.0:0","F032:entry"],

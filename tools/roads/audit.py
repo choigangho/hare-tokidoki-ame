@@ -817,6 +817,16 @@ def check_stone_forks(by):
 
 
 def check_north_bank(by):
+    bank=by['gsi_rdcl_227.0']
+    assert bank['rows'][0]==by['join107']['rows'][-1]
+    assert bank['steps']==2 and bank['estimated']
+    assert bank['rows'][-1][3:7]==[699.554,402.267,700.405,403.503]
+    surveyed=np.array([r for r in bank['rows'] if not r[8]])
+    assert len(surveyed)>=15
+    for col,coords in [(3,[(725.029,431.372),(708.612,408.865),(703.495,402.798),(701.662,401.183),(699.554,402.267)]),
+                       (5,[(723.181,431.230),(706.761,408.968),(701.519,403.023),(700.405,403.503)])]:
+        margin=sh.LineString(coords)
+        assert max(margin.distance(sh.Point(p)) for p in surveyed[:,col:col+2])<.001
     apron=by['osm_234829115.0:0']
     flight=by['osm_234829115.0:1']
     assert not apron['steps'] and flight['steps']==21

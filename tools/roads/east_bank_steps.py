@@ -85,9 +85,12 @@ def fit(g,nodes):
     link['nodes'].reverse()
     lip=s([725.0,430.90],[723.86,431.74],10.)
     arm(link,4,[lip],link['nodes'][1])
-    side['rows']=[lip]+side['rows'][7:]
-    for i,r in enumerate(side['rows'][1:7]):r[2]=round(10.10+.032*i,3)
-    side.update(keep_sections=True,source='field: '+source)
+    # 2221 continues past the RDCL endpoint. Preserve the shared
+    # mouth, then trace both banks and the short return between houses.
+    rows=bank_return(lip)
+    place(side['nodes'][1],rows[-1][:3])
+    side.update(keep_sections=True,rows=rows,steps=sum(r[7] for r in rows),
+                kind='계단',source='field: GSI 2221 return between EPB_0296/0297 / DEM1, lips and access estimated')
     arm=junction(g,nodes[lower],base,source)
     left,right=np.array(base[6]),np.array(base[7])
     # Fit the quick rise at the toe, then lengthen the treads near
@@ -218,3 +221,36 @@ def fit(g,nodes):
                    lane[0][3:5]+[lane[0][2]],*corners(southwalk,outer,1)]
     spur['paving']=[*corners(southwalk,outer,4),*corners(split,j,1,2),*corners(main,k,5,0),
                     *corners(island,mid,5,6),*corners(southwalk,outer,3)]
+
+
+def bank_return(lip):
+    # At the entrance the channel between the two 2221 edges widens
+    # slightly. Avoid carrying the displaced RDCL walking guide uphill.
+    outer=np.array([[725.029,431.372],[708.612,408.865],[703.495,402.798]])
+    inner=np.array([[723.181,431.230],[706.761,408.968],[701.519,403.023]])
+    rows=[lip]
+    for i,marks in enumerate([
+        [(.028,10.07),(.054,10.13),(.11,10.22),(.18,10.32),(.27,10.30),
+         (.39,10.25),(.50,10.16),(.63,10.07),(.76,10.02),(.89,9.96),(1.,10.05)],
+        [(.15,10.15),(.32,10.28),(.53,10.43),(.73,10.54),(.86,10.60)]]):
+        for t,h in marks:
+            a,b=[p[i]+t*(p[i+1]-p[i]) for p in (outer,inner)]
+            if i==0 and t<.055:
+                # Short transition from the narrower bridge-side lip.
+                a-=np.array([.12,.11])*(.055-t)/.027
+                b+=np.array([.28,.18])*(.055-t)/.027
+            row=s(a,b,h)
+            if i or t>=.055:row[8]=0  # both margins on the mapped lines
+            rows.append(row)
+    # The last 2221 segment runs back towards the west. Keep the
+    # change in direction on a landing, then rise to the closed end.
+    rows.extend([s([703.495,402.798],[702.01,403.58],10.63),
+                 s([702.56,401.974],[701.68,403.20],10.64),
+                 s([701.90,401.393],[701.519,403.023],10.64),
+                 s([701.68,401.29],[701.40,403.074],10.64),
+                 s([701.45,401.292],[701.27,403.13],10.64),
+                 s([701.03,401.508],[701.02,403.238],10.80,1),
+                 s([700.19,401.94],[700.62,403.41],10.97,1),
+                 s([699.554,402.267],[700.405,403.503],11.02)])
+    rows[-1][8]=0
+    return rows
