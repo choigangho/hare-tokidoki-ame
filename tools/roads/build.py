@@ -433,6 +433,9 @@ class Graph:
             houses.append(['N196-estimate',3.70,[[385.30,115.67],[391.20,117.87],
                            [394.98,109.83],[389.31,107.19],[385.30,115.67]],None])
         for edge in self.edges:unfold(edge)
+        if any(e['id']=='rail:yard' for e in self.edges):
+            from east_wall import open_gate
+            open_gate(houses)
         self.trim(houses)
         import bends
         bends.apply(self.edges,houses)

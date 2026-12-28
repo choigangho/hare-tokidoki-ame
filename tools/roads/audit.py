@@ -283,7 +283,7 @@ def check_waterfront(by_id):
     # after the T. Exclude the separate ground-level road below the deck.
     above=['deck:ramp','deck:turn','osm_307662531.0','osm_307662536.0','osm_680062757.0',
            'osm_307662527.0','osm_307662549.0','osm_307662547.0','osm_307858878.0:2',
-           'rail:stone','rail:alley','osm_307858878.0:1','osm_307662542.0','deck:court','osm_679824251.0',
+           'rail:stone','rail:yard','rail:alley','osm_307858878.0:1','osm_307662542.0','deck:court','osm_679824251.0',
            'osm_679824250.0','osm_308680085.0','bank:south','bank:west',
            'osm_403816087.0:0','osm_403816087.0:1','bank:foot','bank:pair',
            'osm_403816087.0:2','osm_308680084.0','osm_425895872.0','osm_425895873.0',
@@ -2274,6 +2274,19 @@ def check(d):
     assert passage['layer']==-1 and passage['estimated']
     assert passage['rows'][0]==by_id['osm_1306592139.0:1']['rows'][-1]
     assert passage['rows'][-1]==by_id['osm_403822731.0:0']['rows'][0]
+    # F133 looks down the upper flight through a gate, not a solid wall.
+    gate={h[0]:h for h in d['houses'] if h[0].startswith('EPB_0010')}
+    yard=by_id['rail:yard']
+    assert yard['nodes'][0]==by_id['rail:stone']['nodes'][1]
+    assert yard['rows'][0]==by_id['rail:stone']['rows'][-1]
+    deck=gate['EPB_0010']
+    assert deck[3]-max(r[2] for r in yard['rows'])>2.1
+    walk=sh.union_all(bands(yard))
+    assert walk.intersection(sh.Polygon(deck[2])).area>3.8
+    for side in ('east','west'):
+        wing=gate['EPB_0010:'+side]
+        assert wing[3] is None and walk.distance(sh.Polygon(wing[2]))>.16
+    assert not yard["steps"] and yard["rows"][-1][0]<428.0 and walk.is_valid
     building={h[0]:h for h in d['houses'] if h[0].startswith('EPB_1047')}
     deck=building['EPB_1047']
     assert deck[3]-max(row[2] for row in passage['rows'])>=2.4

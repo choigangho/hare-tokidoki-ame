@@ -320,17 +320,17 @@ def rail_stair(g,west):
         left=np.interp(i,[0,4,15],[-.03,-.05,-.07])
         right=np.interp(i,[0,4,15],[1.77,1.87,2.03])
         climb.append(section(xy(s,left),xy(s,right),z+h,1))
-    # Follow the return to the right of the gate. The field of view
-    # ends here, so stop at the DEM plateau before the next building.
+    # F133 looks back down this return through the open gate. Use the
+    # middle of its threshold, not a shortened flight against a solid wall.
     level=z+rise[-1]
     climb.extend([section(xy(5.25,-.07),xy(5.25,2.03),level),
                   section(xy(6.96,-.07),xy(5.37,2.10),level),
                   section(xy(6.96,2.24),xy(5.45,2.24),level)])
     for i in range(17):
         t=2.49+.255*i
-        offset=.25*((i+1)/17)**2
+        offset=.68*((i+1)/17)**2
         climb.append(section(xy(6.96-offset,t),xy(5.45-offset,t),level+(15.27-level)*(i+1)/17,1))
-    climb.append(section(xy(6.68,6.99),xy(5.17,6.99),15.27))
+    climb.append(section(xy(6.16,6.99),xy(4.65,6.99),15.27))
     steps=add('rail:stone','계단')
     arm(steps,0,climb,g.node(climb[-1][:2],15.27)[0])
     steps['steps']=len(rise)+17
@@ -339,3 +339,53 @@ def rail_stair(g,west):
     arm(stub,5,[],west['nodes'][0])
     west.update(shared_end=True,end_mouth=5,nodes=[west['nodes'][0],stub['nodes'][0]],
                 rows=rows[:a]+[reverse(r) for r in stub['rows'][::-1]])
+
+    # F133 west shows the approach turning along the hall. Follow the
+    # bare path visible in the orthophoto, leaving the graves south of it.
+    # Opposite boundaries fan out independently beyond the lintel.
+    path=[climb[-1]]
+    for lx,ly,rx,ry,h in [
+            (446.89,217.49,448.44,218.09,15.27),
+            (446.37,218.71,447.97,219.33,15.25),
+            (445.89,219.88,447.42,220.47,15.23),
+            (445.67,220.05,447.10,221.10,15.23),
+            (445.51,220.14,446.52,221.75,15.23),
+            (445.30,220.18,445.60,222.22,15.23),
+            (445.02,220.16,444.52,222.45,15.23),
+            (444.50,219.95,443.24,222.30,15.22),
+            (443.64,219.30,442.10,222.01,15.22),
+            (442.78,218.59,440.64,221.65,15.22),
+            (441.28,217.55,438.82,221.00,15.23),
+            (439.32,216.59,436.45,220.08,15.24),
+            (436.83,215.44,434.61,219.16,15.26),
+            (434.63,214.40,432.60,218.07,15.28),
+            (432.57,213.50,430.64,217.01,15.30),
+            (430.74,212.92,429.05,215.96,15.32),
+            (429.24,212.58,427.71,215.06,15.34),
+            (428.25,212.39,427.05,214.35,15.35)]:
+        path.append(section([lx,ly],[rx,ry],h))
+    yard=add('rail:yard','골목')
+    yard.update(rows=path,estimated=True,keep_sections=True,
+                nodes=[steps['nodes'][1],g.node(path[-1][:2],path[-1][2])[0]],
+                source='field: F133 F134 F139 F140 / GSI 3101 + aerial + DEM1 / opening and path margins estimated')
+
+
+def open_gate(houses):
+    # EPB_0010 is a roofed opening. Preserve its complete plan above
+    # 17.55 m, with two solid wings framing the clear walk below.
+    gate=next(h for h in houses if h[0]=='EPB_0010')
+    gate[3]=17.55
+    a,b,c,d=np.array(gate[2])
+    for side,p,q,r,s in [('west',c,b,d,a),('east',b,c,a,d)]:
+        wing=np.array([p,p+.24*(q-p),r+.24*(s-r),r])
+        houses.append([gate[0]+':'+side,12.55,wing.round(3).tolist(),None])
+
+    # GSI 3101, tile 57015/26089. The large merged roof also covers
+    # unrelated structures. Keep the hall facing this walk only. Its
+    # back edge is estimated. F140 west shows the small block at the end.
+    houses.extend([
+        ['F133-hall',15.23,[[445.849,226.242],[431.484,220.081],
+         [428.586,226.189],[427.603,225.81],[426.469,228.254],
+         [427.45,228.755],[441.85,235.05],[443.2,232.106]],None],
+        ['F140-west',13.26,[[427.938,217.099],[428.445,215.754],
+         [426.478,215.243],[425.972,216.465]],None]])
