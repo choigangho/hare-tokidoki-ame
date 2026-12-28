@@ -69,9 +69,10 @@ def plate(cache,X,Y,d,S=720):
                         if strip['side']!='right':a+=inset
                         if strip['side']!='left':b-=inset
                     cuts=[a]
-                    for start,end,t0,t1,width in e.get('tracks',[]):
+                    for start,end,t0,t1,width,*samples in e.get('tracks',[]):
                         if start<=k<=end:
                             t=t0+(t1-t0)*(k-start+1)/(end-start+1)
+                            if samples:t,width=samples[0][k-start+1]
                             cuts.extend(a+(b-a)*(t+off) for off in (-width/2,width/2))
                     cuts.append(b)
                     for l,h in zip(cuts[::2],cuts[1::2]):

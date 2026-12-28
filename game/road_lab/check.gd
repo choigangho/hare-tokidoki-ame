@@ -415,7 +415,7 @@ func run() -> void:
 			rail_path.reverse()
 	# Walk both margins of the switchbacks and the F032 dead end.
 	for key in ["island542:inner","island542:north","F032:entry","gsi_rdcl_29.0:1","bend444:cap",
-			"house461:east","hill503:blind"]:
+			"house461:east","hill503:blind","LN105"]:
 		var branch_steps: Dictionary = by_id[key]
 		for side in [.20,.80]:
 			var step_path := PackedVector3Array()
@@ -1420,6 +1420,31 @@ func tread_point(edge: Dictionary,index: int,side: float) -> Vector3:
 	# The riser has two valid heights. Inspect the middle of the next
 	# surface, which can be either a flat tread or the parallel slope.
 	spot = spot.lerp(across(rows[index+1],side),.5)
+	# A fixed side sample can cross the narrow ramp as the stair fans
+	# out. Interpolate the expected height on its two design triangles
+	# independently of the collision query, keeping the same tolerance.
+	for track in edge.get("tracks",[]):
+		if index+1 < track[0] or index+1 > track[1]:
+			continue
+		var corners := PackedVector3Array()
+		for j in [index,index+1]:
+			var u := Lab.track_position(track,j)
+			var half_span := Lab.track_half_width(track,j)
+			corners.append(across(rows[j],u-half_span))
+			corners.append(across(rows[j],u+half_span))
+		for tri in [[0,1,3],[0,3,2]]:
+			var a := corners[tri[0]]
+			var b := corners[tri[1]]
+			var c := corners[tri[2]]
+			var ab := Vector2(b.x-a.x,b.z-a.z)
+			var ac := Vector2(c.x-a.x,c.z-a.z)
+			var ap := Vector2(spot.x-a.x,spot.z-a.z)
+			var area := ab.cross(ac)
+			var v := ap.cross(ac)/area
+			var w := ab.cross(ap)/area
+			if v>=0 and w>=0 and v+w<=1:
+				spot.y = a.y+v*(b.y-a.y)+w*(c.y-a.y)
+				return spot
 	var strip: Dictionary = edge.get("paved_strip",{})
 	if not strip.is_empty() and index >= strip.first and index < strip.last:
 		var fraction := (Lab.strip_fraction(strip,index)+Lab.strip_fraction(strip,index+1))*.5

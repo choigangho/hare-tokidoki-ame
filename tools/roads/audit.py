@@ -2172,6 +2172,22 @@ def check(d):
     assert not any(by_id[k]['steps'] for k in ('LN075','LN082','LN148'))
     ridge=by_id['LN105']
     assert ridge['shared_start'] and ridge['steps']==20
+    # N013: the strips pass through a fan of unequal stone steps.
+    # They have straight axes and different physical widths.
+    r=np.asarray(ridge['rows'])
+    for track,width in zip(ridge['tracks'],(.32,.25),strict=True):
+        first,last,_,_,_,samples=track
+        t,w=np.asarray(samples).T
+        assert len(t)==last-first+2 and np.all((t>w/2)&(t<1-w/2))
+        cuts=r[first-1:last+1]
+        span=cuts[:,5:7]-cuts[:,3:5]
+        axis=cuts[:,3:5]+span*t[:,None]
+        line=axis[-1]-axis[0]
+        normal=line[::-1]*[1,-1]/np.linalg.norm(line)
+        assert np.max(abs((axis-axis[0])@normal))<.001
+        assert np.max(abs((span@normal)*w-width))<.001
+        assert np.all(np.diff(axis,axis=0)@line>0)
+    assert r[11,4]-r[10,4]>.20 and r[12,4]-r[11,4]>.20
     assert by_id['LN140']['shared_end'] and by_id['LN140']['steps']==27
     grooved=by_id['LN140']
     strip=grooved['paved_strip']

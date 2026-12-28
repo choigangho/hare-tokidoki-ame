@@ -161,12 +161,41 @@ def tiled_corner(g,nodes):
     # substantially deeper than at the handrail. Keep the drain paths
     # and the gate landing, easing the tight corner just past the gate.
     lips=rock['rows']
-    for i,(x,y) in enumerate([(218.58,263.60),(218.54,263.70),(218.50,263.80),
-                              (218.45,263.90),(218.38,264.00),(218.29,264.12),
-                              (218.10,264.26),(217.81,264.47)],2):
-        lips[i]=section(lips[i][3:5],[x,y],lips[i][2],1)
-    for i,(x,y) in enumerate([(217.14,264.99),(216.80,265.26),(216.43,265.53),
-                              (216.11,265.88),(216.035,266.23),(216.04,266.68)],11):
-        lips[i]=section(lips[i][3:5],[x,y],lips[i][2],lips[i][7])
+    # Rock-side contacts below the horizon are constrained by both
+    # h180 views. Above them use the mapped turn, not extrapolated rays.
+    for i,(a,b) in enumerate([
+        ((216.04,262.18),(218.58,263.60)),
+        ((216.01,262.53),(218.54,263.70)),
+        ((215.96,262.91),(218.50,263.80)),
+        ((215.91,263.265),(218.45,263.90)),
+        ((215.79,263.535),(218.38,264.00)),
+        ((215.71,263.804),(218.29,264.12)),
+        ((215.60,264.085),(218.10,264.30)),
+        ((215.31,264.49),(217.81,264.55)),
+        ((215.22,264.70),(217.50,264.82)),
+        ((215.11,264.94),(217.20,265.04)),
+        ((215.00,265.17),(216.86,265.34)),
+        ((214.87,265.44),(216.57,265.65)),
+        ((214.69,265.73),(216.22,265.88)),
+        ((214.50,266.06),(216.035,266.23)),
+        ((214.31,266.41),(216.04,266.68))],2):
+        lips[i]=section(a,b,lips[i][2],lips[i][7])
+
+    # N013 h180/-25: two separate straight strips. Intersect each
+    # axis with the actual noses, keeping width normal to that axis.
+    rock['tracks']=[]
+    for first,last,foot,head,width in [
+            (2,7,(216.61,262.27),(216.516,264.107),.32),
+            (13,18,(216.215,265.175),(214.497,267.962),.25)]:
+        dx,dy=np.subtract(head,foot)
+        normal=np.array([dy,-dx])/np.hypot(dx,dy)
+        sections=[]
+        for row in lips[first-1:last+1]:
+            left,right=np.array(row[3:7]).reshape(2,2)
+            span=(right-left)@normal
+            u=(foot-left)@normal/span
+            sections.append([round(float(u),5),round(float(width/span),5)])
+        rock['tracks'].append([first,last,sections[0][0],sections[-1][0],
+                               sections[0][1],sections])
     for e in (west,down,walk,east,rock):
         set_rows(e,e['rows'],e['source'].removeprefix('field: '))

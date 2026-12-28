@@ -90,8 +90,15 @@ static func strip_fraction(strip: Dictionary, row: int) -> float:
 	return strip.fraction
 
 static func track_position(track: Array, row: int) -> float:
+	if track.size()>5:
+		return track[5][row-int(track[0])+1][0]
 	var t := float(row-int(track[0])+1)/(int(track[1])-int(track[0])+1)
 	return lerpf(track[2],track[3],t)
+
+static func track_half_width(track: Array, row: int) -> float:
+	if track.size()>5:
+		return float(track[5][row-int(track[0])+1][1])*.5
+	return float(track[4])*.5
 
 func make_road(e: Dictionary) -> void:
 	# Turns and pedestrian routes may share one paved surface.
@@ -219,11 +226,12 @@ func make_road(e: Dictionary) -> void:
 				continue
 			var u := track_position(track,i-1)
 			var v := track_position(track,i)
-			var half_width := float(track[4])*.5
-			var a0 := l.lerp(r,u-half_width)
-			var a1 := l.lerp(r,u+half_width)
-			var b0 := left.lerp(right,v-half_width)
-			var b1 := left.lerp(right,v+half_width)
+			var near_half := track_half_width(track,i-1)
+			var far_half := track_half_width(track,i)
+			var a0 := l.lerp(r,u-near_half)
+			var a1 := l.lerp(r,u+near_half)
+			var b0 := left.lerp(right,v-far_half)
+			var b1 := left.lerp(right,v+far_half)
 			var bottom := Vector3(b0.x,a0.y,b0.z)
 			quad(l,a0,bottom,Vector3(left.x,l.y,left.z),.69 if i%2 else .63)
 			quad(Vector3(left.x,l.y,left.z),bottom,b0,left,.39 if i%2 else .34)

@@ -928,8 +928,7 @@ def ridge_lane(g):
                   edges['LN105']['rows'][-1]])
     set_lane('LN105',north,'N013 h180 / ridge_lane.FOOT + RISE / upper tie-in estimated')
     edges['LN105']['shared_start']=True
-    # Narrow cart tracks visible on either side of a bare landing.
-    edges['LN105']['tracks']=[[2,7,.30,.40,.135],[12,20,.55,.48,.15]]
+    # school_roof.tiled_corner fits both tracks after adjusting the gate.
 
     # GSI 2221 both sides from the tiled roof to the pass. Keep the two
     # diagonal joints shared instead of stopping both lanes at right angles.
