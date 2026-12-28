@@ -729,7 +729,18 @@ def check_rail_square(by):
 def check_market_block(by):
     # Subtract the shared driving and pedestrian guides. The only opening
     # inside the block is the shop parcel containing EPB_0512.
-    junctions={n for key in ('osm_123167178.0:7','osm_123166756.0:2',
+    drive,walk=[by['market919:'+k] for k in ('street','walk')]
+    assert drive['nodes'][0]==walk['nodes'][0]==by['osm_123166756.0:0']['nodes'][0]
+    for arm in (drive,walk):
+        assert arm['rows'][-1][3:7:2]==[930.,930.]
+    banks=np.array(drive['rows'])[1:]
+    assert not banks[:,8].any()
+    line=sh.LineString([(918.797,583.221),(930,570.044)])
+    assert sh.LineString(np.array(drive['rows'])[:,:2]).hausdorff_distance(line)<.7
+    # Measure across the road even where the boundary cuts it obliquely.
+    across=(banks[:,3:5]-banks[:,5:7])@np.array([.7546,.6562])
+    assert np.all((across>4.9)&(across<5.1))
+    junctions={n for key in ('osm_123166756.0:0','osm_123167178.0:7','osm_123166756.0:2',
                             'osm_1151227576.0:1','osm_1151227577.0:1',
                             'osm_1151227571.0:0','osm_1151227571.0:2','gsi_rdcl_211.0:0')
                for n in by[key]['nodes']}
@@ -2681,7 +2692,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==300
+    assert len(patches)==301
     # Nine port junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -2793,7 +2804,7 @@ def check(d):
         expected.update({k:3 for k in ('osm_1463675537.0','osm_1463675536.0','osm_599997417.0:1')})
         expected.update({k:3 for k in ('osm_123167427.0:2','osm_123167427.0:3',
                                         'osm_454313736.0:1','osm_599997417.0:yard','osm_599997417.0:2')})
-        expected.update({k:3 for k in ('osm_123166756.0:1','osm_1151227577.0:1')})
+        expected.update({k:3 for k in ('osm_123166756.0:0','osm_123166756.0:1','osm_1151227577.0:1')})
         expected.update({k:3 for k in ('R33e','R39','ridge-link','LN081','w958107797-west','LN112','LN050','LN033','upper-east','LN118','shrine-elbow','LN087:0','LN047','LN013')})
         expected.update({k:3 for k in ("osm_308674460.0:1","osm_62102346.0:1","osm_62102346.0:2","osm_62102346.0:3","osm_62102346.0:4","osm_123166595.0:1","osm_123166595.0:2")})
         expected.update({"gsi_rdcl_48.0:1":3,"gsi_rdcl_48.0:2":3,"osm_234829113.0:1":3,"osm_234829113.0:2":3,"osm_234829113.0:3":3,"osm_234829113.0:4":3})

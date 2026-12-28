@@ -144,7 +144,38 @@ def fit(g,nodes):
     j=junction(g,nodes[h],corners,source,[0,2,3])
     j(arc,0,[row((-3.42,10.1),(3.60,9.25),4.49)],c)
     end(arc,arc['rows'],row((-3.17,3.91),(3.10,3.16),4.52))
-    cap(nodes,northeast,corners,3,northeast['rows'][:51])
+    # The 2701 line reaches the boundary twice. The SE street between
+    # two 2201 banks is absent from the OSM shopping walk.
+    from east_fork572 import landing
+    def node(x,y,z):
+        n=g.node([x,y],z)[0]
+        assert n==len(nodes)
+        nodes.append([x,y,z])
+        return n
+    tee=node(918.797,583.221,4.56)
+    start=northeast['nodes'][0]
+    northeast['nodes'][0]=tee
+    cap(nodes,northeast,corners,3,[s([915.79,576.54],[911.72,581.47],4.50)])
+    # One bank enters the clip edge sooner than the other.
+    limit=dict(id='market919:walk',kind='골목',layer=0,nodes=[tee,start],steps=0,
+               rows=[s([922.06,589.73],[925.95,584.64],4.66),
+                     s([926.12,593.05],[929.44,587.87],4.72),
+                     s([930.,595.92],[930.,588.27],4.752)])
+    drive=dict(id='market919:street',kind='찻길',layer=0,steps=0,
+               nodes=[tee,node(930.,569.481,5.07)],rows=[])
+    for u,v,z in [(925.52,921.60,4.77),(927.90,924.01,4.94),
+                  (929.25,925.34,4.99),(930.,930.,5.07)]:
+        r=s([u,581.179-(u-923.134)*1.15],[v,578.07-(v-919.22)*1.1494],z)
+        r[8]=0
+        drive['rows'].append(r)
+    for e in (limit,drive):
+        e.update(keep_sections=True,estimated=True,
+                 source='field: GSI 2701 / 2201 southeast banks / DEM1 estimated junction')
+        g.edges.append(e)
+    landing(nodes,tee,[[919.31,587.54],[923.64,582.47],[923.134,581.179],
+                       [919.22,578.07],[918.13,578.51],[914.12,583.58]],
+            [(northeast,4),(limit,0),(drive,2)])
+    drive['rows'][1][8]=0
     end_corners=[xy(*p) for p in [(34.14,21.59),(33.9,16.51),(34.12,14.70),
                                    (41.30,14.70),(41.65,17.38),(42.53,20.73),(37.31,23.58)]]
     j=junction(g,nodes[f],end_corners,source,[0,2,5])
