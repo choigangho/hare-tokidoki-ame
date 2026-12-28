@@ -404,3 +404,16 @@ def upper_park(g,upper):
         (91.73,331.65,98.24,333.34,112.87),
         (91.92,332.67,97.92,334.88,112.92),
         (92.45,333.64,97.23,336.35,112.94)]))
+    # F047 east: parking opens beyond the light pole. Keep the drive
+    # through the junction and grade its outer apron separately. At
+    # x=103.18 the 2201 line turns north into the wooded bank.
+    lip=[r[5:7]+[r[2]] for r in parking['rows'][6:-1]]
+    rim=[[103.18,334.83,112.82],[103.93,334.45,112.78],
+         [104.49,333.92,112.74],[104.81,333.29,112.72],
+         [104.94,332.52,112.71],[105.12,329.64,112.65],
+         [105.13,326.78,112.49],[104.98,325.76,112.44],
+         [104.56,325.08,112.41],[103.92,324.67,112.39],
+         [102.99,324.55,112.39],[100.2,324.80,112.42],
+         [98.84,325.03,112.44],[98.12,325.41,112.47]]
+    parking.update(paving=lip+rim,paving_center=[103.7,330.3,112.706],
+                   separate_plaza_cut=True,paving_sides=list(range(len(lip)-1,len(lip+rim))))

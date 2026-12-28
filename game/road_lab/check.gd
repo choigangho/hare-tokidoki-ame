@@ -1361,6 +1361,17 @@ func run() -> void:
 			plaza_route.reverse()
 	# Leave the south doors, cross the plaza off the guide and walk
 	# both towards the bus bay and along the outer edge of the forecourt.
+	var hill_park: Dictionary = by_id["F060:drive"]
+	for index in [8,10,12]:
+		var hill_path := PackedVector3Array([lab.point(hill_park.rows[index]),
+				lab.point(hill_park.paving_center),Vector3(101,112.45,-325.5),
+				lab.point(hill_park.rows[7])])
+		for direction in 2:
+			turns += 1
+			if not walk_path(hill_path):
+				fails += 1
+				print("F047 PARKING BLOCK ",index," ",direction)
+			hill_path.reverse()
 	var parking_path := PackedVector3Array([Vector3(215,2.319,55.75),
 			Vector3(222.7,2.308,51.6),Vector3(227.3,2.274,43.9),Vector3(232,2.24,36.1)])
 	for direction in 2:

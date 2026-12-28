@@ -3226,6 +3226,20 @@ def check(d):
     # F047 to F066 is a continuous slope. F059's separate turn is
     # steeper. No stairs on the lane alongside the yellow building.
     path,drive,rock,toe=[by_id['F060:'+k] for k in ('rise','drive','rock','toe')]
+    # The parking apron must meet the drive without covering B1933
+    # or inventing a northern continuation beyond the tree line.
+    apron=np.asarray(drive['paving'])
+    assert apron[:8].tolist()==[r[5:7]+[r[2]] for r in drive['rows'][6:-1]]
+    assert apron[8,:2].tolist()==[103.18,334.83]
+    fan=apron-drive['paving_center']
+    for a,b in zip(fan,np.roll(fan,-1,axis=0)):
+        panel=np.array([a,b])
+        assert np.linalg.det(panel[:,:2])<0
+        assert np.linalg.norm(np.linalg.solve(panel[:,:2],panel[:,2]))<.13
+    shoulder=sh.Polygon(apron[:,:2])
+    road=sh.union_all(bands(drive)[1:-1])
+    assert shoulder.intersection(road).area<1e-6
+    assert shoulder.union(road).covers(sh.LineString([(95,332),(103.7,330.3),(101,325.5)]))
     assert path['nodes'][0]==toe['nodes'][0]==by_id['F066:entry']['nodes'][1]
     assert path['nodes'][1]==drive['nodes'][0]==rock['nodes'][0]
     assert drive['nodes'][1]==approach['nodes'][0]==by_id['F047:limit']['nodes'][0]
