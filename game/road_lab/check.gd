@@ -155,6 +155,19 @@ func run() -> void:
 	var by_id := {}
 	for edge in lab.edges:
 		by_id[edge.id] = edge
+	# Cross the railway avenue seam at every cut, including the two
+	# sloping junction returns. A lengthwise walk can miss a narrow slit.
+	var frontage: Array = by_id["osm_1463673880.0:4"].rows
+	var avenue_rows: Array = by_id["osm_1033108545.0:9"].rows
+	for i in range(1,frontage.size()-1):
+		var street_cut: Array = avenue_rows[-2] if i == frontage.size()-2 else avenue_rows[i]
+		var cross_path := PackedVector3Array([across(street_cut,.76),across(frontage[i],.72)])
+		for direction in 2:
+			turns += 1
+			if not walk_path(cross_path):
+				fails += 1
+				print("FRONTAGE BLOCK ",i," ",direction)
+			cross_path.reverse()
 	# Shop and park sidewalks share the road surface. Follow both kerbs,
 	# then turn off at each of the two GSI openings.
 	for route in [["road53:2","-road55:0"],["road53:2","road54","road61"],

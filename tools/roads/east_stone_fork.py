@@ -172,11 +172,31 @@ def fit(g,nodes):
             if gap<.65:
                 r[5:7]=np.round(q-(.14+.51*max(0,gap/.65)**2)*v,3).tolist()
     arrive(avenue,main,6,avenue['rows'][:-10])
-    edge=[[591.42,255.28],[588.06,254.0],[586.28,253.80],[585.48,255.30],
+    edge=[[591.42,255.28],[588.06,254.0],[586.94,252.24],[585.48,255.30],
           [586.96,256.26],[590.08,257.86],[591.06,258.39],[592.25,256.89]]
     junction(g,nodes[kerb],edge,source)(branch,0,branch['rows'][8:],branch['nodes'][1])
-    arrive(near,edge,2,near['rows'][:-9])
+    # GSI 2201 runs along the house fronts, not the OSM footway axis.
+    # Share the actual carriageway vertices. Leave the two junction mouths
+    # independent where the sidewalk drops to the lower crossing landing.
+    boundary=LineString([(506.96,206.86),(580.65,248.36),(588.,252.85)])
+    path=near['rows'][:2]
+    for row in avenue['rows'][2:-2]:
+        left=np.asarray(row[5:7])
+        if left[0]>584.1:break
+        ray=LineString([left,left+[3.,-5.3]])
+        hit=boundary.intersection(ray)
+        assert hit.geom_type=='Point' and not hit.is_empty
+        path.append(section(left,hit.coords[0],row[2]))
+    arrive(near,edge,2,path)
+    near['source']+=' / GSI 2201 frontage, shared road level, ends estimated'
     arrive(zebra,edge,4,zebra['rows'])
+    # The two junctions leave different openings for walk and carriageway.
+    # Cap their intervening wedges using the exact incident vertices.
+    near['paving']=[r[i:i+2]+[r[2]] for r,i in
+                    [(avenue['rows'][1],5),(path[1],3),(path[2],3)]]
+    zebra['paving']=([r[5:7]+[r[2]] for r in avenue['rows'][len(path)-1:-1]]+
+                     [main[5]+[nodes[centre][2]],edge[4]+[nodes[kerb][2]],
+                      edge[3]+[nodes[kerb][2]]])
     arrive(far,edge,6,far['rows'][:-10])
     # Ground samples stay near 4.9 across the road. Only the bank rises.
     fork=[[581.912,269.606],[583.503,270.85],[584.02,270.93],[584.629,269.265],

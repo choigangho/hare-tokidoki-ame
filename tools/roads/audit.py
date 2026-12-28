@@ -938,6 +938,18 @@ def check_stone_forks(by):
     assert 'gsi_rdcl_79.0:3' in by
     assert not by['osm_403822729.0:1']['steps']
     assert not by['osm_1033108545.0:8']['steps']
+    # F145 eastward. Equal XYZ at every shared cut and a separate check
+    # against the house-side GSI boundary, including the turn at x=580.65.
+    walk=by['osm_1463673880.0:4']
+    carriage=by['osm_1033108545.0:9']
+    cuts=np.array(walk['rows'][2:-2])
+    street=np.array(carriage['rows'][2:2+len(cuts)])
+    assert np.array_equal(cuts[:,[3,4,2]],street[:,[5,6,2]])
+    boundary=sh.LineString([(506.96,206.86),(580.65,248.36),(588.,252.85)])
+    assert np.max(sh.distance(sh.points(cuts[:,5:7]),boundary))<.001
+    assert cuts[0,5]<516 and cuts[-1,5]>585
+    assert sh.Polygon(np.array(walk['paving'])[:,:2]).area>.3
+    assert sh.Polygon(np.array(by['osm_308674457.0:0']['paving'])[:,:2]).is_valid
     assert by['osm_403817511.0:0']['steps']==15
     yard=by['stone:yard']
     a,b=[by['osm_403822729.0:'+k] for k in ('0','bank')]
@@ -1041,6 +1053,7 @@ def check_stone_forks(by):
         panels=[]
         for e in by.values():
             if not nodes.intersection(e['nodes']):continue
+            if 'paving' in e:panels.append(sh.Polygon(np.array(e['paving'])[:,:2]))
             if 'junction' in e:panels.append(sh.Polygon(e['junction']))
             panels.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
         p=sh.union_all(panels)
