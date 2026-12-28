@@ -7,6 +7,28 @@ import shapely as sh
 from survey import base,l2,east,net,read
 from inspect_roads import audit,bands
 
+def check_drain_views(lower, landing_z):
+    """N231 h000/h045 share a pose. N236 h270 sees the opposite approach."""
+    tops=np.r_[landing_z,lower[:-1,2]]
+    for side,eye,heading,pitch,marks in [
+        (5,(146.142,103.915,25.692),6.4,-25,
+         [(263,323),(292,382),(329,463),(382,575)]),
+        (3,(146.142,103.915,25.692),51.4,-25,
+         [(229,260),(267,290),(306,315),(347,345),(383,369),
+          (422,399),(459,426),(495,445),(521,472)]),
+        (5,(149.042,101.875,25.256),283.14,0,
+         [(547,330),(536,348),(522,365),(510,384),(498,405),
+          (482,430),(472,454),(457,488),(441,523)])]:
+        x,y,z=(np.column_stack((lower[:,side:side+2],tops))[:len(marks)]-eye).T
+        a,b=np.radians([heading,pitch])
+        f=x*np.sin(a)+y*np.cos(a)
+        depth=f*np.cos(b)+z*np.sin(b)
+        assert min(depth)>0
+        offsets=np.vstack((x*np.cos(a)-y*np.sin(a),f*np.sin(b)-z*np.cos(b)))
+        error=abs(320+320*(offsets/depth).T-marks)
+        assert error.mean()<3.5 and error.max()<14,(heading,error)
+
+
 def ramp_grades(rows):
     """Steepest grade of the two rendered triangles per plain road panel."""
     cuts=np.asarray(rows)
@@ -3664,6 +3686,7 @@ def check(d):
     assert apron.contains(sh.Point(147.44,102.46))
     lower=np.asarray(steps['rows'][-12:-3])
     assert lower[:,7].sum()==9 and np.all(np.diff(lower[:,2])<0)
+    check_drain_views(lower,steps['rows'][-13][2])
     assert all(not r[7] for r in steps['rows'][-15:-12])
     assert np.linalg.norm(np.subtract(steps['rows'][-13][:2],steps['rows'][-16][:2]))>1.4
     west_lip=sh.LineString(np.asarray(slope['rows'][-6:-1])[:,3:5])
