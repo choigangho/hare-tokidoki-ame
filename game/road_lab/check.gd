@@ -850,6 +850,15 @@ func run() -> void:
 			fails += 1
 			print("N223 PARKING BLOCK ",direction)
 		yard223.reverse()
+	# Enter the mapped recess near the hillside turn from the lane.
+	var recess542 := PackedVector3Array([Vector3(543.22,44.48,-419.36),
+			Vector3(542.34,44.48,-419.56),Vector3(541.89,44.55,-419.78)])
+	for direction in 2:
+		turns += 1
+		if not walk_path(recess542):
+			fails += 1
+			print("HILL 542 RECESS BLOCK ",direction)
+		recess542.reverse()
 	# F125 to F108: test the sloping strip and the outer side of the
 	# stone steps through the forecourt, including both approaches.
 	var ridge: Dictionary = by_id["stone-ridge"]

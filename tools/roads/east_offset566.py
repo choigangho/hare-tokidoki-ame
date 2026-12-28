@@ -1,4 +1,5 @@
 """Staggered mouths below the ridge. Only the main stone stair is tagged."""
+import numpy as np
 from east_fork572 import landing
 from east_ridge530 import flight
 from east_switchback import relocate
@@ -44,11 +45,35 @@ def fit(g,nodes):
         (565.29,441.03,568.33,443.09,40.14)],[0,3,8])+
         [cut(565.20,441.16,568.22,443.25,40.14)])
 
-    # Follow the actual bend past EPB_0052 instead of the OSM chord.
-    put(west,west['rows'][:-32]+[
-        pair(553.23,433.92,555.60,432.10,43.04),
-        cut(553.44,434.77,555.82,434.19,42.93),
-        pair(556.77,438.25,558.69,436.38,42.70)]+flight([
+    # 2221 has a small square recess on the uphill side. Its outer
+    # two DEM cells include the bank. Keep the return on the landing.
+    assert west['rows'][6][:2]==[541.165,414.77]
+    approach=west['rows'][:7]+[
+        pair(541.12,416.87,542.86,416.42,44.47),
+        pair(542.041,419.073,543.866,418.552,44.48),
+        pair(542.648,420.062,544.361,419.602,44.48),
+        pair(543.80,421.746,545.344,421.685,44.49),
+        pair(546.536,425.747,548.02,425.272,44.53)]
+    west.update(paving=[[542.041,419.073,44.48],[541.298,419.434,44.58],
+                        [541.904,420.422,44.58],[542.648,420.062,44.48]],
+                paving_sides=[0,1,2])
+    # Stay between the two measured banks along the nine descending
+    # lips. The outer corner turns before the little inset on the left.
+    start=np.array(approach[-1][3:7])
+    delta=np.array([553.234,433.917,555.596,432.10])-start
+    for t,z in [(.28,44.476),(.35,44.326),(.43,44.168),(.50,44.005),
+                (.57,43.842),(.64,43.678),(.71,43.515),(.78,43.354),
+                (.85,43.195),(.93,43.04)]:
+        approach.append(cut(*(start+t*delta),z,int(t>.28)))
+    approach.extend([
+        pair(552.993,433.623,555.596,432.10,43.04),
+        pair(553.234,433.917,555.68,432.88,43.04),
+        pair(552.862,434.159,555.75,433.53,43.04),
+        pair(553.733,435.072,555.821,434.189,42.93),
+        pair(556.77,438.25,558.69,436.38,42.70)])
+    from crossings import sightline
+    sightline(approach[-7:])
+    put(west,approach+flight([
             (556.77,438.25,558.69,436.38,42.70),
             (558.04,439.39,559.99,437.37,42.11),
             (560.26,441.39,562.16,439.06,41.27)],[0,4,9])+

@@ -1551,12 +1551,20 @@ def check_lane413(by):
 def check_offset566(by):
     low,link,high=[by[f'osm_123167254.0:{i}'] for i in (3,4,5)]
     west=by['osm_403817510.0:1']
+    recess=sh.Polygon(np.asarray(west['paving'])[:,:2])
+    assert recess.contains(sh.Point(541.89,419.78))
+    assert west['paving'][0]==west['rows'][8][3:5]+[west['rows'][8][2]]
+    assert west['paving'][-1]==west['rows'][9][3:5]+[west['rows'][9][2]]
+    lane=np.asarray(west['rows'])
+    assert np.min(np.linalg.norm(lane[:,3:5]-[552.862,434.159],axis=1))<.01
+    travel=np.diff(lane[:,:2],axis=0)
+    assert max(abs(np.diff(np.unwrap(np.arctan2(travel[:,1],travel[:,0])))))<np.radians(16)
     side,short=[by[f'osm_68006877{i}.0'] for i in (6,7)]
     assert west['rows'][-1]==short['rows'][0]
     assert low['nodes'][1]==link['nodes'][0]==short['nodes'][1]
     assert side['nodes'][0]==link['nodes'][1]==high['nodes'][0]
     assert link['steps']==4 and not side['rows'][-3][7]
-    pieces=[]
+    pieces=[recess]
     for e in (low,link,high,west,short,side):
         if 'junction' in e:pieces.append(sh.Polygon(e['junction']))
         pieces.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
@@ -1686,6 +1694,14 @@ def check_hill503(by):
     assert by['house461:east']['nodes'][1]==link['nodes'][0]==spur['nodes'][0]
     assert link['nodes'][1]==south['nodes'][0]==climb['nodes'][0]
     below,spur530=by['osm_683812576.0:lower'],by['ridge530:spur']
+    flight=np.asarray(below['rows'])[1:-1]
+    assert below['steps']==35 and max(abs(np.diff(flight[:,2])))<.18
+    for col,line in [(3,[(529.925,431.685),(530.477,428.53),(530.003,414.532),(527.737,407.021)]),
+                     (5,[(528.02,431.40),(528.11,430.961),(528.37,429.613),(528.51,415.867),
+                         (527.809,412.055),(525.158,406.013)])]:
+        assert sh.LineString(line).hausdorff_distance(sh.LineString(flight[:,col:col+2]))<.09
+    run=np.diff(flight[:,:2],axis=0)
+    assert max(abs(np.diff(np.unwrap(np.arctan2(run[:,1],run[:,0])))))<np.radians(9)
     assert north['nodes'][1]==below['nodes'][0]==spur530['nodes'][0]
     assert below['nodes'][1]==east['nodes'][0]==climb['nodes'][1]
     assert spur530['rows'][-1][3:7]==[527.027,428.249,526.039,428.485]
@@ -4596,6 +4612,7 @@ def ledger(d):
         'osm_403822728':'서쪽은 N024 타일 길 LN083으로 통합·x380에서 동쪽 길로 연결',
         'w307858891':'N025 북쪽 부분은 LN057로 통합·상단 폭은 추정',
         'osm_683812576':'지리원 2221 안쪽 계단을 따라 보정·서쪽 막다른 갈래는 ridge530:spur로 연결',
+        'osm_403817510':'지리원 2221의 옆 홈과 2711 계단을 따라 연결·EPB_0149 옆 OSM 직선에 별도 길 미확인',
         'osm_425895873':'F074·071 타일 턱과 담 사이 포장으로 이동·지도 중심선에 별도 길 미확인',
         'osm_308680085':'F130 철문 뒤는 건물과 비탈 사이 높은 대지를 따라 이동·F090 접속과 계단 및 출입 가능 여부 추정',
         'osm_683812140':'서쪽 집 앞 세 갈래와 위쪽 계단을 지리원 2221과 2711에 맞춰 연결·직선 지름길 미확인',

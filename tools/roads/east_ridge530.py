@@ -124,7 +124,8 @@ def west_spur(g,nodes,upper):
     lower=dict(id='osm_683812576.0:lower',nodes=[joint,upper['nodes'][1]],kind='계단',
                layer=0,keep_sections=True,shared_end=upper.pop('shared_end'),
                end_mouth=upper.pop('end_mouth'))
-    set_rows(lower,rows[after:],'GSI 2221 + DEM1 lower hillside / risers estimated')
+    set_rows(lower,_lower_flight()+rows[-3:],
+             'GSI 2221 + 2711 lower hillside / DEM1, landings and risers estimated')
     upper.update(rows=rows[:first],steps=sum(r[7] for r in rows[:first]))
     upper['nodes'][1]=joint
 
@@ -141,3 +142,37 @@ def west_spur(g,nodes,upper):
     landing(nodes,joint,[[527.968,432.80],[529.702,432.946],
                          [529.925,431.685],[528.02,431.40],[527.41,431.85]],
             [(lower,2),(upper,0),(spur,3)])
+
+
+def _lower_flight():
+    """The old straight run cut across the east bank near y420."""
+    # GSI 2221. Opposite corners are staggered by 1.3 m near the
+    # bottom. The direction of the cuts follows the turn in 2711.
+    east=np.array([[527.737,407.021],[530.003,414.532],
+                   [530.477,428.53],[529.925,431.685]])
+    west=np.array([[525.158,406.013],[527.809,412.055],[528.51,415.867],
+                   [528.37,429.613],[528.11,430.961],[528.02,431.40]])
+    # Add a tread below the bend to avoid a 20 cm final rise. Use the
+    # DEM1 profile inside the new banks rather than the drop beyond
+    # the east wall. Longer treads follow the two gentler shelves.
+    noses=[431.20,430.89,430.58,430.25,429.88,429.51,429.09,
+           428.06,427.53,427.03,426.56,426.04,425.45,424.71,423.92,
+           422.57,421.30,420.33,
+           419.79,419.35,418.99,418.65,418.31,417.94,417.39,416.72,
+           415.76,414.81,413.55,412.20,411.08,410.18,409.18,408.24,407.67]
+    heights=PchipInterpolator([0,3,7,10,15,18,22,26,28,31,35],
+                              [51.062,50.55,49.91,49.44,48.62,48.12,
+                               47.45,46.80,46.48,46.04,45.38])
+    def bank(points,y):
+        return [np.interp(y,points[:,1],points[:,0]),y]
+    cuts=[]
+    for i,y in enumerate(noses,1):
+        tilt=np.interp(y,[407.67,412.2,414.81,416.72,428.06,431.20],
+                          [.20,.23,.11,0,0,.14])
+        cuts.append(section(bank(east,y+tilt),bank(west,y-tilt),heights(i),1))
+        # Both changes in bearing occur on a level tread.
+        if i==7:
+            cuts.append(section(bank(east,428.53),bank(west,428.53),heights(i)))
+        if i==28:
+            cuts.append(section(bank(east,414.532),bank(west,414.292),heights(i)))
+    return cuts
