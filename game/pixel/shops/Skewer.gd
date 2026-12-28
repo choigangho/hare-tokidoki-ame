@@ -397,7 +397,7 @@ func flue() -> void:
 	# 기와를 뚫는 자리의 납판
 	sheet_("yt_steel",Vector3(c.x-.30,2.70,.86),Vector3(c.x+.30,2.70,.86),Vector3(c.x+.30,3.00,.18),Vector3(c.x-.30,3.00,.18))
 	tube("yt_band",Vector3(c.x,2.84,OUT),Vector3(c.x,2.98,OUT),PIPE+.05)
-	pipe(Vector3(c.x,Y+.22,OUT),Vector3(c.x,3.50,OUT),PIPE)
+	pipe(Vector3(c.x,Y+.22,OUT),Vector3(c.x,3.49,OUT),PIPE)
 	# 송풍기 위로 다시 덕트
 	pipe(Vector3(c.x,4.32,OUT),Vector3(c.x,6.98,OUT),PIPE,.88)
 	for y: float in [4.62,5.52,6.40]:      # 벽에 붙잡는 띠쇠
@@ -421,17 +421,36 @@ func flue() -> void:
 	bar(Vector3(c.x-.30,4.86,.06),Vector3(c.x-.95,4.86,.06),.014)
 	slab("yt_steel",Vector3(c.x-.30,3.90,.05),Vector3(.10,.14,.07))
 	for k in 2:
-		bar(Vector3(c.x-.27+k*.55,3.46,.02),Vector3(c.x-.27+k*.55,3.46,OUT+.12),.04)
+		bar(Vector3(c.x-.27+k*.55,3.46,.02),Vector3(c.x-.27+k*.55,3.46,OUT+.22),.04)
 	town.pack()
-	crate_ = piece(Vector3(c.x,3.50,OUT),0.,func() -> void:      # 송풍기 상자는 살짝 떤다
-		town.crate("yt_blower","yt_steel",Vector3(0,0,-.17),.36,0.,false)
-		tube("yt_band",Vector3(0,.79,0),Vector3(0,.85,0),PIPE+.02)
+	# 송풍기: 덕트를 가운데에 물린 상자. 앞판에 둥근 구멍이 뚫려 있고, 날개는 그 안 빈 자리에서 돈다. 덕트는 상자 밑과 위에서 끊긴다
+	crate_ = piece(Vector3(c.x,3.50,OUT),0.,func() -> void:      # 상자는 살짝 떤다
+		var h := .8125
+		for x: float in [-.4275,.4275]:
+			slab("yt_steel",Vector3(x,0,0),Vector3(.02,h,.46))
+		for y: float in [0.,h-.02]:
+			slab("yt_steel",Vector3(0,y,0),Vector3(.875,.02,.46))
+		slab("yt_steel",Vector3(0,0,-.22),Vector3(.875,h,.02))
+		slab("yt_iron",Vector3(0,.02,.05),Vector3(.835,h-.04,.02))      # 날개 뒤의 막이
+		town.face("yt_blower",Vector3(-.4375,h,.231),Vector3.RIGHT,Vector3.DOWN,Vector2(.875,h))
+		town.face("yt_blower",Vector3(.4375,h,.229),Vector3.LEFT,Vector3.DOWN,Vector2(.875,h))
+		tube("yt_iron",Vector3(0,.406,.07),Vector3(0,.406,.11),.06)
+		tube("yt_steel",Vector3(0,.406,.20),Vector3(0,.406,.236),.30)
+		tube("yt_band",Vector3(0,h,0),Vector3(0,h+.05,0),PIPE+.03)
+		tube("yt_band",Vector3(0,-.05,0),Vector3(0,.0,0),PIPE+.03)
 		for i in 5:
-			slab("yt_iron",Vector3(-.24+i*.12,.20,.205),Vector3(.012,.42,.012))
-		slab("yt_iron",Vector3(0,.40,.205),Vector3(.62,.012,.012)))
-	fan = piece(Vector3(c.x,3.50+.406,OUT+.198),0.,func() -> void:
-		var s: Vector2 = town.extent("yt_fan")
-		town.face("yt_fan",Vector3(-s.x*.5,s.y*.5,0),Vector3.RIGHT,Vector3.DOWN,s))
+			var x := -.22+i*.11
+			var y := sqrt(.0900-x*x)
+			slab("yt_iron",Vector3(x,.406-y,.245),Vector3(.010,y*2.,.010))
+		slab("yt_iron",Vector3(0,.401,.252),Vector3(.60,.010,.010)))
+	fan = piece(Vector3(c.x,3.50+.406,OUT+.150),0.,func() -> void:
+		for i in 5:
+			var spoke := TAU*i/5.
+			var o := func(r: float,q: float,z: float) -> Vector3: return Vector3(cos(spoke+q)*r,sin(spoke+q)*r,z)
+			var v := [o.call(.045,-.3,.012),o.call(.245,-.10,.022),o.call(.245,.62,-.022),o.call(.045,.7,-.012)]
+			sheet_("yt_tin",v[0],v[1],v[2],v[3])
+			sheet_("yt_tin",v[3],v[2],v[1],v[0])
+		tube("yt_steel",Vector3(0,0,-.05),Vector3(0,0,.03),.05,Vector3.ZERO,Vector3.ZERO))
 	# 연기
 	for k: Array in [[Vector3(c.x,1.03,c.z+.07),0.,Vector2(1.55,1.16),.55,1.],[Vector3(c.x-.05,1.03,c.z-.12),.0,Vector2(1.5,1.14),.5,4.],[Vector3(c.x+.30,1.03,c.z),PI*.5,Vector2(.44,1.12),.4,7.],[Vector3(c.x-.32,1.03,c.z),PI*.5,Vector2(.44,1.12),.4,9.]]:
 		var mesh := QuadMesh.new()
@@ -818,7 +837,8 @@ func tick(delta: float,at: Vector3) -> void:
 	for i in lamps.size():
 		lamps[i].rotation.z = .009*sin(now*.8+i*2.3)
 	chain.rotation.z = .05*sin(now*1.9)+.02*sin(now*3.1)
-	fan.rotation.z = -now*9.7
+	fan.rotation.z = -now*5.2      # 열다섯 장에 한 바퀴를 못 채우게. 더 빠르면 거꾸로 도는 듯 보인다
+	fan.position.x = crate_.position.x
 	crate_.position.x = FIRE.x+.0016*sin(now*61.)
 	# 기름이 떨어지면 숯이 확 일고 연기가 한 번 짙어진다
 	var drop := fposmod(now,5.3)

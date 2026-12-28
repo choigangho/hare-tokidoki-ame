@@ -69,11 +69,8 @@ def metal():
     c = Canvas(32, 4, "s5", 1823); c.rect(0, 0, 32, T, "s6"); c.rect(0, 3.4, 32, .6, "k2"); [c.rect(x, 1.4, .8, .8, "k2") for x in range(1, 32, 4)]; grease(c, 0, 1, 32, 3, 14, 3); c.save("yt_band", .5)      # 이음 띠
     c = Canvas(24, 6, "s6", 1824); [c.shift(c.d.uniform(0, 20), c.d.uniform(0, 5), c.d.uniform(1, 5), T, -1) for _ in range(20)]; c.save("yt_tape", .4)      # 덧댄 은박 테이프
     c = Canvas(28, 26, "s3", 1825); c.edge(0, 0, 28, 26, "s5", "k1", T * 2)               # 송풍기 상자
-    c.ring(14, 13, 10, "k1", "s2"); c.ring(14, 13, 8.8, "s4", None, None, T); [c.rect(14 + math.cos(a) * 10.8 - .5, 13 + math.sin(a) * 10.8 - .5, 1, 1, "s5") for a in np.arange(0, math.tau, math.pi / 3)]; c.ring(14, 13, 3, "s4", "s3"); c.rect(18, 22.4, 8, 2.4, "o4"); c.text("清掃済", 22, 23.6, 1.8, "k1"); grease(c, 0, 8, 28, 18, 26, 9); c.save("yt_blower", .6)
+    c.ring(14, 13, 10, "k1", "s2"); c.ring(14, 13, 8.8, "s4", None, None, T); [c.rect(14 + math.cos(a) * 10.8 - .5, 13 + math.sin(a) * 10.8 - .5, 1, 1, "s5") for a in np.arange(0, math.tau, math.pi / 3)]; c.ring(14, 13, 3, "s4", "s3"); c.rect(18, 22.4, 8, 2.4, "o4"); c.text("清掃済", 22, 23.6, 1.8, "k1"); grease(c, 0, 8, 28, 18, 26, 9); y, x = np.mgrid[0:c.a.shape[0], 0:c.a.shape[1]]; c.a[np.hypot(x / 3 - 14, y / 3 - 13) < 9.2] = CLEAR; c.save("yt_blower", .6)      # 둥근 구멍. 날개는 Skewer.gd 가 그 안에 세운다
     c = Canvas(16, 16, "s4", 1826); [c.shift(c.d.uniform(0, 12), c.d.uniform(0, 15), c.d.uniform(2, 6), T, c.d.choice([1, -1])) for _ in range(20)]; c.save("yt_steel", .5); c = Canvas(16, 16, "k1", 1827); c.specks(0, 0, 16, 16, 24, 1); c.save("yt_iron", .5)
-    c = Canvas(18, 18, None, 1828)                                                        # 석쇠 너머로 보이는 날개
-    for i in range(6): a = i * math.tau / 6; m = shape(c, [(9, 9), (9 + 8.4 * math.cos(a), 9 + 8.4 * math.sin(a)), (9 + 8.4 * math.cos(a + .55), 9 + 8.4 * math.sin(a + .55))]); c.a[m] = STEP["s3" if i % 2 else "s4"]
-    c.ring(9, 9, 2, "k1", "s5"); c.save("yt_fan", .4)
     c = Canvas(48, 16, "k0", 1829)                                                        # 숯불. 재 밑으로 붉게 숨 쉰다
     for _ in range(130):
         x, y, w = c.d.uniform(0, 46), c.d.uniform(0, 15), c.d.uniform(1, 3.4); k = c.d.choice(["r3", "r4", "o4", "o5", "k2", "s4", "r2", "k1"]); c.rect(x, y, w, c.d.uniform(.7, 1.6), k, {"r": 90, "o": 190}.get(k[0], 0)); c.rect(x, y, w, T, "s4" if k[0] in "ks" else "o5", 0 if k[0] in "ks" else 200)
