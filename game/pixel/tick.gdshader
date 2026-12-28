@@ -12,6 +12,7 @@ uniform vec3 dial = vec3(0.);              // 글자판 가운데와 반지름(�
 uniform vec4 rod = vec4(0.);               // 추를 건 자리, 줄 길이, 추 반지름(점)
 uniform vec2 swing = vec2(.12, 1.3);       // 흔들리는 각과 한 번 오가는 시간(초)
 uniform vec4 pit = vec4(0.);               // 추가 보이는 유리창(점): 왼쪽, 위, 오른쪽, 아래
+uniform vec3 ink : source_color = vec3(.21, .19, .195);   // 바늘 색
 uniform float now = 0.;                    // 자정부터 센 초
 instance uniform vec2 beat = vec2(0.);     // 시계마다 다른 추의 때와 몇 초 어긋난 시각
 varying vec2 cell;
@@ -56,7 +57,7 @@ void fragment() {
 		float s = now + beat.y, r = dial.z;
 		float h = hand(p, s / 43200. * TAU, -r * .12, r * .48, max(.55, r * .062), soft);
 		float m = hand(p, s / 3600. * TAU, -r * .14, r * .74, max(.4, r * .042), soft);
-		c.rgb = mix(c.rgb, vec3(.035, .028, .03), max(h, m));
+		c.rgb = mix(c.rgb, ink, max(h, m));
 		if (r > 12.) c.rgb = mix(c.rgb, vec3(.42, .08, .05), hand(p, floor(s) / 60. * TAU, -r * .2, r * .78, .5, soft));
 		c.rgb = mix(c.rgb, vec3(.5, .32, .1), 1. - smoothstep(r * .07, r * .07 + soft, length(p)));
 		gloss = .5;

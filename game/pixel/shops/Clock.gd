@@ -1,12 +1,12 @@
 extends "res://pixel/Shop.gd"
 ## 시계방 時雨時計店. 씻은돌로 앞을 꾸민 폭 좁은 집이고, 안은 천장이 높다. 가운데 문을 두고 좌우가 맞는다.
-## 꾸밈은 일본 동네 시계방의 정석이다: 모래벽과 드러난 기둥, 팔각과 다루마 벽시계, 손목시계 유리장,
-## 안쪽 한 단 높은 다다미방의 앉은뱅이 작업대, 불 켜진 장지문, 신단. 기둥의 자시계는 추가 내려가며 시각을 가리킨다.
+## 꾸밈은 시계방의 정석 그대로다: 벽을 메운 시계 스무 갈래, 유리 진열대, 안쪽 고치는 책상과 부속 서랍.
+## 남빛 회벽과 기둥과 널 천장은 일본 집의 것이고, 키 큰 괘종시계 맞은편에는 야구라시계가, 기둥에는 자시계가 있다.
 ## 볼거리는 문 위의 큰 시계다. 판을 비우고 쇠테와 숫자만 남겨서, 저녁볕이 지나며 바늘까지 그대로 바닥에 떨어진다.
 ## 바늘과 추는 tick.gdshader 가 점으로 얹고, 큰 시계만 진짜 바늘을 단다. 모두 같은 시각을 가리킨다.
 ## 이 노드의 +z 가 거리, +x 가 서쪽이다.
 const LOT := [.4,4.4,1]
-const WALK := [Vector2(2.4,2.),Vector2(2.4,4.),Vector2(2.4,5.4),Vector2(2.85,6.3),Vector2(2.4,7.6),Vector2(1.9,7.2),Vector2(2.4,5.6),Vector2(2.4,3.6),Vector2(2.4,2.),Vector2(-.4,.6)]
+const WALK := [Vector2(2.4,2.),Vector2(2.4,4.),Vector2(2.4,5.4),Vector2(2.85,6.3),Vector2(2.4,7.9),Vector2(1.9,7.2),Vector2(2.4,5.6),Vector2(2.4,3.6),Vector2(2.4,2.),Vector2(-.4,.6)]
 const FILM := {"clock":6.,"take":[[0.,Vector3(-2.9,1.6,-1.3),Vector3(2.7,3.1,4.2)],[4.4,Vector3(1.3,1.6,.3),Vector3(2.5,2.9,4.2)],[7.4,Vector3(2.4,1.6,1.9),Vector3(2.4,1.9,4.2)],[10.,Vector3(2.4,1.6,3.5),Vector3(2.4,1.5,8.)],[12.4,Vector3(2.4,1.6,5.),Vector3(2.4,1.3,8.8)],[15.,Vector3(2.4,1.6,5.5),Vector3(1.,1.9,7.1)],[19.,Vector3(2.35,1.6,6.1),Vector3(.9,2.1,7.4)],[22.,Vector3(2.35,1.6,6.6),Vector3(3.9,1.2,7.6)],[25.6,Vector3(2.5,1.55,7.1),Vector3(3.9,1.,7.4)],[28.6,Vector3(2.4,1.6,7.5),Vector3(2.4,1.05,9.3)],[34.4,Vector3(2.4,1.5,7.95),Vector3(2.4,1.0,9.3)],[37.6,Vector3(2.2,1.6,7.9),Vector3(2.6,.7,6.2)],[40.6,Vector3(2.05,1.6,8.),Vector3(2.5,2.2,4.3)],[46.,Vector3(2.,1.6,8.),Vector3(2.5,2.6,4.3)]]}
 const ROOM := 16384
 const AMBIENT := 1.30
@@ -15,21 +15,33 @@ const BACK := -5.9
 const CEIL := 4.6
 const HOLE := [.469,2.4375]
 const HEART := Vector3(0,3.52,0)
-const STEP_Z := -3.95        # 다다미방이 시작되는 자리와 높이
-const STEP_Y := .38
 const START := 62412.       # 다섯 시 이십 분. 바늘이 넓게 벌어진 시각이다
 ## 글자판 가운데와 반지름, 추 자리·길이·굵기, 흔들림, 유리창(모두 눈금), 몸 두께(m), 겉모양
 const WORKS := {
 	"a":[[7.9,7.9,5.2],[7.9,8.5,11.,1.5],[.12,1.30],[4.4,15.6,10.6,21.2],.12,[4.4,0,10.6,0,15,4.4,15,10.6,11.8,14,11.8,22,10,24,5,24,3.2,22,3.2,14,0,10.6,0,4.4]],
-	"b":[[6.4,9.4,4.2],[6.,9.,12.6,1.7],[.12,1.42],[2.6,15.6,9.4,24.6],.13,[0,0,12,0,12,27,0,27]],
+	"b":[[6.4,9.4,4.2],[6.,9.,12.6,1.7],[.12,1.42],[2.6,15.6,9.4,24.6],.13,[6,0,12,3,12,24.6,10,27,2,27,0,24.6,0,3]],
 	"c":[[6.9,6.9,4.6],[6.5,7.,9.,1.3],[.12,1.16],[4.,13.8,9.,18.4],.11,[4,0,9,0,13,4,13,9,10.6,12.4,11,17,8.6,20.6,4.4,20.6,2,17,2.4,12.4,0,9,0,4]],
 	"d":[[5.8,5.8,4.2],[0,0,0,0],[0,1],[0,0,0,0],.07,[3.2,0,7.8,0,11,3.2,11,7.8,7.8,11,3.2,11,0,7.8,0,3.2]],
-	"e":[[6.9,6.6,4.4],[6.5,7.,10.,1.4],[.12,1.22],[4.2,14.6,8.8,19.6],.12,[4,0,9,0,12.6,3.6,12.6,8.8,11,10.8,13,12.4,11,14.2,10.6,18.6,8.4,21,4.6,21,2.4,18.6,2,14.2,0,12.4,2,10.8,.4,8.8,.4,3.6]],
+	"e":[[6.9,10.8,3.1],[0,0,0,0],[0,1],[0,0,0,0],.12,[6.5,0,13,5.8,12,7.6,12,15,6.5,17,1,15,1,7.6,0,5.8]],
 	"g":[[8.9,11.4,5.8],[8.5,12.,33.,2.5],[.055,2.],[4.,23.,13.,51.],.28,[5,1.4,8.5,0,12,1.4,17,5,17,68,0,68,0,5]],
-	"m":[[9.4,5.,3.3],[0,0,0,0],[0,1],[0,0,0,0],.13,[0,0,18,0,18,9,0,9]],
+	"m":[[9.4,5.1,3.5],[0,0,0,0],[0,1],[0,0,0,0],.13,[6,1,9,0,12,1,14,5.4,18,7.6,18,9,0,9,0,7.6,4,5.4]],
 	"t":[[3.9,5.4,2.3],[0,0,0,0],[0,1],[0,0,0,0],.10,[1,1.2,6,1.2,6.6,2,6.6,8.2,7,9,0,9,.4,8.2,.4,2]],
 	"bell":[[3.8,4.9,2.8],[0,0,0,0],[0,1],[0,0,0,0],.05,[3.4,1.6,5.6,2.6,6.3,4.6,5.6,6.6,3.4,7.4,1.2,6.6,.5,4.6,1.2,2.6]],
+	"r":[[6.9,6.6,4.2],[6.5,7.,10.,1.4],[.12,1.22],[4.2,14.6,8.8,19.6],.12,[4,0,9,0,12.6,3.6,12.6,8.8,11,10.8,13,12.4,11,14.2,10.6,18.6,8.4,21,4.6,21,2.4,18.6,2,14.2,0,12.4,2,10.8,0.4,8.8,0.4,3.6]],
+	"k":[[5.4,5.6,3.8],[5.,6.,21.,2.2],[.07,1.7],[1.6,11.4,8.4,31.],.13,[0,0,10,0,10,34,0,34]],
+	"s":[[12.4,12.4,4.6],[0,0,0,0],[0,1],[0,0,0,0],.05,[12,0.1,13.1,6.3,15.6,3.3,15.2,7.2,20.4,3.6,16.8,8.8,20.7,8.4,17.7,10.9,23.9,12,17.7,13.1,20.7,15.6,16.8,15.2,20.4,20.4,15.2,16.8,15.6,20.7,13.1,17.7,12,23.9,10.9,17.7,8.4,20.7,8.8,16.8,3.6,20.4,7.2,15.2,3.3,15.6,6.3,13.1,0.1,12,6.3,10.9,3.3,8.4,7.2,8.8,3.6,3.6,8.8,7.2,8.4,3.3,10.9,6.3]],
+	"q":[[6.4,6.4,4.4],[0,0,0,0],[0,1],[0,0,0,0],.06,[2.4,0,9.6,0,11.3,0.7,12,2.4,12,9.6,11.3,11.3,9.6,12,2.4,12,0.7,11.3,0,9.6,0,2.4,0.7,0.7]],
+	"p":[[8.9,8.9,6.8],[0,0,0,0],[0,1],[0,0,0,0],.08,[9.8,0.1,12.4,0.9,14.5,2.5,16.1,4.6,16.9,7.2,16.9,9.8,16.1,12.4,14.5,14.5,12.4,16.1,9.8,16.9,7.2,16.9,4.6,16.1,2.5,14.5,0.9,12.4,0.1,9.8,0.1,7.2,0.9,4.6,2.5,2.5,4.6,0.9,7.2,0.1]],
+	"o":[[7.4,7.4,4.2],[0,0,0,0],[0,1],[0,0,0,0],.09,[8.4,0.1,10.9,1.2,12.8,3.1,13.9,5.6,13.9,8.4,12.8,10.9,10.9,12.8,8.4,13.9,5.6,13.9,3.1,12.8,1.2,10.9,0.1,8.4,0.1,5.6,1.2,3.1,3.1,1.2,5.6,0.1]],
+	"v":[[5.9,5.9,3.8],[0,0,0,0],[0,1],[0,0,0,0],.07,[3.6,0,7.4,0,9.9,1.1,11,3.6,11,7.4,9.9,9.9,7.4,11,3.6,11,1.1,9.9,0,7.4,0,3.6,1.1,1.1]],
+	"w":[[6.4,20.4,4.2],[0,0,0,0],[0,1],[0,0,0,0],.05,[2,0,10,0,10,14.6,12,18,12,22,10,25.4,10,42,8,44,4,44,2,42,2,25.4,0,22,0,18,2,14.6]],
+	"n":[[9.4,5.,3.3],[0,0,0,0],[0,1],[0,0,0,0],.13,[0,0,18,0,18,9,0,9]],
+	"f":[[0,0,0],[0,0,0,0],[0,1],[0,0,0,0],.11,[1,0,14,0,14.7,0.3,15,1,15,7,14.7,7.7,14,8,1,8,0.3,7.7,0,7,0,1,0.3,0.3]],
+	"y":[[10.4,14.4,4.8],[0,0,0,0],[0,1],[0,0,0,0],.30,[9,0.4,11,0.4,14.4,5,16,6,16,24,17,24,17,26,20,54,20,56,0,56,0,54,3,26,3,24,4,24,4,6,5.6,5]],
 	"hang":[[12.2,12.2,9.],[0,0,0,0],[0,1],[0,0,0,0],.0,[]]}
+## 옆면의 재료와 바늘 색이 다른 것
+const FLESH := {"t":"ck_brass","bell":"ck_brass","s":"ck_brass","o":"ck_brass","q":"ck_mint","v":"ck_orange","f":"ck_orange","p":"ck_iron"}
+const PALE := {"s":Color("f0c878"),"o":Color("ece6d6")}
 var room: Node3D
 var outer: Node3D
 var door: Node3D
@@ -37,6 +49,8 @@ var hands: Array[Node3D] = []
 var lamps: Array[Node3D] = []
 var faces := {}
 var ray: SpotLight3D
+var leaves: Array[MeshInstance3D] = []
+var shown_at := -1
 var dice := RandomNumberGenerator.new()
 
 func open_up(town_in: Control,at: Vector3) -> void:
@@ -133,6 +147,8 @@ func clock(kind: String,at: Vector3,turned := 0.,late := 0.) -> MeshInstance3D:
 		var r: Array = v.call(w[1])
 		var g: Array = v.call(w[3])
 		mat.set_shader_parameter("dial",Vector3(d[0],d[1],d[2]))
+		if kind in PALE:
+			mat.set_shader_parameter("ink",PALE[kind])
 		mat.set_shader_parameter("rod",Vector4(r[0],r[1],r[2],r[3]))
 		mat.set_shader_parameter("swing",Vector2(w[2][0],w[2][1]))
 		mat.set_shader_parameter("pit",Vector4(g[0],g[1],g[2],g[3]))
@@ -144,8 +160,23 @@ func clock(kind: String,at: Vector3,turned := 0.,late := 0.) -> MeshInstance3D:
 		var p: Vector3 = corner+(b.x*pts[i]+Vector3.DOWN*pts[i+1])/32.
 		var j := (i+2)%pts.size()
 		var q: Vector3 = corner+(b.x*pts[j]+Vector3.DOWN*pts[j+1])/32.
-		town.face("ck_brass" if kind in ["t","bell"] else "ck_case",q,(p-q).normalized(),-b.z,Vector2(p.distance_to(q),w[4]),Vector2(i*.07,0))
+		town.face(FLESH.get(kind,"ck_case"),q,(p-q).normalized(),-b.z,Vector2(p.distance_to(q),w[4]),Vector2(i*.07,0))
 	return node
+
+# 숫자판이 한 장씩 넘어가는 시계. 글자는 tick() 이 갈아 끼운다
+func flip(at: Vector3,turned: float) -> void:
+	clock("f",at,turned)
+	var b := Basis(Vector3.UP,turned)
+	for i in 4:
+		var mesh := QuadMesh.new()
+		mesh.size = Vector2(2.7,4.4)/32.
+		var node := MeshInstance3D.new()
+		node.mesh = mesh
+		node.basis = b
+		node.position = at+b.z*.113+b.x*[-4.6,-1.7,1.7,4.6][i]/32.+Vector3.UP*4.1/32.
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		town.stage.add_child(node)
+		leaves.append(node)
 
 # ---- 거리에서 보이는 건물
 func building() -> void:
@@ -207,25 +238,28 @@ func walls() -> void:
 		town.face("ck_paper",k[0],k[1],Vector3.DOWN,Vector2(k[2],CEIL-1.))
 		town.face("ck_dado",k[0]+Vector3.DOWN*(CEIL-1.),k[1],Vector3.DOWN,Vector2(k[2],1.))
 	town.face("ck_inner",Vector3(2.,CEIL+.025,Z),Vector3.LEFT,Vector3.DOWN,town.extent("ck_inner"))
-	# 드러난 기둥과 가로대
-	for x: float in [-HALF+.035,HALF-.035]:
-		for z: float in [-.20,-2.02,STEP_Z,BACK+.07]:
-			slab("ck_wood","ck_wood",Vector3(x,0,z),Vector3(.10,CEIL,.12))
-		for y: float in [2.98,CEIL-.14]:
-			town.crate("ck_wood","ck_wood",Vector3(x,y,(Z+BACK)*.5),.08,PI*.5,false,Vector2(Z-BACK,.10))
-	slab("ck_wood","ck_wood",Vector3(0,2.84,STEP_Z),Vector3(HALF*2.,.20,.14))
-	slab("ck_wood","ck_wood",Vector3(0,CEIL-.2,-2.02),Vector3(HALF*2.,.19,.15))
-	slab("ck_wood","ck_wood",Vector3(0,CEIL-.2,STEP_Z),Vector3(HALF*2.,.19,.15))
+	for k: Array in [[Vector3(-HALF+.05,0,0),PI*.5],[Vector3(HALF-.05,0,0),PI*.5]]:
+		town.crate("ck_wood","ck_wood",Vector3(k[0].x,CEIL-.13,(Z+BACK)*.5),.12,k[1],false,Vector2(Z-BACK,.13))
+		town.crate("ck_wood","ck_wood",Vector3(k[0].x,3.98,(Z+BACK)*.5),.07,k[1],false,Vector2(Z-BACK,.045))
+	slab("ck_wood","ck_wood",Vector3(0,CEIL-.13,BACK+.05),Vector3(HALF*2.,.13,.12))
+	slab("ck_wood","ck_wood",Vector3(0,3.98,BACK+.03),Vector3(HALF*2.,.045,.07))
 	town.lamp(Vector3(0,3.95,-1.1),"ffdcae",1.5,2.6).light_volumetric_fog_energy = .4      # 천장을 비춰 큰 시계가 밖에서도 밝은 바탕 위에 뜬다
 	town.lamp(Vector3(0,3.4,-1.8),"ffd9a4",.45,3.8).light_volumetric_fog_energy = .6
 	town.lamp(Vector3(0,3.2,-4.0),"ffd9a4",.5,3.8).light_volumetric_fog_energy = .6
+	# 드러난 기둥
+	for x: float in [-HALF+.03,HALF-.03]:
+		for z: float in [-2.80,BACK+.05]:
+			slab("ck_wood","ck_wood",Vector3(x,0,z),Vector3(.11,CEIL,.10))
+	for k: Array in [["ck_note0",-3.62,3.62],["ck_note2",-.66,3.24]]:
+		town.crate(k[0],"ck_wood",Vector3(HALF-.02,k[2],k[1]),.01,-PI*.5)
+	town.crate("ck_calendar","ck_wood",Vector3(-HALF+.02,3.44,-1.40),.01,PI*.5)
 	# 큰 시계를 지나온 볕
 	var aim := Vector3(-.12,0,-2.75)
 	var way := (HEART-aim).normalized()
 	ray = SpotLight3D.new()
 	ray.transform = Transform3D(Basis.IDENTITY,HEART+way*4.6).looking_at(aim,Vector3.UP)
 	ray.light_color = Color("ffcf94")
-	ray.light_energy = 11.
+	ray.light_energy = 15.
 	ray.spot_range = 14.
 	ray.spot_angle = 11.5
 	ray.spot_attenuation = .1
@@ -256,23 +290,20 @@ func walls() -> void:
 
 # ---- 벽을 메운 시계
 func hung() -> void:
-	const WEST := [["b",1.36,"a",2.24],["c",1.34,"d",2.18],["a",1.40,"e",2.20],["d",1.42,"b",1.92],["e",1.38,"a",2.20],["c",1.50,"d",2.30]]
-	const EAST := [["c",1.40,"b",2.02],["e",1.36,"d",2.24],["a",1.40,"c",2.24],["b",1.18,"d",2.16],["d",1.44,"e",1.92],["a",1.46,"b",2.06]]
+	const WEST := [["p",1.44,"b",2.06],["r",1.46,"d",2.26,"s",3.02],["a",1.42,"v",2.30,"c",2.74],["b",1.40,"o",2.36,"r",2.92],["q",1.50,"k",1.98,"d",3.20],["c",1.44,"e",2.22,"p",2.90],["a",1.44,"q",2.32,"b",2.84]]
+	const EAST := [["a",1.44,"o",2.32,"c",2.90],["d",1.46,"w",1.92],["v",1.52,"b",1.98,"p",2.96],["b",1.18,"d",2.16,"s",2.62],["q",1.50,"r",1.98,"v",3.34],["p",1.48,"a",2.14,"d",3.02],["c",1.50,"k",2.28]]
 	for side_ in 2:
 		var x := HALF if side_==0 else -HALF
 		var turned := -PI*.5 if side_==0 else PI*.5
-		for i in 6:
+		for i in 7:
 			var row: Array = (WEST if side_==0 else EAST)[i]
 			for j in range(0,row.size(),2):
-				clock(row[j],Vector3(x,row[j+1]+dice.randf_range(-.03,.03),-.56-i*.555-(.16 if i>2 else 0.)+dice.randf_range(-.03,.03)),turned,dice.randf_range(-40.,40.))
-	for k: Array in [[1.,"a",1.62,-4.55],[1.,"d",1.70,-5.15],[-1.,"e",1.60,-4.62],[-1.,"c",1.66,-5.22]]:      # 다다미방 옆벽
-		clock(k[1],Vector3(HALF*k[0],k[2],k[3]),-PI*.5*k[0],dice.randf_range(-40.,40.))
-	# 벽 위쪽: 상장과 달력과 손글씨 쪽지
-	for k: Array in [["ck_award",-1.1,3.22],["ck_award",-2.9,3.2]]:
-		town.crate(k[0],"ck_wood",Vector3(-HALF+.03,k[2],k[1]),.03,PI*.5)
-	town.crate("ck_calendar","ck_wood",Vector3(HALF-.02,3.16,-1.2),.01,-PI*.5)
-	for k: Array in [["ck_note0",-2.75,3.16],["ck_note2",-3.35,3.18]]:
-		town.crate(k[0],"ck_wood",Vector3(HALF-.02,k[2],k[1]),.01,-PI*.5)
+				clock(row[j],Vector3(x,row[j+1]+dice.randf_range(-.03,.03),-.86-i*.535-(.13 if i>3 else 0.)+dice.randf_range(-.03,.03)),turned,dice.randf_range(-40.,40.))
+	clock("g",Vector3(-1.60,.02,BACK+.02),0.,-14.)
+	clock("y",Vector3(1.55,.02,BACK+.03))
+	# 자시계. 추가 천천히 내려가며 시각을 가리킨다
+	town.crate("ck_shaku","ck_wood",Vector3(HALF-.125,1.42,-2.80),.03,-PI*.5)
+	town.crate("ck_weight","ck_brass",Vector3(HALF-.150,1.72,-2.80),.03,-PI*.5)
 
 # ---- 서쪽의 유리 진열대와 동쪽의 낮은 장
 func cases() -> void:
@@ -300,61 +331,31 @@ func cases() -> void:
 		var z: float = k[0]-k[1]*.5
 		town.crate("ck_dado","ck_wood",Vector3(-HALF+.20,.02,z),.38,PI*.5,false,Vector2(k[1],.90))
 		town.crate("ck_wood","ck_wood",Vector3(-HALF+.21,.92,z),.43,PI*.5,false,Vector2(k[1]+.05,.035))
-	for k: Array in [["m",-1.02,.0],["t",-1.42,.2],["bell",-1.70,-.2],["bell",-3.22,.25],["m",-3.62,-.05],["t",-4.02,-.1]]:
+	for k: Array in [["n",-1.02,.0],["t",-1.42,.2],["bell",-1.70,-.2],["bell",-3.16,.25],["m",-4.02,-.05]]:
 		clock(k[0],Vector3(-HALF+.14,.955,k[1]),PI*.5+k[2],dice.randf_range(-30.,30.))
+	flip(Vector3(-HALF+.18,.955,-3.58),PI*.5-.12)
 	town.crate("ck_stool","ck_stool",Vector3(-1.40,.02,-2.46),.40,PI*.5,false,Vector2(.56,.24))
 	town.actor("winder_key",Vector3(-1.40,.26,-2.46),-PI*.5,.0)
 
 # ---- 안쪽: 고치는 책상
 func bench() -> void:
 	const Z := -4.62
-	town.face("ck_tatami",Vector3(-HALF,STEP_Y,BACK),Vector3.RIGHT,Vector3.BACK,Vector2(HALF*2.,STEP_Z-BACK),Vector2(.08,0))
-	slab("ck_wood","ck_wood",Vector3(0,STEP_Y-.12,STEP_Z),Vector3(HALF*2.,.125,.12))
-	town.face("ck_dado",Vector3(-HALF,STEP_Y-.12,STEP_Z-.02),Vector3.RIGHT,Vector3.DOWN,Vector2(HALF*2.,STEP_Y-.12))
-	slab("ck_wood","ck_wood",Vector3(-1.15,.02,STEP_Z+.24),Vector3(.72,.17,.30))      # 디딤널
-	# 앉은뱅이 작업대
-	slab("ck_wood","ck_wood",Vector3(0,.75,Z),Vector3(1.50,.045,.60))
-	for x: float in [-.70,.70]:
-		slab("ck_wood","ck_wood",Vector3(x,STEP_Y,Z),Vector3(.05,.37,.52))
-	slab("ck_wood","ck_wood",Vector3(.47,.52,Z),Vector3(.42,.23,.48))
-	for y: float in [.53,.64]:
-		slab("ck_drawers","ck_wood",Vector3(.47,y,Z+.25),Vector3(.40,.10,.02))
+	slab("ck_wood","ck_wood",Vector3(0,.74,Z),Vector3(1.90,.05,.62))
+	slab("ck_dado","ck_wood",Vector3(0,.02,Z+.24),Vector3(1.80,.72,.05))
+	for x: float in [-.88,.88]:
+		slab("ck_wood","ck_wood",Vector3(x,.02,Z),Vector3(.06,.72,.54))
 	town.face("ck_mat",Vector3(-.47,.797,Z-.27),Vector3.RIGHT,Vector3.BACK,town.extent("ck_mat"))
-	slab("ck_zabuton","ck_zabuton",Vector3(0,STEP_Y,Z-.56),Vector3(.62,.07,.58))
-	town.actor("horologist_loupe",Vector3(0,STEP_Y+.03,Z-.52),0.,.0)
+	town.actor("horologist_loupe",Vector3(0,.02,Z-.52),0.,.0)
 	town.loose("ck_arm",Vector3(.62,.79,Z-.10))
 	town.lamp(Vector3(.50,1.06,Z+.06),"ffdc9c",.45,1.5)
-	clock("bell",Vector3(.36,.79,Z-.16),-.2)
-	clock("t",Vector3(-.62,.79,Z+.10),.25)
-	# 뒷벽: 가운데 불 켜진 장지문 두 짝, 왼쪽 부속 서랍, 오른쪽 살림집으로 가는 천
-	for x: float in [-.98,.98]:
-		slab("ck_wood","ck_wood",Vector3(x,STEP_Y,BACK+.07),Vector3(.12,CEIL-STEP_Y,.12))
-	slab("ck_wood","ck_wood",Vector3(0,2.22,BACK+.07),Vector3(HALF*2.,.11,.13))
-	for k: Array in [[-.92,.03],[-.0,.055]]:
-		town.face("ck_shoji",Vector3(k[0],2.22,BACK+k[1]),Vector3.RIGHT,Vector3.DOWN,Vector2(.92,1.84),Vector2.ZERO,null,Vector2i.ONE,true)
-	slab("ck_drawers","ck_wood",Vector3(-1.47,STEP_Y,BACK+.18),Vector3(.84,1.21,.32))
-	slab("ck_wood","ck_wood",Vector3(-1.47,STEP_Y+1.21,BACK+.18),Vector3(.88,.04,.36))
-	clock("m",Vector3(-1.47,STEP_Y+1.25,BACK+.10),0.,0.)
-	slab("ut_black","ut_black",Vector3(1.47,STEP_Y,BACK+.005),Vector3(.86,1.84,.01))
-	town.face("ck_noren",Vector3(1.05,2.20,BACK+.12),Vector3.RIGHT,Vector3.DOWN,Vector2(.84,.66),Vector2.ZERO,null,Vector2i.ONE,true)
-	slab("ck_wood","ck_wood",Vector3(1.47,2.17,BACK+.12),Vector3(.88,.025,.025))
-	clock("b",Vector3(0,2.42,BACK+.02),0.,3.)
-	town.crate("ck_note1","ck_wood",Vector3(1.47,2.46,BACK+.02),.01)
-	# 자시계. 추는 다섯 시 무렵에 멈춰 있다
-	var post := Vector3(-.98,1.10,BACK+.13)
-	town.face("ck_shaku",post+Vector3(-.053,.94,.03),Vector3.RIGHT,Vector3.DOWN,town.extent("ck_shaku"))
-	slab("ck_wood","ck_wood",post+Vector3(0,0,.012),Vector3(.10,.94,.03))
-	slab("ck_weight","ck_weight",post+Vector3(.012,.30,.04),Vector3(.07,.045,.03))
-	# 신단
-	slab("ck_wood","ck_wood",Vector3(-1.42,3.20,BACK+.18),Vector3(.86,.03,.34))
-	for x: float in [-1.62,-1.22]:
-		slab("ck_stool","ck_wood",Vector3(x,3.23,BACK+.12),Vector3(.10,.16,.10))
-	slab("ck_stool","ck_wood",Vector3(-1.42,3.23,BACK+.12),Vector3(.24,.26,.16))
-	for way: float in [-1.,1.]:
-		var fall := Vector3(way*.20,-.12,0)
-		town.face("ck_wood",Vector3(-1.42,3.60,BACK+.24 if way>0. else BACK+.0),Vector3.FORWARD if way>0. else Vector3.BACK,fall.normalized(),Vector2(.24,fall.length()))
-	town.lamp(Vector3(0,1.5,BACK+.55),"ffe0b0",.45,2.6)
-	town.lamp(Vector3(0,2.5,-4.9),"ffd9a4",.55,2.8)
+	clock("bell",Vector3(.80,.79,Z-.06),-.2)
+	clock("t",Vector3(-.88,.79,Z+.10),.25)
+	town.face("ck_drawers",Vector3(-1.30,2.36,BACK+.10),Vector3.RIGHT,Vector3.DOWN,Vector2(2.6,2.25))
+	slab("ck_wood","ck_wood",Vector3(0,2.36,BACK+.10),Vector3(2.66,.05,.24))
+	for x: float in [-1.31,1.31]:
+		slab("ck_wood","ck_wood",Vector3(x,.02,BACK+.06),Vector3(.04,2.36,.13))
+	for k: Array in [["n",-.8,0.],["r",0.,3.],["m",.8,0.]]:
+		clock(k[0],Vector3(k[1],2.41,BACK+.05),0.,k[2])
 	var pivot := part(Vector3(0,CEIL-.02,Z+.10),room)
 	var kept: Dictionary = town.bins
 	town.bins = {}
@@ -377,7 +378,7 @@ func shown() -> void:
 		slab("ck_dado","ck_dado",Vector3(x,.02,-.58),Vector3(1.02,.70,.04))
 		slab("ck_wood","ck_wood",Vector3(x,.75,-.40),Vector3(.86,.13,.22))
 		town.lamp(Vector3(x,2.2,-.34),"ffdda6",.8,1.9)
-	for k: Array in [["m",-1.12,.88,-.46,0.],["t",-1.44,.75,-.24,.2],["bell",-.84,.75,-.24,-.2],["b",1.12,.88,-.50,0.],["bell",1.46,.88,-.46,.15],["t",.80,.88,-.46,-.1],["m",1.10,.75,-.28,.05]]:
+	for k: Array in [["m",-1.12,.88,-.46,0.],["t",-1.44,.75,-.24,.2],["bell",-.84,.75,-.24,-.2],["b",1.12,.88,-.50,0.],["bell",1.46,.88,-.46,.15],["t",.80,.88,-.46,-.1],["n",1.10,.75,-.28,.05]]:
 		clock(k[0],Vector3(k[1],k[2],k[3]),k[4],dice.randf_range(-20.,20.))
 
 # ---- 유리문
@@ -404,7 +405,7 @@ func allows(p: Vector3) -> bool:
 		return true
 	if p.z>-.72:
 		return absf(p.x)<.24 and (p.z>.32 or gap>.8)
-	if p.z<-3.62 or p.x<-1.22 or p.x>1.18:
+	if p.z<-4.02 or p.x<-1.22 or p.x>1.18:
 		return false
 	return Vector2(p.x-.96,p.z+2.72).length()>.48 and Vector2(p.x+1.40,p.z+2.46).length()>.50
 
@@ -422,6 +423,12 @@ func tick(delta: float,at: Vector3) -> void:
 		var jump := floorf(now)-exp(-s*16.)*cos(s*46.)
 		for k: Array in [[0,now/43200.],[1,now/3600.],[2,jump/60.]]:
 			hands[k[0]].rotation.z = -fposmod(k[1],1.)*TAU
+		var minute := int(now/60.)%1440
+		if minute!=shown_at:
+			shown_at = minute
+			var digits := "%02d%02d"%[minute/60,minute%60]
+			for i in leaves.size():
+				leaves[i].material_override = town.skin("ck_n"+digits[i])
 	if not near:
 		return
 	if hold>=0.:
@@ -432,7 +439,7 @@ func tick(delta: float,at: Vector3) -> void:
 	settle()
 	for i in lamps.size():
 		lamps[i].rotation.z = .006*sin(now*.9)+.014*sin(gap*PI)*sin(now*2.4)
-	ray.light_energy = 11.*(1.+.03*sin(now*.5)+.03*sin(now*1.3))
+	ray.light_energy = 15.*(1.+.03*sin(now*.5)+.03*sin(now*1.3))
 
 func settle() -> void:
 	door.rotation.y = 1.5*smoothstep(0.,1.,gap)
