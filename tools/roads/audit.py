@@ -132,7 +132,14 @@ def check_hairpin(by):
         for j in (3,5):
             depth=(np.diff(r[:,j:j+2],axis=0)*normal).sum(axis=1)
             assert min(depth[steps])>.25,key
-    lower=np.array(by['gsi_rdcl_38.0']['rows'][1:14])
+    from survey import terrain
+    switchback=np.array(by['gsi_rdcl_38.0']['rows'])
+    lips=switchback[switchback[:,7]==1]
+    assert len(lips)==36
+    assert np.max(abs(lips[:,2]-terrain(lips[:,0],lips[:,1])))<.25
+    first=np.flatnonzero(switchback[:,7])[0]
+    assert np.ptp(switchback[first-4:first,2])==0
+    lower=switchback[1:14]
     assert np.array_equal(lower[0,3:7],np.array(by['join97']['paving'][-2:])[:,:2].flatten())
     assert np.all(np.diff(lower[:,2])<0) and max(ramp_grades(lower))<.22
     for start in (3,5):
@@ -3593,6 +3600,7 @@ def ledger(d):
         'w403822728':'N024·025에서 담과 생울타리 사이 LN083 포장으로 통합',
         'osm_403822728':'서쪽은 N024 타일 길 LN083으로 통합·x380에서 동쪽 길로 연결',
         'w307858891':'N025 북쪽 부분은 LN057로 통합·상단 폭은 추정',
+        'gsi_rdcl_38':'지도 가운데선이 굽이 안쪽을 가로질러 지리원 2221 두 경계 사이로 연결·단 위치 추정',
         'LN053':'N098 흰 집 옆 계단 join18로 연결·북쪽 원선은 두 계단 사이를 가로질러 제외',
         'LN106':'N022 사거리와 동쪽 저점을 지리원 경계 사이로 연결·원선 별도 통로 미확인',
         'LN145':'N237 하단 난간과 오른쪽 석축을 따라 단별로 굽이 이동·서쪽 별도 계단 미확인',
