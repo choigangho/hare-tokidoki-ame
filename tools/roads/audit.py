@@ -1664,6 +1664,14 @@ def check_ridge(by):
 
 
 def check_saddle(by):
+    descent=np.asarray(by['gsi_rdcl_116.0']['rows'])
+    north=descent[descent[:,1]>615.62]
+    assert np.all(np.diff(north[:,2])<=0)
+    for j in (3,5):
+        assert np.min(np.linalg.norm(np.diff(north[:,j:j+2],axis=0),axis=1))>.20
+    for y,h in [(620,74.35),(624,72.9),(631.42,67.85),(634,66.35)]:
+        assert abs(np.interp(y,north[:,1],north[:,2])-h)<.26
+
     ridge=np.array(by['gsi_rdcl_92.0:0']['rows'][1:-1])
     shelf=ridge[(ridge[:,0]>=506.5)&(ridge[:,0]<=511.5)]
     assert len(shelf)>=5 and not shelf[1:,7].any()

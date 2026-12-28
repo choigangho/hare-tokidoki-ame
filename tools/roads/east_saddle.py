@@ -6,6 +6,34 @@ from field import section
 from shapely.geometry import LineString
 
 
+def north_descent(path):
+    """RDCL 116 north of the saddle. Width under canopy is unverified."""
+    base=np.array(path['rows'])
+    along=np.r_[0,np.cumsum(np.linalg.norm(np.diff(base[:,:2],axis=0),axis=1))]
+    start=int(np.argmin(abs(base[:,1]-615.63)))
+    assert abs(along[start]-66.48)<.02
+    result=path['rows'][:start+1]
+    # DEM1 centre and +/-0.6 m agree on the shelf at 620, the drop
+    # beyond the bend and the second shelf near 631. Keep the endpoint.
+    prev=along[start]
+    for dist,height,count in [
+        (69.65,74.40,8),(71.77,74.23,0),(74.95,72.95,8),
+        (76.05,72.88,0),(79.55,71.13,11),(83.15,68.34,17),
+        (84.01,68.26,0),(87.15,66.50,11),(91.19,64.185,14)]:
+        z=result[-1][2]
+        cuts=count or int(np.ceil((dist-prev)/.38))
+        for f in np.arange(1,cuts+1)/cuts:
+            r=[round(float(np.interp(prev+f*(dist-prev),along,col)),3) for col in base[:,:7].T]
+            r[2]=round(z+(height-z)*f,3)
+            result.append(r+[int(count>0),1])
+        prev=dist
+    result.append(path['rows'][-1])
+    path.update(rows=result,steps=sum(r[7] for r in result),estimated=True,
+                source='RDCL 116 / DEM1 north descent; canopy width and steps estimated')
+    for key in ('rounded_corners','measured_sections','survey_sections'):
+        path.pop(key,None)
+
+
 def outward(rows):
     """Walk a survey in reverse, moving each riser flag with its interval."""
     result=[]
@@ -173,6 +201,7 @@ def saddle(g,nodes):
     arm(head,0,[path['rows'][5]],north)
     head.update(id='saddle:north',flush_end=True)
     path.update(rows=path['rows'][5:],flush_start=True)
+    north_descent(path)
     # At 1 m resolution the DEM concentrates nine rises on a very short
     # pitch (17 cm on the inner rail). Redistribute them along each margin
     # without moving the change of direction, the top or the landing.
