@@ -1686,6 +1686,10 @@ def yard_slope(edges,nodes,profile):
         c=np.array(bottom[0][3:7])+(np.array(target[3:7])-bottom[0][3:7])*(i+1)/10
         bottom.append(section(c[:2],c[2:],row[2],1))
     cut_arm(a,[(174.31,144.93),(173.89,145.41)],[left,corner],bottom+tail[15:])
+    # The old centreline ran within 16 cm of the edge behind the
+    # house, kicking sideways at the join. Keep both surveyed margins.
+    for row in a['rows'][len(bottom)+2:-1]:
+        row[:2]=np.round((np.asarray(row[3:5])+row[5:7])/2,3).tolist()
     # Track the oblique foot beside the wall, leaving a longer tread at
     # the tree after the first eight visible rises. The upper bend is hidden.
     tail=b['rows']

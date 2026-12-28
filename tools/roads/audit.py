@@ -2074,6 +2074,10 @@ def check_bath_fork(by):
     assert len(turn)==16
     for j in (3,5):
         assert np.min(np.linalg.norm(np.diff(turn[:,j:j+2],axis=0),axis=1))>.20
+    south=np.asarray(by['R41a']['rows'][1:])
+    assert np.max(np.linalg.norm(south[:,:2]-(south[:,3:5]+south[:,5:7])/2,axis=1))<.004
+    delta=np.diff(south[1:,:2],axis=0)
+    assert np.max(abs(np.diff(np.unwrap(np.arctan2(delta[:,1],delta[:,0])))))<np.radians(6)
     for k in ('R41a','R41b'):
         panels.extend(bands(by[k])[1:])
     ring=rise['paving']
