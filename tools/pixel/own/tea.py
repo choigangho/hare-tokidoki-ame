@@ -214,11 +214,11 @@ CAST = {
     "teaman": dict(colors=C("cf9b7a", "a8a49e", "d8d2c2", "3e4038", "2e2622", over="46543c", trim="46543c", **THING), top="shirt", low="pants", over="apron", hair="side", old=1, sleeve="roll", glasses="5a4a3a", seed=51),
     "teawife": dict(colors=C("deb090", "4a4442", "8c8468", "5a5648", "3a302a", over="d8cfb8", trim="d8cfb8", **THING), top="knit", low="pants", over="apron", hair="bun", fem=True, sleeve="roll", tall=.94, seed=52),
     "errand": dict(colors=C("dba584", "2a2224", "c8c4b8", "4a5060", "2c2622", over="7a6a4c", **THING), top="shirt", low="pants", over="jacket", hair="short", seed=53),
-    "elder": dict(colors=C("d2a182", "c8c4bc", "5a5c70", "44464e", "3a302c", over="6a6078", **THING), top="knit", low="pants", over="jacket", hair="bun", fem=True, old=1, tall=.90, glasses="4a4038", seed=54),
+    "granny": dict(colors=C("d2a182", "c8c4bc", "5a5c70", "44464e", "3a302c", over="6a6078", **THING), top="knit", low="pants", over="jacket", hair="bun", fem=True, old=1, tall=.90, glasses="4a4038", seed=54),
     "niece": dict(colors=C("e4b494", "3a2824", "b06a4a", "4a4038", "4a342c", scarf="d8c8a4", **THING), top="knit", low="pants", hair="bob", fem=True, tall=.93, scarf=1, seed=55),
 }
 CLIPS = {
-    "teaman_weigh": ("teaman", weigh, 48, 7, 16), "errand_whiff": ("errand", whiff, 32, 5, 16), "elder_savour": ("elder", savour, 56, 6, 16),
+    "teaman_weigh": ("teaman", weigh, 48, 7, 16), "errand_whiff": ("errand", whiff, 32, 5, 16), "elder_savour": ("granny", savour, 56, 6, 16),
     "niece_chat": ("niece", chat, 40, 7, 16), "teawife_steep": ("teawife", steep, 40, 6, 16), "cat_loaf": (None, cat, 1, 1, 16),
 }
 
