@@ -18,7 +18,7 @@ uniform float strips = 0.;
 instance uniform vec4 push = vec4(0.);
 // 1이면 도트 그림은 그대로 두고 빛만 매끄럽게(고운 화면), 0이면 빛과 안개도 점으로 끊는다.
 uniform float fine = 1.;
-uniform float shine = 1.25;
+uniform float shine = 1.0;
 uniform float blink = 0.;
 varying vec3 at;
 varying vec3 across;
@@ -77,6 +77,11 @@ void fragment() {
 	float far = clamp((length(VERTEX) - 16.) / 60., 0., 1.);
 	far = mix(floor(far * 8. + grid4(FRAGCOORD.xy)) / 8., far, fine);
 	EMISSION += HAZE * far * (1. - g * .7);
+	// 김 서린 안쪽: 가까운 것은 어두운 그림자로, 깊은 곳은 불빛 밴 공기로 보인다.
+	vec2 m = murk(snapped);
+	m.x = mix(m.x, 1., g * .45);
+	ALBEDO *= m.x;
+	EMISSION = EMISSION * m.x + MURK * m.y * (1. - g * .45);
 	ROUGHNESS = 1.;
 }
 

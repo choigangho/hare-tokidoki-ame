@@ -28,6 +28,7 @@ var own := false       # 자기 파일(shops/)로 지은 가게인가
 var stride := 2.75     # 그림이 다 펼쳐질 때까지 걷는 거리(m)
 var hold := -1.        # 영상에서 문을 억지로 여닫을 때(-1이면 스스로)
 var near := false
+var still := false     # 방을 접지 않고, 김과 역광이 걷히며 드러나는 가게인가
 var far_glow: MeshInstance3D
 
 func setup(owner_in: Control,trade_in: String,x: float,front: float,side_in: float,hole: Vector2,room_deep := 5.) -> void:
@@ -107,7 +108,7 @@ func ease_door(t: float) -> float:
 	return clampf(a+b*.965-.018*sin(clampf((t-.9)/.1,0.,1.)*PI),0.,1.)
 
 func piston() -> float:
-	return (deep+1.1)*pow(spread,1.6)
+	return deep+1.1 if still else (deep+1.1)*pow(spread,1.6)
 
 func tick(delta: float,at: Vector3) -> void:
 	var p := to_local(at)
@@ -126,7 +127,9 @@ func tick(delta: float,at: Vector3) -> void:
 	# 문은 스스로 열리지만, 그림은 내가 걸어 들어간 만큼만 깊어진다. 멈추면 멈추고 물러나면 다시 납작해진다.
 	gap = move_toward(gap,1. if wanted or spread>.04 else 0.,delta/(.95 if wanted else 1.2))
 	var step := clampf((1.45-p.z)/stride,0.,1.) if wanted and gap>.45 else 0.
-	spread = lerpf(spread,step,1.-exp(-delta*7.))
+	if still:       # 문이 열리는 만큼 김이 빠지고, 다가선 만큼 눈이 익는다. 눈은 조금 늦게 따라온다.
+		step = clampf((2.7-p.z)/stride,0.,1.)*ease_door(gap) if wanted else 0.
+	spread = lerpf(spread,step,1.-exp(-delta*(2.6 if still else 7.)))
 	if absf(spread-step)<.0005:
 		spread = step
 	settle()
@@ -147,8 +150,10 @@ func tick(delta: float,at: Vector3) -> void:
 
 func settle() -> void:
 	var fold := Vector4(global_position.z+side*.12,side,piston(),0.)
+	if still:
+		fold.z = lerpf(.85,.012,smoothstep(0.,1.,pow(spread,.8)))
 	for node in skins:
-		fold.w = node.get_meta("hop",0.)
+		fold.w = -1. if still else node.get_meta("hop",0.)
 		node.set_instance_shader_parameter("fold",fold)
 	var e := ease_door(gap)
 	for node in movers:

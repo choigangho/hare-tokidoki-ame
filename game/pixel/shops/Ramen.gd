@@ -12,8 +12,6 @@ const TURN := 11.        # 주문 하나가 도는 시간(초)
 var chef: MeshInstance3D
 var slips: Array[Node3D] = []
 var front_: Node3D
-var tubes: Array[MeshInstance3D] = []
-var glow: OmniLight3D
 var big_lamp: Node3D
 var welcome: MeshInstance3D
 var order: MeshInstance3D
@@ -24,9 +22,21 @@ func inside(p: Vector3) -> bool:
 		return p.x>-.45 and p.x<1.0 and p.z>-1.3
 	return p.z>BACK-.05 and p.x>.12 and p.x<(1.15 if p.z>-2.5 else .72)
 
+const DRIP := [-2.72,-.62,.88]
+const DROP_EVERY := [3.1,4.7,2.6]
+var clock_: Node3D
+var lid: Node3D
+var blade: Node3D
+var bell: Node3D
+var strip: Node3D
+var drops: Array[Node3D] = []
+var splashes: Array = []
+var moths: Array = []
+
 func build() -> void:
 	tall = 2.75
 	stride = 3.6
+	still = true
 	var n := int(deep/.07)
 	var w := RIGHT-LEFT
 	town.face("rm_kitchen",Vector3(LEFT,tall,0),Vector3.FORWARD,Vector3.DOWN,Vector2(-BACK,tall),Vector2.ZERO,null,Vector2i(70,1))
@@ -42,6 +52,7 @@ func build() -> void:
 	kitchen()
 	aisle()
 	nook()
+	worn()
 
 # 앞뒤로 긴 카운터. 앞에서 보면 손님이 한 사람처럼 겹쳐 있다가 걸어 들어갈수록 하나씩 떨어져 나온다.
 func bar() -> void:
@@ -57,19 +68,18 @@ func bar() -> void:
 		small(k[0],Vector3(BAR-.34+.07*sin(k[1]*9.),1.,k[1]))
 	for z: float in [-1.12,-4.35]:
 		small("rm_bowl",Vector3(BAR-.68,1.25,z))
-		steam(Vector3(BAR-.68,1.33,z),Vector2(.4,.5),.45,z)
 	var seats := [-1.55,-2.3,-3.05,-3.8,-4.5]
 	for z: float in seats:
 		thing("rm_stool",Vector3(-.2,0,z),.05)
 	for k: Array in [["suit_eat",0,.1],["grandpa_sit",1,.0],["girl_eat",3,.5],["worker_drink",4,.3]]:
 		person(k[0],Vector3(-.22,.19,seats[k[1]]),-PI*.5,k[2])
 	for k in 4:
-		hang(Vector3(BAR-.22,1.98,-1.35-k*1.05),"ffbe7c",.78,3.2,k==1)
+		hang(Vector3(BAR-.22,1.98,-1.35-k*1.05),"ffc690",.80,2.9,k==1)
 	# 천장 밑으로 내린 차림표
 	for i in 13:
 		var tag := thing("rm_tag%d"%i,Vector3(RIGHT-.05,2.05,-.62-i*.17),.03,true)
 		tag.rotation.y = -PI*.5
-		tag.visible = i<11
+		tag.visible = i<10 and i%2==0
 
 # 상 위의 물건은 손에 잡히는 크기로 줄여 놓는다.
 func small(title: String,at: Vector3) -> void:
@@ -107,8 +117,8 @@ func kitchen() -> void:
 		var slip := thing("rm_slip%d"%(i%4),Vector3(WIRE.x,WIRE.y-.2,-1.5),.0)
 		slip.scale = Vector3.ONE*.7
 		slips.append(slip)
-	town.lamp(Vector3(-2.2,2.35,-1.5),"ffeed2",.85,3.4)
-	town.lamp(Vector3(-2.1,2.35,-3.6),"fbe6c6",.65,3.4)
+	town.lamp(Vector3(-2.2,2.35,-1.5),"f4ead8",.62,3.2)
+	town.lamp(Vector3(-2.1,2.35,-3.6),"f0e4d0",.36,3.2)
 
 func aisle() -> void:
 	# 서랍 계단: 통로 쪽 옆면과 디딤판, 앞판. 2층 음악다방으로 오른다.
@@ -156,7 +166,79 @@ func nook() -> void:
 	for x: float in [.0,.3]:
 		thing("rm_shoes",Vector3(x+.1,.02,BACK+.06),.03)
 	hang(Vector3(.15,2.,-6.2),"ffc27a",.9,3.2)
-	town.lamp(Vector3(-.3,1.5,-deep+.45),"ffb050",.9,3.)
+	town.lamp(Vector3(-.3,1.5,-deep+.45),"ffb050",1.2,3.6)
+
+# 가까이 가야 보이는 것들
+func worn() -> void:
+	town.face("rm_steps",Vector3(-.12,.027,-2.05),Vector3.RIGHT,Vector3.BACK,Vector2(.5625,1.875))
+	thing("rm_ash",Vector3(BAR-.13,1.,-2.08),0.)
+	steam(Vector3(BAR-.15,1.05,-2.08),Vector2(.16,.55),.34,21.,"dcd6cc")
+	box("rm_clock","rm_beam",Vector3(-1.5,1.62,BACK+.05),.09)
+	clock_ = pivot(Vector3(-1.5,1.62+.30,BACK+.105),self,LAYER,"rm_pend",.2)
+	lid = thing("rm_lid",Vector3(LEFT+.34,1.17,-2.38),0.)
+
+# 위 끝이 매인 물건. 매단 자리를 축으로 흔들린다.
+func pivot(at: Vector3,under: Node3D,layer: int,title: String,h: float) -> Node3D:
+	var node := Node3D.new()
+	node.position = at
+	under.add_child(node)
+	var kept: Node3D = town.stage
+	town.stage = node
+	var skin: MeshInstance3D = town.loose(title,Vector3(0,-h,0),false)
+	skin.layers = layer
+	skin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if layer==LAYER:
+		skins.append(skin)
+	town.stage = kept
+	return node
+
+func small_life() -> void:
+	# 환풍기는 천천히 돌고, 처마 끝에서는 낮에 온 비가 아직 한 방울씩 듣는다.
+	town.crate("rm_vent","metal",Vector3(.72,4.3,.03),.06)
+	blade = Node3D.new()
+	blade.position = Vector3(.72,4.58,.075)
+	front_.add_child(blade)
+	town.stage = blade
+	town.loose("rm_blade",Vector3(0,-.219,0),false)
+	town.stage = front_
+	town.loose("rm_grill",Vector3(.72,4.3,.10),false)
+	bell = pivot(Vector3(1.02,2.27,.86),front_,1,"rm_furin",.156)
+	strip = pivot(Vector3(0,-.13,.002),bell,1,"rm_strip",.344)
+	strip.scale = Vector3.ONE*.58
+	for i in 3:
+		drops.append(town.loose("rm_drop",Vector3.ZERO))
+		var set_: Array[Node3D] = []
+		for k in 3:
+			set_.append(town.loose("rm_splash%d"%k,Vector3(DRIP[i],.01,1.02)))
+		splashes.append(set_)
+	for i in 2:
+		moths.append([town.loose("rm_moth0",Vector3.ZERO),town.loose("rm_moth1",Vector3.ZERO)])
+
+func small_moves() -> void:
+	var t := floorf(town.clock*15.)/15.
+	clock_.rotation.z = .30*sin(t*PI*2.)
+	blade.rotation.z = -t*3.4-.5*sin(t*.6)
+	var gust := .5+.5*sin(t*.53)*sin(t*.31+1.)
+	bell.rotation.z = (.05+.10*gust)*sin(t*2.3)
+	strip.rotation.z = (.10+.35*gust)*sin(t*2.9-.6)
+	# 솥뚜껑은 김이 차면 들썩이다가 한 번 내려앉아 쉰다.
+	var push := smoothstep(.35,.7,sin(t*.9))
+	lid.position.y = 1.17+.014*push*absf(sin(t*17.))
+	for i in 3:
+		var p := fposmod(town.clock+i*1.37,DROP_EVERY[i])
+		var fall := .5*9.8*p*p
+		drops[i].visible = fall<2.3
+		drops[i].position = Vector3(DRIP[i],2.32-fall,1.02)
+		var after := int((p-.685)*15.)
+		for k in 3:
+			splashes[i][k].visible = p>=.685 and after==k
+	for i in 2:
+		var u := t*(1.9+i*.6)+i*2.4
+		var at := Vector3(-.4+.24*sin(u)+.07*sin(u*3.7),3.62+.12*sin(u*1.6+i)+.04*sin(u*5.),.56+.13*cos(u*1.2))
+		var beat := int(town.clock*15.+i)%2
+		for k in 2:
+			moths[i][k].position = at
+			moths[i][k].visible = k==beat
 
 func curtains() -> void:
 	curtain("rm_noren",1.6875,.625,2.03,3)
@@ -171,14 +253,13 @@ func outside() -> void:
 	town.stage = front_
 	town.lamp_layers = 7
 	eaves(-3.35,1.30,2.80,.98,.44)
-	town.crate("rm_sign","rm_beam",Vector3(-.95,2.93,.11),.16)
-	for x: float in [-2.6,-.95,.6]:       # 간판을 비추는 등
+	town.crate("rm_sign","rm_beam",Vector3(-.4,2.95,.09),.12)
+	for x: float in [-.4]:       # 간판을 비추는 등 하나
 		town.face("metal",Vector3(x-.012,3.86,.10),Vector3.BACK,Vector3.DOWN,Vector2(.42,.025))
 		town.crate("metal","metal",Vector3(x,3.76,.50),.12,0.,false,Vector2(.16,.09))
-		town.lamp(Vector3(x,3.62,.5),"ffc070",.42,2.)
+		town.lamp(Vector3(x,3.62,.5),"ffd2a0",.34,1.8)
 	town.face("rm_side",Vector3(1.75,7.,0),Vector3.FORWARD,Vector3.DOWN,Vector2(7.59,7.))
 	bay()
-	neon()
 	# 연통과 거기서 나는 김
 	town.crate("rm_duct","rm_duct",Vector3(-3.03,3.05,.2),.3,0.,false,Vector2(.3,3.35))
 	town.crate("metal","metal",Vector3(-3.03,6.42,.2),.46,0.,false,Vector2(.46,.05))
@@ -191,16 +272,18 @@ func outside() -> void:
 	puff(Vector3(-2.72,1.1,.22),Vector2(.4,.5),.5,2.)
 	town.loose("rm_set",Vector3(-2.1,.99,.2)).scale = Vector3.ONE*.7
 	puff(Vector3(-2.35,1.7,.25),Vector2(1.3,1.5),.42,8.)
-	town.lamp(Vector3(-2.35,1.7,.7),"ffb866",.7,3.2)
-	town.lamp(Vector3(.1,1.6,1.1),"ffb060",.32,3.)
+	town.lamp(Vector3(-2.35,1.7,.7),"ffb25c",1.1,3.2)
+	town.lamp(Vector3(.1,1.5,.9),"ffb870",.30,2.6)
 	# 커다란 붉은 등
 	big_lamp = Node3D.new()
-	big_lamp.position = Vector3(-1.25,2.5,.5)
+	big_lamp.position = Vector3(-1.2,2.44,.42)
+	big_lamp.scale = Vector3.ONE*.62
 	front_.add_child(big_lamp)
 	town.stage = big_lamp
 	town.loose("rm_chochin",Vector3(0,-1.24,0))
 	town.stage = front_
-	town.lamp(Vector3(-1.25,1.8,1.),"ff6a3c",.55,3.)
+	small_life()
+	town.lamp(Vector3(-1.25,1.8,1.),"ff8a5c",.16,1.8)
 	town.pack()
 	town.bins = kept
 
@@ -246,33 +329,13 @@ func bay() -> void:
 	town.face("rm_eave",Vector3(c.x-s.x*.5-.15,y-.1,0),Vector3.RIGHT,slope.normalized(),Vector2(s.x+.3,slope.length()))
 	town.crate("rm_uta","rm_beam",Vector3(.62,6.02,.08),.1)
 	town.loose("plant0",c+Vector3(-.75,.42,out+.12)).scale = Vector3.ONE*.6
-	town.loose("plant1",c+Vector3(.85,.42,out+.12)).scale = Vector3.ONE*.6
-	town.lamp(c+Vector3(0,.9,out+.7),"ffb450",.5,3.)
-
-# 녹슨 틀에 매단 낡은 네온. 그릇, 면과 젓가락, 김이 따로 켜지고 젓가락 줄은 접촉이 나빠 가끔 깜빡인다.
-func neon() -> void:
-	var at := Vector3(.62,4.02,.30)
-	for x: float in [-.7,.7]:
-		town.crate("metal","metal",at+Vector3(x,1.2,-.16),.3,0.,false,Vector2(.03,.03))
-		town.crate("metal","metal",at+Vector3(x,.3,-.16),.3,0.,false,Vector2(.03,.03))
-	town.loose("rm_neon",at,false)
-	for k: String in ["a","b","c"]:
-		var node: MeshInstance3D = town.loose("rm_neon_"+k,at+Vector3(0,0,.03),false)
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		tubes.append(node)
-	glow = town.lamp(at+Vector3(0,.7,.9),"ff6e3a",1.,4.2)
 
 # ---- 움직임
 func live(_delta: float,_at: Vector3) -> void:
 	orders()
+	small_moves()
 	var t := floorf(town.clock*15.)/15.
 	big_lamp.rotation.z = .035*sin(t*1.1)+.012*sin(t*2.9)
-	# 김 한 줄씩 차오르고, 젓가락 줄은 끊겼다 이어진다.
-	var beat := fposmod(t,7.)
-	var bad := beat>4.6 and beat<5.5 and sin(floorf(t*15.)*12.99)>-.2
-	tubes[1].visible = not bad
-	tubes[2].visible = fposmod(t,2.4)>.8
-	glow.light_energy = .8 if bad else 1.
 
 # 점원이 받아 적고 → 줄에 집어 톡 밀고 → 주문표가 주방장 앞까지 미끄러져 가고 → 주방장이 떼어 본다.
 func orders() -> void:

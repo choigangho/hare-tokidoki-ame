@@ -19,7 +19,7 @@ const FLAT := [["sign_coin",-23.2,3.62,-1,.16,"6fc8ff",.8],
 	["sign_game",-7.,3.2,-1,.18,"ff5fa8",1.3],["sign_toy",-1.25,3.2,-1,.16,"5effd0",.9],["sign_drug",4.,3.2,-1,.16,"8cff9a",.8],["sign_barber",9.,3.2,-1,.14,"cfe6ff",.6],["sign_book",14.,3.2,-1,.14,"7fb0ff",.5],["sign_record",19.5,3.2,-1,.16,"ff66c0",1.],["sign_kissa",24.7,3.2,-1,.14,"ffb45e",.7],["sign_fish",29.75,3.2,-1,.16,"60b0ff",1.],
 	["sign_bag",-8.1,3.2,1,.14,"ffe8c0",.5],["sign_sake",-2.1,3.2,1,.16,"ff9a5e",.8],["sign_watch",2.4,3.2,1,.12,"ffd060",.5],["sign_oden",6.6,3.2,1,.14,"ffb45e",.7],["sign_candy",11.9,3.2,1,.14,"ffc040",.8],["sign_yaki",17.65,3.2,1,.16,"ff7a48",.9],["sign_sake",22.9,3.2,1,.16,"ff9a5e",.8]]
 # 길로 내민 세로 간판: 그림, x, 아랫변, 어느 쪽, 불빛
-const BLADE := [["sign_v_ramen",-23.9,3.1,1,"ff5a48"],["sign_v_flower",-11.9,3.7,1,"ff66b0"],["sign_v_bag",-10.9,3.3,1,"ff5a48"],["sign_v_game",-9.8,3.3,-1,"58b8ff"],["sign_v_toy",-3.9,3.6,-1,"5effd0"],["sign_v_sake",-4.7,3.6,1,"ffc04a"],["sign_v_drug",1.3,3.7,-1,"a8ffb0"],["sign_v_oden",4.2,3.6,1,"ff6a48"],["sign_v_pawn",9.2,3.9,1,"ffc04a"],["sign_v_book",11.3,3.6,-1,"60a0ff"],["sign_v_record",16.7,3.3,-1,"c070ff"],["sign_v_yaki",15.1,3.3,1,"ffb040"],["sign_v_watch",.2,3.9,1,"ffffff"],["sign_v_kissa",22.3,3.5,-1,"ff66b0"],["sign_v_fish",27.2,3.7,-1,"58b8ff"],["sign_v_sake",20.2,3.6,1,"ffc04a"],["sign_v_bag",25.2,3.3,1,"ff5a48"]]
+const BLADE := [["sign_v_flower",-11.9,3.7,1,"ff66b0"],["sign_v_bag",-10.9,3.3,1,"ff5a48"],["sign_v_game",-9.8,3.3,-1,"58b8ff"],["sign_v_toy",-3.9,3.6,-1,"5effd0"],["sign_v_sake",-4.7,3.6,1,"ffc04a"],["sign_v_drug",1.3,3.7,-1,"a8ffb0"],["sign_v_oden",4.2,3.6,1,"ff6a48"],["sign_v_pawn",9.2,3.9,1,"ffc04a"],["sign_v_book",11.3,3.6,-1,"60a0ff"],["sign_v_record",16.7,3.3,-1,"c070ff"],["sign_v_yaki",15.1,3.3,1,"ffb040"],["sign_v_watch",.2,3.9,1,"ffffff"],["sign_v_kissa",22.3,3.5,-1,"ff66b0"],["sign_v_fish",27.2,3.7,-1,"58b8ff"],["sign_v_sake",20.2,3.6,1,"ffc04a"],["sign_v_bag",25.2,3.3,1,"ff5a48"]]
 # 줄무늬 차양: 가운데 x, 너비, 어느 쪽, 색
 const AWNINGS := [[-18.35,4.,-1,3],[-14.1,4.6,1,2],[-8.1,6.6,1,0],[-1.25,5.,-1,5],[4.,4.6,-1,2],[9.,4.6,-1,1],[14.,4.6,-1,1],[24.75,4.2,-1,0],[2.4,3.6,1,3],[11.9,5.6,1,4],[17.65,5.,1,0],[29.75,5.,-1,1]]
 # 들어갈 수 있는 문: 가운데 x, 어느 쪽, 가게
@@ -237,7 +237,7 @@ func pack() -> void:
 func lamp(at: Vector3,tint: String,energy: float,reach: float,shadow := false) -> OmniLight3D:
 	var l := OmniLight3D.new()
 	l.position = at
-	l.light_color = Color(tint)
+	l.light_color = Color(tint).lerp(Color("ffe2c4"),.35)
 	l.light_energy = energy
 	l.omni_range = reach
 	l.omni_attenuation = 1.1
@@ -265,12 +265,12 @@ func air() -> void:
 	env.ambient_light_color = Color.BLACK
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.glow_enabled = true
-	env.glow_intensity = .7
+	env.glow_intensity = .42
 	# 길 안쪽에 끼는 옅은 안개. 볕과 등불이 닿은 자리만 금빛으로 떠오른다.
 	env.volumetric_fog_enabled = "--no-fog" not in OS.get_cmdline_user_args()
-	env.volumetric_fog_density = .016
-	env.volumetric_fog_albedo = Color("ffdcb4")
-	env.volumetric_fog_emission = Color("2a120c")
+	env.volumetric_fog_density = .012
+	env.volumetric_fog_albedo = Color("e6d6cc")
+	env.volumetric_fog_emission = Color("15131a")
 	env.volumetric_fog_length = 48.
 	env.volumetric_fog_ambient_inject = 0.
 	env.volumetric_fog_sky_affect = .25
@@ -285,8 +285,8 @@ func air() -> void:
 	stage.add_child(node)
 	var sun := DirectionalLight3D.new()
 	sun.look_at_from_position(SUNWARD,Vector3.ZERO)
-	sun.light_color = Color("ffa868")
-	sun.light_energy = 2.2
+	sun.light_color = Color("ffb884")
+	sun.light_energy = 2.0
 	sun.light_volumetric_fog_energy = 1.1
 	sun.light_cull_mask = 7
 	sun.shadow_enabled = true
@@ -321,14 +321,14 @@ func rows() -> void:
 		var z: float = (NORTH+item[4]*.5) if item[3]<0 else (SOUTH-item[4]*.5)
 		crate(item[0],"metal",Vector3(item[1],item[2],z),item[4],0. if item[3]<0 else PI)
 		if item[5]!="":
-			lamp(Vector3(item[1],item[2]+s.y*.3,z-item[3]*.75),item[5],item[6],5.5)
+			lamp(Vector3(item[1],item[2]+s.y*.3,z-item[3]*.75),item[5],item[6]*.45,5.)
 	for item: Array in BLADE:
 		var s := extent(item[0])
 		var z: float = (NORTH+.25+s.x*.5) if item[3]<0 else (SOUTH-.25-s.x*.5)
 		crate(item[0],"metal",Vector3(item[1],item[2],z),.2,PI*.5,true)
 		face("metal",Vector3(item[1]-.03,item[2]+s.y-.2,z-s.x*.5-.3),Vector3.BACK,Vector3.DOWN,Vector2(s.x+.6,.06))
 		for out: float in [-.7,.7]:
-			lamp(Vector3(item[1]+out,item[2]+s.y*.4,z),item[4],.75,5.)
+			lamp(Vector3(item[1]+out,item[2]+s.y*.4,z),item[4],.3,4.5)
 	# 맨 끝
 	face("end",Vector3(EAST+4.,6.25,-2.1),Vector3.BACK,Vector3.DOWN,extent("end"))
 	face("wall",Vector3(EAST+4.2,9.,-9.),Vector3.BACK,Vector3.DOWN,Vector2(18,9))
@@ -505,11 +505,9 @@ func goods() -> void:
 	flag("flag_pink",Vector3(-28.9,0,NORTH+.35),.35)
 	flag("flag_red",Vector3(-19.9,0,NORTH+.6),.2)
 	# 라멘집 앞: 천, 등, 접이 간판
-	lamp(Vector3(-26.6,1.3,SOUTH-1.9),"ffae52",.7,5.,true)
-	crate("standsign","metal",Vector3(-23.9,0,SOUTH-.75),.25,-PI*.5,true)
-	lamp(Vector3(-24.4,.7,SOUTH-.9),"ffc04a",.6,2.6)
+	lamp(Vector3(-26.6,1.3,SOUTH-1.9),"ffbe80",.36,4.5,true)
 	crate("board","board",Vector3(-28.15,0,SOUTH-1.15),.18,PI*.8,true)
-	for k: Array in [[-23.1,0,"crate",.0],[-23.1,.375,"crate_g",.06],[-22.55,0,"crate",.1]]:
+	for k: Array in [[-23.1,0,"crate",.0],[-22.55,0,"crate",.1]]:
 		crate(k[2],k[2],Vector3(k[0],k[1],SOUTH-.3),.36,PI+k[3])
 	for k: Array in [["plant0",-21.6,SOUTH-.35],["plant1",-20.95,SOUTH-.4],["plant2",-16.1,SOUTH-.4],["plant0",-20.2,NORTH+.35],["plant1",-17.2,NORTH+.35],["plant2",-16.6,NORTH+.4],["plant0",-9.4,NORTH+.4],["plant2",-1.,SOUTH-.4],["plant1",6.,NORTH+.4],["plant0",7.,SOUTH-.4],["plant1",-30.,SOUTH+.3],["plant2",-30.7,SOUTH+.3],["plant0",22.8,NORTH+.4]]:
 		loose(k[0],Vector3(k[1],0,k[2]))
@@ -552,7 +550,7 @@ func festive() -> void:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n := 0
-	for x: float in [-27.,-22.4,-14.6,-8.4,-2.8,3.,8.6,14.4,20.,26.]:
+	for x: float in [-21.4,-8.4,3.,14.4,26.]:
 		var a := Vector3(x,5.9,NORTH+.2)
 		var b := Vector3(x+1.5,5.9,SOUTH-.2)
 		wire(tool,a,b,.85)

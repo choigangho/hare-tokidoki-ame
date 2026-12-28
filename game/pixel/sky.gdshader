@@ -29,5 +29,7 @@ void sky() {
 	vec3 cloud = mix(vec3(.30, .11, .19), mix(vec3(1., .42, .20), vec3(1., .74, .38), pow(near, 3.)), clamp(lit, 0., 1.));
 	c = mix(c, cloud, on * .85);
 	c = mix(c, vec3(1., .93, .70) * 1.5, step(.9988, near));
-	COLOR = c * .8;
+	float l = dot(c, vec3(.3, .55, .15));
+	c = mix(vec3(l), c, .72);
+	COLOR = c * mix(vec3(.80, .84, .92), vec3(.86, .82, .78), near) * .8;
 }

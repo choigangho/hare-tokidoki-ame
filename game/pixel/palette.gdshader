@@ -12,8 +12,9 @@ void fragment() {
 		f *= 1. - smoothstep(.12, .62, dot(e, e) * 1.5) * .5;
 		// 어두운 곳은 자줏빛으로, 밝은 곳은 볕에 익은 색으로
 		float l = dot(f, vec3(.3, .55, .15));
-		f = mix(f, f * f * (3. - 2. * f), .45);
-		f += mix(vec3(.0, .002, .010), vec3(.016, .006, -.010), smoothstep(.05, .7, l));
+		f = mix(f, f * f * (3. - 2. * f), .32);
+		f = mix(vec3(dot(f, vec3(.3, .55, .15))), f, .88);
+		f += mix(vec3(-.002, .003, .012), vec3(.010, .004, -.006), smoothstep(.05, .7, l));
 		f += (fract(sin(dot(floor(UV * dots) + fract(TIME) * 61., vec2(12.9898, 78.233))) * 43758.5) - .5) * .014;
 		COLOR = vec4(f, 1.);
 	} else {

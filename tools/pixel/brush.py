@@ -228,6 +228,15 @@ class Canvas:
             lv += np.where((up > 70) & (np.roll(_N, 9, 1)[np.arange(H)[:, None] % 256, np.arange(W)[None] % 256] > .35), .07, 0) - np.where(up < -70, .10, 0)
             lv = np.where(self.g > 0, lv * .35, lv)
             rgb = rgb * (1 + lv[..., None]) + lv[..., None] * np.array([10, 4, -8], np.float32)
+        if name in HUSH:
+            # 뒤로 물러날 면: 무늬를 둘레의 평균 쪽으로 눌러 결만 남기고, 밝기와 색기도 함께 낮춘다.
+            press, gain, tint = HUSH[name]; bare = rgb.copy(); w = m.astype(np.float32)[..., None]; low = np.concatenate([rgb * w, w], -1)
+            for ax in (0, 1):
+                n = low.shape[ax]; r = min(15, n // 2); q = np.concatenate([np.zeros_like(np.take(low, [0], ax)), np.cumsum(low, ax, dtype=np.float64)], ax)
+                low = np.take(q, np.minimum(np.arange(n) + r + 1, n), ax) - np.take(q, np.maximum(np.arange(n) - r, 0), ax)
+            low = low[..., :3] / np.maximum(low[..., 3:], 1e-3); rgb = rgb + (low - rgb) * press
+            grey = (rgb @ np.array([.3, .55, .15], np.float32))[..., None]; rgb = (grey + (rgb - grey) * tint) * gain
+            lit = np.clip(self.g.astype(np.float32) / 110, 0, 1)[..., None]; rgb = rgb + (bare - rgb) * lit      # 불빛이 든 점은 누르지 않는다
         rgba[..., :3] = np.clip(rgb, 0, 255) * m[..., None]; rgba[m, 3] = 255
         ART.mkdir(parents=True, exist_ok=True)
         Image.fromarray(rgba).save(ART / f"{name}.png", compress_level=3)
@@ -237,4 +246,5 @@ class Canvas:
         elif glow.exists(): glow.unlink()
 
 
+HUSH = {}       # 그림마다 (무늬를 누르는 정도, 밝기, 색기)
 SIZES = {}      # 그림마다 1 m 에 찍은 점 수(sizes.json)
