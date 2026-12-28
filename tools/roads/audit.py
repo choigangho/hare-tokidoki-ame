@@ -1462,7 +1462,23 @@ def check_west_turn(by):
                            for p in by[k]['rows'][1:]])>0)
 
 
+def check_band_contacts(roads):
+    # Omit guide strips inside shared plazas. Their per-plaza tests check
+    # the paving itself. Compare real road bands and junctions across IDs.
+    edges=[e for e in roads if not e.get('on_paving')]
+    footprints=[]
+    for e in edges:
+        faces=list(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
+        if 'junction' in e:faces.append(sh.Polygon(e['junction']))
+        footprints.append(sh.union_all(faces))
+    for i,j in sh.STRtree(footprints).query(footprints).T:
+        if i<=j or edges[i]['layer']!=edges[j]['layer']:continue
+        area=(footprints[i]&footprints[j]).area
+        assert area<1e-6,(edges[i]['id'],edges[j]['id'],area)
+
+
 def check(d):
+    check_band_contacts(d['edges'])
     roads=d['edges']
     assert not audit(d)
     assert len(set(e['id'] for e in roads))==len(roads)
@@ -1848,7 +1864,10 @@ def check(d):
     assert approach['rows'][0][2]-approach['rows'][-1][2]<1.5
     descent=np.array(by_id['road45:1']['rows'])
     lips=descent[descent[:,7]==1]
-    assert len(lips)==2 and lips[-1,4]-lips[-1,6]>.4
+    assert len(lips)==2 and lips[1,4]-lips[1,6]>.4 and 106<lips[1,1]<107
+    assert 109.9<lips[0,1]<110.2 and not any(r[7] for r in descent if 107<r[1]<109.7)
+    top=by_id['LN094']['rows'][-1]
+    assert by_id['road45:1']['rows'][-1][3:7]==top[5:7]+top[3:5]
     assert by_id['LN094']['steps']==27
     assert 'rail-foot' not in by_id
     rail=[sh.Polygon(by_id[k]['junction']) for k in ('road47','road68','road43','road41')]

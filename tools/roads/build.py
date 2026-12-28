@@ -559,6 +559,21 @@ class Graph:
         import bath_forks
         bath_forks.fit(self,nodes)
         locked.shade_lip(self.edges)
+        # Share actual terminal sections after all local bank fits. At N224
+        # the top landing of LN094 fixes the angle, not the descending strip.
+        by={e['id']:e for e in self.edges}
+        if 'road45:1' in by and 'LN094' in by:
+            top=by['LN094']['rows'][-1]
+            end=by['road45:1']['rows'][-1]
+            assert top[:3]==end[:3]
+            end[3:7]=top[5:7]+top[3:5]
+        # Millimetre rounding on the two independently sampled banks.
+        for before,after in [('osm_425895872.0','osm_425895874.0'),
+                             ('gsi_rdcl_234.0','gsi_rdcl_156.0')]:
+            if before in by and after in by:
+                head,tail=by[after]['rows'][0],by[before]['rows'][-1]
+                assert head[:3]==tail[:3] and np.max(np.abs(np.subtract(head[3:7],tail[3:7])))<.002
+                head[3:7]=tail[3:7]
         for e in self.edges:
             key=e['id']
             if key=='LN073:0':
