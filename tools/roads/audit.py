@@ -297,14 +297,34 @@ def check_waterfront(by_id):
     assert strip['side']=='left' and len(lips)==16
     assert np.array_equal(lips,np.arange(strip['first'],strip['last']+1))
     seam=rows[lips,3:5]*(1-strip['fraction'])+rows[lips,5:7]*strip['fraction']
-    x,y=(seam-[487.091,289.361]).T
-    z=rows[lips-1,2]-18.901
-    yaw,pitch=np.radians([276.068,.075])
-    depth=x*np.sin(yaw)+y*np.cos(yaw)
-    image=320+320*np.array([x*np.cos(yaw)-y*np.sin(yaw),
-        depth*np.sin(pitch)-z*np.cos(pitch)])/(depth*np.cos(pitch)+z*np.sin(pitch))
+    def view(xy,levels,pose):
+        px,py,eye,bearing,angle=pose
+        x,y=(xy-[px,py]).T
+        z=levels-eye
+        yaw,pitch=np.radians([bearing,angle])
+        depth=x*np.sin(yaw)+y*np.cos(yaw)
+        assert np.all(depth>0)
+        return 320+320*np.array([x*np.cos(yaw)-y*np.sin(yaw),
+            depth*np.sin(pitch)-z*np.cos(pitch)])/(depth*np.cos(pitch)+z*np.sin(pitch))
+    image=view(seam,rows[lips-1,2],(487.091,289.361,18.901,276.068,.075))
     assert max(abs(image[1]-[337,342,346,351,356,361,367,372,379,385,392,399,407,415,424,434]))<3
     assert np.max(abs(image[0,[0,-1]]-[126,242]))<4
+    # F074 opposite headings share one eye. F071 picks up the two lips
+    # at the timber corner that are foreshortened in F074.
+    reverse=view(seam,rows[lips-1,2],(487.123,289.621,18.791,274.537,.925))
+    assert np.max(abs(reverse-image))<4
+    tile=np.array(by_id['osm_425895873.0']['rows'])
+    cuts=tile[tile[:,7]==1]
+    assert len(cuts)==7
+    def nosings(pair,pose):
+        return view(pair[:,3:7].reshape(-1,2),np.repeat(pair[:,2],2),pose).T
+    near=nosings(cuts[3:5],(487.123,289.621,18.791,94.537,-.925))
+    far=nosings(cuts[5:],(490.48,289.259,19.841,98.192,-.018))
+    assert np.max(abs(near-[[184,466],[439,437],[214,359],[369,348]]))<13
+    assert np.max(abs(far[1:]-[[250,477],[54,412],[224,397]]))<7
+    for side in (3,5):
+        delta=np.diff(tile[4:,side:side+2],axis=0)
+        assert max(abs(np.diff(np.unwrap(np.arctan2(delta[:,1],delta[:,0])))))<np.radians(10)
     # Behind the gate, preserve clearance on both sides of the bend.
     from survey import terrain
     bank=np.array(by_id['osm_308680085.0']['rows'])
@@ -3635,6 +3655,7 @@ def ledger(d):
         'w403822728':'N024·025에서 담과 생울타리 사이 LN083 포장으로 통합',
         'osm_403822728':'서쪽은 N024 타일 길 LN083으로 통합·x380에서 동쪽 길로 연결',
         'w307858891':'N025 북쪽 부분은 LN057로 통합·상단 폭은 추정',
+        'osm_425895873':'F074·071 타일 턱과 담 사이 포장으로 이동·지도 중심선에 별도 길 미확인',
         'osm_308680085':'F130 철문 뒤는 건물과 비탈 사이 높은 대지를 따라 이동·F090 접속과 계단 및 출입 가능 여부 추정',
         'osm_683812140':'서쪽 집 앞 세 갈래와 위쪽 계단을 지리원 2221과 2711에 맞춰 연결·직선 지름길 미확인',
         'osm_683812142':'담 옆 굽이와 지리원 경계로 이동·두 번째 모퉁이와 위쪽 계단 높이는 추정',

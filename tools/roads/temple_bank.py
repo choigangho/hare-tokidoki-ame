@@ -151,22 +151,36 @@ def hillside(g):
     # Low risers separated by sloping tile runs. Beyond the dark
     # timber corner the width decreases and the path bends to the left.
     path=[]
-    for x,y,w,h,rise in [
-        (485.31,289.737,2.70,15.998,.15),(486.62,289.75,2.21,16.46,.165),
-        (488.15,289.76,1.94,16.98,.16),(489.54,289.81,1.77,17.47,.145),
-        (490.71,289.89,1.68,17.91,.155),(491.98,289.98,1.51,18.35,.16),
-        (493.06,290.04,1.43,18.74,.15)]:
-        a,b=(x-.04,y+w/2),(x+.04,y-w/2)
-        path.extend([section(a,b,h),section((a[0]+.06,a[1]),(b[0]+.06,b[1]),h+rise,1)])
-    # First curb spans the full GSI pair before the timber frontage.
-    path[0]=section((485.265,291.085),(485.293,288.385),15.998)
+    # The two near F074 lips are followed by the two at the brown
+    # corner in F071. Read the left and right end of each independently.
+    # x/y on the wall side, x/y on the rail side, tile level, rise.
+    curbs=[
+        (485.325,291.085,485.353,288.385,15.998,.15),
+        (486.58,290.79,486.69,288.41,16.46,.165),
+        (488.03,290.45,488.24,288.39,16.98,.16),
+        (489.46,290.405,489.696,288.454,17.57,.152),
+        (490.97,290.68,491.18,288.81,18.174,.15),
+        (492.424,291.007,492.64,289.383,18.641,.15),
+        (493.782,291.30,494.005,289.839,18.873,.145)]
+    # The 6 cm flat before each face follows its own kerb through
+    # the bend. Do not force the last few centimetres to run east.
+    for i,(x,y,u,v,h,rise) in enumerate(curbs):
+        lip=np.array([[x,y],[u,v]])
+        toe=lip-[.06,0.]
+        if i:
+            prev=np.reshape(curbs[i-1][:4],(2,2))
+            ahead=np.reshape(curbs[i+1][:4],(2,2)) if i+1<len(curbs) else np.array([[494.38,291.39],[494.69,289.94]])
+            tangent=ahead-prev
+            toe=lip-.06*tangent/np.linalg.norm(tangent,axis=1)[:,None]
+        path.extend([section(*toe,h),section(*lip,h+rise,1)])
     path[0][8]=0
-    path.extend([section((493.81,290.84),(493.95,289.38),19.06),
-                 section((494.94,291.1),(495.39,289.61),19.29),
-                 section((496.01,291.51),(496.70,290.06),19.54)])
+    path.extend([section((494.38,291.39),(494.69,289.94),19.09),
+                 section((495.13,291.58),(495.58,290.02),19.28),
+                 section((496.01,291.81),(496.70,290.30),19.54)])
     last=section((496.80,291.99),(497.68,290.56),19.72)
     east(tiles,2,path+[last],node(last))
-    tiles['steps']=7
+    tiles.update(steps=len(curbs),estimated=True,
+                 source='field: F074/F071 h090 tile lips, GSI 2221 / lower treads and levels estimated')
 
     junction_east=junction(g,[498.86,292.44,19.98],
         [[498.62,291.14],[497.44,292.49],[497.945,293.178],[499.421,293.561],
