@@ -187,12 +187,12 @@ def trim(t):
 def nibble(t, sit):
     """한 입 베어 물고 오물거리며 둘레를 본다"""
     u = keys(t, (0, 0), (.14, 0), (.26, 1), (.36, 1), (.48, 0)); chew = .38 < t < .82 and int(t * 26) % 2; base = dict(sit=1, hip=(0, .49, -.03), feet=((-.09, .075, .34), (.11, .075, .30))) if sit else dict(hip=(.012, .918, 0), feet=((-.09, .075, .02), (.13, .075, -.02)))
-    y = (.98 if sit else 1.10) + (.20 if sit else .33) * u; z = .27 - .07 * u; return {**base, "lean": .06 + .05 * u, "nod": .20 + .14 * u, "look": .5 * keys(t, (0, 0), (.56, 0), (.66, 1), (.84, 1), (.95, 0)), "hands": ((-.045, y, z), (.045, y, z)), "hold": [fish], "mouth": 2 if .22 < t < .34 else (1 if chew else 0), "blink": .28 < t < .36, "pole": (.7, -.8, -.1)}
+    y = (.85 if sit else 1.10) + (.13 if sit else .19) * u; z = .27 - .07 * u; return {**base, "lean": .06 + .05 * u, "nod": .20 + .14 * u, "look": .5 * keys(t, (0, 0), (.56, 0), (.66, 1), (.84, 1), (.95, 0)), "hands": ((-.045, y, z), (.045, y, z)), "hold": [fish], "mouth": 2 if .22 < t < .34 else (1 if chew else 0), "blink": .28 < t < .36, "pole": (.7, -.8, -.1)}
 def nibble_sit(t): return nibble(t, True)
 def nibble_up(t): return nibble(t, False)
 def warm(t):
     """찻잔을 두 손으로 감싸고 한 모금"""
-    u = keys(t, (0, 0), (.4, 0), (.54, 1), (.66, 1), (.80, 0)); return dict(sit=1, hip=(0, .49, -.03), lean=.10 - .06 * u, nod=.26 - .20 * u, feet=((-.10, .075, .34), (.12, .075, .30)), hands=((-.04, .86 + .27 * u, .27 - .07 * u), (.04, .86 + .27 * u, .27 - .07 * u)), hold=[teacup], blink=.52 < t < .70, pole=(.7, -.8, -.1))
+    u = keys(t, (0, 0), (.4, 0), (.54, 1), (.66, 1), (.80, 0)); return dict(sit=1, hip=(0, .49, -.03), lean=.10 - .06 * u, nod=.26 - .20 * u, feet=((-.10, .075, .34), (.12, .075, .30)), hands=((-.04, .86 + .15 * u, .27 - .07 * u), (.04, .86 + .15 * u, .27 - .07 * u)), hold=[teacup], blink=.52 < t < .70, pole=(.7, -.8, -.1))
 
 
 CRUST = dict(crust="b9762f", tea="7f9a86")
