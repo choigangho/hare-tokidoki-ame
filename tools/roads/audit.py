@@ -2956,7 +2956,7 @@ def check(d):
     for branch in (high,low):
         assert max(ramp_grades(branch['rows'][1:]))<.20
         rail.append(sh.Polygon(np.asarray(branch['paving'])[:,:2]))
-    for drive_rows in (by_id['road67']['rows'],by_id['road68']['rows'][-4:]):
+    for drive_rows in (by_id['road67']['rows'],by_id['road68']['rows'][:8],by_id['road68']['rows'][-4:]):
         v=np.diff(np.asarray(drive_rows)[:,:2],axis=0)
         assert max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(15)
     rail.append(sh.Polygon(np.array(plaza['paving'])[:,:2]))

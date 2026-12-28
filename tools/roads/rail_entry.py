@@ -49,6 +49,17 @@ def fit(g,nodes):
     join(hill,0,[s([243.83,113.56],[249.65,116.68],9.646),
                  s([243.51,114.03],[249.12,117.39],9.733),
                  s([243.24,114.42],[248.62,118.07],9.829)]+hill['rows'][21:],hill['nodes'][1])
+    # N198 looking uphill: the parking fence runs diagonally across
+    # the apron. Carry the line from the bridge through the four
+    # skew cuts to the ascent, without moving either edge.
+    throat=hill['rows'][:6]
+    start=np.array(throat[0][:2])
+    climb=throat[-1][:2]-start
+    for row in throat[1:-1]:
+        t,u=np.linalg.solve(np.column_stack([climb,np.subtract(row[3:5],row[5:7])]),
+                            row[3:5]-start)
+        assert 0<t<1 and .5<u<.7
+        row[:2]=np.round(start+t*climb,3).tolist()
     join(deck,2,deck['rows'][6:],deck['nodes'][1])
     deck['source']+=' / GSI 2223+2713, N198 N232 N239 / rail inset estimated'
     cap(nodes,lane,ring,4,lane['rows'][:89]+[
