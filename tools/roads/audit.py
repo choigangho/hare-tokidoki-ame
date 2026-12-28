@@ -4163,6 +4163,10 @@ def check_map_edges(data,cache=None):
             if e['id'].split('.')[0] not in ids and e['id']!='back:stone':continue
             cuts=[r[3:7] for r in e['rows'] if not r[8]]
             if e['id'] in ('osm_123167321.0:3','back:stone'):assert len(cuts)>=19
+            if e['id']=='osm_308828080.0:0':
+                bend=[r for r in e['rows'] if r[0]>=673 and r[7]]
+                assert len(bend)==33 and all(not r[8] for r in bend)
+                assert max(r[4] for r in bend)>567.39
             if not cuts:continue
             pts=sh.points(np.array(cuts).reshape(-1,2))
             assert max(sh.distance(pts,index.geometries[index.nearest(pts)]))<=.01,e['id']

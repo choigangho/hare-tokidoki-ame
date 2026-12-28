@@ -1,4 +1,5 @@
 """GSI 2221 passage behind EPB_0092, missing from both centreline sources."""
+import numpy as np
 from shapely.geometry import LineString
 from east_switchback import relocate
 from arcade_end import junction
@@ -155,6 +156,21 @@ def fit(g,nodes):
     for i,row in enumerate(blend):
         row[2]=descent[17+i][2]
     arm(d,main)(ridge,0,tail+bend+blend+descent[34:],ridge['nodes'][1])
+    # At the crest the north edge turns beyond the southern shelf.
+    # Preserve the DEM stations in x, including the widening stair fan.
+    north_x=[666.769,673.622,679.994,682.950,691.239]
+    north_y=[558.064,563.166,567.036,567.434,564.696]
+    south_x=[670.106,678.058,680.511,683.100,691.887]
+    south_y=[557.238,563.457,564.709,564.736,561.634]
+    paired=[]
+    for i,row in enumerate(ridge['rows']):
+        x,y,z,lx,ly,rx,ry,step,_=row
+        if x<673 or not step:continue
+        left=[lx,np.interp(lx,north_x,north_y)]
+        right=[rx,np.interp(rx,south_x,south_y)]
+        ridge['rows'][i]=s(left,right,z,step)
+        paired.append(ridge['rows'][i])
+    g.mark_paired_margins(paired)
     for e in (lower,middle,pocket,door,top,low,side,stone,slope,ridge):
         e.update(steps=sum(p[7] for p in e['rows']),estimated=True,keep_sections=True)
         if e is side:e['source']=src
