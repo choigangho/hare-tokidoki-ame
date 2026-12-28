@@ -177,6 +177,7 @@ func call_foes(many := 5,chief := true) -> void:
 		var f: Node3D = Foe.new(); f.game = self; f.big = chief and i==many-1
 		var a: float = nagi.yaw+lerpf(-1.2,1.2,i/maxf(1.,many-1.))
 		var r := 5.5+(i%2)*1.4
+		if riding: a = scooter.way+(i%2-.5)*.09*(0. if chief and i==many-1 else 1.); r = 13.+i*5.      # 달리는 길 앞에 늘어선다
 		f.position = nagi.position+Vector3(sin(a),0,cos(a))*r
 		f.position.y = yard.ground(f.position,nagi.position.y+1.)
 		f.yaw = a+PI; f.wait = 1.+i*.8

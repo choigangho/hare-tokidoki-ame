@@ -39,8 +39,10 @@ func tick(slow: float,delta: float) -> void:
 		var s: Node3D = game.scooter
 		var b0: Basis = s.global_basis*Basis(Vector3.BACK,-s.lean*.55)
 		var eye0: Vector3 = s.global_transform*s.body.transform*Vector3(0,1.47,-.06)
+		var skull: Vector3 = game.nagi.puppet.spot("Head")+b0*Vector3(0,.13,.08)      # 몸이 숙으면 눈도 따라 나간다
+		eye0 = eye0.lerp(skull,.9)
 		position = eye0
-		var to: Vector3 = b0*Vector3(sin(s.steer*.28+s.drift*-.12),-.33,1.)
+		var to: Vector3 = b0*Vector3(sin(s.steer*.28+s.drift*-.12),-.43,1.)
 		basis = Basis.looking_at(to,(b0*Vector3.UP).normalized())
 		fov = lerpf(fov,74.+clampf(s.v,0.,24.)*.7+kick,1.-exp(-delta*8.))
 		yaw = s.yaw+PI; focus = s.position+Vector3(0,1.1,0)

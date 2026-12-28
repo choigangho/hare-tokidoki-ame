@@ -27,7 +27,7 @@ func _ready() -> void:
 		if p.y<.95: return low if not look.has("skirt") or p.y>.6 else skin_c
 		return top,m)
 	var hair := StandardMaterial3D.new(); hair.albedo_color = Color(look.get("hair","2b2422")); hair.roughness = .8
-	var cap := MeshInstance3D.new(); var s := SphereMesh.new(); s.radius = .122; s.height = .25; cap.mesh = s; cap.material_override = hair; cap.position = Vector3(0,1.735,-.022); cap.scale = Vector3(1,.98,1.03); puppet.wear("Head",cap)
+	var cap := MeshInstance3D.new(); var s := SphereMesh.new(); s.radius = .122; s.height = .25; cap.mesh = s; cap.material_override = hair; cap.position = Vector3(0,1.75,-.04); cap.scale = Vector3(1,.98,1.03); puppet.wear("Head",cap)
 	if look.has("bun"): var b := cap.duplicate(); b.scale = Vector3.ONE*.42; b.position = Vector3(0,1.8,-.14); puppet.wear("Head",b)
 	if look.has("hat"):
 		var h := MeshInstance3D.new(); var c := CylinderMesh.new(); c.top_radius = .115; c.bottom_radius = .128; c.height = .09; h.mesh = c; var hm := StandardMaterial3D.new(); hm.albedo_color = Color(look.hat); h.material_override = hm; h.position = Vector3(0,1.81,-.01); puppet.wear("Head",h)
@@ -67,8 +67,13 @@ func live(delta: float) -> void:
 		puppet.use(idle,.3); return
 	var to := path[leg]-position; to.y = 0.
 	if to.length()<.3: leg = (leg+1)%path.size(); pause = 1.6 if leg%2==0 else 0.; return
-	if far<.95 and (nagi.position-position).dot(to)>0.: puppet.use(idle,.25); return    # 마주치면 멈춘다
-	face(path[leg],delta,5.); speed.x = ahead().x*pace; speed.z = ahead().z*pace; puppet.use("Walk_Loop",.25,pace/1.42/size)
+	# 서 있는 사람과 고양이는 넉넉히 돌아서 간다
+	var goal: Vector3 = path[leg]; var go := to.normalized(); var side := go.cross(Vector3.UP)
+	for o: Array in [[nagi.position,2.6 if nagi.state=="cine" else 1.3],[game.life.cat.position,1.1]]:
+		var off: Vector3 = o[0]-position; off.y = 0.
+		var along := off.dot(go)
+		if along>-.6 and along<o[1]*2. and absf(off.dot(side))<o[1]: goal = position+go*1.5+Vector3(0,0,-signf(position.z)*1.)*(o[1]-absf(off.dot(side))+.3)
+	face(goal,delta,5.); speed.x = ahead().x*pace; speed.z = ahead().z*pace; puppet.use("Walk_Loop",.25,pace/1.42/size)
 
 func talk(on: bool) -> void:
 	talking = on

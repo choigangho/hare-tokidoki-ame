@@ -2,6 +2,7 @@ extends Node3D
 ## 일상: 문 여닫고 드나들기, 라멘 먹기, 물건 사기, 자판기, 동네 사람과 말하기, 고양이 쓰다듬기.
 const Moves := preload("res://pixel/move/Moves.gd")
 const Person := preload("res://pixel/move/Person.gd")
+const SEAT := {"hip":[0,.6,0],"rot":[.12,0,0],"spine":[.3,0,0],"head":[.12,0,0],"lh":[.12,.1,.42],"rh":[-.14,.1,.4],"lf":[.13,.2,.36],"rf":[-.14,.2,.32],"lk":[.35,.3,1],"rk":[-.35,.3,1],"le":[.7,-.7,0],"re":[-.7,-.7,0],"fist":[.62],"air":[0]}
 const CROUCH := {"hip":[0,.4,-.06],"rot":[.3,.1,0],"spine":[.35,0,0],"head":[-.3,0,0],"lh":[.2,-.42,.32],"rh":[-.2,-.3,.4],"lf":[.15,0,.24],"rf":[-.15,0,-.2],"rt":[.95,-.2,0],"lk":[.5,0,1],"rk":[-.5,0,1],"fist":[.15],"air":[0]}
 var game: Node3D
 var spots: Array[Dictionary] = []       # at, near, label, run
@@ -54,13 +55,13 @@ func ramen() -> void:
 		var x := 6.8+i*1.05
 		can(Vector3(x,.46,-8.45),.17,.07,"a8423a"); can(Vector3(x,.22,-8.45),.035,.44,"6a6560")
 	for i in 5: box(Vector3(6.4+i*.95,2.15,-12.45),Vector3(.5,.7,.03),"efe4cc")
-	bowl = Node3D.new(); add_child(bowl); bowl.position = Vector3(8.6,1.09,-9.75)
+	bowl = Node3D.new(); add_child(bowl); bowl.position = Vector3(8.7,1.12,-10.33)
 	can(Vector3(0,.045,0),.055,.09,"f2ede2",bowl,.115); can(Vector3(0,.084,0),.1,.012,"d08a35",bowl)
 	can(Vector3(.03,.093,.02),.026,.01,"f7f0ea",bowl); box(Vector3(-.04,.095,-.02),Vector3(.06,.012,.045),"9a5c44",bowl); box(Vector3(.045,.1,-.05),Vector3(.05,.05,.006),"2c3a30",bowl)
 	noodle = can(Vector3.ZERO,.012,1.,"f0d79a"); noodle.visible = false
-	sticks = Node3D.new(); game.nagi.puppet.wear("hand_r",sticks); sticks.visible = false
-	for s: float in [-1.,1.]: var c := can(Vector3(-.84,1.4,.03+.008*s),.004,.26,"c99a62",sticks); c.rotation = Vector3(PI*.5,.0,.12*s); c.position.z = .1
-	var chef := person("사장",Vector3(8.7,0,-10.7),0.,{"shirt":"e9e4d8","pants":"3a3f52","apron":"23305a","hat":"f0ece0","short":true}); chef.still = true
+	sticks = Node3D.new(); add_child(sticks); sticks.visible = false
+	for q: float in [-1.,1.]: var c := can(Vector3(.006*q,0,-.115),.0036,.23,"c99a62",sticks); c.rotation = Vector3(PI*.5,.03*q,0)
+	var chef := person("사장",Vector3(8.7,0,-10.7),0.,{"shirt":"e9e4d8","pants":"3a3f52","apron":"23305a","hat":"f0ece0","short":true}); chef.still = true; chef.puppet.reach.r = [bowl.position+Vector3(-.12,.04,-.03),1.]; chef.puppet.reach.l = [bowl.position+Vector3(.12,.04,-.03),1.]
 	# 천 넷
 	for i in 4:
 		var hook := Node3D.new(); hook.position = Vector3(7.56+i*.43,2.33,-5.42); add_child(hook); strips.append(hook); strip_v.append(0.)
@@ -108,15 +109,15 @@ func street() -> void:
 	var kid := person("꼬마",Vector3(2.4,0,-8.5),2.6,{"shirt":"d0a040","pants":"44566a","short":true,"hat":"c0503a"},.7); kid.path.assign([Vector3(3.6,0,-11.),Vector3(-3.4,0,-10.6),Vector3(-2.,0,-12.6),Vector3(4.,0,-8.4)]); kid.pace = 1.5
 	var a := person("회사원",Vector3(-24.,0,-4.9),PI*.5,{"shirt":"5a6272","pants":"3a3e4a"}); a.path.assign([Vector3(-4.,0,-4.85),Vector3(24.,0,-4.8),Vector3(24.,0,-5.),Vector3(-24.,0,-4.95)]); a.pace = 1.3
 	var b := person("학생",Vector3(20.,0,4.85),-PI*.5,{"shirt":"f0ece4","pants":"2c3450","skirt":"2c3450","hair":"1f1a1c"},.95); b.path.assign([Vector3(-24.,0,4.9),Vector3(-24.,0,4.75),Vector3(24.,0,4.8),Vector3(24.,0,4.95)])
-	for id: String in ["아주머니","꼬마"]: spots.append({"who":people[id],"near":1.7,"label":"말 걸기","run":func() -> void: speak(id)})
+	for id: String in ["아주머니","꼬마"]: spots.append({"who":people[id],"near":2.3,"label":"말 걸기","run":func() -> void: speak(id)})
 	spots.append({"at":Vector3(-19.6,0,-5.3),"near":1.,"label":"음료 뽑기","run":vend})
 
 func kitty() -> void:
-	cat = preload("res://world/animals/Cat.gd").new(); add_child(cat); cat.dress("고등어",2.); cat.position = Vector3(-5.2,0,-5.); cat.rotation.y = 2.4; cat.stay("sit"); cats.append(cat)
+	cat = preload("res://world/animals/Cat.gd").new(); add_child(cat); cat.dress("고등어",2.); cat.position = Vector3(-7.4,0,-5.05); cat.rotation.y = 2.4; cat.stay("sit"); cats.append(cat)
 	purr = AudioStreamPlayer3D.new(); var s: AudioStreamOggVorbis = game.ears.fetch("res://assets/audio/animals/purr.ogg"); 
 	if s: s.loop = true; purr.stream = s
 	purr.volume_db = 2.; purr.unit_size = 4.; cat.add_child(purr)
-	spots.append({"who":cat,"near":2.2,"label":"쓰다듬기","run":pet})
+	spots.append({"who":cat,"near":1.9,"label":"쓰다듬기","run":pet})
 
 # ── 차례대로 하는 동작 ──
 ## 한 걸음 = [길이(초, -1 은 E 를 누를 때까지), 시작할 때, 하는 동안(0~1, 초)]
@@ -137,11 +138,17 @@ func advance(d: float) -> void:
 	if steps.is_empty(): return finish()
 	var s: Array = steps[0]
 	if s.size()>2 and s[2]: s[2].call(clampf(clock/maxf(s[0],.001),0.,1.) if s[0]>0. else clock,d)
+	if s[0]==-2.:
+		if s[3].call() or clock>6.: next_step()
+		return
 	if (s[0]>=0. and clock>=s[0]) or (s[0]<0. and ask_e and clock>.25):
 		if s[0]<0. and not game.over.full(): game.over.shown = 999.; ask_e = false; return
-		steps.pop_front()
-		if steps.is_empty(): finish()
-		else: begin()
+		next_step()
+
+func next_step() -> void:
+	steps.pop_front()
+	if steps.is_empty(): finish()
+	else: begin()
 
 func finish() -> void:
 	var n: Node3D = game.nagi
@@ -149,7 +156,7 @@ func finish() -> void:
 	game.over.quiet(); release()
 
 func release() -> void:
-	if game.cam.shots.size(): game.cam.shots.clear(); game.cam.back = .55; game.cam.from = game.cam.transform; game.cam.from_fov = game.cam.fov; game.cam.focus = game.nagi.position+Vector3(0,1.35,0)
+	if game.cam.shots.size(): game.cam.shots.clear(); game.cam.back = 0.; game.cam.inside = 1.; game.cam.away = 3.; game.cam.focus = game.nagi.position+Vector3(0,1.35,0)
 	game.over.band_to = 0.
 
 func shot(run: Callable) -> void:
@@ -208,11 +215,13 @@ func pet() -> void:
 	var spot: Vector3 = n.position
 	if d.length()<1.2: spot = cat.position-d.normalized()*1.25
 	var s := d.normalized().cross(Vector3.UP)
+	if absf(spot.z+s.z*2.5)>absf(spot.z-s.z*2.5): s = -s      # 길 쪽에서 본다(벽 속에 눈이 들어가지 않게)
 	go([walk_to(spot,turn),
-		[.55,func() -> void: n.puppet.hold(.45); n.puppet.pose = Moves.still(CROUCH); game.sound("cloth",n.position,-8.); shot(func(x: float) -> Array: return [spot+s*(1.75-x*4e4)+d.normalized()*.55+Vector3(0,.55,0),spot+d.normalized()*.5+Vector3(0,.42,0),46.]),null],
+		[.55,func() -> void: n.puppet.hold(.45); n.puppet.pose = Moves.still(CROUCH); game.sound("cloth",n.position,-8.); shot(func(x: float) -> Array: return [spot+s*(2.5-x*4e4)+d.normalized()*.75+Vector3(0,.72,0),spot+d.normalized()*.42+Vector3(0,.55,0),44.]),null],
 		# 손을 내밀고 기다린다. 고양이가 와서 냄새를 맡는다
-		[2.3,func() -> void: cat_goal = spot+n.ahead()*.62; game.sound("meow",cat.position,-2.),func(x: float,_d: float) -> void:
-			hand.p = spot+n.ahead()*.56+Vector3(0,.2,0)+s*.02; n.puppet.reach.r = [hand.p,smoothstep(0.,.25,x)]],
+		[-2.,func() -> void: cat_goal = spot+n.ahead()*.82; game.sound("meow",cat.position,-2.),func(x: float,_d: float) -> void:
+			hand.p = spot+n.ahead()*.6+Vector3(0,.24,0)+s*.02; n.puppet.reach.r = [hand.p,smoothstep(0.,.7,x)],func() -> bool: return clock>1. and cat_goal==Vector3.INF],
+		[1.3,null,func(x: float,_d: float) -> void: n.puppet.reach.r = [hand.p+n.ahead()*.05*x,1.]],
 		[4.2,func() -> void: cat_goal = Vector3.INF; cat.head_for("sit"); purr.play(),func(x: float,_d: float) -> void:
 			var k: float = sin(x*4.2*3.2)
 			var head: Vector3 = cat.skeleton.global_transform*cat.skeleton.get_bone_global_pose(cat.skeleton.find_bone("head" if cat.skeleton.find_bone("head")>=0 else "Head")).origin
@@ -238,29 +247,33 @@ func eat() -> void:
 	var n: Node3D = game.nagi; var chef: Node3D = people["사장"]; var seat := Vector3(8.95,0,-8.27)
 	var top := Vector3(8.95,1.09,-9.13)
 	go([walk_to(Vector3(8.95,0,-8.05),PI),
-		[1.25,func() -> void: n.puppet.use("Sitting_Enter",.2,1.05); chef.puppet.gaze = n.position+Vector3(0,1.3,0); game.sound("cloth",n.position,-9.); shot(func(x: float) -> Array: return [Vector3(6.75-x*3e4,1.62,-8.35),Vector3(8.75,1.12,-9.05),46.]),func(x: float,_d: float) -> void: n.position = Vector3(8.95,0,-8.05).lerp(seat,x)+Vector3(0,.05*x,0)],
+		[1.25,func() -> void: n.puppet.use("Sitting_Enter",.2,1.05); n.apron.visible = false; chef.puppet.gaze = n.position+Vector3(0,1.3,0); game.sound("cloth",n.position,-9.); shot(func(x: float) -> Array: return [Vector3(6.75-x*3e4,1.62,-8.35),Vector3(8.75,1.12,-9.05),46.]),func(x: float,_d: float) -> void: n.position = Vector3(8.95,0,-8.05).lerp(seat,x)+Vector3(0,.05*x,0)],
 		say_plain("사장","왔냐."),
 		[1.1,func() -> void: n.puppet.use("Sitting_Idle_Loop",.3); game.over.quiet(); game.sound("clack",top,-12.,.8),func(x: float,_d: float) -> void:
-			var e := x*x*(3.-2.*x); bowl.position = Vector3(8.6,1.09,-9.95).lerp(top,e)+Vector3(0,sin(e*PI)*.12,0); chef.puppet.reach.r = [bowl.position+Vector3(-.09,.05,-.05),1.-smoothstep(.85,1.,x)*.2]; chef.puppet.reach.l = [bowl.position+Vector3(.09,.05,-.05),1.-smoothstep(.85,1.,x)*.2]],
+			var e := x*x*(3.-2.*x); bowl.position = Vector3(8.7,1.12,-10.33).lerp(top,e)+Vector3(0,sin(e*PI)*.12,0); chef.puppet.reach.r = [bowl.position+Vector3(-.12,.04,-.03),1.-smoothstep(.85,1.,x)*.2]; chef.puppet.reach.l = [bowl.position+Vector3(.12,.04,-.03),1.-smoothstep(.85,1.,x)*.2]],
 		say_plain("사장","불기 전에 먹어."),
-		[6.6,func() -> void: game.over.quiet(); sticks.visible = true; noodle.visible = true; chef.puppet.reach.r[1] = 0.; chef.puppet.reach.l[1] = 0.; shot(func(x: float) -> Array: return [Vector3(8.0-x*4e4,1.36,-9.75),Vector3(8.93,1.24,-8.65),40.]),func(x: float,d: float) -> void:
+		[6.6,func() -> void: game.over.quiet(); n.puppet.hold(.3); n.puppet.pose = Moves.still(SEAT); sticks.visible = true; noodle.visible = true; chef.puppet.reach.r[1] = 0.; chef.puppet.reach.l[1] = 0.; shot(func(x: float) -> Array: return [Vector3(9.95+x*3e4,1.42,-9.72),Vector3(8.93,1.22,-8.72),40.]),func(x: float,d: float) -> void:
 			# 집어 올려 불고, 후루룩
-			var q := fmod(x*3.,1.); var mouth: Vector3 = n.puppet.whole("Head")*Vector3(0.,.0,.12)
-			var up := smoothstep(.12,.4,q)*(1.-smoothstep(.86,1.,q)); var at := top+Vector3(-.02,.16,.1)
-			var hand: Vector3 = (at+Vector3(-.02,0,.09)).lerp(mouth+Vector3(-.09,-.05,-.1),up)
-			n.puppet.reach.r = [hand,1.]; n.puppet.reach.l = [top+Vector3(.12,.05,.07),smoothstep(0.,.08,x)]
-			n.puppet.lean = Vector3(.3+.12*up,0,0)
-			var tip := hand+Vector3(.03,-.015,-.12)
-			var low := top+Vector3(0,.09,0); var sip := smoothstep(.5,.85,q)
-			low = low.lerp(tip,sip); noodle.visible = up>.05 and sip<.97
-			var l := tip.distance_to(low); if l>.01: noodle.position = (tip+low)*.5; noodle.scale = Vector3(1,l,1)
+			var q := fmod(x*3.,1.); var mouth: Vector3 = n.puppet.whole("Head")*Vector3(0.,.05,.12)
+			var up := smoothstep(.12,.4,q)*(1.-smoothstep(.86,1.,q)); var sip := smoothstep(.5,.85,q)
+			# 젓가락 끝은 그릇에서 입 앞까지, 손은 오른쪽 아래에서 따라간다. 면은 끝에서 곧게 늘어진다
+			var tip := (top+Vector3(.0,.1,.0)).lerp(mouth+Vector3(.0,-.03,-.03),up)+Vector3(0,.05*sin(up*PI),0)
+			var hand: Vector3 = (top+Vector3(.07,.24,.1)).lerp(mouth+Vector3(.13,-.07,-.09),up)
+			n.puppet.reach.r = [hand,1.]; n.puppet.reach.l = [top+Vector3(-.12,.05,.05),smoothstep(0.,.08,x)]
+			n.puppet.lean = Vector3(.1*up,0,0)
+			sticks.position = tip; sticks.look_at(hand+(hand-tip).normalized()*.05+Vector3(0,.03,0),Vector3.UP)
+			var l := minf(.17,tip.y-top.y-.07)*(1.-sip); noodle.visible = q<.86 and l>.012
+			noodle.position = tip-Vector3(0,l*.5,0); noodle.scale = Vector3(1,maxf(l,.01),1)
 			if q>.5 and q<.53 and game.odd(.4): game.sound("slurp",mouth,-4.)
-			if game.odd(.09): game.fx.dust(top+Vector3(0,.12,0),1,.05,.16,Color(1,.95,.88,.55),.7)],
-		[.7,func() -> void: sticks.visible = false; noodle.visible = false; game.sound("clack",top,-8.,1.1),func(x: float,_d: float) -> void:
+			if game.odd(.09): game.fx.dust(top+Vector3(0,.12,0),1,.04,.07,Color(1,.95,.88,.22),.7)],
+		[.7,func() -> void: n.puppet.use("Sitting_Idle_Loop",.4); sticks.visible = false; noodle.visible = false; eaten(); game.sound("clack",top,-8.,1.1),func(x: float,_d: float) -> void:
 			n.puppet.reach.r[1] = 1.-x; n.puppet.lean = Vector3(.3*(1.-x),0,0); n.puppet.reach.l[1] = 1.-x],
 		nagi_plain("잘 먹었습니다."),
 		say_plain("사장","그릇은 거기 두고. 배달 있다."),
-		[1.05,func() -> void: game.over.quiet(); release(); n.puppet.use("Sitting_Exit",.2,1.),func(x: float,_d: float) -> void: n.position = seat.lerp(Vector3(8.95,0,-7.9),x)]])
+		[1.05,func() -> void: game.over.quiet(); release(); n.puppet.use("Sitting_Exit",.2,1.); n.apron.visible = true,func(x: float,_d: float) -> void: n.position = seat.lerp(Vector3(8.95,0,-7.9),x)]])
+
+func eaten() -> void:
+	for k in [2,3,4]: bowl.get_child(k).visible = false
 
 func say_plain(who: String,text: String) -> Array: return [-1.,func() -> void: game.over.talk(who,text),null]
 func nagi_plain(text: String) -> Array: return say_plain("나기",text)
@@ -288,6 +301,8 @@ func pay() -> void:
 		[.1,func() -> void: spend(),null]])
 
 func spend() -> void: held_thing.queue_free(); held_thing = null
+
+func choosing() -> bool: return steps.size()>0 and steps[0][0]<0. and steps[0].size()>2 and steps[0][2]!=null
 
 func press(what: String) -> bool:
 	if game.nagi.state=="cine" and steps.size():

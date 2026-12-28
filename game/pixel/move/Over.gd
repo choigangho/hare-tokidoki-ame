@@ -51,3 +51,4 @@ func tick(delta: float) -> void:
 		shown += delta*24.
 		say.text = words.left(int(shown))
 func full() -> bool: return shown>=words.length()
+func talking() -> bool: return words!=""

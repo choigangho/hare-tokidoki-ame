@@ -37,7 +37,7 @@ func tick(delta: float) -> void:
 	while i<words.size():
 		var w := words[i]
 		age += delta
-		if age>9.: print("[몰기] 9초 넘게 기다림: ",w); age = 0.; i += 1; continue
+		if age>(60. if w.begins_with("talk") else 9.): print("[몰기] 9초 넘게 기다림: ",w); age = 0.; i += 1; continue
 		if w.is_valid_float(): wait = float(w); next(); return
 		if w=="end": print("[몰기] 끝 %.1f초"%game.clock); get_tree().quit(); return
 		if w.begins_with("+"): key(w.substr(1),true); next(); continue
@@ -84,6 +84,25 @@ func tick(delta: float) -> void:
 				if f.state=="act" and f.move.has("warn") and f.t>f.move.hits[0][0]-.16 and f.fired==0 and f.position.distance_to(game.nagi.position)<2.9: next(); break
 			if words[i]==w and age>0.: return
 			continue
+		if w.begins_with("talk"):        # talk 또는 talk:K  말을 다 읽는 만큼 두었다가 넘긴다(고르는 자리는 K)
+			var n: Node3D = game.nagi
+			if n.state=="free" and age>.4: next(); continue
+			if n.state!="free": age = minf(age,20.)
+			read = read+get_process_delta_time() if game.over.full() and game.over.talking() else 0.
+			if read>1.15: read = 0.; tap(w.substr(5) if w.length()>5 and game.life.choosing() else "E")
+			return
+		if w.begins_with("close:"):        # close:거리,옆  앞에 있는 가까운 상대 쪽으로 몰아 그만큼 다가갈 때까지(옆: 그만큼 비켜서 스친다)
+			var v := w.substr(6).split_floats(","); var c: Node3D = game.scooter; var best: Node3D = null; var far := 60.
+			for f: Node3D in game.foes:
+				var to: Vector3 = f.position-c.position
+				if not f.beaten and f.state!="fly" and to.dot(c.ahead())>.5 and to.length()<far: far = to.length(); best = f
+			if best and far>v[0]:
+				var goal: Vector3 = best.position-c.position+c.ahead().cross(Vector3.UP)*(v[1] if v.size()>1 else 0.)
+				var off := angle_difference(c.yaw,atan2(goal.x,goal.z)); steer("A",off>.03); steer("D",off<-.03); steer("W",true)
+				return
+			if not best: print("[몰기] 앞에 상대가 없음")
+			steer("A",false); steer("D",false); next(); continue
+		if w=="off": steer("W",false); next(); continue
 		if w=="open":
 			if game.opened(): next(); continue
 			return
@@ -118,6 +137,7 @@ func next() -> void: i += 1; age = 0.
 ## win: 남은 상대를 다 눕힐 때까지 잘하는 사람처럼 싸운다
 var beat_at := 0.
 var stuck := 0.
+var read := 0.
 func extra(w: String) -> bool:
 	if w=="win":
 		age = 0.
