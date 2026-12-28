@@ -1411,6 +1411,20 @@ def check_bath_mouths(by):
     grade=np.diff(np.array(by['road45:0']['rows'])[:,:3],axis=0)
     assert np.all(abs(grade[:,2])<.48*np.linalg.norm(grade[:,:2],axis=1))
     assert by['bath-lower']['rows'][-1]==by['bath-exit']['rows'][0]
+    uphill=np.array(by['road45:0']['rows'])
+    descent=np.array(by['road45:1']['rows'])
+    hub=np.array(by['bath-exit']['paving_center'])
+    assert np.array_equal(uphill[-1,:3],hub) and np.array_equal(descent[0,:3],hub)
+    # The way past the pole is oblique to the downhill view, not straight.
+    u=uphill[-2,:2]-hub[:2]
+    v=descent[1,:2]-hub[:2]
+    angle=np.degrees(np.arccos(u@v/(np.linalg.norm(u)*np.linalg.norm(v))))
+    assert 95<angle<125 and u[0]>0
+    for r in (uphill[1:-1],descent[1:8]):
+        for j in (0,3,5):
+            length=np.linalg.norm(np.diff(r[:,j:j+2],axis=0),axis=1)
+            assert np.all(np.abs(np.diff(r[:,2]))<.56*length)
+
 
 
 def check_ridge_steps(by):

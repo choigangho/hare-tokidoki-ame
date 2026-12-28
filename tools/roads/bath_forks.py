@@ -64,3 +64,63 @@ def fit(g,nodes):
     # B2381 recess the wall is at u=.76; the landing ends at u=.65.
     for row,u,skew in zip(right['rows'][-2:],[.13,.65],[.04,0],strict=True):
         row[3:7]=[v for pt in local([(u-skew,-1.93),(u+skew,-.91)]) for v in pt]
+
+
+def pole_turn(g,nodes,houses):
+    """N204 looks along the stone side. N206 looks across the T."""
+    from east_switchback import relocate
+    by={e['id']:e for e in g.edges}
+    if 'bath-exit' not in by:return
+    north,south,out=[by[k] for k in ('road45:0','road45:1','bath-exit')]
+    hub=[202.65,112.04,14.84]
+    relocate(g,nodes,out['nodes'][1],hub)
+    def guide(x,y):
+        return s([hub[0]+x,hub[1]+y],[hub[0]-x,hub[1]-y],hub[2])
+    # Above the pole the uphill return is occluded. Keep the upper GSI
+    # approach and vary the radii independently inside the B2393 corner.
+    stations=[
+        (203.05,115.01,201.79,114.46,15.76),
+        (203.39,114.77,202.05,114.17,15.61),
+        (203.77,114.48,202.37,113.94,15.46),
+        (204.13,114.12,202.72,113.72,15.32),
+        (204.37,113.77,202.98,113.54,15.21),
+        (204.49,113.44,203.12,113.38,15.14),
+        (204.48,113.12,203.16,113.26,15.10),
+        (204.37,112.83,203.14,113.15,15.06),
+        (204.18,112.55,203.06,113.04,15.01),
+        (203.93,112.31,202.92,112.93,14.96),
+        (203.52,112.15,202.57,112.99,14.91)]
+    rows=[s([x,y],[u,v],z) for x,y,u,v,z in stations]
+    set_rows(north,north['rows'][:11]+rows+[guide(.24,-.20)],
+             'N203/204/206 fork + GSI 2201 upper approach / hidden return estimated')
+    north['keep_sections']=True
+    # Red corner and grey facade turn separately. Keep the N225 repair
+    # and its shallow seam further downhill.
+    toe=s([203.69,111.61],[202.74,110.98],14.79)
+    south['rows'][:5]=[guide(.26,.18),toe,
+        s([203.86,111.43],[202.87,110.86],14.70),
+        s([204.00,111.23],[203.00,110.75],14.61),
+        s([204.17,111.00],[203.12,110.62],14.52)]
+    # Distribute the remaining drop on the short inner edge, keeping
+    # the shallow joint above the patch and the oblique sill below.
+    for r,h in zip(south["rows"][5:10],[14.42,14.28,14.17,14.12,13.97],strict=True):
+        r[2]=h
+    out['rows'][-1]=guide(-.20,.24)
+    r=rows[-1]
+    out['paving_center']=hub
+    out['paving']=out['paving'][:2]+[
+        [202.51,111.14,14.864],[202.61,111.07,14.83],
+        toe[5:7]+[toe[2]],toe[3:5]+[toe[2]],
+        [203.56,111.75,14.827],[203.49,111.90,14.86],
+        r[3:5]+[r[2]],r[5:7]+[r[2]],
+        [202.34,112.72,14.91],[202.02,112.26,14.90]]
+    out['paving_sides']=[1,2,3,5,6,7,9,10,11]
+
+    # N203/204: the two projecting house corners conceal the descent.
+    # Keep the mapped buildings intact and flag the inferred limits.
+    houses.extend([
+        ['N204-grey-est',14.80,[[203.71,111.98],[204.38,110.90],
+                                [204.92,109.14],[205.50,109.81],
+                                [205.24,110.78],[205.42,111.56],[204.52,112.38]],None],
+        ['N204-red-est',14.63,[[201.45,109.12],[202.94,109.40],
+                               [202.70,110.87],[202.43,110.94],[201.56,109.94]],None]])
