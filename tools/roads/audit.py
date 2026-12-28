@@ -287,7 +287,18 @@ def check_waterfront(by_id):
            'osm_679824250.0','osm_308680085.0','bank:south','bank:west',
            'osm_403816087.0:0','osm_403816087.0:1','bank:foot','bank:pair',
            'osm_403816087.0:2','osm_308680084.0','osm_425895872.0','osm_425895873.0',
-           'bank:lane','osm_123167464.0:3','osm_403817512.0']
+           'bank:lane','bank:lower','osm_123167464.0:3','osm_403817512.0']
+    # F067 southern dead end. The boundary continues around EPB_0179
+    # but neither gap beside that footprint supports a through route.
+    spur=by_id['bank:lower']
+    assert spur['nodes'][0]==by_id['bank:lane']['nodes'][0]
+    assert spur['estimated'] and spur['steps']==26
+    cuts=np.array(spur['rows'][1:])
+    assert cuts[-1,:2].tolist()==[514.875,277.85]
+    assert np.min(np.linalg.norm(cuts[:,3:5]-cuts[:,5:7],axis=1))>.8
+    landing=cuts[(cuts[:,0]>=499.8)&(cuts[:,0]<=501.5)]
+    assert len(landing)>=5 and not landing[:,7].any() and not np.ptp(landing[:,2])
+    assert np.all(np.diff(cuts[:,2])[cuts[1:,7]==1]<0)
     # F074 h270. Project the top of each riser where it touches the
     # ramp. The rail is on the other side and partly occludes the steps.
     stair=by_id['osm_403816087.0:1']
@@ -3373,7 +3384,7 @@ def check(d):
         surface=sh.Polygon(outline)
         assert surface.is_valid and surface.contains(sh.Point(d['nodes'][n][:2]))
         arms=[e for e in roads if n in e['nodes']]
-        expected={'osm_1463673880.0:6':3,'gsi_rdcl_123.0':3,'osm_234829112.0:2':4,'osm_234829114.0:west':3,'osm_454313735.0:west':3,'saddle:north':3,'osm_123167321.0:0':3,'LN092':3,'LN022':3,'LN146:0':3,'LN106':3,'road47':3,'LN145:gate':3,'shade-low':3,'LN069':3,'road10:1':3,'road11':3,'LN107:1':3,'tree:step':2,'tree:west':3,'tree:climb':2,'LN140':3,'osm_680062782.0':3,'school-stair':3,'LN062:gate':3,'LN128:recess':3,'road17:1':3,'bank:lane':3,'bank:foot':3,'osm_308680084.0':3,'bank:west':3,'deck:court':3,'deck:ramp':3,'deck:turn':3,'osm_307858878.0:2':3,
+        expected={'osm_1463673880.0:6':3,'gsi_rdcl_123.0':3,'osm_234829112.0:2':4,'osm_234829114.0:west':3,'osm_454313735.0:west':3,'saddle:north':3,'osm_123167321.0:0':3,'LN092':3,'LN022':3,'LN146:0':3,'LN106':3,'road47':3,'LN145:gate':3,'shade-low':3,'LN069':3,'road10:1':3,'road11':3,'LN107:1':3,'tree:step':2,'tree:west':3,'tree:climb':2,'LN140':3,'osm_680062782.0':3,'school-stair':3,'LN062:gate':3,'LN128:recess':3,'road17:1':3,'bank:lane':4,'bank:foot':3,'osm_308680084.0':3,'bank:west':3,'deck:court':3,'deck:ramp':3,'deck:turn':3,'osm_307858878.0:2':3,
                   'LN058':3,'LN060':3,'LN120':3,'w751921469':3,'road35:park':3,
                   'paving-sign':3,'paving-cross-back':3,'paving-west':3,'paving-return':3,'paving-offset':3,
                   'w680493171-0':3,'road84:plaza':3,'road63:quay':5,'LN007':3,'road86':3,'road86:east':3,'road85:mid':3,'road79:alley':3,'road81:coast':3,
