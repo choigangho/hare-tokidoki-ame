@@ -152,8 +152,8 @@ func run() -> void:
 					continue
 				for side in [.2,.8]:
 					var center := lab.point(a.rows[0])
-					var entry := across(a.rows[1], side)
-					var exit := across(b.rows[1], 1.0-side)
+					var entry := bank_point(a,1,side)
+					var exit := bank_point(b,1,1.0-side)
 					var path := PackedVector3Array([approach(a,side),entry,
 						entry.lerp(center,.6),exit.lerp(center,.6),exit,approach(b,1.0-side)])
 					# A reversed stair ends at a vertical face with two heights.
@@ -320,9 +320,9 @@ func run() -> void:
 			var kerb := PackedVector3Array()
 			for name in route:
 				var reverse_route: bool = name.begins_with("-")
-				var rows: Array = by_id[name.trim_prefix("-")].rows
-				for idx in rows.size():
-					var pt := across(rows[-1-idx] if reverse_route else rows[idx],1.0-side if reverse_route else side)
+				var segment: Dictionary = by_id[name.trim_prefix("-")]
+				for idx in segment.rows.size():
+					var pt := bank_point(segment,-1-idx if reverse_route else idx,1.0-side if reverse_route else side)
 					if kerb.is_empty() or pt.distance_to(kerb[-1])>.001:
 						kerb.append(pt)
 			for direction in 2:
@@ -838,6 +838,18 @@ func run() -> void:
 				fails += 1
 				print("N092 BLOCK ",side," ",direction)
 			path.reverse()
+	# N223: enter across the gutter, cross the open bays and exit
+	# through the return beside the footbridge. No step at either seam.
+	var yard223 := PackedVector3Array([lab.point(by_id["road48"].rows[62]),
+			Vector3(231.507,8.064,-104.646),Vector3(234.497,8.534,-109.04),
+			lab.point(by_id["road48"].paving_center),Vector3(241.219,9.174,-111.695),
+			Vector3(243.5,9.394,-111.85),lab.point(by_id["road68"].paving_center)])
+	for direction in 2:
+		turns += 1
+		if not walk_path(yard223):
+			fails += 1
+			print("N223 PARKING BLOCK ",direction)
+		yard223.reverse()
 	# F125 to F108: test the sloping strip and the outer side of the
 	# stone steps through the forecourt, including both approaches.
 	var ridge: Dictionary = by_id["stone-ridge"]
@@ -1844,8 +1856,17 @@ func tread_point(edge: Dictionary,index: int,side: float) -> Vector3:
 			spot.y = (spot.y+lip)*.5
 	return spot
 
+func bank_point(arm: Dictionary,index: int,side: float) -> Vector3:
+	var p := across(arm.rows[index],side)
+	var edge: Dictionary = arm.get("reverse_link",arm)
+	if edge.has("side_heights"):
+		var backwards := arm.has("reverse_link")
+		var heights: Array = edge.side_heights[-1-index if backwards else index]
+		p.y = lerpf(heights[0],heights[1],1.0-side if backwards else side)
+	return p
+
 func approach(arm: Dictionary,side: float) -> Vector3:
-	var p := across(arm.rows[2],side)
+	var p := bank_point(arm,2,side)
 	if arm.rows[2][7]:
 		# Test the top of the step, 2 cm beyond the vertical lip.
 		var d := across(arm.rows[3],side)-p

@@ -3325,7 +3325,18 @@ def check(d):
         assert np.linalg.det(v[:,:2])<0 and np.linalg.norm(np.linalg.solve(v[:,:2],v[:,2]))<.24
     parking=by_id['road68']
     rail.append(sh.Polygon(np.array(parking['paving'])[:,:2]))
-    assert max(ramp_grades(by_id['road48']['rows'][86:-1]))<.201
+    lane=by_id['road48']
+    rail.append(sh.Polygon(np.asarray(lane['paving'])[:,:2]))
+    assert not any(h[0]=='B2490' for h in d['houses'])
+    assert rail[-1].contains(sh.Point(238,109))
+    assert max(ramp_grades(lane['rows'][86:-1],lane['side_heights'][86:-1]))<.13
+    assert lane['paving'][4:11]==[r[3:5]+[r[2]] for r in parking['rows'][7:0:-1]]
+    assert lane['paving'][11]==parking['paving'][5]
+    assert lane['paving'][11:]==[lane['rows'][i][3:5]+[lane['side_heights'][i][0]]
+                                for i in range(92,57,-1)]
+    for a,b in zip(lane['paving'],np.roll(lane['paving'],-1,axis=0)):
+        v=np.array([a,b])-lane['paving_center']
+        assert np.linalg.det(v[:,:2])<0 and np.linalg.norm(np.linalg.solve(v[:,:2],v[:,2]))<.25
     for p,q in zip(parking['paving'],np.roll(parking['paving'],-1,axis=0)):
         v=np.array([p,q])-parking['paving_center']
         assert np.linalg.det(v[:,:2])<0 and np.linalg.norm(np.linalg.solve(v[:,:2],v[:,2]))<.21
@@ -4235,7 +4246,11 @@ def check(d):
                 lip=lip[:3]+lip[5:7]+lip[3:5]+lip[7:]
             assert lip[3:7]==outline[i]+outline[(i+1)%len(outline)],(arm['id'],lip)
             if graded:
-                assert lip[2]==owner['paving'][i][2]==owner['paving'][(i+1)%len(outline)][2]
+                levels=[lip[2],lip[2]]
+                if 'side_heights' in arm:
+                    levels=(arm['side_heights'][1] if arm['nodes'][0]==n else
+                            arm['side_heights'][-2][::-1])
+                assert levels==[owner['paving'][i][2],owner['paving'][(i+1)%len(outline)][2]]
             else:
                 assert lip[2]==start[2]
             assert surface.buffer(.001).covers(sh.LineString([start[:2],lip[:2]]))

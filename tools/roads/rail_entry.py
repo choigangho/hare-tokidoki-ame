@@ -66,18 +66,7 @@ def fit(g,nodes):
         s([243.41,109.98],[245.81,107.84],9.131),
         s([243.83,110.30],[246.73,108.55],9.283),
         s([244.10,110.50],[247.77,109.34],9.435)])
-    # N223: distribute the rise before the inside parking edge tapers.
-    # DEM1 at the southwest lip is 9.38 m, rising to 9.61 by the
-    # bridge. Keep the bridge level and let the parking turn climb.
-    lane['rows'][-2][2]=9.38
-    for r,z in zip(lane['rows'][89:92],[9.13,9.25,9.33],strict=True):
-        r[2]=z
-    hill.pop('junction')
-    hill.update(paving=[[*pt,9.57 if i<4 else 9.38] for i,pt in enumerate(ring)],
-                paving_center=nodes[hill['nodes'][0]],paving_sides=[1,3,5])
-    hill['source']+=' / N223 parking lip DEM1, grade estimated'
-    spread_rise(lane['rows'],86,92,.20)
-    lane['source']+=' / N223 N198 parking turn'
+    parking_return(lane,hill,ring,nodes[hill['nodes'][0]])
 
     # N189: cut the west incline back to the corner of the garage.
     # The upper edge under the stair and the tile entrance stay put.
@@ -278,3 +267,40 @@ def parking_drives(g,nodes,join,hill,plaza,tile):
     lower['paving']=([edge(r,5) for r in lower['rows'][1:6]]+
         [edge(r,5) for r in hill['rows'][24:32]])
     lower['paving_sides']=[4]
+
+
+def parking_return(lane,hill,ring,hub):
+    """N223 rail-side gutter and the open apron up to the N198 plaza."""
+    from runpy import run_path
+    from survey import ROOT
+    plan=run_path(str(ROOT/'tools/world/car_park.py'))
+    def point(a,d):
+        x,z=plan['ORIGIN']+a*plan['U']+d*plan['N']
+        return np.round([x,-z,plan['level'](a,d)],3).tolist()
+
+    # DEM1 along the gutter reaches 9.21 before the fence. Along the
+    # rail the same oblique cut is already close to the 9.57 bridge.
+    rows=lane['rows']
+    sides=[[row[2],row[2]] for row in rows]
+    for i,(left,right) in enumerate([(8.94,8.944),(8.99,8.998),(9.068,9.135),
+                                      (9.13,9.26),(9.171,9.391),(9.201,9.49)],87):
+        row=rows[i]
+        v=np.subtract(row[5:7],row[3:5])
+        t=np.dot(np.subtract(row[:2],row[3:5]),v)/np.dot(v,v)
+        row[2]=round(left+t*(right-left),5)
+        sides[i]=[left,right]
+    lane['side_heights']=sides
+    hill.pop('junction')
+    heights=[9.57]*4+sides[-2][::-1]
+    hill.update(paving=[[*pt,z] for pt,z in zip(ring,heights,strict=True)],
+                paving_center=hub,paving_sides=[1,3])
+    # Both adjoining surfaces share the complete gutter and the short
+    # return to the plaza. Follow the uphill drive to avoid a sliver.
+    west,back=plan['WEST'],plan['BACK']
+    boundary=[point(west,-.25),point(west,back),point(1,back),
+              point(7,back)]+[r[3:5]+[r[2]] for r in hill['rows'][7:0:-1]]
+    boundary.extend(rows[i][3:5]+[sides[i][0]] for i in range(92,57,-1))
+    lane.update(paving=boundary,paving_center=point(7.5,-1.8),
+                paving_sides=[0,1,2,3,len(boundary)-1])
+    hill['source']+=' / N223 parking lip DEM1, grade estimated'
+    lane['source']+=' / N223 N198 CarPark yard and DEM1 gutter, crossfall estimated'

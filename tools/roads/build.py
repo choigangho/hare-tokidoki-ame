@@ -399,6 +399,9 @@ class Graph:
             if b['id']=='B2232' and any(e['id']=='road15:school' for e in self.edges):
                 # Same 14% tip setback along the wall as school_turn._marks.
                 b=dict(b,poly=[[170.199,184.592] if x==171.04 and y==185.03 else [x,y] for x,y in b['poly']])
+            # N223: the 2025 photos and the main CarPark apron both
+            # replace the old footprint. Keep it in builds without the N223 road.
+            if b['id']=='B2490' and any(e['id']=='road48' for e in self.edges):continue
             # HillTerrace and check_upper_lane both replace B2508 with a yard.
             if b['id']=='B2508' and any(e['id']=='upper-lane' for e in self.edges):continue
             if b['id']=='B2367' and any(e['id']=='LN011:0' for e in self.edges):
