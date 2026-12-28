@@ -1829,6 +1829,11 @@ def check(d):
     foot=np.array(front['rows'])
     assert np.all(foot[2:7,7]) and not foot[7:9,7].any()
     assert foot[9,7] and not foot[10:13,7].any()
+    # N191: narrow ramp by the drain, then a widening turn.
+    width191=np.linalg.norm(foot[9:18,3:5]-foot[9:18,5:7],axis=1)
+    assert np.all((width191[:4]>1.04)&(width191[:4]<1.20))
+    assert np.all(np.diff(width191[3:])>0) and width191[-1]<1.50
+    assert np.max(np.abs(np.diff(width191)))<.15
     assert not any(r[7] for r in by_id['LN011:ridge']['rows'][:8])
     for k in ('LN011:ridge','LN013'):
         r=np.array(by_id[k]['rows'][1:-1])
