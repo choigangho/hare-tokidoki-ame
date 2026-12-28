@@ -1685,6 +1685,12 @@ def check_east_elbows(by):
     bank=np.diff(np.array(hill[start-7:start+15])[:,3:5],axis=0)
     angles=np.unwrap(np.arctan2(bank[:,1],bank[:,0]))
     assert max(abs(np.diff(angles)))<np.deg2rad(10)
+    cedar=np.asarray(by['w683812577-0']['rows'])
+    pivot=np.argmin(np.linalg.norm(cedar[:,:2]-[309.18,321.78],axis=1))
+    assert np.all(cedar[pivot-2:pivot+2,2]==47.61)
+    bank=np.diff(cedar[pivot-3:pivot+4,3:5],axis=0)
+    angles=np.unwrap(np.arctan2(bank[:,1],bank[:,0]))
+    assert np.all((np.diff(angles)>0)&(np.diff(angles)<np.deg2rad(23)))
     # Inspect every adjacent bank segment, including short returns at
     # the quay. A single road can contain several independent folds.
     for key,points in [
