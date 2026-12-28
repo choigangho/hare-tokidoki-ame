@@ -204,12 +204,26 @@ def short_returns(g,nodes):
     rows=lane['rows']
     i=next(i for i,r in enumerate(rows) if r[:2]==[459.356,397.111])
     j=next(i for i,r in enumerate(rows) if r[:2]==[462.181,396.511])
+    # Follow the 2221 banks separately. The south side turns earlier,
+    # then opens by 49 cm just before the last two steps.
+    approach=rows[:10]
+    assert approach[-1][:2]==[450.125,398.335]
+    left=[[450.47,399.07],[452.235,398.52],[459.645,397.368]]
+    right=[[449.78,397.60],[451.262,397.16],[458.671,396.131]]
+    def bank(points,x):
+        return [x,np.interp(x,*np.array(points).T)]
+    for r in rows[10:i-1]:
+        x=r[0]
+        offset=np.interp(x,[450.125,451.5,452.1,458.478],[.345,.238,.112,.102])
+        approach.append(section(bank(left,x+offset),bank(right,x-offset),r[2],r[7]))
+    approach.extend([section(bank(left,458.88),right[-1],40.63,1),
+                     section(bank(left,459.01),[458.676,395.64],40.63,center=[458.91,396.769]),
+                     section(bank(left,459.155),[458.95,395.635],40.47,1,center=[459.08,396.65]),
+                     section(bank(left,459.43),[459.23,395.627],40.30,1)])
     split('house461',lane,[460.60,396.43,40.30],
           [[459.645,397.368],[461.743,397.267],[461.57,395.44],[459.48,395.62]],
           [[459.583,403.505],[461.556,403.525]],
-          rows[:i-1]+[section([458.69,397.52],[458.44,396.02],40.63,1),
-                      section([459.03,397.46],[458.84,395.78],40.47,1),
-                      section([459.38,397.41],[459.21,395.67],40.30,1)],
+          approach,
           [section([462.06,397.23],[461.88,395.39],40.14,1),
            section([462.49,397.19],[462.25,395.35],39.97,1)]+rows[j+2:],
           [(0,40.30,0),(.39,40.30,0),(1.93,41.28,6),(3.62,42.25,6),

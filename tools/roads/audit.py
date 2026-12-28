@@ -1245,6 +1245,12 @@ def check_ridge427(by):
     north,west,end,slot=[by['ridge427:'+k] for k in ('north','west','end','slot')]
     low,old,high,east=[by[k] for k in ('osm_123167464.0:0','osm_683812137.0',
                                       'osm_307858897.0','osm_307663053.0:0')]
+    alley=np.array(east['rows'])
+    run=alley[(alley[:,0]>=450)&(alley[:,0]<459.6)]
+    assert len(run)>20 and (np.diff(run[:,[0,3,5]],axis=0)>0).all()
+    assert (np.diff(run[:,1])<0).all()
+    for x,y in [(458.671,396.131),(458.676,395.64)]:
+        assert np.min(np.linalg.norm(run[:,5:7]-[x,y],axis=1))<.01
     assert low['nodes'][0]==old['nodes'][1]==north['nodes'][0]==west['nodes'][0]
     assert north['nodes'][1]==by['bend444:out']['nodes'][1]==east['nodes'][0]
     assert west['nodes'][1]==end['nodes'][0]==slot['nodes'][0]
