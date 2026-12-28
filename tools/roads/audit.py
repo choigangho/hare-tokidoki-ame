@@ -912,6 +912,12 @@ def check_f078(by):
 def check_lane413(by):
     west,link,east=[by[f'osm_403822728.0:{i}'] for i in range(3)]
     hill,up,down=[by[k] for k in ('osm_599997426.1:2','lane413:upper','LN066')]
+    # F084: the first long tread must not be filled with extra steps.
+    stairs=np.array(hill['rows'])
+    low=stairs[(stairs[:,7]==1)&(stairs[:,1]<285.4)]
+    assert len(low)==4 and np.linalg.norm(low[-1,:2]-low[-2,:2])>1.25
+    clear=np.linalg.norm(low[:,3:5]-low[:,5:7],axis=1)
+    assert np.all((clear>.70)&(clear<.85))
     assert not link['steps'] and not any(r[7] for r in hill['rows'] if r[1]<280)
     assert up['steps'] and down['steps'] and up['rows'][-1][2]>up['rows'][0][2]>down['rows'][-1][2]
     pieces=[]

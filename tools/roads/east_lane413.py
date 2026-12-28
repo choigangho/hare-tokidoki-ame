@@ -51,7 +51,43 @@ def fit(g,nodes):
     # F102 looking west: the concrete incline meets the tiled lane at grade.
     put(west,west['rows'][:13]+[cut(397.20,264.36,397.63,262.32,27.56),
         cut(398.69,264.64,399.12,262.63,27.19)],'approach')
-    put(hill,hill['rows'][:59]+[
+    # F084 north. The retaining wall and the low parapet hide most of
+    # the mapped corridor. Fit the clear strip between them. Distances
+    # follow the visible lips, with inclined concrete between the low ones.
+    approach=hill['rows'][:31]
+    # Looking downhill from F062, the fence continues to the bend.
+    # The grass beyond the pavement is not a second walking strip.
+    for r in approach[10:]:
+        w=np.interp(r[1],[293.24,295.48,298.97,300.21,301.55],[1.07,1.13,.94,.97,1.10])
+        d=np.subtract(r[3:5],r[5:7])
+        half=d*(.5*w/np.linalg.norm(d))
+        r[3:7]=np.round(np.tile(r[:2],2)+np.r_[half,-half],3).tolist()
+        r[8]=1
+    for x,y,z,w,tilt,step in [
+        (396.13,292.79,35.51,1.02,.56,1),(396.45,292.28,35.36,.97,.55,1),
+        (396.77,291.75,35.20,.94,.53,1),(397.08,291.23,35.05,.91,.50,1),
+        (397.34,290.75,34.89,.89,.47,1),(397.55,290.33,34.73,.86,.44,1),
+        (397.74,289.94,34.56,.84,.42,1),(397.91,289.57,34.39,.81,.41,1),
+        (398.06,289.24,34.22,.78,.39,1),(398.19,288.93,34.05,.77,.38,1),
+        (398.31,288.63,33.88,.76,.36,1),(398.43,288.34,33.71,.75,.35,1),
+        (398.54,288.05,33.54,.74,.35,1),(398.66,287.74,33.37,.73,.36,1),
+        (398.78,287.42,33.20,.73,.37,1),(398.90,287.10,33.03,.74,.36,1),
+        (399.02,286.78,32.86,.74,.35,0),(399.13,286.48,32.69,.75,.34,1),
+        (399.25,286.14,32.52,.75,.33,0),(399.36,285.83,32.35,.76,.32,1),
+        (399.46,285.52,32.18,.76,.31,0),(399.56,285.21,32.01,.77,.28,1),
+        (399.66,284.90,31.84,.78,.26,1),(399.78,284.53,31.68,.79,.25,0),
+        (399.89,284.21,31.55,.77,.16,1),(400.23,283.27,31.44,.78,.35,0),
+        (400.36,282.90,31.31,.77,.045,1)]:
+        c=np.array([x,y])
+        half=np.array([1,tilt])*(.5*w/np.hypot(1,tilt))
+        approach.append(section(c+half,c-half,z,step))
+    bend=len(approach)
+    put(hill,approach+[
+        cut(400.96,282.24,400.10,282.10,31.30),
+        cut(401.24,281.66,400.11,281.55,31.29),
+        cut(401.56,281.14,400.05,281.22,31.285),
+        cut(401.64,280.72,399.89,280.92,31.284),
+        cut(401.50,280.24,399.68,280.70,31.21),
         cut(401.03,279.32,399.08,280.07,31.04),
         pair(399.70,277.82,398.00,278.70,30.63),
         pair(398.85,276.46,397.14,277.10,30.30),
@@ -82,7 +118,7 @@ def fit(g,nodes):
         (408.58,275.88,409.13,277.13,26.18),
         (408.05,276.10,408.54,277.35,26.69)],[0,4,9,12])+
         [cut(407.74,276.21,408.22,277.45,26.69)],'upper landing and count estimated')
-    hill['rows']=hill['rows'][:58]+ease(hill['rows'][58:])
+    hill['rows']=hill['rows'][:bend]+ease(hill['rows'][bend:])
     link['rows']=ease(link['rows'])
     east['rows']=ease(east['rows'][:4])+east['rows'][4:]
     landing(nodes,a,[[402.27,266.18],[403.08,263.94],[401.45,263.11],

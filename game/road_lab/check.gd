@@ -532,12 +532,12 @@ func run() -> void:
 				fails += 1
 				print("SPUR BLOCK ",side," ",direction)
 			path.reverse()
-	# F039 to F062. Traverse both edges, then turn into the west lane.
+	# F039 via F062 to F084. Traverse both edges, then turn into the west lane.
 	for side in [.15,.85]:
 		var path := PackedVector3Array()
 		for key in ["osm_599997426.0","LN109:0","LN109:1","osm_599997426.1:1","osm_599997426.1:2"]:
 			var edge: Dictionary = by_id[key]
-			var limit: int = 13 if key == "osm_599997426.1:2" else edge.rows.size()-1
+			var limit: int = edge.rows.size()-1
 			for i in range(1 if edge.get("shared_start",false) else 0,limit):
 				path.append(tread_point(edge,i,side))
 		var west: Array = by_id["osm_683812578.0"].rows
