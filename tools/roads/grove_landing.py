@@ -165,6 +165,9 @@ def ridge_fork(g):
     source=south['source']
     arm(south,4,run,south['nodes'][1])
     south['source']+=' / lower '+source
+    # Match the 2221 flight to the continuing survey across the join.
+    from east_elbows import follow_bend
+    follow_bend(south['rows'][6:17])
 
 
 def hill_rest(g):

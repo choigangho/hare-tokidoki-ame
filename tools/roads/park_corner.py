@@ -190,6 +190,10 @@ def fit(g,nodes):
     for a,b in zip(lower['rows'][21:],lower['rows'][22:]):
         faces.append(round(abs(b[2]-a[2]),3) if b[7] else 0)
     lower.update(riser_m=faces,source=lower['source']+' / N025 h000 lower lips, upper return estimated')
+    # The upper width changes at the wall. Approach the next guide
+    # gradually, without widening the photographed stair at the bottom.
+    from east_elbows import follow_bend
+    follow_bend(lower['rows'][18:30])
     # N006: only extend as far as the visible fence, no inferred through path.
     descent=extra('park:exit-east','계단')
     rows=[route[-1],

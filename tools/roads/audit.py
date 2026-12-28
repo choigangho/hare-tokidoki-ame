@@ -547,7 +547,22 @@ def check_gate(by):
         assert by[a]['nodes'][1]==by[b]['nodes'][0]
     stair=by['school-stair']
     assert stair['steps']==28 and stair['paved_strip']['side']=='left'
-    assert by['LN062:gate']['steps']==6
+    gate=by['LN062:gate']
+    steps=np.array(gate['rows'])
+    lips=steps[steps[:,7]==1]
+    assert gate['steps']==len(lips)==5
+    assert np.all(np.diff(steps[1:7,2])<=.19) and np.ptp(steps[6:,2])==0
+    # N091 h045, 640 px. The lowest left corners are partly obscured.
+    delta=lips[:,3:7].reshape(-1,2,2)-[291.90,185.33]
+    yaw=np.radians(44.4)
+    depth=delta@[np.sin(yaw),np.cos(yaw)]
+    x=320+320*(delta@[np.cos(yaw),-np.sin(yaw)])/depth
+    y=320+320*(21.14-lips[:,2:3])/depth
+    target=np.array([[323,487,420,503],[328,452,420,465],[338,423,420,434],
+                     [351,399,420,406],[362,378,420,383]])
+    assert np.max(abs(np.stack([x,y],axis=2).reshape(5,4)-target))<7
+    v=np.diff(steps[6:,:2],axis=0)
+    assert max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(16)
     for key in ['front','LN062:west','LN062']:
         assert not by[key]['steps']
     assert by['front']['rows'][-1][:3]==by['LN062:west']['rows'][-1][:3]
@@ -3620,6 +3635,13 @@ def check(d):
     joint=sh.union_all(patches)
     assert joint.geom_type=='Polygon' and not joint.interiors
     assert abs(sum(sh.area(patches))-joint.area)<1e-6
+    for key,start,end in [('LN041',6,17),('LN057',18,30)]:
+        cuts=np.asarray(by_id[key]['rows'][start:end])
+        delta=np.diff(cuts[:,:2],axis=0)
+        angles=np.unwrap(np.arctan2(delta[:,1],delta[:,0]))
+        assert max(abs(np.diff(angles)))<np.radians(3),key
+        assert np.min(np.linalg.norm(cuts[:,3:7].reshape(-1,2,2)
+                                     -cuts[:,None,:2],axis=2))>.65,key
     upper=by_id['LN041']
     assert upper['shared_end']
     west=by_id['LN028']['rows']

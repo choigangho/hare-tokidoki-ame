@@ -21,7 +21,7 @@ def entry(g):
     stairs['paved_strip']=dict(first=2,last=1+school['COUNT'],side='left',
                               fraction=width/(school['RIGHT']-school['SLOPE']))
     side=constants('shrine_lane',{'AT','U','N','RISE_S','RISE_Z','SIDE_S','SOUTH','NORTH',
-                                  'FOOT','COUNT','RUN','GATE','LANDING'})
+                                  'FOOT','GATE','LANDING'})
     def xy(s,d):
         return np.round(side['AT']+s*np.array(side['U'])+d*np.array(side['N']),3).tolist()
     def level(s):
@@ -79,7 +79,7 @@ def entry(g):
     arm(front,2,reveal+[lane(4.2),mid],stop)
     follow_bend(front['rows'][1:])
 
-    # Six steps hug the stone bank and end at a gate. The lower bypass
+    # Five steps hug the stone bank and end at a gate. The lower bypass
     # continues towards N086 at grade, separated by a 16 cm curb.
     start=side['FOOT']-.28
     z=level(start)
@@ -87,18 +87,22 @@ def entry(g):
     ring=[xy(start,2.03),xy(start,1.08),xy(start,.92),xy(start,-.06),
           west[5:7],west[3:5]]
     fork=junction(g,(*xy(9.99,1.07),z),ring,src)
-    count=side['COUNT']
-    gate=dict(id='LN062:gate',kind='계단',steps=count,layer=0)
+    # N091 045 level and -25: five risers, then a flat apron before
+    # the gate sill. Fit visible edges using the local shrine_lane axes.
+    flight=[(10.699,1.987,1.078,19.593),
+            (11.016,1.996,1.089,19.768),
+            (11.344,1.997,1.102,19.948),
+            (11.675,1.971,1.115,20.127),
+            (11.995,1.940,1.126,side['LANDING'])]
+    gate=dict(id='LN062:gate',kind='계단',steps=len(flight),layer=0)
     back=dict(id='LN062:west',kind='비탈',steps=0,layer=0)
     g.edges.extend([gate,back])
-    tail=[]
-    for i in range(count):
-        s=side['FOOT']+i*side['RUN']
-        h=z+(side['LANDING']-z)*(i+1)/count
-        tail.append(section(xy(s,2.03),xy(s,1.08),h,1))
-    for s,d in [(12.35,2.03),(12.67,2.41),(side['GATE']-.06,2.41)]:
+    tail=[section(xy(s,left),xy(s,right),h,1) for s,left,right,h in flight]
+    for s,d in [(12.16,1.983),(12.32,2.06),(12.51,2.21),(12.67,2.34),
+                (12.84,2.40),(side['GATE']-.06,2.41)]:
         tail.append(section(xy(s,d),xy(s,1.08),side['LANDING']))
     fork(gate,0,tail,g.node(tail[-1][:2],side['LANDING'])[0])
+    gate['source']+=' / N091 045 five lips, pose and heights estimated'
     fork(back,4,[reverse(lane(s)) for s in [8.2,6.75,5.4]],stop)
     outer=[reverse(r) for r in reversed(east['rows']) if r[0]>300.2]
     tail=[lane(s) for s in [10.93,11.8,12.6,13.45,14.7]]
