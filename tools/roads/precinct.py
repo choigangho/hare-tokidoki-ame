@@ -12,7 +12,20 @@ def precinct(g):
         half=3.01 if r[2]<=24.54 else 2.8
         across=np.array([.9375,.3481])*half
         r[3:7]=np.round([*(r[:2]-across),*(r[:2]+across)],3).tolist()
-    gate['source']='field: shrine_yard.TREADS / ShrineYard.steps_up / N063,N064'
+    # N044 and N066: the slabs continue under the piers. Only the
+    # central opening is walkable. Retain the full lip on the third rise.
+    def opening_cut(b,half,z):
+        c=np.array([274.202,195.8375])+b*np.array([-.3481,.9375])
+        v=half*np.array([.9375,.3481])
+        return section(c-v,c+v,z)
+    throat=next(i for i,r in enumerate(gate['rows']) if r[2]==24.62)
+    gate['rows'][throat][3:7]=opening_cut(1,1.32,24.62)[3:7]
+    gate['rows'][throat:throat+1]=[
+        opening_cut(-.87,2.80,24.54),opening_cut(-.67,1.47,24.54),
+        opening_cut(-.54,1.32,24.54),gate['rows'][throat],
+        opening_cut(1.23,1.47,24.62),opening_cut(1.64,2.40,24.62),
+        opening_cut(2.02,2.80,24.62)]
+    gate['source']='field: shrine_yard.TREADS + inner clearance / N044,063,064,066 estimated returns'
     gate['estimated']=True
     # Approaching from the landing, sand opens on the left. The bed
     # north of the slab junction is not a path to the north wall.

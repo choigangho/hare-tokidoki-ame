@@ -395,6 +395,11 @@ def check_gate(by):
     gate=by['gate']
     levels=constants('shrine_yard',{'TREADS'})['TREADS']
     assert [r[2] for r in gate['rows'] if r[7]]==[h for _,_,h in levels]
+    cuts=np.array(gate['rows'][1:])
+    clear=np.linalg.norm(cuts[:,3:5]-cuts[:,5:7],axis=1)
+    threshold=np.flatnonzero((cuts[:,2]==24.62)&(cuts[:,7]==1))[0]
+    assert np.allclose(clear[threshold-1:threshold+1],2.64,atol=.003)
+    assert clear[threshold-4]>6 and clear[threshold+3]>5.59
     assert by['court']['nodes'][0]==gate['nodes'][0]==by['court-s']['nodes'][0]
     for link,stairs in [('door-foot','east-door'),('court','gym-steps'),('court-s','school-stair'),('w680493171-0','gate')]:
         end=by[stairs]['rows'][-1]
