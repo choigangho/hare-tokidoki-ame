@@ -54,13 +54,22 @@ def generate(cache,expand):
             if part.length<1:continue
             if i==45:pts[-1]=(205.72,104.1)
             put(f'road{i}',pts,r['w'],'찻길' if r['w']>4 else '', 'lanes_l2.road_cl')
+    replaced={
+        'LN005':'bridge 북단·철길로 내려가는 별도 통로 미확인',
+        'LN015':'bridge 북단·선로 높이를 육교 보행면으로 쓰지 않음',
+        'LN035':'road68 광장과 bridge 접속부·옹벽 바깥 하강 미확인',
+        'LN049':'bridge 북단 진입부로 통합',
+        'LN018':'R57과 road57:2 공통 포장',
+        'LN137':'R56과 R57 및 road57:2 공통 포장',
+        'LN099':'north-steps 및 north-landing에 통합',
+        'LN101':'north-left 및 north-landing에 통합',
+        'LN094':'rail_lane','LN100':'gym_lane'}
+    for key in ('LN030','LN031','LN116'):
+        replaced[key]='camera-lane 통합·계단 밑 낮은 부분은 서쪽 가게 앞 보행선으로 대체'
     for r in net:
         key=r['id']
-        if key in ('LN030','LN031','LN116'):
-            g.omit.append([key,'camera-lane 통합·계단 밑 낮은 부분은 서쪽 가게 앞 보행선으로 대체'])
-            continue
-        if key in ('LN099','LN100','LN101','LN094','LN049','LN005','LN015','LN035','LN137','LN018'):
-            g.omit.append([key,{'LN094':'rail_lane','LN100':'gym_lane'}.get(key,'학교·육교·교차로 재구성에 포함')])
+        if key in replaced:
+            g.omit.append([key,replaced[key]])
             continue
         for part in fragments((LineString(np.array(r['pts'])[:,:2])&west)-first):
             if part.length<1.2:continue

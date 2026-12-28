@@ -19,7 +19,7 @@ def fit(g,nodes):
                  s([243.51,114.03],[249.12,117.39],9.733),
                  s([243.24,114.42],[248.62,118.07],9.829)]+hill['rows'][21:],hill['nodes'][1])
     join(deck,2,deck['rows'][6:],deck['nodes'][1])
-    deck['source']+=' / Bridge.gd + N239 N290'
+    deck['source']+=' / GSI 2223+2713, N198 N232 N239 / rail inset estimated'
     cap(nodes,lane,ring,4,lane['rows'][:89]+[
         s([243.41,109.98],[245.81,107.84],9.131),
         s([243.83,110.30],[246.73,108.55],9.283),

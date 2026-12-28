@@ -4,7 +4,7 @@ lane_net,LN001,9.37,0.00,통합 osm_307858878
 lane_net,LN002,2.30,0.00,LN002 LN093 북측 입구 포장에 통합
 lane_net,LN003,3.26,0.00,통합 stone-ridge
 lane_net,LN004,18.57,0.00,포함
-lane_net,LN005,1.35,0.00,학교·육교·교차로 재구성에 포함
+lane_net,LN005,1.35,0.00,bridge 북단·철길로 내려가는 별도 통로 미확인
 lane_net,LN006,4.33,0.00,통합 stone-ridge
 lane_net,LN007,30.23,0.00,포함
 lane_net,LN008,2.50,0.00,N312 건널목 포장 안에 있어 road57에 통합
@@ -14,10 +14,10 @@ lane_net,LN011,43.39,0.00,포함
 lane_net,LN012,22.72,0.00,포함
 lane_net,LN013,7.49,0.00,포함
 lane_net,LN014,1.46,0.00,접속점에 통합
-lane_net,LN015,2.30,0.00,학교·육교·교차로 재구성에 포함
+lane_net,LN015,2.30,0.00,bridge 북단·선로 높이를 육교 보행면으로 쓰지 않음
 lane_net,LN016,4.49,0.00,포함
 lane_net,LN017,15.80,0.00,포함
-lane_net,LN018,4.07,0.00,학교·육교·교차로 재구성에 포함
+lane_net,LN018,4.07,0.00,R57과 road57:2 공통 포장
 lane_net,LN019,6.95,2.51,GSI 2221 양쪽 경계 안의 같은 접근로. osm_307662526·550에 통합
 lane_net,LN020,6.31,0.00,포함
 lane_net,LN021,7.32,0.00,포함
@@ -33,7 +33,7 @@ lane_net,LN031,1.58,0.00,camera-lane 통합·계단 밑 낮은 부분은 서쪽 
 lane_net,LN032,10.09,0.00,포함
 lane_net,LN033,14.70,0.00,포함
 lane_net,LN034,2.15,0.00,포함
-lane_net,LN035,1.35,0.00,학교·육교·교차로 재구성에 포함
+lane_net,LN035,1.35,0.00,road68 광장과 bridge 접속부·옹벽 바깥 하강 미확인
 lane_net,LN036,49.80,0.00,포함
 lane_net,LN037,2.14,0.38,통합 osm_307858878
 lane_net,LN038,36.37,0.00,통합 LN066 / osm_403822728
@@ -47,7 +47,7 @@ lane_net,LN045,12.31,0.00,포함
 lane_net,LN046,1.25,0.00,포함
 lane_net,LN047,46.79,0.00,포함
 lane_net,LN048,28.50,0.00,포함
-lane_net,LN049,2.02,0.00,학교·육교·교차로 재구성에 포함
+lane_net,LN049,2.02,0.00,bridge 북단 진입부로 통합
 lane_net,LN050,4.51,0.00,포함
 lane_net,LN051,12.81,0.00,포함
 lane_net,LN052,1.68,0.00,접속점에 통합
@@ -96,9 +96,9 @@ lane_net,LN095,43.42,0.00,포함
 lane_net,LN096,6.76,0.00,N065 삼거리 공통 참과 LN060 옆길에 통합
 lane_net,LN097,38.23,0.00,포함
 lane_net,LN098,15.63,0.00,포함
-lane_net,LN099,3.61,0.00,학교·육교·교차로 재구성에 포함
+lane_net,LN099,3.61,0.00,north-steps 및 north-landing에 통합
 lane_net,LN100,45.60,0.00,gym_lane
-lane_net,LN101,2.61,0.00,학교·육교·교차로 재구성에 포함
+lane_net,LN101,2.61,0.00,north-left 및 north-landing에 통합
 lane_net,LN102,2.36,0.00,포함
 lane_net,LN103,19.02,0.00,통합 osm_680062782
 lane_net,LN104,7.79,0.00,포함
@@ -134,7 +134,7 @@ lane_net,LN133,3.72,0.00,포함
 lane_net,LN134,43.84,0.00,포함
 lane_net,LN135,22.36,0.00,포함
 lane_net,LN136,37.60,0.00,포함
-lane_net,LN137,5.07,1.25,학교·육교·교차로 재구성에 포함
+lane_net,LN137,5.07,1.25,R56과 R57 및 road57:2 공통 포장
 lane_net,LN138,35.08,0.00,포함
 lane_net,LN139,49.46,0.00,포함
 lane_net,LN140,10.21,0.00,포함

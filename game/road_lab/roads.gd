@@ -175,6 +175,9 @@ func make_road(e: Dictionary) -> void:
 		if i == rows.size()-1 and not e.get("flush_end",false) and not e.get("pedestrian_strip",false):
 			quad(left,right,right+tangent,left+tangent,.64)
 		var value := 0.56 if e.get("pedestrian_strip",false) else 0.64
+		# Separate the elevated walk from the street in overhead views.
+		if e.layer > 0 and e.kind == "육교":
+			value = .47
 		var edge_l := left
 		var edge_r := right
 		var strip: Dictionary = e.get("paved_strip", {})

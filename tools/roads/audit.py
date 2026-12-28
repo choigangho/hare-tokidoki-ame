@@ -562,7 +562,17 @@ def check_market_bridge(by):
     assert np.allclose(r[12:15,2],7.714)
     for flight in (r[1:13],r[15:-1]):
         assert np.allclose(np.linalg.norm(np.diff(flight[:,:2],axis=0),axis=1),.2857,atol=.002)
-    assert np.ptp(np.linalg.norm(np.array(deck['rows'])[:,3:5]-np.array(deck['rows'])[:,5:7],axis=1))>4
+    # N198 approach stays narrow until the lookout. Check both curved
+    # margins independently, excluding the guide inside the parking plaza.
+    walkway=np.array(deck['rows'][1:])
+    widths=np.linalg.norm(walkway[:,3:5]-walkway[:,5:7],axis=1)
+    distance=np.r_[0,np.cumsum(np.linalg.norm(np.diff(walkway[:,:2],axis=0),axis=1))]
+    assert widths[distance<8.5].max()<3 and 7.3<max(widths)<8.1
+    assert 13.5<distance[np.argmax(widths)]<15.5
+    for j in (0,3,5):
+        delta=np.diff(walkway[:,j:j+2],axis=0)
+        heading=np.unwrap(np.arctan2(delta[:,1],delta[:,0]))
+        assert np.max(np.abs(np.diff(heading)))<np.deg2rad(10)
     # Check the complete swept surfaces under the upper flight, not
     # just the projected crossing of the road and bridge centerlines.
     road=by['road71']

@@ -9,28 +9,42 @@ def connect(g):
     if 'bridge-s' not in by:return
     deck,stair,link=[by[k] for k in ('bridge','bridge-s','arcade-bridge')]
     start,_,end=np.array(next(b['pts'] for b in world['bridges'] if b['id']=='w466766613'))
-    length=np.linalg.norm(end-start)
-    u=(end-start)/length
+    u=(end-start)/np.linalg.norm(end-start)
     v=u[::-1]*[1,-1]
     def strip(d,left,right,h,step=0):
         p=end+u*d
         return section(p+v*left,p+v*right,h,step)
-    def smooth(t):
-        x=np.clip(t,0,1)
-        return x*x*(3-2*x)
     top,low=9.58,3.36
     run=.2857
     lower=9.-28*run
     upper=lower-1.2-12*run
     rise=(top-low)/40
-    # N239 shows both returns around the wider rail-side lookout.
-    # Retain the surveyed approach at the school end.
-    head=upper-.65
+    # Local metres along GSI 2713, signed offsets from the two 2223
+    # outlines. N232/N239 show rounded, staggered returns. The free
+    # margin inside the rails is estimated, not part of the stair width.
+    from scipy.interpolate import CubicSpline
+    origin=np.array([250.33,111.33])
+    axis=np.array([15.88,-33.23])
+    axis/=np.linalg.norm(axis)
+    across=axis[::-1]*[-1,1]
+    toe=strip(upper-.65,-1.50,1.80,top)
+    stop=(toe[:2]-origin)@axis
+    offsets=(np.array(toe[3:7]).reshape(2,2)-origin)@across
+    east=[(.85,1.39),(3.1,1.32),(8.8,1.36),(9.54,1.49),
+          (10.37,2.05),(11.62,2.97),(13.07,3.56),(14.24,3.71),
+          (15.31,3.59),(16.11,3.36),(17.44,2.37),(18.96,1.55),
+          (19.74,1.47),(21.38,1.94),(stop,offsets[0])]
+    west=[(.85,-1.09),(2.72,-1.41),(8.85,-1.43),(9.65,-1.57),
+          (11.0,-2.43),(13.1,-3.56),(14.74,-3.88),(15.96,-3.67),
+          (16.81,-3.15),(18.35,-1.71),(19.16,-1.40),(20.08,-1.31),
+          (stop,offsets[1])]
+    left,right=[CubicSpline(*zip(*points),bc_type=("natural",(1,0.0))) for points in (east,west)]
+    # The approach rows are replaced by the N198 plaza in rail_entry.
     road=deck['rows'][:6]
-    for d in np.linspace(3.05-length,head,61):
-        half=1.1+2.2*smooth((6-abs(length+d-14.45))/4.4)
-        blend=smooth((d-upper+4.2)/3.7)
-        road.append(strip(d,-half*(1-blend)-1.5*blend,half*(1-blend)+1.8*blend,top))
+    for t in np.linspace(.85,stop,112)[:-1]:
+        center=origin+axis*t
+        road.append(section(center+across*left(t),center+across*right(t),top))
+    road.append(toe)
     flight=[road[-1]]
     for i in range(12):
         flight.append(strip(upper+i*run,-1.50,1.80,top-rise*(i+1),1))
