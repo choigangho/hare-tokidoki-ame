@@ -44,6 +44,9 @@ func tick(delta: float) -> void:
 		if w.length()>1 and w.begins_with("-"): key(w.substr(1),false); next(); continue
 		if w.begins_with("look:"):
 			var v := w.substr(5).split_floats(","); turning = {"t":0.,"life":maxf(v[2],.01),"a":Vector2(game.cam.yaw,game.cam.pitch),"b":Vector2(v[0],v[1])}; next(); continue
+		if w.begins_with("at:"):        # at:x,y,z,도  그 자리에서 시작한다
+			var v := w.substr(3).split_floats(","); var n: Node3D = game.nagi
+			n.position = Vector3(v[0],v[1],v[2]); n.yaw = deg_to_rad(v[3]); game.cam.yaw = n.yaw+PI; game.cam.focus = n.position+Vector3(0,1.3,0); next(); continue
 		if w.begins_with("foes:"):
 			var v := w.substr(5).split_floats(","); game.call_foes(int(v[0]),v[1]>0.); next(); continue
 		if w.begins_with("near:"):
