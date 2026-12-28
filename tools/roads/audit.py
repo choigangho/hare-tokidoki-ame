@@ -488,6 +488,11 @@ def check_forest(by):
     surface=sh.union_all(parts)
     assert surface.geom_type=='Polygon' and not surface.interiors
     assert abs(sum(sh.area(parts))-surface.area)<1e-6
+    fern=np.array(by['LN061']['rows'])
+    lip=np.flatnonzero(fern[:,7])[0]
+    for col in (0,3,5):
+        v=np.diff(fern[lip-2:lip+2,col:col+2],axis=0)
+        assert np.linalg.norm(v[1])>.15 and np.all(np.sum(v[1:]*v[:-1],axis=1)>0)
     assert by['west-spur:0']['rows'][-1][:7]==by['LN061']['rows'][0][:7]
     assert all(by[k]['steps']==0 for k in ('road27:2','join8','shade-low'))
     assert 'join19' not in by and 'join76' not in by

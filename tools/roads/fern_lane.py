@@ -23,7 +23,9 @@ def connect(g):
           section((-10.38,77.05),(-11.31,77.64),13.95)]
     # Keep the separate 2221 margins. Distribute the drops between
     # the DEM shoulders, not through the local bank at y=56.
-    rails=np.array([[*rows[1][3:7]],[-13.15,71.59,-14.19,72.44],
+    # Start at the end of the level return. Starting one cut earlier
+    # places the first drop behind the landing along its inner edge.
+    rails=np.array([rows[-1][3:7],[-13.15,71.59,-14.19,72.44],
                     [-14.96,67.64,-16.50,68.27],[-14.71,67.52,-16.65,68.00],
                     [-17.50,62.70,-19.03,63.72],[-20.35,57.65,-21.89,58.59],
                     [-23.12,52.75,-24.52,53.88],[-24.82,49.75,-26.29,50.61]])
