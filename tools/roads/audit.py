@@ -2544,6 +2544,20 @@ def check(d):
         e=by_id[key]
         park.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
         if 'junction' in e:park.append(sh.Polygon(e['junction']))
+    forest=by_id['LN029']
+    ring=forest['paving']
+    park.append(sh.Polygon(np.asarray(ring)[:,:2]))
+    for p,q in zip(ring,np.roll(ring,-1,axis=0)):
+        v=np.array([p,q])-forest['paving_center']
+        assert np.linalg.det(v[:,:2])<0 and np.linalg.norm(np.linalg.solve(v[:,:2],v[:,2]))<.34
+    # Match the lower exposed ends beside the drain in N004 h045.
+    a=np.array(forest['rows'])
+    lips=a[a[:,7]==1][:5]
+    yaw=np.radians(23.35)
+    right,fwd=np.array([[np.cos(yaw),-np.sin(yaw)],[np.sin(yaw),np.cos(yaw)]])@(lips[:,3:5]-[336.35,299.772]).T
+    pixels=320+320*np.c_[right,37.976-lips[:,2]]/fwd[:,None]
+    assert np.max(abs(pixels-[[470,518],[351,417],[253,382],[204,354],[173,336]]))<20
+    assert max(forest['riser_m'][2:8])<.14
     assert max(ramp_grades(by_id['LN133']['rows'][1:-1]))<.23
     gate=by_id['park:gate']
     assert gate['steps']==10 and gate['exposed_left']
@@ -3536,6 +3550,8 @@ def ledger(d):
                 'w600003128':'N275 난간 뒤 B2250·B2254 사이 연결 미확인',
                 'w403807204':'N338 앞 B2403과 겹치는 부분은 별도 통로 미확인'})
     why.update({
+        'w683812578':'N004 돌담 모서리에서 지리원 2221 사이의 LN098로 돌아 join22에 연결',
+        'osm_683812578':'서쪽 w683812578과 겹침·LN098과 join22로 동쪽 연결',
         'w683812577':'서쪽 LN105·021·117·128과 동쪽 LN029는 지리원 골목 경계 우선·수관 아래 별도 길 미확인',
         'LN036':'N080·070 계단과 물길 옆 굽이로 이동·기존 중심선의 별도 통로 미확인',
         'osm_307858897':'F012·014의 벽과 비탈 및 북쪽 2221 갈림의 경계를 따름·원선 단독 통로 미확인',

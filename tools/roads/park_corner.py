@@ -24,7 +24,7 @@ def fit(g,nodes):
     # The high route past the gate starts farther east, at the wall.
     first,second=link['nodes']
     relocate(g,nodes,first,[336.73,299.66,36.49])
-    relocate(g,nodes,second,[339.65,300.38,36.30])
+    relocate(g,nodes,second,[339.65,300.38,36.47])
     front=extra('park:gate','계단')
     yard=[[335.98,300.73],[337.09,300.45],[337.34,300.57],
           [337.99,299.03],[337.04,298.77],[335.66,299.01],[335.68,300.11]]
@@ -51,7 +51,7 @@ def fit(g,nodes):
                  source='field: N004 h000/h045 gate, lower fan / ten rises and depth estimated')
     arm(west,5,[s([335.18,298.87],[335.16,300.15],36.50),
                 s([334.48,298.74],[334.37,300.19],36.49)]+west['rows'][10:],west['nodes'][1])
-    arm(link,2,[s([337.79,300.71],[338.46,299.04],36.395)],second)
+    arm(link,2,[s([337.79,300.71],[338.46,299.04],36.52)],second)
 
     # N004 h090: two public climbs divide at the projecting stone wall.
     court=[[338.05,301.13],[339.51,301.93],[340.45,301.48],[340.92,300.02],
@@ -60,23 +60,41 @@ def fit(g,nodes):
     cap(nodes,link,court,6,link['rows'])
     # Long shallow upper treads follow the wall, separated from the gate
     # by the drain. Retain the surveyed forest return beyond the bend.
-    run=[]
-    for x,y,u,v,z in [
-        (337.62,301.58,339.06,302.31,36.46),(337.19,302.03,338.62,302.68,36.62),
-        (336.83,302.40,338.22,303.02,36.79),(336.52,302.72,337.85,303.33,36.96),
-        (336.22,303.04,337.50,303.63,37.13),(335.93,303.34,337.17,303.91,37.30),
-        (335.65,303.63,336.84,304.19,37.47),(335.37,303.92,336.51,304.47,37.64),
-        (335.07,304.23,336.19,304.74,37.81),(334.77,304.55,335.85,305.02,37.99),
-        (334.44,304.89,335.48,305.34,38.17),(334.08,305.19,335.05,305.70,38.34),
-        (333.72,305.49,334.55,306.12,38.50)]:
-        run.append(s([x,y],[u,v],z,1))
+    # N004 h045: the first two exposed cross edges stand far apart.
+    # A sloping tread carries part of the rise before the next lip.
+    run=[
+        s([337.91,301.28],[339.37,302.06],36.75,1),
+        s([337.66,301.55],[339.12,302.30],36.91),
+        s([337.42,301.80],[338.85,302.50],37.19,1),
+        s([336.88,302.35],[338.27,302.98],37.46,1),
+        s([336.53,302.71],[337.85,303.32],37.66,1),
+        s([336.28,302.98],[337.56,303.57],37.82,1),
+        s([336.06,303.20],[337.31,303.79],37.97,1),
+        s([335.79,303.47],[337.00,304.05],38.08,1),
+        s([335.44,303.85],[336.59,304.40],38.18),
+        s([335.04,304.25],[336.19,304.74],38.29,1),
+        s([334.60,304.71],[335.62,305.17],38.39),
+        s([334.08,305.19],[335.05,305.70],38.46),
+        s([333.72,305.49],[334.55,306.12],38.50)]
     arm(forest,0,run+forest['rows'][12:],forest['nodes'][1])
+    forest['rows'][1][2]=36.60
+    faces=[0,0,.12,0,.125,.134,.118,.11,.112,.10,0,.10,0,0,0]
+    for a,b in zip(forest['rows'][14:],forest['rows'][15:]):
+        faces.append(round(abs(b[2]-a[2]),3) if b[7] else 0)
+    forest.update(riser_m=faces,source=forest['source']+' / N004 h045 sloped treads, upper rest estimated')
+    forest.pop('junction')
+    zs=[36.60,36.60,36.30,36.30,36.30,36.30,36.55,36.55]
+    forest.update(paving=[[x,y,z] for (x,y),z in zip(court,zs,strict=True)],
+                  paving_center=nodes[second],paving_sides=[1,3,5,7])
+    link['rows'][-2][2]=36.55
     arm(wall,2,[
         s([340.83,301.60],[341.38,300.18],36.45,1),
         s([341.21,301.71],[341.80,300.32],36.61,1),
         s([341.61,301.83],[342.22,300.47],36.77,1),
         s([342.05,301.97],[342.63,300.61],36.94,1),
         s([342.51,302.11],[343.05,300.75],37.10,1)]+wall['rows'][7:],wall['nodes'][1])
+
+    wall['rows'][1][2]=36.30
 
     # N005 h315: split the descent at the flat park access, before the
     # two bollards. Below the park the narrow lane continues downhill.
@@ -98,6 +116,7 @@ def fit(g,nodes):
         ramp.append(s([x,y],[u,v],z,1))
     arm(climb,0,ramp,second)
     cap(nodes,climb,court,4,climb['rows']+[s([339.86,299.09],[340.89,299.62],36.30)])
+    climb['rows'][-2][2]=36.30
     lower['nodes'][1]=mid
     cap(nodes,lower,entry,4,lower['rows'][:68]+[s([341.95,292.20],[343.56,292.29],34.12)])
     route=[
