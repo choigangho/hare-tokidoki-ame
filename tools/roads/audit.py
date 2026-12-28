@@ -2998,18 +2998,33 @@ def check(d):
     print('total metres',round(sum(l.length for l in lines)))
     print('estimated edges',sum(e['estimated'] for e in roads))
     print('eastern width resurvey')
+    region=survey_region()
+    omitted={key.split('.')[0] for key,reason in d['excluded'] if reason.strip()}
+    ids={e['id'] for e in roads}
+    assert {p['width_source'] for p in east['roads']}=={'estimated','gsi'}
     for mode in ['estimated','gsi']:
-        counts=[0,0,0,0]
+        counts=[0]*6
         for path in east['roads']:
             if path['width_source']!=mode:continue
             parts=[e for e in roads if e['id'].startswith(path['id']+'.')]
             if not parts:
-                counts[3]+=1
+                key=path['id']
+                trace=sh.LineString(np.asarray(path['pts'])[:,:2])
+                if not (trace & region).length:
+                    counts[3]+=1
+                elif trace.is_ring and key in omitted and key in ('osm_664379243','osm_664567547'):
+                    counts[4]+=1
+                elif key=='osm_1463673879' and 'road89:2' in ids:
+                    counts[5]+=1
+                elif key=='osm_890077612' and key in omitted:
+                    counts[5]+=1
+                else:
+                    raise AssertionError(('unaccounted eastern road',key))
             else:
                 direct=sum(e.get('measured_sections',sum(not p[8] for p in e['rows'])) for e in parts)
                 surveyed=sum(e.get('survey_sections',len(e['rows'])) for e in parts)
                 counts[0 if direct==surveyed else 1 if direct else 2]+=1
-        print(mode,'all/partial/no pairs/not represented',counts)
+        print(mode,'all/partial/no pairs/outside/perimeter/merged',counts)
 
 def pavement_index(edges):
     # Plan projection of road_lab/roads.gd. Guide strips in shared plazas
@@ -3038,9 +3053,13 @@ def pavement_gap(index,line):
     return f'{sum(g.length for g in gaps):.2f},{longest.length:.2f},{mid.x:.2f},{mid.y:.2f}'
 
 
+def survey_region():
+    return sh.box(-26,-56,380,340)|sh.box(370,100,930,640)
+
+
 def ledger(d):
     # Spatial correspondence does not prove access. Keep the residuals reviewable.
-    region=sh.box(-26,-56,380,340)|sh.box(370,100,930,640)
+    region=survey_region()
     cover=sh.union_all([sh.LineString([r[:2] for r in e['rows']]).buffer(3) for e in d['edges']])
     groups=[('lane_net',net),('road_cl',l2['road_cl']),('side_paths',l2['side_paths']),
             ('base',base['paths']),('east',east['roads'])]
@@ -3103,6 +3122,9 @@ def ledger(d):
             if tag=='side_paths' and not parts and l.within(sh.box(100,60,200,160)):
                 parts.append('첫 칸 가상 현관길·통행 근거 없음')
             assert parts,(tag,k)
+            if tag=='east' and k in ('osm_890077612','osm_1463673879'):
+                hits=pavement.query(l,predicate='intersects')
+                assert (l-sh.union_all(pavement.geometries[hits])).length<1e-6,k
             result.append(f"{tag},{r.get('id',i)},{l.length:.2f},{(l-cover).length:.2f},{pavement_gap(pavement,l)},{' / '.join(parts)}")
     return '\n'.join(result)+'\n'
 
