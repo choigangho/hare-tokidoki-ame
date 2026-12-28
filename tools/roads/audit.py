@@ -1798,6 +1798,12 @@ def check_bath_mouths(by):
     grade=np.diff(np.array(by['road45:0']['rows'])[:,:3],axis=0)
     assert np.all(abs(grade[:,2])<.48*np.linalg.norm(grade[:,:2],axis=1))
     assert by['bath-lower']['rows'][-1]==by['bath-exit']['rows'][0]
+    # N201: the stone and drain bend separately around the red house.
+    bend=np.asarray(by['bath-exit']['rows'][:-1])
+    for j in (0,3,5):
+        delta=np.diff(bend[:,j:j+2],axis=0)
+        angle=np.degrees(np.arctan2(delta[:,1],delta[:,0]))
+        assert np.all(delta>0) and max(abs(np.diff(angle)))<13
     uphill=np.array(by['road45:0']['rows'])
     descent=np.array(by['road45:1']['rows'])
     hub=np.array(by['bath-exit']['paving_center'])

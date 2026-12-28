@@ -1545,9 +1545,14 @@ def bath_mouths(edges):
     # The x=200 cut lies within the bend, not at either tangent.
     throat=section((199.87,109.785),(200.13,108.995),16.04,center=(200,109.39))
     low['rows'][-2:]=[section((199.46,109.75),(199.51,108.91),16.104),throat]
-    out['rows'][:6]=[throat,section((200.048,109.867),(200.50,109.125),15.957),
-                    section((200.202,110.00),(200.83,109.365),15.864),
-                    section((200.365,110.281),(201.04,109.597),15.778)]
+    # Keep the stone side straight a little longer past the red drain.
+    # From N201 the opposite junction is partly screened by the bend.
+    out['rows'][:8]=[throat,section((200.12,109.844),(200.52,109.068),15.957),
+                    section((200.33,109.972),(200.92,109.235),15.864),
+                    section((200.513,110.195),(201.24,109.493),15.778),
+                    section((200.68,110.483),(201.45,109.803),15.66),
+                    section((200.80,110.701),(201.60,110.017),15.56),
+                    section((200.927,110.930),(201.748,110.308),15.38)]
     low['source']=out['source']='field: N200/201 red house and stone bend, footprint clearance / estimated grade'
 
     # N203: the alley joins the continuous north-south slope. Preserve
@@ -1557,6 +1562,15 @@ def bath_mouths(edges):
     trim(south,start=5)
     # Spread the drop over the approach: otherwise two adjacent
     # gutter ends diverge by nearly half a metre at the red corner.
+    # Ease the two banks through the bend without rounding either
+    # shared mouth. The following distance profile sets the elevation.
+    controls=np.asarray(out['rows'][:-1])[:,3:7]
+    cuts=[]
+    for a,b in zip(controls,controls[1:]):
+        for t in (.25,.75):
+            p=a+t*(b-a)
+            cuts.append(section(p[:2],p[2:],0))
+    out['rows'][1:-2]=cuts[1:-1]
     approach=out['rows'][:-1]
     distance=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.array(approach)[:,:2],axis=0),axis=1))]
     for r,s in zip(approach,distance):
