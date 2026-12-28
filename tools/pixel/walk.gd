@@ -8,6 +8,31 @@ func key(down: bool) -> void:
 	e.pressed = down
 	Input.parse_input_event(e)
 
+# 영상 길(FILM)이 사람이 설 수 없는 곳, 곧 책장이나 벽 속을 지나는지 미리 본다. 카메라는 막히지 않으므로 여기서만 드러난다.
+func path(town: Control,shop: Node3D,title: String) -> int:
+	var own: Dictionary = shop.get_script().get_script_constant_map().get("FILM",{})
+	if own.is_empty():
+		return 0
+	var film = load("res://pixel/Film.gd").new()
+	var gap: float = shop.gap
+	shop.gap = 1.
+	shop.near = true
+	var from := -1.
+	var bad := 0
+	for i in int(own.take[-1][0]*15.)+1:
+		var t := i/15.
+		film.place(town,own.take,t)
+		var out: bool = not town.open(town.eye.position)
+		if out and from<0.:
+			from = t
+		if from>=0. and not out:
+			if t-from>.25:
+				print("BAD %s 영상 길이 막힌 곳을 지난다 %.1f~%.1f초"%[title,from,t])
+				bad += 1
+			from = -1.
+	shop.gap = gap
+	return bad
+
 func _init() -> void:
 	var town = load("res://pixel/Street.tscn").instantiate()
 	root.add_child(town)
@@ -20,6 +45,7 @@ func _init() -> void:
 			print("BAD %s: 가게나 WALK 가 없다"%title)
 			bad += 1
 			continue
+		bad += path(town,shop,title)
 		town.eye.position = Vector3(way[0].x,1.6,way[0].y)
 		var widest := 0.
 		for to: Vector2 in way.slice(1):

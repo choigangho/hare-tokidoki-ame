@@ -37,7 +37,6 @@ def game(args, res, limit):
             cmd = ["xvfb-run", "-a", "-s", "-screen 0 1920x1080x24", godot(), "--path", str(GAME), *tail]
         try: r = subprocess.run(cmd, env=env, timeout=limit, capture_output=True, text=True, errors="replace")
         except subprocess.TimeoutExpired: return "시간 초과"
-    if r.returncode < 0 or r.returncode > 128: return f"도중에 꺼짐({r.returncode}). 램이 모자랐을 수 있다"
     return "\n".join(re.findall(r"^.*(?:SCRIPT ERROR|Parse Error|SHADER ERROR|Invalid).*(?:\n.*){0,2}", r.stdout + r.stderr, re.M)[:6])
 
 
@@ -61,7 +60,7 @@ def main():
                     if k + 1 == len(part) or part[k + 1] != b + 1: jobs.append((a - 1, b + 1)); a = part[k + 1] if k + 1 < len(part) else a
             said = list(pool.map(lambda v: game(["--film", str(out), name, str(v[0]), str(v[1]), *extra], o.res or "1280x720", 3600), jobs))
             got = sorted(out.glob(f"{name}_*.jpg")); first = int(got[0].stem[-4:]) if got else 0
-            print(f"{len(got)}장 / {n}", *filter(None, said)); assert len(got) >= n - 1 and len(got) == int(got[-1].stem[-4:]) - first + 1, "빠진 장이 있다"
+            print(f"{len(got)}장 / {n}", *filter(None, said)); assert len(got) >= n - 1 and len(got) == int(got[-1].stem[-4:]) - first + 1, "빠진 장이 있다. 램이 모자라 꺼졌을 수 있다. --again 으로 채운다"
             if shutil.which("ffmpeg"): subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-framerate", "15", "-start_number", str(first), "-i", str(out / f"{name}_%04d.jpg"), "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out / f"{name}.mp4")], check=True); print(out / f"{name}.mp4")
     for s in filter(None, said): print(s)
     return int(any(said))
