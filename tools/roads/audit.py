@@ -2288,6 +2288,19 @@ def check_ridge_steps(by):
     assert np.max(np.abs(np.diff(stair[:,2])))<.18
     assert sum(np.linalg.norm(np.diff(stair[5:97,:2],axis=0),axis=1)>.72)==5
     assert not np.any(stair[97:100,7]) and np.all(stair[100:112,7])
+    # N243 315° down 25°. Project the wall and pipe ends independently.
+    marks=np.array([[228,567,474,576],[236,495,461,503],[245,440,449,446],
+                    [251,392,436,398],[257,355,425,361],[263,320,419,324],
+                    [271,288,414,291],[275,260,414,263],[279,233,411,237],
+                    [282,212,409,216],[284,193,410,196],[287,179,408,181]])
+    yaw,pitch=np.radians([313.05,-25])
+    for col,ref in [(5,marks[:,:2]),(3,marks[:,2:])]:
+        x,y=(stair[100:112,col:col+2][::-1]-[129.472,97.399]).T
+        z=stair[99:111,2][::-1]-29.139
+        f=x*np.sin(yaw)+y*np.cos(yaw)
+        depth=f*np.cos(pitch)+z*np.sin(pitch)
+        pos=np.vstack((x*np.cos(yaw)-y*np.sin(yaw),f*np.sin(pitch)-z*np.cos(pitch)))
+        assert np.max(abs(320+320*(pos/depth).T-ref))<4
 
 
 def check_west_turn(by):
