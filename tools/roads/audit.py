@@ -92,6 +92,13 @@ def check_hairpin(by):
         start=int(e['id']=='gsi_rdcl_92.0:0')
         p=sh.union_all(bands(e)[start:])
         assert floor.covers(p),e['id']
+    lower=np.array(by['gsi_rdcl_29.0:1']['rows'])
+    check_tread_skew(lower,35)
+    # The lower footpath passes around the shallow bend below the road.
+    turn=lower[(lower[:,3]>=443.269)&(lower[:,3]<=447.343)]
+    assert len(turn)==3 and not turn[1:,7].any()
+    delta=np.diff(turn[:,:3],axis=0)
+    assert np.all(abs(delta[:,2])<.12*np.linalg.norm(delta[:,:2],axis=1))
     for key in ('ridge29:west','ridge29:upper','gsi_rdcl_29.0:1'):
         r=np.array(by[key]['rows'])
         mask=r[1:,7]==1
