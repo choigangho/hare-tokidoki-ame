@@ -404,7 +404,7 @@ func roof() -> void:
 	for x: float in [-28.4,-20.7,-16.3,-9.9,-4.1,1.4,6.4,11.4,16.4,22.4,27.,32.5,38.4]:
 		crate("post","post",Vector3(x,0,NORTH+.3),.22,0.,false,Vector2(.22,6.9))
 		solid.append(Rect2(x-.3,NORTH-.1,.6,.8))
-	for x: float in [-28.4,-20.7,-16.7,-11.5,-4.5,.3,8.8,14.8,20.3,25.3,32.3]:
+	for x: float in [-28.4,-20.3,-16.7,-11.5,-4.5,.3,8.8,14.8,20.3,25.3,32.3]:
 		crate("post","post",Vector3(x,0,SOUTH-.3),.22,0.,false,Vector2(.22,6.9))
 		solid.append(Rect2(x-.3,SOUTH-.7,.6,.8))
 	# 가운데 매단 안내판과 시계
@@ -683,7 +683,8 @@ func play(node: MeshInstance3D,clip: String,since := -1.) -> void:
 # 보는 자리에 맞춰 여러 방향으로 그려 둔 그림 가운데 하나를 고르고, 동작을 한 칸씩 넘긴다.
 func pose(node: MeshInstance3D,now: float) -> void:
 	var c: Array = people.clips[node.get_meta("clip")]
-	var to := eye.position-node.global_position
+	# 거울 속에 비친 사람은 거울 뒤의 눈(from)에 맞춘다.
+	var to: Vector3 = node.get_meta("from",eye.position)-node.global_position
 	var yaw := atan2(to.x,to.z)
 	node.global_rotation = Vector3(0,yaw,0)
 	var facing: float = node.get_meta("heading")+(node.get_parent() as Node3D).global_rotation.y

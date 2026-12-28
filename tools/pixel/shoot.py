@@ -2,7 +2,7 @@
     python3 tools/pixel/shoot.py still 폴더 "이름:눈x,y,z:보는x,y,z:각:문0~1:펼침0~1:시각:가게" …   여러 장은 나란히(--jobs)
     python3 tools/pixel/shoot.py film 폴더 가게이름      가게 파일의 FILM 을 따라 걷는 영상(mp4)
     python3 tools/pixel/shoot.py walk 가게이름 …         가게 파일의 WALK 를 자판으로 걸어 들어갔다 나온다(그림 없음)
---res 960x540, --jobs 3(한 벌이 램 2GB 안팎), 그 밖의 인자(--rough 같은 것)는 게임에 그대로 넘긴다."""
+--res 960x540, --jobs 3(한 벌이 램 3GB 안팎), 그 밖의 인자(--rough 같은 것)는 게임에 그대로 넘긴다."""
 import argparse, os, re, shutil, socket, subprocess, sys, threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -43,7 +43,7 @@ def game(args, res, limit):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("what", choices=("still", "film", "walk")); p.add_argument("args", nargs="+"); p.add_argument("--res"); p.add_argument("--jobs", type=int, default=3)
-    o, extra = p.parse_known_args()
+    o, extra = p.parse_known_intermixed_args()
     if o.what == "walk":
         return subprocess.run([godot(), "--headless", "--fixed-fps", "60", "--path", str(GAME), "--script", str(ROOT / "tools/pixel/walk.gd"), "--", *o.args], timeout=600).returncode
     out = Path(o.args[0]).resolve(); out.mkdir(parents=True, exist_ok=True)

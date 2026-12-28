@@ -11,10 +11,10 @@ from people import C, Figure, S_, V, keys, walk
 from ramen import T, plank
 from uta import rub
 
-for names, how in (("front side", (.40, .95, .80)), ("wall left back", (.42, 1.0, .85)), ("floor oak drawers", (.38, .92, .80)), ("blue", (.40, .92, .85)), ("shelf", (.12, .95, .85)), ("base mosaic", (.40, .85, .6)), ("ceil", (.5, .9, .8)), ("board", (.15, .98, .85)), ("curtain", (.3, .9, .8))):
+for names, how in (("front side", (.40, .95, .80)), ("wall left back", (.55, .93, 1.0)), ("floor oak drawers", (.38, .92, .80)), ("blue", (.40, .92, .85)), ("shelf", (.12, .95, .85)), ("base mosaic", (.40, .85, .6)), ("ceil", (.5, .9, .8)), ("board", (.15, .98, .85)), ("curtain", (.3, .9, .8))):
     for n in names.split(): HUSH["yo_" + n] = how
 
-WOOL = ("k2", "k3", "b1", "b2", "s2", "s3", "w3", "g2", "v2", "b1", "s1", "w2", "r1", "s4")
+WOOL = ("k2", "k3", "b1", "b2", "s2", "s3", "w3", "g2", "b2", "b1", "s1", "w2", "r1", "s4", "w4")
 
 
 def blue(c, x, y, w, h, down=True):
@@ -53,7 +53,7 @@ def front():
     for x in (0, 90): c.rect(x, 16, 6, 131, "s5"); c.edge(x, 14, 6, 133, "s6", "s2", T); [c.rect(x + 1.6 + q * 1.4, 26, T, 100, "s3") for q in range(3)]; c.rect(x - .5, 14, 7, 3, "s4"); c.edge(x, 14, 6, 3, "s6", "s2", T)
     c.ring(48, 14.6, 5.4, "s4", "s5", None, .8); c.line(45.4, 17.6, 50.2, 11.2, "s2", None, T * 2); c.line(50.6, 17.6, 45.8, 11.2, "s2", None, T * 2); c.ring(45, 17.8, 1.1, "s2", None, None, T * 2); c.ring(51, 17.8, 1.1, "s2", None, None, T * 2)      # 가위를 돋운 둥근 장식
     c.edge(9, 30, 78, 19, "s3", "s6", T * 2); c.edge(10.4, 31.4, 75.2, 16.2, "s6", "s3", T)
-    c.text("はなむら", 38, 39.6, 11, "b1", None, "min", under="s6"); c.text("洋服店", 72, 41, 6.4, "b1", None, "min", under="s6")
+    c.fade(9, 30, 78, 6, -1, .8, 0)
     c.rect(0, 52, 96, 3.4, "s4"); c.rect(0, 52, 96, T * 2, "s6"); c.rect(0, 55.4, 96, .8, "s2"); [c.rect(3 + q * 4, 53.6, 1.8, 1.8, "s5") for q in range(23)]; c.fade(0, 56, 96, 7, -1, 1, 0)
     for x, n in ((22, 40), (80, 26)):
         y = 26.
@@ -70,6 +70,14 @@ def front():
     c.save("yo_front")
 
 
+def board():
+    """간판벽에 덧댄 짙푸른 나무 간판. 금박은 군데군데 벗겨졌다."""
+    c = Canvas(76, 17, "b1", 511); plank(c, 0, 0, 76, 17, "b", 1, 8.5, False); c.edge(0, 0, 76, 17, "b3", "k1", T * 2); c.edge(1.6, 1.6, 72.8, 13.8, "o2", "o2", T)
+    c.text("はなむら", 27, 8.4, 11, "o4", 26, "min", under="k1"); c.text("洋服店", 60, 9.4, 7, "o4", 26, "min", under="k1")
+    for _ in range(150): c.shift(c.d.uniform(4, 72), c.d.uniform(3, 14), c.d.uniform(.3, .9), T, -1)
+    c.drips(0, 0, 76, 14, 8); c.save("yo_sign")
+
+
 def tiles_(c, x, y, w, h):
     """손바닥만 한 청회색 유약 타일. 몇 장은 이가 나갔다."""
     c.rect(x, y, w, h, "k2")
@@ -83,9 +91,9 @@ def outside():
     c = Canvas(256, 116, "s4", 502)      # 골목 쪽 옆벽: 아래는 널, 위는 색 바랜 함석
     from parts import tin, uprights
     tin(c, 0, 0, 256, 64, "s", 2); plank(c, 0, 64, 256, 52, "w", 2, 7); c.rect(0, 62, 256, 2, "w4"); c.rect(0, 62, 256, T, "w5"); c.rect(0, 64, 256, T * 2, "k1")
-    for x in (3, 60, 148, 252): c.rect(x - 2, 0, 3.6, 116, "w3"); c.rect(x - 2, 0, T, 116, "w5"); c.rect(x + 1.2, 0, T, 116, "k1")
-    x, y = 96, 46; c.rect(x - 2, y - 2, 42, 36, "b2"); c.edge(x - 2, y - 2, 42, 36, "b4", "b0", T)      # 젖빛 유리창
-    for i in range(3): c.rect(x + i * 12.7, y, 12, 32, "s5", 90); c.fade(x + i * 12.7, y, 12, 32, -1, .7, 0); c.rect(x + i * 12.7, y + 16, 12, .8, "b2")
+    for x in (3, 60, 122, 192, 252): c.rect(x - 2, 0, 3.6, 116, "w3"); c.rect(x - 2, 0, T, 116, "w5"); c.rect(x + 1.2, 0, T, 116, "k1")
+    x, y = 136, 46; c.rect(x - 2, y - 2, 42, 36, "b2"); c.edge(x - 2, y - 2, 42, 36, "b4", "b0", T)      # 젖빛 유리창
+    for i in range(3): c.rect(x + i * 12.7, y, 12, 32, "w6", 100); c.fade(x + i * 12.7, y, 12, 32, -1, .7, 0); c.rect(x + i * 12.7, y + 16, 12, .8, "b2")
     c.rect(x - 3, y + 33, 44, 1.6, "b3"); c.fade(0, 100, 256, 16, -1, 0, .9); c.drips(0, 0, 256, 60, 40); c.save("yo_side")
     c = Canvas(24, 80, "b2", 503); blue(c, 0, 0, 24, 80); panel(c, 3, 4, 18, 34); panel(c, 3, 42, 18, 34); c.rect(7, 12, 10, 14, "o2"); c.edge(7, 12, 10, 14, "o4", "o0", T); [c.text(a, 12, b, 2.6, "k1", None, "min") for a, b in (("御誂", 15.4), ("仕立直し", 19), ("寸法承", 22.6))]; c.save("yo_blue")
     c = Canvas(24, 17, "b2", 504); tiles_(c, 0, 3, 24, 14); c.rect(0, 0, 24, 3, "b3"); c.rect(0, 0, 24, T, "b5"); c.save("yo_base")
@@ -97,8 +105,9 @@ def outside():
     blue(c, 0, 0, 27, 66); c.rect(4, 4, 19, 40, None); c.edge(3, 3, 21, 42, "b0", "b4", T); panel(c, 4, 48, 19, 13); c.rect(4, 14, 19, .9, "b2"); c.rect(4, 14, 19, T, "b4")
     c.rect(22.8, 26, 2.2, 13, "o2"); c.edge(22.8, 26, 2.2, 13, "o5", "o0", T); c.rect(20, 31, 4, 1.2, "o3"); c.rect(20, 31, 4, T, "o5"); c.rect(2, 62, 23, 2.4, "o2"); c.rect(2, 62, 23, T, "o4"); rub(c, 23, 40, 2, 5, 40); c.save("yo_door")
     c = Canvas(19, 11, None, 507); c.rect(0, 0, 19, 11, "w4"); c.edge(0, 0, 19, 11, "w6", "w2", T); c.text("営業中", 9.5, 5.4, 5, "k1", None, "min"); c.save("yo_open")
-    c = Canvas(46, 14, None, 508)        # 유리에 붙인 금박 글자
-    c.text("テーラー", 23, 5, 8, "o4", 70, "min", under="o1"); c.rect(5, 10.6, 36, T, "o3", 40); c.text("紳士服御仕立", 23, 12.4, 2.8, "o4", 50, "min"); c.save("yo_gilt")
+    c = Canvas(50, 13, None, 508)        # 진열창 윗칸마다 한 글자씩 붙인 금박
+    for q, ch in enumerate("テーラー"): c.text(ch, (6.2, 18.9, 31.3, 43.6)[q], 6.4, 8.4, "o4", 60, "min", under="k1")
+    c.save("yo_gilt")
     c = Canvas(18, 27, None, 509)        # 골목 모퉁이에 매단 쇠가위
     for s in (-1, 1): c.line(9 + s * 3.4, 25, 9 - s * 1.6, 9, "k2", None, 1.2); c.line(9 - s * 1.6, 9, 9 - s * .2, 1, "k3", None, .9); c.ring(9 + s * 4, 22.6, 3.4, "k3", None, None, 1.2)
     c.ring(9, 12.6, 1, "s4", "k2"); c.outline("k0"); c.save("yo_shears")
@@ -107,7 +116,7 @@ def outside():
 
 def room():
     def plaster(c, w, h, x=0):
-        c.rect(x, 0, w, h, "s5"); [c.shift(x + c.d.uniform(0, w - 4), c.d.uniform(0, h), c.d.uniform(1, 7), T, c.d.choice([-1, 1, 1])) for _ in range(int(w * 5))]; c.rect(x, 0, w, 2, "w4"); c.rect(x, 0, w, T, "w5"); c.rect(x, 2, w, T, "w2"); c.fade(x, 2, w, 14, -1, .6, 0)
+        c.rect(x, 0, w, h, "w6"); [c.shift(x + c.d.uniform(0, w - 2), c.d.uniform(0, h), c.d.uniform(.4, 1.8), T, -1) for _ in range(int(w * 4))]; c.rect(x, 0, w, 2, "w4"); c.rect(x, 0, w, T, "w5"); c.rect(x, 2, w, T, "w2"); c.fade(x, 2, w, 14, -1, .6, 0)
         y = h - 31; c.rect(x, y, w, 31, "w4"); plank(c, x, y, w, 31, "w", 4, 8); c.rect(x, y - 1, w, 2, "w5"); c.rect(x, y - 1, w, T, "w6"); c.rect(x, y + 1, w, T, "w2"); c.rect(x, h - 4, w, 4, "w3"); c.rect(x, h - 4, w, T, "w5"); c.fade(x, h - 8, w, 8, -1, 0, .6); c.drips(x, 3, w, int(w / 6), 8)
     H = 94; c = Canvas(188, H, "s5", 520); plaster(c, 188, H)
     x, y = 56, 24; c.rect(x - 2, y - 2, 42, 36, "w4"); c.edge(x - 2, y - 2, 42, 36, "w6", "w2", T)      # 골목으로 난 젖빛 창. 저녁빛이 푸르스름하게 밴다.
@@ -155,9 +164,9 @@ def things():
     for a, b, w, h in ((4.6, 14, 9.6, 17), (15.6, 15, 7, 15)):      # 누런 형지
         for j in range(int(h * 3)): q = 1.6 * math.sin(j / h * .9) ** 2; c.rect(a + q, b + j * T, w - q * 1.6, T, "w6")
         c.edge(a + 1, b + 1, w - 2.6, h - 2, "o3", "o3", T); c.rect(a + w * .4, b + 3, T, h - 6, "k2"); c.ring(a + w * .4, b + h * .6, .8, "k2", None, None, T); c.rect(a + 2, b + h - 1, w - 4, .8, "s4")
-    for a, b, d, e in ((4, 37, 21, 36), (6, 40, 6.6, 53), (6.6, 53, 20, 51), (21, 36, 22, 50)): c.line(a, b, d, e, "s6", None, T)
+    for a, b, d, e in ((4, 37, 21, 36), (6, 40, 6.6, 53), (6.6, 53, 20, 51), (21, 36, 22, 50)): c.line(a, b, d, e, "s5", None, T)
     c.rect(1.4, 57.6, 24, 1.7, "o3"); c.rect(1.4, 57.6, 24, T, "o5"); [c.rect(1.8 + q, 58, T, .9 if q % 5 == 0 else .5, "k1") for q in range(24)]
-    for s in (-1, 1): c.line(8, 64, 16, 64 + s * 1.3, "s5", None, T * 3); c.ring(6, 64 + s * 1.7, 1.7, "k2", None, None, T * 2)      # 재단 가위
+    for s in (-1, 1): c.line(8, 64, 15, 64 + s * .8, "s4", None, T * 2); c.ring(6, 64 + s * 1.7, 1.7, "k2", None, None, T * 2)      # 재단 가위
     c.ring(20, 63, 2.6, "r2", "r3"); [c.rect(18.4 + c.d.uniform(0, 3), 61.4 + c.d.uniform(0, 3), T, T, c.d.choice(["s6", "o5", "b4"])) for _ in range(12)]      # 바늘방석
     c.rect(21, 67.4, 3, 1.4, "s6"); c.rect(3, 4, 11, 4, "g2"); c.edge(3, 4, 11, 4, "g4", "g0", T); [c.ring(18 + q * 2.6, 5.6, 1, k, k) for q, k in enumerate(("r3", "b3", "o3"))]; rub(c, 1.4, 36, 1, 26, 120); c.save("yo_board")
     c = Canvas(9, 6, None, 541); c.turned(3.8, 2.6, [(0, 2.4), (.5, 3), (2.6, 3.6)], "s", 2.4); c.rect(.4, 4.8, 7.4, .9, "s4"); c.rect(1, .4, 5.4, 1.1, "w4"); c.rect(1, .4, 5.4, T, "w6"); c.rect(1.4, 1.4, .8, 1.6, "s3"); c.rect(5.2, 1.4, .8, 1.6, "s3"); c.save("yo_iron")
@@ -186,11 +195,11 @@ def things():
         for j in range(4 * 3, 30 * 3): y = j * T; v = (y - 4) / 26; a = 8.5 - 7.6 * min(1, .35 + v * 6) + .5 * math.sin(v * 5); weave(c, a, y, (8.5 - a) * 2, T, k, 0)
         weave(c, 1.6, 6, 13.8, 24, k, (2, 1, 3, 2, 0)[n]); [c.shift(x, 9, T * 2, 21, -1) for x in (4, 12.6)]; c.line(8.5, 14, 5.6, 4.6, "k0", None, T * 2); c.line(8.5, 14, 11.4, 4.6, "k0", None, T * 2); c.rect(7.5, 4.4, 2, 6, "s6"); c.rect(8.2, 5, .7, 6, ("r2", "b3", "o2", "g3", "k3")[n]); c.rect(8.4, 14, T, 16, "k0"); [c.rect(8.9, y, T * 2, T * 2, "k0") for y in (15, 19)]; c.rect(11, 11, 2, T, "s6"); c.shift(1.6, 6, T, 24, 1); c.save(f"yo_suit{n}")
     c = Canvas(40, 34, None, 566); x = 0.     # 옷걸이대를 옆에서 본 소매들
-    while x < 37: w = c.d.uniform(3., 4.4); k = c.d.choice(WOOL); y = c.d.uniform(2, 3.4); h = 34 - y - c.d.uniform(0, 5); weave(c, x, y + 1, w, h, k, c.d.choice([0, 1, 2])); c.rect(x + .6, y, w - 1.4, 1.2, k); c.shift(x, y + 1, T, h, 1); c.shift(x + w - T * 3, y + 1, T * 3, h, -1); [c.rect(x + 1.2, y + h - 3 - q * 1.2, T, T, "s5") for q in range(3)]; x += w + .1
+    while x < 37: w = c.d.uniform(3., 4.4); k = c.d.choice(WOOL); y = c.d.uniform(2, 3.4); h = 34 - y - c.d.uniform(0, 5); weave(c, x, y + 1, w, h, k, c.d.choice([0, 0, 0, 1])); c.rect(x + .6, y, w - 1.4, 1.2, k); c.shift(x, y + 1, T, h, 1); c.shift(x + w - T * 3, y + 1, T * 3, h, -1); [c.rect(x + 1.2, y + h - 3 - q * 1.2, T, T, "s5") for q in range(3)]; x += w + .1
     c.save("yo_sleeves")
     c = Canvas(56, 60, None, 570)        # 거울 위의 세월: 가장자리로 번진 검은 점과 손자국
-    for _ in range(900):
-        s = c.d.randrange(4); d = abs(c.d.gauss(0, 1.1)); p = c.d.random(); x, y = ((d, p * 60), (56 - d, p * 60), (p * 56, d), (p * 56, 60 - d))[s]; c.rect(x, y, T, T * c.d.choice([1, 1, 2]), c.d.choice(["k2", "w2", "s3"]))
+    for _ in range(420):
+        s = c.d.randrange(4); d = abs(c.d.gauss(0, .8)); p = c.d.random(); x, y = ((d, p * 60), (56 - d, p * 60), (p * 56, d), (p * 56, 60 - d))[s]; c.rect(x, y, T, T * c.d.choice([1, 1, 2]), c.d.choice(["k2", "w2", "s3"]))
     c.save("yo_foxing")
     c = Canvas(12, 11, None, 571); c.rect(5.4, 0, 1.2, 1.4, "o3"); c.turned(6, 1.2, [(0, 1.3), (.8, 1.8), (1.4, 3), (6, 5.6), (6.8, 5.7)], "s", 5.4, 175); c.rect(.4, 7.6, 11.2, T * 2, "s6", 220); c.ring(6, 8.2, 1.5, "o5", "o5", 235); c.save("yo_lamp", 0)
     c = Canvas(20, 20, None, 572); c.ring(10, 10, 9.6, "w3", "w4"); [c.ring(10, 10, r, "w5", None, None, T) for r in (8, 5.4, 3)]; rub(c, 10, 10, 6, 6, 120); c.save("yo_step")
@@ -199,6 +208,24 @@ def things():
     weave(c, 0, 0, 34, 6, "g2", 3); [c.shift(0, y, 34, T, s) for y, s in ((0, 1), (T, 1), (4.6, -1), (5, -1), (5.4, -2))]; c.rect(24, 1, 3, 4, "s6"); c.rect(24.6, 2, 1.8, T, "k1"); c.save("yo_bolt")
     c = Canvas(6, 6, None, 575); c.ring(3, 3, 2.7, "g3", "g2"); c.ring(3, 3, 1.8, "g1", None, None, T); c.ring(3, 3, .9, "w5", "w4"); c.save("yo_bolt_end")
     c = Canvas(7, 7, None, 576); c.turned(3.5, 1, [(0, .6), (.8, 1.4), (3, 1.9), (4, 2.9), (4.4, 3)], "o", 3, None, 1.6); c.rect(3.2, 5.6, .7, 1, "o1"); c.save("yo_bell")
+
+
+def small():
+    c = Canvas(28, 20, "w3", 580)        # 실패걸이: 색실이 층층이 꽂혀 있다
+    plank(c, 0, 0, 28, 20, "w", 3, 7); c.edge(0, 0, 28, 20, "w5", "w1", T)
+    for j in range(3):
+        c.rect(1, 6 + j * 6.2, 26, .8, "w5"); c.rect(1, 6.8 + j * 6.2, 26, T, "w1")
+        for i in range(9):
+            if c.d.random() < .12: c.rect(3 + i * 2.8, 3.4 + j * 6.2, T, 2.6, "s4"); continue
+            k = c.d.choice(["k2", "k3", "b1", "b3", "s5", "s6", "w4", "g3", "r2", "o3", "v2"]); x, y = 2 + i * 2.8, 2.2 + j * 6.2; c.rect(x, y, 2, 3.6, k); c.rect(x, y, T, 3.6, k); c.shift(x + T, y, T, 3.6, 1); c.shift(x + 1.6, y, T, 3.6, -1); c.rect(x - .2, y, 2.4, T, "w5"); c.rect(x - .2, y + 3.4, 2.4, T, "w4")
+    c.save("yo_spools")
+    c = Canvas(16, 14, None, 581)        # 자투리 천이 넘치는 광주리
+    for _ in range(26): c.rect(c.d.uniform(1.4, 11), c.d.uniform(.6, 4), c.d.uniform(1.4, 4), c.d.uniform(.8, 2.2), c.d.choice(WOOL + ("s6", "w5")))
+    for j in range(10 * 3):
+        y = 4 + j * T; a = 1 + j * .025; [c.rect(a + i * 1.2, y, 1.2, T, "o2" if (i + j // 2) % 2 else "w3") for i in range(int((16 - a * 2) / 1.2))]
+    c.rect(.6, 3.8, 14.8, .9, "o3"); c.rect(.6, 3.8, 14.8, T, "o4"); c.save("yo_basket")
+    c = Canvas(12, 16, "s6", 582)        # 벽에 핀으로 꽂은 치수표
+    c.edge(0, 0, 12, 16, "s6", "s3", T); c.text("寸法", 6, 2.4, 2.6, "k2", None, "min"); [c.rect(1.4, 4.6 + q * 1.5, 9.2, T, "s4") for q in range(8)]; [c.rect(5 + (q % 2) * .6, 4. + q * 1.5, c.d.uniform(1.6, 4.4), T, "b1") for q in range(7)]; c.rect(5.6, .3, .7, .7, "r3"); c.save("yo_sizes")
 
 
 def across():
@@ -248,7 +275,7 @@ def torso_baste(yaw): return dummy(yaw, 1)
 
 
 CAST = {
-    "cutter": dict(colors=C("cfa07e", "b8b4ae", "dcdad2", "3c3a40", "2a2224", over="4a4650", trim="4a4650", tapeline="e0c070"), top="shirt", low="pants", over="apron", hair="side", sleeve="roll", old=1, glasses="4a4038", tall=.96, seed=12),
+    "cutter": dict(colors=C("c08f6e", "6e6a68", "c9c6bc", "3c3a40", "2a2224", over="4a4650", trim="4a4650", tapeline="e0c070"), top="shirt", low="pants", over="apron", hair="side", sleeve="roll", old=1, glasses="4a4038", tall=.96, seed=12),
     "sewer": dict(colors=C("dfae8c", "6a625e", "9a8f98", "4a4650", "3a2e2c", over="6b7a78", trim="6b7a78"), top="knit", low="pants", over="apron", hair="bun", fem=True, tall=.92, glasses="6a4a3a", seed=13),
     "guest": dict(colors=C("dba582", "2a2220", "e4e6e8", "3c4048", "221c22", over="6a6458"), top="shirt", low="pants", over="jacket", hair="side", seed=14),
     "me": dict(colors=C("dba582", "221c1e", "5a5650", "3a3a40", "2a2224", over="37424c"), top="knit", low="pants", over="coat", hair="mess", seed=15),
@@ -260,4 +287,4 @@ CLIPS = {
 }
 
 
-def draw(): front(); outside(); room(); shelf(); things(); across()
+def draw(): front(); board(); outside(); room(); shelf(); things(); small(); across()
