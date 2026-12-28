@@ -4377,6 +4377,18 @@ def check_map_edges(data,cache=None):
             if not cuts:continue
             pts=sh.points(np.array(cuts).reshape(-1,2))
             assert max(sh.distance(pts,index.geometries[index.nearest(pts)]))<=.01,e['id']
+        # At the hairpin, a stair endpoint cannot borrow the edge of
+        # the higher service road even where their banks nearly touch.
+        for code,counts in [('2221',{'gsi_rdcl_29.0:1':106}),
+                            ('2201',{'osm_160609401.0:west':17,'osm_160609401.0:bay':4,
+                                     'osm_160609401.0:2':18})]:
+            layer=sh.STRtree([sh.LineString(line) for line in sources[-1][code] if len(line)>1])
+            for key,count in counts.items():
+                edge=next(e for e in data['edges'] if e['id']==key)
+                cuts=[r[3:7] for r in edge['rows'] if not r[8]]
+                assert len(cuts)>=count and edge['estimated'],key
+                pts=sh.points(np.array(cuts).reshape(-1,2))
+                assert max(sh.distance(pts,layer.geometries[layer.nearest(pts)]))<=.01,key
         bank=[e for e in data['edges'] if e['id'] in ('osm_403817511.0:1','osm_403817511.0:2')]
         cuts=np.unique([r[3:7] for e in bank for r in e['rows'] if not r[8]],axis=0)
         margins=next(l for l in sources[-1]['2221'] if [581.912,269.606] in l)

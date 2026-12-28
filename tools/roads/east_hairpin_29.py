@@ -202,6 +202,13 @@ def fit(g,nodes):
     for e in (run,road):
         e['rows']=[e['rows'][0]]+bend(e['rows'][1:-1])+[e['rows'][-1]]
 
+    # The upper road follows 2201, the descending stair follows 2221.
+    # Only test their final sections, after corner rounding. Keep the
+    # common mouth (where both line classes meet) and guides estimated.
+    for edge in (run,apron,road):
+        g.mark_paired_margins(edge['rows'][1:-1])
+    g.mark_paired_margins(down['rows'][2:-1])
+
     # A separate lower landing. The upper road is over six metres above
     # it here; neither branch gets a shortcut up the bank.
     lower,across,neck=by['gsi_rdcl_38.0'],by['gsi_rdcl_92.0:0'],by['join97']
