@@ -38,11 +38,12 @@ def shell():
 # ---- 사진 속 사람. 바랜 갈색 한 벌로만 그린다
 def bust(c, x, y, s, hair="k1", top="w2", kind="", skin="o5"):
     """x, y 는 턱의 자리, s 는 머리 반지름"""
+    if "h" in kind: c.ring(x, y - s * 1.15, s * 1.45, "s6", "s4")      # 신부의 솜모자. 얼굴 뒤로 둘러 얼굴을 가리지 않는다
     c.rect(x - s * .4, y - s * .2, s * .8, s * .9, "o4"); c.ring(x, y + s * 2.4, s * 1.9, top, top); c.rect(x - s * 1.9, y + s * 2.4, s * 3.8, 20, top); c.ring(x, y - s * .8, s, skin, skin)
     c.rect(x - s * .5, y - s * .85, S6 * 2, S6 * 2, "k1"); c.rect(x + s * .3, y - s * .85, S6 * 2, S6 * 2, "k1"); c.rect(x - s * .25, y - s * .25, s * .5, S6, "r2")
     c.rect(x - s, y - s * 1.9, s * 2, s * .75, hair); c.rect(x - s * 1.1, y - s * 1.6, s * .3, s * (1.9 if "l" in kind else .9), hair); c.rect(x + s * .8, y - s * 1.6, s * .3, s * (1.9 if "l" in kind else .9), hair)
     if "v" in kind: c.line(x - s * .7, y + s * .5, x, y + s * 1.8, "s6", None, S6 * 3); c.line(x + s * .7, y + s * .5, x, y + s * 1.8, "s6", None, S6 * 3)
-    if "h" in kind: c.ring(x, y - s * 1.7, s * 1.15, "s6", "s6"); c.rect(x - s * 1.2, y - s * 1.2, s * 2.4, s * .5, "s6")      # 신부의 솜모자
+    if "h" in kind: c.rect(x - s * 1.0, y - s * 2.2, s * 2., s * .75, "s6"); c.rect(x - s * .25, y - s * .3, s * .5, S6 * 1.5, "r2")      # 모자 앞섶. 앞머리가 조금 보인다
     if "t" in kind: c.rect(x - S6 * 2, y + s * .7, S6 * 4, s * 1.6, "k1")
     if "b" in kind: c.ring(x - s * .9, y - s * 2, s * .4, "r3", "r3"); c.ring(x + s * .9, y - s * 2, s * .4, "r3", "r3")
 def portraits():

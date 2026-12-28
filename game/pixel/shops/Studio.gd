@@ -450,7 +450,16 @@ func parlour(_node: Node3D) -> void:
 	lamp_(Vector3(-1.70,2.12,-4.72),LID,.9,2.4)
 	lamp_(Vector3(1.40,2.20,-1.45),LID,.9,2.6)
 	town.lamp(Vector3(2.5,F2+1.,-4.6),"ffd6a0",.7,2.8)
-	town.lamp(Vector3(-1.02,1.95,-.45),"ffc884",.5,2.2)
+	town.lamp(Vector3(-1.02,1.95,-.45),"ffc884",1.5,2.4)
+	# 진열창 사진에 해가 바로 닿으면 얼굴이 하얗게 날아간다. 보이지 않는 가림판이 사진 몫의 햇살만 막는다
+	var blind := MeshInstance3D.new()
+	blind.name = "blind"
+	var board := BoxMesh.new()
+	board.size = Vector3(2.50,1.62,.02)
+	blind.mesh = board
+	blind.position = Vector3(-1.68,1.28,.30)
+	blind.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	town.stage.add_child(blind)
 	ray = beam(Vector3(-4.6,4.4,4.6),Vector3(-.6,.4,-2.9),12.,8.,ROOM,ROOM)
 
 # ---- 위층: 유리 지붕 밑의 사진방
