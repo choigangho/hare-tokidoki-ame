@@ -2527,7 +2527,18 @@ def check(d):
         assert corner[2]==h and not corner[7]
         assert all(by_id[k]['rows'][0][:3]==corner[:3] for k in keys)
     assert turn['rows'][-3][2]==turn['rows'][-2][2]==32.55
-    assert np.flatnonzero(np.array(by_id['LN106:rise']['rows'])[:,7]).tolist()==[2,3,4]
+    toe=np.array(by_id['LN106:rise']['rows'])
+    assert np.flatnonzero(toe[:,7]).tolist()==[2,3]
+    assert np.all(np.diff(toe[3:,2])>0)
+    # N022 225/-25. Constrain the two visible ends at the wall,
+    # not the unobserved heights and left ends independently.
+    yaw,pitch=np.radians([58.,25.])
+    x,y=toe[2:4,5:7].T-np.array([[298.26],[261.32]])
+    h=30.09-toe[2:4,2]
+    f=x*np.sin(yaw)+y*np.cos(yaw)
+    depth=f*np.cos(pitch)+h*np.sin(pitch)
+    uv=np.array([x*np.cos(yaw)-y*np.sin(yaw),h*np.cos(pitch)-f*np.sin(pitch)])
+    assert min(depth)>0 and np.max(abs(320+320*uv/depth-[[432,365],[557,456]]))<7
     assert min(r[0] for r in turn['rows'])<290.7
     assert not any(r[7] for r in turn['rows'][:10])
     # Preserve the surveyed west corner and the taper of the upper run.
@@ -2574,7 +2585,7 @@ def check(d):
         assert np.max(np.abs(np.diff(angle)))<np.deg2rad(30)
     assert rest.geom_type=='Polygon' and not rest.interiors
     assert abs(sum(sh.area(parts))-rest.area)<1e-6
-    assert by_id['LN106']['steps']==3 and by_id['LN106:rise']['steps']==3
+    assert by_id['LN106']['steps']==3 and by_id['LN106:rise']['steps']==2
     joint=by_id['LN106']['rows'][-1]
     assert joint[2]==30.32 and by_id['LN106:rise']['rows'][-1][:7]==joint[:3]+joint[5:7]+joint[3:5]
     panels=[sh.Polygon(by_id[k]['junction']) for k in ('LN004','LN028')]

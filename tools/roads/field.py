@@ -466,7 +466,7 @@ def shrine_return(g):
     # Sections follow opposing 2221 margins. The visible pavement at the
     # red cover continues downhill before the first inferred stair.
     low=[[300.05,260.27],[298.15,259.99],[297.01,260.02],
-         [296.93,261.37],[298.24,262.54],[299.30,261.83]]
+         [296.93,261.37],[297.84,261.78],[299.02,261.10]]
     arm=junction(g,[298.26,261.32,28.49],low,
                  'N022 lower / GSI 2221+2711 and DEM1 / hidden steps estimated')
     def profile(samples):
@@ -598,13 +598,16 @@ def shrine_return(g):
     east=edges['LN106']
     bottom=section((301.56,268.89),(302.82,267.34),30.32)
     n=g.node(bottom[:2],bottom[2])[0]
-    flight=dict(id='LN106:rise',layer=0,kind='계단',steps=3)
+    # N022 225/-25: two short edges before the corner of the wall.
+    # Their far ends are occluded. Carry the remaining climb on paving.
+    flight=dict(id='LN106:rise',layer=0,kind='계단',steps=2)
     g.edges.append(flight)
     rows=profile([
-        (298.46,262.88,299.56,262.15,28.64,1),
-        (298.67,263.17,299.84,262.46,28.80,1),
-        (298.88,263.49,300.07,262.74,28.95,1),
-        (299.14,263.84,300.33,263.02,29.02,0),
+        (298.04,262.01,299.18,261.34,28.62,1),
+        (298.24,262.39,299.37,261.73,28.78,1),
+        (298.47,262.80,299.60,262.16,28.84,0),
+        (298.76,263.23,299.96,262.55,28.92,0),
+        (299.14,263.84,300.33,263.02,29.05,0),
         (299.59,264.48,300.79,263.70,29.24,0),
         (300.03,265.13,301.20,264.35,29.43,0),
         (300.46,265.80,301.60,265.02,29.60,0),
@@ -612,6 +615,7 @@ def shrine_return(g):
         (301.12,267.19,302.29,266.36,29.91,0),
         (301.34,267.98,302.54,266.94,30.12,0)])
     arm(flight,4,rows+[bottom],n)
+    flight["source"]+=" / N022 180+225 wall toe, two lips and paved climb estimated"
     east['nodes'][1]=n
     # Three low lips on the upper path. GSI includes the landings at
     # the fork. Taper the walking width separately on its two sides.
