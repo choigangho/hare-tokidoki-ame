@@ -75,15 +75,29 @@ func run() -> void:
 	var strips := 0
 	for edge in lab.edges:
 		for track in edge.get("tracks",[]):
-			var path := PackedVector3Array()
-			for i in range(int(track[0])-1,int(track[1])+1):
-				path.append(across(edge.rows[i],Lab.track_position(track,i)))
-			for direction in 2:
-				strips += 1
-				if not walk_path(path):
-					fails += 1
-					print("TRACK BLOCK ",edge.id," ",track," ",direction)
-				path.reverse()
+			for offset: float in [0.0,-.65,.65]:
+				var path := PackedVector3Array()
+				for i in range(int(track[0])-1,int(track[1])+1):
+					var t := Lab.track_position(track,i) + offset * Lab.track_half_width(track,i)
+					path.append(across(edge.rows[i],t))
+				# A vertical riser has two heights at its exact plan coordinate.
+				# Cross it both ways and test the sole 1 cm on either side.
+				var toe := int(track[0])-1
+				if edge.rows[toe][7]:
+					var contact := path[0]
+					var forward := path[1] - contact
+					var planar := Vector2(forward.x,forward.z).length()
+					var inside := contact + forward * (.01/planar)
+					var outside := contact - forward * (.01/planar)
+					outside.y = edge.rows[toe-1][2]
+					path[0] = inside
+					path.insert(0,outside)
+				for direction in 2:
+					strips += 1
+					if not walk_path(path):
+						fails += 1
+						print("TRACK BLOCK ",edge.id," ",track[0]," ",offset," ",direction)
+					path.reverse()
 		if not edge.has("paved_strip"):
 			continue
 		for side in ["left","right"]:

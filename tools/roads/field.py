@@ -966,7 +966,7 @@ def ridge_lane(g):
                   section((213.21,268.55),(215.21,268.89),37.94,1),
                   section((213.08,268.91),(215.08,269.25),38.091,1),
                   edges['LN105']['rows'][-1]])
-    set_lane('LN105',north,'N013 h180 / ridge_lane.FOOT + RISE / upper tie-in estimated')
+    set_lane('LN105',north,'N013 h135/180 / ridge_lane.FOOT + RISE / strip bend and upper tie-in estimated')
     edges['LN105']['shared_start']=True
     # school_roof.tiled_corner fits both tracks after adjusting the gate.
 

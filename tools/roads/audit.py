@@ -2733,7 +2733,7 @@ def check(d):
     ridge=by_id['LN105']
     assert ridge['shared_start'] and ridge['steps']==20
     # N013: the strips pass through a fan of unequal stone steps.
-    # They have straight axes and different physical widths.
+    # The lower strip bends near the rock. Both retain their own width.
     r=np.asarray(ridge['rows'])
     for track,width in zip(ridge['tracks'],(.32,.25),strict=True):
         first,last,_,_,_,samples=track
@@ -2744,8 +2744,31 @@ def check(d):
         axis=cuts[:,3:5]+span*t[:,None]
         line=axis[-1]-axis[0]
         normal=line[::-1]*[1,-1]/np.linalg.norm(line)
-        assert np.max(abs((axis-axis[0])@normal))<.001
-        assert np.max(abs((span@normal)*w-width))<.001
+        if first==2:
+            # N013 rock-side and frontal views. Compare the projected line
+            # to visible marks without inferring heights behind the handrail.
+            dx,dy=(axis-[218.21,261.71]).T
+            dz=cuts[:,2]-36.25
+            pitch=np.radians(-25)
+            for yaw,marks in [(285,[(313,421),(359,409),(431,392),(486,357),(526,322),(574,278)]),
+                              (330,[(208,390),(239,348),(261,310),(280,279),(291,251)])]:
+                angle=np.radians(yaw)
+                forward=dx*np.sin(angle)+dy*np.cos(angle)
+                scale=320/(forward*np.cos(pitch)+dz*np.sin(pitch))
+                screen=sh.LineString(np.column_stack((
+                    320+scale*(dx*np.cos(angle)-dy*np.sin(angle)),
+                    320+scale*(forward*np.sin(pitch)-dz*np.cos(pitch)))))
+                assert max(screen.distance(sh.Point(m)) for m in marks)<7
+            # Measured turn, then a nearly straight approach to the top.
+            assert .30<axis[3,0]-axis[0,0]<.38 and .07<axis[3,0]-axis[-1,0]<.12
+            for edge in (t-w/2,t+w/2):
+                assert np.all(np.diff(cuts[:,3:5]+span*edge[:,None],axis=0)@line>0)
+            tangent=np.gradient(axis,axis=0)
+            normal=tangent[:,::-1]*[1,-1]/np.linalg.norm(tangent,axis=1)[:,None]
+            assert np.max(abs((span*normal).sum(axis=1)*w-width))<.001
+        else:
+            assert np.max(abs((axis-axis[0])@normal))<.001
+            assert np.max(abs((span@normal)*w-width))<.001
         assert np.all(np.diff(axis,axis=0)@line>0)
     assert r[11,4]-r[10,4]>.20 and r[12,4]-r[11,4]>.20
     assert by_id['LN140']['shared_end'] and by_id['LN140']['steps']==27

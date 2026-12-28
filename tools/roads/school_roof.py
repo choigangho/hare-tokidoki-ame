@@ -184,20 +184,26 @@ def tiled_corner(g,nodes):
         ((214.31,266.41),(216.04,266.68))],2):
         lips[i]=section(a,b,lips[i][2],lips[i][7])
 
-    # N013 h180/-25: two separate straight strips. Intersect each
-    # axis with the actual noses, keeping width normal to that axis.
+    # N013 h135/-25 shows the foot turning toward the drain cover.
+    # Fit the lower strip at each nosing and keep the upper strip straight.
     rock['tracks']=[]
-    for first,last,foot,head,width in [
-            (2,7,(216.61,262.27),(216.516,264.107),.32),
-            (13,18,(216.215,265.175),(214.497,267.962),.25)]:
-        dx,dy=np.subtract(head,foot)
-        normal=np.array([dy,-dx])/np.hypot(dx,dy)
-        sections=[]
-        for row in lips[first-1:last+1]:
-            left,right=np.array(row[3:7]).reshape(2,2)
-            span=(right-left)@normal
-            u=(foot-left)@normal/span
-            sections.append([round(float(u),5),round(float(width/span),5)])
+    for first,last,width in [(2,7,.32),(13,18,.25)]:
+        cuts=np.array(lips[first-1:last+1])
+        left=cuts[:,3:5]
+        span=cuts[:,5:7]-left
+        if first==2:
+            x=np.array([216.40,216.56,216.71,216.74,216.71,216.68,216.65])
+            u=(x-left[:,0])/span[:,0]
+        else:
+            foot=np.array([216.215,265.175])
+            dx,dy=np.array([214.497,267.962])-foot
+            normal=np.array([dy,-dx])
+            u=((foot-left)@normal)/(span@normal)
+        axis=left+u[:,None]*span
+        normal=np.gradient(axis,axis=0)[:,::-1]*[1,-1]
+        normal/=np.linalg.norm(normal,axis=1)[:,None]
+        fractions=width/(span*normal).sum(axis=1)
+        sections=np.round(np.column_stack((u,fractions)),5).tolist()
         rock['tracks'].append([first,last,sections[0][0],sections[-1][0],
                                sections[0][1],sections])
     for e in (west,down,walk,east,rock):
