@@ -1207,7 +1207,8 @@ func run() -> void:
 		for side in [.2,.8]:
 			var trace := PackedVector3Array()
 			var lane: Dictionary = by_id[key]
-			for i in range(lane.rows.size()-5,lane.rows.size()):
+			var first12: int = 2 if key == "LN028" else lane.rows.size()-5
+			for i in range(first12,lane.rows.size()):
 				trace.append(tread_point(lane,i,side))
 			var spur: Dictionary = by_id["LN041"]
 			for i in range(spur.rows.size()-2,spur.rows.size()-8,-1):

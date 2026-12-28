@@ -527,19 +527,7 @@ def shrine_return(g):
         (290.80,264.16,290.98,266.15,33.56,1),
         (290.42,264.10,290.69,266.14,33.73,1),
         (290.01,264.06,290.39,266.13,33.91,1)])
-    def run(left,right,height,count):
-        start=np.array(rows[-1][2:7])
-        end=np.array([height,*left,*right])
-        for k in range(1,count+1):
-            z,ax,ay,bx,by=start+(end-start)*(k/count)
-            rows.append(section((ax,ay),(bx,by),z,1))
-    rows.append(section((289.03,264.36),(289.91,266.35),33.95))
-    run((287.04,265.02),(288.09,266.93),35.08,7)
-    rows.append(section((285.68,265.86),(286.76,267.88),35.18))
-    run((284.64,267.16),(284.85,269.42),36.39,8)
-    # At N012 the last tread doubles as the floor for the north stair.
-    rows.append(section((284.20,267.32),(284.42,269.33),36.39))
-    rows.append(section((283.54,267.83),(283.61,269.19),36.39))
+    rows.extend(shrine_lower_fan())
     landing=g.node(rows[-1][:2],36.39)[0]
     top(west,0,rows[1:],landing)
     west['steps']=sum(r[7] for r in rows)
@@ -552,8 +540,6 @@ def shrine_return(g):
         if 279.7<r[0]<283.54:
             r[6]=round(float(np.interp(r[0],[279.7,280.57,281.76,282.61,283.375],
                                               [265.76,266.41,266.97,267.08,267.02])),3)
-    west['rows'][-2][4]=266.99
-    west['rows'][-1][4]=267.02
     ramp['rows'][-1]=reverse(west['rows'][-1])
     for e in (west,ramp):e['source']+=' / N012 white rail 2221 shoulder estimated'
     ramp['nodes'][1]=north['nodes'][1]=west['nodes'][1]
@@ -1759,28 +1745,50 @@ def shrine_toe(edges,nodes):
         (284.39,269.12,283.62,268.95,36.488),
         (284.56,268.84,283.80,268.70,36.390)]
     tip=[283.80,267.86,36.39]
-    nodes[n]=tip
+    assert list(nodes[n])==tip
     stair['rows'][-5:]=[section((x,y),(u,v),z,1) for x,y,u,v,z in cuts]+[
         section((284.12,267.86),(283.48,267.86),36.39)]
     stair['steps']=sum(r[7] for r in stair['rows'])
     # The side of each low step also defines the edge of the bypass.
-    apron['rows'][-2:]=[
+    i=next(i for i,r in enumerate(apron['rows']) if r[0]>283.0)
+    apron['rows'][i:]=[
         section((283.49,269.19),(283.31,267.02),36.41),
         section((283.62,268.95),(283.55,267.02),36.39),
         section((283.80,268.70),(283.80,267.02),36.39)]
-    # Fan the lower flight to the south-east, bringing the inside
-    # shoulder tangent to the upper step rather than leaving a V cut.
-    fan=[
-        (285.54,266.02,286.51,268.09,35.33),
-        (285.40,266.17,286.24,268.29,35.48),
-        (285.27,266.31,285.98,268.46,35.63),
-        (285.14,266.45,285.73,268.60,35.78),
-        (285.01,266.59,285.49,268.71,35.94),
-        (284.88,266.73,285.25,268.79,36.10),
-        (284.74,266.86,285.02,268.84,36.25),
-        (284.58,266.97,284.79,268.86,36.39)]
-    down['rows'][-10:]=[section((x,y),(u,v),z,1) for x,y,u,v,z in fan]+[
-        section((284.24,267.02),(284.56,268.84),36.39),
-        section((283.80,267.02),(283.80,268.70),36.39)]
     for e in (stair,apron,down):
         e['source']+=' / N010 h135 + N012 h225, estimated apron tie'
+
+
+def shrine_lower_fan():
+    # Fan the lower flight to the south-east, bringing the inside
+    # shoulder tangent to the upper step rather than leaving a V cut.
+    # N012 h315: the upper flight runs beside the rail before
+    # turning toward the second run. The drain is not a second path.
+    # Use the 2221 notch (286.61,267.09) at the inside of the turn.
+    turn=[
+        (289.25,264.04,290.22,266.13,33.928,0),
+        (288.75,264.09,290.08,266.13,33.94,0),
+        (288.40,264.25,289.95,266.18,33.95,0),
+        (288.17,264.49,289.77,266.39,34.11,1),
+        (288.02,264.73,289.58,266.65,34.27,1),
+        (287.87,264.97,289.40,266.89,34.44,1),
+        (287.71,265.20,289.19,267.17,34.61,1),
+        (287.54,265.43,288.98,267.45,34.77,1),
+        (287.37,265.66,288.75,267.75,34.93,1),
+        (287.21,265.91,288.54,268.03,35.08,1),
+        (286.96,266.51,288.12,268.55,35.13,0),
+        (286.81,266.82,287.84,268.82,35.155,0),
+        (286.61,267.02,287.54,269.02,35.18,0)]
+    fan=[
+        (286.33,267.12,287.15,269.13,35.33),
+        (286.08,267.14,286.78,269.17,35.48),
+        (285.84,267.14,286.41,269.18,35.63),
+        (285.59,267.12,286.03,269.16,35.78),
+        (285.34,267.09,285.67,269.09,35.94),
+        (285.09,267.05,285.32,269.01,36.10),
+        (284.84,267.01,285.04,268.93,36.25),
+        (284.58,266.97,284.79,268.86,36.39)]
+    return [section((x,y),(u,v),z,k) for x,y,u,v,z,k in turn]+[
+        section((x,y),(u,v),z,1) for x,y,u,v,z in fan]+[
+        section((284.24,267.02),(284.56,268.84),36.39),
+        section((283.80,267.02),(283.80,268.70),36.39)]

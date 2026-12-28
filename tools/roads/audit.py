@@ -2199,8 +2199,17 @@ def check(d):
     assert np.array_equal(toes[:,5:7],shoulder[:,3:5])
     assert np.all(toes[:,7]==1) and np.all(shoulder[:,7]==0)
     assert np.max(toes[:-1,2]-shoulder[1:,2])<.21
-    assert np.all((.20<np.linalg.norm(np.diff(toes[:,:2],axis=0),axis=1)))
-    assert np.ptp(np.diff(np.array(west[-11:-2])[:,5:7],axis=0)[:,1])>.12
+    assert np.all(np.linalg.norm(np.diff(toes[:,:2],axis=0),axis=1)>.20)
+    # Both banks turn gradually around the surveyed notch. Every
+    # group of stairs must still have a distinct landing.
+    profile=np.asarray(west[1:])
+    assert np.min(np.linalg.norm(profile[:,3:5]-[286.61,267.09],axis=1))<.10
+    from itertools import groupby
+    assert [len(list(group)) for stair,group in groupby(profile[:,7]) if stair]==[8,7,8]
+    for col in (0,3,5):
+        tangent=np.diff(profile[:,col:col+2],axis=0)
+        angle=np.unwrap(np.arctan2(tangent[:,1],tangent[:,0]))
+        assert np.max(np.abs(np.diff(angle)))<np.deg2rad(30)
     assert rest.geom_type=='Polygon' and not rest.interiors
     assert abs(sum(sh.area(parts))-rest.area)<1e-6
     assert by_id['LN106']['steps']==3 and by_id['LN106:rise']['steps']==3
