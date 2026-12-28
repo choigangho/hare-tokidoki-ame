@@ -1661,6 +1661,17 @@ def check_ridge(by):
 
 
 def check_saddle(by):
+    ridge=np.array(by['gsi_rdcl_92.0:0']['rows'][1:-1])
+    shelf=ridge[(ridge[:,0]>=506.5)&(ridge[:,0]<=511.5)]
+    assert len(shelf)>=5 and not shelf[1:,7].any()
+    assert np.all(np.diff(shelf[:,2])<.12*np.linalg.norm(np.diff(shelf[:,:2],axis=0),axis=1))
+    assert np.min(np.linalg.norm(ridge[:,3:5]-[485.192,528.474],axis=1))<.10
+    assert np.min(np.linalg.norm(ridge[:,5:7]-[485.283,531.666],axis=1))<.10
+    normal=(ridge[:,5:7]-ridge[:,3:5])[:,::-1]*[-1,1]
+    normal/=np.linalg.norm(normal,axis=1)[:,None]
+    for j in (3,5):
+        for n in (normal[1:],normal[:-1]):
+            assert np.min((np.diff(ridge[:,j:j+2],axis=0)*n).sum(axis=1))>.21
     assert 'join98' not in by and 'join99' not in by
     near,far,lower,upper=[by[k] for k in ('osm_123167254.0:7','osm_123167254.0:8',
                                           'osm_123167321.0:0','osm_234829112.0:0')]
@@ -3021,6 +3032,7 @@ def ledger(d):
         key=root(k)
         if reason not in why.get(key,''):
             why[key]=(why.get(key,'')+' / '+reason).strip(' /')
+    why['gsi_rdcl_92']='서쪽 굽이에서 2221 양쪽 경계로 이동·지도 가운데선의 남쪽 2.52m는 별도 통로 미확인'
     why['osm_599997424']='북쪽 굽이와 경계 끝을 GSI 2201 양쪽 선 안으로 이동·기존 OSM 선의 별도 통로는 미확인'
     why.update({'w599997942':'LN028·LN041·LN108에 대응·지리원 끝선 북쪽 4.1m는 수관 아래 통행 미확인',
                 'w958107595':'굴뚝 서쪽 GSI 끝까지 반영·선로 쪽 미확인 연장 제외',

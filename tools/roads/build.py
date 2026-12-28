@@ -55,6 +55,13 @@ class Graph:
         self.lines=segments(gsi['2221']+gsi['2201']+list(extra))
         self.tree=sh.STRtree(sh.linestrings(self.lines))
         self.omit=[]
+    def mark_paired_margins(self,rows):
+        """For hand-traced cross cuts, distinguish mapped ends from inferred bends."""
+        ends=sh.points(np.array(rows)[:,3:7].reshape(-1,2))
+        dist=sh.distance(ends,self.tree.geometries[self.tree.nearest(ends)])
+        for r,pair in zip(rows,dist.reshape(-1,2),strict=True):
+            r[8]=int(max(pair)>.01)
+
     def measure(self,p,n,w):
         # Intersect each side separately, ignore end caps and crossing streets.
         rays=sh.linestrings(np.stack([p-n*w,p+n*w],1))

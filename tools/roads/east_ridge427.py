@@ -1,6 +1,5 @@
 """GSI 2711 link across the contour, and the capped 2221 alley to its west."""
 import numpy as np
-import shapely as sh
 from east_fork572 import landing
 from east_switchback import relocate
 from field import section
@@ -222,14 +221,8 @@ def short_returns(g,nodes):
         (429.61,421.16,428.35,420.19,46.765,0)])
     # The remaining tail is split off at bend444 by east_caps.
     j=next(i for i,r in enumerate(rows) if r[:2]==[428.777,420.111])
-    # Only flag a measured width when both ends lie on surveyed
-    # margins to within the rounding of the marks. Corners can be inferred.
-    for group in (upper[2:],lower):
-        ends=sh.points(np.array(group)[:,3:7].reshape(-1,2))
-        indices,distance=g.tree.query_nearest(ends,all_matches=False,return_distance=True)
-        distance=distance[np.argsort(indices[0])]
-        for r,pair in zip(group,distance.reshape(-1,2),strict=True):
-            r[8]=int(max(pair)>.01)
+    g.mark_paired_margins(upper[2:])
+    g.mark_paired_margins(lower)
     high['source']='field: GSI 2221 / ridge and three mouths DEM1, steps and access estimated'
     split('grove418',high,[419.52,429.73,49.76],ring,
           [[416.964,435.353],[419.053,436.111]],upper,lower+rows[j:],

@@ -1,6 +1,7 @@
 """GSI 2221 / experimental_rdcl, three landings on the wooded east saddle."""
 import numpy as np
 from arcade_end import junction,reverse
+from east_hairpin_29 import slope
 from field import section
 from shapely.geometry import LineString
 
@@ -43,10 +44,38 @@ def saddle(g,nodes):
     ring=[[545.84,520.55],[546.72,522.58],[548.76,522.25],[550.12,520.78],
           [550.50,520.09],[550.41,518.82],[547.68,518.92],[546.88,518.39],[545.57,520.37]]
     arm=junction(g,nodes[hub],ring,'east saddle / GSI 2221 + RDCL 92 / DEM1 estimated',[0,2,4,7])
-    # Preserve the western flight above the last two risers.
-    w=outward(west['rows'])
-    arm(west,0,[section((545.06,520.69),(546.01,522.81),68.04),
-                section((544.52,521.03),(545.28,523.10),68.15,1)]+w,west['nodes'][0])
+    # RDCL 92. At the east end the climb starts at the junction.
+    # Further up, the north bank turns beyond x501 before the south
+    # bank. At the last bend the old chord cut across both margins.
+    ridge=slope([
+        ([545.84,520.55],[546.72,522.58],68.04,0),
+        ([545.16,520.68],[545.55,523.01],68.36,2),
+        ([544.36,521.14],[544.53,523.47],68.82,3),
+        ([543.55,521.64],[543.98,523.91],69.14,2),
+        ([542.76,522.13],[543.65,524.35],69.3,1),
+        ([540.36,523.635],[541.26,525.47],70.1,5),
+        ([536.1,525.28],[536.372,527.768],70.9,5),
+        ([531.694,526.983],[531.917,529.318],71.84,6),
+        ([526.632,527.668],[526.58,529.39],72.8,6),
+        ([520.592,527.484],[520.49,529.47],73.94,7),
+        ([516.159,526.825],[516.132,529.525],74.92,6),
+        ([511.04,528.2],[511.78,530.64],76.43,10),
+        # Broad shallow shelf between the two steeper runs.
+        ([509.86,528.51],[510.55,530.95],76.57,0),
+        ([508.65,528.84],[509.32,531.27],76.70,0),
+        ([507.50,529.15],[508.09,531.58],76.84,0),
+        ([506.3,529.47],[506.87,531.89],76.98,0),
+        ([503.24,530.29],[503.645,532.712],77.77,5),
+        ([502.064,530.61],[501.52,532.69],78.24,3),
+        ([501.48,530.44],[501.18,533.08],78.24,0),
+        ([497.392,529.212],[496.97,532.78],80,11),
+        ([492.58,528.92],[492.26,532.33],81.28,8),
+        ([487.74,528.63],[487.49,531.87],82.56,8),
+        ([485.192,528.474],[485.283,531.666],83.26,5),
+        ([484.36,526.96],[482.831,530.291],83.902,4)])
+    g.mark_paired_margins(ridge[1:-1])
+    arm(west,0,ridge[1:],west['nodes'][0])
+    west['source']='field: GSI 2221 and RDCL 92 / DEM1 ridge, step spacing estimated'
     # Away from the cut, the OSM chord lies north of both measured margins.
     # Follow the corridor along the bank. The lower run is a grade estimate.
     lower=outward(lo['rows'])

@@ -209,8 +209,9 @@ def fit(g,nodes):
     span(down,down['rows'][:-1]+[guide(down,-1,[-.13,.31])])
     span(lower,[guide(lower,0,[.32,-.1]),s([481.17,524.1],[479.448,523.506],low),
                 s([479.71,521.913],[478.75,522.32],83.4)]+lower['rows'][21:])
-    set_rows(across,across['rows'][:-1]+[s([484.36,526.96],[482.831,530.291],low,1),
-             guide(across,-1,[.19,-.27])],across['source'].removeprefix('field: ')+' + '+src)
+    # RDCL 92 already ends on this diagonal. Only the junction
+    # guide belongs inside the shared pavement.
+    set_rows(across,across['rows']+[guide(across,-1,[.19,-.27])],across['source'].removeprefix('field: '))
 
     # Wide apron at the upper divergence, fitted to the rounded island
     # rather than bringing two narrow lanes down to one metre-wide point.
