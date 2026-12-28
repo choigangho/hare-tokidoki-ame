@@ -434,24 +434,27 @@ def bath_gate(g):
     last=lane['nodes'][1]
     lane.update(rows=rows[:i+1],nodes=[lane['nodes'][0],junction])
     g.edges.append(dict(lane,id='bath-lower',rows=rows[i:],nodes=[junction,last]))
-    # N202 h270. The lower lane falls away from the first few broad noses.
-    # Fit the flight between the two footprints, keeping the main door stop.
+    # N202 h315 resolves the bottom two lips cropped in h270.
+    # Follow the stone side independently from the narrow rail-side lane.
     gate=[section((x-.43,y),(x+.43,y),z),section((196.90,109.82),(197.73,109.85),z),
           section((196.77,109.98),(197.64,110.75),z)]
-    for u,s,n,h in [
-        (196.66,110.11,110.98,.15),(196.38,110.17,111.10,.31),
-        (196.11,110.24,111.17,.46),(195.85,110.29,111.24,.61),
-        (195.60,110.31,111.25,.77),(195.36,110.32,111.26,.92),
-        (195.12,110.30,111.25,1.07),(194.87,110.28,111.24,1.22),
-        (194.63,110.26,111.22,1.38),(194.39,110.22,111.19,1.53),
-        (194.15,110.18,111.15,1.68),(193.91,110.13,111.10,1.83),
-        (193.68,110.09,111.05,1.98),(193.45,110.06,111.00,2.13),
-        (193.22,110.04,110.97,2.28)]:
-        gate.append(section((u,s),(u+.08*(u-195),n),z+h,1))
-    gate.append(section((192.51,109.98),(192.45,110.86),z+2.28))
+    for u,rail,wall,h in [
+        (196.72,110.08,110.97,.119),(196.49,110.10,110.97,.239),
+        (196.24,110.12,110.99,.351),(196.00,110.14,110.98,.476),
+        (195.75,110.16,110.98,.596),(195.51,110.17,110.99,.710),
+        (195.26,110.18,110.99,.831),(195.02,110.19,111.00,.952),
+        (194.77,110.18,111.00,1.067),(194.53,110.17,111.01,1.189),
+        (194.28,110.16,111.02,1.297),(194.03,110.15,111.02,1.417),
+        (193.79,110.14,111.01,1.536),(193.54,110.12,111.00,1.651),
+        (193.30,110.11,110.97,1.771),(193.05,110.10,110.95,1.882),
+        (192.81,110.09,110.95,1.993),(192.56,110.08,110.95,2.114),
+        (192.32,110.07,110.96,2.232),(192.07,110.06,111.00,2.348),
+        (191.83,110.05,111.02,2.460)]:
+        gate.append(section((u-.06 if u>196.6 else u,rail),(u,wall),z+h,1))
+    gate.append(section((191.61,110.04),(191.54,111.02),z+2.46))
     stop=g.node(gate[-1][:2],gate[-1][2])[0]
     spur=dict(id='N202-door',nodes=[junction,stop],layer=0)
-    replace(spur,gate,'N202 h270 / BathLane.garden_steps / B2381–2383 clearance')
+    replace(spur,gate,'N202 h315 + h270 projected lips / scale estimated / B2381–2383 clearance')
     g.edges.append(spur)
 
 def shrine_return(g):

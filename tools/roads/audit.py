@@ -2372,7 +2372,10 @@ def check(d):
     assert abs(sum(sh.area(rail))-joint.area)<1e-6
     landing=by_id['BathLane']['nodes'][1]
     assert by_id['bath-lower']['nodes']==[landing,approach['nodes'][0]]
-    assert by_id['N202-door']['nodes'][0]==landing and by_id['N202-door']['steps']==15
+    assert by_id['N202-door']['nodes'][0]==landing and by_id['N202-door']['steps']==21
+    garden=np.array(by_id['N202-door']['rows'])
+    spans=np.linalg.norm(garden[3:,3:5]-garden[3:,5:7],axis=1)
+    assert spans.min()>.78 and np.max(np.abs(np.diff(spans)))<.09
     assert by_id['road45:0']['steps']==0
     assert by_id['chimney']['nodes'][1]==by_id['BathLane']['nodes'][0]==by_id['N216-apron']['nodes'][0]
     for suffix,n in [('west',12),('east',13)]:
