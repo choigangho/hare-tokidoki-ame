@@ -114,3 +114,35 @@ def fit(g,nodes):
             e['source']='field: '+source
         for k in ('rounded_corners','measured_sections','survey_sections','fan_adjusted'):
             e.pop(k,None)
+
+
+def south_bend(edges):
+    """Follow 2221 through the dip at x621 and into the upper court."""
+    lane=next((e for e in edges if e['id']=='osm_234829116.0:1'),None)
+    if not lane:return
+    rows=lane['rows']
+    i=next(i for i,r in enumerate(rows) if r[:2]==[615.61,468.05])
+    j=next(i for i,r in enumerate(rows) if r[:2]==[626.758,474.278])
+    # Outer bank swings south first. The DEM drops below 38.1 beside
+    # EPB_0100 but recovers 1.2 m in two samples. Keep the landing.
+    turn=[
+        s([617.18,470.34],[617.86,469.066],40.26),
+        s([617.841,470.907],[618.19,468.945],40.26),
+        s([618.28,470.67],[618.57,468.806],40.10,1),
+        s([618.89,470.35],[619.12,468.605],39.94,1),
+        s([619.68,469.93],[619.87,468.33],39.78,1),
+        s([620.568,469.462],[620.73,468.016],39.62,1),
+        s([621.09,469.467],[621.449,467.753],39.573),
+        s([622.32,469.48],[623.34,468.165],39.573),
+        s([622.788,469.485],[624.402,468.397],39.573),
+        s([623.74,470.27],[625.624,469.514],39.573),
+        s([624.744,471.101],[626.22,470.309],39.573)]
+    # Keep the surveyed change in tread spacing, measuring along
+    # the two margins separately as the path flares into the court.
+    for r in rows[j:-3]:
+        u=(r[1]-471.672)/(485.686-471.672)
+        a=np.array([624.744,471.101])+u*np.array([9.477,13.844])
+        b=np.array([626.22,470.309])+u*np.array([10.717,14.295])
+        turn.append(s(a,b,r[2],r[7]))
+    lane['rows']=rows[:i+1]+turn+[s([634.37,485.79],[636.46,485.56],37.864)]+rows[-2:]
+    lane['source']+=' / 2221 south bend, DEM1 wall filtered'

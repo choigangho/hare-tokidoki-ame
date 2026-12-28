@@ -576,6 +576,8 @@ class Graph:
         import east_caps
         east_caps.fit(self,nodes)
         east_fork572.triangle(self,nodes)
+        east_hill_run.south_bend(self.edges)
+        east_elbows.stone_banks(self.edges)
         market_bridge.camera_lane(self,nodes)
         locked.shade_lip(self.edges)
         # Share actual terminal sections after all local bank fits. At N224

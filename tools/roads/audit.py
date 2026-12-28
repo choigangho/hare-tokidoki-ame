@@ -1682,6 +1682,13 @@ def check(d):
     check_ridge(by_id)
     check_arcade_return(by_id)
     check_hill572(by_id)
+    for key,marks in [('osm_234829116.0:1',[(621.449,467.753),(634.221,484.945)]),
+                      ('osm_403822729.0:0',[(673.878,453.435),(658.308,444.561),(647.652,437.456)])]:
+        r=np.array(by_id[key]['rows'])
+        banks=np.vstack((r[:,3:5],r[:,5:7]))
+        for xy in marks:
+            assert np.min(np.linalg.norm(banks-xy,axis=1))<.002
+        assert np.linalg.norm(r[:,3:5]-r[:,5:7],axis=1)[1:-1].min()>.95
     check_gate593(by_id)
     check_court589(by_id)
     check_steps633(by_id)

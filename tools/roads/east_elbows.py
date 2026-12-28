@@ -63,25 +63,41 @@ def fit(edges):
     inside(quay,(579.734, 131.742),[(579.03, 131.09), (579.018, 131.109), (579.001, 131.119), (578.98, 131.12)],3)
     inside(quay,(559.865, 123.127),[(560.647, 122.428), (560.629, 122.398), (560.624, 122.355)],3)
     inside(quay,(560.952, 117.529),[(559.971, 117.409), (559.949, 117.388), (559.921, 117.37), (559.895, 117.348), (559.82, 117.31)],5)
-    key='osm_403822729.0:0'
-    if key not in by:return
-    road=by[key]
-    # Both GSI 2221 margins run south of the old building detour.
-    # Return to the existing stair landing west of EPB_0272.
+
+
+def stone_banks(edges):
+    road=next((e for e in edges if e['id']=='osm_403822729.0:0'),None)
+    if not road:return
+    # 2221 passes between the buildings. The square notch at x673
+    # opens to the side and must not deflect the entire walking line.
     rows=road['rows']
-    start=next(i for i,r in enumerate(rows) if r[:2]==[669.261,451.372])
+    assert len(rows)==121 and rows[1][3:5]==[679.16,459.38]
     anchors=np.array([
-        (0,670.31,450.42,668.99,451.58),
-        (2,669.722,449.833,668.973,450.685),
-        (6,668.29,448.97,667.67,449.89),
-        (10,667.026,448.21,666.522,449.187),
-        (14,665.50,447.65,664.99,448.63),
-        (20,663.38,446.88,662.89,447.86),
-        (24,661.99,446.50,661.52,447.56),
-        (27,661.26,446.60,660.96,448.03),
-        (29,660.58,446.79,660.43,448.19)])
-    for j,row in enumerate(rows[start:start+30]):
-        assert not row[7]
-        x,y,u,v=[np.interp(j,anchors[:,0],p) for p in anchors[:,1:].T]
-        row[:]=section((x,y),(u,v),row[2])
-    road['source']+=' / EPB_0272 GSI 2221, west transition estimated'
+        (1,*rows[1][3:7]),
+        (4,678.49,458.63,677.31,459.83),
+        (14,675.32,455.06,674.94,456.52),
+        (17,674.48,454.11,674.10,455.54),
+        (20,673.878,453.435,673.006,454.285),
+        (26,671.89,451.71,671.07,452.56),
+        (33,669.722,449.833,668.973,450.685),
+        (39,667.026,448.21,666.522,449.187),
+        (52,661.497,446.19,660.994,447.167),
+        (61,658.308,444.561,657.683,445.414),
+        (80,653.72,440.876,653.12,441.794),
+        (101,648.401,436.605,647.652,437.456),
+        (109,647.23,435.205,646.32,436.10),
+        (116,646.33,434.129,645.334,435.101),
+        (118,646.32,433.94,644.88,434.64),
+        (119,*rows[-2][3:7])])
+    # Both margins climb together at x658. The high reading along
+    # the north wall past x654 is absent on the south side. Use one
+    # terrace between this climb and the final two contour crossings.
+    rise={59:24.601,61:24.766,63:24.932,65:25.098,68:25.26,71:25.423,
+          98:25.594,101:25.765}
+    for i,row in enumerate(rows[2:-2],2):
+        if 59<=i<=108:
+            row[2]=rise[max(n for n in rise if n<=i)]
+            row[7]=int(i in rise)
+        x,y,u,v=[np.interp(i,anchors[:,0],p) for p in anchors[:,1:].T]
+        row[:]=section((x,y),(u,v),row[2],row[7])
+    road['source']+=' / GSI 2221 between EPB_0272 and EPB_0106'
