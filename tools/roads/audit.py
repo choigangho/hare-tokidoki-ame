@@ -832,6 +832,10 @@ def check_stone_forks(by):
         assert np.max(np.linalg.norm(banks[:,0]-banks[:,1],axis=1))<1.22
     assert hairpin[:,1].min()<543.5 and hairpin[hairpin[:,0]>695,1].max()>547
     assert by['return:west']['nodes'][0]==by['osm_1463675969.0']['nodes'][0]
+    upper=np.array(by['back:top']['rows'])
+    lips=upper[upper[:,7]==1]
+    for side in (3,5):
+        assert np.min(np.linalg.norm(np.diff(lips[:,side:side+2],axis=0),axis=1))>.2
     circuit=['back:lower','back:garden','back:top','osm_403817509.0','osm_123167321.0:4','back:stone']
     ring=nx.Graph([by[k]['nodes'] for k in circuit])
     assert nx.is_connected(ring) and len(ring)==6 and all(n==2 for _,n in ring.degree)

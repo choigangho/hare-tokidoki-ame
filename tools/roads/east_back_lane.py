@@ -90,9 +90,11 @@ def fit(g,nodes):
     pocket=new('end','골목')
     arm(c,upper)(pocket,4,[s([640.088,538.398],[640.804,540.738],41.03)],end)
     top=new('top')
+    # Keep both measured margins and the landing levels. The old
+    # distance curve bunched the lips into 10 cm runs at either end.
     tail=noses([upper[0],[644.268,539.668],main[5]],
                [upper[1],[644.295,536.968],main[4]],41.03,36.334,
-               [(1,.044),(9,.239),(18,.65),(29,.946)])
+               [(1,.037),(9,.298),(18,.596),(29,.956)])
     arm(c,upper)(top,0,tail,d)
     cap(top,d,main,4,top['rows'])
     cap(slope,d,main,2,slope['rows'][:-1]+[s([648.25,533.62],[649.41,533.46],36.51)])
