@@ -209,10 +209,10 @@ def fit(g,nodes):
     span(neck,[guide(neck,0,[.18,-.25]),guide(neck,-1,[.18,-.25])])
     neck['on_paving']=neck['id']
     neck['paving']=[[*p,low] for p in [[480.017,528.176],[482.831,530.291],
-        [484.36,526.96],[482.87,526.38],[481.17,524.1],[479.448,523.506],
+        [484.36,526.96],[482.87,526.38],[482.09,525.35],
         [480.291,525.478]]]
     span(down,down['rows'][:-1]+[guide(down,-1,[-.13,.31])])
-    span(lower,[guide(lower,0,[.32,-.1]),s([481.17,524.1],[479.448,523.506],low),
+    span(lower,[guide(lower,0,[.32,-.1]),s([482.09,525.35],[480.291,525.478],low),
                 s([479.71,521.913],[478.75,522.32],83.4)]+lower['rows'][21:])
     # RDCL 92 already ends on this diagonal. Only the junction
     # guide belongs inside the shared pavement.

@@ -132,6 +132,12 @@ def check_hairpin(by):
         for j in (3,5):
             depth=(np.diff(r[:,j:j+2],axis=0)*normal).sum(axis=1)
             assert min(depth[steps])>.25,key
+    lower=np.array(by['gsi_rdcl_38.0']['rows'][1:14])
+    assert np.array_equal(lower[0,3:7],np.array(by['join97']['paving'][-2:])[:,:2].flatten())
+    assert np.all(np.diff(lower[:,2])<0) and max(ramp_grades(lower))<.22
+    for start in (3,5):
+        v=np.diff(lower[:,start:start+2],axis=0)
+        assert max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(11)
     assert by['gsi_rdcl_38.0']['rows'][-1]==by['gsi_rdcl_115.0']['rows'][0]
     assert by['gsi_rdcl_115.0']['rows'][-1][3:7]==[493.857,500.945,493.869,499.84]
     assert by['osm_234829114.0']['nodes'][0]==by['osm_234829112.0:2']['nodes'][0]
@@ -1021,6 +1027,11 @@ def check_shelf588(by):
     assert north['rows'][0][4:7:2]==[640,640]
     assert max(r[2] for r in north['rows'])>70
     assert not any(r[7] for r in north['rows'] if 530<r[1]<580)
+    r=np.asarray(north['rows'])
+    toe=r[(r[:,1]>570)&(r[:,1]<584)]
+    assert len(toe)>20 and toe[0,7]==1 and not toe[1:,7].any()
+    assert max(ramp_grades(toe))<.22
+    assert max(np.linalg.norm(toe[:,3:5]-toe[:,5:7],axis=1))<3.2
     pieces=[sh.Polygon(east['junction'])]
     for e in (west,east,north):
         pieces.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])

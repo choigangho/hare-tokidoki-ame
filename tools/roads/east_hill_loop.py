@@ -15,7 +15,12 @@ def fit(g,nodes):
     # generalised centreline. Keep a full tread on either side of the pin.
     relocate(g,nodes,end['nodes'][0],[483.144,499.547,74.76])
     relocate(g,nodes,end['nodes'][1],[493.863,500.393,70.52])
+    # The common landing ends at the west corner of 2221. The centre
+    # falls 45 cm before the two banks settle into the narrow path.
     run=bend([path['rows'][1],
+        s([481.53,524.55],[479.92,524.61],83.766),
+        s([481.02,523.81],[479.45,523.74],83.618),
+        s([480.42,522.94],[478.94,523.21],83.531),
         s([479.71,521.913],[478.57,522.43],83.43),
         s([475.31,514.0],[474.03,514.77],82.91),
         s([472.204,508.335],[470.76,508.08],82.46),

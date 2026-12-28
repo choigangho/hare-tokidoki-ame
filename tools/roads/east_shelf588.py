@@ -87,7 +87,12 @@ def fit(g,nodes):
     # stair tag covers the whole way, including this walk between flights.
     banks=np.array([
         (569.16,584.13,566.76,582.42,62.89),
-        (570.73,580.28,567.14,581.60,62.49),
+        # The two 2201 corners are staggered along the road. Pair each
+        # with its opposite bank, not with the other corner. Otherwise
+        # the inner bank almost stops while the outer bank runs 4 m.
+        (569.52,583.27,567.14,581.60,62.724),
+        (570.73,580.28,568.04,578.87,62.346),
+        (572.36,575.20,569.54,574.28,62.056),
         (573.94,570.28,570.88,570.22,61.85),
         (579.52,552.88,576.41,553.37,61.19),
         (581.92,547.13,578.47,547.10,60.96),
