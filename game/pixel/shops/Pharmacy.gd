@@ -205,7 +205,8 @@ func quiet(node: Node3D) -> Node3D:
 
 # ---- 거리에서 보이는 겉
 func front_(node: Node3D) -> void:
-	wall("kp_plaster",Vector2(-2.5,0),Vector2(2.5,0),1.18,5.05,[[1.94,3.06,0.,2.36],[2.02,2.98,3.55,4.40]])
+	wall("kp_plaster",Vector2(-2.5,0),Vector2(2.5,0),1.18,3.0,[[1.94,3.06,1.18,2.36]])
+	wall("kp_plaster",Vector2(-2.5,0),Vector2(2.5,0),3.0,5.05,[[2.02,2.98,3.55,4.40]])
 	wall("kp_namako",Vector2(-2.5,.05),Vector2(-.56,.05),0.,1.18)
 	wall("kp_namako",Vector2(.56,.05),Vector2(2.5,.05),0.,1.18)
 	for k: Array in [[-1.53,1.94],[1.53,1.94]]:
@@ -261,10 +262,14 @@ func front_(node: Node3D) -> void:
 	town.lamp(Vector3(0,2.45,.75),"ffcf90",.9,2.6)
 	town.lamp(Vector3(1.4,3.2,1.0),"ffdcae",.8,3.0)
 
-# 약재를 편 얕은 대바구니
+# 약재를 편 네모난 나무 상자
 func tray(at: Vector3,n: int,s := .47) -> void:
-	lathe("kp_wood",at,[[0.,s*.44],[.03,s*.5],[.04,s*.5],[.022,s*.46]])
-	once("kp_herb%d"%n,at+Vector3(-s*.5,.026,-s*.5),Vector3.RIGHT,Vector3.BACK,Vector2(s,s))
+	var d := s*.75
+	slab("kp_wood",at,Vector3(s,.02,d))
+	for k: float in [-1.,1.]:
+		slab("kp_wood",at+Vector3(k*(s*.5-.007),0,0),Vector3(.014,.065,d))
+		slab("kp_wood",at+Vector3(0,0,k*(d*.5-.007)),Vector3(s,.065,.014))
+	once("kp_herb%d"%n,at+Vector3(-s*.5+.014,.045,-d*.5+.014),Vector3.RIGHT,Vector3.BACK,Vector2(s-.028,d-.028))
 
 func jar(at: Vector3,n: int,s := 1.) -> void:
 	lathe("kp_jar%d"%n,at,[[0.,.062*s],[.02*s,.078*s],[.19*s,.080*s],[.225*s,.055*s],[.235*s,.055*s]])
@@ -278,7 +283,8 @@ func shop_(node: Node3D) -> void:
 	wall("kp_inner",Vector2(-HALF,Z),Vector2(-HALF,BACK),0.,TOP)
 	wall("kp_inner",Vector2(HALF,BACK),Vector2(HALF,Z),0.,TOP)
 	wall("kp_inner",Vector2(-HALF,BACK),Vector2(HALF,BACK),0.,TOP)
-	wall("kp_inner",Vector2(HALF,Z),Vector2(-HALF,Z),0.,TOP,[[1.79,2.91,0.,2.36],[1.87,2.83,3.55,4.40]])
+	wall("kp_inner",Vector2(HALF,Z),Vector2(-HALF,Z),0.,3.0,[[1.79,2.91,0.,2.36]])
+	wall("kp_inner",Vector2(HALF,Z),Vector2(-HALF,Z),3.0,TOP,[[1.87,2.83,3.55,4.40]])
 	# 굵은 들보와 기둥
 	for z: float in [-1.15,-2.75,-4.35,-5.85]:
 		slab("kp_dark",Vector3(0,3.62,z),Vector3(HALF*2.,.24,.20))
@@ -300,7 +306,7 @@ func shop_(node: Node3D) -> void:
 	for i in 6:
 		tray(Vector3(-.13+(i%2)*.52,.47,-1.85-(i/2)*.52),[0,1,3,2,5,4][i],.49)
 	for i in 5:
-		jar(Vector3(-.25+i*.20,.19,-2.0-(i%2)*.7),[3,0,1,3,4][i],1.1)
+		jar(Vector3(-.25+i*.20,.19,-2.0-(i%2)*.7),[3,0,1,3,4][i],.72)
 	# 들보에 매단 약초
 	for i in 15:
 		var z: float = [-1.15,-2.75,-4.35][i%3]
@@ -466,9 +472,9 @@ func moving_(_node: Node3D) -> void:
 				var p := Vector3(k*.012,cos(a)*.15,sin(a)*.15)
 				var q := Vector3(k*.012,cos(b)*.15,sin(b)*.15)
 				if k<0.:
-					sheet_("kp_brass",Vector3(k*.02,0,0),p,q,Vector3(k*.02,0,0))
+					sheet_("kp_iron",Vector3(k*.02,0,0),p,q,Vector3(k*.02,0,0))
 				else:
-					sheet_("kp_brass",Vector3(k*.02,0,0),q,p,Vector3(k*.02,0,0))
+					sheet_("kp_iron",Vector3(k*.02,0,0),q,p,Vector3(k*.02,0,0))
 		bar(Vector3(-.17,0,0),Vector3(.17,0,0),.028,"kp_wood"))
 	steam(POT+Vector3(0,.70,0),Vector2(.42,.8),.34,5.,"f0e2c6")
 

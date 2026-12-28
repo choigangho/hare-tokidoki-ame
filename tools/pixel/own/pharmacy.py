@@ -22,13 +22,13 @@ def surfaces():
         for _ in range(5):                                                                # 가는 금
             x, y = c.d.uniform(5, 90), c.d.uniform(0, 60)
             for _ in range(c.d.randint(8, 20)): nx, ny = x + c.d.uniform(-1.4, 1.4), y + c.d.uniform(.6, 2); c.line(x, y, nx, ny, f"{k}{lo - 2}", None, T); x, y = nx, ny
-        c.drips(0, 0, 96, 30, 50); c.save("kp_" + name)
+        c.save("kp_" + name)
     c = Canvas(96, 48, "k2", 2503)                                                         # 마름모로 붙인 기와와 볼록한 흰 줄눈
     for i in range(-3, 9):
         for x0, way in ((i * 16, 1), (i * 16 + 48, -1)): [c.rect(x0 + way * y, y, 2.6, T * 1.5, "s6") or c.rect(x0 + way * y, y + T, .7, T, "s4") for y in np.arange(0, 48, T)]
     [c.shift(c.d.uniform(0, 92), c.d.uniform(0, 46), c.d.uniform(.6, 4), T, c.d.choice([1, -1])) for _ in range(260)]; c.save("kp_namako", .6)
     c = Canvas(96, 48, "w4", 2504); plank(c, 0, 0, 96, 48, "w", 4, 12, False); c.save("kp_wood"); c = Canvas(96, 48, "w2", 2505); plank(c, 0, 0, 96, 48, "w", 2, 12, False); c.save("kp_dark")
-    c = Canvas(96, 96, "k3", 2506); [c.fade(c.d.uniform(-10, 80), c.d.uniform(0, 80), c.d.uniform(16, 40), c.d.uniform(12, 30), c.d.choice([-1, 1]), .4, .1) for _ in range(16)]; [c.rect(c.d.uniform(0, 95), c.d.uniform(0, 95), T * c.d.choice([1, 2, 3]), T, c.d.choice(["k2", "w4", "s2"])) for _ in range(500)]; [rub(c, c.d.uniform(10, 86), c.d.uniform(10, 86), 10, 9, 130, 1) for _ in range(5)]; c.save("kp_floor")      # 다진 흙바닥
+    c = Canvas(96, 96, "w3", 2506); [c.fade(c.d.uniform(-10, 80), c.d.uniform(0, 80), c.d.uniform(16, 40), c.d.uniform(12, 30), c.d.choice([-1, 1]), .4, .1) for _ in range(16)]; [c.rect(c.d.uniform(0, 95), c.d.uniform(0, 95), T * c.d.choice([1, 2, 3]), T, c.d.choice(["k3", "w4", "w2"])) for _ in range(500)]; [rub(c, c.d.uniform(10, 86), c.d.uniform(10, 86), 10, 9, 130, 1) for _ in range(5)]; c.save("kp_floor")      # 다진 흙바닥
     c = Canvas(64, 64, "w1", 2507); plank(c, 0, 0, 64, 64, "w", 1, 10); c.save("kp_ceil"); c = Canvas(28.8, 57.6, "g5", 2508); [c.rect(0, y, 28.8, T, c.d.choice(["g4", "o4", "g5"])) for y in np.arange(0, 57.6, T * 2)]; [c.shift(x, 0, T, 57.6, -1) for x in np.arange(0, 28, 1.4)]; c.rect(0, 0, 1.3, 57.6, "k2"); c.rect(27.5, 0, 1.3, 57.6, "k2"); c.save("kp_tatami")
     c = Canvas(48, 32, "k2", 2509)
     for x in range(0, 48, 8):
@@ -49,13 +49,13 @@ def fronts():
 
 def chest():
     """서랍 벽. 한 칸이 가로 24, 세로 20센티미터"""
-    u, h = 7.68, 6.4; c = Canvas(u * 22, h * 17, "w2", 2530); n = 0
+    u, h = 7.68, 6.4; c = Canvas(u * 22, h * 17, "w2", 2530, scale=6); n = 0
     for r in range(17):
         for q in range(22):
             x, y = q * u, r * h; k = c.d.choice([3, 3, 4, 4, 4, 5]); c.rect(x + .5, y + .5, u - 1, h - 1, f"w{k}"); [c.rect(x + .5 + c.d.uniform(0, 3), y + c.d.uniform(1, 5.4), c.d.uniform(1, 3.4), T, f"w{k + c.d.choice([-1, 1])}") for _ in range(4)]; c.edge(x + .5, y + .5, u - 1, h - 1, f"w{min(6, k + 1)}", "w1", T)
-            c.rect(x + 2, y + 1.1, 3.7, 1.9, "s6" if c.d.random() < .8 else "w6"); c.text(HERB[(q * 7 + r * 11) % len(HERB)], x + 3.85, y + 2.05, 1.7, "k1", None, "min"); c.rect(x + 3.2, y + 3.7, 1.3, T, "o3"); c.ring(x + 3.85, y + 4.4, .7, "k0", None)
+            c.rect(x + 2, y + 1.1, 3.7, 1.9, "s6" if c.d.random() < .8 else "w6"); c.text(HERB[(q * 7 + r * 11) % len(HERB)], x + 3.85, y + 2.05, 1.8, "k1", None, "min"); c.rect(x + 3.2, y + 3.7, 1.3, T, "o3"); c.ring(x + 3.85, y + 4.4, .7, "k0", None)
     c.save("kp_chest", .5)
-    c = Canvas(u - 1, h - 1, "w4", 2531); c.rect(1.5, .6, 3.7, 1.9, "s6"); c.text("甘草", 3.35, 1.55, 1.7, "k1", None, "min"); c.ring(3.35, 3.9, .7, "k0", None); c.edge(0, 0, u - 1, h - 1, "w6", "w1", T); c.save("kp_drawer", .4)
+    c = Canvas(u - 1, h - 1, "w4", 2531, scale=6); c.rect(1.5, .6, 3.7, 1.9, "s6"); c.text("甘草", 3.35, 1.55, 1.7, "k1", None, "min"); c.ring(3.35, 3.9, .7, "k0", None); c.edge(0, 0, u - 1, h - 1, "w6", "w1", T); c.save("kp_drawer", .4)
 
 
 def wares():
@@ -64,15 +64,15 @@ def wares():
         for x in (0, 10): c.rect(x + 2.6, 1.6, 4.4, 4.6, "s6"); c.edge(x + 2.6, 1.6, 4.4, 4.6, kk if k == "s6" else "k1", kk if k == "s6" else "k1", S6); c.text(words, x + 4.8, 3.9, 2.4, "k1", None, "min")
         [c.rect(0, y, 20, S6 * 2, kk) for y in (.6, 7.6)]; c.save(f"kp_jar{n}", .4)
     for n, k in enumerate(("w4", "o3", "r2", "g3", "w6", "o4")):                             # 바구니에 말리는 약재
-        c = Canvas(15, 15, None, 2550 + n, scale=6); c.ring(7.5, 7.5, 7.2, "w4", "w5", None, 1.); kk, lo = k[0], int(k[1])
-        for _ in range(230): a, r = c.d.uniform(0, 6.28), 5.9 * math.sqrt(c.d.random()); x, y = 7.5 + math.cos(a) * r, 7.5 + math.sin(a) * r; q = c.d.choice([lo - 1, lo, lo + 1]); b = c.d.uniform(0, 6.28); l = (1.2, .7, .5, .8, 1., .6)[n]; c.line(x, y, x + math.cos(b) * l, y + math.sin(b) * l, f"{kk}{max(0, min(6, q))}", None, S6 * c.d.choice([1, 2]))
+        kk, lo = k[0], int(k[1]); c = Canvas(16, 12, f"{kk}{max(0, lo - 2)}", 2550 + n, scale=6)      # 네모난 나무 상자에 수북이
+        for _ in range(620): x, y = c.d.uniform(.6, 15.4), c.d.uniform(.6, 11.4); q = c.d.choice([lo - 1, lo - 1, lo, lo, lo + 1]); b = c.d.uniform(0, 6.28); l = (1.2, .7, .5, .8, 1., .6)[n]; c.line(x, y, x + math.cos(b) * l, y + math.sin(b) * l, f"{kk}{max(0, min(6, q))}", None, S6 * c.d.choice([1, 2]))
         c.save(f"kp_herb{n}", .4)
     for n, (k, m) in enumerate((("g2", "g3"), ("g3", "o3"), ("w4", "o3"), ("v3", "g2"))):       # 들보에 매단 약초 다발
         c = Canvas(12, 22, None, 2560 + n)
         for _ in range(46): x = 6 + c.d.gauss(0, .5); a = c.d.gauss(0, .30); l = c.d.uniform(11, 19); c.line(x, 2, x + math.sin(a) * l, 2 + math.cos(a) * l, c.d.choice([k, m, f"{k[0]}{int(k[1]) - 1}"]), None, T); y = 2 + math.cos(a) * l; xx = x + math.sin(a) * l; c.rect(xx - .5, y - 1, 1, c.d.uniform(1, 2.4), c.d.choice([k, m]))
         c.rect(4.8, 3, 2.4, 1.2, "w6"); c.save(f"kp_bunch{n}", .5)
     c = Canvas(30, 30, "w5", 2566); c.rect(1, 1, 28, 28, "s6"); c.text("人体之図", 15, 3.4, 2.6, "k1", None, "min")                                        # 경혈 그림
-    m = shape(c, [(12.6, 11), (17.4, 11), (20.6, 13), (22.4, 21), (21, 21.4), (18.6, 15), (18, 20), (18.4, 28), (15.8, 28), (15, 21), (14.2, 28), (11.6, 28), (12, 20), (11.4, 15), (9, 21.4), (7.6, 21), (9.4, 13)]); c.a[m] = STEP["w6"]; c.ring(15, 8.4, 2.1, "w4", "w6"); [c.rect(15 + dx, y, T, T, "r2") for dx, y in ((-3, 12), (3, 12), (0, 13), (0, 15), (0, 17), (-2, 18), (2, 18), (-5.4, 17), (5.4, 17), (-2, 23), (2, 23), (-2, 26), (2, 26))]; [c.line(15 + dx, 12, 15 + dx * .7, 26, "b2", None, T) for dx in (-3, 3)]; c.edge(0, 0, 30, 30, "w3", "w2", T * 2); c.save("kp_chart", .5)
+    m = shape(c, [(12.6, 11), (17.4, 11), (20.6, 13), (22.4, 21), (21, 21.4), (18.6, 15), (18, 20), (18.4, 28), (15.8, 28), (15, 21), (14.2, 28), (11.6, 28), (12, 20), (11.4, 15), (9, 21.4), (7.6, 21), (9.4, 13)]); c.a[m] = STEP["w6"]; c.ring(15, 8.4, 2.1, "w4", "w6"); c.ring(15, 8.4, 1.3, "w6", "w6"); c.rect(14.2, 7.6, 1.6, 1.6, "w6"); c.rect(14.3, 10, 1.4, 1.4, "w6"); [c.rect(15 + dx, y, T, T, "r2") for dx, y in ((-3, 12), (3, 12), (0, 13), (0, 15), (0, 17), (-2, 18), (2, 18), (-5.4, 17), (5.4, 17), (-2, 23), (2, 23), (-2, 26), (2, 26))]; [c.line(15 + dx, 12, 15 + dx * .7, 26, "b2", None, T) for dx in (-3, 3)]; c.edge(0, 0, 30, 30, "w3", "w2", T * 2); c.save("kp_chart", .5)
     c = Canvas(20, 26, "w6", 2567); [c.rect(15 - i * 3.4, 3, T, c.d.uniform(14, 20), "k2") for i in range(4)]; c.edge(0, 0, 20, 26, None, "w4", T); c.save("kp_scroll", .5)
     c = Canvas(14, 9, None, 2568); c.turned(7, 0, [(0, .6), (1.2, .8), (1.4, 1.8), (2.8, 5.6), (4, 6.6), (4.6, 6.8)], "s", 5); c.ring(7, 6, 2., "o5", "o5", 235); c.save("kp_lamp", .3); c = Canvas(6, 8, "s6", 2569, scale=6); c.edge(0, 0, 6, 8, None, "w5", S6); c.text("内服薬", 3, 2.4, 1.5, "r2", None, "min"); [c.rect(1, 4 + i * 1., 4, S6, "k3") for i in range(3)]; c.save("kp_packet", .3)
     c = Canvas(12, 7, "w4", 2570, scale=6); plank(c, 0, 0, 12, 7, "w", 4, 7, False); [c.rect(.8 + i * 1.75, .6, 1.3, 5.8, None) for i in range(6)]; c.save("kp_lattice", .3)
