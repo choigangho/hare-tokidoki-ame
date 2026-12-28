@@ -3108,6 +3108,13 @@ def check(d):
         e=by_id[key]
         strip=bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None]
         assert sh.is_valid(strip).all()
+    pole=np.asarray(by_id['R33w']['rows'][17:-1])
+    widths=np.linalg.norm(pole[:,3:5]-pole[:,5:7],axis=1)
+    assert 1.00<min(widths) and max(widths[6:22])<1.20
+    assert max(ramp_grades(pole))<.19
+    for col in (0,3,5):
+        v=np.diff(pole[:,col:col+2],axis=0)
+        assert np.max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(10)
     # N267 paved shoulder and the narrower screen in N255/N249.
     ridge=np.asarray(by_id['R39']['rows'])
     width=np.linalg.norm(ridge[:,3:5]-ridge[:,5:7],axis=1)

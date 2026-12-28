@@ -62,7 +62,37 @@ def doorstep():
                  s([93.60,75.40],[95.24,75.02],30.96),
                  s([93.86,75.97],[94.93,75.81],30.96),
                  s([94.10,76.48],[94.69,76.36],30.96)])
+    # The bicycle recess widens the landing, not the path to the door.
+    from east_elbows import follow_bend
+    follow_bend(rows[-6:])
     return rows
+
+
+def pole_return(rows):
+    """N289 pole to the N271 stair. Keep the two sides of the lane distinct."""
+    from scipy.interpolate import CubicSpline, PchipInterpolator
+
+    # The concrete toe cuts in on the wall side. The opposite strip
+    # narrows past the steel stair and widens towards the flower bed.
+    control=np.array([(17,0,0),(20,.13,.04),(23,.27,.02),(26,.27,.05),
+                      (30,.25,.17),(34,.26,.26),(38,.27,.28),(41,.18,.23),(43,0,0)])
+    idx=control[:,0].astype(int)
+    cuts=np.asarray(rows)
+    assert len(rows)==45 and np.allclose(cuts[43,3:5],[114.09,81.14])
+    mid=(cuts[:,3:5]+cuts[:,5:7])/2
+    dist=np.r_[0,np.cumsum(np.linalg.norm(np.diff(mid,axis=0),axis=1))]
+    left,right=cuts[idx,3:5],cuts[idx,5:7]
+    across=(right-left)/np.linalg.norm(right-left,axis=1)[:,None]
+    tangent=(cuts[17,3:7]-cuts[16,3:7])/(dist[17]-dist[16])
+    margins=np.c_[left+across*control[:,1:2],right-across*control[:,2:3]]
+    banks=CubicSpline(dist[idx],margins,bc_type=((1,tangent),'natural'))
+    # BayLane wall foot and both shared levels constrain the descent.
+    # Space the drop by distance, including the closely sampled bend.
+    grade=PchipInterpolator(dist[[17,23,29,37,43]],
+                            [cuts[17,2],30.06,29.99,29.76,cuts[43,2]])
+    for i in range(18,43):
+        a,b=banks(dist[i]).reshape(2,2)
+        rows[i]=s(a,b,grade(dist[i]))
 
 
 def fit(g,nodes):
@@ -121,12 +151,13 @@ def fit(g,nodes):
     set_rows(lane,lane['rows'],src)
     g.edges.append(lane)
     tail=east['rows']
-    for r in tail[1:]:
-        if r[0]>=110:break
+    for r in tail[1:18]:
         r[2]=round(np.interp(r[0],[100,101.5,102.6,104,107,109,110],
                              [29.34,29.29,29.30,29.43,29.87,30.06,30.05]),3)
         if r[0]<103.22:
             r[4]=round(r[4]-.35*(103.22-r[0])/3.22,3)
             r[6]=round(r[6]-.22*(103.22-r[0])/3.22,3)
             r[:2]=s(r[3:5],r[5:7],r[2])[:2]
+    pole_return(tail)
+    src+=' / N289,N284,N271 paved margins and BayLane wall foot'
     set_rows(east,[run[-1]]+tail[1:],east['source'].removeprefix('field: ')+' + '+src)

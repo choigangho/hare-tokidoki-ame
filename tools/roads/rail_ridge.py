@@ -58,9 +58,6 @@ def fit(g,nodes):
     toe=[[118.62,85.54],[120.43,84.38],[120.18,83.40],[119.16,82.39],
          [118.52,82.31],[117.70,84.30]]
     rows=west['rows'][:43]
-    for i,row in enumerate(rows[-13:]):
-        row[2]=round(row[2]-(i+1)*.033,3)
-        row[:2]=[round((row[k]+row[k+2])/2,3) for k in (3,4)]
     cap(nodes,west,bank,2,rows)
     junction(g,nodes[a],bank,src)(mid,0,[
         s([117.02,83.47],[117.69,81.90],29.27),
