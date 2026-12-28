@@ -405,7 +405,14 @@ CLIPS = {
 
 
 def clip(job):
-    name, who, pose, n, fps, dirs = job
+    """job 끝에 너비(점)를 더 주면 그 동작만 넓은 칸에 그린다. 팔을 멀리 뻗어 옆이 잘리는 동작에 쓴다"""
+    global W
+    name, who, pose, n, fps, dirs, *wide = job; usual = W; W = wide[0] if wide else W; out = usual - W
+    try: return shot(name, who, pose, n, fps, dirs, out // 2)
+    finally: W = usual
+
+
+def shot(name, who, pose, n, fps, dirs, out):
     A = np.zeros((H * dirs, W * n, 4), np.uint8); B = np.zeros((H * dirs, W * n, 3), np.uint8)
     for d in range(dirs):
         for i in range(n):
@@ -416,7 +423,7 @@ def clip(job):
     x0, y0, x1, y1 = max(xs[0] - 2, 0), max(ys[0] - 2, 0), min(xs[-1] + 3, W), min(ys[-1] + 3, H)
     A, B = (np.ascontiguousarray(k.reshape(dirs, H, n, W, -1)[:, y0:y1, :, x0:x1].reshape(dirs * (y1 - y0), n * (x1 - x0), -1)) for k in (A, B))
     Image.fromarray(A).save(ART / f"p_{name}.png"); Image.fromarray(B).save(ART / f"p_{name}.norm.png")
-    return name, [n, dirs, fps, *map(int, (x0, y0, x1 - x0, y1 - y0))]
+    return name, [n, dirs, fps, *map(int, (x0 + out, y0, x1 - x0, y1 - y0))]
 
 
 def all_people(clips, cast):

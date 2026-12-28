@@ -1,11 +1,12 @@
 extends "res://pixel/Shop.gd"
-## 꼬치구이집 鳥ごよみ. 그을린 삼나무 이층집이다. 길가 유리 안에서 숯불에 꼬치를 굽고, 안쪽 계단을 거리 쪽으로 되올라가면 상점가를 내려다보는 다다미방이다.
+## 꼬치구이집 鳥ごよみ. 그을린 삼나무 이층집이다. 길가 유리 안에서 숯불에 꼬치를 굽고, 안쪽 계단을 거리 쪽으로 되올라가면 의자와 탁자를 촘촘히 놓고 손님이 가득한 방이다.
+## 석쇠는 창에 바싹 붙어 있어, 굽는 사람이 제자리에서 팔을 뻗어 창턱 너머 손님에게 꼬치를 건넨다(두 사람의 그림은 같은 때에 돈다).
 ## 볼거리는 연기가 가는 길이다. 석쇠에서 핀 연기는 후드로만 빨려 들고(draft.gdshader), 덕트는 벽을 뚫고 나가 송풍기를 지나 기와 처마와 상점가 지붕을 차례로 뚫는다.
 ## 지붕 밖 굴뚝에서 나온 연기는 유리 지붕 너머로 보인다(vent.gdshader). 시장 안에는 연기가 없다.
 ## 이 노드의 +z 가 거리, +x 가 서쪽이다.
 const LOT := [14.9,20.4,1]
-const WALK := [Vector2(19.05,2.00),Vector2(19.05,5.00),Vector2(18.65,7.20),Vector2(18.65,9.90),Vector2(19.90,9.95),Vector2(19.90,6.80),Vector2(19.05,5.90),Vector2(19.85,5.20),Vector2(19.05,6.70),Vector2(18.65,9.90),Vector2(15.85,9.90),Vector2(15.55,6.80),Vector2(18.85,6.75),Vector2(19.90,6.80),Vector2(19.90,9.95),Vector2(18.65,9.90),Vector2(18.65,7.20),Vector2(19.05,5.00),Vector2(19.05,2.00)]
-const FILM := {"clock":4.,"take":[[0,Vector3(20.25,1.60,0.20),Vector3(17.25,3.60,4.20)],[3.6,Vector3(17.05,1.60,0.60),Vector3(16.15,5.60,3.80)],[6.4,Vector3(16.75,1.60,1.30),Vector3(16.15,8.00,2.60)],[9,Vector3(16.55,1.60,1.80),Vector3(16.05,3.40,3.90)],[12,Vector3(16.15,1.60,2.85),Vector3(16.05,1.45,4.90)],[16,Vector3(16.20,1.60,3.00),Vector3(16.00,1.80,5.00)],[19,Vector3(18.25,1.60,2.50),Vector3(18.95,1.50,4.80)],[21,Vector3(19.05,1.60,2.90),Vector3(19.00,1.50,6.70)],[24,Vector3(19.05,1.60,4.80),Vector3(17.45,1.30,6.60)],[28,Vector3(18.85,1.60,5.70),Vector3(16.05,1.60,5.10)],[33,Vector3(18.65,1.60,6.10),Vector3(15.95,2.10,4.90)],[37,Vector3(18.60,1.60,7.60),Vector3(16.85,1.40,6.40)],[41,Vector3(18.65,1.60,9.50),Vector3(19.25,1.40,10.40)],[43.5,Vector3(19.65,1.60,9.95),Vector3(19.90,1.60,8.60)],[45,Vector3(19.90,1.60,9.85),Vector3(19.90,2.60,7.60)],[51,Vector3(19.90,4.55,6.90),Vector3(18.85,4.40,4.80)],[54,Vector3(19.35,4.55,6.70),Vector3(17.95,3.90,4.80)],[59,Vector3(18.65,4.55,6.60),Vector3(17.95,3.50,5.20)],[63,Vector3(18.75,4.55,6.20),Vector3(17.25,3.70,3.00)],[68,Vector3(18.60,4.55,6.00),Vector3(16.05,4.00,3.60)],[73,Vector3(18.45,4.55,6.70),Vector3(16.25,3.70,9.20)],[78,Vector3(18.55,4.55,7.80),Vector3(17.25,3.80,4.60)]]}
+const WALK := [Vector2(19.05,2.00),Vector2(19.05,5.00),Vector2(18.65,7.20),Vector2(18.65,9.90),Vector2(19.90,9.95),Vector2(19.90,6.75),Vector2(15.50,6.70),Vector2(17.18,6.70),Vector2(17.18,9.85),Vector2(17.18,6.70),Vector2(19.90,6.75),Vector2(19.90,9.95),Vector2(18.65,9.90),Vector2(18.65,7.20),Vector2(19.05,5.00),Vector2(19.05,2.00)]
+const FILM := {"clock":4.,"take":[[0,Vector3(20.25,1.60,0.20),Vector3(17.25,3.60,4.20)],[3.6,Vector3(17.05,1.60,0.60),Vector3(16.15,5.60,3.80)],[6.4,Vector3(16.75,1.60,1.30),Vector3(16.15,8.00,2.60)],[9,Vector3(17.10,1.60,1.70),Vector3(16.35,3.00,4.10)],[12,Vector3(17.40,1.60,2.70),Vector3(16.35,1.22,4.30)],[17,Vector3(17.30,1.60,2.95),Vector3(16.30,1.18,4.25)],[19,Vector3(18.25,1.60,2.50),Vector3(18.95,1.50,4.80)],[21,Vector3(19.05,1.60,2.90),Vector3(19.00,1.50,6.70)],[24,Vector3(19.05,1.60,4.80),Vector3(17.45,1.30,6.60)],[28,Vector3(18.85,1.60,5.70),Vector3(16.05,1.60,5.10)],[33,Vector3(18.65,1.60,6.10),Vector3(15.95,2.10,4.90)],[37,Vector3(18.60,1.60,7.60),Vector3(16.85,1.40,6.40)],[41,Vector3(18.65,1.60,9.50),Vector3(19.25,1.40,10.40)],[43.5,Vector3(19.65,1.60,9.95),Vector3(19.90,1.60,8.60)],[45,Vector3(19.90,1.60,9.85),Vector3(19.90,2.60,7.60)],[50,Vector3(19.90,4.55,6.85),Vector3(18.40,4.10,5.00)],[54,Vector3(19.10,4.55,6.75),Vector3(19.00,3.85,5.00)],[58,Vector3(18.30,4.55,6.72),Vector3(17.60,3.90,5.00)],[62,Vector3(17.35,4.55,6.80),Vector3(16.20,3.80,5.10)],[66,Vector3(17.18,4.55,6.90),Vector3(17.60,3.90,8.60)],[70,Vector3(17.18,4.55,8.00),Vector3(18.40,3.80,8.90)],[74,Vector3(17.18,4.55,9.40),Vector3(16.20,3.85,8.60)],[80,Vector3(17.18,4.55,9.80),Vector3(17.75,4.00,5.60)]]}
 const ROOM := 8192       # 술 가게·꽃집과 같은 층을 쓴다. 스무 걸음쯤 떨어져 서로 비치지 않는다
 const UP := 32768
 const F2 := 2.95
@@ -14,13 +15,13 @@ const TOP := 5.45
 const HALF := 2.68
 const BACK := -6.3
 const PORCH := [-1.93,-.87]
-const FIRE := Vector3(1.60,1.02,-.68)      # 석쇠 한가운데
+const FIRE := Vector3(1.60,1.02,-.29)      # 석쇠 한가운데
 const PIPE := .17        # 덕트 반지름
 const OUT := .46         # 벽 밖으로 나온 덕트의 자리
 # 발 디딜 자리 [x0, x1, za, zb, za 의 높이, zb 의 높이, 단 수]
 const WAYS := [
 	[-2.7,2.7,.7,.95,0.,0.,0],[-1.62,-1.18,-.8,.95,0.,0.,0],[-1.55,-.52,-5.95,-.70,0.,0.,0],[-2.45,-.52,-5.98,-5.45,0.,0.,0],
-	[-2.45,-2.05,-5.5,-2.75,0.,F2,11],[-2.5,-1.2,-2.82,-.75,F2,F2,0],[-1.6,-.72,-5.95,-.75,F2,F2,0],[-2.5,2.3,-2.80,-2.30,F2,F2,0],[-1.6,2.3,-5.95,-5.35,F2,F2,0],[1.95,2.3,-5.95,-2.3,F2,F2,0]]
+	[-2.45,-2.05,-5.5,-2.75,0.,F2,11],[-2.45,2.3,-2.80,-2.12,F2,F2,0],[.22,.72,-5.75,-2.12,F2,F2,0]]
 const CORDS := 38        # 새끼줄 발의 가닥과 마디
 const KNOTS := 7
 var floors: Array[Node3D] = []
@@ -313,18 +314,21 @@ func front_(node: Node3D) -> void:
 	for i in 8:
 		slab("yt_wood",Vector3(-.50+i*.142,1.0,-.02),Vector3(.03,1.34,.05))
 	slab("yt_wood",Vector3(-.03,.96,.04),Vector3(1.30,.06,.24))
-	slab("yt_steel",Vector3(1.62,.94,.10),Vector3(1.80,.05,.34))
-	for x: float in [.80,1.62,2.45]:
+	slab("yt_steel",Vector3(1.62,.94,.09),Vector3(1.80,.05,.30))
+	for x: float in [.78,1.62,2.45]:
 		slab("yt_steel",Vector3(x,1.0,-.01),Vector3(.035,1.2,.05))
 	pane(Vector3(-.59,2.32,-.06),Vector3.RIGHT,Vector2(1.12,1.32),node)
-	pane(Vector3(.77,2.20,-.05),Vector3.RIGHT,Vector2(1.70,1.20),node)
+	pane(Vector3(1.62,2.20,-.05),Vector3.RIGHT,Vector2(.85,1.20),node)      # 왼쪽 반은 열려 있다. 여기로 건넨다
+	pane(Vector3(1.60,2.20,-.02),Vector3.RIGHT,Vector2(.85,1.20),node)
 	for k: Array in [[-2.05,.02,.42,.0],[-2.05,.335,.42,.05]]:
 		slab("yt_crate",Vector3(-2.36+k[3],k[1],.42),Vector3(.44,.312,.34))
-	dish(Vector3(1.10,.99,.12),4)
+	dish(Vector3(1.88,.99,.12),4)
+	slab("yt_pot",Vector3(1.60,.99,.12),Vector3(.10,.11,.10))
 	for i in 3:
 		town.crate("yt_menu%d"%[0,1,2][i],"yt_wall",Vector3(-.40+i*.30,1.42,.06),.006)
 	slab("yt_iron",Vector3((PORCH[0]+PORCH[1])*.5,2.12,.10),Vector3(1.12,.025,.025))
 	town.face("yt_iron",Vector3(PORCH[0],.022,.04),Vector3.RIGHT,Vector3.FORWARD,Vector2(1.06,.20))
+	town.actor("fetcher_take",Vector3(1.50,0,.50),PI,.0)
 	town.lamp(Vector3(1.2,2.35,.75),"ffcf90",.9,2.6)
 	town.lamp(Vector3(-.4,4.2,1.4),"ffd9a4",1.2,3.8)
 	town.lamp(Vector3(1.6,5.6,1.5),"ffdcae",1.0,3.2)
@@ -338,14 +342,14 @@ func flue() -> void:
 	add_child(inner)
 	town.stage = inner
 	# 후드. 아래로 벌어진 함석 갓이고 앞뒤 자락의 높이가 다르다
-	var lo := 1.74
-	var hi := 2.20
+	var lo := 1.83
+	var hi := 2.22
 	var x0 := .72
 	var x1 := 2.48
-	var z0 := -1.22
-	var z1 := -.12
+	var z0 := -.62
+	var z1 := -.07
 	var a := [Vector3(x0,lo,z1),Vector3(x1,lo,z1),Vector3(x1,lo,z0),Vector3(x0,lo,z0)]
-	var t := [Vector3(1.22,hi,-.42),Vector3(1.98,hi,-.42),Vector3(1.98,hi,-.94),Vector3(1.22,hi,-.94)]
+	var t := [Vector3(1.22,hi,-.12),Vector3(1.98,hi,-.12),Vector3(1.98,hi,-.46),Vector3(1.22,hi,-.46)]
 	for i in 4:
 		var j := (i+1)%4
 		sheet_("yt_tin",a[i],a[j],t[j],t[i])
@@ -429,7 +433,7 @@ func flue() -> void:
 		var s: Vector2 = town.extent("yt_fan")
 		town.face("yt_fan",Vector3(-s.x*.5,s.y*.5,0),Vector3.RIGHT,Vector3.DOWN,s))
 	# 연기
-	for k: Array in [[Vector3(c.x,1.03,c.z+.10),0.,Vector2(1.55,1.16),.55,1.],[Vector3(c.x-.05,1.03,c.z-.12),.0,Vector2(1.5,1.14),.5,4.],[Vector3(c.x+.30,1.03,c.z),PI*.5,Vector2(.86,1.12),.4,7.],[Vector3(c.x-.32,1.03,c.z),PI*.5,Vector2(.86,1.12),.4,9.]]:
+	for k: Array in [[Vector3(c.x,1.03,c.z+.07),0.,Vector2(1.55,1.16),.55,1.],[Vector3(c.x-.05,1.03,c.z-.12),.0,Vector2(1.5,1.14),.5,4.],[Vector3(c.x+.30,1.03,c.z),PI*.5,Vector2(.44,1.12),.4,7.],[Vector3(c.x-.32,1.03,c.z),PI*.5,Vector2(.44,1.12),.4,9.]]:
 		var mesh := QuadMesh.new()
 		mesh.size = k[2]
 		var node := MeshInstance3D.new()
@@ -476,40 +480,42 @@ func ground_(_node: Node3D) -> void:
 	for z: float in [-1.35,-2.6,-3.9,-5.2]:
 		slab("yt_beam",Vector3(.44,LID-.15,z),Vector3(4.46,.15,.13))
 	# 굽는 자리: 벽돌 대신 쇠를 두른 상, 숯, 석쇠
-	slab("yt_steel",Vector3(FIRE.x,.02,FIRE.z),Vector3(1.66,.86,.66),"yt_steel")
+	slab("yt_steel",Vector3(FIRE.x,.02,FIRE.z),Vector3(1.66,.86,.42),"yt_steel")
 	for i in 3:
-		slab("yt_iron",Vector3(FIRE.x-.52+i*.52,.16,FIRE.z-.335),Vector3(.44,.50,.02))
-		slab("yt_steel",Vector3(FIRE.x-.52+i*.52,.56,FIRE.z-.35),Vector3(.18,.025,.02))
-	for z: float in [-.21,.21]:
+		slab("yt_iron",Vector3(FIRE.x-.52+i*.52,.16,FIRE.z-.215),Vector3(.44,.50,.02))
+		slab("yt_steel",Vector3(FIRE.x-.52+i*.52,.56,FIRE.z-.23),Vector3(.18,.025,.02))
+	for z: float in [-.18,.18]:
 		slab("yt_iron",FIRE+Vector3(0,-.16,z),Vector3(1.44,.17,.06))
 	for x: float in [-.70,.70]:
-		slab("yt_iron",FIRE+Vector3(x,-.16,0),Vector3(.06,.17,.44))
-	town.face("yt_coal",FIRE+Vector3(-.67,-.045,-.18),Vector3.RIGHT,Vector3.BACK,Vector2(1.34,.36))
+		slab("yt_iron",FIRE+Vector3(x,-.16,0),Vector3(.06,.17,.38))
+	town.face("yt_coal",FIRE+Vector3(-.67,-.045,-.15),Vector3.RIGHT,Vector3.BACK,Vector2(1.34,.30))
 	for z: float in [-.10,.10]:
 		slab("yt_steel",FIRE+Vector3(0,.0,z),Vector3(1.46,.018,.018))
 	for i in 17:
 		skewer(FIRE+Vector3(-.60+i*.075,.030,.02),PI+dice.randf_range(-.06,.06),[0,0,1,1,1,2,0][i%7])
 	ember = town.lamp(FIRE+Vector3(0,.22,-.02),"ff7a34",1.5,2.3)
-	town.lamp(FIRE+Vector3(-.1,.62,-.5),"ffd090",.7,2.0)
-	slab("yt_pot",Vector3(2.42,.88,-1.30),Vector3(.26,.24,.24))
-	slab("yt_steel",Vector3(2.40,.02,-1.42),Vector3(.46,.86,.60))
-	town.actor("charman_grill",Vector3(1.55,.02,-1.40),.0,.0)
+	town.lamp(FIRE+Vector3(-.1,.60,-.36),"ffd090",.7,2.0)
+	slab("yt_pot",Vector3(2.36,.88,-.80),Vector3(.26,.24,.24))
+	slab("yt_steel",Vector3(2.40,.02,-.96),Vector3(.46,.86,.76))
+	town.actor("charman_grill",Vector3(1.22,.02,-.72),.22,.0)
 	# 카운터. 손님 쪽은 널, 위는 오래 닦은 노송
-	slab("yt_wood",Vector3(.42,.02,-2.82),Vector3(.10,.92,3.20))
-	block("yt_counter",Vector3(.10,.94,-4.45),Vector3.BACK,Vector3.RIGHT,Vector3(3.30,.055,.52))
-	slab("yt_counter",Vector3(.62,1.08,-2.82),Vector3(.22,.04,3.20))
-	for z: float in [-1.4,-2.8,-4.2]:
+	slab("yt_wood",Vector3(.42,.02,-2.52),Vector3(.10,.92,3.80))
+	block("yt_counter",Vector3(.10,.94,-4.45),Vector3.BACK,Vector3.RIGHT,Vector3(3.85,.055,.52))
+	slab("yt_counter",Vector3(.62,1.08,-2.54),Vector3(.22,.04,3.76))
+	for z: float in [-.8,-2.5,-4.2]:
 		slab("yt_beam",Vector3(.62,.96,z),Vector3(.06,.13,.06))
-	bar(Vector3(.26,.24,-1.3),Vector3(.26,.24,-4.35),.035,"yt_steel")
+	bar(Vector3(.26,.24,-.75),Vector3(.26,.24,-4.35),.035,"yt_steel")
 	for i in 5:
-		var z := -1.55-i*.66
+		var z := -1.22-i*.66
 		stool(Vector3(-.12,.02,z),i%2)
-	town.actor("gulper_gulp",Vector3(-.12,.02,-2.21),PI*.5,.15)
-	town.actor("biter_bite",Vector3(-.12,.02,-2.87),PI*.5,.5)
-	dish(Vector3(.34,.997,-2.02),3)
-	dish(Vector3(.34,.997,-3.02),2)
-	mug(Vector3(.40,.997,-2.62))
-	for z: float in [-1.62,-3.55,-4.2]:
+	town.actor("gulper_gulp",Vector3(-.12,.02,-1.22),PI*.5,.15)
+	town.actor("biter_bite",Vector3(-.12,.02,-1.88),PI*.5,.5)
+	town.actor("regular_elbow",Vector3(-.12,.02,-3.20),PI*.5,.0)
+	dish(Vector3(.62,1.12,-1.10),3)      # 석쇠에서 손만 뻗으면 놓이는 자리
+	dish(Vector3(.34,.997,-2.02),2)
+	dish(Vector3(.34,.997,-3.36),2)
+	mug(Vector3(.40,.997,-1.62))
+	for z: float in [-1.50,-2.60,-4.1]:
 		slab("yt_stick",Vector3(.42,.997,z),Vector3(.07,.10,.07),"yt_beam")
 		bar(Vector3(.42,1.09,z),Vector3(.44,1.20,z+.02),.008,"yt_stick")
 		bottle(3,Vector3(.50,.92,z-.12))
@@ -532,15 +538,11 @@ func ground_(_node: Node3D) -> void:
 	slab("yt_steel",Vector3(HALF-.30,.02,-3.6),Vector3(.56,.88,2.9))
 	slab("yt_iron",Vector3(HALF-.30,.86,-3.3),Vector3(.40,.045,.6))
 	town.lamp(Vector3(1.9,2.2,-3.6),"ffd9a0",.8,2.8)
-	# 뒷벽과 신 벗는 자리
+	# 뒷벽
 	slab("yt_wood",Vector3(.70,.02,BACK+.20),Vector3(1.5,1.05,.34))
 	for i in 7:
 		bottle(i%4,Vector3(.14+i*.19,1.07,BACK+.20))
-	town.crate("yt_shoes","yt_wood",Vector3(-1.20,1.35,BACK+.03),.015)
-	slab("yt_wood",Vector3(-1.10,.02,BACK+.18),Vector3(.80,.34,.30))
-	for i in 3:
-		for way: float in [-.05,.05]:
-			slab("yt_iron" if i%2 else "yt_pot",Vector3(-1.38+i*.28+way,.36,BACK+.18),Vector3(.075,.06,.24))
+	town.crate("yt_upstairs","yt_wood",Vector3(-1.20,1.35,BACK+.03),.015)
 	hung(Vector3(-1.3,2.05,-5.3),LID-.02,.8,2.8)
 	# 거리 쪽으로 되오르는 계단
 	const N := 11
@@ -572,17 +574,22 @@ func stool(at: Vector3,kind: int) -> void:
 	for z: float in [-1.,1.]:
 		bar(at+Vector3(-.14,.20,z*.14),at+Vector3(.14,.20,z*.14),.02,"yt_wood")
 
-# ---- 위층: 상점가를 내려다보는 다다미방
+# ---- 위층: 의자와 탁자를 촘촘히 놓은 방. 저녁을 먹고 이차로 온 손님이 가득하다
 func upper_(_node: Node3D) -> void:
 	const Z := -.05
-	deck("yt_tatami",-1.78,HALF,BACK,-2.62,F2)
-	deck("yt_tatami",-HALF,HALF,-2.62,Z,F2)
+	deck("yt_wood",-1.78,HALF,BACK,-2.62,F2)
+	deck("yt_wood",-HALF,HALF,-2.62,Z,F2)
 	deck("yt_wood",-HALF,-1.78,BACK,-5.55,F2)
 	deck("yt_ceil",-HALF-.4,HALF+.4,BACK,.0,TOP)
 	wall("yt_wall",Vector2(-HALF,Z),Vector2(-HALF,BACK),LID,TOP)
 	wall("yt_wall",Vector2(HALF,BACK),Vector2(HALF,Z),F2,TOP)
 	wall("yt_wall",Vector2(-HALF,BACK),Vector2(HALF,BACK),F2,TOP)
 	wall("yt_wall",Vector2(HALF,-.02),Vector2(-HALF,-.02),F2,TOP+.02,[[HALF-1.35,HALF+2.13,3.32,4.92]])
+	# 허리 높이의 널벽. 의자 등이 닿는 자리라 닳았다
+	for k: Array in [[Vector2(HALF-.02,BACK),Vector2(HALF-.02,Z)],[Vector2(-1.78,BACK+.02),Vector2(HALF,BACK+.02)],[Vector2(-HALF+.02,Z),Vector2(-HALF+.02,-2.62)]]:
+		wall("yt_cedar",k[0],k[1],F2,F2+.92)
+	slab("yt_beam",Vector3(HALF-.03,F2+.92,(Z+BACK)*.5),Vector3(.06,.05,Z-BACK))
+	slab("yt_beam",Vector3(.45,F2+.92,BACK+.03),Vector3(4.46,.05,.06))
 	for x: float in [-HALF+.05,HALF-.05]:
 		for z: float in [-.12,-2.62,-4.4,BACK+.06]:
 			slab("yt_beam",Vector3(x,F2,z),Vector3(.11,TOP-F2,.11))
@@ -591,51 +598,44 @@ func upper_(_node: Node3D) -> void:
 	for x: float in [-HALF+.04,HALF-.04]:
 		slab("yt_beam",Vector3(x,4.96,(Z+BACK)*.5),Vector3(.07,.09,Z-BACK))
 	slab("yt_wood",Vector3(-.39,3.26,-.14),Vector3(3.6,.06,.26))
-	# 창가 상과 둘
-	low_table(Vector3(-.55,F2,-1.10))
-	mug(Vector3(-.38,F2+.34,-.98))
-	bottle(3,Vector3(-.72,F2+.34,-1.22))
-	dish(Vector3(-.52,F2+.34,-1.10),4)
-	for k: Array in [[-1.32,-1.02,0],[.24,-1.10,1]]:
-		slab("yt_pad" if k[2] else "yt_pad1",Vector3(k[0],F2,k[1]),Vector3(.52,.05,.52))
-	town.actor("gazer_gaze",Vector3(.24,F2+.04,-1.06),-.75,.0)
-	town.actor("treater_treat",Vector3(-1.32,F2+.04,-1.02),PI*.5,.3)
-	# 안쪽의 빈 상. 다녀간 자리가 아직 남았다
-	low_table(Vector3(.85,F2,-4.05))
-	dish(Vector3(.70,F2+.34,-4.10),1)
-	mug(Vector3(1.10,F2+.34,-3.92))
-	mug(Vector3(1.02,F2+.34,-4.22))
-	for k: Array in [[.05,-4.05,0],[1.62,-4.0,1],[.85,-4.75,0]]:
-		slab("yt_pad" if k[2] else "yt_pad1",Vector3(k[0],F2,k[1]),Vector3(.52,.05,.52))
+	# 탁자 일곱. 넷씩 앉고, 통로는 한 사람 지나갈 만큼만 남긴다
+	# 자리는 [탁자의 왼쪽인가, 창 쪽인가, 사람, 어긋나는 때]
+	board(Vector3(-1.78,F2,-.88),[[1,1,"boss_cheer",0.],[1,0,"senior_laugh",.2],[0,1,"junior_cheer",0.],[0,0,"desk_cheer",0.]])
+	board(Vector3(0,F2,-.88),[[1,1,"sweet_chat",0.],[0,1,"beau_elbow",.3],[1,0,"caller_call",.1],[0,0,"mason_chomp",0.]])
+	board(Vector3(1.78,F2,-.88),[[1,1,"dozer_doze",0.],[1,0,"elder_pour",.4],[0,1,"eater_dig",0.],[0,0,"painter_chat",0.]])
+	board(Vector3(-.80,F2,-3.62),[[1,1,"aunty_chat",0.],[1,0,"uncle_dig",.2],[0,1,"mate2_chomp",0.],[0,0,"band_laugh",0.]])
+	board(Vector3(1.72,F2,-3.62),[[1,1,"mason_chomp",.5],[1,0,"painter_chat",.6],[0,0,"boss_cheer",.4]])
+	board(Vector3(-.80,F2,-5.20),[[1,0,"eater_dig",.5],[0,1,"beau_elbow",.7],[0,0,"senior_laugh",.6]])
+	board(Vector3(1.72,F2,-5.20),[[1,1,"sweet_chat",.4],[1,0,"elder_pour",.8],[0,1,"uncle_dig",.6]])
+	town.actor("server_serve",Vector3(-.12,F2,-1.86),.0,.0)
+	# 벽의 품목 쪽지와 달력, 의자 등 뒤에 건 겉옷
+	for i in 10:
+		town.crate("yt_menu%d"%i,"yt_wall",Vector3(HALF-.03,F2+1.10,-2.86-i*.30),.006,-PI*.5)
+	for i in 6:
+		town.crate("yt_menu%d"%((i*3+1)%10),"yt_wall",Vector3(-.75+i*.30,F2+1.10,BACK+.03),.006)
+	town.crate("yt_scroll","yt_wood",Vector3(1.75,F2+1.05,BACK+.03),.012)
+	slab("yt_wood",Vector3(-HALF+.05,F2+1.52,-1.3),Vector3(.03,.07,1.5))
 	for i in 5:
-		slab("yt_pad" if i%2 else "yt_pad1",Vector3(2.32,F2+i*.052,-1.0),Vector3(.52,.05,.52))
-	# 도코노마
-	slab("yt_beam",Vector3(1.6,F2,BACK+.30),Vector3(1.9,.12,.58))
-	slab("yt_beam",Vector3(.62,F2,BACK+.30),Vector3(.10,TOP-F2,.10))
-	town.crate("yt_scroll","yt_wood",Vector3(1.62,F2+.75,BACK+.03),.012)
-	slab("yt_pot",Vector3(1.62,F2+.12,BACK+.30),Vector3(.20,.26,.20))
-	for k: Array in [[-.10,.42],[.05,.55],[.14,.36]]:
-		bar(Vector3(1.62,F2+.36,BACK+.30),Vector3(1.62+k[0],F2+.36+k[1],BACK+.30),.012,"yt_wood")
-	# 네모난 종이 등 둘
-	for z: float in [-1.25,-4.0]:
-		var node := piece(Vector3(0.1,TOP,z),0.,func() -> void:
-			slab("yt_iron",Vector3(0,-.62,0),Vector3(.012,.62,.012))
-			for i in 4:
-				var b := Basis(Vector3.UP,i*PI*.5)
-				town.face("yt_andon",b*Vector3(-.28,-.62,.28),b.x,Vector3.DOWN,town.extent("yt_andon"))
-			town.face("yt_andon",Vector3(-.28,-.96,.28),Vector3.RIGHT,Vector3.FORWARD,Vector2(.56,.56))
-			town.lamp(Vector3(0,-1.02,0),"ffd9a0",1.0,3.8))
-		for child in node.get_children():
-			if child is GeometryInstance3D:
-				child.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		lamps.append(node)
+		var z := -.70-i*.30
+		bar(Vector3(-HALF+.06,F2+1.54,z),Vector3(-HALF+.13,F2+1.57,z),.015)
+		if i!=3:
+			slab(["yt_pad1","yt_soot","yt_pot","","yt_beam"][i],Vector3(-HALF+.12,F2+.78,z),Vector3(.10,.76,.24))
+			slab(["yt_pad1","yt_soot","yt_pot","","yt_beam"][i],Vector3(-HALF+.12,F2+1.50,z),Vector3(.08,.07,.15))
+	# 구석의 맥주 상자
+	for k: Array in [[-2.40,0.],[-2.40,.315],[-1.98,0.]]:
+		slab("yt_crate",Vector3(k[0],F2+k[1],BACK+.24),Vector3(.38,.312,.36))
+	for i in 4:
+		bottle(i%3,Vector3(-2.52+i*.09,F2+.62,BACK+.24))
+	# 탁자마다 알전구 하나
+	for k: Array in [[-1.78,-.90,1.05,true],[0.,-.90,1.0,false],[1.78,-.90,.95,false],[-.80,-3.62,1.05,true],[1.72,-3.62,1.0,false],[-.80,-5.20,.9,false],[1.72,-5.20,.9,false]]:
+		hung(Vector3(k[0],F2+1.74,k[1]),TOP-.02,k[2],2.5,k[3])
 	for k: Array in [[Vector3(-1.78,F2,-5.55),Vector3(-1.78,F2,-2.95)],[Vector3(-1.78,F2,-5.55),Vector3(-2.62,F2,-5.55)]]:
 		rail(k[0],k[1])
 	# 난간 너머로 드는 저녁볕
 	ray = SpotLight3D.new()
 	ray.transform = Transform3D(Basis.IDENTITY,Vector3(2.6,6.5,4.2)).looking_at(Vector3(-1.0,F2,-2.2),Vector3.UP)
 	ray.light_color = Color("ffc080")
-	ray.light_energy = 5.
+	ray.light_energy = 2.6
 	ray.spot_range = 14.
 	ray.spot_angle = 24.
 	ray.spot_attenuation = .1
@@ -648,11 +648,48 @@ func upper_(_node: Node3D) -> void:
 	ray.light_volumetric_fog_energy = 1.2
 	town.stage.add_child(ray)
 
-func low_table(at: Vector3) -> void:
-	slab("yt_counter",at+Vector3(0,.30,0),Vector3(.98,.04,.66),"yt_wood")
-	for x: float in [-.42,.42]:
-		for z: float in [-.26,.26]:
-			slab("yt_wood",at+Vector3(x,0,z),Vector3(.055,.30,.055))
+# 네 사람 탁자와 의자. seats 의 사람은 서로 마주 본다. 빈자리에도 의자는 있다
+func board(at: Vector3,seats: Array) -> void:
+	slab("yt_counter",at+Vector3(0,.68,0),Vector3(.60,.035,1.10),"yt_wood")
+	for x: float in [-.25,.25]:
+		for z: float in [-.49,.49]:
+			slab("yt_beam",at+Vector3(x,0,z),Vector3(.05,.68,.05))
+	for z: float in [-.49,.49]:
+		slab("yt_beam",at+Vector3(0,.60,z),Vector3(.46,.07,.025))
+	for s: float in [-1.,1.]:
+		for f: float in [-1.,1.]:
+			chair(at+Vector3(s*.56,0,f*.28),-PI*.5*s)
+	for k: Array in seats:
+		var s := -1. if k[0] else 1.
+		var f := 1. if k[1] else -1.
+		town.actor(k[2],at+Vector3(s*.55,0,f*.28),-PI*.5*s,k[3])
+		if dice.randf()<.45:
+			mug(at+Vector3(s*.10,.715,f*.28+.13))
+	# 상 위: 꼬치 접시, 풋콩, 소스병과 꼬치통
+	dish(at+Vector3(-.05,.715,.18),3+dice.randi()%2)
+	dish(at+Vector3(.06,.715,-.36),2)
+	slab("yt_plate",at+Vector3(.02,.715,-.08),Vector3(.13,.035,.13))
+	for i in 9:
+		var o := Vector3(dice.randf_range(-.045,.045),.748+.012*(i/4),dice.randf_range(-.045,.045))
+		slab("yt_leek",at+Vector3(.02,0,-.08)+o,Vector3(.045,.014,.014) if i%2 else Vector3(.014,.014,.045))
+	slab("yt_stick",at+Vector3(.20,.715,.46),Vector3(.055,.10,.055),"yt_beam")
+	for i in 4:
+		bar(at+Vector3(.20,.80,.46),at+Vector3(.185+i*.012,.93,.445+(i%2)*.03),.006,"yt_stick")
+	bottle(dice.randi()%4,at+Vector3(.10,.715,.47))
+	if dice.randf()<.6:
+		bottle(3,at+Vector3(-.12,.715,-.48))
+
+func chair(at: Vector3,turned: float) -> void:
+	var b := Basis(Vector3.UP,turned)
+	var o := func(x: float,y: float,z: float) -> Vector3: return at+b*Vector3(x,y,z)
+	block("yt_pad" if dice.randf()<.5 else "yt_pad1",o.call(-.18,.435,-.18),b.x,b.z,Vector3(.36,.03,.36))
+	block("yt_wood",o.call(-.19,.405,-.19),b.x,b.z,Vector3(.38,.03,.38))
+	for x: float in [-.165,.165]:
+		bar(o.call(x,0,.165),o.call(x,.41,.165),.034,"yt_wood")
+		bar(o.call(x,0,-.18),o.call(x,.84,-.215),.034,"yt_wood")
+		bar(o.call(x,.17,.165),o.call(x,.17,-.18),.02,"yt_wood")
+	for y: float in [.62,.79]:
+		block("yt_wood",o.call(-.18,y,-.22),b.x,b.z,Vector3(.36,.07,.02))
 
 # ---- 새끼줄 발. 가닥마다 매달린 줄이라 몸에 걸리면 갈라지고, 지나가면 저희끼리 흔들리다 멎는다
 func ropes() -> void:
@@ -789,7 +826,7 @@ func tick(delta: float,at: Vector3) -> void:
 	for m in smoke:
 		m.set_shader_parameter("gust",flare)
 	ember.light_energy = 1.35+.22*sin(now*7.3)*sin(now*3.1)+1.1*flare
-	ray.light_energy = 5.*(1.+.04*sin(now*.5)+.02*sin(now*1.3))
+	ray.light_energy = 2.6*(1.+.04*sin(now*.5)+.02*sin(now*1.3))
 
 func settle() -> void:
 	door.position.x = PORCH[0]+1.02*smoothstep(0.,1.,gap)

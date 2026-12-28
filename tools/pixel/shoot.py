@@ -50,9 +50,9 @@ def main():
     with ThreadPoolExecutor(o.jobs) as pool:
         if o.what == "still": said = list(pool.map(lambda v: game(["--shots", str(out), v, *extra], o.res or "960x540", 240), o.args[1:]))
         else:
-            name = o.args[1]; n = seconds(name) * 15; have = {int(q.stem[-4:]) for q in out.glob(f"{name}_*.jpg")} if o.again else set()
+            name = o.args[1]; n = seconds(name) * 15; have = {int(q.stem[-4:]) for q in out.glob(f"{name}_*.jpg") if q.stat().st_size} if o.again else set()
             for old in out.glob(f"{name}_*.jpg"):
-                if not o.again: old.unlink()
+                if not o.again or not old.stat().st_size: old.unlink()      # 쓰다가 꺼져 빈 장이 남으면 영상이 거기서 끊긴다
             lack = [k for k in range(1, n) if k not in have]; step = max(1, -(-len(lack) // o.jobs)); jobs = []      # 한 벌은 from+1 부터 to-1 까지 남긴다
             for part in (lack[k:k + step] for k in range(0, len(lack), step)):
                 a = part[0]
