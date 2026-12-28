@@ -214,12 +214,12 @@ CAST = {
     "bagsmith": dict(colors=C("c9946e", "9a948c", "b9b0a0", "3c3a40", "2e2420", over="6a4226", trim="4a2c1a", **GEAR), top="shirt", low="pants", over="apron", hair="short", old=1, sleeve="roll", beard=1, glasses="3a3030", seed=61),
     "bagwife": dict(colors=C("dcab8a", "5a4a44", "50606a", "3e3a3c", "33262a", over="b8a684", trim="b8a684", **GEAR), top="shirt", low="pants", over="apron", hair="bun", fem=True, sleeve="roll", tall=.95, seed=62),
     "chooser": dict(colors=C("e0ac8a", "2a2024", "d8cfc0", "3a3c4a", "4a2a22", over="4c5a62", scarf="a8683a", **GEAR), top="knit", low="pants", over="coat", hair="bob", fem=True, tall=.97, scarf=1, seed=63),
-    "pupil": dict(colors=C("e8b898", "2e2220", "cfc4ae", "38405a", "5a2e26", sock="e0dccf", **GEAR), top="knit", low="pants", hair="bob", fem=True, tall=.70, fat=.86, seed=64),
+    "firstgrader": dict(colors=C("e8b898", "2e2220", "cfc4ae", "38405a", "5a2e26", sock="e0dccf", **GEAR), top="knit", low="pants", hair="bob", fem=True, tall=.70, fat=.86, seed=64),
     "nana": dict(colors=C("d6a688", "b8b2aa", "7a6a72", "4a464c", "3a2e2c", over="5e5a50", **GEAR), top="knit", low="pants", over="jacket", hair="bun", fem=True, old=1, tall=.89, seed=65),
 }
 CLIPS = {
     "bagsmith_stitch": ("bagsmith", stitch, 64, 9, 16), "bagwife_buff": ("bagwife", buff, 48, 10, 16), "chooser_weigh": ("chooser", weighup, 40, 7, 16),
-    "pupil_try": ("pupil", try_on, 48, 8, 16), "nana_fond": ("nana", fond, 40, 6, 16),
+    "firstgrader_try": ("firstgrader", try_on, 48, 8, 16), "nana_fond": ("nana", fond, 40, 6, 16),
 }
 
 
