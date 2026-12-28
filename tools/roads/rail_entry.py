@@ -55,6 +55,17 @@ def fit(g,nodes):
         s([243.41,109.98],[245.81,107.84],9.131),
         s([243.83,110.30],[246.73,108.55],9.283),
         s([244.10,110.50],[247.77,109.34],9.435)])
+    # N223: distribute the rise before the inside parking edge tapers.
+    # DEM1 at the southwest lip is 9.38 m, rising to 9.61 by the
+    # bridge. Keep the bridge level and let the parking turn climb.
+    lane['rows'][-2][2]=9.38
+    for r,z in zip(lane['rows'][89:92],[9.13,9.25,9.33],strict=True):
+        r[2]=z
+    hill.pop('junction')
+    hill.update(paving=[[*pt,9.57 if i<4 else 9.38] for i,pt in enumerate(ring)],
+                paving_center=nodes[hill['nodes'][0]],paving_sides=[1,3,5])
+    hill['source']+=' / N223 parking lip DEM1, grade estimated'
+    spread_rise(lane['rows'],86,92,.20)
     lane['source']+=' / N223 N198 parking turn'
 
     # N189: cut the west incline back to the corner of the garage.

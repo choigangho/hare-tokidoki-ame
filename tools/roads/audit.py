@@ -1969,7 +1969,7 @@ def check_nose_spacing(edges):
     pairs=0
     short={}
     # Screening threshold only. N013 has a photographed fan at the rail.
-    checked={'osm_403817508.0:2':.25,'osm_403822729.0:0':.17,
+    checked={'park:gate':.15,'osm_403817508.0:2':.25,'osm_403822729.0:0':.17,
              'osm_1463673888.0:2':.15,'back:stone':.18,
              'side5':.16,'w683812577-0':.17,'island542:west':.23,'back:drop':.19,'osm_123167321.0:4':.19}
     for edge in edges:
@@ -2466,6 +2466,11 @@ def check(d):
         e=by_id[key]
         park.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
         if 'junction' in e:park.append(sh.Polygon(e['junction']))
+    assert max(ramp_grades(by_id['LN133']['rows'][1:-1]))<.23
+    gate=by_id['park:gate']
+    assert gate['steps']==10 and gate['exposed_left']
+    assert gate['elbows']==[r[:2] for r in gate['rows']]
+    assert gate['rows'][-1][2]==gate['rows'][-2][2]==37.58
     surface=sh.union_all(park)
     assert surface.geom_type=='Polygon' and not surface.interiors
     assert abs(sum(sh.area(park))-surface.area)<1e-6
@@ -2547,7 +2552,13 @@ def check(d):
     assert by_id['road45:1']['rows'][-1][3:7]==top[5:7]+top[3:5]
     assert by_id['LN094']['steps']==27
     assert 'rail-foot' not in by_id
-    rail=[sh.Polygon(by_id[k]['junction']) for k in ('road47','road68','road43','road41')]
+    rail=[sh.Polygon(by_id[k]['junction']) for k in ('road47','road43','road41')]
+    parking=by_id['road68']
+    rail.append(sh.Polygon(np.array(parking['paving'])[:,:2]))
+    assert max(ramp_grades(by_id['road48']['rows'][86:-1]))<.201
+    for p,q in zip(parking['paving'],np.roll(parking['paving'],-1,axis=0)):
+        v=np.array([p,q])-parking['paving_center']
+        assert np.linalg.det(v[:,:2])<0 and np.linalg.norm(np.linalg.solve(v[:,:2],v[:,2]))<.21
     for k in ('LN094','road47','road48','road68','bridge','road43','road67','road41','road42'):
         edge=by_id[k]
         rail.extend(bands(edge)[int(edge.get('shared_start',False)):-1 if edge.get('shared_end') else None])
@@ -3311,10 +3322,10 @@ def pavement_index(edges):
         if 'on_paving' in e:continue
         for key in ('junction','apron'):
             if key in e:pieces.append(sh.Polygon(np.asarray(e[key])[:,:2]))
-        parts=bands(e).reshape(-1,len(e['rows'])-1)
+        parts=bands(e)
         start=int(e.get('shared_start',False))
-        end=parts.shape[1]-int(e.get('shared_end',False))
-        pieces.append(sh.union_all(parts[:,start:end]))
+        end=len(parts)-int(e.get('shared_end',False))
+        pieces.append(sh.union_all(parts[start:end]))
     return sh.STRtree(pieces)
 
 

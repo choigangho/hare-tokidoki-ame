@@ -9,6 +9,14 @@ def bands(e):
     r=np.asarray(e['rows'])
     lines=[r[:,3:5],r[:,5:7]]
     if 'elbows' in e:lines.insert(1,np.asarray(e['elbows']))
+    # A shared guide spans the full junction mouth. Keep one polygon
+    # per guide so removing it does not leave half a strip on the slab.
+    if 'elbows' in e and (e.get('shared_start') or e.get('shared_end')):
+        lo=int(e.get('shared_start',False))
+        hi=len(r)-int(e.get('shared_end',False))
+        arms=dict(elbows=e['elbows'][lo:hi],rows=r[lo:hi])
+        return np.concatenate([bands(dict(rows=r[:lo+1])),bands(arms),
+                               bands(dict(rows=r[hi-1:]))])
     return np.concatenate([sh.polygons(np.stack((a[:-1],a[1:],b[1:],b[:-1]),axis=1))
                            for a,b in zip(lines,lines[1:])])
 def audit(d):

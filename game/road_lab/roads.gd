@@ -163,6 +163,9 @@ func make_road(e: Dictionary) -> void:
 			r.y = e.side_heights[i-1][1]
 			left.y = e.side_heights[i][0]
 			right.y = e.side_heights[i][1]
+		var tangent := Vector3(b[0]-a[0],0,a[1]-b[1]).normalized()*.025
+		if i == rows.size()-1 and not e.get("flush_end",false) and not e.get("pedestrian_strip",false):
+			quad(left,right,right+tangent,left+tangent,.64)
 		if e.has("elbows"):
 			# A winding nose has a real corner. Both panels of each
 			# tread meet the straight flight at the same elevation.
@@ -177,15 +180,12 @@ func make_road(e: Dictionary) -> void:
 				var lip := Vector3(elbow.x,left.y,elbow.z)
 				quad(inner,elbow,lip,left,.39)
 				quad(elbow,outer,right,lip,.39)
-			else:
+			if not b[7] or e.get("exposed_left",false):
 				quad(l,inner,base(inner),base(l),.38)
 			quad(r,outer,base(outer),base(r),.38)
 			continue
-		var tangent := Vector3(b[0]-a[0],0,a[1]-b[1]).normalized()*.025
 		if i == 1 and not e.get("flush_start",false) and not e.get("pedestrian_strip",false):
 			quad(l-tangent,r-tangent,r,l,.64)
-		if i == rows.size()-1 and not e.get("flush_end",false) and not e.get("pedestrian_strip",false):
-			quad(left,right,right+tangent,left+tangent,.64)
 		var value := 0.56 if e.get("pedestrian_strip",false) else 0.64
 		# Separate the elevated walk from the street in overhead views.
 		if e.layer > 0 and e.kind == "육교":
