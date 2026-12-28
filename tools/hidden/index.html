@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>숨은 길이 있는 비탈 골목</title>
+<meta name="claude:search" content="1인칭으로 걸어 다니는 3D 비탈 골목. 돌계단과 돌담 골목 밑에 덮인 물길, 우물, 묻힌 옛 골목이 이어진 숨은 길이 있다. 색을 거의 뺀 점토 모형 같은 화면이고 키보드와 마우스나 손가락으로 움직인다.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#b9c4c9;color:#fff;font:16px/1.5 "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;border-radius:4px}button:focus-visible{outline:3px solid #ffd58a;outline-offset:2px}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));background:linear-gradient(transparent 35%,rgba(22,26,27,.82))}
+#start h1{font-size:clamp(32px,6vw,52px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.02em}#start p{margin:0 0 18px;max-width:34em}
+#go{background:#fff;color:#1d2325;padding:0 26px;font-weight:700;align-self:flex-start;font-size:17px}#go:disabled{opacity:.75;cursor:progress}
+#bar{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:none;gap:8px}
+#bar button,#list button{background:rgba(24,29,30,.72);padding:0 14px}#bar button[aria-pressed=true]{background:#fff;color:#1d2325}
+#list{position:fixed;right:max(12px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + 52px);display:none;flex-direction:column;gap:4px;max-height:calc(100% - 90px);overflow:auto}#list button{text-align:left;flex:none}
+#say{position:fixed;left:50%;bottom:12%;transform:translateX(-50%);background:rgba(24,29,30,.72);padding:8px 16px;border-radius:4px;opacity:0;transition:opacity .4s;pointer-events:none;max-width:90vw;text-align:center}
+#stick{position:fixed;width:120px;height:120px;margin:-60px;border-radius:50%;border:2px solid rgba(255,255,255,.55);display:none;pointer-events:none}#stick i{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:rgba(255,255,255,.6)}
+@media(prefers-reduced-motion:reduce){#say{transition:none}}
+</style></head><body>
+<canvas id="c" tabindex="0" aria-label="비탈 골목 3D 화면"></canvas>
+<div id="start"><h1>숨은 길이 있는 비탈 골목</h1><p id="how"></p><button id="go" disabled>불러오는 중</button></div>
+<div id="bar"><button id="spots" aria-expanded="false">자리 옮기기</button><button id="snd" aria-pressed="true">소리</button></div><div id="list"></div>
+<div id="say" role="status"></div><div id="stick"><i></i></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
+const $=i=>document.getElementById(i),touch=matchMedia('(pointer:coarse)').matches,go=$('go');
+$('how').textContent=touch?'왼쪽 화면을 밀면 걷고, 오른쪽 화면을 밀면 둘러봐요. 길은 땅 위에만 있지 않아요.':'WASD나 방향키로 걷고, 마우스로 둘러봐요. Shift를 누르면 빨리 걸어요. 길은 땅 위에만 있지 않아요.';
+async function load(){
+  const r=await fetch('lane.bin');if(!r.ok)throw Error('받기 실패 '+r.status);
+  const all=+r.headers.get('content-length')||13.6e6,rd=r.body.getReader(),parts=[];let got=0;
+  for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;go.textContent='불러오는 중 '+Math.min(99,Math.round(got/all*100))+'%'}
+  let b=new Blob(parts);const h=new Uint8Array(await b.slice(0,2).arrayBuffer());
+  if(h[0]===31&&h[1]===139)b=await new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).blob();
+  return b.arrayBuffer();
+}
+const canvas=$('c'),R=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+const q=new URLSearchParams(self.__q||'');
+R.setPixelRatio(Math.min(devicePixelRatio,touch?1.5:1.6));R.outputColorSpace=THREE.SRGBColorSpace;R.toneMapping=THREE.NoToneMapping;
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(68,1,.06,900);cam.rotation.order='YXZ';
+const SUN=new THREE.Vector3(-.50,.66,.60).normalize(),light=new THREE.DirectionalLight(0xffffff,1);
+light.position.copy(SUN).multiplyScalar(90).add(new THREE.Vector3(24,6,-25));light.target.position.set(24,6,-25);light.castShadow=true;
+Object.assign(light.shadow.camera,{left:-46,right:46,top:42,bottom:-42,near:5,far:190});light.shadow.mapSize.setScalar(touch?2048:4096);light.shadow.bias=-.0004;light.shadow.normalBias=.03;scene.add(light,light.target);
+// 하늘빛과 되비친 빛은 정점에 구워 두었고, 여기서는 햇빛과 그림자, 안개만 더한다.
+const U=THREE.UniformsUtils.merge([THREE.UniformsLib.lights,{mats:{value:[]},time:{value:0},expo:{value:1}}]);
+let N=0;const mk=(dbl)=>new THREE.ShaderMaterial({lights:true,side:dbl?THREE.DoubleSide:THREE.FrontSide,uniforms:U,defines:{NM:N},vertexShader:`
+attribute vec3 nrm;attribute float mt;attribute float tn;attribute vec3 bk;uniform vec3 mats[NM];varying vec3 vA,vB,vN,vW;varying float vM;
+#include <common>
+#include <shadowmap_pars_vertex>
+void main(){int k=int(mt+.5);vM=mt;vA=mats[k]*tn*2.;vB=bk*bk*4.;vec3 objectNormal=normalize(nrm);vN=normalize(mat3(modelMatrix)*objectNormal);vec3 transformedNormal=normalMatrix*objectNormal;vec4 worldPosition=modelMatrix*vec4(position,1.);vW=worldPosition.xyz;gl_Position=projectionMatrix*viewMatrix*worldPosition;
+#include <shadowmap_vertex>
+}`,fragmentShader:`
+varying vec3 vA,vB,vN,vW;varying float vM;uniform float time,expo;
+#include <common>
+#include <packing>
+#include <lights_pars_begin>
+#include <shadowmap_pars_fragment>
+#include <shadowmask_pars_fragment>
+const vec3 S=vec3(${SUN.x},${SUN.y},${SUN.z});
+void main(){vec3 n=normalize(vN);float L=max(0.,dot(n,S));bool leaf=vM>LEAF-.5&&vM<LEAF+1.5;if(leaf)L=.18+.62*abs(dot(n,S));
+float s=L>0.?getShadowMask():0.;vec3 c=vA*(vB+.012+vec3(2.7,2.42,1.95)*L*s);vec3 v=normalize(cameraPosition-vW);
+if(vM>LAMP-.5&&vM<LAMP+.5)c=vec3(3.2,2.3,1.3);
+if(vM>WATER-.5&&vM<WATER+.5){vec2 p=vW.xz*7.;vec3 w=normalize(vec3(sin(p.x+time*2.1+sin(p.y*1.3))*.06,1.,cos(p.y*1.2-time*1.7+sin(p.x))*.06));float f=pow(1.-max(0.,dot(w,v)),4.);c=c*.8+vB*(.08+.75*f)+vec3(3.)*s*pow(max(0.,dot(reflect(-v,w),S)),180.);}
+float d=length(cameraPosition-vW);vec3 fog=mix(vec3(.80,.84,.86),vec3(.93,.90,.83),pow(max(0.,dot(-v,S)),3.));c=mix(c*expo,fog*1.35,1.-exp(-max(0.,d-14.)*.0042));
+c=1.-exp(-c);c=mix(c,c*c*(3.-2.*c),.18);c=pow(clamp(c,0.,1.),vec3(1./2.2));gl_FragColor=vec4(c,1.);}`.replace(/LEAF/g,()=>I.leaf+'.').replace(/LAMP/g,()=>I.lamp+'.').replace(/WATER/g,()=>I.water+'.')});
+let I={},D,W;const say=(t,ms=3200)=>{const e=$('say');e.textContent=t;e.style.opacity=1;clearTimeout(say.t);say.t=setTimeout(()=>e.style.opacity=0,ms)};
+function geo(buf,o,m,pivot){
+  const g=new THREE.BufferGeometry(),n=m.nv,P=new Float32Array(n*3),lo=o.lo,hi=o.hi,s=m.flt?new Float32Array(buf,m.p,n*3):new Uint16Array(buf,m.p,n*3),v=new Int8Array(buf,m.n,n*3),V=new Int8Array(n*3);
+  for(let i=0;i<n;i++){let a=s[i*3],b=s[i*3+1],c=s[i*3+2];if(!m.flt){a=lo[0]+a/65535*(hi[0]-lo[0]);b=lo[1]+b/65535*(hi[1]-lo[1]);c=lo[2]+c/65535*(hi[2]-lo[2])}if(pivot){a-=pivot[0];b-=pivot[1];c-=pivot[2]}P[i*3]=a;P[i*3+1]=c;P[i*3+2]=-b;V[i*3]=v[i*3];V[i*3+1]=v[i*3+2];V[i*3+2]=-v[i*3+1]}
+  g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('nrm',new THREE.BufferAttribute(V,3,true));g.setAttribute('normal',g.attributes.nrm);
+  g.setAttribute('mt',new THREE.BufferAttribute(new Uint8Array(buf,m.m,n),1));g.setAttribute('tn',new THREE.BufferAttribute(new Uint8Array(buf,m.c,n),1,true));g.setAttribute('bk',new THREE.BufferAttribute(new Uint8Array(buf,m.l,n*3),3,true));
+  g.setIndex(new THREE.BufferAttribute(m.wide?new Uint32Array(buf,m.i,m.nt*3):new Uint16Array(buf,m.i,m.nt*3),1));return g}
+const me={x:20,y:2.2,z:.2,yaw:0,pitch:0,h:1.56,ez:1.76,bob:0},doors=[];
+function setup(buf){
+  const n=new DataView(buf).getUint32(4,true),H=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,n))),raw=buf.slice(8+n);D=H;H.names.forEach((k,i)=>I[k]=i);N=H.mats.length;U.mats.value=H.mats.map(a=>new THREE.Vector3(...a));
+  const mat=mk(true);
+  for(const m of H.chunks){const o=new THREE.Mesh(geo(raw,H,m),mat);o.castShadow=o.receiveShadow=!m.flt;scene.add(o)}
+  H.doors.forEach((d,i)=>{const o=new THREE.Mesh(geo(raw,H,d.mesh,d.p),mat);o.position.set(d.p[0],d.p[2],-d.p[1]);o.castShadow=o.receiveShadow=true;scene.add(o);doors.push({o,d,open:false,a:0,id:i+1})});
+  const w=H.walk;W={...w,cnt:new Uint8Array(raw,w.cnt,w.nx*w.ny),z:new Uint16Array(raw,w.z,w.n),c:new Uint16Array(raw,w.c,w.n),g:new Uint8Array(raw,w.g,w.n),e:new Uint8Array(raw,w.e,w.n),at:new Uint32Array(w.nx*w.ny)};let s=0;for(let i=0;i<W.at.length;i++){W.at[i]=s;s+=W.cnt[i]}
+  jump(H.spots[0]);R.shadowMap.autoUpdate=false;R.shadowMap.needsUpdate=true;
+  H.spots.forEach(p=>{const b=document.createElement('button');b.textContent=p.name;b.onclick=()=>{jump(p);menu(false);canvas.focus()};$('list').append(b)});
+}
+function jump(p){me.x=p.p[0];me.y=p.p[1];const f=floor(me.x,me.y,p.p[2],1.2);me.z=f?f.z:p.p[2];me.c=f?f.c:99;me.e=f?f.e:OUT;me.yaw=Math.atan2(-p.d[0],p.d[1]);me.pitch=Math.atan2(p.d[2],Math.hypot(p.d[0],p.d[1]));me.h=Math.min(1.56,me.c-me.z-.16);me.ez=me.z+me.h}
+function floor(x,y,z,tol=.45){const i=Math.floor((x-W.x0)/W.S),j=Math.floor((y-W.y0)/W.S);if(i<0||j<0||i>=W.nx||j>=W.ny)return null;const c=j*W.nx+i;let b=null,bd=tol;for(let k=W.at[c],e=k+W.cnt[c];k<e;k++){const h=(W.z[k]-200)/100,d=Math.abs(h-z);if(d<bd){const g=W.g[k];if(g&&!doors[g-1].open)continue;bd=d;b={z:h,c:(W.c[k]-200)/100,e:W.e[k]/20}}}return b}
+const inside=[(m,d)=>{const a=d.p,b=d.q;return (m.x-b[0])*(a[1]-b[1])-(m.y-b[1])*(a[0]-b[0])>0},(m,d)=>m.y>4.7,(m,d)=>m.y<35.6];   // 문마다 안쪽
+const OUT=.62,LINES=['판자문이 열렸어요. 늘 지나던 골목이에요.','살문이 안쪽에서 열렸어요.','문을 여니 윗길이에요.'];
+const key={},mv={x:0,y:0};
+// 모서리에 살짝 걸렸을 때 옆으로 한 뼘 안에 길이 있으면 비켜 준다
+function corner(ux,uy){for(let s=.04;s<.3;s+=.04)for(const g of [1,-1]){const lx=-uy*g,ly=ux*g,a=floor(me.x+lx*s,me.y+ly*s,me.z);if(a&&floor(me.x+lx*s+ux*.08,me.y+ly*s+uy*.08,a.z)){const f=floor(me.x+lx*.03,me.y+ly*.03,me.z);if(f){me.x+=lx*.03;me.y+=ly*.03;me.z=f.z;me.c=f.c;me.e=f.e;return true}}}return false}
+function step(dt){
+  let fx=(key.KeyD||key.ArrowRight?1:0)-(key.KeyA||key.ArrowLeft?1:0)+mv.x,fy=(key.KeyW||key.ArrowUp?1:0)-(key.KeyS||key.ArrowDown?1:0)+mv.y,l=Math.hypot(fx,fy);if(l>1){fx/=l;fy/=l}
+  const v=(key.ShiftLeft||key.ShiftRight?4.6:2.3)*dt,c=Math.cos(me.yaw),s=Math.sin(me.yaw),dx=(fx*c-fy*s)*v,dy=(fx*s+fy*c)*v;let d=Math.hypot(dx,dy);
+  if(d>1e-5){const n=Math.ceil(d/.05);for(let i=0;i<n;i++){let ok=false;for(const a of [0,.35,-.35,.7,-.7,1.05,-1.05,1.4,-1.4]){const k=Math.max(.25,Math.cos(a)),ux=(dx*Math.cos(a)-dy*Math.sin(a))/n*k,uy=(dx*Math.sin(a)+dy*Math.cos(a))/n*k,f=floor(me.x+ux,me.y+uy,me.z);if(f){me.x+=ux;me.y+=uy;me.z=f.z;me.c=f.c;me.e=f.e;ok=true;break}}if(!ok&&!corner(dx/d,dy/d))break}me.bob+=d}
+  const want=Math.min(1.56,me.c-me.z-.16);me.h+=(want-me.h)*Math.min(1,dt*7);me.ez+=(me.z+me.h-me.ez)*Math.min(1,dt*11);
+  for(const o of doors){const m=[(o.d.p[0]+o.d.q[0])/2,(o.d.p[1]+o.d.q[1])/2];if(!o.open&&Math.hypot(me.x-m[0],me.y-m[1])<1.15&&Math.abs(me.z-o.d.p[2])<1&&inside[o.id-1](me,o.d)){o.open=true;say(LINES[o.id-1]);creak()}
+    if(o.open&&o.a<1){o.a=Math.min(1,o.a+dt*.9);o.o.rotation.y=[-1.75,-1.7,-1.6][o.id-1]*(1-(1-o.a)**2);R.shadowMap.needsUpdate=true}}
+}
+function place(){cam.position.set(me.x,me.ez+Math.sin(me.bob*4.1)*.014,-me.y);cam.rotation.set(me.pitch,me.yaw,0)}
+// 물소리: 숨은 물길 가까이에서만 들린다. 덮개와 우물로는 조금 새어 나온다.
+const WATER=[[30.8,14.8,1.7],[30.3,18,2.1],[28.5,20.6,2.8],[26.9,21.4,2.9],[26.1,24.5,3.9],[26.2,27,5.7],[33,12.8,1.2],[35,11,-.2],[36.6,9.7,-.3],[11,28.6,6.9]];let AC,wg,wf;
+function sound(){if(AC)return;try{AC=new AudioContext();const n=AC.sampleRate*4,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);let p=0;for(let i=0;i<n;i++){p=p*.96+(Math.random()*2-1)*.04;d[i]=p*3+(Math.random()*2-1)*.12*(.5+.5*Math.sin(i*.0007)*Math.sin(i*.00031))}const s=AC.createBufferSource();s.buffer=b;s.loop=true;wf=AC.createBiquadFilter();wf.type='bandpass';wf.frequency.value=900;wf.Q.value=.5;wg=AC.createGain();wg.gain.value=0;s.connect(wf).connect(wg).connect(AC.destination);s.start()}catch(e){}}
+function creak(){if(!AC||!on)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type='sawtooth';o.frequency.setValueAtTime(95,t);o.frequency.linearRampToValueAtTime(170,t+.5);o.frequency.linearRampToValueAtTime(120,t+.9);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.03,t+.1);g.gain.linearRampToValueAtTime(0,t+1);const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=700;f.Q.value=6;o.connect(f).connect(g).connect(AC.destination);o.start();o.stop(t+1)}
+let on=true;function hear(){if(!AC)return;let g=0;for(const w of WATER){const dz=me.z-w[2],r=Math.hypot(me.x-w[0],me.y-w[1],dz*1.3),cov=dz>1.6?.32:1;g=Math.max(g,cov/(1+r*r*.35))}wg.gain.setTargetAtTime(on?g*.5:0,AC.currentTime,.25);wf.frequency.setTargetAtTime(500+900*Math.min(1,g*1.6),AC.currentTime,.3)}
+let last=0,run=false,ex=OUT;
+function frame(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(run){step(dt);hear()}U.time.value=t/1000;
+  ex+=((me.e||OUT)-ex)*Math.min(1,dt*1.5);U.expo.value=ex;   // 어두운 데서는 눈이 천천히 익는다
+  place();R.render(scene,cam);requestAnimationFrame(frame)}
+function size(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?82:68;cam.updateProjectionMatrix()}addEventListener('resize',size);
+scene.background=new THREE.Color(.80,.86,.89);
+const sky=new THREE.Mesh(new THREE.SphereGeometry(800,24,12),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);}',fragmentShader:`varying vec3 p;void main(){vec3 d=normalize(p);float h=max(0.,d.y);vec3 c=mix(vec3(.87,.89,.88),vec3(.56,.71,.82),pow(h,.55));c+=vec3(.16,.12,.05)*pow(max(0.,dot(d,vec3(${SUN.x},${SUN.y},${SUN.z}))),6.);gl_FragColor=vec4(c,1.);}`}));sky.renderOrder=-1;sky.frustumCulled=false;scene.add(sky);
+function menu(v){$('list').style.display=v?'flex':'none';$('spots').setAttribute('aria-expanded',v)}
+$('spots').onclick=()=>menu($('list').style.display!=='flex');$('snd').onclick=e=>{on=!on;e.currentTarget.setAttribute('aria-pressed',on)};
+addEventListener('keydown',e=>{key[e.code]=true;if(/Arrow|Space/.test(e.code)&&run)e.preventDefault()});addEventListener('keyup',e=>key[e.code]=false);addEventListener('blur',()=>{for(const k in key)key[k]=false});
+const look=(dx,dy,k)=>{me.yaw-=dx*k;me.pitch=Math.max(-1.45,Math.min(1.45,me.pitch-dy*k))},P=new Map(),st=$('stick');
+canvas.addEventListener('pointerdown',e=>{if(!run)return;canvas.focus();menu(false);const L=e.pointerType==='touch'&&e.clientX<innerWidth*.45&&![...P.values()].some(p=>p.L);P.set(e.pointerId,{x:e.clientX,y:e.clientY,L,sx:e.clientX,sy:e.clientY});try{canvas.setPointerCapture(e.pointerId)}catch(_){}if(L){st.style.display='block';st.style.left=e.clientX+'px';st.style.top=e.clientY+'px'}else if(e.pointerType==='mouse'&&!document.pointerLockElement)try{canvas.requestPointerLock()?.catch?.(()=>{})}catch(_){}});
+canvas.addEventListener('pointermove',e=>{if(document.pointerLockElement===canvas){look(e.movementX,e.movementY,.0022);return}const p=P.get(e.pointerId);if(!p)return;if(p.L){let x=(e.clientX-p.sx)/48,y=(e.clientY-p.sy)/48;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}mv.x=x;mv.y=-y;st.firstChild.style.transform=`translate(${x*44}px,${y*44}px)`}else look(e.clientX-p.x,e.clientY-p.y,e.pointerType==='touch'?.0052:.0036);p.x=e.clientX;p.y=e.clientY});
+const up=e=>{const p=P.get(e.pointerId);P.delete(e.pointerId);if(p&&p.L){mv.x=mv.y=0;st.style.display='none';st.firstChild.style.transform=''}};canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
+go.onclick=()=>{$('start').style.display='none';$('bar').style.display='flex';run=true;sound();AC?.resume?.();canvas.focus();say(touch?'물소리가 나는 쪽을 살펴보세요':'화면을 누르면 마우스로 둘러봐요. 물소리가 나는 쪽을 살펴보세요',5000)};
+self.HL={me,jump,step,place,floor,doors,U,R,scene,cam,size,get D(){return D},shot(p){jump(p);U.expo.value=me.e;place();R.render(scene,cam)}};
+size();
+try{setup(await load());go.disabled=false;go.textContent='걸어 보기';self.HL.ready=true;if(!self.__still)requestAnimationFrame(frame);window.claude?.hot?.snapshot?.(()=>({x:me.x,y:me.y,z:me.z,yaw:me.yaw,pitch:me.pitch}));window.claude?.hot?.ready?.(d=>{if(d&&d.x)Object.assign(me,d)})}
+catch(e){go.textContent='불러오지 못했어요. 새로 고침해 주세요';console.error(e)}
+</script></body></html>
