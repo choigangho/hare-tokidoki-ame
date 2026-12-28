@@ -123,9 +123,22 @@ def fit(g,nodes):
     # N189 garage, N180 stone wall and N143 inside corner. All three
     # are continuous inclines. Leave the shared level mouths unchanged.
     spread_rise(west['rows'],1,10,.30)
+    # N180 h135. The stone-wall bank turns through far less distance
+    # than the garage side. Keep the latter's profile and both joins.
+    west['side_heights']=[[r[2],r[2]] for r in west['rows']]
+    turn=west['rows'][38:50]
+    bank=np.array([r[5:7] for r in turn])
+    run=np.r_[0,np.cumsum(np.linalg.norm(np.diff(bank,axis=0),axis=1))]
+    height=np.interp(run,[0,run[-1]],[turn[0][2],turn[-1][2]])
+    for i,row in enumerate(turn[1:-1],1):
+        left,mid,right=(np.asarray(row[j:j+2]) for j in (3,0,5))
+        t=np.linalg.norm(mid-left)/np.linalg.norm(right-left)
+        h=round(float(height[i]),4)
+        west['side_heights'][38+i][1]=h
+        row[2]=round(float(row[2]+t*(h-row[2])),4)
     spread_rise(up['rows'],1,9,.39)
     spread_rise(up['rows'],44,71,.32)
-    west['source']+=' / N189 garage ramp grade estimated'
+    west['source']+=' / N189 garage ramp + N180 inner bank grade estimated'
     up['source']+=' / N180 and N143 inside grades estimated'
     for k in ('rounded_corners','measured_sections','survey_sections'):
         spur.pop(k,None)

@@ -35,17 +35,22 @@ def check_drain_views(lower, landing_z):
         assert error.mean()<3.5 and error.max()<14,(heading,error)
 
 
-def ramp_grades(rows):
+def ramp_grades(rows,side_heights=None):
     """Steepest grade of the two rendered triangles per plain road panel."""
     cuts=np.asarray(rows)
     a,b=cuts[:-1,3:5],cuts[:-1,5:7]
     c,d=cuts[1:,5:7],cuts[1:,3:5]
-    dz=np.diff(cuts[:,2])
-    def grade(p,q,r,delta):
+    if side_heights is None:
+        left=right=cuts[:,2]
+    else:
+        left,right=np.asarray(side_heights).T
+    def grade(p,q,r,cross,rise):
         plane=np.stack((q-p,r-p),axis=1)
-        rhs=np.column_stack((np.zeros_like(delta),delta))
+        rhs=np.column_stack((cross,rise))
         return np.linalg.norm(np.linalg.solve(plane,rhs[...,None])[:,:,0],axis=1)
-    return np.maximum(grade(a,b,c,dz),grade(c,d,a,-dz))
+    diagonal=right[1:]-left[:-1]
+    return np.maximum(grade(a,b,c,(right-left)[:-1],diagonal),
+                      grade(c,d,a,(left-right)[1:],-diagonal))
 
 
 def check_strip_faces(edge):
@@ -3099,6 +3104,11 @@ def check(d):
         cuts=r[first-1:last+1]
         span=cuts[:,5:7]-cuts[:,3:5]
         axis=cuts[:,3:5]+span*t[:,None]
+        # N013: the two sloping tracks are separate from the stone fan.
+        track_rows=cuts.copy()
+        track_rows[:,3:5]=axis-span*w[:,None]/2
+        track_rows[:,5:7]=axis+span*w[:,None]/2
+        assert max(ramp_grades(track_rows))<1
         line=axis[-1]-axis[0]
         normal=line[::-1]*[1,-1]/np.linalg.norm(line)
         if first==2:
@@ -3209,6 +3219,12 @@ def check(d):
     assert 'rail-foot' not in by_id
     rail=[sh.Polygon(by_id[k]['junction']) for k in ('road47','road41')]
     plaza=by_id['road43']
+    # N180: on the inside of the bend a 1cm run used to carry the
+    # same rise as a 7cm outer section. Test the actual split levels.
+    banks=np.asarray(plaza['side_heights'])
+    assert np.all(np.diff(banks[38:50],axis=0)>0)
+    assert np.max(abs(banks[:,0]-banks[:,1]))<.035
+    assert max(ramp_grades(plaza['rows'][38:50],banks[38:50]))<.21
     high,low=by_id['N179:upper'],by_id['N189:lot']
     assert high['nodes'][0]==low['nodes'][0]==plaza['nodes'][0]
     assert high['nodes'][1]!=low['nodes'][1]
