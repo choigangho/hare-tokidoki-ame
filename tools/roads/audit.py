@@ -2692,17 +2692,18 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==301
-    # Nine port junctions. The footway has the same kerb as the road,
+    assert len(patches)==304
+    # Harbour junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
+    drive.insert(3,by_id['harbour555:shore'])
     kerb=drive[0]['rows'][-3:-1]
-    for e in drive[1:4]:
+    for e in drive[1:-1]:
         kerb+=e['rows'][1:-1]
-    kerb+=drive[4]['rows'][1:7]
+    kerb+=drive[-1]['rows'][1:7]
     foot=by_id['osm_465895939.0:4']['rows']
     assert [r[5:7]+[r[2]] for r in kerb]==[r[5:7]+[r[2]] for r in reversed(foot)]
-    port=[*drive,by_id["osm_308674460.0:3"],by_id["return:289"],by_id["gsi_rdcl_289.0:east"],by_id['gsi_rdcl_289.0'],by_id['osm_308674460.0:1'],by_id['osm_308674460.0:2'],
+    port=[*drive,*(by_id["harbour555:"+k] for k in ("north","south","row","shops")),by_id["osm_308674460.0:3"],by_id["return:289"],by_id["gsi_rdcl_289.0:east"],by_id['gsi_rdcl_289.0'],by_id['osm_308674460.0:1'],by_id['osm_308674460.0:2'],
           by_id['gsi_rdcl_279.0:0'],by_id['gsi_rdcl_279.0:1'],by_id['join112'],by_id['gsi_rdcl_283.0'],by_id['osm_465895939.0:4'],
           by_id['osm_663081894.0:1'],by_id['osm_480657394.0:2'],by_id['osm_308674460.0:0'],
           by_id['osm_123166858.0:0'],*(by_id[f'osm_123166595.0:{i}'] for i in range(4)),
@@ -2712,9 +2713,17 @@ def check(d):
     for e in port:
         deck.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
     joined=sh.union_all(deck)
-    # Three loops around built blocks, no additional slivers at the mouths.
-    assert joined.geom_type=="Polygon" and len(joined.interiors)==3
-    for xy in ((544,157),(551,147),(583,183)):
+    # Two new north-south arms divide two of the original three blocks.
+    assert joined.geom_type=="Polygon" and len(joined.interiors)==5
+    path=sh.LineString([(550.03,167.278),(555.052,158.491),(564.484,140.543)])
+    assert joined.covers(path)
+    north,south=[by_id['harbour555:'+k] for k in ('north','south')]
+    assert north['nodes'][1]==south['nodes'][0]==by_id['harbour555:shops']['nodes'][0]
+    for arm in (north,south):
+        sections=np.array(arm['rows'])[1:-1]
+        widths=np.linalg.norm(sections[:,3:5]-sections[:,5:7],axis=1)
+        assert widths.min()>.92 and widths.max()<1.18
+    for xy in ((544,157),(551,147),(583,183),(558,168),(566,154)):
         assert sum(sh.Polygon(r).contains(sh.Point(xy)) for r in joined.interiors)==1
     assert abs(sum(sh.area(deck))-joined.area)<1e-6
     hill,door,lane=[by_id['garden:'+k] for k in ('hill','door','lane')]
@@ -2824,6 +2833,7 @@ def check(d):
         expected.update({"ridge427:end":3,"osm_307663053.0:0":3})
         expected.update({"osm_234829113.0:0":4,"osm_1463673888.0:shelf":2})
         expected.update({'LN004':3,'LN028':3})
+        expected.update({"harbour555:row":3,"harbour555:shore":3})
         mouths=[e['mouth' if e['nodes'][0]==n else 'end_mouth'] for e in arms]
         assert len(arms)==expected.get(owner['id'],4) and sorted(mouths)==sorted(owner['open_sides'])
         grid=d['ground']

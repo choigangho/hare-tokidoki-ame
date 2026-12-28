@@ -76,7 +76,7 @@ def fit(g,nodes):
     junction(g,nodes[harbour],mouth,src)(east,0,[
         s([554.0,143.62],[559.38,132.68],2.142),
         s([560.596,146.886],[565.91,135.92],2.14),
-        s([561.456,147.263],[566.79,136.35],2.139),
+        s([561.456,147.263],[566.79,136.35],2.14),
         s([572.28,152.65],[577.52,141.67],2.134)],b)
     cap(nodes,east,gate,2,east['rows'])
     # Move the snap point up the narrow alley instead of leaving its
@@ -165,3 +165,66 @@ def fit(g,nodes):
     arm(other,3,other['rows'][4:],other['nodes'][1])
     for e in (lane,stub,back,upper_link,lower_link,alley,cut,other):
         set_rows(e,e['rows'],source)
+    harbour_cut(g,nodes,lane,alley,east)
+
+
+def harbour_cut(g,nodes,lane,alley,road):
+    """GSI 2701 runs across RDCL 282 from the shops to the harbour."""
+    from east_fork572 import landing
+
+    def node(x,y,h):
+        n=g.node([x,y],h)[0]
+        assert n==len(nodes)
+        nodes.append([x,y,h])
+        return n
+
+    def new(key,a,b,rows,kind='골목'):
+        branch=dict(id='harbour555:'+key,nodes=[a,b],kind=kind,layer=0,
+                    keep_sections=True)
+        set_rows(branch,rows,'GSI 2201 / 2701 / DEM1 junction heights estimated')
+        g.edges.append(branch)
+        return branch
+
+    def split(key,e,n,before,after):
+        tail=new(key,n,e['nodes'][1],after,e['kind'])
+        tail.update(shared_end=True,end_mouth=e.pop('end_mouth'))
+        e['nodes'][1]=n
+        e['rows']=before
+        return tail
+
+    head=node(550.03,167.278,2.53)
+    centre=node(555.02,158.55,2.04)
+    foot=node(563.69,141.60,2.14)
+    # Keep the original curb vertices, also used by the seaward sidewalk.
+    r=road['rows']
+    shore=split('shore',road,foot,r[:3],r[5:])
+    # Both cross streets followed the shop-side boundary rather than the
+    # centre of the walkable strip. Retain the mouths at the far ends.
+    for e in (lane,alley):
+        for p in e['rows'][1:-1]:
+            p[:2]=s(p[3:5],p[5:7],p[2])[:2]
+    top=split('row',lane,head,[p for p in lane['rows'] if p[0]<548.8],
+              [p for p in lane['rows'] if p[0]>551.6])
+    mid=split('shops',alley,centre,[p for p in alley['rows'] if p[0]<553.65],
+              [p for p in alley['rows'] if p[0]>556.43])
+
+    def gap(left,right,heights):
+        rows=[]
+        for t,h in heights:
+            def along(points):
+                return [a+(b-a)*t for a,b in zip(*points)]
+            p=s(along(left),along(right),h)
+            p[8]=0
+            rows.append(p)
+        return rows
+
+    high=[[549.32,167.36],[550.28,167.934],[550.773,167.04],[549.791,166.539]]
+    cross=[[554.308,158.974],[555.29,159.353],[555.671,158.252],[554.691,157.628]]
+    base=[[560.596,146.886],[561.456,147.263],[566.79,136.35],[565.91,135.92]]
+    upper=new('north',head,centre,gap((high[2],cross[1]),(high[3],cross[0]),
+              [(.18,2.42),(.43,2.30),(.72,2.14),(.91,2.06)]))
+    lower=new('south',centre,foot,gap((cross[2],base[1]),(cross[3],base[0]),
+              [(.14,2.06),(.38,2.07),(.62,2.04),(.86,2.02),(.94,2.05)]))
+    landing(nodes,head,high,[(top,1),(upper,2),(lane,3)])
+    landing(nodes,centre,cross,[(mid,1),(upper,0),(lower,2),(alley,3)])
+    landing(nodes,foot,base,[(shore,1),(lower,0),(road,3)])
