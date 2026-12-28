@@ -1,6 +1,7 @@
 extends RefCounted
 ## 합: 나기와 상대가 한 시간표 위에서 주고받는다. 막고, 바로 치고, 상대가 또 덤비면 걷어 내고, 잡아 두었다가 끝낸다.
-## 한 합은 마디 몇 개로 나뉘고(link), 마디마다 때리기를 눌러 두면 다음으로 이어진다. 안 누르면 거기서 떨어진다.
+## 한 합은 마디 몇 개다. 마디 끝에서 상대가 뒤로 밀려나고(link), 나기는 팔을 내린 채 거기까지 다시 걸어가 때리기를 누르면 다음 마디가 이어진다.
+##   link   [상대가 밀려나는 때, 나기가 걷기 시작하는 때, 다음 마디가 시작하는 때, 밀리는 거리]
 ##   n, f   [초, 다가가는 법, 자세 이름]      나기와 상대의 자세
 ##   gap    [초, 다가가는 법, 미터]           둘 사이
 ##   walk   [초, 다가가는 법, 미터]           둘이 함께 나기가 보는 쪽으로 밀려간 거리
@@ -39,9 +40,13 @@ const N := {
 	# 뒤에서 오는 것을 차면서도 앞 손은 그대로
 	"both":{"hip":[.05,.86,.16],"rot":[.42,.3,.05],"spine":[-.12,.3,0],"head":[-.35,-.55,0],"rh":[-.4,-.1,.44],"re":[-.7,-.8,-.2],"lh":[.28,-.42,-.04],"lf":[.12,0,.2],"rf":[-.05,1.02,-.82],"rk":[-.4,0,1],"rt":[.7,0,0],"fist":[1.]},
 	"both_load":{"hip":[.05,.84,.18],"rot":[.2,.5,.03],"spine":[.04,.3,0],"head":[-.15,-.8,0],"rh":[-.42,-.18,.42],"re":[-.7,-.8,-.2],"lh":[.26,-.44,.0],"lf":[.13,0,.24],"rf":[-.1,.5,.05],"rk":[-.1,.4,1],"fist":[1.]},
-	# 돌려차기: 다리를 옆으로 뻗고 몸을 통째로 돌린다
-	"leg_in":{"hip":[.03,.84,0],"rot":[.05,-.3,0],"head":[0,.2,0],"rf":[-.24,.2,.1],"rk":[-.7,.5,.6],"lh":[.26,-.4,.12],"rh":[-.3,-.36,.08]},
-	"leg_out":{"hip":[.1,.93,.0],"rot":[.0,.0,-.55],"spine":[0,.1,-.1],"head":[0,-.6,.45],"rf":[-.88,1.34,-.1],"rk":[0,.6,1],"rt":[0,-1.4,.9],"lt":[0,0,0],"lh":[.34,-.36,.06],"rh":[-.3,-.42,.1]},
+	# 뒤돌려차기: 등이 다 돌 때까지 차는 발은 땅에 있고, 상체를 눕히면서 접었던 다리가 뒤에서 늦게 튀어나온다. 지나간 발은 바로 넓게 디딘다
+	"k_wind":{"hip":[-.02,.76,.02],"rot":[.16,.55,0],"spine":[.08,.3,0],"head":[-.05,-.5,0],"lh":[.2,-.28,.02],"le":[1,-.2,-.6],"rh":[-.08,-.2,.38],"re":[-1,-.3,.1],"lf":[.15,0,.14],"rf":[-.17,0,-.2],"rt":[.35,-.3,0],"fist":[.9]},
+	"k_turn":{"hip":[.05,.76,.02],"rot":[.42,-.5,-.22],"spine":[.2,-.35,-.1],"head":[-.1,-1.1,0],"lh":[.42,-.22,.14],"le":[.8,-.5,-.3],"rh":[-.44,-.2,-.08],"re":[-.7,-.2,-.8],"lf":[.1,0,.05],"lt":[0,.5,0],"rf":[-.26,.02,-.16],"rt":[.7,-.3,0],"fist":[.9]},
+	"k_tuck":{"hip":[.12,.84,.02],"rot":[.34,-.1,-.72],"spine":[.14,-.2,-.2],"head":[0,-1.1,.35],"lh":[.44,-.3,.16],"le":[.8,-.5,-.3],"rh":[-.4,-.22,.06],"re":[-.7,-.3,-.7],"lf":[.1,0,.04],"lt":[0,1.,0],"rf":[-.42,.78,-.24],"rk":[-.5,.5,1],"rt":[0,0,-.8],"fist":[.9]},
+	"k_heel":{"hip":[.2,.92,.0],"rot":[.08,.0,-1.02],"spine":[0,-.1,-.24],"head":[0,-1.05,.55],"lh":[.34,-.34,.2],"le":[.8,-.5,-.2],"rh":[-.3,-.42,.14],"re":[-.7,-.2,-.7],"lf":[.1,0,.02],"lt":[0,1.3,0],"rf":[-.86,1.72,-.06],"rk":[0,.3,1],"rt":[0,0,-1.35],"fist":[.9]},
+	"k_fold":{"hip":[.12,.86,.0],"rot":[.3,.1,-.6],"spine":[.1,0,-.12],"head":[-.1,-.7,.35],"lh":[.36,-.32,.18],"rh":[-.36,-.36,.12],"lf":[.1,0,.04],"lt":[0,1.,0],"rf":[-.52,.8,-.5],"rk":[-.6,.2,1],"rt":[.3,0,-.7],"fist":[.9]},
+	"k_land":{"hip":[-.02,.68,.0],"rot":[.34,.1,0],"spine":[.18,.0,0],"head":[-.42,0,0],"lh":[.34,-.42,.16],"rh":[-.36,-.4,.1],"lf":[.3,0,.16],"lt":[0,.5,0],"rf":[-.34,0,-.24],"rt":[.2,-.7,0],"lk":[.35,0,1],"rk":[-.5,0,1],"fist":[.8]},
 }
 const F := {
 	"guard":{},
@@ -70,7 +75,7 @@ const F := {
 }
 const LIST := {
 	# 막고 두 대, 잡아서 두 대, 찬 다리를 끼고 한참 서 있다가 끝낸다
-	"hold":{"link":[1.02,2.06],
+	"hold":{"link":[[.79,1.06,1.06,2.7],[1.73,2.,2.06,3.]],
 		"n":[[0,"io","rest"],[.2,"io","rest"],[.3,"snap","out"],[.4,"io","out"],[.5,"snap","gut_r"],[.62,"io","gut_r"],[.76,"snap","elbow_r"],[.9,"io","elbow_r"],
 			[1.12,"io","rest"],[1.28,"snap","in"],[1.4,"io","in"],[1.5,"snap","back_l"],[1.58,"io","load_r"],[1.7,"snap","face_r"],[1.84,"io","face_r"],[2.,"io","rest"],
 			[2.3,"io","rest"],[2.44,"snap","trap"],[2.96,"io","trap"],[3.06,"in","load_r"],[3.16,"snap","shove"],[3.6,"io","shove"],[4.05,"io","rest"]],
@@ -83,43 +88,59 @@ const LIST := {
 		"touch":[[.24,.44,"f","r","lowerarm_l"],[.45,.6,"n","r","spine_02"],[1.24,1.4,"f","l","hand_l"],[1.46,1.55,"n","l","Head"],[1.66,1.82,"n","r","Head"],[2.44,3.06,"n","l","calf_r"],[3.12,3.17,"n","r","spine_03"]],
 		"on":[[.12,"air"],[.3,"guard","lowerarm_l"],[.5,"hit","spine_02",1],[.77,"hit","Head",2],[1.16,"air"],[1.28,"guard","hand_l"],[1.51,"hit","Head",1],[1.71,"hit","Head",2],[2.3,"air"],[2.45,"guard","calf_r"],[2.5,"slow",.55,.3],[3.17,"end"]]},
 	# 등을 보인 채 막고, 숙여 지나 보내고, 주먹을 박아 둔 채 뒤에서 오는 상대를 찬다
-	"behind":{"link":[1.22,2.72],
+	"behind":{"link":[[.99,1.24,1.24,2.7],[2.7,2.92,2.76,2.8]],
 		"n":[[0,"io","rest"],[.32,"io","rest"],[.44,"snap","over"],[.56,"io","over"],[.68,"snap","elbow_back"],[.8,"io","elbow_back"],[.9,"io","arm_out"],[1.02,"io","arm_out"],[1.16,"io","rest"],
-			[1.38,"io","rest"],[1.5,"snap","duck"],[1.66,"io","duck"],[1.8,"snap","gut_r"],[2.2,"io","gut_r"],[2.32,"out","both_load"],[2.42,"snap","both"],[2.62,"io","both"],[2.8,"io","rest"],
-			[2.98,"snap","out"],[3.12,"io","out"],[3.24,"io","leg_in"],[3.36,"io","leg_out"],[3.56,"io","leg_out"],[3.72,"io","leg_in"],[4.1,"io","rest"]],
+			[1.38,"io","rest"],[1.5,"snap","duck"],[1.66,"io","duck"],[1.8,"snap","gut_r"],[2.2,"io","gut_r"],[2.32,"out","both_load"],[2.42,"snap","both"],[2.56,"io","both"],[2.68,"snap","shove"],[2.8,"io","shove"],
+			[2.86,"io","rest"],[2.98,"snap","out"],[3.1,"io","out"],[3.18,"io","k_wind"],[3.34,"in","k_turn"],[3.43,"","k_tuck"],[3.52,"","k_heel"],[3.64,"","k_fold"],[3.76,"out","k_land"],[4.1,"io","k_land"],[4.55,"io","rest"]],
 		"f":[[0,"io","guard"],[.26,"out","high_w"],[.44,"in","high"],[.58,"io","high"],[.71,"snap","hurt_g"],[.88,"io","hurt_g"],[1.,"snap","hurt_r"],[1.16,"io","hurt_r"],
-			[1.34,"io","wind_l"],[1.5,"in","punch_l"],[1.6,"out","miss"],[1.74,"io","miss"],[1.83,"snap","hurt_g"],[2.6,"io","hurt_g"],[2.76,"io","wind_r"],[2.98,"in","hook_r"],[3.14,"io","hook_r"],[3.42,"io","dizzy"]],
-		"gap":[[0,"io",1.5],[.3,"io",1.05],[.68,"out",.8],[.96,"io",.86],[1.22,"io",1.25],[1.5,"io",.95],[1.8,"out",.86],[2.6,"io",.86],[2.98,"io",1.],[3.4,"io",.96]],
-		"walk":[[0,"io",0.],[.68,"io",.05],[.96,"out",.25],[1.8,"out",.5],[2.98,"io",.55],[3.4,"io",.62]],
-		"yaw":[[0,"io",175.],[.7,"io",175.],[.98,"in",360.],[3.14,"io",360.],[3.42,"in",90.],[3.7,"out",0.],[4.1,"io",-40.]],
+			[1.34,"io","wind_l"],[1.5,"in","punch_l"],[1.6,"out","miss"],[1.74,"io","miss"],[1.83,"snap","hurt_g"],[2.6,"io","hurt_g"],[2.76,"io","wind_r"],[2.98,"in","hook_r"],[3.14,"io","hook_r"],[3.4,"io","dizzy"]],
+		"gap":[[0,"io",1.5],[.3,"io",1.05],[.68,"out",.8],[.96,"io",.86],[1.22,"io",1.25],[1.5,"io",.95],[1.8,"out",.86],[2.6,"io",.86],[2.98,"io",1.],[3.5,"io",.98]],
+		"walk":[[0,"io",0.],[.68,"io",.05],[.96,"out",.25],[1.8,"out",.5],[2.98,"io",.55],[3.5,"io",.72]],
+		"yaw":[[0,"io",175.],[.7,"io",175.],[.98,"in",360.],[3.18,"io",360.],[3.4,"in",195.],[3.52,"",90.],[3.74,"out",0.],[4.55,"io",0.]],
 		"touch":[[.36,.56,"f","r","lowerarm_l"],[.93,1.02,"n","r","Head"],[1.75,2.5,"n","r","spine_02"],[2.92,3.12,"f","r","lowerarm_l"]],
-		"on":[[.26,"air"],[.45,"guard","lowerarm_l"],[.69,"hit","spine_02",1],[.97,"hit","Head",2],[1.42,"air"],[1.5,"slow",.5,.12],[1.81,"hit","spine_02",2],[1.84,"slow",.5,.2],[1.7,"third"],[2.42,"kicked"],[2.86,"air"],[2.98,"guard","lowerarm_l"],[3.3,"air"],[3.42,"end"]],"trail":[3.24,3.62]},
+		"on":[[.26,"air"],[.45,"guard","lowerarm_l"],[.69,"hit","spine_02",1],[.97,"hit","Head",2],[1.42,"air"],[1.5,"slow",.5,.12],[1.81,"hit","spine_02",2],[1.84,"slow",.5,.2],[1.7,"third"],[2.42,"kicked"],[2.68,"hit","spine_02",2],[2.86,"air"],[2.98,"guard","lowerarm_l"],[3.4,"air"],[3.52,"end"]],"trail":[3.42,3.66]},
 	# 왼손 하나로 걷어 내며 걸어 들어가고, 손목을 쥐고 멈춘다. 빠르게 세 대, 마지막은 손바닥을 얹고 민다
-	"walkin":{"link":[1.28,2.12],
-		"n":[[0,"io","rest"],[.14,"io","walk"],[.28,"snap","out"],[.38,"io","out"],[.52,"snap","in"],[.62,"io","in"],[.76,"snap","out"],[.86,"io","out"],[1.,"snap","grip"],[1.34,"io","grip"],
-			[1.46,"snap","knee"],[1.56,"io","load_r"],[1.66,"snap","gut_r"],[1.74,"io","load_l"],[1.84,"snap","back_l"],[1.9,"io","load_r"],[2.,"snap","face_r"],[2.14,"io","face_r"],
-			[2.36,"io","palm"],[2.7,"io","palm"],[2.8,"snap","shove"],[3.2,"io","shove"],[3.65,"io","rest"]],
-		"f":[[0,"io","guard"],[.16,"out","wind_r"],[.28,"in","hook_r"],[.4,"io","wind_l"],[.52,"in","punch_l"],[.64,"io","wind_r"],[.76,"in","hook_r"],[.88,"io","wind_l"],[1.,"in","punch_l"],[1.14,"io","held"],[1.36,"io","held"],
-			[1.49,"snap","hurt_g"],[1.6,"io","held"],[1.69,"snap","hurt_g"],[1.78,"io","held"],[1.87,"snap","hurt_r"],[1.94,"io","held"],[2.03,"snap","hurt_l"],[2.2,"io","hurt_l"],[2.4,"io","dizzy"],[2.76,"io","dizzy"]],
-		"gap":[[0,"io",1.2],[.28,"io",1.],[1.,"io",.98],[1.46,"out",.84],[1.66,"io",.9],[2.1,"io",.95],[2.36,"io",.95],[2.8,"out",.92]],
-		"walk":[[0,"io",0.],[.28,"io",.3],[.52,"io",.6],[.76,"io",.92],[1.,"io",1.2],[1.4,"io",1.22],[1.66,"out",1.42],[2.,"out",1.62],[2.7,"io",1.66],[2.8,"snap",1.9]],
-		"yaw":[[0,"io",0.],[3.1,"io",0.],[3.65,"io",-110.]],
-		"touch":[[.22,.36,"f","r","lowerarm_l"],[.46,.6,"f","l","hand_l"],[.7,.84,"f","r","lowerarm_l"],[.98,2.04,"n","l","hand_l"],[1.61,1.7,"n","r","spine_02"],[1.95,2.12,"n","r","Head"],[2.3,2.8,"n","r","spine_03"]],
-		"on":[[.1,"air"],[.28,"guard","lowerarm_l"],[.52,"guard","hand_l"],[.76,"guard","lowerarm_l"],[1.,"guard","hand_l"],[1.04,"slow",.45,.3],[1.47,"hit","spine_01",2],[1.67,"hit","spine_02",1],[1.85,"hit","Head",1],[2.01,"hit","Head",2],[2.4,"slow",.6,.3],[2.81,"end"]]},
+	"walkin":{"link":[[1.49,1.7,1.7,2.8],[2.43,2.7,2.8,3.2]],
+		"n":[[0,"io","rest"],[.14,"io","walk"],[.28,"snap","out"],[.38,"io","out"],[.52,"snap","in"],[.62,"io","in"],[.76,"snap","out"],[.86,"io","out"],[1.,"snap","grip"],[1.34,"io","grip"],[1.46,"snap","knee"],[1.6,"io","knee"],[1.7,"io","rest"],
+			[1.96,"io","walk"],[2.08,"snap","gut_r"],[2.16,"io","load_l"],[2.25,"snap","back_l"],[2.31,"io","load_r"],[2.41,"snap","face_r"],[2.56,"io","face_r"],[2.8,"io","rest"],
+			[3.06,"io","palm"],[3.42,"io","palm"],[3.52,"snap","shove"],[3.92,"io","shove"],[4.4,"io","rest"]],
+		"f":[[0,"io","guard"],[.16,"out","wind_r"],[.28,"in","hook_r"],[.4,"io","wind_l"],[.52,"in","punch_l"],[.64,"io","wind_r"],[.76,"in","hook_r"],[.88,"io","wind_l"],[1.,"in","punch_l"],[1.14,"io","held"],[1.36,"io","held"],[1.49,"snap","hurt_g"],[1.7,"io","guard"],
+			[2.02,"io","guard"],[2.11,"snap","hurt_g"],[2.2,"io","hurt_g"],[2.28,"snap","hurt_r"],[2.35,"io","hurt_r"],[2.44,"snap","hurt_l"],[2.6,"io","hurt_l"],[2.8,"io","dizzy"],[3.5,"io","dizzy"]],
+		"gap":[[0,"io",1.2],[.28,"io",1.],[1.,"io",.98],[1.46,"out",.84],[1.7,"io",1.35],[2.08,"io",.9],[2.8,"io",1.3],[3.06,"io",.95],[3.52,"out",.92]],
+		"walk":[[0,"io",0.],[.28,"io",.3],[.52,"io",.6],[.76,"io",.92],[1.,"io",1.2],[1.4,"io",1.22],[1.7,"io",1.3],[2.08,"io",1.62],[2.41,"out",1.85],[2.8,"io",1.9],[3.06,"io",2.2],[3.42,"io",2.24],[3.52,"snap",2.5]],
+		"yaw":[[0,"io",0.],[4.4,"io",0.]],
+		"touch":[[.22,.36,"f","r","lowerarm_l"],[.46,.6,"f","l","hand_l"],[.7,.84,"f","r","lowerarm_l"],[.98,1.46,"n","l","hand_l"],[2.03,2.12,"n","r","spine_02"],[2.2,2.29,"n","l","Head"],[2.36,2.46,"n","r","Head"],[3.,3.52,"n","r","spine_03"]],
+		"on":[[.1,"air"],[.28,"guard","lowerarm_l"],[.52,"guard","hand_l"],[.76,"guard","lowerarm_l"],[1.,"guard","hand_l"],[1.04,"slow",.45,.3],[1.47,"hit","spine_01",2],[2.09,"hit","spine_02",1],[2.26,"hit","Head",1],[2.42,"hit","Head",2],[3.12,"slow",.6,.3],[3.53,"end"]]},
 	# 덩치: 안 통한다. 밀려났다가 다시 걸어 들어가 무너뜨린다
-	"giant":{"link":[2.2],
+	"giant":{"link":[[2.12,2.2,2.2,0.],[3.33,3.6,3.6,1.8]],
 		"n":[[0,"io","rest"],[.5,"io","rest"],[.7,"out","duck"],[.86,"io","duck"],[.98,"snap","shin"],[1.1,"io","load_r"],[1.22,"snap","gut_r"],[1.34,"io","load_l"],[1.44,"snap","gut_l"],[1.62,"io","gut_l"],[1.78,"io","rest"],[1.9,"snap","brace"],[2.12,"io","brace"],
 			[2.34,"io","rest"],[2.56,"io","walk"],[2.7,"snap","out"],[2.82,"io","out"],[2.92,"snap","gut_r"],[3.02,"io","load_l"],[3.1,"snap","gut_l"],[3.2,"io","load_r"],[3.3,"snap","elbow_r"],[3.44,"io","elbow_r"],
-			[3.6,"io","rest"],[3.74,"snap","duck"],[3.9,"io","knee_load"],[4.02,"snap","knee"],[4.16,"io","leg_in"],[4.32,"io","leg_out"],[4.5,"io","leg_out"],[4.66,"io","leg_in"],[5.05,"io","rest"]],
+			[3.6,"io","rest"],[3.74,"snap","duck"],[3.9,"io","knee_load"],[4.02,"snap","knee"],[4.16,"io","k_wind"],[4.32,"in","k_turn"],[4.41,"","k_tuck"],[4.5,"","k_heel"],[4.62,"","k_fold"],[4.74,"out","k_land"],[5.05,"io","k_land"],[5.4,"io","rest"]],
 		"f":[[0,"io","guard"],[.44,"io","smash_w"],[.6,"io","smash_w"],[.74,"in","smash"],[.94,"io","smash"],[1.01,"snap","hurt_k"],[1.18,"io","stare"],[1.6,"io","stare"],[1.76,"out","wind_r"],[1.9,"in","hook_r"],[2.1,"io","hook_r"],
 			[2.4,"io","guard"],[2.54,"out","wind_r"],[2.7,"in","hook_r"],[2.84,"io","hook_r"],[2.95,"snap","hurt_g"],[3.06,"io","hurt_g"],[3.13,"snap","hurt_g"],[3.24,"io","dizzy"],[3.33,"snap","hurt_l"],[3.48,"io","hurt_l"],
-			[3.62,"out","wind_l"],[3.76,"in","punch_l"],[3.86,"out","miss"],[3.98,"io","miss"],[4.05,"snap","hurt_u"],[4.3,"io","dizzy"],[4.41,"snap","hurt_r"],[4.7,"io","hurt_r"],[5.05,"io","kneel"]],
-		"gap":[[0,"io",1.7],[.7,"io",1.25],[.98,"io",1.12],[1.22,"out",1.02],[1.76,"io",1.05],[1.9,"io",1.12],[2.12,"out",1.75],[2.34,"io",1.75],[2.7,"io",1.12],[2.92,"out",1.],[3.3,"out",.98],[3.74,"io",1.12],[4.02,"out",.95],[4.3,"io",1.04],[4.42,"io",1.04],[4.7,"out",1.35]],
+			[3.62,"out","wind_l"],[3.76,"in","punch_l"],[3.86,"out","miss"],[3.98,"io","miss"],[4.05,"snap","hurt_u"],[4.3,"io","dizzy"],[4.52,"snap","hurt_r"],[4.75,"io","hurt_r"],[5.15,"io","kneel"]],
+		"gap":[[0,"io",1.7],[.7,"io",1.25],[.98,"io",1.12],[1.22,"out",1.02],[1.76,"io",1.05],[1.9,"io",1.12],[2.12,"out",1.75],[2.34,"io",1.75],[2.7,"io",1.12],[2.92,"out",1.],[3.3,"out",.98],[3.74,"io",1.12],[4.02,"out",.95],[4.3,"io",1.02],[4.5,"io",1.],[4.8,"out",1.9]],
 		"walk":[[0,"io",0.],[1.86,"io",.1],[2.12,"out",-.62],[2.7,"io",0.],[3.3,"out",.35],[4.02,"out",.55],[4.4,"io",.6]],
-		"yaw":[[0,"io",0.],[4.12,"io",0.],[4.4,"in",-270.],[4.64,"out",-360.],[5.05,"io",-360.]],
+		"yaw":[[0,"io",0.],[4.16,"io",0.],[4.38,"in",-165.],[4.5,"",-270.],[4.72,"out",-360.],[5.4,"io",-360.]],
 		"touch":[[1.18,1.3,"n","r","spine_01"],[1.4,1.6,"n","l","spine_01"],[2.64,2.8,"f","r","lowerarm_l"],[2.88,2.98,"n","r","spine_01"],[3.06,3.16,"n","l","spine_01"]],
-		"on":[[.62,"air"],[.74,"ground"],[.99,"hit","calf_r",1],[1.23,"hit","spine_01",0],[1.45,"hit","spine_01",0],[1.8,"air"],[1.9,"guard","hand_l",2],[2.6,"air"],[2.7,"guard","lowerarm_l"],[2.93,"hit","spine_01",1],[3.11,"hit","spine_01",1],[3.31,"hit","Head",2],[3.7,"air"],[3.76,"slow",.5,.12],[4.03,"hit","spine_02",2],[4.28,"air"],[4.4,"hit","Head",3],[5.,"worn"]],"trail":[4.18,4.56]},
+		"on":[[.62,"air"],[.74,"ground"],[.99,"hit","calf_r",1],[1.23,"hit","spine_01",0],[1.45,"hit","spine_01",0],[1.8,"air"],[1.9,"guard","hand_l",2],[2.6,"air"],[2.7,"guard","lowerarm_l"],[2.93,"hit","spine_01",1],[3.11,"hit","spine_01",1],[3.31,"hit","Head",2],[3.7,"air"],[3.76,"slow",.5,.12],[4.03,"hit","spine_02",2],[4.38,"air"],[4.5,"hit","Head",3],[5.3,"worn"]],"trail":[4.4,4.64]},
 }
+## 마무리 뒤돌려차기. 등을 보이고 선 데서 시작해 오른쪽으로 돌고, 상대를 마주 보며 낮게 내려선다. 맞는 때는 HEEL
+const HEEL := .52
+const FINISH := [[0.,"io","rest"],[.2,"out","k_wind"],[.3,"io","k_wind"],[.4,"in","k_turn"],[.46,"","k_tuck"],[HEEL,"","k_heel"],[.62,"","k_heel"],[.71,"","k_fold"],[.84,"out","k_land"],[1.5,"io","k_land"]]
+const SPIN := [[0.,"io",0.],[.2,"out",38.],[.3,"io",40.],[.4,"in",-20.],[HEEL,"",-92.],[.62,"",-128.],[.84,"out",-184.],[1.5,"io",-184.]]
+static func kick(t_: float,into: PackedFloat32Array) -> float:
+	if not made.has("FINISH"): made.FINISH = track(FINISH,N,Moves.REST)
+	Moves.sample(made.FINISH,t_,into)
+	return deg_to_rad(value(SPIN,t_))
+
+static func track(keys: Array,poses: Dictionary,base: Dictionary) -> Array:
+	var all := []
+	for k: Array in keys:
+		var d: Dictionary = base.duplicate(); d.merge(poses[k[2]],true)
+		all.append([k[0],k[1],Moves.still(d)])
+	return all
+
 static var made := {}
 static var last := 0
 var game: Node3D
@@ -133,7 +154,8 @@ var s := {}
 var t := 0.
 var fired := 0
 var piece := 0
-var go := false
+var t0 := 0.
+var loose := false           # 상대가 떨어져 나간 뒤
 var at := Vector3.ZERO        # 시작할 때 나기 자리
 var axis := Vector3.FORWARD   # 나기에게서 상대 쪽
 var gap0 := 1.
@@ -144,13 +166,7 @@ var side := Vector3.RIGHT
 static func bake(what: String) -> Dictionary:
 	if made.has(what): return made[what]
 	var s0: Dictionary = LIST[what]; var got := {}
-	for who: String in ["n","f"]:
-		var all := []
-		for k: Array in s0[who]:
-			var d: Dictionary = (Moves.REST if who=="n" else Moves.GUARD).duplicate()
-			d.merge((N if who=="n" else F)[k[2]],true)
-			all.append([k[0],k[1],Moves.still(d)])
-		got[who] = all
+	got.n = track(s0.n,N,Moves.REST); got.f = track(s0.f,F,Moves.GUARD)
 	got.on = s0.on.duplicate(); got.on.sort_custom(func(a: Array,b: Array) -> bool: return a[0]<b[0])
 	made[what] = got
 	return got
@@ -162,18 +178,21 @@ static func value(keys: Array,x: float) -> float:
 	return lerpf(keys[i][2],keys[i+1][2],Moves.bend(keys[i+1][1],clampf((x-keys[i][0])/(keys[i+1][0]-keys[i][0]),0.,1.)))
 
 static func choose(f_: Node3D,back: bool) -> String:
+	if f_.duel.size(): return f_.duel.name
 	if f_.big: return "giant"
 	if back: return "behind"
 	last += 1
 	return ["hold","behind","walkin"][(last-1)%3]
 
 func begin(g: Node3D,foe: Node3D,what: String,from := 0.) -> void:
-	game = g; n = g.nagi; f = foe; name = what; s = LIST[what]; t = from
+	if foe.duel.size(): what = foe.duel.name; piece = foe.duel.piece; from = LIST[what].link[piece-1][2]
+	game = g; n = g.nagi; f = foe; name = what; s = LIST[what]; t = from; t0 = from; f.duel = {}
 	var u := f.position-n.position; u.y = 0.
 	axis = u.normalized() if u.length()>.05 else n.ahead()
 	gap0 = clampf(u.length(),.7,3.4)-value(s.gap,t)*wide(); at = n.position-axis*value(s.walk,t)
 	yaw0 = angle_difference(atan2(axis.x,axis.z)+deg_to_rad(value(s.yaw,t)),n.yaw)
 	side = axis.cross(Vector3.UP); if side.dot(g.cam.position-n.position)<0.: side = -side
+	n.side_on = side
 	for w: Node3D in [n,f]:
 		w.state = "cine"; w.stop = 0.; w.speed = Vector3.ZERO; w.knock = Vector3.ZERO; w.jolt = 0.
 		w.puppet.extra = Vector3.ZERO; w.puppet.lean = Vector3.ZERO; w.puppet.hold(.16); w.move = {}; w.title = ""
@@ -181,24 +200,23 @@ func begin(g: Node3D,foe: Node3D,what: String,from := 0.) -> void:
 	if g.turn==f: g.turn = null
 	var on: Array = bake(name).on
 	while fired<on.size() and on[fired][0]<t: fired += 1
-	while piece<s.link.size() and s.link[piece]<t: piece += 1
-	n.bout = self
+	while piece<s.link.size() and s.link[piece][0]<t: piece += 1
+	n.bout = self; n.rival = f
 	n.cine = {"run":step}
 
 func wide() -> float: return 1. if f.size<1.1 else 1.12
 
 func step(d: float) -> void:
-	if n.want=="hit": go = true; n.want = ""
-	if piece<s.link.size() and t>=s.link[piece]:
-		if not go: return part()
-		piece += 1; go = false
+	if piece<s.link.size() and t>=s.link[piece][0]:
+		if not loose: drive()
+		if t>=s.link[piece][1]: return leave()
 	t += d
-	var b := bake(name); var since: float = maxf(0.,1.-smoothstep(0.,.28,t))
+	var b := bake(name); var since: float = maxf(0.,1.-smoothstep(0.,.28,t-t0))
 	# 자리
 	var here := at+axis*value(s.walk,t)
 	n.yaw = atan2(axis.x,axis.z)+deg_to_rad(value(s.yaw,t))+yaw0*since
 	n.position = Vector3(here.x,n.position.y,here.z); n.position.y = n.floor_y()
-	if not ending:
+	if not ending and not loose:
 		var there := here+axis*(value(s.gap,t)*wide()+gap0*since)
 		f.position = Vector3(there.x,f.position.y,there.z); f.position.y = f.floor_y()
 		f.yaw = lerp_angle(f.yaw,atan2(-axis.x,-axis.z),1.-exp(-d*14.))
@@ -221,12 +239,11 @@ func step(d: float) -> void:
 func hands() -> void:
 	for w: Node3D in [n,f]:
 		for k: String in ["l","r"]: w.puppet.reach[k][1] = 0.
+	if loose or ending: return
 	for h: Array in s.touch:
 		if t<h[0]-.05 or t>h[1]+.08: continue
-		if ending and h[2]=="f": continue
 		var w := smoothstep(h[0]-.05,h[0]+.03,t)*(1.-smoothstep(h[1],h[1]+.08,t))
 		var me: Node3D = n if h[2]=="n" else f; var it: Node3D = f if h[2]=="n" else n
-		if ending: continue
 		var to: Vector3 = it.puppet.spot(h[4]); var from: Vector3 = me.puppet.spot("upperarm_"+h[3])
 		var skin := .13 if h[4]=="Head" else (.15 if h[4].begins_with("spine") else .05)
 		if h[4]=="Head": to.y += .06
@@ -264,7 +281,7 @@ func event(e: Array) -> void:
 			f.take("blow",way,999.,.14)
 			game.slowly(.25,.4)
 		"worn":
-			f.hp = minf(f.hp,f.full*.3); f.state = "free"; f.play("reel",.3); f.open = 6.
+			f.hp = minf(f.hp,f.full*.3); f.state = "free"; f.play("reel",.3); f.open = 6.; n.rival = null
 
 func big_hit(p: Vector3,way: Vector3) -> void:
 	game.fx.flash(p,1.9); game.fx.burst(p,way+Vector3(0,.35,0),34,9.); game.fx.ring(p,1.8,.3,Color(1.,.72,.35),way)
@@ -281,10 +298,13 @@ func come(d: float) -> void:
 		if not third.puppet.keyed: third.puppet.hold(.1)
 		Moves.sample(Moves.baked("swing"),lerpf(.3,.55,(third_t-.46)/.24),third.puppet.pose)
 
-## 이어 누르지 않으면 떨어진다
-func part() -> void:
-	f.state = "free"; f.play("reel",.12); f.open = 0.; f.wait = 1.6; f.knock = axis*2.
-	leave()
+## 마디 끝: 상대가 비틀거리며 밀려난다. 나기는 팔을 내리고 그만큼 다시 걸어간다
+func drive() -> void:
+	loose = true
+	var far: float = s.link[piece][3]
+	f.state = "free"; f.duel = {"name":name,"piece":piece+1}; f.duel_for = 0.
+	if far>0.: f.play("driven",.06); f.slide = axis*far*2.9; game.fx.dust(f.position,8,1.6,.6)
+	else: f.puppet.hold(.2)
 
 func leave() -> void:
 	for w: Node3D in [n,f]:
@@ -292,4 +312,5 @@ func leave() -> void:
 	if third: third.state = "free"; third = null
 	if f.state=="cine": f.state = "free"
 	n.bout = null; n.state = "free"; n.speed = Vector3.ZERO; n.linger = 1.
-	game.next_turn = maxf(game.next_turn,.8)
+	if not loose: n.rival = null
+	game.next_turn = maxf(game.next_turn,1.7)

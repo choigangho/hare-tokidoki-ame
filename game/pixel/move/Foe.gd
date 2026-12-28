@@ -8,6 +8,9 @@ var gone := 0.
 var open := 0.             # 빈틈이 남은 시간(이때 E)
 var plate: StandardMaterial3D
 var stroll := 0.
+var duel := {}              # 나기와 주고받던 합의 다음 마디
+var duel_for := 0.
+var slide := Vector3.ZERO   # 맞고 밀려나는 빠르기
 var stuck := 0.
 var along_wall := Vector3.ZERO
 static var skins: Array[StandardMaterial3D] = []
@@ -47,8 +50,15 @@ static func flat(c: Color) -> StandardMaterial3D:
 	skins.append(m); m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER; m.distance_fade_min_distance = 1.2; m.distance_fade_max_distance = 2.9
 	return m
 
+## 지친 덩치는 다른 상대가 남아 있는 동안 물러나 숨을 고른다. 마무리는 맨 끝에
+func spent() -> bool: return big and hp<=full*.55 and game.foes.any(func(o: Node3D) -> bool: return o!=self and not o.beaten)
+
 func live(delta: float) -> void:
 	open = maxf(0.,open-delta)
+	if slide!=Vector3.ZERO:
+		position += slide*delta; slide *= exp(-delta*2.9)
+		if slide.length()>1.2 and game.odd(.06): game.fx.dust(position,2,.8,.4)
+		if slide.length()<.12 or state in ["fly","lie","cine"]: slide = Vector3.ZERO
 	plate.emission_energy_multiplier = move_toward(plate.emission_energy_multiplier,0.,delta*9.)
 	if beaten and state=="lie":
 		gone += delta
@@ -70,7 +80,11 @@ func live(delta: float) -> void:
 	if not game.fighting or far>16.:
 		puppet.use("Idle_Loop",.25); speed.x = 0.; speed.z = 0.; return
 	face(nagi.position,delta,8.)
-	wait -= delta
+	if duel.size():                       # 버티고 서서 걸어오는 나기를 본다. 다가올수록 주춤주춤 물러선다
+		duel_for += delta
+		if duel_for>4. or far>6.: duel = {}; wait = .4; if nagi.rival==self: nagi.rival = null
+		walk(to.normalized()*(-.5 if far<2.6 and not big else 0.),delta); return
+	wait = wait-delta if not spent() else 1.
 	if game.turn==self:
 		var reach := 2.5 if not big else 3.1
 		if far>reach: walk(to.normalized()*(3.6 if far>4. else 2.4),delta)
@@ -83,7 +97,7 @@ func live(delta: float) -> void:
 		# 둘레를 어슬렁거린다
 		stroll -= delta
 		if stroll<0.: stroll = game.dice.randf_range(.8,2.2); side = [-1.,0.,1.][game.dice.randi()%3]
-		var want := 3.3 if not big else 4.2
+		var want := (3.3 if not big else 4.2)+(1.1 if nagi.rival else 0.)+(1.5 if spent() else 0.)
 		var v := to.normalized()*clampf(far-want,-.35 if game.nagi.calm else -1.,1.)*1.9+to.normalized().cross(Vector3.UP)*side*1.1
 		for f: Node3D in game.foes:
 			if f!=self and not f.beaten:

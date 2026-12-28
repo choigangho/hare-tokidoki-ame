@@ -148,7 +148,7 @@ func _process(delta: float) -> void:
 	over.tick(delta)
 	near_tip()
 	if fighting:
-		over.tip("E  마무리 차기" if nagi.calm and last_one() else ("E  두 다리로 집기" if opened() else ""))
+		over.tip("E  마무리 차기" if nagi.calm and last_one() else ("E  두 다리로 집기" if opened() and not nagi.rival else ""))
 		if foes.all(func(f: Node3D) -> bool: return f.beaten and f.state in ["lie","out"]): fighting = false; over.tip(""); yard.shut(false)
 
 func near_tip() -> void:
@@ -190,6 +190,8 @@ func call_foes(many := 5,chief := true) -> void:
 func order(d: float) -> void:
 	if not fighting: return
 	next_turn -= d
+	if nagi.rival and not (is_instance_valid(nagi.rival) and not nagi.rival.beaten): nagi.rival = null
+	if nagi.rival: next_turn = maxf(next_turn,.7)
 	if turn and (not is_instance_valid(turn) or turn.beaten or turn.state in ["lie","fly","cine","out"]): turn = null
 	if turn or next_turn>0. or nagi.state=="cine": return
 	var best: Node3D = null
@@ -360,13 +362,11 @@ func film_finish(n: Node3D,f: Node3D,stand: Vector3,way: Vector3,side: Vector3) 
 		var y := lerpf(1.0,.74,smoothstep(.02,.3,x))-.62*smoothstep(.38,.92,x)
 		return [stand+side*1.15-way*.75+Vector3(0,y+.22,0),stand+side*.1+Vector3(0,y,0),42.,.06])
 	# 낮게 앞에서: 달려든다
-	cam.shot(.65,func(x: float) -> Array: return [stand+way*(2.1-x*.2)+side*.95+Vector3(0,.42,0),stand-way*.9+Vector3(0,1.2,0),50.,-.07])
-	# 발밑: 한 발을 비틀고 다른 발이 뜬다
-	cam.shot(.17,func(x: float) -> Array: return [stand+side*1.35+way*.9+Vector3(0,.22,0),stand+Vector3(0,.3+x*.45,0),46.,.08])
-	# 옆에서 넓게: 다리가 그리는 원이 다 들어오게
-	cam.shot(1.41,func(x: float) -> Array: return [stand+side*(3.3+x*.2)+way*.7+Vector3(0,1.0,0),stand-way*.4+Vector3(0,1.25,0),46.,-.04])
+	cam.shot(.48,func(x: float) -> Array: return [stand+way*(2.1-x*.2)+side*.95+Vector3(0,.42,0),stand-way*.9+Vector3(0,1.2,0),50.,-.07])
+	# 옆에서: 웅크리고, 돌고, 뒤꿈치가 휘감아 들어오고, 낮게 내려서는 것을 한눈에
+	cam.shot(1.66,func(x: float) -> Array: return [stand+side*3.5+way*(.5-x*.5)+Vector3(0,.8,0),stand-way*(.45+x*.35)+Vector3(0,1.12,0),47.,-.04])
 	# 앞에서: 걸어오고, 뒤에서 터진다
-	cam.shot(2.44,func(x: float) -> Array: return [stand+way*(5.3+x*.7)-side*.55+Vector3(0,.62,0),stand+way*1.2+Vector3(0,1.25,0),36.,.02])
+	cam.shot(2.53,func(x: float) -> Array: return [stand+way*(5.3+x*.7)-side*.55+Vector3(0,.62,0),stand+way*1.2+Vector3(0,1.25,0),36.,.02])
 	get_tree().create_timer(9.6).timeout.connect(func() -> void: over.band_to = 0.)
 
 ## 뜀판에서 떴을 때: 옆에서 한 번 느리게
@@ -390,12 +390,14 @@ func view(delta: float) -> Array:
 		return [s.position+Vector3(0,1.12,0)+s.ahead()*clampf(s.v*.06,0.,1.1),3.5-clampf(s.v*.03,0.,.55)+(.8 if not s.on else 0.),62.+clampf(s.v,0.,24.)*.95]
 	cam.tip = lerpf(cam.tip,0.,1.-exp(-delta*5.))
 	var head: Vector3 = nagi.position+Vector3(0,1.35,0)
-	if nagi.bout:                         # 합은 옆에서 본다. 둘의 손발이 겹치지 않게
-		var b: RefCounted = nagi.bout
+	if nagi.bout or nagi.rival and is_instance_valid(nagi.rival):      # 합과, 밀어낸 상대에게 걸어가는 동안은 옆에서 나란히 간다
+		var it: Node3D = nagi.bout.f if nagi.bout else nagi.rival
+		var to: Vector3 = it.position-nagi.position; to.y = 0.
+		var far := clampf(to.length(),.9,4.2) if not (nagi.bout and nagi.bout.ending) else 1.6
 		if calm_cam<0.:
-			var a := atan2(b.side.x,b.side.z)-.32*signf(b.side.cross(b.axis).y)
-			cam.yaw = lerp_angle(cam.yaw,a,1.-exp(-delta*3.2)); cam.pitch = lerpf(cam.pitch,-.07,1.-exp(-delta*3.))
-		return [nagi.position.lerp(b.f.position if not b.ending else nagi.position+b.axis*1.6,.45)+Vector3(0,1.12*maxf(1.,b.f.size*.95),0),2.9 if not b.f.big else 3.5,48. if slow>.6 else 43.,0.]
+			var a := atan2(nagi.side_on.x,nagi.side_on.z)-.3*signf(nagi.side_on.cross(to).y)
+			cam.yaw = lerp_angle(cam.yaw,a,1.-exp(-delta*3.2)); cam.pitch = lerpf(cam.pitch,-.06,1.-exp(-delta*3.))
+		return [nagi.position+to.normalized()*far*.48+Vector3(0,1.1*maxf(1.,it.size*.95),0),2.35+far*.55+(.5 if it.big else 0.),48. if slow>.6 else 43.,0.]
 	if fighting:
 		var mid := head; var many := 1.; var wide := 0.
 		for f in foes:

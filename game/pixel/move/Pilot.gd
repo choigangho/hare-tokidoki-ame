@@ -164,24 +164,25 @@ func extra_calm() -> bool:
 	var n: Node3D = game.nagi
 	if not game.fighting: stride(Vector3.ZERO); next(); return true
 	if n.bout:
-		stride(Vector3.ZERO); beat_at -= get_process_delta_time()
-		if beat_at<=0.: tap("J"); beat_at = .3
+		stride(Vector3.ZERO); beat_at = 0.
 		return false
 	if n.state=="cine": stride(Vector3.ZERO); return false
 	beat_at -= get_process_delta_time(); stuck += get_process_delta_time()
 	if stuck>60.: print("[몰기] 오래 걸림 ",game.foes.map(func(f: Node3D) -> String: return "%s %.0f"%[f.state,f.hp])); next(); return true
+	if OS.has_environment("PATHLOG") and fmod(game.clock,1.)<.034: print("[몰기] %.0f %s %s rival %s %s"%[game.clock,n.state,n.title,n.rival.state+str(n.rival.duel)+" %.1f"%n.rival.position.distance_to(n.position) if n.rival else "",beat_at])
 	if game.last_one(): stride(Vector3.ZERO); tap("E"); return false
 	var best: Node3D = null; var far := 99.
 	for f: Node3D in game.foes:
 		if f.beaten or f.state in ["lie","fly","out"]: continue
 		var d: float = f.position.distance_to(n.position)
-		if f.state=="act" and f.move.has("warn") and f.fired==0 and f.t>f.move.hits[0][0]-.13 and d<3. and n.parry<=0. and (f.big or tries%2==0): tries += 1; stride(Vector3.ZERO); tap("K"); return false
-		if d<far: far = d; best = f
+		if f.state=="act" and f.move.has("warn") and f.fired==0 and f.t>f.move.hits[0][0]-.13 and d<3. and n.parry<=0. and (f.big or n.speed.length()<.6): stride(Vector3.ZERO); tap("K"); return false
+		if d<far and not f.spent(): far = d; best = f
+	if n.rival and not n.rival.beaten: best = n.rival; far = best.position.distance_to(n.position)
 	if not best: stride(Vector3.ZERO); return false
+	if best==n.rival and best.state!="free" and far<1.7: stride(Vector3.ZERO); return false
 	if n.counter>0. and n.state=="act" and n.t>.42 or far<1.75 and beat_at<=0. and n.state=="free" and not (best.state=="act" and best.move.has("warn") and best.fired==0): tap("J"); beat_at = .75; return false
 	stride(best.position-n.position if far>1.5 else Vector3.ZERO)
 	return false
-var tries := 0
 func stride(d: Vector3) -> void:
 	for k: String in walking: key(k,false)
 	walking = []
