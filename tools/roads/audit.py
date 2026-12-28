@@ -2276,7 +2276,7 @@ def check(d):
     for key,z,probes in [
         ('LN036',41.704,[(157.55,204.72),(157.98,204.82),(157.80,205.23),(158,204.33)]),
         ('LN023',34.381,[(167,195.37),(167.34,194.65),(166.78,194.90),(167.5,195.24)]),
-        ('LN023',35.215,[(166.13,197.24),(166.26,196.96),(165.92,196.97),(166.47,197.23)])]:
+        ('LN023',35.34,[(166.13,197.24),(166.26,196.96),(165.92,196.97),(166.47,197.23)])]:
         e=by_id[key]
         shelf=sh.union_all([p for p,r in zip(bands(e),e['rows']) if r[2]==z])
         assert all(shelf.covers(sh.Point(pt)) for pt in probes),(key,z)
@@ -2287,12 +2287,15 @@ def check(d):
     union=sh.union_all(apron)
     assert union.geom_type=='Polygon' and not union.interiors
     assert abs(sum(sh.area(apron))-union.area)<1e-6
+    apron_start,apron_end,lip=by_id['LN023']['rows'][-14:-11]
+    assert not apron_end[7] and lip[7] and apron_end[2]==35.215
+    assert 0 < apron_start[2]-apron_end[2] < .2*np.linalg.norm(np.subtract(apron_start[:2],apron_end[:2]))
     roof=np.array(by_id['LN074-outer']['rows'])
     ridge=roof[(roof[:,1]>=163.59)&(roof[:,1]<175.5)]
     assert ridge[:,2].min()>=39.09 and not ridge[:,7].any()
     grade=np.diff(roof[:,:3],axis=0)
     assert np.all(abs(grade[:,2])<=np.where(roof[1:,7],.18,.20*np.linalg.norm(grade[:,:2],axis=1)))
-    assert by_id['LN143']['steps']==9 and by_id['LN074-outer']['steps']==31
+    assert by_id['LN143']['steps']==9 and by_id['LN074-outer']['steps']==30
     roof_pad=[sh.Polygon(by_id['LN141']['junction'])]
     for key in ('LN121','LN135','LN141'):
         e=by_id[key]

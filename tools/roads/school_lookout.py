@@ -139,7 +139,7 @@ def fit(g,nodes):
         across=np.array([.906,.423])
         rows.append(s(p+b*across,p-a*across,z,1))
     # N067 h315: fit the two exposed flights inside the rail and
-    # fence. Leave the broad landing levels alone. The old extra cut
+    # fence. Keep the lower landing level. The old extra cut
     # below the last rise doubled back at the corner in h270.
     for row,(rail,fence) in zip(rows[-10:],[
         ((165.31,196.27),(167.44,197.25)),
@@ -153,6 +153,14 @@ def fit(g,nodes):
         ((167.09,193.20),(169.04,194.11)),
         ((167.21,192.96),(169.21,193.92))],strict=True):
         row[:]=s(fence,rail,row[2],1)
+    # In both h315 pitches the next landing rises away from the eye.
+    # Separate the pitched apron from the vertical lip below it. Recover
+    # that height on the long flight without moving the school entrance.
+    for i,row in enumerate(rows[3:-10],1):
+        row[2]=round(row[2]+.125*min(i/30,1),3)
+    hi,lo=np.array(rows[-11][:7]),np.array(rows[-10][:7])
+    tip=.08*hi+.92*lo
+    rows.insert(-10,s(tip[3:5],tip[5:7],35.215))
     arm(flight,0,rows,foot)
     flight['source']+=' / N067 lookout_fork.SCHOOL, upper station spacing estimated'
     court=[[169.36,191.55],[168.25,190.96],[167.48,191.46],
@@ -206,18 +214,19 @@ def roof_profile(rows):
     for t in d[(d>31.4)&(d<36.3)]:
         sample(t,np.interp(t,[31.23,31.74,35.26,36.3],[36.72,36.65,36.41,36.28]))
     sample(36.56,36.13,1)
-    sample(37.28,36.03)
-    sample(38.32,35.94)
-    sample(39.53,35.87)
-    # N067 h225: a short steep flight, continuous paving above it.
-    # The lowest stone projects further at the pipe than at the fence.
-    for t,skew,h in [(39.86,0,35.71),(40.18,0,35.55),(40.46,0,35.38),
-                     (40.74,0,35.21),(41.01,0,35.05),(41.28,0,34.88),
-                     (41.53,0,34.71),(41.78,0,34.55),(42.03,0,34.38),
-                     (42.28,.01,34.22),(42.50,.02,34.05),(42.74,.025,33.88),
-                     (42.98,.028,33.71),(43.21,.035,33.55)]:
+    sample(37.28,36.0)
+    sample(38.32,35.80)
+    sample(39.53,35.57)
+    # h225, both pitches. The top paving begins above thirteen visible
+    # lips. Grade the approach separately and keep the skew at the pipe.
+    sample(40.16,35.45)
+    for t,skew,h in [(40.49,0,35.30),(40.82,0,35.14),(41.10,0,35.00),
+                     (41.38,0,34.85),(41.66,-.01,34.70),(41.92,-.02,34.56),
+                     (42.17,-.03,34.41),(42.42,-.06,34.25),(42.64,-.04,34.10),
+                     (42.84,-.07,33.96),(43.04,-.05,33.81),(43.23,-.04,33.66),
+                     (43.39,.055,33.55)]:
         sample(t,h,1,skew)
-    sample(43.41,33.55)
+    sample(43.46,33.55)
     return out
 
 
