@@ -109,6 +109,9 @@ def tiled_corner(g,nodes):
          [209.56,257.15],[210.18,257.60],[210.70,258.03],
          [211.22,258.50],[211.68,258.88],[212.24,259.34]]
     arm=junction(g,nodes[n],pad,'N027 h000 h090 h135 / ridge_lane.WAY estimated',[0,3,7])
+    # N027 h135/180: continuous slope by the white house. The drain
+    # bank shortens first. Ease out before the flat three-way landing.
+    west['source']+=' / white house drain, inside grade estimated'
     rows=[r for r in west['rows'] if r[0]<202.7]
     for x,y,u,v,h in [
         (202.82,252.51,203.73,251.27,36.035),
@@ -117,11 +120,11 @@ def tiled_corner(g,nodes):
         (204.55,254,205.65,252.22,35.82),
         (205.26,254.54,206.35,252.50,35.76),
         (206.60,255.40,207.70,253.1,35.62),
-        (207.72,256.04,208.84,253.63,35.43),
-        (208.56,256.51,209.62,254.01,35.25),
-        (209.02,256.77,210.04,254.32,35.12),
-        (209.29,256.96,210.22,254.72,34.99),
-        (209.44,257.06,210.34,255.12,34.88)]:
+        (207.72,256.04,208.84,253.63,35.37),
+        (208.56,256.51,209.62,254.01,35.14),
+        (209.02,256.77,210.04,254.32,34.985),
+        (209.29,256.96,210.22,254.72,34.88),
+        (209.44,257.06,210.34,255.12,34.828)]:
         rows.append(section([x,y],[u,v],h))
     cap(nodes,west,pad,7,rows)
     # N027 h090. Looking downhill the grooved paving is on the left

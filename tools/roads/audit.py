@@ -1915,7 +1915,11 @@ def check_ridge_steps(by):
     assert low!=high and low==by['LN119']['nodes'][0]==by['LN143']['nodes'][0]
     assert high==by['LN071']['nodes'][1]==by['LN134']['nodes'][0]
     assert by['bank171:steps']['steps']==6
-    assert not any(r[7] for r in by['LN119']['rows'][:7])
+    turn=by['LN119']['rows']
+    assert not any(r[7] for r in turn[:7])
+    assert max(ramp_grades(turn[1:7]))<.23
+    assert [r[7] for r in turn[7:11]]==[1,1,0,1]
+    assert max(ramp_grades(turn[8:10]))<.24
     panels=[]
     for key in ('LN092','LN092-outer','LN071','LN136','R38','R39','LN134','LN119','LN143','bank171:steps'):
         e=by[key]
@@ -2550,6 +2554,9 @@ def check(d):
     strip=grooved['paved_strip']
     assert strip['side']=='right' and strip['first']==2 and strip['last']==len(grooved['rows'])-4
     assert .56<strip['fraction']<.72
+    approach=by_id['LN141']['rows'][-8:-1]
+    assert np.all(np.diff(np.asarray(approach)[:,2])<0)
+    assert max(ramp_grades(approach))<.34
     ridge_lane=[sh.Polygon(by_id['LN075']['junction'])]
     for key in ('LN141','LN140','LN075','LN082','LN105'):
         road=by_id[key]
