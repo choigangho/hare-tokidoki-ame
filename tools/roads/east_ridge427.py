@@ -1,5 +1,6 @@
 """GSI 2711 link across the contour, and the capped 2221 alley to its west."""
 import numpy as np
+import shapely as sh
 from east_fork572 import landing
 from east_switchback import relocate
 from field import section
@@ -179,26 +180,61 @@ def short_returns(g,nodes):
 
     high=by['osm_307858897.0']
     rows=high['rows']
-    i=next(i for i,r in enumerate(rows) if r[:2]==[417.746,428.194])
-    j=next(i for i,r in enumerate(rows) if r[:2]==[421.769,428.055])
-    # The old walking guide hugged the downhill edge. Ease it back
-    # toward the middle before it meets the wider landing.
-    for group in (rows[i-12:i],rows[j+12:j:-1]):
-        for k,r in enumerate(group,1):
-            for col in (0,1):
-                mid=(r[3+col]+r[5+col])*.5
-                r[col]=round(r[col]+(mid-r[col])*k/12,3)
-    split('grove418',high,[419.52,429.73,48.49],
-          [[418.487,431.073],[420.697,432.077],[420.114,428.757],[418.29,428.51]],
-          [[416.964,435.353],[419.053,436.111]],
-          rows[:i-3]+[section([415.98,429.75],[416.46,427.99],48.938),
-                     section([416.68,430.18],[416.99,428.29],48.78,1),
-                     section([417.37,430.56],[417.48,428.40],48.64,1),
-                    section([418.00,430.87],[417.89,428.46],48.49,1)],
-          [section([421.04,431.64],[420.50,428.58],48.35,1),
-           section([421.55,430.91],[421.22,428.26],48.20,1),
-           section([422.12,430.20],[421.72,427.92],48.20)]+rows[j+1:],
-          [(0,48.49,0),(1.22,49.46,6),(2.46,50.28,5),(4.24,51.76,9),(4.43,51.76,0)])
+    # DEM1 at the three mouths is close to 49.7 m. Sampling the
+    # downhill wall instead put the landing more than a metre too low.
+    # Each mark pairs 2221 banks at a change of grade or direction.
+    def trace(first,marks):
+        out=[first]
+        for x,y,u,v,z,count in marks:
+            last=out[-1]
+            span=np.linalg.norm(np.array([x+u,y+v])*.5-last[:2])
+            out.extend(profile([last[3:5],[x,y]],[last[5:7],[u,v]],
+                               [(0,last[2],0),(span,z,count)]))
+        return out[1:]
+
+    # The lower edge falls away beside the first house. Use the upper
+    # shoulder until the two DEM traces converge at the broad steps.
+    upper=rows[:2]+trace(rows[1],[
+        (386.80,415.81,387.03,414.42,55.01,0),
+        (388.428,416.16,388.567,414.689,54.84,0),
+        (392.45,417.99,392.92,416.97,54.42,0),
+        (392.72,418.19,393.15,417.09,54.40,0),
+        (392.74,418.55,393.39,417.22,54.40,0),
+        (396.94,421.005,397.66,419.46,53.29,7),
+        (400.43,422.99,401.29,421.365,52.50,5),
+        (404.244,425.159,405.19,423.41,52.02,3),
+        (405.96,425.87,406.82,424.27,51.84,0),
+        (409.55,427.36,410.276,426.079,51.04,5),
+        (413.82,429.135,414.48,427.47,50.08,6),
+        (415.98,430.03,416.46,428.12,49.76,2),
+        (417.99,430.87,417.89,428.46,49.76,0)])
+    ring=[[418.487,431.073],[420.697,432.077],[420.114,428.757],[418.29,428.51]]
+    # Below the fork, the north edge steps inward at 425.07. Keep a
+    # landing there before the shorter descent to the next branch.
+    lower=trace(section(ring[1],ring[2],49.76),[
+        (421.59,430.96,421.12,428.30,49.66,0),
+        (422.24,430.14,421.972,427.917,49.34,2),
+        (424.83,426.89,423.59,425.91,48.06,8),
+        (424.94,426.62,423.78,425.67,47.90,1),
+        (424.68,426.18,424.07,425.32,47.90,0),
+        (426.82,423.76,426.093,422.803,47.25,4),
+        (428.445,421.968,427.66,421.15,46.765,3),
+        (429.61,421.16,428.35,420.19,46.765,0)])
+    # The remaining tail is split off at bend444 by east_caps.
+    j=next(i for i,r in enumerate(rows) if r[:2]==[428.777,420.111])
+    # Only flag a measured width when both ends lie on surveyed
+    # margins to within the rounding of the marks. Corners can be inferred.
+    for group in (upper[2:],lower):
+        ends=sh.points(np.array(group)[:,3:7].reshape(-1,2))
+        indices,distance=g.tree.query_nearest(ends,all_matches=False,return_distance=True)
+        distance=distance[np.argsort(indices[0])]
+        for r,pair in zip(group,distance.reshape(-1,2),strict=True):
+            r[8]=int(max(pair)>.01)
+    high['source']='field: GSI 2221 / ridge and three mouths DEM1, steps and access estimated'
+    split('grove418',high,[419.52,429.73,49.76],ring,
+          [[416.964,435.353],[419.053,436.111]],upper,lower+rows[j:],
+          [(0,49.76,0),(.56,49.76,0),(1.44,50.25,3),
+           (2.64,51.22,6),(3.98,52.20,6),(4.43,52.20,0)])
 
     lane=by['osm_307663053.0:0']
     rows=lane['rows']

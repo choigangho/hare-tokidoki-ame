@@ -1305,6 +1305,15 @@ def check_ridge427(by):
     assert link['nodes'][1]==grove['nodes'][0]==high['nodes'][0]
     assert not any(e['steps'] for e in (slope,approach,link))
     assert gate['steps']==3 and gate['rows'][-1][3:7:2]==[370,370]
+    # DEM1 is near 49.7 across the fork, not the height of the wall below.
+    for road,idx,sign in [(high,-1,-1),(by['grove418:east'],0,-1),(by['grove418:cap'],0,1)]:
+        ridge=np.array(road['rows'])
+        assert (ridge[idx,:3]==[419.52,429.73,49.76]).all()
+        assert ridge[idx,2]==ridge[-2 if idx==-1 else 1,2]
+        dz=sign*np.diff(ridge[:,2])
+        assert np.all((dz>=0)&(dz<=.17))
+        assert np.max(np.linalg.norm(ridge[:,3:5]+ridge[:,5:7]-2*ridge[:,:2],axis=1))<.003
+    assert sum(r[8]==0 for r in high['rows'])>40
     assert garden['rows'][-1][3:7]==[383.479,405.677,382.625,404.809]
     assert grove['rows'][-1][3:7]==[381.008,478.93,381.865,479.553]
     for e,sign in [(grove,1),(garden,-1)]:
