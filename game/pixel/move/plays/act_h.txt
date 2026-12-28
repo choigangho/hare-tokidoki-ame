@@ -1,0 +1,1 @@
+H at:-14,-6,60.6,90 .1 foes:2,1 .3 scene:heavy,90 6.6 .4 end

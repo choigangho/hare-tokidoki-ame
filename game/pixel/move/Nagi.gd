@@ -2,7 +2,7 @@ extends "res://pixel/move/Fighter.gd"
 ## 나기. 누르는 대로 이어지는 공격, 흘리기, 피하기, 젓가락 다리.
 const CHAIN := ["straight","hook","round","twofeet"]
 const Bout := preload("res://pixel/move/Bout.gd")
-const CALM := ["tap","flick","push"]
+const CALM := ["tap"]
 var calm := true               # 가드를 내리고 걸어가며 싸운다
 var bout: RefCounted            # 주고받는 합(Bout.gd)
 var rival: Node3D             # 밀어내고 다시 걸어가는 상대
@@ -155,7 +155,9 @@ func start() -> void:
 			if calm and target and target.state in ["free","act"] and target.position.distance_to(position)<(3.4 if target.big else 2.8):
 				var held: bool = counter>0. and not target.big
 				var off := absf(angle_difference(yaw,atan2(target.position.x-position.x,target.position.z-position.z)))
-				return Bout.new().begin(game,target,"walkin" if held else Bout.choose(target,off>1.9),1. if held else 0.)
+				var many: int = game.foes.filter(func(f: Node3D) -> bool: return f!=target and not f.beaten and not f.big and f.position.distance_to(position)<9.).size()
+				var act := "grip" if held else Bout.choose(target,off>1.9,many)
+				return Bout.new().begin(game,target,act,Bout.said(act).get("start",0.))
 			if counter>0. and target: aim(way); counter = 0.; return play("palm",.04)
 			if fast: aim(way); link = 0; return play("twofeet",.05)
 			if linger<=0.: link = 0
@@ -166,11 +168,12 @@ func start() -> void:
 			link = (link+1)%CHAIN.size(); linger = 1.
 			game.sound("whoosh",position,-9.,1.+link*.06)
 		"rise":
+			if calm: return
 			target = pick(); aim(way); link = 0; play("rise",.05); game.sound("whoosh",position,-7.,.85)
 		"sweep":
 			target = game.threat(); var yaw0 := yaw
 			if target: yaw = atan2(target.position.x-position.x,target.position.z-position.z)
-			if calm and target and absf(angle_difference(yaw0,yaw))>1.9 and target.position.distance_to(position)<2.7: yaw = yaw0; game.sound("whoosh",position,-7.,.8); return play("behind",.05)
+			if calm and target and absf(angle_difference(yaw0,yaw))>1.9 and target.position.distance_to(position)<2.7: yaw = yaw0; return Bout.new().begin(game,target,"heavy" if target.big else "blind",3.7 if target.big else 1.02)
 			parry = .24; play("catch" if calm else "sweep",.03)
 		"dodge":
 			dodge = way.normalized() if way.length()>.2 else -ahead()
@@ -181,7 +184,7 @@ func start() -> void:
 		"grab": 
 			var f: Node3D = game.opened()
 			if calm and game.last_one(): finisher(game.last_one())
-			elif f: chopsticks(f)
+			elif f and not calm: chopsticks(f)
 
 func aim(way: Vector3) -> void:
 	if target: yaw = atan2(target.position.x-position.x,target.position.z-position.z)

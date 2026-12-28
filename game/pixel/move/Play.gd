@@ -135,7 +135,7 @@ func kick_at(n: Node3D,f: Node3D,x: float,d: float) -> void:
 	n.pour(1.); if d>0.: n.apron.tick(d)
 
 func help(on: bool) -> void:
-	over.keys.text = "WASD 걷기 · Shift 달리기 · 마우스 둘러보기 · E 말 걸기, 앉기, 타기\nF 상대 부르기 · J·왼쪽 단추 때리기(뒤에 있으면 돌아보지 않고 참) · K·오른쪽 단추 잡아 치우기\n걸어가는 동안에는 저절로 비켜 감 · 혼자 남은 상대가 비틀거리면 E 마무리 차기\nI 차올리기 · Space 구르기, 스쿠터에서는 미끄러뜨리기 · V 시점 · H 안내 접기" if on else ""
+	over.keys.text = "WASD 걷기 · Shift 달리기 · 마우스 둘러보기 · E 말 걸기, 앉기, 타기\nF 상대 부르기 · J·왼쪽 단추 때리기(등 뒤, 여럿, 덩치에 따라 합이 달라짐) · K·오른쪽 단추 잡아 치우기\n걸어가는 동안에는 저절로 비켜 감 · 혼자 남은 상대가 비틀거리면 E 마무리 차기\nSpace 구르기, 스쿠터에서는 미끄러뜨리기 · V 시점 · H 안내 접기" if on else ""
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
@@ -192,14 +192,14 @@ func _process(delta: float) -> void:
 	frozen = maxf(0.,frozen-delta)
 	var d := 0. if frozen>0. else delta*slow
 	for k: String in beat: beat[k] -= d
-	over.calm_to = 1. if slow<.6 and slow_for>0. and cam.shots.is_empty() else (.55 if nagi.bout and nagi.bout.s.get("still",false) else 0.)      # 마무리에서는 호박색이 바래지 않게
+	over.calm_to = 1. if slow<.6 and slow_for>0. and cam.shots.is_empty() else (.55 if nagi.bout and nagi.bout.hushed() else 0.)      # 마무리에서는 호박색이 바래지 않게
 	order(d)
 	if nagi.state!="ride": nagi.step(d)
 	scooter.tick(d)
 	loose.tick(d)
 	life.tick(d)
 	nagi.show_head(not (first and riding))
-	var hush: bool = nagi.bout and nagi.bout.s.get("still",false)      # 멈춘 시간: 맞붙은 둘만 움직인다
+	var hush: bool = nagi.bout and nagi.bout.hushed()      # 멈춘 시간: 맞붙은 둘만 움직인다
 	for f in foes: if f.state!="out": f.step(d if not hush or f.state=="cine" or f==nagi.bout.f else d*.03)
 	apart()
 	nagi.apron.tick(d)
@@ -210,7 +210,7 @@ func _process(delta: float) -> void:
 	over.tick(delta)
 	near_tip()
 	if fighting:
-		over.tip("E  마무리 차기" if nagi.calm and last_one() else ("E  두 다리로 집기" if opened() and not nagi.rival else ""))
+		over.tip("E  마무리 차기" if nagi.calm and last_one() else ("E  두 다리로 집기" if opened() and not nagi.rival and not nagi.calm else ""))
 		if foes.all(func(f: Node3D) -> bool: return f.beaten and f.state in ["lie","out"]): fighting = false; over.tip(""); yard.shut(false)
 
 func near_tip() -> void:

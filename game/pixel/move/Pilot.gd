@@ -127,7 +127,7 @@ func tick(delta: float) -> void:
 			return
 		if w.begins_with("scene:"):        # scene:이름,도  그쪽에 선 상대와 그 장면을 처음부터
 			var n: Node3D = game.nagi; var said := w.substr(6).split(","); var name := said[0]; var a := deg_to_rad(float(said[1])); var f: Node3D = null
-			for o: Node3D in game.foes: if not o.beaten and not o.big: f = o; break
+			for o: Node3D in game.foes: if not o.beaten and o.big==(name=="heavy"): f = o; break
 			if n.state!="free" or not f: return
 			var way := Vector3(sin(a),0,cos(a)); f.state = "free"; f.duel = {}
 			f.position = n.position+way*n.Bout.value(n.Bout.said(name).gap,0.); f.yaw = a+PI

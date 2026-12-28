@@ -1,5 +1,6 @@
 extends RefCounted
 ## 합: 나기와 상대가 한 시간표 위에서 주고받는다. 막고, 바로 치고, 상대가 또 덤비면 걷어 내고, 잡아 두었다가 끝낸다.
+## 합은 모두 Acts.gd 에 있고 여기는 자세 모음과 돌리는 쪽이다.
 ## 한 합은 마디 몇 개다. 마디 끝에서 상대가 뒤로 밀려나고(link), 나기는 팔을 내린 채 거기까지 다시 걸어가 때리기를 누르면 다음 마디가 이어진다.
 ##   link   [상대가 밀려나는 때, 나기가 걷기 시작하는 때, 다음 마디가 시작하는 때, 밀리는 거리]
 ##   n, f   [초, 다가가는 법, 자세 이름]      나기와 상대의 자세
@@ -7,7 +8,7 @@ extends RefCounted
 ##   walk   [초, 다가가는 법, 미터]           둘이 함께 나기가 보는 쪽으로 밀려간 거리
 ##   yaw    [초, 다가가는 법, 도]             나기가 몸을 돌린 정도(0 이면 상대를 본다)
 ##   touch  [시작, 끝, 누구, 손, 상대 뼈]     그동안 손을 그 뼈에 갖다 댄다
-##   on     [초, 무엇, …]                    hit 뼈,뼈,세기 / guard 뼈 / air / slow 빠르기,길이 / ground / third / end
+##   on     [초, 무엇, …]                    hit 뼈,세기 / guard 뼈 / air / slow 빠르기,길이 / ground / end / toss 앞,위 / worn / prop 차례 / wake / next 장면,때
 const Moves := preload("res://pixel/move/Moves.gd")
 const Acts := preload("res://pixel/move/Acts.gd")      # 장면째 짠 합
 const N := {
@@ -74,58 +75,6 @@ const F := {
 	"stare":{"hip":[0,.88,0],"rot":[.05,0,0],"head":[.35,0,0],"lh":[.36,-.36,.12],"rh":[-.36,-.36,.12]},
 	"kneel":{"hip":[0,.5,-.04],"rot":[.45,0,0],"spine":[.5,0,0],"head":[.3,0,0],"lh":[.2,-.46,.3],"rh":[-.24,-.5,.24],"lf":[.18,0,.24],"rf":[-.18,.02,-.42],"rt":[1.1,0,0]},
 }
-const LIST := {
-	# 막고 두 대, 잡아서 두 대, 찬 다리를 끼고 한참 서 있다가 끝낸다
-	"hold":{"link":[[.79,1.06,1.06,2.7],[1.73,2.,2.06,3.]],
-		"n":[[0,"io","rest"],[.2,"io","rest"],[.3,"snap","out"],[.4,"io","out"],[.5,"snap","gut_r"],[.62,"io","gut_r"],[.76,"snap","elbow_r"],[.9,"io","elbow_r"],
-			[1.12,"io","rest"],[1.28,"snap","in"],[1.4,"io","in"],[1.5,"snap","back_l"],[1.58,"io","load_r"],[1.7,"snap","face_r"],[1.84,"io","face_r"],[2.,"io","rest"],
-			[2.3,"io","rest"],[2.44,"snap","trap"],[2.96,"io","trap"],[3.06,"in","load_r"],[3.16,"snap","shove"],[3.6,"io","shove"],[4.05,"io","rest"]],
-		"f":[[0,"io","guard"],[.18,"out","wind_r"],[.3,"in","hook_r"],[.42,"io","hook_r"],[.53,"snap","hurt_g"],[.68,"io","hurt_g"],[.79,"snap","hurt_l"],[.94,"io","hurt_l"],
-			[1.14,"io","wind_l"],[1.28,"in","punch_l"],[1.42,"io","punch_l"],[1.53,"snap","hurt_r"],[1.64,"io","held"],[1.73,"snap","hurt_l"],[1.95,"io","hurt_l"],
-			[2.1,"io","guard"],[2.28,"out","boot_w"],[2.44,"in","boot"],[2.6,"io","hop"],[2.78,"io","hop"],[2.96,"io","hop"],[3.14,"io","hop"]],
-		"gap":[[0,"io",1.15],[.3,"io",1.],[.5,"out",.92],[.76,"out",.86],[1.02,"io",1.25],[1.28,"io",1.],[1.7,"io",.92],[2.1,"io",1.4],[2.44,"io",1.12],[3.,"io",1.08],[3.16,"out",.92]],
-		"walk":[[0,"io",0.],[.5,"out",.16],[.76,"out",.36],[1.28,"io",.4],[1.7,"out",.62],[2.44,"io",.66],[3.16,"snap",.95],[3.6,"io",.98]],
-		"yaw":[[0,"io",0.],[3.5,"io",0.],[4.05,"io",100.]],
-		"touch":[[.24,.44,"f","r","lowerarm_l"],[.45,.6,"n","r","spine_02"],[1.24,1.4,"f","l","hand_l"],[1.46,1.55,"n","l","Head"],[1.66,1.82,"n","r","Head"],[2.44,3.06,"n","l","calf_r"],[3.12,3.17,"n","r","spine_03"]],
-		"on":[[.12,"air"],[.3,"guard","lowerarm_l"],[.5,"hit","spine_02",1],[.77,"hit","Head",2],[1.16,"air"],[1.28,"guard","hand_l"],[1.51,"hit","Head",1],[1.71,"hit","Head",2],[2.3,"air"],[2.45,"guard","calf_r"],[2.5,"slow",.55,.3],[3.17,"end"]]},
-	# 등을 보인 채 막고, 숙여 지나 보내고, 주먹을 박아 둔 채 뒤에서 오는 상대를 찬다
-	"behind":{"link":[[.99,1.24,1.24,2.7],[2.7,2.92,2.76,2.8]],
-		"n":[[0,"io","rest"],[.32,"io","rest"],[.44,"snap","over"],[.56,"io","over"],[.68,"snap","elbow_back"],[.8,"io","elbow_back"],[.9,"io","arm_out"],[1.02,"io","arm_out"],[1.16,"io","rest"],
-			[1.38,"io","rest"],[1.5,"snap","duck"],[1.66,"io","duck"],[1.8,"snap","gut_r"],[2.2,"io","gut_r"],[2.32,"out","both_load"],[2.42,"snap","both"],[2.56,"io","both"],[2.68,"snap","shove"],[2.8,"io","shove"],
-			[2.86,"io","rest"],[2.98,"snap","out"],[3.1,"io","out"],[3.3,"io","k_wind"],[3.43,"in","k_cock"],[3.52,"","k_instep"],[3.62,"","k_instep"],[3.72,"","k_fold"],[3.86,"out","k_land"],[4.1,"io","k_land"],[4.55,"io","rest"]],
-		"f":[[0,"io","guard"],[.26,"out","high_w"],[.44,"in","high"],[.58,"io","high"],[.71,"snap","hurt_g"],[.88,"io","hurt_g"],[1.,"snap","hurt_r"],[1.16,"io","hurt_r"],
-			[1.34,"io","wind_l"],[1.5,"in","punch_l"],[1.6,"out","miss"],[1.74,"io","miss"],[1.83,"snap","hurt_g"],[2.6,"io","hurt_g"],[2.76,"io","wind_r"],[2.98,"in","hook_r"],[3.14,"io","hook_r"],[3.4,"io","dizzy"]],
-		"gap":[[0,"io",1.5],[.3,"io",1.05],[.68,"out",.8],[.96,"io",.86],[1.22,"io",1.25],[1.5,"io",.95],[1.8,"out",.86],[2.6,"io",.86],[2.98,"io",1.],[3.5,"io",.98]],
-		"walk":[[0,"io",0.],[.68,"io",.05],[.96,"out",.25],[1.8,"out",.5],[2.98,"io",.55],[3.5,"io",.72]],
-		"yaw":[[0,"io",175.],[.7,"io",175.],[.98,"in",360.],[3.1,"io",360.],[3.3,"io",338.],[3.43,"in",384.],[3.52,"",434.],[3.62,"",446.],[3.86,"out",400.],[4.55,"io",360.]],
-		"touch":[[.36,.56,"f","r","lowerarm_l"],[.93,1.02,"n","r","Head"],[1.75,2.5,"n","r","spine_02"],[2.92,3.12,"f","r","lowerarm_l"]],
-		"on":[[.26,"air"],[.45,"guard","lowerarm_l"],[.69,"hit","spine_02",1],[.97,"hit","Head",2],[1.42,"air"],[1.5,"slow",.5,.12],[1.81,"hit","spine_02",2],[1.84,"slow",.5,.2],[1.7,"third"],[2.42,"kicked"],[2.68,"hit","spine_02",2],[2.86,"air"],[2.98,"guard","lowerarm_l"],[3.4,"air"],[3.52,"end"]],"trail":[3.42,3.66]},
-	# 왼손 하나로 걷어 내며 걸어 들어가고, 손목을 쥐고 멈춘다. 빠르게 세 대, 마지막은 손바닥을 얹고 민다
-	"walkin":{"link":[[1.49,1.7,1.7,2.8],[2.43,2.7,2.8,3.2]],
-		"n":[[0,"io","rest"],[.14,"io","walk"],[.28,"snap","out"],[.38,"io","out"],[.52,"snap","in"],[.62,"io","in"],[.76,"snap","out"],[.86,"io","out"],[1.,"snap","grip"],[1.34,"io","grip"],[1.46,"snap","knee"],[1.6,"io","knee"],[1.7,"io","rest"],
-			[1.96,"io","walk"],[2.08,"snap","gut_r"],[2.16,"io","load_l"],[2.25,"snap","back_l"],[2.31,"io","load_r"],[2.41,"snap","face_r"],[2.56,"io","face_r"],[2.8,"io","rest"],
-			[3.06,"io","palm"],[3.42,"io","palm"],[3.52,"snap","shove"],[3.92,"io","shove"],[4.4,"io","rest"]],
-		"f":[[0,"io","guard"],[.16,"out","wind_r"],[.28,"in","hook_r"],[.4,"io","wind_l"],[.52,"in","punch_l"],[.64,"io","wind_r"],[.76,"in","hook_r"],[.88,"io","wind_l"],[1.,"in","punch_l"],[1.14,"io","held"],[1.36,"io","held"],[1.49,"snap","hurt_g"],[1.7,"io","guard"],
-			[2.02,"io","guard"],[2.11,"snap","hurt_g"],[2.2,"io","hurt_g"],[2.28,"snap","hurt_r"],[2.35,"io","hurt_r"],[2.44,"snap","hurt_l"],[2.6,"io","hurt_l"],[2.8,"io","dizzy"],[3.5,"io","dizzy"]],
-		"gap":[[0,"io",1.2],[.28,"io",1.],[1.,"io",.98],[1.46,"out",.84],[1.7,"io",1.35],[2.08,"io",.9],[2.8,"io",1.3],[3.06,"io",.95],[3.52,"out",.92]],
-		"walk":[[0,"io",0.],[.28,"io",.3],[.52,"io",.6],[.76,"io",.92],[1.,"io",1.2],[1.4,"io",1.22],[1.7,"io",1.3],[2.08,"io",1.62],[2.41,"out",1.85],[2.8,"io",1.9],[3.06,"io",2.2],[3.42,"io",2.24],[3.52,"snap",2.5]],
-		"yaw":[[0,"io",0.],[4.4,"io",0.]],
-		"touch":[[.22,.36,"f","r","lowerarm_l"],[.46,.6,"f","l","hand_l"],[.7,.84,"f","r","lowerarm_l"],[.98,1.46,"n","l","hand_l"],[2.03,2.12,"n","r","spine_02"],[2.2,2.29,"n","l","Head"],[2.36,2.46,"n","r","Head"],[3.,3.52,"n","r","spine_03"]],
-		"on":[[.1,"air"],[.28,"guard","lowerarm_l"],[.52,"guard","hand_l"],[.76,"guard","lowerarm_l"],[1.,"guard","hand_l"],[1.04,"slow",.45,.3],[1.47,"hit","spine_01",2],[2.09,"hit","spine_02",1],[2.26,"hit","Head",1],[2.42,"hit","Head",2],[3.12,"slow",.6,.3],[3.53,"end"]]},
-	# 덩치: 안 통한다. 밀려났다가 다시 걸어 들어가 무너뜨린다
-	"giant":{"link":[[2.12,2.2,2.2,0.],[3.33,3.6,3.6,1.8]],
-		"n":[[0,"io","rest"],[.5,"io","rest"],[.7,"out","duck"],[.86,"io","duck"],[.98,"snap","shin"],[1.1,"io","load_r"],[1.22,"snap","gut_r"],[1.34,"io","load_l"],[1.44,"snap","gut_l"],[1.62,"io","gut_l"],[1.78,"io","rest"],[1.9,"snap","brace"],[2.12,"io","brace"],
-			[2.34,"io","rest"],[2.56,"io","walk"],[2.7,"snap","out"],[2.82,"io","out"],[2.92,"snap","gut_r"],[3.02,"io","load_l"],[3.1,"snap","gut_l"],[3.2,"io","load_r"],[3.3,"snap","elbow_r"],[3.44,"io","elbow_r"],
-			[3.6,"io","rest"],[3.74,"snap","duck"],[3.9,"io","knee_load"],[4.02,"snap","knee"],[4.27,"io","k_wind"],[4.41,"in","k_cock"],[4.5,"","k_instep"],[4.6,"","k_instep"],[4.7,"","k_fold"],[4.84,"out","k_land"],[5.05,"io","k_land"],[5.4,"io","rest"]],
-		"f":[[0,"io","guard"],[.44,"io","smash_w"],[.6,"io","smash_w"],[.74,"in","smash"],[.94,"io","smash"],[1.01,"snap","hurt_k"],[1.18,"io","stare"],[1.6,"io","stare"],[1.76,"out","wind_r"],[1.9,"in","hook_r"],[2.1,"io","hook_r"],
-			[2.4,"io","guard"],[2.54,"out","wind_r"],[2.7,"in","hook_r"],[2.84,"io","hook_r"],[2.95,"snap","hurt_g"],[3.06,"io","hurt_g"],[3.13,"snap","hurt_g"],[3.24,"io","dizzy"],[3.33,"snap","hurt_l"],[3.48,"io","hurt_l"],
-			[3.62,"out","wind_l"],[3.76,"in","punch_l"],[3.86,"out","miss"],[3.98,"io","miss"],[4.05,"snap","hurt_u"],[4.3,"io","dizzy"],[4.52,"snap","hurt_r"],[4.75,"io","hurt_r"],[5.15,"io","kneel"]],
-		"gap":[[0,"io",1.7],[.7,"io",1.25],[.98,"io",1.12],[1.22,"out",1.02],[1.76,"io",1.05],[1.9,"io",1.12],[2.12,"out",1.75],[2.34,"io",1.75],[2.7,"io",1.12],[2.92,"out",1.],[3.3,"out",.98],[3.74,"io",1.12],[4.02,"out",.95],[4.3,"io",1.02],[4.5,"io",1.],[4.8,"out",1.9]],
-		"walk":[[0,"io",0.],[1.86,"io",.1],[2.12,"out",-.62],[2.7,"io",0.],[3.3,"out",.35],[4.02,"out",.55],[4.4,"io",.6]],
-		"yaw":[[0,"io",0.],[4.05,"io",0.],[4.27,"io",-22.],[4.41,"in",24.],[4.5,"",74.],[4.6,"",86.],[4.84,"out",40.],[5.4,"io",0.]],
-		"touch":[[1.18,1.3,"n","r","spine_01"],[1.4,1.6,"n","l","spine_01"],[2.64,2.8,"f","r","lowerarm_l"],[2.88,2.98,"n","r","spine_01"],[3.06,3.16,"n","l","spine_01"]],
-		"on":[[.62,"air"],[.74,"ground"],[.99,"hit","calf_r",1],[1.23,"hit","spine_01",0],[1.45,"hit","spine_01",0],[1.8,"air"],[1.9,"guard","hand_l",2],[2.6,"air"],[2.7,"guard","lowerarm_l"],[2.93,"hit","spine_01",1],[3.11,"hit","spine_01",1],[3.31,"hit","Head",2],[3.7,"air"],[3.76,"slow",.5,.12],[4.03,"hit","spine_02",2],[4.38,"air"],[4.5,"hit","Head",3],[5.3,"worn"]],"trail":[4.4,4.64]},
-}
 ## 마무리 차기. 등을 보이고 선 데서 왼쪽(위에서 보아 시계 반대쪽)으로 돌아, 오른발 발등을 바깥에서 안으로 꽂는다. 맞는 때는 INSTEP
 const INSTEP := .56
 const FINISH := [[0.,"io","rest"],[.2,"out","k_wind"],[.28,"io","k_wind"],[.4,"in","k_turn"],[.48,"","k_cock"],[INSTEP,"","k_instep"],[.68,"","k_instep"],[.78,"","k_fold"],[.94,"out","k_land"],[1.5,"io","k_land"]]
@@ -147,9 +96,6 @@ static var last := 0
 var game: Node3D
 var n: Node3D
 var f: Node3D
-var third: Node3D
-var third_from := Vector3.ZERO
-var third_t := 0.
 var name := ""
 var s := {}
 var t := 0.
@@ -164,10 +110,11 @@ var yaw0 := 0.
 var ending := false
 var side := Vector3.RIGHT
 var left := Vector3.LEFT       # axis 의 왼쪽
-var hung: Node3D               # 멈춘 시간 속에 떠 있는 사람
+var hung: Array[Node3D] = []   # 멈춘 시간 속의 다른 사람들
+var waked := false
 var walking := {}
 
-static func said(what: String) -> Dictionary: return LIST[what] if LIST.has(what) else Acts.LIST[what]
+static func said(what: String) -> Dictionary: return Acts.LIST[what]
 
 static func bake(what: String) -> Dictionary:
 	if made.has(what): return made[what]
@@ -183,12 +130,12 @@ static func value(keys: Array,x: float) -> float:
 	if i==keys.size()-1 or x<=keys[0][0]: return keys[i][2]
 	return lerpf(keys[i][2],keys[i+1][2],Moves.bend(keys[i+1][1],clampf((x-keys[i][0])/(keys[i+1][0]-keys[i][0]),0.,1.)))
 
-static func choose(f_: Node3D,back: bool) -> String:
+static func choose(f_: Node3D,back: bool,many: int) -> String:
 	if f_.duel.size(): return f_.duel.name
-	if f_.big: return "giant"
-	if back: return "behind"
+	if f_.big: return "heavy"
 	last += 1
-	return ["hold","behind","walkin"][(last-1)%3]
+	if back: return ["throw","blind"][last%2]
+	return (["step","crowd","grip","still"] if many>1 else ["step","grip","still"])[(last-1)%(4 if many>1 else 3)]
 
 func begin(g: Node3D,foe: Node3D,what: String,from := 0.) -> void:
 	if foe.duel.size(): what = foe.duel.name; piece = foe.duel.piece; from = said(what).link[piece-1][2]
@@ -210,7 +157,7 @@ func begin(g: Node3D,foe: Node3D,what: String,from := 0.) -> void:
 	while piece<s.link.size() and s.link[piece][0]<t: piece += 1
 	n.bout = self; n.rival = f
 	n.cine = {"run":step}
-	if s.has("hang"): hang()
+	if s.has("props") and from<.5: props()
 	if s.has("cam"): film()
 
 ## 정해 둔 눈 자리로 찍는다. 눈이 벽 속이면 평소 눈 그대로 둔다
@@ -225,18 +172,29 @@ func film() -> void:
 		var x := 0. if b[1]=="cut" or b==a else Moves.bend(b[1],clampf((t-a[0])/(b[0]-a[0]),0.,1.))
 		var c: float = game.clock
 		var sway := Vector3(sin(c*1.7),sin(c*2.3+1.),sin(c*1.3+2.))*.012
-		return [spot(a,2).lerp(spot(b,2),x)+sway,spot(a,5).lerp(spot(b,5),x)+sway*.6,lerpf(a[8],b[8],x)])
+		return [spot(a,2).lerp(spot(b,2),x)+sway,spot(a,5).lerp(spot(b,5),x)+sway*.6,lerpf(a[8],b[8],x),lerpf(a[9],b[9],x) if a.size()>9 and b.size()>9 else 0.])
 
 func spot(k: Array,i: int) -> Vector3: return at+axis*k[i]+Vector3(0,k[i+1],0)+left*k[i+2]
 
-func hang() -> void:
-	for o: Node3D in game.foes:
-		if o!=f and not o.beaten and not o.big and o.state in ["free","act"]: hung = o
-	if not hung: return
-	if game.turn==hung: game.turn = null
-	hung.state = "cine"; hung.speed = Vector3.ZERO; hung.knock = Vector3.ZERO; hung.puppet.extra = Vector3.ZERO; hung.puppet.hold(0.)
-	hung.position = at+axis*s.hang[0]+Vector3(0,s.hang[1],0)+left*s.hang[2]; hung.yaw = atan2(axis.x,axis.z)+.5
-	hung.puppet.pose = Moves.track_one(F.merged(Acts.F)["soar"],Moves.GUARD)
+## 멈춘 시간 속의 다른 사람들을 자리에 세운다. 모자라면 앞의 것부터
+func props() -> void:
+	for p: Array in s.props:
+		var best: Node3D = null
+		for o: Node3D in game.foes:
+			if o!=f and not o.beaten and not o.big and o.state in ["free","act"] and o not in hung: best = o
+		if not best: return
+		if game.turn==best: game.turn = null
+		best.state = "cine"; best.speed = Vector3.ZERO; best.knock = Vector3.ZERO; best.stop = 0.; best.puppet.extra = Vector3.ZERO; best.puppet.hold(0.)
+		best.position = at+axis*p[0]+left*p[2]; best.position.y = best.floor_y()+p[1]; best.yaw = atan2(axis.x,axis.z)+deg_to_rad(p[3])
+		best.puppet.pose = Moves.track_one(F.merged(Acts.F)[p[4]],Moves.GUARD); hung.append(best)
+
+## 시간이 돌아온다: 맞은 사람은 이제야 날아가고, 떠 있던 사람은 떨어진다
+func wake() -> void:
+	for i in hung.size():
+		var o: Node3D = hung[i]; var p: Array = s.props[i]; o.state = "free"
+		if p[5]>=0.: o.take("blow",((o.position-n.position)*Vector3(1,0,1)).normalized(),999.,.0); big_hit(o.heart(),axis)
+		elif p[1]>.2: o.fly(o.ahead()*2.5,Vector3(.6,0,0),0.)
+	hung = []
 
 ## 걷거나 뛰는 동안은 자세 대신 걸음
 func pace(w: Node3D,who: String,keys: Array) -> void:
@@ -248,6 +206,7 @@ func pace(w: Node3D,who: String,keys: Array) -> void:
 	if walking.get(who,false): walking[who] = false; w.puppet.hold(.12)
 	Moves.sample(keys,t,w.puppet.pose)
 
+func hushed() -> bool: return s.get("still",false) and not waked
 func wide() -> float: return 1. if f.size<1.1 else 1.12
 
 func step(d: float) -> void:
@@ -271,15 +230,16 @@ func step(d: float) -> void:
 			var p: Array = game.yard.push(w.position,w.wide*w.size)
 			if p[1]!=Vector3.ZERO: at += (p[0]-w.position)*Vector3(1,0,1)
 	pace(n,"n",b.n)
-	if hung: hung.position.y -= d*.05; hung.yaw += d*.03
+	for o in hung:
+		o.yaw += d*.03
+		if o.position.y>o.floor_y()+.2: o.position.y -= d*.05
 	hands()
-	if third: come(d)
 	if s.has("trail") and t>s.trail[0] and t<s.trail[1]:
 		game.fx.streak("bout",n.puppet.spot("foot_r"),Color(1.,.62,.2),.17)
 		if game.odd(.03): game.fx.ghost(n.puppet)
 	while fired<b.on.size() and t>=b.on[fired][0]:
 		var e: Array = b.on[fired]; fired += 1; event(e)
-		if n.state!="cine": return
+		if n.state!="cine" or n.bout!=self: return
 	if t>=s.n[-1][0]: leave()
 
 ## 손을 상대 몸이나 막는 팔에 실제로 댄다
@@ -307,47 +267,37 @@ func event(e: Array) -> void:
 			game.freeze(.045 if not big else .1); game.shake(.14 if not big else .5); game.sound("parry" if big else "clack",p,-3. if big else -4.,game.dice.randf_range(.72,.86))
 			if big: game.fx.dust(n.position,10,2.,.6); game.sound("hit",p,-1.,.7)
 		"hit":
-			var k: int = e[3]; var p: Vector3 = f.puppet.spot(e[2])-axis*.16*f.size
-			game.fx.flash(p,[.5,.9,1.3,2.1][k]); game.fx.burst(p,axis+Vector3(0,.4,0),[4,12,20,40][k],[3.,6.,8.,10.][k])
+			var k: int = e[3]; var to: Vector3 = ((f.position-n.position)*Vector3(1,0,1)).normalized(); var p: Vector3 = f.puppet.spot(e[2])-to*.16*f.size
+			game.fx.flash(p,[.5,.9,1.3,2.1][k]); game.fx.burst(p,to+Vector3(0,.4,0),[4,12,20,40][k],[3.,6.,8.,10.][k])
 			game.freeze([.03,.05,.085,.17][k]); game.shake([.06,.16,.3,.75][k])
 			game.sound("thud" if k==0 else ("hit_big" if k>1 else "hit"),p,[-8.,-3.,-3.,2.][k],game.dice.randf_range(.94,1.1))
-			if k==3: game.over.impact(2.); game.fx.ring(p,2.6,.35,Color(1.,.72,.35),axis)
+			if k==3: game.over.impact(2.); game.fx.ring(p,2.6,.35,Color(1.,.72,.35),to)
 			f.hp = maxf(1.,f.hp-[0.,4.,7.,20.][k]); f.plate.emission_energy_multiplier = 1.2*k
 		"ground": game.ground_hit(f.position-axis*.95,1.)
-		"third":
-			for o: Node3D in game.foes:
-				if o!=f and not o.beaten and not o.big and o.state in ["free","act"] and o.position.distance_to(n.position)<9. and (not third or o.position.distance_to(n.position)<third.position.distance_to(n.position)): third = o
-			if third: third.state = "cine"; third.speed = Vector3.ZERO; third.knock = Vector3.ZERO; third_from = third.position; third_t = 0.; third.puppet.extra = Vector3.ZERO; third.plate.emission_energy_multiplier = 3.; if game.turn==third: game.turn = null
-		"kicked":
-			if third:
-				third.state = "free"; third.take("blow",-axis,99.,.12); big_hit(third.heart(),-axis); third = null
 		"end":
 			ending = true; f.state = "free"
-			var way := axis if name!="behind" else (axis+side*-.35).normalized()
-			big_hit(f.heart() if name!="behind" else f.puppet.spot("Head"),way)
+			var way := axis
+			big_hit(f.heart(),way)
 			f.take("blow",way,999.,.14)
 			if not s.get("quick",false): game.slowly(.25,.4)
 		"toss":      # 어깨 너머로 던져진다
 			ending = true; f.state = "free"; f.hp = 0.; f.beaten = true
 			var flip: Vector3 = f.puppet.extra; f.fly(axis*float(e[2])+Vector3(0,e[3],0),Vector3(5.5,1.2,.6),0.); f.puppet.extra = flip
 			game.sound("whoosh",f.position,0.,.7); game.shake(.25)
+		"prop":
+			if hung.size()>e[2]:
+				var o: Node3D = hung[e[2]]; var p: Vector3 = o.heart(); game.fx.flash(p,1.3); game.fx.burst(p,Vector3.UP,18,5.)
+				game.freeze(.085); game.shake(.3); game.sound("hit_big",p,-3.); o.puppet.hold(.12); o.puppet.pose = Moves.track_one(F.merged(Acts.F)["soar"].merged({"rot":[-.75,-.35,.25],"head":[-.7,.3,0],"spine":[-.3,0,0]},true),Moves.GUARD)
+		"wake": waked = true; wake()
+		"next":
+			var g := game; var foe := f; leave(); foe.state = "free"
+			get_script().new().begin(g,foe,e[2],e[3])
 		"worn":
 			f.hp = minf(f.hp,f.full*.3); f.state = "free"; f.play("reel",.3); f.open = 6.; n.rival = null
 
 func big_hit(p: Vector3,way: Vector3) -> void:
 	game.fx.flash(p,1.9); game.fx.burst(p,way+Vector3(0,.35,0),34,9.); game.fx.ring(p,1.8,.3,Color(1.,.72,.35),way)
 	game.freeze(.12); game.shake(.55); game.over.impact(2.); game.sound("hit_big",p,1.,game.dice.randf_range(.9,1.))
-
-## 뒤에서 끼어드는 상대: 달려와 주먹을 든 채 발에 걸린다
-func come(d: float) -> void:
-	third_t += d
-	var to := n.position-axis*1.12; var e := clampf(third_t/.68,0.,1.)
-	var p := third_from.lerp(to,e); third.position = Vector3(p.x,third.position.y,p.z); third.position.y = third.floor_y()
-	third.face(n.position,d,14.)
-	if third_t<.46: third.puppet.use("Sprint_Loop",.1,1.)
-	else:
-		if not third.puppet.keyed: third.puppet.hold(.1)
-		Moves.sample(Moves.baked("swing"),lerpf(.3,.55,(third_t-.46)/.24),third.puppet.pose)
 
 ## 마디 끝: 상대가 비틀거리며 밀려난다. 나기는 팔을 내리고 그만큼 다시 걸어간다
 func drive() -> void:
@@ -360,8 +310,7 @@ func drive() -> void:
 func leave() -> void:
 	for w: Node3D in [n,f]:
 		for k: String in ["l","r"]: w.puppet.reach[k][1] = 0.
-	if third: third.state = "free"; third = null
-	if hung: hung.state = "free"; hung.fly(axis*2.5,Vector3(.6,0,0),0.); hung = null
+	wake()
 	if s.has("cam") and game.cam.shots.size(): game.cam.done()
 	if f.state=="cine": f.state = "free"
 	n.bout = null; n.state = "free"; n.speed = Vector3.ZERO; n.linger = 1.
