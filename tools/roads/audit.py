@@ -288,6 +288,23 @@ def check_waterfront(by_id):
            'osm_403816087.0:0','osm_403816087.0:1','bank:foot','bank:pair',
            'osm_403816087.0:2','osm_308680084.0','osm_425895872.0','osm_425895873.0',
            'bank:lane','osm_123167464.0:3','osm_403817512.0']
+    # F074 h270. Project the top of each riser where it touches the
+    # ramp. The rail is on the other side and partly occludes the steps.
+    stair=by_id['osm_403816087.0:1']
+    strip=stair['paved_strip']
+    rows=np.array(stair['rows'])
+    lips=np.flatnonzero(rows[:,7])
+    assert strip['side']=='left' and len(lips)==16
+    assert np.array_equal(lips,np.arange(strip['first'],strip['last']+1))
+    seam=rows[lips,3:5]*(1-strip['fraction'])+rows[lips,5:7]*strip['fraction']
+    x,y=(seam-[487.091,289.361]).T
+    z=rows[lips-1,2]-18.901
+    yaw,pitch=np.radians([276.068,.075])
+    depth=x*np.sin(yaw)+y*np.cos(yaw)
+    image=320+320*np.array([x*np.cos(yaw)-y*np.sin(yaw),
+        depth*np.sin(pitch)-z*np.cos(pitch)])/(depth*np.cos(pitch)+z*np.sin(pitch))
+    assert max(abs(image[1]-[337,342,346,351,356,361,367,372,379,385,392,399,407,415,424,434]))<3
+    assert np.max(abs(image[0,[0,-1]]-[126,242]))<4
     # Behind the gate, preserve clearance on both sides of the bend.
     from survey import terrain
     bank=np.array(by_id['osm_308680085.0']['rows'])

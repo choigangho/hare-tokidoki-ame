@@ -106,12 +106,21 @@ def hillside(g):
     foot=stair['rows'][-1]
     top=np.array([[477.08,284.95],[478.96,283.55]])
     bottom=np.array([[479.58,288.60],[481.38,287.36]])
+    # F074 h270: the landing lip and fifteen further bands. Fit the
+    # nosings along the ramp seam, not along the oblique handrail.
+    # First drop starts below the 18.47 landing. Both ends stay fixed.
+    lips=[(.052,18.333),(.1091,18.204),(.162,18.076),(.218,17.949),
+          (.2758,17.821),(.3348,17.692),(.3935,17.562),(.4536,17.427),
+          (.5178,17.290),(.5828,17.152),(.6461,17.010),(.7138,16.865),
+          (.7826,16.717),(.8523,16.566),(.9274,16.416),(1.,16.273)]
     flight=[]
-    for i,t in enumerate([.065,.139,.211,.284,.355,.424,.496,.570,.642,.71,.783,.856,.929,1.],1):
+    for t,h in lips:
         a,b=top*(1-t)+bottom*t
-        flight.append(section(a,b,18.47-(18.47-foot[2])*i/14,1))
+        flight.append(section(a,b,h,1))
     turn(stair,2,flight+[foot],stair['nodes'][1])
-    stair.update(steps=14,paved_strip=dict(side='left',fraction=.18,first=2,last=15))
+    stair.update(steps=len(lips),paved_strip=dict(side='left',fraction=.18,first=2,last=1+len(lips)),
+                 source='field: F074 h270 ramp seam + GSI 2221 / pose and risers estimated',
+                 estimated=True)
 
     # F085: two offset landings at different heights. The path up to
     # the tiled lane does not run straight across the long stair.
