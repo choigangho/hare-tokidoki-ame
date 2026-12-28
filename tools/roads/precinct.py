@@ -211,11 +211,30 @@ def door_landing(g,by):
     # skirts the last steps, not underneath them.
     stair=by['east-door']
     z=stair['rows'][-1][2]
-    foot=section((306.077,223.775),(307.483,222.214),z)
-    stair['rows'][-1]=foot
+    # Two N046 views resolve fourteen lips. Use the yard and lane levels
+    # as anchors, not the apparent rise of the adjacent retaining wall.
+    top=stair['rows'][0]
+    def slab(a,left,right,h,step=0):
+        c=np.array(top[:2])+a*np.array([.743,.669])
+        n=np.array([-.669,.743])
+        return section(c+left*n,c-right*n,h,step,c)
+    head=slab(0,1.95,1.86,top[2])
+    next(e for e in g.edges if e['id']=='yard-apron')['rows'][-1]=head.copy()
+    rows=[head]
+    # Paired lip elevations at columns 427 and 190 (640px views). Dampen
+    # deviations because depth and camera height are not independent.
+    lips=[25.022,24.842,24.655,24.485,24.287,24.111,23.945,
+          23.777,23.584,23.408,23.212,23.010,22.785,z]
+    for i,a in enumerate(np.linspace(.26,5.12,len(lips))):
+        left=np.interp(a,[.26,2.51,5.12],[1.96,1.93,1.89])
+        right=np.interp(a,[.26,2.51,5.12],[1.86,1.82,1.74])
+        grade=top[2]+(z-top[2])*(i+1)/len(lips)
+        rows.append(slab(a,left,right,(grade+lips[i])/2,1))
+    foot=slab(5.45,1.87,1.72,z)
+    stair.update(rows=rows+[foot],steps=14,source='field: N046 h225/h270 + shrine_yard levels / width and run estimated')
     stair['nodes'][1]=g.node(foot[:2],z)[0]
     ring=[[305.65,224.60],[307.94,225.05],[308.26,225.29],[308.65,223.97],
-          [308.70,223.26],[307.60,222.28],[307.59,222.31],[306.18,223.88]]
+          [308.70,223.26],[307.96,221.92],[307.75,221.67],[305.47,224.29]]
     origin=np.array([307.29,224.02])
     joint=g.node(origin,z)[0]
     def outlet(e,i,tail):

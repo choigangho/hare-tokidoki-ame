@@ -674,6 +674,9 @@ def check_market_bridge(by):
     assert main['paving'][4][:2]+main['paving'][5][:2]==stair['rows'][-1][3:7]
     for edge in (path,main):
         assert polygon.buffer(.001).covers(sh.union_all(bands(edge)))
+    front=(np.asarray(by['road72']['rows'])[:,5:7]-[278.6,78])@np.array([[.9285,-.3714],[.3714,.9285]])
+    shops=front[(front[:,0]>-4.7)&(front[:,0]<8),1]
+    assert len(shops)>24 and shops.min()>4.90 and np.abs(np.diff(shops)).max()<.29
     panels=[polygon,*bands(by['road69:0'])[1:-1],*bands(by['road72'])[-12:-1],
             *bands(by['road83'])[-12:-1]]
     surface=sh.union_all(panels)
@@ -2007,7 +2010,10 @@ def check(d):
     assert turn['shared_start'] and len(turn['rows'])==2
     assert surface.covers(bands(turn)[0])
     check_gate(by_id)
-    assert by_id['LN126']['steps']==0 and by_id['east-door']['steps']==16
+    assert by_id['LN126']['steps']==0 and by_id['east-door']['steps']==14
+    door=np.array(by_id['east-door']['rows'])
+    span=np.linalg.norm(door[:,3:5]-door[:,5:7],axis=1)
+    assert 3.5<span[-2]<span[1]<4 and span[1]>3.75
     assert all(e['steps']==0 for e in roads if e['id'].startswith('LN055:'))
     assert by_id['LN128']['steps']==0 and by_id['LN128:upper']['steps']==3
     # Verify the three actual strips, not the chord across a winding nose.
@@ -2800,6 +2806,9 @@ def check(d):
     check_garden_flight(hill)
     assert lane['rows'][-1]==by_id['R33w']['rows'][0]
     assert np.all(np.diff(np.array(lane['rows'][1:])[:,2])<0)
+    approach=np.array(by_id['road33']['rows'])
+    t=approach[(approach[:,0]>85)&(approach[:,0]<89)]
+    assert len(t)>=8 and np.max(np.abs(t[:,:2]-(t[:,3:5]+t[:,5:7])/2))<.002
     garden=[sh.Polygon(hill['junction']),*bands(by_id['road33'])[:-1],
             *bands(hill)[1:],*bands(door)[1:],*bands(lane)[1:],*bands(by_id['R33w'])[:-1]]
     joined=sh.union_all(garden)

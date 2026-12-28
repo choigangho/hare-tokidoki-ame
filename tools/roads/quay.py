@@ -211,6 +211,15 @@ def arcade(g):
     outlet(west,0,[section(xy(a,s),xy(a,n),z) for a,s,n,z in [
         (18,3.74,-4.11,3.226),(15,3.72,-4.23,3.24),(13,3.59,-4.43,3.248),
         (11,3.70,-4.64,3.256),(9,3.75,-4.85,3.264)]]+tail,west['nodes'][1])
+    # N277 and N269: paving spans the joints between shop footprints.
+    # Follow B2495/97/98/99 fronts, retaining the sea edge and walk line.
+    for row in tail:
+        a=axis(row[5:7])
+        if -4.7<a<8:
+            front=np.interp(a,[-4.7,-3.18,-2.83,2.87,3.24,6.67,6.95,8],
+                               [5.01,5.03,4.93,4.94,5.05,5.17,5.19,5.11])
+            row[5:7]=xy(a,-front)
+    west['source']+=' / N277 N269 shutter frontage estimated'
     west.update(junction=ring,open_sides=[0,2,4,7])
     east=by['road79']
     # Keep the edge by the fenced yard aligned with the pavement, not

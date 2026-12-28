@@ -81,6 +81,9 @@ def fit(g,nodes):
             t=np.interp(r[0],[88,90.5,91.74],[0,1,.86])
             r[4]=round(r[4]+.26*t,3)
             r[6]=round(r[6]+.58*t,3)
+        # Continue between both wall lines before the turn, without
+        # crossing the offset between the legacy guide and the new one.
+        if r[0]>85:
             r[:2]=s(r[3:5],r[5:7],r[2])[:2]
             r[8]=1
     west['nodes'][1]=joint
