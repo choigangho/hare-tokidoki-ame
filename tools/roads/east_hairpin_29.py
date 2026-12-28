@@ -138,20 +138,25 @@ def fit(g,nodes):
     # The nearest-pair snap was uphill of the mapped opening by ~7 m.
     # Keep its three walking connections on the common landing.
     h=102.73
-    for n,xy in [(old,[428.35,517.17]),(road['nodes'][0],[429.38,516.18]),
-                 (short['nodes'][0],[429.43,517.26])]:
-        relocate(g,nodes,n,[*xy,h])
+    # DEM1 rises toward the bay. Keep the stair and eastern mouths
+    # level across their full width, carry the remaining fall on the fan.
+    # Guide heights are barycentric samples of the north triangle.
+    hub=[429.38,516.18,102.87]
+    for n,xyz in [(old,[428.35,517.17,103.098]),(road['nodes'][0],hub),
+                  (short['nodes'][0],[429.43,517.26,103.019])]:
+        relocate(g,nodes,n,xyz)
     for e,v in [(seam,[.24,.23]),(short,[.25,0]),(join,[0,-.25])]:
         span(e,[guide(e,0,v),guide(e,-1,v)])
         e['on_paving']=seam['id']
-    seam['paving']=[[*p,h] for p in [[429.84,519.0],[432.17,516.397],
-        [430.595,513.68],[430.353,513.187],[428.259,512.92],
-        [428.243,514.516],[427.484,516.472],[426.86,517.202]]]
+    seam['paving_center']=hub
+    seam['paving']=[[429.84,519.0,103.23],[432.17,516.397,h],
+        [430.595,513.68,h],[430.353,513.187,h],[428.259,512.92,h],
+        [428.243,514.516,102.79],[427.484,516.472,103.06],[426.86,517.202,103.23]]
     span(apron,[guide(apron,0,[0,.36]),s(bay[2],bay[3],104.12),
-        s([422.36,523.171],[423.886,518.645],104.06),
-        s([427.056,522.114],[425.77,517.73],103.88),
-        s([428.51,520.48],[426.41,517.42],103.39),
-        s([429.84,519],[426.86,517.202],h),guide(apron,-1,[.22,.24])])
+        s([422.36,523.171],[423.886,518.645],103.99),
+        s([427.056,522.114],[425.77,517.73],103.63),
+        s([428.51,520.48],[426.41,517.42],103.40),
+        s([429.84,519],[426.86,517.202],103.23),guide(apron,-1,[.22,.24])])
     # The upper road flattens after the bend. Its end meets the existing
     # saddle. Avoid using the footway DEM for this higher carriageway.
     span(road,[guide(road,0,[.33,.32]),s([432.17,516.397],[430.595,513.68],h),

@@ -1278,6 +1278,31 @@ def check_hill503(by):
 
 
 def check_east_elbows(by):
+    bay=by['osm_160609401.0:bay']['rows']
+    assert max(ramp_grades(bay[1:-1]))<.35
+    seam=by['osm_160609401.0:1']
+    hub=np.array(seam['paving_center'])
+    rim=np.array(seam['paving'])
+    for lip,i in [(bay[-2],7),(by['osm_160609401.0:2']['rows'][1],1),
+                  (by['gsi_rdcl_29.0:1']['rows'][1],3)]:
+        pair=rim[[i,(i+1)%len(rim)]]
+        assert np.all(pair[:,2]==lip[2])
+        assert set(map(tuple,pair[:,:2]))=={tuple(lip[3:5]),tuple(lip[5:7])}
+    for p,q in zip(rim,np.roll(rim,-1,axis=0)):
+        v=np.array([p-hub,q-hub])
+        assert np.linalg.det(v[:,:2])<0
+        assert np.linalg.norm(np.linalg.solve(v[:,:2],v[:,2]))<.19
+    north=rim[[-1,0]]-hub
+    slope=np.linalg.solve(north[:,:2],north[:,2])
+    for key in ('osm_160609401.0:1','gsi_rdcl_29.0:0','join93'):
+        for r in by[key]['rows']:
+            assert abs(r[2]-hub[2]-slope@(r[:2]-hub[:2]))<.001
+    hill=by['osm_683812142.0']['rows']
+    start=next(j for j,r in enumerate(hill) if r[:2]==[603.662,336.333])
+    assert max(ramp_grades(hill[start-11:start+21]))<.131
+    bank=np.diff(np.array(hill[start-7:start+15])[:,3:5],axis=0)
+    angles=np.unwrap(np.arctan2(bank[:,1],bank[:,0]))
+    assert max(abs(np.diff(angles)))<np.deg2rad(10)
     # Inspect every adjacent bank segment, including short returns at
     # the quay. A single road can contain several independent folds.
     for key,points in [

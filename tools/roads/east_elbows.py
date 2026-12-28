@@ -35,10 +35,22 @@ def fit(edges):
         (626.758, 328.017),(626.79, 328.067),(626.813, 328.131),
         (626.822, 328.195),(626.822, 328.27),(626.791, 328.4),
     ],3)
-    inside('osm_683812142.0',(603.662, 336.333),[
-        (602.222, 336.937),(602.24, 336.94),(602.25, 336.944),
-        (602.255, 336.948),(602.254, 336.952),(602.249, 336.955),
-    ],3)
+    # The GSI line ends at the north arm. Blend the inside bank
+    # into the unmapped west approach, without the thin spur between
+    # the two earlier returns. Station by the outside bank's arc.
+    if 'osm_683812142.0' in by:
+        from rail_entry import spread_rise
+        gate=by['osm_683812142.0']
+        hill=gate['rows']
+        k=next(j for j,r in enumerate(hill) if r[:2]==[603.662,336.333])
+        cuts=np.array(hill[k-7:k+15])
+        p,q=cuts[[0,-1],3:5]
+        run=np.linalg.norm(np.diff(cuts[:,5:7],axis=0),axis=1)
+        t=np.cumsum(run[:-1])[:,None]/run.sum()
+        curve=((1-t)**3*p+3*(1-t)**2*t*(p+[.211,.185])
+               +3*t*t*(1-t)*(q+[.082,-.196])+t**3*q)
+        inside(gate['id'],hill[k-6][:2],curve.round(3).tolist(),3)
+        spread_rise(hill,k-11,k+20,.13)
     # Preserve the flat mountain landing and the first two stone noses.
     inside('osm_234829112.0:1',(533.947,541.193),[
         (533.658,542.108),(533.617,542.096),(533.584,542.093),
