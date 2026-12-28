@@ -138,7 +138,21 @@ def fit(g,nodes):
         p=np.array(info['HEAD'])-d*np.array([-.423,.906])
         across=np.array([.906,.423])
         rows.append(s(p+b*across,p-a*across,z,1))
-    rows.append(s([169.49,193.57],[166.85,192.75],33.55))
+    # N067 h315: fit the two exposed flights inside the rail and
+    # fence. Leave the broad landing levels alone. The old extra cut
+    # below the last rise doubled back at the corner in h270.
+    for row,(rail,fence) in zip(rows[-10:],[
+        ((165.31,196.27),(167.44,197.25)),
+        ((165.49,195.99),(167.56,196.97)),
+        ((165.66,195.74),(167.70,196.72)),
+        ((165.82,195.47),(167.80,196.45)),
+        ((165.95,195.21),(167.96,196.19)),
+        ((166.78,193.77),(168.58,194.64)),
+        ((166.88,193.59),(168.71,194.47)),
+        ((166.98,193.40),(168.86,194.29)),
+        ((167.09,193.20),(169.04,194.11)),
+        ((167.21,192.96),(169.21,193.92))],strict=True):
+        row[:]=s(fence,rail,row[2],1)
     arm(flight,0,rows,foot)
     flight['source']+=' / N067 lookout_fork.SCHOOL, upper station spacing estimated'
     court=[[169.36,191.55],[168.25,190.96],[167.48,191.46],

@@ -1903,6 +1903,16 @@ def check(d):
     assert apron.geom_type=='Polygon' and not apron.interiors
     assert abs(sum(sh.area(school))-apron.area)<1e-6
     lower=by_id['LN114-lower']['rows']
+    # N098: the porch is above four distinct flights. Do not
+    # collapse the short third landing into a continuous staircase.
+    from itertools import groupby
+    assert [sum(1 for _ in group) for step,group in groupby(lower,key=lambda r:r[7])
+            if step]==[5,3,3,5]
+    for col in (0,3,5):
+        for bank in (np.array(lower[6:-1]),np.array(by_id['LN023']['rows'][-5:-1])):
+            v=np.diff(bank[:,col:col+2],axis=0)
+            assert np.min(np.linalg.norm(v,axis=1))>.18
+            assert np.all(np.sum(v[1:]*v[:-1],axis=1)>0)
     assert by_id['LN042']['rows'][1][3:7]==lower[-2][3:5]+lower[-1][3:5]
     park=[]
     for key in ('LN029','LN057','LN133','LN139','LN098','park:gate','park:walk','park:rise','park:exit-east'):
