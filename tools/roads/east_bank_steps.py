@@ -125,14 +125,18 @@ def fit(g,nodes):
     def local(*coords):
         return [[round(790.7+.877*x+.48*y,3),round(505.17-.48*x+.877*y,3)] for x,y in coords]
     place(inner,[785.73,507.65,5.75])
-    place(outer,[794.41,503.03,5.67])
+    place(outer,[796.06,502.61,5.67])
     island=local((2.89,-1.75),(-3.53,-1.75),(-3.83,-1.01),(-3.83,.86),
                  (-3.55,1.57),(2.94,1.57),(3.04,.82),(3.04,-.92))
     southwalk=local((5.43,-1.57),(3.52,-1.57),(3.39,-.92),(3.39,.82),
                     (3.67,1.37),(5.54,1.37))
+    # The outer frontage reaches the side street south of the crosswalk.
+    southwalk[0]=[797.36,499.95]
+    southwalk[5]=[798.86,502.73]
     # Share the exact curb along the straight run. The GSI outside edge
     # changes heading twice. Intersect the opposite edge at equal stations.
     outer_edge=np.array([[795.4,502.4],[789.093,485.174],[770.666,454.30],[747.243,417.483]])
+    frontage=np.array([[799.871,504.432],*outer_edge[1:]])
     inner_edge=np.array([[784.303,507.465],[764.683,472.65],[739.085,431.515]])
     axis=np.array([-.51,-.86])
     def sta(p):return (p-[790.7,505.17])@axis
@@ -150,7 +154,7 @@ def fit(g,nodes):
         kerb=b-across*width
         z=np.interp(t,[4,30,58,78,93],[5.68,5.76,6.02,6.23,6.37])
         lane.append(s(kerb,a+across*2.25,z))
-        sidewalk.append(s(b,kerb,z))
+        sidewalk.append(s(sample(frontage,t),kerb,z))
     arm=junction(g,nodes[mid],island,source)
     arm(north,0,lane+north['rows'][-2:],road)
     arm(inside,2,[],inner)
@@ -158,6 +162,7 @@ def fit(g,nodes):
 
     arm=junction(g,nodes[outer],southwalk,source)
     arm(walk,0,sidewalk+walk['rows'][-2:],toe)
+    walk["source"]+=" / GSI 2201 south frontage, kerb estimated"
     end(out,southwalk,2,out['rows'])
 
     # Landing opposite the stripe. The upper landing joins the
@@ -189,7 +194,7 @@ def fit(g,nodes):
     forward=by['osm_1151227572.0:2']
     street_in,spur=pair(123166752,1)
     j,k=spur['nodes']
-    place(j,[796.86,507.15,5.61])
+    place(j,[798.15,506.67,5.61])
     place(k,[792.39,508.63,5.675])
     main=local((2.92,2.30),(-3.62,2.30),(-4.15,6.18),(3.06,6.18),
                (3.13,5.90),(3.13,2.98))
@@ -197,6 +202,8 @@ def fit(g,nodes):
     end(lead,island,4,lead['rows'])
     split=local((5.46,2.58),(3.97,2.58),(3.82,3.09),(3.82,6.01),
                 (3.77,6.88),(5.59,6.88),(7.26,6.71),(7.86,3.65))
+    split[0]=[799.28,504.47]
+    split[5]=[800.66,507.84]
     arm=junction(g,nodes[j],split,source)
     arm(pavement,0,[],outer)
     end(pavement,southwalk,4,pavement['rows'])

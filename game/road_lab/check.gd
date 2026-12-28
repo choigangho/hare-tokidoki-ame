@@ -178,6 +178,19 @@ func run() -> void:
 				fails += 1
 				print("TUNNEL FRONTAGE BLOCK ",i," ",direction)
 			crossing.reverse()
+	# Follow the building side through both mouths of the rail crossing.
+	var rail_front := PackedVector3Array()
+	for part in [["osm_1151227572.0:2",-5,-1],["osm_1151227572.0:3",1,3],
+			["osm_1151227572.0:4",1,20]]:
+		var cuts: Array = by_id[part[0]].rows
+		for i in range(part[1],part[2]):
+			rail_front.append(across(cuts[i],.16))
+	for direction in 2:
+		turns += 1
+		if not walk_path(rail_front):
+			fails += 1
+			print("RAIL FRONT BLOCK ",direction)
+		rail_front.reverse()
 	var ferry_turn := PackedVector3Array([Vector3(686.13,2.142,-201.765),
 		Vector3(685.3,2.27,-209.5),Vector3(691,2.43,-223.7),Vector3(689.6,2.63,-228.6)])
 	for direction in 2:

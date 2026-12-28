@@ -2162,6 +2162,19 @@ def check_west_turn(by):
                            for p in by[k]['rows'][1:]])>0)
 
 
+def check_rail_frontage(by):
+    north,link,south=[np.array(by[f'osm_1151227572.0:{i}']['rows']) for i in (2,3,4)]
+    # Retain the two surveyed frontages without reintroducing a zigzag
+    # at either of the old narrow pavement centres.
+    for rows,ends in [(north[-5:-2],[(801.198,507.269),(815.844,534.177)]),
+                      (south[1:19],[(799.871,504.432),(789.093,485.174)])]:
+        assert sh.distance(sh.points(rows[:,3:5]),sh.LineString(ends)).max()<.19
+    path=np.concatenate([north[-5:-1],link,south[1:5]])[:,:2]
+    delta=np.diff(path,axis=0)
+    heading=np.unwrap(np.arctan2(delta[:,1],delta[:,0]))
+    assert np.max(abs(np.diff(heading)))<np.deg2rad(7)
+
+
 def check_mouth_guides(roads):
     """The centre walk must not double back across a junction lip."""
     count=0
@@ -2375,6 +2388,7 @@ def check(d):
     check_arcade_forks(by_id)
     check_diagonal_228(by_id)
     check_hairpin(by_id)
+    check_rail_frontage(by_id)
     check_east_ferry(by_id)
     check_tree(by_id)
     check_ferry(by_id)
