@@ -1099,6 +1099,16 @@ def check_court568(by):
     assert climb['nodes'][0]==spur['nodes'][0] and spur['rows'][-1][:2]==[584.274,285.956]
     assert climb['nodes'][1]==a['nodes'][0]==east['nodes'][0]
     assert west['nodes'][1]==a['nodes'][1]==b['nodes'][0]
+    # F067 east: both inside edges used to turn back on themselves.
+    gate=np.array(west['rows'])
+    gate=gate[(gate[:,0]>510)&(gate[:,0]<525.25)]
+    for j in (3,5):
+        v=np.diff(gate[:,j:j+2],axis=0)
+        assert np.all(np.sum(v[1:]*v[:-1],axis=1)>0)
+    lips=np.flatnonzero(gate[:,7])
+    assert len(lips)==4 and np.all(np.diff(lips)==1)
+    assert gate[lips[0]-2,2]==gate[lips[0]-1,2]==20.67
+    assert gate[lips[-1],2]==20.02
     assert b['nodes'][1]==upper['nodes'][0]==ridge['nodes'][0]
     panels=[]
     for e in (climb,a,b,upper,east,west,ridge,spur):
