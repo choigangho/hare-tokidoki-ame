@@ -559,6 +559,7 @@ class Graph:
         import bath_forks
         bath_forks.fit(self,nodes)
         bath_forks.pole_turn(self,nodes,houses)
+        market_bridge.camera_lane(self,nodes)
         locked.shade_lip(self.edges)
         # Share actual terminal sections after all local bank fits. At N224
         # the top landing of LN094 fixes the angle, not the descending strip.

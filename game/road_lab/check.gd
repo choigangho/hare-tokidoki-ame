@@ -328,6 +328,18 @@ func run() -> void:
 					fails += 1
 					print("FOREST BLOCK ",keys," ",side," ",direction)
 				path.reverse()
+	# Walk the low shop passage along both edges including the aprons.
+	for side in [.15,.85]:
+		var lane: Dictionary = by_id["camera-lane"]
+		var route := PackedVector3Array()
+		for i in lane.rows.size():
+			route.append(tread_point(lane,i,side))
+		for direction in 2:
+			turns += 1
+			if not walk_path(route):
+				fails += 1
+				print("CAMERA PASSAGE BLOCK ",side," ",direction)
+			route.reverse()
 	# West return. Cover the full width of the cut and both turns,
 	# including the short climb between the two small footprints.
 	for side in [.2,.8]:

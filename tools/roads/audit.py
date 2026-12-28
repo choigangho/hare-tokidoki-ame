@@ -573,6 +573,21 @@ def check_market_bridge(by):
             floor=max(floor,road['rows'][j+1][2],road['rows'][j+2][2])
         if floor:assert min(r[i:i+2,2])-floor>2.1
     main=by['road70']
+    lane=by['camera-lane']
+    assert lane['nodes']==[by['w1463673882-2']['nodes'][1],main['nodes'][0]]
+    assert lane['steps']==4 and lane['layer']==0
+    for i,owner,j,k in [(1,by['road69:2'],7,6),(-2,main,5,6)]:
+        a,b=[owner['paving'][n] for n in (j,k)]
+        assert min(j,k) not in owner['paving_sides']
+        assert lane['rows'][i][3:7]==a[:2]+b[:2]
+        assert lane['side_heights'][i]==[a[2],b[2]]
+    passage=sh.union_all(bands(lane)[1:-1])
+    for i,face in enumerate(bands(stair)):
+        if i==len(r)-2:
+            assert (face & passage).equals(sh.Point(r[-1,5:7]))
+            assert lane['side_heights'][-2][0]==r[-1,2]
+        elif face.intersects(passage):
+            assert min(r[i:i+2,2])-max(row[2] for row in lane['rows'])>2.1
     polygon=sh.Polygon(np.array(main['paving'])[:,:2])
     assert main['paving'][4][:2]+main['paving'][5][:2]==stair['rows'][-1][3:7]
     for edge in (path,main):

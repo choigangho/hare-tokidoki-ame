@@ -56,7 +56,10 @@ def generate(cache,expand):
             put(f'road{i}',pts,r['w'],'찻길' if r['w']>4 else '', 'lanes_l2.road_cl')
     for r in net:
         key=r['id']
-        if key in ('LN099','LN100','LN101','LN094','LN049','LN005','LN015','LN035','LN030','LN031','LN116','LN137','LN018'):
+        if key in ('LN030','LN031','LN116'):
+            g.omit.append([key,'camera-lane 통합·계단 밑 낮은 부분은 서쪽 가게 앞 보행선으로 대체'])
+            continue
+        if key in ('LN099','LN100','LN101','LN094','LN049','LN005','LN015','LN035','LN137','LN018'):
             g.omit.append([key,{'LN094':'rail_lane','LN100':'gym_lane'}.get(key,'학교·육교·교차로 재구성에 포함')])
             continue
         for part in fragments((LineString(np.array(r['pts'])[:,:2])&west)-first):

@@ -82,3 +82,45 @@ def apron(edges):
     alley.update(rows=approach,shared_end=True)
     for edge in (east,alley):
         edge['source']+=' / N301 GSI 2201 market mouth estimated'
+
+
+def camera_lane(g,nodes):
+    """Ground passage west of the bridge, not the stair above it."""
+    by={e['id']:e for e in g.edges}
+    if 'bridge-s' not in by:return
+    avenue,market=by['road69:2'],by['road70']
+    start=by['w1463673882-2']['nodes'][1]
+    end=market['nodes'][0]
+    # camera_lane.BAYS: two drops by the avenue, then a shallow sill.
+    o=np.array([261.22,83.70])
+    u=np.array([2.51,-4.03])
+    u/=np.linalg.norm(u)
+    v=u[::-1]*[-1,1]
+    def cut(x,l,r,h,lip=0):
+        return section(o+x*u+l*v,o+x*u+r*v,h,lip)
+    def guide(index):
+        x,y,h=nodes[index]
+        return section([x,y]+.40*v,[x,y]-.40*v,h)
+    a,b=avenue['paving'][7],avenue['paving'][6]
+    avenue['paving_sides'].remove(6)
+    # Share the exact stair foot and split the plaza boundary at the shop.
+    ring=market['paving']
+    l=ring[5]
+    r=np.round(np.array(l)*.26+np.array(ring[6])*.74,3).tolist()
+    ring.insert(6,r)
+    market['paving_sides']=[1,3,6,7]
+    rows=[guide(start),section(a[:2],b[:2],(a[2]+b[2])/2),
+          cut(-.04,1.98,.17,3.65),cut(.23,1.93,.09,3.51,1),
+          cut(.61,1.88,.07,3.39,1),cut(1.58,1.78,.06,3.39),
+          cut(2.68,1.65,.06,3.45,1),cut(3.80,1.54,.06,3.45),
+          cut(4.72,1.43,.06,3.45),cut(4.94,1.41,-.08,3.45),
+          cut(5.18,1.38,-.46,3.45),cut(5.54,1.34,-.99,3.45),
+          cut(5.92,1.30,-1.24,3.45),cut(6.68,1.25,-1.42,3.36,1),
+          section(l[:2],r[:2],(l[2]+r[2])/2),guide(end)]
+    levels=[[q[2],q[2]] for q in rows]
+    levels[1]=[a[2],b[2]]
+    levels[-2]=[l[2],r[2]]
+    g.edges.append(dict(id='camera-lane',nodes=[start,end],rows=rows,
+                        side_heights=levels,layer=0,kind='계단',steps=4,
+                        shared_start=True,shared_end=True,keep_sections=True,
+                        estimated=True,source='field: camera_lane.BAYS + N290 / gap beside bridge estimated'))
