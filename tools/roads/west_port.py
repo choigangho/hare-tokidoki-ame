@@ -8,6 +8,43 @@ from field import section as s
 from survey import gsi, terrain
 
 
+def _drain_turn(rows):
+    """N276: stone toe and sheet metal drain diverge at the stair foot."""
+    from scipy.interpolate import CubicSpline, PchipInterpolator
+    # Invert N276 270/-25 using the stair eye and the local crest
+    # estimate. The projecting stone toe starts beside the pipe, while
+    # the gutter runs almost north of it and turns behind the scooter.
+    # Resume the mapped bend where the hedge masks the distant edges.
+    controls=np.array([
+        rows[1][3:7]+[rows[1][2]],
+        [63.55,80.49,63.51,81.674,31.432],
+        [63.48,80.63,63.37,81.646,31.44],
+        [63.40,80.736,63.24,81.635,31.45],
+        [63.19,80.80,63.02,81.627,31.479],
+        [62.92,80.88,62.72,81.632,31.51],
+        [62.47,80.99,62.55,81.66,31.524],
+        [61.70,81.18,61.85,81.82,31.451],
+        [61.14,81.32,61.38,81.97,31.38],
+        [60.49,81.64,60.91,82.21,31.30],
+        [59.81,82.21,60.41,82.89,31.235],
+        rows[19][3:7]+[rows[19][2]],
+        rows[20][3:7]+[rows[20][2]]])
+    axis=(controls[:,:2]+controls[:,2:4])/2
+    chain=np.r_[0,np.cumsum(np.linalg.norm(np.diff(axis,axis=0),axis=1))]
+    banks=CubicSpline(chain,controls[:,:4])
+    crest=PchipInterpolator(chain,controls[:,4])
+    for lo,hi in zip(chain[:-2],chain[1:-1]):
+        for t in np.linspace(lo,hi,max(3 if .2<lo<.6 else 2,int(np.ceil((hi-lo)/.22))),endpoint=False):
+            a,b=banks(t).reshape(2,2)
+            point=a+(.5-.075*max(0,1-t/.75)**2)*(b-a)
+            yield s(a,b,crest(t),center=point)
+    for row in rows[19:-2]:
+        a,b=np.array(row[3:5]),np.array(row[5:7])
+        blend=np.clip((row[1]-85)/6,0,1)
+        row[:2]=np.round((a+b)/2+blend*(row[:2]-(a+b)/2),4).tolist()
+        yield row
+
+
 def fit(g,nodes):
     by={e['id']:e for e in g.edges}
     if 'road31' not in by:return
@@ -90,6 +127,8 @@ def fit(g,nodes):
                  'N276 N281 / GSI 2201 / port_steps / drain and levels estimated',[0,2,4])
     arm(lane,0,[s([63.18,80.26],[63.27,81.70],31.464),
                 s([62.76,80.45],[62.94,81.79],31.505)]+lane['rows'][15:],lane['nodes'][1])
+    lane['rows'][1:-2]=list(_drain_turn(lane['rows']))
+    lane['source']+=" / N276 h270 projected stone toe and drain, crest estimated"
     cap(nodes,link,ring,2,[foot])
     # Spread the old 24.5 cm drop over the turn visible in N281.
     seam=toe['rows'][0]

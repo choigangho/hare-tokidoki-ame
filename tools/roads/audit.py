@@ -770,6 +770,19 @@ def check_forest(by):
         assert max(abs(320*(1+(33.05-z)/depth)-[y0,y1]))<8
     lower[1:,2]+=np.cumsum(lips)
     assert max(ramp_grades(lower))<.30
+    # Same eye as the stair. At photo bearing 270 the stone toe and
+    # drain can be read separately until the scooter hides the left edge.
+    turn=np.asarray(by['road32:1']['rows'])
+    guide=sh.LineString(turn[:,:2])
+    for col,marks in [(3,[315,292,270,247]),(5,[385,383,390,405])]:
+        bank=turn[1:-1,col:col+2]
+        assert guide.distance(sh.LineString(bank))>.30
+        uv=photo_pixels(turn[1:27,[col,col+1,2]],(64.38,81.16,33.05),271.5)
+        assert np.all(np.diff(uv[:,1])<0)
+        assert max(abs(np.interp([350,400,450,500],uv[::-1,1],uv[::-1,0])-marks))<6
+    travel=np.diff(turn[:-1,:2],axis=0)
+    assert max(abs(np.diff(np.unwrap(np.arctan2(travel[:,1],travel[:,0])))))<np.radians(15)
+    assert max(ramp_grades(turn[1:-1]))<.20
     assert by['road32:0']['rows'][0][:3]==by['road33']['rows'][0][:3]
     spur=np.array(by['road31']['rows'][1:])
     width=np.linalg.norm(spur[:,3:5]-spur[:,5:7],axis=1)
@@ -4577,6 +4590,7 @@ def ledger(d):
                 'w600003128':'N275 난간 뒤 B2250·B2254 사이 연결 미확인',
                 'w403807204':'N338 앞 B2403과 겹치는 부분은 별도 통로 미확인'})
     why.update({
+        'road32':'N276 돌담 발치와 배수로를 따라 남쪽으로 조정·옛 중심선 일부가 철판 담 쪽으로 벗어남',
         'LN112':'N118 돌담과 N109 흰 난간의 실제 연결에 따라 동쪽으로 옮김·서쪽 병행 통로 미확인',
         'w403822728':'N024·025에서 담과 생울타리 사이 LN083 포장으로 통합',
         'osm_403822728':'서쪽은 N024 타일 길 LN083으로 통합·x380에서 동쪽 길로 연결',
