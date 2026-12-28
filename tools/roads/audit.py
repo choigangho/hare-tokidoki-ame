@@ -1373,7 +1373,11 @@ def check_hill503(by):
     edges.extend([by['house461:east'],by['house461:cap']])
     assert by['house461:east']['nodes'][1]==link['nodes'][0]==spur['nodes'][0]
     assert link['nodes'][1]==south['nodes'][0]==climb['nodes'][0]
-    assert north['nodes'][1]==east['nodes'][0]==climb['nodes'][1]
+    below,spur530=by['osm_683812576.0:lower'],by['ridge530:spur']
+    assert north['nodes'][1]==below['nodes'][0]==spur530['nodes'][0]
+    assert below['nodes'][1]==east['nodes'][0]==climb['nodes'][1]
+    assert spur530['rows'][-1][3:7]==[527.027,428.249,526.039,428.485]
+    edges.extend([below,spur530])
     assert spur['rows'][-1][:3]==[489.105,386.315,39.04]
     through=by['house461:east']
     assert set(through['nodes'])&set(spur['nodes'])=={spur['nodes'][0]}
@@ -3272,7 +3276,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==307
+    assert len(patches)==308 and 'junction' in by_id['osm_683812576.0:lower']
     # Harbour junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -3426,6 +3430,7 @@ def check(d):
         expected["osm_123166752.0:1"]=3
         expected["osm_679798404.0"]=3
         expected["osm_683812576.0"]=3
+        expected["osm_683812576.0:lower"]=3
         expected.update({k:3 for k in ("osm_123167254.0:4","osm_123167254.0:5")})
         expected.update({k:3 for k in ("hill503:blind","osm_403817510.0:0","osm_403817510.0:1")})
         expected.update({f"osm_403817511.0:{i}":3 for i in (4,5,6)})
@@ -3666,6 +3671,7 @@ def ledger(d):
         'w403822728':'N024·025에서 담과 생울타리 사이 LN083 포장으로 통합',
         'osm_403822728':'서쪽은 N024 타일 길 LN083으로 통합·x380에서 동쪽 길로 연결',
         'w307858891':'N025 북쪽 부분은 LN057로 통합·상단 폭은 추정',
+        'osm_683812576':'지리원 2221 안쪽 계단을 따라 보정·서쪽 막다른 갈래는 ridge530:spur로 연결',
         'osm_425895873':'F074·071 타일 턱과 담 사이 포장으로 이동·지도 중심선에 별도 길 미확인',
         'osm_308680085':'F130 철문 뒤는 건물과 비탈 사이 높은 대지를 따라 이동·F090 접속과 계단 및 출입 가능 여부 추정',
         'osm_683812140':'서쪽 집 앞 세 갈래와 위쪽 계단을 지리원 2221과 2711에 맞춰 연결·직선 지름길 미확인',

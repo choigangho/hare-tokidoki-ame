@@ -104,3 +104,40 @@ def fit(g,nodes):
     landing(nodes,a,[[528.24,482.85],[525.97,483.47],[525.22,484.69],
                      [525.83,485.44],[529.63,487.81],[529.95,487.44],[529.09,483.50]],
             [(south,0),(west,3),(east,5)])
+    west_spur(g,nodes,south)
+
+
+def west_spur(g,nodes,upper):
+    """A short closed 2221 return on the west side of the long flight."""
+    def point(x,y,z):
+        n=g.node([x,y],z)[0]
+        assert n==len(nodes)
+        nodes.append([x,y,z])
+        return n
+
+    joint=point(528.86,432.19,51.062)
+    end=point(526.533,428.367,52.18)
+    rows=upper['rows']
+    first=next(i for i,r in enumerate(rows) if r[1]<433.3)
+    after=next(i for i,r in enumerate(rows) if r[1]<431.6 and r[7])
+    assert rows[first-1][2]==rows[after-1][2]==51.062
+    lower=dict(id='osm_683812576.0:lower',nodes=[joint,upper['nodes'][1]],kind='계단',
+               layer=0,keep_sections=True,shared_end=upper.pop('shared_end'),
+               end_mouth=upper.pop('end_mouth'))
+    set_rows(lower,rows[after:],'GSI 2221 + DEM1 lower hillside / risers estimated')
+    upper.update(rows=rows[:first],steps=sum(r[7] for r in rows[:first]))
+    upper['nodes'][1]=joint
+
+    # DEM1 rises away from the stair landing, levelling at the cap.
+    # Stop at the cross-cut; there is no edge pair to the next street.
+    spur=dict(id='ridge530:spur',nodes=[joint,end],kind='계단',layer=0,keep_sections=True)
+    tread=flight([(528.02,431.40,527.41,431.85,51.062),
+                  (527.66,430.67,526.72,430.69,51.56),
+                  (527.34,429.71,526.40,429.80,52.04),
+                  (527.15,428.96,526.17,429.17,52.18)],[0,3,6,7])
+    set_rows(spur,tread+[section([527.027,428.249],[526.039,428.485],52.18)],
+             'GSI 2221 closed cap / DEM1, access and steps estimated')
+    g.edges.extend([lower,spur])
+    landing(nodes,joint,[[527.968,432.80],[529.702,432.946],
+                         [529.925,431.685],[528.02,431.40],[527.41,431.85]],
+            [(lower,2),(upper,0),(spur,3)])
