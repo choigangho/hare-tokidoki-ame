@@ -1351,6 +1351,16 @@ def check_lane413(by):
     assert len(low)==4 and np.linalg.norm(low[-1,:2]-low[-2,:2])>1.25
     clear=np.linalg.norm(low[:,3:5]-low[:,5:7],axis=1)
     assert np.all((clear>.70)&(clear<.85))
+    # F084 h000. Use both edges of each visible face. The drop
+    # between consecutive cuts also includes the sloping concrete.
+    marks=np.array([[303,306],[313,316],[326,329],[343,346],
+                    [365,371],[392,396],[428,433],[529,545]])
+    indices=np.flatnonzero(stairs[:,7])[-len(marks):]
+    yaw=np.radians(-9)
+    depth=(stairs[indices,:2]-[400.88,280.65]) @ [np.sin(yaw),np.cos(yaw)]
+    heights=np.asarray(hill['riser_m'])[indices]
+    levels=stairs[indices,2,None]+heights[:,None]*[1,0]
+    assert np.max(abs(320+320*(32.94-levels)/depth[:,None]-marks))<3
     assert not link['steps'] and not any(r[7] for r in hill['rows'] if r[1]<280)
     throat=stairs[:-1][stairs[:-1,1]<273]
     assert len(throat)>15 and max(ramp_grades(throat))<.35
