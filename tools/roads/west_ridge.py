@@ -105,6 +105,17 @@ def lookout(g,nodes):
         section([34.25,142.73],[32,142.73],47.36,1),
         section([34.58,142.30],[32.01,142.30],47.18,1),
         section([34.58,142.23],[32.01,142.23],47.18)]
+    # The mapped route cuts diagonally across the two lookout steps.
+    # Keep west_view noses intact and turn into the actual upper lip.
+    from east_elbows import follow_bend
+    from rail_entry import spread_rise
+    follow_bend(approach[34:46])
+    # Grade the incoming descent by the short inside run. Negate levels
+    # so spread_rise sees a rise without changing the mesh diagonal.
+    descent=[[r[0],r[1],-r[2],*r[3:]] for r in approach[34:44]]
+    spread_rise(descent,0,len(descent)-1,.15)
+    for r,h in zip(approach[34:44],descent,strict=True):
+        r[2]=-h[2]
     cap(nodes,ridge,rim,5,approach)
     ridge['source']+=' / west_view.TREADS'
     ridge['kind']='계단'

@@ -136,6 +136,13 @@ def hillside(climb,upper,cap,nodes,start,lane):
              'GSI 2221 + west_lane apron, west end estimated')
     cap['shared_start']=True
     tail=upper['rows'][:-3]
+    # At the western stair the two 2221 banks bend at different
+    # longitudes. The old last noses extended south of both limits.
+    for r in tail[9:]:
+        a,b=r[3],r[5]
+        r[4]=round(float(np.interp(a,[3.72,8.66,12.99],[159.4,158.59,156.42])),3)
+        r[6]=round(float(np.interp(b,[1.73,8.77,11.99],[160.97,159.94,158.26])),3)
+        r[:2]=section(r[3:5],r[5:7],r[2])[:2]
     tail.extend([section((6.42,158.94),(6.32,160.26),45.57,1),
                  section((5.33,159.11),(5.26,160.45),45.57),
                  section((4.16,159.15),(4.16,159.79),45.57)])

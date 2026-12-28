@@ -551,6 +551,12 @@ def check_gate(by):
     for key in ['front','LN062:west','LN062']:
         assert not by[key]['steps']
     assert by['front']['rows'][-1][:3]==by['LN062:west']['rows'][-1][:3]
+    front=np.asarray(by['front']['rows'][1:])
+    width=np.linalg.norm(front[:,3:5]-front[:,5:7],axis=1)
+    assert width[-1]-width[3]>.35
+    for col,limit in [(0,5),(5,18)]:
+        v=np.diff(front[:,col:col+2],axis=0)
+        assert max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(limit)
     for r in by['LN062']['rows'][1:8]:
         assert np.linalg.norm(np.subtract(r[3:5],r[5:7]))>.94
     patches=[]
@@ -4030,6 +4036,14 @@ def check(d):
     joined=sh.union_all(coast)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(coast))-joined.area)<1e-6
+    west=np.asarray(by_id['LN146:0']['rows'][9:17])
+    assert max(abs(west[:,4]-np.interp(west[:,3],[3.72,8.66,12.99],[159.4,158.59,156.42])))<.002
+    assert max(abs(west[:,6]-np.interp(west[:,5],[1.73,8.77,11.99],[160.97,159.94,158.26])))<.002
+    eastern=np.asarray(by_id['LN146:1']['rows'][34:46])
+    assert max(ramp_grades(eastern[:-2]))<.151
+    assert np.allclose(eastern[-2:,[2,3,4]],[[47.36,34.25,142.73],[47.18,34.58,142.30]])
+    v=np.diff(eastern[:,:2],axis=0)
+    assert max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(6)
     assert by_id['LN124']['steps']==25 and by_id['LN146:1']['steps']==2
     assert by_id['LN012']['steps']==6 and by_id['LN064']['rows'][7][2]==46.54
     climb=np.array(by_id['LN064']['rows'])

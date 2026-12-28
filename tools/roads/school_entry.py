@@ -67,7 +67,17 @@ def entry(g):
     # plaza. Rejoin at a full cross section before the house entrance.
     mid=lane(5.4)
     stop=g.node(mid[:2],mid[2])[0]
-    arm(front,2,[lane(s) for s in [-.5,0,1.5,2.9,3.16,4.2]]+[mid],stop)
+    # N096: the apron recedes on the house side only. Round the ends
+    # of that opening without following its midpoint into the doorway.
+    from east_elbows import follow_bend
+    reveal=[lane(s) for s in [-.5,0,1.5,2.7]]
+    for u in np.linspace(0,1,13):
+        d=.63-.41*u*u*(3-2*u)
+        r=lane(2.78+.54*u)
+        r[5:7]=xy(2.78+.54*u,d)
+        reveal.append(r)
+    arm(front,2,reveal+[lane(4.2),mid],stop)
+    follow_bend(front['rows'][1:])
 
     # Six steps hug the stone bank and end at a gate. The lower bypass
     # continues towards N086 at grade, separated by a 16 cm curb.
