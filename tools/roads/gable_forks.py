@@ -1,4 +1,5 @@
 """N118 stone corner and the two landings beyond the N073 fence."""
+import numpy as np
 from arcade_end import junction,reverse
 from east_switchback import relocate
 from east_passage import cap
@@ -43,7 +44,22 @@ def fit(g,nodes):
         s([318.81,166.75],[319.94,166.20],16.27),
         s([318.84,166.99],[320.08,166.71],16.29)]
     cap(nodes,stairs,ring,7,rows)
-    set_rows(road,road['rows'],'N097 + GSI 2221 / N118 crest transition estimated')
+    # N097 h180/h225: the south margin has its own stair. Fit the
+    # visible nosings along that bank, leaving the wall-side ramp intact.
+    rows=road['rows']
+    bank=np.array(rows[1:11])[:,3:5]
+    stations=[1.139,2.065,2.922,3.850,4.884,5.714,6.965,8.350]
+    levels=[13.297,13.452,13.600,13.734,13.862,13.993,14.122,14.252]
+    for i,(t,h) in enumerate(zip(stations,levels,strict=True),2):
+        a=[np.interp(t,np.arange(len(bank)),v) for v in bank.T]
+        rows[i]=s(a,rows[i][5:7],h,1)
+    # N097 h225: the dividing edge narrows toward the top. The first
+    # three widths are extrapolated below the lower edge of the photo.
+    widths=[1.29,1.32,1.34,1.335,1.235,1.10,.985,.835,.75]
+    ramp=[round(float(1-w/np.linalg.norm(np.subtract(r[3:5],r[5:7]))),5)
+          for w,r in zip(widths,rows[1:10],strict=True)]
+    set_rows(road,rows,'N097 south stair and north ramp + GSI 2221 / N118 crest, heights estimated')
+    road.update(kind='계단',paved_strip=dict(first=2,last=9,side='right',fractions=ramp))
     set_rows(stairs,stairs['rows'],'upper_lane.py + N118 / turning landing estimated')
 
     # N073 h045 and h270: the fenced return on the west is opposite

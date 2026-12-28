@@ -43,6 +43,13 @@ def entry(g):
     # Bisect the turn from the forecourt into the first two risers.
     stairs['rows'][1][:2]=[279.215,182.430]
     arm(south,4,[reverse(r) for r in lower[::-1]],south['nodes'][0])
+    # N103: the fence turns tightly inside a continuous downhill road.
+    # Follow its shortened run, reserving the old level at both ends.
+    rows=south['rows'][1:11]
+    left=np.array(rows)[:,3:5]
+    run=np.cumsum(np.linalg.norm(np.diff(left,axis=0),axis=1))
+    for row,d in zip(rows[1:-1],run[:-1],strict=True):
+        row[2]=round(float(rows[0][2]+(rows[-1][2]-rows[0][2])*d/run[-1]),3)
     front.update(kind="비탈",steps=0)
     # Turn the former diagonal connector into the east mouth of the
     # plaza. Rejoin at a full cross section before the house entrance.

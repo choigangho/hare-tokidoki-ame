@@ -2645,6 +2645,19 @@ def check(d):
     rest=mirror[(mirror[:,1]>249.9)&(mirror[:,1]<250.4)]
     assert len(rest)==2 and not rest[:,7].any() and np.ptp(rest[:,2])<.06
     assert by_id['LN004']['rows'][13][2]==by_id['LN004']['rows'][14][2]==26.43
+    assert max(ramp_grades(by_id['LN051']['rows'][1:11]))<.20
+    side=by_id['LN048']
+    strip=side['paved_strip']
+    assert (strip['side'],strip['first'],strip['last'])==('right',2,9)
+    ramp=np.array(side['rows'][1:10])
+    assert np.all(ramp[1:,7]==1) and max(np.diff(ramp[:,2]))<.17
+    nose=ramp[:,3:5].copy()
+    ramp[:,3:5]=ramp[:,5:7]+(nose-ramp[:,5:7])*np.array(strip['fractions'])[:,None]
+    widths97=np.linalg.norm(nose-ramp[:,3:5],axis=1)
+    assert widths97[1]>1.2 and .70<widths97[-1]<.80
+    assert np.all(np.diff(widths97[2:])<0)
+    assert max(ramp_grades(ramp))<.40
+    assert min(np.linalg.norm(np.diff(ramp[:,3:5],axis=0),axis=1))>.35
     for key,start,end,limit in [('road41',1,9,.39),('road41',44,71,.32),('road43',1,10,.30)]:
         cuts=by_id[key]['rows'][start:end+1]
         assert np.all(np.diff(np.array(cuts)[:,2])>=0)
