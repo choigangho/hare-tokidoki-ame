@@ -215,6 +215,7 @@ def saddle(g,nodes):
     # Descending toward the landing: left is the NE margin.
     for r in high:r[3:7]=r[5:7]+r[3:5]
     arm(last,2,high+[reverse(pad)],midpoint)
+    g.mark_paired_margins(last['rows'][2:-1])
     last['flush_end']=True
     # West fork follows the north corner of EPB_0037.
     arm(alley,4,[section((546.14,548.08),(545.12,548.89),75.00,1),

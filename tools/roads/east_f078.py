@@ -31,6 +31,8 @@ def fit(g,nodes,cache,houses):
 
     # The west fence by the bell and the east hedge are not parallel.
     # Tie both corners to the full width of the existing flight.
+    # Only the paired 2221 margins are measured. The risers remain estimates.
+    g.mark_paired_margins(flight['rows'][2:-1])
     lip=flight['rows'][0]
     assert lip[:3]==nodes[b]
     put(court,[

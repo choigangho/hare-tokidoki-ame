@@ -3121,6 +3121,12 @@ def check(d):
         assert len(ends)==2 and ends[0]&ends[1]
     print('total metres',round(sum(l.length for l in lines)))
     print('estimated edges',sum(e['estimated'] for e in roads))
+    # A surveyed cross section does not establish the elevation or
+    # count of the risers. Never promote the entire edge on that basis.
+    for name,paired in [('osm_307662550.0',21),('osm_234829112.0:0',8),
+                        ('osm_680068777.0',7)]:
+        e=by_id[name]
+        assert e['estimated'] and sum(not r[8] for r in e['rows'])>=paired,name
     print('eastern width resurvey')
     region=survey_region()
     omitted={key.split('.')[0] for key,reason in d['excluded'] if reason.strip()}
