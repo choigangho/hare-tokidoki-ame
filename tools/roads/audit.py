@@ -48,6 +48,29 @@ def ramp_grades(rows):
     return np.maximum(grade(a,b,c,dz),grade(c,d,a,-dz))
 
 
+def check_strip_faces(edge):
+    """Reconstruct both triangles of each side ramp in roads.gd order."""
+    strip=edge['paved_strip']
+    cuts=np.array(edge['rows'][strip['first']-1:strip['last']+1])
+    ratio=np.asarray(strip.get('fractions',[strip.get('fraction')]*len(cuts)))[:,None]
+    for side,i,j in [('left',3,5),('right',5,3)]:
+        if strip['side'] not in (side,'both'):
+            continue
+        ramp=cuts.copy()
+        outer=cuts[:,i:i+2]
+        ramp[:,j:j+2]=outer+ratio*(cuts[:,j:j+2]-outer)
+        left,right=ramp[:,3:5],ramp[:,5:7]
+        cross=right-left
+        for span,run in [(cross[:-1],np.diff(right,axis=0)),(cross[1:],np.diff(left,axis=0))]:
+            area=span[:,0]*run[:,1]-span[:,1]*run[:,0]
+            assert np.all(area>0),(edge['id'],side,'fold',area.argmin())
+        grades=ramp_grades(ramp)
+        assert max(grades)<1,(edge['id'],side,grades.argmax(),max(grades))
+        if edge['id']=='school-stair':
+            # The concrete apron follows the same pitch as the 28 steps.
+            assert np.max(abs(grades-.1875/.32))<.003
+
+
 def check_boulevard(by):
     keys={'osm_62102346.0:12','osm_62102346.0:15'}
     panels=[sh.Polygon(np.array(by[k]['paving'])[:,:2]) for k in keys]
@@ -4128,6 +4151,8 @@ def check(d):
             assert not e['layer'] and not e.get('paved_strip')
         r=np.array(e['rows'])
         strip=e.get('paved_strip',{})
+        if strip:
+            check_strip_faces(e)
         if 'fractions' in strip:
             assert 'fraction' not in strip
             assert 1<=strip['first']<=strip['last']<len(r)

@@ -14,7 +14,7 @@ def entry(g):
     src='N103/107 school_front + N096/091 shrine_lane (estimated ties)'
     # The stair is stone across 4.80 m. Extend only the left margin for
     # the adjacent concrete plane. Do not move the measured stone nosings.
-    school=constants('school_front',{'SIDE','LEFT','SLOPE','RIGHT','COUNT'})
+    school=constants('school_front',{'SIDE','UP','RUN','LEFT','SLOPE','RIGHT','COUNT'})
     width=school['LEFT']-school['SLOPE']
     for r in stairs['rows']:
         r[3:5]=(np.array(r[3:5])-width*np.array(school['SIDE'])).tolist()
@@ -32,16 +32,24 @@ def entry(g):
         lo=max(.22 if 0<s<10 else -.7,np.interp(s,side['SIDE_S'],side['SOUTH']))
         hi=np.interp(s,side['SIDE_S'],side['NORTH'])
         return section(xy(s,hi),xy(s,lo),level(s))
-    lip=stairs['rows'][0]
+    # The old 15cm guide in front of the first nose made the concrete
+    # strip climb a full rise in less than half a tread. Start it one
+    # pitch below that nose. Leave every stone and the upper court fixed.
+    up=np.asarray(school['UP'])
+    nose=stairs['rows'][1]
+    lip=[np.round(nose[i:i+2]-school['RUN']*up,3).tolist() for i in (3,5)]
     mouth=lane(-1.45)
     lower=[r for r in south['rows'] if r[1]<179.42]
     foot=reverse(lower.pop())
-    ring=[np.round(lip[3:5],3).tolist(),np.round(lip[5:7],3).tolist(),mouth[3:5],mouth[5:7],foot[3:5],foot[5:7],[277.86,181.57]]
+    # N103 h270: paving extends around the post to the school fence.
+    ring=[*lip,mouth[3:5],mouth[5:7],foot[3:5],foot[5:7],
+          [278.37,180.35],[278.11,180.93],[277.91,181.13],
+          [277.55,181.14],[276.39,180.78],[275.81,180.56]]
     arm=junction(g,(280.54,182.26,18.85),ring,src,[0,2,4])
     arm(stairs,0,stairs['rows'][1:],stairs['nodes'][1])
     # Aim at the stone steps, not the midpoint of stone + concrete.
     # Bisect the turn from the forecourt into the first two risers.
-    stairs['rows'][1][:2]=[279.215,182.430]
+    stairs['rows'][1][:2]=np.round(nose[:2]-school['RUN']*up,3).tolist()
     arm(south,4,[reverse(r) for r in lower[::-1]],south['nodes'][0])
     # N103: the fence turns tightly inside a continuous downhill road.
     # Follow its shortened run, reserving the old level at both ends.
