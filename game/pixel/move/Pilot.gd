@@ -132,7 +132,7 @@ func tick(delta: float) -> void:
 			var way := Vector3(sin(a),0,cos(a)); f.state = "free"; f.duel = {}
 			f.position = n.position+way*n.Bout.value(n.Bout.said(name).gap,0.); f.yaw = a+PI
 			n.yaw = a+deg_to_rad(n.Bout.value(n.Bout.said(name).yaw,0.))
-			n.Bout.new().begin(game,f,name); next(); return
+			game.staged = true; n.Bout.new().begin(game,f,name); next(); return
 		if w=="old": game.nagi.calm = false; next(); continue
 		if w=="win" or w=="calm":
 			if extra(w): continue

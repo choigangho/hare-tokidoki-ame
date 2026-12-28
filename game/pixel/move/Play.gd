@@ -17,6 +17,7 @@ var next_turn := 1.
 var fighting := false
 var riding := false
 var clock := 0.
+var staged := false          # 놀이 대본이 자리를 정한 장면
 var slow := 1.              # 느린 순간
 var slow_for := 0.
 var frozen := 0.
@@ -374,7 +375,8 @@ func landed(f: Node3D,hard: float) -> void:
 
 func crashed(f: Node3D,n: Vector3,v: float) -> void:
 	var at: Vector3 = f.position+Vector3(0,.9,0)-n*.3
-	fx.crack(at,2.2,n); fx.dust(at,14,2.4,.7); fx.burst(at,n,16,6.,Color("a89a8c"),.8,.06)
+	if yard.solid(f.position-n*.6): fx.crack(at,2.2,n); fx.burst(at,n,16,6.,Color("a89a8c"),.8,.06)      # 보이지 않는 경계나 바다 쪽에는 금이 가지 않는다
+	fx.dust(at,14,2.4,.7)
 	shake(.5); sound("slam",at,-1.,1.25)
 
 func slammed(at: Vector3,_n: Node3D,f: Node3D) -> void:

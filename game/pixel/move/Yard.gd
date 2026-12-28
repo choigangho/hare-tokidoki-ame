@@ -233,11 +233,28 @@ func roads() -> void:
 			n.position = Vector3(x,(y+y2)*.5+.6,z+1.6); n.rotation.x = atan2(y-y2,3.2)
 			wall(x-.12,z,x+.12,z+3.2,y+.9,y2-.5)
 
+## 정해 둔 눈으로 찍는 동안 눈과 사람 사이에 끼는 가로등은 감춘다
+var lamps: Array = []
+func clear(eye: Vector3,at: Vector3,on: bool) -> void:
+	for l: Array in lamps:
+		var show := true
+		if on:
+			var a := Vector2(eye.x,eye.z); var q := Geometry2D.get_closest_point_to_segment(l[0],a,Vector2(at.x,at.z))
+			show = q.distance_to(l[0])>.75
+		for m: Node3D in l[1]: m.visible = show
+
+## 눈에 보이는 높은 벽인가
+func solid(p: Vector3) -> bool:
+	for w in walls:
+		if w.on and w not in gates and w.top-p.y>1.2 and (w.rect as Rect2).grow(.35).has_point(Vector2(p.x,p.z)): return true
+	return false
+
 func lamp(at: Vector3,turn: float) -> void:
-	block(at+Vector3(0,2.6,0),Vector3(.13,5.2,.13),"77716e")
-	var out := Vector3(sin(turn),0,cos(turn))
-	block(at+Vector3(0,5.15,0)+out*.7,Vector3(.09,.09,1.5),"77716e",turn)
-	block(at+Vector3(0,5.05,0)+out*1.35,Vector3(.26,.1,.5),"ffe9b8",turn)
+	var out := Vector3(sin(turn),0,cos(turn)); var parts := []
+	for v: Array in [[at+Vector3(0,2.6,0),Vector3(.13,5.2,.13),"77716e"],[at+Vector3(0,5.15,0)+out*.7,Vector3(.09,.09,1.5),"77716e"],[at+Vector3(0,5.05,0)+out*1.35,Vector3(.26,.1,.5),"ffe9b8"]]:
+		var m := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = v[1]; m.mesh = b; m.material_override = color(v[2],.9,1.2 if v[2]=="ffe9b8" else 0.)
+		m.transform = Transform3D(Basis(Vector3.UP,turn),v[0]); add_child(m); parts.append(m)
+	lamps.append([Vector2(at.x,at.z),parts])
 
 func shop(x0: float,x1: float,north: bool,high: float,name: String,door := INF,wide := 1.4,deep := 6.) -> void:
 	var z := -5.6 if north else 5.6

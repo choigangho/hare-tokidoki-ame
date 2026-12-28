@@ -143,6 +143,10 @@ func begin(g: Node3D,foe: Node3D,what: String,from := 0.) -> void:
 	var u := f.position-n.position; u.y = 0.
 	axis = u.normalized() if u.length()>.05 else n.ahead()
 	gap0 = clampf(u.length(),.7,3.4)-value(s.gap,t)*wide(); at = n.position-axis*value(s.walk,t)
+	var lit: float = Acts.LIT.get(what,0.)      # 화면이 바뀌는 순간이라, 노을이 비추는 마을 쪽을 배경으로 두 사람을 돌려 세워도 모른다
+	if lit!=0. and from==float(s.get("start",0.)) and n.position.z>54. and not game.staged:
+		var to := Vector3(lit,0,0); var there := n.position+to*u.length()
+		if game.yard.push(there,.4)[1]==Vector3.ZERO and game.yard.push(n.position-Vector3(0,0,-1)*2.8,.2)[1]==Vector3.ZERO: axis = to; at = n.position-axis*value(s.walk,t); n.yaw = atan2(axis.x,axis.z)+deg_to_rad(value(s.yaw,t))
 	yaw0 = angle_difference(atan2(axis.x,axis.z)+deg_to_rad(value(s.yaw,t)),n.yaw)
 	side = axis.cross(Vector3.UP); if side.dot(g.cam.position-n.position)<0.: side = -side
 	left = Vector3.UP.cross(axis)

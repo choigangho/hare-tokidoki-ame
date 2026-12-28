@@ -35,8 +35,9 @@ func tick(slow: float,delta: float) -> void:
 		if s.t>=s.life:
 			shots.pop_front()
 			if shots.is_empty(): back = .55; from = transform; from_fov = fov
-		tremble()
+		tremble(); game.yard.clear(position,said[1],true)
 		return
+	game.yard.clear(position,focus,false)
 	if game.first and game.riding:
 		var s: Node3D = game.scooter
 		var b0: Basis = s.global_basis*Basis(Vector3.BACK,-s.lean*.55)
