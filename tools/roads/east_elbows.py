@@ -121,6 +121,22 @@ def stone_banks(edges):
     sightline(by['osm_308828080.0:0'][51:60])  # ridge descent
     sightline(by['osm_403822731.0:0'][1:19])   # tunnel approach
     sightline(by['osm_403817512.0'][25:39])    # west gate
+    # North entrance across the railway square: enter slightly toward
+    # the southeast half of the skew cut before joining the wall.
+    alley=by['gsi_rdcl_211.0:1']
+    lip=alley[1]
+    lip[:2]=(.66*np.array(lip[3:5])+.34*np.array(lip[5:7])).round(4).tolist()
+    follow_bend(alley[:7])
+    # Straight 2201 reach to the south lot. At the west entrance the
+    # facade steps back, while the opposite kerb remains continuous.
+    sightline(alley[180:226])
+    follow_bend(by['osm_123166752.0:1'][6:20])
+    # Stay clear of the inside wall up to the portal landing. Its last
+    # 14 cm rise had been concentrated on a single short strip.
+    from rail_entry import spread_rise
+    portal=by['osm_599997417.0:0']
+    follow_bend(portal[78:98])
+    spread_rise(portal,89,96,.136)
     # 2221 passes between the buildings. The square notch at x673
     # opens to the side and must not deflect the entire walking line.
     rows=road['rows']

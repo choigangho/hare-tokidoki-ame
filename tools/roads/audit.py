@@ -1797,6 +1797,10 @@ def check_hill503(by):
 
 def check_east_elbows(by):
     for key,start,stop,limit in (
+        ('gsi_rdcl_211.0:1',0,9,10),
+        ('gsi_rdcl_211.0:1',179,227,4),
+        ('osm_123166752.0:1',6,20,6),
+        ('osm_599997417.0:0',78,98,8),
         ('osm_308828080.0:0',50,61,4),
         ('osm_403822731.0:0',0,20,5),
         ('osm_403817512.0',24,40,5),
@@ -1817,6 +1821,7 @@ def check_east_elbows(by):
     assert max(ramp_grades(by['osm_234829114.0']['rows'][1:12]))<.24
     rail=by['osm_599997417.0:0']['rows']
     k=next(i for i,r in enumerate(rail) if r[:2]==[802.313,581.493])
+    assert max(ramp_grades(rail[89:97]))<.14
     assert max(ramp_grades(rail[k-4:k+21]))<.15
     landing=by['ridge29:west']
     rim=np.asarray(landing['paving'])
@@ -2270,6 +2275,17 @@ def check_market_square(d):
 
 def check_quay(roads):
     by={e["id"]:e for e in roads}
+    # The passage narrows to 1.13 m. The guide should reach the middle
+    # of the mouth, with no sideways step on entering the wider street.
+    north,south,side=[np.array(by['osm_890077'+k]['rows'])
+                      for k in ('583.0:1','583.0:2','584.0')]
+    assert np.array_equal(north[-1,:3],side[-1,:3])
+    assert np.array_equal(north[-1,:3],south[0,:3])
+    for route in (np.vstack([north[1:],south[1:]]),side):
+        d=np.diff(route[:,:2],axis=0)
+        assert max(abs(np.diff(np.unwrap(np.arctan2(d[:,1],d[:,0])))))<np.radians(4)
+    assert np.min(np.linalg.norm(side[1:-1,3:7].reshape(-1,2,2)
+                                 -side[1:-1,None,:2],axis=2))>.55
     for key in ("611.0","615.0","616.0"):
         e=by["osm_890077"+key]
         assert e["estimated"] and not e["steps"] and min(r[2] for r in e["rows"])>2.3

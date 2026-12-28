@@ -260,6 +260,12 @@ def eastern(g,nodes):
     path('583.0:2',[paired((68.49,20.12),(61.00,20.12),2.21),
                     paired((69.25,15.42),(61.31,15.42),2.22),
                     paired((69.94,11.17),(61.55,11.17),2.22)])
+    # Intersection of the 2201 carriageway midline with the narrow
+    # passage axis. The old OSM point was 92 cm toward the east kerb.
+    move(by['583.0:2']['nodes'][0],64.1815,25.0795)
+    for key in ('583.0:1','584.0'):
+        for row in by[key]['rows'][2:]:
+            row[:2]=np.mean([row[3:5],row[5:7]],axis=0).round(4).tolist()
     fork(by['583.0:2']['nodes'][0],
          [(67.93,23.60),(60.84,23.62),(60.55,26.89),(67.31,26.90),
           (67.43,26.16),(67.69,25.06)],
