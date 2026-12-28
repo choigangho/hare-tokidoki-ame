@@ -1458,6 +1458,19 @@ func run() -> void:
 				fails += 1
 				print("PASSAGE BLOCK ",direction," ",side)
 			passage.reverse()
+	# N058/059 cross the sand on both sides without cutting through the bed.
+	for yard in [
+		PackedVector3Array([Vector3(271.2,25.29,-205.2),Vector3(263,25.29,-205.7),
+			Vector3(265,25.29,-208.2),Vector3(266.11,25.29,-209.66),Vector3(264.815,25.25,-211.105)]),
+		PackedVector3Array([Vector3(272,25.29,-207),Vector3(275.9,25.29,-207.8),
+			Vector3(276.1,25.29,-205.3),Vector3(271.2,25.29,-205.2)])
+	]:
+		for direction in 2:
+			turns += 1
+			if not walk_path(yard):
+				fails += 1
+				print("SHRINE YARD BLOCK ",yard[0])
+			yard.reverse()
 	# F103 turns from both the temple stairs and the south terrace.
 	for from_above in [false,true]:
 		var path_edge: Dictionary = by_id["osm_307662550.0" if from_above else "osm_307662526.0"]

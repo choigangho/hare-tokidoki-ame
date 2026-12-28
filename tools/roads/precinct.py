@@ -20,12 +20,18 @@ def precinct(g):
     joint=g.node(origin[:2],origin[2])[0]
     top=gate['rows'][-1]
     offset=np.array([-.3481,.9375])*1.60
-    ring=[(267.04,207.84),(267.91,208.95),(269.57,207.75),
-          (270.97,207.53),(271.72,208.99),(273.04,208.08),
-          (272.84,206.50),(273.26,205.78),
+    # N058/059: visitors can cross the sand between the stone paths.
+    # Leave the bed north of the fork and the two planted corners out.
+    ring=[(265.62,209.24),(266.60,210.08),(267.32,209.48),(268.12,208.76),
+          (269.57,207.75),(270.97,207.53),(271.72,208.99),(273.04,208.08),
+          (273.91,208.58),(274.92,209.06),(275.84,209.19),(276.64,208.93),
+          (276.83,208.32),(276.86,206.07),(276.71,205.05),(275.96,204.63),
+          (274.95,204.54),
           tuple(np.array(top[5:7])+offset),tuple(np.array(top[3:5])+offset),
-          (267.11,203.42),(266.21,203.65),(265.62,204.03),(265.32,204.50),
-          (265.17,205.29),(265.27,205.94),(265.54,206.43),(266.14,207.04)]
+          (267.62,202.55),(266.83,202.01),(265.99,201.97),(264.72,202.71),
+          (263.05,203.78),(262.38,204.41),(262.04,205.23),(262.19,206.31),
+          (262.70,207.36),(263.16,208.24),(263.70,208.80),(264.41,209.01)]
+    mouths=[0,6,17]
     ring=np.round(ring,3).tolist()
     source='field: N059/058/056 + ShrineYard.WAYS; court outline and grade estimated'
 
@@ -39,14 +45,12 @@ def precinct(g):
                  source=source,estimated=True,steps=0)
         return e
 
-    link=arm('w680493171-0',8,[top[:3]+top[5:7]+top[3:5]+[0,0]],gate['nodes'][1])
-    link.update(junction=ring,open_sides=[0,4,8])
+    link=arm('w680493171-0',mouths[2],[top[:3]+top[5:7]+top[3:5]+[0,0]],gate['nodes'][1])
+    link.update(junction=ring,open_sides=mouths)
     # Left branch to the steps of the western hall. Approach the original
     # OSM endpoint only after the last planted border.
     west=by['w680493170-0:0']
-    arm(west['id'],0,[
-        section((266.30,208.44),(267.29,209.40),25.254),
-        section((265.62,209.24),(266.60,210.08),25.224),
+    arm(west['id'],mouths[0],[
         section((264.32,210.65),(265.31,211.56),25.25),
         section((263.38,211.82),(264.49,212.58),25.303),
         section((262.81,212.65),(264.02,213.04),25.343),
@@ -60,7 +64,7 @@ def precinct(g):
         ((272.87,209.87),(273.64,208.80),25.227),
     ]]
     stop=g.node(rows[-1][:2],rows[-1][2])[0]
-    arm(east['id'],4,rows,stop)
+    arm(east['id'],mouths[1],rows,stop)
     paving(g,by,rows[-1])
     forecourt(g,by)
     door_landing(g,by)

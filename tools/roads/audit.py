@@ -308,6 +308,10 @@ def check_waterfront(by_id):
 
 def check_gate(by):
     from locked import constants
+    yard=sh.Polygon(by['w680493171-0']['junction'])
+    assert yard.contains(sh.LineString([(271.2,205.2),(263,205.7),(265,208.2)]))
+    assert yard.contains(sh.LineString([(272,207),(275.9,207.8),(276.1,205.3),(271.2,205.2)]))
+    assert not yard.covers(sh.Point(270,210))
     gate=by['gate']
     levels=constants('shrine_yard',{'TREADS'})['TREADS']
     assert [r[2] for r in gate['rows'] if r[7]]==[h for _,_,h in levels]
@@ -3589,6 +3593,7 @@ def ledger(d):
         'w403822728':'N024·025에서 담과 생울타리 사이 LN083 포장으로 통합',
         'osm_403822728':'서쪽은 N024 타일 길 LN083으로 통합·x380에서 동쪽 길로 연결',
         'w307858891':'N025 북쪽 부분은 LN057로 통합·상단 폭은 추정',
+        'w680493170':'N058·059 모래마당과 판석 갈림으로 통합·북쪽 화단을 통과하는 직선은 제외',
         'w465893695':'N417·423·427 공원 울타리와 지리원 2201을 따라 road52 보도 안으로 옮김',
         'w683812578':'N004 돌담 모서리에서 지리원 2221 사이의 LN098로 돌아 join22에 연결',
         'osm_683812578':'서쪽 w683812578과 겹침·LN098과 join22로 동쪽 연결',
