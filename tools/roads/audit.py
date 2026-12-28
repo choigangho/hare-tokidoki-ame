@@ -2779,6 +2779,8 @@ def check(d):
     rest=mirror[(mirror[:,1]>249.9)&(mirror[:,1]<250.4)]
     assert len(rest)==2 and not rest[:,7].any() and np.ptp(rest[:,2])<.06
     assert by_id['LN004']['rows'][13][2]==by_id['LN004']['rows'][14][2]==26.43
+    descent=np.diff(np.array(by_id['LN051']['rows'][1:11])[:,:2],axis=0)
+    assert np.max(abs(np.diff(np.unwrap(np.arctan2(descent[:,1],descent[:,0])))))<np.radians(9)
     assert max(ramp_grades(by_id['LN051']['rows'][1:11]))<.20
     side=by_id['LN048']
     wall97=by_id['N097-wall']

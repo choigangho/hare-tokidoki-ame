@@ -46,6 +46,10 @@ def entry(g):
     # N103: the fence turns tightly inside a continuous downhill road.
     # Follow its shortened run, reserving the old level at both ends.
     rows=south['rows'][1:11]
+    # N103 looks straight down the paved approach. The first sample
+    # after the plaza was displaced 52 cm towards the fence.
+    for row in rows[1:5]:
+        row[:2]=np.round((np.array(row[3:5])+row[5:7])/2,3).tolist()
     left=np.array(rows)[:,3:5]
     run=np.cumsum(np.linalg.norm(np.diff(left,axis=0),axis=1))
     for row,d in zip(rows[1:-1],run[:-1],strict=True):
