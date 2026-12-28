@@ -53,8 +53,6 @@ def fit(g,nodes):
         set_rows(e,r,'hill572 / GSI 2221 + DEM1, stair extents and risers estimated')
         e['keep_sections']=True
 
-    # The GSI switchback at 540,342 overlaps EPB_1026. Stay in the
-    # gap to its east (OSM); pick up both GSI margins above that block.
     # Interpolate the clean transverse DEM samples, then position steps
     # at contour crossings. No individual noses are surveyed here.
     def flight(cuts):
@@ -74,18 +72,33 @@ def fit(g,nodes):
                 zip(banks((centers[1:]+centers[:-1])*.5),heights[1:])]+[cuts[-1]]
     p=paired(554.3,329.35,555.40,330.46,20.02)
     q=cut(549.53,337.4,550.91,337.76,21.58)
-    r=cut(544.05,347.29,545.51,348.04,27.57)
+    # Follow both sides of the 2711 dogleg. Landings at the two
+    # tight returns avoid squeezing the inside treads into a point.
+    a1=cut(545.98,339.07,546.27,340.96,23.81)
+    a2=cut(545.26,338.78,544.73,340.89,23.81)
+    b1=cut(542.63,338.19,542.72,339.49,25.08)
+    b2=cut(542.19,338.31,542.61,339.54,25.08)
+    c1=cut(538.904,339.625,539.508,340.858,26.68)
+    c2=cut(537.523,342.066,539.14,342.17,26.68)
+    d1=cut(541.66,348.10,543.87,347.31,27.95)
     t=paired(541.01,350.82,542.49,350.83,28.26)
     u=cut(535.98,358.66,537.85,358.38,30.46)
     v=cut(536.31,359.63,538.26,359.46,30.46)
     w=cut(543.83,364.84,544.92,363.31,32.99)
     store(approach,[approach['rows'][0],p]+flight([p,cut(552.79,332.52,553.96,333.12,20.62),
           cut(551.48,334.48,552.63,335.59,20.94),q])+
-          flight([q,cut(547.54,339.1,549.26,339.85,22.39),
-                cut(545.75,340.85,547.78,341.13,23.51),
-                cut(544.83,342.71,546.36,343.02,24.74),
-                cut(544.38,345.1,546.13,344.85,25.95),r])+
-          flight([r,cut(542.33,349.25,543.79,349.52,28.02),t])+
+          flight([q,cut(548.94,337.88,549.26,339.85,22.11),
+                  cut(547.54,339.10,548.03,340.57,22.95),a1])+
+          [cut(545.73,339.04,545.54,341.09,23.81),a2]+
+          flight([a2,cut(543.98,337.835,544.12,340.19,24.55),b1])+
+          [b2]+flight([b2,cut(540.63,338.94,541.15,340.12,25.89),c1])+
+          [cut(538.163,339.74,539.51,341.20,26.68),
+           cut(537.661,340.594,539.59,341.53,26.68),c2]+
+          flight([c2,cut(539.04,344.28,540.344,343.567,27.15),
+                  cut(540.76,346.79,542.32,346.22,27.75),d1])+
+          [cut(542.019,348.617,544.20,348.12,27.95),
+           cut(542.04,349.09,543.94,348.65,27.95)]+
+          flight([cut(541.885,349.598,543.55,349.24,27.95),t])+
           flight([t,cut(539.26,353.55,540.92,353.38,28.99),
                 cut(537.49,356.32,539.21,356.17,29.86),u])+
           [paired(535.62,359.23,537.47,359,30.46),v]+
@@ -94,6 +107,7 @@ def fit(g,nodes):
           [cut(546.89,366.65,547.63,364.88,33.08),
            cut(550.45,368.76,551.02,366.85,32.98),
            cut(553.51,370.58,554.36,368.87,32.94)])
+    approach["source"]+=" / GSI 2711 switchback 542"
     # The northern edge of the direct route samples the higher terrace.
     # Follow the lower, continuous DEM bench instead of climbing onto it.
     p=cut(560.62,374.83,561.38,373.25,32.86)
@@ -143,3 +157,49 @@ def fit(g,nodes):
     landing(nodes,c,[[541.84,387.10],[542.71,384.85],[542.24,383.71],[540.71,382.16],
                [540.07,382.97],[538.94,384.43],[539.05,385.78]],
             [(down,0),(up,2),(spur,4)])
+
+
+def triangle(g,nodes):
+    """The inside 2221 island separates the OSM stair from the 2711 dogleg."""
+    from east_f012 import profile
+    e=next((e for e in g.edges if e['id']=='osm_683812140.0:1'),None)
+    if not e:return
+
+    def node(x,y,z):
+        i=g.node([x,y],z)[0]
+        assert i==len(nodes)
+        nodes.append([x,y,z])
+        return i
+
+    def arm(name,i,j,rows,source):
+        a=dict(id='island542:'+name,nodes=[i,j],kind='계단',layer=0,keep_sections=True)
+        set_rows(a,rows,source)
+        g.edges.append(a)
+        return a
+
+    r=e['rows']
+    i=next(k for k,p in enumerate(r) if p[3:5]==[545.98,339.07])
+    j=next(k for k,p in enumerate(r) if p[3:5]==[538.904,339.625])
+    lo=node(545.53,340.04,23.81)
+    hi=node(538.71,341.11,26.68)
+    base=[r[i+2][5:7],r[i][5:7],r[i][3:5],r[i+2][3:5]]
+    top=[r[j+3][3:5],r[j+3][5:7],[539.71,341.83],r[j][5:7],r[j][3:5],r[j+1][3:5],r[j+2][3:5]]
+    # Do not carry the hillside behind the top turn onto this arm.
+    # The terrace ends at the narrow neck of the triangle.
+    side=profile([base[0],[544.317,341.25],[543.99,344.59]],
+                 [base[1],[546.032,342.03],[546.126,344.854]],
+                 [(0,23.81,0),(1.62,24.61,5),(3.96,25.72,7)])
+    side.extend([section([543.81,344.86],[545.45,345.6],25.72),
+                 section([543.65,344.83],[544.382,346.554],25.72)])
+    side+=profile([[543.65,344.83],[541.30,342.58],[539.508,340.858]],
+                  [[544.382,346.554],[540.959,343.696],[540.344,343.567],[539.71,341.83]],
+                  [(0,25.72,0),(3.62,26.35,4),(5.00,26.68,2),(6.06,26.68,0)])[:-1]
+    other=arm('inner',lo,hi,side,'OSM + GSI 2221 triangle / DEM1 access and steps estimated')
+    source=e['source'].removeprefix('field: ')
+    outer=arm('west',lo,hi,r[i+3:j],source)
+    tail=arm('north',hi,e['nodes'][1],r[j+4:],source)
+    tail.update(shared_end=True,end_mouth=e['end_mouth'])
+    e['nodes'][1]=lo
+    set_rows(e,r[:i],source)
+    landing(nodes,lo,base,[(other,0),(e,1),(outer,3)])
+    landing(nodes,hi,top,[(tail,0),(other,2),(outer,3)])

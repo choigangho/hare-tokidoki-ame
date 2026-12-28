@@ -1369,15 +1369,17 @@ def check_hill572(by):
     assert spur['rows'][-1][:2]==[525.625,378.095]
     assert np.all(np.diff(np.array(low['rows'])[:,2])<=0)
     faces=[]
-    for e in (up,down,low,spur,by['osm_683812140.0:1'],by['osm_683812140.0:3']):
+    for e in (up,down,low,spur,by['osm_683812140.0:1'],by['island542:west'],
+              by['island542:inner'],by['island542:north'],by['osm_683812140.0:3']):
         if 'junction' in e:faces.append(sh.Polygon(e['junction']))
         faces.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
         r=np.array(e['rows'])
         noses=r[r[:,7]>0,:2]
         assert np.all(np.linalg.norm(np.diff(noses,axis=0),axis=1)>.25)
     loop=sh.union_all(faces)
-    assert loop.geom_type=='Polygon' and len(loop.interiors)==1
-    assert sh.Polygon(loop.interiors[0]).contains(sh.Point(554,384))
+    assert loop.geom_type=='Polygon' and len(loop.interiors)==2
+    for pt in [(554,384),(542,342)]:
+        assert any(sh.Polygon(h).contains(sh.Point(pt)) for h in loop.interiors)
     assert abs(sum(sh.area(faces))-loop.area)<1e-6
 
 
@@ -2486,7 +2488,7 @@ def check(d):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(faces))-joined.area)<1e-6
-    assert len(patches)==295
+    assert len(patches)==297
     # Nine port junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -2570,6 +2572,7 @@ def check(d):
         expected["osm_1151227572.0:4"]=3
         expected["osm_1033108545.0:2"]=3
         expected["osm_403822729.0:1"]=3
+        expected["island542:inner"]=expected["island542:north"]=3
         expected["slot796:cap"]=expected["bend444:cap"]=3
         expected["house461:cap"]=expected["grove418:cap"]=3
         expected["steps633:yard"]=expected["stone:yard"]=expected["F012:garden"]=expected["F012:grove"]=expected["F012:gate"]=3

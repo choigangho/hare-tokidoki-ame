@@ -369,6 +369,11 @@ class Graph:
         houses=[]
         for b in base['buildings']+east['buildings']:
             if b.get('ft',b.get('ft_code'))==3111:continue
+            if b['id']=='EPB_1026' and any(e['id']=='osm_683812140.0:1' for e in self.edges):
+                # OSM rectangle overlaps EPB_0143 and the 2711 return.
+                # GSI 3101, tile 57016/26089, only a small shed here.
+                b=dict(b,id='GSI-shed542',poly=[[536.437,339.722],[536.664,341.689],
+                                               [537.405,341.574],[537.178,339.607]])
             if b['id']=='B2232' and any(e['id']=='road15:school' for e in self.edges):
                 # Same 14% tip setback along the wall as school_turn._marks.
                 b=dict(b,poly=[[170.199,184.592] if x==171.04 and y==185.03 else [x,y] for x,y in b['poly']])
@@ -570,6 +575,7 @@ class Graph:
         east_ridge427.short_returns(self,nodes)
         import east_caps
         east_caps.fit(self,nodes)
+        east_fork572.triangle(self,nodes)
         market_bridge.camera_lane(self,nodes)
         locked.shade_lip(self.edges)
         # Share actual terminal sections after all local bank fits. At N224
