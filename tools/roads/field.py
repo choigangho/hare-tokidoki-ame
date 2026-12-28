@@ -546,7 +546,16 @@ def shrine_return(g):
 
     # Finish N012 after both stair profiles have been built.
     north,ramp=edges['LN041'],edges['LN126']
+    # N012 h135/h180 downward views: paving continues under the
+    # camera to the white rail. Keep the guide and stair noses fixed.
+    for r in ramp['rows'][:-1]:
+        if 279.7<r[0]<283.54:
+            r[6]=round(float(np.interp(r[0],[279.7,280.57,281.76,282.61,283.375],
+                                              [265.76,266.41,266.97,267.08,267.02])),3)
+    west['rows'][-2][4]=266.99
+    west['rows'][-1][4]=267.02
     ramp['rows'][-1]=reverse(west['rows'][-1])
+    for e in (west,ramp):e['source']+=' / N012 white rail 2221 shoulder estimated'
     ramp['nodes'][1]=north['nodes'][1]=west['nodes'][1]
     north['rows'][-5:]=[
         section((284.01,270.64),(283.26,270.52),36.847,1),

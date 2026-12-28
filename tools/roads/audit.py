@@ -2190,6 +2190,8 @@ def check(d):
     assert upper['rows'][-2][3:7]==west[-2][5:7]+west[-1][5:7]
     parts=[*bands(upper)[1:-1],*bands(by_id['LN028'])[1:],*bands(by_id['LN126'])]
     rest=sh.union_all(parts)
+    # The camera and the western approach stand on the paved shoulder.
+    assert rest.covers(sh.Point(282.99,267.66).buffer(.28))
     assert rest.geom_type=='Polygon' and not rest.interiors
     assert abs(sum(sh.area(parts))-rest.area)<1e-6
     assert by_id['LN106']['steps']==3 and by_id['LN106:rise']['steps']==3
