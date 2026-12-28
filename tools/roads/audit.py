@@ -2489,6 +2489,17 @@ def check_bath_mouths(by):
     descent=np.array(by['road45:1']['rows'])
     hub=np.array(by['bath-exit']['paving_center'])
     assert np.array_equal(uphill[-1,:3],hub) and np.array_equal(descent[0,:3],hub)
+    # N203/206: follow the actual wall past the shared fan, excluding
+    # the synthetic guide inside the junction.
+    fan=np.asarray(by['bath-exit']['paving'])
+    assert np.array_equal(fan[-3,:2],uphill[-2,5:7])
+    assert np.array_equal(fan[-4,:2],uphill[-2,3:5])
+    wall=np.vstack([uphill[-5:-1,5:7],fan[-2:,:2]])
+    assert (np.diff(wall,axis=0)<0).all()
+    for line in (wall,uphill[-5:,:2],fan[5:-3,:2]):
+        delta=np.diff(line,axis=0)
+        angles=np.unwrap(np.arctan2(delta[:,1],delta[:,0]))
+        assert max(abs(np.diff(angles)))<np.radians(28)
     # The way past the pole is oblique to the downhill view, not straight.
     u=uphill[-2,:2]-hub[:2]
     v=descent[1,:2]-hub[:2]
