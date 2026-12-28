@@ -101,8 +101,19 @@ def frontage(edges,nodes):
     east[-1][3:7]=west[-1][5:7]+west[-1][3:5]
     for r in west[2:-1]:
         if r[0]>39:r[5:7]=[r[0],16.96]
+    # N365 h225/h270: the parking apron and carriageway share a
+    # surface. Ease their internal seam around the path at (48.38,17.56).
+    # The painted line is not a raised kerb.
     for r in east[:-1]:
-        if r[0]<51.1:r[3:5]=[r[0],round(16.96+.11*(r[0]-44.82)+max(0,1-abs(r[0]-48.6)/2.4)*1.24,3)]
+        x=r[0]
+        if x>=51.1:continue
+        if x<48.6:
+            t=(x-44.82)/(48.6-44.82)
+            y=16.96+.95*t*t*(3-2*t)
+        else:
+            t=(x-48.6)/(51.841-48.6)
+            y=17.91-.479*t*t*(3-2*t)
+        r[3:5]=[x,round(y,3)]
     def rim(rows,k):
         return [r[k:k+2]+[r[2]] for r in rows]
     pavement=rim(by['LN010:1']['rows'][1:],3)+rim(lane['rows'][-2::-1],5)

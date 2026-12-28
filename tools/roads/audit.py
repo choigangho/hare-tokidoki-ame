@@ -526,6 +526,9 @@ def check_station_front(by):
     zone=sh.union_all(panels)
     assert zone.geom_type=='Polygon' and not zone.interiors
     assert abs(sum(sh.area(panels))-zone.area)<1e-6,sum(sh.area(panels))-zone.area
+    rim=np.array([r[3:5] for r in by['road37']['rows'] if 44<=r[0]<52])
+    dx,dy=np.diff(rim,axis=0).T
+    assert np.max(abs(np.diff(np.unwrap(np.arctan2(dy,dx)))))<np.radians(12)
     guide=by['station-n:1']
     assert guide['on_paving']==key and not guide['steps']
     for e in (by[key],by['station-n:0'],guide):
@@ -3189,7 +3192,7 @@ def check(d):
     assert by_id['LN004']['rows'][13][2]==by_id['LN004']['rows'][14][2]==26.43
     descent=np.diff(np.array(by_id['LN051']['rows'][1:11])[:,:2],axis=0)
     assert np.max(abs(np.diff(np.unwrap(np.arctan2(descent[:,1],descent[:,0])))))<np.radians(9)
-    assert max(ramp_grades(by_id['LN051']['rows'][1:11]))<.20
+    assert max(ramp_grades(by_id['LN051']['rows'][1:20]))<.20
     side=by_id['LN048']
     wall97=by_id['N097-wall']
     assert wall97['nodes'][0]==side['nodes'][0] and wall97['mouth']==1

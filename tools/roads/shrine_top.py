@@ -32,6 +32,14 @@ def fit(g,nodes):
         mid=(np.array(r[3:5])+r[5:7])/2
         weight=np.clip((174.2-r[1])/4.5,0,1)
         r[:2]=np.round(r[:2]+weight*(mid-r[:2]),3).tolist()
+    # N110 h225/h270: continuous sloped footing beneath the fence.
+    # Spacing the fence samples by the opposite doorway squeezed 4 cm
+    # of fall into just 8 cm. Use the drop along the fence itself.
+    run=school['rows'][14:20]
+    fence=LineString([r[5:7] for r in run])
+    for r in run[1:-1]:
+        t=(r[2]-run[0][2])/(run[-1][2]-run[0][2])
+        r[5:7]=np.round(fence.interpolate(t,normalized=True).coords[0],3).tolist()
     school['source']+=' / N110 fence return'
 
     # N131 shows close-set noses below the white house. N119 looks
