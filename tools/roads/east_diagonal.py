@@ -51,7 +51,7 @@ def connect(g,nodes):
     profile=PchipInterpolator([0,4,10,14,18,25.6,31.6,35.55,dist[-1]],
                               [6.347,5.92,5.29,4.96,4.75,4.55,4.37,4.15,3.997])
     for r,z in zip(rows,profile(dist)):r[2]=round(float(z),3)
-    head=[[734.17,403.01],[735.76,402.01],rows[0][3:5],rows[0][5:7],
+    head=[[734.17,403.01],[736.48,401.52],rows[0][3:5],rows[0][5:7],
           [733.74,398.13],[732.27,399.35],[732.26,402.01],[733.69,403.45]]
     arm=junction(g,nodes[lane['nodes'][0]],head,source)
     arm(path,0,path['rows'][6:],path['nodes'][1])

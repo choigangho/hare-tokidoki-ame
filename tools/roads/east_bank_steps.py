@@ -38,7 +38,7 @@ def fit(g,nodes):
     place(lower,[734.96,426.18,6.55])
     place(link['nodes'][0],[724.43,431.32,10.0])
     curb=[[744.64,420.83],[746.17,419.89],[747.24,417.48],[745.30,414.15],
-          [743.59,415.56],[742.08,416.50],[742.25,418.49],[744.15,420.66]]
+          [745.00,413.72],[742.08,416.50],[742.25,418.49],[744.15,420.66]]
     curb=curb[6:]+curb[:6]
     arm=junction(g,nodes[toe],curb,source)
     arm(cross,0,[],road)
@@ -52,8 +52,35 @@ def fit(g,nodes):
     street=street[4:]+street[:4]
     arm=junction(g,nodes[road],street,source)
     arm(south,0,south['rows'][9:],south['nodes'][1])
+    # Both crossings flank the same short sidewalk. Follow the shared
+    # kerb back uphill and sample the 2201 frontage at matching stations.
+    opposite=by['osm_308674483.0:0']
+    kerb=south['rows'][-2:1:-1]
+    a,b=np.array([735.460,400.055]),np.array([745.304,414.149])
+    t=np.array([(r[3:5]-a)@(b-a)/((b-a)@(b-a)) for r in kerb])
+    t=np.interp(t,[t[0],t[-1]],[t[0],.93])
+    path['rows']=path['rows'][:2]+[s(r[3:5],a+u*(b-a),r[2])
+        for r,u in zip(kerb,t,strict=True)]+path['rows'][-2:]
+    # Trace a continuous walk through the two fixed crossing nodes
+    # and the middle of the frontage. Intersect the actual cuts so
+    # the path remains on the sloping surface through both flares.
+    from shapely.geometry import LineString
+    rows=path['rows']
+    anchors=np.array([rows[i][:2] for i in (0,len(rows)//2,-1)])
+    guide=LineString(PchipInterpolator([0,.5,1],anchors)(np.linspace(0,1,101)))
+    for r in rows[1:-1]:
+        hit=guide.intersection(LineString([r[3:5],r[5:7]]))
+        r[:2]=[round(hit.x,3),round(hit.y,3)]
+    path['source']+=' / GSI 2201 frontage, shared kerb and end grades estimated'
+    def tip(e,i,j):
+        r=e['rows'][i]
+        return r[j:j+2]+[r[2]]
+    path['paving']=[tip(path,1,3),tip(path,2,3),tip(opposite,1,3),tip(opposite,2,3)]
     arm(apron,2,[],lower)
     end(cross,street,6,cross['rows'])
+    south['paving']=[tip(south,2,3),tip(south,1,3),tip(cross,2,3),
+                     tip(cross,1,3),tip(path,-2,3)]
+
     end(north,street,4,north['rows'][:-11])
 
     # DEM1 on the bank-facing edge picks up the embankment. The

@@ -1114,11 +1114,24 @@ def check_diagonal(by):
     panels=[]
     for e in by.values():
         if '483 diagonal' not in e['source'] and e['id'] not in ('osm_1463673880.0:7','osm_123167178.0:3'):continue
+        if 'paving' in e:panels.append(sh.Polygon(np.array(e['paving'])[:,:2]))
         if 'junction' in e:panels.append(sh.Polygon(e['junction']))
         panels.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
     surface=sh.union_all(panels)
     assert surface.geom_type=='Polygon' and not surface.interiors
     assert abs(sum(sh.area(panels))-surface.area)<1e-6
+
+    road=by['osm_1033108545.0:4']
+    walk=by['osm_1463673880.0:8']
+    assert [r[2:5] for r in road['rows'][-2:1:-1]]==[r[2:5] for r in walk['rows'][2:-2]]
+    corner=[]
+    for e in (road,walk,by['osm_123166675.0:1'],by['osm_308674483.0:0']):
+        corner.extend(bands(e)[1:-1])
+        for key in ('junction','paving'):
+            if key in e:corner.append(sh.Polygon(np.array(e[key])[:,:2]))
+    joined=sh.union_all(corner)
+    assert joined.geom_type=='Polygon' and not joined.interiors
+    assert abs(sum(sh.area(corner))-joined.area)<1e-6
 
 
 def check_arcade_gate(by):

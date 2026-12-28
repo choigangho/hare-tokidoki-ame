@@ -178,6 +178,17 @@ func run() -> void:
 				fails += 1
 				print("TUNNEL FRONTAGE BLOCK ",i," ",direction)
 			crossing.reverse()
+	var bank_walk: Array = by_id["osm_1463673880.0:8"].rows
+	var bank_street: Array = by_id["osm_1033108545.0:4"].rows
+	for i in range(1,bank_walk.size()-1):
+		var opposite: int = clampi(bank_walk.size()-i-1,1,bank_street.size()-2)
+		var traverse := PackedVector3Array([across(bank_street[opposite],.28),across(bank_walk[i],.8)])
+		for direction in 2:
+			turns += 1
+			if not walk_path(traverse):
+				fails += 1
+				print("BANK PAVEMENT BLOCK ",i," ",direction)
+			traverse.reverse()
 	# Follow the building side through both mouths of the rail crossing.
 	var rail_front := PackedVector3Array()
 	for part in [["osm_1151227572.0:2",-5,-1],["osm_1151227572.0:3",1,3],
