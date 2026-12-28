@@ -1165,6 +1165,13 @@ def check_corner469(by):
     widths=np.linalg.norm(r[:,3:5]-r[:,5:7],axis=1)
     assert widths.min()<1.4 and widths.max()>2 and not lane['steps']
     assert all(e['rows'][-3][7]==0 for e in (south,high))
+    # South of the bend, both the road and its walk line follow RDCL.
+    mid=np.array([r for r in slope['rows'] if 299<r[1]<324])
+    axis=sh.LineString([(497.206,297.741),(494.999,303.95),(487.639,324.373)])
+    assert len(mid)>=8 and np.all(np.diff(mid[:,2])>0)
+    assert max(axis.distance(sh.Point(*r[:2])) for r in mid)<.20
+    for col in (3,5):
+        assert np.min(np.linalg.norm(mid[:,:2]-mid[:,col:col+2],axis=1))>.65
 
 
 def check_hill503(by):
