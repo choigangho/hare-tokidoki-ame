@@ -15,7 +15,7 @@ def fit(g,nodes):
     top=[[213.97,275.87],[215.73,277.30],[216.12,277.74],
          [218.12,275.27],[217.79,274.86],[214.03,275.77]]
     arm=junction(g,nodes[link['nodes'][0]],top,
-                 'N008 h180 h225 / GSI 2221 / DEM1 and world_v11 / hidden fork estimated')
+                 'N008 h180 h225 h270 / GSI 2221 / DEM1 and world_v11 / hidden fork estimated')
     # Keep the upper steps at the pole. Redistribute the first flight
     # between the new oblique lip and the old narrow end beside the roof.
     old=up['rows']

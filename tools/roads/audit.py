@@ -2067,6 +2067,19 @@ def check(d):
     assert not link[4:6,7].any() and np.ptp(link[4:6,2])<.02
     assert np.linalg.norm(link[5,:2]-link[4,:2])>1.20
     assert link[-3,2]==link[-2,2]==link[-1,2]
+    # N008: the six upper treads spread on the cover side. Check
+    # depth at both ends, not just the turn of the walking line.
+    stair=np.asarray(by_id['LN117']['rows'])
+    lip=np.flatnonzero(stair[:,7])[-1]
+    run=stair[lip-6:lip+1]
+    assert run[1:,7].all() and np.all(stair[lip:,2]==46.48)
+    outside,inside=[np.linalg.norm(np.diff(run[:,j:j+2],axis=0),axis=1) for j in (3,5)]
+    assert outside[-1]>.4 and outside[-1]>inside[-1]*1.6
+    n=(run[:,5:7]-run[:,3:5])[:,::-1]*[-1,1]
+    n/=np.linalg.norm(n,axis=1)[:,None]
+    for j in (3,5):
+        delta=np.diff(run[:,j:j+2],axis=0)
+        assert min(np.min((v*delta).sum(axis=1)) for v in [n[1:],n[:-1]])>.19
     lower=by_id['LN117']['rows'][-1]
     assert lower[:3]+lower[5:7]+lower[3:5]==by_id['LN128']['rows'][-1][:7]
     for a,b in [('LN128:upper','join27'),('join27','w683812577-0')]:
