@@ -4,7 +4,7 @@ import unittest
 
 import numpy as np
 
-from bones import joints, skeleton
+from bones import head_basis, joints, skeleton
 from roles import HEAD_REGIONS, PRIMARY, path, validate
 
 
@@ -25,7 +25,10 @@ class RolesTest(unittest.TestCase):
             ("035", 111, 124), ("036", 340, 354), ("046", 257, 313),
             ("103", 9, 59), ("114", 77, 180), ("116", 110, 198),
             ("157", 212, 261), ("167", 53, 121), ("189", 0, 22),
-            ("219", 166, 182),
+            ("219", 166, 182), ("043", 131, 144), ("132", 124, 144),
+            ("132", 184, 252), ("237", 107, 153), ("249", 345, 379),
+            ("251", 56, 94), ("256", 184, 243), ("272", 128, 143),
+            ("272", 179, 197), ("282", 65, 85), ("431", 0, 53),
         ]:
             with self.subTest(code=code, start=start):
                 t = read(code)
@@ -118,6 +121,34 @@ class RolesTest(unittest.TestCase):
         for i, pos in enumerate([(149, 56), (143, 60), (115, 90), (128, 95),
                                  (128, 91), (124, 85), (126, 84), (126, 84)], 36):
             self.assertLess(np.linalg.norm(np.array(points[i]["hR"]) - pos), 2.1)
+
+    def test_turn_without_moving_shoulders(self):
+        rows = read("117")["n"]
+        pts = skeleton(rows)
+        self.assertLess(np.ptp(pts["ch"], axis=0).max(), 1e-5)
+        front = head_basis(pts, rows)[:, :, 2]
+        yaw = np.degrees(np.arctan2(front[:, 0], front[:, 2]))
+        self.assertGreater(yaw[0] - yaw[-1], 55)
+        self.assertLess(np.abs(np.diff(yaw)).max(), 8)
+
+    def test_roll_clearance(self):
+        for code in ("290", "282", "255"):
+            with self.subTest(code=code):
+                pts = skeleton(read(code)["n"])
+                self.assertGreaterEqual(pts["hd"][:, 1].min(), .17)
+
+    def test_pivot_ankle(self):
+        # 발을 돌리는 동안 발끝은 움직일 수 있으므로 발목의 이동량을 잰다.
+        for code, start, end, side in [
+            ("272", 31, 47, "L"), ("272", 144, 154, "R"), ("443", 9, 31, "L"),
+            ("239", 62, 79, "L"), ("279", 195, 213, "L"), ("446", 179, 200, "L"),
+        ]:
+            with self.subTest(code=code, start=start):
+                t = read(code)
+                first, last = (t["source"].index(v) for v in (start, end))
+                ankle = skeleton(t["n"][first:last+1])["a"+side]
+                self.assertLess(np.ptp(ankle, axis=0).max(), .002)
+                np.testing.assert_allclose(ankle[:, 1], .1037, atol=.001)
 
 
 if __name__ == "__main__":
