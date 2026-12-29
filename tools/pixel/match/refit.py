@@ -8,6 +8,7 @@ pose 는 눕거나 엎드린 몸처럼 선 자세에서 먼 때의 첫 추정(�
 keep 줄은 옛 자세를 첫 추정으로 쓰고 결과도 옛 줄 그대로 남긴다.
 grasp 는 {"side":"L", "of":"L", "range":[20,20]} 처럼 상대의 손목을 쥔 채여야 하는 줄이다.
 carry 는 {"R":[19,20,21]} 처럼 첫 줄의 팔을 가슴에 붙인 채 뒤 줄로 옮긴다. 몸에 붙인 손의 깊이를 모를 때 쓴다.
+plant 는 "L" 처럼 한 발의 앞쪽을 구간 내내 같은 자리에 디딘 채 두고 발목만 그 둘레로 돌린다.
 gaze 는 {"20":[15,3]} 처럼 얼굴이 향한 방향(도)이다. 0 이 카메라, + 가 화면 오른쪽, 둘째는 숙인 각도다.
 """
 import json
@@ -116,6 +117,25 @@ def grasp(rows, others, frames, spec):
     return rows
 
 
+def plant(rows, side):
+    toe, j = "t"+side, 21 if side == "L" else 24
+    spot = np.median(skeleton(rows)[toe], axis=0)
+    spot[1] = .024
+    for row in rows:
+        turn = ry(np.array(row[2])).T
+        for _ in range(12):
+            gap = spot - skeleton([row])[toe][0]
+            row[j:j+3] = [float(v) for v in np.array(row[j:j+3]) + turn @ gap]
+            gap = spot - skeleton([row])[toe][0]
+            if np.linalg.norm(gap) < 1e-7:
+                break
+            # 다리가 모자라면 골반을 그만큼 당기고 발은 제자리에 둔다
+            for i, v in zip((0, 4, 1), gap*1.05):
+                row[i] += float(v)
+            row[j:j+3] = [float(v) for v in np.array(row[j:j+3]) - turn @ (gap*[1.05, 0, 1.05])]
+    return rows
+
+
 def square_elbows(rows):
     """굽힘 축을 어깨와 손목을 잇는 선에 직각으로 둔다. 자세는 바뀌지 않는다."""
     for row in rows:
@@ -184,6 +204,8 @@ def refit(tape, spec):
     if spec.get("grasp"):
         solved = grasp(solved, tape["f" if who == "n" else "n"], frames, spec["grasp"])
     solved = square_elbows(above_ground(solved))
+    if spec.get("plant"):
+        solved = plant(solved, spec["plant"])
     for i, k in enumerate(frames):
         if k in spec.get("keep", []):
             solved[i] = list(tape[who][k])
