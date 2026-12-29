@@ -110,9 +110,10 @@ def pole_turn(g,nodes,houses):
         s([203.86,111.43],[202.87,110.86],14.68),
         s([204.00,111.23],[203.00,110.75],14.595),
         s([204.17,111.00],[203.12,110.62],14.505)]
-    # Distribute the remaining drop on the short inner edge, keeping
-    # the shallow joint above the patch and the oblique sill below.
-    for r,h in zip(south["rows"][5:10],[14.42,14.28,14.17,14.12,13.97],strict=True):
+    # Distribute the remaining drop on the short inner edge, passing
+    # continuously over the blue cover and the repaired concrete below.
+    south['keep_sections']=True
+    for r,h in zip(south["rows"][5:10],[14.42,14.328,14.175,14.155,13.995],strict=True):
         r[2]=h
     out['rows'][-1]=guide(-.20,.24)
     r=rows[-1]

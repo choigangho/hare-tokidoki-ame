@@ -20,6 +20,8 @@ func check_lips(edge: Dictionary) -> int:
 				var p := Vector3(xy[0],b[2],-xy[1])+forward.normalized()*.012*float(side)
 				var hit := lab.ray(p+Vector3.UP*.40,p-Vector3.UP*.40,1)
 				var target := float(a[2] if side<0 else b[2])
+				if side<0 and edge.has("riser_m"):
+					target = move_toward(b[2],a[2],edge.riser_m[i])
 				if hit.is_empty() or absf(hit.position.y-target)>.015:
 					print("LIP FAILURE ",edge.id," ",key," ",xy," ",side)
 					failures += 1
@@ -1814,9 +1816,30 @@ func margin_path(edge: Dictionary,side: float,by_id: Dictionary) -> PackedVector
 			path.append(tread_point(edge,i,side))
 	return path
 
+# Intersect the path fraction with the surveyed polyline. A broken
+# stone can run behind the end-to-end chord by more than the 2 cm
+# clearance at a junction. Keep the same clearance from the real lip.
+func contour(edge: Dictionary,index: int,side: float) -> Vector3:
+	var row: Array = edge.rows[index]
+	var cuts: Array = edge.get("nose_cuts",{}).get(str(index),[])
+	if cuts.is_empty():
+		return across(row,side)
+	var start := across(row,0.0)
+	var axis := across(row,1.0)-start
+	var from := start
+	var t := 0.0
+	for xy in cuts:
+		var to := Vector3(xy[0],start.y,-xy[1])
+		var u := axis.dot(to-start)/axis.length_squared()
+		if side <= u:
+			return from.lerp(to,(side-t)/(u-t))
+		from = to
+		t = u
+	return from.lerp(start+axis,(side-t)/(1.0-t))
+
 func tread_point(edge: Dictionary,index: int,side: float) -> Vector3:
 	var rows: Array = edge.rows
-	var spot := across(rows[index],side)
+	var spot := contour(edge,index,side)
 	if edge.has("side_heights"):
 		var pair: Array = edge.side_heights[index]
 		spot.y = lerpf(pair[0],pair[1],side)
@@ -1824,7 +1847,7 @@ func tread_point(edge: Dictionary,index: int,side: float) -> Vector3:
 		return spot
 	# The riser has two valid heights. Inspect the middle of the next
 	# surface, which can be either a flat tread or the parallel slope.
-	spot = spot.lerp(across(rows[index+1],side),.5)
+	spot = spot.lerp(contour(edge,index+1,side),.5)
 	# A fixed side sample can cross the narrow ramp as the stair fans
 	# out. Interpolate the expected height on its two design triangles
 	# independently of the collision query, keeping the same tolerance.
@@ -1868,7 +1891,7 @@ func tread_point(edge: Dictionary,index: int,side: float) -> Vector3:
 	return spot
 
 func bank_point(arm: Dictionary,index: int,side: float) -> Vector3:
-	var p := across(arm.rows[index],side)
+	var p := contour(arm,index,side)
 	var edge: Dictionary = arm.get("reverse_link",arm)
 	if edge.has("side_heights"):
 		var backwards := arm.has("reverse_link")
@@ -1880,7 +1903,7 @@ func approach(arm: Dictionary,side: float) -> Vector3:
 	var p := bank_point(arm,2,side)
 	if arm.rows[2][7]:
 		# Test the top of the step, 2 cm beyond the vertical lip.
-		var d := across(arm.rows[3],side)-p
+		var d := contour(arm,3,side)-p
 		d.y = 0
 		p += d.normalized()*.02
 	return p

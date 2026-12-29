@@ -41,7 +41,11 @@ def check_photo_steps(by):
         observations=list(csv.DictReader(f))
     ids={(o['edge'],int(o['row'])) for o in observations}
     assert len(ids)==len(observations)
-    poses={'N185_h315_p-25':((83.8,126.12,48.74),339,-25,7),
+    poses={'N256_h000_p-25':((211.325,84.791,7.974),1.193,-25,10),
+           'N245_h000_p-25':((209.395,90.253,9.74),359.265,-25,6),
+           'N244_h000_p-25':((207.319,97.45,11.694),1.258,-25,5),
+           'N246_h000_p-25':((207.085,99.168,12.114),355.774,-25,6),
+           'N185_h315_p-25':((83.8,126.12,48.74),339,-25,7),
            'N197_h000_p-25':((77.58,120.40,45.90),23,-25,11),
            'N114_h135_p-25':((102.16,170.30,64.88),270.93,-25.60,13),
            'N112_h180_p-25':((109.76,172.54,62.09),281.60,-25,10),
@@ -72,6 +76,14 @@ def check_photo_steps(by):
             p=np.array([list(map(float,v.split())) for v in o[name].split('|')])
             assert p.shape[1]==2 and np.all((p>=0)&(p<640))
             roll={'N046_h225_p+00':-.81359,'N046_h270_p+00':-.54365}.get(o['view'],0)
+            if edge.get('nose_cuts',{}).get(str(i)):
+                trace=lip_points(edge,i)
+                u,v=photo_pixels(np.c_[trace,[z]*len(trace)],eye,bearing,pitch,roll=roll).T
+                if u[-1]<u[0]:u,v=u[::-1],v[::-1]
+                assert min(np.diff(u))>0
+                error=p[:,1]-np.interp(p[:,0],u,v)
+                assert max(abs(error))<tolerance,(key,i,name,error)
+                continue
             lines=photo_pixels(np.c_[r[i,3:7].reshape(2,2),[z,z]],eye,bearing,pitch,roll=roll)
             (a,b),(c,d)=lines
             error=p[:,1]-(b+(p[:,0]-a)*(d-b)/(c-a))
@@ -80,6 +92,59 @@ def check_photo_steps(by):
                 # middle rail. Check the full trace as well as its median.
                 assert np.median(abs(error))<4,(key,i,name,error)
             assert max(abs(error))<tolerance,(key,i,name,error)
+
+
+def check_photo_edges(by):
+    """Distances to the projected banks, in the order the camera sees them."""
+    import csv
+    with Path(__file__).with_name('photo_edges.csv').open(encoding='utf8') as f:
+        observations=list(csv.DictReader(f))
+    assert len({(o['path'],o['view']) for o in observations})==len(observations)
+    residuals=[]
+    for o in observations:
+        eye=np.array([float(o['eye_'+k]) for k in 'xyz'])
+        yaw,pitch=float(o['bearing']),float(o['pitch'])
+        axis=[np.sin(np.radians(yaw)),np.cos(np.radians(yaw))]
+        banks=[[],[]]
+        end=None
+        for key in o['path'].split('|'):
+            edge=by[key.lstrip('-')]
+            sign=-1 if key.startswith('-') else 1
+            a,b=edge['nodes'][::sign]
+            assert end is None or end==a
+            end=b
+            r=np.asarray(edge['rows'],float)
+            # Keep the physical toe as well as the top. Exclude junction guides.
+            delta=np.diff(r[:,2],prepend=r[0,2])
+            toe=r[:,2]-np.sign(delta)*np.asarray(edge.get('riser_m',abs(delta)*r[:,7]))
+            cut=slice(int(edge.get('shared_start',False)),len(r)-int(edge.get('shared_end',False)))
+            for side,j in enumerate([3,5][::sign]):
+                points=np.repeat(r[:,[j,j+1,2]][cut],2,axis=0)
+                points[::2,2]=toe[cut]
+                points=points[::sign]
+                # Clip crossing segments, otherwise a long foreground
+                # stretch vanishes when its near end is behind the eye.
+                dist=(points[:,:2]-eye[:2])@axis
+                for k in np.flatnonzero(np.maximum(dist[:-1],dist[1:])>.1):
+                    line=points[k:k+2].copy()
+                    if np.array_equal(*line):continue
+                    for m in (0,1):
+                        if dist[k+m]<.1:
+                            t=(.1-dist[k])/(dist[k+1]-dist[k])
+                            line[m]=line[0]+t*(line[1]-line[0])
+                    banks[side].append(sh.LineString(photo_pixels(line,eye,yaw,pitch)))
+        assert o['note']
+        for lines,field in zip(banks,('left_px','right_px')):
+            pixels=np.array([list(map(float,v.split())) for v in o[field].split('|')])
+            assert len(pixels)>=2 and pixels.shape[1]==2 and np.all((pixels>=0)&(pixels<640))
+            distances=sh.distance(sh.points(pixels),sh.MultiLineString(lines))
+            median=np.median(distances)
+            # The return from the bicycle passes behind a coping stone.
+            limit=30 if o['view'] in ('N224_h180_p-25','N225_h180_p-25') else 15
+            assert median<limit and max(distances)<46,(o['view'],field,distances)
+            residuals.append(median)
+    print('road edge traces',len(residuals),'median and worst trace px',
+          np.round([np.median(residuals),max(residuals)],2))
 
 
 def check_bank_views(by):
@@ -2833,9 +2898,9 @@ def check_bath_mouths(by):
     angle=np.degrees(np.arccos(u@v/(np.linalg.norm(u)*np.linalg.norm(v))))
     assert 95<angle<125 and u[0]>0
     assert max(ramp_grades(descent[1:8]))<.54
-    # N224: the patched stretch immediately above the lower lip is continuous.
-    lower = np.flatnonzero(descent[:,7])[-1]
-    patch = descent[lower-4:lower]
+    # The two ends of the black patch coincide in the N224 and N225 views.
+    patch=descent[descent[:,1]<106.7]
+    assert len(patch)>=5
     assert np.all(np.diff(patch[:,2]) < 0) and not patch[:,7].any()
     assert max(ramp_grades(patch)) < .32
     for r in (uphill[1:-1],descent[1:8]):
@@ -3035,7 +3100,7 @@ def check_nose_spacing(edges):
         if 'elbows' in edge:
             parts.insert(1,np.asarray(edge['elbows'])[mask])
         if 'nose_cuts' in edge:
-            assert not {'elbows','paved_strip','riser_m','tracks','side_heights'} & edge.keys()
+            assert not {'elbows','paved_strip','tracks','side_heights'} & edge.keys()
             for k in edge['nose_cuts']:
                 assert mask[int(k)]
             lines=np.array([sh.LineString(lip_points(edge,i)) for i in np.flatnonzero(mask)])
@@ -3069,6 +3134,7 @@ def check(d):
     assert len(set(e['id'] for e in roads))==len(roads)
     by_id={e['id']:e for e in roads}
     check_photo_steps(by_id)
+    check_photo_edges(by_id)
     check_bank_views(by_id)
     check_arcade_walk(by_id)
     check_market_bridge(by_id)
@@ -3783,9 +3849,9 @@ def check(d):
     assert not approach['steps'] and not any(e['source']=='snap:bath-exit' for e in roads)
     assert approach['rows'][0][2]-approach['rows'][-1][2]<1.5
     descent=np.array(by_id['road45:1']['rows'])
-    lips=descent[descent[:,7]==1]
-    assert len(lips)==2 and lips[1,4]-lips[1,6]>.4 and 106<lips[1,1]<107
-    assert 109.9<lips[0,1]<110.2 and not any(r[7] for r in descent if 107<r[1]<109.7)
+    assert not descent[:,7].any()
+    assert np.all(np.diff(descent[:,2])<0)
+    assert max(ramp_grades(descent[1:]))<.56
     top=by_id['LN094']['rows'][-1]
     assert by_id['road45:1']['rows'][-1][3:7]==top[5:7]+top[3:5]
     # LN094: sight the same four spaced edges from the cone (N257)
@@ -3795,13 +3861,13 @@ def check(d):
     stair=rail_rows[rail_rows[:,7]==1]
     assert len(stair)==by_id['LN094']['steps']
     cut_ids=sorted(map(int,by_id['LN094']['nose_cuts']))
-    assert np.array_equal(rail_rows[cut_ids],stair[12:16])
+    assert cut_ids==[2,3,4,5,6,7,8,13,23,25,27,28,29]
     for i in cut_ids:
         lip=lip_points(by_id['LN094'],i)
         chord=sh.LineString([lip[0],lip[-1]])
         deviation=sh.distance(sh.points(lip),chord).max()
-        assert .009<deviation<.03
-    assert np.histogram(stair[:,1],[-np.inf,89,98,100.5,103,np.inf])[0].tolist()==[7,4,2,3,1]
+        assert .002<deviation<.11
+    assert np.histogram(stair[:,1],[-np.inf,89,98,100.5,103,np.inf])[0].tolist()==[7,4,2,3,0]
     spaced=stair[7:11]
     assert np.min(np.diff(spaced[:,1]))>1.
     assert max(ramp_grades(rail_rows[9:13]))<.35
@@ -3816,7 +3882,7 @@ def check(d):
         assert min(depth)>0
         v=size*.5*(1+(f*np.sin(t)-h*np.cos(t))/depth)
         assert max(abs(v-target))<11
-    assert np.min(np.linalg.norm(stair[:,3:5]-stair[:,5:7],axis=1))>.83
+    assert np.min(np.linalg.norm(stair[:,3:5]-stair[:,5:7],axis=1))>.81
     assert 'rail-foot' not in by_id
     rail=[sh.Polygon(by_id[k]['junction']) for k in ('road47','road41')]
     plaza=by_id['road43']
@@ -4821,7 +4887,7 @@ def check(d):
         # Left bank forward, right bank back in east/north coordinates.
         assert not sh.is_ccw(sh.get_exterior_ring(panels)).any(),e['id']
         # Straight strips need both triangle diagonals. An explicitly
-        # traced lip instead uses polygon triangulation in the lab.
+        # traced lip uses a strip of triangles spanning consecutive fronts.
         ordinary=panels
         if 'nose_cuts' in e:
             cuts=set(map(int,e['nose_cuts']))

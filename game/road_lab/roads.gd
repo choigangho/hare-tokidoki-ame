@@ -113,26 +113,54 @@ func cut_tread(e: Dictionary, i: int) -> void:
 	var a: Array = e.rows[i-1]
 	var b: Array = e.rows[i]
 	var rim := cut_section(a,e.nose_cuts.get(str(i-1),[]),a[2])
-	var front := cut_section(b,e.nose_cuts.get(str(i),[]),a[2] if b[7] else b[2])
+	var toe := float(a[2] if b[7] else b[2])
+	if e.has("riser_m"):
+		toe = move_toward(b[2],a[2],e.riser_m[i])
+	var front := cut_section(b,e.nose_cuts.get(str(i),[]),toe)
 	var shade := .64
 	if b[7]:
 		shade = .69 if i%2 else .63
-		var rise := Vector3.UP * float(b[2]-a[2])
+		var rise := Vector3.UP * float(b[2]-toe)
 		for j in range(1,front.size()):
 			var u := front[j-1]
 			var v := front[j]
 			quad(u,v,v+rise,u+rise,.39 if i%2 else .34)
 	for j in [0,-1]:
 		quad(rim[j],front[j],base(front[j]),base(rim[j]),.38)
-	front.reverse()
-	rim.append_array(front)
-	var polygon := PackedVector2Array()
-	for p in rim:
-		polygon.append(Vector2(p.x,p.z))
-	var indices := Geometry2D.triangulate_polygon(polygon)
-	assert(indices.size()==(rim.size()-2)*3)
-	for j in range(0,indices.size(),3):
-		triangle(rim[indices[j]],rim[indices[j+2]],rim[indices[j+1]],shade)
+	# A polygon ear on just one rim makes a horizontal shelf in a sloped
+	# tread. Span both contours with every triangle. Minimize total squared
+	# diagonal length among strips that never fold at a chipped corner.
+	var n := front.size()
+	var cost := PackedFloat64Array()
+	var previous := PackedInt32Array()
+	cost.resize(n*rim.size())
+	cost.fill(INF)
+	cost[0] = 0.0
+	previous.resize(cost.size())
+	for u in rim.size():
+		for v in n:
+			var k := u*n+v
+			var across := front[v]-rim[u]
+			if u and (rim[u]-rim[u-1]).cross(across).y > 0.0:
+				cost[k] = cost[k-n]
+				previous[k] = n
+			if v and (front[v]-front[v-1]).cross(across).y > 0.0 and cost[k-1] < cost[k]:
+				cost[k] = cost[k-1]
+				previous[k] = 1
+			cost[k] += across.length_squared()
+	var k := cost.size()-1
+	if not is_finite(cost[k]):
+		push_error("Folded stair front %s row %d" % [e.id,i])
+		return
+	while k > 0:
+		@warning_ignore("integer_division")
+		var u := k/n
+		var v := k%n
+		if previous[k] == n:
+			triangle(rim[u-1],rim[u],front[v],shade)
+		else:
+			triangle(rim[u],front[v],front[v-1],shade)
+		k -= previous[k]
 
 func make_road(e: Dictionary) -> void:
 	# Turns and pedestrian routes may share one paved surface.

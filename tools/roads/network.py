@@ -52,7 +52,7 @@ def generate(cache,expand):
         for part in fragments((line&west)-first):
             pts=list(part.simplify(.18).coords)
             if part.length<1:continue
-            if i==45:pts[-1]=(205.72,104.1)
+            if i==45:pts[-1]=(205.49,104.1)
             put(f'road{i}',pts,r['w'],'찻길' if r['w']>4 else '', 'lanes_l2.road_cl')
     replaced={
         'LN005':'bridge 북단·철길로 내려가는 별도 통로 미확인',
@@ -95,7 +95,7 @@ def generate(cache,expand):
     join('arcade-bridge',(265.91,79.99),(267.73,74.43),2.6)
     pins[(265.91,79.99)]=3.35
     pins[(249.33,112.91)]=9.57
-    pins[(205.72,104.1)]=12.18
+    pins[(205.49,104.1)]=11.95
     pins.update({(339.8,11.92):2.41,(81.65,197.67):74.8,
                  (83.65,196.92):74.8,(277.31,195.511):24.14})
     pins[(210.38,85.5)]=6.08
