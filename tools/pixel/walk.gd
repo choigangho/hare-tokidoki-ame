@@ -88,6 +88,14 @@ func _init() -> void:
 		if title=="lanes":
 			bad += await alleys(town,town.lanes.routes())
 			continue
+		if title=="homes":      # 진짜로 지은 집(homes/)을 드나든다
+			for shop in town.shops:
+				if "WAY" in shop:
+					var way: Array = shop.WAY
+					bad += await alleys(town,[[way[0]+shop.position.y]+way.slice(1).map(func(p: Vector2) -> Vector2:
+						var q: Vector3 = shop.to_global(Vector3(p.x,0,p.y))
+						return Vector2(q.x,q.z))])
+			continue
 		if title=="village":
 			bad += await hills(town)
 			continue

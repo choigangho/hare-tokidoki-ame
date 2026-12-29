@@ -25,6 +25,8 @@ KINDS = ["grass", "tar", "slab", "stone", "conc", "ballast"]      # 땅의 재�
 # 도트 상점가가 스스로 짓는 땅(x0, z0, x1, z1). 여기의 본편 땅과 집은 뺀다
 FLOOR = [(-34., -10., 57., 16.), (-33., 15.9, -9., 50.4)]
 SHOPS = unary_union([box(-29., -15.4, 57.2, 16.2), rotate(box(-26.8, 14., -10.4, 50.4), 8.28, origin=(-18.6, 18.4)), box(-37.2, 4.4, -28., 13.6), box(-22., -43., -6., -27.)])
+# 진짜로 지은 집(homes/)이 스스로 까는 터: 원점 x·z, 안쪽 x 가 가리키는 쪽, 그 안의 네모(x0, z0, x1, z1). 여기의 본편 땅은 뺀다
+LOTS = {"B2396": ((-24.39, -52.5), (-.32254, -.94655), (-5.5, -13.5, 13.4, 3.5))}
 # 마을 땅을 상점가 바닥(0)에 맞춰 눕히는 자리와 풀어 주는 너비
 LEVEL = (-29., -10., 57., 14.); EASE = 5.3
 
@@ -47,6 +49,13 @@ def near(x, z):
 def settle(p):
     """상점가 둘레의 땅만 바닥 높이로 눕힌다. 높은 물건(3 m 위)은 그대로"""
     k = near(p[..., 0], p[..., 2]) * (abs(p[..., 1]) < 3); p = p.copy(); p[..., 1] -= p[..., 1] * k; return p
+
+
+def built(x, z):
+    """진짜로 지은 집의 터 안인가"""
+    on = np.zeros(np.shape(x), bool)
+    for (ox, oz), (a, b), (x0, z0, x1, z1) in LOTS.values(): u, v = (x - ox) * a + (z - oz) * b, -(x - ox) * b + (z - oz) * a; on |= (u > x0) & (u < x1) & (v > z0) & (v < z1)
+    return on
 
 
 def tris(r):
@@ -181,6 +190,7 @@ def pack(land, far, walk, low):
     def put(kind, t):
         t = settle(street(t)); m = t.mean(1); keep = np.ones(len(t), bool)
         for a, b, c, d in FLOOR: keep &= ~((m[:, 0] > a) & (m[:, 0] < c) & (m[:, 2] > b) & (m[:, 2] < d) & (m[:, 1] < 3))
+        keep &= ~built(m[:, 0], m[:, 2])
         t, m = t[keep], m[keep]; kind = np.broadcast_to(kind, len(keep))[keep] if np.ndim(kind) else np.full(len(t), kind); key = np.floor(m[:, [0, 2]] / 48).astype(int)
         for c in np.unique(np.c_[key, kind], axis=0): pile.setdefault(tuple(int(v) for v in c), []).append(t[(key == c[:2]).all(1) & (kind == c[2])])
 
@@ -219,7 +229,7 @@ def feet(w8, houses, road=.125):
     """걷는 높이를 거리 좌표의 12.5 cm 칸으로 옮긴다. 1 cm 정수, 못 걷는 곳은 -32768"""
     x0, z0, w, h = -330., -300., 4000, 3700; x, z = np.meshgrid(x0 + np.arange(w) * road, z0 + np.arange(h) * road); bx, bz = back(x, z); i, j = ((bz + 400) * 8).round().astype(int), ((bx + 60) * 8).round().astype(int)
     ok = (i >= 0) & (j >= 0) & (i < w8.shape[0]) & (j < w8.shape[1]); y = np.where(ok, w8[i.clip(0, w8.shape[0] - 1), j.clip(0, w8.shape[1] - 1)], np.nan) - ORIGIN[1]
-    y = settle(np.stack([x, np.nan_to_num(y, nan=-300.), z], -1))[..., 1]; y[y < -200] = np.nan
+    y = settle(np.stack([x, np.nan_to_num(y, nan=-300.), z], -1))[..., 1]; y[(y < -200) | built(x, z)] = np.nan
     for a in houses:      # 덩어리로 세우며 조금 넓어진 집 속은 걷지 못하게
         for b in a["blocks"]:
             cx, cz, an, L, B = b["box"]; r = np.hypot(L, B) / 2 + 1; sl = slice(max(0, int((cz - r - z0) / road)), int((cz + r - z0) / road)), slice(max(0, int((cx - r - x0) / road)), int((cx + r - x0) / road)); dx, dz = x[sl] - cx, z[sl] - cz; u, v = dx * np.cos(an) + dz * np.sin(an), -dx * np.sin(an) + dz * np.cos(an)
