@@ -26,6 +26,8 @@ uniform float shine = 1.0;
 uniform float reach = 60.;
 uniform float open_sky = 1.;
 uniform float blink = 0.;
+// 같은 집을 한 번 더 세울 때 덧입히는 색(Longer.gd)
+uniform vec3 tint = vec3(1.);
 varying vec3 at;
 varying vec3 across;
 varying vec3 downward;
@@ -76,6 +78,7 @@ void fragment() {
 	vec2 gx = dFdx(UV) / sheet, gy = dFdy(UV) / sheet;
 	vec4 c = textureGrad(art, uv, gx, gy);
 	if (c.a < .5) discard;
+	c.rgb *= tint;
 	// 얼굴 바로 앞까지 온 사람은 점점이 비켜 준다.
 	if (bumpy > 0. && mine < .5 && smoothstep(.18, .75, length(VERTEX)) < grid4(FRAGCOORD.xy / 2.)) discard;
 	if (strips > 0.) {

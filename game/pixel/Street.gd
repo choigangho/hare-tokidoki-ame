@@ -758,7 +758,7 @@ func pose(node: MeshInstance3D,now: float) -> void:
 
 # 길을 오가는 사람과 가게 앞에 선 사람
 func crowd() -> void:
-	for k: Array in [["suit_walk",-30.,1.5,1.,1.25],["aunt_walk",-20.,-.9,-1.,1.05],["student_walk",-14.,.3,1.,1.1],["coat_walk",-33.,-1.3,1.,1.2],["worker_walk",-24.5,.9,-1.,1.25],["girl_walk",-6.,1.7,-1.,1.3],["grandpa_walk",-17.,2.2,1.,.7],["suit_walk",4.,-1.2,-1.,1.25],["aunt_walk",10.,1.2,1.,1.05],["coat_walk",20.,.2,-1.,1.2]]:
+	for k: Array in [["suit_walk",-30.,1.5,1.,1.25],["aunt_walk",-20.,-.9,-1.,1.05],["student_walk",-14.,.3,1.,1.1],["coat_walk",-33.,-1.3,1.,1.2],["worker_walk",-24.5,.9,-1.,1.25],["girl_walk",-6.,1.7,-1.,1.3],["grandpa_walk",-17.,2.2,1.,.7],["suit_walk",4.,-1.2,-1.,1.25],["aunt_walk",10.,1.2,1.,1.05],["coat_walk",20.,.2,-1.,1.2]]+(longer.FOLK if longer else []):
 		var node := actor(k[0],Vector3(k[1],0,k[2]),PI*.5*k[3],absf(k[1])*.13)
 		node.set_meta("home",k[1])
 		node.set_meta("lane",k[2])
@@ -814,7 +814,7 @@ func _process(delta: float) -> void:
 		return
 	clock += delta
 	for node in walkers:
-		node.position.x = fposmod(node.get_meta("home")+45.+clock*node.get_meta("pace"),96.)-45.
+		node.position.x = fposmod(node.get_meta("home")+45.+clock*node.get_meta("pace"),146. if longer else 96.)-45.
 		# 나와 부딪칠 것 같으면 옆으로 비켜 지나간다.
 		var away := node.position-eye.position
 		var close := exp(-away.x*away.x*.35)*exp(-pow(node.get_meta("lane")-eye.position.z,2.)*1.2)
@@ -861,6 +861,7 @@ func rest() -> void:
 			host = shop
 	for shop in shops:
 		var off: bool = host!=null and shop!=host and (shop.basis.z.dot(host.basis.z)>0. or absf(shop.position.x-host.position.x)>9.)
+		if longer and not shop.get_meta("keep",false) and shop.global_position.distance_to(eye.position)>45.: off = true      # 먼 가게는 앞면만 그린다
 		if not off and not shop.get_meta("rests",false):
 			continue
 		shop.set_meta("rests",off)
@@ -869,7 +870,8 @@ func rest() -> void:
 			node.visible = not off
 
 # 가게를 켜 둘 거리(p 는 그 가게의 안쪽 좌표). 마당 끝에서도 길 건너 집이 보이고, 골목과 육교에서는 마주 보이는 집이 끝까지 보인다.
-func in_sight(p: Vector3) -> bool: return absf(p.x)<24. and p.z<20. or absf(p.x)<7. and p.z<58.
+# 촬영용으로 늘린 거리에서는 먼 가게도 끄지 않는다. 꺼 두면 기둥만 늘어선 빈 거리로 보인다.
+func in_sight(p: Vector3) -> bool: return longer!=null or absf(p.x)<24. and p.z<20. or absf(p.x)<7. and p.z<58.
 
 # 발 디딘 자리의 높이. 위층이 있는 가게에서만 0이 아니다.
 func footing(p: Vector3) -> float:
