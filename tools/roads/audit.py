@@ -163,6 +163,18 @@ def check_terrace_banks(by,campus):
     check_banks('strip_banks.csv','strip',banks,campus,315,8)
 
 
+def lamp_banks(by):
+    result={}
+    for side,i in [('L',3),('R',5)]:
+        j=8-i
+        result['field'+side]=np.array(by['road15:school']['rows'])[1:,[i,i+1,2]]
+        result['slope'+side]=np.array(by['LN053-outer']['rows'])[-21:,[j,j+1,2]]
+        result['fence'+side]=np.vstack([
+            np.array(by['road40:1']['rows'])[1:,[i,i+1,2]],
+            np.array(by['road40:0']['rows'])[-2::-1,[j,j+1,2]]])
+    return result
+
+
 def yard_banks(by):
     """School road, rail fork and the two separate paths at the blue sheet."""
     def part(k,j,start,end):
@@ -247,6 +259,7 @@ def check_house_bend(by,campus):
     banks=dict(n=road[:,[3,4,2]],s=road[:,[5,6,2]],
                top=np.c_[line,z+dz[1:-1]],foot=np.c_[line,np.full(len(line),z)])
     check_banks('house_bend.csv','house-bend',banks,campus,263,9)
+    check_banks('lamp_banks.csv','field98',lamp_banks(by),campus,70,6)
     check_banks('yard_banks.csv','yard',yard_banks(by),campus,319,16)
     incline=incline_banks(by)
     check_banks('climb41.csv','climb41',incline,campus,349,9)
@@ -505,6 +518,8 @@ def check_photo_steps(by):
                 'LN062:gate':'gate-lane','LN073:2':'slope131',
                 'N097-wall':'strip','LN048':'strip',
                 'LN090':'turn85','N085-turn':'turn85',
+                'LN114':'field98','LN114-lower':'field98','join18':'field98',
+                'LN074-outer':'court67','LN023':'court67',
                 'R41':'yard-step','R41b':'yard-b',
                 'LN039':'grove179','LN059':'mesh59','railpass:n':'bore','railpass:s':'bore',
                 'LN017:0':'pass17','LN017:1':'pass17','railpass:yard':'pass17',
@@ -521,7 +536,7 @@ def check_photo_steps(by):
             assert (name!='upper_px' or len(p)>=3) and p.shape[1]==2 and np.all((p>=0)&(p<640))
             if camera:
                 front=list(r[i,3:7].reshape(2,2))
-                if key=='LN039':
+                if 'nose_cuts' in edge:
                     front=lip_points(edge,i)
                 if key=='north-left' and i<=5 and o['view'].startswith('N111'):
                     arm=by['north-right']
@@ -542,6 +557,11 @@ def check_photo_steps(by):
                     limit=7 if o in observations else (20 if i==2 else 13)
                 if region=='turn85':
                     limit=(7 if name=='upper_px' else 9) if o in observations else 13
+                if region in ('field98','court67'):
+                    primary,aux={'LN114':(7,20),'LN114-lower':(17,14),
+                                 'join18':(7,16),'LN074-outer':(10,21),
+                                 'LN023':(12,22)}[key]
+                    limit=primary if o in observations else aux
                 if key in ('R41','R41b'):
                     limit=6 if o in observations else (9 if key=='R41b' else 13)
                 if region=='grove179':limit=9
@@ -3900,6 +3920,10 @@ def check_nose_spacing(edges):
             elif edge['id']=='LN134':
                 # Fourth and fifth visible noses meet the wall on a bias.
                 assert spacing[3]>.165 and min(np.delete(spacing,3))>.18
+            elif edge['id']=='LN023':
+                # At the small lamp the outside tips of 6 and 7 pinch in.
+                assert len(spacing)==34 and .17<spacing[-6]<.18
+                assert min(np.delete(spacing,-6))>.19
             else:
                 assert spacing.min()>.18
             panels=bands(edge)[int(edge.get('shared_start',False)):]
@@ -4179,10 +4203,10 @@ def check(d):
     outer=by_id['LN053-outer']
     assert outer['steps']==13 and not any(p[7] for p in outer['rows'][-13:])
     side=np.array(by_id['join18']['rows'])
-    assert side[:,7].sum()==by_id['join18']['steps']==8
+    assert side[:,7].sum()==by_id['join18']['steps']==9
     for j in (3,5):
         depths=np.linalg.norm(np.diff(side[2:-1,j:j+2],axis=0),axis=1)
-        assert depths.argmax()==5 and depths.min()>.19 and depths[5]>.65
+        assert depths.argmax()==6 and depths.min()>.18 and depths[6]>.85
     return98=np.array(outer['rows'][-13:])
     assert np.all(np.diff(return98[:,2])<0) and max(ramp_grades(return98))<.45
     assert outer['rows'][0]==by_id['LN053']['rows'][-1]
@@ -5394,13 +5418,18 @@ def check(d):
     joined=sh.union_all(terrace)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(terrace))-joined.area)<1e-6
-    for key,z,probes in [
-        ('LN036',41.704,[(157.55,204.72),(157.98,204.82),(157.80,205.23),(158,204.33)]),
-        ('LN023',34.381,[(167,195.37),(167.34,194.65),(166.78,194.90),(167.5,195.24)]),
-        ('LN023',35.34,[(166.13,197.24),(166.26,196.96),(165.92,196.97),(166.47,197.23)])]:
-        e=by_id[key]
-        shelf=sh.union_all([p for p,r in zip(bands(e),e['rows']) if r[2]==z])
-        assert all(shelf.covers(sh.Point(pt)) for pt in probes),(key,z)
+    shelf=sh.union_all([p for p,r in zip(bands(by_id['LN036']),by_id['LN036']['rows'])
+                        if r[2]==41.322])
+    assert all(shelf.covers(sh.Point(pt)) for pt in
+               [(157.55,204.72),(157.98,204.82),(157.80,205.23),(158,204.33)])
+    # Two distinct inclined landings seen from N067. Probe both sides
+    # of the path between the faces rather than testing the old level.
+    pads=bands(by_id['LN023'])
+    for i,probes in [
+            (-8,[(167.6,196.1),(166.96,196.2),(166.46,196.8),(167.51,197.18)]),
+            (-14,[(166.14,198.57),(166.48,198.77),(165.82,198.4),(166.62,198.78)])]:
+        landing=sh.union_all(pads[i:i+2])
+        assert all(landing.covers(sh.Point(pt)) for pt in probes),i
     apron=[sh.Polygon(by_id['LN074']['junction'])]
     for key in ('LN143','LN074','N142'):
         e=by_id[key]
@@ -5408,9 +5437,10 @@ def check(d):
     union=sh.union_all(apron)
     assert union.geom_type=='Polygon' and not union.interiors
     assert abs(sum(sh.area(apron))-union.area)<1e-6
-    apron_start,apron_end,lip=by_id['LN023']['rows'][-14:-11]
-    assert not apron_end[7] and lip[7] and apron_end[2]==35.215
-    assert 0 < apron_start[2]-apron_end[2] < .2*np.linalg.norm(np.subtract(apron_start[:2],apron_end[:2]))
+    apron_start,apron_end,lip=by_id['LN023']['rows'][-15:-12]
+    assert not apron_end[7] and lip[7] and apron_end[2]==35.454
+    grade=(apron_start[2]-apron_end[2])/np.linalg.norm(np.subtract(apron_start[:2],apron_end[:2]))
+    assert .26 < grade < .29
     roof=np.array(by_id['LN074-outer']['rows'])
     toe=roof[roof[:,7]==1][-3:]
     for j in (3,5):
@@ -5418,7 +5448,12 @@ def check(d):
     ridge=roof[(roof[:,1]>=163.59)&(roof[:,1]<175.5)]
     assert ridge[:,2].min()>=39.09 and not ridge[:,7].any()
     grade=np.diff(roof[:,:3],axis=0)
-    assert np.all(abs(grade[:,2])<=np.where(roof[1:,7],.18,.20*np.linalg.norm(grade[:,:2],axis=1)))
+    limits=np.where(roof[1:,7],.18,.20*np.linalg.norm(grade[:,:2],axis=1))
+    # Thirteen measured lips below the upper sloping apron.
+    assert roof[-15:-2,7].sum()==13
+    limits[-15:-2]=.221
+    limits[-20:-15]=.26*np.linalg.norm(grade[-20:-15,:2],axis=1)
+    assert np.all(abs(grade[:,2])<=limits),np.where(abs(grade[:,2])>limits)
     assert by_id['LN143']['steps']==9 and by_id['LN074-outer']['steps']==30
     roof_pad=[sh.Polygon(by_id['LN141']['junction'])]
     for key in ('LN121','LN135','LN141'):
@@ -5779,7 +5814,11 @@ def check(d):
             faces=np.array(e['riser_m'])
             assert len(faces)==len(r) and np.array_equal(faces>0,r[:,7]>0)
             assert min(faces)>=0 and np.max(faces[1:]-abs(np.diff(r[:,2])))<=.001
-            if e['id']=='R41':
+            if e['id'] in ('LN114','LN114-lower','LN023'):
+                assert max(faces)<={'LN114':.21,'LN114-lower':.185,'LN023':.228}[e['id']]
+                if e['id']=='LN023':
+                    assert faces[27]==.228 and max(np.delete(faces,27))<=.206
+            elif e['id']=='R41':
                 assert np.array_equal(faces[2:6],[.143,.166,.172,.146])
                 assert max(faces)<=.172
             elif e['id']=='LN138':
@@ -5992,6 +6031,10 @@ def check_map_edges(data,cache=None):
         ('N114',91.30,164.89,97.99,168.45,10.12),
         ('LN036',126,183,140,202,23.3),
         ('N098',170,188,174,193,4.8),
+        # The old 2221 pair is north of the sheet-metal wall path.
+        # N098 h135 has a solid retaining face here, not a third turn.
+        ('N098-metal',164.34,177.95,169.96,182.82,7.61),
+        ('N098-wall',166.63,181.05,171.06,183.38,4.99),
         # The two parallel 2221 edges are displaced together north
         # of the N095–071 lane (see SURVEY.md and gym_banks.csv).
         ('gym',246.58,184.57,270.72,194.51,26.10),

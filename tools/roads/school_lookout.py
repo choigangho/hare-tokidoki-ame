@@ -5,7 +5,6 @@ from arcade_end import junction
 from east_passage import cap
 from east_switchback import relocate
 from field import section as s
-from locked import constants
 from survey import world
 from west_turn import set_rows
 
@@ -68,13 +67,13 @@ def fit(g,nodes):
     for e in (farm,ramp,approach):
         set_rows(e,e['rows'],e['source'].removeprefix('field: '))
     head,foot=flight['nodes']
-    relocate(g,nodes,head,[160.40,205.58,41.032])
+    relocate(g,nodes,head,[160.61,205.88,40.65])
     # N060: bend around the lamp on the school side, straight drain
     # below the three western risers and a separate narrow rock stair.
-    rim=[[161.99,205.60],[160.03,204.74],[159.67,204.14],
+    rim=[[163.21,206.02],[160.99,204.99],[159.67,204.14],
          [159.09,206.01],[158.38,206.73],[158.34,207.06],
-         [159.55,207.39],[160.45,207.17],[160.95,206.92],
-         [161.40,206.60],[161.76,206.20],[162.00,205.75]]
+         [159.55,207.39],[160.56,207.65],[161.49,207.76],
+         [162.19,207.58],[162.72,207.12],[163.08,206.55]]
     arm=junction(g,nodes[head],rim,'N060/061/062 / SchoolLanding curb and ridge_forks estimated',[0,2,5])
     # Keep the fence-side outline. The drain turns sooner than the fence.
     west=brow(view['rows'])
@@ -93,8 +92,11 @@ def fit(g,nodes):
         (158.10,205.68,158.59,203.81,41.48),
         (158.43,205.76,158.95,203.90,41.26),
         (158.75,205.87,159.32,204.01,41.032)]:
+        # Distribute the datum correction above the grate while the
+        # upper approach awaits its independent reverse-view solution.
+        z-=.382*min(1,(x-152.00)/4.55)
         west.append(s([x,y],[u,v],z,1))
-    west.append(s([158.92,205.94],[159.51,204.08],41.032))
+    west.append(s([158.92,205.94],[159.51,204.08],40.65))
     cap(nodes,view,rim,2,west)
     view['source']+=' / N070 N080 BrowLine / ridge_forks / world_v11 LN036 / N057 N061 lookout_fork and CheckRoute long landing'
     # N061 h090: bound the narrow flight by the two stone cheeks.
@@ -107,70 +109,91 @@ def fit(g,nodes):
         (159.50,210.17,158.33,210.02,41.37),
         (159.48,209.46,158.29,209.29,41.20),
         (159.47,208.67,158.28,208.46,41.032)]:
-        north.append(s([x,y],[u,v],z,1))
-    north.append(s([159.50,207.89],[158.31,207.61],41.032))
+        north.append(s([x,y],[u,v],z-.382*min(1,(212.91-y)/4.24),1))
+    north.append(s([159.50,207.89],[158.31,207.61],40.65))
     cap(nodes,rock,rim,5,north)
     rock['source']+=' / N061 h090 rock face and SchoolLanding estimated'
 
-    # Below the drain the west and east ends of the nosings swing
-    # independently, then become parallel above the red roof.
-    east=[[162.10,204.75],[162.65,203.60],[163.20,202.65],[163.85,201.85],
-          [164.75,201.10],[165.55,200.08],[166.35,199.02],[167.259,198.365]]
-    west_side=[[160.25,203.95],[160.95,202.75],[161.45,201.90],[162,201.10],
-               [162.65,200.15],[163.43,199.08],[164.04,198.12],[164.541,197.095]]
-    def curve(points):
-        a=np.array(points)
-        d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(a,axis=0),axis=1))]
-        return PchipInterpolator(d/d[-1],a)
-    left,right=curve(east),curve(west_side)
-    rows=[s([162.02,205.43],[160.06,204.59],41.032),
-          s([162.06,205.23],[160.12,204.40],40.874,1),
-          s([162.10,204.96],[160.20,204.13],40.71,1)]
-    stations=next(l for l in world['lanes'] if l['id']=='LN023')['segs'][0]['edges_t']
-    for i,d in enumerate(stations[:30]):
-        t=d/stations[30]
-        rows.append(s(left(t),right(t),round(40.71-(i+1)*(40.71-35.5486)/30,3),1))
-    # N067: keep the two distinct landings by the fence. The supplied
-    # heights belong to the treads BEFORE each descending nosing.
-    info=constants('lookout_fork',['SCHOOL','HEAD','SCHOOL_FLOOR'])
-    course=info['SCHOOL']
-    for (d,a,b,_),z in zip(course,[r[3] for r in course[1:]]+[info['SCHOOL_FLOOR']]):
-        p=np.array(info['HEAD'])-d*np.array([-.423,.906])
-        across=np.array([.906,.423])
-        rows.append(s(p+b*across,p-a*across,z,1))
-    # N067 h315: fit the two exposed flights inside the rail and
-    # fence. Keep the lower landing level. The old extra cut
-    # below the last rise doubled back at the corner in h270.
-    for row,(rail,fence) in zip(rows[-10:],[
-        ((165.31,196.27),(167.44,197.25)),
-        ((165.49,195.99),(167.56,196.97)),
-        ((165.66,195.74),(167.70,196.72)),
-        ((165.82,195.47),(167.80,196.45)),
-        ((165.95,195.21),(167.96,196.19)),
-        ((166.78,193.77),(168.58,194.64)),
-        ((166.88,193.59),(168.71,194.47)),
-        ((166.98,193.40),(168.86,194.29)),
-        ((167.09,193.20),(169.04,194.11)),
-        ((167.21,192.96),(169.21,193.92))],strict=True):
-        row[:]=s(fence,rail,row[2],1)
-    # In both h315 pitches the next landing rises away from the eye.
-    # Separate the pitched apron from the vertical lip below it. Recover
-    # that height on the long flight without moving the school entrance.
-    for i,row in enumerate(rows[3:-10],1):
-        row[2]=round(row[2]+.125*min(i/30,1),3)
-    hi,lo=np.array(rows[-11][:7]),np.array(rows[-10][:7])
-    tip=.08*hi+.92*lo
-    rows.insert(-10,s(tip[3:5],tip[5:7],35.215))
+    # From the rim to N067. The coordinates run in the uphill viewer's
+    # left-to-right order. Each tuple gives both ends, top and exposed rise.
+    # The upper count depends on separating overlapping edges around the rail.
+    rows=[s([163.25,205.94],[161.03,204.91],40.636)]
+    faces=[0,0,0]
+    for x,y,u,v,h,f in [
+            (161.080, 204.816, 163.298, 205.851, 40.617, 0.182),
+            (161.188, 204.615, 163.408, 205.652, 40.422, 0.185),
+            (161.333, 204.352, 163.547, 205.397, 40.224, 0.187),
+            (161.475, 204.115, 163.688, 205.124, 40.023, 0.178),
+            (161.603, 203.912, 163.799, 204.891, 39.832, 0.141),
+            (161.746, 203.680, 163.932, 204.604, 39.678, 0.175),
+            (161.892, 203.440, 164.061, 204.356, 39.490, 0.167),
+            (162.029, 203.202, 164.198, 204.115, 39.311, 0.179),
+            (162.185, 202.944, 164.365, 203.876, 39.119, 0.127),
+            (162.305, 202.710, 164.503, 203.657, 38.959, 0.180),
+            (162.438, 202.451, 164.644, 203.429, 38.741, 0.174),
+            (162.556, 202.218, 164.770, 203.235, 38.527, 0.156),
+            (162.709, 201.938, 164.912, 203.003, 38.328, 0.191),
+            (162.854, 201.662, 165.057, 202.760, 38.099, 0.147),
+            (162.969, 201.434, 165.182, 202.547, 37.899, 0.150),
+            (163.105, 201.166, 165.329, 202.289, 37.683, 0.137),
+            (163.225, 200.933, 165.456, 202.062, 37.488, 0.132),
+            (163.355, 200.678, 165.595, 201.811, 37.302, 0.140),
+            (163.469, 200.472, 165.709, 201.608, 37.115, 0.151),
+            (163.614, 200.226, 165.828, 201.361, 36.912, 0.142),
+            (163.770, 199.959, 165.965, 201.098, 36.715, 0.154),
+            (163.924, 199.690, 166.125, 200.838, 36.509, 0.140),
+            (164.065, 199.443, 166.276, 200.596, 36.328, 0.148),
+            (164.182, 199.237, 166.393, 200.390, 36.146, 0.158),
+            (164.284, 199.054, 166.509, 200.202, 35.959, 0.228),
+            ]:
+        rows.append(s([u,v],[x,y],h-f,1))
+        faces.append(f)
+    # The lower ten use a second camera solution. Keep its relative
+    # elevations, using the common foot of the three paths as datum.
+    for n,(x,y,u,v,h,f) in enumerate([
+            (164.973,197.965,167.364,198.838,35.335,.164),
+            (165.182,197.588,167.481,198.433,35.138,.176),
+            (165.378,197.210,167.575,198.135,34.936,.204),
+            (165.553,196.868,167.594,197.890,34.708,.206),
+            (165.654,196.648,167.612,197.706,34.487,.153),
+            (166.557,194.976,168.651,196.191,33.936,.162),
+            (166.659,194.760,168.798,195.809,33.708,.140),
+            (166.787,194.500,168.930,195.551,33.532,.160),
+            (166.930,194.258,169.046,195.247,33.331,.179),
+            (167.068,193.967,169.199,194.955,33.122,.175)]):
+        if n in (0,5):
+            q=.70
+            lip=(1-q)*np.array(rows[-1][3:7])+q*np.array([u,v,x,y])
+            rows.append(s(lip[:2],lip[2:],(1-q)*rows[-1][2]+q*h))
+            faces.append(0)
+        rows.append(s([u,v],[x,y],h-f,1))
+        faces.append(f)
     arm(flight,0,rows,foot)
-    flight['source']+=' / N067 lookout_fork.SCHOOL, upper station spacing estimated'
-    court=[[169.36,191.55],[168.25,190.96],[167.48,191.46],
-           [166.92,192.66],[166.96,192.68],[169.52,193.34]]
-    # The lower lane and the side stair meet below the final riser.
-    arm=junction(g,nodes[foot],court,'N067 / lookout_fork.SCHOOL_FOOT estimated')
+    flight.update(riser_m=faces+[0,0],source='field: N067 315/000 5+5 / N060 N062 N067 central rail, 25 incl. foreshortened, scale estimated')
+    court=[[169.609,193.625],[167.918,192.820],[167.539,192.566],
+           [167.053,193.712],[167.231,193.799],[169.239,194.740]]
+    relocate(g,nodes,foot,[168.104,193.431,32.94])
+    arm=junction(g,nodes[foot],court,'N067 school landing, side limits estimated')
     cap(nodes,flight,court,4,flight['rows'])
+    # Between the wall and the lamp the stones have distinct joints.
+    # Back-project only the visible portions, on each estimated top plane.
+    feet=[i for i,r in enumerate(flight['rows']) if r[7]][::-1]
+    flight['nose_cuts']={
+        str(feet[0]):[[168.84,194.825],[168.439,194.628],[168.165,194.498],
+                     [168.069,194.458],[167.414,194.134],[167.227,194.045]],
+        str(feet[1]):[[168.81,195.116],[168.265,194.81],[168.208,194.798],
+                     [167.834,194.636],[167.485,194.493],[167.415,194.492],[167.218,194.406]],
+        str(feet[2]):[[168.683,195.424],[168.28,195.209],[168.221,195.181],
+                     [167.825,194.981],[167.236,194.7],[167.155,194.673]],
+        str(feet[3]):[[168.396,195.626],[168.168,195.518],[167.785,195.334],
+                     [167.44,195.123],[167.354,195.113],[166.928,194.91]],
+        str(feet[4]):[[168.433,196.144],[167.887,195.691],[167.546,195.462],
+                     [167.489,195.414],[167.429,195.385],[167.226,195.267],[166.792,195.06]],
+    }
     cap(nodes,side,court,2,roof_profile(side['rows']))
-    side['source']='field: roof_lane.RAIL, world_v11 LN074 / GSI 2221 / N067 h225 estimated'
-    arm(lower,0,[s([169.43,191.42],[168.33,190.83],33.55)]+lower['rows'][1:],lower['nodes'][1])
+    side['source']='field: roof_lane.RAIL, world_v11 LN074 / N067 pipe-side treads, scale estimated'
+    arm(lower,0,lower['rows'][1:],lower['nodes'][1])
+    lower['source']='field: N067 h045/090/135 to N098, scale estimated'
     for e in (rock,view,flight,side,lower):
         set_rows(e,e['rows'],e['source'].removeprefix('field: '))
 
@@ -215,18 +238,28 @@ def roof_profile(rows):
         sample(t,np.interp(t,[31.23,31.74,35.26,36.3],[36.72,36.65,36.41,36.28]))
     sample(36.56,36.13,1)
     sample(37.28,36.0)
-    sample(38.32,35.80)
-    sample(39.53,35.57)
-    # h225, both pitches. The top paving begins above thirteen visible
-    # lips. Grade the approach separately and keep the skew at the pipe.
-    sample(40.16,35.45)
-    for t,skew,h in [(40.49,0,35.30),(40.82,0,35.14),(41.10,0,35.00),
-                     (41.38,0,34.85),(41.66,-.01,34.70),(41.92,-.02,34.56),
-                     (42.17,-.03,34.41),(42.42,-.06,34.25),(42.64,-.04,34.10),
-                     (42.84,-.07,33.96),(43.04,-.05,33.81),(43.22,-.03,33.66),
-                     (43.425,.020,33.55)]:
-        sample(t,h,1,skew)
-    # The last nose opens directly onto the court, with the pipe end fixed.
+    # Sight lines along the pipe (N067 h225 and h270). The tread
+    # by the rail tapers to a short stone, the buried end is inferred.
+    out.extend([s((162.069,189.309),(162.843,188.352),35.827),
+                s((162.599,189.904),(163.478,188.917),35.62),
+                s((163.038,190.449),(163.953,189.577),35.441),
+                s((163.521,190.891),(164.445,190.227),35.262),
+                s((163.731,191.101),(164.636,190.481),35.189)])
+    for x,y,u,v,z in [
+            (163.843,191.215,164.750,190.626,35.039),
+            (164.116,191.419,165.004,190.782,34.851),
+            (164.416,191.637,165.266,190.922,34.644),
+            (164.746,191.885,165.531,191.072,34.482),
+            (165.065,192.119,165.789,191.241,34.291),
+            (165.363,192.323,166.028,191.394,34.148),
+            (165.596,192.508,166.244,191.541,34.001),
+            (165.812,192.717,166.497,191.689,33.852),
+            (166.023,192.906,166.725,191.834,33.693),
+            (166.284,193.015,166.912,192.013,33.501),
+            (166.541,193.063,167.024,192.193,33.353),
+            (166.727,193.149,167.168,192.337,33.133),
+            (166.884,193.565,167.407,192.472,32.940)]:
+        out.append(s((x,y),(u,v),z,1))
     return out
 
 
