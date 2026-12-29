@@ -124,3 +124,11 @@ def fit(g,nodes):
     # OSM guide ran against the southern frontage at the narrow return.
     from crossings import sightline
     sightline(quay['rows'][1:-1])
+    # The surveyed spur ends close to one wall. Keep the end cut but
+    # stop between both walls rather than 13 cm from the north edge.
+    r=spur['rows']
+    for row in r[2:]:
+        row[:2]=section(row[3:5],row[5:7],row[2])[:2]
+    relocate(g,nodes,spur['nodes'][1],r[-1][:3])
+    from east_elbows import follow_bend
+    follow_bend(r[:9])

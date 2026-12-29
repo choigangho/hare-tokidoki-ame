@@ -152,3 +152,20 @@ def fit(g,nodes):
     landing(nodes,south,[[500.58,222.12],[499.29,221.45],[499.14,220.78],[498.44,222.14],
                          [498.47,222.94],[499.80,223.40],[500.06,224.03],[501.06,222.30]],
             [(steps,0),(west,2),(track,4),(east,6)])
+
+    # Blend the rail-side opening into the straight bank beyond F129.
+    # The OSM guide runs 35 cm off centre past the tile cut.
+    from scipy.interpolate import CubicSpline
+    from east_elbows import follow_bend
+    rows=east['rows']
+    banks=np.array(rows)[:12,3:7]
+    mid=(banks[:,:2]+banks[:,2:])/2
+    station=np.r_[0,np.cumsum(np.linalg.norm(np.diff(mid,axis=0),axis=1))]
+    pins=[2,3,4,7,10]
+    curve=CubicSpline(station[pins],banks[pins],bc_type=(
+        (1,(banks[2]-banks[1])/(station[2]-station[1])),
+        (1,(banks[11]-banks[10])/(station[11]-station[10]))))
+    for j in range(3,10):
+        a,b=curve(station[j]).reshape(2,2)
+        rows[j]=section(a,b,rows[j][2])
+    follow_bend(rows[4:19])

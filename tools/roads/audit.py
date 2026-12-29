@@ -1595,6 +1595,13 @@ def check_cross502(by):
     assert gate['steps']==3 and not track['steps']
     assert lane['nodes'][1]==track['nodes'][0]==by['gsi_rdcl_79.0:3']['nodes'][1]==yard['nodes'][0]
     assert track['nodes'][1]==exit_path['nodes'][0]
+    edge=np.array(by['osm_680062761.0:0']['rows'][1:19])
+    for j in (0,3,5):
+        v=np.diff(edge[:,j:j+2],axis=0)
+        assert max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(12)
+    descent=np.array(by['osm_680062761.0:2']['rows'][1:34])
+    for j in (3,5):
+        assert min(np.linalg.norm(descent[:,j:j+2]-descent[:,:2],axis=1))>.55
     assert exit_path['nodes'][1]==by['osm_123166858.0:1']['nodes'][0]
     assert exit_path['rows'][-3][2]==exit_path['rows'][-1][2]
     parts=[]
@@ -2360,6 +2367,10 @@ def check_arcade_return(by):
     assert street.geom_type=='Polygon' and len(street.interiors)==1
     assert sh.Polygon(street.interiors[0]).contains(sh.Point(596,210))
     assert abs(sum(sh.area(panels))-street.area)<1e-6
+    spur=np.array(by['gsi_rdcl_289.0:east']['rows'])
+    assert np.max(abs(spur[-1,3:5]+spur[-1,5:7]-2*spur[-1,:2]))<.002
+    for j in (3,5):
+        assert min(np.linalg.norm(spur[1:,j:j+2]-spur[1:,:2],axis=1))>.28
     link=by['return:289']
     assert link['nodes']==[by['osm_308674453.0']['nodes'][1],by['gsi_rdcl_289.0']['nodes'][1]]
     assert link['estimated'] and by['gsi_rdcl_289.0:east']['nodes'][0]==link['nodes'][1]

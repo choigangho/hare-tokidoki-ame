@@ -256,6 +256,10 @@ def fit(g,nodes):
     short['rows']=[lip]
     arrive(short,fork,6,short['rows'])
     arm(west,2,west['rows'][8:],landing)
+    # Between the two mapped 2221 edges, the old route skimmed the
+    # lower edge of the flight. Cross the skew entrance on the way out.
+    from crossings import sightline
+    sightline(west['rows'][:34])
     for e in (climb,turn,high,flight,incoming,short,low,west,crossing):
         e.update(estimated=True,source='field: '+source,keep_sections=True,
                  steps=sum(r[7] for r in e['rows']))
