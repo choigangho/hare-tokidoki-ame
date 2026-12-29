@@ -50,7 +50,13 @@ def check_photo_steps(by):
           len(ids),sum(bool(o['lower_px']) for o in observations),
           sum(bool(o['lower_px']) and '|' not in o['lower_px'] for o in observations),
           int(sum(e['steps'] for e in by.values()))-len(ids))
-    poses={'N276_h090_p-25':((65.14047,81.16135,33.05),-49.3042,-25,6),
+    poses={'N288_h315_p-25':((93.362,71.78,31.2),-68.06347,-25.13494,7),
+           'N288_h315_p+00':((93.362,71.78,31.2),-68.21516,-.13537,7),
+           'N288_h045_p-25':((93.362,71.78,31.2),21.84704,-24.67498,7),
+           'N288_h090_p-25':((93.362,71.78,31.2),66.7225,-24.67443,7),
+           'N291_h315_p-25':((96.49164,72.04817,30.6857),-68.35908,-23.74031,9),
+           'N292_h315_p-25':((97.99219,72.11998,30.50648),-67.80365,-23.07487,9),
+           'N276_h090_p-25':((65.14047,81.16135,33.05),-49.3042,-25,6),
            'N276_h135_p-25':((65.14047,81.16135,33.05),-4.3042,-25,11),
            'N281_h180_p-25':((66.9687,79.5087,32.6889),332.2462,-25.2136,14),
            'N171_h000_p-25':((126.49,134.8,42.572),334,-27.5709,9),
@@ -86,7 +92,13 @@ def check_photo_steps(by):
         supplements=list(csv.DictReader(f))
     secondary={(o['edge'],o['view'],int(o['row'])) for o in supplements}
     assert len(secondary)==len(supplements)
-    for key,view,first,end in [('LN011:1','N276_h090_p-25',59,61),
+    for key,view,first,end in [('garden:hill','N291_h315_p-25',2,15),
+                               ('garden:hill','N292_h315_p-25',2,15),
+                               ('garden:hill','N288_h315_p+00',17,20),
+                               ('garden:door','N288_h090_p-25',2,11),
+                               ('garden:door','N291_h315_p-25',2,6),
+                               ('garden:door','N292_h315_p-25',2,4),
+                               ('LN011:1','N276_h090_p-25',59,61),
                                ('LN011:1','N281_h180_p-25',49,59),
                                ('bank171:steps','N167_h180_p-25',2,8),
                                ('LN134','N171_h000_p-25',4,19),
@@ -121,7 +133,9 @@ def check_photo_steps(by):
             if not o[name]:continue
             p=np.array([list(map(float,v.split())) for v in o[name].split('|')])
             assert (name!='upper_px' or len(p)>=3) and p.shape[1]==2 and np.all((p>=0)&(p<640))
-            roll={'N281_h180_p-25':2.0547,'N240_h270_p-25':-1.97014, 'N249_h045_p-25':3.15552,
+            roll={'N288_h315_p+00':.32495,'N288_h045_p-25':.14898,'N288_h090_p-25':-.14752,
+                  'N291_h315_p-25':-1.42254,'N292_h315_p-25':.02935,'N288_h315_p-25':.35893,
+                  'N281_h180_p-25':2.0547,'N240_h270_p-25':-1.97014, 'N249_h045_p-25':3.15552,
                   'N249_h000_p-25':.37367,'N046_h225_p+00':-.81359,'N046_h270_p+00':-.54365}.get(o['view'],0)
             if edge.get('nose_cuts',{}).get(str(i)):
                 trace=lip_points(edge,i)
@@ -151,6 +165,10 @@ def check_photo_steps(by):
             if name=='lower_px' and delta[i]<0 and 'side_heights' in edge:
                 ends=edge['side_heights'][i]
             lines=photo_pixels(np.c_[r[i,3:7].reshape(2,2),ends],eye,bearing,pitch,roll=roll)
+            if key in ('garden:hill','garden:door'):
+                err=sh.distance(sh.points(p),sh.LineString(lines))
+                assert max(err)<tolerance and np.median(err)<5,(key,i,o['view'],name,err)
+                continue
             (a,b),(c,d)=lines
             if key in ('N216-west','N216-east','N202-door') or o['view'].startswith(('N240_', 'N249_')):
                 # The low lips cross the frame nearly vertically in h000.
@@ -281,7 +299,7 @@ def check_candidates(by):
                 assert len(pixels)>=2 and pixels.shape[1]==2 and np.all((pixels>=0)&(pixels<640))
             assert float(obs['plane_span_m'])>0
     assert {i for e,_,i in seen if e=='LN011:ridge'}==set(range(1,12))
-    print('unassigned traces, excluded from step count',len(seen))
+    print('candidate traces, excluded from observed step count',len(seen))
 
 
 # Panorama leveling from repeated corners in the N281–N300 pair fits.

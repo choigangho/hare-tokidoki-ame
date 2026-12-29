@@ -10,3 +10,5 @@ LN011:ridge,N197_h180_p-25,8,345 416|357 416|373 419|392 421|410 424|419 428,pos
 LN011:ridge,N197_h180_p-25,9,360 404|377 406|391 409|403 411|416 411,shadow,N197_h225_p-25,146 439|168 432|189 425|204 418,0.664,"Whole diagonal band across sunlit patch. Unlike the other lips, much contrast but no positive evidence of a face."
 LN011:ridge,N197_h180_p-25,10,372 392|384 396|395 397|404 400|416 404,uncertain,N197_h225_p-25,158 418|178 414|191 411|206 408,0.636,"Bright crossing before the post, broken in the center. Step or oblique shadow."
 LN011:ridge,N197_h180_p-25,11,375 389|387 390|398 391|409 393,shadow,N197_h225_p-25,164 411|179 406|197 400,0.465,"Light edge mostly on left and middle beneath post, not enough to identify a step."
+garden:hill,N288_h315_p-25,17,365 124|375 124|383 124,possible_nose,N288_h315_p+00,362 284|369 284|376 284,0.231,윗면 31.739m 가정·17단 위치의 작은 조각·밑선 370 132|379 131|384 130·실제 양끝과 단수 불명확
+garden:door,N288_h045_p-25,13,268 181|288 181|309 181|331 181|349 182,uncertain,,,1.046,y 75.75m 가정·검은 미닫이문 문턱·독립된 계단으로 세지 않음

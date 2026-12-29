@@ -33,7 +33,8 @@ def ledger(edges):
         if k in observed:
             v=observed[k]
             count=len(v['lower_px'].split('|')) if v['lower_px'] else 0
-            yield (*k,'윗선 관측',count,v['view'],' '.join(extra.get(k,[])),v['note'])
+            label='윗선 일부' if '실제 양끝 가림' in v['note'] else '윗선 관측'
+            yield (*k,label,count,v['view'],' '.join(extra.get(k,[])),v['note'])
         elif k in hidden:
             h=hidden[k]
             yield (*k,'가림',0,'',h['views'],h['reason'])

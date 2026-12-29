@@ -7,25 +7,79 @@ from field import section as s
 from west_turn import set_rows
 
 
+# N288, N291 and N292. East/north at both ends, top and exposed
+# toe. Profiled treads keep the slope between adjacent vertical faces.
+GARDEN=[
+    (92.352, 72.165, 92.518, 73.332, 29.740, 29.636),
+    (92.163, 72.178, 92.310, 73.359, 29.874, 29.775),
+    (91.958, 72.202, 92.115, 73.354, 30.002, 29.905),
+    (91.758, 72.225, 91.895, 73.375, 30.119, 30.023),
+    (91.540, 72.254, 91.685, 73.432, 30.237, 30.133),
+    (91.320, 72.284, 91.464, 73.465, 30.360, 30.263),
+    (91.094, 72.309, 91.255, 73.497, 30.477, 30.378),
+    (90.862, 72.332, 91.029, 73.520, 30.594, 30.504),
+    (90.605, 72.365, 90.793, 73.546, 30.714, 30.619),
+    (90.368, 72.389, 90.518, 73.576, 30.832, 30.734),
+    (90.089, 72.418, 90.281, 73.621, 30.952, 30.856),
+    (89.881, 72.438, 90.060, 73.651, 31.085, 30.986),
+    (89.641, 72.465, 89.822, 73.703, 31.225, 31.107),]
+PORCH=[
+    (93.932, 72.241, 94.875, 72.362, 29.678, 29.600),
+    (93.915, 72.438, 94.892, 72.571, 29.792, 29.708),
+    (93.915, 72.642, 94.893, 72.753, 29.906, 29.816),
+    (93.892, 72.840, 94.872, 72.936, 30.027, 29.936),
+    (93.863, 73.017, 94.822, 73.120, 30.149, 30.057),
+    (93.858, 73.197, 94.829, 73.322, 30.262, 30.175),
+    (93.829, 73.414, 94.789, 73.500, 30.371, 30.282),
+    (93.803, 73.608, 94.771, 73.705, 30.481, 30.391),
+    (93.783, 73.820, 94.754, 73.914, 30.594, 30.506),
+    (93.513, 74.062, 94.725, 74.136, 30.696, 30.601),
+    (93.494, 74.259, 94.692, 74.394, 30.823, 30.711),
+    (93.486, 74.522, 94.623, 74.568, 30.960, 30.823),]
+# Oblique and partly behind the inside wall. The fourth trace is
+# only a candidate. Extents to the wall and riser heights are inferred.
+TURN=[(.389,.693,31.354,31.237),(.597,.811,31.484,31.387),
+      (.769,.938,31.612,31.522),(1.004,1.126,31.739,31.647)]
+
+
+def _flight(table):
+    return [s([x,y],[u,v],top,1) for x,y,u,v,top,_ in table]
+
+
+def _faces(edge,door):
+    rows=edge['rows']
+    faces=[0.0]*len(rows)
+    for i,(*_,top,toe) in enumerate(PORCH if door else GARDEN,2):
+        faces[i]=round(top-toe,3)
+    if not door:
+        for i,(_,_,top,toe) in enumerate(TURN,17):
+            faces[i]=round(top-toe,3)
+        # No legible individual lips beyond the turn. Preserve
+        # the count and upper landings as estimates, not observations.
+        for i,row in enumerate(rows[21:],21):
+            if row[7]:faces[i]=.165
+    edge['riser_m']=faces
+
+
 def garden():
-    # GardenSteps.FOOT, UPHILL, RIGHT in east/north coordinates.
     def point(u,v):
         return [92.626-.991445*u+.130526*v,72.718+.130526*u+.991445*v]
-    # N288 h315 p-25 and p0 agree on 13 near-regular treads. A
-    # 1.60 m eye gives about 1.18 m clear width between the curbs.
-    rows=[s(point(.222*i,-.59),point(.222*i,.59),29.6+.125*i,1)
-          for i in range(1,14)]
-    # The outside meets the end wall squarely. Keep the inside margin
-    # moving past the rail foot rather than cutting back into the steps.
-    rows.extend([s(point(3.82,-.59),point(3.01,.59),31.225),
-                 s(point(3.82,.65),point(3.04,.65),31.225)])
-    for j,start in enumerate([.65,5.63]):
-        if j:
-            rows.append(s(point(3.82,start),point(3.04,start),33.815))
-        for i in range(1,15):
-            v=start+.29*i
-            rows.append(s(point(3.82,v),point(3.04,v),
-                          31.225+(14*j+i)*5.179/28,1))
+    rows=_flight(GARDEN)
+    rows.extend([s(point(3.82,-.59),point(2.95,.627),31.225),
+                 s(point(3.82,.264),point(2.981,.649),31.225)])
+    for i,(a,b,top,_) in enumerate(TURN):
+        rows.append(s(point(3.82,a),point(3.009+i*.01,b),top,1))
+    # The top of the first run and the second landing are beyond the
+    # photographs. Tie back to their surveyed positions without moving them.
+    for i in range(1,11):
+        t=i/10
+        v=1.126+(4.71-1.126)*t
+        rows.append(s(point(3.82,v-.122*(1-t)),point(3.04,v),
+                      31.739+(33.815-31.739)*t,1))
+    rows.append(s(point(3.82,5.63),point(3.04,5.63),33.815))
+    for i in range(1,15):
+        v=5.63+.29*i
+        rows.append(s(point(3.82,v),point(3.04,v),33.815+(36.404-33.815)*i/14,1))
     rows.append(s(point(3.82,11.14),point(3.04,11.14),36.404))
     return rows
 
@@ -47,25 +101,18 @@ def red_outline(poly):
 def doorstep():
     # N288 h090 down and h045: the low side wall stops below the last
     # few treads. Only the left bank fans out towards the bicycle.
-    rows=[]
-    # Fit both p-25 views at the same eye as the garden flight.
-    # The last few exposed ends run to the wall by the bicycle.
-    for i,(x,y,z) in enumerate([
-        (93.91,72.19,29.71),(93.89,72.39,29.82),(93.87,72.58,29.94),
-        (93.85,72.78,30.05),(93.83,72.98,30.16),(93.81,73.18,30.28),
-        (93.79,73.37,30.39),(93.77,73.57,30.50),(93.75,73.77,30.62),
-        (93.54,73.94,30.73),(93.48,74.14,30.84),(93.45,74.34,30.96)]):
-        rows.append(s([x,y],[94.79-.022*i,72.30+.198*i],z,1))
+    rows=_flight(PORCH)
     # The wall bends toward the bicycle. The recessed door faces the
     # landing from its east side rather than straight down the steps.
     rows.extend([s([93.33,74.81],[94.79,74.79],30.96),
                  s([93.60,75.40],[95.24,75.02],30.96),
                  s([93.86,75.97],[94.93,75.81],30.96),
                  s([94.10,76.48],[94.69,76.36],30.96)])
-    # The bicycle recess widens the landing, not the path to the door.
+    # The low wall ends abruptly. Smooth only the walking line through
+    # that corner, leaving both surveyed banks and rises intact.
     from east_elbows import follow_bend
     follow_bend(rows[-6:])
-    follow_bend(rows[5:13])
+    follow_bend(rows[2:13])
     return rows
 
 
@@ -193,7 +240,8 @@ def fit(g,nodes):
                                ('garden:door',2,doorstep(),'N288 h090/h045 / RedHome doorway / estimated porch steps and landing')]:
         edge=dict(id=name,kind='계단',layer=0)
         arms(edge,side,tail,node(tail[-1][:3]))
-        set_rows(edge,edge['rows'],ref)
+        set_rows(edge,edge['rows'],ref+' + N288 N291 N292 / scale, obscured ends and grade estimated')
+        _faces(edge,name=='garden:door')
         g.edges.append(edge)
     approach=_gate_bend(west)
     west['nodes'][1]=joint
