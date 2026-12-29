@@ -253,18 +253,31 @@ func lean_to(x0: float,x1: float,side: int) -> void:
 		rod(at(x,low-Vector2(0,.04)),at(x,back-Vector2(0,.04)),.045,"mo_foot")
 		if i%3==0: rod(at(x,top+Vector2(0,.1)),at(x,low.lerp(back,.67)),.03,"mo_foot")      # 처마에서 비스듬히 당긴 버팀대
 
-# 띠의 고리에서 기둥 쪽으로 비스듬히 당긴 두 가닥 줄과 조임쇠. 기둥마다 하나
+# 현수막이나 장식을 오르내리는 줄(2026-12-29 22:46 사용자: 위가 아니라 아래로 이어진다). 사진대로 천창 띠의 작은 도르래에서
+# 두 가닥이 가파르게 내려와 기둥의 손 닿을 만한 데(2.6m쯤)에 감겨 묶이고, 남은 줄은 다발로 늘어진다. 기둥마다 하나
 func stays(posts: Array,side: int) -> void:
 	var o := out_of(side)
 	for i in posts.size():
 		var x: float = posts[i]
 		var way := 1. if i<posts.size()-1 else -1.
-		var a := Vector3(x+way*2.1,LIP+.10,MID+o*(OPEN_-.03))
-		var b := Vector3(x+way*.13,5.10,MID+o*(HALF-.42))
-		town.crate("mo_foot","mo_foot",a-Vector3(0,.03,0),.06,0.,true,Vector2(.05,.08))
-		for q: float in [-.025,.025]: rod(a+Vector3(q,0,0),b+Vector3(q*.4,0,0),.019,"tk_white")
-		rod(a.lerp(b,.07),a.lerp(b,.13),.045,"mo_steel")
-		rod(b,Vector3(x,b.y-.03,MID+o*(HALF-.3)),.045,"mo_steel")
+		var hook := Vector3(x+way*1.75,LIP+.16,MID+o*(OPEN_-.04))
+		var a := hook-Vector3(0,.17,0)
+		var b := Vector3(x+way*.15,2.62,MID+o*(HALF-.47))
+		rod(hook,a+Vector3(0,.05,0),.022,"mo_foot")
+		town.crate("mo_foot","mo_foot",a-Vector3(0,.04,0),.03,0.,true,Vector2(.07,.10))
+		rod(a+Vector3(-.03,0,0),b+Vector3(0,.03,0),.017,"tk_white")
+		rod(a+Vector3(.03,0,0),b-Vector3(0,.03,0),.017,"tk_white")
+		# 기둥을 감은 세 바퀴와 매듭, 늘어진 다발
+		var c := Vector3(x,0,MID+o*(HALF-.3))
+		for y: float in [2.56,2.60,2.64]:
+			for k in 4:
+				var p := Vector3([-.15,.15,.15,-.15][k],y,[-.15,-.15,.15,.15][k])
+				var q := Vector3([.15,.15,-.15,-.15][k],y,[-.15,.15,.15,-.15][k])
+				rod(c+p,c+q,.026,"tk_white")
+		town.crate("tk_white","tk_white",b-Vector3(0,.06,0),.07,0.,true,Vector2(.07,.10))
+		for k: Array in [[-.03,.62],[0.,.50],[.03,.70]]:
+			rod(b+Vector3(k[0]*.4,-.04,0),b+Vector3(k[0],-k[1]*.55,-o*.02),.018,"tk_white")
+			rod(b+Vector3(k[0],-k[1]*.55,-o*.02),b+Vector3(k[0]*.3,-k[1],0),.018,"tk_white")
 
 # 시장이 함께 쓰는 풀색 현수막. 장대에 매어 줄로 띠에 걸고 아래 귀도 줄로 당긴다. 앞뒤 글이 다르다
 func banner(kind: String,x: float) -> void:
