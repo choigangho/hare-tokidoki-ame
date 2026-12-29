@@ -3886,11 +3886,16 @@ def check(d):
     for col in (0,3,5):
         v=np.diff(pole[:,col:col+2],axis=0)
         assert np.max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(10)
-    # N267 paved shoulder and the narrower screen in N255/N249.
+    # N267 to the N249 screens. The white line is inside the drain.
     ridge=np.asarray(by_id['R39']['rows'])
     width=np.linalg.norm(ridge[:,3:5]-ridge[:,5:7],axis=1)
-    assert .78<min(width[6:18])<.87 and 1.04<max(width[6:18])<1.15
-    assert 1.10<width[24:31].min()<=width[24:31].max()<1.28
+    cuts=np.array(by_id['R39']['bank_cuts'])
+    assert cuts.shape==(len(ridge)-1,2)
+    assert np.all((cuts[:,0]>0)&(cuts[:,0]<cuts[:,1])&(cuts[:,1]<1))
+    inside=width[:-1]*(1-cuts[:,0])
+    assert .77<min(inside[6:18])<.87 and 1.04<max(inside[6:18])<1.15
+    assert 1.36<width[24:31].min()<1.45<width[24:31].max()<1.64
+    assert np.all(np.diff(ridge[1:,2])<0)
     assert max(ramp_grades(ridge[1:12]))<.12
     for col in (0,3,5):
         strip=ridge[1:-1] if col else ridge

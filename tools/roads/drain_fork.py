@@ -92,6 +92,8 @@ def fit(g,nodes):
     arm(east,0,east['rows'][32:],east['nodes'][1])
     set_rows(east,east['rows'],src+' / pilot GSI east')
     slope(west,by['LN136'],nodes,ring)
+    from tile_return import landing
+    landing(by["R39"],west,by["LN136"])
     set_rows(west,west['rows'],'N243/240/228 outer and asphalt banks, middle interpolated / '+src)
     # The cat is standing on an uninterrupted platform. Keep the higher
     # stairs back in the gap between the houses, away from the lower run.

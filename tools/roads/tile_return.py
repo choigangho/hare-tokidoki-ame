@@ -105,6 +105,7 @@ def fit(g,nodes,by):
     _house(g,nodes,arm)
     _divide(by['R33w'],short,2,[[115.90,81.074],[116.515,81.878]])
     _divide(short,alley,6,[[118.318,83.288],[118.874,83.67]])
+    _screen(alley,by["LN136"])
 
 
 def _divide(approach,owner,mouth,mid):
@@ -117,3 +118,98 @@ def _divide(approach,owner,mouth,mid):
     line=[end(approach,-2,-1),*mid,end(owner,1,1)]
     rim=owner['junction']
     owner['junction_parts']=[rim[mouth+1:]+[rim[0]]+line[::-1],rim[1:mouth+1]+line]
+
+
+# Measured screen and gutter in the two N249 views, plus N243, N240
+# and N255 looking back along the same slope. Columns are the two
+# OUTSIDE edges, centre height and the two inside asphalt fractions.
+# The far turn at the pipe has incompatible scale between panoramas.
+_SCREEN = [
+    [122.2597,89.1661,123.1160,88.5600,27.7580,0.1500,0.7318],
+    [122.5535,89.5279,123.3700,88.9520,27.7330,0.1500,0.7210],
+    [122.8336,89.8805,123.6150,89.3150,27.7123,0.1500,0.7198],
+    [123.0988,90.2323,123.8590,89.6550,27.6970,0.1500,0.7270],
+    [123.3614,90.5791,124.0906,89.9946,27.6870,0.1544,0.7464],
+    [123.6149,90.9334,124.3306,90.3385,27.6785,0.1581,0.7641],
+    [123.8651,91.2973,124.5784,90.7018,27.6694,0.1604,0.7784],
+    [124.0987,91.6799,124.8305,91.0721,27.6604,0.1606,0.7965],
+    [124.3158,92.0746,125.0893,91.4342,27.6510,0.1584,0.8091],
+    [124.5252,92.4754,125.3560,91.7868,27.6405,0.1537,0.8158],
+    [124.7311,92.8775,125.6308,92.1317,27.6290,0.1465,0.7946],
+    [124.9266,93.2886,125.9181,92.4675,27.6161,0.1392,0.7737],
+    [125.1351,93.6880,126.2172,92.7924,27.6006,0.1346,0.7601],
+    [125.3929,94.0466,126.5255,93.1089,27.5804,0.1344,0.7579],
+    [125.6557,94.4001,126.8456,93.4187,27.5556,0.1370,0.7616],
+    [125.9495,94.7297,127.1758,93.7234,27.5286,0.1396,0.7637],
+    [126.2943,95.0219,127.5104,94.0279,27.5003,0.1404,0.7586],
+    [126.6640,95.2921,127.8458,94.3314,27.4669,0.1396,0.7500],
+    [127.0268,95.5646,128.1786,94.6324,27.4227,0.1380,0.7439],
+    [127.3543,95.8546,128.5031,94.9288,27.3706,0.1364,0.7449],
+    [127.6599,96.1498,128.8136,95.2211,27.3186,0.1357,0.7527],
+    [127.9596,96.4283,129.1049,95.5088,27.2678,0.1363,0.7654],
+    [128.2648,96.6807,129.3734,95.7890,27.2211,0.1387,0.7816],
+    [128.5547,96.9218,129.6340,96.0460,27.1850,0.1422,0.7994],
+]
+
+
+def _screen(road,landing):
+    rows=road['rows']
+    cuts=road['bank_cuts']
+    # In the earlier views the high-side trace follows the white
+    # line inside the drain. Retain it and taper the outside lip into
+    # the previous junction; its far side is masked there by flowers.
+    for j,offset in enumerate([.01,.01,.037,.068,.100,.125,.139,.151,.161,.166,.165,.160]):
+        r=rows[j]
+        left,right=np.array(r[3:7]).reshape(2,2)
+        span=np.linalg.norm(right-left)
+        if j>1:
+            rows[j]=s(left+(left-right)*(offset/span),right,r[2])
+        inner=offset/(span+offset)
+        cuts[j]=[round(inner,4),round(cuts[j][0]+inner*(1-cuts[j][0]),4) if j>1 else cuts[j][0]]
+    for j,(a,b,c,d,z,left,right) in enumerate(_SCREEN,12):
+        rows[j]=s([a,b],[c,d],z)
+    # The landing guide lies inside the turn instead of at its
+    # midpoint. Ease onto it without moving the measured banks.
+    for j,u in enumerate([.012,.043,.083,.145],32):
+        r=rows[j]
+        r[:2]=np.round(r[:2]+u*(np.array(r[3:5])-r[5:7]),3).tolist()
+    road.update(bank_cuts=cuts[:12]+[v[-2:] for v in _SCREEN],
+                bank_shades=[.59,.42,.64])
+    road['source']+=' / N249 h045/225 N243/240 h225 N255 h045 asphalt and gutter, pipe bend estimated'
+    for i,t in enumerate([3,5]):
+        landing['paving'][i]=rows[-2][t:t+2]+[rows[-2][2]]
+
+
+def landing(west,east,flight):
+    # N249 h045 and N240 h225: the asphalt continues past the stairs.
+    # Cut each existing 3-D triangle at the two paving seams. Interpolate
+    # along its edges, preserving the fall and the stair toe exactly.
+    east['bank_shades']=west['bank_shades']
+    rim=np.array(flight['paving'])
+    center=np.array(flight['paving_center'])
+    lines=[]
+    for u,v in zip(west['bank_cuts'][-1],east['bank_cuts'][1],strict=True):
+        a=rim[0]+u*(rim[1]-rim[0])
+        b=rim[3]+v*(rim[2]-rim[3])
+        lines.append((a,(b-a)[[1,0,2]]*[-1,1,0]))
+
+    def cut(poly,a,n):
+        left,right=[],[]
+        for p,q in zip(poly,poly[1:]+poly[:1]):
+            s,t=(p-a)@n,(q-a)@n
+            if s>=0:left.append(p)
+            if s<=0:right.append(p)
+            if s*t<0:
+                mid=p+s/(s-t)*(q-p)
+                left.append(mid)
+                right.append(mid)
+        return left,right
+
+    panels=[]
+    for p,q in zip(rim,np.roll(rim,-1,axis=0)):
+        outer,rest=cut([center,p,q],*lines[0])
+        path,lower=cut(rest,*lines[1])
+        for color,polygon in zip(east['bank_shades'],(outer,path,lower)):
+            if len(polygon)>=3:
+                panels.append([color,np.round(polygon,7).tolist()])
+    flight['paving_panels']=panels

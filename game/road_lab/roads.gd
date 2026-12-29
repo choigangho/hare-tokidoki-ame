@@ -182,7 +182,12 @@ func make_road(e: Dictionary) -> void:
 		var polygon := PackedVector2Array()
 		for p in e.paving:
 			polygon.append(Vector2(p[0],-p[1]))
-		if e.has("paving_center"):
+		if e.has("paving_panels"):
+			for panel in e.paving_panels:
+				var corners: Array = panel[1]
+				for j in range(1,corners.size()-1):
+					triangle(point(corners[0]),point(corners[j]),point(corners[j+1]),panel[0])
+		elif e.has("paving_center"):
 			var hub := point(e.paving_center)
 			for i in polygon.size():
 				triangle(hub,point(e.paving[i]),point(e.paving[(i+1)%polygon.size()]),.64)
