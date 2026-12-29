@@ -50,7 +50,7 @@ def main():
     with ThreadPoolExecutor(o.jobs) as pool:
         if o.what == "still": said = list(pool.map(lambda v: game(["--shots", str(out), v, *extra], o.res or "960x540", 240), o.args[1:]))
         else:
-            name = o.args[1]; n = seconds(name) * 15; have = {int(q.stem[-4:]) for q in out.glob(f"{name}_*.jpg") if q.stat().st_size} if o.again else set()
+            name = o.args[1]; n = int(seconds(name) * 15); have = {int(q.stem[-4:]) for q in out.glob(f"{name}_*.jpg") if q.stat().st_size} if o.again else set()
             for old in out.glob(f"{name}_*.jpg"):
                 if not o.again or not old.stat().st_size: old.unlink()      # 쓰다가 꺼져 빈 장이 남으면 영상이 거기서 끊긴다
             lack = [k for k in range(1, n) if k not in have]; step = max(1, -(-len(lack) // o.jobs)); jobs = []      # 한 벌은 from+1 부터 to-1 까지 남긴다
@@ -72,7 +72,7 @@ def seconds(name):
     if not own.exists(): own = next((f for f in (GAME / "pixel/shops").glob("*.gd") if f'trade = "{name}"' in f.read_text()), own)
     text = own.read_text() if own.exists() else ""
     part = text[text.index("const FILM"):].split("}")[0] if "const FILM" in text else (GAME / "pixel/Film.gd").read_text().split(f'"{name}":[[', 1)[1].split("]]")[0]
-    return round(max(float(v) for v in re.findall(r"\[(\d+\.?\d*),\s*Vector3", "[" + part)))
+    return max(float(v) for v in re.findall(r"\[(\d+\.?\d*),\s*Vector3", "[" + part))
 
 
 if __name__ == "__main__": sys.exit(main())

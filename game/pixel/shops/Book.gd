@@ -887,7 +887,9 @@ func hall_(node: Node3D) -> void:
 		var m := MeshInstance3D.new()
 		m.mesh = quad
 		var mat := ShaderMaterial.new()
-		mat.shader = load("res://pixel/mote.gdshader")
+		# 안개가 이 판에까지 덧입혀지면 판의 가장자리가 드러나고 하늘창이 가려진다
+		mat.shader = Shader.new()
+		mat.shader.code = (load("res://pixel/mote.gdshader") as Shader).code.replace("blend_add;","blend_add, fog_disabled;")
 		mat.set_shader_parameter("size",quad.size)
 		mat.set_shader_parameter("seed",k*11.+3.)
 		mat.set_shader_parameter("beam",0.)
@@ -1133,3 +1135,24 @@ func tick(delta: float,at: Vector3) -> void:
 
 func settle() -> void:
 	door.rotation.y = 1.45*smoothstep(0.,1.,gap)
+
+# ---- 소리. 때는 tools/pixel/own/book.py 의 동작에서 책장이 넘어가고 책이 덮이는 때와 같다.
+func ground_of(p: Vector3) -> String:
+	if p.y-1.6<B1+.3:
+		return "concrete"                    # 지하 돌바닥
+	if p.x>1.36 and p.z<-2.95 and p.z>-6.65 and p.y<F2+1.5:
+		return "creak"                       # 골목의 두 계단
+	return "concrete" if p.z>-.1 or p.x>1.3 and p.z>-3. and p.y<2.2 else "wood"
+
+func noises(ears: Node3D) -> void:
+	var habits := {"bookman_read":[["page",[.24,.40]]],"lingerer_perch":[["page",[.32,.74]]],"leaner_browse":[["page",[.28,.62]]],"bk_lady_seat":[["page",[.22,.48]]],"bk_reader_seat":[["page",[.22,.48]]],"leaner_seat":[["page",[.22,.48]]],
+		"bk_kid_floor":[["page",[.36,.78]]],"climber_reach":[["pull",[.50]],["put",[.79]]],"bk_croucher_low":[["pull",[.34]],["put",[.77]]],"bk_hunter_cart":[["pull",[.45]],["put",[.80]]],"bk_clerk_tie":[["cloth_soft",[.05,.22,.44]],["put",[.72]]],"bk_student_tachi":[["page",[.12]]],"scholar_pore":[["page",[.97]]]}
+	for who in town.cast:
+		if is_ancestor_of(who):
+			for h: Array in habits.get(who.get_meta("clip"),[]):
+				ears.cue(self,who,h[0],h[1])
+			if who.get_meta("clip")=="cat_loaf":
+				ears.bed(self,"animals/purr",-11.,to_local(who.global_position)+Vector3(0,.1,0),2.6)
+	ears.beat(self,Vector3(.89,1.6,-.66),"tick",1.,.5)
+	ears.bed(self,"bed_room",-27.)
+	ears.door(self,Vector3(.2,1.2,0),"sfx/wood_open","sfx/wood_close")

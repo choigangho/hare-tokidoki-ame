@@ -55,6 +55,10 @@ func _enter_tree() -> void:
 
 func clad() -> void:
 	load("res://pixel/Hull.gd").new().build(self,String((get_script() as GDScript).resource_path.get_file().get_basename()))
+	# 소리를 맡기는 가게(noises)는 거리의 귀(Ears.gd)에 이름을 올린다
+	var ears: Node3D = load("res://pixel/Ears.gd").of(town)
+	if ears and has_method("noises"):
+		call("noises",ears)
 
 func setup(owner_in: Control,trade_in: String,x: float,front: float,side_in: float,hole: Vector2,room_deep := 5.) -> void:
 	town = owner_in

@@ -449,20 +449,20 @@ def worn():
         c.rect(4 - r, 2.7, r * 2, T, "s4", 30); c.save(f"rm_splash{n}", 0)
 
 
-def lines():
+def lines(rows=(("welcome", "어서 오세요."), ("order", "쇼유 하나요."), ("aye", "네, 쇼유 하나.")), more=False):
     """대사 띠. 음성은 나중에 일본어로 넣고 글자는 한국어다. 빨강에 글자, 초록에 놋쇠 실선, 파랑에 바탕을 나눠 담는다."""
     import json
     from PIL import Image, ImageDraw, ImageFont
     from brush import ART, FONTS
-    ft = ImageFont.truetype(str(FONTS / "GowunBatang-Regular.ttf"), 30); found = {}
-    for name, words in (("welcome", "어서 오세요."), ("order", "쇼유 하나요."), ("aye", "네, 쇼유 하나.")):
+    ft = ImageFont.truetype(str(FONTS / "GowunBatang-Regular.ttf"), 30); note = ART / "say.json"; found = json.loads(note.read_text()) if more else {}
+    for name, words in rows:
         tw = round(ft.getlength(words) + 3 * len(words)); w, h = tw + 44, 76; im = np.zeros((h, w, 3), np.uint8); im[:58, :, 2] = 255
         ink = Image.new("L", (w, h), 0); d = ImageDraw.Draw(ink); x = 22.
         for ch in words: d.text((x, 9), ch, font=ft, fill=255, stroke_width=0); x += ft.getlength(ch) + 3
         im[..., 0] = np.round(np.array(ink) / 255 * 4) / 4 * 255      # 네 단으로 끊어 점의 맛을 남긴다
         im[58:61, :, 1] = 230; im[60:74, 20:22, 1] = 200; im[72:76, 18:24, 1] = 255
         Image.fromarray(im).save(ART / f"say_{name}.png"); found[name] = [20 / w, (w - 20) / w, len(words)]
-    (ART / "say.json").write_text(json.dumps(found))
+    note.write_text(json.dumps(found))
 
 
 def all_ramen():

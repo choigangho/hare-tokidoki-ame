@@ -126,6 +126,7 @@ func _ready() -> void:
 		rain()
 	if village:
 		village.build(self)
+	load("res://pixel/Plaza.gd").new().build(self)      # 어귀 바깥의 쉼터와 동상
 	pack()
 	if "--clear" in OS.get_cmdline_user_args():      # 하늘에서 내려다보는 그림
 		for mat: ShaderMaterial in skins.values()+threads+extra:
@@ -436,20 +437,9 @@ func west_end() -> void:
 		face("metal",Vector3(-28.9,10.72,NORTH-8.3),Vector3.BACK,Vector3.DOWN,Vector2(8.6,.3))
 		front("wall",-28.6,10.5,NORTH-.02,-1.,Vector2(8,3.5))
 	shade(-20.6,longer.END if longer else EAST,NORTH-.02)
-	# 남쪽 모퉁이의 콘크리트 집
-	front("s_concrete",-36.6,HIGH,SOUTH+.6,1.)
-	face("s_concrete_side",Vector3(-36.6,HIGH,SOUTH+.6),Vector3.BACK,Vector3.DOWN,Vector2(8,HIGH))
-	# 모퉁이 여관 네온과 벽에 붙은 것들
-	crate("sign_v_hotel","metal",Vector3(-37.1,2.1,SOUTH+.75),.2,PI*.5,true)
-	for out: float in [-.8,.7]:
-		lamp(Vector3(-37.1+out,4.6,SOUTH+.9),"4effc8",1.1,6.)
 	if not corner:
 		crate("sign_v_game","metal",Vector3(-29.1,5.9,NORTH-1.1),.2,PI*.5,true)
 		lamp(Vector3(-30.,7.4,NORTH-1.1),"58b8ff",1.,6.)
-	crate("aircon","metal",Vector3(-36.8,.12,SOUTH+2.6),.36,-PI*.5)
-	loose("plant2",Vector3(-37.,0,SOUTH+1.5))
-	loose("bike_r",Vector3(-37.2,0,SOUTH+4.),false).rotation.y = -PI*.5
-	face("metal",Vector3(-36.8,7.2,SOUTH+.5),Vector3.RIGHT,Vector3.DOWN,Vector2(6.8,.3))
 	shade(-29.2,longer.END if longer else EAST,SOUTH+.02)
 	lamp(Vector3(-32.4,2.4,SOUTH-.5),"ffb458",.8,5.5,true)
 	# 뒤 산비탈
@@ -468,15 +458,15 @@ func west_end() -> void:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		stage.add_child(node)
 	# 바깥 전봇대와 전선
-	crate("pole_wood","pole_wood",Vector3(-32.6,0,-4.6),.34,PI*.5,true,Vector2(.34,10.))
-	crate("trans","trans",Vector3(-32.6,7.2,-4.1),.6,PI*.5,true)
-	crate("metal","metal",Vector3(-32.6,9.2,-4.6),.1,PI*.5,true,Vector2(2.2,.12))
-	crate("lamp","metal",Vector3(-33.4,5.5,-4.3),.3,PI*.5)
-	lamp(Vector3(-33.6,5.1,-4.2),"ffc67a",2.4,9.,true)
-	solid.append(Rect2(-33.,-5.,.9,.9))
+	crate("pole_wood","pole_wood",Vector3(-35.3,0,3.6),.34,PI*.5,true,Vector2(.34,10.))
+	crate("trans","trans",Vector3(-35.3,7.2,4.1),.6,PI*.5,true)
+	crate("metal","metal",Vector3(-35.3,9.2,3.6),.1,PI*.5,true,Vector2(2.2,.12))
+	crate("lamp","metal",Vector3(-35.3,5.5,2.75),.3,PI)
+	lamp(Vector3(-35.3,5.1,2.5),"ffc67a",2.4,9.,true)
+	solid.append(Rect2(-35.65,3.25,.7,.7))
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for w: Array in [[Vector3(-32.6,9.3,-5.5),Vector3(-62,10.5,-6.5),1.2],[Vector3(-32.6,9.3,-3.7),Vector3(-62,10.5,-3.),1.3],[Vector3(-32.6,9.3,-5.5),Vector3(20,11,-13),1.6],[Vector3(-32.6,9.3,-4.1),Vector3(-28.6,8.9,-4.4),.3],[Vector3(-32.6,8.3,-4.5),Vector3(-34.6,7.1,4.9),.9],[Vector3(-32.6,8.,-4.5),Vector3(-34.2,7.1,4.9),1.1],[Vector3(-32.6,9.2,-4.),Vector3(-62,9.6,7.),1.5]]:
+	for w: Array in [[Vector3(-35.3,9.3,2.7),Vector3(-62,10.5,1.),1.2],[Vector3(-35.3,9.3,4.5),Vector3(-62,10.5,3.4),1.3],[Vector3(-35.3,9.3,2.7),Vector3(20,11,-13),1.6],[Vector3(-35.3,8.3,3.5),Vector3(-34.0,5.7,4.9),.3],[Vector3(-35.3,8.,3.5),Vector3(-37.2,8.6,3.5),.2],[Vector3(-35.3,9.2,4.2),Vector3(-66,9.6,7.),1.5]]:
 		wire(tool,w[0],w[1],w[2])
 	var node := MeshInstance3D.new()
 	node.mesh = tool.commit()

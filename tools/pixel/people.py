@@ -91,7 +91,7 @@ class Figure:
         if not g: return
         box, x, y = g; t = np.clip((y - A[1]) / (B[1] - A[1]), 0, 1)
         ts = [p[0] for p in prof]; rx = np.interp(t, ts, [p[1] for p in prof]); rz = np.interp(t, ts, [p[2] for p in prof])
-        c = self.c * math.cos(turn) + self.s * math.sin(turn); s = self.s * math.cos(turn) - self.c * math.sin(turn)
+        c = self.c * math.cos(turn) - self.s * math.sin(turn); s = self.s * math.cos(turn) + self.c * math.sin(turn)      # 얼굴과 어깨가 도는 쪽과 같게. 거꾸로 돌아서 고개를 크게 돌리면 머리카락이 얼굴을 덮었다
         sx = x - A[0] - (B[0] - A[0]) * t; cz = A[2] + (B[2] - A[2]) * t
         aa = (s / rx) ** 2 + (c / rz) ** 2; bb = sx * (-c * s / rx ** 2 + s * c / rz ** 2); cc = (sx * c / rx) ** 2 + (sx * s / rz) ** 2 - 1
         q = bb * bb - aa * cc; root = np.sqrt(np.maximum(q, 0))

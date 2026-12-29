@@ -44,10 +44,37 @@
 - 움직이는 점: `steam`(김), `pane`(유리의 김과 물방울), `boil`(끓는 솥), `thread`(비), `Noren.gd`(문에 건 천).
 - 문에 건 천 `Noren.gd`: 폭마다 매듭을 매단 진짜 천. 늘어나거나 흐려지지 않고 머리·어깨·손에 걸려 접힌다. 다가서면 손이 폭을 걷고 고개를 숙이는데, 둘 다 걸어간 만큼만 움직인다. 천과 손의 그림은 `tools/pixel/cloth.py`.
 
+## 소리
+
+`Ears.gd`가 거리에 하나 있고, 소리를 가진 가게는 `noises(ears)`와 `ground_of(p)`를 둔다(본보기: `shops/Book.gd`). 사람의 소리는 동작 그림의 때에 맞춰 난다. 소리 파일은 `tools/pixel/sound.py`가 CC0 녹음에서 만들고, 크기는 `Ears.gd`의 `LOUD`만 고친다. 영상의 소리는 그림을 다시 그리지 않고 `bash tools/pixel/hear.sh book 1905 소리없는.mp4 받을.mp4`로 2분 만에 입힌다.
+
+## 사람들의 반응과 말
+
+`Folk.gd`가 가게마다 하나씩 붙는다. 사람마다 돌아보는 그림(`tools/pixel/own/manten.py`의 `meet`)과 하던 일을 멈춰도 되는 때를 적어 맡기면, 들어선 나를 힐끗 보고, 서로 이야기하고, 다가가 E 를 누르면 대답한다. 대사는 `shops/ramen_talk.json`에 쓰고 `python3 tools/pixel/draw.py manten`으로 글자 그림을 굽는다. 본보기는 `shops/Ramen.gd`의 `gather()`.
+
 ## 상점가를 둘러싼 마을 뼈대
 
 - `Village.gd` 가 상점가 밖의 땅·길·계단·바다·숲과 집 261채를 놓는다. 길과 높낮이, 집 자리는 본편 마을에서 가져왔고, 집은 아직 단순한 덩어리다.
-- 땅 자료는 커서 저장소에 없다. 공유 폴더 `pixel_street/뼈대_자료/` 의 세 파일(`village.bin`, `village_walk.bin`, `village_trees.json`)을 `art/` 에 넣으면 된다. 다시 만들 때는 `tools/pixel/town_bake.py` 첫머리의 차례를 따른다. `draw.py` 는 이 세 파일을 지우지 않는다. 자료가 없거나 `--no-village` 로 켜면 상점가만 나온다.
+- 땅 자료는 커서 저장소에 없다. 공유 폴더 `pixel_street/뼈대_자료/` 의 네 파일(`village.bin`, `village_walk.bin`, `village_map.png`, `village_trees.json`)을 `art/` 에 넣으면 된다. 다시 만들 때는 `tools/pixel/town_bake.py` 첫머리의 차례를 따른다. `draw.py` 는 이 네 파일을 지우지 않는다. 자료가 없거나 `--no-village` 로 켜면 상점가만 나온다.
 - **집을 하나씩 진짜로 바꾸기**: `homes/집이름.gd` 를 두고 `build(village, spec)` 를 쓰면 그 덩어리 대신 선다. 집 이름은 본편과 같고, 켜 둔 게임에서 T 를 누르면 집 위에 뜬다.
 - 상점가가 스스로 까는 바닥은 `town_bake.py` 의 `FLOOR`, 상점가 집이 서는 자리는 `SHOPS` 다. 거리의 골목을 옮기면 두 줄도 맞추고 다시 굽는다.
 - 걸어 보기: `shoot.py walk village up`(비탈 위), `west`, `east`, `sea`. 한 길을 갔다가 돌아온다. `--only=Tea` 를 붙이면 가게를 하나만 켜서 가볍다.
+- 땅의 마무리는 `tools/pixel/town_trim.py` 가 한다. 재료(풀·아스팔트·시멘트)는 세모가 아니라 지도 `village_map.png` 로 고르고, 길턱은 `land.gdshader` 가 그 경계를 따라 긋는다. 계단의 디딤면은 지도의 투명도로 밝히고 챌면은 `treads()` 가 따로 골라 그늘지게 한다. 담 앞으로 삐져나온 비탈과 꺼진 길바닥도 여기서 고친다.
+- 난간·전봇대·전선·흰 선 자리는 `village_gear.json` 에 있고 `Village.gd` 의 `gear()` 가 세운다. 다시 구우면 덮어쓴다.
+- 학교 운동장의 선과 놀이기구는 `Yard.gd` 가 놓는다. 물건을 옮기면 `town_trim.py` 의 `YARD_BLOCKS`(걷지 못하는 자리)도 고쳐 다시 굽는다.
+
+### 진짜로 지은 집
+
+- `homes/B2396.gd`(그림은 `tools/pixel/own/white.py`): 육교를 건너 처음 만나는 흰 벽 기와집. 둥근 막돌 석축 위에 하늘빛 바랜 담을 두르고, 지붕 얹은 대문 안의 돌계단으로 마당에 오른다. 방은 `homes/B2396_room.gd` 이고 `Shop.gd` 를 이어받아 가게와 똑같이 걷고 켜고 꺼진다. 현관, 마루, 다다미방, 툇마루가 이어지고 유리문 너머로 상점가 지붕과 바다가 보인다.
+- 집의 바탕은 `homes/Home.gd`(벽·창·기와를 세우는 손), 방의 바탕은 `homes/Room.gd` 다. `homes/later/` 에는 짓다 멈춘 서예 교실(B2482, 그림은 `own/sumi.py`)이 있다. 이으려면 두 파일을 `homes/` 로 옮기고 `town_bake.py` 의 `LOTS` 주석을 풀어 다시 굽는다. 집 안으로 드는 길이 아직 막혀 있다.
+- 다음 집도 첫 집을 본으로 삼는다. 땅을 스스로 까는 집은 `town_bake.py` 의 `LOTS` 에 터를 적고 다시 굽는다. 방의 `WAY` 에 드나드는 길을 적으면 `shoot.py walk homes --only=Tea` 가 걸어 본다.
+
+## 상점가 어귀의 바깥(Plaza.gd)
+
+- `Plaza.gd` 가 어귀 문 서쪽(x -30.7 밖)의 잔돌 판, 동상, 표지, 노란 간판, 카페, 은행을 세운다. 그림은 `tools/pixel/own/plaza.py`. 지붕 밖이라 `village.airy` 로 바깥 공기를 입힌다.
+- 서쪽 문은 `Gate.gd` 의 세모 간판(원본 N296)이다. `RoofHyogo.gd` 의 `mouth()` 가 부르고, 동쪽 끝은 반달 문 그대로다.
+- 사용자가 준 사진과 같은 자리의 카메라: `--shots 폴더 --only=Umbrella,Ramen "user:-38.325,2.005,-2.985:-30.64,.615,-5.22:37.9:0:0:3"` 를 904x960 으로 찍는다.
+- 동상처럼 둥근 것은 그림판을 접지 않고 `tools/pixel/clay.py` 로 빚는다. `own/statue.py` 가 덩어리를 `art/*.clay` 로 남기면 `Clay.gd` 가 세우고 `clay.gdshader` 가 1/96 m 칸마다 색을 하나씩 고른다. 만드는 데 몇 초 걸린다(`draw.py statue`).
+- 동상은 여러 각도의 사진으로 잰 자세다. `tools/pixel/statue_eyes.py` 에 사진마다의 카메라와 바깥선이 있고, `own/statue.py` 의 `trim` 이 그 바깥선에 맞춰 깎고 `scribe` 가 사진 위에 그은 주름과 머릿결을 겉면에 새긴다. 눈과 입은 높낮이로 새긴 뒤 `Field.ink` 로 어둡게 찍는다. 사진은 비공개라 저장소에 없다. 바로 뒤와 밑바닥은 사진이 없어 짐작이다.
+- 클라우드에서 찍을 때는 `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json` 처럼 있는 드라이버를 가리킨다. 없는 길을 적으면 말없이 OpenGL 로 바뀌어 땅이 하얗고 색이 틀어진다(로그의 `OpenGL 3` 으로 확인).
+- `village.json` 의 `west` 첫머리와 `sea` 끝은 대좌와 화분을 비켜 가게 손으로 고쳤다. `town_bake.py` 로 다시 구우면 이 두 곳을 또 고쳐야 한다.

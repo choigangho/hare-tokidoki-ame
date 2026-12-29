@@ -14,6 +14,17 @@ uniform float lying = .62;
 uniform float fine = 1.;
 uniform float reach = 420.;
 uniform float open_sky = 3.5;
+// 풀·아스팔트·시멘트가 섞인 땅은 재료 지도(town_trim.py)를 보고 고른다. 길 가장자리의 턱도 여기서 긋는다
+uniform float tread = 1.;      // 디딤면은 밝게, 챌면은 그늘지게
+uniform bool mixed = false;
+uniform bool grassy = false;
+uniform sampler2D chart : filter_linear, repeat_disable;
+uniform sampler2D art_g : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D art_t : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D art_s : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D art_y : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D art_c : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+const vec4 PLOT = vec4(-330., -300., 500., 462.5);
 varying vec3 at;
 varying vec2 cell;
 
@@ -31,6 +42,8 @@ void fragment() {
 	if (dot(n, eye) < 0.) n = -n;
 	bool flat_ = abs(n.y) > lying;
 	bool east = abs(n.x) > abs(n.z);
+	bool bank = grassy && abs(n.y) < .76 && textureLod(chart, (at.xz - PLOT.xy) / PLOT.zw, 0.).r < .3;      // 가파른 풀 언덕. 옆에서 입혀 늘어지지 않는다
+	if (bank) flat_ = false;
 	vec2 m = flat_ ? at.xz : vec2(east ? at.z : at.x, -at.y);
 	float p = flat_ ? ppm : ppm_side;
 	vec2 size = flat_ ? dots : dots_side;
@@ -40,6 +53,30 @@ void fragment() {
 	vec2 uv = mix(floor(q) + .5, seam + clamp((q - seam) / wide, -.5, .5), fine) / size;
 	vec2 gx = dFdx(q) / size, gy = dFdy(q) / size;
 	vec4 c = flat_ ? textureGrad(art, uv, gx, gy) : textureGrad(side, uv, gx, gy);
+	if (bank) c = textureGrad(art_g, uv * size / 512., gx * size / 512., gy * size / 512.);
+	if (mixed && flat_) {
+		vec2 spot = (floor(q / 2.) * 2. + 1.) / p;
+		vec2 here = (spot - PLOT.xy) / PLOT.zw;
+		if (here == clamp(here, vec2(0.), vec2(1.))) {
+			float rough = fract(sin(dot(floor(q / 2.), vec2(12.99, 78.23))) * 43758.5) - .5;
+			vec4 w = textureLod(chart, here, 0.);
+			float sand = w.g + w.b - 1.;      // 둘 다 진하면 학교 운동장의 흙
+			w.r = 1. - w.g - w.b;
+			w.r += rough * .05 + .04 * sin(spot.x * 2.3 + sin(spot.y * 1.7) * 2.);
+			float road = w.g - max(w.r, w.b);
+			if (sand > .5) c = textureGrad(art_y, uv * dots / 384., gx * dots / 384., gy * dots / 384.);
+			else if (sand > .1) c = textureGrad(art_c, uv * dots / 384., gx * dots / 384., gy * dots / 384.);
+			else if (road > 0.) {
+				if (road < .40) { c = textureGrad(art_c, uv * dots / 384., gx * dots / 384., gy * dots / 384.) * 1.12; if (road > .28) c.rgb *= .6; }
+				else c = textureGrad(art_t, uv, gx, gy);
+			} else if (w.b > w.r) {
+				c = textureGrad(art_s, uv * dots / 384., gx * dots / 384., gy * dots / 384.);
+				if (w.b - w.r < .14) c.rgb *= .74;
+			} else c = textureGrad(art_g, uv, gx, gy);
+			if (sand < .1 && w.r < max(w.g, w.b)) c.rgb *= 1. + .55 * smoothstep(.35, .7, w.a);      // 닳아 밝은 디딤면
+		}
+	}
+	c.rgb *= flat_ ? tread : tread * tread;
 	cell = floor(q);
 	vec2 off = (cell + .5 - q) / p;
 	vec3 along = flat_ ? vec3(1., 0., 0.) : (east ? vec3(0., 0., 1.) : vec3(1., 0., 0.));
