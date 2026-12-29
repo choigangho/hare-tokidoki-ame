@@ -1,0 +1,301 @@
+extends RefCounted
+## 상점가를 둘러싼 마을의 뼈대. 길, 계단, 높낮이, 집 자리는 본편 마을에서 가져왔고 집은 아직 단순한 덩어리다.
+## 자료는 tools/pixel/town_bake.py 가 굽는다: village.json(집), art/village.bin(땅), art/village_walk.bin(걷는 높이), art/village_trees.json(나무).
+##
+## 집을 진짜로 바꿔 끼우기: game/pixel/homes/집이름.gd 를 두고 build(village, spec) 를 쓰면 그 집의 덩어리 대신 그것이 선다.
+## 집 이름은 본편과 같다(B2371 같은 것). X 로 시작하는 것은 지도에 없던 집이고 뒤의 숫자가 자리다. 집 이름은 켜 둔 게임에서 T 로 볼 수 있다.
+## spec: foot 땅에 묻힌 바닥, floor 문 앞 높이, front 길을 보는 앞면의 두 끝, blocks [{box:[가운데 x, z, 방향, 길이, 너비], eave 처마, ridge 용마루, roof, line 윤곽}]
+const COATS := [["vg_grass","al_stone",.55],["vg_tar","vg_conc",.5],["vg_slab","vg_conc",.5],["vg_conc","al_stone",.5],["vg_conc","vg_conc",.5],["al_ballast","al_stone",.5]]
+const WALLS := ["hu_clap","hu_cream","hu_char","hu_grey","hu_clap","hu_cream","hu_tin","hu_clapg","hu_char","hu_conc"]
+const TILES := ["hu_tile","hu_tile","hu_tile","hu_seam","hu_tile","hu_seamr","hu_tinr"]
+const BIG := 330.      # 이보다 넓은 덩어리는 학교나 창고 같은 콘크리트 건물로 본다(m²)
+const SEA := -3.03
+const ROAD := .125
+var reach := 1300. if "--clear" in OS.get_cmdline_user_args() else 420.      # 하늘에서 찍을 때는 먼 공기를 걷는다
+var town: Control
+var hull: RefCounted
+var homes := {}      # 이름 → 그 집의 노드
+var specs := {}
+var land := PackedByteArray()
+var corner := Vector2.ZERO
+var wide := 0
+var tall := 0
+var tags: Array[Label3D] = []
+var outside := {}
+
+# 상점가 지붕 밖이면 1. 볕과 안개를 바깥에 맞춘다
+func outdoors(p: Vector3) -> float:
+	var d := maxf(maxf(-26.-p.x,p.x-54.),maxf(-6.-p.z,p.z-6.))
+	return smoothstep(0.,9.,maxf(d,p.y-7.))
+
+static func ready_() -> bool:
+	return "--no-village" not in OS.get_cmdline_user_args() and FileAccess.file_exists("res://pixel/art/village.bin")
+
+func unpack(title: String) -> PackedByteArray:
+	var raw := FileAccess.get_file_as_bytes("res://pixel/art/%s.bin"%title)
+	return raw.slice(4).decompress(raw.decode_u32(0),FileAccess.COMPRESSION_DEFLATE)
+
+func build(owner_in: Control) -> void:
+	town = owner_in
+	hull = load("res://pixel/Hull.gd").new()
+	hull.town = town
+	var walk := unpack("village_walk")
+	corner = Vector2(walk.decode_s32(0),walk.decode_s32(4))*ROAD
+	wide = walk.decode_s32(8)
+	tall = walk.decode_s32(12)
+	land = walk.slice(16)
+	ground()
+	sea()
+	var list: Array = JSON.parse_string(FileAccess.get_file_as_string("res://pixel/village.json")).houses
+	for spec: Dictionary in list:
+		specs[spec.id] = spec
+		home(spec)
+	trees()
+
+# --- 땅 -------------------------------------------------------------------
+
+func coat(k: int) -> ShaderMaterial:
+	var key := "land%d"%k
+	if key in town.skins:
+		return town.skins[key]
+	var c: Array = COATS[0 if k==100 else k]
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://pixel/land.gdshader")
+	mat.set_shader_parameter("reach",reach)
+	for i in 2:
+		var im: Image = town.raw(c[i])
+		mat.set_shader_parameter("dots_side" if i else "dots",Vector2(im.get_size()))
+		mat.set_shader_parameter("ppm_side" if i else "ppm",town.sizes.get(c[i],96.))
+		im.generate_mipmaps()
+		mat.set_shader_parameter("side" if i else "art",ImageTexture.create_from_image(im))
+	mat.set_shader_parameter("lying",-1. if k==100 else c[2])
+	mat.set_shader_parameter("fine",float(town.fine))
+	town.extra.append(mat)
+	town.skins[key] = mat
+	return mat
+
+func ground() -> void:
+	var raw := unpack("village")
+	var n := raw.decode_u32(0)
+	var at := 4+n
+	for k: Array in JSON.parse_string(raw.slice(4,at).get_string_from_utf8()):
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = raw.slice(at,at+int(k[1])*12).to_vector3_array()
+		at += int(k[1])*12
+		a[Mesh.ARRAY_INDEX] = raw.slice(at,at+int(k[2])*4).to_int32_array()
+		at += int(k[2])*4
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+		var node := MeshInstance3D.new()
+		node.name = "land_%d"%town.street.get_child_count()
+		node.mesh = mesh
+		node.material_override = coat(int(k[0]))
+		if k[0]==100:
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		town.street.add_child(node)
+
+func sea() -> void:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for x in range(-3000,3000,300):
+		for z in range(-1500,3300,300):
+			town.face("al_sea",Vector3(x,SEA,z),Vector3.RIGHT,Vector3.BACK,Vector2(300,300),Vector2.ZERO,tool)
+	var node := MeshInstance3D.new()
+	node.name = "sea"
+	node.mesh = tool.commit()
+	node.material_override = airy(town.skin("al_sea"))
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	town.street.add_child(node)
+
+# 발 디딜 높이. 없으면 -INF
+func height(p: Vector3) -> float:
+	var i := roundi((p.x-corner.x)/ROAD)
+	var j := roundi((p.z-corner.y)/ROAD)
+	if i<0 or j<0 or i>=wide or j>=tall:
+		return -INF
+	var v := land.decode_s16((j*wide+i)*2)
+	return -INF if v==-32768 else v*.01
+
+# --- 집 -------------------------------------------------------------------
+
+func home(spec: Dictionary) -> void:
+	var node := Node3D.new()
+	node.name = spec.id
+	town.street.add_child(node)
+	homes[spec.id] = node
+	var was: Array = [town.stage,town.bins]
+	town.stage = node
+	town.bins = {}
+	hull.home = node
+	var file := "res://pixel/homes/%s.gd"%spec.id
+	if ResourceLoader.exists(file):
+		load(file).new().build(self,spec)
+	else:
+		var dice := RandomNumberGenerator.new()
+		dice.seed = hash(spec.id)
+		for b: Dictionary in spec.blocks:
+			block(b,spec,dice)
+	town.pack()
+	town.stage = was[0]
+	town.bins = was[1]
+	for part in node.find_children("*","MeshInstance3D",true,false):
+		part.material_override = airy(part.material_override)
+
+# 같은 그림이되 바깥 공기 속에 선 재질
+func airy(mat: Material) -> Material:
+	if mat not in outside:
+		var other: ShaderMaterial = mat.duplicate()
+		other.set_shader_parameter("reach",reach)
+		other.set_shader_parameter("open_sky",3.5)
+		town.extra.append(other)
+		outside[mat] = other
+	return outside[mat]
+
+func block(b: Dictionary,spec: Dictionary,dice: RandomNumberGenerator) -> void:
+	var box: Array = b.box
+	var mid := Vector2(box[0],box[1])
+	var u := Vector2.from_angle(box[2])
+	var v := Vector2(-u.y,u.x)
+	var half := Vector2(box[3],box[4])*.5
+	var big: bool = box[3]*box[4]>BIG
+	var wall: String = "hu_conc" if big else WALLS[dice.randi()%WALLS.size()]
+	var tile: String = "hu_seam" if big else TILES[dice.randi()%TILES.size()]
+	var low: float = spec.foot
+	var eave: float = b.eave
+	var ring := PackedVector2Array()
+	if "line" in b:
+		for p: Array in b.line:
+			ring.append(Vector2(p[0],p[1]))
+	else:
+		ring = [mid-u*half.x-v*half.y,mid+u*half.x-v*half.y,mid+u*half.x+v*half.y,mid-u*half.x+v*half.y]
+	if Geometry2D.is_polygon_clockwise(ring):
+		ring.reverse()
+	for i in ring.size():
+		side(ring[i],ring[(i+1)%ring.size()],spec,low,eave,wall,dice,big)
+	var up := func(p: Vector2,y: float) -> Vector3: return Vector3(p.x,y,p.y)
+	if b.roof=="flat":
+		# 납작한 지붕과 낮은 난간
+		var tri := Geometry2D.triangulate_polygon(ring)
+		var x := Vector3(u.x,0,u.y)
+		var y := Vector3(v.x,0,v.y)
+		for i in range(0,tri.size(),3):
+			hull.corner("hu_conc" if big else tile,[up.call(ring[tri[i]],eave-.02),up.call(ring[tri[i+1]],eave-.02),up.call(ring[tri[i+2]],eave-.02)],x,-y)
+		return
+	var out := .42
+	var a := half.x+(.30 if b.roof=="gable" else out)
+	var c := half.y+out
+	var ridge: float = b.ridge
+	var fall: float = (ridge-eave)/half.y*out
+	var back := minf(half.y*.95,half.x*.8) if b.roof=="hip" else 0.
+	for way: float in [-1.,1.]:
+		var e: Array = [up.call(mid+u*a*-1.+v*c*way,eave-fall),up.call(mid+u*a+v*c*way,eave-fall)]
+		var r: Array = [up.call(mid-u*(a-back),ridge),up.call(mid+u*(a-back),ridge)]
+		var x := Vector3(u.x,0,u.y)*-way
+		var y: Vector3 = (up.call(mid,ridge)-up.call(mid+v*c*way,eave-fall)).normalized()
+		hull.corner(tile,[e[0],e[1],r[1],r[0]],x,y)
+		# 처마 두께
+		hull.corner("hu_post",[e[0],e[1],e[1]+Vector3.DOWN*.10,e[0]+Vector3.DOWN*.10],x,Vector3.UP)
+		if b.roof=="hip":
+			var g: Array = [up.call(mid+u*a*way+v*c,eave-fall),up.call(mid+u*a*way-v*c,eave-fall),up.call(mid+u*(a-back)*way,ridge)]
+			hull.corner(tile,g,Vector3(-v.x,0,-v.y)*way*-1.,(g[2]-(g[0]+g[1])*.5).normalized())
+		else:
+			# 박공벽과 그 처마 끝
+			var q := mid+u*half.x*way
+			hull.corner(wall,[up.call(q-v*half.y,eave),up.call(q+v*half.y,eave),up.call(q,ridge-.04)],Vector3(-v.x,0,-v.y)*way*-1.,Vector3.UP)
+			for s: float in [-1.,1.]:
+				hull.beam(up.call(mid+u*a*way+v*c*s,eave-fall-.05),up.call(mid+u*a*way,ridge-.05),.12)
+	hull.beam(up.call(mid-u*(a-back),ridge+.04),up.call(mid+u*(a-back),ridge+.04),.24)
+
+# 벽 한 면. 밑단은 시멘트, 층마다 창 자리에 불을 드문드문 켠다
+func side(p: Vector2,q: Vector2,spec: Dictionary,low: float,eave: float,wall: String,dice: RandomNumberGenerator,big: bool) -> void:
+	var long := p.distance_to(q)
+	if long<.05:
+		return
+	var d := (q-p)/long
+	var x := Vector3(-d.x,0,-d.y)
+	var n := Vector2(-d.y,d.x)*-1.
+	var sill := maxf(spec.floor+.35,low+.3)
+	var up := func(k: Vector2,y: float) -> Vector3: return Vector3(k.x,y,k.y)
+	hull.corner(wall,[up.call(p,sill),up.call(q,sill),up.call(q,eave),up.call(p,eave)],x,Vector3.UP)
+	hull.corner("hu_conc",[up.call(p+n*.03,low),up.call(q+n*.03,low),up.call(q+n*.03,sill),up.call(p+n*.03,sill)],x,Vector3.UP)
+	if long<2.2:
+		return
+	var mid := (p+q)*.5
+	var street_side := false
+	if "front" in spec:
+		var f := (Vector2(spec.front[0],spec.front[1])+Vector2(spec.front[2],spec.front[3]))*.5
+		street_side = Geometry2D.get_closest_point_to_segment(f,p,q).distance_to(f)<1.2
+	var floors := maxi(1,roundi((eave-spec.floor)/2.9))
+	var step := 3.4 if big else 2.7
+	var many := int((long-.6)/step)
+	for level in floors:
+		var y: float = spec.floor+level*(eave-spec.floor)/floors
+		for i in many:
+			var s := (i+.5-many*.5)*step+dice.randf_range(-.25,.25)*float(not big)
+			if level==0 and street_side and i==many/2:      # 길을 보는 문
+				put("al_shut" if dice.randf()<.35 else "hu_wind",mid+d*s,n,y+.05,x,1.9)
+				continue
+			if dice.randf()<(.12 if street_side or big else .45):
+				continue
+			var lit := dice.randf()<.34
+			put(["hu_win","hu_winw","hu_bath"][dice.randi()%3] if lit else ["hu_wing","hu_wind","hu_slit"][dice.randi()%3],mid+d*s,n,y+(1.0 if level==0 else .75),x,1.)
+
+func put(title: String,at: Vector2,n: Vector2,y: float,x: Vector3,high: float) -> void:
+	var s: Vector2 = town.extent(title)*(high if high==1. else 1.)
+	if high!=1.:
+		s *= high/s.y
+	var p := Vector3(at.x+n.x*.05,y+s.y,at.y+n.y*.05)+x*-s.x*.5
+	town.face(title,p,x,Vector3.DOWN,s,Vector2.ZERO,null,Vector2i.ONE,true)
+
+# --- 나무 -----------------------------------------------------------------
+
+func trees() -> void:
+	const ART := ["vg_tree0","vg_tree1","vg_bush","vg_bamboo"]
+	var piles := {}
+	for k: Array in JSON.parse_string(FileAccess.get_file_as_string("res://pixel/art/village_trees.json")):
+		var key := Vector3i(int(k[0]),floori(k[1]/60.),floori(k[3]/60.))
+		if key not in piles:
+			piles[key] = []
+		piles[key].append(k)
+	for key: Vector3i in piles:
+		var title: String = ART[key.x]
+		town.skin(title,"tree").set_shader_parameter("reach",reach)
+		var s: Vector2 = town.extent(title)
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for turn_ in 2:      # 두 장을 엇갈려 세운다
+			var x := Vector3.RIGHT.rotated(Vector3.UP,turn_*PI*.5)
+			town.face(title,Vector3.UP-x*.5*s.x/s.y,x,Vector3.DOWN,Vector2(s.x/s.y,1.),Vector2.ZERO,tool,Vector2i.ONE,true)
+		var many := MultiMesh.new()
+		many.transform_format = MultiMesh.TRANSFORM_3D
+		many.mesh = tool.commit()
+		many.instance_count = piles[key].size()
+		for i in many.instance_count:
+			var k: Array = piles[key][i]
+			many.set_instance_transform(i,Transform3D(Basis(Vector3.UP,fmod(k[1]*7.+k[3]*3.,TAU)).scaled(Vector3(1,1,1)*k[4]),Vector3(k[1],k[2],k[3])))
+		var node := MultiMeshInstance3D.new()
+		node.multimesh = many
+		node.material_override = town.skin(title)
+		town.street.add_child(node)
+
+# --- 집 이름표 --------------------------------------------------------------
+
+func names() -> void:
+	if tags:
+		for tag in tags:
+			tag.queue_free()
+		tags = []
+		return
+	for id: String in specs:
+		var b: Dictionary = specs[id].blocks[0]
+		var tag := Label3D.new()
+		tag.text = id
+		tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		tag.no_depth_test = true
+		tag.font_size = 64
+		tag.pixel_size = .012
+		tag.position = Vector3(b.box[0],b.ridge+1.,b.box[1])
+		tag.visibility_range_end = 60.
+		town.street.add_child(tag)
+		tags.append(tag)

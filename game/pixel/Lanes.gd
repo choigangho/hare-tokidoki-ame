@@ -5,12 +5,13 @@ const NORTH := -3.4
 const SOUTH := 4.2
 const ROAD := [-23.7,-15.3]      # 철길 쪽 큰길(가게 쪽 끝은 보도)
 const WALL := -32.               # 철길 너머 석축
-const TOP := 5.44                # 육교 바닥과 석축 위의 높이
+const TOP := 6.29                # 육교 바닥과 석축 위의 높이. 본편 윗길에 맞춘다
+const FAR := -41.6               # 마을 뼈대에서 다리가 윗길에 닿는 z
 const STAIR := [-14.65,-11.9]    # 육교 계단의 서쪽과 동쪽
 const FOOT := -5.0               # 계단이 시작하는 z
 const RISE := .17
 const RUN := .29
-const STEPS := 32
+const STEPS := 37
 const LOW := -.80                # 뒷골목이 바다 쪽에서 내려앉은 깊이
 const YARD := [31.2,45.2]
 const LANE2 := [45.4,48.5]       # 샛길 2
@@ -22,7 +23,7 @@ const SHORE := -1.10             # 바닷가 길의 높이
 # 밟을 자리: 서, 동, 북, 남, 북쪽 끝의 높이, 남쪽 끝의 높이. 이웃한 것끼리 조금 겹친다.
 const WAYS := [
 	[-15.85,-14.95,-15.6,-2.8,0.,0.],[-14.75,-10.3,-4.75,-2.8,0.,0.],      # 육교 옆길과 계단 앞(계단 동쪽은 자전거를 세워 막힌다)
-	[-14.4,-12.15,-14.35,-4.7,TOP,0.],[-14.4,-12.15,-32.6,-14.2,TOP,TOP],[-18.7,-8.3,-35.2,-32.4,TOP,TOP],      # 계단, 다리, 석축 위 터
+	[-14.4,-12.15,-15.78,-4.7,TOP,0.],[-14.4,-12.15,-32.6,-15.6,TOP,TOP],[-18.7,-8.3,-35.2,-32.4,TOP,TOP],      # 계단, 다리, 석축 위 터
 	[-46.,55.6,-17.3,-15.5,0.,0.],      # 보도
 	[27.4,29.6,-15.7,-2.8,0.,0.],[45.8,48.1,-15.7,-2.8,0.,0.],      # 샛길 둘
 	[-20.2,-17.,3.6,17.3,0.,0.],[-20.2,-17.,17.1,18.7,0.,LOW],      # 뒷골목
@@ -35,8 +36,16 @@ const ROUTES := [
 	[0.,Vector2(-15.4,-2.),Vector2(-15.4,-15.),Vector2(-15.4,-16.4),Vector2(28.5,-16.4),Vector2(28.5,-10.),Vector2(28.5,0.),Vector2(46.9,0.),Vector2(46.9,-15.6),Vector2(50.,-16.5),Vector2(-40.,-16.5)],
 	[0.,Vector2(-19.4,1.),Vector2(-19.4,16.),Vector2(-19.1,19.6),Vector2(-20.4,31.),Vector2(-22.,42.),Vector2(-23.,49.),Vector2(-22.,42.),Vector2(-20.4,31.),Vector2(-18.1,19.6),Vector2(-17.7,15.4),Vector2(-18.6,1.)],
 	[0.,Vector2(26.3,1.),Vector2(26.3,13.),Vector2(31.,13.6),Vector2(33.4,13.6),Vector2(33.6,11.4),Vector2(37.,10.),Vector2(38.5,6.),Vector2(38.5,1.)]]
+# 마을 뼈대에서는 다리가 윗길에 닿고 보도가 조금 북쪽에 있다
+func routes() -> Array:
+	if not town.village:
+		return ROUTES
+	return ROUTES.map(func(r: Array) -> Array:
+		return r.filter(func(p: Variant) -> bool: return p is float or p.x!=-9.5).map(func(p: Variant) -> Variant:
+			return p if p is float or p.y>-16. else Vector2(clampf(p.x,-34.,46.9),-24. if p.y>-17. else -42.6 if p.y<-33. else p.y)))
 # 막힌 자리(서, 동, 북, 남, 높이 하나). 그 높이에 있을 때만 막는다
 var blocks: Array = []
+var ways: Array = WAYS
 var blocks_low: Array = []      # 틀기 전 좌표
 var held := []
 var town: Control
@@ -54,7 +63,7 @@ func under(p: Vector3) -> Array:
 	var least := .5
 	for k in 2:
 		var q := p if k==0 else unlean(p)
-		for w: Array in [WAYS,WAYS_LOW][k]:
+		for w: Array in [ways,WAYS_LOW][k]:
 			if q.x>=w[0] and q.x<=w[1] and q.z>=w[2] and q.z<=w[3]:
 				var h := height(w,q.z)
 				if absf(h-at_foot(p))<least:
@@ -84,21 +93,31 @@ func stand(p: Vector3) -> float:
 	var w := under(p)
 	return w[0] if w else 0.
 
-func open(p: Vector3) -> bool:
+func blocked(p: Vector3) -> bool:
 	for b: Array in blocks:
 		if p.x>b[0] and p.x<b[1] and p.z>b[2] and p.z<b[3] and absf(b[4]-at_foot(p))<1.:
-			return false
+			return true
 	var q := unlean(p)
 	for b: Array in blocks_low:
 		if q.x>b[0] and q.x<b[1] and q.z>b[2] and q.z<b[3] and absf(b[4]-at_foot(p))<1.:
-			return false
-	return not under(p).is_empty()
+			return true
+	return false
+
+func open(p: Vector3) -> bool: return not blocked(p) and not under(p).is_empty()
 
 func build(owner_in: Control) -> void:
 	town = owner_in
 	dice.seed = 77
-	road()
-	rails()
+	if not town.village:      # 마을 뼈대가 있으면 철길 쪽은 뼈대가 깐다
+		road()
+		rails()
+	else:
+		ways = WAYS.filter(func(w: Array) -> bool: return w[0]!=-46. and w[2]!=-35.2 and w[2]!=-32.6)+[[-14.4,-12.15,FAR-.5,-15.6,TOP,TOP]]
+		for i in ways.size():      # 샛길 둘은 z -10 부터 뼈대의 비탈을 밟는다
+			if ways[i][2]==-15.7:
+				ways[i] = [ways[i][0],ways[i][1],-10.1,ways[i][3],0.,0.]
+		for x: float in [27.,30.,45.4,48.5]:
+			blocks.append([x-.2,x+.2,-15.3,-9.8,0.])
 	bridge()
 	side_lane(27.,30.,0)
 	side_lane(LANE2[0],LANE2[1],1)
@@ -106,7 +125,8 @@ func build(owner_in: Control) -> void:
 	slim_lane()
 	yard()
 	behind()
-	crossing()
+	if not town.village:
+		crossing()
 	load("res://pixel/Clutter.gd").new(town,self).fill()
 	load("res://pixel/Doors.gd").new(town,self).fill()
 
@@ -271,14 +291,15 @@ func bridge() -> void:
 	var x0: float = STAIR[0]
 	var x1: float = STAIR[1]
 	var wide := x1-x0
+	var end: float = FAR if town.village else WALL      # 다리가 끝나는 곳
 	for i in STEPS:
 		var z := FOOT-RUN*i
 		var y := RISE*(i+1)
 		town.face("al_riser",Vector3(x0,y,z),Vector3.RIGHT,Vector3.DOWN,Vector2(wide,RISE+.03))
 		town.face("al_deck",Vector3(x0,y,z-RUN),Vector3.RIGHT,Vector3.BACK,Vector2(wide,RUN),Vector2(0,i*.3))
 	var top := FOOT-RUN*STEPS
-	town.face("al_deck",Vector3(x0,TOP,WALL-.3),Vector3.RIGHT,Vector3.BACK,Vector2(wide,top-WALL+.3))
-	town.face("al_steel",Vector3(x0,TOP-.34,top),Vector3.RIGHT,Vector3.FORWARD,Vector2(wide,top-WALL))
+	town.face("al_deck",Vector3(x0,TOP,end-.3),Vector3.RIGHT,Vector3.BACK,Vector2(wide,top-end+.3))
+	town.face("al_steel",Vector3(x0,TOP-.34,top),Vector3.RIGHT,Vector3.FORWARD,Vector2(wide,top-end))
 	var slope := Vector3(0,TOP,top-FOOT)
 	town.face("al_steel",Vector3(x0,-.34,FOOT-.2),Vector3.RIGHT,slope.normalized(),Vector2(wide,slope.length()))
 	for side: float in [-1.,1.]:
@@ -287,11 +308,11 @@ func bridge() -> void:
 		var along := slope.normalized()
 		for lean: float in [-.05,.05]:
 			tilted("al_steel",Vector3(x+lean,-.30,FOOT+.12),Vector3(x+lean,TOP-.30,top+.02),1.32)
-			town.face("al_steel",Vector3(x+lean,TOP+1.02,top),Vector3.FORWARD,Vector3.DOWN,Vector2(top-WALL,1.40))
+			town.face("al_steel",Vector3(x+lean,TOP+1.02,top),Vector3.FORWARD,Vector3.DOWN,Vector2(top-end,1.40))
 		bar("al_rail",Vector3(x,1.06,FOOT+.12),Vector3(x,TOP+1.06,top+.02),.10)
-		bar("al_rail",Vector3(x,TOP+1.06,top+.02),Vector3(x,TOP+1.06,WALL),.10)
+		bar("al_rail",Vector3(x,TOP+1.06,top+.02),Vector3(x,TOP+1.06,end),.10)
 		bar("al_rail",Vector3(x-side*.10,.84,FOOT+.10),Vector3(x-side*.10,TOP+.84,top),.045)
-		bar("al_rail",Vector3(x-side*.10,TOP+.84,top),Vector3(x-side*.10,TOP+.84,WALL),.045)
+		bar("al_rail",Vector3(x-side*.10,TOP+.84,top),Vector3(x-side*.10,TOP+.84,end),.045)
 		post("al_steel",Vector3(x,0,FOOT+.16),1.16,.20)
 		# 철길 위는 물건이 떨어지지 않게 그물을 높인다
 		for i in 9:
@@ -299,9 +320,9 @@ func bridge() -> void:
 		bar("al_rail",Vector3(x,TOP+2.05,-24.4),Vector3(x,TOP+2.05,-31.6),.05)
 		for i in 5:
 			bar("al_rail",Vector3(x,TOP+1.2+i*.17,-24.4),Vector3(x,TOP+1.2+i*.17,-31.6),.018)
-		for z: float in [-15.0,-17.75,-24.2]:
+		for z: float in [-16.1,-17.75,-24.2]:
 			post("al_steel",Vector3(x-side*.30,0,z),TOP-.3,.34)
-	for z: float in [-15.0,-17.75,-24.2]:
+	for z: float in [-16.1,-17.75,-24.2]:
 		town.crate("al_steel","al_steel",Vector3((x0+x1)*.5,TOP-.62,z),.36,0.,true,Vector2(wide,.34))
 	# 다리 위 등 셋과 계단 발치의 등
 	for z: float in [-16.2,-23.,-31.]:
@@ -314,21 +335,22 @@ func bridge() -> void:
 	post("al_rail",Vector3(x0-.25,0,FOOT+.44),3.2,.07)
 	town.lamp(Vector3(-13.2,3.2,FOOT+1.2),"ffc67a",1.3,6.)
 	# 석축 위 터: 쇠 난간과 닫힌 윗길 문
-	for k: Array in [[-19.,x0],[x1,-8.]]:
-		var x: float = k[0]
-		while x<k[1]:
-			post("al_rail",Vector3(x,TOP,WALL-.35),1.05,.05)
-			x += .5
-		bar("al_rail",Vector3(k[0],TOP+1.05,WALL-.35),Vector3(k[1],TOP+1.05,WALL-.35),.07)
-	ground("hu_conc",-19.,-8.,WALL-3.6,WALL,TOP+.03)
-	town.face("al_stone",Vector3(-19.,TOP+2.4,WALL-3.6),Vector3.RIGHT,Vector3.DOWN,Vector2(11,2.4))
-	for side: float in [-19.,-8.]:
-		town.face("al_stone",Vector3(side,TOP+2.4,WALL-3.6),Vector3.BACK,Vector3.DOWN,Vector2(3.3,2.4))
-	town.face("al_earth",Vector3(-19.,TOP+2.4,WALL-12.),Vector3.RIGHT,Vector3.BACK,Vector2(11,8.4))
-	bench(Vector3(-16.9,TOP+.03,WALL-3.1),0.)
-	blocks.append([-18.,-15.8,WALL-3.7,WALL-2.7,TOP])
-	tree(Vector3(-17.2,TOP+2.4,WALL-5.4),4.2,2.4)
-	tree(Vector3(-10.2,TOP+2.4,WALL-6.2),4.8,2.7)
+	if not town.village:
+		for k: Array in [[-19.,x0],[x1,-8.]]:
+			var x: float = k[0]
+			while x<k[1]:
+				post("al_rail",Vector3(x,TOP,WALL-.35),1.05,.05)
+				x += .5
+			bar("al_rail",Vector3(k[0],TOP+1.05,WALL-.35),Vector3(k[1],TOP+1.05,WALL-.35),.07)
+		ground("hu_conc",-19.,-8.,WALL-3.6,WALL,TOP+.03)
+		town.face("al_stone",Vector3(-19.,TOP+2.4,WALL-3.6),Vector3.RIGHT,Vector3.DOWN,Vector2(11,2.4))
+		for side: float in [-19.,-8.]:
+			town.face("al_stone",Vector3(side,TOP+2.4,WALL-3.6),Vector3.BACK,Vector3.DOWN,Vector2(3.3,2.4))
+		town.face("al_earth",Vector3(-19.,TOP+2.4,WALL-12.),Vector3.RIGHT,Vector3.BACK,Vector2(11,8.4))
+		bench(Vector3(-16.9,TOP+.03,WALL-3.1),0.)
+		blocks.append([-18.,-15.8,WALL-3.7,WALL-2.7,TOP])
+		tree(Vector3(-17.2,TOP+2.4,WALL-5.4),4.2,2.4)
+		tree(Vector3(-10.2,TOP+2.4,WALL-6.2),4.8,2.7)
 	# 자전거 세우는 자리(계단 동쪽)
 	screen("al_block",Vector2(-10.12,-10.2),Vector2(-10.12,-15.25),0.,1.9)
 	screen("al_block",Vector2(-16.0,-9.9),Vector2(-16.0,-15.25),0.,1.9)
@@ -366,17 +388,24 @@ func side_lane(x0: float,x1: float,n: int) -> void:
 		town.crate("hu_post","hu_post",Vector3(x1-.22,2.40,-6.4),.42,-PI*.5,true,Vector2(3.4,.05))
 		town.lamp(Vector3(mid,2.9,-6.4),"ffcf90",1.1,5.)
 		for k: Array in [["plant0",x0+.36,-4.5],["plant1",x0+.34,-5.3],["plant2",x1-.4,-11.9],["plant0",x0+.36,-12.6]]:
-			town.loose(k[0],Vector3(k[1],0,k[2]))
+			town.loose(k[0],Vector3(k[1],lift(k[1],k[2]),k[2]))
 			blocks.append([k[1]-.3,k[1]+.3,k[2]-.3,k[2]+.3,0.])
 	else:
 		for z: float in [-5.4,-7.4,-12.6]:
 			hook(Vector3(x0+.02,2.6,z),1.,"ffb45e")
 		for k: Array in [["plant1",x1-.36,-4.25],["plant2",x1-.36,-13.4]]:
-			town.loose(k[0],Vector3(k[1],0,k[2]))
+			town.loose(k[0],Vector3(k[1],lift(k[1],k[2]),k[2]))
 			blocks.append([k[1]-.3,k[1]+.3,k[2]-.3,k[2]+.3,0.])
-		var b: Node3D = town.loose("bike_b",Vector3(x1-.42,0,-11.4),false)
+		var b: Node3D = town.loose("bike_b",Vector3(x1-.42,lift(x1-.6,-11.4),-11.4),false)
 		b.rotation.y = PI*.5
 		blocks.append([x1-.7,x1,-12.4,-10.4,0.])
+
+# 샛길 안쪽의 비탈 높이. 뼈대가 없으면 평평하다
+func lift(x: float,z: float) -> float:
+	if not town.village or z>-10.:
+		return 0.
+	var h: float = town.village.height(Vector3(x,1.6,z))
+	return h if is_finite(h) else 0.
 
 # 벽에서 내민 초롱 하나
 func hook(at: Vector3,way: float,tint: String) -> void:
@@ -424,12 +453,15 @@ func back_lane() -> void:
 	low_lane(spec)
 	lean_out()
 	# 집들 뒤의 흙바닥. 바닷가 쪽으로 같이 낮아진다
-	for k: Array in [[-40.,x0],[x1,-6.]]:
+	var w := -33. if town.village else -40.
+	var e := -9. if town.village else -6.
+	for k: Array in [[w,x0],[x1,e]]:
 		ground("al_earth",k[0],k[1],15.9,19.1,LOW-.02)
-	ground("al_earth",-40.,-6.,19.1,43.4,LOW-.03)
+	ground("al_earth",w,e,19.1,43.4,LOW-.03)
 	var d := Vector3(0,SHORE-LOW-.03,7.2)
-	town.face("al_earth",Vector3(-40.,LOW-.03,43.4),Vector3.RIGHT,d.normalized(),Vector2(34.,d.length()))
-	# 끝: 낮은 방파제와 바다. 마을 뼈대의 바닷가 길과 합치면 지운다
+	town.face("al_earth",Vector3(w,LOW-.03,43.4),Vector3.RIGHT,d.normalized(),Vector2(e-w,d.length()))
+	if town.village:    # 바닷가 길과 바다는 마을 뼈대가 놓는다
+		return
 	screen("hu_conc",Vector2(-40.,50.6),Vector2(-6.,50.6),SHORE-1.,1.75,.36,"hu_conc")
 	ground("hu_conc",-40.,-6.,50.4,53.,SHORE-1.3)
 	town.face("al_sea",Vector3(-140,SHORE-1.2,51.5),Vector3.RIGHT,Vector3.BACK,Vector2(240,160))
