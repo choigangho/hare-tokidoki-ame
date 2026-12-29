@@ -18,6 +18,19 @@ def photo_pixels(points,eye,bearing,pitch=-25,size=640):
     return (size/2)*(1+uv/depth[...,None])
 
 
+def nose_rows(edge):
+    """Trim each cross-section to the part with an actual vertical face."""
+    r=np.array(edge['rows'],dtype=float)
+    strip=edge.get('paved_strip')
+    if strip:
+        cuts=r[strip['first']-1:strip['last']+1]
+        t=np.array(strip['fractions'])[:,None]
+        delta=t*(cuts[:,5:7]-cuts[:,3:5])
+        if strip['side']!='right':cuts[:,3:5]+=delta
+        if strip['side']!='left':cuts[:,5:7]-=delta
+    return r
+
+
 def check_photo_steps(by):
     """Each published fit must still refer to the same physical nose."""
     import csv
@@ -27,12 +40,14 @@ def check_photo_steps(by):
     assert len(ids)==len(observations)
     poses={'N185_h315_p-25':((83.8,126.12,48.74),339,-25,7),
            'N197_h000_p-25':((77.58,120.40,45.90),23,-25,11),
+           'N114_h135_p-25':((102.16,170.30,64.88),270.93,-25.60,13),
+           'N112_h180_p-25':((109.76,172.54,62.09),281.60,-25,10),
            'N290_h000_p+00':((268.6375,74.4377,4.8487),1.3691,0,6),
            'N236_h315_p+00':((149.203,102.285,25.266),320.65,0,13)}
     for o in observations:
         key,i=o['edge'],int(o['row'])
         edge=by[key]
-        r=np.array(edge['rows'])
+        r=nose_rows(edge)
         assert 0<i<len(r) and r[i,7] and o['note'] and o['upper_px'],(key,i)
         delta=np.diff(r[:,2],prepend=r[0,2])
         faces=np.array(edge.get('riser_m',abs(delta)*r[:,7]))
@@ -3351,40 +3366,30 @@ def check(d):
     at=np.array(west114['rows'][ramp['first']-1:ramp['last']+1])
     span=np.linalg.norm(at[:,3:5]-at[:,5:7],axis=1)
     noses=span*(1-np.array(ramp['fractions']))
-    assert .85 < min(noses[1:3]) and max(noses[1:3]) < .97
-    assert 1.09 < noses[6] < 1.17 and min(span-noses)>.48
-    assert np.min(np.linalg.norm(np.diff(at[:,3:5],axis=0),axis=1))>.18
-    # Keep the drain beyond the lamp separate from the two tread ends.
-    # A reversal here causes a visible notch even when the strip walks.
-    turn114=np.array(west114['rows'][6:13])
-    assert np.all(np.diff(turn114[:,[4,6]],axis=0)>0)
-    assert .72<span[7]-noses[7]<.88 and .79<span[8]-noses[8]<.94
-    for bearing,reference in [(283.5,[(450,235),(450,200)]),
-                              (328.5,[(183,235),(170,199)])]:
-        screen=photo_pixels(at[7:9][:,[5,6,2]],(97.9,168.58,65.77),bearing)
-        assert np.max(abs(screen-reference))<10
-    # N112 upper treads shorten uphill beyond the three long ones.
+    assert np.allclose(noses[1:7],[.75,.76,.90,.86,.94,.97],atol=.012)
+    assert min(span-noses)>.48
+    # At N112 the lamp is visible beyond the T. The next six steps
+    # are the same ones as N114, not an extra run on the east arm.
+    visible=nose_rows(west114)[2:8]
+    for k,marks in [(3,[(144,114),(141,107),(139,101),(139,96),(143,92),(147,88)]),
+                    (5,[(181,115),(181,108),(182,103),(181,98),(184,94),(185,89)])]:
+        screen=photo_pixels(visible[:,[k,k+1,2]],(109.76,172.54,62.09),281.6)
+        assert np.max(abs(screen-marks))<8
     strip112=upper['paved_strip']
-    assert strip112['side']=='left' and upper['steps']==17
+    assert strip112['side']=='left' and upper['steps']==10
     first,last=strip112['first'],strip112['last']
-    assert last-first+1==12
-    run112=np.array(upper['rows'][first:last+6])
-    assert len(run112)==17 and np.all(run112[:,7])
-    pitch112=np.linalg.norm(np.diff(run112[:,:2],axis=0),axis=1)
-    assert max(pitch112[:8])<.40 and min(pitch112[8:11])>.50
-    assert pitch112[11]>.95 and max(pitch112[12:])<.35
-    # N112: test the actual ramp triangles and the visible intersection
-    # of the stone noses with the bypass. The top is hidden by the lamp.
+    # Keep the angled walk beside the upper five, followed by a sloped
+    # pad and the five full-width lips. Two flat cuts shape the grade.
+    run112=nose_rows(upper)
+    steps=np.flatnonzero(run112[:,7])
+    assert steps.tolist()==[3,4,5,6,8,10,11,12,13,14]
+    pitch112=np.linalg.norm(np.diff(run112[steps,:2],axis=0),axis=1)
+    assert pitch112[4]>.95 and max(pitch112[5:])<.36
     drain=np.array(upper['rows'][first-1:last+1])
-    split=np.array(strip112['fractions'])[:,None]
-    drain[:,5:7]=drain[:,3:5]+split*(drain[:,5:7]-drain[:,3:5])
+    drain[:,5:7]=run112[first-1:last+1,3:5]
     assert max(ramp_grades(drain))<.60
-    tops=drain[1:,2]+upper['riser_m'][first:last+1]
-    ends112=np.column_stack((drain[1:,5:7],tops))
-    for bearing,marks in [(281.6,[(180,115),(205,124),(198,135),(207,155),(225,170),(258,195)]),
-                          (236.6,[(500,113),(520,122),(506,136),(507,154),(523,170),(555,201)])]:
-        screen=photo_pixels(ends112[-6:],(109.76,172.54,62.09),bearing)
-        assert np.max(abs(screen-marks))<11
+    south=np.array(by_id['LN047']['rows'][-11:-1])
+    assert not south[3:,7].any() and max(ramp_grades(south[3:]))<.36
     # LN087 walking guide must cross the last nose on the way to LN036.
     a,b,c=np.array(lower['rows'][-3:])[:,:2]
     assert 0 < (b-a)@(c-a) < (c-a)@(c-a)
@@ -3653,7 +3658,9 @@ def check(d):
     def widths(key):
         r=np.array(by_id[key]['rows'])
         return np.linalg.norm(r[:,3:5]-r[:,5:7],axis=1)
-    climb=np.array(by_id['LN047']['rows'][-27:-2])
+    climb=np.array(by_id['LN047']['rows'][:-2])
+    climb=climb[climb[:,1]>158.55]
+    assert len(climb)>=19
     assert np.max(abs(climb[:,:2]-(climb[:,3:5]+climb[:,5:7])/2))<.002
     pole=widths('LN047')
     assert pole[2]>1.45 and pole[7]<1.1
@@ -4829,7 +4836,10 @@ def check(d):
             faces=np.array(e['riser_m'])
             assert len(faces)==len(r) and np.array_equal(faces>0,r[:,7]>0)
             assert min(faces)>=0 and np.max(faces[1:]-abs(np.diff(r[:,2])))<=.001
-            if e['id']=='LN047':
+            if e['id']=='LN138':
+                assert max(faces[:14])<=.17 and max(faces[14:])<=.19
+                assert np.allclose(faces[14:],abs(np.diff(r[13:,2]))*r[14:,7],atol=1e-6)
+            elif e['id']=='LN047':
                 # The unmeasured upper steps used the whole level change
                 # before adding riser_m. Do not flatten those to 17 cm.
                 assert max(faces[:12])<=.17
@@ -5026,6 +5036,7 @@ def check_map_edges(data,cache=None):
     # may include both banks. They do not measure missing route length.
     reviewed=[
         ('N048',42,222,48,228,8.1),
+        ('N114',91.30,164.89,97.99,168.45,10.12),
         ('LN036',126,183,140,202,23.3),
         ('N098',170,188,174,193,4.8),
         ('gym',246,184,269,194,24.3),

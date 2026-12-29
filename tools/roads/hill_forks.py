@@ -10,62 +10,75 @@ def fit(g,nodes):
     by={e['id']:e for e in g.edges}
     if not all(k in by for k in ('LN047','LN087:0','LN138')):return
     stair,east,west=[by[k] for k in ('LN047','LN087:0','LN138')]
+    # The Y tree, railing and lamp identify the SAME flight in two
+    # panoramas. N112's eleventh nose is already on the west arm.
+    relocate(g,nodes,stair['nodes'][1],[101.92,171.10,63.08])
     center=nodes[stair['nodes'][1]]
-    src='N114 h045/135/270 + N112 h180 + GSI 2221 / landing and rise estimated'
-    ring=[[98.42,170.81],[99.32,169.15],[99.10,168.93],
-          [99.00,168.64],[97.76,168.63],[97.26,168.77],
-          [97.20,170.52],[97.76,170.59]]
+    src='N114 h045/135/180/315 + N112 h135/180 / relative pose, scale estimated'
+    ring=[[102.34,172.35],[102.84,170.82],[102.47,170.58],
+          [102.15,169.84],[101.33,170.08],[101.311,170.48],
+          [101.075,171.88],[101.64,172.11]]
     arm=junction(g,center,ring,src,[0,3,5])
-    # Follow the tree side of the east descent before it straightens.
-    tail=[s([98.79,171.05],[99.61,169.43],63.897),
-          s([99.18,171.31],[99.94,169.69],63.878),
-          s([99.64,171.56],[100.32,169.91],63.847),
-          s([100.16,171.79],[100.73,170.08],63.823),
-          s([100.65,171.99],[101.17,170.24],63.796)]
-    # N112 h180 and h135: short noses under the lamp, three long
-    # treads by the drain, then the landing above the lower five.
-    # Heights between the fixed landing and the bend are estimates.
+    # Descending, store the toe. Split the long graded pad above
+    # the lower five at its change in pitch, without adding a step.
     flight=[
-        s([100.91,172.09],[101.46,170.34],63.665,1),
-        s([101.19,172.18],[101.74,170.43],63.534,1),
-        s([101.51,172.26],[102.02,170.53],63.401,1),
-        s([101.80,172.34],[102.31,170.61],63.270,1),
-        s([102.11,172.40],[102.62,170.69],63.133,1),
-        s([102.43,172.48],[102.94,170.74],62.992,1),
-        s([102.73,172.56],[103.27,170.82],62.816,1),
-        s([103.05,172.68],[103.59,170.90],62.620,1),
-        s([103.40,172.80],[103.99,171.02],62.405,1),
-        s([103.91,172.99],[104.56,171.18],62.123,1),
-        s([104.53,173.16],[105.11,171.36],61.831,1),
-        s([105.17,173.36],[105.71,171.57],61.54,1)]
-    # Rail and drain diverge near the landing. The lower five end
-    # at different angles in h135 and h180, with no bypass strip.
+        s([102.72,172.54],[103.16,170.92],62.826),
+        s([103.09,172.67],[103.53,170.99],62.657,1),
+        s([103.38,172.80],[103.95,171.14],62.502,1),
+        s([103.88,172.99],[104.52,171.28],62.202,1),
+        s([104.53,173.16],[105.11,171.40],62.000,1),
+        s([104.84,173.26],[105.43,171.48],61.820),
+        s([105.17,173.36],[105.75,171.55],61.656,1),
+        s([105.76,173.58],[106.35,171.64],61.444)]
     lower=[
-        s([106.26,173.78],[106.70,171.75],61.245,1),
-        s([106.51,173.86],[106.99,171.77],61.03,1),
-        s([106.74,173.93],[107.26,171.83],60.84,1),
-        s([106.98,173.98],[107.49,171.97],60.65,1),
-        s([107.15,174.02],[107.73,172.05],60.47,1)]
-    arm(east,0,tail+flight+lower+east['rows'][-3:],east['nodes'][1])
+        s([105.98,173.89],[106.86,171.78],61.286,1),
+        s([106.25,173.91],[107.155,171.736],61.121,1),
+        s([106.55,173.96],[107.35,171.865],60.908,1),
+        s([106.86,173.98],[107.55,172.00],60.733,1),
+        s([107.10,173.945],[107.76,172.12],60.575,1)]
+    arm(east,0,flight+lower+east['rows'][-3:],east['nodes'][1])
     east['steps']=sum(r[7] for r in east['rows'])
-    # N112 h180/h135: the bypass broadens at the tree, contracts
-    # at the crosswise lip, then meets the landing beside the drain.
-    east['paved_strip']=dict(first=2+len(tail),last=1+len(tail)+len(flight),
-        side='left',fractions=[.38,.39,.40,.425,.46,.49,.52,.555,.40,.52,.55,.49,.405])
-    # Keep the high landing almost level. The long treads take some
-    # of the fall themselves, independently of their vertical faces.
-    east['riser_m']=[0]*7+[.131,.131,.133,.131,.137,.141,.147,.155,
-        .166,.158,.162,.165,.17,.17,.17,.17,.17]+[0]*3
-    arm(west,5,west['rows'][1:],west['nodes'][1])
-    for k in ('first','last'):west['paved_strip'][k]+=1
-    # Last two noses turn slightly away from the drop. Leave the
-    # horizontal top tread clear of the east arm on its short side.
-    rows=stair['rows'][:103]+[
-        s([97.70,167.18],[99.01,167.23],63.595,1),
-        s([97.72,167.69],[98.98,167.77],63.758,1),
-        s([97.75,168.30],[98.97,168.30],63.918,1)]
-    # N114: the actual flight follows the bend between both banks.
-    # The old guide hugged the west edge until the last three steps.
+    east['paved_strip']=dict(first=3,last=8,side='left',
+        fractions=[.455,.486,.624,.472,.506,.46,.39])
+    east['riser_m']=[0,0,0,.105,.069,.101,.081,0,.141,0,.111,.083,.149,.128,.108,0,0,0]
+
+    # First six lips have common endpoints from both cameras. The
+    # two beyond the pole are visible only from the near side.
+    high=[
+        s([101.099,170.445],[100.790,171.791],63.182,1),
+        s([100.884,170.401],[100.517,171.974],63.340,1),
+        s([100.598,170.302],[100.310,172.025],63.496,1),
+        s([100.344,170.255],[100.111,171.956],63.625,1),
+        s([100.047,170.213],[99.795,171.982],63.757,1),
+        s([99.813,170.181],[99.586,171.807],63.887,1),
+        s([98.608,170.420],[98.65,171.870],64.180,1),
+        s([96.76,170.521],[97.29,172.026],64.47,1),
+        s([95.36,170.00],[95.86,171.71],64.76),
+        s([94.21,169.78],[94.73,171.52],65.010,1),
+        s([93.19,169.64],[93.81,171.46],65.29)]
+    arm(west,5,high+west['rows'][10:],west['nodes'][1])
+    west['steps']=sum(r[7] for r in west['rows'])
+    west['paved_strip']=dict(first=2,last=13,side='right',
+        fractions=[.46,.460,.529,.484,.499,.477,.407,.535,.410,.41,.41,.4,.41])
+    west['riser_m']=[0,0,.088,.072,.100,.101,.118,.097,.105,.109,0,.14,0,0]+[
+        round(b[2]-a[2],3) if b[7] else 0
+        for a,b in zip(west['rows'][13:],west['rows'][14:])]
+
+    # N114 h045. Only a thin strip of paving is exposed under the
+    # leaves. The round cover is on a slope without discrete risers.
+    # Leave a walking margin behind the visible foliage on each side.
+    rows=stair['rows'][:89]+[
+        s([97.10,162.43],[98.22,161.95],61.123,1),
+        s([97.52,162.99],[98.50,162.38],61.243,1),
+        s([98.11,163.59],[98.90,162.94],61.330),
+        s([98.73,164.18],[99.47,163.55],61.482),
+        s([99.30,164.82],[100.02,164.25],61.653),
+        s([99.79,165.57],[100.53,165.17],61.867),
+        s([100.33,166.81],[101.08,166.52],62.241),
+        s([100.57,167.46],[101.27,167.22],62.438),
+        s([100.82,168.15],[101.54,167.92],62.640),
+        s([101.06,169.01],[101.80,168.77],62.888),
+        s([101.26,169.70],[102.04,169.47],63.067)]
     for row in rows:
         if row[1]>158.55:
             row[:2]=[round((row[j]+row[j+2])/2,3) for j in (3,4)]
