@@ -84,7 +84,7 @@ func stock(title: String) -> Array:
 
 # ---- 가게가 맡기는 것
 func cue(shop: Node3D,who: Node3D,title: String,when: Array,db := 0.) -> void:
-	cues.append([shop,who,title,when,db,-1.])
+	cues.append([shop,who,title,when,db,-1.,who.get_meta("clip")])
 
 func beat(shop: Node3D,where: Vector3,title: String,every: float,first := 0.,db := 0.,far := 7.) -> void:
 	beats.append([shop,where,title,every,first,db,far])
@@ -184,6 +184,9 @@ func _process(delta: float) -> void:
 	if then>=0. and now>then and now-then<1.:
 		for c: Array in cues:
 			var who: Node3D = c[1]
+			if who.get_meta("clip")!=c[6]:      # 하던 일을 멈추고 나를 보는 동안에는 나지 않는다
+				c[5] = -1.
+				continue
 			var clip: Array = town.people.clips[who.get_meta("clip")]
 			var turn_: float = fposmod(now*clip[2]/clip[0]+who.get_meta("start"),1.)
 			for w: float in c[3]:

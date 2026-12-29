@@ -47,3 +47,7 @@
 ## 소리
 
 `Ears.gd`가 거리에 하나 있고, 소리를 가진 가게는 `noises(ears)`와 `ground_of(p)`를 둔다(본보기: `shops/Book.gd`). 사람의 소리는 동작 그림의 때에 맞춰 난다. 소리 파일은 `tools/pixel/sound.py`가 CC0 녹음에서 만들고, 크기는 `Ears.gd`의 `LOUD`만 고친다. 영상의 소리는 그림을 다시 그리지 않고 `bash tools/pixel/hear.sh book 1905 소리없는.mp4 받을.mp4`로 2분 만에 입힌다.
+
+## 사람들의 반응과 말
+
+`Folk.gd`가 가게마다 하나씩 붙는다. 사람마다 돌아보는 그림(`tools/pixel/own/manten.py`의 `meet`)과 하던 일을 멈춰도 되는 때를 적어 맡기면, 들어선 나를 힐끗 보고, 서로 이야기하고, 다가가 E 를 누르면 대답한다. 대사는 `shops/ramen_talk.json`에 쓰고 `python3 tools/pixel/draw.py manten`으로 글자 그림을 굽는다. 본보기는 `shops/Ramen.gd`의 `gather()`.

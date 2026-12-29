@@ -247,7 +247,10 @@ func act(one: One,delta: float,at: Vector3,now: float) -> void:
 	var was := one.turn
 	one.turn = move_toward(one.turn,1. if look else 0.,delta/TURN_TIME)
 	if one.bowl:
-		one.bowl.visible = one.turn*5.99>=2.
+		var down := one.turn*5.99>=2.
+		if down and not one.bowl.visible and town.has_meta("ears"):
+			town.get_meta("ears").ring(shop,one.bowl.position,"bowl",-3.)
+		one.bowl.visible = down
 	if one.turn<=0.:
 		if was>0.:
 			one.gaze = Vector3.INF
