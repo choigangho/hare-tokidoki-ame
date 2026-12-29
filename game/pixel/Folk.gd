@@ -76,7 +76,7 @@ func bubble(line: String,one: One,now: float,near_: bool) -> float:
 	var seen: Vector3 = town.eye.global_transform.affine_inverse()*node.global_position
 	var far := maxf(-seen.z,.5)
 	quad.size *= clampf(far/3.,.36,1.)
-	var half: float = far*tan(deg_to_rad(town.eye.fov*.5))*town.size.x/town.size.y*.95
+	var half: float = far*tan(deg_to_rad(town.eye.fov*.5))*town.size.x/town.size.y*.84      # 비스듬히 보여 끝이 더 벌어진다
 	var shift := quad.size.x*(.22 if near_ else .5)-.03
 	shift = clampf(shift,-half-seen.x+quad.size.x*.5,maxf(half-seen.x-quad.size.x*.5,-half-seen.x+quad.size.x*.5))
 	quad.center_offset = Vector3(shift,quad.size.y*.5,0)
