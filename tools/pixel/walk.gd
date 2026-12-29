@@ -15,13 +15,14 @@ func path(town: Control,shop: Node3D,title: String) -> int:
 		return 0
 	var film = load("res://pixel/Film.gd").new()
 	var gap: float = shop.gap
+	var take: Array = film.moved(own.take,town.drift(shop.get_script()))
 	shop.gap = 1.
 	shop.near = true
 	var from := -1.
 	var bad := 0
 	for i in int(own.take[-1][0]*15.)+1:
 		var t := i/15.
-		film.place(town,own.take,t)
+		film.place(town,take,t)
 		var out: bool = not town.open(town.eye.position)
 		if out and from<0.:
 			from = t
@@ -33,18 +34,47 @@ func path(town: Control,shop: Node3D,title: String) -> int:
 	shop.gap = gap
 	return bad
 
+# 골목, 육교, 마당(Lanes.gd 의 ROUTES)
+func alleys(town: Control) -> int:
+	var bad := 0
+	for route: Array in town.lanes.ROUTES:
+		town.eye.position = Vector3(route[1].x,1.6+route[0],route[1].y)
+		for to: Vector2 in route.slice(2):
+			var n := 0
+			var stuck := 0
+			key(true)
+			while stuck<90:
+				var d := to-Vector2(town.eye.position.x,town.eye.position.z)
+				if d.length()<.12:
+					break
+				town.turn = Vector2(atan2(-d.x,-d.y),0.)
+				var was: Vector3 = town.eye.position
+				await process_frame
+				stuck = stuck+1 if town.eye.position.distance_to(was)<.012 else 0
+				n += 1
+			key(false)
+			bad += int(stuck>=90)
+			print("%s 골목 (%.1f, %.1f) 까지  %.2f %.2f %.2f"%["BAD" if stuck>=90 else "ok ",to.x,to.y,town.eye.position.x,town.eye.position.y,town.eye.position.z])
+	return bad
+
 func _init() -> void:
 	var town = load("res://pixel/Street.tscn").instantiate()
 	root.add_child(town)
 	await process_frame
 	var bad := 0
 	for title: String in OS.get_cmdline_user_args():
+		if title.begins_with("--"):
+			continue
+		if title=="lanes":
+			bad += await alleys(town)
+			continue
 		var shop = town.shop_of(title)
 		var way: Array = shop.get_script().get_script_constant_map().get("WALK",[]) if shop else []
 		if way.is_empty():
 			print("BAD %s: 가게나 WALK 가 없다"%title)
 			bad += 1
 			continue
+		way = way.map(func(v: Vector2) -> Vector2: return v+Vector2(town.drift(shop.get_script()),0))
 		bad += path(town,shop,title)
 		town.eye.position = Vector3(way[0].x,1.6,way[0].y)
 		var widest := 0.

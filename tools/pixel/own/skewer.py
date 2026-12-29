@@ -202,15 +202,15 @@ CAST = {
     "biter": dict(colors=C("dfae8c", "4a3228", "a86a4a", "4a4a52", "3a2e2a", scarf="d0c0a0", **THING), top="knit", low="pants", hair="bob", fem=True, tall=.94, scarf=1, seed=123),
     "fetcher": dict(colors=C("d8a27c", "2a2226", "b8b0a0", "4a4640", "3a302a", over="5a4a3a", **THING), top="shirt", low="pants", over="jacket", hair="short", seed=126),
     "regular": dict(colors=C("c99470", "8a8684", "7a6a5a", "3c3a40", "2a2424", **THING), top="shirt", low="pants", hair="buzz", old=1, sleeve="roll", fat=1.08, belly=.02, seed=127),
-    "boss": dict(colors=C("d09672", "5a5452", "dcd8d0", "34363e", "241e20", **THING), top="shirt", low="pants", hair="side", sleeve="roll", fat=1.14, belly=.04, seed=131),
+    "sk_boss": dict(colors=C("d09672", "5a5452", "dcd8d0", "34363e", "241e20", **THING), top="shirt", low="pants", hair="side", sleeve="roll", fat=1.14, belly=.04, seed=131),
     "junior": dict(colors=C("dfa884", "1e1a1e", "d8dce0", "2e3444", "221c20", over="3a4256", **THING), top="shirt", low="pants", over="jacket", hair="short", seed=132),
     "desk": dict(colors=C("e6b494", "3a2620", "e2d6c4", "3c3a44", "3a2a2a", over="8a7a66", **THING), top="shirt", low="pants", over="jacket", hair="bob", fem=True, tall=.94, seed=133),
     "senior": dict(colors=C("cc946e", "2a2426", "b4bcc0", "3a3a40", "221e20", **THING), top="shirt", low="pants", hair="buzz", glasses="3a3436", sleeve="roll", fat=1.06, seed=134),
     "sweet": dict(colors=C("e8b898", "2c2024", "9a4a40", "3a3644", "3a2a2a", **THING), top="knit", low="pants", hair="long", fem=True, tall=.93, seed=135),
     "beau": dict(colors=C("d8a480", "3a2a22", "50604e", "3a3c44", "2c2424", **THING), top="knit", low="pants", hair="mess", seed=136),
-    "caller": dict(colors=C("c88e68", "241e20", "6a7a80", "4a4238", "3a2e26", hat="d8d0c0", **THING), top="tee", low="pants", hat="towel", hair="buzz", sleeve="roll", beard=1, fat=1.10, seed=137),
+    "sk_caller": dict(colors=C("c88e68", "241e20", "6a7a80", "4a4238", "3a2e26", hat="d8d0c0", **THING), top="tee", low="pants", hat="towel", hair="buzz", sleeve="roll", beard=1, fat=1.10, seed=137),
     "mason": dict(colors=C("c08660", "2a2222", "b89a5c", "4a4238", "3a2e26", **THING), top="tee", low="pants", hair="short", sleeve="roll", fat=1.06, seed=138),
-    "elder": dict(colors=C("cf9b78", "b8b2ac", "7c7a66", "46444a", "2e2826", over="5c5040", **THING), top="shirt", low="pants", over="jacket", hair="short", old=1, tall=.95, seed=139),
+    "sk_elder": dict(colors=C("cf9b78", "b8b2ac", "7c7a66", "46444a", "2e2826", over="5c5040", **THING), top="shirt", low="pants", over="jacket", hair="short", old=1, tall=.95, seed=139),
     "dozer": dict(colors=C("d29a78", "8a8480", "a89a84", "44424a", "2e2826", **THING), top="knit", low="pants", hair="side", old=1, glasses="4a4038", tall=.95, seed=140),
     "eater": dict(colors=C("dca684", "4a3026", "c0a890", "4a4a52", "3a2e2a", over="6a7a6c", **THING), top="shirt", low="pants", over="jacket", hair="bun", fem=True, tall=.94, seed=141),
     "painter": dict(colors=C("e0ac88", "1e1a1e", "46586a", "30343e", "3a3034", **THING), top="knit", low="pants", hair="mess", glasses="26242c", fat=.94, seed=142),
@@ -221,9 +221,9 @@ CAST = {
     "server": dict(colors=C("e4b090", "2e2024", "30405a", "2e3038", "2a2420", over="7a2e28", hat="e6dcc8", trim="d8c8a0", **THING), top="tee", low="pants", over="apron", hat="towel", hair="bun", sleeve="roll", fem=True, tall=.95, seed=147),
 }
 CLIPS = {"charman_grill": ("charman", grill, 80, 10, 16, 196), "fetcher_take": ("fetcher", fetch, 80, 10, 16, 160), "gulper_gulp": ("gulper", gulp, 56, 8, 16), "biter_bite": ("biter", bite, 48, 8, 16), "regular_elbow": ("regular", partial(elbow, way=.6, chair=STOOL), 40, 6, 16),
-    "boss_cheer": ("boss", partial(cheer, way=1), 48, 8, 16, 140), "junior_cheer": ("junior", partial(cheer, way=-1, o=.04), 48, 8, 16, 140), "desk_cheer": ("desk", partial(cheer, way=1, o=-.03), 48, 8, 16, 140), "senior_laugh": ("senior", partial(laugh, way=-1), 40, 8, 16),
-    "sweet_chat": ("sweet", partial(chat, way=.2), 36, 7, 16), "beau_elbow": ("beau", partial(elbow, way=.1), 40, 6, 16), "caller_call": ("caller", partial(call, way=-1), 40, 8, 16), "mason_chomp": ("mason", partial(chomp, way=-1), 36, 8, 16),
-    "elder_pour": ("elder", partial(pour, way=1), 44, 7, 16), "dozer_doze": ("dozer", tipsy, 44, 6, 16), "eater_dig": ("eater", partial(dig, way=1), 40, 8, 16), "painter_chat": ("painter", partial(chat, way=-1, o=.4), 36, 7, 16),
+    "boss_cheer": ("sk_boss", partial(cheer, way=1), 48, 8, 16, 140), "junior_cheer": ("junior", partial(cheer, way=-1, o=.04), 48, 8, 16, 140), "desk_cheer": ("desk", partial(cheer, way=1, o=-.03), 48, 8, 16, 140), "senior_laugh": ("senior", partial(laugh, way=-1), 40, 8, 16),
+    "sweet_chat": ("sweet", partial(chat, way=.2), 36, 7, 16), "beau_elbow": ("beau", partial(elbow, way=.1), 40, 6, 16), "caller_call": ("sk_caller", partial(call, way=-1), 40, 8, 16), "mason_chomp": ("mason", partial(chomp, way=-1), 36, 8, 16),
+    "elder_pour": ("sk_elder", partial(pour, way=1), 44, 7, 16), "dozer_doze": ("dozer", tipsy, 44, 6, 16), "eater_dig": ("eater", partial(dig, way=1), 40, 8, 16), "painter_chat": ("painter", partial(chat, way=-1, o=.4), 36, 7, 16),
     "band_laugh": ("band", partial(laugh, way=1, o=.5), 40, 8, 16), "mate2_chomp": ("mate2", partial(chomp, way=-1, o=.4), 36, 8, 16), "aunty_chat": ("aunty", partial(chat, way=1, o=.7), 36, 7, 16), "uncle_dig": ("uncle", partial(dig, way=-1, o=.3), 40, 8, 16), "server_serve": ("server", serve, 64, 9, 16, 160)}
 
 

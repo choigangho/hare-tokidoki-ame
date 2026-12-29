@@ -7,24 +7,10 @@ var FINE := Vector2i(1280,720)
 const NORTH := -3.4
 const SOUTH := 4.2
 const HIGH := 7.
-const EAST := 46.
+const EAST := 56.
 const WEST := -29.
-# [그림, 서쪽 끝]
-const NORTH_ROW := [["n_coin",-28.6],["n_exchange",-20.6],["n_game",-10.],["n_toy",-4.],["n_drug",1.5],["n_barber",6.5],["n_book",11.5],["n_record",16.5],["n_kissa",22.5],["n_fish",27.],["n_game",32.5],["n_book",38.5]]
-const SOUTH_ROW := [["rm_front",-28.6],["s_yosai",-23.6],["s_brick",-16.6],["s_kaban",-11.6],["s_sake",-4.6],["s_watch",.4],["s_oden",4.4],["s_candy",8.9],["s_yaki",14.9],["s_sake",20.4],["s_kaban",25.4],["s_watch",32.4],["s_oden",36.4]]
-const LANES := [[-16.1,-10.,-1.],[-20.6,-16.6,1.]]
-# 벽에 붙는 간판: 그림, 가운데 x, 아랫변 높이, 어느 쪽, 두께, 불빛 색(없으면 빈칸), 세기
-const FLAT := [["sign_coin",-23.2,3.62,-1,.16,"6fc8ff",.8],
-	["sign_taiyaki",-18.35,2.98,-1,.16,"ffc04a",.8],["sign_tailor",-22.1,3.7,1,.12,"ff8a5a",.4],["sign_flower",-14.1,3.2,1,.14,"a8ff9a",.6],
-	["sign_game",-7.,3.2,-1,.18,"ff5fa8",1.3],["sign_toy",-1.25,3.2,-1,.16,"5effd0",.9],["sign_drug",4.,3.2,-1,.16,"8cff9a",.8],["sign_barber",9.,3.2,-1,.14,"cfe6ff",.6],["sign_book",14.,3.2,-1,.14,"7fb0ff",.5],["sign_record",19.5,3.2,-1,.16,"ff66c0",1.],["sign_kissa",24.7,3.2,-1,.14,"ffb45e",.7],["sign_fish",29.75,3.2,-1,.16,"60b0ff",1.],
-	["sign_bag",-8.1,3.2,1,.14,"ffe8c0",.5],["sign_sake",-2.1,3.2,1,.16,"ff9a5e",.8],["sign_watch",2.4,3.2,1,.12,"ffd060",.5],["sign_oden",6.6,3.2,1,.14,"ffb45e",.7],["sign_candy",11.9,3.2,1,.14,"ffc040",.8],["sign_yaki",17.65,3.2,1,.16,"ff7a48",.9],["sign_sake",22.9,3.2,1,.16,"ff9a5e",.8]]
-# 길로 내민 세로 간판: 그림, x, 아랫변, 어느 쪽, 불빛
-const BLADE := [["sign_v_flower",-11.9,3.7,1,"ff66b0"],["sign_v_bag",-10.9,3.3,1,"ff5a48"],["sign_v_game",-9.8,3.3,-1,"58b8ff"],["sign_v_toy",-3.9,3.6,-1,"5effd0"],["sign_v_sake",-4.7,3.6,1,"ffc04a"],["sign_v_drug",1.3,3.7,-1,"a8ffb0"],["sign_v_oden",4.2,3.6,1,"ff6a48"],["sign_v_pawn",9.2,3.9,1,"ffc04a"],["sign_v_book",11.3,3.6,-1,"60a0ff"],["sign_v_record",16.7,3.3,-1,"c070ff"],["sign_v_yaki",15.1,3.3,1,"ffb040"],["sign_v_watch",.2,3.9,1,"ffffff"],["sign_v_kissa",22.3,3.5,-1,"ff66b0"],["sign_v_fish",27.2,3.7,-1,"58b8ff"],["sign_v_sake",20.2,3.6,1,"ffc04a"],["sign_v_bag",25.2,3.3,1,"ff5a48"]]
-# 줄무늬 차양: 가운데 x, 너비, 어느 쪽, 색
-const AWNINGS := [[-18.35,4.,-1,3],[-14.1,4.6,1,2],[-8.1,6.6,1,0],[-1.25,5.,-1,5],[4.,4.6,-1,2],[9.,4.6,-1,1],[14.,4.6,-1,1],[24.75,4.2,-1,0],[2.4,3.6,1,3],[11.9,5.6,1,4],[17.65,5.,1,0],[29.75,5.,-1,1]]
-# 들어갈 수 있는 문: 가운데 x, 어느 쪽, 가게
-const DOORS := [[-26.1,1,"ramen"],[-22.1,1,"tailor"],[-14.1,1,"flower"],[-8.1,1,"bag"],[-2.1,1,"sake"],[2.4,1,"clock"],[6.65,1,"oden"],[11.9,1,"candy"],[17.65,1,"yaki"],[22.9,1,"sake"],
-	[-23.16,-1,"locker"],[-18.35,-1,"taiyaki"],[-7.,-1,"game"],[-1.25,-1,"toy"],[4.,-1,"drug"],[9.,-1,"barber"],[14.,-1,"book"],[19.5,-1,"record"],[24.75,-1,"kissa"],[29.75,-1,"fish"],[35.5,-1,"game"],[41.,-1,"book"],[28.9,1,"bag"],[34.4,1,"clock"],[38.6,1,"oden"]]
+# 본편 상점가와 같은 자리에 골목과 마당을 내느라 동쪽으로 옮긴 집(m). 가게 파일의 LOT·WALK·FILM 은 옮기기 전 자리로 적혀 있고, 여기서 한꺼번에 더한다.
+const MOVED := {"Goldfish":3.,"Studio":3.,"Butcher":6.,"Curio":2.2,"Camera":14.2,"Press":14.2}
 const VIEWS := {
 	"front":[Vector3(-40.2,1.6,.2),Vector3(-28.,4.05,.55),66.],
 	"mouth":[Vector3(-30.6,1.65,1.5),Vector3(-12.,2.9,-.2),66.],
@@ -60,6 +46,7 @@ var lamp_layers := 0
 # 자기 땅을 가진 가게들. shops/ 의 파일에 const LOT := [서쪽 끝, 동쪽 끝, 어느 쪽] 이 있으면 저절로 여기 들어오고,
 # 그 땅에 있던 옛 앞면·간판·차양·화분·문은 놓지 않는다.
 var lots: Array[GDScript] = []
+var lanes: RefCounted      # 골목, 육교, 마당, 철길 쪽 길(Lanes.gd)
 
 func shop_of(title: String) -> Node3D:
 	var found: Node3D = null
@@ -69,8 +56,12 @@ func shop_of(title: String) -> Node3D:
 	return found
 
 func claim() -> void:
+	var few := ""      # --only=Tea,Shoe 는 그 가게만 세워 빨리 켠다(거리를 고칠 때)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			few = a.substr(7)
 	for file: String in DirAccess.get_files_at("res://pixel/shops"):
-		if file.ends_with(".gd"):
+		if file.ends_with(".gd") and (few=="" or file.get_basename() in few.split(",")):
 			var kind: GDScript = load("res://pixel/shops/"+file)
 			if "LOT" in kind.get_script_constant_map():
 				lots.append(kind)
@@ -78,9 +69,16 @@ func claim() -> void:
 # 골목 쪽 옆벽을 스스로 세우는 가게(const FLANK := 그 벽의 x)
 func flanks() -> Array: return lots.map(func(kind: GDScript) -> float: return kind.get_script_constant_map().get("FLANK",INF))
 
+func drift(kind: GDScript) -> float: return MOVED.get(kind.resource_path.get_file().get_basename(),0.)
+
+# 옮긴 뒤의 땅
+func lot(kind: GDScript) -> Array:
+	var l: Array = kind.get_script_constant_map().LOT
+	return [l[0]+drift(kind),l[1]+drift(kind),l[2]]
+
 func taken(x: float,way: float) -> bool:
 	for kind in lots:
-		var l: Array = kind.get_script_constant_map().LOT
+		var l := lot(kind)
 		if x>l[0] and x<l[1] and signf(way)==signf(l[2]):
 			return true
 	return false
@@ -156,6 +154,7 @@ func grain(smooth: bool) -> void:
 		mat.set_shader_parameter("fine",float(smooth))
 
 var threads: Array[ShaderMaterial] = []
+var mirrors := ["floor"]      # 거리를 되비추는 젖은 바닥. 비친 화면에는 스스로 안 나온다
 
 func screen(size_in: Vector2i) -> SubViewport:
 	var v := SubViewport.new()
@@ -290,7 +289,7 @@ func pack() -> void:
 		node.name = title.replace(".","_")
 		node.mesh = settled(title,bins[title].commit())
 		node.material_override = skin(title)
-		node.layers = 2 if title=="floor" else 1
+		node.layers = 2 if title in mirrors else 1
 		stage.add_child(node)
 	bins = {}
 
@@ -360,46 +359,12 @@ func ground() -> void:
 	w.generate_mipmaps()
 	skin("floor").set_shader_parameter("wet",ImageTexture.create_from_image(w))
 	skin("floor").set_shader_parameter("mirror",below.get_texture())
-	face("floor",Vector3(-50,0,-16),Vector3.RIGHT,Vector3.BACK,Vector2(100,32))
+	face("floor",Vector3(-50,0,-16),Vector3.RIGHT,Vector3.BACK,Vector2(112,32))
 
 func rows() -> void:
-	for row: Array in [[NORTH_ROW,NORTH,-1.],[SOUTH_ROW,SOUTH,1.]]:
-		for item: Array in row[0]:
-			if taken(item[1]+extent(item[0]).x*.5,row[2]):
-				continue
-			front(item[0],item[1],HIGH,row[1],row[2])
-	# 골목: 양옆 벽과 끝 집
-	for lane: Array in LANES:
-		var z: float = NORTH if lane[2]<0 else SOUTH
-		var far: float = z+lane[2]*8.
-		var wide: float = lane[1]-lane[0]
-		var a := minf(z,far)
-		if not lane[0] in flanks():
-			face("lane",Vector3(lane[0],HIGH,a),Vector3.BACK,Vector3.DOWN,Vector2(8,HIGH),Vector2(0,-1.))
-		if not lane[1] in flanks():
-			face("lane",Vector3(lane[1],HIGH,a+8.),Vector3.FORWARD,Vector3.DOWN,Vector2(8,HIGH),Vector2(0,-1.))
-		front("lane",lane[0],6.,far,lane[2],Vector2(wide,6.))
-		lamp(Vector3((lane[0]+lane[1])*.5,3.4,z+lane[2]*5.),"ffb060",1.6,7.)
-	for item: Array in FLAT:
-		if taken(item[1],item[3]):
-			continue
-		var s := extent(item[0])
-		var z: float = (NORTH+item[4]*.5) if item[3]<0 else (SOUTH-item[4]*.5)
-		crate(item[0],"metal",Vector3(item[1],item[2],z),item[4],0. if item[3]<0 else PI)
-		if item[5]!="":
-			lamp(Vector3(item[1],item[2]+s.y*.3,z-item[3]*.75),item[5],item[6]*.45,5.)
-	for item: Array in BLADE:
-		if taken(item[1],item[3]):
-			continue
-		var s := extent(item[0])
-		var z: float = (NORTH+.25+s.x*.5) if item[3]<0 else (SOUTH-.25-s.x*.5)
-		crate(item[0],"metal",Vector3(item[1],item[2],z),.2,PI*.5,true)
-		face("metal",Vector3(item[1]-.03,item[2]+s.y-.2,z-s.x*.5-.3),Vector3.BACK,Vector3.DOWN,Vector2(s.x+.6,.06))
-		for out: float in [-.7,.7]:
-			lamp(Vector3(item[1]+out,item[2]+s.y*.4,z),item[4],.3,4.5)
-	# 맨 끝
-	face("end",Vector3(EAST+4.,6.25,-2.1),Vector3.BACK,Vector3.DOWN,extent("end"))
-	face("wall",Vector3(EAST+4.2,9.,-9.),Vector3.BACK,Vector3.DOWN,Vector2(18,9))
+	front("rm_front",-28.6,HIGH,SOUTH,1.)
+	lanes = load("res://pixel/Lanes.gd").new()
+	lanes.build(self)
 
 func roof() -> void:
 	# 처마에서 유리까지 비스듬한 천장, 그 위 완만한 유리 지붕
@@ -411,6 +376,9 @@ func roof() -> void:
 		var q: Vector2 = [eaves,south][side][1]
 		var d := Vector3(0,q.y-p.y,q.x-p.x)
 		face("soffit",Vector3(WEST,p.y,p.x),Vector3.RIGHT,d.normalized(),Vector2(EAST-WEST,d.length()))
+		# 육교에서 내려다보는 지붕 겉면
+		face("hu_seam",Vector3(EAST,p.y+.07,p.x),Vector3.LEFT,d.normalized(),Vector2(EAST-WEST,d.length()))
+		face("hu_post",Vector3(WEST,p.y+.10,p.x+signf(p.x)*.05),Vector3.RIGHT,Vector3.DOWN,Vector2(EAST-WEST,.22))
 		var e := Vector3(0,ridge.y-q.y-.25,ridge.x-q.x)
 		face("glass",Vector3(WEST,q.y+.25,q.x),Vector3.RIGHT,e.normalized(),Vector2(EAST-WEST,e.length()))
 		face("beam",Vector3(WEST,q.y+.27,q.x),Vector3.RIGHT,Vector3.DOWN,Vector2(EAST-WEST,.4))
@@ -433,10 +401,10 @@ func roof() -> void:
 			if side==0:
 				lamp(Vector3(x+1.2,6.2,.4),"ffc88a",.62 if x<10. else .45,8.5)
 			x += 5.5
-	for x: float in [-28.4,-20.7,-16.3,-9.9,-4.1,1.4,6.4,11.4,16.4,22.4,27.,32.5,38.4]:
+	for x: float in [-28.4,-20.7,-16.3,-9.9,-4.1,1.4,6.4,11.4,16.4,22.4,26.9,30.1,35.5,41.4,44.6,49.5,55.2]:
 		crate("post","post",Vector3(x,0,NORTH+.3),.22,0.,false,Vector2(.22,6.9))
 		solid.append(Rect2(x-.3,NORTH-.1,.6,.8))
-	for x: float in [-28.4,-20.3,-16.7,-11.5,-4.5,.3,8.8,14.8,20.3,25.3,32.3]:
+	for x: float in [-28.4,-20.3,-16.7,-11.5,-4.5,.3,8.8,14.8,20.3,25.3,27.7,34.5,38.9,42.5,46.7,50.6,55.2]:
 		crate("post","post",Vector3(x,0,SOUTH-.3),.22,0.,false,Vector2(.22,6.9))
 		solid.append(Rect2(x-.3,SOUTH-.7,.6,.8))
 	# 가운데 매단 안내판과 시계
@@ -465,8 +433,7 @@ func west_end() -> void:
 		face("rooftile",Vector3(-28.9,10.7,NORTH+.3),Vector3.RIGHT,Vector3(0,.5,-1).normalized(),Vector2(9,5))
 		face("metal",Vector3(-28.9,10.72,NORTH-8.3),Vector3.BACK,Vector3.DOWN,Vector2(8.6,.3))
 		front("wall",-28.6,10.5,NORTH-.02,-1.,Vector2(8,3.5))
-	front("wall",-20.6,9.,NORTH-.02,-1.,Vector2(4.5,2.))
-	front("wall",-10.,9.,NORTH-.02,-1.,Vector2(56,2.))
+	shade(-20.6,EAST,NORTH-.02)
 	# 남쪽 모퉁이의 콘크리트 집
 	front("s_concrete",-36.6,HIGH,SOUTH+.6,1.)
 	face("s_concrete_side",Vector3(-36.6,HIGH,SOUTH+.6),Vector3.BACK,Vector3.DOWN,Vector2(8,HIGH))
@@ -481,7 +448,7 @@ func west_end() -> void:
 	loose("plant2",Vector3(-37.,0,SOUTH+1.5))
 	loose("bike_r",Vector3(-37.2,0,SOUTH+4.),false).rotation.y = -PI*.5
 	face("metal",Vector3(-36.8,7.2,SOUTH+.5),Vector3.RIGHT,Vector3.DOWN,Vector2(6.8,.3))
-	front("wall",-29.2,9.2,SOUTH+.02,1.,Vector2(76,2.3))
+	shade(-29.2,EAST,SOUTH+.02)
 	lamp(Vector3(-32.4,2.4,SOUTH-.5),"ffb458",.8,5.5,true)
 	# 뒤 산비탈
 	for k in 3:
@@ -514,6 +481,16 @@ func west_end() -> void:
 	node.material_override = thin(0,Color("0b0a14"))
 	node.layers = 1
 	node.custom_aabb = AABB(Vector3(-70,0,-20),Vector3(120,20,40))
+	stage.add_child(node)
+
+# 처마 위로 드는 볕만 막는 벽. 눈에는 안 보인다
+func shade(x0: float,x1: float,z: float) -> void:
+	var node := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(x1-x0,2.1,.05)
+	node.mesh = box
+	node.position = Vector3((x0+x1)*.5,7.95,z)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	stage.add_child(node)
 
 func wire(tool: SurfaceTool,a: Vector3,b: Vector3,sag: float) -> void:
@@ -592,8 +569,8 @@ func goods() -> void:
 	loose("bags",Vector3(-19.6,0,SOUTH+.6))
 	# 자전거: 골목 어귀에 나란히
 	for i in 4:
-		var b := loose(["bike_r","bike_b","bike_s","bike_b"][i],Vector3(-15.2+i*.75,0,NORTH-.9-.1*(i%2)),false)
-		b.rotation.y = PI*.5-.28
+		var b := loose(["bike_r","bike_b","bike_s","bike_b"][i],Vector3(-10.95+.08*(i%2),0,-5.3-i*.8),false)
+		b.rotation.y = .72
 	for k: Array in [[-7.,4.6,-1],[-14.6,3.3,1],[3.1,2.,1],[15.,4.6,-1],[-22.1,5.95,1]]:
 		if taken(k[0],k[2]):
 			continue
@@ -611,9 +588,6 @@ func goods() -> void:
 			continue
 		loose("lantern" if k[0]<4.9 or k[0]>20. else "lantern_w",Vector3(k[0],2.35,SOUTH-.5))
 	# 열린 가게마다 문 앞으로 쏟아지는 불빛
-	for d: Array in DOORS:
-		if d[2]!="ramen" and not taken(d[0],d[1]):
-			lamp(Vector3(d[0],1.7,(SOUTH-1.1) if d[1]>0 else (NORTH+1.1)),trades[d[2]].light,1.25,5.6)
 	if not taken(-22.55,1):
 		var cat := loose("cat0",Vector3(-22.55,.375,SOUTH-.34))
 		frames[cat] = [["cat0","cat1","cat2","cat3","cat4","cat5","cat6","cat7"],5.]
@@ -622,20 +596,10 @@ func goods() -> void:
 
 # 차양, 길을 가로지르는 꼬마 등, 손님
 func festive() -> void:
-	for a: Array in AWNINGS:
-		if taken(a[0],a[2]):
-			continue
-		var out: float = -a[2]*1.
-		var wall: float = NORTH if a[2]<0 else SOUTH
-		var right := Vector3.RIGHT if a[2]<0 else Vector3.LEFT
-		var from: Vector3 = Vector3(a[0],3.16,wall)-right*a[1]*.5
-		var slope := Vector3(0,-.42,out*.95)
-		face("awn%d"%a[3],from,right,slope.normalized(),Vector2(a[1],slope.length()))
-		face("awn%d_hem"%a[3],from+slope,right,Vector3.DOWN,Vector2(a[1],.28))
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n := 0
-	for x: float in [-21.4,-8.4,3.,14.4,26.]:
+	for x: float in [-21.4,-8.4,3.,14.4,26.,37.5,50.]:
 		var a := Vector3(x,5.9,NORTH+.2)
 		var b := Vector3(x+1.5,5.9,SOUTH-.2)
 		wire(tool,a,b,.85)
@@ -654,33 +618,21 @@ func festive() -> void:
 
 # 거리에 문을 낸 가게들. 앞면 그림에서 비워 둔 자리를 읽어 그 뒤에 방을 세운다.
 func open_shops() -> void:
-	for d: Array in DOORS:
-		if taken(d[0],d[1]):
-			continue
-		for item: Array in (NORTH_ROW if d[1]<0 else SOUTH_ROW):
-			var w := extent(item[0]).x
-			if d[0]<item[1] or d[0]>item[1]+w or item[0] not in holes:
-				continue
-			var file := "res://pixel/shops/%s.gd"%String(d[2]).capitalize()
-			var kind: GDScript = load(file if ResourceLoader.exists(file) else "res://pixel/Shop.gd")
-			if "LOT" in kind.get_script_constant_map():      # 자기 땅에만 서는 가게. 같은 업종의 다른 자리는 공통 방을 쓴다.
-				kind = load("res://pixel/Shop.gd")
-			var own := "DOOR" in kind.get_script_constant_map()
-			var h: Array = kind.get_script_constant_map().DOOR if own else holes[item[0]]
-			var x: float = item[1]+(h[0]+h[2]*.5 if d[1]<0 else w-h[0]-h[2]*.5)
-			var shop := Node3D.new()
-			shop.set_script(kind)
-			shop.own = own
-			shop.setup(self,d[2],x,NORTH if d[1]<0 else SOUTH,float(d[1]),Vector2(h[2],h[3]),h[4] if own else 5.)
-			shops.append(shop)
-			break
+	# 라멘집만 땅(LOT) 없이 앞면 그림의 문 자리로 선다
+	var ramen: GDScript = load("res://pixel/shops/Ramen.gd")
+	var h: Array = ramen.get_script_constant_map().DOOR
+	var first := Node3D.new()
+	first.set_script(ramen)
+	first.own = true
+	first.setup(self,"ramen",-28.6+extent("rm_front").x-h[0]-h[2]*.5,SOUTH,1.,Vector2(h[2],h[3]),h[4])
+	shops.append(first)
 	# 라멘집 2층이지만 옆 골목 계단으로만 올라가는 음악다방
 	var uta := Node3D.new()
 	uta.set_script(load("res://pixel/shops/Uta.gd"))
 	uta.open_up(self,Vector3(-26.85,0,SOUTH))
 	shops.append(uta)
 	for kind in lots:
-		var l: Array = kind.get_script_constant_map().LOT
+		var l := lot(kind)
 		var shop := Node3D.new()
 		shop.set_script(kind)
 		shops.append(shop)
@@ -837,6 +789,7 @@ func refresh() -> void:
 	for node in cast:
 		if node.is_visible_in_tree() or node.material_override:      # 방이 감춰진 사람도 들고 있던 그림은 내려놓게
 			pose(node,now)
+	lanes.tick(now)
 	for node in cloths:
 		node.rotation.y = node.get_meta("turn")+.16*roundf(2.*sin(floorf(now*6.)/6.*2.3+node.position.x))/2.
 	for node: MeshInstance3D in frames:
@@ -851,7 +804,7 @@ func _process(delta: float) -> void:
 		return
 	clock += delta
 	for node in walkers:
-		node.position.x = fposmod(node.get_meta("home")+45.+clock*node.get_meta("pace"),84.)-45.
+		node.position.x = fposmod(node.get_meta("home")+45.+clock*node.get_meta("pace"),96.)-45.
 		# 나와 부딪칠 것 같으면 옆으로 비켜 지나간다.
 		var away := node.position-eye.position
 		var close := exp(-away.x*away.x*.35)*exp(-pow(node.get_meta("lane")-eye.position.z,2.)*1.2)
@@ -904,7 +857,7 @@ func footing(p: Vector3) -> float:
 		var r: Vector3 = shop.to_local(p)
 		if shop.covers(r):
 			return shop.stand(r)
-	return 0.
+	return lanes.stand(p)
 
 # 문에 건 천 앞에서 고개를 숙이는 정도
 func bowed(p: Vector3) -> float:
@@ -923,14 +876,13 @@ func open(p: Vector3) -> bool:
 	for r in solid:
 		if r.has_point(q):
 			return false
+	if lanes.open(p):
+		return true
+	if p.y>2.4 or p.y<1.3:      # 육교 위나 내려간 골목에서는 거리의 자리를 밟지 않는다
+		return false
 	if p.x<-29.5:
 		return p.x>-46. and p.z>-8. and p.z<SOUTH+.2
-	if p.x>EAST-2.2:
-		return false
-	for lane: Array in LANES:
-		if p.x>lane[0]+.4 and p.x<lane[1]-.4 and p.z*lane[2]>0. and absf(p.z)<10.:
-			return true
-	return p.z>NORTH+.5 and p.z<SOUTH-.5
+	return p.z>NORTH+.5 and p.z<SOUTH-.5 and p.x<EAST-1.2
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:

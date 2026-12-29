@@ -42,11 +42,15 @@ func place(town: Control,take: Array,t: float) -> void:
 	town.eye.look_at(to)
 	town.eye.rotation.x -= .10*low
 
+# 거리에서 옮긴 집은 영상 길도 같은 만큼 옮긴다(Street.gd 의 MOVED)
+func moved(take: Array,x: float) -> Array:
+	return take.map(func(k: Array) -> Array: return [k[0],k[1]+Vector3(x,0,0),k[2]+Vector3(x,0,0)])
+
 func play(town: Control,folder: String,title: String,from: int,to: int,every := 1) -> void:
 	# 가게 파일에 const FILM := {"clock":시각,"take":[[시각, 눈, 보는 자리], …]} 이 있으면 그 가게 이름으로 찍는다.
 	var shop_: Node3D = null if title in TAKES else town.shop_of(title)
 	var own: Dictionary = shop_.get_script().get_script_constant_map().get("FILM",{}) if shop_ else {}
-	var take: Array = own.take if own else TAKES[title]
+	var take: Array = moved(own.take,town.drift(shop_.get_script())) if own else TAKES[title]
 	var last := mini(to,int(take[-1][0]*RATE))
 	town.clock = {"enter":10.3,"leave":47.,"uta":20.,"noren":20.,"noren_ramen":10.3}.get(title,own.get("clock",0.))
 	if title=="leave":
