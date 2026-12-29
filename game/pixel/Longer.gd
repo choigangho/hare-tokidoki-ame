@@ -101,3 +101,21 @@ func borrow(town: Control,shops: Array) -> void:
 			copy.transform = way*node.global_transform
 			town.stage.add_child(copy)
 	print("먼 가게 앞면 ",parts.size()," 조각씩")
+
+# 영상을 찍을 때의 무게 줄이기. 화면에 티가 나지 않는 것만: 먼 가게의 그림자와 비침, 먼 등불의 그림자, 바닥에 비친 먼 풍경
+func light(town: Control) -> void:
+	town.under.far = 70.
+	for node: Node in town.stage.find_children("*","GeometryInstance3D",true,false):
+		if (node.global_transform*node.get_aabb()).position.x>30.:
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if node.layers==1: node.layers = 2
+	for l: Node in town.stage.find_children("*","OmniLight3D",true,false):
+		l.distance_fade_enabled = true
+		l.distance_fade_begin = 60.
+		l.distance_fade_length = 20.
+		l.distance_fade_shadow = 14.
+	for l: Node in town.stage.find_children("*","SpotLight3D",true,false):
+		l.distance_fade_enabled = true
+		l.distance_fade_begin = 40.
+		l.distance_fade_length = 10.
+		l.distance_fade_shadow = 14.

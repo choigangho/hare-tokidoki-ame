@@ -14,6 +14,10 @@ limits/global_shader_variables/buffer_size=262144
 reflections/reflection_atlas/reflection_count=2
 reflections/reflection_atlas/reflection_size=512
 [shader_globals]
+px_gloom={
+"type": "float",
+"value": 0.0
+}
 wx_wind={
 "type": "vec4",
 "value": Vector4(0.34, -0.94, 3.0, 0.55)

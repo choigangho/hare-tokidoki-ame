@@ -8,7 +8,7 @@ uniform float pixel = .0032;
 uniform float fine = 1.;
 // 비가 오지 않는 안쪽
 uniform float dry = 0.;
-uniform vec4 roofed = vec4(-29.4, 60., -3.4, 4.3);
+uniform vec4 roofed = vec4(-29.4, 190., -3.4, 4.3);
 varying vec2 uv;
 varying float fade;
 varying float pick;

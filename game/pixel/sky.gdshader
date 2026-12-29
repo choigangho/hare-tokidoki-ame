@@ -1,5 +1,6 @@
 shader_type sky;
 // 비가 갠 뒤의 노을. 하늘도 점으로 찍고, 구름은 밑면부터 물든다.
+global uniform float px_gloom;
 uniform vec3 sun = vec3(-.93, .2, -.3);
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float soft(vec2 p) {
@@ -31,5 +32,9 @@ void sky() {
 	c = mix(c, vec3(1., .93, .70) * 1.5, step(.9988, near));
 	float l = dot(c, vec3(.3, .55, .15));
 	c = mix(vec3(l), c, .72);
-	COLOR = c * mix(vec3(.80, .84, .92), vec3(.86, .82, .78), near) * .8;
+	// 비구름: 낮게 깔려 천천히 흐르는 잿빛 푸른 층
+	vec2 w = vec2(abs(a.x) * 1.7 + t * 2., a.y * 4.6);
+	float roll = floor((puff(w) * .7 + puff(w * 2.3 + 11.) * .3 + mess * .05) * 12.) / 12.;
+	vec3 wet = mix(vec3(.120, .150, .205), vec3(.245, .290, .365), smoothstep(.28, .72, roll)) * mix(1.25, .75, smoothstep(.0, .7, up));
+	COLOR = px_gloom > .5 ? wet : c * mix(vec3(.80, .84, .92), vec3(.86, .82, .78), near) * .8;
 }

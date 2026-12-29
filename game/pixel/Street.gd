@@ -122,17 +122,23 @@ func _ready() -> void:
 	west_end()
 	goods()
 	festive()
-	if "--rain" in OS.get_cmdline_user_args():
+	if "--rain" in OS.get_cmdline_user_args() or gloomy:
 		rain()
 	if village:
+		var before := stage.get_child_count()
 		village.build(self)
+		if longer or "--lean" in OS.get_cmdline_user_args():
+			for node: Node in stage.get_children().slice(before): lean(node)
+	if gloomy: soak()
 	load("res://pixel/Plaza.gd").new().build(self)      # 어귀 바깥의 쉼터와 동상
 	pack()
 	if "--clear" in OS.get_cmdline_user_args():      # 하늘에서 내려다보는 그림
 		for mat: ShaderMaterial in skins.values()+threads+extra:
 			mat.set_shader_parameter("reach",1300.)
 	open_shops()
-	if longer: longer.build(self)
+	if longer:
+		longer.build(self)
+		if filming: longer.light(self)
 	crowd()
 	var show := TextureRect.new()
 	show.texture = world.get_texture()
@@ -167,6 +173,17 @@ func grain(smooth: bool) -> void:
 
 var threads: Array[ShaderMaterial] = []
 var mirrors := ["floor"]      # 거리를 되비추는 젖은 바닥. 비친 화면에는 스스로 안 나온다
+
+# 촬영용: 멀리 보이기만 하는 마을은 그림자를 드리우지 않고 젖은 바닥에도 비치지 않는다. 카메라 뒤(어귀 서쪽)는 그리지 않는다
+func lean(node: Node) -> void:
+	if node is GeometryInstance3D:
+		var box: AABB = node.global_transform*node.get_aabb()
+		if box.end.x<-56.:
+			node.hide()
+			return
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if node.layers==1: node.layers = 2
+	for k in node.get_children(): lean(k)
 
 func screen(size_in: Vector2i) -> SubViewport:
 	var v := SubViewport.new()
@@ -321,6 +338,7 @@ func lamp(at: Vector3,tint: String,energy: float,reach: float,shadow := false) -
 	return l
 
 # 비가 갠 저녁. 해는 상점가 서쪽 입구 너머로 낮게 걸려 길 안쪽까지 길게 비춘다.
+var gloomy := "--gloom" in OS.get_cmdline_user_args()
 const SUNWARD := Vector3(-1.,.235,-.40)
 func air() -> void:
 	var env := Environment.new()
@@ -365,6 +383,14 @@ func air() -> void:
 	sun.shadow_enabled = true
 	sun.shadow_bias = .04
 	sun.directional_shadow_max_distance = 60.
+	if gloomy:      # 비 오는 초저녁: 해는 구름 뒤의 푸른 빛으로만 남고, 상점가의 등이 길을 밝힌다
+		RenderingServer.global_shader_parameter_set("px_gloom",1.)
+		sun.light_color = Color("86a0cc")
+		sun.light_energy = .07
+		sun.shadow_enabled = false      # 구름 뒤의 빛이라 그림자가 서지 않는다
+		sun.light_volumetric_fog_energy = .3
+		env.volumetric_fog_albedo = Color("b9c6da")
+		env.volumetric_fog_emission = Color("0b0f18")
 	stage.add_child(sun)
 	sunlight = sun
 
@@ -514,7 +540,7 @@ func rain() -> void:
 		var quad := QuadMesh.new()
 		quad.size = Vector2.ONE
 		many.mesh = quad
-		many.instance_count = 2600 if kind==1 else 260
+		many.instance_count = (4200 if gloomy else 2600) if kind==1 else 260
 		var dice := RandomNumberGenerator.new()
 		dice.seed = 5
 		for i in many.instance_count:
@@ -522,7 +548,7 @@ func rain() -> void:
 			many.set_instance_custom_data(i,Color(dice.randf(),dice.randf(),dice.randf(),dice.randf()))
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = many
-		node.material_override = thin(kind,Color("5b86b8") if kind==1 else Color("7fbcd6"))
+		node.material_override = thin(kind,(Color("6b8099") if kind==1 else Color("71899c")) if gloomy else Color("5b86b8") if kind==1 else Color("7fbcd6"))
 		if kind==2:
 			for n in 2:
 				node.material_override.set_shader_parameter("drop%d"%n,ImageTexture.create_from_image(picture("splash%d"%n)))
@@ -530,6 +556,28 @@ func rain() -> void:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.custom_aabb = AABB(Vector3(-100,-2,-60),Vector3(200,30,120))
 		stage.add_child(node)
+
+# 비 오는 초저녁(--gloom): 어귀 바깥의 바닥은 젖어 불빛을 되비추고, 지붕 유리는 저문 하늘만큼만 밝다
+func soak() -> void:
+	var noise := FastNoiseLite.new()
+	noise.frequency = .011
+	noise.seed = 7
+	for title: String in ["pz_slab","pz_fan","pz_tar"]:
+		var mat := skin(title,"wet")
+		var size_: Vector2i = Vector2i(mat.get_shader_parameter("dots"))
+		var map := noise.get_seamless_image(size_.x,size_.y)
+		for y in size_.y:
+			for x in size_.x:
+				var v := map.get_pixel(x,y).r
+				map.set_pixel(x,y,Color.WHITE*(.96 if v>.80 else .42+.42*v))
+		map.generate_mipmaps()
+		mat.set_shader_parameter("wet",ImageTexture.create_from_image(map))
+		mat.set_shader_parameter("mirror",below.get_texture())
+		mirrors.append(title)
+	skin("ar_pave").set_shader_parameter("polish",.72)
+	for title: String in ["ar_glass","ar_clear"]:
+		skin(title).set_shader_parameter("tint",Vector3(.34,.44,.62))
+		skin(title).set_shader_parameter("shine",.30)
 
 func flag(title: String,at: Vector3,turn_in: float) -> void:
 	crate("metal","metal",at,.04,0.,false,Vector2(.04,2.75))
@@ -754,10 +802,39 @@ func crowd() -> void:
 		node.set_meta("lane",k[2])
 		node.set_meta("pace",k[3]*k[4])
 		walkers.append(node)
+		if gloomy: node.set_meta("brolly",brolly(node,walkers.size()))
 	for k: Array in [["student_read",-19.4,NORTH+1.2,PI],["coat_browse",-13.4,SOUTH-1.2,0.],["girl_browse",-1.9,NORTH+1.2,PI],["aunt_browse",12.9,NORTH+1.2,PI],["grandpa_read",16.4,SOUTH-1.3,0.],["worker_idle",-10.6,NORTH+1.1,-1.],["suit_idle",-26.6,NORTH+1.9,PI]]:
 		if taken(k[1],k[2]):
 			continue
 		actor(k[0],Vector3(k[1],0,k[2]),k[3],absf(k[1])*.17)
+
+# 비 맞는 자리에서만 펴는 여덟 살 우산. 지붕 밑에 들어서면 접는다
+func brolly(who: Node3D,n: int) -> Node3D:
+	var maker: GDScript = load("res://pixel/shops/Umbrella.gd")
+	var hand: Node3D = maker.new()
+	var kind := "wg_open%d"%(n%3)
+	var all := Node3D.new()
+	who.add_child(all)
+	for inner: bool in [false,true]:
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		hand.cone(tool,Vector3(0,2.03,0),Vector3.DOWN,.55,.24,inner,8)
+		var node := MeshInstance3D.new()
+		node.mesh = tool.commit()
+		var mat: ShaderMaterial = skin(kind).duplicate()
+		mat.set_shader_parameter("shine",0.)
+		mat.set_shader_parameter("tint",[Vector3(.34,.40,.52),Vector3(.55,.30,.28),Vector3(.42,.46,.36)][n/3%3]*(.6 if inner else 1.))
+		node.material_override = mat
+		all.add_child(node)
+	hand.free()
+	var stick := MeshInstance3D.new()
+	var rod_ := BoxMesh.new()
+	rod_.size = Vector3(.018,.85,.018)
+	stick.mesh = rod_
+	stick.position = Vector3(.12,1.60,.05)
+	stick.material_override = skin("wg_dark")
+	all.add_child(stick)
+	return all
 
 func look(title: String) -> void:
 	var v: Array = VIEWS[title]
@@ -805,6 +882,7 @@ func _process(delta: float) -> void:
 	clock += delta
 	for node in walkers:
 		node.position.x = fposmod(node.get_meta("home")+45.+clock*node.get_meta("pace"),234. if longer else 96.)-45.
+		if node.has_meta("brolly"): node.get_meta("brolly").visible = node.position.x<-29.6
 		# 나와 부딪칠 것 같으면 옆으로 비켜 지나간다.
 		var away := node.position-eye.position
 		var close := exp(-away.x*away.x*.35)*exp(-pow(node.get_meta("lane")-eye.position.z,2.)*1.2)
@@ -851,7 +929,7 @@ func rest() -> void:
 			host = shop
 	for shop in shops:
 		var off: bool = host!=null and shop!=host and (shop.basis.z.dot(host.basis.z)>0. or absf(shop.position.x-host.position.x)>9.)
-		if longer and shop.global_position.distance_to(eye.position)>45.: off = true      # 먼 가게는 앞면만 그린다
+		if longer and shop.global_position.distance_to(eye.position)>(24. if filming else 45.): off = true      # 먼 가게는 앞면만 그린다
 		if not off and not shop.get_meta("rests",false):
 			continue
 		shop.set_meta("rests",off)

@@ -78,3 +78,8 @@
 - 동상은 여러 각도의 사진으로 잰 자세다. `tools/pixel/statue_eyes.py` 에 사진마다의 카메라와 바깥선이 있고, `own/statue.py` 의 `trim` 이 그 바깥선에 맞춰 깎고 `scribe` 가 사진 위에 그은 주름과 머릿결을 겉면에 새긴다. 눈과 입은 높낮이로 새긴 뒤 `Field.ink` 로 어둡게 찍는다. 사진은 비공개라 저장소에 없다. 바로 뒤와 밑바닥은 사진이 없어 짐작이다.
 - 클라우드에서 찍을 때는 `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json` 처럼 있는 드라이버를 가리킨다. 없는 길을 적으면 말없이 OpenGL 로 바뀌어 땅이 하얗고 색이 틀어진다(로그의 `OpenGL 3` 으로 확인).
 - `village.json` 의 `west` 첫머리와 `sea` 끝은 대좌와 화분을 비켜 가게 손으로 고쳤다. `town_bake.py` 로 다시 구우면 이 두 곳을 또 고쳐야 한다.
+
+## 홍보 영상 찍기
+
+- `--longer` 는 거리 끝을 189m 까지 이어 보이게 하고(`Longer.gd`), `--gloom` 은 비 오는 초저녁으로 바꾼다(`Street.gd` 의 `air()`·`soak()`, `dusk.gdshaderinc` 의 `px_gloom`). 비 맞는 행인은 우산을 편다.
+- X 비교 영상은 `--fixed-fps 30 … -- --film 폴더 x_enter|x_walk 처음 끝 1 --longer --gloom`. 처음+1 장부터 끝-1 장까지 남고(8.4초=252장, 13초=390장), 나눠 찍어도 이어진다. 클라우드에서는 1280x720 으로 한 장에 4초쯤, 한 벌이 램 4.5GB 라 둘까지 나란히.

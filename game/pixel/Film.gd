@@ -1,6 +1,9 @@
 extends RefCounted
 ## 영상 찍기. 토막마다 [시각, 눈 자리, 보는 자리] 를 이어 걷고, 문과 방은 놀 때와 똑같이 스스로 움직인다.
 const TAKES := {
+	# X 비교 영상: 실사판과 같은 길(공유 폴더의 arcade_camera_path.json). 어귀 밖에서 라멘집 앞까지 8.4초, 큰길을 따라 13초
+	"x_enter":[[0.,Vector3(-38.6,1.6,-1.2),Vector3(-27.,3.4,1.8)],[3.6,Vector3(-33.,1.6,-1.),Vector3(-25.8,2.9,3.6)],[6.4,Vector3(-28.9,1.6,-.7),Vector3(-26.4,2.7,4.2)],[8.4,Vector3(-27.2,1.6,.4),Vector3(-26.7,2.,4.6)],[10.2,Vector3(-26.9,1.6,1.9),Vector3(-26.85,1.5,6.)]],
+	"x_walk":[[0.0,Vector3(-37.9,1.6,0.8),Vector3(-25,3.5,0.75)],[3.0,Vector3(-34.6,1.6,0.6),Vector3(-21,3.1,0.5)],[6.0,Vector3(-31.4,1.6,0.4),Vector3(-17.5,2.8,0.4)],[9.0,Vector3(-27.1,1.6,0.4),Vector3(-13,2.5,0.4)],[13.0,Vector3(-21.3,1.6,0.4),Vector3(-7,2.2,0.4)]],
 	"fan":[[0.,Vector3(17.30,1.60,1.50),Vector3(16.05,4.10,3.70)],[2.5,Vector3(16.75,3.00,2.35),Vector3(16.05,3.95,3.70)],[6.,Vector3(16.45,3.45,2.45),Vector3(16.05,3.93,3.70)]],      # 꼬치구이집 송풍기를 가까이서
 	# 노을 진 입구에서 라멘집 앞까지, 문간에서 한 걸음 물러났다가 안쪽 끝까지 한 번에
 	"enter":[[0.,Vector3(-38.6,1.6,-1.2),Vector3(-27.,3.4,1.8)],[3.6,Vector3(-33.,1.6,-1.),Vector3(-25.8,2.9,3.6)],[6.4,Vector3(-28.9,1.6,-.7),Vector3(-26.4,2.7,4.2)],[8.4,Vector3(-27.2,1.6,.4),Vector3(-26.7,2.,4.6)],[10.2,Vector3(-26.9,1.6,1.9),Vector3(-26.85,1.5,6.)],[11.6,Vector3(-26.85,1.6,3.1),Vector3(-26.85,1.42,8.)],[13.2,Vector3(-26.85,1.6,4.5),Vector3(-26.8,1.42,9.)],
@@ -15,6 +18,7 @@ const TAKES := {
 	# 나오면서 돌아보면 물러난 만큼 다시 그림이 된다
 	"leave":[[0.,Vector3(-27.3,1.6,6.2),Vector3(-26.8,1.5,0.)],[2.4,Vector3(-26.9,1.6,4.2),Vector3(-26.9,1.7,-2.)],[4.4,Vector3(-26.7,1.6,1.9),Vector3(-27.6,1.8,-4.)],[6.2,Vector3(-26.4,1.6,.5),Vector3(-31.,2.,1.4)],[8.2,Vector3(-26.4,1.6,-.6),Vector3(-26.6,2.3,4.2)],[12.,Vector3(-26.2,1.6,-1.),Vector3(-26.5,2.7,4.2)]]}
 const RATE := 15.
+const FINE := ["x_enter","x_walk"]      # 1초에 서른 장으로 찍는 토막. --fixed-fps 30 으로 켠다
 
 func spline(a: Vector3,b: Vector3,c: Vector3,d: Vector3,t0: float,t1: float,t2: float,t3: float,t: float) -> Vector3:
 	# 시각이 고르지 않은 점들 사이를 튀지 않게 잇는다.
@@ -51,17 +55,25 @@ func play(town: Control,folder: String,title: String,from: int,to: int,every := 
 	var shop_: Node3D = null if title in TAKES else town.shop_of(title)
 	var own: Dictionary = shop_.get_script().get_script_constant_map().get("FILM",{}) if shop_ else {}
 	var take: Array = moved(own.take,town.drift(shop_.get_script())) if own else TAKES[title]
-	var last := mini(to,int(take[-1][0]*RATE))
-	town.clock = {"enter":10.3,"leave":47.,"uta":20.,"noren":20.,"noren_ramen":10.3}.get(title,own.get("clock",0.))
+	var rate := 30. if title in FINE else RATE
+	var last := mini(to,int(take[-1][0]*rate)+1)
+	town.clock = {"x_enter":83.7,"x_walk":49.6,"enter":10.3,"leave":47.,"uta":20.,"noren":20.,"noren_ramen":10.3}.get(title,own.get("clock",0.))
 	if title=="leave":
 		for shop: Node3D in town.shops:
 			if shop.trade=="ramen":
 				shop.gap = 1.
 				shop.spread = 1.
 	RenderingServer.render_loop_enabled = false
-	for i in last:
-		place(town,take,i/RATE)
-		if i>=from and (i-from)%every==0:
+	var first := maxi(from-45,0) if title in FINE else 0      # 이어 찍을 때는 한 걸음 반 앞에서 시작한다
+	town.clock += first/rate
+	var views: Array = [town.world,town.below] if title in FINE else []      # 건너뛰는 장은 거리도 비친 화면도 그리지 않는다
+	for i in range(first,last):
+		place(town,take,i/rate)
+		for v: SubViewport in views: v.render_target_update_mode = SubViewport.UPDATE_ALWAYS if i>=from-6 else SubViewport.UPDATE_DISABLED
+		if title in FINE and i<from and i>=from-6:      # 이어 찍는 첫 장에서 안개가 튀지 않게 몇 장 먼저 그린다
+			RenderingServer.render_loop_enabled = true
+			await RenderingServer.frame_post_draw
+		elif i>=from and (i-from)%every==0:
 			RenderingServer.render_loop_enabled = true
 			await RenderingServer.frame_post_draw
 			if i>from:

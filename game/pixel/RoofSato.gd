@@ -238,7 +238,7 @@ func fittings(west: float,east: float) -> void:
 			var b := Vector3(sin(TAU*(k+1)/8.),0,cos(TAU*(k+1)/8.))*.21
 			var c := p-Vector3(0,.63,0)
 			quad("ar_bulb" if k%1==0 else "",c+a,c+b,c,c)
-		town.lamp(p-Vector3(0,.95,0),"ffe9c6",1.45,9.5)
+		town.lamp(p-Vector3(0,.95,0),"ffe9c6",2.3 if town.gloomy else 1.45,9.5)
 		if n%3==1: speaker(x+1.3,-.32 if n%2 else .34)
 		x += 4.62
 		n += 1
