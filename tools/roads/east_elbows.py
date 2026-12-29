@@ -118,6 +118,30 @@ def stone_banks(edges):
     # Stop at the first cut beyond each drift, before the next bend.
     from crossings import sightline
     by={e['id']:e['rows'] for e in edges}
+    # Follow the long outside bank past the change in pavement width.
+    follow_bend(by['osm_123166488.0:0'][85:93])
+    sightline(by['osm_123166675.0:1'])  # two facing mouths
+    # At the ridge fork, enter the descending flight a little south
+    # of the landing centre to clear the short inside corner.
+    fork=by['osm_234829113.0:4']
+    fork[1][:2]=[494.81,611.234]
+    follow_bend(fork[:5])
+    follow_bend(by['osm_308828080.0:2'][18:27])  # house-side setback
+    follow_bend(by['osm_403822730.0'][138:145])  # retain the 2221 dogleg
+    # The first tread after the turnout used to pass 17 cm from
+    # the outer edge. Both banks are mapped around the bend.
+    spur=by['osm_403822732.0:0']
+    for row in spur[13:17]:
+        row[:2]=[round((a+b)/2,3) for a,b in zip(row[3:5],row[5:7])]
+    follow_bend(spur[11:19])
+    follow_bend(by['osm_683812142.0'][14:37])  # wall to narrow gate
+    follow_bend(by['osm_683812576.0'][23:34])  # shelf widens on one side
+    # Thread the house corners, then join the narrow upper flight.
+    follow_bend(by['osm_403816087.0:2'][29:39])
+    # Leave the offset gradually before the first downhill riser.
+    follow_bend(by['house461:east'][62:73])
+    # The recess is on one side of the landing, outside the walking line.
+    sightline(by['island542:north'][49:52])
     sightline(by['osm_308828080.0:0'][51:60])  # ridge descent
     sightline(by['osm_403822731.0:0'][1:19])   # tunnel approach
     sightline(by['osm_403817512.0'][25:39])    # west gate

@@ -89,9 +89,13 @@ def fit(g,nodes):
         heights=PchipInterpolator(steps,values[:,4])(t+1)
         return [c(*p,z,1) for p,z in zip(banks,heights)]
 
+    # Ease into the narrow gap before EPB_0002. The corner is
+    # visible in the footprint, the approach under canopy is inferred.
+    for row,x in zip(south['rows'][-27:-25],(472.54,472.535)):
+        row[3]=x
     put(south,south['rows'][:-25]+[
-        c(472.33,313.90,474.43,314.31,21.776,1),
-        c(473.02,315.02,474.35,315.24,21.928,1),
+        c(472.73,313.90,474.43,314.31,21.776,1),
+        c(473.09,315.02,474.35,315.24,21.928,1),
         c(473.22,316.12,474.22,316.39,22.08,1),
         c(473.08,317.11,474.03,317.33,22.12),
         c(472.54,318.27,473.82,318.52,22.23),

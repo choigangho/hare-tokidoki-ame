@@ -2840,6 +2840,26 @@ def check_rail_frontage(by):
     assert np.max(abs(np.diff(heading)))<np.deg2rad(7)
 
 
+def check_east_walk_bends(roads):
+    """Only the reviewed runs. Real switchbacks elsewhere are legitimate."""
+    by={e['id']:e['rows'] for e in roads}
+    for key,start,end,clearance in (
+        ('osm_403816087.0:2',29,39,.44),('house461:east',62,73,.35),
+        ('island542:north',46,53,.53),('osm_123166488.0:0',85,93,2.7),
+        ('osm_123166675.0:1',0,4,.31),('osm_234829113.0:4',0,5,.31),
+        ('osm_308828080.0:2',18,27,.55),('osm_403822730.0',138,145,.42),
+        ('osm_403822732.0:0',11,19,.83),('osm_683812142.0',14,37,.30),
+        ('osm_683812576.0',23,34,.59)):
+        r=np.asarray(by[key][start:end])
+        assert len(r)==end-start
+        for col in (3,5):
+            assert min(np.linalg.norm(r[:,:2]-r[:,col:col+2],axis=1))>=clearance,key
+        v=np.diff(r[:,:2],axis=0)
+        turns=np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))
+        for a,b in zip(turns,turns[1:]):
+            assert a*b>=0 or min(abs(a),abs(b))<np.radians(15),key
+
+
 def check_mouth_guides(roads):
     """The centre walk must not double back across a junction lip."""
     count=0
@@ -2915,6 +2935,7 @@ def check(d):
     check_nose_spacing(d['edges'])
     check_band_contacts(d['edges'])
     check_mouth_guides(d['edges'])
+    check_east_walk_bends(d['edges'])
     roads=d['edges']
     assert not audit(d)
     assert len(set(e['id'] for e in roads))==len(roads)
