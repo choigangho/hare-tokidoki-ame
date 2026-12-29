@@ -2483,7 +2483,13 @@ def check_wooded_ridge(by):
     joined=sh.union_all(faces)
     assert joined.geom_type=='Polygon' and len(joined.interiors)==3
     # The southern return closes the large loop around the wooded hillside.
-    assert sorted(int(sh.Polygon(r).area) for r in joined.interiors)[:2]==[9,19]
+    # The GSI 48 taper leaves 0.37 m² more exposed on the south side.
+    islands=sorted(sh.Polygon(r).area for r in joined.interiors)
+    assert np.allclose(islands[:2],[9.372,20.197],atol=.005,rtol=0)
+    throat=np.asarray(by['gsi_rdcl_48.0:2']['rows'])[1:9]
+    widths=np.linalg.norm(throat[:,3:5]-throat[:,5:7],axis=1)
+    assert np.allclose(widths[[0,-1]],[1.1,2.2],atol=.002)
+    assert np.all((np.diff(widths)>0)&(np.diff(widths)<.24))
     # Survey centre lines continue past the OSM hairpin to the clip edge.
     ridge=np.asarray(by['osm_234829113.0:4']['rows'])
     assert ridge[:31,7].sum()==ridge[34:,7].sum()==29

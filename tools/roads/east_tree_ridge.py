@@ -90,6 +90,20 @@ def fit(g,nodes):
         ([469.68,632.43],[469.98,631.21],125.355,5),
         ([470.13,632.57],[470.29,631.38],125.355,0)])[1:]+mouth(east,-1,cross,2))
 
+    # GSI 48 under trees: no paired banks at this fork. The old 1.1
+    # and 2.2 m width defaults met on a single tread. The north side
+    # is the higher bench; let the downhill edge open more slowly.
+    throat=east['rows']
+    assert throat[3][:2]==[458.485,624.037]
+    for i,(left,right) in enumerate(((.60,.58),(.71,.64),(.84,.72),
+                                    (.96,.83),(1.05,.95),(1.09,1.05)),2):
+        row=throat[i]
+        center=np.array(row[:2])
+        axis=np.subtract(row[3:5],row[5:7])
+        axis/=np.linalg.norm(axis)
+        throat[i]=s(center+axis*left,center-axis*right,row[2],row[7],center)
+    east['source']+=' / north bench and south taper estimated'
+
     # The short, inferred return from the end of 48 has one diagonal
     # section shared with the approach instead of two crossing rectangles.
     link,down=by['join94'],by['osm_234829113.0:3']
