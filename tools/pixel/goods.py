@@ -6,7 +6,7 @@ from brush import Canvas, STEP, ART, mottle
 from parts import *
 
 # 바닥 그림의 왼쪽 위가 놓이는 자리(m)와 크기
-FX, FZ, FW, FD = -50, -16, 100, 32
+FX, FZ, FW, FD = -50, -16, 112, 32
 
 
 def floor():
