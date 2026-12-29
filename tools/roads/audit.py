@@ -445,7 +445,7 @@ def check_photo_steps(by):
                 'LN062:gate':'gate-lane','LN073:2':'slope131',
                 'N097-wall':'strip','LN048':'strip',
                 'LN090':'turn85','N085-turn':'turn85',
-                'LN059':'mesh59','railpass:n':'bore','railpass:s':'bore',
+                'LN039':'grove179','LN059':'mesh59','railpass:n':'bore','railpass:s':'bore',
                 'LN017:0':'pass17','LN017:1':'pass17','railpass:yard':'pass17',
                 'upper-east':'terrace','LN073:0':'rail-step','LN073:1':'rail-step'}.get(key,'north')
         camera=campus.get((region,o['view']))
@@ -460,6 +460,8 @@ def check_photo_steps(by):
             assert (name!='upper_px' or len(p)>=3) and p.shape[1]==2 and np.all((p>=0)&(p<640))
             if camera:
                 front=list(r[i,3:7].reshape(2,2))
+                if key=='LN039':
+                    front=lip_points(edge,i)
                 if key=='north-left' and i<=5 and o['view'].startswith('N111'):
                     arm=by['north-right']
                     front.extend([arm['elbows'][i],arm['rows'][i][5:7]])
@@ -479,6 +481,7 @@ def check_photo_steps(by):
                     limit=7 if o in observations else (20 if i==2 else 13)
                 if region=='turn85':
                     limit=(7 if name=='upper_px' else 9) if o in observations else 13
+                if region=='grove179':limit=9
                 if region=='mesh59':
                     limit=7 if o in observations else 16
                 if region=='bore':
@@ -715,7 +718,13 @@ def check_candidates(by):
                 if col=='other_px' and not obs[col]:continue
                 pixels=np.array([list(map(float,v.split())) for v in obs[col].split('|')])
                 assert len(pixels)>=2 and pixels.shape[1]==2 and np.all((pixels>=0)&(pixels<640))
-            assert float(obs['plane_span_m'])>0
+            if key[0]=='LN039':
+                # Only a thin strip of the distant second flight. The
+                # tread plane cannot be identified between adjacent lips.
+                assert not obs['plane_span_m'] and obs['other_px']
+            else:
+                assert float(obs['plane_span_m'])>0
+    assert {i for e,_,i in seen if e=='LN039'}==set(range(1,10))
     assert {i for e,_,i in seen if e=='LN011:ridge'}==set(range(1,12))
     print('candidate traces, excluded from observed step count',len(seen))
 
@@ -3810,6 +3819,11 @@ def check_nose_spacing(edges):
                 # tread. Check their tapered ends as well as the flight.
                 assert spacing[-1]>.08 and min(spacing[:-1])>.13
                 assert np.all(spacing[-6:-1]>.19)
+            elif edge['id']=='LN039':
+                # Keep the existing blind upper turn. Its inside corner
+                # tapers to 113 mm. Both walking lines must clear 200 mm.
+                assert min(spacing[:18])>.195 and spacing[20]>.11
+                assert min(np.delete(spacing,20))>.18
             elif edge['id']=='LN134':
                 # Fourth and fifth visible noses meet the wall on a bias.
                 assert spacing[3]>.165 and min(np.delete(spacing,3))>.18
@@ -3825,6 +3839,7 @@ def check_nose_spacing(edges):
             width=np.minimum(sh.distance(feet[1:],lines[:-1]),sh.distance(feet[:-1],lines[1:]))
             key=edge['id']
             assert np.all(np.isfinite(width)) and np.all(width>0),key
+            if key=='LN039':assert min(width)>.2
             if key in checked:
                 assert min(width)>=checked[key],(key,min(width))
             if min(width)<.15:
@@ -4883,10 +4898,26 @@ def check(d):
     assert not by_id['road40:1']['steps']
     grove=by_id['LN039']
     risers=np.flatnonzero(np.array(grove['rows'])[:,7])
-    assert len(risers)==59 and risers[14]-risers[13]>2
+    assert len(risers)==64 and risers[19]-risers[18]>2
     assert by_id['join15']['nodes']==[grove['nodes'][0],by_id['tile-s']['nodes'][0]]
     apron=sh.Polygon([p[:2] for p in by_id['join15']['apron']])
     assert apron.is_valid and apron.area>1
+    fan=np.asarray(by_id['join15']['apron'])
+    assert np.all(fan[:2,:2].flatten()==grove['rows'][0][3:7])
+    assert not any(apron.intersection(p).area>1e-7 for p in
+                   [*bands(grove),*bands(by_id['road67'])[1:],*bands(by_id['tile-s'])])
+    for a,b in zip(fan[1:-1],fan[2:]):
+        v=np.array([a,b])-fan[0]
+        assert np.linalg.det(v[:,:2])<0 and np.linalg.norm(np.linalg.solve(v[:,:2],v[:,2]))<.71
+    shoulder=by_id['join15']['paving_panels']
+    pieces=[sh.Polygon(p) for _,p in shoulder]
+    patch=sh.union_all(pieces)
+    assert patch.equals(sh.Polygon(by_id['join15']['paving']))
+    assert abs(sum(p.area for p in pieces)-patch.area)<1e-8 and patch.area>.078
+    assert not any(patch.intersection(p).area>1e-7 for p in [apron,*bands(grove),*bands(by_id['tile-s'])])
+    for _,triangle in shoulder:
+        v=np.diff(triangle,axis=0)
+        assert np.linalg.det(v[:,:2])<0 and np.linalg.norm(np.linalg.solve(v[:,:2],v[:,2]))<.86
     assert not any(apron.intersection(sh.Polygon(p).buffer(0)).area>1e-6 for _,_,p,_ in d['houses'])
     lower,upper=by_id['osm_307662526.0'],by_id['osm_307662550.0']
     entry=by_id['osm_679824251.0']['rows']

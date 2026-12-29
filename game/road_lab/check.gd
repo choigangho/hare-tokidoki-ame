@@ -802,6 +802,19 @@ func run() -> void:
 					fails += 1
 					print("WOOD BLOCK ",side," ",direction)
 				trace.reverse()
+	# N179. Enter the flaring lower stair from the locked tile and
+	# walk across the measured bends on both sides and in the middle.
+	for side in [.18,.5,.82]:
+		var stair: Dictionary = by_id["LN039"]
+		var path := PackedVector3Array([across(by_id["tile-s"].rows[0],.4)])
+		for i in range(21):
+			path.append(tread_point(stair,i,side))
+		for direction in 2:
+			turns += 1
+			if not walk_path(path):
+				fails += 1
+				print("GROVE ENTRY BLOCK ",side," ",direction)
+			path.reverse()
 	# Both shoulders of the approach across the GSI landing to LN039.
 	for side in [.15,.85]:
 		var path := PackedVector3Array()

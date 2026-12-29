@@ -743,20 +743,19 @@ def temple(g):
 
 def grove(g):
     """School steps seen from N179. Keep the tile lane untouched."""
-    from locked import constants
     from flights import lanes
     e={a['id']:a for a in g.edges}
     stairs=e['LN039']
     old=np.array(stairs['rows'])
-    foot=constants('grove_steps',{'FOOT','HEAD','SOUTH','NORTH','COUNT','TERRACE_Z'})
-    # The old snap line ran through the bottom flight. Walk over the tile
-    # approach only once, then leave its west lip for the bottom riser.
+    # N179 h270, lower flight. The right end opens out at the stone
+    # curb over seven lips. The left end turns sooner than the right.
+    start=section((238.34,130.47),(239.503,132.87),11.375)
     idx=g.nodes.pop(tuple(old[0,:2]))[0]
-    g.nodes[239.20,132.41]=[idx,11.375]
+    g.nodes[tuple(start[:2])]=[idx,start[2]]
     joint=e['join15']
     assert joint['nodes']==[idx,e['tile-s']['nodes'][0]]
-    joint['rows']=[section((239.38,132.64),(239.02,132.18),11.375),
-                   section((240.58,131.83),(240.22,131.37),11.26)]
+    joint['rows']=[section((start[0],start[1]+.32),(start[0],start[1]-.32),start[2]),
+                   section((240.4,131.92),(240.4,131.28),11.26)]
     joint['shared_start']=True
     joint.update(estimated=True,source='field: N179 tile approach',steps=0,kind='비탈')
     plaza=e['road67']
@@ -768,24 +767,58 @@ def grove(g):
             row[8]=1
     plaza['rows'][-1][5:7]=e['tile-s']['rows'][0][5:7]
     plaza['side_heights']=[[r[2],r[2]] for r in plaza['rows']]
-    # Fan from the edge of the first tread to the actual west boundary
-    # of the locked tile lane, including its intermediate break points.
+    # Meet the locked tile at its left edge and the plaza rim along
+    # the three return corners. The fan starts at the lower south corner.
     tile=e['tile-s']['rows']
-    joint['apron']=[[239.20,131.60,11.26],[239.20,134.62,11.375]]
-    for r in reversed(tile[1:4]):
-        if r[1]>134.62:
-            f=(134.62-tile[2][1])/(r[1]-tile[2][1])
-            joint['apron'].append([tile[2][3]+f*(r[3]-tile[2][3]),134.62,
-                                   tile[2][2]+f*(r[2]-tile[2][2])])
-        else:joint['apron'].append([r[3],r[4],r[2]])
-    rows=[section((239.20,130.2),(239.20,134.62),11.375)]
-    run=(foot['FOOT']-foot['HEAD'])/foot['COUNT']
-    for i,z in enumerate(np.linspace(11.56,foot['TERRACE_Z']-.01,foot['COUNT'])):
-        x=foot['FOOT']-.05-run*i
-        rows.append(section((x,foot['SOUTH']),(x,foot['NORTH']),z,1))
-    rows.extend([section((233.54,130.5),(233.54,134.79),13.93),
-                 section((231.75,130.5),(232.36,135.55),13.93),
-                 section((230.49,131.95),(231.25,136.01),14.30)])
+    f=(start[6]-tile[0][4])/(tile[1][4]-tile[0][4])
+    joint['apron']=[[*start[3:5],start[2]],[*start[5:7],start[2]],
+                    [tile[0][3]+f*(tile[1][3]-tile[0][3]),start[6],
+                     tile[0][2]+f*(tile[1][2]-tile[0][2])],
+                    [239.20,131.60,11.26],[239.20,130.89,11.20],
+                    [239.20,130.20,11.13],[238.17,129.96,11.05]]
+    lips=[
+        (11.517,(238.024,130.368),(239.789,133.617)),
+        (11.663,(237.73,130.483),(239.603,133.844)),
+        (11.796,(237.501,130.62),(239.396,134.145)),
+        (11.931,(237.268,130.747),(239.2,134.411)),
+        (12.07,(237.045,130.855),(238.98,134.706)),
+        (12.208,(236.86,130.974),(238.746,135.035)),
+        (12.334,(236.702,131.108),(238.492,135.346)),
+        (12.446,(236.495,131.282),(238.163,135.499)),
+        (12.568,(236.261,131.444),(237.822,135.627)),
+        (12.693,(236.029,131.516),(237.467,135.729)),
+        (12.818,(235.783,131.556),(237.104,135.791)),
+        (12.948,(235.515,131.578),(236.693,135.76)),
+        (13.09,(235.246,131.609),(236.333,135.778)),
+        (13.232,(234.98,131.65),(235.995,135.806)),
+        (13.382,(234.72,131.685),(235.675,135.84)),
+        (13.522,(234.466,131.73),(235.373,135.892)),
+        (13.667,(234.218,131.792),(235.11,135.962)),
+        (13.815,(233.972,131.855),(234.86,136.027)),
+        (13.951,(233.724,131.914),(234.616,136.085))]
+    rows=[start]+[section(l,r,z,1) for z,l,r in lips]
+    # Fill the narrow return between the oblique first tread and the
+    # tile. Stop at the diagonal curb, before the tile overtops the toe.
+    f=(133.21-tile[0][4])/(tile[1][4]-tile[0][4])
+    shoulder=[tile[0][3]+f*(tile[1][3]-tile[0][3]),133.21,
+              tile[0][2]+f*(tile[1][2]-tile[0][2])]
+    foot=[*rows[1][5:7],start[2]]
+    a,b=joint['apron'][1:3]
+    joint.update(paving=[a,foot,shoulder,b],paving_sides=[1],
+                 paving_panels=[[.64,[a,foot,shoulder]],[.64,[a,shoulder,b]]])
+    # Irregular lower blocks, based on additional points inside the
+    # front edge. Do not carry these bends up the straight upper lips.
+    stairs['nose_cuts']={
+        '1':[[238.453,131.054],[238.812,131.625],[239.09,132.163],[239.301,132.555],[239.513,133.044],[239.664,133.359]],
+        '2':[[238.279,131.384],[238.626,131.977],[238.921,132.504],[239.173,132.983],[239.418,133.49]],
+        '3':[[238.097,131.581],[238.441,132.23],[238.601,132.559],[238.919,133.215],[239.142,133.651]],
+        '4':[[238.247,132.535]],
+        '5':[[237.893,132.562]],
+        '6':[[237.606,132.582]]}
+    rows.extend([section((233.33,131.947),(234.2,136.128),13.951),
+                 section((232.59,131.921),(233.38,136.132),13.995),
+                 section((231.75,131.828),(232.36,136.148),14.09),
+                 section((230.49,131.95),(231.25,136.15),14.30)])
     # Retain the two longer treads in the bend and the variable spacing
     # from the upper flight in the main game. Sample its two GSI margins.
     seg=lanes['LN039'][2]
@@ -796,7 +829,7 @@ def grove(g):
         coords=[np.interp(t,dist,col) for col in old.T[:7]]
         rows.append(section(coords[3:5],coords[5:7],z,int(i>0),coords[:2]))
     rows.append(old[-1].tolist())
-    replace(stairs,rows,'N179/189 + grove_steps + world_v11 LN039 / GSI')
+    replace(stairs,rows,'N179/189 lower 19 + upper world_v11 LN039 / GSI')
 
 
 def ridge_lane(g):
