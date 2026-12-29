@@ -14,3 +14,10 @@
 | pull | Open and Close Notebook | brunoboselli | https://freesound.org/people/brunoboselli/sounds/688707/ |
 | put | Putting item on counter | cb9382 | https://freesound.org/people/cb9382/sounds/873911/ |
 | tick | Clip In.wav | slappy13 | https://freesound.org/people/slappy13/sounds/151778/ |
+| bed_wok, sizzle | frying rice on a wok.wav | soundofsong | https://freesound.org/people/soundofsong/sounds/679946/ |
+| bed_boil, clank | clanking lid.wav | cognito perceptu | https://freesound.org/people/cognito%20perceptu/sounds/238830/ |
+| slurp | Man Eating Teriyaki Noodles.wav | marcjunker | https://freesound.org/people/marcjunker/sounds/204114/ |
+| bowl | Ceramic jug, bowl and bottle clank | kessir | https://freesound.org/people/kessir/sounds/264760/ |
+| bed_diners | ambience - restaurant.WAV | soundtracvkradio | https://freesound.org/people/soundtracvkradio/sounds/394678/ |
+
+`flick`(면의 물을 터는 소리)은 `assets/audio/story/step_water`를 다시 다듬었다. 라멘집의 원본은 공유 폴더 `audio/pixel_src/`에 있다.

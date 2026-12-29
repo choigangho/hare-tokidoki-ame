@@ -660,3 +660,25 @@ func orders() -> void:
 		slip.position.z = z+sway*.12
 		slip.position.y = WIRE.y-.2+absf(sway)*.03
 		slip.set_meta("sway",sway)
+
+# ---- 소리. 때는 tools/pixel/own/manten.py 와 people.py 의 동작에서 밥이 떨어지고 면을 털고 후루룩하는 때와 같다.
+func ground_of(_p: Vector3) -> String: return "concrete"
+
+func noises(ears: Node3D) -> void:
+	var habits := {"mt_wokker_toss":[["sizzle",[.17,.37,.57]],["clank",[.71,.84]]],"chef_toss":[["flick",[.53,.71]]],"suit_eat":[["slurp",[.38]]],"girl_eat":[["slurp",[.38]]],"worker_drink":[["bowl",[.84]]]}
+	for who in town.cast:
+		if is_ancestor_of(who):
+			for h: Array in habits.get(who.get_meta("clip"),[]):
+				ears.cue(self,who,h[0],h[1])
+	ears.bed(self,"bed_wok",-3.,Vector3(-2.6,1.,-2.37),13.)
+	ears.bed(self,"bed_boil",-7.,STOCK+Vector3(0,.5,0),9.)
+	ears.bed(self,"bed_diners",-6.,Vector3(0,1.,-5.6),12.)
+	# 점원이 주문표를 뜯고(2.2초) 줄에 집고(2.9초), 주방장이 떼어 본다(6.9초)
+	for k: Array in [[2.2,-3.5,"page"],[2.9,-3.42,"tick"],[6.9,-1.42,"page"]]:
+		ears.beat(self,Vector3(WIRE.x,1.7,k[1]),k[2],TURN,k[0]-3.,0.,5.)
+	ears.beat(self,Vector3(BAR-.5,1.2,-3.6),"bowl",8.3,2.1,-2.)
+	ears.beat(self,Vector3(-2.6,1.,-4.3),"bowl",5.7,4.4,-6.)
+	for i in 3:
+		ears.beat(self,Vector3(DRIP[i],.05,1.02),"drip",DROP_EVERY[i],.685-i*1.37,0.,5.)
+	ears.door(self,Vector3(0,1.1,0),"door_slide","door_slide")
+	ears.veil(self,.0,1.1)

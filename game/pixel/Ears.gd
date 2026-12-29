@@ -10,9 +10,11 @@ const STORE := "res://assets/audio/story/"
 const VOICE := "res://assets/audio/"
 # 이름: 크기(dB). 파일은 모두 가장 큰 자리가 -20dBFS 로 같다
 const LOUD := {"page":-1.,"shut":0.,"pull":-3.,"put":-3.,"tick":-11.,"creak":-3.,"cloth_soft":-6.,"wood_close":-3.,"wood_open":-3.,
-	"step_wood":-3.,"step_concrete":-5.,"step_soft":-2.}
+	"step_wood":-3.,"step_concrete":-7.,"step_soft":-2.,
+	"sizzle":-4.,"clank":-9.,"slurp":-7.,"bowl":-5.,"flick":-8.,"drip":-12.,"door_slide":-3.}
+const CHANCE := {"page":.7,"slurp":.5}      # 늘 나면 부산한 것
 # 책장은 서가에 막혀 가까운 것만 들린다. 여럿이 함께 넘겨도 부스럭거리는 방이 되지 않게
-const REACH := {"page":4.6,"cloth_soft":4.5,"pull":5.5,"put":6.}
+const REACH := {"page":4.6,"cloth_soft":4.5,"pull":5.5,"put":6.,"slurp":6.}
 const STRIDE := .72
 var town: Control
 var shelf := {}          # 이름 → 소리 벌
@@ -21,6 +23,7 @@ var cues: Array = []
 var beats: Array = []
 var beds: Array = []
 var doors: Array = []
+var veils: Array = []
 var at := Vector3.INF    # 내 귀
 var walked := .4
 var then := -1.
@@ -111,6 +114,10 @@ func bed(shop: Node3D,title: String,db: float,where := Vector3.INF,reach := 6.) 
 func door(shop: Node3D,where: Vector3,opened: String,shut_: String) -> void:
 	doors.append([shop,where,opened,shut_,0.])
 
+# 문에 건 천. 그 줄(z)을 지나갈 때마다 스친다
+func veil(shop: Node3D,z: float,half: float) -> void:
+	veils.append([shop,z,half,INF])
+
 # ---- 소리 내기
 func wide_of(shop: Node3D,where: Vector3) -> float:
 	# 거리와 가게 안 사이는 문이 열린 만큼만 새고, 층이 다르면 천장이 막는다.
@@ -181,7 +188,7 @@ func _process(delta: float) -> void:
 			var turn_: float = fposmod(now*clip[2]/clip[0]+who.get_meta("start"),1.)
 			for w: float in c[3]:
 				if c[5]>=0. and fposmod(turn_-c[5],1.)<.5 and fposmod(w-c[5],1.)<=fposmod(turn_-c[5],1.) and fposmod(w-c[5],1.)>0.:
-					if c[2]!="page" or dice.randf()<.7:
+					if dice.randf()<CHANCE.get(c[2],1.):
 						ring(c[0],c[0].to_local(who.global_position)+Vector3(0,.8,0),c[2],c[4],REACH.get(c[2],8.))
 			c[5] = turn_
 		for b: Array in beats:
@@ -195,6 +202,12 @@ func _process(delta: float) -> void:
 		elif d[4]>=.12 and g<.12:
 			ring(d[0],d[1],d[3],0.,12.)
 		d[4] = g
+	for v: Array in veils:
+		var me: Vector3 = v[0].to_local(ear)
+		var past: float = me.z-v[1]
+		if v[3]*past<0. and absf(past)<.5 and absf(me.x)<v[2] and me.y<3.:
+			own_("cloth_soft",4.)
+		v[3] = past
 	for b: Array in beds:
 		var shop: Node3D = b[0]
 		var goal: float = b[2]

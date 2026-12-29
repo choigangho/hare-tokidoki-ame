@@ -6,9 +6,10 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'story/sound'))
 import make
-from make import FOLEY, load, many, tone
+from make import FOLEY, bed, fade, flat, load, loop, many, save, tone
 
 make.OUT = make.ROOT / 'game/pixel/sound'
+PIXEL = make.Path('/mnt/project-files/audio/pixel_src')
 
 
 def cut(number, a, b, low=90):
@@ -23,5 +24,20 @@ def book():
     many('tick', [cut(151778, .094, .2, 1200), cut(151778, .094, .2, 1700)], .002, .05, 12.)
 
 
+def ramen():
+    wok = tone(load(PIXEL / '679946.ogg'), 220, 0)
+    boil = tone(load(PIXEL / '238830.ogg'), 80, 0)
+    save('bed_wok', loop(bed(flat(wok, .8)[:int(26 * make.R)]), 1.5))
+    save('bed_boil', loop(bed(flat(boil, 3.)), 1.5))
+    save('bed_diners', loop(bed(flat(tone(load(PIXEL / '394678.ogg', 24, 84), 140, 3600), 2.)), 2.), 3)      # 말소리는 뭉개서 웅성임만 남긴다
+    at = lambda n, low, *rows: [tone(load(PIXEL / f'{n}.ogg', a, b), low, 0) for a, b in rows]
+    many('sizzle', at(679946, 500, (1., 1.7), (5.2, 5.9), (11.3, 12.), (20.4, 21.1)), .06, .45, 12.)
+    many('clank', at(238830, 300, (5., 5.35), (9.9, 10.2), (11.38, 11.7), (12.55, 12.9)), .004, .2, 11.)
+    many('slurp', at(204114, 260, (14.1, 14.8), (15.9, 16.8), (18.7, 19.3), (24.1, 25.3)), .06, .14, 11.)
+    many('bowl', at(264760, 160, (2.36, 2.85), (12.36, 12.8), (13.6, 14.1), (18.75, 19.3), (51.75, 52.3)), .006, .16, 12.)
+    many('flick', [tone(load(make.AUDIO / f'story/step_water_{i}.ogg'), 700, 0)[:int(.35 * make.R)] for i in (0, 2, 5, 8)], .01, .15, 11.)
+
+
 if __name__ == '__main__':
     book()
+    ramen()
