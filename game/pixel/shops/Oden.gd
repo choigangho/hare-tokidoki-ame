@@ -93,8 +93,6 @@ func building() -> void:
 	town.face("od_front",Vector3(-2.25,s.y,0),Vector3.RIGHT,Vector3.DOWN,s)
 	for x: float in [-2.25,2.25]:
 		town.face("od_flank",Vector3(x,4.65,0 if x>0. else -8.),Vector3.FORWARD if x>0. else Vector3.BACK,Vector3.DOWN,Vector2(8.,4.65))
-		# 이웃집들의 드러난 옆벽
-		town.face("lane",Vector3(x,7.,0),Vector3.FORWARD,Vector3.DOWN,Vector2(8.,2.6),Vector2(0,-1.))
 	for way: float in [-1.,1.]:
 		var slope := Vector3(way*2.44,-2.114,0)
 		town.face("od_tile",Vector3(0,6.72,.42 if way<0. else -8.),Vector3.FORWARD if way<0. else Vector3.BACK,slope.normalized(),Vector2(8.42,slope.length()))

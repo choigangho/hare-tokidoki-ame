@@ -103,8 +103,6 @@ func building() -> void:
 	var s: Vector2 = town.extent("rc_front")
 	town.face("rc_front",Vector3(-3.,s.y,0),Vector3.RIGHT,Vector3.DOWN,s)
 	town.face("rc_concrete",Vector3(-3.,s.y,-8.),Vector3.RIGHT,Vector3.BACK,Vector2(6.,8.))
-	for x: float in [-3.,3.]:
-		town.face("lane",Vector3(x,7.,0),Vector3.FORWARD,Vector3.DOWN,Vector2(8.,2.5),Vector2(0,-1.))
 	slab("rc_walnut","rc_walnut",Vector3(0,s.y-.02,-.02),Vector3(6.,.07,.16))
 	# 문과 창 위로 길게 내민 얇은 콘크리트 차양
 	slab("rc_concrete","rc_concrete",Vector3(0,2.36,.42),Vector3(5.7,.10,.84))

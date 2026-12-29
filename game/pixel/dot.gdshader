@@ -55,7 +55,12 @@ void vertex() {
 	across = (MODEL_MATRIX * vec4(TANGENT, 0.)).xyz;
 	downward = (MODEL_MATRIX * vec4(BINORMAL, 0.)).xyz;
 	// 빛은 펼쳐진 자리에서 받고, 모습만 접는다. 그림자를 뜰 때도 펼쳐진 모양 그대로 쓴다.
-	if (!IN_SHADOW_PASS) VERTEX = (inverse(MODEL_MATRIX) * vec4(folded(at), 1.)).xyz;
+	if (!IN_SHADOW_PASS) {
+		vec3 w = folded(at);
+		// 같은 자리에 겹친 면끼리 번쩍거리지 않게, 정해 둔 차례만큼 눈 쪽으로 당긴다(Street.gd 의 settled). 화면에서의 자리는 그대로다.
+		if (strips == 0.) w = mix(w, CAMERA_POSITION_WORLD, UV2.x * 4e-5);
+		VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.)).xyz;
+	}
 }
 
 void fragment() {

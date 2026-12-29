@@ -682,7 +682,7 @@ func tick(delta: float,at: Vector3) -> void:
 	var h := smoothstep(.06,.24,t)*(1.-smoothstep(.70,.86,t))
 	lift.position.y = F2+.84-.74*(1.-h)
 	ray.light_energy = 2.6*(1.+.04*sin(now*.5))
-	dusk.light_energy = 3.2*(1.+.05*sin(now*.41))
+	dusk.light_energy = 1.3*(1.+.05*sin(now*.41))
 
 func settle() -> void:
 	gate.rotation.y = 1.5*ease_door(gap)

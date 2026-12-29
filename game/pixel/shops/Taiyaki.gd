@@ -94,8 +94,6 @@ func building() -> void:
 	town.face("ty_flank",Vector3(2.25,s.y,FRONT_Z),Vector3.FORWARD,Vector3.DOWN,Vector2(-BACK+FRONT_Z,s.y))
 	town.face("ty_roof",Vector3(-2.3,5.36,BACK-.2),Vector3.RIGHT,Vector3(0,.035,1.).normalized(),Vector2(4.75,4.75))
 	slab("ty_dark","ty_dark",Vector3(.05,5.36,FRONT_Z+.33),Vector3(4.7,.14,.05))
-	# 이웃 건물의 드러난 옆벽
-	town.face("lane",Vector3(-2.25,7.,0),Vector3.FORWARD,Vector3.DOWN,Vector2(8.,7.),Vector2(0,-1.))
 	# 문틀의 두께
 	for x: float in [DOOR_X,2.1]:
 		town.face("ty_dark",Vector3(x,1.95,FRONT_Z),Vector3.FORWARD,Vector3.DOWN,Vector2(.12,1.95))

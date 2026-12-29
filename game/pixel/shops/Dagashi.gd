@@ -238,9 +238,6 @@ func pinwheel(at: Vector3,turned: float,s := 1.) -> void:
 
 # ---- 거리에서 보이는 겉
 func front_(node: Node3D) -> void:
-	# 지붕 위로 드러난 이웃집 옆벽
-	wall("dg_side",Vector2(-2.995,0),Vector2(-2.995,-8.5),2.2,7.2)
-	wall("dg_side",Vector2(2.995,-8.5),Vector2(2.995,0),2.2,7.2)
 	# 납작한 기와지붕
 	var a := Vector3(-2.99,2.60,1.08)
 	var b := Vector3(2.99,2.60,1.08)

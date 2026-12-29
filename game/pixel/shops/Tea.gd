@@ -106,8 +106,6 @@ func fog(at: Vector3,size_in: Vector2,thick: float,seed_in: float) -> void:
 func building() -> void:
 	var s: Vector2 = town.extent("ch_front")
 	town.face("ch_front",Vector3(-2.25,s.y,0),Vector3.RIGHT,Vector3.DOWN,s)
-	for x: float in [-2.25,2.25]:
-		town.face("lane",Vector3(x,7.,0 if x>0. else -9.),Vector3.FORWARD if x>0. else Vector3.BACK,Vector3.DOWN,Vector2(9.,7.),Vector2(0,-1.))
 	# 큰 지붕: 앞뒤로 흐른다
 	for way: float in [1.,-1.]:
 		var slope := Vector3(0,-1.42,way*3.55)

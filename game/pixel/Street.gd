@@ -260,12 +260,35 @@ func loose(title: String,at: Vector3,facing := true,pin := false) -> MeshInstanc
 		boards.append(node)
 	return node
 
+# 두 면이 같은 자리에 겹치면 어느 쪽이 앞인지 몰라 번쩍거린다. 세모마다 차례를 정해 둔다: 작은 것이 큰 것보다 앞이고, 크기가 같으면 이름과 순번으로 가른다.
+# 차례는 UV2.x 에 담기고, dot.gdshader 가 그만큼(10 m 앞에서 1~2 mm) 눈 쪽으로 당긴다.
+func settled(title: String,mesh: ArrayMesh) -> ArrayMesh:
+	if skin(title).shader.resource_path.get_file()!="dot.gdshader" or mesh.get_surface_count()!=1:
+		return mesh
+	var a := mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	if v.is_empty() or a[Mesh.ARRAY_INDEX] or a[Mesh.ARRAY_TEX_UV2]:
+		return mesh
+	var turns := PackedVector2Array()
+	turns.resize(v.size())
+	var own := title.hash()%97
+	for i in range(0,v.size(),3):
+		var size_in := (v[i+1]-v[i]).cross(v[i+2]-v[i]).length()
+		var turn_ := Vector2(clampf(ceilf(-log(maxf(size_in,.0001))/log(4.))+2.,0.,6.)-2.5+float((own+i/6)%6)/7.,0.)
+		turns[i] = turn_
+		turns[i+1] = turn_
+		turns[i+2] = turn_
+	a[Mesh.ARRAY_TEX_UV2] = turns
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+	return out
+
 func pack() -> void:
 	# 모아 둔 네모를 그림마다 한 덩어리로 묶어 지금 무대에 세운다.
 	for title: String in bins:
 		var node := MeshInstance3D.new()
 		node.name = title.replace(".","_")
-		node.mesh = bins[title].commit()
+		node.mesh = settled(title,bins[title].commit())
 		node.material_override = skin(title)
 		node.layers = 2 if title=="floor" else 1
 		stage.add_child(node)
