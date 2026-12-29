@@ -101,7 +101,7 @@ void fragment() {
 	float g = textureGrad(glow, uv, gx, gy).r;
 	if (blink > 0.) g *= step(.12, fract(sin(floor(TIME * 11.) * 12.99) * 437.5)) * .75 + .25;
 	ALBEDO = c.rgb;
-	EMISSION = c.rgb * SHADE * open_sky * (fold.w < -1.5 ? fold.z : 1.) + c.rgb * g * shine;
+	EMISSION = c.rgb * shade(open_sky, (INV_VIEW_MATRIX * vec4(NORMAL, 0.)).y) * (fold.w < -1.5 ? fold.z : 1.) + c.rgb * g * shine;
 	// 스스로 빛나는 점은 둘레 등불을 덜 받는다. 안 그러면 그림이 하얗게 날아간다.
 	ALBEDO *= 1. - g * .8;
 	// 멀어질수록 노을빛 공기가 몇 단으로 끼운다.

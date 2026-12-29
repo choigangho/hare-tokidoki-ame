@@ -3,7 +3,7 @@
 import numpy as np
 from brush import CLEAR, Canvas, HUSH, STEP, mottle
 
-for n, how in (("vg_grass", (.45, .95, .75)), ("vg_tar", (.6, .95, .7)), ("vg_slab", (.5, .95, .8)), ("vg_conc", (.5, .95, .8))): HUSH[n] = how
+for n, how in (("vg_grass", (.45, .95, .95)), ("vg_tar", (.6, .95, 1.05)), ("vg_slab", (.5, .95, .8)), ("vg_conc", (.5, .95, .8))): HUSH[n] = how
 
 
 def crown(name, wide, high, trunk, blobs, seed, dark=1):
@@ -32,7 +32,7 @@ def draw():
     for _ in range(9000): u, v = d.uniform(0, 255), d.uniform(0, 254); c.rect(u, v, .5, d.uniform(.5, 2), d.choice(["g2", "g2", "g0", "g3", "g1", "g2"]))
     for _ in range(500): u, v = d.uniform(0, 254), d.uniform(0, 254); c.rect(u, v, 1.5, 1, d.choice(["o1", "o2", "w3", "g3"]))
     c.save("vg_grass")
-    c = Canvas(256, 256, "k3", 8102, 2); d = c.d; c.specks(0, 0, 256, 256, 3600, -1, 2); c.specks(0, 0, 256, 256, 1800, 1, 1)
+    c = Canvas(256, 256, "s1", 8102, 2); d = c.d; c.specks(0, 0, 256, 256, 3600, -1, 2); c.specks(0, 0, 256, 256, 1800, 1, 1)
     for _ in range(4):
         u, v = d.uniform(0, 256), d.uniform(20, 230)
         for _ in range(300): c.rect(u % 256, v % 256, .5, .5, "k1"); u += d.uniform(-.2, .9); v += d.choice([-.5, 0, .5])

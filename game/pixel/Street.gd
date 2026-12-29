@@ -128,7 +128,7 @@ func _ready() -> void:
 		village.build(self)
 	pack()
 	if "--clear" in OS.get_cmdline_user_args():      # 하늘에서 내려다보는 그림
-		for mat: ShaderMaterial in skins.values():
+		for mat: ShaderMaterial in skins.values()+threads+extra:
 			mat.set_shader_parameter("reach",1300.)
 	open_shops()
 	crowd()
@@ -333,6 +333,7 @@ func air() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color.BLACK
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	env.tonemap_exposure = 1.9 if "--clear" in OS.get_cmdline_user_args() else 1.
 	env.glow_enabled = true
 	env.glow_intensity = .42
 	# 길 안쪽에 끼는 옅은 안개. 볕과 등불이 닿은 자리만 금빛으로 떠오른다.

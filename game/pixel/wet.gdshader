@@ -2,6 +2,7 @@ shader_type spatial;
 // 젖은 길바닥. 아래에서 올려다본 화면(mirror)을 점마다 한 번씩만 읽어 비침도 도트로 찍힌다.
 render_mode cull_disabled, specular_disabled;
 #include "res://pixel/dusk.gdshaderinc"
+uniform float reach = 60.;
 uniform sampler2D art : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D wet : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D mirror : source_color, filter_linear, repeat_disable;
@@ -75,7 +76,7 @@ void fragment() {
 	EMISSION = c.rgb * SHADE + seen * amount;
 	float g = 0.;
 	// 멀어질수록 노을빛 공기가 몇 단으로 끼운다.
-	float far = clamp((length(VERTEX) - 16.) / 60., 0., 1.);
+	float far = clamp((length(VERTEX) - 16.) / reach, 0., 1.);
 	far = mix(floor(far * 8. + grid(FRAGCOORD.xy)) / 8., far, fine);
 	EMISSION += HAZE * far * (1. - g * .7);
 	ROUGHNESS = 1.;
