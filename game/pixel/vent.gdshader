@@ -6,6 +6,7 @@ uniform vec3 flue = vec3(0., 8., 4.);        // 굴뚝 머리의 자리(세계)
 uniform float milk = 0.;        // 1이면 철망 든 흐린 유리(RoofTown.gd). 굴뚝과 연기는 그림자로만 비친다
 uniform vec3 tint = vec3(.42, .39, .30);        // 흐린 유리의 색
 uniform float mesh_ = 1.;        // 유리에 든 철망의 짙기
+uniform float cut = 0.;        // 1이면 그림자가 비치는 점만 그린다. 나머지는 그 뒤의 골판 그림이 그대로 보인다(RoofSato.gd)
 varying vec3 at;
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; }
 void fragment() {
@@ -33,6 +34,7 @@ void fragment() {
 		vec2 w = abs(fract(vec2(at.x, at.z) * 20.) - .5);
 		vec3 pane = tint * (1. - .16 * mesh_ * step(.42, max(w.x, w.y)));
 		float dim = abs(p.x) < .30 && p.y < .27 ? .5 : 1.;
+		if (cut > 0. && mix(dim, .72, clamp(a, 0., 1.)) > .96) discard;
 		c = pane * mix(1., mix(dim, .72, clamp(a, 0., 1.)), .75);
 	}
 	ALBEDO = c;

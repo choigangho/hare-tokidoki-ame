@@ -195,10 +195,10 @@ func outside(west: float,east: float) -> void:
 		town.crate("tk_louver","mo_steel",Vector3(x,TOP+RISE_+.08,MID),.62,0.,true,Vector2(1.5,.34))
 		x += 9.25
 
-func crossing(x: float) -> void:
+func crossing(x: float,foot := 7.36) -> void:
 	var top := TOP+RISE_+.52
 	for s: float in [-1.,1.]:
-		var a := Vector3(x,7.36,MID+s*2.86)
+		var a := Vector3(x,foot,MID+s*2.86)
 		var b := Vector3(x,top,MID+s*1.35)
 		for q: float in [-.34,.34]:
 			var e := Vector3(q,0,0)
