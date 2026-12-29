@@ -1,6 +1,6 @@
 extends RefCounted
 ## 집의 옆벽, 뒷벽, 지붕. 앞면과 방은 가게 파일이 짓고, 골목이나 이웃집 지붕 너머로 보이는 나머지를 여기서 두른다.
-## 자리는 모두 그 가게의 안쪽 좌표다(+z 가 거리, 북쪽 줄은 -x 가 서쪽이고 남쪽 줄은 +x 가 서쪽). 집을 통째로 옮기면 함께 간다.
+## 자리는 모두 그 가게의 안쪽 좌표다(+z 가 거리, 북쪽 줄은 -x 가 서쪽이고 남쪽 줄은 +x 가 서쪽). 가게가 선 자리에 맞춰 선다.
 ## 벽은 바깥에서만 보인다(뒷면을 그리지 않는다). 그래서 방 안의 모습과 빛은 달라지지 않는다.
 ##
 ## 덩어리 하나: x [왼쪽, 오른쪽], p [[z, 높이], …] 앞에서 뒤로 가는 지붕의 선, 또는 g [처마, 용마루] 와 z [앞, 뒤](용마루가 안쪽으로 뻗은 맞배),
@@ -8,9 +8,19 @@ extends RefCounted
 ##   lip 앞면이 지붕보다 높이 솟은 집에서 그 간판벽의 높이
 ## 벽에 단 것: [그림, 쪽, 자리(옆벽은 z, 뒷벽은 x), 아래 높이, 두께]. 물받이는 ["gutter", 쪽, 자리, 위 높이]
 const ROOFS := ["hu_tile","hu_seam","hu_seamr","hu_tin","hu_tinr","hu_tinb"]
+const VIEWS := ["dg_dusk"]
 static var solid_ := {}
 
 const HOMES := {
+	"Ramen":{"v":[
+		{"x":[-3.24,1.76],"p":[[-.12,6.98],[-3.7,8.05],[-7.6,6.9]],"w":"hu_char","y0":6.9,"roof":"hu_tile","s":"LR"},
+		{"x":[-3.24,1.76],"p":[[-7.55,6.9],[-7.6,6.9]],"w":"hu_char","base":["hu_conc",.5],"s":"B"},
+		{"x":[-3.24,1.76],"p":[[-7.0,6.9],[-7.6,6.9]],"w":"hu_char","s":"L"}],
+		"d":[["hu_win","B",-1.9,4.4,.06],["hu_bath","B",.6,1.7,.05],["hu_fan","B",-1.6,.3,.32],["hu_vent","B",-.2,2.6,.06],["hu_slit","B",.7,4.5,.05],["gutter","B",1.5,6.8]]},
+	"Uta":{"v":[      # 골목 건너 콘크리트 집
+		{"x":[3.26,9.74],"p":[[-.62,7.0],[-8.58,6.9]],"w":"hu_conc","roof":"hu_seam","s":"B"},
+		{"x":[3.26,9.74],"p":[[-5.78,6.94],[-8.58,6.9]],"w":"hu_conc","s":"L"}],
+		"d":[["hu_winw","B",8.0,4.0,.06],["hu_win","B",5.2,4.0,.06],["hu_bath","B",7.6,1.7,.05],["hu_fan","B",4.6,.3,.32],["gutter","B",3.6,6.8]]},
 	"Umbrella":{"v":[
 		{"x":[-3.98,3.98],"p":[[0.,3.02],[-6.62,3.02]],"w":"hu_char","s":"RB"},
 		{"x":[-.29,3.98],"p":[[0.,5.80],[-3.3,7.3],[-6.62,5.80]],"w":"hu_char","y0":2.9,"s":"RB"}],
@@ -50,7 +60,10 @@ const HOMES := {
 		"d":[["hu_wing","L",-3.0,4.9,.05],["hu_slit","B",.6,4.0,.05],["hu_slit","B",-.8,4.0,.05],["hu_vent","L",-5.2,5.4,.05],["gutter","B",1.7,6.2]]},
 	"Oden":{"v":[{"x":[-2.25,2.25],"p":[[-7.9,4.6],[-8.02,4.6]],"w":"od_flank","s":"B"}],"gable":[-8.02,2.25,4.6,6.56,"od_white"],
 		"d":[["hu_slit","B",0.,3.2,.08]]},
-	"Dagashi":{"v":[],"d":[]},
+	"Dagashi":{"v":[
+		{"x":[-2.99,2.99],"p":[[0.,2.92],[-2.82,4.30],[-4.05,3.72]],"w":"hu_char","base":["hu_conc",.35],"roof":"hu_tile","rs":1,"out":.3,"s":"LR"},
+		{"x":[-.98,2.99],"p":[[-4.05,3.66],[-6.80,2.75]],"w":"hu_char","base":["hu_conc",.35],"roof":"hu_tinr","s":"LRB"}],
+		"d":[["hu_vent","R",-3.2,2.6,.05],["hu_meter","R",-.8,1.3,.12],["hu_slit","R",-1.9,2.7,.05]]},
 	"Skewer":{"v":[{"x":[-2.74,2.74],"p":[[-.2,6.10],[-3.2,6.95],[-6.55,5.75]],"w":"yt_cedar","roof":"hu_tinr","s":"LRB","lip":7.0}],
 		"d":[["hu_winw","B",.9,3.7,.06],["hu_vent","L",-4.8,5.0,.05],["hu_fan","B",-1.4,.3,.32],["hu_vent","B",-1.4,2.2,.06],["gutter","B",2.5,5.7]]},
 	"Shoe":{"v":[{"x":[-2.49,2.49],"p":[[-.2,6.45],[-7.2,6.05]],"w":"hu_cream","base":["hu_brick",.7],"roof":"hu_seam","s":"LRB","lip":6.95}],
@@ -70,8 +83,9 @@ func build(shop: Node3D,title: String) -> void:
 		return
 	town = shop.town
 	home = Node3D.new()
-	home.name = "hull"
-	shop.add_child(home)
+	home.name = "hull_"+title
+	home.transform = shop.transform
+	shop.get_parent().add_child(home)      # 가게 속은 멀어지면 꺼지지만 껍데기는 늘 보여야 한다
 	var spec: Dictionary = HOMES[title]
 	var was: Array = [town.stage,town.bins]
 	town.stage = home
@@ -86,6 +100,10 @@ func build(shop: Node3D,title: String) -> void:
 	town.pack()
 	town.stage = was[0]
 	town.bins = was[1]
+	# 창 너머 풍경은 앞에서만 보인다. 집 뒤로 돌아가면 하늘 그림의 등이 보이지 않게 한다
+	for node in shop.find_children("*","MeshInstance3D",true,false):
+		if node.material_override!=null and node.material_override in VIEWS.map(func(t: String) -> ShaderMaterial: return town.skin(t)):
+			node.material_override = shut(node.material_override)
 	for node: MeshInstance3D in home.get_children():
 		node.material_override = shut(node.material_override)
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
