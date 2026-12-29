@@ -402,6 +402,11 @@ class Graph:
             if b['id']=='B2284' and any(e['id']=='R33w' for e in self.edges):
                 from red_fork import red_outline
                 b=dict(b,poly=red_outline(b['poly']))
+            if b['id']=='B2505' and any(e['id']=='LN073:2' for e in self.edges):
+                # Black tile corner seen across the folding gate at N137 and N131.
+                poly=b['poly'].copy()
+                poly[7]=[297.65,156.52]
+                b=dict(b,poly=poly)
             if b['id']=='B2354' and any(e['id']=='R33w' for e in self.edges):
                 # N271 h135: the corner visible behind the side steps.
                 poly=b['poly'].copy()

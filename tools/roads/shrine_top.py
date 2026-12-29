@@ -1,11 +1,9 @@
 """The last flight ends below the school alley, not in the junction."""
 import numpy as np
-from shapely.geometry import LineString, Point
 from arcade_end import junction
 from east_passage import cap
 from east_switchback import relocate
 from field import section
-from survey import world, terrain
 
 
 def school_descent(g,nodes,school,outer,landing):
@@ -90,33 +88,45 @@ def fit(g,nodes):
     for limit in ('first','last'):
         strip[limit]+=len(lane['rows'])-original_count
     school_descent(g,nodes,school,by['school-stair']['junction'],ring)
-    # N131 shows close-set noses below the white house. N119 looks
-    # down a ramp to the rail end. Locate each nose by distance along
-    # the original spine, retaining both GSI margins and the side exit.
-    lane_data=next(e for e in world['lanes'] if e['id']=='LN073')
-    spine=LineString(np.array(lane_data['pts'])[:,:2])
-    old=np.array(flight['rows'])
-    t=np.array([spine.project(Point(r[:2])) for r in old])
-    stairs=next(s for s in lane_data['segs'] if s['kind']=='계단')
-    marks=np.array([d for d in stairs['edges_t'] if d>t[1]])
-    def at(d,z,step):
-        xy=[np.interp(d,t,v) for v in old.T]
-        return section(xy[3:5],xy[5:7],z,step,center=xy[:2])
-    # The DEM resolves the run, not individual stones. Use its trend
-    # only as a small correction to the rise between known levels.
-    points=np.array([spine.interpolate(d).coords[0] for d in marks])
-    h=terrain(*points.T)
-    bottom,top=old[1,2],stairs['z'][1]
-    linear=np.linspace(bottom,top,len(marks)+1)[1:]
-    levels=linear+.08*(h-linear)
-    levels[-1]=top
-    rows=flight['rows'][:2]+[at(d,z,1) for d,z in zip(marks,levels)]
-    for d,z in [(36.12,16.80),(37.62,17.03),(38.12,17.07),
-                (39.10,17.245),(40.10,17.44)]:
-        rows.append(at(d,z,0))
-    # At the bend the last old tread swung across the left drain.
-    # Continue along the two GSI edges to keep the inside run open.
-    rows.append(section([286.37,165.02],[289.88,167.22],17.58))
+    # Six visible fragments through the gate at N137, then fifteen from
+    # the other side at N131. Registration across the occlusion is uncertain.
+    # These are fitted edges, not the recorded pixel traces in photo_steps.
+    cuts=[
+        (292.111,155.212,295.350,156.822,13.626),
+        (291.972,155.490,295.216,157.080,13.778),
+        (291.825,155.769,295.067,157.355,13.935),
+        (291.676,156.051,294.913,157.637,14.094),
+        (291.520,156.341,294.748,157.927,14.256),
+        (291.364,156.627,294.578,158.221,14.415),
+        (291.212,156.904,294.404,158.518,14.572),
+        (291.061,157.164,294.231,158.794,14.732),
+        (290.875,157.431,294.050,159.075,14.891),
+        (290.747,157.718,293.865,159.355,15.049),
+        (290.606,157.979,293.742,159.608,15.213),
+        (290.485,158.250,293.571,159.880,15.376),
+        (290.416,158.572,293.473,160.132,15.534),
+        (290.304,158.890,293.329,160.407,15.699),
+        (290.137,159.176,293.006,160.607,15.861),
+        (290.014,159.489,292.868,160.916,16.029),
+        (289.860,159.810,292.755,161.193,16.213),
+        (289.716,160.077,292.648,161.462,16.407),
+        (289.566,160.342,292.506,161.745,16.585),
+        (289.409,160.616,292.372,162.030,16.754),
+        (289.250,160.893,292.235,162.325,16.927),
+    ]
+    rows=flight['rows'][:2]+[
+        section((292.083,154.006),(295.715,155.701),13.47),
+        section((292.114,154.654),(295.544,156.319),13.47)]
+    rows.extend(section((x,y),(u,v),z,1) for x,y,u,v,z in cuts)
+    # Flare out past the N119 drain and preserve the school landing.
+    rows.extend([
+        section((288.955,161.367),(292.098,162.819),16.985),
+        section((288.448,161.955),(291.866,163.509),17.066),
+        section((287.964,162.534),(291.503,164.234),17.166),
+        section((287.498,163.161),(291.126,164.958),17.267),
+        section((287.106,163.791),(290.665,165.765),17.371),
+        section((286.701,164.373),(290.261,166.388),17.461),
+        section((286.37,165.02),(289.88,167.22),17.58)])
     cap(nodes,flight,ring,4,rows)
-    flight.update(steps=len(marks),source='field: N131 N119 / world_v11 LN073 edges_t + DEM1 / individual rises and upper slope estimated')
+    flight.update(steps=len(cuts),source='field: N137 gate fragments + N131 upper flight / N119 drain / count, hidden ends and levels estimated')
     flight.pop('max_dem_delta',None)

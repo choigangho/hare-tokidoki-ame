@@ -256,7 +256,7 @@ def check_photo_steps(by):
             close('rise_to_next_m',abs(top[i+1]-top[i]))
         region={'school-pass':'pass','gym-steps':'gym-steps','gate':'gate','N110:door':'school-road',
                 'school-stair':'school-stair','court-s':'school-stair',
-                'LN062:gate':'gate-lane'}.get(key,'north')
+                'LN062:gate':'gate-lane','LN073:2':'slope131'}.get(key,'north')
         camera=campus.get((region,o['view']))
         if camera:
             eye=camera[:3]
@@ -282,6 +282,8 @@ def check_photo_steps(by):
                     limit=17 if o['view'].startswith('N069') else 5
                 if key in ('school-stair','court-s'):
                     limit=9 if key=='school-stair' else 8
+                if key=='LN073:2':
+                    limit=13 if i>=10 else 4
                 if key=='LN062:gate':
                     limit=7
                 if key=='N110:door':
@@ -3762,8 +3764,8 @@ def check(d):
     pieces.extend(bands(upper)[:-1])
     steps=np.array(upper['rows'][:-1])
     noses=np.flatnonzero(steps[:,7])
-    assert len(noses)==upper['steps']==19
-    assert np.allclose(steps[noses[-1],:3],[290.50,161.38,16.69],atol=.01)
+    assert len(noses)==upper['steps']==21
+    assert np.allclose(steps[noses[-1],:3],[290.742,161.609,16.927],atol=.01)
     slope=steps[noses[-1]:]
     assert 5.8<np.linalg.norm(np.diff(slope[:,:2],axis=0),axis=1).sum()<6.5
     for col in (3,5):
