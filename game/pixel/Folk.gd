@@ -76,15 +76,31 @@ func bubble(line: String,one: One,now: float,near_: bool) -> float:
 	var seen: Vector3 = town.eye.global_transform.affine_inverse()*node.global_position
 	var far := maxf(-seen.z,.5)
 	quad.size *= clampf(far/3.,.36,1.)
-	var half: float = far*tan(deg_to_rad(town.eye.fov*.5))*town.size.x/town.size.y*.84      # 비스듬히 보여 끝이 더 벌어진다
 	var shift := quad.size.x*(.22 if near_ else .5)-.03
-	shift = clampf(shift,-half-seen.x+quad.size.x*.5,maxf(half-seen.x-quad.size.x*.5,-half-seen.x+quad.size.x*.5))
 	quad.center_offset = Vector3(shift,quad.size.y*.5,0)
 	node.sorting_offset = 2.
-	said[node] = [now,stay,one]
+	said[node] = [now,stay,one,shift]
+	hold(node)
 	one.saying = now
 	one.stop_ = now+stay-.5
 	return stay+.25
+
+# 떠 있는 동안 고개를 돌리거나 다가서도 끝이 화면 밖으로 잘리지 않게 붙잡는다
+func hold(node: MeshInstance3D) -> void:
+	var quad: QuadMesh = node.mesh
+	var p: Vector3 = town.eye.global_transform.affine_inverse()*node.global_position
+	var flat := Vector2(p.x,p.z)
+	if p.z>-.3:
+		return
+	var k: float = tan(deg_to_rad(town.eye.fov*.5))*town.size.x/town.size.y*.95
+	var r := Vector2(-flat.y,flat.x)/flat.length()      # 말풍선이 누운 쪽. 화면 가장자리에서는 끝이 내게 더 가깝다
+	var w := quad.size.x*.5
+	var shift: float = said[node][3]
+	if r.x+r.y*k>.05:
+		shift = minf(shift,(-p.z*k-p.x)/(r.x+r.y*k)-w)
+	if r.x-r.y*k>.05:
+		shift = maxf(shift,(p.z*k-p.x)/(r.x-r.y*k)+w)
+	quad.center_offset.x = shift
 
 func place(one: One) -> Vector3: return shop.to_local(one.node.global_position)+Vector3(0,one.tall,0)
 
@@ -126,6 +142,7 @@ func tick(delta: float,at: Vector3,inside: bool) -> void:
 		if t>said[node][1]+.5 or t<0.:
 			drop(node)
 		else:
+			hold(node)
 			shop.utter(node,t,said[node][1])
 	notice(delta,at,inside,now)
 	aim(at,inside,now)
