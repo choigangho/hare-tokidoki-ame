@@ -66,6 +66,8 @@ def fit(g,nodes):
         s([243.41,109.98],[245.81,107.84],9.131),
         s([243.83,110.30],[246.73,108.55],9.283),
         s([244.10,110.50],[247.77,109.34],9.435)])
+    lane.update(bank_cuts=rail_banks(lane['rows']),bank_shades=[.47,.64])
+    lane['source']+=' / N260 N251 N238 N223 rail and gutter, cover widths estimated'
     parking_return(lane,hill,ring,nodes[hill['nodes'][0]])
 
     # N189: cut the west incline back to the corner of the garage.
@@ -267,6 +269,57 @@ def parking_drives(g,nodes,join,hill,plaza,tile):
     lower['paving']=([edge(r,5) for r in lower['rows'][1:6]]+
         [edge(r,5) for r in hill['rows'][24:32]])
     lower['paving_sides']=[4]
+
+
+def rail_banks(rows):
+    """Measure the asphalt independently of the kerb and drain cover."""
+    from scipy.interpolate import PchipInterpolator
+
+    # Metres from the LN094 junction, positive towards the front doors.
+    # N256 and N260 face both ways along the steps in front of the house.
+    # The outer edge of the gutter turns again at the N251 gate. Do not
+    # extend the edge of the parking apron as if it were the street edge.
+    profile=np.array([
+        # along, outer lip, asphalt at gutter, rail side
+        (1.79,1.734,1.167,-1.678),(2.8,1.535,1.091,-1.612),
+        (4.5,1.365,1.009,-1.572),(6.1,1.344,1.004,-1.752),
+        (7.8,1.396,1.009,-1.869),(9.55,1.361,.930,-1.586),
+        (11.36,1.314,.838,-1.470),(13.0,1.262,.747,-1.441),
+        (15.3,1.086,.592,-1.489),(16.25,.995,.493,-1.511),
+        (17.52,.549,.409,-1.482),(18.68,.502,.376,-1.476),
+        (20.21,.465,.297,-1.596),(22.57,.401,.201,-1.800),
+        (24.05,.372,.216,-1.891),(25.55,.403,.249,-1.937),
+        (27.30,.456,.279,-1.954),(28.5,.534,.336,-1.951),
+        (29.72,.683,.396,-1.927),(31.48,.842,.411,-1.902),
+        (33.73,.925,.511,-1.894),(36.02,.986,.598,-1.907),
+        (37.83,1.008,.596,-1.992),(39.87,.971,.547,-2.054),
+        (40.72,1.019,.502,-2.063),(41.5,1.147,.486,-2.071),
+        (42.52,1.280,.467,-1.988),(44.2,1.280,.46,-1.931),
+        (45.69,1.280,.418,-1.881)])
+    fit=PchipInterpolator(profile[:,0],profile[:,1:])
+    origin=np.array([211.40,83.68])
+    axis=np.array([37.93,29.23])
+    axis/=np.linalg.norm(axis)
+    normal=axis[::-1]*[-1,1]
+    cuts=[None]
+    for i,row in enumerate(rows[1:-1],1):
+        l,r=np.asarray(row[3:7]).reshape(2,2)
+        west,drain,_=fit((l-origin)@axis)
+        east=fit((r-origin)@axis)[2]
+        if 1<i<len(rows)-2:
+            l=l+normal*(west-(l-origin)@normal)
+            r=r+normal*(east-(r-origin)@normal)
+            row[3:7]=np.round([*l,*r],3).tolist()
+            row[8]=1
+        l,r=np.asarray(row[3:7]).reshape(2,2)
+        cuts.append([round(float(((l-origin)@normal-drain)/((l-r)@normal)),6)])
+        # Return to the existing guide and junction at the bridge.
+        if 1<i<=88:
+            amount=np.interp((l-origin)@axis,[1.79,6,16,30,37,40.73],[.0,.8,1.,1.,.82,0.])
+            line=(l+r)*.5
+            row[:2]=np.round((1-amount)*np.array(row[:2])+amount*line,4).tolist()
+    return cuts+[None]
+
 
 
 def parking_return(lane,hill,ring,hub):

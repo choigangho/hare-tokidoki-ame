@@ -77,6 +77,21 @@ def check_gate_banks(by,campus):
     assert np.max(abs(px-corners))<7
 
 
+def check_rail_lane_banks(by,campus):
+    e=by['road48']
+    r=np.asarray(e['rows'])[1:-1]
+    sides=np.asarray(e['side_heights'])[1:-1]
+    curb=np.c_[r[:,3:5],sides[:,0]]
+    rail=np.c_[r[:,5:7],sides[:,1]]
+    f=np.asarray(e['bank_cuts'][1:-1])
+    assert np.all((0<f)&(f<1))
+    gutter=curb+(rail-curb)*f
+    banks=dict(gutter=gutter,rail=rail,curb=curb)
+    check_banks('rail_lane_banks.csv','rail-lane',banks,campus,395,5)
+    widths=np.linalg.norm((gutter-rail)[:,:2],axis=1)
+    assert widths[0]>2.7 and 1.8<min(widths)<1.9 and max(widths[-20:])>2.5
+
+
 def check_rail_step_banks(by,campus):
     lower=np.array(by['LN073:0']['rows'])
     upper=np.array(by['LN073:1']['rows'])
@@ -231,6 +246,7 @@ def check_photo_steps(by):
     check_gate_banks(by,campus)
     check_terrace_banks(by,campus)
     check_rail_step_banks(by,campus)
+    check_rail_lane_banks(by,campus)
     secondary={(o['edge'],o['view'],int(o['row'])) for o in supplements}
     # The panorama obscures the middle of certain lips. Never draw a
     # line through the blind spot to combine the two pieces.
