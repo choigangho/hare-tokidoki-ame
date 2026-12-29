@@ -6,6 +6,7 @@ import numpy as np
 from clay import Field, A, join, save, smin, smooth, spin
 import statue_face
 from statue_hair import Comb, nail as plate
+from statue_hand import pose
 from statue_eyes import ray, trim
 
 CLOTH, SKIN, HAIR, WICKER, STRAP = 0, 1, 2, 3, 4
@@ -124,7 +125,7 @@ def even(f):
 def head():
     f = Field((-.17, .73, -.16), (.27, 1.21, .19), .0019); f.now = f.lit = SKIN; c, t = FACE
     at = lambda x, y, z=0.: tuple(c + t @ A(x, y, z)); ball = lambda p, r, k, cut=False: f.ball(at(*p), r, k, t, cut); inv = lambda p: tuple(t.T @ (A(*p) - c))
-    f.limb([(-.045, .83, .0), (.000, .90, .006), (.040, .98, .018)], [.062, .046, .054], .02); f.limb([(.000, .90, .008), (.012, .82, .010), (.034, .755, .012)], [.044, .046, .034], .02)
+    neck(f, .003)
     # 얼굴은 face() 가 따로 촘촘히 빚는다. 여기서는 머리카락 밑을 메울 살만 조금 안쪽에 둔다
     ball((-.010, .030), (.088, .096, .072), .02); f.lay(c - .17, c + .17, statue_face.shape(c, t, .0075), .025)
     # 머리: 얇은 가르마에서 물결치며 옆으로 흘러 귀를 살짝 덮고, 목덜미의 낮은 쪽머리로 모인다. 결은 한 흐름(way)으로만 간다
@@ -184,53 +185,40 @@ def head():
     return join([f.mesh(), face(f)] + hairs)
 
 
+def neck(f, thin=0.):
+    """목: 뒷목은 등에서 비스듬히 올라오고, 앞목은 턱 끝에서 네댓 센티 뒤에서 시작해 쇄골 사이로 내려간다. 귀 뒤에서 쇄골로 힘줄이 옅게 선다"""
+    f.limb([(-.045, .83, .0), (.004, .90, .006), (.050, .975, .016)], [.060 - thin, .049 - thin, .050 - thin], .02)
+    f.limb([(.066, .925, .014), (.046, .845, .012), (.032, .755, .012)], [.043 - thin, .040 - thin, .034 - thin], .022)
+    for s in (-1, 1): f.limb([(.058, .950, .015 + s * .050), (.062, .865, .013 + s * .032), (.052, .775, .012 + s * .012)], [.011 - thin, .0075 - thin, .007 - thin], .020)
+
+
 def face(hair):
     """얼굴 앞면. 눈꺼풀과 입술이 살도록 머리카락보다 촘촘한 칸으로 빚는다. 그늘은 머리카락까지 든 hair 에서 읽는다"""
-    c, t = FACE; f = Field(c + A(-.02, -.150, -.112), c + A(.165, .108, .112), .0016); f.now = f.lit = SKIN; f.lay(f.low, f.low + f.n * f.step, statue_face.shape(c, t), 0.)
+    c, t = FACE; f = Field(c + A(-.17, -.270, -.112), c + A(.165, .108, .112), .0017); f.now = f.lit = SKIN; neck(f); f.lay(f.low, f.low + f.n * f.step, statue_face.shape(c, t), .016)
     at, nrm, faces, col = f.mesh(); p = (at - c) @ t; y, z = p[:, 1], p[:, 2]
     high = hair.low + (hair.n - 2) * hair.step; shade = sum(np.where(((at + nrm * q) > high).any(1), 1, np.clip((hair.look(at + nrm * q) + .0075) / q * 1.12, 0, 1)) for q in (.022, .040, .062)) / 3; ink = statue_face.read(statue_face.INK, y, z)
     # 그늘은 3mm 칸으로 모아 부드럽게 편다. 그대로 쓰면 뺨에 잔금이 간다
     a, b = np.clip(((y + .160) / .003).astype(int), 0, 99), np.clip(((z + .12) / .003).astype(int), 0, 79); total, count = np.zeros((100, 80)), np.zeros((100, 80)); front = ((nrm @ t)[:, 0] > .15) + 1e-6; np.add.at(total, (a, b), shade * front); np.add.at(count, (a, b), front)
     total, count = statue_face.soft(total, 11), statue_face.soft(count, 11); shade = (total / np.maximum(count, 1e-6))[a, b]
-    col[:, 0] = np.maximum(.28 + .62 * shade, .70) * (1 - ink); col[:, 1] = statue_face.read(statue_face.BUMP, y, z); return at, nrm, faces, col
-
-
-def finger(f, pts, r, eye, nail=None, k=.0020):
-    """마디 자리를 이은 손가락. pts 는 사진에서 잰 겉면이라 eye 쪽에서 굵기만큼 안으로 들인다. 마디는 굵고 사이는 가늘며 끝으로 갈수록 여윈다"""
-    p = [A(*q) - np.array(eye) * w for q, w in zip(pts, r)]; line, wide = [], []
-    for n, (a, b) in enumerate(zip(p, p[1:])):
-        for u in (0., .25, .5, .75): line.append(tuple(a * (1 - u) + b * u)); wide.append((r[n] * (1 - u) + r[n + 1] * u) * (1 - .10 * np.sin(np.pi * u)))
-    f.limb(line + [tuple(p[-1])], wide + [r[-1]], k)
-    # 손톱은 살을 다 빚은 뒤 hands() 가 얹는다. 굽은 손가락은 굽은 바깥쪽이 손등이다
-    d = p[-1] - p[-2]; d = d / np.linalg.norm(d); up = A(*nail) if nail is not None else p[-2] - (p[-3] + p[-1]) / 2; up = up - d * (up @ d); f.nails = getattr(f, "nails", []) + [(p[-1], d, up / np.linalg.norm(up), r[-1])]
+    under = np.clip((-.112 + (.106 - p[:, 0]) * .27 - y) / (.006 + .030 * np.clip((.07 - p[:, 0]) / .05, 0, 1)), 0, 1); side = np.clip((.072 - p[:, 0]) / .012, 0, 1); bump = statue_face.read(statue_face.BUMP, y, z); col[:, 1] = np.maximum(bump, .53 * side) * (1 - under) + .5 * under; col[:, 0] = ((.62 + .16 * np.clip((-.13 - y) / .08, 0, 1)) * under + np.maximum(.28 + .62 * shade, .86) * (1 - under)) * (1 - ink)      # 볼에 얼룩이 지지 않게 얼굴은 고르게 밝히고, 턱 밑 목은 그늘지게 둔다
+    return at, nrm, faces, col
 
 
 def hands():
-    """손마디 자리는 사진 세 장(k, e, o)에서 같은 마디를 찍어 잰 값이다"""
-    f = Field((.085, .57, -.19), (.27, .97, .03), .0018); f.now = f.lit = SKIN; eye = A(.86, .10, -.50)
-    # 왼손: 손등이 바깥을 보고, 집게손가락만 세워 왼뺨에 댔다. 나머지는 둘째 마디에서 꺾어 가볍게 말았다
-    f.limb([(.118, .610, -.150), (.146, .700, -.114), (.164, .762, -.090), (.176, .800, -.082)], [.033, .0245, .0190, .0185], .01)
-    knuckle = [A(.183, .857, -.089), A(.212, .858, -.082), A(.228, .849, -.074), A(.241, .836, -.062)]
-    for q, r in zip(knuckle, (.0098, .0094, .0090, .0083)): f.limb([(.178, .792, -.080), tuple(q * .45 + A(.190, .800, -.076) * .55 - eye * .016), tuple(q - eye * r)], [.0165, .0120, r], .007)
-    for q in knuckle: f.ball(tuple(q - eye * .0068), (.0060, .0060, .0060), .004)
-    finger(f, [knuckle[0], (.180, .893, -.073), (.176, .917, -.056), (.166, .938, -.0385)], [0.0080, 0.0058, 0.0048, 0.0032], eye, (.75, .45, -.5))
-    finger(f, [knuckle[1], (.203, .892, -.053), (.200, .878, -.023), (.196, .857, -.013)], [0.0078, 0.0060, 0.0050, 0.0035], eye)
-    finger(f, [knuckle[2], (.225, .866, -.041), (.219, .857, -.020), (.209, .840, -.016)], [0.0075, 0.0058, 0.0048, 0.0035], eye)
-    finger(f, [knuckle[3], (.226, .848, -.029), (.224, .834, -.018), (.212, .819, -.018)], [0.0069, 0.0052, 0.0044, 0.0032], eye)
-    # 엄지: 턱 밑 옆을 가볍게 받친다
-    finger(f, [(.192, .800, -.062), (.189, .845, -.032), (.1755, .8870, .0155)], [0.0087, 0.0062, 0.0049], (0, 0, 0), (.9, 0, -.25), .0025)
-    # 오른손: 소맷부리에서 나와 왼 무릎 위에 손가락을 가지런히 펴서 얹었다
-    h = Field((.03, .39, -.20), (.27, .55, .16), .0018); h.now = h.lit = SKIN; eye = A(.80, .36, -.48)
-    h.limb([(.070, .490, .135), (.112, .474, .085), (.140, .464, .045)], [.031, .0225, .0185], .01, flat=(1., 1.08, 1.)); knuckle = [A(.198, .485, -.064), A(.193, .495, -.080), A(.183, .501, -.091), A(.170, .499, -.098)]
-    for q, r in zip(knuckle, (.0090, .0090, .0085, .0078)): h.limb([(.144, .466, .034), tuple(q * .5 + A(.150, .470, .020) * .5 - eye * .004), tuple(q - eye * r)], [.0160, .0112, r], .007)
-    for q in knuckle: h.ball(tuple(q - eye * .0068), (.0058, .0058, .0058), .004)
-    finger(h, [knuckle[0], (.212, .464, -.111), (.217, .452, -.133), (.2222, .4375, -.1585)], [0.0064, 0.0048, 0.0040, 0.0027], eye, (.55, .8, -.1))
-    finger(h, [knuckle[1], (.198, .472, -.128), (.204, .455, -.149), (.2105, .4345, -.1725)], [0.0064, 0.0048, 0.0040, 0.0027], eye, (.5, .8, -.1))
-    finger(h, [knuckle[2], (.176, .477, -.134), (.180, .461, -.152), (.1852, .4420, -.1730)], [0.0060, 0.0047, 0.0038, 0.0026], eye, (.45, .8, -.1))
-    finger(h, [knuckle[3], (.156, .477, -.132), (.158, .464, -.147), (.1606, .4488, -.1640)], [0.0055, 0.0042, 0.0035, 0.0024], eye, (.4, .8, -.1))
-    finger(h, [(.176, .478, .000), (.220, .473, -.056), (.243, .458, -.094), (.2430, .4395, -.1190)], [0.0086, 0.0050, 0.0041, 0.0026], eye, (.7, .7, .1), .008)
-    even(f); even(h)
-    return join([f.mesh(), h.mesh()] + [plate(g.look, *q, SKIN) for g in (f, h) for q in g.nails])
+    """손 모형 두 개를 뼈로 굽혀 앉힌다. 왼손은 집게손가락을 왼뺨에, 엄지를 턱 밑에 가볍게 대고, 오른손은 왼 무릎 위에 얹었다"""
+    left = pose("Left", .95, (.1777, .8030, -.0521), (.097, .995, -.024), (.24, -.042, -.97), [(0, 0, 0, 0), (-2, 72, 66, 30), (-3, 70, 62, 30), (-6, 68, 58, 28)], {"Index": (.1586, .9676, -.0421)}, [(.186, .835, -.018), (.178, .866, .000), (.1666, .8915, .0133)], (.140, .655, -.125))
+    right = pose("Right", .95, (.158, .467, -.006), (.36, .06, -.93), (.42, .90, .20), [(-4, 42, 30, 14), (-1, 38, 32, 16), (2, 30, 30, 16), (5, 16, 24, 12)], {}, [(.140, .464, -.050), (.142, .464, -.075), (.146, .460, -.100)], (.060, .492, .150))
+    out = []
+    for h in (left, right):
+        out.append(h.mesh(SKIN))
+        for f, (tip, d, up) in h.tip.items(): r = .0054 if f == "Thumb" else .0036 if f == "Little" else .0042; up = up - d * (up @ d); out.append(plate(h.far, tip - d * r, d, up / np.linalg.norm(up), r, SKIN))
+    return join(out)
+
+
+def touch(m, hand, wide=.0065):
+    """손이 닿거나 스치는 자리에 옅은 그늘을 넣어 손가락이 뺨과 무릎에서 떨어져 보이게 한다"""
+    at, col = m[0], m[3]; hand = hand[::4]; pick = np.flatnonzero(((at > hand.min(0) - wide) & (at < hand.max(0) + wide)).all(1) & (col[:, 0] > .45))
+    for q in np.array_split(pick, max(len(pick) // 2000, 1)): d = np.sqrt(((at[q, None] - hand[None]) ** 2).sum(2).min(1)); col[q, 0] -= .13 * np.clip(1 - d / wide, 0, 1) * np.clip((col[q, 0] - .5) / .3, 0, 1)
 
 
 def luggage():
@@ -286,4 +274,6 @@ def shore():
 
 
 def draw():
-    save("st_traveler", join([body(), feet(), head(), hands(), luggage()])); save("st_shore", shore())
+    h, rest = hands(), [body(), feet(), head(), luggage()]
+    for m in rest[0], rest[2]: touch(m, h[0])
+    save("st_traveler", join([*rest, h])); save("st_shore", shore())
