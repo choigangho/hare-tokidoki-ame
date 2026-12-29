@@ -40,31 +40,42 @@ def connect(g):
     north['nodes']=[bottom,split]
     low=patch(north,bottom,[29.11,100.19],28.55,
               [[27.87,100.36],[28.72,101.35],[29.65,101.24],[30.55,100.34],
-               [30.19,99.31],[29.35,98.64],[29.08,98.72],[27.79,99.90]],[0,2,4,6])
+               # The boulder projects into the apron until the drain.
+               [29.956,99.633],[30.19,99.31],[29.35,98.64],
+               [29.105,98.796],[28.931,98.956],[27.79,99.90]],[0,2,5,8])
     assign(west,low(west,0)+[r for r in west['rows'] if r[0]<28.13],
            '2201 west return')
-    # H090 looks between the stone toe and the fence. Projected
-    # pairs (x220..352 at y480, x240..322 at y395) turn southeast
-    # first, then swing east to meet the long straight in GSI 2201.
-    turn=low(east,4)
-    for a,b,c,d,h in [(30.44,99.08,29.60,98.43,28.64),
-                      (30.73,98.74,29.94,98.14,28.71),
-                      (31.02,98.39,30.34,97.86,28.78),
-                      (31.42,97.99,30.80,97.43,28.84),
-                      (31.87,97.60,31.30,97.04,28.90),
-                      (32.38,97.26,31.78,96.79,28.96),
-                      (32.98,96.93,32.36,96.36,29.04),
-                      (33.58,96.63,32.99,95.99,29.13),
-                      (34.14,96.40,33.59,95.64,29.23),
-                      (34.88,96.19,34.40,95.32,29.34),
-                      (35.59,96.02,35.18,95.09,29.45)]:
+    # N237 h090 p-25. The stone toe turns before the corrugated
+    # fence. Trace both visible feet at fixed depths, then blend into
+    # the surveyed 2201 corners beyond the white panels.
+    turn=low(east,5)
+    for a,b,c,d,h in [(30.48,99.11,29.55,98.39,28.64),
+                      (30.78,98.78,29.91,98.11,28.71),
+                      (31.085,98.44,30.28,97.81,28.78),
+                      (31.49,98.04,30.77,97.41,28.84),
+                      (31.93,97.65,31.25,97.01,28.90),
+                      (32.39,97.26,31.68,96.67,28.96),
+                      (32.90,96.87,32.23,96.26,29.04),
+                      (33.46,96.54,32.84,95.88,29.13),
+                      (34.02,96.29,33.54,95.56,29.23),
+                      (34.70,96.10,34.40,95.31,29.34),
+                      (35.43,95.97,35.12,95.07,29.45)]:
         turn.append(section((a,b),(c,d),h))
-    assign(east,turn+[reverse(r) for r in reversed(east['rows']) if r[0]>35.90],
-           'h090 / 2201 east return')
+    tail=[reverse(r) for r in reversed(east['rows']) if r[0]>35.90]
+    from scipy.interpolate import CubicSpline
+    banks=CubicSpline([0,1,2,5,9,13,14,15],[
+        turn[-2][3:7],turn[-1][3:7],[36.03,95.82,35.70,94.87],
+        [37.33,95.53,37.05,94.31],[39.14,94.82,38.75,94.00],
+        [40.57,94.72,40.46,93.712],[41.062,94.65,40.937,93.618],
+        [41.424,94.614,41.521,93.706]])
+    for i,row in enumerate(tail[:13]):
+        a,b=banks(i+2).reshape(2,2)
+        turn.append(section(a,b,row[2]))
+    assign(east,turn+tail[13:],'h090 / 2201 east return')
     # N237 h180 down: the drain and bank converge under the canopy.
     # Resolve the visible taper first, then turn back to the fixed sill
     # of shade-steps where the lower lane passes out of sight.
-    back=low(south,6)+[
+    back=low(south,8)+[
         section((28.423,98.568),(27.397,99.492),28.340),
         section((27.967,98.247),(26.973,99.053),28.140),
         section((27.628,97.864),(26.612,98.576),27.950),
@@ -133,7 +144,7 @@ def connect(g):
         x,y=r[:2]
         if x>32.65 or x<22.40:continue
         h=np.interp(x,[22.40,25.3,28.1,31,32.65],[34.54,34.54,34.30,34.07,34.01])
-        rows.append(section(r[5:7],r[3:5],h,center=r[:2]))
+        rows.append(section(r[5:7],r[3:5],h,center=r[:2] if x<24 else None))
     for a,b,c,d,h in [(21.74,120.48,22.58,121.76,34.37),
                       (21.47,120.68,22.32,121.92,34.20),
                       (21.20,120.88,22.04,122.05,34.04),

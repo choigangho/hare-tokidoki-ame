@@ -849,6 +849,21 @@ def check_forest(by):
     pitch237=np.array(by['shade-high']['rows'][1:])
     assert np.all(np.diff(pitch237[:,2])<0) and max(ramp_grades(pitch237))<.44
     assert 1.20<np.linalg.norm(pitch237[3,3:5]-pitch237[3,5:7])<1.30
+    # N237 h090: project the separate stone and metal boundaries,
+    # including their returns onto the shared apron.
+    eye=(28.7,100,30.9)
+    lip=np.array(by['LN145']['junction'])
+    wall=photo_pixels(np.c_[lip[[4,7,8]],np.full(3,28.55)],eye,142)
+    assert np.max(abs(wall-[(195,595),(385,570),(399,615)]))<3
+    lane=np.array(by['road29:0']['rows'])
+    for col,marks in [(3,[222,233,238,240,229]),(5,[345,328,311,297,280])]:
+        projected=photo_pixels(lane[1:12][:,[col,col+1,2]],eye,142)
+        x,y=projected[::-1].T
+        assert np.all(np.diff(y)>0)
+        assert max(abs(np.interp([440,390,340,300,270],y,x)-marks))<5
+    for col in (0,3,5):
+        v=np.diff(lane[2:25,col:col+2],axis=0)
+        assert max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(12)
     assert by['LN145']['steps']==26 and by['LN145:gate']['steps']==6
     approach,door,tip=[by[k] for k in ('LN079','LN079:door','w600003126:north')]
     assert approach['nodes'][1]==door['nodes'][0]==tip['nodes'][0]
