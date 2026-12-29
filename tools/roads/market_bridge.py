@@ -16,9 +16,42 @@ def connect(g):
         return section(p+v*left,p+v*right,h,step)
     top,low=9.58,3.36
     run=.2857
-    lower=9.-28*run
-    upper=lower-1.2-12*run
-    rise=(top-low)/40
+    # N290 front and N301 side. Distance from the lowest nose,
+    # cumulative rise to its top and usable width, ascending. The
+    # last nose and the upper twelve steps disappear in glare.
+    profile=[
+        (0.0000,0.1542,2.5032),
+        (0.2743,0.3091,2.5076),
+        (0.5414,0.4624,2.5119),
+        (0.8036,0.6153,2.5173),
+        (1.0648,0.7682,2.5220),
+        (1.3291,0.9221,2.5250),
+        (1.5955,1.0760,2.5262),
+        (1.8700,1.2326,2.5207),
+        (2.1470,1.3909,2.5142),
+        (2.4221,1.5538,2.5092),
+        (2.6989,1.7193,2.5035),
+        (2.9772,1.8761,2.4986),
+        (3.2570,2.0292,2.4957),
+        (3.5396,2.1803,2.4968),  # short landing above 14
+        (4.5416,2.3376,2.4973),
+        (4.8266,2.4957,2.4957),
+        (5.1098,2.6544,2.4957),
+        (5.3914,2.8140,2.4951),
+        (5.6720,2.9729,2.4951),
+        (5.9523,3.1318,2.4948),
+        (6.2327,3.2911,2.4933),
+        (6.5125,3.4502,2.4928),
+        (6.7932,3.6092,2.4901),
+        (7.0748,3.7670,2.4878),
+        (7.3569,3.9242,2.4858),
+        (7.6404,4.0796,2.4868),
+        (7.9241,4.2343,2.4891),
+        (8.2098,4.3879,2.4902),
+    ]
+    upper=9.-40*run-1.2
+    rest=low+profile[-1][1]
+    rise=(top-rest)/12
     # Local metres along GSI 2713, signed offsets from the two 2223
     # outlines. N232/N239 show rounded, staggered returns. The free
     # margin inside the rails is estimated, not part of the stair width.
@@ -48,10 +81,13 @@ def connect(g):
     flight=[road[-1]]
     for i in range(12):
         flight.append(strip(upper+i*run,-1.50,1.80,top-rise*(i+1),1))
-    flight.append(strip(lower-1.20,-1.50,1.80,top-12*rise))
-    flight.append(strip(lower-.30,-1.50,1.,top-12*rise))
-    for i in range(28):
-        flight.append(strip(lower+i*run,-1.50,1.,top-rise*(i+13),1))
+    flight.append(strip(upper+12*run,-1.50,1.80,rest))
+    flight.append(strip(9.-run-profile[-1][0]-.2,-1.50,1.,rest))
+    for i in reversed(range(len(profile))):
+        station,_,width=profile[i]
+        # The descending strip stores the bottom of each vertical face.
+        z=low+(profile[i-1][1] if i else 0.)
+        flight.append(strip(9.-run-station,-.25-width/2,-.25+width/2,z,1))
     flight.append(strip(9.,-1.50,1.,low))
     # The west rail steps in 80 cm at the landing. Approach along the
     # lower flight's axis before the lip rather than sidestepping on it.
@@ -63,6 +99,7 @@ def connect(g):
                     nodes=[g.node(r[:2],r[2])[0] for r in (rows[0],rows[-1])],
                     steps=sum(r[7] for r in rows),
                     source='field: Bridge.gd + N290 h000/h315 and N239 / upper flight estimated')
+    stair['source']+=' / N290 + N301 landing after 14, 15–27 single-view, 28–40 estimated'
     link['nodes'][0]=stair['nodes'][1]
     link.update(rows=[flight[-1].copy(),link['rows'][-1]],on_paving='road70',
                 keep_sections=True,estimated=True,source='field: N290 foot / apron estimated')

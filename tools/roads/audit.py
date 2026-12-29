@@ -27,6 +27,7 @@ def check_photo_steps(by):
     assert len(ids)==len(observations)
     poses={'N185_h315_p-25':((83.8,126.12,48.74),339,-25,7),
            'N197_h000_p-25':((77.58,120.40,45.90),23,-25,11),
+           'N290_h000_p+00':((268.6375,74.4377,4.8487),1.3691,0,6),
            'N236_h315_p+00':((149.203,102.285,25.266),320.65,0,13)}
     for o in observations:
         key,i=o['edge'],int(o['row'])
@@ -1090,21 +1091,25 @@ def check_market_bridge(by):
     assert deck['layer']==stair['layer']==1 and not path['layer']
     r=np.array(stair['rows'])
     assert stair['steps']==40 and not r[13:15,7].any()
-    assert np.allclose(r[12:15,2],7.714)
-    for flight in (r[1:13],r[15:-1]):
-        # Measure each edge of the actual tread, independent of steering.
-        for j in (3,5):
-            assert np.allclose(np.linalg.norm(np.diff(flight[:,j:j+2],axis=0),axis=1),.2857,atol=.002)
+    assert np.allclose(r[12:15,2],7.748)
+    for j in (3,5):
+        going=np.linalg.norm(np.diff(r[:,j:j+2],axis=0),axis=1)
+        assert np.allclose(going[1:12],.2857,atol=.002)  # hidden upper flight
+        assert .94<going[28]<1.09
+        assert np.all((going[15:28]>.25)&(going[15:28]<.31))
+        assert np.all((going[29:42]>.25)&(going[29:42]<.31))
+        assert np.min(np.linalg.norm(r[:,j:j+2]-r[:,:2],axis=1))>1.24
     delta=np.diff(r[:17,:2],axis=0)
     assert max(abs(np.diff(np.unwrap(np.arctan2(delta[:,1],delta[:,0])))))<np.radians(5)
-    # N290 h000, stripe positions at x=182 in the lower flight.
-    marks=[433,414,399,385,373,361,351,342,333,325,317,308,301,296]
-    near=r[42:28:-1]
-    left,right=[photo_pixels(near[:,[j,j+1,2]],(268.73,74.70,4.84),-.14,0) for j in (5,3)]
-    trace=left[:,1]+(182-left[:,0])*(right[:,1]-left[:,1])/(right[:,0]-left[:,0])
-    assert max(abs(trace-marks))<4
-    assert np.min(np.linalg.norm(r[:,3:5]-r[:,:2],axis=1))>1.24
-    assert np.min(np.linalg.norm(r[:,5:7]-r[:,:2],axis=1))>1.24
+    # N301 sees the first fourteen top edges. For a descending strip
+    # the top is at the previous row's height, not at the stored foot.
+    near=r[42:28:-1].copy()
+    near[:,2]=r[41:27:-1,2]
+    (a,b),(c,d)=[photo_pixels(near[:,[j,j+1,2]],(265.8315,68.6625,4.8881),
+                             -1.9383,0).T for j in (5,3)]
+    trace=b+(350-a)*(d-b)/(c-a)
+    marks=[364,358,352,346.2,341,336,331.55,327,322.75,318.2,314.2,310.95,307.2,303.8]
+    assert max(abs(trace-marks))<2
     # N198 approach stays narrow until the lookout. Check both curved
     # margins independently, excluding the guide inside the parking plaza.
     walkway=np.array(deck['rows'][1:])
