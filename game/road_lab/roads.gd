@@ -319,13 +319,14 @@ func make_road(e: Dictionary) -> void:
 			# floor. Split the surface without stacking extra collision.
 			var near_bank := l
 			var far_bank := left
-			for k in 4:
+			var colors := [.42,.64] if e.bank_cuts[i].size()==2 else [.52,.42,.64,.42]
+			for k in colors.size():
 				var next_a := l.lerp(r,e.bank_cuts[i-1][k])
 				var next_b := left.lerp(right,e.bank_cuts[i][k])
-				quad(near_bank,next_a,next_b,far_bank,[.52,.42,.64,.42][k])
+				quad(near_bank,next_a,next_b,far_bank,colors[k])
 				near_bank = next_a
 				far_bank = next_b
-			quad(near_bank,r,right,far_bank,.52)
+			quad(near_bank,r,right,far_bank,.52 if colors.size()==4 else .42)
 		else:
 			quad(l,r,right,left,value)
 		if split:

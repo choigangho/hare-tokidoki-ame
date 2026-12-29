@@ -232,6 +232,38 @@ def check_photo_edges(by):
           np.round([np.median(residuals),max(residuals)],2))
 
 
+def check_slope(by):
+    import csv
+    with Path(__file__).with_name('slope_views.csv').open(encoding='utf8') as f:
+        observations=list(csv.DictReader(f))
+    errors=[]
+    for o in observations:
+        edge=by[o['edge']]
+        r=np.array(edge['rows'][1:-1])
+        cuts=np.array(edge['bank_cuts'][1:-1])
+        assert cuts.shape==(len(r),2) and np.all((cuts>0)&(cuts<1))
+        width=np.linalg.norm(r[:,3:5]-r[:,5:7],axis=1)*(cuts[:,1]-cuts[:,0])
+        assert width.min()>.68
+        eye=np.array([float(o['eye_'+k]) for k in 'xyz'])
+        yaw,pitch,roll=np.array([o[k] for k in ('bearing','pitch','roll')],float)
+        axis=np.array([np.sin(np.radians(yaw)),np.cos(np.radians(yaw))])
+        visible=(r[:,:2]-eye[:2])@axis>.48
+        seams=np.c_[np.zeros(len(r)),cuts,np.ones(len(r))]
+        if float(o['fall'])<0:seams=seams[:,::-1]
+        for j,field in enumerate(('outer_left_px','inner_left_px','inner_right_px','outer_right_px')):
+            pixels=np.array([list(map(float,v.split())) for v in o[field].split('|')])
+            assert np.all((pixels>=0)&(pixels<640))
+            pixels=pixels[pixels[:,1]>=int(o['fit_from_y'])]
+            xy=r[:,3:5]+(r[:,5:7]-r[:,3:5])*seams[:,j,None]
+            points=np.c_[xy,r[:,2]][visible]
+            line=sh.LineString(photo_pixels(points,eye,yaw,pitch,roll=roll))
+            err=sh.distance(sh.points(pixels),line)
+            errors.append(np.median(err))
+            assert len(pixels)>=3 and max(err)<20 and np.median(err)<9,(o['view'],field,err)
+    assert len(errors)==28
+    print('N243–228 outer and inner banks / median trace error px',len(errors),round(np.median(errors),2))
+
+
 def check_bank_views(by):
     """Reproject each visible paving seam and both outer drain edges."""
     import csv
@@ -3213,6 +3245,7 @@ def check(d):
     assert len(set(e['id'] for e in roads))==len(roads)
     by_id={e['id']:e for e in roads}
     check_photo_steps(by_id)
+    check_slope(by_id)
     check_photo_edges(by_id)
     check_bank_views(by_id)
     check_arcade_walk(by_id)

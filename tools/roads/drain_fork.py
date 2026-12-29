@@ -6,6 +6,75 @@ from field import section as s
 from west_turn import set_rows
 
 
+def slope(west,flight,nodes,ring):
+    """From the N243 grate to the lower LN119 landing, in travel order."""
+    import numpy as np
+    from scipy.interpolate import PchipInterpolator, CubicSpline
+    # Outer drain and fence toes, level and margins to the dark paving.
+    # The striped pavement narrows on the inside of the first bend.
+    # Between sight lines the two camera baselines disagree by ~3 m.
+    stations=np.array([
+        [129.935,98.108,130.858,97.110,26.972,.19,.28],
+        [130.574,98.63,131.431,97.623,26.843,.16,.25],
+        [131.16,99.194,132.00,98.10,26.746,.15,.23],
+        [131.63,99.62,132.49,98.52,26.656,.15,.23],
+        [132.31,100.18,133.15,99.06,26.505,.14,.24],
+        [133.02,100.74,133.84,99.61,26.342,.13,.23],
+        [133.67,101.20,134.39,100.07,26.180,.13,.25],
+        [134.16,101.52,134.91,100.41,26.061,.12,.26],
+        [134.70,101.81,135.36,100.70,25.937,.12,.28],
+        [135.17,102.01,135.73,100.98,25.837,.12,.27],
+        [135.64,102.22,136.12,101.29,25.730,.11,.19],
+        [136.14,102.47,136.64,101.62,25.610,.11,.14],
+        [136.80,102.91,137.29,102.01,25.423,.13,.14],
+        [137.47,103.42,138.00,102.43,25.220,.16,.20],
+        [138.06,103.85,138.65,102.79,25.049,.19,.26],
+        [138.68,104.22,139.19,103.05,24.898,.21,.29],
+        [139.27,104.47,139.76,103.27,24.760,.22,.30],
+        [139.99,104.76,140.45,103.49,24.586,.22,.30],
+        [140.77,104.99,141.15,103.67,24.419,.21,.29],
+        [141.55,105.17,141.89,103.85,24.278,.19,.27],
+        [142.26,105.28,142.59,103.99,24.151,.18,.26],
+        [142.94,105.36,143.16,104.12,24.021,.19,.26],
+        [143.60,105.46,143.72,104.22,23.941,.22,.24],
+        [144.10,105.53,144.13,104.24,23.856,.25,.23],
+        [144.53,105.59,144.48,104.18,23.786,.27,.12],
+        [145.02,105.60,144.83,104.05,23.745,.29,.09],
+        [145.46,105.52,145.11,103.89,23.705,.29,.09],
+        [145.79,105.33,145.25,103.72,23.697,.21,.10],
+        [146.00,105.01,145.37,103.49,23.688,.16,.12],
+        [146.25,104.55,145.45,103.19,23.675,.14,.13],
+        [146.47,104.11,145.55,102.90,23.659,.13,.12],
+        [146.72,103.67,145.68,102.63,23.650,.12,.11],
+        [146.91,103.32,145.81,102.41,23.643,.11,.10],
+        [146.99,103.16,145.88,102.31,23.640,.11,.10],
+        [*ring[7],*ring[6],23.64,.11,.10]])
+    # Use the actual knot distances. Retain the last contact on the
+    # shared apron and keep both banks coincident with the mesh cuts.
+    center=.5*(stations[:,:2]+stations[:,2:4])
+    t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(center,axis=0),axis=1))]
+    parts=np.ceil(np.diff(t)/.36).astype(int)
+    # The inside corner at the transverse grate is only a few
+    # decimetres long. Sample its changing tangent on both sides.
+    parts[25:30]=[3,5,5,3,2]
+    sample=np.concatenate([np.linspace(a,b,n,endpoint=False)
+                           for a,b,n in zip(t,t[1:],parts)]+[t[-1:]])
+    fitted=PchipInterpolator(t,stations)(sample)
+    fitted[:,:4]=CubicSpline(t,stations[:,:4],bc_type='natural')(sample)
+    rows=west['rows'][:1]
+    cuts=[None]
+    for x,y,u,v,z,l,r in fitted:
+        a,b=np.array([x,y]),np.array([u,v])
+        width=np.linalg.norm(a-b)
+        cuts.append([round(l/width,5),round(1-r/width,5)])
+        rows.append(s(a,b,z,center=(a+b)*.5+(l-r)*.5*(b-a)/width))
+    cap(nodes,west,ring,6,rows[:-1])
+    west['bank_cuts']=cuts+[None]
+    # The LN136 shared paving uses the same mouth as this slope.
+    first=rows[1]
+    flight['paving'][2:4]=[first[k:k+2]+[first[2]] for k in (5,3)]
+
+
 def fit(g,nodes):
     by={e['id']:e for e in g.edges}
     if 'R44w' not in by:return
@@ -22,24 +91,8 @@ def fit(g,nodes):
     arm=junction(g,nodes[j],ring,src,[0,6,8])
     arm(east,0,east['rows'][32:],east['nodes'][1])
     set_rows(east,east['rows'],src+' / pilot GSI east')
-    # The approach turns tight against the headwall, then sweeps south
-    # beside the steps. The two edges change direction at different rates.
-    rows=west['rows'][:40]
-    for a,b,h in [
-        ((143.58,104.99),(143.84,103.34),24.47),
-        ((144.09,105.12),(144.21,103.40),24.38),
-        ((144.51,105.15),(144.48,103.43),24.31),
-        ((144.91,105.09),(144.71,103.44),24.24),
-        ((145.23,104.94),(144.90,103.42),24.19),
-        ((145.68,104.71),(145.09,103.34),24.13),
-        ((146.04,104.42),(145.27,103.19),24.06),
-        ((146.38,104.07),(145.44,102.98),23.96),
-        ((146.70,103.67),(145.61,102.73),23.84),
-        ((146.88,103.38),(145.78,102.48),23.73),
-        ((146.98,103.17),(145.86,102.35),23.68)]:
-        rows.append(s(a,b,h))
-    cap(nodes,west,ring,6,rows)
-    set_rows(west,west['rows'],'N240 + GSI / '+src)
+    slope(west,by['LN136'],nodes,ring)
+    set_rows(west,west['rows'],'N243/240/228 outer and asphalt banks, middle interpolated / '+src)
     # The cat is standing on an uninterrupted platform. Keep the higher
     # stairs back in the gap between the houses, away from the lower run.
     rows=north['rows'][:96]
