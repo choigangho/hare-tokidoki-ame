@@ -6,6 +6,8 @@ extends RefCounted
 ## 집 이름은 본편과 같다(B2371 같은 것). X 로 시작하는 것은 지도에 없던 집이고 뒤의 숫자가 자리다. 집 이름은 켜 둔 게임에서 T 로 볼 수 있다.
 ## spec: foot 땅에 묻힌 바닥, floor 문 앞 높이, front 길을 보는 앞면의 두 끝, blocks [{box:[가운데 x, z, 방향, 길이, 너비], eave 처마, ridge 용마루, roof, line 윤곽}]
 const COATS := [["vg_grass","vg_wall",.76],["vg_tar","vg_conc",.5],["vg_tar","vg_conc",.5],["vg_conc","vg_wall",.5],["vg_conc","vg_conc",.5],["al_ballast","vg_wall",.5],["vg_step","vg_riser",.5]]
+# 선으로 새로 그은 구간(town_ways.py)만 쓰는 재료: 닳은 돌계단, 시멘트 옹벽
+const MORE := {101:["vg_worn","vg_worn",.5],102:["vg_conc","vg_form",.5]}
 const WALLS := ["hu_clap","bw_wall","hu_char","hu_grey","hu_clap","hu_cream","hu_tin","hu_clapg","hu_char","hu_cream"]
 const TILES := ["hu_tile","hu_tile","hu_tile","hu_seam","hu_tile","hu_seamr","hu_tinr"]
 const BIG := 330.      # 이보다 넓은 덩어리는 학교나 창고 같은 콘크리트 건물로 본다(m²)
@@ -60,14 +62,14 @@ func coat(k: int) -> ShaderMaterial:
 	var key := "land%d"%k
 	if key in town.skins:
 		return town.skins[key]
-	var c: Array = COATS[0 if k==100 else k]
+	var c: Array = COATS[0] if k==100 else MORE[k] if k in MORE else COATS[k]
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://pixel/land.gdshader")
 	mat.set_shader_parameter("reach",reach)
 	for i in 2:
 		var im: Image = town.raw(c[i])
 		mat.set_shader_parameter("dots_side" if i else "dots",Vector2(im.get_size()))
-		mat.set_shader_parameter("ppm_side" if i else "ppm",town.sizes.get(c[i],96.))
+		mat.set_shader_parameter("ppm_side" if i else "ppm",town.sizes.get(c[i],96.)*(1.35 if k==3 and i else 1.))
 		im.generate_mipmaps()
 		mat.set_shader_parameter("side" if i else "art",ImageTexture.create_from_image(im))
 	if k<3:
@@ -79,7 +81,7 @@ func coat(k: int) -> ShaderMaterial:
 			im.generate_mipmaps()
 			mat.set_shader_parameter(t[0],ImageTexture.create_from_image(im))
 	mat.set_shader_parameter("lying",-1. if k==100 else c[2])
-	mat.set_shader_parameter("tread",.76 if k==6 else 1.)
+	mat.set_shader_parameter("tread",.76 if k==6 else .86 if k==101 else 1.)
 	mat.set_shader_parameter("fine",float(town.fine))
 	town.extra.append(mat)
 	town.skins[key] = mat
