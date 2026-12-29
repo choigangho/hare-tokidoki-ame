@@ -1967,9 +1967,9 @@ func check_strip(edge: Dictionary,reverse: bool,side: String) -> bool:
 		# N103: approach from the school fence, round the post and
 		# enter the concrete plane without spawning at its edge.
 		path.append(Vector3(279.66,18.85,-179.40))
-		path.append(Vector3(278.45,18.85,-181.19))
-		path.append(Vector3(277.79,18.85,-181.38))
-		path.append(Vector3(276.70,18.85,-181.09))
+		path.append(Vector3(278.45,18.85,-180.62))
+		path.append(Vector3(277.79,18.85,-180.67))
+		path.append(Vector3(277.12,18.85,-180.51))
 	for i in range(int(strip.first)-1,int(strip.last)+1):
 		var t := Lab.strip_fraction(strip,i)*.5
 		if side == "right":

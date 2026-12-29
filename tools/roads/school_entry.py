@@ -5,21 +5,76 @@ from field import section
 from locked import constants
 
 
+# Gate-local coordinates shared by the upper and lower landings.
+# Stone left/right, their separate distances along the climb, and elevation.
+# 1–10 have toes, 11–16 upper lines, 21/23 fragments. The other upper
+# sections are conditional on the courtyard level and 28-rise hypothesis.
+STONE=[
+    (-1.999, 2.462, -14.905, -14.911, 19.000),
+    (-1.964, 2.408, -14.576, -14.560, 19.154),
+    (-1.945, 2.375, -14.251, -14.210, 19.313),
+    (-1.943, 2.366, -13.876, -13.856, 19.470),
+    (-1.951, 2.367, -13.523, -13.523, 19.626),
+    (-1.962, 2.371, -13.146, -13.165, 19.800),
+    (-1.972, 2.375, -12.773, -12.787, 19.973),
+    (-1.976, 2.378, -12.395, -12.405, 20.145),
+    (-1.973, 2.374, -12.021, -12.029, 20.305),
+    (-1.967, 2.360, -11.656, -11.661, 20.470),
+    (-1.960, 2.338, -11.295, -11.296, 20.646),
+    (-1.951, 2.309, -10.938, -10.937, 20.826),
+    (-1.941, 2.281, -10.586, -10.583, 21.009),
+    (-1.929, 2.257, -10.238, -10.234, 21.197),
+    (-1.913, 2.239, -9.893, -9.889, 21.387),
+    (-1.894, 2.227, -9.551, -9.547, 21.581),
+    (-1.873, 2.219, -9.212, -9.210, 21.779),
+    (-1.851, 2.213, -8.874, -8.873, 21.980),
+    (-1.829, 2.208, -8.536, -8.536, 22.182),
+    (-1.808, 2.201, -8.195, -8.196, 22.385),
+    (-1.788, 2.194, -7.849, -7.851, 22.591),
+    (-1.770, 2.186, -7.155, -7.157, 22.801),
+    (-1.754, 2.177, -6.789, -6.792, 23.015),
+    (-1.738, 2.166, -6.418, -6.421, 23.235),
+    (-1.725, 2.155, -6.046, -6.049, 23.462),
+    (-1.713, 2.143, -5.678, -5.680, 23.698),
+    (-1.703, 2.131, -5.316, -5.317, 23.942),
+    (-1.694, 2.120, -4.960, -4.960, 24.190),
+]
+
+
+def school_xy(a,b):
+    return np.round([274.202,195.8375]+np.array([a,b])@np.array(
+                    [[.9375,.3481],[-.3481,.9375]]),3)
+
+
+def school_profile():
+    # The concrete slope pinches against the upper tree. Its outside
+    # boundary is hidden near the post. Do not add this width to the steps.
+    garden=[(-15.23,-3.25),(-14.91,-3.39),(-13.90,-3.87),(-12.77,-4.01),
+            (-12.04,-4.07),(-11.20,-4.15),(-10.38,-3.99),(-9.49,-3.69),
+            (-8.05,-3.10),(-7.16,-2.82),(-5.69,-2.67),(-4.67,-2.60)]
+    rows=[]
+    fractions=[]
+    for l,r,u,v,z in [(-2.01,2.51,-15.23,-15.23,18.85),*STONE]:
+        bank=np.interp(u,*zip(*garden))
+        t=(l-bank)/(r-bank)
+        start=school_xy(bank,u+(v-u)*(bank-l)/(r-l))
+        end=school_xy(r,v)
+        center=(school_xy(l,u)+end)/2
+        rows.append(section(start,end,z,int(bool(rows)),center))
+        fractions.append(round(t,6))
+    rows.append(section(school_xy(-2.60,-4.79),school_xy(2.12,-4.79),
+                        24.19,center=school_xy(.19,-4.79)))
+    # The lower junction inserts a guide before the entrance section.
+    return rows,dict(first=2,last=1+len(STONE),side='left',fractions=fractions)
+
+
 def entry(g):
     by={e['id']:e for e in g.edges}
     stairs=by['school-stair']
     front=by['front']
     south=by['LN051']
     east=by['LN062']
-    src='N103/107 school_front + N096/091 shrine_lane (estimated ties)'
-    # The stair is stone across 4.80 m. Extend only the left margin for
-    # the adjacent concrete plane. Do not move the measured stone nosings.
-    school=constants('school_front',{'SIDE','UP','RUN','LEFT','SLOPE','RIGHT','COUNT'})
-    width=school['LEFT']-school['SLOPE']
-    for r in stairs['rows']:
-        r[3:5]=(np.array(r[3:5])-width*np.array(school['SIDE'])).tolist()
-    stairs['paved_strip']=dict(first=2,last=1+school['COUNT'],side='left',
-                              fraction=width/(school['RIGHT']-school['SLOPE']))
+    src='N103/107 steps, inclined apron and gate posts + N096/091 shrine_lane (estimated ties)'
     side=constants('shrine_lane',{'AT','U','N','RISE_S','RISE_Z','SIDE_S','SOUTH','NORTH',
                                   'FOOT','GATE','LANDING'})
     def xy(s,d):
@@ -32,24 +87,28 @@ def entry(g):
         lo=max(.22 if 0<s<10 else -.7,np.interp(s,side['SIDE_S'],side['SOUTH']))
         hi=np.interp(s,side['SIDE_S'],side['NORTH'])
         return section(xy(s,hi),xy(s,lo),level(s))
-    # The old 15cm guide in front of the first nose made the concrete
-    # strip climb a full rise in less than half a tread. Start it one
-    # pitch below that nose. Leave every stone and the upper court fixed.
-    up=np.asarray(school['UP'])
-    nose=stairs['rows'][1]
-    lip=[np.round(nose[i:i+2]-school['RUN']*up,3).tolist() for i in (3,5)]
+    rows,strip=school_profile()
+    # Move the upper tie in place so unrelated branches retain node IDs.
+    stop=stairs['nodes'][1]
+    old=tuple(np.round(stairs['rows'][-1][:2],3))
+    new=tuple(rows[-1][:2])
+    assert g.nodes[old][0]==stop and new not in g.nodes
+    del g.nodes[old]
+    g.nodes[new]=[stop,rows[-1][2]]
+    stairs.update(rows=rows,steps=len(STONE),paved_strip=strip)
+    approach=stairs['rows'][0]
+    lip=approach[3:5],approach[5:7]
     mouth=lane(-1.45)
     lower=[r for r in south['rows'] if r[1]<179.42]
     foot=reverse(lower.pop())
     # N103 h270: paving extends around the post to the school fence.
     ring=[*lip,mouth[3:5],mouth[5:7],foot[3:5],foot[5:7],
-          [278.37,180.35],[278.11,180.93],[277.91,181.13],
-          [277.55,181.14],[276.39,180.78],[275.81,180.56]]
-    arm=junction(g,(280.54,182.26,18.85),ring,src,[0,2,4])
-    arm(stairs,0,stairs['rows'][1:],stairs['nodes'][1])
-    # Aim at the stone steps, not the midpoint of stone + concrete.
-    # Bisect the turn from the forecourt into the first two risers.
-    stairs['rows'][1][:2]=np.round(nose[:2]-school['RUN']*up,3).tolist()
+          *[school_xy(a,b).tolist() for a,b in [
+              (-2.46,-16.82),(-2.57,-16.24),(-2.48,-15.78),
+              (-2.54,-15.53),(-2.91,-15.38),(-3.23,-15.36)]]]
+    arm=junction(g,(*school_xy(1.04,-16.08),18.85),ring,src,[0,2,4])
+    arm(stairs,0,rows[1:],stop)
+    stairs['rows'][1][:2]=approach[:2]
     arm(south,4,[reverse(r) for r in lower[::-1]],south['nodes'][0])
     # N103: the fence turns tightly inside a continuous downhill road.
     # Follow its shortened run, reserving the old level at both ends.

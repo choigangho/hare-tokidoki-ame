@@ -113,7 +113,7 @@ def forecourt(g,by):
     joint=g.node(center,24.14)[0]
     ring=[pos(-3.01,-3.57),start[3:5],start[5:7],
           pos(3.17,-.54),pos(5.45,-.66),pos(5.45,-2.11),pos(5.60,-4.4),
-          pos(5.45,-5.25),pos(2.805,-4.95),pos(-3.795,-4.95),pos(-3.52,-4.40)]
+          pos(5.45,-5.25),pos(2.12,-4.48),pos(-2.60,-4.48),pos(-3.52,-4.40)]
     def opening(e,i,tail,stop):
         a,b=np.array(ring[i:i+2])
         t=(b-a)/np.linalg.norm(b-a)
@@ -130,6 +130,12 @@ def forecourt(g,by):
         e['source']='field: N066/069 / GateCourt.YARD, landing tie estimated'
     tie('court',0,'gym-steps')
     tie('court-s',8,'school-stair')
+    # N066 looking down, a low return face separates the stone cap
+    # from the narrower strip of pavers on the level landing.
+    apron=by['court-s']
+    apron['rows'][1][:2]=pos(.19,-4.48)
+    apron['rows'].insert(2,section(pos(2.12,-4.67),pos(-2.60,-4.67),24.19,1,pos(.19,-4.67)))
+    apron.update(steps=1,kind='계단',source='field: N066/064 rear lip, 5 cm assumed')
     opening(gate,1,gate['rows'][1:],gate['nodes'][1])
     gate.update(junction=ring,open_sides=[0,1,4,8])
     side=by['w307858894-0']

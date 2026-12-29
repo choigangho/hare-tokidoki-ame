@@ -160,11 +160,6 @@ def fixed(g):
     g.edges[-1].update(elbows=[f[1] for f in fronts],keep_sections=True,flush_end=True)
     add('north-landing',land,'비탈','NorthSteps.json')
     gym=constants('gym_lane',{'ROUTE'})['ROUTE']
-    def strip(line,l,r):
-        pts=np.array(line)
-        n=np.gradient(pts[:,:2],axis=0)
-        n=np.stack([-n[:,1],n[:,0]],1)/np.linalg.norm(n,axis=1)[:,None]
-        return [[*p,*(p[:2]+l*v),*(p[:2]-r*v),0,0] for p,v in zip(pts,n)]
     gymrows=[]
     gutter=[]
     for p,edges in zip(gym[:-1],GYM_SECTIONS,strict=True):
@@ -184,24 +179,14 @@ def fixed(g):
     for row in six:row[8]=1
     add('gym-steps',[foot,*six,final],'계단','field: N071/076/082/069/066 / six noses, vertical datum assumed')
     g.edges[-1].update(estimated=True,flush_start=True,flush_end=True)
-    def climb_rows(a,b,count):
-        return [a,*[[*p,1,0] for p in np.linspace(a[:7],b[:7],count+2)[1:-1]],b]
-    def flight(a,b,count):
-        rows=climb_rows(a,b,count)
-        for i,p in enumerate(rows[1:-1]):p[2]=a[2]+(i+1)*(b[2]-a[2])/count
-        return rows
-    top=np.array([276.0826,190.6436])
-    up=np.array([-.3481,.9375])
-    front=strip([[*(top-8.64*up),18.85],[*top,24.1]],1.95,2.85)
-    rows=flight(*front,28)
-    for i,p in enumerate(rows[1:-1]):
-        v=top-(27-i)*.32*up
-        p[0:2]=v
-        p[3:5]=v-1.95*np.array([.9375,.3481])
-        p[5:7]=v+2.85*np.array([.9375,.3481])
-    for p,d in [(rows[0],-.15),(rows[-1],.15)]:
-        for k in [0,3,5]:p[k:k+2]=np.array(p[k:k+2])+d*up
-    add('school-stair',rows,'계단','school_front.py')
+    # Coarse control line for the initial OSM buffer and snap only.
+    # The east exit w307858894-0 relies on these two source ties.
+    # school_entry.entry replaces them with the observed mouths.
+    def control(t,z):
+        c=np.array([276.0826,190.6436])+t*np.array([-.3481,.9375])
+        u=np.array([.9375,.3481])
+        return [*c,z,*(c-1.95*u),*(c+2.85*u),0,1]
+    add('school-stair',[control(-8.79,18.85),control(.15,24.1)],'계단','school_front.py')
     from precinct import gate_profile
     add('gate',gate_profile(),'계단','field: N069/066/064/063 stone gate / sill return and inner six, ties estimated')
 

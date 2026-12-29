@@ -24,7 +24,7 @@ def school_descent(g,nodes,school,outer,landing):
     # The fence turns out at the two school gate posts. The opposite
     # channel bends behind the downspout rather than following the eaves.
     outer[4:9]=[xy(4.02,12.16),xy(-2.12,12.16),xy(-2.41,11.30),
-                xy(-2.525,10.72),xy(-2.386,9.83)]
+                xy(-2.525,10.72),xy(-2.435,10.25)]
     rows=school['rows'][:1]+[section(outer[4],outer[5],18.85)]
     rows.extend(band(*cut) for cut in [
         (12.58,4.006,-2.03,18.828),(12.95,3.91,-1.97,18.794),

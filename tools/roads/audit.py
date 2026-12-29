@@ -77,6 +77,40 @@ def check_school_banks(by,campus):
           int(sum(np.array(residuals)>10)),round(np.median(residuals),2))
 
 
+def check_school_pause(by,campus):
+    """Check the long tread against two independently triangulated rail bends."""
+    import csv
+    pairs={'kink_north':[], 'kink_south':[]}
+    with Path(__file__).with_name('school_apron.csv').open(encoding='utf8') as f:
+        for raw in csv.DictReader(f):
+            cam=campus['school-stair',raw['view']]
+            xy=np.array([list(map(float,v.split())) for v in raw['trace_px'].split('|')])
+            assert xy.shape[1]==2 and np.all((xy>=0)&(xy<640))
+            if raw['feature'] not in pairs:continue
+            a,b,l=np.radians(cam[3:])
+            u,v=(xy[0]-320)/320
+            x=u*np.cos(l)+v*np.sin(l)
+            y=v*np.cos(l)-u*np.sin(l)
+            d=np.cos(b)+y*np.sin(b)
+            ray=np.array([d*np.sin(a)+x*np.cos(a),d*np.cos(a)-x*np.sin(a),np.sin(b)-y*np.cos(b)])
+            pairs[raw['feature']].append((np.array(cam[:3]),ray))
+    bends=[]
+    for (p,u),(q,v) in pairs.values():
+        i,j=np.linalg.lstsq(np.stack([u,-v],1),q-p,rcond=None)[0]
+        a,b=p+i*u,q+j*v
+        assert i>0 and j>0 and np.linalg.norm(a-b)<.11
+        bends.append((a+b)/2)
+    span=np.linalg.norm(bends[1]-bends[0])
+    assert .30<span<.38 and abs(bends[1][2]-bends[0][2])<.035
+    cuts=nose_rows(by['school-stair'])[2:30]
+    runs=np.linalg.norm(np.diff(cuts[:,:2],axis=0),axis=1)
+    i=int(np.argmax(runs))
+    assert abs(runs[i]-np.median(runs)-span)<.05
+    assert np.linalg.norm(cuts[i,:2]-bends[1][:2])<.19
+    assert .65<bends[1][2]-cuts[i,2]<.90
+    print('school rail level span / long tread',round(span,3),round(runs[i],3))
+
+
 def check_photo_steps(by):
     """Each published fit must still refer to the same physical nose."""
     import csv
@@ -142,6 +176,7 @@ def check_photo_steps(by):
         campus={(row['region'],row['view']):[float(row[k]) for k in
                 ('x','y','z','bearing','pitch','roll')] for row in csv.DictReader(f)}
     check_school_banks(by,campus)
+    check_school_pause(by,campus)
     secondary={(o['edge'],o['view'],int(o['row'])) for o in supplements}
     # The panorama obscures the middle of certain lips. Never draw a
     # line through the blind spot to combine the two pieces.
@@ -196,7 +231,8 @@ def check_photo_steps(by):
             for j,field in ((3,'next_left_m'),(5,'next_right_m')):
                 close(field,np.linalg.norm(r[i+1,j:j+2]-r[i,j:j+2]))
             close('rise_to_next_m',abs(top[i+1]-top[i]))
-        region={'school-pass':'pass','gym-steps':'gym-steps','gate':'gate','N110:door':'school-road'}.get(key,'north')
+        region={'school-pass':'pass','gym-steps':'gym-steps','gate':'gate','N110:door':'school-road',
+                'school-stair':'school-stair','court-s':'school-stair'}.get(key,'north')
         camera=campus.get((region,o['view']))
         if camera:
             eye=camera[:3]
@@ -220,6 +256,8 @@ def check_photo_steps(by):
                 limit=14 if key=='school-pass' else 11
                 if key=='gym-steps':
                     limit=17 if o['view'].startswith('N069') else 5
+                if key in ('school-stair','court-s'):
+                    limit=9 if key=='school-stair' else 8
                 if key=='N110:door':
                     limit=6 if 'h045' in o['view'] else 19
                     assert np.median(err)<6,(key,i,name,err)
@@ -646,8 +684,11 @@ def check_strip_faces(edge):
         grades=ramp_grades(ramp)
         assert max(grades)<1,(edge['id'],side,grades.argmax(),max(grades))
         if edge['id']=='school-stair':
-            # The concrete apron follows the same pitch as the 28 steps.
-            assert np.max(abs(grades-.1875/.32))<.003
+            # A pause at the rail kink, then the steeper last six rises.
+            assert len(grades)==28 and grades[21]<.35 and max(grades)<.78
+            assert np.ptp(grades)>.30
+            width=np.linalg.norm(nose_rows(edge)[2:30,3:5]-cuts[1:,5:7],axis=1)
+            assert 4.4<width[0]<4.6 and 3.75<width[-1]<3.9
 
 
 def check_boulevard(by):
