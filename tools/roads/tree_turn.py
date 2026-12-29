@@ -81,16 +81,23 @@ def connect(g):
     g.omit[:]=[r for r in g.omit if r[0]!='LN125']
     # Six visible height transitions in walk.bin. The seventh
     # inferred drop in lane_net would cut through the 28.04 m landing.
-    join=section((214.50,239.86),(216.56,240.55),29.08)
-    turn(add('tree:climb'),0,[
+    # 2221 turns at the head of the incline. Use its east bank from
+    # the third tread; allow space for the lower transverse steps.
+    def east_edge(y):
+        return (215.84+(241.70-y)*4.03/7.81,y)
+    join=section((214.405,239.86),east_edge(240.55),29.08)
+    climb=add('tree:climb')
+    turn(climb,0,[
         section((215.30,236.37),(217.40,237.12),28.19,1),
-        section((215.16,236.92),(217.57,237.81),28.34,1),
-        section((215.03,237.46),(217.36,238.29),28.49,1),
-        section((214.90,237.98),(217.13,238.77),28.64,1),
-        section((214.77,238.48),(216.90,239.22),28.79,1),
-        section((214.65,238.98),(216.69,239.68),28.94,1),
-        section((214.56,239.49),(216.62,240.20),28.98),join],pin(join))
+        section((215.16,236.92),(217.61,237.81),28.34,1),
+        section((215.03,237.46),east_edge(238.29),28.49,1),
+        section((214.90,237.98),east_edge(238.77),28.64,1),
+        section((214.77,238.48),east_edge(239.22),28.79,1),
+        section((214.65,238.98),east_edge(239.68),28.94,1),
+        section((214.50,239.49),east_edge(240.20),28.98),join],pin(join))
 
+    from east_elbows import follow_bend
+    follow_bend(climb["rows"][:8])
     upper=junction(g,flight['rows'][0][:3],[
         [213.45,245.75],[215.56,246.55],[216.02,246.36],[216.35,245.24],
         [216.20,245.17],[213.55,245.17]],src)
@@ -99,9 +106,9 @@ def connect(g):
     upper(flight,4,[section((216.06,244.13),(213.59,244.12),30.08),
         section((215.86,243.12),(213.76,243.12),29.80),
         section((215.82,242.30),(213.93,242.22),29.58),
-        section((215.86,241.72),(214.01,241.30),29.41),
-        section((216.03,241.36),(214.17,240.75),29.31),
-        section((216.22,240.96),(214.29,240.29),29.19),
+        section((215.84,241.70),(214.01,241.30),29.41),
+        section(east_edge(241.36),(214.17,240.75),29.31),
+        section(east_edge(240.96),(214.29,240.29),29.19),
         reverse(join)],pin(join))
     flight['kind']='비탈'
     for e in g.edges:

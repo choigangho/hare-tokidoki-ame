@@ -610,6 +610,14 @@ def check_tree(by):
         r,s=x['rows'][-1],y['rows'][-1]
         assert r[:7]==s[:3]+s[5:7]+s[3:5]
     assert by['tree:climb']['steps']==6
+    stair=np.array(by['tree:climb']['rows'])
+    incline=np.array(by['LN032']['rows'])
+    surveyed=sh.LineString([(219.87,233.89),(215.84,241.70)])
+    right=np.vstack([stair[4:,5:7],incline[-2:-5:-1,3:5]])
+    assert sh.LineString(right).covered_by(surveyed.buffer(.001))
+    assert np.all(np.diff(right[:,1])>0)
+    v=np.diff(stair[:,:2],axis=0)
+    assert max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(10)
     patches=[]
     for key in ('LN113','LN125','LN032','LN104','LN140','road15:3','road16:0',
                 *(k for k in by if k.startswith('tree:'))):
@@ -3542,6 +3550,8 @@ def check(d):
     strip=grooved['paved_strip']
     assert strip['side']=='right' and strip['first']==2 and strip['last']==len(grooved['rows'])-4
     assert .56<strip['fraction']<.72
+    start=np.asarray(by_id['LN141']['rows'][:25])
+    assert np.max(abs(start[:,3:5]+start[:,5:7]-2*start[:,:2]))<.002
     approach=by_id['LN141']['rows'][-8:-1]
     assert np.all(np.diff(np.asarray(approach)[:,2])<0)
     assert max(ramp_grades(approach))<.34

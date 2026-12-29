@@ -62,6 +62,10 @@ def fit(g,nodes):
         if r[0]<199.8:
             r[2]=round(float(np.interp(r[0],[194.4,195,196,197,198,199,199.8],
                                       [36.53,36.48,36.51,36.55,36.53,36.46,36.39])),3)
+    # Correct the inherited centreline offset beyond the tile cut.
+    # Keep the 2221 edges and the level shared mouth intact.
+    for r in away[:23]:
+        r[:2]=section(r[3:5],r[5:7],r[2])[:2]
     arm(lower,0,away,lower['nodes'][1])
     lower['source']+=' / N027 ridge_lane.WAY'
     a=school['rows'][:8]
