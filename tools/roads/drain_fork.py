@@ -95,18 +95,38 @@ def fit(g,nodes):
     set_rows(west,west['rows'],'N243/240/228 outer and asphalt banks, middle interpolated / '+src)
     # The cat is standing on an uninterrupted platform. Keep the higher
     # stairs back in the gap between the houses, away from the lower run.
-    rows=north['rows'][:96]
-    for a,b,h in [
-        ((145.10,109.00),(143.82,108.35),25.98),
-        ((145.35,108.70),(144.05,108.06),25.82),
-        ((145.60,108.38),(144.29,107.78),25.66),
-        ((145.81,108.05),(144.49,107.49),25.49),
-        ((146.01,107.72),(144.70,107.18),25.33),
-        ((146.21,107.40),(144.90,106.89),25.17)]:
-        rows.append(s(a,b,h,1))
-    rows.extend([s([146.51,106.98],[145.19,106.43],25.16),
-                 s([146.86,106.51],[145.55,105.92],25.14),
-                 s([147.21,106.04],[145.86,105.45],25.12)])
+    # Occluded turn. Ease the lane_net spine onto N231 without
+    # treating the measured aperture through the foliage as a width.
+    rows=north['rows'][:82]
+    for x,y,dx,dy,z in [
+        (140.645,113.670,.486,.470,28.126),
+        (140.993,113.353,.462,.489,27.984),
+        (141.412,113.042,.416,.519,27.843),
+        (141.864,112.757,.371,.538,27.701),
+        (142.334,112.496,.335,.548,27.560),
+        (142.813,112.241,.310,.543,27.419),
+        (143.285,111.984,.300,.517,27.278),
+        (143.743,111.706,.317,.477,27.136),
+        (144.180,111.387,.360,.426,26.995),
+        (144.564,111.008,.420,.357,26.854)]:
+        rows.append(s((x+dx,y+dy),(x-dx,y-dy),z,1))
+    # N231. Bottom two faces visible, above them only the lip.
+    # Last five distant marks are candidates; keep the same count.
+    for x,y,dx,dy,z in [
+        (144.863,110.578,.488,.262,26.711),
+        (145.044,110.306,.514,.221,26.572),
+        (145.175,110.012,.525,.177,26.420),
+        (145.290,109.738,.522,.143,26.288),
+        (145.365,109.481,.513,.119,26.158),
+        (145.438,109.190,.508,.091,26.011),
+        (145.485,108.925,.508,.077,25.906),
+        (145.532,108.643,.508,.061,25.757),
+        (145.570,108.359,.520,.074,25.639),
+        (145.610,108.094,.530,.086,25.475)]:
+        rows.append(s((x+dx,y+dy),(x-dx,y-dy),z,1))
+    rows.extend([s([146.255,107.541],[145.091,107.214],25.400),
+                 s([146.562,106.785],[145.258,106.332],25.236),
+                 s([147.210,106.040],[145.860,105.450],25.120)])
     # Clockwise downhill in map space. Each lip follows the house on
     # one side and the exposed stair stringer on the other.
     # N231/N236 cross-view fit. Heights here are the TOPS of the
@@ -126,9 +146,10 @@ def fit(g,nodes):
     rows.append(s([148.25,103.63],[147.03,103.12],23.64))
     cap(nodes,north,ring,8,rows)
     set_rows(north,north['rows'],'N167/171/178 + GSI / '+src+
-             ' / N231-N236 stereo, lower 9 estimated from observed lips')
+             ' / N178 visible middle only, N231 upper 10 candidate lips, N236 lower 9, hidden stretch estimated')
     cuts=north['rows']
     faces=[0]+[round(abs(b[2]-a[2]),3) if b[7] else 0
                for a,b in zip(cuts,cuts[1:])]
+    faces[100:102]=[.118,.149]
     faces[-12:-3]=[q[3] for q in noses]
     north['riser_m']=faces

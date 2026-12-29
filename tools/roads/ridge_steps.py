@@ -163,8 +163,8 @@ def n178_flight(rows):
     run=np.r_[0,np.cumsum(np.linalg.norm(np.diff(mid,axis=0),axis=1))]
     # Distances from the last unstepped cut. N178 h180/h225 overlap:
     # 12 likely lips, then an estimated return to the surveyed lower run.
-    stations=[.366,.596,.815,1.036,1.266,1.506,1.770,2.074,2.412,
-              2.785,3.193,3.616,4.039,4.448,4.841,5.216,5.577,5.928]
+    stations=[.374,.570,.800,1.023,1.252,1.487,1.719,1.981,2.407,
+              2.728,3.071,3.556,4.005,4.432,4.834,5.216,5.577,5.928]
     for row,d in zip(rows[10:28],stations,strict=True):
         a,b=np.array([np.interp(d,run,span[:,k]) for k in range(3,7)]).reshape(2,2)
         row[:]=section(a,b,row[2],1)

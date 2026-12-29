@@ -45,7 +45,12 @@ def check_photo_steps(by):
           len(ids),sum(bool(o['lower_px']) for o in observations),
           sum(bool(o['lower_px']) and '|' not in o['lower_px'] for o in observations),
           int(sum(e['steps'] for e in by.values()))-len(ids))
-    poses={'N243_h315_p-25':((129.472,97.399,29.139),313.05,-25,4),
+    poses={'N178_h180_p-25':((123.698,132.632,42.24),128,-25,3),
+           'N178_h225_p-25':((123.698,132.632,42.24),173,-25,3),
+           'N231_h000_p+00':((146.148,103.891,25.702),5.656,0,5),
+           'N231_h000_p-25':((146.148,103.891,25.702),5.656,-25,6),
+           'N231_h315_p-25':((146.148,103.891,25.702),320.656,-25,6),
+           'N243_h315_p-25':((129.472,97.399,29.139),313.05,-25,4),
            'N240_h270_p-25':((131.17456,98.66289,28.81466),266.64994,-30.27231,6),
            'N249_h045_p-25':((127.3668,95.4917,29.81711),44.31941,-27.30667,6),
            'N249_h000_p-25':((127.3668,95.4917,29.81711),-1.90336,-28.63732,6),
@@ -68,10 +73,15 @@ def check_photo_steps(by):
            'N236_h315_p+00':((149.203,102.285,25.266),320.65,0,13)}
     with Path(__file__).with_name('foot_views.csv').open(encoding='utf8') as f:
         supplements=list(csv.DictReader(f))
-    assert {(o['view'],int(o['row'])) for o in supplements}=={
-        (view,i) for view,start in [('N240_h270_p-25',106),('N249_h045_p-25',111),
-                                    ('N249_h000_p-25',111)]
-        for i in range(start,112 if view.startswith('N240') else 114)}
+    secondary={(o['edge'],o['view'],int(o['row'])) for o in supplements}
+    assert len(secondary)==len(supplements)
+    for key,view,first,end in [('LN136','N240_h270_p-25',106,112),
+                               ('LN136','N249_h045_p-25',111,114),
+                               ('LN136','N249_h000_p-25',111,114),
+                               ('LN119','N178_h225_p-25',10,22),
+                               ('LN119','N231_h000_p-25',92,102),
+                               ('LN119','N231_h315_p-25',92,102)]:
+        assert all((key,view,i) in secondary for i in range(first,end))
     for o in observations+supplements:
         key,i=o['edge'],int(o['row'])
         assert (key,i) in ids
