@@ -2,6 +2,7 @@ extends SceneTree
 ## 게임 진행과 무관한 동작 시험. 측정 한 행마다 정확히 한 장을 찍는다.
 const Nagi = preload("res://pixel/move/Nagi.gd")
 const Foe = preload("res://pixel/move/Foe.gd")
+const Bike = preload("res://pixel/move/Bike.gd")
 
 func _initialize() -> void:
 	run.call_deferred()
@@ -33,6 +34,10 @@ func run() -> void:
 		stage.add_child(actor)
 		actor.puppet.hold(0.)
 	Foe.veil(false)
+	var bike: Node3D
+	if tape.has("bike"):
+		bike = Bike.new()
+		stage.add_child(bike)
 	var dt := 1./float(tape.fps)
 	var start := Time.get_ticks_usec()
 	for i in tape.n.size():
@@ -40,6 +45,7 @@ func run() -> void:
 		cam.look_at_from_position(Vector3(c[0],c[1],c[2]), Vector3(c[3],c[4],c[5]))
 		cam.fov = c[6]
 		if c.size()>7: cam.rotate_object_local(Vector3.BACK, -c[7])
+		if bike: bike.put(tape.bike[i])
 		for j in 2:
 			var actor: Node3D = actors[j]
 			var row: Array = tape["n" if j==0 else "f"][i]
