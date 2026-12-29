@@ -136,9 +136,9 @@ def connect(g):
     high.update(steps=len(rows),source='field: N094/097/122/124 reverse views, middle count and hidden ends estimated')
     h=7.18
     # The east arm leads above the underpass to a separate dead end.
-    foot=junction(g,pos(0,.72)+[h],[pos(-.98,.18),pos(1.07,.18),
-        pos(1.25,.02),pos(1.25,1.252),pos(.76,1.43),pos(-.62,1.43),
-        pos(-1.07,1.34),pos(-1.07,.039)],
+    foot=junction(g,pos(0,.54)+[h],[pos(-.98,.18),pos(1.07,.18),
+        pos(1.25,.02),pos(1.25,1.252),pos(.36,.866),pos(-.84,.886),
+        pos(-1.07,1.009),pos(-1.07,.039)],
         'N124 / GSI 2221 terminus, rail-side landing estimated')
     rows=[section((x,y),(a,b),z,1) for x,y,a,b,z in [
         (352.170,164.831,353.890,165.623,7.339),
@@ -188,40 +188,57 @@ def connect(g):
     yard(entry,2,steps,pin(steps[-1]))
     entry.update(steps=3,source='field: N124 h315 and h000, three lips. Upper landing and extent behind plants estimated')
 
-    # The north steps run *along* the tracks after the short descent.
-    # Angled bottom treads in N135 h000 turn south below the girder.
+    # N124 looks down the top five. The dark diagonal between them
+    # and the N121 flight could also be a seam. Its rise is inferred.
     down=add('railpass:n')
-    # The lip is about 0.71 of the width across the opposite stair
-    # when projected to the same plane (N124, downward view).
-    rows=[stair(d,h-.185*i,.76,-.62) for i,d in enumerate(
-        [1.64,1.85,2.06,2.27,2.48,2.69,2.90],1)]
-    rows.append(section(pos(.78,2.99),pos(-.58,3.68),5.885))
-    rows.append(section(pos(.90,3.02),pos(-.31,4.27),5.885))
-    rows.append(section(pos(1.06,2.98),pos(1.06,4.31),5.885))
-    for i in range(1,17):
-        s=1.06+i*.212
-        rows.append(section(pos(s,2.98),pos(s,4.31),5.885-.185*i,1))
-    rows.extend([section(pos(5.07,3.04),pos(4.52,4.34),2.74,1),
-                 section(pos(5.59,3.55),pos(4.56,4.41),2.55,1),
-                 stair(4.68,2.36,5.81,4.57),stair(4.99,2.36,5.81,4.57,0)])
+    crest=[
+        (.326,.999,-.853,1.037,7.029),(.258,1.211,-.872,1.25,6.876),
+        (.255,1.448,-.837,1.454,6.745),(.243,1.699,-.927,1.711,6.569),
+        (.296,1.929,-.925,1.941,6.403),(.183,1.959,-.821,2.565,6.179)]
+    rows=[section(pos(a,b),pos(x,y),z,1) for a,b,x,y,z in crest]
+    # N121 looking up the central flight. Do not repeat the first
+    # tread along the rail. Its two visible margins bend independently.
+    rows.extend([section(pos(.353,1.976),pos(.394,3.798),5.977,1),
+                 section(pos(.657,1.946),pos(.654,3.794),5.76,1)])
+    for s,n,f,z in [
+        (.953,1.923,3.768,5.538),(1.264,1.929,3.737,5.319),
+        (1.607,1.935,3.747,5.098),(1.947,1.929,3.732,4.88),
+        (2.275,1.947,3.726,4.657),(2.617,1.915,3.749,4.426),
+        (2.975,1.920,3.749,4.212),(3.322,1.925,3.800,4.004),
+        (3.676,1.947,3.824,3.800),(4.036,1.963,3.780,3.606),
+        (4.391,1.969,3.773,3.416),(4.729,2.032,3.784,3.224),
+        (5.048,2.078,3.791,3.049)]:
+        rows.append(section(pos(s,n),pos(s,f),z,1))
+    # N135 looking out. Opposite corners of the first three noses
+    # give the direction of the fan and the axis through the tunnel.
+    rows.extend([section(pos(5.831,2.24),pos(5.25,3.812),2.913,1),
+                 section(pos(6.495,2.807),pos(5.481,3.864),2.791,1),
+                 section(pos(6.952,3.379),pos(5.554,4.079),2.66,1),
+                 stair(4.316,2.66,7.047,5.61,0)])
     foot(down,4,rows,pin(rows[-1]))
-    down['steps']=26
-    down['source']='field: N124 / N121 folded descent and N135 angled treads, levels estimated'
+    down.update(steps=24,source='field: N124 N122 diagonal inferred, N121 15 and N135 3, height estimated')
     tunnel=add('railpass:under',-1)
-    run=[rows[-1]]+[stair(d,2.36,5.81-shift,4.57-shift,0)
-                    for d,shift in [(6,.17),(8,.55),(10,.92),(11.10,1.10)]]
-    tunnel.update(kind='지하도',rows=run,nodes=[pin(run[0]),pin(run[-1])],keep_sections=True,
-                  source='field: N121 N135 N140 under both tracks / invert estimated',estimated=True)
-    # Split the existing north kerb at the opening opposite the crosswalk.
+    run=[rows[-1],stair(10.746,2.66,7.045,5.612,0)]
+    tunnel.update(kind='지하도',rows=run,nodes=[pin(run[0]),pin(run[-1])],
+                  keep_sections=True,bore_height=1.938,
+                  source='field: N121 N135 N140 axis and soffit, scale estimated',estimated=True)
+    # The first tread at the south end touches the tunnel floor.
+    # Above the ten visible lips the camera loses sight of the exit.
+    # The 4.678 m pavement is only 42 mm above the last visible lip.
     avenue=by['road73:rail']
     ring=avenue['junction']
-    ring[2:2]=[pos(3.47,14.506),pos(4.71,14.506)]
+    ring[2:2]=[pos(5.493,14.506),pos(7.17,14.506)]
     avenue['open_sides']=[0,2,4,6]
     by['road88']['mouth']=4
     by['road89:0']['mouth']=6
-    south=junction(g,avenue['rows'][0][:3],ring,'N135 south steps / N166 crossing, rise estimated')
+    south=junction(g,avenue['rows'][0][:3],ring,'N135 south steps / N140 apron estimated')
     up=add('railpass:s')
-    climb=[stair(d,4.678-i*2.318/13,3.47,4.71) for i,d in enumerate(
-        [14.17,13.94,13.71,13.48,13.25,13.02,12.79,12.56,12.33,12.10,11.87,11.64,11.41],1)]
+    climb=[stair(14.196,4.636,5.492,7.166,0)]
+    climb.extend(stair(d,z,w,e) for d,z,w,e in [
+        (13.89,4.439,5.492,7.166),(13.54,4.236,5.492,7.166),
+        (13.186,4.028,5.492,7.166),(12.831,3.82,5.493,7.164),
+        (12.479,3.618,5.497,7.161),(12.142,3.416,5.503,7.154),
+        (11.838,3.222,5.511,7.146),(11.509,3.025,5.524,7.133),
+        (11.225,2.825,5.541,7.117),(10.859,2.66,5.612,7.045)])
     south(up,2,climb+[reverse(run[-1])],pin(run[-1]))
-    up['steps']=13
+    up['steps']=10

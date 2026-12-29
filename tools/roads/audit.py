@@ -245,8 +245,21 @@ def check_school_pause(by,campus):
     print('school rail level span / long tread',round(span,3),round(runs[i],3))
 
 
+def passage_lines(e):
+    rows=np.array(e['rows'])
+    lines={}
+    for label,col in [('west',5),('east',3)]:
+        floor=rows[:,[col,col+1,2]]
+        soffit=floor+[0,0,e['bore_height']]
+        lines[label+'_floor']=floor
+        lines[label+'_ceiling']=soffit
+        for end,k in [('north',0),('south',-1)]:
+            lines[label+'_'+end]=np.array([floor[k],soffit[k]])
+    return lines
+
+
 def check_rail_pass(by,campus):
-    """Keep the 31 uncertain stripes separate from the unambiguous lips."""
+    """Keep ambiguous stripes and the diagonal joint out of the lip count."""
     import csv
     def bank(key,ix):
         return np.asarray(by[key]['rows'])[1:,[ix,ix+1,2]]
@@ -262,21 +275,30 @@ def check_rail_pass(by,campus):
     lower=np.array(by['LN017:1']['rows'])
     assert np.array_equal(lower[-1,:3],r[-1,:3])
     assert .94<np.linalg.norm(lower[-2,:2]-r[-2,:2])<1.05
+    passage=by['railpass:under']
+    assert 1.9<passage['bore_height']<2.05
+    assert by['railpass:n']['rows'][-1][:7]==passage['rows'][0][:7]
+    a=by['railpass:s']['rows'][-1]
+    assert a[:3]+a[5:7]+a[3:5]==passage['rows'][-1][:7]
+    assert not a[7] and by['railpass:s']['rows'][-2][7]
+    check_banks('passage_lines.csv','bore',passage_lines(passage),campus,111,3)
     rows=set()
     with Path(__file__).with_name('candidate_steps.csv').open(encoding='utf8') as f:
         for o in csv.DictReader(f):
-            assert o['edge']=='LN017:0'
+            key=o['edge']
             i=int(o['row'])
-            rows.add(i)
-            cam=campus['pass17',o['view']]
-            upper=np.c_[r[i,3:7].reshape(2,2),[r[i-1,2]]*2]
+            rows.add((key,i))
+            cam=campus['pass17' if key=='LN017:0' else 'bore',o['view']]
+            flight=np.array(by[key]['rows'])
+            assert flight[i,7] and flight[i-1,2]>flight[i,2]
+            upper=np.c_[flight[i,3:7].reshape(2,2),[flight[i-1,2]]*2]
             uv=visible_line(upper,cam[:3],*cam[3:])
             p=np.array([list(map(float,v.split())) for v in o['upper_candidate_px'].split('|')])
             assert len(p)>=3 and np.all((p>=0)&(p<640)) and o['note']
             errors=sh.distance(sh.points(p),sh.LineString(uv))
             assert abs(float(o['median_px'])-np.median(errors))<.0051,o
             assert abs(float(o['max_px'])-max(errors))<.0051,o
-    assert rows==set(range(8,39))
+    assert rows=={('LN017:0',i) for i in range(8,39)}|{('railpass:n',7)}
 
 
 def check_photo_steps(by):
@@ -412,6 +434,7 @@ def check_photo_steps(by):
                 'LN062:gate':'gate-lane','LN073:2':'slope131',
                 'N097-wall':'strip','LN048':'strip',
                 'LN090':'turn85','N085-turn':'turn85',
+                'railpass:n':'bore','railpass:s':'bore',
                 'LN017:0':'pass17','LN017:1':'pass17','railpass:yard':'pass17',
                 'upper-east':'terrace','LN073:0':'rail-step','LN073:1':'rail-step'}.get(key,'north')
         camera=campus.get((region,o['view']))
@@ -445,6 +468,12 @@ def check_photo_steps(by):
                     limit=7 if o in observations else (20 if i==2 else 13)
                 if region=='turn85':
                     limit=(7 if name=='upper_px' else 9) if o in observations else 13
+                if region=='bore':
+                    limit=(7 if name=='upper_px' else 13) if o in observations else 15
+                    if '대응 보류' in o['note']:
+                        assert o in supplements and o['view'] in (
+                            'N121_h270_p-25','N124_h045_p-25','N124_h315_p-25')
+                        limit=33
                 if key in ('N097-wall','LN048'):
                     # N094 has three conflicting sets beside the rail and wall.
                     limit=20 if '16px' in o['note'] else 16

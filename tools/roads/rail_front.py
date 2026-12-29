@@ -25,13 +25,15 @@ def avenue(g):
 
     # Separate measurements of the rail fence and the house line (GSI
     # 2201). The two arcade feeders have very different surveyed mouths.
+    # Keep the complete N140 opening on one junction plane. Move the
+    # internal split along both surveyed kerbs, not the avenue itself.
     first=junction(g,[361.83,145.48,4.678],
-        [[359.76,136.62],[353.86,149.62],[363.91,154.28],[369.98,141.23],
+        [[359.76,136.62],[353.86,149.62],[365.81,155.16],[371.87,142.11],
          [365.60,139.20],[363.142,137.881]],
         'N166 / GSI 2201+2221 / kerb transition estimated')
     west=cut('road73',0,350)
     first(extra('road73:rail'),0,[section((355.78,134.72),(349.76,147.72),4.616),west],node(west))
-    mid=section((365.1,154.83),(371.16,141.78),4.697)
+    mid=section((366.76,155.595),(372.83,142.554),4.708)
     first(by['road88'],2,[mid],node(mid))
     alley=cut('road89:2',1,135.4)
     first(by['road89:0'],4,[section((366.25,137.31),(363.94,136.25),4.673),alley],node(alley))

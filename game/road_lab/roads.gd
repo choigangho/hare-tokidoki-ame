@@ -377,6 +377,18 @@ func make_road(e: Dictionary) -> void:
 				quad(r,right,base(right),base(r),.38)
 
 # Undersides obstruct the body but must never be selected as a floor.
+func make_bore(edge: Dictionary) -> void:
+	var a: Array = edge.rows[0]
+	var b: Array = edge.rows[-1]
+	var l := Vector3(a[3],a[2],-a[4])
+	var r := Vector3(a[5],a[2],-a[6])
+	var end_l := Vector3(b[3],b[2],-b[4])
+	var end_r := Vector3(b[5],b[2],-b[6])
+	var h := Vector3.UP * float(edge.bore_height)
+	quad(l,l+h,end_l+h,end_l,.46)
+	quad(r,r+h,end_r+h,end_r,.42)
+	quad(l+h,r+h,end_r+h,end_l+h,.35)
+
 func make_slab(edge: Dictionary) -> void:
 	var rows: Array = edge.rows
 	var drop := Vector3.DOWN * float(edge.slab_depth)
@@ -439,6 +451,8 @@ func _ready() -> void:
 	for edge in edges:
 		if edge.has("slab_depth"):
 			make_slab(edge)
+		if edge.has("bore_height"):
+			make_bore(edge)
 	for house in data.houses:
 		make_block(house)
 	flush_mesh(2)
