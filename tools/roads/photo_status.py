@@ -71,9 +71,43 @@ def ledger(edges):
             yield (*k,'미기록',0,'','','')
 
 
+def spans(edges):
+    """Chord between successive observed noses in road order, including landings.
+
+    Never span an unmeasured step. For bent landings this is not travel
+    distance. The rise between two tops includes any slope on the tread.
+    """
+    from math import dist
+    from audit import nose_rows
+    primary={(p['edge'],int(p['row'])):p for p in read('photo_steps')}
+    recorded={k for k,i in primary}
+    for edge in edges:
+        if edge['id'] not in recorded:
+            continue
+        key=edge['id']
+        r=nose_rows(edge)
+        def top(i):
+            z=r[i,2]
+            if z<r[i-1,2]:
+                return z+float(primary[key,i]['vertical_fit_m'])
+            return z
+        steps=[i for i,row in enumerate(r) if row[7]]
+        for i,j in zip(steps,steps[1:]):
+            if (key,i) not in primary or (key,j) not in primary:
+                continue
+            lengths=[round(dist(r[i,k:k+2],r[j,k:k+2]),3) for k in (3,5)]
+            yield (key,i,j,*lengths,round(abs(top(j)-top(i)),3),j-i-1,
+                   primary[key,i]['view'],primary[key,j]['view'])
+
+
 if __name__=='__main__':
     with Path(__file__).with_name('roads.json').open(encoding='utf8') as f:
-        entries=list(ledger(json.load(f)['edges']))
+        edges=json.load(f)['edges']
     writer=csv.writer(sys.stdout,lineterminator='\n')
-    writer.writerow(['edge','row','status','primary_toe_px_count','view','other_views','note'])
-    writer.writerows(entries)
+    if sys.argv[1:]==['--spans']:
+        writer.writerow(['edge','row','next_row','left_chord_fit_m','right_chord_fit_m',
+                         'top_difference_fit_m','intermediate_sections','view','next_view'])
+        writer.writerows(spans(edges))
+    else:
+        writer.writerow(['edge','row','status','primary_toe_px_count','view','other_views','note'])
+        writer.writerows(ledger(edges))

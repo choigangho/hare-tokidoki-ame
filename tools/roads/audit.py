@@ -387,7 +387,7 @@ def check_rail_pass(by,campus):
             assert abs(float(o['median_px'])-np.median(errors))<.0051,o
             assert abs(float(o['max_px'])-max(errors))<.0051,o
     assert rows=={('LN017:0',i) for i in range(8,39)}|{('railpass:n',7),('R41',2),
-                                                       ('R41b',9),('LN036',81)}
+                                                       ('R41b',9),('LN036',82)}
 
 
 def check_photo_steps(by):
@@ -397,8 +397,15 @@ def check_photo_steps(by):
         observations=list(csv.DictReader(f))
     ids={(o['edge'],int(o['row'])) for o in observations}
     assert len(ids)==len(observations)
-    from photo_status import ledger
+    from photo_status import ledger,spans
     status=list(ledger(by.values()))
+    intervals={(k,i):(j,l,r,h,n) for k,i,j,l,r,h,n,*_ in spans(by.values())}
+    assert intervals['LN036',22]==(24,.368,1.085,.24,1)
+    for o in observations:
+        k,i=o['edge'],int(o['row'])
+        if o['next_left_m']:
+            assert intervals[k,i]==(i+1,float(o['next_left_m']),float(o['next_right_m']),
+                                     float(o['rise_to_next_m']),0),(k,i)
     assert len(status)==sum(e['steps'] for e in by.values())
     print('candidate steps',sum(row[2]=='후보' for row in status))
     print('occluded / unlogged steps',
@@ -464,6 +471,16 @@ def check_photo_steps(by):
     check_rail_step_banks(by,campus)
     check_rail_lane_banks(by,campus)
     check_depot_banks(by,campus)
+    lookout=by['LN036']
+    banks={}
+    for side,index in [('wall',3),('fence',5)]:
+        seg=[]
+        for i,row in enumerate(lookout['rows'][:58]):
+            if row[7]:
+                seg.append([*row[index:index+2],row[2]+lookout['riser_m'][i]])
+            seg.append([*row[index:index+2],row[2]])
+        banks[side]=np.array(seg)
+    check_banks('lookout_banks.csv','apron36',banks,campus,182,5)
     secondary={(o['edge'],o['view'],int(o['row'])) for o in supplements}
     # The panorama obscures the middle of certain lips. Never draw a
     # line through the blind spot to combine the two pieces.
@@ -4390,12 +4407,13 @@ def check(d):
     assert max(abs(near-[636,546,466,409,362,321,284,251,222,196,170,156,134,120,104]))<7,near
     assert max(abs(far-[270,251,233,218,203,190,177,165,153,142,131,121,108,101,91,83,74]))<6,far
     ridge_path=np.array(east_flight['rows'])
-    # The grade around the lamp and between the short flights has no
-    # other risers. Keep the house and the coast in the photo alignment.
-    for lo,hi,count in [(183.1,184.4,4),(185,188,3),(188,197.3,0)]:
-        rows=ridge_path[(ridge_path[:,1]>=lo)&(ridge_path[:,1]<hi)]
-        assert len(rows)>0 and rows[:,7].sum()==count
-    for x,y in [(136.2,188.0),(134.9,184.6),(139.46,197.29)]:
+    # The diagonal nose at the tree is much closer to the preceding
+    # one on the wall side. Two long sloping shelves separate short runs.
+    assert list(np.flatnonzero(ridge_path[:58,7]))==[6,7,9,10,13,15,16,20,21,22,24,36,37,38]
+    diagonals=np.linalg.norm((ridge_path[24,3:7]-ridge_path[22,3:7]).reshape(2,2),axis=1)
+    assert np.allclose(diagonals,[.37,1.09],atol=.015)
+    assert 2.86<np.linalg.norm(ridge_path[20,:2]-ridge_path[16,:2])<2.97
+    for x,y in [(136.822,192.242),(134.939,188.167),(137.41,195.34)]:
         assert any(panel.covers(sh.Point(x,y)) for panel in bands(east_flight))
     assert base_flight['rows'][-1]==climb['rows'][0]
     assert lower['rows'][-1]==east_flight['rows'][0] and climb['shared_end']
@@ -5837,7 +5855,8 @@ def check(d):
                 if e['id']=='LN023':
                     assert faces[27]==.228 and max(np.delete(faces,27))<=.206
             elif e['id']=='LN036':
-                assert max(faces)<=.19 and max(faces[-30:])<=.161
+                assert faces[38]==.203 and max(np.delete(faces,38))<=.19
+                assert max(faces[-30:])<=.161
             elif e['id']=='R41':
                 assert np.array_equal(faces[2:6],[.143,.166,.172,.146])
                 assert max(faces)<=.172
@@ -6050,6 +6069,9 @@ def check_map_edges(data,cache=None):
         ('N048',42,222,48,228,8.1),
         ('N114',91.30,164.89,97.99,168.45,10.12),
         ('LN036',126,183,140,202,23.3),
+        # Two 2221 versions of the same south boundary. At the level of
+        # the treads this projects behind the N080 fence (see SURVEY.md).
+        ('LN036-house',125.51,176.25,132.05,182.93,9.35),
         ('N098',170,188,174,193,4.8),
         # The old 2221 pair is north of the sheet-metal wall path.
         # N098 h135 has a solid retaining face here, not a third turn.
