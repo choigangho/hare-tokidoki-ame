@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from fit import fk, ry, ap
+from fit import fk, ry, ap, eu
 from take import axes
 from where import WORK, ROOT
 
@@ -31,7 +31,12 @@ def skeleton(rows):
     return fk(x)
 
 
-def joints(tape, who, size):
+def head_basis(pts, rows):
+    """Puppet에서 가슴 회전 뒤에 적용하는 머리의 월드 방향."""
+    return pts["ch"] @ eu(np.asarray(rows)[:, 12:15])
+
+
+def joints(tape, who, size, *, with_facing=False):
     camera = np.array(tape["camera"])
     r, u, f = axes(camera)
     lens = size[1]/2/np.tan(np.deg2rad(camera[:, 6])/2)
@@ -39,9 +44,15 @@ def joints(tape, who, size):
     valid = np.array([bool(a) for a in rows])
     if not valid.any():
         return [{} for _ in rows]
-    pts = skeleton([a for a in rows if a])
+    poses = [a for a in rows if a]
+    pts = skeleton(poses)
+    keys = set(" ".join(CHAINS).split())
+    if with_facing:
+        # 얼굴 앞 방향을 투영한다. 시선 끝은 실측 관절이 아니다.
+        pts["front"] = pts["hd"] + .32 * head_basis(pts, poses)[:, :, 2]
+        keys.add("front")
     out = [{} for _ in rows]
-    for k in set(" ".join(CHAINS).split()):
+    for k in keys:
         v = pts[k] - camera[valid, :3]
         dx, dy, depth = [(v*b[valid]).sum(1) for b in (r, u, f)]
         xy = np.array(size)/2 + np.stack([dx, -dy], 1)*(lens[valid]/depth)[:, None]
@@ -60,10 +71,16 @@ def draw(canvas, xy, color, observed):
             d.line([xy[a], xy[b]], fill="#111521", width=7)
             d.line([xy[a], xy[b]], fill=color, width=3)
     for k, (x, y) in xy.items():
+        if k == "front":
+            continue
         measured = observed.get("pv" if k=="pel" else k) is not None
         radius = 7 if k in ("hd","hL","hR") else 5
         d.ellipse((x-radius,y-radius,x+radius,y+radius), fill=color if measured else "#111521",
                   outline="#111521" if measured else color, width=2)
+    if "front" in xy:
+        d.line([xy["hd"], xy["front"]], fill="#80f491", width=3)
+        x, y = xy["front"]
+        d.polygon([(x,y-5),(x+5,y),(x,y+5),(x-5,y)], fill="#80f491")
 
 
 def review(name):
@@ -74,7 +91,7 @@ def review(name):
     tape = json.loads((folder/"track.json").read_text())
     errors = json.loads((folder/"errors.json").read_text())
     size = tuple(i*2 for i in spec["size"])
-    tracks = [joints(tape, who, size) for who in "nf"]
+    tracks = [joints(tape, who, size, with_facing=True) for who in "nf"]
     font = ImageFont.truetype("DejaVuSans.ttf", 18)
     width, height = size
     out = folder/"bones"
