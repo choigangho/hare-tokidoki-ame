@@ -76,6 +76,18 @@ def connect(g):
     turn['shared_end']=True
     arm(alley,2,east_arm[1:],alley['nodes'][1])
     arm(back,5,south[1:],back['nodes'][0])
+    # Both GSI banks continue past B2423 and B2444 without a recess.
+    # Blend the 19 cm facade clearance across each corner rather than
+    # clipping a single section at the closest vertex.
+    from crossings import sightline
+    def taper(x,corner,span):
+        return max(0.,1-((x-corner)/span)**2)**2
+    for row in alley['rows'][10:25]:
+        row[4]=round(-.93+(row[3]-171.20)*12.98/33.41-.10*taper(row[3],179.3,2.4),3)
+        row[6]=round(-2.89+(row[5]-171.83)*13.10/33.41+.06*taper(row[5],180.2,1.8),3)
+    for row in alley['rows'][2:6]:
+        row[6]=round(row[6]+.176*max(0.,1-(row[5]-172.86)/2)**2,3)
+    sightline(alley['rows'])
     # Retain the covered and open sidewalk as separate walkable routes.
     # Follow the longitudinal grade of the surface the player walks on.
     for key,road,start,end in [('w533075207-0',w,None,p),('w533075210-1:0',t,q,None)]:

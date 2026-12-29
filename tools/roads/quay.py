@@ -180,6 +180,8 @@ def waterfront(g):
     # N346 and N353 look through the junction along the same kerb.
     # Unequal cuts across the road must not steer walkers into the spur.
     from crossings import sightline
+    # N378 h090: the street stays aligned past the pedestrian crossing.
+    sightline(outer['rows'])
     for direction in (back,forward):
         sightline(direction['rows'])
         direction['source']+=' / N346,N353 through alignment'

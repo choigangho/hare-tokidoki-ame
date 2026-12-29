@@ -952,6 +952,18 @@ def check_forest(by):
 
 
 def check_arcade_walk(by):
+    # N378 looks through the crossing, as does the straight GSI
+    # alignment behind the arcade. Test the walk line and both banks.
+    for k in ('road59','road86'):
+        r=np.array(by[k]['rows'])
+        v=np.diff(r[:,:2],axis=0)
+        assert max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(.5)
+    alley=np.array(by['road59']['rows'][1:26])
+    assert min(np.linalg.norm(alley[:,3:5]-alley[:,5:7],axis=1))>1.85
+    for j in (3,5):
+        v=np.diff(alley[:,j:j+2],axis=0)
+        assert max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(4)
+
     turns=[]
     for key in ('road53:2','road55:0','road54','road61','road62'):
         edge=by[key]
