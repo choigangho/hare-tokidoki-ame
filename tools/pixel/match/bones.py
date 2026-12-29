@@ -28,7 +28,7 @@ def skeleton(rows):
         x[:, j:j+3] = ap(ry(x[:, 2]), p[:, j:j+3])
         x[:, j] += x[:, 0]
         x[:, j+2] += x[:, 1]
-    return fk(x)
+    return fk(x, foot_roll=a[:, [41, 44]])
 
 
 def head_basis(pts, rows):

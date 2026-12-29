@@ -17,7 +17,7 @@ def limb(a,b,c,fr,to,pole):
     one=np.linalg.norm(R[a]-R[b]);two=np.linalg.norm(R[b]-R[c]);w=to-fr;L=ln(w);far=np.clip(L,abs(one-two)+.02,one+two-.003);w=w/np.maximum(L,1e-6)
     s=pole-w*(pole*w).sum(-1,keepdims=True);s=s/np.maximum(ln(s),1e-4);c1=np.clip((one**2+far**2-two**2)/(2*one*far),-1,1)
     return fr+w*one*c1+s*one*np.sqrt(np.maximum(0,1-c1**2)),fr+w*far,np.maximum(0,L[...,0]-(one+two-.01))
-def fk(p):
+def fk(p, *, foot_roll=None):
     g=lambda k:p[...,IX[k]]
     z=np.zeros_like(p[...,0]); W=ry(g('yaw')); rot=g('rot'); T=W@eu(np.stack([rot[...,0],z,rot[...,1]],-1))
     o={}; pos=np.stack([g('X'),g('hy'),g('Z')],-1); o['pel']=pos; last='pelvis'; sp=g('sp'); M=T
@@ -33,7 +33,11 @@ def fk(p):
         cl=s3+ap(ch,R['clavicle_'+l]-R['spine_03']); sh=cl+ap(ch@eu(np.stack([z,-push*q,lift*q],-1)),R['upperarm_'+l]-R['clavicle_'+l])
         e,w,ov=limb('upperarm_'+l,'lowerarm_'+l,'hand_'+l,sh,heart+ap(ch,h),ap(ch,g(l+'e'))); o['over'].append(ov)
         o['s'+U]=sh;o['e'+U]=e;o['h'+U]=w+.07*(w-e)/np.maximum(ln(w-e),1e-4)
-        t=g(l+'t'); tw=W@eu(np.stack([t[...,0],t[...,1],z],-1)); an=R['foot_'+l]*np.array([0,1,1]); foot=g(l+'f')
+        t=g(l+'t')
+        # 기존 40개 변수로 풀 때는 발의 세 번째 축이 0이다. 재생본은 세 축을 모두 쓴다.
+        roll = z if foot_roll is None else foot_roll[..., 0 if l == 'l' else 1]
+        tw=W@eu(np.stack([t[...,0],t[...,1],roll],-1))
+        an=R['foot_'+l]*np.array([0,1,1]); foot=g(l+'f')
         th=o['pel']+ap(T,R['thigh_'+l]-R['pelvis']); k,a,ov=limb('thigh_'+l,'calf_'+l,'foot_'+l,th,foot+ap(tw,an),ap(T,g(l+'k'))); o['over'].append(ov)
         o['k'+U]=k;o['a'+U]=a;o['t'+U]=a+ap(tw,R['ball_'+l]*np.array([0,1,1])-an+np.array([0,0,.05])); o['hip'+U]=th
     return o

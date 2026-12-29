@@ -51,6 +51,21 @@ def indices(spans):
     return [i for a, b in spans for i in range(a, b + 1)]
 
 
+def validate_hands(track, count):
+    if len(track) != count:
+        raise ValueError("손 자세 프레임 수")
+    for i, row in enumerate(track):
+        if row == []:
+            continue
+        if len(row) != 16 or not all(map(math.isfinite, row)):
+            raise ValueError(f"{i} 손 자세 수치")
+        for side in (0, 8):
+            if any(abs(x) > limit for x, limit in zip(row[side:side+3], (90, 65, 35))):
+                raise ValueError(f"{i} 아래팔 또는 손목 각도")
+            if not all(0 <= x <= 1 for x in row[side+3:side+8]):
+                raise ValueError(f"{i} 손가락 굽힘")
+
+
 def validate(code, tape):
     if code not in PRIMARY or tape["source"] != indices(PRIMARY[code]):
         raise ValueError("판독하지 않은 인물 또는 구간")
@@ -59,6 +74,8 @@ def validate(code, tape):
         raise ValueError("원본 컷과 일치하지 않음")
     if not 0 < tape["fps"] < math.inf:
         raise ValueError("재생 속도 오류")
+    if "hands" in tape:
+        validate_hands(tape["hands"], len(src))
     if "index" in tape:
         weights = tape["index"]
         if len(weights) != len(src) or not all(0 <= v <= 1 for v in weights):
@@ -83,8 +100,9 @@ def export():
     for code in PRIMARY:
         raw = json.loads((WORK / "motion" / f"{code}.json").read_text())
         tape = {key: raw[key] for key in ("fps", "size", "source", "cuts", "camera", "n", "f")}
-        if "index" in raw:
-            tape["index"] = raw["index"]
+        for key in ("index", "hands"):
+            if key in raw:
+                tape[key] = raw[key]
         validate(code, tape)
         text = json.dumps(tape, allow_nan=False, separators=(",", ":"))
         prepared[path(code)] = text.replace("],[", "],\n[") + "\n"

@@ -45,12 +45,7 @@ func run() -> void:
 			var row: Array = tape["n" if j==0 else "f"][i]
 			actor.visible = not row.is_empty()
 			if not actor.visible: continue
-			actor.position = Vector3(row[0],0.,row[1])
-			actor.rotation.y = row[2]
-			actor.puppet.pose = PackedFloat32Array(row.slice(3))
-			actor.puppet.tick(dt)
-			if j == 0 and tape.has("index") and tape.index[i] > 0.:
-				point_up(actor.puppet, tape.index[i])
+			pose_actor(actor, tape, i, j, dt)
 		actors[0].apron.visible = actors[0].visible
 		if actors[0].visible:
 			if i==0 or i in tape.get("cuts",[]):
@@ -74,8 +69,20 @@ func run() -> void:
 	if is_instance_valid(puppet.source): puppet.source.free()
 	quit()
 
+# 화면 재생과 관절 추출에서 같은 순서로 자세를 푼다. 숨긴 인물은 호출 전에 건너뛴다.
+static func pose_actor(actor: Node3D, tape: Dictionary, i: int, j: int, dt: float) -> void:
+	var row: Array = tape["n" if j == 0 else "f"][i]
+	actor.position = Vector3(row[0],0.,row[1])
+	actor.rotation.y = row[2]
+	actor.puppet.pose = PackedFloat32Array(row.slice(3))
+	actor.puppet.tick(dt)
+	if j == 0 and tape.has("hands") and not tape.hands[i].is_empty():
+		pose_hands(actor.puppet, tape.hands[i])
+	if j == 0 and tape.has("index") and tape.index[i] > 0.:
+		point_up(actor.puppet, tape.index[i])
+
 # 시험 재생에서만 오른손 검지를 편다. 손 전체의 기존 쥐기 값은 유지한다.
-func point_up(puppet: Node3D, amount: float) -> void:
+static func point_up(puppet: Node3D, amount: float) -> void:
 	var sk: Skeleton3D = puppet.skeleton
 	var hand: int = puppet.bone.hand_r
 	var first: int = puppet.bone.index_01_r
@@ -89,3 +96,29 @@ func point_up(puppet: Node3D, amount: float) -> void:
 	var pose := sk.get_bone_global_pose(hand)
 	pose.basis = Basis(delta) * pose.basis
 	sk.set_bone_global_pose(hand, pose)
+
+# hands의 각 행은 좌우 순서다. 아래팔 안쪽 돌림, 손바닥 쪽 굽힘, 엄지 쪽
+# 기울기(도), 엄지부터 새끼까지의 굽힘(0~1)을 IK 다음에 적용한다.
+# 매 프레임 기준 자세에서 다시 계산한다. 마디 중심을 옮기는 보정은 하지 않는다.
+static func pose_hands(puppet: Node3D, row: Array) -> void:
+	var sk: Skeleton3D = puppet.skeleton
+	for side in 2:
+		var suffix := "_l" if side == 0 else "_r"
+		var mirror := 1.0 if side == 0 else -1.0
+		var j := side * 8
+		var fore: int = puppet.bone["lowerarm" + suffix]
+		var hand: int = puppet.bone["hand" + suffix]
+		var axis := sk.get_bone_rest(hand).origin.normalized()
+		var twist := Quaternion(axis, mirror * deg_to_rad(row[j]))
+		sk.set_bone_pose_rotation(fore, sk.get_bone_pose_rotation(fore) * twist)
+		var bend := Quaternion(Vector3.BACK, -mirror * deg_to_rad(row[j + 1]))
+		var tilt := Quaternion(Vector3.RIGHT, deg_to_rad(row[j + 2]))
+		sk.set_bone_pose_rotation(hand, sk.get_bone_pose_rotation(hand) * bend * tilt)
+		for digit in 5:
+			var name: String = ["thumb", "index", "middle", "ring", "pinky"][digit]
+			var curl := clampf(row[j + 3 + digit], 0.0, 1.0)
+			var angles := Vector3(0.42, 0.56, 0.46) if digit == 0 else Vector3(1.31, 1.67, 1.05)
+			for joint in 3:
+				var id: int = puppet.bone["%s_0%d%s" % [name, joint + 1, suffix]]
+				var rest := sk.get_bone_rest(id).basis.get_rotation_quaternion()
+				sk.set_bone_pose_rotation(id, rest * Quaternion(Vector3.RIGHT, angles[joint] * curl))
