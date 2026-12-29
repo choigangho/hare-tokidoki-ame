@@ -55,7 +55,16 @@
 ## 상점가를 둘러싼 마을 뼈대
 
 - `Village.gd` 가 상점가 밖의 땅·길·계단·바다·숲과 집 261채를 놓는다. 길과 높낮이, 집 자리는 본편 마을에서 가져왔고, 집은 아직 단순한 덩어리다.
-- 땅 자료는 커서 저장소에 없다. 공유 폴더 `pixel_street/뼈대_자료/` 의 세 파일(`village.bin`, `village_walk.bin`, `village_trees.json`)을 `art/` 에 넣으면 된다. 다시 만들 때는 `tools/pixel/town_bake.py` 첫머리의 차례를 따른다. `draw.py` 는 이 세 파일을 지우지 않는다. 자료가 없거나 `--no-village` 로 켜면 상점가만 나온다.
+- 땅 자료는 커서 저장소에 없다. 공유 폴더 `pixel_street/뼈대_자료/` 의 네 파일(`village.bin`, `village_walk.bin`, `village_map.png`, `village_trees.json`)을 `art/` 에 넣으면 된다. 다시 만들 때는 `tools/pixel/town_bake.py` 첫머리의 차례를 따른다. `draw.py` 는 이 네 파일을 지우지 않는다. 자료가 없거나 `--no-village` 로 켜면 상점가만 나온다.
 - **집을 하나씩 진짜로 바꾸기**: `homes/집이름.gd` 를 두고 `build(village, spec)` 를 쓰면 그 덩어리 대신 선다. 집 이름은 본편과 같고, 켜 둔 게임에서 T 를 누르면 집 위에 뜬다.
 - 상점가가 스스로 까는 바닥은 `town_bake.py` 의 `FLOOR`, 상점가 집이 서는 자리는 `SHOPS` 다. 거리의 골목을 옮기면 두 줄도 맞추고 다시 굽는다.
 - 걸어 보기: `shoot.py walk village up`(비탈 위), `west`, `east`, `sea`. 한 길을 갔다가 돌아온다. `--only=Tea` 를 붙이면 가게를 하나만 켜서 가볍다.
+- 땅의 마무리는 `tools/pixel/town_trim.py` 가 한다. 재료(풀·아스팔트·시멘트)는 세모가 아니라 지도 `village_map.png` 로 고르고, 길턱은 `land.gdshader` 가 그 경계를 따라 긋는다. 계단의 디딤면은 지도의 투명도로 밝히고 챌면은 `treads()` 가 따로 골라 그늘지게 한다. 담 앞으로 삐져나온 비탈과 꺼진 길바닥도 여기서 고친다.
+- 난간·전봇대·전선·흰 선 자리는 `village_gear.json` 에 있고 `Village.gd` 의 `gear()` 가 세운다. 다시 구우면 덮어쓴다.
+- 학교 운동장의 선과 놀이기구는 `Yard.gd` 가 놓는다. 물건을 옮기면 `town_trim.py` 의 `YARD_BLOCKS`(걷지 못하는 자리)도 고쳐 다시 굽는다.
+
+### 진짜로 지은 집
+
+- `homes/B2396.gd`(그림은 `tools/pixel/own/white.py`): 육교를 건너 처음 만나는 흰 벽 기와집. 둥근 막돌 석축 위에 하늘빛 바랜 담을 두르고, 지붕 얹은 대문 안의 돌계단으로 마당에 오른다. 방은 `homes/B2396_room.gd` 이고 `Shop.gd` 를 이어받아 가게와 똑같이 걷고 켜고 꺼진다. 현관, 마루, 다다미방, 툇마루가 이어지고 유리문 너머로 상점가 지붕과 바다가 보인다.
+- 집의 바탕은 `homes/Home.gd`(벽·창·기와를 세우는 손), 방의 바탕은 `homes/Room.gd` 다. `homes/later/` 에는 짓다 멈춘 서예 교실(B2482, 그림은 `own/sumi.py`)이 있다. 이으려면 두 파일을 `homes/` 로 옮기고 `town_bake.py` 의 `LOTS` 주석을 풀어 다시 굽는다. 집 안으로 드는 길이 아직 막혀 있다.
+- 다음 집도 첫 집을 본으로 삼는다. 땅을 스스로 까는 집은 `town_bake.py` 의 `LOTS` 에 터를 적고 다시 굽는다. 방의 `WAY` 에 드나드는 길을 적으면 `shoot.py walk homes --only=Tea` 가 걸어 본다.
