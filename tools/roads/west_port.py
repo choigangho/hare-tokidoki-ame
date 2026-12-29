@@ -48,15 +48,22 @@ def _drain_turn(rows):
 def fit(g,nodes):
     by={e['id']:e for e in g.edges}
     if 'road31' not in by:return
-    # Only the lower 13 lips were measured. The bend pass adds
-    # sections to the upper ramp, so index faces after that pass.
+    # The pass above the stair adds sections. Bind cuts to their
+    # physical rows after that pass, counting from the foot.
     stair=by['LN011:1']
     rows=stair['rows']
     faces=stair.pop('port_faces')
-    assert len(faces)==13 and all(r[7] for r in rows[-14:-1])
+    first=len(rows)-len(faces)-1
+    assert len(faces)==15 and all(r[7] for r in rows[first:-1])
     stair['riser_m']=[round(abs(r[2]-rows[i-1][2]),3) if r[7] else 0
-                      for i,r in enumerate(rows[:-14])]+faces+[0]
-    stair['source']+=' / N276 projected lip heights estimated'
+                      for i,r in enumerate(rows[:first])]+[h for h,_ in faces]+[0]
+    stair['nose_cuts']={str(i):pts for i,(_,pts) in enumerate(faces,first)}
+    # The west end dies into the asphalt. These are heights BELOW
+    # the last lip, which falls away to a more exposed eastern end.
+    stair['side_heights']=[[r[2],r[2]] for r in rows]
+    stair['side_heights'][-2]=[31.312,31.436]
+    stair['flush_end']=True
+    stair['source']+=' / N276 projected lip heights and west toe estimated'
     west,drop,lane,link,toe,lower=[by[k] for k in
         ('road29:0','road31','road32:1','join12','road32:0','road33')]
     # A single GSI polyline descends, turns across the closed end and
@@ -120,22 +127,25 @@ def fit(g,nodes):
 
     # Preserve the diagonal final tread. A short apron follows that
     # edge before it opens into the lane behind the sheet metal fence.
-    foot=link['rows'][0]
-    ring=[[63.67,80.34],[63.65,81.73],[63.83,82.00],[65.13,81.26],
-          [66.12,80.96],[65.34,79.76],[65.02,79.79]]
+    # Keep the end of the splayed sill off the gutter. The bend
+    # pass recentres end sections, so reattach its measured diagonal.
+    foot=s([64.716,80.858],[63.640,81.772],31.422)
+    stair['rows'][-1]=foot
+    ring=[[63.67,80.34],[63.65,81.73],foot[5:7],foot[3:5],
+          [64.99,81.085],[65.36,81.157],[66.12,80.96],[65.34,79.76],[65.02,79.79]]
     arm=junction(g,nodes[lane['nodes'][0]],ring,
-                 'N276 N281 / GSI 2201 / port_steps / drain and levels estimated',[0,2,4])
+                 'N276 N281 / GSI 2201 / lower sills / drain and levels estimated',[0,2,6])
     arm(lane,0,[s([63.18,80.26],[63.27,81.70],31.464),
                 s([62.76,80.45],[62.94,81.79],31.505)]+lane['rows'][15:],lane['nodes'][1])
     lane['rows'][1:-2]=list(_drain_turn(lane['rows']))
     lane['source']+=" / N276 h270 projected stone toe and drain, crest estimated"
-    cap(nodes,link,ring,2,[foot])
+    cap(nodes,link,ring,2,[])
     # Spread the old 24.5 cm drop over the turn visible in N281.
     seam=toe['rows'][0]
     relocate(g,nodes,toe['nodes'][0],[65.98,80.13,31.335])
     seam[:3]=nodes[toe['nodes'][0]]
     lower['rows'][0][:3]=seam[:3]
-    cap(nodes,toe,ring,4,[seam])
+    cap(nodes,toe,ring,6,[seam])
     for r in lower['rows'][1:9]:
         r[2]=round(r[2]+.158*max(0,(r[1]-78.52)/1.61),3)
     lower.update(keep_sections=True,source='field: N281 / GSI 2201 / slope estimated',estimated=True)

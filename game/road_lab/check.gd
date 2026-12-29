@@ -22,6 +22,11 @@ func check_lips(edge: Dictionary) -> int:
 				var target := float(a[2] if side<0 else b[2])
 				if side<0 and edge.has("riser_m"):
 					target = move_toward(b[2],a[2],edge.riser_m[i])
+				if side>0 and edge.has("side_heights"):
+					var span := Vector2(b[5]-b[3],b[6]-b[4])
+					var offset := Vector2(xy[0]-b[3],xy[1]-b[4])
+					var levels: Array = edge.side_heights[i]
+					target = lerpf(levels[0],levels[1],offset.dot(span)/span.length_squared())
 				if hit.is_empty() or absf(hit.position.y-target)>.015:
 					print("LIP FAILURE ",edge.id," ",key," ",xy," ",side)
 					failures += 1
@@ -141,11 +146,23 @@ func run() -> void:
 				arms.append(e)
 			elif e.nodes[1] == owner.nodes[0] and e.has("end_mouth"):
 				# Approach the second junction looking out along the same link.
+				var link_in: Dictionary = e
+				if e.rows.size()==2:
+					# N276. The apron now reaches the stair. Include the
+					# actual two stone sills before turning off either way.
+					for flight in lab.edges:
+						if flight.nodes[1] == e.nodes[0] and flight.rows[-1] == e.rows[0]:
+							link_in = flight.duplicate(true)
+							link_in.rows.append(e.rows[-1])
+							if link_in.has("side_heights"):
+								link_in.side_heights.append([e.rows[-1][2],e.rows[-1][2]])
+							break
+					assert(link_in.rows.size() >= 4)
 				var reversed_rows := []
 				for j in range(1,4):
-					var r: Array = e.rows[-j]
+					var r: Array = link_in.rows[-j]
 					reversed_rows.append([r[0],r[1],r[2],r[5],r[6],r[3],r[4],0,r[8]])
-				arms.append({"id": e.id, "rows": reversed_rows, "reverse_link": e})
+				arms.append({"id": e.id, "rows": reversed_rows, "reverse_link": link_in})
 		if arms.size() != owner.open_sides.size():
 			fails += 1
 		for a in arms:

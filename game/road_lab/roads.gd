@@ -109,22 +109,35 @@ func cut_section(row: Array, cuts: Array, height: float) -> PackedVector3Array:
 	section.append(Vector3(row[5],height,-row[6]))
 	return section
 
+func cut_base(e: Dictionary, i: int) -> PackedVector3Array:
+	var row: Array = e.rows[i]
+	var edge := cut_section(row,e.nose_cuts.get(str(i),[]),row[2])
+	if e.has("side_heights"):
+		# The lower pavement can bury one end of a descending lip.
+		var sides: Array = e.side_heights[i]
+		var origin := edge[0]
+		var span := edge[-1]-origin
+		for j in edge.size():
+			var ratio := (edge[j]-origin).dot(span)/span.length_squared()
+			edge[j].y = lerpf(sides[0],sides[1],ratio)
+	return edge
+
 func cut_tread(e: Dictionary, i: int) -> void:
 	var a: Array = e.rows[i-1]
 	var b: Array = e.rows[i]
-	var rim := cut_section(a,e.nose_cuts.get(str(i-1),[]),a[2])
+	var rim := cut_base(e,i-1)
 	var toe := float(a[2] if b[7] else b[2])
 	if e.has("riser_m"):
 		toe = move_toward(b[2],a[2],e.riser_m[i])
-	var front := cut_section(b,e.nose_cuts.get(str(i),[]),toe)
+	var lower := cut_base(e,i)
+	var front := cut_section(b,e.nose_cuts.get(str(i),[]),toe) if b[7] else lower
 	var shade := .64
 	if b[7]:
 		shade = .69 if i%2 else .63
-		var rise := Vector3.UP * float(b[2]-toe)
 		for j in range(1,front.size()):
 			var u := front[j-1]
 			var v := front[j]
-			quad(u,v,v+rise,u+rise,.39 if i%2 else .34)
+			quad(u,v,lower[j],lower[j-1],.39 if i%2 else .34)
 	for j in [0,-1]:
 		quad(rim[j],front[j],base(front[j]),base(rim[j]),.38)
 	# A polygon ear on just one rim makes a horizontal shelf in a sloped

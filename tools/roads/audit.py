@@ -45,7 +45,10 @@ def check_photo_steps(by):
           len(ids),sum(bool(o['lower_px']) for o in observations),
           sum(bool(o['lower_px']) and '|' not in o['lower_px'] for o in observations),
           int(sum(e['steps'] for e in by.values()))-len(ids))
-    poses={'N171_h000_p-25':((126.49,134.8,42.572),334,-27.5709,9),
+    poses={'N276_h090_p-25':((64.38,81.16,33.05),-43.5,-25,6),
+           'N276_h135_p-25':((64.38,81.16,33.05),1.5,-25,11),
+           'N281_h180_p-25':((65.6918,79.232,32.6889),342.3402,-25,14),
+           'N171_h000_p-25':((126.49,134.8,42.572),334,-27.5709,9),
            'N167_h045_p-25':((124.7051,137.2307,43.1126),-24.0956,-24.3323,8),
            'N167_h180_p-25':((124.7051,137.2307,43.1126),110.9044,-26.7184,10),
            'N178_h180_p-25':((123.698,132.632,42.24),128,-25,3),
@@ -78,7 +81,9 @@ def check_photo_steps(by):
         supplements=list(csv.DictReader(f))
     secondary={(o['edge'],o['view'],int(o['row'])) for o in supplements}
     assert len(secondary)==len(supplements)
-    for key,view,first,end in [('bank171:steps','N167_h180_p-25',2,8),
+    for key,view,first,end in [('LN011:1','N276_h090_p-25',59,61),
+                               ('LN011:1','N281_h180_p-25',49,59),
+                               ('bank171:steps','N167_h180_p-25',2,8),
                                ('LN134','N171_h000_p-25',4,19),
                                ('LN136','N240_h270_p-25',106,112),
                                ('LN136','N249_h045_p-25',111,114),
@@ -115,7 +120,23 @@ def check_photo_steps(by):
                   'N249_h000_p-25':.37367,'N046_h225_p+00':-.81359,'N046_h270_p+00':-.54365}.get(o['view'],0)
             if edge.get('nose_cuts',{}).get(str(i)):
                 trace=lip_points(edge,i)
-                u,v=photo_pixels(np.c_[trace,[z]*len(trace)],eye,bearing,pitch,roll=roll).T
+                heights=np.full(len(trace),z)
+                if name=='lower_px' and delta[i]<0 and 'side_heights' in edge:
+                    a,b=edge['side_heights'][i]
+                    span=np.subtract(trace[-1],trace[0])
+                    heights=a+(b-a)*((np.array(trace)-trace[0])@span)/(span@span)
+                u,v=photo_pixels(np.c_[trace,heights],eye,bearing,pitch,roll=roll).T
+                if key=='LN011:1':
+                    # The apron is almost parallel to the N276 h090
+                    # sightline. Compare finite segments, including ends.
+                    errors=sh.distance(sh.points(p),sh.LineString(np.c_[u,v]))
+                    if i==60 and name=='lower_px' and o['view'].startswith('N276'):
+                        # Diagonal repair seam and occluded west toe.
+                        # Do not fit this line as a second riser.
+                        assert max(errors)<18
+                    else:
+                        assert np.median(errors)<7 and max(errors)<tolerance,(key,i,name,errors)
+                    continue
                 if u[-1]<u[0]:u,v=u[::-1],v[::-1]
                 assert min(np.diff(u))>0
                 error=p[:,1]-np.interp(p[:,0],u,v)
@@ -1133,19 +1154,19 @@ def check_forest(by):
     # overlapping ribbons. At the other end both spur margins narrow.
     assert by['LN011:1']['rows'][-1]==by['join12']['rows'][0]
     stair=by['LN011:1']
-    lower=np.array(stair['rows'][-15:-1])
-    lips=np.array(stair['riser_m'][-14:-1])
-    # In the descending strip each row stores the base of its lip.
-    # Compare the projected top AND base rather than just step pitch.
-    theta=np.radians(1.5)
-    for i,y0,y1 in [(-9,345,354),(-8,361,370),(-7,378,389),
-                    (-6,410,428),(-5,445,463),(-4,494,514),(-3,587,615)]:
-        r=stair['rows'][i]
-        depth=(r[5]-64.38)*np.sin(theta)+(r[6]-81.16)*np.cos(theta)
-        z=r[2]+np.array([stair['riser_m'][i],0])
-        assert max(abs(320*(1+(33.05-z)/depth)-[y0,y1]))<8
+    lower=np.array(stair['rows'][-17:-1])
+    lips=np.array(stair['riser_m'][-16:-1])
+    # All fifteen lips are checked in original, pitched frames above.
+    # Remove the drops to check the grade independent of riser heights.
+    assert len(lips)==15 and np.all(lower[1:,7])
     lower[1:,2]+=np.cumsum(lips)
     assert max(ramp_grades(lower))<.30
+    assert stair['side_heights'][-1]==2*[by['join12']['rows'][0][2]]
+    assert stair['flush_end']
+    a,b=stair['side_heights'][-2]
+    z=stair['rows'][-2][2]+lips[-1]
+    assert .13<z-a<.17 and 0<z-b<.04
+    assert len(by['join12']['rows'])==2 and by['join12']['shared_end']
     # Same eye as the stair. At photo bearing 270 the stone toe and
     # drain can be read separately until the scooter hides the left edge.
     turn=np.asarray(by['road32:1']['rows'])
@@ -3246,7 +3267,12 @@ def check_nose_spacing(edges):
         if 'elbows' in edge:
             parts.insert(1,np.asarray(edge['elbows'])[mask])
         if 'nose_cuts' in edge:
-            assert not {'elbows','paved_strip','tracks','side_heights'} & edge.keys()
+            assert not {'elbows','paved_strip','tracks'} & edge.keys()
+            if 'side_heights' in edge:
+                # A sloped toe can only modify an actual descending
+                # face or the shared exit, never the tread above.
+                assert edge['id']=='LN011:1'
+                assert np.all(np.asarray(edge['side_heights'][:-2])==rows[:-2,2:3])
             for k in edge['nose_cuts']:
                 assert mask[int(k)]
             lines=np.array([sh.LineString(lip_points(edge,i)) for i in np.flatnonzero(mask)])
@@ -3255,6 +3281,11 @@ def check_nose_spacing(edges):
             if edge['id']=='bank171:steps':
                 # The chipped wall end and last shallow lip pinch in.
                 assert np.all(spacing>[.17,.24,.20,.21,.14])
+            elif edge['id']=='LN011:1':
+                # Two shallow stone sills in front of the first broad
+                # tread. Check their tapered ends as well as the flight.
+                assert spacing[-1]>.08 and min(spacing[:-1])>.13
+                assert np.all(spacing[-6:-1]>.19)
             elif edge['id']=='LN134':
                 # Fourth and fifth visible noses meet the wall on a bias.
                 assert spacing[3]>.165 and min(np.delete(spacing,3))>.18
@@ -3817,8 +3848,8 @@ def check(d):
     path=sh.union_all(woods)
     assert path.geom_type=='Polygon' and not path.interiors
     assert abs(sum(sh.area(woods))-path.area)<1e-6
-    port=np.array(by_id['LN011:1']['rows'])[-14:-1]
-    assert port[:,7].sum()==13 and port[-1,6]-port[-1,4]>.7
+    port=np.array(by_id['LN011:1']['rows'])[-16:-1]
+    assert port[:,7].sum()==15 and port[-1,6]-port[-1,4]>.7
     approach=by_id['road15:school']
     bend=by_id['road15:3']
     assert 'road15:1' not in by_id and 'road15:2' not in by_id
