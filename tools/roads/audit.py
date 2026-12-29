@@ -194,6 +194,26 @@ def trace_rim(by,node,side,start,finish):
         return
 
 
+def check_candidates(by):
+    """These are short visible traces, not independently measured risers."""
+    import csv
+    seen=set()
+    with Path(__file__).with_name('photo_candidates.csv').open(encoding='utf8') as f:
+        for obs in csv.DictReader(f):
+            key=(obs['edge'],obs['view'],int(obs['trace']))
+            assert key not in seen and key[0] in by and obs['note']
+            seen.add(key)
+            assert obs['classification'] in ('possible_nose','uncertain','joint','shadow')
+            assert bool(obs['other_view'])==bool(obs['other_px'])
+            for col in ('px','other_px'):
+                if col=='other_px' and not obs[col]:continue
+                pixels=np.array([list(map(float,v.split())) for v in obs[col].split('|')])
+                assert len(pixels)>=2 and pixels.shape[1]==2 and np.all((pixels>=0)&(pixels<640))
+            assert float(obs['plane_span_m'])>0
+    assert {i for e,_,i in seen if e=='LN011:ridge'}==set(range(1,12))
+    print('unassigned traces, excluded from step count',len(seen))
+
+
 def check_photo_edges(by):
     """Distances to the projected banks, in the order the camera sees them."""
     import csv
@@ -3269,6 +3289,7 @@ def check(d):
     by_id={e['id']:e for e in roads}
     check_photo_steps(by_id)
     check_slope(by_id)
+    check_candidates(by_id)
     check_photo_edges(by_id)
     check_bank_views(by_id)
     check_arcade_walk(by_id)

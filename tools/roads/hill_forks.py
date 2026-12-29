@@ -148,38 +148,57 @@ def gate(g,nodes):
     if 'LN011:ridge' not in by:return
     climb,down,west=[by[k] for k in ('LN013','LN011:ridge','LN012')]
     src='N197 h000/045 + N191 h315 + N185 h180 / lips and landing estimated'
-    ring=[[78.19,122.92],[78.87,121.85],[78.64,121.75],
-          [78.52,121.60],[77.34,121.69],[77.18,121.73],
-          [77.06,121.80],[77.67,123.20],[77.88,123.09]]
+    # Keep the surveyed uphill mouth. The glass-block frontage and
+    # the low roof do not meet at the old rectangular junction.
+    relocate(g,nodes,climb['nodes'][0],[78.267,122.262,44.686])
+    ring=[[78.19,122.92],[78.87,121.85],[79.06,121.747],
+          [79.21,121.61],[77.979,121.655],[77.801,121.802],
+          [77.640,121.844],[77.849,123.443],[77.993,123.119]]
     arm=junction(g,nodes[climb['nodes'][0]],ring,src,[0,3,6])
-    # The roof side of the west approach swings out first. Keep the
-    # widening towards the old GSI edge instead of a notch at the corner.
-    tail=[s([76.80,121.77],[77.49,123.40],44.64),
-          s([76.50,121.74],[77.27,123.58],44.61),
-          s([76.22,121.78],[77.09,123.73],44.58),
-          s([75.91,121.85],[76.82,123.92],44.54),
-          s([75.47,122.00],[76.40,124.16],44.48)]
-    arm(west,6,tail+west['rows'][12:],west['nodes'][1])
-    set_rows(west,west['rows'],'N191 h180 / summit.LOWER + GSI 2221 / inside bend estimated')
-    # From the gate the pavement descends past the glass blocks before
-    # reaching the stairs below. Keep the reverse view open at the bend.
-    tail=[s([78.56,121.36],[77.39,121.32],44.62),
-          s([78.60,120.98],[77.39,121.02],44.53),
-          s([78.62,120.54],[77.36,120.68],44.45),
-          s([78.58,120.03],[77.31,120.31],44.34),
-          s([78.48,119.53],[77.21,119.86],44.25),
-          s([78.34,119.10],[77.08,119.51],44.10),
-          s([78.21,118.71],[76.93,119.18],43.94,1),
-          s([78.08,118.35],[76.76,118.85],43.78,1),
-          s([77.96,117.98],[76.60,118.54],43.62,1),
-          s([77.82,117.59],[76.42,118.25],43.46,1),
-          s([77.64,117.17],[76.23,117.96],43.30,1)]
-    # The lane_net centre runs west of both midpoint traces, then
-    # doubles back at the ridge link. Follow the actual stair centre.
-    for row in down['rows'][17:-4]:
+    # N191 h180. The shadow of the sheet roof is separate from the
+    # pavement, which runs obliquely away from the left corner.
+    tail=[s([77.46,122.059],[77.65,123.638],44.694),
+          s([77.21,122.333],[77.35,123.923],44.701),
+          s([76.92,122.602],[77.04,124.203],44.706),
+          s([76.57,122.901],[76.70,124.479],44.709),
+          s([76.17,123.206],[76.33,124.761],44.674),
+          s([75.72,123.455],[75.91,124.953],44.603),
+          s([75.31,123.548],[75.54,125.073],44.489),
+          s([74.89,123.540],[75.23,125.139],44.373),
+          s([74.48,123.512],[74.968,125.182],44.290),
+          s([74.034,123.486],[74.723,125.255],44.209),
+          s([73.535,123.468],[74.516,125.361],44.095)]
+    arm(west,6,tail+west['rows'][17:],west['nodes'][1])
+    set_rows(west,west['rows'],'N191 h180 / roof and drain; hidden inside bend estimated')
+    # N197 h180 and N191 h090. Keep the seams of the repair out of
+    # the count. The dark flight beyond the pole is not resolved.
+    tail=[s([79.181,121.318],[77.864,121.407],44.62),
+          s([79.060,120.994],[77.682,121.130],44.559),
+          s([78.864,120.569],[77.492,120.815],44.474),
+          s([78.565,120.107],[77.273,120.437],44.377),
+          s([78.258,119.647],[77.065,120.033],44.228),
+          s([77.996,119.216],[76.829,119.624],44.067),
+          s([77.790,118.913],[76.700,119.323],43.919,1),
+          s([77.580,118.573],[76.514,119.041],43.782,1),
+          s([77.404,118.307],[76.322,118.821],43.644,1),
+          s([77.209,118.023],[76.149,118.582],43.506,1),
+          s([77.009,117.750],[75.966,118.351],43.364,1),
+          s([76.789,117.435],[75.729,118.052],43.203,1),
+          s([76.519,117.093],[75.437,117.731],43.036,1),
+          s([76.254,116.710],[75.158,117.420],42.862,1),
+          s([76.017,116.305],[74.945,117.023],42.686,1),
+          s([75.840,115.883],[74.788,116.587],42.510,1),
+          s([75.712,115.466],[74.658,116.174],42.333,1),
+          s([75.627,115.073],[74.527,115.784],42.171,1),
+          s([75.547,114.702],[74.399,115.428],42.009,1),
+          s([75.463,114.344],[74.284,115.082],41.847,1),
+          s([75.372,113.970],[74.151,114.736],41.686,1),
+          s([75.274,113.579],[74.016,114.366],41.525,1),
+          s([75.148,113.164],[73.880,113.972],41.366,1)]
+    for row in down['rows'][29:-4]:
         tail.append(s(row[3:5],row[5:7],row[2],row[7]))
     arm(down,3,tail+down['rows'][-4:],down['nodes'][1])
-    set_rows(down,down['rows'],'N191 h090 + N197 h225 / lane_net + ridge_link / glass wall end estimated')
+    set_rows(down,down['rows'],'N191 h090 + N197 h180 / visible banks; lower risers, walls and pole estimated')
     # Five compact noses alongside the drain, then two longer inclined
     # pads, with a diagonal break under the sheet wall. The last three
     # risers and the junction at the pole retain the N185 alignment.
