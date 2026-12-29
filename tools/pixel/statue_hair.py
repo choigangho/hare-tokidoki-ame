@@ -1,7 +1,7 @@
-"""동상의 머리카락 올과 손톱. 점토 칸(2mm)으로는 못 빚는 뾰족한 끝을 얇은 띠로 따로 세운다.
+"""동상의 머리카락 올. 점토 칸(2mm)으로는 못 빚는 뾰족한 끝을 얇은 띠로 따로 세운다.
 올마다 색이 하나라 점으로 찍어도 끝까지 한 줄로 읽힌다."""
 import numpy as np
-from clay import A, join, smooth
+from clay import A, smooth
 
 
 def threads(lines, wide, out, tone, kind):
@@ -49,18 +49,3 @@ class Comb:
         for k in range(count):
             q = self.dice.normal(size=3) * spread * (.35 + .65 * np.sin(np.pi * np.clip(u, 0, .5)))[:, None] * u[:, None] ** .6 * 1.6; s = self.dice.uniform(.70, 1.); x = np.stack([np.interp(u * s, u, base[:, j]) for j in range(3)], 1) + q; x += np.sin(u * 5 + self.dice.uniform(0, 6))[:, None] * u[:, None] * spread * .7 * A(1, 0, .4); lines.append(self.c + x @ self.t.T); r.append(wide * self.dice.uniform(.7, 1.1) * np.minimum(u / .12, 1) * (1 - u) ** .75 + .00005)
         tone = np.stack([self.dice.uniform(.55, .86, count), self.dice.uniform(.38, .72, count)], 1); return threads(np.array(lines), np.array(r), np.broadcast_to(self.t @ A(*out), (count, 26, 3)).copy(), tone, self.kind)
-
-
-def nail(far, tip, d, up, r, kind):
-    """손톱 한 장. tip 은 손끝 공의 가운데, d 는 손끝 쪽, up 은 손등 쪽, r 은 손끝 굵기, far 는 손 겉면까지의 거리. 판은 겉면을 따라 휘고 끝만 조금 떠서 나온다. 살보다 밝은 판과 둘레의 가는 그늘로 이룬다"""
-    side = np.cross(up, d); S, T = 13, 9; L0, L1 = -2.9 * r, 1.55 * r; reach = np.linspace(0, 3.2 * r, 60)
-    def sheet(grow, high, bump, open_):
-        v = np.linspace(-1, 1, S); w = np.linspace(-1, 1, T); at = np.empty((S, T, 3)); nr = np.empty((S, T, 3)); mid, half = (L0 + L1) / 2, (L1 - L0) / 2 + grow * r
-        def skin(root, n):
-            e = far((root + reach[:, None] * n).astype(np.float32)); k = max(int(np.argmax(e > 0)), 1); return reach[k - 1] + (reach[k] - reach[k - 1]) * float(np.clip(-e[k - 1] / max(e[k] - e[k - 1], 1e-9), 0, 1))
-        for i, a in enumerate(v):
-            wide = 1.02 * (1 - abs(a) ** 3.2) ** .5 * (1 + grow) if abs(a) < 1 else .02; s = mid + half * a; root = tip + d * min(s, .25 * r); drop = .16 * r * np.clip((s - .25 * r) / (1.3 * r), 0, 1) ** 2; top = skin(root, up)
-            for j, b in enumerate(w): n = up * np.cos(b * wide) + side * np.sin(b * wide); at[i, j] = tip + d * s + n * (np.clip(skin(root, n), top * .7, top * 1.2) + high - drop); nr[i, j] = n
-        n = np.arange(S * T).reshape(S, T); a, b, c, e = n[:-1, :-1].ravel(), n[:-1, 1:].ravel(), n[1:, 1:].ravel(), n[1:, :-1].ravel(); f = np.concatenate([np.stack([a, b, c], 1), np.stack([a, c, e], 1)]); col = np.tile([open_, bump, kind / 255.], (S * T, 1)); at, nr = at.reshape(-1, 3), nr.reshape(-1, 3); x = at[f]
-        flip = (np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0]) * nr[f].sum(1)).sum(1) > 0; f = np.where(flip[:, None], f[:, ::-1], f); return at.astype(np.float32), nr.astype(np.float32), np.concatenate([f, f[:, ::-1]]), col
-    return join([sheet(.09, .00030, .38, .84), sheet(0., .00075, .86, .98)])

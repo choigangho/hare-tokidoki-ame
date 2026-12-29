@@ -5,7 +5,7 @@
 import numpy as np
 from clay import Field, A, join, save, smin, smooth, spin
 import statue_face
-from statue_hair import Comb, nail as plate
+from statue_hair import Comb
 from statue_hand import pose
 from statue_eyes import ray, trim
 
@@ -208,11 +208,7 @@ def hands():
     """손 모형을 뼈로 굽혀 앉힌다. 왼손은 집게손가락을 왼뺨에, 엄지를 턱 밑에 가볍게 대고, 오른손은 왼 무릎 위에 얹었다"""
     left = pose("Left", .87, (.1982, .8159, -.0683), (-.053, .998, -.013), (.072, -.010, -.997), [(0, 0, 0, 0), (0, 42, 52, 30), (-2, 50, 56, 30), (-6, 55, 52, 28)], {"Index": (0.1533, 0.9734, -0.0473)}, (0.1506, 0.9044, -0.008), (.146, .655, -.112))
     right = pose("Right", .87, (.152, .475, .002), (.36, .03, -.93), (.42, .90, .20), [(-3, 36, 26, 14), (0, 31, 28, 16), (4, 23, 25, 15), (9, 14, 20, 11)], {}, (-.062, -.034, -.121), (.060, .492, .150))
-    out = []
-    for h in (left, right):
-        out.append(h.mesh(SKIN))
-        for f, (tip, d, up) in h.tip.items(): r = .0054 if f == "Thumb" else .0036 if f == "Little" else .0042; up = up - d * (up @ d); out.append(plate(h.far, tip - d * r * 1.3, d, up / np.linalg.norm(up), r, SKIN))
-    return join(out)
+    return join([left.mesh(SKIN), right.mesh(SKIN)])
 
 
 def touch(m, hand, wide=.0065):

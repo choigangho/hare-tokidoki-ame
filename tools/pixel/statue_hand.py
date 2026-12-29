@@ -86,10 +86,6 @@ def pose(side, size, wrist, ahead, back, curl, goal, thumb, elbow, palm=.97, arm
 class Hand:
     def __init__(self, at, nrm, faces, swell, back, tip, miss): self.at, self.nrm, self.faces, self.swell, self.back, self.tip, self.miss = at, nrm, faces, swell, back, tip, miss
 
-    def far(self, p):
-        """살 겉면까지의 거리. 가까운 점의 결로 잰다"""
-        p = np.asarray(p, float); flat = p.reshape(-1, 3); near = self.at[np.linalg.norm(self.at - flat.mean(0), axis=1) < .03]; n = self.nrm[np.linalg.norm(self.at - flat.mean(0), axis=1) < .03]; k = np.argmin(((flat[:, None] - near[None]) ** 2).sum(2), 1); return ((flat - near[k]) * n[k]).sum(1).reshape(p.shape[:-1])
-
     def mesh(self, kind):
         """밝기 단계의 한가운데에 머물게 해 손등에 얼룩이 지지 않는다. 손가락 사이처럼 깊은 골만 짙다"""
         s = 120 * self.swell; s = np.sign(s) * np.maximum(np.abs(s) - np.where(s > 0, .07, .12), 0)
