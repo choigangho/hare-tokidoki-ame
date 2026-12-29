@@ -14,6 +14,7 @@ uniform float lying = .62;
 uniform float fine = 1.;
 uniform float reach = 420.;
 uniform float open_sky = 3.5;
+uniform float cut_from = 1e6;      // 촬영용으로 늘린 거리(Longer.gd)가 지나는 자리는 이 x 부터 땅을 비운다
 // 풀·아스팔트·시멘트가 섞인 땅은 재료 지도(town_trim.py)를 보고 고른다. 길 가장자리의 턱도 여기서 긋는다
 uniform float tread = 1.;      // 디딤면은 밝게, 챌면은 그늘지게
 uniform bool mixed = false;
@@ -37,6 +38,7 @@ float grid4(vec2 p) {
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; }
 
 void fragment() {
+	if (at.x > cut_from && abs(at.z - .4) < 9.) discard;
 	vec3 n = normalize(cross(dFdx(at), dFdy(at)));
 	vec3 eye = CAMERA_POSITION_WORLD - at;
 	if (dot(n, eye) < 0.) n = -n;

@@ -265,6 +265,7 @@ func trees() -> void:
 	const ART := ["vg_tree0","vg_tree1","vg_bush","vg_bamboo"]
 	var piles := {}
 	for k: Array in JSON.parse_string(FileAccess.get_file_as_string("res://pixel/art/village_trees.json")):
+		if town.longer and k[1]>100. and absf(k[3])<10.: continue      # 촬영용으로 늘린 거리가 지나는 자리
 		var key := Vector3i(int(k[0]),floori(k[1]/60.),floori(k[3]/60.))
 		if key not in piles:
 			piles[key] = []

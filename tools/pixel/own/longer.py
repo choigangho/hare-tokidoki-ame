@@ -30,7 +30,3 @@ def draw():
         if glow: c.g[c.g == 0] = glow // 3
         for a in ((0, 0, w, .8), (0, h - .8, w, .8), (0, 0, .8, h), (w - .8, 0, .8, h)): c.rect(*a, rim)
         c.fade(1, h - 9, w - 2, 8, -1, 0., .5); c.drips(1, .8, w - 2, 7, 12); c.specks(1, 1, w - 2, h - 2, 12); c.save(f"mo_v_ln_{i}", .5)
-    c = Canvas(18, 30, "k2", 8060); c.edge(0, 0, 18, 30, "s2", "k0", T * 2)      # 네거리의 보행 신호등: 위는 꺼진 빨강, 아래는 켜진 초록
-    c.rect(3, 3, 12, 11, "r0"); c.rect(3, 16, 12, 11, "t1", 60)
-    for y, k, g in ((3, "r1", 0), (16, "t5", 230)): c.rect(8, y + 1.4, 2, 2, k, g); c.rect(7, y + 4, 4, 3.4, k, g); c.rect(6.6, y + 7.4, 1.6, 2.6, k, g); c.rect(9.8, y + 7.4, 1.6, 2.6, k, g)
-    c.save("ln_walk")

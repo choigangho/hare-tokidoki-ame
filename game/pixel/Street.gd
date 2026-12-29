@@ -804,7 +804,7 @@ func _process(delta: float) -> void:
 		return
 	clock += delta
 	for node in walkers:
-		node.position.x = fposmod(node.get_meta("home")+45.+clock*node.get_meta("pace"),146. if longer else 96.)-45.
+		node.position.x = fposmod(node.get_meta("home")+45.+clock*node.get_meta("pace"),234. if longer else 96.)-45.
 		# 나와 부딪칠 것 같으면 옆으로 비켜 지나간다.
 		var away := node.position-eye.position
 		var close := exp(-away.x*away.x*.35)*exp(-pow(node.get_meta("lane")-eye.position.z,2.)*1.2)
@@ -851,7 +851,7 @@ func rest() -> void:
 			host = shop
 	for shop in shops:
 		var off: bool = host!=null and shop!=host and (shop.basis.z.dot(host.basis.z)>0. or absf(shop.position.x-host.position.x)>9.)
-		if longer and not shop.get_meta("keep",false) and shop.global_position.distance_to(eye.position)>45.: off = true      # 먼 가게는 앞면만 그린다
+		if longer and shop.global_position.distance_to(eye.position)>45.: off = true      # 먼 가게는 앞면만 그린다
 		if not off and not shop.get_meta("rests",false):
 			continue
 		shop.set_meta("rests",off)

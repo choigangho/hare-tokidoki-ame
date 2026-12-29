@@ -50,7 +50,7 @@ func build(owner_in: Control,west: float,east: float,north: Array,south: Array) 
 	town.crate("tk_push","mo_foot",b,.22,-PI*.5,true)
 	town.solid.append(Rect2(b.x-.3,b.z-.45,.6,.9))
 
-# 기둥: 돌 받침, 잿빛 모자이크 타일 밑동과 두 겹 테, 홈 파인 철판 몸통과 볼트로 조인 띠쇠, 지붕을 받는 휜 까치발,
+# 기둥: 돌 받침, 바닥까지 한 모양으로 내려오는 홈 파인 철판 몸통(밑동 타일은 2026-12-30 00:11 사용자가 뺌)과 볼트로 조인 띠쇠, 지붕을 받는 휜 까치발,
 # 밖으로 뺀 빗물관(片原町東部는 기둥 속 빗물관이 삭아 밖으로 새로 냈다), 번호판과 확성기, 소화기, 벽보
 var posts_ := 0
 func column(x: float,side: int) -> void:
@@ -61,13 +61,9 @@ func column(x: float,side: int) -> void:
 	var turn_ := PI if o>0. else 0.
 	var block := func(title: String,y: float,w: float,h: float) -> void: town.crate(title,title,p+Vector3(0,y,0),w,turn_,true,Vector2(w,h))
 	block.call("tk_plinth",0.,.42,.13)
-	block.call("tk_mosaic",.13,.32,1.05)
-	for sx: float in [-.16,.16]:      # 타일 모서리를 감싼 쇠
-		for sz: float in [-.16,.16]: rod(p+Vector3(sx,.13,sz),p+Vector3(sx,1.18,sz),.026,"mo_steel")
-	block.call("tk_mold",1.18,.40,.07)
-	block.call("tk_mold",1.25,.33,.05)
-	block.call("tk_shaft",1.30,.25,4.75)
-	for y: float in [2.72,4.30]: block.call("tk_collar",y,.29,.11)
+	block.call("tk_mold",.13,.33,.06)
+	block.call("tk_shaft",.19,.25,5.83)
+	for y: float in [.62,1.30,2.72,4.30]: block.call("tk_collar",y,.29,.11)
 	block.call("tk_mold",6.02,.32,.07)
 	block.call("tk_white",6.09,.29,.30)
 	block.call("tk_mold",6.37,.42,.10)

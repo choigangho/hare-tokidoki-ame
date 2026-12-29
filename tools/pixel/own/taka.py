@@ -130,11 +130,11 @@ def one():
         c = Canvas(15, 17, None, 7640 + ord(ch)); c.text(ch, 7.4, 8.4, 17, "p1", None, "min", bold=2, under="p0"); c.save("tk_l_" + ch, .3)
     for n, ch in enumerate("汐見本通り"):
         c = Canvas(15, 15, None, 7745 + n); c.text(ch, 7.4, 7.4, 12.5, "p1", None, "go", bold=1, under="p0"); c.save(f"tk_n{n}", .3)
-    c = Canvas(8, 170, "s5", 7753); d = c.d      # 기둥 몸통: 가운데가 옴폭한 철판, 모서리 닳은 자리와 이음의 녹
-    c.rect(0, 0, .8, 170, "s6"); c.rect(7.2, 0, .8, 170, "s4"); c.rect(2.2, 0, 3.6, 170, "s4"); c.rect(2.2, 0, .5, 170, "s3"); c.rect(5.4, 0, .5, 170, "s6")
-    for y in (28, 74, 120): c.rect(0, y, 8, .5, "s2"); c.rect(0, y + .5, 8, .5, "s6"); [c.rect(d.uniform(0, 7), y + .8, d.uniform(.5, 1.4), d.uniform(1, 6), "o1") for _ in range(3)]
-    for _ in range(16): c.rect(d.choice([0, 0, 6.8]) + d.uniform(0, .8), d.uniform(90, 168), d.uniform(.4, 1.2), d.uniform(.6, 3), d.choice(["w4", "s2", "o1"]))
-    c.fade(0, 140, 8, 30, -1, 0., .7); c.save("tk_shaft", .5)
+    c = Canvas(8, 190, "s5", 7753); d = c.d      # 기둥 몸통: 가운데가 옴폭한 철판, 모서리 닳은 자리와 이음의 녹
+    c.rect(0, 0, .8, 190, "s6"); c.rect(7.2, 0, .8, 190, "s4"); c.rect(2.2, 0, 3.6, 190, "s4"); c.rect(2.2, 0, .5, 190, "s3"); c.rect(5.4, 0, .5, 190, "s6")
+    for y in (28, 74, 120, 166): c.rect(0, y, 8, .5, "s2"); c.rect(0, y + .5, 8, .5, "s6"); [c.rect(d.uniform(0, 7), y + .8, d.uniform(.5, 1.4), d.uniform(1, 6), "o1") for _ in range(3)]
+    for _ in range(18): c.rect(d.choice([0, 0, 6.8]) + d.uniform(0, .8), d.uniform(90, 188), d.uniform(.4, 1.2), d.uniform(.6, 3), d.choice(["w4", "s2", "o1"]))
+    c.fade(0, 162, 8, 28, -1, 0., .3); c.save("tk_shaft", .5)
     c = Canvas(14, 5, "s3", 7754); c.edge(0, 0, 14, 5, "s5", "s1", .6); [c.rect(x, 1.8, 1.4, 1.4, "s1") or c.rect(x, 1.8, .7, .5, "s6") for x in (2, 10.4)]; c.rect(11, 3.4, 1.4, 1.6, "o1"); c.save("tk_collar")      # 볼트로 조인 띠쇠
     c = Canvas(14, 5, "s4", 7755); c.rect(0, 0, 14, .8, "s6"); c.rect(0, 4, 14, 1, "s2"); c.save("tk_mold")
     c = Canvas(16, 5, "s2", 7756); c.edge(0, 0, 16, 5, "s4", "k2", .6); c.specks(0, 0, 16, 5, 9); c.fade(0, 2, 16, 3, -1, 0., 1.); c.save("tk_plinth")
@@ -144,7 +144,6 @@ def one():
         c = Canvas(8, 14, "k2", 7760 + n); c.edge(0, 0, 8, 14, "s4", "k0", .5); c.ring(3.8, 3.6, 2.3, "b3", "s6"); c.rect(3.2, 2.4, 1.2, 2.4, "r3"); c.text(t, 3.9, 9.6, 5., "s6", 60, "go"); c.save(f"tk_num{n}", .3)
     for n, (a, b, k, i) in enumerate((("よるの市", "第二土曜", "b1", "o5"), ("迷い猫", "さがしています", "s6", "k1"), ("のど自慢", "出場者募集", "o4", "r1"))):      # 기둥에 붙은 벽보
         c = Canvas(9, 13, k, 7770 + n); c.text(a, 4.5, 3.4, 2.4 if len(a) > 3 else 2.8, i, None, "go"); c.rect(1.6, 5.4, 5.8, 4.2, {"b1": "b3", "s6": "w4", "o4": "r3"}[k]); c.rect(3.2, 6.2, 2.4, 2.6, i); c.text(b, 4.5, 11.2, 1.8, i, None, "go"); [c.rect(x, 0, 1.4, .8, "s4") for x in (0, 7.6)]; c.save(f"tk_bill{n}")
-    c = Canvas(9, 40, "s3", 7752); [c.rect(x + (0 if int(y / 2) % 2 else -1), y, 2.6, 1.6, c.d.choice(["s2", "s3", "s3", "s4", "b2"])) for y in np.arange(0, 40, 2) for x in np.arange(0, 10, 3)]; c.rect(0, 0, 9, .8, "s5"); c.save("tk_mosaic")
 
 
 HUSH["tk_panel"] = HUSH["tk_star"] = (.2, .84, .95)
