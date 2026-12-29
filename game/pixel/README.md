@@ -51,8 +51,9 @@
 - **집을 하나씩 진짜로 바꾸기**: `homes/집이름.gd` 를 두고 `build(village, spec)` 를 쓰면 그 덩어리 대신 선다. 집 이름은 본편과 같고, 켜 둔 게임에서 T 를 누르면 집 위에 뜬다.
 - 상점가가 스스로 까는 바닥은 `town_bake.py` 의 `FLOOR`, 상점가 집이 서는 자리는 `SHOPS` 다. 거리의 골목을 옮기면 두 줄도 맞추고 다시 굽는다.
 - 걸어 보기: `shoot.py walk village up`(비탈 위), `west`, `east`, `sea`. 한 길을 갔다가 돌아온다. `--only=Tea` 를 붙이면 가게를 하나만 켜서 가볍다.
-- 땅의 마무리는 `tools/pixel/town_trim.py` 가 한다. 재료(풀·아스팔트·시멘트)는 세모가 아니라 지도 `village_map.png` 로 고르고, 길턱과 흰 선은 `land.gdshader` 가 그 경계를 따라 긋는다. 담 앞으로 삐져나온 비탈과 꺼진 길바닥도 여기서 고친다.
-- 난간·전봇대·전선 자리는 `village_gear.json` 에 있고 `Village.gd` 의 `gear()` 가 세운다. 다시 구우면 덮어쓴다.
+- 땅의 마무리는 `tools/pixel/town_trim.py` 가 한다. 재료(풀·아스팔트·시멘트)는 세모가 아니라 지도 `village_map.png` 로 고르고, 길턱은 `land.gdshader` 가 그 경계를 따라 긋는다. 계단의 디딤면은 지도의 투명도로 밝히고 챌면은 `treads()` 가 따로 골라 그늘지게 한다. 담 앞으로 삐져나온 비탈과 꺼진 길바닥도 여기서 고친다.
+- 난간·전봇대·전선·흰 선 자리는 `village_gear.json` 에 있고 `Village.gd` 의 `gear()` 가 세운다. 다시 구우면 덮어쓴다.
+- 학교 운동장의 선과 놀이기구는 `Yard.gd` 가 놓는다. 물건을 옮기면 `town_trim.py` 의 `YARD_BLOCKS`(걷지 못하는 자리)도 고쳐 다시 굽는다.
 
 ### 진짜로 지은 집
 

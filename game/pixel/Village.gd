@@ -5,7 +5,7 @@ extends RefCounted
 ## 집을 진짜로 바꿔 끼우기: game/pixel/homes/집이름.gd 를 두고 build(village, spec) 를 쓰면 그 집의 덩어리 대신 그것이 선다.
 ## 집 이름은 본편과 같다(B2371 같은 것). X 로 시작하는 것은 지도에 없던 집이고 뒤의 숫자가 자리다. 집 이름은 켜 둔 게임에서 T 로 볼 수 있다.
 ## spec: foot 땅에 묻힌 바닥, floor 문 앞 높이, front 길을 보는 앞면의 두 끝, blocks [{box:[가운데 x, z, 방향, 길이, 너비], eave 처마, ridge 용마루, roof, line 윤곽}]
-const COATS := [["vg_grass","vg_wall",.60],["vg_tar","vg_conc",.5],["vg_tar","vg_conc",.5],["vg_conc","vg_wall",.5],["vg_conc","vg_conc",.5],["al_ballast","vg_wall",.5],["vg_step","vg_riser",.5]]
+const COATS := [["vg_grass","vg_wall",.76],["vg_tar","vg_conc",.5],["vg_tar","vg_conc",.5],["vg_conc","vg_wall",.5],["vg_conc","vg_conc",.5],["al_ballast","vg_wall",.5],["vg_step","vg_riser",.5]]
 const WALLS := ["hu_clap","bw_wall","hu_char","hu_grey","hu_clap","hu_cream","hu_tin","hu_clapg","hu_char","hu_cream"]
 const TILES := ["hu_tile","hu_tile","hu_tile","hu_seam","hu_tile","hu_seamr","hu_tinr"]
 const BIG := 330.      # 이보다 넓은 덩어리는 학교나 창고 같은 콘크리트 건물로 본다(m²)
@@ -52,6 +52,7 @@ func build(owner_in: Control) -> void:
 		home(spec)
 	trees()
 	gear()
+	load("res://pixel/Yard.gd").new().build(self)
 
 # --- 땅 -------------------------------------------------------------------
 
@@ -73,11 +74,12 @@ func coat(k: int) -> ShaderMaterial:
 		mat.set_shader_parameter("mixed",true)
 		mat.set_shader_parameter("grassy",k==0)
 		mat.set_shader_parameter("chart",ImageTexture.create_from_image(Image.load_from_file(ProjectSettings.globalize_path("res://pixel/art/village_map.png"))))
-		for t: Array in [["art_g","vg_grass"],["art_t","vg_tar"],["art_s","vg_slab"],["art_c","vg_conc"]]:
+		for t: Array in [["art_g","vg_grass"],["art_t","vg_tar"],["art_s","vg_slab"],["art_c","vg_conc"],["art_y","vg_yard"]]:
 			var im: Image = town.raw(t[1])
 			im.generate_mipmaps()
 			mat.set_shader_parameter(t[0],ImageTexture.create_from_image(im))
 	mat.set_shader_parameter("lying",-1. if k==100 else c[2])
+	mat.set_shader_parameter("tread",.76 if k==6 else 1.)
 	mat.set_shader_parameter("fine",float(town.fine))
 	town.extra.append(mat)
 	town.skins[key] = mat
@@ -312,6 +314,11 @@ func gear() -> void:
 			if i+1<ps.size():
 				for y: float in [.46,.88]:
 					bar(ps[i]+Vector3.UP*y,ps[i+1]+Vector3.UP*y,.045)
+	for line: Array in data.lines:
+		var ps: Array = line.map(func(k: Array) -> Vector3: return Vector3(k[0],k[1]+.022,k[2]))
+		for i in range(0,ps.size()-1,8):
+			plot.call(ps[i])
+			stripe(ps.slice(i,i+9),.15,"vg_line")
 	var tops: Array = []
 	for i in data.poles.size():
 		var k: Array = data.poles[i]
@@ -365,13 +372,26 @@ func gear() -> void:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	town.street.add_child(node)
 
+# 바닥에 그은 선. 꺾인 자리에서 벌어지지 않게 모서리를 나눠 쓴다
+func stripe(ps: Array,w: float,art: String) -> void:
+	var sides := []
+	for i in ps.size():
+		var d: Vector3 = ps[mini(i+1,ps.size()-1)]-ps[maxi(i-1,0)]
+		if ps.size()>3 and i in [0,ps.size()-1] and ps[0].distance_to(ps[-1])<.01:
+			d = ps[1]-ps[-2]
+		d.y = 0.
+		sides.append(d.normalized().cross(Vector3.UP)*w*.5)
+	for i in ps.size()-1:
+		var x: Vector3 = (ps[i+1]-ps[i]).normalized()
+		hull.corner(art,[ps[i]-sides[i],ps[i]+sides[i],ps[i+1]+sides[i+1],ps[i+1]-sides[i+1]],x,Vector3.UP.cross(x).normalized())
+
 # 두 점을 잇는 네모난 관
-func bar(a: Vector3,b: Vector3,w: float) -> void:
+func bar(a: Vector3,b: Vector3,w: float,art := "vg_bar") -> void:
 	var x := (b-a).normalized()
 	var side_ := x.cross(Vector3.UP).normalized()*w*.5
 	var up := side_.cross(x).normalized()*w*.5
 	for k: Array in [[side_,up],[-side_,up],[up,side_],[-up,side_]]:
-		hull.corner("vg_bar",[a+k[0]-k[1],b+k[0]-k[1],b+k[0]+k[1],a+k[0]+k[1]],x,x.cross(k[0]).normalized())
+		hull.corner(art,[a+k[0]-k[1],b+k[0]-k[1],b+k[0]+k[1],a+k[0]+k[1]],x,x.cross(k[0]).normalized())
 
 # --- 집 이름표 --------------------------------------------------------------
 

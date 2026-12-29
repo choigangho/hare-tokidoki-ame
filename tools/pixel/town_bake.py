@@ -282,11 +282,13 @@ def woods(low, walk, houses):
 
 def main():
     land, low, tall, far = sort_out(); w8 = np.fromfile(DUMP / "walk.f32", "<f4").reshape(3960, 4000).astype(float); w8[~np.isfinite(w8)] = np.nan; walk = w8[::2, ::2]
-    houses = homes(low, tall, walk); pile, spots = pack(land, far, walk, low); grid = feet(w8, houses); town_trim.shave(pile); town_trim.sweep(pile, grid)
+    houses = homes(low, tall, walk); pile, spots = pack(land, far, walk, low); grid = feet(w8, houses); spots = np.concatenate([spots, town_trim.treads(pile, grid)]); town_trim.shave(pile); town_trim.sweep(pile, grid)
     lots = [Polygon([(ox + u * a - v * b, oz + u * b + v * a) for u, v in ((x0, z0), (x1, z0), (x1, z1), (x0, z1))]).buffer(.8) for (ox, oz), (a, b), rects in LOTS.values() for x0, z0, x1, z1 in rects]
     seen = town_trim.paint(pile, grid, spots, ART, raster); town_trim.mend(pile, grid, *seen, houses); write(pile); gear = town_trim.gear(*seen, houses, unary_union([SHOPS] + [box(*f) for f in FLOOR] + lots))
     for x, y, z in gear["poles"]: i, j = round((z + 300) * 8), round((x + 330) * 8); grid[i - 1:i + 2, j - 1:j + 2] = -32768      # 전봇대는 비켜 걷는다
-    save_walk(grid); (ROOT / "game/pixel/village_gear.json").write_text(json.dumps(gear, separators=(",", ":")) + "\n"); trees = woods(low, walk, houses)
+    for x, z, r in [(a, b, .25) for a, b, c in town_trim.YARD_TREES]: grid[round((z - r + 300) * 8):round((z + r + 300) * 8) + 1, round((x - r + 330) * 8):round((x + r + 330) * 8) + 1] = -32768
+    for a, b, c, d in town_trim.YARD_BLOCKS: grid[round((b + 300) * 8):round((d + 300) * 8) + 1, round((a + 330) * 8):round((c + 330) * 8) + 1] = -32768
+    save_walk(grid); (ROOT / "game/pixel/village_gear.json").write_text(json.dumps(gear, separators=(",", ":")) + "\n"); trees = woods(low, walk, houses) + [[k % 2, x, 19.9, z, h] for k, (x, z, h) in enumerate(town_trim.YARD_TREES)]
     text = '{"houses":[\n' + ",\n".join(json.dumps(h, ensure_ascii=False, separators=(",", ":")) for h in houses) + '\n],\n"routes":' + json.dumps(routes(grid), separators=(",", ":")) + "}\n"; (ROOT / "game/pixel/village.json").write_text(text); (ART / "village_trees.json").write_text(json.dumps(trees, separators=(",", ":"))); print("집", len(houses), "나무", len(trees), "걷는 칸", (grid > -32768).sum() / 64, "m2")
 
 

@@ -5,7 +5,7 @@ from ramen import T
 from own.white import stones
 from brush import CLEAR, Canvas, HUSH, STEP, mottle
 
-for n, how in (("vg_wall", (.55, 1.0, .85)), ("vg_step", (.5, 1., .9)), ("vg_riser", (.5, .95, .85)), ("vg_pipe", (.5, .95, .9)), ("vg_pole", (.5, .95, .9)), ("vg_grass", (.45, .95, .95)), ("vg_tar", (.6, .95, 1.05)), ("vg_slab", (.5, .95, .8)), ("vg_conc", (.5, .95, .8))): HUSH[n] = how
+for n, how in (("vg_wall", (.55, 1.0, .85)), ("vg_step", (.5, 1., .9)), ("vg_riser", (.5, .95, .85)), ("vg_pipe", (.5, .95, .9)), ("vg_pole", (.5, .95, .9)), ("vg_grass", (.45, .95, .95)), ("vg_tar", (.6, .95, 1.05)), ("vg_slab", (.5, .95, .8)), ("vg_conc", (.5, .95, .8)), ("vg_sand", (.35, .9, .9)), ("vg_yard", (.3, .86, .9)), ("vg_line", (.5, .95, .8)), ("vg_chalk", (.5, .95, .8)), ("vg_white", (.5, .95, .85))): HUSH[n] = how
 
 
 def crown(name, wide, high, trunk, blobs, seed, dark=1):
@@ -55,6 +55,14 @@ def draw():
     c = Canvas(64, 16, "s4", 8126); [c.rect(c.d.uniform(0, 62), c.d.uniform(0, 15), c.d.uniform(.5, 2), T, c.d.choice(["o1", "s3", "w3"])) for _ in range(26)]; c.save("vg_bar")
     c = Canvas(12, 96, "s3", 8124); c.rect(0, 0, 3, 96, "s4"); c.rect(9, 0, 3, 96, "s2"); c.specks(0, 0, 12, 96, 90, -1, 2); c.save("vg_pole")
     c = Canvas(14, 6, "o5", 8125); c.rect(0, 0, 14, 6, "o6", 235); c.rect(0, 0, 14, 1.4, "s3"); c.save("vg_lamp")
+    # 학교 운동장과 길의 흰 선
+    c = Canvas(192, 192, "w4", 8130, 2); d = c.d; c.specks(0, 0, 192, 192, 3000, -1, 2); c.specks(0, 0, 192, 192, 2600, 1, 2); [c.fade(d.uniform(-20, 170), d.uniform(-20, 170), d.uniform(30, 70), d.uniform(16, 50), d.choice([-1, 1]), .3, 0) for _ in range(18)]; c.save("vg_yard")
+    c = Canvas(96, 64, "w5", 8131, 2); c.specks(0, 0, 96, 64, 900, 1, 2); c.save("vg_sand")
+    for n, k, w, seed in (("vg_line", "s5", 420, 8132), ("vg_chalk", "s5", 700, 8133)): c = Canvas(64, 64, k, seed, 2); [c.rect(c.d.uniform(0, 63), c.d.uniform(0, 63), c.d.uniform(.5, 2), c.d.uniform(.5, 1.5), c.d.choice(["s4", "s3", "w3" if n == "vg_chalk" else "s2"])) for _ in range(w)]; c.save(n)
+    for n, k, lo, seed in (("vg_iron", "g3", "g2", 8134), ("vg_rust", "o2", "o1", 8135), ("vg_white", "s5", "s4", 8136), ("vg_tire", "k2", "k1", 8137)): c = Canvas(32, 64, k, seed, 2); [c.rect(c.d.uniform(0, 31), c.d.uniform(0, 63), c.d.uniform(.5, 1.5), c.d.uniform(.5, 2), c.d.choice([lo, lo, "w3" if k != "k2" else "s2"])) for _ in range(90)]; c.save(n)
+    c = Canvas(32, 32, None, 8138, 2)      # 그물
+    for q in range(0, 32, 4): c.rect(q, 0, .7, 32, "g4"); c.rect(0, q, 32, .7, "g3")
+    c.save("vg_net")
     r = np.random.default_rng(5)
     ring = lambda n, cx, cy, a, b, lo, hi: [(cx + np.cos(t) * a * r.uniform(.4, 1), cy + np.sin(t) * b * r.uniform(.4, 1), r.uniform(lo, hi)) for t in r.uniform(0, 6.283, n)]
     crown("vg_tree0", 5, 6, .34, ring(22, 2.5, 2.2, 1.7, 1.5, .55, .85), 8110)
