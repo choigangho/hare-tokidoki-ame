@@ -111,7 +111,8 @@ def front():
     # 문 오른쪽에는 손으로 쓴 나무패 하나만 건다.
     c.rect(143, 164, 11, 30, "w4"); plank(c, 143, 164, 11, 30, "w", 4, 11); c.edge(143, 164, 11, 30, "w5", "w1", T); c.text("中華そば", 148.5, 179, 5, "k1", None, "min", down=True, gap=-1.4)
     for a in range(0, W, 13): c.rect(a, 217, 12.6, 7, "s2"); c.edge(a, 217, 12.6, 7, "s4", "k1", T); c.specks(a, 217, 12, 6, 7, 1)
-    c.drips(0, 112, W, 26, 60); c.fade(0, 112, W, 60, -1, .9, .1); c.fade(0, 190, W, 34, -1, 0, .7); foot(c, W); c.rect(*DOOR, None); c.rect(x, 223, w, 1, "s3"); c.save("rm_front")
+    c.drips(0, 112, W, 26, 60); c.fade(0, 112, W, 60, -1, .9, .1); c.fade(0, 190, W, 34, -1, 0, .7); foot(c, W); c.rect(*DOOR, None); c.rect(x, 223, w, 1, "s3")
+    c.rect(16, 35, 111, 54, None); c.save("rm_front")      # 2층 내민 창(nikai.py) 뒤는 방까지 뚫려 있다
 
 
 def flank():
@@ -122,7 +123,6 @@ def flank():
     for x, y, k in ((30, 28, "o"), (186, 28, None), (112, 170, "o")): window(c, x, y, 28, 26, 2, k, "w4", "blind")
     c.drips(0, 5, 243, 60, 90); c.drips(0, 79, 243, 40, 70, 1); c.fade(0, 180, 243, 44, -1, 0, 1)
     for i in range(0, 243, 13): c.rect(i, 217, 12.6, 7, "s2"); c.edge(i, 217, 12.6, 7, "s4", "k1", T)
-    c.rect(147.6, 44.6, 32, 67.4, "w1"); c.rect(149, 46, 29, 66, None)      # 2층 음악다방의 문 자리(Uta.gd)
     foot(c, 243); c.save("rm_side")
 
 

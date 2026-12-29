@@ -304,15 +304,15 @@ func block_wall() -> void:
 # ---- 남쪽 모퉁이의 세모 창 카페
 func cafe() -> void:
 	var s: Vector2 = town.extent("pz_cafe")
-	var x := -29.4-s.x
+	var x := -30.13-s.x      # 라멘집이 옆 골목까지 넓어져 그만큼 비켜 앉았다
 	town.front("pz_cafe",x,s.y,CAFE,1.)
 	for q: float in [x,x+s.x]:
 		var a := Vector3(q,0,CAFE)
 		var b := Vector3(q,0,CAFE+8.)
 		if q==x: wall("pz_plaster",b,a,s.y)
 		else: wall("pz_plaster",a,b,s.y)
-	quad("rooftile",[Vector3(x-.2,s.y+1.5,CAFE+4.),Vector3(x+s.x+.2,s.y+1.5,CAFE+4.),Vector3(x+s.x+.2,s.y-.06,CAFE-.55),Vector3(x-.2,s.y-.06,CAFE-.55)],[Vector2(0,0),Vector2(s.x+.4,0),Vector2(s.x+.4,4.8),Vector2(0,4.8)])
-	quad("rooftile",[Vector3(x+s.x+.2,s.y+1.5,CAFE+4.),Vector3(x-.2,s.y+1.5,CAFE+4.),Vector3(x-.2,s.y-.06,CAFE+8.5),Vector3(x+s.x+.2,s.y-.06,CAFE+8.5)],[Vector2(0,0),Vector2(s.x+.4,0),Vector2(s.x+.4,4.8),Vector2(0,4.8)])
+	quad("rooftile",[Vector3(x-.2,s.y+1.5,CAFE+4.),Vector3(x+s.x+.02,s.y+1.5,CAFE+4.),Vector3(x+s.x+.02,s.y-.06,CAFE-.55),Vector3(x-.2,s.y-.06,CAFE-.55)],[Vector2(0,0),Vector2(s.x+.4,0),Vector2(s.x+.4,4.8),Vector2(0,4.8)])
+	quad("rooftile",[Vector3(x+s.x+.02,s.y+1.5,CAFE+4.),Vector3(x-.2,s.y+1.5,CAFE+4.),Vector3(x-.2,s.y-.06,CAFE+8.5),Vector3(x+s.x+.02,s.y-.06,CAFE+8.5)],[Vector2(0,0),Vector2(s.x+.4,0),Vector2(s.x+.4,4.8),Vector2(0,4.8)])
 	for q: float in [x,x+s.x]: quad("pz_plaster",[Vector3(q,s.y+1.45,CAFE+4.),Vector3(q,s.y+1.45,CAFE+4.),Vector3(q,s.y,CAFE+8.),Vector3(q,s.y,CAFE)],[Vector2(1,0),Vector2(1,0),Vector2(3,1.4),Vector2(0,1.4)])
 	town.lamp(Vector3(-32.6,2.0,CAFE-.7),"ffb866",1.1,4.2)
 	# 전봇대(Street.gd)에 단 병원 안내
