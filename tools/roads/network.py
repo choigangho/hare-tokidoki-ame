@@ -35,7 +35,8 @@ def generate(cache,expand):
     def join(key,a,b,width=1.5,kind='골목'):
         put(key,[a,b],width,kind,'junction')
     join('south-tile',(239.78,130.25),end('tile-s',0),2.45)
-    join('pass-apron',end('school-pass',-1),end('north-steps',0))
+    # locked.fixed connects the actual cross sections. Sending this
+    # short link through the 1.7 m snap collapsed its two ends.
     pins[(243.4,152.67)]=14.61
     join('north-exit',end('north-landing',-1),(242.41,187.6),2.35)
     join('court',end('gym-steps',-1),end('gate',0),3.2)

@@ -1074,6 +1074,24 @@ func run() -> void:
 	var trunk: Dictionary = by_id["north-steps"]
 	var wing: Dictionary = by_id["north-right"]
 	var upper: Dictionary = by_id["north-left"]
+	# The two ends formerly belonged to the same connected component
+	# only via a detour. Cross the apron itself on both sides.
+	var school: Dictionary = by_id["school-pass"]
+	var apron: Dictionary = by_id["pass-apron"]
+	for side in [.2,.5,.8]:
+		var crossing := PackedVector3Array()
+		for i in range(school.rows.size()-5,school.rows.size()):
+			crossing.append(across(school.rows[i],side))
+		crossing.append(crossing[-1].lerp(across(apron.rows[1],side),.5))
+		crossing.append(across(trunk.rows[0],side))
+		for i in range(1,6):
+			crossing.append(tread_point(trunk,i,side))
+		for direction in 2:
+			turns += 1
+			if not walk_path(crossing):
+				fails += 1
+				print("SCHOOL APRON BLOCK ",side," ",direction)
+			crossing.reverse()
 	for side in [.2,.8]:
 		for panel in 3:
 			var trail := PackedVector3Array()

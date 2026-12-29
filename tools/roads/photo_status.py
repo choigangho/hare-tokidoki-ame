@@ -28,7 +28,8 @@ def ledger(edges):
     for v in read('foot_views'):
         k=v['edge'],int(v['row'])
         assert k in observed,k
-        extra.setdefault(k,[]).append(v['view'])
+        if v['view'] not in extra.setdefault(k,[]):
+            extra[k].append(v['view'])
     # These views have local scale only. Do not use them with the
     # through-road cameras or count the same four noses twice.
     corners=read('corner_views')

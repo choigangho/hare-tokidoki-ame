@@ -13,6 +13,30 @@ def constants(file,names):
             result[a.targets[0].id]=ast.literal_eval(a.value.args[0] if isinstance(a.value,ast.Call) else a.value)
     return result
 
+# North of the fixed cut. N116 and N111 constrain the two edges,
+# N102 the final inside turn. Heights depend on the fixed ends.
+# West x/y, east x/y and top. The first five only have a distant view.
+STRAIGHT_NORTH = [
+    (242.3, 176.7741, 243.56, 176.5741, 18.958),
+    (242.3402, 177.0223, 243.6127, 176.8199, 19.1145),
+    (242.3816, 177.271, 243.6626, 177.0664, 19.2698),
+    (242.4242, 177.521, 243.7089, 177.3143, 19.4257),
+    (242.4675, 177.7742, 243.7527, 177.5649, 19.5843),
+    (242.5095, 178.0346, 243.7975, 177.8209, 19.7408),
+    (242.5448, 178.308, 243.85, 178.0866, 19.9021),
+    (242.5722, 178.5873, 243.9086, 178.3708, 20.0662),
+    (242.5961, 178.8819, 243.9699, 178.6686, 20.2304),
+    (242.6214, 179.1866, 244.0317, 178.9736, 20.3934),
+    (242.6526, 179.4989, 244.093, 179.2818, 20.5551),
+    (242.6896, 179.8141, 244.154, 179.5902, 20.7139),
+    (242.7306, 180.1269, 244.2133, 179.8924, 20.8721),
+    (242.7759, 180.4349, 244.2706, 180.1827, 21.0354),
+    (242.8248, 180.7399, 244.3267, 180.4579, 21.1967),
+    (242.8778, 181.0466, 244.3824, 180.719, 21.3483),
+    (242.9345, 181.3574, 244.44, 180.97, 21.486),
+]
+
+
 def fixed(g):
     path=ROOT/'game/world/districts/east'
     tile=(path/'TilePath.gd').read_text()
@@ -64,6 +88,7 @@ def fixed(g):
         r=sample([(242.25,155.2),*sp['EAST']],y)
         rows.append([x,y,z,l,y,r,y,int(y in climb),0])
     add('school-pass',rows,'계단','school_pass.py + SchoolPass.gd')
+    school=g.edges[-1]
     ns=read(path/'NorthSteps.json')
     def pair(a,b,z,step=0):
         return [*(np.mean([a,b],axis=0).tolist()),* [z],*a,*b,step,0]
@@ -74,14 +99,23 @@ def fixed(g):
     lead[6]-=.12
     land=[pair(p[:2],p[2:4],p[4]) for p in ns['landing']]
     ramp=[pair(p[:2],p[2:4],p[4]) for p in ns['ramp']]
-    # Keep the 176.4 apron intact. The lower stair fronts intersected it.
-    for k,row in enumerate([lead,*stairs[:17]]):
-        for j in (1,4,6):row[j]+=1.29*(1-k/17)
+    # Keep section one at y=176.4 and preserve the west cut of the
+    # small apron. Do not shift each riser by the same field offset.
+    for j in (1,4,6):lead[j]+=1.29
+    stairs[:17]=[pair([lx,ly],[rx,ry],z,1) for lx,ly,rx,ry,z in STRAIGHT_NORTH]
     # The last five rises share a bent nose. Split the routes on
     # tread 17, where the outer two panels fan out of a single point.
     # Each front is split along the same seam as HareTileSteps.turned.
-    add('north-steps',[lead,*stairs[:17]],'계단','NorthSteps.json')
-    g.edges[-1]['flush_end']=True
+    add('north-steps',[lead,*stairs[:17]],'계단',
+        'field: N116 h000/045 N111 h000 N102 h315 / distant lower run, conditional heights')
+    g.edges[-1].update(flush_start=True,flush_end=True)
+    # N116/N111. The locked edge ends at y=176.40. The next cut is
+    # oblique (176.73 / 176.53), with a much shorter gap on the right.
+    # Keep both cuts unchanged and only span the opening between them.
+    school['flush_end']=True
+    add('pass-apron',[school['rows'][-1].copy(),lead.copy()],'골목',
+        'field: N116 h000 and N111 h180 / interpolate between fixed cuts')
+    g.edges[-1].update(estimated=True,keep_sections=True,flush_start=True,flush_end=True)
     add('north-left',[[*stairs[16][:7],0,0],*stairs[17:],*land[:1]],'계단','NorthSteps.json')
     g.edges[-1].update(open_right_until=5,flush_start=True)
     wing=[item for item in ns['steps'] if item['level']>=17 and len(item['front'])>2]

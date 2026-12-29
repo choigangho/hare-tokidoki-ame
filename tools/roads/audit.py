@@ -24,6 +24,9 @@ def photo_pixels(points,eye,bearing,pitch=-25,size=640,roll=0):
 def nose_rows(edge):
     """Trim each cross-section to the part with an actual vertical face."""
     r=np.array(edge['rows'],dtype=float)
+    if edge['id']=='north-right':
+        # Only the face outside the elbow is visible in N102.
+        r[:,3:5]=edge['elbows']
     strip=edge.get('paved_strip')
     if strip:
         cuts=r[strip['first']-1:strip['last']+1]
@@ -95,8 +98,16 @@ def check_photo_steps(by):
            'N236_h315_p+00':((149.203,102.285,25.266),320.65,0,13)}
     with Path(__file__).with_name('foot_views.csv').open(encoding='utf8') as f:
         supplements=list(csv.DictReader(f))
+    with Path(__file__).with_name('campus_poses.csv').open(encoding='utf8') as f:
+        campus={(row['region'],row['view']):[float(row[k]) for k in
+                ('x','y','z','bearing','pitch','roll')] for row in csv.DictReader(f)}
     secondary={(o['edge'],o['view'],int(o['row'])) for o in supplements}
-    assert len(secondary)==len(supplements)
+    # The panorama obscures the middle of certain lips. Never draw a
+    # line through the blind spot to combine the two pieces.
+    assert len({(o['edge'],o['view'],o['row'],o['upper_px']) for o in supplements})==len(supplements)
+    assert all(k in ids for k in [('school-pass',10),('north-right',4),('north-right',5)])
+    for key,count in [('north-steps',17),('north-left',7)]:
+        assert all((key,i) in ids for i in range(1,count+1))
     for key,view,first,end in [('N271:side','N271_h135_p-25',2,6),
                                ('LN081','N271_h045_p-25',94,99),
                                ('LN127','N271_h270_p-25',73,85),
@@ -136,11 +147,31 @@ def check_photo_steps(by):
             for j,field in ((3,'next_left_m'),(5,'next_right_m')):
                 close(field,np.linalg.norm(r[i+1,j:j+2]-r[i,j:j+2]))
             close('rise_to_next_m',abs(top[i+1]-top[i]))
-        eye,bearing,pitch,tolerance=poses[o['view']]
+        camera=campus.get(('pass' if key=='school-pass' else 'north',o['view']))
+        if camera:
+            eye=camera[:3]
+            bearing,pitch=camera[3:5]
+        else:
+            eye,bearing,pitch,tolerance=poses[o['view']]
         for name,z in [('upper_px',top[i]),('lower_px',top[i]-faces[i])]:
             if not o[name]:continue
             p=np.array([list(map(float,v.split())) for v in o[name].split('|')])
             assert (name!='upper_px' or len(p)>=3) and p.shape[1]==2 and np.all((p>=0)&(p<640))
+            if camera:
+                front=list(r[i,3:7].reshape(2,2))
+                if key=='north-left' and i<=5 and o['view'].startswith('N111'):
+                    arm=by['north-right']
+                    front.extend([arm['elbows'][i],arm['rows'][i][5:7]])
+                if key=='north-right':
+                    front.insert(0,edge['rows'][i][3:5])
+                xyz=np.c_[front,np.full(len(front),z)]
+                projected=photo_pixels(xyz,eye,bearing,pitch,roll=camera[5])
+                err=sh.distance(sh.points(p),sh.LineString(projected))
+                limit=14 if key=='school-pass' else 11
+                assert max(err)<limit,(key,i,o['view'],name,err)
+                if (key=='north-steps' and name=='upper_px') or o['view'].startswith('N129'):
+                    assert np.median(err)<4.5,(key,i,o['view'],name,err)
+                continue
             roll={'N271_h045_p-25':1.93244,'N271_h090_p-25':.77107,'N271_h135_p-25':-.82685,
                   'N271_h315_p-25':.85092,'N271_h270_p-25':-.79379,
                   'N288_h315_p+00':.32495,'N288_h045_p-25':.14898,'N288_h090_p-25':-.14752,
@@ -966,6 +997,13 @@ def check_fixed_lane(by):
     assert len(steps)==8
     assert np.allclose(steps[:,1],167.40+.2786*np.arange(8),rtol=0,atol=.0001)
     assert np.allclose(steps[:,2],16.83+.1525*np.arange(1,9),rtol=0,atol=.0001)
+    # A route around the block must not mask an open joint here.
+    a,b=by['school-pass'],by['north-steps']
+    link=by['pass-apron']
+    assert link['nodes']==[a['nodes'][-1],b['nodes'][0]]
+    assert link['rows']==[a['rows'][-1],b['rows'][0]]
+    assert all(r[2]==18.8 and not r[7] for r in link['rows'])
+    assert a['flush_end'] and b['flush_start'] and link['flush_start'] and link['flush_end']
 
 
 def check_gate(by):
@@ -3641,6 +3679,11 @@ def check(d):
         assert a[5:7]==b[3:5] and a[2]==b[2]==ns['low']+(17+j)*ns['rise']
         line=[a[3:5],a[5:7],right['elbows'][j],b[5:7]]
         expected_line=ns['steps'][16+j]['front'] if j<5 else ns['steps'][20]['back']
+        if j==0:
+            # N102 h315 and N099 h270 put the inside corner farther
+            # up the wall. The other three fan points remain fixed.
+            expected_line=[[242.9345,181.3574],*expected_line[1:]]
+            assert left['rows'][0][3:7]==trunk['rows'][-1][3:7]
         assert line==expected_line
     assert right['rows'][-1][3:5]==ns['steps'][22]['back'][0]
     fan=[*bands(trunk),*bands(left),*bands(right),*bands(ramp)]
