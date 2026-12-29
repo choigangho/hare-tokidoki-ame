@@ -75,6 +75,6 @@
 - 서쪽 문은 `Gate.gd` 의 세모 간판(원본 N296)이다. `RoofHyogo.gd` 의 `mouth()` 가 부르고, 동쪽 끝은 반달 문 그대로다.
 - 사용자가 준 사진과 같은 자리의 카메라: `--shots 폴더 --only=Umbrella,Ramen "user:-38.325,2.005,-2.985:-30.64,.615,-5.22:37.9:0:0:3"` 를 904x960 으로 찍는다.
 - 동상처럼 둥근 것은 그림판을 접지 않고 `tools/pixel/clay.py` 로 빚는다. `own/statue.py` 가 덩어리를 `art/*.clay` 로 남기면 `Clay.gd` 가 세우고 `clay.gdshader` 가 1/96 m 칸마다 색을 하나씩 고른다. 만드는 데 몇 초 걸린다(`draw.py statue`).
-- 동상은 여러 각도의 사진으로 잰 자세다. `tools/pixel/statue_eyes.py` 에 사진마다의 카메라와 바깥선이 있고, `own/statue.py` 의 `trim` 이 그 바깥선에 맞춰 깎고 `scribe` 가 사진 위에 그은 주름과 머릿결을 겉면에 새긴다. 눈과 입은 높낮이로 새긴 뒤 `Field.ink` 로 어둡게 찍는다. 사진은 비공개라 저장소에 없다. 바로 뒤와 밑바닥은 사진이 없어 짐작이다.
+- 동상은 여러 각도의 사진으로 잰 자세다. `tools/pixel/statue_eyes.py` 에 사진마다의 카메라와 바깥선이 있고, `own/statue.py` 의 `trim` 이 그 바깥선에 맞춰 깎고 `scribe` 가 사진 위에 그은 주름과 머릿결을 겉면에 새긴다. 얼굴은 `statue_face.py` 의 0.5mm 높낮이 그림에서 나오니 눈·코·입을 고칠 때는 거기만 만진다. 손은 `finger` 에 마디 자리를 적으며, 자리는 같은 마디를 사진 세 장에 찍어 잰 값이다. 살과 머리카락은 `skin` 배만큼 점을 잘게 찍는다. 사진은 비공개라 저장소에 없다. 바로 뒤와 밑바닥은 사진이 없어 짐작이다.
 - 클라우드에서 찍을 때는 `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json` 처럼 있는 드라이버를 가리킨다. 없는 길을 적으면 말없이 OpenGL 로 바뀌어 땅이 하얗고 색이 틀어진다(로그의 `OpenGL 3` 으로 확인).
 - `village.json` 의 `west` 첫머리와 `sea` 끝은 대좌와 화분을 비켜 가게 손으로 고쳤다. `town_bake.py` 로 다시 구우면 이 두 곳을 또 고쳐야 한다.

@@ -382,4 +382,4 @@ func statue() -> void:
 	var fwd := Vector3(-.279,0,.960).normalized()      # 물결 쪽(안쪽)을 보며 살짝 서쪽으로 튼다
 	var b := Basis(fwd,Vector3.UP,fwd.cross(Vector3.UP))
 	clay.stand(town,"st_traveler",Transform3D(b,Vector3(q.x+.08,TALL+.46,q.y-.05)),
-		["7f9da3","666c74","3b383b", "8a908f","645e5c","332d2d", "7b9093","57595d","2b282d", "76817d","55595a","2d2c2e", "788c8a","575b5d","302e30"],{"ppm":150.,"skin":1.7,"rusty":.30,"rust":Color("8d6a62"),"wax":.20,"carve":.76,"deep":.40,"grain":.10,"open_sky":3.2})
+		["7f9da3","666c74","3b383b", "8a908f","645e5c","332d2d", "7b9093","57595d","2b282d", "76817d","55595a","2d2c2e", "788c8a","575b5d","302e30"],{"ppm":150.,"skin":2.2,"rusty":.30,"rust":Color("8d6a62"),"wax":.20,"carve":.76,"deep":.40,"grain":.10,"open_sky":3.2})
