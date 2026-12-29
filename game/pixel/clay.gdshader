@@ -9,10 +9,13 @@ uniform float ppm = 96.;
 uniform float reach = 60.;
 uniform float open_sky = 1.;
 uniform float wax = .35;
+uniform float deep = 0.;        // 1 이면 골을 더 짙게 가른다
+uniform float grain = .16;      // 점마다 다른 밝기(화강암은 크게)
+uniform float carve = .9;      // 골과 등의 밝기 차이
 // 재료마다 볼록한 데, 보통, 움푹한 데의 색 셋
 uniform vec3 paint[18] : source_color;
 uniform float rusty = 0.;       // 구리 녹이 번진 정도
-uniform vec3 rust : source_color = vec3(.62, .42, .33);
+uniform vec3 rust : source_color = vec3(.54, .37, .30);
 varying vec3 at;
 varying vec3 own;
 
@@ -43,9 +46,10 @@ void fragment() {
 	int kind = clamp(int(round(COLOR.b * 255.)), 0, 5) * 3;
 	vec3 cell = floor(q - .02 * n);
 	float speck = hash(cell.xy + cell.z * vec2(3.1, 7.7));
-	float open_ = clamp(v.r, 0., 1.), bump = v.g;
+	float open_ = clamp(v.r, kind == 3 ? .72 : 0., 1.), bump = v.g;      // 살은 그늘져도 얼굴이 읽히게 덜 어둡다
 	float up = (INV_VIEW_MATRIX * vec4(nn, 0.)).y;
-	float tone = open_ * .95 + (bump - .5) * .9 + up * .10 + (speck - .5) * .16 + (puff(mid / ppm * 9.) - .5) * .30;
+	float tone = mix(open_ * .95, .60 + (open_ - .88) * 2.6, deep * (kind == 3 ? .35 : 1.)) + (bump - .5) * (kind == 3 ? min(carve, 1.1) : carve) + up * .10 + (speck - .5) * grain + (puff(mid / ppm * 9.) - .5) * .30;
+	if (kind == 3) tone = max(tone, .40);
 	tone = floor(clamp(tone, 0., 1.) * 6. + .5) / 6.;
 	vec3 col = tone > .62 ? mix(paint[kind + 1], paint[kind], (tone - .62) / .38) : mix(paint[kind + 2], paint[kind + 1], tone / .62);
 	if (rusty > 0.) {

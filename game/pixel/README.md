@@ -68,3 +68,9 @@
 - `homes/B2396.gd`(그림은 `tools/pixel/own/white.py`): 육교를 건너 처음 만나는 흰 벽 기와집. 둥근 막돌 석축 위에 하늘빛 바랜 담을 두르고, 지붕 얹은 대문 안의 돌계단으로 마당에 오른다. 방은 `homes/B2396_room.gd` 이고 `Shop.gd` 를 이어받아 가게와 똑같이 걷고 켜고 꺼진다. 현관, 마루, 다다미방, 툇마루가 이어지고 유리문 너머로 상점가 지붕과 바다가 보인다.
 - 집의 바탕은 `homes/Home.gd`(벽·창·기와를 세우는 손), 방의 바탕은 `homes/Room.gd` 다. `homes/later/` 에는 짓다 멈춘 서예 교실(B2482, 그림은 `own/sumi.py`)이 있다. 이으려면 두 파일을 `homes/` 로 옮기고 `town_bake.py` 의 `LOTS` 주석을 풀어 다시 굽는다. 집 안으로 드는 길이 아직 막혀 있다.
 - 다음 집도 첫 집을 본으로 삼는다. 땅을 스스로 까는 집은 `town_bake.py` 의 `LOTS` 에 터를 적고 다시 굽는다. 방의 `WAY` 에 드나드는 길을 적으면 `shoot.py walk homes --only=Tea` 가 걸어 본다.
+
+## 상점가 어귀의 바깥(Plaza.gd)
+
+- `Plaza.gd` 가 어귀 문 서쪽(x -30.7 밖)의 잔돌 판, 동상, 표지, 노란 간판, 카페, 은행을 세운다. 그림은 `tools/pixel/own/plaza.py`. 지붕 밖이라 `village.airy` 로 바깥 공기를 입힌다.
+- 동상처럼 둥근 것은 그림판을 접지 않고 `tools/pixel/clay.py` 로 빚는다. `own/statue.py` 가 덩어리를 `art/*.clay` 로 남기면 `Clay.gd` 가 세우고 `clay.gdshader` 가 1/96 m 칸마다 색을 하나씩 고른다. 만드는 데 몇 초 걸린다(`draw.py statue`).
+- `village.json` 의 `west` 첫머리와 `sea` 끝은 대좌와 화분을 비켜 가게 손으로 고쳤다. `town_bake.py` 로 다시 구우면 이 두 곳을 또 고쳐야 한다.

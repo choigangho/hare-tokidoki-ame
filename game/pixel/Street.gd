@@ -455,15 +455,15 @@ func west_end() -> void:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		stage.add_child(node)
 	# 바깥 전봇대와 전선
-	crate("pole_wood","pole_wood",Vector3(-32.6,0,-4.6),.34,PI*.5,true,Vector2(.34,10.))
-	crate("trans","trans",Vector3(-32.6,7.2,-4.1),.6,PI*.5,true)
-	crate("metal","metal",Vector3(-32.6,9.2,-4.6),.1,PI*.5,true,Vector2(2.2,.12))
-	crate("lamp","metal",Vector3(-33.4,5.5,-4.3),.3,PI*.5)
-	lamp(Vector3(-33.6,5.1,-4.2),"ffc67a",2.4,9.,true)
-	solid.append(Rect2(-33.,-5.,.9,.9))
+	crate("pole_wood","pole_wood",Vector3(-35.3,0,3.6),.34,PI*.5,true,Vector2(.34,10.))
+	crate("trans","trans",Vector3(-35.3,7.2,4.1),.6,PI*.5,true)
+	crate("metal","metal",Vector3(-35.3,9.2,3.6),.1,PI*.5,true,Vector2(2.2,.12))
+	crate("lamp","metal",Vector3(-35.3,5.5,2.75),.3,PI)
+	lamp(Vector3(-35.3,5.1,2.5),"ffc67a",2.4,9.,true)
+	solid.append(Rect2(-35.65,3.25,.7,.7))
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for w: Array in [[Vector3(-32.6,9.3,-5.5),Vector3(-62,10.5,-6.5),1.2],[Vector3(-32.6,9.3,-3.7),Vector3(-62,10.5,-3.),1.3],[Vector3(-32.6,9.3,-5.5),Vector3(20,11,-13),1.6],[Vector3(-32.6,9.3,-4.1),Vector3(-28.6,8.9,-4.4),.3],[Vector3(-32.6,8.3,-4.5),Vector3(-34.6,7.1,4.9),.9],[Vector3(-32.6,8.,-4.5),Vector3(-34.2,7.1,4.9),1.1],[Vector3(-32.6,9.2,-4.),Vector3(-62,9.6,7.),1.5]]:
+	for w: Array in [[Vector3(-35.3,9.3,2.7),Vector3(-62,10.5,1.),1.2],[Vector3(-35.3,9.3,4.5),Vector3(-62,10.5,3.4),1.3],[Vector3(-35.3,9.3,2.7),Vector3(20,11,-13),1.6],[Vector3(-35.3,8.3,3.5),Vector3(-34.0,5.7,4.9),.3],[Vector3(-35.3,8.,3.5),Vector3(-37.2,8.6,3.5),.2],[Vector3(-35.3,9.2,4.2),Vector3(-66,9.6,7.),1.5]]:
 		wire(tool,w[0],w[1],w[2])
 	var node := MeshInstance3D.new()
 	node.mesh = tool.commit()

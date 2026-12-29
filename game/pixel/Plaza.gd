@@ -214,7 +214,37 @@ func rail() -> void:
 		long += w
 		shut(pts[i],.2)
 
-func disc(title: String,at: Vector3,turn_in: float) -> void: town.crate(title,"pz_steel",at,.02,turn_in)
+# 테두리를 따라 오린 표지판. 앞은 그림, 뒤와 옆은 맨 쇠
+func disc(title: String,at: Vector3,turn_in: float,corners := 24) -> void:
+	var s: Vector2 = town.extent(title)
+	var b := Basis(Vector3.UP,turn_in)
+	var mid := at+Vector3.UP*s.y*.5
+	town.face(title,at-b.x*s.x*.5+Vector3.UP*s.y+b.z*.012,b.x,Vector3.DOWN,s)
+	var ring := []
+	for i in corners:
+		var a := TAU*i/corners
+		ring.append(Vector2(sin(a),cos(a))*(s.x*.485))
+	if corners==3: ring = [Vector2(-s.x*.47,s.y*.48),Vector2(s.x*.47,s.y*.48),Vector2(0,-s.y*.42)]
+	for i in corners:
+		var p: Vector2 = ring[i]
+		var q: Vector2 = ring[(i+1)%corners]
+		var u := mid+b.x*p.x+Vector3.UP*p.y
+		var v := mid+b.x*q.x+Vector3.UP*q.y
+		var o := b.z*.011
+		for k: Array in [[mid,v,u],[mid+o,u+o,v+o]]:
+			fan("pz_steel",k,b.z*(-1. if k[0]==mid else 1.),b.x,mid)
+		quad("pz_steel",[u,v,v+o,u+o],[Vector2(0,0),Vector2(.05,0),Vector2(.05,.011),Vector2(0,.011)])
+
+func fan(title: String,p: Array,n: Vector3,r: Vector3,mid: Vector3) -> void:
+	if title not in town.bins:
+		town.bins[title] = SurfaceTool.new()
+		town.bins[title].begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tool: SurfaceTool = town.bins[title]
+	for v: Vector3 in p:
+		tool.set_normal(n)
+		tool.set_tangent(Plane(r,1.))
+		tool.set_uv(Vector2(.09+(v-mid).dot(r)*.2,.4-(v-mid).y)/(town.extent(title) as Vector2))
+		tool.add_vertex(v)
 
 func signs() -> void:
 	var west := -PI*.5
@@ -225,9 +255,22 @@ func signs() -> void:
 	var p := Vector3(-30.05,0,-6.15)
 	pole("pz_steel",p,p+Vector3.UP*3.35,.032)
 	disc("pz_ped",p+Vector3(-.05,2.72,0),west)
-	disc("pz_sub",p+Vector3(-.05,2.44,0),west)
-	disc("pz_stop",p+Vector3(-.05,1.70,0),west)
+	town.crate("pz_sub","pz_steel",p+Vector3(-.05,2.44,0),.02,west)
+	disc("pz_stop",p+Vector3(-.05,1.70,0),west,3)
 	for q: Vector3 in [Vector3(-29.75,0,-6.6),p]: shut(Vector2(q.x,q.z),.12)
+	# 어귀 문기둥 곁의 풀색 쌍기둥과 붉은 소화 배관. 밑은 은빛 덮개를 씌웠다
+	for z: float in [-3.92,-3.66]:
+		pole("pz_green",Vector3(-30.95,0,z),Vector3(-30.95,5.3,z),.072,12)
+	for y: float in [.35,1.9,3.5,5.2]: pole("pz_green",Vector3(-30.95,y,-3.92),Vector3(-30.95,y,-3.66),.04)
+	var red := Vector3(-31.13,0,-3.70)
+	pole("pz_red",red,red+Vector3.UP*4.2,.034,10)
+	pole("pz_steel",red,red+Vector3.UP*.62,.066,12)
+	for k: Array in [[.62,.09,.052],[1.02,.10,.056],[1.30,.34,.050],[1.62,.07,.062],[2.35,.10,.054]]: pole("pz_red",red+Vector3.UP*k[0],red+Vector3.UP*(k[0]+k[1]),k[2],10)
+	pole("pz_red",red+Vector3.UP*1.12,red+Vector3(-.16,1.12,0),.045,10)      # 호스를 잇는 주둥이
+	pole("pz_steel",red+Vector3(-.16,1.12,0),red+Vector3(-.19,1.12,0),.05,10)
+	for y: float in [.9,2.2,3.8]: pole("pz_steel",red+Vector3.UP*y,Vector3(-30.95,y,-3.67),.014,6)
+	pole("pz_red",red+Vector3.UP*4.2,Vector3(-30.95,4.3,-3.67),.034,10)
+	shut(Vector2(-31.0,-3.79),.24)
 	# 어귀 앞의 파란 안내판
 	town.crate("pz_stand","pz_steel",Vector3(-30.1,.012,-1.0),.05,west+.3,true)
 	shut(Vector2(-30.1,-1.0),.3)
@@ -252,11 +295,8 @@ func cafe() -> void:
 	quad("rooftile",[Vector3(x+s.x+.2,s.y+1.5,CAFE+4.),Vector3(x-.2,s.y+1.5,CAFE+4.),Vector3(x-.2,s.y-.06,CAFE+8.5),Vector3(x+s.x+.2,s.y-.06,CAFE+8.5)],[Vector2(0,0),Vector2(s.x+.4,0),Vector2(s.x+.4,4.8),Vector2(0,4.8)])
 	for q: float in [x,x+s.x]: quad("pz_plaster",[Vector3(q,s.y+1.45,CAFE+4.),Vector3(q,s.y+1.45,CAFE+4.),Vector3(q,s.y,CAFE+8.),Vector3(q,s.y,CAFE)],[Vector2(1,0),Vector2(1,0),Vector2(3,1.4),Vector2(0,1.4)])
 	town.lamp(Vector3(-32.6,2.0,CAFE-.7),"ffb866",1.1,4.2)
-	# 모퉁이의 콘크리트 전봇대와 병원 안내
-	var p := Vector3(-35.25,0,3.6)
-	pole("pz_plaster",p,p+Vector3.UP*9.4,.17,12)
-	town.crate("pz_clinic","pz_steel",p+Vector3(-.0,3.1,-.24),.05,PI)
-	shut(Vector2(p.x,p.z),.3)
+	# 전봇대(Street.gd)에 단 병원 안내
+	for side: Array in [[-PI*.5,Vector3(-.2,0,0)],[PI,Vector3(0,0,-.2)]]: town.crate("pz_clinic","pz_steel",Vector3(-35.3,2.6,3.6)+(side[1] as Vector3),.05,side[0])
 
 # ---- 흰 은행: 키 큰 유리벽 위로 흰 위층이 비스듬히 내밀었다
 func bank() -> void:
@@ -317,9 +357,9 @@ func on_plinth(s: float,t: float) -> Vector2: return (PLINTH[0] as Vector2).lerp
 
 func statue() -> void:
 	var clay: GDScript = load("res://pixel/Clay.gd")
-	clay.stand(town,"st_shore",Transform3D(Basis.IDENTITY,Vector3(-36.8,TALL-.01,-2.85)),["d8d8d2","a9aaa6","55575a", "b4ada0","938c80","4c4744"],{"wax":.12,"open_sky":3.5})
+	clay.stand(town,"st_shore",Transform3D(Basis.IDENTITY,Vector3(-36.8,TALL-.01,-2.85)),["8d8b86","5c5b5a","252527", "88847a","5c5850","26241f"],{"wax":.10,"open_sky":2.4,"carve":2.4,"deep":1.,"grain":.55})
 	var q := on_plinth(.70,.42)
 	var fwd := Vector3(.12,0,1.).normalized()      # 물결 쪽(안쪽)을 본다
 	var b := Basis(fwd,Vector3.UP,fwd.cross(Vector3.UP))
 	clay.stand(town,"st_traveler",Transform3D(b,Vector3(q.x,TALL+.385,q.y)),
-		["a7b8a4","71857a","27302d", "b7bfa8","83907f","303630", "98aa9a","62766d","1f2826", "a5a184","726f5a","2a2822", "8a9080","59605a","20211f"],{"rusty":.62,"wax":.5,"open_sky":3.5})
+		["7f978b","41574f","0c1312", "8a9d8f","50645a","121917", "687f75","32443e","0a100f", "77826f","414a3f","0f100d", "5f6c64","2f3a36","0a0c0b"],{"rusty":.50,"wax":.30,"carve":2.2,"deep":1.,"open_sky":3.5})

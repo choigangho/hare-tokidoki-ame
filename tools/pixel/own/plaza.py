@@ -53,7 +53,7 @@ def ground():
                 from brush import FONTS
                 im = Image.new("L", (300, 300), 0); ImageDraw.Draw(im).text((150, 150), ch, font=ImageFont.truetype(str(FONTS / "PretendardJP-Medium.otf"), 240), fill=255, anchor="mm", stroke_width=7, stroke_fill=255); b = im.getbbox(); q = np.array(im.crop(b).resize((round(60 * c.s), round(36 * c.s)))) > 128; y0 = round((2 + k * 39) * c.s); c.a[y0:y0 + q.shape[0], 9:9 + q.shape[1]][q] = STEP["s5"]
         else: c.a[:] = STEP["s5"]
-        H, W = c.a.shape; wear = mottle(H, W, .05, .045, 3) * .65 + mottle(H, W, .4, .35, 8) * .35 + (np.random.default_rng(w).random((H, W)) - .5) * .25; c.a[(wear > .60)] = 255; c.a[(c.a != 255) & (wear > .5)] = STEP["s4"]; c.save(name, .6)
+        H, W = c.a.shape; wear = mottle(H, W, .05, .045, 3) * .65 + mottle(H, W, .4, .35, 8) * .35 + (np.random.default_rng(w).random((H, W)) - .5) * .25; c.a[(wear > .70)] = 255; c.a[(c.a != 255) & (wear > .58)] = STEP["s4"]; c.save(name, .6)
 
 
 def stones():
@@ -63,7 +63,7 @@ def stones():
         c = Canvas(n * cols, n * rows, "k2", 8820 + rows); d = c.d
         for j in range(rows):
             for i in range(cols):
-                x, y = i * n, j * n; k = d.choice(["s3", "s3", "s2", "s4", "w3"]) if rows > 1 else d.choice(["s5", "s5", "s5", "s4", "b5"]); c.rect(x + .34, y + .34, n - .5, n - .5, k); c.edge(x + .34, y + .34, n - .5, n - .5, UPK.get(k, "s5"), "s1" if rows > 1 else "s3", .34)
+                x, y = i * n, j * n; k = d.choice(["s3", "s4", "s3", "s4", "w4"]) if rows > 1 else d.choice(["s5", "s5", "s5", "s4", "b5"]); c.rect(x + .34, y + .34, n - .5, n - .5, k); c.edge(x + .34, y + .34, n - .5, n - .5, UPK.get(k, "s5"), "s1" if rows > 1 else "s3", .34)
                 if rows > 1:
                     for _ in range(9): c.rect(x + d.uniform(.4, n - .9), y + d.uniform(.4, n - .7), d.uniform(.34, 1.1), .34, d.choice(["s1", "s2", "s4", "k3"]))
         c.specks(0, 0, n * cols, n * rows, 26 * rows, -1, 3)
