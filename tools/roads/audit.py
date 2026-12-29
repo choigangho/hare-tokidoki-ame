@@ -245,7 +245,23 @@ def check_sheet_seams(by):
         err=sh.distance(sh.points(pixels),line)
         errors.append(np.median(err))
         assert max(err)<20 and np.median(err)<9,(t["view"],err)
-    print('N281–300 drain traces / median px',len(errors),round(np.median(errors),2))
+    print('N281–288 drain traces / median px',len(errors),round(np.median(errors),2))
+    # Same four corners in both directions. An ordinary line-distance
+    # test alone can slide the patch to a different station on the strip.
+    e=by['road33']
+    r=np.asarray(e['rows'][:len(e['bank_cuts'])])
+    assert len(r)+1==len(e['rows']) and e['shared_end']
+    f=np.asarray(e['bank_cuts'])[:,1:2]
+    seam=r[:,3:5]+f*(r[:,5:7]-r[:,3:5])
+    near=(r[:,0]>84.49)&(r[:,0]<85.13)
+    notch=np.c_[seam[near],r[near,2]]
+    assert len(notch)==4 and np.max(ramp_grades(r[35:]))<.12
+    for view,px in (('N294_h045_p-25',[[439,405],[465,405],[465,383],[433,383]]),
+                    ('N287_h270_p-25',[[374,375],[341,367],[328,396],[356,407]])):
+        t=poses[view]
+        eye=[float(t[k]) for k in ('eye_x','eye_y','eye_z')]
+        uv=photo_pixels(notch,eye,float(t['bearing']),float(t['pitch']),roll=ROAD_ROLL[view])
+        assert max(np.linalg.norm(uv-px,axis=1))<11,(view,uv)
 
 
 def check_candidates(by):
@@ -270,7 +286,11 @@ def check_candidates(by):
 
 # Panorama leveling from repeated corners in the N281–N300 pair fits.
 ROAD_ROLL={'N281_h000_p-25':-2.0471,'N281_h180_p-25':2.0547,
-           'N299_h180_p-25':1.1844,'N299_h000_p-25':-1.1804,'N300_h135_p-25':2.6846}
+           'N299_h180_p-25':1.1844,'N299_h000_p-25':-1.1804,'N300_h135_p-25':2.6846,
+           'N300_h315_p-25':-2.575,'N294_h270_p-25':.21546,'N294_h225_p-25':-.07245,
+           'N294_h045_p-25':.07205,'N294_h090_p-25':-.21446,'N287_h270_p-25':.4444,
+           'N287_h090_p-25':-.43954,'N287_h135_p-25':-.83813,
+           'N288_h270_p-25':.1483,'N288_h315_p-25':.35893}
 
 
 def check_photo_edges(by):

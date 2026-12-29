@@ -96,6 +96,83 @@ def pole_return(rows):
         rows[i]=s(a,b,grade(dist[i]))
 
 
+def _gate_bend(edge):
+    """N300 to N288. Fit each boundary separately, then take normal sections."""
+    from scipy.interpolate import PchipInterpolator
+    # East station, north coordinates of stone foot, fence foot and
+    # drain seam. The opposing cameras disagree near the dark gate.
+    # Favor N300 nearby, N294 beyond it. Leave the through lane level
+    # transversely where the light repair patch cuts into the asphalt.
+    anchors=np.array([
+        [72.625,73.287,72.431,72.716],
+        [73.0,73.145,72.166,72.54],
+        [73.36,73.00,71.989,72.41],
+        [73.68,72.92,71.877,72.364],
+        [74.09,72.806,71.82,72.282],
+        [74.41,72.72,71.77,72.210],
+        [74.94,72.62,71.63,72.108],
+        [75.57,72.49,71.49,71.976],
+        [76.25,72.39,71.27,71.81],
+        [76.83,72.27,71.08,71.63],
+        [77.21,72.17,70.94,71.44],
+        [77.90,71.96,70.815,71.23],
+        [78.6,71.755,70.677,71.059],
+        [79.30,71.585,70.52,70.89],
+        [80,71.41,70.375,70.751],
+        [80.68,71.23,70.19,70.60],
+        [81.42,71.12,70.00,70.423],
+        [82.1,70.969,69.9,70.325],
+        [82.8,70.88,69.811,70.247],
+        [83.5,70.768,69.73,70.153],
+        [84.2,70.683,69.694,70.085],
+        [84.9,70.671,69.621,70.078],
+        [85.62,70.697,69.530,70.024],
+        [86.06,70.697,69.535,69.995],
+        [86.33,70.702,69.595,69.985],
+        [86.58,70.714,69.753,70.034],
+        [87.02,70.758,69.864,70.138],
+        [87.32,70.792,69.926,70.245],
+        [87.73,70.859,69.972,70.320],
+        [88.23,71.011,70.019,70.377],
+        [88.55,71.101,70.063,70.417],
+        [89.1,71.191,70.161,70.512],
+        [89.77,71.39,70.288,70.674],
+        [90.5,71.569,70.472,70.859],
+        [91.2,71.706,70.568,71.016],
+        [91.9,71.799,70.703,71.155],
+        [92.515,71.89,70.77,71.206]])
+    fit=PchipInterpolator(anchors[:,0],anchors[:,1:],axis=0)
+    # The two unknown eye heights have 20 cm block course priors.
+    # The 1 m terrain grid samples the top of the wall on this bend.
+    height=PchipInterpolator([72.625,74,81.386,87.715,91.9,92.515],
+                             [30.522,30.448,30.095,29.771,29.62,29.60])
+    sections=edge['bank_cuts']
+    rows=edge['rows'][:len(sections)]
+    assert np.allclose(rows[-1][:2],[72.625,72.859],atol=.002)
+    # A short inset in the pale strip seen from both N294 and N287.
+    # Its length is supported by both views. Its station is uncertain.
+    notch=[84.55,84.61,84.99,85.05]
+    axis=sorted([x for x in np.arange(72.94,92.30,.313) if x<84.35 or x>85.25]+notch)
+    for x in axis:
+        stone,fence,seam=fit(x)
+        y=(stone+fence)/2
+        slope=fit.derivative()(x)[:2].mean()
+        left=right=x
+        for _ in range(6):
+            left=x-(fit(left)[0]-y)*slope
+            right=x-(fit(right)[1]-y)*slope
+        rows.append(s([left,fit(left)[0]],[right,fit(right)[1]],height(x)))
+        # An asphalt joint near the centre is not the stone-side drain.
+        thin=np.interp(x,[72.625,73.21,74.16,75.52,76.45,77.53,78.05,78.64,79.12,80.33,82.7,91,92.515],
+                        [.086,.154,.161,.08,.094,.164,.195,.18,.098,.052,.03,.034,.06])
+        frac=(stone-seam)/(stone-fence)
+        if notch[1]<=x<=notch[2]:
+            frac+=.237
+        sections.append([round(float(thin),4),round(float(frac),4)])
+    sections.append([.062,.627])
+    return rows
+
+
 def fit(g,nodes):
     by={e['id']:e for e in g.edges}
     if 'road33' not in by or 'R33w' not in by:return
@@ -118,29 +195,10 @@ def fit(g,nodes):
         arms(edge,side,tail,node(tail[-1][:3]))
         set_rows(edge,edge['rows'],ref)
         g.edges.append(edge)
-    # Filter the false DEM hollow beside the wall. Keep the fork level.
-    approach=[r for r in west['rows'] if r[0]<92.0]
-    for r in approach:
-        if r[0]>84:
-            # The N300 to N294 return continues downhill. The old
-            # wall profile gave N294 just 48 cm of eye clearance.
-            r[2]=round(np.interp(r[0],[84,85.21,87.6,89.66,91.5,92.515],
-                                  [30.249,30.21,30.05,29.85,29.69,29.60]),3)
-    # The bed projects into the pavement before the turn. The fence
-    # opposite it approaches the cone on N288 h270.
-    for r in approach:
-        if r[0]>88:
-            t=np.interp(r[0],[88,90.5,91.74],[0,1,.86])
-            r[4]=round(r[4]+.26*t,3)
-            r[6]=round(r[6]+.58*t,3)
-        # Continue between both wall lines before the turn, without
-        # crossing the offset between the legacy guide and the new one.
-        if r[0]>85:
-            r[:2]=s(r[3:5],r[5:7],r[2])[:2]
-            r[8]=1
+    approach=_gate_bend(west)
     west['nodes'][1]=joint
     cap(nodes,west,ring,7,approach)
-    set_rows(west,west['rows'],west['source'].removeprefix('field: ')+' + N294/N288')
+    set_rows(west,west['rows'],west['source'].removeprefix('field: ')+' + N294/N287/N288 / block scale, gate and drain patch stations estimated')
     # The pole is downhill from the stair apron. F6Section.ROWS gives
     # the offsets between the retaining wall and fence, not road heights.
     run=[s([96.32,72.68],[96.48,71.57],29.56),

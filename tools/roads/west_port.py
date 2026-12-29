@@ -250,11 +250,9 @@ def _sheet_lane(g,nodes,ring,toe,lower):
     relocate(g,nodes,toe['nodes'][0],rows[0][:3])
     cap(nodes,toe,ring,6,[s(rows[0][5:7],rows[0][3:5],rows[0][2])])
     toe['source']='field: N281 h180 stone return / junction grade estimated'
-    # N300 looks down the lane. In the temporary eastern continuation
-    # follow the grade towards the next surveyed fork, not the wall top.
+    # Keep a link to the original end until red_fork attaches the new apron.
     for r in lower['rows']:
         if r[0]<=73.02:continue
-        if r[0]<84.5:r[2]=round(30.522-.024*(r[0]-72.625),3)
         rows.append(r)
     lower.update(rows=rows,keep_sections=True,estimated=True,
                  source='field: N281 N299 N300 / stone and metal banks, gap, slope and alignment estimated')
