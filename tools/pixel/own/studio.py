@@ -137,13 +137,13 @@ CAST = {
     "yanase": dict(colors=C("cfa07c", "c4beb6", "e2dccc", "3e3c40", "2a2424", over="5a4a3c", **YS), top="shirt", low="pants", over="jacket", hair="short", old=1, glasses="3a3230", seed=311),
     "papa": dict(colors=C("d49e78", "241e20", "e4e2da", "2c3040", "221c1c", over="2e3446", **YS), top="shirt", low="pants", over="jacket", hair="side", seed=312),
     "mama": dict(colors=C("e8b898", "2c2022", "e6dcc8", "8a5a62", "4a3432", over="a87278", **YS), top="knit", low="pants", over="jacket", hair="bun", fem=True, tall=.94, seed=313),
-    "nana": dict(colors=C("dcaa88", "b8b2ae", "6a5a74", "4e4658", "3a2e2c", over="7a6a84", **YS), top="knit", low="pants", over="jacket", hair="bun", fem=True, old=1, tall=.90, seed=314),
+    "st_nana": dict(colors=C("dcaa88", "b8b2ae", "6a5a74", "4e4658", "3a2e2c", over="7a6a84", **YS), top="knit", low="pants", over="jacket", hair="bun", fem=True, old=1, tall=.90, seed=314),
     "tot": dict(colors=C("eebf9e", "2a2020", "b0483c", "34405a", "4a342e", **YS), top="knit", low="pants", hair="bob", fem=True, tall=.62, fat=.86, seed=315),
     "clip": dict(colors=C("e2b090", "3a2a26", "c8ccc4", "4a4650", "3a2e2c", over="6a7a6e", trim="d8d0bc", **YS), top="shirt", low="pants", over="apron", hair="bob", fem=True, sleeve="roll", tall=.95, seed=316),
     "waiter": dict(colors=C("ecbd9c", "2a2226", "d8dade", "3a4664", "3a2e2e", over="4a6278", **YS), top="shirt", low="pants", over="jacket", hair="long", fem=True, tall=.74, fat=.88, seed=317),
     "caller2": dict(colors=C("d29a76", "8a8480", "a89a80", "44424a", "2e2826", over="5a5244", **YS), top="knit", low="pants", over="jacket", hair="side", old=1, seed=318),
 }
-CLIPS = {"yanase_shoot": ("yanase", shoot, 96, 8, 16, 140), "papa_pose": ("papa", stand, 48, 4, 16), "mama_pose": ("mama", partial(stand, way=-1, o=.3), 48, 4, 16), "nana_pose": ("nana", sit, 48, 4, 16), "tot_pose": ("tot", fidget, 96, 8, 16), "clip_snip": ("clip", snip, 72, 9, 16), "waiter_wait": ("waiter", wait, 80, 8, 16), "caller2_admire": ("caller2", admire, 56, 6, 16)}
+CLIPS = {"yanase_shoot": ("yanase", shoot, 96, 8, 16, 140), "papa_pose": ("papa", stand, 48, 4, 16), "mama_pose": ("mama", partial(stand, way=-1, o=.3), 48, 4, 16), "nana_pose": ("st_nana", sit, 48, 4, 16), "tot_pose": ("tot", fidget, 96, 8, 16), "clip_snip": ("clip", snip, 72, 9, 16), "waiter_wait": ("waiter", wait, 80, 8, 16), "caller2_admire": ("caller2", admire, 56, 6, 16)}
 
 
 def draw(): shell(); portraits(); goods()

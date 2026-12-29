@@ -126,10 +126,10 @@ CAST = {
     "printer": dict(colors=C("c98c66", "26202a", "5a6468", "33353c", "2a2424", over="3a3230", hat="8a8270", trim="8a7a60", **PR), top="tee", low="pants", over="apron", hat="cap", hair="buzz", sleeve="roll", beard=1, fat=1.06, seed=302),
     "poet": dict(colors=C("dda884", "2a2226", "d8d2c4", "3c3a42", "2e2624", over="4a4a3e", **PR), top="shirt", low="pants", over="jacket", hair="mess", seed=303),
     "lady": dict(colors=C("e6b494", "3a2824", "5a6a86", "3a3844", "3a2c2a", scarf="c8a878", **PR), top="knit", low="pants", hair="bun", fem=True, scarf=1, tall=.94, seed=304),
-    "granny": dict(colors=C("dcaa88", "b4aeaa", "7a5a6a", "46444c", "3a2e2c", over="8a7a68", **PR), top="knit", low="pants", over="jacket", hair="bun", fem=True, old=1, tall=.90, glasses="6a5a4a", seed=305),
-    "chooser": dict(colors=C("e8b898", "4a3024", "d0b088", "3e4660", "4a342e", over="6a3a34", **PR), top="knit", low="pants", over="jacket", hair="long", fem=True, tall=.93, seed=306),
+    "pr_granny": dict(colors=C("dcaa88", "b4aeaa", "7a5a6a", "46444c", "3a2e2c", over="8a7a68", **PR), top="knit", low="pants", over="jacket", hair="bun", fem=True, old=1, tall=.90, glasses="6a5a4a", seed=305),
+    "pr_chooser": dict(colors=C("e8b898", "4a3024", "d0b088", "3e4660", "4a342e", over="6a3a34", **PR), top="knit", low="pants", over="jacket", hair="long", fem=True, tall=.93, seed=306),
 }
-CLIPS = {"picker_pick": ("picker", pick, 88, 14, 16, 136), "printer_work": ("printer", work, 40, 10, 16, 140), "poet_write": ("poet", write, 72, 9, 16), "lady_seal": ("lady", seal, 72, 9, 16), "granny_write": ("granny", partial(write, o=.45, way=-1), 72, 7, 16), "chooser_choose": ("chooser", choose, 64, 8, 16)}
+CLIPS = {"picker_pick": ("picker", pick, 88, 14, 16, 136), "printer_work": ("printer", work, 40, 10, 16, 140), "poet_write": ("poet", write, 72, 9, 16), "lady_seal": ("lady", seal, 72, 9, 16), "granny_write": ("pr_granny", partial(write, o=.45, way=-1), 72, 7, 16), "chooser_choose": ("pr_chooser", choose, 64, 8, 16)}
 
 
 def draw(): shell(); letters(); prints()

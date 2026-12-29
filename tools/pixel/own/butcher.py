@@ -172,25 +172,25 @@ P = lambda *a, **k: C(*a, **k, **THING)
 CAST = {
     "fryman": dict(colors=P("cc9068", "2a2422", "e6e2d8", "3a3c46", "2a2420", over="e0dacb", hat="ece6d8", trim="b0a890"), top="tee", low="pants", over="apron", hat="towel", hair="buzz", sleeve="roll", fat=1.08, belly=.02, seed=401),
     "madam": dict(colors=P("e2b090", "3a2a28", "a8bcc0", "4a4650", "3a2e2c", over="e8e0ce", hat="ece6d8", trim="c0b8a0"), top="shirt", low="pants", over="apron", hat="towel", hair="bun", sleeve="roll", fem=True, tall=.95, fat=1.04, seed=402),
-    "pupil": dict(colors=P("e4b48e", "1e1a1c", "e6e4de", "2a3044", "2a2222", over="28304a"), top="shirt", low="pants", over="jacket", hair="short", tall=.92, fat=.94, seed=403),
+    "bu_pupil": dict(colors=P("e4b48e", "1e1a1c", "e6e4de", "2a3044", "2a2222", over="28304a"), top="shirt", low="pants", over="jacket", hair="short", tall=.92, fat=.94, seed=403),
     "carver": dict(colors=P("c48a64", "9a948e", "e2ded4", "3c3e48", "2a2420", over="d8d2c4", trim="b0a890"), top="shirt", low="pants", over="apron", hair="buzz", old=1, beard=1, sleeve="roll", fat=1.12, belly=.03, seed=404),
-    "wife": dict(colors=P("e6b896", "2e2224", "8a6a72", "4a4652", "3a2c2a", over="c8b89a"), top="knit", low="pants", over="jacket", hair="bob", fem=True, tall=.94, seed=405),
+    "bu_wife": dict(colors=P("e6b896", "2e2224", "8a6a72", "4a4652", "3a2c2a", over="c8b89a"), top="knit", low="pants", over="jacket", hair="bob", fem=True, tall=.94, seed=405),
     "granpa": dict(colors=P("d09c78", "c0bab4", "6a6e5a", "44424a", "2e2826", over="54503e"), top="shirt", low="pants", over="jacket", hair="short", old=1, glasses="3a3230", tall=.95, seed=411),
     "granma": dict(colors=P("dcac8a", "c4beb8", "7a5a6a", "4a4450", "3a2c2a", scarf="d8ccb0"), top="knit", low="pants", hair="bun", fem=True, old=1, tall=.90, scarf=1, seed=412),
     "son": dict(colors=P("d49e78", "241e20", "c8ccc8", "343844", "221c1c"), top="shirt", low="pants", hair="side", sleeve="roll", fat=1.06, seed=413),
     "bride": dict(colors=P("e8ba9a", "3a2622", "c08a5a", "4a4450", "3a2a2a"), top="knit", low="pants", hair="long", fem=True, tall=.94, seed=414),
-    "boy": dict(colors=P("ecbe9c", "241c1e", "4a6a84", "4a4238", "3a2e2a"), top="tee", low="pants", hair="bob", tall=.70, fat=.9, seed=415),
+    "bu_boy": dict(colors=P("ecbe9c", "241c1e", "4a6a84", "4a4238", "3a2e2a"), top="tee", low="pants", hair="bob", tall=.70, fat=.9, seed=415),
     "clerk2": dict(colors=P("dba482", "2a2226", "dcdcd8", "2e3440", "221c20", over="454a58"), top="shirt", low="pants", over="jacket", hair="short", glasses="2a282c", seed=416),
     "chief": dict(colors=P("cc9270", "6a6460", "e0dcd2", "34363e", "241e20", over="4a4038"), top="shirt", low="pants", over="jacket", hair="side", fat=1.14, belly=.04, seed=417),
     "typist": dict(colors=P("e6b696", "2a1e20", "b8564a", "3a3846", "3a2a2a"), top="knit", low="pants", hair="bun", fem=True, tall=.94, seed=418),
     "driver2": dict(colors=P("c48a62", "2a2422", "5a6a5a", "3e3a3a", "2e2622"), top="tee", low="pants", hair="buzz", beard=1, sleeve="roll", fat=1.12, seed=419),
     "pal": dict(colors=P("d6a07a", "4a3428", "c0a05a", "3a3e4a", "2c2424", over="5a4636"), top="tee", low="pants", over="jacket", hair="mess", seed=420),
-    "nurse": dict(colors=P("e8bc9e", "4a3028", "d8d0c4", "4a4a56", "3a2c2c", over="7a8a92"), top="shirt", low="pants", over="jacket", hair="bob", fem=True, tall=.95, seed=421),
+    "bu_nurse": dict(colors=P("e8bc9e", "4a3028", "d8d0c4", "4a4a56", "3a2c2c", over="7a8a92"), top="shirt", low="pants", over="jacket", hair="bob", fem=True, tall=.95, seed=421),
     "nakai": dict(colors=P("e4b292", "221a1e", "5a3a4a", "3a3440", "2a2222", over="e8e0ce", trim="c0b090"), top="shirt", low="pants", over="apron", hair="bun", sleeve="roll", fem=True, tall=.95, seed=422),
 }
-CLIPS = {"fryman_fry": ("fryman", fry, 64, 9, 16, 140), "madam_sell": ("madam", sell, 80, 10, 16, 196), "pupil_buy": ("pupil", buy, 80, 10, 16, 160), "carver_carve": ("carver", carve, 60, 9, 16, 140), "wife_pick": ("wife", pick, 48, 7, 16),
-    "granpa_dip": ("granpa", partial(dip, way=1), 48, 7, 16, 140), "granma_beat": ("granma", partial(beat, way=-1), 40, 8, 16), "son_tend": ("son", partial(tend, way=1), 48, 7, 16, 140), "bride_laugh": ("bride", partial(laugh, way=1), 40, 8, 16), "boy_dip": ("boy", partial(dip, way=-1, o=.4, low=.20), 48, 8, 16, 140),
-    "clerk2_tend": ("clerk2", partial(tend, way=-1, o=.3), 48, 7, 16, 140), "chief_cheer": ("chief", partial(cheer, way=1), 48, 8, 16, 140), "typist_cheer": ("typist", partial(cheer, way=-1, o=.03), 48, 8, 16, 140), "driver2_puff": ("driver2", partial(puff, way=1), 40, 7, 16), "pal_laugh": ("pal", partial(laugh, way=-1, o=.4), 40, 8, 16), "nurse_dip": ("nurse", partial(dip, way=1, o=.7), 48, 7, 16, 140),
+CLIPS = {"fryman_fry": ("fryman", fry, 64, 9, 16, 140), "madam_sell": ("madam", sell, 80, 10, 16, 196), "pupil_buy": ("bu_pupil", buy, 80, 10, 16, 160), "carver_carve": ("carver", carve, 60, 9, 16, 140), "wife_pick": ("bu_wife", pick, 48, 7, 16),
+    "granpa_dip": ("granpa", partial(dip, way=1), 48, 7, 16, 140), "granma_beat": ("granma", partial(beat, way=-1), 40, 8, 16), "son_tend": ("son", partial(tend, way=1), 48, 7, 16, 140), "bride_laugh": ("bride", partial(laugh, way=1), 40, 8, 16), "boy_dip": ("bu_boy", partial(dip, way=-1, o=.4, low=.20), 48, 8, 16, 140),
+    "clerk2_tend": ("clerk2", partial(tend, way=-1, o=.3), 48, 7, 16, 140), "chief_cheer": ("chief", partial(cheer, way=1), 48, 8, 16, 140), "typist_cheer": ("typist", partial(cheer, way=-1, o=.03), 48, 8, 16, 140), "driver2_puff": ("driver2", partial(puff, way=1), 40, 7, 16), "pal_laugh": ("pal", partial(laugh, way=-1, o=.4), 40, 8, 16), "nurse_dip": ("bu_nurse", partial(dip, way=1, o=.7), 48, 7, 16, 140),
     "chief_pour": ("chief", partial(pour, way=-1), 44, 7, 16), "typist_chat": ("typist", partial(chat, way=1, o=.3), 36, 7, 16), "pal_dip": ("pal", partial(dip, way=0, o=.2), 48, 8, 16, 140), "driver2_call": ("driver2", partial(call, way=1), 40, 8, 16), "granma_elbow": ("granma", partial(elbow, way=.5), 40, 6, 16), "nakai_serve": ("nakai", serve, 64, 9, 16, 160)}
 
 
