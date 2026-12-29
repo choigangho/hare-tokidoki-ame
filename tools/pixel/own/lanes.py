@@ -1,7 +1,7 @@
 """골목, 마당, 육교, 철길 쪽 길의 그림. Lanes.gd 가 입힌다. 이름은 모두 al_ 로 시작한다."""
 import numpy as np
 from PIL import Image
-from brush import ART, Canvas, HUSH
+from brush import ART, Canvas, HUSH, STEP, mottle
 from parts import mortar
 from ramen import T, plank
 
@@ -144,6 +144,15 @@ def things():
     c = Canvas(9, 26, "s6", 6037, 4); c.edge(0, 0, 9, 26, "s5", "k1", T); c.light(0, 0, 9, 26, 190); c.text("小路", 4.5, 12, 7, "k1", None, "min", down=True); c.save("al_lane", .2)
     c = Canvas(28, 24, "s4", 6038); c.d.random(); [c.rect(0, y, 28, .8, "s2") or c.rect(0, y + .8, 28, T, "s5") for y in np.arange(0, 24, 2.4)]; c.drips(0, 0, 28, 8, 16); c.save("al_shut", .6)
     c = Canvas(32, 32, "b1", 6039); [c.rect(c.d.uniform(0, 30), c.d.uniform(0, 31), c.d.uniform(1, 5), T, c.d.choice(["b2", "b2", "b0", "o2", "o3", "b3"])) for _ in range(150)]; c.save("al_sea", .4)
+
+    # 글자 없는 기다란 종이 등. 누렇게 바랜 종이에 대나무 살
+    c = Canvas(15, 27, None, 6040); hh, ww = c.a.shape; yy, xx = np.mgrid[0:hh, 0:ww] / 3.; u = (yy - 3) / 21.; x = xx - 7.3
+    half = 6.1 * np.clip(1 - np.abs(2 * u - 1) ** 5, 0, 1) ** .5; on = (np.abs(x) < half) & (u > 0) & (u < 1); rib = (yy - 3) % 2.6; q = np.abs(x) / np.maximum(half, .1)
+    v = 3.7 - q ** 2 * 1.9 + 1.2 * np.exp(-(q * 2.) ** 2 - ((u - .6) * 3) ** 2) - .8 * (rib < .4) + (mottle(hh, ww, .2, .2) - .5) * .9
+    for i in range(6): c.a[on & (np.clip(np.round(v), 0, 5) == i)] = STEP[f"o{i}"]
+    c.g[on] = np.clip(215 - q ** 2 * 140 - 50 * (rib < .4), 0, 255)[on]
+    for y in (1, 24): c.rect(3.6, y, 7.6, 2., "k1"); c.rect(3.6, y, 7.6, T, "w3")
+    c.rect(7, 0, .8, 1, "k3"); c.save("al_lamp")
 
 
 def draw(): ground(); walls(); things()

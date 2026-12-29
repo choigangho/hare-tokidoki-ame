@@ -346,7 +346,7 @@ func side_lane(x0: float,x1: float,n: int) -> void:
 # 벽에서 내민 초롱 하나
 func hook(at: Vector3,way: float,tint: String) -> void:
 	bar("hu_post",at,at+Vector3(way*.5,0,0),.04)
-	town.loose("lantern",at+Vector3(way*.42,-.52,0))
+	town.loose("al_lamp",at+Vector3(way*.42,-.86,0))
 	town.lamp(at+Vector3(way*.55,-.35,0),tint,.9,4.2)
 
 # --- 뒷골목 ---------------------------------------------------------------
@@ -386,6 +386,12 @@ func back_lane() -> void:
 	for k: Array in [["plant0",x0+.4,7.2,0.],["plant2",x0+.4,8.0,0.],["plant1",x1-.4,17.0,0.],["plant0",x1-.4,19.4,LOW],["plant2",x0+.4,28.0,LOW],["bags",x1-.5,10.6,0.]]:
 		town.loose(k[0],Vector3(k[1],k[3],k[2]))
 		blocks.append([k[1]-.35,k[1]+.35,k[2]-.35,k[2]+.35,k[3]])
+	# 집과 집 사이는 블록 담으로 막고, 담 뒤는 흙바닥
+	for x: float in [x0-.1,x1+.1]:
+		screen("al_block",Vector2(x,16.4),Vector2(x,19.3),LOW,2.5)
+		screen("al_block",Vector2(x,25.6),Vector2(x,31.8),LOW,1.9)
+	ground("al_earth",-34.,x0,15.9,31.8,LOW-.02)
+	ground("al_earth",x1,-6.,15.9,31.8,LOW-.02)
 	# 끝: 낮은 방파제와 그 너머 바다
 	screen("hu_conc",Vector2(x0-3.,31.9),Vector2(x1+3.,31.9),LOW-1.,1.85,.36,"hu_conc")
 	ground("hu_conc",-34.,-6.,31.7,34.,LOW-1.6)
