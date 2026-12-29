@@ -82,7 +82,7 @@ def pose(side, size, wrist, ahead, back, curl, goal, thumb, elbow, palm=.97, arm
     hub["LowerArm"] = hub["Hand"]; new = sum(w[k][:, None] * ((at - hub[k]) @ rot[k].T * size + spot[k]) for k in rot); keep = z < cut; faces = faces[keep[faces].all(1)]
     # 살을 다독인다. 엄지두덩과 손가락 뿌리는 많이, 손가락은 조금
     same, e = weld(at, faces); root = np.min([np.linalg.norm(at - hub[f + "Proximal"], axis=1) for f in FINGERS], 0); on = np.clip(np.maximum(np.clip((.020 - root) / .010, 0, 1), (w["Hand"] + w["ThumbMetacarpal"]) * 1.5), 0, 1) * np.clip((cut - .02 - z) / .02, 0, 1)
-    new = spread(spread(new, same, e, 6, on), same, e, 1, np.clip((cut - .02 - z) / .02, 0, 1)); x = new[faces]; n = np.zeros((same.max() + 1, 3)); g = np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0])
+    new = spread(spread(spread(new, same, e, 24, np.clip(w["ThumbMetacarpal"] * 1.6, 0, 1) * np.clip((cut - .02 - z) / .02, 0, 1)), same, e, 6, on), same, e, 1, np.clip((cut - .02 - z) / .02, 0, 1)); x = new[faces]; n = np.zeros((same.max() + 1, 3)); g = np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0])
     for k in range(3): np.add.at(n, same[faces[:, k]], g)
     n = unit(n)[same]; swell = ((new - spread(new, same, e, 6, np.ones(len(new)))) * n).sum(1)      # 도드라진 데와 꺼진 데
     return Hand(new, n, faces, swell, R[:, 1], tip, miss)
@@ -96,5 +96,6 @@ class Hand:
         p = np.asarray(p, float); flat = p.reshape(-1, 3); near = self.at[np.linalg.norm(self.at - flat.mean(0), axis=1) < .03]; n = self.nrm[np.linalg.norm(self.at - flat.mean(0), axis=1) < .03]; k = np.argmin(((flat[:, None] - near[None]) ** 2).sum(2), 1); return ((flat - near[k]) * n[k]).sum(1).reshape(p.shape[:-1])
 
     def mesh(self, kind):
-        """그늘은 손바닥 쪽이 조금 짙다"""
-        col = np.stack([.890 + .030 * (self.nrm @ self.back), np.clip(.53 + 120 * self.swell, .45, .80), np.full(len(self.at), kind / 255.)], 1); return self.at.astype(np.float32), self.nrm.astype(np.float32), self.faces, col.astype(np.float32)
+        """밝기 단계의 한가운데에 머물게 해 손등에 얼룩이 지지 않는다. 손가락 사이처럼 깊은 골만 짙다"""
+        s = 120 * self.swell; s = np.sign(s) * np.maximum(np.abs(s) - .07, 0)
+        col = np.stack([(.833 - .085 * self.nrm[:, 1]) / .95, np.clip(.5 + s, .40, .66), np.full(len(self.at), kind / 255.)], 1); return self.at.astype(np.float32), self.nrm.astype(np.float32), self.faces, col.astype(np.float32)

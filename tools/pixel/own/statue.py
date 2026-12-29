@@ -216,7 +216,7 @@ def hands():
 
 
 def touch(m, hand, wide=.0065):
-    """손이 닿거나 스치는 자리에 옅은 그늘을 넣어 손가락이 뺨과 무릎에서 떨어져 보이게 한다"""
+    """손이 닿거나 스치는 자리에 옅은 그늘을 넣어 손가락이 무릎에서 떨어져 보이게 한다"""
     at, col = m[0], m[3]; hand = hand[::4]; pick = np.flatnonzero(((at > hand.min(0) - wide) & (at < hand.max(0) + wide)).all(1) & (col[:, 0] > .45))
     for q in np.array_split(pick, max(len(pick) // 2000, 1)): d = np.sqrt(((at[q, None] - hand[None]) ** 2).sum(2).min(1)); col[q, 0] -= .13 * np.clip(1 - d / wide, 0, 1) * np.clip((col[q, 0] - .5) / .3, 0, 1)
 
@@ -275,5 +275,5 @@ def shore():
 
 def draw():
     h, rest = hands(), [body(), feet(), head(), luggage()]
-    for m in rest[0], rest[2]: touch(m, h[0])
+    touch(rest[0], h[0])
     save("st_traveler", join([*rest, h])); save("st_shore", shore())
