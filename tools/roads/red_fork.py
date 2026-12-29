@@ -65,6 +65,7 @@ def doorstep():
     # The bicycle recess widens the landing, not the path to the door.
     from east_elbows import follow_bend
     follow_bend(rows[-6:])
+    follow_bend(rows[5:13])
     return rows
 
 
@@ -157,7 +158,8 @@ def fit(g,nodes):
         if r[0]<103.22:
             r[4]=round(r[4]-.35*(103.22-r[0])/3.22,3)
             r[6]=round(r[6]-.22*(103.22-r[0])/3.22,3)
-            r[:2]=s(r[3:5],r[5:7],r[2])[:2]
+        # The earlier tile ends mid-run. Centre both sides of the seam.
+        r[:2]=s(r[3:5],r[5:7],r[2])[:2]
     pole_return(tail)
     src+=' / N289,N284,N271 paved margins and BayLane wall foot'
     set_rows(east,[run[-1]]+tail[1:],east['source'].removeprefix('field: ')+' + '+src)

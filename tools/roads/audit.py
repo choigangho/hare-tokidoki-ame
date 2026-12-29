@@ -3305,6 +3305,8 @@ def check(d):
         e=by_id[key]
         strip=bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None]
         assert sh.is_valid(strip).all()
+    seam=np.asarray(by_id['R33w']['rows'][1:18])
+    assert np.max(abs(seam[:,:2]-(seam[:,3:5]+seam[:,5:7])/2))<.001
     pole=np.asarray(by_id['R33w']['rows'][17:-1])
     widths=np.linalg.norm(pole[:,3:5]-pole[:,5:7],axis=1)
     assert 1.00<min(widths) and max(widths[6:22])<1.20
@@ -4387,6 +4389,13 @@ def check(d):
     assert [hill['steps'],door['steps']]==[41,12]
     assert not any(r[7] for r in hill['rows'][15:17])
     check_garden_flight(hill)
+    # The top of the low cheek wall is visible at N288 h045. Keep
+    # the one-sided recess without following its shape up each step.
+    flight=np.array(door['rows'])
+    marks=photo_pixels(flight[[9,10,11,13]][:,[3,4,2]],(93.362,71.78,31.2),21.785)
+    assert np.max(abs(marks-[(273,299),(259,275),(219,250),(198,206)]))<10
+    v=np.diff(flight[6:15,:2],axis=0)
+    assert max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(13)
     # N288: check the rebuilt house frame, not the superseded survey door.
     landing=sh.union_all(bands(door)[-3:])
     assert landing.covers(sh.Point(94.77,75.57))
