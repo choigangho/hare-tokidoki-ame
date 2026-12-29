@@ -77,6 +77,22 @@ def check_gate_banks(by,campus):
     assert np.max(abs(px-corners))<7
 
 
+def check_terrace_banks(by,campus):
+    lane=np.array(by['upper-lane']['rows'])[1:-1]
+    stairs=by['upper-east']
+    strip=stairs['paved_strip']
+    run=slice(strip['first']-1,strip['last']+1)
+    face=nose_rows(stairs)[run]
+    outer=np.array(stairs['rows'])[run]
+    banks={'north':lane[:,[3,4,2]],'south':lane[:,[5,6,2]],
+           'inside':face[:,[3,4,2]],'split':face[:,[5,6,2]],'outside':outer[:,[5,6,2]]}
+    check_banks('terrace_banks.csv','terrace',banks,campus,121,5)
+    widths=np.linalg.norm(face[1:,3:5]-face[1:,5:7],axis=1)
+    assert .70<widths[0]<.75 and .28<widths[-1]<.33 and np.all(np.diff(widths)<0)
+    passage=np.linalg.norm(lane[:,3:5]-lane[:,5:7],axis=1)
+    assert .60<min(passage)<.70 and max(passage)>2
+
+
 def check_banks(file,region,banks,campus,count,limit):
     import csv
     residuals=[]
@@ -200,6 +216,7 @@ def check_photo_steps(by):
     check_school_banks(by,campus)
     check_school_pause(by,campus)
     check_gate_banks(by,campus)
+    check_terrace_banks(by,campus)
     secondary={(o['edge'],o['view'],int(o['row'])) for o in supplements}
     # The panorama obscures the middle of certain lips. Never draw a
     # line through the blind spot to combine the two pieces.
@@ -256,7 +273,8 @@ def check_photo_steps(by):
             close('rise_to_next_m',abs(top[i+1]-top[i]))
         region={'school-pass':'pass','gym-steps':'gym-steps','gate':'gate','N110:door':'school-road',
                 'school-stair':'school-stair','court-s':'school-stair',
-                'LN062:gate':'gate-lane','LN073:2':'slope131'}.get(key,'north')
+                'LN062:gate':'gate-lane','LN073:2':'slope131',
+                'upper-east':'terrace'}.get(key,'north')
         camera=campus.get((region,o['view']))
         if camera:
             eye=camera[:3]
@@ -282,6 +300,8 @@ def check_photo_steps(by):
                     limit=17 if o['view'].startswith('N069') else 5
                 if key in ('school-stair','court-s'):
                     limit=9 if key=='school-stair' else 8
+                if key=='upper-east':
+                    limit=13 if i==6 else 10
                 if key=='LN073:2':
                     limit=13 if i>=10 else 4
                 if key=='LN062:gate':

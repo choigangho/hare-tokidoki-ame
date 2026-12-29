@@ -406,6 +406,10 @@ class Graph:
                 # Black tile corner seen across the folding gate at N137 and N131.
                 poly=b['poly'].copy()
                 poly[7]=[297.65,156.52]
+                # N127 h045. The door behind the plinth sits back
+                # from the house line, leaving a bend at the drain.
+                poly[3:4]=[[311.488,163.093],[311.232,163.366],
+                           [310.717,163.258],[308.238,161.954]]
                 b=dict(b,poly=poly)
             if b['id']=='B2354' and any(e['id']=='R33w' for e in self.edges):
                 # N271 h135: the corner visible behind the side steps.

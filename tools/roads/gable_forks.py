@@ -140,12 +140,61 @@ def terrace(g,nodes,stairs,yard):
     climb=dict(id='upper-east',kind='계단',layer=0,shared_end=True,end_mouth=stairs.pop('end_mouth'))
     old_end=stairs['nodes'][1]
     stairs['nodes'][1]=n
-    cap(nodes,stairs,ring,5,route[:11])
-    set_rows(stairs,stairs['rows'],'upper_lane + HillTerrace / N127 frontage')
-    approach=s(point(-2.28,-.51),point(-1.18,-.51),t.TOP)
-    arm(climb,0,[approach]+route[13:],old_end)
-    climb['steps']=sum(r[7] for r in climb['rows'])
-    climb['paved_strip']=dict(first=3,last=13,side='right',fraction=.34)
+    # Local A runs uphill to N118 and B points towards the houses.
+    # The first five faces are obscured. Keep their relative levels
+    # from the frontage survey but allow a shallow climb past N137.
+    def band(a,left,right,z,step=0):
+        base=np.array([294.226,153.778])+a*np.array([.898,.440])
+        normal=np.array([-.440,.898])
+        return s(base+left*normal,base+right*normal,z,step)
+
+    throat=route[:2]
+    for row in route[2:7]:
+        assert row[7]
+        row[2]=round(13.47+(row[2]-13.47)*.56/.88,3)
+        throat.append(row)
+    # N137 faces the gutter, N127 sees the opposite house plinth.
+    # Leave out the narrow drain and rail base on either side.
+    throat.extend(band(*cut) for cut in [
+        (4.18,.52,-.64,14.03),(4.85,.46,-.63,14.038),
+        (5.63,.35,-.61,14.052),(6.68,.243,-.59,14.069),
+        (7.70,.164,-.526,14.082),(8.58,.147,-.493,14.105),
+        (9.45,.172,-.465,14.132),(10.57,.224,-.436,14.168),
+        (11.40,.267,-.415,14.193),(12.34,.32,-.408,14.224),
+        (12.78,.376,-.414,14.236),(13.03,.489,-.426,14.245),
+        (13.45,.542,-.45,14.261),(14.26,.564,-.512,14.291),
+        (15.34,.579,-.595,14.318),(16.12,.71,-.704,14.338),
+        (16.72,.906,-.802,14.346),(17.84,1.08,-.928,14.35),
+        (18.47,1.121,-.976,14.35),(18.89,1.108,-.994,14.35),
+        (19.12,.994,-.979,14.35),(19.26,.795,-.968,14.35),
+        (19.40,.513,-.939,14.35),(19.71,.365,-.89,14.35)])
+    cap(nodes,stairs,ring,5,throat)
+    set_rows(stairs,stairs['rows'],'N137 gutter + N127 plinth / upper_lane first five hidden, grade estimated')
+
+    # N127 lower eight, N118 reverse view for the worn top edges.
+    # The last column is the inferred share of the smooth right path.
+    cuts=[
+        (314.607,164.384,315.164,163.248,14.548,0.42872),
+        (314.937,164.512,315.485,163.393,14.727,0.43839),
+        (315.267,164.629,315.811,163.519,14.899,0.45958),
+        (315.614,164.736,316.158,163.626,15.069,0.52090),
+        (315.991,164.856,316.527,163.763,15.234,0.57685),
+        (316.377,165.017,316.916,163.918,15.395,0.60797),
+        (316.796,165.183,317.329,164.095,15.551,0.64279),
+        (317.237,165.364,317.755,164.307,15.706,0.68003),
+        (317.668,165.561,318.171,164.536,15.865,0.70254),
+        (318.092,165.768,318.561,164.812,16.038,0.69921),
+        (318.516,165.983,318.947,165.104,16.219,0.69219),
+    ]
+    run=[band(22.14,.49,-.715,t.TOP),band(22.58,.533,-.752,t.TOP)]
+    run.extend(s((x,y),(u,v),z,1) for x,y,u,v,z,_ in cuts)
+    run.extend([s((318.638,166.098),(319.132,165.403),16.22),
+                s((318.711,166.253),(319.372,165.591),16.23),
+                s((318.764,166.471),(319.65,165.847),16.25)]+route[-4:])
+    arm(climb,0,run,old_end)
+    set_rows(climb,climb['rows'],'N127 house stair + N118 worn edges / right strip and upper count estimated')
+    climb['paved_strip']=dict(first=4,last=14,side='right',
+                              fractions=[.44]+[r[-1] for r in cuts])
 
     def across(x,z,step=0):
         return s(point(x,.10),point(x,1.22),z,step)
