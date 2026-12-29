@@ -1160,6 +1160,8 @@ func run() -> void:
 			["F061:yard","-F060:toe","-F066:entry","F066:stair","F066:deck"],
 			["-F066:view","F066:west-end","-F066:west","F066:stair","F066:deck"],
 			["gate","-w680493171-0"],
+			["-school-stair","LN051","LN051:lower","LN059"],
+			["LN051","N110:door"],["-LN051:lower","N110:door"],
 			["osm_679824251.0","osm_679824250.0","osm_307662526.0"],
 			["-F047:limit","-F060:drive","F060:rock"],
 			["-road14:north","-F060:drive","-F060:rise","-F066:entry"],
@@ -1512,7 +1514,7 @@ func run() -> void:
 			cross_path.reverse()
 	# N131: walk both sides from the upper-lane landing onto the ramp
 	# and turn into each exit. Include the school-to-alley turn too.
-	for pair in [["LN073:2","LN051"],["LN073:2","LN059"],["LN051","LN059"]]:
+	for pair in [["LN073:2","LN051:lower"],["LN073:2","LN059"],["LN051:lower","LN059"]]:
 		for side in [.2,.8]:
 			var trace := PackedVector3Array()
 			var approach: Dictionary = by_id[pair[0]]

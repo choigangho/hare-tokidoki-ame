@@ -49,6 +49,34 @@ def nose_rows(edge):
     return r
 
 
+def check_school_banks(by,campus):
+    import csv
+    ring=np.array(by['school-stair']['junction'])
+    banks={}
+    for side,c,ix in [('school',5,[9,8,7,6,5]),('wood',3,[3,4])]:
+        banks[side]=np.vstack([np.c_[ring[ix],np.full(len(ix),18.85)]]+
+                               [np.array(by[k]['rows'])[1:-1,[c,c+1,2]]
+                                for k in ('LN051','LN051:lower')])
+    residuals=[]
+    with Path(__file__).with_name('school_banks.csv').open(encoding='utf8') as f:
+        for trace in csv.DictReader(f):
+            camera=campus['school-road',trace['view']]
+            bank=banks[trace['bank']]
+            points=sh.points([list(map(int,p.split())) for p in trace['pixels'].split('|')])
+            a,b=np.radians(camera[3:5])
+            depths=(bank-camera[:3])@[np.sin(a)*np.cos(b),np.cos(a)*np.cos(b),np.sin(b)]
+            lines=[sh.LineString(visible_line(bank[i:i+2],camera[:3],*camera[3:]))
+                   for i in range(len(bank)-1) if max(depths[i:i+2])>.05]
+            error=np.min([sh.distance(points,line) for line in lines],axis=0)
+            for col,val in [('fit_median_px',np.median(error)),('fit_max_px',max(error))]:
+                assert abs(val-float(trace[col]))<.0051,trace
+            assert list(np.flatnonzero(error>10))==list(map(int,trace['unresolved_indices_0based'].split()))
+            residuals.extend(error)
+    assert len(residuals)==190 and np.median(residuals)<6
+    print('school banks samples / unresolved / median px',len(residuals),
+          int(sum(np.array(residuals)>10)),round(np.median(residuals),2))
+
+
 def check_photo_steps(by):
     """Each published fit must still refer to the same physical nose."""
     import csv
@@ -113,6 +141,7 @@ def check_photo_steps(by):
     with Path(__file__).with_name('campus_poses.csv').open(encoding='utf8') as f:
         campus={(row['region'],row['view']):[float(row[k]) for k in
                 ('x','y','z','bearing','pitch','roll')] for row in csv.DictReader(f)}
+    check_school_banks(by,campus)
     secondary={(o['edge'],o['view'],int(o['row'])) for o in supplements}
     # The panorama obscures the middle of certain lips. Never draw a
     # line through the blind spot to combine the two pieces.
@@ -143,6 +172,9 @@ def check_photo_steps(by):
                                ('LN136','N249_h000_p-25',111,114),
                                ('LN119','N178_h225_p-25',10,22),
                                ('LN119','N231_h000_p-25',92,102),
+                               ('N110:door','N107_h090_p-25',2,6),
+                               ('N110:door','N107_h090_p+00',2,6),
+                               ('N110:door','N110_h090_p-25',2,6),
                                ('LN119','N231_h315_p-25',92,102)]:
         assert all((key,view,i) in secondary for i in range(first,end))
     for o in observations+supplements:
@@ -164,7 +196,7 @@ def check_photo_steps(by):
             for j,field in ((3,'next_left_m'),(5,'next_right_m')):
                 close(field,np.linalg.norm(r[i+1,j:j+2]-r[i,j:j+2]))
             close('rise_to_next_m',abs(top[i+1]-top[i]))
-        region={'school-pass':'pass','gym-steps':'gym-steps','gate':'gate'}.get(key,'north')
+        region={'school-pass':'pass','gym-steps':'gym-steps','gate':'gate','N110:door':'school-road'}.get(key,'north')
         camera=campus.get((region,o['view']))
         if camera:
             eye=camera[:3]
@@ -188,6 +220,9 @@ def check_photo_steps(by):
                 limit=14 if key=='school-pass' else 11
                 if key=='gym-steps':
                     limit=17 if o['view'].startswith('N069') else 5
+                if key=='N110:door':
+                    limit=6 if 'h045' in o['view'] else 19
+                    assert np.median(err)<6,(key,i,name,err)
                 if key=='gate':
                     limit=17 if i<9 else 13
                     if i>=15 and o['view'].startswith(('N064','N066')):
@@ -1150,7 +1185,7 @@ def check_gate(by):
     for r in by['LN062']['rows'][1:8]:
         assert np.linalg.norm(np.subtract(r[3:5],r[5:7]))>.94
     patches=[]
-    for key in ('front','LN062:west','LN062:gate','LN062','LN051','gym-steps','school-stair','court','court-s','gate','w307858894-0',
+    for key in ('front','LN062:west','LN062:gate','LN062','LN051','N110:door','LN051:lower','gym-steps','school-stair','court','court-s','gate','w307858894-0',
                 'w680493171-0','w680493170-0:0','w680493170-0:1','yard-apron','east-door','w680495614-0','LN054','LN055:0','LN055:1','LN056','door-foot',
                 'w680495615-0',*(k for k in by if k.startswith('paving-'))):
         e=by[key]
@@ -3658,6 +3693,9 @@ def check(d):
     ring=lane['paving']
     pieces=tiles+list(bands(lane)[1:-1])+[sh.Polygon(lane['junction'])]
     pieces.extend(bands(by_id['LN051'])[1:-1])
+    pieces.extend(bands(by_id['LN051:lower'])[1:-1])
+    pieces.append(sh.Polygon(by_id['N110:door']['junction']))
+    pieces.extend(bands(by_id['N110:door'])[1:])
     upper=by_id['LN073:2']
     pieces.extend(bands(upper)[:-1])
     steps=np.array(upper['rows'][:-1])
@@ -4536,7 +4574,8 @@ def check(d):
     assert by_id['LN004']['rows'][13][2]==by_id['LN004']['rows'][14][2]==26.43
     descent=np.diff(np.array(by_id['LN051']['rows'][1:11])[:,:2],axis=0)
     assert np.max(abs(np.diff(np.unwrap(np.arctan2(descent[:,1],descent[:,0])))))<np.radians(9)
-    assert max(ramp_grades(by_id['LN051']['rows'][1:20]))<.20
+    for key in ('LN051','LN051:lower'):
+        assert max(ramp_grades(by_id[key]['rows'][1:-1]))<.20
     side=by_id['LN048']
     wall97=by_id['N097-wall']
     assert wall97['nodes'][0]==side['nodes'][0] and wall97['mouth']==1
@@ -5058,7 +5097,8 @@ def check(d):
     assert by_id['grove:foot']['steps']+by_id['road23:0']['steps']==47
     assert forest['rows'][-1][3:7]==[-8.66,163.94,-8.66,163.45]
     assert forest['estimated'] and not forest['rows'][-1][7]
-    assert len(patches)==316 and 'junction' in by_id['F058:steps'] and 'junction' in by_id['osm_683812576.0:lower']
+    assert len(patches)==317
+    assert all('junction' in by_id[k] for k in ('F058:steps','osm_683812576.0:lower','N110:door'))
     # Harbour junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
     drive=[by_id[f'osm_62102346.0:{i}'] for i in range(5)]
@@ -5287,6 +5327,7 @@ def check(d):
         expected.update({"harbour555:row":3,"harbour555:shore":3})
         expected["F058:steps"]=3
         expected["road23:0"]=3
+        expected["N110:door"]=3
         mouths=[e['mouth' if e['nodes'][0]==n else 'end_mouth'] for e in arms]
         assert len(arms)==expected.get(owner['id'],4) and sorted(mouths)==sorted(owner['open_sides'])
         grid=d['ground']
