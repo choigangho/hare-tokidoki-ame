@@ -51,7 +51,7 @@ void fragment() {
 	bool ink = v.r < .42;      // 눈과 입처럼 먹으로 찍은 자리
 	float open_ = clamp(v.r, kind == 3 && !ink ? .76 : 0., 1.), bump = v.g;      // 살은 그늘져도 얼굴이 읽히게 덜 어둡다
 	float up = (INV_VIEW_MATRIX * vec4(nn, 0.)).y;
-	float tone = mix(open_ * .95, .60 + (open_ - .88) * 2.6, deep * (kind == 3 ? .35 : 1.)) + (bump - .5) * (kind == 3 ? min(carve, 1.1) : carve) + up * .10 + ((speck - .5) * grain + (puff(mid / dots * 9.) - .5) * .30) * (kind == 3 && skin > 1. ? .15 : 1.);      // 살결은 얼룩 없이 매끈하게
+	float tone = mix(open_ * .95, .60 + (open_ - .88) * 2.6, deep * (kind == 3 ? .35 : 1.)) + (bump - .5) * (kind == 3 ? min(carve, 1.1) : carve) + up * .10 + ((speck - .5) * grain + (puff(mid / dots * 9.) - .5) * .30) * (skin > 1. ? (kind == 3 ? .15 : .55) : 1.);      // 살결은 얼룩 없이 매끈하게
 	if (kind == 3) tone = ink ? .06 : max(tone, .38);
 	tone = floor(clamp(tone, 0., 1.) * 6. + .5) / 6.;
 	vec3 col = tone > .62 ? mix(paint[kind + 1], paint[kind], (tone - .62) / .38) : mix(paint[kind + 2], paint[kind + 1], tone / .62);
