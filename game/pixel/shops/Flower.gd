@@ -47,6 +47,7 @@ func open_up(town_in: Control,at: Vector3) -> void:
 	town.lamp_layers = 7
 	frame()
 	forecourt()
+	tuck()
 	town.pack()
 	town.bins = {}
 	room = Node3D.new()
@@ -58,6 +59,7 @@ func open_up(town_in: Control,at: Vector3) -> void:
 	pool()
 	worktable()
 	keeper()
+	tuck()
 	town.pack()
 	paint(room)
 	entrance()
@@ -118,6 +120,21 @@ func lathe(title: String,at: Vector3,shape: Array,turned := 0.,sides := 12,wraps
 				tool.set_tangent(Plane(v[j][3],1.))
 				tool.set_uv(v[j][2])
 				tool.add_vertex(v[j][0])
+
+# 벽돌 옆벽을 뚫고 나간 잎 끝은 벽에 눌린 것처럼 안쪽에 붙인다
+func tuck() -> void:
+	for title: String in town.bins:
+		if title in town.skins and town.skins[title].shader.resource_path.ends_with("leaf.gdshader"):
+			var parts: Array = town.bins[title].commit_to_arrays()
+			var points: PackedVector3Array = parts[Mesh.ARRAY_VERTEX]
+			for i in points.size():
+				points[i].x = clampf(points[i].x,-2.33,2.33)
+			parts[Mesh.ARRAY_VERTEX] = points
+			var mesh := ArrayMesh.new()
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,parts)
+			var tool := SurfaceTool.new()
+			tool.create_from(mesh,0)
+			town.bins[title] = tool
 
 # 잎이나 꽃 한 장. n 은 보는 쪽, roll 은 제자리에서 돈 각
 func blade(title: String,mid: Vector3,n: Vector3,roll := 0.,scale_in := 1.) -> void:
@@ -278,6 +295,7 @@ func hang_lamp(at: Vector3,from: float,energy: float,reach: float,parent: Node3D
 	var kept: Dictionary = town.bins
 	town.bins = {}
 	town.crate("ut_black","ut_black",Vector3(0,at.y+.26-from,0),.012,0.,false,Vector2(.012,from-at.y-.26))
+	tuck()
 	town.pack()
 	town.bins = kept
 	town.loose("hn_lamp",Vector3(0,at.y-from,0))
@@ -466,6 +484,7 @@ func entrance() -> void:
 		town.face("hn_door",Vector3(-s.x,s.y,z),Vector3.RIGHT,Vector3.DOWN,s,Vector2.ZERO,null,Vector2i.ONE,true)
 	for x: float in [-s.x,0.]:
 		town.face("hn_iron",Vector3(x,s.y,-.018),Vector3.BACK,Vector3.DOWN,Vector2(.036,s.y))
+	tuck()
 	town.pack()
 	for node in door.get_children():
 		node.layers = 4

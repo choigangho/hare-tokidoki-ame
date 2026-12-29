@@ -430,7 +430,8 @@ func shop_(_node: Node3D) -> void:
 	deck("wg_ceil",3.0,HALF,-2.95,-.08,LID)
 	deck("wg_ceil",3.0,HALF,BACK,-5.62,LID)
 	wall("wg_mud",Vector2(-HALF,-.08),Vector2(-HALF,BACK),0.,LID,[[1.22,3.42,.95,2.25]])
-	wall("wg_mud",Vector2(HALF,BACK),Vector2(HALF,-.08),0.,F2+2.6)
+	wall("wg_mud",Vector2(HALF,BACK),Vector2(HALF,-.08),0.,F2)
+	wall("wg_mud",Vector2(HALF+.006,BACK),Vector2(HALF+.006,-.08),F2,F2+2.6)      # 2층 벽 바로 뒤로 물려 겹쳐 번쩍이지 않게
 	wall("wg_mud",Vector2(-HALF,BACK),Vector2(HALF,BACK),0.,LID)
 	wall("wg_mud",Vector2(HALF,-.08),Vector2(2.22,-.08),0.,LID,[[.19,1.29,.95,2.10]])
 	wall("wg_mud",Vector2(2.22,-.08),Vector2(-1.02,-.08),2.26,LID)

@@ -497,7 +497,8 @@ func maze_(_node: Node3D) -> void:
 	deck("wd_ceil",-x,2.28,BACK,Z,LID)
 	deck("wd_ceil",2.28,x,-4.75,Z,LID)
 	wall("wd_wall",Vector2(-x,Z),Vector2(-x,BACK),0.,LID)
-	wall("wd_wall",Vector2(x,BACK),Vector2(x,Z),0.,F2+2.2)
+	wall("wd_wall",Vector2(x,BACK),Vector2(x,Z),0.,F2)
+	wall("wd_wall",Vector2(x+.006,BACK),Vector2(x+.006,Z),F2,F2+2.2)      # 2층 벽 바로 뒤로 물려 겹쳐 번쩍이지 않게
 	wall("wd_wall",Vector2(-x,BACK),Vector2(x,BACK),0.,LID)
 	wall("wd_wall",Vector2(x,Z),Vector2(-x,Z),0.,LID,[[.24,2.26,.50,2.34],[2.46,4.30,0.,2.34],[4.50,6.52,.50,2.34]])
 	for z: float in [-1.45,-3.05,-4.72,-6.2]:
