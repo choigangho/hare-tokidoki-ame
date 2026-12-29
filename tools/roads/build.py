@@ -651,6 +651,8 @@ class Graph:
                 assert head[:3]==tail[:3] and np.max(np.abs(np.subtract(head[3:7],tail[3:7])))<.002
                 head[3:7]=tail[3:7]
         station_front.south_square(self.edges,nodes)
+        if 'road47' in by and 'R47' in by:
+            rail_entry.depot_banks(by)
         station_front.bus_corner(self.edges)
         import shrine_rail
         shrine_rail.flights({e["id"]:e for e in self.edges})

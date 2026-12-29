@@ -271,6 +271,58 @@ def parking_drives(g,nodes,join,hill,plaza,tile):
     lower['paving_sides']=[4]
 
 
+def depot_banks(by):
+    """N285 crossing to N274 and LN094. Both entrances retain their seams."""
+    from scipy.interpolate import PchipInterpolator
+
+    # Independent offsets along a surveying baseline, heading 58 degrees.
+    # From the white corner to the drain inlet the verge opens into a
+    # paved apron. Across the road the rail bends out around the pole.
+    profile=np.array([
+        # distance, frontage, gutter seam, rail, level
+        (7.62,2.93,2.93,-1.54,3.791),(8.86,2.64,2.64,-1.78,3.914),
+        (10.27,2.71,2.71,-1.722,4.104),(12.40,2.754,2.754,-1.618,4.36),
+        (14.47,2.811,2.811,-1.533,4.568),(15.97,2.889,2.889,-1.442,4.702),
+        (17.02,3.15,3.15,-1.37,4.775),(17.9,3.37,3.37,-1.33,4.84),
+        (18.66,3.42,3.42,-1.29,4.89),(19.5,3.63,3.55,-1.256,4.935),
+        (19.90,3.76,3.51,-1.237,4.969),(21.4,4.05,3.325,-1.202,5.09),
+        (22.98,3.79,3.062,-1.126,5.225),(24.10,3.587,2.818,-1.095,5.354),
+        (24.36,3.537,2.758,-1.103,5.381),(24.73,3.466,2.69,-1.50,5.413),
+        (25.38,3.218,2.532,-2.532,5.47),(26.48,2.942,2.294,-2.528,5.563),
+        (27.73,2.601,2.026,-2.361,5.681),(29.17,2.187,1.611,-2.106,5.832),
+        (30.21,1.873,1.264,-2.39,6.009),(31.11,1.67,1.05,-2.52,6.083)])
+    fit=PchipInterpolator(profile[:,0],profile[:,1:])
+    origin=np.array([184.,67.2])
+    axis=np.array([np.cos(np.deg2rad(32.)),np.sin(np.deg2rad(32.))])
+    normal=axis[::-1]*[-1,1]
+    west,east=by['R47'],by['road47']
+    # road47 is stored in reverse. Keep node 32 fixed and publish a
+    # single cross section at the common endpoint.
+    for e,reverse in [(west,False),(east,True)]:
+        cuts=[None]
+        for i,row in enumerate(e['rows'][1:],1):
+            x,y=row[:2]
+            left,right=np.array(row[3:7]).reshape(2,2)
+            if reverse:left,right=right,left
+            s=(left-origin)@axis
+            front,drain=fit(s)[:2]
+            if i>1:
+                left+=normal*(front-(left-origin)@normal)
+                right+=normal*(fit((right-origin)@axis)[2]-(right-origin)@normal)
+                l,r=np.round([left,right],3)
+                row[3:7]=[*r,*l] if reverse else [*l,*r]
+                if i<len(e['rows'])-1:
+                    row[2]=round(float(fit((np.array([x,y])-origin)@axis)[3]),3)
+                left,right=l,r
+            if reverse:
+                cuts.append([round(float((drain-(right-origin)@normal)/((left-right)@normal)),6)])
+        if reverse:
+            t=west['rows'][-1]
+            e['rows'][-1][3:7]=t[5:7]+t[3:5]
+            e.update(bank_cuts=cuts,bank_shades=[.64,.47])
+        e['source']+=' / N308 N285 N274 N256 gutter and rail, grade estimated'
+
+
 def rail_banks(rows):
     """Measure the asphalt independently of the kerb and drain cover."""
     from scipy.interpolate import PchipInterpolator

@@ -77,6 +77,26 @@ def check_gate_banks(by,campus):
     assert np.max(abs(px-corners))<7
 
 
+def check_depot_banks(by,campus):
+    west=np.asarray(by['R47']['rows'])[1:]
+    east=by['road47']
+    r=np.asarray(east['rows'])[1:]
+    assert np.array_equal(west[-1,:3],r[-1,:3])
+    assert np.all(np.diff(west[:,2])>0) and np.all(np.diff(r[:,2])<0)
+    rail=r[:,[3,4,2]]
+    curb=r[:,[5,6,2]]
+    f=np.asarray(east['bank_cuts'][1:])
+    assert np.all((0<f)&(f<1))
+    gutter=rail+(curb-rail)*f
+    # The far rail in N274 45/90 continues past the foot of LN094.
+    lane=by['road48']
+    toe=np.c_[np.asarray(lane['rows'])[1:-1,5:7],
+              np.asarray(lane['side_heights'])[1:-1,1]]
+    banks=dict(gutter=gutter,curb=np.vstack([west[:,[3,4,2]],curb[-2::-1]]),
+               rail=np.vstack([west[:,[5,6,2]],rail[-2::-1],toe]))
+    check_banks('depot_banks.csv','depot',banks,campus,262,6)
+
+
 def check_rail_lane_banks(by,campus):
     e=by['road48']
     r=np.asarray(e['rows'])[1:-1]
@@ -247,6 +267,7 @@ def check_photo_steps(by):
     check_terrace_banks(by,campus)
     check_rail_step_banks(by,campus)
     check_rail_lane_banks(by,campus)
+    check_depot_banks(by,campus)
     secondary={(o['edge'],o['view'],int(o['row'])) for o in supplements}
     # The panorama obscures the middle of certain lips. Never draw a
     # line through the blind spot to combine the two pieces.
