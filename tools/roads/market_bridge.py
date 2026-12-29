@@ -53,6 +53,11 @@ def connect(g):
     for i in range(28):
         flight.append(strip(lower+i*run,-1.50,1.,top-rise*(i+13),1))
     flight.append(strip(9.,-1.50,1.,low))
+    # The west rail steps in 80 cm at the landing. Approach along the
+    # lower flight's axis before the lip rather than sidestepping on it.
+    for row in flight[1:14]:
+        t=min(1.,np.dot(np.subtract(row[:2],toe[:2]),u)/(12*run))
+        row[:2]=np.round(row[:2]-v*.40*t*t*(3-2*t),3).tolist()
     for edge,rows in [(deck,road),(stair,flight)]:
         edge.update(rows=rows,estimated=True,keep_sections=True,
                     nodes=[g.node(r[:2],r[2])[0] for r in (rows[0],rows[-1])],

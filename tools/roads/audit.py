@@ -1007,7 +1007,19 @@ def check_market_bridge(by):
     assert stair['steps']==40 and not r[13:15,7].any()
     assert np.allclose(r[12:15,2],7.714)
     for flight in (r[1:13],r[15:-1]):
-        assert np.allclose(np.linalg.norm(np.diff(flight[:,:2],axis=0),axis=1),.2857,atol=.002)
+        # Measure each edge of the actual tread, independent of steering.
+        for j in (3,5):
+            assert np.allclose(np.linalg.norm(np.diff(flight[:,j:j+2],axis=0),axis=1),.2857,atol=.002)
+    delta=np.diff(r[:17,:2],axis=0)
+    assert max(abs(np.diff(np.unwrap(np.arctan2(delta[:,1],delta[:,0])))))<np.radians(5)
+    # N290 h000, stripe positions at x=182 in the lower flight.
+    marks=[433,414,399,385,373,361,351,342,333,325,317,308,301,296]
+    near=r[42:28:-1]
+    left,right=[photo_pixels(near[:,[j,j+1,2]],(268.73,74.70,4.84),-.14,0) for j in (5,3)]
+    trace=left[:,1]+(182-left[:,0])*(right[:,1]-left[:,1])/(right[:,0]-left[:,0])
+    assert max(abs(trace-marks))<4
+    assert np.min(np.linalg.norm(r[:,3:5]-r[:,:2],axis=1))>1.24
+    assert np.min(np.linalg.norm(r[:,5:7]-r[:,:2],axis=1))>1.24
     # N198 approach stays narrow until the lookout. Check both curved
     # margins independently, excluding the guide inside the parking plaza.
     walkway=np.array(deck['rows'][1:])
@@ -2590,6 +2602,8 @@ def check_bath_fork(by):
 
 def check_bath_mouths(by):
     panels=[]
+    delta=np.diff(np.array(by['road42']['rows'][1:23])[:,:2],axis=0)
+    assert max(abs(np.diff(np.unwrap(np.arctan2(delta[:,1],delta[:,0])))))<np.radians(5)
     for key in ('R44e','bath_path','bath_steps','R44out','road42','BathLane','N202-door','bath-lower','bath-exit','road45:0','road45:1'):
         e=by[key]
         pieces=bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None]

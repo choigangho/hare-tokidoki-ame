@@ -176,6 +176,10 @@ def bath_corner(g,nodes,by):
     for row,z in zip(east['rows'][3:5],[17.83,17.815]):
         row[2]=z
     east['shared_start']=True
+    # The old survey guide is offset toward the bath side. The
+    # straight 2201 banks agree through the next eight metres.
+    for row in east['rows'][3:21]:
+        row[:2]=s(row[3:5],row[5:7],row[2])[:2]
     east['source']+=' / lanes_l2 road45 upper fork estimated'
     slope=[s([200.59,120.16],[200.01,119.94],17.90),
            s([201.54,119.10],[200.04,118.54],17.70),
