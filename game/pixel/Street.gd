@@ -569,8 +569,8 @@ func goods() -> void:
 	loose("bags",Vector3(-19.6,0,SOUTH+.6))
 	# 자전거: 골목 어귀에 나란히
 	for i in 4:
-		var b := loose(["bike_r","bike_b","bike_s","bike_b"][i],Vector3(-15.2+i*.75,0,NORTH-.9-.1*(i%2)),false)
-		b.rotation.y = PI*.5-.28
+		var b := loose(["bike_r","bike_b","bike_s","bike_b"][i],Vector3(-10.95+.08*(i%2),0,-5.3-i*.8),false)
+		b.rotation.y = .72
 	for k: Array in [[-7.,4.6,-1],[-14.6,3.3,1],[3.1,2.,1],[15.,4.6,-1],[-22.1,5.95,1]]:
 		if taken(k[0],k[2]):
 			continue
