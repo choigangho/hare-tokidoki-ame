@@ -365,9 +365,6 @@ func rows() -> void:
 	front("rm_front",-28.6,HIGH,SOUTH,1.)
 	lanes = load("res://pixel/Lanes.gd").new()
 	lanes.build(self)
-	# 맨 끝
-	face("end",Vector3(EAST+4.,6.25,-2.1),Vector3.BACK,Vector3.DOWN,extent("end"))
-	face("wall",Vector3(EAST+4.2,9.,-9.),Vector3.BACK,Vector3.DOWN,Vector2(18,9))
 
 func roof() -> void:
 	# 처마에서 유리까지 비스듬한 천장, 그 위 완만한 유리 지붕

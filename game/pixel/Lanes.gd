@@ -73,6 +73,7 @@ func build(owner_in: Control) -> void:
 	slim_lane()
 	yard()
 	behind()
+	crossing()
 
 # --- 재료 -----------------------------------------------------------------
 
@@ -158,11 +159,11 @@ func house(at: Vector3,turn_in: float,spec: Dictionary,decor := [],fronts := [])
 
 func road() -> void:
 	for x in range(-64,64,16):
-		wet("al_road",Vector3(x,.0,ROAD[0]),Vector2(16,ROAD[1]-ROAD[0]))
+		wet("al_road",Vector3(x,.006,ROAD[0]),Vector2(16,ROAD[1]-ROAD[0]))
 	# 가게 뒤의 블록 담. 샛길과 육교 옆길만 비운다
 	for k: Array in [[-28.6,-16.1],[-10.,27.],[30.,41.5],[44.5,56.]]:
 		screen("al_block",Vector2(k[0],-15.25),Vector2(k[1],-15.25),0.,1.9)
-		ground("al_earth",k[0],k[1],-15.3,-9.,.0)
+		ground("al_earth",k[0],k[1],-15.3,-9.,.004)
 	# 차도 쪽 난간
 	for k: Array in [[-46.,-15.6],[-11.2,56.]]:
 		var x: float = k[0]
@@ -400,7 +401,7 @@ func slim_lane() -> void:
 	bar("hu_post",Vector3(x0+.05,3.55,SOUTH-.2),Vector3(x0+.60,3.55,SOUTH-.2),.04)
 	# 모퉁이를 돌면 새 가게가 들어올 단층집. 문간에 불만 켜 두었다
 	house(Vector3(28.9,0,15.45),PI,{"x":[-3.5,3.5],"p":[[0.,3.1],[-2.4,4.2],[-5.5,3.2]],"w":"hu_char","base":["hu_conc",.4],"roof":"hu_tile","s":"LRB"},[],[["hu_winw",-1.9,1.1,.06],["al_shut",.3,.02,.06],["al_shut",.3,.77,.06],["al_shut",.3,1.52,.06],["hu_slit",2.2,1.1,.06]])
-	house(Vector3(35.6,0,17.2),PI,{"x":[-3.2,3.2],"p":[[0.,5.6],[-3.,6.7],[-6.,5.5]],"w":"hu_clap","base":["hu_conc",.4],"roof":"hu_seamr","s":"LRB"},[],[["hu_win",-1.6,3.4,.06],["hu_wind",.9,3.4,.06]])
+	house(Vector3(35.66,0,17.2),PI,{"x":[-3.2,3.2],"p":[[0.,5.6],[-3.,6.7],[-6.,5.5]],"w":"hu_clap","base":["hu_conc",.4],"roof":"hu_seamr","s":"LRB"},[],[["hu_win",-1.6,3.4,.06],["hu_wind",.9,3.4,.06]])
 	screen("al_block",Vector2(x0+.06,11.3),Vector2(x0+.06,15.5),0.,2.2)
 	hook(Vector3(x0+.03,2.7,8.2),1.,"ffb45e")
 	hook(Vector3(27.55,2.7,12.2),-1.,"ffb45e")
@@ -491,6 +492,33 @@ func behind() -> void:
 	# 북쪽 줄의 끝자리: 새 가게가 들어올 이층집. 셔터를 내려 두었다
 	house(Vector3(52.35,0,NORTH),0.,{"x":[-2.85,2.85],"p":[[0.,5.9],[-3.,6.8],[-6.5,5.8]],"w":"hu_clapg","base":["hu_conc",.4],"roof":"hu_tile","s":"LRB"},[["hu_vent","L",-3.,2.4,.06]],
 		[["al_shut",-2.,.02,.06],["al_shut",-1.1,.02,.06],["al_shut",-.2,.02,.06],["al_shut",-2.,.77,.06],["al_shut",-1.1,.77,.06],["al_shut",-.2,.77,.06],["al_shut",-2.,1.52,.06],["al_shut",-1.1,1.52,.06],["al_shut",-.2,1.52,.06],["hu_wind",1.5,1.1,.06],["hu_win",-1.5,3.5,.06],["hu_winw",.8,3.6,.06]])
+
+# 지붕이 끝나는 동쪽: 가로지르는 길과 그 건너 집들
+func crossing() -> void:
+	wet("al_side",Vector3(55.9,.012,-15.3),Vector2(5.8,34.))
+	for z: float in [-2.6,-1.3,0.,1.3,2.6,3.6]:
+		post("al_rail",Vector3(56.6,0,z),.78,.10)
+	var row := [
+		[-10.6,3.3,5.3,"hu_clap","hu_tile",[["hu_win",-1.7,1.1,.06],["hu_wind",.9,1.1,.06],["hu_wing",-1.5,3.4,.06],["hu_win",1.2,3.4,.06]]],
+		[-3.9,3.3,5.9,"hu_cream","hu_tile",[["hu_winw",-1.5,1.1,.06],["hu_slit",.4,1.1,.06],["hu_win",-1.8,3.7,.06],["hu_win",.2,3.7,.06],["hu_wing",2.1,3.7,.06],["hu_meter",2.3,1.4,.12]]],
+		[2.2,2.7,3.4,"hu_char","hu_tile",[["hu_win",-1.3,1.1,.06],["hu_winw",1.,1.1,.06]]],
+		[8.6,3.6,6.4,"hu_grey","hu_seam",[["hu_wind",-2.2,1.1,.06],["hu_winw",.8,1.2,.06],["hu_win",-1.8,4.,.06],["hu_wing",.6,4.,.06],["hu_win",2.4,4.,.06]]],
+		[15.6,3.2,4.8,"hu_clapg","hu_tile",[["hu_win",-1.,1.1,.06],["hu_wing",1.2,3.1,.06]]]]
+	for k: Array in row:
+		var w: float = k[1]
+		house(Vector3(61.7,0,k[0]),-PI*.5,{"x":[-w,w],"p":[[0.,k[2]],[-3.2,k[2]+1.3],[-6.6,k[2]-.1]],"w":k[3],"base":["hu_conc",.45],"roof":k[4],"s":"LR"},[["hu_vent","L",-1.4,2.3,.06]],k[5])
+	screen("al_block",Vector2(61.6,4.9),Vector2(61.6,5.0),0.,1.7)
+	for z: float in [-7.2,5.0]:
+		town.crate("pole_wood","pole_wood",Vector3(61.3,0,z),.28,0.,true,Vector2(.28,9.2))
+		town.crate("lamp","metal",Vector3(60.9,4.7,z),.6,PI*.5)
+		town.lamp(Vector3(60.7,4.4,z),"ffc67a",1.6,8.)
+	for k: Array in [["plant0",61.2,-5.6],["plant2",61.2,-2.0],["plant1",61.2,1.3],["plant0",61.2,3.4]]:
+		town.loose(k[0],Vector3(k[1],0,k[2]))
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in 3:
+		town.wire(tool,Vector3(61.3,8.9-.25*k,-7.2),Vector3(61.3,8.9-.25*k,5.),.3+.05*k)
+	strand(tool)
 
 func tick(now: float) -> void:
 	for mat in sway:
