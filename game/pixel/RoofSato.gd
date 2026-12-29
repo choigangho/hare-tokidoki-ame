@@ -9,6 +9,7 @@ const RIM_ := 8.16       # 유리의 처마
 const RIDGE_ := .66      # 유리가 솟은 높이(물매 20도)
 const DEEP := .31        # 보의 춤
 const STEP_ := .925
+const SHEEN := .34       # 바닥이 비치는 세기. 0이면 비치지 않는다(2026-12-29 22:53 사용자: 살짝만, 젖은 느낌은 말고)
 const LIFT := .46
 const RISERS := [-20.6,-5.8,13.6,31.2,46.0]      # 지붕 높이가 바뀌는 자리
 const FLAGS_ := [["in",-17.6],["mid",3.4],["alley",24.4],["far",44.4]]
@@ -62,7 +63,8 @@ func build(owner_in: Control,west: float,east: float,north: Array,south: Array) 
 	posts_ = 0
 	for side in 2:
 		for x: float in [north,south][side]: column(x,side)
-	town.face("ar_pave",Vector3(west+.1,.006,MID-3.69),Vector3.RIGHT,Vector3.BACK,Vector2(east-west-.2,7.375))      # 지붕 밑은 비를 안 맞아 마른 돌바닥
+	lanes.wet("ar_pave",Vector3(west+.1,.006,MID-3.69),Vector2(east-west-.2,7.375))      # 지붕 밑은 비를 안 맞아 마른 돌바닥. 닳아서 은은하게만 비친다
+	town.skin("ar_pave").set_shader_parameter("polish",SHEEN)
 	sides(west,east)
 	for k: Array in LEANS: lean_to(k[0],k[1],k[2])
 	var from := west
