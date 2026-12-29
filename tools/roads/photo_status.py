@@ -29,6 +29,25 @@ def ledger(edges):
         k=v['edge'],int(v['row'])
         assert k in observed,k
         extra.setdefault(k,[]).append(v['view'])
+    # These views have local scale only. Do not use them with the
+    # through-road cameras or count the same four noses twice.
+    corners=read('corner_views')
+    assert len(corners)==4
+    for i,v in enumerate(corners,2):
+        k=v['edge'],int(v['row'])
+        assert k==('N271:side',i) and k in observed
+        assert v['view']=='N284_h090_p-25' and v['view'] not in extra[k]
+        for field,required in [('upper_px',3),('lower_px',0 if i==5 else 2)]:
+            points=v[field].split('|') if v[field] else []
+            assert len(points)>=required
+            for p in points:
+                x,y=map(int,p.split())
+                assert 0<=x<640 and 0<=y<640
+        for key in ('width','face_a','face_b','run_a','run_b'):
+            value=v[key+'_local_m']
+            if key.startswith('run') and i==5:assert not value
+            else:assert float(value)>0
+        extra[k].append(v['view'])
     for k in keys:
         if k in observed:
             v=observed[k]

@@ -211,12 +211,18 @@ func make_road(e: Dictionary) -> void:
 			var start := Vector3(a.x,rows[0][2],a.y)
 			var end := Vector3(b.x,rows[0][2],b.y)
 			quad(start,end,base(end),base(start),.38)
-		var indices := Geometry2D.triangulate_polygon(outline)
-		assert(indices.size() == (outline.size()-2)*3)
-		for index in indices:
-			var p := outline[index]
-			faces.append(Vector3(p.x,rows[0][2],p.y))
-			shades.append(Color(.64,.64,.64))
+		var parts: Array = e.get("junction_parts",[e.junction])
+		for k in parts.size():
+			var piece := PackedVector2Array()
+			for xy in parts[k]:
+				piece.append(Vector2(xy[0],-xy[1]))
+			var indices := Geometry2D.triangulate_polygon(piece)
+			assert(indices.size() == (piece.size()-2)*3)
+			var gray := .42 if parts.size()>1 and k==0 else .64
+			for index in indices:
+				var p := piece[index]
+				faces.append(Vector3(p.x,rows[0][2],p.y))
+				shades.append(Color(gray,gray,gray))
 	if e.has("apron"):
 		var boundary: Array = e.apron
 		for i in range(2,boundary.size()):

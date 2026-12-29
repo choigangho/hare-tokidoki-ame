@@ -390,3 +390,5 @@ def fit(g,nodes):
     east.update(bank_cuts=cuts[17:]+detail,bank_shades=[.42,.64])
     _levels(g,nodes,by)
     _tile_stair(by['LN127'])
+    import tile_return
+    tile_return.fit(g,nodes,by)

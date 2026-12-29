@@ -50,7 +50,10 @@ def check_photo_steps(by):
           len(ids),sum(bool(o['lower_px']) for o in observations),
           sum(bool(o['lower_px']) and '|' not in o['lower_px'] for o in observations),
           int(sum(e['steps'] for e in by.values()))-len(ids))
-    poses={'N271_h315_p-25':((116.25732,81.96445,30.12),-45.02545,-26.75979,8),
+    poses={'N271_h045_p-25':((116.25732,81.96445,30.12),45.40803,-24.22766,8),
+           'N271_h090_p-25':((116.25732,81.96445,30.12),89.91807,-23.21461,8),
+           'N271_h135_p-25':((116.25732,81.96445,30.12),134.26518,-23.2355,8),
+           'N271_h315_p-25':((116.25732,81.96445,30.12),-45.02545,-26.75979,8),
            'N271_h270_p-25':((116.25732,81.96445,30.12),-90.74357,-26.7813,8),
            'N288_h315_p-25':((93.362,71.78,31.2),-68.06347,-25.13494,7),
            'N288_h315_p+00':((93.362,71.78,31.2),-68.21516,-.13537,7),
@@ -94,7 +97,9 @@ def check_photo_steps(by):
         supplements=list(csv.DictReader(f))
     secondary={(o['edge'],o['view'],int(o['row'])) for o in supplements}
     assert len(secondary)==len(supplements)
-    for key,view,first,end in [('LN127','N271_h270_p-25',73,85),
+    for key,view,first,end in [('N271:side','N271_h135_p-25',2,6),
+                               ('LN081','N271_h045_p-25',94,99),
+                               ('LN127','N271_h270_p-25',73,85),
                                ('garden:hill','N291_h315_p-25',2,15),
                                ('garden:hill','N292_h315_p-25',2,15),
                                ('garden:hill','N288_h315_p+00',17,20),
@@ -136,7 +141,8 @@ def check_photo_steps(by):
             if not o[name]:continue
             p=np.array([list(map(float,v.split())) for v in o[name].split('|')])
             assert (name!='upper_px' or len(p)>=3) and p.shape[1]==2 and np.all((p>=0)&(p<640))
-            roll={'N271_h315_p-25':.85092,'N271_h270_p-25':-.79379,
+            roll={'N271_h045_p-25':1.93244,'N271_h090_p-25':.77107,'N271_h135_p-25':-.82685,
+                  'N271_h315_p-25':.85092,'N271_h270_p-25':-.79379,
                   'N288_h315_p+00':.32495,'N288_h045_p-25':.14898,'N288_h090_p-25':-.14752,
                   'N291_h315_p-25':-1.42254,'N292_h315_p-25':.02935,'N288_h315_p-25':.35893,
                   'N281_h180_p-25':2.0547,'N240_h270_p-25':-1.97014, 'N249_h045_p-25':3.15552,
@@ -169,7 +175,7 @@ def check_photo_steps(by):
             if name=='lower_px' and delta[i]<0 and 'side_heights' in edge:
                 ends=edge['side_heights'][i]
             lines=photo_pixels(np.c_[r[i,3:7].reshape(2,2),ends],eye,bearing,pitch,roll=roll)
-            if key in ('garden:hill','garden:door','LN127'):
+            if key in ('garden:hill','garden:door','LN127','LN081','N271:side'):
                 err=sh.distance(sh.points(p),sh.LineString(lines))
                 assert max(err)<tolerance and np.median(err)<5,(key,i,o['view'],name,err)
                 continue
@@ -3883,8 +3889,8 @@ def check(d):
     # N267 paved shoulder and the narrower screen in N255/N249.
     ridge=np.asarray(by_id['R39']['rows'])
     width=np.linalg.norm(ridge[:,3:5]-ridge[:,5:7],axis=1)
-    assert 1.30<width[6:14].min()<=width[6:14].max()<1.55
-    assert 1.10<width[21:31].min()<=width[21:31].max()<1.28
+    assert .78<min(width[6:18])<.87 and 1.04<max(width[6:18])<1.15
+    assert 1.10<width[24:31].min()<=width[24:31].max()<1.28
     assert max(ramp_grades(ridge[1:12]))<.12
     for col in (0,3,5):
         strip=ridge[1:-1] if col else ridge
@@ -3935,7 +3941,7 @@ def check(d):
     assert .16<delta[2]/np.linalg.norm(delta[:2])<.20
     low=by_id['LN011:0']['rows']
     assert by_id['side11']['rows'][1][3:7]==low[-1][5:7]+low[-2][5:7]
-    woods=[sh.Polygon(by_id['R33e']['junction']),sh.Polygon(by_id['R39']['junction']),
+    woods=[*bands(by_id['N271:side'])[1:],sh.Polygon(by_id['R33e']['junction']),sh.Polygon(by_id['R39']['junction']),
            *bands(by_id['R33w'])[:-1],*bands(by_id['R33e'])[1:-1],*bands(by_id['R39'])[1:10],
            *bands(by_id['LN127'])[:-1],*bands(by_id['LN081'])[1:-1],
            sh.Polygon(by_id['LN081']['junction']),*bands(by_id['LN046'])[1:],*bands(by_id['LN000'])[1:],
@@ -5064,6 +5070,11 @@ def check(d):
         if graded:
             assert owner['paving_center']==d['nodes'][n]
         surface=sh.Polygon(outline)
+        if 'junction_parts' in owner:
+            parts=[sh.Polygon(p) for p in owner['junction_parts']]
+            assert len(parts)==2 and sh.is_valid(parts).all()
+            assert sh.union_all(parts).symmetric_difference(surface).area<1e-7
+            assert parts[0].intersection(parts[1]).area<1e-8
         assert surface.is_valid and surface.contains(sh.Point(d['nodes'][n][:2]))
         arms=[e for e in roads if n in e['nodes']]
         expected={'osm_1463673880.0:6':3,'gsi_rdcl_123.0':3,'osm_234829112.0:2':4,'osm_234829114.0:west':3,'osm_454313735.0:west':3,'saddle:north':3,'osm_123167321.0:0':3,'LN092':3,'LN022':3,'LN146:0':3,'LN106':3,'road47':3,'LN145:gate':3,'shade-low':3,'LN069':3,'road10:1':3,'road11':3,'LN107:1':3,'tree:step':2,'tree:west':3,'tree:climb':2,'LN140':3,'osm_680062782.0':3,'school-stair':3,'LN062:gate':3,'LN128:recess':3,'road17:1':3,'bank:lane':4,'bank:foot':3,'osm_308680084.0':3,'bank:west':3,'deck:court':3,'deck:ramp':3,'deck:turn':3,'osm_307858878.0:2':3,
@@ -5128,7 +5139,7 @@ def check(d):
         expected.update({k:3 for k in ('osm_123167427.0:2','osm_123167427.0:3',
                                         'osm_454313736.0:1','osm_599997417.0:yard','osm_599997417.0:2')})
         expected.update({k:3 for k in ('osm_123166756.0:0','osm_123166756.0:1','osm_1151227577.0:1')})
-        expected.update({k:3 for k in ('R33e','R39','ridge-link','LN081','w958107797-west','LN112','LN050','LN033','upper-east','LN118','shrine-elbow','LN087:0','LN047','LN013')})
+        expected.update({k:3 for k in ('R33e','ridge-link','LN081','w958107797-west','LN112','LN050','LN033','upper-east','LN118','shrine-elbow','LN087:0','LN047','LN013')})
         expected.update({k:3 for k in ("osm_308674460.0:1","osm_62102346.0:1","osm_62102346.0:2","osm_62102346.0:3","osm_62102346.0:4","osm_123166595.0:1","osm_123166595.0:2")})
         expected.update({"gsi_rdcl_48.0:1":3,"gsi_rdcl_48.0:2":3,"osm_234829113.0:1":3,"osm_234829113.0:2":3,"osm_234829113.0:3":3,"osm_234829113.0:4":3})
         expected.update({k:3 for k in ("osm_683812140.0:2","osm_683812140.0:3","osm_683812144.0:north")})

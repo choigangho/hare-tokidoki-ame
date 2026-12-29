@@ -402,6 +402,11 @@ class Graph:
             if b['id']=='B2284' and any(e['id']=='R33w' for e in self.edges):
                 from red_fork import red_outline
                 b=dict(b,poly=red_outline(b['poly']))
+            if b['id']=='B2354' and any(e['id']=='R33w' for e in self.edges):
+                # N271 h135: the corner visible behind the side steps.
+                poly=b['poly'].copy()
+                poly[3]=[118.51,80.67]
+                b=dict(b,poly=poly)
             if b['id']=='B2286' and any(e['id']=='R33w' for e in self.edges):
                 # N292 and N289. Leave the back of the outline fixed.
                 # North corners are estimated just behind the exposed brick.
