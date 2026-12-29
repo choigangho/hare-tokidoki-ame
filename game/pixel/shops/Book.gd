@@ -887,7 +887,9 @@ func hall_(node: Node3D) -> void:
 		var m := MeshInstance3D.new()
 		m.mesh = quad
 		var mat := ShaderMaterial.new()
-		mat.shader = load("res://pixel/mote.gdshader")
+		# 안개가 이 판에까지 덧입혀지면 판의 가장자리가 드러나고 하늘창이 가려진다
+		mat.shader = Shader.new()
+		mat.shader.code = (load("res://pixel/mote.gdshader") as Shader).code.replace("blend_add;","blend_add, fog_disabled;")
 		mat.set_shader_parameter("size",quad.size)
 		mat.set_shader_parameter("seed",k*11.+3.)
 		mat.set_shader_parameter("beam",0.)
