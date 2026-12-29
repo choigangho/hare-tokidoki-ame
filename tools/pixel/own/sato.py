@@ -1,7 +1,8 @@
 """오노미치 상점가 사진(2026-12-29 21:29 사용자)을 본뜬 세모지붕의 그림. RoofSato.gd 가 입힌다. 이름은 모두 ar_ 로 시작한다.
 현수막의 글귀와 골목 이름은 모두 지어냈다."""
 import numpy as np
-from brush import Canvas, HUSH, STEP
+from PIL import Image
+from brush import ART, Canvas, HUSH, STEP
 from ramen import T
 
 for n, how in (("ar_pave", (.12, .98, .95)), ("ar_glass", (.3, .75, .95)), ("ar_corr", (.35, .7, .9)), ("ar_slat", (.35, .7, .9)), ("ar_beam", (.35, .8, .9)), ("ar_band", (.35, .8, .9)), ("ar_bell", (.3, .82, .95)), ("ar_outer", (.4, .75, .9))): HUSH[n] = how
@@ -61,6 +62,9 @@ def pave():
     for y in (7, h - 12): c.rect(0, y, w, 5, "s3"); c.rect(0, y, w, .6, "s2"); c.rect(0, y + 4.4, w, .6, "s2"); [c.rect(x, y + 1.2, 1, 2.6, "k2") for x in np.arange(0, w, 2.4)]
     q = np.mgrid[0:c.a.shape[0], 0:c.a.shape[1]] / c.s; r = np.hypot(q[1] - 250, q[0] - 150); c.a[r < 10] = STEP["s3"]; c.a[(r < 9) & (((q[1] // 2) + (q[0] // 2)) % 2 == 0)] = STEP["s2"]; c.a[(r < 10) & (r > 9.2)] = STEP["s1"]
     c.fade(0, 0, w, 7, -1, .8, .1); c.fade(0, h - 7, w, 7, -1, .1, .8); c.save("ar_pave", .5)
+    # 비치는 정도: 밟아서 닳은 가운데가 가장 반들거리고 줄눈과 홈, 벽 쪽은 비치지 않는다
+    H, W = c.a.shape; m = 90 + 110 * np.exp(-((np.arange(H) / c.s - h / 2) / 74.) ** 4)[:, None] * np.ones((1, W)); m[np.isin(c.a, [STEP["s3"], STEP["s2"], STEP["s1"], STEP["k2"]])] *= .35
+    Image.fromarray(m.astype(np.uint8)).save(ART / "ar_pave_wet.png")
 
 
 # 큰 글 석 줄, 작은 글 두 줄, 서쪽 면의 두 칸, 동쪽 면의 두 칸

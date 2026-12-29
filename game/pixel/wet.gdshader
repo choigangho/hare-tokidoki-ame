@@ -14,6 +14,8 @@ uniform vec4 pit_book = vec4(0.);
 uniform vec4 pit_fog = vec4(0.);
 // 1이면 도트 그림은 그대로 두고 빛만 매끄럽게(고운 화면), 0이면 빛과 안개도 점으로 끊는다.
 uniform float fine = 1.;
+// 0보다 크면 물기 없이 닳아 반들거리는 돌: 색이 짙어지지 않고 웅덩이도 물결도 없이, 낮게 볼 때만 이만큼 흐리게 비친다.
+uniform float polish = 0.;
 varying vec3 at;
 varying vec3 across;
 varying vec3 downward;
@@ -72,6 +74,11 @@ void fragment() {
 	vec3 seen = mix(smear * mix(.55 + .75 * n, .85 + .3 * n, fine), clear, puddle);
 	float amount = mix(clamp(w * 1.1, 0., 1.) * mix(.35, .95, graze), mix(.6, .95, graze), puddle);
 	c.rgb *= mix(1., .5, w) * mix(1., .45, puddle);
+	if (polish > 0.) {
+		c.rgb = textureGrad(art, uv, gx, gy).rgb;
+		seen = smear * (.94 + .12 * n);
+		amount = polish * w * mix(.12, 1., graze);
+	}
 	ALBEDO = c.rgb;
 	EMISSION = c.rgb * SHADE + seen * amount;
 	float g = 0.;
