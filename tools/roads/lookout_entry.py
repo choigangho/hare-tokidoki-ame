@@ -1,5 +1,6 @@
 """N112: house B1966 is reached from the uphill landing."""
 import numpy as np
+from scipy.interpolate import PchipInterpolator
 from field import section,replace
 from survey import world
 
@@ -14,7 +15,7 @@ def connect(g):
     g.omit.append(['side0','B1966 자동 현관선 대신 N112 입구와 world_v11 현관 연결'])
     # Five steps west of the camera, then a sloping approach and a
     # level strip across the entrance. Keep the upper paved bypass.
-    lip=section((108.80,174.67),(109.43,172.47),60.08)
+    lip=section((109.50,174.32),(109.88,172.26),60.08)
     joint=g.node(lip[:2],lip[2])[0]
     old=west['nodes'][1]
     west['nodes'][1]=joint
@@ -22,47 +23,64 @@ def connect(g):
     for r,z in zip(approach[-5:],[61.22,61.02,60.83,60.64,60.45]):
         r[2]=z
     approach.extend([section((107.71,174.24),(108.32,172.25),60.32),
-                     section((108.28,174.50),(108.89,172.36),60.18),lip])
+                     section((108.69,174.31),(109.03,172.20),60.20),lip])
     replace(west,approach,'N112 h135/180 / lane_net + DEM1')
-    # From h315 the lamp and the tree stand on sloping paving.
-    # Do not extend the flight all the way to the gate.
+    # N112 h315/000: the seam at the lamp and the repair band are
+    # flush. The first paired white lines lie beyond both of them.
     lower=dict(id='LN087:lamp',nodes=[joint,old],layer=0,keep_sections=True)
     g.edges.append(lower)
-    exit_row=section((115.33,178.074),(116.804,174.848),57.696,center=east["rows"][0][:2])
-    east['rows'][0]=exit_row.copy()
     rows=[lip.copy()]
-    for a,b,c,d,h,step in [
-        (110.14,175.09,110.83,172.89,60.08,0),
-        (110.74,175.31,111.44,173.10,59.86,0),
-        (111.34,175.57,112.09,173.31,59.63,0),
-        (111.93,175.86,112.73,173.56,59.38,0),
-        (112.52,176.20,113.36,173.78,59.10,0),
-        (113.12,176.55,113.99,174.01,58.82,0),
-        (113.46,176.76,114.40,174.14,58.66,1),
-        (113.83,177.00,114.88,174.28,58.50,1),
-        (114.15,177.22,115.31,174.41,58.33,1),
-        (114.46,177.47,115.71,174.52,58.17,1),
-        (114.72,177.67,116.04,174.60,58.01,1),
-        (114.94,177.84,116.33,174.68,57.85,1),
-        (115.14,177.98,116.59,174.78,57.696,1)]:
-        rows.append(section((a,b),(c,d),h,step))
-    replace(lower,rows+[exit_row],'N112 h315 tree / GSI 2221 / lower break estimated')
-    # The visible steps narrow towards the folding gate. The portion
-    # under the canopy is inferred from the house approach and landing.
-    guide=section((108.81,173.47),(109.42,173.67),60.08,center=lip[:2])
-    foot=section(lip[3:5],rows[1][3:5],60.08)
-    flight=[guide,foot,section((108.97,175.41),(110.66,175.53),59.98)]
-    for a,b,c,d,h in [(109.04,175.68,110.76,175.76,60.13),
-                       (109.08,175.90,110.69,175.94,60.28),
-                       (109.12,176.11,110.61,176.14,60.43),
-                       (109.18,176.32,110.53,176.35,60.58)]:
-        flight.append(section((a,b),(c,d),h,1))
-    flight.append(section((109.26,176.78),(110.47,176.68),60.58))
-    # Cubic through the gate to the porch, turning to face the house.
+    for x,y,u,v,h in [
+        (110.516,174.534,110.975,172.809,59.93),
+        (111.023,175.144,111.875,173.102,59.62),
+        (111.852,175.375,112.672,173.41,59.40),
+        (113.122,175.687,113.884,173.859,59.08),
+        (114.592,176.319,115.377,174.436,58.54),
+        (116.604,177.069,117.386,175.195,57.84),
+        (117.344,177.378,118.133,175.485,57.57)]:
+        rows.append(section((x,y),(u,v),h))
+    replace(lower,rows,'N112 h315/000 N114 h315/270 / curb and wall, grade estimated')
+    # Move the split from the inferred lamp flight to the transverse
+    # mark. No third arm attaches here. Keep the far flight provisional.
+    edge=rows[-1]
+    previous=g.nodes.pop(tuple(east['rows'][0][:2]))
+    assert previous[0]==old
+    g.nodes[tuple(edge[:2])]=[old,edge[2]]
+    banks=PchipInterpolator([0,.42,.72,1],[
+        edge[3:7],[119.038,178.188,119.88,176.167],
+        [120.18,179.53,120.99,176.586],[121.25,180.79,122.,177.055]])
+    # The fork panels, including the last section, meet LN036 and LN134
+    # in grove_landing.hill_mouth. Their common level is unchanged.
+    far=[edge.copy()]
+    end=east['rows'][-1]
+    for n in range(1,15):
+        t=n/14
+        pair=banks(t)
+        far.append(section(pair[:2],pair[2:],edge[2]+t*(end[2]-edge[2]),1))
+    east['keep_sections']=True
+    replace(east,far+[end],'N112 h315 N114 h315 / lane_net / lower steps obscured, count estimated')
+    # The right concrete apron has its own low threshold. To the left
+    # a raised slab meets the second tread and bypasses the first face.
+    guide=section((109.39,173.18),(109.99,173.37),60.08,center=lip[:2])
+    foot=section(lip[3:5],rows[1][3:5],60.005)
+    flight=[guide,foot]
+    for x,y,u,v,h in [
+        (109.485,174.346,110.526,174.653,60.195),
+        (109.342,174.836,110.457,175.251,60.341),
+        (108.720,174.829,110.347,175.338,60.483),
+        (108.590,175.043,110.239,175.582,60.604),
+        (108.474,175.256,110.128,175.846,60.735)]:
+        flight.append(section((x,y),(u,v),h,1))
+    door['paving']=[xy+[60.341] for xy in (
+        approach[-2][3:5],lip[3:5],flight[2][3:5],flight[3][3:5],flight[4][3:5])]
+    door['paving_sides']=[0,1,2,4]
+    flight.append(section((108.665,175.635),(109.85,176.035),60.735))
+    # The first strips through the gate lead northwest. Where they turn
+    # towards B1966 and how many rises remain are uncertain.
     up=np.array(stair['up'])
     end=np.array(stair['s0'])+stair['tread']*stair['nst']*up
     a=np.array(flight[-1][:2])
-    b=a+np.array([.24,1.62])
+    b=a+np.array([-.48,1.80])
     c=end-up*2.2
     count=stair['nst']-4
     for i in range(1,count+1):
@@ -72,8 +90,11 @@ def connect(g):
         tangent=u*u*(b-a)+2*u*t*(c-b)+t*t*(end-c)
         n=tangent[::-1]*[-1,1]/np.linalg.norm(tangent)
         v=n*(stair['w']/2+.10*max(0,1-t*4))
-        flight.append(section(p+v,p-v,60.58+t*(stair['z1']-60.58),1))
+        flight.append(section(p+v,p-v,60.735+t*(stair['z1']-60.735),1))
     porch=end+up*.54
     flight.append(section(porch+v,porch-v,stair['z1']))
     door.update(nodes=[joint,g.node(flight[-1][:2],stair['z1'])[0]],shared_start=True,keep_sections=True)
+    # Lateral fall of the street continues under the lip of the slab.
+    door['side_heights']=[[r[2],r[2]] for r in flight]
+    door['side_heights'][1]=[lip[2],rows[1][2]]
     replace(door,flight,'N112 h225/h270 / world_v11 B1966 / behind gate estimated')

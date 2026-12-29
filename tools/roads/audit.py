@@ -391,6 +391,22 @@ def check_rail_pass(by,campus):
                                                        ('LN074',2),('LN074',3),('LN074',4)}
 
 
+def lookout_banks(by):
+    entry=np.array(by['side0']['rows'])
+    pad=np.array(by['side0']['paving'])
+    lane=np.vstack((by['LN087:lamp']['rows'],by['LN087:1']['rows'][1:]))
+    wall,curb=[],[]
+    for i,r in enumerate(lane):
+        for k,bank in [(3,wall),(5,curb)]:
+            if r[7]:
+                bank.append([*r[k:k+2],lane[i-1,2]])
+            bank.append([*r[k:k+2],r[2]])
+    return dict(wall=np.array(wall),curb=np.array(curb),
+                slab=pad[:2],slab_foot=np.array(by['LN087:0']['rows'])[-2:,[3,4,2]],
+                gate=np.c_[entry[6,3:7].reshape(2,2),[entry[6,2]]*2],
+                rim=pad[[0,4,3,1]])
+
+
 def pier_banks(by):
     def side(k,idx):
         a=np.array(by[k]['rows'])[1:,[idx,idx+1,2]]
@@ -520,6 +536,7 @@ def check_photo_steps(by):
     check_rail_lane_banks(by,campus)
     check_depot_banks(by,campus)
     check_banks('pier_banks.csv','pier93',pier_banks(by),campus,326,7)
+    check_banks('lamp112_banks.csv','look112',lookout_banks(by),campus,69,3)
     check_banks('farm_banks.csv','farm142',farm_banks(by),campus,82,7)
     lookout=by['LN036']
     banks={}
@@ -606,6 +623,7 @@ def check_photo_steps(by):
                 'LN036':'apron36','LN120':'apron36',
                 'N142':'farm142','LN143':'farm142','LN093':'pier93',
                 'LN061':'fern325',
+                'side0':'look112',
                 'R41':'yard-step','R41b':'yard-b',
                 'LN039':'grove179','LN059':'mesh59','railpass:n':'bore','railpass:s':'bore',
                 'LN017:0':'pass17','LN017:1':'pass17','railpass:yard':'pass17',
@@ -630,6 +648,8 @@ def check_photo_steps(by):
                 if key=='north-right':
                     front.insert(0,edge['rows'][i][3:5])
                 xyz=np.c_[front,np.full(len(front),z)]
+                if key=='side0' and i==2 and name=='lower_px':
+                    xyz[:,2]=edge['side_heights'][i-1]
                 projected=visible_line(xyz,eye,bearing,pitch,camera[5])
                 if o['view']=='V10_h292.5_p+00':
                     # The 40 degree frame is a crop of N057, not an
@@ -641,6 +661,8 @@ def check_photo_steps(by):
                     limit=3 if o in observations else (15 if o['view'].startswith('F326') else 12)
                 if key=='LN061':
                     limit=5 if o in observations else 7
+                if key=='side0':
+                    limit=16 if i==2 and o['view']=='N112_h225_p-25' else 8
                 if key=='N142':
                     limit=11 if o in observations else 16
                 if key=='LN143':
@@ -4440,8 +4462,23 @@ def check(d):
     assert sh.Point(b).distance(sh.LineString([a,c])) < .001
     assert upper['rows'][-1]==lamp['rows'][0] and lamp['rows'][-1]==lower['rows'][0]
     assert door['rows'][1][3:7]==lamp['rows'][0][3:5]+lamp['rows'][1][3:5]
-    assert door['steps']==27 and door['rows'][-1][2]==64.8
+    assert lamp['kind']=='비탈' and lamp['steps']==0
+    assert max(ramp_grades(lamp['rows']))<.45
+    widths=np.linalg.norm(np.array(lamp['rows'])[:,3:5]-np.array(lamp['rows'])[:,5:7],axis=1)
+    assert np.all((widths[2:]>1.95)&(widths[2:]<2.22))
+    assert door['steps']==28 and door['rows'][-1][2]==64.8
     r=np.array(door['rows'])
+    assert door['side_heights'][1]==[lamp['rows'][j][2] for j in (0,1)]
+    assert np.allclose(r[2,2]-door['side_heights'][1],[.115,.265])
+    assert np.allclose(np.diff(r[2:7,2]),[.146,.142,.121,.131])
+    pad=np.array(door['paving'])
+    assert np.all(pad[:,2]==r[3,2])
+    assert np.array_equal(pad[-3:,:2],r[2:5,3:5])
+    parts=[*bands(door)[1:],*bands(lamp),*bands(upper)[-3:],*bands(lower),
+           sh.Polygon(pad[:,:2])]
+    shape=sh.union_all(parts)
+    assert shape.geom_type=='Polygon' and not shape.interiors
+    assert abs(sh.area(parts).sum()-shape.area)<1e-6
     assert np.min(np.linalg.norm(np.diff(r[r[:,7]==1,:2],axis=0),axis=1))>.16
     assert upper['shared_start'] and by_id['LN047']['shared_end']
     assert by_id['LN138']['shared_start']
@@ -6177,6 +6214,8 @@ def check_map_edges(data,cache=None):
     reviewed=[
         ('N048',42,222,48,228,8.1),
         ('N114',91.30,164.89,97.99,168.45,10.12),
+        # The higher 2221 line projects beyond the wall at the tree.
+        ('N112-lamp',112.05,176.70,118.58,179.50,7.09),
         ('LN036',126,183,140,202,23.3),
         # Two 2221 versions of the same south boundary. At the level of
         # the treads this projects behind the N080 fence (see SURVEY.md).

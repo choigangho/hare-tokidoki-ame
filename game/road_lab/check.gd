@@ -112,6 +112,17 @@ func run() -> void:
 			fails += 1
 			print("DECK BLOCK LN093 ",direction)
 		corner.reverse()
+	# Left slab at N112 bypasses the first short tread on the right.
+	var slab := PackedVector3Array([
+		Vector3(109.12,60.135,-173.90),Vector3(109.09,60.341,-174.51),
+		Vector3(109.05,60.341,-174.76),Vector3(109.01,60.483,-175.01),
+		Vector3(108.95,60.604,-175.24),Vector3(108.90,60.735,-175.57)])
+	for direction in 2:
+		strips += 1
+		if not walk_path(slab):
+			fails += 1
+			print("SLAB BLOCK side0 ",direction)
+		slab.reverse()
 	for edge in lab.edges:
 		for track in edge.get("tracks",[]):
 			for offset: float in [0.0,-.65,.65]:
