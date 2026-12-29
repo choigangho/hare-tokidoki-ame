@@ -18,21 +18,33 @@ def photo_pixels(points,eye,bearing,pitch=-25,size=640):
     return (size/2)*(1+uv/depth[...,None])
 
 
-def check_drain_views(lower, landing_z):
+def check_drain_views(lower, faces):
     """N231 h000/h045 share a pose. N236 h270 sees the opposite approach."""
-    tops=np.r_[landing_z,lower[:-1,2]]
+    tops=lower[:,2]+faces
     for side,eye,heading,pitch,marks in [
-        (5,(146.142,103.915,25.692),6.4,-25,
+        (5,(146.148,103.891,25.702),5.656,-25,
          [(263,323),(292,382),(329,463),(382,575)]),
-        (3,(146.142,103.915,25.692),51.4,-25,
+        (3,(146.148,103.891,25.702),50.656,-25,
          [(229,260),(267,290),(306,315),(347,345),(383,369),
           (422,399),(459,426),(495,445),(521,472)]),
-        (5,(149.042,101.875,25.256),283.14,0,
+        (5,(149.203,102.285,25.266),275.65,0,
          [(547,330),(536,348),(522,365),(510,384),(498,405),
           (482,430),(472,454),(457,488),(441,523)])]:
         points=np.column_stack((lower[:,side:side+2],tops))[:len(marks)]
         error=abs(photo_pixels(points,eye,heading,pitch)-marks)
         assert error.mean()<3.5 and error.max()<14,(heading,error)
+
+
+    # The 315° view exposes the front faces. At column 269, the
+    # first two bases are too dark. The last face has a chipped corner.
+    eye=(149.203,102.285,25.266)
+    for z,observations in [(tops,[332.5,344.5,360.5,379.5,403.5,432.5,466.5,509.5,578.5]),
+                           (lower[:,2],[np.nan,np.nan,370.5,390.5,415.5,445.5,481.5,526.5,600.5])]:
+        a,b=[photo_pixels(np.c_[lower[:,i:i+2],z],eye,320.65,0)-.5 for i in (5,3)]
+        assert (a[:,0]<269).all() and (b[:,0]>269).all()
+        y=a[:,1]+(b[:,1]-a[:,1])*(269-a[:,0])/(b[:,0]-a[:,0])
+        err=abs(y-observations)
+        assert np.nanmax(err[:-1])<2.5 and err[-1]<12,err
 
 
 def ramp_grades(rows,side_heights=None):
@@ -4421,7 +4433,7 @@ def check(d):
     assert apron.contains(sh.Point(147.44,102.46))
     lower=np.asarray(steps['rows'][-12:-3])
     assert lower[:,7].sum()==9 and np.all(np.diff(lower[:,2])<0)
-    check_drain_views(lower,steps['rows'][-13][2])
+    check_drain_views(lower,steps['riser_m'][-12:-3])
     assert all(not r[7] for r in steps['rows'][-15:-12])
     assert np.linalg.norm(np.subtract(steps['rows'][-13][:2],steps['rows'][-16][:2]))>1.4
     west_lip=sh.LineString(np.asarray(slope['rows'][-6:-1])[:,3:5])
