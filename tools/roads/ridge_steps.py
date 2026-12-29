@@ -38,29 +38,42 @@ def fit(g,nodes,net):
     approach.update(rows=tail,survey_sections=len(tail)-1,measured_sections=sum(1-p[8] for p in tail[1:]))
     replace(west,r+[tail[0]],'LN092 four steps / summit west flight / GSI 2221, lips estimated')
 
-    # LN071 begins with a shallow slope. Nine breaks follow it, with
-    # the remaining descent distributed along the long treads.
+    # N167 h315: no separate vertical face along the patched strip.
+    # Old lane_net kicks came from distance, not observed steps.
+    # Preserve the GSI throat and let the banks follow the exposed path.
     r=start(east,2)
-    rest=east['rows'][2:25]+[section((124.62,136.45),(124.36,135.20),41.012)]
-    spec=lanes['LN071']['segs']
-    pts=np.array([r[-1]]+rest)
-    dist=np.r_[0,np.cumsum(np.linalg.norm(np.diff(pts[:,:2],axis=0),axis=1))]
-    end=dist[-1]
-    slope=spec[0]['t'][1]
-    kicks=spec[1]['kicks']
-    breaks=np.linspace(spec[1]['t'][0],end-.95,kicks)
-    stops={int(np.argmin(abs(dist-x))) for x in breaks}
-    assert len(stops)==kicks
-    face=.15
-    finish=41.012+face*kicks
-    faces=[0,0]
-    for i,p in enumerate(rest,1):
-        p[7]=int(i in stops)
-        faces.append(face*p[7])
-        p[2]=round(float(np.interp(dist[i],[0,slope,end],[hub[2],hub[2]-.16,finish])-sum(faces)),3)
-        r.append(p)
-    replace(east,r,'LN071 lane_net slope + nine breaks / GSI 2221; positions estimated')
-    east.update(shared_end=True,riser_m=faces+[0])
+    r.extend(east['rows'][2:6])
+    for row,z in zip(r[2:],[44.888,44.810,44.686,44.559]):
+        row[:2]=np.round((np.array(row[3:5])+row[5:7])/2,3).tolist()
+        row[2]=z
+        row[7]=0
+    for x,y,u,v,z in [
+        (107.30,129.848,107.846,128.831,44.405),
+        (108.262,130.241,108.766,129.254,44.266),
+        (109.190,130.639,109.695,129.683,44.115),
+        (110.140,131.052,110.630,130.115,43.972),
+        (111.062,131.508,111.545,130.623,43.815),
+        (111.926,131.965,112.402,131.114,43.666),
+        (112.772,132.424,113.237,131.608,43.511),
+        (113.603,132.871,114.058,132.061,43.358),
+        (114.432,133.321,114.864,132.519,43.202),
+        (115.331,133.763,115.731,132.975,43.052),
+        (116.235,134.204,116.593,133.413,42.872),
+        (117.118,134.587,117.466,133.794,42.678),
+        (117.966,134.947,118.303,134.173,42.489),
+        (118.732,135.196,119.048,134.472,42.319),
+        (119.548,135.462,119.824,134.783,42.173),
+        (120.082,135.585,120.338,134.985,42.071),
+        (120.945,135.876,121.201,135.289,41.944),
+        (121.669,136.232,121.934,135.594,41.814),
+        (122.235,136.409,122.469,135.817,41.713),
+        (122.788,136.586,123.013,136.073,41.611),
+        (123.209,136.811,123.470,136.257,41.530),
+        (123.434,136.965,123.698,136.352,41.475),
+        (123.657,137.037,123.914,136.430,41.426)]:
+        r.append(section([x,y],[u,v],z))
+    replace(east,r,'N167 h315 continuous paving / GSI 2221 + DEM1, distant grade and foliage estimated')
+    east.update(shared_end=True)
     tree_landing(g,nodes,by)
 
     # Upper return. Three successive levels from summit.TURN below
@@ -178,7 +191,7 @@ def tree_landing(g,nodes,by):
     from east_fork572 import landing
     west,north,east,south=[by[k] for k in ('LN071','LN134','LN143','LN119')]
     hi=north['nodes'][0]
-    relocate(g,nodes,hi,[124.89,137.59,41.45])
+    relocate(g,nodes,hi,[124.677,136.850,41.367])
     base=[126.41,135.03,40.48]
     lo=g.node(base[:2],base[2])[0]
     assert lo==len(nodes)
@@ -189,57 +202,63 @@ def tree_landing(g,nodes,by):
     def cuts(data):
         return [section([a,b],[c,d],z,step) for a,b,c,d,z,step in data]
 
-    # Lower flight swings away from the tree before reaching the side
-    # path. The lowest lip is partly hidden by the camera.
+    # Lower six from N171 and the reverse N167. The damaged lip
+    # beside the gate has a different outline from its neighbour.
     link=dict(id='bank171:steps',kind='계단',layer=0,nodes=[lo,hi],keep_sections=True,
               source='field: '+src,estimated=True,steps=6,rows=cuts([
-        (125.58,135.67,126.21,136.31,40.64,1),
-        (125.45,135.86,126.08,136.53,40.80,1),
-        (125.29,136.07,125.94,136.73,40.96,1),
-        (125.13,136.29,125.80,136.94,41.12,1),
-        (124.99,136.51,125.66,137.14,41.29,1),
-        (124.85,136.74,125.54,137.35,41.45,1)]))
+        (125.636,135.532,126.297,136.265,40.659,1),
+        (125.524,135.670,126.193,136.500,40.847,1),
+        (125.386,135.881,126.003,136.759,41.014,1),
+        (125.254,136.110,125.838,136.904,41.139,1),
+        (125.159,136.334,125.679,137.102,41.263,1),
+        (125.120,136.563,125.618,137.251,41.338,1)]),
+        nose_cuts={
+            '2':[[125.753,135.607],[125.832,135.694],[125.900,135.785],
+                 [125.986,135.867],[126.105,136.009],[126.185,136.063]],
+            '3':[[125.636,135.782],[125.710,135.863],[125.797,135.984],
+                 [125.921,136.138],[126.018,136.324]],
+            '4':[[125.498,136.059],[125.579,136.180],[125.688,136.309],
+                 [125.805,136.459],[125.903,136.567]],
+            '5':[[125.371,136.238],[125.449,136.352],[125.537,136.460],
+                 [125.660,136.632],[125.741,136.777]],
+            '6':[[125.232,136.444],[125.317,136.548],[125.420,136.680],
+                 [125.574,136.915]],
+            '7':[[125.217,136.701],[125.335,136.855],[125.490,137.098]]},
+        riser_m=[0,0,.140,.169,.133,.125,.104,.051,0,0])
     g.edges.append(link)
-    west['rows']=west['rows'][:19]+cuts([
-        (118.55,135.63,118.85,134.37,42.35,0),
-        (119.40,135.99,119.77,134.79,42.16,1),
-        (120.30,136.34,120.69,135.20,42.08,0),
-        (121.21,136.74,121.57,135.57,41.87,1),
-        (122.13,137.10,122.43,135.99,41.76,0),
-        (123.00,137.44,123.20,136.37,41.54,1)])
-    # N167 045, level and pitched down. Fourteen visible lips between
-    # the stone corner and the fence. Keep the endpoints and upper rest.
-    north['source']+=' / N167 h045 lip alignment, individual rises estimated'
-    north['rows']=cuts([
-        (124.02,138.06,125.21,138.69,41.61,1),
-        (123.878,138.216,125.086,138.869,41.772,1),
-        (123.73,138.378,124.964,139.052,41.932,1),
-        (123.568,138.553,124.84,139.244,42.097,1),
-        (123.41,138.724,124.708,139.428,42.258,1),
-        (123.241,138.883,124.558,139.628,42.425,1),
-        (123.112,139.063,124.424,139.815,42.592,1),
-        (122.994,139.25,124.297,139.996,42.758,1),
-        (122.882,139.427,124.175,140.168,42.913,1),
-        (122.764,139.613,124.049,140.349,43.083,1),
-        (122.657,139.783,123.934,140.513,43.228,1),
-        (122.539,139.968,123.807,140.694,43.39,1),
-        (122.417,140.163,123.676,140.884,43.544,1),
-        (122.301,140.349,123.553,141.066,43.705,1)])+north['rows'][18:]
-    # The two 2221 corners are staggered. Follow the long outside
-    # wall around the level rest before crossing the next 2711 flight.
-    run=north['rows'][15:]
+
+    # N167 h045 sees fifteen lips. From below N171 exposes two
+    # additional lines below the frame, just above the west path.
+    # Last two faces and all covered ends are uncertain.
+    flight=[
+        (124.183,137.083,125.086,137.487,41.528,.094),
+        (124.052,137.256,125.000,137.680,41.667,.102),
+        (123.981,137.457,124.824,137.862,41.804,.118),
+        (123.914,137.625,124.742,138.057,41.924,.052),
+        (123.820,137.767,124.665,138.212,42.058,.065),
+        (123.719,138.012,124.618,138.414,42.178,.088),
+        (123.646,138.181,124.495,138.561,42.303,.085),
+        (123.514,138.333,124.410,138.734,42.429,.077),
+        (123.418,138.516,124.280,138.902,42.560,.107),
+        (123.312,138.709,124.159,139.088,42.696,.117),
+        (123.179,138.895,124.033,139.277,42.835,.108),
+        (123.030,139.074,123.957,139.488,42.979,.126),
+        (122.916,139.265,123.893,139.702,43.145,.143),
+        (122.770,139.442,123.741,139.877,43.247,.098),
+        (122.682,139.646,123.622,140.067,43.419,.139),
+        (122.523,139.822,123.491,140.255,43.548,.098),
+        (122.380,140.002,123.356,140.438,43.705,.109)]
+    run=north['rows'][19:]
+    upper=cuts([(*v[:5],1) for v in flight])
+    north['source']+=' / N167 and N171 paired noses, covered ends and heights estimated'
     for row in run:
         if row[1]>152.8:break
         row[:2]=np.round((np.array(row[3:5])+row[5:7])/2,3).tolist()
-    north['rows'][14:]=cuts([
-        (121.91,140.96,123.30,141.42,43.705,0),
+    north['rows']=upper+cuts([
+        (121.98,140.86,123.30,141.22,43.705,0),
         (121.905,141.60,123.115,141.68,43.705,0),
         (121.90,142.31,123.01,141.83,43.705,0)])+run
     north['source']+=' / upper rest GSI 2221, hidden noses estimated'
-    # The west approach has a continuous pair of banks even where
-    # the inherited lane guide approached the southern edge.
-    for row in west['rows'][2:19]:
-        row[:2]=np.round((np.array(row[3:5])+row[5:7])/2,3).tolist()
     # N171: project the foot of the block wall in h045 and h090
     # from the stair camera. Return to 2221 beyond the last visible post.
     east['source']+=' / N171 h045 h090 estimated clear width at rail'
@@ -268,12 +287,24 @@ def tree_landing(g,nodes,by):
         (124.34,132.49,122.52,132.14,40.016,1),
         (124.44,132.26,122.71,131.49,39.848,1),
         (124.53,132.10,122.84,131.16,39.813,0)])+south['rows'][9:]
-    landing(nodes,hi,[[124.12,137.95],[125.30,138.57],[125.44,137.57],
-                      [124.72,136.98],[123.93,136.68],[123.92,137.79]],
+    landing(nodes,hi,[[124.112,137.013],[125.091,137.380],[125.493,137.326],
+                      [124.994,136.632],[124.128,136.501],[123.865,137.075]],
             [(north,0),(link,2),(west,4)])
-    landing(nodes,lo,[[125.69,135.43],[126.34,136.06],[126.92,135.60],
+    # A full guide across the west arm would clip the stone corner
+    # on the way to the first rising tread. Follow the landing itself.
+    west['rows'][-1]=section((124.603,136.980),(124.751,136.720),
+                             nodes[hi][2],center=nodes[hi][:2])
+    landing(nodes,lo,[[125.71,135.391],[126.408,136.148],[126.92,135.60],
                       [127.29,134.78],[126.11,133.88],[125.23,134.99]],
             [(link,0),(east,2),(south,4)])
+    r=north['rows']
+    north['nose_cuts']={
+        '4':[[124.494,137.680],[124.587,137.732],[124.675,137.784]],
+        '5':[[124.069,137.693],[124.275,137.804],[124.564,137.959]],
+        '6':[[123.863,137.788],[123.927,137.851],[124.066,137.949],
+             [124.165,137.999],[124.336,138.075]]}
+    north['riser_m']=[0,0]+[v[5] for v in flight]+[
+        round(abs(b[2]-a[2])*b[7],3) for a,b in zip(r[18:],r[19:])]
     n178_flight(south['rows'])
     south['source']+=' / N178 h180,h225 visible nose spacing, camera and lower transition estimated'
     for e in (north,east,west,south):

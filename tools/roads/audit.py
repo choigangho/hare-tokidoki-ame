@@ -45,7 +45,10 @@ def check_photo_steps(by):
           len(ids),sum(bool(o['lower_px']) for o in observations),
           sum(bool(o['lower_px']) and '|' not in o['lower_px'] for o in observations),
           int(sum(e['steps'] for e in by.values()))-len(ids))
-    poses={'N178_h180_p-25':((123.698,132.632,42.24),128,-25,3),
+    poses={'N171_h000_p-25':((126.49,134.8,42.572),334,-27.5709,9),
+           'N167_h045_p-25':((124.7051,137.2307,43.1126),-24.0956,-24.3323,8),
+           'N167_h180_p-25':((124.7051,137.2307,43.1126),110.9044,-26.7184,10),
+           'N178_h180_p-25':((123.698,132.632,42.24),128,-25,3),
            'N178_h225_p-25':((123.698,132.632,42.24),173,-25,3),
            'N231_h000_p+00':((146.148,103.891,25.702),5.656,0,5),
            'N231_h000_p-25':((146.148,103.891,25.702),5.656,-25,6),
@@ -75,7 +78,9 @@ def check_photo_steps(by):
         supplements=list(csv.DictReader(f))
     secondary={(o['edge'],o['view'],int(o['row'])) for o in supplements}
     assert len(secondary)==len(supplements)
-    for key,view,first,end in [('LN136','N240_h270_p-25',106,112),
+    for key,view,first,end in [('bank171:steps','N167_h180_p-25',2,8),
+                               ('LN134','N171_h000_p-25',4,19),
+                               ('LN136','N240_h270_p-25',106,112),
                                ('LN136','N249_h045_p-25',111,114),
                                ('LN136','N249_h000_p-25',111,114),
                                ('LN119','N178_h225_p-25',10,22),
@@ -3047,7 +3052,7 @@ def check_ridge_steps(by):
     for guide in (rail,np.array(by['LN071']['rows'][1:19])):
         delta=np.diff(guide[:,:2],axis=0)
         assert np.max(abs(np.diff(np.unwrap(np.arctan2(delta[:,1],delta[:,0])))))<np.radians(12)
-    rest=np.asarray(by['LN134']['rows'][15:20])
+    rest=np.asarray(by['LN134']['rows'][18:23])
     assert rest[:,7].tolist()==[1,0,0,0,1] and np.ptp(rest[:-1,2])==0
     assert rest[3,3:7].tolist()==[121.9,142.31,123.01,141.83]
     assert np.all(np.diff(rest[:,4])>0) and np.all(np.diff(rest[:,6])>0)
@@ -3089,8 +3094,8 @@ def check_ridge_steps(by):
     assert surface.geom_type=='Polygon' and not surface.interiors
     assert abs(sum(sh.area(panels))-surface.area)<1e-6
     assert by['LN092']['rows'][-1]==by['LN092-outer']['rows'][0]
-    assert by['LN092']['steps']==4 and by['LN071']['steps']==9
-    assert not any(r[7] for r in by['LN071']['rows'][:6])
+    assert by['LN092']['steps']==4 and by['LN071']['steps']==0
+    assert not any(r[7] for r in by['LN071']['rows'])
     stair=np.array(by['LN136']['rows'])
     assert by['LN136']['steps']==4+91+14
     assert np.max(np.abs(np.diff(stair[:,2])))<.18
@@ -3226,7 +3231,15 @@ def check_nose_spacing(edges):
                 assert mask[int(k)]
             lines=np.array([sh.LineString(lip_points(edge,i)) for i in np.flatnonzero(mask)])
             assert sh.is_simple(lines).all()
-            assert sh.distance(lines[1:],lines[:-1]).min()>.18
+            spacing=sh.distance(lines[1:],lines[:-1])
+            if edge['id']=='bank171:steps':
+                # The chipped wall end and last shallow lip pinch in.
+                assert np.all(spacing>[.17,.24,.20,.21,.14])
+            elif edge['id']=='LN134':
+                # Fourth and fifth visible noses meet the wall on a bias.
+                assert spacing[3]>.165 and min(np.delete(spacing,3))>.18
+            else:
+                assert spacing.min()>.18
             panels=bands(edge)[int(edge.get('shared_start',False)):]
             assert sh.is_valid(panels).all()
             assert abs(sh.area(panels).sum()-sh.union_all(panels).area)<1e-6
@@ -3650,23 +3663,21 @@ def check(d):
         assert max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(limit)
     # Compare on a fixed vertical scanline between the wall and rail.
     # Positions only, no private images needed for regression checks.
-    n167_rows=np.asarray(base_flight['rows'][2:16])
-    assert np.all(n167_rows[:,7]==1) and not base_flight['rows'][16][7]
-    heading,pitch=np.deg2rad([-31.23,25])
-    def project(xy):
-        delta=xy-[125.088,137.611]
-        forward=delta@[np.sin(heading),np.cos(heading)]
-        right=delta@[np.cos(heading),-np.sin(heading)]
-        down=43.081-n167_rows[:,2]
-        depth=forward*np.cos(pitch)+down*np.sin(pitch)
-        assert np.all(depth>0)
-        return 320+320*right/depth,320+320*(down*np.cos(pitch)-forward*np.sin(pitch))/depth
-    x0,y0=project(n167_rows[:,3:5])
-    x1,y1=project(n167_rows[:,5:7])
-    assert np.all((x0<285)&(x1>285))
-    lips=y0+(y1-y0)*(285-x0)/(x1-x0)
-    reference=[532,466,410,361,319,281,248,219,195,170,154,134,119,104]
-    assert np.max(abs(lips-reference))<6, lips
+    n167_rows=np.asarray(base_flight['rows'][2:19])
+    assert np.all(n167_rows[:,7]==1) and not base_flight['rows'][19][7]
+    def scanline(first,eye,yaw,pitch,column):
+        result=[]
+        for i in range(first,19):
+            cut=lip_points(base_flight,i)
+            points=[[*xy,base_flight['rows'][i][2]] for xy in cut]
+            x,y=photo_pixels(points,eye,yaw,pitch).T
+            assert x[0]<column<x[-1] and min(np.diff(x))>0
+            result.append(np.interp(column,x,y))
+        return np.array(result)
+    near=scanline(4,(124.7051,137.2307,43.1126),-24.0956,-24.3323,275)
+    far=scanline(2,(126.49,134.80,42.572),334,-27.5709,265)
+    assert max(abs(near-[636,546,466,409,362,321,284,251,222,196,170,156,134,120,104]))<7,near
+    assert max(abs(far-[270,251,233,218,203,190,177,165,153,142,131,121,108,101,91,83,74]))<6,far
     ridge_path=np.array(east_flight['rows'])
     # The grade around the lamp and between the short flights has no
     # other risers. Keep the house and the coast in the photo alignment.
