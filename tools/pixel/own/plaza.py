@@ -3,7 +3,7 @@ import numpy as np
 from brush import Canvas, HUSH, STEP, SIZES, mottle
 from ramen import T
 
-for names, how in (("pz_slab pz_fan", (.55, .8, .9)), ("pz_tar", (.5, .8, .85)), ("pz_white pz_soffit pz_plaster", (.35, .75, .92)), ("pz_tilew pz_tile", (.55, .8, .92))):
+for names, how in (("pz_slab pz_fan", (.55, .8, .9)), ("pz_tar", (.5, .8, .85)), ("pz_white pz_soffit pz_plaster", (.35, .75, .92)), ("pz_gable pz_block pz_lining", (.4, .75, .92)), ("pz_tilew pz_tile", (.55, .8, .92))):
     for n in names.split(): HUSH[n] = how
 PAPER = "s6"
 
@@ -36,7 +36,7 @@ def ground():
     for _ in range(5):
         x, y = d.uniform(0, 120), d.uniform(0, 120)
         for _ in range(26): u, v = x + d.uniform(-1.4, 2.6), y + d.uniform(-2, 2.4); c.line(x, y, u, v, "k1", None, .34); x, y = u, v
-    c.specks(0, 0, 128, 128, 200, -1, 5); c.save("pz_tar", .8)
+    c.specks(0, 0, 128, 128, 200, -1, 5); c.shift(0, 0, 128, 128, 1); c.save("pz_tar", .8)
     # 노란 점자 띠
     c = Canvas(57.6, 9.6, "o3", 8804)
     for i in range(6):
@@ -89,22 +89,22 @@ def signs():
     def disc(name, n, seed, fn):
         c = Canvas(n, n, None, seed); yy, xx = grid(c); r = np.hypot(xx - n / 2 + .15, yy - n / 2 + .15); fn(c, xx - n / 2 + .15, yy - n / 2 + .15, r, r < n / 2 - .2); c.save(name, .3)
     def ped(c, x, y, r, m):      # 보행자 전용: 파란 원에 흰 어른과 아이
-        c.a[m] = STEP[PAPER]; c.a[r < 8.8] = STEP["b3"]; c.a[(r < 8.8) & (r > 8.3)] = STEP["b2"]
+        c.a[m] = STEP[PAPER]; c.a[r < 9.1] = STEP["b3"]
         fig = lambda X, Y, k: (np.hypot(x - X, y - Y) < 1.25 * k) | ((np.abs(x - X) < 1.45 * k) & (y > Y + 1.5 * k) & (y < Y + 5.6 * k)) | ((np.abs(np.abs(x - X) - .8 * k) < .55 * k) & (y > Y + 5 * k) & (y < Y + 10. * k)) | ((np.abs(np.abs(x - X) - 2.0 * k) < .42 * k) & (y > Y + 1.7 * k) & (y < Y + 5.4 * k))
         c.a[fig(-1.6, -5.8, 1.) & (r < 8.3)] = STEP[PAPER]; c.a[fig(3.2, -1.2, .62) & (r < 8.3)] = STEP[PAPER]; c.a[(np.abs(x - 1.1) < 1.1) & (np.abs(y - .4 + x * .1) < .4)] = STEP[PAPER]
     disc("pz_ped", 19.2, 8850, ped)
     def hyd(c, x, y, r, m): c.a[m] = STEP["r3"]; c.a[(r < 9) & (r > 8.4)] = STEP[PAPER]; c.text("消火栓", 9.5, 9.6, 5.2, PAPER, None, "go", bold=1)
     disc("pz_hyd", 19.2, 8851, hyd)
     c = Canvas(14, 8, PAPER, 8852); c.edge(0, 0, 14, 8, None, "s4", .34); c.text("自転車を除く", 7, 2.4, 2.2, "k1", None, "go"); c.text("11−20", 7, 5.6, 3.4, "k1", None, "go"); c.save("pz_sub", .3)
-    c = Canvas(26, 23, None, 8853); yy, xx = grid(c); e = 12.6 * (1 - yy / 22.6); m = (np.abs(xx - 12.85) < e) & (yy < 21.5) & (yy > .2); c.a[m] = STEP[PAPER]; m = (np.abs(xx - 12.85) < e - 1.25) & (yy > .95); c.a[m] = STEP["r3"]; c.text("止まれ", 13, 4.8, 5., PAPER, None, "go", bold=1); c.text("STOP", 13, 9.6, 3.2, PAPER, None, "go"); c.save("pz_stop", .3)
-    for name, k, hi, lo in (("pz_red", "r2", "r3", "r0"), ("pz_steel", "s4", "s5", "s2"), ("pz_green", "t2", "t3", "t0"), ("pz_ivory", "s6", "s6", "s4"), ("pz_black", "k1", "k2", "k0")):
+    k = .56; c = Canvas(26 * k, 23 * k, None, 8853); yy, xx = grid(c); xx, yy = xx / k, yy / k; e = 12.6 * (1 - yy / 22.6); m = (np.abs(xx - 12.85) < e) & (yy < 21.5) & (yy > .2); c.a[m] = STEP[PAPER]; m = (np.abs(xx - 12.85) < e - 1.25) & (yy > .95); c.a[m] = STEP["r3"]; c.text("止まれ", 13 * k, 4.8 * k, 5.4 * k, PAPER, None, "go", bold=1); c.text("STOP", 13 * k, 9.8 * k, 3.4 * k, PAPER, None, "go"); c.save("pz_stop", .3)      # 멈춤은 작은 보조 표지
+    for name, k, hi, lo in (("pz_red", "r2", "r3", "r0"), ("pz_steel", "s4", "s5", "s2"), ("pz_green", "t3", "t4", "t1"), ("pz_ivory", "s6", "s6", "s4"), ("pz_black", "k1", "k2", "k0")):
         c = Canvas(6, 64, k, 8854); c.rect(1, 0, 1.4, 64, hi); c.rect(4.4, 0, 1.6, 64, lo); c.specks(0, 0, 6, 64, 12); [c.rect(c.d.uniform(0, 5), c.d.uniform(0, 62), .6, c.d.uniform(.6, 2), "w2") for _ in range(4)]; c.save(name)
     # 가드레일
     c = Canvas(128, 10.5, PAPER, 8855); [c.rect(0, y, 128, h, k) for y, h, k in ((0, .7, "s6"), (2.2, 1.2, "s5"), (3.4, 1.4, "s3"), (4.8, .9, "s4"), (5.7, 1., "s6"), (8, 1.2, "s5"), (9.2, 1.3, "s3"))]; [(c.rect(x, 0, .34, 10.5, "s2"), [c.rect(x + 1.4, y, .8, .8, "s2") for y in (1.2, 7)]) for x in (0, 64)]; c.drips(0, 5, 128, 24, 5); [c.rect(c.d.uniform(0, 126), c.d.choice([4., 9.2]), c.d.uniform(1, 4), .5, "w4") for _ in range(12)]; c.save("pz_guard", .5)
     # 노란 틀의 할인 표 가게 간판. 먹판마다 파는 것을 세로로 적었다
     names = ("切手・印紙", "新幹線切符", "旅行券", "テレカ", "ビール券", "商品券"); w, h = 25, 66; c = Canvas(w * 6 + 2, h, "o3", 8856); c.edge(0, 0, w * 6 + 2, h, "o4", "o1", .7)
     for i, t in enumerate(names):
-        x = 3.6 + i * w; c.rect(x, 5, w - 5.2, h - 9, "k2"); c.edge(x, 5, w - 5.2, h - 9, "k0", "s1", .5); size = 11.5 if len(t) < 5 else 10; c.text(t, x + (w - 5.2) / 2, 5 + (h - 9) / 2, size, PAPER, None, "go", down=True, gap=-1.2 if len(t) < 5 else -1.7, bold=1)
+        x = 3.6 + i * w; c.rect(x, 5, w - 5.2, h - 9, "k2"); c.edge(x, 5, w - 5.2, h - 9, "k0", "s1", .5); size = 17.5 if len(t) < 5 else 13.2; c.text(t, x + (w - 5.2) / 2, 5 + (h - 9) / 2, size, PAPER, None, "go", down=True, gap=-2.6 if len(t) < 5 else -2.4, bold=2)
         c.drips(x, 5, w - 5.2, 8, 20); c.shift(x, h - 16, w - 5.2, 11, -1, None) if i == 1 else None
     c.fade(0, h - 9, w * 6, 9, -1, 0., .6); c.drips(0, 0, w * 6, 40, 14); c.save("pz_ticket", .5)
     c = Canvas(120, 15, PAPER, 8857); c.edge(0, 0, 120, 15, None, "s3", .5); c.text("金券ショップ しおかぜ", 60, 7.4, 9., "r2", None, "go", bold=1); c.drips(0, 1, 120, 30, 9); c.save("pz_shopname", .4)
@@ -149,4 +149,21 @@ def walls():
     c = Canvas(16, 46, PAPER, 8881); c.edge(0, 0, 16, 46, "s6", "s3", .5); c.text("なぎさ内科", 8, 19, 6., "b2", None, "go", down=True, gap=-.6, bold=1); c.text("この先100m", 8, 41, 2.6, "r3", None, "go"); c.save("pz_clinic", .4)
 
 
-def draw(): ground(); stones(); signs(); walls()
+def gate():
+    """어귀의 세모 간판(원본 N296): 세로 골이 진 흰 철판, 도톰한 먹빛 글자. 이름은 지어낸 것"""
+    w, h = 262, 74; c = Canvas(w, h, None, 8890); H, W = c.a.shape; yy, xx = grid(c); top = .4 + 41 * np.abs(xx - w / 2) / (w / 2); m = yy >= top; q = xx % 4
+    c.a[m] = STEP["s6"]; c.a[m & (q > 2.5)] = STEP["s5"]; c.a[m & (q > 3.6)] = STEP["s3"]; c.a[m & (yy < top + 2.2)] = STEP["s5"]; c.a[m & (yy > top + 2.2) & (yy < top + 2.8)] = STEP["s2"]; c.a[m & (yy > h - 1.6)] = STEP["s4"]
+    keep = c.a == 255; c.drips(4, 20, w - 8, 60, 22); c.specks(0, 40, w, 34, 40); c.a[keep] = 255; c.save("pz_gable", .5)
+    c = Canvas(128, 74, "s4", 8891); yy, xx = grid(c); c.a[yy % 4 > 3.5] = STEP["s2"]; c.a[(yy % 4 > 3.1) & (yy % 4 <= 3.5)] = STEP["s3"]; c.fade(0, 0, 128, 40, -1, .7, 0.); c.save("pz_lining", .4)
+    for i, ch in enumerate("汐見本通り"): c = Canvas(29, 32, None, 8892 + i); c.text(ch, 14.5, 15.6, 26, "b0", None, "go", bold=3); c.save(f"pz_g{i}", .25)
+    # 흰 페인트를 칠한 블록 벽. 볕에 누레지고 그늘진 쪽은 푸르스름하다. 군데군데 벗겨져 시멘트가 드러난다
+    w, h = 224, 134; c = Canvas(w, h, "s5", 8897); d = c.d; bw, bh = 12.5, 6.1
+    for j in range(int(h / bh) + 1):
+        for i in range(-1, int(w / bw) + 1):
+            x, y = i * bw + (j % 2) * bw / 2, j * bh; c.rect(x, y, bw, bh, d.choice(["s5", "s5", "s5", "s6", "s6", "b5", "s4"])); c.rect(x, y + bh - .45, bw, .45, "s3"); c.rect(x, y, .4, bh, "s4"); c.rect(x + .4, y, bw - .4, .32, "s6")
+    for _ in range(46):
+        x, y, a = d.uniform(0, w - 10), d.uniform(0, h - 6), d.uniform(2, 9); c.rect(x, y, a, d.uniform(.8, 3.4), d.choice(["s3", "s4", "b4", "s3"])); c.rect(x + .5, y - .4, a, .4, "s6")
+    c.drips(0, 0, w, 90, 40); c.fade(0, h - 30, w, 30, -1, 0., .8); c.specks(0, 0, w, h, 120); c.save("pz_block", .6)
+
+
+def draw(): ground(); stones(); signs(); walls(); gate()

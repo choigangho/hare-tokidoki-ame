@@ -214,7 +214,7 @@ func crossing(x: float,foot := 7.36) -> void:
 		rod(Vector3(x+q,top,MID),Vector3(x+q,top+.92,MID),.036,"mo_steel")
 
 func mouth() -> void:
-	shell(west_-.1,0.)
+	load("res://pixel/Gate.gd").new().build(self,west_)      # 서쪽은 원본 거리의 세모 간판
 	shell(east_+.1,PI)
 
 # 어귀의 문(兵庫町): 조개껍데기를 겹친 듯한 세 겹의 흰 판. 바깥 반원, 그 안에 뾰족한 활 두 겹이 차례로 앞으로 나온다.

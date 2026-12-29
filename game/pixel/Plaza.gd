@@ -123,16 +123,13 @@ func ground() -> void:
 	wall("pz_curb",Vector3(-52.,-.24,-.7),Vector3(-52.,-.24,5.4),.25)
 	# 어귀 앞을 지나 큰길로 나가는 아스팔트와 그 경계의 쇠살 도랑
 	pave("pz_tar",[Vector2(-36.,-10.1),Vector2(-28.7,-10.1),Vector2(-28.7,-3.4),Vector2(-35.1,-1.8)],.006)
-	var a := Vector3(-35.2,.018,-2.02)
-	var b := Vector3(-29.1,.018,-3.62)
+	var a := Vector3(-35.2,.018,-2.30)
+	var b := Vector3(-29.1,.018,-3.90)
 	var r := (b-a).normalized()
 	town.face("pz_grate",a,r,r.cross(Vector3.DOWN).normalized()*-1.,Vector2(a.distance_to(b),.5))
-	# 닳은 흰 글자. 어귀에서 큰길로 나가는 차가 읽는다
-	var up := Vector3(-.50,0,-.866)
-	var side := Vector3(.866,0,-.50)
-	var c := Vector3(-32.0,.022,-5.5)
-	town.face("pz_tomare",c-side*1.03+up*1.84,side,-up,town.extent("pz_tomare"))
-	town.face("pz_band",c-side*1.84+up*2.85,side,-up,town.extent("pz_band"))
+	# 큰길로 나가는 차가 서는 닳은 흰 줄. 사용자가 준 사진에는 글자 없이 이 줄만 있다
+	var cross := Vector3(.28,0,.96).normalized()
+	town.face("pz_band",Vector3(-34.25,.022,-4.15)-cross*1.5,cross,Vector3(-cross.z,0,cross.x),town.extent("pz_band"))
 	# 큰길 가장자리의 흰 줄
 	var d := Vector3(TO.x-FROM.x,0,TO.y-FROM.y).normalized()
 	for i in 3: town.face("pz_strip",Vector3(-37.2,.03-.02*i,-5.9)+d*5.*i,d,Vector3(-d.z,0,d.x),town.extent("pz_strip"))
@@ -190,7 +187,7 @@ func bollards() -> void:
 
 # ---- 큰길 난간과 표지
 func rail() -> void:
-	var line := [Vector2(-29.9,-7.0),Vector2(-30.7,-8.1),Vector2(-30.9,-9.4),Vector2(-30.2,-10.7),Vector2(-28.6,-11.5),Vector2(-26.2,-11.9),Vector2(-23.2,-12.1),Vector2(-20.2,-12.2)]
+	var line := [Vector2(-31.98,-4.25),Vector2(-32.28,-5.5),Vector2(-32.5,-6.8),Vector2(-32.35,-8.4),Vector2(-31.5,-9.9),Vector2(-29.7,-11.2),Vector2(-26.2,-11.9),Vector2(-23.2,-12.1),Vector2(-20.2,-12.2)]
 	var curve := Curve2D.new()
 	for i in line.size():
 		var t: Vector2 = (line[mini(i+1,line.size()-1)]-line[maxi(i-1,0)])/6.
@@ -205,12 +202,12 @@ func rail() -> void:
 		for s: float in [-1.,1.]:
 			var p := [a+o*s*.03,b+o*s*.03]
 			if s<0.: p.reverse()
-			wall("pz_guard",p[1]+Vector3.UP*.50,p[0]+Vector3.UP*.50,.33,long)
+			wall("pz_guard",p[1]+Vector3.UP*.76,p[0]+Vector3.UP*.76,.36,long)
 			p = [a+o*s*.17,b+o*s*.17]
 			if s<0.: p.reverse()
 			wall("pz_curb",p[1]-Vector3.UP*.05,p[0]-Vector3.UP*.05,.22,long)
 		quad("pz_curb",[a+o*.17+Vector3.UP*.17,b+o*.17+Vector3.UP*.17,b-o*.17+Vector3.UP*.17,a-o*.17+Vector3.UP*.17],[Vector2(long,0),Vector2(long+w,0),Vector2(long+w,.10),Vector2(long,.10)])
-		if i%5==0: pole("pz_ivory",a+Vector3.UP*.1,a+Vector3.UP*.80,.045)
+		if i%5==0: pole("pz_ivory",a+Vector3.UP*.1,a+Vector3.UP*1.06,.05)
 		long += w
 		shut(pts[i],.2)
 
@@ -248,38 +245,61 @@ func fan(title: String,p: Array,n: Vector3,r: Vector3,mid: Vector3) -> void:
 
 func signs() -> void:
 	var west := -PI*.5
-	# 붉은 소화전 기둥
-	pole("pz_red",Vector3(-29.75,0,-6.6),Vector3(-29.75,3.75,-6.6),.038)
-	disc("pz_hyd",Vector3(-29.79,3.1,-6.6),west)
-	# 보행자 전용, 시간, 멈춤
-	var p := Vector3(-30.05,0,-6.15)
-	pole("pz_steel",p,p+Vector3.UP*3.35,.032)
-	disc("pz_ped",p+Vector3(-.05,2.72,0),west)
-	town.crate("pz_sub","pz_steel",p+Vector3(-.05,2.44,0),.02,west)
-	disc("pz_stop",p+Vector3(-.05,1.70,0),west,3)
-	for q: Vector3 in [Vector3(-29.75,0,-6.6),p]: shut(Vector2(q.x,q.z),.12)
-	# 어귀 문기둥 곁의 풀색 쌍기둥과 붉은 소화 배관. 밑은 은빛 덮개를 씌웠다
-	for z: float in [-3.92,-3.66]:
-		pole("pz_green",Vector3(-30.95,0,z),Vector3(-30.95,5.3,z),.072,12)
-	for y: float in [.35,1.9,3.5,5.2]: pole("pz_green",Vector3(-30.95,y,-3.92),Vector3(-30.95,y,-3.66),.04)
-	var red := Vector3(-31.13,0,-3.70)
-	pole("pz_red",red,red+Vector3.UP*4.2,.034,10)
-	pole("pz_steel",red,red+Vector3.UP*.62,.066,12)
-	for k: Array in [[.62,.09,.052],[1.02,.10,.056],[1.30,.34,.050],[1.62,.07,.062],[2.35,.10,.054]]: pole("pz_red",red+Vector3.UP*k[0],red+Vector3.UP*(k[0]+k[1]),k[2],10)
-	pole("pz_red",red+Vector3.UP*1.12,red+Vector3(-.16,1.12,0),.045,10)      # 호스를 잇는 주둥이
-	pole("pz_steel",red+Vector3(-.16,1.12,0),red+Vector3(-.19,1.12,0),.05,10)
-	for y: float in [.9,2.2,3.8]: pole("pz_steel",red+Vector3.UP*y,Vector3(-30.95,y,-3.67),.014,6)
-	pole("pz_red",red+Vector3.UP*4.2,Vector3(-30.95,4.3,-3.67),.034,10)
-	shut(Vector2(-31.0,-3.79),.24)
+	# 난간 턱 위에 선 붉은 소화전 기둥과 보행자·멈춤 표지. 자리와 높이는 사용자가 준 사진에서 쟀다
+	var red_post := Vector3(-31.95,0,-5.16)
+	pole("pz_red",red_post,red_post+Vector3(.02,3.95,.10),.036)
+	disc("pz_hyd",red_post+Vector3(-.03,3.62,.10),west)
+	var p := Vector3(-31.80,0,-4.52)
+	pole("pz_steel",p,p+Vector3.UP*3.52,.032)
+	disc("pz_ped",p+Vector3(-.05,2.90,0),west)
+	town.crate("pz_sub","pz_steel",p+Vector3(-.05,2.66,0),.02,west)
+	disc("pz_stop",p+Vector3(-.05,2.27,0),west,3)
+	for q: Vector3 in [red_post,p]: shut(Vector2(q.x,q.z),.12)
+	# 어귀 북쪽 풀색 기둥(Gate.gd)에 붙은 붉은 소화 배관
+	var red := Vector3(-31.40,0,-3.12)
+	pole("pz_red",red+Vector3.UP*.5,red+Vector3.UP*3.4,.030,10)
+	for k: Array in [[1.02,.10,.056],[1.12,.52,.050],[1.64,.07,.066],[1.71,.16,.046],[2.35,.10,.050]]: pole("pz_red",red+Vector3.UP*k[0],red+Vector3.UP*(k[0]+k[1]),k[2],10)
+	pole("pz_steel",red+Vector3.UP*1.88,red+Vector3.UP*1.98,.044,10)
+	for y: float in [1.10,1.27]:      # 호스를 잇는 주둥이 둘
+		pole("pz_red",red+Vector3.UP*y,red+Vector3(-.10,y,-.10),.042,10)
+		pole("pz_steel",red+Vector3(-.10,y,-.10),red+Vector3(-.125,y,-.125),.048,10)
+	for y: float in [.7,2.2,3.3]: pole("pz_steel",red+Vector3.UP*y,red+Vector3(.12,y,-.0),.014,6)
+	pole("pz_red",red+Vector3.UP*3.4,red+Vector3(.12,3.5,0),.030,10)
+	shut(Vector2(red.x,red.z),.1)
 	# 어귀 앞의 파란 안내판
-	town.crate("pz_stand","pz_steel",Vector3(-30.1,.012,-1.0),.05,west+.3,true)
-	shut(Vector2(-30.1,-1.0),.3)
+	town.crate("pz_stand","pz_steel",Vector3(-30.2,.012,-2.3),.05,west+.3,true)
+	shut(Vector2(-30.2,-2.3),.3)
 
 # 북쪽 모퉁이 벽의 할인 표 가게 간판
 func tickets() -> void:
 	var s: Vector2 = town.extent("pz_ticket")
-	town.crate("pz_ticket","pz_steel",Vector3(-28.80,1.02,-6.75),.10,-PI*.5)
+	block_wall()
+	town.crate("pz_ticket","pz_steel",Vector3(-29.06,.36,-6.75),.10,-PI*.5)
 	town.lamp(Vector3(-29.6,3.5,-6.7),"ffd9a0",.9,3.4)
+
+# 간판이 걸린 흰 블록 담. 우산 가게의 서쪽을 2층 마루 난간까지 가린다
+func block_wall() -> void:
+	const X := -28.98
+	const HIGH := 4.12
+	const N := -10.35
+	const S := -3.43
+	wall("pz_block",Vector3(X,0,N),Vector3(X,0,S),HIGH)
+	wall("pz_block",Vector3(X,0,S),Vector3(X+.24,0,S),HIGH,1.)
+	wall("pz_block",Vector3(X+.24,0,N),Vector3(X,0,N),HIGH,2.)
+	wall("pz_block",Vector3(X+.24,2.9,S),Vector3(X+.24,2.9,N),HIGH-2.9)
+	quad("pz_curb",[Vector3(X-.04,HIGH,S+.03),Vector3(X-.04,HIGH,N-.03),Vector3(X+.28,HIGH,N-.03),Vector3(X+.28,HIGH,S+.03)],[Vector2(0,0),Vector2(S-N,0),Vector2(S-N,.3),Vector2(0,.3)])
+	town.solid.append(Rect2(X-.05,N,.3,S-N))
+
+	# 담 밑에 늘어놓은 화분과 붉은 통
+	for k: Array in [[-9.1,1,.20],[-8.3,0,.17],[-6.9,3,.21],[-5.2,2,.18],[-4.3,1,.16]]:
+		var at := Vector3(-29.42,0,k[0])
+		drum("pz_pot",at,k[2]*.8,k[2],k[2]*1.5,"pz_soil")
+		for i in 2:
+			var node: MeshInstance3D = town.loose("pz_plant%d"%k[1],at+Vector3(0,k[2]*1.3,0),false)
+			node.scale = Vector3.ONE*k[2]*2.4
+			node.rotation.y = i*PI*.5+k[0]
+	town.crate("pz_red","pz_red",Vector3(-29.38,0,-7.6),.34,-PI*.5,true,Vector2(.62,.42))
+	town.solid.append(Rect2(-29.65,-9.4,.7,5.3))
 
 # ---- 남쪽 모퉁이의 세모 창 카페
 func cafe() -> void:
@@ -357,9 +377,9 @@ func on_plinth(s: float,t: float) -> Vector2: return (PLINTH[0] as Vector2).lerp
 
 func statue() -> void:
 	var clay: GDScript = load("res://pixel/Clay.gd")
-	clay.stand(town,"st_shore",Transform3D(Basis.IDENTITY,Vector3(-36.8,TALL-.01,-2.85)),["8d8b86","5c5b5a","252527", "88847a","5c5850","26241f"],{"wax":.10,"open_sky":2.4,"carve":2.4,"deep":1.,"grain":.55})
+	clay.stand(town,"st_shore",Transform3D(Basis.IDENTITY,Vector3(-36.8,TALL-.01,-2.85)),["8d8b86","5c5b5a","252527", "a39c8c","776f60","2c2820"],{"wax":.10,"open_sky":2.4,"carve":1.0,"deep":.8,"grain":.45})
 	var q := on_plinth(.70,.42)
-	var fwd := Vector3(.12,0,1.).normalized()      # 물결 쪽(안쪽)을 본다
+	var fwd := Vector3(-.18,0,.98).normalized()      # 물결 쪽(안쪽)을 보며 살짝 서쪽으로 튼다
 	var b := Basis(fwd,Vector3.UP,fwd.cross(Vector3.UP))
 	clay.stand(town,"st_traveler",Transform3D(b,Vector3(q.x,TALL+.385,q.y)),
-		["7f978b","41574f","0c1312", "8a9d8f","50645a","121917", "687f75","32443e","0a100f", "77826f","414a3f","0f100d", "5f6c64","2f3a36","0a0c0b"],{"rusty":.50,"wax":.30,"carve":2.2,"deep":1.,"open_sky":3.5})
+		["768b87","6d6a60","35322d", "7b8a83","726a5c","38332c", "738a83","636055","312e29", "6e776f","5d574c","2c2822", "6b7b75","534e45","28241f"],{"rusty":.36,"wax":.22,"carve":1.15,"deep":.8,"open_sky":3.5})
