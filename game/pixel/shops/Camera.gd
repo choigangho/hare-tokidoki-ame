@@ -665,7 +665,7 @@ func step_(t: float,list: Array) -> float:
 
 func tick(delta: float,at: Vector3) -> void:
 	var p := to_local(at)
-	near = absf(p.x)<24. and p.z<14.
+	near = town.in_sight(p)
 	visible = near
 	# 초점유리는 볼 수 있는 자리에 왔을 때만 찍는다
 	var seen := near and absf(p.x)<2.2 and p.z<.4 and p.z>-7.2

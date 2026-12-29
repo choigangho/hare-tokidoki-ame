@@ -3,6 +3,9 @@ shader_type spatial;
 render_mode cull_disabled, unshaded, shadows_disabled;
 #include "res://pixel/fold.gdshaderinc"
 uniform vec3 flue = vec3(0., 8., 4.);        // 굴뚝 머리의 자리(세계)
+uniform float milk = 0.;        // 1이면 철망 든 흐린 유리(RoofTown.gd). 굴뚝과 연기는 그림자로만 비친다
+uniform vec3 tint = vec3(.42, .39, .30);        // 흐린 유리의 색
+uniform float mesh_ = 1.;        // 유리에 든 철망의 짙기
 varying vec3 at;
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; }
 void fragment() {
@@ -26,5 +29,11 @@ void fragment() {
 	c = mix(c, vec3(.74, .56, .46), clamp(a, 0., 1.) * .75);
 	// 굴뚝과 빗물막이 갓
 	if (abs(p.x) < .17 && p.y < 0. || abs(p.x) < .30 && abs(p.y - .22) < .05 || abs(abs(p.x) - .15) < .025 && p.y < .22 && p.y >= 0.) c = vec3(.07, .05, .07);
+	if (milk > 0.) {
+		vec2 w = abs(fract(vec2(at.x, at.z) * 20.) - .5);
+		vec3 pane = tint * (1. - .16 * mesh_ * step(.42, max(w.x, w.y)));
+		float dim = abs(p.x) < .30 && p.y < .27 ? .5 : 1.;
+		c = pane * mix(1., mix(dim, .72, clamp(a, 0., 1.)), .75);
+	}
 	ALBEDO = c;
 }

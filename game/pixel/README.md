@@ -51,3 +51,11 @@
 ## 사람들의 반응과 말
 
 `Folk.gd`가 가게마다 하나씩 붙는다. 사람마다 돌아보는 그림(`tools/pixel/own/manten.py`의 `meet`)과 하던 일을 멈춰도 되는 때를 적어 맡기면, 들어선 나를 힐끗 보고, 서로 이야기하고, 다가가 E 를 누르면 대답한다. 대사는 `shops/ramen_talk.json`에 쓰고 `python3 tools/pixel/draw.py manten`으로 글자 그림을 굽는다. 본보기는 `shops/Ramen.gd`의 `gather()`.
+
+## 상점가를 둘러싼 마을 뼈대
+
+- `Village.gd` 가 상점가 밖의 땅·길·계단·바다·숲과 집 261채를 놓는다. 길과 높낮이, 집 자리는 본편 마을에서 가져왔고, 집은 아직 단순한 덩어리다.
+- 땅 자료는 커서 저장소에 없다. 공유 폴더 `pixel_street/뼈대_자료/` 의 세 파일(`village.bin`, `village_walk.bin`, `village_trees.json`)을 `art/` 에 넣으면 된다. 다시 만들 때는 `tools/pixel/town_bake.py` 첫머리의 차례를 따른다. `draw.py` 는 이 세 파일을 지우지 않는다. 자료가 없거나 `--no-village` 로 켜면 상점가만 나온다.
+- **집을 하나씩 진짜로 바꾸기**: `homes/집이름.gd` 를 두고 `build(village, spec)` 를 쓰면 그 덩어리 대신 선다. 집 이름은 본편과 같고, 켜 둔 게임에서 T 를 누르면 집 위에 뜬다.
+- 상점가가 스스로 까는 바닥은 `town_bake.py` 의 `FLOOR`, 상점가 집이 서는 자리는 `SHOPS` 다. 거리의 골목을 옮기면 두 줄도 맞추고 다시 굽는다.
+- 걸어 보기: `shoot.py walk village up`(비탈 위), `west`, `east`, `sea`. 한 길을 갔다가 돌아온다. `--only=Tea` 를 붙이면 가게를 하나만 켜서 가볍다.

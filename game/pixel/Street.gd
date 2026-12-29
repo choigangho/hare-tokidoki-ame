@@ -7,10 +7,10 @@ var FINE := Vector2i(1280,720)
 const NORTH := -3.4
 const SOUTH := 4.2
 const HIGH := 7.
-const EAST := 56.
+const EAST := 57.
 const WEST := -29.
 # 본편 상점가와 같은 자리에 골목과 마당을 내느라 동쪽으로 옮긴 집(m). 가게 파일의 LOT·WALK·FILM 은 옮기기 전 자리로 적혀 있고, 여기서 한꺼번에 더한다.
-const MOVED := {"Goldfish":3.,"Studio":3.,"Butcher":6.,"Curio":2.2,"Camera":14.2,"Press":14.2}
+const MOVED := {"Goldfish":3.,"Studio":3.,"Butcher":10.,"Curio":19.8,"Camera":-5.2,"Press":15.8}
 const VIEWS := {
 	"front":[Vector3(-40.2,1.6,.2),Vector3(-28.,4.05,.55),66.],
 	"mouth":[Vector3(-30.6,1.65,1.5),Vector3(-12.,2.9,-.2),66.],
@@ -47,6 +47,7 @@ var lamp_layers := 0
 # 그 땅에 있던 옛 앞면·간판·차양·화분·문은 놓지 않는다.
 var lots: Array[GDScript] = []
 var lanes: RefCounted      # 골목, 육교, 마당, 철길 쪽 길(Lanes.gd)
+var village: RefCounted    # 상점가를 둘러싼 마을의 뼈대(Village.gd). 자료가 없거나 --no-village 면 빈칸
 
 func shop_of(title: String) -> Node3D:
 	var found: Node3D = null
@@ -110,6 +111,10 @@ func _ready() -> void:
 	holes = note("holes")
 	people = note("people")
 	claim()
+	if load("res://pixel/Village.gd").ready_():
+		village = load("res://pixel/Village.gd").new()
+		eye.far = 2600.
+		under.far = 400.
 	air()
 	ground()
 	rows()
@@ -119,7 +124,12 @@ func _ready() -> void:
 	festive()
 	if "--rain" in OS.get_cmdline_user_args():
 		rain()
+	if village:
+		village.build(self)
 	pack()
+	if "--clear" in OS.get_cmdline_user_args():      # 하늘에서 내려다보는 그림
+		for mat: ShaderMaterial in skins.values()+threads+extra:
+			mat.set_shader_parameter("reach",1300.)
 	open_shops()
 	crowd()
 	var show := TextureRect.new()
@@ -323,6 +333,7 @@ func air() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color.BLACK
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	env.tonemap_exposure = 1.9 if "--clear" in OS.get_cmdline_user_args() else 1.
 	env.glow_enabled = true
 	env.glow_intensity = .42
 	# 길 안쪽에 끼는 옅은 안개. 볕과 등불이 닿은 자리만 금빛으로 떠오른다.
@@ -339,6 +350,7 @@ func air() -> void:
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	for i in 7:
 		env.set_glow_level(i,[0.,.5,.8,.7,.35,0.,0.][i])
+	mood = env
 	var node := WorldEnvironment.new()
 	node.environment = env
 	stage.add_child(node)
@@ -352,6 +364,7 @@ func air() -> void:
 	sun.shadow_bias = .04
 	sun.directional_shadow_max_distance = 60.
 	stage.add_child(sun)
+	sunlight = sun
 
 func ground() -> void:
 	skin("floor","wet")
@@ -359,23 +372,36 @@ func ground() -> void:
 	w.generate_mipmaps()
 	skin("floor").set_shader_parameter("wet",ImageTexture.create_from_image(w))
 	skin("floor").set_shader_parameter("mirror",below.get_texture())
-	face("floor",Vector3(-50,0,-16),Vector3.RIGHT,Vector3.BACK,Vector2(112,32))
+	if village:      # 그 밖의 땅은 마을 뼈대가 깐다
+		face("floor",Vector3(-34,0,-10),Vector3.RIGHT,Vector3.BACK,Vector2(91,26),Vector2(16,6))
+	else:
+		face("floor",Vector3(-50,0,-16),Vector3.RIGHT,Vector3.BACK,Vector2(112,32))
 
 func rows() -> void:
 	front("rm_front",-28.6,HIGH,SOUTH,1.)
 	lanes = load("res://pixel/Lanes.gd").new()
 	lanes.build(self)
 
-const POSTS_N := [-28.4,-20.7,-16.3,-9.9,-4.1,1.4,6.4,11.4,16.4,22.4,26.9,30.1,35.5,41.4,44.6,49.5,55.2]
-const POSTS_S := [-28.4,-20.3,-16.7,-11.5,-4.5,.3,8.8,14.8,20.3,25.3,27.7,34.5,38.9,42.5,46.7,50.6,55.2]
+const POSTS_N := [-28.4,-20.7,-16.3,-9.9,-4.1,1.4,6.4,11.4,16.4,22.4,26.9,30.1,35.5,41.4,45.3,48.6,53.5,56.6]
+const POSTS_S := [-28.4,-20.3,-16.7,-11.5,-4.5,.3,8.8,14.8,20.3,25.3,27.3,31.1,36.6,40.6,45.3,52.2,56.6]
+# 갈아 끼우는 지붕: RoofHyogo(한 디자인으로 끝까지), RoofTaka(구간마다 다른 다카마쓰 지붕), RoofTown(원본 거리), Canopy(널 천장과 은방울등). --roof=이름 으로 견주어 본다
+const ROOF := "RoofHyogo"
+var canopy: RefCounted
 func roof() -> void:
+	var kind := ROOF
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--roof="):
+			kind = a.trim_prefix("--roof=")
+	canopy = load("res://pixel/%s.gd"%kind).new()
+	var own := canopy.has_method("mouth")      # 기둥과 어귀까지 스스로 세우는 지붕
 	for x: float in POSTS_N:
-		crate("post","post",Vector3(x,0,NORTH+.3),.22,0.,false,Vector2(.22,6.9))
+		if not own: crate("post","post",Vector3(x,0,NORTH+.3),.22,0.,false,Vector2(.22,6.9))
 		solid.append(Rect2(x-.3,NORTH-.1,.6,.8))
 	for x: float in POSTS_S:
-		crate("post","post",Vector3(x,0,SOUTH-.3),.22,0.,false,Vector2(.22,6.9))
+		if not own: crate("post","post",Vector3(x,0,SOUTH-.3),.22,0.,false,Vector2(.22,6.9))
 		solid.append(Rect2(x-.3,SOUTH-.7,.6,.8))
-	load("res://pixel/Canopy.gd").new().build(self,WEST,EAST,POSTS_N,POSTS_S)
+	canopy.build(self,WEST,EAST,POSTS_N,POSTS_S)
+	if own: canopy.mouth()
 	# 가운데 매단 안내판과 시계
 	crate("sign_hang","metal",Vector3(-17.6,4.55,.4),.18,-PI*.5,true)
 	for z: float in [-2.2,3.]:
@@ -385,7 +411,7 @@ func roof() -> void:
 		face("clock",Vector3(-17.6+side*.13,4.45+c.y,.4-side*-c.x*.5),Vector3(0,0,-side),Vector3.DOWN,c)
 	lamp(Vector3(-18.6,4.9,.4),"bcdcff",.6,4.)
 
-func west_end() -> void:
+func neon_gable() -> void:
 	# 박공과 그 네온. 서쪽을 본다.
 	var s := extent("gable")
 	face("gable",Vector3(WEST-.35,9.35,.4-s.x*.5),Vector3.BACK,Vector3.DOWN,s)
@@ -395,6 +421,9 @@ func west_end() -> void:
 	for z: float in [-2.,.4,2.8]:
 		lamp(Vector3(WEST-1.7,7.3,z),"66cfff",.7,9.5)
 	lamp(Vector3(WEST-1.1,6.2,.4),"ff58a8",1.5,9.)
+
+func west_end() -> void:
+	if not canopy.has_method("mouth"): neon_gable()
 	# 골함석 3층집: 서쪽 옆면과 위층
 	var corner := taken(-24.6,-1)      # 북쪽 모퉁이에 스스로 선 가게가 있으면 옛 집은 세우지 않는다
 	if not corner:
@@ -420,7 +449,7 @@ func west_end() -> void:
 	shade(-29.2,EAST,SOUTH+.02)
 	lamp(Vector3(-32.4,2.4,SOUTH-.5),"ffb458",.8,5.5,true)
 	# 뒤 산비탈
-	for k in 3:
+	for k in (0 if village else 3):
 		var z: float = [-150.,-20.,60.][k]
 		var title := "hill"
 		var tool := SurfaceTool.new()
@@ -565,6 +594,8 @@ func goods() -> void:
 
 # 차양, 길을 가로지르는 꼬마 등, 손님
 func festive() -> void:
+	if canopy.has_method("mouth"):      # 꼬마 등은 널 천장 지붕에만 단다
+		return
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n := 0
@@ -743,6 +774,10 @@ func look(title: String) -> void:
 	refresh()
 
 func refresh() -> void:
+	if village:
+		var out: float = village.outdoors(eye.position)
+		mood.volumetric_fog_density = lerpf(.012,.0022,out)
+		sunlight.directional_shadow_max_distance = lerpf(60.,170.,out)
 	# 바닥에 비친 눈: 위치와 방향을 뒤집고 그림은 셰이더가 위아래로 뒤집어 읽는다.
 	var m := func(v: Vector3) -> Vector3: return Vector3(v.x,-v.y,v.z)
 	var b := eye.basis
@@ -765,6 +800,8 @@ func refresh() -> void:
 		var f: Array = frames[node]
 		node.material_override = skin(f[0][int(now*f[1])%f[0].size()])
 
+var mood: Environment
+var sunlight: DirectionalLight3D
 var clock := 0.
 var stoop := 0.       # 지금 고개를 숙인 만큼(m)
 var stop := false
@@ -783,6 +820,7 @@ func _process(delta: float) -> void:
 		push += Vector2(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
 		if push.length()>.1:
 			var way := Basis(Vector3.UP,turn.x)*Vector3(push.x,0,push.y).normalized()*delta*(3.6 if Input.is_physical_key_pressed(KEY_SHIFT) else 1.7)
+			var was := eye.position
 			for step: Vector3 in [Vector3(way.x,0,0),Vector3(0,0,way.z)]:
 				if open(eye.position+step):
 					eye.position += step
@@ -792,6 +830,12 @@ func _process(delta: float) -> void:
 						if open(eye.position+step+Vector3(side,0,0)) and open(eye.position+Vector3(signf(side)*delta,0,0)):
 							eye.position.x += signf(side)*delta
 							break
+			if village and not in_street(eye.position) and Vector2(eye.position.x-was.x,eye.position.z-was.z).length()<way.length()*.3:
+				for lean: float in [.6,-.6,1.1,-1.1]:      # 좁은 골목의 담 모서리에서는 트인 쪽으로 미끄러진다
+					var step := way.rotated(Vector3.UP,lean)*cos(lean)
+					if open(eye.position+step):
+						eye.position += step
+						break
 			stoop = 0.
 			eye.position.y = 1.6+footing(eye.position)+.025*sin(clock*9.)
 		var low := bowed(eye.position)
@@ -820,12 +864,18 @@ func rest() -> void:
 		for node: Node3D in rooms:
 			node.visible = not off
 
+# 가게를 켜 둘 거리(p 는 그 가게의 안쪽 좌표). 마당 끝에서도 길 건너 집이 보이고, 골목과 육교에서는 마주 보이는 집이 끝까지 보인다.
+func in_sight(p: Vector3) -> bool: return absf(p.x)<24. and p.z<20. or absf(p.x)<7. and p.z<58.
+
 # 발 디딘 자리의 높이. 위층이 있는 가게에서만 0이 아니다.
 func footing(p: Vector3) -> float:
 	for shop in shops:
 		var r: Vector3 = shop.to_local(p)
 		if shop.covers(r):
 			return shop.stand(r)
+	if village and lanes.under(p).is_empty() and not in_street(p):
+		var h: float = village.height(p)
+		return h if is_finite(h) else p.y-1.6
 	return lanes.stand(p)
 
 # 문에 건 천 앞에서 고개를 숙이는 정도
@@ -847,11 +897,18 @@ func open(p: Vector3) -> bool:
 			return false
 	if lanes.open(p):
 		return true
+	if village and not in_street(p):      # 한 번에 오르는 높이는 36 cm, 내려서는 높이는 55 cm 까지
+		var h: float = village.height(p)-(p.y-1.6)
+		return h<.36 and h>-.55 and not lanes.blocked(p)
 	if p.y>2.4 or p.y<1.3:      # 육교 위나 내려간 골목에서는 거리의 자리를 밟지 않는다
 		return false
 	if p.x<-29.5:
 		return p.x>-46. and p.z>-8. and p.z<SOUTH+.2
 	return p.z>NORTH+.5 and p.z<SOUTH-.5 and p.x<EAST-1.2
+
+# 상점가 큰길과 서쪽 어귀
+func in_street(p: Vector3) -> bool:
+	return absf(p.y-1.6)<.8 and p.x>-29.6 and p.x<EAST-1.1 and p.z>NORTH+.4 and p.z<SOUTH-.4
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
@@ -861,6 +918,8 @@ func _input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_P:
 		grain(not fine)
+	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_T and village:
+		village.names()
 	elif event is InputEventMouseButton and event.pressed and not parade:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
