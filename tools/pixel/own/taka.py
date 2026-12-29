@@ -33,7 +33,7 @@ def roofs():
         for y in np.arange(0, 80, 6.4): c.rect(0, y, 118, T, lo); c.rect(0, y + T, 118, T, hi)
         for x in np.arange(0, 117, seam): c.rect(x, 0, .5, 80, lo); c.rect(x + .5, 0, T, 80, hi)
         stain(c, 118, 80, 18, 34); c.fade(0, 0, 118, 10, -1, .7, 0.); [c.light(0, y, 118, 1, int(16 + 22 * y / 80)) for y in range(80)]; c.save(name, .5)
-    for name, k, hi, lo, g in (("tk_white", "s5", "s6", "s4", 26), ("tk_white2", "s5", "s5", "s5", 22), ("tk_kiwi", "g5", "s6", "g4", 6), ("tk_truss", "s2", "s4", "s1", 0), ("tk_blue", "b3", "b4", "b2", 0), ("tk_iron", "k1", "k3", "k0", 0)):
+    for name, k, hi, lo, g in (("tk_white", "s5", "s6", "s4", 26), ("tk_white2", "s5", "s5", "s5", 22), ("tk_kiwi", "g5", "s6", "g4", 6), ("tk_truss", "s2", "s4", "s1", 0), ("tk_blue", "b2", "b3", "b1", 0), ("tk_iron", "k1", "k3", "k0", 0)):
         c = Canvas(8, 128, k, 7610 + g); c.rect(1, 0, 1.2, 128, hi); c.rect(6, 0, 2, 128, lo); c.specks(0, 0, 8, 128, 16, -1, 2)
         for _ in range(5): c.rect(c.d.uniform(0, 7), c.d.uniform(0, 126), .7, c.d.uniform(.6, 2.6), "w3" if name != "tk_iron" else "w1")
         c.g[:] = g; c.save(name)
@@ -107,41 +107,47 @@ def plaza():
     c.specks(4, 4, n - 8, n - 8, 700); c.save("tk_plaza", .8); soak(c, "tk_plaza", 120, 14, 5)[1]()
 
 
-HANG = {"umbrella": "照降屋", "taiyaki": "たい焼みなと", "ramen": "満天丸", "tailor": "はなむら洋服店", "flower": "花みづき", "bag": "帆影鞄店", "arcade": "ゲーム撞球", "toy": "ブリキ堂", "drug": "葛葉堂", "barber": "理容しおかぜ", "book": "蓮根書房", "record": "レコード夜風", "tea": "喫茶 朝凪",
-        "sake": "潮待酒店", "clock": "時雨時計店", "oden": "おでん夜汐", "candy": "あまやどり", "skewer": "串焼 炭火", "shoe": "足音堂", "coffee": "霧屋", "fish": "金魚 水無月", "photo": "柳瀬写真館", "meat": "夕霜精肉店", "old": "骨董 忘潮堂", "print": "活版 鉛雨舎", "blank": ""}
-INKS = ("k1", "r3", "b2", "k1", "g2", "k1", "t1")
+GUIDES = {"mid_w": ("汐見本通り", "中央"), "mid_e": ("中央", "汐見本通り"), "alley_w": ("↖ 金魚小路", "石畳小路 ↗"), "alley_e": ("↖ 石畳小路", "金魚小路 ↗"), "yard_w": ("汐見本通り", "ひろば ↗"), "yard_e": ("↖ ひろば", "汐見本通り"), "far_w": ("↖ 写真小路", "東口"), "far_e": ("西口", "写真小路 ↗")}
 
 
 def one():
-    """거리 하나를 한 지붕으로 쭉 덮는 꾸밈: 갓등 밑에 매단 방패 모양 간판, 벽돌 무늬 타일 바닥"""
-    from own.lanes import soak
-    for i, (k, a) in enumerate(HANG.items()):
-        c = Canvas(33, 17, None, 7720 + i); H, W = c.a.shape; yy, xx = np.mgrid[0:H, 0:W] / 3.; u = np.abs(xx - 16.4); e = 15.8 - np.clip(yy - 9, 0, 9) * .42; low = 16.4 - 2.4 * (u / 14) ** 2.4; m = (u < e) & (yy < low)
-        c.a[m] = STEP["s3"]; inn = (u < e - 1) & (yy > .9) & (yy < low - 1); c.a[inn] = STEP["s6" if a else "b4"]; c.g[inn] = 74 if a else 88; c.a[inn & (yy < 1.4)] = STEP["s4"]
-        if a: c.text(a, 16.4, 7.6, {3: 7.4, 4: 6.4, 5: 5.4, 6: 4.9}.get(len(a), 4.3), INKS[i % 7], None, "min" if i % 3 == 0 else "go")
-        c.drips(3, 1, 27, 5, 4); c.save("tk_h_" + k, .3)
-    c = Canvas(35, 6, "s3", 7750); c.rect(0, 0, 35, 1, "s5"); c.rect(0, 1, 35, .6, "s4"); c.rect(0, 4.6, 35, 1.4, "s2"); c.specks(0, 0, 35, 6, 12); c.save("tk_hood")
-    w, h = 256, 236; c = Canvas(w, h, "s3", 7751, 2); d = c.d; y = 0; n = 0      # 벽돌 무늬 타일. 옅은 베이지와 잿빛, 길 북쪽 절반에는 하늘빛 띠와 황토 줄
-    while y < h:
-        x = -(n % 2) * 4
-        band = y < 118 and n % 9 in (2, 3); thin = y < 118 and n % 9 == 6
-        while x < w:
-            long = 8; far = 96 + 40 * ((n // 9) % 2)
-            k = d.choices(["s5", "s4", "w6", "s3", "w5"], [36, 24, 26, 9, 5])[0]
-            if band and x % 256 < far + 70: k = d.choice(["b4", "b4", "b4", "b5", "b3"])
-            if thin and x % 256 > 40: k = d.choice(["o3", "o3", "w5"])
-            c.rect(x, y, long - .5, 3.5, k); c.rect(x, y, long - .5, .5, f"{k[0]}{int(k[1]) + 1}")
-            if d.random() < .10: c.shift(x + d.uniform(0, 5), y + .5, d.uniform(1, 3), 2.5, -1)
-            x += long
-        y += 4; n += 1
-    for u, v in ((70, 150),):      # 맨홀
-        q = np.mgrid[0:c.a.shape[0], 0:c.a.shape[1]] / c.s; r = np.hypot(q[1] - u, q[0] - v); c.a[r < 10] = STEP["s1"]; c.a[(r < 9) & (((q[1] // 2) + (q[0] // 2)) % 2 == 0)] = STEP["s3"]; c.a[(r < 10) & (r > 9.2)] = STEP["k1"]
-    for _ in range(26): c.shift(d.uniform(0, w - 20), d.uniform(0, h - 12), d.uniform(3, 18), d.uniform(2, 9), -1)
-    c.specks(0, 0, w, h, 500); c.fade(0, 0, w, 12, -1, 1, 0); c.fade(0, h - 12, w, 12, -1, 0, 1); c.save("tk_tile", .9); soak(c, "tk_tile", 84, 0, 21)[1]()
+    """거리 하나를 한 지붕으로 쭉 덮는 꾸밈: 머리 위 안내판, 어귀 문의 판과 글자, 지붕 바깥"""
+    for i, (k, (a, b)) in enumerate(GUIDES.items()):      # 시장이 함께 쓰는 안내판. 어귀의 시계 달린 안내판과 같은 크기와 바탕
+        w, h = 206, 26; c = Canvas(w, h, "k2", 7720 + i); c.edge(0, 0, w, h, "s4", "k0", .8); c.rect(3, h - 4.4, w - 6, .8, "b4"); c.rect(3, h - 3.2, w - 6, .5, "b3")
+        for t, x in ((a, 46), (b, 160)): c.text(t, x, 11.6, 12.5 if len(t) < 7 else 11.5, "s6", 200, "go")
+        H, W = c.a.shape; yy, xx = np.mgrid[0:H, 0:W] / 3.; r = np.hypot(xx - 103, yy - 12.6); c.a[r < 11] = STEP["s6"]; c.g[r < 11] = 90; c.a[(r < 10.2) & (r > 8.6)] = STEP["b3"]; c.text("汐", 103, 12.6, 12, "r3", None, "min", bold=1)
+        c.drips(2, 1, w - 4, 16, 5); c.save("tk_guide_" + k, .3)
+    c = Canvas(64, 32, "s6", 7740); c.rect(0, 0, 64, .4, "s4"); c.rect(0, .4, 64, .4, "s6"); c.rect(0, 16, 64, .4, "s4"); c.rect(0, 0, .4, 32, "s4"); c.rect(32, 0, .4, 32, "s4"); stain(c, 64, 32, 9, 14); c.specks(0, 0, 64, 32, 14); c.save("tk_panel", .35)      # 어귀 문의 흰 판
+    c = Canvas(64, 14, "s5", 7741); [c.rect(x, 0, .8, 14, "s6") for x in range(0, 64, 16)]; c.g[:] = 120; c.fade(0, 9, 64, 5, -1, 0., .6); c.save("tk_slit", .3)      # 판 사이로 빛이 드는 유리 띠
+    c = Canvas(20, 128, "s5", 7742); [c.rect(x, y, 1.5, 1.5, c.d.choice(["s4", "s5", "s5", "s6", "b5"])) for y in np.arange(0, 128, 2) for x in np.arange(0, 20, 2)]; [(c.rect(x + q % 2 * 5 - .5, y, 2.5, .6, "b3"), c.rect(x + q % 2 * 5 + .5, y - 1, .6, 2.6, "b3")) for q, y in enumerate(range(5, 128, 9)) for x in (3, 13)]; c.save("tk_star", .4)      # 별무늬 타일 기둥
+    c = Canvas(118, 30, "b2", 7743); d = c.d      # 바깥에서 본 푸른 골판. 칸마다 하늘이 다르게 비친다
+    for i in range(4):
+        x = i * 29.6; c.rect(x, 0, 29.6, 30, d.choice(["b2", "b2", "b3"])); u = d.uniform(5, 14); c.rect(x + u, 0, d.uniform(3, 7), 30, "b3"); c.rect(x + u + 8, 0, 1.2, 30, "b4")
+        c.rect(x, 0, .9, 30, "s3"); c.rect(x + .9, 0, .4, 30, "b0")
+    c.save("tk_outer", .5)
+    c = Canvas(64, 24, None, 7744); [c.rect(0, y, 64, .7, "s3") for y in np.arange(0, 24, 1.6)]; [c.rect(x, 0, .6, 24, "s2") for x in np.arange(0, 64, 3)]; [c.rect(0, y, 64, 1, "s4") for y in (0, 23)]; c.save("tk_grate", .4)      # 점검 통로의 철망 바닥
+    for ch in "SHIOMNDR":
+        c = Canvas(15, 17, None, 7640 + ord(ch)); c.text(ch, 7.4, 8.4, 17, "p1", None, "min", bold=2, under="p0"); c.save("tk_l_" + ch, .3)
+    for n, ch in enumerate("汐見本通り"):
+        c = Canvas(15, 15, None, 7745 + n); c.text(ch, 7.4, 7.4, 12.5, "p1", None, "go", bold=1, under="p0"); c.save(f"tk_n{n}", .3)
+    c = Canvas(8, 170, "s5", 7753); d = c.d      # 기둥 몸통: 가운데가 옴폭한 철판, 모서리 닳은 자리와 이음의 녹
+    c.rect(0, 0, .8, 170, "s6"); c.rect(7.2, 0, .8, 170, "s4"); c.rect(2.2, 0, 3.6, 170, "s4"); c.rect(2.2, 0, .5, 170, "s3"); c.rect(5.4, 0, .5, 170, "s6")
+    for y in (28, 74, 120): c.rect(0, y, 8, .5, "s2"); c.rect(0, y + .5, 8, .5, "s6"); [c.rect(d.uniform(0, 7), y + .8, d.uniform(.5, 1.4), d.uniform(1, 6), "o1") for _ in range(3)]
+    for _ in range(16): c.rect(d.choice([0, 0, 6.8]) + d.uniform(0, .8), d.uniform(90, 168), d.uniform(.4, 1.2), d.uniform(.6, 3), d.choice(["w4", "s2", "o1"]))
+    c.fade(0, 140, 8, 30, -1, 0., .7); c.save("tk_shaft", .5)
+    c = Canvas(14, 5, "s3", 7754); c.edge(0, 0, 14, 5, "s5", "s1", .6); [c.rect(x, 1.8, 1.4, 1.4, "s1") or c.rect(x, 1.8, .7, .5, "s6") for x in (2, 10.4)]; c.rect(11, 3.4, 1.4, 1.6, "o1"); c.save("tk_collar")      # 볼트로 조인 띠쇠
+    c = Canvas(14, 5, "s4", 7755); c.rect(0, 0, 14, .8, "s6"); c.rect(0, 4, 14, 1, "s2"); c.save("tk_mold")
+    c = Canvas(16, 5, "s2", 7756); c.edge(0, 0, 16, 5, "s4", "k2", .6); c.specks(0, 0, 16, 5, 9); c.fade(0, 2, 16, 3, -1, 0., 1.); c.save("tk_plinth")
+    c = Canvas(9, 18, "r3", 7757); c.edge(0, 0, 9, 18, "r4", "r1", .6); c.rect(1.6, 2, 5.8, 10, "k1"); c.rect(3, 4.4, 3, 7.2, "r2"); c.rect(3.4, 3, 2.2, 1.6, "s4"); c.rect(3.4, 5, .6, 6, "r4"); c.text("消火器", 4.5, 15, 2.6, "s6", None, "go"); c.save("tk_fire")
+    c = Canvas(9, 7, "s4", 7758); c.edge(0, 0, 9, 7, "s6", "s2", .5); [c.rect(1.2, y, 6.6, .5, "k1") for y in np.arange(1.3, 6, 1)]; c.save("tk_horn")
+    for n, t in enumerate("一二三四五六七八"):      # 기둥 번호판. 시장이 함께 쓰는 표시라 안내판과 같은 바탕이다
+        c = Canvas(8, 14, "k2", 7760 + n); c.edge(0, 0, 8, 14, "s4", "k0", .5); c.ring(3.8, 3.6, 2.3, "b3", "s6"); c.rect(3.2, 2.4, 1.2, 2.4, "r3"); c.text(t, 3.9, 9.6, 5., "s6", 60, "go"); c.save(f"tk_num{n}", .3)
+    for n, (a, b, k, i) in enumerate((("よるの市", "第二土曜", "b1", "o5"), ("迷い猫", "さがしています", "s6", "k1"), ("のど自慢", "出場者募集", "o4", "r1"))):      # 기둥에 붙은 벽보
+        c = Canvas(9, 13, k, 7770 + n); c.text(a, 4.5, 3.4, 2.4 if len(a) > 3 else 2.8, i, None, "go"); c.rect(1.6, 5.4, 5.8, 4.2, {"b1": "b3", "s6": "w4", "o4": "r3"}[k]); c.rect(3.2, 6.2, 2.4, 2.6, i); c.text(b, 4.5, 11.2, 1.8, i, None, "go"); [c.rect(x, 0, 1.4, .8, "s4") for x in (0, 7.6)]; c.save(f"tk_bill{n}")
     c = Canvas(9, 40, "s3", 7752); [c.rect(x + (0 if int(y / 2) % 2 else -1), y, 2.6, 1.6, c.d.choice(["s2", "s3", "s3", "s4", "b2"])) for y in np.arange(0, 40, 2) for x in np.arange(0, 10, 3)]; c.rect(0, 0, 9, .8, "s5"); c.save("tk_mosaic")
 
 
-HUSH["tk_tile"] = (.12, .98, .95)
+HUSH["tk_panel"] = HUSH["tk_star"] = (.2, .84, .95)
 
 
-def draw(): one(); roofs(); gate(); hung(); plaza()
+def draw(): roofs(); gate(); hung(); plaza(); one()
