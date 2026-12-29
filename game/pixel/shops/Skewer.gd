@@ -408,8 +408,10 @@ func flue() -> void:
 		tube("yt_tape",Vector3(c.x,k[0],OUT),Vector3(c.x,k[0]+.09,OUT),PIPE+.006,Vector3(k[1]*.2,1,0).normalized(),Vector3(k[1]*.2,1,0).normalized())
 	slab("yt_steel",Vector3(c.x+PIPE*.72,5.70,OUT+PIPE*.72),Vector3(.02,.16,.02))      # 청소하는 뚜껑의 걸쇠
 	# 상점가 지붕을 뚫는 자리: 네모 함석, 물매에 맞춘 고깔, 흘러내린 자국
-	var tilt := Vector3(0,.95,2.2).normalized()
-	var m := Vector3(c.x,6.85+(OUT)*.95/2.2,OUT)
+	var town_roof: bool = town.canopy.has_method("bend")      # 원본 거리 지붕은 처마 쪽이 더 가파르다
+	var tilt := Vector3(0,.70 if town_roof else .43,1.).normalized()
+	var m := Vector3(c.x,town.canopy.bend(1,OUT/2.2).y if town_roof else 6.85+OUT*.95/2.2,OUT)
+	tube("yt_tin",Vector3(c.x,6.90,OUT),m,PIPE)
 	sheet_("yt_steel",m-Vector3(.42,.035,0)-tilt*.40,m+Vector3(.42,-.035,0)-tilt*.40,m+Vector3(.42,-.035,0)+tilt*.40,m+Vector3(-.42,-.035,0)+tilt*.40)
 	for x: float in [-.38,.38]:
 		for d: float in [-.36,.36]:
@@ -474,12 +476,14 @@ func flue() -> void:
 	var plane := QuadMesh.new()
 	plane.size = Vector2(5.2,1.62)
 	glass.mesh = plane
-	var up := Vector3(0,.70,1.6).normalized()
+	var milky: bool = town.canopy.has_method("bend")
+	var up := Vector3(0,.44 if milky else .70,1.6).normalized()
 	glass.basis = Basis(Vector3.RIGHT,up,Vector3.RIGHT.cross(up))
-	glass.position = Vector3(.4,8.02,2.2)+up*.86
+	glass.position = Vector3(.4,8.13 if milky else 8.02,2.2)+up*(.83 if milky else .86)
 	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var view := ShaderMaterial.new()
 	view.shader = load("res://pixel/vent.gdshader")
+	view.set_shader_parameter("milk",float(milky))
 	add_child(glass)
 	view.set_shader_parameter("flue",to_global(Vector3(c.x,9.3,-.6)))
 	glass.material_override = view

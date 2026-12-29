@@ -368,14 +368,24 @@ func rows() -> void:
 
 const POSTS_N := [-28.4,-20.7,-16.3,-9.9,-4.1,1.4,6.4,11.4,16.4,22.4,26.9,30.1,35.5,41.4,45.3,48.6,53.5,56.6]
 const POSTS_S := [-28.4,-20.3,-16.7,-11.5,-4.5,.3,8.8,14.8,20.3,25.3,27.3,31.1,36.6,40.6,45.3,52.2,56.6]
+# 갈아 끼우는 지붕: RoofTown(원본 거리), Canopy(널 천장과 은방울등). --roof=이름 으로 견주어 본다
+const ROOF := "RoofTown"
+var canopy: RefCounted
 func roof() -> void:
+	var kind := ROOF
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--roof="):
+			kind = a.trim_prefix("--roof=")
+	canopy = load("res://pixel/%s.gd"%kind).new()
+	var own := canopy.has_method("mouth")      # 기둥과 어귀까지 스스로 세우는 지붕
 	for x: float in POSTS_N:
-		crate("post","post",Vector3(x,0,NORTH+.3),.22,0.,false,Vector2(.22,6.9))
+		if not own: crate("post","post",Vector3(x,0,NORTH+.3),.22,0.,false,Vector2(.22,6.9))
 		solid.append(Rect2(x-.3,NORTH-.1,.6,.8))
 	for x: float in POSTS_S:
-		crate("post","post",Vector3(x,0,SOUTH-.3),.22,0.,false,Vector2(.22,6.9))
+		if not own: crate("post","post",Vector3(x,0,SOUTH-.3),.22,0.,false,Vector2(.22,6.9))
 		solid.append(Rect2(x-.3,SOUTH-.7,.6,.8))
-	load("res://pixel/Canopy.gd").new().build(self,WEST,EAST,POSTS_N,POSTS_S)
+	canopy.build(self,WEST,EAST,POSTS_N,POSTS_S)
+	if own: canopy.mouth()
 	# 가운데 매단 안내판과 시계
 	crate("sign_hang","metal",Vector3(-17.6,4.55,.4),.18,-PI*.5,true)
 	for z: float in [-2.2,3.]:
@@ -385,7 +395,7 @@ func roof() -> void:
 		face("clock",Vector3(-17.6+side*.13,4.45+c.y,.4-side*-c.x*.5),Vector3(0,0,-side),Vector3.DOWN,c)
 	lamp(Vector3(-18.6,4.9,.4),"bcdcff",.6,4.)
 
-func west_end() -> void:
+func neon_gable() -> void:
 	# 박공과 그 네온. 서쪽을 본다.
 	var s := extent("gable")
 	face("gable",Vector3(WEST-.35,9.35,.4-s.x*.5),Vector3.BACK,Vector3.DOWN,s)
@@ -395,6 +405,9 @@ func west_end() -> void:
 	for z: float in [-2.,.4,2.8]:
 		lamp(Vector3(WEST-1.7,7.3,z),"66cfff",.7,9.5)
 	lamp(Vector3(WEST-1.1,6.2,.4),"ff58a8",1.5,9.)
+
+func west_end() -> void:
+	if not canopy.has_method("mouth"): neon_gable()
 	# 골함석 3층집: 서쪽 옆면과 위층
 	var corner := taken(-24.6,-1)      # 북쪽 모퉁이에 스스로 선 가게가 있으면 옛 집은 세우지 않는다
 	if not corner:
@@ -565,6 +578,8 @@ func goods() -> void:
 
 # 차양, 길을 가로지르는 꼬마 등, 손님
 func festive() -> void:
+	if canopy.has_method("mouth"):      # 꼬마 등은 널 천장 지붕에만 단다
+		return
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n := 0
