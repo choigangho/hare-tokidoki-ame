@@ -141,7 +141,32 @@ def fit(g,nodes):
         d=w*axis/np.linalg.norm(axis)
         run[i]=s(row[:2]+d,row[:2]-d,row[2])
     down['source']+=' / shaded landing return estimated'
-    put(spur,mouth(spur,0,base,0)+spur['rows'][1:])
+    # Height loss is concentrated below the fork. DEM1 flattens at
+    # y=620..622 before descending again. Keep the footprint and the
+    # two end levels, redistribute the inferred 58 noses over two runs.
+    from scipy.interpolate import PchipInterpolator
+    raw=mouth(spur,0,base,0)+spur['rows'][1:]
+    assert len(raw)==61 and raw[59][2]==112.414
+    banks=PchipInterpolator(np.arange(1,60),np.array(raw[1:60])[:,3:7])
+    steps=raw[:2]
+    for cuts,counts,levels in [
+            ([1,3,8,12,20,25],[0,4,11,16,25,29],
+             [121.674,121.01,119.83,119.01,117.62,117.015]),
+            ([28,39,48,54,59],[0,10,19,26,29],
+             [117.015,115.49,114.065,112.90,112.414])]:
+        positions=PchipInterpolator(counts,cuts)
+        heights=PchipInterpolator(counts,levels)
+        if cuts[0]==28:
+            for i in (26,27,28):
+                steps.append(s(raw[i][3:5],raw[i][5:7],levels[0]))
+        for i in range(1,counts[-1]+1):
+            # Keep the two taper cuts at the boundary. Skipping the
+            # penultimate one strands the 15% walk on the outside lip.
+            pos=30+i if cuts[0]==28 and i>=27 else positions(i)
+            bank=banks(pos)
+            steps.append(s(bank[:2],bank[2:],heights(i),1))
+    put(spur,steps+raw[-1:])
+    spur['source']+=' / DEM1 shelf at y620-622, two flights estimated'
     stone['rows']=mouth(stone,0,base,2)+stone['rows'][1:]
 
 

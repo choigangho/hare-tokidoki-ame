@@ -2485,6 +2485,13 @@ def check_wooded_ridge(by):
     # The southern return closes the large loop around the wooded hillside.
     assert sorted(int(sh.Polygon(r).area) for r in joined.interiors)[:2]==[9,19]
     # Survey centre lines continue past the OSM hairpin to the clip edge.
+    ridge=np.asarray(by['osm_234829113.0:4']['rows'])
+    assert ridge[:31,7].sum()==ridge[34:,7].sum()==29
+    assert np.all(ridge[30:34,2]==117.015) and not ridge[31:34,7].any()
+    assert ridge[33,1]-ridge[30,1]>2
+    assert max(abs(np.diff(ridge[:,2])))<.171
+    for side in (0,3,5):
+        assert min(np.linalg.norm(np.diff(ridge[:,side:side+2],axis=0),axis=1))>.25
     incoming=by['osm_234829113.0:0']
     east,upper,lower=[by['ridge390:'+k] for k in ('east','upper','lower')]
     assert incoming['nodes'][1]==east['nodes'][0]==upper['nodes'][0]==lower['nodes'][0]

@@ -125,7 +125,7 @@ def stone_banks(edges):
     # of the landing centre to clear the short inside corner.
     fork=by['osm_234829113.0:4']
     fork[1][:2]=[494.81,611.234]
-    follow_bend(fork[:5])
+    follow_bend(fork[:7])
     follow_bend(by['osm_308828080.0:2'][18:27])  # house-side setback
     follow_bend(by['osm_403822730.0'][138:145])  # retain the 2221 dogleg
     # The first tread after the turnout used to pass 17 cm from
