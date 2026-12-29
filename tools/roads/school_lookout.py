@@ -9,63 +9,155 @@ from survey import world
 from west_turn import set_rows
 
 
-def fit(g,nodes):
-    by={e['id']:e for e in g.edges}
-    if 'LN074-outer' not in by:return
-    view,rock,flight,side,lower=[by[k] for k in
-        ('LN036','LN120','LN023','LN074-outer','LN114')]
-    # Above N142 the farm stair, the north ramp and LN143 used to
-    # overlap at three different heights. Trim to the apron perimeter.
-    farm,ramp,approach=[by[k] for k in ('N142','LN074','LN143')]
-    apron=[[143.98,155.12],[145.21,155.12],[145.84,155.01],
-           [146.21,153.98],[146.16,153.91],[144.20,154.42],[144.12,154.42]]
-    enter=junction(g,nodes[farm['nodes'][0]],apron,'N142 h000 / roof_lane.APRON estimated',[0,2,4])
-    enter(ramp,0,[s([143.95,155.51],[145.22,155.51],37.82)]+ramp['rows'][5:],ramp['nodes'][1])
-    # The house corner pinches just the inside of the first few treads.
-    for r in ramp['rows'][2:]:
+def farm_fork(g,nodes,by):
+    # The white rail is beside the two broken lips above the metal lid.
+    # The dark stair is well beyond the turn, not on the turning space.
+    farm,ramp,approach,down=[by[k] for k in ('N142','LN074','LN143','LN053')]
+    joint=farm['nodes'][0]
+    relocate(g,nodes,joint,[147.267,154.268,37.626])
+    apron=[[147.083,153.99],[147.065,154.93],[147.284,154.92],
+           [147.508,153.921],[147.593,153.713],[146.97,153.797]]
+    enter=junction(g,nodes[joint],apron,'N142 lid and split, upper return inferred',[0,2,4])
+    # The three slight changes above the turn may be patches. Continue
+    # around the north side instead of extending the way through the wall.
+    returns=[
+        s([146.979,154.00],[146.962,154.915],37.711,1),
+        s([146.62,154.071],[146.827,154.91],37.806,1),
+        s([146.067,154.19],[146.59,154.906],37.905,1),
+        s([145.60,154.24],[146.21,154.965],37.91),
+        s([144.94,154.27],[145.76,155.034],37.91),
+        s([144.43,154.39],[145.393,155.155],37.886),
+        s([144.084,154.69],[145.253,155.29],37.861),
+        s([143.95,155.51],[145.22,155.51],37.826)]
+    enter(ramp,0,returns+ramp['rows'][5:],ramp['nodes'][1])
+    for r in ramp['rows'][10:]:
         if r[1]<157.84:
             r[2]=round(float(np.interp(r[1],[155.12,156.24,157.19,157.84],[37.91,37.67,37.36,37.13])),3)
         if 157.09<r[1]<159.65:
             r[3]=max(r[3],round(float(np.interp(r[1],[157.09,157.84,158.22,158.56,158.9,159.26],
                                                  [143.43,143.42,143.50,143.54,143.43,143.33])),3))
-    enter(farm,2,farm['rows'][1:],farm['nodes'][1])
-    farm['source']+=' / lookout_bend'
-    # roof_lane steps overlap the switchback at the last two lips.
-    # Stop on the 37.91 m apron shared with the east flight.
-    trail=[r for r in approach['rows'] if r[1]<149.5]
-    anchor=next(r for r in trail if r[1]>145)
-    for r in trail[trail.index(anchor)+1:]:
-        r[2]=round(float(np.interp(r[1],[anchor[1],151.3],[anchor[2],39.41])),3)
-    for x,y,u,v,h in [
-        (143.23,149.75,144.80,149.27,39.368),
-        (143.40,150.17,145.05,149.66,39.379),
-        (143.61,150.60,145.33,150.09,39.39),
-        (143.84,151.03,145.60,150.58,39.401),
-        (144.06,151.46,145.84,151.12,39.41)]:
-        trail.append(s([x,y],[u,v],h))
-    for x,y,u,v,h in [
-        (144.246,151.841,146.003,151.578,39.242),
-        (144.253,152.273,146.196,151.975,39.074),
-        (144.256,152.607,146.354,152.303,38.905),
-        (144.259,152.94,146.36,152.592,38.737),
-        (144.221,153.24,146.36,152.84,38.569),
-        (144.17,153.50,146.35,153.061,38.401),
-        (144.14,153.745,146.32,153.28,38.233),
-        (144.16,153.96,146.27,153.47,38.065),
-        (144.19,154.16,146.21,153.68,37.91)]:
-        trail.append(s([x,y],[u,v],h,1))
-    # Ease the original offset guide line back to the tread centres.
+    ramp['riser_m']=[0,0,.040,.052,.035]+[
+        round(abs(row[2]-ramp['rows'][i-1][2]),3) if row[7] else 0
+        for i,row in enumerate(ramp['rows'][5:],5)]
+    flight=[]
+    faces=[0,0]
+    contours={}
+    # The low side faces the camera. Each tread slopes separately.
+    def stone(a,b,c,d,z,rise,profile=()):
+        i=len(faces)
+        if profile:contours[str(i)]=profile
+        faces.append(rise)
+        flight.append(s([a,b],[c,d],round(z-rise,3),1))
+
+    stone(147.474, 154.906, 147.701, 153.927, 37.598, 0.067, [
+        [147.495, 154.649],[147.497, 154.577],[147.589, 154.373],
+        [147.623, 154.305],[147.588, 154.235],[147.644, 154.148],
+        [147.687, 154.033]])
+    stone(147.940, 154.837, 147.890, 153.696, 37.494, 0.098, [
+        [147.949, 154.733],[147.955, 154.559],[147.983, 154.394],
+        [147.978, 154.293],[147.973, 154.175],[147.891, 153.958]])
+    stone(148.504, 154.750, 148.427, 153.822, 37.261, 0.148)
+    stone(148.704, 154.697, 148.761, 153.846, 37.025, 0.128, [
+        [148.731, 154.583],[148.715, 154.441],[148.708, 154.259],
+        [148.725, 154.176],[148.731, 153.980]])
+    stone(148.996, 154.702, 149.111, 153.827, 36.866, 0.112, [
+        [149.042, 154.543],[149.067, 154.350],[149.078, 154.224],
+        [149.098, 154.120],[149.116, 153.984]])
+    stone(149.222, 154.715, 149.367, 153.807, 36.731, 0.129, [
+        [149.258, 154.572],[149.287, 154.342],[149.303, 154.225],
+        [149.327, 154.116],[149.345, 153.955]])
+    stone(149.418, 154.713, 149.603, 153.790, 36.579, 0.151, [
+        [149.447, 154.571],[149.463, 154.432],[149.481, 154.294],
+        [149.498, 154.194],[149.513, 154.093],[149.549, 153.921]])
+    stone(149.604, 154.720, 149.893, 153.759, 36.416, 0.144, [
+        [149.663, 154.537],[149.714, 154.399],[149.753, 154.266],
+        [149.768, 154.174],[149.794, 154.061],[149.858, 153.875]])
+    stone(149.874, 154.728, 150.215, 153.733, 36.256, 0.177, [
+        [149.950, 154.522],[150.016, 154.311],[150.074, 154.142],
+        [150.118, 154.015],[150.168, 153.839]])
+    stone(150.180, 154.733, 150.599, 153.713, 36.061, 0.160)
+
+    flight.extend([s([150.265,154.756],[151.08,153.693],35.90),
+                   s([150.321,154.786],[151.47,153.71],35.90),
+                   s([150.37,154.814],[151.69,153.82],35.90),
+                   down['rows'][0].copy()])
+    enter(farm,2,flight,farm['nodes'][1])
+    farm.update(riser_m=faces+[0]*4,nose_cuts=contours,
+                source='N142 h000 h315 h045, lid and individual faces, lower left clipped')
+    # LN053: keep the gutter and rail offsets distinct. Behind the eave
+    # the visible wedge is only a lower bound, ease back to the survey.
+    lane=[down['rows'][0]]
+    for a,b,c,d,h in [
+            (150.407,154.902,151.881,154.265,35.90),
+            (150.411,155.04,151.803,154.518,35.889),
+            (150.361,155.264,151.617,154.794,35.847),
+            (150.386,155.39,151.568,155.06,35.809),
+            (150.411,155.49,151.565,155.345,35.781),
+            (150.399,155.699,151.514,155.68,35.708),
+            (150.446,155.941,151.38,155.91,35.643),
+            (150.456,156.138,151.321,156.134,35.586),
+            (150.47,156.478,151.35,156.455,35.501),
+            (150.53,156.842,151.374,156.76,35.386),
+            (150.635,157.09,151.429,157.026,35.309),
+            (150.719,157.422,151.532,157.342,35.212),
+            (150.733,157.773,151.579,157.663,35.098),
+            (150.704,158.114,151.61,158.013,35.002),
+            (150.649,158.495,151.585,158.402,34.907),
+            (150.544,159.021,151.599,158.86,34.757),
+            (150.482,159.528,151.64,159.199,34.609),
+            (150.472,159.861,151.677,159.463,34.531)]:
+        lane.append(s([a,b],[c,d],h))
+    lane.append(down['rows'][-1])
+    set_rows(down,lane,'N142 h045 h090 retaining edge and curb; grade and hidden eave estimated')
+    down['keep_sections']=True
+    # LN143. N142 h315/h270: narrow portions of the upper edges beyond
+    # the rail. Use the GSI corridor to supply scale, not the rail width.
+    trail=[r for r in approach['rows'] if r[1]<146.32]
     for row in trail:
-        if 147.3<row[1]<149.5:
-            f=(row[1]-147.3)/2.2
-            for j in (0,1):
-                row[j]=round((1-f)*row[j]+f*(row[j+3]+row[j+5])/2,3)
-    trail.append(s([144.19,154.29],[146.18,153.80],37.91))
+        if row[1]>143.3:
+            row[2]=round(float(np.interp(row[1],[143.3,144.3,145.42,146.32],
+                                                [39.406,39.432,39.52,39.6])),3)
+    trail.append(s([141.687,146.726],[142.691,145.766],39.586))
+    # The fifth nose from below is fully hidden behind the white rail.
+    for a,b,c,d,z in [
+            (142.177, 147.328, 143.231, 146.368, 39.441),
+            (142.357, 147.569, 143.425, 146.597, 39.307),
+            (142.597, 147.756, 143.678, 146.772, 39.155),
+            (142.837, 147.944, 143.932, 146.947, 39.032),
+            (142.998, 148.204, 144.106, 147.194, 38.905),
+            (143.261, 148.388, 144.383, 147.366, 38.776),
+            (143.467, 148.588, 144.603, 147.554, 38.668),
+            (143.714, 148.769, 144.863, 147.723, 38.544),
+            (143.959, 148.952, 145.122, 147.893, 38.426),
+            (144.153, 149.181, 145.329, 148.110, 38.280)]:
+        trail.append(s([a,b],[c,d],z,1))
+    for a,b,c,d,h in [
+            (144.287,149.492,145.556,148.421,38.169),
+            (144.456,149.821,145.782,148.839,38.077),
+            (144.608,150.247,146.03,149.428,37.961),
+            (144.852,150.697,146.367,150.031,37.898),
+            (145.09,151.168,146.712,150.62,37.824),
+            (145.34,151.653,147.04,151.121,37.754),
+            (145.597,152.102,147.383,151.682,37.68),
+            (145.907,152.579,147.821,152.344,37.596),
+            (146.222,153.048,148.113,152.948,37.543),
+            (146.523,153.369,148.178,153.294,37.521),
+            (146.741,153.569,147.977,153.508,37.548),
+            (146.904,153.705,147.721,153.611,37.58)]:
+        trail.append(s([a,b],[c,d],h))
     cap(nodes,approach,apron,4,trail)
     approach['kind']='계단'
-    approach['source']+=' / roof_lane southern stair estimated'
+    approach['source']+=' / N142 h315 h270 rail crossing, GSI range, hidden tread estimated'
     for e in (farm,ramp,approach):
         set_rows(e,e['rows'],e['source'].removeprefix('field: '))
+
+
+def fit(g,nodes):
+    by={e['id']:e for e in g.edges}
+    if 'LN074-outer' not in by:return
+    view,rock,flight,side,lower=[by[k] for k in
+        ('LN036','LN120','LN023','LN074-outer','LN114')]
+    farm_fork(g,nodes,by)
     head,foot=flight['nodes']
     # Cross the grate north of the projecting corner before turning.
     relocate(g,nodes,head,[161.24,206.74,40.745])

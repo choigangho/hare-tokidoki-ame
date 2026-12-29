@@ -369,11 +369,11 @@ def check_rail_pass(by,campus):
             i=int(o['row'])
             rows.add((key,i))
             region={'LN017:0':'pass17','railpass:n':'bore','R41':'yard-step','R41b':'yard-b',
-                    'LN036':'apron36'}[key]
+                    'LN036':'apron36','LN074':'farm142'}[key]
             cam=campus[region,o['view']]
             flight=nose_rows(by[key])
-            assert flight[i,7] and (flight[i-1,2]>flight[i,2])==(key!='R41b')
-            z=flight[i,2] if key=='R41b' else flight[i-1,2]
+            assert flight[i,7] and (flight[i-1,2]>flight[i,2])==(key not in ('R41b','LN074'))
+            z=flight[i,2] if key in ('R41b','LN074') else flight[i-1,2]
             if key in ('R41','LN036'):
                 z=flight[i,2]+by[key]['riser_m'][i]
             upper=np.c_[flight[i,3:7].reshape(2,2),[z]*2]
@@ -387,7 +387,29 @@ def check_rail_pass(by,campus):
             assert abs(float(o['median_px'])-np.median(errors))<.0051,o
             assert abs(float(o['max_px'])-max(errors))<.0051,o
     assert rows=={('LN017:0',i) for i in range(8,39)}|{('railpass:n',7),('R41',2),
-                                                       ('R41b',9),('LN036',82)}
+                                                       ('R41b',9),('LN036',82),
+                                                       ('LN074',2),('LN074',3),('LN074',4)}
+
+
+def farm_banks(by):
+    lines={}
+    r=np.array(by['LN053']['rows'])
+    for bank,ix in [('garden',3),('rail',5)]:
+        lines[bank]=r[:,[ix,ix+1,2]]
+    e=by['N142']
+    for bank,ix in [('stone_south',5),('stone_north',3)]:
+        seq=[]
+        for i in range(4,13):
+            row=e['rows'][i]
+            if row[7]:
+                seq.append([*row[ix:ix+2],row[2]+e['riser_m'][i]])
+            seq.append([*row[ix:ix+2],row[2]])
+        lines[bank]=np.array(seq)
+    far=np.array(by['LN143']['rows'])
+    last=np.flatnonzero(far[:,7])[-1]
+    for bank,ix in [('s_house',3),('s_rail',5)]:
+        lines[bank]=far[last:-1,[ix,ix+1,2]]
+    return lines
 
 
 def check_photo_steps(by):
@@ -471,6 +493,7 @@ def check_photo_steps(by):
     check_rail_step_banks(by,campus)
     check_rail_lane_banks(by,campus)
     check_depot_banks(by,campus)
+    check_banks('farm_banks.csv','farm142',farm_banks(by),campus,82,7)
     lookout=by['LN036']
     banks={}
     for side,index in [('wall',3),('fence',5)]:
@@ -543,6 +566,7 @@ def check_photo_steps(by):
                 'LN114':'field98','LN114-lower':'field98','join18':'field98',
                 'LN074-outer':'court67','LN023':'court67',
                 'LN036':'apron36','LN120':'apron36',
+                'N142':'farm142','LN143':'farm142',
                 'R41':'yard-step','R41b':'yard-b',
                 'LN039':'grove179','LN059':'mesh59','railpass:n':'bore','railpass:s':'bore',
                 'LN017:0':'pass17','LN017:1':'pass17','railpass:yard':'pass17',
@@ -574,6 +598,10 @@ def check_photo_steps(by):
                     projected=320+(projected-320)/np.tan(np.radians(20))
                 err=sh.distance(sh.points(p),sh.LineString(projected))
                 limit=14 if key=='school-pass' else 11
+                if key=='N142':
+                    limit=11 if o in observations else 16
+                if key=='LN143':
+                    limit=6
                 if region=='apron36':
                     limit=15 if key=='LN036' else 13
                 if key=='gym-steps':
@@ -4296,12 +4324,16 @@ def check(d):
     assert by_id['N142']['rows'][-1]==by_id['LN053']['rows'][0]
     noses=bend[bend[:,7]==1]
     assert np.ptp(np.diff(noses[:,0]))>.2 and np.ptp(np.diff(noses[:,2]))>.015
-    assert abs(noses[-2,3]-noses[-2,5])>.30 and abs(noses[0,3]-noses[0,5])<.03
-    assert np.min(noses[:,4]-noses[:,6])<.85
-    # N142 cover fits between the rails, with a long tread and no side lobes.
+    assert len(noses)==10
+    assert abs(noses[-2,3]-noses[-2,5])>.30 and .21<noses[0,5]-noses[0,3]<.25
+    # The lid has a long tread followed by a fan of stone steps.
     widths=np.linalg.norm(noses[:,3:5]-noses[:,5:7],axis=1)
-    assert .90<widths[5]<.97 and .85<widths[6]<.92
-    assert .48<noses[6,0]-noses[5,0]<.60 and np.max(widths)<1.06
+    assert .90<widths[2]<.97 and .84<widths[3]<.92
+    assert .54<noses[2,0]-noses[1,0]<.58 and np.max(widths)<1.15
+    assert noses[0,0]>147.5 and 147.10<bend[0,0]<147.45
+    slope=np.array(by_id['LN053']['rows'])
+    widths=np.linalg.norm(slope[:,3:5]-slope[:,5:7],axis=1)
+    assert widths[5]>1.14 and .85<min(widths[6:10])<.91 and min(widths)>.78
     upper,lamp,lower,door=[by_id[k] for k in ('LN087:0','LN087:lamp','LN087:1','side0')]
     # N114 h135/h180: the first noses end closer to the rail
     # than the one at the lamp. The outer drain remains continuous.
@@ -5490,7 +5522,7 @@ def check(d):
     limits[-15:-2]=.221
     limits[-20:-15]=.26*np.linalg.norm(grade[-20:-15,:2],axis=1)
     assert np.all(abs(grade[:,2])<=limits),np.where(abs(grade[:,2])>limits)
-    assert by_id['LN143']['steps']==9 and by_id['LN074-outer']['steps']==30
+    assert by_id['LN143']['steps']==10 and by_id['LN074-outer']['steps']==30
     roof_pad=[sh.Polygon(by_id['LN141']['junction'])]
     for key in ('LN121','LN135','LN141'):
         e=by_id[key]
@@ -5854,6 +5886,8 @@ def check(d):
                 assert max(faces)<={'LN114':.21,'LN114-lower':.185,'LN023':.228}[e['id']]
                 if e['id']=='LN023':
                     assert faces[27]==.228 and max(np.delete(faces,27))<=.206
+            elif e['id']=='N142':
+                assert faces[10]==.177 and max(np.delete(faces,10))<=.16
             elif e['id']=='LN036':
                 assert faces[38]==.203 and max(np.delete(faces,38))<=.19
                 assert max(faces[-30:])<=.161
