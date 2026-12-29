@@ -100,6 +100,18 @@ func run() -> void:
 		fails += 1
 	print("WALK ",walked," FAILED ",fails," TICKS ",ticks)
 	var strips := 0
+	# Step off the upper tread onto the projecting corner of the deck
+	# and rejoin the main strip. The usual margin paths miss this panel.
+	var corner := PackedVector3Array([
+		Vector3(257.07,2.725,20.10),Vector3(256.49,2.725,20.88),
+		Vector3(256.13,2.725,21.15),Vector3(256.25,2.73,21.77),
+		Vector3(257.12,2.734,22.19)])
+	for direction in 2:
+		strips += 1
+		if not walk_path(corner):
+			fails += 1
+			print("DECK BLOCK LN093 ",direction)
+		corner.reverse()
 	for edge in lab.edges:
 		for track in edge.get("tracks",[]):
 			for offset: float in [0.0,-.65,.65]:

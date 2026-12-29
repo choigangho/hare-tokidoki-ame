@@ -1,6 +1,7 @@
 """F326, F329 and F331: two openings around the triangular waterfront bed."""
 import numpy as np
 from field import section
+from scipy.interpolate import PchipInterpolator
 
 
 def waterfront(g):
@@ -18,10 +19,12 @@ def waterfront(g):
     # Clockwise around each patch. The GSI 2201/2221 changes at the
     # ends of the two openings give four independent lip positions.
     st=[(226.,-30.42),(226.,-20.12),(229.09,-19.),(231.8,-18.61),
-        (233.42,-12.4),(259.27,-15.38),(256.23,-20.2),(253.2,-25.51),
-        (251.87,-27.98),(247.91,-36.01),(230.96,-36.01),(233.53,-31.48),(232.39,-28.18)]
-    quay=[(258.37,-27.29),(262.84,-26.77),(264.4,-31.74),(259.93,-32.44),
-          (257.28,-30.974),(257.12,-27.716),(258.78,-28.65)]
+        (233.42,-12.4),(259.27,-15.38),(256.23,-20.2),(252.58,-26.073),
+        (251.41,-28.487),(247.91,-36.01),(230.96,-36.01),(233.53,-31.48),(232.39,-28.18)]
+    # F333/335: the narrower south mouth is a continuous incline.
+    # Its skewed join is longer than a section normal to the ramp.
+    quay=[(257.855,-27.29),(262.64,-26.77),(264.05,-32.349),(259.94,-33.658),
+          (259.183,-32.672),(258.19,-29.39),(258.125,-28.573)]
     source='field: F326/329/331 / GSI 2201+2221 / estimated heights and returns'
 
     def node(r):
@@ -38,26 +41,72 @@ def waterfront(g):
         g.edges.append(e)
         return e
 
-    # Two shared junctions use independent starts. Meet on the same
-    # cross section halfway along each walk around the bed.
-    for key,i,j,mid in [('LN093',5,0,section((261.76,-23.33),(257.27,-23.65),2.745)),
-                        ('LN020',7,4,section((255.09,-26.574),(254.55,-29.463),2.49))]:
-        rows=[mid]
-        if key=='LN093':
-            rows.insert(0,section((260.85,-20.42),(256.68,-21.69),2.574))
-        approach=arm(key,street,st,i,rows,node(mid),'비탈')
-        if key=='LN093':
-            # From the west cross the diagonal seam near the planter
-            # before straightening towards the pier on the next band.
-            approach['rows'][1][:2]=[256.686,-19.477]
-            approach['rows'][2][:2]=[258.348,-21.182]
-        back=section(mid[5:7],mid[3:5],mid[2])
-        arm(key+':pier',deck,quay,j,[back],node(mid))
+    # N406, N397, F326, F322. Height relative to the sidewalk, not
+    # the asphalt. One corner of the first tread ends close to the seam.
+    # Guide points keep the approach from cutting across the grass.
+    mid=section((261.65,-23.34),(256.716,-23.883),2.745)
+    stair=arm('LN093',street,st,5,[
+        section((259.096,-15.822),(256.224,-20.345),2.397,1,center=(256.740,-19.532)),
+        section((259.234,-16.123),(256.384,-20.463),2.553,1,center=(256.892,-19.689)),
+        section((259.291,-16.304),(256.573,-20.673),2.725,1,center=(257.071,-19.872)),
+        section((260.109,-18.895),(256.17,-21.5),2.725,center=(257.799,-20.674)),
+        section((260.712,-20.838),(256.294,-22.134),2.733,center=(258.365,-21.497)),
+        mid],node(mid),'계단')
+    stair['rows'][1][:2]=[256.686,-19.477]
+    stair.update(steps=3,source='field: N406 N397 F326 F322 timber stair / curb and registration estimated')
+    # The deck projects past the side of the upper tread. Giving
+    # that corner its own panel prevents the fan solver from rotating
+    # the three noses to accommodate a reverse-facing cross section.
+    stair['paving']=[[256.573,-20.673,2.725],[255.93,-21.04,2.725],
+                     [256.294,-22.134,2.733],[256.17,-21.5,2.725]]
+    stair['paving_sides']=[0,1]
+    back=section(mid[5:7],mid[3:5],mid[2])
+    arm('LN093:pier',deck,quay,0,[
+        section((257.294,-25.588),(262.147,-25.030),2.758),back],node(mid))
+
+    ramp_mid=section((255.91,-27.965),(254.78,-30.432),2.488)
+    ramp=arm('LN020',street,st,7,[
+        section((254.129,-26.873),(252.956,-29.338),2.352),
+        ramp_mid],node(ramp_mid),'비탈')
+    back=section(ramp_mid[5:7],ramp_mid[3:5],ramp_mid[2])
+    rear=arm('LN020:pier',deck,quay,4,[
+        section((257.451,-31.825),(257.72,-29.061),2.692),
+        section((256.121,-31.147),(257.171,-28.722),2.603),back],node(ramp_mid),'비탈')
+    ramp['source']=rear['source']='field: F331 F333 F335 side ramp / grade and thresholds estimated'
+
+    # F333 to F359. Each bank is sampled independently across the curve.
+    # B2578 clips the projected grass edge just south of the ramp.
+    # Leave clearance for its mapped corner and return to the boardwalk.
     south=by['LN007']
-    tail=[section(r[5:7],r[3:5],r[2],center=r[:2]) for r in reversed(south['rows']) if r[1]<-36.9]
-    walk=arm('LN007',deck,quay,2,[section((265.15,-34.14),(260.55,-34.29),2.772),
-              section((265.81,-36.25),(261.2,-36.23),2.77)]+tail,south['nodes'][0])
-    walk.update(junction=quay,open_sides=[0,2,4])
+    banks=np.array([
+        (264.05,-32.349,259.94,-33.658),
+        (264.33,-33.329,260.307,-34.678),
+        (264.73,-34.836,260.514,-36.161),
+        (265.299,-36.951,260.694,-38.039),
+        (265.719,-39.099,260.924,-39.892),
+        (266.015,-41.316,261.229,-41.675),
+        (266.092,-43.451,261.342,-43.550),
+        (266.058,-45.617,261.385,-45.389),
+        (265.802,-47.822,261.117,-47.180),
+        (265.462,-50.021,260.835,-49.016),
+        (264.684,-52.207,260.404,-50.809),
+        (263.869,-54.448,259.788,-52.617),
+        (262.14,-57.148,258.63,-54.887)])
+    station=-(banks[:,1]+banks[:,3])/2
+    curve=PchipInterpolator(station,banks)
+    tail=[]
+    for t in np.linspace(station[0],station[-1],54)[1:]:
+        a,b,c,d=curve(t)
+        tail.append(section((a,b),(c,d),np.interp(t,[33,37,48,56],[2.77,2.77,2.753,2.75])))
+    # Retain the boundary cut as a dead end. Outside photos only
+    # constrain the return tangent; do not extend the walk south.
+    tail[-1][:2]=[260.357,-56.]
+    old=next(p for p,(idx,_) in g.nodes.items() if idx==south['nodes'][0])
+    assert old[1]==-56. and (260.357,-56.) not in g.nodes
+    g.nodes[260.357,-56.]=g.nodes.pop(old)
+    walk=arm('LN007',deck,quay,2,tail,south['nodes'][0])
+    walk.update(junction=quay,open_sides=[0,2,4],
+                source='field: F333 F335 F340 F347 F351 F359 / pier bend, shop clearance and levels estimated')
 
     west=by['road63:1']
     west['rows']=[r for r in west['rows'] if r[0]<216.2]

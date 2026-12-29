@@ -391,6 +391,32 @@ def check_rail_pass(by,campus):
                                                        ('LN074',2),('LN074',3),('LN074',4)}
 
 
+def pier_banks(by):
+    def side(k,idx):
+        a=np.array(by[k]['rows'])[1:,[idx,idx+1,2]]
+        return a
+    # Do not interpolate across the opening on the grass side.
+    quay=by['LN007']['junction']
+    ends={'sea':(3,5),'grass':(5,3)}
+    result={}
+    for bank,(j,k) in ends.items():
+        a=side('LN093',j)[3:]
+        if bank=='grass':
+            a=np.vstack([by['LN093']['paving'][:3],a[-1]])
+        b=side('LN093:pier',k)[-2::-1]
+        c=side('LN007',j)
+        if bank=='sea':
+            result[bank]=np.vstack([a,b,c])
+        else:
+            result[bank]=np.vstack([a,b,[*quay[6],b[-1,2]],[*quay[5],b[-1,2]],
+                                   [np.nan]*3,[*quay[4],c[0,2]],c])
+    for bank,(j,k) in zip(('north','south'),ends.values()):
+        result[bank]=np.vstack([side('LN020',j),side('LN020:pier',k)[-2::-1]])
+    for bank,index in [('mouth',0),('join',-1)]:
+        result[bank]=np.array([result['south'][index],result['north'][index]])
+    return result
+
+
 def farm_banks(by):
     lines={}
     r=np.array(by['LN053']['rows'])
@@ -493,6 +519,7 @@ def check_photo_steps(by):
     check_rail_step_banks(by,campus)
     check_rail_lane_banks(by,campus)
     check_depot_banks(by,campus)
+    check_banks('pier_banks.csv','pier93',pier_banks(by),campus,326,7)
     check_banks('farm_banks.csv','farm142',farm_banks(by),campus,82,7)
     lookout=by['LN036']
     banks={}
@@ -566,7 +593,7 @@ def check_photo_steps(by):
                 'LN114':'field98','LN114-lower':'field98','join18':'field98',
                 'LN074-outer':'court67','LN023':'court67',
                 'LN036':'apron36','LN120':'apron36',
-                'N142':'farm142','LN143':'farm142',
+                'N142':'farm142','LN143':'farm142','LN093':'pier93',
                 'R41':'yard-step','R41b':'yard-b',
                 'LN039':'grove179','LN059':'mesh59','railpass:n':'bore','railpass:s':'bore',
                 'LN017:0':'pass17','LN017:1':'pass17','railpass:yard':'pass17',
@@ -598,6 +625,8 @@ def check_photo_steps(by):
                     projected=320+(projected-320)/np.tan(np.radians(20))
                 err=sh.distance(sh.points(p),sh.LineString(projected))
                 limit=14 if key=='school-pass' else 11
+                if key=='LN093':
+                    limit=3 if o in observations else (15 if o['view'].startswith('F326') else 12)
                 if key=='N142':
                     limit=11 if o in observations else 16
                 if key=='LN143':
@@ -1322,6 +1351,9 @@ def check_waterfront(by_id):
         patches=list(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
         if 'junction' in e:
             patches.append(sh.Polygon(e['junction']))
+        if k=='LN093':
+            patches.append(sh.Polygon(np.array(e['paving'])[:,:2]))
+            assert abs(sum(sh.area(patches))-sh.union_all(patches).area)<1e-6
         return sh.union_all(patches)
     surfaces={k:paving(k) for k in keys}
     for i,k in enumerate(keys):
@@ -1498,7 +1530,28 @@ def check_waterfront(by_id):
     # F132 north, 90 degree field of view. Avoid fanning the rail with the wall.
     assert max(abs(240+240*(divider[:,0]-469.23)/(divider[:,1]-217.82)-140))<2
     assert min(np.linalg.norm(flight[:,5:7]-divider,axis=1))>1.2
-    bed=sh.Polygon([(256.23,-20.2),(253.2,-25.51),(258.78,-28.65)])
+    # F322/325 grass seam and F333 side ramp. Keep the west bed free
+    # all the way to the boardwalk, including its point behind the stair.
+    bed=sh.Polygon([(256.23,-20.2),(252.58,-26.073),(254.129,-26.873),
+                    (255.91,-27.965),(257.171,-28.722),(257.72,-29.061),
+                    (258.19,-29.39),(258.125,-28.573),(257.855,-27.29),
+                    (257.294,-25.588),(256.716,-23.883),(256.294,-22.134),
+                    (255.93,-21.04),(256.573,-20.673),(256.384,-20.463),(256.224,-20.345)])
+    assert bed.is_valid and bed.area>20.9
+    steps=by_id['LN093']
+    assert steps['steps']==3 and not steps.get('fan_adjusted')
+    assert not by_id['LN020']['steps'] and not by_id['LN020:pier']['steps']
+    r=np.array(steps['rows'])[1:5]
+    assert np.allclose(np.diff(r[:,2]),[.157,.156,.172])
+    assert np.allclose(np.linalg.norm(np.diff(r[1:,3:5],axis=0),axis=1),[.331,.190],atol=.005)
+    assert np.allclose(np.linalg.norm(np.diff(r[1:,5:7],axis=0),axis=1),[.199,.282],atol=.005)
+    arc=np.array(by_id['LN007']['rows'])[1:]
+    assert np.all(np.diff(arc[:,1])<0) and abs(arc[-1,1]+56)<.001
+    angles=np.unwrap(np.arctan2(*np.diff(arc[:,:2],axis=0).T[::-1]))
+    assert max(abs(np.diff(angles)))<np.radians(7)
+    for i in (3,5):
+        bank=np.unwrap(np.arctan2(*np.diff(arc[:,i:i+2],axis=0).T[::-1]))
+        assert max(abs(np.diff(bank)))<np.radians(8)
     assert paved.intersection(bed.buffer(-.025)).area<1e-6
     route=sh.LineString([r[:2] for r in by_id['road63:quay']['footway']])
     osm=next(p for p in base['paths'] if p['id']=='w706001191')
