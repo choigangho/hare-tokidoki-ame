@@ -377,9 +377,9 @@ func on_plinth(s: float,t: float) -> Vector2: return (PLINTH[0] as Vector2).lerp
 
 func statue() -> void:
 	var clay: GDScript = load("res://pixel/Clay.gd")
-	clay.stand(town,"st_shore",Transform3D(Basis.from_scale(Vector3(1.,1.195,1.)),Vector3(-36.8,TALL-.01,-2.85)),["8d8b86","5c5b5a","252527", "a39c8c","776f60","2c2820"],{"wax":.10,"open_sky":2.4,"carve":1.0,"deep":.8,"grain":.45})
+	clay.stand(town,"st_shore",Transform3D(Basis.from_scale(Vector3(1.,1.146,1.)),Vector3(-36.8,TALL-.01,-2.85)),["8d8b86","5c5b5a","252527", "a39c8c","776f60","2c2820"],{"wax":.10,"open_sky":2.4,"carve":1.0,"deep":.8,"grain":.45})
 	var q := on_plinth(.70,.42)
 	var fwd := Vector3(-.279,0,.960).normalized()      # 물결 쪽(안쪽)을 보며 살짝 서쪽으로 튼다
 	var b := Basis(fwd,Vector3.UP,fwd.cross(Vector3.UP))
-	clay.stand(town,"st_traveler",Transform3D(b,Vector3(q.x+.08,TALL+.48,q.y-.05)),
-		["7f9da3","666c74","3b383b", "8d9695","6d6a69","3d3838", "7b9093","57595d","2b282d", "76817d","55595a","2d2c2e", "788c8a","575b5d","302e30"],{"ppm":150.,"rusty":.30,"rust":Color("8d6a62"),"wax":.20,"carve":.76,"deep":.40,"grain":.10,"open_sky":3.2})
+	clay.stand(town,"st_traveler",Transform3D(b,Vector3(q.x+.08,TALL+.46,q.y-.05)),
+		["7f9da3","666c74","3b383b", "8a908f","645e5c","332d2d", "7b9093","57595d","2b282d", "76817d","55595a","2d2c2e", "788c8a","575b5d","302e30"],{"ppm":150.,"skin":1.7,"rusty":.30,"rust":Color("8d6a62"),"wax":.20,"carve":.76,"deep":.40,"grain":.10,"open_sky":3.2})

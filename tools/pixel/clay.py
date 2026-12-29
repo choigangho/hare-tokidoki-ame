@@ -22,7 +22,8 @@ def spin(yaw=0., pitch=0., roll=0.):
 class Field:
     def __init__(self, low, high, step):
         self.low, self.step = A(*low), step; self.n = np.ceil((A(*high) - self.low) / step).astype(int) + 1
-        self.d = np.full(self.n, .2, np.float32); self.kind = np.zeros(self.n, np.uint8); self.now = 0; self.ink = None      # ink: 먹처럼 어둡게 찍을 자리(눈, 입)의 진하기 0~1
+        self.d = np.full(self.n, .2, np.float32); self.kind = np.zeros(self.n, np.uint8); self.now = 0; self.lit = -1; self.ink = None
+        # ink: 먹처럼 어둡게 찍을 자리(눈, 입)의 진하기 0~1. lit: 깊은 틈이 먹으로 잘못 읽히지 않게 할 재료
 
     def patch(self, a, b):
         i = np.clip(np.floor((a - self.low) / self.step).astype(int), 0, self.n); j = np.clip(np.ceil((b - self.low) / self.step).astype(int) + 1, 0, self.n)
@@ -129,7 +130,7 @@ class Field:
         f = np.concatenate(faces); h = self.step
         nrm = np.stack([self.look(at + A(*(np.eye(3)[k] * h))) - self.look(at - A(*(np.eye(3)[k] * h))) for k in range(3)], 1); nrm /= np.maximum(np.linalg.norm(nrm, axis=1, keepdims=True), 1e-6)
         open_ = sum(np.clip(self.look(at + nrm * r) / r, 0, 1) for r in (.012, .03, .07, .13)) / 4; curve = lambda q: (self.look(at + nrm * q) + self.look(at - nrm * q)) / (2 * q); bump = np.clip(.5 + .5 * curve(.012) + .8 * curve(.030), 0, 1)      # 가는 골과 넓은 주름을 함께 잰다
-        i = np.clip(np.round((at - nrm * h * .8 - self.low) / h).astype(int), 0, np.array(d.shape) - 1); open_ = open_ if self.ink is None else open_ * (1 - self.ink[tuple(i.T)]); return at, nrm, np.concatenate([f[:, [0, 1, 2]], f[:, [0, 2, 3]]]), np.stack([open_, bump, self.kind[tuple(i.T)] / 255.], 1)
+        i = np.clip(np.round((at - nrm * h * .8 - self.low) / h).astype(int), 0, np.array(d.shape) - 1); open_ = np.where(self.kind[tuple(i.T)] == self.lit, np.maximum(open_, .5), open_); open_ = open_ if self.ink is None else open_ * (1 - self.ink[tuple(i.T)]); return at, nrm, np.concatenate([f[:, [0, 1, 2]], f[:, [0, 2, 3]]]), np.stack([open_, bump, self.kind[tuple(i.T)] / 255.], 1)
 
 
 def smooth(pts, n=13):

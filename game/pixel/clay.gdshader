@@ -6,6 +6,7 @@ render_mode specular_disabled;
 #include "res://pixel/dusk.gdshaderinc"
 uniform float fine = 1.;
 uniform float ppm = 96.;
+uniform float skin = 1.;        // 살과 머리카락의 점을 몇 배 잘게 찍나
 uniform float reach = 60.;
 uniform float open_sky = 1.;
 uniform float wax = .35;
@@ -33,28 +34,29 @@ void vertex() {
 
 void fragment() {
 	// 칸 한가운데로 옮겨 읽는다. 면을 따라 움직인 만큼만 화면의 기울기로 되짚는다.
-	vec3 q = own * ppm, n = normalize(cross(dFdy(own), dFdx(own)));
-	vec3 mid = floor(q - .02 * n) + .5, off = (mid - q) / ppm;
+	int kind = clamp(int(round(COLOR.b * 255.)), 0, 5) * 3;
+	float dots = ppm * (kind == 3 || kind == 6 ? skin : 1.);      // 얼굴과 손, 머리카락은 더 잘게 찍는다
+	vec3 q = own * dots, n = normalize(cross(dFdy(own), dFdx(own)));
+	vec3 mid = floor(q - .02 * n) + .5, off = (mid - q) / dots;
 	vec3 dx = dFdx(own), dy = dFdy(own);
 	float a = dot(dx, dx), b = dot(dx, dy), c = dot(dy, dy), e = dot(off, dx), f = dot(off, dy), det = max(a * c - b * b, 1e-14);
 	vec2 s = clamp(vec2(c * e - b * f, a * f - b * e) / det, -40., 40.);
-	float near = 1. - smoothstep(.45, 1.1, max(length(dx), length(dy)) * ppm);      // 한 점이 화면 한 점보다 작아지면 그냥 읽는다
+	float near = 1. - smoothstep(.45, 1.1, max(length(dx), length(dy)) * dots);      // 한 점이 화면 한 점보다 작아지면 그냥 읽는다
 	s *= near;
 	vec4 v = COLOR + dFdx(COLOR) * s.x + dFdy(COLOR) * s.y;
 	vec3 nn = normalize(NORMAL + dFdx(NORMAL) * s.x + dFdy(NORMAL) * s.y);
 	NORMAL = nn;
-	int kind = clamp(int(round(COLOR.b * 255.)), 0, 5) * 3;
 	vec3 cell = floor(q - .02 * n);
 	float speck = hash(cell.xy + cell.z * vec2(3.1, 7.7));
 	bool ink = v.r < .42;      // 눈과 입처럼 먹으로 찍은 자리
-	float open_ = clamp(v.r, kind == 3 && !ink ? .72 : 0., 1.), bump = v.g;      // 살은 그늘져도 얼굴이 읽히게 덜 어둡다
+	float open_ = clamp(v.r, kind == 3 && !ink ? .76 : 0., 1.), bump = v.g;      // 살은 그늘져도 얼굴이 읽히게 덜 어둡다
 	float up = (INV_VIEW_MATRIX * vec4(nn, 0.)).y;
-	float tone = mix(open_ * .95, .60 + (open_ - .88) * 2.6, deep * (kind == 3 ? .35 : 1.)) + (bump - .5) * (kind == 3 ? min(carve, 1.1) : carve) + up * .10 + (speck - .5) * grain + (puff(mid / ppm * 9.) - .5) * .30;
-	if (kind == 3) tone = ink ? .12 : max(tone, .40);
+	float tone = mix(open_ * .95, .60 + (open_ - .88) * 2.6, deep * (kind == 3 ? .35 : 1.)) + (bump - .5) * (kind == 3 ? min(carve, 1.1) : carve) + up * .10 + (speck - .5) * grain + (puff(mid / dots * 9.) - .5) * .30;
+	if (kind == 3) tone = ink ? .06 : max(tone, .38);
 	tone = floor(clamp(tone, 0., 1.) * 6. + .5) / 6.;
 	vec3 col = tone > .62 ? mix(paint[kind + 1], paint[kind], (tone - .62) / .38) : mix(paint[kind + 2], paint[kind + 1], tone / .62);
 	if (rusty > 0.) {
-		float r = puff(vec3(mid.x, mid.y * .42, mid.z) / ppm * 7.) * .7 + puff(mid / ppm * 23.) * .3 + (speck - .5) * .12;
+		float r = puff(vec3(mid.x, mid.y * .42, mid.z) / dots * 7.) * .7 + puff(mid / dots * 23.) * .3 + (speck - .5) * .12;
 		r = floor(smoothstep(.44, .70, r + (.5 - open_) * .10) * 4. + .5) / 4.;
 		col = mix(col, rust * (.35 + .8 * tone), r * rusty);
 	}
