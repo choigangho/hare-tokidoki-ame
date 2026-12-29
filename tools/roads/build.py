@@ -652,6 +652,8 @@ class Graph:
                 head[3:7]=tail[3:7]
         station_front.south_square(self.edges,nodes)
         station_front.bus_corner(self.edges)
+        import shrine_rail
+        shrine_rail.flights({e["id"]:e for e in self.edges})
         for e in self.edges:
             key=e['id']
             if key=='LN073:0':
@@ -664,7 +666,7 @@ class Graph:
             e['width_source']=e['source'] if fixed else ('GSI 2201/2221' if e.get('measured_sections',measured.any()) else 'fallback')
             e['height_source']=e['source'] if fixed else 'DEM1 + junction profile'
             if key=='LN073:0':
-                e['height_source']='main walk grid cf7d39a4 + world_v11.LN073 foot / DEM1 riser proportions estimated'
+                e['height_source']='main walk grid cf7d39a4 decks + N182/184/186 relative bands / grade estimated'
             if key.startswith('LN055:'):e['height_source']='gate_lane.LEVEL_Z + junction'
             if key=='road45:0':
                 e['estimated']=True

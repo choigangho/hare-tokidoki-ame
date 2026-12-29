@@ -94,7 +94,7 @@ def crossings(g):
     inner.update(k for k,e in by_id.items() if e['source'] in
                  ('snap:w1463673882-0','snap:w1463673882-1'))
     paved('N186',(310.77,121.76,4.214),
-          [(310.725,113.672),(304.408,126.844),(306.20,126.96),(308.74,128.15),
+          [(310.725,113.672),(304.408,126.844),(305.995,126.838),(308.418,127.996),
            (310.581,129.592),(316.638,116.552),(314.85,115.52),(312.48,114.44)],
           [('road74',True,0,1.),('LN073:0',False,2,.6),
            ('road73',False,4,1.),('road76:2',False,6,1.)],inner)
@@ -215,7 +215,8 @@ def shrine_decks(lane):
     rows=lane['rows']
     first=next(i for i,r in enumerate(rows) if r[7])
     assert 137.5<rows[first-1][1]<138 and lane['steps']==22
-    old=rows[first-1][2]
+    from shrine_rail import crossing
+    crossing(rows,first)
     # N186 and N182 look through the two barriers towards the foot
     # of the steps. The old OSM guide veered east at the first cut.
     # Intersect the sightline with each surveyed pair of banks. Keep
@@ -226,6 +227,11 @@ def shrine_decks(lane):
     for r in rows[low:first]:
         r[2]=round(float(np.interp(r[1],*zip(*deck))),3)
     sightline(rows[1:first])
+    # Ease from the avenue centre towards the offset crossing. Slide
+    # along the actual cross sections so both sides keep their grades.
+    for r,d in zip(rows[2:6],[.048,.052,.039,.017]):
+        tangent=np.subtract(r[5:7],r[3:5])
+        r[:2]=np.round(r[:2]-d*tangent/np.linalg.norm(tangent),4).tolist()
     # The flared lip is oblique. Use the shorter of the perpendicular
     # runs of each pair of triangles so neither edge gets a steep wedge.
     cuts=np.asarray(rows[1:low+1])
@@ -238,9 +244,6 @@ def shrine_decks(lane):
     run=np.cumsum(np.minimum(distance(a,b,c),distance(c,d,a)))
     for r,t in zip(rows[2:low],run[:-1]/run[-1],strict=True):
         r[2]=round(float(rows[1][2]+t*(deck[0][1]-rows[1][2])),4)
-    # Preserve relative riser differences and the upper junction height.
-    foot=rows[first-1][2]
-    top=rows[-1][2]
-    for r in rows[first:]:
-        r[2]=round(foot+(r[2]-old)*(top-foot)/(top-old),3)
+    # shrine_rail.flights supplies absolute heights for the flight.
+    assert .12<rows[first][2]-rows[first-1][2]<.18
     lane['estimated']=True

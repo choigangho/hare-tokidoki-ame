@@ -77,6 +77,19 @@ def check_gate_banks(by,campus):
     assert np.max(abs(px-corners))<7
 
 
+def check_rail_step_banks(by,campus):
+    lower=np.array(by['LN073:0']['rows'])
+    upper=np.array(by['LN073:1']['rows'])
+    all_rows=np.vstack([lower[1:],upper[1:]])
+    banks={key:all_rows[:,[col,col+1,2]] for key,col in [('W',3),('E',5),('axis',0)]}
+    first=np.flatnonzero(lower[:,7])[0]
+    for k,row in [('south',lower[1]),('north',lower[first-1]),('landing',upper[-2])]:
+        banks[k]=np.c_[row[3:7].reshape(2,2),[row[2],row[2]]]
+    check_banks('rail_step_banks.csv','rail-step',banks,campus,63,4)
+    assert lower[first,2]>lower[first-1,2] and upper[-3,7]
+    assert max(np.diff(lower[first:,2]))<.23 and min(np.diff(upper[1:-2,2]))>.14
+
+
 def check_terrace_banks(by,campus):
     lane=np.array(by['upper-lane']['rows'])[1:-1]
     stairs=by['upper-east']
@@ -217,6 +230,7 @@ def check_photo_steps(by):
     check_school_pause(by,campus)
     check_gate_banks(by,campus)
     check_terrace_banks(by,campus)
+    check_rail_step_banks(by,campus)
     secondary={(o['edge'],o['view'],int(o['row'])) for o in supplements}
     # The panorama obscures the middle of certain lips. Never draw a
     # line through the blind spot to combine the two pieces.
@@ -274,7 +288,7 @@ def check_photo_steps(by):
         region={'school-pass':'pass','gym-steps':'gym-steps','gate':'gate','N110:door':'school-road',
                 'school-stair':'school-stair','court-s':'school-stair',
                 'LN062:gate':'gate-lane','LN073:2':'slope131',
-                'upper-east':'terrace'}.get(key,'north')
+                'upper-east':'terrace','LN073:0':'rail-step','LN073:1':'rail-step'}.get(key,'north')
         camera=campus.get((region,o['view']))
         if camera:
             eye=camera[:3]
@@ -300,6 +314,8 @@ def check_photo_steps(by):
                     limit=17 if o['view'].startswith('N069') else 5
                 if key in ('school-stair','court-s'):
                     limit=9 if key=='school-stair' else 8
+                if key in ('LN073:0','LN073:1'):
+                    limit=7 if key=='LN073:0' else 6
                 if key=='upper-east':
                     limit=13 if i==6 else 10
                 if key=='LN073:2':
@@ -5754,6 +5770,7 @@ def ledger(d):
         'LN112':'N118 돌담과 N109 흰 난간의 실제 연결에 따라 동쪽으로 옮김·서쪽 병행 통로 미확인',
         'w403822728':'N024·025에서 담과 생울타리 사이 LN083 포장으로 통합',
         'osm_403822728':'서쪽은 N024 타일 길 LN083으로 통합·x380에서 동쪽 길로 연결',
+        'w307858892':'N182·184·186에서 확인한 한 곳의 건널목으로 통합·동쪽에 나란한 별도 선로 횡단 없음',
         'w307858891':'N025 북쪽 부분은 LN057로 통합·상단 폭은 추정',
         'osm_683812576':'지리원 2221 안쪽 계단을 따라 보정·서쪽 막다른 갈래는 ridge530:spur로 연결',
         'osm_403817510':'지리원 2221의 옆 홈과 2711 계단을 따라 연결·EPB_0149 옆 OSM 직선에 별도 길 미확인',
