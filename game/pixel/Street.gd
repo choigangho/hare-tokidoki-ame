@@ -384,8 +384,8 @@ func rows() -> void:
 
 const POSTS_N := [-28.4,-20.7,-16.3,-9.9,-4.1,1.4,6.4,11.4,16.4,22.4,26.9,30.1,35.5,41.4,45.3,48.6,53.5,56.6]
 const POSTS_S := [-28.4,-20.3,-16.7,-11.5,-4.5,.3,8.8,14.8,20.3,25.3,27.3,31.1,36.6,40.6,45.3,52.2,56.6]
-# 갈아 끼우는 지붕: RoofTaka(다카마쓰 상점가), RoofTown(원본 거리), Canopy(널 천장과 은방울등). --roof=이름 으로 견주어 본다
-const ROOF := "RoofTaka"
+# 갈아 끼우는 지붕: RoofHyogo(한 디자인으로 끝까지), RoofTaka(구간마다 다른 다카마쓰 지붕), RoofTown(원본 거리), Canopy(널 천장과 은방울등). --roof=이름 으로 견주어 본다
+const ROOF := "RoofHyogo"
 var canopy: RefCounted
 func roof() -> void:
 	var kind := ROOF

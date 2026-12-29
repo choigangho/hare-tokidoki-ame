@@ -362,26 +362,36 @@ func under(u: float,x: float,high := false) -> float:
 	return minf(a,b) if x<0. else minf(b,c)
 
 func mouth() -> void:
-	# 어귀의 반달 문. 그림 앞뒤 사이에 두툼한 테를 두른다
+	gate(west_-.35,0.)
+	# 동쪽 끝: 유리 지붕의 단면이 그대로 드러난 어귀와 이름 들보
+	var e := east_+.05
+	for i in 12:
+		for q: float in [.05,.42]: rod(at(e,arc_t(PI*i/12,q)),at(e,arc_t(PI*(i+1)/12,q)),.12,"tk_white")
+		rod(at(e,arc_t(PI*i/12,.05)),at(e,arc_t(PI*(i+1)/12,.42)),.05,"tk_white")
+	town.crate("tk_east","tk_white",Vector3(e+.1,6.75,MID),.22,PI*.5,true)
+	town.lamp(Vector3(e+1.8,7.6,MID),"ffe9c8",.9,6.)
+
+# 반달 문. turn_ 0 은 서쪽, PI 는 동쪽을 본다. 그림 앞뒤 사이에 두툼한 테를 두른다
+func gate(x: float,turn_: float) -> void:
 	var s: Vector2 = town.extent("tk_gate")
 	var u := 1./32.
-	var x := west_-.35
-	var y := 6.30+s.y
-	town.face("tk_gate",Vector3(x-.30,y,MID-s.x*.5),Vector3.BACK,Vector3.DOWN,s)
-	town.face("tk_gate_back",Vector3(x+.30,y,MID+s.x*.5),Vector3.FORWARD,Vector3.DOWN,s)
-	var hub := Vector3(x,y-136.*u,MID)
+	var m := Basis(Vector3.UP,turn_)
+	var hub := Vector3(x,6.30+s.y-136.*u,MID)
+	var top := s.y-(s.y-136.*u)
+	town.face("tk_gate",hub+m*Vector3(-.30,top,-s.x*.5),m*Vector3.BACK,Vector3.DOWN,s)
+	town.face("tk_gate_back",hub+m*Vector3(.30,top,s.x*.5),m*Vector3.FORWARD,Vector3.DOWN,s)
 	var r := 128.*u
 	var n := 28
 	for i in n:
-		var a := hub+Vector3(0,sin(PI*i/n)*r,-cos(PI*i/n)*r)
-		var b := hub+Vector3(0,sin(PI*(i+1)/n)*r,-cos(PI*(i+1)/n)*r)
-		quad("tk_white",a+Vector3(-.34,0,0),a+Vector3(.34,0,0),b+Vector3(.34,0,0),b+Vector3(-.34,0,0))
-		rod(a+Vector3(-.32,0,0),b+Vector3(-.32,0,0),.09,"tk_white")
+		var a := Vector3(0,sin(PI*i/n)*r,-cos(PI*i/n)*r)
+		var b := Vector3(0,sin(PI*(i+1)/n)*r,-cos(PI*(i+1)/n)*r)
+		var f := Vector3(.34,0,0)
+		quad("tk_white",hub+m*(a-f),hub+m*(a+f),hub+m*(b+f),hub+m*(b-f))
+		rod(hub+m*(a-f*.94),hub+m*(b-f*.94),.09,"tk_white")
 		var k := 1.-15.*u/r
-		rod(hub+(a-hub)*k+Vector3(-.33,0,0),hub+(b-hub)*k+Vector3(-.33,0,0),.07,"tk_blue")
-	town.face("tk_white",Vector3(x-.30,hub.y-.27,MID-s.x*.5+.05),Vector3.BACK,Vector3.RIGHT,Vector2(s.x-.1,.60))
-	town.face("tk_white",Vector3(x-.30,hub.y+.01,MID-s.x*.5+.05),Vector3.BACK,Vector3.RIGHT,Vector2(s.x-.1,.60))
-	for o: float in [-1.,1.]: town.face("tk_white",Vector3(x-.30,hub.y,MID+o*(s.x*.5-.05)),Vector3.RIGHT,Vector3.DOWN,Vector2(.6,.28))
+		rod(hub+m*(a*k-f*.97),hub+m*(b*k-f*.97),.07,"tk_blue")
+	for y: float in [-.27,.01]: town.face("tk_white",hub+m*Vector3(-.30,y,-s.x*.5+.05),m*Vector3.BACK,m*Vector3.RIGHT,Vector2(s.x-.1,.60))
+	for o: float in [-1.,1.]: town.face("tk_white",hub+m*Vector3(-.30,0,o*(s.x*.5-.05)),m*Vector3.RIGHT,Vector3.DOWN,Vector2(.6,.28))
 	# 반달 위에 선 글자
 	var words := "SHIOMI HONDORI"
 	for i in words.length():
@@ -390,15 +400,8 @@ func mouth() -> void:
 		var up := Vector3(0,cos(a),sin(a))
 		var right := Vector3(0,-sin(a),cos(a))
 		var g: Vector2 = town.extent("tk_l_"+words[i])
-		town.face("tk_l_"+words[i],hub+Vector3(-.30,0,0)+up*(r+.16+g.y)-right*g.x*.5,right,-up,g)
-		rod(hub+Vector3(-.27,0,0)+up*r,hub+Vector3(-.27,0,0)+up*(r+.3),.03,"tk_white")
+		town.face("tk_l_"+words[i],hub+m*(Vector3(-.30,0,0)+up*(r+.16+g.y)-right*g.x*.5),m*right,m*-up,g)
+		rod(hub+m*(Vector3(-.27,0,0)+up*r),hub+m*(Vector3(-.27,0,0)+up*(r+.3)),.03,"tk_white")
 	for w: float in [-2.7,0.,2.7]:      # 문을 비추는 등
-		rod(Vector3(x-.3,hub.y-.1,MID+w),Vector3(x-1.0,hub.y+.05,MID+w),.035,"tk_white")
-		town.lamp(Vector3(x-1.5,hub.y+1.,MID+w),"ffe6c4",.28,5.)
-	# 동쪽 끝: 유리 지붕의 단면이 그대로 드러난 어귀와 이름 들보
-	var e := east_+.05
-	for i in 12:
-		for q: float in [.05,.42]: rod(at(e,arc_t(PI*i/12,q)),at(e,arc_t(PI*(i+1)/12,q)),.12,"tk_white")
-		rod(at(e,arc_t(PI*i/12,.05)),at(e,arc_t(PI*(i+1)/12,.42)),.05,"tk_white")
-	town.crate("tk_east","tk_white",Vector3(e+.1,6.75,MID),.22,PI*.5,true)
-	town.lamp(Vector3(e+1.8,7.6,MID),"ffe9c8",.9,6.)
+		rod(hub+m*Vector3(-.3,-.1,w),hub+m*Vector3(-1.,.05,w),.035,"tk_white")
+		town.lamp(hub+m*Vector3(-1.5,1.,w),"ffe6c4",.28,5.)

@@ -409,7 +409,8 @@ func flue() -> void:
 	slab("yt_steel",Vector3(c.x+PIPE*.72,5.70,OUT+PIPE*.72),Vector3(.02,.16,.02))      # 청소하는 뚜껑의 걸쇠
 	# 상점가 지붕을 뚫는 자리: 네모 함석, 물매에 맞춘 고깔, 흘러내린 자국
 	var town_roof: bool = town.canopy.has_method("bend")      # 원본 거리 지붕은 처마 쪽이 더 가파르다
-	var tilt := Vector3(0,.70 if town_roof else .43,1.).normalized()
+	var flat: bool = town.canopy.has_method("pane")      # 처마 천장이 거의 평평한 지붕(RoofHyogo.gd)
+	var tilt := Vector3(0,.057 if flat else .70 if town_roof else .43,1.).normalized()
 	var m := Vector3(c.x,town.canopy.bend(1,OUT/2.2).y if town_roof else 6.85+OUT*.95/2.2,OUT)
 	tube("yt_tin",Vector3(c.x,6.90,OUT),m,PIPE)
 	sheet_("yt_steel",m-Vector3(.42,.035,0)-tilt*.40,m+Vector3(.42,-.035,0)-tilt*.40,m+Vector3(.42,-.035,0)+tilt*.40,m+Vector3(-.42,-.035,0)+tilt*.40)
@@ -487,6 +488,11 @@ func flue() -> void:
 	add_child(glass)
 	view.set_shader_parameter("flue",to_global(Vector3(c.x,9.3,-.6)))
 	glass.material_override = view
+	if town.canopy.has_method("pane"):      # 둥근 천장의 남쪽 칸 셋에 맞춘 면
+		glass.mesh = town.canopy.pane(to_global(glass.position).x-2.6,to_global(glass.position).x+2.6)
+		glass.global_transform = Transform3D.IDENTITY
+		view.set_shader_parameter("tint",Vector3(.68,.61,.47))
+		view.set_shader_parameter("mesh_",0.)
 
 # ---- 아래층: 숯불과 카운터
 func ground_(_node: Node3D) -> void:

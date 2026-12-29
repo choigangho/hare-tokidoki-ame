@@ -4,7 +4,7 @@ import numpy as np
 from brush import Canvas, HUSH, STEP, mottle
 from ramen import T
 
-for names, how in (("tk_milk tk_clear", (.3, .75, .95)), ("tk_soffit tk_soffit3", (.35, .68, .9)), ("tk_soffit2", (.35, .8, .85)), ("tk_white", (.3, .82, .95)), ("tk_kiwi", (.4, .85, .85)), ("tk_truss", (.4, .8, .8)), ("tk_louver", (.35, .75, .9))):
+for names, how in (("tk_milk tk_clear", (.3, .75, .95)), ("tk_soffit tk_soffit3", (.35, .68, .9)), ("tk_soffit2", (.35, .8, .85)), ("tk_white tk_white2", (.3, .82, .95)), ("tk_kiwi", (.4, .85, .85)), ("tk_truss", (.4, .8, .8)), ("tk_louver", (.35, .75, .9))):
     for n in names.split(): HUSH[n] = how
 
 
@@ -33,7 +33,7 @@ def roofs():
         for y in np.arange(0, 80, 6.4): c.rect(0, y, 118, T, lo); c.rect(0, y + T, 118, T, hi)
         for x in np.arange(0, 117, seam): c.rect(x, 0, .5, 80, lo); c.rect(x + .5, 0, T, 80, hi)
         stain(c, 118, 80, 18, 34); c.fade(0, 0, 118, 10, -1, .7, 0.); [c.light(0, y, 118, 1, int(16 + 22 * y / 80)) for y in range(80)]; c.save(name, .5)
-    for name, k, hi, lo, g in (("tk_white", "s5", "s6", "s4", 26), ("tk_kiwi", "g5", "s6", "g4", 6), ("tk_truss", "s2", "s4", "s1", 0), ("tk_blue", "b3", "b4", "b2", 0), ("tk_iron", "k1", "k3", "k0", 0)):
+    for name, k, hi, lo, g in (("tk_white", "s5", "s6", "s4", 26), ("tk_white2", "s5", "s5", "s5", 22), ("tk_kiwi", "g5", "s6", "g4", 6), ("tk_truss", "s2", "s4", "s1", 0), ("tk_blue", "b3", "b4", "b2", 0), ("tk_iron", "k1", "k3", "k0", 0)):
         c = Canvas(8, 128, k, 7610 + g); c.rect(1, 0, 1.2, 128, hi); c.rect(6, 0, 2, 128, lo); c.specks(0, 0, 8, 128, 16, -1, 2)
         for _ in range(5): c.rect(c.d.uniform(0, 7), c.d.uniform(0, 126), .7, c.d.uniform(.6, 2.6), "w3" if name != "tk_iron" else "w1")
         c.g[:] = g; c.save(name)
@@ -107,4 +107,41 @@ def plaza():
     c.specks(4, 4, n - 8, n - 8, 700); c.save("tk_plaza", .8); soak(c, "tk_plaza", 120, 14, 5)[1]()
 
 
-def draw(): roofs(); gate(); hung(); plaza()
+HANG = {"umbrella": "照降屋", "taiyaki": "たい焼みなと", "ramen": "満天丸", "tailor": "はなむら洋服店", "flower": "花みづき", "bag": "帆影鞄店", "arcade": "ゲーム撞球", "toy": "ブリキ堂", "drug": "葛葉堂", "barber": "理容しおかぜ", "book": "蓮根書房", "record": "レコード夜風", "tea": "喫茶 朝凪",
+        "sake": "潮待酒店", "clock": "時雨時計店", "oden": "おでん夜汐", "candy": "あまやどり", "skewer": "串焼 炭火", "shoe": "足音堂", "coffee": "霧屋", "fish": "金魚 水無月", "photo": "柳瀬写真館", "meat": "夕霜精肉店", "old": "骨董 忘潮堂", "print": "活版 鉛雨舎", "blank": ""}
+INKS = ("k1", "r3", "b2", "k1", "g2", "k1", "t1")
+
+
+def one():
+    """거리 하나를 한 지붕으로 쭉 덮는 꾸밈: 갓등 밑에 매단 방패 모양 간판, 벽돌 무늬 타일 바닥"""
+    from own.lanes import soak
+    for i, (k, a) in enumerate(HANG.items()):
+        c = Canvas(33, 17, None, 7720 + i); H, W = c.a.shape; yy, xx = np.mgrid[0:H, 0:W] / 3.; u = np.abs(xx - 16.4); e = 15.8 - np.clip(yy - 9, 0, 9) * .42; low = 16.4 - 2.4 * (u / 14) ** 2.4; m = (u < e) & (yy < low)
+        c.a[m] = STEP["s3"]; inn = (u < e - 1) & (yy > .9) & (yy < low - 1); c.a[inn] = STEP["s6" if a else "b4"]; c.g[inn] = 74 if a else 88; c.a[inn & (yy < 1.4)] = STEP["s4"]
+        if a: c.text(a, 16.4, 7.6, {3: 7.4, 4: 6.4, 5: 5.4, 6: 4.9}.get(len(a), 4.3), INKS[i % 7], None, "min" if i % 3 == 0 else "go")
+        c.drips(3, 1, 27, 5, 4); c.save("tk_h_" + k, .3)
+    c = Canvas(35, 6, "s3", 7750); c.rect(0, 0, 35, 1, "s5"); c.rect(0, 1, 35, .6, "s4"); c.rect(0, 4.6, 35, 1.4, "s2"); c.specks(0, 0, 35, 6, 12); c.save("tk_hood")
+    w, h = 256, 236; c = Canvas(w, h, "s3", 7751, 2); d = c.d; y = 0; n = 0      # 벽돌 무늬 타일. 옅은 베이지와 잿빛, 길 북쪽 절반에는 하늘빛 띠와 황토 줄
+    while y < h:
+        x = -(n % 2) * 4
+        band = y < 118 and n % 9 in (2, 3); thin = y < 118 and n % 9 == 6
+        while x < w:
+            long = 8; far = 96 + 40 * ((n // 9) % 2)
+            k = d.choices(["s5", "s4", "w6", "s3", "w5"], [36, 24, 26, 9, 5])[0]
+            if band and x % 256 < far + 70: k = d.choice(["b4", "b4", "b4", "b5", "b3"])
+            if thin and x % 256 > 40: k = d.choice(["o3", "o3", "w5"])
+            c.rect(x, y, long - .5, 3.5, k); c.rect(x, y, long - .5, .5, f"{k[0]}{int(k[1]) + 1}")
+            if d.random() < .10: c.shift(x + d.uniform(0, 5), y + .5, d.uniform(1, 3), 2.5, -1)
+            x += long
+        y += 4; n += 1
+    for u, v in ((70, 150),):      # 맨홀
+        q = np.mgrid[0:c.a.shape[0], 0:c.a.shape[1]] / c.s; r = np.hypot(q[1] - u, q[0] - v); c.a[r < 10] = STEP["s1"]; c.a[(r < 9) & (((q[1] // 2) + (q[0] // 2)) % 2 == 0)] = STEP["s3"]; c.a[(r < 10) & (r > 9.2)] = STEP["k1"]
+    for _ in range(26): c.shift(d.uniform(0, w - 20), d.uniform(0, h - 12), d.uniform(3, 18), d.uniform(2, 9), -1)
+    c.specks(0, 0, w, h, 500); c.fade(0, 0, w, 12, -1, 1, 0); c.fade(0, h - 12, w, 12, -1, 0, 1); c.save("tk_tile", .9); soak(c, "tk_tile", 84, 0, 21)[1]()
+    c = Canvas(9, 40, "s3", 7752); [c.rect(x + (0 if int(y / 2) % 2 else -1), y, 2.6, 1.6, c.d.choice(["s2", "s3", "s3", "s4", "b2"])) for y in np.arange(0, 40, 2) for x in np.arange(0, 10, 3)]; c.rect(0, 0, 9, .8, "s5"); c.save("tk_mosaic")
+
+
+HUSH["tk_tile"] = (.12, .98, .95)
+
+
+def draw(): one(); roofs(); gate(); hung(); plaza()
