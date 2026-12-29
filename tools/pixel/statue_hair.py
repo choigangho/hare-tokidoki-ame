@@ -63,4 +63,4 @@ def nail(far, tip, d, up, r, kind):
             for j, b in enumerate(w): n = up * np.cos(b * wide) + side * np.sin(b * wide); at[i, j] = tip + d * s + n * (np.clip(skin(root, n), top * .7, top * 1.2) + high - drop); nr[i, j] = n
         n = np.arange(S * T).reshape(S, T); a, b, c, e = n[:-1, :-1].ravel(), n[:-1, 1:].ravel(), n[1:, 1:].ravel(), n[1:, :-1].ravel(); f = np.concatenate([np.stack([a, b, c], 1), np.stack([a, c, e], 1)]); col = np.tile([open_, bump, kind / 255.], (S * T, 1)); at, nr = at.reshape(-1, 3), nr.reshape(-1, 3); x = at[f]
         flip = (np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0]) * nr[f].sum(1)).sum(1) > 0; f = np.where(flip[:, None], f[:, ::-1], f); return at.astype(np.float32), nr.astype(np.float32), np.concatenate([f, f[:, ::-1]]), col
-    return join([sheet(.11, .00030, .30, .84), sheet(0., .00075, .86, .98)])
+    return join([sheet(.09, .00030, .38, .84), sheet(0., .00075, .86, .98)])

@@ -19,7 +19,7 @@ print("손목 둘레", len(at[9] & at[12]))
 # 모형 자리: 손목이 원점, 손가락이 -Z, 손등이 +Y, 엄지가 +X
 wrist = ring(9, 12); go = unit(ring(72, 9) - wrist); across = ring(76, 9) - ring(64, 9); across = unit(across - go * (across @ go)); up = np.cross(-go, across); T = np.stack([across, up, -go], 1)
 print("돌림", np.linalg.det(T)); local = lambda q: (np.asarray(q) - wrist) @ T
-bone = {"Hand": A(0, 0, 0), "LowerArm": A(0, 0, .22)}; long = {"Index": .041, "Middle": .045, "Ring": .041, "Little": .033}; tip = {}
+bone = {"Hand": A(0, 0, 0), "LowerArm": A(0, 0, .22)}; long = {"Index": .045, "Middle": .044, "Ring": .044, "Little": .036}; tip = {}
 keep = (P[:, 0] > .2) & (local(P)[:, 2] < .20); keep = keep[F].all(1); F = F[keep]; use = np.unique(F); new = np.zeros(len(P), int); new[use] = np.arange(len(use)); F = new[F]; Q = local(P[use])
 near = np.concatenate([np.argmin(((q[:, None] - spot[None]) ** 2).sum(2), 1) for q in np.array_split(P[use], 40)]); owner = mark[near]
 for f, (a, b, c, n) in SETS.items():
