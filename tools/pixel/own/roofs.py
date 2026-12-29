@@ -120,4 +120,55 @@ def plates():
         c.save(name, .5)
 
 
-def draw(): parts(); plates(); sheets(); metals(); lights(); signs()
+# 세로 간판: 글자, 너비, 바탕, 글자색, 테, 불
+VERT = {"umbrella": ("照降屋", 15, "b1", "s6", "s4", 0), "taiyaki": ("たい焼みなと", 14, "r2", "s6", "o3", 0), "ramen": ("ラーメン満天丸", 14, "r1", "o4", "s4", 0), "tailor": ("はなむら洋服店", 14, "s6", "k1", "k2", 0),
+        "flower": ("花みづき", 14, "t2", "s6", "s5", 0), "bag": ("帆影鞄店", 14, "w1", "w6", "o2", 0), "toy": ("ブリキ堂", 16, "o3", "k1", "s3", 96), "drug": ("生薬葛葉堂", 14, "g1", "s6", "o2", 0),
+        "book": ("蓮根書房", 15, "p0", "s6", "s4", 0), "record": ("レコード夜風", 15, "b2", "o5", "s3", 70), "tea": ("お茶朝凪", 14, "g2", "s6", "w5", 0), "sake": ("潮待酒店", 15, "s6", "r2", "k2", 0), "clock": ("時雨時計店", 15, "s6", "k2", "s3", 100),
+        "candy": ("あまやどり", 14, "r2", "s6", "s5", 0), "shoe": ("くつ足音堂", 15, "o4", "w1", "s3", 88)}
+
+
+def dress():
+    """어귀와 가운데 구간을 채우는 것: 세로 간판, 깃발, 표지, 칠석 장식"""
+    for i, (kind, (words, w, base, ink, rim, glow)) in enumerate(VERT.items()):
+        size = 9.4 if len(words) < 5 else 8.2 if len(words) < 6 else 7.2; h = len(words) * (size + 1.1) + 6; c = Canvas(w, h, base, 7500 + i); c.rect(0, 0, w, h, base, glow or None)
+        c.text(words, w / 2, h / 2, size, ink, None, "go", down=True, gap=-.9, bold=1); 
+        if glow: c.g[c.g == 0] = glow // 3
+        for a in ((0, 0, w, .8), (0, h - .8, w, .8), (0, 0, .8, h), (w - .8, 0, .8, h)): c.rect(*a, rim)
+        c.fade(1, h - 9, w - 2, 8, -1, 0., .5); c.drips(1, .8, w - 2, 7, 12); c.specks(1, 1, w - 2, h - 2, 12)
+        if not glow: [c.rect(d_, y, c.d.uniform(.6, 2.4), c.d.uniform(.5, 1.6), "o1") for d_, y in ((c.d.uniform(0, w - 2), c.d.choice([.6, h - 2.4, h - 1.6])) for _ in range(5))]
+        c.save("mo_v_" + kind, .5)
+    for n, (words, a, b, ink) in enumerate((("焼きたて", "r2", "r1", "s6"), ("汐見名物", "s6", "b3", "b1"), ("港の味", "b3", "b2", "s6"))):      # 기둥 옆 깃발
+        c = Canvas(16, 56, a, 7530 + n); c.rect(0, 40, 16, 16, b); [c.rect(x, 40 - 1.6 * abs(np.sin(x * .6)), T, 2, b) for x in np.arange(0, 16, T)]
+        c.text(words, 8, 21, 8.2, ink, None, "min", down=True, gap=-.6, bold=1); [c.rect(3 + q * 3.6, 46 + (q % 2) * 2, 2.6, .7, a) for q in range(3)]
+        [c.shift(c.d.uniform(0, 15), c.d.uniform(0, 40), T, c.d.uniform(6, 20), -1) for _ in range(26)]; [c.rect(15.2, y, .8, 1.6, "s5") for y in range(2, 56, 8)]; c.save(f"mo_nobori{n}")
+    from own.lanes import soak
+    c = Canvas(14.7, 134, "s5", 7535); c.specks(0, 0, 14.7, 134, 90); [c.rect(0, y, 14.7, T, "s3") for y in np.arange(0, 134, 19.2)]; c.fade(0, 0, 14.7, 134, -1, .3, .3); c.save("mo_band", .7); soak(c, "mo_band", 120, 2, 3)[1]()      # 길바닥의 흰 돌띠
+    c = Canvas(40, 34, None, 7536); H, W = c.a.shape; yy, xx = np.mgrid[0:H, 0:W] / 3.; r = np.hypot(xx - 20, yy - 19.6)      # 어귀에 세운 반달 표지
+    m = (r < 19) & (yy < 24); c.a[m] = STEP["b3"]; c.a[(r < 16.4) & (yy < 24)] = STEP["s6"]; c.rect(1, 22.4, 38, 1.6, "b3")
+    c.text("歩行者専用", 20, 11.4, 5., "b2", None, "go", bold=1); c.text("午前十時〜午後七時", 20, 17.6, 2.9, "r2", None, "go"); [c.rect(x, 24, 1.8, 10, "b2") for x in (4, 34)]; c.rect(1, 32.6, 9, 1.4, "b1"); c.rect(30, 32.6, 9, 1.4, "b1"); c.save("mo_walk", .4)
+    c = Canvas(24, 15, "s6", 7537); c.text("山手小径", 12, 4.6, 5., "k1", None, "go", bold=1); c.text("跨線橋上ル", 8.6, 10.6, 3., "k2", None, "go"); c.rect(16.4, 10.4, 4.6, 1.2, "r3"); [c.rect(20.4 + q * .5, 9 + q * .5, .6, 4 - q, "r3") for q in range(4)]; c.edge(0, 0, 24, 15, "s3", "s3", .6); c.drips(0, .6, 24, 8, 6); c.save("mo_way", .4)
+    c = Canvas(18, 18, None, 7538); H, W = c.a.shape; yy, xx = np.mgrid[0:H, 0:W] / 3.; r = np.hypot(xx - 8.8, yy - 8.8); c.a[r < 8.6] = STEP["r3"]; c.a[r < 6.8] = STEP["b3"]; c.a[(r < 7.2) & (abs((xx - 8.8) - (yy - 8.8)) < 1.3)] = STEP["r3"]; c.specks(2, 2, 14, 14, 9); c.save("mo_stop", .4)      # 주차 금지
+    c = Canvas(59, 46, "b4", 7539); d = c.d; c.g[:] = 56      # 가운데 구간 처마 바깥의 푸른 골판
+    for x in np.arange(0, 59, 1.5): c.rect(x, 0, .6, 46, "b5", 70)
+    for _ in range(12): c.shift(d.uniform(0, 57), 0, d.uniform(.8, 3), d.uniform(14, 44), -1)
+    c.fade(0, 24, 59, 22, -1, 0., 1.); c.save("mo_side2", .5)
+    for n in range(2):      # 댓가지: 아래로 휜 줄기와 가는 잎
+        c = Canvas(58, 42, None, 7540 + n); d = c.d
+        for s in range(7):
+            x, y, a = 29 + d.uniform(-3, 3), 1., d.uniform(-1.5, 1.5); a += .3 * np.sign(a)
+            for q in range(38):
+                c.rect(x, y, T * 2, T * 2, "g3" if q % 9 else "g4"); x += np.sin(a) * .8; y += np.cos(a) * .8; a *= .965
+                if q > 5 and q % 2 == 0:
+                    for _ in range(3):
+                        b, l = a + d.uniform(-1.1, 1.1), d.uniform(3, 6.4); k = d.choice(["g2", "g3", "g3", "g4", "g1"]); c.line(x, y, x + np.sin(b) * l, y + abs(np.cos(b)) * l, k, None, T * 2); c.line(x, y, x + np.sin(b) * l * .6, y + abs(np.cos(b)) * l * .6, k, None, T * 3)
+        c.save(f"mo_bamboo{n}", .6)
+    PAPER = (("r3", "s6"), ("b3", "s6"), ("o3", "o5"), ("t4", "s6"), ("v4", "s6"))
+    for n, (k, k2) in enumerate(PAPER):      # 종이 술. 종이 공 밑에 가는 띠 여섯
+        long = (54, 44, 60, 40, 50)[n]; c = Canvas(12, long, None, 7550 + n); d = c.d; up = f"{k[0]}{int(k[1]) + 1}"; lo = f"{k[0]}{int(k[1]) - 1}"
+        for q in range(6): x = .6 + q * 1.8; e = long - d.uniform(0, 7); c.rect(x, 9, 1.4, e - 9, k if q % 3 else k2); c.rect(x, 9, T, e - 9, up if q % 3 else "s5"); [c.shift(x, y + d.uniform(0, 3), 1.4, 1, -1) for y in np.arange(12, e - 2, 5.4)]
+        if n % 2: [c.rect(1.4, y, 9.2, T, lo) for y in np.arange(12, 24, 2.4)]
+        H, W = c.a.shape; yy, xx = np.mgrid[0:H, 0:W] / 3.; r = np.hypot(xx - 5.8, yy - 5.6); c.a[r < 5.4] = STEP[k]; c.a[(r < 5.4) & ((xx.astype(int) + yy.astype(int)) % 3 == 0)] = STEP[up]; c.a[(r < 5.4) & (r > 4.6)] = STEP[lo]; [c.ring(x, y, 1.2, k2, up, None, T) for x, y in ((4, 4), (7.6, 5.4), (5, 8))]
+        c.save(f"mo_paper{n}", .5)
+
+
+def draw(): dress(); parts(); plates(); sheets(); metals(); lights(); signs()

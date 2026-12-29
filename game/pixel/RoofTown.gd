@@ -13,6 +13,12 @@ const PARTS := [
 	{"to":999.,"leaf":"mo_cream","post":"mo_mint","foot":"mo_foot","ceil":"mo_ceil3","beam":"mo_beam3","round":false}]
 # 동쪽 구간에 매단 간판등: 그림, x, 쪽
 const PLATES := [["a",31.9,0],["f",35.0,1],["b",37.6,0],["f",40.4,1],["g",43.4,0],["c",46.8,1],["d",50.4,0],["g",51.2,1],["e",54.4,1],["f",55.2,0]]
+# 기둥 위쪽에 길 쪽으로 내민 세로 간판: 그림, x, 쪽. 어귀와 가운데의 실제 사진에 줄지어 있다
+const SIGNS := [["umbrella",-28.4,0],["taiyaki",-20.7,0],["ramen",-28.4,1],["tailor",-20.3,1],["flower",-16.7,1],["bag",-11.5,1],
+	["toy",-4.1,0],["drug",1.4,0],["book",11.4,0],["record",16.4,0],["tea",22.4,0],["sake",-4.5,1],["clock",.3,1],["candy",8.8,1],["shoe",20.3,1]]
+const LIT := ["toy","record","clock","shoe"]      # 속에 불이 든 네모 간판
+# 가운데 구간 천장 양옆의 칠석 대나무 장식
+const BAMBOO := [-7.2,-2.2,3.9,10.1,13.2,18.3,23.8]
 var CURVE: Array = ROUND
 var st: Dictionary = PARTS[0]
 var east_ := 0.
@@ -101,6 +107,46 @@ func plate(kind: String,x: float,side: int) -> void:
 		town.crate("mo_steel","mo_steel",at(x,bend(side,minf(t,1.),.07)),.09,0.,true,Vector2(.09,.06))
 	cloth("mo_cloth%d"%posmod(int(x),2),Vector3(x,y-.60,z))
 
+func post_sign(kind: String,x: float,side: int) -> void:
+	var out: float = [-1.,1.][side]
+	var s: Vector2 = town.extent("mo_v_"+kind)
+	var z: float = [NORTH.x,SOUTH.x][side]-out*(.46+s.x*.5)
+	var y := 6.22-s.y
+	town.crate("mo_v_"+kind,"mo_plate_side" if kind in LIT else "mo_foot",Vector3(x,y,z),.22 if kind in LIT else .08,PI*.5,true)
+	for h: float in [.14,s.y-.14]:
+		rod(Vector3(x,y+h,[NORTH.x,SOUTH.x][side]-out*.3),Vector3(x,y+h,z+out*s.x*.5),.04,st.foot)
+
+# 천장 가에 묶은 댓가지와 종이 술. 술은 저마다 따로 흔들린다
+func bamboo(x: float,side: int) -> void:
+	var out: float = [-1.,1.][side]
+	var p := at(x,bend(side,.42,.05))
+	var n := absi(roundi(x*3.))+side
+	for k in 2:
+		var twig: MeshInstance3D = town.loose("mo_bamboo%d"%((n+k)%2),p+Vector3(.12*k,-1.16-.10*k,-out*.12*k),false)
+		twig.rotation.y = PI*.5+[.5,-.45][k]
+	for k in 5:
+		var title := "mo_paper%d"%((n+k)%5)
+		cloth(title,p+Vector3(-.5+.26*k,-.62-.16*((k*2+n)%3)-town.extent(title).y,out*(.42-.21*((k*3+n)%5))))
+	rod(p+Vector3(0,.05,0),p+Vector3(0,-.5,0),.02,"mo_steel")
+
+# 어귀 구간: 길바닥의 흰 돌띠, 기둥 옆 깃발, 보행자 표지, 육교 쪽 화살표
+func entry() -> void:
+	for i in 7:
+		lanes.wet("mo_band",Vector3(west_+1.1+i*1.12,.006,-2.1 if i%2 else -1.3),Vector2(.46,4.2))
+	for k: Array in [["mo_nobori0",-20.7,0],["mo_nobori2",-20.3,1],["mo_nobori2",-16.3,0],["mo_nobori1",-16.7,1]]:
+		var out: float = [-1.,1.][k[2]]
+		var p := Vector3(k[1]+.24,0,[NORTH.x,SOUTH.x][k[2]]-out*.42)
+		rod(p,p+Vector3(0,2.72,0),.028)
+		town.crate("mo_foot","mo_foot",p,.30,0.,false,Vector2(.30,.10))
+		var s: Vector2 = town.extent(k[0])
+		rod(p+Vector3(0,2.68,0),p+Vector3(0,2.68,-out*(s.x+.04)),.022)
+		cloth(k[0],p+Vector3(0,2.66-s.y,-out*(s.x*.5+.02)))
+	var b := Vector3(west_-.1,0,2.75)
+	town.crate("mo_walk","mo_foot",b,.05,PI*.5,true)
+	town.solid.append(Rect2(b.x-.35,b.z-.75,.7,1.5))
+	town.crate("mo_way","mo_foot",Vector3(-16.3,3.95,NORTH.x+1.02),.05,PI*.5,true)
+	rod(Vector3(-16.3,4.2,NORTH.x+.3),Vector3(-16.3,4.2,NORTH.x+.7),.035,"mo_foot")
+
 func span(west: float,east: float,north: Array,south: Array) -> void:
 	var long := east-west
 	for side in 2:
@@ -127,7 +173,7 @@ func span(west: float,east: float,north: Array,south: Array) -> void:
 		for r: Array in [[west+.3,east]] if side==0 else [[west+.3,31.2],[45.2,east]]:
 			var lo := Vector2(z+out*.14,6.86)
 			var hi := Vector2(z+out*1.35,7.62)
-			sheet_at("mo_side",r[0],r[1]-r[0],hi,lo)
+			sheet_at("mo_side2" if st.leaf=="mo_steel" else "mo_side",r[0],r[1]-r[0],hi,lo)
 			var x: float = r[0]
 			while x<=r[1]:
 				rod(at(x,lo),at(x,hi),.045,st.post)
@@ -169,14 +215,14 @@ func span(west: float,east: float,north: Array,south: Array) -> void:
 			rod(p+Vector3(0,6.0,0),Vector3(px,6.55,z),.07,st.post)
 			for w: float in [-.42,.42]:
 				rod(p+Vector3(0,5.95,0),p+Vector3(w,6.36,0),.05,st.post)
-			if st.leaf=="mo_leaf" and i%2==side:      # 어귀 구간의 노란 깃발
+			if st.leaf=="mo_leaf":      # 어귀 구간의 노란 깃발
 				var a := p+Vector3(0,4.35,-out*.10)
 				rod(a,a+Vector3(0,0,-out*.72),.028,st.foot)
 				cloth("mo_banner",a+Vector3(0,-town.extent("mo_banner").y,-out*.42))
 			elif st.leaf=="mo_steel" and i%2==side:
 				var a := p+Vector3(0,3.55,-out*.10)
 				rod(a+Vector3(0,.30,0),a+Vector3(0,.30,-out*.62),.028,st.foot)
-				town.crate("mo_disc",st.post,a+Vector3(0,-.28,-out*.34),.03,PI*.5,true)
+				town.crate("mo_stop" if i%4==side else "mo_disc",st.post,a+Vector3(0,-.28,-out*.34),.03,PI*.5,true)
 			else:
 				town.crate("mo_box",st.foot,p+Vector3(0,2.1,-out*.17),.11,PI if out>0. else 0.)
 			i += 1
@@ -195,6 +241,12 @@ func span(west: float,east: float,north: Array,south: Array) -> void:
 	for u: float in [.17,.33,.5,.67,.83]:
 		rod(at(west,glass_at(u,.03)),at(east,glass_at(u,.03)),.09 if u==.5 else .045,st.leaf)
 
+	for k: Array in SIGNS:
+		if k[1]>=west-.3 and k[1]<east-.3: post_sign(k[0],k[1],k[2])
+	if st.leaf=="mo_leaf": entry()
+	if st.leaf=="mo_steel":
+		for b: float in BAMBOO:
+			for side in 2: bamboo(b,side)
 	if st.leaf=="mo_cream":
 		for k: Array in PLATES: plate(k[0],k[1],k[2])
 
