@@ -366,47 +366,16 @@ func rows() -> void:
 	lanes = load("res://pixel/Lanes.gd").new()
 	lanes.build(self)
 
+const POSTS_N := [-28.4,-20.7,-16.3,-9.9,-4.1,1.4,6.4,11.4,16.4,22.4,26.9,30.1,35.5,41.4,44.6,49.5,55.2]
+const POSTS_S := [-28.4,-20.3,-16.7,-11.5,-4.5,.3,8.8,14.8,20.3,25.3,27.7,34.5,38.9,42.5,46.7,50.6,55.2]
 func roof() -> void:
-	# 처마에서 유리까지 비스듬한 천장, 그 위 완만한 유리 지붕
-	var eaves := [Vector2(NORTH,6.85),Vector2(-1.2,7.8)]
-	var south := [Vector2(SOUTH,6.85),Vector2(2.,7.8)]
-	var ridge := Vector2(.4,8.75)
-	for side in 2:
-		var p: Vector2 = [eaves,south][side][0]
-		var q: Vector2 = [eaves,south][side][1]
-		var d := Vector3(0,q.y-p.y,q.x-p.x)
-		face("soffit",Vector3(WEST,p.y,p.x),Vector3.RIGHT,d.normalized(),Vector2(EAST-WEST,d.length()))
-		# 육교에서 내려다보는 지붕 겉면
-		face("hu_seam",Vector3(EAST,p.y+.07,p.x),Vector3.LEFT,d.normalized(),Vector2(EAST-WEST,d.length()))
-		face("hu_post",Vector3(WEST,p.y+.10,p.x+signf(p.x)*.05),Vector3.RIGHT,Vector3.DOWN,Vector2(EAST-WEST,.22))
-		var e := Vector3(0,ridge.y-q.y-.25,ridge.x-q.x)
-		face("glass",Vector3(WEST,q.y+.25,q.x),Vector3.RIGHT,e.normalized(),Vector2(EAST-WEST,e.length()))
-		face("beam",Vector3(WEST,q.y+.27,q.x),Vector3.RIGHT,Vector3.DOWN,Vector2(EAST-WEST,.4))
-		face("beam",Vector3(WEST,p.y+.1,p.x-signf(p.x)*.06),Vector3.RIGHT,Vector3.DOWN,Vector2(EAST-WEST,.4))
-		var x := WEST+.4
-		while x<EAST:
-			# 유리를 받치는 초록 뼈대
-			face("beam",Vector3(x,q.y+.05,q.x),e.normalized(),Vector3.DOWN,Vector2(e.length(),.26))
-			face("beam",Vector3(x+.16,q.y+.05,q.x),e.normalized(),Vector3.DOWN,Vector2(e.length(),.26))
-			face("beam",Vector3(x,q.y-.21,q.x),Vector3.RIGHT,e.normalized(),Vector2(.16,e.length()))
-			x += 3.7
-		x = WEST+2.
-		while x<EAST:
-			# 천장에 달린 형광등
-			var at := Vector3(x,p.y+d.y*.55-.1,p.x+d.z*.55)
-			for f in 2:
-				face("tube",at+Vector3(0,.05,-.05 if f==0 else .05),Vector3.RIGHT,Vector3.DOWN,Vector2(2.4,.1))
-			face("tube",at+Vector3(0,-.05,-.05),Vector3.RIGHT,Vector3.BACK,Vector2(2.4,.1))
-			face("metal",at+Vector3(-.1,.06,-.1),Vector3.RIGHT,Vector3.BACK,Vector2(2.6,.2))
-			if side==0:
-				lamp(Vector3(x+1.2,6.2,.4),"ffc88a",.62 if x<10. else .45,8.5)
-			x += 5.5
-	for x: float in [-28.4,-20.7,-16.3,-9.9,-4.1,1.4,6.4,11.4,16.4,22.4,26.9,30.1,35.5,41.4,44.6,49.5,55.2]:
+	for x: float in POSTS_N:
 		crate("post","post",Vector3(x,0,NORTH+.3),.22,0.,false,Vector2(.22,6.9))
 		solid.append(Rect2(x-.3,NORTH-.1,.6,.8))
-	for x: float in [-28.4,-20.3,-16.7,-11.5,-4.5,.3,8.8,14.8,20.3,25.3,27.7,34.5,38.9,42.5,46.7,50.6,55.2]:
+	for x: float in POSTS_S:
 		crate("post","post",Vector3(x,0,SOUTH-.3),.22,0.,false,Vector2(.22,6.9))
 		solid.append(Rect2(x-.3,SOUTH-.7,.6,.8))
+	load("res://pixel/Canopy.gd").new().build(self,WEST,EAST,POSTS_N,POSTS_S)
 	# 가운데 매단 안내판과 시계
 	crate("sign_hang","metal",Vector3(-17.6,4.55,.4),.18,-PI*.5,true)
 	for z: float in [-2.2,3.]:
