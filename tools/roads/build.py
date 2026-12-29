@@ -11,7 +11,7 @@ HERE=Path(__file__).parent
 first=box(100,60,200,160)
 pins={(172.65,182.67):29.435,(167.9,191.92):33.55,(144.24,160):37.72,(151.11,160):34.44,(119.25,83.7):29.13,(129.6,97.45):27.15,(145.35,104.45):24.20,
       (196.8,119.35):18.22,(196.8,123.04):19.325,(191.83,152.68):21.73,
-      (170.95,112.75):20.78,(200,109.39):16.04,(151.14,154.4):35.9,(144.9,154.4):37.91,(115.2,82.1):29.6}
+      (170.95,112.75):20.78,(174.51,103.395):16.66,(151.14,154.4):35.9,(144.9,154.4):37.91,(115.2,82.1):29.6}
 def segments(lines):
     return np.concatenate([np.stack([p[:-1],p[1:]],1) for p in lines if len(p)>1])
 def normal(v):
@@ -104,9 +104,7 @@ class Graph:
         h=median_filter(h,5,mode='nearest')
         i,z0=self.node(path[0],h[0])
         j,z1=self.node(path[-1],h[-1])
-        if key=='BathLane':
-            h=np.interp(s,[0,7.2,13.86,19.3,s[-1]],[z0,20.04,19.52,18.76,z1])
-        if key in ['bath_path','BathLane','bath_steps','w958107647']:
+        if key in ['bath_path','bath_steps','w958107647']:
             measured[:]=width/2
             ok[:]=False
         # Local widths follow the visible paving, not the whole surveyed parcel.
@@ -117,15 +115,6 @@ class Graph:
             measured[near,1]=np.interp(x[near],[130,132,134,136.4,138.9,144],[.97,.77,.65,.53,.70,.83])
             ok[near]=False
             source='field: N240 h045/h225 + pilot / GSI'
-        if key=='BathLane':
-            x=p[:,0]
-            near=(x>181)&(p[:,1]>105)
-            measured[near,0]=np.interp(x[near],[181,184,186,188,192,195,197.6,199,200],[.52,.61,.64,.52,.48,.55,.66,.54,.51])
-            measured[near,1]=np.interp(x[near],[181,183,185,187,191,194,197,199,200],[.54,.56,.68,.61,.52,.49,.50,.54,.55])
-            source='field: N216/214/209/208 + pilot'
-        if key=='bath-exit':
-            measured[:]=np.array([.56,.54])
-            ok[:]=False
         if key=='LN112':
             y=p[:,1]
             near=(y>170)&(y<181)
@@ -413,9 +402,6 @@ class Graph:
             if b['id']=='B2284' and any(e['id']=='R33w' for e in self.edges):
                 from red_fork import red_outline
                 b=dict(b,poly=red_outline(b['poly']))
-            if b['id']=='B2381':
-                from field import bath_outline
-                b=dict(b,poly=bath_outline(b['poly']))
             if b['id']=='B2539' and any(e['id']=='parking-screen' for e in self.edges):
                 from arcade_end import rear
                 b=dict(b,poly=rear(b['poly']))
@@ -468,7 +454,6 @@ class Graph:
         rail_walk.fit(self.edges)
         import field
         field.bath_fork(self.edges,nodes,l2['road_cl'][41]['pts'])
-        field.bath_mouths(self.edges)
         field.gym_alley(self.edges)
         field.cemetery_ridge(self,nodes)
         import east_saddle
@@ -613,7 +598,6 @@ class Graph:
         drain_fork.fit(self,nodes)
         import bath_forks
         bath_forks.fit(self,nodes)
-        bath_forks.pole_turn(self,nodes,houses)
         import east_elbows
         east_elbows.fit(self.edges)
         east_stone_fork.yard(self,nodes)

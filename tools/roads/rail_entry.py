@@ -146,34 +146,32 @@ def fit(g,nodes):
 def bath_corner(g,nodes,by):
     from east_switchback import relocate
     from field import graded_return, replace
-    west,steps,link,east,down=[by[k] for k in ('R44e','bath_steps','R44out','road42','road45:0')]
+    steps,link,east,down=[by[k] for k in ('bath_steps','R44out','road42','road45:0')]
     # The six noses are on the garden side of the GSI road edge,
     # not across the through lane. Preserve bath_path.py FOOT/RUN/LEVELS.
-    ring=[[197.65,120.45],[197.92,118.78],[197.62,118.74],
-          [195.69,118.49],[195.53,120.10],[195.96,120.38],[197.64,120.53]]
+    ring=[[197.71,119.956],[197.88,118.826],[197.62,118.751],
+          [195.706,118.704],[195.554,119.634],[195.96,120.38],[197.64,120.53]]
     arm=junction(g,nodes[link['nodes'][0]],ring,'bath_path foot / GSI 2201 / apron estimated',[0,3,5])
-    cap(nodes,west,ring,3,west['rows'][:69])
-    west['source']='field: R44e / GSI 2201 / bath_path foot estimated'
     flight=[by['bath_path']['rows'][-1]]
     for y,z in [(122.56,19.125),(122.21,18.93),(121.86,18.75),
                 (121.51,18.57),(121.16,18.39),(120.81,18.22)]:
         flight.append(s([197.64,y],[195.96,y],z,1))
     flight.append(s([197.64,120.67],[195.96,120.62],18.22))
     cap(nodes,steps,ring,5,flight)
-    steps['source']='field: bath_path.py LEVELS / landing estimated'
+    steps['source']='field: bath_path.py LEVELS / story link, not visible at N201 and N203'
     # The wall turns before the descending lane. Use a graded fan so
     # that the drop starts inside the bend without a second surface.
     hub=link['nodes'][1]
-    relocate(g,nodes,hub,[200.30,120.05,17.90])
-    arm(link,0,[s([198.10,120.52],[198.31,118.83],18.184),
-                s([198.52,120.59],[198.71,118.88],18.132),
-                s([198.96,120.66],[199.12,118.94],18.064),
-                s([200.23,120.38],[200.37,119.72],17.90)],hub)
+    relocate(g,nodes,hub,[200.30,120.05,17.57])
+    arm(link,0,[s([198.08,120.102],[198.267,118.899],18.147),
+                s([198.521,120.311],[198.676,118.956],18.046),
+                s([198.979,120.522],[199.12,119.003],17.906),
+                s([200.23,120.38],[200.37,119.72],17.57)],hub)
     link['shared_end']=True
-    east['rows'][:6]=[s([200.14,120.33],[200.46,119.77],17.90),
-                      s([201.14,121.38],[202.22,119.47],17.861),
-                      s([201.53,121.61],[202.60,119.71],17.844)]
-    for row,z in zip(east['rows'][3:5],[17.83,17.815]):
+    east['rows'][:6]=[s([200.14,120.33],[200.46,119.77],17.57),
+                      s([201.14,121.38],[202.22,119.47],17.56),
+                      s([201.53,121.61],[202.60,119.71],17.558)]
+    for row,z in zip(east['rows'][3:9],[17.562,17.601,17.634,17.658,17.673,17.68],strict=True):
         row[2]=z
     east['shared_start']=True
     # The old survey guide is offset toward the bath side. The
@@ -181,19 +179,17 @@ def bath_corner(g,nodes,by):
     for row in east['rows'][3:21]:
         row[:2]=s(row[3:5],row[5:7],row[2])[:2]
     east['source']+=' / lanes_l2 road45 upper fork estimated'
-    slope=[s([200.59,120.16],[200.01,119.94],17.90),
-           s([201.54,119.10],[200.04,118.54],17.70),
-           s([201.68,118.70],[200.21,118.11],17.51),
-           s([201.82,118.23],[200.40,117.68],17.31),
-           s([201.95,117.80],[200.59,117.26],17.11),
-           s([202.09,117.38],[200.78,116.86],16.91),
-           s([202.23,116.97],[200.96,116.45],16.71),
-           s([202.37,116.57],[201.14,116.05],16.51)]
-    for row,z in zip(down['rows'][10:17],[16.316,16.12,15.93,15.74,15.555,15.375,15.20]):
-        row[2]=z
-    for row,x in zip(down["rows"][10:15],[201.903,202.048,202.19,202.33,202.47]):
-        row[0]=x
-    replace(down,slope+down['rows'][10:],'N203/204 / GSI 2201 / upper grade estimated')
+    # The bare DEM samples include the high stone bank. N204 and
+    # N206 see a much narrower mouth between the red and grey corners.
+    # Keep an estimated crest between the ramp and the eastward lane.
+    slope=[s([200.59,120.16],[200.01,119.94],17.57),
+           s([201.312,119.114],[200.268,118.526],17.416),
+           s([201.437,118.632],[200.448,118.178],17.262),
+           s([201.604,118.173],[200.616,117.754],17.085),
+           s([201.795,117.732],[200.745,117.328],16.892),
+           s([201.973,117.316],[200.897,116.924],16.709),
+           s([202.135,116.914],[201.055,116.506],16.52)]
+    replace(down,slope+down['rows'][10:],'N203/204/206 + GSI 2201 / crest elevation estimated')
     down['shared_start']=True
     ring=[]
     for row,incoming in [(link['rows'][-2],True),(down['rows'][1],False),(east['rows'][1],False)]:
@@ -206,7 +202,7 @@ def bath_corner(g,nodes,by):
         return graded_return(ring,nodes[hub],i,control,(.22,.45,.68,.84))
     outline=ring[:2]+bend(1,(199.82,119.04))+ring[2:]+bend(5,(200.30,120.88))
     down.update(paving=outline,paving_center=nodes[hub],paving_sides=[1,2,3,4,5,7,9,10,11,12,13])
-    for e in (west,link,down,steps):
+    for e in (link,down,steps):
         for k in ('rounded_corners','survey_sections','measured_sections'):
             e.pop(k,None)
 

@@ -86,9 +86,6 @@ def generate(cache,expand):
     g.edges.append(dict(id='LN094',nodes=[g.node(r[:2],r[2])[0] for r in (rows[0],rows[-1])],
                   kind='계단',layer=0,steps=sum(r[7] for r in rows),source='field: N244/245/246 + DEM1',estimated=True,rows=rows))
     join('rail-foot',(210.38,85.50),(211.4,83.68))
-    # Meet the upper landing, avoiding the shortcut down the retaining wall.
-    put('bath-exit',[(200,109.39),(200.43,109.65),(201.02,110.30),
-                     (201.54,111.01),(202.21,111.87),(203.21,112.27)],1.12,'비탈','field: N200/201/203 + road45')
     put('bridge',[(249.33,112.91),(251.19,111.21),(263.01,86.79)],2.5,'육교','w466766613',1)
     put('bridge-s',[(263.01,86.79),(265.91,79.99)],2.7,'계단','w467743641',1)
     pins[(263.01,86.79)]=9.52
@@ -196,8 +193,6 @@ def generate(cache,expand):
         seen.add(e['id'])
     field.roof_turn(g)
     field.tin_lane(g)
-    field.bath_gate(g)
-    field.chimney(g)
     field.rail_descent(g)
     field.ridge(g)
     field.port(g)
@@ -385,14 +380,15 @@ def assemble(g,raw,clearance):
             if key=='osm_664567547.0':reason='광장 경계로 사용, 외곽선 중복 보행축 제외'
             g.omit.append([key,reason])
     raw=[r for r in raw if r[1].length>.2 and not r[1].is_ring]
-    # Project after endpoint snapping so both routes share one landing.
-    spine=next(line for key,line,*_ in raw if key=='road45')
-    exit_arm=next(r for r in raw if r[0]=='bath-exit')
-    mouth=spine.interpolate(spine.project(Point(exit_arm[1].coords[-1]))).coords[0]
-    exit_arm[1]=LineString([*list(exit_arm[1].coords)[:-1],mouth])
-    pins[tuple(np.round(mouth,3))]=14.73
     tree=sh.STRtree([r[1] for r in raw])
     split=[{0.,r[1].length} for r in raw]
+    # Maintain a profile break on road45 at the blue cover. The
+    # red-house corner connects to the crest, not to this cross cut.
+    idx=next(i for i,r in enumerate(raw) if r[0]=='road45')
+    spine=raw[idx][1]
+    mark=spine.project(Point(203.21,112.27))
+    split[idx].add(mark)
+    pins[tuple(np.round(spine.interpolate(mark).coords[0],3))]=14.84
     # This branch meets LN073 on the 13.47 m landing, not at an endpoint.
     idx=next(i for i,r in enumerate(raw) if r[0]=='LN073')
     approach=raw[idx][1]

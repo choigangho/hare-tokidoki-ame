@@ -647,17 +647,21 @@ func run() -> void:
 					fails += 1
 					print("N243 BLOCK ",key," ",side," ",direction)
 				way.reverse()
-	# From the foot of the door flight into both arms of the lower fork.
+	# Trace the two shoulders from the door past the red corner, down
+	# to the repair and into the uphill branch at the pole.
 	for side in [.24,.76]:
-		for arm in ["road45:0","road45:1"]:
+		for arm in ["road42","road45:0"]:
 			var approach := PackedVector3Array()
-			for key in ["bath-lower","bath-exit",arm]:
+			var pieces := ["bath-lower","bath-exit","R44out",arm]
+			if arm == "road45:0":
+				pieces.append("road45:1")
+			for key in pieces:
 				var piece: Dictionary = by_id[key]
-				var uphill: bool = key == "road45:0"
-				var start_index: int = piece.rows.size()-2 if uphill else 1
-				var stop_index: int = 9 if uphill else (10 if key == "road45:1" else piece.rows.size()-int(key=="bath-exit"))
-				for index in range(start_index,stop_index,-1 if uphill else 1):
-					approach.append(tread_point(piece,index,1.0-side if uphill else side))
+				var until: int = piece.rows.size()-int(piece.get("shared_end",false))
+				if key in ["road42","road45:1"]:
+					until = mini(10,until)
+				for index in range(int(piece.get("shared_start",false)),until):
+					approach.append(tread_point(piece,index,side))
 			for direction in 2:
 				turns += 1
 				if not walk_path(approach):
@@ -1089,8 +1093,8 @@ func run() -> void:
 			cross_fan.reverse()
 	# Walk the two northern forks and both drains of the shaded spur,
 	# including the skew foot of the N276 stairs.
-	for pair in [["R44w","chimney-in","chimney","BathLane"],["-R44e","chimney-in","chimney-stop"],
-		["-chimney-stop","chimney","N216-apron","N216-west"],["-BathLane","N216-apron","N216-east"],
+	for pair in [["R44w","BathLane","R44e","N202-door"],["-R44e","chimney-in","chimney-stop"],
+		["-chimney-stop","-chimney-in","-BathLane","N216-apron","N216-west"],["-BathLane","N216-apron","N216-east"],
 		["-N216-east","N216-west"],["R38","R44w"],["R38","-LN119"],["LN119","R44w"],
 		["-LN011:ridge","LN013","LN047"],["-LN011:ridge","LN012"],["-LN012","LN013","-LN092-outer"],
 		["LN013","LN047"],["LN092-outer","LN047"],["LN013","-LN092-outer"],
@@ -1132,7 +1136,8 @@ func run() -> void:
 			["LN146:1","LN111","LN064"],["-LN124","LN111","-LN012"],
 			["LN146:1","LN124"],["LN012","LN064"],
 			["bath_path","bath_steps","R44out","road45:0"],
-			["R44e","R44out","road42"],["-road42","road45:0","road45:1"],
+			["R44e","bath-lower","bath-exit","R44out","road42"],
+			["-N202-door","bath-lower","bath-exit","R44out","road45:0","road45:1"],["-road42","road45:0","road45:1"],
 			["-LN025","LN057"],["-LN083","LN057"],
 			["-park:gate","LN133","LN029"],["-LN139","LN133","LN098"],
 			["-LN029","-park:rise","park:walk","park:exit-east"],["LN057","park:rise","LN098"],
