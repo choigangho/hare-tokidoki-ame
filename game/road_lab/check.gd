@@ -1738,8 +1738,9 @@ func run() -> void:
 	# climbing the inner flight. Keep the opening clear in reverse too.
 	for sign63 in [-1.0,1.0]:
 		var route63 := PackedVector3Array()
-		for mark63 in [[.96,.35,24.54],[.96,1.32,24.62],[1.32,1.47,24.62],
-				[2.36,1.42,24.62],[2.36,3.1,24.62],[2.36,5.08,24.745]]:
+		for mark63 in [[.82,.35,24.525],[.82,1.12,24.728],[.82,1.50,24.54],
+				[1.36,1.72,24.54],[2.36,1.80,24.54],[2.36,3.1,24.514],
+				[2.36,4.06,24.655],[2.36,5.45,25.37]]:
 			var a63: float = sign63*mark63[0]
 			var b63: float = mark63[1]
 			route63.append(Vector3(274.202+.9375*a63-.3481*b63,mark63[2],-195.8375-.3481*a63-.9375*b63))

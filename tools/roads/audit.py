@@ -21,6 +21,18 @@ def photo_pixels(points,eye,bearing,pitch=-25,size=640,roll=0):
     return (size/2)*(1+uv/depth[...,None])
 
 
+def visible_line(xyz,eye,bearing,pitch,roll):
+    """Clip a finite stair edge at the camera plane before perspective division."""
+    a,b=np.radians([bearing,pitch])
+    depth=(xyz-eye)@np.array([np.sin(a)*np.cos(b),np.cos(a)*np.cos(b),np.sin(b)])
+    if min(depth)<.05:
+        assert len(xyz)==2 and max(depth)>.05
+        i=int(np.argmin(depth))
+        xyz=xyz.copy()
+        xyz[i]+=(xyz[1-i]-xyz[i])*(.05-depth[i])/(depth[1-i]-depth[i])
+    return photo_pixels(xyz,eye,bearing,pitch,roll=roll)
+
+
 def nose_rows(edge):
     """Trim each cross-section to the part with an actual vertical face."""
     r=np.array(edge['rows'],dtype=float)
@@ -107,6 +119,10 @@ def check_photo_steps(by):
     assert len({(o['edge'],o['view'],o['row'],o['upper_px']) for o in supplements})==len(supplements)
     assert all(k in ids for k in [('school-pass',10),('north-right',4),('north-right',5)])
     check_gym(by,campus)
+    for i,row in enumerate(by['gate']['rows']):
+        if row[7]:assert ('gate',i) in ids
+    for k in ('N066_h315_p-25','N066_h000_p-25','N063_h270_p-25','N063_h045_p-25'):
+        assert all(('gate',k,i) in secondary for i in range(15,21))
     for key,count in [('north-steps',17),('north-left',7),('gym-steps',6)]:
         assert all((key,i) in ids for i in range(1,count+1))
     for key,view,first,end in [('N271:side','N271_h135_p-25',2,6),
@@ -148,7 +164,7 @@ def check_photo_steps(by):
             for j,field in ((3,'next_left_m'),(5,'next_right_m')):
                 close(field,np.linalg.norm(r[i+1,j:j+2]-r[i,j:j+2]))
             close('rise_to_next_m',abs(top[i+1]-top[i]))
-        region={'school-pass':'pass','gym-steps':'gym-steps'}.get(key,'north')
+        region={'school-pass':'pass','gym-steps':'gym-steps','gate':'gate'}.get(key,'north')
         camera=campus.get((region,o['view']))
         if camera:
             eye=camera[:3]
@@ -167,11 +183,16 @@ def check_photo_steps(by):
                 if key=='north-right':
                     front.insert(0,edge['rows'][i][3:5])
                 xyz=np.c_[front,np.full(len(front),z)]
-                projected=photo_pixels(xyz,eye,bearing,pitch,roll=camera[5])
+                projected=visible_line(xyz,eye,bearing,pitch,camera[5])
                 err=sh.distance(sh.points(p),sh.LineString(projected))
                 limit=14 if key=='school-pass' else 11
                 if key=='gym-steps':
                     limit=17 if o['view'].startswith('N069') else 5
+                if key=='gate':
+                    limit=17 if i<9 else 13
+                    if i>=15 and o['view'].startswith(('N064','N066')):
+                        limit=6
+                        assert np.median(err)<3,(key,i,o['view'],name,err)
                 assert max(err)<limit,(key,i,o['view'],name,err)
                 if (key=='north-steps' and name=='upper_px') or o['view'].startswith('N129'):
                     assert np.median(err)<4.5,(key,i,o['view'],name,err)
@@ -1050,27 +1071,41 @@ def check_fixed_lane(by):
 
 
 def check_gate(by):
-    from locked import constants
     yard=sh.Polygon(by['w680493171-0']['junction'])
     assert yard.contains(sh.LineString([(271.2,205.2),(263,205.7),(265,208.2)]))
     assert yard.contains(sh.LineString([(272,207),(275.9,207.8),(276.1,205.3),(271.2,205.2)]))
     assert not yard.covers(sh.Point(270,210))
     gate=by['gate']
-    levels=constants('shrine_yard',{'TREADS'})['TREADS']
-    assert [r[2] for r in gate['rows'] if r[7]]==[h for _,_,h in levels]
     cuts=np.array(gate['rows'][1:])
-    clear=np.linalg.norm(cuts[:,3:5]-cuts[:,5:7],axis=1)
-    threshold=np.flatnonzero((cuts[:,2]==24.62)&(cuts[:,7]==1))[0]
-    assert np.allclose(clear[threshold-1:threshold+1],2.64,atol=.003)
-    assert clear[threshold-4]>6 and clear[threshold+3]>5.59
-    # In the gate frame check both stone feet at the level of the
-    # walking surface, including the diagonal approach between cuts.
-    arc=np.vstack((cuts[:,3:5],cuts[::-1,5:7]))
-    local=sh.Polygon((arc-[274.202,195.8375])@np.array([[.9375,-.3481],[.3481,.9375]]))
+    idx=np.flatnonzero(cuts[:,7])
+    assert len(idx)==gate['steps']==11
+    dz=np.diff(cuts[:,2],prepend=cuts[0,2])[idx]
+    assert np.allclose(dz[:5],[.157,.137,.091,.203,-.188],atol=.001)
+    assert np.all((dz[5:]>.11)&(dz[5:]<.18))
+    assert np.allclose(cuts[[0,-1],2],[24.14,25.37])
+    frame=np.array([[.9375,-.3481],[.3481,.9375]])
+    left=(cuts[:,3:5]-[274.202,195.8375])@frame
+    right=(cuts[:,5:7]-[274.202,195.8375])@frame
+    assert np.allclose((right-left)[idx[:3],0],[4.803,5.790,4.661],atol=.003)
+    assert np.min(right[:,0]-left[:,0])>2.30
+    # N066 (outer) and N063 (inner) show the lip projecting on both sides.
+    # Check the usable strip at the measured pier feet, not the older gate axis.
+    local=sh.Polygon(np.vstack((left,right[::-1])))
+    assert local.is_valid
+    for x0,x1,b in [(-2.08,-1.22,-.27),(1.59,2.16,-.40)]:
+        assert local.disjoint(sh.box(x0,b,x1,1.31))
     for side in (-1,1):
-        x0,x1=sorted((side*1.49,side*2.20))
-        assert local.disjoint(sh.box(x0,-.79,x1,.79))
-        assert local.contains(sh.Point(2.36*side,1.42).buffer(.20))
+        assert local.contains(sh.Point(2.36*side,1.84).buffer(.20))
+    # Sideways flares are not tread depth. Intersect successive lips
+    # along fixed tracks inside the opening, skipping the cap corners.
+    runs=np.genfromtxt(Path(__file__).with_name('gate_runs.csv'),skip_header=1,
+                       delimiter=',',usecols=(0,1,2,3,4))
+    assert np.array_equal(runs[:,:2],np.column_stack((idx[:-1],idx[1:]))+1)
+    for k,offset in enumerate((-.85,0,.85)):
+        t=(offset-left[idx,0])/(right[idx,0]-left[idx,0])
+        depth=np.diff(left[idx,1]+t*(right[idx,1]-left[idx,1]))
+        assert np.allclose(runs[:,2+k],depth,atol=.00051)
+        assert depth.min()>.20 and .25<depth[3]<.37
     assert by['court']['nodes'][0]==gate['nodes'][0]==by['court-s']['nodes'][0]
     for link,stairs in [('door-foot','east-door'),('court','gym-steps'),('court-s','school-stair'),('w680493171-0','gate')]:
         end=by[stairs]['rows'][-1]

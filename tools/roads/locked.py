@@ -202,16 +202,8 @@ def fixed(g):
     for p,d in [(rows[0],-.15),(rows[-1],.15)]:
         for k in [0,3,5]:p[k:k+2]=np.array(p[k:k+2])+d*up
     add('school-stair',rows,'계단','school_front.py')
-    gate=constants('shrine_yard',{'GATE','TREADS'})
-    axis=np.array([.9375,.3481])
-    def tread(t,z,step):
-        p=gate['GATE']+t*up
-        return [*p,z,*(p-axis*2.95),*(p+axis*2.95),step,0]
-    rows=[tread(-2,24.14,0)]
-    for a,b,z in gate['TREADS']:
-        rows.append(tread(a,z,1))
-    rows.append(tread(7.35,25.37,0))
-    add('gate',rows,'계단','shrine_yard.py')
+    from precinct import gate_profile
+    add('gate',gate_profile(),'계단','field: N069/066/064/063 stone gate / sill return and inner six, ties estimated')
 
 def upper_lane(g, foot):
     """Replace the OSM chord through B2505 with the surveyed frontage."""

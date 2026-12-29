@@ -3,33 +3,46 @@ import numpy as np
 from field import section
 
 
+def gate_profile():
+    """N069, N066, N064, N063. Gate-local endpoints (across, inward)."""
+    # Preserve the ties to the lower yard and the upper fork. Front slabs
+    # overhang one another. At the piers only the central gap continues.
+    origin=np.array([274.202,195.8375])
+    basis=np.array([[.9375,.3481],[-.3481,.9375]])
+    def cut(a,b,c,d,z,step=0):
+        return section(origin+[a,b]@basis,origin+[c,d]@basis,z,step)
+    rows=[
+        cut(-3.01,-2,3.01,-2,24.14),
+        cut(-2.365,-1.401,2.438,-1.530,24.297,1),
+        cut(-2.374,-1.219,2.456,-1.258,24.297),
+        cut(-3.148,-1.176,2.642,-1.198,24.434,1),
+        cut(-3.108,-.554,2.629,-.606,24.434),
+        cut(-2.288,-.457,2.373,-.510,24.525,1),
+        cut(-1.21,-.358,1.51,-.437,24.525),
+        cut(-1.17,-.189,1.46,-.211,24.525),
+        # Raised sill, with a separate rear face visible from inside.
+        cut(-1.207,.992,1.317,.972,24.728,1),
+        cut(-1.193,1.228,1.118,1.350,24.540,1),
+        cut(-1.19,1.399,1.30,1.462,24.540),
+        cut(-2.71,1.468,2.73,1.515,24.540),
+        cut(-2.89,1.608,2.88,1.640,24.540),
+        # The four centimetres of fall belong to the court grade.
+        cut(-2.90,3.85,3.06,3.75,24.500),
+        cut(-2.906,3.984,3.072,3.878,24.655,1),
+        cut(-2.883,4.198,3.085,4.144,24.810,1),
+        cut(-2.860,4.417,3.107,4.392,24.971,1),
+        cut(-2.836,4.664,3.141,4.628,25.118,1),
+        cut(-2.808,4.912,3.182,4.873,25.246,1),
+        cut(-2.785,5.109,3.228,5.119,25.370,1),
+        cut(-2.80,7.35,2.80,7.35,25.37)]
+    for r,b in [(rows[0],-2),(rows[-1],7.35)]:
+        r[:2]=origin+b*basis[1]
+    return rows
+
+
 def precinct(g):
     by={e['id']:e for e in g.edges}
     gate=by['gate']
-    # Keep the surveyed flight axis, lip stations and levels. Match the
-    # change in slab span at the inner threshold in ShrineYard.steps_up.
-    for r in gate['rows']:
-        half=3.01 if r[2]<=24.54 else 2.8
-        across=np.array([.9375,.3481])*half
-        r[3:7]=np.round([*(r[:2]-across),*(r[:2]+across)],3).tolist()
-    # N044 and N066: the slabs continue under the piers. Only the
-    # central opening is walkable. Retain the full lip on the third rise.
-    def opening_cut(b,half,z):
-        c=np.array([274.202,195.8375])+b*np.array([-.3481,.9375])
-        v=half*np.array([.9375,.3481])
-        return section(c-v,c+v,z)
-    throat=next(i for i,r in enumerate(gate['rows']) if r[2]==24.62)
-    gate['rows'][throat][3:7]=opening_cut(1,1.32,24.62)[3:7]
-    # At tread level the stone depth is about .79 m on each
-    # side of the gate axis. Clear the front corners before entering
-    # the throat. The paving opens immediately behind the inner lip
-    # (N063 h135/225), without a metre-long diagonal cut.
-    gate['rows'][throat:throat+1]=[
-        opening_cut(-.87,2.80,24.54),opening_cut(-.81,1.45,24.54),
-        opening_cut(-.54,1.32,24.54),gate['rows'][throat],
-        opening_cut(1.08,1.47,24.62),opening_cut(1.13,2.67,24.62),
-        opening_cut(1.22,2.80,24.62)]
-    gate['source']='field: shrine_yard.TREADS + inner clearance / N044,063,064,066 estimated returns'
     gate['estimated']=True
     # Approaching from the landing, sand opens on the left. The bed
     # north of the slab junction is not a path to the north wall.
