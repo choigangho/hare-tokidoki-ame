@@ -1,10 +1,10 @@
 extends SceneTree
 # 자판을 실제로 눌러 가게에 걸어 들어갔다가 되돌아 나온다. python3 tools/pixel/shoot.py walk 가게이름
 # 가게 파일의 const WALK := [Vector2(세계 x, z), …] 를 차례로 밟는다. 첫 점은 거리, 마지막 점은 다시 거리.
-func key(down: bool) -> void:
+func key(down: bool,code := KEY_W) -> void:
 	var e := InputEventKey.new()
-	e.physical_keycode = KEY_W
-	e.keycode = KEY_W
+	e.physical_keycode = code
+	e.keycode = code
 	e.pressed = down
 	Input.parse_input_event(e)
 
@@ -42,6 +42,8 @@ func hills(town: Control) -> int:
 		if Array(OS.get_cmdline_user_args()).any(func(a: String) -> bool: return a in ways) and title not in OS.get_cmdline_user_args():
 			continue
 		for turned: bool in [false,true]:
+			if ("go" if turned else "back") in OS.get_cmdline_user_args():      # go 나 back 을 붙이면 한쪽으로만
+				continue
 			var way: Array = ways[title].duplicate()
 			if turned:
 				way.reverse()
@@ -51,6 +53,8 @@ func hills(town: Control) -> int:
 # 골목, 육교, 마당(Lanes.gd 의 ROUTES)
 func alleys(town: Control,list: Array,quiet := false) -> int:
 	var bad := 0
+	if quiet:      # 먼 길은 뛰어서
+		key(true,KEY_SHIFT)
 	for route: Array in list:
 		town.eye.position = Vector3(route[1].x,1.6+route[0],route[1].y)
 		for to: Vector2 in route.slice(2):
@@ -59,7 +63,7 @@ func alleys(town: Control,list: Array,quiet := false) -> int:
 			key(true)
 			while stuck<90:
 				var d := to-Vector2(town.eye.position.x,town.eye.position.z)
-				if d.length()<.12:
+				if d.length()<(.35 if quiet else .12):
 					break
 				town.turn = Vector2(atan2(-d.x,-d.y),0.)
 				var was: Vector3 = town.eye.position
@@ -82,12 +86,12 @@ func _init() -> void:
 		if title.begins_with("--"):
 			continue
 		if title=="lanes":
-			bad += await alleys(town,town.lanes.ROUTES)
+			bad += await alleys(town,town.lanes.routes())
 			continue
 		if title=="village":
 			bad += await hills(town)
 			continue
-		if title in ["up","west","east","sea"]:      # village 뒤에 붙여 그 길만
+		if title in ["up","west","east","sea","go","back"]:      # village 뒤에 붙여 그 길만
 			continue
 		var shop = town.shop_of(title)
 		var way: Array = shop.get_script().get_script_constant_map().get("WALK",[]) if shop else []

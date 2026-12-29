@@ -11,6 +11,7 @@ const TILES := ["hu_tile","hu_tile","hu_tile","hu_seam","hu_tile","hu_seamr","hu
 const BIG := 330.      # 이보다 넓은 덩어리는 학교나 창고 같은 콘크리트 건물로 본다(m²)
 const SEA := -3.03
 const ROAD := .125
+var reach := 1300. if "--clear" in OS.get_cmdline_user_args() else 420.      # 하늘에서 찍을 때는 먼 공기를 걷는다
 var town: Control
 var hull: RefCounted
 var homes := {}      # 이름 → 그 집의 노드
@@ -60,6 +61,7 @@ func coat(k: int) -> ShaderMaterial:
 	var c: Array = COATS[0 if k==100 else k]
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://pixel/land.gdshader")
+	mat.set_shader_parameter("reach",reach)
 	for i in 2:
 		var im: Image = town.raw(c[i])
 		mat.set_shader_parameter("dots_side" if i else "dots",Vector2(im.get_size()))
@@ -144,7 +146,7 @@ func home(spec: Dictionary) -> void:
 func airy(mat: Material) -> Material:
 	if mat not in outside:
 		var other: ShaderMaterial = mat.duplicate()
-		other.set_shader_parameter("reach",420.)
+		other.set_shader_parameter("reach",reach)
 		other.set_shader_parameter("open_sky",3.5)
 		town.extra.append(other)
 		outside[mat] = other
@@ -258,7 +260,7 @@ func trees() -> void:
 		piles[key].append(k)
 	for key: Vector3i in piles:
 		var title: String = ART[key.x]
-		town.skin(title,"tree")
+		town.skin(title,"tree").set_shader_parameter("reach",reach)
 		var s: Vector2 = town.extent(title)
 		var tool := SurfaceTool.new()
 		tool.begin(Mesh.PRIMITIVE_TRIANGLES)

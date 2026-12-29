@@ -45,7 +45,7 @@ def main():
     p.add_argument("what", choices=("still", "film", "walk")); p.add_argument("args", nargs="+"); p.add_argument("--res"); p.add_argument("--jobs", type=int, default=3); p.add_argument("--again", action="store_true", help="찍다 만 영상의 빠진 뒷부분만 이어 찍는다")
     o, extra = p.parse_known_intermixed_args()
     if o.what == "walk":
-        return subprocess.run([godot(), "--headless", "--fixed-fps", "60", "--path", str(GAME), "--script", str(ROOT / "tools/pixel/walk.gd"), "--", *o.args], timeout=600).returncode
+        return subprocess.run([godot(), "--headless", "--fixed-fps", "20" if "village" in o.args else "60", "--path", str(GAME), "--script", str(ROOT / "tools/pixel/walk.gd"), "--", *o.args, *extra], timeout=600).returncode
     out = Path(o.args[0]).resolve(); out.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(o.jobs) as pool:
         if o.what == "still": said = list(pool.map(lambda v: game(["--shots", str(out), v, *extra], o.res or "960x540", 240), o.args[1:]))

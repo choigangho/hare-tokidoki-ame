@@ -626,7 +626,7 @@ func stand(p: Vector3) -> float:
 # ---- 움직임
 func tick(delta: float,at: Vector3) -> void:
 	var p := to_local(at)
-	near = absf(p.x)<24. and p.z<14.
+	near = town.in_sight(p)
 	visible = near
 	if not near:
 		glass_view.render_target_update_mode = SubViewport.UPDATE_DISABLED

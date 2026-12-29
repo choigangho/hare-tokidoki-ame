@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 from scipy import ndimage as ndi
 from shapely import contains_xy, make_valid
+from shapely.affinity import rotate
 from shapely.geometry import MultiPolygon, Point, Polygon, box
 from shapely.ops import unary_union
 
@@ -22,8 +23,8 @@ LOOSE = ("Cat", "Bird", "Kite", "Plant", "Glory", "Garden.", "Grove", "Flower", 
 KINDS = ["grass", "tar", "slab", "stone", "conc", "ballast"]      # 땅의 재료. Village.gd 의 COATS 와 차례가 같다
 
 # 도트 상점가가 스스로 짓는 땅(x0, z0, x1, z1). 여기의 본편 땅과 집은 뺀다
-FLOOR = [(-34., -10., 57., 16.), (-34., 15.9, -6., 31.6), (27., -15.3, 30., -9.9), (45.4, -15.3, 48.5, -9.9)]
-SHOPS = unary_union([box(-29., -15.4, 57.2, 16.2), box(-28., 14., -9., 33.), box(-37.2, 4.4, -28., 13.6), box(-22., -43., -6., -27.)])
+FLOOR = [(-34., -10., 57., 16.), (-33., 15.9, -9., 50.4)]
+SHOPS = unary_union([box(-29., -15.4, 57.2, 16.2), rotate(box(-26.8, 14., -10.4, 50.4), 8.28, origin=(-18.6, 18.4)), box(-37.2, 4.4, -28., 13.6), box(-22., -43., -6., -27.)])
 # 마을 땅을 상점가 바닥(0)에 맞춰 눕히는 자리와 풀어 주는 너비
 LEVEL = (-29., -10., 57., 14.); EASE = 5.3
 
@@ -231,7 +232,8 @@ def routes(grid):
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components, dijkstra
     g = np.where(grid > -32768, grid / 100., np.nan)[::2, ::2]; h, w = g.shape; ix = np.arange(h * w).reshape(h, w); e = [(ix[a][k], ix[b][k]) for a, b in ((np.s_[:, :-1], np.s_[:, 1:]), (np.s_[:-1], np.s_[1:])) for k in [abs(g[a] - g[b]) < .33]]
-    i, j = (np.concatenate(v) for v in zip(*e)); room = ndi.distance_transform_edt(np.isfinite(g)).ravel() / 4; m = coo_matrix((1 + 3 / (np.minimum(room[i], room[j]) + .05), (i, j)), (h * w,) * 2).tocsr(); tag = connected_components(m, False)[1]; main_ = np.bincount(tag[np.isfinite(g.ravel())]).argmax(); ok = np.nonzero((tag == main_) & (room > .4))[0]; oy, ox = np.unravel_index(ok, (h, w)); oy, ox = oy / 4 - 300, ox / 4 - 330
+    i, j = (np.concatenate(v) for v in zip(*e)); drop = np.isfinite(g) & ((ndi.maximum_filter(np.nan_to_num(g, nan=-99), 3) - g > .45) | (g - ndi.minimum_filter(np.nan_to_num(g, nan=99), 3) > .45)); room = ndi.distance_transform_edt(np.isfinite(g) & ~drop).ravel() / 4      # 계단 옆의 낭떠러지에서도 떨어져 걷는다
+    m = coo_matrix((1 + 3 / (np.minimum(room[i], room[j]) + .05), (i, j)), (h * w,) * 2).tocsr(); tag = connected_components(m, False)[1]; main_ = np.bincount(tag[np.isfinite(g.ravel())]).argmax(); ok = np.nonzero((tag == main_) & (room > .4))[0]; oy, ox = np.unravel_index(ok, (h, w)); oy, ox = oy / 4 - 300, ox / 4 - 330
     at = lambda x, z: ok[np.argmin(np.hypot(ox - x, oy - z))]; out = {}; print("이어진 길", round(100 * (tag == main_).sum() / np.isfinite(g).sum(), 1), "%")
     for name, stops in ROUTES.items():
         way = []
