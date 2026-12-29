@@ -5,7 +5,7 @@ from PIL import Image
 from brush import ART, Canvas, HUSH, STEP
 from ramen import T
 
-for n, how in (("ar_pave", (.12, .98, .95)), ("ar_glass", (.3, .75, .95)), ("ar_corr", (.35, .7, .9)), ("ar_slat", (.35, .7, .9)), ("ar_beam", (.35, .8, .9)), ("ar_band", (.35, .8, .9)), ("ar_bell", (.3, .82, .95)), ("ar_outer", (.4, .75, .9))): HUSH[n] = how
+for n, how in (("ar_pave", (.12, .98, .95)), ("ar_glass", (.3, .75, .95)), ("ar_corr", (.35, .7, .9)), ("ar_slat", (.35, .7, .9)), ("ar_beam", (.35, .8, .9)), ("ar_web", (.35, .8, .9)), ("ar_wing", (.35, .8, .9)), ("ar_clear", (.3, .75, .95)), ("ar_band", (.35, .8, .9)), ("ar_bell", (.3, .82, .95)), ("ar_outer", (.4, .75, .9))): HUSH[n] = how
 
 
 def draw():
@@ -30,6 +30,19 @@ def draw():
     c.rect(0, 0, 118, .7, "w4"); c.rect(0, .7, 118, .6, "s6"); c.rect(0, 9, 118, 4, "w5"); c.rect(0, 8.6, 118, T, "s6"); c.specks(0, 1, 118, 11, 60, -1, 2)
     for _ in range(14): x = d.uniform(0, 112); w = d.uniform(1, 7); c.rect(x, .4, w, .6, d.choice(["o1", "o2", "r2"])); c.rect(x + w * .4, 1, .6, d.uniform(1, 4), "o2")
     c.g[:] = 12; c.save("ar_beam", .5)
+    c = Canvas(118, 9, "w6", 7813); d = c.d      # H형강의 웹: 위 날개 밑의 그늘, 아래 날개에 앉은 먼지와 녹물
+    c.rect(0, 0, 118, 1.3, "w4"); c.rect(0, 1.3, 118, .7, "w5"); c.rect(0, 7.6, 118, 1.4, "w5"); c.specks(0, 2, 118, 6, 44, -1, 2)
+    for _ in range(9): x = d.uniform(0, 112); w = d.uniform(1, 6); c.rect(x, 8.2, w, .6, d.choice(["o1", "o2", "r2"])); c.rect(x + w * .4, 5.6, .6, d.uniform(1, 2.6), "w4")
+    c.g[:] = 12; c.save("ar_web", .5)
+    c = Canvas(118, 4, "w5", 7814); c.rect(0, 0, 118, .5, "w6"); c.rect(0, 1.8, 118, .5, "w4"); c.rect(0, 3.5, 118, .5, "w6"); c.g[:] = 6; c.save("ar_wing", .5)      # 날개의 밑면은 늘 그늘
+    c = Canvas(118, 116, "s6", 7815); d = c.d      # 낮은 집 위의 새 투명판. 밝고 골이 옅다
+    for i in range(4):
+        x = i * 29.5; k, g = d.choice([("s6", 128), ("b5", 120), ("s6", 112), ("s5", 104)]); c.rect(x, 0, 29.5, 116, k, g)
+        for n in np.arange(0, 29.4, 1.5): c.rect(x + n, 0, T, 116, "s5", g - 22)
+        c.rect(x, 0, .7, 116, "s4", 60); c.rect(x, 57, 29.5, .6, "s4", 60)
+        for _ in range(5): c.shift(x + d.uniform(1, 26), d.uniform(0, 40), d.uniform(.8, 2.4), d.uniform(20, 60), -1)
+        for _ in range(26): c.rect(x + d.uniform(0, 28), 115 - abs(d.gauss(0, 9)), d.uniform(.6, 3), d.uniform(.4, 1.2), d.choice(["w4", "s3", "t3"]), 24)
+    c.save("ar_clear", .6)
     c = Canvas(64, 13, "w6", 7805); d = c.d      # 유리 자리를 두른 골진 띠
     for x in np.arange(0, 64, 1.6): c.rect(x, 0, .5, 13, "w5"); c.rect(x + .5, 0, T, 13, "s6")
     c.rect(0, 0, 64, .8, "s6"); c.rect(0, 12, 64, 1, "s4"); c.drips(0, 1, 64, 18, 8); c.g[:] = 10; c.save("ar_band", .5)

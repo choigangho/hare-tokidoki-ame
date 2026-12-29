@@ -7,16 +7,18 @@ const OPEN_ := 1.80      # 천창의 반 너비
 const LIP := 7.46        # 휜 천장이 끝나고 띠가 서는 높이
 const RIM_ := 8.16       # 유리의 처마
 const RIDGE_ := .66      # 유리가 솟은 높이(물매 20도)
-const DEEP := .31        # 보의 춤
+const DEEP := .37        # 유리에서 보 밑면까지
 const STEP_ := .925
 const SHEEN := .34       # 바닥이 비치는 세기. 0이면 비치지 않는다(2026-12-29 22:53 사용자: 살짝만, 젖은 느낌은 말고)
 const LIFT := .46
 const RISERS := [-20.6,-5.8,13.6,31.2,46.0]      # 지붕 높이가 바뀌는 자리
 const FLAGS_ := [["in",-17.6],["mid",3.4],["alley",24.4],["far",44.4]]
 
-# 낮은 집과 골목 위의 덧지붕: 서쪽 끝, 동쪽 끝, 쪽. 원본 거리 사진(N252·N297)대로 처마에서 골판을 세로로 내리고 그 끝에서 뒤로 투명 지붕을 잇는다.
+# 낮은 집과 골목 위의 덧지붕: 서쪽 끝, 동쪽 끝, 쪽, 뒤 끝의 높이. 원본 거리 사진대로 두 가지다.
+# 높이가 0 이면 골목과 모퉁이(N252·N297): 처마에서 골판을 세로로 내리고 그 끝에서 뒤로 투명 지붕을 잇는다.
+# 아니면 줄 가운데 낀 낮은 집(N233): 골판 없이 처마에서 바로 휜 투명 지붕이 그 집 지붕 위로 내려앉는다.
 # 처마만큼 높은 집은 비스듬한 골판(eaves)으로 틈만 덮고, 마당은 비운다
-const LEANS := [[-28.5,-25.0,0],[16.5,35.4,0],[-16.5,-11.7,1],[8.95,14.85,1]]
+const LEANS := [[-28.5,-25.0,0,0.],[16.5,22.45,0,4.75],[22.45,26.95,0,6.0],[26.95,30.05,0,0.],[30.05,35.4,0,4.72],[-16.5,-11.7,1,4.75],[8.95,14.85,1,5.2]]
 func brims(side: int,west: float,east: float) -> Array:
 	var all := []
 	for r: Array in super(side,west,east):
@@ -66,7 +68,9 @@ func build(owner_in: Control,west: float,east: float,north: Array,south: Array) 
 	lanes.wet("ar_pave",Vector3(west+.1,.006,MID-3.69),Vector2(east-west-.2,7.375))      # 지붕 밑은 비를 안 맞아 마른 돌바닥. 닳아서 은은하게만 비친다
 	town.skin("ar_pave").set_shader_parameter("polish",SHEEN)
 	sides(west,east)
-	for k: Array in LEANS: lean_to(k[0],k[1],k[2])
+	for k: Array in LEANS:
+		if k[3]>0.: arch(k[0],k[1],k[2],k[3])
+		else: lean_to(k[0],k[1],k[2])
 	var from := west
 	for r: float in RISERS+[east]:
 		skylight(from,r)
@@ -131,31 +135,44 @@ func skylight(x0: float,x1: float) -> void:
 		beam(x,up)
 		x += STEP_
 
-# 세로로 세운 철판 보: 웹의 두 면, 아래 날개, 유리를 누르는 위 살. 꼭대기 밑은 둥글게 휘어 춤이 깊어진다
+# 세로로 세운 H형강 보(2026-12-29 23:05 사용자). 얇은 웹의 위아래에 넓은 날개가 붙고, 꼭대기 밑은 둥글게 휘어 춤이 깊어진다.
+# 유리는 보에 바로 얹히지 않는다. 보 위에 토막 받침을 놓고 가는 살을 한 줄 더 얹어, 그 사이로 틈이 보인다
+const WEB := .013      # 웹 두께의 반
+const WING := .062     # 날개 너비의 반
+const GAP := .085      # 유리에서 보 윗면까지
 func beam(x: float,up: float) -> void:
-	var ds := [OPEN_,1.2,.66,.42,.2,0.]
+	var ds := [OPEN_-.02,1.2,.66,.42,.2,0.]
 	var low := func(d: float) -> float:
 		if d>=.66: return slope(d)-DEEP
 		return slope(.66)-DEEP+RIDGE_/OPEN_*.66*.5*(1.-(d/.66)*(d/.66))
 	for o: float in [-1.,1.]:
 		for i in ds.size()-1:
-			var a := Vector2(MID+o*ds[i],slope(ds[i])+up-.015)
-			var b := Vector2(MID+o*ds[i+1],slope(ds[i+1])+up-.015)
-			var a2 := Vector2(a.x,low.call(ds[i])+up)
-			var b2 := Vector2(b.x,low.call(ds[i+1])+up)
-			if o>0.:
-				var t := a
-				a = b
-				b = t
-				t = a2
-				a2 = b2
-				b2 = t
-			quad("ar_beam",at(x-.02,a),at(x-.02,b),at(x-.02,b2),at(x-.02,a2))
-			quad("ar_beam",at(x+.02,b),at(x+.02,a),at(x+.02,a2),at(x+.02,b2))
-			quad("ar_beam",at(x-.055,b2),at(x+.055,b2),at(x+.055,a2),at(x-.055,a2))
-			quad("ar_beam",at(x+.055,b2+Vector2(0,.02)),at(x-.055,b2+Vector2(0,.02)),at(x-.055,a2+Vector2(0,.02)),at(x+.055,a2+Vector2(0,.02)))
-		rod(at(x,Vector2(MID+o*OPEN_,slope(OPEN_)+up-.02)),at(x,Vector2(MID,slope(0.)+up-.02)),.05,"ar_beam")
-		town.crate("ar_beam","ar_beam",Vector3(x,slope(1.55)+up-.13,MID+o*1.55),.16,0.,true,Vector2(.07,.06))
+			var near: float = ds[i] if o<0. else ds[i+1]
+			var far: float = ds[i+1] if o<0. else ds[i]
+			var a := Vector2(MID+o*near,slope(near)+up-GAP)
+			var b := Vector2(MID+o*far,slope(far)+up-GAP)
+			var a2 := Vector2(a.x,low.call(near)+up)
+			var b2 := Vector2(b.x,low.call(far)+up)
+			quad("ar_web",at(x-WEB,a),at(x-WEB,b),at(x-WEB,b2),at(x-WEB,a2))
+			quad("ar_web",at(x+WEB,b),at(x+WEB,a),at(x+WEB,a2),at(x+WEB,b2))
+			wing(x,a,b)
+			wing(x,a2+Vector2(0,.02),b2+Vector2(0,.02))
+		rod(at(x,Vector2(MID+o*OPEN_,slope(OPEN_)+up-.02)),at(x,Vector2(MID,slope(0.)+up-.02)),.04,"ar_beam")
+		for d: float in [1.62,.95,.16]:      # 토막 받침
+			town.crate("ar_beam","ar_beam",Vector3(x,slope(d)+up-GAP-.01,MID+o*d),.07,0.,true,Vector2(.10,.07))
+	# 용마루 이음판: 웹 양쪽에서 날개 끝까지
+	for o: float in [-1.,1.]:
+		var top := Vector2(MID+o*.012,slope(0.)+up-GAP)
+		var foot := Vector2(top.x,low.call(0.)+up)
+		quad("ar_beam",at(x-o*WING,top),at(x+o*WING,top),at(x+o*WING,foot),at(x-o*WING,foot))
+
+# 날개 한 장. a·b 는 윗면의 두 끝(b 의 z 가 크다)
+func wing(x: float,a: Vector2,b: Vector2) -> void:
+	var t := Vector2(0,.02)
+	quad("ar_beam",at(x-WING,a),at(x-WING,b),at(x+WING,b),at(x+WING,a))
+	quad("ar_wing",at(x+WING,b-t),at(x+WING,a-t),at(x-WING,a-t),at(x-WING,b-t))
+	quad("ar_beam",at(x-WING,a),at(x-WING,b),at(x-WING,b-t),at(x-WING,a-t))
+	quad("ar_beam",at(x+WING,b),at(x+WING,a),at(x+WING,a-t),at(x+WING,b-t))
 
 # 지붕 높이가 바뀌는 자리: 누운 골판, 세 기둥과 세모 덧판
 func riser(x: float) -> void:
@@ -192,7 +209,7 @@ func cone(title: String,p: Vector3,r0: float,r1: float,high: float) -> void:
 func fittings(west: float,east: float) -> void:
 	var from := west
 	for r: float in RISERS+[east]:
-		var y := slope(0.)+lift((from+r)*.5)-.50
+		var y := slope(0.)+lift((from+r)*.5)-.54
 		for z: float in [-.09,.09]: rod(Vector3(from,y,MID+z),Vector3(r,y,MID+z),.032,"mo_foot")
 		for k: Array in [[-.03,.05],[.04,.04]]: rod(Vector3(from,y+k[1],MID+k[0]),Vector3(r,y+k[1]-.01,MID+k[0]),.026,"mo_foot")
 		var x := from+.3
@@ -203,7 +220,7 @@ func fittings(west: float,east: float) -> void:
 	var x := west+2.2
 	var n := 0
 	while x<east-1.:
-		var y := slope(0.)+lift(x)-.52
+		var y := slope(0.)+lift(x)-.56
 		var p := Vector3(x,y,MID)
 		rod(p,p-Vector3(0,.13,0),.03,"mo_foot")
 		town.crate("mo_steel","mo_foot",p-Vector3(0,.12,0),.07,0.,true,Vector2(.05,.07))
@@ -230,7 +247,7 @@ func fittings(west: float,east: float) -> void:
 	for s: float in [-1.,1.]:
 		town.face("clock",Vector3(cx+s*.05,5.62+c.y,MID+s*c.x*.5),Vector3(0,0,-s),Vector3.DOWN,c)
 	for k: Array in [[-9.0,-1.4],[22.1,.7],[38.4,1.1]]:      # 보 위의 새 둥지
-		town.loose("ar_nest",Vector3(k[0],slope(k[1])+lift(k[0])-.27,MID+k[1]))
+		town.loose("ar_nest",Vector3(k[0],slope(k[1])+lift(k[0])-DEEP+.03,MID+k[1]))
 
 func speaker(x: float,z: float) -> void:
 	var top := slope(z)+lift(x)-.1
@@ -238,6 +255,23 @@ func speaker(x: float,z: float) -> void:
 	town.crate("ar_speaker","ar_side",Vector3(x,6.26,MID+z),.26,PI*.5,true)
 	for q: float in [-.18,.18]: rod(Vector3(x,6.64,MID+z),Vector3(x,6.60,MID+z+q),.02,"mo_foot")
 	rod(Vector3(x+.03,top,MID+z+.03),Vector3(x+.06,6.6,MID+z+.05),.014,"mo_foot")
+
+# 낮은 집 위의 휜 투명 지붕. 가는 살 두 가닥씩이 처마에서 내려오고, 긴 살은 가운데 하나뿐이라 훤하다
+func arch(x0: float,x1: float,side: int,foot: float) -> void:
+	var o := out_of(side)
+	var all := []
+	for i in 7:
+		var t := i/6.
+		all.append(Vector2(MID+o*(HALF+.12+3.0*t),lerpf(7.0,foot,t*.45+t*t*.55)))
+	for i in 6:
+		strip("ar_clear",x0,x1,all[i],all[i+1],i*.6)
+		strip("ar_outer",x0,x1,all[i]+Vector2(0,.05),all[i+1]+Vector2(0,.05),i*.6)
+	for i: int in [0,3,6]: rod(at(x0,all[i]),at(x1,all[i]),.05,"mo_foot")
+	var n := maxi(1,roundi((x1-x0)/1.7))
+	for i in n+1:
+		var x := lerpf(x0+.03,x1-.03,float(i)/n)
+		for q: float in ([-.09,.09] if i>0 and i<n else [0.]):
+			for k in 6: rod(at(x+q,all[k]-Vector2(0,.03)),at(x+q,all[k+1]-Vector2(0,.03)),.026,"mo_foot")
 
 func lean_to(x0: float,x1: float,side: int) -> void:
 	var o := out_of(side)
