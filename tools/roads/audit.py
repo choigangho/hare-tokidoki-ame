@@ -163,6 +163,16 @@ def check_terrace_banks(by,campus):
     check_banks('strip_banks.csv','strip',banks,campus,315,8)
 
 
+def mesh_banks(e):
+    r=np.array(e['rows'],float)
+    i,j=e['paved_strip']['first'],e['paved_strip']['last']+1
+    t=nose_rows(e)[i:j]
+    return dict(n=r[1:-1,[5,6,2]],s=r[1:-1,[3,4,2]],
+                left=np.c_[r[i:j,5:7],r[i-1:j-1,2]],
+                join=np.c_[t[:,5:7],r[i-1:j-1,2]],
+                stairs_house=np.c_[t[:,3:5],r[i-1:j-1,2]])
+
+
 def turn_banks(by):
     def bank(edge,col):
         return np.array(by[edge]['rows'])[1:-1,[col,col+1,2]]
@@ -186,6 +196,7 @@ def check_house_bend(by,campus):
     banks=dict(n=road[:,[3,4,2]],s=road[:,[5,6,2]],
                top=np.c_[line,z+dz[1:-1]],foot=np.c_[line,np.full(len(line),z)])
     check_banks('house_bend.csv','house-bend',banks,campus,263,9)
+    check_banks('mesh_banks.csv','mesh59',mesh_banks(by['LN059']),campus,417,6)
     check_banks('turn_banks.csv','turn85',turn_banks(by),campus,160,10)
 
 
@@ -434,7 +445,7 @@ def check_photo_steps(by):
                 'LN062:gate':'gate-lane','LN073:2':'slope131',
                 'N097-wall':'strip','LN048':'strip',
                 'LN090':'turn85','N085-turn':'turn85',
-                'railpass:n':'bore','railpass:s':'bore',
+                'LN059':'mesh59','railpass:n':'bore','railpass:s':'bore',
                 'LN017:0':'pass17','LN017:1':'pass17','railpass:yard':'pass17',
                 'upper-east':'terrace','LN073:0':'rail-step','LN073:1':'rail-step'}.get(key,'north')
         camera=campus.get((region,o['view']))
@@ -468,6 +479,8 @@ def check_photo_steps(by):
                     limit=7 if o in observations else (20 if i==2 else 13)
                 if region=='turn85':
                     limit=(7 if name=='upper_px' else 9) if o in observations else 13
+                if region=='mesh59':
+                    limit=7 if o in observations else 16
                 if region=='bore':
                     limit=(7 if name=='upper_px' else 13) if o in observations else 15
                     if '대응 보류' in o['note']:

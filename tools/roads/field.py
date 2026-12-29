@@ -1577,49 +1577,74 @@ def gym_alley(edges):
     tile=by['tile-s']['rows'][-4:]+by['tile-n']['rows'][1:2]
     rim=[[*p[5:7],p[2]] for p in tile]+[[243.97,153.27,14.61],[243.97,152.03,14.61]]
     assert all(p[0]==243.5 for p in rim[:5])
-    # Downhill order. N139 h045 and N138 h045 show a scored ramp along
-    # the school wall. Two worn bands at the doorway are shallow breaks.
-    upper=[r for r in alley['rows'] if r[0]>=258.5]
-    for r in upper:
-        if r[0]<260:r[2]=round(float(np.interp(r[0],[258.5,260],[17.73,17.91])),3)
-    for x,s,n,z in [(257.82,157.69,158.73,17.63),(257.30,157.40,158.54,17.53),
-                    (256.57,157.03,158.22,17.40),(255.62,156.6,157.82,17.25),
-                    (254.64,156.18,157.4,17.09),(253.75,155.79,157.02,16.96),
-                    (252.6,155.30,156.53,16.83),(251.4,154.78,156.02,16.70),
-                    (250.17,154.27,155.50,16.58),(249.61,154.03,155.27,16.55),
-                    (249.16,153.84,155.08,16.49),(248.72,153.65,154.9,16.44),
-                    (247.6,153.16,154.41,16.42)]:
-        z+=np.interp(x,[247.6,250.17,253.75,256.57],[.20,.19,.10,0])
-        upper.append(section((x+.22,s),(x-.22,n),round(z,3)))
-    # N136 h090/h135: narrow ramp on the north side, steps tight against
-    # the house. The count and run are estimates, not the locked eight steps.
-    front=[(247.26,153.01,154.27),(246.99,152.89,154.15),
-           (246.72,152.77,154.03),(246.45,152.65,153.92),
-           (246.18,152.54,153.81),(245.90,152.43,153.70),
-           (245.62,152.32,153.59),(245.34,152.23,153.49),
-           (245.06,152.15,153.42),(244.76,152.09,153.36),
-           (244.48,152.05,153.32),(244.21,152.03,153.29),
-           (243.97,152.03,153.27)]
-    first=len(upper)+1
-    for i,(x,s,n) in enumerate(front):
-        skew=np.interp(x,[243.97,244.76,245.90,247.26],[0,.065,.17,.22])
-        upper.append(section((x+skew,s),(x-skew,n),14.61,int(i>0)))
-    # At the strip boundary read the twelve noses from top to bottom.
-    # Back-project relative levels, constraining the full rise to 2 m
-    # because camera height and the top two obscured lips are uncertain.
-    uv=np.asarray(upper[-12:])
-    axis=np.radians(86)
-    fraction=.32
-    depth=(fraction*uv[:,3:5]+(1-fraction)*uv[:,5:7]-[241.64,153.15])@[np.sin(axis),np.cos(axis)]
-    image_y=np.array([299,307,319,335,350,370,389,407,435,467,503,544])
-    dz=depth*(320-image_y)/320
-    levels=14.77+(dz-dz[-1])*(16.61-14.77)/(dz[0]-dz[-1])
-    for row,level in zip(upper[-13:-1],levels):row[2]=round(float(level),3)
+    # U goes west along the mesh fence. V follows its uphill normal.
+    # Use the photographed curb toe, not the top of the blockwork or
+    # the slats leaning across the drainage channel. Metres conditional
+    # on the earlier elevation samples and estimated camera height.
+    from scipy.interpolate import PchipInterpolator
+    profile=np.array([
+        # U, southern walking edge, north stone foot, level
+        (-.15,-1.227,.539,17.778),(.53,-1.323,.027,17.80),
+        (1.45,-1.334,-.057,17.85),(2.52,-1.211,-.06,17.89),
+        (3.47,-1.178,-.062,17.91),(4.52,-1.10,-.061,17.93),
+        (5.56,-1.111,-.057,17.94),(6.5,-1.088,-.066,17.95),
+        (7.49,-.949,.039,17.95),(8.47,-.854,.07,17.97),
+        (9.42,-.851,.11,17.99),(10.5,-1.05,.149,18.01),
+        (11.5,-1.177,.133,18.03),(12.52,-1.1,.026,18.05),
+        (13.52,-1.012,.074,18.06),(14.5,-.94,.13,18.06),
+        (15.55,-.937,.157,18.05),(16.5,-.854,.233,18.02),
+        (17.47,-.86,.285,17.98),(18.5,-.895,.294,17.93),
+        (19.5,-.923,.313,17.88),(20.55,-.91,.327,17.84),
+        (21.5,-.835,.342,17.82),(22.5,-.805,.358,17.82),
+        (23.45,-.777,.38,17.85),(24.17,-.811,.39,17.88),
+        (24.58,-1.05,.39,17.89),(24.91,-1.326,.308,17.872),
+        (25.18,-1.478,.124,17.85),(25.47,-1.518,-.369,17.837),
+        (25.76,-1.524,-.54,17.816),(26.32,-1.501,-.452,17.77),
+        (27.3,-1.432,-.275,17.689),(27.94,-1.478,-.43,17.584),
+        (28.5,-1.757,-.723,17.497),(29.05,-2.064,-.918,17.418),
+        (29.56,-2.203,-1.021,17.345),(30.48,-2.229,-1.196,17.24),
+        (31.13,-2.322,-1.273,17.164),(32,-2.469,-1.377,17.07),
+        (32.57,-2.53,-1.296,17.025),(33.06,-2.601,-1.344,16.98),
+        (33.59,-2.733,-1.471,16.941),(34.46,-2.84,-1.628,16.874),
+        (35.44,-2.964,-1.758,16.809),(36.03,-3.023,-1.811,16.769),
+        (36.52,-3.061,-1.823,16.747),(37.47,-3.204,-1.896,16.691),
+        (38.58,-3.369,-1.967,16.667),(39.19,-3.399,-1.992,16.661)])
+    line=PchipInterpolator(profile[:,0],profile[:,1:],axis=0)
+    def xy(u,v):
+        return [284.26-.963*u-.2696*v,166.64-.2696*u+.963*v]
+    upper=[]
+    for a,b in zip(profile[:-1,0],profile[1:,0]):
+        for u in np.linspace(a,b,int(np.ceil((b-a)/.41)),endpoint=False):
+            s,n,z=line(u)
+            upper.append(section(xy(u,s),xy(u,n),z))
+    u,s,n,z=profile[-1]
+    upper.append(section(xy(u,s),xy(u,n),z))
+    # N136, ascending. The seam of the ramp and the stair is not at
+    # a fixed fraction of the slab. Keep both corners on the tile lip.
+    steps=[
+        (243.97,152.03,243.97,153.27,14.784,.299),
+        (244.362,152.003,244.179,153.385,14.945,.2992),
+        (244.657,151.969,244.378,153.467,15.102,.2889),
+        (244.93,152.042,244.65,153.554,15.273,.2946),
+        (245.21,152.128,244.926,153.627,15.453,.3016),
+        (245.47,152.212,245.192,153.68,15.592,.307),
+        (245.725,152.311,245.455,153.745,15.77,.3127),
+        (246.,152.414,245.72,153.821,15.976,.317),
+        (246.262,152.542,245.986,153.882,16.163,.3295),
+        (246.538,152.603,246.253,153.944,16.376,.327),
+        (246.807,152.654,246.521,154.002,16.523,.3207),
+        (247.076,152.708,246.789,154.059,16.661,.3171)]
+    first=len(upper)
+    fractions=[steps[-1][-1]]
+    for j in range(len(steps)-1,-1,-1):
+        x,y,u,v,_,f=steps[j]
+        upper.append(section((x,y),(u,v),steps[j-1][4] if j else 14.61,1))
+        fractions.append(f)
     last=len(upper)-1
     upper.append(section((243.4,152.35),(243.4,152.99),14.61))
-    replace(alley,upper,'N136 h090/135 / N139 / N138 / GSI 2221, lower risers estimated')
+    replace(alley,upper,'N117-N136 curb and 12 lips, ends behind fence and blur estimated')
     alley.update(shared_end=True,paving=rim,paving_center=[243.71,152.65,14.61],paving_sides=[4,6],
-                 paved_strip=dict(first=first,last=last,side='right',fraction=fraction))
+                 paved_strip=dict(first=first,last=last,side='right',fractions=fractions))
     for tag in ('rounded_corners','measured_sections','survey_sections'):alley.pop(tag,None)
 
 

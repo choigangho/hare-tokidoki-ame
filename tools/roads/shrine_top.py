@@ -80,10 +80,9 @@ def fit(g,nodes):
     # the landing so the uphill route does not detour into the alley.
     relocate(g,nodes,lane['nodes'][0],[286.76,168.04,17.731])
     join=junction(g,nodes[lane['nodes'][0]],ring,
-                  'N117 N119 / GSI 2221 / N136 lower risers estimated')
+                  'N117–132 wall foot / N138–139 descent / N136 twelve lips, ends estimated')
     original_count=len(lane['rows'])
-    tail=lane['rows'][12:]
-    join(lane,0,[section((284.87,165.94),(283.69,167.60),17.774)]+tail,lane['nodes'][1])
+    join(lane,0,lane['rows'],lane['nodes'][1])
     strip=lane['paved_strip']
     for limit in ('first','last'):
         strip[limit]+=len(lane['rows'])-original_count
