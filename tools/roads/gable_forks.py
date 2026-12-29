@@ -84,20 +84,28 @@ def fit(g,nodes):
         (311.951,187.958,313.561,188.639,19.535),
         (311.612,188.548,313.364,189.097,19.658)])
     north(lane,0,approach,fence)
-    rows=road['rows'][:21]
-    # Paired views of the stone base, fence and inner lip of the drain.
-    # Return to the previous frontage before the N104 doorstep.
+    # N097 to N108. Run from the last stair to the toe of the
+    # entrance by the planters, then follow the gutter at the wall.
+    rows=road['rows'][:10]
     drains=[None]*len(rows)
     for a,b,n,d,z in [
-        (47.50,.140,3.196,2.772,14.712),(47.05,.023,2.933,2.519,14.745),
-        (46.61,-.030,2.781,2.398,14.779),(46.15,-.034,2.754,2.382,14.818),
-        (45.25,-.045,2.716,2.333,14.892),(44.61,-.082,2.691,2.301,14.948),
-        (43.92,-.090,2.661,2.295,15.003),(43.29,-.097,2.616,2.301,15.062),
-        (42.57,-.113,2.571,2.299,15.137),(42.02,-.146,2.531,2.294,15.201),
-        (41.22,-.199,2.452,2.277,15.301),(40.44,-.271,2.414,2.272,15.400),
-        (39.88,-.291,2.393,2.263,15.471),(39.18,-.271,2.377,2.233,15.56),
-        (38.52,-.231,2.362,2.19,15.657),(38.05,-.194,2.357,2.159,15.702),
-        (37.58,-.173,2.376,2.14,15.757),(37.14,-.153,2.428,2.109,15.813),
+        (55.32,.370,2.928,2.77,14.397),(55.03,.221,2.954,2.73,14.379),
+        (54.67,.103,2.968,2.72,14.368),(54.27,.087,3.009,2.69,14.377),
+        (53.5,.114,3.015,2.61,14.383),(53,.142,3.024,2.65,14.399),
+        (52.20,.180,3.162,2.652,14.431),(51.88,.158,3.14,2.61,14.482),
+        (51.40,.033,3.067,2.60,14.579),(50.90,.061,3.051,2.56,14.707),
+        (50.77,.075,3.038,2.53,14.745),(50.74,.08,2.351,2.309,14.756),
+        (50.4,.10,2.332,2.301,14.773),(49.6,.102,2.288,2.256,14.801),
+        (49,.052,2.256,2.225,14.817),(48.56,.094,2.232,2.201,14.828),
+        (48.50,.10,2.84,2.33,14.831),(48,.198,2.844,2.36,14.835),
+        (47.30,.147,2.896,2.47,14.841),(46.40,.083,2.88,2.51,14.866),
+        (45.60,.074,2.82,2.45,14.903),(44.64,.137,2.84,2.34,14.963),
+        (44.10,.107,2.70,2.31,15.008),(43.20,-.019,2.8,2.19,15.075),
+        (42.35,.017,2.71,2.33,15.16),(41.90,.097,2.62,2.42,15.211),
+        (41.30,-.054,2.56,2.4,15.286),(40.50,-.34,2.55,2.37,15.396),
+        (39.80,-.32,2.57,2.33,15.482),(39,-.29,2.56,2.26,15.582),
+        (38,-.13,2.56,2.17,15.71),(37.48,-.115,2.51,2.152,15.775),
+        (37.14,-.098,2.47,2.109,15.813),
         (36.7,-.143,2.535,2.168,15.863),(36.17,-.122,2.48,2.091,15.921),
         (35.52,-.043,2.444,2.067,15.975),(35.01,.043,2.398,2.051,16.028),
         (34.4,.087,2.377,2.036,16.074),(33.8,.137,2.342,2.016,16.11),
@@ -107,28 +115,8 @@ def fit(g,nodes):
     cap(nodes,road,ring,4,rows)
     road.update(bank_cuts=drains+[[.817],None],bank_shades=[.64,.47])
     cap(nodes,stairs,ring,7,stairs['rows'][:-3])
-    # N097 h180/h225: the south margin has its own stair. Fit the
-    # visible nosings along that bank, leaving the wall-side ramp intact.
-    rows=road['rows']
-    rows[1]=s(*road["junction"][:2],rows[1][2])
-    bank=np.array(rows[1:11])[:,3:5]
-    # Ease the wall back from the north stair without moving the south nosings.
-    wall=[(343.065,181.137),(342.650,181.11),(342.26,181.032),
-          (341.90,180.923),(341.553,180.815),(341.21,180.68)]
-    for i,point in enumerate(wall,2):
-        rows[i][5:7]=list(point)
-    stations=[1.139,2.065,2.922,3.850,4.884,5.714,6.965,8.350]
-    levels=[13.297,13.452,13.600,13.734,13.862,13.993,14.122,14.252]
-    for i,(t,h) in enumerate(zip(stations,levels,strict=True),2):
-        a=[np.interp(t,np.arange(len(bank)),v) for v in bank.T]
-        rows[i]=s(a,rows[i][5:7],h,1)
-    # N097 h225: the dividing edge narrows toward the top. The first
-    # three widths are extrapolated below the lower edge of the photo.
-    widths=[1.29,1.32,1.34,1.335,1.235,1.10,.985,.835,.75]
-    ramp=[round(float(1-w/np.linalg.norm(np.subtract(r[3:5],r[5:7]))),5)
-          for w,r in zip(widths,rows[1:10],strict=True)]
-    set_rows(road,rows,'N097 south stair and north ramp + GSI 2221 / N118-N113 stone and drain, heights estimated')
-    road.update(kind='계단',paved_strip=dict(first=2,last=9,side='right',fractions=ramp))
+    set_rows(road,road['rows'],'N097/094 stair and ramp / N101-118 stone, doorway and drain, hidden banks and heights estimated')
+    road.update(kind='계단')
     set_rows(stairs,stairs['rows'],'upper_lane.py + N118 / turning landing estimated')
 
     # N073 h045 and h270: the fenced return on the west is opposite

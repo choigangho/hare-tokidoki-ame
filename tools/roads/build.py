@@ -314,9 +314,9 @@ class Graph:
         tree=sh.STRtree(walls)
         for e in self.edges:
             if "elbows" in e or e["id"] in ["tile-s","tile-n","school-pass"] or (e['layer'] and not e['id'].startswith(('osm_1306592138','osm_307662546.'))):continue
-            # The B2098 door flight runs flush along the surveyed facade.
+            # B2098 and B2511 both have steps up to the threshold.
             # Keep its full width only if every band clears all footprints.
-            if e['id']=='side5':
+            if e['id'] in ('side5','N097-wall'):
                 from row_lane import check_door_fit
                 check_door_fit(e,outlines)
                 continue

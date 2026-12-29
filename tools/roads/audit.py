@@ -159,6 +159,8 @@ def check_terrace_banks(by,campus):
                south=np.vstack([road[1:-1,[3,4,2]],lip[[6,7]]]),
                red=south+(north-south)*f)
     check_banks('mirror_banks.csv','terrace',banks,campus,304,8)
+    banks['seam']=nose_rows(approach)[1:10,[5,6,2]]
+    check_banks('strip_banks.csv','strip',banks,campus,315,8)
 
 
 def check_banks(file,region,banks,campus,count,limit):
@@ -217,6 +219,40 @@ def check_school_pause(by,campus):
     print('school rail level span / long tread',round(span,3),round(runs[i],3))
 
 
+def check_rail_pass(by,campus):
+    """Keep the 31 uncertain stripes separate from the unambiguous lips."""
+    import csv
+    def bank(key,ix):
+        return np.asarray(by[key]['rows'])[1:,[ix,ix+1,2]]
+    banks={'east_wall':bank('railpass:east',3),'east_fence':bank('railpass:east',5)}
+    for side,ix in [('wall',5),('oxide:inner',3)]:
+        banks['west_'+side]=np.vstack([bank('railpass:west',ix),
+                bank('railpass:apron',8-ix)[0],bank('side28',ix)])
+    r=np.asarray(by['LN017:0']['rows'])
+    banks.update(house_base=r[1:19,[3,4,2]],wall_cap=r[1:19,[5,6,2]])
+    check_banks('pass_banks.csv','pass17',banks,campus,101,9)
+    assert np.all(np.diff(r[1:-1,2])<0) and by['LN017:0']['steps']==43
+    assert np.array_equal(r[2,5:7],by['LN048']['rows'][2][3:5])
+    lower=np.array(by['LN017:1']['rows'])
+    assert np.array_equal(lower[-1,:3],r[-1,:3])
+    assert .94<np.linalg.norm(lower[-2,:2]-r[-2,:2])<1.05
+    rows=set()
+    with Path(__file__).with_name('candidate_steps.csv').open(encoding='utf8') as f:
+        for o in csv.DictReader(f):
+            assert o['edge']=='LN017:0'
+            i=int(o['row'])
+            rows.add(i)
+            cam=campus['pass17',o['view']]
+            upper=np.c_[r[i,3:7].reshape(2,2),[r[i-1,2]]*2]
+            uv=visible_line(upper,cam[:3],*cam[3:])
+            p=np.array([list(map(float,v.split())) for v in o['upper_candidate_px'].split('|')])
+            assert len(p)>=3 and np.all((p>=0)&(p<640)) and o['note']
+            errors=sh.distance(sh.points(p),sh.LineString(uv))
+            assert abs(float(o['median_px'])-np.median(errors))<.0051,o
+            assert abs(float(o['max_px'])-max(errors))<.0051,o
+    assert rows==set(range(8,39))
+
+
 def check_photo_steps(by):
     """Each published fit must still refer to the same physical nose."""
     import csv
@@ -227,6 +263,7 @@ def check_photo_steps(by):
     from photo_status import ledger
     status=list(ledger(by.values()))
     assert len(status)==sum(e['steps'] for e in by.values())
+    print('candidate steps',sum(row[2]=='후보' for row in status))
     print('occluded / unlogged steps',
           sum(row[2]=='가림' for row in status),sum(row[2]=='미기록' for row in status))
     print('stair upper traces / toes / single toe samples / no individual trace',
@@ -285,6 +322,7 @@ def check_photo_steps(by):
     check_school_pause(by,campus)
     check_gate_banks(by,campus)
     check_terrace_banks(by,campus)
+    check_rail_pass(by,campus)
     check_rail_step_banks(by,campus)
     check_rail_lane_banks(by,campus)
     check_depot_banks(by,campus)
@@ -345,6 +383,8 @@ def check_photo_steps(by):
         region={'school-pass':'pass','gym-steps':'gym-steps','gate':'gate','N110:door':'school-road',
                 'school-stair':'school-stair','court-s':'school-stair',
                 'LN062:gate':'gate-lane','LN073:2':'slope131',
+                'N097-wall':'strip','LN048':'strip',
+                'LN017:0':'pass17','LN017:1':'pass17','railpass:yard':'pass17',
                 'upper-east':'terrace','LN073:0':'rail-step','LN073:1':'rail-step'}.get(key,'north')
         camera=campus.get((region,o['view']))
         if camera:
@@ -373,6 +413,13 @@ def check_photo_steps(by):
                     limit=9 if key=='school-stair' else 8
                 if key in ('LN073:0','LN073:1'):
                     limit=7 if key=='LN073:0' else 6
+                if region=='pass17':
+                    limit=7 if o in observations else (20 if i==2 else 13)
+                if key in ('N097-wall','LN048'):
+                    # N094 has three conflicting sets beside the rail and wall.
+                    limit=20 if '16px' in o['note'] else 16
+                    if o in observations:
+                        limit=6 if name=='upper_px' else 14
                 if key=='upper-east':
                     limit=13 if i==6 else 10
                 if key=='LN073:2':
@@ -4739,21 +4786,21 @@ def check(d):
     assert side['rows'][1][5:7]==wall97['rows'][1][3:5]
     assert wall97['rows'][1][5:7]==by_id['LN043']['rows'][1][3:5]
     stairs97=np.array(wall97['rows'][1:])
-    assert wall97['steps']==23 and np.all(stairs97[1:-1,7]==1)
+    assert wall97['steps']==19 and np.all(stairs97[1:-1,7]==1)
     rises=np.diff(stairs97[:-1,2])
-    assert min(rises)>.12 and max(rises)<.18
-    assert stairs97[-1,2]==stairs97[-2,2] and np.linalg.norm(stairs97[-1,:2]-stairs97[-2,:2])>.8
+    assert min(rises)>.14 and max(rises)<.20 and np.ptp(rises)>.05
+    assert stairs97[-1,2]==stairs97[-2,2] and .29<np.linalg.norm(stairs97[-1,:2]-stairs97[-2,:2])<.38
     strip=side['paved_strip']
     assert (strip['side'],strip['first'],strip['last'])==('right',2,9)
     ramp=np.array(side['rows'][1:10])
-    assert np.all(ramp[1:,7]==1) and max(np.diff(ramp[:,2]))<.17
+    assert np.all(ramp[1:,7]==1) and max(np.diff(ramp[:,2]))<.18
     nose=ramp[:,3:5].copy()
     ramp[:,3:5]=ramp[:,5:7]+(nose-ramp[:,5:7])*np.array(strip['fractions'])[:,None]
     widths97=np.linalg.norm(nose-ramp[:,3:5],axis=1)
-    assert widths97[1]>1.2 and .70<widths97[-1]<.80
+    assert 1.15<widths97[1]<1.19 and .67<widths97[-1]<.72
     assert np.all(np.diff(widths97[2:])<0)
-    assert max(ramp_grades(ramp))<.40
-    assert min(np.linalg.norm(np.diff(ramp[:,3:5],axis=0),axis=1))>.35
+    assert .53<max(ramp_grades(ramp))<.56
+    assert min(np.linalg.norm(np.diff(ramp[:,3:5],axis=0),axis=1))>.28
     for key,start,end,limit in [('road41',1,9,.39),('road41',44,71,.32),('road43',1,10,.30)]:
         cuts=by_id[key]['rows'][start:end+1]
         assert np.all(np.diff(np.array(cuts)[:,2])>=0)
@@ -5053,7 +5100,7 @@ def check(d):
     rails=sh.union_all([sh.LineString(r['pts']) for r in base['rails']])
     # Only the below-grade corridor should cut the two rail axes.
     surfaces=[]
-    for key in ('LN048','N097-wall','LN043','LN017:0','LN017:1','side28','railpass:yard','railpass:apron','railpass:west','railpass:n',
+    for key in ('LN048','N097-wall','LN043','LN017:0','LN017:1','side28','railpass:east','railpass:yard','railpass:apron','railpass:west','railpass:n',
                 'railpass:under','railpass:s','road73:rail'):
         e=by_id[key]
         if 'junction' in e:surfaces.append(sh.Polygon(e['junction']))
@@ -5404,7 +5451,7 @@ def check(d):
                   'LN058':3,'LN060':3,'LN120':3,'w751921469':3,'road35:park':3,
                   'paving-sign':3,'paving-cross-back':3,'paving-west':3,'paving-return':3,'paving-offset':3,
                   'w680493171-0':3,'road84:plaza':3,'road63:quay':5,'LN007':3,'road86':3,'road86:east':3,'road85:mid':3,'road79:alley':3,'road81:coast':3,
-                  'road49:0':3,'road51:0':3,'side28':3,'LN048':4,'LN017:1':3,'road73:rail':4,'road88:east':3,'osm_1033108545.0:11':3,'rail:approach':3,
+                  'road49:0':3,'road51:0':3,'side28':3,'LN048':4,'LN017:1':4,'road73:rail':4,'road88:east':3,'osm_1033108545.0:11':3,'rail:approach':3,
                   'road80:west':3,'road80:gate':3}
         expected.update({'osm_890077'+k:3 for k in ('581.0:0','581.0:1','581.0:3','582.0:2',
                                                    '587.0:0','587.0:1','587.0:2','587.0:3','587.0:5')})

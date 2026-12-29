@@ -21,76 +21,165 @@ def connect(g):
         e=dict(id=name,layer=layer,steps=0,kind='계단')
         g.edges.append(e)
         return e
-    top=junction(g,[346.15,179.92,13.16],
-        [[344.55,178.60],[343.46,181.13],[344.93,181.92],[347.91,181.37],
-         pos(1.18,-14.95),pos(-1.23,-14.95)],'N097 / GSI 2221 crest, margins estimated',[0,1,2,4])
-    top(west,0,[r for r in west['rows'] if r[0]<344.15],west['nodes'][1])
-    top(east,2,[reverse(r) for r in reversed(east['rows']) if r[1]>182.35],east['nodes'][0])
-    # N097 h000/h045, N094 h000: flared foot at the gutter, then
-    # parallel cheek walls. End on the upper sill west of B2511.
+    # N097. A follows the upper lane and B runs up the north steps.
+    # The lower rail turns into the descending flight at the same corner.
+    from gable_forks import corner
+    ring=[corner(*pt) for pt in [(58.39,.666),(58.52,2.87),(60.24,2.91),(60.53,1.15)]]
+    ring.append(corner(60.01,.74))
+    top=junction(g,[*corner(59.23,1.64),13.16],ring,
+                 'N097 / GSI 2221 crest, margins estimated',[0,1,2,4])
+    # The visible strip narrows above the rail. The north wall is
+    # independent of the noses. Project their line up to that wall.
+    tail=[]
+    fractions=[.572]
+    for a,b,u,v,n,z in [
+        (58.121,0.421,58.056,1.591,2.964,13.334),
+        (57.707,0.316,57.654,1.478,3.038,13.494),
+        (57.309,0.239,57.271,1.382,3.097,13.652),
+        (56.926,0.256,56.92,1.36,3.11,13.796),
+        (56.559,0.303,56.554,1.341,3.058,13.956),
+        (56.201,0.339,56.193,1.242,3.001,14.098),
+        (55.912,0.398,55.898,1.191,2.969,14.259),
+        (55.601,0.447,55.599,1.137,2.932,14.396)]:
+        wall_a=a+(u-a)*(n-b)/(v-b)
+        tail.append(section(corner(a,b),corner(wall_a,n),z,1))
+        fractions.append(round((n-v)/(n-b),6))
+    top(west,0,tail+[r for r in west['rows'] if r[0]<342.6],west['nodes'][1])
+    west.update(paved_strip=dict(first=2,last=9,side='right',fractions=fractions))
+    approach=[reverse(r) for r in reversed(east['rows']) if r[1]>182.35]
+    approach[:2]=[section(corner(60.482,3.337),corner(60.947,1.471),13.091),
+                  section(corner(60.777,3.612),corner(61.34,1.698),13.052)]
+    top(east,2,approach,east['nodes'][0])
+    # N094 and N097. Partial edges only. Last two very faint. The
+    # threshold is a separate candidate, not an extra regular flight.
     north=add('N097-wall')
-    origin=np.array([344.195,181.525])
-    forward=np.array([-.474,.8805])
-    across=np.array([.8805,.474])
-    def wall(d,left,right,z,k=1):
-        c=origin+forward*d
-        return section(c-left*across,c+right*across,z,k)
-    landing=[wall(.32,.737,.715,13.29),wall(.59,.685,.638,13.44),
-             wall(.85,.644,.608,13.60)]
-    # Above the drain, interpolate the obscured run to the DEM terrace.
-    for i in range(1,21):
-        u=i/20
-        landing.append(wall(.85+4.82*u,.644-.056*u,.608-.115*u,13.60+3.39*u))
-    landing.append(wall(6.53,.588,.493,16.99,0))
+    landing=[section(corner(a,b),corner(u,v),z,1) for a,b,u,v,z in [
+        (58.515,3.043,60.183,3.117,13.333),
+        (58.523,3.313,60.151,3.427,13.524),
+        (58.512,3.57,60.091,3.682,13.722),
+        (58.531,3.837,60.102,3.93,13.894),
+        (58.507,4.137,60.019,4.156,14.062),
+        (58.534,4.397,60.05,4.407,14.218),
+        (58.576,4.683,60.037,4.655,14.381),
+        (58.608,4.954,60.024,4.899,14.551),
+        (58.67,5.203,60.031,5.146,14.719),
+        (58.672,5.428,60.008,5.387,14.894),
+        (58.655,5.615,59.938,5.593,15.065),
+        (58.642,5.794,59.879,5.779,15.236),
+        (58.642,5.973,59.854,5.954,15.399),
+        (58.648,6.152,59.844,6.122,15.549),
+        (58.66,6.331,59.848,6.289,15.694),
+        (58.649,6.51,59.795,6.465,15.837),
+        (58.647,6.689,59.77,6.636,15.98),
+        (58.654,6.875,59.772,6.831,16.133),
+        (58.649,7.071,59.75,7.037,16.29)]]
+    landing.append(section(corner(58.655,7.411),corner(59.753,7.346),16.29))
     top(north,1,landing,pin(landing[-1]))
-    north.update(steps=23,source='field: N097/N094 north stair, DEM1 terrace. Count, rise, width and sill estimated')
-    # N122: two groups below the top flight, with clear breaks at the
-    # tree and at the post. Keep the west wall and east frontage separate.
-    rows=[]
-    for i,d in enumerate([-14.58,-14.23,-13.88,-13.53,-13.18,-12.83,-12.48,-12.13,
-                           -11.78,-11.43,-11.08,-10.73,-10.38,-10.03,-9.68,-9.33,
-                           -8.98,-8.63,-8.28,-7.93,-7.58,-7.23,-6.88,-6.53,
-                           -6.18,-5.83,-5.48,-5.13],1):
-        # A flat tread group is inserted below the upper wall.
-        d+=.69 if i>17 else 0
-        l=np.interp(d,[-15,-10,-5,-3],[1.18,1.26,1.10,1.05])
-        r=np.interp(d,[-15,-10,-5,-3],[-1.23,-1.16,-1.07,-1.03])
-        rows.append(stair(d,13.16-i*.165,l,r))
-        if i==17:rows.append(stair(d+.69,rows[-1][2],l,r,0))
-    seam=stair(-3.33,8.54,1.05,-1.03,0)
+    north.update(steps=19,source='field: N097/N094 partial noses / B2511, left ends, levels and upper count estimated')
+    # N094/097 descending, N122/124 uphill. Rows face downhill,
+    # with the *lower* tread height at each observed or inferred lip.
+    # Bright stripes between the near runs are candidates. See the
+    # alternative counts and camera disagreement in SURVEY.md.
+    rows=[section((x,y),(a,b),z,1) for x,y,a,b,z in [
+        (347.997,180.594,346.233,179.729,13.073),
+        (348.138,180.371,346.322,179.485,12.977),
+        (348.251,180.156,346.416,179.263,12.876),
+        (348.361,179.920,346.516,179.026,12.765),
+        (348.456,179.681,346.614,178.790,12.649),
+        (348.558,179.434,346.713,178.545,12.525),
+        (348.665,179.195,346.829,178.312,12.399),
+        (348.771,178.952,346.926,178.067,12.270),
+        (348.861,178.687,347.020,177.806,12.140),
+        (348.936,178.398,347.115,177.529,12.010),
+        (349.009,178.086,347.214,177.232,11.873),
+        (349.089,177.788,347.316,176.952,11.735),
+        (349.162,177.468,347.413,176.658,11.592),
+        (349.218,177.150,347.482,176.361,11.445),
+        (349.281,176.597,347.645,175.865,11.309),
+        (349.394,176.217,347.790,175.506,11.181),
+        (349.511,175.817,347.920,175.119,11.058),
+        (349.670,175.428,348.077,174.736,10.935),
+        (349.835,175.040,348.240,174.354,10.813),
+        (350.024,174.663,348.394,173.968,10.691),
+        (350.183,174.273,348.542,173.580,10.569),
+        (350.368,173.896,348.698,173.196,10.449),
+        (350.499,173.492,348.880,172.825,10.331),
+        (350.631,173.085,349.031,172.437,10.216),
+        (350.778,172.684,349.192,172.053,10.103),
+        (350.953,172.294,349.334,171.658,9.994),
+        (351.137,171.906,349.496,171.270,9.888),
+        (351.337,171.523,349.662,170.881,9.784),
+        (351.558,171.148,349.831,170.492,9.682),
+        (351.777,170.777,350.029,170.103,9.598),
+        (351.813,170.616,350.121,169.957,9.521),
+        (351.872,170.457,350.206,169.801,9.441),
+        (351.949,170.299,350.268,169.631,9.354),
+        (352.098,170.162,350.322,169.451,9.262),
+        (352.160,169.970,350.418,169.261,9.162),
+        (352.303,169.770,350.535,169.037,9.092),
+        (352.535,169.570,350.616,168.766,8.973),
+        (352.633,169.327,350.707,168.490,8.870),
+        (352.717,169.062,350.810,168.202,8.752),
+        (352.812,168.803,350.948,167.914,8.643),
+        (352.918,168.561,351.030,167.656,8.526),
+        (353.002,168.248,351.114,167.421,8.414),
+        (353.121,167.974,351.167,167.226,8.284)]]
+    seam=stair(-2.053,8.284,1.191,-.833,0)
     top(high,4,rows+[seam],pin(seam))
-    high['steps']=28
-    high['source']='field: N122 upper stair / GSI 2221, count estimated'
+    high.update(steps=len(rows),source='field: N094/097/122/124 reverse views, middle count and hidden ends estimated')
     h=7.18
-    foot=junction(g,pos(0,.72)+[h],[pos(-.98,0),pos(.97,0),pos(.76,1.43),
-        pos(-.62,1.43),pos(-1.07,1.34),pos(-1.07,.04)],
+    # The east arm leads above the underpass to a separate dead end.
+    foot=junction(g,pos(0,.72)+[h],[pos(-.98,.18),pos(1.07,.18),
+        pos(1.25,.02),pos(1.25,1.252),pos(.76,1.43),pos(-.62,1.43),
+        pos(-1.07,1.34),pos(-1.07,.039)],
         'N124 / GSI 2221 terminus, rail-side landing estimated')
-    rows=[]
-    for i,d in enumerate([-.31,-.62,-.94,-1.26,-1.59,-1.93,-2.27,-2.61],1):
-        rows.append(stair(d,h+i*.17,-.98+i*.006,.97+i*.01))
+    rows=[section((x,y),(a,b),z,1) for x,y,a,b,z in [
+        (352.170,164.831,353.890,165.623,7.339),
+        (352.208,164.943,353.946,165.847,7.467),
+        (351.946,165.240,353.672,166.004,7.602),
+        (351.843,165.471,353.563,166.218,7.747),
+        (351.755,165.690,353.521,166.406,7.893),
+        (351.663,165.910,353.453,166.661,8.030),
+        (351.604,166.088,353.413,166.881,8.163),
+        (351.533,166.290,353.386,167.032,8.284)]]
     foot(low,0,rows+[reverse(seam)],pin(seam))
-    low['steps']=8
-    # N124 h315 shows a small separate stair between two walls on
-    # the right of the level house path. The view stops in vegetation.
-    yard=junction(g,pos(-2.93,.70)+[7.15],
-          [pos(-3.64,1.40),pos(-3.64,.01),pos(-3.50,.01),pos(-2.36,.01),
-           pos(-2.21,.01),pos(-2.21,1.40)],'N124 h315 house path, side opening estimated')
-    walk=[section(pos(s,d+w),pos(s,d-w),z) for s,d,w,z in
-          [(-4.9,.68,.69,7.12),(-6.4,.54,.67,7.10),(-7.5,.25,.66,7.11),
-           (-8.4,-.16,.65,7.15),(-9.26,-.68,.64,7.19),(-10.10,-1.08,.62,7.22)]]
+    low.update(steps=8,source='field: N124 and N122, paired lips and toes, rail spacing scale assumed')
+    gravel=add('railpass:east')
+    path=[section(pos(s,-wall),pos(s,-mesh),z) for s,wall,mesh,z in [
+        (1.656,.092,-1.293,7.167),(2.23,.218,-1.223,7.151),
+        (2.72,.295,-1.17,7.14),(3.16,.36,-1.10,7.137),
+        (3.61,.416,-1.09,7.128),(4.45,.531,-1.057,7.119),
+        (5.24,.619,-1.012,7.103),(5.82,.664,-.97,7.096),
+        (6.49,.725,-.924,7.093),(7.18,.76,-.912,7.085),
+        (7.92,.776,-.932,7.077),(8.54,.785,-.984,7.071),
+        (9.63,.757,-1.05,7.049),(10.82,.684,-1.159,7.033),
+        (11.91,.523,-1.206,7.016),(12.95,.302,-1.248,7.002),
+        (13.72,.175,-1.255,6.991),(14.56,.128,-1.251,6.986),
+        (15.53,.106,-1.24,6.982)]]
+    foot(gravel,2,path,pin(path[-1]))
+    gravel.update(kind='골목',source='field: N122 east path by fence, estimated continuation to B2591 beyond 8.5m')
+    # The first garden step projects beyond the ivy into the lane.
+    yard=junction(g,pos(-2.93,.73)+[7.18],
+          [pos(-3.64,1.224),pos(-3.64,.061),pos(-3.41,.226),pos(-2.26,.226),
+           pos(-2.10,.104),pos(-2.10,1.245)],'N124 h315 house path, side opening estimated')
+    walk=[section(pos(s,d),pos(s,-w),z) for s,d,w,z in
+          [(-4.26,1.21,.102,7.174),(-4.91,1.23,.083,7.162),
+           (-5.56,1.255,.074,7.151),(-6.22,1.283,.049,7.136),
+           (-7.19,1.324,.034,7.132),(-8.38,1.38,.022,7.144),
+           (-9.34,1.398,.004,7.17),(-10.29,1.404,-.052,7.191)]]
     yard(house,0,walk,pin(walk[-1]))
     house.update(steps=0,kind='골목',source='field: N124 h315 / N122 h270 level path to B2514, threshold estimated')
     short=add('railpass:west')
     back=add('railpass:apron')
-    short_end=section(pos(-1.65,.03),pos(-1.65,1.37),7.16)
+    short_end=section(pos(-1.65,-.101),pos(-1.65,1.264),7.18)
     yard(back,4,[short_end],pin(short_end))
-    foot(short,4,[reverse(short_end)],pin(short_end))
+    foot(short,6,[reverse(short_end)],pin(short_end))
     short['kind']=back['kind']='골목'
-    steps=[stair(-.27,7.30,-3.49,-2.37),stair(-.56,7.46,-3.48,-2.39),
-           stair(-.84,7.62,-3.46,-2.41),stair(-1.35,7.62,-3.45,-2.42,0)]
+    steps=[stair(.124,7.369,-3.323,-2.316),stair(-.092,7.502,-3.309,-2.33),
+           stair(-.305,7.639,-3.335,-2.428),stair(-.89,7.639,-3.339,-2.432,0)]
     entry=add('railpass:yard')
     yard(entry,2,steps,pin(steps[-1]))
-    entry.update(steps=3,source='field: N124 h315 visible wall steps only, depth and rise estimated')
+    entry.update(steps=3,source='field: N124 h315 and h000, three lips. Upper landing and extent behind plants estimated')
 
     # The north steps run *along* the tracks after the short descent.
     # Angled bottom treads in N135 h000 turn south below the girder.
@@ -108,7 +197,7 @@ def connect(g):
     rows.extend([section(pos(5.07,3.04),pos(4.52,4.34),2.74,1),
                  section(pos(5.59,3.55),pos(4.56,4.41),2.55,1),
                  stair(4.68,2.36,5.81,4.57),stair(4.99,2.36,5.81,4.57,0)])
-    foot(down,2,rows,pin(rows[-1]))
+    foot(down,4,rows,pin(rows[-1]))
     down['steps']=26
     down['source']='field: N124 / N121 folded descent and N135 angled treads, levels estimated'
     tunnel=add('railpass:under',-1)

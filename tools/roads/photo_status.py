@@ -24,6 +24,13 @@ def ledger(edges):
             assert k not in observed and k not in hidden,k
             hidden[k]=h
     assert set(hidden).union(observed)<=set(keys)
+    candidates={}
+    for v in read('candidate_steps'):
+        k=v['edge'],int(v['row'])
+        assert k in keys and k not in hidden and k not in observed
+        views=candidates.setdefault(k,[])
+        assert v['view'] not in views
+        views.append(v['view'])
     extra={}
     for v in read('foot_views'):
         k=v['edge'],int(v['row'])
@@ -55,6 +62,8 @@ def ledger(edges):
             count=len(v['lower_px'].split('|')) if v['lower_px'] else 0
             label='윗선 일부' if '실제 양끝 가림' in v['note'] else '윗선 관측'
             yield (*k,label,count,v['view'],' '.join(extra.get(k,[])),v['note'])
+        elif k in candidates:
+            yield (*k,'후보',0,'',' '.join(candidates[k]),'명암띠·윗선 후보, 단수와 미터값 추정')
         elif k in hidden:
             h=hidden[k]
             yield (*k,'가림',0,'',h['views'],h['reason'])
