@@ -75,6 +75,7 @@ func build(owner_in: Control) -> void:
 	behind()
 	crossing()
 	load("res://pixel/Clutter.gd").new(town,self).fill()
+	load("res://pixel/Doors.gd").new(town,self).fill()
 
 # --- 재료 -----------------------------------------------------------------
 
@@ -331,18 +332,18 @@ func side_lane(x0: float,x1: float,n: int) -> void:
 		town.crate("al_board","hu_post",Vector3(x1-.12,.85,-6.4),.10,-PI*.5)
 		town.crate("hu_post","hu_post",Vector3(x1-.22,2.40,-6.4),.42,-PI*.5,true,Vector2(3.4,.05))
 		town.lamp(Vector3(mid,2.9,-6.4),"ffcf90",1.1,5.)
-		for k: Array in [["plant0",x0+.36,-4.5],["plant1",x0+.34,-5.3],["plant2",x1-.4,-9.2],["plant0",x0+.36,-12.6]]:
+		for k: Array in [["plant0",x0+.36,-4.5],["plant1",x0+.34,-5.3],["plant2",x1-.4,-11.9],["plant0",x0+.36,-12.6]]:
 			town.loose(k[0],Vector3(k[1],0,k[2]))
 			blocks.append([k[1]-.3,k[1]+.3,k[2]-.3,k[2]+.3,0.])
 	else:
-		for z: float in [-5.4,-9.0,-12.6]:
+		for z: float in [-5.4,-7.4,-12.6]:
 			hook(Vector3(x0+.02,2.6,z),1.,"ffb45e")
-		for k: Array in [["plant1",x1-.36,-5.2],["plant2",x1-.36,-11.4]]:
+		for k: Array in [["plant1",x1-.36,-5.2],["plant2",x1-.36,-13.4]]:
 			town.loose(k[0],Vector3(k[1],0,k[2]))
 			blocks.append([k[1]-.3,k[1]+.3,k[2]-.3,k[2]+.3,0.])
-		var b: Node3D = town.loose("bike_b",Vector3(x1-.42,0,-7.6),false)
+		var b: Node3D = town.loose("bike_b",Vector3(x1-.42,0,-11.4),false)
 		b.rotation.y = PI*.5
-		blocks.append([x1-.7,x1,-8.6,-6.6,0.])
+		blocks.append([x1-.7,x1,-12.4,-10.4,0.])
 
 # 벽에서 내민 초롱 하나
 func hook(at: Vector3,way: float,tint: String) -> void:
@@ -368,12 +369,12 @@ func back_lane() -> void:
 		bar("hu_post",Vector3(x0,5.72-(z-SOUTH-.2)*.32,z),Vector3(x1,5.72-(z-SOUTH-.2)*.32,z),.06)
 	town.crate("al_lane","hu_post",Vector3(x1-.40,2.7,SOUTH-.2),.09,0.,true)
 	bar("hu_post",Vector3(x1-.05,3.55,SOUTH-.2),Vector3(x1-.62,3.55,SOUTH-.2),.04)
-	# 안쪽 네 집. 앞의 둘은 새 가게가 들어올 자리라 셔터를 내려 두었다
+	# 안쪽 네 집. 문은 Doors.gd 가 단다
 	var spec := func(wall: String,roof: String,w: float,tall: float) -> Dictionary: return {"x":[-w,w],"p":[[0.,tall],[-2.8,tall+1.1],[-6.,tall-.1]],"w":wall,"base":["hu_conc",.45],"roof":roof,"s":"LRB"}
-	house(Vector3(x0,0,14.75),PI*.5,spec.call("hu_clap","hu_tile",2.3,4.9),[["hu_meter","R",-.6,1.3,.12]],[["al_shut",-.95,.02,.06],["al_shut",-.07,.02,.06],["al_shut",-.95,.77,.05],["al_shut",-.07,.77,.05],["al_shut",-.95,1.52,.05],["al_shut",-.07,1.52,.05],["hu_win",1.35,1.1,.06],["hu_winw",-.4,3.2,.06]])
-	house(Vector3(x1,0,14.55),-PI*.5,spec.call("hu_cream","hu_seamr",2.5,5.1),[["hu_vent","L",-1.,2.3,.06]],[["al_shut",.6,.02,.06],["al_shut",1.48,.02,.06],["al_shut",.6,.77,.05],["al_shut",1.48,.77,.05],["al_shut",.6,1.52,.05],["al_shut",1.48,1.52,.05],["hu_slit",-1.6,1.1,.06],["hu_wing",-1.1,3.3,.06],["hu_win",1.1,3.3,.06]])
+	house(Vector3(x0,0,14.75),PI*.5,spec.call("hu_clap","hu_tile",2.3,4.9),[["hu_meter","R",-.6,1.3,.12]],[["al_shut",-.95,.02,.06],["al_shut",-.07,.02,.06],["al_shut",-.95,.77,.05],["al_shut",-.07,.77,.05],["al_shut",-.95,1.52,.05],["al_shut",-.07,1.52,.05],["hu_winw",-.4,3.2,.06]])
+	house(Vector3(x1,0,14.55),-PI*.5,spec.call("hu_cream","hu_seamr",2.5,5.1),[["hu_vent","L",-1.,2.3,.06]],[["hu_slit",-1.6,1.1,.06],["hu_wing",-1.1,3.3,.06],["hu_win",1.1,3.3,.06]])
 	house(Vector3(x0,LOW,23.4),PI*.5,spec.call("hu_tin","hu_tinr",4.6,4.6),[],[["hu_winw",-2.6,1.2,.06],["hu_fan",-.4,.3,.32],["hu_win",1.4,3.,.06],["hu_bath",3.2,1.7,.06],["hu_meter",.6,1.4,.12]])
-	house(Vector3(x1,LOW,22.6),-PI*.5,spec.call("hu_char","hu_tile",3.6,4.4),[],[["hu_win",-2.,1.1,.06],["hu_wind",.6,1.1,.06],["hu_win",.9,3.1,.06],["hu_fan",2.6,.3,.32]])
+	house(Vector3(x1,LOW,22.6),-PI*.5,spec.call("hu_char","hu_tile",3.6,4.4),[],[["hu_win",-2.,1.1,.06],["hu_win",.9,3.1,.06],["hu_fan",2.6,.3,.32]])
 	house(Vector3(x1,LOW,29.4),-PI*.5,spec.call("hu_grey","hu_seam",2.9,3.6),[],[["hu_slit",-1.4,1.2,.06],["hu_winw",.9,1.4,.06]])
 	hook(Vector3(x0+.02,2.7,9.4),1.,"ffb45e")
 	hook(Vector3(x1-.02,2.7,12.6),-1.,"ffb45e")
@@ -384,7 +385,7 @@ func back_lane() -> void:
 	post("al_rail",Vector3(-18.6,LOW,18.7),.95,.05)
 	blocks.append([-18.75,-18.45,17.0,18.8,0.])
 	blocks.append([-18.75,-18.45,17.0,18.8,LOW])
-	for k: Array in [["plant0",x0+.4,7.2,0.],["plant2",x0+.4,8.0,0.],["plant1",x1-.4,17.0,0.],["plant0",x1-.4,19.4,LOW],["plant2",x0+.4,28.0,LOW],["bags",x1-.5,10.6,0.]]:
+	for k: Array in [["plant0",x0+.4,7.2,0.],["plant2",x0+.4,6.5,0.],["plant1",x1-.4,17.0,0.],["plant0",x1-.4,19.4,LOW],["plant2",x0+.4,28.0,LOW],["bags",x1-.5,10.9,0.]]:
 		town.loose(k[0],Vector3(k[1],k[3],k[2]))
 		blocks.append([k[1]-.35,k[1]+.35,k[2]-.35,k[2]+.35,k[3]])
 	# 집과 집 사이는 블록 담으로 막고, 담 뒤는 흙바닥
@@ -410,7 +411,7 @@ func slim_lane() -> void:
 	house(Vector3(28.9,0,15.45),PI,{"x":[-3.5,3.5],"p":[[0.,3.1],[-2.4,4.2],[-5.5,3.2]],"w":"hu_char","base":["hu_conc",.4],"roof":"hu_tile","s":"LRB"},[],[["hu_winw",-1.9,1.1,.06],["al_shut",.3,.02,.06],["al_shut",.3,.77,.06],["al_shut",.3,1.52,.06],["hu_slit",2.2,1.1,.06]])
 	house(Vector3(35.66,0,17.2),PI,{"x":[-3.2,3.2],"p":[[0.,5.6],[-3.,6.7],[-6.,5.5]],"w":"hu_clap","base":["hu_conc",.4],"roof":"hu_seamr","s":"LRB"},[],[["hu_win",-1.6,3.4,.06],["hu_wind",.9,3.4,.06]])
 	screen("al_block",Vector2(x0+.06,11.3),Vector2(x0+.06,15.5),0.,2.2)
-	hook(Vector3(x0+.03,2.7,8.2),1.,"ffb45e")
+	hook(Vector3(x0+.03,2.7,7.2),1.,"ffb45e")
 	hook(Vector3(27.17,2.7,12.2),-1.,"ffb45e")
 	town.lamp(Vector3(29.4,2.6,14.5),"ffcf90",.9,4.5)
 	for k: Array in [["plant1",30.8,15.1],["plant0",32.0,15.1],["plant2",27.6,13.0]]:
