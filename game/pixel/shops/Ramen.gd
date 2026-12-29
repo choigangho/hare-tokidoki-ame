@@ -4,6 +4,9 @@ extends "res://pixel/Shop.gd"
 const WALK := [Vector2(-26.9,1.2),Vector2(-26.85,4.),Vector2(-26.85,5.2),Vector2(-27.3,6.2),Vector2(-27.3,8.4),Vector2(-27.3,6.2),Vector2(-26.85,5.),Vector2(-26.85,3.2),Vector2(-26.9,1.),Vector2(-30.,0.)]
 # 앞면 그림에서 문이 난 자리(m): 왼쪽 끝, 위, 너비, 높이, 그리고 방의 깊이
 const DOOR := [2.4375,5.,1.625,2.,7.4]
+# 사람들에게 말을 걸며 안쪽까지 걷는 영상. asks 는 말을 거는(E) 때
+const FILM := {"clock":31.,"asks":[7.6,16.4,24.6,43.6],"take":[[0.,Vector3(-26.9,1.6,1.9),Vector3(-26.8,1.6,7.)],[2.6,Vector3(-26.85,1.6,4.3),Vector3(-26.8,1.5,9.)],[4.8,Vector3(-27.05,1.6,5.35),Vector3(-26.4,1.45,8.)],[7.,Vector3(-27.75,1.6,6.15),Vector3(-26.6,1.48,5.75)],[14.2,Vector3(-27.75,1.6,6.2),Vector3(-26.6,1.48,5.78)],[16.,Vector3(-27.6,1.6,6.9),Vector3(-25.1,1.62,7.7)],[22.2,Vector3(-27.55,1.6,7.),Vector3(-25.1,1.62,7.7)],
+	[24.2,Vector3(-27.5,1.6,7.55),Vector3(-26.6,1.46,8.65)],[30.8,Vector3(-27.5,1.6,7.6),Vector3(-26.6,1.46,8.65)],[33.,Vector3(-27.4,1.6,8.5),Vector3(-26.9,1.35,10.4)],[36.,Vector3(-27.3,1.58,8.85),Vector3(-26.95,1.35,10.4)],[42.4,Vector3(-27.3,1.58,8.85),Vector3(-26.9,1.35,10.4)],[48.6,Vector3(-27.25,1.58,8.9),Vector3(-26.6,1.35,10.4)]]}
 const LEFT := -3.1       # 주방 바깥벽
 const RIGHT := 1.6
 const BAR := -.55        # 카운터 앞판
@@ -17,6 +20,7 @@ var big_lamp: Node3D
 var welcome: MeshInstance3D
 var order: MeshInstance3D
 var aye: MeshInstance3D
+var folk: RefCounted      # 사람들의 반응과 말(Folk.gd)
 
 func inside(p: Vector3) -> bool:
 	if p.z>-1.25:
@@ -613,6 +617,10 @@ func bay() -> void:
 
 # ---- 움직임
 func live(_delta: float,_at: Vector3) -> void:
+	if folk==null and cast_ready():
+		gather()
+	if folk:
+		folk.tick(_delta,to_local(_at),spread>.6 and to_local(_at).z<.3)
 	orders()
 	small_moves()
 	var t := floorf(town.clock*15.)/15.
@@ -623,7 +631,10 @@ func orders() -> void:
 	var t: float = fposmod(town.clock+3.,TURN)
 	var lap := floori((town.clock+3.)/TURN)
 	var since: float = town.clock-said
-	if said>=0. and since<1.6:
+	var met: bool = folk!=null and (folk.all.mate.turn>0. or folk.busy_until>town.clock)      # 내가 누구와 말하는 동안에는 주문을 부르지 않는다
+	if met and folk.all.mate.turn>0.:
+		pass
+	elif said>=0. and since<1.6:
 		town.play(greeter,"mate_bow",since)
 	elif t<2.:
 		town.play(greeter,"mate_note",t)
@@ -633,9 +644,9 @@ func orders() -> void:
 		town.play(greeter,"mate_wipe")
 	# 점원이 밀어 보내며 주문을 부르고, 주방장이 떼어 보며 받는다. 손님을 맞는 동안에는 부르지 않는다.
 	utter(welcome,since-.3 if said>=0. else -1.,2.)
-	utter(order,t-3.1 if said<0. or since>3.2 else -1.,2.)
+	utter(order,t-3.1 if not met and (said<0. or since>3.2) else -1.,2.)
 	var cook := t-6.2
-	utter(aye,cook-1.2,1.3)
+	utter(aye,cook-1.2 if not met else -1.,1.3)
 	var busy := cook>-.3 and cook<2.45
 	town.play(chef,"chef_pluck" if cook>0. and cook<2.18 else "chef_toss",cook if cook>0. and cook<2.18 else -1.)
 	chef.set_meta("heading",PI*.5*(smoothstep(-.3,0.,cook)*(1.-smoothstep(2.18,2.45,cook))) if busy else 0.)
@@ -660,6 +671,39 @@ func orders() -> void:
 		slip.position.z = z+sway*.12
 		slip.position.y = WIRE.y-.2+absf(sway)*.03
 		slip.set_meta("sway",sway)
+
+# ---- 사람들. 대사는 ramen_talk.json, 돌아보는 그림은 tools/pixel/own/manten.py
+func cast_ready() -> bool: return greeter!=null and visible
+
+func gather() -> void:
+	folk = load("res://pixel/Folk.gd").new(self,"res://pixel/shops/ramen_talk.json")
+	if town.filming and "ramen" in OS.get_cmdline_user_args():
+		folk.asks = FILM.asks.map(func(t: float) -> float: return FILM.clock+t)
+	var who := {}
+	for node in town.cast:
+		if is_ancestor_of(node):
+			who[node.get_meta("clip")] = node
+	var bite := [.94,.10]
+	folk.add("suit",who.suit_eat,["mt_suit_out","mt_suit_in"],bite,{"swing":1.35})
+	folk.add("girl",who.girl_eat,["mt_girl_out","mt_girl_in"],bite,{"swing":1.35})
+	folk.add("grandpa",who.grandpa_sit,["mt_grandpa_out","mt_grandpa_in"],[],{"swing":1.35})
+	folk.add("worker",who.worker_drink,["mt_worker_out","mt_worker_in"],[.84,.18],{"swing":1.35})
+	# 돌아앉는 동안 상에 내려놓은 그릇
+	var stood: Node3D = town.stage
+	town.stage = self
+	for k: Array in [["suit",-1.55,"bowl0"],["girl",-3.8,"bowl1"],["worker",-4.5,"bowl2"]]:
+		folk.all[k[0]].bowl = piece(Vector3(BAR-.12,1.,k[1]),func() -> void: ware(k[2],Vector3.ZERO))
+		folk.all[k[0]].bowl.visible = false
+	# 통로에 되비친 빛. 돌아앉은 손님의 얼굴이 어둠에 묻히지 않게
+	town.lamp_layers = LAYER
+	town.lamp(Vector3(.95,1.75,-2.6),"ffcf98",.65,3.4)
+	town.lamp_layers = 0
+	town.stage = stood
+	folk.add("student",who.student_talk,["mt_student_meet"],[],{"tall":1.36,"reach":2.6})
+	folk.add("aunt",who.aunt_talk,["mt_aunt_meet"],[],{"tall":1.36,"reach":2.6})
+	folk.add("mate",greeter,["mt_mate_meet"],[],{"swing":-1.1,"tall":1.66,"reach":2.7})
+	folk.add("chef",chef,[],[],{"tall":1.78,"reach":2.8})
+	folk.add("wokker",who.mt_wokker_toss,[],[],{"tall":1.76,"reach":2.8})
 
 # ---- 소리. 때는 tools/pixel/own/manten.py 와 people.py 의 동작에서 밥이 떨어지고 면을 털고 후루룩하는 때와 같다.
 func ground_of(_p: Vector3) -> String: return "concrete"

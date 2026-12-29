@@ -1,11 +1,13 @@
 """라멘집 満天丸 주방의 그림. 벽에 그려 두었던 솥과 국자와 선반을 진짜 물건으로 바꾸면서 새로 그린 것들이다.
 앞면과 방, 손님은 ramen.py 와 people.py 에 그대로 있고, 여기에는 겉을 두를 결과 웍을 볶는 사람만 둔다. 모양은 Ramen.gd 가 세운다."""
-import math
+import functools, json, math
 
 import numpy as np
 from brush import HUSH, Canvas
+import people
+from brush import ROOT
 from people import C, S_, V, keys
-from ramen import T, grime, plank
+from ramen import T, grime, lines, plank
 
 for n, how in (("wall", (.45, .98, .95)), ("end", (.45, .98, .95)), ("steel", (.35, 1., .9)), ("range", (.2, 1., .95)), ("board", (.3, 1., .95))): HUSH["mt_" + n] = how
 
@@ -116,4 +118,30 @@ CAST = {"mt_wokker": dict(colors=C("d2966e", "1e1a1c", "d8d2c4", "2c3040", "2a26
 CLIPS = {"mt_wokker_toss": ("mt_wokker", wok, 40, 12, 16)}
 
 
-def draw(): wall(); metal(); wares()
+# ---- 나를 알아채고 돌아보기. 하던 동작의 쉬는 장면에서 시작해 여섯 장에 돌아보고, 여덟 장은 말하고, 한 장은 가만히, 한 장은 눈을 깜박인다(Folk.gd)
+def meet(base, rest, side, look, twist, t):
+    i = int(t * 16 + .5); u = min(i, 5) / 5; u = u * u * (3 - 2 * u); say = 6 <= i < 14; k = (i - 6) / 8; p = dict(base(rest)); mix = lambda a, b: a + (b - a) * u
+    nod = (.02 if p.get("sit") else .04) + (.07 * S_(k) + .03 * S_(k, 2) if say else 0)
+    p.update(lean=mix(p.get("lean", 0), .06), nod=mix(p.get("nod", 0), nod), look=mix(p.get("look", 0), side * look), twist=mix(p.get("twist", 0), side * twist), tilt=side * .05 * u + (.05 * S_(k) if say else 0))
+    if twist:      # 걸상째 돌아앉으니 두 손은 허벅지로 내린다
+        a, b = p["hands"]; lift = .06 * max(0, S_(k)) if say else 0; near = (side * .19, .69 + lift, .17 + lift); far = (-side * .13, .70, .25)
+        to = (near, far) if side < 0 else (far, near); p["hands"] = tuple(tuple(mix(q, r) for q, r in zip(h, g)) for h, g in ((a, to[0]), (b, to[1])))
+        if i > 1 and base is not people.sit_phone: p["hold"] = []      # 그릇은 상에 내려놓는다. 상 위의 그릇은 Ramen.gd 가 보여 준다
+    p["mouth"] = [0, 1, 2, 1, 0, 2, 1, 1][i - 6] if say else 0; p["blink"] = i in (2, 15)
+    return p
+
+
+for who, base, rest in (("suit", people.eat, 0.), ("girl", people.eat, 0.), ("grandpa", people.sit_phone, 0.), ("worker", people.drink, 0.)):
+    for side in (-1, 1): CLIPS[f"mt_{who}_{'in' if side < 0 else 'out'}"] = (who, functools.partial(meet, base, rest, side, .95, .72), 16, 10, 16)
+CLIPS["mt_student_meet"] = ("student", functools.partial(meet, people.sit_talk, .7, -1, .85, .35), 16, 10, 16)
+CLIPS["mt_aunt_meet"] = ("aunt", functools.partial(meet, people.sit_talk, .7, 1, .85, .35), 16, 10, 16)
+CLIPS["mt_mate_meet"] = ("mate", functools.partial(meet, people.note, 0., 1, .0, .0), 16, 10, 16)
+
+
+def words():
+    """shops/ramen_talk.json 의 대사를 한 줄씩 그린다. 이름은 t_사람_번째_토막, c_이야기_번째"""
+    book = json.loads((ROOT / "game/pixel/shops/ramen_talk.json").read_text()); rows = [(f"t_{who}_{i}_{j}", part) for who, all_ in book["talk"].items() for i, line in enumerate(all_) for j, part in enumerate(line.split("|"))]
+    lines(rows + [(f"c_{i}_{j}", k[1]) for i, chat in enumerate(book["chats"]) for j, k in enumerate(chat)], True)
+
+
+def draw(): wall(); metal(); wares(); words()
