@@ -1,11 +1,14 @@
 """N118 stone corner and the two landings beyond the N073 fence."""
 import numpy as np
-from scipy.interpolate import CubicHermiteSpline
 from arcade_end import junction,reverse
 from east_switchback import relocate
 from east_passage import cap
 from field import section as s
 from west_turn import set_rows
+
+
+def corner(a,b):
+    return [round(294.226+.898*a-.440*b,3),round(153.778+.440*a+.898*b,3)]
 
 
 def fit(g,nodes):
@@ -15,46 +18,95 @@ def fit(g,nodes):
         ('LN048','upper-lane','LN112','LN062','LN050','LN033','LN078')]
     fence,stone=lane['nodes']
     fork=short['nodes'][1]
-    relocate(g,nodes,stone,[319.62,169.13,16.31])
+    # Common N127/118/113/109/105 fit. A follows the lane, B the north arm.
+    relocate(g,nodes,stone,[*corner(30.63,1.55),16.31])
     relocate(g,nodes,fence,[311.48,190.17,19.79])
     relocate(g,nodes,fork,[311.07,195.55,20.132])
-    src='N118/109/105 + gable_lane levels, stone corner estimated'
-    # N118 h000. Keep the apron level up to the inside of the rounded
-    # wall. The south exit curls around B2505 above the last riser.
-    ring=[[318.61,170.84],[320.97,170.84],[321.07,170.60],[321.25,170.53],
-          [321.48,170.55],[321.59,167.93],[320.63,167.49],[320.12,167.26],
-          [318.84,167.26],[318.80,167.45],[318.69,167.62],[318.54,167.80],
-          [318.43,168.04],[318.40,168.30],[318.45,169.18]]
+    src='N118/109/105 stone corner, mirror post and drain / elevation estimated'
+    ring=[corner(a,b) for a,b in [
+        (29.57,4.07),(32.05,4.07),(32.015,2.72),(32.06,2.52),
+        (32.22,2.36),(32.22,.249),(30.72,.174),(29.43,-.07),
+        (29.14,.889),(29.25,1.37),(29.29,2.18),(29.37,2.46),
+        (29.47,2.77),(29.53,3.29)]]
     north=junction(g,nodes[stone],ring,src,[0,4,7])
-    approach=[s([318.62,171.16],[320.90,171.21],16.36),
-              s([318.58,171.60],[320.88,171.70],16.41)]
-    north(lane,0,approach+[reverse(r) for r in lane['rows'][7:59][::-1]],fence)
-    # Keep the N118 lip flat. N109 to N105 has a measurable climb
-    # (about 18 percent), distinct from the flat apron below.
-    profile=CubicHermiteSpline(
-        [170.84,172.10,173.60,175.24,176.726],
-        [16.31,16.42,16.703,17.014,17.395],
-        [0,.158,.189,.201,.26])
-    for row in lane['rows'][1:]:
-        if row[1]>=176.726:break
-        row[2]=round(float(profile(row[1])),3)
-        row[:2]=[round((row[k]+row[k+2])/2,3) for k in (3,4)]
-    rows=road['rows'][:57]
-    # Ease into the downhill profile without a lip across LN048.
-    for i,row in enumerate(rows[36:]):
-        t=(i+1)/21
-        row[2]=round(row[2]+.133*t*t*(3-2*t),3)
-    for row in rows[50:]:
-        row[:2]=[round((row[k]+row[k+2])/2,3) for k in (3,4)]
+    # The turn is near level. N109 and N105 give a local 16-17% rise;
+    # the pitch increases again before the pole and the previous survey.
+    approach=[s(corner(w,b),corner(e,b),z) for b,w,e,z in [
+        (4.38,29.595,32.072,16.320),(4.74,29.621,32.112,16.352),
+        (5.11,29.639,32.168,16.403),(5.53,29.662,32.216,16.473),
+        (5.98,29.687,32.291,16.552),(6.37,29.70,32.363,16.621),
+        (6.77,29.722,32.442,16.696),(7.13,29.754,32.493,16.759)]]
+    # N100 sees the same pole from above. The stone plinth continues
+    # past it before the gradual turn.
+    approach.extend(s((x,y),(u,v),z) for x,y,u,v,z in [
+        (317.576,173.663,320.161,174.880,16.826),
+        (317.451,174.023,320.037,175.248,16.889),
+        (317.329,174.411,319.898,175.628,16.954),
+        (317.152,174.999,319.694,176.198,17.062),
+        (317.034,175.339,319.583,176.540,17.136),
+        (316.921,175.694,319.467,176.879,17.226),
+        (316.807,176.075,319.337,177.232,17.340),
+        (316.701,176.509,319.192,177.577,17.455),
+        (316.645,177.016,319.020,177.957,17.588),
+        (316.831,177.504,318.846,178.324,17.720),
+        (317.055,177.842,318.722,178.605,17.825),
+        (317.081,178.334,318.564,178.990,17.951),
+        (317.068,178.878,318.412,179.407,18.062),
+        (316.967,179.436,318.281,179.855,18.163),
+        (316.787,179.959,318.173,180.371,18.258),
+        (316.482,180.568,318.068,180.956,18.360),
+        (316.105,181.201,317.909,181.595,18.452),
+        (315.714,181.832,317.683,182.240,18.532),
+        (315.439,182.466,317.474,182.862,18.605),
+        (315.298,183.032,317.301,183.441,18.679),
+        (315.211,183.702,317.142,184.037,18.760),
+        (315.148,184.283,316.993,184.621,18.828),
+        (315.085,184.940,316.804,185.317,18.900),
+        (315.027,185.641,316.589,186.030,18.972)])
+    # The camera fit fixes relative bearings. Register the upper run to
+    # the two 2221 banks. Keep the lower landing common to all three arms.
+    a=np.radians(5.5)
+    spin=np.array([[np.cos(a),np.sin(a)],[-np.sin(a),np.cos(a)]])
+    pivot=np.array([320.,169.60])
+    for i,row in enumerate(approach):
+        offsets=np.asarray(row[3:7]).reshape(2,2)-pivot
+        t=min(1,(i+1)/11)
+        adjusted=pivot+offsets+t*t*(3-2*t)*(offsets@spin-offsets)
+        approach[i]=s(*adjusted,row[2])
+    # The upper pole disappears behind the fenced yard at N073.
+    # The bend beyond it is inferred from the fence and the mapped mouth.
+    approach.extend(s((x,y),(u,v),z) for x,y,u,v,z in [
+        (313.366,185.62,314.806,186.173,19.047),
+        (313.168,186.08,314.585,186.736,19.135),
+        (312.916,186.54,314.358,187.264,19.231),
+        (312.616,186.98,314.076,187.754,19.327),
+        (312.292,187.437,313.816,188.189,19.425),
+        (311.951,187.958,313.561,188.639,19.535),
+        (311.612,188.548,313.364,189.097,19.658)])
+    north(lane,0,approach,fence)
+    rows=road['rows'][:21]
+    # Paired views of the stone base, fence and inner lip of the drain.
+    # Return to the previous frontage before the N104 doorstep.
+    drains=[None]*len(rows)
+    for a,b,n,d,z in [
+        (47.50,.140,3.196,2.772,14.712),(47.05,.023,2.933,2.519,14.745),
+        (46.61,-.030,2.781,2.398,14.779),(46.15,-.034,2.754,2.382,14.818),
+        (45.25,-.045,2.716,2.333,14.892),(44.61,-.082,2.691,2.301,14.948),
+        (43.92,-.090,2.661,2.295,15.003),(43.29,-.097,2.616,2.301,15.062),
+        (42.57,-.113,2.571,2.299,15.137),(42.02,-.146,2.531,2.294,15.201),
+        (41.22,-.199,2.452,2.277,15.301),(40.44,-.271,2.414,2.272,15.400),
+        (39.88,-.291,2.393,2.263,15.471),(39.18,-.271,2.377,2.233,15.56),
+        (38.52,-.231,2.362,2.19,15.657),(38.05,-.194,2.357,2.159,15.702),
+        (37.58,-.173,2.376,2.14,15.757),(37.14,-.153,2.428,2.109,15.813),
+        (36.7,-.143,2.535,2.168,15.863),(36.17,-.122,2.48,2.091,15.921),
+        (35.52,-.043,2.444,2.067,15.975),(35.01,.043,2.398,2.051,16.028),
+        (34.4,.087,2.377,2.036,16.074),(33.8,.137,2.342,2.016,16.11),
+        (33.15,.176,2.299,1.989,16.17),(32.70,.229,2.308,1.968,16.238)]:
+        rows.append(s(corner(a,b),corner(a,n),z))
+        drains.append([round((d-b)/(n-b),6)])
     cap(nodes,road,ring,4,rows)
-    rows=stairs['rows'][:-3]+[
-        s([318.10,165.95],[318.61,164.97],16.22),
-        s([318.41,166.14],[318.99,165.18],16.22),
-        s([318.62,166.33],[319.36,165.44],16.23),
-        s([318.74,166.53],[319.69,165.77],16.25),
-        s([318.81,166.75],[319.94,166.20],16.27),
-        s([318.84,166.99],[320.08,166.71],16.29)]
-    cap(nodes,stairs,ring,7,rows)
+    road.update(bank_cuts=drains+[[.817],None],bank_shades=[.64,.47])
+    cap(nodes,stairs,ring,7,stairs['rows'][:-3])
     # N097 h180/h225: the south margin has its own stair. Fit the
     # visible nosings along that bank, leaving the wall-side ramp intact.
     rows=road['rows']
@@ -75,7 +127,7 @@ def fit(g,nodes):
     widths=[1.29,1.32,1.34,1.335,1.235,1.10,.985,.835,.75]
     ramp=[round(float(1-w/np.linalg.norm(np.subtract(r[3:5],r[5:7]))),5)
           for w,r in zip(widths,rows[1:10],strict=True)]
-    set_rows(road,rows,'N097 south stair and north ramp + GSI 2221 / N118 crest, heights estimated')
+    set_rows(road,rows,'N097 south stair and north ramp + GSI 2221 / N118-N113 stone and drain, heights estimated')
     road.update(kind='계단',paved_strip=dict(first=2,last=9,side='right',fractions=ramp))
     set_rows(stairs,stairs['rows'],'upper_lane.py + N118 / turning landing estimated')
 
@@ -83,11 +135,8 @@ def fit(g,nodes):
     # the continuous outer wall. Keep the GSI break at the fence.
     ring=[[310.30,191.13],[312.90,191.13],[313.20,189.57],[310.95,189.27],
           [310.46,189.17],[310.14,190.70],[310.27,190.84]]
-    cap(nodes,lane,ring,2,lane['rows']+[
-        s([311.45,187.55],[313.62,188.49],19.36),
-        s([311.29,188.09],[313.48,188.93],19.51),
-        s([311.11,188.71],[313.34,189.27],19.67)])
-    set_rows(lane,lane['rows'],src+' / N073 fence tie / N109-N105 stereo grade estimated')
+    cap(nodes,lane,ring,2,lane['rows'])
+    set_rows(lane,lane['rows'],src+' / N100 plinth / N073 fence tie and N109-N105 stereo grade estimated')
     rows=school['rows'][:31]
     for row in rows[14:]:
         row[:2]=[round((row[k]+row[k+2])/2,3) for k in (3,4)]
@@ -174,23 +223,20 @@ def terrace(g,nodes,stairs,yard):
     # N127 lower eight, N118 reverse view for the worn top edges.
     # The last column is the inferred share of the smooth right path.
     cuts=[
-        (314.607,164.384,315.164,163.248,14.548,0.42872),
-        (314.937,164.512,315.485,163.393,14.727,0.43839),
-        (315.267,164.629,315.811,163.519,14.899,0.45958),
-        (315.614,164.736,316.158,163.626,15.069,0.52090),
-        (315.991,164.856,316.527,163.763,15.234,0.57685),
-        (316.377,165.017,316.916,163.918,15.395,0.60797),
-        (316.796,165.183,317.329,164.095,15.551,0.64279),
-        (317.237,165.364,317.755,164.307,15.706,0.68003),
-        (317.668,165.561,318.171,164.536,15.865,0.70254),
-        (318.092,165.768,318.561,164.812,16.038,0.69921),
-        (318.516,165.983,318.947,165.104,16.219,0.69219),
-    ]
+        (314.703,164.542,315.443,163.201,14.517,.54695),
+        (314.967,164.670,315.643,163.330,14.658,.54099),
+        (315.262,164.845,315.904,163.486,14.800,.51904),
+        (315.794,165.182,316.492,163.771,14.948,.48532),
+        (316.408,165.371,317.033,164.137,15.108,.52629),
+        (316.860,165.665,317.466,164.450,15.260,.52662),
+        (317.387,165.896,318.027,164.671,15.405,.59318),
+        (318.016,166.124,318.704,164.939,15.565,.70281),
+        (318.583,166.429,319.282,165.368,15.769,.72458),
+        (319.124,166.712,319.650,165.694,15.990,.72958),
+        (319.634,167.005,320.243,166.151,16.219,.71826)]
     run=[band(22.14,.49,-.715,t.TOP),band(22.58,.533,-.752,t.TOP)]
     run.extend(s((x,y),(u,v),z,1) for x,y,u,v,z,_ in cuts)
-    run.extend([s((318.638,166.098),(319.132,165.403),16.22),
-                s((318.711,166.253),(319.372,165.591),16.23),
-                s((318.764,166.471),(319.65,165.847),16.25)]+route[-4:])
+    run.extend([s(corner(28.905,.785),corner(29.11,-.194),16.26)]+route[-2:])
     arm(climb,0,run,old_end)
     set_rows(climb,climb['rows'],'N127 house stair + N118 worn edges / right strip and upper count estimated')
     climb['paved_strip']=dict(first=4,last=14,side='right',

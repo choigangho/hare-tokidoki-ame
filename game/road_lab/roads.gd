@@ -338,7 +338,8 @@ func make_road(e: Dictionary) -> void:
 			left = low
 			right = high
 			value = 0.69 if i%2 else 0.63
-		if e.has("bank_cuts") and i<e.bank_cuts.size():
+		if (e.has("bank_cuts") and i<e.bank_cuts.size()
+				and e.bank_cuts[i] != null and e.bank_cuts[i-1] != null):
 			# The flat entrance aprons and drains are part of the same
 			# floor. Split the surface without stacking extra collision.
 			var near_bank := l

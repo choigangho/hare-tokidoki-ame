@@ -134,11 +134,31 @@ def check_terrace_banks(by,campus):
     outer=np.array(stairs['rows'])[run]
     banks={'north':lane[:,[3,4,2]],'south':lane[:,[5,6,2]],
            'inside':face[:,[3,4,2]],'split':face[:,[5,6,2]],'outside':outer[:,[5,6,2]]}
-    check_banks('terrace_banks.csv','terrace',banks,campus,121,5)
+    check_banks('terrace_banks.csv','terrace',banks,campus,126,5)
     widths=np.linalg.norm(face[1:,3:5]-face[1:,5:7],axis=1)
-    assert .70<widths[0]<.75 and .28<widths[-1]<.33 and np.all(np.diff(widths)<0)
+    assert .65<widths[0]<.72 and .28<widths[-1]<.33
+    # The fourth tread widens at the house setback.
+    assert np.argmax(widths)==3 and widths[3]-widths[2]>.06
     passage=np.linalg.norm(lane[:,3:5]-lane[:,5:7],axis=1)
     assert .60<min(passage)<.70 and max(passage)>2
+    # Use the same camera for the stair, the uphill route and the east fork.
+    slope=np.asarray(by['LN112']['rows'])[1:-1]
+    ring=np.asarray(by['LN112']['junction'])
+    lip=np.c_[ring,np.full(len(ring),slope[0,2])]
+    approach=by['LN048']
+    road=np.asarray(approach['rows'])
+    cuts=approach['bank_cuts']
+    start=next(i for i,v in enumerate(cuts) if v)
+    f=np.asarray(cuts[start:-1])
+    assert len(cuts)==len(road) and np.all((0<f)&(f<1))
+    south=road[start:-1,[3,4,2]]
+    north=road[start:-1,[5,6,2]]
+    banks=dict(west=np.vstack([lip[9:],slope[:,[3,4,2]]]),
+               east=np.vstack([lip[4:1:-1],slope[:,[5,6,2]]]),
+               north=np.vstack([road[1:-1,[5,6,2]],lip[3:0:-1]]),
+               south=np.vstack([road[1:-1,[3,4,2]],lip[[6,7]]]),
+               red=south+(north-south)*f)
+    check_banks('mirror_banks.csv','terrace',banks,campus,304,8)
 
 
 def check_banks(file,region,banks,campus,count,limit):
@@ -5742,7 +5762,10 @@ def check_map_edges(data,cache=None):
         # of the N095–071 lane (see SURVEY.md and gym_banks.csv).
         ('gym',246.58,184.57,270.72,194.51,26.10),
         ('N012',284.96,269.15,287.70,272.98,4.65),
-        ('LN112',313,169,318,180,10.0),
+        # The same fence, pipe and wall are visible from the two ends.
+        # Bound the two remaining west-bank offsets independently.
+        ('LN112_mirror',316.05,167.53,318.03,172.97,5.77),
+        ('LN112_pole',313.33,176.72,314.72,181.01,4.49),
         ('F117',496,241,505,247,17.7),
         ('EPB_0179',507,268,529,279,40.8),
         ('EPB_1047',749,514,759,518,10.8)]
