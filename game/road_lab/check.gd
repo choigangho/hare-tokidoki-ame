@@ -714,8 +714,14 @@ func run() -> void:
 					arm.reverse()
 					arm.append_array(by_id["road40:0"].rows.slice(1,7))
 				var points := PackedVector3Array()
-				for row in arm.slice(1,arm.size() if pair[i]=="R40" else mini(arm.size()-1,7)):
-					points.append(across(row,side if pair[i]=="R40" or i==1 else 1.0-side))
+				var end := arm.size() if pair[i]=="R40" else mini(arm.size()-1,7)
+				for j in range(1,end):
+					# N150: sample inside each tread or the adjoining slope,
+					# not the two possible heights at the vertical face.
+					if pair[i]=="R41":
+						points.append(tread_point(by_id["R41"],j,side))
+					else:
+						points.append(across(arm[j],side if pair[i]=="R40" or i==1 else 1.0-side))
 				if i==0:
 					points.reverse()
 				else:
@@ -727,6 +733,19 @@ func run() -> void:
 					fails += 1
 					print("N149 BLOCK ",pair," ",side," ",direction)
 				turn.reverse()
+	# Step off the street onto the school apron, return from both posts.
+	var gate: Dictionary = by_id["R41"]
+	for post in [6,7]:
+		var gate_path := PackedVector3Array()
+		gate_path.append(across(gate.rows[8 if post==6 else 6],.5))
+		gate_path.append(lab.point(gate.paving_center))
+		gate_path.append(lab.point(gate.paving_center).lerp(lab.point(gate.paving[post]),.92))
+		for direction in 2:
+			turns += 1
+			if not walk_path(gate_path):
+				fails += 1
+				print("N150 GATE BLOCK ",post," ",direction)
+			gate_path.reverse()
 	# Blue sheet: both approaches to each flight and the turn between them.
 	for pair in [["R41fork","R41a"],["R41fork","R41b"],["R41a","R41b"]]:
 		for side in [.2,.8]:
@@ -758,10 +777,13 @@ func run() -> void:
 			var downhill_rows: Array = by_id[key].rows.duplicate()
 			if key == "road41":
 				downhill_rows.reverse()
-			for row in downhill_rows:
-				if row[0] < 180 or row[0] > 208 or row[0] == 191.83:
+			for j in downhill_rows.size():
+				var row: Array = downhill_rows[j]
+				if (key=="R41" and j==0) or row[0]>208 or row[0]==191.83:
 					continue
-				var pos := across(row,1.0-side if key == "road41" else side)
+				var pos := across(row,1.0-side if key=="road41" else side)
+				if key=="R41":
+					pos = tread_point(by_id[key],j,side)
 				if slope.is_empty() or slope[-1].distance_to(pos) > .01:
 					slope.append(pos)
 		for direction in 2:

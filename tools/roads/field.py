@@ -1435,7 +1435,7 @@ def bath_fork(edges,nodes,profile):
     west=[r for r in up['rows'] if r[0]<189.8]
     for r in west:
         if r[0]>178.17:r[2]=height(r[0])
-    west.append(section((190.21,154.54),(190.21,150.896),height(190.21)))
+    west.append(section((190.21,153.823),(190.21,150.896),height(190.21)))
     hub=up['rows'][-1][:3]
     revise(up,west+[section((191.83,153.02),(191.83,152.34),hub[2])])
     up['shared_end']=True
@@ -1467,7 +1467,7 @@ def bath_fork(edges,nodes,profile):
     w,e=west[-1],midrows[1]
     ring=[w[3:5]+[w[2]],w[5:7]+[w[2]],[191.06,150.91,21.844],
           lip[5:7]+[lip[2]],lip[3:5]+[lip[2]],[192.54,150.935,21.566],
-          e[5:7]+[e[2]],e[3:5]+[e[2]],[191.83,154.47,21.76]]
+          e[5:7]+[e[2]],e[3:5]+[e[2]],[191.83,153.903,21.76]]
     path.update(shared_start=True,paving=ring,paving_center=[191.83,151.10,21.70],
                 paving_sides=[1,2,4,5,7,8])
 
@@ -1501,82 +1501,127 @@ def yard_slope(edges,nodes,profile):
     cut[3:7]=[176.145,159.933,179.061,160.065]
     rise['rows'][0][3:7]=cut[5:7]+cut[3:5]
     north['flush_start']=rise['flush_start']=True
-    hub=east['rows'][0][:3]
-    # Skew the lips at the inside corner. Perpendicular cuts would put
-    # both the north and east drops into one narrow triangle by the fence.
-    n=section((179.30,154.35),(176.60,152.9),24.90)
-    upper=[r for r in rise['rows'] if r[1]>156.9]
-    rise['rows']=upper+[section((179.23,155.76),(176.43,155.03),25.17),n,
-        section((178.29,149.92),(177.65,149.92),hub[2])]
+    # N149 h045 / N148 h045: both margins turn west before y=158.
+    # Retain the north seam, easing into the narrower observed gap.
+    hub=[177.36,149.84,24.925]
+    nodes[west['nodes'][0]][:]=hub
+    n=section((177.94,151.56),(175.95,151.61),24.977)
+    rise['rows']=[rise['rows'][0],
+        section((178.83,159.57),(176.07,159.45),height(159.5)),
+        section((178.35,158.83),(175.95,158.77),height(158.8)),
+        section((177.95,157.73),(175.85,157.71),height(157.72)),
+        section((177.94,156.09),(175.92,156.10),25.412),
+        section((177.99,154.43),(176.03,154.38),25.31),
+        section((178.04,152.99),(176.01,153.07),25.193),n,
+        section((177.68,149.84),(177.04,149.84),hub[2])]
     rise['shared_end']=True
-    lower=[r for r in east['rows'] if r[0]>185.8]
-    east['rows']=[section((177.86,150.22),(178.08,149.62),hub[2]),
-                  section((181.60,152.96),(180.85,149.87),24.16),
-                  section((182.9,153.27),(182.54,150.41),23.78),
-                  section((184.20,153.59),(184.20,150.80),23.39)]+lower
-    east['shared_start']=True
-    west['rows']=[section((178.22,149.72),(177.72,150.12),hub[2]),
-                  section((176.96,147.65),(175.71,149.03),24.725)]
+    # At the school gate a strip of steps runs along the north side
+    # only. N150 looks uphill; the R41 row order is downhill.
+    # The stone wall at the bath lane is visible from N151 even
+    # though the opposite parking boundary changed between years.
+    lower=[section((186.115,153.461),(186.231,150.525),22.866),
+           section((186.612,153.536),(186.732,150.464),22.767),
+           section((187.109,153.630),(187.231,150.466),22.669),
+           section((187.608,153.660),(187.733,150.478),22.565),
+           section((188.109,153.661),(188.231,150.494),22.465),
+           section((188.608,153.677),(188.736,150.539),22.359),
+           section((189.108,153.699),(189.234,150.591),22.252),
+           section((189.548,153.703),(189.822,150.644),22.141),
+           *east['rows'][-2:]]
+    lips=[ # north lip; rail; stair width; toe z; riser
+        ((177.940,150.88),(178.290,149.015),.66,24.896,0),
+        ((178.286,150.974),(178.732,149.098),.656,24.748,.143),
+        ((178.872,151.128),(179.287,149.239),.630,24.532,.166),
+        ((179.533,151.337),(179.861,149.394),.643,24.242,.172),
+        ((180.215,151.507),(180.482,149.611),.647,24.016,.146)]
+    rows=[section((177.25,150.14),(177.47,149.54),hub[2])]
+    rows.extend(section(a,b,z,int(face>0)) for a,b,_,z,face in lips)
+    rows.extend([
+        section((180.86,151.67),(181.16,149.91),23.905),
+        section((181.25,152.06),(181.55,150.03),23.827),
+        section((181.72,152.34),(182.03,150.16),23.745),
+        section((182.45,152.57),(183.10,150.33),23.59),
+        section((183.43,152.78),(184.15,150.315),23.35),
+        section((184.40,153.03),(185.11,150.59),23.132),
+        section((185.33,153.45),(185.76,150.672),23.01)])
+    replace(east,rows+lower,'N145/148/149/150 school gate, north steps and south ramp; last wedge inferred')
+    east.update(shared_start=True,riser_m=[0]+[q[4] for q in lips]+[0]*(len(east['rows'])-6),
+                paved_strip=dict(first=2,last=5,side='right',fractions=[
+                    round(1-w/np.linalg.norm(np.subtract(a,b)),6) for a,b,w,*_ in lips]))
+    # N145 and N150 look across the gate from opposite sides. Join
+    # the asphalt to both surveyed posts, stopping at the threshold.
+    apron=[r[3:5]+[r[2]] for r in rows[5:11]]+[
+        [183.577,153.874,23.657],[179.503,153.038,24.26]]
+    east.update(paving=apron,paving_center=[181.413,152.704,23.81],
+                paving_sides=[5,6,7])
+    west['rows']=[section((177.52,149.56),(177.20,150.12),hub[2]),
+                  section((176.666,148.203),(176.154,149.1),25.025)]
     west['shared_start']=True
     e,w=east['rows'][1],west['rows'][1]
-    # From the north lip turn clockwise past the fence, then follow
-    # the GSI parking edge back to the lane at the blue sheet.
-    ring=[n[3:5]+[n[2]],[179.38,152.46,24.625],e[3:5]+[e[2]],e[5:7]+[e[2]],
-          [179.78,149.52,24.24],w[3:5]+[w[2]],w[5:7]+[w[2]],
-          [176.82,150.23,24.72],n[5:7]+[n[2]]]
-    rise.update(paving=ring,paving_center=hub,paving_sides=[0,1,3,4,6,7])
+    ring=[n[3:5]+[n[2]],e[3:5]+[e[2]],e[5:7]+[e[2]],
+          [177.53,148.62,24.94],w[3:5]+[w[2]],w[5:7]+[w[2]],
+          [175.97,149.78,25.04],n[5:7]+[n[2]]]
+    rise.update(paving=ring,paving_center=hub,paving_sides=[0,2,3,5,6])
+    for arm in (rise,west):
+        arm.update(estimated=True,source='field: N148/149 rail and playground, DEM1 tie; crossfall estimated')
     for arm in (rise,east,west):
-        arm.update(estimated=True,source='field: N149 / GSI 2201 + lanes_l2 road40/41, fork crossfall estimated')
         for tag in ('rounded_corners','measured_sections','survey_sections'):arm.pop(tag,None)
 
-    # N148 h315 / N149 h270. A single narrow approach along the railing.
-    # GSI encloses the house entrance and the two stair mouths together.
-    # Keep the first full tread beyond the shared turning space.
+    # The two mouths diverge just beyond the white rail. Only the
+    # right-hand stair is visible. Both share a small level landing.
     a,b=by['R41a'],by['R41b']
-    z=nodes[west['nodes'][1]][2]
-    corner=[173.51,144.89]
-    left=[174.36,143.96]
-    right=[173.58,146.21]
-    ring=[[174.28,146.72],[175.52,145.48],left,corner,right]
-    west.update(shared_end=True,paving=[[*p,z] for p in ring],paving_center=[174.1,145.17,z],
+    z=25.251
+    fork=[174.08,147.48,z]
+    nodes[west['nodes'][1]][:]=fork
+    left,corner,right=[174.606,146.828],[173.750,146.915],[173.604,147.867]
+    ring=[[174.362,148.206],[174.874,147.307],left,corner,right]
+    west.update(shared_end=True,paving=[[*p,z] for p in ring],paving_center=fork,
                 paving_sides=[1,4])
-    # The throat follows the blue sheet on the uphill side.
     west['rows']+=[
-        section((176.38,146.81),(175.25,147.74),24.94),
-        section((175.96,146.15),(174.79,147.20),25.09),
+        section((176.222,147.973),(175.799,148.713),25.072),
+        section((175.763,147.766),(175.334,148.520),25.118),
+        section((175.320,147.535),(174.840,148.376),25.165),
         section(ring[1],ring[0],z),
-        section((174.35,144.97),(173.85,145.37),z)]
+        section((174.24,147.20),(173.92,147.76),z)]
     def cut_arm(arm,guide,lip,rows):
         arm.update(shared_start=True,rows=[section(*guide,z),section(*lip,z)]+rows,
-                   estimated=True,source='field: N148/149 rail fork / GSI 2201 + estimated flights')
+                   estimated=True,source='field: N148/149 rail fork / GSI 2201 + hidden upper flights estimated')
         arm['steps']=sum(r[7] for r in arm['rows'])
-    # The southern opening is behind the small house. Its upper flight
-    # follows the existing DEM profile; the lower run is not visible.
+
+    # Left of the stones there is a level path beside the house. Curve
+    # into the old hill profile behind the house; no count visible here.
     tail=a['rows']
-    bottom=[section((174.12,143.77),(173.36,144.69),z)]
-    target=tail[14]
-    for i,row in enumerate(r for r in tail[:15] if r[7]):
-        c=np.array(bottom[0][3:7])+(np.array(target[3:7])-bottom[0][3:7])*(i+1)/10
-        bottom.append(section(c[:2],c[2:],row[2],1))
-    cut_arm(a,[(174.31,144.93),(173.89,145.41)],[left,corner],bottom+tail[15:])
-    # The old centreline ran within 16 cm of the edge behind the
-    # house, kicking sideways at the join. Keep both surveyed margins.
+    end=next(i for i,row in enumerate(tail) if abs(row[2]-28.133)<.001)
+    last=tail[end]
+    center=np.mean(np.reshape(last[3:7],(2,2)),axis=0)
+    controls=np.array([np.mean([left,corner],axis=0),[173.39,144.49],
+                       center+[2.25,1.91],center])
+    levels=[z]*6+[r[2] for r in tail[:end+1] if r[7]]
+    bottom=[]
+    for i,h in enumerate(levels,1):
+        t=i/len(levels)
+        p=np.array([(1-t)**3,3*t*(1-t)**2,3*t*t*(1-t),t**3])@controls
+        v=np.array([(1-t)**2,2*t*(1-t),t*t])@np.diff(controls,axis=0)
+        side=np.array([-v[1],v[0]])/np.linalg.norm(v)*np.interp(t,[0,.25,.7,1],[.427,.522,.678,.776])
+        bottom.append(section(p+side,p-side,h,int(h>z)))
+    bottom[-1]=section(last[3:5],last[5:7],last[2],1)
+    cut_arm(a,[(174.40,147.45),(173.76,147.51)],[left,corner],bottom+tail[end+1:])
     for row in a['rows'][len(bottom)+2:-1]:
         row[:2]=np.round((np.asarray(row[3:5])+row[5:7])/2,3).tolist()
-    # Track the oblique foot beside the wall, leaving a longer tread at
-    # the tree after the first eight visible rises. The upper bend is hidden.
+    # N149 h270 + h315 and N148 h315: a broad, chipped oblique foot,
+    # seven distinct noses and a partial line below the foliage.
     tail=b['rows']
-    front=[section((173.31,144.90),(173.34,146.16),z)]
-    for x,y,u,v,h in [
-        (173.08,144.92,173.04,146.14,25.38),(172.80,144.94,172.76,146.12,25.54),
-        (172.53,144.97,172.50,146.10,25.71),(172.25,145.00,172.24,146.10,25.87),
-        (171.99,145.04,171.98,146.12,26.03),(171.72,145.06,171.73,146.14,26.19),
-        (171.45,145.08,171.48,146.16,26.34),(171.20,145.10,171.24,146.18,26.49)]:
-        front.append(section((x,y),(u,v),h,1))
-    front.append(section((170.74,145.13),(170.89,146.22),26.49))
-    # The house hides the bend. Keep the eight exposed noses, then use
-    # the full length to the upper shelf rather than compressing thirteen
-    # lips into the first 1.8 m of the inside turn.
+    front=[section((x,y),(u,v),h,1) for x,y,u,v,h in [
+        (173.602,146.868,173.455,147.795,25.514),
+        (173.329,146.668,173.155,147.668,25.648),
+        (173.046,146.498,172.852,147.525,25.773),
+        (172.882,146.417,172.671,147.408,25.916),
+        (172.687,146.282,172.422,147.283,26.066),
+        (172.411,146.148,172.086,147.124,26.192),
+        (172.080,146.019,171.738,146.953,26.352),
+        (171.737,145.852,171.452,146.673,26.550)]]
+    front.append(section((171.32,145.681),(171.175,146.60),26.55))
+    # The blind bend joins the previous profile beyond the tree.
     from shapely.geometry import LineString
     cap=tail[28]
     assert np.linalg.norm(np.subtract(cap[:2],[167.66,147.42]))<.04
@@ -1586,14 +1631,14 @@ def yard_slope(edges,nodes,profile):
         points=np.hstack(((1-t)**3,3*t*(1-t)**2,3*t*t*(1-t),t**3))@curve
         line=LineString(points)
         return [line.interpolate(s,normalized=True).coords[0] for s in np.arange(1,16)/15]
-    outside=turn(3,[169.49,145.17],[168.55,146.18])
-    inside=turn(5,[170.03,146.34],[169.48,147.31])
+    outside=turn(3,[169.69,145.19],[168.63,146.13])
+    inside=turn(5,[169.88,146.35],[169.13,147.24])
     for a1,b1,lip in zip(outside,inside,[r for r in tail[11:29] if r[7]],strict=True):
         front.append(section(a1,b1,lip[2],1))
     for i,row in enumerate(tail[29:34],1):
         center=np.mean(np.reshape(row[3:7],(2,2)),axis=0)
         row[:2]=np.round(center+(np.array(row[:2])-center)*i/6,3).tolist()
-    cut_arm(b,[(174.1,144.85),(174.1,145.49)],[corner,right],front+tail[29:])
+    cut_arm(b,[(174.08,147.16),(174.08,147.80)],[corner,right],front+tail[29:])
 
 
 def gym_alley(edges):

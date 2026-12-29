@@ -163,6 +163,36 @@ def check_terrace_banks(by,campus):
     check_banks('strip_banks.csv','strip',banks,campus,315,8)
 
 
+def yard_banks(by):
+    """School road, rail fork and the two separate paths at the blue sheet."""
+    def part(k,j,start,end):
+        return np.asarray(by[k]['rows'][start:end])[:,[j,j+1,2]]
+    rise,west,east=[by[k] for k in ('R40','R41fork','R41')]
+    ring=np.array(rise['paving'])
+    result={}
+    for j,side in [(3,'s'),(5,'n')]:
+        result['spur'+side.upper()]=part('R41a',j,1,15)
+        result['east' if j==3 else 'west']=np.vstack([
+            part('R40',j,0,-1)[::-1],part('road40:0',8-j,1,13)])
+        # At the grey gate the school frontage recedes, while the
+        # edge of the stepped strip remains distinct from the ramp.
+        bank=nose_rows(east)[1:6]
+        result['step_'+side]=bank[:,[8-j,9-j,2]].copy()
+        result['step_'+side][:,2]+=east['riser_m'][1:6]
+        lip=np.array(by['bath_path']['paving'])
+        turn=lip[[2,5] if j==3 else [8]]
+        tail=np.vstack([turn,part('R41out',8-j,1,None)])
+        if j==3:
+            path=np.vstack([part('R41fork',3,1,-1)[::-1],ring[[3,2]],
+                            part('R41',5,2,-1),tail])
+        else:
+            path=np.vstack([part('R41fork',5,1,-1)[::-1],ring[[6,7]],
+                            [np.nan]*3,part('R41',3,1,-1),tail])
+        result[side]=path
+    result['gate']=np.array(east['paving'])[[0,7,6,5]]
+    return result
+
+
 def incline_banks(by):
     """Return separate bank segments. Keep the opening of road42 clear."""
     paths={}
@@ -217,6 +247,7 @@ def check_house_bend(by,campus):
     banks=dict(n=road[:,[3,4,2]],s=road[:,[5,6,2]],
                top=np.c_[line,z+dz[1:-1]],foot=np.c_[line,np.full(len(line),z)])
     check_banks('house_bend.csv','house-bend',banks,campus,263,9)
+    check_banks('yard_banks.csv','yard',yard_banks(by),campus,319,16)
     incline=incline_banks(by)
     check_banks('climb41.csv','climb41',incline,campus,349,9)
     check_banks('climb43.csv','climb43',incline,campus,288,15)
@@ -324,17 +355,21 @@ def check_rail_pass(by,campus):
             key=o['edge']
             i=int(o['row'])
             rows.add((key,i))
-            cam=campus['pass17' if key=='LN017:0' else 'bore',o['view']]
-            flight=np.array(by[key]['rows'])
-            assert flight[i,7] and flight[i-1,2]>flight[i,2]
-            upper=np.c_[flight[i,3:7].reshape(2,2),[flight[i-1,2]]*2]
+            region={'LN017:0':'pass17','railpass:n':'bore','R41':'yard-step','R41b':'yard-b'}[key]
+            cam=campus[region,o['view']]
+            flight=nose_rows(by[key])
+            assert flight[i,7] and (flight[i-1,2]>flight[i,2])==(key!='R41b')
+            z=flight[i,2] if key=='R41b' else flight[i-1,2]
+            if key=='R41':
+                z=flight[i,2]+by[key]['riser_m'][i]
+            upper=np.c_[flight[i,3:7].reshape(2,2),[z]*2]
             uv=visible_line(upper,cam[:3],*cam[3:])
             p=np.array([list(map(float,v.split())) for v in o['upper_candidate_px'].split('|')])
             assert len(p)>=3 and np.all((p>=0)&(p<640)) and o['note']
             errors=sh.distance(sh.points(p),sh.LineString(uv))
             assert abs(float(o['median_px'])-np.median(errors))<.0051,o
             assert abs(float(o['max_px'])-max(errors))<.0051,o
-    assert rows=={('LN017:0',i) for i in range(8,39)}|{('railpass:n',7)}
+    assert rows=={('LN017:0',i) for i in range(8,39)}|{('railpass:n',7),('R41',2),('R41b',9)}
 
 
 def check_photo_steps(by):
@@ -470,6 +505,7 @@ def check_photo_steps(by):
                 'LN062:gate':'gate-lane','LN073:2':'slope131',
                 'N097-wall':'strip','LN048':'strip',
                 'LN090':'turn85','N085-turn':'turn85',
+                'R41':'yard-step','R41b':'yard-b',
                 'LN039':'grove179','LN059':'mesh59','railpass:n':'bore','railpass:s':'bore',
                 'LN017:0':'pass17','LN017:1':'pass17','railpass:yard':'pass17',
                 'upper-east':'terrace','LN073:0':'rail-step','LN073:1':'rail-step'}.get(key,'north')
@@ -506,6 +542,8 @@ def check_photo_steps(by):
                     limit=7 if o in observations else (20 if i==2 else 13)
                 if region=='turn85':
                     limit=(7 if name=='upper_px' else 9) if o in observations else 13
+                if key in ('R41','R41b'):
+                    limit=6 if o in observations else (9 if key=='R41b' else 13)
                 if region=='grove179':limit=9
                 if region=='mesh59':
                     limit=7 if o in observations else 16
@@ -3548,6 +3586,16 @@ def check_bath_fork(by):
     assert np.all(np.diff(np.asarray(climb)[:,2])>0)
     panels=[*bands(rise)[:-1],*bands(west)[1:-1],*bands(up)[1:-1],*bands(north)]
     panels.append(sh.Polygon(np.array(west['paving'])[:,:2]))
+    apron=up['paving']
+    for a,b in zip(apron,apron[1:]+apron[:1]):
+        t=np.array([up['paving_center'],a,b])
+        panels.append(sh.Polygon(t[:,:2]))
+        m=np.c_[t[:,:2],np.ones(3)]
+        assert np.linalg.det(m)>.1 and np.linalg.norm(np.linalg.solve(m,t[:,2])[:2])<.4
+    # Four noses occupy the north strip only. Keep the ramp continuous.
+    assert up['steps']==4 and up['paved_strip']['side']=='right'
+    assert max(ramp_grades(up['rows'][1:6]))<.7
+    assert all(not r[7] for r in by['R41a']['rows'][:8])
     flight=np.array(by['R41b']['rows'])
     turn=flight[(flight[:,2]>=26.49)&(flight[:,2]<=28.849)&(flight[:,7]==1)]
     assert len(turn)==16
@@ -5731,7 +5779,10 @@ def check(d):
             faces=np.array(e['riser_m'])
             assert len(faces)==len(r) and np.array_equal(faces>0,r[:,7]>0)
             assert min(faces)>=0 and np.max(faces[1:]-abs(np.diff(r[:,2])))<=.001
-            if e['id']=='LN138':
+            if e['id']=='R41':
+                assert np.array_equal(faces[2:6],[.143,.166,.172,.146])
+                assert max(faces)<=.172
+            elif e['id']=='LN138':
                 assert max(faces[:14])<=.17 and max(faces[14:])<=.19
                 assert np.allclose(faces[14:],abs(np.diff(r[13:,2]))*r[14:,7],atol=1e-6)
             elif e['id']=='LN136':
@@ -5959,6 +6010,12 @@ def check_map_edges(data,cache=None):
         for code in ('2201','2221'):
             assert layer[code],code
             for gap in edge_gaps(index,layer[code]):
+                # N148/149: the mapped edge follows the parking court
+                # below the white rail. No through road across the drop.
+                if (code=='2201' and sh.box(174.05,142.79,176.52,146.74).covers(gap)
+                        and gap.length<=5.29):
+                    seen['N149-parking']=round(gap.length,2)
+                    continue
                 for name,x,y,u,v,limit in reviewed:
                     if code=='2221' and sh.box(x,y,u,v).covers(gap) and gap.length<=limit:
                         seen[name]=max(seen.get(name,0),round(gap.length,2))
