@@ -35,6 +35,16 @@ def spread_rise(rows, start, stop, limit):
         r[2]=round(float(h),3)
 
 
+def contours(pairs):
+    '''Interpolate each measured bank independently over the mean bank run.'''
+    from scipy.interpolate import PchipInterpolator
+    d=np.diff(pairs,axis=0)
+    t=np.r_[0,np.cumsum((np.linalg.norm(d[:,:2],axis=1)+np.linalg.norm(d[:,2:4],axis=1))/2)]
+    line=PchipInterpolator(t,pairs,axis=0)
+    cuts=[u for a,b in zip(t,t[1:]) for u in np.linspace(a,b,int(np.ceil((b-a)/.44)),endpoint=False)]
+    return [s(row[:2],row[2:4],row[4]) for row in line(cuts+[t[-1]])]
+
+
 def fit(g,nodes):
     by={e['id']:e for e in g.edges}
     if 'road68' not in by:return
@@ -75,7 +85,7 @@ def fit(g,nodes):
     west,plaza=by['road43'],by['road67']
     # N179 east: the raised drive starts above the parking gate.
     # N189 and N198 look back across the separate lower opening.
-    ring=[[235.4,124.23],[235.96,129.08],[236.10,129.48],[238.17,129.96],
+    ring=[[235.4,124.23],[235.96,129.68],[236.30,129.8],[238.17,129.96],
           [239.20,130.20],[242.18,130.89],[242.14,129.23],
           [242.33,128.10],[242.828,126.273],[236.942,121.84]]
     hub=nodes[west['nodes'][0]]
@@ -104,42 +114,91 @@ def fit(g,nodes):
                 paving_center=hub,paving_sides=[1,2,3,6,9])
     parking_drives(g,nodes,join,hill,plaza,by["tile-s"])
 
-    # Beyond the garage the 1.07 m branch meets the slope obliquely.
+    # N172 to N143. Follow the base of the retaining wall around the
+    # bend. At N159 the DEM climbs onto the wall, hiding the incline.
     up,spur=by['road41'],by['road42']
-    ring=[[220.02,133.905],[222.59,135.35],[223.168,134.82],[220.95,132.53],
-          [220.77,132.75],[220.14,133.61]]
-    join=junction(g,nodes[up['nodes'][0]],ring,'N180 stone wall / GSI 2201 / landing inferred')
-    join(up,0,up['rows'][5:],up['nodes'][1])
-    cap(nodes,west,ring,2,west['rows'][:54])
-    # N189 garage, N180 stone wall and N143 inside corner. All three
-    # are continuous inclines. Leave the shared level mouths unchanged.
-    spread_rise(west['rows'],1,10,.30)
-    # N180 h135. The stone-wall bank turns through far less distance
-    # than the garage side. Keep the latter's profile and both joins.
-    west['side_heights']=[[r[2],r[2]] for r in west['rows']]
-    turn=west['rows'][38:50]
-    bank=np.array([r[5:7] for r in turn])
-    run=np.r_[0,np.cumsum(np.linalg.norm(np.diff(bank,axis=0),axis=1))]
-    height=np.interp(run,[0,run[-1]],[turn[0][2],turn[-1][2]])
-    for i,row in enumerate(turn[1:-1],1):
-        left,mid,right=(np.asarray(row[j:j+2]) for j in (3,0,5))
-        t=np.linalg.norm(mid-left)/np.linalg.norm(right-left)
-        h=round(float(height[i]),4)
-        west['side_heights'][38+i][1]=h
-        row[2]=round(float(row[2]+t*(h-row[2])),4)
-    spread_rise(up['rows'],1,9,.39)
-    spread_rise(up['rows'],44,71,.32)
-    west['source']+=' / N189 garage ramp + N180 inner bank grade estimated'
-    up['source']+=' / N180 and N143 inside grades estimated'
+    ring=[[220.89,134.46],[223.34,135.62],[223.57,135.13],[222.03,132.18],
+          [221.89,131.84],[221.14,133.24]]
+    join=junction(g,nodes[up['nodes'][0]],ring,'N180 N163 wall foot and gate / inferred level junction')
+    lower=[
+        (235.4,124.23,235.96,129.68,10.914),
+        (234.82,125.59,235.39,130.014,11.072),
+        (234.05,126.49,234.48,130.162,11.266),
+        (233.36,126.649,233.88,130.19,11.38),
+        (232.47,126.69,233.15,130.211,11.50),
+        (231.27,126.96,232.32,130.21,11.69),
+        (230.34,127.22,231.3,130.29,11.87),
+        (229.4,127.51,230.31,130.45,12.04),
+        (228.4,127.723,229.36,130.7,12.21),
+        (227.46,127.95,228.57,131.07,12.38),
+        (226.34,128.31,227.8,131.4,12.53),
+        (225.46,129.02,226.95,131.6,12.69),
+        (224.7,129.71,226.11,132.15,12.84),
+        (223.89,130.31,225.58,132.63,12.98),
+        (223.03,131.23,225.28,133.1,13.12),
+        (222.59,131.66,224.66,133.89,13.20),
+        (222.15,132.07,224.19,134.56,13.26),
+        (*ring[3],*ring[2],13.297)]
+    cap(nodes,west,ring,2,west['rows'][:2]+contours(lower)[1:-1])
+    bend=next(i for i,row in enumerate(west['rows']) if row[3]==229.4)
+    spread_rise(west['rows'],1,bend,.30)
+    spread_rise(west['rows'],bend,len(west['rows'])-2,.21)
+    west['source']+=' / N189 N172 N169 N180, two drain bends behind mask estimated'
+    # N143: the inner railing turns more sharply than the outer wall.
+    # The short lines on the approach are joints in a continuous slope.
+    upper=[
+        (*ring[0],*ring[1],13.297),
+        (220.26,135.69,222.57,136.73,13.65),
+        (219.83,136.59,221.99,137.56,13.83),
+        (219.35,137.47,221.43,138.42,13.98),
+        (218.90,138.36,220.85,139.26,14.13),
+        (218.40,139.26,220.50,140.14,14.28),
+        (217.90,140.14,220.23,141.11,14.46),
+        (217.36,141.00,219.82,142.02,14.65),
+        (216.88,141.90,219.40,142.91,14.81),
+        (216.36,142.77,219.02,143.83,14.97),
+        (215.975,144.11,218.59,145.26,15.21),
+        (215.82,144.69,218.425,145.79,15.32),
+        (215.56,145.65,218.08,146.69,15.52),
+        (215.32,146.64,217.79,147.65,15.73),
+        (215.09,147.67,217.46,148.61,15.90),
+        (214.798,148.58,217.155,149.57,16.05),
+        (214.58,149.65,216.815,150.72,16.41),
+        (214.05,150.5,216.63,151.39,16.65),
+        (213.56,151.19,216.32,152.42,16.86),
+        (213.12,151.72,215.92,153.47,17.04),
+        (212.77,152.02,215.674,154.64,17.19),
+        (212.48,152.16,215.321,155.427,17.34),
+        (212.17,152.25,214.795,155.905,17.49),
+        (211.87,152.27,213.85,156.072,17.61),
+        (211.55,152.24,212.67,155.85,17.74),
+        (210.79,152.1,211.35,155.24,17.93),
+        (209.65,151.89,208.88,154.57,18.15),
+        (208.38,151.59,207.85,154.16,18.56),
+        (207.9,151.46,207.37,154.03,18.67),
+        (206.92,151.25,206.38,153.85,18.90),
+        (205.94,151.08,205.36,153.86,19.14)]
+    keep=[r for r in up['rows'] if r[0]<204.5]
+    join(up,0,contours(upper)[1:]+keep,up['nodes'][1])
+    post=next(i for i,row in enumerate(up['rows']) if row[3]==215.09)
+    spread_rise(up['rows'],1,post,.32)
+    spread_rise(up['rows'],post,len(up['rows'])-len(keep),.32)
+    up['source']+=' / N163 N159 N155 N143 N144 N152, wall shadow and turn estimated'
     for k in ('rounded_corners','measured_sections','survey_sections'):
         spur.pop(k,None)
-    # Spread the lost run over the approach, not just its last two metres.
-    rise=spur['rows'][:60]
-    for r,z in zip(rise[50:],[14.601,14.508,14.404,14.288,14.16,
-                              14.025,13.886,13.741,13.602,13.477]):
-        r[2]=z
+    rise=spur['rows'][:39]
+    rise+=contours([
+        (212.88,128.552,213.716,127.463,15.21),
+        (213.95,128.93,214.786,127.841,14.97),
+        (215.06,129.08,215.916,128.04,14.76),
+        (216.06,129.49,216.968,128.43,14.56),
+        (217.10,130.035,217.936,129.04,14.33),
+        (218.33,130.94,219.01,129.82,14.06),
+        (219.34,131.71,220.,130.59,13.78),
+        (220.28,132.61,221.03,131.23,13.52),
+        (*ring[5],*ring[4],13.297)])[1:-1]
     cap(nodes,spur,ring,4,rise)
-    spur['source']+=' / N180 branch pitch estimated'
+    spur['source']+=' / N180 N163 branch, gate and drainage width estimated'
 
     if 'R44out' in by:
         bath_corner(g,nodes,by)

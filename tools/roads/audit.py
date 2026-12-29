@@ -163,6 +163,27 @@ def check_terrace_banks(by,campus):
     check_banks('strip_banks.csv','strip',banks,campus,315,8)
 
 
+def incline_banks(by):
+    """Return separate bank segments. Keep the opening of road42 clear."""
+    paths={}
+    def segments(edge,side,start,end):
+        r=np.asarray(by[edge]['rows'][start:end],float)
+        i=3 if side=='left' else 5
+        return r[:,[i,i+1,2]]
+    spur=by['road41']['junction']
+    h=by['road41']['rows'][0][2]
+    for side,key,reverse in [('left','s','right'),('right','n','left')]:
+        base=segments('road43',side,1,-1)
+        up=segments('road41',side,1,None)
+        end=segments('R41out',reverse,1,None)
+        fork=segments('road42',reverse,1,-1)
+        paths['spur_'+key]=fork
+        # Leave a separator wherever there is no bank across the fork.
+        gap=[[*spur[4],h],[np.nan]*3,[*spur[5],h]] if key=='s' else []
+        paths['both_'+key]=np.vstack([base,*gap,up,end[-2::-1]])
+    return paths
+
+
 def mesh_banks(e):
     r=np.array(e['rows'],float)
     i,j=e['paved_strip']['first'],e['paved_strip']['last']+1
@@ -196,6 +217,9 @@ def check_house_bend(by,campus):
     banks=dict(n=road[:,[3,4,2]],s=road[:,[5,6,2]],
                top=np.c_[line,z+dz[1:-1]],foot=np.c_[line,np.full(len(line),z)])
     check_banks('house_bend.csv','house-bend',banks,campus,263,9)
+    incline=incline_banks(by)
+    check_banks('climb41.csv','climb41',incline,campus,349,9)
+    check_banks('climb43.csv','climb43',incline,campus,288,15)
     check_banks('mesh_banks.csv','mesh59',mesh_banks(by['LN059']),campus,417,6)
     check_banks('turn_banks.csv','turn85',turn_banks(by),campus,160,10)
 
@@ -211,7 +235,8 @@ def check_banks(file,region,banks,campus,count,limit):
             a,b=np.radians(camera[3:5])
             depths=(bank-camera[:3])@[np.sin(a)*np.cos(b),np.cos(a)*np.cos(b),np.sin(b)]
             lines=[sh.LineString(visible_line(bank[i:i+2],camera[:3],*camera[3:]))
-                   for i in range(len(bank)-1) if max(depths[i:i+2])>.05]
+                   for i in range(len(bank)-1)
+                   if np.isfinite(depths[i:i+2]).all() and max(depths[i:i+2])>.05]
             error=np.min([sh.distance(points,line) for line in lines],axis=0)
             for col,val in [('fit_median_px',np.median(error)),('fit_max_px',max(error))]:
                 assert abs(val-float(trace[col]))<.0051,trace
@@ -4640,12 +4665,14 @@ def check(d):
     assert 'rail-foot' not in by_id
     rail=[sh.Polygon(by_id[k]['junction']) for k in ('road47','road41')]
     plaza=by_id['road43']
-    # N180: on the inside of the bend a 1cm run used to carry the
-    # same rise as a 7cm outer section. Test the actual split levels.
-    banks=np.asarray(plaza['side_heights'])
-    assert np.all(np.diff(banks[38:50],axis=0)>0)
-    assert np.max(abs(banks[:,0]-banks[:,1]))<.035
-    assert max(ramp_grades(plaza['rows'][38:50],banks[38:50]))<.21
+    # N180. Keep the actual triangle grades in check over the whole
+    # inside turn, even when the sampling of the two banks changes.
+    entry=plaza['rows']
+    bend=next(i for i,row in enumerate(entry) if row[3]==229.4)
+    assert np.all(np.diff(np.array(entry[1:-1])[:,2])>0)
+    assert max(ramp_grades(entry[bend:-1]))<=.21
+    assert max(ramp_grades(entry[1:bend+1]))<=.30
+    assert max(ramp_grades(by_id['road42']['rows'][-12:-1]))<=.37
     high,low=by_id['N179:upper'],by_id['N189:lot']
     assert high['nodes'][0]==low['nodes'][0]==plaza['nodes'][0]
     assert high['nodes'][1]!=low['nodes'][1]
@@ -4888,10 +4915,9 @@ def check(d):
     assert np.all(np.diff(widths97[2:])<0)
     assert .53<max(ramp_grades(ramp))<.56
     assert min(np.linalg.norm(np.diff(ramp[:,3:5],axis=0),axis=1))>.28
-    for key,start,end,limit in [('road41',1,9,.39),('road41',44,71,.32),('road43',1,10,.30)]:
-        cuts=by_id[key]['rows'][start:end+1]
-        assert np.all(np.diff(np.array(cuts)[:,2])>=0)
-        assert max(ramp_grades(cuts))<=limit,key
+    cuts=by_id['road41']['rows'][1:]
+    assert np.all(np.diff(np.array(cuts)[:,2])>0)
+    assert max(ramp_grades(cuts))<=.32
     assert not by_id['road41']['steps'] and np.ptp(widths('road41'))>.25
     assert all(by_id[k]['kind']=='비탈' and not by_id[k]['steps'] for k in ('road42','road43'))
     assert by_id['road40:0']['rows'][-1][:7]==by_id['road40:1']['rows'][-1][:3]+by_id['road40:1']['rows'][-1][5:7]+by_id['road40:1']['rows'][-1][3:5]
