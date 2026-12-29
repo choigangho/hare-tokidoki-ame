@@ -174,6 +174,13 @@ def stone_banks(edges):
         row[:]=section((x,y),(u,v),row[2],row[7])
     road['source']+=' / GSI 2221 between EPB_0272 and EPB_0106'
 
+    # Saddle: cross the two opposing 2221 recesses without stepping
+    # sideways. Higher up, turn with the stair to clear the inner lip.
+    sightline(by['osm_123167254.0:7'][1:])
+    sightline(by['osm_123167321.0:0'][-4:])
+    climb=by['osm_234829112.0:1']
+    assert climb[6][3:5]==[545.12,546.84]
+    follow_bend(climb[2:18])
     # The EPB_0097 stair turns across a widening, not into its recess.
     ridge=next(e for e in edges if e['id']=='osm_123167321.0:3')
     assert np.allclose(ridge['rows'][67][3:5],[620.122,498.836],atol=.01)

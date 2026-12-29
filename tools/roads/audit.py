@@ -2517,6 +2517,11 @@ def check_saddle(by):
         assert p[:7]==q[:3]+q[5:7]+q[3:5]
     assert near['steps']==far['steps']==0
     assert lower['steps']==13 and upper['steps']==27
+    for run in [near['rows'][1:],lower['rows'][-4:],by['osm_234829112.0:1']['rows'][2:18]]:
+        v=np.diff(np.array(run)[:,:2],axis=0)
+        assert max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(7)
+        for r in run:
+            assert min(np.linalg.norm(np.array(r[:2])-r[j:j+2]) for j in (3,5))>.49
     # Project each margin onto the tread normal. A mean run can conceal
     # a nearly vertical inner corner on these two slanting flights.
     for e in (upper,lower):
