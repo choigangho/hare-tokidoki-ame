@@ -433,3 +433,16 @@ def upper_park(g,upper):
          [98.84,325.03,112.44],[98.12,325.41,112.47]]
     parking.update(paving=lip+rim,paving_center=[103.7,330.3,112.706],
                    separate_plaza_cut=True,paving_sides=list(range(len(lip)-1,len(lip+rim))))
+
+
+def gutter(edges):
+    upper=next(e for e in edges if e['id']=='road14:north')
+    rows=upper['rows']
+    start=next(i for i,r in enumerate(rows) if r[:2]==[85.181,330.077])
+    upper['source']+=' + F052 gutter near B1932 estimated'
+    # F052 shows the drain continuing past the corner. Restore the
+    # east shoulder after the footprint clip and hotel approach split.
+    for row,bank in zip(rows[start:start+4],[(87.278,328.810),(87.035,328.460),
+                                     (86.829,328.063),(86.630,327.656)]):
+        row[3:5]=bank
+        row[8]=1

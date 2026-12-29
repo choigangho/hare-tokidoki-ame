@@ -4045,6 +4045,11 @@ def check(d):
             assert low-np.max(np.array(high)[below])>2.1,(part['id'],j,low)
     approach,stair=by_id['road14:north'],by_id['F061:yard']
     assert approach['nodes'][1]==driveway['nodes'][0]==stair['nodes'][0]
+    gutter=np.asarray(approach['rows'])[16:24,3:5]
+    corner=sh.Polygon(next(h[2] for h in d['houses'] if h[0]=='B1932'))
+    assert .19<corner.distance(sh.LineString(gutter))<.30
+    v=np.diff(gutter,axis=0)
+    assert max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(9)
     assert max(ramp_grades(approach['rows'][57:72]))<.21
     # F047 to F066 is a continuous slope. F059's separate turn is
     # steeper. No stairs on the lane alongside the yellow building.
