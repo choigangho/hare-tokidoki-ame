@@ -47,8 +47,10 @@ func open_up(town_in: Control,at: Vector3) -> void:
 	setup(town_in,String(get_script().resource_path.get_file().get_basename()).to_lower(),x0+(h[0]+h[2]*.5 if c.LOT[2]<0 else size_in.x-h[0]-h[2]*.5),at.z,float(c.LOT[2]),Vector2(h[2],h[3]),h[4])
 
 # 골목이나 이웃집 지붕 너머로 보이는 옆벽, 뒷벽, 지붕은 Hull.gd 가 두른다
+var clad_ := false
 func _enter_tree() -> void:
-	if not has_node("hull"):
+	if not clad_:
+		clad_ = true
 		clad.call_deferred()
 
 func clad() -> void:
