@@ -242,17 +242,28 @@ def door_landing(g,by):
     head=slab(0,1.95,1.86,top[2])
     next(e for e in g.edges if e['id']=='yard-apron')['rows'][-1]=head.copy()
     rows=[head]
-    # Paired lip elevations at columns 427 and 190 (640px views). Dampen
-    # deviations because depth and camera height are not independent.
-    lips=[25.022,24.842,24.655,24.485,24.287,24.111,23.945,
-          23.777,23.584,23.408,23.212,23.010,22.785,z]
-    for i,a in enumerate(np.linspace(.26,5.12,len(lips))):
-        left=np.interp(a,[.26,2.51,5.12],[1.96,1.93,1.89])
-        right=np.interp(a,[.26,2.51,5.12],[1.86,1.82,1.74])
-        grade=top[2]+(z-top[2])*(i+1)/len(lips)
-        rows.append(slab(a,left,right,(grade+lips[i])/2,1))
+    # N046 and N049: the lower five courses widen by the drain.
+    # Store the two ends separately in descending order. The foot of
+    # each vertical stone sets the elevation of the next tread.
+    for lx,ly,rx,ry,height in [
+        (301.330,220.324, 303.956,218.024, 25.060),
+        (301.627,220.491, 304.226,218.214, 24.883),
+        (301.916,220.749, 304.553,218.439, 24.700),
+        (302.285,221.111, 304.849,218.866, 24.517),
+        (302.545,221.350, 305.131,219.085, 24.345),
+        (302.834,221.630, 305.400,219.383, 24.166),
+        (303.108,221.876, 305.640,219.658, 24.014),
+        (303.358,222.110, 305.871,219.910, 23.837),
+        (303.617,222.379, 306.179,220.136, 23.653),
+        (303.899,222.638, 306.423,220.427, 23.468),
+        (304.095,222.856, 306.663,220.607, 23.273),
+        (304.392,223.085, 306.979,220.819, 23.066),
+        (304.640,223.334, 307.291,221.012, 22.853),
+        (304.926,223.588, 307.582,221.262, 22.620),
+    ]:
+        rows.append(section((lx,ly),(rx,ry),height,1))
     foot=slab(5.45,1.87,1.72,z)
-    stair.update(rows=rows+[foot],steps=14,source='field: N046 h225/h270 + shrine_yard levels / width and run estimated')
+    stair.update(rows=rows+[foot],steps=14,source='field: N046 + N049 h225/h270 14 noses / shrine_yard anchors, scale estimated')
     stair['nodes'][1]=g.node(foot[:2],z)[0]
     ring=[[305.65,224.60],[307.94,225.05],[308.26,225.29],[308.65,223.97],
           [308.70,223.26],[307.96,221.92],[307.75,221.67],[305.47,224.29]]

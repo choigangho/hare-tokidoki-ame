@@ -1092,6 +1092,10 @@ func run() -> void:
 				["walk114-drop",97.9,65.77,-168.58,148.5,-25],
 				["walk114-back",98.3,64.35,-165.45,0,-20],
 				["walk114-top",98,71,-166,0,-89],
+				["N046",307.02766,24.44698,-224.69187,198.2296,-0.0448,-0.81359],
+				["N046side",307.02766,24.44698,-224.69187,243.227,-0.607,-0.54365],
+				["N049",304.34762,25.87918,-221.4488,193.1935,-26.461,1.73376],
+				["N049side",304.34762,25.87918,-221.4488,238.4358,-24.924,2.35751],
 				["N114",102.16,64.88,-170.30,270.93,-25.60],
 				["N114-drain",102.16,64.88,-170.30,316.266,-26.113],
 				["N114-south",102.16,64.88,-170.30,181.12,-24.03],
@@ -1114,7 +1118,7 @@ func run() -> void:
 				["N098",174.8,30.0,-182.1,354.3],
 				["N067",168.22,35.55,-192.85,149.5]]:
 			lab.eye.position = Vector3(pose[1],pose[2],pose[3])
-			lab.eye.rotation = Vector3(deg_to_rad(pose[5] if pose.size()>5 else -38 if pose[0].ends_with("-turn") else (0 if pose[0].begins_with("F") else -25)),-deg_to_rad(pose[4]),0)
+			lab.eye.rotation = Vector3(deg_to_rad(pose[5] if pose.size()>5 else -38 if pose[0].ends_with("-turn") else (0 if pose[0].begins_with("F") else -25)),-deg_to_rad(pose[4]),deg_to_rad(pose[6]) if pose.size()>6 else 0.0)
 			for i in 4:
 				await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png(folder.path_join(pose[0]+".png"))

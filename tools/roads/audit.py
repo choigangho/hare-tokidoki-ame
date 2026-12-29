@@ -7,7 +7,7 @@ import shapely as sh
 from survey import base,l2,east,net,read
 from inspect_roads import audit,bands,lip_points
 
-def photo_pixels(points,eye,bearing,pitch=-25,size=640):
+def photo_pixels(points,eye,bearing,pitch=-25,size=640,roll=0):
     """Project (..., 3) game XYZ points into a square 90-degree view."""
     x,y,z=np.moveaxis(np.asarray(points)-eye,-1,0)
     a,b=np.radians([bearing,pitch])
@@ -15,6 +15,9 @@ def photo_pixels(points,eye,bearing,pitch=-25,size=640):
     depth=forward*np.cos(b)+z*np.sin(b)
     assert np.all(depth>0)
     uv=np.stack([x*np.cos(a)-y*np.sin(a),forward*np.sin(b)-z*np.cos(b)],axis=-1)
+    if roll:
+        c,s=np.cos(np.radians(roll)),np.sin(np.radians(roll))
+        uv=uv@np.array([[c,s],[-s,c]])
     return (size/2)*(1+uv/depth[...,None])
 
 
@@ -42,6 +45,8 @@ def check_photo_steps(by):
            'N197_h000_p-25':((77.58,120.40,45.90),23,-25,11),
            'N114_h135_p-25':((102.16,170.30,64.88),270.93,-25.60,13),
            'N112_h180_p-25':((109.76,172.54,62.09),281.60,-25,10),
+           'N046_h225_p+00':((307.02766,224.69187,24.44698),198.2296,-.0448,8),
+           'N046_h270_p+00':((307.02766,224.69187,24.44698),243.227,-.607,9),
            'N290_h000_p+00':((268.6375,74.4377,4.8487),1.3691,0,6),
            'N236_h315_p+00':((149.203,102.285,25.266),320.65,0,13)}
     for o in observations:
@@ -66,9 +71,14 @@ def check_photo_steps(by):
             if not o[name]:continue
             p=np.array([list(map(float,v.split())) for v in o[name].split('|')])
             assert p.shape[1]==2 and np.all((p>=0)&(p<640))
-            lines=photo_pixels(np.c_[r[i,3:7].reshape(2,2),[z,z]],eye,bearing,pitch)
+            roll={'N046_h225_p+00':-.81359,'N046_h270_p+00':-.54365}.get(o['view'],0)
+            lines=photo_pixels(np.c_[r[i,3:7].reshape(2,2),[z,z]],eye,bearing,pitch,roll=roll)
             (a,b),(c,d)=lines
             error=p[:,1]-(b+(p[:,0]-a)*(d-b)/(c-a))
+            if key=='east-door':
+                # Some feet disappear behind the previous lip near the
+                # middle rail. Check the full trace as well as its median.
+                assert np.median(abs(error))<4,(key,i,name,error)
             assert max(abs(error))<tolerance,(key,i,name,error)
 
 
@@ -3257,7 +3267,13 @@ def check(d):
     assert by_id['LN126']['steps']==0 and by_id['east-door']['steps']==14
     door=np.array(by_id['east-door']['rows'])
     span=np.linalg.norm(door[:,3:5]-door[:,5:7],axis=1)
-    assert 3.5<span[-2]<span[1]<4 and span[1]>3.75
+    assert 3.3<span[1:-1].min()<3.4 and 3.45<span[1]<3.55 and 3.5<span[-2]<3.6
+    distance=np.linalg.norm(np.diff(door[14:0:-1,:2],axis=0),axis=1)
+    assert .28<distance[3]<.31 and .50<distance[10]<.53
+    high=door[1:4][:,[3,4,2]]
+    high[:,2]=door[:3,2]
+    ends=photo_pixels(high,(304.34762,221.4488,25.87918),238.4358,-24.924,roll=2.35751)
+    assert np.max(abs(ends-[[376,244],[383,277],[392,310]]))<14,ends
     assert all(e['steps']==0 for e in roads if e['id'].startswith('LN055:'))
     assert by_id['LN128']['steps']==0 and by_id['LN128:upper']['steps']==3
     # Verify the three actual strips, not the chord across a winding nose.
