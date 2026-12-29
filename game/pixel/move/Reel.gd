@@ -77,7 +77,7 @@ static func pose_actor(actor: Node3D, tape: Dictionary, i: int, j: int, dt: floa
 	actor.puppet.pose = PackedFloat32Array(row.slice(3))
 	actor.puppet.tick(dt)
 	if j == 0 and tape.has("hands") and not tape.hands[i].is_empty():
-		pose_hands(actor.puppet, tape.hands[i])
+		pose_hands(actor.puppet, tape.hands[i], tape.get("wrap_thumb", false))
 	if j == 0 and tape.has("index") and tape.index[i] > 0.:
 		point_up(actor.puppet, tape.index[i])
 
@@ -100,7 +100,7 @@ static func point_up(puppet: Node3D, amount: float) -> void:
 # hands의 각 행은 좌우 순서다. 아래팔 안쪽 돌림, 손바닥 쪽 굽힘, 엄지 쪽
 # 기울기(도), 엄지부터 새끼까지의 굽힘(0~1)을 IK 다음에 적용한다.
 # 매 프레임 기준 자세에서 다시 계산한다. 마디 중심을 옮기는 보정은 하지 않는다.
-static func pose_hands(puppet: Node3D, row: Array) -> void:
+static func pose_hands(puppet: Node3D, row: Array, wrap_thumb: bool = false) -> void:
 	var sk: Skeleton3D = puppet.skeleton
 	for side in 2:
 		var suffix := "_l" if side == 0 else "_r"
@@ -121,4 +121,12 @@ static func pose_hands(puppet: Node3D, row: Array) -> void:
 			for joint in 3:
 				var id: int = puppet.bone["%s_0%d%s" % [name, joint + 1, suffix]]
 				var rest := sk.get_bone_rest(id).basis.get_rotation_quaternion()
-				sk.set_bone_pose_rotation(id, rest * Quaternion(Vector3.RIGHT, angles[joint] * curl))
+				var turn := Quaternion(Vector3.RIGHT, angles[joint] * curl)
+				if wrap_thumb and digit == 0:
+					# 검지까지 쥔 경우 엄지가 접은 손가락 바깥에 닿게 한다.
+					# 나기의 손뼈에 맞춘 회전 벡터(라디안)로, 좌우 Z 방향은 반대다.
+					var closed := smoothstep(0.63, 0.94, minf(curl, row[j + 4]))
+					var arc: Vector3 = [Vector3(-0.112, 0, -0.083 * mirror),
+						Vector3(1.042, 0, 0.290 * mirror), Vector3(0.875, 0, -0.247 * mirror)][joint]
+					turn = turn.slerp(Quaternion(arc.normalized(), arc.length()), closed)
+				sk.set_bone_pose_rotation(id, rest * turn)
