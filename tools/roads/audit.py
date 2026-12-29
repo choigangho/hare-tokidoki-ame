@@ -57,6 +57,41 @@ def check_photo_steps(by):
             assert max(abs(error))<tolerance,(key,i,name,error)
 
 
+def check_bank_views(by):
+    """Reproject each visible paving seam and both outer drain edges."""
+    import csv
+    with Path(__file__).with_name('photo_banks.csv').open(encoding='utf8') as f:
+        observations=list(csv.DictReader(f))
+    errors=[]
+    for o in observations:
+        edge=by[o['edge']]
+        r=np.array(edge['rows'][1:-1])
+        frac=np.array(edge['bank_cuts'][1:-1])
+        assert frac.shape==(len(r),4) and frac.min()>0 and frac.max()<1
+        assert np.min(np.diff(frac,axis=1))>.04
+        assert float(o['start_m'])<float(o['end_m'])
+        eye=np.array([float(o['eye_'+k]) for k in 'xyz'])
+        yaw=float(o['view'][6:9])+float(o['bearing_adjust_deg'])
+        axis=[np.sin(np.radians(yaw)),np.cos(np.radians(yaw))]
+        for j,field in enumerate(('drain_left_px','left_px','right_px','drain_right_px')):
+            pixels=np.array([list(map(float,v.split())) for v in o[field].split('|')])
+            assert np.all((pixels>=0)&(pixels<640))
+            # Stitch artefacts split N310 near y330. Keep the two close
+            # traces in the log but do not pull the east bank towards them.
+            if o['view']=='N310_h000_p-25' and j>=2 and pixels[0,1]>=330:
+                continue
+            xy=r[:,3:5]+(r[:,5:7]-r[:,3:5])*frac[:,j,None]
+            visible=(xy-eye[:2])@axis>.1
+            u,v=photo_pixels(np.c_[xy[visible],r[visible,2]],eye,yaw).T
+            order=np.argsort(v)
+            projected=np.interp(pixels[:,1],v[order],u[order],left=np.nan,right=np.nan)
+            err=np.nanmedian(abs(pixels[:,0]-projected))
+            assert np.isfinite(err)
+            errors.append(err)
+    print('bank traces',len(errors),'median and worst trace px',np.round([np.median(errors),max(errors)],2))
+    assert np.median(errors)<5 and max(errors)<23
+
+
 def check_drain_views(lower, faces):
     """N231 h000/h045 share a pose. N236 h270 sees the opposite approach."""
     tops=lower[:,2]+faces
@@ -3009,6 +3044,7 @@ def check(d):
     assert len(set(e['id'] for e in roads))==len(roads)
     by_id={e['id']:e for e in roads}
     check_photo_steps(by_id)
+    check_bank_views(by_id)
     check_arcade_walk(by_id)
     check_market_bridge(by_id)
     check_rail_walk(by_id)

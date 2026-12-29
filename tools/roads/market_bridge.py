@@ -105,6 +105,53 @@ def connect(g):
                 keep_sections=True,estimated=True,source='field: N290 foot / apron estimated')
 
 
+def sea_lane(edge):
+    """N301 to the sea. Keep the walkable aprons outside the two drains."""
+    from scipy.interpolate import PchipInterpolator
+
+    # Chainage from the road86 node, then west bank, two paving seams
+    # and east bank in a single transverse frame. Do not follow N310's
+    # panorama stitch or infer the kerb from the footprint of a shop.
+    cuts=np.array([
+        [ 8.0,-1.54,-1.09, .25, .74],
+        [ 9.4,-1.56,-1.33, .11, .58],
+        [11.3,-1.58,-1.43, .03, .41],
+        [13.8,-1.60,-1.46,-.06, .27],
+        [15.1,-1.61,-1.46,-.12, .16],
+        [17.6,-1.53,-1.29,-.03, .22],
+        [19.6,-1.42,-1.13, .04, .30],
+        [21.3,-1.45,-1.13, .05, .31],
+        [25.9,-1.46,-1.10, .03, .32],
+        [28.9,-1.45,-1.12, .13, .39],
+        [31.2,-1.39,-1.10, .16, .42],
+        [34.5,-1.30,-1.01, .36, .59],
+        [37.8,-1.40,-1.05, .41, .67],
+        [40.7,-1.35,-1.00, .49, .79],
+        [44.1,-1.22,-.92, .52, .85],
+        [46.7,-1.23,-.94, .38, .63],
+        [49.4,-1.25,-1.01, .27, .55],
+        [52.5,-1.36,-1.15, .09, .36],
+        [54.8,-1.47,-1.19, .01, .28],
+        [56.6,-1.55,-1.20, .04, .38]])
+    fit=PchipInterpolator(cuts[:,0],cuts[:,1:])
+    rows=edge['rows']
+    along=np.array([-.245,.97])
+    along/=np.linalg.norm(along)
+    cross=along[::-1]*[1,-1]
+    strips=[None]
+    for i,row in enumerate(rows[1:-1],1):
+        a,b=np.asarray(row[3:7]).reshape(2,2)
+        t=(np.array(row[:2])-rows[0][:2])@along
+        m=fit(np.clip(t,cuts[0,0],cuts[-1,0]))
+        frac=(m-(a-rows[0][:2])@cross)/((b-a)@cross)
+        assert 0<min(frac) and max(frac)<1 and np.all(np.diff(frac)>.04)
+        strips.append(np.round(frac,5).tolist())
+        if 1<i<len(rows)-2:
+            row[:2]=np.round(a+(b-a)*frac[1:3].mean(),3).tolist()
+    edge['bank_cuts']=strips+[None]
+    edge['source']+=' / N301–372 paving and gutter edges, grade and occlusions estimated'
+
+
 def apron(edges):
     """The cross street below the footbridge is a single graded floor."""
     by={e['id']:e for e in edges}
@@ -136,6 +183,7 @@ def apron(edges):
         r[2]=round(r[2]+.165*t*t,3)
     approach.extend([section(ring[0][:2],ring[1][:2],outer[2]),alley['rows'][-1]])
     alley.update(rows=approach,shared_end=True)
+    sea_lane(alley)
     for edge in (east,alley):
         edge['source']+=' / N301 GSI 2201 market mouth estimated'
 
