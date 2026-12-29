@@ -50,17 +50,39 @@ def nose_rows(edge):
 
 
 def check_school_banks(by,campus):
-    import csv
     ring=np.array(by['school-stair']['junction'])
     banks={}
     for side,c,ix in [('school',5,[9,8,7,6,5]),('wood',3,[3,4])]:
         banks[side]=np.vstack([np.c_[ring[ix],np.full(len(ix),18.85)]]+
                                [np.array(by[k]['rows'])[1:-1,[c,c+1,2]]
                                 for k in ('LN051','LN051:lower')])
+    check_banks('school_banks.csv','school-road',banks,campus,190,6)
+
+
+def check_gate_banks(by,campus):
+    gate=np.array(by['LN062:gate']['rows'])
+    banks={}
+    for label,i in [('north',3),('south',5)]:
+        cols=[i,i+1,2]
+        parts=[np.array(by['front']['rows'])[1:,cols],
+               np.array(by['LN062:west']['rows'])[:0:-1,[8-i,9-i,2]]]
+        if label=='north':parts.append(gate[1,[5,6,2]])
+        parts.append(np.array(by['LN062']['rows'])[1:12,cols])
+        banks[label]=np.vstack(parts)
+    check_banks('gate_lane_banks.csv','gate-lane',banks,campus,203,8)
+    # N081 looks back along the side, exposing just the outer corners.
+    cam=campus['gate-lane','N081_h270_p-25']
+    px=photo_pixels(gate[2:7,[5,6,2]],cam[:3],*cam[3:5],roll=cam[5])
+    corners=[[260,345],[273,336],[286,328],[299,316],[319,299]]
+    assert np.max(abs(px-corners))<7
+
+
+def check_banks(file,region,banks,campus,count,limit):
+    import csv
     residuals=[]
-    with Path(__file__).with_name('school_banks.csv').open(encoding='utf8') as f:
+    with Path(__file__).with_name(file).open(encoding='utf8') as f:
         for trace in csv.DictReader(f):
-            camera=campus['school-road',trace['view']]
+            camera=campus[region,trace['view']]
             bank=banks[trace['bank']]
             points=sh.points([list(map(int,p.split())) for p in trace['pixels'].split('|')])
             a,b=np.radians(camera[3:5])
@@ -72,8 +94,8 @@ def check_school_banks(by,campus):
                 assert abs(val-float(trace[col]))<.0051,trace
             assert list(np.flatnonzero(error>10))==list(map(int,trace['unresolved_indices_0based'].split()))
             residuals.extend(error)
-    assert len(residuals)==190 and np.median(residuals)<6
-    print('school banks samples / unresolved / median px',len(residuals),
+    assert len(residuals)==count and np.median(residuals)<limit
+    print(region,'bank samples / unresolved / median px',len(residuals),
           int(sum(np.array(residuals)>10)),round(np.median(residuals),2))
 
 
@@ -177,6 +199,7 @@ def check_photo_steps(by):
                 ('x','y','z','bearing','pitch','roll')] for row in csv.DictReader(f)}
     check_school_banks(by,campus)
     check_school_pause(by,campus)
+    check_gate_banks(by,campus)
     secondary={(o['edge'],o['view'],int(o['row'])) for o in supplements}
     # The panorama obscures the middle of certain lips. Never draw a
     # line through the blind spot to combine the two pieces.
@@ -232,7 +255,8 @@ def check_photo_steps(by):
                 close(field,np.linalg.norm(r[i+1,j:j+2]-r[i,j:j+2]))
             close('rise_to_next_m',abs(top[i+1]-top[i]))
         region={'school-pass':'pass','gym-steps':'gym-steps','gate':'gate','N110:door':'school-road',
-                'school-stair':'school-stair','court-s':'school-stair'}.get(key,'north')
+                'school-stair':'school-stair','court-s':'school-stair',
+                'LN062:gate':'gate-lane'}.get(key,'north')
         camera=campus.get((region,o['view']))
         if camera:
             eye=camera[:3]
@@ -258,6 +282,8 @@ def check_photo_steps(by):
                     limit=17 if o['view'].startswith('N069') else 5
                 if key in ('school-stair','court-s'):
                     limit=9 if key=='school-stair' else 8
+                if key=='LN062:gate':
+                    limit=7
                 if key=='N110:door':
                     limit=6 if 'h045' in o['view'] else 19
                     assert np.median(err)<6,(key,i,name,err)
@@ -1201,17 +1227,12 @@ def check_gate(by):
     gate=by['LN062:gate']
     steps=np.array(gate['rows'])
     lips=steps[steps[:,7]==1]
-    assert gate['steps']==len(lips)==5
-    assert np.all(np.diff(steps[1:7,2])<=.19) and np.ptp(steps[6:,2])==0
-    # N091 h045, 640 px. The lowest left corners are partly obscured.
-    delta=lips[:,3:7].reshape(-1,2,2)-[291.90,185.33]
-    yaw=np.radians(44.4)
-    depth=delta@[np.sin(yaw),np.cos(yaw)]
-    x=320+320*(delta@[np.cos(yaw),-np.sin(yaw)])/depth
-    y=320+320*(21.14-lips[:,2:3])/depth
-    target=np.array([[323,487,420,503],[328,452,420,465],[338,423,420,434],
-                     [351,399,420,406],[362,378,420,383]])
-    assert np.max(abs(np.stack([x,y],axis=2).reshape(5,4)-target))<7
+    assert gate['steps']==len(lips)==6
+    assert np.all(np.diff(steps[1:7,2])<=.21) and np.ptp(steps[6:11,2])==0
+    assert .18<steps[11,2]-steps[10,2]<.21 and steps[12,2]==steps[11,2]
+    # N091 sees five distinct noses, a landing and a separate sill.
+    # N086 and N081 constrain the near and far ends of the landing.
+    assert .68<np.linalg.norm(steps[11,:2]-steps[6,:2])<.93
     v=np.diff(steps[6:,:2],axis=0)
     assert max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(16)
     for key in ['front','LN062:west','LN062']:
@@ -1219,7 +1240,7 @@ def check_gate(by):
     assert by['front']['rows'][-1][:3]==by['LN062:west']['rows'][-1][:3]
     front=np.asarray(by['front']['rows'][1:])
     width=np.linalg.norm(front[:,3:5]-front[:,5:7],axis=1)
-    assert width[-1]-width[3]>.35
+    assert width[-1]-min(width)>.23 and 1.0<min(width)<1.13
     for col,limit in [(0,5),(5,18)]:
         v=np.diff(front[:,col:col+2],axis=0)
         assert max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(limit)

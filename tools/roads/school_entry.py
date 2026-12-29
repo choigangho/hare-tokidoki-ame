@@ -75,18 +75,11 @@ def entry(g):
     south=by['LN051']
     east=by['LN062']
     src='N103/107 steps, inclined apron and gate posts + N096/091 shrine_lane (estimated ties)'
-    side=constants('shrine_lane',{'AT','U','N','RISE_S','RISE_Z','SIDE_S','SOUTH','NORTH',
-                                  'FOOT','GATE','LANDING'})
+    side=constants('shrine_lane',{'AT','U','N'})
     def xy(s,d):
         return np.round(side['AT']+s*np.array(side['U'])+d*np.array(side['N']),3).tolist()
-    def level(s):
-        return round(float(np.interp(s,side['RISE_S'],side['RISE_Z'])),3)
-    def lane(s):
-        # The survey runs into the original house polygon by a few
-        # centimetres at the eaves. Keep a continuous clear margin there.
-        lo=max(.22 if 0<s<10 else -.7,np.interp(s,side['SIDE_S'],side['SOUTH']))
-        hi=np.interp(s,side['SIDE_S'],side['NORTH'])
-        return section(xy(s,hi),xy(s,lo),level(s))
+    def lane(s,north,south,z):
+        return section(xy(s,north),xy(s,south),z)
     rows,strip=school_profile()
     # Move the upper tie in place so unrelated branches retain node IDs.
     stop=stairs['nodes'][1]
@@ -98,7 +91,7 @@ def entry(g):
     stairs.update(rows=rows,steps=len(STONE),paved_strip=strip)
     approach=stairs['rows'][0]
     lip=approach[3:5],approach[5:7]
-    mouth=lane(-1.45)
+    mouth=section([282.98,182.524],[283.577,181.213],18.85)
     lower=[r for r in south['rows'] if r[1]<179.42]
     foot=reverse(lower.pop())
     # N103 h270: paving extends around the post to the school fence.
@@ -124,48 +117,61 @@ def entry(g):
     front.update(kind="비탈",steps=0)
     # Turn the former diagonal connector into the east mouth of the
     # plaza. Rejoin at a full cross section before the house entrance.
-    mid=lane(5.4)
+    mid=lane(5.40,1.848,.518,19.228)
     stop=g.node(mid[:2],mid[2])[0]
-    # N096: the apron recedes on the house side only. Round the ends
-    # of that opening without following its midpoint into the doorway.
+    # Separate the paved channel on the right from the house apron.
+    # The left side at N096 is obscured by plants below the stone wall.
+    reveal=[lane(*cut) for cut in [
+        (-1.06,2.039,.780,18.889),(-.78,2.046,.898,18.917),
+        (-.48,2.048,.960,18.945),(-.14,2.046,.98,18.978),
+        (.45,2.025,.95,19.025),(1.08,2.009,.893,19.068),
+        (1.81,1.984,.86,19.091),(2.24,1.965,.842,19.104),
+        (2.67,1.951,.809,19.133),(2.93,1.940,.73,19.148),
+        (3.23,1.925,.612,19.158),(3.60,1.916,.53,19.171),
+        (4.10,1.906,.546,19.187),(4.63,1.885,.522,19.207)]]
+    arm(front,2,reveal+[mid],stop)
     from east_elbows import follow_bend
-    reveal=[lane(s) for s in [-.5,0,1.5,2.7]]
-    for u in np.linspace(0,1,13):
-        d=.63-.41*u*u*(3-2*u)
-        r=lane(2.78+.54*u)
-        r[5:7]=xy(2.78+.54*u,d)
-        reveal.append(r)
-    arm(front,2,reveal+[lane(4.2),mid],stop)
     follow_bend(front['rows'][1:])
 
-    # Five steps hug the stone bank and end at a gate. The lower bypass
-    # continues towards N086 at grade, separated by a 16 cm curb.
-    start=side['FOOT']-.28
-    z=level(start)
-    west=lane(9.54)
-    ring=[xy(start,2.03),xy(start,1.08),xy(start,.92),xy(start,-.06),
+    # N091 faces the first flight. N086 sees a separate raised sill on
+    # the far side of the short landing. N081 sees the lower flight in profile.
+    west=lane(9.54,1.872,.378,19.426)
+    ring=[xy(10.47,1.885),xy(10.47,1.071),xy(10.47,.978),xy(10.47,-.173),
           west[5:7],west[3:5]]
-    fork=junction(g,(*xy(9.99,1.07),z),ring,src)
-    # N091 045 level and -25: five risers, then a flat apron before
-    # the gate sill. Fit visible edges using the local shrine_lane axes.
-    flight=[(10.699,1.987,1.078,19.593),
-            (11.016,1.996,1.089,19.768),
-            (11.344,1.997,1.102,19.948),
-            (11.675,1.971,1.115,20.127),
-            (11.995,1.940,1.126,side['LANDING'])]
-    gate=dict(id='LN062:gate',kind='계단',steps=len(flight),layer=0)
+    fork=junction(g,(*xy(9.99,.902),19.426),ring,src)
+    gate=dict(id='LN062:gate',kind='계단',steps=6,layer=0)
     back=dict(id='LN062:west',kind='비탈',steps=0,layer=0)
     g.edges.extend([gate,back])
-    tail=[section(xy(s,left),xy(s,right),h,1) for s,left,right,h in flight]
-    for s,d in [(12.16,1.983),(12.32,2.06),(12.51,2.21),(12.67,2.34),
-                (12.84,2.40),(side['GATE']-.06,2.41)]:
-        tail.append(section(xy(s,d),xy(s,1.08),side['LANDING']))
-    fork(gate,0,tail,g.node(tail[-1][:2],side['LANDING'])[0])
-    gate['source']+=' / N091 045 five lips, pose and heights estimated'
-    fork(back,4,[reverse(lane(s)) for s in [8.2,6.75,5.4]],stop)
+    tail=[section(xy(a,b),xy(c,d),h,1) for a,b,c,d,h in [
+        (10.670,1.865,10.712,1.080,19.607),
+        (10.971,1.926,10.994,1.100,19.787),
+        (11.292,1.935,11.312,1.119,19.965),
+        (11.571,1.870,11.586,1.136,20.154),
+        (11.810,1.789,11.825,1.141,20.357)]]
+    tail.extend(lane(s,n,d,20.357) for s,n,d in [
+        (11.97,1.873,1.162),(12.138,2.038,1.188),
+        (12.264,2.178,1.241),(12.385,2.232,1.322)])
+    tail.append(section(xy(12.508,2.236),xy(12.558,1.416),20.554,1))
+    tail.append(lane(12.89,2.252,1.456,20.554))
+    fork(gate,0,tail,g.node(tail[-1][:2],tail[-1][2])[0])
+    gate['source']='field: N091/086/081 five noses + gate sill, local scale and tie estimated'
+    approach=[lane(*cut) for cut in [
+        (9.21,1.864,.433,19.404),(8.82,1.851,.492,19.368),
+        (8.47,1.838,.535,19.348),(8.08,1.824,.554,19.327),
+        (7.63,1.813,.561,19.311),(7.13,1.806,.548,19.284),
+        (6.58,1.814,.527,19.26),(6.,1.825,.516,19.244)]]
+    fork(back,4,[reverse(row) for row in approach+[mid]],stop)
     outer=[reverse(r) for r in reversed(east['rows']) if r[0]>300.2]
-    tail=[lane(s) for s in [10.93,11.8,12.6,13.45,14.7]]
-    tail.extend([section((298.75,188.47),(299.06,187.27),19.51),
-                 section((299.49,188.54),(299.68,187.39),19.52)])
+    tail=[lane(*cut) for cut in [
+        (10.93,1.012,-.220,19.429),(11.80,1.073,-.248,19.439),
+        (12.60,1.126,-.227,19.447),(13.45,1.182,-.183,19.466),
+        (14.70,1.221,-.169,19.49)]]
+    # N081 turns around a projecting stone foundation. Its back is
+    # obscured. Blend back to the GSI turn before the N077 approach.
+    for a,b,c,d,z in [
+        (15.47,1.220,15.15,-.205,19.510),(16.08,1.159,15.765,-.369,19.52),
+        (16.78,.933,16.55,-.721,19.47),(17.32,.626,16.98,-.976,19.43),
+        (17.79,.295,17.438,-1.194,19.41),(18.27,-.01,17.876,-1.362,19.39)]:
+        tail.append(section(xy(a,b),xy(c,d),z))
     east.update(steps=0,kind='비탈')
-    fork(east,2,tail+outer,east['nodes'][0])
+    fork(east,2,tail+outer[4:],east['nodes'][0])
