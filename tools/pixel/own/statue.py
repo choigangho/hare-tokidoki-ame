@@ -5,6 +5,7 @@
 import numpy as np
 from clay import Field, A, join, save, smin, smooth, spin
 import statue_face
+from statue_hair import Comb, nail as plate
 from statue_eyes import ray, trim
 
 CLOTH, SKIN, HAIR, WICKER, STRAP = 0, 1, 2, 3, 4
@@ -161,12 +162,26 @@ def head():
     # 귓불이 살짝 보이고, 가는 머리 몇 올이 뺨 옆과 목덜미로 흘러내린다
     f.now = SKIN
     for s in (-1, 1): ball((.012, -.058, s * .080), (.0080, .0105, .0050), .003)
-    f.now = HAIR
+    even(f); far = lambda q: np.minimum(f.look(q), skin(q[:, 0], q[:, 1], q[:, 2])); comb = Comb(far, way, FACE, HAIR); dice = comb.dice
+    # 이마선: 살에서 돋아 머릿결로 들어가는 가는 올. 시작하는 자리가 조금씩 달라 끝선이 날렵하다
+    K = 300; a = np.linspace(-1.42, 1.42, K) + dice.uniform(-.01, .01, K); inner = 1 - dice.uniform(-.02, .075, K); y = -.02 + .110 * np.cos(a) * inner; z = .076 * np.sin(a) * inner; z = z - .020 * np.clip((y - .02) / .08, 0, 1) * np.clip(1 - np.abs(z) / .076, 0, 1)
+    def front(y, z):
+        x = np.linspace(.135, -.02, 160); e = np.stack([far(c + np.stack([np.full(len(y), u), y, z], 1) @ t.T) for u in x], 1); return c + np.stack([x[np.argmax(e < .001, 1)], y, z], 1) @ t.T
+    hairs = [comb.comb(front(y, z), dice.uniform(.035, .095, K), dice.uniform(.0007, .0013, K), .0010, f.look)]
+    # 머리 전체를 덮는 긴 올
+    K = 260; q = dice.normal(size=(K, 3)); q[:, 0] -= .25; q[:, 1] = np.abs(q[:, 1]) * 1.1 - .25; q /= np.linalg.norm(q, axis=1, keepdims=True); q = c + (m + q * wide * 1.03) @ t.T; q = comb.sit(comb.sit(q, .0003), .0003); q = q[f.kind[tuple(np.clip(np.round((q - comb.out(q) * .003 - f.low) / f.step).astype(int), 0, f.n - 1).T)] == HAIR]; q = q[np.linalg.norm(q - e, axis=1) > .062]
+    hairs.append(comb.comb(q, dice.uniform(.05, .12, len(q)), dice.uniform(.0006, .0011, len(q)), .0009, f.look))
+    # 귀 앞과 목덜미로 흘러내린 잔머리
     for s in (-1, 1):
-        f.limb(smooth([at(.040, .004, s * .084), at(.046, -.032, s * .0855), at(.038, -.064, s * .077), at(.042, -.088, s * .067)], 13), list(np.interp(np.linspace(0, 1, 13), [0, .3, .6, 1], [.0010, .0034, .0022, .0004])), .004)
-        f.limb(smooth([at(-.002, -.034, s * .086), at(-.006, -.062, s * .084), at(-.018, -.084, s * .072), at(-.013, -.106, s * .064)], 13), list(np.interp(np.linspace(0, 1, 13), [0, .4, 1], [.0024, .0015, .0004])), .003)
-    even(f)
-    return join([f.mesh(), face(f)])
+        hairs.append(comb.lock([(.040, .012, s * .083), (.047, -.026, s * .0865), (.042, -.058, s * .081), (.037, -.082, s * .073), (.045, -.108, s * .063)], 9, .0012, .0030, (.5, 0, s)))
+        hairs.append(comb.lock([(.004, -.036, s * .086), (-.004, -.062, s * .084), (-.016, -.082, s * .074), (-.012, -.100, s * .066)], 6, .0010, .0028, (.1, 0, s)))
+        hairs.append(comb.lock([(-.060, -.036, s * .058), (-.066, -.058, s * .054), (-.060, -.080, s * .050), (-.066, -.098, s * .046)], 6, .0009, .0034, (-.5, 0, s)))
+        # 귀 밑을 지나 쪽으로 넘어가는 끝선: 짧은 올이 비스듬히 빠져나온다
+        for x in np.linspace(.034, -.048, 8) + dice.uniform(-.004, .004, 8):
+            if abs(x - .016) < .013: continue      # 귓불은 비워 둔다
+            go = dice.uniform(.8, 1.3); q = np.array([(x + .012, -.034, s * .090), (x, -.046, s * .086), (x - .012 * go, -.056 - .003 * go, s * .080), (x - .028 * go, -.060 - .008 * go, s * .074)]); q[:3] = (comb.sit(comb.sit(c + q[:3] @ t.T, .0006), .0006) - c) @ t; q[3, 2] = q[2, 2] - s * .003
+            hairs.append(comb.lock([tuple(e) for e in q], 5, .0010, .0020, (0, -.2, s)))
+    return join([f.mesh(), face(f)] + hairs)
 
 
 def face(hair):
@@ -186,8 +201,8 @@ def finger(f, pts, r, eye, nail=None, k=.0020):
     for n, (a, b) in enumerate(zip(p, p[1:])):
         for u in (0., .25, .5, .75): line.append(tuple(a * (1 - u) + b * u)); wide.append((r[n] * (1 - u) + r[n + 1] * u) * (1 - .10 * np.sin(np.pi * u)))
     f.limb(line + [tuple(p[-1])], wide + [r[-1]], k)
-    if nail is not None:      # 손톱: 끝마디 등에 얹힌 얇은 판
-        d = p[-1] - p[-2]; d = d / np.linalg.norm(d); up = A(*nail) - d * (A(*nail) @ d); up = up / np.linalg.norm(up); m = p[-1] - d * r[-1] * .15 + up * r[-1] * .94; f.ball(tuple(m), (r[-1] * .30, r[-1] * 1.02, r[-1] * .74), .0004, np.stack([up, d, np.cross(up, d)], 1))
+    # 손톱은 살을 다 빚은 뒤 hands() 가 얹는다. 굽은 손가락은 굽은 바깥쪽이 손등이다
+    d = p[-1] - p[-2]; d = d / np.linalg.norm(d); up = A(*nail) if nail is not None else p[-2] - (p[-3] + p[-1]) / 2; up = up - d * (up @ d); f.nails = getattr(f, "nails", []) + [(p[-1], d, up / np.linalg.norm(up), r[-1])]
 
 
 def hands():
@@ -203,7 +218,7 @@ def hands():
     finger(f, [knuckle[2], (.225, .866, -.041), (.219, .857, -.020), (.209, .840, -.016)], [0.0075, 0.0058, 0.0048, 0.0035], eye)
     finger(f, [knuckle[3], (.226, .848, -.029), (.224, .834, -.018), (.212, .819, -.018)], [0.0069, 0.0052, 0.0044, 0.0032], eye)
     # 엄지: 턱 밑 옆을 가볍게 받친다
-    finger(f, [(.192, .800, -.062), (.189, .845, -.032), (.1755, .8870, .0155)], [0.0087, 0.0062, 0.0049], (0, 0, 0), None, .0025)
+    finger(f, [(.192, .800, -.062), (.189, .845, -.032), (.1755, .8870, .0155)], [0.0087, 0.0062, 0.0049], (0, 0, 0), (.9, 0, -.25), .0025)
     # 오른손: 소맷부리에서 나와 왼 무릎 위에 손가락을 가지런히 펴서 얹었다
     h = Field((.03, .39, -.20), (.27, .55, .16), .0018); h.now = h.lit = SKIN; eye = A(.80, .36, -.48)
     h.limb([(.070, .490, .135), (.112, .474, .085), (.140, .464, .045)], [.031, .0225, .0185], .01, flat=(1., 1.08, 1.)); knuckle = [A(.198, .485, -.064), A(.193, .495, -.080), A(.183, .501, -.091), A(.170, .499, -.098)]
@@ -215,7 +230,7 @@ def hands():
     finger(h, [knuckle[3], (.156, .477, -.132), (.158, .464, -.147), (.1606, .4488, -.1640)], [0.0055, 0.0042, 0.0035, 0.0024], eye, (.4, .8, -.1))
     finger(h, [(.176, .478, .000), (.220, .473, -.056), (.243, .458, -.094), (.2430, .4395, -.1190)], [0.0086, 0.0050, 0.0041, 0.0026], eye, (.7, .7, .1), .008)
     even(f); even(h)
-    return join([f.mesh(), h.mesh()])
+    return join([f.mesh(), h.mesh()] + [plate(g.look, *q, SKIN) for g in (f, h) for q in g.nails])
 
 
 def luggage():
