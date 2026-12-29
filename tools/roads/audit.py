@@ -18,6 +18,44 @@ def photo_pixels(points,eye,bearing,pitch=-25,size=640):
     return (size/2)*(1+uv/depth[...,None])
 
 
+def check_photo_steps(by):
+    """Each published fit must still refer to the same physical nose."""
+    import csv
+    with Path(__file__).with_name('photo_steps.csv').open(encoding='utf8') as f:
+        observations=list(csv.DictReader(f))
+    ids={(o['edge'],int(o['row'])) for o in observations}
+    assert len(ids)==len(observations)
+    poses={'N185_h315_p-25':((83.8,126.12,48.74),339,-25,7),
+           'N197_h000_p-25':((77.58,120.40,45.90),23,-25,11),
+           'N236_h315_p+00':((149.203,102.285,25.266),320.65,0,13)}
+    for o in observations:
+        key,i=o['edge'],int(o['row'])
+        edge=by[key]
+        r=np.array(edge['rows'])
+        assert 0<i<len(r) and r[i,7] and o['note'] and o['upper_px'],(key,i)
+        delta=np.diff(r[:,2],prepend=r[0,2])
+        faces=np.array(edge.get('riser_m',abs(delta)*r[:,7]))
+        top=r[:,2]+(delta<0)*faces
+        def close(field,value):
+            assert abs(float(o[field])-value)<.00051,(key,i,field,value)
+        close('width_fit_m',np.linalg.norm(r[i,3:5]-r[i,5:7]))
+        close('vertical_fit_m',faces[i])
+        if o['next_left_m'] or o['next_right_m'] or o['rise_to_next_m']:
+            assert (key,i+1) in ids
+            for j,field in ((3,'next_left_m'),(5,'next_right_m')):
+                close(field,np.linalg.norm(r[i+1,j:j+2]-r[i,j:j+2]))
+            close('rise_to_next_m',abs(top[i+1]-top[i]))
+        eye,bearing,pitch,tolerance=poses[o['view']]
+        for name,z in [('upper_px',top[i]),('lower_px',top[i]-faces[i])]:
+            if not o[name]:continue
+            p=np.array([list(map(float,v.split())) for v in o[name].split('|')])
+            assert p.shape[1]==2 and np.all((p>=0)&(p<640))
+            lines=photo_pixels(np.c_[r[i,3:7].reshape(2,2),[z,z]],eye,bearing,pitch)
+            (a,b),(c,d)=lines
+            error=p[:,1]-(b+(p[:,0]-a)*(d-b)/(c-a))
+            assert max(abs(error))<tolerance,(key,i,name,error)
+
+
 def check_drain_views(lower, faces):
     """N231 h000/h045 share a pose. N236 h270 sees the opposite approach."""
     tops=lower[:,2]+faces
@@ -2965,6 +3003,7 @@ def check(d):
     assert not audit(d)
     assert len(set(e['id'] for e in roads))==len(roads)
     by_id={e['id']:e for e in roads}
+    check_photo_steps(by_id)
     check_arcade_walk(by_id)
     check_market_bridge(by_id)
     check_rail_walk(by_id)
@@ -3320,7 +3359,12 @@ def check(d):
     # step across the glass-block frontage and five by the downpipe.
     front=by_id['LN013']
     foot=np.array(front['rows'])
-    assert np.all(foot[2:7,7]) and not foot[7:9,7].any()
+    assert np.all(foot[2:7,7]) and not foot[7,7]
+    # N191 and N197 agree on a worn riser before the drain and
+    # a smooth pad immediately above the diagonal lip.
+    assert foot[8,7] and not foot[14,7] and foot[13,7] and foot[15,7]
+    assert .07 < front['riser_m'][8] < .09
+    assert np.linalg.norm(foot[9,:2]-[79.92,123.70])<.06
     assert foot[9,7] and not foot[10:13,7].any()
     # N197 at the glass blocks. The first three noses are nearly
     # horizontal in the front view, with no pinch on the gate side.
@@ -4743,7 +4787,15 @@ def check(d):
         if 'riser_m' in e:
             faces=np.array(e['riser_m'])
             assert len(faces)==len(r) and np.array_equal(faces>0,r[:,7]>0)
-            assert min(faces)>=0 and max(faces)<=.17 and np.max(faces[1:]-abs(np.diff(r[:,2])))<=.001
+            assert min(faces)>=0 and np.max(faces[1:]-abs(np.diff(r[:,2])))<=.001
+            if e['id']=='LN047':
+                # The unmeasured upper steps used the whole level change
+                # before adding riser_m. Do not flatten those to 17 cm.
+                assert max(faces[:12])<=.17
+                assert np.allclose(faces[12:],abs(np.diff(r[11:,2]))*r[12:,7],atol=1e-6)
+                assert max(faces[12:])<=.192
+            else:
+                assert max(faces)<=.17
         assert np.isin(r[:,7],[0,1]).all(),e['id']
         assert int(r[1:,7].sum())==e['steps'],e['id']
         assert np.all(abs(np.diff(r[:,2])[r[1:,7]==1])<=.30001),e['id']

@@ -82,6 +82,27 @@ def fit(g,nodes):
     arm=junction(g,nodes[j],base,'N185 h000/090/180 + DEM1 / pole apron estimated',[0,2,7])
     arm(stair,0,stair['rows'][1:],stair['nodes'][1])
     set_rows(stair,stair['rows'],'N185 h000/090/180/315 + world_v11 / hidden widths estimated / DEM1 + '+src)
+    # N185, horizontal cuts constrained by the metal fence. Only the
+    # first seven outside corners can be followed around the vegetation.
+    front=stair['rows']
+    for i,(xy,top) in enumerate([
+            ([83.160,126.840,84.655,126.891],47.352),
+            ([83.307,127.310,84.414,127.351],47.550),
+            ([83.377,127.690,84.346,127.752],47.710),
+            ([83.408,128.120,84.294,128.194],47.890),
+            ([83.357,128.480,84.184,128.605],48.045),
+            ([83.186,129.349,84.069,129.502],48.260),
+            ([83.021,130.108,83.835,130.215],48.545)],2):
+        front[i]=s(xy[:2],xy[2:],top,1)
+    for i,top in enumerate((48.735,48.850,49.000),9):
+        front[i][2]=top
+    # Preserve the unobserved upper flight exactly, including its
+    # original vertical faces. Only these ten faces have pixel pairs.
+    faces=[0]+[round(abs(b[2]-a[2]),3) if b[7] else 0
+               for a,b in zip(front,front[1:])]
+    faces[2:12]=[.130,.144,.160,.157,.125,.121,.120,.116,.098,.133]
+    stair['riser_m']=faces
+    stair['source']+=' / N185 paired face and tread pixels (first 10)'
     cap(nodes,left,base,7,left['rows'][:-4]+[
         s([82.40,126.46],[82.48,125.09],46.91,1),
         s([82.73,126.47],[82.81,125.12],47.075,1),
@@ -151,25 +172,29 @@ def gate(g,nodes):
     # risers and the junction at the pole retain the N185 alignment.
     # N197 h000 and h045: the gate side projects farther along the
     # stair than the pipe side. The skew eases before the first pad.
-    tail=[s([78.50,122.97],[79.46,122.36],44.84,1),
-          s([78.63,123.14],[79.57,122.51],44.99,1),
-          s([78.77,123.32],[79.68,122.65],45.15,1),
-          s([78.94,123.51],[79.80,122.78],45.30,1),
-          s([79.15,123.68],[79.94,122.90],45.46,1),
-          s([79.36,123.79],[80.15,123.01],45.51),
-          s([79.55,123.99],[80.38,123.08],45.61),
-          # At N191 h315 the narrow paving runs from the sheet drain
-          # to the block wall. The riser by the wall is farther away.
-          s([79.81,124.17],[80.70,123.42],45.77,1),
-          s([80.04,124.40],[80.88,123.68],45.87),
-          s([80.28,124.62],[81.12,123.93],46.00),
-          s([80.47,124.82],[81.35,124.16],46.12),
-          s([80.60,125.04],[81.64,124.38],46.30,1),
-          s([80.81,125.31],[81.79,124.54],46.45,1),
-          s([81.04,125.64],[81.96,124.67],46.60,1),
-          s([81.47,126.05],[82.20,124.85],46.75,1),
+    tail=[s([78.492,122.837],[79.570,122.455],44.827,1),
+          s([78.600,122.975],[79.682,122.598],44.99,1),
+          s([78.735,123.135],[79.777,122.747],45.122,1),
+          s([78.890,123.314],[79.882,122.873],45.298,1),
+          s([79.102,123.527],[79.976,123.008],45.485,1),
+          s([79.231,123.725],[80.057,123.101],45.515),
+          s([79.358,123.868],[80.171,123.220],45.638,1),
+          s([79.514,124.024],[80.375,123.378],45.788,1),
+          s([79.819,124.247],[80.702,123.621],45.910),
+          s([80.110,124.489],[81.020,123.856],46.030),
+          s([80.367,124.743],[81.308,124.101],46.121),
+          s([80.546,124.995],[81.610,124.360],46.268,1),
+          s([80.810,125.310],[81.790,124.540],46.388),
+          s([81.040,125.640],[81.960,124.670],46.601,1),
+          s([81.470,126.050],[82.200,124.850],46.735,1),
           s([82.06,126.36],[82.47,124.99],46.91,1),
           s([82.62,126.45],[82.81,125.10],47.075,1)]
     arm(climb,0,tail+climb['rows'][20:],climb['nodes'][1])
     climb.pop('fan_adjusted',None)
     set_rows(climb,climb['rows'],src+' / summit.FORK_TREAD')
+
+    climb['source']+=' / N191 + N197 drain and worn steps, upper three uncertain'
+    rows=climb['rows']
+    faces=[0]+[round(abs(b[2]-a[2]),3) if b[7] else 0 for a,b in zip(rows,rows[1:])]
+    faces[2:18]=[.140,.123,.065,.066,.066,0,.080,.077,0,0,0,.081,0,.078,.051,.160]
+    climb['riser_m']=faces
