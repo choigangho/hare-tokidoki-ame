@@ -5,8 +5,8 @@ extends RefCounted
 ## 집을 진짜로 바꿔 끼우기: game/pixel/homes/집이름.gd 를 두고 build(village, spec) 를 쓰면 그 집의 덩어리 대신 그것이 선다.
 ## 집 이름은 본편과 같다(B2371 같은 것). X 로 시작하는 것은 지도에 없던 집이고 뒤의 숫자가 자리다. 집 이름은 켜 둔 게임에서 T 로 볼 수 있다.
 ## spec: foot 땅에 묻힌 바닥, floor 문 앞 높이, front 길을 보는 앞면의 두 끝, blocks [{box:[가운데 x, z, 방향, 길이, 너비], eave 처마, ridge 용마루, roof, line 윤곽}]
-const COATS := [["vg_grass","al_stone",.55],["vg_tar","vg_conc",.5],["vg_slab","vg_conc",.5],["vg_conc","al_stone",.5],["vg_conc","vg_conc",.5],["al_ballast","al_stone",.5]]
-const WALLS := ["hu_clap","hu_cream","hu_char","hu_grey","hu_clap","hu_cream","hu_tin","hu_clapg","hu_char","hu_conc"]
+const COATS := [["vg_grass","vg_wall",.60],["vg_tar","vg_conc",.5],["vg_tar","vg_conc",.5],["vg_conc","vg_wall",.5],["vg_conc","vg_conc",.5],["al_ballast","vg_wall",.5],["vg_step","vg_riser",.5]]
+const WALLS := ["hu_clap","bw_wall","hu_char","hu_grey","hu_clap","hu_cream","hu_tin","hu_clapg","hu_char","hu_cream"]
 const TILES := ["hu_tile","hu_tile","hu_tile","hu_seam","hu_tile","hu_seamr","hu_tinr"]
 const BIG := 330.      # 이보다 넓은 덩어리는 학교나 창고 같은 콘크리트 건물로 본다(m²)
 const SEA := -3.03
@@ -29,7 +29,7 @@ func outdoors(p: Vector3) -> float:
 	return smoothstep(0.,9.,maxf(d,p.y-7.))
 
 static func ready_() -> bool:
-	return "--no-village" not in OS.get_cmdline_user_args() and FileAccess.file_exists("res://pixel/art/village.bin")
+	return "--no-village" not in OS.get_cmdline_user_args() and FileAccess.file_exists("res://pixel/art/village.bin") and FileAccess.file_exists("res://pixel/art/village_map.png")
 
 func unpack(title: String) -> PackedByteArray:
 	var raw := FileAccess.get_file_as_bytes("res://pixel/art/%s.bin"%title)
@@ -51,6 +51,7 @@ func build(owner_in: Control) -> void:
 		specs[spec.id] = spec
 		home(spec)
 	trees()
+	gear()
 
 # --- 땅 -------------------------------------------------------------------
 
@@ -68,6 +69,14 @@ func coat(k: int) -> ShaderMaterial:
 		mat.set_shader_parameter("ppm_side" if i else "ppm",town.sizes.get(c[i],96.))
 		im.generate_mipmaps()
 		mat.set_shader_parameter("side" if i else "art",ImageTexture.create_from_image(im))
+	if k<3:
+		mat.set_shader_parameter("mixed",true)
+		mat.set_shader_parameter("grassy",k==0)
+		mat.set_shader_parameter("chart",ImageTexture.create_from_image(Image.load_from_file(ProjectSettings.globalize_path("res://pixel/art/village_map.png"))))
+		for t: Array in [["art_g","vg_grass"],["art_t","vg_tar"],["art_s","vg_slab"],["art_c","vg_conc"]]:
+			var im: Image = town.raw(t[1])
+			im.generate_mipmaps()
+			mat.set_shader_parameter(t[0],ImageTexture.create_from_image(im))
 	mat.set_shader_parameter("lying",-1. if k==100 else c[2])
 	mat.set_shader_parameter("fine",float(town.fine))
 	town.extra.append(mat)
@@ -159,7 +168,7 @@ func block(b: Dictionary,spec: Dictionary,dice: RandomNumberGenerator) -> void:
 	var v := Vector2(-u.y,u.x)
 	var half := Vector2(box[3],box[4])*.5
 	var big: bool = box[3]*box[4]>BIG
-	var wall: String = "hu_conc" if big else WALLS[dice.randi()%WALLS.size()]
+	var wall: String = "hu_grey" if big else WALLS[dice.randi()%WALLS.size()]
 	var tile: String = "hu_seam" if big else TILES[dice.randi()%TILES.size()]
 	var low: float = spec.foot
 	var eave: float = b.eave
@@ -234,7 +243,7 @@ func side(p: Vector2,q: Vector2,spec: Dictionary,low: float,eave: float,wall: St
 		for i in many:
 			var s := (i+.5-many*.5)*step+dice.randf_range(-.25,.25)*float(not big)
 			if level==0 and street_side and i==many/2:      # 길을 보는 문
-				put("al_shut" if dice.randf()<.35 else "hu_wind",mid+d*s,n,y+.05,x,1.9)
+				put("al_shut" if dice.randf()<.35 else "bw_door",mid+d*s,n,y+.05,x,1.9)
 				continue
 			if dice.randf()<(.12 if street_side or big else .45):
 				continue
@@ -278,6 +287,91 @@ func trees() -> void:
 		node.multimesh = many
 		node.material_override = town.skin(title)
 		town.street.add_child(node)
+
+# --- 난간, 전봇대, 전선 -----------------------------------------------------
+
+const POLE := 8.4
+func gear() -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://pixel/village_gear.json"))
+	var was: Array = [town.stage,town.bins]
+	var plots := {}      # 60 m 칸마다 따로 묶어 안 보이는 데는 그리지 않는다
+	var plot := func(p: Vector3) -> void:
+		var key := Vector2i(floori(p.x/60.),floori(p.z/60.))
+		if key not in plots:
+			var node := Node3D.new()
+			town.street.add_child(node)
+			plots[key] = [node,{}]
+		town.stage = plots[key][0]
+		town.bins = plots[key][1]
+		hull.home = plots[key][0]
+	for line: Array in data.rails:
+		var ps: Array = line.map(func(k: Array) -> Vector3: return Vector3(k[0],k[1],k[2]))
+		for i in ps.size():
+			plot.call(ps[i])
+			town.crate("vg_pipe","vg_pipe",ps[i]+Vector3.DOWN*.2,.06,0.,true,Vector2(.06,1.12))
+			if i+1<ps.size():
+				for y: float in [.46,.88]:
+					bar(ps[i]+Vector3.UP*y,ps[i+1]+Vector3.UP*y,.045)
+	var tops: Array = []
+	for i in data.poles.size():
+		var k: Array = data.poles[i]
+		var p := Vector3(k[0],k[1],k[2])
+		plot.call(p)
+		var way := 0.
+		for w: Array in data.wires:
+			if i in [int(w[0]),int(w[1])]:
+				var a: Array = data.poles[int(w[0])]
+				var b: Array = data.poles[int(w[1])]
+				way = atan2(b[0]-a[0],b[2]-a[2])
+				break
+		tops.append([p,way])
+		town.crate("vg_pole","vg_pole",p+Vector3.DOWN*.4,.26,way,true,Vector2(.26,POLE+.8))
+		for y: float in [POLE-.35,POLE-1.0]:
+			town.crate("hu_post","hu_post",p+Vector3.UP*y,.09,way,true,Vector2(1.5,.09))
+		if i%3==0:
+			town.crate("metal","metal",p+Vector3.UP*(POLE-2.3)+Basis(Vector3.UP,way).x*.34,.42,way,true,Vector2(.42,.72))
+		if i%2==0:      # 가로등
+			var o := Basis(Vector3.UP,way).x*(1. if i%4==0 else -1.)
+			bar(p+Vector3.UP*4.6,p+Vector3.UP*4.9+o*.8,.05)
+			town.crate("vg_lamp","vg_lamp",p+Vector3.UP*4.74+o*.95,.20,way,true,Vector2(.42,.14))
+			var l: OmniLight3D = town.lamp(p+Vector3.UP*4.5+o*.95,"ffc47c",2.2,7.5)
+			l.distance_fade_enabled = true
+			l.distance_fade_begin = 34.
+			l.distance_fade_length = 14.
+	for key: Vector2i in plots:
+		plots[key][0].name = "gear_%d_%d"%[key.x,key.y]
+		town.stage = plots[key][0]
+		town.bins = plots[key][1]
+		town.pack()
+		for part in plots[key][0].find_children("*","MeshInstance3D",true,false):
+			part.material_override = airy(part.material_override)
+	town.stage = was[0]
+	town.bins = was[1]
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for w: Array in data.wires:
+		var a: Array = tops[int(w[0])]
+		var b: Array = tops[int(w[1])]
+		var x := Basis(Vector3.UP,a[1]).x
+		var y := Basis(Vector3.UP,b[1]).x
+		y *= signf(x.dot(y)+.0001)
+		for s: Array in [[-.66,POLE-.24],[0.,POLE-.24],[.66,POLE-.24],[-.4,POLE-.9],[.4,POLE-.9]]:
+			town.wire(tool,a[0]+Vector3.UP*s[1]+x*s[0],b[0]+Vector3.UP*s[1]+y*s[0],.35+.02*a[0].distance_to(b[0]))
+	var node := MeshInstance3D.new()
+	node.name = "wires"
+	node.mesh = tool.commit()
+	node.material_override = town.thin(0,Color("0b0a14"))
+	node.custom_aabb = AABB(Vector3(-330,-10,-300),Vector3(500,140,460))
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	town.street.add_child(node)
+
+# 두 점을 잇는 네모난 관
+func bar(a: Vector3,b: Vector3,w: float) -> void:
+	var x := (b-a).normalized()
+	var side_ := x.cross(Vector3.UP).normalized()*w*.5
+	var up := side_.cross(x).normalized()*w*.5
+	for k: Array in [[side_,up],[-side_,up],[up,side_],[-up,side_]]:
+		hull.corner("vg_bar",[a+k[0]-k[1],b+k[0]-k[1],b+k[0]+k[1],a+k[0]+k[1]],x,x.cross(k[0]).normalized())
 
 # --- 집 이름표 --------------------------------------------------------------
 

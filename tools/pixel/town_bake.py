@@ -13,6 +13,8 @@ from shapely.affinity import rotate
 from shapely.geometry import MultiPolygon, Point, Polygon, box
 from shapely.ops import unary_union
 
+import town_trim
+
 ROOT = Path(__file__).resolve().parents[2]; DUMP = Path(sys.argv[1] if len(sys.argv) > 1 else "/tmp/dump"); ART = ROOT / "game/pixel/art"
 LIST = json.loads((DUMP / "mesh.json").read_text()); BIN = np.memmap(DUMP / "mesh.bin", np.uint8, "r")
 C, D = .9285, .3714; ORIGIN = np.array([278.6, 3.28, -78.0])
@@ -20,13 +22,14 @@ X0, Z0, S, W, H = -60., -400., 4, 2000, 1980      # 본편 좌표의 높이 그�
 GROUND = {"Ground.gdshader", "Masonry.gdshader", "Blockwork.gdshader", "TrackBed.gdshader", "Stoop.gdshader", "Drain.gdshader", "Quay.gdshader", "Wharf.gdshader", "Court.gdshader"}
 GREEN = {"Petals.gdshader", "Flower.gdshader", "Plumage.gdshader", "CatFur.gdshader", "CatSkin.gdshader", "Cable.gdshader", "Carriage.gdshader", "LineMesh.gdshader", "CarriageGlass.gdshader"}
 LOOSE = ("Cat", "Bird", "Kite", "Plant", "Glory", "Garden.", "Grove", "Flower", "Local", "StreetProps", "Wire", "PowerLine", "Line.", "Goods", "Props", "Shrub", "Pine", "Scrub", "Curtain", "Town.gd", "Arcade", "Ferry", "Tug", "Vessel", "FlowerBoat", "Afloat", "Pole")
-KINDS = ["grass", "tar", "slab", "stone", "conc", "ballast"]      # 땅의 재료. Village.gd 의 COATS 와 차례가 같다
+KINDS = ["grass", "tar", "slab", "stone", "conc", "ballast", "step"]      # 땅의 재료. Village.gd 의 COATS 와 차례가 같다
 
 # 도트 상점가가 스스로 짓는 땅(x0, z0, x1, z1). 여기의 본편 땅과 집은 뺀다
 FLOOR = [(-34., -10., 57., 16.), (-33., 15.9, -9., 50.4)]
 SHOPS = unary_union([box(-29., -15.4, 57.2, 16.2), rotate(box(-26.8, 14., -10.4, 50.4), 8.28, origin=(-18.6, 18.4)), box(-37.2, 4.4, -28., 13.6), box(-22., -43., -6., -27.)])
-# 진짜로 지은 집(homes/)이 스스로 까는 터: 원점 x·z, 안쪽 x 가 가리키는 쪽, 그 안의 네모(x0, z0, x1, z1). 여기의 본편 땅은 뺀다
-LOTS = {"B2396": ((-24.39, -52.5), (-.32254, -.94655), (-5.5, -13.5, 13.4, 3.5))}
+# 진짜로 지은 집(homes/)이 스스로 까는 터: 원점 x·z, 안쪽 x 가 가리키는 쪽, 그 안의 네모들(x0, z0, x1, z1). 여기의 본편 땅은 뺀다
+LOTS = {"B2396": ((-24.39, -52.5), (-.32254, -.94655), [(-5.5, -13.5, 13.4, 3.5)])}
+# 짓다 멈춘 집(homes/later/): "B2482": ((-6.58, -73.42), (0., 1.), [(-5.1, -4.6, 6.4, .02), (.3, 0., 2.6, 1.8), (2.6, 0., 3.6, 2.3), (3.6, 0., 6.4, 2.95)])
 # 마을 땅을 상점가 바닥(0)에 맞춰 눕히는 자리와 풀어 주는 너비
 LEVEL = (-29., -10., 57., 14.); EASE = 5.3
 
@@ -54,7 +57,9 @@ def settle(p):
 def built(x, z):
     """진짜로 지은 집의 터 안인가"""
     on = np.zeros(np.shape(x), bool)
-    for (ox, oz), (a, b), (x0, z0, x1, z1) in LOTS.values(): u, v = (x - ox) * a + (z - oz) * b, -(x - ox) * b + (z - oz) * a; on |= (u > x0) & (u < x1) & (v > z0) & (v < z1)
+    for (ox, oz), (a, b), rects in LOTS.values():
+        u, v = (x - ox) * a + (z - oz) * b, -(x - ox) * b + (z - oz) * a
+        for x0, z0, x1, z1 in rects: on |= (u > x0) & (u < x1) & (v > z0) & (v < z1)
     return on
 
 
@@ -215,6 +220,10 @@ def pack(land, far, walk, low):
     ok = (y > -90).all(1) & ~((x > -58) & (x + 20 < 422) & (z > -358) & (z + 20 < 55)) & (y.max(1) > -1); x, z, y = x[ok], z[ok], y[ok] - .5
     q = np.stack([np.stack([x, y[:, 0], z], -1), np.stack([x + 20, y[:, 1], z], -1), np.stack([x + 20, y[:, 2], z + 20], -1), np.stack([x, y[:, 3], z + 20], -1)], 1); t = street(np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]))
     pile[(0, 0, 100)] = [t]
+    return pile, town_trim.steps(pile)
+
+
+def write(pile):
     blob = b""; notes = []; total = 0
     for (cx, cz, kind), ts in sorted(pile.items()):
         t = np.concatenate(ts); t = t[np.linalg.norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), axis=1) > 2e-5]
@@ -222,7 +231,6 @@ def pack(land, far, walk, low):
         u, ix = np.unique((t.reshape(-1, 3) * 500).round().astype(np.int32), axis=0, return_inverse=True); ix = ix.reshape(-1, 3); ix = ix[(ix[:, 0] != ix[:, 1]) & (ix[:, 1] != ix[:, 2]) & (ix[:, 0] != ix[:, 2])]
         notes.append([kind, len(u), ix.size]); blob += (u / 500).astype("<f4").tobytes() + ix.astype("<i4").tobytes(); total += len(ix)
     head = json.dumps(notes).encode(); raw = len(head).to_bytes(4, "little") + head + blob; (ART / "village.bin").write_bytes(len(raw).to_bytes(4, "little") + zlib.compress(raw, 6)); print("땅", total, "세모", len(notes), "칸", (ART / "village.bin").stat().st_size >> 20, "MB")
-    return w8
 
 
 def feet(w8, houses, road=.125):
@@ -234,7 +242,11 @@ def feet(w8, houses, road=.125):
         for b in a["blocks"]:
             cx, cz, an, L, B = b["box"]; r = np.hypot(L, B) / 2 + 1; sl = slice(max(0, int((cz - r - z0) / road)), int((cz + r - z0) / road)), slice(max(0, int((cx - r - x0) / road)), int((cx + r - x0) / road)); dx, dz = x[sl] - cx, z[sl] - cz; u, v = dx * np.cos(an) + dz * np.sin(an), -dx * np.sin(an) + dz * np.cos(an)
             inside = (abs(u) < L / 2 - .1) & (abs(v) < B / 2 - .1) if "line" not in b else contains_xy(Polygon(b["line"]), x[sl], z[sl]); y[sl] = np.where(inside & (y[sl] < b["eave"] - 1.9), np.nan, y[sl])
-    grid = np.where(np.isfinite(y), (np.nan_to_num(y) * 100).round(), -32768).astype("<i2"); raw = np.array([x0 * 8, z0 * 8, w, h], "<i4").tobytes() + grid.tobytes(); (ART / "village_walk.bin").write_bytes(len(raw).to_bytes(4, "little") + zlib.compress(raw, 6)); return grid
+    grid = np.where(np.isfinite(y), (np.nan_to_num(y) * 100).round(), -32768).astype("<i2"); return grid
+
+
+def save_walk(grid):
+    h, w = grid.shape; raw = np.array([-2640, -2400, w, h], "<i4").tobytes() + grid.tobytes(); (ART / "village_walk.bin").write_bytes(len(raw).to_bytes(4, "little") + zlib.compress(raw, 6))
 
 
 def routes(grid):
@@ -270,7 +282,11 @@ def woods(low, walk, houses):
 
 def main():
     land, low, tall, far = sort_out(); w8 = np.fromfile(DUMP / "walk.f32", "<f4").reshape(3960, 4000).astype(float); w8[~np.isfinite(w8)] = np.nan; walk = w8[::2, ::2]
-    houses = homes(low, tall, walk); pack(land, far, walk, low); grid = feet(w8, houses); trees = woods(low, walk, houses)
+    houses = homes(low, tall, walk); pile, spots = pack(land, far, walk, low); grid = feet(w8, houses); town_trim.shave(pile); town_trim.sweep(pile, grid)
+    lots = [Polygon([(ox + u * a - v * b, oz + u * b + v * a) for u, v in ((x0, z0), (x1, z0), (x1, z1), (x0, z1))]).buffer(.8) for (ox, oz), (a, b), rects in LOTS.values() for x0, z0, x1, z1 in rects]
+    seen = town_trim.paint(pile, grid, spots, ART, raster); town_trim.mend(pile, grid, *seen, houses); write(pile); gear = town_trim.gear(*seen, houses, unary_union([SHOPS] + [box(*f) for f in FLOOR] + lots))
+    for x, y, z in gear["poles"]: i, j = round((z + 300) * 8), round((x + 330) * 8); grid[i - 1:i + 2, j - 1:j + 2] = -32768      # 전봇대는 비켜 걷는다
+    save_walk(grid); (ROOT / "game/pixel/village_gear.json").write_text(json.dumps(gear, separators=(",", ":")) + "\n"); trees = woods(low, walk, houses)
     text = '{"houses":[\n' + ",\n".join(json.dumps(h, ensure_ascii=False, separators=(",", ":")) for h in houses) + '\n],\n"routes":' + json.dumps(routes(grid), separators=(",", ":")) + "}\n"; (ROOT / "game/pixel/village.json").write_text(text); (ART / "village_trees.json").write_text(json.dumps(trees, separators=(",", ":"))); print("집", len(houses), "나무", len(trees), "걷는 칸", (grid > -32768).sum() / 64, "m2")
 
 

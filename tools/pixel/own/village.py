@@ -1,9 +1,11 @@
 """마을 뼈대의 땅과 나무 그림. Village.gd 가 입힌다. 이름은 모두 vg_ 로 시작한다.
 흙과 돌담과 집은 Lanes.gd·Hull.gd 의 그림(al_, hu_)을 함께 쓴다."""
 import numpy as np
+from ramen import T
+from own.white import stones
 from brush import CLEAR, Canvas, HUSH, STEP, mottle
 
-for n, how in (("vg_grass", (.45, .95, .95)), ("vg_tar", (.6, .95, 1.05)), ("vg_slab", (.5, .95, .8)), ("vg_conc", (.5, .95, .8))): HUSH[n] = how
+for n, how in (("vg_wall", (.55, 1.0, .85)), ("vg_step", (.5, 1., .9)), ("vg_riser", (.5, .95, .85)), ("vg_pipe", (.5, .95, .9)), ("vg_pole", (.5, .95, .9)), ("vg_grass", (.45, .95, .95)), ("vg_tar", (.6, .95, 1.05)), ("vg_slab", (.5, .95, .8)), ("vg_conc", (.5, .95, .8))): HUSH[n] = how
 
 
 def crown(name, wide, high, trunk, blobs, seed, dark=1):
@@ -29,10 +31,10 @@ def draw():
     c = Canvas(256, 256, "g1", 8101, 2); d = c.d; H, W = c.a.shape      # 비탈의 풀과 흙. 8 m 마다 되풀이
     m = mottle(H, W, .018, .018, 3) + mottle(H, W, .07, .07, 9) * .4; wrap = np.minimum(np.minimum(np.arange(W), W - np.arange(W)) / 60, 1)
     m = m * wrap * np.minimum(np.minimum(np.arange(H), H - np.arange(H)) / 60, 1)[:, None]; c.a[m > .82] = STEP["w2"]; c.a[(m > .76) & (m <= .82)] = STEP["w1"]
-    for _ in range(9000): u, v = d.uniform(0, 255), d.uniform(0, 254); c.rect(u, v, .5, d.uniform(.5, 2), d.choice(["g2", "g2", "g0", "g3", "g1", "g2"]))
+    for _ in range(15000): u, v = d.uniform(0, 255), d.uniform(0, 254); c.rect(u, v, .5, d.uniform(.5, 2), d.choice(["g2", "g3", "g2", "g3", "g1", "g2", "g4"]))
     for _ in range(500): u, v = d.uniform(0, 254), d.uniform(0, 254); c.rect(u, v, 1.5, 1, d.choice(["o1", "o2", "w3", "g3"]))
     c.save("vg_grass")
-    c = Canvas(256, 256, "s1", 8102, 2); d = c.d; c.specks(0, 0, 256, 256, 3600, -1, 2); c.specks(0, 0, 256, 256, 1800, 1, 1)
+    c = Canvas(256, 256, "s2", 8102, 2); d = c.d; c.specks(0, 0, 256, 256, 3600, -1, 2); c.specks(0, 0, 256, 256, 1800, 1, 1)
     for _ in range(4):
         u, v = d.uniform(0, 256), d.uniform(20, 230)
         for _ in range(300): c.rect(u % 256, v % 256, .5, .5, "k1"); u += d.uniform(-.2, .9); v += d.choice([-.5, 0, .5])
@@ -46,6 +48,13 @@ def draw():
     c.specks(0, 0, 192, 192, 2400, -1, 3); c.specks(0, 0, 192, 192, 1500, 1, 2)
     for _ in range(40): c.drips(d.uniform(0, 180), d.uniform(0, 150), 12, 2, 30)
     c.save("vg_conc")
+    for n, k, seed in (("vg_step", "s4", 8120), ("vg_riser", "s3", 8121)):      # 계단의 디딤면과 챌면
+        c = Canvas(192, 192, k, seed, 2); d = c.d; c.specks(0, 0, 192, 192, 2200, -1, 3); c.specks(0, 0, 192, 192, 1400, 1, 2); [c.fade(d.uniform(-20, 170), d.uniform(-20, 170), d.uniform(20, 60), d.uniform(12, 40), -1, .35, 0) for _ in range(16)]; c.save(n)
+    stones("vg_wall", 256, 192, 17, 8122, ["s2", "s3", "s3", "s2", "s4", "s3"])            # 비탈의 돌담
+    c = Canvas(16, 64, "s3", 8123); c.rect(0, 0, 3, 64, "s4"); c.rect(12, 0, 4, 64, "s2"); [c.rect(c.d.uniform(0, 15), c.d.uniform(0, 62), T, c.d.uniform(.5, 2), c.d.choice(["o1", "s3", "w3"])) for _ in range(20)]; c.save("vg_pipe")
+    c = Canvas(64, 16, "s4", 8126); [c.rect(c.d.uniform(0, 62), c.d.uniform(0, 15), c.d.uniform(.5, 2), T, c.d.choice(["o1", "s3", "w3"])) for _ in range(26)]; c.save("vg_bar")
+    c = Canvas(12, 96, "s3", 8124); c.rect(0, 0, 3, 96, "s4"); c.rect(9, 0, 3, 96, "s2"); c.specks(0, 0, 12, 96, 90, -1, 2); c.save("vg_pole")
+    c = Canvas(14, 6, "o5", 8125); c.rect(0, 0, 14, 6, "o6", 235); c.rect(0, 0, 14, 1.4, "s3"); c.save("vg_lamp")
     r = np.random.default_rng(5)
     ring = lambda n, cx, cy, a, b, lo, hi: [(cx + np.cos(t) * a * r.uniform(.4, 1), cy + np.sin(t) * b * r.uniform(.4, 1), r.uniform(lo, hi)) for t in r.uniform(0, 6.283, n)]
     crown("vg_tree0", 5, 6, .34, ring(22, 2.5, 2.2, 1.7, 1.5, .55, .85), 8110)

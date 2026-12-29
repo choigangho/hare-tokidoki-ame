@@ -14,6 +14,15 @@ uniform float lying = .62;
 uniform float fine = 1.;
 uniform float reach = 420.;
 uniform float open_sky = 3.5;
+// 풀·아스팔트·시멘트가 섞인 땅은 재료 지도(town_trim.py)를 보고 고른다. 길 가장자리의 턱과 흰 선도 여기서 긋는다
+uniform bool mixed = false;
+uniform bool grassy = false;
+uniform sampler2D chart : filter_linear, repeat_disable;
+uniform sampler2D art_g : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D art_t : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D art_s : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D art_c : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+const vec4 PLOT = vec4(-330., -300., 500., 462.5);
 varying vec3 at;
 varying vec2 cell;
 
@@ -23,6 +32,8 @@ float grid4(vec2 p) {
 	return (float(m[q.y * 4 + q.x]) + .5) / 16.;
 }
 
+float chart_line(vec2 here) { vec4 w = textureLod(chart, here, 0.); return w.g - max(1. - w.g - w.b, w.b); }
+
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; }
 
 void fragment() {
@@ -31,6 +42,8 @@ void fragment() {
 	if (dot(n, eye) < 0.) n = -n;
 	bool flat_ = abs(n.y) > lying;
 	bool east = abs(n.x) > abs(n.z);
+	bool bank = grassy && abs(n.y) < .60 && textureLod(chart, (at.xz - PLOT.xy) / PLOT.zw, 0.).r < .3;      // 가파른 풀 언덕. 옆에서 입혀 늘어지지 않는다
+	if (bank) flat_ = false;
 	vec2 m = flat_ ? at.xz : vec2(east ? at.z : at.x, -at.y);
 	float p = flat_ ? ppm : ppm_side;
 	vec2 size = flat_ ? dots : dots_side;
@@ -40,6 +53,28 @@ void fragment() {
 	vec2 uv = mix(floor(q) + .5, seam + clamp((q - seam) / wide, -.5, .5), fine) / size;
 	vec2 gx = dFdx(q) / size, gy = dFdy(q) / size;
 	vec4 c = flat_ ? textureGrad(art, uv, gx, gy) : textureGrad(side, uv, gx, gy);
+	if (bank) c = textureGrad(art_g, uv * size / 512., gx * size / 512., gy * size / 512.);
+	if (mixed && flat_) {
+		vec2 spot = (floor(q / 2.) * 2. + 1.) / p;
+		vec2 here = (spot - PLOT.xy) / PLOT.zw;
+		if (here == clamp(here, vec2(0.), vec2(1.))) {
+			float rough = fract(sin(dot(floor(q / 2.), vec2(12.99, 78.23))) * 43758.5) - .5;
+			vec4 w = textureLod(chart, here, 0.);
+			w.r = 1. - w.g - w.b;
+			w.r += rough * .10 + .05 * sin(spot.x * 2.3 + sin(spot.y * 1.7) * 2.);
+			float road = w.g - max(w.r, w.b);
+			float line = chart_line(here);
+			if (road > 0.) {
+				c = textureGrad(art_t, uv, gx, gy);
+				float big = smoothstep(.55, .75, w.a);
+				if (road < .34) { c = textureGrad(art_c, uv * dots / 384., gx * dots / 384., gy * dots / 384.) * 1.12; if (road > .29) c.rgb *= .5; }
+				else if (big > .5 && at.y < 6. && line > .84 && line < .94 && rough > -.46) c.rgb = mix(c.rgb, vec3(.50, .47, .42), .72);
+			} else if (w.b > w.r) {
+				c = textureGrad(art_s, uv * dots / 384., gx * dots / 384., gy * dots / 384.);
+				if (w.b - w.r < .10) c.rgb *= .72;
+			} else c = textureGrad(art_g, uv, gx, gy);
+		}
+	}
 	cell = floor(q);
 	vec2 off = (cell + .5 - q) / p;
 	vec3 along = flat_ ? vec3(1., 0., 0.) : (east ? vec3(0., 0., 1.) : vec3(1., 0., 0.));

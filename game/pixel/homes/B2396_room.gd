@@ -1,14 +1,11 @@
-extends "res://pixel/Shop.gd"
+extends "res://pixel/homes/Room.gd"
 ## 육교 건너 첫 집의 안쪽: 현관 봉당, 마루, 다다미방, 툇마루. 겉은 B2396.gd 가 짓고 자리는 같은 좌표를 쓴다(+x 북쪽, +z 길 쪽, y 0 마당).
 ## 저녁 무렵의 살림집이다. 할머니는 툇마루 곁에서 콩을 까고 할아버지는 바둑 중계를 본다. 유리문 너머로 상점가 지붕과 바다가 보인다.
-const ROOM := 2048
-const AMBIENT := 1.55
 const F := .45
-const CEIL := 2.72
 # 드나들며 걸어 보는 길(shoot.py walk homes). 시작 높이와 집 안쪽 좌표 (x, z)
 const WAY := [-2.55,Vector2(1.75,5.6),Vector2(1.75,3.4),Vector2(1.75,.2),Vector2(2.1,-1.4),Vector2(2.2,-3.3),Vector2(1.9,-5.2),Vector2(.4,-5.2),Vector2(-.7,-6.3),Vector2(-2.7,-6.3),Vector2(-2.7,-3.7),Vector2(-2.7,-5.75),Vector2(-3.6,-5.75),Vector2(-3.85,-5.0),Vector2(-3.8,-2.4),Vector2(-1.4,-1.6),Vector2(1.5,-.6),Vector2(1.75,3.4),Vector2(1.75,5.6)]
 # 밟을 자리: 서쪽, 동쪽(x), 안쪽, 길 쪽(z), 안쪽 끝의 높이, 길 쪽 끝의 높이. 앞에 적은 것이 먼저다
-const WAYS := [
+const FLOORS := [
 	[1.55,2.85,-3.95,-2.1,.15,.15],[1.0,3.4,-2.2,-.75,.15,.15],      # 봉당과 현관 앞
 	[1.3,3.0,-6.35,-3.85,.45,.45],[.6,1.5,-5.75,-4.75,.45,.45],      # 마루와 다다미방 문간
 	[-2.4,.7,-7.05,-3.4,.45,.45],[-2.95,-2.2,-7.05,-3.5,.45,.45],      # 다다미방과 툇마루 안쪽
@@ -16,69 +13,21 @@ const WAYS := [
 	[1.12,2.38,-.1,3.3,.05,-2.22],[1.12,2.38,3.2,5.3,-2.22,-2.17],      # 돌계단과 대문 앞
 	[-4.9,7.2,-2.3,0.,0.,0.],[-4.9,.55,-.1,2.9,0.,0.],[2.95,7.2,-.1,3.0,0.,0.],[-4.9,-3.45,-12.9,-2.2,0.,0.]]      # 마당
 # 막힌 자리: x 둘, z 둘
-const BLOCKS := [[-3.9,-3.1,.95,1.75],[-2.5,-1.9,1.,1.6],[4.2,5.,2.35,3.],[3.5,7.2,1.05,1.65],[4.0,7.2,-2.3,-.75],[-5.,-4.25,-3.7,-3.1],[-.95,.1,-4.75,-3.75],[-2.35,-1.65,-4.75,-4.0],[.05,.7,-7.3,-6.2],[-2.4,-1.2,-7.3,-6.75],[-4.9,-4.1,-1.3,-.7],[3.5,4.1,-1.,-.4]]
-var room: Node3D
-var veil: Node3D
-var hull: RefCounted
+const STUFF := [[-3.9,-3.1,.95,1.75],[-2.5,-1.9,1.,1.6],[4.2,5.,2.35,3.],[3.5,7.2,1.05,1.65],[4.0,7.2,-2.3,-.75],[-5.,-4.25,-3.7,-3.1],[-.95,.1,-4.75,-3.75],[-2.35,-1.65,-4.75,-4.0],[.05,.7,-7.3,-6.2],[-2.4,-1.2,-7.3,-6.75],[-4.9,-4.1,-1.3,-.7],[3.5,4.1,-1.,-.4]]
 var glow_: OmniLight3D
 
-func open_home(town_in: Control,at: Transform3D) -> void:
-	town = town_in
-	trade = "home"
-	own = true
-	still = true
-	transform = at
-	name = "B2396_room"
-	town.street.add_child(self)
-	town.eye.cull_mask |= ROOM
-	town.under.cull_mask |= ROOM
-	var kept: Dictionary = town.bins
-	var was: Node3D = town.stage
-	town.bins = {}
-	room = Node3D.new()
-	add_child(room)
-	town.stage = room
-	town.lamp_layers = ROOM
-	hull = load("res://pixel/Hull.gd").new()
-	hull.town = town
-	hull.home = room
+func furnish() -> void:
+	ways = FLOORS
+	blocks = STUFF
 	shell_()
 	entry()
 	parlour()
-	town.pack()
-	paint(room)
-	town.bins = {}
-	# 멀리서는 방 대신 등불 밴 장지만 보인다
-	veil = Node3D.new()
-	add_child(veil)
-	town.stage = veil
+
+func shade() -> void:
 	for i in 4:
 		town.face("ch_shoji",Vector3(-2.9,F+2.0,-7.3+i),Vector3.BACK,Vector3.DOWN,Vector2(1.,2.0),Vector2.ZERO,null,Vector2i.ONE,true)
 	town.face("bw_door",Vector3(1.3,2.2,-2.6),Vector3.RIGHT,Vector3.DOWN,Vector2(1.8,2.05),Vector2.ZERO,null,Vector2i.ONE,true)
 	town.face("bw_bay",Vector3(-1.9,2.15,-3.1),Vector3.RIGHT,Vector3.DOWN,Vector2(2.,1.15),Vector2.ZERO,null,Vector2i.ONE,true)
-	town.pack()
-	town.stage = was
-	town.bins = kept
-	town.lamp_layers = 0
-
-func paint(node: Node) -> void:
-	for child in node.get_children():
-		if child is GeometryInstance3D:
-			child.layers = ROOM
-			child.set_instance_shader_parameter("fold",Vector4(0,0,AMBIENT,-2.))
-		paint(child)
-
-func bit(title: String,at: Vector3,s: Vector3,turned := 0.) -> void:
-	town.crate(title,title,at,s.z,turned,true,Vector2(s.x,s.y))
-
-func side_(title: String,x: float,z0: float,z1: float,y0: float,y1: float,west: bool) -> void:      # 옆벽. west 면 -x 쪽을 본다
-	town.face(title,Vector3(x,y1,z0 if west else z1),Vector3.BACK if west else Vector3.FORWARD,Vector3.DOWN,Vector2(z1-z0,y1-y0),Vector2(0,CEIL-y1))
-
-func end_(title: String,z: float,x0: float,x1: float,y0: float,y1: float,out: bool) -> void:      # out 이면 길 쪽을 본다
-	town.face(title,Vector3(x0 if out else x1,y1,z),Vector3.RIGHT if out else Vector3.LEFT,Vector3.DOWN,Vector2(x1-x0,y1-y0),Vector2(0,CEIL-y1))
-
-func flat_(title: String,x0: float,x1: float,z0: float,z1: float,y: float,over := false) -> void:
-	town.face(title,Vector3(x0,y,z1 if over else z0),Vector3.RIGHT,Vector3.FORWARD if over else Vector3.BACK,Vector2(x1-x0,z1-z0))
 
 # ---- 벽과 바닥
 func shell_() -> void:
@@ -153,11 +102,6 @@ func entry() -> void:
 		bit("bw_wood",Vector3(1.13,1.74,-4.42+i*.27),Vector3(.03,.03,.08),PI*.5)
 	town.crate("bw_clock","bw_dark",Vector3(1.55,1.55,-6.52),.10)
 
-func lay(title: String,at: Vector3,turned := 0.,big := 1.) -> void:
-	var s: Vector2 = town.extent(title)*big
-	var b := Basis(Vector3.UP,turned)
-	town.face(title,at-b.x*s.x*.5-b.z*s.y*.5,b.x,b.z,s,Vector2.ZERO,null,Vector2i.ONE,true)
-
 # ---- 다다미방
 func parlour() -> void:
 	# 도코노마를 대신한 벽: 족자와 꽃, 그 옆의 텔레비전
@@ -198,57 +142,17 @@ func parlour() -> void:
 	sun.light_volumetric_fog_energy = .25
 	room.add_child(sun)
 
-# 여덟모 젖빛 유리 등갓
-func hood(at: Vector3,r: float) -> void:
-	for i in 8:
-		var a := Vector3(cos(i*TAU/8.),0,sin(i*TAU/8.))
-		var b := Vector3(cos((i+1)*TAU/8.),0,sin((i+1)*TAU/8.))
-		var x := (b-a).normalized()
-		var up := Vector3.UP*r*.5
-		hull.corner("bw_hood",[at+a*r*.3+up,at+b*r*.3+up,at+b*r,at+a*r],x,Vector3.UP)
-		hull.corner("bw_hood",[at,at+a*r,at+b*r,at],x,Vector3.UP)
-
 func hanging() -> void:
 	bit("bw_dark",Vector3(-.6,2.05,-5.0),Vector3(.015,CEIL-2.05,.015))
 	hood(Vector3(-.6,1.92,-5.0),.30)
 	town.lamp(Vector3(-.6,1.72,-5.0),"ffdca4",1.7,4.6)
 	town.lamp(Vector3(-2.6,1.9,-4.6),"ffcf94",.45,2.6)
 
-# ---- 걷는 자리
-func under_(p: Vector3) -> Array:
-	var foot := p.y-1.6
-	for w: Array in WAYS:
-		if p.x>=w[0] and p.x<=w[1] and p.z>=w[2] and p.z<=w[3]:
-			var h := lerpf(w[4],w[5],(p.z-w[2])/(w[3]-w[2]))
-			if absf(h-foot)<.42:
-				return [h]
-	return []
-
 func covers(p: Vector3) -> bool:
 	return p.x>-5.2 and p.x<13.3 and p.z>-13.3 and (p.z<3.4 or p.z<5.1 and p.x>1.0 and p.x<2.5) and p.y<4.5 and p.y>-1.3
 
-func stand(p: Vector3) -> float:
-	var h := under_(p)
-	return position.y+(h[0] if h else p.y-1.6)
-
-func allows(p: Vector3) -> bool:
-	if p.y>-.6+1.6:
-		for b: Array in BLOCKS:
-			if p.x>b[0] and p.x<b[1] and p.z>b[2] and p.z<b[3]:
-				return false
-	return not under_(p).is_empty()
-
-func inside(p: Vector3) -> bool: return not under_(p).is_empty()
-
-func nod(_p: Vector3) -> float: return 0.
-
-func clad() -> void: pass
-
-func tick(_delta: float,at: Vector3) -> void:
-	var p := to_local(at)
-	near = absf(p.x-1.)<26. and p.z<24. and p.z>-26.
-	room.visible = near
-	veil.visible = not near
+func tick(delta: float,at: Vector3) -> void:
+	super(delta,at)
 	if near:
 		var now: float = floorf(town.clock*15.)/15.
 		glow_.light_energy = .5+.12*sin(now*2.3)*sin(now*.7)+(.12 if fposmod(now,6.4)<.2 else 0.)

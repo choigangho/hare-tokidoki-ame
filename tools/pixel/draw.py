@@ -27,7 +27,7 @@ def main(only):
         clips.update(getattr(m, "CLIPS", {})); cast.update(getattr(m, "CAST", {}))
     if not only:
         from goods import all_goods; from ramen import all_ramen; from rooms import all_rooms; from shops import all_shops; from uta import all_uta
-        for old in ART.glob("*.png"): old.unlink()
+        [old.unlink() for old in ART.glob("*.png") if old.stem != "village_map"]
         from cloth import hand
         hand(); all_shops(); all_goods(); all_rooms(); all_ramen(); all_uta()
     for m in mods: m.draw()
