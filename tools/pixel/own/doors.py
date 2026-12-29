@@ -44,13 +44,19 @@ def bits():
     c = Canvas(3, 4.4, "s5", 7311, scale=6); c.edge(0, 0, 3, 4.4, "s6", "s2", T); c.ring(1.5, 2.6, .8, "s3", "r3"); c.save("dr_bell", .3)
     c = Canvas(9, 11, None, 7312); c.rect(1, 1, 7, 1.4, "k1"); c.rect(1.4, 2.4, 6.2, 7, "o5", 200); c.rect(2.8, 2.4, 3.2, 7, "s6", 230); [c.rect(x, 2.4, T * 2, 7, "k1", 0) for x in (1.2, 7.3)]; c.rect(1.4, 9.2, 6.2, .8, "k1", 0); c.save("dr_lamp", .3)
     # 포렴: 갈라진 자락, 글자는 바탕을 비워 물들인 흰색
-    for name, k, word, w in (("sweet", "b", "しるこ", 48), ("bar", "r", "小料理", 34)):
+    for name, k, word, w in (("sweet", "b", "しるこ", 48), ("bar", "r", "小料理", 34), ("meal", "b", "御食事", 50)):
         c = Canvas(w, 19, None, 7313); n = 3; p = w / n; c.rect(0, 0, w, 1.2, "w4")
         for i, ch in enumerate(word):
             x = i * p; c.rect(x + .3, 1.2, p - .6, 16.6 + (i % 2) * .5, f"{k}1"); c.shift(x + p * .2, 2, 1.2, 15, 1); c.shift(x + p * .7, 2, 1.6, 15, -1); c.rect(x + .3, 17., p - .6, .6, f"{k}2"); c.text(ch, x + p / 2, 9.4, min(9.5, p - 2), "s5", None, "min", bold=1)
         c.save(f"dr_noren_{name}", .7)
-    for i, (word, bg, ink, h) in enumerate((("珠算教室", "s6", "b1", 46), ("はりきゅう", "s6", "g1", 48), ("小料理", "w1", "o4", 34))):
+    for i, (word, bg, ink, h) in enumerate((("珠算教室", "s6", "b1", 46), ("はりきゅう", "s6", "g1", 48), ("小料理", "w1", "o4", 34), ("月見食堂", "s6", "r1", 46), ("汐路たたみ店", "w4", "k1", 58))):
         c = Canvas(12, h, bg, 7320 + i); c.edge(0, 0, 12, h, "w3", "k0", .9); c.text(word, 6, h / 2, 8., ink, None, "min", down=True, bold=1); c.drips(1, 1, 10, 6, h // 2); c.save(f"dr_board{i}", .7)
+
+    c = Canvas(29, 58, "g4", 7330)      # 기대어 둔 다다미: 골풀 결과 검푸른 선단
+    for y in np.arange(0, 58, 1.1): c.rect(0, y, 29, T, c.d.choice(["g3", "g5", "o2"]), 0)
+    for x in (0, 26.4): c.rect(x, 0, 2.6, 58, "b1"); c.rect(x + 1.1, 0, T, 58, "b2")
+    c.fade(0, 34, 29, 24, 1, 0., .8); c.save("dr_mat", .5)
+    c = Canvas(8, 58, "o2", 7331); [c.rect(x, 0, T, 58, "o1") for x in np.arange(1, 8, 1.4)]; c.save("dr_mat_edge", .4)
 
 
 def draw(): slides(); singles(); bits()

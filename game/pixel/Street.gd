@@ -7,10 +7,10 @@ var FINE := Vector2i(1280,720)
 const NORTH := -3.4
 const SOUTH := 4.2
 const HIGH := 7.
-const EAST := 56.
+const EAST := 57.
 const WEST := -29.
 # 본편 상점가와 같은 자리에 골목과 마당을 내느라 동쪽으로 옮긴 집(m). 가게 파일의 LOT·WALK·FILM 은 옮기기 전 자리로 적혀 있고, 여기서 한꺼번에 더한다.
-const MOVED := {"Goldfish":3.,"Studio":3.,"Butcher":6.,"Curio":1.8,"Camera":14.2,"Press":14.2}
+const MOVED := {"Goldfish":3.,"Studio":3.,"Butcher":10.,"Curio":19.8,"Camera":-5.2,"Press":15.8}
 const VIEWS := {
 	"front":[Vector3(-40.2,1.6,.2),Vector3(-28.,4.05,.55),66.],
 	"mouth":[Vector3(-30.6,1.65,1.5),Vector3(-12.,2.9,-.2),66.],
@@ -366,8 +366,8 @@ func rows() -> void:
 	lanes = load("res://pixel/Lanes.gd").new()
 	lanes.build(self)
 
-const POSTS_N := [-28.4,-20.7,-16.3,-9.9,-4.1,1.4,6.4,11.4,16.4,22.4,26.9,30.1,35.5,41.4,44.6,49.5,55.2]
-const POSTS_S := [-28.4,-20.3,-16.7,-11.5,-4.5,.3,8.8,14.8,20.3,25.3,27.3,34.1,38.9,42.5,46.7,50.6,55.2]
+const POSTS_N := [-28.4,-20.7,-16.3,-9.9,-4.1,1.4,6.4,11.4,16.4,22.4,26.9,30.1,35.5,41.4,45.3,48.6,53.5,56.6]
+const POSTS_S := [-28.4,-20.3,-16.7,-11.5,-4.5,.3,8.8,14.8,20.3,25.3,27.3,31.1,36.6,40.6,45.3,52.2,56.6]
 func roof() -> void:
 	for x: float in POSTS_N:
 		crate("post","post",Vector3(x,0,NORTH+.3),.22,0.,false,Vector2(.22,6.9))
@@ -819,6 +819,9 @@ func rest() -> void:
 		var rooms: Array = shop.floors.slice(1) if "floors" in shop else [shop.room] if "room" in shop else []
 		for node: Node3D in rooms:
 			node.visible = not off
+
+# 가게를 켜 둘 거리(p 는 그 가게의 안쪽 좌표). 마당 끝에서도 길 건너 집이 보이고, 골목과 육교에서는 마주 보이는 집이 끝까지 보인다.
+func in_sight(p: Vector3) -> bool: return absf(p.x)<24. and p.z<20. or absf(p.x)<7. and p.z<58.
 
 # 발 디딘 자리의 높이. 위층이 있는 가게에서만 0이 아니다.
 func footing(p: Vector3) -> float:

@@ -1,7 +1,7 @@
 extends "res://pixel/Clutter.gd"
 ## 골목 쪽 입구. 어느 집이 무엇인지는 동부 진행표(docs/world/east.csv)의 집별 기록과 앞면 자료(tools/terrain/data/shops.json)를 따르고,
 ## 자료가 말하지 않는 벽에는 큰길 가게의 뒷문을 낸다. 아직 열리지 않는다. 안을 지을 때 그 집 파일로 옮긴다.
-##   뒷골목: N301·N306 단팥집과 뒷문, N315 유리 미닫이 검은 목조집, N328 침술원, N337 회벽집 현관  /  샛길 2: 藤江 문패 집과 주산 교실
+##   뒷골목: N301·N306 단팥집과 뒷문, N315 유리 미닫이 검은 목조집, N328 침술원, N337 회벽집·다다미 가게·밥집  /  샛길 2: 藤江 문패 집과 주산 교실
 ##   샛길 1, 좁은 골목: 앞면 자료에 살림집(showa)과 살창집(machiya)
 
 # 문 하나. w 쪽 벽, 가운데 z. step 은 디딤 높이
@@ -46,7 +46,7 @@ func fill() -> void:
 	lane(27.,30.,0.)      # 샛길 1
 	home("dr_slide",-1.,-7.0,1,-1.)
 	home("dr_dark",1.,-8.95,2,1.)
-	lane(41.5,44.5,0.)      # 샛길 2
+	lane(45.4,48.5,0.)      # 샛길 2
 	home("dr_slide",-1.,-8.95,0,1.)
 	door("dr_wood",1.,-6.75)
 	board(0,1.,-7.55,.75)
@@ -66,10 +66,24 @@ func fill() -> void:
 	block(1.,.62,14.45,16.25)
 	noren("dr_noren_sweet",1.,15.35,2.28)
 	lamp_at(1.,14.2,2.02,1.)
-	lane(-20.6,-16.6,-.80)      # 뒷골목 아래쪽
+	lanes.lean_in()      # 뒷골목 아래쪽
+	lane(lanes.INNER[0],lanes.INNER[1],-.80)
 	home("dr_slide",-1.,21.5,1,1.)
 	door("dr_glass",1.,22.9)
 	lamp_at(1.,21.35,2.0,.7)
 	door("dr_wood",1.,28.95)
 	board(1,1.,29.75,.7)
 	lamp_at(1.,28.3,2.02)
+	home("dr_slide",-1.,30.4,2,1.)      # N337 회벽집
+	door("dr_glass",1.,35.9,.06)      # N337 다다미 가게. 짜다 만 다다미를 기대어 두었다
+	board(4,1.,34.0,.85)
+	lamp_at(1.,37.6,2.0,.9)
+	for i in 3:
+		town.crate("dr_mat","dr_mat_edge",Vector3(off(1.,.10+.07*i),y,38.35+.07*i),.06,-PI*.5,true)
+	block(1.,.35,37.9,38.9)
+	door("dr_slide",-1.,36.4)      # N337 밥집
+	noren("dr_noren_meal",-1.,36.4,2.2)
+	board(3,-1.,35.0,.8)
+	lamp_at(-1.,37.6,2.0,1.)
+	home("dr_wood",1.,42.3,0,-1.)
+	lanes.lean_out()
