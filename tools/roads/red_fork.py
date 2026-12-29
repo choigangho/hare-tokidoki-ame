@@ -208,6 +208,69 @@ def _levels(g,nodes,by):
     by['R33e']['source']+=' / N271,N267 apron levels estimated'
 
 
+# N271, climbing order. Both sides, upper and lower edge of each
+# visible riser. Above the landing the line fragments constrain height
+# better than depth. Keep the occluded wall outside B2353.
+TILE_LOWER=[
+    [114.548,81.498,115.792,82.662,28.335,28.170],
+    [114.361,81.691,115.645,82.880,28.497,28.367],
+    [114.172,81.885,115.470,83.066,28.652,28.530],
+    [113.957,82.076,115.315,83.268,28.817,28.686],
+    [113.780,82.266,115.124,83.471,28.983,28.851],
+    [113.574,82.460,114.978,83.621,29.153,29.017],
+    [113.396,82.642,114.809,83.777,29.325,29.186],
+    [113.246,82.803,114.674,83.904,29.494,29.358],
+    [113.119,82.940,114.504,84.084,29.652,29.509],
+    [112.922,83.137,114.263,84.302,29.804,29.656],
+    [112.772,83.295,114.080,84.488,29.958,29.821],
+    [112.504,83.571,113.786,84.791,30.057,29.960],
+    # Landing and white cheek. Ends hidden in the shadow.
+    [111.558,84.911,112.548,85.903,30.228,30.110],
+    [111.326,85.098,112.313,86.122,30.375,30.244],
+    [111.102,85.302,112.078,86.341,30.521,30.393],
+    [110.878,85.511,111.845,86.558,30.668,30.541],
+    [110.657,85.734,111.619,86.772,30.807,30.689],
+    [110.446,85.983,111.404,86.979,30.960,30.832],
+    [110.250,86.260,111.195,87.182,31.122,30.990],
+    [110.069,86.549,110.986,87.388,31.288,31.154],
+    [109.910,86.847,110.769,87.609,31.435,31.314],
+    [109.751,87.126,110.559,87.835,31.603,31.468],
+    # Four distant lines. Exact correspondence uncertain.
+    [109.598,87.378,110.350,88.065,31.783,31.643],
+    [109.449,87.628,110.163,88.295,31.966,31.822],
+    [109.294,87.871,110.046,88.554,32.189,32.020],
+    [109.100,88.097,110.021,88.908,32.376,32.236],
+]
+
+
+def _tile_stair(edge):
+    # Descending in the graph. Preserve the upper bend and distribute
+    # the unknown height difference only above the visible noses.
+    rows=edge['rows'][:58]
+    # The wall clears the right edge over several treads above the
+    # last legible nose, so return to the mapped width progressively.
+    for i,corner in enumerate([(109.979,89.229),(109.869,89.501),(109.714,89.752)],1):
+        r=rows[-i]
+        rows[-i]=s(corner,r[5:7],r[2],1)
+    high=rows[0][2]
+    scale=(high-TILE_LOWER[-1][4])/(high-rows[-1][2])
+    for r in rows:
+        r[2]=round(high-scale*(high-r[2]),3)
+    faces=[0]+[round(abs(r[2]-q[2]),3) if r[7] else 0 for q,r in zip(rows,rows[1:])]
+    for i in reversed(range(len(TILE_LOWER))):
+        a,b,c,d,top,bottom=TILE_LOWER[i]
+        if i==11:
+            rows.append(s([113.342,85.222],[112.106,84.039],top))
+            faces.append(0)
+        rows.append(s([c,d],[a,b],bottom,1))
+        faces.append(round(top-bottom,3))
+    for r in edge['rows'][-3:]:
+        rows.append(r)
+        faces.append(0)
+    set_rows(edge,rows,'N271 h315 and h270 / GSI 2221, scale, obscured endpoints and upper correspondence estimated')
+    edge['riser_m']=faces
+
+
 def _gate_bend(edge):
     """N300 to N288. Fit each boundary separately, then take normal sections."""
     from scipy.interpolate import PchipInterpolator
@@ -326,3 +389,4 @@ def fit(g,nodes):
     set_rows(east,run[17:]+tail+[guide],src)
     east.update(bank_cuts=cuts[17:]+detail,bank_shades=[.42,.64])
     _levels(g,nodes,by)
+    _tile_stair(by['LN127'])

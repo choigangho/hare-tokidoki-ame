@@ -50,7 +50,9 @@ def check_photo_steps(by):
           len(ids),sum(bool(o['lower_px']) for o in observations),
           sum(bool(o['lower_px']) and '|' not in o['lower_px'] for o in observations),
           int(sum(e['steps'] for e in by.values()))-len(ids))
-    poses={'N288_h315_p-25':((93.362,71.78,31.2),-68.06347,-25.13494,7),
+    poses={'N271_h315_p-25':((116.25732,81.96445,30.12),-45.02545,-26.75979,8),
+           'N271_h270_p-25':((116.25732,81.96445,30.12),-90.74357,-26.7813,8),
+           'N288_h315_p-25':((93.362,71.78,31.2),-68.06347,-25.13494,7),
            'N288_h315_p+00':((93.362,71.78,31.2),-68.21516,-.13537,7),
            'N288_h045_p-25':((93.362,71.78,31.2),21.84704,-24.67498,7),
            'N288_h090_p-25':((93.362,71.78,31.2),66.7225,-24.67443,7),
@@ -92,7 +94,8 @@ def check_photo_steps(by):
         supplements=list(csv.DictReader(f))
     secondary={(o['edge'],o['view'],int(o['row'])) for o in supplements}
     assert len(secondary)==len(supplements)
-    for key,view,first,end in [('garden:hill','N291_h315_p-25',2,15),
+    for key,view,first,end in [('LN127','N271_h270_p-25',73,85),
+                               ('garden:hill','N291_h315_p-25',2,15),
                                ('garden:hill','N292_h315_p-25',2,15),
                                ('garden:hill','N288_h315_p+00',17,20),
                                ('garden:door','N288_h090_p-25',2,11),
@@ -133,7 +136,8 @@ def check_photo_steps(by):
             if not o[name]:continue
             p=np.array([list(map(float,v.split())) for v in o[name].split('|')])
             assert (name!='upper_px' or len(p)>=3) and p.shape[1]==2 and np.all((p>=0)&(p<640))
-            roll={'N288_h315_p+00':.32495,'N288_h045_p-25':.14898,'N288_h090_p-25':-.14752,
+            roll={'N271_h315_p-25':.85092,'N271_h270_p-25':-.79379,
+                  'N288_h315_p+00':.32495,'N288_h045_p-25':.14898,'N288_h090_p-25':-.14752,
                   'N291_h315_p-25':-1.42254,'N292_h315_p-25':.02935,'N288_h315_p-25':.35893,
                   'N281_h180_p-25':2.0547,'N240_h270_p-25':-1.97014, 'N249_h045_p-25':3.15552,
                   'N249_h000_p-25':.37367,'N046_h225_p+00':-.81359,'N046_h270_p+00':-.54365}.get(o['view'],0)
@@ -165,7 +169,7 @@ def check_photo_steps(by):
             if name=='lower_px' and delta[i]<0 and 'side_heights' in edge:
                 ends=edge['side_heights'][i]
             lines=photo_pixels(np.c_[r[i,3:7].reshape(2,2),ends],eye,bearing,pitch,roll=roll)
-            if key in ('garden:hill','garden:door'):
+            if key in ('garden:hill','garden:door','LN127'):
                 err=sh.distance(sh.points(p),sh.LineString(lines))
                 assert max(err)<tolerance and np.median(err)<5,(key,i,o['view'],name,err)
                 continue
@@ -3857,7 +3861,7 @@ def check(d):
     joined=sh.union_all(panels)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(panels))-joined.area)<1e-6
-    assert by_id['LN127']['steps']==61 and by_id['ridge-link']['steps']==10
+    assert by_id['LN127']['steps']==73 and by_id['ridge-link']['steps']==10
     assert by_id['ridge-link']['rows'][-1]==by_id['LN127']['rows'][0]
     for key in ('R33w','R33e','R39','LN081','LN127'):
         e=by_id[key]
@@ -4218,11 +4222,15 @@ def check(d):
     joint=sh.union_all(rail)
     assert joint.geom_type=='Polygon' and not joint.interiors
     assert abs(sum(sh.area(rail))-joint.area)<1e-6
-    lower=np.asarray(by_id['LN127']['rows'][-17:-3])
-    assert lower[:,7].sum()==13
+    # N271. The former 13 equal cuts included the landing.
+    tile=np.asarray(by_id['LN127']['rows'])
+    assert np.all(tile[58:72,7]) and not tile[72,7] and np.all(tile[73:85,7])
+    assert np.linalg.norm(tile[71,:2]-tile[73,:2])>1.4
     for j in (3,5):
-        spacing=np.linalg.norm(np.diff(lower[:,j:j+2],axis=0),axis=1)
-        assert spacing.min()>.26 and spacing.max()<.32
+        spacing=np.linalg.norm(np.diff(tile[73:85,j:j+2],axis=0),axis=1)
+        assert .17<spacing.min()<.21 and .37<spacing.max()<.44
+    heights=by_id['LN127']['riser_m'][73:85]
+    assert .09<min(heights)<.11 and .155<max(heights)<=.17
     # N202 h270, pitch -25. Compare wall feet with the strip of
     # visible asphalt, not the elevated railing beside the stair.
     lower=np.asarray(by_id['R44e']['rows'][-22:-1])
