@@ -262,7 +262,8 @@ func make_road(e: Dictionary) -> void:
 		var tread_y := l.y
 		if e.has("riser_m"):
 			# Long sloped treads share the grade with the vertical face.
-			tread_y = move_toward(left.y,l.y,float(e.riser_m[i]))
+			# The landing may cut diagonally through a horizontal lip.
+			tread_y = move_toward(b[2],a[2],float(e.riser_m[i]))
 		elif split and strip.has("riser"):
 			tread_y = move_toward(left.y,l.y,float(strip.riser)) if b[7] else left.y
 		var on_left: bool = split and strip.side != "right"

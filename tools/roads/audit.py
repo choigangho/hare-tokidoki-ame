@@ -45,7 +45,11 @@ def check_photo_steps(by):
           len(ids),sum(bool(o['lower_px']) for o in observations),
           sum(bool(o['lower_px']) and '|' not in o['lower_px'] for o in observations),
           int(sum(e['steps'] for e in by.values()))-len(ids))
-    poses={'N256_h000_p-25':((211.325,84.791,7.974),1.193,-25,10),
+    poses={'N243_h315_p-25':((129.472,97.399,29.139),313.05,-25,4),
+           'N240_h270_p-25':((131.17456,98.66289,28.81466),266.64994,-30.27231,6),
+           'N249_h045_p-25':((127.3668,95.4917,29.81711),44.31941,-27.30667,6),
+           'N249_h000_p-25':((127.3668,95.4917,29.81711),-1.90336,-28.63732,6),
+           'N256_h000_p-25':((211.325,84.791,7.974),1.193,-25,10),
            'N245_h000_p-25':((209.395,90.253,9.74),359.265,-25,6),
            'N244_h000_p-25':((207.319,97.45,11.694),1.258,-25,5),
            'N246_h000_p-25':((207.085,99.168,12.114),355.774,-25,6),
@@ -62,8 +66,15 @@ def check_photo_steps(by):
            'N202_h315_p-25':((185.922,118.276,20.852),311.39,-25,4),
            'N202_h270_p-25':((185.922,118.276,20.852),266.39,-25,5),
            'N236_h315_p+00':((149.203,102.285,25.266),320.65,0,13)}
-    for o in observations:
+    with Path(__file__).with_name('foot_views.csv').open(encoding='utf8') as f:
+        supplements=list(csv.DictReader(f))
+    assert {(o['view'],int(o['row'])) for o in supplements}=={
+        (view,i) for view,start in [('N240_h270_p-25',106),('N249_h045_p-25',111),
+                                    ('N249_h000_p-25',111)]
+        for i in range(start,112 if view.startswith('N240') else 114)}
+    for o in observations+supplements:
         key,i=o['edge'],int(o['row'])
+        assert (key,i) in ids
         edge=by[key]
         r=nose_rows(edge)
         assert 0<i<len(r) and r[i,7] and o['note'] and o['upper_px'],(key,i)
@@ -72,9 +83,10 @@ def check_photo_steps(by):
         top=r[:,2]+(delta<0)*faces
         def close(field,value):
             assert abs(float(o[field])-value)<.00051,(key,i,field,value)
-        close('width_fit_m',np.linalg.norm(r[i,3:5]-r[i,5:7]))
-        close('vertical_fit_m',faces[i])
-        if o['next_left_m'] or o['next_right_m'] or o['rise_to_next_m']:
+        if 'width_fit_m' in o:
+            close('width_fit_m',np.linalg.norm(r[i,3:5]-r[i,5:7]))
+            close('vertical_fit_m',faces[i])
+        if any(o.get(k) for k in ('next_left_m','next_right_m','rise_to_next_m')):
             assert (key,i+1) in ids
             for j,field in ((3,'next_left_m'),(5,'next_right_m')):
                 close(field,np.linalg.norm(r[i+1,j:j+2]-r[i,j:j+2]))
@@ -84,7 +96,8 @@ def check_photo_steps(by):
             if not o[name]:continue
             p=np.array([list(map(float,v.split())) for v in o[name].split('|')])
             assert (name!='upper_px' or len(p)>=3) and p.shape[1]==2 and np.all((p>=0)&(p<640))
-            roll={'N046_h225_p+00':-.81359,'N046_h270_p+00':-.54365}.get(o['view'],0)
+            roll={'N240_h270_p-25':-1.97014, 'N249_h045_p-25':3.15552,
+                  'N249_h000_p-25':.37367,'N046_h225_p+00':-.81359,'N046_h270_p+00':-.54365}.get(o['view'],0)
             if edge.get('nose_cuts',{}).get(str(i)):
                 trace=lip_points(edge,i)
                 u,v=photo_pixels(np.c_[trace,[z]*len(trace)],eye,bearing,pitch,roll=roll).T
@@ -93,12 +106,15 @@ def check_photo_steps(by):
                 error=p[:,1]-np.interp(p[:,0],u,v)
                 assert max(abs(error))<tolerance,(key,i,name,error)
                 continue
-            lines=photo_pixels(np.c_[r[i,3:7].reshape(2,2),[z,z]],eye,bearing,pitch,roll=roll)
+            ends=[z,z]
+            if name=='lower_px' and delta[i]<0 and 'side_heights' in edge:
+                ends=edge['side_heights'][i]
+            lines=photo_pixels(np.c_[r[i,3:7].reshape(2,2),ends],eye,bearing,pitch,roll=roll)
             (a,b),(c,d)=lines
-            if key in ('N216-west','N216-east','N202-door'):
+            if key in ('N216-west','N216-east','N202-door') or o['view'].startswith(('N240_', 'N249_')):
                 # The low lips cross the frame nearly vertically in h000.
                 error=((p[:,1]-b)*(c-a)-(p[:,0]-a)*(d-b))/np.hypot(c-a,d-b)
-                limit=min(tolerance,4) if name=='upper_px' else tolerance
+                limit=min(tolerance,4) if name=='upper_px' and key!='LN136' else tolerance
                 assert max(abs(error))<limit,(key,i,name,error)
                 continue
             error=p[:,1]-(b+(p[:,0]-a)*(d-b)/(c-a))
@@ -3034,10 +3050,16 @@ def check_ridge_steps(by):
     assert by['LN092']['steps']==4 and by['LN071']['steps']==9
     assert not any(r[7] for r in by['LN071']['rows'][:6])
     stair=np.array(by['LN136']['rows'])
-    assert by['LN136']['steps']==4+91+12
+    assert by['LN136']['steps']==4+91+14
     assert np.max(np.abs(np.diff(stair[:,2])))<.18
     assert sum(np.linalg.norm(np.diff(stair[5:97,:2],axis=0),axis=1)>.72)==5
-    assert not np.any(stair[97:100,7]) and np.all(stair[100:112,7])
+    assert not np.any(stair[97:100,7]) and np.all(stair[100:114,7])
+    assert not np.any(stair[114:,7])
+    heights=np.array(by['LN136']['side_heights'])
+    faces=np.array(by['LN136']['riser_m'])
+    assert np.allclose(heights.mean(axis=1),stair[:,2])
+    assert np.allclose(stair[113,2]+faces[113]-heights[113],[.135,.015])
+    assert np.allclose(heights[114],np.array(by['LN136']['paving'])[-2:,2])
     # N243 315° down 25°. Project the wall and pipe ends independently.
     marks=np.array([[228,567,474,576],[236,495,461,503],[245,440,449,446],
                     [251,392,436,398],[257,355,425,361],[263,320,419,324],
@@ -3046,7 +3068,7 @@ def check_ridge_steps(by):
     yaw,pitch=np.radians([313.05,-25])
     for col,ref in [(5,marks[:,:2]),(3,marks[:,2:])]:
         x,y=(stair[100:112,col:col+2][::-1]-[129.472,97.399]).T
-        z=stair[99:111,2][::-1]-29.139
+        z=(stair[100:112,2]+faces[100:112])[::-1]-29.139
         f=x*np.sin(yaw)+y*np.cos(yaw)
         depth=f*np.cos(pitch)+z*np.sin(pitch)
         pos=np.vstack((x*np.cos(yaw)-y*np.sin(yaw),f*np.sin(pitch)-z*np.cos(pitch)))
@@ -4982,6 +5004,9 @@ def check(d):
             if e['id']=='LN138':
                 assert max(faces[:14])<=.17 and max(faces[14:])<=.19
                 assert np.allclose(faces[14:],abs(np.diff(r[13:,2]))*r[14:,7],atol=1e-6)
+            elif e['id']=='LN136':
+                assert max(faces[100:])<=.17 and max(faces[:100])<=.175
+                assert np.allclose(faces[1:100],abs(np.diff(r[:100,2]))*r[1:100,7])
             elif e['id']=='LN047':
                 # The unmeasured upper steps used the whole level change
                 # before adding riser_m. Do not flatten those to 17 cm.

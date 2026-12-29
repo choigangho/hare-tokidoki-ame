@@ -94,40 +94,44 @@ def fit(g,nodes,net):
         a,b,c,d=[np.interp(s,dist,template[:,i]) for i in range(3,7)]
         r.append(section((a,b),(c,d),z,1))
 
-    # N243 h315: twelve exposed noses below the turn. Projected spans
-    # narrow beside the pipe. The upper ledge is not another riser.
-    lip=np.array([128.91,98.15])
-    up=np.array([-.70,.714])
+    # Looking up from N243 hides the two lowest lips. N240 and N249
+    # show their diagonals on opposite sides of the sloping grate.
+    p=np.array([128.91,98.15])+3.27*np.array([-.70,.714])
     across=np.array([.714,.70])
-    # The left wall bows out half-way up. Each tuple records the
-    # pipe-side end, wall-side end and elevation above the vertical face.
-    noses=[
-        ((129.331,98.590),(128.450,97.707),27.297),
-        ((129.141,98.783),(128.241,97.892),27.465),
-        ((128.951,98.963),(128.056,98.079),27.617),
-        ((128.744,99.136),(127.849,98.270),27.769),
-        ((128.552,99.295),(127.669,98.453),27.912),
-        ((128.361,99.486),(127.484,98.643),28.081),
-        ((128.175,99.679),(127.313,98.849),28.251),
-        ((128.008,99.899),(127.113,99.049),28.421),
-        ((127.833,100.096),(126.923,99.240),28.591),
-        ((127.659,100.299),(126.733,99.427),28.754),
-        ((127.490,100.530),(126.530,99.619),28.923),
-        ((127.308,100.745),(126.333,99.815),29.050),
-    ]
-    for i in reversed(range(len(noses))):
-        pipe,wall,_=noses[i]
-        r.append(section(pipe,wall,noses[i-1][2] if i else 27.15,1))
+    r.extend([section((126.43,101.47),(125.27,100.60),29.05),
+              section((126.88,101.11),(125.71,100.28),29.05),
+              section(p+.67*across,p-.71*across,29.05)])
+    # Wall, pipe, lip elevation, exposed height (not landing-to-landing).
+    faces=[0]+[round(abs(a[2]-b[2])*b[7],3) for a,b in zip(r,r[1:])]
+    for wall,pipe,z,face in [
+        ((126.334,99.814),(127.313,100.739),29.044,.105),
+        ((126.541,99.609),(127.509,100.504),28.906,.134),
+        ((126.703,99.449),(127.690,100.253),28.741,.143),
+        ((126.913,99.248),(127.850,100.071),28.584,.141),
+        ((127.131,99.034),(128.016,99.888),28.409,.131),
+        ((127.311,98.849),(128.184,99.667),28.239,.136),
+        ((127.477,98.646),(128.373,99.468),28.070,.130),
+        ((127.658,98.459),(128.557,99.290),27.900,.115),
+        ((127.839,98.275),(128.754,99.121),27.757,.129),
+        ((128.058,98.077),(128.952,98.962),27.610,.144),
+        ((128.240,97.889),(129.142,98.782),27.460,.148),
+        ((128.449,97.704),(129.332,98.584),27.296,.126),
+        ((128.599,97.444),(129.504,98.304),27.154,.144),
+        ((128.873,97.339),(129.722,98.233),26.987,.075)]:
+        r.append(section(pipe,wall,z-face,1))
+        faces.append(face)
 
-    # Landing begins just above the top nose.
-    p=lip+3.27*up
-    r[-12:-12]=[section((126.43,101.47),(125.27,100.60),29.05),
-                 section((126.88,101.11),(125.71,100.28),29.05),
-                 section(p+.67*across,p-.71*across,29.05)]
-    p=lip-.18*up
-    r.extend([section(p+.59*across,p-.64*across,27.15),section((129.83,97.68),(129.37,97.22),27.15)])
-    replace(flight,r,'LN136 lane_net middle / summit.TURN / N243 h315, levels and landing positions estimated')
-    flight['shared_end']=True
+    # At the west end the first step vanishes into the uphill shoulder.
+    # The opening stays continuous with the two slanted sides of the fan.
+    r.extend([section((129.795,98.152),(128.950,97.263),26.918),
+              section((129.80,97.65),(129.40,97.25),27.063)])
+    heights=[[row[2]]*2 for row in r]
+    heights[-3]=[26.852,26.972]
+    heights[-2]=[26.846,26.990]
+    replace(flight,r,'LN136 lane_net middle / summit.TURN / N243 h315 N240 h270 N249 h045, lower 14 lips; heights, drain and covered ends estimated')
+    flight.update(shared_end=True,riser_m=faces+[0,0],side_heights=heights)
+    nodes[flight['nodes'][1]]=r[-1][:3]
+    g.nodes[tuple(r[-1][:2])][1]=r[-1][2]
     # The N243 drain continues in front of the lowest nose.
     west,east=by['R39'],by['R38']
     west.update(shared_end=True,rows=west['rows'][:-5]+[west['rows'][-1]])
@@ -135,10 +139,18 @@ def fit(g,nodes,net):
     for e in (west,east):
         for k in ('rounded_corners','survey_sections','measured_sections'):
             e.pop(k,None)
+    # The old guide ran through the first riser and out the opposite
+    # side of the fan. Align the shared guide with the slanted drain.
+    guide=section((129.39,97.671),(130.173,96.847),r[-1][2],center=r[-1][:2])
+    west['rows'][-1]=guide.copy()
+    east['rows'][0]=guide.copy()
+    for row,z in zip(west['rows'][-6:-1],[27.484,27.398,27.312,27.229,27.185]):
+        row[2]=z
     ring=[]
     for a,b in [(west['rows'][-2],False),(east['rows'][1],True),(r[-2],False)]:
         pair=[a[3:5]+[a[2]],a[5:7]+[a[2]]]
         ring.extend(pair[::-1] if b else pair)
+    ring[-2][2],ring[-1][2]=heights[-2]
     flight.update(paving=ring,paving_center=r[-1][:3],paving_sides=[1,3,5])
 
 

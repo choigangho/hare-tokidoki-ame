@@ -636,7 +636,7 @@ func run() -> void:
 			var foot_flight: Dictionary = by_id["LN136"]
 			var branch: Dictionary = by_id[key]
 			var way := PackedVector3Array()
-			for i in range(foot_flight.rows.size()-15,foot_flight.rows.size()-1):
+			for i in range(foot_flight.rows.size()-17,foot_flight.rows.size()-1):
 				way.append(tread_point(foot_flight,i,side))
 			way.append(lab.point(foot_flight.rows[-1]))
 			for i in range(1,8):
@@ -1852,7 +1852,11 @@ func tread_point(edge: Dictionary,index: int,side: float) -> Vector3:
 		return spot
 	# The riser has two valid heights. Inspect the middle of the next
 	# surface, which can be either a flat tread or the parallel slope.
-	spot = spot.lerp(contour(edge,index+1,side),.5)
+	var next := contour(edge,index+1,side)
+	if edge.has("side_heights"):
+		var ends: Array = edge.side_heights[index+1]
+		next.y = lerpf(ends[0],ends[1],side)
+	spot = spot.lerp(next,.5)
 	# A fixed side sample can cross the narrow ramp as the stair fans
 	# out. Interpolate the expected height on its two design triangles
 	# independently of the collision query, keeping the same tolerance.
