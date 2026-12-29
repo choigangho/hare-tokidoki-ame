@@ -4,6 +4,38 @@ from scipy.interpolate import PchipInterpolator
 from field import section, replace
 
 
+def west_steps(lane,rows):
+    # Descending, east end of each nose first. The photo is looking up.
+    # EN pairs, foot elevation and exposed face in m. A deep tread also
+    # has a grade, so differences between successive feet are not risers.
+    bottom=[
+        (-23.103,53.210,-24.138,53.779,6.562,.159),  # N325 #14
+        (-23.217,53.047,-24.272,53.635,6.389,.169),
+        (-23.416,52.759,-24.471,53.351,6.193,.188),
+        (-23.611,52.478,-24.683,53.080,5.996,.189),
+        (-23.730,52.272,-24.831,52.890,5.770,.221),
+        (-24.271,51.243,-25.364,51.859,5.580,.129),
+        (-24.448,50.858,-25.556,51.496,5.400,.170),
+        (-24.712,50.372,-25.806,51.045,5.204,.183),
+        (-25.430,49.241,-26.380,50.137,4.955,.164)]  # #6
+    # The upper run disappears into shadow. Interpolate the two margins
+    # independently to the last visible nose. Seven drops are provisional.
+    upper=rows[-1]
+    banks=PchipInterpolator([0,.35,1],[
+        upper[3:7],[-22.183,54.493,-23.584,55.481],bottom[0][:4]])
+    top=bottom[0][4]+bottom[0][5]
+    for i in range(1,8):
+        p=banks(i/8)
+        rows.append(section(p[:2],p[2:],upper[2]+(top-upper[2])*i/7,1))
+    faces=[0]+[round(abs(a[2]-b[2])*b[7],3) for a,b in zip(rows,rows[1:])]
+    for x,y,u,v,z,rise in bottom:
+        rows.append(section((x,y),(u,v),z,1))
+        faces.append(rise)
+    rows.append(lane['rows'][-1])
+    replace(lane,rows,'GSI 2221 / DEM1 LN061 / N325 #14 to #6, pose and hidden flight estimated')
+    lane['riser_m']=faces+[0]
+
+
 def connect(g):
     by={e['id']:e for e in g.edges}
     if 'west-spur:0' not in by:return
@@ -34,13 +66,12 @@ def connect(g):
     # Local height controls and inferred riser counts between them.
     controls=[(0,13.95,0),(3.45,12.04,12),(6.1,11.70,2),(10.8,11.23,0),
               (12.3,10.91,2),(15.65,9.15,11),(18.7,8.68,3),
-              (22.0,8.42,0),(25.45,7.80,4),(28.40,6.19,10),(t[-1],4.955,8)]
+              (22.0,8.42,0),(24.5875,7.955,3)]
     for (s,h,_),(end,z,n) in zip(controls,controls[1:]):
         for f in np.linspace(0,1,(n or 6)+1)[1:]:
             p=trace(s+f*(end-s))
             rows.append(section(p[:2],p[2:],h+f*(z-h),int(bool(n))))
-    rows.append(lane['rows'][-1])
-    replace(lane,rows,'GSI 2221 / DEM1 LN061, bank and steps estimated')
+    west_steps(lane,rows)
     # N302 shows continuous sloping pavement. Use the ShadeFork low
     # axis as vertical control. Keep the west stair threshold level but
     # carry the slope across the fork instead of compressing it at the lips.

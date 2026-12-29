@@ -566,6 +566,17 @@ def check_photo_steps(by):
                                ('N110:door','N110_h090_p-25',2,6),
                                ('LN119','N231_h315_p-25',92,102)]:
         assert all((key,view,i) in secondary for i in range(first,end))
+    # In N325 the operator is west of the playable rectangle. Keep the
+    # five lower steps available for scale checks, outside the model ledger.
+    with Path(__file__).with_name('boundary_steps.csv').open(encoding='utf8') as f:
+        clipped=[r for r in csv.DictReader(f) if r['edge']=='LN061']
+    assert {int(r['ordinal']) for r in clipped}==set(range(1,6))
+    for r in clipped:
+        assert (float(r['left_x_fit'])+float(r['right_x_fit']))*.5 < -26
+        assert ('fern325',r['view']) in campus
+        assert all(len(r[k].split('|'))>=3 for k in ('upper_px','lower_px'))
+    assert {i for k,i in ids if k=='LN061'}==set(range(61,70))
+    assert all(('LN061','N325_h180_p+00',i) in secondary for i in range(61,70))
     for o in observations+supplements:
         key,i=o['edge'],int(o['row'])
         assert (key,i) in ids
@@ -594,6 +605,7 @@ def check_photo_steps(by):
                 'LN074-outer':'court67','LN023':'court67',
                 'LN036':'apron36','LN120':'apron36',
                 'N142':'farm142','LN143':'farm142','LN093':'pier93',
+                'LN061':'fern325',
                 'R41':'yard-step','R41b':'yard-b',
                 'LN039':'grove179','LN059':'mesh59','railpass:n':'bore','railpass:s':'bore',
                 'LN017:0':'pass17','LN017:1':'pass17','railpass:yard':'pass17',
@@ -627,6 +639,8 @@ def check_photo_steps(by):
                 limit=14 if key=='school-pass' else 11
                 if key=='LN093':
                     limit=3 if o in observations else (15 if o['view'].startswith('F326') else 12)
+                if key=='LN061':
+                    limit=5 if o in observations else 7
                 if key=='N142':
                     limit=11 if o in observations else 16
                 if key=='LN143':
@@ -5941,6 +5955,14 @@ def check(d):
                     assert faces[27]==.228 and max(np.delete(faces,27))<=.206
             elif e['id']=='N142':
                 assert faces[10]==.177 and max(np.delete(faces,10))<=.16
+            elif e['id']=='LN061':
+                assert max(faces[:-10])<=.177
+                assert np.allclose(faces[-10:],[.159,.169,.188,.189,.221,.129,.170,.183,.164,0])
+                # The two long treads slope down in addition to the face.
+                for side in (3,5):
+                    run=np.linalg.norm(np.diff(r[-10:-1,side:side+2],axis=0),axis=1)
+                    assert np.array_equal(np.flatnonzero(run>1),[4,7])
+                    assert run[7]>1.3 if side==3 else run[7]<1.1
             elif e['id']=='LN036':
                 assert faces[38]==.203 and max(np.delete(faces,38))<=.19
                 assert max(faces[-30:])<=.161

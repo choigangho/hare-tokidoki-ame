@@ -90,6 +90,13 @@ def rounded(edge,walls):
     if count:
         assert result[0]==raw[0] and result[-1]==raw[-1]
         assert [r for r in result if r[7]]==[r for r in raw if r[7]]
+        if 'riser_m' in edge:
+            # Only flat rows were split. Keep each exposed face attached
+            # to its original stair even when a bend adds rows above it.
+            faces=edge['riser_m']
+            assert len(faces)==len(edge['rows'])
+            lips=iter(h for h,r in zip(faces[skip:],raw) if r[7])
+            edge['riser_m']=faces[:skip]+[next(lips) if r[7] else 0 for r in result]
         edge.update(rows=edge['rows'][:skip]+result,estimated=True,rounded_corners=count,
                     measured_sections=sum(not r[8] for r in raw),survey_sections=len(raw))
 
