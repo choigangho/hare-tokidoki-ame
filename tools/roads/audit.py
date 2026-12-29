@@ -163,6 +163,32 @@ def check_terrace_banks(by,campus):
     check_banks('strip_banks.csv','strip',banks,campus,315,8)
 
 
+def turn_banks(by):
+    def bank(edge,col):
+        return np.array(by[edge]['rows'])[1:-1,[col,col+1,2]]
+    def collar(edge):
+        return np.array([p+[by[edge]['rows'][0][2]] for p in by[edge]['junction']])
+    a=collar('N072-bend')
+    b=collar('LN089')
+    return dict(n=np.vstack([bank('LN043',3),a[4:6],bank('N072-bend',3),b[4:6],bank('LN089',3)]),
+                s=np.vstack([bank('LN043',5),bank('N072-bend',5),bank('LN089',5)]))
+
+
+def check_house_bend(by,campus):
+    road=np.array(by['LN043']['rows'])[1:-1]
+    crest=by['LN048']
+    z=crest['rows'][0][2]
+    face,lower=crest['junction_parts']
+    dz=np.array(crest['lip_offsets'])
+    assert face==lower[:len(face)] and len(face)==len(dz)
+    assert dz[0]==dz[-1]==dz[-2]==0 and .1>dz[1]>dz[2]>0
+    line=np.array(face[1:-1])
+    banks=dict(n=road[:,[3,4,2]],s=road[:,[5,6,2]],
+               top=np.c_[line,z+dz[1:-1]],foot=np.c_[line,np.full(len(line),z)])
+    check_banks('house_bend.csv','house-bend',banks,campus,263,9)
+    check_banks('turn_banks.csv','turn85',turn_banks(by),campus,160,10)
+
+
 def check_banks(file,region,banks,campus,count,limit):
     import csv
     residuals=[]
@@ -322,6 +348,7 @@ def check_photo_steps(by):
     check_school_pause(by,campus)
     check_gate_banks(by,campus)
     check_terrace_banks(by,campus)
+    check_house_bend(by,campus)
     check_rail_pass(by,campus)
     check_rail_step_banks(by,campus)
     check_rail_lane_banks(by,campus)
@@ -384,6 +411,7 @@ def check_photo_steps(by):
                 'school-stair':'school-stair','court-s':'school-stair',
                 'LN062:gate':'gate-lane','LN073:2':'slope131',
                 'N097-wall':'strip','LN048':'strip',
+                'LN090':'turn85','N085-turn':'turn85',
                 'LN017:0':'pass17','LN017:1':'pass17','railpass:yard':'pass17',
                 'upper-east':'terrace','LN073:0':'rail-step','LN073:1':'rail-step'}.get(key,'north')
         camera=campus.get((region,o['view']))
@@ -415,6 +443,8 @@ def check_photo_steps(by):
                     limit=7 if key=='LN073:0' else 6
                 if region=='pass17':
                     limit=7 if o in observations else (20 if i==2 else 13)
+                if region=='turn85':
+                    limit=(7 if name=='upper_px' else 9) if o in observations else 13
                 if key in ('N097-wall','LN048'):
                     # N094 has three conflicting sets beside the rail and wall.
                     limit=20 if '16px' in o['note'] else 16
@@ -5198,7 +5228,10 @@ def check(d):
     fork=sh.union_all(forks)
     assert fork.geom_type=='Polygon' and not fork.interiors
     assert abs(sum(sh.area(forks))-fork.area)<1e-6
-    assert by_id['LN090']['steps']+by_id['LN090-high']['steps']==58 and not by_id['LN089']['steps']
+    assert by_id['LN090']['steps']+by_id['LN090-high']['steps']==57 and not by_id['LN089']['steps']
+    flight=np.array(by_id['LN090']['rows'])
+    assert flight[-12,7]==0 and np.all(flight[-11:-2,7]==1)
+    assert abs(by_id['N072-bend']['rows'][0][2]-by_id['LN089']['rows'][0][2])<.07
     assert by_id['N085-turn']['steps']==11
     short=by_id['needle']
     assert short['nodes']==[by_id['LN078']['nodes'][0],by_id['LN090']['nodes'][0]]
@@ -5605,6 +5638,10 @@ def check(d):
             elif e['id']=='LN136':
                 assert max(faces[100:])<=.17 and max(faces[:100])<=.175
                 assert np.allclose(faces[1:100],abs(np.diff(r[:100,2]))*r[1:100,7])
+            elif e['id']=='LN090':
+                assert max(faces[:-11])<=.17 and max(faces[-11:])<=.181
+            elif e['id']=='N085-turn':
+                assert max(faces)<=.197 and len(faces)==15
             elif e['id']=='LN047':
                 # The unmeasured upper steps used the whole level change
                 # before adding riser_m. Do not flatten those to 17 cm.

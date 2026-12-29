@@ -133,12 +133,34 @@ def stair_forks(g,nodes):
         return e
     s=section
     hub=lane['nodes'][0]
-    relocate(g,nodes,hub,[362.94,188.41,12.08])
-    ring=[[364.45,188.71],[363.25,186.48],[361.60,187.16],
-          [361.42,189.46],[362.02,189.51],[364.31,189.24]]
+    relocate(g,nodes,hub,[362.94,188.68,12.238])
+    ring=[[364.43,189.78],[363.48,186.89],[361.53,187.65],
+          [361.51,190.55],[362.30,189.87],[364.26,190.31]]
     arm=junction(g,nodes[hub],ring,'N072 h000/090 / GSI 2221 / east_climb foot estimated')
-    cap(nodes,west,ring,2,west['rows'][:35]+[s([360.85,189.50],[361.13,187.34],12.08)])
-    west['source']+=' / N078 fence return'
+    # N097 to N072. Separate the wall foot from the narrow concrete
+    # curb and the bicycle cover. A is along the lane, B uphill.
+    from gable_forks import corner
+    approach=west['rows'][:2]
+    for a,n,b,u,z in [
+        (60.48,3.38,60.94,1.54,13.109),(60.8,3.57,61.26,1.635,13.065),
+        (61.22,3.62,61.57,1.628,13.016),(61.65,3.81,61.89,1.64,12.963),
+        (62,3.966,62.19,1.653,12.918),(62.4,3.995,62.54,1.673,12.867),
+        (62.8,4.048,62.88,1.71,12.824),(63.25,4.107,63.25,1.742,12.797),
+        (63.75,4.137,63.75,1.752,12.765),(64.2,4.156,64.2,1.766,12.737),
+        (64.6,4.183,64.6,1.766,12.712),(65,4.24,65,1.78,12.686),
+        (65.4,4.315,65.4,1.792,12.66),(65.9,4.361,65.9,1.829,12.627),
+        (66.35,4.393,66.35,1.83,12.597),(66.8,4.452,66.8,1.841,12.567),
+        (67.3,4.513,67.3,1.813,12.535),(67.8,4.553,67.79,1.858,12.511),
+        (68.3,4.611,68.56,1.887,12.484),(68.8,4.648,68.84,1.632,12.463),
+        (69.2,4.631,69.2,1.455,12.445),(69.7,4.534,69.7,1.41,12.423),
+        (70.25,4.404,70.25,1.453,12.399),(70.7,4.307,70.7,1.442,12.38),
+        (71.4,4.205,71.4,1.438,12.35),(71.95,4.1,71.95,1.548,12.326),
+        (72.55,3.991,72.55,1.535,12.301),(73.15,3.915,73.15,1.48,12.275),
+        (73.65,3.861,73.65,1.44,12.252),(74.2,3.772,74.2,1.302,12.225),
+        (74.85,3.684,74.61,1.118,12.199),(75.54,3.578,75.01,.934,12.201)]:
+        approach.append(s(corner(a,n),corner(b,u),z))
+    cap(nodes,west,ring,2,approach)
+    west['source']+=' / N097-N072 masonry and curb, bike occlusion and return estimated'
 
     # Main's walk test records 58 lips, not a flight spanning the entire hill.
     # Sample the existing two GSI margins independently at each landing.
@@ -149,55 +171,89 @@ def stair_forks(g,nodes):
         d=(t-1.6)/(140.6-1.6)*(dist[-1]-.48)
         r=[np.interp(d,dist,v) for v in old[:,3:7].T]
         return s(r[:2],r[2:],round(z,3),step)
-    # N072 h000: ten steps starting inside the wall, narrowing to the rail.
-    tail=[s([364.30,189.49],[362.07,189.71],12.08)]
-    for i,(x,y,u,v) in enumerate([
-        (364.25,189.83,362.13,190.05),(364.21,190.24,362.20,190.49),
-        (364.18,190.70,362.27,190.96),(364.13,191.15,362.34,191.41),
-        (364.09,191.61,362.41,191.86),(364.05,192.08,362.48,192.31),
-        (364.01,192.55,362.54,192.75),(363.98,193.03,362.60,193.20),
-        (363.95,193.51,362.60,193.66),(363.91,193.99,362.54,194.11)]):
-        tail.append(s([x,y],[u,v],round(12.08+.169*i,3),1))
-    tail.append(s([363.87,194.35],[362.50,194.46],13.77))
+    # Nine separate faces below the flat turn. The camera looks UP the
+    # stairs while this edge descends. Store each toe and its own height.
+    toes=[
+        (364.037,190.833,362.215,190.367,12.362,.154),
+        (363.869,191.090,362.169,190.650,12.516,.154),
+        (363.782,191.342,362.127,190.906,12.689,.168),
+        (363.694,191.585,362.080,191.160,12.868,.162),
+        (363.584,191.845,362.022,191.399,13.041,.180),
+        (363.525,192.071,361.966,191.636,13.236,.171),
+        (363.451,192.300,361.923,191.906,13.413,.177),
+        (363.378,192.533,361.883,192.195,13.601,.161),
+        (363.300,192.769,361.838,192.497,13.773,.181)]
+    tail=[s([x,y],[u,v],z,1) for x,y,u,v,z,h in toes]
+    tail.extend([s([363.22,193.11],[361.80,192.84],13.954),
+                 s([363.21,193.53],[361.77,193.30],13.962),
+                 s([363.31,194.05],[361.82,193.91],13.954),
+                 s([363.59,194.54],[362.09,194.38],13.93)])
     for (a,z,_),(b,h,count) in zip(stops[3:-2],stops[4:-1]):
         n=count or int(np.ceil(b-a))
         for j in range(n):
             tail.append(rise(a+(b-a)*j/n,z+(h-z)*j/n,int(count>0)))
     tail.append(rise(stops[-2][0],stops[-2][1],0))
+    # The next turn is hidden. Carry the measured landing into the
+    # first of the mapped steps instead of a reverse drop at its toe.
+    for r,z in zip(tail[13:18],[13.921,14.036,14.166,14.303,14.44]):
+        r[2]=z
     cap(nodes,climb,ring,4,climb['rows'][:2]+tail[::-1])
-    climb['source']+=' / N072, east_climb.LANDINGS + GSI 2221 (estimated)'
+    climb['source']+=' / N072 nine lips, east_climb and 2221 beyond landing estimated'
 
-    # N072 h090 and N085 h315 show continuous pavement along the
-    # corrugated fence. Only the branch beside the stone wall has steps.
+    # N072 to N085. The same fence feet are visible from both ends.
+    # Camera elevations disagree by only 6 cm along this approach.
     link=add('N072-bend','비탈')
-    mid=node([365.91,186.78,11.48])
-    arm(link,0,[s([364.83,188.47],[363.59,186.33],11.926),
-                s([365.12,188.29],[363.96,186.17],11.77),
-                s([365.39,188.13],[364.32,186.02],11.625)],mid)
-    yard=[[366.95,186.39],[366.55,185.02],[364.72,185.82],
-          [365.72,187.99],[366.82,187.99],[366.87,186.64]]
-    arm=junction(g,nodes[mid],yard,'N085/090 fence / GSI 2221 / widths estimated')
+    mid=node([366.39,186.52,12.198])
+    arm(link,0,[s([364.59,189.58],[363.87,186.72],12.229),
+                s([364.92,189.23],[364.33,186.48],12.22),
+                s([365.27,188.89],[364.77,186.255],12.209),
+                s([365.55,188.59],[365.16,186.04],12.202)],mid)
+    yard=[[367.46,186.47],[366.77,185.29],[365.42,185.95],
+          [365.84,188.16],[367.69,187.955],[367.21,186.94]]
+    arm=junction(g,nodes[mid],yard,'N085 wall and fence / mouth estimated')
     cap(nodes,link,yard,2,link['rows'])
     profile=lane['source']
-    arm(lane,0,[s([367.36,186.32],[366.96,184.86],11.45),
-                s([367.85,186.25],[367.32,184.67],11.44)]+lane['rows'][36:],lane['nodes'][1])
-    lane['source']=profile+' / N085 fence return'
+    # N090 onward, taper behind the shadow into the next survey.
+    lower=[s([x,y],[u,v],z) for x,y,u,v,z in [
+        (367.82,186.25,367.19,185.09,12.19),
+        (368.39,186.07,367.69,184.803,12.186),
+        (368.91,185.893,368.23,184.499,12.191),
+        (369.46,185.752,368.86,184.102,12.21),
+        (369.99,185.48,369.49,183.74,12.244),
+        (370.49,185.133,370.08,183.47,12.266),
+        (371.04,184.937,370.73,183.38,12.278),
+        (371.6,184.775,371.37,183.224,12.28),
+        (372.29,184.625,372.05,183.026,12.268),
+        (372.95,184.582,372.79,182.9,12.252),
+        (373.61,184.558,373.5,182.79,12.229),
+        (374.33,184.557,374.27,182.643,12.21),
+        (375.03,184.54,375.008,182.493,12.221),
+        (375.69,184.66,375.55,182.443,12.268),
+        (376.3,184.84,376.12,182.459,12.339)]]
+    arm(lane,0,lower+[r for r in lane['rows'][36:] if r[3]>376.55],lane['nodes'][1])
+    lane['source']=profile+' / N085-N093 fence and wall, shadowed ends estimated'
 
-    # N085 h045: the upper treads turn left out of sight. No visible
-    # evidence that the door at the head leads to a public through lane.
+    # No clear evidence for extra risers at the low seam, bright stripe
+    # and threshold. G10-12 are partial lines turning in front of B2590.
     branch=add('N085-turn','계단')
-    run=[s([367.06,187.99],[367.11,186.66],11.48)]
+    run=[s([367.92,187.901],[367.409,186.872],12.312)]
     for x,y,u,v,z in [
-        (367.31,187.99,367.36,186.68,11.63),(367.56,188,367.64,186.72,11.79),
-        (367.82,188.02,367.94,186.78,11.95),(368.06,188.05,368.27,186.86,12.12),
-        (368.29,188.10,368.61,186.98,12.29),(368.50,188.17,368.96,187.15,12.46),
-        (368.69,188.27,369.29,187.37,12.63),(368.86,188.40,369.57,187.65,12.79),
-        (369.01,188.55,369.82,187.99,12.95),(369.12,188.74,370.00,188.39,13.11),
-        (369.19,188.98,370.13,188.82,13.27)]:
+        (368.213,187.835,367.834,186.690,12.488),
+        (368.527,187.764,368.216,186.535,12.657),
+        (368.862,187.686,368.572,186.422,12.858),
+        (369.221,187.605,368.845,186.273,13.01),
+        (369.592,187.523,369.157,186.111,13.171),
+        (369.959,187.442,369.454,185.996,13.342),
+        (370.331,187.356,369.752,185.922,13.517),
+        (370.691,187.276,370.096,185.834,13.68),
+        (371.214,187.45,372.256,186.641,13.898),
+        (371.28,187.568,372.35,187.08,14.052),
+        (371.35,187.67,372.437,187.486,14.224)]:
         run.append(s([x,y],[u,v],z,1))
-    run.append(s([369.24,189.67],[370.20,189.60],13.27))
+    run.append(s([371.443,187.757],[372.48,187.708],14.224))
     arm(branch,4,run,node(run[-1]))
-    branch['source']='field: N072 h090 + N085 h045 / turn and last lips estimated'
+    branch['source']='field: N072, N085 eight fronts and three gate fragments, top inferred'
+    branch['riser_m']=[0,0,0,.17,.166,.197,.152,.158,.162,.165,.157,.137,.144,.148,0]
     for e in (west,link,lane,climb,branch):
         set_rows(e,e['rows'],e['source'].removeprefix('field: '))
 
@@ -224,6 +280,11 @@ def stair_forks(g,nodes):
                     s([361.60,207.19],[360.20,206.60],14.777,1)]+rows[j+2:],hub)
     # Existing three-sided junction at the bottom still uses this approach.
     climb['source']=src
+    rows=climb['rows']
+    faces=[round(abs(r[2]-prev[2]),3) if r[7] else 0 for prev,r in zip(rows,rows[1:])]
+    climb['riser_m']=[0]+faces
+    for i,(*_,height) in enumerate(toes):
+        climb['riser_m'][-3-i]=height
     start=s([351.94,205.76],[352.0,206.99],17.295)
     relocate(g,nodes,back['nodes'][0],start[:3])
     # Use the two separate five-step runs in the recorded shortcut.

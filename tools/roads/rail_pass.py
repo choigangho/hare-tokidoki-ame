@@ -45,6 +45,13 @@ def connect(g):
         tail.append(section(corner(a,b),corner(wall_a,n),z,1))
         fractions.append(round((n-v)/(n-b),6))
     top(west,0,tail+[r for r in west['rows'] if r[0]<342.6],west['nodes'][1])
+    # The skew joint below the eight stairs vanishes into the pavement
+    # before the sloping strip. Its two sides meet the same level ring.
+    lip=[corner(58.993,.756),corner(58.863,1.152),corner(58.715,1.711)]
+    west.update(junction_parts=[[ring[0],*lip,ring[1]],
+                                [ring[0],*lip,*ring[1:]]],
+                lip_offsets=[0,.090,.025,0,0])
+    west['source']+=' / N089, N083 partial lip, taper estimated'
     west.update(paved_strip=dict(first=2,last=9,side='right',fractions=fractions))
     approach=[reverse(r) for r in reversed(east['rows']) if r[1]>182.35]
     approach[:2]=[section(corner(60.482,3.337),corner(60.947,1.471),13.091),

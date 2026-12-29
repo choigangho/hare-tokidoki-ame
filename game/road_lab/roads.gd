@@ -223,11 +223,17 @@ func make_road(e: Dictionary) -> void:
 				piece.append(Vector2(xy[0],-xy[1]))
 			var indices := Geometry2D.triangulate_polygon(piece)
 			assert(indices.size() == (piece.size()-2)*3)
-			var gray := .42 if parts.size()>1 and k==0 else .64
+			var offsets: Array = e.get("lip_offsets",[]) if k==0 else []
+			var gray := .42 if parts.size()>1 and k==0 and offsets.is_empty() else .64
 			for index in indices:
 				var p := piece[index]
-				faces.append(Vector3(p.x,rows[0][2],p.y))
+				var level: float = rows[0][2] + (0.0 if offsets.is_empty() else offsets[index])
+				faces.append(Vector3(p.x,level,p.y))
 				shades.append(Color(gray,gray,gray))
+			for i in range(1,offsets.size()):
+				var a := Vector3(piece[i-1].x,rows[0][2],piece[i-1].y)
+				var b := Vector3(piece[i].x,rows[0][2],piece[i].y)
+				quad(a,b,b+Vector3.UP*offsets[i],a+Vector3.UP*offsets[i-1],.39)
 	if e.has("apron"):
 		var boundary: Array = e.apron
 		for i in range(2,boundary.size()):
