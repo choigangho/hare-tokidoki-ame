@@ -67,57 +67,84 @@ def fit(g,nodes):
     for e in (farm,ramp,approach):
         set_rows(e,e['rows'],e['source'].removeprefix('field: '))
     head,foot=flight['nodes']
-    relocate(g,nodes,head,[160.61,205.88,40.65])
-    # N060: bend around the lamp on the school side, straight drain
-    # below the three western risers and a separate narrow rock stair.
-    rim=[[163.21,206.02],[160.99,204.99],[159.67,204.14],
-         [159.09,206.01],[158.38,206.73],[158.34,207.06],
-         [159.55,207.39],[160.56,207.65],[161.49,207.76],
+    # Cross the grate north of the projecting corner before turning.
+    relocate(g,nodes,head,[161.24,206.74,40.745])
+    # Grate on the west, narrow path between boulders on the north.
+    rim=[[163.232,206.07],[161.042,204.949],[160.207,207.044],
+         [159.357,207.471],[160.741,207.812],[161.52,207.767],
          [162.19,207.58],[162.72,207.12],[163.08,206.55]]
-    arm=junction(g,nodes[head],rim,'N060/061/062 / SchoolLanding curb and ridge_forks estimated',[0,2,5])
-    # Keep the fence-side outline. The drain turns sooner than the fence.
+    arm=junction(g,nodes[head],rim,'N060/061/062 grate, rim estimated',[0,1,3])
     west=brow(view['rows'])
-    for x,y,u,v,z in [
-        (152.30,205.08,152.69,202.62,43.313),
-        (152.72,204.99,153.07,202.68,43.152),
-        (153.12,205.01,153.46,202.77,42.991),
-        (153.53,205.05,153.87,202.86,42.83),
-        (153.94,205.10,154.29,202.96,42.669),
-        (154.35,205.15,154.70,203.06,42.508),
-        (154.77,205.20,155.12,203.15,42.347),
-        (155.19,205.25,155.54,203.24,42.187),
-        (155.62,205.31,155.96,203.34,42.027),
-        (156.07,205.36,156.42,203.42,41.866),
-        (156.55,205.43,156.90,203.49,41.704),
-        (158.10,205.68,158.59,203.81,41.48),
-        (158.43,205.76,158.95,203.90,41.26),
-        (158.75,205.87,159.32,204.01,41.032)]:
-        # Distribute the datum correction above the grate while the
-        # upper approach awaits its independent reverse-view solution.
-        z-=.382*min(1,(x-152.00)/4.55)
-        west.append(s([x,y],[u,v],z,1))
-    west.append(s([158.92,205.94],[159.51,204.08],40.65))
-    cap(nodes,view,rim,2,west)
-    view['source']+=' / N070 N080 BrowLine / ridge_forks / world_v11 LN036 / N057 N061 lookout_fork and CheckRoute long landing'
-    # N061 h090: bound the narrow flight by the two stone cheeks.
+    faces=[0]+[round(abs(r[2]-west[i-1][2]),3) if r[7] else 0 for i,r in enumerate(west) if i]
+    # N061 up the fence. Long inclined treads are split away from the
+    # vertical faces. The right edge stops at the open drain.
+    for n,(x,y,u,v,z,h) in enumerate([
+            (149.618, 202.858, 149.210, 204.483, 45.980, 0.128),
+            (149.835, 202.903, 149.435, 204.506, 45.812, 0.130),
+            (150.048, 202.950, 149.661, 204.527, 45.634, 0.107),
+            (150.308, 203.009, 149.936, 204.556, 45.513, 0.125),
+            (150.517, 203.067, 150.164, 204.567, 45.338, 0.140),
+            (150.725, 203.133, 150.396, 204.571, 45.154, 0.126),
+            (150.930, 203.207, 150.638, 204.577, 44.984, 0.145),
+            (151.133, 203.285, 150.875, 204.592, 44.799, 0.147),
+            (151.453, 203.394, 151.226, 204.671, 44.567, 0.117),
+            (151.783, 203.496, 151.567, 204.782, 44.366, 0.138),
+            (152.653, 203.759, 152.436, 205.091, 44.017, 0.109),
+            (152.881, 203.792, 152.648, 205.199, 43.861, 0.097),
+            (153.199, 203.845, 152.935, 205.339, 43.700, 0.108),
+            (153.766, 203.975, 153.470, 205.537, 43.456, 0.119),
+            (154.330, 204.103, 154.011, 205.709, 43.212, 0.124),
+            (154.954, 204.240, 154.632, 205.853, 42.937, 0.161),
+            (156.077, 204.402, 155.729, 205.998, 42.508, 0.156),
+            (156.397, 204.455, 156.022, 206.012, 42.302, 0.144),
+            (156.823, 204.520, 156.472, 206.039, 42.139, 0.150),
+            (157.282, 204.597, 156.943, 206.071, 41.940, 0.156),
+            (160.302, 204.836, 159.485, 206.932, 41.257, 0.146),
+            (160.680, 204.772, 159.755, 207.019, 41.111, 0.159),
+            (160.941, 204.813, 160.064, 206.983, 40.923, 0.155)]):
+        last=west[-1]
+        for q in {13:[.58],8:[.55],7:[.58],3:[.24,.56,.84]}.get(23-n,[]):
+            line=(1-q)*np.array(last[3:7])+q*np.array([u,v,x,y])
+            west.append(s(line[:2],line[2:],(1-q)*last[2]+q*z))
+            faces.append(0)
+        west.append(s([u,v],[x,y],z-h,1))
+        faces.append(h)
+    cap(nodes,view,rim,1,west)
+    view['riser_m']=faces+[0,0]
+    # The sixth nose protrudes in both N057 and N061, even after
+    # subtracting the endpoint bias of each camera separately.
+    sixth=[i for i,r in enumerate(west) if r[7]][-6]
+    view['nose_cuts']={str(sixth):[[156.114,205.721],[156.217,205.433],
+                                  [156.31,205.142],[156.33,205.048],[156.358,204.775]]}
+    view['source']+=' / N070 N080 upper bend estimate / N057 V10 N060 N061 N062 lower 23 faces, local scale'
     north=rock['rows'][:86]
-    north.append(s([159.64,212.91],[158.52,212.78],42.01))
     for x,y,u,v,z in [
-        (159.57,212.22,158.46,212.10,41.85),
-        (159.54,211.55,158.41,211.42,41.69),
-        (159.54,210.88,158.38,210.74,41.53),
-        (159.50,210.17,158.33,210.02,41.37),
-        (159.48,209.46,158.29,209.29,41.20),
-        (159.47,208.67,158.28,208.46,41.032)]:
-        north.append(s([x,y],[u,v],z-.382*min(1,(212.91-y)/4.24),1))
-    north.append(s([159.50,207.89],[158.31,207.61],40.65))
-    cap(nodes,rock,rim,5,north)
-    rock['source']+=' / N061 h090 rock face and SchoolLanding estimated'
+            (158.51,212.847,159.643,212.894,42.082),
+            (158.56,212.363,159.638,212.405,42.145),
+            (158.60,211.72,159.61,211.723,42.162),
+            (158.63,211.20,159.559,211.121,42.101),
+            (158.707,210.732,159.531,210.571,42.051)]:
+        north.append(s([u,v],[x,y],z))
+    faces=[0]+[round(abs(r[2]-north[i-1][2]),3) if r[7] else 0 for i,r in enumerate(north) if i]
+    for x,y,u,v,z,h in [
+            (158.821, 210.289, 159.614, 210.072, 42.012, 0.139),
+            (159.011, 209.876, 159.871, 209.756, 41.830, 0.103),
+            (159.084, 209.477, 160.022, 209.548, 41.692, 0.116),
+            (159.208, 209.191, 160.223, 209.350, 41.538, 0.112),
+            (159.289, 208.762, 160.368, 209.059, 41.378, 0.128),
+            (159.294, 208.506, 160.489, 208.758, 41.222, 0.138),
+            (159.265, 208.099, 160.531, 208.398, 41.048, 0.123)]:
+        north.append(s([u,v],[x,y],z-h,1))
+        faces.append(h)
+    north.append(s([160.635,208.093],[159.319,207.785],40.841))
+    cap(nodes,rock,rim,3,north)
+    rock['riser_m']=faces+[0,0,0]
+    rock['source']+=' / N061 N062 rock gap seven, white strip excluded, upper bank estimate'
 
     # From the rim to N067. The coordinates run in the uphill viewer's
     # left-to-right order. Each tuple gives both ends, top and exposed rise.
     # The upper count depends on separating overlapping edges around the rail.
-    rows=[s([163.25,205.94],[161.03,204.91],40.636)]
+    rows=[s([163.26,205.97],[161.057,204.885],40.677)]
     faces=[0,0,0]
     for x,y,u,v,h,f in [
             (161.080, 204.816, 163.298, 205.851, 40.617, 0.182),
@@ -328,7 +355,7 @@ def brow(rows):
         p=xy(t)
         out.append(s(p[:2],p[2:],h,k))
 
-    # Join the lower N057 steps at their original level. Distinct
+    # Meet N057 above the last resolvable line. Distinct
     # inside and outside runs share the LN036 tread stations.
     rail=np.array([[138.24,197.91,140.36,196.51],
         [139.04,199.14,141.10,197.46],[140.27,200.54,141.97,198.47],
@@ -342,14 +369,21 @@ def brow(rows):
     nosings=lane['segs'][-1]['edges_t']
     path=np.asarray(lane['pts'])
     d=np.r_[0,np.linalg.norm(np.diff(path[:,:2],axis=0),axis=1).cumsum()]
-    t=np.asarray(nosings[:34])
-    fraction=(t-t[0])/(t[-1]-t[0])
+    t=np.asarray(nosings[:26])
+    fraction=(t-t[0])/(nosings[33]-t[0])
     # Use the smoothed station elevations to distribute the fall,
     # suppressing individual wall-height spikes in the DEM.
     fall=-np.diff(np.interp(t,d,path[:,2]))
     fall=np.clip(fall,.145,.19)
-    heights=49.01-(49.01-43.475)*fall.cumsum()/fall.sum()
+    heights=49.01-(49.01-46.132)*fall.cumsum()/fall.sum()
     for f,h in zip(fraction[1:],heights,strict=True):
         p=sides(f)
+        if f>.49:
+            t=(f-.49)/(.77-.49)
+            center=(p[:2]+p[2:])/2
+            width=p[:2]-p[2:]
+            width=width*(1-.31*t)
+            center+=[-.02*t,.205*t]
+            p=np.r_[center+width/2,center-width/2]
         out.append(s(p[:2],p[2:],h,1))
     return out

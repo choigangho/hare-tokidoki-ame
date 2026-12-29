@@ -368,21 +368,26 @@ def check_rail_pass(by,campus):
             key=o['edge']
             i=int(o['row'])
             rows.add((key,i))
-            region={'LN017:0':'pass17','railpass:n':'bore','R41':'yard-step','R41b':'yard-b'}[key]
+            region={'LN017:0':'pass17','railpass:n':'bore','R41':'yard-step','R41b':'yard-b',
+                    'LN036':'apron36'}[key]
             cam=campus[region,o['view']]
             flight=nose_rows(by[key])
             assert flight[i,7] and (flight[i-1,2]>flight[i,2])==(key!='R41b')
             z=flight[i,2] if key=='R41b' else flight[i-1,2]
-            if key=='R41':
+            if key in ('R41','LN036'):
                 z=flight[i,2]+by[key]['riser_m'][i]
             upper=np.c_[flight[i,3:7].reshape(2,2),[z]*2]
             uv=visible_line(upper,cam[:3],*cam[3:])
+            if key=='LN036':
+                assert o['view']=='V10_h292.5_p+00'
+                uv=320+(uv-320)/np.tan(np.radians(20))
             p=np.array([list(map(float,v.split())) for v in o['upper_candidate_px'].split('|')])
             assert len(p)>=3 and np.all((p>=0)&(p<640)) and o['note']
             errors=sh.distance(sh.points(p),sh.LineString(uv))
             assert abs(float(o['median_px'])-np.median(errors))<.0051,o
             assert abs(float(o['max_px'])-max(errors))<.0051,o
-    assert rows=={('LN017:0',i) for i in range(8,39)}|{('railpass:n',7),('R41',2),('R41b',9)}
+    assert rows=={('LN017:0',i) for i in range(8,39)}|{('railpass:n',7),('R41',2),
+                                                       ('R41b',9),('LN036',81)}
 
 
 def check_photo_steps(by):
@@ -520,6 +525,7 @@ def check_photo_steps(by):
                 'LN090':'turn85','N085-turn':'turn85',
                 'LN114':'field98','LN114-lower':'field98','join18':'field98',
                 'LN074-outer':'court67','LN023':'court67',
+                'LN036':'apron36','LN120':'apron36',
                 'R41':'yard-step','R41b':'yard-b',
                 'LN039':'grove179','LN059':'mesh59','railpass:n':'bore','railpass:s':'bore',
                 'LN017:0':'pass17','LN017:1':'pass17','railpass:yard':'pass17',
@@ -545,8 +551,14 @@ def check_photo_steps(by):
                     front.insert(0,edge['rows'][i][3:5])
                 xyz=np.c_[front,np.full(len(front),z)]
                 projected=visible_line(xyz,eye,bearing,pitch,camera[5])
+                if o['view']=='V10_h292.5_p+00':
+                    # The 40 degree frame is a crop of N057, not an
+                    # independent camera. Compare in native pixels.
+                    projected=320+(projected-320)/np.tan(np.radians(20))
                 err=sh.distance(sh.points(p),sh.LineString(projected))
                 limit=14 if key=='school-pass' else 11
+                if region=='apron36':
+                    limit=15 if key=='LN036' else 13
                 if key=='gym-steps':
                     limit=17 if o['view'].startswith('N069') else 5
                 if key in ('school-stair','court-s'):
@@ -5418,10 +5430,16 @@ def check(d):
     joined=sh.union_all(terrace)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(terrace))-joined.area)<1e-6
-    shelf=sh.union_all([p for p,r in zip(bands(by_id['LN036']),by_id['LN036']['rows'])
-                        if r[2]==41.322])
+    # The sloping apron between the four weathered noses and the grate.
+    west=by_id['LN036']
+    shelf=sh.union_all(bands(west)[-9:-5])
     assert all(shelf.covers(sh.Point(pt)) for pt in
-               [(157.55,204.72),(157.98,204.82),(157.80,205.23),(158,204.33)])
+               [(157.55,205.02),(157.98,205.65),(158.60,206.10),(159.35,205.31)])
+    assert [r[7] for r in west['rows'][-9:-2]]==[1,0,0,0,1,1,1]
+    cleft=np.array(by_id['LN120']['rows'][-10:-3])
+    widths=np.linalg.norm(cleft[:,3:5]-cleft[:,5:7],axis=1)
+    assert np.all(cleft[:,7]) and np.all(np.diff(widths)>0)
+    assert .8<widths[0]<.84 and 1.28<widths[-1]<1.33
     # Two distinct inclined landings seen from N067. Probe both sides
     # of the path between the faces rather than testing the old level.
     pads=bands(by_id['LN023'])
@@ -5818,6 +5836,8 @@ def check(d):
                 assert max(faces)<={'LN114':.21,'LN114-lower':.185,'LN023':.228}[e['id']]
                 if e['id']=='LN023':
                     assert faces[27]==.228 and max(np.delete(faces,27))<=.206
+            elif e['id']=='LN036':
+                assert max(faces)<=.19 and max(faces[-30:])<=.161
             elif e['id']=='R41':
                 assert np.array_equal(faces[2:6],[.143,.166,.172,.146])
                 assert max(faces)<=.172
