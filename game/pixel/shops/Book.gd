@@ -19,13 +19,13 @@ const TOP := 5.85
 const FRONT := -.10
 # 발 디딜 자리 [x0, x1, za, zb, za 의 높이, zb 의 높이, 단 수]. 겹치는 층은 지금 높이와 가까운 쪽을 밟는다.
 const WAYS := [
-	[-2.5,2.5,.5,.95,0.,0.,0],[-.02,.42,-.7,.95,0.,0.,0],[-.38,.50,-2.75,-.3,0.,0.,0],[-1.86,.50,-1.2,-.85,0.,0.,0],[-1.86,-1.36,-4.,-.85,0.,0.,0],[-.38,-.06,-3.4,-2.7,0.,0.,0],[-1.86,-.06,-3.8,-3.18,0.,0.,0],
-	[-1.82,-1.42,-5.1,-3.2,0.,0.,0],[.3,1.75,-1.75,-1.25,0.,0.,0],[1.38,1.75,-2.95,-.6,0.,0.,0],[1.40,1.85,-6.4,-2.9,F2,0.,14],
+	[-2.5,2.5,.5,.95,0.,0.,0],[-.02,.42,-.7,.95,0.,0.,0],[-.38,.50,-2.05,-.3,0.,0.,0],[-.38,.14,-2.75,-2.,0.,0.,0],[-1.86,.50,-1.2,-.85,0.,0.,0],[-1.86,-1.36,-1.85,-.85,0.,0.,0],[-1.52,-1.24,-3.2,-1.8,0.,0.,0],[-1.86,-1.36,-4.,-3.15,0.,0.,0],[-.38,-.06,-3.4,-2.7,0.,0.,0],[-1.86,-.06,-3.8,-3.18,0.,0.,0],
+	[-1.82,-1.42,-5.1,-3.2,0.,0.,0],[.3,1.75,-1.75,-1.25,0.,0.,0],[1.38,1.75,-2.95,-1.1,0.,0.,0],[1.40,1.85,-6.4,-2.9,F2,0.,14],
 	[-1.86,.50,-5.3,-5.02,0.,0.,0],[-1.86,-.8,-5.9,-5.02,0.,0.,0],[-1.25,-.8,-6.95,-5.02,0.,0.,0],[.28,.50,-6.95,-5.02,0.,0.,0],[-1.25,.9,-7.06,-6.6,0.,0.,0],[.5,2.1,-6.98,-6.58,0.,0.,0],[1.45,2.05,-6.6,-3.6,0.,B1,12],
-	[-.35,.25,-7.36,-7.02,H0,0.,2],[-.35,.25,-8.1,-7.3,H0,H0,0],[-1.35,1.85,-8.5,-7.98,H0,H0,0],[-2.1,-1.3,-8.12,-7.98,H0,H0,0],[-.2,.6,-10.6,-8.4,H0,H0,0],[.5,1.85,-9.1,-8.4,H0,H0,0],[-1.3,-.2,-9.1,-8.4,H0,H0,0],[-1.3,.6,-10.65,-10.35,H0,H0,0],[-2.1,-1.85,-10.3,-8.1,F2,H0,11],
+	[-.35,.25,-7.36,-7.02,H0,0.,2],[-.35,.25,-8.1,-7.3,H0,H0,0],[-1.35,1.85,-8.5,-7.98,H0,H0,0],[-2.1,-1.3,-8.12,-7.98,H0,H0,0],[.12,.6,-10.6,-8.4,H0,H0,0],[-.2,.6,-9.,-8.4,H0,H0,0],[-.2,.6,-10.65,-10.3,H0,H0,0],[.5,1.85,-9.1,-8.4,H0,H0,0],[-1.3,-.2,-9.1,-8.4,H0,H0,0],[-1.3,.6,-10.65,-10.35,H0,H0,0],[-2.1,-1.85,-10.3,-8.1,F2,H0,11],
 	[-2.1,1.9,-10.75,-10.28,F2,F2,0],[1.5,1.9,-10.75,-7.92,F2,F2,0],[-1.35,1.9,-8.18,-7.92,F2,F2,0],[-.35,.25,-8.,-6.5,F2,F2,0],
 	[-1.86,2.,-6.8,-6.45,F2,F2,0],[1.40,1.85,-6.8,-6.35,F2,F2,0],[-1.86,-1.55,-6.5,-3.,F2,F2,0],[-.55,-.12,-6.5,-3.,F2,F2,0],[-.55,.46,-6.5,-4.5,F2,F2,0],[-1.86,.46,-4.9,-4.7,F2,F2,0],[-1.15,1.1,-3.1,-.85,F2,F2,0],[-1.86,1.9,-2.6,-2.2,F2,F2,0],
-	[1.42,1.9,-3.65,-.7,B1,B1,0],[.5,1.9,-2.35,-1.85,B1,B1,0],[-1.86,.70,-2.65,-.8,B1,B1,0],[-1.86,-1.7,-4.2,-2.6,B1,B1,0],[.34,.70,-4.2,-2.6,B1,B1,0],[-1.86,.70,-4.2,-3.7,B1,B1,0],[-.85,-.45,-5.5,-4.2,B1,B1,0],[-1.2,.70,-5.55,-5.2,B1,B1,0]]
+	[1.42,1.9,-3.65,-.7,B1,B1,0],[.5,1.9,-2.35,-1.85,B1,B1,0],[-1.86,.18,-2.65,-.8,B1,B1,0],[-1.86,.70,-2.65,-1.62,B1,B1,0],[-1.86,-1.7,-4.2,-2.6,B1,B1,0],[.34,.70,-4.2,-2.6,B1,B1,0],[-1.86,.70,-4.2,-3.7,B1,B1,0],[-.85,-.45,-5.5,-4.2,B1,B1,0],[-1.2,.70,-5.55,-5.2,B1,B1,0]]
 var floors: Array[Node3D] = []
 var room: Node3D
 var door: Node3D
@@ -33,7 +33,14 @@ var ray: SpotLight3D
 var lamps: Array[Node3D] = []
 var treads: Array[Node3D] = []
 var press: PackedFloat32Array = []
-var spots: Array = []
+var spots: Array = []        # [x, y, 너비, 키, 빛깔 갈래]
+var sets_: Array = []        # 전집 한 질씩
+var small: Array = []        # 문고본. 같은 출판사 것끼리
+var big: Array = []          # 화집과 지도첩
+var sheet_h := 112.
+var taste := [.12,.10,.0,.0]  # 전집, 문고본, 화집, 옛 책이 한 칸을 차지할 몫
+var tone := -1               # 이 칸에 많은 빛깔
+var bob: Node3D
 var dice := RandomNumberGenerator.new()
 var spines: Sheet
 var leaves: Sheet
@@ -78,7 +85,12 @@ func open_up(town_in: Control,at: Vector3) -> void:
 	position = at
 	name = "book"
 	dice.seed = 77
-	spots = JSON.parse_string(FileAccess.get_file_as_string("res://pixel/art/bk_spines.json"))
+	var kinds: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://pixel/art/bk_spines.json"))
+	spots = kinds.mix
+	sets_ = kinds.sets
+	small = kinds.small
+	big = kinds.big
+	sheet_h = kinds.high
 	town.street.add_child(self)
 	var kept: Dictionary = town.bins
 	town.skin("floor").set_shader_parameter("pit_book",Vector4(at.x-2.5,at.z-11.4,at.x+2.5,at.z-.02))
@@ -182,7 +194,7 @@ func piece(at: Vector3,turned: float,make: Callable) -> Node3D:
 func pick(clear: float) -> Array:
 	for k in 20:
 		var s: Array = spots[dice.randi()%spots.size()]
-		if s[3]/32.<clear:
+		if s[3]/32.<clear and (tone<0 or int(s[4])==tone or k>12 or dice.randf()<.30):
 			return s
 	return spots[0]
 
@@ -190,7 +202,7 @@ func pick(clear: float) -> Array:
 func book(s: Array,o: Vector3,r: Vector3,u: Vector3,n: Vector3,d: float,left: bool,right: bool) -> void:
 	var w: float = s[2]/32.
 	var h: float = s[3]/32.
-	var uv := Rect2(s[0]/96.,s[1]/60.,s[2]/96.,s[3]/60.)
+	var uv := Rect2(s[0]/96.,s[1]/sheet_h,s[2]/96.,s[3]/sheet_h)
 	spines.quad(o+u*h,r*w,-u*h,uv)
 	leaves.quad(o+u*(h-.004)-n*d,r*w,n*d,Rect2(dice.randf(),dice.randf(),d,w))
 	var edge := Rect2(uv.position+Vector2(uv.size.x*.7,0),Vector2(.0005,uv.size.y))
@@ -233,8 +245,128 @@ func row(at: Vector3,r: Vector3,out: Vector3,long: float,clear: float,full := .9
 		if x+w>long:
 			break
 		book(s,at+r*x+out*dip,r,u,out,dice.randf_range(.12,.17),last<h-.006,true)
+		if dice.randf()<.035:
+			slip(at+r*(x+w*.5)+u*h-out*.05,r)
 		x += w+.0008
 		last = h
+
+# 책 사이로 내민 종이쪽
+func slip(at: Vector3,r: Vector3) -> void:
+	var w := dice.randf_range(.010,.018)
+	var h := dice.randf_range(.015,.040)
+	leaves.quad(at+Vector3.UP*h,r*w,Vector3.DOWN*(h+.02),Rect2(dice.randf(),dice.randf(),w,h))
+
+# 갈래마다 다른 한 줄. 전집은 같은 옷이 나란하고, 문고본은 키가 가지런하고 그 위에 몇 권이 누웠고, 옛 책은 뉘어 쌓는다
+func family(kind: String,at: Vector3,r: Vector3,out: Vector3,long: float,clear: float) -> void:
+	var u := out.cross(r)
+	var x := .004
+	match kind:
+		"set":
+			while x<long-.12:
+				var one: Array = sets_[dice.randi()%sets_.size()]
+				var lost := dice.randi_range(1,12)      # 한 권쯤은 누가 빌려 갔다
+				for i in one.size():
+					var s: Array = one[i]
+					var w: float = s[2]/32.
+					if x+w>long:
+						return
+					if i!=lost:
+						book(s,at+r*x+out*dice.randf_range(-.008,.002),r,u,out,.16,i==0 or i-1==lost,true)
+					x += w+.0008
+				if dice.randf()<.45:
+					row(at+r*x,r,out,long-x,clear)
+					return
+		"small":
+			while x<long-.05:
+				var one: Array = small[dice.randi()%small.size()]
+				for s: Array in one:
+					var w: float = s[2]/32.
+					if x+w>long:
+						x = long
+						break
+					book(s,at+r*x+out*dice.randf_range(-.008,.004),r,u,out,.105,false,true)
+					x += w+.0006
+			x = dice.randf_range(.02,.2)
+			while x<long-.18:      # 위에 뉘어 얹은 것
+				var one: Array = small[dice.randi()%small.size()]
+				var y := .153
+				for i in dice.randi_range(1,mini(one.size(),5)):
+					var w: float = one[i-1][2]/32.
+					if y+w>clear-.02:
+						break
+					book(one[i-1],at+r*(x+dice.randf()*.012)+u*(y+w)-out*.004,-u,r,out,.105,true,false)
+					y += w+.001
+				x += dice.randf_range(.17,.42)
+		"big":
+			while x<long-.02:
+				var s: Array = big[dice.randi()%big.size()]
+				var w: float = s[2]/32.
+				if s[3]/32.<clear:
+					if x+w>long:
+						return
+					book(s,at+r*x+out*dice.randf_range(-.012,.014),r,u,out,.20,true,true)
+					x += w+.001
+				elif dice.randf()<.04:
+					return
+		"old":
+			while x<long-.18:
+				var h := minf(clear*dice.randf_range(.45,.95),.31)
+				pile(at+r*(x+.09)+out*dice.randf_range(-.02,.004),r,out,h)
+				if dice.randf()<.34:
+					var tan_ := "bk_tan%d"%[4,1,2,0][dice.randi()%4]
+					town.face(tan_,at+r*(x+.05+dice.randf()*.05)+u*(h-.004)+out*.008,r,-u,town.extent(tan_),Vector2.ZERO,null,Vector2i.ONE,true)
+				x += .185+dice.randf()*.012
+
+# 뉘어 쌓은 옛 책 한 무더기. at 은 앞면 아래 가운데
+func pile(at: Vector3,r: Vector3,out: Vector3,h: float) -> void:
+	var u := out.cross(r)
+	var w := .176
+	var k := dice.randi()%16
+	var uv := Rect2((k*6.+.1)/96.,(111.8-h*32.)/sheet_h,5.6/96.,h*32./sheet_h)
+	var o := at-r*w*.5+u*h
+	spines.quad(o,r*w,-u*h,uv)
+	spines.quad(o+r*w,-out*w,-u*h,uv)
+	spines.quad(o-out*w,out*w,-u*h,uv)
+	covers_.quad(o-out*w,r*w,out*w,Rect2((dice.randi()%8+.3)/8.,(dice.randi()%4+.05)/4.,.02,.01))
+
+# 끈으로 묶어 바닥에 쌓은 책
+func bundle(at: Vector3,turned := 0.,n := 1) -> void:
+	for j in n:
+		var c := pick(.3)
+		var y := j*.205
+		var way := turned+dice.randf_range(-.12,.12)
+		var r := Vector3(cos(way),0,-sin(way))
+		var out := r.cross(Vector3.UP)
+		var o := at+Vector3.UP*(y+.002)+out*.085
+		for i in 5:
+			c = pick(.3)
+			var w := .038
+			var s := [c[0],c[1],c[2],c[3],0]
+			var uv := Rect2(s[0]/96.,s[1]/sheet_h,s[2]/96.,s[3]/sheet_h)
+			var a := o-r*.115+Vector3.UP*(i*.039)
+			spines.quad(a+Vector3.UP*w,Vector3.DOWN*w,r*.23,Rect2(uv.position,uv.size))
+			leaves.quad(a+Vector3.UP*w+r*.23,-out*.17,Vector3.DOWN*w,Rect2(dice.randf(),dice.randf(),.17,w))
+			leaves.quad(a+Vector3.UP*w-out*.17,out*.17,Vector3.DOWN*w,Rect2(dice.randf(),dice.randf(),.17,w))
+			leaves.quad(a+Vector3.UP*w+r*.23-out*.17,-r*.23,Vector3.DOWN*w,Rect2(dice.randf(),dice.randf(),.23,w))
+		covers_.quad(o-r*.115+Vector3.UP*.195-out*.17,r*.23,out*.17,Rect2((dice.randi()%8)/8.,(dice.randi()%4)/4.,.125,.25))
+		var m := at+Vector3.UP*y
+		piece(m,way,func() -> void:      # 열십자로 두른 끈
+			slab("bk_twine",Vector3(0,0,0),Vector3(.010,.201,.178))
+			slab("bk_twine",Vector3(0,0,0),Vector3(.238,.201,.010))
+			slab("bk_twine",Vector3(0,.198,0),Vector3(.030,.012,.030)))
+
+# 사과 궤짝을 책장 삼아 쌓은 것. 앞이 트였다
+func crate_(at: Vector3,r: Vector3,kind := "old") -> void:
+	var out := r.cross(Vector3.UP)
+	const W := .56
+	const H := .34
+	const D := .29
+	town.face("bk_shelf",at+out*.01+Vector3.UP*H,r,Vector3.DOWN,Vector2(W,H))
+	for x: float in [0.,W-.018]:
+		block("bk_seat",at+r*x,r,out,Vector3(.018,H,D))
+	for y: float in [0.,H-.016]:
+		block("bk_seat",at+Vector3.UP*y,r,out,Vector3(W,.016,D))
+	family(kind,at+r*.022+Vector3.UP*.018+out*(D-.04),r,out,W-.044,H-.045)
 
 # 바닥이나 탁자에 뉘어 쌓은 책 더미
 func heap(at: Vector3,count: int,turned := 0.) -> void:
@@ -248,7 +380,7 @@ func heap(at: Vector3,count: int,turned := 0.) -> void:
 		var n := r.cross(Vector3.UP)
 		var d := h*.72
 		var o := at+Vector3.UP*(y+w)-r*h*.5+n*d*.5
-		spines.quad(o+r*h,-Vector3.UP*w,-r*h,Rect2(s[0]/96.,s[1]/60.,s[2]/96.,s[3]/60.))
+		spines.quad(o+r*h,-Vector3.UP*w,-r*h,Rect2(s[0]/96.,s[1]/sheet_h,s[2]/96.,s[3]/sheet_h))
 		var page := Rect2(dice.randf(),dice.randf(),h,w)
 		leaves.quad(o+r*h-n*.004,-n*d*.98,Vector3.DOWN*w,page)
 		leaves.quad(o+r*h-n*d,-r*h,Vector3.DOWN*w,page)
@@ -290,12 +422,28 @@ func shelf(at: Vector3,r: Vector3,w: float,h: float,rows: int,depth := .26,crown
 		for i in bays:
 			var o := at+r*((w-.028)*i/bays+.028)+Vector3.UP*(P+step*j+.002)+out*(depth-.028)
 			var l := (w-.028)/bays-.028
-			if dice.randf()<.07:
+			tone = dice.randi()%4 if dice.randf()<.62 else -1
+			var kind := ""
+			var lot := dice.randf()
+			for k in 4:
+				if lot<taste[k]:
+					kind = ["set","small","big","old"][k]
+					break
+				lot -= taste[k]
+			if kind=="big" and step<.335:
+				kind = "set"
+			if step>.2 and dice.randf()<.05:      # 널 앞에 늘어뜨린 값 쪽지
+				var tan_ := "bk_tan%d"%(dice.randi()%8)
+				town.face(tan_,at+r*((w-.028)*i/bays+dice.randf_range(.12,l*.8))+Vector3.UP*(P+step*(j+1)-.018)+out*(depth-.003),r,Vector3.DOWN,town.extent(tan_),Vector2.ZERO,null,Vector2i.ONE,true)
+			if kind:
+				family(kind,o,r,out,l,step-.032)
+			elif dice.randf()<.07:
 				for k in int(l/.2):
 					facing(o+r*(.11+k*.2)-out*.02,r,out,minf(1.,(step-.03)/.24))
 				row(o-out*.07,r,out,l,step-.035,1.)
 			else:
 				row(o,r,out,l,step-.032,full)
+	tone = -1
 	# 맨 위에 얹은 책들
 	if crown and h<2.5:
 		for i in int(w/.5):
@@ -457,7 +605,9 @@ func front_(node: Node3D) -> void:
 	heap(Vector3(-2.3,0,.30),7)
 	heap(Vector3(.88,0,.16),9,.2)
 	heap(Vector3(.90,0,.40),4,.5)
-	# 지하로 드는 바람구멍
+	town.actor("bk_hunter_cart",Vector3(-1.62,0,.96),PI,.2)
+	bundle(Vector3(1.75,0,.18),.1,3)
+	bundle(Vector3(2.12,0,.20),-.15,2)
 	town.lamp(Vector3(-.6,2.3,.9),"ffcf90",1.2,3.2)
 	town.lamp(Vector3(1.7,2.,.7),"ffcf90",.5,2.2)
 	town.lamp(Vector3(-.7,4.9,.9),"ffcf90",.6,2.4)
@@ -492,10 +642,13 @@ func ground_(node: Node3D) -> void:
 	backroom(node)
 
 func shopfloor() -> void:
+	taste = [.20,.16,.0,.0]
 	shelf(Vector3(-2.4,0,-.62),Vector3.FORWARD,3.7,2.62,7)
+	taste = [.34,.10,.10,.04]
 	shelf(Vector3(1.02,0,-4.36),Vector3.BACK,2.1,2.62,7)
 	shelf(Vector3(-1.05,0,-4.4),Vector3.RIGHT,2.05,2.62,7)
-	island(Vector3(-.86,0,-2.2),Vector3.BACK,1.5,1.72,4)
+	taste = [.0,.62,.0,.0]
+	island(Vector3(-.86,0,-2.2),Vector3.BACK,1.5,1.72,5)
 	sign_(0,Vector3(-2.10,2.45,-2.4),PI*.5)
 	sign_(1,Vector3(.74,2.45,-3.2),-PI*.5)
 	sign_(6,Vector3(-1.62,2.16,-4.33))
@@ -521,13 +674,31 @@ func shopfloor() -> void:
 	for k: Array in [[-.42,-2.98,8],[-1.02,-3.98,6],[.12,-3.62,11],[.86,-2.34,5],[-2.02,-4.2,5]]:
 		heap(Vector3(k[0],.02,k[1]),k[2],dice.randf()*.6)
 	stool(Vector3(.80,.02,-.62))
+	town.actor("bk_student_tachi",Vector3(.45,.02,-2.52),PI*.5,.35)
+	town.actor("leaner_browse",Vector3(-1.82,.02,-2.38),-PI*.5,.1)
+	# 기둥시계와 쪽지. 시계추는 유리 안에서 흔들린다
+	var c: Vector2 = town.extent("bk_clock")
+	town.crate("bk_clock","bk_beam",Vector3(.955,1.52,-.66),.11,-PI*.5)
+	bob = piece(Vector3(.893,1.52+c.y*.5-.01,-.66),-PI*.5,func() -> void:
+		var b: Vector2 = town.extent("bk_bob")
+		town.face("bk_bob",Vector3(-b.x*.5,0,0),Vector3.RIGHT,Vector3.DOWN,b,Vector2.ZERO,null,Vector2i.ONE,true))
+	note(0,Vector3(1.010,1.92,-.30),-PI*.5)
 	steps(Vector3(-1.98,.02,-1.35),PI*.5)
-	ladder(Vector3(-1.52,.02,-2.9),Vector3(-2.12,2.42,-2.9),Vector3.BACK)
+	ladder(Vector3(-1.72,.02,-3.05),Vector3(-2.12,2.42,-3.05),Vector3.BACK)
 	bar(Vector3(-2.11,2.36,-.64),Vector3(-2.11,2.36,-4.3),.022)
 	hung(Vector3(.1,2.12,-1.5),2.9,1.15,3.6)
 	hung(Vector3(-1.62,2.18,-2.2),2.9,.75,2.8)
 	hung(Vector3(-.1,2.14,-3.5),2.9,.65,2.6)
 	town.face("bk_rug",Vector3(-.75,.026,-1.35),Vector3.RIGHT,Vector3.BACK,Vector2(1.5,1.12),Vector2.ZERO,null,Vector2i.ONE,true)
+
+func note(n: int,at: Vector3,turned: float) -> void:
+	var s: Vector2 = town.extent("bk_note%d"%n)
+	var r := Basis(Vector3.UP,turned).x
+	town.face("bk_note%d"%n,at-r*s.x*.5+Vector3.UP*s.y*.5,r,Vector3.DOWN,s,Vector2.ZERO,null,Vector2i.ONE,true)
+
+# 벽에 건 판화. x 는 벽, y 는 그림 가운데
+func print_(n: int,at: Vector3,turned: float) -> void:
+	town.crate("bk_print%d"%n,"bk_beam",at-Vector3.UP*town.extent("bk_print%d"%n).y*.5,.03,turned,true)
 
 # 지붕을 덮은 골목. 판석 바닥, 창가의 긴 걸상, 책을 쌓아 둔 계단
 func alley() -> void:
@@ -537,6 +708,9 @@ func alley() -> void:
 	for k: Array in [[-.72,0],[-1.42,1]]:
 		slab("bk_cloth%d"%k[1],Vector3(2.15,.45,k[0]),Vector3(.40,.055,.44))
 	heap(Vector3(2.18,.45,-1.98),6)
+	town.actor("bk_lady_seat",Vector3(2.04,.03,-.74),-PI*.5+.25,.6)
+	for i in 3:
+		print_(i,Vector3(2.375,1.5+i*.88,-3.35-i*1.0),-PI*.5)
 	row(Vector3(2.02,.045,-.55),Vector3.FORWARD,Vector3.LEFT,.7,.33)
 	row(Vector3(2.02,.045,-1.4),Vector3.FORWARD,Vector3.LEFT,.72,.33)
 	for y: float in [1.18,1.56,1.94,2.32]:
@@ -575,6 +749,7 @@ func flight(x0: float,x1: float,z: float,way: float,y0: float,y1: float,n: int,r
 
 # 뒷방: 마당을 보는 창과 가죽 의자, 지구본과 지도
 func backroom(_node: Node3D) -> void:
+	taste = [.30,.0,.20,.12]
 	shelf(Vector3(-2.4,0,-4.55),Vector3.FORWARD,1.4,2.55,7)
 	shelf(Vector3(1.02,0,-6.5),Vector3.BACK,1.95,2.55,7)
 	shelf(Vector3(1.0,0,-4.5),Vector3.LEFT,2.1,2.55,7)
@@ -588,6 +763,7 @@ func backroom(_node: Node3D) -> void:
 	bar(Vector3(-2.4,.95,-6.515),Vector3(-2.4,2.2,-6.515),.03,"bk_beam")
 	bar(Vector3(-2.4,1.62,-6.08),Vector3(-2.4,1.62,-6.95),.03,"bk_beam")
 	armchair(Vector3(-1.86,.02,-6.50),PI*.5-.25,"bk_leather")
+	town.actor("bk_dozer_nap",Vector3(-1.80,.07,-6.49),PI*.5-.25,.0)
 	stool(Vector3(-1.32,.02,-7.0),.40)
 	heap(Vector3(-1.32,.42,-7.0),4)
 	sign_(4,Vector3(-2.10,2.40,-5.2),PI*.5)
@@ -633,11 +809,13 @@ func hall_(node: Node3D) -> void:
 	rail(Vector3(1.25,F2,-10.1),Vector3(1.25,F2,-8.4))
 	rail(Vector3(1.25,F2,-8.4),Vector3(-1.6,F2,-8.4))
 	rail(Vector3(-1.6,F2,-8.4),Vector3(-1.6,F2,-7.5))
+	taste = [.36,.04,.10,.08]
 	# 아래층 책장
 	shelf(Vector3(2.4,H0,B+.02),Vector3.BACK,3.7,2.42,7)
 	shelf(Vector3(-1.62,H0,B),Vector3.RIGHT,3.75,2.42,7)
 	shelf(Vector3(2.12,H0,F),Vector3.LEFT,1.55,2.42,7)
 	shelf(Vector3(-.66,H0,F),Vector3.LEFT,.9,2.42,7)
+	taste = [.46,.06,.12,.06]
 	# 회랑 책장
 	shelf(Vector3(2.4,F2,B+.02),Vector3.BACK,3.7,2.5,7)
 	shelf(Vector3(-2.4,F2,B),Vector3.RIGHT,4.5,2.5,7)
@@ -667,8 +845,13 @@ func hall_(node: Node3D) -> void:
 	town.lamp(Vector3(-.5,H0+2.0,-9.0),"ffcf90",.7,2.6)
 	steps(Vector3(-.72,H0,-9.72),0.)
 	town.actor("lingerer_perch",Vector3(-.72,H0+.0,-9.66),0.,.3)
-	stool(Vector3(.02,H0,-9.95),.42)
-	for k: Array in [[-1.12,-9.45,9],[-.30,-9.50,3],[.86,-10.55,7],[-1.36,-10.62,12],[1.86,-7.95,8],[-1.28,-9.95,5],[1.78,-10.4,10]]:
+	town.actor("bk_kid_floor",Vector3(-.20,H0+.01,-9.36),.35,.2)
+	town.actor("bk_reader_seat",Vector3(1.17,H0+.06,-9.70),-PI*.5-.45,.45)
+	town.actor("bk_croucher_low",Vector3(1.72,H0,-10.50),PI*.5,.1)
+	town.actor("cat_loaf",Vector3(-1.0,F2,-10.62),.4,0.)
+	note(2,Vector3(1.25,H0+1.5,-8.335),0.)
+	bundle(Vector3(-2.02,H0,-7.62),.3,3)
+	for k: Array in [[-1.12,-9.45,9],[.86,-10.55,7],[-1.36,-10.62,12],[1.86,-7.95,8],[-1.28,-9.95,5]]:
 		heap(Vector3(k[0],H0,k[1]),k[2])
 	for k: Array in [[1.98,-10.8,6],[1.98,-7.86,9],[-1.42,-7.86,5]]:
 		heap(Vector3(k[0],F2,k[1]),k[2])
@@ -684,7 +867,7 @@ func hall_(node: Node3D) -> void:
 	ray = SpotLight3D.new()
 	ray.transform = Transform3D(Basis.IDENTITY,Vector3(-3.4,12.4,-11.2)).looking_at(Vector3(.75,2.4,-8.75),Vector3.UP)
 	ray.light_color = Color("ffc584")
-	ray.light_energy = 6.
+	ray.light_energy = 7.5
 	ray.spot_range = 18.
 	ray.spot_angle = 16.
 	ray.spot_attenuation = .1
@@ -695,6 +878,26 @@ func hall_(node: Node3D) -> void:
 	ray.shadow_caster_mask = HALL
 	ray.light_volumetric_fog_energy = 2.2
 	node.add_child(ray)
+	# 볕 줄기에 뜬 먼지
+	var from := Vector3(-.55,6.05,-9.55)
+	var to := Vector3(.75,2.9,-8.75)
+	for k in 2:
+		var quad := QuadMesh.new()
+		quad.size = Vector2(3.7,1.3)
+		var m := MeshInstance3D.new()
+		m.mesh = quad
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://pixel/mote.gdshader")
+		mat.set_shader_parameter("size",quad.size)
+		mat.set_shader_parameter("seed",k*11.+3.)
+		mat.set_shader_parameter("beam",0.)
+		m.material_override = mat
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var way := (to-from).normalized()
+		var over := way.cross(Vector3.BACK if k==0 else Vector3.RIGHT).normalized()
+		m.basis = Basis(way,over,way.cross(over))
+		m.position = (from+to)*.5
+		node.add_child(m)
 
 func rail(a: Vector3,b: Vector3) -> void:
 	var up := Vector3.UP
@@ -747,6 +950,10 @@ func upper_(_node: Node3D) -> void:
 		slab("bk_seat",Vector3(0,.86,0),Vector3(.68,.03,.46),"bk_beam"))
 	green(Vector3(1.72,F2+.89,-.50),.85)
 	heap(Vector3(2.0,F2+.89,-.50),4,.4)
+	town.actor("leaner_seat",Vector3(-.10,F2+.03,-.50),PI-.2,.5)
+	town.actor("cat_loaf",Vector3(-1.24,F2+.51,-.38),PI+.5,.3)
+	note(1,Vector3(.72,F2+1.55,-.132),PI)
+	taste = [.14,.24,.0,.0]
 	shelf(Vector3(-2.4,F2,-1.95),Vector3.FORWARD,4.4,2.35,7)
 	shelf(Vector3(2.4,F2,-2.7),Vector3.BACK,.85,2.1,6)
 	heap(Vector3(.62,F2,-.40),9)
@@ -798,6 +1005,7 @@ func cellar_(_node: Node3D) -> void:
 	town.face("bk_yard",Vector3(-.30,-.45,-.22),Vector3.LEFT,Vector3.DOWN,Vector2(1.,.6))
 	for i in 7:
 		bar(Vector3(-1.24+i*.15,-1.05,-.26),Vector3(-1.24+i*.15,-.45,-.26),.022)
+	taste = [.16,.0,.0,.46]
 	shelf(Vector3(-2.4,B1,-.9),Vector3.FORWARD,5.9,2.1,6)
 	shelf(Vector3(1.02,B1,-6.95),Vector3.BACK,4.2,2.1,6)
 	shelf(Vector3(-1.95,B1,-7.1),Vector3.RIGHT,2.95,2.1,6)
@@ -821,11 +1029,19 @@ func cellar_(_node: Node3D) -> void:
 	armchair(Vector3(-1.62,B1,-5.95),PI*.5-.5,"bk_leather")
 	town.face("bk_rug",Vector3(-1.5,B1+.006,-5.7),Vector3.RIGHT,Vector3.BACK,Vector2(2.2,.0+1.),Vector2.ZERO,null,Vector2i.ONE,true)
 	stool(Vector3(-1.72,B1,-1.12),.42)
-	stool(Vector3(.62,B1,-1.0),.42)
+	stool(Vector3(.62,B1,-1.0),.33)
+	town.actor("bk_clerk_tie",Vector3(.60,B1,-1.03),-2.4,.1)
+	for i in 4:      # 통로 벽의 사과 궤짝
+		for j in 3 if i in [1,2] else 2:
+			crate_(Vector3(2.39,B1+j*.342,-2.72+i*.565),Vector3.BACK,["old","old","set","small"][(i*2+j)%4])
+	for i in 3:
+		print_((i+1)%3,Vector3(2.375,B1+3.42-i*.87,-5.9+i*1.0),-PI*.5)
 	town.crate("bk_map","bk_beam",Vector3(.10,B1+1.15,-.29),.03,PI,true,Vector2(1.0,.77))
-	town.crate("bk_map","bk_beam",Vector3(2.37,B1+1.1,-1.6),.03,-PI*.5,true)
-	for k: Array in [[-.3,-.62,12],[-.62,-.66,8],[.2,-.58,5],[1.4,-.5,13],[1.75,-.52,9],[2.12,-.5,15],[2.14,-.9,7],[-.55,-1.55,4],[-1.48,-2.75,6],[-.9,-6.8,9]]:
+	town.crate("bk_map","bk_beam",Vector3(2.37,B1+1.12,-1.6),.03,-PI*.5,true)
+	for k: Array in [[1.38,-.46,7],[-.55,-1.55,4],[-1.48,-2.75,6],[-.9,-6.8,9]]:
 		heap(Vector3(k[0],B1,k[1]),k[2])
+	for k: Array in [[-.34,-.52,4],[-.66,-.50,3],[.02,-.50,2],[1.74,-.46,4],[2.05,-.46,2],[-.98,-.52,2],[.30,-.50,3]]:
+		bundle(Vector3(k[0],B1,k[1]),PI,k[2])
 	ladder(Vector3(-1.62,B1,-2.3),Vector3(-2.12,B1+2.05,-2.3),Vector3.BACK)
 	hung(Vector3(1.75,-.85,-1.9),T,.85,2.8,"bk_bulb")
 	hung(Vector3(-.5,-.82,-1.75),T-.1,.85,2.9,"bk_bulb")
@@ -904,6 +1120,8 @@ func tick(delta: float,at: Vector3) -> void:
 	var now: float = floorf(town.clock*15.)/15.
 	for i in lamps.size():
 		lamps[i].rotation.z = .009*sin(now*.8+i*2.3)
+	if bob:
+		bob.rotation.z = .13*sin(now*PI)
 	# 밟은 단은 눌리며 기운다. 발을 떼면 천천히 돌아온다.
 	for i in treads.size():
 		var z := -6.6+(i+.5)*.25
@@ -911,7 +1129,7 @@ func tick(delta: float,at: Vector3) -> void:
 		press[i] = lerpf(press[i],1. if on else 0.,1.-exp(-delta*(22. if on else 7.)))
 		treads[i].position.y = B1/12.*(i+1)-.04-.012*press[i]
 		treads[i].rotation.z = (.016 if i%2 else -.020)*press[i]
-	ray.light_energy = 6.*(1.+.04*sin(now*.5)+.02*sin(now*1.3))
+	ray.light_energy = 7.5*(1.+.04*sin(now*.5)+.02*sin(now*1.3))
 
 func settle() -> void:
 	door.rotation.y = 1.45*smoothstep(0.,1.,gap)

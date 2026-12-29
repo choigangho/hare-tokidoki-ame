@@ -19,9 +19,55 @@ def up(h): return TOP - h * 32
 S6 = 1 / 6
 
 
+def volume(c, x, top, w, h, tint):
+    """책 한 권의 등. 가운데가 밝고 가장자리가 어둡다"""
+    c.rect(x, top, w, h, tint); n = round(w * 6)
+    for i in range(n): u = (i + .5) / n; c.shift(x + i * S6, top, S6, h, 1 if .22 < u < .5 else (-1 if u > .8 or u < .07 else 0))
+    for _ in range(int(w * h * .4)): c.shift(x + c.d.uniform(0, w), top + c.d.uniform(0, h), S6 * c.d.choice([1, 2]), S6, c.d.choice([1, -1]))
+    c.shift(x, top, w, S6, 2); c.shift(x, top + h - S6, w, S6, -1)
+
+
+def families(c, d, words):
+    """같은 옷을 입은 책들. 전집은 권수만 다르고, 문고본은 키가 똑같고 얇으며, 화집은 크고 납작하다. 책장이 갈래마다 달라 보이는 까닭이다"""
+    sets, small, big = [], [], []; at = lambda *v: [round(q, 4) for q in v]
+    LOOK = [("r1", "o4", "k1"), ("b1", "s5", "r2"), ("t1", "o4", "k1"), ("s4", "k1", "r1"), ("w2", "o4", "r1"), ("k2", "o3", "r2"), ("s5", "k2", "b1"), ("r2", "s6", "k1"), ("b2", "s6", "k1"), ("w4", "k1", "s5"), ("v1", "o4", "k1"), ("t2", "s6", "w1"), ("o2", "k0", "s5"), ("s3", "k0", "r1")]
+    for n, (tint, ink, band) in enumerate(LOOK):
+        x, y = (n % 7) * 13.6, 60 + n // 7 * 10; w = (1.5, 1.33, 1.17)[n % 3]; h = 8.9 - (n * 5 % 7) * .22; name = "".join(d.sample(words, 2)); one = []
+        for i in range(8):
+            top = y + 9.6 - h; volume(c, x, top, w, h, tint)
+            if n % 3 == 0: c.rect(x, top + 1., w, 2.9, band); c.rect(x, top + 1., w, S6, ink); c.rect(x, top + 3.9, w, S6, ink); c.text(name, x + w / 2, top + 2.45, min(1.3, w * .95), "s6" if band[1] in "012" else "k1", None, "min", down=True, gap=-1.6)
+            elif n % 3 == 1: [c.rect(x, top + q, w, S6, ink) for q in (.7, 1., 4.7, h - 1.2, h - .9)]; c.text(name, x + w / 2, top + 2.8, min(1.3, w * .95), ink, None, "min", down=True, gap=-1.6)
+            else: c.rect(x + S6, top + .8, w - 2 * S6, 3.4, "s6"); c.text(name, x + w / 2, top + 2.5, min(1.2, w * .9), "k1", None, "min", down=True, gap=-1.6)
+            c.text("一二三四五六七八"[i], x + w / 2, top + 5.9, min(1.2, w * .9), ink, None, "min"); one.append(at(x, top, w, h)); x += w + S6
+        sets.append(one)
+    for y in (80, 85.4):                                                                                                      # 문고본. 같은 출판사 것끼리 띠 색이 이어진다
+        x = 0.
+        while x < 92:
+            tint, cap = d.choice([("s5", "r2"), ("s5", "t2"), ("s4", "b2"), ("s6", "o3"), ("w5", "k2"), ("s5", "w3"), ("s4", "g2"), ("o4", "r1")]); part = []
+            for _ in range(d.randint(7, 14)):
+                w = d.choice([.5, .5, .67, .67, .83, 1.]); h = 4.83
+                if x + w > 95.5: break
+                volume(c, x, y + .2, w, h, tint); c.rect(x, y + .2, w, d.choice([.67, .67, .83]), cap); c.rect(x, y + h - .6, w, S6 * 2, cap)
+                if w > .6: [c.rect(x + w / 2 - S6, y + 1.5 + q * .5, S6 * d.choice([1, 2]), S6 * 2, "k1") for q in range(d.randint(3, 5))]
+                else: c.rect(x + w / 2 - S6 / 2, y + 1.5, S6, d.uniform(1.2, 2.2), "k2")
+                part.append(at(x, y + .2, w, h)); x += w + S6
+            if len(part) > 2: small.append(part)
+            x += S6
+    x = 0.
+    while x < 93:                                                                                                             # 화집과 지도첩
+        w, h = d.choice([.5, .67, 1., 1.33, 1.8]), d.uniform(8.8, 9.7); k = d.choice(["k1", "k2", "s6", "s5", "r2", "b1", "t1", "w1", "s4"]); volume(c, x, 101 - h, w, h, k); ink = "k1" if k in ("s6", "s5", "s4") else d.choice(["s6", "o4"])
+        if w > .9: c.text("".join(d.sample(words, 3)), x + w / 2, 101 - h * .62, min(1.4, w * .9), ink, None, "min", down=True, gap=-1.2)
+        c.rect(x, 100, w, S6 * 2, ink); big.append(at(x, 101 - h, w, h)); x += w + S6
+    for i in range(16):                                                                                                       # 가로로 뉘어 쌓은 옛 책(和本)의 밑면 열여섯 무더기. 종이 끝에 먹으로 제목을 적어 둔다
+        x, y = i * 6, 101.4; h = 0.
+        while h < 10: t = d.choice([.33, .5, .5, .67, .83]); c.rect(x, y + h, 5.83, t, d.choice(["s5", "s4", "s5", "w5"])); c.rect(x, y + h, 5.83, S6, d.choice(["b1", "b2", "t1", "o2", "w3", "k2"])); [c.rect(x + 2 + q * .5, y + h + S6 * 2, S6 * d.choice([1, 2]), S6, "k2") for q in range(d.randint(2, 5)) if t > .4]; h += t
+        [c.shift(x + d.uniform(0, 5), y + d.uniform(0, 10), d.uniform(.3, 1.6), S6, d.choice([1, -1])) for _ in range(24)]
+    return sets, small, big
+
+
 def spines():
     """책등 이백여 권. 폭과 키와 빛바램이 다 다르다. 아래쪽 흰 딱지는 옛 도서관의 분류표다"""
-    c = Canvas(96, 60, "k1", 1601, scale=6); d = c.d; spots = []; y = 0
+    c = Canvas(96, 112, "k1", 1601, scale=6); d = c.d; spots = []; y = 0
     words = "海町花鳥風月山川星雨雪船灯庭旅道夢音色石木草魚夜朝春秋冬夏空雲古今人心水火土金本詩文史地図絵歌"
     for j in range(6):
         x = 0.
@@ -41,9 +87,10 @@ def spines():
             if d.random() < .42: c.rect(x, top + h - 1.7, w, 1., "s6"); c.rect(x + S6, top + h - 1.4, max(S6, w - 2 * S6), S6, "k2" if d.random() < .6 else "r2"); c.rect(x + S6, top + h - 1.05, max(S6, w * .5), S6, "k2")
             for _ in range(int(w * h * .5)): c.shift(x + d.uniform(0, w), top + d.uniform(0, h), S6 * d.choice([1, 2]), S6, d.choice([1, 1, -1]))
             c.shift(x, top, w, S6, 2); c.shift(x, top + h - S6, w, S6, -1)
-            spots.append([round(x, 4), round(top, 4), round(w, 4), round(h, 4)]); x += w + S6
+            spots.append([round(x, 4), round(top, 4), round(w, 4), round(h, 4), 2 if pale else {"r": 0, "o": 0, "v": 0, "w": 3, "k": 3}.get(k, 1)]); x += w + S6
         y += 10
-    c.save("bk_spines", .5); (ART / "bk_spines.json").write_text(json.dumps(spots))
+    sets, small, big = families(c, d, words)
+    c.save("bk_spines", .5); (ART / "bk_spines.json").write_text(json.dumps(dict(high=112, mix=spots, sets=sets, small=small, big=big)))
     c = Canvas(48, 32, "w3", 1602, scale=6); d = c.d                                                                          # 앞표지 스물네 장
     for j in range(4):
         for i in range(8):
@@ -144,7 +191,21 @@ def goods():
     c = Canvas(28, 40, "b3", 1662); c.rect(0, 0, 28, 40, "o4", 150); c.fade(0, 0, 28, 24, 1, .8, 0); c.fade(0, 22, 28, 18, -1, 0, .9)                      # 뒷마당 창밖의 저녁
     [petals(c, c.d.uniform(0, 28), c.d.uniform(4, 40)) for _ in range(90)]; c.light(0, 0, 28, 40, 120); c.save("bk_yard")
     c = Canvas(10, 9, None, 1663); c.turned(5, 1, [(0, .4), (.6, 2.6), (2, 3.8), (3.8, 4), (5.6, 3.2), (6.6, 1.4)], "b", 3.2); c.line(1, 7.6, 5, 8.6, "o3", None, .6); c.line(5, 8.6, 9, 7.6, "o3", None, .6); c.rect(4, 4, 2, 1.4, "w5"); c.rect(6, 2.6, 1.6, 1, "w5"); c.save("bk_globe")
+    c = Canvas(8, 8, "s4", 1665); [c.shift((x + y) % 8, y, T * 2, T, -1) for y in np.arange(0, 8, T) for x in range(0, 8, 1)]; c.save("bk_twine")
     c = Canvas(16, 16, "k2", 1664); c.specks(0, 0, 16, 16, 20, 1); c.save("bk_iron")
+    for n, (word, ink) in enumerate((("初版", "k1"), ("揃三千円", "k1"), ("絶版", "r2"), ("美本", "k1"), ("和本", "k1"), ("署名入", "r2"), ("端本", "k1"), ("非売品", "r2"))):      # 책장에 늘어뜨린 값 쪽지
+        h = 2.4 + len(word) * 1.5; c = Canvas(1.9, h, "s6", 1670 + n, scale=6); c.rect(0, 0, 1.9, .34, "r2"); c.text(word, .95, h / 2 + .3, 1.45, ink, None, "min", down=True, gap=-1.75); c.specks(0, 0, 1.9, h, 3, -1); c.save(f"bk_tan{n}", .3)
+    for n, (word, sub, ink) in enumerate((("古書買入", "一冊より伺います", "r2"), ("お静かに", "店主", "k1"), ("棚の本は", "ご自由にお読み下さい", "k1"))):
+        c = Canvas(9, 12, "s5", 1680 + n, scale=6); c.edge(0, 0, 9, 12, "s6", "s3", T); c.text(word, 5.4, 5.6, 2.0, ink, None, "min", down=True, gap=-1.75); c.text(sub, 2.2, 6., .95, "k2", None, "min", down=True, gap=-1.85); c.specks(0, 0, 9, 12, 10, -1); [c.rect(x, .4, .5, .5, "o3") for x in (.6, 7.9)]; c.save(f"bk_note{n}")
+    for n in range(3):                                                                                                        # 계단 벽에 건 옛 판화
+        c = Canvas(18, 14, "w1", 1690 + n, scale=6); c.edge(0, 0, 18, 14, "w4", "k0", T * 2); c.rect(1, 1, 16, 12, "s5"); c.rect(2.2, 2, 13.6, 9.4, ("b3", "o4", "t2")[n]); c.fade(2.2, 2, 13.6, 5, 1, .9, 0)
+        if n == 0: c.rect(2.2, 8, 13.6, 3.4, "b1"); [c.rect(2.2 + i * 1.7, 8.4 + (i % 3) * .9, 1.2, T, "b4") for i in range(8)]; c.line(8, 8.4, 8, 3.4, "k1", None, T * 2); [c.line(8.3, 3.8 + i * .3, 8.3 + i * .32, 3.8 + i * .3, "s6", None, T) for i in range(12)]; c.rect(6, 8, 5.4, 1, "k1")
+        elif n == 1: c.ring(11.6, 5.2, 1.5, "r2", "r2"); [c.line(2.7, 10.9 - i * .12, 2.2 + 6 + i * .3, 7. + i * .3, "w2", None, T * 2) for i in range(14)]; [c.line(4 + i * 1.3, 4 + (i % 2) * .6, 4.5 + i * 1.3, 3.7 + (i % 2) * .6, "k1", None, T) for i in range(4)]
+        else: c.rect(2.2, 9.6, 13.6, 1.8, "g1"); [c.line(4 + i * 2.1, 10.2, 4.4 + i * 2.1, 3.4 + (i * 5 % 3), "g1", None, T * 3) for i in range(6)]; [petals(c, c.d.uniform(2.6, 14.6), c.d.uniform(3, 7)) for _ in range(40)]
+        c.specks(1, 1, 16, 12, 12, -1); c.save(f"bk_print{n}")
+    c = Canvas(11, 26, "w2", 1695); plank(c, 0, 0, 11, 26, "w", 2, 11); c.edge(0, 0, 11, 26, "w4", "k0", T * 2); c.rect(1.2, 13, 8.6, 11.6, "k1"); c.edge(1.2, 13, 8.6, 11.6, "k0", "w4", T); c.ring(5.5, 6.4, 4.3, "o2", "s6", None, T * 2)      # 기둥시계. 다섯 시 사십 분
+    [c.rect(5.5 + math.sin(i * math.pi / 6) * 3.4 - .2, 6.4 - math.cos(i * math.pi / 6) * 3.4 - .2, .4, .4, "k1") for i in range(12)]; c.line(5.5, 6.4, 5.5 + 1.0, 6.4 + 1.9, "k0", None, T * 2); c.line(5.5, 6.4, 5.5 - 2.6, 6.4 + 1.5, "k0", None, T); c.save("bk_clock")
+    c = Canvas(3, 9, None, 1696); c.rect(1.4, 0, .3, 6.4, "o3"); c.ring(1.5, 7.2, 1.3, "o4", "o3"); c.save("bk_bob", .2)
 def petals(c, x, y): k = c.d.choice(["g2", "g3", "t2", "g1"]); c.rect(x, y, c.d.uniform(.6, 2.4), c.d.uniform(.6, 1.6), k)
 
 
@@ -179,6 +240,39 @@ def pore(t):
     y = (t * 4) % 1; w = keys(t, (0, 0), (.66, 0), (.76, 1), (.86, 1), (.95, 0)); return dict(sit=1, hip=(0, .52, -.04), lean=.40 - .30 * w, nod=.42 - .30 * w, look=.10 * math.sin(y * math.tau) * (1 - w), feet=((-.13, .075, .28), (.12, .075, .26)), hands=((-.17, .84, .30), (-.02 + .14 * y * (1 - w) + .03 * w, .90 + .46 * w, .30 - .14 * w)), hold=[lens] if w < .3 else [], blink=.72 < t < .90, pole=(.9, -.4, -.3))
 
 
+def pocket(f, ends, face):
+    """한 손에 쥔 문고본"""
+    h = ends[1][0]; m = h + V(-.02, .055, .02)
+    for q in (-1, 1): f.stack(m + V(q * .036, -.06, .010), m + V(q * .036, .062, -.012), [(0, .037, .008), (1, .037, .008)], "page", .1, 5, -q * .34); f.stack(m + V(q * .038, -.064, .020), m + V(q * .038, .066, -.002), [(0, .039, .005), (1, .039, .005)], "cover", .1, 2, -q * .34)
+def bundle(f, ends, face):
+    """끈으로 묶는 책 묶음. 무릎 앞에 놓였다"""
+    b = V(0, .40, .34)
+    for i in range(6): f.stack(b + V(0, i * .035, 0), b + V(0, i * .035 + .032, 0), [(0, .10 + .008 * (i % 2), .075), (1, .10 + .008 * (i % 2), .075)], "cover" if i % 2 else "page", .1, i)
+    f.limb(b + V(0, .0, .078), b + V(0, .215, .078), .006, .006, "brass", push=.03); f.limb(b + V(-.105, .11, .078), b + V(.105, .11, .078), .006, .006, "brass", push=.03)
+    for e in ends: f.limb(b + V(0, .215, .0), e[0], .005, .005, "brass", push=.02)
+def tachi(t):
+    """서서 읽기. 한 손으로 문고본을 쥐고 다른 손으로는 가방끈을 잡았다. 무게를 옮기고 가끔 가게 주인 쪽을 살핀다"""
+    g = keys(t, (0, 0), (.62, 0), (.68, 1), (.78, 1), (.84, 0)); s = keys(t, (0, -1), (.30, -1), (.40, 1), (.88, 1), (.98, -1)); return dict(hip=(.022 * s, .915, 0), side=.03 * s, lean=.02, nod=.42 - .34 * g, look=-.05 - .75 * g, feet=((-.09, .075, .03), (.12, .075, -.02)), hands=((-.13, 1.22, .13), (.05, 1.13 - .05 * g, .27)), hold=[pocket], blink=.20 < t < .23 or .72 < t < .75, pole=(.8, -.7, -.2))
+def seated(t):
+    """걸상에 앉아 다리를 꼬고 읽는다. 책장을 넘기고, 읽던 데를 덮지 않은 채 창밖을 본다"""
+    a = flip(t, .20) or flip(t, .46); w = keys(t, (0, 0), (.58, 0), (.66, 1), (.84, 1), (.92, 0)); return dict(sit=1, hip=(0, .50, -.04), lean=.10 - .06 * w, nod=.42 - .36 * w, look=-.70 * w, feet=((-.08, .075, .30), (.03, .24, .42 + .012 * S_(t, 3))), hands=((-.075, .80 - .05 * w, .28), (.075 + .05 * math.sin(a * math.pi), .80 - .05 * w + .04 * math.sin(a * math.pi), .28)), hold=[leafbook(a)], blink=.32 < t < .35 or .74 < t < .77, pole=(.9, -.5, -.3))
+def doze(t):
+    """책을 무릎에 편 채 존다. 고개가 천천히 떨어졌다가 흠칫 들린다"""
+    n = keys(t, (0, .1), (.62, 1), (.66, 1), (.70, 0), (.82, 0), (1, .1)); o = .70 < t < .84; return dict(sit=1, hip=(0, .50, -.06), lean=-.10 + .07 * n, nod=.10 + .46 * n, tilt=.12 * n, feet=((-.12, .075, .34), (.12, .075, .30)), hands=((-.09, .64, .22), (.09, .64, .22)), hold=[leafbook(0)], blink=not o or .76 < t < .78, pole=(.9, -.5, -.2))
+def low_(t):
+    """쪼그려 앉아 맨 아래 칸을 훑는다. 한 권을 뽑아 보고 도로 꽂는다"""
+    x = keys(t, (0, -.14), (.26, .10), (.80, .10), (1, -.14)); p = keys(t, (0, 0), (.30, 0), (.40, 1), (.70, 1), (.80, 0)); return dict(sit=1, hip=(0, .25, -.10), feet=((-.11, .06, .10), (.11, .06, .08)), lean=.34 - .06 * p, nod=.30 + .18 * p, look=x * .8 * (1 - p), hands=((-.15, .40, .20), (.10 + x * (1 - p) - .05 * p, .46 + .10 * p, .42 - .16 * p)), hold=[shut] if .34 < t < .78 else [], blink=.52 < t < .55, pole=(.8, -.3, -.2))
+def floorkid(t):
+    """바닥에 주저앉아 그림책을 본다. 손가락으로 짚고 몸을 흔든다"""
+    a = flip(t, .34) or flip(t, .76); q = keys(t, (0, 0), (.44, 0), (.50, 1), (.66, 1), (.72, 0)); s = S_(t, 2); return dict(sit=1, hip=(.01 * s, .13, -.06), feet=((-.17, .06, .34), (.17, .06, .34)), lean=.30 + .03 * s, side=.03 * s, nod=.44, look=.12 * math.sin(q * 5), hands=((-.10, .38, .28), (.10 - .10 * q + .05 * math.sin(a * math.pi), .38 + .05 * math.sin(a * math.pi) + .02 * q, .28 + .02 * q)), hold=[leafbook(a, 1.35)], blink=.14 < t < .17 or .56 < t < .59, pole=(.9, -.3, -.3))
+def rummage(t):
+    """균일가 수레를 굽어보며 책등을 손끝으로 넘긴다. 한 권을 들어 눈앞에 대 보고 내려놓는다"""
+    x = keys(t, (0, -.16), (.40, .12), (.82, .12), (1, -.16)); u = keys(t, (0, 0), (.42, 0), (.52, 1), (.72, 1), (.82, 0)); return dict(hip=(.02, .90, -.05), lean=.36 - .20 * u, nod=.40 - .06 * u, look=x * .6 * (1 - u), feet=((-.09, .075, .02), (.13, .075, -.05)), hands=((-.18, .84 + .16 * u, .26), (.06 + x * (1 - u), .82 + .34 * u + .012 * S_(t, 9) * (1 - u), .42 - .14 * u)), hold=[shut] if .46 < t < .80 else [], blink=.60 < t < .63, pole=(.8, -.6, -.2))
+def tieup(t):
+    """걸상에 앉아 책 묶음에 끈을 두르고, 잡아당겨 조이고, 매듭을 짓는다"""
+    r = keys(t, (0, 0), (.36, 1), (1, 1)); p = keys(t, (.36, 0), (.46, 1), (.60, 1), (.70, 0)); q = 1 if t > .70 else 0; a = r * math.tau * 2; return dict(sit=1, hip=(0, .42, -.05), feet=((-.20, .06, .26), (.20, .06, .26)), lean=.34 - .16 * p, nod=.44 - .08 * p, hands=((-.09 - .09 * p + .02 * q * S_(t, 10), .70 + .16 * p, .30), (.09 + .09 * p + .05 * math.sin(a) * (1 - r) - .02 * q * S_(t, 10), .70 + .16 * p + .05 * math.cos(a) * (1 - r), .30)), hold=[bundle], blink=.50 < t < .53 or .86 < t < .89, pole=(.9, -.3, -.3))
+
+
 GEAR = dict(page="e4dabd", cover="6a3228", wood="6a4a30", brass="c8963c", clear="c8d8d0")
 CAST = {
     "bookman": dict(colors=C("d2a080", "8e8780", "d8cfbc", "3c3a40", "2e2622", over="5a4a3a", trim="4a3a2c", **GEAR), top="shirt", low="pants", over="jacket", hair="mess", old=1, glasses="2a2422", beard=1, seed=101),
@@ -186,8 +280,17 @@ CAST = {
     "climber": dict(colors=C("dba888", "4a3228", "d0c4ac", "5a4636", "3a2a24", over="8a4a34", **{**GEAR, "cover": "46603e"}), top="shirt", low="skirt", over="jacket", hair="bun", fem=True, tall=.95, seed=103),
     "leaner": dict(colors=C("cd9874", "2e2624", "6a5a4c", "34363e", "2a2422", over="7a6244", scarf="4a5a6a", **{**GEAR, "cover": "a8843c"}), top="knit", low="pants", over="coat", hair="side", scarf=1, seed=104),
     "scholar": dict(colors=C("c8947a", "ccc6be", "8a7e6a", "4a443e", "2e2824", over="4a3a34", **GEAR), top="knit", low="pants", over="jacket", hair="short", old=1, tall=.92, glasses="6a5030", seed=105),
+    "bk_student": dict(colors=C("deb08c", "1e1c20", "2a2c34", "2a2c34", "1e1a1a", over="2a2c34", trim="b89040", **{**GEAR, "cover": "c8b890"}), top="shirt", low="pants", over="jacket", hair="short", tall=.97, seed=106),
+    "bk_reader": dict(colors=C("e0b294", "3a2a22", "7a4038", "4a4440", "3a2820", over="b8a488", **{**GEAR, "cover": "3e5a50"}), top="knit", low="pants", hair="long", fem=True, tall=.95, seed=107),
+    "bk_dozer": dict(colors=C("cc9c80", "b8b2a8", "6a6e60", "4e4438", "2e2622", over="6e6a58", **{**GEAR, "cover": "7a5a30"}), top="knit", low="pants", over="jacket", hair="short", old=1, glasses="4a3a2a", tall=.95, seed=108),
+    "bk_croucher": dict(colors=C("d6a684", "2c2422", "a89878", "3a4250", "3a2a22", over="5a6a5e", **{**GEAR, "cover": "8a3c30"}), top="shirt", low="pants", over="jacket", hair="side", seed=109),
+    "bk_kid": dict(colors=C("e6b896", "2a2020", "b86a3c", "3e4a5e", "8a4a34", over="b86a3c", **{**GEAR, "cover": "c89a3c"}), top="knit", low="pants", hair="bob", tall=.70, seed=110),
+    "bk_hunter": dict(colors=C("cc9674", "6e665e", "7a6e5a", "4a4a46", "2e2622", over="6e5c44", **{**GEAR, "cover": "3a4a6a"}), top="shirt", low="pants", over="coat", hair="side", old=1, seed=111),
+    "bk_clerk": dict(colors=C("dcac8a", "2a2322", "c8bca4", "4e4438", "3a2c24", over="3e5058", trim="d8cfbc", **{**GEAR, "brass": "d8c8a0"}), top="shirt", low="pants", over="apron", hair="mess", seed=112),
+    "bk_lady": dict(colors=C("deb092", "9a948c", "8a7488", "5a4a54", "3a2c2e", over="8a7488", **{**GEAR, "cover": "a87c4c"}), top="knit", low="pants", hair="bun", fem=True, old=1, tall=.90, seed=113),
 }
-CLIPS = {"bookman_read": ("bookman", keepshop, 64, 7, 16), "lingerer_perch": ("lingerer", perch, 48, 6, 16), "climber_reach": ("climber", reach, 56, 8, 16), "leaner_browse": ("leaner", browse_, 48, 6, 16), "scholar_pore": ("scholar", pore, 56, 7, 16)}
+CLIPS = {"bookman_read": ("bookman", keepshop, 64, 7, 16), "lingerer_perch": ("lingerer", perch, 48, 6, 16), "climber_reach": ("climber", reach, 56, 8, 16), "leaner_browse": ("leaner", browse_, 48, 6, 16), "scholar_pore": ("scholar", pore, 56, 7, 16),
+         "bk_student_tachi": ("bk_student", tachi, 56, 6, 16), "bk_reader_seat": ("bk_reader", seated, 56, 6, 16), "bk_dozer_nap": ("bk_dozer", doze, 64, 6, 16), "bk_croucher_low": ("bk_croucher", low_, 56, 7, 16), "bk_kid_floor": ("bk_kid", floorkid, 48, 6, 16), "bk_hunter_cart": ("bk_hunter", rummage, 64, 7, 16), "bk_clerk_tie": ("bk_clerk", tieup, 64, 8, 16), "bk_lady_seat": ("bk_lady", seated, 56, 5, 16), "leaner_seat": ("leaner", seated, 56, 6, 16)}
 
 
 def draw(): spines(); shell(); outside(); goods()
