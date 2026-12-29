@@ -43,3 +43,7 @@
 - 대사: `say.gdshader` 와 `Shop.gd` 의 `voice()`·`utter()`. 글자는 한국어이고, 그림은 `ramen.py` 의 `lines()`.
 - 움직이는 점: `steam`(김), `pane`(유리의 김과 물방울), `boil`(끓는 솥), `thread`(비), `Noren.gd`(문에 건 천).
 - 문에 건 천 `Noren.gd`: 폭마다 매듭을 매단 진짜 천. 늘어나거나 흐려지지 않고 머리·어깨·손에 걸려 접힌다. 다가서면 손이 폭을 걷고 고개를 숙이는데, 둘 다 걸어간 만큼만 움직인다. 천과 손의 그림은 `tools/pixel/cloth.py`.
+
+## 소리
+
+`Ears.gd`가 거리에 하나 있고, 소리를 가진 가게는 `noises(ears)`와 `ground_of(p)`를 둔다(본보기: `shops/Book.gd`). 사람의 소리는 동작 그림의 때에 맞춰 난다. 소리 파일은 `tools/pixel/sound.py`가 CC0 녹음에서 만들고, 크기는 `Ears.gd`의 `LOUD`만 고친다. 영상의 소리는 그림을 다시 그리지 않고 `bash tools/pixel/hear.sh book 1905 소리없는.mp4 받을.mp4`로 2분 만에 입힌다.
