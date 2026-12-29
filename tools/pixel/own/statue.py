@@ -2,6 +2,7 @@
 오른손은 왼 무릎 위에 얹었다. 오른쪽에 고리짝을 비스듬히 세우고 접은 양산을 기대 놓았다.
 몸의 앞이 x, 위가 y, 그 사람의 오른쪽이 z. 바닥은 y=0. 치수는 여러 방향의 사진에서 함께 풀어 쟀다(statue_eyes.py).
 옷 주름은 사진 위에 그은 줄을 그 사진의 눈에서 겉면으로 쏘아 새긴다(scribe)."""
+from pathlib import Path
 import numpy as np
 from clay import Field, A, join, save, smin, smooth, spin
 import statue_face
@@ -9,6 +10,7 @@ from statue_hair import Comb
 from statue_hand import pose
 from statue_eyes import ray, trim
 
+EAR = Path(__file__).parents[1] / "statue_ear.npz"
 CLOTH, SKIN, HAIR, WICKER, STRAP = 0, 1, 2, 3, 4
 
 
@@ -151,7 +153,7 @@ def head():
         for q in (0, 1, 2) * 3: gap = (np.roll(gap, 1, q) + np.roll(gap, -1, q) + gap) / 3
         d = smin(scalp, np.maximum(gap - thick, scalp - .021 * np.clip((p[0] - .014) / .050, 0, 1) ** .8), .016)
         d = d - .0036 * tuft * np.clip(.15 + edge / .016, 0, 1) - .0030 * np.sin(rho * 6.5 + s * .7 + w * 1.2) + .0045 * np.exp(-(w / .035) ** 2) * np.clip((rho - 1.1) / .4, 0, 1)
-        low = (-.060 + .16 * np.clip(-p[0], 0, .1) + .30 * np.clip(p[0] - .020, 0, .05) - p[1]) + .005 * tuft; r = .028; d = np.hypot(np.maximum(d + r, 0), np.maximum(low + r, 0)) + np.minimum(np.maximum(d, low) + r, 0) - r
+        low = (-.060 + .16 * np.clip(-p[0], 0, .1) + .30 * np.clip(p[0] - .020, 0, .05) - p[1]) + .005 * tuft + .024 * np.exp(-((p[0] - .008) / .024) ** 2); r = .028; d = np.hypot(np.maximum(d + r, 0), np.maximum(low + r, 0)) + np.minimum(np.maximum(d, low) + r, 0) - r
         return np.maximum(d, np.where(p[0] > .0, -edge * .8, -1.))
     f.lay(c - .18, c + .18, hair, .0015)
     def roll(x, y, z):
@@ -160,9 +162,6 @@ def head():
         return (n - 1) * .043 - .0032 * (1 - 2 * np.abs(np.sin(g / 2)) ** 5) - .0011 * np.sin(g * 4) + .006 * np.exp(-(r / .008) ** 2)
     e = c + t @ knot; f.lay(e - .07, e + .07, roll, .004)
     f.limb([at(-.030, -.020, 0), at(-.085, -.040, 0)], [.060, .040], .02)
-    # 귓불이 살짝 보이고, 가는 머리 몇 올이 뺨 옆과 목덜미로 흘러내린다
-    f.now = SKIN
-    for s in (-1, 1): ball((.012, -.058, s * .080), (.0080, .0105, .0050), .003)
     even(f); far = lambda q: np.minimum(f.look(q), skin(q[:, 0], q[:, 1], q[:, 2])); comb = Comb(far, way, FACE, HAIR); dice = comb.dice
     # 이마선: 살에서 돋아 머릿결로 들어가는 가는 올. 시작하는 자리가 조금씩 달라 끝선이 날렵하다
     K = 300; a = np.linspace(-1.42, 1.42, K) + dice.uniform(-.01, .01, K); inner = 1 - dice.uniform(-.02, .075, K); y = -.02 + .110 * np.cos(a) * inner; z = .076 * np.sin(a) * inner; z = z - .020 * np.clip((y - .02) / .08, 0, 1) * np.clip(1 - np.abs(z) / .076, 0, 1)
@@ -175,14 +174,40 @@ def head():
     # 귀 앞과 목덜미로 흘러내린 잔머리
     for s in (-1, 1):
         hairs.append(comb.lock([(.040, .012, s * .083), (.047, -.026, s * .0865), (.042, -.058, s * .081), (.037, -.082, s * .073), (.045, -.108, s * .063)], 9, .0012, .0030, (.5, 0, s)))
-        hairs.append(comb.lock([(.004, -.036, s * .086), (-.004, -.062, s * .084), (-.016, -.082, s * .074), (-.012, -.100, s * .066)], 6, .0010, .0028, (.1, 0, s)))
+        hairs.append(comb.lock([(-.014, -.038, s * .084), (-.020, -.062, s * .076), (-.028, -.082, s * .066), (-.024, -.100, s * .060)], 6, .0010, .0028, (.1, 0, s)))
         hairs.append(comb.lock([(-.060, -.036, s * .058), (-.066, -.058, s * .054), (-.060, -.080, s * .050), (-.066, -.098, s * .046)], 6, .0009, .0034, (-.5, 0, s)))
         # 귀 밑을 지나 쪽으로 넘어가는 끝선: 짧은 올이 비스듬히 빠져나온다
         for x in np.linspace(.034, -.048, 8) + dice.uniform(-.004, .004, 8):
-            if abs(x - .016) < .013: continue      # 귓불은 비워 둔다
+            if abs(x - .014) < .019: continue      # 귀는 비워 둔다
             go = dice.uniform(.8, 1.3); q = np.array([(x + .012, -.034, s * .090), (x, -.046, s * .086), (x - .012 * go, -.056 - .003 * go, s * .080), (x - .028 * go, -.060 - .008 * go, s * .074)]); q[:3] = (comb.sit(comb.sit(c + q[:3] @ t.T, .0006), .0006) - c) @ t; q[3, 2] = q[2, 2] - s * .003
             hairs.append(comb.lock([tuple(e) for e in q], 5, .0010, .0020, (0, -.2, s)))
-    return join([f.mesh(), face(f)] + hairs)
+    body = f.mesh(); plain(body); q = (body[0] - c) @ t; over = np.exp(-((q[:, 0] - .008) / .034) ** 2 - ((q[:, 1] + .034) / .017) ** 2) * (np.abs(q[:, 2]) > .05) * (np.round(body[3][:, 2] * 255) == HAIR)
+    body[3][:, 1] += (np.minimum(body[3][:, 1], .42) - body[3][:, 1]) * np.minimum(over * 1.5, 1)      # 귀 위로 말려 드는 머리끝은 그늘지게
+    return join([body, face(f), ear(-1), ear(1)] + hairs)
+
+
+def even_tone(nrm, tone):
+    """살의 밝기 단계(여섯 칸) 한가운데에 머물게 하는 (그늘, 볼록함). 하늘 쪽을 볼수록 밝아지는 몫을 미리 빼서 단계 끝에서 얼룩지지 않는다"""
+    want = tone - .10 * nrm[:, 1]; open_ = np.maximum((want + .236) / 1.181, .77); return open_, .5 + (want + .236 - open_ * 1.181) / .76      # 뒤의 수는 clay.gdshader 의 식에 Plaza.gd 의 deep .40, carve .76 을 넣은 값
+
+
+THROAT = 4 / 6      # 턱 밑과 목은 얼굴보다 한 단계 어둡다. 갈리는 선은 턱선에만 온다
+
+
+def plain(m):
+    """머리카락 밑으로 보이는 살(목덜미, 귀 뒤)을 목과 같은 밝기로 고르게 칠한다"""
+    skin = np.round(m[3][:, 2] * 255) == SKIN; m[3][skin, 0], m[3][skin, 1] = even_tone(m[1][skin], THROAT)
+
+
+def ear(s):
+    """귀. 블렌더 재단의 공식 모형(ear_from_blender.py)을 머리카락 밑으로 윗부분만 가려지게 앉힌다. s 는 -1 왼쪽, 1 오른쪽"""
+    d = np.load(EAR); at, faces = d["at"].astype(float), d["faces"].astype(int); n = np.zeros_like(at); g = np.cross(at[faces[:, 1]] - at[faces[:, 0]], at[faces[:, 2]] - at[faces[:, 0]])
+    for k in range(3): np.add.at(n, faces[:, k], g)
+    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+    close = [((at[q, None] - at[None]) ** 2).sum(2) for q in np.array_split(np.arange(len(at)), 12)]; rim = np.concatenate([at[q, 2] - np.where(e < .009 ** 2, at[None, :, 2], 9).min(1) for q, e in zip(np.array_split(np.arange(len(at)), 12), close)])
+    deep = np.clip((rim - .0035) / .004, 0, 1) * (n[:, 2] < .2); deep = np.concatenate([(np.exp(-e / .0022 ** 2) * deep).sum(1) / np.exp(-e / .0022 ** 2).sum(1) for e in close]); deep = np.clip((deep - .40) / .10, 0, 1)      # 귓바퀴 안쪽의 우묵한 자리. 자잘한 얼룩 대신 한 덩어리로 모은다
+    c, t = FACE; turn = A(1, 1, -s); nrm = (n * turn) @ t.T; col = np.stack([*even_tone(nrm, 5 / 6 - deep / 6), np.full(len(at), SKIN / 255.)], 1)
+    return (c + (A(.013, -.046, s * .081) + at * turn) @ t.T).astype(np.float32), nrm.astype(np.float32), faces[:, ::-1] if s < 0 else faces, col.astype(np.float32)
 
 
 def neck(f, thin=0.):
@@ -190,6 +215,8 @@ def neck(f, thin=0.):
     f.limb([(-.045, .83, .0), (.004, .90, .006), (.050, .975, .016)], [.060 - thin, .049 - thin, .050 - thin], .02)
     f.limb([(.066, .925, .014), (.046, .845, .012), (.032, .755, .012)], [.043 - thin, .040 - thin, .034 - thin], .022)
     for s in (-1, 1): f.limb([(.058, .950, .015 + s * .050), (.062, .865, .013 + s * .032), (.052, .775, .012 + s * .012)], [.011 - thin, .0075 - thin, .007 - thin], .020)
+    c, t = FACE
+    for s in (-1, 1): f.limb([c + t @ A(.002, -.030, s * .062), c + t @ A(-.004, -.074, s * .048)], [.014 - thin, .011 - thin], .018)      # 귀 뒤의 뼈. 턱과 목 사이가 비지 않게 메운다
 
 
 def face(hair):
@@ -200,7 +227,10 @@ def face(hair):
     # 그늘은 3mm 칸으로 모아 부드럽게 편다. 그대로 쓰면 뺨에 잔금이 간다
     a, b = np.clip(((y + .160) / .003).astype(int), 0, 99), np.clip(((z + .12) / .003).astype(int), 0, 79); total, count = np.zeros((100, 80)), np.zeros((100, 80)); front = ((nrm @ t)[:, 0] > .15) + 1e-6; np.add.at(total, (a, b), shade * front); np.add.at(count, (a, b), front)
     total, count = statue_face.soft(total, 11), statue_face.soft(count, 11); shade = (total / np.maximum(count, 1e-6))[a, b]
-    under = np.clip((-.112 + (.106 - p[:, 0]) * .27 - y) / (.006 + .030 * np.clip((.07 - p[:, 0]) / .05, 0, 1)), 0, 1); side = np.clip((.072 - p[:, 0]) / .012, 0, 1); bump = statue_face.read(statue_face.BUMP, y, z); col[:, 1] = np.maximum(bump, .53 * side) * (1 - under) + .5 * under; col[:, 0] = ((.62 + .16 * np.clip((-.13 - y) / .08, 0, 1)) * under + np.maximum(.28 + .62 * shade, .86) * (1 - under)) * (1 - ink)      # 볼에 얼룩이 지지 않게 얼굴은 고르게 밝히고, 턱 밑 목은 그늘지게 둔다
+    throat = Field(f.low, f.low + f.n * f.step, .004); neck(throat); under = np.clip((statue_face.shape(c, t)(at[:, 0], at[:, 1], at[:, 2]) - throat.look(at)) / .003 + .5, 0, 1); side = np.clip((.080 - p[:, 0]) / .030, 0, 1)
+    # 볼에 얼룩이 지지 않게 얼굴은 고르게 밝히고, 볼 뒤쪽과 목은 한 단계에 머물게 한다
+    bump = statue_face.read(statue_face.BUMP, y, z); light = np.maximum(.28 + .62 * shade, .86); (o1, b1), (o2, b2) = even_tone(nrm, 5 / 6), even_tone(nrm, THROAT); mix = lambda u, v, k: u * (1 - k) + v * k
+    col[:, 0] = mix(mix(light, o1, side), o2, under) * (1 - ink * (1 - under)); col[:, 1] = mix(mix(bump, b1, side), b2, under)
     return at, nrm, faces, col
 
 
