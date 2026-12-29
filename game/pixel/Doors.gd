@@ -69,8 +69,6 @@ func fill() -> void:
 	lanes.lean_in()      # 뒷골목 아래쪽
 	lane(lanes.INNER[0],lanes.INNER[1],-.80)
 	home("dr_slide",-1.,21.5,1,1.)
-	door("dr_glass",1.,22.9)
-	lamp_at(1.,21.35,2.0,.7)
 	door("dr_wood",1.,28.95)
 	board(1,1.,29.75,.7)
 	lamp_at(1.,28.3,2.02)

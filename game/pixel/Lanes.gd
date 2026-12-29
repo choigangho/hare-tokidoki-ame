@@ -480,12 +480,12 @@ func low_lane(spec: Callable) -> void:
 	row.call(x0,31.0,spec.call("hu_cream","hu_tile",2.7,4.9),[["hu_wind",-1.6,1.1,.06],["hu_win",-1.3,3.3,.06],["hu_wing",1.1,3.3,.06]])
 	row.call(x0,37.0,spec.call("hu_clap","hu_seamr",3.1,4.3),[["hu_winw",-1.9,1.1,.06],["hu_win",-.9,2.95,.06],["hu_win",1.2,2.95,.06]])
 	row.call(x0,46.9,spec.call("hu_tinb","hu_tinr",3.2,3.3),[["al_shut",-1.6,.02,.06],["al_shut",-.7,.02,.06],["al_shut",-1.6,.77,.06],["al_shut",-.7,.77,.06],["al_shut",-1.6,1.52,.06],["al_shut",-.7,1.52,.06],["hu_wind",1.4,1.2,.06]])
-	row.call(x1,22.8,spec.call("hu_char","hu_tile",3.6,4.4),[["hu_win",-2.,1.1,.06],["hu_win",.9,3.1,.06],["hu_fan",2.6,.3,.32]])
+	# 동쪽 첫 집(19.2~26.4)은 음악다방이 든 검은 목조집이라 shops/Uta.gd 가 짓는다
 	row.call(x1,29.4,spec.call("hu_grey","hu_seam",2.9,3.6),[["hu_slit",-1.4,1.2,.06],["hu_winw",.9,1.4,.06]])
 	row.call(x1,35.9,spec.call("hu_char","hu_tile",3.4,4.8),[["hu_win",-1.6,3.2,.06],["hu_wing",.9,3.2,.06]])
 	row.call(x1,42.3,spec.call("hu_clapg","hu_tile",2.8,4.5),[["hu_wind",-1.5,1.1,.06],["hu_win",-.9,3.0,.06],["hu_win",1.,3.0,.06]])
 	hook(Vector3(x0+.02,1.9,20.2),1.,"ffb45e")
-	hook(Vector3(x1-.02,1.9,26.4),-1.,"ffb45e")
+	hook(Vector3(x1-.02,1.9,26.75),-1.,"ffb45e")
 	hook(Vector3(x0+.02,1.9,40.3),1.,"ffb45e")
 	hook(Vector3(x1-.02,1.9,45.3),-1.,"ffb45e")
 	for k: Array in [["plant0",x1-.35,19.4],["plant2",x0+.35,28.1],["plant1",x1-.35,47.4],["plant0",x1-.35,48.]]:

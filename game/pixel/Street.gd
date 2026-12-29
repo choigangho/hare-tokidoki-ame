@@ -668,7 +668,11 @@ func open_shops() -> void:
 	first.own = true
 	first.setup(self,"ramen",-28.6+extent("rm_front").x-h[0]-h[2]*.5,SOUTH,1.,Vector2(h[2],h[3]),h[4])
 	shops.append(first)
-	# 음악다방(shops/Uta.gd)은 라멘집 2층을 비워 주고 옮길 자리를 기다린다. 파일은 그대로 있다
+	# 음악다방: 뒷골목의 검은 목조집 2층(시험 자리)
+	var uta := Node3D.new()
+	uta.set_script(load("res://pixel/shops/Uta.gd"))
+	uta.open_up(self,lanes.HINGE+(uta.SPOT-lanes.HINGE).rotated(Vector3.UP,lanes.LEAN),lanes.LEAN-PI*.5)
+	shops.append(uta)
 	for kind in lots:
 		var l := lot(kind)
 		var shop := Node3D.new()
