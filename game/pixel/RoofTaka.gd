@@ -68,6 +68,8 @@ func build(owner_in: Control,west: float,east: float,north: Array,south: Array) 
 	for k: Array in DROPS: drop(k[0],k[1])
 
 # 처마 도리와 그 바깥. 낮은 집 위로는 반투명 골판을 비스듬히 대고 마당 앞은 비운다
+func brims(side: int,west: float,east: float) -> Array: return [[west+.3,east]] if side==0 else [[west+.3,31.2],[45.2,east]]
+
 func eaves(kind: String,west: float,east: float) -> void:
 	var skin: String = "tk_beam2" if kind=="fold" else "tk_beam"
 	var paint: String = {"vault":"tk_white","fold":"tk_kiwi","tree":"tk_white"}[kind]
@@ -77,7 +79,7 @@ func eaves(kind: String,west: float,east: float) -> void:
 		var z := MID+o*HALF
 		for q: float in [z-o*.10,z+o*.14]: town.face(skin,Vector3(west,6.88,q),Vector3.RIGHT,Vector3.DOWN,Vector2(long,.375))
 		town.face(paint,Vector3(west,6.506,z-o*.10),Vector3.RIGHT,Vector3(0,0,o),Vector2(long,.24))
-		for r: Array in [[west+.3,east]] if side==0 else [[west+.3,31.2],[45.2,east]]:
+		for r: Array in brims(side,west,east):
 			if r[1]-r[0]<.3: continue
 			var lo := Vector2(z+o*.14,6.86)
 			var hi := Vector2(z+o*1.35,7.62)
