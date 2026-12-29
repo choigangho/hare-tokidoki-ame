@@ -11,7 +11,8 @@ const DEEP := .37        # 유리에서 보 밑면까지
 const STEP_ := .925
 const SHEEN := .34       # 바닥이 비치는 세기. 0이면 비치지 않는다(2026-12-29 22:53 사용자: 살짝만, 젖은 느낌은 말고)
 const LIFT := .46
-const RISERS := [-20.6,-5.8,13.6,31.2,46.0]      # 지붕 높이가 바뀌는 자리
+const RISERS := [-20.6,-5.8,13.6,31.2,46.0,61.4,76.2,90.6]      # 지붕 높이가 바뀌는 자리. 57 너머는 촬영용으로 늘린 거리(--longer)에서만 쓴다
+var steps_ := []
 const FLAGS_ := [["in",-17.6],["mid",3.4],["alley",24.4],["far",44.4]]
 
 # 낮은 집과 골목 위의 덧지붕: 서쪽 끝, 동쪽 끝, 쪽, 뒤 끝의 높이. 원본 거리 사진대로 두 가지다.
@@ -61,6 +62,7 @@ func build(owner_in: Control,west: float,east: float,north: Array,south: Array) 
 	lanes = town.lanes
 	west_ = west
 	east_ = east
+	steps_ = RISERS.filter(func(r: float) -> bool: return r<east-2.)
 	eaves("vault",west,east)
 	posts_ = 0
 	for side in 2:
@@ -72,7 +74,7 @@ func build(owner_in: Control,west: float,east: float,north: Array,south: Array) 
 		if k[3]>0.: arch(k[0],k[1],k[2],k[3])
 		else: lean_to(k[0],k[1],k[2])
 	var from := west
-	for r: float in RISERS+[east]:
+	for r: float in steps_+[east]:
 		skylight(from,r)
 		if r<east: riser(r)
 		from = r
@@ -208,7 +210,7 @@ func cone(title: String,p: Vector3,r0: float,r1: float,high: float) -> void:
 # 용마루를 따라 달리는 것: 전선 받침, 종 모양 등, 확성기, 시계
 func fittings(west: float,east: float) -> void:
 	var from := west
-	for r: float in RISERS+[east]:
+	for r: float in steps_+[east]:
 		var y := slope(0.)+lift((from+r)*.5)-.54
 		for z: float in [-.09,.09]: rod(Vector3(from,y,MID+z),Vector3(r,y,MID+z),.032,"mo_foot")
 		for k: Array in [[-.03,.05],[.04,.04]]: rod(Vector3(from,y+k[1],MID+k[0]),Vector3(r,y+k[1]-.01,MID+k[0]),.026,"mo_foot")
@@ -351,7 +353,7 @@ func above(west: float,east: float) -> void:
 			rod(Vector3(x,7.6,z-o*.34),Vector3(x,7.77,z-o*.34),.05,"mo_steel")
 			x += 1.85
 	var from := west
-	for r: float in RISERS+[east]:
+	for r: float in steps_+[east]:
 		var y := slope(0.)+lift((from+r)*.5)+.07
 		rod(Vector3(from,y,MID),Vector3(r,y,MID),.12,"mo_steel")      # 용마루 덮개
 		var x := from+.12

@@ -60,6 +60,27 @@ def draw():
     c.rect(0, 29, 118, .8, "s2"); c.save("ar_outer", .5)
     pave()
     banners()
+    far()
+
+
+def far():
+    """촬영용으로 늘린 거리(Longer.gd)의 끝에 세우는 한 장. 지붕이 끝난 뒤 트인 저녁 거리: 밝은 노을 하늘, 양옆의 집, 전봇대와 전선, 불 켜진 창"""
+    w, h = 384, 288; c = Canvas(w, h, "o5", 7830, 3); d = c.d
+    for y in range(h): c.rect(0, y, w, 1, ["s6", "o5", "o5", "s6"][min(3, y * 4 // h)], int(96 + 50 * y / h))
+    for _ in range(26): x, y = d.uniform(-40, w), d.uniform(10, 150); c.rect(x, y, d.uniform(30, 110), d.uniform(1.5, 5), d.choice(["s5", "w6", "b5"]), 70)      # 구름
+    c.rect(0, 236, w, 52, "s4", 26); [c.rect(0, y, w, .7, "s3", 20) for y in np.arange(240, 288, 7)]
+    for side in (0, 1):
+        x, top = 0., 60.
+        while x < 150:
+            g = d.uniform(26, 40); t = top + d.uniform(-12, 14); q = x if side == 0 else w - x - g; k = d.choice(["w4", "w3", "s3", "w4"])
+            c.rect(q, t, g, 244 - t, k, 30); c.rect(q - 2, t - 3, g + 4, 3.4, "w2", 20)
+            for wy in np.arange(t + 12, 206, 26):
+                for wx in (q + g * .16, q + g * .58): c.rect(wx, wy, g * .26, 13, d.choice(["o5", "w2", "o5", "s2"]), d.choice([150, 30, 170]))
+            c.rect(q + 2, 212, g - 4, 26, "o5", 165); c.rect(q, 208, g, 4, d.choice(["r2", "t3", "w5"]), 40)
+            x += g; top += 27
+    for x in (132, 250): c.rect(x, 74, 2.4, 166, "w2", 10); c.rect(x - 11, 84, 24, 1.8, "w2", 10); c.rect(x - 8, 92, 18, 1.4, "w2", 10)
+    for y in (84, 90, 97): c.line(0, y - 26, 132, y, "w2", None, .7); c.line(132, y, 250, y + 1, "w2", None, .7); c.line(250, y, w, y - 24, "w2", None, .7)
+    c.save("ar_far", .5)
 
 
 def pave():

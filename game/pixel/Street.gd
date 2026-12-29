@@ -131,6 +131,7 @@ func _ready() -> void:
 		for mat: ShaderMaterial in skins.values()+threads+extra:
 			mat.set_shader_parameter("reach",1300.)
 	open_shops()
+	if longer: longer.build(self)
 	crowd()
 	var show := TextureRect.new()
 	show.texture = world.get_texture()
@@ -387,6 +388,7 @@ const POSTS_S := [-28.4,-20.3,-16.7,-11.5,-4.5,.3,8.8,14.8,20.3,25.3,27.3,31.1,3
 # 갈아 끼우는 지붕: RoofSato(오노미치 사진의 세모지붕), RoofHyogo(한 디자인으로 끝까지), RoofTaka(구간마다 다른 다카마쓰 지붕), RoofTown(원본 거리), Canopy(널 천장과 은방울등). --roof=이름 으로 견주어 본다
 const ROOF := "RoofSato"
 var canopy: RefCounted
+var longer: RefCounted = load("res://pixel/Longer.gd").new() if "--longer" in OS.get_cmdline_user_args() else null      # 촬영용으로 늘린 거리
 func roof() -> void:
 	var kind := ROOF
 	for a in OS.get_cmdline_user_args():
@@ -400,8 +402,9 @@ func roof() -> void:
 	for x: float in POSTS_S:
 		if not own: crate("post","post",Vector3(x,0,SOUTH-.3),.22,0.,false,Vector2(.22,6.9))
 		solid.append(Rect2(x-.3,SOUTH-.7,.6,.8))
-	canopy.build(self,WEST,EAST,POSTS_N,POSTS_S)
+	canopy.build(self,WEST,longer.END if longer else EAST,POSTS_N+(longer.POSTS if longer else []),POSTS_S+(longer.POSTS if longer else []))
 	if own: canopy.mouth()
+	if longer: longer.pave(self)
 	if canopy.has_method("banner"): return      # 시장 표시를 현수막으로 거는 지붕
 	# 가운데 매단 안내판과 시계
 	crate("sign_hang","metal",Vector3(-17.6,4.55,.4),.18,-PI*.5,true)
@@ -432,7 +435,7 @@ func west_end() -> void:
 		face("rooftile",Vector3(-28.9,10.7,NORTH+.3),Vector3.RIGHT,Vector3(0,.5,-1).normalized(),Vector2(9,5))
 		face("metal",Vector3(-28.9,10.72,NORTH-8.3),Vector3.BACK,Vector3.DOWN,Vector2(8.6,.3))
 		front("wall",-28.6,10.5,NORTH-.02,-1.,Vector2(8,3.5))
-	shade(-20.6,EAST,NORTH-.02)
+	shade(-20.6,longer.END if longer else EAST,NORTH-.02)
 	# 남쪽 모퉁이의 콘크리트 집
 	front("s_concrete",-36.6,HIGH,SOUTH+.6,1.)
 	face("s_concrete_side",Vector3(-36.6,HIGH,SOUTH+.6),Vector3.BACK,Vector3.DOWN,Vector2(8,HIGH))
@@ -447,7 +450,7 @@ func west_end() -> void:
 	loose("plant2",Vector3(-37.,0,SOUTH+1.5))
 	loose("bike_r",Vector3(-37.2,0,SOUTH+4.),false).rotation.y = -PI*.5
 	face("metal",Vector3(-36.8,7.2,SOUTH+.5),Vector3.RIGHT,Vector3.DOWN,Vector2(6.8,.3))
-	shade(-29.2,EAST,SOUTH+.02)
+	shade(-29.2,longer.END if longer else EAST,SOUTH+.02)
 	lamp(Vector3(-32.4,2.4,SOUTH-.5),"ffb458",.8,5.5,true)
 	# 뒤 산비탈
 	for k in (0 if village else 3):
