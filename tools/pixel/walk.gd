@@ -34,10 +34,24 @@ func path(town: Control,shop: Node3D,title: String) -> int:
 	shop.gap = gap
 	return bad
 
+# 마을 뼈대의 길(village.json 의 routes). 이름을 주지 않으면 모두
+func hills(town: Control) -> int:
+	var ways: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://pixel/village.json")).routes
+	var list := []
+	for title: String in ways:
+		if Array(OS.get_cmdline_user_args()).any(func(a: String) -> bool: return a in ways) and title not in OS.get_cmdline_user_args():
+			continue
+		for turned: bool in [false,true]:
+			var way: Array = ways[title].duplicate()
+			if turned:
+				way.reverse()
+			list.append([way[0][2]]+way.map(func(p: Array) -> Vector2: return Vector2(p[0],p[1])))
+	return await alleys(town,list,true)
+
 # 골목, 육교, 마당(Lanes.gd 의 ROUTES)
-func alleys(town: Control) -> int:
+func alleys(town: Control,list: Array,quiet := false) -> int:
 	var bad := 0
-	for route: Array in town.lanes.ROUTES:
+	for route: Array in list:
 		town.eye.position = Vector3(route[1].x,1.6+route[0],route[1].y)
 		for to: Vector2 in route.slice(2):
 			var n := 0
@@ -54,6 +68,8 @@ func alleys(town: Control) -> int:
 				n += 1
 			key(false)
 			bad += int(stuck>=90)
+			if quiet and stuck<90:
+				continue
 			print("%s 골목 (%.1f, %.1f) 까지  %.2f %.2f %.2f"%["BAD" if stuck>=90 else "ok ",to.x,to.y,town.eye.position.x,town.eye.position.y,town.eye.position.z])
 	return bad
 
@@ -66,7 +82,12 @@ func _init() -> void:
 		if title.begins_with("--"):
 			continue
 		if title=="lanes":
-			bad += await alleys(town)
+			bad += await alleys(town,town.lanes.ROUTES)
+			continue
+		if title=="village":
+			bad += await hills(town)
+			continue
+		if title in ["up","west","east","sea"]:      # village 뒤에 붙여 그 길만
 			continue
 		var shop = town.shop_of(title)
 		var way: Array = shop.get_script().get_script_constant_map().get("WALK",[]) if shop else []

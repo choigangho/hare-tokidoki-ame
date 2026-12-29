@@ -22,6 +22,9 @@ uniform float mine = 0.;
 // 1이면 도트 그림은 그대로 두고 빛만 매끄럽게(고운 화면), 0이면 빛과 안개도 점으로 끊는다.
 uniform float fine = 1.;
 uniform float shine = 1.0;
+// 저녁 공기가 다 끼는 거리(m)와 하늘에서 오는 바탕빛의 배율. 상점가 밖의 마을은 둘 다 크다(Village.gd)
+uniform float reach = 60.;
+uniform float open_sky = 1.;
 uniform float blink = 0.;
 varying vec3 at;
 varying vec3 across;
@@ -98,11 +101,11 @@ void fragment() {
 	float g = textureGrad(glow, uv, gx, gy).r;
 	if (blink > 0.) g *= step(.12, fract(sin(floor(TIME * 11.) * 12.99) * 437.5)) * .75 + .25;
 	ALBEDO = c.rgb;
-	EMISSION = c.rgb * SHADE * (fold.w < -1.5 ? fold.z : 1.) + c.rgb * g * shine;
+	EMISSION = c.rgb * SHADE * open_sky * (fold.w < -1.5 ? fold.z : 1.) + c.rgb * g * shine;
 	// 스스로 빛나는 점은 둘레 등불을 덜 받는다. 안 그러면 그림이 하얗게 날아간다.
 	ALBEDO *= 1. - g * .8;
 	// 멀어질수록 노을빛 공기가 몇 단으로 끼운다.
-	float far = clamp((length(VERTEX) - 16.) / 60., 0., 1.);
+	float far = clamp((length(VERTEX) - 16.) / reach, 0., 1.);
 	far = mix(floor(far * 8. + grid4(FRAGCOORD.xy)) / 8., far, fine);
 	EMISSION += HAZE * far * (1. - g * .7);
 	// 김 서린 안쪽: 가까운 것은 어두운 그림자로, 깊은 곳은 불빛 밴 공기로 보인다.
