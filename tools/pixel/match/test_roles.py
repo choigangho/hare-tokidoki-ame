@@ -71,9 +71,10 @@ class RolesTest(unittest.TestCase):
         for a, b in zip(n, f):
             if b:
                 self.assertGreater(a["hd"][0], b["hd"][0])
-        # 77번 접촉 전후의 화면상 두 손 거리. 실제 충돌 깊이는 알 수 없다.
+        # 원본 77번에서 상대의 주먹이 나기의 가슴 앞면에 닿는다. 나기의 손은 그보다 아래에 있다.
+        # 화면상 가로 거리만 본다. 9픽셀은 목 중심에서 가슴 앞면과 주먹 두께까지다.
         first = next(frame for frame, a, b in zip(t["source"], n, f)
-                     if b and np.linalg.norm(np.subtract(a["hR"], b["hL"])) < 2)
+                     if b and a["nk"][0] - b["hR"][0] < 9)
         self.assertLessEqual(abs(first - 77), 1)
         t["f"][t["source"].index(77)] = []
         with self.assertRaises(ValueError):
