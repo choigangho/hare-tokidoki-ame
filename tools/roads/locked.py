@@ -37,6 +37,34 @@ STRAIGHT_NORTH = [
 ]
 
 
+# N095 to N071. Stone foot, north paving seam, and low wall foot.
+# Keep the longitudinal stations and the levels from gym_lane.py.
+GYM_SECTIONS = [
+    (248.8551, 183.5984, 249.0069, 183.2496, 249.5592, 181.9806),
+    (250.4956, 184.3134, 250.6578, 183.9406, 251.2002, 182.6941),
+    (252.1294, 185.0205, 252.2955, 184.6388, 252.8351, 183.3988),
+    (253.9097, 185.7857, 254.0712, 185.4147, 254.6117, 184.1726),
+    (255.6806, 186.5597, 255.8341, 186.2069, 256.3746, 184.9651),
+    (257.6999, 187.4413, 257.8426, 187.1133, 258.389, 185.8578),
+    (259.7127, 188.3279, 259.8486, 188.0155, 260.3971, 186.7553),
+    (261.7157, 189.224, 261.8466, 188.923, 262.4021, 187.6467),
+    (263.724, 190.1308, 263.8676, 189.8008, 264.419, 188.5337),
+    (265.7416, 191.0164, 265.891, 190.6731, 266.4402, 189.4111),
+    (267.8597, 191.9076, 267.9985, 191.5888, 268.5518, 190.3174),
+    (269.5377, 192.5633, 269.6789, 192.239, 270.2406, 190.9482),
+]
+
+# N071 rising towards the gate. Include the actual tread only.
+GYM_STAIRS = [
+    (269.8189, 192.2865, 270.4484, 191.0043, 23.3518),
+    (270.1745, 192.4429, 270.78, 191.1493, 23.5157),
+    (270.5384, 192.5964, 271.1222, 191.2945, 23.6769),
+    (270.8921, 192.754, 271.4663, 191.443, 23.8372),
+    (271.2107, 192.8775, 271.7887, 191.5878, 23.9851),
+    (271.6207, 193.0553, 272.1604, 191.7332, 24.14),
+]
+
+
 def fixed(g):
     path=ROOT/'game/world/districts/east'
     tile=(path/'TilePath.gd').read_text()
@@ -137,17 +165,31 @@ def fixed(g):
         n=np.gradient(pts[:,:2],axis=0)
         n=np.stack([-n[:,1],n[:,0]],1)/np.linalg.norm(n,axis=1)[:,None]
         return [[*p,*(p[:2]+l*v),*(p[:2]-r*v),0,0] for p,v in zip(pts,n)]
-    gymrows=strip(gym,1.22,1.02)
-    add('north-ramp',[*ramp[:-1],gymrows[0]],'비탈','NorthSteps.json + gym_lane.py')
-    g.edges[-1]['flush_start']=True
-    add('gym',gymrows[:-1],'골목','gym_lane.py')
+    gymrows=[]
+    gutter=[]
+    for p,edges in zip(gym[:-1],GYM_SECTIONS,strict=True):
+        a,mid,b=np.array(edges).reshape(3,2)
+        gymrows.append([*p,*a,*b,0,1])
+        gutter.append([round(float(np.linalg.norm(mid-a)/np.linalg.norm(b-a)),5)])
+    add('north-ramp',[*ramp[:-1],gymrows[0]],'비탈','NorthSteps.json + N095 mouth')
+    g.edges[-1].update(flush_start=True,flush_end=True)
+    add('gym',gymrows,'골목','field: N095/087/082/076/071 / stone, tile, lower foot in shade estimated')
+    g.edges[-1].update(estimated=True,flush_start=True,flush_end=True,
+                       bank_cuts=gutter,bank_shades=[.48,.64])
+    # The strip at the north wall ends at the first nose. The two
+    # sides converge differently. Do not extend the treads into it.
+    foot=gymrows[-1]
+    final=[*gym[-1],271.838,193.167,272.414,191.847,0,1]
+    six=[pair([lx,ly],[rx,ry],z,1) for lx,ly,rx,ry,z in GYM_STAIRS]
+    for row in six:row[8]=1
+    add('gym-steps',[foot,*six,final],'계단','field: N071/076/082/069/066 / six noses, vertical datum assumed')
+    g.edges[-1].update(estimated=True,flush_start=True,flush_end=True)
     def climb_rows(a,b,count):
         return [a,*[[*p,1,0] for p in np.linspace(a[:7],b[:7],count+2)[1:-1]],b]
     def flight(a,b,count):
         rows=climb_rows(a,b,count)
         for i,p in enumerate(rows[1:-1]):p[2]=a[2]+(i+1)*(b[2]-a[2])/count
         return rows
-    add('gym-steps',flight(*gymrows[-2:],6),'계단','gym_lane.py')
     top=np.array([276.0826,190.6436])
     up=np.array([-.3481,.9375])
     front=strip([[*(top-8.64*up),18.85],[*top,24.1]],1.95,2.85)

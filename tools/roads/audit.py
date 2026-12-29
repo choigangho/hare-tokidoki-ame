@@ -106,7 +106,8 @@ def check_photo_steps(by):
     # line through the blind spot to combine the two pieces.
     assert len({(o['edge'],o['view'],o['row'],o['upper_px']) for o in supplements})==len(supplements)
     assert all(k in ids for k in [('school-pass',10),('north-right',4),('north-right',5)])
-    for key,count in [('north-steps',17),('north-left',7)]:
+    check_gym(by,campus)
+    for key,count in [('north-steps',17),('north-left',7),('gym-steps',6)]:
         assert all((key,i) in ids for i in range(1,count+1))
     for key,view,first,end in [('N271:side','N271_h135_p-25',2,6),
                                ('LN081','N271_h045_p-25',94,99),
@@ -147,7 +148,8 @@ def check_photo_steps(by):
             for j,field in ((3,'next_left_m'),(5,'next_right_m')):
                 close(field,np.linalg.norm(r[i+1,j:j+2]-r[i,j:j+2]))
             close('rise_to_next_m',abs(top[i+1]-top[i]))
-        camera=campus.get(('pass' if key=='school-pass' else 'north',o['view']))
+        region={'school-pass':'pass','gym-steps':'gym-steps'}.get(key,'north')
+        camera=campus.get((region,o['view']))
         if camera:
             eye=camera[:3]
             bearing,pitch=camera[3:5]
@@ -168,6 +170,8 @@ def check_photo_steps(by):
                 projected=photo_pixels(xyz,eye,bearing,pitch,roll=camera[5])
                 err=sh.distance(sh.points(p),sh.LineString(projected))
                 limit=14 if key=='school-pass' else 11
+                if key=='gym-steps':
+                    limit=17 if o['view'].startswith('N069') else 5
                 assert max(err)<limit,(key,i,o['view'],name,err)
                 if (key=='north-steps' and name=='upper_px') or o['view'].startswith('N129'):
                     assert np.median(err)<4.5,(key,i,o['view'],name,err)
@@ -223,6 +227,45 @@ def check_photo_steps(by):
                 # middle rail. Check the full trace as well as its median.
                 assert np.median(abs(error))<4,(key,i,name,error)
             assert max(abs(error))<tolerance,(key,i,name,error)
+
+
+def check_gym(by,campus):
+    import csv
+    from photo_return import errors
+    lane,steps=by['gym'],by['gym-steps']
+    assert lane['rows'][0]==by['north-ramp']['rows'][-1]
+    assert lane['rows'][-1]==steps['rows'][0]
+    bank=np.array(lane['rows'])
+    a,b=bank[:,3:5],bank[:,5:7]
+    mid=a+np.array(lane['bank_cuts'])*(b-a)
+    assert np.all((np.linalg.norm(mid-b,axis=1)>1.31)&(np.linalg.norm(mid-b,axis=1)<1.44))
+    front=np.array(steps['rows'][1:7])
+    assert np.max(abs(np.linalg.norm(front[:,3:5]-front[:,5:7],axis=1)-1.42))<.02
+    assert front[-1,2]==24.14 and steps['rows'][0][2]==23.2
+    # Sample the same XYZ segments at short intervals so the near
+    # clip doesn't hide an entire two-metre length of the road.
+    curves=[]
+    for edge in (a,mid,b):
+        xyz=np.c_[edge,bank[:,2]]
+        curves.append(np.concatenate([np.linspace(p,q,32,endpoint=False)
+                                      for p,q in zip(xyz,xyz[1:])]+[xyz[-1:]]))
+    with Path(__file__).with_name('gym_banks.csv').open(encoding='utf8') as f:
+        samples=list(csv.DictReader(f))
+    checks=[]
+    count=0
+    assert len({o['view'] for o in samples})==len(samples)==15
+    for o in samples:
+        pixels=np.array([[list(map(float,v.split())) for v in o[k].split('|')]
+                         for k in ('north_px','seam_px','south_px')])
+        assert np.all((pixels>=0)&(pixels<640)) and np.all(np.ptp(pixels[:,:,1],axis=0)==0)
+        count+=pixels.shape[0]*pixels.shape[1]
+        if o['view']=='N069_h225_p-25':continue  # Stairs occlude the near section.
+        marks=np.c_[pixels[0,:,1],pixels[:,:,0].T]
+        delta=errors(curves,np.array(campus['gym',o['view']]),marks,photo_pixels)
+        checks.extend(abs(delta[np.isfinite(delta)]))
+    assert len(checks)>215 and max(checks)<15 and np.median(checks)<3
+    print('gym banks matched / partial or outside / median px',
+          len(checks),count-len(checks),round(float(np.median(checks)),2))
 
 
 def trace_segments(by,path):
@@ -5482,7 +5525,9 @@ def check_map_edges(data,cache=None):
         ('N114',91.30,164.89,97.99,168.45,10.12),
         ('LN036',126,183,140,202,23.3),
         ('N098',170,188,174,193,4.8),
-        ('gym',246,184,269,194,24.3),
+        # The two parallel 2221 edges are displaced together north
+        # of the N095–071 lane (see SURVEY.md and gym_banks.csv).
+        ('gym',246.58,184.57,270.72,194.51,26.10),
         ('N012',284.96,269.15,287.70,272.98,4.65),
         ('LN112',313,169,318,180,10.0),
         ('F117',496,241,505,247,17.7),

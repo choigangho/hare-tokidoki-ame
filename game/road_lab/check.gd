@@ -1147,6 +1147,7 @@ func run() -> void:
 			["-w958107797-west","-bay-back","-LN000","LN046"],
 			["w958107797-1","w958107797-west"],["-LN046","LN081","R39"],
 			["LN011:ridge","ridge-link","LN127","R33e","R39"],
+			["north-ramp","gym","gym-steps","-court"],
 			["R33w","R33e","N271:side"],["-N271:side","-LN081"],["-N271:side","R39"],
 			["LN081","-R33e","-R33w"],["R33w","-LN127","-ridge-link","LN011:0"],
 			["LN141","LN075","-LN082"],["LN140","LN075","LN105"],["LN140","-LN141"],
