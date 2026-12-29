@@ -126,6 +126,7 @@ func _ready() -> void:
 		rain()
 	if village:
 		village.build(self)
+	load("res://pixel/Plaza.gd").new().build(self)      # 어귀 바깥의 쉼터와 동상
 	pack()
 	if "--clear" in OS.get_cmdline_user_args():      # 하늘에서 내려다보는 그림
 		for mat: ShaderMaterial in skins.values()+threads+extra:
@@ -432,20 +433,9 @@ func west_end() -> void:
 		face("metal",Vector3(-28.9,10.72,NORTH-8.3),Vector3.BACK,Vector3.DOWN,Vector2(8.6,.3))
 		front("wall",-28.6,10.5,NORTH-.02,-1.,Vector2(8,3.5))
 	shade(-20.6,EAST,NORTH-.02)
-	# 남쪽 모퉁이의 콘크리트 집
-	front("s_concrete",-36.6,HIGH,SOUTH+.6,1.)
-	face("s_concrete_side",Vector3(-36.6,HIGH,SOUTH+.6),Vector3.BACK,Vector3.DOWN,Vector2(8,HIGH))
-	# 모퉁이 여관 네온과 벽에 붙은 것들
-	crate("sign_v_hotel","metal",Vector3(-37.1,2.1,SOUTH+.75),.2,PI*.5,true)
-	for out: float in [-.8,.7]:
-		lamp(Vector3(-37.1+out,4.6,SOUTH+.9),"4effc8",1.1,6.)
 	if not corner:
 		crate("sign_v_game","metal",Vector3(-29.1,5.9,NORTH-1.1),.2,PI*.5,true)
 		lamp(Vector3(-30.,7.4,NORTH-1.1),"58b8ff",1.,6.)
-	crate("aircon","metal",Vector3(-36.8,.12,SOUTH+2.6),.36,-PI*.5)
-	loose("plant2",Vector3(-37.,0,SOUTH+1.5))
-	loose("bike_r",Vector3(-37.2,0,SOUTH+4.),false).rotation.y = -PI*.5
-	face("metal",Vector3(-36.8,7.2,SOUTH+.5),Vector3.RIGHT,Vector3.DOWN,Vector2(6.8,.3))
 	shade(-29.2,EAST,SOUTH+.02)
 	lamp(Vector3(-32.4,2.4,SOUTH-.5),"ffb458",.8,5.5,true)
 	# 뒤 산비탈
