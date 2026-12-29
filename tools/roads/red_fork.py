@@ -122,8 +122,10 @@ def fit(g,nodes):
     approach=[r for r in west['rows'] if r[0]<92.0]
     for r in approach:
         if r[0]>84:
-            r[2]=round(np.interp(r[0],[84,86,88,90,91.5,92.515],
-                                  [31.39,31.16,30.78,30.19,29.75,29.60]),3)
+            # The N300 to N294 return continues downhill. The old
+            # wall profile gave N294 just 48 cm of eye clearance.
+            r[2]=round(np.interp(r[0],[84,85.21,87.6,89.66,91.5,92.515],
+                                  [30.249,30.21,30.05,29.85,29.69,29.60]),3)
     # The bed projects into the pavement before the turn. The fence
     # opposite it approaches the cone on N288 h270.
     for r in approach:

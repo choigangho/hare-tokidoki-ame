@@ -327,19 +327,19 @@ func make_road(e: Dictionary) -> void:
 			left = low
 			right = high
 			value = 0.69 if i%2 else 0.63
-		if e.has("bank_cuts"):
+		if e.has("bank_cuts") and i<e.bank_cuts.size():
 			# The flat entrance aprons and drains are part of the same
 			# floor. Split the surface without stacking extra collision.
 			var near_bank := l
 			var far_bank := left
-			var colors := [.42,.64] if e.bank_cuts[i].size()==2 else [.52,.42,.64,.42]
-			for k in colors.size():
+			var colors: Array = e.get("bank_shades",[.42,.64,.42] if e.bank_cuts[i].size()==2 else [.52,.42,.64,.42,.52])
+			for k in e.bank_cuts[i].size():
 				var next_a := l.lerp(r,e.bank_cuts[i-1][k])
 				var next_b := left.lerp(right,e.bank_cuts[i][k])
 				quad(near_bank,next_a,next_b,far_bank,colors[k])
 				near_bank = next_a
 				far_bank = next_b
-			quad(near_bank,r,right,far_bank,.52 if colors.size()==4 else .42)
+			quad(near_bank,r,right,far_bank,colors[-1])
 		else:
 			quad(l,r,right,left,value)
 		if split:

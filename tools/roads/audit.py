@@ -41,13 +41,18 @@ def check_photo_steps(by):
         observations=list(csv.DictReader(f))
     ids={(o['edge'],int(o['row'])) for o in observations}
     assert len(ids)==len(observations)
-    print('stair upper traces / toes / single toe samples / no photo log',
+    from photo_status import ledger
+    status=list(ledger(by.values()))
+    assert len(status)==sum(e['steps'] for e in by.values())
+    print('occluded / unlogged steps',
+          sum(row[2]=='가림' for row in status),sum(row[2]=='미기록' for row in status))
+    print('stair upper traces / toes / single toe samples / no individual trace',
           len(ids),sum(bool(o['lower_px']) for o in observations),
           sum(bool(o['lower_px']) and '|' not in o['lower_px'] for o in observations),
           int(sum(e['steps'] for e in by.values()))-len(ids))
-    poses={'N276_h090_p-25':((64.38,81.16,33.05),-43.5,-25,6),
-           'N276_h135_p-25':((64.38,81.16,33.05),1.5,-25,11),
-           'N281_h180_p-25':((65.6918,79.232,32.6889),342.3402,-25,14),
+    poses={'N276_h090_p-25':((65.14047,81.16135,33.05),-49.3042,-25,6),
+           'N276_h135_p-25':((65.14047,81.16135,33.05),-4.3042,-25,11),
+           'N281_h180_p-25':((66.9687,79.5087,32.6889),332.2462,-25.2136,14),
            'N171_h000_p-25':((126.49,134.8,42.572),334,-27.5709,9),
            'N167_h045_p-25':((124.7051,137.2307,43.1126),-24.0956,-24.3323,8),
            'N167_h180_p-25':((124.7051,137.2307,43.1126),110.9044,-26.7184,10),
@@ -116,7 +121,7 @@ def check_photo_steps(by):
             if not o[name]:continue
             p=np.array([list(map(float,v.split())) for v in o[name].split('|')])
             assert (name!='upper_px' or len(p)>=3) and p.shape[1]==2 and np.all((p>=0)&(p<640))
-            roll={'N240_h270_p-25':-1.97014, 'N249_h045_p-25':3.15552,
+            roll={'N281_h180_p-25':2.0547,'N240_h270_p-25':-1.97014, 'N249_h045_p-25':3.15552,
                   'N249_h000_p-25':.37367,'N046_h225_p+00':-.81359,'N046_h270_p+00':-.54365}.get(o['view'],0)
             if edge.get('nose_cuts',{}).get(str(i)):
                 trace=lip_points(edge,i)
@@ -215,6 +220,34 @@ def trace_rim(by,node,side,start,finish):
         return
 
 
+def check_sheet_seams(by):
+    import csv
+    with Path(__file__).with_name('photo_edges.csv').open(encoding='utf8') as f:
+        poses={r['view']:r for r in csv.DictReader(f)}
+    with Path(__file__).with_name('photo_seams.csv').open(encoding='utf8') as f:
+        observations=list(csv.DictReader(f))
+    errors=[]
+    for t in observations:
+        e=by[t['edge']]
+        cuts=np.array(e['bank_cuts'])
+        assert np.all((cuts>0)&(cuts<1)) and np.all(cuts[:,1]-cuts[:,0]>.28)
+        assert not any(r[7] for r in e['rows'][:len(cuts)])
+        pose=poses[t['view']]
+        x,y,z,yaw,pitch=[float(pose[a]) for a in ('eye_x','eye_y','eye_z','bearing','pitch')]
+        r=np.array(e['rows'][:len(cuts)])
+        fraction=cuts[:,('left','right').index(t['bank'])]
+        xy=r[:,3:5]+fraction[:,None]*(r[:,5:7]-r[:,3:5])
+        ahead=(xy-[x,y])@[np.sin(np.radians(yaw)),np.cos(np.radians(yaw))]
+        line=sh.LineString(photo_pixels(np.c_[xy,r[:,2]][ahead>.05],
+                                        [x,y,z],yaw,pitch,roll=ROAD_ROLL.get(t['view'],0)))
+        pixels=np.array([list(map(float,v.split())) for v in t['pixels'].split('|')])
+        assert len(pixels)>=3 and np.all((pixels>=0)&(pixels<640)) and t['note']
+        err=sh.distance(sh.points(pixels),line)
+        errors.append(np.median(err))
+        assert max(err)<20 and np.median(err)<9,(t["view"],err)
+    print('N281–300 drain traces / median px',len(errors),round(np.median(errors),2))
+
+
 def check_candidates(by):
     """These are short visible traces, not independently measured risers."""
     import csv
@@ -233,6 +266,11 @@ def check_candidates(by):
             assert float(obs['plane_span_m'])>0
     assert {i for e,_,i in seen if e=='LN011:ridge'}==set(range(1,12))
     print('unassigned traces, excluded from step count',len(seen))
+
+
+# Panorama leveling from repeated corners in the N281–N300 pair fits.
+ROAD_ROLL={'N281_h000_p-25':-2.0471,'N281_h180_p-25':2.0547,
+           'N299_h180_p-25':1.1844,'N299_h000_p-25':-1.1804,'N300_h135_p-25':2.6846}
 
 
 def check_photo_edges(by):
@@ -264,7 +302,16 @@ def check_photo_edges(by):
                     if dist[k+m]<.1:
                         t=(.1-dist[k])/(dist[k+1]-dist[k])
                         line[m]=line[0]+t*(line[1]-line[0])
-                banks[side].append(sh.LineString(photo_pixels(line,eye,yaw,pitch)))
+                banks[side].append(sh.LineString(photo_pixels(line,eye,yaw,pitch,roll=ROAD_ROLL.get(o["view"],0))))
+        if o['view'] in ('N276_h045_p-25','N276_h090_p-25'):
+            # At the open stair the asphalt ends at the exposed toe,
+            # not at a straight segment spanning the junction mouth.
+            edge=by['LN011:1']
+            xy=np.asarray(lip_points(edge,len(edge['rows'])-2))
+            a,b=edge['side_heights'][-2]
+            axis=xy[-1]-xy[0]
+            z=a+(b-a)*((xy-xy[0])@axis)/(axis@axis)
+            banks[1].append(sh.LineString(photo_pixels(np.c_[xy,z],eye,yaw,pitch)))
         assert o['note']
         for lines,field in zip(banks,('left_px','right_px')):
             pixels=np.array([list(map(float,v.split())) for v in o[field].split('|')])
@@ -1167,20 +1214,22 @@ def check_forest(by):
     z=stair['rows'][-2][2]+lips[-1]
     assert .13<z-a<.17 and 0<z-b<.04
     assert len(by['join12']['rows'])==2 and by['join12']['shared_end']
-    # Same eye as the stair. At photo bearing 270 the stone toe and
-    # drain can be read separately until the scooter hides the left edge.
+    # The rusted fence at h045/h090 leads to road32:1.
+    # Check both views and the opposing white fence in check_photo_edges.
     turn=np.asarray(by['road32:1']['rows'])
     guide=sh.LineString(turn[:,:2])
-    for col,marks in [(3,[315,292,270,247]),(5,[385,383,390,405])]:
+    for col in (3,5):
         bank=turn[1:-1,col:col+2]
         assert guide.distance(sh.LineString(bank))>.30
-        uv=photo_pixels(turn[1:27,[col,col+1,2]],(64.38,81.16,33.05),271.5)
-        assert np.all(np.diff(uv[:,1])<0)
-        assert max(abs(np.interp([350,400,450,500],uv[::-1,1],uv[::-1,0])-marks))<6
+    assert np.allclose(turn[1,3:7],np.ravel(by['road32:1']['junction'][:2]))
     travel=np.diff(turn[:-1,:2],axis=0)
     assert max(abs(np.diff(np.unwrap(np.arctan2(travel[:,1],travel[:,0])))))<np.radians(15)
     assert max(ramp_grades(turn[1:-1]))<.20
     assert by['road32:0']['rows'][0][:3]==by['road33']['rows'][0][:3]
+    # The short join at the sheet metal used to lose 17 cm in 19 cm.
+    for entry in (by['road32:0']['rows'][:2],by['road33']['rows'][:10]):
+        dh=np.diff(np.asarray(entry)[:,2])
+        assert np.all(dh*dh[0]>0) and max(ramp_grades(entry))<.25
     spur=np.array(by['road31']['rows'][1:])
     width=np.linalg.norm(spur[:,3:5]-spur[:,5:7],axis=1)
     assert .60<width.min()<.65 and .89<width.max()<.95
@@ -3322,6 +3371,7 @@ def check(d):
     check_slope(by_id)
     check_candidates(by_id)
     check_photo_edges(by_id)
+    check_sheet_seams(by_id)
     check_bank_views(by_id)
     check_arcade_walk(by_id)
     check_market_bridge(by_id)
@@ -3849,7 +3899,15 @@ def check(d):
     assert path.geom_type=='Polygon' and not path.interiors
     assert abs(sum(sh.area(woods))-path.area)<1e-6
     port=np.array(by_id['LN011:1']['rows'])[-16:-1]
-    assert port[:,7].sum()==15 and port[-1,6]-port[-1,4]>.7
+    # Depth difference across the lowest sill in the calibrated
+    # N276 view, independent of the frame's absolute north.
+    axis=np.radians(-4.3042)
+    # The east tip turns back. Measure the full footprint and
+    # require the return, not just the chord between the two ends.
+    edge=by_id['LN011:1']
+    depth=np.array(lip_points(edge,len(edge['rows'])-2))@[np.sin(axis),np.cos(axis)]
+    assert port[:,7].sum()==15 and np.ptp(depth)>.8
+    assert depth[0]-depth[1]>.06 and depth[-1]-depth[0]>.75
     approach=by_id['road15:school']
     bend=by_id['road15:3']
     assert 'road15:1' not in by_id and 'road15:2' not in by_id
