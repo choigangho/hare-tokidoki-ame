@@ -116,31 +116,96 @@ def doorstep():
     return rows
 
 
-def pole_return(rows):
-    """N289 pole to the N271 stair. Keep the two sides of the lane distinct."""
-    from scipy.interpolate import CubicSpline, PchipInterpolator
+def _fence():
+    # Six opposing N288/291/292 bearings and four overlapping views.
+    # East, stone toe, asphalt joint, fence toe, interpolated road level.
+    # The pale strip changes width abruptly where wood meets brick.
+    poles=np.array([
+        [95.30,72.169,71.767,71.314,29.534],
+        [95.60,72.171,71.762,71.324,29.476],
+        [96.00,72.192,71.694,71.345,29.398],
+        [96.30,72.198,71.695,71.360,29.342],
+        [96.60,72.221,71.705,71.375,29.277],
+        [96.90,72.240,71.710,71.401,29.218],
+        [97.20,72.255,71.720,71.406,29.163],
+        [97.50,72.227,71.723,71.395,29.112],
+        [97.80,72.235,71.719,71.404,29.068],
+        [98.00,72.246,71.715,71.416,29.039],
+        [98.30,72.259,71.713,71.428,28.996],
+        [98.60,72.297,71.804,71.498,28.952],
+        [98.90,72.306,71.791,71.484,28.909],
+        [99.20,72.315,71.785,71.476,28.865],
+        [99.46,72.337,71.788,71.465,28.829],
+        [99.54,72.344,71.889,71.463,28.821],
+        [99.80,72.371,71.900,71.454,28.815],
+        [100.0,72.400,71.922,71.478,28.810],
+        [100.3,72.433,71.952,71.541,28.802],
+        [100.6,72.469,71.973,71.602,28.795],
+        [100.9,72.516,72.003,71.668,28.787],
+        [101.2,72.586,72.031,71.737,28.779]])
+    rows=[s([x,a],[x,b],z) for x,a,_,b,z in poles]
+    cuts=[[round(float((a-c)/(a-b)),4)] for x,a,c,b,z in poles]
+    return rows,cuts
 
-    # The concrete toe cuts in on the wall side. The opposite strip
-    # narrows past the steel stair and widens towards the flower bed.
-    control=np.array([(17,0,0),(20,.13,.04),(23,.27,.02),(26,.27,.05),
-                      (30,.25,.17),(34,.26,.26),(38,.27,.28),(41,.18,.23),(43,0,0)])
-    idx=control[:,0].astype(int)
-    cuts=np.asarray(rows)
-    assert len(rows)==45 and np.allclose(cuts[43,3:5],[114.09,81.14])
-    mid=(cuts[:,3:5]+cuts[:,5:7])/2
-    dist=np.r_[0,np.cumsum(np.linalg.norm(np.diff(mid,axis=0),axis=1))]
-    left,right=cuts[idx,3:5],cuts[idx,5:7]
-    across=(right-left)/np.linalg.norm(right-left,axis=1)[:,None]
-    tangent=(cuts[17,3:7]-cuts[16,3:7])/(dist[17]-dist[16])
-    margins=np.c_[left+across*control[:,1:2],right-across*control[:,2:3]]
-    banks=CubicSpline(dist[idx],margins,bc_type=((1,tangent),'natural'))
-    # BayLane wall foot and both shared levels constrain the descent.
-    # Space the drop by distance, including the closely sampled bend.
-    grade=PchipInterpolator(dist[[17,23,29,37,43]],
-                            [cuts[17,2],30.06,29.99,29.76,cuts[43,2]])
-    for i in range(18,43):
-        a,b=banks(dist[i]).reshape(2,2)
-        rows[i]=s(a,b,grade(dist[i]))
+
+def _pole_return():
+    """Measured width perpendicular to the return. Tie back to the GSI stair."""
+    from scipy.interpolate import CubicSpline, PchipInterpolator
+    # Keep the red brick corner on the right. The patch and the toe
+    # of the pole are different landmarks on the inside of the bend.
+    control=np.array([
+        [101.2,72.586,101.20,71.737,28.779,.654],
+        [101.51,72.662,101.61,71.804,28.769,.692],
+        [101.84,72.715,102.01,71.855,28.761,.738],
+        [102.15,72.751,102.35,71.892,28.752,.77],
+        [102.47,72.761,102.81,71.927,28.729,.740],
+        [102.79,72.806,103.20,72.047,28.695,.675],
+        [103.06,72.891,103.57,72.171,28.652,.747],
+        [103.36,73.124,103.92,72.40,28.615,.793],
+        [103.67,73.348,104.31,72.64,28.584,.772],
+        [104.83,74.14,105.44,73.31,28.51,.786],
+        [105.82,74.73,106.46,74.02,28.46,.782],
+        [106.94,75.49,107.49,74.62,28.413,.749],
+        [108.01,76.09,108.53,75.22,28.38,.715],
+        [109.45,76.89,109.98,76.06,28.345,.703],
+        [110.76,77.74,111.32,76.94,28.307,.687],
+        [111.73,78.39,112.27,77.65,28.283,.733],
+        [112.38,78.89,112.98,78.14,28.255,.772],
+        [113.28,79.76,113.963,78.92,28.21,.75],
+        [114.09,81.14,115.13,79.98,28.17,.70]])
+    mid=(control[:,:2]+control[:,2:4])/2
+    station=np.r_[0,np.cumsum(np.linalg.norm(np.diff(mid,axis=0),axis=1))]
+    interp=CubicSpline(station,control[:,:4],bc_type='natural')
+    profile=PchipInterpolator(station,control[:,4:])
+    rows=[];cuts=[]
+    for a,b in zip(station,station[1:]):
+        for t in np.linspace(a,b,int(np.ceil((b-a)/(.115 if 1.6<a<3.3 else .25)))+1)[1:]:
+            v=interp(t)
+            height,frac=profile(t)
+            rows.append(s(v[:2],v[2:],height))
+            cuts.append([round(float(frac),4)])
+    return rows,cuts
+
+
+def _levels(g,nodes,by):
+    # Keep the GSI branch points. The camera sequence descends to
+    # both flights, not up onto the top of the stone wall in the DEM.
+    a,b=by['R33e']['nodes']
+    for n,z in [(a,28.17),(b,27.97)]:
+        x,y=nodes[n][:2]
+        g.nodes[(x,y)][1]=nodes[n][2]=z
+    for r,z in zip(by['R33e']['rows'],[28.17,28.17,28.098,28.034,27.97,27.97],strict=True):
+        r[2]=z
+    for key,first,last in [('LN127',39.95,28.17),('LN081',13.11,27.97),('R39',27.97,27.185)]:
+        edge=by[key]
+        # N243: preserve both surveyed sides of the far landing.
+        # Its centre guide is lower than the road mouth.
+        rows=edge['rows'][:-1] if key=='R39' else edge['rows']
+        u,v=rows[0][2],rows[-1][2]
+        for r in rows:
+            r[2]=round(first+(last-first)*(r[2]-u)/(v-u),3)
+        edge['source']+=' / N271,N267 join levels estimated from opposing views'
+    by['R33e']['source']+=' / N271,N267 apron levels estimated'
 
 
 def _gate_bend(edge):
@@ -231,9 +296,9 @@ def fit(g,nodes):
         return n
     joint=node([93.67,71.55,29.60])
     seam=east['nodes'][0]
-    relocate(g,nodes,seam,[100.00,72.595,29.34])
+    relocate(g,nodes,seam,[100.00,71.939,28.81])
     ring=[[92.549,72.133],[92.703,73.303],[93.93,72.06],[94.82,72.16],
-          [95.40,72.38],[95.65,71.22],[94.48,70.91],[92.60,70.77],[92.43,71.89]]
+          [94.92,72.18],[94.97,71.268],[94.48,70.91],[92.60,70.77],[92.43,71.89]]
     src='N288 h315 p-25/p0, GardenSteps + GSI 2201 / upper stairs estimated'
     arms=junction(g,nodes[joint],ring,src,[0,2,4,7])
     for name,side,tail,ref in [('garden:hill',0,garden(),src),
@@ -247,27 +312,17 @@ def fit(g,nodes):
     west['nodes'][1]=joint
     cap(nodes,west,ring,7,approach)
     set_rows(west,west['rows'],west['source'].removeprefix('field: ')+' + N294/N287/N288 / block scale, gate and drain patch stations estimated')
-    # The pole is downhill from the stair apron. F6Section.ROWS gives
-    # the offsets between the retaining wall and fence, not road heights.
-    run=[s([96.32,72.68],[96.48,71.57],29.56),
-         s([97.35,72.96],[97.55,71.95],29.50),
-         s([98.35,73.03],[98.57,71.99],29.44),
-         s([99.29,73.12],[99.51,71.965],29.38),
-         s([99.83,73.24],[100.17,71.95],29.34)]
+    run,cuts=_fence()
     lane=dict(id='garden:lane',kind='비탈',layer=0)
-    arms(lane,4,run,seam)
-    src='N288 h090, N291/N292 + F6Section and GSI 2201 / pole and return grade estimated'
+    arms(lane,4,run[:18],seam)
+    src='N288/291/292 stone, joint and fence / occlusion, scale and grade estimated'
     set_rows(lane,lane['rows'],src)
+    lane.update(bank_cuts=[[.52],[.52]]+cuts[:18],bank_shades=[.42,.64])
     g.edges.append(lane)
-    tail=east['rows']
-    for r in tail[1:18]:
-        r[2]=round(np.interp(r[0],[100,101.5,102.6,104,107,109,110],
-                             [29.34,29.29,29.30,29.43,29.87,30.06,30.05]),3)
-        if r[0]<103.22:
-            r[4]=round(r[4]-.35*(103.22-r[0])/3.22,3)
-            r[6]=round(r[6]-.22*(103.22-r[0])/3.22,3)
-        # The earlier tile ends mid-run. Centre both sides of the seam.
-        r[:2]=s(r[3:5],r[5:7],r[2])[:2]
-    pole_return(tail)
-    src+=' / N289,N284,N271 paved margins and BayLane wall foot'
-    set_rows(east,[run[-1]]+tail[1:],east['source'].removeprefix('field: ')+' + '+src)
+    tail,detail=_pole_return()
+    guide=east['rows'][-1]
+    guide[2]=tail[-1][2]
+    src+=' / N289/284/271 pole, utility cover, steel stair to GSI 2221 / stationing estimated'
+    set_rows(east,run[17:]+tail+[guide],src)
+    east.update(bank_cuts=cuts[17:]+detail,bank_shades=[.42,.64])
+    _levels(g,nodes,by)

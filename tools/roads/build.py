@@ -402,6 +402,12 @@ class Graph:
             if b['id']=='B2284' and any(e['id']=='R33w' for e in self.edges):
                 from red_fork import red_outline
                 b=dict(b,poly=red_outline(b['poly']))
+            if b['id']=='B2286' and any(e['id']=='R33w' for e in self.edges):
+                # N292 and N289. Leave the back of the outline fixed.
+                # North corners are estimated just behind the exposed brick.
+                poly=b['poly'].copy()
+                poly[2:4]=[[100.79,71.54],[102.31,71.81]]
+                b=dict(b,poly=poly)
             if b['id']=='B2539' and any(e['id']=='parking-screen' for e in self.edges):
                 from arcade_end import rear
                 b=dict(b,poly=rear(b['poly']))

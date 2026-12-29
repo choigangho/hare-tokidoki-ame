@@ -3409,6 +3409,8 @@ def check(d):
     check_slope(by_id)
     check_candidates(by_id)
     check_photo_edges(by_id)
+    import photo_return
+    photo_return.check(by_id,photo_pixels)
     check_sheet_seams(by_id)
     check_bank_views(by_id)
     check_arcade_walk(by_id)
@@ -3863,9 +3865,13 @@ def check(d):
         assert sh.is_valid(strip).all()
     seam=np.asarray(by_id['R33w']['rows'][1:18])
     assert np.max(abs(seam[:,:2]-(seam[:,3:5]+seam[:,5:7])/2))<.001
-    pole=np.asarray(by_id['R33w']['rows'][17:-1])
+    pole=np.asarray(by_id['R33w']['rows'][:-1])
     widths=np.linalg.norm(pole[:,3:5]-pole[:,5:7],axis=1)
-    assert 1.00<min(widths) and max(widths[6:22])<1.20
+    # N292: the fence falls back after the joint. N289: a narrow
+    # turn at the pole before the apron opens towards the N271 flight.
+    assert .78<min(widths)<.90 and max(widths[pole[:,0]<113])<1.15
+    assert np.all(np.diff(pole[:,2])<=0)
+    assert np.all(np.diff(np.array(by_id['R33e']['rows'])[:,2])<=0)
     assert max(ramp_grades(pole))<.19
     for col in (0,3,5):
         v=np.diff(pole[:,col:col+2],axis=0)
@@ -5471,6 +5477,7 @@ def ledger(d):
                 'w600003128':'N275 난간 뒤 B2250·B2254 사이 연결 미확인',
                 'w403807204':'N338 앞 B2403과 겹치는 부분은 별도 통로 미확인'})
     why.update({
+        'road33':'N288~N284 양방향 돌담·울타리 발치와 전주 옆 굽이를 따름·옛 중심선이 석축 쪽으로 벗어남',
         'road32':'N276 돌담 발치와 배수로를 따라 남쪽으로 조정·옛 중심선 일부가 철판 담 쪽으로 벗어남',
         'LN112':'N118 돌담과 N109 흰 난간의 실제 연결에 따라 동쪽으로 옮김·서쪽 병행 통로 미확인',
         'w403822728':'N024·025에서 담과 생울타리 사이 LN083 포장으로 통합',
