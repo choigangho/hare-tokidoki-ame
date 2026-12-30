@@ -128,6 +128,76 @@ def frontage(edges,nodes):
     front['shared_end']=True
     exit_path['on_paving']=front['id']
     rail_bend(by)
+    flower_front(by['road37'])
+
+
+def flower_front(road):
+    """N359 to N344. Local s eastwards, t towards the storefronts."""
+    import numpy as np
+    from scipy.interpolate import PchipInterpolator
+    from scipy.ndimage import gaussian_filter1d
+    east=np.array([25.,7.])
+    east/=np.linalg.norm(east)
+    axes=np.array([east,[-east[1],east[0]]])
+    origin=np.array([89.,26.1899])+np.array([-.38,1.04])@axes
+    # The wheel line moves. Follow the asphalt below the weeds instead.
+    # Behind the bicycle row west of the switch box the fence is a proxy.
+    track=[
+        (-14.4,-3.90),(-13.2,-4.11),(-12.05,-4.34),(-11.33,-4.27),
+        (-10.93,-4.16),(-10.65,-3.81),(-10.32,-3.33),(-9.86,-2.97),
+        (-9.47,-2.83),(-9.05,-2.72),(-8.88,-2.73),(-8.69,-2.95),
+        (-8.43,-3.81),(-8.14,-4.18),(-7.71,-4.39),
+        (-6.5,-4.53),(-3.1,-4.72),(.5,-4.76),(4.7,-4.91),
+        (6.65,-5.01),(9.77,-4.94),(10.7,-4.85),(11.78,-4.93),
+        (13.05,-4.85),(14.81,-4.72),(16.12,-4.65),(17.30,-4.73),
+        (18.47,-4.78),(19.56,-5.02),(20.55,-4.97),(22.18,-4.8),
+        (23.86,-4.89),(25.21,-4.79),(26.42,-4.61),(27.79,-4.38),
+        (29.44,-4.23),(30.3,-4.08)]
+    # Flush drain covers belong to the road. The paving continues
+    # behind the pole to the shutter. The parking bay stops at the grate.
+    shop=[
+        (-11.45,3.74),(-10.53,3.68),(-9.36,3.73),(-8.18,3.57),
+        (-7.50,3.33),(-6.25,3.47),(-5.16,3.53),(-4.10,3.39),
+        (-3.17,3.30),(-1.88,3.21),(-.86,3.20),(.22,3.05),
+        (1.03,3.07),(1.44,3.29),(2.27,3.38),(3.18,3.4),
+        (5.16,3.54),(8.60,3.60),(10.78,3.57),(11.70,3.50),
+        (12.64,3.52),(13.73,3.50),(15.62,3.55),(16.28,3.46),
+        (16.83,3.39),(17.33,3.42),(17.57,3.53),(17.88,3.85),
+        (18.30,3.97),(18.95,4.0),(20.6,4.04),(22.20,4.0),
+        (23.26,3.55),(24.67,3.50),(26.48,3.60),(27.60,3.70),
+        (29.54,3.88),(30.82,4.0)]
+    # Add samples near the post, the parking grate and the bin recess.
+    # Keep the GSI approach to the N338 bend and its joint untouched.
+    rows=[]
+    for prev,curr in zip(road['rows'],road['rows'][1:]):
+        rows.append(prev)
+        station=(np.array(prev[:2])-origin)@east
+        if (-11.2<station<-7 or 15.6<station<24.4 or -.8<station<2.4):
+            count=int(np.ceil(np.linalg.norm(np.subtract(curr[:2],prev[:2]))/.10))
+            for j in range(1,count):
+                p=np.array(prev[:7])+(j/count)*np.subtract(curr[:7],prev[:7])
+                rows.append([*p.round(3).tolist(),0,1])
+    rows.append(road['rows'][-1])
+    road['rows']=rows
+    for col,profile,start,stop in [(3,track,32.8,-19.0),(5,shop,32.7,-12.7)]:
+        xy=np.array([r[col:col+2] for r in rows])
+        s,prior=((xy-origin)@axes.T).T
+        active=np.flatnonzero((s>stop)&(s<start))
+        east_end,west_end=active[0]-1,active[-1]+1
+        anchors=[(s[i],prior[i]) for i in [west_end+1,west_end]]
+        anchors+=profile
+        anchors.extend((s[i],prior[i]) for i in [east_end,east_end-1])
+        xs,ys=np.array(anchors).T
+        # Narrow return at N359. Blend the old verge into both ends.
+        grid=np.arange(xs[0],xs[-1],.025)
+        t=gaussian_filter1d(PchipInterpolator(xs,ys)(grid),.19/.025)
+        for i in active:
+            p=origin+np.array([s[i],np.interp(s[i],grid,t)])@axes
+            rows[i][col:col+2]=np.round(p,3).tolist()
+            rows[i][8]=1
+    road.update(estimated=True,source='field: N359/357/350/347/344 asphalt, grate and curb / '
+                'hidden railway side estimated / N338 GSI 2201 / DEM1 + junction profile')
+    road['measured_sections']=min(road['survey_sections'],sum(not r[8] for r in rows))
 
 
 def rail_bend(by):

@@ -297,6 +297,11 @@ def ridge_banks(edge):
                 left_stair_divider=shoulder+delta*(offset/width)[:,None])
 
 
+def station_verges(road):
+    r=np.array(road['rows'])
+    return dict(shop=r[:,[5,6,2]],track=r[:,[3,4,2]])
+
+
 def concourse_banks(by):
     r=np.asarray(by['station-s']['rows'])
     def cross(i):
@@ -577,6 +582,7 @@ def check_photo_steps(by):
     check_rail_lane_banks(by,campus)
     check_depot_banks(by,campus)
     check_banks('concourse_banks.csv','platform432',concourse_banks(by),campus,148,6)
+    check_banks('flower_banks.csv','flower37',station_verges(by['road37']),campus,210,3)
     check_banks('pier_banks.csv','pier93',pier_banks(by),campus,326,7)
     check_banks('fork58_banks.csv','fork58',fork_banks(by),campus,175,7)
     check_banks('ridge38_banks.csv','ridge38',ridge_banks(by['stone-ridge']),campus,98,7)
@@ -1821,6 +1827,17 @@ def check_ferry(by):
 
 
 def check_station_front(by):
+    # N359 bin recess, N350 shop and the shutter behind the N347 pole.
+    r=np.asarray(by['road37']['rows'])
+    u=np.array([25.,7.])
+    s=(r[:,:2]-[89.,26.1899])@u/np.linalg.norm(u)+.38
+    width=np.linalg.norm(r[:,3:5]-r[:,5:7],axis=1)
+    tight,front,garage=np.interp([-9.2,12.,20.],s[::-1],width[::-1])
+    assert 6.35<tight<6.65 and 8.2<front<8.6 and 8.8<garage<9.2
+    for k in (3,5):
+        delta=np.diff(r[:,k:k+2],axis=0)
+        turn=np.diff(np.unwrap(np.arctan2(delta[:,1],delta[:,0])))
+        assert np.max(abs(turn[(-14<s[1:-1])&(s[1:-1]<32)]))<np.radians(18)
     assert by['road49:1']['rows'][-1]==by['road37']['rows'][0]
     swept_rows=np.array(by['road49:1']['rows'][-16:]+by['road37']['rows'][1:16])
     for i in (0,3,5):
@@ -6333,6 +6350,12 @@ def check_map_edges(data,cache=None):
                 if (code=='2201' and sh.box(174.05,142.79,176.52,146.74).covers(gap)
                         and gap.length<=5.29):
                     seen['N149-parking']=round(gap.length,2)
+                    continue
+                # N359 h180: this GSI return falls on the green bin net
+                # and the sign behind the curb. See flower_banks.csv.
+                if (code=='2201' and sh.box(75.70,17.75,80.89,19.92).covers(gap)
+                        and gap.length<=6.20):
+                    seen['N359-rail']=round(gap.length,2)
                     continue
                 for name,x,y,u,v,limit in reviewed:
                     if code=='2221' and sh.box(x,y,u,v).covers(gap) and gap.length<=limit:
