@@ -1924,6 +1924,14 @@ func margin_path(edge: Dictionary,side: float,by_id: Dictionary) -> PackedVector
 # clearance at a junction. Keep the same clearance from the real lip.
 func contour(edge: Dictionary,index: int,side: float) -> Vector3:
 	var row: Array = edge.rows[index]
+	var strip: Dictionary = edge.get("paved_strip",{})
+	if strip.has("raised_m") and index >= strip.first-1 and index <= strip.last:
+		if side <= Lab.strip_fraction(strip,index):
+			var pos := across(row,side)
+			if index == strip.first-1:
+				pos = pos.move_toward(across(edge.rows[index+1],side),.02)
+			pos.y += float(strip.raised_m[index-int(strip.first)+1])
+			return pos
 	var cuts: Array = edge.get("nose_cuts",{}).get(str(index),[])
 	if cuts.is_empty():
 		return across(row,side)
@@ -2033,7 +2041,7 @@ func check_strip(edge: Dictionary,reverse: bool,side: String) -> bool:
 		if side == "right":
 			t = 1.0-t
 		var row: Array = edge.rows[i]
-		path.append(across(row,t))
+		path.append(contour(edge,i,t) if strip.has("raised_m") else across(row,t))
 	if reverse:
 		path.reverse()
 	return walk_path(path)

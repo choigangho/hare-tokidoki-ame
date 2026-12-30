@@ -93,6 +93,16 @@ static func strip_fraction(strip: Dictionary, row: int) -> float:
 # stops where the photographic trace ends, independently of the stone tips.
 func left_strip(strip: Dictionary, row: int, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
 	var i: int = row - int(strip.first) + 1
+	if strip.has("raised_m"):
+		# N318 has a short doorstep that tapers into the lane on one side.
+		var near_up := Vector3.UP * float(strip.raised_m[i-1])
+		var far_up := Vector3.UP * float(strip.raised_m[i])
+		quad(a+near_up,b+near_up,c+far_up,d+far_up,.68)
+		quad(b,c,c+far_up,b+near_up,.38)
+		quad(a,a+near_up,d+far_up,d,.38)
+		if i == 1:
+			quad(a,b,b+near_up,a+near_up,.38)
+		return
 	if not strip.has("seam_m") or i >= strip.seam_m.size():
 		quad(a,b,c,d,.58)
 		return
@@ -350,7 +360,8 @@ func make_road(e: Dictionary) -> void:
 				var start := l.lerp(r,t0)
 				var end := left.lerp(right,t1)
 				left_strip(strip,i,l,start,end,left)
-				triangle(start,end,Vector3(end.x,tread_y,end.z),.39)
+				if not strip.has("raised_m"):
+					triangle(start,end,Vector3(end.x,tread_y,end.z),.39)
 				l = start
 				left = end
 			if on_right:

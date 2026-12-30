@@ -381,6 +381,8 @@ def south_square(edges,nodes):
     import numpy as np
     by={e['id']:e for e in edges}
     if 'park:exit' not in by:return
+    from station_lane import north_shopfront
+    north_shopfront(by)
     hall,walk=by['station-s'],by['park:exit']
     source='field: N443/456/459 station forecourt, GSI 2201 + DEM1, threshold and grades estimated'
     # Stop the interior floor at the facade, before the survey limit.

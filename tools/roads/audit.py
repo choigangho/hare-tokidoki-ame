@@ -297,6 +297,55 @@ def ridge_banks(edge):
                 left_stair_divider=shoulder+delta*(offset/width)[:,None])
 
 
+def frontage_banks(by):
+    """North frontage in increasing station order. Bridge the two lane openings only at their mouth chords."""
+    def banks(key,col,start=0):
+        return np.asarray(by[key]['rows'])[start:,[col,col+1,2]]
+    w='road49:1'
+    e='road49:0'
+    p='w958107797-1'
+    q='w958107647'
+    a='road56'
+    b='road56:rail'
+    track=np.vstack((banks('road37',3)[:38][::-1],banks(w,3,1)[::-1],
+                     [*by[e]['junction'][2],by[e]['rows'][1][2]],
+                     banks(e,5,1),banks(a,3)[::-1],banks(b,3)[::-1]))
+    front=np.vstack((banks('road37',5)[:38][::-1],banks(w,5,1)[::-1],
+                     banks(p,3,1)[0],banks(p,5,1)[0],banks(e,3,1),
+                     banks(a,5)[::-1],banks(b,5)[::-1]))
+    left,right=banks(p,3),banks(p,5)
+    out=dict(shop=front,track=track,west=banks(q,3,1),east=banks(q,5,1),
+             mouth=np.stack((left[1],right[1])))
+    strip=by[p]['paved_strip']
+    idx=slice(strip['first']-1,strip['last']+1)
+    toe=left[idx]+np.asarray(strip['fractions'])[:,None]*(right[idx]-left[idx])
+    top=toe.copy()
+    top[:,2]+=strip['raised_m']
+    out['lip_toe']=np.vstack((left[idx][0],toe))
+    out['lip_top']=np.vstack((left[idx][0]+[0,0,strip['raised_m'][0]],top))
+    return out
+
+
+def check_frontage(by,campus):
+    import csv
+    from station_lane import along
+    lines=frontage_banks(by)
+    check_banks('frontage_banks.csv','arc49',lines,campus,291,4)
+    banks=[along(lines[k][:,:2]) for k in ('shop','track')]
+    assert all(np.all(np.diff(b[:,0])>=0) for b in banks)
+    with Path(__file__).with_name('frontage_widths.csv').open(encoding='utf8') as f:
+        cuts=list(csv.DictReader(f))
+    assert len(cuts)==112
+    for row in cuts:
+        t=float(row['at_s_m'])
+        shop,rail=(np.interp(t,*b.T) for b in banks)
+        assert abs(shop-rail-float(row['width_model_m']))<.00051
+        for label,line in [('span_m','shop_t_m'),('without_grate_m','grate_t_m')]:
+            if row[label]:
+                width=float(row[line])-float(row['fence_or_grass_t_m'])
+                assert abs(width-float(row[label]))<.002
+
+
 def station_verges(road):
     r=np.array(road['rows'])
     return dict(shop=r[:,[5,6,2]],track=r[:,[3,4,2]])
@@ -583,6 +632,7 @@ def check_photo_steps(by):
     check_depot_banks(by,campus)
     check_banks('concourse_banks.csv','platform432',concourse_banks(by),campus,148,6)
     check_banks('flower_banks.csv','flower37',station_verges(by['road37']),campus,210,3)
+    check_frontage(by,campus)
     check_banks('pier_banks.csv','pier93',pier_banks(by),campus,326,7)
     check_banks('fork58_banks.csv','fork58',fork_banks(by),campus,175,7)
     check_banks('ridge38_banks.csv','ridge38',ridge_banks(by['stone-ridge']),campus,98,7)
@@ -1188,6 +1238,11 @@ def check_strip_faces(edge):
         if strip['side'] not in (side,'both'):
             continue
         ramp=cuts.copy()
+        if 'raised_m' in strip:
+            dz=np.asarray(strip['raised_m'])
+            assert len(dz)==len(cuts) and 0<dz[0]<=.30 and dz[-1]==0
+            assert side=='left' and not np.any(cuts[:,7]) and np.all((dz>=0)&(dz<=.30))
+            ramp[:,2]+=dz
         outer=cuts[:,i:i+2]
         ramp[:,j:j+2]=outer+ratio*(cuts[:,j:j+2]-outer)
         left,right=ramp[:,3:5],ramp[:,5:7]
@@ -5513,7 +5568,8 @@ def check(d):
     shop=by_id['road56']['rows']
     assert rail[-1]==shop[0]
     lip=by_id['w958107647']['rows'][1]
-    assert 1.05 < np.linalg.norm(np.subtract(lip[3:5],lip[5:7])) < 1.12
+    # N311 wall foot to parking return, excluding the car bays.
+    assert 1.58 < np.linalg.norm(np.subtract(lip[3:5],lip[5:7])) < 1.71
     assert lip[3:7]==shop[1][5:7]+rail[-2][5:7] and lip[2]==rail[-2][2]==shop[1][2]
     parts=[sh.Polygon(by_id['road49:0']['junction'])]
     for key in ('road49:0','road49:1','road56','road56:rail','w958107647','w958107797-1','w958107797-west'):
