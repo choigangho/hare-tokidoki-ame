@@ -435,6 +435,23 @@ def concourse_banks(by):
                 plaza=np.asarray(by['station:plaza']['paving'][1:3]))
 
 
+def park_banks(by):
+    banks={}
+    for name,first,last,keys in [('park:gate',1,None,('bed','pots')),
+                                  ('LN029',1,12,('gutter','high')),
+                                  ('LN098',1,10,('stone','rail'))]:
+        e=by[name]
+        for c,k in zip([3,5],keys):
+            trace=[]
+            for i,r in enumerate(e['rows'][first:last],first):
+                if r[7]:
+                    base=r[2]-e['riser_m'][i] if 'riser_m' in e else e['rows'][i-1][2]
+                    trace.append([*r[c:c+2],base])
+                trace.append([*r[c:c+2],r[2]])
+            banks[k]=np.array(trace)
+    return banks
+
+
 def check_banks(file,region,banks,campus,count,limit):
     import csv
     residuals=[]
@@ -709,6 +726,10 @@ def check_photo_steps(by):
         campus={(row['region'],row['view']):[float(row[k]) for k in
                 ('x','y','z','bearing','pitch','roll')] for row in csv.DictReader(f)}
     check_school_banks(by,campus)
+    check_banks('park_banks.csv','park4',park_banks(by),campus,155,4)
+    for road,n in [('park:gate',11),('LN029',6),('LN098',5)]:
+        expected=set(np.flatnonzero(np.asarray(by[road]['rows'])[:,7])[:n])
+        assert {i for k,i in ids if k==road}==expected
     check_school_pause(by,campus)
     check_gate_banks(by,campus)
     check_terrace_banks(by,campus)
@@ -827,6 +848,7 @@ def check_photo_steps(by):
                 'LN061':'fern325',
                 'side0':'look112','stone-ridge':'ridge38','LN058':'fork58',
                 'LN128:rise':'crest3','LN128:court':'crest3',
+                'park:gate':'park4','LN098':'park4','LN029':'park4',
                 'LN117':'cover8','LN145':'pier145','shade-wood':'shade275','w751921465':'platform432','vine-high':'vine65','vine-low':'vine65',
                 'R41':'yard-step','R41b':'yard-b',
                 'LN039':'grove179','LN059':'mesh59','railpass:n':'bore','railpass:s':'bore',
@@ -847,6 +869,8 @@ def check_photo_steps(by):
                 front[1:1]=edge.get('paved_strip',{}).get('nose_cuts',{}).get(str(i),[])
                 if 'nose_cuts' in edge:
                     front=lip_points(edge,i)
+                if key=='park:gate':
+                    front.insert(1,edge['elbows'][i])
                 if key=='north-left' and i<=5 and o['view'].startswith('N111'):
                     arm=by['north-right']
                     front.extend([arm['elbows'][i],arm['rows'][i][5:7]])
@@ -863,6 +887,7 @@ def check_photo_steps(by):
                 err=sh.distance(sh.points(p),sh.LineString(projected))
                 limit=14 if key=='school-pass' else 11
                 if region=='crest3':limit=6
+                if region=='park4':limit=10 if key=='park:gate' else 6
                 if region=='pier145':
                     limit=6 if o in observations else 7
                 if region=='shade275':
@@ -5011,9 +5036,9 @@ def check(d):
     assert max(forest['riser_m'][2:8])<.14
     assert max(ramp_grades(by_id['LN133']['rows'][1:-1]))<.23
     gate=by_id['park:gate']
-    assert gate['steps']==10 and gate['exposed_left']
+    assert gate['steps']==11 and gate['exposed_left']
     assert gate['elbows']==[r[:2] for r in gate['rows']]
-    assert gate['rows'][-1][2]==gate['rows'][-2][2]==37.58
+    assert gate['rows'][-1][2]==gate['rows'][-2][2]==37.602
     surface=sh.union_all(park)
     assert surface.geom_type=='Polygon' and not surface.interiors
     assert abs(sum(sh.area(park))-surface.area)<1e-6

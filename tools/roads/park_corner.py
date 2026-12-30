@@ -24,31 +24,29 @@ def fit(g,nodes):
     # The high route past the gate starts farther east, at the wall.
     first,second=link['nodes']
     relocate(g,nodes,first,[336.73,299.66,36.49])
-    relocate(g,nodes,second,[339.65,300.38,36.47])
+    relocate(g,nodes,second,[339.44,300.33,36.39])
     front=extra('park:gate','계단')
-    yard=[[335.98,300.73],[337.09,300.45],[337.34,300.57],
+    yard=[[335.98,300.73],[337.09,300.32],[337.34,300.57],
           [337.99,299.03],[337.04,298.77],[335.66,299.01],[335.68,300.11]]
     arm=junction(g,nodes[first],yard,'N004 h000/045 gate / GSI 2221 / estimated',[0,2,5])
-    # N004 h045: two shallow lips flare toward the pots, followed
-    # by narrower courses turning toward the gate. Keep the sill height.
+    # N004: the lower two stones flare towards the pots. The faint
+    # double line under the blue gate may be a threshold or a groove.
     gate=[
-        s([336.005,300.93],[336.89,300.67],36.55,1),
-        s([335.938,301.137],[336.81,300.89],36.64,1),
-        s([335.862,301.332],[336.73,301.11],36.749,1),
-        s([335.778,301.523],[336.65,301.32],36.866,1),
-        s([335.683,301.721],[336.56,301.53],36.988,1),
-        s([335.571,301.924],[336.46,301.75],37.102,1),
-        s([335.45,302.118],[336.34,301.99],37.223,1),
-        s([335.324,302.308],[336.2,302.24],37.342,1),
-        s([335.196,302.491],[336.04,302.5],37.46,1),
-        s([335.07,302.67],[335.86,302.77],37.58,1),
-        s([334.79,302.91],[335.52,303.21],37.58)]
-    # Follow the forward bulge of the lowest stone under the flowerpots.
-    for row,offset in zip(gate[:4],[(.02,-.078),(.015,-.064),(.01,-.039),(.005,-.013)],strict=True):
-        row[:2]=np.round(np.add(row[:2],offset),3).tolist()
+        s([336.0,301.221],[336.865,300.559],36.55,1,[336.51,300.735]),
+        s([335.922,301.461],[336.79,300.85],36.647,1,[336.337,301.196]),
+        s([335.906,301.648],[336.799,301.324],36.748,1,[336.291,301.519]),
+        s([335.865,301.833],[336.832,301.69],36.88,1,[336.232,301.724]),
+        s([335.831,302.008],[336.714,302.047],37.006,1,[336.147,302.025]),
+        s([335.677,302.17],[336.53,302.345],37.121,1,[336.02,302.234]),
+        s([335.51,302.312],[336.354,302.596],37.244,1,[335.867,302.393]),
+        s([335.336,302.494],[336.195,302.848],37.362,1,[335.678,302.657]),
+        s([335.17,302.671],[336.035,303.075],37.488,1,[335.514,302.849]),
+        s([335.001,302.836],[335.891,303.244],37.565,1,[335.346,303.026]),
+        s([334.833,302.99],[335.716,303.411],37.602,1,[335.178,303.184]),
+        s([334.566,303.234],[335.451,303.694],37.602)]
     arm(front,0,gate,node(gate[-1]))
     front.update(elbows=[r[:2] for r in front['rows']],exposed_left=True,
-                 source='field: N004 h000/h045 gate, lower fan / ten rises and depth estimated')
+                 source='field: N004 h000/h045 gate, lower fan / threshold, blind ends and scale estimated')
     arm(west,5,[s([335.18,298.87],[335.16,300.15],36.50),
                 s([334.48,298.74],[334.37,300.19],36.49)]+west['rows'][10:],west['nodes'][1])
     # N004 h315: the path beside the timber house does not dart
@@ -63,47 +61,64 @@ def fit(g,nodes):
     arm(link,2,[s([337.79,300.71],[338.46,299.04],36.52)],second)
 
     # N004 h090: two public climbs divide at the projecting stone wall.
-    court=[[338.05,301.13],[339.51,301.93],[340.45,301.48],[340.92,300.02],
-           [340.77,299.78],[339.80,299.18],[338.96,299.08],[338.22,300.80]]
+    court=[[338.012,301.015],[339.35,301.14],[339.799,301.43],[340.243,300.053],
+           [340.235,299.79],[339.685,299.04],[338.96,299.08],[338.22,300.8]]
     arm=junction(g,nodes[second],court,'N004 h045/090 stone wall / GSI 2221 / DEM1 estimated')
     cap(nodes,link,court,6,link['rows'])
-    # Long shallow upper treads follow the wall, separated from the gate
-    # by the drain. Retain the surveyed forest return beyond the bend.
-    # N004 h045: the first two exposed cross edges stand far apart.
-    # A sloping tread carries part of the rise before the next lip.
-    run=[
-        s([337.91,301.28],[339.37,302.06],36.75,1),
-        s([337.66,301.55],[339.12,302.30],36.91),
-        s([337.42,301.80],[338.85,302.50],37.19,1),
-        s([336.88,302.35],[338.27,302.98],37.46,1),
-        s([336.53,302.71],[337.85,303.32],37.66,1),
-        s([336.28,302.98],[337.56,303.57],37.82,1),
-        s([336.06,303.20],[337.31,303.79],37.97,1),
-        s([335.79,303.47],[337.00,304.05],38.08,1),
-        s([335.44,303.85],[336.59,304.40],38.18),
-        s([335.04,304.25],[336.19,304.74],38.29,1),
-        s([334.60,304.71],[335.62,305.17],38.39),
-        s([334.08,305.19],[335.05,305.70],38.46),
-        s([333.72,305.49],[334.55,306.12],38.50)]
+    # The long landings on either side of the projecting wall are
+    # pitched. Insert a plain section on long rises, not another step.
+    def treads(first,marks):
+        rows=[first]
+        faces=[0,0]
+        for x,y,u,v,z,rise in marks:
+            end=s([x,y],[u,v],z,1)
+            start=rows[-1]
+            if z-start[2]>.30:
+                mid=(np.array(start)+end)/2
+                rows.append(s(mid[3:5],mid[5:7],round((start[2]+z-rise)/2,3)))
+                faces.append(0)
+            rows.append(end)
+            faces.append(rise)
+        return rows[1:],faces
+
+    run,faces=treads(s(*court[:2],36.426),[
+        (337.928,301.238,339.646,301.505,36.667,.134),
+        (337.592,302.363,339.003,302.869,37.048,.107),
+        (337.003,303.037,338.472,304.003,37.377,.088),
+        (336.592,303.452,337.915,304.749,37.657,.078),
+        (336.273,304.011,337.371,305.147,37.901,.066),
+        (335.839,304.438,337.054,305.240,38.094,.057)])
+    # Vegetation hides the next bend. Return to the DEM on the far side.
+    run.extend([s([335.32,304.90],[336.38,305.47],38.29,1),
+                s([334.71,305.19],[335.70,305.84],38.39),
+                s([334.08,305.33],[335.06,306.01],38.46),
+                s([333.72,305.49],[334.55,306.12],38.50)])
+    faces.extend([.100,0,0,0])
     arm(forest,0,run+forest['rows'][12:],forest['nodes'][1])
-    forest['rows'][1][2]=36.60
-    faces=[0,0,.12,0,.125,.134,.118,.11,.112,.10,0,.10,0,0,0]
-    for a,b in zip(forest['rows'][14:],forest['rows'][15:]):
+    forest['rows'][1][2]=36.426
+    forest['source']+=' / N004 h045 h090 sloping treads, turn above leaves estimated'
+    for a,b in zip(forest['rows'][len(faces)-1:],forest['rows'][len(faces):]):
         faces.append(round(abs(b[2]-a[2]),3) if b[7] else 0)
-    forest.update(riser_m=faces,source=forest['source']+' / N004 h045 sloped treads, upper rest estimated')
+    forest['riser_m']=faces
     forest.pop('junction')
-    zs=[36.60,36.60,36.30,36.30,36.30,36.30,36.55,36.55]
+    zs=[36.426,36.426,36.30,36.30,36.30,36.30,36.44,36.44]
     forest.update(paving=[[x,y,z] for (x,y),z in zip(court,zs,strict=True)],
                   paving_center=nodes[second],paving_sides=[1,3,5,7])
-    link['rows'][-2][2]=36.55
-    arm(wall,2,[
-        s([340.83,301.60],[341.38,300.18],36.45,1),
-        s([341.21,301.71],[341.80,300.32],36.61,1),
-        s([341.61,301.83],[342.22,300.47],36.77,1),
-        s([342.05,301.97],[342.63,300.61],36.94,1),
-        s([342.51,302.11],[343.05,300.75],37.10,1)]+wall['rows'][7:],wall['nodes'][1])
-
+    link['rows'][-2][2]=36.44
+    run,faces=treads(s(*court[2:4],36.30),[
+        (340.042,301.664,340.509,300.209,36.438,.138),
+        (340.712,301.763,341.622,300.445,36.798,.144),
+        (341.64,301.952,342.262,300.572,37.036,.158),
+        (342.515,302.046,343.108,300.699,37.349,.156),
+        (343.598,302.234,344.112,300.921,37.638,.166)])
+    tail=wall['rows'][10:]
+    arm(wall,2,run+tail,wall['nodes'][1])
     wall['rows'][1][2]=36.30
+    before=run[-1]
+    for row in tail:
+        faces.append(round(abs(row[2]-before[2]),3) if row[7] else 0)
+        before=row
+    wall.update(riser_m=faces,source=wall['source']+' / N004 h090 h135 five long treads, upper tie estimated')
 
     # N005 h315: split the descent at the flat park access, before the
     # two bollards. Below the park the narrow lane continues downhill.
@@ -121,10 +136,10 @@ def fit(g,nodes):
         (340.96,297.23,342.41,297.49,35.30),(340.78,297.53,342.18,297.81,35.47),
         (340.59,297.85,341.94,298.15,35.64),(340.40,298.17,341.71,298.47,35.81),
         (340.21,298.49,341.48,298.79,35.98),(340.04,298.78,341.24,299.13,36.14),
-        (339.91,299.00,341.01,299.45,36.30)]:
+        (339.816,298.776,340.62,299.402,36.30)]:
         ramp.append(s([x,y],[u,v],z,1))
     arm(climb,0,ramp,second)
-    cap(nodes,climb,court,4,climb['rows']+[s([339.86,299.09],[340.89,299.62],36.30)])
+    cap(nodes,climb,court,4,climb['rows']+[s([339.747,298.946],[340.449,299.589],36.30)])
     climb['rows'][-2][2]=36.30
     lower['nodes'][1]=mid
     cap(nodes,lower,entry,4,lower['rows'][:68]+[s([341.95,292.20],[343.56,292.29],34.12)])
