@@ -440,6 +440,9 @@ func make_road(e: Dictionary) -> void:
 				var near_bank := l
 				var far_bank := left
 				var colors: Array = e.get("bank_shades",[.42,.64,.42] if e.bank_cuts[i].size()==2 else [.52,.42,.64,.42,.52])
+				if e.has("cross_drains") and float(i) in e.cross_drains:
+					colors = colors.duplicate()
+					colors[1] = .39
 				for k in e.bank_cuts[i].size():
 					var next_a := l.lerp(r,e.bank_cuts[i-1][k])
 					var next_b := left.lerp(right,e.bank_cuts[i][k])

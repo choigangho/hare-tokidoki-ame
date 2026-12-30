@@ -574,6 +574,18 @@ def crest54_banks(by):
                 north=np.vstack((cap[1:3],np.array(drive['paving'])[8:17])))
 
 
+def drive75_banks(by):
+    e=by['road14']
+    rows=np.array(e['rows'])
+    left,right=rows[:,[3,4,2]],rows[:,[5,6,2]]
+    assert [i for i,c in enumerate(e['bank_cuts']) if c]==list(range(44,87))
+    assert e['cross_drains']==[52] and max(ramp_grades(e['rows'][1:-1]))<.21
+    indices=slice(44,87)
+    channel=left[indices]+(right[indices]-left[indices])*np.array(e['bank_cuts'][indices])
+    grate=np.array([np.mean(channel[7:9],axis=0),np.mean(right[51:53],axis=0)])
+    return dict(east=left[1:-1],west=right[1:-1],channel=channel,grate=grate)
+
+
 def yard61_banks(by):
     up,low=by['road14:north'],by['road14']
     rim=np.array(low['paving'])
@@ -1144,6 +1156,7 @@ def check_photo_steps(by):
     check_banks('roof79.csv','roof79',roof79_banks(by),campus,122,5)
     check_banks('rock59.csv','rock59',rock59_banks(by),campus,124,8)
     check_banks('crest54.csv','crest54',crest54_banks(by),campus,200,8)
+    check_banks('drive75.csv','drive75',drive75_banks(by),campus,172,7)
     check_banks('yard61.csv','yard61',yard61_banks(by),campus,160,8)
     assert {i for k,i in ids if k=='F061:yard'}==set(range(3,16))
     for i,angle in [(12,90),(13,180),(14,180)]:

@@ -117,6 +117,40 @@ def connect(g):
                 source='field: road14 GSI 2201/2221 + F108 HotelYard, forecourt grade estimated')
     yard_stairs(g,road)
     parking(g,road,plan)
+    white_house_drive(road)
+
+
+def white_house_drive(road):
+    """Lower asphalt and the covered drain. Preserve both junction mouths."""
+    rows=road['rows']
+    east=PchipInterpolator(
+        [267.25,268.24,269.93,271.03,272.86,274.68,276.84,278.15,
+         280.02,281.11,282.5,283.3,285.46,287.86,289.32,291.4,293.9,296.3],
+        [75.45,75.09,74.49,74.29,74.28,74.14,74.14,74.22,
+         74.47,74.69,75.01,74.96,74.99,75.17,75.31,75.48,75.68,76.02])
+    west=PchipInterpolator(
+        [265.92,267.54,269.72,271.97,273.68,275.12,277.37,279.82,
+         281.22,283.65,285.68,287.93,289.64,291.58,293.15,294.90,296.68],
+        [71.77,71.63,70.98,70.62,70.54,70.70,70.89,71.09,
+         71.24,71.55,72.05,72.12,72.25,72.67,73.02,73.35,73.15])
+    # F075 and F094 see the same diagonal grille. Its ends are
+    # staggered along the slope, not perpendicular to the centre.
+    gutter=PchipInterpolator(
+        [267.24,268.32,269.86,271.42,273.25,275.0,276.7,278.36,280.13,281.25,282.6,283.98],
+        [.52,.51,.47,.57,.69,.56,.49,.40,.42,.43,.42,.07])
+    cuts=[None]*len(rows)
+    for i in range(17,86):
+        l,r=rows[i][4],rows[i][6]
+        if 49<=i<=55:
+            l,r=[(281.47,282.02),(280.83,281.77),(280.18,281.42),
+                 (279.88,281.12),(279.63,280.73),(279.18,280.11),(278.81,279.43)][i-49]
+        a,b=[float(east(l)),l],[float(west(r)),r]
+        rows[i]=section(a,b,rows[i][2])
+    for i in range(44,87):
+        a,b=np.reshape(rows[i][3:7],(2,2))
+        cuts[i]=[round(float(gutter(a[1])/np.linalg.norm(a-b)),5)]
+    road.update(bank_cuts=cuts,bank_shades=[.48,.64],cross_drains=[52])
+    road['source']+=' / F064 F075 F094 wall, planters and covered channel, estimated margins'
 
 
 def yard_stairs(g,road):
