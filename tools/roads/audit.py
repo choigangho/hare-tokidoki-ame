@@ -297,6 +297,21 @@ def ridge_banks(edge):
                 left_stair_divider=shoulder+delta*(offset/width)[:,None])
 
 
+def crest_banks(by):
+    """Wall and roof side seen uphill from N008. The lawn is a side recess."""
+    def section(k,side,sl=slice(1,None)):
+        return np.array(by[k]['rows'])[sl][:,[side,side+1,2]]
+    rail=np.vstack((section('LN128',3)[::-1],section('LN128:upper',5,slice(1,-1))))
+    wall=section('LN128:upper',3,slice(1,-1))
+    return {'low-wall':section('LN128',5),'low-rail':section('LN128',3),
+            'net':np.vstack((section('LN128',5)[1::-1],wall[:4])),
+            'rail':rail,'wall':np.vstack((wall,section('LN128:rise',3,slice(1,6)))),
+            'slope-l':np.vstack((section('LN128:rise',3,slice(4,None)),
+                                 section('join27',3),section('w683812577-0',3,slice(1,10)))),
+            'slope-r':np.vstack((section('LN128:rise',5,slice(4,None)),
+                                 section('join27',5),section('w683812577-0',5,slice(1,10))))}
+
+
 def fieldbanks(by):
     # Continue across the mouths to the far bend seen from N218.
     lane=np.array(by['road28']['rows'])[1:-1]
@@ -688,6 +703,7 @@ def check_photo_steps(by):
     check_depot_banks(by,campus)
     check_banks('concourse_banks.csv','platform432',concourse_banks(by),campus,148,6)
     turn=np.array(by['LN117']['rows'])[1:43]
+    check_banks('crest_banks.csv','crest3',crest_banks(by),campus,179,5)
     check_banks('cover_banks.csv','cover8',
                 {'eave':turn[:,[3,4,2]],'pole':turn[:,[5,6,2]]},campus,57,8)
     assert {i for k,i in ids if k=='LN117'}==set(range(36,43))
@@ -793,6 +809,7 @@ def check_photo_steps(by):
                 'N142':'farm142','LN143':'farm142','LN093':'pier93',
                 'LN061':'fern325',
                 'side0':'look112','stone-ridge':'ridge38','LN058':'fork58',
+                'LN128:rise':'crest3','LN128:court':'crest3',
                 'LN117':'cover8','LN145':'pier145','shade-wood':'shade275','w751921465':'platform432','vine-high':'vine65','vine-low':'vine65',
                 'R41':'yard-step','R41b':'yard-b',
                 'LN039':'grove179','LN059':'mesh59','railpass:n':'bore','railpass:s':'bore',
@@ -828,6 +845,7 @@ def check_photo_steps(by):
                     projected=320+(projected-320)/np.tan(np.radians(20))
                 err=sh.distance(sh.points(p),sh.LineString(projected))
                 limit=14 if key=='school-pass' else 11
+                if region=='crest3':limit=6
                 if region=='pier145':
                     limit=6 if o in observations else 7
                 if region=='shade275':
@@ -4544,7 +4562,13 @@ def check(d):
     ends=photo_pixels(high,(304.34762,221.4488,25.87918),238.4358,-24.924,roll=2.35751)
     assert np.max(abs(ends-[[376,244],[383,277],[392,310]]))<14,ends
     assert all(e['steps']==0 for e in roads if e['id'].startswith('LN055:'))
-    assert by_id['LN128']['steps']==0 and by_id['LN128:upper']['steps']==3
+    assert by_id['LN128']['steps']==0 and by_id['LN128:upper']['steps']==0
+    upper=by_id['LN128:upper']
+    rise,yard=by_id['LN128:rise'],by_id['LN128:court']
+    assert rise['steps']==2 and yard['steps']==3
+    assert upper['nodes'][1]==rise['nodes'][0]==yard['nodes'][0]
+    assert len(set(rise['nodes']+yard['nodes']))==3
+    assert rise['riser_m'][5]<rise['riser_m'][8]
     # Verify the three actual strips, not the chord across a winding nose.
     ns=read(Path(__file__).resolve().parents[2]/'game/world/districts/east/NorthSteps.json')
     trunk,left,right,ramp=[by_id['north-'+k] for k in ('steps','left','right','ramp')]
@@ -4635,7 +4659,7 @@ def check(d):
         assert min(np.min((v*delta).sum(axis=1)) for v in [n[1:],n[:-1]])>.19
     lower=by_id['LN117']['rows'][-1]
     assert lower[:3]+lower[5:7]+lower[3:5]==by_id['LN128']['rows'][-1][:7]
-    for a,b in [('LN128:upper','join27'),('join27','w683812577-0')]:
+    for a,b in [('LN128:rise','join27'),('join27','w683812577-0')]:
         assert by_id[a]['rows'][-1][:7]==by_id[b]['rows'][0][:7]
         assert sh.area(sh.intersection(sh.union_all(bands(by_id[a])),sh.union_all(bands(by_id[b]))))<1e-7
     bend=np.array(by_id['N142']['rows'])
@@ -5916,7 +5940,7 @@ def check(d):
     assert by_id['grove:foot']['steps']+by_id['road23:0']['steps']==47
     assert forest['rows'][-1][3:7]==[-8.66,163.94,-8.66,163.45]
     assert forest['estimated'] and not forest['rows'][-1][7]
-    assert len(patches)==317
+    assert len(patches)==318 and 'junction' in by_id['LN128:rise']
     assert all('junction' in by_id[k] for k in ('F058:steps','osm_683812576.0:lower','N110:door'))
     # Harbour junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
@@ -6147,6 +6171,7 @@ def check(d):
         expected["F058:steps"]=3
         expected["road23:0"]=3
         expected["N110:door"]=3
+        expected["LN128:rise"]=3
         mouths=[e['mouth' if e['nodes'][0]==n else 'end_mouth'] for e in arms]
         assert len(arms)==expected.get(owner['id'],4) and sorted(mouths)==sorted(owner['open_sides'])
         grid=d['ground']
@@ -6228,6 +6253,9 @@ def check(d):
                     run=np.linalg.norm(np.diff(r[-10:-1,side:side+2],axis=0),axis=1)
                     assert np.array_equal(np.flatnonzero(run>1),[4,7])
                     assert run[7]>1.3 if side==3 else run[7]<1.1
+            elif e['id']=='LN128:rise':
+                # The second exposed face beside the handrail is taller.
+                assert np.array_equal(faces[faces>0],[.118,.194])
             elif e['id']=='LN036':
                 assert faces[38]==.203 and max(np.delete(faces,38))<=.19
                 assert max(faces[-30:])<=.161

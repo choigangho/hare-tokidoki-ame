@@ -66,50 +66,103 @@ def wall_lane(g):
         rows[i]=section(left+outward*a,right+outward*b,row[2],row[7])
     replace(stair,rows,'N008 h180/225/270 top traces + 2221 / DEM1, heights and hidden count estimated')
 
-    # On both sides of the short GSI recess the rail follows continuous
-    # pavement (N008 h090, N003 h270). Do not stair-step the adjacent wall.
-    src='N008 h090 / N003 h090/270 / N002 h180 + GSI 2221, elevations estimated'
-    ring=[[212.69,296.66],[213.30,297.28],[214.29,297.29],
-          [215.28,296.13],[214.02,294.97],[212.70,295.80]]
-    arm=junction(g,(213.65,296.32,47.98),ring,src)
+    # Local metres uphill from the N008 cover and towards the guard rail.
+    # Use separate chainages at the two ends of each oblique section.
+    frame=np.array([[.705,.709],[.709,-.705]])
+    frame/=np.linalg.norm(frame[0])
+    def at(s,b):
+        return np.round(np.array(seat[:2])+np.array([s,b])@frame,3).tolist()
+    def cut(s,b,t,c,z,step=0):
+        return section(at(s,b),at(t,c),z,step)
+    def shift(row,old):
+        # Keep node indices and the adjacent section in sync.
+        item=g.nodes.pop(tuple(old[:2]))
+        g.nodes[tuple(row[:2])]=[item[0],row[2]]
+
+    src='N008 h090/135, N003 h225/270/315 wall & post bases / GSI 2221, grade estimated'
+    # Grass and net screen the mapped inset. Only the approach is visible.
+    ring=[at(*p) for p in [(11.79,-1.02),(12.88,-1.06),(13.32,-.90),
+                            (13.32,.984),(11.65,1.044),(11.65,-.594)]]
+    arm=junction(g,(*at(12.61,-.136),48.132),ring,src)
     branch=dict(id='LN128:recess',kind='골목',steps=0,layer=0)
     g.edges.append(branch)
     tip=section((211.70,297.76),(212.55,298.26),48.06)
     arm(branch,0,[tip],g.node(tip[:2],tip[2])[0])
-    wall=[seat,section((204.53,287.25),(206.33,287.26),46.5),
-          section((205.36,288.12),(206.50,287.64),46.56),
-          section((206.35,289.15),(207.29,288.44),46.75),
-          section((207.50,290.36),(208.36,289.53),46.96),
-          section((209.79,292.75),(210.77,291.98),47.36),
-          section((211.73,294.78),(212.90,293.96),47.76)]
+    wall=[seat]+[cut(*args) for args in [
+        (-.28,-.725,1.591,.875,46.504),
+        (.445,-.696,1.812,1.034,46.53),
+        (1.21,-.60,2.025,1.149,46.574),
+        (1.85,-.577,2.365,1.296,46.635),
+        (2.51,-.586,2.85,1.354,46.727),
+        (3.64,-.619,3.91,1.41,46.884),
+        (4.95,-.639,5.04,1.437,47.043),
+        (6.32,-.668,6.37,1.423,47.225),
+        (7.94,-.69,8.02,1.311,47.46),
+        (9.31,-.676,9.38,1.189,47.672),
+        (10.56,-.588,10.65,1.107,47.91)]]
     lane.update(kind='비탈',steps=0)
     arm(lane,4,[reverse(r) for r in wall[::-1]],pin[0])
-    upper=dict(id='LN128:upper',kind='계단',steps=3,layer=0)
+    upper=dict(id='LN128:upper',kind='비탈',steps=0,layer=0)
     g.edges.append(upper)
-    # Three separate lips just past the drain. The last bend lines up with
-    # the smooth concrete path beyond N002.
-    end=edges['join27']['rows'][0]
-    arm(upper,2,[
-        section((216.12,298.99),(217.17,297.87),48.39),
-        section((218.46,301.16),(219.55,300.06),48.82),
-        section((221.10,303.61),(222.16,302.46),49.05),
-        section((223.80,306.12),(224.96,305.03),49.21),
-        section((224.37,306.65),(225.49,305.53),49.25),
-        section((224.59,306.86),(225.68,305.74),49.41,1),
-        section((224.85,307.10),(225.92,305.96),49.56,1),
-        section((225.11,307.34),(226.15,306.16),49.72,1),
-        section((225.65,307.84),(226.67,307.00),49.72),
-        section((225.89,308.83),(227.13,307.86),49.87),
-        section((226.40,309.38),(227.22,308.51),49.99),
-        end.copy()],edges['join27']['nodes'][0])
-
-    # Beyond N002 the OSM trace starts at an angle to the surveyed lane.
-    # Swing the link onto its first cut before entering the next road.
+    # The three steps above the grating go up to the right-hand apron.
+    # The through path passes to their left and rises twice by the handrail.
+    fork=[at(*p) for p in [(27.02,-.528),(27.04,.147),(26.98,.248),
+                             (26.446,1.238),(25.87,1.432),(25.87,-.167)]]
+    center=at(26.44,.365)
+    z=49.117
+    src='N003 h090/135, N002 h000/045/090/180/225, grate / branch grades estimated'
+    add=junction(g,(*center,z),fork,src)
+    approach=[cut(*p) for p in [
+        (14.16,-.961,14.25,.945,48.288),
+        (15.21,-.988,15.29,.928,48.491),
+        (16.41,-1.042,16.38,.984,48.677),
+        (17.74,-.924,17.72,1.134,48.832),
+        (18.63,-.814,18.60,1.161,48.894),
+        (19.81,-.788,19.82,1.099,48.939),
+        (20.86,-.63,20.94,1.07,48.972),
+        (21.82,-.511,21.91,1.108,49.005),
+        (23.18,-.39,23.12,1.214,49.048),
+        (24.47,-.284,24.4,1.326,49.092),
+        (25.31,-.21,25.33,1.47,49.107)]]
+    arm(upper,2,approach+[section(fork[5],fork[4],z),
+                           section(at(26.44,.045),at(26.44,.685),z)],g.node(center,z)[0])
+    upper.update(shared_end=True,end_mouth=4,source='field: '+src)
+    yard=dict(id='LN128:court',kind='계단',steps=3,layer=0)
+    through=dict(id='LN128:rise',kind='계단',steps=2,layer=0)
+    g.edges.extend([yard,through])
+    cap=cut(28.68,.517,28.84,1.501,49.569)
+    add(yard,2,[
+        cut(27.545,.294,26.884,1.209,49.250,1),
+        cut(27.720,.263,27.513,1.344,49.392,1),
+        cut(28.162,.274,28.246,1.427,49.552,1),cap],g.node(cap[:2],cap[2])[0])
+    end=cut(32.156,-.298,31.866,.952,50.362)
     link=edges['join27']
-    target=edges['w683812577-0']['rows'][0]
+    shift(end,link['rows'][0])
+    add(through,0,[
+        cut(27.42,-.629,27.402,.145,49.201),
+        cut(28.02,-.781,28.019,.132,49.317),
+        cut(28.67,-.929,28.485,.138,49.447),
+        cut(29.316,-.891,28.833,.167,49.664,1),
+        cut(30.04,-.725,29.62,.362,49.793),
+        cut(30.602,-.600,30.184,.529,49.881),
+        cut(30.969,-.529,30.612,.705,50.150,1),
+        end],link['nodes'][0])
+    through['riser_m']=[0,0,0,0,0,.118,0,0,.194,0]
+
+    # Climb past the second step before turning to OSM 683812577.
+    following=edges['w683812577-0']
+    target=cut(34.305,.434,33.84,1.803,50.80)
+    shift(target,following['rows'][0])
     link.update(rows=[end,
-        section((227.56,310.38),(227.70,309.03),50.10),
-        section((228.18,310.40),(228.27,309.08),50.10),
-        section((228.68,310.40),(229.00,309.09),50.10),
-        section((229.11,310.44),(229.71,309.19),50.10),
-        target.copy()],source='field: N002 / estimated connection to OSM 683812577')
+        cut(32.76,-.148,32.46,1.166,50.49),
+        cut(33.38,.072,33.035,1.415,50.61),
+        cut(33.92,.278,33.48,1.591,50.722),
+        target.copy()],keep_sections=True,source='field: '+src)
+    rows=following['rows']
+    rows[0]=target
+    for r in rows[1:]:
+        if r[7] or r[0]>=241.5:break
+        x=r[0]
+        r[2]=round(float(np.interp(x,[target[0],231.36,232.91,234.71,237.19,239.42,241.5],
+                                      [target[2],51.133,51.319,51.238,50.994,50.76,50.614])),3)
+    following['source']+=' / N002 h045 approach grade estimated to ridge'

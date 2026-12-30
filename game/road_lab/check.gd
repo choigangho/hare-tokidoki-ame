@@ -393,7 +393,7 @@ func run() -> void:
 				print("RAIL PASS BLOCK ",side," ",direction," ",lab.foot)
 			passage.reverse()
 	for pair in [["road49:1","road37"],["road52:0","road52:1"],["north-landing","road16:2"],["LN053","LN053-outer"],
-			["LN128:upper","join27"],["join27","w683812577-0"],["N142","LN053"],["LN055:0","LN055:1"],["w680495614-0","w680495615-0"],["yard-apron","east-door"],
+			["LN128:rise","join27"],["join27","w683812577-0"],["N142","LN053"],["LN055:0","LN055:1"],["w680495614-0","w680495615-0"],["yard-apron","east-door"],
 			["R56","road56:rail"],["subway-s","w751921465"],["subway-n","w751921467"],
 			["w751921465","station-s"],["w751921467","station-n:0"]]:
 		var incoming: Array = by_id[pair[0]].rows
@@ -984,6 +984,25 @@ func run() -> void:
 				fails += 1
 				print("N008 BLOCK ",side," ",direction)
 			path.reverse()
+	# N002: the apron steps and the narrow grade start at different
+	# mouths on the same landing. Enter both from the grating, both ways.
+	for key in ["LN128:rise","LN128:court"]:
+		var arm: Dictionary = by_id[key]
+		var lower_rows: Array = by_id["LN128:upper"].rows
+		for side in [.2,.8]:
+			var path := PackedVector3Array([across(lower_rows[-3],side),
+				across(lower_rows[-2],side),lab.point(lower_rows[-1])])
+			for j in range(1,arm.rows.size()):
+				path.append(tread_point(arm,j,side))
+			if key=="LN128:rise":
+				for row in by_id["join27"].rows.slice(1):
+					path.append(across(row,side))
+			for direction in 2:
+				turns += 1
+				if not walk_path(path):
+					fails += 1
+					print("N002 BLOCK ",key," ",side," ",direction)
+				path.reverse()
 	# Follow the N096 alley through to the low side of the gate steps.
 	for side in [.2,.8]:
 		var alley := PackedVector3Array()
