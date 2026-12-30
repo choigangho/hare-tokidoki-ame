@@ -38,16 +38,16 @@ def ridge_flight(hill,toe):
         (70.582, 250.844, 73.324, 248.260, 98.947, 0.134, 0.3429),
         (71.048, 251.474, 73.849, 248.733, 99.092, 0.143, 0.3220),
         (71.480, 252.051, 74.355, 249.192, 99.228, 0.133, 0.3052),
-        (71.907, 252.609, 74.834, 249.686, 99.367, 0.137, 0.2965),
-        (72.380, 253.193, 75.305, 250.192, 99.525, 0.155, 0.2950),
-        (72.944, 253.805, 75.793, 250.674, 99.689, 0.144, 0.3002),
-        (73.495, 254.309, 76.320, 251.137, 99.863, 0.158, 0.3094),
-        (73.982, 254.692, 76.891, 251.622, 100.041, 0.153, 0.3167),
-        (74.527, 255.074, 77.427, 252.187, 100.228, 0.133, 0.3282),
-        (75.143, 255.465, 77.972, 252.756, 100.440, 0.141, 0.3402),
-        (75.892, 255.862, 78.611, 253.222, 100.674, 0.151, 0.3550),
-        (76.713, 256.207, 79.355, 253.618, 100.907, 0.161, 0.3781),
-        (77.550, 256.510, 80.145, 253.980, 101.123, 0.145, 0.4071)]
+        (71.907, 252.609, 74.834, 249.686, 99.374, 0.144, 0.2965),
+        (72.380, 253.193, 75.305, 250.192, 99.528, 0.150, 0.2950),
+        (72.944, 253.805, 75.793, 250.674, 99.685, 0.149, 0.3002),
+        (73.495, 254.309, 76.320, 251.137, 99.861, 0.161, 0.3094),
+        (73.982, 254.692, 76.891, 251.622, 100.036, 0.159, 0.3167),
+        (74.527, 255.074, 77.427, 252.187, 100.221, 0.148, 0.3282),
+        (75.143, 255.465, 77.972, 252.756, 100.422, 0.150, 0.3402),
+        (75.892, 255.862, 78.611, 253.222, 100.669, 0.151, 0.3550),
+        (76.713, 256.207, 79.355, 253.618, 100.902, 0.161, 0.3781),
+        (77.361, 256.454, 80.058, 253.946, 101.171, 0.145, 0.4071)]
     rows=[toe]
     fractions=[.369]
     faces=[0]
@@ -55,25 +55,24 @@ def ridge_flight(hill,toe):
         rows.append(section((x,y),(u,v),z,1))
         fractions.append(ratio)
         faces.append(h)
-    # Above the last pale strips the corner is occluded. Interpolate
-    # to the existing hotel approach. Three more risers are provisional.
-    a=np.array(rows[-1][3:7])
-    end=np.array([78.70,258.75,82.38,255.62])
-    for turn in (.18,.36,.54):
-        q=a+turn*(end-a)
-        rows.append(section(q[:2],q[2:],cuts[-1][4]+turn*(102.2-cuts[-1][4]),1))
-        fractions.append(fractions[-1])
-        faces.append(.15)
-    rows.append(section(end[:2],end[2:],102.2))
+    # No three separate faces can be identified above the last pale
+    # band in F118 or F121. F116 sees a continuous apron. Ease out into
+    # the existing hotel entrance without claiming a known terminal count.
+    for x,y,u,v,z in [(77.696,256.960,80.666,254.317,101.447),
+                      (78.023,257.536,81.270,254.726,101.734),
+                      (78.356,258.121,81.838,255.161,101.990),
+                      (78.700,258.750,82.380,255.620,102.200)]:
+        rows.append(section([x,y],[u,v],z))
+        faces.append(0)
     # The dark joint to the left of the stones does not follow their tips.
     # Offset along each cross-section, fitted to four views through K35.
     seam=[0,0,0,.116,.236,.332,.376,.383,.362,.328,.287,.242,.187,
           .113,.062,.043,.023,.006,0,.007,.029,.065,.106,.138,.153,
           .156,.148,.135,.124,.116,.112,.109,.110,.114,.119,.124,.130]
-    hill['paved_strip']=dict(first=1,last=len(rows)-2,side='left',
+    hill['paved_strip']=dict(first=1,last=len(cuts),side='left',
                              fractions=fractions,seam_m=seam)
-    hill['riser_m']=faces+[0]
-    replace(hill,rows,'N038 N039 N042 F125 F118 / ramp and stair, return and upper count estimated')
+    hill['riser_m']=faces
+    replace(hill,rows,'N038 N039 N042 F125 F118 F121 F122 F116 / ramp and stair, apron above row 36 and count estimated')
 
 
 def connect(g):

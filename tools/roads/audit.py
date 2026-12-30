@@ -1167,6 +1167,8 @@ def check_photo_steps(by):
     width=np.linalg.norm(lane[:,3:5]-lane[:,5:7],axis=1)
     assert .99<min(width) and max(width[:50])<1.4 and np.max(abs(np.diff(width)))<.36
     secondary={(o['edge'],o['view'],int(o['row'])) for o in supplements}
+    assert all(('stone-ridge','F122_h270_p+00',i) in secondary for i in range(26,34))
+    assert ('stone-ridge','F121_h090_p+00',33) in secondary
     check_banks('fan13.csv','fan13',fan13_banks(by),campus,249,5)
     check_banks('roof79.csv','roof79',roof79_banks(by),campus,122,5)
     check_banks('rock59.csv','rock59',rock59_banks(by),campus,124,8)
@@ -6149,7 +6151,9 @@ def check(d):
     assert summit['nodes'][1]==forecourt['nodes'][1]
     top,drive=summit['rows'][-1],forecourt['rows'][-1]
     assert top[3:7]==drive[5:7]+drive[3:5]
-    assert summit['steps']==39 and len(set(summit['riser_m'][1:9]))>=7
+    assert summit['steps']==36 and len(set(summit['riser_m'][1:9]))>=7
+    assert all(r[7]==0 for r in summit['rows'][37:])
+    assert max(ramp_grades(summit['rows'][36:]))<.56
     flight=nose_rows(summit)
     width=np.linalg.norm(flight[:,3:5]-flight[:,5:7],axis=1)
     assert width[1]>2.1 and width[6]<1.52 and width[29]>2.9
@@ -6291,7 +6295,7 @@ def check(d):
     # Separate the three fan-shaped lips from the following flight.
     # The second stops 199 mm short; the patch rises from the previous
     # corner without narrowing the next fan tread.
-    for arm,count in [(bamboo,22),(summit,39)]:
+    for arm,count in [(bamboo,22),(summit,36)]:
         strip=arm['paved_strip']
         assert arm['steps']==count and strip['side']=='left'
         ratios=np.array(strip['fractions'])
