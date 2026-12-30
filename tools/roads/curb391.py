@@ -17,29 +17,11 @@ def fit(edges,nodes,houses):
     if 'N458:front' not in by:return
     slab,east,west=[by[k] for k in ('road50','road58:2','road52:0')]
     rim=slab['paving']
-    # Both walks on the eastern approach continue over the GSI seam.
-    # Ease in behind the last opposed pair of station views.
-    start=65
+    import railgate
     rows=east['rows']
     east['side_heights']=[[r[2]]*2 for r in rows]
-    course=dict(start=start,rows=[],shades=west['park_sections']['shades'])
-    east['park_sections']=course
-    for j in range(start,len(rows)-1):
-        r=rows[j]
-        a,b=map(local,[r[3:5],r[5:7]])
-        length=np.linalg.norm(b-a)
-        f=min(1.,(j-start)/8)
-        h=round(r[2]+.153*f,5)
-        z=round(r[2]+.151*f,5)
-        east['side_heights'][j]=[h,z]
-        t=(a[0]+b[0])*.5
-        shop=-4.247-.046*(t+38.1)
-        park=3.842-.027*(t+38.1)
-        trim=6.645-.021*(t+38.1)
-        l,u,v=[(x-a[1])/(b[1]-a[1]) for x in [shop,park,trim]]
-        course['rows'].append([[l-.027/length,l,l+.412/length,
-                                u-.35/length,u,u+.032/length,v],
-                               [h,r[2],r[2],r[2],r[2],z,z]])
+    east['park_sections']=dict(shades=west['park_sections']['shades'])
+    railgate.fit(east,rim,houses)
     first=seam(east,len(rows)-2)
     last=seam(west,1)
     rim[0][2]=last[6][2]
@@ -131,7 +113,11 @@ def fit(edges,nodes,houses):
     ribbon(shop,[.35,.44])
     ribbon(park,[.44,.35,.67])
     tile([rim[0],rim[1]]+[r[3] for r in park],.59)
-    tile(rim[2:12]+rear+[rim[12]]+drop[::-1]+shop[-1][1::-1]+[r[0] for r in shop[-2::-1]],.67)
+    # The close pavement panorama N388 sees the recessed doorway
+    # behind the white column from both directions.
+    shop_back=[xy(-36.91,-7.77)+[3.088],xy(-35.56,-7.773)+[3.085],
+               xy(-34.23,-7.535)+[3.084]]
+    tile([rim[2]]+shop_back+rim[3:12]+rear+[rim[12]]+drop[::-1]+shop[-1][1::-1]+[r[0] for r in shop[-2::-1]],.67)
     tile(rim[12:16]+right+[shop[-1][1]]+drop,.44)
     tile(rim[16:20]+left[3::-1],.50)
     tile(rim[19:]+[last[0]]+sweep[::-1],.67)
@@ -139,7 +125,8 @@ def fit(edges,nodes,houses):
     tile(right[2::-1]+left[:4],.50)
     tile([r[2] for r in shop]+right[-2:1:-1]+left[3:]+[r[0] for r in park[::-1]],.50)
     rim[12:12]=rear
-    slab['paving_sides']=[i for i in range(len(rim)) if i not in (1,7,17,22)]
+    rim[3:3]=shop_back
+    slab['paving_sides']=[i for i in range(len(rim)) if i not in (1,10,20,25)]
     slab['paving_panels']=panels
     slab['source']+=' / N377 N379 N382 N384 N391: paired kerb toes; camera transition estimated'
     # Match the route guides to the walking surfaces, including the
@@ -154,6 +141,7 @@ def fit(edges,nodes,houses):
             s=local(r)[0]
             if stops[0][0]<s<stops[-1][0]:
                 r[2]=round(np.interp(s,*np.array(stops).T),5)
+    railgate.guides(by)
     turn=by['w533075210-1:0']['rows'][0]
     for key,j in [('road51:0',-1),('road51:2',0),('w533075210-0',-1)]:
         by[key]['rows'][j][2]=turn[2]

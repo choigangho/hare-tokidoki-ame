@@ -1352,10 +1352,13 @@ def curb391_banks(by):
            for i,k in enumerate(['shop','shopToe','gutter'])}
     for k in ('shop','shopToe'):
         lines[k]+=posts['drop']
-    lines['gutter']+=right[-2::-1]
+    # From N395 the same gutter continues past the slab boundary.
+    lines['gutter']+=right[-2::-1]+front402_banks(by)['L'][len(right):len(right)+2].tolist()
     lines.update({k:[r[i+3] for r in before]+[r[i] for r in posts['park'][:-1]]+
                   [r[i+3] for r in after] for i,k in enumerate(['drain','parkToe','park','grass'])})
-    lines['front']=[r[3:5]+[z[0]] for r,z in zip(east['rows'][-15:-2],east['side_heights'][-15:-2])]+p[2:15]
+    start=east['park_sections']['start']
+    lines['front']=[r[3:5]+[z[0]] for r,z in zip(east['rows'][start:-2],east['side_heights'][start:-2])]+p[2:18]
+    lines['gap']=[r[5] for r in before[43-start:53-start]]
     lines['corner']=posts['sweep']+[r[0] for r in after]
     lines['cornerToe']=posts['sweep']+[r[1] for r in after]
     lines['turnDrain']=left+[r[2] for r in after[1:]]
@@ -1370,6 +1373,47 @@ def curb391_spans(banks,campus):
         for row in shore_spans(banks,campus,'curb391',keys,np.arange(-38.,last+.1,.5),
                                2.93,[0.,0.],[dz,dz],frame=frame):
             yield (keys[0],*row)
+
+
+def railgate_spans(banks,campus):
+    import park433
+    frame=park433.ORIGIN,np.array([park433.D,park433.LATERAL])
+    for keys,dz in [(('parkToe','shopToe'),0.),(('grass','park'),.144),(('shop','front'),.155)]:
+        for row in shore_spans(banks,campus,'railgate',keys,np.arange(-62.,-34.9,.5),
+                               2.8674,[-.0027,0.],[dz,dz],frame=frame):
+            # The two footway lips are discontinuous beside the metal gate.
+            # Do not interpolate a high kerb across the lowered surface.
+            if 'park' in keys and -53.88<=row[3]<=-49.44:continue
+            yield (keys[0],*row)
+
+
+def check_railgate(by,campus):
+    import csv,park433
+    banks=curb391_banks(by)
+    check_banks('railgate.csv','railgate',banks,campus,976,2.35)
+    marks,errors=arcade_controls('railgate',campus)
+    assert len(marks)==38 and len(errors)==255 and np.median(errors)<2.1 and max(errors)<10
+    heights=relief_groups('railgate',campus)
+    for k,n in [('curb',160),('lip',144)]:
+        assert len(heights[k])==n and .125<np.median(heights[k])<.19
+    with Path(__file__).with_name('railgate_spans.csv').open(encoding='utf8') as f:
+        table=list(csv.reader(f))[1:]
+    spans=list(railgate_spans(banks,campus))
+    assert table==[list(map(str,row)) for row in spans]
+    for k,n,limit in [('parkToe',272,.17),('shop',144,.21),('grass',298,.2)]:
+        delta=[abs(r[7]-r[-1]) for r in spans if r[0]==k]
+        assert len(delta)==n and np.median(delta)<limit
+    # Low opening between the last two guardrail uprights, seen from
+    # both directions. The paved access ends at the closed railway gate.
+    street=by['road58:2']
+    course=street['park_sections']
+    for i,(cuts,z) in enumerate(course['rows'],course['start']):
+        assert len(cuts)==len(z)==7 and min(np.diff([0,*cuts,1]))>0
+        assert 0<=z[0]-z[1]<.2 and z[1:5]==[street['rows'][i][2]]*4
+        if 43<=i<=52:assert 0<z[5]-z[4]<.06
+        if i in (42,53):assert z[5]-z[4]>.13
+    lo,hi=map(park433.local,banks['gap'][[0,-1]])
+    assert 4.15<hi[0]-lo[0]<4.32 and 3.8<min(lo[1],hi[1])<4.
 
 
 def check_curb391(by,campus):
@@ -2385,6 +2429,7 @@ def check_photo_steps(by):
     check_park433(by,campus)
     check_lawn391(by,campus,observations+supplements)
     check_curb391(by,campus)
+    check_railgate(by,campus)
     assert {(k,i) for k,i,v,n,*_ in status if k.startswith('N462:') and n}=={
         ('N462:sill',2),('N462:wood',2),('N462:wood',3)}
     assert {i for k,i in ids if k=='N455:stairs'}==set(range(3,22))

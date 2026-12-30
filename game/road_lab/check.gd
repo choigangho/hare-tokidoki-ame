@@ -230,24 +230,25 @@ func run() -> void:
 	for edge in lab.edges:
 		by_id[edge.id] = edge
 	# Walk from the shops to the grass past each pair of drain strips.
-	var park_road: Dictionary = by_id["road52:0"]
-	var verges: Dictionary = park_road.park_sections
-	for offset in verges.rows.size():
-		var index433: int = int(verges.start)+offset
-		var row433: Array = park_road.rows[index433]
-		var way := PackedVector3Array()
-		var split: Array = verges.rows[offset][0]
-		for ratio in [float(split[0])*.53,(split[1]+split[2])*.5,.48,
-				(split[3]+split[4])*.5,(split[5]+split[6])*.5]:
-			var step433 := across(row433,ratio)
-			step433.y = lateral_height(park_road,index433,ratio)
-			way.append(step433)
-		for direction in 2:
-			turns += 1
-			if not walk_path(way):
-				fails += 1
-				print("PARK CROSS BLOCK ",index433," ",direction)
-			way.reverse()
+	for street_key in ["road52:0","road58:2"]:
+		var park_road: Dictionary = by_id[street_key]
+		var verges: Dictionary = park_road.park_sections
+		for offset in verges.rows.size():
+			var index433: int = int(verges.start)+offset
+			var row433: Array = park_road.rows[index433]
+			var way := PackedVector3Array()
+			var split: Array = verges.rows[offset][0]
+			for ratio in [float(split[0])*.53,(split[1]+split[2])*.5,.48,
+					(split[3]+split[4])*.5,(split[5]+split[6])*.5]:
+				var step433 := across(row433,ratio)
+				step433.y = lateral_height(park_road,index433,ratio)
+				way.append(step433)
+			for direction in 2:
+				turns += 1
+				if not walk_path(way):
+					fails += 1
+					print("PARK CROSS BLOCK ",street_key," ",index433," ",direction)
+				way.reverse()
 	# N460. Cross the actual drain and lip in both directions, from
 	# the high straight kerb to the lowered end beside the crossing.
 	var kerb460: Dictionary = by_id["road52:0"].first_bank
