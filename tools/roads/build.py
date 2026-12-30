@@ -664,6 +664,8 @@ class Graph:
         station_front.bus_corner(self.edges)
         import shrine_rail
         shrine_rail.flights({e["id"]:e for e in self.edges})
+        import porch327
+        porch327.fit(self.edges,nodes,houses)
         for e in self.edges:
             key=e['id']
             if key=='LN073:0':

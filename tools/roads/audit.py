@@ -931,6 +931,54 @@ def arcade_controls(region,campus,level=None):
     return marks,errors
 
 
+def porch327_banks(by):
+    banks={k:[] for k in ('inlet','outlet','tan1','tan2','kerb')}
+    for key in ['road87:0','road87:1']:
+        edge=by[key]
+        starting=key.endswith(':0')
+        samples=list(zip(edge['rows'],edge['bank_cuts']))
+        for row,cuts in (samples[1:] if starting else samples[:0:-1]):
+            a,b=np.array(row[3:5]),np.array(row[5:7])
+            if not starting:
+                if row==edge['rows'][-1]:continue
+                a,b=b,a
+                cuts=1-np.array(cuts[::-1])
+            for k,value in zip(banks,[0,*cuts]):
+                banks[k].append([*(a+(b-a)*value),row[2]])
+    route=np.array(by['N327:porch']['rows'])
+    banks['left']=route[1:,[3,4,2]]
+    banks['right']=route[1:7,[5,6,2]]
+    return {k:np.asarray(v) for k,v in banks.items()}
+
+
+def check_porch327(by,campus):
+    check_banks('porch327.csv','porch327',porch327_banks(by),campus,208,4)
+    marks,errors=arcade_controls('porch327',campus)
+    assert len(errors)==73 and np.median(errors)<2 and len(marks)==17
+    assert sum(len(sites)>1 for _,sites in marks.values())==12
+    entry=by['N327:porch']
+    stairs=by['N327:steps']
+    assert entry['nodes'][1]==stairs['nodes'][0] and entry['rows'][-1]==stairs['rows'][0]
+    assert entry['nodes'][0]==by['road87:0']['nodes'][1]==by['road87:1']['nodes'][1]
+    r=np.array(stairs['rows'])
+    assert np.flatnonzero(r[:,7]).tolist()==[1,2,3,4]
+    assert np.allclose(np.diff(r[:5,2]),[.243,.202,.202,.21])
+    assert np.ptp(np.linalg.norm(r[1:5,3:5]-r[1:5,5:7],axis=1))>.05
+    west,east=by['road87:0'],by['road87:1']
+    a=np.array(west['bank_cuts'][-1])
+    assert np.allclose(a,1-np.array(east['bank_cuts'][-1][::-1]))
+    assert all(e['flush_end'] for e in (west,east))
+    strip=sh.union_all([*bands(west)[1:],*bands(east)[1:]])
+    lip=np.array(entry['rows'][1][3:7]).reshape(2,2)
+    assert strip.boundary.buffer(.0001).covers(sh.LineString(lip))
+    assert strip.buffer(.0001).covers(sh.LineString([row[:2] for row in entry['rows'][:2]]))
+    # The level landing on the right shares the foot, not the upper lip.
+    wing=entry['apron']
+    assert wing[0][:2]==r[0,5:7].tolist() and wing[-1][:2]==r[1,5:7].tolist()
+    assert wing[0][2]==wing[-1][2]==r[0,2]
+    assert sh.Polygon(np.array(wing)[:,:2]).is_valid
+
+
 def check_arcade263(by,campus):
     check_banks('arc263.csv','arc263',arcade263_banks(by),campus,313,5)
     marks,errors=arcade_controls('arc263',campus,by['road72']['rows'][0][2])
@@ -1365,6 +1413,7 @@ def check_photo_steps(by):
                 return_inner=np.vstack((bend[13:,[5,6,2]],vine[:,[3,4,2]])))
     check_banks('v07.csv','turn114',verges,campus,65,6)
     check_arcade263(by,campus)
+    check_porch327(by,campus)
     assert {i for k,i in ids if k=='LN138'}=={*range(2,10),11}
     assert {i for k,i,v,*_ in status if k=='LN138' and v=='가림'}==set(range(14,22))
     assert all(('LN138','N114_h180_p-25',i) in secondary for i in range(2,10))
@@ -1452,7 +1501,7 @@ def check_photo_steps(by):
             for j,field in ((3,'next_left_m'),(5,'next_right_m')):
                 close(field,np.linalg.norm(r[i+1,j:j+2]-r[i,j:j+2]))
             close('rise_to_next_m',abs(top[i+1]-top[i]))
-        region={'bridge-s':'arc280','school-pass':'pass','gym-steps':'gym-steps','gate':'gate','N110:door':'school-road',
+        region={'N327:steps':'porch327','bridge-s':'arc280','school-pass':'pass','gym-steps':'gym-steps','gate':'gate','N110:door':'school-road',
                 'school-stair':'school-stair','court-s':'school-stair',
                 'LN062:gate':'gate-lane','LN073:2':'slope131',
                 'N097-wall':'strip','LN048':'strip',
@@ -1522,6 +1571,7 @@ def check_photo_steps(by):
                 err=sh.distance(sh.points(p),sh.LineString(projected))
                 limit=14 if key=='school-pass' else 11
                 if key=='bridge-s':limit=6
+                if key=='N327:steps':limit=4 if o in observations else 6
                 if region=='door49' and o in observations:
                     limit=8 if '225' in o['view'] else 9
                     assert np.median(err)<4,(key,i,name,err)
@@ -5092,6 +5142,16 @@ def check(d):
     check_bank_views(by_id)
     check_arcade_walk(by_id)
     check_market_bridge(by_id)
+    # Check the underpass in plan and in height separately. The high
+    # landing must stay clear of the overhead block, even in projection.
+    room=next(h for h in d['houses'] if h[0]=='B2583')
+    floor=np.array(by_id['N327:porch']['rows'])[1:]
+    assert 2.15<room[3]-floor[:,2].max()<2.4
+    assert sh.Polygon(room[2]).covers(sh.LineString(floor[2:6,:2]))
+    assert sh.Polygon(room[2]).disjoint(sh.union_all(bands(by_id['N327:steps'])))
+    wing=sh.Polygon(np.array(by_id['N327:porch']['apron'])[:,:2])
+    for _,_,patch,ceiling in d['houses']:
+        if ceiling is None:assert sh.Polygon(patch).buffer(0).intersection(wing).area<1e-6
     check_rail_walk(by_id)
     check_saddle(by_id)
     check_wooded_ridge(by_id)
