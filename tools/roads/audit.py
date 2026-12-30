@@ -1285,6 +1285,67 @@ def check_shutter430(by,campus):
     assert snapped.geom_type=='Polygon' and not snapped.interiors
 
 
+def station455_banks(by):
+    out={key:[] for key in ('north','south')}
+    for k in ('w123167252-1','N455:front','N455:slot','N458:front'):
+        e=by[k]
+        for row,pair,h in zip(e['rows'][1:],e['bank_cuts'][1:],e['bank_levels'][1:],strict=True):
+            a,b=np.asarray(row[3:7]).reshape(2,2)
+            for key,t,z in zip(('south','north'),pair,h,strict=True):
+                out[key].append([*(a+t*(b-a)),z])
+    arm=by['w123167252-1']
+    out['north'][:0]=[r[5:7]+[z[1]] for r,z in
+                      zip(by['F345:corner']['rows'][1:],by['F345:corner']['side_heights'][1:],strict=True)]
+    out['north'].append(by['station:crosswalk']['paving'][10])
+    out['garage']=[row[5:7]+[z[1]] for row,z in
+                   zip(arm['rows'][7:14],arm['side_heights'][7:14],strict=True)]
+    for name,i in (('hall_w',3),('hall_e',5)):
+        out[name]=[q[i:i+2]+[q[2]] for q in by['N455:hall']['rows'][1:]]
+    out['parking']=arm['apron'][2:]
+    return {k:np.array(v) for k,v in out.items()}
+
+
+def station455_spans(by,campus):
+    return shore_spans(station455_banks(by),campus,'station455',('north','south'),
+                       np.arange(-37.,-7.,.5),2.62,(-.0052,0.),(-.008,-.014))
+
+
+def check_station455(by,campus):
+    import csv
+    marks,errors=arcade_controls('station455',campus)
+    assert len(marks)==23 and len(errors)==103 and np.median(errors)<2
+    assert all(len(sites)>1 for _,sites in marks.values())
+    check_banks('station455.csv','station455',station455_banks(by),campus,215,3)
+    with Path(__file__).with_name('station455_spans.csv').open(encoding='utf8') as f:
+        spans=list(csv.reader(f))[1:]
+    assert spans==[list(map(str,row)) for row in station455_spans(by,campus)]
+    assert len(spans)==247 and len({r[3] for r in spans})==48
+    assert np.median([abs(float(r[6])-float(r[-1])) for r in spans])<.15
+
+    street=[by[k] for k in ('w123167252-1','N455:front','N455:slot','N458:front')]
+    sections=[p for e in street for p in bands(e)]
+    for e,b,f in zip(street,street[1:],('N455:stairs','N455:hall','N458:tiles')):
+        arm=by[f]
+        assert arm['nodes'][0]==e['nodes'][1]==b['nodes'][0]
+        for field in ('rows','side_heights','bank_levels','bank_cuts'):
+            assert e[field][-1]==b[field][0]
+        assert arm['rows'][1][3:7]==b['rows'][1][5:7]+e['rows'][-2][5:7]
+        assert arm['rows'][1][2]==b['side_heights'][1][1]==e['side_heights'][-2][1]
+        sections.extend(bands(arm)[1:])
+    apron=np.asarray(street[0]['apron'])[:,:2]
+    sections.extend(sh.Polygon(apron[[0,i-1,i]]) for i in range(2,len(apron)))
+    area=sh.union_all(sections)
+    assert area.geom_type=='Polygon' and not area.interiors
+    assert abs(area.area-sum(s.area for s in sections))<1e-6
+    flight=by['N455:stairs']
+    tops=np.array(flight['rows'])[3:-1]
+    assert len(tops)==19 and np.all(tops[:,7])
+    runs=np.linalg.norm(np.diff(tops[:,:2],axis=0),axis=1)
+    assert .22<runs.min()<.24 and .26<runs.max()<.29
+    assert np.ptp(np.diff(tops[:,2]))>.04
+    assert by['N458:tiles']['steps']==2
+
+
 def check_fork355(by,campus):
     import csv
     marks,errors=arcade_controls('fork355',campus)
@@ -1979,6 +2040,10 @@ def check_photo_steps(by):
     check_inn338(by,campus)
     check_fork355(by,campus)
     check_shutter430(by,campus)
+    check_station455(by,campus)
+    assert {i for k,i in ids if k=='N455:stairs'}==set(range(3,22))
+    assert {i for k,i in ids if k=='N458:tiles'}=={2,3}
+    assert {i for k,i,v,n,*_ in status if k=='N455:stairs' and n}==set(range(3,12))
     check_banks('south432.csv','south432',south_banks(by),campus,481,3)
     check_banks('island380.csv','island380',island_banks(by),campus,344,3)
     assert {i for k,i in ids if k=='LN138'}=={*range(2,10),11}
@@ -2068,7 +2133,8 @@ def check_photo_steps(by):
             for j,field in ((3,'next_left_m'),(5,'next_right_m')):
                 close(field,np.linalg.norm(r[i+1,j:j+2]-r[i,j:j+2]))
             close('rise_to_next_m',abs(top[i+1]-top[i]))
-        region={'N430:steps':'shutter430','F345:tile':'fork355','F338:entry':'inn338','N402:tiles':'front402','N402:sill':'front402',
+        region={'N455:stairs':'station455','N458:tiles':'station455',
+                'N430:steps':'shutter430','F345:tile':'fork355','F338:entry':'inn338','N402:tiles':'front402','N402:sill':'front402',
                 'N327:steps':'porch327','bridge-s':'arc280','school-pass':'pass','gym-steps':'gym-steps','gate':'gate','N110:door':'school-road',
                 'school-stair':'school-stair','court-s':'school-stair',
                 'LN062:gate':'gate-lane','LN073:2':'slope131',
@@ -2143,6 +2209,7 @@ def check_photo_steps(by):
                 if key=='bridge-s':limit=6
                 if key=='N327:steps':limit=4 if o in observations else 6
                 if key=='N402:tiles':limit=3 if o in observations else 6
+                if region=='station455':limit=4 if o in observations else 8
                 if key=='N430:steps':limit=3 if o in observations else 5
                 if key=='F338:entry':limit=4 if o in observations else 6
                 if key=='N402:sill':limit=7 if o in observations else 9
@@ -5925,9 +5992,9 @@ def check(d):
     assert surface.covers(sh.Point(125,-55)) and not surface.covers(sh.Point(126,-54))
     crossing=by_id['station:crosswalk']
     apron=sh.Polygon(np.array(crossing['paving'])[:,:2])
-    east_arm=by_id['w123167252-1']
+    east_arm=by_id['N458:front']
     assert crossing['nodes']==[turn['nodes'][1],east_arm['nodes'][1]]
-    approaches=sh.union_all([*bands(incoming)[1:],*bands(east_arm)[1:]])
+    approaches=sh.union_all([*bands(incoming)[1:],*bands(east_arm)])
     assert apron.is_valid and apron.intersection(approaches).area<1e-6
     joined=apron.union(approaches)
     assert joined.geom_type=='Polygon' and not joined.interiors
