@@ -867,7 +867,7 @@ def arcade263_banks(by):
             pts=[]
             for r,cuts in zip(edge['rows'],edge['bank_cuts']):
                 if not cuts:continue
-                f=[0,*cuts,1][key]
+                f=[0,*cuts[:2],1][key]
                 a,b=np.array(r[3:7]).reshape(2,2)
                 pts.append([*(a+f*(b-a)),r[2]])
             return np.array(pts)
@@ -878,15 +878,46 @@ def arcade263_banks(by):
                 hill=route(center[:5],2,1),sea=route(center[:4:-1],1,2))
 
 
-def check_arcade263(by,campus):
+def arcade280_banks(by):
+    west,east=by['road69:0'],by['road72']
+    ring=np.array(by['road70']['paving'])
+    panels=by['road70']['paving_panels']
+    def lines(e,n):
+        r=np.array(e['rows'][1:n])
+        f=np.array(e['bank_cuts'][1:n])
+        assert len(e['bank_cuts'])==len(e['rows']) and (f>0).all() and (f<=1).all()
+        assert (f[:,0]<f[:,1]).all()
+        s,h=r[:,[3,4,2]],r[:,[5,6,2]]
+        return s,h,s+(h-s)*f[:,:1],s+(h-s)*f[:,1:2]
+    _,nw,ws,wh=lines(west,5)
+    se,ne,es,eh=lines(east,-1)
+    assert np.array_equal([nw[0],se[-1],ne[-1]],ring[[17,8,9]])
+    def seam(i):return panels[i][1][:2]
+    f=np.array(east['bank_cuts'][1:-1])[:,2:]
+    apron=(se+f*(ne-se))[f[:,0]<1]
+    assert len(apron)>=10
+    # Include the neighbouring junction for long views along the drainage.
+    farther=arcade263_banks(by)
+    def extend(key,start):
+        pts=farther[key]
+        j=np.argmin(np.linalg.norm(pts-start,axis=1))
+        assert np.allclose(pts[j],start)
+        return pts[j:]
+    return dict(apron=apron,south=np.vstack([ring[1:8],extend('south',se[-1])]),
+                ne=np.vstack([ring[11:9:-1],extend('north',ne[-1])]),nw=np.vstack([ring[14:17],nw]),
+                hill=np.vstack([wh[::-1],seam(4),extend('hill',eh[-1])]),
+                sea=np.vstack([ws[::-1],seam(17),extend('sea',es[-1])]))
+
+
+def arcade_controls(region,campus,level=None):
     import csv
-    check_banks('arc263.csv','arc263',arcade263_banks(by),campus,313,5)
     marks={}
     errors=[]
-    with Path(__file__).with_name('arc263_controls.csv').open(encoding='utf8') as f:
+    counts={}
+    with Path(__file__).with_name(region+'_controls.csv').open(encoding='utf8') as f:
         for row in csv.DictReader(f):
-            pose=campus['arc263',row['view']]
-            xyz=[float(row[a]) for a in ('x','y')]+[by['road72']['rows'][0][2]]
+            pose=campus[region,row['view']]
+            xyz=[float(row[a]) for a in ('x','y')]+[level if level is not None else float(row['z'])]
             uv=photo_pixels(xyz,pose[:3],*pose[3:5],roll=pose[5])
             err=np.linalg.norm(uv-[int(row['u']),int(row['v'])])
             assert abs(err-float(row['error_px']))<.0051
@@ -894,9 +925,28 @@ def check_arcade263(by,campus):
             point,sites=marks.setdefault(row['mark'],(xyz,set()))
             assert xyz==point
             sites.add(row['view'][:4])
+            if 'sites' in row:
+                assert counts.setdefault(row['mark'],int(row['sites']))==int(row['sites'])
+    assert all(len(marks[k][1])==n for k,n in counts.items())
+    return marks,errors
+
+
+def check_arcade263(by,campus):
+    check_banks('arc263.csv','arc263',arcade263_banks(by),campus,313,5)
+    marks,errors=arcade_controls('arc263',campus,by['road72']['rows'][0][2])
     assert len(errors)==104 and np.median(errors)<4 and len(marks)==22
     assert {m for m,(_,sites) in marks.items() if len(sites)==1}=={'H','D2'}
     assert all(len(marks[m][1])>=2 for m in ('nw','ne','sw','se','L','R'))
+    check_banks('arc280.csv','arc280',arcade280_banks(by),campus,392,5)
+    marks,errors=arcade_controls('arc280',campus)
+    assert len(errors)==305 and np.median(errors)<3 and len(marks)==84
+    assert sum(len(sites)>1 for _,sites in marks.values())==59
+    panels=by['road70']['paving_panels']
+    for i in range(1,6):
+        color,face=panels[3+2*i]
+        assert color==.79
+        for corner,name in enumerate(('w%da','e%da','e%db','w%db')):
+            assert np.linalg.norm(np.subtract(face[corner][:2],marks[name%i][0][:2]))<.01
 
 
 def check_banks(file,region,banks,campus,count,limit):
@@ -1382,6 +1432,7 @@ def check_photo_steps(by):
         assert all(len(r[k].split('|'))>=3 for k in ('upper_px','lower_px'))
     assert {i for k,i in ids if k=='LN061'}==set(range(61,70))
     assert all(('LN061','N325_h180_p+00',i) in secondary for i in range(61,70))
+    assert all(('bridge-s','N301_h000_p+00',i) in secondary for i in range(29,43))
     for o in observations+supplements:
         key,i=o['edge'],int(o['row'])
         assert (key,i) in ids
@@ -1401,7 +1452,7 @@ def check_photo_steps(by):
             for j,field in ((3,'next_left_m'),(5,'next_right_m')):
                 close(field,np.linalg.norm(r[i+1,j:j+2]-r[i,j:j+2]))
             close('rise_to_next_m',abs(top[i+1]-top[i]))
-        region={'school-pass':'pass','gym-steps':'gym-steps','gate':'gate','N110:door':'school-road',
+        region={'bridge-s':'arc280','school-pass':'pass','gym-steps':'gym-steps','gate':'gate','N110:door':'school-road',
                 'school-stair':'school-stair','court-s':'school-stair',
                 'LN062:gate':'gate-lane','LN073:2':'slope131',
                 'N097-wall':'strip','LN048':'strip',
@@ -1470,6 +1521,7 @@ def check_photo_steps(by):
                     projected=320+(projected-320)/np.tan(np.radians(20))
                 err=sh.distance(sh.points(p),sh.LineString(projected))
                 limit=14 if key=='school-pass' else 11
+                if key=='bridge-s':limit=6
                 if region=='door49' and o in observations:
                     limit=8 if '225' in o['view'] else 9
                     assert np.median(err)<4,(key,i,name,err)
@@ -3087,7 +3139,7 @@ def check_market_bridge(by):
     lane=by['camera-lane']
     assert lane['nodes']==[by['w1463673882-2']['nodes'][1],main['nodes'][0]]
     assert lane['steps']==4 and lane['layer']==0
-    for i,owner,j,k in [(1,by['road69:2'],7,6),(-2,main,5,6)]:
+    for i,owner,j,k in [(1,by['road69:2'],7,6),(-2,main,13,14)]:
         a,b=[owner['paving'][n] for n in (j,k)]
         assert min(j,k) not in owner['paving_sides']
         assert lane['rows'][i][3:7]==a[:2]+b[:2]
@@ -3100,12 +3152,22 @@ def check_market_bridge(by):
         elif face.intersects(passage):
             assert min(r[i:i+2,2])-max(row[2] for row in lane['rows'])>2.1
     polygon=sh.Polygon(np.array(main['paving'])[:,:2])
-    assert main['paving'][4][:2]+main['paving'][5][:2]==stair['rows'][-1][3:7]
+    assert main['paving'][12][:2]+main['paving'][13][:2]==stair['rows'][-1][3:7]
+    pieces=[]
+    for shade,face in main['paving_panels']:
+        for k in range(1,len(face)-1):
+            tri=np.array([face[0],face[k],face[k+1]])
+            delta=tri[1:]-tri[0]
+            assert np.linalg.norm(np.linalg.solve(delta[:,:2],delta[:,2]))<.08,tri
+            pieces.append(sh.Polygon(tri[:,:2]))
+    assert sh.union_all(pieces).symmetric_difference(polygon).area<1e-7
+    assert abs(sh.area(pieces).sum()-polygon.area)<1e-7
     for edge in (path,main):
         assert polygon.buffer(.001).covers(sh.union_all(bands(edge)))
     front=(np.asarray(by['road72']['rows'])[:,5:7]-[278.6,78])@np.array([[.9285,-.3714],[.3714,.9285]])
     shops=front[(front[:,0]>-4.7)&(front[:,0]<8),1]
-    assert len(shops)>24 and shops.min()>4.90 and np.abs(np.diff(shops)).max()<.29
+    assert len(shops)>24 and 3.3<min(shops)<3.6 and 4.2<max(shops)<4.4
+    assert np.abs(np.diff(shops)).max()<.45
     panels=[polygon,*bands(by['road69:0'])[1:-1],*bands(by['road72'])[-12:-1],
             *bands(by['road83'])[-12:-1]]
     surface=sh.union_all(panels)

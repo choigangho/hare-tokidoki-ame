@@ -228,3 +228,129 @@ def camera_lane(g,nodes):
                         side_heights=levels,layer=0,kind='계단',steps=4,
                         shared_start=True,shared_end=True,keep_sections=True,
                         estimated=True,source='field: camera_lane.BAYS + N290 / gap beside bridge estimated'))
+    crossing(by,g.edges[-1])
+
+
+def crossing(by,lane):
+    """Four views of the crossing and three more along the shop fronts."""
+    from scipy.interpolate import PchipInterpolator
+    from shapely.geometry import Polygon
+    market,west,east=[by[k] for k in ('road70','road69:0','road72')]
+    o=np.asarray(by['bridge-s']['rows'][-1][:2])
+    axis=np.array([[1.,.4],[-.4,1.]])/np.hypot(1,.4)
+    def local(xy):
+        return (np.array(xy)-o)@axis.T
+    def point(a,b,h):
+        return [*np.round(o+np.array([a,b])@axis,4),h]
+    def interpolate(samples):
+        x,*y=np.array(samples).T
+        return PchipInterpolator(x,np.array(y).T)
+    # East from the stair foot. Columns are south front, north front,
+    # then the two independent drainage lines. Masked intervals between
+    # visible feet and clearance at B2501 are estimates.
+    east_fit=interpolate([
+        (3.38,-8.47,-1.68,-7.35,-2.665),(4.82,-8.52,-1.63,-7.39,-2.64),
+        (6.12,-8.68,-1.49,-7.41,-2.53),(6.96,-8.82,-1.35,-7.44,-2.46),
+        (7.42,-8.93,-.94,-7.47,-2.36),(8.41,-8.96,-.92,-7.49,-2.24),
+        (9.46,-8.92,-.88,-7.48,-2.19),(10.67,-8.85,-.77,-7.43,-2.20),
+        (11.84,-8.81,-.70,-7.43,-2.22),(13.65,-8.73,-.85,-7.49,-2.20),
+        (16.37,-8.73,-.83,-7.79,-2.14),(17.76,-8.72,-.81,-7.86,-2.10),
+        (19.32,-8.69,-.79,-7.92,-2.06),(21.32,-8.64,-.76,-7.83,-2.03),
+        (22.72,-8.63,-.71,-7.86,-2.05),(24.59,-8.74,-.56,-7.90,-2.15)])
+    # Correct for the trimming of the mouth and the opposite shared
+    # intersection when the two stretches are joined.
+    cuts=east['bank_cuts'][:len(east['rows'])]
+    cuts[-1]=None
+    for i,row in enumerate(east['rows'][1:-1],1):
+        x=local(row[:2])[0]
+        if x>24.61:continue
+        s,n,w,h=east_fit(np.clip(x,3.38,24.59))
+        if x>24.5:
+            s,n=-8.74,-.60
+        east['rows'][i]=section(point(x,s,0)[:2],point(x,n,0)[:2],row[2])
+        cuts[i]=[round((v-s)/(n-s),6) for v in (w,h)]
+    # N277 h000 and h315 show a narrow apron in front of the shutter.
+    # Merge it into the bank outside the shop, without a second surface.
+    apron=interpolate([(6.96,-1.46),(8.23,-1.36),(10.79,-1.34),(12.51,-1.17)])
+    for row,f in zip(east['rows'],cuts):
+        if f is None:continue
+        (x,s),(_,n)=local(np.array(row[3:7]).reshape(2,2))
+        f.append(round((apron(x).item()-s)/(n-s),6) if 6.95<x<12.53 else 1.)
+        assert f[1]<f[2]<=1
+    east.update(bank_cuts=cuts,bank_shades=[.54,.64,.54,.47])
+    west['bank_cuts']=[None]*len(west['rows'])
+    west['bank_shades']=[.54,.64,.54]
+    for i,(n,h,s) in enumerate([(-1.64,-2.47,-7.27),(-1.55,-2.40,-7.31),
+                               (-1.39,-2.50,-7.36),(-1.14,-2.57,-7.44)],1):
+        row=west['rows'][i]
+        x=local(row[5:7])[0]
+        west['rows'][i]=section(row[3:5],point(x,n,0)[:2],row[2])
+        a=local(row[3:5])[1]
+        west['bank_cuts'][i]=[round((v-a)/(n-a),6) for v in (s,h)]
+    def mouth(edge,i):
+        r=edge['rows'][i]
+        a,b=np.array(r[3:7]).reshape(2,2)
+        return [[*(a+(b-a)*v),r[2]] for v in [0,*edge['bank_cuts'][i][:2],1]]
+    sw,ws,wh,nw=mouth(west,1)
+    se,es,eh,ne=mouth(east,-2)
+    rim=market['paving']
+    # Keep the two surveyed sea-lane jambs and the existing stair foot.
+    # The walkway west of the steps comes out at an angle.
+    a,b=rim[4:6]
+    side=point(-3.56,-1.43,rim[6][2])
+    lane['rows'][-2]=section(b[:2],side[:2],lane['rows'][-2][2])
+    side[:2]=lane['rows'][-2][5:7]
+    north=[ne,point(2.74,-1.70,3.332),point(1.88,-1.61,3.349),
+           a,b,side,point(-5.15,-1.5,3.24),point(-6.46,-1.54,3.217),nw]
+    south=[sw,rim[1],point(-3.77,-8.51,3.238),point(-1.74,-8.52,3.282),
+           point(-1.4,-8.3,3.29),point(-.52,-8.35,3.295),
+           point(.42,-8.46,3.302),point(1.6,-8.52,3.311),se]
+    market.update(paving=south+north,paving_sides=[1,2,3,4,5,6,7,9,10,11,14,15,16])
+    # West and east ends of each separate tiled band. The short bars
+    # beside the steps are offset from those beside the shop doors.
+    pairs=[(-1.35,-1.43,1.31,-1.45),(-1.38,-1.81,1.39,-1.84),
+           (-1.39,-2.23,1.43,-2.24),(-1.38,-2.58,1.51,-2.62),
+           (-1.72,-2.67,1.58,-2.68),(-1.75,-3.0,1.58,-2.93),
+           (-1.61,-3.35,1.59,-3.30),(-1.55,-3.74,1.60,-3.71),
+           (-1.55,-4.11,1.61,-4.10),(-1.57,-4.47,1.61,-4.49),
+           (-1.58,-4.87,1.61,-4.89),(-1.63,-5.25,1.63,-5.28),
+           (-1.64,-5.63,1.65,-5.67),(-1.80,-6.03,1.66,-6.06),
+           (-1.79,-6.40,1.67,-6.45),(-1.56,-6.71,1.80,-6.77),
+           (-1.57,-7.05,1.80,-7.19),(-1.6,-7.31,1.80,-7.32),
+           (-1.58,-7.47,1.76,-7.48),(-1.61,-7.90,1.80,-7.95)]
+    def floor(x,y):
+        return point(x,y,round(3.315+.006*x+.009*(y+4.5),4))
+    left=[floor(x,y) for x,y,_,_ in pairs]
+    right=[floor(x,y) for _,_,x,y in pairs]
+    panels=[]
+    for i in range(len(pairs)-1):
+        shade=.79 if i in (0,2,5,7,9,11,13,15,18) else (.64 if 4<=i<17 else .54)
+        panels.append([shade,[left[i],right[i],right[i+1],left[i+1]]])
+    def patch(gray,r):
+        # A Delaunay diagonal can skip the shallow recess on the south
+        # bank. Clip ears in boundary order, keeping each measured vertex.
+        while len(r)>3:
+            poly=Polygon([p[:2] for p in r])
+            assert poly.is_valid
+            ears=[]
+            for i in range(len(r)):
+                face=[r[i-1],r[i],r[(i+1)%len(r)]]
+                tri=Polygon([p[:2] for p in face])
+                if tri.area>1e-8 and poly.covers(tri):
+                    ears.append((tri.area/tri.length**2,i,face))
+            _,i,face=max(ears)
+            panels.append([gray,face])
+            del r[i]
+        panels.append([gray,r])
+    # Keep the two nearly collinear ends of the short tiles on
+    # separate faces from the stair foot.
+    panels.append([.54,[a,b,left[0],right[0]]])
+    panels.append([.54,[b,side,left[0]]])
+    patch(.54,[*north[5:],wh,*left[4::-1]])
+    patch(.54,[*north[:4],*right[:5],eh])
+    patch(.64,[wh,*left[4:18],ws])
+    patch(.64,[eh,*right[4:18],es])
+    patch(.54,[*south,es,*right[17:],*left[:16:-1],ws])
+    market['paving_panels']=panels
+    for edge in (market,east,west,lane):
+        edge['source']+=' / N280 N290 N297 N301 N277 N269 crossing and drain tie to N265, grade and setbacks estimated'
