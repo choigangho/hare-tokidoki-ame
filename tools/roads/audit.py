@@ -435,6 +435,56 @@ def concourse_banks(by):
                 plaza=np.asarray(by['station:plaza']['paving'][1:3]))
 
 
+def garden_banks(by):
+    e=by['LN090-high']
+    r=np.array(e['rows'])
+    out={}
+    for i,side in [(3,'east'),(5,'west')]:
+        out['hedge' if i==3 else 'gas']=r[1:21,[i,i+1,2]]
+        bank=[]
+        for j in range(39,len(r)-1):
+            x,y,z=r[j,[i,i+1,2]]
+            if r[j,7] and (i==5 or j>e['paved_strip']['last']):
+                bank.append([x,y,z+e['riser_m'][j]])
+            bank.append([x,y,z])
+        out[side]=np.array(bank)
+    return out
+
+
+def check_field_stones(camera):
+    # Detached from the public lane. Reconstruct each observed fragment
+    # in its own assumed northing plane, not from a nominal tread size.
+    import csv
+    with Path(__file__).with_name('lot47.csv').open(encoding='utf8') as f:
+        stones=list(csv.DictReader(f))
+    assert len(stones)==5
+    for i,o in enumerate(stones,1):
+        assert int(o['band'])==i and o['note']
+        eye=camera['garden47',o['view']]
+        a,b,c=np.radians(eye[3:])
+        right=np.array([np.cos(a),-np.sin(a),0.])
+        forward=np.array([np.sin(a)*np.cos(b),np.cos(a)*np.cos(b),np.sin(b)])
+        up=np.cross(right,forward)
+        def meet(field):
+            pix=np.array([list(map(int,p.split())) for p in o[field].split('|')])
+            assert len(pix)>=3 and np.all((pix>=0)&(pix<640))
+            x,y=(pix/320-1).T
+            rays=forward+(x*np.cos(c)+y*np.sin(c))[:,None]*right+(x*np.sin(c)-y*np.cos(c))[:,None]*up
+            dist=(float(o['north_assumed_m'])-eye[1])/rays[:,1]
+            assert min(dist)>0
+            return eye[:3]+rays*dist[:,None]
+        top,foot=meet('upper_px'),meet('lower_px')
+        ends=top[[0,-1],:2]
+        def close(col,z):
+            assert abs(float(o[col])-z)<.00051,(i,col,z)
+        close('width_fit_m',np.linalg.norm(ends[0]-ends[1]))
+        close('face_fit_m',np.median(top[:,2])-np.median(foot[:,2]))
+        if i>1:
+            for j,k in enumerate(('run_left_fit_m','run_right_fit_m')):
+                close(k,np.linalg.norm(ends[j]-last[j]))
+        last=ends
+
+
 def tile_fork_banks(by):
     e=by['LN057']
     a,b=[np.array(by[k]['rows'])[1:] for k in ('LN083','LN025')]
@@ -806,6 +856,9 @@ def check_photo_steps(by):
     check_school_banks(by,campus)
     check_banks('park_entry.csv','park5',park_entry(by),campus,148,5)
     check_banks('park_banks.csv','park4',park_banks(by),campus,155,4)
+    check_banks('garden47.csv','garden47',garden_banks(by),campus,189,4)
+    assert {i for k,i in ids if k=='LN090-high'}=={50,51,52}
+    check_field_stones(campus)
     check_banks('fork25.csv','fork25',tile_fork_banks(by),campus,253,4)
     assert {i for k,i in ids if k=='LN057'}==set(range(2,15))-{11,14}
     check_banks('park_clearing.csv','park67',clearing_banks(by),campus,283,6)
@@ -931,7 +984,7 @@ def check_photo_steps(by):
                 'LN061':'fern325',
                 'side0':'look112','stone-ridge':'ridge38','LN058':'fork58',
                 'LN128:rise':'crest3','LN128:court':'crest3',
-                'LN057':'fork25','park:exit-east':'park67','park:stone':'park45','park:gate':'park4','LN098':'park4','LN029':'park4','park:rise':'park5',
+                'LN090-high':'garden47','LN057':'fork25','park:exit-east':'park67','park:stone':'park45','park:gate':'park4','LN098':'park4','LN029':'park4','park:rise':'park5',
                 'LN117':'cover8','LN145':'pier145','shade-wood':'shade275','w751921465':'platform432','vine-high':'vine65','vine-low':'vine65',
                 'R41':'yard-step','R41b':'yard-b',
                 'LN039':'grove179','LN059':'mesh59','railpass:n':'bore','railpass:s':'bore',
@@ -972,6 +1025,7 @@ def check_photo_steps(by):
                 if region=='crest3':limit=6
                 if region=='park5':limit=7
                 if region=='fork25':limit=6
+                if region=='garden47':limit=5
                 if region=='park67':limit=2
                 if region=='park45':limit=4 if o in observations else 6
                 if region=='park4':limit=10 if key=='park:gate' else 6
@@ -5977,7 +6031,18 @@ def check(d):
     fork=sh.union_all(forks)
     assert fork.geom_type=='Polygon' and not fork.interiors
     assert abs(sum(sh.area(forks))-fork.area)<1e-6
-    assert by_id['LN090']['steps']+by_id['LN090-high']['steps']==57 and not by_id['LN089']['steps']
+    # The field is across a drain. Do not restore the uniform 19-step
+    # flight through the N047 gate, or the eight lips below N025.
+    high=by_id['LN090-high']
+    a=np.asarray(high['rows'])
+    assert not any(k=='B2195' for k,*_ in d['houses'])
+    assert not by_id['LN089']['steps'] and by_id['LN090']['steps']==15
+    assert list(np.flatnonzero(a[:,7]))==[*range(19,26),50,51,52,81,82,83,*range(87,92)]
+    assert max(ramp_grades(a[52:81]))<.35 and max(ramp_grades(a[1:19]))<.5
+    noses=nose_rows(high)
+    assert .58<np.linalg.norm(noses[51,3:5]-noses[51,5:7])<.64
+    assert all(np.linalg.norm(noses[i,3:5]-noses[i,5:7])>1 for i in (50,52))
+    assert .62<min(np.linalg.norm(a[2:18,3:5]-a[2:18,5:7],axis=1))<.68
     flight=np.array(by_id['LN090']['rows'])
     assert flight[-12,7]==0 and np.all(flight[-11:-2,7]==1)
     assert abs(by_id['N072-bend']['rows'][0][2]-by_id['LN089']['rows'][0][2])<.07
