@@ -514,6 +514,45 @@ def fan13_banks(by):
     return lines
 
 
+def crest54_banks(by):
+    # The paved road, walkable shoulder and outer lip of the gutter
+    # follow different curves. Compare each to its own traces.
+    e=by['road14:north']
+    cuts=e['bank_cuts']
+    assert len(cuts)==len(e['rows'])
+    assert all(0<a<b<c<1 for a,b,c in filter(None,cuts))
+    t=np.array(e['rows'][1:-1])
+    left,right=t[:,[3,4,2]],t[:,[5,6,2]]
+    frac=np.array([[0,0,1] if v is None else v for v in cuts[1:-1]])
+    channel,east,west=[left+(right-left)*u[:,None] for u in frac.T]
+    widths=np.linalg.norm(west-east,axis=1)
+    assert 2.2<min(widths[:42])<2.5 and max(widths[11:36])<2.8
+    turn=by['F047:limit']
+    cap=np.array(turn['paving'])
+    fan=turn['paving_panels']
+    cover=[]
+    for _,poly in fan:
+        panel=np.asarray(poly)
+        cover.append(sh.Polygon(panel[:,:2]))
+        for i in range(1,len(poly)-1):
+            m=panel[i:i+2]-panel[0]
+            assert np.linalg.det(m[:,:2])<0
+            assert np.linalg.norm(np.linalg.solve(m[:,:2],m[:,2]))<.24
+    outer=sh.Polygon(cap[:,:2])
+    assert sh.union_all(cover).symmetric_difference(outer).area<1e-6
+    assert abs(sum(sh.area(cover))-outer.area)<1e-6
+    north=np.array(turn['rows'][1:])
+    rim=north[:,[3,4,2]]
+    rim+=(north[:,[5,6,2]]-rim)*np.asarray(turn['bank_cuts'][1:])
+    assert np.allclose(fan[0][1][0],west[0]) and np.allclose(fan[4][1][2],rim[0])
+    drive=by['F060:drive']
+    return dict(west=np.vstack((rim[::-1],fan[3][1][2:0:-1],west)),
+                east=np.vstack((cap[3:5],east)),channel=channel,
+                fork=np.vstack((cap[3],np.array(drive['rows'])[-3:0:-1,[3,4,2]])),
+                south=np.vstack((cap[3:5],left[1:])),
+                north=np.vstack((cap[1:3],np.array(drive['paving'])[8:17])))
+
+
 def yard61_banks(by):
     up,low=by['road14:north'],by['road14']
     rim=np.array(low['paving'])
@@ -1080,6 +1119,7 @@ def check_photo_steps(by):
     assert .99<min(width) and max(width[:50])<1.4 and np.max(abs(np.diff(width)))<.36
     secondary={(o['edge'],o['view'],int(o['row'])) for o in supplements}
     check_banks('fan13.csv','fan13',fan13_banks(by),campus,249,5)
+    check_banks('crest54.csv','crest54',crest54_banks(by),campus,200,8)
     check_banks('yard61.csv','yard61',yard61_banks(by),campus,160,8)
     assert {i for k,i in ids if k=='F061:yard'}==set(range(3,16))
     for i,angle in [(12,90),(13,180),(14,180)]:

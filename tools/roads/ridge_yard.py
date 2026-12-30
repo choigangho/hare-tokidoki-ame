@@ -489,8 +489,11 @@ def upper_park(g,upper):
     # roadside shoulder. Keep the short continuation to the survey limit.
     r=upper['rows']
     a,b=r[2],r[10]
-    fork=junction(g,[90.98,338.27,112.94],
-        [a[5:7],a[3:5],[96.52,337.40],[93.22,334.56],b[3:5],b[5:7]],src)
+    # F047 east: pull the splitter up to the gutter below the red lamp,
+    # leaving the north turn open. Place the fan centre inside the elbow
+    # so the rising northern lip does not meet a near-vertical sliver.
+    fork=junction(g,[91.50,336.98,112.94],
+        [a[5:7],a[3:5],[96.52,337.40],[93.44,336.28],b[3:5],b[5:7]],src)
     fork(edge('F047:limit','찻길'),0,[reverse(r[1]),reverse(r[0])],upper['nodes'][0])
     fork(upper,4,r[11:],upper['nodes'][1])
     # Carry the original graded foot of the T at F061.
@@ -498,8 +501,61 @@ def upper_park(g,upper):
     outline=top.pop('junction')
     top['rows'][1]=reverse(a)
     upper['rows'][1]=b
+    # F054/F052: the dark lane narrows *inside* the mapped 2201
+    # edges. Follow the east gutter, asphalt and west verge separately
+    # from the crest back down to the apron. All remain walkable.
+    # At each section: east gutter and asphalt insets from the east,
+    # west inset from the west, in metres along the oblique section.
+    margins=np.array([
+        (1, .025,.13,.43),
+        (3, .06,.62,.33),
+        (6, .10,1.23,.23),
+        (9, .12,1.68,.12),
+        (13,.20,1.85,.07),
+        (16,.27,1.89,.06),
+        (19,.34,1.84,.07),
+        (22,.45,1.90,.08),
+        (25,.59,1.92,.09),
+        (28,.67,1.81,.16),
+        (31,.56,1.68,.22),
+        (34,.46,1.53,.29),
+        (37,.39,1.28,.36),
+        (40,.23,.88,.33),
+        (43,.045,.40,.12),
+        (46,.035,.19,.05),
+        (49,.06,.27,.04),
+        (52,.34,.53,.035),
+        (55,.39,.64,.025),
+        (58,.24,.49,.02),
+        (61,.10,.25,.02)])
+    inset=PchipInterpolator(margins[:,0],margins[:,1:])(np.arange(1,62))
+    bank=[None]*len(upper['rows'])
+    for i,(drain,lane,verge) in enumerate(inset,1):
+        row=upper['rows'][i]
+        w=np.linalg.norm(np.subtract(row[5:7],row[3:5]))
+        bank[i]=np.round([drain/w,lane/w,1-verge/w],5).tolist()
+    upper.update(bank_cuts=bank,bank_shades=[.40,.51,.64,.51])
+    upper['source']+=' / F047 F052 F054 east gutter and paved edges estimated'
     top.update(paving=[[*pt,h] for pt,h in zip(outline,[a[2],a[2],112.94,112.94,b[2],b[2]])],
                paving_center=top['rows'][0][:3],paving_sides=[1,3,5])
+    # F047 north: asphalt turns away from the gravel apron. Split
+    # each fan sector in its own plane, including both shared mouths.
+    outline3=np.asarray(top['paving'])
+    hub=np.asarray(top['paving_center'])
+    a,b,c,d,e,f=outline3
+    def mix(p,q,fraction):
+        return p+(q-p)*fraction
+    outer=mix(f,e,1-bank[1][2])
+    inner=mix(f,hub,.119)
+    near=mix(a,hub,.228)
+    far=mix(a,b,.203)
+    top.update(paving_panels=[[shade,np.asarray(points).tolist()] for shade,points in [
+        (.51,[outer,f,inner]), (.64,[hub,e,outer,inner]),
+        (.51,[inner,f,a,near]), (.64,[hub,inner,near]),
+        (.51,[near,a,far]), (.64,[hub,near,far,b]),
+        (.64,[hub,b,c]), (.64,[hub,c,d]), (.64,[hub,d,e])]],
+        bank_cuts=[None,[.203],[.217],[.221]],bank_shades=[.51,.64])
+    top['source']+=' / F047 north apron and fork estimated near coverage limit'
     parking=edge('F060:drive','찻길')
     apron(parking,0,[],upper['nodes'][0])
     attach_end(parking,fork,2,parking['rows']+cuts([
@@ -512,8 +568,8 @@ def upper_park(g,upper):
         (92.34,329.13,98.27,329.54,112.74),
         (91.84,330.56,98.41,331.48,112.83),
         (91.73,331.65,98.24,333.34,112.87),
-        (91.92,332.67,97.92,334.88,112.92),
-        (92.45,333.64,97.23,336.35,112.94)]))
+        (91.97,332.67,97.92,334.88,112.92),
+        (92.76,333.90,97.23,336.35,112.94)]))
     # F047 east: parking opens beyond the light pole. Keep the drive
     # through the junction and grade its outer apron separately. At
     # x=103.18 the 2201 line turns north into the wooded bank.
