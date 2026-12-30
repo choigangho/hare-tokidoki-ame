@@ -1142,7 +1142,35 @@ def inn338_banks(by):
     return {k:np.asarray(line) for k,line in out.items()}
 
 
+def fork355_banks(by):
+    out={name:[] for name in ('east','east_back','east_toe','west_toe','west_back','west')}
+    e=by['w123167304-0']
+    for i,row in enumerate(e['rows'][1:],1):
+        a,b=np.asarray(row[3:7]).reshape(2,2)
+        u,v=e['side_heights'][i]
+        cuts=[0,*e['bank_cuts'][i],1]
+        for key,f,z in zip(out,cuts,[u,*e['bank_levels'][i],v],strict=True):
+            out[key].append([*(a+f*(b-a)),z])
+    out['tile_side']=[r[3:5]+[z[0]] for r,z in zip(
+        by['F345:tile']['rows'][3:],by['F345:tile']['side_heights'][3:])]
+    out['tile_side'].append(by['F345:tile']['apron'][2])
+    out['door']=[by['F345:tile']['apron'][j] for j in (1,2)]
+    return {k:np.asarray(line) for k,line in out.items()}
+
+
 def inn338_spans(by,campus):
+    return shore_spans(inn338_banks(by),campus,'inn338',('north_toe','south_toe'),
+                       range(4,31),2.62,(-.0052,0.),(0.,-.019))
+
+
+def fork355_spans(by,campus):
+    # Perpendicular to road 63. Both asphalt boundaries at half-metre
+    # intervals. Reverse photos remain independent rows.
+    return shore_spans(fork355_banks(by),campus,'fork355',('east_toe','west_toe'),
+                       np.arange(-12.,-4.,.5),2.587,(0.,.005),(0.,0.),across=True)
+
+
+def shore_spans(banks,campus,region,names,stations,base,gradient,vertical,across=False):
     """Read only observed pairs. Interpolate inside the two visible runs, not beyond."""
     import csv
     u=np.array([41.66,15.77])
@@ -1150,34 +1178,35 @@ def inn338_spans(by,campus):
     axes=np.array([u,[-u[1],u[0]]])
     origin=np.array([174.23,-44.48])
     tracks={}
-    with Path(__file__).with_name('inn338.csv').open(encoding='utf8') as f:
+    with Path(__file__).with_name(region+'.csv').open(encoding='utf8') as f:
         for n,r in enumerate(csv.DictReader(f),1):
-            if r['bank'] not in ('north_toe','south_toe'):continue
+            if r['bank'] not in names:continue
             view=r['view']
-            x,y,z,a,b,c=campus['inn338',view]
-            # Inverse camera, incl. roll. Use a graded plane with a shallow
-            # south drain, and sensitivity to +/-10cm of camera height.
+            x,y,z,a,b,c=campus[region,view]
+            # Inverse camera, incl. roll. Use local grade, drain offsets
+            # and sensitivity to +/-10cm of camera height.
             a,b,c=np.radians([a,b,c])
             e=np.array([np.cos(a),-np.sin(a),0.])
             d=np.array([np.sin(a)*np.cos(b),np.cos(a)*np.cos(b),np.sin(b)])
             t=np.cross(e,d)
             p=np.array([list(map(int,q.split())) for q in r['pixels'].split('|')])/320-1
             ray=d+(p@np.array([[np.cos(c),-np.sin(c)],[np.sin(c),np.cos(c)]]))@np.array([e,-t])
-            offset=0 if r['bank']=='north_toe' else -.019
+            offset=vertical[names.index(r['bank'])]
             s=axes@([x,y]-origin)
             rate=ray[:,:2]@axes.T
-            lengths=(2.62+offset-.0052*s[0]-z-np.array([0,-.10,.10])[:,None])/(ray[:,2]+.0052*rate[:,0])
+            lengths=(base+offset+s@gradient-z-np.array([0,-.10,.10])[:,None])/(ray[:,2]-rate@gradient)
             assert np.min(lengths)>0
-            tracks[n]=(view,r['bank'],s+lengths[:,:,None]*rate)
-    banks=inn338_banks(by)
-    north,south=[(banks[k][:,:2]-origin)@axes.T for k in ('north_toe','south_toe')]
+            local=s+lengths[:,:,None]*rate
+            tracks[n]=(view,r['bank'],local[:,:,::-1] if across else local)
+    axis=axes[::-1] if across else axes
+    plus,minus=[(banks[k][:,:2]-origin)@axis.T for k in names]
     for i,(a,k,p) in tracks.items():
-        if k!='north_toe':continue
+        if k!=names[0]:continue
         for j,(b,h,q) in tracks.items():
-            if h!='south_toe' or a[:4]!=b[:4]:continue
+            if h!=names[1] or a[:4]!=b[:4]:continue
             def ordered(line):
                 return line if line[0,0]<line[-1,0] else line[::-1]
-            for station in range(4,31):
+            for station in stations:
                 def offset(line):
                     z=ordered(line)
                     if not z[0,0]<=station<=z[-1,0]:return np.nan
@@ -1186,7 +1215,40 @@ def inn338_spans(by,campus):
                 if np.isnan(pairs[0]).any():continue
                 widths=pairs[:,0]-pairs[:,1]
                 yield (a[:4],i,j,station,*[round(x,3) if np.isfinite(x) else '' for x in
-                    (*pairs[0],*widths,offset(north)-offset(south))])
+                    (*pairs[0],*widths,offset(plus)-offset(minus))])
+
+
+def check_fork355(by,campus):
+    import csv
+    marks,errors=arcade_controls('fork355',campus)
+    assert len(marks)==31 and len(errors)==107 and np.median(errors)<2
+    assert all(len(sites)>1 for _,sites in marks.values())
+    check_banks('fork355.csv','fork355',fork355_banks(by),campus,102,2)
+    with Path(__file__).with_name('fork355_spans.csv').open(encoding='utf8') as f:
+        spans=list(csv.reader(f))[1:]
+    assert spans==[list(map(str,row)) for row in fork355_spans(by,campus)]
+    assert len(spans)==28 and len({r[3] for r in spans})==15
+    assert max(abs(float(r[6])-float(r[-1])) for r in spans if r[0]=='F355')<.06
+    assert max(abs(float(r[6])-float(r[-1])) for r in spans if r[0]=='F370')<.35
+    west,corner,tile,lane=[by[k] for k in
+        ('w123167252-1','F345:corner','F345:tile','w123167304-0')]
+    assert west['nodes'][0]==corner['nodes'][1]==tile['nodes'][0]
+    for key in ('rows','side_heights'):
+        assert west[key][0]==corner[key][-1]
+    assert all(np.all(np.diff([0,*f,1])>0) for f in lane['bank_cuts'][1:])
+    assert tile['rows'][1][3:7]==corner['rows'][1][3:5]+west['rows'][1][3:5]
+    for i,j in [(1,1),(2,2),(3,3),(4,4),(5,5)]:
+        assert tile['rows'][i][3:5]==lane['rows'][j][5:7]
+    assert tile['apron'][2][:2]==lane['rows'][6][5:7]
+    top=np.asarray(tile['side_heights'][3])
+    assert np.allclose(top-tile['side_heights'][2],[.153,.112])
+    elevations=np.asarray(lane['side_heights'])
+    assert np.allclose(top[0]-elevations[3,1],.153)
+    assert np.allclose(tile['apron'][2][2]-elevations[6,1],.222)
+    parts=[*bands(corner)[1:],*bands(west)[:1],*bands(tile)[1:],*bands(lane)[1:]]
+    surface=sh.union_all(parts)
+    assert surface.geom_type=='Polygon' and not surface.interiors
+    assert abs(sum(piece.area for piece in parts)-surface.area)<1e-6
 
 
 def check_inn338(by,campus):
@@ -1848,6 +1910,7 @@ def check_photo_steps(by):
     check_front402(by,campus)
     check_quay418(by,campus)
     check_inn338(by,campus)
+    check_fork355(by,campus)
     check_banks('south432.csv','south432',south_banks(by),campus,481,3)
     check_banks('island380.csv','island380',island_banks(by),campus,344,3)
     assert {i for k,i in ids if k=='LN138'}=={*range(2,10),11}
@@ -1937,7 +2000,7 @@ def check_photo_steps(by):
             for j,field in ((3,'next_left_m'),(5,'next_right_m')):
                 close(field,np.linalg.norm(r[i+1,j:j+2]-r[i,j:j+2]))
             close('rise_to_next_m',abs(top[i+1]-top[i]))
-        region={'F338:entry':'inn338','N402:tiles':'front402','N402:sill':'front402',
+        region={'F345:tile':'fork355','F338:entry':'inn338','N402:tiles':'front402','N402:sill':'front402',
                 'N327:steps':'porch327','bridge-s':'arc280','school-pass':'pass','gym-steps':'gym-steps','gate':'gate','N110:door':'school-road',
                 'school-stair':'school-stair','court-s':'school-stair',
                 'LN062:gate':'gate-lane','LN073:2':'slope131',
@@ -1983,6 +2046,8 @@ def check_photo_steps(by):
                 if key=='north-right':
                     front.insert(0,edge['rows'][i][3:5])
                 xyz=np.c_[front,np.full(len(front),z)]
+                if key=='F345:tile':
+                    xyz[:,2]=edge['side_heights'][i if name=='upper_px' else i-1]
                 if key=='side0' and i==2 and name=='lower_px':
                     xyz[:,2]=edge['side_heights'][i-1]
                 if key=='LN105':

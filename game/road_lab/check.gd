@@ -499,6 +499,32 @@ func run() -> void:
 					print("MARGIN BLOCK ",edge.id," ",side," ",direction)
 				margin.reverse()
 	print("MARGIN DIRECTIONS ",margin_count," TOTAL FAILURES ",fails)
+	# F355: cross the return of the tiled step from the side lane.
+	# The same step is higher by the wall. Also cross both covers at
+	# the opposing recessed door without walking through its back.
+	var tiled345: Dictionary = by_id["F345:tile"]
+	var south_alley355: Dictionary = by_id["w123167304-0"]
+	for part in [.22,.76]:
+		var trace := PackedVector3Array()
+		for side in [.06,.40,.77,.995]:
+			trace.append(tread_point(south_alley355,4,side).lerp(tread_point(south_alley355,5,side),part))
+		trace.append(tread_point(tiled345,3,.27))
+		trace.append(tread_point(tiled345,1,.29))
+		for direction in 2:
+			turns += 1
+			if not walk_path(trace):
+				fails += 1
+				print("F345 TILE BLOCK ",part," ",direction)
+			trace.reverse()
+	var door355 := PackedVector3Array()
+	for side in [.92,.74,.43,.18,.05]:
+		door355.append(tread_point(south_alley355,12,side))
+	for direction in 2:
+		turns += 1
+		if not walk_path(door355):
+			fails += 1
+			print("F355 RECESS BLOCK ",direction)
+		door355.reverse()
 	# F353 to F338. Start inside the south paving, cross both drain
 	# covers and climb both lips, including the short eastern tread.
 	for side in [.18,.50,.82]:
