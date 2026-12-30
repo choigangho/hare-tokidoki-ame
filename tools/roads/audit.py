@@ -514,6 +514,16 @@ def fan13_banks(by):
     return lines
 
 
+def roof79_banks(by):
+    lines=tower66_banks(by)
+    rim=np.array(by['F066:east']['paving'])
+    rise=np.array(by['F060:rise']['rows'][1:-1])
+    lines['wood']=np.vstack((rim[24:],rim[0],lines['east'][3:6]))
+    lines['island']=np.vstack((rise[6:3:-1,[5,6,2]],rim[7:25]))
+    lines['drain']=np.vstack((lines['drain'],rise[7:,[3,4,2]]))
+    return lines
+
+
 def rock59_banks(by):
     rock=np.array(by['F060:rock']['rows'])
     j=np.flatnonzero(rock[:,7])[-1]
@@ -1131,6 +1141,7 @@ def check_photo_steps(by):
     assert .99<min(width) and max(width[:50])<1.4 and np.max(abs(np.diff(width)))<.36
     secondary={(o['edge'],o['view'],int(o['row'])) for o in supplements}
     check_banks('fan13.csv','fan13',fan13_banks(by),campus,249,5)
+    check_banks('roof79.csv','roof79',roof79_banks(by),campus,122,5)
     check_banks('rock59.csv','rock59',rock59_banks(by),campus,124,8)
     check_banks('crest54.csv','crest54',crest54_banks(by),campus,200,8)
     check_banks('yard61.csv','yard61',yard61_banks(by),campus,160,8)
@@ -6114,6 +6125,26 @@ def check(d):
         if 'junction' in part:
             base_parts.append(sh.Polygon(part['junction']))
             high.append(part['rows'][0][2])
+    # The pocket stops at the boulder. Its two open sides reuse the
+    # section endpoints and z of the park entrance and first incline.
+    east_pocket=by_id['F066:east']
+    shoulder=np.array(east_pocket['paving'])
+    tracks=by_id['F066:entry']['rows'][1:-1]+by_id['F060:rise']['rows'][1:5]
+    assert shoulder[:7].tolist()==[r[5:7]+[r[2]] for r in tracks]
+    assert east_pocket['paving_sides']==list(range(6,len(shoulder)))
+    fan=shoulder-east_pocket['paving_center']
+    for a,b in zip(fan,np.roll(fan,-1,axis=0)):
+        m=np.array([a,b])
+        assert np.linalg.det(m[:,:2])<0 and np.linalg.norm(np.linalg.solve(m[:,:2],m[:,2]))<.25
+    pocket=sh.Polygon(shoulder[:,:2])
+    assert pocket.is_valid and pocket.covers(sh.LineString([(94,297),(97.5,301.95),(92.7,302.4)]))
+    assert not pocket.contains(sh.Point(95.1,303.2))
+    assert pocket.covers(sh.Point(90.66,305.15))
+    assert not any(pocket.intersection(sh.Polygon(p)).area>1e-6 for _,_,p,_ in d['houses'])
+    assert pocket.intersection(sh.union_all([*bands(by_id['F060:rise'])[1:-1],
+        sh.Polygon(by_id['F060:rise']['junction'])])).area<1e-6
+    base_parts.append(pocket)
+    high.append(max(shoulder[:,2]))
     court=sh.union_all(base_parts)
     assert court.geom_type=='Polygon' and len(court.interiors)==1
     # Both north camera centres must lie on the ground. Their difference

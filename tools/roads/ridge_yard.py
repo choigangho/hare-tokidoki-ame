@@ -469,6 +469,27 @@ def upper_park(g,upper):
         (88.32,314.55,92.01,314.26,111.53),
         (88.68,315.38,92.08,314.72,111.64)]))
 
+    # F079 looks down from the roof, not the lower east path. Ground
+    # views F066 and F069 show a pocket between the boulder and railing.
+    # Share the first six segments with the forecourt and rising lane.
+    pocket=next(e for e in g.edges if e['id']=='F066:east')
+    rim=[r[5:7]+[r[2]] for r in entry['rows'][1:-1]+up['rows'][1:5]]
+    rim.extend([
+        [91.17,306.20,109.765],[91.51,306.29,109.74],[91.91,306.32,109.695],
+        [91.98,306.30,109.69],[92.08,306.29,109.68],[92.16,306.25,109.68],
+        [92.22,306.19,109.68],[92.26,306.09,109.67],
+        [92.36,305.62,109.64],[92.67,304.69,109.56],[93.26,303.84,109.47],
+        [93.96,303.16,109.40],[94.73,302.78,109.35],[95.55,302.62,109.34],
+        [96.31,302.67,109.34],[97.28,302.83,109.35],[97.85,302.79,109.37],
+        [98.04,302.74,109.37],[98.18,302.65,109.37],[98.28,302.52,109.37],
+        [98.33,302.36,109.36],[98.32,302.18,109.36],
+        [98.13,301.82,109.35],[97.41,300.62,109.34],[96.32,298.80,109.32],
+        [95.34,297.22,109.29],[94.22,295.57,109.25],[93.47,294.76,109.21],
+        [92.69,294.18,109.18],[92.08,294.01,109.16],[91.53,294.07,109.10]])
+    pocket.update(paving=rim,paving_center=[92.14,299.21,109.22],
+                  paving_sides=list(range(6,len(rim))))
+    pocket['source']+=' / F079 F066 F069 boulder turnout and tree edge estimated'
+
     # F059 west and F060 north see the same stone across the mouth.
     # The two eyes are almost coincident. Neither looks under this lip.
     # Infer the obscured run between the two surveyed levels, keeping

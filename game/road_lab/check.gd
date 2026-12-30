@@ -1575,6 +1575,19 @@ func run() -> void:
 				fails += 1
 				print("F047 PARKING BLOCK ",index," ",direction)
 			hill_path.reverse()
+	# F079 shows the ground pocket from above. Approach it from both
+	# the tower and the uphill lane, crossing each shared seam.
+	var turnout := PackedVector3Array([lab.point(by_id["F066:entry"].rows[2]),
+			Vector3(89.0,109.18,-298.0),Vector3(92.14,109.22,-299.21),
+			Vector3(94.0,109.254,-297.0),Vector3(96.2,109.312,-300.35),
+			Vector3(97.5,109.342,-301.95),Vector3(92.7,109.404,-302.4),
+			Vector3(91.56,109.671,-305.3),lab.point(by_id["F060:rise"].rows[3])])
+	for direction in 2:
+		turns += 1
+		if not walk_path(turnout):
+			fails += 1
+			print("F079 TURNOUT BLOCK ",direction)
+		turnout.reverse()
 	# F059/F060. Follow the turn behind the parked car and cross the
 	# widened gravel at both camera positions, away from the guide.
 	for rock_path in [
