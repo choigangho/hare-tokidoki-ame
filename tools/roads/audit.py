@@ -704,6 +704,24 @@ def check_banks(file,region,banks,campus,count,limit):
           int(sum(np.array(residuals)>10)),round(np.median(residuals),2))
 
 
+def apron44_banks(by):
+    gate=by['gate']
+    t=gate['junction_parts'][0]
+    def row(id,i,j):
+        lane=by[id]
+        r=np.array(lane['rows'][i])
+        a,b=r[3:5],r[5:7]
+        return a+lane['bank_cuts'][i][j]*(b-a)
+    def slab(*points):
+        return np.array([[*p,24.14]for p in points])
+    stone=nose_rows(by['school-stair'])
+    return {'l':slab(row('gate',2,0),t[0],t[6],t[5],t[4],row('court-s',2,1)),
+            'r':slab(row('gate',2,1),t[1],t[2],t[3],row('court-s',2,0)),
+            'n':slab(row('court',2,1),t[8],t[0]),
+            's':slab(row('court',2,0),t[7],t[6]),
+            'w':stone[22:-1,[3,4,2]],'e':stone[22:-1,[5,6,2]]}
+
+
 def check_school_pause(by,campus):
     """Check the long tread against two independently triangulated rail bends."""
     import csv
@@ -729,7 +747,7 @@ def check_school_pause(by,campus):
         bends.append((a+b)/2)
     span=np.linalg.norm(bends[1]-bends[0])
     assert .30<span<.38 and abs(bends[1][2]-bends[0][2])<.035
-    cuts=nose_rows(by['school-stair'])[2:30]
+    cuts=nose_rows(by['school-stair'])[2:-1]
     runs=np.linalg.norm(np.diff(cuts[:,:2],axis=0),axis=1)
     i=int(np.argmax(runs))
     assert abs(runs[i]-np.median(runs)-span)<.05
@@ -781,14 +799,14 @@ def check_rail_pass(by,campus):
             key=o['edge']
             i=int(o['row'])
             rows.add((key,i))
-            region={'LN004':'mirror36','tile31:east':'tile31','tile31:west':'tile31','LN057':'fork25','LN017:0':'pass17','railpass:n':'bore','R41':'yard-step','R41b':'yard-b',
+            region={'school-stair':'school-stair','LN004':'mirror36','tile31:east':'tile31','tile31:west':'tile31','LN057':'fork25','LN017:0':'pass17','railpass:n':'bore','R41':'yard-step','R41b':'yard-b',
                     'LN036':'apron36','LN074':'farm142','stone-ridge':'ridge38',
                     'LN040':'fork58','w751921465':'platform432',
                     'vine-high':'vine65','vine-low':'vine65',
                     'shade-wood':'shade275','shade-steps':'shade275','LN117':'cover8','LN145':'pier145'}[key]
             cam=campus[region,o['view']]
             flight=nose_rows(by[key])
-            ascent=key in ('tile31:east','tile31:west','LN057','R41b','LN074','stone-ridge','w751921465','vine-high','shade-wood','shade-steps','LN145','LN117')
+            ascent=key in ('school-stair','tile31:east','tile31:west','LN057','R41b','LN074','stone-ridge','w751921465','vine-high','shade-wood','shade-steps','LN145','LN117')
             assert flight[i,7] and (flight[i,2]>flight[i-1,2])==ascent
             z=flight[i,2] if ascent else flight[i-1,2]
             if key in ('R41','LN036','vine-low','LN004'):
@@ -803,7 +821,7 @@ def check_rail_pass(by,campus):
             errors=sh.distance(sh.points(p),sh.LineString(uv))
             assert abs(float(o['median_px'])-np.median(errors))<.0051,o
             assert abs(float(o['max_px'])-max(errors))<.0051,o
-    assert rows=={('LN040',i) for i in range(2,10)}|{('LN017:0',i) for i in range(8,39)}|{('railpass:n',7),('R41',2),
+    assert rows=={('school-stair',23),('school-stair',31)}|{('LN040',i) for i in range(2,10)}|{('LN017:0',i) for i in range(8,39)}|{('railpass:n',7),('R41',2),
                                                        ('R41b',9),('LN036',82),
                                                        ('LN074',2),('LN074',3),('LN074',4),
                                                        ('stone-ridge',35),('stone-ridge',36),
@@ -982,6 +1000,8 @@ def check_photo_steps(by):
     for road,n in [('park:exit-east',6),('park:stone',9),('park:gate',11),('LN029',6),('LN098',5),('park:rise',5)]:
         expected=set(np.flatnonzero(np.asarray(by[road]['rows'])[:,7])[:n])
         assert {i for k,i in ids if k==road}==expected
+    check_banks('apron44.csv','apron44',apron44_banks(by),campus,130,5)
+    assert all(('school-stair',i) in ids for i in range(24,31))
     check_school_pause(by,campus)
     check_gate_banks(by,campus)
     check_terrace_banks(by,campus)
@@ -1022,6 +1042,8 @@ def check_photo_steps(by):
         banks[side]=np.array(seg)
     check_banks('lookout_banks.csv','apron36',banks,campus,182,5)
     secondary={(o['edge'],o['view'],int(o['row'])) for o in supplements}
+    assert all(('school-stair','N044_h225_p-25',i) in secondary for i in range(24,31))
+    assert all(('gate','N044_h000_p-25',i) in secondary for i in (2,4,6,9,15,16,17,18,19,20))
     assert {i for k,i in ids if k=='east-door'}==set(range(1,15))
     for h in (225,270):
         assert all(('east-door',f'N049_h{h}_p-25',i) in secondary for i in range(1,7))
@@ -1655,11 +1677,12 @@ def check_strip_faces(edge):
         grades=ramp_grades(ramp)
         assert max(grades)<1,(edge['id'],side,grades.argmax(),max(grades))
         if edge['id']=='school-stair':
-            # A pause at the rail kink, then the steeper last six rises.
-            assert len(grades)==28 and grades[21]<.35 and max(grades)<.78
-            assert np.ptp(grades)>.30
-            width=np.linalg.norm(nose_rows(edge)[2:30,3:5]-cuts[1:,5:7],axis=1)
-            assert 4.4<width[0]<4.6 and 3.75<width[-1]<3.9
+            # Check the long tread near the rail bend separately from
+            # the steeper upper run seen from N044.
+            assert len(grades)==30 and grades[21]<.38 and max(grades)<.70
+            assert min(grades[22:])>.50
+            width=np.linalg.norm(nose_rows(edge)[2:-1,3:5]-cuts[1:,5:7],axis=1)
+            assert 4.4<width[0]<4.6 and 3.38<width[-1]<3.45
 
 
 def check_boulevard(by):
@@ -2154,7 +2177,8 @@ def check_gate(by):
     gate,link=by['gate'],by['w680493171-0']
     assert gate.get('flush_end') and link.get('flush_end')
     assert len(gate['bank_cuts'])==len(gate['rows'])
-    assert not any(gate['bank_cuts'][:-2])
+    assert not any(gate['bank_cuts'][3:-2])
+    assert gate['bank_cuts'][1:3]==[[.443,.586],[.424,.601]]
     assert np.allclose(gate['bank_cuts'][-1],1-np.array(link['bank_cuts'][-1][::-1]))
     assert np.ptp(gate['bank_cuts'][-2])>.18
     assert link['junction_grays']==[.64,.42,.42,.42]
@@ -2169,7 +2193,7 @@ def check_gate(by):
     frame=np.array([[.9375,-.3481],[.3481,.9375]])
     left=(cuts[:,3:5]-[274.202,195.8375])@frame
     right=(cuts[:,5:7]-[274.202,195.8375])@frame
-    assert np.allclose((right-left)[idx[:3],0],[4.803,5.790,4.661],atol=.003)
+    assert np.allclose((right-left)[idx[:3],0],[4.803,5.790,4.872],atol=.003)
     assert np.min(right[:,0]-left[:,0])>2.30
     # N066 (outer) and N063 (inner) show the lip projecting on both sides.
     # Check the usable strip at the measured pier feet, not the older gate axis.
@@ -2204,7 +2228,7 @@ def check_gate(by):
         assert by[a]['rows'][-1][:7]==by[b]['rows'][0][:7]
         assert by[a]['nodes'][1]==by[b]['nodes'][0]
     stair=by['school-stair']
-    assert stair['steps']==28 and stair['paved_strip']['side']=='left'
+    assert stair['steps']==30 and stair['paved_strip']['side']=='left'
     gate=by['LN062:gate']
     steps=np.array(gate['rows'])
     lips=steps[steps[:,7]==1]
@@ -6464,7 +6488,7 @@ def check(d):
         surface=sh.Polygon(outline)
         if 'junction_parts' in owner:
             parts=[sh.Polygon(p) for p in owner['junction_parts']]
-            assert len(parts)==(4 if owner['id']=='w680493171-0' else 2)
+            assert len(parts)=={'w680493171-0':4,'gate':3}.get(owner['id'],2)
             assert sh.is_valid(parts).all()
             assert sh.union_all(parts).symmetric_difference(surface).area<1e-7
             for i,part in enumerate(parts):

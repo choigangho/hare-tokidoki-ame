@@ -12,16 +12,18 @@ def gate_profile():
     def cut(a,b,c,d,z,step=0):
         return section(origin+[a,b]@basis,origin+[c,d]@basis,z,step)
     rows=[
-        cut(-3.01,-2,3.01,-2,24.14),
+        cut(-3.01,-2.015,3.01,-1.877,24.14),
         cut(-2.365,-1.401,2.438,-1.530,24.297,1),
         cut(-2.374,-1.219,2.456,-1.258,24.297),
         cut(-3.148,-1.176,2.642,-1.198,24.434,1),
         cut(-3.108,-.554,2.629,-.606,24.434),
-        cut(-2.288,-.457,2.373,-.510,24.525,1),
+        # N044, front and 45 degrees. The projecting slab below the
+        # piers reaches farther east than the opening between them.
+        cut(-2.328,-.457,2.544,-.510,24.525,1),
         cut(-1.21,-.358,1.51,-.437,24.525),
         cut(-1.17,-.189,1.46,-.211,24.525),
         # Raised sill, with a separate rear face visible from inside.
-        cut(-1.207,.992,1.317,.972,24.728,1),
+        cut(-1.207,.992,1.457,.972,24.728,1),
         cut(-1.193,1.228,1.118,1.350,24.540,1),
         cut(-1.19,1.399,1.30,1.462,24.540),
         cut(-2.71,1.468,2.73,1.515,24.540),
@@ -178,6 +180,26 @@ def forecourt(g,by):
     gate.update(junction=ring,open_sides=[0,1,4,8])
     # opening() has inserted the lower junction guide.
     gate['bank_cuts']=[None]*(len(gate['rows'])-2)+[[.393,.589],[.402,.605]]
+    # N044 sees the T in front of the gate. N069 sees the same west
+    # branch from the six gym steps. Split the sand in place at each
+    # mouth so gravel and paving still share exactly one walk surface.
+    def on(i,t):
+        a=np.array(ring[i])
+        return (a+t*(ring[i+1]-a)).tolist()
+    l,r=on(1,.443),on(1,.586)
+    east,west=on(8,.319),on(8,.508)
+    b=on(0,.502)
+    c,d=pos(-.365,-2.733),pos(-.347,-3.545)
+    turn=pos(.569,-3.569)
+    gate['junction_parts']=[
+        [l,r,turn,east,west,d,c,b,ring[1]],
+        [ring[0],b,c,d,west,*ring[9:]],
+        [r,*ring[2:9],east,turn]]
+    gate['junction_grays']=[.64,.42,.42]
+    gate['bank_cuts'][1:3]=[[.443,.586],[.424,.601]]
+    gate['source']+=' / N044/069 forecourt T, junction ends estimated'
+    by['court']['bank_cuts']=[None,[.502,1.0],[.47,.975]]
+    apron['bank_cuts']=[None,[.319,.508],[.32,.514],None]
     side=by['w307858894-0']
     old_tie=next(e for e in g.edges if e['source']=='snap:w307858894-0'
                  and side['nodes'][0] in e['nodes'])
