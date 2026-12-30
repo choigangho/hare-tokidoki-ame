@@ -574,6 +574,20 @@ def crest54_banks(by):
                 north=np.vstack((cap[1:3],np.array(drive['paving'])[8:17])))
 
 
+def forecourt104(by):
+    e=by['road14']
+    h,p=by['road14:hotel'],by['F110:parking']
+    rows=np.array(e['rows'])
+    left,right=rows[:,[3,4,2]],rows[:,[5,6,2]]
+    indices=slice(44,87)
+    channel=left[indices]+(right[indices]-left[indices])*np.array(e['bank_cuts'][indices])
+    strip=np.array([c[1][2] for c in h['paving_panels'][6:16:2]])
+    ring=np.array(h['paving'])
+    rail=np.array([r[5:7]+[z[1]] for r,z in zip(p['rows'][:0:-1],p['side_heights'][:0:-1])])
+    return dict(line=np.vstack([right[1:-1],h['paving_panels'][4][1][-2:0:-1]]),rock=np.vstack([left[1:-1],ring[-4:],ring[0]]),
+                drain=np.vstack([channel,strip]),rail=np.vstack([rail,ring[4]]))
+
+
 def drive75_banks(by):
     e=by['road14']
     rows=np.array(e['rows'])
@@ -583,7 +597,8 @@ def drive75_banks(by):
     indices=slice(44,87)
     channel=left[indices]+(right[indices]-left[indices])*np.array(e['bank_cuts'][indices])
     grate=np.array([np.mean(channel[7:9],axis=0),np.mean(right[51:53],axis=0)])
-    return dict(east=left[1:-1],west=right[1:-1],channel=channel,grate=grate)
+    lower=forecourt104(by)
+    return dict(east=lower['rock'],west=lower['line'],channel=lower['drain'],grate=grate)
 
 
 def yard61_banks(by):
@@ -1156,6 +1171,7 @@ def check_photo_steps(by):
     check_banks('roof79.csv','roof79',roof79_banks(by),campus,122,5)
     check_banks('rock59.csv','rock59',rock59_banks(by),campus,124,8)
     check_banks('crest54.csv','crest54',crest54_banks(by),campus,200,8)
+    check_banks('lot104.csv','lot104',forecourt104(by),campus,205,10)
     check_banks('drive75.csv','drive75',drive75_banks(by),campus,172,7)
     check_banks('yard61.csv','yard61',yard61_banks(by),campus,160,8)
     assert {i for k,i in ids if k=='F061:yard'}==set(range(3,16))
@@ -6112,9 +6128,24 @@ def check(d):
         v=np.array([a,b])-park['paving_center']
         assert np.linalg.det(v[:,:2])<0 and np.linalg.norm(np.linalg.solve(v[:,:2],v[:,2]))<.24
     ring=np.asarray(forecourt['paving'])
-    for a,b in zip(ring,np.roll(ring,-1,axis=0)):
-        v=np.array([a,b])-forecourt['paving_center']
-        assert np.linalg.det(v[:,:2])<0 and np.linalg.norm(np.linalg.solve(v[:,:2],v[:,2]))<.21
+    shade=np.array(forecourt['paving_panels'][0][1])
+    assert np.allclose(shade[0],forecourt['paving_center'])
+    apron=sh.Polygon(ring[:,:2])
+    assert apron.is_valid and np.array_equal(ring[39:74],np.array(driveway['rows'])[52:87,[5,6,2]])
+    assert ring[74].tolist()==driveway['rows'][86][3:5]+[driveway['rows'][86][2]]
+    assert ring[:2].tolist()==[forecourt['rows'][1][i:i+2]+[102.801] for i in (3,5)]
+    panels=[]
+    for value,corners in forecourt['paving_panels']:
+        for a,b in zip(corners[1:],corners[2:]):
+            t=np.array([corners[0],a,b])
+            v=t[1:]-t[0]
+            assert np.linalg.det(v[:,:2])<0 and np.linalg.norm(np.linalg.solve(v[:,:2],v[:,2]))<.21
+            panels.append(sh.Polygon(t[:,:2]))
+    assert sum(p.area for p in panels)-apron.area<1e-6
+    assert sh.union_all(panels).symmetric_difference(apron).area<1e-6
+    house=next(h for h in d['houses'] if h[0]=='B1937')
+    assert house[3]-ring[:,2].max()>2.3 and 24<apron.intersection(sh.Polygon(house[2])).area<25
+    assert not any(apron.intersection(sh.Polygon(p)).area>1e-6 for k,_,p,height in d['houses'] if k!='B1937')
     assert summit['nodes'][1]==forecourt['nodes'][1]
     top,drive=summit['rows'][-1],forecourt['rows'][-1]
     assert top[3:7]==drive[5:7]+drive[3:5]

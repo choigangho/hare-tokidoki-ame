@@ -1001,6 +1001,17 @@ func run() -> void:
 			fails += 1
 			print("F108 BLOCK ",direction)
 		diagonal.reverse()
+	# F094 / F104. Cross the white stripe under the open carport,
+	# then descend the outer parking edge into the shared forecourt.
+	var carport_path := PackedVector3Array([lab.point(approach_road[56]),Vector3(69,104.332,-278.765),
+			Vector3(67.5,103.94,-274.44),Vector3(68,103.71,-270.778),
+			Vector3(69,103.366,-266.13),Vector3(71.8,103.20,-264.95),lab.point(drive[0])])
+	for direction in 2:
+		turns += 1
+		if not walk_path(carport_path):
+			fails += 1
+			print("F104 BLOCK ",direction)
+		carport_path.reverse()
 	# At N008 both arcs end at the drain. Change sides when leaving
 	# the fan-shaped stair landing in the reverse direction of LN128.
 	for side in [.2,.8]:

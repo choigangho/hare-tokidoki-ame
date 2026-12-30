@@ -463,7 +463,7 @@ class Graph:
         bends.apply(self.edges,houses)
         if any(e['id']=='road14:north' for e in self.edges):
             from ridge_yard import gutter
-            gutter(self.edges)
+            gutter(self.edges,houses)
         import grove_landing
         grove_landing.hill_mouth(self.edges)
         import east_wall

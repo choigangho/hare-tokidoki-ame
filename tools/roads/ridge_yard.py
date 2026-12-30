@@ -679,7 +679,10 @@ def upper_park(g,upper):
                    separate_plaza_cut=True,paving_sides=list(range(len(lip)-1,len(lip+rim))))
 
 
-def gutter(edges):
+def gutter(edges,houses):
+    carport(houses)
+    south_lot(next(e for e in edges if e['id']=='road14'),
+              next(e for e in edges if e['id']=='road14:hotel'))
     upper=next(e for e in edges if e['id']=='road14:north')
     rows=upper['rows']
     start=next(i for i,r in enumerate(rows) if r[:2]==[85.181,330.077])
@@ -690,3 +693,74 @@ def gutter(edges):
                                      (86.829,328.063),(86.630,327.656)]):
         row[3:5]=bank
         row[8]=1
+
+
+def carport(houses):
+    # Keep the overhead outline of B1937. The 2025 views show daylight
+    # across the south side, not a wall down to the white parking stripe.
+    roof=next(b for b in houses if b[0]=='B1937')
+    roof[3]=106.86
+    houses.append(['B1937:rear',101.86,[[60.76,273.4],[65.35,273.32],
+                  [65.62,281.19],[60.93,281.38],[60.76,273.4]],None])
+
+
+def south_lot(road,bend):
+    """Use the stripe as a seam. Connect to the lower lot on its full edge."""
+    r=road['rows']
+    ring=bend['paving']
+    # F100 sees the white line leaving the bottom of the frame just
+    # beyond the first lamp, while F104 sees it behind the parked cars.
+    end=[(74.47,269.99,70.94,269.63),(74.54,269.60,71.00,269.30),
+         (74.61,269.18,71.09,269.04),(74.72,268.75,71.19,268.61),
+         (74.85,268.37,71.31,268.19),(74.97,268.14,71.41,267.93),
+         (75.10,267.94,71.54,267.61),(75.23,267.73,71.67,267.29),
+         (75.36,267.52,71.82,266.93),(75.51,267.31,71.97,266.53),
+         (75.63,267.10,72.14,266.13)]
+    for i,(x,y,u,v) in enumerate(end,76):
+        r[i]=section([x,y],[u,v],r[i][2])
+    ring[5],ring[6]=[r[86][5:7]+[r[86][2]],r[86][3:5]+[r[86][2]]]
+    hub=bend['paving_center']
+    # The drain follows each side of the point below the lamp. The
+    # inner margin crosses the existing junction, without a second floor.
+    road['bank_cuts'][76:87]=[[f] for f in (.123,.116,.106,.112,.119,.118,.12,.127,.134,.14,.144)]
+    ring[7:]=[[76.08,266.40,103.30],[76.78,265.56,103.24],
+              [78.42,264.98,103.12],[80.12,264.31,102.98]]
+    inner=[(np.array([*r[86][3:5],r[86][2]])*(1-road['bank_cuts'][86][0])+
+                    np.array([*r[86][5:7],r[86][2]])*road['bank_cuts'][86][0]).tolist(),
+           [75.39,266.14,103.26],[76.45,265.10,103.19],
+           [78.11,264.45,103.09],[79.93,263.79,102.93],ring[0]]
+    panels=[[.64,[hub,a,b]] for a,b in zip(ring[:5],ring[1:6])]
+    panels.append([.64,[hub,ring[5],inner[0]]])
+    for i,(a,b) in enumerate(zip(inner,inner[1:])):
+        panels.append([.64,[hub,a,b]])
+        frame=[a,ring[6+i],ring[(7+i)%len(ring)]]
+        if i<4:frame.append(b)
+        panels.append([.48,frame])
+    # West of the painted curve, level with the drive along its whole length.
+    # Stop short of the shutter and the private rear of the carport.
+    x=PchipInterpolator([266.13,267.9,269.76,271.8,273.38,276.65,278.72,279.43,280.7,281.11],
+                        [66.91,66.38,66.26,66.16,66.08,66.44,66.68,69.44,69.59,71.29])
+    stripe=[row[5:7]+[row[2]] for row in r[52:87]]
+    edge=[stripe[0]]+[[round(float(x(y)),3),y,z] for _,y,z in stripe[1:]]
+    edge[1]=[71.13,280.87,104.467]
+    for i in range(1,len(edge)):
+        panel=[edge[i],edge[i-1],stripe[i-1],stripe[i]]
+        if i==1:panel.pop(1)
+        panels.append([.53,panel])
+    panels.append([.53,[ring[4],edge[-1],stripe[-1]]])
+    # The stripe fades beyond the last complete road section. Keep the
+    # return on the same triangle plane without a sharp point in the drive.
+    _,(center,heel,tip)=panels[4]
+    plane=np.linalg.solve([[x,y,1] for x,y,z in (center,heel,tip)],
+                          [p[2] for p in (center,heel,tip)])
+    curve=[heel]+[[x,y,float(plane@[x,y,1])] for x,y in
+                  [(71.17,264.27),(71.86,264.45),(72.23,264.65),
+                   (72.43,264.90),(72.48,265.15),(72.42,265.47)]]+[tip]
+    panels[4]=[.64,[center,*curve]]
+    panels.append([.53,[heel,*curve[:0:-1]]])
+    bound=ring[:5]+edge[::-1]+stripe[1:]+ring[6:]
+    road["end_mouth"]=len(bound)-6
+    bend["open_sides"]=[0,2,road["end_mouth"]]
+    bend.update(paving=bound,paving_panels=panels,
+                paving_sides=[*range(3,5+len(edge)-1),*range(len(bound)-5,len(bound))])
+    bend['source']+=' / F100 F101 F104 F108 F110 parking curve, garage and lamp, depth under roof estimated'
