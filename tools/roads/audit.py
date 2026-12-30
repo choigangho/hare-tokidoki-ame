@@ -951,6 +951,57 @@ def porch327_banks(by):
     return {k:np.asarray(v) for k,v in banks.items()}
 
 
+def island_banks(by):
+    # At each split, read the outside half from the actual walkable
+    # flank. Never use a guide across an apron as a measured edge.
+    lines={k:[] for k in 'NnijsS'}
+    for part in ('west','lift-back','lift','lift-face','hall','landing','stairs','return','east'):
+        for tag in (('-n','-s') if part in ('lift','stairs') else ('',)):
+            e=by['island:'+part+tag]
+            keys={'':'NnijsS','-n':'Nni','-s':'jsS'}[tag]
+            for row,cut in zip(e['rows'],e['bank_cuts'],strict=True):
+                if cut is None:continue
+                a,b=np.array(row[3:7]).reshape(2,2)
+                points=a+np.array([0,*cut,1])[:,None]*(b-a)
+                if tag=='-n':points=points[:-1]
+                if tag=='-s':points=points[1:]
+                for key,p in zip(keys,points,strict=True):
+                    if not lines[key] or np.linalg.norm(lines[key][-1][:2]-p)>.001:
+                        lines[key].append(np.r_[p,row[2]])
+    return {k:np.asarray(p) for k,p in lines.items()}
+
+
+def check_island(by,rails,houses):
+    # The subway has a real exit on a separate level. There must be
+    # no deck across its upper treads and no surface access via tracks.
+    stairs=by['w751921469']
+    assert by['island:landing']['nodes'][1]==stairs['nodes'][1]
+    h=stairs['rows'][-1][2]
+    pieces=[]
+    for e in by.values():
+        if not e['id'].startswith('island:'):continue
+        assert e['layer']==1 and e['estimated'] and not e['steps']
+        assert all(r[2]==h for r in e['rows'])
+        assert len(e['bank_cuts'])==len(e['rows'])
+        parts=bands(e)[1:-1] if e['shared_start'] else bands(e)
+        pieces.extend(parts)
+    slab=sh.union_all(pieces)
+    assert slab.distance(rails)>1.35
+    assert abs(slab.area-sum(sh.area(pieces)))<1e-5
+    shell=sh.set_precision(slab,.0001)
+    assert shell.geom_type=='Polygon' and len(shell.interiors)==2
+    lift=sh.Polygon(next(r[2] for r in houses if r[0]=='N414-lift-estimate'))
+    assert .005<slab.distance(lift)<.025
+    assert any(sh.Polygon(hole).covers(lift) for hole in shell.interiors)
+    mouth=sh.LineString(np.array(stairs['rows'][-1][3:7]).reshape(2,2))
+    assert slab.boundary.buffer(.0001).covers(mouth)
+    for lane in (stairs,by['subway-s'],by['subway-n']):
+        for part,a,b in zip(bands(lane),lane['rows'],lane['rows'][1:]):
+            if (part&slab).area>.002:assert h-max(a[2],b[2])>2.1
+    assert all(slab.intersects(sh.LineString([r[:2] for r in by[k]['rows']]))
+               for k in ('subway-s','subway-n'))
+
+
 def check_porch327(by,campus):
     check_banks('porch327.csv','porch327',porch327_banks(by),campus,208,4)
     marks,errors=arcade_controls('porch327',campus)
@@ -1414,6 +1465,7 @@ def check_photo_steps(by):
     check_banks('v07.csv','turn114',verges,campus,65,6)
     check_arcade263(by,campus)
     check_porch327(by,campus)
+    check_banks('island380.csv','island380',island_banks(by),campus,344,3)
     assert {i for k,i in ids if k=='LN138'}=={*range(2,10),11}
     assert {i for k,i,v,*_ in status if k=='LN138' and v=='가림'}==set(range(14,22))
     assert all(('LN138','N114_h180_p-25',i) in secondary for i in range(2,10))
@@ -6622,6 +6674,7 @@ def check(d):
     # may cross a track anywhere between the station entrances.
     assert 'station-w' not in by_id
     rails=sh.union_all([sh.LineString(r['pts']) for r in base['rails']])
+    check_island(by_id,rails,d['houses'])
     # Only the below-grade corridor should cut the two rail axes.
     surfaces=[]
     for key in ('LN048','N097-wall','LN043','LN017:0','LN017:1','side28','railpass:east','railpass:yard','railpass:apron','railpass:west','railpass:n',

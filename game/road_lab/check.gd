@@ -499,6 +499,25 @@ func run() -> void:
 					print("MARGIN BLOCK ",edge.id," ",side," ",direction)
 				margin.reverse()
 	print("MARGIN DIRECTIONS ",margin_count," TOTAL FAILURES ",fails)
+	# Both through routes on the island pass two different openings.
+	# Stay near the platform edges instead of visiting each junction centre.
+	for flank in ["n","s"]:
+		for inset in [.18,.42]:
+			var path := PackedVector3Array()
+			for part in ["west","lift-back","lift-"+flank,"lift-face","hall","landing","stairs-"+flank,"return","east"]:
+				var span: Dictionary = by_id["island:"+part]
+				var skip := int(span.shared_start)
+				for i in range(skip,span.rows.size()-int(span.shared_end)):
+					var t: float = inset if skip else inset*.28
+					var p := across(span.rows[i],t if flank=="n" else 1.0-t)
+					if path.is_empty() or path[-1].distance_to(p) > .001:
+						path.append(p)
+			for direction in 2:
+				turns += 1
+				if not walk_path(path):
+					fails += 1
+					print("ISLAND BLOCK ",flank," ",inset," ",direction)
+				path.reverse()
 	# Follow the two different paths around the arcade entrance and
 	# the narrow lane to the raised bank. Negative traversal swaps sides.
 	for keys in [["gsi_rdcl_136.0:0","gsi_rdcl_136.0:1","-gsi_rdcl_136.0:2"],
