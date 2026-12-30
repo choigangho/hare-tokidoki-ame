@@ -10,6 +10,22 @@ def read(name):
         return list(csv.DictReader(f))
 
 
+# These notes identify uncertainty about the lip itself. A candidate
+# shadow or a possible extra line below a known lip is a different case.
+def primary_status(note):
+    if any(text in note for text in ('짧은 윗선 후보','원거리 선 후보','위쪽 흐린 후보',
+                                      '문턱 후보','참 이음매 후보','그늘·후보')):
+        return '후보'
+    if any(text in note for text in ('실제 양끝 가림','끝 가림','양끝 불명','가운데 촬영 이음 가림',
+                                      '윗선 일부','끝 일부','끝 추정','실제 끝은 추정',
+                                      '끝은 가려','왼쪽 잘림','양끝 일부 손실','가로대 뒤 일부',
+                                      '난간 가림','레일과 잎 가림','중앙 파노라마 가림',
+                                      '가운데 합성 가림','중간 합성 가림','석축 뒤 가림')):
+        return '윗선 일부'
+    # An upper trace alone never certifies both ends or a metric dimension.
+    return '윗선 관측'
+
+
 def ledger(edges):
     keys=[(e['id'],i) for e in edges for i,r in enumerate(e['rows']) if r[7]]
     assert len(set(keys))==len(keys)
@@ -60,7 +76,7 @@ def ledger(edges):
         if k in observed:
             v=observed[k]
             count=len(v['lower_px'].split('|')) if v['lower_px'] else 0
-            label='윗선 일부' if any(x in v['note'] for x in ('실제 양끝 가림','끝 가림 또는 끊김','양끝 불명','가운데 촬영 이음 가림')) else '윗선 관측'
+            label=primary_status(v['note'])
             yield (*k,label,count,v['view'],' '.join(extra.get(k,[])),v['note'])
         elif k in candidates:
             yield (*k,'후보',0,'',' '.join(candidates[k]),'명암띠·윗선 후보, 단수와 미터값 추정')
@@ -100,14 +116,60 @@ def spans(edges):
                    primary[key,i]['view'],primary[key,j]['view'])
 
 
+def evidence(edges):
+    """One row per model step. Pixel traces can be missing even when a mesh exists."""
+    from audit import nose_rows
+    from math import dist
+    from collections import defaultdict
+    prim={(r['edge'],int(r['row'])):r for r in read('photo_steps')}
+    extra=defaultdict(list)
+    for name in ('foot_views','corner_views','candidate_steps'):
+        for r in read(name):
+            extra[r['edge'],int(r['row'])].append(dict(
+                view=r['view'],upper=r.get('upper_px',r.get('upper_candidate_px','')),
+                lower=r.get('lower_px',''),note=r['note']))
+    states={(k,i):(label,v,views,note) for k,i,label,_,v,views,note in ledger(edges)}
+    for e in edges:
+        key=e['id']
+        steps=[i for i,r in enumerate(e['rows']) if r[7]]
+        if not steps:continue
+        r=nose_rows(e)
+        for n,i in enumerate(steps):
+            label,v,views,note=states[key,i]
+            sample=prim.get((key,i),{})
+            upper=sample.get('upper_px','')
+            lower=sample.get('lower_px','')
+            candidate=label=='후보'
+            if candidate:
+                # Keep the raw traces but do not credit them as observed lips.
+                if sample:
+                    extra[key,i].insert(0,dict(view=v,upper=upper,lower=lower,note=note))
+                upper=lower=''
+            tags=json.dumps(extra[key,i],ensure_ascii=False,separators=(',',':'))
+            face=e['riser_m'][i] if 'riser_m' in e else abs(r[i,2]-r[i-1,2])
+            width=dist(r[i,3:5],r[i,5:7])
+            j=steps[n+1] if n+1<len(steps) else None
+            gaps=[round(dist(r[i,k:k+2],r[j,k:k+2]),3) for k in (3,5)] if j else ['','']
+            yield (key,i,label,v,upper,lower,views,tags,round(width,3),round(face,3),
+                   j or '',*gaps,e.get('step_source',''),note)
+
+
 if __name__=='__main__':
     with Path(__file__).with_name('roads.json').open(encoding='utf8') as f:
         edges=json.load(f)['edges']
     writer=csv.writer(sys.stdout,lineterminator='\n')
-    if sys.argv[1:]==['--spans']:
+    if sys.argv[1:]==['--evidence']:
+        writer.writerow(['edge','row','status','primary_view','upper_px','lower_px',
+                         'other_views','other_or_candidate_px_json','model_chord_m','model_face_m',
+                         'next_row','model_next_left_chord_m','model_next_right_chord_m',
+                         'step_source','note'])
+        writer.writerows(evidence(edges))
+    elif sys.argv[1:]==['--spans']:
         writer.writerow(['edge','row','next_row','left_chord_fit_m','right_chord_fit_m',
                          'top_difference_fit_m','intermediate_sections','view','next_view'])
-        writer.writerows(spans(edges))
+        observed={(key,i) for key,i,label,*_ in ledger(edges) if label.startswith('윗선')}
+        writer.writerows(v for v in spans(edges)
+                         if (v[0],v[1]) in observed and (v[0],v[2]) in observed)
     else:
         writer.writerow(['edge','row','status','primary_toe_px_count','view','other_views','note'])
         writer.writerows(ledger(edges))

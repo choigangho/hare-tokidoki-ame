@@ -42,7 +42,10 @@ def nose_rows(edge):
     strip=edge.get('paved_strip')
     if strip:
         cuts=r[strip['first']-1:strip['last']+1]
-        t=np.array(strip['fractions'])[:,None]
+        if 'fractions' in strip:
+            t=np.asarray(strip['fractions'])[:,None]
+        else:
+            t=strip['fraction']
         delta=t*(cuts[:,5:7]-cuts[:,3:5])
         if strip['side']!='right':cuts[:,3:5]+=delta
         if strip['side']!='left':cuts[:,5:7]-=delta
@@ -511,6 +514,16 @@ def fan13_banks(by):
     return lines
 
 
+def yard61_banks(by):
+    up,low=by['road14:north'],by['road14']
+    rim=np.array(low['paving'])
+    def side(i,indices):
+        return np.vstack([np.array(up['rows'])[1:-1,[i,i+1,2]],rim[indices],
+                          np.array(low['rows'])[1:-1,[i,i+1,2]]])
+    first=np.array(by['F061:yard']['rows'])[3:5,[5,6,2]]
+    return dict(east=side(3,[4,5]),west=side(5,[]),toe_side=first)
+
+
 def tower66_banks(by):
     def side(key,i):
         e=by['F066:'+key]
@@ -977,7 +990,7 @@ def check_photo_steps(by):
         observations=list(csv.DictReader(f))
     ids={(o['edge'],int(o['row'])) for o in observations}
     assert len(ids)==len(observations)
-    from photo_status import ledger,spans
+    from photo_status import ledger,spans,evidence
     status=list(ledger(by.values()))
     intervals={(k,i):(j,l,r,h,n) for k,i,j,l,r,h,n,*_ in spans(by.values())}
     assert intervals['LN036',22]==(24,.368,1.085,.24,1)
@@ -987,6 +1000,16 @@ def check_photo_steps(by):
             assert intervals[k,i]==(i+1,float(o['next_left_m']),float(o['next_right_m']),
                                      float(o['rise_to_next_m']),0),(k,i)
     assert len(status)==sum(e['steps'] for e in by.values())
+    samples=list(evidence(by.values()))
+    assert [v[:3] for v in samples]==[v[:3] for v in status]
+    for key,i,label,view,upper,lower,_,extra,width,face,*tail in samples:
+        assert width>0 and 0<=face<=.30,(key,i,width,face)
+        if label in ('후보','가림','미기록'):
+            assert not upper and not lower
+            if label=='후보':assert json.loads(extra)
+        else:
+            assert view and upper
+        if key=='F061:yard':assert label=='윗선 일부' and not lower
     print('candidate steps',sum(row[2]=='후보' for row in status))
     print('occluded / unlogged steps',
           sum(row[2]=='가림' for row in status),sum(row[2]=='미기록' for row in status))
@@ -1057,6 +1080,10 @@ def check_photo_steps(by):
     assert .99<min(width) and max(width[:50])<1.4 and np.max(abs(np.diff(width)))<.36
     secondary={(o['edge'],o['view'],int(o['row'])) for o in supplements}
     check_banks('fan13.csv','fan13',fan13_banks(by),campus,249,5)
+    check_banks('yard61.csv','yard61',yard61_banks(by),campus,160,8)
+    assert {i for k,i in ids if k=='F061:yard'}==set(range(3,16))
+    for i,angle in [(12,90),(13,180),(14,180)]:
+        assert ('F061:yard',f'F061_h{angle:03d}_p+00',i) in secondary
     tower=tower66_banks(by)
     check_banks('tower66.csv','lookout',tower,campus,137,4)
     check_banks('deck66.csv','towerdeck',tower,campus,171,4)
@@ -1224,6 +1251,7 @@ def check_photo_steps(by):
                 'LN128:rise':'crest3','LN128:court':'crest3',
                 'tile31:east':'tile31','tile31:west':'tile31','tile31:door':'tile31','tile31:end':'tile31',
                 'LN105':'fan13','roof:down':'fan13','LN140':'fan13','F066:stair':'lookout',
+                'F061:yard':'yard61',
                 'w680493170-0:0':'sand58','paving-basin':'yard52','paving-offset':'yard52','w680495614-0':'yard52',
                 'east-door':'door49','LN004':'mirror36','LN090-high':'garden47','LN057':'fork25','park:exit-east':'park67','park:stone':'park45','park:gate':'park4','LN098':'park4','LN029':'park4','park:rise':'park5',
                 'LN117':'cover8','LN145':'pier145','shade-wood':'shade275','w751921465':'platform432','vine-high':'vine65','vine-low':'vine65',
@@ -1284,6 +1312,7 @@ def check_photo_steps(by):
                     assert np.median(err)<4,(key,i,name,err)
                 if region=='sand58':limit=4
                 if key=='F066:stair':limit=5
+                if key=='F061:yard':limit=2
                 if key=='LN140':limit=2 if o in observations else 9
                 if key=='roof:down':limit=4 if o in observations else 7
                 if region=='yard52':
@@ -6102,8 +6131,15 @@ def check(d):
         if part!=rock:
             assert not part['steps'] and min(np.diff(line[:,2]))>=0
     t=np.asarray(stair['rows'])
-    assert np.flatnonzero(t[:,7]).tolist()==list(range(3,14))
-    assert np.all((.15<np.diff(t[2:14,2]))&(np.diff(t[2:14,2])<.18))
+    assert np.flatnonzero(t[:,7]).tolist()==list(range(3,16))
+    rises=np.diff(t[2:16,2])
+    assert np.all((.10<rises)&(rises<.16))
+    widths=np.linalg.norm(t[3:16,3:5]-t[3:16,5:7],axis=1)
+    assert 1.20<min(widths)<1.25 and 1.35<max(widths)<1.40
+    for i in (0,3,5):
+        bend=np.diff(np.array(approach['rows'])[33:-1,i:i+2],axis=0)
+        assert np.max(abs(np.diff(np.unwrap(np.arctan2(bend[:,1],bend[:,0])))))<np.deg2rad(20)
+        assert max(abs(np.diff(np.array(approach['rows'])[33:-1,2]))/np.linalg.norm(bend,axis=1))<.25
     assert abs(t[-1,2]-109.05)<.05 and t[-1,0]>81
     panels=np.concatenate([bands(summit),bands(forecourt)[1:],bands(approach)[1:-1],
                            bands(by_id['F047:limit'])[1:],[sh.Polygon(np.asarray(by_id['F047:limit']['paving'])[:,:2])],

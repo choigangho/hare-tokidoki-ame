@@ -131,23 +131,42 @@ def yard_stairs(g,road):
     height=PchipInterpolator(y[::-1],z[::-1])
     for r in rows:
         if 269<=r[1]<340:r[2]=round(float(height(r[1])),3)
-    # Re-space the cuts along each GSI 2201 bank separately where
-    # the heading changes. Keep the gutter at the bend, not a spike.
-    for i,(left,right) in enumerate([
-        ((78.63,311.59),(74.53,313.25)),
-        ((78.53,311.25),(74.34,312.78)),
-        ((78.43,310.92),(74.14,312.27)),
-        ((78.32,310.56),(73.96,311.73)),
-        ((78.21,310.20),(73.85,311.14)),
-        ((78.10,309.84),(73.78,310.57)),
-        ((77.99,309.48),(73.73,310.08)),
-        ((77.88,309.12),(73.68,309.63))],71):
-        rows[i]=section(left,right,height((left[1]+right[1])/2))
-    assert rows[86][:2]==[75.416,305.822] and rows[92][:2]==[75.12,303.148]
+    # F057/061/064. The west bank follows the tile edge then curls
+    # round a dirt apron. The other side is the outside of the grate.
+    # Stop the offsets before the next branch in either direction.
+    west=PchipInterpolator(
+        [288.25,290.9,293.7,295,296.5,297.7,300.1,301.9,303.4,306.1,308.4,
+         309.8,310.5,311.1,312.4,314,315.3,316.8,318.4,320.1,322.0,323.3],
+        [71.82,72.59,73.34,73.49,73.14,73.27,73.54,73.33,73.32,73.56,73.59,
+         73.74,74.01,74.42,75.34,76.04,76.64,77.03,77.65,78.20,78.66,79.14])
+    east=PchipInterpolator(
+        [296.0,298.6,300.4,302.9,305.6,306.4,307.5,308.9,310.6,311.8,
+         313.1,314.6,315.8,317.3,319.1,321.3],
+        [76.01,76.16,76.32,76.75,77.22,77.47,77.89,78.33,78.82,79.23,
+         79.87,80.37,80.57,80.76,81.39,83.04])
+    for i in range(45,131):
+        l,r=rows[i][4],rows[i][6]
+        if 71<=i<=78:
+            l,r=[(311.59,313.25),(311.25,312.76),(310.91,312.26),
+                 (310.56,311.74),(310.21,311.22),(309.85,310.69),
+                 (309.48,310.16),(309.12,309.63)][i-71]
+        if 45<=i<=48:
+            l=[321.87,321.54,321.21,320.87][i-45]
+        a=float(east(l)) if 296.1<=l<321.3 else rows[i][3]
+        b=float(west(r)) if 288.25<r<323.3 else rows[i][5]
+        c=rows[i]
+        if i<53:
+            f=(i-45)/8
+            a,b=np.array([a,b])*f+np.array([c[3],c[5]])*(1-f)
+        xy=np.array([(a+b)/2,(l+r)/2])
+        if i<53:
+            xy=xy*f+np.array(c[:2])*(1-f)
+        rows[i]=section([a,l],[b,r],height(xy[1]),center=xy)
     north,south=rows[86],rows[92]
     center=rows[89][:3]
-    ring=[south[3:5],south[5:7],north[5:7],north[3:5],rows[87][3:5],rows[90][3:5]]
-    src='F057/F061 GSI 2201 + DEM1 / drain and yard landing estimated'
+    ring=[south[3:5],south[5:7],north[5:7],north[3:5],
+          [77.045,304.94],[76.78,303.62]]
+    src='F057 F061 F064 / GSI 2201 + DEM1 / asphalt, tile edge and gutter estimated'
     arm=junction(g,center,ring,src)
     upper=dict(id='road14:north',kind=road['kind'],layer=0,steps=0)
     start,end=road['nodes']
@@ -162,24 +181,28 @@ def yard_stairs(g,road):
     road['source']+=' / F108 HotelYard'
     road.update(paving=[[*pt,h] for pt,h in zip(ring,[south[2]]*2+[north[2]]*2+[center[2]]*2)],
                 paving_center=center,paving_sides=[1,3,5])
-    # F061 180: oblique foot across the gutter. Count from the
-    # shaded toe towards the skyline. The last lip is partly hidden.
-    flight=dict(id='F061:yard',kind='계단',layer=0,steps=11)
+    # F061, 180 to 90 degrees. Three lips on the eastern view
+    # overlap the southern one. The rail posts also appear in F064.
+    flight=dict(id='F061:yard',kind='계단',layer=0,steps=13)
     cuts=[section([x,y],[u,v],h,step) for x,y,u,v,h,step in [
-        (77.52,305.10,77.33,303.82,107.24,0),
-        (77.80,305.05,77.62,303.76,107.40,1),
-        (78.08,305.00,77.91,303.69,107.56,1),
-        (78.37,304.94,78.20,303.63,107.73,1),
-        (78.67,304.88,78.49,303.56,107.90,1),
-        (78.96,304.82,78.78,303.50,108.06,1),
-        (79.25,304.76,79.07,303.44,108.23,1),
-        (79.55,304.70,79.37,303.38,108.40,1),
-        (79.85,304.64,79.66,303.32,108.56,1),
-        (80.14,304.58,79.95,303.26,108.72,1),
-        (80.43,304.52,80.24,303.20,108.89,1),
-        (80.73,304.46,80.54,303.14,109.05,1),
+        (77.155,304.79,76.87,303.57,107.240,0),
+        (77.286,304.71,76.987,303.518,107.357,1),
+        (77.55,304.631,77.259,303.442,107.466,1),
+        (77.811,304.556,77.539,303.367,107.582,1),
+        (78.083,304.49,77.828,303.296,107.717,1),
+        (78.365,304.441,78.123,303.229,107.841,1),
+        (78.662,304.407,78.421,303.168,107.964,1),
+        (78.961,304.373,78.718,303.106,108.084,1),
+        (79.258,304.333,79.013,303.042,108.22,1),
+        (79.552,304.285,79.304,302.976,108.345,1),
+        (79.842,304.232,79.59,302.907,108.475,1),
+        (80.129,304.175,79.875,302.837,108.611,1),
+        (80.415,304.116,80.159,302.769,108.746,1),
+        (80.7,304.055,80.444,302.702,108.888,1),
+        (81.15,304.09,80.95,302.75,108.975,0),
         (81.68,304.25,81.49,302.93,109.07,0)]]
     arm(flight,4,cuts,g.node(cuts[-1][:2],cuts[-1][2])[0])
+    flight['source']+=' / F061 individual lips, F064 reverse, width, height and depth estimated'
     g.edges.append(flight)
     lookout(g,flight)
     upper_park(g,upper)
