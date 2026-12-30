@@ -689,6 +689,8 @@ class Graph:
         import bend460
         bend460.fit(self.edges,nodes,houses)
         import lawn391
+        import curb391
+        curb391.fit(self.edges,nodes,houses)
         lawn391.fit(self.edges,nodes)
         for e in self.edges:
             key=e['id']

@@ -24,7 +24,7 @@ def fit(edges,nodes,houses):
     # Increasing station towards the station square. Signed lateral
     # ordinates at the wall, shop kerb, opposite kerb, and park edge.
     profile=np.array([
-        [-13.58,-8.13,-4.92,3.29,5.87],[-10.62,-8.2,-4.87,3.205,5.919],[-8.65,-8.26,-5.94,3.154,6.03],[-6.12,-8.74,-5.961,3.078,5.896],
+        [-13.58,-8.13,-4.92,3.182,5.838],[-10.62,-8.2,-4.87,3.145,5.864],[-8.65,-8.26,-5.94,3.159,5.875],[-6.12,-8.74,-5.961,3.196,5.896],
         [-3.84,-8.937,-5.93,3.149,5.862],[-2.51,-8.93,-5.916,3.225,5.88],
         [-.77,-8.95,-5.953,3.365,5.903],[.70,-8.965,-5.941,3.45,5.965],
         [2.4,-8.983,-5.916,3.561,6.024],[4.28,-9.121,-5.923,3.691,6.21],
@@ -109,7 +109,7 @@ def fit(edges,nodes,houses):
             right=fraction(3)
             height=lift(sb,'park')
             if i<=12:
-                height=np.interp(i,[1,3,6,12],[0,.085,.155,.16])
+                height=np.interp(i,[1,3,6,12],[.148,.154,.158,.16])
             elif i<20:
                 # The raised footway continues past the stairs on the lawn.
                 height=max(.157,height)

@@ -464,6 +464,11 @@ func make_road(e: Dictionary) -> void:
 					var b1 := left.lerp(right,curr[0][k])
 					a1.y = prev[1][k]
 					b1.y = curr[1][k]
+					# Share the pavement triangles' exact float32 coordinates.
+					if course.has("start_points") and i == course.start+1:
+						a1 = point(course.start_points[k])
+					if course.has("end_points") and i == course.start+course.rows.size()-1:
+						b1 = point(course.end_points[k])
 					quad(a0,a1,b1,b0,course.shades[k])
 					a0 = a1
 					b0 = b1

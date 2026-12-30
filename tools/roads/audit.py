@@ -1125,7 +1125,7 @@ def check_front402(by,campus):
     for bank in slab['kerbs']:
         for a,b in zip(bank,bank[1:]):
             assert sum(a in t and b in t for _,t in slab['paving_panels'])==2
-    assert slab['paving'][15:17]==[
+    assert slab['paving'][-6:-4]==[
         north['rows'][1][j:j+2]+[north['rows'][1][2]] for j in (3,5)]
     assert tiles['apron'][1:3]==[turn['apron'][0],turn['apron'][-1]]
     for edge in (tiles,turn):
@@ -1335,6 +1335,71 @@ def park433_spans(banks,campus):
         for row in shore_spans(banks,campus,'park433',keys,np.arange(-6.,33.1,.5),
                                2.91,[-.0008,0.],[dz,dz],frame=frame):
             yield (keys[0],*row)
+
+
+def curb391_banks(by):
+    import curb391
+    east,slab,west=(by[k] for k in ('road58:2','road50','road52:0'))
+    right,left=slab['kerbs']
+    p=slab['paving']
+    posts=slab['frontage']
+    end=curb391.seam(east,len(east['rows'])-2)
+    assert np.allclose(end,posts['shop'][0]+posts['park'][0])
+    assert np.allclose(curb391.seam(west,1)[3:],posts['park'][-1])
+    before=[curb391.seam(east,i) for i in range(east['park_sections']['start'],len(east['rows'])-2)]
+    after=[curb391.seam(west,i) for i in range(1,74)]
+    lines={k:[r[i] for r in before]+[r[i] for r in posts['shop']]
+           for i,k in enumerate(['shop','shopToe','gutter'])}
+    for k in ('shop','shopToe'):
+        lines[k]+=posts['drop']
+    lines['gutter']+=right[-2::-1]
+    lines.update({k:[r[i+3] for r in before]+[r[i] for r in posts['park'][:-1]]+
+                  [r[i+3] for r in after] for i,k in enumerate(['drain','parkToe','park','grass'])})
+    lines['front']=[r[3:5]+[z[0]] for r,z in zip(east['rows'][-15:-2],east['side_heights'][-15:-2])]+p[2:15]
+    lines['corner']=posts['sweep']+[r[0] for r in after]
+    lines['cornerToe']=posts['sweep']+[r[1] for r in after]
+    lines['turnDrain']=left+[r[2] for r in after[1:]]
+    return {k:np.asarray(b) for k,b in lines.items()}
+
+
+def curb391_spans(banks,campus):
+    import park433
+    frame=park433.ORIGIN,np.array([park433.D,park433.LATERAL])
+    for keys,dz,last in [(('parkToe','shopToe'),0.,-24.),(('grass','park'),.15,-8.),
+                         (('shop','front'),.16,-24.)]:
+        for row in shore_spans(banks,campus,'curb391',keys,np.arange(-38.,last+.1,.5),
+                               2.93,[0.,0.],[dz,dz],frame=frame):
+            yield (keys[0],*row)
+
+
+def check_curb391(by,campus):
+    import csv
+    banks=curb391_banks(by)
+    check_banks('curb391.csv','curb391',banks,campus,786,2.4)
+    marks,errors=arcade_controls('curb391',campus)
+    assert len(marks)==37 and len(errors)==168 and np.median(errors)<1.8
+    rises=relief_groups('curb391',campus)
+    for k,n in [('lip',139),('curb',128)]:
+        assert len(rises[k])==n and .14<np.median(rises[k])<.18
+    with Path(__file__).with_name('curb391_spans.csv').open(encoding='utf8') as f:
+        table=list(csv.reader(f))[1:]
+    spans=list(curb391_spans(banks,campus))
+    assert table==[list(map(str,row)) for row in spans]
+    for k,n,limit in [('shop',116,.21),('grass',229,.09),('parkToe',113,.19)]:
+        gaps=[abs(q[-1]-q[7]) for q in spans if q[0]==k and q[-1]!='']
+        assert len(gaps)==n and np.median(gaps)<limit
+    slab=by['road50']
+    patch=slab['frontage']
+    for key,side in [('shop',0),('park',2)]:
+        cuts=patch[key]
+        for r in cuts:
+            assert 0<=r[side][2]-r[1][2]<.2
+            assert np.linalg.norm(np.subtract(r[0 if side else 2][:2],r[1][:2]))>.3
+    # Both meshes consume the same seam coordinates, also in float32.
+    points={tuple(v) for _,panel in slab['paving_panels'] for v in panel}
+    for k,name in [('road58:2','end_points'),('road52:0','start_points')]:
+        ends=by[k]['park_sections'][name]
+        assert len(ends)==7 and all(tuple(v) in points for v in ends)
 
 
 def check_lawn391(by,campus,observations):
@@ -2319,6 +2384,7 @@ def check_photo_steps(by):
     check_bend460(by,campus)
     check_park433(by,campus)
     check_lawn391(by,campus,observations+supplements)
+    check_curb391(by,campus)
     assert {(k,i) for k,i,v,n,*_ in status if k.startswith('N462:') and n}=={
         ('N462:sill',2),('N462:wood',2),('N462:wood',3)}
     assert {i for k,i in ids if k=='N455:stairs'}==set(range(3,22))

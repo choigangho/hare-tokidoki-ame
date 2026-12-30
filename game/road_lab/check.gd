@@ -425,6 +425,25 @@ func run() -> void:
 					fails += 1
 					print("ARCADE WALK BLOCK ",route," ",side," ",direction)
 				kerb.reverse()
+	# Both sides of each station kerb, including the dropped portion at
+	# the corner. Keep checkpoints clear of the near-vertical faces.
+	var curb_sections: Dictionary = by_id["road50"].frontage
+	for name in ["park","shop"]:
+		var cuts: Array = curb_sections[name]
+		for i in range(1,cuts.size()-1):
+			var section: Array = cuts[i]
+			var top := lab.point(section[2 if name=="park" else 0])
+			var toe := lab.point(section[1])
+			var axis := (top-toe)*Vector3(1,0,1)
+			axis = axis.normalized()
+			var across_walk := PackedVector3Array([toe-.28*axis,toe-.04*axis,
+					top+.04*axis,top+.43*axis])
+			for direction in 2:
+				turns += 1
+				if not walk_path(across_walk):
+					fails += 1
+					print("STATION CURB BLOCK ",name," ",i," ",direction)
+				across_walk.reverse()
 	# N097 crest to the N166 crosswalk, without resetting at either portal.
 	for side in [.2,.5,.8]:
 		var passage := PackedVector3Array()
