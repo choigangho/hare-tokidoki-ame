@@ -485,6 +485,33 @@ def check_field_stones(camera):
         last=ends
 
 
+def sand58_banks(by):
+    def arm(k,col,start=1,stop=None):
+        return np.array(by[k]['rows'][start:stop])[:,[col,col+1,2]]
+    link=by['w680493171-0']
+    cut=link['junction_parts'][0]
+    def stone(*idx):
+        return [[*cut[i],link['rows'][0][2]] for i in idx]
+    north,south=[np.vstack((stone(*a),arm('w680493170-0:1',k,2),
+                           arm('paving-sign',8-k)[::-1],arm('paving-cross',k),
+                           arm('paving-cross-back',8-k)[::-1],arm('paving-link',k),
+                           arm('paving-west',8-k)[::-1],arm('paving-east',k),
+                           arm('paving-return',8-k)[::-1],arm('paving-turn',k)))
+                 for a,k in [([5,6,7],3),([9,8],5)]]
+    def gate(t):
+        end=[]
+        for e,i,j in [(link,1,t),(link,2,t),(by['gate'],-2,1-t)]:
+            r=np.array(e['rows'][i])
+            end.append([*(r[3:5]+(r[5:7]-r[3:5])*e['bank_cuts'][i][j]),r[2]])
+        return np.array(end)
+    def hall(s,k):
+        return np.vstack((stone(*s),arm('w680493170-0:0',k,2,4)))
+    return dict(n=north,s=south,wn=np.array(stone(3,4,5,6)),ws=np.array(stone(14,13,12)),
+                sw=arm('paving-shrub',3),se=arm('paving-shrub',5),
+                ge=np.vstack((stone(9),gate(0))),gw=np.vstack((stone(12),gate(1))),
+                hw=hall([14,15,0],3),he=hall([3,2,1],5))
+
+
 def yard52_banks(by):
     def arm(key,start=1,end=None):
         return np.array(by[key]['rows'][start:end])[:,[3,4,5,6,2]]
@@ -934,6 +961,9 @@ def check_photo_steps(by):
     lane=np.array(by['LN056']['rows'][1:-1])
     width=np.linalg.norm(lane[:,3:5]-lane[:,5:7],axis=1)
     assert .99<min(width) and max(width[:50])<1.4 and np.max(abs(np.diff(width)))<.36
+    check_banks('sand58.csv','sand58',sand58_banks(by),campus,272,4)
+    assert {i for k,i in ids if k=='w680493170-0:0'}==set(range(4,12))
+    assert intervals['w680493170-0:0',4]==(5,.305,.241,.142,0)
     check_banks('yard52.csv','yard52',yard52_banks(by),campus,332,4)
     assert {i for k,i in ids if k=='paving-basin'}=={3,4,5}
     assert {('paving-offset',3),('w680495614-0',5)}<=ids
@@ -1075,7 +1105,7 @@ def check_photo_steps(by):
                 'side0':'look112','stone-ridge':'ridge38','LN058':'fork58',
                 'LN128:rise':'crest3','LN128:court':'crest3',
                 'tile31:east':'tile31','tile31:west':'tile31','tile31:door':'tile31','tile31:end':'tile31',
-                'paving-basin':'yard52','paving-offset':'yard52','w680495614-0':'yard52',
+                'w680493170-0:0':'sand58','paving-basin':'yard52','paving-offset':'yard52','w680495614-0':'yard52',
                 'east-door':'door49','LN004':'mirror36','LN090-high':'garden47','LN057':'fork25','park:exit-east':'park67','park:stone':'park45','park:gate':'park4','LN098':'park4','LN029':'park4','park:rise':'park5',
                 'LN117':'cover8','LN145':'pier145','shade-wood':'shade275','w751921465':'platform432','vine-high':'vine65','vine-low':'vine65',
                 'R41':'yard-step','R41b':'yard-b',
@@ -1117,6 +1147,7 @@ def check_photo_steps(by):
                 if region=='door49' and o in observations:
                     limit=8 if '225' in o['view'] else 9
                     assert np.median(err)<4,(key,i,name,err)
+                if region=='sand58':limit=4
                 if region=='yard52':
                     limit=9
                     assert np.median(err)<4,(key,i,name,err)
@@ -2115,6 +2146,18 @@ def check_gate(by):
     assert yard.contains(sh.LineString([(271.2,205.2),(263,205.7),(265,208.2)]))
     assert yard.contains(sh.LineString([(272,207),(275.9,207.8),(276.1,205.3),(271.2,205.2)]))
     assert not yard.covers(sh.Point(270,210))
+    assert not yard.covers(sh.Point(266.11,209.66))
+    hall=np.asarray(by['w680493170-0:0']['rows'])
+    assert len(hall)==13 and np.all(hall[4:12,7]==1)
+    assert yard.covers(sh.LineString([(265,208.2),np.mean(hall[1,3:7].reshape(2,2),axis=0)]))
+    # The six inner gate steps stay intact. Only the top landing is split.
+    gate,link=by['gate'],by['w680493171-0']
+    assert gate.get('flush_end') and link.get('flush_end')
+    assert len(gate['bank_cuts'])==len(gate['rows'])
+    assert not any(gate['bank_cuts'][:-2])
+    assert np.allclose(gate['bank_cuts'][-1],1-np.array(link['bank_cuts'][-1][::-1]))
+    assert np.ptp(gate['bank_cuts'][-2])>.18
+    assert link['junction_grays']==[.64,.42,.42,.42]
     gate=by['gate']
     cuts=np.array(gate['rows'][1:])
     idx=np.flatnonzero(cuts[:,7])
@@ -6421,9 +6464,11 @@ def check(d):
         surface=sh.Polygon(outline)
         if 'junction_parts' in owner:
             parts=[sh.Polygon(p) for p in owner['junction_parts']]
-            assert len(parts)==2 and sh.is_valid(parts).all()
+            assert len(parts)==(4 if owner['id']=='w680493171-0' else 2)
+            assert sh.is_valid(parts).all()
             assert sh.union_all(parts).symmetric_difference(surface).area<1e-7
-            assert parts[0].intersection(parts[1]).area<1e-8
+            for i,part in enumerate(parts):
+                assert all(part.intersection(other).area<1e-8 for other in parts[:i])
         assert surface.is_valid and surface.contains(sh.Point(d['nodes'][n][:2]))
         arms=[e for e in roads if n in e['nodes']]
         expected={'osm_1463673880.0:6':3,'gsi_rdcl_123.0':3,'osm_234829112.0:2':4,'osm_234829114.0:west':3,'osm_454313735.0:west':3,'saddle:north':3,'osm_123167321.0:0':3,'LN092':3,'LN022':3,'LN146:0':3,'LN106':3,'road47':3,'LN145:gate':3,'shade-low':3,'LN069':3,'road10:1':3,'road11':3,'LN107:1':3,'tree:step':2,'tree:west':3,'tree:climb':2,'LN140':3,'osm_680062782.0':3,'school-stair':3,'LN062:gate':3,'LN128:recess':3,'road17:1':3,'bank:lane':4,'bank:foot':3,'osm_308680084.0':3,'bank:west':3,'deck:court':3,'deck:ramp':3,'deck:turn':3,'osm_307858878.0:2':3,

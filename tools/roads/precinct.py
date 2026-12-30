@@ -40,6 +40,12 @@ def gate_profile():
     return rows
 
 
+def court_xy(x,y):
+    a=np.radians(20)
+    axes=np.array([[np.cos(a),np.sin(a)],[-np.sin(a),np.cos(a)]])
+    return np.round([291.8,216.2]+[x,y]@axes,3)
+
+
 def precinct(g):
     by={e['id']:e for e in g.edges}
     gate=by['gate']
@@ -52,18 +58,23 @@ def precinct(g):
     offset=np.array([-.3481,.9375])*1.60
     # N058/059: visitors can cross the sand between the stone paths.
     # Leave the bed north of the fork and the two planted corners out.
-    ring=[(265.62,209.24),(266.60,210.08),(267.32,209.48),(268.12,208.76),
-          (269.57,207.75),(270.97,207.53),(271.72,208.99),(273.04,208.08),
-          (273.91,208.58),(274.92,209.06),(275.84,209.19),(276.64,208.93),
-          (276.83,208.32),(276.86,206.07),(276.71,205.05),(275.96,204.63),
-          (274.95,204.54),
-          tuple(np.array(top[5:7])+offset),tuple(np.array(top[3:5])+offset),
-          (267.62,202.55),(266.83,202.01),(265.99,201.97),(264.72,202.71),
-          (263.05,203.78),(262.38,204.41),(262.04,205.23),(262.19,206.31),
-          (262.70,207.36),(263.16,208.24),(263.70,208.80),(264.41,209.01)]
+    xy=court_xy
+    def cut(x,y,r,t,z,step=0):
+        return section(xy(x,y),xy(r,t),z,step)
+    ring=[xy(*p) for p in [
+        (-29.50,2.67),(-28.25,2.67),(-27.72,2.33),(-27.15,1.50),
+        (-25.45,.94),(-22.77,.84),(-20.69,.524),(-20.62,-.713),
+        (-19.42,-1.04),(-18.3,-.94),(-17.4,-1.13),(-16.73,-1.65),
+        (-16.76,-2.28),(-17.5,-4.41),(-17.99,-5.32),(-18.84,-5.45),
+        (-19.82,-5.19)]]
+    ring.extend([np.array(top[5:7])+offset,np.array(top[3:5])+offset])
+    ring.extend(xy(*p) for p in [
+        (-27.39,-4.56),(-28.32,-4.79),(-29.12,-4.54),(-30.24,-3.41),
+        (-31.26,-1.84),(-31.68,-1.02),(-31.72,-.13),(-31.4,.83),
+        (-31.03,1.65),(-30.66,2.32),(-30.25,2.66),(-29.93,2.73)])
     mouths=[0,6,17]
     ring=np.round(ring,3).tolist()
-    source='field: N059/058/056 + ShrineYard.WAYS; court outline and grade estimated'
+    source='field: N056/058/059/063/064 sand58; soil and hidden limits estimated'
 
     def arm(key,side,tail,target):
         e=by[key]
@@ -77,22 +88,49 @@ def precinct(g):
 
     link=arm('w680493171-0',mouths[2],[top[:3]+top[5:7]+top[3:5]+[0,0]],gate['nodes'][1])
     link.update(junction=ring,open_sides=mouths)
-    # Left branch to the steps of the western hall. Approach the original
-    # OSM endpoint only after the last planted border.
+    # Both end sections meet at the same cross-cut. Extending either
+    # one here draws a second coplanar strip across the sand.
+    gate['flush_end']=link['flush_end']=True
+    # Preserve the walkable sand. Split the surface along the visible
+    # flagstone edges, with no second layer of faces. The two eastern
+    # edges are not parallel and the north entrance is offset to the west.
+    link['bank_cuts']=[None,[.389,.600],[.395,.598]]
+
+    def cross(t):
+        return ((1-t)*np.array(ring[17])+t*np.array(ring[18])).tolist()
+    a,b=cross(.389),cross(.600)
+    nw,ne,sl,sr,el,er,wl,wr,outer,inner=[xy(*p).tolist() for p in [
+        (-29.76,-.55),(-28.29,.61),(-24.17,.398),(-22.85,.45),
+        (-22.941,-.718),(-24.094,-.66),(-26.33,-.613),(-26.33,.488),
+        (-29.699,.542),(-28.266,1.15)]]
+    link['junction_parts']=[
+        [ring[0],ring[1],inner,ne,wr,sl,sr,ring[6],ring[7],el,a,b,er,wl,nw,outer],
+        [ring[1],*ring[2:7],sr,sl,wr,ne,inner],
+        [*ring[7:18],a,el],
+        [b,*ring[18:],ring[0],outer,nw,wl,er]]
+    link['junction_grays']=[.64,.42,.42,.42]
+
+    # Left branch into the western hall. The two apron steps are
+    # broader than the upper course. The right edge hides behind a
+    # stone lantern and foliage in all views.
     west=by['w680493170-0:0']
-    arm(west['id'],mouths[0],[
-        section((264.32,210.65),(265.31,211.56),25.25),
-        section((263.38,211.82),(264.49,212.58),25.303),
-        section((262.81,212.65),(264.02,213.04),25.343),
-        section((262.69,213.52),(263.99,213.57),25.397),
-        section((262.70,215.52),(264.002,215.514),25.449)],west['nodes'][0])
+    rows=[
+        cut(-29.359,4.21,-28.087,4.184,25.287),
+        cut(-29.301,5.166,-28.023,5.091,25.285),
+        cut(-31.034,5.791,-26.470,5.781,25.426,1),
+        cut(-30.827,6.015,-26.530,6.015,25.568,1),
+        cut(-30.530,6.294,-26.800,6.301,25.726,1),
+        cut(-30.530,6.626,-26.800,6.632,25.878,1),
+        cut(-30.533,6.940,-26.800,6.948,26.034,1),
+        cut(-30.540,7.240,-26.800,7.251,26.197,1),
+        cut(-30.552,7.526,-26.800,7.542,26.358,1),
+        cut(-30.563,7.810,-26.800,7.830,26.533,1),
+        cut(-30.584,8.995,-26.795,8.983,26.533)]
+    arm(west['id'],mouths[0],rows,g.node(rows[-1][:2],rows[-1][2])[0])
+    west.update(steps=8,kind='계단',source=source+'; right ends and depths estimated')
     east=by['w680493170-0:1']
-    # Three 43 cm rows of pavers. Follow the changing heading around
-    # the small hall rather than crossing the planting along the wall.
-    rows=[section(a,b,z) for a,b,z in [
-        ((272.06,209.34),(273.28,208.44),25.259),
-        ((272.87,209.87),(273.64,208.80),25.227),
-    ]]
+    rows=[cut(-20.09,.512,-20.08,-.741,25.263),
+          cut(-19.487,.515,-19.479,-.744,25.247)]
     stop=g.node(rows[-1][:2],rows[-1][2])[0]
     arm(east['id'],mouths[1],rows,stop)
     paving(g,by,rows[-1])
@@ -138,6 +176,8 @@ def forecourt(g,by):
     apron.update(steps=1,kind='계단',source='field: N066/064 rear lip, 5 cm assumed')
     opening(gate,1,gate['rows'][1:],gate['nodes'][1])
     gate.update(junction=ring,open_sides=[0,1,4,8])
+    # opening() has inserted the lower junction guide.
+    gate['bank_cuts']=[None]*(len(gate['rows'])-2)+[[.393,.589],[.402,.605]]
     side=by['w307858894-0']
     old_tie=next(e for e in g.edges if e['source']=='snap:w307858894-0'
                  and side['nodes'][0] in e['nodes'])
@@ -168,6 +208,8 @@ def paving(g,by,west):
                 e.update(steps=count,kind='계단')
             if key.startswith('paving-') and key not in ('paving-sign','paving-shrub'):
                 e['source']='field: N050/052–055 yard52 + DEM1, unseen ends and dirt margins estimated'
+            if key in ('paving-sign','paving-shrub','paving-cross'):
+                e['source']='field: N056/058/059 sand58 / DEM1, planting and sign occlusion estimated'
             if key=='w680495614-0':
                 e['source']='field: N052 north fork / OSM 680495614 + DEM1, return behind plants estimated'
             if not i:
@@ -178,24 +220,22 @@ def paving(g,by,west):
     # different sides of the planted strip, before the eastern fork.
     # Work in the axes of the three paving strips. Both ends of a
     # transverse section use the same rounded joint as its reverse.
-    a=np.radians(20)
-    axes=np.array([[np.cos(a),np.sin(a)],[-np.sin(a),np.cos(a)]])
-    def xy(x,y):
-        return np.round([291.8,216.2]+[x,y]@axes,3)
+    xy=court_xy
     def slab(x,y,r,t,z,step=0):
         return section(xy(x,y),xy(r,t),z,step)
     def joint(c,ring,arms):
         fork((*xy(*c[:2]),c[2]),[xy(*v).tolist() for v in ring],arms)
 
     across=slab(-14.28,.425,-14.21,-.849,25.24)
-    fork((275.50,210.46,25.216),
-         [(274.76,209.39),(274.20,210.54),(274.46,210.95),
-          (275.54,211.45),(276.10,211.51),(276.68,210.29)],[
+    joint((-17.1,-.06,25.243),
+          [(-18.291,-.718),(-18.289,.51),(-17.475,.52),(-16.651,.53),
+           (-16.211,.51),(-16.208,-.76)],[
         (0,'paving-sign',[reverse(west)]),
         (2,'paving-shrub',[
-            section((273.94,212.32),(275.03,212.73),25.296),
-            section((273.56,213.28),(274.60,213.71),25.34),
-            section((273.19,214.09),(274.17,214.58),25.38)]),
+            slab(-17.528,1.347,-16.692,1.369,25.258),
+            slab(-17.603,2.27,-16.76,2.33,25.291),
+            slab(-17.684,3.485,-16.839,3.557,25.326),
+            slab(-17.770,4.518,-16.868,4.571,25.36)]),
         (4,'paving-cross',[across])])
     west=slab(-8.38,.31,-8.39,-.864,25.277)
     joint((-9.78,-.26,25.276),

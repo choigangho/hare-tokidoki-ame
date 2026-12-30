@@ -278,6 +278,8 @@ func make_road(e: Dictionary) -> void:
 			assert(indices.size() == (piece.size()-2)*3)
 			var offsets: Array = e.get("lip_offsets",[]) if k==0 else []
 			var gray := .42 if parts.size()>1 and k==0 and offsets.is_empty() else .64
+			if e.has("junction_grays"):
+				gray = e.junction_grays[k]
 			for index in indices:
 				var p := piece[index]
 				var level: float = rows[0][2] + (0.0 if offsets.is_empty() else offsets[index])

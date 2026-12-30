@@ -1885,9 +1885,15 @@ func run() -> void:
 				print("PASSAGE BLOCK ",direction," ",side)
 			passage.reverse()
 	# N058/059 cross the sand on both sides without cutting through the bed.
+	# The old end points fell inside the shrubs in N059 315°.
+	# Keep the diagonal approach and walk right up to the top landing.
+	var hall: Dictionary = by_id["w680493170-0:0"]
+	var hall_approach := PackedVector3Array([Vector3(271.2,25.29,-205.2),Vector3(263,25.29,-205.7),
+		Vector3(265,25.29,-208.2)])
+	for i in range(1,hall.rows.size()):
+		hall_approach.append(tread_point(hall,i,.5))
 	for yard in [
-		PackedVector3Array([Vector3(271.2,25.29,-205.2),Vector3(263,25.29,-205.7),
-			Vector3(265,25.29,-208.2),Vector3(266.11,25.29,-209.66),Vector3(264.815,25.25,-211.105)]),
+		hall_approach,
 		PackedVector3Array([Vector3(272,25.29,-207),Vector3(275.9,25.29,-207.8),
 			Vector3(276.1,25.29,-205.3),Vector3(271.2,25.29,-205.2)])
 	]:
