@@ -536,6 +536,22 @@ def concourse_banks(by):
                 plaza=np.asarray(by['station:plaza']['paving'][1:3]))
 
 
+def check_era440(by,campus):
+    marks,errors=arcade_controls('era440',campus)
+    assert len(marks)==22 and len(errors)==96 and np.median(errors)<3
+    assert all(len(sites)>1 for _,sites in marks.values())
+    def line(*names):
+        return np.asarray([marks[k][0] for k in names])
+    banks=concourse_banks(by)
+    banks.update(old=line('oldW','oldIn','oldInR','oldDoor','oldE'),
+                 pad=line('patchNW','patchNE','patchSE','patchSW','patchNW'))
+    # The 2015–16 threshold crossed what is now the concourse floor.
+    # Never treat its offset from the rebuilt entrance as another stair.
+    delta=sh.distance(sh.LineString(banks['door']),sh.points(banks['old']))
+    assert np.all((delta>4.2)&(delta<4.6))
+    check_banks('era440.csv','era440',banks,campus,120,3)
+
+
 def garden_banks(by):
     e=by['LN090-high']
     r=np.array(e['rows'])
@@ -1704,6 +1720,7 @@ def check_photo_steps(by):
     check_rail_lane_banks(by,campus)
     check_depot_banks(by,campus)
     check_bay439(by,campus)
+    check_era440(by,campus)
     check_banks('concourse_banks.csv','platform432',concourse_banks(by),campus,148,6)
     turn=np.array(by['LN117']['rows'])[1:43]
     check_banks('doorstep_banks.csv','house1',doorstep_banks(by),campus,162,6)
