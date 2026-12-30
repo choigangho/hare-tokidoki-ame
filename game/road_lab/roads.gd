@@ -457,6 +457,10 @@ func make_road(e: Dictionary) -> void:
 				for k in e.bank_cuts[i].size():
 					var next_a := l.lerp(r,e.bank_cuts[i-1][k])
 					var next_b := left.lerp(right,e.bank_cuts[i][k])
+					if e.has("bank_levels"):
+						# A local ramp may finish before the flat carriageway.
+						next_a.y = e.bank_levels[i-1][k]
+						next_b.y = e.bank_levels[i][k]
 					quad(near_bank,next_a,next_b,far_bank,colors[k])
 					near_bank = next_a
 					far_bank = next_b

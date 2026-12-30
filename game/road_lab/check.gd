@@ -499,6 +499,31 @@ func run() -> void:
 					print("MARGIN BLOCK ",edge.id," ",side," ",direction)
 				margin.reverse()
 	print("MARGIN DIRECTIONS ",margin_count," TOTAL FAILURES ",fails)
+	# Cross the hinged plate at each end and between both joints.
+	for key in ["road63:1","road63:quay"]:
+		var span: Dictionary = by_id[key]
+		var shop_left: bool = key == "road63:1"
+		for index in span.rows.size():
+			var row: Array = span.rows[index]
+			if span.bank_cuts[index] == null:
+				continue
+			var side: float = 0.0 if shop_left else 1.0
+			var plate_start := across(row,side)
+			var cuts: Array = span.bank_cuts[index]
+			var plate_inner := across(row,cuts[0 if shop_left else 2])
+			if plate_start.distance_to(plate_inner) < .19:
+				continue
+			plate_inner.y = span.side_heights[index][0 if shop_left else 1]
+			var plate_upper := across(row,cuts[1])
+			plate_upper.y = span.bank_levels[index][1]
+			var plate_outer := across(row,cuts[2 if shop_left else 0])
+			var plate_crossing := PackedVector3Array([across(row,.5),plate_outer,plate_upper,plate_inner])
+			for direction in 2:
+				turns += 1
+				if not walk_path(plate_crossing):
+					fails += 1
+					print("PLATE BLOCK ",key," ",index," ",direction)
+				plate_crossing.reverse()
 	# Both through routes on the island pass two different openings.
 	# Stay near the platform edges instead of visiting each junction centre.
 	for flank in ["n","s"]:
@@ -2083,20 +2108,34 @@ func contour(edge: Dictionary,index: int,side: float) -> Vector3:
 		t = u
 	return from.lerp(start+axis,(side-t)/(1.0-t))
 
+func lateral_height(edge: Dictionary,index: int,side: float) -> float:
+	# Only the iron plate climbs. Test the flat road beyond its toe at
+	# road level, and the threshold at the height of the tile.
+	var pair: Array = edge.side_heights[index]
+	var x := 0.0
+	var z := float(pair[0])
+	if edge.has("bank_levels") and edge.bank_levels[index] != null:
+		for i in edge.bank_levels[index].size():
+			var tip := float(edge.bank_cuts[index][i])
+			var height := float(edge.bank_levels[index][i])
+			if side <= tip:
+				return lerpf(z,height,(side-x)/(tip-x))
+			x = tip
+			z = height
+	return lerpf(z,pair[1],(side-x)/(1.0-x))
+
 func tread_point(edge: Dictionary,index: int,side: float) -> Vector3:
 	var rows: Array = edge.rows
 	var spot := contour(edge,index,side)
 	if edge.has("side_heights"):
-		var pair: Array = edge.side_heights[index]
-		spot.y = lerpf(pair[0],pair[1],side)
+		spot.y = lateral_height(edge,index,side)
 	if not rows[index][7] or index == rows.size()-1:
 		return spot
 	# The riser has two valid heights. Inspect the middle of the next
 	# surface, which can be either a flat tread or the parallel slope.
 	var next := contour(edge,index+1,side)
 	if edge.has("side_heights"):
-		var ends: Array = edge.side_heights[index+1]
-		next.y = lerpf(ends[0],ends[1],side)
+		next.y = lateral_height(edge,index+1,side)
 	spot = spot.lerp(next,.5)
 	# A fixed side sample can cross the narrow ramp as the stair fans
 	# out. Interpolate the expected height on its two design triangles
@@ -2158,8 +2197,7 @@ func bank_point(arm: Dictionary,index: int,side: float) -> Vector3:
 	var edge: Dictionary = arm.get("reverse_link",arm)
 	if edge.has("side_heights"):
 		var backwards := arm.has("reverse_link")
-		var heights: Array = edge.side_heights[-1-index if backwards else index]
-		p.y = lerpf(heights[0],heights[1],1.0-side if backwards else side)
+		p.y = lateral_height(edge,-1-index if backwards else index,1.0-side if backwards else side)
 	return p
 
 func approach(arm: Dictionary,side: float) -> Vector3:

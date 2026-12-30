@@ -951,6 +951,63 @@ def porch327_banks(by):
     return {k:np.asarray(v) for k,v in banks.items()}
 
 
+def quay418_banks(by):
+    lines={k:[] for k in ('wall','ledge','plate','rim','south')}
+    for tag,reverse in [('road63:1',False),('road63:quay',True)]:
+        e=by[tag]
+        keys=list(lines)
+        if reverse:keys.reverse()
+        for i in (range(len(e['rows'])-2,0,-1) if reverse else range(len(e['rows']))):
+            c=e['bank_cuts'][i]
+            if c is None:continue
+            row=e['rows'][i]
+            a,b=np.array(row[3:7]).reshape(2,2)
+            p=a+np.array([0,*c,1])[:,None]*(b-a)
+            h,j=e['side_heights'][i]
+            for key,q,z in zip(keys,p,[h,*e['bank_levels'][i],j],strict=True):
+                lines[key].append(np.r_[q,z])
+    # The grating remains visible west of the door. Keep the full bank
+    # in the test so the crop cannot become the nearest endpoint.
+    lines['south']=[r[5:7]+[r[2]] for r in by['road63:1']['rows'][1:]]
+    lines['south']+=[r[3:5]+[r[2]] for r in by['road63:quay']['rows'][-2:0:-1]]
+    return {k:np.asarray(p) for k,p in lines.items()}
+
+
+def check_quay418(by,campus):
+    lines=quay418_banks(by)
+    check_banks('quay418.csv','quay418',lines,campus,152,3)
+    marks,errors=arcade_controls('quay418',campus)
+    assert len(errors)==59 and np.median(errors)<4 and len(marks)==17
+    assert sum(len(sites)>1 for _,sites in marks.values())==13
+    west,east=by['road63:1'],by['road63:quay']
+    assert west['side_heights'][-1]==east['side_heights'][-1][::-1]
+    assert west['bank_levels'][-1]==east['bank_levels'][-1][::-1]
+    assert np.allclose(west['bank_cuts'][-1],1-np.array(east['bank_cuts'][-1][::-1]))
+    for part in (west,east):
+        assert part['flush_end']
+        for row,z,cuts,levels in zip(part['rows'],part['side_heights'],
+                                     part['bank_cuts'],part['bank_levels'],strict=True):
+            if cuts is None:
+                assert levels is None and z==[row[2]]*2
+                continue
+            assert len(cuts)==len(levels)==3 and min(np.diff([0,*cuts,1]))>0
+            if part is east:z,levels=z[::-1],levels[::-1]
+            assert levels==[z[0],z[0],row[2]] and z[1]==row[2]
+    depth=np.linalg.norm((lines['ledge']-lines['plate'])[:,:2],axis=1)
+    face=depth>.50
+    dz=(lines['plate']-lines['rim'])[:,2]
+    run=np.linalg.norm((lines['plate']-lines['rim'])[:,:2],axis=1)
+    assert sum(face)==10 and .06<min(dz[face])<.07 and .08<max(dz[face])<.09
+    assert min(run[face])>.42 and max(run[face])<.53
+    assert max(abs(dz)/run)<.21
+    # Check the actual two triangles of each slope, including the flared ends.
+    for a,b in zip(('wall','ledge','plate'),('ledge','plate','rim')):
+        q,r=lines[a],lines[b]
+        for p,s,t,u in zip(q,q[1:],r,r[1:]):
+            for v in (np.array([s-p,t-p]),np.array([t-u,s-u])):
+                assert np.linalg.norm(np.linalg.solve(v[:,:2],v[:,2]))<.35
+
+
 def island_banks(by):
     # At each split, read the outside half from the actual walkable
     # flank. Never use a guide across an apron as a measured edge.
@@ -1465,6 +1522,7 @@ def check_photo_steps(by):
     check_banks('v07.csv','turn114',verges,campus,65,6)
     check_arcade263(by,campus)
     check_porch327(by,campus)
+    check_quay418(by,campus)
     check_banks('island380.csv','island380',island_banks(by),campus,344,3)
     assert {i for k,i in ids if k=='LN138'}=={*range(2,10),11}
     assert {i for k,i,v,*_ in status if k=='LN138' and v=='가림'}==set(range(14,22))
