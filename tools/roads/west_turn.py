@@ -61,8 +61,42 @@ def fit(edges,nodes):
     set_rows(short,[section((4.11,117.86),(4.41,118.46),hub[2]),lip,approach[0]],source)
     short['shared_start']=True
     entrance=section((5.03,116.82),(5.82,117.85),29.085)
-    set_rows(avenue,avenue['rows'][:-4]+[entrance,section((4.09,117.90),(4.43,118.42),hub[2])],
-             'N218/237 + GSI 2201 / west lane mouth estimated')
+    # N237 looking northwest and N218 in both directions. Follow
+    # the asphalt, excluding the white railing base and field access.
+    # Rows are stations along 2201 and offsets of each visible bank.
+    from scipy.interpolate import CubicSpline
+    offsets=np.array([
+        (-0.4500,-0.8998,0.3697),
+        (0.4500,-0.6907,0.4686),
+        (1.5000,-0.4742,0.5318),
+        (3.0000,-0.4268,0.5608),
+        (6.0000,-0.3755,0.5879),
+        (9.2000,-0.4160,0.5585),
+        (10.6000,-0.4955,0.5439),
+        (11.4000,-0.5531,0.5336),
+        (11.9500,-0.6123,0.5204),
+        (13.0000,-0.5818,0.5027),
+        (13.7500,-0.5445,0.4971),
+        (14.4500,-0.5708,0.4792),
+        (16.0000,-0.6791,0.3592),
+        (18.0000,-0.7267,0.1997),
+        (20.0000,-0.8273,0.0602),
+        (22.8000,-1.0238,-0.0901),
+        (25.0000,-1.2015,-0.1494),
+        (27.0000,-1.3520,-0.1643),
+        (28.1800,-1.4594,-0.1615)])
+    banks=CubicSpline(offsets[:,0],offsets[:,1:],bc_type='natural')
+    along=np.array([-.79416110,.60770729])
+    across=np.array([along[1],-along[0]])
+    origin=np.array([28.295,100.855])
+    lane_rows=avenue['rows'][:2]
+    for row in avenue['rows'][2:-4]:
+        d=np.dot(row[:2]-origin,along)
+        a,b=banks(d)
+        base=origin+along*d
+        lane_rows.append(section(base+across*a,base+across*b,row[2]))
+    set_rows(avenue,lane_rows+[entrance,section((4.09,117.90),(4.43,118.42),hub[2])],
+             'N218 h090/135/270/315 and N237 h270/315 + 2201 / scale, hidden banks and DEM1 grades estimated')
     avenue['shared_end']=True
     lane=run_path(str(ROOT/'tools/world/west_lane.py'))
     # Reattach join21 to the mouth rather than a projected point further west.

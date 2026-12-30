@@ -297,6 +297,21 @@ def ridge_banks(edge):
                 left_stair_divider=shoulder+delta*(offset/width)[:,None])
 
 
+def fieldbanks(by):
+    # Continue across the mouths to the far bend seen from N218.
+    lane=np.array(by['road28']['rows'])[1:-1]
+    rim=np.array(by['LN145']['junction'])
+    far=np.array(by['join21']['paving'])
+    tail=np.vstack([by['road26:0']['rows'][1:]]+
+                   [by[k]['rows'][1:] for k in ('road26:1','road26:2','road7:1')])
+    banks={}
+    for name,col,corner in [('low',3,9),('wall',5,2)]:
+        cols=[col,col+1,2]
+        link=far[2:4] if col==5 else np.empty((0,3))
+        banks[name]=np.vstack(([*rim[corner],lane[0,2]],lane[:,cols],link,tail[:,cols]))
+    return banks
+
+
 def shade_banks(by):
     paths={}
     for name,col in [('house',3),('rock',5)]:
@@ -672,6 +687,7 @@ def check_photo_steps(by):
     check_rail_lane_banks(by,campus)
     check_depot_banks(by,campus)
     check_banks('concourse_banks.csv','platform432',concourse_banks(by),campus,148,6)
+    check_banks('field_banks.csv','rail218',fieldbanks(by),campus,127,4)
     shade=shade_banks(by)
     check_banks('shade_banks.csv','shade275',shade,campus,160,8)
     check_banks('shade_north.csv','shade275',shade,campus,43,9)
@@ -2146,13 +2162,13 @@ def check_forest(by):
     assert span237[0]>1.4 and .72<min(span237)<.76 and max(span237[1:])<.83
     # N237 h090: project the separate stone and metal boundaries,
     # including their returns onto the shared apron.
-    eye=(28.7,100,30.9)
+    eye=(28.289930,99.415156,30.9)
     lip=np.array(by['LN145']['junction'])
-    wall=photo_pixels(np.c_[lip[[4,7,8]],np.full(3,28.55)],eye,142)
+    wall=photo_pixels(np.c_[lip[[4,7,8]],np.full(3,28.55)],eye,133.254518)
     assert np.max(abs(wall-[(195,595),(385,570),(399,615)]))<3
     lane=np.array(by['road29:0']['rows'])
     for col,marks in [(3,[222,233,238,240,229]),(5,[345,328,311,297,280])]:
-        projected=photo_pixels(lane[1:12][:,[col,col+1,2]],eye,142)
+        projected=photo_pixels(lane[1:12][:,[col,col+1,2]],eye,133.254518)
         x,y=projected[::-1].T
         assert np.all(np.diff(y)>0)
         assert max(abs(np.interp([440,390,340,300,270],y,x)-marks))<5
