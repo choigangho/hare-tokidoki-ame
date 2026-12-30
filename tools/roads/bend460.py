@@ -25,7 +25,7 @@ def corner(road):
         row[3:5]=(start+ratio*(start-end)).tolist()
         road['bank_cuts'][i]=[(t+ratio)/(1+ratio) for t in road['bank_cuts'][i]]
         road['side_heights'][i][0]=round(np.interp(i,[107,112,117,120,125,129],
-                                                   [2.882,3.026,3.058,2.995,2.918,2.875]),4)
+                                                   [road['side_heights'][lo][0],3.026,3.058,2.995,2.918,2.875]),4)
     a,b={},{}
     for i in range(lo,hi+1):
         r=road['rows'][i]
@@ -33,7 +33,13 @@ def corner(road):
         side=np.array(r[3:7]).reshape(2,2)
         p=side[0]+road['bank_cuts'][i][0]*(side[1]-side[0])
         b[i]=[*p.tolist(),road['bank_levels'][i][0]]
-    p=(np.array(a[lo])*.80+np.array(b[lo])*.20).tolist()
+    patch=road['park_sections']
+    cuts,levels=patch['rows'][lo-patch['start']]
+    def end_cut(i):
+        row=road['rows'][lo]
+        u,v=np.asarray(row[3:7]).reshape(2,2)
+        return [*(u+cuts[i]*(v-u)),levels[i]]
+    p=end_cut(2)
     # Drain outside edge, vertical change to lip, horizontal setback.
     # The drop starts before the tactile paving and finishes at the turn.
     survey=[
@@ -47,8 +53,8 @@ def corner(road):
         (121.197,-56.154,.02,.367),(122.151,-56.522,.026,.383),
         (123.47,-57.058,.024,.389),(124.39,-57.493,.034,.364)]
     gutter=[p]+[[x,y,round(2.874+(y+57)*.00072,5)] for x,y,_,_ in survey]+[a[132]]
-    rim=[p]
-    lip=[p]
+    rim=[end_cut(1)]
+    lip=[end_cut(0)]
     for i,(_,_,rise,offset) in enumerate(survey,1):
         d=np.subtract(gutter[i+1][:2],gutter[i-1][:2])
         xy=gutter[i][:2]+d[::-1]*[-1,1]*offset/np.linalg.norm(d)
@@ -72,6 +78,8 @@ def fit(edges,nodes,houses):
     if 'N458:front' not in by:
         return
     west=by['road52:0']
+    import park433
+    face=park433.fit(edges,nodes,houses)
     corner(west)
     link=by['station:crosswalk']
     rows=link['rows']
@@ -185,6 +193,6 @@ def fit(edges,nodes,houses):
     outline=[[126.464,-56.28],[126.716,-56.518],[127.362,-56.503],[127.291,-55.895],
              [129.787,-54.864],[130.098,-55.5],[130.355,-55.497],[130.88,-55.416],
              [130.544,-54.419],[132.96,-53.549],[133.317,-54.379],[133.531,-54.159],
-             [133.79,-53.132],[130.266,-43.858],[125.787,-46.182],
+             [133.79,-53.132],[130.266,-43.858],*face,
              *[[round(r[3]+.085,6),r[4]] for r in west['rows'][109:129]]]
     houses.append(['N462-estimate',2.814,outline+[outline[0]],None])

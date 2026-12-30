@@ -229,6 +229,25 @@ func run() -> void:
 	var by_id := {}
 	for edge in lab.edges:
 		by_id[edge.id] = edge
+	# Walk from the shops to the grass past each pair of drain strips.
+	var park_road: Dictionary = by_id["road52:0"]
+	var verges: Dictionary = park_road.park_sections
+	for offset in verges.rows.size():
+		var index433: int = int(verges.start)+offset
+		var row433: Array = park_road.rows[index433]
+		var way := PackedVector3Array()
+		var split: Array = verges.rows[offset][0]
+		for ratio in [float(split[0])*.53,(split[1]+split[2])*.5,.48,
+				(split[3]+split[4])*.5,(split[5]+split[6])*.5]:
+			var step433 := across(row433,ratio)
+			step433.y = lateral_height(park_road,index433,ratio)
+			way.append(step433)
+		for direction in 2:
+			turns += 1
+			if not walk_path(way):
+				fails += 1
+				print("PARK CROSS BLOCK ",index433," ",direction)
+			way.reverse()
 	# N460. Cross the actual drain and lip in both directions, from
 	# the high straight kerb to the lowered end beside the crossing.
 	var kerb460: Dictionary = by_id["road52:0"].first_bank
@@ -730,8 +749,9 @@ func run() -> void:
 					print("ARCADE GATE BLOCK ",keys," ",side," ",direction)
 				points.reverse()
 	# Cross the oblique seam at N435 into the triangular bus apron.
-	var stop_path := PackedVector3Array([Vector3(116.76,2.89,26.49),
-			Vector3(116.05,2.89,24.22),Vector3(115.08,2.89,27.11)])
+	# The apron shares the raised sidewalk ~18 cm above the carriageway.
+	var stop_path := PackedVector3Array([Vector3(116.76,3.07,26.49),
+			Vector3(116.05,3.07,24.22),Vector3(115.08,3.07,27.11)])
 	for direction in 2:
 		turns += 1
 		if not walk_path(stop_path):
@@ -2313,10 +2333,16 @@ func lateral_height(edge: Dictionary,index: int,side: float) -> float:
 	var pair: Array = edge.side_heights[index]
 	var x := 0.0
 	var z := float(pair[0])
-	if edge.has("bank_levels") and edge.bank_levels[index] != null:
-		for i in edge.bank_levels[index].size():
-			var tip := float(edge.bank_cuts[index][i])
-			var height := float(edge.bank_levels[index][i])
+	var j: int = index if index >= 0 else edge.rows.size()+index
+	var profile: Array = []
+	if edge.has("park_sections") and j >= edge.park_sections.start and j < edge.park_sections.start+edge.park_sections.rows.size():
+		profile = edge.park_sections.rows[j-int(edge.park_sections.start)]
+	elif edge.has("bank_levels") and edge.bank_levels[index] != null:
+		profile = [edge.bank_cuts[index],edge.bank_levels[index]]
+	if not profile.is_empty():
+		for i in profile[1].size():
+			var tip := float(profile[0][i])
+			var height := float(profile[1][i])
 			if side <= tip:
 				return lerpf(z,height,(side-x)/(tip-x))
 			x = tip

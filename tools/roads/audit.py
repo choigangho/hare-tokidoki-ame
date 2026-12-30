@@ -456,7 +456,7 @@ def relief_groups(region,campus):
     import csv
     # Intersect the lower ray with its assumed level. Read the upper
     # angle separately at that same range. No surveyed heights implied.
-    groups={'curb':[],'plaza':[]}
+    groups={'curb':[],'plaza':[],'lip':[]}
     with Path(__file__).with_name(region+'_relief.csv').open(encoding='utf8') as f:
         for row in csv.DictReader(f):
             x,y,z,h,p,r=campus[region,row['view']]
@@ -1210,13 +1210,15 @@ def fork355_spans(by,campus):
                        np.arange(-12.,-4.,.5),2.587,(0.,.005),(0.,0.),across=True)
 
 
-def shore_spans(banks,campus,region,names,stations,base,gradient,vertical,across=False):
+def shore_spans(banks,campus,region,names,stations,base,gradient,vertical,across=False,frame=None):
     """Read only observed pairs. Interpolate inside the two visible runs, not beyond."""
     import csv
     u=np.array([41.66,15.77])
     u/=np.linalg.norm(u)
     axes=np.array([u,[-u[1],u[0]]])
     origin=np.array([174.23,-44.48])
+    if frame is not None:
+        origin,axes=frame
     tracks={}
     with Path(__file__).with_name(region+'.csv').open(encoding='utf8') as f:
         for n,r in enumerate(csv.DictReader(f),1):
@@ -1249,6 +1251,13 @@ def shore_spans(banks,campus,region,names,stations,base,gradient,vertical,across
             for station in stations:
                 def offset(line):
                     z=ordered(line)
+                    if frame is not None:
+                        # Skip turns with no unique transverse intersection.
+                        hits=np.flatnonzero((z[:-1,0]<=station)!=(z[1:,0]<=station))
+                        if len(hits)!=1:return np.nan
+                        i=hits[0]
+                        (x,y),(u,v)=z[i:i+2]
+                        return y+(v-y)*(station-x)/(u-x)
                     if not z[0,0]<=station<=z[-1,0]:return np.nan
                     return np.interp(station,*z.T)
                 pairs=np.array([[offset(v),offset(w)] for v,w in zip(p,q)])
@@ -1289,6 +1298,81 @@ def check_shutter430(by,campus):
     # Straight contact with multiple intermediate drain samples.
     snapped=sh.union_all(pieces,grid_size=1.e-5)
     assert snapped.geom_type=='Polygon' and not snapped.interiors
+
+
+def park433_banks(by):
+    road=by['road52:0']
+    patch=road['park_sections']
+    keys=['curb','south','drain','ditch','north','lip','grass']
+    lines={k:[] for k in [*keys,'inside']}
+    for i,r in enumerate(road['rows'][1:patch['start']],1):
+        a,b=np.array(r[3:7]).reshape(2,2)
+        foot=[*(a+road['bank_cuts'][i][0]*(b-a)),road['bank_levels'][i][0]]
+        for k in ('curb','south'):lines[k].append(foot)
+        lines['inside'].append(r[3:5]+[road['side_heights'][i][0]])
+    for i,(cuts,levels) in enumerate(patch['rows'],patch['start']):
+        r=road['rows'][i]
+        lines['inside'].append(r[3:5]+[road['side_heights'][i][0]])
+        a,b=np.array(r[3:7]).reshape(2,2)
+        for k,t,h in zip(keys,cuts,levels,strict=True):
+            lines[k].append([*(a+t*(b-a)),h])
+    patch=road['first_bank']
+    lines['curb'].extend(patch['lip'][1:])
+    lines['drain'].extend(patch['gutter'][1:])
+    lines['south'].extend([q[2] for shade,q in patch['panels'] if shade==.42])
+    lines['inside'].extend(r[3:5]+[road['side_heights'][i][0]] for i,r in
+                           enumerate(road['rows'][108:130],108))
+    for k,j in [('north','toe'),('lip','front'),('ditch','gutter')]:
+        for p in bay439_banks(by)[j]:
+            if p[1]<lines[k][-1][1]-.01:lines[k].append(p)
+    return {k:np.array(v) for k,v in lines.items()}
+
+
+def park433_spans(banks,campus):
+    import park433
+    frame=park433.ORIGIN,np.array([park433.D,park433.LATERAL])
+    for keys,dz in [(('north','south'),0.),(('curb','inside'),.17),(('grass','lip'),.17)]:
+        for row in shore_spans(banks,campus,'park433',keys,np.arange(-6.,33.1,.5),
+                               2.91,[-.0008,0.],[dz,dz],frame=frame):
+            yield (keys[0],*row)
+
+
+def check_park433(by,campus):
+    import csv
+    lines=park433_banks(by)
+    check_banks('park433.csv','park433',lines,campus,865,2.6)
+    marks,errors=arcade_controls('park433',campus)
+    assert len(marks)==49 and len(errors)==261 and np.median(errors)<2.3
+    assert all(len(sites)>1 for _,sites in marks.values())
+    for k in marks:
+        if k.startswith('cap'):
+            axis=np.subtract(marks[k][0],marks['stem'+k[3:]][0])
+            assert np.linalg.norm(axis[:2])<.04 and .70<axis[2]<.84
+    heights=relief_groups('park433',campus)
+    assert len(heights['curb'])==40 and len(heights['lip'])==118
+    for k in ('curb','lip'):
+        assert .14<np.median(heights[k])<.20
+    with Path(__file__).with_name('park433_spans.csv').open(encoding='utf8') as f:
+        table=list(csv.reader(f))[1:]
+    spans=list(park433_spans(lines,campus))
+    assert table==[list(map(str,row)) for row in spans]
+    for k,n,limit in [('north',512,.28),('curb',124,.35),('grass',203,.55)]:
+        diffs=[abs(row[7]-row[-1]) for row in spans if row[0]==k]
+        assert len(diffs)==n and np.median(diffs)<limit
+    road=by['road52:0']
+    patch=road['park_sections']
+    assert patch['start']==1 and len(patch['rows'])==road['first_bank']['start']
+    for i,(cuts,z) in enumerate(patch['rows'],patch['start']):
+        assert len(z)==len(cuts)==7 and min(np.diff([0,*cuts,1]))>0
+        grade=road['rows'][i][2]
+        assert z[1:5]==[grade]*4 and z[5]==z[6]
+        assert [z[0],z[6]]==road['side_heights'][i]
+        assert all(0<=v-grade<.21 for v in (z[0],z[6]))
+        if i>=90:
+            assert cuts[3:6]==road['bank_cuts'][i]
+            assert z[3:6]==road['bank_levels'][i]
+    for k,f in [('curb','lip'),('drain','gutter')]:
+        assert np.allclose(lines[k][106],road['first_bank'][f][0])
 
 
 def bend460_banks(by):
@@ -1399,7 +1483,13 @@ def check_bend460(by,campus):
     for loop,panels in [(np.vstack((form[:,0],form[::-1,1])),patch['panels']),
                         (by['station:crosswalk']['paving'],by['station:crosswalk']['paving_panels'])]:
         expected=sh.Polygon(np.asarray(loop)[:,:2])
-        surfaces=[sh.Polygon(np.asarray(tri)[:,:2]) for shade,tri in panels if shade!=.35]
+        # The first riser tapers from an inclined face to a vertical
+        # one. Include its footprint, skipping only edge-on triangles.
+        surfaces=[]
+        for _,vertices in panels:
+            for i in range(1,len(vertices)-1):
+                tri=sh.Polygon(np.array(vertices)[[0,i,i+1],:2])
+                if tri.area:surfaces.append(tri)
         assert expected.symmetric_difference(sh.union_all(surfaces)).area<1e-6
         assert abs(expected.area-sum(s.area for s in surfaces))<1e-6
     s=by['N462:sill']
@@ -2166,6 +2256,7 @@ def check_photo_steps(by):
     check_shutter430(by,campus)
     check_station455(by,campus)
     check_bend460(by,campus)
+    check_park433(by,campus)
     assert {(k,i) for k,i,v,n,*_ in status if k.startswith('N462:') and n}=={
         ('N462:sill',2),('N462:wood',2),('N462:wood',3)}
     assert {i for k,i in ids if k=='N455:stairs'}==set(range(3,22))

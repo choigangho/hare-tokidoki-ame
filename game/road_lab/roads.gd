@@ -451,7 +451,24 @@ func make_road(e: Dictionary) -> void:
 				left = low
 				right = high
 				value = 0.69 if i%2 else 0.63
-			if (e.has("bank_cuts") and i<e.bank_cuts.size()
+			if e.has("park_sections") and i > e.park_sections.start and i < e.park_sections.start+e.park_sections.rows.size():
+				# Both curbs and the wider bus-side pavement turn
+				# independently. End on the nose of the corner patch.
+				var course: Dictionary = e.park_sections
+				var prev: Array = course.rows[i-1-int(course.start)]
+				var curr: Array = course.rows[i-int(course.start)]
+				var a0 := l
+				var b0 := left
+				for k in curr[0].size():
+					var a1 := l.lerp(r,prev[0][k])
+					var b1 := left.lerp(right,curr[0][k])
+					a1.y = prev[1][k]
+					b1.y = curr[1][k]
+					quad(a0,a1,b1,b0,course.shades[k])
+					a0 = a1
+					b0 = b1
+				quad(a0,r,right,b0,course.shades[-1])
+			elif (e.has("bank_cuts") and i<e.bank_cuts.size()
 					and e.bank_cuts[i] != null and e.bank_cuts[i-1] != null):
 				# The flat entrance aprons and drains are part of the same
 				# floor. Split the surface without stacking extra collision.
