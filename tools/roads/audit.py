@@ -297,6 +297,19 @@ def ridge_banks(edge):
                 left_stair_divider=shoulder+delta*(offset/width)[:,None])
 
 
+def shade_banks(by):
+    paths={}
+    for name,col in [('house',3),('rock',5)]:
+        cols=[col,col+1,2]
+        paths[name]=np.vstack([np.array(by['shade-low']['rows'])[1:,cols],
+                               np.array(by['shade-middle']['rows'])[1:,cols],
+                               np.array(by['shade-steps']['rows'])[1:,cols]])
+        paths['wood_'+name]=np.array(by['shade-wood']['rows'])[:,cols]
+    for name,col in [('fence',3),('grate',5)]:
+        paths[name]=np.array(by['shade-high']['rows'])[1:,[col,col+1,2]]
+    return paths
+
+
 def vine_banks(by):
     banks={}
     for suffix,col in [('l',3),('r',5)]:
@@ -485,10 +498,11 @@ def check_rail_pass(by,campus):
             region={'LN017:0':'pass17','railpass:n':'bore','R41':'yard-step','R41b':'yard-b',
                     'LN036':'apron36','LN074':'farm142','stone-ridge':'ridge38',
                     'LN040':'fork58','w751921465':'platform432',
-                    'vine-high':'vine65','vine-low':'vine65'}[key]
+                    'vine-high':'vine65','vine-low':'vine65',
+                    'shade-wood':'shade275','shade-steps':'shade275'}[key]
             cam=campus[region,o['view']]
             flight=nose_rows(by[key])
-            ascent=key in ('R41b','LN074','stone-ridge','w751921465','vine-high')
+            ascent=key in ('R41b','LN074','stone-ridge','w751921465','vine-high','shade-wood','shade-steps')
             assert flight[i,7] and (flight[i,2]>flight[i-1,2])==ascent
             z=flight[i,2] if ascent else flight[i-1,2]
             if key in ('R41','LN036','vine-low'):
@@ -508,7 +522,9 @@ def check_rail_pass(by,campus):
                                                        ('LN074',2),('LN074',3),('LN074',4),
                                                        ('stone-ridge',35),('stone-ridge',36),
                                                        ('w751921465',14),('vine-high',18),('vine-high',19),
-                                                       ('vine-low',15),('vine-low',16),('vine-low',30)}
+                                                       ('vine-low',15),('vine-low',16),('vine-low',30),
+                                                       ('shade-wood',13),('shade-wood',14),('shade-wood',15)
+                                                       }|{('shade-steps',i) for i in (4,5,6,9,11,14)}
 
 
 def lookout_banks(by):
@@ -656,6 +672,10 @@ def check_photo_steps(by):
     check_rail_lane_banks(by,campus)
     check_depot_banks(by,campus)
     check_banks('concourse_banks.csv','platform432',concourse_banks(by),campus,148,6)
+    shade=shade_banks(by)
+    check_banks('shade_banks.csv','shade275',shade,campus,160,8)
+    check_banks('shade_north.csv','shade275',shade,campus,43,9)
+    assert {i for k,i in ids if k=='shade-wood'}==set(range(1,13))
     check_banks('vine_banks.csv','vine65',vine_banks(by),campus,100,6)
     check_banks('flower_banks.csv','flower37',station_verges(by['road37']),campus,210,3)
     check_frontage(by,campus)
@@ -752,7 +772,7 @@ def check_photo_steps(by):
                 'N142':'farm142','LN143':'farm142','LN093':'pier93',
                 'LN061':'fern325',
                 'side0':'look112','stone-ridge':'ridge38','LN058':'fork58',
-                'w751921465':'platform432','vine-high':'vine65','vine-low':'vine65',
+                'shade-wood':'shade275','w751921465':'platform432','vine-high':'vine65','vine-low':'vine65',
                 'R41':'yard-step','R41b':'yard-b',
                 'LN039':'grove179','LN059':'mesh59','railpass:n':'bore','railpass:s':'bore',
                 'LN017:0':'pass17','LN017:1':'pass17','railpass:yard':'pass17',
@@ -787,6 +807,8 @@ def check_photo_steps(by):
                     projected=320+(projected-320)/np.tan(np.radians(20))
                 err=sh.distance(sh.points(p),sh.LineString(projected))
                 limit=14 if key=='school-pass' else 11
+                if region=='shade275':
+                    limit=6 if o in observations else (16 if o['view'].startswith('N278') else 10)
                 if region=='vine65':
                     limit=16 if key=='vine-low' and i==9 else 10
                 if key=='w751921465':
@@ -2116,7 +2138,9 @@ def check_forest(by):
     assert abs(sum(sh.area(parts))-surface.area)<1e-6
     pitch237=np.array(by['shade-high']['rows'][1:])
     assert np.all(np.diff(pitch237[:,2])<0) and max(ramp_grades(pitch237))<.44
-    assert 1.20<np.linalg.norm(pitch237[3,3:5]-pitch237[3,5:7])<1.30
+    # H180 asphalt only. The dark drain at the fence is outside the walk.
+    span237=np.linalg.norm(pitch237[:,3:5]-pitch237[:,5:7],axis=1)
+    assert span237[0]>1.4 and .72<min(span237)<.76 and max(span237[1:])<.83
     # N237 h090: project the separate stone and metal boundaries,
     # including their returns onto the shared apron.
     eye=(28.7,100,30.9)

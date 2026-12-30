@@ -437,35 +437,25 @@ def north_through(g):
                 source='field: NorthSteps 189.4 / GSI 2221 + DEM1, taper estimated')
 
 
-def shade_lip(edges):
+def shade_lip(edges,nodes):
     """Match the N275 stair apron to each vertex of the rising outer curb."""
     by={e['id']:e for e in edges}
     low,mid,apron,wood,cap=[by['shade-'+k] for k in ('low','middle','apron','wood','landing')]
+    import shade_lane
+    shade_lane.fit(low,mid,apron,wood,cap,nodes)
+    shade_lane.upper(by,nodes)
     mid['rows'][0][3:7]=low['rows'][-1][3:7]
     foot=wood['rows'][0]
-    # Clear the uphill curb beside the first tread and meet the upper flight.
-    foot[4]=82.90
     mid['rows'][-1][3:7]=by['shade-steps']['rows'][0][3:7]
     mid['flush_end']=by['shade-steps']['flush_start']=True
     rim=[[*p[5:7],p[2]] for p in [low['rows'][-2],*mid['rows'][:3]]]
     rim.extend([ [*foot[3:5],foot[2]], [*foot[5:7],foot[2]] ])
     apron['rows'][1][3:7]=rim[3][:2]+rim[0][:2]
     apron['rows'][-1][3:7]=foot[3:7]
-    apron.update(paving=rim,paving_center=[17.15,81.89,21.115],paving_sides=[3,5],
+    apron.update(paving=rim,paving_center=[16.716,81.819,21.111],paving_sides=[3,5],
                  on_paving=apron['id'],source='ShadeFork.json / N275 h045 h090 sloping lip')
     apron['side_heights'][1]=[rim[3][2],rim[0][2]]
     apron.pop('fan_adjusted',None)
     cap['rows'][0][3:7]=wood['rows'][-1][3:7]
-    # N275 h090 -25: visible nosings near the right rail. Fit distances
-    # relative to the first and seventh levels, keeping the recorded run.
-    rows=wood['rows']
-    slope=np.tan(np.arctan((320-np.array([464,412,369,330,299,272,248]))/320)-np.radians(25))
-    run=np.linalg.norm(np.array([p[:2] for p in rows[1:8]])-rows[1][:2],axis=1)
-    near=(rows[7][2]-rows[1][2]-run[-1]*slope[-1])/(slope[-1]-slope[0])
-    levels=rows[1][2]+(near+run)*slope-near*slope[0]
-    for p,h in zip(rows[2:7],levels[1:-1]):
-        p[2]=round(float(h),4)
-    for p in rows:p[8]=1
-    wood.update(estimated=True,source='ShadeFork.json / N275 h090 lower 7 relative levels, upper estimated')
     for a,b in ((low,mid),(apron,wood),(wood,cap)):
         a['flush_end']=b['flush_start']=True

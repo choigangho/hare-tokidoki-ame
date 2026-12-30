@@ -631,7 +631,7 @@ class Graph:
         east_hill_run.south_bend(self.edges)
         east_elbows.stone_banks(self.edges)
         market_bridge.camera_lane(self,nodes)
-        locked.shade_lip(self.edges)
+        locked.shade_lip(self.edges,nodes)
         # Share actual terminal sections after all local bank fits. At N224
         # the top landing of LN094 fixes the angle, not the descending strip.
         by={e['id']:e for e in self.edges}
