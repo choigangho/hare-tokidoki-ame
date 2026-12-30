@@ -33,22 +33,38 @@ def wall_lane(g):
     rows.extend([section((211.67,279.78),(212.72,280.54),41.92),
                  section((211.23,280.35),(212.31,281.09),42.05)])
     run([rows[-1][3:7],[210.12,281.52,211.20,282.19],[208.64,283.12,209.50,284.12],
-         [207.27,284.21,208.12,285.57],[206.71,284.44,207.53,285.92]],
-        [42.05,42.91,44.18,45.24,45.55],21,.09)
-    # N008 h225 and h270: the upper noses fan towards the drain cover.
-    # h180 constrains the opposite ends behind the utility pole.
+         [207.30,284.17,208.11,285.55]],
+        [42.05,42.91,44.18,45.22],19,.10)
+    # N008 h180/225/270: seven visible noses, one uncertain joint
+    # immediately below them. The descending view hides the riser bases.
+    # The broad outer pair midway round the fan closes up again at the top.
     for a,b,z in [
-        ((206.43,284.4),(207.32,285.99),45.7),
-        ((206.17,284.39),(207.12,286.09),45.85),
-        ((205.84,284.46),(206.89,286.19),46.01),
-        ((205.52,284.61),(206.65,286.25),46.17),
-        ((205.25,284.96),(206.41,286.3),46.32),
-        ((205.02,285.36),(206.16,286.37),46.48)]:
+        ((207.030,284.316),(207.643,285.744),45.356),
+        ((206.758,284.408),(207.394,285.891),45.517),
+        ((206.452,284.434),(207.097,285.994),45.667),
+        ((206.158,284.349),(206.825,286.012),45.823),
+        ((205.846,284.279),(206.594,285.998),46.012),
+        ((205.392,284.707),(206.407,286.105),46.185),
+        ((205.076,285.161),(206.251,286.285),46.329),
+        ((204.997,285.403),(206.070,286.506),46.480)]:
         rows.append(section(a,b,z,1))
-    rows.append(section((204.58,285.56),(206.16,286.49),46.48))
-    rows.append(section((204.16,285.84),(206.18,286.69),46.48))
+    rows.append(section((204.51,285.64),(206.117,286.71),46.48))
+    rows.append(section((204.16,285.84),(206.18,286.80),46.48))
     rows.append(seat)
-    replace(stair,rows,'N008 h180/225 + GSI 2221 / lower rise DEM1 estimated')
+    # A separate inset for each side between the blind landing
+    # and the pole, from N008 pavement traces. Do not use a uniform width.
+    from scipy.interpolate import CubicSpline
+    offsets=CubicSpline([10,12,15,21,26,30,32,34],[
+        (0,0),(.137,-.085),(.102,-.221),(.061,-.299),
+        (.117,-.096),(-.030,.037),(-.061,.114),(0,0)],bc_type='natural')
+    for i in range(11,34):
+        row=rows[i]
+        left,right=np.array(row[3:7]).reshape(2,2)
+        outward=left-right
+        outward/=np.linalg.norm(outward)
+        a,b=offsets(i)
+        rows[i]=section(left+outward*a,right+outward*b,row[2],row[7])
+    replace(stair,rows,'N008 h180/225/270 top traces + 2221 / DEM1, heights and hidden count estimated')
 
     # On both sides of the short GSI recess the rail follows continuous
     # pavement (N008 h090, N003 h270). Do not stair-step the adjacent wall.

@@ -514,10 +514,10 @@ def check_rail_pass(by,campus):
                     'LN036':'apron36','LN074':'farm142','stone-ridge':'ridge38',
                     'LN040':'fork58','w751921465':'platform432',
                     'vine-high':'vine65','vine-low':'vine65',
-                    'shade-wood':'shade275','shade-steps':'shade275','LN145':'pier145'}[key]
+                    'shade-wood':'shade275','shade-steps':'shade275','LN117':'cover8','LN145':'pier145'}[key]
             cam=campus[region,o['view']]
             flight=nose_rows(by[key])
-            ascent=key in ('R41b','LN074','stone-ridge','w751921465','vine-high','shade-wood','shade-steps','LN145')
+            ascent=key in ('R41b','LN074','stone-ridge','w751921465','vine-high','shade-wood','shade-steps','LN145','LN117')
             assert flight[i,7] and (flight[i,2]>flight[i-1,2])==ascent
             z=flight[i,2] if ascent else flight[i-1,2]
             if key in ('R41','LN036','vine-low'):
@@ -539,7 +539,7 @@ def check_rail_pass(by,campus):
                                                        ('w751921465',14),('vine-high',18),('vine-high',19),
                                                        ('vine-low',15),('vine-low',16),('vine-low',30),
                                                        ('shade-wood',13),('shade-wood',14),('shade-wood',15)
-                                                       }|{('shade-steps',i) for i in (4,5,6,9,11,14)}|{('LN145',i) for i in range(17,23)}
+                                                       }|{('shade-steps',i) for i in (4,5,6,9,11,14)}|{('LN145',i) for i in range(17,23)}|{('LN117',35)}
 
 
 def lookout_banks(by):
@@ -687,6 +687,10 @@ def check_photo_steps(by):
     check_rail_lane_banks(by,campus)
     check_depot_banks(by,campus)
     check_banks('concourse_banks.csv','platform432',concourse_banks(by),campus,148,6)
+    turn=np.array(by['LN117']['rows'])[1:43]
+    check_banks('cover_banks.csv','cover8',
+                {'eave':turn[:,[3,4,2]],'pole':turn[:,[5,6,2]]},campus,57,8)
+    assert {i for k,i in ids if k=='LN117'}==set(range(36,43))
     check_banks('field_banks.csv','rail218',fieldbanks(by),campus,127,4)
     shade=shade_banks(by)
     check_banks('shade_banks.csv','shade275',shade,campus,160,8)
@@ -789,7 +793,7 @@ def check_photo_steps(by):
                 'N142':'farm142','LN143':'farm142','LN093':'pier93',
                 'LN061':'fern325',
                 'side0':'look112','stone-ridge':'ridge38','LN058':'fork58',
-                'LN145':'pier145','shade-wood':'shade275','w751921465':'platform432','vine-high':'vine65','vine-low':'vine65',
+                'LN117':'cover8','LN145':'pier145','shade-wood':'shade275','w751921465':'platform432','vine-high':'vine65','vine-low':'vine65',
                 'R41':'yard-step','R41b':'yard-b',
                 'LN039':'grove179','LN059':'mesh59','railpass:n':'bore','railpass:s':'bore',
                 'LN017:0':'pass17','LN017:1':'pass17','railpass:yard':'pass17',
@@ -4615,14 +4619,15 @@ def check(d):
     assert not link[4:6,7].any() and np.ptp(link[4:6,2])<.02
     assert np.linalg.norm(link[5,:2]-link[4,:2])>1.20
     assert link[-3,2]==link[-2,2]==link[-1,2]
-    # N008: the six upper treads spread on the cover side. Check
+    # N008: the middle two treads of the fan spread on the cover side. Check
     # depth at both ends, not just the turn of the walking line.
     stair=np.asarray(by_id['LN117']['rows'])
     lip=np.flatnonzero(stair[:,7])[-1]
     run=stair[lip-6:lip+1]
     assert run[1:,7].all() and np.all(stair[lip:,2]==46.48)
     outside,inside=[np.linalg.norm(np.diff(run[:,j:j+2],axis=0),axis=1) for j in (3,5)]
-    assert outside[-1]>.4 and outside[-1]>inside[-1]*1.6
+    assert np.all(outside[-3:-1]>.5) and np.all(inside[-3:-1]<.27)
+    assert .23<outside[-1]<.29 and outside[-1]<inside[-1]
     n=(run[:,5:7]-run[:,3:5])[:,::-1]*[-1,1]
     n/=np.linalg.norm(n,axis=1)[:,None]
     for j in (3,5):
