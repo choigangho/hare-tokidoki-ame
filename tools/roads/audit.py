@@ -485,6 +485,13 @@ def check_field_stones(camera):
         last=ends
 
 
+def mirror_banks(by):
+    north=np.asarray(by['LN055:1']['rows'][:-1])
+    south=np.asarray(by['LN055:0']['rows'][1:-1])
+    lane=np.vstack((south,north))
+    return dict(west=lane[:,[3,4,2]],east=lane[:,[5,6,2]])
+
+
 def tile31_banks(by):
     # Bank names are geographic. The second arm runs the other way.
     lines={}
@@ -701,7 +708,7 @@ def check_rail_pass(by,campus):
             key=o['edge']
             i=int(o['row'])
             rows.add((key,i))
-            region={'tile31:east':'tile31','tile31:west':'tile31','LN057':'fork25','LN017:0':'pass17','railpass:n':'bore','R41':'yard-step','R41b':'yard-b',
+            region={'LN004':'mirror36','tile31:east':'tile31','tile31:west':'tile31','LN057':'fork25','LN017:0':'pass17','railpass:n':'bore','R41':'yard-step','R41b':'yard-b',
                     'LN036':'apron36','LN074':'farm142','stone-ridge':'ridge38',
                     'LN040':'fork58','w751921465':'platform432',
                     'vine-high':'vine65','vine-low':'vine65',
@@ -711,7 +718,7 @@ def check_rail_pass(by,campus):
             ascent=key in ('tile31:east','tile31:west','LN057','R41b','LN074','stone-ridge','w751921465','vine-high','shade-wood','shade-steps','LN145','LN117')
             assert flight[i,7] and (flight[i,2]>flight[i-1,2])==ascent
             z=flight[i,2] if ascent else flight[i-1,2]
-            if key in ('R41','LN036','vine-low'):
+            if key in ('R41','LN036','vine-low','LN004'):
                 z=flight[i,2]+by[key]['riser_m'][i]
             upper=np.c_[flight[i,3:7].reshape(2,2),[z]*2]
             uv=visible_line(upper,cam[:3],*cam[3:])
@@ -730,7 +737,7 @@ def check_rail_pass(by,campus):
                                                        ('w751921465',14),('vine-high',18),('vine-high',19),
                                                        ('vine-low',15),('vine-low',16),('vine-low',30),
                                                        ('shade-wood',13),('shade-wood',14),('shade-wood',15)
-                                                       }|{('shade-steps',i) for i in (4,5,6,9,11,14)}|{('LN145',i) for i in range(17,23)}|{('LN117',35),('LN057',11),('LN057',14),('tile31:east',2),('tile31:west',2)}
+                                                       }|{('shade-steps',i) for i in (4,5,6,9,11,14)}|{('LN145',i) for i in range(17,23)}|{('LN117',35),('LN057',11),('LN057',14),('tile31:east',2),('tile31:west',2)}|{('LN004',i) for i in (30,32,34)}
 
 
 def lookout_banks(by):
@@ -874,6 +881,8 @@ def check_photo_steps(by):
     check_banks('garden47.csv','garden47',garden_banks(by),campus,189,4)
     assert {i for k,i in ids if k=='LN090-high'}=={50,51,52}
     check_field_stones(campus)
+    check_banks('mirror36.csv','mirror36',mirror_banks(by),campus,127,4)
+    assert {i for k,i in ids if k=='LN004'}==set(range(36,43))
     check_banks('tile31.csv','tile31',tile31_banks(by),campus,289,6)
     for arm,start,stop in [('east',3,13),('west',3,14),('door',2,5),('end',12,15)]:
         assert {i for k,i in ids if k=='tile31:'+arm}==set(range(start,stop))
@@ -1003,7 +1012,7 @@ def check_photo_steps(by):
                 'side0':'look112','stone-ridge':'ridge38','LN058':'fork58',
                 'LN128:rise':'crest3','LN128:court':'crest3',
                 'tile31:east':'tile31','tile31:west':'tile31','tile31:door':'tile31','tile31:end':'tile31',
-                'LN090-high':'garden47','LN057':'fork25','park:exit-east':'park67','park:stone':'park45','park:gate':'park4','LN098':'park4','LN029':'park4','park:rise':'park5',
+                'LN004':'mirror36','LN090-high':'garden47','LN057':'fork25','park:exit-east':'park67','park:stone':'park45','park:gate':'park4','LN098':'park4','LN029':'park4','park:rise':'park5',
                 'LN117':'cover8','LN145':'pier145','shade-wood':'shade275','w751921465':'platform432','vine-high':'vine65','vine-low':'vine65',
                 'R41':'yard-step','R41b':'yard-b',
                 'LN039':'grove179','LN059':'mesh59','railpass:n':'bore','railpass:s':'bore',
@@ -5609,10 +5618,23 @@ def check(d):
     assert path.geom_type=='Polygon' and not path.interiors
     assert abs(sum(sh.area(panels))-path.area)<1e-6
     mirror=np.asarray(by_id['LN004']['rows'])
-    lower=mirror[(mirror[:,1]>246.6)&(mirror[:,1]<248.35)&(mirror[:,7]==1)]
-    assert len(lower)==7 and lower[-1,2]==23.06
-    rest=mirror[(mirror[:,1]>249.9)&(mirror[:,1]<250.4)]
-    assert len(rest)==2 and not rest[:,7].any() and np.ptp(rest[:,2])<.06
+    # The seventh lip is north of the old 248.35 cut. Keep the full
+    # flight, both feet of its landing and the independent side runs.
+    lower=mirror[36:43]
+    assert lower[:,7].all() and lower[-1,2]==23.06 and not mirror[43,7]
+    faces=np.asarray(by_id['LN004']['riser_m'])[36:43]
+    assert np.all((.19<faces)&(faces<.23)) and np.ptp(faces)>.014
+    for side in (3,5):
+        v=lower[:,side:side+2]
+        runs=np.linalg.norm(np.diff(v,axis=0),axis=1)
+        assert runs.min()>.30 and runs.max()<.42 and np.ptp(runs)>.03
+    assert not mirror[35,7] and abs(mirror[35,2]-lower[0,2]-faces[0])<.001
+    assert np.linalg.norm(mirror[36,:2]-mirror[35,:2])>.30
+    assert not mirror[28:30,7].any()
+    approach=np.asarray(by_id['LN055:1']['rows'])
+    width=np.linalg.norm(approach[:,3:5]-approach[:,5:7],axis=1)
+    assert .93<width[:-1].min()<1.04 and width[-2]>2 and np.all(approach[:,7]==0)
+    assert np.all(np.diff(approach[:-1,1])>0)
     assert by_id['LN004']['rows'][13][2]==by_id['LN004']['rows'][14][2]==26.43
     descent=np.diff(np.array(by_id['LN051']['rows'][1:11])[:,:2],axis=0)
     assert np.max(abs(np.diff(np.unwrap(np.arctan2(descent[:,1],descent[:,0])))))<np.radians(9)
@@ -6520,6 +6542,10 @@ def check(d):
             elif e['id']=='R41':
                 assert np.array_equal(faces[2:6],[.143,.166,.172,.146])
                 assert max(faces)<=.172
+            elif e['id']=='LN004':
+                # Only the seven lower faces are fitted separately.
+                assert max(faces[36:])<=.22 and max(faces[:36])<=.225
+                assert np.allclose(faces[1:36],abs(np.diff(r[:36,2]))*r[1:36,7])
             elif e['id']=='LN138':
                 assert max(faces[:14])<=.17 and max(faces[14:])<=.19
                 assert np.allclose(faces[14:],abs(np.diff(r[13:,2]))*r[14:,7],atol=1e-6)

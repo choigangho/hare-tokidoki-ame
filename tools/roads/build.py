@@ -616,6 +616,8 @@ class Graph:
         temple_turn.fit(self,nodes)
         import tile31
         tile31.fit(self,nodes)
+        import mirror36
+        mirror36.fit(self.edges)
         import hill_forks
         hill_forks.fit(self,nodes)
         hill_forks.gate(self,nodes)
