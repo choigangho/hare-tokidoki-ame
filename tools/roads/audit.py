@@ -485,6 +485,33 @@ def check_field_stones(camera):
         last=ends
 
 
+def yard52_banks(by):
+    def arm(key,start=1,end=None):
+        return np.array(by[key]['rows'][start:end])[:,[3,4,5,6,2]]
+    def back(key):
+        return arm(key)[::-1,[2,3,0,1,4]]
+    def banks(r):
+        return r[:,[0,1,4]],r[:,[2,3,4]]
+    # Pavement continues through the soil paths. At the two right
+    # angles each corner has its own endpoint.
+    bend=back('paving-offset')
+    through=np.vstack([arm('paving-cross'),back('paving-cross-back')[1:],
+                       arm('paving-link'),back('paving-west')[1:],
+                       arm('paving-east'),back('paving-return')[1:],arm('paving-turn'),bend[1:3]])
+    left,right=banks(through)
+    dw,de=banks(np.vstack([bend[3:],arm('w680495614-0',1,6)]))
+    yn,ys=banks(arm('yard-apron',1,-1))
+    pw,pe=banks(arm('paving-porch'))
+    mw,me=banks(arm('paving-hall'))
+    rim=np.column_stack((by['paving-flower']['junction'],np.full(13,by['paving-flower']['rows'][1][2])))
+    l,r=banks(arm('paving-soil'))
+    br=np.vstack((r,rim[[0,12,11,10]]))
+    be=np.vstack((l,rim[[1,2]]))
+    bl=np.vstack((rim[3:7],banks(arm('paving-hedge'))[0]))
+    return dict(br=br,be=be,bl=bl,n=left,s=right,dw=dw,de=de,yn=yn,ys=ys,pw=pw,pe=pe,mw=mw,me=me,
+                mb=np.vstack((mw[-1],me[-1])))
+
+
 def door_banks(by):
     through=np.vstack([by['LN055:1']['rows'][:35][::-1],
                        by['LN055:0']['rows'][1:-1][::-1]])
@@ -907,6 +934,11 @@ def check_photo_steps(by):
     lane=np.array(by['LN056']['rows'][1:-1])
     width=np.linalg.norm(lane[:,3:5]-lane[:,5:7],axis=1)
     assert .99<min(width) and max(width[:50])<1.4 and np.max(abs(np.diff(width)))<.36
+    check_banks('yard52.csv','yard52',yard52_banks(by),campus,332,4)
+    assert {i for k,i in ids if k=='paving-basin'}=={3,4,5}
+    assert {('paving-offset',3),('w680495614-0',5)}<=ids
+    assert intervals['paving-basin',3]==(4,0.219,0.211,0.254,0)
+    assert intervals['paving-basin',4]==(5,0.211,0.333,0.278,0)
     check_banks('door49.csv','door49',door_banks(by),campus,150,6)
     check_banks('mirror36.csv','mirror36',mirror_banks(by),campus,127,4)
     assert {i for k,i in ids if k=='LN004'}==set(range(36,43))
@@ -1043,6 +1075,7 @@ def check_photo_steps(by):
                 'side0':'look112','stone-ridge':'ridge38','LN058':'fork58',
                 'LN128:rise':'crest3','LN128:court':'crest3',
                 'tile31:east':'tile31','tile31:west':'tile31','tile31:door':'tile31','tile31:end':'tile31',
+                'paving-basin':'yard52','paving-offset':'yard52','w680495614-0':'yard52',
                 'east-door':'door49','LN004':'mirror36','LN090-high':'garden47','LN057':'fork25','park:exit-east':'park67','park:stone':'park45','park:gate':'park4','LN098':'park4','LN029':'park4','park:rise':'park5',
                 'LN117':'cover8','LN145':'pier145','shade-wood':'shade275','w751921465':'platform432','vine-high':'vine65','vine-low':'vine65',
                 'R41':'yard-step','R41b':'yard-b',
@@ -1083,6 +1116,9 @@ def check_photo_steps(by):
                 limit=14 if key=='school-pass' else 11
                 if region=='door49' and o in observations:
                     limit=8 if '225' in o['view'] else 9
+                    assert np.median(err)<4,(key,i,name,err)
+                if region=='yard52':
+                    limit=9
                     assert np.median(err)<4,(key,i,name,err)
                 if region=='crest3':limit=6
                 if region=='park5':limit=7
@@ -2116,7 +2152,7 @@ def check_gate(by):
         assert by[link]['nodes'][1]==by[stairs]['nodes'][1]
         assert by[link]['rows'][-1][:7]==end[:3]+end[5:7]+end[3:5]
     for a,b in [('w680493170-0:1','paving-sign'),('paving-cross','paving-cross-back'),
-                ('paving-link','paving-west'),('paving-east','paving-return'),
+                ('paving-link','paving-west'),('paving-soil','paving-flower'),('paving-east','paving-return'),
                 ('paving-turn','paving-offset')]:
         end=by[a]['rows'][-1]
         assert end[:3]+end[5:7]+end[3:5]==by[b]['rows'][-1][:7]
@@ -6242,7 +6278,7 @@ def check(d):
     assert by_id['grove:foot']['steps']+by_id['road23:0']['steps']==47
     assert forest['rows'][-1][3:7]==[-8.66,163.94,-8.66,163.45]
     assert forest['estimated'] and not forest['rows'][-1][7]
-    assert len(patches)==327 and all('junction' in by_id[k] for k in ('LN128:rise','park:stone','park:clearing'))
+    assert len(patches)==328 and all('junction' in by_id[k] for k in ('LN128:rise','park:stone','park:clearing','paving-flower'))
     assert all('junction' in by_id[k] for k in ('F058:steps','osm_683812576.0:lower','N110:door'))
     # Harbour junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
@@ -6392,7 +6428,7 @@ def check(d):
         arms=[e for e in roads if n in e['nodes']]
         expected={'osm_1463673880.0:6':3,'gsi_rdcl_123.0':3,'osm_234829112.0:2':4,'osm_234829114.0:west':3,'osm_454313735.0:west':3,'saddle:north':3,'osm_123167321.0:0':3,'LN092':3,'LN022':3,'LN146:0':3,'LN106':3,'road47':3,'LN145:gate':3,'shade-low':3,'LN069':3,'road10:1':3,'road11':3,'LN107:1':3,'tree:step':2,'tree:west':3,'tree:climb':2,'LN140':3,'osm_680062782.0':3,'school-stair':3,'LN062:gate':3,'LN128:recess':3,'road17:1':3,'bank:lane':4,'bank:foot':3,'osm_308680084.0':3,'bank:west':3,'deck:court':3,'deck:ramp':3,'deck:turn':3,'osm_307858878.0:2':3,
                   'LN058':3,'LN060':3,'LN120':3,'w751921469':3,'road35:park':3,
-                  'paving-sign':3,'paving-cross-back':3,'paving-west':3,'paving-return':3,'paving-offset':3,
+                  'paving-sign':3,'paving-cross-back':3,'paving-west':3,'paving-return':3,'paving-offset':3,'paving-flower':4,
                   'w680493171-0':3,'road84:plaza':3,'road63:quay':5,'LN007':3,'road86':3,'road86:east':3,'road85:mid':3,'road79:alley':3,'road81:coast':3,
                   'road49:0':3,'road51:0':3,'side28':3,'LN048':4,'LN017:1':4,'road73:rail':4,'road88:east':3,'osm_1033108545.0:11':3,'rail:approach':3,
                   'road80:west':3,'road80:gate':3}

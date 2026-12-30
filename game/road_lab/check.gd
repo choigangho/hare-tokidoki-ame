@@ -1060,7 +1060,7 @@ func run() -> void:
 			["LN020","LN020:pier"],["LN093","LN093:pier"],
 			["road84","road84:plaza"],["road63:quay","road63:1"],
 			["w680493170-0:1","paving-sign"],["paving-cross","paving-cross-back"],
-			["paving-link","paving-west"],["paving-east","paving-return"],
+			["paving-link","paving-west"],["paving-soil","paving-flower"],["paving-east","paving-return"],
 			["LN053-outer","join18"],["LN114","LN114-lower"],["road40:0","road40:1"],
 			["paving-turn","paving-offset"],["w683812577-0","join13"],["R47","road47"],["LN139","LN139:toe"],["LN065:west","LN065:1"],["LN106","LN106:rise"],["LN028","LN126"],["road56","road49:0"],["railpass:west","railpass:apron"],["LN017:0","LN017:1"],["railpass:under","railpass:s"]]:
 		for side in [.2,.8]:

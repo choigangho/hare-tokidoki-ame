@@ -163,6 +163,11 @@ def paving(g,by,west):
                    rows=[first,section(a,b,center[2])]+tail,steps=0,estimated=True,
                    source='field: N056–050 / ShrineYard.WAYS + ShrineEast.EAST_WAYS / DEM1, margins estimated',
                    mouth=side,shared_start=True,keep_sections=True)
+            count=sum(row[7] for row in tail)
+            if count:
+                e.update(steps=count,kind='계단')
+            if key.startswith('paving-') and key not in ('paving-sign','paving-shrub'):
+                e['source']='field: N050/052–055 yard52 + DEM1, unseen ends and dirt margins estimated'
             if key=='w680495614-0':
                 e['source']='field: N052 north fork / OSM 680495614 + DEM1, return behind plants estimated'
             if not i:
@@ -171,7 +176,18 @@ def paving(g,by,west):
 
     # In reverse views at N055 and N056 the two approaches leave
     # different sides of the planted strip, before the eastern fork.
-    across=section((278.02,212.29),(278.54,211.10),25.24)
+    # Work in the axes of the three paving strips. Both ends of a
+    # transverse section use the same rounded joint as its reverse.
+    a=np.radians(20)
+    axes=np.array([[np.cos(a),np.sin(a)],[-np.sin(a),np.cos(a)]])
+    def xy(x,y):
+        return np.round([291.8,216.2]+[x,y]@axes,3)
+    def slab(x,y,r,t,z,step=0):
+        return section(xy(x,y),xy(r,t),z,step)
+    def joint(c,ring,arms):
+        fork((*xy(*c[:2]),c[2]),[xy(*v).tolist() for v in ring],arms)
+
+    across=slab(-14.28,.425,-14.21,-.849,25.24)
     fork((275.50,210.46,25.216),
          [(274.76,209.39),(274.20,210.54),(274.46,210.95),
           (275.54,211.45),(276.10,211.51),(276.68,210.29)],[
@@ -181,68 +197,96 @@ def paving(g,by,west):
             section((273.56,213.28),(274.60,213.71),25.34),
             section((273.19,214.09),(274.17,214.58),25.38)]),
         (4,'paving-cross',[across])])
-    west=section((283.11,214.81),(283.96,213.80),25.323)
-    fork((281.06,212.91,25.276),
-         [(280.05,211.76),(279.55,212.99),(280.04,213.43),
-          (281.12,213.90),(282.22,214.14),(282.98,213.06)],[
-        (0,'paving-cross-back',[reverse(across)]),
+    west=slab(-8.38,.31,-8.39,-.864,25.277)
+    joint((-9.78,-.26,25.276),
+          [(-10.63,-.87),(-10.63,.34),(-10.12,.34),(-9.26,.33),(-8.88,.33),(-8.88,-.87)],[
+        (0,'paving-cross-back',[slab(-12.2,-.88,-12.22,.367,25.26),reverse(across)]),
         (2,'paving-porch',[
-            section((279.33,215.24),(280.36,215.68),25.36),
-            section((278.73,216.72),(279.79,217.18),25.395),
-            section((278.22,218.09),(279.35,218.56),25.403),
-            section((277.94,218.82),(279.03,219.24),25.41)]),
+            slab(-10.12,1.485,-9.275,1.485,25.291),
+            slab(-10.214,3.535,-9.276,3.535,25.314),
+            slab(-10.32,5.3,-9.32,5.33,25.34),
+            slab(-10.37,6.845,-9.38,6.89,25.359)]),
         (4,'paving-link',[west])])
-    mid=section((288.64,216.68),(288.85,215.39),25.28)
-    fork((284.91,215.29,25.31),
-         [(284.56,214.32),(283.70,215.33),(285.60,217.01),(286.64,216.16),
-          (286.94,216.39),(287.19,215.12)],[
+
+    # N054: the paving stops at the stone inscription. The shadow
+    # beyond the plinth is not the continuation of a walking path.
+    mid=slab(-3.01,.29,-3.02,-.852,25.28)
+    joint((-5.98,-.273,25.288),
+          [(-8.065,-.858),(-8.065,.31),(-7.972,.31),(-4.91,.30),(-4.28,.30),(-4.28,-.85)],[
         (0,'paving-west',[reverse(west)]),
-        (2,'paving-hall',[
-            section((286.43,217.87),(287.39,216.98),25.35),
-            section((287.07,218.73),(288.12,217.98),25.42),
-            section((288.47,220.76),(289.53,220.04),25.52)]),
+        (2,'paving-hall',[slab(-8.004,1.445,-4.878,1.297,25.30)]),
         (4,'paving-east',[mid])])
 
-    # N053: three slab rows on the through way. The short south arm
-    # curves towards the pavilion rather than continuing to the wall.
-    turn=section((294.87,217.58),(295.03,216.32),25.25)
-    fork((292.10,216.55,25.27),
-         [(290.85,215.72),(290.64,217.0),(293.51,217.42),(293.67,216.15),
-          (292.69,215.84),(291.42,215.66)],[
-        (0,'paving-return',[section((289.99,215.58),(289.8,216.86),25.28),reverse(mid)]),
+    # N052: leave the flagstones, turn around the tree on the dirt,
+    # then climb west. The far ends disappear at the hedge.
+    soil=slab(3.176,-3.957,-.42,-3.957,25.277)
+    turn=slab(1.55,.27,1.53,-.982,25.26)
+    joint((.14,-.34,25.27),
+          [(-1.27,-.88),(-1.27,.29),(1.36,.28),(1.36,-.97),(1.29,-.97),(-1.22,-.89)],[
+        (0,'paving-return',[slab(-2.07,-.85,-2.06,.29,25.275),reverse(mid)]),
         (2,'paving-turn',[turn]),
-        (4,'paving-basin',[
-            section((292.62,214.63),(291.33,214.75),25.25),
-            section((292.50,213.51),(291.31,213.91),25.26),
-            section((292.29,213.07),(291.22,213.75),25.27),
-            section((291.64,212.03),(290.56,212.77),25.30)])])
+        (4,'paving-soil',[
+            slab(2.24,-1.61,-1.905,-2.15,25.27),
+            slab(2.72,-2.598,-1.364,-2.684,25.267),
+            slab(3.126,-3.253,-.933,-3.337,25.27),
+            soil])])
 
-    # The incoming and outgoing alignments miss one another by about
-    # two metres. Keep the B2110 corner clear on the south side.
+    # At the bell pavilion the garden path splits around a second
+    # tree. End the arms on this side of the break in the DEM.
+    joint((1.105,-6.399,25.29),
+          [(-.248,-4.486),(3.325,-4.61),(3.747,-4.949),(2.922,-6.708),
+           (2.418,-8.386),(2.126,-8.824),(1.92,-9.617),(1.91,-10.04),
+           (-1.538,-10.04),(-1.566,-9.939),(-1.55,-5.345),(-1.068,-5.213),(-.553,-4.883)],[
+        (0,'paving-flower',[reverse(soil)]),
+        (2,'paving-tree',[
+            slab(4.774,-5.67,3.568,-7.33,25.29),
+            slab(5.32,-6.638,4.059,-7.914,25.316),
+            slab(6.182,-8.213,4.813,-8.854,25.32),
+            slab(6.889,-9.903,5.353,-10.285,25.334),
+            slab(7.146,-11.744,5.583,-11.863,25.31)]),
+        (7,'paving-hedge',[
+            slab(2.079,-10.958,-1.868,-10.946,25.303),
+            slab(2.395,-11.784,-1.99,-11.71,25.298),
+            slab(2.548,-12.137,-2.11,-12.122,25.291)]),
+        (9,'paving-basin',[
+            slab(-1.736,-9.946,-1.735,-5.339,25.348),
+            slab(-1.923,-9.917,-1.952,-5.336,25.543,1),
+            slab(-2.133,-9.98,-2.163,-5.329,25.797,1),
+            slab(-2.343,-9.997,-2.495,-5.336,26.075,1),
+            slab(-3.319,-9.929,-3.361,-5.43,26.075)])])
+
     door=section((298.79,222.894),(300.20,219.681),25.25)
     by['east-door']['nodes'][0]=node(door)
     by['east-door']['rows'][0]=door
     upper=by['w680495615-0']['rows'][0]
     for key in ('yard-apron','w680495614-0'):
         g.edges.remove(by[key])
-    fork((296.50,218.67,25.245),
-         [(296.18,216.46),(295.91,217.76),(296.01,218.20),
-          (294.94,219.05),(295.56,220.40),(295.79,220.50),
-          (295.99,220.58),(296.59,219.35),(297.47,218.25),(298.04,216.83)],[
-        (0,'paving-offset',[reverse(turn)]),
-        (3,'w680495614-0',[
-            section((293.84,219.38),(294.33,220.61),25.29),
-            section((292.33,219.89),(293.10,221.01),25.34),
-            section((291.68,220.52),(292.95,221.23),25.36),
-            section((291.53,221.37),(292.86,221.41),25.36),
-            section((291.83,222.25),(292.98,221.71),25.36),
-            section((292.69,223.65),(293.61,222.63),25.357),
-            section((293.51,224.12),(294.05,222.94),25.36),
-            section((295.18,224.51),(295.53,223.25),25.38),
-            section((297.22,224.98),(297.54,223.65),25.39),
+    # The four corners of the two offset junctions are visible from
+    # different positions. Keep the northward sill separate from the
+    # turn to the east; behind the trees the OSM tie is provisional.
+    joint((2.78,1.92,25.223),
+          [(3.39,1.349),(2.186,1.312),(2.205,2.48),(3.374,2.477),
+           (3.398,2.474),(3.406,1.354)],[
+        (0,'paving-offset',[
+            slab(3.57,.575,2.202,.633,25.175),
+            slab(3.662,.163,2.17,.263,25.26,1),
+            slab(3.747,-1.026,2.102,.249,25.26),
+            slab(2.54,-1.011,1.95,.263,25.26),
+            reverse(turn)]),
+        (2,'w680495614-0',[
+            slab(2.336,3.12,3.316,3.16,25.235),
+            slab(2.218,4.54,3.15,4.61,25.244),
+            slab(2.095,5.67,3.016,5.74,25.255),
+            slab(2.034,6.207,3.078,6.422,25.486,1),
+            slab(2.009,7.39,3.271,6.62,25.486),
+            slab(2.722,7.696,3.625,6.632,25.477),
+            slab(3.94,7.749,4.1,6.51,25.46),
+            slab(5.14,7.522,4.86,6.21,25.438),
+            slab(7.336,6.674,6.974,5.49,25.422),
             upper[:]]),
-        (6,'yard-apron',[
-            section((296.78,220.94),(297.31,219.68),25.245),
+        (4,'yard-apron',[
+            slab(4.42,2.526,4.44,1.383,25.254),
+            slab(5.44,2.658,5.46,1.364,25.25),
             section((297.46,221.19),(297.99,219.96),25.247),
             section((298.12,221.46),(298.65,220.22),25.251),
             section((298.68,221.69),(299.29,220.48),25.254),
