@@ -347,8 +347,8 @@ func run() -> void:
 			forecourt.reverse()
 	# Shop and park sidewalks share the road surface. Follow both kerbs,
 	# then turn off at each of the two GSI openings.
-	for route in [["road53:doors","road53:2","-road55:0"],["road53:doors","road53:2","road54","road61"],
-			["road55:0","road54","-road62"],["road62","road61"],
+	for route in [["road53:doors","road53:2","-road55:shutter","-road55:0"],["road53:doors","road53:2","road54","road61"],
+			["road55:0","road55:shutter","road54","-road62"],["road62","road61"],
 			["-road67","N179:upper"],["road68","N189:lot"],["-N179:upper","N189:lot"],
 			["road48","road68","road67"],["road68","road43"],["-road43","road67"],["road48","bridge"],["-road68","bridge"],
 			["-osm_123167427.0:0","rail10:cross","-osm_1151227572.0:island","osm_1151227571.0:0","osm_1151227571.0:1","osm_1151227571.0:2"],
@@ -499,6 +499,25 @@ func run() -> void:
 					print("MARGIN BLOCK ",edge.id," ",side," ",direction)
 				margin.reverse()
 	print("MARGIN DIRECTIONS ",margin_count," TOTAL FAILURES ",fails)
+	# N430: walk from the opposite metal covers to both ends of
+	# the shutter. The top lip is skewed with respect to the first.
+	var run430: Dictionary = by_id["N430:steps"]
+	for side430 in [.14,.50,.86]:
+		var line430 := PackedVector3Array()
+		var west430: Dictionary = by_id["road55:0"] if side430 <= .5 else by_id["road55:shutter"]
+		var index430: int = west430.rows.size()-1 if side430<=.5 else 2
+		if side430 < .5:
+			index430 -= 2
+		for f430 in [.95,.65,.3,.055]:
+			line430.append(tread_point(west430,index430,f430))
+		for r430 in [1,2,3,4]:
+			line430.append(tread_point(run430,r430,side430))
+		for direction in 2:
+			turns += 1
+			if not walk_path(line430):
+				fails += 1
+				print("N430 SHUTTER BLOCK ",side430," ",direction)
+			line430.reverse()
 	# F355: cross the return of the tiled step from the side lane.
 	# The same step is higher by the wall. Also cross both covers at
 	# the opposing recessed door without walking through its back.

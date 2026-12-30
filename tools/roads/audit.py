@@ -1142,6 +1142,40 @@ def inn338_banks(by):
     return {k:np.asarray(line) for k,line in out.items()}
 
 
+def shutter430_banks(by):
+    out={name:[] for name in ('west','west_toe','east_toe','east')}
+    for tag in ('road55:0','road55:shutter'):
+        e=by[tag]
+        for i,row in enumerate(e['rows'][1:],1):
+            if not e['bank_cuts'][i]:continue
+            a,b=np.asarray(row[3:7]).reshape(2,2)
+            u,v=e['side_heights'][i]
+            for key,f,z in zip(out,[0,*e['bank_cuts'][i],1],[u,*e['bank_levels'][i],v],strict=True):
+                out[key].append([*(a+f*(b-a)),z])
+    arm=by['road54']
+    z=arm['rows'][0][2]
+    curb,cover,main=arm['junction_parts'][:3]
+    out['west_toe'].append(curb[2]+[z])
+    out['west'].append(curb[1]+[z])
+    out['east_toe'].append(main[2]+[z])
+    out['branch_n']=[main[-1]+[z]]
+    out['branch_s']=[main[2]+[z]]
+    for r,limits in zip(arm['rows'][1:-1],arm['bank_cuts'][1:-1],strict=True):
+        a,b=np.array(r[3:7]).reshape(2,2)
+        for name,t in zip(('branch_n','branch_s'),limits):
+            out[name].append([*(a+t*(b-a)),r[2]])
+    return {k:np.asarray(line) for k,line in out.items()}
+
+
+def shutter430_spans(by,campus):
+    banks=shutter430_banks(by)
+    for path,names,stations,base,gradient,cross in [
+        ('road55',('east_toe','west_toe'),np.arange(5.5,22,.5),2.57,(0.,0.),True),
+        ('road54',('branch_n','branch_s'),np.arange(2.5,10.,.5),2.607,(-.018,0.),False)]:
+        for row in shore_spans(banks,campus,'shutter430',names,stations,base,gradient,(0.,0.),across=cross):
+            yield (path,*row)
+
+
 def fork355_banks(by):
     out={name:[] for name in ('east','east_back','east_toe','west_toe','west_back','west')}
     e=by['w123167304-0']
@@ -1216,6 +1250,39 @@ def shore_spans(banks,campus,region,names,stations,base,gradient,vertical,across
                 widths=pairs[:,0]-pairs[:,1]
                 yield (a[:4],i,j,station,*[round(x,3) if np.isfinite(x) else '' for x in
                     (*pairs[0],*widths,offset(plus)-offset(minus))])
+
+
+def check_shutter430(by,campus):
+    import csv
+    marks,errors=arcade_controls('shutter430',campus)
+    assert len(marks)==32 and len(errors)==99 and np.median(errors)<2
+    assert all(len(sites)>1 for _,sites in marks.values())
+    check_banks('shutter430.csv','shutter430',shutter430_banks(by),campus,232,2.5)
+    with Path(__file__).with_name('shutter430_spans.csv').open(encoding='utf8') as f:
+        spans=list(csv.reader(f))[1:]
+    assert spans==[list(map(str,row)) for row in shutter430_spans(by,campus)]
+    for tag,site,n,stations,tolerance in [('road55','N430',220,33,.15),('road54','N413',98,15,.17)]:
+        subset=[r for r in spans if r[0]==tag]
+        assert len(subset)==n and len({r[4] for r in subset})==stations
+        assert max(abs(float(r[7])-float(r[-1])) for r in subset if r[1]==site)<tolerance
+    lane,tail,steps,side=[by[k] for k in ('road55:0','road55:shutter','N430:steps','road54')]
+    for field in ('rows','bank_cuts','bank_levels','side_heights'):
+        assert lane[field][-1]==tail[field][0]
+    for part in [lane,tail,side]:
+        for cut in part['bank_cuts']:
+            if cut:assert np.all(np.diff([0,*cut,1])>0)
+    assert steps['nodes'][0]==lane['nodes'][1]==tail['nodes'][0]
+    assert steps['rows'][1][3:7]==lane['rows'][-4][3:5]+tail['rows'][3][3:5]
+    assert np.allclose(np.diff(np.asarray(steps['rows'])[1:4,2]),[.14,.166])
+    a=np.asarray(steps['apron'])[:,:2]
+    fan=[sh.Polygon(a[[0,i-1,i]]) for i in range(2,len(a))]
+    assert abs(sum(p.area for p in fan)-sh.Polygon(a).area)<1e-7
+    pieces=[*bands(lane)[1:],*bands(tail)[:-1],*bands(steps)[1:],sh.Polygon(a)]
+    surface=sh.union_all(pieces)
+    assert abs(surface.area-sum(p.area for p in pieces))<1e-6
+    # Straight contact with multiple intermediate drain samples.
+    snapped=sh.union_all(pieces,grid_size=1.e-5)
+    assert snapped.geom_type=='Polygon' and not snapped.interiors
 
 
 def check_fork355(by,campus):
@@ -1911,6 +1978,7 @@ def check_photo_steps(by):
     check_quay418(by,campus)
     check_inn338(by,campus)
     check_fork355(by,campus)
+    check_shutter430(by,campus)
     check_banks('south432.csv','south432',south_banks(by),campus,481,3)
     check_banks('island380.csv','island380',island_banks(by),campus,344,3)
     assert {i for k,i in ids if k=='LN138'}=={*range(2,10),11}
@@ -2000,7 +2068,7 @@ def check_photo_steps(by):
             for j,field in ((3,'next_left_m'),(5,'next_right_m')):
                 close(field,np.linalg.norm(r[i+1,j:j+2]-r[i,j:j+2]))
             close('rise_to_next_m',abs(top[i+1]-top[i]))
-        region={'F345:tile':'fork355','F338:entry':'inn338','N402:tiles':'front402','N402:sill':'front402',
+        region={'N430:steps':'shutter430','F345:tile':'fork355','F338:entry':'inn338','N402:tiles':'front402','N402:sill':'front402',
                 'N327:steps':'porch327','bridge-s':'arc280','school-pass':'pass','gym-steps':'gym-steps','gate':'gate','N110:door':'school-road',
                 'school-stair':'school-stair','court-s':'school-stair',
                 'LN062:gate':'gate-lane','LN073:2':'slope131',
@@ -2075,6 +2143,7 @@ def check_photo_steps(by):
                 if key=='bridge-s':limit=6
                 if key=='N327:steps':limit=4 if o in observations else 6
                 if key=='N402:tiles':limit=3 if o in observations else 6
+                if key=='N430:steps':limit=3 if o in observations else 5
                 if key=='F338:entry':limit=4 if o in observations else 6
                 if key=='N402:sill':limit=7 if o in observations else 9
                 if region=='door49' and o in observations:
@@ -3575,7 +3644,14 @@ def check_arcade_walk(by):
     assert north['rows'][-1]==south['rows'][0]
     assert north['bank_cuts'][-1]==south['bank_cuts'][0]
     turns=[*bands(north)[1:],*bands(south)[:-1]]
-    for key in ('road55:0','road54','road61','road62'):
+    approach,north_arm=by['road55:0'],by['road55:shutter']
+    assert approach['shared_start'] and north_arm['shared_end']
+    assert approach['flush_end'] and north_arm['flush_start']
+    assert approach['nodes'][1]==north_arm['nodes'][0]
+    assert approach['rows'][-1]==north_arm['rows'][0]
+    turns.extend(bands(approach)[1:])
+    turns.extend(bands(north_arm)[:-1])
+    for key in ('road54','road61','road62'):
         edge=by[key]
         assert edge['shared_start'] and edge['shared_end']
         turns.extend(bands(edge)[1:-1])
@@ -7524,7 +7600,7 @@ def check(d):
         surface=sh.Polygon(outline)
         if 'junction_parts' in owner:
             parts=[sh.Polygon(p) for p in owner['junction_parts']]
-            assert len(parts)=={'w680493171-0':4,'gate':3,'F060:rise':3,'road72':3,'road54':3}.get(owner['id'],2)
+            assert len(parts)=={'w680493171-0':4,'gate':3,'F060:rise':3,'road72':3,'road54':5}.get(owner['id'],2)
             assert sh.is_valid(parts).all()
             assert sh.union_all(parts).symmetric_difference(surface).area<1e-7
             for i,part in enumerate(parts):

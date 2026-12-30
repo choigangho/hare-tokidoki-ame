@@ -676,6 +676,8 @@ class Graph:
         fork355.fit(self.edges,nodes,houses)
         import front402
         front402.fit(self.edges,nodes,houses)
+        import shutter430
+        shutter430.fit(self.edges,nodes,houses)
         if 'park:exit' in by:
             import bus439
             bus439.plaza(self.edges,nodes,by['station-s']['rows'][-1])
