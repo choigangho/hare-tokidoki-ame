@@ -435,6 +435,16 @@ def concourse_banks(by):
                 plaza=np.asarray(by['station:plaza']['paving'][1:3]))
 
 
+def park_west(by):
+    r=np.asarray(by['park:west']['rows'])[1:-1]
+    edge=by['park:stone']
+    stone=np.array(edge['rows'][10])
+    entry=edge['junction']
+    return dict(field=np.vstack((r[:,[3,4,2]],[*entry[4],r[-1,2]])),
+                bed=np.vstack((by['park:gate']['rows'][2][3:5]+[r[0,2]],r[:,[5,6,2]],[*entry[1],r[-1,2]])),
+                step=stone[[3,4,2,5,6,2]].reshape(2,3))
+
+
 def park_entry(by):
     e=by['park:rise']
     out={}
@@ -747,7 +757,8 @@ def check_photo_steps(by):
     check_school_banks(by,campus)
     check_banks('park_entry.csv','park5',park_entry(by),campus,148,5)
     check_banks('park_banks.csv','park4',park_banks(by),campus,155,4)
-    for road,n in [('park:gate',11),('LN029',6),('LN098',5),('park:rise',5)]:
+    check_banks('park_west.csv','park45',park_west(by),campus,100,5)
+    for road,n in [('park:stone',9),('park:gate',11),('LN029',6),('LN098',5),('park:rise',5)]:
         expected=set(np.flatnonzero(np.asarray(by[road]['rows'])[:,7])[:n])
         assert {i for k,i in ids if k==road}==expected
     check_school_pause(by,campus)
@@ -868,7 +879,7 @@ def check_photo_steps(by):
                 'LN061':'fern325',
                 'side0':'look112','stone-ridge':'ridge38','LN058':'fork58',
                 'LN128:rise':'crest3','LN128:court':'crest3',
-                'park:gate':'park4','LN098':'park4','LN029':'park4','park:rise':'park5',
+                'park:stone':'park45','park:gate':'park4','LN098':'park4','LN029':'park4','park:rise':'park5',
                 'LN117':'cover8','LN145':'pier145','shade-wood':'shade275','w751921465':'platform432','vine-high':'vine65','vine-low':'vine65',
                 'R41':'yard-step','R41b':'yard-b',
                 'LN039':'grove179','LN059':'mesh59','railpass:n':'bore','railpass:s':'bore',
@@ -908,6 +919,7 @@ def check_photo_steps(by):
                 limit=14 if key=='school-pass' else 11
                 if region=='crest3':limit=6
                 if region=='park5':limit=7
+                if region=='park45':limit=4 if o in observations else 6
                 if region=='park4':limit=10 if key=='park:gate' else 6
                 if region=='pier145':
                     limit=6 if o in observations else 7
@@ -4842,7 +4854,7 @@ def check(d):
     # LN134 crosses the tile boundary on a rest and reaches one
     # shared floor, with no upper step across the west walking line.
     base_flight,climb,east_flight=[by_id[k] for k in ('LN134','LN134-outer','LN036')]
-    for segment,limit in [(climb['rows'][29:40],22),(by_id['LN139']['rows'][1:14],15)]:
+    for segment,limit in [(climb['rows'][29:40],22),(by_id['park:west']['rows'][1:14],15),(by_id['LN139']['rows'][1:14],15)]:
         v=np.diff(np.array(segment)[:,:2],axis=0)
         assert max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(limit)
     # Compare on a fixed vertical scanline between the wall and rail.
@@ -5037,7 +5049,7 @@ def check(d):
             assert np.all(np.sum(v[1:]*v[:-1],axis=1)>0)
     assert by_id['LN042']['rows'][1][3:7]==lower[-2][3:5]+lower[-1][3:5]
     park=[]
-    for key in ('LN029','LN057','LN133','LN139','LN098','park:gate','park:walk','park:rise','park:exit-east'):
+    for key in ('LN029','LN057','LN133','park:west','park:stone','LN139','LN098','park:gate','park:walk','park:rise','park:exit-east'):
         e=by_id[key]
         park.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
         if 'junction' in e:park.append(sh.Polygon(e['junction']))
@@ -5050,8 +5062,8 @@ def check(d):
     # Match the lower exposed ends beside the drain in N004 h045.
     a=np.array(forest['rows'])
     lips=a[a[:,7]==1][:5]
-    yaw=np.radians(23.35)
-    right,fwd=np.array([[np.cos(yaw),-np.sin(yaw)],[np.sin(yaw),np.cos(yaw)]])@(lips[:,3:5]-[336.35,299.772]).T
+    yaw=np.radians(3.5)
+    right,fwd=np.array([[np.cos(yaw),-np.sin(yaw)],[np.sin(yaw),np.cos(yaw)]])@(lips[:,3:5]-[337.235,298.745]).T
     pixels=320+320*np.c_[right,37.976-lips[:,2]]/fwd[:,None]
     assert np.max(abs(pixels-[[470,518],[351,417],[253,382],[204,354],[173,336]]))<20
     assert max(forest['riser_m'][2:8])<.14
@@ -6016,7 +6028,7 @@ def check(d):
     assert by_id['grove:foot']['steps']+by_id['road23:0']['steps']==47
     assert forest['rows'][-1][3:7]==[-8.66,163.94,-8.66,163.45]
     assert forest['estimated'] and not forest['rows'][-1][7]
-    assert len(patches)==318 and 'junction' in by_id['LN128:rise']
+    assert len(patches)==319 and all('junction' in by_id[k] for k in ('LN128:rise','park:stone'))
     assert all('junction' in by_id[k] for k in ('F058:steps','osm_683812576.0:lower','N110:door'))
     # Harbour junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
@@ -6177,7 +6189,7 @@ def check(d):
         expected.update({"osm_890077"+k:3 for k in ("582.0:3","582.0:4","583.0:2","587.0:6","596.0:0","596.0:1","596.0:4")})
         expected['osm_123166543.0']=3
         expected['ridge29:west']=expected['ridge29:upper']=3
-        expected["park:gate"]=expected["park:rise"]=3
+        expected["park:gate"]=expected["park:rise"]=expected["park:stone"]=3
         expected["LN091"]=expected["R44w"]=expected["R44out"]=3
         expected.update({k:3 for k in ("R44e","bath-lower","BathLane","N216-west")})
         expected["LN111"]=expected["LN064"]=3
