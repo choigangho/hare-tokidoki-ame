@@ -51,6 +51,7 @@ def fit(edges):
     cut(west,rows)
     cut(east,[r for r in east['rows'] if r[0]>=299.60])
     cut(south,[r for r in south['rows'] if r[1]<106.5]+[section((296.26,106.27),(299.57,108.14),3.982)])
+    south['source']+=' / N263 N273 N279 N265 door, passage behind estimated'
     ring=[]
     for e in (west,south,east):
         lip=e['rows'][-2]

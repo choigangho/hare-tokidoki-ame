@@ -257,12 +257,16 @@ def arcade(g):
     def offset(row):
         return (row[:2]-origin)@v
 
-    # The photo shows the notice board, not an open 4.6 m intersection.
-    # Use the game's 1.10 m gap (EastStreet.notice_wall). South opening:
-    # keep the measured GSI termini between B2527 and B2529.
-    ring=[xy(22,3.76),xy(22,-4.10),xy(26.92,-4.10),xy(28.02,-4.10),
-          xy(31.1,-4.10),xy(31.1,4.20),xy(29.25,4.17),
-          [303.64,83.76],[302.78,83.38]]
+    # Four panoramas: the shutter returns before the door, while the
+    # opposite threshold bows out behind the mat. Retain both GSI jambs.
+    # Allow clearance through the closed door (~0.80 m between frames).
+    # Leave 0.20 m by B2527 so the footprint clearance pass cannot
+    # shorten the mouth independently of the inner strips.
+    ring=[xy(22,3.79),xy(22,-4.54),xy(23.32,-4.44),xy(23.77,-3.99),
+          xy(25.4,-3.93),xy(27.51,-3.98),xy(27.68,-3.71),
+          xy(28.04,-3.79),xy(28.96,-3.79),xy(31.1,-3.71),
+          xy(31.1,3.88),xy(30.06,3.96),xy(28.40,4.07),xy(27.58,4.06),
+          xy(25.99,3.91),[303.64,83.76],[302.78,83.38],xy(24.06,3.92)]
     level=3.211
     center=np.array(xy(26.35,0))
     joint=g.node(center,level)[0]
@@ -275,7 +279,9 @@ def arcade(g):
     west=by['road72']
     tail=[r for r in west['rows'] if axis(r)<7.5]
     outlet(west,0,[section(xy(a,s),xy(a,n),z) for a,s,n,z in [
-        (18,3.74,-4.11,3.226),(15,3.72,-4.23,3.24),(13,3.59,-4.43,3.248),
+        (20.45,3.78,-4.67,3.217),(19.45,3.79,-4.86,3.221),
+        (18,3.74,-5.01,3.226),(15.6,3.76,-5.02,3.236),
+        (14.71,3.75,-4.96,3.241),(14.27,3.74,-4.39,3.243),(12.4,3.60,-4.53,3.25),
         (11,3.70,-4.64,3.256),(9,3.75,-4.85,3.264)]]+tail,west['nodes'][1])
     # N277 and N269: paving spans the joints between shop footprints.
     # Follow B2495/97/98/99 fronts, retaining the sea edge and walk line.
@@ -285,20 +291,36 @@ def arcade(g):
             front=np.interp(a,[-4.7,-3.18,-2.83,2.87,3.24,6.67,6.95,8],
                                [5.01,5.03,4.93,4.94,5.05,5.17,5.19,5.11])
             row[5:7]=xy(a,-front)
-    west['source']+=' / N277 N269 shutter frontage estimated'
-    west.update(junction=ring,open_sides=[0,2,4,7])
+    west.update(junction=ring,open_sides=[0,7,9,15])
     east=by['road79']
     # Keep the edge by the fenced yard aligned with the pavement, not
     # with the setback of the building behind the yard.
     middle=section(xy(40,-4.16),xy(40,4.10),3.263)
     mid=g.node(middle[:2],middle[2])[0]
-    outlet(east,4,[section(xy(33,-4.12),xy(33,4.20),3.228),
-                   section(xy(36,-4.14),xy(36,4.16),3.242),middle],mid)
+    outlet(east,9,[section(xy(33,-3.85),xy(33,3.77),3.228),
+                   section(xy(36,-4.14),xy(36,3.73),3.242),middle],mid)
+    # Tie each seam to the very same mouth interpolation on both faces.
+    def seams(e,offsets):
+        cuts=[None]*len(e['rows'])
+        for i,pair in enumerate(offsets,1):
+            row=e['rows'][i]
+            l,r=offset(row[3:5]),offset(row[5:7])
+            cuts[i]=sorted(round((s-l)/(r-l),6) for s in pair)
+        e.update(bank_cuts=cuts,bank_shades=[.54,.64,.54])
+        a,b=np.array(e['rows'][1][3:7]).reshape(2,2)
+        return [(a+(b-a)*t).tolist() for t in cuts[1]]
+    sw,nw=seams(west,[(2.88,-2.71),(2.91,-2.72),(2.93,-2.75),(2.94,-2.78),
+                      (2.93,-2.79),(2.92,-2.78),(2.92,-2.78),(2.91,-2.80)])
+    ne,se=seams(east,[(2.93,-2.65),(2.94,-2.64),(2.94,-2.68),(2.96,-2.71)])
+    hill=[nw,xy(24,-2.72),xy(26.4,-2.71),xy(28.6,-2.66),ne]
+    sea=[sw,xy(24,2.90),xy(26.4,2.98),xy(28.6,3.00),se]
+    west.update(junction_parts=[hill+sea[::-1],ring[1:10]+hill[::-1],
+                                ring[10:]+[ring[0]]+sea],junction_grays=[.64,.54,.54])
     north=by['road75:0']
     tail=[r for r in north['rows'] if offset(r)<-10.5]
-    outlet(north,2,[section(xy(a,s),xy(b,s),z) for a,b,s,z in [
-        (26.95,28.05,-5.26,3.27),(27.08,28.35,-5.98,3.315),
-        (27.19,29.24,-6.92,3.37),(27.18,30.65,-8.37,3.46),
+    outlet(north,7,[section(xy(a,s),xy(b,s),z) for a,b,s,z in [
+        (27.98,28.97,-5.26,3.27),(27.81,29.12,-5.98,3.315),
+        (27.41,29.61,-6.92,3.37),(27.18,30.65,-8.37,3.46),
         (27.1,31.36,-9.75,3.545)]]+tail,north['nodes'][1])
     south=by['road85:0']
     south['rows']=[r for r in south['rows'] if r[1]<81.5]
@@ -306,7 +328,10 @@ def arcade(g):
     stop=g.node(end[:2],end[2])[0]
     south['nodes'][1]=stop
     link=dict(id='road85:entry',kind='골목',steps=0,layer=0)
-    outlet(link,7,[end[:3]+end[5:7]+end[3:5]+[0,1]],stop)
+    outlet(link,15,[end[:3]+end[5:7]+end[3:5]+[0,1]],stop)
+    for edge in (west,east,north,link):
+        edge['source']='field: N263 N273 N279 N265 shutters, threshold, paving seams + GSI; grade, hidden banks and clearance estimated'
+    west['source']+=' / N277 N269 shutter frontage estimated'
     g.edges.append(link)
     g.edges.remove(by['road78'])
     g.omit.append(['road78','road72 상점가 공통 바닥에 통합'])

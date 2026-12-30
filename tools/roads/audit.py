@@ -858,6 +858,47 @@ def park_banks(by):
     return banks
 
 
+def arcade263_banks(by):
+    west,east=by['road72'],by['road79']
+    center=west['junction_parts'][0]
+    rim=west['junction']
+    def route(path,left,right):
+        def side(edge,key):
+            pts=[]
+            for r,cuts in zip(edge['rows'],edge['bank_cuts']):
+                if not cuts:continue
+                f=[0,*cuts,1][key]
+                a,b=np.array(r[3:7]).reshape(2,2)
+                pts.append([*(a+f*(b-a)),r[2]])
+            return np.array(pts)
+        w,e=side(west,left),side(east,right)
+        assert np.allclose([w[0,:2],e[0,:2]],[path[0],path[-1]],atol=1e-7,rtol=0)
+        return np.vstack([w[::-1],[[*pt,w[0,2]] for pt in path[1:-1]],e])
+    return dict(north=route(rim[1:10],3,0),south=route([rim[0],*rim[:9:-1]],0,3),
+                hill=route(center[:5],2,1),sea=route(center[:4:-1],1,2))
+
+
+def check_arcade263(by,campus):
+    import csv
+    check_banks('arc263.csv','arc263',arcade263_banks(by),campus,313,5)
+    marks={}
+    errors=[]
+    with Path(__file__).with_name('arc263_controls.csv').open(encoding='utf8') as f:
+        for row in csv.DictReader(f):
+            pose=campus['arc263',row['view']]
+            xyz=[float(row[a]) for a in ('x','y')]+[by['road72']['rows'][0][2]]
+            uv=photo_pixels(xyz,pose[:3],*pose[3:5],roll=pose[5])
+            err=np.linalg.norm(uv-[int(row['u']),int(row['v'])])
+            assert abs(err-float(row['error_px']))<.0051
+            errors.append(err)
+            point,sites=marks.setdefault(row['mark'],(xyz,set()))
+            assert xyz==point
+            sites.add(row['view'][:4])
+    assert len(errors)==104 and np.median(errors)<4 and len(marks)==22
+    assert {m for m,(_,sites) in marks.items() if len(sites)==1}=={'H','D2'}
+    assert all(len(marks[m][1])>=2 for m in ('nw','ne','sw','se','L','R'))
+
+
 def check_banks(file,region,banks,campus,count,limit):
     import csv
     residuals=[]
@@ -1273,6 +1314,7 @@ def check_photo_steps(by):
                 return_outer=np.vstack((bend[13:,[3,4,2]],vine[:,[5,6,2]])),
                 return_inner=np.vstack((bend[13:,[5,6,2]],vine[:,[3,4,2]])))
     check_banks('v07.csv','turn114',verges,campus,65,6)
+    check_arcade263(by,campus)
     assert {i for k,i in ids if k=='LN138'}=={*range(2,10),11}
     assert {i for k,i,v,*_ in status if k=='LN138' and v=='가림'}==set(range(14,22))
     assert all(('LN138','N114_h180_p-25',i) in secondary for i in range(2,10))
@@ -2237,12 +2279,13 @@ def check_waterfront(by_id):
     # The store passage and the sea lane are offset, not two ribbons
     # crossing the arcade. Check their spans and the grade behind the door.
     door=np.asarray(by_id['road75:0']['rows'])
-    assert abs(np.linalg.norm(door[1,3:5]-door[1,5:7])-1.1)<.002
+    assert abs(np.linalg.norm(door[1,3:5]-door[1,5:7])-.92)<.002
     assert np.max(abs(np.diff(door[:,2]))/np.linalg.norm(np.diff(door[:,:2],axis=0),axis=1))<.08
     assert by_id['road85:entry']['rows'][1][3:7]==[303.64,83.76,302.78,83.38]
-    for key in ('road79','road79:alley'):
-        for row in by_id[key]['rows'][1:]:
-            assert 8.1<np.linalg.norm(np.subtract(row[3:5],row[5:7]))<8.4
+    r=np.array(by_id['road79']['rows'][1:])
+    assert np.allclose(np.linalg.norm(r[:,3:5]-r[:,5:7],axis=1),[7.59,7.62,7.87,8.26],atol=.002)
+    for row in by_id['road79:alley']['rows'][1:]:
+        assert 8.1<np.linalg.norm(np.subtract(row[3:5],row[5:7]))<8.4
     # The recess below the screen is not a second route to the coast.
     blind=by_id['cycle-aisle']
     assert sum(blind['nodes'][1] in e['nodes'] for e in by_id.values())==1
@@ -6844,7 +6887,7 @@ def check(d):
         surface=sh.Polygon(outline)
         if 'junction_parts' in owner:
             parts=[sh.Polygon(p) for p in owner['junction_parts']]
-            assert len(parts)=={'w680493171-0':4,'gate':3,'F060:rise':3}.get(owner['id'],2)
+            assert len(parts)=={'w680493171-0':4,'gate':3,'F060:rise':3,'road72':3}.get(owner['id'],2)
             assert sh.is_valid(parts).all()
             assert sh.union_all(parts).symmetric_difference(surface).area<1e-7
             for i,part in enumerate(parts):
