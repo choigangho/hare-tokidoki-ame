@@ -1339,7 +1339,26 @@ def station(g):
             rows.append(by['station-s']['rows'][0])
         else:
             rows.append(at(length,top[2]))
-        replace(stair,rows,'OSM '+key+' covered steps / split, count, widths and levels estimated')
+        source='OSM '+key+' covered steps / split, count, widths and levels estimated'
+        if key=='w751921465':
+            # N432: only the left wall is exposed. Project the visible lips
+            # on that plane, not on the near parapet which hides the right.
+            # Distances below the exit and drops from the preceding lip.
+            gaps=[(.310,.105),(.279,.110),(.291,.136),(.277,.149),
+                  (.305,.146),(.288,.157),(.285,.140),(.283,.146),
+                  (.290,.147),(.292,.154),(.276,.142)]
+            offset=0
+            height=rows[-2][2]
+            for j,(going,drop) in enumerate(gaps,1):
+                offset+=going
+                height-=drop
+                rows[-2-j]=at(length-landing-offset,height,1)
+            # The twelfth strip is a candidate. Distribute the unknown
+            # climb up to it across the hidden flight, preserving the rest.
+            for j in range(1,13):
+                rows[1+j][2]=round(z+(height-z)*j/13,3)
+            source='N432 h270 h225 top 11 lips, 12th candidate / width, rest and lower rise estimated'
+        replace(stair,rows,source)
         stair['keep_sections']=True
 
 

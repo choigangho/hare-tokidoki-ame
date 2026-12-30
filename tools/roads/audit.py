@@ -297,6 +297,14 @@ def ridge_banks(edge):
                 left_stair_divider=shoulder+delta*(offset/width)[:,None])
 
 
+def concourse_banks(by):
+    r=np.asarray(by['station-s']['rows'])
+    def cross(i):
+        return np.c_[r[i,3:7].reshape(2,2),np.full(2,r[i,2])]
+    return dict(east=r[15:,[3,4,2]],west=r[15:,[5,6,2]],door=cross(-1),gate=cross(17),
+                plaza=np.asarray(by['station:plaza']['paving'][1:3]))
+
+
 def check_banks(file,region,banks,campus,count,limit):
     import csv
     residuals=[]
@@ -399,11 +407,12 @@ def check_rail_pass(by,campus):
             rows.add((key,i))
             region={'LN017:0':'pass17','railpass:n':'bore','R41':'yard-step','R41b':'yard-b',
                     'LN036':'apron36','LN074':'farm142','stone-ridge':'ridge38',
-                    'LN040':'fork58'}[key]
+                    'LN040':'fork58','w751921465':'platform432'}[key]
             cam=campus[region,o['view']]
             flight=nose_rows(by[key])
-            assert flight[i,7] and (flight[i-1,2]>flight[i,2])==(key not in ('R41b','LN074','stone-ridge'))
-            z=flight[i,2] if key in ('R41b','LN074','stone-ridge') else flight[i-1,2]
+            ascent=key in ('R41b','LN074','stone-ridge','w751921465')
+            assert flight[i,7] and (flight[i,2]>flight[i-1,2])==ascent
+            z=flight[i,2] if ascent else flight[i-1,2]
             if key in ('R41','LN036'):
                 z=flight[i,2]+by[key]['riser_m'][i]
             upper=np.c_[flight[i,3:7].reshape(2,2),[z]*2]
@@ -419,7 +428,8 @@ def check_rail_pass(by,campus):
     assert rows=={('LN040',i) for i in range(2,10)}|{('LN017:0',i) for i in range(8,39)}|{('railpass:n',7),('R41',2),
                                                        ('R41b',9),('LN036',82),
                                                        ('LN074',2),('LN074',3),('LN074',4),
-                                                       ('stone-ridge',35),('stone-ridge',36)}
+                                                       ('stone-ridge',35),('stone-ridge',36),
+                                                       ('w751921465',14)}
 
 
 def lookout_banks(by):
@@ -566,6 +576,7 @@ def check_photo_steps(by):
     check_rail_step_banks(by,campus)
     check_rail_lane_banks(by,campus)
     check_depot_banks(by,campus)
+    check_banks('concourse_banks.csv','platform432',concourse_banks(by),campus,148,6)
     check_banks('pier_banks.csv','pier93',pier_banks(by),campus,326,7)
     check_banks('fork58_banks.csv','fork58',fork_banks(by),campus,175,7)
     check_banks('ridge38_banks.csv','ridge38',ridge_banks(by['stone-ridge']),campus,98,7)
@@ -582,6 +593,8 @@ def check_photo_steps(by):
         banks[side]=np.array(seg)
     check_banks('lookout_banks.csv','apron36',banks,campus,182,5)
     secondary={(o['edge'],o['view'],int(o['row'])) for o in supplements}
+    assert {i for k,i in ids if k=='w751921465'}==set(range(15,26))
+    assert all(('w751921465','N432_h225_p-25',i) in secondary for i in range(15,26))
     # The panorama obscures the middle of certain lips. Never draw a
     # line through the blind spot to combine the two pieces.
     assert len({(o['edge'],o['view'],o['row'],o['upper_px']) for o in supplements})==len(supplements)
@@ -657,6 +670,7 @@ def check_photo_steps(by):
                 'N142':'farm142','LN143':'farm142','LN093':'pier93',
                 'LN061':'fern325',
                 'side0':'look112','stone-ridge':'ridge38','LN058':'fork58',
+                'w751921465':'platform432',
                 'R41':'yard-step','R41b':'yard-b',
                 'LN039':'grove179','LN059':'mesh59','railpass:n':'bore','railpass:s':'bore',
                 'LN017:0':'pass17','LN017:1':'pass17','railpass:yard':'pass17',
@@ -691,6 +705,8 @@ def check_photo_steps(by):
                     projected=320+(projected-320)/np.tan(np.radians(20))
                 err=sh.distance(sh.points(p),sh.LineString(projected))
                 limit=14 if key=='school-pass' else 11
+                if key=='w751921465':
+                    limit=3
                 if key=='LN093':
                     limit=3 if o in observations else (15 if o['view'].startswith('F326') else 12)
                 if key=='LN061':
@@ -2140,6 +2156,11 @@ def check_arcade_walk(by):
             assert surface.buffer(.001).covers(sh.union_all(bands(e))),e['id']
     plaza=by['station:plaza']
     assert plaza['nodes']==[by['station-s']['nodes'][1],by['park:exit']['nodes'][0]]
+    hall=np.asarray(by['station-s']['rows'])
+    assert by['station-s']['rows'][-1]==plaza['rows'][0]
+    widths=np.linalg.norm(hall[:,3:5]-hall[:,5:7],axis=1)
+    assert 2.7<widths[17]<2.9 and 9.5<widths[-1]<9.8
+    assert max(widths)>10 and sh.union_all(bands(by['station-s'])).contains(sh.Point(64.95,-46.68))
     ring=plaza['paving']
     area=sh.Polygon(np.asarray(ring)[:,:2])
     for e in (plaza,by['park:exit']):

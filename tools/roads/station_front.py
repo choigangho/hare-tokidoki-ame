@@ -15,7 +15,7 @@ def fence(g):
 
 
 def subway_turns(by):
-    """Round the two estimated returns, preserving the shared top steps."""
+    """Round the north return, preserving the shared top step."""
     import numpy as np
 
     def arc(edge,corner,end,radius,half,z0,z1):
@@ -40,7 +40,6 @@ def subway_turns(by):
         edge['rows']=cuts+rows[j:]
         edge['source']+=' / exit curve estimated from OSM tangents'
 
-    arc(by['station-s'],(60.58,-33.26),(73.29,-56),1.65,1.20,3.425,3.483)
     arc(by['station-n:0'],(46.15,4.38),(49.8,5.9),1.64,1.10,3.395,3.280)
 
 
@@ -257,6 +256,56 @@ def shop_row(g):
     g.omit[:]=[item for item in g.omit if item[0]!='w958107647']
 
 
+def concourse(hall):
+    """N443. Cross sections run from the gate to the south doors."""
+    import numpy as np
+    origin=np.array([64.9495,-46.6806])
+    axes=np.array([[.8878,.4602],[-.4602,.8878]])
+    axes/=np.linalg.norm(axes[0])
+    def xy(x,s):
+        return origin+np.array([x,s])@axes
+    # The hidden bend is estimated between the stair sill and gate.
+    # Keep the two margins of the exit common with w751921465.
+    tip=hall['rows'][0]
+    rows=[tip]
+    pos=(tip[:2]-origin)@axes.T
+    tangent=np.subtract(tip[5:7],tip[3:5])@axes.T
+    tangent=tangent[::-1]*[-1,1]/np.linalg.norm(tangent)
+    normal=np.array([-tangent[1],tangent[0]])
+    radius=2.70
+    distance=(pos[0]+.55+(normal[0]-1)*radius)/(-tangent[0])
+    center=pos+distance*tangent+radius*normal
+    for t in np.linspace(0,1,14):
+        angle=t*np.arctan2(-tangent[0],-tangent[1])
+        direction=np.cos(angle)*normal-np.sin(angle)*tangent
+        rows.append(section(xy(*(center-direction*(radius-1.2))),
+                            xy(*(center-direction*(radius+1.2))),3.421+.052*t))
+    # Station, west and east offsets. The abrupt recess behind the kiosk
+    # is a floor corner. The walking path continues down the central aisle.
+    cuts=[
+        (10.61,-1.81,0.745),(10.1,-1.9,0.81),(9.46,-1.96,0.84),
+        (9.21,-2.2,1.11),(8.9,-3.07,1.44),(8.46,-3.92,1.55),
+        (8.04,-4.24,1.615),(7.34,-4.33,1.65),(6.42,-4.42,1.671),
+        (6.14,-4.39,1.702),(6.0,-4.35,1.75),(5.91,-4.33,1.81),
+        (5.84,-4.31,1.9),(5.73,-4.28,3.87),(5.64,-4.24,5.76),
+        (5.47,-4.22,5.89),(5.33,-4.21,5.91),(4.3,-4.19,5.91),
+        (3.32,-4.25,5.8),(2.91,-4.27,5.56),(2.11,-4.32,5.5),
+        (1.14,-4.24,5.46),(0.54,-4.14,5.53),(0.085,-4.08,5.55),
+        (-0.37,-4.05,5.56),(-0.86,-4.09,5.64),(-0.95,-4.15,5.67),
+        (-1.24,-4.64,5.82),(-1.82,-4.66,5.9),(-3.07,-4.72,5.94),
+        (-4.69,-4.765,5.97),(-6.2,-4.71,5.97),(-6.51,-4.65,5.91),
+        (-6.67,-4.32,5.53),(-6.89,-4.16,5.365),(-7.2,-4.16,5.33),
+        # The bases of the two pillars extend beyond the nominal facade.
+        # F417 looks at the same floor seam from the plaza.
+        (-7.61,-4.15,5.34),(-7.97,-4.19,5.43)]
+    for s,west,east in cuts:
+        h=3.473+(center[1]-s)/(center[1]-cuts[-1][0])*(3.812-3.473)
+        t=np.clip((10.61-s)/(10.61-1.10),0,1)
+        axis=-.55+1.135*t*t*(3-2*t)
+        rows.append(section(xy(east,s),xy(west,s),h,center=xy(axis,s)))
+    hall.update(rows=rows,source='field: N443 floor and gate, F417 sill / N456 pillars, hidden turn estimated')
+
+
 def south_square(edges,nodes):
     """N456 and N459 are at grade. N442/446/452 look down from the terrace."""
     import numpy as np
@@ -265,10 +314,9 @@ def south_square(edges,nodes):
     hall,walk=by['station-s'],by['park:exit']
     source='field: N443/456/459 station forecourt, GSI 2201 + DEM1, threshold and grades estimated'
     # Stop the interior floor at the facade, before the survey limit.
-    hall['rows']=[r for r in hall['rows'] if r[1]>=-51.4]
+    concourse(hall)
     lip=hall['rows'][-1]
     nodes[hall['nodes'][1]]=lip[:3]
-    hall['source']+=' / N443 south doors estimated'
     gate=walk['rows'][0]
     # The old DEM hump is at the kerb, not a step across the plaza.
     walk.update(on_paving='station:plaza',source=source)
@@ -287,12 +335,16 @@ def south_square(edges,nodes):
         raise ValueError((x,y))
     for r in walk['rows'][1:]:r[2]=level(*r[:2])
     nodes[walk['nodes'][1]]=walk['rows'][-1][:3]
-    turns=[(71.72,-53.14),(72.13,-53.72),(72.85,-54.28),
-           (73.69,-54.61),(74.62,-54.70),(75.62,-54.62),
+    # Start normal to the south doors. Rotating the narrow guide right
+    # at the opening folds its first quad back into the concourse.
+    turns=[(69.46,-54.11),(69.98,-54.75),(70.68,-55.16),
+           (71.48,-55.33),(72.32,-55.33),(73.5,-55.19),(75.37,-54.82),
            (77,-54.32),(81,-53.06),(88,-50.49),(94,-47.93)]
     route=np.array([lip[:3]]+[[x,y,level(x,y)] for x,y in turns]+[gate[:3]])
     v=np.gradient(route[:,:2],axis=0)
     n=v[:,::-1]*[-1,1]*.42/np.linalg.norm(v,axis=1)[:,None]
+    normal=np.subtract(lip[3:5],lip[5:7])
+    n[1]=normal*.42/np.linalg.norm(normal)
     rows=[section(p[:2]+a,p[:2]-a,p[2]) for p,a in zip(route,n)]
     rows[0]=lip
     rows[-1]=section(gate[5:7],gate[3:5],gate[2],center=gate[:2])
