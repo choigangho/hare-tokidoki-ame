@@ -203,28 +203,8 @@ def fit(g,nodes):
     lower['rows'][49:51]=[s([344.351,284.021],[345.262,284.244],31.111,1),
                           s([344.252,284.522],[345.165,284.683],31.275,1)]
     cap(nodes,lower,entry,4,lower['rows'][:51]+return_lane)
-    route=[
-        s([345.1,295.0],[345.4,292.30],34.10),
-        s([348.6,295.48],[348.24,291.73],34.05),
-        s([352.1,295.30],[351.56,290.85],34.08),
-        s([356.27,294.69],[355.63,289.79],34.10),
-        s([361.08,294.07],[360.56,290.22],34.15),
-        s([365.25,293.55],[364.86,290.52],34.16),
-        s([367.59,293.12],[366.94,290.44],34.14),
-        s([369.24,292.25],[368.02,290.19],34.03),
-        s([370.42,290.83],[368.78,289.87],33.86),
-        s([370.95,289.22],[369.52,288.79],33.74)]
-    # There is no hard kerb through the clearing. Round only the open
-    # ground between the bollards and the exit, retaining both thresholds.
-    sections=np.array([s(entry[2],entry[3],34.12)]+route)
-    sweep=[]
-    for a,b,c in zip(sections,sections[1:],sections[2:]):
-        left=b+.38*(a-b)
-        right=b+.38*(c-b)
-        for t in (0,.25,.5,.75,1):
-            p=(1-t)**2*left+2*t*(1-t)*b+t*t*right
-            sweep.append(s(p[3:5],p[5:7],p[2]))
-    arm(path,2,sweep+[route[-1]],node(route[-1]))
+    from park_clearing import cross_park
+    cross_park(g,nodes,node,extra,path,arm)
     approach['source']='field: N004 h315 / western fork / DEM1 and hidden edges estimated'
     link['source']='field: N004 two staggered landings / estimated'
     lower['source']='field: N025/026 and N005 h135 upper slope / GSI 2221 / DEM1 estimated'
@@ -269,20 +249,6 @@ def fit(g,nodes):
     # gradually, without widening the photographed stair at the bottom.
     from east_elbows import follow_bend
     follow_bend(lower['rows'][18:30])
-    # N006: only extend as far as the visible fence, no inferred through path.
-    descent=extra('park:exit-east','계단')
-    rows=[route[-1],
-          s([371.17,288.68],[369.85,288.07],33.72),
-          s([371.40,288.21],[370.19,287.62],33.56,1),
-          s([371.61,287.81],[370.43,287.22],33.40,1),
-          s([371.82,287.39],[370.65,286.84],33.23,1),
-          s([372.00,286.96],[370.83,286.49],33.06,1),
-          s([372.15,286.48],[370.98,286.11],32.90,1),
-          s([372.27,285.98],[371.11,285.70],32.74,1),
-          s([372.55,284.29],[371.37,284.13],32.68)]
-    descent.update(nodes=[path['nodes'][1],node(rows[-1])],rows=rows,
-                   steps=sum(r[7] for r in rows),estimated=True,keep_sections=True,
-                   source='field: N006 h090 / DEM1 estimated / continuation unverified')
     for e in (forest,wall,link,west,climb,lower,front,approach,door):
         e['steps']=sum(r[7] for r in e['rows'])
         for k in ('rounded_corners','survey_sections','measured_sections','max_dem_delta'):

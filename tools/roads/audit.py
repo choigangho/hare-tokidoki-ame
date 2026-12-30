@@ -435,6 +435,38 @@ def concourse_banks(by):
                 plaza=np.asarray(by['station:plaza']['paving'][1:3]))
 
 
+def clearing_banks(by):
+    def margin(k,col):
+        e=by['park:'+k]
+        return np.array(e['rows'])[1:-1 if e.get('shared_end') else None,[col,col+1,2]]
+    def joint(k):
+        e=by['park:'+k]
+        if 'paving' in e:return np.array(e['paving'])
+        return np.array([[*p,e['rows'][0][2]] for p in e['junction']])
+    c=joint('clearing')
+    dr=joint('exit-east')
+    n=margin('clearing',3)
+    garden=margin('lower',3)
+    rim=margin('lower',5)
+    e=by['park:exit-east']
+    left=np.array([[*r[3:5],e['rows'][i-1][2] if r[7] else r[2]] for i,r in enumerate(e['rows'][1:],1)])
+    lane=joint('lawn')
+    split=joint('gap')
+    bench=joint('lower')
+    gap=joint('lamp')
+    side=np.vstack((margin('walk',3),margin('lawn',3),c[8:],n,dr[6:],dr[0],left[1]))
+    garden_top=np.vstack((margin('clearing',5)[::-1],margin('head',3),margin('lamp',3),garden))
+    right=margin('exit-east',5)
+    shore=np.vstack((margin('walk',5),margin('rail',5),split[4],margin('shore',5),rim))
+    island=np.vstack((margin('gap',3),margin('head',5)[::-1],c[4:6],
+                      margin('lawn',5)[::-1],margin('rail',3),split[0]))
+    strip=np.vstack((margin('gap',5),gap[2],margin('lamp',5),bench[4],
+                     margin('shore',3)[::-1],split[1]))
+    return dict(north=side,patch=side,east=side,south=shore,verge=island,strip=strip,
+                grass=garden_top,ivy=np.vstack((rim,dr[1],right)),outer=rim,
+                inner=garden,wall=left)
+
+
 def park_west(by):
     r=np.asarray(by['park:west']['rows'])[1:-1]
     edge=by['park:stone']
@@ -757,8 +789,9 @@ def check_photo_steps(by):
     check_school_banks(by,campus)
     check_banks('park_entry.csv','park5',park_entry(by),campus,148,5)
     check_banks('park_banks.csv','park4',park_banks(by),campus,155,4)
+    check_banks('park_clearing.csv','park67',clearing_banks(by),campus,283,6)
     check_banks('park_west.csv','park45',park_west(by),campus,100,5)
-    for road,n in [('park:stone',9),('park:gate',11),('LN029',6),('LN098',5),('park:rise',5)]:
+    for road,n in [('park:exit-east',6),('park:stone',9),('park:gate',11),('LN029',6),('LN098',5),('park:rise',5)]:
         expected=set(np.flatnonzero(np.asarray(by[road]['rows'])[:,7])[:n])
         assert {i for k,i in ids if k==road}==expected
     check_school_pause(by,campus)
@@ -879,7 +912,7 @@ def check_photo_steps(by):
                 'LN061':'fern325',
                 'side0':'look112','stone-ridge':'ridge38','LN058':'fork58',
                 'LN128:rise':'crest3','LN128:court':'crest3',
-                'park:stone':'park45','park:gate':'park4','LN098':'park4','LN029':'park4','park:rise':'park5',
+                'park:exit-east':'park67','park:stone':'park45','park:gate':'park4','LN098':'park4','LN029':'park4','park:rise':'park5',
                 'LN117':'cover8','LN145':'pier145','shade-wood':'shade275','w751921465':'platform432','vine-high':'vine65','vine-low':'vine65',
                 'R41':'yard-step','R41b':'yard-b',
                 'LN039':'grove179','LN059':'mesh59','railpass:n':'bore','railpass:s':'bore',
@@ -919,6 +952,7 @@ def check_photo_steps(by):
                 limit=14 if key=='school-pass' else 11
                 if region=='crest3':limit=6
                 if region=='park5':limit=7
+                if region=='park67':limit=2
                 if region=='park45':limit=4 if o in observations else 6
                 if region=='park4':limit=10 if key=='park:gate' else 6
                 if region=='pier145':
@@ -5049,10 +5083,17 @@ def check(d):
             assert np.all(np.sum(v[1:]*v[:-1],axis=1)>0)
     assert by_id['LN042']['rows'][1][3:7]==lower[-2][3:5]+lower[-1][3:5]
     park=[]
-    for key in ('LN029','LN057','LN133','park:west','park:stone','LN139','LN098','park:gate','park:walk','park:rise','park:exit-east'):
+    for key in ('LN029','LN057','LN133','park:west','park:stone','LN139','LN098','park:gate','park:walk','park:rise',
+                'park:lawn','park:rail','park:gap','park:shore','park:head','park:lamp','park:lower','park:clearing','park:exit-east'):
         e=by_id[key]
         park.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
         if 'junction' in e:park.append(sh.Polygon(e['junction']))
+    outside=by_id['park:exit-east']
+    ring=outside['paving']
+    park.append(sh.Polygon(np.asarray(ring)[:,:2]))
+    for p,q in zip(ring,np.roll(ring,-1,axis=0)):
+        v=np.array([p,q])-outside['paving_center']
+        assert np.linalg.det(v[:,:2])<0 and np.linalg.norm(np.linalg.solve(v[:,:2],v[:,2]))<.25
     forest=by_id['LN029']
     ring=forest['paving']
     park.append(sh.Polygon(np.asarray(ring)[:,:2]))
@@ -5082,9 +5123,20 @@ def check(d):
     assert gate['elbows']==[r[:2] for r in gate['rows']]
     assert gate['rows'][-1][2]==gate['rows'][-2][2]==37.602
     surface=sh.union_all(park)
-    assert surface.geom_type=='Polygon' and not surface.interiors
+    # The three islands correspond to visible grass. Catch unintentional
+    # slivers or a broken shortcut, including the one beside the lamp.
+    assert surface.geom_type=='Polygon' and len(surface.interiors)==3
     assert abs(sum(sh.area(park))-surface.area)<1e-6
-    assert not by_id['park:walk']['steps'] and by_id['park:walk']['rows'][-1]==by_id['park:exit-east']['rows'][0]
+    islands=[sh.Polygon(r) for r in surface.interiors]
+    probes=sh.points([[352,288],[352,284],[360,285]])
+    assert np.all(sh.contains(islands,probes[:,None]).sum(axis=0)==1)
+    assert np.all(surface.contains(sh.points([[368.082,292.005],[355.7,289.345]])))
+    for walk in ['walk lawn clearing','walk rail shore lower','walk rail gap lamp lower','walk lawn head lamp lower']:
+        route=[by_id['park:'+k] for k in walk.split()]
+        assert all(not e['steps'] for e in route)
+        for e,f in zip(route,route[1:]+[outside]):
+            assert e['nodes'][1]==f['nodes'][0] and e['rows'][-1][:3]==f['rows'][0][:3]
+    assert outside['steps']==6
     ridge=[by_id[k] for k in ('LN029','join13','w683812577-0')]
     panels=[p for e in ridge for p in bands(e)[int(e.get('shared_start',False)):]]
     walk=sh.union_all(panels)
@@ -6028,7 +6080,7 @@ def check(d):
     assert by_id['grove:foot']['steps']+by_id['road23:0']['steps']==47
     assert forest['rows'][-1][3:7]==[-8.66,163.94,-8.66,163.45]
     assert forest['estimated'] and not forest['rows'][-1][7]
-    assert len(patches)==319 and all('junction' in by_id[k] for k in ('LN128:rise','park:stone'))
+    assert len(patches)==325 and all('junction' in by_id[k] for k in ('LN128:rise','park:stone','park:clearing'))
     assert all('junction' in by_id[k] for k in ('F058:steps','osm_683812576.0:lower','N110:door'))
     # Harbour junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
@@ -6189,6 +6241,7 @@ def check(d):
         expected.update({"osm_890077"+k:3 for k in ("582.0:3","582.0:4","583.0:2","587.0:6","596.0:0","596.0:1","596.0:4")})
         expected['osm_123166543.0']=3
         expected['ridge29:west']=expected['ridge29:upper']=3
+        expected.update({'park:'+k:3 for k in ('lawn','gap','lamp','lower','clearing','exit-east')})
         expected["park:gate"]=expected["park:rise"]=expected["park:stone"]=3
         expected["LN091"]=expected["R44w"]=expected["R44out"]=3
         expected.update({k:3 for k in ("R44e","bath-lower","BathLane","N216-west")})
