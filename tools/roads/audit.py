@@ -1248,6 +1248,10 @@ def check_photo_steps(by):
     check_banks('pier_banks.csv','pier93',pier_banks(by),campus,326,7)
     check_banks('fork58_banks.csv','fork58',fork_banks(by),campus,175,7)
     check_banks('ridge38_banks.csv','ridge38',ridge_banks(by['stone-ridge']),campus,98,7)
+    check_banks('channel118.csv','ridge118',ridge_banks(by['stone-ridge']),campus,36,5)
+    assert ('stone-ridge','F125_h180_p+00',20) in secondary
+    assert all(o['view']=='F118_h180_p+00' and len(o['lower_px'].split('|'))>=7
+               for o in observations if o['edge']=='stone-ridge' and 20<=int(o['row'])<=23)
     check_banks('lamp112_banks.csv','look112',lookout_banks(by),campus,69,3)
     check_banks('farm_banks.csv','farm142',farm_banks(by),campus,82,7)
     lookout=by['LN036']
@@ -1897,6 +1901,18 @@ def check_strip_faces(edge):
     """Reconstruct both triangles of each side ramp in roads.gd order."""
     strip=edge['paved_strip']
     cuts=np.array(edge['rows'][strip['first']-1:strip['last']+1])
+    if strip.get('continuous_right'):
+        assert strip['side']=='left'
+        tips=nose_rows(edge)[strip['first']-1:strip['last']+1,[5,6,2]]
+        edge_r=cuts[:,[5,6,2]]
+        # The concrete ends in two single triangles at zero width.
+        # The stone faces must meet, but never cover, the concrete.
+        for a,b,c,d in zip(tips,edge_r,edge_r[1:],tips[1:]):
+            for p,q,t in [(a,b,c),(c,d,a)]:
+                if np.array_equal(p,q):continue
+                vectors=np.stack([q-p,t-p])
+                assert np.linalg.det(vectors[:,:2])>0
+                assert np.linalg.norm(np.linalg.solve(vectors[:,:2],vectors[:,2]))<1
     ratio=np.asarray(strip.get('fractions',[strip.get('fraction')]*len(cuts)))[:,None]
     for side,i,j in [('left',3,5),('right',5,3)]:
         if strip['side'] not in (side,'both'):
@@ -6155,7 +6171,11 @@ def check(d):
     assert all(r[7]==0 for r in summit['rows'][37:])
     assert max(ramp_grades(summit['rows'][36:]))<.56
     flight=nose_rows(summit)
+    assert summit['paved_strip']['continuous_right']
+    assert set(map(int,summit['paved_strip']['nose_cuts']))=={20,21,22,23}
+    assert .8<np.linalg.norm(flight[20,5:7]-summit['rows'][20][5:7])<.9
     width=np.linalg.norm(flight[:,3:5]-flight[:,5:7],axis=1)
+    assert 1.6<width[20]<1.7 and 2.3<width[21]<2.4
     assert width[1]>2.1 and width[6]<1.52 and width[29]>2.9
     assert .29<max(np.diff(flight[:,2])[flight[1:,7]>0])<=.30
     assert max(ramp_grades(bamboo['rows'][-7:]))<.6
@@ -7004,6 +7024,9 @@ def check(d):
                 # Only the fifth riser has a tall face. Both lines
                 # were sampled, including the reflection on the left.
                 assert max(max(faces[:6]),max(faces[7:]))<=.17 and faces[6]<=.22
+            elif e['id']=='stone-ridge':
+                # Lower edge behind the grass at the F118 bend.
+                assert faces[20]==.220 and max(np.delete(faces,20))<=.17
             elif e['id']=='N085-turn':
                 assert max(faces)<=.197 and len(faces)==15
             elif e['id']=='LN047':

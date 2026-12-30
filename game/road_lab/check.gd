@@ -974,6 +974,16 @@ func run() -> void:
 	# F125 to F108: test the sloping strip and the outer side of the
 	# stone steps through the forecourt, including both approaches.
 	var ridge: Dictionary = by_id["stone-ridge"]
+	# Follow the narrow channel side across the short F118 stone as well.
+	var lip_path := PackedVector3Array()
+	for i in range(16,36):
+		lip_path.append(tread_point(ridge,i,.97))
+	for direction in 2:
+		turns += 1
+		if not walk_path(lip_path):
+			fails += 1
+			print("F118 CHANNEL BLOCK ",direction)
+		lip_path.reverse()
 	var drive: Array = by_id["road14:hotel"].rows
 	var approach_road: Array = by_id["road14"].rows
 	for side in [.1,.9]:
@@ -2033,6 +2043,12 @@ func contour(edge: Dictionary,index: int,side: float) -> Vector3:
 			pos.y += float(strip.raised_m[index-int(strip.first)+1])
 			return pos
 	var cuts: Array = edge.get("nose_cuts",{}).get(str(index),[])
+	if strip.get("continuous_right",false) and strip.nose_cuts.has(str(index)):
+		var left_tip := across(row,Lab.strip_fraction(strip,index))
+		var right_tip := across(row,1.0).move_toward(left_tip,strip.short_right[str(index)])
+		cuts = [[left_tip.x,-left_tip.z]]
+		cuts.append_array(strip.nose_cuts[str(index)])
+		cuts.append([right_tip.x,-right_tip.z])
 	if cuts.is_empty():
 		return across(row,side)
 	var start := across(row,0.0)
@@ -2066,6 +2082,16 @@ func tread_point(edge: Dictionary,index: int,side: float) -> Vector3:
 	# A fixed side sample can cross the narrow ramp as the stair fans
 	# out. Interpolate the expected height on its two design triangles
 	# independently of the collision query, keeping the same tolerance.
+	var strip: Dictionary = edge.get("paved_strip",{})
+	var ramps := []
+	if strip.get("continuous_right",false) and index >= strip.first and index < strip.last:
+		var band := PackedVector3Array()
+		for j in [index,index+1]:
+			var outer := across(rows[j],1.0)
+			var inset := float(strip.short_right.get(str(j),0.0))
+			band.append(outer.move_toward(across(rows[j],0.0),inset))
+			band.append(outer)
+		ramps.append(band)
 	for track in edge.get("tracks",[]):
 		if index+1 < track[0] or index+1 > track[1]:
 			continue
@@ -2075,6 +2101,8 @@ func tread_point(edge: Dictionary,index: int,side: float) -> Vector3:
 			var half_span := Lab.track_half_width(track,j)
 			corners.append(contour(edge,j,u-half_span))
 			corners.append(contour(edge,j,u+half_span))
+		ramps.append(corners)
+	for corners: PackedVector3Array in ramps:
 		for tri in [[0,1,3],[0,3,2]]:
 			var a := corners[tri[0]]
 			var b := corners[tri[1]]
@@ -2083,12 +2111,13 @@ func tread_point(edge: Dictionary,index: int,side: float) -> Vector3:
 			var ac := Vector2(c.x-a.x,c.z-a.z)
 			var ap := Vector2(spot.x-a.x,spot.z-a.z)
 			var area := ab.cross(ac)
+			if absf(area)<.0000001:
+				continue
 			var v := ap.cross(ac)/area
 			var w := ab.cross(ap)/area
 			if v>=0 and w>=0 and v+w<=1:
 				spot.y = a.y+v*(b.y-a.y)+w*(c.y-a.y)
 				return spot
-	var strip: Dictionary = edge.get("paved_strip",{})
 	if not strip.is_empty() and index >= strip.first and index < strip.last:
 		var fraction := (Lab.strip_fraction(strip,index)+Lab.strip_fraction(strip,index+1))*.5
 		if strip.side != "right" and side < fraction:

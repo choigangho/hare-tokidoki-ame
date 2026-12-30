@@ -198,7 +198,7 @@ func split_tread(e: Dictionary, i: int, l: Vector3, r: Vector3, left: Vector3, r
 	for p in cuts.get(str(i-1),[]):
 		rim.append(Vector3(p[0],l.y,-p[1]))
 	var inset := float(strip.get("short_right",{}).get(str(i-1),0.0))
-	if inset > 0:
+	if inset > 0 and not strip.get("continuous_right",false):
 		rim.append(r.move_toward(l,inset))
 	rim.append(r)
 	var front := PackedVector3Array([Vector3(left.x,toe,left.z)])
@@ -373,6 +373,7 @@ func make_road(e: Dictionary) -> void:
 			tread_y = move_toward(left.y,l.y,float(strip.riser)) if b[7] else left.y
 		var on_left: bool = split and strip.side != "right"
 		var on_right: bool = split and strip.side != "left"
+		var shoulder: bool = split and strip.get("continuous_right",false)
 		if split:
 			# The ramp shares its inner edge with the stepped portion.
 			var t0 := strip_fraction(strip,i-1)
@@ -394,7 +395,17 @@ func make_road(e: Dictionary) -> void:
 				r = start
 				right = end
 			var inset := float(strip.get("short_right",{}).get(str(i),0.0))
-			if inset > 0:
+			if shoulder:
+				# The concrete beside F118 joins successive short tips.
+				# Keep the road edge separate even where a tread fans out.
+				var near_tip := r.move_toward(l,float(strip.short_right.get(str(i-1),0.0)))
+				var far_tip := right.move_toward(left,inset)
+				quad(near_tip,r,right,far_tip,.58)
+				if inset > 0 or near_tip != r:
+					triangle(near_tip,Vector3(far_tip.x,tread_y,far_tip.z),far_tip,.39)
+				r = near_tip
+				right = far_tip
+			elif inset > 0:
 				# A short nose ends in the pavement. Its side tapers
 				# down to the preceding corner instead of crossing the drain.
 				var tip := right.move_toward(left,inset)
@@ -456,9 +467,9 @@ func make_road(e: Dictionary) -> void:
 			if on_left:
 				l = Vector3(a[3],a[2],-a[4])
 				left = edge_l
-			if on_right:
+			if on_right or shoulder:
 				r = Vector3(a[5],a[2],-a[6])
-			if on_right or strip.get("short_right",{}).has(str(i)):
+			if on_right or shoulder or strip.get("short_right",{}).has(str(i)):
 				right = edge_r
 		if e.has("tracks"):
 			l = Vector3(a[3],a[2],-a[4])
