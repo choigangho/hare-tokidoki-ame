@@ -951,6 +951,70 @@ def porch327_banks(by):
     return {k:np.asarray(v) for k,v in banks.items()}
 
 
+def front402_banks(by):
+    keys=['D','L','R','C']
+    lines={k:[] for k in keys}
+    for key,span in [('road53:doors',slice(1,None)),('road53:2',slice(1,-1))]:
+        edge=by[key]
+        for r,f in zip(edge['rows'][span],edge['bank_cuts'][span],strict=True):
+            a,b=np.array(r[3:7]).reshape(2,2)
+            for k,t in zip(keys,[*f,1],strict=True):
+                lines[k].append([*(a+(b-a)*t),r[2]])
+    lines['shop'],lines['walk']=[list(line) for line in by['road50']['kerbs']]
+    lines['L']=lines['shop'][::-1]+lines['L'][1:]
+    lines['walk'].insert(0,lines['R'][1])
+    west=by['road52:0']
+    lines['walk']=list(lines['walk'])
+    for r,f in zip(west['rows'][2:13],west['bank_cuts'][2:13],strict=True):
+        a,b=np.array(r[3:7]).reshape(2,2)
+        lines['walk'].append([*(a+(b-a)*f[0]),r[2]])
+    side,plate=by['road54']['junction_parts'][:2]
+    for k,p in zip(['D','L'],plate[3:1:-1]):
+        lines[k].append(p+[by['road54']['rows'][0][2]])
+    lines['R'].append(side[-1]+[by['road54']['rows'][0][2]])
+    lines['C'].append(side[0]+[by['road54']['rows'][0][2]])
+    lines['tree']=by['N402:tiles']['apron'][4:]
+    lines['R']=lines['walk'][:5][::-1]+lines['R'][2:]
+    return {k:np.asarray(v) for k,v in lines.items()}
+
+def check_front402(by,campus):
+    lines=front402_banks(by)
+    check_banks('front402.csv','front402',lines,campus,207,3)
+    marks,errors=arcade_controls('front402',campus)
+    assert len(marks)==12 and len(errors)==45 and np.median(errors)<3
+    assert sum(len(sites)>1 for _,sites in marks.values())==10
+    north,south=by['road53:doors'],by['road53:2']
+    tiles,sill,turn=(by['N402:'+k] for k in ('tiles','sill','return'))
+    pivot=north['nodes'][1]
+    assert pivot==south['nodes'][0]==tiles['nodes'][0]==sill['nodes'][0]
+    assert tiles['nodes'][1]==turn['nodes'][0] and turn['nodes'][1]==north['nodes'][0]
+    front=sh.union_all([*bands(north)[1:],*bands(south)[:-1]])
+    for edge,rise in [(tiles,[.046,.128,.120]),(sill,[.159])]:
+        r=np.asarray(edge['rows'])
+        assert np.allclose(np.diff(r[:,2])[r[1:,7]==1],rise)
+        assert front.boundary.buffer(.00001).covers(sh.LineString(r[1,3:7].reshape(2,2)))
+    assert tiles['rows'][-1][5:7]+tiles['rows'][-2][5:7]==turn['rows'][1][3:7]
+    west=by['road52:0']['rows']
+    assert turn['rows'][-2][3:7]==west[5][3:5]+west[2][3:5]
+    assert all(r[2]==turn['rows'][-2][2] for r in west[2:6])
+    slab=by['road50']
+    panels=[sh.Polygon(np.asarray(t)[:,:2]) for _,t in slab['paving_panels']]
+    outline=sh.Polygon(np.asarray(slab['paving'])[:,:2])
+    assert sh.union_all(panels).symmetric_difference(outline).area<1e-6
+    assert abs(sum(sh.area(panels))-outline.area)<1e-6
+    for bank in slab['kerbs']:
+        for a,b in zip(bank,bank[1:]):
+            assert sum(a in t and b in t for _,t in slab['paving_panels'])==2
+    assert slab['paving'][15:17]==[
+        north['rows'][1][j:j+2]+[north['rows'][1][2]] for j in (3,5)]
+    assert tiles['apron'][1:3]==[turn['apron'][0],turn['apron'][-1]]
+    for edge in (tiles,turn):
+        v=np.asarray(edge['apron'])[:,:2]
+        fan=[sh.Polygon(v[[0,i,i+1]]) for i in range(1,len(v)-1)]
+        assert abs(sum(sh.area(fan))-sh.Polygon(v).area)<1e-7
+        assert sh.union_all(fan).symmetric_difference(sh.Polygon(v)).area<1e-7
+
+
 def quay418_banks(by):
     lines={k:[] for k in ('wall','ledge','plate','rim','south')}
     for tag,reverse in [('road63:1',False),('road63:quay',True)]:
@@ -1522,6 +1586,7 @@ def check_photo_steps(by):
     check_banks('v07.csv','turn114',verges,campus,65,6)
     check_arcade263(by,campus)
     check_porch327(by,campus)
+    check_front402(by,campus)
     check_quay418(by,campus)
     check_banks('island380.csv','island380',island_banks(by),campus,344,3)
     assert {i for k,i in ids if k=='LN138'}=={*range(2,10),11}
@@ -1611,7 +1676,8 @@ def check_photo_steps(by):
             for j,field in ((3,'next_left_m'),(5,'next_right_m')):
                 close(field,np.linalg.norm(r[i+1,j:j+2]-r[i,j:j+2]))
             close('rise_to_next_m',abs(top[i+1]-top[i]))
-        region={'N327:steps':'porch327','bridge-s':'arc280','school-pass':'pass','gym-steps':'gym-steps','gate':'gate','N110:door':'school-road',
+        region={'N402:tiles':'front402','N402:sill':'front402',
+                'N327:steps':'porch327','bridge-s':'arc280','school-pass':'pass','gym-steps':'gym-steps','gate':'gate','N110:door':'school-road',
                 'school-stair':'school-stair','court-s':'school-stair',
                 'LN062:gate':'gate-lane','LN073:2':'slope131',
                 'N097-wall':'strip','LN048':'strip',
@@ -1682,6 +1748,8 @@ def check_photo_steps(by):
                 limit=14 if key=='school-pass' else 11
                 if key=='bridge-s':limit=6
                 if key=='N327:steps':limit=4 if o in observations else 6
+                if key=='N402:tiles':limit=3 if o in observations else 6
+                if key=='N402:sill':limit=7 if o in observations else 9
                 if region=='door49' and o in observations:
                     limit=8 if '225' in o['view'] else 9
                     assert np.median(err)<4,(key,i,name,err)
@@ -3175,8 +3243,12 @@ def check_arcade_walk(by):
         v=np.diff(alley[:,j:j+2],axis=0)
         assert max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(4)
 
-    turns=[]
-    for key in ('road53:2','road55:0','road54','road61','road62'):
+    north,south=by['road53:doors'],by['road53:2']
+    assert north['shared_start'] and south['shared_end']
+    assert north['rows'][-1]==south['rows'][0]
+    assert north['bank_cuts'][-1]==south['bank_cuts'][0]
+    turns=[*bands(north)[1:],*bands(south)[:-1]]
+    for key in ('road55:0','road54','road61','road62'):
         edge=by[key]
         assert edge['shared_start'] and edge['shared_end']
         turns.extend(bands(edge)[1:-1])
@@ -3190,11 +3262,12 @@ def check_arcade_walk(by):
 
     parts=[sh.Polygon(np.array(by[k]['paving'])[:,:2]) for k in ('road50','road57:0','road69:2','road52:0','station:plaza')]
     for key in ('road57:1','road60','road52:0','road52:1','road58:0','road58:1','road58:2',
-                'road53:2','road51:0','road59','road61'):
+                'road53:doors','road53:2','road51:0','road59','road61'):
         e=by[key]
         parts.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
         if 'junction' in e:parts.append(sh.Polygon(e['junction']))
-    surface=sh.union_all(parts,grid_size=.001)
+    # Retain the sub-millimetre cuts at the shop and both returns.
+    surface=sh.union_all(parts,grid_size=1e-7)
     assert surface.geom_type=='Polygon' and not surface.interiors
     assert abs(sum(sh.area(parts))-surface.area)<1e-6
     for e in by.values():
@@ -7120,7 +7193,7 @@ def check(d):
         surface=sh.Polygon(outline)
         if 'junction_parts' in owner:
             parts=[sh.Polygon(p) for p in owner['junction_parts']]
-            assert len(parts)=={'w680493171-0':4,'gate':3,'F060:rise':3,'road72':3}.get(owner['id'],2)
+            assert len(parts)=={'w680493171-0':4,'gate':3,'F060:rise':3,'road72':3,'road54':3}.get(owner['id'],2)
             assert sh.is_valid(parts).all()
             assert sh.union_all(parts).symmetric_difference(surface).area<1e-7
             for i,part in enumerate(parts):

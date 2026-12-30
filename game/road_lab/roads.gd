@@ -313,6 +313,10 @@ func make_road(e: Dictionary) -> void:
 		var boundary: Array = e.apron
 		for i in range(2,boundary.size()):
 			triangle(point(boundary[0]),point(boundary[i-1]),point(boundary[i]),.64)
+		for i in e.get("apron_sides",[]):
+			var start := point(boundary[i])
+			var end := point(boundary[(int(i)+1)%boundary.size()])
+			quad(start,end,base(end),base(start),.38)
 	for i in range(1,rows.size()):
 		# The route starts on an existing lane. Only mesh beyond its lip.
 		if i==rows.size()-1 and e.get("shared_end",false):

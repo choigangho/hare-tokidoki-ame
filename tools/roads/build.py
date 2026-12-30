@@ -670,6 +670,8 @@ class Graph:
         island380.fit(self.edges,nodes,houses)
         import plate418
         plate418.fit(self.edges,houses)
+        import front402
+        front402.fit(self.edges,nodes,houses)
         for e in self.edges:
             key=e['id']
             if key=='LN073:0':

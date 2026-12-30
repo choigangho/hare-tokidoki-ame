@@ -347,7 +347,7 @@ func run() -> void:
 			forecourt.reverse()
 	# Shop and park sidewalks share the road surface. Follow both kerbs,
 	# then turn off at each of the two GSI openings.
-	for route in [["road53:2","-road55:0"],["road53:2","road54","road61"],
+	for route in [["road53:doors","road53:2","-road55:0"],["road53:doors","road53:2","road54","road61"],
 			["road55:0","road54","-road62"],["road62","road61"],
 			["-road67","N179:upper"],["road68","N189:lot"],["-N179:upper","N189:lot"],
 			["road48","road68","road67"],["road68","road43"],["-road43","road67"],["road48","bridge"],["-road68","bridge"],
@@ -369,7 +369,7 @@ func run() -> void:
 			["osm_1151227577.0:1","osm_123166756.0:1","osm_1151224315.0:0","-osm_1151227576.0:0"],
 			["w533075207-0","w533075210-0","w533075210-1:0","w533075210-1:1"],
 			["w465893695-0:0","w465893695-0:1","w558519991-0","park:exit"],
-			["-w465893695-0:0","join37","road57:1","road57:2"],["w533075207-0","road53:2"],["w533075210-0","-road51:0","road59"]]:
+			["-w465893695-0:0","join37","road57:1","road57:2"],["w533075207-0","road53:doors","road53:2"],["w533075210-0","-road51:0","road59"]]:
 		for side in [.15,.85]:
 			var kerb := PackedVector3Array()
 			for name in route:
@@ -499,6 +499,37 @@ func run() -> void:
 					print("MARGIN BLOCK ",edge.id," ",side," ",direction)
 				margin.reverse()
 	print("MARGIN DIRECTIONS ",margin_count," TOTAL FAILURES ",fails)
+	# N402: leave the sill, cross both drains, climb the tile lip
+	# and two steps, and turn onto the main sidewalk in one walk.
+	for side in [.15,.5,.85]:
+		var entry_path := PackedVector3Array()
+		for key in ["N402:sill","N402:tiles","N402:return"]:
+			var entry: Dictionary = by_id[key]
+			if key == "N402:sill":
+				for i in range(entry.rows.size()-1,0,-1):
+					entry_path.append(tread_point(entry,i,1.0-side))
+			else:
+				for i in range(1,entry.rows.size()-1):
+					entry_path.append(tread_point(entry,i,side))
+				if key == "N402:return":
+					entry_path.append(lab.point(entry.rows[-1]))
+		for direction in 2:
+			turns += 1
+			if not walk_path(entry_path):
+				fails += 1
+				print("N402 TILE TURN BLOCK ",side," ",direction)
+			entry_path.reverse()
+	# Cut inside the corner on the house side of the return.
+	var inside_turn := PackedVector3Array([
+		Vector3(155.4065,2.92,12.9242), Vector3(156.0682,2.92,13.6735),
+		Vector3(156.4853,2.94,14.2935), Vector3(156.9412,2.96,14.9844),
+		Vector3(157.7634,2.966,15.0787), Vector3(158.2952,2.966,14.9008)])
+	for direction in 2:
+		turns += 1
+		if not walk_path(inside_turn):
+			fails += 1
+			print("N402 INSIDE TURN BLOCK ",direction)
+		inside_turn.reverse()
 	# Cross the hinged plate at each end and between both joints.
 	for key in ["road63:1","road63:quay"]:
 		var span: Dictionary = by_id[key]
