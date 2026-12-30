@@ -1,6 +1,5 @@
 """N237: stepped path between the stone abutments and the upper bend."""
 import numpy as np
-from scipy.interpolate import PchipInterpolator
 from field import section, replace
 
 
@@ -87,29 +86,38 @@ def connect(g):
     last=by['shade-steps']['rows'][-1]
     back.append(last[:3]+last[5:7]+last[3:5]+[0,0])
     assign(south,back,'h180 drain / ShadeFork.high ends / profile estimated')
-    # N237 h000 p-25: first lip near y=470, rail at x~300 and
-    # opposite curb x~430. The near visible span is about 1.1m.
-    # At 640px the rail stays around u=285 through lips 10..14.
-    # Delay the inside turn; the stone side turns sooner near lip 11.
-    # Use the upper_bend landing levels as controls where depth
-    # cannot be recovered uniquely from the single oblique view.
+    # N237: traced lips 1..14 in h000/h045. Screen-space samples,
+    # returns, occlusions and poses live in the survey CSVs.
+    # The pipe obscures the left edge. Both the 14/15 turn and the
+    # continuation behind it rely on the upper gate and a grade prior.
     stair=low(north,2)
-    controls=np.array([
-        [1,30.04,101.24,30.75,100.46,28.71],
-        [2,30.25,101.45,30.97,100.66,28.88],
-        [3,30.45,101.64,31.17,100.86,29.04],
-        [4,30.64,101.85,31.42,101.05,29.21],
-        [6,31.04,102.22,31.94,101.43,29.55],
-        [8,31.43,102.62,32.42,101.83,29.90],
-        [10,31.83,103.02,32.95,102.14,30.24],
-        [13,32.44,103.56,33.55,102.91,30.75],
-        [16,32.89,104.38,34.07,103.84,31.25],
-        [19,33.14,105.49,34.46,105.07,31.77],
-        [22,33.34,106.70,34.75,106.44,32.29],
-        [24,33.47,107.56,34.87,107.41,32.65],
-        [26,33.54,108.55,34.94,108.46,33.]])
-    curve=PchipInterpolator(controls[:,0],controls[:,1:])
-    for a,b,c,d,h in curve(np.arange(1,27)):
+    for a,b,c,d,h in [
+        (30.014,101.218,30.731,100.488,28.739),
+        (30.198,101.383,30.919,100.642,28.943),
+        (30.428,101.592,31.183,100.829,29.114),
+        (30.640,101.790,31.445,101.019,29.306),
+        (30.844,101.991,31.668,101.203,29.498),
+        (31.067,102.224,31.894,101.400,29.701),
+        (31.290,102.458,32.118,101.573,29.892),
+        (31.514,102.690,32.348,101.750,30.075),
+        (31.728,102.909,32.600,101.915,30.260),
+        (31.929,103.104,32.858,102.081,30.443),
+        (32.117,103.287,33.102,102.278,30.615),
+        (32.304,103.458,33.338,102.493,30.793),
+        (32.482,103.622,33.564,102.708,30.948),
+        (32.656,103.784,33.783,102.927,31.084),
+        (32.989,104.411,34.125,103.574,31.240),
+        (33.035,104.698,34.223,103.949,31.404),
+        (33.086,104.994,34.319,104.326,31.576),
+        (33.142,105.304,34.412,104.708,31.765),
+        (33.202,105.629,34.502,105.098,31.961),
+        (33.264,105.974,34.589,105.501,32.146),
+        (33.324,106.337,34.670,105.926,32.313),
+        (33.378,106.718,34.741,106.380,32.454),
+        (33.425,107.112,34.802,106.846,32.591),
+        (33.467,107.514,34.853,107.317,32.727),
+        (33.502,107.919,34.895,107.786,32.864),
+        (33.534,108.325,34.931,108.255,33.000)]:
         stair.append(section((a,b),(c,d),h,1))
     flat=section((33.54,109.52),(34.94,109.52),33.)
     assign(north,stair+[flat],'h000/h045 / upper_bend / DEM1')
