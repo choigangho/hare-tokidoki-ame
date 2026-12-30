@@ -229,6 +229,21 @@ func run() -> void:
 	var by_id := {}
 	for edge in lab.edges:
 		by_id[edge.id] = edge
+	# N460. Cross the actual drain and lip in both directions, from
+	# the high straight kerb to the lowered end beside the crossing.
+	var kerb460: Dictionary = by_id["road52:0"].first_bank
+	for i in range(1,kerb460.lip.size()-1):
+		var outside := lab.point(kerb460.gutter[i])
+		var inside := lab.point(kerb460.lip[i])
+		var radial := (inside-outside)*Vector3(1,0,1)
+		var across_lip := PackedVector3Array([outside-radial*.65,outside,
+			inside+radial*.35,inside+radial*.8])
+		for direction in 2:
+			turns += 1
+			if not walk_path(across_lip):
+				fails += 1
+				print("CURB BLOCK ",i," ",direction)
+			across_lip.reverse()
 	# Cross the railway avenue seam at every cut, including the two
 	# sloping junction returns. A lengthwise walk can miss a narrow slit.
 	var frontage: Array = by_id["osm_1463673880.0:4"].rows
@@ -368,6 +383,7 @@ func run() -> void:
 			["osm_1151227576.0:0","osm_1151227576.0:1","osm_123166706.0:2"],
 			["osm_1151227577.0:1","osm_123166756.0:1","osm_1151224315.0:0","-osm_1151227576.0:0"],
 			["w533075207-0","w533075210-0","w533075210-1:0","w533075210-1:1"],
+			["-w533075207-0","N460:turn","N460:through","N462:plate","N462:exit","-N458:front"],
 			["w465893695-0:0","w465893695-0:1","w558519991-0","park:exit"],
 			["-w465893695-0:0","join37","road57:1","road57:2"],["w533075207-0","road53:doors","road53:2"],["w533075210-0","-road51:0","road59"]]:
 		for side in [.15,.85]:
@@ -2273,6 +2289,25 @@ func contour(edge: Dictionary,index: int,side: float) -> Vector3:
 	return from.lerp(start+axis,(side-t)/(1.0-t))
 
 func lateral_height(edge: Dictionary,index: int,side: float) -> float:
+	# At the station elbow the lip doubles back through the row.
+	# Compute the design height independently of the physics query.
+	if edge.has("first_bank") and index >= edge.first_bank.start and index <= edge.first_bank.end:
+		var spot := across(edge.rows[index],side)
+		for panel in edge.first_bank.panels:
+			var vertices: Array = panel[1]
+			for corner in range(1,vertices.size()-1):
+				var a := lab.point(vertices[0])
+				var b := lab.point(vertices[corner])
+				var c := lab.point(vertices[corner+1])
+				var u := Vector2(b.x-a.x,b.z-a.z)
+				var v := Vector2(c.x-a.x,c.z-a.z)
+				var p := Vector2(spot.x-a.x,spot.z-a.z)
+				if absf(u.cross(v)) < .0000001:
+					continue
+				var s := p.cross(v)/u.cross(v)
+				var t := u.cross(p)/u.cross(v)
+				if s >= 0 and t >= 0 and s+t <= 1:
+					return a.y+s*(b.y-a.y)+t*(c.y-a.y)
 	# Only the iron plate climbs. Test the flat road beyond its toe at
 	# road level, and the threshold at the height of the tile.
 	var pair: Array = edge.side_heights[index]

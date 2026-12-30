@@ -248,6 +248,12 @@ func span_tread(e: Dictionary, i: int, rim: PackedVector3Array, front: PackedVec
 			triangle(rim[u],front[v],front[v-1],shade)
 		k -= previous[k]
 
+func make_panels(panels: Array) -> void:
+	for panel in panels:
+		var corners: Array = panel[1]
+		for j in range(1,corners.size()-1):
+			triangle(point(corners[0]),point(corners[j]),point(corners[j+1]),panel[0])
+
 func make_road(e: Dictionary) -> void:
 	# Turns and pedestrian routes may share one paved surface.
 	# Keep each route for the walking tour without stacking collision.
@@ -256,10 +262,7 @@ func make_road(e: Dictionary) -> void:
 		for p in e.paving:
 			polygon.append(Vector2(p[0],-p[1]))
 		if e.has("paving_panels"):
-			for panel in e.paving_panels:
-				var corners: Array = panel[1]
-				for j in range(1,corners.size()-1):
-					triangle(point(corners[0]),point(corners[j]),point(corners[j+1]),panel[0])
+			make_panels(e.paving_panels)
 		elif e.has("paving_center"):
 			var hub := point(e.paving_center)
 			for i in polygon.size():
@@ -465,7 +468,13 @@ func make_road(e: Dictionary) -> void:
 						# A local ramp may finish before the flat carriageway.
 						next_a.y = e.bank_levels[i-1][k]
 						next_b.y = e.bank_levels[i][k]
-					quad(near_bank,next_a,next_b,far_bank,colors[k])
+					# A turning curb may cross a section twice. Replace
+					# the strip as one patch including the vertical lip.
+					if k == 0 and e.has("first_bank") and i > e.first_bank.start and i <= e.first_bank.end:
+						if i == e.first_bank.end:
+							make_panels(e.first_bank.panels)
+					else:
+						quad(near_bank,next_a,next_b,far_bank,colors[k])
 					near_bank = next_a
 					far_bank = next_b
 				quad(near_bank,r,right,far_bank,colors[-1])

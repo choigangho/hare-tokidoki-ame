@@ -452,6 +452,37 @@ def bay439_banks(by):
     return {k:np.asarray(v) for k,v in curb.items()}
 
 
+def relief_groups(region,campus):
+    import csv
+    # Intersect the lower ray with its assumed level. Read the upper
+    # angle separately at that same range. No surveyed heights implied.
+    groups={'curb':[],'plaza':[]}
+    with Path(__file__).with_name(region+'_relief.csv').open(encoding='utf8') as f:
+        for row in csv.DictReader(f):
+            x,y,z,h,p,r=campus[region,row['view']]
+            h,p,r=np.radians([h,p,r])
+            right=np.array([np.cos(h),-np.sin(h),0])
+            fwd=np.array([np.sin(h)*np.cos(p),np.cos(h)*np.cos(p),np.sin(p)])
+            up=np.cross(right,fwd)
+            u=(int(row['x_px'])-320)/320
+            directions=[]
+            for key in ('upper_px','foot_px'):
+                v=(320-int(row[key]))/320
+                directions.append(fwd+right*(u*np.cos(r)-v*np.sin(r))
+                                  +up*(u*np.sin(r)+v*np.cos(r)))
+            top,bottom=directions
+            base=float(row['base_assumed_m'])
+            assert bottom[2]<top[2]<0
+            delta=bottom*((base-z)/bottom[2])
+            length=np.linalg.norm(delta[:2])
+            dz=z+top[2]*length/np.linalg.norm(top[:2])-base
+            assert np.allclose([x+delta[0],y+delta[1],dz],
+                               [float(row[k]) for k in ('east_est_m','north_est_m','rise_est_m')],
+                               rtol=0,atol=.00007)
+            groups[row['profile']].append(dz)
+    return groups
+
+
 def check_bay439(by,campus):
     import csv
     lines=bay439_banks(by)
@@ -477,32 +508,7 @@ def check_bay439(by,campus):
             assert abs(a.distance(b)-float(row['model_m_same_cut']))<.0003
             errors.append(abs(a.distance(b)-width))
     assert len(errors)==19 and np.median(errors)<.30
-    # Intersect the lower ray with its assumed level. Read the upper
-    # angle separately at that same range. No surveyed heights implied.
-    groups={'curb':[],'plaza':[]}
-    with Path(__file__).with_name('bus439_relief.csv').open(encoding='utf8') as f:
-        for row in csv.DictReader(f):
-            x,y,z,h,p,r=campus['bus439',row['view']]
-            h,p,r=np.radians([h,p,r])
-            right=np.array([np.cos(h),-np.sin(h),0])
-            fwd=np.array([np.sin(h)*np.cos(p),np.cos(h)*np.cos(p),np.sin(p)])
-            up=np.cross(right,fwd)
-            u=(int(row['x_px'])-320)/320
-            directions=[]
-            for key in ('upper_px','foot_px'):
-                v=(320-int(row[key]))/320
-                directions.append(fwd+right*(u*np.cos(r)-v*np.sin(r))
-                                  +up*(u*np.sin(r)+v*np.cos(r)))
-            top,bottom=directions
-            base=float(row['base_assumed_m'])
-            assert bottom[2]<top[2]<0
-            delta=bottom*((base-z)/bottom[2])
-            length=np.linalg.norm(delta[:2])
-            dz=z+top[2]*length/np.linalg.norm(top[:2])-base
-            assert np.allclose([x+delta[0],y+delta[1],dz],
-                               [float(row[k]) for k in ('east_est_m','north_est_m','rise_est_m')],
-                               rtol=0,atol=.00007)
-            groups[row['profile']].append(dz)
+    groups=relief_groups('bus439',campus)
     assert len(groups['curb'])==43 and .14<np.median(groups['curb'])<.20
     assert len(groups['plaza'])==23 and max(groups['plaza'])>1
     west,end=by['road52:0'],by['road52:1']
@@ -1285,6 +1291,124 @@ def check_shutter430(by,campus):
     assert snapped.geom_type=='Polygon' and not snapped.interiors
 
 
+def bend460_banks(by):
+    patch=by['road52:0']['first_bank']
+    a=by['station:crosswalk']['paving']
+    out={'gutter':patch['gutter'],'curb':patch['lip'],'turn':[patch['gutter'][-2],*by['station:crosswalk']['return_line'],*a[8:13],a[13],a[14]],
+         'sill':[by['N462:sill']['rows'][-1][j:j+2]+[by['N462:sill']['rows'][-1][2]] for j in (3,5)]}
+    out["wall"]=[r[3:5]+[pair[0]] for r,pair in zip(by["road52:0"]["rows"][93:130],
+                 by["road52:0"]["side_heights"][93:130],strict=True)]
+    return {k:np.asarray(v) for k,v in out.items()}
+
+
+def bend460_spans(campus):
+    """Cross the two visible traces in one panorama, including beyond the cut."""
+    import csv
+    traces=[]
+    for file,name in [('bend460.csv','bank'),('bend460_outer.csv','part')]:
+        with Path(__file__).with_name(file).open(encoding='utf8') as f:
+            for i,row in enumerate(csv.DictReader(f),1):
+                tag=row[name]
+                if tag not in ('gutter','turn','south','wall','curb'):continue
+                eye=campus['bend460',row['view']]
+                xyz=np.array([list(map(int,pt.split())) for pt in row['pixels'].split('|')])
+                u,v=(xyz/320-1).T
+                h,p,r=np.radians(eye[3:])
+                right=np.array([np.cos(h),-np.sin(h),0])
+                forward=np.array([np.sin(h)*np.cos(p),np.cos(h)*np.cos(p),np.sin(p)])
+                up=np.cross(right,forward)
+                rays=forward+np.outer(u*np.cos(r)+v*np.sin(r),right)+np.outer(u*np.sin(r)-v*np.cos(r),up)
+                # The two doorway corners give 3.03 to 3.07 m, the far
+                # corner about 2.92 m. The kerb falls later than the wall.
+                dz=np.array([0.,-.10,.10])[:,None]
+                level={'wall':3.035,'curb':3.065}.get(tag,2.85)
+                offsets=(level-eye[2]-dz)/rays[:,2]
+                if tag in ('wall','curb'):
+                    for _ in range(4):
+                        north=eye[1]+offsets*rays[:,1]
+                        if tag=='wall':
+                            base=np.interp(-north,[47.75,50.52,51.2,56.02],[3.031,3.07,2.936,2.918])
+                        else:
+                            base=np.interp(-north,[51.6,52.62,53.68],[3.085,3.044,3.001])
+                        offsets=(base-eye[2]-dz)/rays[:,2]
+                assert np.min(offsets)>0
+                traces.append((i,tag,row['view'][:4],eye[:2]+offsets[:,:,None]*rays[:,:2]))
+    for tag,origin,direction,stations in (
+        ('gutter',[120,-56],[.927,-.375],np.arange(-1.,4.,.5)),
+        ('wall',[0,-47],[0,-1],np.arange(.5,6.25,.5)),
+        ('turn',[127,-56.6],[.934,.357],np.arange(-1.,9.,.5))):
+        t=np.asarray(direction)/np.linalg.norm(direction)
+        rotation=np.column_stack((t,t[::-1]*[-1,1]))
+        for i,k,site,north in traces:
+            if k!=tag or tag=='wall' and site!='N451':continue
+            for j,b,other,south in traces:
+                if b!=('curb' if tag=='wall' else 'south') or site!=other:continue
+                left,right=[(line-origin)@rotation for line in (north,south)]
+                for s in stations:
+                    def transverse(track):
+                        z=[]
+                        for (x,y),(u,v) in zip(track,track[1:]):
+                            if min(x,u)<=s<max(x,u):
+                                z.append(y+(v-y)*(s-x)/(u-x))
+                        return z[0] if len(z)==1 else np.nan
+                    widths=[transverse(a)-transverse(b) for a,b in zip(left,right)]
+                    if np.isfinite(widths[0]):
+                        yield (site,tag,i,j,s,*[round(w,3) if np.isfinite(w) else '' for w in widths])
+
+
+def check_bend460(by,campus):
+    import csv
+    marks,errors=arcade_controls('bend460',campus)
+    assert len(marks)==21 and len(errors)==105 and np.median(errors)<2.5
+    assert all(len(sites)>1 for _,sites in marks.values())
+    check_banks('bend460.csv','bend460',bend460_banks(by),campus,210,3.2)
+    count=0
+    with Path(__file__).with_name('bend460_outer.csv').open(encoding='utf8') as f:
+        for row in csv.DictReader(f):
+            points=np.array([list(map(float,p.split())) for p in row['east_north_est_m'].split('|')])
+            samples=np.array([list(map(int,p.split())) for p in row['pixels'].split('|')])
+            u=campus['bend460',row['view']]
+            projected=photo_pixels(np.c_[points,np.full(len(points),float(row['assumed_m']))],
+                                   u[:3],*u[3:5],roll=u[5])
+            assert np.max(np.abs(projected-samples))<.005
+            count+=len(points)
+    assert count==133
+    with Path(__file__).with_name('bend460_spans.csv').open(encoding='utf8') as f:
+        spans=list(csv.reader(f))[1:]
+    assert spans==[list(map(str,row)) for row in bend460_spans(campus)]
+    assert len(spans)==283
+    lines=bend460_banks(by)
+    widths=[]
+    for _,part,_,_,station,width,*_ in spans:
+        if part!='wall':continue
+        y=-47.-float(station)
+        cut=sh.LineString([[115,y],[130,y]])
+        ends=[sh.LineString(lines[k][:,:2]).intersection(cut) for k in ('wall','curb')]
+        widths.append(abs(ends[0].distance(ends[1])-float(width)))
+    assert len(widths)==26 and np.median(widths)<.23 and max(widths)<.42
+    heights=relief_groups('bend460',campus)['curb']
+    assert len(heights)==19 and heights[0]>.19 and heights[-1]<.03
+    street=by['road52:0']
+    patch=street['first_bank']
+    assert .2<max(p[2]-q[2] for p,q in zip(patch['lip'],patch['gutter'],strict=True))<.23
+    form=[]
+    for i in range(patch['start'],patch['end']+1):
+        a,b=np.asarray(street['rows'][i][3:7]).reshape(2,2)
+        form.append((a,a+(b-a)*street['bank_cuts'][i][0]))
+    form=np.array(form)
+    for loop,panels in [(np.vstack((form[:,0],form[::-1,1])),patch['panels']),
+                        (by['station:crosswalk']['paving'],by['station:crosswalk']['paving_panels'])]:
+        expected=sh.Polygon(np.asarray(loop)[:,:2])
+        surfaces=[sh.Polygon(np.asarray(tri)[:,:2]) for shade,tri in panels if shade!=.35]
+        assert expected.symmetric_difference(sh.union_all(surfaces)).area<1e-6
+        assert abs(expected.area-sum(s.area for s in surfaces))<1e-6
+    s=by['N462:sill']
+    stair=by['N462:wood']
+    assert s['steps']==1 and stair['steps']==2
+    assert np.allclose(np.diff([r[2] for r in stair['rows'][1:4]]),[.112,.147])
+    assert .29<s['rows'][2][2]-s['rows'][1][2]<.30
+
+
 def station455_banks(by):
     out={key:[] for key in ('north','south')}
     for k in ('w123167252-1','N455:front','N455:slot','N458:front'):
@@ -1296,7 +1420,7 @@ def station455_banks(by):
     arm=by['w123167252-1']
     out['north'][:0]=[r[5:7]+[z[1]] for r,z in
                       zip(by['F345:corner']['rows'][1:],by['F345:corner']['side_heights'][1:],strict=True)]
-    out['north'].append(by['station:crosswalk']['paving'][10])
+    out['north'].append(by['station:crosswalk']['paving'][13])
     out['garage']=[row[5:7]+[z[1]] for row,z in
                    zip(arm['rows'][7:14],arm['side_heights'][7:14],strict=True)]
     for name,i in (('hall_w',3),('hall_e',5)):
@@ -2041,6 +2165,9 @@ def check_photo_steps(by):
     check_fork355(by,campus)
     check_shutter430(by,campus)
     check_station455(by,campus)
+    check_bend460(by,campus)
+    assert {(k,i) for k,i,v,n,*_ in status if k.startswith('N462:') and n}=={
+        ('N462:sill',2),('N462:wood',2),('N462:wood',3)}
     assert {i for k,i in ids if k=='N455:stairs'}==set(range(3,22))
     assert {i for k,i in ids if k=='N458:tiles'}=={2,3}
     assert {i for k,i,v,n,*_ in status if k=='N455:stairs' and n}==set(range(3,12))
@@ -2133,7 +2260,8 @@ def check_photo_steps(by):
             for j,field in ((3,'next_left_m'),(5,'next_right_m')):
                 close(field,np.linalg.norm(r[i+1,j:j+2]-r[i,j:j+2]))
             close('rise_to_next_m',abs(top[i+1]-top[i]))
-        region={'N455:stairs':'station455','N458:tiles':'station455',
+        region={'N462:sill':'bend460','N462:wood':'bend460',
+                'N455:stairs':'station455','N458:tiles':'station455',
                 'N430:steps':'shutter430','F345:tile':'fork355','F338:entry':'inn338','N402:tiles':'front402','N402:sill':'front402',
                 'N327:steps':'porch327','bridge-s':'arc280','school-pass':'pass','gym-steps':'gym-steps','gate':'gate','N110:door':'school-road',
                 'school-stair':'school-stair','court-s':'school-stair',
@@ -2209,6 +2337,7 @@ def check_photo_steps(by):
                 if key=='bridge-s':limit=6
                 if key=='N327:steps':limit=4 if o in observations else 6
                 if key=='N402:tiles':limit=3 if o in observations else 6
+                if region=='bend460':limit=2 if o in observations else 4
                 if region=='station455':limit=4 if o in observations else 8
                 if key=='N430:steps':limit=3 if o in observations else 5
                 if key=='F338:entry':limit=4 if o in observations else 6
@@ -5993,12 +6122,23 @@ def check(d):
     crossing=by_id['station:crosswalk']
     apron=sh.Polygon(np.array(crossing['paving'])[:,:2])
     east_arm=by_id['N458:front']
-    assert crossing['nodes']==[turn['nodes'][1],east_arm['nodes'][1]]
+    through,plate,exit_lane=(by_id[k] for k in ('N460:through','N462:plate','N462:exit'))
+    assert crossing['nodes'][0]==turn['nodes'][1]
+    for arm,other,k in ((crossing,through,'N460:turn'),(through,plate,'N462:sill'),(plate,exit_lane,'N462:wood')):
+        assert arm['rows'][-1]==other['rows'][0]
+        assert arm['nodes'][1]==other['nodes'][0] and arm['nodes'][1] in by_id[k]['nodes']
+    assert exit_lane['nodes'][1]==east_arm['nodes'][1]
+    assert by_id['N460:turn']['nodes'][0]==by_id['w533075207-0']['nodes'][0]
     approaches=sh.union_all([*bands(incoming)[1:],*bands(east_arm)])
     assert apron.is_valid and apron.intersection(approaches).area<1e-6
     joined=apron.union(approaches)
     assert joined.geom_type=='Polygon' and not joined.interiors
-    assert joined.covers(sh.union_all(bands(crossing)))
+    for guide in (crossing,through,plate,exit_lane,by_id['N460:turn']):
+        assert joined.covers(sh.union_all(bands(guide)))
+    treads=[*bands(by_id['N462:sill'])[1:],*bands(by_id['N462:wood'])[1:]]
+    total=sh.union_all([joined,*treads])
+    assert total.geom_type=='Polygon' and not total.interiors
+    assert abs(total.area-joined.area-sum(p.area for p in treads))<1e-6
     assert sh.union_all(bands(by_id['road64'])[1:]).covers(sh.LineString(
         [(215,-55.75),(222.7,-51.6),(227.3,-43.9),(232,-36.1)]))
     check_fixed_lane(by_id)
