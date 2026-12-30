@@ -45,14 +45,17 @@ def fit(g,nodes):
     cap(nodes,south,ring,3,rows)
     set_rows(south,south['rows'],src)
     south['kind']='계단'
-    rows=north['rows'][:19]
-    rows[1]=s([308.70,223.26],[307.96,221.92],22.62)
-    # N046 south exit curves around the inside corner of the stone base.
-    rows[2:5]=[s([308.81,222.86],[307.83,221.57],22.61),
-               s([308.89,222.39],[307.56,221.12],22.60),
-               s([308.93,221.91],[307.30,220.82],22.61),
-               s([308.94,221.36],[307.04,220.54],22.62),
-               s([308.90,220.81],[306.82,220.15],22.64)]
+    # The N040/N046 paving traces already turn past the foot of
+    # the stairs. Keep their two channel edges up to the old flight.
+    rows=[r for r in north['rows'] if r[1]>213.50]
+    # N046: the narrow drain strip veers away from the tile at
+    # the end of the awning. Do not snap back to the old wall cut.
+    rows[11:17]=[s([309.48,218.09],[308.33,217.71],22.67),
+                 s([309.57,217.60],[308.40,217.23],22.69),
+                 s([309.63,217.17],[308.39,216.78],22.72),
+                 s([309.68,216.75],[308.32,216.38],22.74),
+                 s([309.73,216.35],[308.16,215.95],22.76),
+                 s([309.77,215.95],[308.02,215.48],22.77)]
     from locked import constants
     h=constants('gate_lane',{'SOUTH_N','SOUTH_Y'})
     for r in rows[8:]:

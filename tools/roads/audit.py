@@ -485,6 +485,25 @@ def check_field_stones(camera):
         last=ends
 
 
+def door_banks(by):
+    through=np.vstack([by['LN055:1']['rows'][:35][::-1],
+                       by['LN055:0']['rows'][1:-1][::-1]])
+    south=np.array(by['LN054']['rows'][1:19])
+    east=np.array(by['LN056']['rows'][1:])
+    yard=np.array(by['yard-apron']['rows'][1:-1])
+    def with_gap(a,b):
+        return np.vstack([a,np.full(3,np.nan),b])
+    # The lane edges switch hands on the far side of the crossroads.
+    # Leave the opening clear rather than projecting a chord across it.
+    rim=np.array(by['door-foot']['junction'])
+    # Exposed edge at the shop corner, up to the eastern opening.
+    return dict(nw=with_gap(through[:,[3,4,2]],south[:,[5,6,2]]),
+                ne=with_gap(through[:,[5,6,2]],south[:,[3,4,2]]),
+                sw=south[:,[5,6,2]],se=np.vstack(([*rim[3],south[0,2]],south[:,[3,4,2]])),
+                en=east[:,[3,4,2]],es=east[:,[5,6,2]],
+                yn=yard[:,[3,4,2]],ys=yard[:,[5,6,2]])
+
+
 def mirror_banks(by):
     north=np.asarray(by['LN055:1']['rows'][:-1])
     south=np.asarray(by['LN055:0']['rows'][1:-1])
@@ -861,8 +880,6 @@ def check_photo_steps(by):
            'N197_h000_p-25':((77.58,120.40,45.90),23,-25,11),
            'N114_h135_p-25':((102.16,170.30,64.88),270.93,-25.60,13),
            'N112_h180_p-25':((109.76,172.54,62.09),281.60,-25,10),
-           'N046_h225_p+00':((307.02766,224.69187,24.44698),198.2296,-.0448,8),
-           'N046_h270_p+00':((307.02766,224.69187,24.44698),243.227,-.607,9),
            'N290_h000_p+00':((268.6375,74.4377,4.8487),1.3691,0,6),
            'N216_h000_p-25':((158.11,106.05,24.19),.85,-25,7),
            'N216_h270_p-25':((158.11,106.05,24.19),270.85,-25,8),
@@ -881,6 +898,16 @@ def check_photo_steps(by):
     check_banks('garden47.csv','garden47',garden_banks(by),campus,189,4)
     assert {i for k,i in ids if k=='LN090-high'}=={50,51,52}
     check_field_stones(campus)
+    door=np.asarray(by['east-door']['rows'])
+    high=door[1:4][:,[3,4,2]]
+    high[:,2]=door[:3,2]
+    v=campus['door49','N049_h270_p-25']
+    ends=photo_pixels(high,v[:3],*v[3:5],roll=v[5])
+    assert np.max(abs(ends-[[376,244],[383,277],[392,310]]))<7,ends
+    lane=np.array(by['LN056']['rows'][1:-1])
+    width=np.linalg.norm(lane[:,3:5]-lane[:,5:7],axis=1)
+    assert .99<min(width) and max(width[:50])<1.4 and np.max(abs(np.diff(width)))<.36
+    check_banks('door49.csv','door49',door_banks(by),campus,150,6)
     check_banks('mirror36.csv','mirror36',mirror_banks(by),campus,127,4)
     assert {i for k,i in ids if k=='LN004'}==set(range(36,43))
     check_banks('tile31.csv','tile31',tile31_banks(by),campus,289,6)
@@ -933,6 +960,10 @@ def check_photo_steps(by):
         banks[side]=np.array(seg)
     check_banks('lookout_banks.csv','apron36',banks,campus,182,5)
     secondary={(o['edge'],o['view'],int(o['row'])) for o in supplements}
+    assert {i for k,i in ids if k=='east-door'}==set(range(1,15))
+    for h in (225,270):
+        assert all(('east-door',f'N049_h{h}_p-25',i) in secondary for i in range(1,7))
+    assert {i for k,v,i in secondary if k=='east-door' and 'h180' in v}==set(range(1,11))-{2}
     assert {i for k,i in ids if k=='w751921465'}==set(range(15,26))
     assert all(('w751921465','N432_h225_p-25',i) in secondary for i in range(15,26))
     # The panorama obscures the middle of certain lips. Never draw a
@@ -1012,7 +1043,7 @@ def check_photo_steps(by):
                 'side0':'look112','stone-ridge':'ridge38','LN058':'fork58',
                 'LN128:rise':'crest3','LN128:court':'crest3',
                 'tile31:east':'tile31','tile31:west':'tile31','tile31:door':'tile31','tile31:end':'tile31',
-                'LN004':'mirror36','LN090-high':'garden47','LN057':'fork25','park:exit-east':'park67','park:stone':'park45','park:gate':'park4','LN098':'park4','LN029':'park4','park:rise':'park5',
+                'east-door':'door49','LN004':'mirror36','LN090-high':'garden47','LN057':'fork25','park:exit-east':'park67','park:stone':'park45','park:gate':'park4','LN098':'park4','LN029':'park4','park:rise':'park5',
                 'LN117':'cover8','LN145':'pier145','shade-wood':'shade275','w751921465':'platform432','vine-high':'vine65','vine-low':'vine65',
                 'R41':'yard-step','R41b':'yard-b',
                 'LN039':'grove179','LN059':'mesh59','railpass:n':'bore','railpass:s':'bore',
@@ -1050,6 +1081,9 @@ def check_photo_steps(by):
                     projected=320+(projected-320)/np.tan(np.radians(20))
                 err=sh.distance(sh.points(p),sh.LineString(projected))
                 limit=14 if key=='school-pass' else 11
+                if region=='door49' and o in observations:
+                    limit=8 if '225' in o['view'] else 9
+                    assert np.median(err)<4,(key,i,name,err)
                 if region=='crest3':limit=6
                 if region=='park5':limit=7
                 if region=='fork25':limit=6
@@ -1135,7 +1169,7 @@ def check_photo_steps(by):
                   'N288_h315_p+00':.32495,'N288_h045_p-25':.14898,'N288_h090_p-25':-.14752,
                   'N291_h315_p-25':-1.42254,'N292_h315_p-25':.02935,'N288_h315_p-25':.35893,
                   'N281_h180_p-25':2.0547,'N240_h270_p-25':-1.97014, 'N249_h045_p-25':3.15552,
-                  'N249_h000_p-25':.37367,'N046_h225_p+00':-.81359,'N046_h270_p+00':-.54365}.get(o['view'],0)
+                  'N249_h000_p-25':.37367}.get(o['view'],0)
             if edge.get('nose_cuts',{}).get(str(i)):
                 trace=lip_points(edge,i)
                 heights=np.full(len(trace),z)
@@ -1176,10 +1210,6 @@ def check_photo_steps(by):
                 assert max(abs(error))<limit,(key,i,name,error)
                 continue
             error=p[:,1]-(b+(p[:,0]-a)*(d-b)/(c-a))
-            if key=='east-door':
-                # Some feet disappear behind the previous lip near the
-                # middle rail. Check the full trace as well as its median.
-                assert np.median(abs(error))<4,(key,i,name,error)
             assert max(abs(error))<tolerance,(key,i,name,error)
 
 
@@ -4769,13 +4799,9 @@ def check(d):
     assert by_id['LN126']['steps']==0 and by_id['east-door']['steps']==14
     door=np.array(by_id['east-door']['rows'])
     span=np.linalg.norm(door[:,3:5]-door[:,5:7],axis=1)
-    assert 3.3<span[1:-1].min()<3.4 and 3.45<span[1]<3.55 and 3.5<span[-2]<3.6
+    assert 3.29<span[1:-1].min()<3.32 and 3.58<span[1]<3.62 and 3.5<span[-2]<3.6
     distance=np.linalg.norm(np.diff(door[14:0:-1,:2],axis=0),axis=1)
-    assert .28<distance[3]<.31 and .50<distance[10]<.53
-    high=door[1:4][:,[3,4,2]]
-    high[:,2]=door[:3,2]
-    ends=photo_pixels(high,(304.34762,221.4488,25.87918),238.4358,-24.924,roll=2.35751)
-    assert np.max(abs(ends-[[376,244],[383,277],[392,310]]))<14,ends
+    assert .27<distance[3]<.29 and .51<distance[10]<.54
     assert all(e['steps']==0 for e in roads if e['id'].startswith('LN055:'))
     assert by_id['LN128']['steps']==0 and by_id['LN128:upper']['steps']==0
     upper=by_id['LN128:upper']

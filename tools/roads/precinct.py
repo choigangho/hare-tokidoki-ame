@@ -219,14 +219,16 @@ def paving(g,by,west):
 
     # The incoming and outgoing alignments miss one another by about
     # two metres. Keep the B2110 corner clear on the south side.
-    door=by['east-door']['rows'][0]
+    door=section((298.79,222.894),(300.20,219.681),25.25)
+    by['east-door']['nodes'][0]=node(door)
+    by['east-door']['rows'][0]=door
     upper=by['w680495615-0']['rows'][0]
     for key in ('yard-apron','w680495614-0'):
         g.edges.remove(by[key])
-    fork((296.88,218.08,25.245),
+    fork((296.50,218.67,25.245),
          [(296.18,216.46),(295.91,217.76),(296.01,218.20),
-          (295.00,219.00),(295.77,220.04),(296.82,219.80),
-          (298.56,219.72),(298.84,218.46),(297.94,218.11),(298.04,216.83)],[
+          (294.94,219.05),(295.56,220.40),(295.79,220.50),
+          (295.99,220.58),(296.59,219.35),(297.47,218.25),(298.04,216.83)],[
         (0,'paving-offset',[reverse(turn)]),
         (3,'w680495614-0',[
             section((293.84,219.38),(294.33,220.61),25.29),
@@ -240,8 +242,11 @@ def paving(g,by,west):
             section((297.22,224.98),(297.54,223.65),25.39),
             upper[:]]),
         (6,'yard-apron',[
-            section((299.68,219.69),(299.81,218.37),25.23),
-            section((300.83,219.70),(300.94,218.38),25.235),
+            section((296.78,220.94),(297.31,219.68),25.245),
+            section((297.46,221.19),(297.99,219.96),25.247),
+            section((298.12,221.46),(298.65,220.22),25.251),
+            section((298.68,221.69),(299.29,220.48),25.254),
+            section((298.94,221.81),(299.57,220.60),25.251),
             door[:]])])
 
 
@@ -251,42 +256,34 @@ def door_landing(g,by):
     # skirts the last steps, not underneath them.
     stair=by['east-door']
     z=stair['rows'][-1][2]
-    # Two N046 views resolve fourteen lips. Use the yard and lane levels
-    # as anchors, not the apparent rise of the adjacent retaining wall.
-    top=stair['rows'][0]
-    def slab(a,left,right,h,step=0):
-        c=np.array(top[:2])+a*np.array([.743,.669])
-        n=np.array([-.669,.743])
-        return section(c+left*n,c-right*n,h,step,c)
-    head=slab(0,1.95,1.86,top[2])
-    next(e for e in g.edges if e['id']=='yard-apron')['rows'][-1]=head.copy()
-    rows=[head]
-    # N046 and N049: the lower five courses widen by the drain.
-    # Store the two ends separately in descending order. The foot of
-    # each vertical stone sets the elevation of the next tread.
+    # Keep the two ends of every stone independent. N046 looks uphill,
+    # N049 resolves the side returns. Orient the flight with the N040
+    # drain and the three alleys at its foot, not the old centre line.
+    rows=[stair['rows'][0]]
     for lx,ly,rx,ry,height in [
-        (301.330,220.324, 303.956,218.024, 25.060),
-        (301.627,220.491, 304.226,218.214, 24.883),
-        (301.916,220.749, 304.553,218.439, 24.700),
-        (302.285,221.111, 304.849,218.866, 24.517),
-        (302.545,221.350, 305.131,219.085, 24.345),
-        (302.834,221.630, 305.400,219.383, 24.166),
-        (303.108,221.876, 305.640,219.658, 24.014),
-        (303.358,222.110, 305.871,219.910, 23.837),
-        (303.617,222.379, 306.179,220.136, 23.653),
-        (303.899,222.638, 306.423,220.427, 23.468),
-        (304.095,222.856, 306.663,220.607, 23.273),
-        (304.392,223.085, 306.979,220.819, 23.066),
-        (304.640,223.334, 307.291,221.012, 22.853),
-        (304.926,223.588, 307.582,221.262, 22.620),
+        (299.031,222.993,300.494,219.709,25.072),
+        (299.365,223.040,300.750,219.906,24.891),
+        (299.779,223.149,301.088,220.007,24.709),
+        (300.257,223.318,301.581,220.256,24.526),
+        (300.587,223.450,301.957,220.357,24.352),
+        (301.000,223.602,302.294,220.496,24.173),
+        (301.361,223.715,302.667,220.657,24.024),
+        (301.703,223.836,303.010,220.806,23.845),
+        (301.996,223.945,303.389,220.886,23.662),
+        (302.374,224.064,303.729,221.038,23.474),
+        (302.646,224.182,303.996,221.055,23.278),
+        (302.999,224.266,304.383,221.116,23.071),
+        (303.333,224.385,304.748,221.159,22.863),
+        (303.691,224.500,305.137,221.279,22.620),
     ]:
         rows.append(section((lx,ly),(rx,ry),height,1))
-    foot=slab(5.45,1.87,1.72,z)
-    stair.update(rows=rows+[foot],steps=14,source='field: N046 + N049 h225/h270 14 noses / shrine_yard anchors, scale estimated')
+    foot=section((303.981,224.581),(305.437,221.41),z)
+    stair.update(rows=rows+[foot],steps=14,
+                 source='field: N046 + N049 14 faces, N040 tile edges, N050 gate / scale estimated')
     stair['nodes'][1]=g.node(foot[:2],z)[0]
-    ring=[[305.65,224.60],[307.94,225.05],[308.26,225.29],[308.65,223.97],
-          [308.70,223.26],[307.96,221.92],[307.75,221.67],[305.47,224.29]]
-    origin=np.array([307.29,224.02])
+    ring=[[305.45,225.32],[307.08,225.72],[307.68,225.36],[307.63,224.23],
+          [307.61,224.00],[306.40,223.57],[305.87,221.76],[304.61,224.90]]
+    origin=np.array([306.18,224.49])
     joint=g.node(origin,z)[0]
     def outlet(e,i,tail):
         a,b=np.array(ring[i:i+2])
@@ -300,17 +297,44 @@ def door_landing(g,by):
     outlet(link,6,[foot[:3]+foot[5:7]+foot[3:5]+[0,1]])
     g.edges.append(link)
     north=by['LN055:1']['rows'][0]
-    outlet(by['LN055:0'],0,[section((305.38,225.54),(307.64,225.99),22.58),
-                              section((305.10,226.24),(307.08,226.77),22.564),north.copy()])
+    # The western drain stays outside the tile as it turns to N040.
+    north[3:5]=[304.994,226.849]
+    outlet(by['LN055:0'],0,[section((305.31,225.93),(306.88,226.39),22.60),
+                              section((305.143,226.41),(306.73,226.92),22.59),north.copy()])
     east=by['LN056']
-    outlet(east,2,[section((308.79,225.58),(309.18,224.25),22.51),
-                   section((309.30,225.89),(309.69,224.51),22.38)
+    outlet(east,2,[section((308.25,225.49),(308.32,224.47),22.55),
+                   section((308.81,225.67),(308.94,224.57),22.46),
+                   section((309.36,225.86),(309.49,224.62),22.383)
                    ]+[r for r in east['rows'] if r[0]>309.7])
+    # N046 h090, wall foot and opposite gutter. The camera sees
+    # straight past the old GSI flare at x=313. Track each side
+    # separately, returning to the map at the obscured far end.
+    from scipy.interpolate import PchipInterpolator
+    for i,controls in [
+        (3,[(308.81,225.67),(309.36,225.84),(309.94,225.93),
+            (311.90,226.52),(315.31,227.62),(319.33,228.90),
+            (324.05,230.42),(329.08,231.99),(329.85,232.37),
+            (330.49,232.72),(331.30,233.17)]),
+        (5,[(308.94,224.57),(309.49,224.63),(311.30,225.02),
+            (313.58,225.63),(316.35,226.56),(321.80,228.40),
+            (327.00,230.14),(329.70,230.85),
+            (330.49,230.99),(331.50,231.08),(332.48,231.39)])]:
+        fx=PchipInterpolator(*np.array(controls).T)
+        for r in east['rows'][4:-1]:
+            x=r[i]
+            if x<=controls[-1][0]:
+                r[i+1]=round(float(fx(x)),3)
+    for r in east['rows'][4:-1]:
+        r[:2]=np.round((np.array(r[3:5])+r[5:7])/2,3).tolist()
+    east['source']='field: N046 h090 pavement edges / GSI 2221 at blind east end, grade estimated'
     south=by['LN054']
-    outlet(south,4,[section((308.87,222.66),(307.32,221.77),22.60),
-                    section((308.93,221.96),(306.57,220.95),22.61),
-                    section((308.91,221.13),(306.72,220.18),22.63),
-                    section((308.81,220.22),(306.78,219.42),22.67),
-                    section((308.75,219.14),(306.90,218.52),22.69)
-                    ]+[r[:2]+[round(np.interp(r[1],[216,218.83],[r[2],22.69]),3)]+r[3:]
-                       for r in south['rows'] if r[1]<218.35])
+    outlet(south,4,[section((307.85,223.34),(306.63,222.94),22.61),
+                    section((308.07,222.61),(306.88,222.23),22.60),
+                    section((308.25,222.10),(307.07,221.75),22.61),
+                    section((308.40,221.57),(307.29,221.21),22.62),
+                    section((308.59,221.06),(307.53,220.72),22.64),
+                    section((308.79,220.52),(307.73,220.20),22.65),
+                    section((309.01,219.88),(307.96,219.57),22.65),
+                    section((309.19,219.26),(308.12,218.91),22.66),
+                    section((309.36,218.57),(308.24,218.13),22.67)
+                    ]+[r for r in south['rows'] if r[1]<217.93])
