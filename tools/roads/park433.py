@@ -107,7 +107,13 @@ def fit(edges,nodes,houses):
             cuts.extend(street['bank_cuts'][i])
         else:
             right=fraction(3)
-            right_z=round(z+lift(sb,'park'),5) if i>12 else round(z+np.interp(i,[1,3,6,12],[0,.085,.155,.16]),5)
+            height=lift(sb,'park')
+            if i<=12:
+                height=np.interp(i,[1,3,6,12],[0,.085,.155,.16])
+            elif i<20:
+                # The raised footway continues past the stairs on the lawn.
+                height=max(.157,height)
+            right_z=round(z+height,5)
             drain=np.interp(sb,[-8.7,1.,10.,16.,20.,24.,26.5],[.339,.357,.386,.408,.414,.363,.321])
             cuts.extend([right-drain/length,right,right+.032/length])
         levels.extend([z,z,right_z])

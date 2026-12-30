@@ -1337,6 +1337,67 @@ def park433_spans(banks,campus):
             yield (keys[0],*row)
 
 
+def check_lawn391(by,campus,observations):
+    import csv
+    marks,errors=arcade_controls('lawn391',campus)
+    assert len(marks)==32 and len(errors)==148 and np.median(errors)<1.7 and max(errors)<11.2
+    east,west,bank=(by['N391:'+key] for key in ('east','west','bank'))
+    assert east['nodes'][0]==by['w465893695-0:park']['nodes'][1]
+    assert bank['nodes']==[east['nodes'][1],west['nodes'][1]]
+    assert sum(west['nodes'][0] in e['nodes'] for e in by.values())==1
+    fill=[sh.Polygon(p) for _,p in bank['paving_panels']]
+    pieces=fill+list(bands(east))[1:]+list(bands(west))
+    outline=sh.Polygon(bank['paving'])
+    assert outline.symmetric_difference(sh.union_all(pieces)).area<1e-6
+    assert abs(outline.area-sum(p.area for p in pieces))<1e-6
+    assert outline.covers(sh.union_all(bands(bank)))
+    # Each endpoint observed independently from two different stations.
+    ends={}
+    for obs in observations:
+        if obs['edge'] in (east['id'],west['id']):
+            k=(obs['edge'],int(obs['row']),obs['view'])
+            ends.setdefault(k,[]).extend([list(map(int,p.split())) for p in obs['upper_px'].split('|')])
+    with Path(__file__).with_name('lawn391_pairs.csv').open(encoding='utf8') as f:
+        pairs=list(csv.DictReader(f))
+    fitted={}
+    for row in pairs:
+        key,i,side=row['edge'],int(row['row']),'LR'.index(row['end'])
+        eyes=[]
+        directions=[]
+        assert row['view1'][:4]!=row['view2'][:4]
+        for n in ('1','2'):
+            stem=row['view'+n]
+            u,v=[int(row[k+n]) for k in 'uv']
+            assert [u,v]==ends[key,i,stem][-side]
+            pose=campus['lawn391',stem]
+            eyes.append(np.asarray(pose[:3]))
+            a,b,c=np.radians(pose[3:])
+            right=np.array([np.cos(a),-np.sin(a),0.])
+            front=np.array([np.sin(a)*np.cos(b),np.cos(a)*np.cos(b),np.sin(b)])
+            up=np.cross(right,front)
+            vec=front+(u/320-1)*(np.cos(c)*right+np.sin(c)*up)
+            vec+=(1-v/320)*(np.cos(c)*up-np.sin(c)*right)
+            directions.append(vec/np.linalg.norm(vec))
+        s,t=directions
+        dist=np.linalg.lstsq(np.stack([s,-t],axis=1),eyes[1]-eyes[0],rcond=None)[0]
+        assert min(dist)>0
+        p,q=eyes[0]+dist[0]*s,eyes[1]+dist[1]*t
+        gap=np.linalg.norm(p-q)
+        angle=np.degrees(np.arccos(s@t))
+        point=(p+q)*.5
+        assert gap<.108 and 34<angle<51
+        assert np.allclose([*point,gap,angle],[float(row[k]) for k in
+                           ('east_m','north_m','z_m','gap_m','angle_deg')],atol=2e-6,rtol=0)
+        assert (key,i,side) not in fitted
+        fitted[key,i,side]=point
+    assert len(fitted)==24
+    for edge in (east,west):
+        for i,r in enumerate(edge['rows']):
+            if not r[7]:continue
+            l,h=(fitted[edge['id'],i,j] for j in (0,1))
+            assert np.allclose([*l[:2],*h[:2],(l[2]+h[2])/2],r[3:7]+[r[2]],atol=.000501,rtol=0)
+
+
 def check_park433(by,campus):
     import csv
     lines=park433_banks(by)
@@ -2257,6 +2318,7 @@ def check_photo_steps(by):
     check_station455(by,campus)
     check_bend460(by,campus)
     check_park433(by,campus)
+    check_lawn391(by,campus,observations+supplements)
     assert {(k,i) for k,i,v,n,*_ in status if k.startswith('N462:') and n}=={
         ('N462:sill',2),('N462:wood',2),('N462:wood',3)}
     assert {i for k,i in ids if k=='N455:stairs'}==set(range(3,22))
@@ -2352,6 +2414,7 @@ def check_photo_steps(by):
                 close(field,np.linalg.norm(r[i+1,j:j+2]-r[i,j:j+2]))
             close('rise_to_next_m',abs(top[i+1]-top[i]))
         region={'N462:sill':'bend460','N462:wood':'bend460',
+                'N391:east':'lawn391','N391:west':'lawn391',
                 'N455:stairs':'station455','N458:tiles':'station455',
                 'N430:steps':'shutter430','F345:tile':'fork355','F338:entry':'inn338','N402:tiles':'front402','N402:sill':'front402',
                 'N327:steps':'porch327','bridge-s':'arc280','school-pass':'pass','gym-steps':'gym-steps','gate':'gate','N110:door':'school-road',
@@ -2429,6 +2492,7 @@ def check_photo_steps(by):
                 if key=='N327:steps':limit=4 if o in observations else 6
                 if key=='N402:tiles':limit=3 if o in observations else 6
                 if region=='bend460':limit=2 if o in observations else 4
+                if region=='lawn391':limit=3 if o in observations else 7
                 if region=='station455':limit=4 if o in observations else 8
                 if key=='N430:steps':limit=3 if o in observations else 5
                 if key=='F338:entry':limit=4 if o in observations else 6
@@ -4010,7 +4074,8 @@ def check_arcade_walk(by):
     assert area.geom_type=='Polygon' and not area.interiors
     assert abs(sum(sh.area(panels))-area.area)<1e-6
     for a,b in [('w533075207-0','w533075210-0'),('w533075210-0','w533075210-1:0'),
-                ('w465893695-0:0','w465893695-0:1'),('w465893695-0:1','w558519991-0'),
+                ('w465893695-0:0','w465893695-0:park'),
+                ('w465893695-0:park','w465893695-0:1'),('w465893695-0:1','w558519991-0'),
                 ('w558519991-0','park:exit')]:
         assert by[a]['rows'][-1][:3]==by[b]['rows'][0][:3]
     assert by['w558519991-0']['rows'][-1]==by['park:exit']['rows'][0]
@@ -6198,7 +6263,7 @@ def check(d):
         assert surface.buffer(.001).covers(sh.union_all(bands(by_id[k]))),k
     for e in roads:
         if 'on_paving' in e:
-            assert e['on_paving'] in (head,'station:crosswalk','station:plaza','join97','osm_160609401.0:1','join108','osm_485587686.0:1','osm_62102346.0:12','osm_62102346.0:15','osm_887936498.0:1','osm_389515938.0:0','tile-s','shade-apron','road71','road75:2','road70','road69:2','road50','road57:0','station-fork','w389515937-0:1','w887936479-0','road93','rail10:cross','osm_1384191899.0:0','osm_1151227571.0:0','osm_123167178.0:7','osm_1151227576.0:1')
+            assert e['on_paving'] in (head,'N391:bank','station:crosswalk','station:plaza','join97','osm_160609401.0:1','join108','osm_485587686.0:1','osm_62102346.0:12','osm_62102346.0:15','osm_887936498.0:1','osm_389515938.0:0','tile-s','shade-apron','road71','road75:2','road70','road69:2','road50','road57:0','station-fork','w389515937-0:1','w887936479-0','road93','rail10:cross','osm_1384191899.0:0','osm_1151227571.0:0','osm_123167178.0:7','osm_1151227576.0:1')
     incoming,outgoing,turn=(by_id[k] for k in ('road52:0','road52:1','w123167252-0'))
     assert incoming['rows'][-1][:7]==outgoing['rows'][0][:7]
     surface=sh.union_all([*bands(incoming),*bands(outgoing)])

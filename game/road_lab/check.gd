@@ -403,7 +403,8 @@ func run() -> void:
 			["osm_1151227577.0:1","osm_123166756.0:1","osm_1151224315.0:0","-osm_1151227576.0:0"],
 			["w533075207-0","w533075210-0","w533075210-1:0","w533075210-1:1"],
 			["-w533075207-0","N460:turn","N460:through","N462:plate","N462:exit","-N458:front"],
-			["w465893695-0:0","w465893695-0:1","w558519991-0","park:exit"],
+			["w465893695-0:0","w465893695-0:park","w465893695-0:1","w558519991-0","park:exit"],
+			["N391:east","N391:bank","-N391:west"],
 			["-w465893695-0:0","join37","road57:1","road57:2"],["w533075207-0","road53:doors","road53:2"],["w533075210-0","-road51:0","road59"]]:
 		for side in [.15,.85]:
 			var kerb := PackedVector3Array()
@@ -411,7 +412,11 @@ func run() -> void:
 				var reverse_route: bool = name.begins_with("-")
 				var segment: Dictionary = by_id[name.trim_prefix("-")]
 				for idx in segment.rows.size():
-					var pt := bank_point(segment,-1-idx if reverse_route else idx,1.0-side if reverse_route else side)
+					var row: int = segment.rows.size()-1-idx if reverse_route else idx
+					var offset: float = 1.0-side if reverse_route else side
+					var pt := bank_point(segment,row,offset)
+					if segment.rows[row][7]:
+						pt = tread_point(segment,row,offset)
 					if kerb.is_empty() or pt.distance_to(kerb[-1])>.001:
 						kerb.append(pt)
 			for direction in 2:

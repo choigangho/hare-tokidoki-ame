@@ -688,6 +688,8 @@ class Graph:
             south432.fit(self.edges,nodes,by)
         import bend460
         bend460.fit(self.edges,nodes,houses)
+        import lawn391
+        lawn391.fit(self.edges,nodes)
         for e in self.edges:
             key=e['id']
             if key=='LN073:0':
