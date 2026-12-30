@@ -7,11 +7,79 @@ from field import section,replace
 from arcade_end import reverse
 
 
+def ridge_flight(hill,toe):
+    # K0 at the apron, K1-17 before the turn, K18-35 around it.
+    # Outer endpoints, elevation, exposed face and ramp width fraction.
+    # The divider and the drain at the pavement edge are different lines.
+    cuts=[
+        (73.938, 234.034, 77.229, 234.027, 93.856, 0.085, 0.3419),
+        (73.777, 234.936, 76.657, 236.134, 94.129, 0.112, 0.3991),
+        (73.614, 235.302, 76.342, 236.785, 94.393, 0.068, 0.4179),
+        (73.085, 236.115, 75.709, 237.592, 94.652, 0.112, 0.4469),
+        (72.503, 236.901, 75.062, 238.357, 94.949, 0.084, 0.4728),
+        (71.988, 237.574, 74.563, 238.959, 95.225, 0.091, 0.4830),
+        (71.534, 238.177, 74.241, 239.422, 95.517, 0.151, 0.4665),
+        (71.148, 238.707, 73.948, 239.866, 95.732, 0.145, 0.4383),
+        (70.837, 239.138, 73.461, 240.522, 95.931, 0.118, 0.4105),
+        (70.479, 239.672, 73.054, 241.012, 96.151, 0.117, 0.3782),
+        (70.158, 240.170, 72.552, 241.544, 96.353, 0.126, 0.3529),
+        (69.783, 240.765, 72.102, 241.949, 96.557, 0.117, 0.3294),
+        (69.388, 241.461, 71.852, 242.281, 96.757, 0.107, 0.3078),
+        (69.088, 242.122, 71.665, 242.682, 96.949, 0.128, 0.3162),
+        (68.872, 242.717, 71.549, 243.126, 97.115, 0.130, 0.3420),
+        (68.700, 243.390, 71.514, 243.487, 97.284, 0.135, 0.3711),
+        (68.586, 244.074, 71.510, 243.892, 97.480, 0.117, 0.3955),
+        (68.481, 244.899, 71.551, 244.790, 97.614, 0.132, 0.4049),
+        (68.421, 245.798, 71.603, 245.659, 97.768, 0.120, 0.4089),
+        (68.491, 247.033, 71.771, 246.197, 98.004, 0.170, 0.3963),
+        (68.921, 248.329, 71.906, 246.441, 98.300, 0.139, 0.3887),
+        (69.425, 249.237, 72.335, 247.105, 98.547, 0.161, 0.3770),
+        (70.029, 250.095, 72.809, 247.722, 98.758, 0.170, 0.3621),
+        (70.582, 250.844, 73.324, 248.260, 98.947, 0.134, 0.3429),
+        (71.048, 251.474, 73.849, 248.733, 99.092, 0.143, 0.3220),
+        (71.480, 252.051, 74.355, 249.192, 99.228, 0.133, 0.3052),
+        (71.907, 252.609, 74.834, 249.686, 99.367, 0.137, 0.2965),
+        (72.380, 253.193, 75.305, 250.192, 99.525, 0.155, 0.2950),
+        (72.944, 253.805, 75.793, 250.674, 99.689, 0.144, 0.3002),
+        (73.495, 254.309, 76.320, 251.137, 99.863, 0.158, 0.3094),
+        (73.982, 254.692, 76.891, 251.622, 100.041, 0.153, 0.3167),
+        (74.527, 255.074, 77.427, 252.187, 100.228, 0.133, 0.3282),
+        (75.143, 255.465, 77.972, 252.756, 100.440, 0.141, 0.3402),
+        (75.892, 255.862, 78.611, 253.222, 100.674, 0.151, 0.3550),
+        (76.713, 256.207, 79.355, 253.618, 100.907, 0.161, 0.3781),
+        (77.550, 256.510, 80.145, 253.980, 101.123, 0.145, 0.4071)]
+    rows=[toe]
+    fractions=[.369]
+    faces=[0]
+    for x,y,u,v,z,h,ratio in cuts:
+        rows.append(section((x,y),(u,v),z,1))
+        fractions.append(ratio)
+        faces.append(h)
+    # Above the last pale strips the corner is occluded. Interpolate
+    # to the existing hotel approach. Three more risers are provisional.
+    a=np.array(rows[-1][3:7])
+    end=np.array([78.70,258.75,82.38,255.62])
+    for turn in (.18,.36,.54):
+        q=a+turn*(end-a)
+        rows.append(section(q[:2],q[2:],cuts[-1][4]+turn*(102.2-cuts[-1][4]),1))
+        fractions.append(fractions[-1])
+        faces.append(.15)
+    rows.append(section(end[:2],end[2:],102.2))
+    # The dark joint to the left of the stones does not follow their tips.
+    # Offset along each cross-section, fitted to four views through K35.
+    seam=[0,0,0,.116,.236,.332,.376,.383,.362,.328,.287,.242,.187,
+          .113,.062,.043,.023,.006,0,.007,.029,.065,.106,.138,.153,
+          .156,.148,.135,.124,.116,.112,.109,.110,.114,.119,.124,.130]
+    hill['paved_strip']=dict(first=1,last=len(rows)-2,side='left',
+                             fractions=fractions,seam_m=seam)
+    hill['riser_m']=faces+[0]
+    replace(hill,rows,'N038 N039 N042 F125 F118 / ramp and stair, return and upper count estimated')
+
+
 def connect(g):
     by={e['id']:e for e in g.edges}
     hill,road=by['stone-ridge'],by['road14']
     plan=json.loads((ROOT/'game/world/districts/west/HotelYard.json').read_text())
-    steps,slope=plan['steps'],plan['slope']
     # LN003 and LN006 both trace parts of the same climb. F108 looks
     # straight down it. Neither an extra fork nor the 12 mm stub exists.
     obsolete=[by[k] for k in ('LN003','LN006:0','LN006:1')]
@@ -20,50 +88,8 @@ def connect(g):
     old={n for e in obsolete for n in e['nodes']}-{road['nodes'][1]}
     for e in obsolete:g.edges.remove(e)
     assert not any(old.intersection(e['nodes']) for e in g.edges if e is not hill)
-    # Both rails are sampled independently. Offsets in units of the
-    # stone_ridge baseline interval, not metres. Lip tilt and spacing
-    # fitted jointly to the left and right ends visible at F125/F118.
-    original=np.array(hill['rows'][:34])
-    assert original[-1,2]==steps['low']
-    at=np.arange(len(original))
-    left=PchipInterpolator(at,original[:,3:5])
-    right=PchipInterpolator(at,original[:,5:7])
-    # index, left and right offsets, residual rise at the tread (m)
-    marks=np.array([[0,0,0,0],[5,0,0,0],
-        [9,-.44,.91,0],[10,-.37,.65,-.003],[11,-.22,.35,-.012],
-        [12,-.14,.14,-.026],[13,-.05,.09,-.021],[14,0,.08,-.012],
-        [15,.03,.08,.006],[16,.03,.07,.019],[19,0,0,0],
-        [22,.13,-.22,-.025],[23,.13,-.10,-.009],[24,.12,.01,.005],
-        [25,.06,.02,.002],[26,.04,.03,0],[27,.03,.06,-.001],
-        [28,.03,.08,0],[29,.03,.09,.002],[33,0,0,0]])
-    offsets=PchipInterpolator(marks[:,0],marks[:,1:])(at)
-    rows=[hill['rows'][0]]
-    # Exclude the drainage verge and the shoulder against the block
-    # wall. Estimate the exposed width from the two uphill views.
-    inset=PchipInterpolator([0,5,9,15,22,28,33],
-        [[0,0],[.13,.06],[.21,.09],[.19,.09],[.17,.09],[.13,.07],[0,0]])(at)
-    for i,(dl,dr,dz) in enumerate(offsets[1:],1):
-        a,b=left(i+dl),right(i+dr)
-        rows.append(section(a+inset[i,0]*(b-a),b-inset[i,1]*(b-a),original[i,2]+dz,1))
-    def cut(strip,t):
-        a,b=[np.array(strip[k]) for k in ('left','right')]
-        return section(a[0]+t*(a[1]-a[0]),b[0]+t*(b[1]-b[0]),
-                       strip['low']+t*(strip['high']-strip['low']),int(strip is steps))
-    # Retain the surveyed upper run where individual noses are occluded.
-    for i in range(1,steps['count']+1):
-        rows.append(cut(steps,i/steps['count']))
-    hill['paved_strip']['last']=len(rows)-1
-    rows.extend(cut(slope,i/5) for i in range(1,6))
-    # Visible stone faces only. At 640 px / 90 degrees, approximate
-    # height = image height * forward depth / 320. Keep the main
-    # estimate under deep shadow or where the lip is less than 8 px.
-    faces=[hill['paved_strip']['riser'] if r[7] else 0 for r in rows]
-    faces[9:16]=[.12,.13,.14,.15,.13,.14,.14]
-    faces[22:28]=[.13,.12,.11,.11,.11,.11]
-    hill['riser_m']=faces
     hill['nodes'][1]=road['nodes'][1]
-    src='F125/F118/F116/F108, stone_ridge.CLIMB + HotelYard steps/slope, lip fit estimated'
-    replace(hill,rows,src)
+    rows=hill['rows']
     # Match the forecourt's two sides separately around the inside turn.
     entry=reverse(rows[-1])
     g.nodes.pop(tuple(np.round(road['rows'][-1][:2],3)))

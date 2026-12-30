@@ -89,6 +89,23 @@ static func strip_fraction(strip: Dictionary, row: int) -> float:
 		return strip.fractions[row-int(strip.first)+1]
 	return strip.fraction
 
+# Keep the original diagonal and both collision planes. The paving joint
+# stops where the photographic trace ends, independently of the stone tips.
+func left_strip(strip: Dictionary, row: int, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	var i: int = row - int(strip.first) + 1
+	if not strip.has("seam_m") or i >= strip.seam_m.size():
+		quad(a,b,c,d,.58)
+		return
+	var s := 1.0 - float(strip.seam_m[i-1]) / a.distance_to(b)
+	var t := 1.0 - float(strip.seam_m[i]) / d.distance_to(c)
+	var near_cut := a.lerp(b,s)
+	var far_cut := d.lerp(c,t)
+	var cross_cut := a.lerp(c,s/(1.0+s-t))
+	triangle(a,near_cut,cross_cut,.58)
+	quad(near_cut,b,c,cross_cut,.65)
+	quad(a,cross_cut,far_cut,d,.58)
+	triangle(cross_cut,c,far_cut,.65)
+
 static func track_position(track: Array, row: int) -> float:
 	if track.size()>5:
 		return track[5][row-int(track[0])+1][0]
@@ -306,7 +323,7 @@ func make_road(e: Dictionary) -> void:
 			if on_left:
 				var start := l.lerp(r,t0)
 				var end := left.lerp(right,t1)
-				quad(l,start,end,left,.58)
+				left_strip(strip,i,l,start,end,left)
 				triangle(start,end,Vector3(end.x,tread_y,end.z),.39)
 				l = start
 				left = end

@@ -268,6 +268,19 @@ def check_house_bend(by,campus):
     check_banks('turn_banks.csv','turn85',turn_banks(by),campus,160,10)
 
 
+def ridge_banks(edge):
+    r=np.asarray(edge['rows'])
+    n=nose_rows(edge)
+    offset=np.asarray(edge['paved_strip']['seam_m'])
+    assert offset.shape==(37,) and edge['paved_strip']['first']==1
+    shoulder=n[:len(offset),[3,4,2]]
+    delta=r[:len(offset),[3,4,2]]-shoulder
+    width=np.linalg.norm(delta,axis=1)
+    assert np.all((offset>=0)&(offset<width))
+    return dict(left_usable=r[:,[3,4,2]],right_usable=r[:,[5,6,2]],
+                left_stair_divider=shoulder+delta*(offset/width)[:,None])
+
+
 def check_banks(file,region,banks,campus,count,limit):
     import csv
     residuals=[]
@@ -369,11 +382,11 @@ def check_rail_pass(by,campus):
             i=int(o['row'])
             rows.add((key,i))
             region={'LN017:0':'pass17','railpass:n':'bore','R41':'yard-step','R41b':'yard-b',
-                    'LN036':'apron36','LN074':'farm142'}[key]
+                    'LN036':'apron36','LN074':'farm142','stone-ridge':'ridge38'}[key]
             cam=campus[region,o['view']]
             flight=nose_rows(by[key])
-            assert flight[i,7] and (flight[i-1,2]>flight[i,2])==(key not in ('R41b','LN074'))
-            z=flight[i,2] if key in ('R41b','LN074') else flight[i-1,2]
+            assert flight[i,7] and (flight[i-1,2]>flight[i,2])==(key not in ('R41b','LN074','stone-ridge'))
+            z=flight[i,2] if key in ('R41b','LN074','stone-ridge') else flight[i-1,2]
             if key in ('R41','LN036'):
                 z=flight[i,2]+by[key]['riser_m'][i]
             upper=np.c_[flight[i,3:7].reshape(2,2),[z]*2]
@@ -388,7 +401,8 @@ def check_rail_pass(by,campus):
             assert abs(float(o['max_px'])-max(errors))<.0051,o
     assert rows=={('LN017:0',i) for i in range(8,39)}|{('railpass:n',7),('R41',2),
                                                        ('R41b',9),('LN036',82),
-                                                       ('LN074',2),('LN074',3),('LN074',4)}
+                                                       ('LN074',2),('LN074',3),('LN074',4),
+                                                       ('stone-ridge',35),('stone-ridge',36)}
 
 
 def lookout_banks(by):
@@ -536,6 +550,7 @@ def check_photo_steps(by):
     check_rail_lane_banks(by,campus)
     check_depot_banks(by,campus)
     check_banks('pier_banks.csv','pier93',pier_banks(by),campus,326,7)
+    check_banks('ridge38_banks.csv','ridge38',ridge_banks(by['stone-ridge']),campus,98,7)
     check_banks('lamp112_banks.csv','look112',lookout_banks(by),campus,69,3)
     check_banks('farm_banks.csv','farm142',farm_banks(by),campus,82,7)
     lookout=by['LN036']
@@ -623,7 +638,7 @@ def check_photo_steps(by):
                 'LN036':'apron36','LN120':'apron36',
                 'N142':'farm142','LN143':'farm142','LN093':'pier93',
                 'LN061':'fern325',
-                'side0':'look112',
+                'side0':'look112','stone-ridge':'ridge38',
                 'R41':'yard-step','R41b':'yard-b',
                 'LN039':'grove179','LN059':'mesh59','railpass:n':'bore','railpass:s':'bore',
                 'LN017:0':'pass17','LN017:1':'pass17','railpass:yard':'pass17',
@@ -661,6 +676,8 @@ def check_photo_steps(by):
                     limit=3 if o in observations else (15 if o['view'].startswith('F326') else 12)
                 if key=='LN061':
                     limit=5 if o in observations else 7
+                if key=='stone-ridge':
+                    limit=12 if o in observations else 19
                 if key=='side0':
                     limit=16 if i==2 and o['view']=='N112_h225_p-25' else 8
                 if key=='N142':
@@ -5250,7 +5267,12 @@ def check(d):
     assert summit['nodes'][1]==forecourt['nodes'][1]
     top,drive=summit['rows'][-1],forecourt['rows'][-1]
     assert top[3:7]==drive[5:7]+drive[3:5]
-    assert summit['riser_m'][9] < summit['riser_m'][12]
+    assert summit['steps']==39 and len(set(summit['riser_m'][1:9]))>=7
+    flight=nose_rows(summit)
+    width=np.linalg.norm(flight[:,3:5]-flight[:,5:7],axis=1)
+    assert width[1]>2.1 and width[6]<1.52 and width[29]>2.9
+    assert .29<max(np.diff(flight[:,2])[flight[1:,7]>0])<=.30
+    assert max(ramp_grades(bamboo['rows'][-7:]))<.6
     # F066/069/093. Check the walkable width under the stair, not just
     # the crossing of two centre lines. Account for the sloping underside.
     park_edges=[e for e in roads if e['id'].startswith('F066:')]
@@ -5340,11 +5362,12 @@ def check(d):
     assert abs(sum(sh.area(panels))-sh.union_all(panels).area)<1e-6
     assert by_id['join3']['rows'][-1][3:7]==by_id['LN040']['rows'][-1][5:7]+by_id['LN040']['rows'][-1][3:5]
     assert not any(r[7] for r in bamboo['rows'][21:])
-    for arm,count in [(bamboo,19),(summit,41)]:
+    for arm,count in [(bamboo,19),(summit,39)]:
         strip=arm['paved_strip']
         assert arm['steps']==count and strip['side']=='left'
         widths_here=np.array(strip['fractions'] if 'fractions' in strip else [strip['fraction']])
-        assert np.all((widths_here>0)&(widths_here<.5)) and 0<strip['riser']<=.30
+        assert np.all((widths_here>0)&(widths_here<.5))
+        assert all(0<arm['riser_m'][i]<=.30 for i,r in enumerate(arm['rows']) if r[7])
         assert [i for i,r in enumerate(arm['rows']) if r[7]]==list(range(strip['first'],strip['last']+1))
     # N045 h000 looking down 25 degrees. Check visible vertical
     # faces at x340, separately from the total rise of each panel.

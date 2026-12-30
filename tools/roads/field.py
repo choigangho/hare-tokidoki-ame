@@ -988,14 +988,6 @@ def bamboo(g):
         sea.append(section(r[5:7],r[3:5],r[2],source[i+1][7],center=r[:2]))
     replace(by['LN095'],sea,'N048 h270 / bamboo_turn.SOUTH + lane_net / lower grade estimated')
 
-    def flight(rows,ref,weights):
-        boundary=np.array(ref['CLIMB'])
-        run=np.r_[0,np.linalg.norm(np.diff(boundary.mean(axis=1),axis=0),axis=1).cumsum()]
-        for k,t in enumerate(np.cumsum(weights)/sum(weights),1):
-            pair=[[np.interp(t*run[-1],run,side) for side in bank] for bank in boundary.transpose(1,2,0)]
-            rows.append(section(*pair,ref['LOW']+(ref['HIGH']-ref['LOW'])*k/len(weights),1))
-        return dict(first=len(rows)-len(weights),last=len(rows)-1,side='left',fraction=s['RAMP'])
-
     east=by['LN058']
     lower=mouth('LN058',3)
     east.update(junction=ring,open_sides=[0,3,5])
@@ -1038,19 +1030,19 @@ def bamboo(g):
         lag=np.interp(f,[0,.14,.38,.58,.81,1],[0,.012,.036,.033,.015,0])
         lower.append(section(edge(f-lag)[0],edge(f)[1],z,1))
     east['paved_strip']=strip
-    lower.extend(section(*p) for p in s['WAY'])
-    lower.extend([section((72.29,234.15),(75.28,231.60),92.65),
-                  section((72.38,234.95),(75.98,234.64),92.73),
-                  section(*s['CLIMB'][0],s['LOW'])])
-    tie=g.node(lower[-1][:2],s['LOW'])[0]
+    # N041 to the pole seen from three dates at the foot of the ridge.
+    lower.extend(section(*p) for p in s['WAY'][:-1])
+    lower.extend([section((71.99,231.83),(74.75,229.54),92.78),
+                  section((72.89,232.50),(76.23,230.69),93.19),
+                  section((73.57,233.07),(77.02,232.14),93.51),
+                  section((73.81,233.57),(77.19,233.46),93.74)])
+    tie=g.node(lower[-1][:2],lower[-1][2])[0]
     upper=dict(id='stone-ridge',nodes=[tie,east['nodes'][1]],layer=0,keep_sections=True)
     east['nodes'][1]=tie
     replace(east,lower,'N048 h180 / N045 h000 / N043 h225 / bamboo_turn + stone_ridge.WAY')
-    hill=[lower[-1]]
-    upper['paved_strip']=flight(hill,s,np.ones(s['COUNT']))
-    hill.append(section((74.247,255.323),(77.597,251.973),100.666,center=(75.9,253.67)))
-    replace(upper,hill,'N042 h000 / stone_ridge.CLIMB / upper tie-in estimated')
-    for e in (east,upper):e['paved_strip']['riser']=s['RISER']
+    from ridge_yard import ridge_flight
+    ridge_flight(upper,lower[-1])
+    east['paved_strip']['riser']=s['RISER']
     # N048 h180 -25: the exposed lips on the cracked fan are much
     # lower than the total climb. Preserve the slope between noses.
     # N045 h000 -25 at x340: convert the visible face, not the spacing
