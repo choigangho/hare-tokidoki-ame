@@ -942,18 +942,15 @@ def ridge_lane(g):
 
 def bamboo(g):
     """N048 fork, bamboo steps, N043 continuous path and N042 climb."""
-    from locked import constants
-    b=constants('bamboo_turn',{'CLIMB','LOW','HIGH','SOUTH'})
-    s=constants('stone_ridge',{'CLIMB','LOW','HIGH','WAY','COUNT','RISER','RAMP'})
     by={e['id']:e for e in g.edges}
-    c=(46.15,222.42)
-    z=84.12
-    node=g.nodes[c][0]
+    # Re-centre the common landing below all three fan-shaped lips.
+    c=(46.00,221.38)
+    z=84.54
+    node=g.nodes.pop((46.15,222.42))[0]
     g.nodes[c]=[node,z]
-    # BambooTurn WEST covers part of the hillside. The rail and post
-    # frame a much narrower stair at N048 h000; use the GSI stair width.
-    ring=[(44.55,219.49),(43.84,221.24),(43.46,222.33),
-          (44.69,222.89),(47.46,222.20),b['SOUTH'][1],b['SOUTH'][0],(46.5,219.2)]
+    ring=[(45.425,219.695),(45.592,220.682),(44.53,221.76),
+          (44.225,222.40),(47.17,222.24),(47.42,222.063),
+          (46.50,220.365),(45.89,220.44)]
     def mouth(name,i):
         e=by[name]
         assert e['nodes'][1]==node
@@ -971,67 +968,113 @@ def bamboo(g):
     g.nodes[tuple(end[:2])]=[n,end[2]]
     replace(join,[last,end],'GSI 2221 / road13 to LN040 landing')
     west=mouth('LN040',0)
-    west.append(section((44.34,219.47),(43.65,221.18),84.05))
-    for i in range(1,24):
-        t=i/23
-        l=np.array((44.34,219.47))*(1-t)+np.array((38.12,219.47))*t
-        r=np.array((43.65,221.18))*(1-t)+np.array((38.12,221.0))*t
-        west.append(section(l,r,84.05+(end[2]-84.05)*t,1))
+    # West: seven gaps between eight strips on the same panorama.
+    # Depth and heights depend on the grade; no feet visible through the leaves.
+    lips=[
+        (45.116, 219.680, 45.356, 220.725, 84.540),
+        (44.838, 219.662, 45.090, 220.758, 84.410),
+        (44.675, 219.632, 44.795, 220.816, 84.260),
+        (44.324, 219.585, 44.382, 220.905, 84.050),
+        (44.000, 219.544, 44.040, 220.983, 83.860),
+        (43.636, 219.516, 43.714, 221.024, 83.685),
+        (43.523, 219.500, 43.489, 221.045, 83.574),
+        (43.036, 219.469, 43.128, 221.088, 83.341)]
+    # On a descending flight the top of each nose is at the preceding
+    # height, not at the elevation of the row immediately below it.
+    for i,(x,y,u,v,h) in enumerate(lips):
+        next_h=lips[i+1][4] if i+1<len(lips) else 83.169
+        west.append(section((x,y),(u,v),next_h,1))
+    # Interpolate only beyond the last visible cross-section. The cadastral
+    # margins open gently towards road13.
+    start=np.array(west[-1][3:7])
+    tail=np.array([38.12,219.47,38.12,221.0])
+    for i in range(1,17):
+        t=i/16
+        q=start+t*(tail-start)
+        west.append(section(q[:2],q[2:],83.169+t*(end[2]-83.169),1))
     west.append(section(end[5:7],end[3:5],end[2]))
-    replace(by['LN040'],west,'N048 h000 / GSI 2221 / lower treads estimated')
+    replace(by['LN040'],west,'N048 h045 h000 partial bands / GSI 2221 / hidden west flight estimated')
+
+    # The southeast approach is a continuous descent in both N048 views.
+    # Retain provisional long treads only beyond the distant red marker.
     sea=mouth('LN095',5)
-    sea.append(section((49.89,220.19),(47.69,218.22),83.95))
+    for x,y,u,v,h in [
+        (48.040, 222.220, 46.820, 220.180, 84.405),
+        (48.640, 221.950, 47.178, 220.030, 84.265),
+        (49.690, 221.290, 48.328, 219.568, 84.012),
+        (51.202, 220.321, 50.145, 218.512, 83.660),
+        (52.970, 219.107, 52.105, 217.222, 83.222),
+        (54.498, 217.937, 53.748, 215.921, 82.746),
+        (55.738, 216.681, 54.477, 214.979, 82.334),
+        (56.652, 215.602, 54.986, 214.093, 82.011),
+        (57.228, 214.895, 55.360, 213.390, 81.793),
+        (57.648, 214.426, 55.754, 212.665, 81.612),
+        (58.074, 214.016, 56.208, 211.924, 81.403)]:
+        sea.append(section((x,y),(u,v),h))
     source=by['LN095']['rows']
-    cutoff=max(i for i,r in enumerate(source) if r[0]>=49.38)
+    cutoff=max(i for i,r in enumerate(source) if r[0]>=57.4)
     for i in range(cutoff,-1,-1):
         r=source[i]
         sea.append(section(r[5:7],r[3:5],r[2],source[i+1][7],center=r[:2]))
-    replace(by['LN095'],sea,'N048 h270 / bamboo_turn.SOUTH + lane_net / lower grade estimated')
+    replace(by['LN095'],sea,'N048 h270 h315 slope to red marker / lane_net beyond estimated')
 
     east=by['LN058']
     lower=mouth('LN058',3)
     east.update(junction=ring,open_sides=[0,3,5])
-    # N048 h180: the first lip rises to the right in the image,
-    # the second is nearly level, the third falls to the right. The
-    # right tips bunch up at the post as the left bank swings out.
-    lower.extend([section((44.73,223.20),(47.51,222.76),84.26,1),
-                  section((44.92,224.29),(47.59,222.98),b['LOW'],1)])
-    # N045 h000 p-25: pixel rows of the thirteen visible lips on the
-    # stepped half. Project onto the common incline using the near/far
-    # apparent tread widths (~320/130 px); do not extend that perspective
-    # into the fan below the first readable nose.
-    y=np.array([600,525,468,418,365,327,288,256,233,210,185,168,150])
-    u=(y[0]-y)/(y[0]-y[-1])
-    t=u/(u+(320/130)*(1-u))
-    # Back-project the visible left ends onto each nose. The lip above
-    # the patched tread is partly obscured, so use its neighbours too.
-    strip=dict(first=2,last=20,side='left',fractions=[
-        .39,.39,.434,.419,.402,.438,.425,
-        .37,.35,.34,.34,.35,.37,.37,.38,.37,.37,.35,.34,.32])
-    for left,right,z in [
-        ((45.45,224.96),(47.72,223.08),84.65),
-        ((46.25,225.41),(48.10,223.39),84.86),
-        ((46.81,225.78),(48.55,223.60),85.07),
-        ((47.22,226.01),(48.95,223.79),85.28),
-        ((47.62,226.23),(49.30,223.98),85.494)]:
-        lower.append(section(left,right,z,1))
-    # The two margins converge differently at the foot. The section
-    # heights are constrained by both landings, not measured risers.
-    first=lower[-1]
-    banks=np.array([[first[3:5],first[5:7]],
-                    [[48.38,226.65],[49.96,224.27]],
-                    [[49.60,227.50],[50.9,224.60]],b['CLIMB'][-1]])
-    from scipy.interpolate import PchipInterpolator
-    edge=PchipInterpolator([0,.174,.443,1],banks)
-    for k,f in enumerate(t[1:],1):
-        z=first[2]+(b['HIGH']-first[2])*(.6*k/(len(t)-1)+.4*f)
-        # N045: midway up, the ramp-side tips are lower in the frame
-        # than a transverse cut predicts. Keep the rail-side stations.
-        lag=np.interp(f,[0,.14,.38,.58,.81,1],[0,.012,.036,.033,.015,0])
-        lower.append(section(edge(f-lag)[0],edge(f)[1],z,1))
-    east['paved_strip']=strip
-    # N041 to the pole seen from three dates at the foot of the ridge.
-    lower.extend(section(*p) for p in s['WAY'][:-1])
+    # N048, N045 and N043. Bank pair, top, exposed riser and fraction
+    # of the width to the left of the nose. The second lip falls short
+    # of the drain on the right. The corresponding patch slopes up to it.
+    fractions=[.448]
+    faces=[0,0]
+    for x,y,u,v,h,face,ratio in [
+        (44.269, 222.768, 47.167, 222.618, 84.742, 0.122, 0.4395),
+        (44.492, 223.992, 47.231, 222.888, 84.840, 0.079, 0.4502),
+        (44.872, 224.967, 47.435, 222.930, 84.925, 0.066, 0.4169),
+        (45.796, 226.045, 47.769, 223.573, 85.065, 0.112, 0.4418),
+        (46.707, 226.550, 48.275, 223.843, 85.257, 0.132, 0.4349),
+        (47.297, 226.740, 48.618, 224.012, 85.428, 0.121, 0.4315),
+        (47.670, 226.804, 48.890, 224.104, 85.618, 0.107, 0.4284),
+        (48.207, 226.894, 49.307, 224.333, 85.762, 0.101, 0.4006),
+        (48.609, 226.931, 49.647, 224.450, 85.865, 0.098, 0.3832),
+        (48.933, 226.964, 49.937, 224.566, 85.994, 0.090, 0.3552),
+        (49.256, 227.001, 50.168, 224.649, 86.161, 0.085, 0.3281),
+        (49.495, 227.027, 50.370, 224.753, 86.318, 0.084, 0.3320),
+        (49.774, 227.071, 50.632, 224.809, 86.449, 0.087, 0.3241),
+        (50.154, 227.147, 50.933, 224.927, 86.594, 0.092, 0.3310),
+        (50.472, 227.227, 51.190, 224.950, 86.752, 0.101, 0.3251),
+        (50.914, 227.353, 51.560, 225.033, 86.888, 0.106, 0.3316),
+        (51.256, 227.458, 51.892, 225.080, 87.052, 0.096, 0.3368),
+        (51.539, 227.550, 52.224, 225.138, 87.196, 0.100, 0.3414),
+        (51.906, 227.670, 52.508, 225.215, 87.338, 0.101, 0.3518),
+        (52.319, 227.808, 52.755, 225.353, 87.500, 0.095, 0.3614),
+        (52.723, 227.922, 53.089, 225.371, 87.645, 0.099, 0.3788),
+        (53.153, 228.046, 53.410, 225.457, 87.800, 0.128, 0.3980)]:
+        lower.append(section((x,y),(u,v),h,1))
+        fractions.append(ratio)
+        faces.append(face)
+    east['paved_strip']=dict(first=2,last=len(lower)-1,side='left',
+                             fractions=fractions,short_right={'3':.199})
+    # N048 135/180/225. The first lip bows out towards the landing,
+    # the cracked third lip recedes. Only the stone portion bends.
+    east['paved_strip']['nose_cuts']={
+        '2':[(45.916,222.670),(46.256,222.634),(46.597,222.623),(46.988,222.620)],
+        '4':[(46.397,223.833),(46.723,223.569),(47.061,223.288),(47.304,223.042)]}
+    # The drain above the last lip and the twin tree are visible from
+    # opposite ends of the uninterrupted N043 to N041 approach.
+    for x,y,u,v,h in [
+        (54.117, 227.962, 54.580, 225.385, 88.120),
+        (55.377, 228.011, 55.829, 225.495, 88.350),
+        (56.802, 228.313, 57.287, 225.620, 88.580),
+        (58.312, 228.548, 58.790, 225.886, 88.890),
+        (59.817, 228.720, 60.276, 226.166, 89.250),
+        (61.347, 228.851, 61.797, 226.345, 89.900),
+        (62.849, 229.106, 63.283, 226.697, 90.510),
+        (64.355, 229.286, 64.729, 227.207, 90.940),
+        (65.837, 229.367, 66.164, 227.548, 91.290),
+        (67.796, 229.762, 68.190, 227.577, 91.710),
+        (69.786, 230.211, 70.188, 227.977, 92.070),
+        (70.909, 230.458, 71.320, 228.175, 92.350)]:
+        lower.append(section((x,y),(u,v),h))
     lower.extend([section((71.99,231.83),(74.75,229.54),92.78),
                   section((72.89,232.50),(76.23,230.69),93.19),
                   section((73.57,233.07),(77.02,232.14),93.51),
@@ -1039,18 +1082,10 @@ def bamboo(g):
     tie=g.node(lower[-1][:2],lower[-1][2])[0]
     upper=dict(id='stone-ridge',nodes=[tie,east['nodes'][1]],layer=0,keep_sections=True)
     east['nodes'][1]=tie
-    replace(east,lower,'N048 h180 / N045 h000 / N043 h225 / bamboo_turn + stone_ridge.WAY')
+    replace(east,lower,'N048 fan / N045 N043 sloped treads / N041 path / estimated scale')
+    east['riser_m']=faces+[0]*(len(lower)-len(faces))
     from ridge_yard import ridge_flight
     ridge_flight(upper,lower[-1])
-    east['paved_strip']['riser']=s['RISER']
-    # N048 h180 -25: the exposed lips on the cracked fan are much
-    # lower than the total climb. Preserve the slope between noses.
-    # N045 h000 -25 at x340: convert the visible face, not the spacing
-    # of successive tops, using its depth on the projected section.
-    faces=[0.0]*len(lower)
-    faces[2:8]=[.14,.069,.071,.105,.106,.08]
-    faces[8:21]=[.065,.082,.100,.101,.111,.112,.118,.132,.137,.119,.140,.159,s['RISER']]
-    east.update(riser_m=faces,source=east['source']+' / N048 and N045 projected face heights estimated')
     g.edges.append(upper)
 
 
@@ -1099,7 +1134,7 @@ def vine(g):
     ridge['nodes'][1]=hi
     rows=[r for r in ridge['rows'] if r[0]<68.0]
     rows.append(section(end[5:7],end[3:5],end[2]))
-    replace(ridge,rows,'N048 h270 / bamboo_turn.SOUTH to VineLane / middle grade estimated')
+    replace(ridge,rows,'N048 h270 h315 ramp to marker / hidden lower treads to VineLane estimated')
 
     c=(82.88,196.10)
     height=74.53

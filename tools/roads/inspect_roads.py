@@ -101,6 +101,12 @@ def plate(cache,X,Y,d,S=720):
                         inset=(b-a)*fraction
                         if strip['side']!='right':a+=inset
                         if strip['side']!='left':b-=inset
+                        short=strip.get('short_right',{}).get(str(k),0)
+                        if short:b-=short*(b-a)/np.linalg.norm(b-a)
+                        turns=strip.get('nose_cuts',{}).get(str(k))
+                        if turns:
+                            canvas.line([tr(p) for p in [a,*turns,b]],'#fff5be',1)
+                            continue
                     cuts=[a]
                     for start,end,t0,t1,width,*samples in e.get('tracks',[]):
                         if start<=k<=end:

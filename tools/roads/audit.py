@@ -46,6 +46,13 @@ def nose_rows(edge):
         delta=t*(cuts[:,5:7]-cuts[:,3:5])
         if strip['side']!='right':cuts[:,3:5]+=delta
         if strip['side']!='left':cuts[:,5:7]-=delta
+        for row,metres in strip.get('short_right',{}).items():
+            i=int(row)
+            assert strip['side']=='left' and strip['first']<=i<=strip['last']
+            span=r[i,5:7]-r[i,3:5]
+            width=np.linalg.norm(span)
+            assert 0<metres<width
+            r[i,5:7]-=span*(metres/width)
     return r
 
 
@@ -268,6 +275,15 @@ def check_house_bend(by,campus):
     check_banks('turn_banks.csv','turn85',turn_banks(by),campus,160,10)
 
 
+def fork_banks(by):
+    r=np.asarray(by['LN058']['rows'])
+    noses=nose_rows(by['LN058'])
+    q=np.asarray(by['LN095']['rows'])[1:]
+    return dict(ramp=r[1:25,[3,4,2]],stones=noses[1:24,[3,4,2]],
+                curb=r[1:27,[5,6,2]],upper_l=r[23:,[3,4,2]],
+                upper_r=r[23:,[5,6,2]],sea_l=q[:,[3,4,2]],sea_r=q[:,[5,6,2]])
+
+
 def ridge_banks(edge):
     r=np.asarray(edge['rows'])
     n=nose_rows(edge)
@@ -382,7 +398,8 @@ def check_rail_pass(by,campus):
             i=int(o['row'])
             rows.add((key,i))
             region={'LN017:0':'pass17','railpass:n':'bore','R41':'yard-step','R41b':'yard-b',
-                    'LN036':'apron36','LN074':'farm142','stone-ridge':'ridge38'}[key]
+                    'LN036':'apron36','LN074':'farm142','stone-ridge':'ridge38',
+                    'LN040':'fork58'}[key]
             cam=campus[region,o['view']]
             flight=nose_rows(by[key])
             assert flight[i,7] and (flight[i-1,2]>flight[i,2])==(key not in ('R41b','LN074','stone-ridge'))
@@ -399,7 +416,7 @@ def check_rail_pass(by,campus):
             errors=sh.distance(sh.points(p),sh.LineString(uv))
             assert abs(float(o['median_px'])-np.median(errors))<.0051,o
             assert abs(float(o['max_px'])-max(errors))<.0051,o
-    assert rows=={('LN017:0',i) for i in range(8,39)}|{('railpass:n',7),('R41',2),
+    assert rows=={('LN040',i) for i in range(2,10)}|{('LN017:0',i) for i in range(8,39)}|{('railpass:n',7),('R41',2),
                                                        ('R41b',9),('LN036',82),
                                                        ('LN074',2),('LN074',3),('LN074',4),
                                                        ('stone-ridge',35),('stone-ridge',36)}
@@ -550,6 +567,7 @@ def check_photo_steps(by):
     check_rail_lane_banks(by,campus)
     check_depot_banks(by,campus)
     check_banks('pier_banks.csv','pier93',pier_banks(by),campus,326,7)
+    check_banks('fork58_banks.csv','fork58',fork_banks(by),campus,175,7)
     check_banks('ridge38_banks.csv','ridge38',ridge_banks(by['stone-ridge']),campus,98,7)
     check_banks('lamp112_banks.csv','look112',lookout_banks(by),campus,69,3)
     check_banks('farm_banks.csv','farm142',farm_banks(by),campus,82,7)
@@ -638,7 +656,7 @@ def check_photo_steps(by):
                 'LN036':'apron36','LN120':'apron36',
                 'N142':'farm142','LN143':'farm142','LN093':'pier93',
                 'LN061':'fern325',
-                'side0':'look112','stone-ridge':'ridge38',
+                'side0':'look112','stone-ridge':'ridge38','LN058':'fork58',
                 'R41':'yard-step','R41b':'yard-b',
                 'LN039':'grove179','LN059':'mesh59','railpass:n':'bore','railpass:s':'bore',
                 'LN017:0':'pass17','LN017:1':'pass17','railpass:yard':'pass17',
@@ -655,6 +673,7 @@ def check_photo_steps(by):
             assert (name!='upper_px' or len(p)>=3) and p.shape[1]==2 and np.all((p>=0)&(p<640))
             if camera:
                 front=list(r[i,3:7].reshape(2,2))
+                front[1:1]=edge.get('paved_strip',{}).get('nose_cuts',{}).get(str(i),[])
                 if 'nose_cuts' in edge:
                     front=lip_points(edge,i)
                 if key=='north-left' and i<=5 and o['view'].startswith('N111'):
@@ -676,6 +695,8 @@ def check_photo_steps(by):
                     limit=3 if o in observations else (15 if o['view'].startswith('F326') else 12)
                 if key=='LN061':
                     limit=5 if o in observations else 7
+                if key=='LN058':
+                    limit=11 if o in observations else 16
                 if key=='stone-ridge':
                     limit=12 if o in observations else 19
                 if key=='side0':
@@ -4092,6 +4113,25 @@ def check_nose_spacing(edges):
             panels=bands(edge)[int(edge.get('shared_start',False)):]
             assert sh.is_valid(panels).all()
             assert abs(sh.area(panels).sum()-sh.union_all(panels).area)<1e-6
+        elif 'nose_cuts' in edge.get('paved_strip',{}):
+            strip=edge['paved_strip']
+            assert strip['side']=='left' and not edge.get('tracks')
+            r=nose_rows(edge)
+            cuts=strip['nose_cuts']
+            assert all(mask[int(k)] and strip['first']<=int(k)<strip['last'] for k in cuts)
+            contours=[[r[i,3:5],*cuts.get(str(i),[]),r[i,5:7]] for i in np.flatnonzero(mask)]
+            lines=np.array([sh.LineString(p) for p in contours])
+            assert sh.is_simple(lines).all() and min(sh.distance(lines[:-1],lines[1:]))>.15
+            for lip in contours:
+                assert min(np.diff(lip,axis=0)@(lip[-1]-lip[0]))>0
+            # Check the thin apron past each short tip as well as the
+            # portion of the tread which is reached by stepping up.
+            rims=[list(p) for p in contours]
+            for k in strip['short_right']:
+                rims[int(k)-strip['first']].append(rows[int(k),5:7])
+            panels=[sh.Polygon(p[::-1]+q) for p,q in zip(rims[:-1],rims[1:])]
+            assert sh.is_valid(panels).all()
+            assert abs(sh.area(panels).sum()-sh.union_all(panels).area)<1e-6
         else:
             lines=sh.linestrings(np.stack(parts,axis=1))
         for side in (.15,.85):
@@ -5361,40 +5401,38 @@ def check(d):
     assert sh.is_valid(panels).all()
     assert abs(sum(sh.area(panels))-sh.union_all(panels).area)<1e-6
     assert by_id['join3']['rows'][-1][3:7]==by_id['LN040']['rows'][-1][5:7]+by_id['LN040']['rows'][-1][3:5]
-    assert not any(r[7] for r in bamboo['rows'][21:])
-    for arm,count in [(bamboo,19),(summit,39)]:
+    # Separate the three fan-shaped lips from the following flight.
+    # The second stops 199 mm short; the patch rises from the previous
+    # corner without narrowing the next fan tread.
+    for arm,count in [(bamboo,22),(summit,39)]:
         strip=arm['paved_strip']
         assert arm['steps']==count and strip['side']=='left'
-        widths_here=np.array(strip['fractions'] if 'fractions' in strip else [strip['fraction']])
-        assert np.all((widths_here>0)&(widths_here<.5))
+        ratios=np.array(strip['fractions'])
+        assert np.all((ratios>0)&(ratios<.5))
         assert all(0<arm['riser_m'][i]<=.30 for i,r in enumerate(arm['rows']) if r[7])
         assert [i for i,r in enumerate(arm['rows']) if r[7]]==list(range(strip['first'],strip['last']+1))
-    # N045 h000 looking down 25 degrees. Check visible vertical
-    # faces at x340, separately from the total rise of each panel.
-    yaw,pitch=np.radians([54,-25])
-    forward=np.array([np.sin(yaw),np.cos(yaw),0])
-    normal=np.array([np.cos(yaw),-np.sin(yaw),0])-20/320*(
-        np.cos(pitch)*forward+[0,0,np.sin(pitch)])
-    eye=np.array([47.98,224.12,87.72])
-    for i,span in enumerate([6,8,10,10,11,11,11,12,12,10,11,12],8):
-        row=bamboo['rows'][i]
-        point=np.array(row[3:5]+[row[2]])-eye
-        tangent=np.r_[np.subtract(row[5:7],row[3:5]),0]
-        point-=tangent*((point@normal)/(tangent@normal))
-        depth=point@forward
-        heights=point[2]-np.array([0,bamboo['riser_m'][i]])
-        ordinates=320*np.tan(pitch-np.arctan2(heights,depth))
-        assert abs(ordinates[1]-ordinates[0]-span)<2,(i,ordinates)
-    assert all(.055<h<.09 for h in bamboo['riser_m'][3:5])
-    # A backwards right tip used to create a wedge between lips 8 and 9.
-    run=np.asarray(bamboo['rows'][5:21])
-    fractions=np.asarray(bamboo['paved_strip']['fractions'][4:])[:,None]
-    left,right=run[:,3:5],run[:,5:7]
-    for bank in (left,right,left+(right-left)*fractions):
+    assert bamboo['paved_strip']['last']==23
+    run=np.array(bamboo['rows'])
+    front=nose_rows(bamboo)
+    assert np.allclose(np.linalg.norm(front[2:5,3:5]-front[2:5,5:7],axis=1),
+                       [1.627,1.425,1.92],atol=.035)
+    a,b=run[2:4,5:7]
+    c=front[3,5:7]
+    assert abs(np.linalg.norm(c-b)-.199)<.001
+    assert np.linalg.det([b-a,c-a])>0
+    assert np.linalg.norm(np.linalg.solve([b-a,c-a],[run[3,2]-run[2,2]]*2))<.45
+    assert max(ramp_grades(run[23:]))<.49
+    # Exclude shadows of the handrail. All segments must go forwards
+    # on both sides even where the spacing changes at the turn.
+    for bank in (run[5:24,3:5],run[5:24,5:7],front[5:24,3:5]):
         delta=np.diff(bank,axis=0)
-        assert np.all(delta>0)
-        assert np.linalg.norm(delta,axis=1).min()>.20
-    assert np.ptp(np.diff(run[3:,2]))>.015
+        assert np.all(delta[:,0]>0)
+        assert np.linalg.norm(delta,axis=1).min()>.19
+    assert np.ptp(np.diff(run[8:24,2]))>.015
+    southeast=np.asarray(by_id['LN095']['rows'])
+    assert not np.any(southeast[:13,7])
+    assert max(ramp_grades(southeast[1:13]))<.48
+    assert np.linalg.norm(southeast[12,:2]-southeast[1,:2])>11
     for name,side,count,other in [('vine-low','left',21,'LN138'),('vine-high','right',15,'LN095')]:
         e=by_id[name]
         strip=e['paved_strip']
@@ -6236,6 +6274,9 @@ def check_map_edges(data,cache=None):
     # may include both banks. They do not measure missing route length.
     reviewed=[
         ('N048',42,222,48,228,8.1),
+        # The map edge projects into the bamboo beyond the right rail
+        # in N048 h270. See fork58_banks.csv and the offset in SURVEY.
+        ('N048-bamboo',46.98,213.40,53.94,218.77,8.77),
         ('N114',91.30,164.89,97.99,168.45,10.12),
         # The higher 2221 line projects beyond the wall at the tree.
         ('N112-lamp',112.05,176.70,118.58,179.50,7.09),

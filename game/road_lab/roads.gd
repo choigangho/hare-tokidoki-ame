@@ -157,6 +157,32 @@ func cut_tread(e: Dictionary, i: int) -> void:
 			quad(u,v,lower[j],lower[j-1],.39 if i%2 else .34)
 	for j in [0,-1]:
 		quad(rim[j],front[j],base(front[j]),base(rim[j]),.38)
+	span_tread(e,i,rim,front,shade)
+
+# On a split flight the image measurements belong only to the stones.
+# Leave the neighbouring ramp and the short triangular apron intact.
+func split_tread(e: Dictionary, i: int, l: Vector3, r: Vector3, left: Vector3, right: Vector3, toe: float) -> void:
+	var strip: Dictionary = e.paved_strip
+	var cuts: Dictionary = strip.nose_cuts
+	var rim := PackedVector3Array([l])
+	for p in cuts.get(str(i-1),[]):
+		rim.append(Vector3(p[0],l.y,-p[1]))
+	var inset := float(strip.get("short_right",{}).get(str(i-1),0.0))
+	if inset > 0:
+		rim.append(r.move_toward(l,inset))
+	rim.append(r)
+	var front := PackedVector3Array([Vector3(left.x,toe,left.z)])
+	for p in cuts.get(str(i),[]):
+		front.append(Vector3(p[0],toe,-p[1]))
+	front.append(Vector3(right.x,toe,right.z))
+	var rise := Vector3.UP*(left.y-toe)
+	for j in range(1,front.size()):
+		var a := front[j-1]
+		var b := front[j]
+		quad(a,b,b+rise,a+rise,.39 if i%2 else .34)
+	span_tread(e,i,rim,front,.69 if i%2 else .63)
+
+func span_tread(e: Dictionary, i: int, rim: PackedVector3Array, front: PackedVector3Array, shade: float) -> void:
 	# A polygon ear on just one rim makes a horizontal shelf in a sloped
 	# tread. Span both contours with every triangle. Minimize total squared
 	# diagonal length among strips that never fold at a chipped corner.
@@ -334,6 +360,14 @@ func make_road(e: Dictionary) -> void:
 				triangle(start,Vector3(end.x,tread_y,end.z),end,.39)
 				r = start
 				right = end
+			var inset := float(strip.get("short_right",{}).get(str(i),0.0))
+			if inset > 0:
+				# A short nose ends in the pavement. Its side tapers
+				# down to the preceding corner instead of crossing the drain.
+				var tip := right.move_toward(left,inset)
+				triangle(r,right,tip,.58)
+				triangle(r,tip,Vector3(tip.x,tread_y,tip.z),.39)
+				right = tip
 		for track in e.get("tracks",[]):
 			if i < track[0] or i > track[1]:
 				continue
@@ -353,36 +387,42 @@ func make_road(e: Dictionary) -> void:
 			triangle(a1,Vector3(b1.x,a1.y,b1.z),b1,.39)
 			l = a1
 			left = b1
-		if b[7]:
-			var low := Vector3(left.x,tread_y,left.z)
-			var high := Vector3(right.x,tread_y if e.has("riser_m") or strip.has("riser") else r.y,right.z)
-			# Above eye level, only risers are visible in the gray lab.
-			quad(low,high,right,left,.39 if i%2 else .34)
-			left = low
-			right = high
-			value = 0.69 if i%2 else 0.63
-		if (e.has("bank_cuts") and i<e.bank_cuts.size()
-				and e.bank_cuts[i] != null and e.bank_cuts[i-1] != null):
-			# The flat entrance aprons and drains are part of the same
-			# floor. Split the surface without stacking extra collision.
-			var near_bank := l
-			var far_bank := left
-			var colors: Array = e.get("bank_shades",[.42,.64,.42] if e.bank_cuts[i].size()==2 else [.52,.42,.64,.42,.52])
-			for k in e.bank_cuts[i].size():
-				var next_a := l.lerp(r,e.bank_cuts[i-1][k])
-				var next_b := left.lerp(right,e.bank_cuts[i][k])
-				quad(near_bank,next_a,next_b,far_bank,colors[k])
-				near_bank = next_a
-				far_bank = next_b
-			quad(near_bank,r,right,far_bank,colors[-1])
+		var curved: Dictionary = strip.get("nose_cuts",{})
+		if curved.has(str(i)) or curved.has(str(i-1)):
+			split_tread(e,i,l,r,left,right,tread_y)
+			right.y = tread_y
 		else:
-			quad(l,r,right,left,value)
+			if b[7]:
+				var low := Vector3(left.x,tread_y,left.z)
+				var high := Vector3(right.x,tread_y if e.has("riser_m") or strip.has("riser") else r.y,right.z)
+				# Above eye level, only risers are visible in the gray lab.
+				quad(low,high,right,left,.39 if i%2 else .34)
+				left = low
+				right = high
+				value = 0.69 if i%2 else 0.63
+			if (e.has("bank_cuts") and i<e.bank_cuts.size()
+					and e.bank_cuts[i] != null and e.bank_cuts[i-1] != null):
+				# The flat entrance aprons and drains are part of the same
+				# floor. Split the surface without stacking extra collision.
+				var near_bank := l
+				var far_bank := left
+				var colors: Array = e.get("bank_shades",[.42,.64,.42] if e.bank_cuts[i].size()==2 else [.52,.42,.64,.42,.52])
+				for k in e.bank_cuts[i].size():
+					var next_a := l.lerp(r,e.bank_cuts[i-1][k])
+					var next_b := left.lerp(right,e.bank_cuts[i][k])
+					quad(near_bank,next_a,next_b,far_bank,colors[k])
+					near_bank = next_a
+					far_bank = next_b
+				quad(near_bank,r,right,far_bank,colors[-1])
+			else:
+				quad(l,r,right,left,value)
 		if split:
 			if on_left:
 				l = Vector3(a[3],a[2],-a[4])
 				left = edge_l
 			if on_right:
 				r = Vector3(a[5],a[2],-a[6])
+			if on_right or strip.get("short_right",{}).has(str(i)):
 				right = edge_r
 		if e.has("tracks"):
 			l = Vector3(a[3],a[2],-a[4])
