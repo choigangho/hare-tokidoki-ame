@@ -511,6 +511,35 @@ def fan13_banks(by):
     return lines
 
 
+def tower66_banks(by):
+    def side(key,i):
+        e=by['F066:'+key]
+        r=np.asarray(e['rows'])
+        return r[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None,[i,i+1,2]]
+    def rim(key,indices):
+        e=by[key]
+        return np.array([e['junction'][i]+[e['rows'][0][2]] for i in indices])
+    east=np.vstack((side('entry',5)[::-1],rim('F066:entry',[2]),side('east',3),
+                    side('east-end',5)[0],rim('F066:west-end',[4,5]),side('view',3)))
+    west=np.vstack((side('entry',3)[::-1],rim('F066:entry',[-1,-2]),side('west',5),
+                    side('west-end',3)[0],rim('F066:west-end',[-1]),side('view',5)))
+    left,right=side('deck',3),side('deck',5)
+    deck=np.vstack((left[6:],right[:4:-1]))
+    rise=np.asarray(by['F060:rise']['rows'])
+    drain=np.vstack((rim('F060:rise',[3,4,5,6,7]),rim('F060:rise',[11,12,0]),rise[2:8,[3,4,2]]))
+    lines=dict(east=east,west=west,westcorner=west,eastcorner=east,
+               palm=east,deckfront=deck,drain=drain,
+               entrance=np.array([right[5],left[6]]),
+               south=np.vstack((side('view',3),side('view',5)[::-1])))
+    # Independent silhouette check from the south, through the gap at
+    # the west tab. These are underside cues, not additional nosings.
+    flight=by['F066:stair']
+    r=np.asarray(flight['rows'])
+    for i in range(24,28):
+        lines['under'+str(i)]=np.c_[r[i,3:7].reshape(2,2),np.full(2,r[i-1,2]-flight['slab_depth'])]
+    return lines
+
+
 def white27_banks(by):
     down=by['LN140']
     a,b=[np.asarray(by[k]['rows']) for k in ('LN140','LN141')]
@@ -844,14 +873,14 @@ def check_rail_pass(by,campus):
             key=o['edge']
             i=int(o['row'])
             rows.add((key,i))
-            region={'school-stair':'school-stair','LN004':'mirror36','tile31:east':'tile31','tile31:west':'tile31','LN057':'fork25','LN017:0':'pass17','railpass:n':'bore','R41':'yard-step','R41b':'yard-b',
+            region={'F066:stair':'lookout','school-stair':'school-stair','LN004':'mirror36','tile31:east':'tile31','tile31:west':'tile31','LN057':'fork25','LN017:0':'pass17','railpass:n':'bore','R41':'yard-step','R41b':'yard-b',
                     'LN036':'apron36','LN074':'farm142','stone-ridge':'ridge38',
                     'LN040':'fork58','w751921465':'platform432',
                     'vine-high':'vine65','vine-low':'vine65',
                     'shade-wood':'shade275','shade-steps':'shade275','LN117':'cover8','LN145':'pier145'}[key]
             cam=campus[region,o['view']]
             flight=nose_rows(by[key])
-            ascent=key in ('school-stair','tile31:east','tile31:west','LN057','R41b','LN074','stone-ridge','w751921465','vine-high','shade-wood','shade-steps','LN145','LN117')
+            ascent=key in ('F066:stair','school-stair','tile31:east','tile31:west','LN057','R41b','LN074','stone-ridge','w751921465','vine-high','shade-wood','shade-steps','LN145','LN117')
             assert flight[i,7] and (flight[i,2]>flight[i-1,2])==ascent
             z=flight[i,2] if ascent else flight[i-1,2]
             if key in ('R41','LN036','vine-low','LN004'):
@@ -866,6 +895,8 @@ def check_rail_pass(by,campus):
             errors=sh.distance(sh.points(p),sh.LineString(uv))
             assert abs(float(o['median_px'])-np.median(errors))<.0051,o
             assert abs(float(o['max_px'])-max(errors))<.0051,o
+    assert {i for key,i in rows if key=='F066:stair'}=={*range(4,10),*range(19,26),27}
+    rows={row for row in rows if row[0]!='F066:stair'}
     assert rows=={('school-stair',23),('school-stair',31)}|{('LN040',i) for i in range(2,10)}|{('LN017:0',i) for i in range(8,39)}|{('railpass:n',7),('R41',2),
                                                        ('R41b',9),('LN036',82),
                                                        ('LN074',2),('LN074',3),('LN074',4),
@@ -1026,6 +1057,12 @@ def check_photo_steps(by):
     assert .99<min(width) and max(width[:50])<1.4 and np.max(abs(np.diff(width)))<.36
     secondary={(o['edge'],o['view'],int(o['row'])) for o in supplements}
     check_banks('fan13.csv','fan13',fan13_banks(by),campus,249,5)
+    tower=tower66_banks(by)
+    check_banks('tower66.csv','lookout',tower,campus,137,4)
+    check_banks('deck66.csv','towerdeck',tower,campus,171,4)
+    assert 1.17<np.linalg.norm(np.diff(tower['entrance'],axis=0))<1.72
+    assert {i for k,i in ids if k=='F066:stair'}=={*range(10,17),26,28,29}
+    assert all(('F066:stair','F069_h180_p+00',i) in secondary for i in [*range(10,17),26,28,29])
     check_banks('white27.csv','fan13',white27_banks(by),campus,147,6)
     assert {i for k,i in ids if k=='LN140'}==set(range(21,25))
     assert all(('LN140',view,i) in secondary for view in ('N027_h045_p-25','N027_h135_p-25') for i in range(21,25))
@@ -1186,7 +1223,7 @@ def check_photo_steps(by):
                 'side0':'look112','stone-ridge':'ridge38','LN058':'fork58',
                 'LN128:rise':'crest3','LN128:court':'crest3',
                 'tile31:east':'tile31','tile31:west':'tile31','tile31:door':'tile31','tile31:end':'tile31',
-                'LN105':'fan13','roof:down':'fan13','LN140':'fan13',
+                'LN105':'fan13','roof:down':'fan13','LN140':'fan13','F066:stair':'lookout',
                 'w680493170-0:0':'sand58','paving-basin':'yard52','paving-offset':'yard52','w680495614-0':'yard52',
                 'east-door':'door49','LN004':'mirror36','LN090-high':'garden47','LN057':'fork25','park:exit-east':'park67','park:stone':'park45','park:gate':'park4','LN098':'park4','LN029':'park4','park:rise':'park5',
                 'LN117':'cover8','LN145':'pier145','shade-wood':'shade275','w751921465':'platform432','vine-high':'vine65','vine-low':'vine65',
@@ -1246,6 +1283,7 @@ def check_photo_steps(by):
                     limit=8 if '225' in o['view'] else 9
                     assert np.median(err)<4,(key,i,name,err)
                 if region=='sand58':limit=4
+                if key=='F066:stair':limit=5
                 if key=='LN140':limit=2 if o in observations else 9
                 if key=='roof:down':limit=4 if o in observations else 7
                 if region=='yard52':
@@ -5996,10 +6034,20 @@ def check(d):
             high.append(part['rows'][0][2])
     court=sh.union_all(base_parts)
     assert court.geom_type=='Polygon' and len(court.interiors)==1
-    assert court.covers(sh.Point(81.04,296.584))
+    # Both north camera centres must lie on the ground. Their difference
+    # in eye height is substantial. Check the south drain corner as well.
+    for spot in [(86.666,297.627),(87.324,297.485),(85.669,272.211),(82.47,272.60)]:
+        assert court.covers(sh.Point(spot)),spot
     assert abs(court.area-sum(sh.area(base_parts)))<1e-6
     up,roof=by_id['F066:stair'],by_id['F066:deck']
-    assert up['rows'][-1]==roof['rows'][0] and up['steps']==26
+    assert up['rows'][-1]==roof['rows'][0] and up['steps']==24
+    flight66=np.asarray(up['rows'])
+    assert np.flatnonzero(flight66[:,7]).tolist()==[*range(4,17),*range(19,30)]
+    assert np.ptp(flight66[16:19,2])==0
+    first=flight66[16,:2]-flight66[4,:2]
+    last=flight66[29,:2]-flight66[19,:2]
+    angle=np.rad2deg(np.arccos(first@last/np.linalg.norm(first)/np.linalg.norm(last)))
+    assert 39<angle<49 and flight66[19,2]-flight66[18,2]<=.26
     assert up['layer']==roof['layer']==1
     support=next(h for h in d['houses'] if h[0]=='B1939')
     assert min(r[2] for r in roof['rows'])>support[1]+5

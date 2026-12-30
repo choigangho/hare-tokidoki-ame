@@ -442,7 +442,8 @@ class Graph:
                 center=np.array([87.0,283.68])
                 footprint=center+.76*(np.delete(ring,[12,13],axis=0)-center)
                 b=dict(b,poly=footprint.round(3).tolist())
-                h=113.13-5
+                deck=next(e for e in self.edges if e['id']=='F066:deck')
+                h=deck['rows'][0][2]-.06-5
             if b['id']=='B2081' and any(e['id']=='LN041' for e in self.edges):
                 # N012 h000/h045: footprint unchanged. Match the lower
                 # roof in ShrineFork.roofs_below (block top = base + 5).
