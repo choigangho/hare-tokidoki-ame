@@ -621,6 +621,25 @@ func run() -> void:
 					fails += 1
 					print("WEST LANDING BLOCK ",key," ",side," ",direction)
 				trace.reverse()
+	# N027: cut directly across the graded pavement by the planter instead
+	# of going all the way uphill to the common node at the tile roof.
+	var wedge: Array = by_id["LN075"].apron
+	for side in [.17,.66]:
+		var shortcut := PackedVector3Array()
+		for i in range(20,25):
+			shortcut.append(tread_point(by_id["LN140"],i,side))
+		# The 0→10 side is the planter wall. Turn on the inside edge.
+		shortcut.append(lab.point(wedge[10]).lerp(lab.point(wedge[9]),.34))
+		for j in range(9,1,-1):
+			shortcut.append(lab.point(wedge[0]).lerp(lab.point(wedge[j]),side+.21))
+		for i in range(35,30,-1):
+			shortcut.append(tread_point(by_id["LN141"],i,1.0-side))
+		for direction in 2:
+			turns += 1
+			if not walk_path(shortcut):
+				fails += 1
+				print("N027 PLANTER BLOCK ",side," ",direction)
+			shortcut.reverse()
 	# Descend into the 19.18 m return and back out along either margin.
 	var hairpin: Dictionary = by_id["osm_1463675969.0"]
 	for side in [.20,.80]:

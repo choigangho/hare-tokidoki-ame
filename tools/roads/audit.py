@@ -511,6 +511,25 @@ def fan13_banks(by):
     return lines
 
 
+def white27_banks(by):
+    down=by['LN140']
+    a,b=[np.asarray(by[k]['rows']) for k in ('LN140','LN141')]
+    q=nose_rows(down)
+    ring=np.asarray(by['LN075']['junction'])
+    patch=np.asarray(by['LN075']['apron'])
+    # The visible groove seam is an interior reference, not a road boundary.
+    # Continue to the flat mouth by interpolation. No height discontinuity.
+    seam=a[24:-1,[3,4,2]].copy()
+    seam[:,:2]+=(a[24:-1,5:7]-a[24:-1,3:5])*np.array(
+        [1-down['paved_strip']['fractions'][-1],.28,.303,.334,.35])[:,None]
+    seam=np.vstack((seam,np.r_[211.776,256.844,34.65]))
+    return dict(tile=np.vstack((a[1:-1,[5,6,2]],np.c_[ring[2:0:-1],np.full(2,34.65)])),
+                flower=a[1:25,[3,4,2]],slope=q[1:25,[5,6,2]],grip=seam,
+                planter=patch[[-1,0,1]],
+                house=np.vstack((b[1:-3,[5,6,2]],patch[0])),
+                ditch=np.vstack((b[1:-1,[3,4,2]],np.c_[ring[9:12],np.full(3,34.65)])))
+
+
 def sand58_banks(by):
     def arm(k,col,start=1,stop=None):
         return np.array(by[k]['rows'][start:stop])[:,[col,col+1,2]]
@@ -1007,6 +1026,10 @@ def check_photo_steps(by):
     assert .99<min(width) and max(width[:50])<1.4 and np.max(abs(np.diff(width)))<.36
     secondary={(o['edge'],o['view'],int(o['row'])) for o in supplements}
     check_banks('fan13.csv','fan13',fan13_banks(by),campus,249,5)
+    check_banks('white27.csv','fan13',white27_banks(by),campus,147,6)
+    assert {i for k,i in ids if k=='LN140'}==set(range(21,25))
+    assert all(('LN140',view,i) in secondary for view in ('N027_h045_p-25','N027_h135_p-25') for i in range(21,25))
+    assert {i for k,i,v,*_ in status if k=='LN140' and v=='가림'}==set(range(2,21))
     assert {i for k,i in ids if k=='LN105'}=={*range(2,11),*range(12,17)}
     assert {i for k,i in ids if k=='roof:down'}==set(range(2,11))
     assert all(('roof:down','N027_h000_p-25',i) in secondary for i in range(2,11))
@@ -1163,7 +1186,7 @@ def check_photo_steps(by):
                 'side0':'look112','stone-ridge':'ridge38','LN058':'fork58',
                 'LN128:rise':'crest3','LN128:court':'crest3',
                 'tile31:east':'tile31','tile31:west':'tile31','tile31:door':'tile31','tile31:end':'tile31',
-                'LN105':'fan13','roof:down':'fan13',
+                'LN105':'fan13','roof:down':'fan13','LN140':'fan13',
                 'w680493170-0:0':'sand58','paving-basin':'yard52','paving-offset':'yard52','w680495614-0':'yard52',
                 'east-door':'door49','LN004':'mirror36','LN090-high':'garden47','LN057':'fork25','park:exit-east':'park67','park:stone':'park45','park:gate':'park4','LN098':'park4','LN029':'park4','park:rise':'park5',
                 'LN117':'cover8','LN145':'pier145','shade-wood':'shade275','w751921465':'platform432','vine-high':'vine65','vine-low':'vine65',
@@ -1223,6 +1246,7 @@ def check_photo_steps(by):
                     limit=8 if '225' in o['view'] else 9
                     assert np.median(err)<4,(key,i,name,err)
                 if region=='sand58':limit=4
+                if key=='LN140':limit=2 if o in observations else 9
                 if key=='roof:down':limit=4 if o in observations else 7
                 if region=='yard52':
                     limit=9
@@ -4645,6 +4669,7 @@ def check_band_contacts(roads):
     for e in edges:
         faces=list(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
         if 'junction' in e:faces.append(sh.Polygon(e['junction']))
+        if 'apron' in e:faces.append(sh.Polygon(np.asarray(e['apron'])[:,:2]))
         footprints.append(sh.union_all(faces))
     for i,j in sh.STRtree(footprints).query(footprints).T:
         if i<=j or edges[i]['layer']!=edges[j]['layer']:continue
@@ -5486,17 +5511,35 @@ def check(d):
     assert np.flatnonzero(eave[:,7]).tolist()==list(range(2,15))
     assert np.all((np.diff(eave[1:15,2])<-.11)&(np.diff(eave[1:15,2])>-.21))
     assert np.min(np.linalg.norm(eave[1:,3:5]-eave[1:,5:7],axis=1))>.65
-    assert by_id['LN140']['shared_end'] and by_id['LN140']['steps']==27
+    assert by_id['LN140']['shared_end'] and by_id['LN140']['steps']==23
     grooved=by_id['LN140']
     strip=grooved['paved_strip']
-    assert strip['side']=='right' and strip['first']==2 and strip['last']==len(grooved['rows'])-4
-    assert .56<strip['fraction']<.72
+    assert strip['side']=='right' and strip['first']==2 and strip['last']==24
+    # Four short noses on the planter side, then continuous paving.
+    tread=nose_rows(grooved)
+    assert np.flatnonzero(tread[:,7]).tolist()==list(range(2,25))
+    tips=tread[21:25,3:7].reshape(4,2,2)
+    assert np.all((.30<np.linalg.norm(tips[:,0]-tips[:,1],axis=1))&
+                  (np.linalg.norm(tips[:,0]-tips[:,1],axis=1)<.39))
+    assert max(ramp_grades(grooved['rows'][24:-1]))<.56
     start=np.asarray(by_id['LN141']['rows'][:25])
     assert np.max(abs(start[:,3:5]+start[:,5:7]-2*start[:,:2]))<.002
     approach=by_id['LN141']['rows'][-8:-1]
-    assert np.all(np.diff(np.asarray(approach)[:,2])<0)
+    dz=np.diff(np.asarray(approach)[:,2])
+    assert np.all(dz[:-2]<0) and np.all(dz[-2:]>0)
     assert max(ramp_grades(approach))<.34
     ridge_lane=[sh.Polygon(by_id[key]['junction']) for key in ('LN075','LN105','roof:down')]
+    patch=np.asarray(by_id['LN075']['apron'])
+    ridge_lane.append(sh.Polygon(patch[:,:2]))
+    assert ridge_lane[-1].is_valid and ridge_lane[-1].area>1.35
+    assert not any(ridge_lane[-1].intersection(sh.Polygon(p).buffer(0)).area>1e-6 for _,_,p,_ in d['houses'])
+    assert np.array_equal(patch[1:3],np.array(approach)[-3:-1,[5,6,2]])
+    assert np.array_equal(patch[3:7,:2],np.asarray(by_id['LN075']['junction'])[7:3:-1])
+    assert np.all(patch[3:7,2]==approach[-1][2])
+    assert np.array_equal(patch[7:],tread[27:23:-1,[3,4,2]])
+    for a,b in zip(patch[1:-1],patch[2:]):
+        v=np.array([a,b])-patch[0]
+        assert np.linalg.det(v[:,:2])<0 and np.linalg.norm(np.linalg.solve(v[:,:2],v[:,2]))<.65
     for key in ('LN141','LN140','LN075','LN082','LN105','roof:west','roof:down'):
         road=by_id[key]
         ridge_lane.extend(bands(road)[int(road.get('shared_start',False)):-1 if road.get('shared_end') else None])
@@ -5504,8 +5547,8 @@ def check(d):
     assert surface.geom_type=='Polygon' and not surface.interiors
     assert abs(sum(sh.area(ridge_lane))-surface.area)<1e-6
     # RidgeGoods route past the drain and the gate.
-    for p in [(207.2,254.2),(210.4,256.2),(212.4,256.9),(213.2,258.6),(215.4,260.4),
-              (217.8,261.7),(218.4,262),(219.7,262.75),(220.8,263.15),(222.4,263.4)]:
+    for p in [(207.2,254.2),(210.4,256.2),(210.8,255.5),(211.59,257.42),(213.2,258.6),(215.4,260.05),
+              (217.32,261.25),(218.4,261.6),(219.7,261.2),(220.8,261.5),(222.4,262)]:
         assert surface.covers(sh.Point(p)),p
     lane=by_id['LN082']['rows']
     turn=by_id['LN148']['rows']
@@ -6954,9 +6997,10 @@ def check_map_edges(data,cache=None):
         # The two parallel 2221 edges are displaced together north
         # of the N095–071 lane (see SURVEY.md and gym_banks.csv).
         ('gym',246.58,184.57,270.72,194.51,26.10),
-        # The mapped edge is on the roof side. N013 h270 and N027
-        # h315 distinguish the lower access from the much narrower upper walk.
-        ('N013-eave',220.75,260.65,229.32,264.15,9.35),
+        # With the white-house registration, the north 2221 boundary
+        # projects across the rock under the pole and behind the block
+        # wall in N013 h270 and h225. See the pixel pairs in SURVEY.
+        ('N013-pole',218.52,263.23,224.23,264.83,5.94),
         ('N012',284.96,269.15,287.70,272.98,4.65),
         # The same fence, pipe and wall are visible from the two ends.
         # Bound the two remaining west-bank offsets independently.
