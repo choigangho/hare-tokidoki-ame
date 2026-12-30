@@ -520,7 +520,8 @@ def roof79_banks(by):
     rise=np.array(by['F060:rise']['rows'][1:-1])
     lines['wood']=np.vstack((rim[24:],rim[0],lines['east'][3:6]))
     lines['island']=np.vstack((rise[6:3:-1,[5,6,2]],rim[7:25]))
-    lines['drain']=np.vstack((lines['drain'],rise[7:,[3,4,2]]))
+    for name in ('drain','asphalt','fence'):
+        lines[name]=np.vstack((lines[name],rise[7:,[3,4,2]]))
     return lines
 
 
@@ -626,15 +627,23 @@ def tower66_banks(by):
     left,right=side('deck',3),side('deck',5)
     deck=np.vstack((left[6:],right[:4:-1]))
     rise=np.asarray(by['F060:rise']['rows'])
-    drain=np.vstack((rim('F060:rise',[3,4,5,6,7]),rim('F060:rise',[11,12,0]),rise[2:8,[3,4,2]]))
+    grille=np.array(by['F060:rise']['junction_parts'][0])
+    inner,outer=grille[1:11],grille[:11:-1]
+    assert np.all((.20<np.linalg.norm(inner-outer,axis=1))&(np.linalg.norm(inner-outer,axis=1)<.40))
+    def elbow(xy):
+        return np.vstack((rim('F060:rise',[3]),np.c_[xy,np.full(len(xy),rise[0,2])],
+                          rim('F060:rise',[0]),rise[2:8,[3,4,2]]))
+    drain=elbow((inner+outer)/2)
     lines=dict(east=east,west=west,westcorner=west,eastcorner=east,
                palm=east,deckfront=deck,drain=drain,
+               asphalt=elbow(inner),fence=elbow(outer),
                entrance=np.array([right[5],left[6]]),
                south=np.vstack((side('view',3),side('view',5)[::-1])))
     # Independent silhouette check from the south, through the gap at
     # the west tab. These are underside cues, not additional nosings.
     flight=by['F066:stair']
     r=np.asarray(flight['rows'])
+    lines['outer']=r[19:30,[5,6,2]]
     for i in range(24,28):
         lines['under'+str(i)]=np.c_[r[i,3:7].reshape(2,2),np.full(2,r[i-1,2]-flight['slab_depth'])]
     return lines
@@ -859,9 +868,9 @@ def check_banks(file,region,banks,campus,count,limit):
             points=sh.points([list(map(int,p.split())) for p in trace['pixels'].split('|')])
             a,b=np.radians(camera[3:5])
             depths=(bank-camera[:3])@[np.sin(a)*np.cos(b),np.cos(a)*np.cos(b),np.sin(b)]
-            # V08 crops the same N001 panorama to a 40-degree field.
+            # V08 and V03 crop N001 and F069 to a 40-degree field.
             # Keep both the samples and the error in native pixels.
-            scale=1/np.tan(np.deg2rad(20)) if trace['view'].startswith('V08_') else 1
+            scale=1/np.tan(np.deg2rad(20)) if trace['view'].startswith(('V08_','V03_')) else 1
             def project(segment):
                 xy=visible_line(segment,camera[:3],*camera[3:])
                 return xy if scale==1 else 320+scale*(xy-320)
@@ -989,13 +998,14 @@ def check_rail_pass(by,campus):
             uv=visible_line(upper,cam[:3],*cam[3:])
             if key=='LN036':
                 assert o['view']=='V10_h292.5_p+00'
+            if o['view'].startswith(('V03_','V10_')):
                 uv=320+(uv-320)/np.tan(np.radians(20))
             p=np.array([list(map(float,v.split())) for v in o['upper_candidate_px'].split('|')])
             assert len(p)>=3 and np.all((p>=0)&(p<640)) and o['note']
             errors=sh.distance(sh.points(p),sh.LineString(uv))
             assert abs(float(o['median_px'])-np.median(errors))<.0051,o
             assert abs(float(o['max_px'])-max(errors))<.0051,o
-    assert {i for key,i in rows if key=='F066:stair'}=={*range(4,10),*range(19,26),27}
+    assert {i for key,i in rows if key=='F066:stair'}=={*range(4,10),19,27}
     assert {i for key,i in rows if key=='F060:rock'}=={12}
     rows={row for row in rows if row[0] not in ('F066:stair','F060:rock')}
     assert rows=={('school-stair',23),('school-stair',31)}|{('LN040',i) for i in range(2,10)}|{('LN017:0',i) for i in range(8,39)}|{('railpass:n',7),('R41',2),
@@ -1181,10 +1191,13 @@ def check_photo_steps(by):
         assert ('F061:yard',f'F061_h{angle:03d}_p+00',i) in secondary
     tower=tower66_banks(by)
     check_banks('tower66.csv','lookout',tower,campus,137,4)
+    check_banks('v03.csv','lookout',roof79_banks(by),campus,157,13)
     check_banks('deck66.csv','towerdeck',tower,campus,171,4)
     assert 1.17<np.linalg.norm(np.diff(tower['entrance'],axis=0))<1.72
-    assert {i for k,i in ids if k=='F066:stair'}=={*range(10,17),26,28,29}
-    assert all(('F066:stair','F069_h180_p+00',i) in secondary for i in [*range(10,17),26,28,29])
+    observed66={*range(10,17),*range(20,27),28,29}
+    assert {i for k,i in ids if k=='F066:stair'}==observed66
+    assert all(('F066:stair','F069_h180_p+00',i) in secondary for i in observed66)
+    assert all(('F066:stair','V03_h202.5_p+00',i) in secondary for i in (26,28,29))
     check_banks('white27.csv','fan13',white27_banks(by),campus,147,6)
     assert {i for k,i in ids if k=='LN140'}==set(range(21,25))
     assert all(('LN140',view,i) in secondary for view in ('N027_h045_p-25','N027_h135_p-25') for i in range(21,25))
@@ -1400,9 +1413,8 @@ def check_photo_steps(by):
                     assert np.median(err)<10 and max(err)<limit,(key,i,name,o['view'],err)
                     continue
                 projected=visible_line(xyz,eye,bearing,pitch,camera[5])
-                if o['view']=='V10_h292.5_p+00':
-                    # The 40 degree frame is a crop of N057, not an
-                    # independent camera. Compare in native pixels.
+                if o['view'].startswith(('V10_','V03_')):
+                    # Same panorama, 40-degree field. Compare in native pixels.
                     projected=320+(projected-320)/np.tan(np.radians(20))
                 err=sh.distance(sh.points(p),sh.LineString(projected))
                 limit=14 if key=='school-pass' else 11
@@ -6819,7 +6831,7 @@ def check(d):
         surface=sh.Polygon(outline)
         if 'junction_parts' in owner:
             parts=[sh.Polygon(p) for p in owner['junction_parts']]
-            assert len(parts)=={'w680493171-0':4,'gate':3}.get(owner['id'],2)
+            assert len(parts)=={'w680493171-0':4,'gate':3,'F060:rise':3}.get(owner['id'],2)
             assert sh.is_valid(parts).all()
             assert sh.union_all(parts).symmetric_difference(surface).area<1e-7
             for i,part in enumerate(parts):
