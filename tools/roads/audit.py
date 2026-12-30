@@ -430,6 +430,104 @@ def station_verges(road):
     return dict(shop=r[:,[5,6,2]],track=r[:,[3,4,2]])
 
 
+def bay439_banks(by):
+    curb={k:[] for k in ('gutter','toe','front','rear')}
+    for key in ('road52:0','road52:1'):
+        edge=by[key]
+        for i,(row,cut) in enumerate(zip(edge['rows'],edge['bank_cuts'],strict=True)):
+            if not cut or len(cut)!=3 or i==0:continue
+            a,b=np.asarray(row[3:7]).reshape(2,2)
+            for j,k in enumerate(curb):
+                if j==3:
+                    curb[k].append([*b,edge['side_heights'][i][1]])
+                else:
+                    curb[k].append([*(a+cut[j]*(b-a)),edge['bank_levels'][i][j]])
+    for shade,corners in by['road52:1']['paving_panels'][1::3]:
+        curb['gutter'].append(corners[3])
+        curb['toe'].append(corners[2])
+    for r in by['park:exit']['rows'][1:]:
+        curb['front'].append(r[3:5]+[r[2]])
+        curb['rear'].append(r[5:7]+[r[2]])
+    curb['high']=by['station:plaza']['paving'][3:-3]
+    return {k:np.asarray(v) for k,v in curb.items()}
+
+
+def check_bay439(by,campus):
+    import csv
+    lines=bay439_banks(by)
+    check_banks('bus439.csv','bus439',lines,campus,250,3)
+    marks,errors=arcade_controls('bus439',campus)
+    assert len(marks)==29 and len(errors)==92 and np.median(errors)<2
+    assert all(len(sites)>1 for _,sites in marks.values())
+    assert marks['chain_start'][0][1]<-58
+    errors=[]
+    with Path(__file__).with_name('bus439_spans.csv').open(encoding='utf8') as f:
+        for row in csv.DictReader(f):
+            camera=campus['bus439',row['view']]
+            front,back=[np.array([float(row[k+'_e_est']),float(row[k+'_n_est'])])
+                        for k in ('front','rear')]
+            for key,point in [('front',front),('rear',back)]:
+                uv=photo_pixels([*point,3.03],camera[:3],*camera[3:5],roll=camera[5])
+                assert np.linalg.norm(uv-[float(row[key+'_u']),float(row[key+'_v'])])<.01
+            width=np.linalg.norm(front-back)
+            assert abs(width-float(row['span_est_m']))<.0002
+            unit=(front-back)/width
+            line=sh.LineString([back-3*unit,back+8*unit])
+            a,b=[sh.LineString(lines[k][:,:2]).intersection(line) for k in ('front','rear')]
+            assert abs(a.distance(b)-float(row['model_m_same_cut']))<.0003
+            errors.append(abs(a.distance(b)-width))
+    assert len(errors)==19 and np.median(errors)<.30
+    # Intersect the lower ray with its assumed level. Read the upper
+    # angle separately at that same range. No surveyed heights implied.
+    groups={'curb':[],'plaza':[]}
+    with Path(__file__).with_name('bus439_relief.csv').open(encoding='utf8') as f:
+        for row in csv.DictReader(f):
+            x,y,z,h,p,r=campus['bus439',row['view']]
+            h,p,r=np.radians([h,p,r])
+            right=np.array([np.cos(h),-np.sin(h),0])
+            fwd=np.array([np.sin(h)*np.cos(p),np.cos(h)*np.cos(p),np.sin(p)])
+            up=np.cross(right,fwd)
+            u=(int(row['x_px'])-320)/320
+            directions=[]
+            for key in ('upper_px','foot_px'):
+                v=(320-int(row[key]))/320
+                directions.append(fwd+right*(u*np.cos(r)-v*np.sin(r))
+                                  +up*(u*np.sin(r)+v*np.cos(r)))
+            top,bottom=directions
+            base=float(row['base_assumed_m'])
+            assert bottom[2]<top[2]<0
+            delta=bottom*((base-z)/bottom[2])
+            length=np.linalg.norm(delta[:2])
+            dz=z+top[2]*length/np.linalg.norm(top[:2])-base
+            assert np.allclose([x+delta[0],y+delta[1],dz],
+                               [float(row[k]) for k in ('east_est_m','north_est_m','rise_est_m')],
+                               rtol=0,atol=.00007)
+            groups[row['profile']].append(dz)
+    assert len(groups['curb'])==43 and .14<np.median(groups['curb'])<.20
+    assert len(groups['plaza'])==23 and max(groups['plaza'])>1
+    west,end=by['road52:0'],by['road52:1']
+    for k in ('side_heights','bank_levels','bank_cuts'):
+        assert west[k][-1]==end[k][0]
+    for edge in (west,end):
+        for row,cut,heights,levels in zip(edge['rows'],edge['bank_cuts'],
+                                         edge['side_heights'],edge['bank_levels'],strict=True):
+            if cut is None or len(cut)==1:continue
+            assert len(cut)==3 and min(np.diff([0,*cut,1]))>0
+            assert levels==[row[2],row[2],heights[1]]
+            assert 0<=heights[1]-row[2]<.20
+    # Every vertical boundary sample occurs on both floors, but the
+    # floors must never meet or connect via a graph shortcut here.
+    rear=lines['rear'][-len(lines['high']):]
+    assert np.allclose(rear[:,:2],lines['high'][:,:2])
+    drop=lines['high'][:,2]-rear[:,2]
+    assert .23<drop[-1]<.32 and .86<drop[0]<1.05 and max(np.diff(drop))<0
+    assert np.allclose(lines['front'][-12],by['park:exit']['rows'][0][3:5]+[by['park:exit']['rows'][0][2]])
+    faces=[sh.Polygon(np.array(p)[:,:2]) for shade,p in end['paving_panels']]
+    outline=sh.Polygon(np.array(end['paving'])[:,:2])
+    assert sh.union_all(faces).symmetric_difference(outline).area<1e-8
+    assert abs(sum(sh.area(faces))-outline.area)<1e-8
+
+
 def concourse_banks(by):
     r=np.asarray(by['station-s']['rows'])
     def cross(i):
@@ -1605,6 +1703,7 @@ def check_photo_steps(by):
     check_rail_step_banks(by,campus)
     check_rail_lane_banks(by,campus)
     check_depot_banks(by,campus)
+    check_bay439(by,campus)
     check_banks('concourse_banks.csv','platform432',concourse_banks(by),campus,148,6)
     turn=np.array(by['LN117']['rows'])[1:43]
     check_banks('doorstep_banks.csv','house1',doorstep_banks(by),campus,162,6)
@@ -3314,7 +3413,8 @@ def check_arcade_walk(by):
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(turns))-joined.area)<1e-6
 
-    parts=[sh.Polygon(np.array(by[k]['paving'])[:,:2]) for k in ('road50','road57:0','road69:2','road52:0','station:plaza')]
+    parts=[sh.Polygon(np.array(by[k]['paving'])[:,:2]) for k in ('road50','road57:0','road69:2','road52:0','road52:1','station:plaza')]
+    parts.extend(bands(by['park:exit']))
     for key in ('road57:1','road60','road52:0','road52:1','road58:0','road58:1','road58:2',
                 'road53:doors','road53:2','road51:0','road59','road61'):
         e=by[key]
@@ -3328,7 +3428,8 @@ def check_arcade_walk(by):
         if e.get('on_paving')=='road50':
             assert surface.buffer(.001).covers(sh.union_all(bands(e))),e['id']
     plaza=by['station:plaza']
-    assert plaza['nodes']==[by['station-s']['nodes'][1],by['park:exit']['nodes'][0]]
+    assert plaza['nodes'][0]==by['station-s']['nodes'][1]
+    assert set(plaza['nodes']).isdisjoint(by['park:exit']['nodes'])
     hall=np.asarray(by['station-s']['rows'])
     assert by['station-s']['rows'][-1]==plaza['rows'][0]
     widths=np.linalg.norm(hall[:,3:5]-hall[:,5:7],axis=1)
@@ -3336,9 +3437,10 @@ def check_arcade_walk(by):
     assert max(widths)>10 and sh.union_all(bands(by['station-s'])).contains(sh.Point(64.95,-46.68))
     ring=plaza['paving']
     area=sh.Polygon(np.asarray(ring)[:,:2])
-    for e in (plaza,by['park:exit']):
-        assert e['on_paving']==plaza['id'] and area.buffer(.001).covers(sh.union_all(bands(e)))
+    assert plaza['on_paving']==plaza['id'] and area.buffer(.001).covers(sh.union_all(bands(plaza)))
+    assert 'on_paving' not in by['park:exit']
     assert area.covers(sh.LineString([(74,-55),(78.7,-53.7),(96,-48)]))
+    assert area.intersection(sh.union_all(bands(by['park:exit']))).area<1e-6
     assert area.intersection(sh.union_all(bands(by['station-s']))).area<1e-6
     for a,b in zip(ring,ring[1:]+ring[:1]):
         t=np.array([plaza['paving_center'],a,b])

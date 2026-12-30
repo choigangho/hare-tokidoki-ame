@@ -1748,16 +1748,37 @@ func run() -> void:
 			print("PARKING KERB BLOCK ",direction)
 		parking_path.reverse()
 	var forecourt: Dictionary = by_id["station:plaza"]
-	for target in [by_id["park:exit"].rows[-2],by_id["w558519991-0"].rows[-3]]:
+	# N459 shows two levels along the chain. Approach both ends from
+	# the upper entrance and walk the lower sidewalk independently.
+	var bus_return: Dictionary = by_id["park:exit"]
+	var upper_start: int = forecourt.paving.size()-bus_return.rows.size()-3
+	var upper_edge := PackedVector3Array()
+	for i in bus_return.rows.size():
+		var bays_upper := lab.point(forecourt.paving[upper_start+i])
+		var bays_lower := across(bus_return.rows[i],1.0)
+		var bays_toward_road := (lab.point(bus_return.rows[i])-bays_lower).normalized()
+		var bays_high_hit := lab.ray(bays_upper-bays_toward_road*.1+Vector3.UP,bays_upper-bays_toward_road*.1-Vector3.UP,1)
+		var bays_low_hit := lab.ray(bays_lower+bays_toward_road*.1+Vector3.UP,bays_lower+bays_toward_road*.1-Vector3.UP,1)
+		if bays_high_hit.is_empty() or bays_low_hit.is_empty() or absf(bays_high_hit.position.y-bays_upper.y)>.02 or absf(bays_low_hit.position.y-bays_lower.y)>.02:
+			fails += 1
+			print("STATION LEVELS ",i)
+		upper_edge.append(bays_upper.move_toward(lab.point(forecourt.paving_center),.85))
+	for target in [upper_edge[0],upper_edge[-1]]:
 		var south_path := PackedVector3Array([lab.point(by_id["station-s"].rows[-4]),
 				lab.point(forecourt.rows[0]),lab.point(forecourt.rows[3]),
-				lab.point(forecourt.paving_center),lab.point(target)])
+				lab.point(forecourt.paving_center),target])
 		for direction in 2:
 			turns += 1
 			if not walk_path(south_path):
 				fails += 1
 				print("STATION SOUTH BLOCK ",direction)
 			south_path.reverse()
+	for direction in 2:
+		turns += 1
+		if not walk_path(upper_edge):
+			fails += 1
+			print("STATION UPPER BLOCK ",direction)
+		upper_edge.reverse()
 	var south_exit: Dictionary = by_id["osm_663081894.0:1"]
 	var through_square := PackedVector3Array([lab.point(arcade.rows[2]),lab.point(arcade.paving_center),
 			lab.point(rear.rows[4]),lab.point(rear.paving_center),lab.point(south_exit.rows[10])])

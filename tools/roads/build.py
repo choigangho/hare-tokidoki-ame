@@ -672,6 +672,9 @@ class Graph:
         plate418.fit(self.edges,houses)
         import front402
         front402.fit(self.edges,nodes,houses)
+        if 'park:exit' in by:
+            import bus439
+            bus439.plaza(self.edges,nodes,by['station-s']['rows'][-1])
         if 'w751921465' in by:
             import south432
             south432.fit(self.edges,nodes,by)

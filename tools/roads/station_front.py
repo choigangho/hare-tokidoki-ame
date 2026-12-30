@@ -382,55 +382,16 @@ def concourse(hall):
 
 
 def south_square(edges,nodes):
-    """N456 and N459 are at grade. N442/446/452 look down from the terrace."""
-    import numpy as np
+    """Align the south concourse before separating the two outdoor levels."""
     by={e['id']:e for e in edges}
     if 'park:exit' not in by:return
     from station_lane import north_shopfront
     north_shopfront(by)
-    hall,walk=by['station-s'],by['park:exit']
-    source='field: N443/456/459 station forecourt, GSI 2201 + DEM1, threshold and grades estimated'
-    # Stop the interior floor at the facade, before the survey limit.
     import south432
     south432.register(by,nodes)
+    hall=by['station-s']
     concourse(hall)
-    lip=hall['rows'][-1]
-    nodes[hall['nodes'][1]]=lip[:3]
-    gate=walk['rows'][0]
-    # The old DEM hump is at the kerb, not a step across the plaza.
-    walk.update(on_paving='station:plaza',source=source)
-    ring=[lip[5:7]+[lip[2]],lip[3:5]+[lip[2]],
-          [95.86,-38.77,3.25],[96.94,-45.137,gate[2]],
-          gate[5:7]+[gate[2]],gate[3:5]+[gate[2]],
-          [98.94,-47.16,2.92],[98.53,-52.28,3.0],
-          [97.54,-56.09,3.05],[90,-56.09,3.35],[78,-56.09,3.71],
-          [71.96,-56.09,3.89]]
-    hub=[88,-50.49,3.43]
-    def level(x,y):
-        for a,b in zip(ring,ring[1:]+ring[:1]):
-            t=np.array([hub,a,b])
-            weights=np.linalg.solve(np.c_[t[:,:2],np.ones(3)].T,[x,y,1])
-            if min(weights)>=-1e-6:return round(weights@t[:,2],3)
-        raise ValueError((x,y))
-    for r in walk['rows'][1:]:r[2]=level(*r[:2])
-    nodes[walk['nodes'][1]]=walk['rows'][-1][:3]
-    # Start normal to the south doors. Rotating the narrow guide right
-    # at the opening folds its first quad back into the concourse.
-    turns=[(69.46,-54.11),(69.98,-54.75),(70.68,-55.16),
-           (71.48,-55.33),(72.32,-55.33),(73.5,-55.19),(75.37,-54.82),
-           (77,-54.32),(81,-53.06),(88,-50.49),(94,-47.93)]
-    route=np.array([lip[:3]]+[[x,y,level(x,y)] for x,y in turns]+[gate[:3]])
-    v=np.gradient(route[:,:2],axis=0)
-    n=v[:,::-1]*[-1,1]*.42/np.linalg.norm(v,axis=1)[:,None]
-    normal=np.subtract(lip[3:5],lip[5:7])
-    n[1]=normal*.42/np.linalg.norm(normal)
-    rows=[section(p[:2]+a,p[:2]-a,p[2]) for p,a in zip(route,n)]
-    rows[0]=lip
-    rows[-1]=section(gate[5:7],gate[3:5],gate[2],center=gate[:2])
-    edges.append(dict(id='station:plaza',kind='골목',layer=0,steps=0,estimated=True,
-                      source=source,nodes=[hall['nodes'][1],walk['nodes'][0]],rows=rows,
-                      on_paving='station:plaza',paving=ring,paving_center=hub,
-                      paving_sides=[1,2,5,6,7,8,9,10,11]))
+    nodes[hall['nodes'][1]]=hall['rows'][-1][:3]
 
 
 def bus_corner(edges):
