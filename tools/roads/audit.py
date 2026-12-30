@@ -485,6 +485,21 @@ def check_field_stones(camera):
         last=ends
 
 
+def tile31_banks(by):
+    # Bank names are geographic. The second arm runs the other way.
+    lines={}
+    for name,i in [('n',5),('s',3)]:
+        bank=np.array(by['LN025']['rows'])[1:,[i,i+1,2]]
+        if 'tile31:walk' in by:
+            arm=np.array(by['tile31:walk']['rows'])[1:,[i,i+1,2]]
+            bank=np.vstack((bank[:-1],arm))
+        turn=np.array(by['shrine-elbow']['rows'])[-2:0:-1,[8-i,9-i,2]]
+        lines['main_'+name]=lines['lower_'+name]=np.vstack((bank,turn))
+    if 'tile31:east' in by:
+        lines['ramp']=np.array(by['tile31:east']['rows'])[1:13,[3,4,2]]
+    return lines
+
+
 def tile_fork_banks(by):
     e=by['LN057']
     a,b=[np.array(by[k]['rows'])[1:] for k in ('LN083','LN025')]
@@ -686,14 +701,14 @@ def check_rail_pass(by,campus):
             key=o['edge']
             i=int(o['row'])
             rows.add((key,i))
-            region={'LN057':'fork25','LN017:0':'pass17','railpass:n':'bore','R41':'yard-step','R41b':'yard-b',
+            region={'tile31:east':'tile31','tile31:west':'tile31','LN057':'fork25','LN017:0':'pass17','railpass:n':'bore','R41':'yard-step','R41b':'yard-b',
                     'LN036':'apron36','LN074':'farm142','stone-ridge':'ridge38',
                     'LN040':'fork58','w751921465':'platform432',
                     'vine-high':'vine65','vine-low':'vine65',
                     'shade-wood':'shade275','shade-steps':'shade275','LN117':'cover8','LN145':'pier145'}[key]
             cam=campus[region,o['view']]
             flight=nose_rows(by[key])
-            ascent=key in ('LN057','R41b','LN074','stone-ridge','w751921465','vine-high','shade-wood','shade-steps','LN145','LN117')
+            ascent=key in ('tile31:east','tile31:west','LN057','R41b','LN074','stone-ridge','w751921465','vine-high','shade-wood','shade-steps','LN145','LN117')
             assert flight[i,7] and (flight[i,2]>flight[i-1,2])==ascent
             z=flight[i,2] if ascent else flight[i-1,2]
             if key in ('R41','LN036','vine-low'):
@@ -715,7 +730,7 @@ def check_rail_pass(by,campus):
                                                        ('w751921465',14),('vine-high',18),('vine-high',19),
                                                        ('vine-low',15),('vine-low',16),('vine-low',30),
                                                        ('shade-wood',13),('shade-wood',14),('shade-wood',15)
-                                                       }|{('shade-steps',i) for i in (4,5,6,9,11,14)}|{('LN145',i) for i in range(17,23)}|{('LN117',35),('LN057',11),('LN057',14)}
+                                                       }|{('shade-steps',i) for i in (4,5,6,9,11,14)}|{('LN145',i) for i in range(17,23)}|{('LN117',35),('LN057',11),('LN057',14),('tile31:east',2),('tile31:west',2)}
 
 
 def lookout_banks(by):
@@ -859,6 +874,9 @@ def check_photo_steps(by):
     check_banks('garden47.csv','garden47',garden_banks(by),campus,189,4)
     assert {i for k,i in ids if k=='LN090-high'}=={50,51,52}
     check_field_stones(campus)
+    check_banks('tile31.csv','tile31',tile31_banks(by),campus,289,6)
+    for arm,start,stop in [('east',3,13),('west',3,14),('door',2,5),('end',12,15)]:
+        assert {i for k,i in ids if k=='tile31:'+arm}==set(range(start,stop))
     check_banks('fork25.csv','fork25',tile_fork_banks(by),campus,253,4)
     assert {i for k,i in ids if k=='LN057'}==set(range(2,15))-{11,14}
     check_banks('park_clearing.csv','park67',clearing_banks(by),campus,283,6)
@@ -984,6 +1002,7 @@ def check_photo_steps(by):
                 'LN061':'fern325',
                 'side0':'look112','stone-ridge':'ridge38','LN058':'fork58',
                 'LN128:rise':'crest3','LN128:court':'crest3',
+                'tile31:east':'tile31','tile31:west':'tile31','tile31:door':'tile31','tile31:end':'tile31',
                 'LN090-high':'garden47','LN057':'fork25','park:exit-east':'park67','park:stone':'park45','park:gate':'park4','LN098':'park4','LN029':'park4','park:rise':'park5',
                 'LN117':'cover8','LN145':'pier145','shade-wood':'shade275','w751921465':'platform432','vine-high':'vine65','vine-low':'vine65',
                 'R41':'yard-step','R41b':'yard-b',
@@ -6121,7 +6140,7 @@ def check(d):
     # Cover the actual paved parts only. The short guide inside each
     # junction is not a second slab. Require both forks to be watertight.
     for owner,arms in [('LN118',('LN033','LN054','LN118')),
-                       ('shrine-elbow',('LN004','LN055:1','shrine-elbow','LN025'))]:
+                       ('shrine-elbow',('LN004','LN055:1','shrine-elbow','tile31:walk'))]:
         surfaces=[sh.Polygon(by_id[owner]['junction'])]
         for arm in arms:
             e=by_id[arm]
@@ -6130,13 +6149,23 @@ def check(d):
         union=sh.union_all(surfaces)
         assert union.geom_type=='Polygon' and not union.interiors
         assert abs(sum(sh.area(surfaces))-union.area)<1e-6
+    # Both stair arms begin on the same tiled landing. The upper
+    # threshold divides into a recessed doorway and a narrow through run.
+    tiles=[]
+    for key in ('LN025','tile31:walk','tile31:west','tile31:east','tile31:door','tile31:end'):
+        e=by_id[key]
+        tiles.extend(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
+        if 'junction' in e:tiles.append(sh.Polygon(e['junction']))
+    union=sh.union_all(tiles)
+    assert union.geom_type=='Polygon' and not union.interiors
+    assert abs(sum(sh.area(tiles))-union.area)<1e-6
     for arm,count in [('LN033',5),('LN054',7),('LN118',3)]:
         r=np.array(by_id[arm]['rows'])
         assert r[:,7].sum()==count
         assert abs(np.diff(r[:,2])).max()<.18
         treads=np.linalg.norm(np.diff(r[:,:2],axis=0),axis=1)[r[1:,7]==1]
         assert treads.min()>.18 and np.ptp(treads)>.02
-    assert by_id['shrine-elbow']['rows'][-1][:3]==by_id['LN025']['rows'][-1][:3]
+    assert by_id['shrine-elbow']['rows'][-1][:3]==by_id['tile31:walk']['rows'][-1][:3]
     # At N231 the two routes run alongside one another. Joining at
     # the upper platform instead leaves the lower stairs inaccessible.
     slope,steps,bend=[by_id[k] for k in ('R38','LN119','R44w')]
@@ -6165,7 +6194,7 @@ def check(d):
     assert by_id['grove:foot']['steps']+by_id['road23:0']['steps']==47
     assert forest['rows'][-1][3:7]==[-8.66,163.94,-8.66,163.45]
     assert forest['estimated'] and not forest['rows'][-1][7]
-    assert len(patches)==325 and all('junction' in by_id[k] for k in ('LN128:rise','park:stone','park:clearing'))
+    assert len(patches)==327 and all('junction' in by_id[k] for k in ('LN128:rise','park:stone','park:clearing'))
     assert all('junction' in by_id[k] for k in ('F058:steps','osm_683812576.0:lower','N110:door'))
     # Harbour junctions. The footway has the same kerb as the road,
     # including across every junction, and no overlaid walking surfaces.
@@ -6261,7 +6290,7 @@ def check(d):
         r=np.asarray(by_id[k]['rows'][1:span])
         delta=np.diff(r[:,:2],axis=0)
         assert max(abs(np.diff(np.unwrap(np.arctan2(delta[:,1],delta[:,0])))))<np.radians(9),k
-    assert by_id['LN025']['rows'][-1][:3]==[313.599,248.704,23.194]
+    assert by_id['tile31:walk']['rows'][-1][:3]==[313.599,248.704,23.194]
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']
@@ -6400,6 +6429,7 @@ def check(d):
         expected["road23:0"]=3
         expected["N110:door"]=3
         expected["LN128:rise"]=3
+        expected["tile31:door"]=3
         mouths=[e['mouth' if e['nodes'][0]==n else 'end_mouth'] for e in arms]
         assert len(arms)==expected.get(owner['id'],4) and sorted(mouths)==sorted(owner['open_sides'])
         grid=d['ground']
@@ -6522,7 +6552,7 @@ def check(d):
         rise=np.abs(np.diff(floor_rows[:,2]))
         ramp=floor_rows[1:,7]==0
         assert np.all(rise[ramp]<=run[ramp]+.001),e['id']
-        if e['id']=='LN025':
+        if e['id'] in ('LN025','tile31:walk'):
             seam=(floor_rows[1:,0]>=319)&(floor_rows[1:,0]<=330)
             assert np.all(ramp[seam]) and np.all(rise[seam]<.11*run[seam])
         # Even the highest of the surrounding grid vertices must be below
