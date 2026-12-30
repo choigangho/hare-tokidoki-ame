@@ -445,17 +445,19 @@ def upper_park(g,upper):
     toe['source']+=' / F069 drain corner estimated'
     attach_end(entry,lower,2,old[:3])
     toe['rows'][2][2]=109.14
-    apron=junction(g,[92.13,317.25,111.72],
-        [[91.65,319.05],[95.20,319.05],[95.27,317.75],[94.90,315.56],
-         [92.13,315.04],[89.04,315.95],[89.58,316.57],[90.13,317.02]],src,[0,2,4])
+    apron=junction(g,[94.54,317.48,111.72],
+        [[91.65,319.05],[95.20,319.05],[97.72,318.98],[98.56,318.77],
+         [99.00,318.31],[99.10,317.49],[99.02,316.23],[96.92,316.45],
+         [96.37,316.31],[95.38,315.90],[94.90,315.56],[92.13,315.04],
+         [89.04,315.95],[89.58,316.57],[90.13,317.02]],src,[0,6,11])
     # The fence follows the long side of B1938. Ease east before its
     # corner, keeping the grade of the lane below the rocky knoll.
     up=edge('F060:rise','비탈')
-    lower(up,0,[],g.node([92.13,317.25],111.72)[0])
+    lower(up,0,[],g.node([94.54,317.48],111.72)[0])
     up['source']+=' / F069 fence elbow estimated'
     # Interpolate between the two flats, checking the shorter edge of
     # each oblique cut. The DEM at the east edge includes the rock.
-    attach_end(up,apron,4,up['rows']+cuts([
+    attach_end(up,apron,11,up['rows']+cuts([
         (85.68,303.87,89.97,303.34,109.36),
         (85.85,304.65,90.46,304.81,109.54),
         (86.14,305.67,90.86,306.06,109.77),
@@ -467,23 +469,60 @@ def upper_park(g,upper):
         (88.32,314.55,92.01,314.26,111.53),
         (88.68,315.38,92.08,314.72,111.64)]))
 
-    # F059 west: short drop to the car between the large rock and the
-    # fence. Only the top lip is exposed, so use the two DEM plateaus.
-    ledge=cuts([(95.72,317.57,95.05,315.44,111.765),
-                (96.00,317.43,95.14,315.30,111.804),
-                (96.26,317.25,95.23,315.17,111.84)])
-    for i in range(7):
-        ledge.append(section([96.54+.28*i,317.01-.38*i],
-                             [95.35+.135*i,314.96-.24*i],111.84+(i+1)*.16,1))
-    ledge.extend(cuts([(98.46,314.13,96.24,313.12,113.00),
-                       (98.77,313.41,96.23,312.55,113.03),
-                       (99.13,312.12,96.14,311.86,113.08),
-                       (99.42,310.60,96.13,310.57,113.10),
-                       (99.53,308.89,96.31,308.72,113.08),
-                       (99.24,307.32,96.66,307.49,113.01)]))
+    # F059 west and F060 north see the same stone across the mouth.
+    # The two eyes are almost coincident. Neither looks under this lip.
+    # Infer the obscured run between the two surveyed levels, keeping
+    # the turn in the parking apron, not through the hidden staircase.
+    ledge=cuts([(98.99,315.99,96.90,316.22,111.725),
+                (98.97,315.80,96.90,316.01,111.735),
+                (98.95,315.62,96.89,315.83,111.740)])
+    top_z=113.020
+    count=round((top_z-ledge[-1][2])/.16)
+    first=np.array([98.93,315.40,96.89,315.61])
+    last=np.array([98.68,313.237,96.86,313.526])
+    for endpoints,z in zip(np.linspace(first,last,count),
+                           np.linspace(ledge[-1][2],top_z,count+1)[1:]):
+        ledge.append(section(endpoints[:2],endpoints[2:],z,1))
+    # The gravel widens past the stone. F059 north and east, F060 east
+    # and west: the outside lip curves around, beyond both cameras.
+    ledge.extend(cuts([
+        (98.66,313.079,96.85,313.232,113.02),
+        (98.66,313.043,96.84,313.197,113.02),
+        (98.67,313.007,96.82,313.161,113.02),
+        (98.69,312.977,96.79,313.134,113.02),
+        (98.72,312.952,96.75,313.115,113.02),
+        (98.76,312.936,96.70,313.105,113.02),
+        (98.86,312.918,96.54,313.090,113.021),
+        (99.00,312.883,96.24,313.041,113.026),
+        (99.11,312.815,95.87,312.910,113.034),
+        (99.19,312.724,95.69,312.773,113.046),
+        (99.24,312.622,95.56,312.598,113.061),
+        (99.27,312.438,95.38,312.178,113.08),
+        (99.29,312.11,95.16,311.76,113.09),
+        (99.36,311.38,94.81,311.19,113.11),
+        (99.48,310.50,94.42,310.57,113.13),
+        (99.57,309.76,94.22,310.08,113.15),
+        (99.53,309.13,94.16,309.59,113.16),
+        (99.39,308.64,94.17,309.08,113.16),
+        (99.19,308.21,94.23,308.43,113.16),
+        (98.91,307.83,94.32,307.99,113.15),
+        (98.53,307.51,94.49,307.65,113.14),
+        (98.08,307.31,94.75,307.38,113.13),
+        (97.52,307.225,95.10,307.20,113.12),
+        (97.00,307.15,95.54,307.14,113.12)]))
+    # Keep the guide away from the abrupt widening at the upper stone.
+    axis=PchipInterpolator([307.145,307.66,309.05,310.52,311.93,312.68,313.16,313.382],
+                           [96.27,96.54,96.78,96.98,97.27,97.61,97.75,97.77])
+    for row in ledge[11:-1]:
+        left,right=np.reshape(row[3:7],(2,2))
+        mid=np.array(row[:2])
+        for _ in range(4):
+            mid=left+(right-left)*((axis(mid[1])-left[0])/(right[0]-left[0]))
+        row[:2]=np.round(mid,3).tolist()
     spur=edge('F060:rock','계단')
-    apron(spur,2,ledge,g.node(ledge[-1][:2],ledge[-1][2])[0])
-    spur['steps']=7
+    apron(spur,6,ledge,g.node(ledge[-1][:2],ledge[-1][2])[0])
+    spur.update(steps=count)
+    spur['source']+=' / F059 F060 upper lip candidate only, hidden count and treads inferred from estimated landing levels'
 
     # F047. The light pole separates the paved turn from the lower
     # roadside shoulder. Keep the short continuation to the survey limit.
@@ -559,15 +598,15 @@ def upper_park(g,upper):
     parking=edge('F060:drive','찻길')
     apron(parking,0,[],upper['nodes'][0])
     attach_end(parking,fork,2,parking['rows']+cuts([
-        (91.95,320.09,95.76,320.03,111.88),
-        (92.36,321.56,96.46,321.41,112.06),
-        (92.68,323.14,96.91,323.05,112.27),
-        (92.95,324.60,97.17,324.37,112.40),
-        (93.03,325.90,97.54,325.96,112.51),
-        (92.81,327.61,98.02,327.50,112.64),
-        (92.34,329.13,98.27,329.54,112.74),
-        (91.84,330.56,98.41,331.48,112.83),
-        (91.73,331.65,98.24,333.34,112.87),
+        (91.82,320.09,95.76,320.03,111.88),
+        (92.08,321.56,96.46,321.41,112.06),
+        (92.4,323.14,96.91,323.05,112.27),
+        (92.74,324.60,97.17,324.37,112.40),
+        (92.84,325.90,97.54,325.96,112.51),
+        (92.47,327.61,98.02,327.50,112.64),
+        (91.96,329.13,98.27,329.54,112.74),
+        (91.59,330.56,98.41,331.48,112.83),
+        (91.62,331.65,98.24,333.34,112.87),
         (91.97,332.67,97.92,334.88,112.92),
         (92.76,333.90,97.23,336.35,112.94)]))
     # F047 east: parking opens beyond the light pole. Keep the drive

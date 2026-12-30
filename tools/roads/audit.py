@@ -514,6 +514,17 @@ def fan13_banks(by):
     return lines
 
 
+def rock59_banks(by):
+    rock=np.array(by['F060:rock']['rows'])
+    j=np.flatnonzero(rock[:,7])[-1]
+    r=rock[j+1:]
+    rim=r[0][[3,4,2,5,6,2]].reshape(2,3)
+    drive=np.array(by['F060:drive']['rows'])
+    rise=np.array(by['F060:rise']['rows'])
+    return dict(east=r[:,[3,4,2]],west=np.vstack((r[:,[5,6,2]],r[-1,[3,4,2]])),
+                seam=rim,side=drive[1:-1,[3,4,2]],rise=rise[1:-1,[3,4,2]])
+
+
 def crest54_banks(by):
     # The paved road, walkable shoulder and outer lip of the gutter
     # follow different curves. Compare each to its own traces.
@@ -925,14 +936,14 @@ def check_rail_pass(by,campus):
             key=o['edge']
             i=int(o['row'])
             rows.add((key,i))
-            region={'F066:stair':'lookout','school-stair':'school-stair','LN004':'mirror36','tile31:east':'tile31','tile31:west':'tile31','LN057':'fork25','LN017:0':'pass17','railpass:n':'bore','R41':'yard-step','R41b':'yard-b',
+            region={'F060:rock':'rock59','F066:stair':'lookout','school-stair':'school-stair','LN004':'mirror36','tile31:east':'tile31','tile31:west':'tile31','LN057':'fork25','LN017:0':'pass17','railpass:n':'bore','R41':'yard-step','R41b':'yard-b',
                     'LN036':'apron36','LN074':'farm142','stone-ridge':'ridge38',
                     'LN040':'fork58','w751921465':'platform432',
                     'vine-high':'vine65','vine-low':'vine65',
                     'shade-wood':'shade275','shade-steps':'shade275','LN117':'cover8','LN145':'pier145'}[key]
             cam=campus[region,o['view']]
             flight=nose_rows(by[key])
-            ascent=key in ('F066:stair','school-stair','tile31:east','tile31:west','LN057','R41b','LN074','stone-ridge','w751921465','vine-high','shade-wood','shade-steps','LN145','LN117')
+            ascent=key in ('F060:rock','F066:stair','school-stair','tile31:east','tile31:west','LN057','R41b','LN074','stone-ridge','w751921465','vine-high','shade-wood','shade-steps','LN145','LN117')
             assert flight[i,7] and (flight[i,2]>flight[i-1,2])==ascent
             z=flight[i,2] if ascent else flight[i-1,2]
             if key in ('R41','LN036','vine-low','LN004'):
@@ -948,7 +959,8 @@ def check_rail_pass(by,campus):
             assert abs(float(o['median_px'])-np.median(errors))<.0051,o
             assert abs(float(o['max_px'])-max(errors))<.0051,o
     assert {i for key,i in rows if key=='F066:stair'}=={*range(4,10),*range(19,26),27}
-    rows={row for row in rows if row[0]!='F066:stair'}
+    assert {i for key,i in rows if key=='F060:rock'}=={12}
+    rows={row for row in rows if row[0] not in ('F066:stair','F060:rock')}
     assert rows=={('school-stair',23),('school-stair',31)}|{('LN040',i) for i in range(2,10)}|{('LN017:0',i) for i in range(8,39)}|{('railpass:n',7),('R41',2),
                                                        ('R41b',9),('LN036',82),
                                                        ('LN074',2),('LN074',3),('LN074',4),
@@ -1119,6 +1131,7 @@ def check_photo_steps(by):
     assert .99<min(width) and max(width[:50])<1.4 and np.max(abs(np.diff(width)))<.36
     secondary={(o['edge'],o['view'],int(o['row'])) for o in supplements}
     check_banks('fan13.csv','fan13',fan13_banks(by),campus,249,5)
+    check_banks('rock59.csv','rock59',rock59_banks(by),campus,124,8)
     check_banks('crest54.csv','crest54',crest54_banks(by),campus,200,8)
     check_banks('yard61.csv','yard61',yard61_banks(by),campus,160,8)
     assert {i for k,i in ids if k=='F061:yard'}==set(range(3,16))
@@ -6158,7 +6171,15 @@ def check(d):
     assert path['nodes'][1]==drive['nodes'][0]==rock['nodes'][0]
     assert drive['nodes'][1]==approach['nodes'][0]==by_id['F047:limit']['nodes'][0]
     assert toe['nodes'][1]==stair['nodes'][1]
-    assert rock['estimated'] and rock['steps']==7 and not toe['steps']
+    assert rock['estimated'] and rock['steps']==8 and not toe['steps']
+    deck59=np.asarray(rock['rows'])
+    assert np.flatnonzero(deck59[:,7]).tolist()==list(range(5,13))
+    assert max(np.diff(deck59[:,2]))<.17
+    assert 1.81<np.linalg.norm(deck59[12,3:5]-deck59[12,5:7])<1.89
+    assert max(np.linalg.norm(deck59[:,3:5]-deck59[:,5:7],axis=1))>5.2
+    gravel=sh.union_all(bands(rock)[12:])
+    assert gravel.covers(sh.LineString([(94.85,309.6),(97.1,309.32),(98.91,310.3)]))
+    assert sh.Polygon(drive['junction']).covers(sh.LineString([(94.54,317.48),(98.55,316.9)]))
     assert np.allclose(toe['rows'][-1][:7],stair['rows'][-1][:3]+stair['rows'][-1][5:7]+stair['rows'][-1][3:5])
     for part in (path,drive,rock):
         line=np.array(part['rows'])[1:-1 if part.get('shared_end') else None]

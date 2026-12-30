@@ -1575,6 +1575,20 @@ func run() -> void:
 				fails += 1
 				print("F047 PARKING BLOCK ",index," ",direction)
 			hill_path.reverse()
+	# F059/F060. Follow the turn behind the parked car and cross the
+	# widened gravel at both camera positions, away from the guide.
+	for rock_path in [
+			PackedVector3Array([lab.point(hill_park.rows[0]),Vector3(98.55,111.72,-316.9),
+				Vector3(97.94,111.735,-315.92)]),
+			PackedVector3Array([Vector3(94.85,113.16,-309.60),Vector3(97.10,113.16,-309.32),
+				Vector3(97.31,113.16,-308.96),Vector3(98.91,113.13,-310.30),
+				Vector3(97.75,113.02,-313.06)])]:
+		for direction in 2:
+			turns += 1
+			if not walk_path(rock_path):
+				fails += 1
+				print("F059 ROCK BLOCK ",direction)
+			rock_path.reverse()
 	var parking_path := PackedVector3Array([Vector3(215,2.319,55.75),
 			Vector3(222.7,2.308,51.6),Vector3(227.3,2.274,43.9),Vector3(232,2.24,36.1)])
 	for direction in 2:
