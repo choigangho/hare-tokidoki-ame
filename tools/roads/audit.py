@@ -297,6 +297,16 @@ def ridge_banks(edge):
                 left_stair_divider=shoulder+delta*(offset/width)[:,None])
 
 
+def doorstep_banks(by):
+    r=np.asarray(by['w683812577-0']['rows'])
+    # The channel and the wall can be seen separately in both directions.
+    turn=np.argmin(abs(r[:,0]-247.04))
+    end=np.argmin(abs(r[:,0]-262.75))
+    return {name:r[sl][:,[i,i+1,2]] for name,i,sl in [
+        ('fence',5,slice(0,turn+1)),('bush',3,slice(0,turn+1)),
+        ('stone',5,slice(turn-1,end)),('eave',3,slice(turn-1,end))]}
+
+
 def crest_banks(by):
     """Wall and roof side seen uphill from N008. The lawn is a side recess."""
     def section(k,side,sl=slice(1,None)):
@@ -435,7 +445,13 @@ def check_banks(file,region,banks,campus,count,limit):
             points=sh.points([list(map(int,p.split())) for p in trace['pixels'].split('|')])
             a,b=np.radians(camera[3:5])
             depths=(bank-camera[:3])@[np.sin(a)*np.cos(b),np.cos(a)*np.cos(b),np.sin(b)]
-            lines=[sh.LineString(visible_line(bank[i:i+2],camera[:3],*camera[3:]))
+            # V08 crops the same N001 panorama to a 40-degree field.
+            # Keep both the samples and the error in native pixels.
+            scale=1/np.tan(np.deg2rad(20)) if trace['view'].startswith('V08_') else 1
+            def project(segment):
+                xy=visible_line(segment,camera[:3],*camera[3:])
+                return xy if scale==1 else 320+scale*(xy-320)
+            lines=[sh.LineString(project(bank[i:i+2]))
                    for i in range(len(bank)-1)
                    if np.isfinite(depths[i:i+2]).all() and max(depths[i:i+2])>.05]
             error=np.min([sh.distance(points,line) for line in lines],axis=0)
@@ -703,6 +719,7 @@ def check_photo_steps(by):
     check_depot_banks(by,campus)
     check_banks('concourse_banks.csv','platform432',concourse_banks(by),campus,148,6)
     turn=np.array(by['LN117']['rows'])[1:43]
+    check_banks('doorstep_banks.csv','house1',doorstep_banks(by),campus,162,6)
     check_banks('crest_banks.csv','crest3',crest_banks(by),campus,179,5)
     check_banks('cover_banks.csv','cover8',
                 {'eave':turn[:,[3,4,2]],'pole':turn[:,[5,6,2]]},campus,57,8)
@@ -3335,6 +3352,10 @@ def check_east_elbows(by):
     angles=np.unwrap(np.arctan2(bank[:,1],bank[:,0]))
     assert max(abs(np.diff(angles)))<np.deg2rad(10)
     cedar=np.asarray(by['w683812577-0']['rows'])
+    visible=cedar[(cedar[:,0]>=247.6)&(cedar[:,0]<=261.5)]
+    width=np.linalg.norm(visible[:,3:5]-visible[:,5:7],axis=1)
+    assert .64<=width.min()<.71 and .99<width.max()<1.28
+    assert not visible[:,7].any() and max(ramp_grades(visible))<.135
     pivot=np.argmin(np.linalg.norm(cedar[:,:2]-[309.18,321.78],axis=1))
     assert np.all(cedar[pivot-2:pivot+2,2]==47.61)
     bank=np.diff(cedar[pivot-3:pivot+4,3:5],axis=0)
@@ -6584,7 +6605,7 @@ def ledger(d):
         'w465893695':'N417·423·427 공원 울타리와 지리원 2201을 따라 road52 보도 안으로 옮김',
         'w683812578':'N004 돌담 모서리에서 지리원 2221 사이의 LN098로 돌아 join22에 연결',
         'osm_683812578':'서쪽 w683812578과 겹침·LN098과 join22로 동쪽 연결',
-        'w683812577':'서쪽 LN105·021·117·128과 동쪽 LN029는 지리원 골목 경계 우선·수관 아래 별도 길 미확인',
+        'w683812577':'LN105·021·117·128·029 지리원 경계 우선·N001 집 앞 포장으로 이동·수관 아래 별도 길 미확인',
         'LN036':'N080·070 계단과 물길 옆 굽이로 이동·기존 중심선의 별도 통로 미확인',
         'osm_307858897':'F012·014의 벽과 비탈 및 북쪽 2221 갈림의 경계를 따름·원선 단독 통로 미확인',
         'osm_308828080':'철길 서쪽 두 건물 사이 지리원 골목 경계에 맞춤',

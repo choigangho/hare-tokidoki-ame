@@ -78,6 +78,7 @@ def connect(g):
     ridge['nodes'][1]=g.node(seam[:2],seam[2])[0]
     replace(ridge,west+[seam],'OSM 683812577 + DEM1 / return margins and treads estimated')
     ridge['keep_sections']=True
+    house_run(ridge)
     link['nodes'][1]=ridge['nodes'][1]
     # The west spring point is higher. Climb from the lane, retaining
     # an unobstructed flat tread at the turn.
@@ -92,3 +93,73 @@ def connect(g):
     flight.append(seam[:3]+seam[5:7]+seam[3:5]+seam[7:])
     replace(link,flight,'LN029 west end to OSM 683812577 / DEM1 estimated under trees')
     link['keep_sections']=True
+
+def house_run(ridge):
+    # N001 sees grooved concrete continuing along the house. The OSM chord
+    # used to drop to the lower terrace and climb back in thirteen steps.
+    # Keep the distant forest flights, starting the return out of sight.
+    from scipy.interpolate import CubicSpline
+    rows=ridge['rows']
+    resume=next(i for i,r in enumerate(rows) if r[0]>=268.45)
+    assert sum(r[7] for r in rows[:resume])==13
+    end=rows[resume]
+    controls=[r[3:7]+[r[2]] for r in rows[7:10]]
+    # The fence below the bamboo stays fairly straight. The opposite
+    # bank bows out beside the grate, then turns at the rusty downpipe.
+    controls.extend([
+        [234.20,312.29,234.96,311.064,51.449],
+        [235.09,313.14,235.96,311.93,51.689],
+        [236.32,313.632,236.9,312.435,51.906],
+        [237.71,313.736,237.92,312.647,52.006],
+        [239.25,313.664,239.28,312.606,52.055],
+        [241.02,313.653,241.11,312.651,52.105],
+        [242.39,313.832,242.63,312.735,52.150],
+        [243.22,314.192,243.61,312.976,52.176],
+        [244.06,314.296,244.11,313.195,52.200],
+        [244.97,314.30,244.84,313.295,52.251],
+        [245.59,314.298,245.335,313.257,52.277],
+        [246.24,314.305,245.927,313.18,52.296],
+        [246.86,313.973,246.52,313.123,52.304]])
+    # House axis. Offset towards the drop, with oblique stations around
+    # the door. The drain at the foot of the corrugated wall is separate.
+    frame=np.array([[.909,-.416],[-.416,-.909]])
+    frame/=np.linalg.norm(frame[0])
+    def at(a,b):
+        return ([247.076,313.118]+np.array([a,b])@frame).tolist()
+    for a,l,b,r,z in [
+        (.14,-.778,.04,-.035,52.307),
+        (.54,-.723,.48,-.068,52.326),
+        (.92,-.682,.86,-.029,52.349),
+        (1.42,-.671,1.36,.016,52.369),
+        (2.14,-.656,2.12,.067,52.401),
+        (3.17,-.571,3.21,.178,52.419),
+        (3.78,-.54,3.82,.289,52.436),
+        (4.61,-.627,4.678,.303,52.474),
+        (5.41,-.803,5.48,.324,52.523),
+        (6.10,-.85,6.09,.331,52.565),
+        (7.25,-.897,7.30,.294,52.642),
+        (8.46,-.97,8.51,.163,52.724),
+        (9.92,-1.04,9.96,-.175,52.807),
+        (11.72,-1.069,11.75,-.340,52.937),
+        (13.43,-1.025,13.51,-.303,53.083),
+        (14.93,-.976,14.91,-.207,53.21),
+        (16.07,-.859,16.14,.054,53.349),
+        (16.98,-.813,17.11,.217,53.455),
+        (17.68,-.92,18.08,.136,53.556),
+        (18.29,-1.154,18.98,-.27,53.628)]:
+        controls.append(at(a,l)+at(b,r)+[z])
+    controls.extend([[264.82,306.862,265.18,305.665,53.706],
+                     [265.929,307.020,266.47,305.728,53.758],
+                     end[3:7]+[end[2]]])
+    data=np.array(controls)
+    mid=(data[:,:2]+data[:,2:4])*.5
+    arc=np.r_[0,np.cumsum(np.linalg.norm(np.diff(mid,axis=0),axis=1))]
+    curve=CubicSpline(arc,data,bc_type='natural')
+    trace=rows[:10]
+    for lo,hi in zip(arc[2:-1],arc[3:]):
+        n=int(np.ceil((hi-lo)/.4))
+        for a,b,c,d,z in curve(np.linspace(lo,hi,n+1)[1:]):
+            trace.append(section((a,b),(c,d),z))
+    ridge['rows']=trace[:-1]+rows[resume:]
+    ridge['steps']=sum(r[7] for r in ridge['rows'])
+    ridge['source']+=' / N001 h045/090/225/270 + V08 grooved path; hidden return estimated'
