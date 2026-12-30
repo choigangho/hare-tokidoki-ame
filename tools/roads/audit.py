@@ -980,8 +980,11 @@ def check_photo_steps(by):
     width=np.linalg.norm(lane[:,3:5]-lane[:,5:7],axis=1)
     assert .99<min(width) and max(width[:50])<1.4 and np.max(abs(np.diff(width)))<.36
     check_banks('sand58.csv','sand58',sand58_banks(by),campus,272,4)
+    check_banks('hall51.csv','sand58',sand58_banks(by),campus,181,5)
     assert {i for k,i in ids if k=='w680493170-0:0'}==set(range(4,12))
-    assert intervals['w680493170-0:0',4]==(5,.305,.241,.142,0)
+    assert intervals['w680493170-0:0',4]==(5,.288,.241,.139,0)
+    assert intervals['w680493170-0:0',6]==(7,1.239,1.23,.193,0)
+    assert all(o['lower_px'] for o in observations if o['edge']=='w680493170-0:0')
     check_banks('yard52.csv','yard52',yard52_banks(by),campus,332,4)
     assert {i for k,i in ids if k=='paving-basin'}=={3,4,5}
     assert {('paving-offset',3),('w680495614-0',5)}<=ids

@@ -102,9 +102,9 @@ def precinct(g):
         return ((1-t)*np.array(ring[17])+t*np.array(ring[18])).tolist()
     a,b=cross(.389),cross(.600)
     nw,ne,sl,sr,el,er,wl,wr,outer,inner=[xy(*p).tolist() for p in [
-        (-29.76,-.55),(-28.29,.61),(-24.17,.398),(-22.85,.45),
+        (-29.624,-.522),(-28.29,.565),(-24.17,.398),(-22.85,.45),
         (-22.941,-.718),(-24.094,-.66),(-26.33,-.613),(-26.33,.488),
-        (-29.699,.542),(-28.266,1.15)]]
+        (-29.557,.542),(-28.296,1.15)]]
     link['junction_parts']=[
         [ring[0],ring[1],inner,ne,wr,sl,sr,ring[6],ring[7],el,a,b,er,wl,nw,outer],
         [ring[1],*ring[2:7],sr,sl,wr,ne,inner],
@@ -112,24 +112,24 @@ def precinct(g):
         [b,*ring[18:],ring[0],outer,nw,wl,er]]
     link['junction_grays']=[.64,.42,.42,.42]
 
-    # Left branch into the western hall. The two apron steps are
-    # broader than the upper course. The right edge hides behind a
-    # stone lantern and foliage in all views.
+    # N051 (indexed near road16) sees the front of the hall. A broad
+    # level apron separates three pale steps from five shaded risers.
+    # The stone lantern still cuts off the upper right corner.
     west=by['w680493170-0:0']
     rows=[
-        cut(-29.359,4.21,-28.087,4.184,25.287),
-        cut(-29.301,5.166,-28.023,5.091,25.285),
-        cut(-31.034,5.791,-26.470,5.781,25.426,1),
-        cut(-30.827,6.015,-26.530,6.015,25.568,1),
-        cut(-30.530,6.294,-26.800,6.301,25.726,1),
-        cut(-30.530,6.626,-26.800,6.632,25.878,1),
-        cut(-30.533,6.940,-26.800,6.948,26.034,1),
-        cut(-30.540,7.240,-26.800,7.251,26.197,1),
-        cut(-30.552,7.526,-26.800,7.542,26.358,1),
-        cut(-30.563,7.810,-26.800,7.830,26.533,1),
-        cut(-30.584,8.995,-26.795,8.983,26.533)]
+        cut(-29.422,4.21,-28.199,4.184,25.287),
+        cut(-29.369,5.166,-28.208,5.091,25.285),
+        cut(-31.131,5.947,-26.452,5.879,25.408,1),
+        cut(-30.949,6.169,-26.544,6.102,25.547,1),
+        cut(-30.845,6.419,-26.826,6.341,25.711,1),
+        cut(-30.769,7.655,-26.772,7.570,25.904,1),
+        cut(-30.811,7.877,-26.773,7.794,26.054,1),
+        cut(-30.843,8.099,-26.775,8.017,26.204,1),
+        cut(-30.878,8.321,-26.775,8.241,26.354,1),
+        cut(-30.889,8.544,-26.776,8.472,26.512,1),
+        cut(-30.866,8.995,-26.768,8.983,26.512)]
     arm(west['id'],mouths[0],rows,g.node(rows[-1][:2],rows[-1][2])[0])
-    west.update(steps=8,kind='계단',source=source+'; right ends and depths estimated')
+    west.update(steps=8,kind='계단',source=source+' / N051 frontal view, landing and east ends estimated')
     east=by['w680493170-0:1']
     rows=[cut(-20.09,.512,-20.08,-.741,25.263),
           cut(-19.487,.515,-19.479,-.744,25.247)]
