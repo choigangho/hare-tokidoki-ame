@@ -555,6 +555,47 @@ func run() -> void:
 					fails += 1
 					print("PLATE BLOCK ",key," ",index," ",direction)
 				plate_crossing.reverse()
+	# Keep a fixed distance from the platform lip through the station
+	# throat. A centre-line test alone misses the return over the stair.
+	for offset in [.42,1.02]:
+		var path := PackedVector3Array()
+		for part in ["west","stairs","east"]:
+			var span: Dictionary = by_id["south:"+part]
+			for row in span.rows:
+				var p := across(row,0).move_toward(across(row,1),offset)
+				if path.is_empty() or path[-1].distance_to(p) > .001:
+					path.append(p)
+		for direction in 2:
+			turns += 1
+			if not walk_path(path):
+				fails += 1
+				print("SOUTH PLATFORM BLOCK ",offset," ",direction)
+			path.reverse()
+	# N432 h135. Turn into the bay over the hidden landing and
+	# come out along the far partition, staying above the subway.
+	var bay_rows: Array = by_id["south:east"].rows
+	var bay_path := PackedVector3Array([across(bay_rows[0],.25),
+		across(bay_rows[0],.87),across(bay_rows[1],.87),
+		across(bay_rows[2],.87),across(bay_rows[2],.25)])
+	for direction in 2:
+		turns += 1
+		if not walk_path(bay_path):
+			fails += 1
+			print("SOUTH BAY BLOCK ",direction)
+		bay_path.reverse()
+	for t in [.18,.52,.88]:
+		var landing: Array = by_id["station-s"].rows
+		var throat: Array = by_id["south:stairs"].rows
+		var path := PackedVector3Array([
+			across(landing[0],.42).lerp(across(landing[1],.42),t),
+			across(landing[0],1).lerp(across(landing[1],1),t),
+			across(throat[1],.46).lerp(across(by_id["south:west"].rows[-2],.46),t)])
+		for direction in 2:
+			turns += 1
+			if not walk_path(path):
+				fails += 1
+				print("SOUTH EXIT BLOCK ",t," ",direction)
+			path.reverse()
 	# Both through routes on the island pass two different openings.
 	# Stay near the platform edges instead of visiting each junction centre.
 	for flank in ["n","s"]:

@@ -672,6 +672,9 @@ class Graph:
         plate418.fit(self.edges,houses)
         import front402
         front402.fit(self.edges,nodes,houses)
+        if 'w751921465' in by:
+            import south432
+            south432.fit(self.edges,nodes,by)
         for e in self.edges:
             key=e['id']
             if key=='LN073:0':

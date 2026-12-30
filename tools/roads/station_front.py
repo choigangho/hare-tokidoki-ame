@@ -342,14 +342,14 @@ def concourse(hall):
     tangent=np.subtract(tip[5:7],tip[3:5])@axes.T
     tangent=tangent[::-1]*[-1,1]/np.linalg.norm(tangent)
     normal=np.array([-tangent[1],tangent[0]])
-    radius=2.70
+    radius=1.39
     distance=(pos[0]+.55+(normal[0]-1)*radius)/(-tangent[0])
     center=pos+distance*tangent+radius*normal
     for t in np.linspace(0,1,14):
         angle=t*np.arctan2(-tangent[0],-tangent[1])
         direction=np.cos(angle)*normal-np.sin(angle)*tangent
         rows.append(section(xy(*(center-direction*(radius-1.2))),
-                            xy(*(center-direction*(radius+1.2))),3.421+.052*t))
+                            xy(*(center-direction*(radius+1.2))),tip[2]))
     # Station, west and east offsets. The abrupt recess behind the kiosk
     # is a floor corner. The walking path continues down the central aisle.
     cuts=[
@@ -368,8 +368,13 @@ def concourse(hall):
         # The bases of the two pillars extend beyond the nominal facade.
         # F417 looks at the same floor seam from the plaza.
         (-7.61,-4.15,5.34),(-7.97,-4.19,5.43)]
+    # Keep the old N443 to F417 datum from the gate onward. Spread
+    # the approach climb over the last 1.42 m instead of a 27% lip.
+    datum=11.21796738
     for s,west,east in cuts:
-        h=3.473+(center[1]-s)/(center[1]-cuts[-1][0])*(3.812-3.473)
+        h=3.473+(datum-s)/(datum-cuts[-1][0])*(3.812-3.473)
+        if s>9.46:
+            h=tip[2]+(center[1]-s)/(center[1]-9.46)*(3.504-tip[2])
         t=np.clip((10.61-s)/(10.61-1.10),0,1)
         axis=-.55+1.135*t*t*(3-2*t)
         rows.append(section(xy(east,s),xy(west,s),h,center=xy(axis,s)))
@@ -386,6 +391,8 @@ def south_square(edges,nodes):
     hall,walk=by['station-s'],by['park:exit']
     source='field: N443/456/459 station forecourt, GSI 2201 + DEM1, threshold and grades estimated'
     # Stop the interior floor at the facade, before the survey limit.
+    import south432
+    south432.register(by,nodes)
     concourse(hall)
     lip=hall['rows'][-1]
     nodes[hall['nodes'][1]]=lip[:3]

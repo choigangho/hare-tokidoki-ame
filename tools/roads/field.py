@@ -1312,10 +1312,14 @@ def station(g):
                 offset+=going
                 height-=drop
                 rows[-2-j]=at(length-landing-offset,height,1)
-            # The twelfth strip is a candidate. Distribute the unknown
-            # climb up to it across the hidden flight, preserving the rest.
+            # The twelfth strip is a candidate. N432 h135/h180 show
+            # paving immediately behind the camera. Lower the hidden
+            # rest by four risers so it clears the underside there.
+            rest=length-landing-offset-1.21
             for j in range(1,13):
-                rows[1+j][2]=round(z+(height-z)*j/13,3)
+                s=(2.04+(rest-1.98-2.04)*(j-1)/7 if j<=8
+                   else rest+(j-9)*1.21/4)
+                rows[1+j]=at(s,z+(height-z)*j/13,1)
             source='N432 h270 h225 top 11 lips, 12th candidate / width, rest and lower rise estimated'
         replace(stair,rows,source)
         stair['keep_sections']=True

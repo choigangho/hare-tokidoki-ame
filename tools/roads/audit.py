@@ -1072,6 +1072,59 @@ def check_quay418(by,campus):
                 assert np.linalg.norm(np.linalg.solve(v[:,:2],v[:,2]))<.35
 
 
+def south_banks(by):
+    names=('lip','bricks','outer','inner','back')
+    lines={k:[] for k in names}
+    for part in ('west','stairs','east'):
+        e=by['south:'+part]
+        for r,cut in zip(e['rows'],e['bank_cuts'],strict=True):
+            a,b=np.array(r[3:7]).reshape(2,2)
+            points=a+np.array([0,*cut,1])[:,None]*(b-a)
+            for k,p in zip(names,points,strict=True):
+                if not lines[k] or np.linalg.norm(lines[k][-1][:2]-p)>.001:
+                    lines[k].append(np.r_[p,r[2]])
+    return {k:np.array(p) for k,p in lines.items()}
+
+def check_south_deck(by,rails):
+    stair,hall=by['w751921465'],by['station-s']
+    west,throat,east,link=[by['south:'+k] for k in ('west','stairs','east','link')]
+    assert link['nodes']==[stair['nodes'][1],west['nodes'][1]]
+    assert link['shared_start'] and len(link['rows'])==2
+    assert west['nodes'][1]==throat['nodes'][0] and throat['nodes'][1]==east['nodes'][0]
+    for incoming,outgoing in ((west,throat),(throat,east)):
+        assert incoming['rows'][-1]==outgoing['rows'][0]
+        assert incoming['bank_cuts'][-1]==outgoing['bank_cuts'][0]
+    level=stair['rows'][-1][2]
+    panels=[]
+    for e in (west,throat,east):
+        assert e['layer']==1 and e['estimated'] and not e['steps']
+        assert all(r[2]==level for r in e['rows'])
+        assert np.all(np.diff([[0,*f,1] for f in e['bank_cuts']],axis=1)>0)
+        panels.extend(bands(e))
+    slab=sh.union_all(panels)
+    assert abs(sum(sh.area(panels))-slab.area)<1e-5
+    assert slab.geom_type=='Polygon' and not slab.interiors
+    assert slab.distance(rails)>1.35 and slab.bounds[1]>=-56.001
+    # N432 90/135/180: a level bay sits over the lower landing.
+    # It ends at the next white partition, not at the end of the roof.
+    bay=sh.Point(69.19,-31.12)
+    assert slab.contains(bay) and not slab.covers(sh.Point(71.79,-29.72))
+    apron=sh.union_all(bands(hall)[:14])
+    assert all(r[2]==level for r in hall['rows'][:15])
+    assert max(ramp_grades(np.array(hall['rows'][14:18])))<.08
+    assert slab.intersection(sh.union_all(bands(hall))).area<1e-6
+    assert (apron|slab).buffer(.0001).covers(sh.LineString([r[:2] for r in link['rows']]))
+    # The common side is the *curved* bank of the landing and the
+    # entire exposed flight. Below it the subway stays passable.
+    rim=sh.LineString([r[5:7] for r in hall['rows'][14:0:-1]+stair['rows'][:9:-1]])
+    assert slab.boundary.buffer(.0001).covers(rim)
+    for edge in (stair,by['subway-s']):
+        for p,a,b in zip(bands(edge),edge['rows'],edge['rows'][1:]):
+            if p.intersection(slab).area>1e-6:
+                assert level-max(a[2],b[2])>2.1
+    assert sh.LineString([r[:2] for r in by['subway-s']['rows']]).intersects(slab)
+
+
 def island_banks(by):
     # At each split, read the outside half from the actual walkable
     # flank. Never use a guide across an apron as a measured edge.
@@ -1588,6 +1641,7 @@ def check_photo_steps(by):
     check_porch327(by,campus)
     check_front402(by,campus)
     check_quay418(by,campus)
+    check_banks('south432.csv','south432',south_banks(by),campus,481,3)
     check_banks('island380.csv','island380',island_banks(by),campus,344,3)
     assert {i for k,i in ids if k=='LN138'}=={*range(2,10),11}
     assert {i for k,i,v,*_ in status if k=='LN138' and v=='가림'}==set(range(14,22))
@@ -6805,6 +6859,7 @@ def check(d):
     # may cross a track anywhere between the station entrances.
     assert 'station-w' not in by_id
     rails=sh.union_all([sh.LineString(r['pts']) for r in base['rails']])
+    check_south_deck(by_id,rails)
     check_island(by_id,rails,d['houses'])
     # Only the below-grade corridor should cut the two rail axes.
     surfaces=[]
