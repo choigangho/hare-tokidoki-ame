@@ -23,9 +23,9 @@ def drain(s):
     except OSError: pass
 
 
-def game(args, res, limit):
+def game(args, res, limit, fps=15):
     """한 벌 켜서 끝날 때까지. 맥은 tools/agent/render.py 처럼 창 없이(내장 화면) 켠다."""
-    tail = ["--rendering-method", "forward_plus", "--audio-driver", "Dummy", "--resolution", res, "--fixed-fps", "15", "res://pixel/Street.tscn", "--", *args]
+    tail = ["--rendering-method", "forward_plus", "--audio-driver", "Dummy", "--resolution", res, "--fixed-fps", str(fps), "res://pixel/Street.tscn", "--", *args]
     env = dict(os.environ)
     with socket.socket() as s:
         if MAC:
@@ -42,7 +42,7 @@ def game(args, res, limit):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("what", choices=("still", "film", "walk")); p.add_argument("args", nargs="+"); p.add_argument("--res"); p.add_argument("--jobs", type=int, default=3); p.add_argument("--again", action="store_true", help="찍다 만 영상의 빠진 뒷부분만 이어 찍는다")
+    p.add_argument("what", choices=("still", "film", "walk")); p.add_argument("args", nargs="+"); p.add_argument("--res"); p.add_argument("--jobs", type=int, default=3); p.add_argument("--fps", type=int, default=15); p.add_argument("--again", action="store_true", help="찍다 만 영상의 빠진 뒷부분만 이어 찍는다")
     o, extra = p.parse_known_intermixed_args()
     if o.what == "walk":
         return subprocess.run([godot(), "--headless", "--fixed-fps", "20" if "village" in o.args else "60", "--path", str(GAME), "--script", str(ROOT / "tools/pixel/walk.gd"), "--", *o.args, *extra], timeout=600).returncode
@@ -50,7 +50,7 @@ def main():
     with ThreadPoolExecutor(o.jobs) as pool:
         if o.what == "still": said = list(pool.map(lambda v: game(["--shots", str(out), v, *extra], o.res or "960x540", 240), o.args[1:]))
         else:
-            name = o.args[1]; n = int(seconds(name) * 15); have = {int(q.stem[-4:]) for q in out.glob(f"{name}_*.jpg") if q.stat().st_size} if o.again else set()
+            name = o.args[1]; n = int(seconds(name) * o.fps); have = {int(q.stem[-4:]) for q in out.glob(f"{name}_*.jpg") if q.stat().st_size} if o.again else set()
             for old in out.glob(f"{name}_*.jpg"):
                 if not o.again or not old.stat().st_size: old.unlink()      # 쓰다가 꺼져 빈 장이 남으면 영상이 거기서 끊긴다
             lack = [k for k in range(1, n) if k not in have]; step = max(1, -(-len(lack) // o.jobs)); jobs = []      # 한 벌은 from+1 부터 to-1 까지 남긴다
@@ -58,10 +58,10 @@ def main():
                 a = part[0]
                 for k, b in enumerate(part):
                     if k + 1 == len(part) or part[k + 1] != b + 1: jobs.append((a - 1, b + 1)); a = part[k + 1] if k + 1 < len(part) else a
-            said = list(pool.map(lambda v: game(["--film", str(out), name, str(v[0]), str(v[1]), *extra], o.res or "1280x720", 3600), jobs))
+            said = list(pool.map(lambda v: game(["--film", str(out), name, str(v[0]), str(v[1]), f"--fps={o.fps}", *extra], o.res or "1280x720", 3600, o.fps), jobs))
             got = sorted(out.glob(f"{name}_*.jpg")); first = int(got[0].stem[-4:]) if got else 0
             print(f"{len(got)}장 / {n}", *filter(None, said)); assert len(got) >= n - 1 and len(got) == int(got[-1].stem[-4:]) - first + 1, "빠진 장이 있다. 램이 모자라 꺼졌을 수 있다. --again 으로 채운다"
-            if shutil.which("ffmpeg"): subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-framerate", "15", "-start_number", str(first), "-i", str(out / f"{name}_%04d.jpg"), "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out / f"{name}.mp4")], check=True); print(out / f"{name}.mp4")
+            if shutil.which("ffmpeg"): subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-framerate", str(o.fps), "-start_number", str(first), "-i", str(out / f"{name}_%04d.jpg"), "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out / f"{name}.mp4")], check=True); print(out / f"{name}.mp4")
     for s in filter(None, said): print(s)
     return int(any(said))
 

@@ -922,7 +922,7 @@ func record(args: PackedStringArray) -> void:
 	var folder := args[k+1]
 	if film:
 		var tape: GDScript = load("res://pixel/Film.gd")
-		await tape.new().play(self,folder,args[k+2],int(args[k+3]),int(args[k+4]),int(args[k+5]) if args.size()>k+5 else 1)
+		await tape.new().play(self,folder,args[k+2],int(args[k+3]),int(args[k+4]),int(args[k+5]) if args.size()>k+5 and args[k+5].is_valid_int() else 1)
 	else:
 		for title: String in args.slice(k+2):
 			if title.begins_with("--"):
