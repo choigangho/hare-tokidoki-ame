@@ -435,6 +435,23 @@ def concourse_banks(by):
                 plaza=np.asarray(by['station:plaza']['paving'][1:3]))
 
 
+def tile_fork_banks(by):
+    e=by['LN057']
+    a,b=[np.array(by[k]['rows'])[1:] for k in ('LN083','LN025')]
+    r=np.array(e['rows'])[1:16]
+    out={}
+    for k,m in [('rail',3),('wall',5)]:
+        bank=[]
+        for i,p in enumerate(r,1):
+            if p[7]:bank.append([*p[m:m+2],p[2]-e['riser_m'][i]])
+            bank.append([*p[m:m+2],p[2]])
+        out[k]=np.array(bank)
+    # The lower cross seam turns into the right wall at the first tread.
+    out['apron']=np.vstack((r[0,[3,4,2]],out['wall'][:4]))
+    return dict(**out,north=a[:,[3,4,2]],south=a[:,[5,6,2]],
+                                                    west_n=b[:,[5,6,2]],west_s=b[:,[3,4,2]])
+
+
 def clearing_banks(by):
     def margin(k,col):
         e=by['park:'+k]
@@ -619,14 +636,14 @@ def check_rail_pass(by,campus):
             key=o['edge']
             i=int(o['row'])
             rows.add((key,i))
-            region={'LN017:0':'pass17','railpass:n':'bore','R41':'yard-step','R41b':'yard-b',
+            region={'LN057':'fork25','LN017:0':'pass17','railpass:n':'bore','R41':'yard-step','R41b':'yard-b',
                     'LN036':'apron36','LN074':'farm142','stone-ridge':'ridge38',
                     'LN040':'fork58','w751921465':'platform432',
                     'vine-high':'vine65','vine-low':'vine65',
                     'shade-wood':'shade275','shade-steps':'shade275','LN117':'cover8','LN145':'pier145'}[key]
             cam=campus[region,o['view']]
             flight=nose_rows(by[key])
-            ascent=key in ('R41b','LN074','stone-ridge','w751921465','vine-high','shade-wood','shade-steps','LN145','LN117')
+            ascent=key in ('LN057','R41b','LN074','stone-ridge','w751921465','vine-high','shade-wood','shade-steps','LN145','LN117')
             assert flight[i,7] and (flight[i,2]>flight[i-1,2])==ascent
             z=flight[i,2] if ascent else flight[i-1,2]
             if key in ('R41','LN036','vine-low'):
@@ -648,7 +665,7 @@ def check_rail_pass(by,campus):
                                                        ('w751921465',14),('vine-high',18),('vine-high',19),
                                                        ('vine-low',15),('vine-low',16),('vine-low',30),
                                                        ('shade-wood',13),('shade-wood',14),('shade-wood',15)
-                                                       }|{('shade-steps',i) for i in (4,5,6,9,11,14)}|{('LN145',i) for i in range(17,23)}|{('LN117',35)}
+                                                       }|{('shade-steps',i) for i in (4,5,6,9,11,14)}|{('LN145',i) for i in range(17,23)}|{('LN117',35),('LN057',11),('LN057',14)}
 
 
 def lookout_banks(by):
@@ -789,6 +806,8 @@ def check_photo_steps(by):
     check_school_banks(by,campus)
     check_banks('park_entry.csv','park5',park_entry(by),campus,148,5)
     check_banks('park_banks.csv','park4',park_banks(by),campus,155,4)
+    check_banks('fork25.csv','fork25',tile_fork_banks(by),campus,253,4)
+    assert {i for k,i in ids if k=='LN057'}==set(range(2,15))-{11,14}
     check_banks('park_clearing.csv','park67',clearing_banks(by),campus,283,6)
     check_banks('park_west.csv','park45',park_west(by),campus,100,5)
     for road,n in [('park:exit-east',6),('park:stone',9),('park:gate',11),('LN029',6),('LN098',5),('park:rise',5)]:
@@ -912,7 +931,7 @@ def check_photo_steps(by):
                 'LN061':'fern325',
                 'side0':'look112','stone-ridge':'ridge38','LN058':'fork58',
                 'LN128:rise':'crest3','LN128:court':'crest3',
-                'park:exit-east':'park67','park:stone':'park45','park:gate':'park4','LN098':'park4','LN029':'park4','park:rise':'park5',
+                'LN057':'fork25','park:exit-east':'park67','park:stone':'park45','park:gate':'park4','LN098':'park4','LN029':'park4','park:rise':'park5',
                 'LN117':'cover8','LN145':'pier145','shade-wood':'shade275','w751921465':'platform432','vine-high':'vine65','vine-low':'vine65',
                 'R41':'yard-step','R41b':'yard-b',
                 'LN039':'grove179','LN059':'mesh59','railpass:n':'bore','railpass:s':'bore',
@@ -952,6 +971,7 @@ def check_photo_steps(by):
                 limit=14 if key=='school-pass' else 11
                 if region=='crest3':limit=6
                 if region=='park5':limit=7
+                if region=='fork25':limit=6
                 if region=='park67':limit=2
                 if region=='park45':limit=4 if o in observations else 6
                 if region=='park4':limit=10 if key=='park:gate' else 6
@@ -6159,22 +6179,24 @@ def check(d):
     joined=sh.union_all(garden)
     assert joined.geom_type=='Polygon' and not joined.interiors
     assert abs(sum(sh.area(garden))-joined.area)<1e-6
-    # N025 h000, 520 px square, 25 degrees down: two ends of the
-    # first four lips between the handrail and the stone wall.
-    north=np.array(by_id['LN057']['rows'][2:15])
+    # N025 h000 / h315 in native pixels are checked above. The
+    # distance from nose to nose includes the grade of the tread.
+    flight=by_id['LN057']
+    north=np.array(flight['rows'][2:15])
     assert np.all(north[:,7]==1)
     assert np.max(np.linalg.norm(north[:,3:5]-north[:,5:7],axis=1))<1.12
-    assert np.min(np.diff(north[:4,1]))>.54 and np.max(np.diff(north[4:,1]))<.32
-    yaw,pitch=np.radians([3,25])
-    for side,ends in [(3,[[128,410],[134,333],[142,258],[143,206]]),
-                      (5,[[286,385],[263,307],[250,248],[243,198]])]:
-        x,y=(north[:4,side:side+2]-[350.25,257.65]).T
-        f=x*np.sin(yaw)+y*np.cos(yaw)
-        r=x*np.cos(yaw)-y*np.sin(yaw)
-        v=25.096-north[:4,2]
-        c,s=np.cos(pitch),np.sin(pitch)
-        uv=260+260*np.c_[r,v*c-f*s]/(f*c+v*s)[:,None]
-        assert np.max(abs(uv-ends))<15
+    for j in (3,5):
+        run=np.linalg.norm(np.diff(north[:,j:j+2],axis=0),axis=1)
+        assert .45<min(run[:4]) and max(run[4:])<.32
+    for i,rise in enumerate(flight['riser_m'][2:15],1):
+        panel=np.array(flight['rows'][i:i+2])
+        panel[1,2]-=rise
+        assert 0<rise<.22 and max(ramp_grades(panel))<.36
+    for k,span in [('LN025',39),('LN083',17)]:
+        r=np.asarray(by_id[k]['rows'][1:span])
+        delta=np.diff(r[:,:2],axis=0)
+        assert max(abs(np.diff(np.unwrap(np.arctan2(delta[:,1],delta[:,0])))))<np.radians(9),k
+    assert by_id['LN025']['rows'][-1][:3]==[313.599,248.704,23.194]
     ridge=by_id['LN083']
     ridge_out=by_id['osm_403822728.0:0']
     assert ridge['rows'][-1]==ridge_out['rows'][0] and not ridge['steps']
@@ -6411,6 +6433,10 @@ def check(d):
                 assert np.allclose(faces[1:100],abs(np.diff(r[:100,2]))*r[1:100,7])
             elif e['id']=='LN090':
                 assert max(faces[:-11])<=.17 and max(faces[-11:])<=.181
+            elif e['id']=='LN057':
+                # Only the fifth riser has a tall face. Both lines
+                # were sampled, including the reflection on the left.
+                assert max(max(faces[:6]),max(faces[7:]))<=.17 and faces[6]<=.22
             elif e['id']=='N085-turn':
                 assert max(faces)<=.197 and len(faces)==15
             elif e['id']=='LN047':

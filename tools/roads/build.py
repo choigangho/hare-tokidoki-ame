@@ -676,7 +676,7 @@ class Graph:
             if key=='LN013':
                 e['width_source']+=' + summit.FORK_TREAD'
                 e['height_source']+=' + summit.FORK'
-            if key=='LN025':e['height_source']='shrine_corner.LEVEL_Z + N032/033 paved lane, DEM1 transition estimated'
+            if key=='LN025':e['height_source']='N026/028 tile margins + shrine_corner.LEVEL_Z + N032/033 paved lane, DEM1 transition estimated'
             if key=='tile-s':e['height_source']='cf7d39a4 walk.bin + school_pass.ALLEY_Z'
             if key.startswith(('osm_307662526.','osm_307662550.')):
                 e['width_source']='GSI 2221 + estimated stair margins'
