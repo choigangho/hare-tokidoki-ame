@@ -868,9 +868,9 @@ def check_banks(file,region,banks,campus,count,limit):
             points=sh.points([list(map(int,p.split())) for p in trace['pixels'].split('|')])
             a,b=np.radians(camera[3:5])
             depths=(bank-camera[:3])@[np.sin(a)*np.cos(b),np.cos(a)*np.cos(b),np.sin(b)]
-            # V08 and V03 crop N001 and F069 to a 40-degree field.
+            # The V views crop their parent panoramas to 40 degrees.
             # Keep both the samples and the error in native pixels.
-            scale=1/np.tan(np.deg2rad(20)) if trace['view'].startswith(('V08_','V03_')) else 1
+            scale=1/np.tan(np.deg2rad(20)) if trace['view'].startswith('V') else 1
             def project(segment):
                 xy=visible_line(segment,camera[:3],*camera[3:])
                 return xy if scale==1 else 320+scale*(xy-320)
@@ -1147,7 +1147,6 @@ def check_photo_steps(by):
            'N246_h000_p-25':((207.085,99.168,12.114),355.774,-25,6),
            'N185_h315_p-25':((83.8,126.12,48.74),339,-25,7),
            'N197_h000_p-25':((77.58,120.40,45.90),23,-25,11),
-           'N114_h135_p-25':((102.16,170.30,64.88),270.93,-25.60,13),
            'N112_h180_p-25':((109.76,172.54,62.09),281.60,-25,10),
            'N290_h000_p+00':((268.6375,74.4377,4.8487),1.3691,0,6),
            'N216_h000_p-25':((158.11,106.05,24.19),.85,-25,7),
@@ -1266,6 +1265,17 @@ def check_photo_steps(by):
     assert all(o['view']=='F118_h180_p+00' and len(o['lower_px'].split('|'))>=7
                for o in observations if o['edge']=='stone-ridge' and 20<=int(o['row'])<=23)
     check_banks('lamp112_banks.csv','look112',lookout_banks(by),campus,69,3)
+    # From below the first two long treads hide the return. From N084
+    # follow the same banks through the seam, reversing the upper edge.
+    bend=np.asarray(by['LN138']['rows'])
+    vine=np.asarray(by['vine-low']['rows'])[-2:-7:-1]
+    verges=dict(rail=bend[1:14,[3,4,2]],drain=bend[1:14,[5,6,2]],
+                return_outer=np.vstack((bend[13:,[3,4,2]],vine[:,[5,6,2]])),
+                return_inner=np.vstack((bend[13:,[5,6,2]],vine[:,[3,4,2]])))
+    check_banks('v07.csv','turn114',verges,campus,65,6)
+    assert {i for k,i in ids if k=='LN138'}=={*range(2,10),11}
+    assert {i for k,i,v,*_ in status if k=='LN138' and v=='가림'}==set(range(14,22))
+    assert all(('LN138','N114_h180_p-25',i) in secondary for i in range(2,10))
     check_banks('farm_banks.csv','farm142',farm_banks(by),campus,82,7)
     lookout=by['LN036']
     banks={}
@@ -1359,7 +1369,7 @@ def check_photo_steps(by):
                 'LN036':'apron36','LN120':'apron36',
                 'N142':'farm142','LN143':'farm142','LN093':'pier93',
                 'LN061':'fern325',
-                'side0':'look112','stone-ridge':'ridge38','LN058':'fork58',
+                'side0':'look112','LN138':'turn114','stone-ridge':'ridge38','LN058':'fork58',
                 'LN128:rise':'crest3','LN128:court':'crest3',
                 'tile31:east':'tile31','tile31:west':'tile31','tile31:door':'tile31','tile31:end':'tile31',
                 'LN105':'fan13','roof:down':'fan13','LN140':'fan13','F066:stair':'lookout',
@@ -1413,7 +1423,7 @@ def check_photo_steps(by):
                     assert np.median(err)<10 and max(err)<limit,(key,i,name,o['view'],err)
                     continue
                 projected=visible_line(xyz,eye,bearing,pitch,camera[5])
-                if o['view'].startswith(('V10_','V03_')):
+                if o['view'].startswith('V'):
                     # Same panorama, 40-degree field. Compare in native pixels.
                     projected=320+(projected-320)/np.tan(np.radians(20))
                 err=sh.distance(sh.points(p),sh.LineString(projected))
@@ -1713,13 +1723,14 @@ def check_candidates(by):
             if key[0]=='vine-low':
                 assert key[1]=='N084_h000_p-25' and key[2] in (4,5)
                 assert not obs['plane_span_m'] and obs['other_view']=='N065_h045_p-25'
-            elif key[0]=='LN039':
+            elif key[0] in ('LN039','LN138'):
                 # Only a thin strip of the distant second flight. The
                 # tread plane cannot be identified between adjacent lips.
                 assert not obs['plane_span_m'] and obs['other_px']
             else:
                 assert float(obs['plane_span_m'])>0
     assert {i for e,_,i in seen if e=='LN039'}==set(range(1,10))
+    assert {i for e,_,i in seen if e=='LN138'}=={10}
     assert {i for e,_,i in seen if e=='LN011:ridge'}==set(range(1,12))
     print('candidate traces, excluded from observed step count',len(seen))
 
@@ -5302,6 +5313,8 @@ def check(d):
     span=np.linalg.norm(at[:,3:5]-at[:,5:7],axis=1)
     noses=span*(1-np.array(ramp['fractions']))
     assert np.allclose(noses[1:7],[.75,.76,.90,.86,.94,.97],atol=.012)
+    assert ramp['last']==len(west114['rows'])-1 and set(ramp['nose_cuts'])=={'8','9'}
+    assert not at[9,7] and .62<noses[7]<.67 and 1.28<noses[8]<1.36
     assert min(span-noses)>.48
     # At N112 the lamp is visible beyond the T. The next six steps
     # are the same ones as N114, not an extra run on the east arm.
@@ -7241,7 +7254,6 @@ def check_map_edges(data,cache=None):
         # The map edge projects into the bamboo beyond the right rail
         # in N048 h270. See fork58_banks.csv and the offset in SURVEY.
         ('N048-bamboo',46.98,213.40,53.94,218.77,8.77),
-        ('N114',91.30,164.89,97.99,168.45,10.12),
         # The higher 2221 line projects beyond the wall at the tree.
         ('N112-lamp',112.05,176.70,118.58,179.50,7.09),
         ('LN036',126,183,140,202,23.3),
@@ -7275,6 +7287,14 @@ def check_map_edges(data,cache=None):
         for code in ('2201','2221'):
             assert layer[code],code
             for gap in edge_gaps(index,layer[code]):
+                # N114: the south lip below the lamp projects into foliage
+                # across the white rail. Match only this mapped polyline.
+                if (code=='2221' and sh.box(89.79,164.89,97.99,169.37).covers(gap)
+                        and gap.length<=11.91 and all(gap.distance(sh.Point(x,y))<.01
+                        for x,y in [(97.98,166),(97.84,168.33),(94.63,167.81),
+                                    (91.42,168.39),(90.18,168.99)])):
+                    seen['N114']=round(gap.length,2)
+                    continue
                 # N148/149: the mapped edge follows the parking court
                 # below the white rail. No through road across the drop.
                 if (code=='2201' and sh.box(174.05,142.79,176.52,146.74).covers(gap)
