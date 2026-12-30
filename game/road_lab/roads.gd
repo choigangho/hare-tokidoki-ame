@@ -159,6 +159,26 @@ func cut_tread(e: Dictionary, i: int) -> void:
 	var lower := cut_base(e,i)
 	var front := cut_section(b,e.nose_cuts.get(str(i),[]),toe) if b[7] else lower
 	var shade := .64
+	# At the rock stair the two stones turn independently on either
+	# side of the grooved strip. The middle panel has no riser.
+	for track in e.get("tracks",[]):
+		if i < track[0] or i > track[1]:
+			continue
+		if i == track[0]:
+			var t := track_position(track,i-1)
+			var half_span := track_half_width(track,i-1)
+			rim = PackedVector3Array([rim[0],rim[0].lerp(rim[1],t-half_span),
+				rim[0].lerp(rim[1],t+half_span),rim[1]])
+		assert(front.size()==4 and rim.size()==4)
+		for j in [0,2]:
+			quad(rim[j],rim[j+1],front[j+1],front[j],.69 if i%2 else .63)
+			quad(front[j],front[j+1],lower[j+1],lower[j],.39 if i%2 else .34)
+		triangle(rim[1],lower[1],front[1],.39)
+		quad(rim[1],rim[2],lower[2],lower[1],.55)
+		triangle(rim[2],front[2],lower[2],.39)
+		for j in [0,3]:
+			quad(rim[j],front[j],base(front[j]),base(rim[j]),.38)
+		return
 	if b[7]:
 		shade = .69 if i%2 else .63
 		for j in range(1,front.size()):

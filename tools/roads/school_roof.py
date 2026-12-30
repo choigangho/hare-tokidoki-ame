@@ -107,11 +107,11 @@ def tiled_corner(g,nodes):
     n=walk['nodes'][0]
     # A single level apron. The short return by the drain and the turn
     # under the eave do not start at the same distance along the lane.
-    pad=[[212.83,259.88],[213.52,257.10],[213.18,256.71],
+    pad=[[212.84,258.74],[213.51,257.86],[213.18,256.71],
          [212.96,256.45],[210.71,256.03],[210.56,255.97],
          [210.48,255.84],[210.43,255.62],
-         [209.56,257.15],[210.18,257.60],[210.70,258.03],
-         [211.22,258.50],[211.68,258.88],[212.24,259.34]]
+         [209.56,257.15],[210.18,257.41],[210.70,257.64],
+         [211.22,257.89],[211.68,258.04],[212.24,258.30]]
     arm=junction(g,nodes[n],pad,'N027 h000 h090 h135 / ridge_lane.WAY estimated',[0,3,7])
     # N027 h135/180: continuous slope by the white house. The drain
     # bank shortens first. Ease out before the flat three-way landing.
@@ -151,64 +151,155 @@ def tiled_corner(g,nodes):
     down['paved_strip']=dict(first=2,last=28,side='right',fraction=.64)
     cap(nodes,down,pad,3,rows)
     down['source']+=' / N027 h090 grooved grade extent estimated'
-    # Hold the stone stair foot. Turn the southern edge earlier than
-    # the wall, keeping the path clear of the B1987 roof footprint.
-    arm(walk,0,[
-        section([213.28,260.29],[213.92,257.50],34.765),
-        section([213.91,260.80],[214.40,257.95],34.72),
-        section([214.63,261.23],[214.96,258.52],34.67),
-        section([215.37,261.60],[215.56,259.04],34.61),
-        section([216.10,261.95],[216.10,259.50],34.55),
-        walk['rows'][-1]],walk['nodes'][1])
-    east['rows'][-3:-2]=[
-        section([222.20,262.25],[221.4,264.45],34.45),
-        section([220.98,261.81],[220.33,264.05],34.485),
-        section([220.03,261.45],[219.46,263.77],34.52)]
-    # N013 h180. The first visible treads at the exposed rock are
-    # substantially deeper than at the handrail. Keep the drain paths
-    # and the gate landing, easing the tight corner just past the gate.
-    lips=rock['rows']
-    # Rock-side contacts below the horizon are constrained by both
-    # h180 views. Above them use the mapped turn, not extrapolated rays.
-    for i,(a,b) in enumerate([
-        ((216.04,262.18),(218.58,263.60)),
-        ((216.01,262.53),(218.54,263.70)),
-        ((215.96,262.91),(218.50,263.80)),
-        ((215.91,263.265),(218.45,263.90)),
-        ((215.79,263.535),(218.38,264.00)),
-        ((215.71,263.804),(218.29,264.12)),
-        ((215.60,264.085),(218.10,264.30)),
-        ((215.31,264.49),(217.81,264.55)),
-        ((215.22,264.70),(217.50,264.82)),
-        ((215.11,264.94),(217.20,265.04)),
-        ((215.00,265.17),(216.86,265.34)),
-        ((214.87,265.44),(216.57,265.65)),
-        ((214.69,265.73),(216.22,265.88)),
-        ((214.50,266.06),(216.035,266.23)),
-        ((214.31,266.41),(216.04,266.68))],2):
-        lips[i]=section(a,b,lips[i][2],lips[i][7])
-
-    # N013 h135/-25 shows the foot turning toward the drain cover.
-    # Fit the lower strip at each nosing and keep the upper strip straight.
-    rock['tracks']=[]
-    for first,last,width in [(2,7,.32),(13,18,.25)]:
-        cuts=np.array(lips[first-1:last+1])
-        left=cuts[:,3:5]
-        span=cuts[:,5:7]-left
-        if first==2:
-            x=np.array([216.40,216.56,216.71,216.74,216.71,216.68,216.65])
-            u=(x-left[:,0])/span[:,0]
-        else:
-            foot=np.array([216.215,265.175])
-            dx,dy=np.array([214.497,267.962])-foot
-            normal=np.array([dy,-dx])
-            u=((foot-left)@normal)/(span@normal)
-        axis=left+u[:,None]*span
-        normal=np.gradient(axis,axis=0)[:,::-1]*[1,-1]
-        normal/=np.linalg.norm(normal,axis=1)[:,None]
-        fractions=width/(span*normal).sum(axis=1)
-        sections=np.round(np.column_stack((u,fractions)),5).tolist()
-        rock['tracks'].append([first,last,sections[0][0],sections[-1][0],
-                               sections[0][1],sections])
+    arm(walk,0,[],walk['nodes'][1])
+    rock_fan(g,nodes,walk,east,rock)
     for e in (west,down,walk,east,rock):
         set_rows(e,e['rows'],e['source'].removeprefix('field: '))
+
+
+def rock_fan(g,nodes,walk,east,rock):
+    # The grate, the white rail and the corner by the gate occur in
+    # both panoramas. Give the stair its own oblique, level entrance.
+    base=walk['nodes'][1]
+    relocate(g,nodes,base,[216.77,260.88,34.55])
+    pad=[[215.92,260.69],[217.14,261.93],[217.68,261.06],[216.35,260.06]]
+    source='N013 / N027 grate, roof and stone stair; scale and hidden corners estimated'
+    join=junction(g,nodes[base],pad,source,[0,1,3])
+    walk['source']+=' / '+source
+    # Retain the roof landing. Narrow the exposed pavement at the post.
+    cap(nodes,walk,pad,3,walk['rows'][:2]+[
+        section([213.17,259.10],[213.87,258.31],34.706),
+        section([213.54,259.48],[214.31,258.61],34.639),
+        section([214.06,259.97],[214.75,258.915],34.60),
+        section([214.59,260.45],[215.26,259.20],34.575),
+        section([215.06,260.86],[215.74,259.54],34.56),
+        section([215.35,261.12],[216.10,259.83],34.55)])
+    east['source']+=' / '+source
+    roof_descent(g,nodes,east,pad)
+
+    # Left and right ends, stone top, exposed face. Treads themselves
+    # rise gently. The drain-side second lip is clearest from N027.
+    seen=[
+        (215.805,260.840,216.982,262.036,34.738,0.188),
+        (215.700,261.963,217.189,262.660,34.851,0.072),
+        (215.507,262.504,217.237,262.827,34.964,0.113),
+        (215.331,262.866,217.394,263.033,35.189,0.115),
+        (215.205,263.091,217.532,263.279,35.363,0.111),
+        (215.074,263.381,217.634,263.575,35.513,0.098),
+        (214.917,263.835,217.715,263.809,35.642,0.091),
+        (214.910,264.006,217.159,264.126,35.832,0.083),
+        (214.758,264.179,216.901,264.314,35.999,0.135),
+        (214.376,265.275,216.192,265.157,36.278,0.167),
+        (214.127,265.526,215.928,265.548,36.449,0.092),
+        (213.879,265.762,215.701,265.939,36.591,0.105),
+        (213.591,265.952,215.491,266.334,36.732,0.101),
+        (213.261,266.093,215.344,266.742,36.884,0.108),
+    ]
+    # Six further rises have no individual correspondences above the
+    # return. Join the upper fork at its existing elevation.
+    blind=[
+        (213.23,266.52,215.30,267.08,37.082),
+        (213.30,266.94,215.32,267.43,37.288),
+        (213.37,267.34,215.37,267.78,37.49),
+        (213.39,267.78,215.40,268.10,37.692),
+        (213.22,268.55,215.21,268.89,37.921),
+        (213.08,268.91,215.08,269.25,38.091)]
+    tail=[]
+    faces=[0,0]
+    for j,(x,y,u,v,z,h) in enumerate(seen,1):
+        if j==10:
+            tail.append(section([214.61,264.71],[216.56,264.70],36.064))
+            faces.append(0)
+        tail.append(section([x,y],[u,v],z,1))
+        faces.append(h)
+    for j,(x,y,u,v,z) in enumerate(blind):
+        if j==4:
+            tail.append(section([213.38,268.06],[215.36,268.35],37.731))
+            faces.append(0)
+        faces.append(round(z-tail[-1][2],3))
+        tail.append(section([x,y],[u,v],z,1))
+    tail.extend(rock['rows'][-3:])
+    join(rock,0,tail,rock['nodes'][1])
+    rock['riser_m']=faces+[0,0,0]
+    # The two grooved strips are separated by an unbroken landing.
+    # Their borders do not lie on the chords between the outer stones.
+    rock['nose_cuts']={
+        '2':[[216.055, 261.61], [216.222, 261.947]],
+        '3':[[215.840, 262.317], [216.104, 262.550]],
+        '4':[[215.89, 262.62], [216.174, 262.781]],
+        '5':[[215.888, 263.019], [216.146, 263.135]],
+        '6':[[215.863, 263.271], [216.101, 263.448]],
+        '7':[[215.825, 263.475], [216.043, 263.658]],
+        '12':[[214.959, 265.489], [215.142, 265.662]],
+        '13':[[214.813, 265.695], [214.993, 265.887]],
+        '14':[[214.665, 265.904], [214.844, 266.097]],
+        '15':[[214.512, 266.12], [214.698, 266.3]],
+    }
+    rock['tracks']=[]
+    for first,last,start in [(2,7,(.563,.798)),(12,15,(.349,.469))]:
+        fractions=[start]
+        for i in range(first,last+1):
+            p=np.array(rock['rows'][i][3:7]).reshape(2,2)
+            axis=p[1]-p[0]
+            cuts=np.array(rock['nose_cuts'][str(i)])
+            fractions.append((cuts-p[0])@axis/(axis@axis))
+            # A chord midpoint can be one whole stair behind a curved lip.
+            contour=np.vstack((p[0],cuts,p[1]))
+            knots=[0,*fractions[-1],1]
+            rock['rows'][i][:2]=[round(float(np.interp(.5,knots,k)),3) for k in contour.T]
+        samples=[[round(float(a+b)/2,7),round(float(b-a),7)] for a,b in fractions]
+        rock['tracks'].append([first,last,samples[0][0],samples[-1][0],samples[0][1],samples])
+
+
+def roof_descent(g,nodes,east,pad):
+    # N027 looks across the narrow return to the lower entrance of B1987.
+    upper=[219.64,262.66,34.53]
+    # The last four treads and the extent under the eave are inferred.
+    # Stop outside the building, with room to turn at the foot.
+    stones=[
+        (219.524,261.451,219.101,261.979,34.325),
+        (219.391,261.346,218.967,261.876,34.177),
+        (219.240,261.231,218.818,261.766,34.033),
+        (219.076,261.114,218.662,261.654,33.889),
+        (218.918,261.004,218.507,261.547,33.751),
+        (218.754,260.893,218.350,261.440,33.612),
+        (218.589,260.781,218.189,261.332,33.493),
+        (218.425,260.671,218.029,261.224,33.373),
+        (218.262,260.562,217.868,261.116,33.227),
+        (218.06,260.42,217.68,260.99,33.065),
+        (217.85,260.28,217.48,260.85,32.90),
+        (217.65,260.14,217.27,260.70,32.74),
+        (217.45,260.00,217.06,260.54,32.58)]
+    tail=[section([x,y],[u,v],z,1) for x,y,u,v,z in stones]
+    tail.extend([section([217.28,259.81],[216.82,260.35],32.58),
+                 section([217.10,259.54],[216.61,260.12],32.58),
+                 section([216.89,259.30],[216.36,259.91],32.58)])
+    stop=tail[-1][:3]
+    for xyz in (upper,stop):
+        i=g.node(xyz[:2],xyz[2])[0]
+        assert i==len(nodes)
+        nodes.append(xyz)
+    ring=[[219.86,261.68],[219.37,262.16],[219.04,263.47],
+          [219.87,263.50],[220.16,261.94]]
+    source='N027 h315/000 / N013 h270 roof steps; estimated below ninth lip'
+    spur=dict(id='roof:down',kind='계단',layer=0)
+    link=dict(id='roof:west',kind='골목',layer=0)
+    join=junction(g,upper,ring,source,[0,1,3])
+    join(spur,0,tail,len(nodes)-1)
+    set_rows(spur,spur['rows'],source)
+    join(link,1,[],east['nodes'][1])
+    cap(nodes,link,pad,1,link['rows']+[
+        section([219.12,262.055],[218.97,263.48],34.55),
+        section([218.68,261.72],[218.52,263.59],34.55),
+        section([218.28,261.47],[218.02,263.32],34.55),
+        section([217.96,261.26],[217.57,262.92],34.55),
+        section([217.83,261.18],[217.31,262.42],34.55)])
+    set_rows(link,link['rows'],source)
+    east['nodes'][1]=len(nodes)-2
+    cap(nodes,east,ring,3,east['rows'][:-5]+[
+        section([228.94,265.36],[228.27,266.78],34.555),
+        section([225.80,264.33],[225.13,266.03],34.52),
+        section([223.24,263.23],[222.63,264.85],34.49),
+        section([221.72,262.59],[221.36,264.16],34.5),
+        section([220.68,262.14],[220.31,263.70],34.512)])
+    g.edges.extend((link,spur))

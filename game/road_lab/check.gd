@@ -15,9 +15,19 @@ func check_lips(edge: Dictionary) -> int:
 		var a: Array = edge.rows[i-1]
 		var b: Array = edge.rows[i]
 		var forward := (lab.point(b)-lab.point(a)) * Vector3(1,0,1)
-		for xy in edge.nose_cuts[key]:
+		for j in edge.nose_cuts[key].size():
+			var xy: Array = edge.nose_cuts[key][j]
+			var anchor := Vector3(xy[0],b[2],-xy[1])
+			if edge.has("tracks"):
+				# The vertical face stops where the sloping panel begins.
+				# Probe both heights on the stone, just clear of that seam.
+				var toward := across(b,float(j))-anchor
+				anchor += toward.normalized()*.035
+				forward = Vector3(-toward.z,0,toward.x)
+				if j == 1:
+					forward = -forward
 			for side in [-1,1]:
-				var p := Vector3(xy[0],b[2],-xy[1])+forward.normalized()*.012*float(side)
+				var p := anchor+forward.normalized()*.012*float(side)
 				var hit := lab.ray(p+Vector3.UP*.40,p-Vector3.UP*.40,1)
 				var target := float(a[2] if side<0 else b[2])
 				if side<0 and edge.has("riser_m"):
@@ -129,7 +139,7 @@ func run() -> void:
 				var path := PackedVector3Array()
 				for i in range(int(track[0])-1,int(track[1])+1):
 					var t := Lab.track_position(track,i) + offset * Lab.track_half_width(track,i)
-					path.append(across(edge.rows[i],t))
+					path.append(contour(edge,i,t))
 				# A vertical riser has two heights at its exact plan coordinate.
 				# Cross it both ways and test the sole 1 cm on either side.
 				var toe := int(track[0])-1
@@ -140,6 +150,8 @@ func run() -> void:
 					var inside := contact + forward * (.01/planar)
 					var outside := contact - forward * (.01/planar)
 					outside.y = edge.rows[toe-1][2]
+					if edge.has("riser_m"):
+						outside.y = move_toward(contact.y,outside.y,edge.riser_m[toe])
 					path[0] = inside
 					path.insert(0,outside)
 				for direction in 2:
@@ -2004,8 +2016,8 @@ func tread_point(edge: Dictionary,index: int,side: float) -> Vector3:
 		for j in [index,index+1]:
 			var u := Lab.track_position(track,j)
 			var half_span := Lab.track_half_width(track,j)
-			corners.append(across(rows[j],u-half_span))
-			corners.append(across(rows[j],u+half_span))
+			corners.append(contour(edge,j,u-half_span))
+			corners.append(contour(edge,j,u+half_span))
 		for tri in [[0,1,3],[0,3,2]]:
 			var a := corners[tri[0]]
 			var b := corners[tri[1]]

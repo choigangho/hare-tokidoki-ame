@@ -112,7 +112,8 @@ def plate(cache,X,Y,d,S=720):
                         if start<=k<=end:
                             t=t0+(t1-t0)*(k-start+1)/(end-start+1)
                             if samples:t,width=samples[0][k-start+1]
-                            cuts.extend(a+(b-a)*(t+off) for off in (-width/2,width/2))
+                            bends=e.get('nose_cuts',{}).get(str(k))
+                            cuts.extend(bends or [a+(b-a)*(t+off) for off in (-width/2,width/2)])
                     cuts.append(b)
                     for l,h in zip(cuts[::2],cuts[1::2]):
                         canvas.line([tr(l),tr(h)],'#fff5be',1)
