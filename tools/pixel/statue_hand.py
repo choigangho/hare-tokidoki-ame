@@ -51,13 +51,13 @@ def knit(at, faces, w, bone):
     for k, m in enumerate(names): w[m] = v[:, k]
 
 
-def pose(side, size, wrist, ahead, back, curl, goal, thumb, elbow, palm=.97, arm=.90, cut=.19):
+def pose(side, size, wrist, ahead, back, curl, goal, thumb, elbow, palm=.97, arm=.95, cut=.19):
     """손바닥은 wrist(손목), ahead(손가락 쪽), back(손등 쪽)으로 앉힌다. curl 은 네 손가락의 (벌림, 첫째, 둘째, 끝마디 굽힘)이고, goal 에 자리를 주면 그 손가락 끝을 거기까지 뻗는다.
     thumb 는 엄지 끝이 닿을 곳이다(오른손은 손목에서 잰 모형 자리)"""
     at, faces, w, bone, end = read(side); chain = {f: [f + s for s in ("Proximal", "Intermediate", "Distal")] for f in FINGERS}; chain["Thumb"] = ["ThumbMetacarpal", "ThumbProximal", "ThumbDistal"]
     # 손목을 가늘게, 손바닥을 갸름하게. 손목이 꺾일 때 살이 접히지 않게 두 뼈의 무게를 길게 섞는다
     z = at[:, 2]; soft = lambda a, b: (lambda u: u * u * (3 - 2 * u))(np.clip((z - a) / (b - a), 0, 1)); both = w["LowerArm"] + w["Hand"]; w["LowerArm"] = both * soft(-.022, .050); w["Hand"] = both - w["LowerArm"]
-    knit(at, faces, w, bone); thick = 1 + (arm - 1) * soft(-.045, .012) - .24 * soft(.03, .15); narrow = lambda q, k=1.: np.stack([q[..., 0] * palm * k, q[..., 1] * k, q[..., 2]], -1); hub = {k: narrow(v) for k, v in bone.items()}; at = narrow(at, thick)
+    knit(at, faces, w, bone); thick = 1 + (arm - 1) * soft(-.045, .012) - .04 * soft(.03, .15); narrow = lambda q, k=1.: np.stack([q[..., 0] * palm * k, q[..., 1] * k, q[..., 2]], -1); hub = {k: narrow(v) for k, v in bone.items()}; at = narrow(at, thick)
     ahead = unit(A(*ahead)); up = A(*back); up = unit(up - ahead * (up @ ahead)); R = np.stack([np.cross(up, -ahead), up, -ahead], 1); move = A(*wrist); spot = {"Hand": move, "LowerArm": move}; rot = {"Hand": R, "LowerArm": turn(R @ A(0, 0, 1), A(*elbow) - move) @ R}; miss = {}; tip = {}; swell_ = []
     for f in (*FINGERS, "Thumb"):
         c = chain[f]; rest = [bone[k] for k in c] + [end[f]]; root = move + R @ hub[c[0]] * size; long = [np.linalg.norm(b - a) * size for a, b in zip(rest, rest[1:])]; r = R
