@@ -670,6 +670,8 @@ class Graph:
         island380.fit(self.edges,nodes,houses)
         import plate418
         plate418.fit(self.edges,houses)
+        import inn338
+        inn338.fit(self.edges,nodes,houses)
         import front402
         front402.fit(self.edges,nodes,houses)
         if 'park:exit' in by:

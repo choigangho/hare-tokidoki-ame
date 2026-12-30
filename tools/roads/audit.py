@@ -1129,6 +1129,95 @@ def check_front402(by,campus):
         assert sh.union_all(fan).symmetric_difference(sh.Polygon(v)).area<1e-7
 
 
+def inn338_banks(by):
+    out={name:[] for name in ('north','north_back','north_toe','south_toe','south_back','south')}
+    for tag in ['road63:west','road63:drains']:
+        e=by[tag]
+        for i,row in enumerate(e['rows'][1:],1):
+            a,b=np.asarray(row[3:7]).reshape(2,2)
+            u,v=e['side_heights'][i]
+            cuts=[0,*e['bank_cuts'][i],1]
+            for key,f,z in zip(out,cuts,[u,*e['bank_levels'][i],v],strict=True):
+                out[key].append([*(a+f*(b-a)),z])
+    return {k:np.asarray(line) for k,line in out.items()}
+
+
+def inn338_spans(by,campus):
+    """Read only observed pairs. Interpolate inside the two visible runs, not beyond."""
+    import csv
+    u=np.array([41.66,15.77])
+    u/=np.linalg.norm(u)
+    axes=np.array([u,[-u[1],u[0]]])
+    origin=np.array([174.23,-44.48])
+    tracks={}
+    with Path(__file__).with_name('inn338.csv').open(encoding='utf8') as f:
+        for n,r in enumerate(csv.DictReader(f),1):
+            if r['bank'] not in ('north_toe','south_toe'):continue
+            view=r['view']
+            x,y,z,a,b,c=campus['inn338',view]
+            # Inverse camera, incl. roll. Use a graded plane with a shallow
+            # south drain, and sensitivity to +/-10cm of camera height.
+            a,b,c=np.radians([a,b,c])
+            e=np.array([np.cos(a),-np.sin(a),0.])
+            d=np.array([np.sin(a)*np.cos(b),np.cos(a)*np.cos(b),np.sin(b)])
+            t=np.cross(e,d)
+            p=np.array([list(map(int,q.split())) for q in r['pixels'].split('|')])/320-1
+            ray=d+(p@np.array([[np.cos(c),-np.sin(c)],[np.sin(c),np.cos(c)]]))@np.array([e,-t])
+            offset=0 if r['bank']=='north_toe' else -.019
+            s=axes@([x,y]-origin)
+            rate=ray[:,:2]@axes.T
+            lengths=(2.62+offset-.0052*s[0]-z-np.array([0,-.10,.10])[:,None])/(ray[:,2]+.0052*rate[:,0])
+            assert np.min(lengths)>0
+            tracks[n]=(view,r['bank'],s+lengths[:,:,None]*rate)
+    banks=inn338_banks(by)
+    north,south=[(banks[k][:,:2]-origin)@axes.T for k in ('north_toe','south_toe')]
+    for i,(a,k,p) in tracks.items():
+        if k!='north_toe':continue
+        for j,(b,h,q) in tracks.items():
+            if h!='south_toe' or a[:4]!=b[:4]:continue
+            def ordered(line):
+                return line if line[0,0]<line[-1,0] else line[::-1]
+            for station in range(4,31):
+                def offset(line):
+                    z=ordered(line)
+                    if not z[0,0]<=station<=z[-1,0]:return np.nan
+                    return np.interp(station,*z.T)
+                pairs=np.array([[offset(v),offset(w)] for v,w in zip(p,q)])
+                if np.isnan(pairs[0]).any():continue
+                widths=pairs[:,0]-pairs[:,1]
+                yield (a[:4],i,j,station,*[round(x,3) if np.isfinite(x) else '' for x in
+                    (*pairs[0],*widths,offset(north)-offset(south))])
+
+
+def check_inn338(by,campus):
+    import csv
+    marks,errors=arcade_controls('inn338',campus)
+    assert len(marks)==42 and len(errors)==149 and np.median(errors)<2
+    assert all(len(sites)>1 for _,sites in marks.values())
+    check_banks('inn338.csv','inn338',inn338_banks(by),campus,210,3)
+    with Path(__file__).with_name('inn338_spans.csv').open(encoding='utf8') as f:
+        rows=list(csv.reader(f))[1:]
+    assert rows==[list(map(str,row)) for row in inn338_spans(by,campus)]
+    assert len(rows)==51 and len({r[3] for r in rows})==23
+    diffs=[abs(float(r[6])-float(r[-1])) for r in rows]
+    assert np.median(diffs)<.13 and max(diffs)<.60
+    west,middle,east=[by[k] for k in ('road63:west','road63:drains','road63:1')]
+    for left,right in [(west,middle),(middle,east)]:
+        assert left['nodes'][1]==right['nodes'][0]
+        assert left['flush_end'] and right['flush_start']
+        for field in ('rows','side_heights'):
+            assert left[field][-1]==right[field][0]
+    for part in (west,middle):
+        for i in range(1,len(part['rows'])):
+            assert np.all(np.diff([0,*part['bank_cuts'][i],1])>0)
+    sill=by['F338:entry']
+    rows=sill['rows']
+    assert rows[1][3:7]==west['rows'][-4][3:5]+middle['rows'][3][3:5]
+    assert rows[1][2]==middle['rows'][0][2]
+    assert np.allclose(np.diff(np.asarray(rows)[1:4,2]),[.233,.156])
+    assert sill['apron'][0][:2]==rows[-1][5:7] and sill['apron'][-1][:2]==rows[-1][3:5]
+
+
 def quay418_banks(by):
     lines={k:[] for k in ('wall','ledge','plate','rim','south')}
     for tag,reverse in [('road63:1',False),('road63:quay',True)]:
@@ -1146,7 +1235,8 @@ def quay418_banks(by):
                 lines[key].append(np.r_[q,z])
     # The grating remains visible west of the door. Keep the full bank
     # in the test so the crop cannot become the nearest endpoint.
-    lines['south']=[r[5:7]+[r[2]] for r in by['road63:1']['rows'][1:]]
+    lines['south']=[r[5:7]+[h[1]] for tag in ('road63:west','road63:drains','road63:1')
+                    for r,h in zip(by[tag]['rows'][1:],by[tag]['side_heights'][1:],strict=True)]
     lines['south']+=[r[3:5]+[r[2]] for r in by['road63:quay']['rows'][-2:0:-1]]
     return {k:np.asarray(p) for k,p in lines.items()}
 
@@ -1757,6 +1847,7 @@ def check_photo_steps(by):
     check_porch327(by,campus)
     check_front402(by,campus)
     check_quay418(by,campus)
+    check_inn338(by,campus)
     check_banks('south432.csv','south432',south_banks(by),campus,481,3)
     check_banks('island380.csv','island380',island_banks(by),campus,344,3)
     assert {i for k,i in ids if k=='LN138'}=={*range(2,10),11}
@@ -1846,7 +1937,7 @@ def check_photo_steps(by):
             for j,field in ((3,'next_left_m'),(5,'next_right_m')):
                 close(field,np.linalg.norm(r[i+1,j:j+2]-r[i,j:j+2]))
             close('rise_to_next_m',abs(top[i+1]-top[i]))
-        region={'N402:tiles':'front402','N402:sill':'front402',
+        region={'F338:entry':'inn338','N402:tiles':'front402','N402:sill':'front402',
                 'N327:steps':'porch327','bridge-s':'arc280','school-pass':'pass','gym-steps':'gym-steps','gate':'gate','N110:door':'school-road',
                 'school-stair':'school-stair','court-s':'school-stair',
                 'LN062:gate':'gate-lane','LN073:2':'slope131',
@@ -1919,6 +2010,7 @@ def check_photo_steps(by):
                 if key=='bridge-s':limit=6
                 if key=='N327:steps':limit=4 if o in observations else 6
                 if key=='N402:tiles':limit=3 if o in observations else 6
+                if key=='F338:entry':limit=4 if o in observations else 6
                 if key=='N402:sill':limit=7 if o in observations else 9
                 if region=='door49' and o in observations:
                     limit=8 if '225' in o['view'] else 9

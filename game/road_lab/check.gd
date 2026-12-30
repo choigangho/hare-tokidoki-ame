@@ -499,6 +499,32 @@ func run() -> void:
 					print("MARGIN BLOCK ",edge.id," ",side," ",direction)
 				margin.reverse()
 	print("MARGIN DIRECTIONS ",margin_count," TOTAL FAILURES ",fails)
+	# F353 to F338. Start inside the south paving, cross both drain
+	# covers and climb both lips, including the short eastern tread.
+	for side in [.18,.50,.82]:
+		var street: Dictionary = by_id["road63:drains"]
+		var threshold: Dictionary = by_id["F338:entry"]
+		var offset := roundi((side-.5)*6.0)
+		if offset < 0:
+			street = by_id["road63:west"]
+			offset += street.rows.size()-1
+		var section: Array = street.rows[offset]
+		var cuts: Array = street.bank_cuts[offset]
+		var entry_start := across(section,lerpf(cuts[3],1.0,.78))
+		entry_start.y = lerpf(street.bank_levels[offset][3],street.side_heights[offset][1],.78)
+		var crossing := PackedVector3Array([entry_start])
+		for index in [3,2,1,0]:
+			var spot := across(section,cuts[index])
+			spot.y = street.bank_levels[offset][index]
+			crossing.append(spot)
+		for index in [1,2,3]:
+			crossing.append(tread_point(threshold,index,side))
+		for direction in 2:
+			turns += 1
+			if not walk_path(crossing):
+				fails += 1
+				print("F338 CROSSING BLOCK ",side," ",direction)
+			crossing.reverse()
 	# N402: leave the sill, cross both drains, climb the tile lip
 	# and two steps, and turn onto the main sidewalk in one walk.
 	for side in [.15,.5,.85]:
