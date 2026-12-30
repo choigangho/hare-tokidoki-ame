@@ -297,6 +297,29 @@ def ridge_banks(edge):
                 left_stair_divider=shoulder+delta*(offset/width)[:,None])
 
 
+def vine_banks(by):
+    banks={}
+    for suffix,col in [('l',3),('r',5)]:
+        cols=[col,col+1,2]
+        banks['side_'+suffix]=np.vstack([np.array(by['LN060']['rows'])[1:,cols],
+                                        np.array(by['LN147']['rows'])[1:,cols]])
+        for side in ('high','low'):
+            e=by['vine-'+side]
+            path=np.array(e['rows'])[1:,cols]
+            if side=='low' and col==5:
+                path[:,2]+=e['riser_m'][1:]
+            banks[side+'_'+suffix]=path
+    for side,col in [('high',5),('low',3)]:
+        e=by['vine-'+side]
+        path=nose_rows(e)[1:-1,[col,col+1,2]]
+        if side=='low':
+            path[:,2]+=e['riser_m'][1:-1]
+        banks[side+'_divide']=path
+    banks['mouth']=np.array(by['vine-low']['rows'])[1,3:7].reshape(2,2)
+    banks['mouth']=np.c_[banks['mouth'],np.full(2,by['vine-low']['rows'][1][2])]
+    return banks
+
+
 def frontage_banks(by):
     """North frontage in increasing station order. Bridge the two lane openings only at their mouth chords."""
     def banks(key,col,start=0):
@@ -461,13 +484,14 @@ def check_rail_pass(by,campus):
             rows.add((key,i))
             region={'LN017:0':'pass17','railpass:n':'bore','R41':'yard-step','R41b':'yard-b',
                     'LN036':'apron36','LN074':'farm142','stone-ridge':'ridge38',
-                    'LN040':'fork58','w751921465':'platform432'}[key]
+                    'LN040':'fork58','w751921465':'platform432',
+                    'vine-high':'vine65','vine-low':'vine65'}[key]
             cam=campus[region,o['view']]
             flight=nose_rows(by[key])
-            ascent=key in ('R41b','LN074','stone-ridge','w751921465')
+            ascent=key in ('R41b','LN074','stone-ridge','w751921465','vine-high')
             assert flight[i,7] and (flight[i,2]>flight[i-1,2])==ascent
             z=flight[i,2] if ascent else flight[i-1,2]
-            if key in ('R41','LN036'):
+            if key in ('R41','LN036','vine-low'):
                 z=flight[i,2]+by[key]['riser_m'][i]
             upper=np.c_[flight[i,3:7].reshape(2,2),[z]*2]
             uv=visible_line(upper,cam[:3],*cam[3:])
@@ -483,7 +507,8 @@ def check_rail_pass(by,campus):
                                                        ('R41b',9),('LN036',82),
                                                        ('LN074',2),('LN074',3),('LN074',4),
                                                        ('stone-ridge',35),('stone-ridge',36),
-                                                       ('w751921465',14)}
+                                                       ('w751921465',14),('vine-high',18),('vine-high',19),
+                                                       ('vine-low',15),('vine-low',16),('vine-low',30)}
 
 
 def lookout_banks(by):
@@ -631,6 +656,7 @@ def check_photo_steps(by):
     check_rail_lane_banks(by,campus)
     check_depot_banks(by,campus)
     check_banks('concourse_banks.csv','platform432',concourse_banks(by),campus,148,6)
+    check_banks('vine_banks.csv','vine65',vine_banks(by),campus,100,6)
     check_banks('flower_banks.csv','flower37',station_verges(by['road37']),campus,210,3)
     check_frontage(by,campus)
     check_banks('pier_banks.csv','pier93',pier_banks(by),campus,326,7)
@@ -726,7 +752,7 @@ def check_photo_steps(by):
                 'N142':'farm142','LN143':'farm142','LN093':'pier93',
                 'LN061':'fern325',
                 'side0':'look112','stone-ridge':'ridge38','LN058':'fork58',
-                'w751921465':'platform432',
+                'w751921465':'platform432','vine-high':'vine65','vine-low':'vine65',
                 'R41':'yard-step','R41b':'yard-b',
                 'LN039':'grove179','LN059':'mesh59','railpass:n':'bore','railpass:s':'bore',
                 'LN017:0':'pass17','LN017:1':'pass17','railpass:yard':'pass17',
@@ -761,6 +787,8 @@ def check_photo_steps(by):
                     projected=320+(projected-320)/np.tan(np.radians(20))
                 err=sh.distance(sh.points(p),sh.LineString(projected))
                 limit=14 if key=='school-pass' else 11
+                if region=='vine65':
+                    limit=16 if key=='vine-low' and i==9 else 10
                 if key=='w751921465':
                     limit=3
                 if key=='LN093':
@@ -1033,7 +1061,10 @@ def check_candidates(by):
                 if col=='other_px' and not obs[col]:continue
                 pixels=np.array([list(map(float,v.split())) for v in obs[col].split('|')])
                 assert len(pixels)>=2 and pixels.shape[1]==2 and np.all((pixels>=0)&(pixels<640))
-            if key[0]=='LN039':
+            if key[0]=='vine-low':
+                assert key[1]=='N084_h000_p-25' and key[2] in (4,5)
+                assert not obs['plane_span_m'] and obs['other_view']=='N065_h045_p-25'
+            elif key[0]=='LN039':
                 # Only a thin strip of the distant second flight. The
                 # tread plane cannot be identified between adjacent lips.
                 assert not obs['plane_span_m'] and obs['other_px']
@@ -4208,7 +4239,7 @@ def check_nose_spacing(edges):
             assert abs(sh.area(panels).sum()-sh.union_all(panels).area)<1e-6
         elif 'nose_cuts' in edge.get('paved_strip',{}):
             strip=edge['paved_strip']
-            assert strip['side']=='left' and not edge.get('tracks')
+            assert strip['side'] in ('left','right') and not edge.get('tracks')
             r=nose_rows(edge)
             cuts=strip['nose_cuts']
             assert all(mask[int(k)] and strip['first']<=int(k)<strip['last'] for k in cuts)
@@ -4220,7 +4251,7 @@ def check_nose_spacing(edges):
             # Check the thin apron past each short tip as well as the
             # portion of the tread which is reached by stepping up.
             rims=[list(p) for p in contours]
-            for k in strip['short_right']:
+            for k in strip.get('short_right',{}):
                 rims[int(k)-strip['first']].append(rows[int(k),5:7])
             panels=[sh.Polygon(p[::-1]+q) for p,q in zip(rims[:-1],rims[1:])]
             assert sh.is_valid(panels).all()
@@ -5526,29 +5557,23 @@ def check(d):
     assert not np.any(southeast[:13,7])
     assert max(ramp_grades(southeast[1:13]))<.48
     assert np.linalg.norm(southeast[12,:2]-southeast[1,:2])>11
-    for name,side,count,other in [('vine-low','left',21,'LN138'),('vine-high','right',15,'LN095')]:
+    for name,side,count,other in [('vine-low','left',26,'LN138'),('vine-high','right',15,'LN095')]:
         e=by_id[name]
         strip=e['paved_strip']
-        assert e['steps']==count and strip['side']==side
-        assert 0<strip['riser']<=.17
-        if name=='vine-low':
-            run=np.array(e['rows'][strip['first']-1:strip['last']+1])
-            span=np.linalg.norm(run[:,3:5]-run[:,5:7],axis=1)
-            ramp=span*np.array(strip['fractions'])
-            assert np.max(abs(span-ramp-1.38))<.005
-            assert ramp[np.argmin(abs(run[:,1]-181.21))]>1.36
-            assert ramp[np.argmin(abs(run[:,1]-177.82))]<.97
-        else:
-            # N065: check the real ramp triangles including the short
-            # entrance from the three-way landing, not just the centre.
-            run=np.array(e['rows'][strip['first']-1:strip['last']+1])
-            frac=np.asarray(strip['fractions'])
-            assert np.all((frac[9:]>.4)&(frac[9:]<.45))
-            run[:,3:5]=run[:,5:7]+frac[:,None]*(run[:,3:5]-run[:,5:7])
-            assert max(ramp_grades(run))<.50
-            ends=run[1:6][:,[3,4,2]]
-            pixels=photo_pixels(ends,(82.72,195.59,76.16),313)
-            assert np.max(abs(pixels-[(355,525),(352,385),(283,299),(268,260),(241,224)]))<16
+        assert e['steps']==count and strip['side']==side and 'riser' not in strip
+        assert max(e['riser_m'])<=.17 and len(set(e['riser_m']))>9
+        steps=nose_rows(e)
+        lips=steps[steps[:,7]>0]
+        span=np.linalg.norm(lips[:,3:5]-lips[:,5:7],axis=1)
+        assert min(span)>.80 and np.ptp(span)>.45
+        # Check the sloping strip itself, including the first return.
+        run=np.array(e['rows'][strip['first']-1:strip['last']+1])
+        seam=3 if side=='left' else 5
+        run[:,8-seam:10-seam]=steps[strip['first']-1:strip['last']+1,seam:seam+2]
+        assert max(ramp_grades(run))<(.60 if name=='vine-low' else .50)
+        if name=='vine-high':
+            assert span[1]>span[0]+.25 and span[8]<1.05
+            assert len(strip['nose_cuts'])==4
         assert all(strip['first']<=i<=strip['last'] for i,r in enumerate(e['rows']) if r[7])
         assert e['rows'][-1][3:7]==by_id[other]['rows'][-1][5:7]+by_id[other]['rows'][-1][3:5]
     assert by_id['LN060']['rows'][-1]==by_id['LN147']['rows'][0]

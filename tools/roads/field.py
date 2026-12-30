@@ -1139,7 +1139,7 @@ def vine(g):
     c=(82.88,196.10)
     height=74.53
     node=g.node(c,height)[0]
-    ring=[(81.55,195.35),(83.01,197.25),(84.39,196.26),(82.83,194.40)]
+    ring=[(81.665,195.36),(83.08,197.348),(84.154,196.438),(83.175,194.409)]
     def arm(e,side,stop):
         a,b=np.array(ring[side:side+2])
         n=(b-a)/np.linalg.norm(b-a)
@@ -1150,80 +1150,39 @@ def vine(g):
     rows=arm(branch,1,by['LN147']['nodes'][0])
     # N065 h315: the drain and hedge converge at the rock. Do not
     # widen to the full branch polygon (it also includes the verge).
-    rows.extend([section((83.07,197.79),(84.42,196.82),74.65),
-                 section((83.27,198.23),(84.54,197.43),74.75),
-                 section((83.59,198.70),(84.79,197.97),74.86),
-                 section((83.93,199.22),(85.04,198.57),74.96),
-                 section((84.26,199.82),(85.36,199.21),75.07),
-                 section((84.56,200.49),(85.72,199.86),75.17),
-                 section((84.82,201.16),(86.11,200.44),75.26),
-                 section((85.07,201.85),(86.54,200.86),75.33),
-                 by['LN147']['rows'][0]])
-    replace(branch,rows,'N065 h315 / VineLane branch + LN147, grade estimated')
+    tail=by['LN147']['rows']
+    # Retain the LN147 node, taper into its wider mapped right-of-way.
+    for i,(x,y,u,v) in enumerate([
+            (85.78,202.18,87.02,201.16),(86.01,202.518,87.31,201.494),
+            (86.261,202.896,87.612,201.786),(86.513,203.284,87.904,202.122),
+            (86.756,203.673,88.193,202.47),(87.004,204.051,88.488,202.802)]):
+        tail[i]=section((x,y),(u,v),tail[i][2],center=tail[i][:2])
+    by['LN147'].update(source='field: N065 h315 entrance to mapped LN147 / hidden bend estimated',
+                       estimated=True,keep_sections=True)
+    rows.extend(section((x,y),(u,v),z) for x,y,u,v,z in [
+        (83.103,197.663,84.263,196.79,74.575),
+        (83.24,197.959,84.475,197.145,74.614),
+        (83.504,198.286,84.766,197.52,74.648),
+        (83.925,198.63,85.104,197.934,74.718),
+        (84.333,198.955,85.42,198.401,74.793),
+        (84.715,199.33,85.671,198.891,74.862),
+        (84.995,199.732,85.897,199.393,74.954),
+        (85.176,200.15,86.104,199.845,75.071),
+        (85.279,200.527,86.358,200.27,75.184),
+        (85.41,201.036,86.634,200.674,75.277),
+        (85.503,201.468,86.84,200.988,75.336),
+        (85.622,201.856,86.961,201.13,75.371),
+    ])
+    rows.append(tail[0])
+    replace(branch,rows,'N065 h315 / drain and hedge to LN147, grade estimated')
     branch.update(junction=ring,open_sides=[0,1,2])
-    for key,rev,stop in [('low',True,lo),('high',False,hi)]:
-        cfg=v[key]
+    from vine_lane import shape
+    for key,side,stop,endpoint in [
+            ('low',2,lo,section(start[5:7],start[3:5],start[2])),
+            ('high',0,hi,end)]:
         e=dict(id='vine-'+key,layer=0)
-        rows=arm(e,2 if rev else 0,stop)
-        # Blend the two entries onto the level shared landing.
-        entry=row(21 if rev else 24.5,rev)
-        entry[2]=74.20 if rev else 74.83
-        rows.append(entry)
-        first=len(rows)
-        cuts=cfg['start']+cfg['going']*np.arange(cfg['count'])
-        if rev:cuts=cuts[::-1]
-        for s in cuts:
-            lip=row(s,rev)
-            if rev and s>17:
-                lip[2]=round(lip[2]+.33*(s-17)/4,3)
-            # The path itself rises underneath each shallow concrete lip.
-            # Retain an intermediate point when the combined rise exceeds
-            # the character step limit. It is not a second riser.
-            if abs(lip[2]-rows[-1][2])>.295:
-                a,b=np.array([rows[-1],lip])
-                t=max(.36,1-.26/abs(b[2]-a[2]))
-                sample=np.round(a[:7]+(b[:7]-a[:7])*t,3)
-                rows.append([*sample,0,1])
-            lip[7]=1
-            rows.append(lip)
-        if not rev:
-            # N065 h180: five lips from the rail post to the tree, with
-            # decreasing skew. The side nearer the drain is a continuous ramp.
-            assert len(rows)==3+cfg['count']
-            rows[2:6]=[
-                section((81.47,195.517),(82.751,197.404),74.64,1),
-                section((80.90,195.74),(82.025,197.76),74.87,1),
-                section((80.06,195.94),(81.08,198.17),75.08,1),
-                section((79.38,196.15),(80.20,198.55),75.32,1),
-                section((78.68,196.60),(79.33,198.89),75.57,1)]
-            first=2
-        e['paved_strip']=dict(first=first,last=len(rows)-1,side='left' if rev else 'right',
-            fraction=(v['right']-v['split'])/(v['right']-v['left']),riser=cfg['riser'])
-        rows.append(section(start[5:7],start[3:5],start[2]) if rev else end)
-        if rev:
-            # N084 h180/h225: the outside curb recedes near the camera
-            # and turns back below the pole. Retain the stair-side seam.
-            strip=e['paved_strip']
-            base_fraction=strip.pop('fraction')
-            strip['fractions']=[]
-            for i in range(first-1,strip['last']+1):
-                r=rows[i]
-                a,b=np.array(r[3:5]),np.array(r[5:7])
-                change=np.interp(r[1],
-                    [175.89,176.51,176.86,177.82,178.76,179.69,180.62,181.21,181.54,182.14,182.52,183.13],
-                    [0,-.06,-.11,-.14,-.065,.105,.29,.325,.31,.19,.09,0])
-                span=np.linalg.norm(a-b)
-                rows[i]=section(a+(a-b)*change/span,b,r[2],r[7])
-                strip['fractions'].append(round((span*base_fraction+change)/(span+change),6))
-        else:
-            # N065 h225: short first edge in front of the marker stone,
-            # wider second lip, then a pinch where the tree meets the bank.
-            strip=e['paved_strip']
-            base_fraction=strip.pop('fraction')
-            visible=[.465,.521,.419,.455,.41,.468,.50,.49,.46]
-            strip['fractions']=visible+[base_fraction]*(strip['last']-first+2-len(visible))
-        views='N084 h000,h180,h225' if rev else 'N065 h225'
-        replace(e,rows,f'VineLane axis / {views} + N065 h180 / individual rises estimated')
+        rows=arm(e,side,stop)
+        shape(e,rows,endpoint,key=='high')
         g.edges.append(e)
 
 

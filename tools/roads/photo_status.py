@@ -60,7 +60,7 @@ def ledger(edges):
         if k in observed:
             v=observed[k]
             count=len(v['lower_px'].split('|')) if v['lower_px'] else 0
-            label='윗선 일부' if '실제 양끝 가림' in v['note'] else '윗선 관측'
+            label='윗선 일부' if any(x in v['note'] for x in ('실제 양끝 가림','끝 가림 또는 끊김','양끝 불명')) else '윗선 관측'
             yield (*k,label,count,v['view'],' '.join(extra.get(k,[])),v['note'])
         elif k in candidates:
             yield (*k,'후보',0,'',' '.join(candidates[k]),'명암띠·윗선 후보, 단수와 미터값 추정')
