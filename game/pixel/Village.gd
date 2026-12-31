@@ -53,6 +53,9 @@ func build(owner_in: Control) -> void:
 	for k: String in OS.get_cmdline_user_args():
 		if k.begins_with("--bones="): bare = k.trim_prefix("--bones=").split(",")
 	slope.kit = load("res://pixel/Kit.gd").new().on(town)
+	# 본편에서 골목 코드가 따로 짓던 집이라 구운 목록에 없다
+	for k: Array in [["B2392",[-82.08,-32.85,-.283,9.,4.6],7.05],["B2388",[-92.29,-32.94,-.179,6.3,5.6],8.42]]:
+		list.append({"id":k[0],"floor":.5,"foot":-.6,"blocks":[{"box":k[1],"eave":k[2],"ridge":k[2]+.6,"roof":"flat"}]})
 	for spec: Dictionary in list:
 		specs[spec.id] = spec
 		home(spec)
