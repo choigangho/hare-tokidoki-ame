@@ -2,7 +2,8 @@
 import json, os, subprocess, sys
 from pathlib import Path
 from PIL import Image
-LIST = json.loads((Path(__file__).resolve().parents[2] / "game/pixel/edit.json").read_text())["order"]
+FILM = json.loads((Path(__file__).resolve().parents[2] / f"game/pixel/{os.environ.get('EDIT', 'edit')}.json").read_text())      # 다른 가게 편은 EDIT=edit_shops
+LIST = FILM.get("order") or [[n, 0, k, 0] for n, k in FILM["shoot"].items()]
 START = []; t = 0.
 for c, a, n, o in LIST: START.append(t - o); t = t - o + n
 LONG = t

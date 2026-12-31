@@ -110,7 +110,8 @@ const CUTS := {
 # 편집판의 컷은 edit.json 에 적는다. 소리(tools/pixel/score_cut.py)와 잇기(tools/pixel/cut.py)도 같은 표를 읽는다
 static func table() -> Dictionary:
 	var out := CUTS.duplicate()
-	if FileAccess.file_exists("res://pixel/edit.json"): out.merge(JSON.parse_string(FileAccess.get_file_as_string("res://pixel/edit.json")).cuts,true)
+	for file: String in ["edit","edit_shops"]:
+		if FileAccess.file_exists("res://pixel/%s.json"%file): out.merge(JSON.parse_string(FileAccess.get_file_as_string("res://pixel/%s.json"%file)).cuts,true)
 	return out
 
 # 매듭 [때, 값] 을 되튀지 않게 부드럽게 잇는다. 카메라의 빠르기(ramp)와 세상의 빠르기(time)에 쓴다
@@ -726,9 +727,10 @@ const SLICE := """
 	sl_w.y += (fract(sin(dot(floor(sl_w.xz * 24.) + floor(sl_w.y * 24.) * 7., vec2(12.99, 78.23))) * 43758.5) - .5) * px_slice.y;
 	if (sl_w.y > px_slice.x || (sl_w.z < px_yard.x && sl_w.y > px_yard.y) || (sl_w.z < px_yard.z && sl_w.y > px_yard.w)) discard;
 	float sl_e = sl_w.x + (fract(sin(dot(floor(sl_w.xy * 16.), vec2(12.99, 78.23))) * 43758.5) - .5) * .9;
-	float sl_d = sl_w.z * px_band.z - 3.4;      // 앞벽에서 가게 안쪽으로 들어간 깊이. px_band: 어디까지, 그 어느 쪽, 북쪽 줄이면 -1, 이 x 까지만(0 이면 끔)
-	bool sl_low = sl_w.x > 1.4 && sl_w.x < 6.55 && sl_w.y > 2.85;      // 약국은 단층이라 간판 위는 둔다
-	if (px_band.w > .5 && sl_w.x < px_band.w && (sl_e - px_band.x) * px_band.y > 0. && !sl_low && (sl_d > -.08 && sl_d < .62 && sl_w.y > .14 || sl_d > -1.6 && sl_d < .62 && sl_w.y > 2.35)) discard;
+	bool sl_two = px_band.z == 0.;      // px_band.z 가 0 이면 길 양쪽을 x 와 y 사이에서만 연다(옆으로 지나가는 컷)
+	float sl_d = sl_two ? (sl_w.z > 0. ? sl_w.z - 4.2 : -sl_w.z - 3.4) : sl_w.z * px_band.z - 3.4;      // 앞벽에서 가게 안쪽으로 들어간 깊이. px_band: 어디까지, 그 어느 쪽, 북쪽 줄이면 -1, 이 x 까지만(0 이면 끔)
+	bool sl_low = sl_w.z < 0. && sl_w.x > 1.4 && sl_w.x < 6.55 && sl_w.y > 2.85;      // 약국은 단층이라 간판 위는 둔다
+	if (px_band.w > .5 && (sl_two ? sl_e > px_band.x && sl_e < px_band.y : sl_w.x < px_band.w && (sl_e - px_band.x) * px_band.y > 0.) && !sl_low && (sl_d > -.08 && sl_d < .62 && sl_w.y > .14 || sl_d > -1.6 && sl_d < .62 && sl_w.y > 2.35)) discard;
 """
 var sliced_ := {}
 var hung_ := []
@@ -760,7 +762,7 @@ func slice_(town: Control,cut: Dictionary,t: float) -> void:
 	var moving: float = 1. if absf(line[k+1][1]-line[k][1])>.01 and u>0. and u<1. else 0.
 	RenderingServer.global_shader_parameter_set("px_slice",Vector4(h,.02+.34*moving,.16+1.1*moving,.15*smoothstep(11.5,8.,h)))
 	town.tip_up = .55*smoothstep(11.5,8.,h)
-	RenderingServer.global_shader_parameter_set("px_band",Vector4(ease_(cut.peel,t),1.,-1.,float(cut.get("peel_to",999.))) if cut.has("peel") else Vector4.ZERO)
+	RenderingServer.global_shader_parameter_set("px_band",Vector4(ease_(cut.peel,t),1.,-1.,float(cut.get("peel_to",999.))) if cut.has("peel") else Vector4(keys_(cut.open,t,1),keys_(cut.open,t,2),0.,1.) if cut.has("open") else Vector4.ZERO)      # open: [때, 서쪽 끝, 동쪽 끝]
 	if cut.has("yard"): RenderingServer.global_shader_parameter_set("px_yard",cut.yard+Vector4(0.,1.,0.,1.)*9.*smoothstep(5.4,12.,h))      # 다시 닫힐 때는 거리 쪽도 함께 올라온다
 	pouring = smoothstep(8.5,12.,h)
 	if squall: squall.visible = h>8.5
