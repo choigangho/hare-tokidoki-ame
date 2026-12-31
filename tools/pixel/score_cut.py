@@ -70,7 +70,7 @@ def build(path):
     # 장난감 마을: 작은 바퀴
     for i in range(12): hit(B / f"tick_{i % 2}.ogg", "a23", 9. + i * .29 + (i % 2) * .05, .10, -.5 + i * .09, lo=500)
     out = m.copy(); quiet = np.convolve((m ** 2).mean(1)[::480], np.ones(60) / 60, "same") ** .5 + 1e-6; keep = np.interp(np.arange(N), np.arange(len(quiet)) * 480, (np.median(quiet) / quiet) ** .28); out *= keep[:, None]
-    x = out * s.ramp((0, 0), (.12, 1), (LONG - .5, 1), (LONG, .3)); loud = np.sqrt((x ** 2).mean()); x *= .13 / loud; out = np.where(np.abs(x) > .5, np.sign(x) * (.5 + .35 * np.tanh((np.abs(x) - .5) / .35)), x); s.save(out, path); print("%.1f초" % LONG, " ".join("%s %.0f" % (k[0], 20 * np.log10(np.sqrt((out[int(START[i] * SR):int(START[i + 1] * SR)] ** 2).mean()))) for i, k in enumerate(LIST)))
+    x = out * s.ramp((0, 0), (.12, 1), (LONG - .5, 1), (LONG, .3)); loud = np.sqrt((x ** 2).mean()); x *= .1 / loud; out = np.where(np.abs(x) > .5, np.sign(x) * (.5 + .35 * np.tanh((np.abs(x) - .5) / .35)), x); s.save(out, path); print("%.1f초" % LONG, " ".join("%s %.0f" % (k[0], 20 * np.log10(np.sqrt((out[int(START[i] * SR):int(START[i + 1] * SR)] ** 2).mean()))) for i, k in enumerate(LIST)))
 
 
 if __name__ == "__main__": build(sys.argv[1])
