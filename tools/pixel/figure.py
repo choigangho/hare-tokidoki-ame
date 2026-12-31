@@ -261,9 +261,8 @@ def body(yaw, t, who, pose):
     # 목과 머리
     c.part("neck"); r = .050 if not fem else .040; c.rod(chest + V(0, .015, -.004), chin + upn * .05 - fwd * .012, r * 1.08, r, "skin"); c.rod(neck + V(0, -.05, .0), neck + V(0, -.07, .02), .045, .045, "skin", .03)
     for sx in (-1, 1): c.rod(face(sx * .058, .34, -.030), neck + out(sx * .012, -.052, .040), .011, .009, "skin", .018); c.rod(chin + upn * .06 - fwd * .052 + right * sx * .016, chest + out(sx * .022, .02, -.045), .012, .014, "skin", .016)      # 목빗근과 뒷목
-    cut_ = who.get("chin", .014)
     if "nagi" in who:      # 정해진 나기의 머리(figure.cpp). 덩이 넷이 저마다 한 재료
-        for kind, tag_, m_ in ((2, "head", "skin"), (3, "nagi", "hair"), (4, "wire", "wire"), (5, "lens", "lens"))[:3 if who.get("clear") else 4]: c.part(tag_); c.add(kind, chin + upn * (.109 - cut_) * big, chin + upn * (.109 - cut_) * big, m_, 0, right, upn, fwd, ra=big, seed=1, freq=cut_, r=.175 * big)
+        for kind, tag_, m_ in ((2, "head", "skin"), (3, "nagi", "hair"), (4, "wire", "wire"), (5, "lens", "lens"))[:3 if who.get("clear") else 4]: c.part(tag_); c.add(kind, chin + upn * .109 * big, chin + upn * .109 * big, m_, 0, right, upn, fwd, ra=big, r=.175 * big)
     else: head(c, who, chin, face, look, 0, fem, p.get("mouth", 0))
     hw = .074 if fem else .080
     s = math.sin(math.tau * t); sway = V(.010 * s, .004 * abs(s), -.012 - .010 * math.cos(math.tau * t * 2)) if "feet" in p and p.get("toe") else V(.003 * s, 0, 0)
@@ -319,16 +318,11 @@ def body(yaw, t, who, pose):
         hand(c, hd, u, inward, curl, sx, big=1.0 if fem else 1.14, thumb=thumb); ends.append((hd + u * .045, u))
     # 찍기
     P = np.array(c.p, float); Q = np.array(c.prof, float); z = np.zeros((H, W)); n = np.zeros((H, W, 3)); m = np.zeros((H, W), np.int32); sh = np.zeros((H, W)); dp = lambda a: a.ctypes.data_as(ctypes.POINTER(ctypes.c_double)); sun = people.SUN.copy()
+    lib().nagi_light(ctypes.c_double(max(-1., -.725 + 1.2 * math.sin(yaw))))      # 그 그림처럼 얼굴이 돌면 빛도 함께 돌아 볼이 파여 보이지 않는다
     lib().shoot(dp(P), len(P), dp(Q), ctypes.c_double(yaw), W, H, FOOT, ctypes.c_double(PPM), dp(sun), dp(z), dp(n), m.ctypes.data_as(ctypes.POINTER(ctypes.c_int32)), dp(sh))
     on = m >= 0
-    if "nagi" in who:      # 얼굴의 명암을 큰 면 두세 개로: 면의 방향을 달걀꼴 쪽으로 당긴다
-        hk = np.isin(m, [i for i, q in enumerate(c.tags) if q == "head"]); X_ = np.broadcast_to((np.arange(W) + .5 - W / 2) / PPM, (H, W)); Y_ = np.broadcast_to(((H - FOOT - np.arange(H) - .5) / PPM)[:, None], (H, W)); o_ = chin + upn * (.095 - cut_ * .7) * big; ox, oz_ = o_[0] * math.cos(yaw) + o_[2] * math.sin(yaw), -o_[0] * math.sin(yaw) + o_[2] * math.cos(yaw)
-        zs, wt = np.where(hk, z, 0), hk.astype(float)
-        for ax_ in (0, 1): zs, wt = (sum(np.roll(q, i, ax_) for i in range(-4, 5)) for q in (zs, wt))
-        zs = zs / np.maximum(wt, 1e-9)      # 깊이의 잔 계단이 볼에 줄무늬로 남지 않게
-        g_ = np.stack([(X_ - ox) / .080 ** 2, (Y_ - o_[1]) / .150 ** 2, (zs - oz_) / .098 ** 2], -1); g_ /= np.linalg.norm(g_, axis=-1, keepdims=True) + 1e-9; v_ = n * .08 + g_ * .92; v_ /= np.linalg.norm(v_, axis=-1, keepdims=True) + 1e-9; n = np.where(hk[..., None], v_, n)
-    if "nagi" in who: f.plain = hk      # 안경다리와 앞머리의 가는 그늘이 볼에 줄로 남지 않게
-    f.z = z; f.n = n; f.f = sh + .04; hd_ = np.isin(m, [i for i, q in enumerate(c.tags) if q == "head"]); f.f[hd_] = f.f[hd_] * (0. if "nagi" in who else .55) + .02; f.soft = (hd_ & on, .42 if who.get("glare") else .55 if who["top"] and F_young(who) else .75); f.m = np.full((H, W), -1); mat_of = np.array([int(q[3]) for q in c.p]); mm = np.where(on, mat_of[np.maximum(m, 0)], -1)
+    own = sh > 5; tone = np.where(own, sh - 10, 0); sh = np.where(own, 0, sh)      # 나기의 머리는 밝기를 따로 받아 끝에서 그 그림의 색으로 칠한다
+    f.z = z; f.n = n; f.f = sh + .04; hd_ = np.isin(m, [i for i, q in enumerate(c.tags) if q == "head"]); f.f[hd_] = f.f[hd_] * .55 + .02; f.soft = (hd_ & on, .42 if who.get("glare") else .55 if who["top"] and F_young(who) else .75); f.m = np.full((H, W), -1); mat_of = np.array([int(q[3]) for q in c.p]); mm = np.where(on, mat_of[np.maximum(m, 0)], -1)
     frame = dict(hip=hip, spine=spine, right=out(1, 0, 0), fore=fore, k=k, chin=chin, fr=right, fu=upn, ff=fwd, big=big, hw=hw, fem=fem)
     f.f += paint(c, m, mm, z, n, who, p, frame, yaw)
     for i, name in enumerate(c.mats): f.m[mm == i] = f.mat(name)
@@ -341,7 +335,58 @@ def body(yaw, t, who, pose):
         f.stack(b + V(0, -.17, 0), b + V(0, .06, 0), [(0, .058, .120), (.9, .060, .128), (1, .05, .12)], "bag", .10, 3)
     brow = who["colors"]["hair"]; brow = "a8a4a0" if who.get("old") else ("6e4a3c" if fem else brow if isinstance(brow, str) else "2a2028")
     colors = {"sole": "2a2630", "trim": "e8dcc4", "sock": who["colors"].get("sock", who["colors"]["skin"]), "lip": who.get("lip", "b0645a" if fem else "a86a58"), "dark": "3a1a1c", "belt": who["colors"].get("belt", who["colors"].get("over", "888888")), "tie": who.get("tie", "7a2a30"), "brow": brow, "lash": "17110f", "white": "e9e2d8", "iris": who.get("iris", "4a2e22"), "frame": who.get("glasses", "30303c"), "lens": "e9eef6", "wire": "b9bcc4", "strap": "4a3226", "dial": "e6e1d2", "lace": "e4dfd2", "sole2": "a39c8e", "sock2": "8b8f98", **people.THINGS, **who["colors"]}
-    return f.finish(colors, dither=.45)
+    rgb, norm = f.finish(colors, dither=.45)
+    if own.any(): nagi_face(rgb, own, tone, m, z, c, frame, yaw, p, who)
+    return rgb, norm
+
+
+_ramps = None
+def nagi_ramps():
+    """그 그림(nagi_design/src4/dot.py)의 여덟 단 색"""
+    global _ramps
+    if _ramps is None:
+        import colorsys
+        def one(hx):
+            h, s, v = colorsys.rgb_to_hsv(*(int(hx[i:i + 2], 16) / 255 for i in (0, 2, 4))); out = []
+            for k in range(8):
+                t = (k - 4) / 4; q = np.array(colorsys.hsv_to_rgb(h, min(1, s * (1 - .28 * t)), min(1, v * (1 + (.80 if t < 0 else .75) * t) + max(0, t) * .06)))
+                out.append(q * (1 + .25 * t) + np.array([.20, .11, .19]) * -t * .25 * (.35 + v) if t < 0 else q + np.array([.09, .045, -.02]) * t)
+            return np.clip(out, 0, 1)
+        _ramps = np.array([one(h) for h in ("c99577", "2f2523", "c9d4d2", "cfe0f2", "1c1315", "2c211f", "e6dccb", "5a3a24")])      # 살, 머리, 쇠, 유리, 먹, 눈썹, 흰자, 눈동자
+    return _ramps
+
+
+def nagi_face(rgb, own, lum, m, z, c, F, yaw, p, who):
+    """정해진 평소의 나기(nagi_design/셋째판/3_평소의_나기.png)를 그 그림의 식으로 칠한다. 자리와 수는 fig2.js 의 셋째·넷째 얼굴에서 그대로 가져왔다"""
+    H, W = m.shape; PPM, FOOT = people.PPM, people.FOOT; px = 1 / PPM / F["big"]; cy, sy = math.cos(yaw), math.sin(yaw); lum = lum.copy()
+    X = np.broadcast_to((np.arange(W) + .5 - W / 2) / PPM, (H, W)); Y = np.broadcast_to(((H - FOOT - np.arange(H) - .5) / PPM)[:, None], (H, W)); P = np.stack([X * cy - z * sy, Y, X * sy + z * cy], -1)
+    o = (P - F["chin"]) / F["big"]; x, y, d = o @ F["fr"], o @ F["fu"] - .109, o @ F["ff"]; ax = np.abs(x); sd = np.sign(x)
+    tags = np.array(c.tags + [""], object)[np.where(own, m, -1)]; ink = np.zeros((H, W), int)
+    for i, n in enumerate(("head", "nagi", "wire", "lens")): ink[tags == n] = i
+    skin = own & (ink == 0); face = skin & (d > .015) & (y > -.14); hair = own & (ink == 1)
+    bump = max(px, .0035) / .0035      # 도트가 굵으면 가는 선도 한 점은 되게
+    # 주근깨
+    for i in range(4): q = face & (np.hypot(ax - .026 - .0068 * i, y + .021 + .0045 * (i % 2)) < max(.0013 + px * .2, px * .52)); lum[q] -= .13
+    # 눈썹과 입
+    look, look2 = who.get("mood", ((1, 0, .8, -.2), (.8, -.5)))
+    b = (ax - .034) / .0135; by = y - (.0250 + look[2] * .004 * np.where(sd > 0, 1., .6) + .0040 * (1 - b * b) * 1.4 + .0040 * b * look[3]); ink[face & (np.abs(b) < 1) & (np.abs(by) < np.maximum(.0032 * (1 - .55 * np.clip((b - .1) / .9, 0, 1)), px * .55))] = 5
+    mx = x - look2[1] * .006; my = y + .0560 - look2[0] * mx * mx * 20 - look2[1] * mx * .16; q = face & (np.abs(mx) < .0185) & (np.abs(my) < max(.00135, px * .52)); ink[q] = 4; lum[face & (np.abs(np.abs(mx) - .0195) < max(.0016, px * .5)) & (np.abs(my) < .0035) & ~q] -= .14
+    if who.get("clear"):
+        ex, ey = (ax - .0320) / .0135, (y + .0015) / .0115; hi = 1 - .75 * ex * ex; lo = -.80 * (1 - ex * ex); eye = face & (np.abs(ex) < 1) & (ey < hi) & (ey > lo); ink[eye] = 6; lum[eye] -= .05; r = np.hypot(x - sd * .0320, y + .0015) / .0086; ink[eye & (r < 1)] = 7; ink[eye & (r < .6)] = 4; ink[face & (np.abs(ex) < 1.12) & (ey >= hi - .02) & (ey < hi + max(.26, px / .0115 * .9))] = 4
+    # 곱슬마다 소용돌이
+    if hair.any():
+        raw = np.zeros((160, 8)); g = lib(); n_ = g.nagi_curls(raw.ctypes.data_as(ctypes.POINTER(ctypes.c_double))); raw = raw[:n_]; ce, nn, ra, fi = raw[:, :3], raw[:, 3:6], raw[:, 6], raw[:, 7]
+        Q = np.stack([x[hair], y[hair], d[hair]], 1); b = (np.linalg.norm(Q[:, None] - ce[None], axis=2) - ra).argmin(1); v = Q - ce[b]; t1 = np.cross(nn[b], [.1, 1, .2]); t1 /= np.linalg.norm(t1, axis=1)[:, None]; t2 = np.cross(nn[b], t1); u_, v_ = (v * t1).sum(1), (v * t2).sum(1); l = np.hypot(u_, v_)
+        lum[hair] += np.sin(l * min(780, 2 * np.pi / (2.7 * px)) + np.arctan2(u_, v_) + fi[b]) * .16 * np.clip(2.2 - l / ra[b], 0, 1)
+    lum[skin] += .03
+    lum[ink == 3] = (.86 + .14 * np.clip((y + .012) / .020, 0, 1))[ink == 3]; lum[ink == 2] += .1
+    rnd = np.random.default_rng(5).random((H, W)); k = np.clip(np.floor(lum * 6.6 + .25 + (rnd - .5) * .38), 0, 7).astype(int); k[(ink == 4) | (ink == 5)] = np.clip(k, 2, 4)[(ink == 4) | (ink == 5)]
+    zz = np.where(m >= 0, z, -9.); front = np.zeros((H, W), bool)      # 앞에 겹친 것의 테두리
+    for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)): front |= np.roll(zz, (dy, dx), (0, 1)) > zz + .022
+    k = np.where(front & own & (ink != 6), np.maximum(0, k - 2), k); col = nagi_ramps()[ink, k]
+    edge = np.zeros((H, W), bool); on = m >= 0
+    for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)): edge |= ~np.roll(on, (dy, dx), (0, 1))
+    col[edge & own & (ink != 2)] = (.065, .045, .055); rgb[own, :3] = (np.clip(col[own], 0, 1) * 255).astype(np.uint8)
 
 
 def paint(c, m, mm, z, n, who, p, F, yaw):
@@ -419,28 +464,9 @@ def paint(c, m, mm, z, n, who, p, F, yaw):
         st = k & (tag == "hair"); L[st] += (.14 * np.sin(ang * 5 + each[np.maximum(m, 0)] * 9) + .12 * ns(ang * 4 + each[np.maximum(m, 0)] * 30, along * 16))[st]
         hy = ((P - F["chin"]) @ F["fu"]) / (.226 * F["big"]); L[st] += (.17 * np.exp(-((hy - .80 - .03 * np.sin(ang * 3)) / .055) ** 2))[st]
     # 살결과 얼굴
-    sk = is_("skin"); L[sk] += (.05 * (.25 if "nagi" in who else 1) * ns(P[..., 0] * 70 + P[..., 2] * 50, P[..., 1] * 70))[sk]
+    sk = is_("skin"); L[sk] += (.05 * 1 * ns(P[..., 0] * 70 + P[..., 2] * 50, P[..., 1] * 70))[sk]
     o = (P - F["chin"]) / F["big"]; x, y, d = o @ F["fr"], o @ F["fu"], o @ F["ff"]; face = (sk | is_("lip") | is_("dark")) & (tag == "head") & (d > .040) & ((N3 @ F["ff"]) > .02); ax = np.abs(x); fem = F["fem"]
-    if "nagi" in who:      # 눈썹과 입, 곱슬의 소용돌이도 그 그림의 자리 그대로
-        cut_ = who.get("chin", .014); yg = 1; mx_ = lambda a, b: a + (b - a) * yg; q = y - .109 + cut_; bw = mx_(.0135, .0165); bx_ = (ax - .034) / bw; arch = .0040 * (1 - bx_ ** 2) * mx_(1.4, .85) + .0002 * bx_
-        put(face & (np.abs(bx_) < 1) & (np.abs(q - mx_(.0250, .0235) - arch) < max(px * .6, mx_(.0032, .0040)) * (1 - .55 * np.clip((bx_ - .1) / .9, 0, 1))), "brow")
-        m1 = x - .002; my = q + .0585 - cut_ * .62 - 1.7 * m1 ** 2 * 13 - .35 * m1 * .16; mw = .0145; put(face & (np.abs(m1) < mw) & (np.abs(my) < px * .55), "dark"); L[face & (np.abs(np.abs(m1) - mw - .001) < .002) & (np.abs(my) < .0035)] -= .10; L[face & (np.abs(m1) < .009) & (np.abs(my + .0075) < .0016)] -= .05
-        L[face & (np.hypot(ax / 2.6, q + .0262) < .0030)] -= .24; L[face & (x * np.sign(math.cos(yaw) * .5 + .6) > .0025) & (x < .0085 + .22 * (q + .024)) & (q < -.004) & (q > -.0245)] -= .10; L[face & (np.hypot(x + .001, q + .0195) < .0030)] += .12
-        if who.get("clear"):      # 테 없는 유리 너머로 눈이 보인다. 유리는 가장자리와 비스듬한 빛 두 줄만
-            ex = (ax - .0320) / .0148; ey = (q + .0015) / .0116; hi = .92 * (1 - .75 * ex ** 2); lo_ = -.78 * (1 - ex ** 2)
-            if p.get("blink"): put(face & (np.abs(ex) < 1.05) & (np.abs(q + .0045 - .005 * (1 - ex ** 2)) < px * .6), "lash")
-            else:
-                eye = face & (np.abs(ex) < 1) & (ey < hi) & (ey > lo_); put(eye, "white"); L[eye] += .20; gx = x - np.sign(x) * .0320 - p.get("gaze", 0) * .004; gy = q + .0012; rr_ = np.hypot(gx, gy)
-                put(eye & (rr_ < .0088), "iris"); put(eye & (rr_ < .0050), "lash"); g = eye & (np.hypot(gx + .0026, gy - .0030) < max(.0022, px * .7)); put(g, "white"); L[g] += .5
-                put(face & (np.abs(ex) < 1.12) & (ey >= hi - .05) & (q < hi * .0116 - .0015 + max(.0026, px * .8)), "lash")
-            b_ = np.stack([np.abs(ax - .0345) - .0140, np.abs(q + .0035) - .0050], -1); e = np.hypot(*np.moveaxis(np.maximum(b_, 0), -1, 0)) + np.minimum(b_.max(-1), 0) - .0075; g = face & (d > .05); L[g & (np.abs(e) < px * .55)] += .20; v_ = ax - .0345 + (q + .0035) * .9; L[g & (e < 0) & (((v_ > -.0165) & (v_ < -.0100)) | ((v_ > -.0065) & (v_ < -.0045)))] += .12
-        k = is_("hair") & (tag == "nagi")
-        if k.any():
-            fi = np.arange(84) + .5; yy = 1 - 1.25 * fi / 84; rr = np.sqrt(np.maximum(0, 1 - yy * yy)); a = fi * 2.39996; nn = np.stack([np.sin(a) * rr, yy, np.cos(a) * rr], 1); ok = (nn[:, 2] <= .52) | (nn[:, 1] >= .50 - .13 * yg); nn = nn[ok]; fi = fi[ok]; ce = np.array([0, .034, -.018]) + nn * [.083, .090, .102]; ra = .0165 + .007 * ((fi * .618) % 1)
-            if yg > .5: lk = np.array([(-.92, .054, .0165), (-.46, .061, .0185), (-.02, .056, .0200), (.42, .064, .0175), (.88, .055, .0170)]); ce = np.vstack([ce, np.stack([np.sin(lk[:, 0]) * .079, lk[:, 1], np.cos(lk[:, 0]) * .092 - .012], 1)]); ra = np.append(ra, lk[:, 2]); nn = np.vstack([nn, np.stack([np.sin(lk[:, 0]), 0 * lk[:, 0], np.cos(lk[:, 0])], 1)]); fi = np.append(fi, np.arange(5) * 1.7)
-            Q = np.stack([x[k], q[k], d[k]], 1); D_ = np.linalg.norm(Q[:, None] - ce[None], axis=2) - ra; b = D_.argmin(1); o_ = Q - ce[b]; t1 = np.cross(nn[b], [.1, 1, .2]); t1 /= np.linalg.norm(t1, axis=1)[:, None]; t2 = np.cross(nn[b], t1); u_, v_ = (o_ * t1).sum(1), (o_ * t2).sum(1); l_ = np.hypot(u_, v_)
-            two = np.partition(D_, 1, axis=1)[:, 1] - D_.min(1); L[k] += .24 * np.sin(l_ * 2 * np.pi / max(.0095, px * 2.6) + np.arctan2(u_, v_) + fi[b]) * (l_ > .003) - .30 * np.exp(-(two / .0045) ** 2) + .16 * np.clip(1 - np.hypot(u_ + .003, v_ - .006) / .012, 0, 1) + .03
-    elif face.any():
+    if face.any() and "nagi" not in who:
         E = .1058; kind = FACES[who.get("face") or face_of(who, fem)]; hw_, hh = (.0165, .0085) if fem else (.0152, .0070); hh *= kind["eye"]; ex = (ax - .0335) / hw_; ey = (y - E) / hh; lid = np.clip(1 - ex ** 2, 0, 1); hi = .95 * lid ** .7 + .10 * ex; lo_ = -.72 * lid ** .8; inside = face & (np.abs(ex) < 1)
         if who.get("glare") and not who.get("clear"): pass
         elif p.get("blink"): put(face & (np.abs(ex) < 1.05) & (np.abs(ey + .45 + .35 * lid) < .22), "lash")

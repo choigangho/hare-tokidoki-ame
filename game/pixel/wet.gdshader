@@ -16,6 +16,9 @@ uniform vec4 pit_fog = vec4(0.);
 uniform float fine = 1.;
 // 0보다 크면 물기 없이 닳아 반들거리는 돌: 색이 짙어지지 않고 웅덩이도 물결도 없이, 낮게 볼 때만 이만큼 흐리게 비친다.
 uniform float polish = 0.;
+// 영상(Reel.gd)의 비: 0보다 크면 빗방울 하나하나가 둥근 물결을 만든다. now 는 그 컷의 시각
+uniform float rainy = 0.;
+uniform float now = 0.;
 varying vec3 at;
 varying vec3 across;
 varying vec3 downward;
@@ -25,6 +28,21 @@ float grid(vec2 p) {
 	ivec2 q = ivec2(mod(p, 4.));
 	const int m[16] = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5};
 	return (float(m[q.y * 4 + q.x]) + .5) / 16.;
+}
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// 물결의 기울기(xz)와 마루의 밝기(z)
+vec3 rings(vec2 p) {
+	vec3 sum = vec3(0.);
+	for (int k = 0; k < 3; k++) {
+		float size_ = .26 + .13 * float(k); vec2 g = p / size_ + float(k) * 7.3, id = floor(g);
+		for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) {
+			vec2 c = id + vec2(float(x), float(y)); float life = .55 + .35 * hash(c + 3.1), run = now / life + hash(c + float(k)), turn = floor(run), t = fract(run);
+			vec2 o = (g - c - vec2(hash(c + turn * 1.7), hash(c + turn * 2.9 + 5.))) * size_; float r = length(o), front = t * .19 * (.6 + .6 * hash(c + turn));
+			float w = (r - front) / (.007 + .010 * t), a = exp(-w * w * .5) * (1. - t) * (1. - t); sum.xy += o / max(r, .004) * a * -w; sum.z += a;
+		}
+	}
+	return sum;
 }
 
 void vertex() {
@@ -62,6 +80,11 @@ void fragment() {
 	float near = clamp(6. / length(VERTEX), .15, 1.);
 	// 웅덩이는 빗방울에 한 줄씩 흔들리고, 젖기만 한 돌은 위아래로 길게 번진다.
 	vec3 clear = texture(mirror, look + vec2(sin(cell.y * 1.9 + cell.x * .35 + beat * 2.1) * .005 * near, sin(cell.x * .8 + beat * 1.7) * .004 * near)).rgb;
+	vec3 ring = vec3(0.);
+	if (rainy > 0. && length(VERTEX) < 22.) {
+		ring = rings((floor(at.xz * 190.) + .5) / 190.) * smoothstep(22., 9., length(VERTEX)) * rainy;
+		clear = texture(mirror, look + ring.xy * .030 * near + vec2(0., (n - .5) * .004 * near)).rgb;
+	} else if (rainy > 0.) clear = texture(mirror, look).rgb;
 	vec3 smear = vec3(0.);
 	float sum = 0.;
 	for (int i = -3; i < 9; i++) {
@@ -72,6 +95,8 @@ void fragment() {
 	smear = sqrt(smear / sum);
 	float graze = pow(1. - clamp(dot(normalize(VIEW), NORMAL), 0., 1.), 1.6);
 	vec3 seen = mix(smear * mix(.55 + .75 * n, .85 + .3 * n, fine), clear, puddle);
+	seen *= 1. + clamp(ring.x + ring.y, -.6, 1.) * mix(.25, .5, puddle);
+	seen += (vec3(.030, .040, .056) + seen * .5) * clamp(ring.z, 0., 1.) * mix(.35, 1., puddle);
 	float amount = mix(clamp(w * 1.1, 0., 1.) * mix(.35, .95, graze), mix(.6, .95, graze), puddle);
 	c.rgb *= mix(1., .5, w) * mix(1., .45, puddle);
 	if (polish > 0.) {

@@ -118,7 +118,7 @@ class Figure:
         for dx, dy, k in ((1, 2, .16), (2, 4, .12), (0, 1, .08), (-1, 3, .06)):
             dx, dy = round(dx * PPM / 96), round(dy * PPM / 96)
             s = np.full_like(self.z, -9.); s[dy:, max(dx, 0):W + min(dx, 0)] = self.z[:H - dy, max(-dx, 0):W - max(dx, 0)]
-            lum -= k * ((s > self.z + .022) & on & ~(self.plain if getattr(self, "plain", None) is not None else False))
+            lum -= k * ((s > self.z + .022) & on)
         lum += self.f - .12 * (self.n[..., 2] < .34)
         if getattr(self, "soft", None) is not None: q, k = self.soft; lum[q] = np.where(lum[q] < .66, .66 - (.66 - lum[q]) * k, lum[q])      # 얼굴의 그늘은 옷보다 옅게
         yy = np.arange(H)[:, None]; lum -= .10 * np.clip((yy - H * .62) / (H * .4), 0, 1)

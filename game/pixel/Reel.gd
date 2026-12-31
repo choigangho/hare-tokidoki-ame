@@ -95,6 +95,7 @@ func dress(town: Control,cut: Dictionary) -> void:
 		mat.set_shader_parameter("spare",.78)
 		if mat.get_shader_parameter("kind")!=0: mat.set_shader_parameter("dry",0. if cut.get("wet",false) else 1.)
 	if cut.get("wet",false): puddles(town)
+	pour(town,cut)
 	for node: Node in town.find_children("*","MeshInstance3D",true,false):      # 동상과 바위도 비에 젖는다
 		var m: Material = (node as MeshInstance3D).material_override
 		if m is ShaderMaterial and m.shader.resource_path.ends_with("clay.gdshader"): m.set_shader_parameter("wet",1.)
@@ -112,6 +113,56 @@ func dress(town: Control,cut: Dictionary) -> void:
 		sparks(cut.sparks)
 		for shop in town.shops:
 			if shop.trade=="skewer": for m: ShaderMaterial in shop.smoke: m.set_shader_parameter("thick",.45)
+
+# 비: 빗줄기 세 겹, 바닥과 우산에서 튀는 물, 처마 물, 땅에 깔린 물안개. 어귀의 불빛과 그 컷의 등에 비친다
+const BRIM := [[Vector3(-29.5,4.55,-3.3),Vector3(-29.5,4.55,4.2)]]
+const GLOWS := [[Vector3(-27.,3.6,.5),"ffc890",2.6,9.],[Vector3(-28.6,1.6,3.0),"ff6a38",.8,4.],[Vector3(-28.4,2.4,-2.6),"ffb060",.9,4.],[Vector3(-33.5,2.6,-3.9),"ffc070",.7,4.]]
+var falls: Array[ShaderMaterial] = []
+func pour(town: Control,cut: Dictionary) -> void:
+	falls.clear()
+	for node: Node in town.stage.get_children():
+		if node is MultiMeshInstance3D and node.material_override in town.threads and node.material_override.get_shader_parameter("kind")!=0: node.hide()
+	for mat: ShaderMaterial in town.skins.values()+town.extra: if mat.shader.resource_path.ends_with("wet.gdshader"): mat.set_shader_parameter("rainy",1. if cut.get("wet",false) else 0.)
+	if not cut.get("wet",false): return
+	var at := PackedVector4Array()
+	var tone := PackedVector4Array()
+	for k: Array in (GLOWS+cut.get("lamps",[])).slice(0,14):
+		var c: Color = Color(k[1]).srgb_to_linear()*float(k[2])*.42
+		at.append(Vector4(k[0].x,k[0].y,k[0].z,k[3]))
+		tone.append(Vector4(c.r,c.g,c.b,0.))
+	var jobs := [[1,60000,set_],[2,40000,set_],[5,60,set_]]
+	for b: Array in BRIM: jobs.append([3,170,set_,b])
+	for a: Array in actors: if a[2]: jobs.append([4,900,a[2][0]])
+	for job: Array in jobs:
+		var many := MultiMesh.new()
+		many.transform_format = MultiMesh.TRANSFORM_3D
+		many.mesh = QuadMesh.new()
+		many.instance_count = job[1]
+		for i in job[1]: many.set_instance_transform(i,Transform3D.IDENTITY)
+		var node := MultiMeshInstance3D.new()
+		node.multimesh = many
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://pixel/rain.gdshader")
+		mat.render_priority = 1
+		for pair: Array in [["kind",job[0]],["focus",cut.focus],["blur",cut.blur],["lamp_at",at],["lamp_tone",tone],["lamps",at.size()],["gain",cut.get("rain",1.)]]: mat.set_shader_parameter(pair[0],pair[1])
+		if job.size()>3:
+			mat.set_shader_parameter("lip_a",Vector4(job[3][0].x,job[3][0].y,job[3][0].z,0.))
+			mat.set_shader_parameter("lip_b",Vector4(job[3][1].x,job[3][1].y,job[3][1].z,0.))
+		node.material_override = mat
+		node.layers = 4
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.custom_aabb = AABB(Vector3(-100,-20,-60),Vector3(200,60,120))
+		job[2].add_child(node)
+		falls.append(mat)
+
+func fall(town: Control,t: float) -> void:
+	for mat: ShaderMaterial in falls+town.skins.values()+town.extra:
+		if mat in falls or mat.shader.resource_path.ends_with("wet.gdshader"): mat.set_shader_parameter("now",t+20.)
+	var n := 0
+	for a: Array in actors: if a[2] and n<2:
+		var top: Vector3 = a[2][0].global_position+Vector3(0,.8 if a[2][0].visible else -20.,0)
+		for mat: ShaderMaterial in falls: mat.set_shader_parameter(["shade_a","shade_b"][n],Vector4(top.x,top.y,top.z,0.))
+		n += 1
 
 # 손에 쥔 천우산. 튀지 않는 짙은 남색(사용자 2026-12-31). 펴진 것부터 접힌 것까지 여덟 벌을 만들어 두고 하나만 보인다
 func shade_(town: Control,k: Dictionary) -> Array:
@@ -246,6 +297,7 @@ func play(town: Control,args: PackedStringArray) -> void:
 		for i in range(first-45,last+1):
 			aim(town,cut,maxf(i,0)/RATE)
 			walk(town,i/RATE)
+			fall(town,i/RATE)
 			quiet(town)
 			var draw := i>=first-(8 if first==last else 5)
 			for v: SubViewport in [town.world,town.below]: v.render_target_update_mode = SubViewport.UPDATE_ALWAYS if draw else SubViewport.UPDATE_DISABLED

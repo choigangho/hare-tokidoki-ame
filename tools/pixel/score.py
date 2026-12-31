@@ -4,7 +4,7 @@ import subprocess, sys
 from pathlib import Path
 import numpy as np
 
-SR = 48000; BEAT = .75; LONG = 12.; A = Path(__file__).resolve().parents[2] / "game/assets/audio"; B = A.parents[1] / "pixel/sound"
+SR = 48000; BEAT = .75; LONG = 30.; A = Path(__file__).resolve().parents[2] / "game/assets/audio"; B = A.parents[1] / "pixel/sound"
 rnd = np.random.default_rng(8)
 N = int(LONG * SR); hz = lambda m: 440 * 2 ** ((m - 69) / 12)
 
@@ -51,16 +51,33 @@ def brush(kind):
     return band(x * (np.minimum(1, t / .07) * np.exp(-t * 9))[:, None], 1800, 7000)      # 솔로 쓰는 소리
 
 
+def verse(first=False, last=False):
+    """열여섯 박 한 도막. first 는 북 없이 조용히, last 는 여덟 박 만에 맺는다"""
+    return tune_(first, last)
+
+
 def music():
+    """마흔 박: 동상과 어귀는 건반만, 천장에서 북이 들어오고, 밖을 내다보는 끝에서 맺는다"""
+    m = np.zeros((N + SR * 6, 2))
+    for at, q in ((0, tune_(True, False)), (16, tune_(False, False)), (32, tune_(False, True))): add(m, q, at * BEAT)
+    return m
+
+
+def tune_(first, last):
     """Fmaj9 → Em7 A7 → Dm9 → G13 Bbmaj7. 비 오는 저녁에 천천히 걷는 곡"""
-    m = np.zeros((N + SR * 3, 2)); keys = np.zeros_like(m); low = np.zeros_like(m); drum = np.zeros_like(m); b = lambda x: x * BEAT
-    for at, long, notes in ((0, 3.4, (53, 57, 60, 64, 67)), (4, 1.9, (52, 55, 59, 62)), (6, 1.9, (49, 55, 59, 64)), (8, 3.4, (50, 57, 60, 64, 65)), (12, 1.9, (53, 57, 59, 64)), (14, 2., (58, 62, 65, 69))):
+    m = np.zeros((SR * 15, 2)); keys = np.zeros_like(m); low = np.zeros_like(m); drum = np.zeros_like(m); b = lambda x: x * BEAT
+    chords = ((0, 1.9, (50, 57, 60, 64, 65)), (2, 1.9, (53, 57, 59, 64)), (4, 4.6, (53, 57, 60, 64, 67))) if last else ((0, 3.4, (53, 57, 60, 64, 67)), (4, 1.9, (52, 55, 59, 62)), (6, 1.9, (49, 55, 59, 64)), (8, 3.4, (50, 57, 60, 64, 65)), (12, 1.9, (53, 57, 59, 64)), (14, 2., (58, 62, 65, 69)))
+    for at, long, notes in chords:
         for i, q in enumerate(notes): add(keys, rhodes(q, b(long), .34 + .03 * rnd.random()), b(at) + .018 * i + .006 * rnd.random(), .30, (i - 2) * .12)
         if long > 3: [add(keys, rhodes(q, b(1.2), .24), b(at + 2.5) + .010 * i, .26, (i - 1) * .15) for i, q in enumerate(notes[2:])]
-    for at, long, q, v in ((1, .9, 76, .42), (2, .45, 74, .34), (2.5, 1.4, 72, .40), (4.5, .45, 71, .34), (5, .9, 74, .42), (6, 1.8, 67, .38), (8.5, .45, 69, .34), (9, .45, 72, .38), (9.5, .9, 76, .46), (10.5, 1.3, 74, .40), (12, .45, 72, .36), (12.5, .45, 74, .40), (13, .95, 79, .48), (14, 2., 77, .44)):
+    lead = ((0, .9, 77, .40), (1, .45, 76, .34), (1.5, .45, 74, .34), (2, .9, 71, .38), (3, .9, 74, .36), (4, 1.4, 72, .42), (5.5, 2.4, 79, .30)) if last else ((1, .9, 76, .42), (2, .45, 74, .34), (2.5, 1.4, 72, .40), (4.5, .45, 71, .34), (5, .9, 74, .42), (6, 1.8, 67, .38), (8.5, .45, 69, .34), (9, .45, 72, .38), (9.5, .9, 76, .46), (10.5, 1.3, 74, .40), (12, .45, 72, .36), (12.5, .45, 74, .40), (13, .95, 79, .48), (14, 2., 77, .44))
+    if first: lead = [q for q in lead if q[0] >= 4 or q[0] < 1]
+    for at, long, q, v in lead:
         add(keys, rhodes(q, b(long), v), b(at) + .012 * rnd.random(), .42, .10)
-    for at, long, q in ((0, 1.6, 41), (2.5, 1.2, 36), (4, 1.7, 40), (6, 1.7, 45), (8, 1.6, 38), (10.5, 1.2, 45), (12, 1.7, 43), (14, 1.8, 46)): add(low, bass(q, b(long), .5), b(at), .46)
-    for k in range(4, 16):      # 두 마디째부터 가만히 들어오는 북
+    roots = ((0, 1.8, 38), (2, 1.8, 43), (4, 4., 41)) if last else ((0, 1.6, 41), (2.5, 1.2, 36), (4, 1.7, 40), (6, 1.7, 45), (8, 1.6, 38), (10.5, 1.2, 45), (12, 1.7, 43), (14, 1.8, 46))
+    if first: roots = [q for q in roots if q[0] >= 8]
+    for at, long, q in roots: add(low, bass(q, b(long), .5), b(at), .46)
+    for k in range(8 if first else 0, 4 if last else 16):      # 천장 컷부터 가만히 들어오는 북
         if k % 4 in (0,): add(drum, brush("kick"), b(k), .34)
         if k % 4 == 2: add(drum, brush("kick"), b(k + .5), .20); 
         if k % 2 == 1: add(drum, brush("rim"), b(k), .16, -.2)
@@ -76,25 +93,28 @@ def level(x, db): return x * 10 ** (db / 20) / (np.sqrt((x ** 2).mean()) + 1e-9)
 
 
 def noises():
-    """0~5.25 빗속(4.2 에 지붕 밑으로) / 5.25~9 가게 앞 / 9~12 문을 열고 들어감"""
-    m = np.zeros((N, 2)); out = level(bed(A / "weather/rain_heavy.ogg", 3), -25); um = level(band(bed(A / "town10/beds/rain_umbrella.ogg", 6), 300), -27); roof = level(band(bed(A / "weather/roof.ogg", 2), 60, 2600), -31)
-    m += out * ramp((0, 1), (3.6, .95), (4.6, .42), (5.2, .36), (5.3, .22), (9.0, .20), (9.6, .10), (12, .05)); m += um * ramp((0, 1), (3.9, 1), (4.3, 0), (12, 0)); m += roof * ramp((0, 0), (3.6, 0), (4.6, 1), (5.3, .9), (9, .85), (10, .35), (12, .2))
-    room = level(bed(B / "bed_diners.ogg", 4), -30) + level(bed(B / "bed_wok.ogg", 1), -34) + level(bed(B / "bed_boil.ogg", 5), -37)
-    m += band(room, 80, 700) * ramp((0, 0), (5.2, 0), (5.4, .5), (8.9, .8), (9.3, 0), (12, 0)) + room * ramp((0, 0), (8.95, 0), (9.5, .55), (10.4, 1), (12, 1.15))
+    """0 비 맞는 동상 / 3 어귀 / 6 천장 / 8.25 빗속 우산(12.3 접음) / 12.75 가게 앞 / 16.5 들어감 / 19.5 주방 / 23.25 2층 / 26.25 비를 내다봄 / 30"""
+    m = np.zeros((N, 2)); R = ramp; out = level(bed(A / "weather/rain_heavy.ogg", 3), -25); um = level(band(bed(A / "town10/beds/rain_umbrella.ogg", 6), 300), -27); roof = level(band(bed(A / "weather/roof.ogg", 2), 60, 2600), -30)
+    m += out * R((0, .9), (2.9, .95), (3.1, .85), (5.9, .75), (6.1, .28), (8.2, .25), (8.3, .95), (11.6, .9), (12.4, .42), (12.8, .22), (16.5, .20), (17.1, .10), (19.5, .05), (23.2, .03), (23.3, .07), (26.2, .08), (26.3, .45), (28.0, .62), (30, .7))
+    m += um * R((0, 0), (8.2, 0), (8.3, 1), (11.9, 1), (12.3, 0), (30, 0)); m += roof * R((0, 0), (2.9, 0), (3.1, .25), (5.9, .5), (6.1, 1.1), (8.2, 1.1), (8.3, 0), (11.8, 0), (12.6, 1), (16.4, .85), (17.5, .35), (19.5, .2), (23.3, .5), (26.2, .5), (26.3, .9), (30, .7))
+    diners, wok, boil = level(bed(B / "bed_diners.ogg", 4), -30), level(bed(B / "bed_wok.ogg", 1), -32), level(bed(B / "bed_boil.ogg", 5), -35); room = diners + .8 * wok + .8 * boil
+    m += band(room, 80, 700) * R((0, 0), (12.7, 0), (12.9, .5), (16.4, .8), (16.8, 0), (30, 0)) + diners * R((0, 0), (16.45, 0), (17., .55), (17.9, 1), (19.5, 1.0), (19.6, .6), (23.2, .6), (23.3, 1.35), (26.2, 1.35), (26.3, 0), (30, 0)) + (wok + boil) * R((0, 0), (16.45, 0), (17.9, .8), (19.4, .9), (19.6, 1.7), (23.2, 1.7), (23.3, .15), (26.2, .15), (26.3, 0), (30, 0))
     step = 14 / 13 / 2; wet = [load(A / f"town10/steps/wet_{i}.ogg") for i in range(8)]; dry = [load(A / f"town10/steps/concrete_{i}.ogg") for i in range(8)]; wood = [load(A / f"story/step_wood_{i}.ogg") for i in range(3)]
-    t = .22; i = 0
-    while t < 5.2: add(m, wet[i % 8] if t < 4.4 else dry[i % 8], t, .50 if t < 4.4 else .30, .06 * (-1) ** i); t += step; i += 1
-    t = 5.45
-    while t < 7.5: add(m, dry[i % 8], t, .26, .25 - .08 * (t - 5.4)); t += step; i += 1
-    for i, t in enumerate((9.35, 9.95, 10.6, 11.25)): add(m, (dry[i + 2] if i < 1 else wood[i % 3]), t, .30, .05 * (-1) ** i)
-    c = [load(A / f"story/cloth_{i}.ogg") for i in range(2)]; add(m, c[0], 4.05, .55); add(m, c[1], 4.40, .35); add(m, load(B / "shut_0.ogg"), 4.62, .30)      # 우산을 접는다
-    door = sorted((A / "story").glob("door_slide*.ogg"))[0]; add(m, load(door), 8.82, .50, .08); add(m, load(sorted((A / "story").glob("cloth_soft*.ogg"))[0]), 10.25, .8); add(m, c[0], 10.45, .28, .2)
-    for f, t, g, p in (("clank_1", 10.75, .16, -.4), ("bowl_1", 11.3, .22, -.3), ("sizzle_1", 11.05, .16, -.5)): add(m, load(B / f"{f}.ogg"), t, g, p)
+    t = 8.47; i = 0
+    while t < 12.7: add(m, wet[i % 8] if t < 12.1 else dry[i % 8], t, .50 if t < 12.1 else .30, .06 * (-1) ** i); t += step; i += 1
+    t = 12.95
+    while t < 15.0: add(m, dry[i % 8], t, .26, .25 - .08 * (t - 12.9)); t += step; i += 1
+    for i, t in enumerate((16.85, 17.45, 18.1, 18.75)): add(m, (dry[i + 2] if i < 1 else wood[i % 3]), t, .30, .05 * (-1) ** i)
+    t = 26.5; i = 0
+    while t < 29.4: add(m, dry[i % 8] if t < 27.6 else wet[i % 8], t, .24 - .04 * (t - 26.5), -.1); t += step; i += 1
+    c = [load(A / f"story/cloth_{i}.ogg") for i in range(2)]; add(m, c[0], 12.05, .5); add(m, c[1], 12.38, .35); add(m, load(B / "shut_0.ogg"), 12.58, .30); add(m, c[1], 27.2, .30, -.1)      # 우산을 접고, 끝에서는 편다
+    door = sorted((A / "story").glob("door_slide*.ogg"))[0]; add(m, load(door), 16.32, .50, .08); add(m, load(sorted((A / "story").glob("cloth_soft*.ogg"))[0]), 17.75, .8); add(m, c[0], 17.95, .28, .2)
+    for f, t, g, p in (("clank_1", 18.25, .16, -.4), ("bowl_1", 18.8, .22, -.3), ("sizzle_1", 18.55, .16, -.5), ("sizzle_1", 19.7, .30, .1), ("clank_1", 20.5, .22, -.2), ("clank_1", 21.9, .18, .2), ("bowl_1", 22.6, .32, .3), ("bowl_1", 24.2, .14, -.3), ("bowl_1", 25.4, .12, .3)): add(m, load(B / f"{f}.ogg"), t, g, p)
     return m
 
 
 def master(x, peak=.89):
-    x = x * ramp((0, 0), (.12, 1), (LONG - 1.0, 1), (LONG, 0)); x = np.tanh(x * 1.15 / max(1e-9, np.percentile(np.abs(x), 99.95)) * .8); return x / np.abs(x).max() * peak
+    x = x * ramp((0, 0), (.12, 1), (LONG - 1.6, 1), (LONG, 0)); x = np.tanh(x * 1.15 / max(1e-9, np.percentile(np.abs(x), 99.95)) * .8); return x / np.abs(x).max() * peak
 
 
 def save(x, p):
@@ -103,6 +123,6 @@ def save(x, p):
 
 if __name__ == "__main__":
     tune = music()[:N]; tune *= 10 ** (-21 / 20) / np.sqrt((tune ** 2).mean()); fx = noises()
-    save(master(tune * ramp((0, .55), (2.5, .85), (5.2, 1), (9, 1), (10, .85), (12, .85)) + fx), sys.argv[1])
+    save(master(tune * ramp((0, .6), (3, .8), (6, 1), (16.5, 1), (17.5, .85), (26, .85), (26.5, 1.05), (30, 1.05)) + fx), sys.argv[1])
     if "--dry" in sys.argv: save(master(tune), sys.argv[sys.argv.index("--dry") + 1])
     for i in range(int(LONG)): s = slice(i * SR, i * SR + SR); print(i, "음악 %.0f dB 소리 %.0f dB" % tuple(20 * np.log10(np.sqrt((q[s] ** 2).mean()) + 1e-9) for q in (tune, fx)))
