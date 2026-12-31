@@ -28,6 +28,23 @@ const CUTS := {
 	"d09":{"row":[-27.,34.],"clock":103.2,"fov":60.,"focus":7.,"depth":14.,"blur":.02,"glow":.5,"wet":true,"inside":true,"glide":true,"dawn":[15.5,22.],"part":1.9,"crowd":{"seed":7,"n":60,"want":[1,3,6],"long":24.,"eye":Vector3(-12.,1.6,.4),"to":Vector3(0.,1.4,.4)},"take":[[0.,Vector3(-27.75,5.35,9.6),Vector3(-27.2,4.75,4.2)],[3.3,Vector3(-27.6,5.2,7.2),Vector3(-26.95,4.85,2.)],[5.6,Vector3(-26.98,5.1,4.8),Vector3(-26.5,4.6,-1.)],[7.,Vector3(-26.7,5.0,2.5),Vector3(-23.,3.4,-2.)],[8.5,Vector3(-24.4,2.9,.6),Vector3(-17.,1.1,-1.4)],[10.,Vector3(-20.6,1.5,.3),Vector3(-13.4,.95,-2.6)],[12.6,Vector3(-13.4,1.35,.1),Vector3(-6.6,1.05,3.4)],[15.2,Vector3(-6.,1.35,.7),Vector3(1.,1.0,-2.6)],[17.2,Vector3(-.4,1.6,.4),Vector3(8.6,1.4,.4)],[19.4,Vector3(4.6,4.7,.4),Vector3(14.6,4.0,.4)],[24.,Vector3(11.,5.7,.4),Vector3(22.,4.3,.4)]]},
 	# 2층 창으로 나가 거리를 날다가, 솟아오르는 동안 지붕과 2층이 걷혀 단면이 된다
 	"d10":{"row":[-27.,44.],"clock":103.2,"fov":60.,"focus":8.,"depth":18.,"blur":.012,"glow":.5,"wet":true,"norain":true,"inside":true,"glide":true,"peek":17.,"part":1.9,"slice":[[0.00,12.],[16.01,12.],[20.39,2.25],[31.80,2.25]],"crowd":{"seed":7,"n":80,"want":[1,4,9],"long":29.,"eye":Vector3(-12.,1.6,.4),"to":Vector3(0.,1.4,.4)},"take":[[0.00,Vector3(-27.75,5.35,9.6),Vector3(-27.2,4.75,4.2)],[3.62,Vector3(-27.6,5.2,7.2),Vector3(-26.95,4.85,2.)],[6.14,Vector3(-26.98,5.1,4.8),Vector3(-26.5,4.6,-1.)],[7.68,Vector3(-26.7,5.0,2.5),Vector3(-23.,3.4,-2.)],[9.32,Vector3(-24.4,2.9,.6),Vector3(-17.,1.1,-1.4)],[10.96,Vector3(-20.6,1.5,.3),Vector3(-13.4,.95,-2.6)],[13.82,Vector3(-13.6,1.45,.2),Vector3(-5.4,1.25,.6)],[16.45,Vector3(-8.6,2.4,.4),Vector3(.6,1.3,.4)],[20.39,Vector3(-.6,8.8,.4),Vector3(8.6,.4,.4)],[31.80,Vector3(27.,9.4,.4),Vector3(36.6,0.,.4)]]},
+	# 드론 하나로 끊지 않고(2026-12-31 19:30 사용자): 단면 → 라멘집 앞 → 천을 밀고 1층 → 계단 → 2층 → 창밖 → 동상 → 꽃집 → 비 새는 골목 → 거리 → 카메라 가게의 초점유리
+	# fly 는 [때, x, y, z, 보는 쪽(도, 0 은 +x, 90 은 +z), 고개(도)], pace 는 모든 때에 곱하는 수
+	"one":{"pace":.88,"row":[-27.,44.],"high":2.75,"warm":1.9,"clock":76.6,"zoom":[[0.,46.],[22.,46.],[29.,56.],[37.,56.],[39.,50.],[45.,58.],[146.5,58.],[151.,34.]],"fov":46.,"focus":9.,"depth":18.,"blur":.012,"glow":.5,"wet":true,"inside":true,"glide":true,"drone":true,"peek":17.,"part":1.3,"yard":Vector4(3.3,2.9,4.34,6.5),
+		"slice":[[0.,.04],[.3,.04],[3.4,2.25],[16.5,2.25],[19.,5.4],[21.,5.4],[27.,12.]],
+		"crowd":{"seed":7,"n":80,"want":[1,4,9],"long":29.,"eye":Vector3(-12.,1.6,.4),"to":Vector3(0.,1.4,.4)},
+		"cast":[{"stand":[-39.2,-1.0,1.75],"act":"snap","clips":[[0.,""]],"as":["student","ym_mess",0,["",-1]],"brolly":0,"um":"4a6670"},{"stand":[-37.2,-1.7,-1.35],"act":"pose","clips":[[0.,""]],"as":["dress","yf_bob",0,["",-1]],"brolly":0,"um":"a8505a"},
+			{"stand":[6.4,1.9,1.45],"act":"wave","clips":[[0.,""]],"as":["belly","mm_part",0,["",-1]]},{"stand":[8.0,1.7,-1.6],"act":"wave","clips":[[0.,""]],"as":["skirt","mf_perm",2,["",-1]]},
+			{"stand":[17.0,-1.6,2.6],"act":"snap","clips":[[0.,""]],"as":["tee","ym_glass",1,["",-1]]},{"stand":[17.9,-2.5,-.95],"act":"pose","clips":[[0.,""]],"as":["blouse","yf_long",0,["",-1]]}],
+		"lamps":[[Vector3(-38.0,2.9,-.4),"ffc08a",1.3,3.4],[Vector3(-36.2,2.35,-1.35),"ffb070",2.0,3.4],[Vector3(-35.2,3.2,-4.6),"ff9c50",1.6,3.6],[Vector3(-39.6,3.0,-4.2),"7fa6ea",1.6,4.2],[Vector3(-13.4,2.9,-6.6),"9fbcf0",2.6,6.5]],
+		"fly":[[0.,22.,10.,0.4,180,-45],[3.,17.5,9.5,0.4,180,-44],[14.5,-13.,9.3,0.2,180,-42],[17.,-18.5,9.2,-1.2,150,-42],[19.5,-23.5,8.8,-2.4,105,-40],[22.,-29.,8.8,-2.2,55,-32],[24.5,-36.,8.,-0.4,14,-20],[27.5,-43.2,4.4,1.3,1,-4],
+			[30.,-44.,2.,1.5,0,3],[33.,-39.,1.7,1.3,0,3],[35.5,-32.6,1.6,-0.6,18,4],[38.,-28.7,1.45,-2.4,76,6],[41.,-27.7,1.5,-2.35,83,6],[43.5,-26.95,1.6,0.4,90,2],[45.5,-26.88,1.6,3.3,90,0],[47.,-26.85,1.6,4.7,76,-4],
+			[49.5,-25.95,1.5,4.68,48,-6],[52.5,-25.65,1.5,4.65,46,-6],[55.,-26.45,1.52,5.9,8,-6],[57.5,-26.5,1.5,6.6,-40,-4],[59.8,-27.3,1.66,6.9,20,-4],[61.3,-27.6,1.67,6.3,85,-3],[63.,-28.4,1.65,5.2,130,0],[64.5,-29.1,1.65,4.95,112,8],
+			[65.3,-29.42,1.85,5.35,92,15],[68.,-29.46,4.3,8.1,88,8],[68.9,-29.35,5.,8.9,60,-5],[70.,-28.9,5.2,9.35,0,-10],[72.5,-28.,5.3,9.3,-45,-12],[75.,-27.6,5.2,7.2,-82,-8],[77.3,-26.98,5.1,4.9,-82,-10],[79.,-26.9,5.,2.6,-112,-15],
+			[80.8,-28.5,3.9,0.9,-165,-10],[83.5,-33.,2.6,0.9,-150,-4],[85.8,-36.6,2.3,1.6,-90,-3],[88.,-40.2,1.9,1.2,-38,-2],[90.5,-41.2,1.75,-0.3,-20,0],[93.,-40.9,1.75,-0.2,-14,0],[95.5,-38.2,2.3,1.2,-4,0],[98.5,-31.,2.3,0.6,0,-2],
+			[102.3,-20.5,2.2,0.4,12,-3],[104.3,-16.6,1.8,1.,50,-4],[106.,-14.85,1.6,2.3,86,-4],[108.,-14.9,1.6,4.6,86,-3],[110.,-14.92,1.6,6.5,55,-5],[112.5,-14.92,1.6,7.4,15,-6],[115.,-14.95,1.6,8.,-40,-3],[117.,-14.95,1.6,7.2,-76,0],
+			[119.5,-14.9,1.6,4.4,-86,0],[121.5,-14.7,1.4,1.6,-75,-4],[123.5,-13.6,1.1,-0.6,-68,-4],[125.3,-12.2,1.3,-0.7,-30,-2],[127.5,-8.,2.2,0.2,0,-3],[135.5,27.,2.2,0.6,4,-3],[137.6,32.,1.8,1.4,50,-3],[139.2,33.5,1.6,2.5,88,-4],
+			[141.,33.4,1.6,4.6,68,-16],[142.8,33.35,0.97,6.1,38,-8],[144.6,33.75,0.74,6.7,-10,-3],[146.6,34.05,0.74,6.7,-62,6],[151.,34.2,0.86,6.3,-68,8]]},
 	# 단면: 2층과 지붕을 걷어 1층 가게들을 한눈에
 	"cutaway":{"row":[-16.,44.],"clock":76.6,"fov":46.,"focus":13.,"depth":20.,"blur":.008,"glow":.5,"wet":true,"norain":true,"glide":true,"peek":19.,"slice":[[0.,.04],[.5,.04],[4.0,2.25],[16.,2.25]],"crowd":{"seed":6,"n":80,"want":[1,6,14],"long":16.,"eye":Vector3(-2.,1.6,.4),"to":Vector3(8.,1.4,.4)},"take":[[0.,Vector3(-19.,10.6,.4),Vector3(-9.,0.,.4)],[4.,Vector3(-15.5,9.6,.4),Vector3(-5.8,0.,.4)],[16.,Vector3(17.,9.2,.4),Vector3(26.6,0.,.4)]]},
 	# 단면을 훑다가 지붕이 닫히는 사이로 내려와 사람 눈높이의 거리가 된다
@@ -81,6 +98,11 @@ func aim(town: Control,cut: Dictionary,t: float) -> void:
 	while k<take.size()-2 and t>take[k+1][0]: k += 1
 	var u := smoothstep(0.,1.,clampf((t-take[k][0])/(take[k+1][0]-take[k][0]),0.,1.)) if cut.get("ease",false) else clampf((t-take[k][0])/(take[k+1][0]-take[k][0]),0.,1.)
 	town.eye.fov = cut.fov
+	if cut.has("zoom"):
+		var z: Array = cut.zoom
+		var j := 0
+		while j<z.size()-2 and t>z[j+1][0]: j += 1
+		town.eye.fov = lerpf(z[j][1],z[j+1][1],smoothstep(z[j][0],z[j+1][0],t))
 	if mitt: mitt.visible = false
 	if cut.has("stairs"):
 		climb(town,t)
@@ -207,7 +229,7 @@ func dress(town: Control,cut: Dictionary) -> void:
 		var x: float = cut.row[0]
 		var side := 0
 		while x<cut.row[1]:
-			warm.append([Vector3(x,2.1,[3.1,-2.3][side]),["ffa858","ffc284"][side],cut.get("warm",2.4),5.8])
+			warm.append([Vector3(x,cut.get("high",2.1),[3.1,-2.3][side]),["ffa858","ffc284"][side],cut.get("warm",2.4),5.8])
 			x += 3.4
 			side = 1-side
 	for k: Array in warm:
@@ -351,8 +373,8 @@ func stroll(town: Control,t: float) -> void:
 			f.heading = g[1].stand[2]
 			f.vel = Vector2.ZERO
 			f.act = g[1].act
-			f.act_t = t+.5
-			f.act_len = 9.
+			f.act_t = fposmod(t,6.)+.5
+			f.act_len = 7.
 			continue
 		var a: Array = g[1].path[0]
 		var b: Array = g[1].path[-1]
@@ -479,8 +501,22 @@ func slice_(town: Control,cut: Dictionary,t: float) -> void:
 	var moving: float = 1. if absf(line[k+1][1]-line[k][1])>.01 and u>0. and u<1. else 0.
 	RenderingServer.global_shader_parameter_set("px_slice",Vector4(h,.02+.34*moving,.16+1.1*moving,.15*smoothstep(11.5,8.,h)))
 	town.tip_up = .55*smoothstep(11.5,8.,h)
+	if cut.has("yard"): RenderingServer.global_shader_parameter_set("px_yard",cut.yard+Vector4(0.,1.,0.,1.)*9.*smoothstep(5.4,12.,h))      # 다시 닫힐 때는 거리 쪽도 함께 올라온다
+	if squall: squall.visible = h>11.
+	if cut.has("drone"): for shop in town.shops: for node in shop.cloths: if "guest" in node: node.guest = town.eye.position if town.eye.position.y<2.5 else Vector3(0,50,0)      # 손 없이 천만 밀린다
 	for node: Node3D in hung_: node.visible = h>7.
-	for l: OmniLight3D in bulbs_: l.light_energy = 2.2*smoothstep(11.5,8.,h)
+	for l: OmniLight3D in bulbs_: l.light_energy = 1.7*smoothstep(11.5,8.,h)
+
+func flown(cut: Dictionary) -> Dictionary:      # fly 를 take 로 풀고 때를 pace 만큼 줄인다
+	if not cut.has("fly"): return cut
+	var out := cut.duplicate(true)
+	out.take = cut.fly.map(func(k: Array) -> Array:
+		var at := Vector3(k[1],k[2],k[3])
+		var a := deg_to_rad(k[4])
+		var b := deg_to_rad(k[5])
+		return [k[0]*cut.pace,at,at+4.*Vector3(cos(a)*cos(b),sin(b),sin(a)*cos(b))])
+	for title: String in ["slice","zoom"]: for k: Array in out[title]: k[0] *= cut.pace
+	return out
 
 func play(town: Control,args: PackedStringArray) -> void:
 	RenderingServer.camera_attributes_set_dof_blur_quality(RenderingServer.DOF_BLUR_QUALITY_HIGH,true)
@@ -489,7 +525,7 @@ func play(town: Control,args: PackedStringArray) -> void:
 	for want: String in args.slice(k+2):
 		if want.begins_with("--"): break
 		var part := want.split(":")
-		var cut: Dictionary = CUTS[part[0]]
+		var cut: Dictionary = flown(CUTS[part[0]])
 		var span := part[1].split("-")
 		var first := int(span[0])
 		var last := int(span[-1])
@@ -504,12 +540,12 @@ func play(town: Control,args: PackedStringArray) -> void:
 			for shop in town.shops:
 				if not shop.has_meta("sliced"):
 					var bulb := OmniLight3D.new()      # 천장과 함께 잘려 나간 등 대신 가게 속을 고르게 비춘다
-					bulb.position = Vector3(0,2.9,-shop.deep*.5)
+					bulb.position = Vector3(0,3.5,-shop.deep*.5)
 					bulb.light_color = Color(shop.light).lerp(Color("ffd9a8"),.6)
 					bulb.light_energy = 2.2
 					bulb.light_cull_mask = 0xFFFF8      # 거리의 사람과 바닥(1, 2, 4)은 비추지 않는다. 흰 옷이 날아간다
 					bulbs_.append(bulb)
-					bulb.omni_range = 5.6
+					bulb.omni_range = 6.4
 					bulb.omni_attenuation = .7
 					bulb.light_volumetric_fog_energy = 0.
 					shop.add_child(bulb)
@@ -538,7 +574,7 @@ func play(town: Control,args: PackedStringArray) -> void:
 		for i in range(first-early,last+1):
 			aim(town,cut,maxf(i,0)/RATE)
 			walk(town,i/RATE)
-			if cut.has("part") and town.eye.position.y<3.: part(town,cut.part)
+			if cut.has("part") and town.eye.position.y<3. and absf(town.eye.position.z)<3.3: part(town,cut.part)
 			if cut.has("slice"): slice_(town,cut,maxf(i,0)/RATE)
 			fall(town,i/RATE)
 			var draw := i>=first-(8 if first==last else 5) and (i<first or (i-first)%hop==0)
