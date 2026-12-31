@@ -40,33 +40,8 @@ func neighbours() -> void:
 		town.bins = was[1]
 		for part in at_.find_children("*","MeshInstance3D",true,false): part.material_override = town.village.airy(part.material_override) if town.village else part.material_override
 
-# 담 너머로 보이는 이웃집(Umbrella.gd 의 beyond)과 우산 가게의 박공에 널벽, 띠, 홈통, 불 켜진 창을 입힌다
+# 우산 가게의 박공에 널벽, 띠, 불 켜진 창을 입힌다. 담 너머는 마을의 큰길과 철길이다
 func dwell(shop: Node3D) -> void:
-	var n := 0
-	for k: Array in [[-1.5,-15.,7.,5.5,4.3],[7.,-16.,8.,6.,5.2],[-11.,-17.,7.,6.,3.2],[-21.,-15.5,8.,5.5,3.0],[-6.,-26.,10.,6.,5.6]]:
-		var c: Vector3 = shop.to_global(Vector3(k[0],0,k[1]))
-		var x0: float = c.x-k[2]*.5
-		var z0: float = c.z-k[3]*.5
-		var z1: float = c.z+k[3]*.5
-		var h: float = k[4]
-		var coat: String = ["hu_clap","hu_cream","hu_clapg"][n%3]
-		plaza.wall(coat,Vector3(x0,0,z1+.03),Vector3(x0+k[2],0,z1+.03),h)
-		plaza.wall(coat,Vector3(x0-.03,0,z0),Vector3(x0-.03,0,z1),h)
-		plaza.quad(coat,[Vector3(x0-.03,h+k[3]*.31-.06,c.z),Vector3(x0-.03,h+k[3]*.31-.06,c.z),Vector3(x0-.03,h,z1),Vector3(x0-.03,h,z0)],[Vector2(k[3]*.5,0),Vector2(k[3]*.5,0),Vector2(k[3],k[3]*.31),Vector2(0,k[3]*.31)])
-		for y: float in [2.35,h-.12]:
-			town.crate("wg_wood","wg_wood",Vector3(c.x,y,z1+.05),.06,0.,true,Vector2(k[2],.12))
-			town.crate("wg_wood","wg_wood",Vector3(x0-.05,y,c.z),.06,-PI*.5,true,Vector2(k[3],.12))
-		plaza.pole("ot_pipe",Vector3(x0-.10,0,z1+.10),Vector3(x0-.10,h-.1,z1+.10),.045,8)
-		for i in int(k[2]/1.7):      # 길을 보는 쪽의 창. 집마다 몇 칸만 불이 켜져 있다
-			for y: float in [.95,2.75]:
-				if y+1.>h: continue
-				var on := (i*3+n*5+int(y))%5<2
-				glow(["hu_winw","hu_win","hu_bath"][(i+n)%3] if on else ["hu_wing","hu_wind"][(i+n)%2],Vector3(x0+.9+i*1.7,y,z1+.07),Vector3.RIGHT)
-		for i in 2:
-			for y: float in [.95,2.75]:
-				if y+1.<h: glow(["hu_winw","hu_wing","hu_win","hu_bath"][(i+n+int(y))%4],Vector3(x0-.07,y,z1-1.3-i*2.2),Vector3.BACK)
-		town.lamp(Vector3(x0+1.6,2.2,z1+.9),"ffb868",.8,3.6)
-		n += 1
 	# 우산 가게의 서쪽 박공
 	var p: Vector3 = shop.to_global(Vector3(shop.MID,0,0))
 	var back: float = shop.to_global(Vector3(0,0,shop.BACK-.15)).z
@@ -270,7 +245,6 @@ func poles() -> void:
 	for i in 9: plaza.pole("ot_iron",q+Vector3(0,3.4+i*.42,(-.13 if i%2 else .13)),q+Vector3(0,3.42+i*.42,(-.29 if i%2 else .29)),.010,6)
 	plaza.pole("ot_iron",q+Vector3(-.10,.0,-.13),q+Vector3(-.08,6.4,-.11),.024,8)
 	town.crate("ot_meter","pz_steel",q+Vector3(-.21,1.62,.02),.12,-PI*.5)
-	town.crate("ot_en_white","pz_steel",q+Vector3(-.18,1.15,.0),.012,-PI*.5,false)
 
 # 쇠갓을 쓴 등 하나. 유백색 알이 갓 밑으로 보인다
 func lantern(p: Vector3,power: float,far: float,wide := .17) -> void:
@@ -289,6 +263,7 @@ func gooseneck(p: Vector3,out: Vector3,power: float,far: float) -> void:
 	lantern(c-Vector3.UP*.10,power,far,.13)
 
 # ---- 은행: 옅은 타일과 화강암 밑단, 불 켜진 청동 창
+var money: RefCounted      # Bank.gd
 func bank() -> void:
 	const G := 5.5
 	const Z := 4.55
@@ -302,16 +277,8 @@ func bank() -> void:
 	town.face("ot_granite",Vector3(-37.46,.81,G),Vector3.FORWARD,Vector3.DOWN,Vector2(1.,.81))
 	town.face("ot_tile",Vector3(-37.42,E,G),Vector3.FORWARD,Vector3.DOWN,Vector2(.95,E-.8))
 	# 물러난 벽: 타일 위에 창을 끼웠다
-	see.call("ot_tile",-50.5,-37.4,.46,E,G-.03)
-	for i in 3:
-		var x := -43.45-i*2.35
-		see.call("ot_bankwin%d"%(i%2),x-.97,x+.97,1.0,3.31,G-.09)
-		town.crate("ot_bronze","ot_bronze",Vector3(x,.90,G-.12),.22,PI,true,Vector2(2.1,.10))
-		town.crate("ot_bronze","ot_bronze",Vector3(x,3.31,G-.12),.16,PI,true,Vector2(2.1,.10))
-	for i in 6:
-		var x := -38.35-i*2.1
-		see.call("ot_bankwin%d"%((i+1)%2),x-.80,x+.80,3.95,5.30,G-.08,true)
-		town.crate("ot_bronze","ot_bronze",Vector3(x,3.85,G-.12),.20,PI,true,Vector2(1.76,.10))
+	money = load("res://pixel/Bank.gd").new()
+	money.build(plaza)
 	for x: float in [-38.4,-41.6]: town.lamp(Vector3(x,3.75,G-.7),"ffcf90",.55,3.2)
 	# 알림 상자와 그 위의 등, 구리 홈통, 벽을 타는 관
 	see.call("ot_case",-37.27,-36.03,1.22,2.12,Z-.14,true)
@@ -381,16 +348,14 @@ func white_wall() -> void:
 # ---- 카페: 창 밑 화분대, 매단 둥근 간판, 처마 물받이
 func cafe() -> void:
 	const Z := 4.66
-	var x0: float = -30.13-town.extent("pz_cafe").x
-	plaza.pole("ot_pipe",Vector3(x0-.15,5.86,Z-.56),Vector3(-30.05,5.86,Z-.56),.055,10)
-	plaza.pole("ot_pipe",Vector3(x0+.08,5.86,Z-.5),Vector3(x0+.08,5.4,Z-.08),.04,8)
+	var x0: float = -30.13-5.625
+	plaza.pole("ot_pipe",Vector3(x0-.15,5.86,Z-.56),Vector3(-30.05,5.86,Z-.68),.055,10)
+	plaza.pole("ot_pipe",Vector3(x0+.08,5.86,Z-.66),Vector3(x0+.08,5.4,Z-.08),.04,8)
 	plaza.pole("ot_pipe",Vector3(x0+.08,5.4,Z-.08),Vector3(x0+.08,0.,Z-.08),.04,8)
-	var mid := -30.13-103./32.
-	town.crate("ot_bronze","ot_bronze",Vector3(mid,.62,Z-.14),.24,PI,true,Vector2(1.2,.19))
-	for i in 6: bush(Vector3(mid-.5+i*.2,.78,Z-.15),.12,.20,"ot_leaf_herb",90,.9,"gera",4)
-	gooseneck(Vector3(-30.13-61./32.,2.35,Z-.02),Vector3(0,0,-1),1.1,3.4)
-	gooseneck(Vector3(mid-.1,2.35,Z-.02),Vector3(0,0,-1),.9,3.)
-	var top := pot("ot_pot_glaze",Vector3(-30.13-31./32.,.012,Z-.36),.20,.34)
+	var mid := -30.13-3.55      # 현관 안 창 밑
+	town.crate("ot_bronze","ot_bronze",Vector3(mid,.02,Z+.50),.26,PI,true,Vector2(1.2,.34))
+	for i in 6: bush(Vector3(mid-.5+i*.2,.40,Z+.50),.13,.22,"ot_leaf_herb",90,.9,"gera",4)
+	var top := pot("ot_pot_glaze",Vector3(-30.13-.52,.012,Z-.36),.20,.34)
 	bush(top,.24,.75,"ot_leaf_camellia",330,.95,"ot_fl_camellia",7)
 	top = pot("ot_pot_clay",Vector3(x0+.45,.012,Z-.34),.18,.28)
 	fountain(top,26,1.3,"ot_leaf_long",1.9,.9)

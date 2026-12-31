@@ -26,11 +26,14 @@ func build(owner_in: Control) -> void:
 	tickets()
 	cafe()
 	bank()
-	load("res://pixel/Outer.gd").new().build(self)      # 가까이 보이는 화분, 전봇대, 벽에 붙은 살림
+	var outer: RefCounted = load("res://pixel/Outer.gd").new()
+	outer.build(self)      # 가까이 보이는 화분, 전봇대, 벽에 붙은 살림
 	town.pack()
 	if town.village:
 		for part in home.find_children("*","MeshInstance3D",true,false):
 			part.material_override = town.village.airy(part.material_override)
+	coffee.room()
+	outer.money.room()
 	statue()
 	town.stage = was[0]
 	town.bins = was[1]
@@ -297,19 +300,10 @@ func block_wall() -> void:
 	town.solid.append(Rect2(-29.65,-9.4,.7,5.3))
 
 # ---- 남쪽 모퉁이의 세모 창 카페
+var coffee: RefCounted      # Cafe.gd
 func cafe() -> void:
-	var s: Vector2 = town.extent("pz_cafe")
-	var x := -30.13-s.x      # 라멘집이 옆 골목까지 넓어져 그만큼 비켜 앉았다
-	town.front("pz_cafe",x,s.y,CAFE,1.)
-	for q: float in [x,x+s.x]:
-		var a := Vector3(q,0,CAFE)
-		var b := Vector3(q,0,CAFE+8.)
-		if q==x: wall("pz_plaster",b,a,s.y)
-		else: wall("pz_plaster",a,b,s.y)
-	quad("rooftile",[Vector3(x-.2,s.y+1.5,CAFE+4.),Vector3(x+s.x+.02,s.y+1.5,CAFE+4.),Vector3(x+s.x+.02,s.y-.06,CAFE-.55),Vector3(x-.2,s.y-.06,CAFE-.55)],[Vector2(0,0),Vector2(s.x+.4,0),Vector2(s.x+.4,4.8),Vector2(0,4.8)])
-	quad("rooftile",[Vector3(x+s.x+.02,s.y+1.5,CAFE+4.),Vector3(x-.2,s.y+1.5,CAFE+4.),Vector3(x-.2,s.y-.06,CAFE+8.5),Vector3(x+s.x+.02,s.y-.06,CAFE+8.5)],[Vector2(0,0),Vector2(s.x+.4,0),Vector2(s.x+.4,4.8),Vector2(0,4.8)])
-	for q: float in [x,x+s.x]: quad("pz_plaster",[Vector3(q,s.y+1.45,CAFE+4.),Vector3(q,s.y+1.45,CAFE+4.),Vector3(q,s.y,CAFE+8.),Vector3(q,s.y,CAFE)],[Vector2(1,0),Vector2(1,0),Vector2(3,1.4),Vector2(0,1.4)])
-	town.lamp(Vector3(-32.6,2.0,CAFE-.7),"ffb866",1.1,4.2)
+	coffee = load("res://pixel/Cafe.gd").new()
+	coffee.build(self,Vector3(-30.13,0,CAFE))      # 라멘집이 옆 골목까지 넓어져 그만큼 비켜 앉았다
 	# 전봇대(Street.gd)에 단 병원 안내
 	for side: Array in [[-PI*.5,Vector3(-.2,0,0)],[PI,Vector3(0,0,-.2)]]: town.crate("pz_clinic","pz_steel",Vector3(-35.3,2.6,3.6)+(side[1] as Vector3),.05,side[0])
 
@@ -323,10 +317,8 @@ func bank() -> void:
 	const EAVE := 5.58
 	const LIP := 6.55
 	const HIGH := 10.9
-	var g: Vector2 = town.extent("pz_glass")
 	var e := func(x0: float,x1: float,y0: float,y1: float,z: float,title: String,at := Vector2.ZERO) -> void:
 		quad(title,[Vector3(x1,y1,z),Vector3(x0,y1,z),Vector3(x0,y0,z),Vector3(x1,y0,z)],[at,at+Vector2(x1-x0,0),at+Vector2(x1-x0,y1-y0),at+Vector2(0,y1-y0)])
-	e.call(L+1.1,R-1.5,LOW,EAVE,G,"pz_glass")
 	for k: Array in [[R-1.5,R],[L,L+1.1]]:      # 양 끝의 굵은 흰 벽
 		e.call(k[0],k[1],0.,EAVE,BANK,"pz_white")
 		for x: float in k:
@@ -356,7 +348,6 @@ func bank() -> void:
 	# 바닥 턱과 디딤단, 현관
 	block("pz_step","pz_step",[Vector2(L+1.1,G-.3),Vector2(R-1.5,G-.3),Vector2(R-1.5,G+.05),Vector2(L+1.1,G+.05)],0.,LOW)
 	for i in 3: block("pz_step","pz_step",[Vector2(-42.6-i*.05,BANK-.55+i*.32),Vector2(-37.6+i*.05,BANK-.55+i*.32),Vector2(-37.6+i*.05,G+.02),Vector2(-42.6-i*.05,G+.02)],0.,.15*(i+1))
-	town.crate("pz_bank_door","pz_steel",Vector3(-40.1,LOW,G-.07),.1,PI)
 	town.crate("pz_bank_eave","pz_black",Vector3(-40.1,3.10,BANK+.25),1.3,PI)
 	town.crate("pz_bank_sign","pz_green",Vector3(L-.02,3.0,BANK-.55),.22,PI*.5,true)
 	block("pz_step","pz_step",[Vector2(-47.4,BANK-.30),Vector2(-45.4,BANK-.30),Vector2(-45.4,BANK+.1),Vector2(-47.4,BANK+.1)],.28,.42)      # 돌 걸상
