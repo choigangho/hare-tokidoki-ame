@@ -1,5 +1,5 @@
 extends RefCounted
-# 한적한 자리 하나(중간길 하숙집 앞)를 소품 없이 빛과 나무로 살려 보는 시험. --quiet 로만 켜진다.
+# 한적한 자리 하나(중간길 집 앞)를 소품 없이 빛과 나무로 살려 보는 시험. --quiet 로만 켜진다.
 # 낮은 해를 길 끝에 걸고, 그늘은 낮추고, 먼 데는 빛 안개에 잠기게 하고, 길가에 감나무 한 그루를 세운다.
 # --quiet=sun,shade,haze,tree,calm 가운데 적은 것만 켠다(무엇이 먹히는지 가려 보려고). 이름이 없으면 모두.
 const SUN := Vector3(1.,.115,.17)      # 길 동쪽 끝, 지평선에서 6.5도
@@ -57,7 +57,7 @@ func light() -> void:
 	env.volumetric_fog_anisotropy = .55
 	env.volumetric_fog_albedo = Color("ffd2a0")
 	env.volumetric_fog_emission = Color("0c0a10")
-	# 하숙집 아래층은 벌써 전등을 켰다. 햇빛에 지지 않게 창 안쪽을 더 노랗게
+	# 집 아래층은 벌써 전등을 켰다. 햇빛에 지지 않게 창 안쪽을 더 노랗게
 	var kit: RefCounted = load("res://pixel/Kit.gd").new()
 	kit.stand(Vector3(-91.03,0.,-74.25),.2)
 	for u: float in [5.42,9.22,13.0,17.0]: town.lamp(kit.p(u,19.9,1.1),"ff7a20",5.,2.9)
@@ -134,7 +134,7 @@ func tree() -> void:
 	bark.begin(Mesh.PRIMITIVE_TRIANGLES)
 	limb(ROOT,Vector3(.05,1.,-.05),6.6,.24,6)
 	trunk("kaki")
-	var piles := [[],[],[],[]]
+	var piles := [[],[],[]]
 	for t: Array in tips:
 		if dice.randf()<(.22 if t[1]==2 else .1): continue
 		for i in (7 if t[1]==0 else 4 if t[1]==1 else 2):
@@ -143,12 +143,10 @@ func tree() -> void:
 			var face := (n+Vector3(dice.randfn(),dice.randfn()+.5,dice.randfn())*.7).normalized()
 			var x := face.cross(Vector3(dice.randfn(),dice.randfn(),dice.randfn())).normalized()
 			var b := Basis(x,face.cross(x).normalized(),face)*dice.randf_range(.85,1.25)
-			# 해를 받는 바깥쪽일수록 밝게 물든다
+			# 해를 받는 바깥쪽일수록 밝다
 			var hot := clampf(.5+n.dot(SUN.normalized())*.4+dice.randfn()*.25,0.,.999)
 			piles[int(hot*3.)].append(Transform3D(b,o))
-		if t[1]==0 and dice.randf()<.13: piles[3].append(Transform3D(Basis(),t[0]+Vector3(0,-.16,0)))
 	for k in 3: scatter("qt_leaf%d"%k,piles[k])
-	kaki(piles[3])
 
 func trunk(title: String) -> void:
 	var node := MeshInstance3D.new()
@@ -183,17 +181,10 @@ func scatter(title: String,list: Array,shadow := true) -> MultiMesh:
 	town.street.add_child(node)
 	return many
 
-# 감은 어느 쪽에서 봐도 둥글게, 세 장을 엇갈려 단다
-func kaki(list: Array) -> void:
-	var all := []
-	for t: Transform3D in list:
-		for k in 3: all.append(Transform3D(Basis(Vector3.UP,k*PI/3.)*.9,t.origin))
-	scatter("qt_kaki",all)
-
 # 떨어진 잎: 나무 밑이 가장 두껍고, 도랑과 턱을 따라 길게 쓸려 있다
 func litter() -> void:
 	var piles := [[],[],[],[]]
-	for i in 2300:
+	for i in 170:
 		var x: float = ROOT.x+1.6+dice.randfn()*4.6
 		if x<-104. or x>-69.: continue
 		var a: float = midway.hill(x)
@@ -210,7 +201,7 @@ func litter() -> void:
 		var tilt := Basis(Vector3.RIGHT,-PI*.5+dice.randfn()*.16).rotated(Vector3.UP,dice.randf()*TAU)
 		piles[mini(3,int(absf(dice.randfn())*1.6))].append(Transform3D(tilt*dice.randf_range(.75,1.15),Vector3(x,y+dice.randf()*.015,z)))
 	for k in 4: scatter("qt_fall%d"%k,piles[k],false)
-	for i in 46: falling.append([Vector3(ROOT.x+dice.randf_range(-3.,8.),0.,ROOT.z+dice.randf_range(-5.,2.)),dice.randf()*9.,dice.randf_range(.45,.8),dice.randf()*TAU])
+	for i in 5: falling.append([Vector3(ROOT.x+dice.randf_range(-3.,8.),0.,ROOT.z+dice.randf_range(-5.,2.)),dice.randf()*9.,dice.randf_range(.45,.8),dice.randf()*TAU])
 	var none := []
 	for f in falling: none.append(Transform3D())
 	air = scatter("qt_fall3",none,false)

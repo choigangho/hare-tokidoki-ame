@@ -9,7 +9,7 @@ PPM = 96
 hexes = lambda s: np.array([[int(h[i:i + 2], 16) for i in (0, 2, 4)] for h in s.split()], float)
 STONE = hexes("26262a 34343a 47464a 5a5856 6c6a64 7f786c 989080 b4aa94")
 MOSS = hexes("1b2417 2e3b20 47572a 667433 8a9340 b3b255")
-IVY = [hexes("131b17 1f2e22 31462c 4c6135 768044"), hexes("1a1d16 2d3520 485026 6e6b2e a08a3c"), hexes("2a1214 551f1c 8c3322 bd5428 e08a3e")]
+IVY = [hexes("131b17 1f2e22 31462c 4c6135 768044"), hexes("17201a 25382a 3b5a30 5b783a 8c944a"), hexes("1b2618 30452a 507036 7c9440 b0a850")]
 
 
 def dots(v, ramp, soft=.8):

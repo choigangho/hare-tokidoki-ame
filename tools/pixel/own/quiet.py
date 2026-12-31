@@ -1,4 +1,4 @@
-"""한적한 자리(Quiet.gd)의 그림: 감나무 단풍잎 다발, 떨어진 잎 한 장씩, 감, 잔풀"""
+"""한적한 자리(Quiet.gd)의 그림: 감나무 잎 다발, 떨어진 잎 한 장씩, 감, 잔풀"""
 import numpy as np
 from PIL import Image
 from brush import ART, COLORS, STEP, SIZES
@@ -27,8 +27,8 @@ def save(name, a, glow=None, ppm=96):
 
 
 def draw():
-    kinds = [("r1", "r2", "r3"), ("r2", "r3", "o3"), ("o1", "o2", "o3"), ("o2", "o3", "o4"), ("g1", "g2", "g3")]
-    for n, odds in enumerate([(.45, .3, .2, .0, .05), (.2, .35, .3, .1, .05), (.05, .25, .35, .3, .05)]):
+    kinds = [("g0", "g1", "g2"), ("g1", "g2", "g3"), ("g2", "g3", "g4"), ("g3", "g4", "o4"), ("w2", "w3", "o3")]      # 유월의 잎: 짙은 속잎부터 볕에 비친 겉잎까지, 떨어져 마른 잎
+    for n, odds in enumerate([(.5, .4, .1, .0, .0), (.15, .45, .35, .05, .0), (.0, .2, .5, .3, .0)]):
         R = np.random.default_rng(810 + n); a = np.full((56, 56), -1)
         for _ in range(26):
             m = leaf(int(R.integers(4, 7)), R.uniform(0, 6.28), R.uniform(3.2, 4.6)); s = m.shape[0]
@@ -37,7 +37,5 @@ def draw():
             for j, i in zip(*np.nonzero(m)):
                 if 0 <= y + j < 56 and 0 <= x + i < 56: a[y + j, x + i] = STEP[c[m[j, i] - 1]]
         save(f"qt_leaf{n}", a, 230)
-    for n, c in enumerate(kinds[:4]):
+    for n, c in enumerate([kinds[4], kinds[2], kinds[4], kinds[3]]):
         m = leaf(5, .5, 3.4); a = np.full(m.shape, -1); on = m > 0; a[on] = [STEP[c[v - 1]] for v in m[on]]; save(f"qt_fall{n}", a, 90)
-    y, x = np.mgrid[-5:6, -5:6]; r = np.hypot(x, y * 1.1); a = np.where(r < 5.2, STEP["o2"], -1); a[(r < 5.2) & (x + y < -1)] = STEP["o3"]; a[(r < 5.2) & (x + y > 4)] = STEP["r3"]
-    a[(np.hypot(x + 2, y + 2) < 1.2)] = STEP["o4"]; a[0:2, 4:7] = STEP["g2"]; save("qt_kaki", a, 40)
