@@ -187,6 +187,7 @@ void fragment() {
 		seen = smear * (.94 + .12 * n);
 		amount = sheen * w * mix(.12, 1., graze);
 	}
+	if (polish > 0.) amount *= mix(1., .12, smoothstep(34., 80., length(VERTEX)));      // 비친 그림은 70m 까지만 그려진다. 그 너머는 하늘만 비쳐 바닥이 하얗게 뜬다
 	ALBEDO = c.rgb;
 	EMISSION = c.rgb * SHADE + seen * amount;
 	float g = 0.;

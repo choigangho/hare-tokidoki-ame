@@ -839,8 +839,10 @@ func ask(shop: Node3D) -> bool:      # 문을 열어 달라고 한다. 다 열�
 # 찍고 있는 카메라에 들어오는 자리인가
 func watched(at: Vector2) -> bool:
 	if town.keep.is_empty(): return false
-	var p := Vector3(at.x,1.,at.y)
-	return p.distance_to(town.eye.position)<50. and town.eye.to_local(p).z<0. and (town.eye.is_position_in_frustum(p) or p.distance_to(town.eye.position)<3.)
+	for high: float in [1.,.1,1.75]:      # 카메라가 높으면 머리만 화면에 걸리기도 한다
+		var p := Vector3(at.x,high,at.y)
+		if p.distance_to(town.eye.position)<(140. if town.longer else 50.) and town.eye.to_local(p).z<0. and (town.eye.is_position_in_frustum(p) or p.distance_to(town.eye.position)<3.): return true
+	return false
 
 # 동작을 시작한다. 남은 손이 있어야 하는 것은 없으면 하지 않는다
 func perform(f: Folk,list: Array) -> void:
@@ -1386,7 +1388,7 @@ func pose() -> void:
 		var here := Vector3(f.at.x,f.y,f.at.y)
 		var d := here.distance_to(eye)
 		var behind: bool = town.eye.to_local(here+Vector3(0,1,0)).z>1.6
-		f.node.visible = d<SEEN and f.gone<1. and not (behind and d>4.)
+		f.node.visible = d<(140. if town.longer else SEEN) and f.gone<1. and not (behind and d>4.)
 		f.shadow.visible = f.node.visible and d<34.
 		if not f.node.visible:
 			umbrella(f)

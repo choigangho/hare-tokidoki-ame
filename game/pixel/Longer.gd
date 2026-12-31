@@ -101,6 +101,20 @@ func borrow(town: Control,shops: Array) -> void:
 			copy.layers = node.layers
 			copy.transform = way*node.global_transform
 			town.stage.add_child(copy)
+	# 맨 끝: 벽 대신 거리가 더 이어지는 그림 한 장. 같은 거리를 같은 눈에서 찍어 오린 것(far_end.png)이라 줄이 그대로 이어진다
+	var card := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(10.,9.33)
+	card.mesh = quad
+	var paint := StandardMaterial3D.new()
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	paint.albedo_texture = ImageTexture.create_from_image(Image.load_from_file(ProjectSettings.globalize_path("res://pixel/far_end.png")))
+	paint.albedo_color = Color(.86,.86,.96)
+	card.material_override = paint
+	card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	card.layers = 2
+	card.transform = Transform3D(Basis(Vector3.UP,-PI*.5),Vector3(END-.3,FAR_UP-.1+4.66,.4))
+	town.stage.add_child(card)
 	print("먼 가게 앞면 ",parts.size()," 조각씩")
 
 # 영상을 찍을 때의 무게 줄이기. 화면에 티가 나지 않는 것만: 먼 가게의 그림자와 비침, 먼 등불의 그림자, 바닥에 비친 먼 풍경
@@ -112,7 +126,7 @@ func light(town: Control) -> void:
 			if node.layers==1: node.layers = 2
 	for l: Node in town.stage.find_children("*","OmniLight3D",true,false):
 		l.distance_fade_enabled = true
-		l.distance_fade_begin = 60.
+		l.distance_fade_begin = 230. if "--reel" in OS.get_cmdline_user_args() else 60.      # 영상에서는 거리 끝까지 등을 켠다
 		l.distance_fade_length = 20.
 		l.distance_fade_shadow = 14.
 	for l: Node in town.stage.find_children("*","SpotLight3D",true,false):
