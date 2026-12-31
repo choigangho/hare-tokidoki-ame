@@ -49,11 +49,14 @@ func build(owner_in: Control) -> void:
 	ground()
 	sea()
 	var list: Array = JSON.parse_string(FileAccess.get_file_as_string("res://pixel/village.json")).houses
+	slope = load("res://pixel/Slope.gd").new(self)
+	slope.kit = load("res://pixel/Kit.gd").new().on(town)
 	for spec: Dictionary in list:
 		specs[spec.id] = spec
 		home(spec)
 	trees()
 	gear()
+	slope.green(banks)
 	load("res://pixel/Yard.gd").new().build(self)
 
 # --- 땅 -------------------------------------------------------------------
@@ -132,6 +135,8 @@ func height(p: Vector3) -> float:
 
 # --- 집 -------------------------------------------------------------------
 
+var slope: RefCounted      # Slope.gd
+var banks: Array = []      # 시장 맞은편 돌축대의 끝선
 func home(spec: Dictionary) -> void:
 	var node := Node3D.new()
 	node.name = spec.id
@@ -144,6 +149,8 @@ func home(spec: Dictionary) -> void:
 	var file := "res://pixel/homes/%s.gd"%spec.id
 	if ResourceLoader.exists(file):
 		load(file).new().build(self,spec)
+	elif slope.takes(spec):      # 큰길에서 보이는 비탈. 겉만 원본처럼
+		slope.build(spec)
 	else:
 		var dice := RandomNumberGenerator.new()
 		dice.seed = hash(spec.id)
@@ -314,6 +321,7 @@ func gear() -> void:
 		var ps: Array = line.map(func(k: Array) -> Vector3: return Vector3(k[0],k[1],k[2]))
 		if ps[0].z>-42. and ps[0].z<-24. and ps[0].x>-80. and ps[0].x<0.:      # 시장 맞은편 돌축대 위의 흰 난간
 			plot.call(ps[ps.size()/2])
+			banks.append(ps)
 			load("res://pixel/Kit.gd").new().on(town).fence("pz_ivory",ps,1.05,1.8)
 			continue
 		for i in ps.size():
