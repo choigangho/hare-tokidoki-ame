@@ -6,6 +6,7 @@ var dice := RandomNumberGenerator.new()
 var quiet: RefCounted
 var midway: GDScript = load("res://pixel/Midway1.gd")
 var village: RefCounted
+var through: Array = []    # --quiet-souls=x,가로,빠르기/… : 긴 영상에서 끝에 닿아도 되돌리지 않고 한 번만 지나간다
 var souls: Array = []      # [사람, 처음 x, 길을 가로지르는 자리, 빠르기, 도는 길이]
 var stay: Array = []
 var smoke: Array = []
@@ -181,6 +182,9 @@ func steam() -> void:
 		smoke.append(quiet.scatter("qt_puff%d"%n,list,false))
 
 func tick(now: float) -> void:
+	if not through:
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--quiet-souls="): through = Array(a.trim_prefix("--quiet-souls=").split("/"))
 	works.tick(now)
 	yard.tick(now)
 	bath.tick(now)
@@ -192,6 +196,12 @@ func tick(now: float) -> void:
 			var back: bool = fposmod(gone,s[4]*2.)>s[4]
 			x = s[1]+signf(s[3])*pingpong(gone,s[4])
 			s[0].set_meta("heading",PI*.5*signf(s[3])*(-1. if back else 1.))
+		if through:
+			var g: PackedFloat64Array = (through[souls.find(s)] as String).split_floats(",")
+			x = g[0]+g[2]*(now-20.)
+			s[2] = g[1]
+			s[0].set_meta("heading",PI*.5*signf(g[2]))
+			s[0].visible = x<midway.E-.6
 		s[0].position = spot(minf(x,midway.E-.6),s[2])
 	for node: MeshInstance3D in souls.map(func(s: Array) -> MeshInstance3D: return s[0])+stay:
 		if node.material_override and not node.has_meta("airy") and not node.has_meta("quiet"):
