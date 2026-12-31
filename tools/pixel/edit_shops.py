@@ -8,15 +8,15 @@ DRY = dict(like="one", slice=[[0, 12.], [1, 12.]], norain=True)
 # 한 바퀴: 옆으로만 흐르는 카메라. 맞은편 집 속까지 물러서서(near 로 그 집을 잘라 냄) 두 층이 납작하게 다 보인다. 카메라 앞의 벽만 열리고 지나가면 닫힌다
 # 남쪽 줄을 동쪽으로 훑고, 홱 돌아 북쪽 줄을 서쪽으로 훑고, 다시 홱 돌아 처음으로
 AHEAD, BEHIND = 3.4, 9.; HIGH = 2.2      # 가는 쪽은 집의 앞모습을 먼저 보고 나서 열린다. 지나온 쪽은 화면 밖에서 닫힌다
-CLEAR = {"sideS3": [-9., 1.0], "sideN3": [.35, 12.]}
+CLEAR = {"sideS3": [-9., 1.0], "sideN4": [.35, 12.]}
 def side(n, a, b, long, z, yaw, seed, aisle, zoom, near):
     at = lambda t: a + (b - a) * t / long; ks = [round(long * i / 16, 3) for i in range(17)]
     fly = [[t, round(at(t), 3), HIGH, z, yaw, -1.5] for t in ks]
     c[n] = {**DRY, "fov": 36., "zoom": zoom, "warm": 1.6, "crowd": {"seed": seed, "n": 170, "want": [0, 9, 14], "long": long}, "aisle": [aisle], "near": [[0, near], [1, near]], "lens": [[0, 11., 9., .01], [1, 11., 9., .01]], "expose": [[0, 1.22], [1, 1.22]],
-        "fly": fly, "clear": [*CLEAR[n], 8.4], "open": [[t, round(at(t) - (BEHIND if b > a else AHEAD), 3), round(at(t) + (AHEAD if b > a else BEHIND), 3)] for t in ks]}
+        "fly": fly, "clear": [*CLEAR[n], 8.4], "cast": [], "open": [[t, round(at(t) - (BEHIND if b > a else AHEAD), 3), round(at(t) + (AHEAD if b > a else BEHIND), 3)] for t in ks]}
     SHOOT[n] = long
 side("sideS3", -14., 23., 17., -6.5, 90, 5, [-24., 40., -3.4, 1.0], [[0, 35.], [11., 35.], [13.5, 40.], [17., 40.]], 4.3)
-side("sideN3", 28.6, -7.6, 17., 7.3, 270, 8, [-24., 50., .9, 4.], [[0, 35.], [3., 35.], [7., 40.], [17., 40.]], 4.7)
+side("sideN4", 28.6, -7.6, 17., 7.3, 270, 8, [-24., 50., .9, 4.], [[0, 35.], [3., 35.], [7., 40.], [17., 40.]], 4.7)
 
 
 def spot(n, long, keys, fov=46., dx=0., **kw):
