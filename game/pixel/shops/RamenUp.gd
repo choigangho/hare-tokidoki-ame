@@ -210,7 +210,7 @@ func plan_a() -> void:
 	s.ware("set",Vector3(-.60,F+.735,-3.84))
 	s.ware("beer",Vector3(-.56,F+.735,-3.10))
 	s.plate_("mu_gyoza",Vector3(-.52,F+.735,-2.98),PI*.5)
-	window(F,[["mu_teacher_gaze",.1],["mu_guest_gaze",.4],["mu_lady_gaze",.0],["mu_student_dig",.2]])
+	window(F,[["mu_teacher_gaze",.1],["mu_guest_gaze",.4],["",0.],["mu_student_dig",.2]])
 	s.ware("bowl2",Vector3(-2.36,4.22,-.12))
 	s.plate_("mu_gyoza",Vector3(.30,4.22,-.16),0.)
 	s.ware("set",Vector3(-1.02,4.22,.18))
@@ -335,12 +335,12 @@ func goods() -> void:
 	for z: float in [-1.45,-1.9,-2.35]: s.rod(Vector3(-2.5,roof_y(z)+.01,z),Vector3(-1.2,roof_y(z)+.01,z),.045,"mu_frame")
 
 # 벽에 거는 납작한 것. rect 는 모음 그림에서 오릴 자리(1/32 m), at 은 한가운데, out 은 벽에서 나오는 쪽, tilt 는 비스듬한 정도
-func hang(art: String,rect: Rect2,at: Vector3,out: Vector3,tilt := 0.,deep := .006,flank := "mt_white") -> void:
-	var size := rect.size/32.
+func hang(art: String,rect: Rect2,at: Vector3,out: Vector3,tilt := 0.,deep := .006,flank := "mt_white",grow := 1.) -> void:
+	var size := rect.size/32.*grow
 	var r := Vector3.UP.cross(out).rotated(out,tilt)
 	var d := Vector3.DOWN.rotated(out,tilt)
 	var o := at-r*size.x*.5-d*size.y*.5
-	town.face(art,o+out*deep,r,d,size,rect.position/32.)
+	town.face(art,o+out*deep,r*grow,d*grow,rect.size/32.,rect.position/32.)
 	if deep<.003: return      # 붙인 딱지는 두께가 없다
 	town.face("mu_pillar",o+out*.001+r*.007+d*.012,r,d,size)      # 벽에 진 얇은 그늘
 	town.face(flank,o,r,out,Vector2(size.x,deep))
@@ -348,28 +348,28 @@ func hang(art: String,rect: Rect2,at: Vector3,out: Vector3,tilt := 0.,deep := .0
 	town.face(flank,o,out,d,Vector2(deep,size.y))
 	town.face(flank,o+r*size.x+out*deep,-out,d,Vector2(deep,size.y))
 
-func card(n: int,at: Vector3,out: Vector3,tilt := 0.) -> void: hang("mu_shiki",Rect2(n%4*8,n/4*9,8,9),at+out*.004,out,tilt)
+func card(n: int,at: Vector3,out: Vector3,tilt := 0.) -> void: hang("mu_shiki",Rect2(n%4*8,n/4*9,8,9),at+out*.004,out,tilt,.006,"mt_white",1.2)      # 멀리서도 보이게 큰 색지(가로 30cm)
 
 # 손님이 남기고 간 것과 받은 것(사용자 2026-12-31 "벽이 허전"). 세 군데에만 모으고 나머지 벽은 비운다. 그림은 nikai.py 의 keepsakes()
 func keepsakes() -> void:
 	var b := -D+.022      # 뒷벽, 두 창 사이. 가운데의 바랜 것부터 바깥으로 늘었다
-	for k: Array in [[8,.36,1.70,.0],[0,.65,1.73,.015],[1,.34,2.02,-.02],[3,.64,2.05,.0],[11,.06,1.76,.03],[6,.93,1.79,-.13],[2,.92,2.11,.02],[4,.05,2.07,.0]]:
+	for k: Array in [[8,.55,1.69,.0],[0,.88,1.71,.015],[1,.53,2.07,-.02],[12,.21,1.67,.02],[3,.87,2.09,.0],[11,.20,2.05,.0],[6,1.21,1.73,-.12],[2,1.21,2.11,.02],[14,.57,1.31,-.02],[13,-.13,2.09,.03],[16,.24,1.29,.04],[4,-.14,1.70,-.01],[15,.90,1.33,.0]]:
 		card(k[0],Vector3(k[1],F+k[2],b),Vector3.BACK,k[3])
-	hang("mu_prize",Rect2(9,5,11,8),Vector3(.49,F+2.36,b),Vector3.BACK,0.,.025,"mu_frame")
-	s.block("mu_frame",Vector3(.86,F+1.33,-D+.02),Vector3.RIGHT,Vector3.BACK,Vector3(.40,.025,.17))      # 고양이 선반
-	for i in 3: town.face("wd_neko",Vector3(.99,F+1.355+.24,-D+.135-i*.03),Vector3.RIGHT,Vector3.DOWN,Vector2(.176,.24),Vector2.ZERO,null,Vector2i.ONE,true)
+	hang("mu_prize",Rect2(9,5,11,8),Vector3(.54,F+2.40,b),Vector3.BACK,0.,.025,"mu_frame")
+	s.block("mu_frame",Vector3(1.10,F+1.17,-D+.02),Vector3.RIGHT,Vector3.BACK,Vector3(.29,.025,.17))      # 고양이 선반
+	for i in 3: town.face("wd_neko",Vector3(1.16,F+1.195+.24,-D+.135-i*.03),Vector3.RIGHT,Vector3.DOWN,Vector2(.176,.24),Vector2.ZERO,null,Vector2i.ONE,true)
 	var w := R-.022      # 계단 쪽 벽: 받은 상과 해마다의 딱지, 기둥 너머에 기사와 사진
 	hang("mu_prize",Rect2(0,0,9,12),Vector3(w,F+1.80,-4.38),Vector3.LEFT,0.,.03,"mu_frame")
 	for k: Array in [[0,-4.24,1.47],[1,-4.40,1.49],[2,-4.56,1.46],[3,-4.31,1.31],[4,-4.48,1.32]]:
 		hang("mu_prize",Rect2(9+k[0]*5,0,4.8,4.8),Vector3(w,F+k[2],k[1]),Vector3.LEFT,.0,.0015)
 	hang("mu_prize",Rect2(27,5,9,12),Vector3(w,F+1.74,-5.02),Vector3.LEFT,.0,.02,"mu_frame")
 	hang("mu_prize",Rect2(20,5,7,5.6),Vector3(w,F+1.86,-5.33),Vector3.LEFT,.03,.02,"mu_frame")
-	card(5,Vector3(w,F+1.36,-5.05),Vector3.LEFT,.02)
-	card(9,Vector3(w,F+1.41,-5.36),Vector3.LEFT,-.09)
+	card(5,Vector3(w,F+1.35,-5.03),Vector3.LEFT,.02)
+	card(9,Vector3(w,F+1.42,-5.35),Vector3.LEFT,-.09)
 	var l := L+.022      # 승강기 뒤쪽 벽
 	hang("mu_prize",Rect2(36,5,8,13),Vector3(l,F+1.62,-5.35),Vector3.RIGHT,0.,.006)
-	card(10,Vector3(l,F+1.72,-6.30),Vector3.RIGHT,.0)
-	card(7,Vector3(l,F+1.69,-6.61),Vector3.RIGHT,.05)
+	card(10,Vector3(l,F+1.72,-6.27),Vector3.RIGHT,.0)
+	card(7,Vector3(l,F+1.69,-6.62),Vector3.RIGHT,.05)
 
 func beam_of(at: Vector3,to: Vector3,tint: String,power: float,angle: float,fog: float,shadow := true) -> SpotLight3D:
 	var l := SpotLight3D.new()

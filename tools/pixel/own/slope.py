@@ -4,12 +4,18 @@ from brush import Canvas, HUSH, STEP, mottle
 
 
 def draw():
-    for n, a, b, seed in (("sl_white", "s6", "s5", 1), ("sl_ivory", "s5", "s6", 2), ("sl_cream", "o5", "s6", 3), ("sl_grey", "s4", "s5", 4)):
-        HUSH[n] = (.2, {"sl_white": 1., "sl_ivory": 1., "sl_cream": .94, "sl_grey": 1.}[n], .55 if n == "sl_cream" else .75); c = Canvas(128, 96, a, 9400 + seed); d = c.d
+    for n, a, b, seed in (("sl_white", "s6", "s5", 1), ("sl_ivory", "s5", "s6", 2), ("sl_cream", "o5", "s6", 3), ("sl_grey", "s4", "s5", 4), ("sl_sand", "w5", "o5", 5)):
+        HUSH[n] = (.2, {"sl_white": 1., "sl_ivory": 1., "sl_cream": .86, "sl_grey": .8, "sl_sand": .74}[n], {"sl_cream": .8, "sl_sand": .85}.get(n, .75)); c = Canvas(128, 96, a, 9400 + seed); d = c.d
         for y in (0, 48):      # 층마다 물끊기 밑에서 흘러내린 빗물 자국. 위가 넓고 아래로 가늘어진다
             for _ in range(15):
                 x, w, l = d.uniform(1, 124), d.choice([.5, .8, 1.2, 2.2]), d.uniform(9, 40); c.rect(x, y + .34, w, l * .55, b if d.random() < .6 else "s4"); c.rect(x + w * .25, y + .34 + l * .55, w * .5, l * .45, b)
             c.rect(0, y, 128, .34, "s4")
+        c.save(n, .5)
+    # 갈색 널벽: 세로 널(짙은 것, 볕에 바랜 것)과 푸른 회색 함석
+    for n, k, lo, w, seed in (("sl_wood", ("w2", "w2", "w3"), "w1", 6, 1), ("sl_woodl", ("w3", "w3", "w4"), "w2", 7, 2), ("sl_tin", ("b3", "s3", "s3"), "s2", 3, 3)):
+        c = Canvas(126, 96, k[0], 9405 + seed); d = c.d; HUSH[n] = (.35, 1.12, .95)
+        for i in range(126 // w): c.rect(i * w, 0, w, 96, d.choice(k)); c.rect(i * w, 0, .5, 96, lo)
+        for y in (0, 48): c.rect(0, y, 126, 1.6, lo); [c.rect(d.uniform(0, 122), y + 1.6, d.uniform(.5, 2.5), d.uniform(8, 34), lo) for _ in range(9)]
         c.save(n, .5)
     # 붉은 벽돌
     c = Canvas(64, 32, "w1", 9410); d = c.d
@@ -17,7 +23,8 @@ def draw():
         for i in range(-1, 11): c.rect(i * 6.4 + (j % 2) * 3.2 + .17, j * 2 + .17, 6.06, 1.66, d.choice(["r1", "r1", "w2", "r2", "w3"]))
     HUSH["sl_brick"] = (.35, 1.3, .9); c.save("sl_brick", .5)
     # 기와: 검은 회색, 붉은색, 밤색. 멀리서도 줄이 읽히게 굵게
-    for n, k, seed in (("sl_tile", ["k3", "k2", "b2", "k4"], 1), ("sl_tiler", ["r1", "r2", "w2", "r1"], 2), ("sl_tileb", ["w1", "w2", "w2", "k3"], 3)):
+    for n, k, seed in (("sl_tile", ["k3", "k2", "b2", "k4"], 1), ("sl_tiler", ["r1", "r2", "w2", "r1"], 2), ("sl_tileb", ["w1", "w2", "w2", "k3"], 3),
+                       ("sl_tilek", ["k2", "k2", "k3", "k3"], 4), ("sl_tilel", ["s2", "s3", "s2", "s4"], 5), ("sl_tilec", ["b2", "b2", "b3", "b3"], 6), ("sl_tileg", ["g1", "g2", "g2", "s2"], 7)):
         c = Canvas(64, 64, k[0], 9415 + seed); d = c.d
         for j in range(8):
             for i in range(8): x, y = i * 8, j * 8; c.rect(x, y, 8, 8, d.choice(k[:3])); c.rect(x, y, 1.5, 8, k[3]); c.rect(x + 1.5, y, .7, 8, "k1"); c.rect(x, y + 7, 8, 1, "k1")

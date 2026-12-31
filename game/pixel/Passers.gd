@@ -68,6 +68,7 @@ class Folk extends RefCounted:
 	var act_t := 0.
 	var act_len := 0.
 	var acts: Array = []      # 이어서 할 동작 [이름, 길이]
+	var puppet := false       # 영상 컷이 직접 움직이는 사람. 여기서는 그리기만 한다
 	var errand := ""          # 나온 까닭(Errands.gd)
 	var tie := {}             # 함께 나온 짝과의 사이
 	var peer: Folk = null     # 만나서 이야기하는 사람
@@ -146,6 +147,85 @@ func build(town_in: Control) -> void:
 	if "--folk-list" in OS.get_cmdline_user_args():
 		for f in folk: print("행인 %s %s %d (%.1f, %.1f) 속도 %.2f 나이 %.0f"%[f.body,f.head,f.coat,f.at.x,f.at.y,f.vel.length(),f.age])
 	if "--folk-line" in OS.get_cmdline_user_args(): line()
+
+# 영상 컷의 사람들을 처음부터 다시 채운다. 같은 값이면 언제 찍어도 같은 사람이 같은 자리에서 걷는다(나눠 찍어도 이어진다).
+# how: {"seed":수, "n":거리 전체 사람 수, "eye":Vector3 눈, "to":Vector3 보는 자리, "fov":세로 화각,
+#       "want":[8m 안, 8~16m, 16~30m 에 보일 사람 수], "umbrella":보여야 할 우산 든 사람 수, "skip":초}
+# 미리 걸려 보며 1초마다 화면을 헤아려, want 에 가장 가깝고 몰리거나 눈앞을 가리지 않는 순간을 골라 컷의 처음(-1.5초)으로 삼는다. skip 을 주면 고르지 않고 그 순간을 쓴다.
+# at 은 컷의 몇 초부터 찍는지. 고른 순간은 출력에 적힌다
+func crowd(how: Dictionary,at := 0.) -> void:
+	var pick_: int = how.get("skip",-1)
+	if pick_<0:
+		restart(how)
+		for i in 5*60: step(.2)
+		var bad := []
+		for t in range(60,150):      # bad[k] 는 60+k 초의 어긋남
+			bad.append(crowded(how))
+			for i in 5: step(.2)
+		var long: int = how.get("long",3)      # 컷의 길이(초). 그동안 내내 고른 순간을 찾는다
+		var least := INF
+		for k in bad.size()-long-2:
+			var sum := 0.
+			for j in long+1: sum += bad[k+1+j]/(long+1)      # 컷은 고른 순간의 1.5초 뒤에 시작한다
+			if sum<least:
+				least = sum
+				pick_ = 60+k
+		print("행인 crowd seed %d: skip %d, 어긋남 %.1f"%[how.get("seed",11),pick_,least])
+	restart(how)
+	for i in 5*pick_: step(.2)
+	warm = false
+	for i in roundi(at*30.):
+		clock += 1./30.
+		step(1./30.)
+	print("행인 crowd: 보이는 사람 [8m 안, 16m 안, 30m 안, 우산, 겹침, 눈앞] %s"%[seen_by(how)])
+
+func restart(how: Dictionary) -> void:
+	for f in folk.duplicate(): if not f.puppet: drop(f)
+	for shop: Node3D in doors: shop.hold = -1.
+	for d: Array in damp: d[0].queue_free()
+	doors.clear()
+	busy.clear()
+	recent.clear()
+	loud.clear()
+	drops.clear()
+	damp.clear()
+	sure.clear()
+	dice.seed = int(how.get("seed",11))
+	many = int(how.get("n",many))
+	clock = 0.
+	tidy = 0.
+	next_in = 0.
+	next_water = 14.
+	off = false
+	warm = true
+	if not wet: sleeper()
+
+# 화면에 드는 사람 [가까이, 중간, 멀리, 우산, 서로 붙은 짝, 눈앞]
+func seen_by(how: Dictionary) -> Array:
+	var eye := Vector2(how.eye.x,how.eye.z)
+	var ahead := (Vector2(how.to.x,how.to.z)-eye).normalized()
+	var wide: float = atan(tan(deg_to_rad(how.get("fov",55.))*.5)*16./9.)
+	var out := [0,0,0,0,0,0]
+	var angles := []
+	for f in folk:
+		if f.puppet or f.way and f.way[0].has("in"): continue
+		var r := f.at-eye
+		var d := r.length()
+		if d<2.6 and r.dot(ahead)>-.5: out[5] += 1
+		if d>30. or absf(ahead.angle_to(r))>wide: continue
+		out[0 if d<8. else 1 if d<16. else 2] += 1
+		if f.gear.has("furled") and d<20.: out[3] += 1
+		for a: Array in angles:      # 짝이 아닌데 화면에서 겹쳐 보이는 사람
+			if a[2]!=f.mate and absf(a[0]-ahead.angle_to(r))<.35/maxf(minf(d,a[1]),1.) and maxf(d,a[1])<18.: out[4] += 1
+		angles.append([ahead.angle_to(r),d,f])
+	return out
+
+func crowded(how: Dictionary) -> float:
+	var n := seen_by(how)
+	var want: Array = how.get("want",[3,6,9])
+	var bad := 0.
+	for i in 3: bad += absf(n[i]-want[i])/(1.+want[i]*.35)
+	return bad+maxf(0.,float(how.get("umbrella",2))-n[3])*.8+n[4]*.35+n[5]*3.
 
 # 영상을 찍을 때: 새 동작을 하는 사람들을 정해진 자리에서 시작하게 한다
 func scene() -> void:
@@ -589,7 +669,7 @@ func step(dt: float) -> void:
 	if folk.size()<many and next_in<=0.:
 		next_in = .25 if warm else .8
 		enter()
-	for f in folk: move(f,dt)
+	for f in folk: if not f.puppet: move(f,dt)
 	for f in folk.duplicate():
 		if f.leaving and f.gone>=1.: drop(f)
 	if not warm:

@@ -5,8 +5,8 @@ extends "res://pixel/Shop.gd"
 const WALK := [Vector2(-26.9,1.2),Vector2(-26.85,4.),Vector2(-26.95,4.75),Vector2(-27.3,6.2),Vector2(-27.6,8.6),Vector2(-27.6,10.6),Vector2(-27.6,8.6),Vector2(-27.3,5.4),Vector2(-27.5,4.85),Vector2(-29.55,4.85),Vector2(-29.55,9.3),Vector2(-29.55,9.40),Vector2(-27.72,9.40),Vector2(-25.67,9.45),Vector2(-25.63,10.80),Vector2(-25.67,9.45),Vector2(-27.72,9.40),Vector2(-27.72,5.35),Vector2(-24.47,5.35),Vector2(-27.72,5.35),Vector2(-27.72,9.40),Vector2(-29.55,9.40),Vector2(-29.55,4.85),Vector2(-27.3,4.85),Vector2(-26.9,4.75),Vector2(-26.85,3.2),Vector2(-26.9,1.),Vector2(-30.,0.)]
 # 앞면 그림에서 문이 난 자리(m): 왼쪽 끝, 위, 너비, 높이, 그리고 방의 깊이
 const DOOR := [2.4375,5.,1.625,2.,7.4]
-# 거리에서 들어와 탁자 줄을 지나고, 서랍 계단으로 2층에 올라 내민 창까지 가는 영상. asks 는 말을 거는(E) 때
-const FILM := {"clock":31.,"asks":[9.6],"take":[[0.,Vector3(-27.6,1.6,-1.6),Vector3(-26.9,3.6,4.2)],[3.,Vector3(-26.95,1.6,1.4),Vector3(-26.9,1.9,5.)],[5.6,Vector3(-26.85,1.6,4.3),Vector3(-27.1,1.4,9.)],[8.4,Vector3(-27.3,1.6,5.6),Vector3(-28.2,1.2,8.6)],[10.,Vector3(-27.4,1.6,6.1),Vector3(-26.6,1.48,5.75)],[14.6,Vector3(-27.4,1.6,6.2),Vector3(-26.6,1.48,5.8)],[17.,Vector3(-27.5,1.6,7.),Vector3(-28.4,1.1,8.9)],[21.,Vector3(-27.6,1.6,9.),Vector3(-27.,1.2,10.6)],[24.,Vector3(-27.6,1.6,9.4),Vector3(-28.6,1.1,6.6)],[28.,Vector3(-27.5,1.6,6.4),Vector3(-29.4,1.5,4.9)],[29.2,Vector3(-27.4,1.6,4.95),Vector3(-29.5,1.55,4.8)],[30.6,Vector3(-28.4,1.6,4.86),Vector3(-29.7,1.7,5.2)],[32.2,Vector3(-29.5,1.6,5.),Vector3(-29.5,2.4,7.4)],[33.6,Vector3(-29.55,1.75,5.5),Vector3(-29.5,3.2,8.)],[38.4,Vector3(-29.55,5.,8.8),Vector3(-29.2,4.9,11.)],[40.6,Vector3(-29.17,5.10,9.30),Vector3(-26.47,5.20,7.20)],[44.0,Vector3(-28.37,5.10,9.40),Vector3(-25.27,5.40,7.20)],[48.0,Vector3(-25.92,5.10,9.50),Vector3(-25.07,3.20,7.00)],[52.0,Vector3(-26.17,5.10,9.60),Vector3(-24.97,4.50,10.80)],[56.0,Vector3(-27.67,5.10,9.30),Vector3(-26.27,4.70,6.80)],[60.0,Vector3(-27.42,5.10,7.30),Vector3(-24.97,3.10,7.30)],[64.0,Vector3(-27.62,5.10,6.10),Vector3(-25.27,5.80,8.40)],[67.5,Vector3(-27.47,5.10,5.35),Vector3(-25.87,4.60,3.20)],[71.0,Vector3(-26.27,5.10,5.35),Vector3(-25.67,4.30,2.60)]]}
+# 거리에서 들어와 탁자 줄을 지나고, 서랍 계단으로 2층에 올라 내민 창까지 가는 영상.
+const FILM := {"clock":31.,"take":[[0.,Vector3(-27.6,1.6,-1.6),Vector3(-26.9,3.6,4.2)],[3.,Vector3(-26.95,1.6,1.4),Vector3(-26.9,1.9,5.)],[5.6,Vector3(-26.85,1.6,4.3),Vector3(-27.1,1.4,9.)],[8.4,Vector3(-27.3,1.6,5.6),Vector3(-28.2,1.2,8.6)],[10.,Vector3(-27.4,1.6,6.1),Vector3(-26.6,1.48,5.75)],[14.6,Vector3(-27.4,1.6,6.2),Vector3(-26.6,1.48,5.8)],[17.,Vector3(-27.5,1.6,7.),Vector3(-28.4,1.1,8.9)],[21.,Vector3(-27.6,1.6,9.),Vector3(-27.,1.2,10.6)],[24.,Vector3(-27.6,1.6,9.4),Vector3(-28.6,1.1,6.6)],[28.,Vector3(-27.5,1.6,6.4),Vector3(-29.4,1.5,4.9)],[29.2,Vector3(-27.4,1.6,4.95),Vector3(-29.5,1.55,4.8)],[30.6,Vector3(-28.4,1.6,4.86),Vector3(-29.7,1.7,5.2)],[32.2,Vector3(-29.5,1.6,5.),Vector3(-29.5,2.4,7.4)],[33.6,Vector3(-29.55,1.75,5.5),Vector3(-29.5,3.2,8.)],[38.4,Vector3(-29.55,5.,8.8),Vector3(-29.2,4.9,11.)],[40.6,Vector3(-29.17,5.10,9.30),Vector3(-26.47,5.20,7.20)],[44.0,Vector3(-28.37,5.10,9.40),Vector3(-25.27,5.40,7.20)],[48.0,Vector3(-25.92,5.10,9.50),Vector3(-25.07,3.20,7.00)],[52.0,Vector3(-26.17,5.10,9.60),Vector3(-24.97,4.50,10.80)],[56.0,Vector3(-27.67,5.10,9.30),Vector3(-26.27,4.70,6.80)],[60.0,Vector3(-27.42,5.10,7.30),Vector3(-24.97,3.10,7.30)],[64.0,Vector3(-27.62,5.10,6.10),Vector3(-25.27,5.80,8.40)],[67.5,Vector3(-27.47,5.10,5.35),Vector3(-25.87,4.60,3.20)],[71.0,Vector3(-26.27,5.10,5.35),Vector3(-25.67,4.30,2.60)]]}
 const LEFT := -3.1       # 주방 바깥벽
 const RIGHT := 3.1
 const STAIR := 2.25      # 서랍 계단의 옆면. 여기서 서쪽 벽까지가 계단이다
@@ -30,9 +30,6 @@ var chef: MeshInstance3D
 var slips: Array[Node3D] = []
 var front_: Node3D
 var big_lamp: Node3D
-var welcome: MeshInstance3D
-var order: MeshInstance3D
-var aye: MeshInstance3D
 var folk: RefCounted      # 사람들의 반응과 말(Folk.gd)
 
 var up_: Node3D           # 2층
@@ -417,6 +414,9 @@ func bar() -> void:
 		person(k[0],Vector3(-.22,.19,seats[k[1]]),-PI*.5,k[2])
 	for k in 4:
 		hang(Vector3(BAR-.22,1.98,-1.35-k*1.05),"ffc690",.80,2.9,k==1)
+		if k==1:      # 할아버지가 단 등. 갓만 삐뚤다
+			for node in swing[-1].get_children():
+				if node in town.boards: node.set_meta("lean",.24)
 	# 천장 밑으로 내린 차림표
 	for i in 13:
 		var tag := thing("rm_tag%d"%i,Vector3(STAIR-.04,2.0,-1.5-i*.17),.03,true)
@@ -445,9 +445,6 @@ func kitchen() -> void:
 	bench()
 	racks()
 	chef = person("chef_toss",Vector3(-2.1,.0,-1.2),0.,0.)
-	welcome = voice("welcome",Vector3(-1.05,1.62,-3.4))
-	order = voice("order",Vector3(-1.05,1.62,-3.4))
-	aye = voice("aye",Vector3(-1.12,1.60,-1.5))
 	greeter = person("mate_note",Vector3(-1.74,0,-3.5),PI*.5,0.)
 	box("rm_fridge","rm_ticket_side",Vector3(-2.68,0,BACK+.34),.6,0.,.0)
 	# 주문표를 거는 줄과 양 끝의 받침
@@ -867,7 +864,7 @@ func bay() -> void:
 
 # ---- 움직임
 func live(_delta: float,_at: Vector3) -> void:
-	if folk==null and cast_ready() and not "--reel" in OS.get_cmdline_user_args():      # 홍보 컷에서는 말풍선도, 나를 돌아보는 일도 없이 먹던 대로
+	if folk==null and cast_ready() and town.voices().allowed():      # 홍보 컷에서는(--say 가 없으면) 말풍선도, 나를 돌아보는 일도 없이 먹던 대로
 		gather()
 	if folk:
 		folk.tick(_delta,to_local(_at),spread>.6 and to_local(_at).z<.3 and to_local(_at).y<2.7)
@@ -896,6 +893,7 @@ func tick(delta: float,at: Vector3) -> void:
 		far_up.visible = true
 
 # 점원이 받아 적고 → 줄에 집어 톡 밀고 → 주문표가 주방장 앞까지 미끄러져 가고 → 주방장이 떼어 본다.
+var heard := -1.      # 주문 부르는 말을 들은 방문
 func orders() -> void:
 	var t: float = fposmod(town.clock+3.,TURN)
 	var lap := floori((town.clock+3.)/TURN)
@@ -911,14 +909,14 @@ func orders() -> void:
 		town.play(greeter,"mate_pin",t-2.)
 	else:
 		town.play(greeter,"mate_wipe")
-	# 점원이 밀어 보내며 주문을 부르고, 주방장이 떼어 보며 받는다. 손님을 맞는 동안에는 부르지 않는다.
-	utter(welcome,since-.3 if said>=0. else -1.,2.)
-	utter(order,t-3.1 if not met and (said<0. or since>3.2) else -1.,2.)
+	# 점원이 밀어 보내고 주방장이 떼어 본다. 부르는 말은 내가 들어온 뒤 한 번뿐이고, 인사와 나머지는 몸짓으로만 한다.
 	var cook := t-6.2
-	utter(aye,cook-1.2 if not met else -1.,1.3)
+	if (folk==null or not folk.all.chef.led) and said!=heard:
+		shout("쇼유 하나, 만두 포장!",chef,1.57,"chef",1.3,cook-1.2 if not met and said>=0. else -1.)
+		if cook>2.4 and called.has("쇼유 하나, 만두 포장!"): heard = said
 	var busy := cook>-.3 and cook<2.45
-	town.play(chef,"chef_pluck" if cook>0. and cook<2.18 else "chef_toss",cook if cook>0. and cook<2.18 else -1.)
-	chef.set_meta("heading",PI*.5*(smoothstep(-.3,0.,cook)*(1.-smoothstep(2.18,2.45,cook))) if busy else 0.)
+	if folk==null or folk.all.chef.turn<=0.: town.play(chef,"chef_pluck" if cook>0. and cook<2.18 else "chef_toss",cook if cook>0. and cook<2.18 else -1.)
+	if folk==null or folk.all.chef.turn<=0.: chef.set_meta("heading",PI*.5*(smoothstep(-.3,0.,cook)*(1.-smoothstep(2.18,2.45,cook))) if busy else 0.)
 	# 줄에는 늘 석 장이 밀려 있고, 맨 앞 장이 떨어지면 한 칸씩 당겨진다.
 	for i in slips.size():
 		var slip := slips[i]
@@ -946,8 +944,6 @@ func cast_ready() -> bool: return greeter!=null and visible
 
 func gather() -> void:
 	folk = load("res://pixel/Folk.gd").new(self,"res://pixel/shops/ramen_talk.json")
-	if town.filming and "ramen" in OS.get_cmdline_user_args():
-		folk.asks = FILM.asks.map(func(t: float) -> float: return FILM.clock+t)
 	var who := {}
 	for node in town.cast:
 		if is_ancestor_of(node):
@@ -971,7 +967,7 @@ func gather() -> void:
 	folk.add("student",who.student_talk,["mt_student_meet"],[],{"tall":1.36,"reach":2.6})
 	folk.add("aunt",who.aunt_talk,["mt_aunt_meet"],[],{"tall":1.36,"reach":2.6})
 	folk.add("mate",greeter,["mt_mate_meet"],[],{"swing":-1.1,"tall":1.66,"reach":2.7})
-	folk.add("chef",chef,[],[],{"tall":1.78,"reach":2.8})
+	folk.add("chef",chef,[],[],{"tall":1.78,"reach":2.8,"swing":-2.4,"still":"chef_pluck"})
 	folk.add("wokker",who.mt_wokker_toss,[],[],{"tall":1.76,"reach":2.8})
 
 # ---- 소리. 때는 tools/pixel/own/manten.py 와 people.py 의 동작에서 밥이 떨어지고 면을 털고 후루룩하는 때와 같다.

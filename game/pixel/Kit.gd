@@ -139,7 +139,7 @@ func casing(title: String,h: Rect2,d: float,n: Vector2i,edge := .07,thick := .11
 		box(title,inner.position.x,inner.end.x,y-bar*.5,y+bar*.5,d-.020,d+.020)
 
 # 길 건너가 비치는 유리. ring 은 (u, y) 볼록한 모양
-func glass(ring: Array,d: float,parent: Node3D) -> void:
+func glass(ring: Array,d: float,parent: Node3D,veil := 1.) -> void:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in range(1,ring.size()-1):
@@ -154,6 +154,7 @@ func glass(ring: Array,d: float,parent: Node3D) -> void:
 	mat.shader = load("res://pixel/sheen.gdshader")
 	mat.set_shader_parameter("across",town.skin("yo_across").get_shader_parameter("art"))
 	mat.set_shader_parameter("out_way",-deep)
+	mat.set_shader_parameter("veil",veil)
 	node.material_override = mat
 	parent.add_child(node)
 
@@ -218,6 +219,12 @@ func stand(o: Vector3,way: float) -> void:
 
 func pipe(title: String,u: float,d: float,y0: float,y1: float,r: float) -> void:
 	turn(title,p(u,0.,d),[[y1,.0],[y1,r],[y0,r]],8)
+
+# 벽과 나란한 둥근 판
+func turn_flat(title: String,u: float,y: float,d: float,r: float) -> void:
+	var ring := []
+	for i in 16: ring.append(Vector2(u-cos(TAU*i/16.)*r,y+sin(TAU*i/16.)*r))
+	slab(title,ring,d,y+r)
 
 # 앞뒤가 있는 얇은 판. 뒤는 맨 쇠
 func plate(title: String,y: float,d := -.04,size_in := 1.) -> void:

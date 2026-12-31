@@ -425,13 +425,21 @@ def clip(job):
     finally: W = usual
 
 
+SPREAD = False; ROW = None
+
+
+def row_of(d): return ROW(d)
+
+
 def shot(name, who, pose, n, fps, dirs, out):
     A = np.zeros((H * dirs, W * n, 4), np.uint8); B = np.zeros((H * dirs, W * n, 3), np.uint8)
     want = dict(q.split(":") for q in os.environ.get("ROWS", "").split(",") if q).get(name); want = [r for q in want.split("+") for r in range(int(q.split("-")[0]), int(q.split("-")[1]) + 1)] if want else range(dirs)      # 영상에 나오는 방향만 급히 그릴 때: ROWS=동작:처음-끝+처음-끝
-    for d in want:
-        for i in range(n):
-            a, b = body(math.tau * d / dirs, i / n, who, pose) if who else pose(math.tau * d / dirs)
-            A[d * H:d * H + H, i * W:i * W + W] = a; B[d * H:d * H + H, i * W:i * W + W] = b
+    global ROW
+    ROW = lambda d: [body(math.tau * d / dirs, i / n, who, pose) if who else pose(math.tau * d / dirs) for i in range(n)]
+    pool = Pool() if SPREAD else None      # 갈라진 일꾼은 ROW 를 물려받는다
+    for d, row in zip(want, (pool.imap if pool else map)(row_of, want)):
+        for i, (a, b) in enumerate(row): A[d * H:d * H + H, i * W:i * W + W] = a; B[d * H:d * H + H, i * W:i * W + W] = b
+    if pool: pool.close(); pool.join()
     # 어느 장에서도 비는 테두리는 잘라 낸다. 그대로 두면 그림 메모리의 절반이 빈칸이다.
     on = A[..., 3].reshape(dirs, H, n, W).any((0, 2)); ys, xs = np.where(on.any(1))[0], np.where(on.any(0))[0]
     x0, y0, x1, y1 = max(xs[0] - 2, 0), max(ys[0] - 2, 0), min(xs[-1] + 3, W), min(ys[-1] + 3, H)
@@ -449,4 +457,10 @@ def all_people(clips, cast):
     """동작마다 한 장씩 찍고 목록을 돌려준다. 사람 자리가 None 이면 pose(yaw) 가 그림을 바로 준다(몸통 마네킹 같은 물건)."""
     import figure
     figure.lib()
-    with Pool() as pool: return dict(pool.map(one, [(k, cast[c[0]] if c[0] else None, *c[1:]) for k, c in clips.items()], 1))
+    global SPREAD
+    jobs = [(k, cast[c[0]] if c[0] else None, *c[1:]) for k, c in clips.items()]
+    if len(jobs) < 2 * (os.cpu_count() or 1):      # 몇 개만 다시 그릴 때는 동작을 차례로, 방향마다 나눠 모든 코어를 쓴다
+        SPREAD = True
+        try: return dict(map(one, jobs))
+        finally: SPREAD = False
+    with Pool() as pool: return dict(pool.map(one, jobs, 1))

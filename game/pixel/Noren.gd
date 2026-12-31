@@ -30,6 +30,7 @@ var was_palm := Vector3.ZERO
 var was_eye := Vector3.INF
 var held := 0.                # 손이 천을 쥔 정도
 var up := 0.                  # 손이 올라온 정도
+var guest := Vector3.INF      # 내가 아니라 다른 사람이 지날 때 그 머리의 자리(거리 기준). 손 없이 머리와 어깨로만 민다
 
 func hang(town_in: Control,title: String,size_in: Vector2,top_in: float,parts_in: int,layers_in: int) -> void:
 	town = town_in
@@ -108,7 +109,7 @@ func nod(at: Vector3) -> float:
 func move(delta: float,at: Vector3,hole_in: Vector2) -> void:
 	hole = maxf(.01,(hole_in.y-hole_in.x)*.5)
 	middle = (hole_in.x+hole_in.y)*.5-position.x
-	var eye := at-position
+	var eye := at-position if guest==Vector3.INF else to_local(guest)
 	if was_eye==Vector3.INF or was_eye.distance_to(eye)>1.:
 		was_eye = eye
 	var far := Vector2(eye.x,eye.z-FRONT).length()
@@ -132,7 +133,7 @@ func reach(e: Vector3,dt: float) -> void:
 		from = signf(z) if z!=0. else 1.
 	var s := z*from
 	var inside := absf(e.x)<wide*.5 and e.y<top+.2 and e.y>top-1.2
-	var near_ := smoothstep(1.02,REACH,s) if inside else 0.
+	var near_ := smoothstep(1.02,REACH,s) if inside and guest==Vector3.INF else 0.
 	var open_ := smoothstep(REACH,.16,s)
 	var gone := smoothstep(-.06,-.46,s)
 	was_palm = palm

@@ -43,11 +43,33 @@ func build(spec: Dictionary) -> void:
 			var h := Vector2(half.x/n,half.y) if half.x>=half.y else Vector2(half.x,half.y/n)
 			var style: String = kind if kind and i==0 else ["white","white","tiled","tiled","brown","brown","modern","white"][dice.randi()%8]
 			var eave: float = b.eave+(dice.randf_range(-1.1,.5) if n>1 else 0.)
-			mass(spec,c,u,w,h-Vector2(.06,.06),eave,maxf(minf(h.x,h.y)*.62,.8),style)
+			mass(spec,c,u,w,h-Vector2(.06,.06),eave,maxf(minf(h.x,h.y)*.62,.8),style,i==0)
 
-func mass(spec: Dictionary,mid: Vector2,u: Vector2,w: Vector2,half: Vector2,eave: float,rise: float,kind: String) -> void:
-	var coat: String = {"brick":"sl_white","modern":["sl_ivory","sl_white","sl_grey"][dice.randi()%3] if spec.id!="B2391" else "sl_cream","school":"sl_cream","tiled":["sl_white","sl_ivory"][dice.randi()%2],"brown":["hu_clap","sl_grey","sl_cream"][dice.randi()%3]}.get(kind,["sl_white","sl_ivory","sl_white","sl_cream"][dice.randi()%4])
-	var tile: String = ["sl_tile","sl_tile","sl_tileb","sl_tile","sl_tiler","sl_tileb"][dice.randi()%6]
+# 벽과 지붕의 색은 본편의 그 집 것을 따른다(coats.json, tools/pixel/coats.py 가 뽑음). 이름이 없거나 덩어리를 나눠 새로 생긴 집은 본편의 다른 집 하나를 골라 닮게 한다
+const WALLS := {"sl_white":"c9c9c6","sl_ivory":"cdc6b4","sl_cream":"d5c5a4","sl_sand":"bda58b","sl_grey":"b0b2ac","sl_tin":"8a939a","sl_woodl":"7b5a41","sl_wood":"5a4a3e"}
+const TILES := {"sl_tile":"4a525a","sl_tilel":"66666c","sl_tilek":"393941","sl_tileb":"53443a","sl_tilec":"395273","sl_tiler":"7b4a39","sl_tileg":"4a624a"}
+var paints: Dictionary = {}
+func paint(id: String) -> Array:
+	if paints.is_empty(): paints = JSON.parse_string(FileAccess.get_file_as_string("res://pixel/coats.json"))
+	var own: Array = paints.get(id,paints.values()[dice.randi()%paints.size()])
+	return [near(WALLS,own[0],"sl_ivory"),near(TILES,own[1],"sl_tile")]
+
+func near(list: Dictionary,hex: String,other: String) -> String:
+	if hex=="": return other
+	var c := Color(hex)
+	var best := 9.
+	for k: String in list:
+		var q := Color(list[k])
+		var d := Vector3(c.r-q.r,c.g-q.g,c.b-q.b).length()
+		if d<best:
+			best = d
+			other = k
+	return other
+
+func mass(spec: Dictionary,mid: Vector2,u: Vector2,w: Vector2,half: Vector2,eave: float,rise: float,kind: String,whole := true) -> void:
+	var look := paint(spec.id if whole else "")
+	var coat: String = "sl_white" if kind=="brick" else look[0]
+	var tile: String = look[1]
 	var flat := rise<=0. or kind=="modern"
 	if flat: eave += .35
 	var ring := [mid-u*half.x-w*half.y,mid+u*half.x-w*half.y,mid+u*half.x+w*half.y,mid-u*half.x+w*half.y]
@@ -165,7 +187,7 @@ func brick(long: float,y0: float,eave: float) -> void:
 		var s: Vector2 = town.extent(k[1])
 		town.face(k[1],kit.p(cut+(long-cut)*k[0]-s.x*.5,y0+.85+s.y,1.36),kit.right,Vector3.DOWN,s)
 	town.lamp(kit.p(cut+(long-cut)*.45,mid-.5,.5),"ffc27a",1.3,4.5)
-	kit.fence("pz_ivory",[kit.p(cut+.1,y0,.1),kit.p(long-.4,y0,.1)],.8,.9)
+	kit.fence("fr_tube",[kit.p(cut+.1,y0,.1),kit.p(long-.4,y0,.1)],.8,.9)
 	# 아치문과 좁은 아치창 셋
 	arch(cut*.20,y0,1.1,2.1,"k")
 	for i in 3: arch(cut*(.46+i*.19),y0+.75,.42,1.35,"o")
