@@ -138,6 +138,7 @@
 - 지금 계절은 장마철. 겨울옷은 `passers.py` 의 `WINTER` 묶음에 따로 있다(`--winter`).
 - 다른 거리에서 쓰려면 `routes()` 의 gates(드나드는 길)·visits(들어갈 가게)·stands(구경할 자리)를 그 거리 것으로 채운다.
 - 켤 때: `--folk=사람수`, `--folk-seed=수`, `--no-folk`, `--folk-line`(줄 세워 보기), `--folk-list`(누가 어디 있는지).
+- 걸음은 `choose()` 가 열여섯 가지를 견주어 고른다. 동작은 `act`(bow·chat·wave·snap·pose·point·crouch)이고, 몸이 숙거나 앉는 그림은 `x_몸`, 팔은 `a_소매` 의 13~17 이다. `--folk-scene` 은 동상 앞 사진과 인사를 정해진 자리에서 시작한다(`folk_photo`, `folk_meet`).
 - 영상: `--fixed-fps 24 … -- --film 폴더 folk 0 169 --fps=24 --folk=80 --folk-seed=11`, 마당 쪽은 `folk_yard` 와 `--folk-seed=42`.
 
 ### 우산을 접고 펴는 사람(Brolly.gd)
