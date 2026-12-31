@@ -178,10 +178,10 @@ func tick(now: float) -> void:
 	bath.tick(now)
 	tofu.tick(now)
 	for s: Array in souls:
-		var gone := (now-20.)*absf(s[3])
+		var gone: float = (now-20.)*absf(s[3])
 		var x: float = s[1]+signf(s[3])*fposmod(gone,s[4])
 		if quiet.walk:      # 걸어 다니며 볼 때는 끝에서 사라지지 않고 돌아서 온다
-			var back := fposmod(gone,s[4]*2.)>s[4]
+			var back: bool = fposmod(gone,s[4]*2.)>s[4]
 			x = s[1]+signf(s[3])*pingpong(gone,s[4])
 			s[0].set_meta("heading",PI*.5*signf(s[3])*(-1. if back else 1.))
 		s[0].position = spot(minf(x,midway.E-.6),s[2])

@@ -65,10 +65,10 @@ func tour(out: String) -> void:
 		key(true)
 		while stuck<20:
 			var d := Vector2(p[0]-town.eye.position.x,p[1]-town.eye.position.z)
-			if d.length()<.35: break
+			if d.length()<.45: break
 			var far := Vector2(p[0],p[1])      # 모퉁이를 둥글게: 다 와 가면 다음 점을 섞어 본다
 			if k+1<PATH.size() and p.size()==2: far = far.lerp(Vector2(PATH[k+1][0],PATH[k+1][1]),clampf(1.-d.length()/1.6,0.,.5))
-			toward(aim(Vector3(far.x,town.eye.position.y-.10*Vector2(far.x-town.eye.position.x,far.y-town.eye.position.z).length(),far.y)),.10)
+			toward(aim(Vector3(far.x,town.eye.position.y-.10*Vector2(far.x-town.eye.position.x,far.y-town.eye.position.z).length(),far.y)),lerpf(.30,.10,clampf(d.length()-.5,0.,1.)))      # 다 와 가면 얼른 돌아 제자리를 맴돌지 않게
 			var was: Vector3 = town.eye.position
 			await shot("t_%04d"%n)
 			n += 1
