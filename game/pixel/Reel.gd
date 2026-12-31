@@ -447,7 +447,7 @@ func pour(town: Control,cut: Dictionary) -> void:
 		if node is MultiMeshInstance3D and node.material_override in town.threads and node.material_override.get_shader_parameter("kind")!=0: node.hide()
 	for mat: ShaderMaterial in town.skins.values()+town.extra: if mat.shader.resource_path.ends_with("wet.gdshader"):
 		mat.set_shader_parameter("rainy",1. if cut.get("wet",false) else 0.)
-		mat.set_shader_parameter("mouth",MOUTH if cut.get("wet",false) else Vector4.ZERO)
+		mat.set_shader_parameter("mouth",(Vector4(cut.mouth[0],cut.mouth[1],cut.mouth[2],cut.mouth[3]) if cut.has("mouth") else MOUTH) if cut.get("wet",false) else Vector4.ZERO)
 		mat.set_shader_parameter("leak",ALLEY if cut.get("wet",false) else Vector4.ZERO)
 	if squall: squall.clear()
 	if not cut.get("wet",false) or cut.get("norain",false): return
