@@ -70,16 +70,18 @@ extern "C" void shoot(const double* prims, int n, const double* prof, double yaw
 	Job j{(const P*)prims, n, prof, std::cos(yaw), std::sin(yaw)}; double c = j.c, s = j.s;
 	auto back = [&](double X, double Y, double Z) { return V{X * c - Z * s, Y, X * s + Z * c}; };
 	V L = back(sun[0], sun[1], sun[2]);
+	std::vector<P> near_; std::vector<int> id; near_.reserve(n); id.reserve(n);      // 이 점의 시선 곁에 있는 덩이만
 	for (int v = 0; v < H; v++) for (int u = 0; u < W; u++) {
 		int o = v * W + u; om[o] = -1; oz[o] = -9; double X = (u + .5 - W / 2.) / PPM, Y = (H - FOOT - v - .5) / PPM;
+		near_.clear(); id.clear();
 		bool any = false; double top = -9, low = 9;
-		for (int i = 0; i < n; i++) { const P& p = j.p[i]; if (p.cut) continue; double cx = p.bcx * c + p.bcz * s, cz = -p.bcx * s + p.bcz * c, r2 = p.br * p.br - (X - cx) * (X - cx) - (Y - p.bcy) * (Y - p.bcy); if (r2 > 0) { any = true; double r = std::sqrt(r2); top = std::max(top, cz + r); low = std::min(low, cz - r); } }
+		for (int i = 0; i < n; i++) { const P& p = j.p[i]; double cx = p.bcx * c + p.bcz * s, cz = -p.bcx * s + p.bcz * c, dd = (X - cx) * (X - cx) + (Y - p.bcy) * (Y - p.bcy), r2 = p.br * p.br - dd, wide = p.br + .05; if (dd < wide * wide) { near_.push_back(p); id.push_back(i); } if (p.cut) continue; if (r2 > 0) { any = true; double r = std::sqrt(r2); top = std::max(top, cz + r); low = std::min(low, cz - r); } }
 		if (!any) continue;
-		double z = top + .001; int m = 0; bool hit = false;
-		for (int k = 0; k < 90 && z > low; k++) { double d = all(j, back(X, Y, z), &m); if (d < .0012) { hit = true; break; } z -= std::max(d * .62, .0008); }
+		Job jn{near_.data(), (int)near_.size(), prof, c, s}; double z = top + .001; int m = 0; bool hit = false;
+		for (int k = 0; k < 90 && z > low; k++) { double d = all(jn, back(X, Y, z), &m); if (d < .0012) { hit = true; m = id[m]; break; } z -= std::max(d * .62, .0008); }
 		if (!hit) continue;
 		V q = back(X, Y, z); double e = .0035; V g{0, 0, 0}; V k4[4] = {{1, -1, -1}, {-1, -1, 1}, {-1, 1, -1}, {1, 1, 1}};
-		for (V k : k4) g = g + k * all(j, q + k * e, nullptr);
+		for (V k : k4) g = g + k * all(jn, q + k * e, nullptr);
 		double l = len(g) + 1e-9; g = g * (1 / l);
 		double ao = 0; for (int i = 1; i <= 4; i++) { double h = i * .016; ao += std::max(0., h - all(j, q + g * h, nullptr)) / h * (.5 - i * .08); }
 		double sh = 1, t = .02; for (int i = 0; i < 14 && t < .45; i++) { double d = all(j, q + g * .006 + L * t, nullptr); sh = std::min(sh, 9 * d / t); if (sh < 0) break; t += std::clamp(d, .012, .06); }

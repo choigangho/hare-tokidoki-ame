@@ -49,7 +49,7 @@ def again(names):
     import figure
     clips, cast = dict(people.CLIPS), dict(people.CAST)
     for n in OWN: m = importlib.import_module(f"own.{n}"); clips.update(getattr(m, "CLIPS", {})); cast.update(getattr(m, "CAST", {}))
-    path = ART / "people.json"; d = json.loads(path.read_text()); d["clips"].update(people.all_people({k: clips[k] for k in names or sorted(figure.FINE & set(clips))}, cast)); path.write_text(json.dumps(d))
+    path = ART / "people.json"; new = people.all_people({k: clips[k] for k in names or sorted(figure.FINE & set(clips))}, cast); d = json.loads(path.read_text()); d["clips"].update(new); path.write_text(json.dumps(d))
 
 
 if __name__ == "__main__": again(sys.argv[2:]) if sys.argv[1:2] == ["people"] else main(sys.argv[1:])
