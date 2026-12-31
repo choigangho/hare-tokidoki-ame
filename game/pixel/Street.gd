@@ -488,7 +488,6 @@ func west_end() -> void:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		stage.add_child(node)
 	# 바깥 전봇대와 전선
-	crate("pole_wood","pole_wood",Vector3(-35.3,0,3.6),.34,PI*.5,true,Vector2(.34,10.))
 	crate("trans","trans",Vector3(-35.3,7.2,4.1),.6,PI*.5,true)
 	crate("metal","metal",Vector3(-35.3,9.2,3.6),.1,PI*.5,true,Vector2(2.2,.12))
 	crate("lamp","metal",Vector3(-35.3,5.5,2.75),.3,PI)
@@ -564,7 +563,7 @@ func rain() -> void:
 # 비 오는 초저녁(--gloom): 어귀 바깥의 바닥은 젖어 불빛을 되비추고, 지붕 유리는 저문 하늘만큼만 밝다
 func soak() -> void:
 	var noise := FastNoiseLite.new()
-	noise.frequency = .011
+	noise.frequency = .5*.011      # 바닥 그림이 1 m 에 192점이라 절반
 	noise.seed = 7
 	for title: String in ["pz_slab","pz_fan","pz_tar"]:
 		var mat := skin(title,"wet")

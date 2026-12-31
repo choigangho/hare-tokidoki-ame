@@ -296,6 +296,7 @@ func trees() -> void:
 # --- 난간, 전봇대, 전선 -----------------------------------------------------
 
 const POLE := 8.4
+const KEPT := 27
 func gear() -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://pixel/village_gear.json"))
 	var was: Array = [town.stage,town.bins]
@@ -335,6 +336,7 @@ func gear() -> void:
 				way = atan2(b[0]-a[0],b[2]-a[2])
 				break
 		tops.append([p,way])
+		if i==KEPT: continue      # 어귀의 전봇대는 Outer.gd 가 둥글게 세운다
 		town.crate("vg_pole","vg_pole",p+Vector3.DOWN*.4,.26,way,true,Vector2(.26,POLE+.8))
 		for y: float in [POLE-.35,POLE-1.0]:
 			town.crate("hu_post","hu_post",p+Vector3.UP*y,.09,way,true,Vector2(1.5,.09))

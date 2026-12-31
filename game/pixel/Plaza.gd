@@ -20,13 +20,13 @@ func build(owner_in: Control) -> void:
 	ground()
 	plinth()
 	low_wall()
-	pots()
 	bollards()
 	rail()
 	signs()
 	tickets()
 	cafe()
 	bank()
+	load("res://pixel/Outer.gd").new().build(self)      # 가까이 보이는 화분, 전봇대, 벽에 붙은 살림
 	town.pack()
 	if town.village:
 		for part in home.find_children("*","MeshInstance3D",true,false):
@@ -159,25 +159,6 @@ func low_wall() -> void:
 	shut_line(FROM+v*.15,TO+v*.15,.2)
 	shut_line(FROM+v*.6,TO+v*.6,.2)
 
-func pots() -> void:
-	var u := (TO-FROM).normalized()
-	var v := Vector2(-u.y,u.x)*signf(-u.x)*-1.
-	if v.y<0.: v = -v
-	var n := 0
-	for k: Array in [[.9,2.9,0],[2.6,2.75,3],[4.0,2.6,1],[5.4,2.4,3],[7.3,2.4,2],[8.9,2.3,3],[10.7,2.2,0]]:
-		var p: Vector2 = FROM+u*k[0]+v*k[1]
-		var at := Vector3(p.x,.012,p.y)
-		drum("pz_pot",at,.27,.36,.50,"pz_soil")
-		for i in 3:      # 세 장을 엇갈려 꽂아 어느 쪽에서 봐도 우거져 보인다
-			var node: MeshInstance3D = town.loose("pz_plant%d"%k[2],at+Vector3(0,.44,0),false)
-			node.rotation.y = i*PI/3.+n*.7
-		shut(p,.36)
-		n += 1
-	for k: Vector2 in [Vector2(1.3,1.65),Vector2(3.4,1.5),Vector2(6.1,1.45)]:      # 돌 의자
-		var p := FROM+u*k.x+v*k.y
-		drum("pz_pot",Vector3(p.x,.012,p.y),.20,.21,.40,"pz_pot")
-		shut(p,.22)
-
 func bollards() -> void:
 	var u := (TO-FROM).normalized()
 	for i in 6:
@@ -289,16 +270,6 @@ func block_wall() -> void:
 	wall("pz_block",Vector3(X+.24,2.9,S),Vector3(X+.24,2.9,N),HIGH-2.9)
 	quad("pz_curb",[Vector3(X-.04,HIGH,S+.03),Vector3(X-.04,HIGH,N-.03),Vector3(X+.28,HIGH,N-.03),Vector3(X+.28,HIGH,S+.03)],[Vector2(0,0),Vector2(S-N,0),Vector2(S-N,.3),Vector2(0,.3)])
 	town.solid.append(Rect2(X-.05,N,.3,S-N))
-
-	# 담 밑에 늘어놓은 화분과 붉은 통
-	for k: Array in [[-9.1,1,.20],[-8.3,0,.17],[-6.9,3,.21],[-5.2,2,.18],[-4.3,1,.16]]:
-		var at := Vector3(-29.42,0,k[0])
-		drum("pz_pot",at,k[2]*.8,k[2],k[2]*1.5,"pz_soil")
-		for i in 2:
-			var node: MeshInstance3D = town.loose("pz_plant%d"%k[1],at+Vector3(0,k[2]*1.3,0),false)
-			node.scale = Vector3.ONE*k[2]*2.4
-			node.rotation.y = i*PI*.5+k[0]
-	town.crate("pz_red","pz_red",Vector3(-29.38,0,-7.6),.34,-PI*.5,true,Vector2(.62,.42))
 	town.solid.append(Rect2(-29.65,-9.4,.7,5.3))
 
 # ---- 남쪽 모퉁이의 세모 창 카페
@@ -364,7 +335,6 @@ func bank() -> void:
 	town.crate("pz_bank_door","pz_steel",Vector3(-40.1,LOW,G-.07),.1,PI)
 	town.crate("pz_bank_eave","pz_black",Vector3(-40.1,3.10,BANK+.25),1.3,PI)
 	town.crate("pz_bank_sign","pz_green",Vector3(L-.02,3.0,BANK-.55),.22,PI*.5,true)
-	for k: Array in [[-37.05,.012],[-36.45,.012]]: town.crate("pz_board","pz_steel",Vector3(k[0]+.25,.75,BANK-.04),.05,PI)
 	block("pz_step","pz_step",[Vector2(-47.4,BANK-.30),Vector2(-45.4,BANK-.30),Vector2(-45.4,BANK+.1),Vector2(-47.4,BANK+.1)],.28,.42)      # 돌 걸상
 	for x: float in [-47.1,-45.7]: town.crate("pz_step","pz_step",Vector3(x,0,BANK-.1),.3,PI,true,Vector2(.16,.28))
 	town.lamp(Vector3(-40.1,2.8,BANK-.4),"ffe0b0",1.3,5.5)
