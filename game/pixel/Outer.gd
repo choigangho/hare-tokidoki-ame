@@ -345,18 +345,13 @@ func white_wall() -> void:
 			if k[1]=="clay": fountain(top,24,1.2,"ot_leaf_long",1.8,1.)
 			else: bush(top,.24,.42,"ot_leaf_hydra",220,.85,"hydra",7)
 
-# ---- 카페: 창 밑 화분대, 매단 둥근 간판, 처마 물받이
+# ---- 카페: 홈통과 현관의 꽃꽂이
 func cafe() -> void:
 	const Z := 4.66
 	var x0: float = -30.13-5.625
-	plaza.pole("ot_pipe",Vector3(x0-.15,5.86,Z-.56),Vector3(-30.05,5.86,Z-.68),.055,10)
-	plaza.pole("ot_pipe",Vector3(x0+.08,5.86,Z-.66),Vector3(x0+.08,5.4,Z-.08),.04,8)
-	plaza.pole("ot_pipe",Vector3(x0+.08,5.4,Z-.08),Vector3(x0+.08,0.,Z-.08),.04,8)
-	var mid := -30.13-3.55      # 현관 안 창 밑
-	town.crate("ot_bronze","ot_bronze",Vector3(mid,.02,Z+.50),.26,PI,true,Vector2(1.2,.34))
-	for i in 6: bush(Vector3(mid-.5+i*.2,.40,Z+.50),.13,.22,"ot_leaf_herb",90,.9,"gera",4)
-	var top := pot("ot_pot_glaze",Vector3(-30.13-.52,.012,Z-.36),.20,.34)
-	bush(top,.24,.75,"ot_leaf_camellia",330,.95,"ot_fl_camellia",7)
-	top = pot("ot_pot_clay",Vector3(x0+.45,.012,Z-.34),.18,.28)
-	fountain(top,26,1.3,"ot_leaf_long",1.9,.9)
-	for i in 14: spill(Vector3(x0+r(-.02,.9),5.5-r(0.,.3),Z-.03),Vector3.FORWARD,r(.6,2.6),"ot_leaf_ivy",1.05,.14)
+	plaza.pole("ot_pipe",Vector3(x0-.10,5.98,Z-.42),Vector3(-30.05,5.98,Z-.42),.05,10)
+	plaza.pole("ot_pipe",Vector3(x0-.05,5.98,Z-.40),Vector3(x0-.05,0.,Z-.12),.04,8)
+	var vase := Vector3(-30.13-1.84,1.18,Z+1.30)
+	for i in 9: stick(vase,vase+Vector3(r(-.20,.26),r(.34,.74),r(-.26,.10)),.007)
+	bush(vase+Vector3.UP*.10,.15,.42,"ot_leaf_long",70,.8,"ot_fl_white",10)
+	bush(vase+Vector3.UP*.16,.15,.34,"ot_leaf_camellia",90,.8,"ot_fl_camellia",5)

@@ -65,6 +65,15 @@ func _tri(title: String,v: Array,t: Array,n: Vector3) -> void:
 		tool.set_uv((t[i] as Vector2)/town.extent(title))
 		tool.add_vertex(v[i])
 
+# 볼록한 판을 d0 에서 d1 까지 두껍게 뽑은 것. ring 은 slab 과 같다. 옆면은 edge 그림으로
+func prism(title: String,ring: Array,d0: float,d1: float,high: float,edge := "") -> void:
+	slab(title,ring,d0,high)
+	for i in ring.size():
+		var a: Vector2 = ring[i]
+		var b: Vector2 = ring[(i+1)%ring.size()]
+		var w := a.distance_to(b)
+		plaza.quad(edge if edge else title,[p(b.x,b.y,d0),p(a.x,a.y,d0),p(a.x,a.y,d1),p(b.x,b.y,d1)],[Vector2(0,0),Vector2(w,0),Vector2(w,d1-d0),Vector2(0,d1-d0)])
+
 # 네모 구멍을 낸 벽. holes 는 Rect2(u, y, 폭, 높이)
 func punched(title: String,u0: float,u1: float,y0: float,y1: float,d: float,holes: Array,high: float) -> void:
 	var xs := [u0,u1]

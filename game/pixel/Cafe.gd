@@ -1,13 +1,16 @@
 extends RefCounted
-# 세모 창 카페(라멘집 옆). 회칠 벽을 비스듬히 가른 큰 나무가 앞을 가로지르고, 세모 창과 현관은 벽 안으로 물러나 앉는다.
-# 겉은 광장과 함께 바깥 빛을 받고(shell), 안은 따로 불을 켠다(room). 안으로 걸어 들어가는 것은 아직.
+# 세모 창 카페(라멘집 옆). 원본의 집처럼 잿빛 틀 안에 황토, 흰색, 잿빛 면이 접힌 종이처럼 서로 다른 각도와 깊이로 포개진다.
+# 자리는 원본 사진 N297_h180 을 정면으로 펴서 쟀다. 상호와 글자, 그림은 우리 것이다. 안으로 걸어 들어가는 것은 아직.
 const WIDE := 5.625
 const HIGH := 5.94
-const SILL := 2.46        # 세모 창의 아랫변
-const HEAD := 5.375       # 세모 창의 윗변
-const BACK := .72         # 현관이 물러난 깊이
-const DOOR := Rect2(1.16,.05,.98,2.02)
-const PANE := Rect2(2.52,.96,1.72,1.06)
+const L := .20          # 틀 안쪽
+const R := 5.42
+const TOP := 5.58
+const HEAD := 2.50      # 널살의 아랫변이자 현관의 천장
+const SLAT := .46       # 널살의 깊이
+const WALL := .66       # 아래층 흰 벽의 깊이
+const DEEP := 1.75      # 현관 안쪽 황토 벽
+const HOLE := Rect2(2.62,1.27,.95,.58)
 var town: Control
 var plaza: RefCounted
 var kit: RefCounted
@@ -16,131 +19,127 @@ func build(plaza_in: RefCounted,zero: Vector3) -> void:
 	plaza = plaza_in
 	town = plaza.town
 	kit = load("res://pixel/Kit.gd").new().at(plaza,zero,Vector3.LEFT)
-	wall()
-	high_window()
+	frame()
+	slats()
+	folds()
 	porch()
 	signs()
 	roof()
 
-func left_at(y: float) -> float: return lerpf(1.125,.8125,(y-2.25)/3.125)
-func right_at(y: float) -> float: return lerpf(3.34,4.906,(y-2.25)/3.125)
+func frame() -> void:
+	# 집 전체를 두른 잿빛 틀과 그 안쪽 옆면
+	kit.prism("cf_grey",[Vector2(0,HIGH),Vector2(L,HIGH),Vector2(L,0),Vector2(0,0)],-.10,8.,HIGH)
+	kit.prism("cf_grey",[Vector2(R,HIGH),Vector2(WIDE,HIGH),Vector2(WIDE,0),Vector2(R,0)],-.10,8.,HIGH)
+	kit.prism("cf_grey",[Vector2(L,HIGH),Vector2(R,HIGH),Vector2(R,TOP),Vector2(L,TOP)],-.12,.5,HIGH)
+	# 틀에서 널살 위로 비스듬히 내려가는 짙은 천장
+	plaza.quad("cf_grey",[kit.p(L,5.22,WALL),kit.p(R,5.22,WALL),kit.p(R,TOP,-.02),kit.p(L,TOP,-.02)],[Vector2(0,0),Vector2(5.2,0),Vector2(5.2,.8),Vector2(0,.8)])
+	# 오른쪽 안의 잿빛 벽
+	kit.slab("cf_grey",[Vector2(3.6,TOP),Vector2(R,TOP),Vector2(R,0),Vector2(3.6,0)],.62,HIGH)
 
-func wall() -> void:
-	var a := Vector2(left_at(SILL),SILL)
-	var b := Vector2(left_at(HEAD),HEAD)
-	var c := Vector2(right_at(HEAD),HEAD)
-	var e := Vector2(right_at(SILL),SILL)
-	kit.slab("cf_plaster",[Vector2(0,HIGH),Vector2(WIDE,HIGH),Vector2(WIDE,HEAD),Vector2(0,HEAD)],0.,HIGH)
-	kit.slab("cf_plaster",[Vector2(0,HEAD),b,a,Vector2(0,SILL)],0.,HIGH)
-	kit.slab("cf_plaster",[c,Vector2(WIDE,HEAD),Vector2(WIDE,SILL),e],0.,HIGH)
-	kit.punched("cf_plaster",0.,WIDE,0.,SILL,0.,[Rect2(.94,0.,3.5,SILL-.2)],HIGH)
-	# 벽 두께: 세모 창의 네 옆면
-	for s: Array in [[a,b],[b,c],[c,e],[e,a]]:
-		var q := [kit.p(s[0].x,s[0].y,0.),kit.p(s[1].x,s[1].y,0.),kit.p(s[1].x,s[1].y,.34),kit.p(s[0].x,s[0].y,.34)]
-		plaza.quad("cf_plaster",q,[Vector2(0,.3),Vector2(s[0].distance_to(s[1]),.3),Vector2(s[0].distance_to(s[1]),.64),Vector2(0,.64)])
-	kit.flank("pz_plaster",0.,0.,HIGH,0.,8.,-1.)
-	kit.flank("pz_plaster",WIDE,0.,HIGH,0.,8.,1.)
-	# 밑단의 돌
-	for s: Array in [[-.02,.94],[4.44,WIDE+.02]]: kit.box("pz_step",s[0],s[1],0.,.24,-.05,.04)
+# 촘촘한 적갈색 세로 널. 한 덩어리로 앞에 나오고 틈으로 위층 불빛이 샌다
+func slats() -> void:
+	var u := L+.03
+	var n := 0
+	while u<4.1:
+		var top := 5.30-absf(n%3-1)*.012
+		kit.box("cf_red" if n%4 else "cf_slat",u-.021,u+.021,HEAD+.06,top,SLAT+.006*(n%2),SLAT+.075)
+		u += .072
+		n += 1
+	for y: float in [2.75,3.6,4.45,5.15]: kit.box("cf_frame",L,4.1,y-.03,y+.03,SLAT+.075,SLAT+.12)
+	kit.box("cf_white",L,4.3,HEAD-.05,HEAD+.055,SLAT-.03,WALL+.02)      # 밑을 받치는 흰 띠
 
-func high_window() -> void:
-	# 창을 두른 틀, 앞을 가로지르는 큰 나무, 문 위의 인방
-	kit.beam("cf_frame",kit.p(left_at(SILL)+.04,SILL,.02),kit.p(left_at(HEAD)+.04,HEAD,.02),.11,.16)
-	kit.box("cf_frame",.72,5.05,HEAD-.05,HEAD+.08,-.07,.12)
-	kit.beam("cf_beam",kit.p(2.30,.02,-.07),kit.p(5.24,5.92,-.07),.40,.24)
-	kit.box("cf_beam",.80,4.58,SILL-.24,SILL+.02,-.10,.16)
-	# 널살: 가로대 셋 앞에 세로로 선다
-	for y: float in [3.12,3.92,4.72]: kit.box("cf_slat",left_at(y)-.02,right_at(y)+.1,y-.035,y+.035,.115,.165)
-	var u := .93
-	while u<4.95:
-		var low := SILL
-		if u<left_at(SILL): low = 2.25+(1.125-u)/.3125*3.125
-		if u>right_at(SILL): low = 2.25+(u-3.34)/1.566*3.125
-		if HEAD-low>.12: kit.box("cf_slat",u-.026,u+.026,low,HEAD,.01,.115)
-		u += .162
+func folds() -> void:
+	# 왼쪽 위 황토 세모
+	kit.prism("cf_ochre",[Vector2(L,TOP),Vector2(2.08,TOP),Vector2(L,4.36)],.02,SLAT-.02,HIGH)
+	# 거꾸로 선 흰 세모: 끝이 가새의 등에 꽂힌다
+	kit.prism("cf_white",[Vector2(3.12,TOP),Vector2(5.12,TOP),Vector2(5.12,4.5),Vector2(4.26,2.96)],.0,WALL,HIGH)
+	# 바닥에서 오른쪽 위로 뻗은 황토 가새
+	kit.prism("cf_ochre",[Vector2(4.22,3.01),Vector2(5.13,4.72),Vector2(5.05,2.70),Vector2(4.32,.86),Vector2(3.88,.03),Vector2(3.02,.03)],-.08,.46,HIGH)
+	# 가새 뒤로 삐져나온 흰 조각
+	kit.prism("cf_white",[Vector2(4.98,2.62),Vector2(5.03,2.62),Vector2(5.03,1.43),Vector2(4.50,1.43)],.16,.60,HIGH)
+	# 왼쪽 아래 잿빛 세모 벽
+	kit.prism("cf_grey",[Vector2(L,2.66),Vector2(.30,2.66),Vector2(1.66,.0),Vector2(L,.0)],-.04,.30,HIGH)
+	# 오른쪽 아래 낮은 대나무 울과 세워 둔 널
+	var u := 4.36
+	while u<R:
+		plaza.pole("cf_beam",kit.p(u,.0,.26),kit.p(u,.44,.26),.026,7)
+		u += .058
+	for y: float in [.13,.34]: kit.box("cf_frame",4.33,R,y-.012,y+.012,.215,.235)
+	kit.beam("cf_red",kit.p(4.30,.0,.10),kit.p(4.42,.68,.22),.30,.03)
 
 func porch() -> void:
-	kit.flat("cf_hex",.94,4.44,-.02,BACK,.02)
-	kit.box("pz_step",.90,4.48,-.02,.035,-.10,-.02)
-	kit.flat("cf_slat",.94,4.44,0.,BACK,SILL-.22,true)
-	kit.flank("cf_board",.94,0.,SILL-.2,0.,BACK,1.)
-	kit.flank("cf_board",4.44,0.,SILL-.2,0.,BACK,-1.)
-	kit.punched("cf_board",.94,4.44,0.,SILL-.2,BACK,[DOOR,PANE],2.5)
-	for u: float in [.97,4.41]: kit.box("cf_frame",u-.06,u+.06,0.,SILL-.22,-.03,.09)
-	kit.box("cf_frame",.94,4.44,.02,.16,BACK-.03,BACK+.01)
-	# 창: 두 짝 미닫이와 두꺼운 창턱
-	kit.casing("cf_frame",PANE,BACK,Vector2i(1,1),.075,.15)
-	for i in 2: kit.casing("cf_slat",Rect2(PANE.position.x+.07+i*.775,PANE.position.y+.07,.805,PANE.size.y-.14),BACK+.012+i*.03,Vector2i(1,1) if i else Vector2i(1,1),.045,.03)
-	kit.box("cf_slat",PANE.position.x-.1,PANE.end.x+.1,PANE.position.y-.05,PANE.position.y+.01,BACK-.20,BACK+.05)
-	for u: float in [PANE.position.x+.1,PANE.end.x-.1]: kit.beam("cf_frame",kit.p(u,PANE.position.y-.24,BACK-.02),kit.p(u,PANE.position.y-.05,BACK-.16),.045,.05)
-	# 문: 문틀, 아홉 칸 유리, 아래는 널을 파낸 판, 놋쇠 손잡이
-	kit.casing("cf_frame",DOOR,BACK,Vector2i(1,1),.07,.18)
-	var leaf := Rect2(DOOR.position.x+.07,DOOR.position.y+.02,DOOR.size.x-.14,DOOR.size.y-.09)
-	kit.casing("cf_red",Rect2(leaf.position+Vector2(0,.62),leaf.size-Vector2(0,.62)),BACK+.03,Vector2i(3,3),.095,.05)
-	kit.box("cf_red",leaf.position.x,leaf.end.x,leaf.position.y,leaf.position.y+.64,BACK+.02,BACK+.05)
-	for r: Array in [[.06,.10,.10,.54],[.74,.78,.10,.54],[.06,.78,.10,.14],[.06,.78,.50,.54]]: kit.box("cf_red",leaf.position.x+r[0],leaf.position.x+r[1],leaf.position.y+r[2],leaf.position.y+r[3],BACK-.005,BACK+.025)
-	kit.box("cf_brass",leaf.position.x,leaf.end.x,leaf.position.y,leaf.position.y+.075,BACK-.004,BACK+.02)
-	var h: float = leaf.end.x-.05
-	plaza.pole("cf_brass",kit.p(h,.86,BACK-.075),kit.p(h,1.24,BACK-.075),.013,8)
-	for y: float in [.9,1.2]: plaza.pole("cf_brass",kit.p(h,y,BACK-.075),kit.p(h,y,BACK+.02),.009,6)
-	kit.card("cf_open",leaf.position.x+.42,1.33,BACK-.022)
-	# 현관 등
-	lamp(kit.p(2.32,SILL-.22,.36),.14)
-	town.lamp(kit.p(2.32,1.95,.12),"ffb45e",3.2,4.6)
-	town.lamp(kit.p(2.5,2.0,-.75),"ffb866",1.7,4.4)
-
-# 놋쇠 줄에 매단 젖빛 알전구
-func lamp(q: Vector3,drop: float) -> void:
-	plaza.pole("cf_iron",q,q+Vector3.DOWN*drop,.006,5)
-	kit.turn("cf_brass",q+Vector3.DOWN*drop,[[0.,.02],[-.03,.05]],12)
-	kit.turn("cf_bulb",q+Vector3.DOWN*drop,[[-.02,.05],[-.06,.085],[-.11,.09],[-.16,.06],[-.18,.0]],12)
+	kit.flat("cf_slate",L,R,-.06,WALL,.03)
+	kit.box("pz_step",L,R,-.02,.035,-.14,-.06)
+	kit.box("cf_slate",1.52,2.62,.03,.09,.02,DEEP)
+	kit.flat("cf_slate",L,2.4,.3,DEEP,.09)
+	# 흰 벽과 깊은 창
+	kit.punched("cf_white",2.37,4.4,0.,HEAD,WALL,[HOLE],HIGH)
+	kit.flank("cf_grey",HOLE.position.x,HOLE.position.y,HOLE.end.y,WALL,WALL+.22,1.)
+	kit.flank("cf_grey",HOLE.end.x,HOLE.position.y,HOLE.end.y,WALL,WALL+.22,-1.)
+	kit.flat("cf_frame",HOLE.position.x,HOLE.end.x,WALL,WALL+.22,HOLE.position.y)
+	kit.flat("cf_grey",HOLE.position.x,HOLE.end.x,WALL,WALL+.22,HOLE.end.y,true)
+	kit.casing("cf_frame",HOLE,WALL+.20,Vector2i(3,1),.03,.05,.018)
+	# 현관: 오른쪽 흰 벽이 비스듬히 꺾여 들어가고 안쪽은 황토
+	plaza.quad("cf_white",[kit.p(1.98,HEAD,DEEP),kit.p(2.37,HEAD,WALL),kit.p(2.37,0,WALL),kit.p(1.98,0,DEEP)],[Vector2(0,0),Vector2(1.16,0),Vector2(1.16,HEAD),Vector2(0,HEAD)])
+	kit.slab("cf_ochre",[Vector2(L,HEAD),Vector2(1.98,HEAD),Vector2(1.98,0),Vector2(L,0)],DEEP,HIGH)
+	kit.flat("cf_white",L,2.4,SLAT,DEEP,HEAD,true)
+	kit.box("cf_frame",L,1.98,.09,.17,DEEP-.03,DEEP+.01)
+	# 왼쪽 옆벽의 불 켜진 살문
+	plaza.quad("cf_bulb",[kit.p(L+.01,2.12,.55),kit.p(L+.01,2.12,1.55),kit.p(L+.01,.12,1.55),kit.p(L+.01,.12,.55)],[Vector2(0,0),Vector2(1,0),Vector2(1,2),Vector2(0,2)])
+	for d: float in [.55,.75,.95,1.15,1.35,1.55]: kit.box("cf_frame",L,L+.05,.09,2.15,d-.018,d+.018)
+	for y: float in [.12,.60,1.08,1.56,2.13]: kit.box("cf_frame",L,L+.045,y-.018,y+.018,.55,1.55)
+	# 벽의 작은 그림과 가게 이름, 받침대 위의 꽃(꽃은 Outer.gd)
+	var s: Vector2 = town.extent("cf_art")
+	kit.box("cf_frame",1.-s.x*.5,1.+s.x*.5,1.84,1.84+s.y,DEEP-.035,DEEP)
+	kit.card("cf_art",1.0,1.84,DEEP-.04)
+	for i in 2: kit.card("cf_brush",1.08,1.36,DEEP-.012-i*.012)
+	kit.turn("cf_white",kit.p(1.84,.09,1.30),[[1.09,.0],[1.09,.075],[1.03,.085],[.80,.06],[.06,.085],[.0,.10]],14)
+	# 두 말뚝과 놋쇠 줄
+	for u: float in [1.62,2.50]:
+		kit.box("cf_red",u-.045,u+.045,.09,.92,.12,.21)
+		kit.box("cf_frame",u-.055,u+.055,.92,.95,.11,.22)
+	plaza.pole("cf_brass",kit.p(1.62,.70,.165),kit.p(2.50,.70,.165),.012,8)
+	# 불빛: 현관 천장, 창, 바닥에서 흰 세모를 비추는 등
+	kit.turn("cf_bulb",kit.p(1.25,HEAD-.012,1.25),[[.01,.07],[.0,.07],[-.004,.0]],12)
+	town.lamp(kit.p(1.25,2.15,1.12),"ffb968",2.3,3.0)
+	town.lamp(kit.p(2.75,2.2,-.15),"ffc27a",1.1,2.7)
+	for u: float in [2.72,4.75]: kit.turn("cf_iron",kit.p(u,.03,-.02),[[.09,.0],[.09,.05],[.0,.06]],10)
+	town.lamp(kit.p(2.85,.35,-.30),"ffbd74",1.1,3.0)
+	town.lamp(kit.p(4.55,3.1,-.95),"ffd09a",1.0,3.2)
 
 func signs() -> void:
-	# 처마 밑 판에 돋을새김한 이름
-	kit.box("cf_frame",1.0,3.06,2.09,2.50,-.17,-.11)
-	for y: float in [2.09,2.50]: kit.box("cf_brass",.98,3.08,y-.012,y+.012,-.185,-.105)
-	for i in 3: kit.card("cf_name" if i==2 else "cf_name_side",2.03,2.123,-.178-i*.012)
-	# 오른쪽 벽에서 내민 세모 등 간판
+	# 잿빛 세모 벽의 차림표 상자
+	kit.box("cf_red",.36,.80,1.02,1.36,-.10,-.03)
+	kit.box("cf_frame",.33,.83,1.36,1.385,-.15,-.02)
+	var m: Vector2 = town.extent("cf_menu")
+	town.face("cf_menu",kit.p(.39,1.33,-.104),kit.right,Vector3.DOWN,Vector2(.38,.28),Vector2.ZERO,null,Vector2i.ONE,true)
+	# 틀 오른쪽 기둥에서 내민 세모 등 간판
 	var s: Vector2 = town.extent("cf_mark")
-	var o: Vector3 = kit.p(4.98,2.62,-.42)
+	var u := 5.52
+	var y := 2.72
+	var o: Vector3 = kit.p(u,y,-.56)
 	for f: float in [-1.,1.]:
 		var r: Vector3 = -kit.deep*f
 		town.face("cf_mark",o-r*s.x*.5+kit.right*.05*f+Vector3.UP*s.y,r,Vector3.DOWN,s)
 	for q: Array in [[Vector2(-.375,.0),Vector2(.375,0)],[Vector2(-.375,0),Vector2(0,s.y)],[Vector2(.375,0),Vector2(0,s.y)]]:
 		kit.beam("cf_frame",o+kit.deep*q[0].x+Vector3.UP*q[0].y,o+kit.deep*q[1].x+Vector3.UP*q[1].y,.125,.03)
-	plaza.pole("cf_iron",kit.p(4.98,2.62+s.y+.05,.0),kit.p(4.98,2.62+s.y+.05,-.50),.014,6)
-	plaza.pole("cf_iron",kit.p(4.98,2.62+s.y+.05,-.42),kit.p(4.98,2.62+s.y-.03,-.42),.010,6)
-	plaza.pole("cf_iron",kit.p(4.98,2.95,.0),kit.p(4.98,2.62+s.y+.05,-.30),.010,6)
-	town.lamp(kit.p(4.98,2.8,-.62),"ffc27c",.8,2.6)
-	# 차림표: 틀이 있는 판을 벽에 걸고 위에 작은 갓
-	kit.box("cf_frame",4.70,5.30,1.16,1.95,-.05,.0)
-	kit.card("cf_menu",5.0,1.18,-.054)
-	kit.beam("cf_slat",kit.p(4.64,1.99,-.07),kit.p(5.36,1.99,-.07),.03,.18)
+	plaza.pole("cf_iron",kit.p(u,y+s.y+.05,-.08),kit.p(u,y+s.y+.05,-.64),.014,6)
+	plaza.pole("cf_iron",kit.p(u,y+s.y+.05,-.56),kit.p(u,y+s.y-.03,-.56),.010,6)
+	town.lamp(kit.p(u,y+.2,-.8),"ffc27c",.6,2.2)
 
+# 얕은 골함석 지붕. 틀 위로 처마 끝만 살짝 보인다
 func roof() -> void:
-	const RIDGE := 7.5
-	const LIP := -.62
-	const EAVE := 5.86
-	var x0 := -.16
-	var x1 := WIDE+.22
-	var rise := (RIDGE-EAVE)/(4.-LIP)
+	const EAVE := 5.99
+	const RIDGE := 6.95
+	var a := -.08
+	var b := WIDE+.10
 	for s: float in [1.,-1.]:
-		var lip := LIP if s>0. else 8.-LIP
-		var a: float = x0 if s>0. else x1
-		var b: float = x1 if s>0. else x0
-		var long := Vector2(4.-LIP,RIDGE-EAVE).length()
-		plaza.quad("rm_tile",[kit.p(a,RIDGE,4.),kit.p(b,RIDGE,4.),kit.p(b,EAVE,lip),kit.p(a,EAVE,lip)],[Vector2(0,0),Vector2(absf(x1-x0),0),Vector2(absf(x1-x0),long),Vector2(0,long)])
-	var w := x1-x0
-	town.face("rm_tile_end",kit.p(x0,EAVE+.05,LIP-.012),kit.right,Vector3.DOWN,Vector2(w,.156))
-	kit.box("cf_slat",x0,x1,EAVE-.17,EAVE-.05,LIP,LIP+.035)
-	plaza.quad("rm_eave",[kit.p(x0,EAVE-.07,LIP),kit.p(x1,EAVE-.07,LIP),kit.p(x1,EAVE-.07+rise*.75,LIP+.75),kit.p(x0,EAVE-.07+rise*.75,LIP+.75)],[Vector2(0,0),Vector2(w,0),Vector2(w,.8),Vector2(0,.8)])
-	var u := x0+.12
-	while u<x1:      # 서까래
-		kit.beam("cf_slat",kit.p(u,EAVE-.12,LIP+.05),kit.p(u,EAVE-.12+rise*.72,LIP+.77),.055,.075)
-		u += .30
-	for q: float in [x0,x1]: kit.beam("cf_frame",kit.p(q,EAVE-.02,LIP),kit.p(q,RIDGE-.02,4.),.045,.20)
-	for i in 3: kit.box("rm_tile",x0-.03,x1+.03,RIDGE-.02+i*.07,RIDGE+.05+i*.07,3.86+i*.03,4.14-i*.03)
-	for q: float in [0.,WIDE]: plaza.quad("pz_plaster",[kit.p(q,RIDGE-.05,4.),kit.p(q,RIDGE-.05,4.001),kit.p(q,HIGH,8.),kit.p(q,HIGH,0.)],[Vector2(4,0),Vector2(4,0),Vector2(8,1.5),Vector2(0,1.5)])
+		var lip := -.34 if s>0. else 8.34
+		var x := a if s>0. else b
+		var y := b if s>0. else a
+		plaza.quad("hu_seam",[kit.p(x,RIDGE,4.),kit.p(y,RIDGE,4.),kit.p(y,EAVE,lip),kit.p(x,EAVE,lip)],[Vector2(0,0),Vector2(b-a,0),Vector2(b-a,4.5),Vector2(0,4.5)])
+	kit.box("cf_iron",a,b,EAVE-.05,EAVE+.01,-.36,-.10)
+	for q: float in [0.,WIDE]: plaza.quad("cf_grey",[kit.p(q,RIDGE-.03,4.),kit.p(q,RIDGE-.03,4.001),kit.p(q,HIGH,8.),kit.p(q,HIGH,0.)],[Vector2(4,0),Vector2(4,0),Vector2(8,1.),Vector2(0,1.)])
 
 # ---- 안: 바깥 빛을 받지 않게 광장 묶음 밖에 따로 세운다
 func room() -> void:
@@ -150,88 +149,21 @@ func room() -> void:
 	town.street.add_child(home)
 	town.stage = home
 	town.bins = {}
-	down()
-	up()
+	# 널살 뒤 위층
+	town.face("cf_lit",kit.p(L,5.36,SLAT+.26),kit.right,Vector3.DOWN,Vector2(3.75,2.86))
+	# 창 안: 주방 쪽 선반과 사이펀
+	const A := WALL+.24
+	const B := 1.7
+	kit.flat("cf_beam",2.45,3.8,A,B,1.24)
+	kit.flat("cf_warm",2.45,3.8,A,B,2.0,true)
+	kit.flank("cf_warm",2.45,1.24,2.,A,B,1.)
+	kit.flank("cf_warm",3.8,1.24,2.,A,B,-1.)
+	kit.slab("cf_warm",[Vector2(2.45,2.),Vector2(3.8,2.),Vector2(3.8,1.24),Vector2(2.45,1.24)],B,2.)
+	kit.box("cf_slat",2.5,3.75,1.60,1.625,B-.2,B)
+	for i in 6: kit.card("rb_bottle%d"%((i*3)%5) if i%2 else "kr_cup%d"%(i%4),2.62+i*.2,1.625,B-.1)
+	for i in 2: kit.card("ut_siphon%d"%i,2.86+i*.46,1.24,1.2)
+	town.lamp(kit.p(3.1,1.85,1.15),"ffb765",1.0,1.5)
 	town.pack()
-	kit.glass([Vector2(left_at(HEAD),HEAD),Vector2(right_at(HEAD),HEAD),Vector2(right_at(SILL),SILL),Vector2(left_at(SILL),SILL)],.24,home)
-	kit.glass([Vector2(PANE.position.x,PANE.end.y),PANE.end,Vector2(PANE.end.x,PANE.position.y),PANE.position],BACK+.028,home)
-	kit.glass([Vector2(DOOR.position.x,DOOR.end.y),DOOR.end,Vector2(DOOR.end.x,.7),Vector2(DOOR.position.x,.7)],BACK+.034,home)
+	kit.glass([Vector2(HOLE.position.x,HOLE.end.y),HOLE.end,Vector2(HOLE.end.x,HOLE.position.y),HOLE.position],WALL+.21,home)
 	town.stage = was[0]
 	town.bins = was[1]
-
-func down() -> void:
-	const A := BACK+.06
-	const B := 4.1
-	kit.flat("cf_check",.3,5.3,A,B,.03)
-	kit.flat("cf_warm",.3,5.3,A,B,2.28,true)
-	for d: float in [1.5,2.5,3.5]: kit.box("cf_frame",.3,5.3,2.16,2.28,d-.06,d+.06)
-	kit.flank("cf_warm",.3,.03,2.28,A,B,1.)
-	kit.flank("cf_warm",5.3,.03,2.28,A,B,-1.)
-	kit.punched("cf_board",.3,5.3,.03,2.28,A,[DOOR,PANE],2.5)
-	town.face("cf_back",kit.p(.3,2.28,B),kit.right,Vector3.DOWN,Vector2(5.,2.25))
-	# 뒤 선반 두 줄: 병과 잔
-	for y: float in [1.30,1.66]:
-		kit.box("cf_slat",1.35,4.05,y-.03,y,B-.24,B)
-		for i in 15:
-			if (i*7+int(y*10))%5==0: continue
-			if y<1.5: kit.card("kr_cup%d"%((i*3)%4),1.5+i*.172,y,B-.14)
-			else: kit.card("rb_bottle%d"%((i*3+i/4)%5),1.5+i*.172,y,B-.14)
-	# 카운터: 널을 댄 앞판, 두꺼운 상판, 놋쇠 발걸이, 붉은 의자
-	kit.box("cf_red",.9,4.5,.03,.98,2.62,3.05)
-	var u := .98
-	while u<4.5:
-		kit.box("cf_frame",u-.02,u+.02,.12,.94,2.59,2.63)
-		u += .30
-	kit.box("cf_beam",.82,4.58,.98,1.04,2.48,3.12)
-	plaza.pole("cf_brass",kit.p(.9,.22,2.46),kit.p(4.5,.22,2.46),.018,8)
-	for x: float in [1.35,2.05,2.75,3.45,4.15]:
-		kit.turn("cf_velvet",kit.p(x,.70,2.18),[[.07,0.],[.065,.13],[.04,.17],[0.,.165],[-.01,.0]],14)
-		kit.turn("cf_brass",kit.p(x,.03,2.18),[[.66,.022],[.05,.022],[.03,.15],[0.,.16]],10)
-	for i in 3: kit.card("ut_siphon%d"%(i%2),2.55+i*.62,1.04,2.80)
-	for x: float in [1.7,2.35,3.95]: kit.card("kr_cup1",x,1.04,2.66)
-	# 창가 자리: 둥근 탁자와 의자 둘
-	kit.turn("cf_beam",kit.p(3.42,.70,1.38),[[.035,0.],[.034,.32],[0.,.32],[0.,.0]],18)
-	kit.turn("cf_iron",kit.p(3.42,.03,1.38),[[.67,.03],[.05,.03],[.0,.22]],10)
-	kit.card("kr_cup0",3.33,.735,1.34)
-	kit.card("kr_cup2",3.58,.735,1.44)
-	for s: float in [-1.,1.]: chair(3.42+s*.58,.03,1.42,s)
-	for x: float in [1.62,2.62,3.62]: shade(kit.p(x,2.28,2.72),.42,.15)
-	shade(kit.p(3.42,2.28,1.38),.40,.15)
-	town.lamp(kit.p(2.1,1.72,2.35),"ffb765",2.4,3.6)
-	town.lamp(kit.p(3.6,1.70,2.35),"ffb765",2.2,3.4)
-	town.lamp(kit.p(3.42,1.62,1.36),"ffbd70",1.3,2.4)
-
-func chair(u: float,y: float,d: float,s: float) -> void:
-	for q: Vector2 in [Vector2(-.17,-.17),Vector2(.17,-.17),Vector2(-.17,.17),Vector2(.17,.17)]:
-		var tall := .92 if q.x*s>0. else .44
-		kit.box("cf_frame",u+q.x-.018,u+q.x+.018,y,y+tall,d+q.y-.018,d+q.y+.018)
-	kit.box("cf_velvet",u-.2,u+.2,y+.42,y+.48,d-.2,d+.2)
-	kit.box("cf_velvet",u+s*.17-.022,u+s*.17+.022,y+.60,y+.90,d-.17,d+.17)
-
-# 초록 갓등
-func shade(q: Vector3,drop: float,wide: float) -> void:
-	plaza.pole("cf_iron",q,q+Vector3.DOWN*drop,.005,5)
-	kit.turn("cf_shade",q+Vector3.DOWN*drop,[[.03,.02],[.0,.05],[-.05,wide*.8],[-.09,wide]],14)
-	kit.turn("cf_bulb",q+Vector3.DOWN*(drop+.05),[[.0,.045],[-.05,.05],[-.08,.0]],10)
-
-func up() -> void:
-	const A := .30
-	const B := 3.3
-	const F := 2.42
-	kit.flat("cf_beam",.4,5.3,A,B,F)
-	kit.flat("cf_warm",.4,5.3,A,B,5.42,true)
-	for u: float in [1.1,2.1,3.1,4.1,5.1]: kit.box("cf_frame",u-.06,u+.06,5.26,5.42,A,B)
-	kit.flank("cf_warm",.4,F,5.42,A,B,1.)
-	kit.flank("cf_warm",5.3,F,5.42,A,B,-1.)
-	town.face("cf_loft",kit.p(.4,5.42,B),kit.right,Vector3.DOWN,Vector2(4.9,3.))
-	# 창가 난간과 마주 앉는 자리
-	kit.box("cf_beam",.8,4.4,F+.82,F+.87,.50,.62)
-	for u: float in [1.2,1.8,2.4,3.0,3.6,4.2]: kit.box("cf_frame",u-.02,u+.02,F,F+.82,.54,.58)
-	for u: float in [1.7,3.5]:
-		kit.box("cf_beam",u-.34,u+.34,F+.68,F+.72,1.1,1.75)
-		kit.turn("cf_iron",kit.p(u,F,1.42),[[.68,.03],[.05,.03],[0.,.2]],10)
-		chair(u-.6,F,1.42,-1.)
-		chair(u+.6,F,1.42,1.)
-		shade(kit.p(u,5.26,1.35),.72,.20)
-		town.lamp(kit.p(u,4.05,1.5),"ffb765",3.6,4.2)
-	kit.turn("ot_pot_glaze",kit.p(2.62,F,1.0),[[.34,.17],[.32,.17],[0.,.12]],14)
