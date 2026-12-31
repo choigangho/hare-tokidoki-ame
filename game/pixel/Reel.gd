@@ -14,7 +14,7 @@ const CUTS := {
 	"b07":{"clock":65.35,"fov":62.,"focus":3.2,"depth":5.,"blur":.03,"glow":.4,"inside":true,"stairs":true,"take":[[0.,Vector3.ZERO,Vector3.ZERO],[10.6,Vector3.ZERO,Vector3.ZERO]],"cast":[]},
 	"b08":{"clock":75.85,"fov":58.,"focus":3.6,"depth":3.6,"blur":.04,"glow":.45,"inside":true,"take":[[0.,Vector3(-27.870,5.600,5.180),Vector3(-27.500,4.900,8.600)],[2.25,Vector3(-27.770,5.500,5.280),Vector3(-27.300,4.750,8.600)]],"cast":[{"path":[[0.,-29.2,9.3],[2.25,-27.7,9.35]],"clips":[[0.,"nagi_folded"]],"own":true,"y":3.5}]},
 	"b09":{"clock":78.10,"fov":62.,"focus":5.,"depth":8.,"blur":.03,"glow":.45,"pov":true,"inside":true,"wet":true,"dawn":[1.8,5.2],"take":[[0.0,Vector3(-27.7,5.1,8.4),Vector3(-27.0,5.0,4.2)],[1.6,Vector3(-27.55,5.1,6.1),Vector3(-26.6,4.8,3.0)],[2.5,Vector3(-26.72,5.1,5.1),Vector3(-27.2,4.4,1.5)],[3.75,Vector3(-26.65,5.0,3.62),Vector3(-30.6,0.9,-0.5)]],"cast":[{"path":[[0,-31.5,0.9],[4,-26.7,0.9]],"clips":[[-9.,"coat_walk"]]},{"path":[[0,-11.5,0.9],[4,-16.3,0.9]],"clips":[[-9.,"aunt_walk"]]},{"path":[[0,-23.5,-0.4],[4,-18.7,-0.4]],"clips":[[-9.,"student_walk"]]}],"lamps":[[Vector3(-32.2,1.9,.9),"f0dcc8",1.2,5.5],[Vector3(-28.6,2.2,2.7),"ff5a30",1.0,3.6],[Vector3(-26.4,1.7,-2.3),"ffa24a",2.4,4.5],[Vector3(-25.2,1.7,2.9),"ffa850",2.2,4.5],[Vector3(-20.,2.,-1.8),"ffb060",2.,5.],[Vector3(-35.2,3.0,-.9),"8fb0ea",2.0,5.5]]},
-	"b10":{"clock":81.85,"fov":40.,"focus":9.,"depth":10.,"blur":.04,"glow":.6,"wet":true,"dawn":[-1.95,1.45],"take":[[0.0,Vector3(-28.7,2.5,-1.3),Vector3(-26.4,4.75,4.6)],[3.75,Vector3(-37.6,2.0,-1.6),Vector3(-27.4,3.1,3.2)]],"cast":[{"path":[[0.,-26.62,4.62]],"clips":[[0.,"nagi_gaze"]],"turn":3.3,"y":3.5},{"path":[[-3.75,-31.5,0.9],[0.25,-26.7,0.9]],"clips":[[-9.,"coat_walk"]]},{"path":[[-3.75,-11.5,0.9],[0.25,-16.3,0.9]],"clips":[[-9.,"aunt_walk"]]},{"path":[[-3.75,-23.5,-0.4],[0.25,-18.7,-0.4]],"clips":[[-9.,"student_walk"]]}],"lamps":[[Vector3(-32.2,1.9,.9),"f0dcc8",1.2,5.5],[Vector3(-28.6,2.2,2.7),"ff5a30",1.0,3.6],[Vector3(-26.4,1.7,-2.3),"ffa24a",2.4,4.5],[Vector3(-25.2,1.7,2.9),"ffa850",2.2,4.5],[Vector3(-20.,2.,-1.8),"ffb060",2.,5.],[Vector3(-35.2,3.0,-.9),"8fb0ea",2.0,5.5]]},
+	"b10":{"clock":81.85,"fov":40.,"focus":9.,"depth":10.,"blur":.04,"glow":.6,"wet":true,"dawn":[-1.95,1.45],"take":[[0.0,Vector3(-28.7,2.5,-1.3),Vector3(-26.4,4.75,4.6)],[3.75,Vector3(-37.6,2.0,-1.6),Vector3(-27.4,3.1,3.2)]],"cast":[{"path":[[0.,-26.42,3.86]],"clips":[[0.,"nagi_gaze"]],"turn":3.3,"y":3.5,"waist":.70},{"path":[[-3.75,-31.5,0.9],[0.25,-26.7,0.9]],"clips":[[-9.,"coat_walk"]]},{"path":[[-3.75,-11.5,0.9],[0.25,-16.3,0.9]],"clips":[[-9.,"aunt_walk"]]},{"path":[[-3.75,-23.5,-0.4],[0.25,-18.7,-0.4]],"clips":[[-9.,"student_walk"]]}],"lamps":[[Vector3(-32.2,1.9,.9),"f0dcc8",1.2,5.5],[Vector3(-28.6,2.2,2.7),"ff5a30",1.0,3.6],[Vector3(-26.4,1.7,-2.3),"ffa24a",2.4,4.5],[Vector3(-25.2,1.7,2.9),"ffa850",2.2,4.5],[Vector3(-20.,2.,-1.8),"ffb060",2.,5.],[Vector3(-35.2,3.0,-.9),"8fb0ea",2.0,5.5]]},
 	# 여는 컷 셋: 비 맞는 동상, 어귀의 아케이드 전경, 천장을 훑으며 안으로
 	"statue":{"clock":49.6,"fov":30.,"focus":2.9,"depth":1.7,"blur":.07,"glow":.6,"wet":true,"take":[[0.,Vector3(-39.55,1.2,-3.75),Vector3(-36.0,1.78,-3.05)],[3.2,Vector3(-38.95,1.72,-2.35),Vector3(-36.0,1.92,-2.85)]],"cast":[],"lamps":[[Vector3(-38.0,2.7,-1.5),"ffc08a",1.5,2.8],[Vector3(-36.2,2.35,-1.35),"ffb070",2.6,3.4],[Vector3(-35.2,3.2,-4.6),"ff9c50",1.6,3.6],[Vector3(-38.6,3.0,-5.2),"7fa6ea",1.6,4.2]]},
 	"mouth":{"clock":49.6,"fov":46.,"focus":12.,"depth":18.,"blur":.03,"glow":.6,"wet":true,"take":[[0.,Vector3(-43.5,.6,1.6),Vector3(-30.,2.75,.2)],[3.6,Vector3(-42.,3.2,1.2),Vector3(-28.,3.45,.2)]],"cast":[],"lamps":[[Vector3(-41.2,1.5,.9),"ffc288",.75,2.9],[Vector3(-39.2,1.9,-2.2),"8fb4f0",1.3,3.4],[Vector3(-37.9,2.3,-1.7),"ffb878",1.2,3.2]]},
@@ -264,6 +264,21 @@ func tread() -> MeshInstance3D:
 const Brolly := preload("res://pixel/Brolly.gd")
 var grips: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://pixel/brolly.json"))
 
+# 내민 창에 기대선 사람은 상 위만 그린다. 창 바닥 밑으로 다리가 비치지 않게 low(발에서 잰 높이) 아래를 잘라 낸 판
+func bust(quad: QuadMesh,low: float) -> ArrayMesh:
+	var w := quad.size.x*.5
+	var top_ := quad.center_offset.y+quad.size.y*.5
+	var v := (top_-low)/quad.size.y
+	var x := quad.center_offset.x
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for c: Array in [[-w,top_,0.,0.],[w,top_,1.,0.],[w,low,1.,v],[-w,top_,0.,0.],[w,low,1.,v],[-w,low,0.,v]]:
+		tool.set_normal(Vector3.BACK)
+		tool.set_tangent(Plane(1,0,0,1))
+		tool.set_uv(Vector2(c[2],c[3]))
+		tool.add_vertex(Vector3(x+c[0],c[1],0))
+	return tool.commit()
+
 # 옛 행인의 길을 걷는 새 행인 [몸, 머리, 옷, 든 것]
 const GUESTS := {"coat_walk":["office","ym_side",0,["brief",0]],"aunt_walk":["dress","yf_long",0,["tote",-1]],"student_walk":["student","ym_mess",0,["pack",-1]]}
 var guests: Array = []
@@ -306,6 +321,7 @@ func walk(town: Control,t: float) -> void:
 		var clip: Array = k.clips[0]
 		for c: Array in k.clips: if t>=c[0]: clip = c
 		town.play(a[0],clip[1],t-clip[0] if k.get("own",false) else -1.)      # own: 동작마다 첫 장부터(발이 땅에서 미끄러지지 않게)
+		if k.has("waist") and a[0].mesh is QuadMesh: a[0].mesh = bust(a[0].mesh,k.waist)
 		if a[2]:
 			# 손 그림과 같은 표(tools/pixel/own/reel.py 의 table)에서 우산의 자리, 방향, 접힌 정도를 읽는다
 			var rows: Array = grips.get(clip[1],[])
