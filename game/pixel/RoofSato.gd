@@ -80,7 +80,7 @@ func build(owner_in: Control,west: float,east: float,north: Array,south: Array) 
 	fittings(west,east)
 	for side in 2: stays([north,south][side],side)
 	for k: Array in SIGNS+EAST_SIGNS: post_sign(k[0],k[1],k[2])
-	for k: Array in FLAGS_: banner(k[0],k[1])
+	for k: Array in FLAGS_: if not (town.longer and k[0]=="alley"): banner(k[0],k[1])      # 긴 전경에서는 한 장 걸러 하나
 	above(west,east)
 	for k: Array in BIKES:
 		var at_ := Vector3(k[1],0,MID+out_of(k[2])*3.05)

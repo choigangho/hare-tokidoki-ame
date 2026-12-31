@@ -18,25 +18,27 @@ const GOODS := [["plant0",58.6,-2.95],["plant2",59.3,-2.9],["bags",60.6,3.7],["p
 const FOLK := [["aunt_walk",58.,1.9,-1.,1.05],["student_walk",52.,-1.4,1.,1.1],["girl_walk",66.,-.4,-1.,1.3],["suit_walk",70.,2.3,1.,1.25],["grandpa_walk",77.,-1.7,-1.,.7],["coat_walk",83.,.9,1.,1.2],["worker_walk",90.,-.9,-1.,1.25],["aunt_walk",96.,1.6,-1.,1.05],["suit_walk",106.,-1.1,1.,1.2],["coat_walk",113.,1.4,-1.,1.15],["student_walk",121.,.2,1.,1.1],["aunt_walk",130.,-1.6,-1.,1.],["worker_walk",141.,1.8,1.,1.2],["girl_walk",155.,-.5,-1.,1.25],["suit_walk",170.,.8,1.,1.2]]
 const STAND := [["coat_browse",60.2,3.05,0.],["girl_browse",67.9,-2.2,PI],["grandpa_read",74.4,2.95,0.],["aunt_browse",79.2,-2.2,PI],["suit_idle",86.4,2.8,-.6],["student_read",94.,-2.2,PI]]
 
+# 돌바닥의 높이(x, y). 행인의 발도 이 값을 쓴다
+const LINE := [Vector2(56.6,.006),Vector2(60.,.13),Vector2(64.,.20),Vector2(80.,.23),Vector2(96.,.34),Vector2(100.,.38),Vector2(108.,.50),Vector2(116.,.72),Vector2(END+1.5,FAR_UP)]
+func level(x: float) -> float:
+	for i in LINE.size()-1:
+		if x<LINE[i+1].x: return lerpf(LINE[i].y,LINE[i+1].y,(x-LINE[i].x)/(LINE[i+1].x-LINE[i].x))
+	return FAR_UP
+
 # 그림을 묶기 전에 부른다: 바닥, 간판, 물건
 func pave(town: Control) -> void:
 	# 마을 뼈대의 찻길은 동쪽으로 조금씩 오른다(104m 에서 36cm). 그 위에 상점가의 돌바닥을 얹는다
-	var line := [Vector2(56.6,.006),Vector2(60.,.13),Vector2(64.,.20),Vector2(80.,.23),Vector2(96.,.34),Vector2(100.,.38),Vector2(108.,.50),Vector2(116.,.72),Vector2(END+1.5,FAR_UP)]
-	for i in line.size()-1:
-		var a := Vector3(line[i].x,line[i].y,-3.29)
-		var b := Vector3(line[i+1].x,line[i+1].y,-3.29)
+	for i in LINE.size()-1:
+		var a := Vector3(LINE[i].x,LINE[i].y,-3.29)
+		var b := Vector3(LINE[i+1].x,LINE[i+1].y,-3.29)
 		town.face("ar_pave",a,(b-a).normalized(),Vector3.BACK,Vector2(a.distance_to(b),7.375),Vector2(a.x+28.9,0))
-	var level := func(x: float) -> float:
-		for i in line.size()-1:
-			if x<line[i+1].x: return lerpf(line[i].y,line[i+1].y,(x-line[i].x)/(line[i+1].x-line[i].x))
-		return FAR_UP
 	for i in SIGNS.size(): town.canopy.post_sign("ln_%d"%i,SIGNS[i][0],SIGNS[i][1])
 	for far: Array in [[44.2,1],[88.2,0]]:      # 먼 간판은 줄을 바꿔 한 번씩 더
 		for i in SIGNS.size(): town.canopy.post_sign("ln_%d"%((i*5+3)%SIGNS.size()),SIGNS[i][0]+far[0],(SIGNS[i][1]+far[1])%2)
-	for k: Array in [["lamp",66.2],["last",86.8],["in",107.6],["mid",128.4],["alley",149.2],["lamp",170.]]: town.canopy.banner(k[0],k[1])
+	for k: Array in [["last",86.8],["in",128.4],["lamp",170.]]: town.canopy.banner(k[0],k[1])      # 간격은 42m(01-01 사용자: 너무 많음, 두 배로)
 	for k: Array in GOODS:
 		var bike := String(k[0]).begins_with("bike")
-		town.loose(k[0],Vector3(k[1],level.call(k[1]),k[2]),not bike)
+		town.loose(k[0],Vector3(k[1],level(k[1]),k[2]),not bike)
 	town.face("s_concrete",Vector3(END,9.5,5.4),Vector3.FORWARD,Vector3.DOWN,Vector2(10.,9.5))      # 이백 미터 밖. 공기색으로만 보인다
 
 func build(town: Control) -> void:
@@ -120,6 +122,7 @@ func borrow(town: Control,shops: Array) -> void:
 # 영상을 찍을 때의 무게 줄이기. 화면에 티가 나지 않는 것만: 먼 가게의 그림자와 비침, 먼 등불의 그림자, 바닥에 비친 먼 풍경
 func light(town: Control) -> void:
 	town.under.far = 70.
+	print("등 ",town.stage.find_children("*","Light3D",true,false).size(),"개")      # 한 화면의 한도는 project.godot 의 max_clustered_elements. 넘치면 걷는 동안 먼 간판이 갑자기 밝아진다
 	for node: Node in town.stage.find_children("*","GeometryInstance3D",true,false):
 		if (node.global_transform*node.get_aabb()).position.x>30.:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

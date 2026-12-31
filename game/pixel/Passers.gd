@@ -180,11 +180,12 @@ func crowd(how: Dictionary,at := 0.) -> void:
 		print("행인 crowd seed %d: skip %d, 어긋남 %.1f"%[how.get("seed",11),pick_,least])
 	restart(how)
 	for i in 5*pick_: step(.2)
+	if how.has("thin"): thin(how)
 	warm = false
 	for i in roundi(at*30.):
 		clock += 1./30.
 		step(1./30.)
-	print("행인 crowd: 보이는 사람 [8m 안, 16m 안, 30m 안, 우산, 겹침, 눈앞] %s"%[seen_by(how)])
+	print("행인 crowd: 보이는 사람 [8m 안, 16m 안, 30m 안, 우산, 겹침, 눈앞] %s 빈 칸 %d"%[seen_by(how),hollow(how)])
 
 # 그리지 않고 45초를 걸려 자리만 적고 끝낸다. 카메라는 큰길을 초속 1.5m 로 지나간다. tools/pixel/gait.py 가 뒷걸음, 미끄러짐, 겹침, 카메라를 알아채는지를 잰다
 func measure(path: String) -> void:
@@ -217,6 +218,9 @@ func restart(how: Dictionary) -> void:
 	aisle = how.get("aisle",[])
 	dice.seed = int(how.get("seed",11))
 	many = int(how.get("n",many))
+	if town.longer:      # "east": 사람들이 드나드는 동쪽 끝. 긴 전경에서는 거리 끝까지 다닌다
+		east = float(how.get("east",120.))
+		gates.east = [Vector2(east-1.,.2),Vector2(east,.2)]
 	clock = 0.
 	tidy = 0.
 	next_in = 0.
@@ -245,11 +249,40 @@ func seen_by(how: Dictionary) -> Array:
 		angles.append([ahead.angle_to(r),d,f])
 	return out
 
+# 먼 곳을 채울 만큼 사람이 많으면 눈앞이 붐빈다. 컷이 시작하기 전에 "thin":[8m 안, 16m 안, 30m 안] 만 남기고 겹쳐 선 사람부터 덜어 낸다
+func thin(how: Dictionary) -> void:
+	var eye := Vector2(how.eye.x,how.eye.z)
+	for band in 3:
+		var ring := [[-6.,8.],[8.,16.],[16.,30.]][band] as Array
+		while true:
+			var here := folk.filter(func(f: Folk) -> bool: return not f.puppet and not (f.way and f.way[0].has("in")) and f.at.x-eye.x>=ring[0] and f.at.x-eye.x<ring[1] and absf(f.at.y-.4)<3.4)
+			if here.size()<=int(how.thin[band]): break
+			var worst: Folk = here[0]
+			var most := -1.
+			for f: Folk in here:
+				var sum := 0.
+				for g: Folk in folk: if g!=f and g!=f.mate: sum += exp(-f.at.distance_squared_to(g.at)*.5)
+				if f.at.distance_to(eye)<3.: sum += 9.
+				if sum>most:
+					most = sum
+					worst = f
+			drop(worst)
+
+# 눈에서 24m 밖부터 거리 끝까지 14m 씩, 길의 왼쪽과 오른쪽으로 나눠 아무도 없는 칸의 수
+func hollow(how: Dictionary) -> int:
+	var full := {}
+	for f in folk: if f.at.y>-2.6 and f.at.y<3.4: full[Vector2i(floori((f.at.x-how.eye.x-24.)/14.),int(f.at.y>.4))] = true
+	var n := 0
+	for i in floori((east-how.eye.x-24.)/14.):
+		for k in 2: if not full.has(Vector2i(i,k)): n += 1
+	return n
+
 func crowded(how: Dictionary) -> float:
 	var n := seen_by(how)
 	var want: Array = how.get("want",[3,6,9])
 	var bad := 0.
 	for i in 3: bad += absf(n[i]-want[i])/(1.+want[i]*.35)
+	if how.has("east"): bad += hollow(how)*.45
 	return bad+maxf(0.,float(how.get("umbrella",2))-n[3])*.8+n[4]*.35+n[5]*3.
 
 # 영상을 찍을 때: 새 동작을 하는 사람들을 정해진 자리에서 시작하게 한다
@@ -606,6 +639,10 @@ func appointment(f: Folk,from: String) -> void:
 
 func door_in() -> String:
 	var r := dice.randf()
+	if east>130.:      # 거리가 길면 끝까지 다니는 사람이 많아야 먼 곳이 비지 않는다
+		if r<.28: return "west"
+		if r<.70: return "east"
+		return ["north1","north2","stair","south1","south2"][dice.randi()%5]
 	if r<.32: return "west"
 	if r<.58: return "east"
 	return ["north1","north2","stair","south1","south2"][dice.randi()%5]
@@ -841,7 +878,7 @@ func watched(at: Vector2) -> bool:
 	if town.keep.is_empty(): return false
 	for high: float in [1.,.1,1.75]:      # 카메라가 높으면 머리만 화면에 걸리기도 한다
 		var p := Vector3(at.x,high,at.y)
-		if p.distance_to(town.eye.position)<(140. if town.longer else 50.) and town.eye.to_local(p).z<0. and (town.eye.is_position_in_frustum(p) or p.distance_to(town.eye.position)<3.): return true
+		if p.distance_to(town.eye.position)<(east+20. if town.longer else 50.) and town.eye.to_local(p).z<0. and (town.eye.is_position_in_frustum(p) or p.distance_to(town.eye.position)<3.): return true
 	return false
 
 # 동작을 시작한다. 남은 손이 있어야 하는 것은 없으면 하지 않는다
@@ -1292,7 +1329,7 @@ func unfurl(t: float) -> float:      # own/reel.py 의 unfurl
 
 func ground(f: Folk) -> float:
 	if town.longer and f.at.x>56.6:
-		return lerpf(.13,.38,clampf((f.at.x-60.)/40.,0.,1.)) if f.at.x>60. else (f.at.x-56.6)*.038
+		return town.longer.level(f.at.x)
 	if f.at.x>-29.6 and f.at.x<town.EAST and f.at.y>-3. and f.at.y<3.8: return 0.
 	if f.at.x<-29.6 and absf(f.at.y)<4.: return 0.
 	if f.way and f.way[0].has("in") and f.way[0].in.near:
@@ -1388,7 +1425,7 @@ func pose() -> void:
 		var here := Vector3(f.at.x,f.y,f.at.y)
 		var d := here.distance_to(eye)
 		var behind: bool = town.eye.to_local(here+Vector3(0,1,0)).z>1.6
-		f.node.visible = d<(140. if town.longer else SEEN) and f.gone<1. and not (behind and d>4.)
+		f.node.visible = d<(east+20. if town.longer else SEEN) and f.gone<1. and not (behind and d>4.)
 		f.shadow.visible = f.node.visible and d<34.
 		if not f.node.visible:
 			umbrella(f)

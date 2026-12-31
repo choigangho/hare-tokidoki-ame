@@ -464,6 +464,7 @@ func gear() -> void:
 	for w: Array in data.wires:
 		var a: Array = tops[int(w[0])]
 		var b: Array = tops[int(w[1])]
+		if town.longer and maxf(a[0].x,b[0].x)>50. and minf(a[0].z,b[0].z)<6. and maxf(a[0].z,b[0].z)>-6.: continue      # 늘린 상점가의 지붕 속을 가로지르는 줄
 		var x := Basis(Vector3.UP,a[1]).x
 		var y := Basis(Vector3.UP,b[1]).x
 		y *= signf(x.dot(y)+.0001)
