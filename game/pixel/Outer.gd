@@ -40,33 +40,8 @@ func neighbours() -> void:
 		town.bins = was[1]
 		for part in at_.find_children("*","MeshInstance3D",true,false): part.material_override = town.village.airy(part.material_override) if town.village else part.material_override
 
-# 담 너머로 보이는 이웃집(Umbrella.gd 의 beyond)과 우산 가게의 박공에 널벽, 띠, 홈통, 불 켜진 창을 입힌다
+# 우산 가게의 박공에 널벽, 띠, 불 켜진 창을 입힌다. 담 너머는 마을의 큰길과 철길이다
 func dwell(shop: Node3D) -> void:
-	var n := 0
-	for k: Array in [[-1.5,-15.,7.,5.5,4.3],[7.,-16.,8.,6.,5.2],[-11.,-17.,7.,6.,3.2],[-21.,-15.5,8.,5.5,3.0],[-6.,-26.,10.,6.,5.6]]:
-		var c: Vector3 = shop.to_global(Vector3(k[0],0,k[1]))
-		var x0: float = c.x-k[2]*.5
-		var z0: float = c.z-k[3]*.5
-		var z1: float = c.z+k[3]*.5
-		var h: float = k[4]
-		var coat: String = ["hu_clap","hu_cream","hu_clapg"][n%3]
-		plaza.wall(coat,Vector3(x0,0,z1+.03),Vector3(x0+k[2],0,z1+.03),h)
-		plaza.wall(coat,Vector3(x0-.03,0,z0),Vector3(x0-.03,0,z1),h)
-		plaza.quad(coat,[Vector3(x0-.03,h+k[3]*.31-.06,c.z),Vector3(x0-.03,h+k[3]*.31-.06,c.z),Vector3(x0-.03,h,z1),Vector3(x0-.03,h,z0)],[Vector2(k[3]*.5,0),Vector2(k[3]*.5,0),Vector2(k[3],k[3]*.31),Vector2(0,k[3]*.31)])
-		for y: float in [2.35,h-.12]:
-			town.crate("wg_wood","wg_wood",Vector3(c.x,y,z1+.05),.06,0.,true,Vector2(k[2],.12))
-			town.crate("wg_wood","wg_wood",Vector3(x0-.05,y,c.z),.06,-PI*.5,true,Vector2(k[3],.12))
-		plaza.pole("ot_pipe",Vector3(x0-.10,0,z1+.10),Vector3(x0-.10,h-.1,z1+.10),.045,8)
-		for i in int(k[2]/1.7):      # 길을 보는 쪽의 창. 집마다 몇 칸만 불이 켜져 있다
-			for y: float in [.95,2.75]:
-				if y+1.>h: continue
-				var on := (i*3+n*5+int(y))%5<2
-				glow(["hu_winw","hu_win","hu_bath"][(i+n)%3] if on else ["hu_wing","hu_wind"][(i+n)%2],Vector3(x0+.9+i*1.7,y,z1+.07),Vector3.RIGHT)
-		for i in 2:
-			for y: float in [.95,2.75]:
-				if y+1.<h: glow(["hu_winw","hu_wing","hu_win","hu_bath"][(i+n+int(y))%4],Vector3(x0-.07,y,z1-1.3-i*2.2),Vector3.BACK)
-		town.lamp(Vector3(x0+1.6,2.2,z1+.9),"ffb868",.8,3.6)
-		n += 1
 	# 우산 가게의 서쪽 박공
 	var p: Vector3 = shop.to_global(Vector3(shop.MID,0,0))
 	var back: float = shop.to_global(Vector3(0,0,shop.BACK-.15)).z

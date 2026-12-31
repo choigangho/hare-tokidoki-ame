@@ -145,3 +145,36 @@ func turn(title: String,o: Vector3,rings: Array,n := 14) -> void:
 func card(title: String,u: float,y: float,d: float) -> void:
 	var s: Vector2 = town.extent(title)
 	town.face(title,p(u-s.x*.5,y+s.y,d),right,Vector3.DOWN,s)
+
+# 시멘트 전봇대. 위로 갈수록 가늘고 쇠띠가 감긴다. can 이면 변압기 통을 단다. way 는 전선이 가는 방향(라디안)
+func post(o: Vector3,high: float,way: float,can := false) -> void:
+	turn("vg_pole",o,[[high,.0],[high,.095],[high*.5,.125],[-.4,.150]],10)
+	for y: float in [2.5,high*.55,high-1.6]: turn("cf_iron",o+Vector3.UP*y,[[.035,.12],[.035,.146],[.0,.146],[.0,.12]],10)
+	var x := Basis(Vector3.UP,way).x
+	for y: float in [high-.30,high-.95]: town.crate("hu_post","hu_post",o+Vector3.UP*y,.09,way,true,Vector2(1.5,.09))
+	for i in 7: town.crate("cf_iron","cf_iron",o+Vector3.UP*(2.9+i*.45)+x*(.2 if i%2 else -.2),.022,way,true,Vector2(.18,.022))
+	if can: turn("vg_pole",o+Vector3.UP*(high-2.3)+x*.36,[[.74,.0],[.74,.19],[.70,.21],[.04,.21],[.0,.19],[.0,.0]],12)
+
+# 철길 가의 흰 울타리. ps 는 밑동을 따라가는 점들
+func fence(title: String,ps: Array,high := .92,gap := 2.2) -> void:
+	for i in ps.size()-1:
+		var a: Vector3 = ps[i]
+		var b: Vector3 = ps[i+1]
+		var n := maxi(1,roundi(a.distance_to(b)/gap))
+		for j in n: town.crate(title,title,a.lerp(b,float(j)/n)+Vector3.DOWN*.25,.11,atan2(-(b-a).z,(b-a).x),true,Vector2(.11,high+.25))
+		for y: float in [high*.50,high*.88]:
+			var way := atan2(-(b-a).z,(b-a).x)
+			var x := (b-a).normalized()
+			for f: float in [-1.,1.]: town.face(title,(a if f>0. else b)+Vector3.UP*(y+.05)+Basis(Vector3.UP,way).z*.03*f,x*f,Vector3.DOWN,Vector2(a.distance_to(b),.10))
+			var z := Basis(Vector3.UP,way).z
+			town.face(title,a+Vector3.UP*(y+.05)-z*.03,x,z,Vector2(a.distance_to(b),.06))
+
+# 길턱. 길 쪽(z 가 큰 쪽)으로 옆면이 보인다
+func curb(title: String,ps: Array,high := .16,wide := .18) -> void:
+	for i in ps.size()-1:
+		var a: Vector3 = ps[i]
+		var b: Vector3 = ps[i+1]
+		var x := (b-a).normalized()
+		var z := x.cross(Vector3.UP).normalized()
+		town.face(title,a+Vector3.UP*high,x,Vector3.DOWN,Vector2(a.distance_to(b),high+.12))
+		town.face(title,a+Vector3.UP*high-z*wide,x,z,Vector2(a.distance_to(b),wide))

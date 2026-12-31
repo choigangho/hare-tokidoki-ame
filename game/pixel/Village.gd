@@ -323,6 +323,18 @@ func gear() -> void:
 		for i in range(0,ps.size()-1,8):
 			plot.call(ps[i])
 			stripe(ps.slice(i,i+9),.15,"vg_line")
+	var kit: RefCounted = load("res://pixel/Kit.gd").new()
+	kit.town = town
+	kit.right = Vector3.RIGHT
+	# 시장 앞 큰길 건너: 철길을 따라 길턱과 흰 울타리
+	for line: Array in data.lines:
+		var ps: Array = line.map(func(k: Array) -> Vector3: return Vector3(k[0],k[1],k[2])).filter(func(q: Vector3) -> bool: return q.x>-78. and q.x<-8. and q.z<-11.8-(q.x+76.)*.2)
+		if ps.size()<4: continue
+		if ps[0].x>ps[-1].x: ps.reverse()
+		var back := func(far: float) -> Array: return ps.map(func(q: Vector3) -> Vector3: return q+Vector3(-.24,0,-.97)*far)
+		plot.call(ps[ps.size()/2])
+		kit.curb("pz_curb",back.call(.55))
+		kit.fence("pz_ivory",back.call(1.05))
 	var tops: Array = []
 	for i in data.poles.size():
 		var k: Array = data.poles[i]
@@ -337,11 +349,7 @@ func gear() -> void:
 				break
 		tops.append([p,way])
 		if i==KEPT: continue      # 어귀의 전봇대는 Outer.gd 가 둥글게 세운다
-		town.crate("vg_pole","vg_pole",p+Vector3.DOWN*.4,.26,way,true,Vector2(.26,POLE+.8))
-		for y: float in [POLE-.35,POLE-1.0]:
-			town.crate("hu_post","hu_post",p+Vector3.UP*y,.09,way,true,Vector2(1.5,.09))
-		if i%3==0:
-			town.crate("metal","metal",p+Vector3.UP*(POLE-2.3)+Basis(Vector3.UP,way).x*.34,.42,way,true,Vector2(.42,.72))
+		kit.post(p,POLE,way,i%3==0)
 		if i%2==0:      # 가로등
 			var o := Basis(Vector3.UP,way).x*(1. if i%4==0 else -1.)
 			bar(p+Vector3.UP*4.6,p+Vector3.UP*4.9+o*.8,.05)
