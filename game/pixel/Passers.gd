@@ -432,7 +432,7 @@ func move(f: Folk,dt: float) -> void:
 		elif inside and not warm and k.in.near: ask(k.in) if absf(f.at.y-k.in.global_position.z)<1.1 else null
 	# 비가 오는 바깥으로 나가기 전에 걸으면서 우산을 펴고, 지붕 밑에 든 뒤에 접는다
 	var out := wet and f.at.x<rain_from+.9
-	if wet and f.shade: brolly(f,goal)
+	if wet and f.shade: brolly(f,dt)
 	var want := goal-f.at
 	var far := want.length()
 	var dir := want/maxf(far,.001)
@@ -506,9 +506,10 @@ func move(f: Folk,dt: float) -> void:
 	if not warm: f.y = ground(f)
 
 # 접기는 걸음의 절반에서, 펴기는 걸음의 처음에서 시작해 한 바퀴 반 동안 한다. 그래야 발과 손이 맞는다
-func brolly(f: Folk,goal: Vector2) -> void:
+func brolly(f: Folk,dt: float) -> void:
 	var street_ := f.at.y>-4. and f.at.y<4.
-	var leaving_ := goal.x<f.at.x-.3 or f.vel.x<-.2
+	var ahead: Array = (f if f.lead or not f.mate else f.mate).way.slice(0,2)
+	var leaving_ := ahead.any(func(k: Dictionary) -> bool: return k.p.x<rain_from)      # 가게 앞에 서려는 사람은 펴지 않는다
 	var need := f.at.x<rain_from+(3.9 if leaving_ else -.2) and street_
 	if warm and f.age<1.:
 		f.fold = 0. if need else 23.
@@ -521,6 +522,7 @@ func brolly(f: Folk,goal: Vector2) -> void:
 			f.opening = false
 			f.turn_from = ceilf(f.phase-.5)+.5
 	else:
+		if f.vel.length()<.3: f.turn_from -= dt*.94      # 멈춰 선 채로도 하던 것은 마친다
 		var t := (f.phase-f.turn_from)/1.5
 		if t<0.: return
 		f.fold = 23.*(unfurl(t) if f.opening else minf(t,1.))
