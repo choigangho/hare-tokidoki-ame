@@ -9,7 +9,7 @@ from parts import foot, mortar
 from people import C, S_, keys, bowl, sticks
 from ramen import H, T, char, grime, plank, post
 
-for n, how in (("front", (.42, .80, .72)), ("bay bay_side", (.30, .82, .7)), ("plaster", (.5, .92, .8)), ("soot", (.55, .9, .8)), ("dado", (.4, .9, .85)), ("floor", (.5, .85, .8)), ("tansu", (.34, .92, .85)), ("beam", (.36, .8, .78)), ("frame", (.3, .95, .9)), ("table", (.3, .98, .9)), ("shoji", (.3, .95, .9))):
+for n, how in (("front", (.42, .80, .72)), ("bay bay_side", (.30, .82, .7)), ("plaster", (.5, .92, .8)), ("soot", (.55, .9, .8)), ("dado", (.4, .9, .85)), ("floor", (.5, .85, .8)), ("tansu", (.34, .92, .85)), ("beam", (.36, .8, .78)), ("frame", (.3, .95, .9)), ("table desk", (.3, .98, .9)), ("stick", (.3, .95, .9)), ("pillar", (.36, .85, .82)), ("shoji", (.3, .95, .9))):
     for m in n.split(): HUSH["mu_" + m] = how
 BAY = 113      # 내민 창의 너비(1/32 m). 여섯 칸
 
@@ -57,6 +57,9 @@ def rooms():
     c = Canvas(64, 16, "w2", 3023); plank(c, 0, 0, 64, 16, "w", 2, 8, False); c.save("mu_beam"); c = Canvas(32, 8, "w3", 3024); plank(c, 0, 0, 32, 8, "w", 3, 4, False); c.save("mu_frame")
     c = Canvas(96, 120, "o3", 3028); mortar(c, 0, 0, 96, 120, "o", 3); [c.px(c.d.uniform(0, 95), c.d.uniform(0, 119), c.d.choice(["o3", "o2", "w4", "o4"])) for _ in range(520)]      # 주방 김과 그을음이 지나는 벽. 위로 갈수록 검고 물이 흐른 자국
     c.fade(0, 0, 96, 70, -1, 2.4, .3); c.drips(0, 0, 96, 40, 60); c.drips(0, 40, 96, 26, 50); c.save("mu_soot")
+    c = Canvas(4, 96, "w3", 3035); plank(c, 0, 0, 4, 96, "w", 3, 9); c.save("mu_stick"); c = Canvas(12, 110, "w2", 3036); plank(c, 0, 0, 12, 110, "w", 2, 13); [c.line(x := c.d.uniform(1, 10), y := c.d.uniform(0, 80), x + c.d.uniform(-.4, .4), y + c.d.uniform(14, 40), "w1", None, T) for _ in range(7)]; c.save("mu_pillar")      # 세워 쓰는 나무. 결이 위아래로 곧다
+    c = Canvas(48, 22.4, "w4", 3037); plank(c, 0, 0, 48, 22.4, "w", 4, 7.5, False); c.edge(0, 0, 48, 22.4, "w6", "w2", T * 2)      # 2층 상판. 얼룩 대신 길게 닳은 결
+    [c.shift(c.d.uniform(0, 38), c.d.uniform(1, 21), c.d.uniform(5, 16), T, c.d.choice([1, -1])) for _ in range(36)]; c.save("mu_desk", .5)
     # 서랍 계단의 옆면. 계단마다 이만큼씩 잘라 쓴다. 두 단(반 미터)마다 서랍 한 짝
     c = Canvas(112, 112, "w3", 3025); plank(c, 0, 0, 112, 112, "w", 3, 7, False)
     for i in range(7):

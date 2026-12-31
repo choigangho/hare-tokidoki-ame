@@ -23,8 +23,10 @@ func log_(a: Vector3,b: Vector3,r: float,bend := 0.,n := 7) -> void:      # 휜 
 		var v := float(i+1)/n
 		s.roll_("mu_beam",a.lerp(b,u)+Vector3.UP*bend*sin(u*PI),a.lerp(b,v+.004)+Vector3.UP*bend*sin(v*PI),r,false)
 
-func post(x: float,z: float,y0: float,y1: float,w := .13) -> void:
-	s.block("mu_beam",Vector3(x-w*.5,y0,z-w*.5),Vector3.RIGHT,Vector3.BACK,Vector3(w,y1-y0,w))
+func post(x: float,z: float,y0: float,y1: float,w := .13) -> void:      # 결이 위아래로 선 기둥
+	for k: Array in [[Vector3.RIGHT,Vector3.BACK],[Vector3.FORWARD,Vector3.RIGHT],[Vector3.LEFT,Vector3.FORWARD],[Vector3.BACK,Vector3.LEFT]]:
+		town.face("mu_pillar",Vector3(x,y1,z)+(k[1]-k[0])*w*.5,k[0],Vector3.DOWN,Vector2(w,y1-y0),Vector2(fposmod(x*.7+z*.3+k[0].x*.11,.18),0.))
+	town.face("mu_pillar",Vector3(x-w*.5,y0,z+w*.5),Vector3.RIGHT,Vector3.FORWARD,Vector2(w,w))
 
 func bar_x(x0: float,x1: float,y: float,z: float,h := .14,w := .11,t := "mu_beam") -> void:
 	s.block(t,Vector3(x0,y,z-w*.5),Vector3.RIGHT,Vector3.BACK,Vector3(x1-x0,h,w))
@@ -207,7 +209,7 @@ func plan_a() -> void:
 	s.rail_(Vector3(1.17,UPPER,-4.72),Vector3(1.17,UPPER,-D+.1))
 	s.rail_(Vector3(2.25,F,-1.9),Vector3(2.25,F,-4.68))
 	s.rail_(Vector3(2.25,F,-1.9),Vector3(R-.05,F,-1.9))
-	s.block("mu_table",Vector3(-.74,F+.70,-4.55),Vector3.RIGHT,Vector3.BACK,Vector3(.40,.035,2.85))
+	s.block("mu_desk",Vector3(-.34,F+.70,-4.55),Vector3.BACK,Vector3.LEFT,Vector3(2.85,.035,.40))
 	for z: float in [-1.8,-3.1,-4.4]: s.rod(Vector3(-.70,F+.42,z),Vector3(-.42,F+.70,z),.045,"mu_frame")
 	var i := 0
 	for k: Array in [["mu_clerk_noodle",.7],["mu_painter_broth",.1],["mu_elder_broth",.3],["mu_nurse_noodle",.6]]:
@@ -245,10 +247,10 @@ func lift() -> void:
 	var kept: Dictionary = town.bins
 	town.bins = {}
 	town.stage = node
-	s.block("mu_frame",Vector3(-.36,2.75,-.34),Vector3.RIGHT,Vector3.BACK,Vector3(.72,LIFT.y-2.75,.34))
+	s.block("mu_stick",Vector3(-.36,2.75,-.34),Vector3.RIGHT,Vector3.BACK,Vector3(.72,LIFT.y-2.75,.34))
 	s.hatch(Vector3(0,LIFT.y,-.33),Vector2(.72,.98),.33)
-	s.block("mu_frame",Vector3(-.36,LIFT.y+.98,-.34),Vector3.RIGHT,Vector3.BACK,Vector3(.72,.16,.34))
-	town.face("mu_frame",Vector3(.36,LIFT.y+1.14,-.345),Vector3.LEFT,Vector3.DOWN,Vector2(.72,LIFT.y+1.14-2.75))
+	s.block("mu_stick",Vector3(-.36,LIFT.y+.98,-.34),Vector3.RIGHT,Vector3.BACK,Vector3(.72,.16,.34))
+	town.face("mu_stick",Vector3(.36,LIFT.y+1.14,-.345),Vector3.LEFT,Vector3.DOWN,Vector2(.72,LIFT.y+1.14-2.75))
 	for x: float in [-.34,.34]: s.rod(Vector3(x,LIFT.y+1.1,-.17),Vector3(x,roof_y(LIFT.z)-.1,-.17),.03)
 	town.pack()
 	town.stage = s.up_
@@ -261,11 +263,11 @@ func lift() -> void:
 func goods() -> void:
 	# 올라서면 맞은편: 그릇장과 물
 	s.block("mu_frame",Vector3(1.40,F,-D+.03),Vector3.RIGHT,Vector3.BACK,Vector3(1.45,.86,.40))
-	s.block("mu_table",Vector3(1.38,F+.86,-D+.03),Vector3.RIGHT,Vector3.BACK,Vector3(1.49,.03,.43))
+	s.block("mu_desk",Vector3(1.38,F+.86,-D+.03),Vector3.RIGHT,Vector3.BACK,Vector3(1.49,.03,.43))
 	for i in 4: s.stack(Vector3(1.58+i*.27,F+.89,-D+.24),[5,7,4,6][i])
 	s.ware("jug",Vector3(2.70,F+.89,-D+.24))
 	s.block("mu_frame",Vector3(R-.98,F,-.42),Vector3.RIGHT,Vector3.BACK,Vector3(.90,.74,.34))
-	s.block("mu_table",Vector3(R-1.0,F+.74,-.43),Vector3.RIGHT,Vector3.BACK,Vector3(.94,.03,.37))
+	s.block("mu_desk",Vector3(R-1.0,F+.74,-.43),Vector3.RIGHT,Vector3.BACK,Vector3(.94,.03,.37))
 	s.ware("jug",Vector3(R-.80,F+.77,-.25))
 	for i in 7: s.ware("water",Vector3(R-.56+(i%4)*.085,F+.77,-.30+.09*(i/4)))
 	# 불집의 벽에 건 붓글씨 차림표. 난간 자리에서 마주 보인다
@@ -378,7 +380,7 @@ func clay(node: Node) -> void:
 		if child is MeshInstance3D and child not in town.cast and child not in town.boards and child.material_override is ShaderMaterial and child.name.begins_with("rm_lamp")==false and child.mesh is ArrayMesh:
 			var m := StandardMaterial3D.new()
 			var tone := "c9c2b6"
-			for k: Array in [["mu_floor","b08f68"],["mu_beam","5f4536"],["mu_frame","7a5638"],["mu_plaster","d9ceb8"],["rm_ceil","8d7358"],["mu_table","c79a5e"],["rm_countertop","c79a5e"],["mu_tread","a5835a"],["mu_vinyl","a8433a"],["mu_dado","9a7a58"],["yt_","8f9aa2"]]:
+			for k: Array in [["mu_floor","b08f68"],["mu_beam","5f4536"],["mu_frame","7a5638"],["mu_plaster","d9ceb8"],["rm_ceil","8d7358"],["mu_desk","c79a5e"],["rm_countertop","c79a5e"],["mu_tread","a5835a"],["mu_vinyl","a8433a"],["mu_dado","9a7a58"],["yt_","8f9aa2"]]:
 				if String(child.name).begins_with(k[0]): tone = k[1]
 			m.albedo_color = Color(tone)
 			m.roughness = 1.

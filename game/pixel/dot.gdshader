@@ -80,7 +80,12 @@ void fragment() {
 	if (c.a < .5) discard;
 	c.rgb *= tint;
 	// 얼굴 바로 앞까지 온 사람은 점점이 비켜 준다.
-	if (bumpy > 0. && mine < .5 && smoothstep(.18, .75, length(VERTEX)) < grid4(FRAGCOORD.xy / 2.)) discard;
+	if (bumpy > 0. && mine < .5) {
+		// 세워 둔 그림이라 바로 위에서 내려다보면 납작해 보인다. 가까이서 내려다본 사람도 비켜 준다.
+		vec3 over_ = CAMERA_POSITION_WORLD - NODE_POSITION_WORLD - vec3(0., 1., 0.);
+		float below_ = smoothstep(.62, .85, normalize(over_).y) * (1. - smoothstep(1.2, 1.9, length(over_)));
+		if (smoothstep(.18, .75, length(VERTEX)) * (1. - .9 * below_) < grid4(FRAGCOORD.xy / 2.)) discard;
+	}
 	if (strips > 0.) {
 		// 가까이서는 한 점 안에 날실과 씨실이 엇갈린 것까지 보인다.
 		vec2 y = UV * dots * 3., f = fract(y) * 2. - 1., n = floor(y);

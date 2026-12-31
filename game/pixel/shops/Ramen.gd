@@ -160,7 +160,10 @@ func sheet_(title: String,a: Vector3,b: Vector3,c: Vector3,d: Vector3) -> void:
 	var s: Vector2 = town.extent(title)
 	quad(title,[a,b,c,d].map(func(p: Vector3) -> Array: return [p,n,Vector2((p-a).dot(x)/s.x,1.-absf((p-a).dot(y))/s.y),x]))
 
+var desk_ := "mu_table"      # 상판과 살의 그림. 2층(RamenUp.gd)은 결이 곧은 것으로 바꿔 쓴다
+var stick_ := "mu_frame"
 func rod(a: Vector3,b: Vector3,w := .02,title := "mt_iron") -> void:
+	if title=="mu_frame": title = stick_
 	var y := (b-a).normalized()
 	var x := y.cross(Vector3.BACK if absf(y.z)<.9 else Vector3.UP).normalized()
 	var z := x.cross(y)
@@ -512,8 +515,8 @@ func aisle() -> void:
 func board_(at: Vector3,turned: float,seats: Array,fare: int,w := 1.1,all := true) -> void:
 	var b := Basis(Vector3.UP,turned)
 	var o := func(x: float,y: float,z: float) -> Vector3: return at+b*Vector3(x,y,z)
-	block("mu_table",o.call(-w*.5,.685,-.35),b.x,b.z,Vector3(w,.034,.70))
-	town.face("mu_table",o.call(-w*.5,.72,-.35),b.x,b.z,Vector2(w,.70),Vector2.ZERO,null,Vector2i.ONE,true)
+	block(desk_,o.call(-w*.5,.685,-.35),b.x,b.z,Vector3(w,.034,.70))
+	town.face(desk_,o.call(-w*.5,.72,-.35),b.x,b.z,Vector2(w,.70),Vector2.ZERO,null,Vector2i.ONE,true)
 	for z: float in [-.30,.27]:
 		block("mu_frame",o.call(-w*.5+.05,.62,z),b.x,b.z,Vector3(w-.1,.065,.03))
 	for x: float in [-w*.5+.06,w*.5-.06]:
@@ -598,7 +601,11 @@ func upstairs() -> void:
 	town.bins = {}
 	town.lamp_layers = UP
 	var plan: RefCounted = Up.new(self)
+	desk_ = "mu_desk"
+	stick_ = "mu_stick"
 	plan.build("a")
+	desk_ = "mu_table"
+	stick_ = "mu_frame"
 	town.pack()
 	paint_(up_)
 	if "--clay" in OS.get_cmdline_user_args(): plan.clay(up_)
