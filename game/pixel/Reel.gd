@@ -30,21 +30,19 @@ const CUTS := {
 	"d10":{"row":[-27.,44.],"clock":103.2,"fov":60.,"focus":8.,"depth":18.,"blur":.012,"glow":.5,"wet":true,"norain":true,"inside":true,"glide":true,"peek":17.,"part":1.9,"slice":[[0.00,12.],[16.01,12.],[20.39,2.25],[31.80,2.25]],"crowd":{"seed":7,"n":80,"want":[1,4,9],"long":29.,"eye":Vector3(-12.,1.6,.4),"to":Vector3(0.,1.4,.4)},"take":[[0.00,Vector3(-27.75,5.35,9.6),Vector3(-27.2,4.75,4.2)],[3.62,Vector3(-27.6,5.2,7.2),Vector3(-26.95,4.85,2.)],[6.14,Vector3(-26.98,5.1,4.8),Vector3(-26.5,4.6,-1.)],[7.68,Vector3(-26.7,5.0,2.5),Vector3(-23.,3.4,-2.)],[9.32,Vector3(-24.4,2.9,.6),Vector3(-17.,1.1,-1.4)],[10.96,Vector3(-20.6,1.5,.3),Vector3(-13.4,.95,-2.6)],[13.82,Vector3(-13.6,1.45,.2),Vector3(-5.4,1.25,.6)],[16.45,Vector3(-8.6,2.4,.4),Vector3(.6,1.3,.4)],[20.39,Vector3(-.6,8.8,.4),Vector3(8.6,.4,.4)],[31.80,Vector3(27.,9.4,.4),Vector3(36.6,0.,.4)]]},
 	# 드론 하나로 끊지 않고(2026-12-31 19:30 사용자): 단면 → 라멘집 앞 → 천을 밀고 1층 → 계단 → 2층 → 창밖 → 동상 → 꽃집 → 비 새는 골목 → 거리 → 카메라 가게의 초점유리
 	# fly 는 [때, x, y, z, 보는 쪽(도, 0 은 +x, 90 은 +z), 고개(도)], pace 는 모든 때에 곱하는 수
-	"one":{"pace":.88,"row":[-27.,44.],"high":2.75,"warm":1.9,"clock":76.6,"zoom":[[0.,46.],[22.,46.],[29.,56.],[37.,56.],[39.,50.],[45.,58.],[146.5,58.],[151.,34.]],"fov":46.,"focus":9.,"depth":18.,"blur":.012,"glow":.5,"wet":true,"inside":true,"glide":true,"drone":true,"peek":17.,"part":1.3,"yard":Vector4(3.3,2.9,4.34,6.5),
+	"one":{"pace":.88,"row":[-27.,44.],"high":2.75,"warm":1.9,"clock":76.6,"zoom":[[0.,46.],[22.,46.],[29.,56.],[37.,56.],[39.,50.],[45.,58.],[87.,58.],[91.,40.],[92.5,40.],[95.,58.],[146.5,58.],[151.,34.]],"fov":46.,"focus":9.,"depth":18.,"blur":.012,"glow":.5,"wet":true,"inside":true,"glide":true,"drone":true,"peek":17.,"part":1.3,"aside":[[25.,45.,-36.,-19.,-3.],[27.,34.,-46.,-36.,3.2],[78.,97.,-46.,-34.,3.4],[101.,109.,-20.,-10.,-1.6],[118.,126.,-19.,-9.,3.4],[133.,142.,20.,34.,-1.8]],"yard":Vector4(3.3,2.9,4.34,6.5),
 		"slice":[[0.,.04],[.3,.04],[3.4,2.25],[16.5,2.25],[19.,5.4],[21.,5.4],[27.,12.]],
 		"crowd":{"seed":7,"n":80,"want":[1,4,9],"long":29.,"eye":Vector3(-12.,1.6,.4),"to":Vector3(0.,1.4,.4)},
-		"cast":[{"stand":[-39.2,-1.0,1.75],"act":"snap","clips":[[0.,""]],"as":["student","ym_mess",0,["",-1]],"brolly":0,"um":"4a6670"},{"stand":[-37.2,-1.7,-1.35],"act":"pose","clips":[[0.,""]],"as":["dress","yf_bob",0,["",-1]],"brolly":0,"um":"a8505a"},
+		"cast":[{"stand":[-39.0,-.35,2.2],"act":"snap","clips":[[0.,""]],"as":["student","ym_mess",0,["",-1]],"brolly":0,"um":"4a6670"},{"stand":[-37.6,-1.25,-.95],"act":"pose","clips":[[0.,""]],"as":["dress","yf_bob",0,["",-1]],"brolly":0,"um":"a8505a"},
 			{"stand":[6.4,1.9,1.45],"act":"wave","clips":[[0.,""]],"as":["belly","mm_part",0,["",-1]]},{"stand":[8.0,1.7,-1.6],"act":"wave","clips":[[0.,""]],"as":["skirt","mf_perm",2,["",-1]]},
 			{"stand":[17.0,-1.6,2.6],"act":"snap","clips":[[0.,""]],"as":["tee","ym_glass",1,["",-1]]},{"stand":[17.9,-2.5,-.95],"act":"pose","clips":[[0.,""]],"as":["blouse","yf_long",0,["",-1]]}],
-		"lamps":[[Vector3(-38.0,2.9,-.4),"ffc08a",1.3,3.4],[Vector3(-36.2,2.35,-1.35),"ffb070",2.0,3.4],[Vector3(-35.2,3.2,-4.6),"ff9c50",1.6,3.6],[Vector3(-39.6,3.0,-4.2),"7fa6ea",1.6,4.2],[Vector3(-13.4,2.9,-6.6),"9fbcf0",2.6,6.5]],
+		"dim":.3,"lamps":[[Vector3(-38.0,2.9,-.4),"ffc08a",1.3,3.4],[Vector3(-36.2,2.35,-1.35),"ffb070",2.0,3.4],[Vector3(-35.2,3.2,-4.6),"ff9c50",1.6,3.6],[Vector3(-39.6,3.0,-4.2),"7fa6ea",1.6,4.2],[Vector3(-13.4,2.9,-6.6),"9fbcf0",2.6,6.5]],
 		"fly":[[0.,22.,10.,0.4,180,-45],[3.,17.5,9.5,0.4,180,-44],[14.5,-13.,9.3,0.2,180,-42],[17.,-18.5,9.2,-1.2,150,-42],[19.5,-23.5,8.8,-2.4,105,-40],[22.,-29.,8.8,-2.2,55,-32],[24.5,-36.,8.,-0.4,14,-20],[27.5,-43.2,4.4,1.3,1,-4],
-			[30.,-44.,2.,1.5,0,3],[33.,-39.,1.7,1.3,0,3],[35.5,-32.6,1.6,-0.6,18,4],[38.,-28.7,1.45,-2.4,76,6],[41.,-27.7,1.5,-2.35,83,6],[43.5,-26.95,1.6,0.4,90,2],[45.5,-26.88,1.6,3.3,90,0],[47.,-26.85,1.6,4.7,76,-4],
-			[49.5,-25.95,1.5,4.68,48,-6],[52.5,-25.65,1.5,4.65,46,-6],[55.,-26.45,1.52,5.9,8,-6],[57.5,-26.5,1.5,6.6,-40,-4],[59.8,-27.3,1.66,6.9,20,-4],[61.3,-27.6,1.67,6.3,85,-3],[63.,-28.4,1.65,5.2,130,0],[64.5,-29.1,1.65,4.95,112,8],
-			[65.3,-29.42,1.85,5.35,92,15],[68.,-29.46,4.3,8.1,88,8],[68.9,-29.35,5.,8.9,60,-5],[70.,-28.9,5.2,9.35,0,-10],[72.5,-28.,5.3,9.3,-45,-12],[75.,-27.6,5.2,7.2,-82,-8],[77.3,-26.98,5.1,4.9,-82,-10],[79.,-26.9,5.,2.6,-112,-15],
-			[80.8,-28.5,3.9,0.9,-165,-10],[83.5,-33.,2.6,0.9,-150,-4],[85.8,-36.6,2.3,1.6,-90,-3],[88.,-40.2,1.9,1.2,-38,-2],[90.5,-41.2,1.75,-0.3,-20,0],[93.,-40.9,1.75,-0.2,-14,0],[95.5,-38.2,2.3,1.2,-4,0],[98.5,-31.,2.3,0.6,0,-2],
+			[30.,-44.,2.9,1.4,0,1],[33.,-39.,2.6,1.2,0,1],[35.5,-32.6,1.9,-0.6,18,3],[38.,-28.7,1.45,-2.4,76,6],[41.,-27.7,1.5,-2.35,83,6],[43.3,-26.95,1.6,1.,90,2],[45.1,-26.88,1.6,3.2,90,0],[46.2,-26.87,1.6,3.8,90,0],[47.5,-26.86,1.6,4.4,88,-1],[48.4,-26.7,1.6,4.7,72,-4],[50.2,-25.95,1.5,4.68,48,-6],[52.5,-25.65,1.5,4.65,46,-6],[55.,-26.45,1.52,5.9,8,-6],[57.5,-26.5,1.5,6.6,-40,-4],[59.6,-27.3,1.86,6.9,26,-8],[61.5,-27.6,1.9,6.3,80,-6],[63.3,-28.4,1.95,5.1,126,-2],[64.6,-29.1,1.85,4.95,112,6],[65.4,-29.42,1.95,5.35,94,14],[68.,-29.46,4.3,8.1,88,8],[69.2,-29.35,5.05,8.95,62,-4],[71.,-28.85,5.2,9.35,18,-9],[73.,-28.1,5.3,9.3,-32,-11],[75.3,-27.6,5.2,7.2,-82,-8],[77.3,-26.98,5.1,4.9,-82,-10],[79.,-26.9,5.,2.6,-112,-15],
+			[80.8,-28.5,3.9,0.9,-165,-10],[83.5,-33.,2.6,0.9,-150,-4],[85.8,-37.2,2.4,1.3,-95,-4],[87.8,-40.2,2.,.3,-48,-2],[89.8,-39.7,1.75,-2.2,-6,2],[92.,-39.3,1.75,-2.75,-2,3],[94.,-40.4,1.8,-1.9,2,0],[95.8,-40.2,2.3,.4,2,-3],[98.5,-31.,2.3,0.6,0,-2],
 			[102.3,-20.5,2.2,0.4,12,-3],[104.3,-16.6,1.8,1.,50,-4],[106.,-14.85,1.6,2.3,86,-4],[108.,-14.9,1.6,4.6,86,-3],[110.,-14.92,1.6,6.5,55,-5],[112.5,-14.92,1.6,7.4,15,-6],[115.,-14.95,1.6,8.,-40,-3],[117.,-14.95,1.6,7.2,-76,0],
-			[119.5,-14.9,1.6,4.4,-86,0],[121.5,-14.7,1.4,1.6,-75,-4],[123.5,-13.6,1.1,-0.6,-68,-4],[125.3,-12.2,1.3,-0.7,-30,-2],[127.5,-8.,2.2,0.2,0,-3],[135.5,27.,2.2,0.6,4,-3],[137.6,32.,1.8,1.4,50,-3],[139.2,33.5,1.6,2.5,88,-4],
-			[141.,33.4,1.6,4.6,68,-16],[142.8,33.35,0.97,6.1,38,-8],[144.6,33.75,0.74,6.7,-10,-3],[146.6,34.05,0.74,6.7,-62,6],[151.,34.2,0.86,6.3,-68,8]]},
+			[119.5,-14.9,1.6,4.4,-86,0],[121.5,-14.7,1.4,1.6,-75,-4],[123.5,-13.6,1.1,-0.6,-68,-4],[125.3,-12.2,1.3,-0.7,-30,-2],[127.5,-8.,2.2,0.2,0,-3],[135.5,21.80,2.2,0.6,4,-3],[137.6,26.80,1.8,1.4,50,-3],[139.2,28.30,1.6,2.5,88,-4],
+			[141.,28.20,1.6,4.6,68,-16],[142.8,28.15,0.97,6.1,38,-8],[144.6,28.55,0.74,6.7,-10,-3],[146.6,28.85,0.74,6.7,-62,6],[151.,29.00,0.86,6.3,-68,8]]},
 	# 단면: 2층과 지붕을 걷어 1층 가게들을 한눈에
 	"cutaway":{"row":[-16.,44.],"clock":76.6,"fov":46.,"focus":13.,"depth":20.,"blur":.008,"glow":.5,"wet":true,"norain":true,"glide":true,"peek":19.,"slice":[[0.,.04],[.5,.04],[4.0,2.25],[16.,2.25]],"crowd":{"seed":6,"n":80,"want":[1,6,14],"long":16.,"eye":Vector3(-2.,1.6,.4),"to":Vector3(8.,1.4,.4)},"take":[[0.,Vector3(-19.,10.6,.4),Vector3(-9.,0.,.4)],[4.,Vector3(-15.5,9.6,.4),Vector3(-5.8,0.,.4)],[16.,Vector3(17.,9.2,.4),Vector3(26.6,0.,.4)]]},
 	# 단면을 훑다가 지붕이 닫히는 사이로 내려와 사람 눈높이의 거리가 된다
@@ -282,6 +280,7 @@ const GLOWS := [[Vector3(-27.,3.6,.5),"ffc890",2.6,9.],[Vector3(-28.6,1.6,3.0),"
 const ALLEY := Vector4(-15.9,-10.2,-3.3,2.9)      # 시장 안 왼쪽 골목: 비가 새어 드는 자리(wet.gdshader 의 leak)
 const SPOUTS := [[-15.35,-9.,-3.,.75],[-11.55,-9.,-3.,1.],[-10.75,-9.,-3.,.35],[-14.7,-9.,-3.,.25]]      # 그 골목의 처마에서 넘치는 물
 var squall: Node3D
+var pouring := 1.      # 단면에서 지붕이 닫히는 동안 비가 옅게 시작한다
 func pour(town: Control,cut: Dictionary) -> void:
 	for node: Node in town.stage.get_children():
 		if node is MultiMeshInstance3D and node.material_override in town.threads and node.material_override.get_shader_parameter("kind")!=0: node.hide()
@@ -294,8 +293,8 @@ func pour(town: Control,cut: Dictionary) -> void:
 		squall = load("res://pixel/Squall.gd").new()
 		town.stage.add_child(squall)
 		for v: SubViewport in [town.world,town.below]: v.render_target_update_mode = SubViewport.UPDATE_DISABLED
-		squall.survey(Rect2(-62,-18,122,36),[[Rect2(-29.4,-3.4,86.,7.7),7.],[Rect2(-30.1,4.1,6.9,9.),7.2]])      # 상점가의 유리 지붕과 라멘집 지붕(2층 방 안에 비가 들지 않게)
-	squall.pour({"lamps":GLOWS+cut.get("lamps",[]),"focus":cut.focus,"blur":cut.blur,"gain":cut.get("rain",1.),"wind":cut.get("wind",Vector4(.25,.97,3.4,.8)),"spouts":SPOUTS,"gap":[ALLEY.x,ALLEY.y,-9.,-3.]} if not cut.get("dry",false) else {"lamps":GLOWS+cut.get("lamps",[]),"focus":cut.focus,"blur":cut.blur,"wind":cut.get("wind",Vector4(.25,.97,3.4,.8)),"spouts":SPOUTS})
+		squall.survey(Rect2(-62,-18,122,36),[[Rect2(-29.4,-3.4,86.,7.7),7.],[Rect2(-30.1,4.1,6.9,9.),7.2],[Rect2(-16.7,4.1,5.2,7.6),6.],[Rect2(27.1,4.1,4.2,7.6),6.]])      # 상점가의 유리 지붕과 라멘집 지붕(2층 방 안에 비가 들지 않게)
+	squall.pour({"lamps":GLOWS+cut.get("lamps",[]).map(func(k: Array) -> Array: return [k[0],k[1],k[2]*cut.get("dim",1.),k[3]]),"focus":cut.focus,"blur":cut.blur,"gain":cut.get("rain",1.),"wind":cut.get("wind",Vector4(.25,.97,3.4,.8)),"spouts":SPOUTS,"gap":[ALLEY.x,ALLEY.y,-9.,-3.]} if not cut.get("dry",false) else {"lamps":GLOWS+cut.get("lamps",[]),"focus":cut.focus,"blur":cut.blur,"wind":cut.get("wind",Vector4(.25,.97,3.4,.8)),"spouts":SPOUTS})
 
 # 비가 개며 해가 드는 정도(0 비, 1 노을). 하늘, 해, 안개, 빗줄기가 한 컷 안에서 함께 바뀐다
 func brighten(town: Control,u: float) -> void:
@@ -308,7 +307,7 @@ func brighten(town: Control,u: float) -> void:
 	town.mood.volumetric_fog_albedo = Color("b9c6da").lerp(Color("e6d6cc"),u)
 	town.mood.volumetric_fog_emission = Color("0b0f18").lerp(Color("15131a"),u)
 	if squall: for node: Node in squall.get_children():
-		if node is MultiMeshInstance3D: node.multimesh.visible_instance_count = roundi(node.multimesh.instance_count*clampf(1.-u*1.25,0.,1.))
+		if node is MultiMeshInstance3D: node.multimesh.visible_instance_count = roundi(node.multimesh.instance_count*clampf(1.-u*1.25,0.,1.)*pouring)
 
 func fall(town: Control,t: float) -> void:
 	if town.gloomy: brighten(town,smoothstep(now_.dawn[0],now_.dawn[1],t) if now_.has("dawn") else 0.)
@@ -502,8 +501,10 @@ func slice_(town: Control,cut: Dictionary,t: float) -> void:
 	RenderingServer.global_shader_parameter_set("px_slice",Vector4(h,.02+.34*moving,.16+1.1*moving,.15*smoothstep(11.5,8.,h)))
 	town.tip_up = .55*smoothstep(11.5,8.,h)
 	if cut.has("yard"): RenderingServer.global_shader_parameter_set("px_yard",cut.yard+Vector4(0.,1.,0.,1.)*9.*smoothstep(5.4,12.,h))      # 다시 닫힐 때는 거리 쪽도 함께 올라온다
-	if squall: squall.visible = h>11.
-	if cut.has("drone"): for shop in town.shops: for node in shop.cloths: if "guest" in node: node.guest = town.eye.position if town.eye.position.y<2.5 else Vector3(0,50,0)      # 손 없이 천만 밀린다
+	pouring = smoothstep(8.5,12.,h)
+	if squall: squall.visible = h>8.5
+	if cut.has("drone"): town.eye.near = 1.6 if town.eye.position.y>3.6 and town.eye.position.x<-33. else .06      # 전깃줄이 렌즈 바로 앞을 스치지 않게
+	if cut.has("drone"): for shop in town.shops: for node in shop.cloths: if "guest" in node: node.guest = town.eye.position-town.eye.basis.z*.28 if town.eye.position.y<2.5 else Vector3(0,50,0)      # 손 없이 천만 밀린다
 	for node: Node3D in hung_: node.visible = h>7.
 	for l: OmniLight3D in bulbs_: l.light_energy = 1.7*smoothstep(11.5,8.,h)
 
@@ -516,6 +517,9 @@ func flown(cut: Dictionary) -> Dictionary:      # fly 를 take 로 풀고 때를
 		var b := deg_to_rad(k[5])
 		return [k[0]*cut.pace,at,at+4.*Vector3(cos(a)*cos(b),sin(b),sin(a)*cos(b))])
 	for title: String in ["slice","zoom"]: for k: Array in out[title]: k[0] *= cut.pace
+	for k: Array in out.get("aside",[]):
+		k[0] *= cut.pace
+		k[1] *= cut.pace
 	return out
 
 func play(town: Control,args: PackedStringArray) -> void:
@@ -575,6 +579,8 @@ func play(town: Control,args: PackedStringArray) -> void:
 			aim(town,cut,maxf(i,0)/RATE)
 			walk(town,i/RATE)
 			if cut.has("part") and town.eye.position.y<3. and absf(town.eye.position.z)<3.3: part(town,cut.part)
+			for go: Array in cut.get("aside",[]): if town.passers and i/RATE>go[0] and i/RATE<go[1]:      # 볼 것 앞을 가리는 행인은 그동안 길의 한쪽으로 걷는다 [부터, 까지, x, x, z]
+				for f in town.passers.folk: if f.at.x>go[2] and f.at.x<go[3] and absf(f.at.y)<4. and not guests.any(func(g: Array) -> bool: return g[0]==f): f.at.y = move_toward(f.at.y,go[4],1.1/RATE)
 			if cut.has("slice"): slice_(town,cut,maxf(i,0)/RATE)
 			fall(town,i/RATE)
 			var draw := i>=first-(8 if first==last else 5) and (i<first or (i-first)%hop==0)
