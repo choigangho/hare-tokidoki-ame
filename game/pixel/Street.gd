@@ -214,7 +214,10 @@ func picture(title: String) -> Image:
 func raw(title: String) -> Image:
 	var hand := "res://pixel/hand/%s.png"%title
 	var path := hand if FileAccess.file_exists(hand) else "res://pixel/art/%s.png"%title
-	return Image.load_from_file(ProjectSettings.globalize_path(path)) if FileAccess.file_exists(path) else null
+	var im: Image = Image.load_from_file(ProjectSettings.globalize_path(path)) if FileAccess.file_exists(path) else null
+	var less: int = shrink.get(title.trim_prefix("p_").trim_suffix(".norm"),1) if title.begins_with("p_") else 1
+	if im and less>1: im.resize(im.get_width()/less,im.get_height()/less,Image.INTERPOLATE_NEAREST)
+	return im
 
 func skin(title: String,shader := "dot") -> ShaderMaterial:
 	if title in skins:
@@ -778,18 +781,24 @@ func unseen(node: MeshInstance3D) -> bool:
 		return false
 	return not node.is_visible_in_tree() or eye.to_local(node.global_position).z>(2. if node.material_override else 1.2)
 
+# 영상: 컷의 카메라 길을 먼저 훑어, 한 번이라도 보일 가게 안 사람을 첫 장 전에 모두 올리고 끝까지 내리지 않는다(Reel.gd 의 muster).
+# 값은 그 동작의 그림을 몇 분의 1 로 줄여 들지(멀리서만 보이면 작게 들어 램을 아낀다)
+var keep := {}
+var shrink := {}
+
 # 보는 자리에 맞춰 여러 방향으로 그려 둔 그림 가운데 하나를 고르고, 동작을 한 칸씩 넘긴다.
 func pose(node: MeshInstance3D,now: float) -> void:
 	var inside := node.get_parent()!=street
 	var off := inside and filming and unseen(node)
-	if inside and node.material_override and (off or node.global_position.distance_to(eye.position)>(peek+4.5 if filming else 27.)):
+	if keep: off = inside and not keep.has(node)
+	if inside and node.material_override and (off or not keep and node.global_position.distance_to(eye.position)>(peek+4.5 if filming else 27.)):
 		# 멀어진 가게 안 사람은 그림을 내려놓는다. 다가가면 다시 불러온다
 		node.material_override = null
 		node.mesh = null
 		skins.erase("p_"+node.get_meta("worn"))
 		node.set_meta("worn","")
 	if node.get_meta("worn","")!=node.get_meta("clip"):
-		if off or inside and node.global_position.distance_to(eye.position)>(peek if filming else 22.):
+		if off or not keep and inside and node.global_position.distance_to(eye.position)>(peek if filming else 22.):
 			return
 		if ready_(node.get_meta("clip")):
 			dress(node,node.get_meta("clip"))
@@ -962,7 +971,7 @@ func rest() -> void:
 			host = shop
 	for shop in shops:
 		var off: bool = host!=null and shop!=host and (shop.basis.z.dot(host.basis.z)>0. or absf(shop.position.x-host.position.x)>9.)
-		if longer and shop.global_position.distance_to(eye.position)>(24. if filming else 45.): off = true      # 먼 가게는 앞면만 그린다
+		if longer and not keep and shop.global_position.distance_to(eye.position)>(24. if filming else 45.): off = true      # 먼 가게는 앞면만 그린다
 		if not off and not shop.get_meta("rests",false):
 			continue
 		shop.set_meta("rests",off)

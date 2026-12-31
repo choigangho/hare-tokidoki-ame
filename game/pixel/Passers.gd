@@ -691,7 +691,7 @@ func tick(delta: float) -> void:
 
 func step(dt: float) -> void:
 	next_in -= dt
-	if folk.size()<many and next_in<=0.:
+	if folk.size()<many and next_in<=0. and (warm or town.keep.is_empty()):      # 찍는 동안에는 새로 생기지 않는다
 		next_in = .25 if warm else .8
 		enter()
 	for f in folk: if not f.puppet: move(f,dt)
@@ -836,6 +836,12 @@ func ask(shop: Node3D) -> bool:      # 문을 열어 달라고 한다. 다 열�
 	doors[shop] = 1.3
 	return shop.gap>.75
 
+# 찍고 있는 카메라에 들어오는 자리인가
+func watched(at: Vector2) -> bool:
+	if town.keep.is_empty(): return false
+	var p := Vector3(at.x,1.,at.y)
+	return p.distance_to(town.eye.position)<50. and town.eye.to_local(p).z<0. and (town.eye.is_position_in_frustum(p) or p.distance_to(town.eye.position)<3.)
+
 # 동작을 시작한다. 남은 손이 있어야 하는 것은 없으면 하지 않는다
 func perform(f: Folk,list: Array) -> void:
 	f.acts = list.duplicate()
@@ -845,6 +851,9 @@ func free_hand(f: Folk) -> int: return 0 if f.held[0]<0 and f.gear[0]=="" else 1
 
 func move(f: Folk,dt: float) -> void:
 	f.age += dt
+	if f.leaving and not warm and watched(f.at):      # 영상에서는 보이는 앞에서 지워지지 않는다: 가던 걸음으로 화면을 벗어난 뒤에 사라진다
+		f.at += f.vel*dt
+		return
 	f.gone = move_toward(f.gone,1. if f.leaving else 0.,dt/.6)
 	if f.leaving: return
 	if f.act!="":

@@ -1,6 +1,6 @@
 """Reel.gd 가 찍은 한 컷의 장을 마무리해 거의 손실 없는 영상 하나로 묶는다(장을 옮기지 않게). 컷마다 따로, 찍은 컴퓨터에서.
     python3 tools/pixel/cut.py 장폴더 e01 나올폴더        → 나올폴더/e01.mp4
-다 모이면 잇는다. 소리는 score_edit.py 가 만든 것.
+다 모이면 잇는다. 소리는 score_cut.py 가 만든 것.
     python3 tools/pixel/cut.py --join 나올폴더 edit.wav 완성.mp4"""
 import os, re, shutil, subprocess, sys
 from multiprocessing import Pool
@@ -10,7 +10,7 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).parent))
 from reel import finish
 
-from score_edit import LIST      # 컷의 차례와 길이는 소리와 같은 표를 읽는다
+from score_cut import LIST      # 컷의 차례와 길이는 소리와 같은 표를 읽는다
 FIRST = {c: round(a * 30) for c, a, _ in LIST}; LONG = {c: round(n * 30) for c, _, n in LIST}      # 30장/초
 
 

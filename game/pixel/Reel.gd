@@ -46,17 +46,17 @@ const CUTS := {
 	# 교차 편집판(2026-12-31 20:04 사용자): 드론을 뼈대로 두고 소리와 움직임이 이어지는 자리에서만 넘긴다. like 는 바탕이 되는 컷, 행인은 카메라를 피해 밀지 않고 free 자리만 처음에 비운다
 	"e01":{"like":"one","crowd":{"seed":9,"n":120,"want":[2,9,16],"long":8.,"eye":Vector3(2.,1.6,.4),"to":Vector3(-8.,1.4,.4)},"slice":[[0.,2.25],[9.2,2.25],[11.2,5.4],[12.4,5.4],[16.,12.]],"fly":[[0.,4.,8.8,.4,180,-46],[8.5,-15.,9.3,.2,180,-42],[10.3,-20.,9.2,-1.4,146,-42],[12.,-25.,8.9,-2.4,104,-40],[13.6,-31.,10.4,-1.8,52,-38],[15.4,-37.4,8.4,-.4,12,-22],[17.2,-43.,4.3,1.3,1,-4],[19.2,-44.,2.9,1.4,0,1]],"zoom":[[0.,46.],[13.,46.],[18.,56.]]},
 	"e02":{"like":"d03","fov":28.,"focus":2.4,"take":[[0.,Vector3(-37.9,1.95,-1.7),Vector3(-36.3,1.9,.45)],[7.,Vector3(-32.9,1.95,-1.6),Vector3(-31.3,1.9,.45)]]},
-	"e03":{"like":"one","free":Rect2(-34.,-3.2,10.,6.9),"slice":[[0.,12.],[1.,12.]],"fly":[[0.,-39.5,2.5,1.1,0,1],[2.6,-32.8,1.95,-.6,20,3],[4.8,-28.7,1.5,-2.4,76,6],[7.,-27.9,1.5,-2.3,83,6]],"zoom":[[0.,56.],[4.,50.]]},
+	"e03":{"like":"one","aisle":[[-42.,-30.,-.7,1.6]],"free":Rect2(-34.,-3.2,10.,6.9),"slice":[[0.,12.],[1.,12.]],"fly":[[0.,-39.5,2.5,1.1,0,1],[2.6,-32.8,1.95,-.6,20,3],[4.8,-28.7,1.5,-2.4,76,6],[7.,-27.9,1.5,-2.3,83,6]],"zoom":[[0.,56.],[4.,50.]]},
 	"e04":{"like":"one","free":Rect2(-30.,-3.2,8.,6.9),"slice":[[0.,12.],[1.,12.]],"fly":[[0.,-25.3,1.52,2.9,66,-3],[3.,-24.95,1.52,2.95,72,-3]],"zoom":[[0.,40.],[3.,36.]]},
-	"e05":{"like":"one","free":Rect2(-30.,.2,6.5,3.6),"slice":[[0.,12.],[1.,12.]],"fly":[[0.,-26.95,1.6,2.1,90,1],[1.3,-26.88,1.6,3.3,90,0],[2.4,-26.87,1.6,3.9,90,0],[3.6,-26.86,1.6,4.45,86,-1],[4.6,-26.6,1.58,4.72,68,-4],[6.4,-25.8,1.5,4.68,47,-6],[8.2,-25.6,1.55,4.85,50,-6],[9.4,-25.25,1.75,5.4,60,-9],[10.5,-25.05,2.4,6.1,84,-20],[11.6,-24.85,3.3,6.9,136,-40],[12.8,-24.7,4.6,7.3,170,-25],[14.2,-24.8,5.2,7.35,182,-13],[16.,-25.05,5.25,7.3,186,-12]],"zoom":[[0.,58.],[1.,58.]]},
+	"e05":{"like":"one","aisle":[[-30.,-24.,1.4,3.3]],"free":Rect2(-30.,.2,6.5,3.6),"slice":[[0.,12.],[1.,12.]],"fly":[[0.,-26.95,1.6,2.1,90,1],[1.3,-26.88,1.6,3.3,90,0],[2.4,-26.87,1.6,3.9,90,0],[3.6,-26.86,1.6,4.45,86,-1],[4.6,-26.6,1.58,4.72,68,-4],[6.4,-25.8,1.5,4.68,47,-6],[8.2,-25.6,1.55,4.85,50,-6],[9.4,-25.25,1.75,5.4,60,-9],[10.5,-25.05,2.4,6.1,84,-20],[11.6,-24.85,3.3,6.9,136,-40],[12.8,-24.7,4.6,7.3,170,-25],[14.2,-24.8,5.2,7.35,182,-13],[16.,-25.05,5.25,7.3,186,-12]],"zoom":[[0.,58.],[1.,58.]]},
 	"e06":{"like":"one","slice":[[0.,12.],[1.,12.]],"fly":[[0.,-27.3,5.15,6.9,-80,-6],[1.8,-26.95,5.1,4.9,-86,-8],[3.2,-26.75,4.9,2.6,-96,-12]],"zoom":[[0.,58.],[1.,58.]]},
 	"e07":{"like":"one","free":Rect2(-46.,-3.6,14.,7.5),"focus":2.,"depth":1.4,"blur":.05,"slice":[[0.,12.],[1.,12.]],"fly":[[0.,-37.4,1.7,-1.9,-54,10],[4.,-36.75,1.98,-2.0,-74,3]],"zoom":[[0.,30.],[4.,21.]]},
 	"e08":{"like":"one","free":Rect2(-46.,-3.6,14.,7.5),"slice":[[0.,12.],[1.,12.]],"fly":[[0.,-40.7,1.75,-1.9,2,-1],[4.,-41.3,1.85,-.9,-6,-1]],"zoom":[[0.,44.],[4.,48.]]},
 	"e09":{"like":"one","slice":[[0.,12.],[1.,12.]],"fly":[[0.,28.15,1.0,6.05,40,-6],[2.5,28.4,.8,6.6,14,-4],[5.5,28.6,.76,6.7,-14,-2]],"zoom":[[0.,52.],[5.,46.]]},
-	"e10":{"like":"one","free":Rect2(-20.,-1.,11.,5.),"slice":[[0.,12.],[1.,12.]],"fly":[[0.,-14.3,.95,2.7,42,-6],[1.8,-14.75,1.35,2.6,76,-4],[3.6,-14.9,1.6,4.6,84,-3],[5.4,-14.92,1.6,6.2,56,-5],[7.,-14.92,1.6,6.9,30,-6]],"zoom":[[0.,44.],[2.,58.]]},
-	"e11":{"like":"one","slice":[[0.,12.],[1.,12.]],"fly":[[0.,3.2,1.45,.2,24,0],[4.5,4.6,1.45,.3,20,0]],"zoom":[[0.,44.],[4.,42.]]},
+	"e10":{"like":"one","aisle":[[-18.,-11.5,1.4,3.3]],"free":Rect2(-20.,-1.,11.,5.),"slice":[[0.,12.],[1.,12.]],"fly":[[0.,-14.3,.95,2.7,42,-6],[1.8,-14.75,1.35,2.6,76,-4],[3.6,-14.9,1.6,4.6,84,-3],[5.4,-14.92,1.6,6.2,56,-5],[7.,-14.92,1.6,6.9,30,-6]],"zoom":[[0.,44.],[2.,58.]]},
+	"e11":{"like":"one","aisle":[[2.,7.5,-.5,1.4]],"slice":[[0.,12.],[1.,12.]],"fly":[[0.,3.2,1.45,.2,24,0],[4.5,4.6,1.45,.3,20,0]],"zoom":[[0.,44.],[4.,42.]]},
 	"e12":{"like":"one","focus":2.,"depth":2.,"slice":[[0.,12.],[1.,12.]],"fly":[[0.,28.85,.78,6.6,-64,6],[4.,29.0,.86,6.2,-68,8]],"zoom":[[0.,46.],[4.,24.]]},
-	"e13":{"like":"one","free":Rect2(12.,-2.,12.,4.),"slice":[[0.,12.],[1.4,12.],[4.8,2.25],[8.6,2.25]],"fly":[[0.,25.,1.9,.4,180,0],[2.,21.5,3.6,.4,180,-10],[4.8,14.,8.,.4,180,-38],[8.6,4.,8.8,.4,180,-46]],"zoom":[[0.,56.],[5.,46.]]},
+	"e13":{"like":"one","aisle":[[11.,26.,-.5,1.3]],"free":Rect2(12.,-2.,12.,4.),"slice":[[0.,12.],[1.4,12.],[4.8,2.25],[8.6,2.25]],"fly":[[0.,25.,1.9,.4,180,0],[2.,21.5,3.6,.4,180,-10],[4.8,14.,8.,.4,180,-38],[8.6,4.,8.8,.4,180,-46]],"zoom":[[0.,56.],[5.,46.]]},
 	# 단면: 2층과 지붕을 걷어 1층 가게들을 한눈에
 	"cutaway":{"row":[-16.,44.],"clock":76.6,"fov":46.,"focus":13.,"depth":20.,"blur":.008,"glow":.5,"wet":true,"norain":true,"glide":true,"peek":19.,"slice":[[0.,.04],[.5,.04],[4.0,2.25],[16.,2.25]],"crowd":{"seed":6,"n":80,"want":[1,6,14],"long":16.,"eye":Vector3(-2.,1.6,.4),"to":Vector3(8.,1.4,.4)},"take":[[0.,Vector3(-19.,10.6,.4),Vector3(-9.,0.,.4)],[4.,Vector3(-15.5,9.6,.4),Vector3(-5.8,0.,.4)],[16.,Vector3(17.,9.2,.4),Vector3(26.6,0.,.4)]]},
 	# 단면을 훑다가 지붕이 닫히는 사이로 내려와 사람 눈높이의 거리가 된다
@@ -105,6 +105,62 @@ const CUTS := {
 	"book":{"clock":30.,"fov":52.,"focus":5.,"depth":3.,"blur":.06,"take":[[0.,Vector3(13.9,1.6,-4.4),Vector3(14.4,1.4,-7.6)],[3.,Vector3(13.9,1.6,-5.),Vector3(14.5,1.3,-7.6)]]},
 	"sunset":{"clock":47.,"fov":40.,"focus":10.,"depth":8.,"blur":.07,"take":[[0.,Vector3(-14.,.7,.8),Vector3(-34.,2.7,.6)],[5.,Vector3(-15.,.9,.8),Vector3(-34.,2.9,.6)]]},
 	"after":{"clock":49.6,"fov":34.,"focus":9.,"depth":7.,"blur":.09,"take":[[0.,Vector3(-44.,.42,.7),Vector3(-30.,2.15,.45)],[4.,Vector3(-42.6,.46,.7),Vector3(-29.,2.1,.45)]]}}
+
+# 편집판의 컷은 edit.json 에 적는다. 소리(tools/pixel/score_cut.py)와 잇기(tools/pixel/cut.py)도 같은 표를 읽는다
+static func table() -> Dictionary:
+	var out := CUTS.duplicate()
+	if FileAccess.file_exists("res://pixel/edit.json"): out.merge(JSON.parse_string(FileAccess.get_file_as_string("res://pixel/edit.json")).cuts,true)
+	return out
+
+# 매듭 [때, 값] 을 되튀지 않게 부드럽게 잇는다. 카메라의 빠르기(ramp)와 세상의 빠르기(time)에 쓴다
+static func ease_(k: Array,t: float) -> float:
+	if t<=k[0][0]: return k[0][1]
+	if t>=k[-1][0]: return k[-1][1]
+	var i := 0
+	while t>k[i+1][0]: i += 1
+	var s := func(j: int) -> float: return (k[j+1][1]-k[j][1])/(k[j+1][0]-k[j][0]) if j>=0 and j<k.size()-1 else 0.
+	var m := func(j: int) -> float:
+		if j==0: return s.call(0)
+		if j==k.size()-1: return s.call(j-1)
+		var a: float = s.call(j-1)
+		var b: float = s.call(j)
+		return 2.*a*b/(a+b) if a*b>0. else 0.
+	var h: float = k[i+1][0]-k[i][0]
+	var u: float = (t-k[i][0])/h
+	return k[i][1]*(1.+2.*u)*(1.-u)*(1.-u)+h*m.call(i)*u*(1.-u)*(1.-u)+k[i+1][1]*u*u*(3.-2.*u)+h*m.call(i+1)*u*u*(u-1.)
+
+# 카메라 길을 미리 훑어 보일 사람을 모두 올려 둔다. 멀리서만 보이는 사람은 작은 그림으로
+func muster(town: Control,cut: Dictionary,first: int,last: int) -> void:
+	var near_ := {}
+	var high_: float = town.get_viewport().get_visible_rect().size.y
+	for i in range(first,last+4,4):
+		aim(town,cut,maxf(ease_(cut.ramp,i/RATE) if cut.has("ramp") else i/RATE,0.))
+		town.eye.force_update_transform()
+		for node: MeshInstance3D in town.cast:
+			if node.get_parent()==town.street or cut.has("shop") and not town.shop_of(cut.shop).is_ancestor_of(node): continue
+			var at := node.global_position+Vector3(0,.9,0)
+			var d: float = at.distance_to(town.eye.position)
+			if d>60. or town.eye.to_local(at).z>1.: continue
+			var side: Vector3 = town.eye.basis.x
+			if d<3. or town.eye.is_position_in_frustum(at) or town.eye.is_position_in_frustum(at-side) or town.eye.is_position_in_frustum(at+side) or town.eye.is_position_in_frustum(at+town.eye.basis.y) or town.eye.is_position_in_frustum(at-town.eye.basis.y):
+				near_[node] = minf(near_.get(node,INF),d*tan(deg_to_rad(town.eye.fov*.5)))
+	var best := {}
+	for node: MeshInstance3D in near_: best[node.get_meta("clip")] = minf(best.get(node.get_meta("clip"),INF),near_[node])
+	var was: Dictionary = town.shrink
+	town.shrink = {}
+	for clip: String in best:
+		var c: Array = town.people.clips[clip]
+		var fine: float = float(town.people.ppm)*(c[7] if c.size()>7 else 1.)      # 1m 의 그림 점과 화면 점을 견준다
+		var over := fine/maxf(high_/(2.*maxf(best[clip],.3)),1.)
+		town.shrink[clip] = 8 if over>10. else 4 if over>5. else 2 if over>2.5 else 1
+		if was.get(clip,1)!=town.shrink[clip]: town.skins.erase("p_"+clip)
+	for node: MeshInstance3D in town.cast: if node.get_parent()!=town.street and (not near_.has(node) or was.get(node.get_meta("clip"),1)!=town.shrink[node.get_meta("clip")]):
+		if node.get_meta("worn","")!="": town.skins.erase("p_"+node.get_meta("worn"))
+		node.material_override = null
+		node.mesh = null
+		node.set_meta("worn","")
+	town.keep = near_
+	print("올린 사람 ",near_.size()," 동작 ",best.size()," 줄인 정도 ",town.shrink.values().count(1)," ",town.shrink.values().count(2)," ",town.shrink.values().count(4)," ",town.shrink.values().count(8))
 
 func aim(town: Control,cut: Dictionary,t: float) -> void:
 	var take: Array = cut.take
@@ -488,6 +544,10 @@ const SLICE := """
 	vec3 sl_w = (INV_VIEW_MATRIX * vec4(VERTEX, 1.)).xyz;
 	sl_w.y += (fract(sin(dot(floor(sl_w.xz * 24.) + floor(sl_w.y * 24.) * 7., vec2(12.99, 78.23))) * 43758.5) - .5) * px_slice.y;
 	if (sl_w.y > px_slice.x || (sl_w.z < px_yard.x && sl_w.y > px_yard.y) || (sl_w.z < px_yard.z && sl_w.y > px_yard.w)) discard;
+	float sl_e = sl_w.x + (fract(sin(dot(floor(sl_w.xy * 16.), vec2(12.99, 78.23))) * 43758.5) - .5) * .9;
+	float sl_d = sl_w.z * px_band.z - 3.4;      // 앞벽에서 가게 안쪽으로 들어간 깊이. px_band: 어디까지, 그 어느 쪽, 북쪽 줄이면 -1, 켬
+	bool sl_low = sl_w.x > 1.4 && sl_w.x < 6.55 && sl_w.y > 2.85;      // 약국은 단층이라 간판 위는 둔다
+	if (px_band.w > .5 && (sl_e - px_band.x) * px_band.y > 0. && !sl_low && (sl_d > -.08 && sl_d < .62 && sl_w.y > .14 || sl_d > -1.6 && sl_d < .62 && sl_w.y > 2.35)) discard;
 """
 var sliced_ := {}
 var hung_ := []
@@ -495,6 +555,7 @@ var bulbs_ := []
 func slicing(town: Control) -> void:
 	if sliced_.is_empty(): RenderingServer.global_shader_parameter_add("px_slice",RenderingServer.GLOBAL_VAR_TYPE_VEC4,Vector4(99.,0.,0.,0.))
 	if sliced_.is_empty(): RenderingServer.global_shader_parameter_add("px_yard",RenderingServer.GLOBAL_VAR_TYPE_VEC4,Vector4(-999.,99.,-999.,99.))      # 이 z 앞쪽(거리)은 이 높이에서 늘 자른다: 아케이드가 카메라를 가리지 않게
+	if sliced_.is_empty(): RenderingServer.global_shader_parameter_add("px_band",RenderingServer.GLOBAL_VAR_TYPE_VEC4,Vector4.ZERO)      # 길가 벽 걷기: 북쪽 줄의 앞벽을 x 가 이보다 큰 곳에서 걷어 두 층의 속을 보인다
 	var mats: Array = town.skins.values()+town.extra+town.threads
 	for node: Node in town.find_children("*","GeometryInstance3D",true,false):
 		mats.append((node as GeometryInstance3D).material_override)
@@ -505,7 +566,7 @@ func slicing(town: Control) -> void:
 		sliced_[mat.shader] = true
 		if name_ in ["rain.gdshader","sky.gdshader","speech.gdshader","palette.gdshader","land.gdshader"] or "px_slice" in mat.shader.code or not "void fragment() {" in mat.shader.code or not "shader_type spatial" in mat.shader.code: continue
 		var code: String = mat.shader.code
-		code = code.replace("void fragment() {","global uniform vec4 px_slice;\nglobal uniform vec4 px_yard;\nvoid fragment() {"+SLICE)
+		code = code.replace("void fragment() {","global uniform vec4 px_slice;\nglobal uniform vec4 px_yard;\nglobal uniform vec4 px_band;\nvoid fragment() {"+SLICE)
 		code = code.replace("	ROUGHNESS = 1.;\n}","	ROUGHNESS = 1.;\n	EMISSION += vec3(1., .62, .26) * px_slice.z * smoothstep(px_slice.x - .05, px_slice.x - .02, sl_w.y) * (1. - abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.)).y)) + ALBEDO * px_slice.w * smoothstep(-.05, .1, abs(px_slice.x - sl_w.y));\n}")
 		mat.shader.code = code
 
@@ -518,6 +579,7 @@ func slice_(town: Control,cut: Dictionary,t: float) -> void:
 	var moving: float = 1. if absf(line[k+1][1]-line[k][1])>.01 and u>0. and u<1. else 0.
 	RenderingServer.global_shader_parameter_set("px_slice",Vector4(h,.02+.34*moving,.16+1.1*moving,.15*smoothstep(11.5,8.,h)))
 	town.tip_up = .55*smoothstep(11.5,8.,h)
+	RenderingServer.global_shader_parameter_set("px_band",Vector4(ease_(cut.peel,t),1.,-1.,1.) if cut.has("peel") else Vector4.ZERO)
 	if cut.has("yard"): RenderingServer.global_shader_parameter_set("px_yard",cut.yard+Vector4(0.,1.,0.,1.)*9.*smoothstep(5.4,12.,h))      # 다시 닫힐 때는 거리 쪽도 함께 올라온다
 	pouring = smoothstep(8.5,12.,h)
 	if squall: squall.visible = h>8.5
@@ -526,15 +588,27 @@ func slice_(town: Control,cut: Dictionary,t: float) -> void:
 	for node: Node3D in hung_: node.visible = h>7.
 	for l: OmniLight3D in bulbs_: l.light_energy = 1.7*smoothstep(11.5,8.,h)
 
-func flown(cut: Dictionary) -> Dictionary:      # fly 를 take 로 풀고 때를 pace 만큼 줄인다
+func flown(town: Control,cut: Dictionary) -> Dictionary:      # fly 를 take 로 풀고 때를 pace 만큼 줄인다
 	if cut.has("like"):
-		var base: Dictionary = CUTS[cut.like].duplicate(true)
+		var base: Dictionary = table()[cut.like].duplicate(true)
+		if base.has("like"): base = flown(town,base)
+		if cut.has("take"): base.erase("fly")
 		for title: String in ["part","aside","pace"]: base.erase(title)
 		if base.has("crowd"):      # 행인은 이 컷의 첫 눈으로 고른다
 			for title: String in ["eye","to"]: base.crowd.erase(title)
 			base.crowd.long = 6.
 		base.merge(cut,true)
 		cut = base
+		if cut.get("empty",false): cut.erase("crowd")      # 가게 안만 보이는 컷
+		if cut.has("aisle") and cut.has("crowd"): cut.crowd.aisle = cut.aisle      # 카메라가 지나갈 길. 행인은 처음부터 그 양옆으로 다닌다
+	if cut.get("free") is Array: cut.free = Rect2(cut.free[0],cut.free[1],cut.free[2],cut.free[3])
+	if cut.get("wind") is Array: cut.wind = Vector4(cut.wind[0],cut.wind[1],cut.wind[2],cut.wind[3])
+	if cut.get("yard") is Array: cut.yard = Vector4(cut.yard[0],cut.yard[1],cut.yard[2],cut.yard[3])
+	if cut.has("take") and cut.take[0][1] is Array: cut.take = cut.take.map(func(k: Array) -> Array: return [k[0],Vector3(k[1][0],k[1][1],k[1][2]),Vector3(k[2][0],k[2][1],k[2][2])])
+	if cut.has("look"):      # 가게 안의 물건: [때, [눈], [볼 곳]] 을 그 가게의 안쪽 좌표로 적는다
+		var home: Node3D = town.shop_of(cut.shop)
+		cut.erase("fly")
+		cut.take = cut.look.map(func(k: Array) -> Array: return [k[0],home.to_global(Vector3(k[1][0],k[1][1],k[1][2])),home.to_global(Vector3(k[2][0],k[2][1],k[2][2]))])
 	if not cut.has("fly"): return cut
 	var out := cut.duplicate(true)
 	out.take = cut.fly.map(func(k: Array) -> Array:
@@ -542,7 +616,7 @@ func flown(cut: Dictionary) -> Dictionary:      # fly 를 take 로 풀고 때를
 		var a := deg_to_rad(k[4])
 		var b := deg_to_rad(k[5])
 		return [k[0]*cut.get("pace",1.),at,at+4.*Vector3(cos(a)*cos(b),sin(b),sin(a)*cos(b))])
-	for title: String in ["slice","zoom"]: for k: Array in out[title]: k[0] *= cut.get("pace",1.)
+	for title: String in ["slice","zoom"]: for k: Array in out.get(title,[]): k[0] *= cut.get("pace",1.)
 	for k: Array in out.get("aside",[]):
 		k[0] *= cut.pace
 		k[1] *= cut.pace
@@ -555,7 +629,7 @@ func play(town: Control,args: PackedStringArray) -> void:
 	for want: String in args.slice(k+2):
 		if want.begins_with("--"): break
 		var part := want.split(":")
-		var cut: Dictionary = flown(CUTS[part[0]])
+		var cut: Dictionary = flown(town,table()[part[0]])
 		var span := part[1].split("-")
 		var first := int(span[0])
 		var last := int(span[-1])
@@ -600,15 +674,23 @@ func play(town: Control,args: PackedStringArray) -> void:
 		var early := 10 if "--quick" in OS.get_cmdline_user_args() else 45      # --quick: 콘티용 한 장
 		town.clock = cut.clock+(first-early)/RATE
 		var hop := 1
+		var world := (first-early-1)/RATE
+		town.keep = {}
+		town.eye.near = .06
+		muster(town,cut,first,last)
 		for arg: String in OS.get_cmdline_user_args(): if arg.begins_with("--hop="): hop = int(arg.trim_prefix("--hop="))      # 움직임만 볼 때 몇 장마다 하나씩
 		for i in range(first-early,last+1):
-			aim(town,cut,maxf(i,0)/RATE)
-			walk(town,i/RATE)
+			var t := maxf(ease_(cut.ramp,maxf(i,0)/RATE) if cut.has("ramp") else i/RATE,0.)      # 카메라가 가는 때
+			var fast: float = maxf(ease_(cut.time,i/RATE),.0001) if cut.has("time") else 1.      # 세상의 빠르기. 0 이면 빗방울까지 멈춘다
+			Engine.time_scale = fast
+			world += fast/RATE
+			aim(town,cut,t)
+			walk(town,world)
 			if cut.has("part") and town.eye.position.y<3. and absf(town.eye.position.z)<3.3: part(town,cut.part)
 			for go: Array in cut.get("aside",[]): if town.passers and i/RATE>go[0] and i/RATE<go[1]:      # 볼 것 앞을 가리는 행인은 그동안 길의 한쪽으로 걷는다 [부터, 까지, x, x, z]
 				for f in town.passers.folk: if f.at.x>go[2] and f.at.x<go[3] and absf(f.at.y)<4. and not guests.any(func(g: Array) -> bool: return g[0]==f): f.at.y = move_toward(f.at.y,go[4],(go[5] if go.size()>5 else 1.1)/RATE)
-			if cut.has("slice"): slice_(town,cut,maxf(i,0)/RATE)
-			fall(town,i/RATE)
+			if cut.has("slice"): slice_(town,cut,t)
+			fall(town,world)
 			var draw := i>=first-(8 if first==last else 5) and (i<first or (i-first)%hop==0)
 			for v: SubViewport in [town.world,town.below]: v.render_target_update_mode = SubViewport.UPDATE_ALWAYS if draw else SubViewport.UPDATE_DISABLED
 			RenderingServer.render_loop_enabled = draw
