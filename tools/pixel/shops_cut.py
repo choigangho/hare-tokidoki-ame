@@ -85,7 +85,7 @@ def hand(d, w):
 
 
 # ── 저녁볕: 다음 가게의 밝은 곳부터 스며들며 넘어간다
-GLOW = ["g_sun", "g_dag", "g_sak", "g_flo", "g_gol", "g_clo", "g_tea", "g_cur"]; SOAK = 36
+GLOW = ["g_sun", "g_dag2", "g_sak", "g_flo2", "g_gol2", "g_clo2", "g_tea", "g_cur"]; SOAK = 36
 def glow(d, w):
     clips = [Clip(d, n, w) for n in GLOW]; out = []
     def soak(a, b, u):

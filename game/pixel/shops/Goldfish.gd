@@ -439,6 +439,7 @@ func great(node: Node3D) -> void:
 	slab("kg_dark",Vector3(a.x+s.x*.5,a.y+s.y,a.z+s.z*.5),Vector3(s.x+.14,.10,s.z+.10))
 	slab("kg_dark",Vector3(a.x+s.x*.5,a.y-.03,a.z+s.z+.01),Vector3(s.x+.10,.05,.06))
 	pane(Vector3(a.x,a.y+s.y,a.z+s.z+.01),Vector3.RIGHT,Vector2(s.x,s.y),node)
+	node.get_child(-1).material_override.set_shader_parameter("veil",.12)      # 코앞에서 물속을 보는 유리라 맞은편 집이 네모로 비치면 판처럼 보인다
 	for i in 3:
 		wells.append(Vector3(a.x+.45+i*1.0,a.y+.06,a.z+.20))
 	town.lamp(Vector3(-.75,a.y+s.y-.10,a.z+s.z*.5),"9adcd0",.85,1.9)
@@ -564,6 +565,20 @@ func school(box: AABB,n: int,count: int,size_in: float,hurry: float) -> void:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		town.stage.add_child(node)
 		parts.append(many)
+	# 눈: 양쪽 볼에 검은 눈동자
+	var dot := BoxMesh.new()
+	dot.size = Vector3(.335,.052,.052)
+	var eyes := MultiMesh.new()
+	eyes.transform_format = MultiMesh.TRANSFORM_3D
+	eyes.mesh = dot
+	eyes.instance_count = count
+	var look := MultiMeshInstance3D.new()
+	look.multimesh = eyes
+	look.material_override = town.skin("kg_dark")
+	look.custom_aabb = box.grow(.3)
+	look.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	town.stage.add_child(look)
+	parts.append(eyes)
 	shoals.append({"box":box,"seeds":seeds,"size":size_in,"hurry":hurry,"parts":parts})
 
 func swim(k: Dictionary,s: Array,t: float) -> Vector3:
@@ -586,6 +601,7 @@ func swim_all(t: float) -> void:
 			var z: float = k.size*s[3]
 			k.parts[0].set_instance_transform(i,Transform3D(b.scaled_local(Vector3.ONE*z),p))
 			k.parts[2].set_instance_transform(i,Transform3D(b.scaled_local(Vector3.ONE*z),p))
+			k.parts[3].set_instance_transform(i,Transform3D(b.scaled_local(Vector3.ONE*z),p+b*Vector3(0,.022*z,.315*z)))
 			var root := p+b*Vector3(0,0,-.40*z)
 			k.parts[1].set_instance_transform(i,Transform3D((b*Basis(Vector3.UP,-wave*1.6)).scaled_local(Vector3.ONE*z),root))
 

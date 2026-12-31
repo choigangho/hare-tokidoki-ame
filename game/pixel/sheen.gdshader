@@ -29,5 +29,5 @@ void fragment() {
 	a += (soft(p.xy * vec2(3., 9.) + p.z * 5.) - .5) * .05;
 	if (face < 0.) a *= .22;
 	ALBEDO = c;
-	ALPHA = clamp(a * veil, .03, .95);
+	ALPHA = clamp(a * veil, min(.03, veil * .1), .95);
 }

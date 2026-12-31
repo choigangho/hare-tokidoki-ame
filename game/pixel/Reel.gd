@@ -139,6 +139,9 @@ var screens_ := []
 func hang(town: Control,cut: Dictionary) -> void:
 	for k: Array in screens_: k[0].queue_free()
 	screens_ = []
+	for n: Node3D in town.cast:      # away: 이 컷에서 자리를 비울 사람(동작 이름)
+		var gone: bool = n.get_meta("clip","") in cut.get("away",[])
+		if gone!=n.get_meta("gone",false): n.position.y += -40. if gone else 40.; n.set_meta("gone",gone)
 	for k: Dictionary in cut.get("screens",[]):
 		var node := MeshInstance3D.new()
 		var quad := QuadMesh.new()
