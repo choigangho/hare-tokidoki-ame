@@ -73,7 +73,7 @@ void fragment() {
 		run = bead * step(side, .30) * step(.52, who) * smoothstep(.9, .5, abs(up)) * (kind == 3 && skin > 1. ? .35 : 1.);
 		float damp = wet * mix(.62, 1., puff(vec3(mid.x, mid.y * .3, mid.z) / dots * 11.));
 		col *= mix(1., .66, damp);
-		run = floor(run * 4. + .5) / 4. * wet;
+		run = floor(run * 4. + .5) / 4. * wet * smoothstep(.05, .15, max(length(dx), length(dy)) * dots);      // 바짝 다가가면 한 칸이 커서 물줄기가 네모 조각으로 보인다
 		col += vec3(.10, .12, .15) * run;
 	}
 	ALBEDO = col * mix(.45, 1., open_);

@@ -138,7 +138,7 @@ CAST = {
     "papa": dict(colors=C("d49e78", "241e20", "e4e2da", "2c3040", "221c1c", over="2e3446", **YS), top="shirt", low="pants", over="jacket", hair="side", seed=312),
     "mama": dict(colors=C("e8b898", "2c2022", "e6dcc8", "8a5a62", "4a3432", over="a87278", **YS), top="knit", low="pants", over="jacket", hair="bun", fem=True, tall=.94, seed=313),
     "st_nana": dict(colors=C("dcaa88", "b8b2ae", "6a5a74", "4e4658", "3a2e2c", over="7a6a84", **YS), top="knit", low="pants", over="jacket", hair="bun", fem=True, old=1, tall=.90, seed=314),
-    "tot": dict(colors=C("eebf9e", "2a2020", "b0483c", "34405a", "4a342e", **YS), top="knit", low="pants", hair="bob", fem=True, tall=.62, fat=.86, seed=315),
+    "tot": dict(colors=C("eebf9e", "2a2020", "b0483c", "34405a", "4a342e", **YS), top="knit", low="pants", hair="mess", tall=.62, fat=.78, shoulder=.86, face="round", seed=315),
     "clip": dict(colors=C("e2b090", "3a2a26", "c8ccc4", "4a4650", "3a2e2c", over="6a7a6e", trim="d8d0bc", **YS), top="shirt", low="pants", over="apron", hair="bob", fem=True, sleeve="roll", tall=.95, seed=316),
     "waiter": dict(colors=C("ecbd9c", "2a2226", "d8dade", "3a4664", "3a2e2e", over="4a6278", **YS), top="shirt", low="pants", over="jacket", hair="long", fem=True, tall=.74, fat=.88, seed=317),
     "caller2": dict(colors=C("d29a76", "8a8480", "a89a80", "44424a", "2e2826", over="5a5244", **YS), top="knit", low="pants", over="jacket", hair="side", old=1, seed=318),
