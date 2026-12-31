@@ -871,7 +871,23 @@ func play(town: Control,args: PackedStringArray) -> void:
 			var how: Dictionary = {"eye":cut.take[0][1],"to":cut.take[0][2],"fov":cut.fov}
 			how.merge(cut.crowd,true)
 			if cut.has("free"): how.free = cut.free
-			town.passers.crowd(how,(first-(10 if "--quick" in OS.get_cmdline_user_args() else 45))/RATE+1.5+float(how.get("lead",0.)))      # lead: 앞 컷에서 그만큼 걸은 뒤의 같은 사람들
+			var since: float = (first-(10 if "--quick" in OS.get_cmdline_user_args() else 45))/RATE+1.5+float(how.get("lead",0.))
+			var shun := []
+			if cut.has("shun"):      # [몇 초부터, 까지]: 그동안 카메라 바로 앞에 설 행인을 한 번 미리 걸려 보고 찾아, 처음부터 세우지 않는다
+				town.passers.crowd(how,since)
+				how.skip = town.passers.picked
+				for i in range(first-(10 if "--quick" in OS.get_cmdline_user_args() else 45),int(cut.shun[1]*RATE)):
+					town.passers.clock += 1./RATE
+					town.passers.step(1./RATE)
+					if i<cut.shun[0]*RATE: continue
+					aim(town,cut,i/RATE)
+					var see: Transform3D = town.eye.transform
+					for f in town.passers.folk:
+						var r: Vector3 = see.affine_inverse()*Vector3(f.at.x,see.origin.y,f.at.y)
+						if r.z<.4 and r.z>-3.2 and absf(r.x)<1.5 and f.serial not in shun: shun.append(f.serial)
+				print("비킨 행인 ",shun)
+			town.passers.crowd(how,since)
+			for f in town.passers.folk.duplicate(): if f.serial in shun: town.passers.drop(f)
 			if cut.has("free"):      # 카메라 앞을 막을 자리에서 시작하는 행인은 뺀다. 나눠 찍을 때는 자리가 달라지니 한 번에 찍을 것
 				for f in town.passers.folk.duplicate(): if cut.free.has_point(f.at): town.passers.drop(f)
 		# 문과 방, 사람이 자리를 잡게 앞의 한 걸음 반을 그리지 않고 흘린다

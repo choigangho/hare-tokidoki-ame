@@ -29,6 +29,7 @@ const TROUSERS := ["office","tee","camp","student","parka","blouse","belly","kee
 const PACE := {"elder":.62,"granny":.48,"belly":.88,"mama":.92,"raincoat":1.0,"skirt":1.02,"camp":1.0}
 
 class Folk extends RefCounted:
+	var serial := 0           # 이 판에서 몇 번째로 나온 사람인지. 같은 수로 다시 걸려도 같다
 	var node: MeshInstance3D
 	var shadow: MeshInstance3D
 	var mat: ShaderMaterial
@@ -122,6 +123,8 @@ var rain_from := -29.4    # 여기보다 서쪽은 지붕이 없다
 var wet := false
 var east := 55.4
 var next_in := 0.
+var made := 0
+var picked := -1           # crowd 가 고른 순간(초)
 var hour := 2              # 0 아침, 1 낮, 2 저녁
 var posts: Array = []     # 약속하고 기다리는 자리
 var sure: Array = []      # 만나면 꼭 인사하는 둘
@@ -178,6 +181,7 @@ func crowd(how: Dictionary,at := 0.) -> void:
 				least = sum
 				pick_ = 60+k
 		print("행인 crowd seed %d: skip %d, 어긋남 %.1f"%[how.get("seed",11),pick_,least])
+	picked = pick_
 	restart(how)
 	for i in 5*pick_: step(.2)
 	if how.has("thin"): thin(how)
@@ -222,6 +226,7 @@ func restart(how: Dictionary) -> void:
 		east = float(how.get("east",120.))
 		gates.east = [Vector2(east-1.,.2),Vector2(east,.2)]
 	clock = 0.
+	made = 0
 	tidy = 0.
 	next_in = 0.
 	next_water = 14.
@@ -440,6 +445,8 @@ func marks(b: String,c: int,thing: String) -> Array:
 
 func make(b: String,h: String,c: int,g: Array,errand := "") -> Folk:
 	var f := Folk.new()
+	made += 1
+	f.serial = made
 	f.errand = errand
 	f.body = b
 	f.head = h
