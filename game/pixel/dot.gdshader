@@ -65,6 +65,9 @@ void vertex() {
 		// 같은 자리에 겹친 면끼리 번쩍거리지 않게, 정해 둔 차례만큼 눈 쪽으로 당긴다(Street.gd 의 settled). 화면에서의 자리는 그대로다.
 		if (strips == 0.) w = mix(w, CAMERA_POSITION_WORLD, UV2.x * 4e-5);
 		VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.)).xyz;
+		// 몸 가운데가 눈에서 40cm 안에 든 사람만 통째로 비킨다. 점으로 비우면 구멍이 난 것처럼 보인다.
+		vec3 to_eye = CAMERA_POSITION_WORLD - NODE_POSITION_WORLD;
+		if (bumpy > 0. && mine < .5 && length(to_eye - vec3(0., clamp(to_eye.y, 0., 1.4), 0.)) < .4) VERTEX = vec3(0.);
 	}
 }
 
@@ -79,13 +82,6 @@ void fragment() {
 	vec4 c = textureGrad(art, uv, gx, gy);
 	if (c.a < .5) discard;
 	c.rgb *= tint;
-	// 얼굴 바로 앞까지 온 사람은 점점이 비켜 준다.
-	if (bumpy > 0. && mine < .5) {
-		// 세워 둔 그림이라 바로 위에서 내려다보면 납작해 보인다. 가까이서 내려다본 사람도 비켜 준다.
-		vec3 over_ = CAMERA_POSITION_WORLD - NODE_POSITION_WORLD - vec3(0., 1., 0.);
-		float below_ = smoothstep(.62, .85, normalize(over_).y) * (1. - smoothstep(1.2, 1.9, length(over_)));
-		if (smoothstep(.18, .75, length(VERTEX)) * (1. - .9 * below_) < grid4(FRAGCOORD.xy / 2.)) discard;
-	}
 	if (strips > 0.) {
 		// 가까이서는 한 점 안에 날실과 씨실이 엇갈린 것까지 보인다.
 		vec2 y = UV * dots * 3., f = fract(y) * 2. - 1., n = floor(y);
