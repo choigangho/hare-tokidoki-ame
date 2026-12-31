@@ -152,7 +152,7 @@ func folk() -> void:
 	for k: Array in [["fam_pal_walk",-91.4,.40,.98,24.],["fam_pal2_walk",-91.0,.68,.98,24.],["grandpa_walk",-80.5,.25,.42,12.5],["fam_aunt_walk",-69.0,.14,-.62,26.],["worker_walk",-72.5,.10,-.62,20.]]:
 		souls.append([town.actor(k[0],spot(k[1],k[2]),PI*.5*signf(k[3]),dice.randf()),k[1],k[2],k[3],k[4]])
 	# 식구들
-	for k: Array in [["fam_gran_shell",kit.p(15.35,F,-.74),.35],["fam_girl_melon",kit.p(16.68,F,-.74),.0],
+	for k: Array in [["fam_gran_shell",kit.p(15.35,F,-.98),.35],["fam_girl_melon",kit.p(16.68,F,-.98),.0],
 		["fam_mom_hang",kit.p(12.75,F,yard.rim(12.75)+1.55),.2],["fam_dad_pour",kit.p(16.6,F,yard.rim(16.6)+2.45),.1]]:
 		stay.append(town.actor(k[0],k[1],k[2],dice.randf()))
 	town.loose("cat2",spot(-79.7,.84))
