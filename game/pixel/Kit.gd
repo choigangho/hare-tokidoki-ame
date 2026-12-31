@@ -23,6 +23,22 @@ func on(town_in: Control) -> RefCounted:      # 벽 없이 기둥이나 울타�
 
 func p(u: float,y: float,d: float) -> Vector3: return zero+right*u+Vector3.UP*y+deep*d
 
+# 네 귀(왼쪽 위부터 시계 방향)와 미터로 준 그림 자리
+func quad(title: String,v: Array,uv: Array) -> void:
+	if title not in town.bins:
+		town.bins[title] = SurfaceTool.new()
+		town.bins[title].begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tool: SurfaceTool = town.bins[title]
+	var whole: Vector2 = town.extent(title)
+	var r: Vector3 = ((v[1] as Vector3)-v[0]).normalized()
+	var d: Vector3 = ((v[3] as Vector3)-v[0]).normalized()
+	var n := r.cross(-d).normalized()
+	for k: int in [0,1,2,0,2,3]:
+		tool.set_normal(n)
+		tool.set_tangent(Plane(r,1. if n.cross(r).dot(d)>0. else -1.))
+		tool.set_uv((uv[k] as Vector2)/whole)
+		tool.add_vertex(v[k])
+
 # a 에서 b 로 놓은 각재. 나뭇결은 길이를 따라 흐른다. wide 는 벽 방향 두께, thick 은 깊이 방향 두께
 func beam(title: String,a: Vector3,b: Vector3,wide: float,thick: float) -> void:
 	count += 1
@@ -37,11 +53,11 @@ func beam(title: String,a: Vector3,b: Vector3,wide: float,thick: float) -> void:
 		var n: Vector3 = side[0]
 		var up := n.cross(l)*float(side[2])*.5
 		var o := n*float(side[1])*.5
-		plaza.quad(title,[a+o+up,b+o+up,b+o-up,a+o-up],[slip,slip+Vector2(long,0),slip+Vector2(long,side[2]),slip+Vector2(0,side[2])])
+		quad(title,[a+o+up,b+o+up,b+o-up,a+o-up],[slip,slip+Vector2(long,0),slip+Vector2(long,side[2]),slip+Vector2(0,side[2])])
 	for tip: Array in [[b,l],[a,-l]]:
 		var up := (tip[1] as Vector3).cross(w)*thick*.5
 		var x := w*wide*.5
-		plaza.quad(title,[tip[0]-x+up,tip[0]+x+up,tip[0]+x-up,tip[0]-x-up],[slip,slip+Vector2(wide,0),slip+Vector2(wide,thick),slip+Vector2(0,thick)])
+		quad(title,[tip[0]-x+up,tip[0]+x+up,tip[0]+x-up,tip[0]-x-up],[slip,slip+Vector2(wide,0),slip+Vector2(wide,thick),slip+Vector2(0,thick)])
 
 # 반듯한 상자. 가장 긴 쪽으로 결이 흐른다
 func box(title: String,u0: float,u1: float,y0: float,y1: float,d0: float,d1: float) -> void:
@@ -77,7 +93,7 @@ func prism(title: String,ring: Array,d0: float,d1: float,high: float,edge := "")
 		var a: Vector2 = ring[i]
 		var b: Vector2 = ring[(i+1)%ring.size()]
 		var w := a.distance_to(b)
-		plaza.quad(edge if edge else title,[p(b.x,b.y,d0),p(a.x,a.y,d0),p(a.x,a.y,d1),p(b.x,b.y,d1)],[Vector2(0,0),Vector2(w,0),Vector2(w,d1-d0),Vector2(0,d1-d0)])
+		quad(edge if edge else title,[p(b.x,b.y,d0),p(a.x,a.y,d0),p(a.x,a.y,d1),p(b.x,b.y,d1)],[Vector2(0,0),Vector2(w,0),Vector2(w,d1-d0),Vector2(0,d1-d0)])
 
 # 네모 구멍을 낸 벽. holes 는 Rect2(u, y, 폭, 높이)
 func punched(title: String,u0: float,u1: float,y0: float,y1: float,d: float,holes: Array,high: float) -> void:
@@ -100,13 +116,13 @@ func punched(title: String,u0: float,u1: float,y0: float,y1: float,d: float,hole
 func flat(title: String,u0: float,u1: float,d0: float,d1: float,y: float,down := false) -> void:
 	var q := [p(u0,y,d1),p(u1,y,d1),p(u1,y,d0),p(u0,y,d0)]
 	if down: q = [q[1],q[0],q[3],q[2]]
-	plaza.quad(title,q,[Vector2(u0,-d1),Vector2(u1,-d1),Vector2(u1,-d0),Vector2(u0,-d0)])
+	quad(title,q,[Vector2(u0,-d1),Vector2(u1,-d1),Vector2(u1,-d0),Vector2(u0,-d0)])
 
 # 옆벽. face 가 1 이면 오른쪽을 본다
 func flank(title: String,u: float,y0: float,y1: float,d0: float,d1: float,face: float) -> void:
 	var a := d1 if face<0. else d0
 	var b := d0 if face<0. else d1
-	plaza.quad(title,[p(u,y1,b),p(u,y1,a),p(u,y0,a),p(u,y0,b)],[Vector2(b,0),Vector2(a,0),Vector2(a,y1-y0),Vector2(b,y1-y0)])
+	quad(title,[p(u,y1,b),p(u,y1,a),p(u,y0,a),p(u,y0,b)],[Vector2(b,0),Vector2(a,0),Vector2(a,y1-y0),Vector2(b,y1-y0)])
 
 # 살을 나눈 창틀. n 은 가로세로 칸 수. 유리는 glass 로 따로 끼운다
 func casing(title: String,h: Rect2,d: float,n: Vector2i,edge := .07,thick := .11,bar := .026) -> void:
