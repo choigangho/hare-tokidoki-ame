@@ -1,5 +1,5 @@
 extends "res://pixel/QuietBath.gd"
-# 두부 가게 동쪽의 네거리(QuietLife.gd 가 부른다). 비탈길이 두 계단과 만난다: 위로는 학교와 레몬밭으로 오르는 계단, 아래로는 큰길까지 내려가는 계단 골목.
+# 두부 가게 동쪽의 네거리(QuietLife.gd 가 부른다). 비탈길이 두 계단과 만난다: 위로는 학교로 오르는 계단, 아래로는 큰길까지 내려가는 계단 골목.
 # 모퉁이의 빈터에는 집을 짓지 않는다. 오르내리다 쉬는 자리라 걸터앉을 돌과 물 펌프만 둔다. 돌담 e(산 쪽), f·g(빈터의 축대)는 Midway1.gd 가 쌓는다.
 const A := -58.45          # 계단 골목의 서쪽 끝(축대 앞면)
 const B := -56.25          # 동쪽 끝
@@ -25,15 +25,15 @@ func build(life_in: RefCounted) -> void:
 	life = life_in
 	dice.seed = 515
 	start(life.village,Vector3.ZERO,PI)      # u 는 서쪽(x = -u), d 는 z
-	lemon()
+	school()
 	seam()
 	alley_()
 	rest()
 
 func at(x: float,y: float,z: float) -> Vector3: return Vector3(x,y,z)
 
-# --- 위로: 레몬밭과 학교로 오르는 계단 ---------------------------------------------------
-func lemon() -> void:
+# --- 위로: 학교로 오르는 계단. 돌담 위에 누가 심어 둔 레몬나무 세 그루 ---------------------------------------------------
+func school() -> void:
 	var a: float = -midway.STAIR[1]
 	var b: float = -midway.STAIR[0]
 	for i in 2:      # 도랑을 건너는 돌판 두 장. 길의 기울기를 따른다
@@ -63,6 +63,45 @@ func lemon() -> void:
 	for i in 9:
 		var x := dice.randf_range(-58.8,-55.3)
 		town.loose("mw_weed%d"%(dice.randi()%4),at(x,15.93,midway.hill(x)-.30)).scale = Vector3.ONE*dice.randf_range(.5,.9)
+
+	citrus(at(-57.75,15.93,-71.05),2.35,.88,1)
+	citrus(at(-56.05,15.95,-71.15),2.0,.74,0)
+	citrus(at(-61.75,16.0,-72.35),2.2,.80,1)
+
+func poly_soil(o: Vector3) -> void:
+	for i in 12:
+		var a := TAU*i/12.
+		var b := TAU*(i+1)/12.
+		var v := [o+Vector3(0,.03,0),o+Vector3(cos(a)*.44,.025,sin(a)*.44),o+Vector3(cos(b)*.44,.025,sin(b)*.44)]
+		kit._tri("ot_soil",v,v.map(func(q: Vector3) -> Vector2: return Vector2(q.x-o.x+.5,q.z-o.z+.5)),Vector3.UP)
+
+# 레몬나무: 낮게 갈라진 줄기에 윤나는 짙은 잎. 유월이라 열매는 거의 푸르고 노란 것은 ripe 알뿐이다
+func citrus(o: Vector3,high: float,r: float,ripe: int) -> void:
+	poly_soil(o)
+	for i in 9:
+		var a := TAU*i/9.
+		kit.turn("ot_granite",o+Vector3(cos(a),0.,sin(a))*.46,[[.07,.0],[.055,.10],[-.05,.13]],6)
+	var fork := o+Vector3(.05,high*.30,.03)
+	stick("cf_beam",o,fork,.085)
+	var tips := []
+	for i in 5:
+		var a := TAU*i/5.+dice.randf()*.6
+		var tip := fork+Vector3(cos(a)*r*.55,high*dice.randf_range(.26,.44),sin(a)*r*.55)
+		stick("cf_beam",fork,tip,.045)
+		tips.append(tip)
+	var mid := o+Vector3.UP*high*.66
+	for i in int(2300*r*r):
+		var n := Vector3(dice.randfn(),dice.randfn(),dice.randfn()).normalized()
+		var lump := 1.+.16*sin(n.x*6.+o.x)*cos(n.z*5.)+.10*sin(n.y*7.)
+		var p := mid+n*Vector3(r,high*.36,r)*lump*sqrt(dice.randf_range(.30,1.))
+		var way := (n+Vector3(dice.randfn(),dice.randfn()-.3,dice.randfn())*.5).normalized()
+		var side := way.cross(Vector3.UP if absf(way.y)<.9 else Vector3.RIGHT).normalized().rotated(way,dice.randfn()*.7)*.032
+		kit.quad("ot_leaf_hydra" if i%4 else "ot_leaf_camellia",[p+way*.10-side,p+way*.10+side,p+side*.7,p-side*.7],[Vector2(0,0),Vector2(.08,0),Vector2(.08,.11),Vector2(0,.11)])
+	for i in 13+ripe:
+		var a := dice.randf()*TAU
+		var q := mid+Vector3(cos(a)*r*1.06,high*dice.randf_range(-.26,.12),sin(a)*r*1.06)
+		if i>=13: q = mid+Vector3(.25,-high*.10,r*1.10)      # 노란 것은 길에서 보이는 쪽에
+		kit.turn("rl_yellow" if i>=13 else "mn_lime",q,[[.055,.0],[.040,.030],[.0,.044],[-.036,.032],[-.056,.0]],7)
 
 # 흰 관 난간. ps 는 밑동
 func rail_(ps: Array,high: float,mids := 1) -> void:
@@ -110,6 +149,17 @@ func alley_() -> void:
 		var p := lerpf(B,-55.16,i/2.)
 		var q := lerpf(B,-55.16,(i+1)/2.)
 		kit.quad("hu_conc",[at(p,midway.road(p)+.004,-65.65),at(q,midway.road(q)+.004,-65.55),at(q,midway.road(q)+.004,midway.sea(q)-.02),at(p,midway.road(p)+.004,midway.sea(p)-.02)],[Vector2(p,0),Vector2(q,0),Vector2(q,1.7),Vector2(p,1.7)])
+	# 축대 뒤의 비탈. 옛 땅과 새 땅 사이의 틈을 메운다
+	var low := [[-62.7,13.26],[-61.8,13.24],[-61.,13.08],[-60.2,12.69],[-59.4,12.32],[-58.6,11.94],[-58.2,11.80]]
+	for i in low.size()-1:
+		var p: Array = low[i]
+		var q: Array = low[i+1]
+		kit.quad("ot_soil",[at(p[0],p[1]+.45,BACK_),at(q[0],q[1]+.55,BACK_),at(q[0],q[1]-.03,-60.45),at(p[0],p[1]-.03,-60.45)],[Vector2(p[0]+70.,0),Vector2(q[0]+70.,0),Vector2(q[0]+70.,3.),Vector2(p[0]+70.,3.)])
+	kit.box("hu_conc",57.9,59.0,10.6,11.70,-61.1,-60.1)
+	for i in 16:
+		var x := dice.randf_range(-62.2,-58.8)
+		var t := dice.randf()
+		town.loose("qt_fern" if i%3 else "mw_weed1",at(x,midway.along(low,x)+.42-.44*t,lerpf(BACK_+.1,-60.6,t))).scale = Vector3.ONE*dice.randf_range(.6,1.1)
 	# 축대 위를 따라 내려가는 난간
 	var ps := []
 	for i in 5: ps.append(at(A-.13,14.97,lerpf(TOP_+.55,BACK_-.14,i/4.)))

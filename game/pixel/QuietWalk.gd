@@ -3,11 +3,12 @@ extends RefCounted
 # 바닥은 floor_() 가 식으로 주고, 막힘은 지어 놓은 물건의 세모에서 저절로 잰다. 물건을 옮기거나 더해도 따로 적을 것이 없다.
 # 바닥이 새로 생기면 floor_() 에 한 줄을 더한다. 살피기: tools/pixel/quiet_walk.gd
 const CELL := .125
-const AREA := Rect2(-112.,-77.,57.25,17.)
+const AREA := Rect2(-112.,-77.,61.5,18.5)
 const LOW := .32       # 이보다 낮은 것은 넘어가고
 const TALL := 1.30     # 이보다 높이 걸린 것(포렴, 빨래, 처마) 밑은 지나간다
 const Bath := preload("res://pixel/QuietBath.gd")
 const Tofu := preload("res://pixel/QuietTofu.gd")
+const Clinic := preload("res://pixel/QuietClinic.gd")
 const Corner := preload("res://pixel/QuietCorner.gd")
 const HOUSE := Vector3(-91.03,0.,-74.25)
 const SHOP := Vector3(-61.07,0.,-66.93)
@@ -51,6 +52,8 @@ func height(p: Vector3) -> float:
 
 # --- 바닥 -----------------------------------------------------------------
 func floor_(x: float,z: float) -> float:
+	var inn := clinic_(x,z)
+	if not is_nan(inn): return inn
 	if x<-92. or x>midway.E: return NAN
 	var road: float = midway.road(x)
 	var hill: float = midway.hill(x)
@@ -86,7 +89,7 @@ func floor_(x: float,z: float) -> float:
 	if x>-Bath.WEST+.15 and x<-Bath.NEAR-.15 and z>=foot-.02 and z<-60.4: return Bath.LOW+maxf(0.,.205*floorf((z+61.7)/.24+1.))
 	return road if z<sea-.17 else -INF
 
-# 네거리: 레몬밭으로 오르는 계단, 길, 걸터앉을 돌이 있는 빈터, 아래로 내려가는 계단 골목
+# 네거리: 학교로 오르는 계단, 길, 걸터앉을 돌이 있는 빈터, 아래로 내려가는 계단 골목
 func corner_(x: float,z: float,road: float,hill: float,sea: float) -> float:
 	if z<hill+.30:
 		if x>midway.STAIR[0]+.08 and x<midway.STAIR[1]-.08 and z>-72.2: return maxf(Corner.climb(z),road if z>Corner.FOOT else 0.)
@@ -96,6 +99,23 @@ func corner_(x: float,z: float,road: float,hill: float,sea: float) -> float:
 	if x>Corner.A+.1 and x<Corner.B-.06: return Corner.down(z)
 	if x<Corner.A-.22 and z<Corner.BACK_-.2: return Corner.flat_y(x,z) if (shop_in*Vector3(x,0.,z)).x<-.1 else -INF
 	return road if x>Corner.B and z<-66.0 else -INF
+
+# 의원: 문 앞의 두 단, 신 벗는 바닥, 마루, 골목 쪽 살림집 앞의 터. 상관없는 자리는 NAN
+func clinic_(x: float,z: float) -> float:
+	var o: Vector3 = Vector3(x,0.,z)-Clinic.NZ
+	var u := o.dot(Clinic.NR)
+	var d := o.dot(Clinic.ND)
+	if u<-5.6 or u>Clinic.WIDE_+2.2 or d<-.40 or d>7.: return NAN
+	var cut := u-d-(Clinic.WIDE_-Clinic.CUT)      # 모퉁이의 문 바깥이 양수
+	if d<0.: return 14.71 if u>5.56 and u<7.14 and d>-.36 else (NAN if d<-.12 else -INF)
+	if u>=Clinic.WIDE_:
+		if d<4.75 or d>6.9 or u>Clinic.WIDE_+2.16 or u<Clinic.WIDE_+.14: return NAN
+		return Clinic.LOW_ if u<Clinic.WIDE_+1.45 else NAN if d>6.15 else Clinic.LOW_-(.17 if u<Clinic.WIDE_+1.82 else .37)
+	if cut>.10: return Clinic.PORCH if u<Clinic.WIDE_-.12 else -INF
+	var along_: float = (u-(Clinic.WIDE_-Clinic.CUT)+d)/sqrt(2.)      # 문을 따라 잰 자리
+	if cut>-.30: return Clinic.DO if along_>Clinic.DOOR.position.x+.08 and along_<Clinic.DOOR.end.x-.08 else -INF
+	if u<Clinic.PART+.08 or u>Clinic.WIDE_-.2 or d<.2 or d>Clinic.MID-.06: return -INF
+	return Clinic.DO if cut>-Clinic.STEP_IN*sqrt(2.) else Clinic.FL
 
 # --- 막힘 -----------------------------------------------------------------
 func mark(p: Vector3,base: PackedFloat32Array,hit: PackedByteArray) -> void:
@@ -124,7 +144,7 @@ func solid(node: MeshInstance3D,base: PackedFloat32Array,hit: PackedByteArray) -
 		var index: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] else PackedInt32Array()
 		for i in range(0,index.size() if index else v.size(),3):
 			var p := v[index[i]] if index else v[i]
-			if p.x<-116. or p.x>-53.5 or p.z<-81. or p.z>-56.: continue
+			if p.x<-116. or p.x>-49. or p.z<-81. or p.z>-56.: continue
 			var q := v[index[i+1]] if index else v[i+1]
 			var r := v[index[i+2]] if index else v[i+2]
 			var long := maxf(p.distance_to(q),maxf(p.distance_to(r),q.distance_to(r)))

@@ -42,7 +42,7 @@ static func inside(p: Vector3) -> bool: return p.x>W and p.x<E and p.z>(-76.6 if
 
 # 전봇대는 도랑 안에 서지 않게 길 쪽으로 조금 비킨다
 static func pole(i: int,p: Vector3) -> Vector3:
-	if i==43 and E>-60.: return Vector3(-55.62,road(-55.62),-66.70)      # 길 한가운데에 섰던 것을 네거리 모퉁이로
+	if i==43 and E>-60.: return Vector3(-54.15,14.53,-66.84)      # 길 한가운데에 섰던 것을 네거리 모퉁이로
 	return Vector3(p.x,road(p.x),hill(p.x)+DITCH+LIP+.17) if i in [64,65] else p
 
 # 네모 밖에 남는 조각만 돌려준다. 걸친 세모는 네모의 네 변을 따라 자른다

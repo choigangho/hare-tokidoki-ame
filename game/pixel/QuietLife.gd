@@ -40,6 +40,7 @@ func build(quiet_in: RefCounted) -> void:
 	bath.build(self)
 	tofu = load("res://pixel/QuietTofu.gd").new()
 	tofu.build(self)
+	load("res://pixel/QuietClinic.gd").new().build(self)      # 네거리 모퉁이의 의원
 	load("res://pixel/QuietCorner.gd").new().build(self)      # 두부 가게 동쪽의 네거리
 	town.pack()
 	town.stage = was_[0]
@@ -129,7 +130,7 @@ func hillside() -> void:
 		while x<-2.:
 			var w := dice.randf_range(5.,8.5)
 			var kept: Dictionary = town.bins
-			if r==1 and x<-55. or midway.blocks(x,z,w*.5+1.5): town.bins = {}      # 네거리와 계단 골목을 막던 집은 세우지 않는다(주사위는 그대로 굴려 다른 집이 옮겨 가지 않는다)
+			if r<2 and x<-38. or midway.blocks(x,z,w*.5+1.5): town.bins = {}      # 네거리와 계단 골목을 막던 집은 세우지 않는다(주사위는 그대로 굴려 다른 집이 옮겨 가지 않는다)
 			hut(Vector3(x,top-3.1,z+dice.randfn()*.8),PI*0.+dice.randfn()*.10,w,dice.randf_range(4.5,6.),2.6+dice.randf()*.9,dice.randi())
 			town.bins = kept
 			x += w+dice.randf_range(1.2,3.2)
