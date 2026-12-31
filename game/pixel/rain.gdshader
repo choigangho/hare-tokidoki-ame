@@ -122,7 +122,7 @@ void vertex() {
 	cell_ = max(1., floor(fit * (kind == 5 ? 4. : kind == 2 || kind == 4 ? (d < 3.5 ? 3. : 2.) : d < 3. ? 4. : d < 11. ? 3. : 2.) + .5)); float cell = cell_;
 	if (kind < 5) {
 		float fuzz = kind == 1 ? abs(1. / d - 1. / focus) * blur * .22 * d : 0.;      // 초점 밖에서 번지는 크기(m)
-		w = max(max(wide, one * cell), min(fuzz, one * cell * 3.)); tall = max(tall, w);
+		w = max(max(wide, one * cell), min(fuzz, one * cell * 1.7)); tall = max(tall, w);
 		glow *= clamp(wide / w * (kind == 2 ? 2.2 : 3.2), .10, 1.);
 	}
 	// 칸에 맞춰 찍을 자리가 모자라지 않게 네모는 한 칸씩 넓힌다
