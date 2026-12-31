@@ -45,7 +45,7 @@ def Lw(u, v):
 def tie(c, to, k): return c*(1-k)+hexc(to)*k
 def stonecol(u, v):
     low = np.clip(1.25-v/2.6+.25*np.sin(u*1.3), 0, 1)
-    return tie(pick(BROWN if rng.random() < low*.8 else GRAY, .02), "aba597", .42)
+    return tie(pick(BROWN if rng.random() < low*.35 else GRAY, .025), "a5a29c", .5)
 MORT = hexc("6f6a68")
 def back(M, u0, u1, v0, v1, col=MORT, n=(40, 16), ao=(.55, .92)):
     u, v = np.meshgrid(np.linspace(u0, u1, n[0]), np.linspace(v0, v1, n[1]), indexing="ij"); P, N = M(u, v)
@@ -77,10 +77,10 @@ dd = np.linspace(4.05, 24, 400); pp = np.stack([BX(dd), dd], 1); su = np.r_[0, n
 def Sw(u, v):
     u = np.asarray(u, float); v = np.asarray(v, float); d = np.interp(u, su, dd); dx = BX.derivative()(d); nx, nd = 1/np.hypot(1, dx), -dx/np.hypot(1, dx)
     y = v-1.6; k = .11*(y-.3); return np.stack([BX(d)-nx*k, y, d-nd*k], -1), np.stack([nx*.99, 0*nx+.11, nd*.99], -1)
-def scol(u, v): return pick(H("a59687", "93877f", "b3a48f", "8d838a", "9c9294", "b8a893") if rng.random() < .75 else BROWN, .02)*.42+hexc("aa9c8a")*.58
+def scol(u, v): return pick(H("a8a29c", "8f8d94", "bab2a6", "85848f", "9d9a9f", "b9aa98", "97a096"), .02)*.45+hexc("a5a09a")*.55
 aS = lambda u, v: float(np.interp(v-1.6-gy(np.interp(u, su, dd)), [0, .6], [.6, 1]))
 back(Sw, 0, 20, 0, 3.7, hexc("6d6763"), (80, 14), (.7, .9))
-A, B = slabs(7, 3.7, .34, .30), slabs(13, 3.7, .52, .40)
+A, B = slabs(7, 3.7, .48, .38), slabs(13, 3.7, .52, .40)
 from shapely.affinity import translate
 lay(paint, A+[translate(g, 7) for g in B], Sw, scol, .010, .042, .03, .9, aS)
 def Fw(u, v):
@@ -92,7 +92,7 @@ for i in range(6): paint.box(V(-.90-.011*(i*.35)-.1, .175+.35*i, 4.18), V(.13, 0
 
 Bag.quiet = 0.
 # ---- 집 ----
-CREAM = H("e6d8b8", "dfd0ae", "eadfc3", "d9c9a5"); DARK = hexc("55615f"); TRIM = hexc("efe4c8")
+CREAM = H("e2dac9", "dcd4c6", "e8e0d1", "d8d1c5", "e0d5c1"); DARK = hexc("74827f"); TRIM = hexc("efe4c8")
 def boards(p0, p1, y0, y1, cols, bh=.185, n=None, out=.014):
     """겹쳐 댄 판자벽. p0→p1 은 (x,d), 바깥은 오른쪽/앞"""
     p0, p1 = np.array(p0, float), np.array(p1, float); t = unit(p1-p0); L = np.linalg.norm(p1-p0); nn = np.array([t[1], -t[0]]); k = round((y1-y0)/bh); bh = (y1-y0)/k
@@ -205,7 +205,7 @@ paint.box(V(-1.68, 2.55, 3.88), V(.10, 0, 0), V(0, .12, 0), V(0, 0, .07), hexc("
 paint.tube([V(-1.80, 2.66, 3.9), V(-1.80, 2.78, 3.9), V(-1.50, 2.78, 3.9), V(-1.50, 2.36, 3.9)], .02, PIPE, 8)
 paint.tube([V(-1.82, 2.6, 3.92), V(-1.82, 1.86, 3.92), V(-1.80, 1.82, 3.92), V(-1.02, 1.80, 3.93), V(-.97, 1.76, 3.93), V(-.97, .42, 3.93), V(-.95, .30, 3.9), V(-.72, .27, 3.88), V(-.70, .1, 3.88)], .026, PIPE, 8)
 for p in (V(-1.4, 1.8, 3.93), V(-.97, 1.1, 3.93)): paint.box(p, V(.02, 0, 0) if p[0] < -1 else V(.036, 0, 0), V(0, .036, 0) if p[0] < -1 else V(0, .02, 0), V(0, 0, .034), hexc("7f8a96"), .005)
-P, N = Sw(1.05, 3.0); paint.box(P+N*.07+V(0, .02, 0), V(.012, 0, 0), V(0, .36, 0), V(.045, 0, .16), hexc("e8ecec"), .006)
+P, N = Sw(1.05, 3.0); 0 and paint.box(P+N*.07+V(0, .02, 0), V(.012, 0, 0), V(0, .36, 0), V(.045, 0, .16), hexc("e8ecec"), .006)
 for u, r, c in ((1.75, .022, "7a7f8e"), (2.05, .03, "a8b4bd"), (4.6, .03, "8c93a2")):
     vs = np.linspace(3.66, 1.6+float(gy(np.interp(u, su, dd)))+.05, 8); paint.tube([Sw(u+.02*np.sin(i), v)[0]+Sw(u, v)[1]*.085 for i, v in enumerate(vs)], r, hexc(c), 7)
 # 처마 밑 삐딱한 물받이
@@ -217,17 +217,41 @@ def pot(x, d, r, h, col, t=.6, big=.24):
     tuft(leaf, V(x, y+h*.9, d), big*2.6, 46, r*.8, t, wide=.020); tuft(leaf, V(x, y+h*.9, d), big*1.7, 30, r, t-.15, wide=.024)
 pot(-.30, 4.62, .11, .19, "c0714f"); pot(-.24, 4.98, .09, .16, "6d8794", .7, .17); pot(-.10, 5.95, .12, .2, "b86a4c", .5, .26); pot(.14, 7.0, .1, .17, "d8d3c8", .65, .2)
 
-# ---- 녹슨 기둥과 전선 ----
-b = V(.17, float(gy(5.4)), 5.4); RUST = hexc("94695a")
-paint.tube([b, b+V(-.03, 2.4, 0), b+V(-.06, 4.9, .02)], .042, RUST, 10); paint.tube([b+V(-.06, 4.8, .02), b+V(.02, 9, .05)], .028, hexc("8d8792"), 8)
-for y in (1.0, 2.6, 4.75): paint.tube([b+V(-.03*y/2.4, y, 0), b+V(-.03*y/2.4, y+.06, 0)], .05, hexc("6f6672"), 10)
-paint.box(b+V(-.42, 6.9, .03), V(.48, 0, 0), V(0, .03, 0), V(0, 0, .03), hexc("8b7f86"), .006)
-for x in (-.85, -.55, 0.02): paint.tube([b+V(x, 6.93, .03), b+V(x, 7.06, .03)], [.035, .022], hexc("eeeae2"), 8)
+# ---- 콘크리트 전봇대와 전선 ----
+CONC = hexc("aeadab"); STEEL = hexc("b4bcc8"); PORC = hexc("e9e8e0"); CABLE = hexc("343a4c")
+def insul(p, s=1., up=1):
+    """사기 애자: 접시 셋"""
+    h = np.array([0, .03, .034, .05, .065, .069, .085, .10, .104, .12, .14])*s*up; r = np.array([.018, .018, .058, .052, .024, .052, .046, .022, .044, .036, .02])*s; paint.rod([p+V(0, y, 0) for y in h], r, PORC, 20, (.6, 0)); return p+V(0, .13*s*up, 0)
+def bolt(b, y, a, r):
+    d = V(np.cos(a), 0, np.sin(a)); o = b+V(0, y, 0)+d*(r-.01); paint.rod([o, o+d*.13], .009, STEEL, 10, (.6, 0)); paint.rod([o+d*.125+V(0, -.004, 0), o+d*.125+V(0, .035, 0)], .009, STEEL, 10, (.6, 0))
+def pole(b, H_, r0, r1, near=True, yaw=0.):
+    rr = lambda y: r0+(r1-r0)*y/H_; ys = np.r_[0, np.linspace(.4, H_, 18)]; paint.rod([b+V(0, y, 0) for y in ys], [rr(y) for y in ys], CONC, 40, (1, 0), np.interp(ys, [0, .5], [.7, 1])); top_ = b+V(0, H_, 0)
+    paint.rod([top_-V(0, .01, 0), top_+V(0, .10, 0)], r1*1.07, hexc("d9dbdc"), 40)
+    ax = V(np.cos(yaw), 0, np.sin(yaw)); ay = V(-np.sin(yaw), 0, np.cos(yaw)); out = []
+    band = lambda y, h=.022, c=STEEL: paint.rod([b+V(0, y-h, 0), b+V(0, y+h, 0)], rr(y)+.006, c, 40, (.6, 0))
+    for y, L in ((H_-.45, .92), (H_-1.15, .80)):                       # 가로대
+        o = b+V(0, y, 0)-ay*(rr(y)+.045); paint.box(o, ax*L, V(0, .045, 0), ay*.04, STEEL, .008, (.8, 1), (1, 0), .6); band(y)
+        for sg in (-1, 1): paint.rod([o+ax*sg*L*.62-V(0, .04, 0), b+V(0, y-.42, 0)-ay*(rr(y)+.012)+ax*sg*.03], .013, STEEL, 10, (.6, 0))
+        band(y-.42)
+        for q in (-.88, -.42, .42, .88): out.append(insul(o+ax*q*L+V(0, .045, 0)))
+    if near:
+        for y in (.95, 2.05, 3.05, 4.1): band(y, .016)
+        for i in range(12): bolt(b, 1.9+.36*i, (.12 if i % 2 else np.pi-.25), rr(1.9+.36*i))
+        for y0, y1, c in ((2.30, 2.72, "e8e8e2"), (2.72, 2.78, "3f5f94"), (2.16, 2.30, "3f5f94")): paint.rod([b+V(0, y0, 0), b+V(0, y1, 0)], [rr(y0)+.005, rr(y1)+.005], hexc(c), 40, (1, 0), 1, False)     # 빈 안내판
+        o = b+V(0, H_-2.25, 0)+unit(V(.75, 0, -.66))*(r1+.30); paint.rod([o+V(0, y, 0) for y in (-.36, -.34, .30, .32)], [.19, .205, .205, .19], hexc("a9b2b8"), 36, (.6, 0)); paint.rod([o+V(0, .32, 0), o+V(0, .37, 0)], .215, hexc("c3cbd0"), 36)       # 변압기
+        for a in np.linspace(0, 2*np.pi, 17)[:-1]: d = V(np.cos(a), 0, np.sin(a)); paint.box(o+d*.225-V(0, .03, 0), d*.025, V(0, .24, 0), unit(V(-d[2], 0, d[0]))*.006, hexc("9fa9b1"), .002, (.8, 1), (.7, 0), .3)
+        paint.box((o+b+V(0, H_-2.25, 0))/2, unit(V(.75, 0, -.66))*.16, V(0, .03, 0), unit(V(.66, 0, .75))*.03, STEEL, .005)
+        for q in (-.09, .09): e = insul(o+V(q, .37, 0), .8); line.tube(bez(e, e+V(0, .35, -.05), out[6 if q > 0 else 5]+V(0, -.35, -.12), out[6 if q > 0 else 5]), .011, CABLE, 6)
+        q0, q1 = out[2], out[7]; line.tube(bez(q0, q0+V(.22, -.10, -.10), q1+V(.30, .05, -.16), q1), .012, CABLE, 6); q0, q1 = out[0], out[4]; line.tube(bez(q0, q0+V(-.26, -.15, -.12), q1+V(-.30, .1, -.14), q1), .012, CABLE, 6)
+        y = H_-3.55; g = b+V(0, y, 0); d = unit(V(.95, 0, -.3)); paint.rod(bez(g+d*.1, g+d*.35+V(0, .05, 0), g+d*.55+V(0, .75, 0), g+d*.98+V(0, .86, 0)), .021, hexc("c6cdca"), 16); e = g+d*1.14+V(0, .865, 0); paint.box(e, d*.21, V(0, .032, 0), unit(V(-d[2], 0, d[0]))*.075, hexc("ccd3cf"), .02); band(y); band(y-.12)        # 가로등
+    return out
+def bez(a, b, c, d, n=22): t = np.linspace(0, 1, n)[:, None]; return a*(1-t)**3+3*b*t*(1-t)**2+3*c*t*t*(1-t)+d*t**3
+b = V(.15, float(gy(5.4)), 5.4)
 def wire(a, c, sag, r=.010, n=26, col="3f4457"):
     t = np.linspace(0, 1, n)[:, None]; a, c = np.array(a, float), np.array(c, float); P = a+(c-a)*t; P[:, 1] -= 4*sag*(t*(1-t))[:, 0]; dist = np.linalg.norm(P-[0, 2.5, 0], axis=1); line.tube(P, np.maximum(r, dist*.0009), hexc(col), 5, ao=.9)
-T = b+V(-.55, 7.05, .03); T2 = b+V(-.85, 7.05, .03)
-wire(T, V(-1.0, 7.4, -8), .3); wire(T2, V(-1.5, 7.5, -8), .35); wire(T, V(9, 8.5, 34), .7); wire(T2, V(8.4, 8.5, 34), .8); wire(b+V(0, 5.6, .03), V(8, 5.0, 25.8), .5)
-wire(b+V(-.05, 5.9, .02), pt(at(1.6, .3), 5.25), .12, .008); wire(b+V(-.05, 6.3, .02), pt(at(-.2, .4), 5.3), .16, .008); wire(b+V(0, 7.4, 0), V(3.4, 8.0, -7), .5)
+A_ = pole(b, 7.3, .150, .100, yaw=.12); B_ = pole(V(3.0, -1.2, 14.6), 7.6, .15, .10, False, .5); C_ = pole(V(13.5, -2.4, 27), 8, .16, .1, False, .8)
+for i in range(8): wire(A_[i], A_[i]+V(-.9, .5, -13), .45, .012, col="343a4c"); wire(A_[i], B_[i], .40, .012, col="343a4c"); wire(B_[i], C_[i], .5, .012, col="4a5268")
+for y, sg, c in ((4.42, .5, .020), (4.22, .42, .015)): q = b+V(.17, y, -.03); paint.box(q-V(.05, 0, 0), V(.06, 0, 0), V(0, .035, 0), V(0, 0, .05), STEEL, .006); wire(q, b+V(-.6, y+.3, -13), sg, c, col="2f3546"); wire(q, V(3.0, -1.2+y, 14.5), sg, c, col="2f3546")
 # 송전탑
 def tower(c, h, s=1.):
     c = np.array(c, float); col = hexc("7c8aa8"); r = .13*s
@@ -306,6 +330,10 @@ for d in np.r_[rng.uniform(.3, 2.9, 26)]: tuft(leaf, V(-.66+.05*rng.random(), .0
 for d in rng.uniform(.8, 11, 34): tuft(leaf, V(float(FX(d))-.06, gy(d)+.11, d), rng.uniform(.06, .2), int(rng.integers(6, 14)), .05, rng.uniform(.45, .7), (-.15, 0), .016)
 tuft(leaf, V(-.36, .02, 3.05), .34, 40, .10, .7, (.1, -.1), .018); tuft(leaf, V(-.52, .02, 2.72), .26, 34, .09, .62, (.15, 0), .018)
 for d in rng.uniform(7, 16, 60): tuft(leaf, V(float(FX(min(d, 12)))+rng.uniform(.3, 3.5), -.9-.07*(d-7), d), rng.uniform(.4, .9), 14, .2, rng.uniform(.5, .85), (.1, 0), .025)
+# 전봇대 밑과 담 밑의 무성한 풀
+for i in range(150):
+    d = rng.uniform(4.1, 9.5) if i > 60 else rng.normal(5.2, .5); a, c = float(BX(d))+.04, float(rx(d))-.02; k = rng.random()
+    if d > 4.1: tuft(leaf, V(a+(c-a)*k, gy(d)+.01, d), rng.uniform(.30, .75)*(1.15-.5*k), int(rng.integers(12, 26)), .10, rng.uniform(.30, .95), (rng.normal(.12, .1), rng.normal(-.05, .1)), .017)
 # 함석 너머와 집들 사이의 나무
 def tree(c, r, n, s, t=.45, k=7):
     for i in range(k): o = rng.normal(0, .5, 3)*[1, .55, 1]*r; clump(leaf, np.array(c, float)+o, r*rng.uniform(.42, .68), n//k, s, t+.18*o[1]/r)

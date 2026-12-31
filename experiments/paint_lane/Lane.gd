@@ -37,14 +37,14 @@ func _build() -> void:
 		var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 		var m := ShaderMaterial.new(); m.shader = load("res://%s.gdshader" % ("paint" if k in ["wire", "trim", "cast"] else k)) as Shader
 		if k == "leaf": m.set_shader_parameter("leaf_tex", _tex("leaf", true))
-		if k in ["paint", "wire", "trim"]: m.set_shader_parameter("streak", _tex("streak", true))
+		if k in ["paint", "wire", "trim"]: m.set_shader_parameter("streak", _tex("broad", true))
 		var mi := MeshInstance3D.new(); mi.mesh = mesh; mi.material_override = m; add_child(mi)
 		if k == "trim": mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if k == "ink": mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visible = not args.has("noink")
+		if k == "ink": mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visible = args.has("ink")
 		if k == "cast": mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 
 func _light() -> void:
-	var sun := DirectionalLight3D.new(); sun.look_at_from_position(Vector3.ZERO, Vector3(-0.37, -0.80, -0.47)); sun.light_color = Color(1.0, 0.935, 0.80); sun.light_energy = 1.0
+	var sun := DirectionalLight3D.new(); sun.look_at_from_position(Vector3.ZERO, Vector3(-0.60, -0.70, -0.22)); sun.light_color = Color(1.0, 0.955, 0.87); sun.light_energy = 1.0
 	sun.shadow_enabled = true; sun.directional_shadow_max_distance = 45.0; sun.directional_shadow_split_1 = 0.12; sun.directional_shadow_split_2 = 0.28; sun.directional_shadow_split_3 = 0.55; sun.shadow_bias = 0.02; sun.shadow_normal_bias = 0.6; sun.shadow_blur = 0.45
 	add_child(sun)
 	var e := Environment.new(); var sm := ShaderMaterial.new(); sm.shader = load("res://sky.gdshader") as Shader; sm.set_shader_parameter("sky_tex", _tex("sky", false))

@@ -49,7 +49,7 @@ class Bag:
         c = np.asarray(c, float)
         if c.shape[-1] == 3: c = np.concatenate([np.broadcast_to(c, (k, 3)), np.ones((k, 1))], 1)
         c = np.broadcast_to(c, (k, 4))
-        uv = np.full((k, 2), Bag.quiet) if uv is None else np.asarray(uv, float).reshape(-1, 2)
+        uv = np.tile([Bag.quiet, 0.], (k, 1)) if uv is None else np.asarray(uv, float).reshape(-1, 2)
         s.p.append(p); s.n.append(n); s.c.append(c); s.u.append(uv)
         s.w.append(np.broadcast_to(np.asarray(w, float), (k, 2)))
     def quad(s, a, b, c, d, n, col, ao=None, w=(1, 0), uv=None):
@@ -75,7 +75,7 @@ class Bag:
         """o 가운데, X,Y,Z 반쪽 축. ch 모서리 깎기, ao=(아래,위)"""
         o, A = np.asarray(o, float), [np.asarray(v, float) for v in (X, Y, Z)]
         L = [np.linalg.norm(v) for v in A]; U = [v / max(l, 1e-9) for v, l in zip(A, L)]
-        ch = min(ch*.35, *(l * .3 for l in L)); col = lin(col)
+        ch = min(ch*.7, *(l * .3 for l in L)); col = lin(col)
         if max(L) > .16 and s.name in ('paint', 'trim'): boxink(o, A, L)
         def V(k, sg):  # 면 k 쪽으로만 끝까지 나온 꼭짓점
             return o + sum(U[m] * sg[m] * (L[m] if m == k else L[m] - ch) for m in range(3))
@@ -109,6 +109,17 @@ class Bag:
         if s.name in ("paint", "trim") and np.mean(r) > .018:
             v = unit(np.cross(T, path.mean(0)-[0, 2.2, 0])); 
             for sg in (-1, 1): ink([p+v[i]*sg*r[i] for i, p in enumerate(path)], 1.7)
+    def rod(s, path, r, col, n=28, w=(1, 0), ao=1.0, cap=True, smooth=True):
+        """둥근 기둥: 법선이 매끄럽고, 붓은 기둥을 따라 감. uv.y = 100 + 둘레를 따라 잰 길이(붓질 폭이 안 일그러지게)"""
+        path = np.asarray(path, float); r = np.broadcast_to(r, (len(path),)).astype(float); T = unit(np.gradient(path, axis=0)); up = np.array([0, 1., 0]) if abs(T[0, 1]) < .9 else np.array([1., 0, 0])
+        A = unit(np.cross(T, up)); B = np.cross(T, A); t = np.linspace(0, 2*np.pi, n+1); N = A[:, None]*np.cos(t)[None, :, None]+B[:, None]*np.sin(t)[None, :, None]; G = path[:, None]+N*r[:, None, None]; off = 100+rng.uniform(0, 40)
+        U = np.zeros((*G.shape[:2], 2)); U[..., 1] = off+t[None]*r.mean(); U[..., 0] = Bag.quiet; i, j = [x.ravel() for x in np.meshgrid(range(len(path)-1), range(n), indexing="ij")]
+        I = np.stack([i, i+1, i+1, i, i+1, i], 1).ravel(); J = np.stack([j, j, j+1, j, j+1, j+1], 1).ravel(); c = lin(col); ao = np.broadcast_to(ao, (len(path),))
+        hs = np.repeat(np.concatenate([unit(path[i+1]-path[i]), np.ones((len(i), 2))], 1), 2, 0)
+        s.tris(G[I, J], N[I, J], np.concatenate([np.tile(c, (len(I), 1)), ao[I][:, None]], 1), U[I, J], w); s.h[-1] = hs
+        if cap:
+            for e, q in ((0, -1), (-1, 1)):
+                for k in range(n): s.tris([path[e], G[e, k], G[e, k+1]], T[e]*q, np.r_[c, 1], None, w, (A[e], 1., 1.))
     def save(s):
         soften(s)
         a = [np.concatenate(v).astype("<f4") for v in (s.p, s.n, s.c, s.u, s.w)]
@@ -220,7 +231,7 @@ def lay(bag, polys, M, colf, gap=.012, depth=.045, roundness=.03, w=1.0, aof=lam
         ap, _ = at((cen+rng.normal(0, .16, 2)*size)[None], [dep*rng.uniform(1.2, 1.5)]); ap = ap[0]
         cut = np.sort(rng.choice(n, min(n, int(rng.integers(2, 4))), replace=False)); grp = np.searchsorted(cut, np.arange(n), side="right") % len(cut)
         for gi in range(len(cut)):
-            ids = np.where(grp == gi)[0]; fn = unit(sum(np.cross(I[e]-ap, I[(e+1) % n]-ap) for e in ids)+1e-9); fn = fn*np.sign(fn@N0+1e-9); fn = unit(N0+(fn-N0*(fn@N0))*1.35); cc = base*(1+rng.normal(0, .045))
+            ids = np.where(grp == gi)[0]; fn = unit(sum(np.cross(I[e]-ap, I[(e+1) % n]-ap) for e in ids)+1e-9); fn = fn*np.sign(fn@N0+1e-9); fn = unit(N0+(fn-N0*(fn@N0))*.8); cc = base*(1+rng.normal(0, .03))
             for e in ids: bag.tris([ap, I[e], I[(e+1) % n]], fn, np.r_[cc, ao], None, (w, 0), hs)
         for e in range(n):                     # 아래와 옆 틈의 선. 굵기가 다름
             f = (e+1) % n; low = -(np.cross(unit(O[f]-O[e]), N0)@[0, -1, 0]); L = np.linalg.norm(O[f]-O[e])
