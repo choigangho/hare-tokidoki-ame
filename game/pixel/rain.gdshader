@@ -26,6 +26,12 @@ uniform int lip_count = 0;
 // 넘치는 자리: x, 높이, z, 물의 양(0~1)
 uniform vec4 spouts[8];
 uniform int spout_count = 0;
+// kind 7 이 튀는 겉면의 점과 그 방향(Squall.gd 의 soak), 물이 맺혀 떨어지는 점들
+uniform sampler2D hide_at : filter_nearest, repeat_disable;
+uniform sampler2D hide_way : filter_nearest, repeat_disable;
+uniform sampler2D edge_at : filter_nearest, repeat_disable;
+uniform int hides = 1;
+uniform int edges_ = 1;
 uniform float gain = 1.;
 // 바람(m/s): 불어 가는 쪽(x, z)과 평균 빠르기, 돌풍의 폭
 uniform vec4 wind = vec4(.25, .97, 2.6, .8);
@@ -166,6 +172,28 @@ void vertex() {
 			p = end_ - vec3(0., .012 + 4.9 * f * f, 0.); p.xz += air * .34 * f * f; p -= carry * f * .7; along = normalize(vec3(air.x * .6 * f - carry.x * .7, -9.8 * f - .02, air.y * .6 * f - carry.z * .7) + vec3(0., t < 0. ? -1. : 0., 0.));
 			float full_ = clamp(t / .35 + 1., 0., 1.); wide = .0034 * (.4 + .6 * full_); tall = t < 0. ? .006 + .008 * full_ : .010 + 9.8 * f * .020; power = 1.7; gone = h1(turn * 1.7 + rib + slot * 3.) > low || p.y < top(p.xz + vec2(0., .001)) * step(top(p.xz), 1.) + .02 || t > .65 || still > .5;
 		}
+	} else if (kind == 7) {
+		// 빚은 덩어리(동상)의 겉에 부딪혀 부서지는 물. 비가 오는 쪽을 보는 면일수록 자주 맞고, 등진 면은 마른다
+		vec3 fallen = normalize(vec3(-air.x, 7.6, -air.y));
+		if (INSTANCE_ID % 8 < 7) {
+			float hit = floor(id / 8.), bead = id - hit * 8., life = .12 + .16 * h1(hit + 4.), run = now / life + h1(hit * 1.7), turn = floor(run), t = fract(run) * life;
+			int k = int(h1(hit * 3.1 + turn * 1.3) * float(hides)) % hides; ivec2 c2 = ivec2(k % 64, k / 64);
+			vec3 at_ = texelFetch(hide_at, c2, 0).xyz, n = texelFetch(hide_way, c2, 0).xyz; float face = dot(n, fallen), big = .45 + pow(h1(hit * 2.3 + turn), 3.);
+			if (bead < .5) { vec3 r = normalize(cross(n, vec3(.31, .2, .93))); p = at_ + n * .004; along = normalize(cross(n, r)); wide = .007 * big * (.4 + fract(run)); tall = .004; power = 5. * (1. - smoothstep(.05, .34, fract(run))); }
+			else {
+				vec3 toss = vec3(h1(id * 1.3 + turn), h1(id * 2.7 + turn), h1(id * 3.9 + turn)) - .5; toss -= n * min(dot(toss, n), 0.);
+				vec3 out_ = n * (.50 + 1.15 * h1(id * 4.1 + turn)) * sqrt(big) + toss * 1.3 + vec3(0., .35, 0.); vec3 v = out_ - vec3(0., 9.8 * t, 0.);
+				p = at_ + n * .004 + out_ * t - vec3(0., 4.9 * t * t, 0.); p.xz += air * .7 * t * t; along = normalize(v + vec3(0., 1e-4, 0.));
+				float rim = 1. - abs(dot(n, normalize(eye - at_))); wide = (.0022 + .0030 * h1(id * 3.3)) * big; tall = wide + length(v) * .010; power = mix(3., 8., smoothstep(.35, .85, rim)) * mix(1., .4, t / life);
+			}
+			gone = h1(hit * 7.7 + turn) > smoothstep(.05, .9, face) || inside(at_ + n * .05, air / 8.);
+		} else {
+			// 턱과 코, 소매 끝에 맺혀 부풀다가 떨어지는 물
+			int k = int(h1(id * 1.9) * float(edges_)) % edges_; vec3 at_ = texelFetch(edge_at, ivec2(k, 0), 0).xyz;
+			float every = .9 + 1.4 * h1(id * 2.7), run = now / every + h1(id * 4.3), t = fract(run) * every - .45, f = max(t, 0.);
+			p = at_ - vec3(0., .008 + 4.9 * f * f, 0.); p.xz += air * .2 * f * f; along = vec3(0., -1., 0.); float full_ = clamp(t / .45 + 1., 0., 1.);
+			wide = .0030 * (.4 + .6 * full_); tall = t < 0. ? .005 + .006 * full_ : .009 + 9.8 * f * .018; power = 1.8; gone = t > .5;
+		}
 	} else if (kind == 6) {
 		// 위에서는 이어진 한 줄이다가 빨라지며 끊어져 토막과 방울이 된다. 나온 때마다 흔들림이 달라 줄이 휘청이며 내려온다
 		int spot = INSTANCE_ID % max(spout_count, 1), n = INSTANCE_ID / max(spout_count, 1); vec4 s = spouts[spot];
@@ -193,9 +221,10 @@ void vertex() {
 	glow = lit(p, eye) * power * gain * exp(-d * .035);
 	if (kind == 4) glow *= min(1., pow(3.6 / d, 2.2));      // 먼 우산은 물방울이 한자리에 겹쳐 하얗게 탄다
 	if (kind == 2) glow *= min(1., pow(8. / d, 2.));
+	if (kind == 7) glow *= min(1., pow(2.4 / d, 2.));
 	float fit = VIEWPORT_SIZE.y / 1080. * spot_ / 3., w = wide;
-	cell_ = max(1., floor(fit * (kind == 5 ? 4. : kind == 2 || kind == 4 || kind == 6 ? (d < 3.5 ? 3. : 2.) : d < 9. ? 3. : 2.) + .5)); float cell = cell_;
-	if (kind < 5) {
+	cell_ = max(1., floor(fit * (kind == 5 ? 4. : kind == 2 || kind == 4 || kind == 6 || kind == 7 ? (d < 3.5 ? 3. : 2.) : d < 9. ? 3. : 2.) + .5)); float cell = cell_;
+	if (kind < 5 || kind == 7) {
 		float fuzz = kind == 1 ? abs(1. / d - 1. / focus) * blur * .22 * d : 0.;      // 초점 밖에서 번지는 크기(m)
 		w = max(max(wide, one * cell), min(fuzz, one * cell * 1.7)); tall = max(tall, w);
 		glow *= clamp(wide / w * (kind == 2 ? 2.2 : 3.2), .10, 1.);

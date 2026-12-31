@@ -373,7 +373,7 @@ func dress(town: Control,cut: Dictionary) -> void:
 				f.gear[k.brolly] = "furled"
 				f.held[k.brolly] = 0
 				f.shade = true
-				f.fold = 0.
+				f.fold = 23. if k.has("open") else 0.
 				f.set_meta("um",k.get("um","3d4a68"))
 				f.brolly = Brolly.make(town,String(f.get_meta("um")),1.6)
 				town.passers.add_child(f.brolly[0])
@@ -417,9 +417,16 @@ func dress(town: Control,cut: Dictionary) -> void:
 		if mat.get_shader_parameter("kind")!=0: mat.set_shader_parameter("dry",0. if cut.get("wet",false) else 1.)
 	if cut.get("wet",false): puddles(town)
 	pour(town,cut)
+	if bead_: bead_.visible = false
+	if phone_: phone_.queue_free()
+	phone_ = null
+	if cut.has("phone"): hold_phone(town,cut.phone)
+	if cut.has("soak") and squall:
+		for node: Node in town.find_children("*","MeshInstance3D",true,false):
+			if (node as MeshInstance3D).material_override==town.skins.get("clay_"+cut.soak): squall.soak(node)
 	for node: Node in town.find_children("*","MeshInstance3D",true,false):      # 동상과 바위도 비에 젖는다
 		var m: Material = (node as MeshInstance3D).material_override
-		if m is ShaderMaterial and m.shader.resource_path.ends_with("clay.gdshader"): m.set_shader_parameter("wet",1.)
+		if m is ShaderMaterial and m.shader.resource_path.ends_with("clay.gdshader") and node.get_parent()!=phone_: m.set_shader_parameter("wet",1.)
 	for shop in town.shops:
 		shop.hold = 0. if cut.get("shut",false) else -1.
 		if cut.get("inside",false) and shop.trade=="ramen":      # 천 밑으로 납작한 그림 말고 진짜 방이 보이게
@@ -435,6 +442,69 @@ func dress(town: Control,cut: Dictionary) -> void:
 		sparks(cut.sparks)
 		for shop in town.shops:
 			if shop.trade=="skewer": for m: ShaderMaterial in shop.smoke: m.set_shader_parameter("thick",.45)
+
+# 손에 든 폰 {"at":[x,y,z] 화면 한가운데, "yaw":화면이 보는 쪽, "size":[너비,높이]}. 화면의 그림은 screens 가 얹는다
+var phone_: Node3D
+func hold_phone(town: Control,k: Dictionary) -> void:
+	phone_ = Node3D.new()
+	town.street.add_child(phone_)
+	var a := deg_to_rad(k.yaw)
+	var at := Vector3(k.at[0],k.at[1],k.at[2])
+	phone_.look_at_from_position(at,at-Vector3(cos(a),0,sin(a)))
+	for part: Array in [[Vector3(k.size[0]+.026,k.size[1]+.010,.009),Vector3(0,0,-.0056),"15161b"],[Vector3(k.size[0]+.030,k.size[1]+.014,.005),Vector3(0,0,-.0062),"8d8f98"]]:
+		var bit := MeshInstance3D.new()
+		bit.mesh = BoxMesh.new()
+		bit.mesh.size = part[0]
+		bit.position = part[1]
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(part[2])
+		m.roughness = .45
+		bit.material_override = m
+		phone_.add_child(bit)
+	var paint := PackedColorArray()
+	for i in 18: paint.append(Color(["e2ab86","c98a66","8a5a44"][i%3]))
+	var w: float = k.size[0]*.5
+	var h: float = k.size[1]*.5
+	# 오른손: 앞으로 넘어온 엄지, 뒤를 받친 손바닥, 뒤에서 위로 보이는 손가락, 소매로 이어지는 팔 [굵기, 처음, 끝]
+	for bone: Array in [[.0098,Vector3(w+.026,-h*.75,.004),Vector3(w-.004,-h*.30,.012)],[.0125,Vector3(w+.030,-h*1.15,-.010),Vector3(w+.026,-h*.70,.003)],[.024,Vector3(w+.022,-h*1.25,-.030),Vector3(w+.018,h*.30,-.034)],[.0088,Vector3(w+.020,h*.55,-.030),Vector3(w-.030,h+.013,-.010)],[.0088,Vector3(w+.026,h*.20,-.030),Vector3(w+.019,h*.45,-.004)],[.025,Vector3(w+.026,-h*1.3,-.028),Vector3(w+.075,-h*4.,.050)]]:
+		var bit := MeshInstance3D.new()
+		bit.mesh = CapsuleMesh.new()
+		bit.mesh.radius = bone[0]
+		bit.mesh.height = bone[1].distance_to(bone[2])+bone[0]*2.
+		var up: Vector3 = (bone[2]-bone[1]).normalized()
+		var side := up.cross(Vector3.BACK).normalized()
+		bit.transform = Transform3D(Basis(side,up,side.cross(up)),(bone[1]+bone[2])*.5)
+		var m := ShaderMaterial.new()
+		m.shader = load("res://pixel/clay.gdshader")
+		m.set_shader_parameter("paint",paint)
+		for pair: Array in [["fine",float(town.fine)],["ppm",420.],["carve",0.],["grain",.05],["wax",.10],["open_sky",1.6]]: m.set_shader_parameter(pair[0],pair[1])
+		bit.material_override = m
+		phone_.add_child(bit)
+	var glow := OmniLight3D.new()      # 화면 빛이 손과 얼굴에
+	glow.light_color = Color("b8cdf0")
+	glow.light_energy = .22
+	glow.omni_range = .9
+	glow.position = Vector3(0,0,.12)
+	phone_.add_child(glow)
+
+# 맺혔다 떨어지는 물방울 {"at":[x,y,z], "grow":맺히기 시작, "fall":떨어지는 때, "slow":떨어지는 빠르기, "size":m}
+var bead_: MeshInstance3D
+func drip(town: Control,k: Dictionary,t: float) -> void:
+	if bead_==null:
+		bead_ = MeshInstance3D.new()
+		bead_.mesh = SphereMesh.new()
+		bead_.mesh.radius = .5
+		bead_.mesh.height = 1.
+		bead_.material_override = ShaderMaterial.new()
+		bead_.material_override.shader = load("res://pixel/bead.gdshader")
+		bead_.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		town.street.add_child(bead_)
+	var u := clampf((t-k.grow)/(k.fall-k.grow),0.,1.)
+	var f: float = maxf(t-k.fall,0.)*k.slow
+	bead_.visible = t>k.grow
+	bead_.scale = Vector3.ONE*maxf(k.size*(.25+.75*pow(u,.7)),.0001)*(1.+.05*sin(t*9.)*(1.-u))
+	bead_.position = Vector3(k.at[0],k.at[1],k.at[2])-Vector3(0,bead_.scale.y*.55+4.9*f*f,0)
+	bead_.material_override.set_shader_parameter("neck",1.-smoothstep(0.,.10,f))
 
 # 비: 빗줄기 세 겹, 바닥과 우산에서 튀는 물, 처마 물, 땅에 깔린 물안개. 어귀의 불빛과 그 컷의 등에 비친다
 const GLOWS := [[Vector3(-27.,3.6,.5),"ffc890",2.6,9.],[Vector3(-28.6,1.6,3.0),"ff6a38",.8,4.],[Vector3(-28.4,2.4,-2.6),"ffb060",.9,4.],[Vector3(-33.5,2.6,-3.9),"ffc070",.7,4.]]
@@ -533,16 +603,32 @@ const GUESTS := {"coat_walk":["office","ym_side",0,["brief",0]],"aunt_walk":["dr
 var guests: Array = []
 func shades_() -> Array: return guests.filter(func(g: Array) -> bool: return g[1].has("brolly") and not g[0].brolly.is_empty()).map(func(g: Array) -> Node3D: return g[0].brolly[0])
 
+var real_ := 0.      # 컷의 진짜 때(세상이 멎어도 흐른다)
 func stroll(town: Control,t: float) -> void:
 	for g: Array in guests:
 		var f: RefCounted = g[0]
 		if g[1].has("stand"):      # 서서 한 동작: stand [x, z, 보는 쪽], act 동작(snap 찍기, pose 찍히기)
-			f.at = Vector2(g[1].stand[0],g[1].stand[1])
+			f.at = Vector2(g[1].stand[0],g[1].stand[1]) if real_<g[1].get("until",INF) else Vector2(900.,900.)      # until: 이때부터는 그 사람의 눈으로 본다
 			f.heading = g[1].stand[2]
 			f.vel = Vector2.ZERO
 			f.act = g[1].act
 			f.act_t = fposmod(t,6.)+.5
 			f.act_len = 7.
+			continue
+		if g[1].has("open"):      # 이때부터 1.2초 동안 우산을 편다
+			f.fold = 23.*town.passers.unfurl(clampf((t-g[1].open)/1.2,0.,1.))
+		if g[1].path.size()>2:      # 굽은 길: 매듭마다 [때, x, z]. 걸음은 실제로 간 길이만큼
+			var way_ := func(s: float) -> Vector2: return Vector2(keys_(g[1].path,s,1),keys_(g[1].path,s,2))
+			var from_: float = g[1].path[0][0]
+			f.at = way_.call(t)
+			var ahead: Vector2 = way_.call(t+.12)-way_.call(t-.12)
+			f.vel = ahead/.24
+			f.heading = atan2(ahead.x,ahead.y)
+			var gone_ := 0.
+			var steps_ := maxi(int((t-from_)/.1),1)
+			for i in steps_: gone_ += (way_.call(lerpf(from_,t,(i+1.)/steps_))-way_.call(lerpf(from_,t,float(i)/steps_))).length()
+			f.phase = gone_/(float(town.passers.book.bodies[f.body].step)*f.size_)+f.rank
+			if g[1].has("climb"): f.y = town.footing(Vector3(f.at.x,1.9+f.y,f.at.y))
 			continue
 		var a: Array = g[1].path[0]
 		var b: Array = g[1].path[-1]
@@ -803,6 +889,8 @@ func play(town: Control,args: PackedStringArray) -> void:
 			Engine.time_scale = fast
 			world += fast/RATE
 			aim(town,cut,t)
+			real_ = i/RATE
+			if phone_: phone_.visible = real_>=cut.phone.get("from",0.)
 			walk(town,world)
 			if cut.has("part") and town.eye.position.y<3. and absf(town.eye.position.z)<3.3: part(town,cut.part)
 			for go: Array in cut.get("aside",[]): if town.passers and i/RATE>go[0] and i/RATE<go[1]:      # 볼 것 앞을 가리는 행인은 그동안 길의 한쪽으로 걷는다 [부터, 까지, x, x, z]
@@ -819,6 +907,7 @@ func play(town: Control,args: PackedStringArray) -> void:
 				a.dof_blur_near_distance = maxf(focus-deep*.5,.002)
 				a.dof_blur_near_transition = deep*.5
 				a.dof_blur_amount = keys_(cut.lens,i/RATE,3)
+			if cut.has("drop"): drip(town,cut.drop,i/RATE)
 			if cut.has("expose"): town.mood.tonemap_exposure = ease_(cut.expose,i/RATE)
 			if cut.has("vivid"):      # 전경의 힘: [때, 대비, 물든 정도, 안개, 바닥의 비침]
 				town.mood.adjustment_enabled = true

@@ -14,7 +14,7 @@ except AttributeError: st.duration = n      # 이름이 바뀐 판
 r.use_sequencer = True; r.use_compositing = False
 if hasattr(r.image_settings, "media_type"): r.image_settings.media_type = "VIDEO"      # 5.0 부터
 r.image_settings.file_format = "FFMPEG"
-f = r.ffmpeg; f.format = "MPEG4"; f.codec = "H264"; f.constant_rate_factor = "NONE"; f.video_bitrate, f.maxrate, f.minrate, f.buffersize = 40000, 60000, 0, 12000; f.ffmpeg_preset = "GOOD"; f.gopsize = 30; f.audio_codec = "NONE"
+f = r.ffmpeg; f.format = "MPEG4"; f.codec = "H264"; f.constant_rate_factor = "NONE"; f.video_bitrate, f.maxrate, f.minrate, f.buffersize = 60000, 80000, 0, 12000; f.ffmpeg_preset = "GOOD"; f.gopsize = 30; f.audio_codec = "NONE"
 r.filepath = out; r.use_file_extension = False
 bpy.ops.render.render(animation=True)
 if not os.path.exists(out): raise SystemExit("영상이 나오지 않았어요")

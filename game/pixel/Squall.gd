@@ -135,6 +135,33 @@ func pour(set_in: Dictionary) -> void:
 func wear(node: Node3D) -> void:
 	if node not in worn and not shared.is_empty(): lay(4,4096,node)
 
+# 빚은 덩어리(동상)의 겉에서 튀고, 턱과 소매 끝에서 떨어지는 물. 겉면의 점을 골라 그림 두 장에 적어 준다
+func soak(node: MeshInstance3D,count := 12000) -> void:
+	if shared.is_empty(): return
+	var all := node.mesh.surface_get_arrays(0)
+	var spots: PackedVector3Array = all[Mesh.ARRAY_VERTEX]
+	var ways: PackedVector3Array = all[Mesh.ARRAY_NORMAL]
+	var at := Image.create(64,64,false,Image.FORMAT_RGBAF)
+	var way := Image.create(64,64,false,Image.FORMAT_RGBAF)
+	var edge := []
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 5
+	var turn := node.global_basis.inverse().transposed()
+	var n := 0
+	for i in 60000:
+		var k := dice.randi_range(0,spots.size()-1)
+		var p := node.global_transform*spots[k]
+		var v := (turn*ways[k]).normalized()
+		if n<4096 and v.y>-.35 and (p.y>1.55 or i%3==0):      # 얼굴과 어깨에 더 많이
+			at.set_pixel(n%64,n/64,Color(p.x,p.y,p.z))
+			way.set_pixel(n%64,n/64,Color(v.x,v.y,v.z))
+			n += 1
+		elif v.y<-.86 and edge.size()<64 and not edge.any(func(q: Vector3) -> bool: return q.distance_to(p)<.05): edge.append(p)
+	var ends := Image.create(64,1,false,Image.FORMAT_RGBAF)
+	for i in edge.size(): ends.set_pixel(i,0,Color(edge[i].x,edge[i].y,edge[i].z))
+	lay(7,count,self)
+	for pair: Array in [["hide_at",ImageTexture.create_from_image(at)],["hide_way",ImageTexture.create_from_image(way)],["edge_at",ImageTexture.create_from_image(ends)],["hides",maxi(n,1)],["edges_",maxi(edge.size(),1)]]: mats[-1].set_shader_parameter(pair[0],pair[1])
+
 func lay(kind: int,count: int,where: Node3D) -> void:
 	var many := MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D

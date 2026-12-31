@@ -5,16 +5,15 @@
 import os, re, shutil, subprocess, sys
 from multiprocessing import Pool
 from pathlib import Path
-import numpy as np
 from PIL import Image
 sys.path.insert(0, str(Path(__file__).parent))
-from reel import finish
 
 from draft import LIST      # 컷의 차례와 길이는 소리와 같은 표를 읽는다
 FIRST = {c: round(a * 30) for c, a, *_ in LIST}; LONG = {c: round(n * 30) for c, _, n, _ in LIST}; LAP = {k[0]: round(k[3] * 30) for k in LIST}      # 30장/초
 
 
-def one(f): return finish(np.asarray(Image.open(f).convert("RGB"))).tobytes()
+# 화면이 이미 다 꾸며져 나온다. reel.py 의 finish 를 또 거치면 먼 가게와 흰 벽이 하얗게 뜬다(2027-01-01)
+def one(f): return Image.open(f).convert("RGB").tobytes()
 
 
 def split(f, most=19_000_000):
@@ -23,7 +22,7 @@ def split(f, most=19_000_000):
     for i in range(0, len(raw), most): Path(f"{f}.{i // most:02d}").write_bytes(raw[i:i + most])
 
 
-def save(j): Image.fromarray(finish(np.asarray(Image.open(j[0]).convert("RGB")))).save(j[1], compress_level=1)
+def save(j): Image.open(j[0]).convert("RGB").save(j[1], compress_level=1)
 
 
 def blend(files, cut, out, w, h):
@@ -52,9 +51,9 @@ def pack(src, cut, out):
 
 def chain():
     """겹치는 만큼 풀며 넘기는 식"""
-    names = list(LONG); at = LONG[names[0]]; out = []; last = "0:v"
-    for i, c in enumerate(names[1:], 1): at -= LAP[c]; out.append(f"[{last}][{i}:v]xfade=transition=fade:duration={LAP[c] / 30:.5f}:offset={at / 30:.5f}[x{i}]" if LAP[c] else f"[{last}][{i}:v]concat=n=2:v=1,settb=1/30,setpts=N[x{i}]"); last = f"x{i}"; at += LONG[c]
-    return ";".join(out) + f";[{last}]null[y];[0:v]trim=end_frame=1,loop=loop=20:size=1,setpts=N/30/TB[z];[y][z]xfade=transition=fade:duration=0.22:offset={at / 30 - .3:.5f}[v]"      # 끝은 첫 장으로 되돌아간다
+    names = list(LONG); at = LONG[names[0]]; out = [f"[{i}:v]settb=1/30,setpts=N[v{i}]" for i in range(len(names))]; last = "v0"
+    for i, c in enumerate(names[1:], 1): at -= LAP[c]; out.append(f"[{last}][v{i}]xfade=transition=fade:duration={LAP[c] / 30:.5f}:offset={at / 30:.5f},settb=1/30,setpts=N[x{i}]" if LAP[c] else f"[{last}][v{i}]concat=n=2:v=1,settb=1/30,setpts=N[x{i}]"); last = f"x{i}"; at += LONG[c]
+    return ";".join(out) + f";[{len(names) + 1}:v]trim=end_frame=1,loop=loop=20:size=1,settb=1/30,setpts=N[z];[{last}][z]xfade=transition=fade:duration=0.22:offset={at / 30 - .3:.5f}[v]"      # 끝은 첫 장으로 되돌아간다
 
 
 def join(src, wav, out):
@@ -62,7 +61,7 @@ def join(src, wav, out):
         bits = sorted(Path(src).glob(f"{c}.mp4.[0-9][0-9]"))
         if bits: Path(f"{src}/{c}.mp4").write_bytes(b"".join(b.read_bytes() for b in bits))
     ins = [x for c in LONG for x in ("-i", f"{src}/{c}.mp4")]; n = len(LONG)
-    r = subprocess.run(["ffmpeg", "-v", "error", "-y", *ins, "-i", wav, "-filter_complex", chain(), "-map", "[v]", "-map", f"{n}:a", "-c:v", "libx264", "-profile:v", "high", "-preset", "slow", "-crf", "15", "-maxrate", "24M", "-bufsize", "48M", "-g", "60", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-af", "volume=-1dB", "-t", str((sum(LONG.values()) - sum(LAP.values())) / 30), "-movflags", "+faststart", out])
+    r = subprocess.run(["ffmpeg", "-v", "error", "-y", *ins, "-i", wav, "-i", f"{src}/b01.mp4", "-filter_complex", chain(), "-map", "[v]", "-map", f"{n}:a", "-c:v", "libx264", "-profile:v", "high", "-preset", "slow", "-crf", "15", "-maxrate", "24M", "-bufsize", "48M", "-g", "60", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-af", "alimiter=limit=0.80:level=false", "-t", str((sum(LONG.values()) - sum(LAP.values())) / 30), "-movflags", "+faststart", out])
     sys.exit(r.returncode)
 
 
