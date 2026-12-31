@@ -18,6 +18,7 @@ var town: Control
 var hull: RefCounted
 var homes := {}      # 이름 → 그 집의 노드
 var specs := {}
+var middle: RefCounted      # 중간길 동쪽(Middle.gd)
 var train: RefCounted      # 동상 뒤를 지나는 전철(Train.gd)
 var land := PackedByteArray()
 var corner := Vector2.ZERO
@@ -49,6 +50,7 @@ func build(owner_in: Control) -> void:
 	land = walk.slice(16)
 	tread()
 	load("res://pixel/Frames.gd").wall(land)
+	if load("res://pixel/Middle.gd").ready_(): middle = load("res://pixel/Middle.gd").new(self)
 	ground()
 	sea()
 	var list: Array = JSON.parse_string(FileAccess.get_file_as_string("res://pixel/village.json")).houses
@@ -66,6 +68,7 @@ func build(owner_in: Control) -> void:
 		home(spec)
 	trees()
 	gear()
+	if middle: middle.build()
 	slope.green(banks)
 	slope.crest()
 	load("res://pixel/Yard.gd").new().build(self)
@@ -160,6 +163,9 @@ func ground() -> void:
 			for i in v.size():
 				if v[i].x>-73.5 and v[i].x<-61.: v[i].y = levelled(v[i])
 			a[Mesh.ARRAY_VERTEX] = v
+		if middle and int(k[0])<100:
+			middle.carve(a,int(k[0]))
+			if a[Mesh.ARRAY_INDEX].is_empty(): continue
 		if int(k[0]) in [0,3,4,6]:
 			a[Mesh.ARRAY_INDEX] = cut(a[Mesh.ARRAY_VERTEX],a[Mesh.ARRAY_INDEX],int(k[0]))
 			if a[Mesh.ARRAY_INDEX].is_empty(): continue
@@ -385,6 +391,7 @@ func gear() -> void:
 		hull.home = plots[key][0]
 	for line: Array in data.rails:
 		var ps: Array = line.map(func(k: Array) -> Vector3: return Vector3(k[0],k[1],k[2]))
+		if middle and not middle.wants_rail(ps): continue
 		if ps[0].z>-42. and ps[0].z<-24. and ps[0].x>-80. and ps[0].x<0.:      # 시장 맞은편 돌축대 위의 흰 난간
 			plot.call(ps[ps.size()/2])
 			banks.append(ps)

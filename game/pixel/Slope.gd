@@ -225,7 +225,9 @@ func green(lines: Array) -> void:
 		if w.y>0.: w = -w
 		for i in dice.randi_range(1,3):
 			var c: Vector2 = Vector2(box[0],box[1])+w*(box[4]*.5+dice.randf_range(1.,2.6))+Vector2(w.y,-w.x)*dice.randf_range(-.6,.6)*box[3]
-			piles["vg_tree0" if i%2 else "vg_tree1"].append([Vector3(c.x,spec.floor-.3,c.y),dice.randf_range(3.6,6.8)])
+			var high := dice.randf_range(3.6,6.8)
+			if v.middle and not v.middle.clear(c.x,c.y): continue
+			piles["vg_tree0" if i%2 else "vg_tree1"].append([Vector3(c.x,spec.floor-.3,c.y),high])
 	for k: Array in [[-58.3,-35.6,6.4],[-60.0,-36.4,7.4],[-58.2,-33.6,2.4],[-60.4,-34.4,2.6],[-41.2,-35.2,3.2]]:      # 사진 속 흰 이층집 양옆의 나무
 		piles["vg_tree0" if k[2]>3. else "vg_bush"].append([Vector3(k[0],v.specs["B2397"].floor-.9,k[1]),k[2]])
 	for i in 14: piles["vg_tree1" if i%2 else "vg_tree0"].append([Vector3(-94.+i*2.1,88.+dice.randf()*2.,-225.+dice.randf_range(-1.5,1.5)),dice.randf_range(7.,10.5)])      # 꼭대기 흰 건물의 발치
