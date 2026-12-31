@@ -161,10 +161,6 @@
 - 걸음은 `choose()` 가 열여섯 가지를 견주어 고른다. 동작은 `act`(bow·chat·wave·snap·pose·point·crouch)이고, 몸이 숙거나 앉는 그림은 `x_몸`, 팔은 `a_소매` 의 13~17 이다. `--folk-scene` 은 동상 앞 사진과 인사를 정해진 자리에서 시작한다(`folk_photo`, `folk_meet`).
 - 영상: `--fixed-fps 24 … -- --film 폴더 folk 0 169 --fps=24 --folk=80 --folk-seed=11`, 마당 쪽은 `folk_yard` 와 `--folk-seed=42`.
 
-### 우산을 접고 펴는 사람(Brolly.gd)
-- 우산은 `Brolly.gd` 의 `make()` 로 한 번 만들고 장마다 `stand()` 를 부른다. 영상의 나기와 여자는 `brolly.json`, 행인은 `passers.json` 의 `u_소매_l` 이 적은 `grip`·`up`·`um` 을 준다.
-- 행인의 두 팔은 `u_소매_l`(우산 쥔 +x 손)과 `u_소매_r`(대를 훑는 손) 스물네 장이다. 0 이 편 우산, 23 이 접어 든 우산. 접기는 걸음의 절반에서, 펴기는 걸음의 처음에서 시작해 1.6초(걸음 한 바퀴 반) 걸린다. 펴기의 장 번호는 `own/reel.py` 의 `unfurl` 을 따른다.
-
 ### 본편의 뼈대를 밑그림으로 쓰기(Bones.gd, tools/pixel/bones.py)
 - 집을 새로 지을 때는 사진을 다시 재지 말고 본편에 이미 있는 모양부터 꺼낸다. 본편 집은 구운 모형에 구역 코드가 켤 때 덧붙이는 부분(창, 현관, 계단)이 더해져야 온전하므로, 본편을 창 없이 한 번 세워 통째로 받아 적는다.
 - 받아 적기: `python3 tools/world/bake.py`(공유 폴더에 있으면 1분) 뒤에 `bash tools/pixel/bones.sh /tmp/dump`(2분 반, 6GB). 이미 받아 적은 뼈대는 공유 폴더 `pixel_street/뼈대_자료/bones.tar`(260채, 36MB)에 있어 `game/pixel/art/` 에 풀기만 하면 된다.

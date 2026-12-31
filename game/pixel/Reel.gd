@@ -33,7 +33,7 @@ const CUTS := {
 	# 시장 안 왼쪽 골목에서 비가 옆으로 새어 들고, 돌 틈부터 젖은 바닥
 	# 우산 천에 맞아 튀고, 살을 타고 흘러 살 끝에서 떨어지는 비. 어귀 밖을 걷는 행인을 옆에서 따라간다
 	"brolly":{"clock":49.6,"fov":36.,"focus":2.05,"depth":1.5,"blur":.05,"glow":.6,"wet":true,"wind":Vector4(.88,-.475,3.8,.75),"take":[[0.,Vector3(-34.9,1.72,2.15),Vector3(-34.8,1.90,0.)],[5.,Vector3(-38.75,1.96,2.1),Vector3(-39.15,1.86,0.)]],
-		"cast":[{"path":[[0.,-34.6,0.],[6.,-39.7,0.]],"clips":[[0.,"girl_under"]],"shade":1,"tint":"7d2f34","lit":.2}],
+		"cast":[{"path":[[0.,-34.6,0.],[6.,-39.7,0.]],"clips":[[-9.,"aunt_walk"]],"as":["student","ym_mess",0,["",-1]],"brolly":0,"um":"7d2f34"}],
 		"lamps":[[Vector3(-33.6,2.7,-1.6),"ffbe84",1.9,3.8],[Vector3(-36.6,2.8,-1.7),"ffc890",1.9,3.8],[Vector3(-39.6,2.8,-1.6),"ffbe84",1.8,3.8],[Vector3(-36.8,3.4,2.4),"8fb0ea",1.0,4.6]]},
 	"leak":{"clock":49.6,"rain":1.3,"wind":Vector4(.5,.866,4.6,.75),"fov":46.,"focus":4.6,"depth":6.,"blur":.022,"glow":.6,"wet":true,"take":[[0.,Vector3(-18.2,.95,1.9),Vector3(-12.9,.75,-4.6)],[5.,Vector3(-15.2,.42,-.1),Vector3(-12.2,.62,-4.9)]],"cast":[],
 		"lamps":[[Vector3(-13.4,2.9,-6.6),"9fbcf0",2.6,6.5],[Vector3(-11.0,2.7,-5.6),"ffbe7c",1.3,3.4],[Vector3(-16.6,2.2,-2.6),"ffb068",1.2,3.6],[Vector3(-9.6,2.2,-2.7),"ffa858",1.1,3.6]]},
@@ -288,7 +288,6 @@ func fall(town: Control,t: float) -> void:
 	var shades := []      # 배우와 행인의 우산. 카메라에서 가까운 여덟만
 	for a: Array in actors: if a[2] and a[2][0].visible: shades.append(a[2][0])
 	if town.passers: for f in town.passers.folk: if f.brolly and f.brolly[0].visible: shades.append(f.brolly[0])
-	for node: Node3D in shades_(): if node.visible and node not in shades: shades.append(node)
 	shades.sort_custom(func(a: Node3D,b: Node3D) -> bool: return a.global_position.distance_squared_to(town.eye.position)<b.global_position.distance_squared_to(town.eye.position))
 	shades = shades.slice(0,8)
 	if now_.get("wet",false): for node: Node3D in shades: squall.wear(node)

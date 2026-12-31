@@ -70,7 +70,9 @@ bool inside(vec3 p, vec2 lean) {
 		if (p.y > gap.w || p.x < gap.x || p.x > gap.y) return true;
 	}
 	const float up[9] = {0., .22, .55, 1., 1.7, 2.7, 4.2, 6., 8.5};
-	for (int i = 0; i < 9; i++) if (top(p.xz - lean * up[i]) > p.y + up[i] + .06) return true;
+	// 돌풍에는 낮은 데서만 밀린다. 높이 있을 때는 고른 바람을 따라 왔다. 돌풍마다 온 비가 한꺼번에 옆 건물에 가려지지 않게
+	vec2 even = wind.xy * wind.z / 8., puff_ = lean - even;
+	for (int i = 0; i < 9; i++) if (top(p.xz - even * up[i] - puff_ * min(up[i], 1.2)) > p.y + up[i] + .06) return true;
 	return false;
 }
 // 바람이 불어 오는 쪽으로 비스듬히 거슬러 올라가 우산에 막히는지 본다
@@ -137,21 +139,22 @@ void vertex() {
 			float hit = floor(id / 16.) * 2. + floor(float(job) / 6.), bead = float(job % 6), life = .13 + .15 * h1(hit + 4.), run = now / life + h1(hit * 1.7), turn = floor(run), t = fract(run) * life;
 			float way = h1(hit * 3.1 + turn) * 6.2832, s = sqrt(h1(hit * 5.3 + turn * 1.3)) * .99, big = .45 + pow(h1(hit * 2.3 + turn), 3.);
 			vec3 n = normalize(pose * cloth_way(way, s)), at_ = (MODEL_MATRIX * vec4(cloth(way, s), 1.)).xyz; float face = dot(n, fallen);
-			if (bead < .5) { vec3 r = pose * vec3(-sin(way), 0., cos(way)); p = at_ + n * .004; along = normalize(cross(n, r)); wide = .020 * big * (.4 + fract(run)); tall = .007; power = 2.0 * (1. - smoothstep(.10, .40, fract(run))); }
+			if (bead < .5) { vec3 r = pose * vec3(-sin(way), 0., cos(way)); p = at_ + n * .004; along = normalize(cross(n, r)); wide = .017 * big * (.4 + fract(run)); tall = .006; power = 3.0 * (1. - smoothstep(.05, .34, fract(run))); }
 			else {
 				vec3 toss = vec3(h1(id * 1.3 + turn), h1(id * 2.7 + turn), h1(id * 3.9 + turn)) - .5; toss -= n * min(dot(toss, n), 0.);
 				vec3 out_ = n * (.60 + 1.35 * h1(id * 4.1 + turn)) * sqrt(big) + toss * 1.5; vec3 v = out_ - vec3(0., 9.8 * t, 0.);
 				p = at_ + n * .004 + out_ * t - vec3(0., 4.9 * t * t, 0.); p.xz += air * .9 * t * t; p -= carry * t * .6; along = normalize(v + vec3(0., 1e-4, 0.));
-				wide = (.0015 + .0021 * h1(id * 3.3)) * big; tall = wide + length(v) * .011; power = 1.9 * (1. - .55 * t / life);
+				float rim = 1. - max(dot(n, normalize(eye - at_)), 0.), old = t / life;      // 갓 튄 것만 밝고 곧 어두워진다. 천을 등진 것은 옅게, 우산 둘레에서 하늘을 등진 것은 밝게
+				float edge = smoothstep(.40, .85, rim); wide = (.0014 + .0021 * h1(id * 3.3)) * big; tall = wide + length(v) * mix(.003, .008, edge); power = mix(1.5, 2.6, edge) * mix(1., mix(.14, .5, edge), smoothstep(.12, .75, old));
 			}
 			vec3 own = (inverse(MODEL_MATRIX) * vec4(p, 1.)).xyz; float far_ = length(own.xz) / .62; bool sunk = far_ < 1. && own.y < .876 - .27 * pow(far_, 1.7);      // 천을 뚫고 떨어지지 않게
 			gone = sunk || h1(hit * 7.7 + turn) > clamp(face, .06, 1.) || still > .5 || inside(at_, air / 8.);
 		} else if (job < 14) {
-			// 멈칫멈칫 살 쪽으로 모였다가 살을 타고 끝까지 흐른다
+			// 작고 어두운 방울로 맺혀 있다가 천의 기울기를 따라 살 곁이나 살 사이 골로 모여 끝까지 흐른다
 			float span = 1.1 + 1.6 * b, run = now / span + a, turn = floor(run), u = fract(run); u += .035 * sin(u * 31. + id); u = clamp(u, 0., 1.);
-			float way = h1(id * 1.9 + turn) * 6.2832, rib = floor(way / .7854 + .5) * .7854, s0 = h1(id * 2.3 + turn) * .7, s = mix(s0, 1., u * u), w2 = mix(way, rib, smoothstep(.0, .55, u)), ds = min(s + .03, 1.03);
+			float way = h1(id * 1.9 + turn) * 6.2832, rib = job == 11 ? floor(way / .7854 + .5) * .7854 : (floor(way / .7854) + .5) * .7854 + (c - .5) * .16, s0 = h1(id * 2.3 + turn) * .7, s = mix(s0, 1., u * u * u), w2 = mix(way, rib, smoothstep(.0, .55, u)), ds = min(s + .03, 1.03);
 			vec3 here = cloth(w2, s), next = cloth(mix(way, rib, smoothstep(.0, .55, u + .02)), ds); vec3 n = normalize(pose * cloth_way(w2, s));
-			p = (MODEL_MATRIX * vec4(here, 1.)).xyz + n * .005; along = normalize(pose * (here - next)); wide = .0016 + .0016 * e; tall = .008 + .022 * u * c; power = .22 + .30 * u; gone = still > .5 || h1(id * 5.7 + turn) > .26;
+			p = (MODEL_MATRIX * vec4(here, 1.)).xyz + n * .005; along = normalize(pose * (here - next)); wide = .0012 + .0014 * e; tall = wide + .030 * u * u * c; power = .34 + .30 * u; gone = still > .5 || h1(id * 5.7 + turn) > (job == 11 ? .26 : .60);
 			glow_side = max(dot(n, normalize(eye - p)), 0.); if (glow_side <= .02) gone = true;
 		} else {
 			// 살 끝: 맺혀 부풀다가 떨어진다. 기운 우산은 낮은 쪽 살이 더 자주 떨어뜨린다
