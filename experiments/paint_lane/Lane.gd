@@ -33,19 +33,22 @@ func _build() -> void:
 		var n: int = int(info[k]); var f := FileAccess.open("res://made/%s.bin" % k, FileAccess.READ); var arr: Array = []; arr.resize(Mesh.ARRAY_MAX)
 		arr[Mesh.ARRAY_VERTEX] = f.get_buffer(n * 12).to_vector3_array(); arr[Mesh.ARRAY_NORMAL] = f.get_buffer(n * 12).to_vector3_array()
 		arr[Mesh.ARRAY_COLOR] = f.get_buffer(n * 16).to_color_array(); arr[Mesh.ARRAY_TEX_UV] = f.get_buffer(n * 8).to_vector2_array(); arr[Mesh.ARRAY_TEX_UV2] = f.get_buffer(n * 8).to_vector2_array()
+		if k == "stroke": arr[Mesh.ARRAY_TANGENT] = f.get_buffer(n * 16).to_float32_array()
 		var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-		var m := ShaderMaterial.new(); m.shader = load("res://%s.gdshader" % k) as Shader
+		var m := ShaderMaterial.new(); m.shader = load("res://%s.gdshader" % ("paint" if k == "wire" else k)) as Shader
 		if k == "leaf": m.set_shader_parameter("leaf_tex", _tex("leaf", true))
+		if k == "stroke": m.set_shader_parameter("brush_tex", _tex("brush", true))
 		var mi := MeshInstance3D.new(); mi.mesh = mesh; mi.material_override = m; add_child(mi)
+		if k == "stroke": mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visible = not args.has("nostroke")
 
 func _light() -> void:
-	var sun := DirectionalLight3D.new(); sun.look_at_from_position(Vector3.ZERO, Vector3(-0.37, -0.80, -0.47)); sun.light_color = Color(1.0, 0.945, 0.84); sun.light_energy = 1.12
+	var sun := DirectionalLight3D.new(); sun.look_at_from_position(Vector3.ZERO, Vector3(-0.37, -0.80, -0.47)); sun.light_color = Color(1.0, 0.93, 0.76); sun.light_energy = 1.10
 	sun.shadow_enabled = true; sun.directional_shadow_max_distance = 60.0; sun.directional_shadow_split_1 = 0.12; sun.directional_shadow_split_2 = 0.28; sun.directional_shadow_split_3 = 0.55; sun.shadow_bias = 0.02; sun.shadow_normal_bias = 0.6; sun.shadow_blur = 0.6
 	add_child(sun)
 	var e := Environment.new(); var sm := ShaderMaterial.new(); sm.shader = load("res://sky.gdshader") as Shader; sm.set_shader_parameter("sky_tex", _tex("sky", false))
 	var sky := Sky.new(); sky.sky_material = sm; e.background_mode = Environment.BG_SKY; e.sky = sky; e.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED; e.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	e.fog_enabled = true; e.fog_mode = Environment.FOG_MODE_DEPTH; e.fog_light_color = Color(0.67, 0.83, 0.92); e.fog_depth_begin = 9.0; e.fog_depth_end = 520.0; e.fog_depth_curve = 0.62; e.fog_density = 0.80; e.fog_sky_affect = 0.0
+	e.fog_enabled = true; e.fog_mode = Environment.FOG_MODE_DEPTH; e.fog_light_color = Color(0.70, 0.83, 0.90); e.fog_depth_begin = 6.0; e.fog_depth_end = 420.0; e.fog_depth_curve = 0.46; e.fog_density = 0.86; e.fog_sky_affect = 0.0
 	e.glow_enabled = true; e.glow_intensity = 0.35; e.glow_bloom = 0.04; e.glow_hdr_threshold = 0.95; e.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	var w := WorldEnvironment.new(); w.environment = e; add_child(w)
 

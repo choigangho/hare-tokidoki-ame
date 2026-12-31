@@ -2,7 +2,7 @@
 import numpy as np
 from kit import *
 V = lambda x, y, d: np.array([x, y, d], float)
-paint = Bag("paint"); leaf = Bag("leaf"); glass = Bag("glass")
+paint = Bag("paint"); leaf = Bag("leaf"); glass = Bag("glass"); line = Bag("wire")   # 전선과 송전탑은 가늘어서 붓자국 없이 선으로
 H = lambda *a: [hexc(h) for h in a]
 def pick(cs, s=.03): return np.clip(cs[rng.integers(len(cs))] + rng.normal(0, s) + rng.normal(0, s*.4, 3), 0, 1)
 
@@ -40,10 +40,11 @@ GRAY = H("aaa7a8", "9c989d", "b5b0aa", "9593a0", "a8a199", "bdb6aa"); BROWN = H(
 def Lw(u, v):
     u = np.asarray(u, float); v = np.asarray(v, float); d = u-5; x = -.76-.2*v-.24*np.sin(np.clip(v/4, 0, 1)*np.pi)+.02*np.sin(u*1.7+v)
     return np.stack([x, v+0*u, d], -1), unit(np.stack([1+0*x, .2+.19*np.cos(np.clip(v/4, 0, 1)*np.pi), 0*x], -1))
+def tie(c, to, k): return c*(1-k)+hexc(to)*k
 def stonecol(u, v):
     low = np.clip(1.25-v/2.6+.25*np.sin(u*1.3), 0, 1)
-    return pick(BROWN if rng.random() < low*.8 else GRAY, .028)
-MORT = hexc("c5b9a6")
+    return tie(pick(BROWN if rng.random() < low*.8 else GRAY, .02), "ada395", .62)
+MORT = hexc("b5aa98")
 def back(M, u0, u1, v0, v1, col=MORT, n=(40, 16), ao=(.55, .92)):
     u, v = np.meshgrid(np.linspace(u0, u1, n[0]), np.linspace(v0, v1, n[1]), indexing="ij"); P, N = M(u, v)
     P = P+N*(rng.normal(0, .004, u.shape)[..., None]); paint.grid(P, lin(col)*rng.uniform(.88, 1.06, (*u.shape, 1)), np.interp(v, [v0, v0+.8, v1], [ao[0], ao[1], ao[1]]), (.7, 0), N=N)
@@ -56,7 +57,7 @@ def Lb(u, v):
     u = np.asarray(u, float); v = np.asarray(v, float); return np.stack([-1.66-0*u-.0*v, 4.02+v, u-5], -1), np.broadcast_to([1., .0, 0], (*np.shape(u), 3))
 back(Lb, 0, 7.9, -.06, .66, hexc("c0a497"), (30, 4), (.7, .9))
 BR_ = H("ad6f5e", "9d6150", "b67f69", "935c54", "a87262")
-lay(paint, bricks(7.9, .62, .215, .069, .03), Lb, lambda u, v: pick(BR_, .02), .005, .016, .004, .7, rough=.003)
+lay(paint, bricks(7.9, .62, .215, .069, .03), Lb, lambda u, v: pick(BR_, .012), .005, .016, .004, .7, rough=.003)
 paint.box(V(-1.72, 4.69, -1.05), V(.14, 0, 0), V(0, .04, 0), V(0, 0, 3.97), hexc("cdbfae"), .012)
 
 # ---- 돌계단: 길에서 왼쪽으로 오름 ----
@@ -64,7 +65,7 @@ for i in range(13):
     x1 = -.40-.27*i; y = .165*(i+1)
     x = x1; seg = np.linspace(2.92, 4.10, rng.integers(2, 4)+1)
     for a, b in zip(seg[:-1], seg[1:]):
-        c = pick(H("bdb3a4", "aca39b", "c7bcaa", "b1a69f"), .02); m = (a+b)/2
+        c = pick(H("c0b7a8", "b7aea2", "c6bcac"), .012); m = (a+b)/2
         paint.box(V(x-.20+(m-2.9)*.07, y-.09+rng.normal(0, .004), m), V(.21, rng.normal(0, .003), 0), V(0, .09, 0), V(.012, 0, (b-a)/2-.005), c, .018, (.5, 1), (1, 0), 1)
 
 # ---- 집 받침 돌담: 길을 따라 휘어짐 ----
@@ -73,18 +74,18 @@ dd = np.linspace(4.05, 24, 400); pp = np.stack([BX(dd), dd], 1); su = np.r_[0, n
 def Sw(u, v):
     u = np.asarray(u, float); v = np.asarray(v, float); d = np.interp(u, su, dd); dx = BX.derivative()(d); nx, nd = 1/np.hypot(1, dx), -dx/np.hypot(1, dx)
     y = v-1.6; k = .11*(y-.3); return np.stack([BX(d)-nx*k, y, d-nd*k], -1), np.stack([nx*.99, 0*nx+.11, nd*.99], -1)
-def scol(u, v): return pick(H("a59687", "93877f", "b3a48f", "8d838a", "9c9294", "b8a893") if rng.random() < .75 else BROWN, .03)
+def scol(u, v): return pick(H("a59687", "93877f", "b3a48f", "8d838a", "9c9294", "b8a893") if rng.random() < .75 else BROWN, .02)*.42+hexc("aa9c8a")*.58
 aS = lambda u, v: float(np.interp(v-1.6-gy(np.interp(u, su, dd)), [0, .6], [.6, 1]))
-back(Sw, 0, 20, 0, 3.7, hexc("bfb09a"), (80, 14), (.7, .9))
+back(Sw, 0, 20, 0, 3.7, hexc("ab9d8a"), (80, 14), (.7, .9))
 A, B = cells(7, 3.7, .30, .40), cells(13, 3.7, .48, .52)
 from shapely.affinity import translate
 lay(paint, A+[translate(g, 7) for g in B], Sw, scol, .010, .042, .03, .9, aS)
 def Fw(u, v):
     u = np.asarray(u, float); v = np.asarray(v, float); return np.stack([-4+u, v, 4.10+.05*v], -1), np.broadcast_to(unit([0, .05, -1]), (*np.shape(u), 3))
 back(Fw, 0, 3.1, 0, 2.1, hexc("958c88"), (12, 8), (.6, .8))
-lay(paint, bricks(3.12, 2.1, .52, .35, .12), Fw, lambda u, v: pick(H("8c8792", "989093", "7f7c8b", "a0958f"), .025), .006, .022, .012, 1, lambda u, v: np.interp(v, [.3, 1.3], [.55, .95]))
+lay(paint, bricks(3.12, 2.1, .52, .35, .12), Fw, lambda u, v: pick(H("8f8a8e", "979090", "88848b", "9b928c"), .015), .006, .022, .012, 1, lambda u, v: np.interp(v, [.3, 1.3], [.55, .95]))
 # 모서리 돌
-for i in range(6): paint.box(V(-.90-.011*(i*.35)-.1, .175+.35*i, 4.18), V(.13, 0, 0), V(0, .168, 0), V(.03, 0, .13), pick(H("a69a90", "9a918f", "b0a392"), .02), .016)
+for i in range(6): paint.box(V(-.90-.011*(i*.35)-.1, .175+.35*i, 4.18), V(.13, 0, 0), V(0, .174, 0), V(.03, 0, .13), pick(H("a69a90", "9a918f", "b0a392"), .02), .016)
 
 # ---- 집 ----
 CREAM = H("ebdcba", "e5d5b0", "efe2c4", "e0cfa8"); DARK = hexc("6a6470"); TRIM = hexc("f3e6c4")
@@ -94,8 +95,8 @@ def boards(p0, p1, y0, y1, cols, bh=.185, n=None, out=.014):
     for i in range(k):
         cuts = np.r_[0, np.sort(rng.uniform(.4, L-.4, max(0, int(L/3)))), L] if L > 1 else [0, L]
         for a, b in zip(cuts[:-1], cuts[1:]):
-            m = p0+t*(a+b)/2; c = pick(cols, .012)
-            paint.box(V(m[0]+nn[0]*out, y0+bh*(i+.5), m[1]+nn[1]*out), V(t[0]*(b-a)/2, 0, t[1]*(b-a)/2), V(-nn[0]*.012, bh*.5, -nn[1]*.012), V(nn[0]*.012, 0, nn[1]*.012), c, .006, (.86, 1), (.8, 0), .9)
+            m = p0+t*(a+b)/2; c = pick(cols, .024)
+            paint.box(V(m[0]+nn[0]*out, y0+bh*(i+.5), m[1]+nn[1]*out), V(t[0]*(b-a)/2, 0, t[1]*(b-a)/2), V(-nn[0]*.012, bh*.5, -nn[1]*.012), V(nn[0]*.012, 0, nn[1]*.012), c, .006, (.55, 1), (.8, 0), .9)
 def wall(p0, p1, y0, y1, col, ao=(.9, .75), w=(1.3, 0)):
     p0, p1 = np.array(p0, float), np.array(p1, float); t = unit(p1-p0); n = V(t[1], 0, -t[0]); a, b = np.linspace(0, 1, 12), np.linspace(0, 1, 6)
     P = np.array([[V(*(p0+(p1-p0)*i)[[0, 0]], 0) for j in b] for i in a]); P[..., 0] = (p0[0]+(p1-p0)[0]*a)[:, None]; P[..., 2] = (p0[1]+(p1-p0)[1]*a)[:, None]; P[..., 1] = y0+(y1-y0)*b
@@ -103,13 +104,13 @@ def wall(p0, p1, y0, y1, col, ao=(.9, .75), w=(1.3, 0)):
 def window(p0, p1, y0, y1, frame=TRIM, panes=2, fw=.06, out=.05, tint="7fb0c4", sash=None, seed=0.):
     p0, p1 = np.array(p0, float), np.array(p1, float); t = unit(p1-p0); L = np.linalg.norm(p1-p0); nn = np.array([t[1], -t[0]]); T = V(t[0], 0, t[1]); N = V(nn[0], 0, nn[1]); Y = V(0, 1, 0); o = V(p0[0], 0, p0[1])
     q = lambda a, y, z: o+T*a+Y*y+N*z
-    glass.quad(q(0, y0, .02), q(L, y0, .02), q(L, y1, .02), q(0, y1, .02), N, hexc(tint), None, (1, seed), [[0, 0], [L, 0], [L, y1-y0], [0, y1-y0]])
+    glass.quad(q(0, y0, .04), q(L, y0, .04), q(L, y1, .04), q(0, y1, .04), N, hexc(tint), None, (1, seed), [[0, 0], [L, 0], [L, y1-y0], [0, y1-y0]])
     B = lambda a, y, z, l, h, th, c: paint.box(q(a, y, z), T*l, Y*h, N*th, c, .007, w=(.7, 0))
     for a in (-fw/2, L+fw/2): B(a, (y0+y1)/2, out/2+.01, fw/2, (y1-y0)/2+fw, out/2, frame)
     B(L/2, y1+fw/2, out/2+.012, L/2+fw, fw/2, out/2+.006, frame); B(L/2, y0-fw/2, out/2+.02, L/2+fw*1.2, fw/2, out/2+.02, frame)
     s = hexc("d5dbd9") if sash is None else sash
-    for i in range(panes+1): B(np.clip(L*i/panes, .02, L-.02), (y0+y1)/2, .03, .018, (y1-y0)/2, .014, s)
-    for y in (y0+.02, y1-.02): B(L/2, y, .03, L/2, .02, .013, s)
+    for i in range(panes+1): B(np.clip(L*i/panes, .02, L-.02), (y0+y1)/2, .055, .018, (y1-y0)/2, .014, s)
+    for y in (y0+.02, y1-.02): B(L/2, y, .055, L/2, .02, .013, s)
 AX = np.array([-1.05, 4.0]); DR = unit(np.array([.2, 1.0])); at = lambda s, o=0.: AX+DR*s+np.array([DR[1], -DR[0]])*o
 HL = 5.6; FL = np.array([-5., 4.0])
 wall(FL, AX, 3.55, 5.72, DARK); wall(AX, at(HL), 3.55, 5.72, DARK)
@@ -137,11 +138,11 @@ def tiled(P0, U, W, nu, nw, tw, tl, cols, w=.8):
             rows = np.array([(0, -.030), (0, .012), (.10, .020), (1.08, -.012)]); G = np.array([[P0+U*tw*(i+a)+W*tl*(j+f)+N*(h+p*(1 if k else .8)+l) for a, p in zip(s, prof)] for k, (f, h) in enumerate(rows)])
             Ns = np.tile(N, (4, 8, 1)); sl = np.gradient(prof, s*tw); Ns = unit(Ns-U*sl[None, :, None]*.9); Ns[0] = unit(-W+N*.1); Ns[1] = unit(N*.8-W*.6)
             ao = np.array([.45, 1, 1, .72])[:, None]*np.interp(prof, [-.02, .01], [.72, 1])[None]; e = np.array([0, .8, .3, 0])[:, None]*np.interp(prof, [-.02, .02], [.3, 1])[None]
-            paint.grid(G, c, ao, (w, 0), N=Ns, edge=e)
+            paint.grid(G[:2], c, ao[:2], (w, 0), N=Ns[:2], edge=e[:2], hint=(U, .1, .008)); paint.grid(G[1:], c, ao[1:], (w, 0), N=Ns[1:], edge=e[1:], hint=(W, tl*1.1, tw*.55))
 def ridge(a, b, r, col, step=.26):
     a, b = np.array(a, float), np.array(b, float); L = np.linalg.norm(b-a); n = int(L/step); t = (b-a)/L
     for i in range(n): paint.tube([a+t*step*i, a+t*step*(i+.93)], [r*1.06, r*.96], pick(col, .03), 10, (.7, 0))
-KAW = H("6f7388", "7b7e92", "666b84", "858799", "72708a")
+KAW = H("707688", "787e90", "6a7084")
 # 집 1 지붕: 네 면으로 내려오는 지붕, 아래에서는 처마 밑이 보임
 def pt(p, y): return V(p[0], y, p[1])
 EY = 5.42; OV = .72
@@ -206,7 +207,7 @@ paint.tube([V(-1.42, 4.15, 3.86), V(-1.02, 3.52, 3.72)], .05, hexc("cfd2d0"), 8)
 def pot(x, d, r, h, col, t=.6, big=.24):
     y = gy(d)+.02; T = np.linspace(0, 1, 5); th = np.linspace(0, 2*np.pi, 17); R = r*np.array([.72, .85, .95, 1.06, 1.06]); Y = np.array([0, .4, .8, .82, 1])*h
     G = np.array([[V(x+a*np.cos(q), y+b, d+a*np.sin(q)) for q in th] for a, b in zip(R, Y)]); N = np.array([[V(np.cos(q), -.1, np.sin(q)) for q in th] for _ in R]); paint.grid(G, lin(hexc(col)), np.array([.6, .85, 1, 1, 1])[:, None], (.6, 0), N=N, edge=np.array([0, 0, 0, .3, 1])[:, None])
-    clump(leaf, V(x, y+h+big*.7, d), big, 70, .13, t, sway=.6)
+    clump(leaf, V(x, y+h+big*.7, d), big, 170, .085, t, sway=.6)
 pot(-.30, 4.62, .11, .19, "c0714f"); pot(-.24, 4.98, .09, .16, "6d8794", .7, .17); pot(-.10, 5.95, .12, .2, "b86a4c", .5, .26); pot(.14, 7.0, .1, .17, "d8d3c8", .65, .2)
 
 # ---- 녹슨 기둥과 전선 ----
@@ -216,7 +217,7 @@ for y in (1.0, 2.6, 4.75): paint.tube([b+V(-.03*y/2.4, y, 0), b+V(-.03*y/2.4, y+
 paint.box(b+V(-.42, 6.9, .03), V(.48, 0, 0), V(0, .03, 0), V(0, 0, .03), hexc("8b7f86"), .006)
 for x in (-.85, -.55, 0.02): paint.tube([b+V(x, 6.93, .03), b+V(x, 7.06, .03)], [.035, .022], hexc("eeeae2"), 8)
 def wire(a, c, sag, r=.010, n=26, col="3f4457"):
-    t = np.linspace(0, 1, n)[:, None]; a, c = np.array(a, float), np.array(c, float); P = a+(c-a)*t; P[:, 1] -= 4*sag*(t*(1-t))[:, 0]; dist = np.linalg.norm(P-[0, 2.5, 0], axis=1); paint.tube(P, np.maximum(r, dist*.0009), hexc(col), 5, ao=.9)
+    t = np.linspace(0, 1, n)[:, None]; a, c = np.array(a, float), np.array(c, float); P = a+(c-a)*t; P[:, 1] -= 4*sag*(t*(1-t))[:, 0]; dist = np.linalg.norm(P-[0, 2.5, 0], axis=1); line.tube(P, np.maximum(r, dist*.0009), hexc(col), 5, ao=.9)
 T = b+V(-.55, 7.05, .03); T2 = b+V(-.85, 7.05, .03)
 wire(T, V(-1.0, 7.4, -8), .3); wire(T2, V(-1.5, 7.5, -8), .35); wire(T, V(9, 8.5, 34), .7); wire(T2, V(8.4, 8.5, 34), .8); wire(b+V(0, 5.6, .03), V(8, 5.0, 25.8), .5)
 wire(b+V(-.05, 5.9, .02), pt(at(1.6, .3), 5.25), .12, .008); wire(b+V(-.05, 6.3, .02), pt(at(-.2, .4), 5.3), .16, .008); wire(b+V(0, 7.4, 0), V(3.4, 8.0, -7), .5)
@@ -224,14 +225,14 @@ wire(b+V(-.05, 5.9, .02), pt(at(1.6, .3), 5.25), .12, .008); wire(b+V(-.05, 6.3,
 def tower(c, h, s=1.):
     c = np.array(c, float); col = hexc("7c8aa8"); r = .13*s
     f = lambda y: np.interp(y, [0, .55*h, h], [2.6, 1.0, .75])*s; ys = np.r_[np.linspace(0, .55*h, 5), np.linspace(.62*h, h, 6)]
-    for sx, sz in ((1, 1), (1, -1), (-1, 1), (-1, -1)): paint.tube([c+V(sx*f(y), y, sz*f(y)) for y in ys], r, col, 4)
+    for sx, sz in ((1, 1), (1, -1), (-1, 1), (-1, -1)): line.tube([c+V(sx*f(y), y, sz*f(y)) for y in ys], r, col, 4)
     for y0, y1 in zip(ys[:-1], ys[1:]):
         for a, b_ in ((V(1, 0, -1), V(-1, 0, -1)), (V(-1, 0, -1), V(-1, 0, 1)), (V(1, 0, 1), V(1, 0, -1))):
-            for p, q in ((a, b_), (b_, a)): paint.tube([c+p*f(y0)+V(0, y0, 0), c+q*f(y1)+V(0, y1, 0)], r*.6, col, 3)
-            paint.tube([c+a*f(y1)+V(0, y1, 0), c+b_*f(y1)+V(0, y1, 0)], r*.6, col, 3)
+            for p, q in ((a, b_), (b_, a)): line.tube([c+p*f(y0)+V(0, y0, 0), c+q*f(y1)+V(0, y1, 0)], r*.6, col, 3)
+            line.tube([c+a*f(y1)+V(0, y1, 0), c+b_*f(y1)+V(0, y1, 0)], r*.6, col, 3)
     out = []
     for y, l in ((.70*h, 4.2), (.84*h, 7.5), (.97*h, 6.2)):
-        for k in (-1, 1): paint.tube([c+V(0, y+.4*s, -.8*s), c+V(k*l*s, y, -.8*s)], r*.8, col, 4); paint.tube([c+V(0, y-.5*s, -.8*s), c+V(k*l*s, y, -.8*s)], r*.8, col, 4); out.append(c+V(k*l*s, y-1.0*s, -.8*s)); paint.tube([c+V(k*l*s, y, -.8*s), out[-1]], r*.9, hexc("dfe3ea"), 4)
+        for k in (-1, 1): line.tube([c+V(0, y+.4*s, -.8*s), c+V(k*l*s, y, -.8*s)], r*.8, col, 4); line.tube([c+V(0, y-.5*s, -.8*s), c+V(k*l*s, y, -.8*s)], r*.8, col, 4); out.append(c+V(k*l*s, y-1.0*s, -.8*s)); line.tube([c+V(k*l*s, y, -.8*s), out[-1]], r*.9, hexc("dfe3ea"), 4)
     return out
 tw = tower(V(55, -2, 80), 38, .95)
 for p in tw: wire(p, V(p[0]+48, p[1]+9, -10), 6, .02, 40, "6a7792")
@@ -245,7 +246,7 @@ for a, c in zip(seams[:-1], seams[1:]):
     ph = np.sin(dl/.105*2*np.pi); vs = np.array([0, .1, .35, .7, .985, 1.0]); G = []; Cc = []
     for v in vs: G.append([V(FX(min(d, 12.2))+.016*p+off, (gy(d)+.10)*(1-v)+(top(d)+lift+.0*p)*v, d) for d, p in zip(dl, ph)]); Cc.append(col*(1-.0) if v > .1 else col*.55+lin(hexc("a5694c"))*.45*rng.uniform(.6, 1.1, (len(dl), 1)))
     G = np.array(G); C = np.array([np.broadcast_to(x, (len(dl), 3)) for x in Cc]); N = unit(np.stack([-np.ones_like(dl), 0*dl, np.cos(dl/.105*2*np.pi)*.75], 1)); N = np.tile(N, (len(vs), 1, 1))
-    paint.grid(G, C, np.array([.5, .8, 1, 1, 1, 1])[:, None]*np.interp(ph, [-1, 1], [1, .42])[None], (2.4, 0), N=N, edge=np.array([0, 0, 0, 0, .5, 1])[:, None])
+    paint.grid(G, C, np.array([.5, .8, 1, 1, 1, 1])[:, None]*np.interp(ph, [-1, 1], [1, .60])[None], (2.4, 0), N=N, edge=np.array([0, 0, 0, 0, .5, 1])[:, None], hint=((0, 1, 0), .55, .055))
     p = V(FX(c if c < 12 else 12)+.045, 0, c); paint.box(V(p[0], (top(c)+gy(c))/2-.03, c), V(.022, 0, 0), V(0, (top(c)-gy(c))/2, 0), V(0, 0, .03), hexc("8a7b76"), .006)
     for v in (.22, .8):
         for dd_ in np.arange(a+.06, c, .228): paint.box(V(FX(min(dd_, 12))-.013, gy(dd_)*(1-v)+top(dd_)*v, dd_), V(.005, 0, 0), V(0, .009, 0), V(0, 0, .009), hexc("6b6670"), .003, hi=0) if v > .5 and dd_ > 3 else None
@@ -261,10 +262,10 @@ def earth():
 earth(); wall([2.40, 5.4], [9, 5.4], -1.2, 2.5, EARTH)
 for d in (5.38, 1.2): paint.box(V(2.38, .65, d), V(.05, 0, 0), V(0, 1.85, 0), V(0, 0, .06), hexc("6d5148"), .01)
 paint.box(V(2.38, 2.28, .7), V(.04, 0, 0), V(0, .07, 0), V(0, 0, 4.75), hexc("6d5148"), .01)
-glass.quad(V(2.385, 1.0, 2.76), V(2.385, 1.0, 3.37), V(2.385, 1.88, 3.37), V(2.385, 1.88, 2.76), [-1, 0, 0], hexc("3e4a5e"), None, (0, .4))
-for y in (.97, 1.91): paint.box(V(2.36, y, 3.065), V(.05, 0, 0), V(0, .03, 0), V(0, 0, .38), hexc("8a6450"), .008)
-for d in np.linspace(2.74, 3.39, 7): paint.box(V(2.35, 1.44, d), V(.02, 0, 0), V(0, .45, 0), V(0, 0, .022), hexc("946d56"), .006)
-KW2 = H("8d8f9f", "9d9da8", "7c7f95", "a8a5a9", "8a8798", "b3aeb0"); e0 = V(1.88, 2.34, -4); Wr = unit(V(1, .36, 0))
+glass.quad(V(2.365, 1.0, 2.76), V(2.365, 1.0, 3.37), V(2.365, 1.88, 3.37), V(2.365, 1.88, 2.76), [-1, 0, 0], hexc("3e4a5e"), None, (0, .4))
+for y in (.97, 1.91): paint.box(V(2.345, y, 3.065), V(.05, 0, 0), V(0, .03, 0), V(0, 0, .38), hexc("8a6450"), .008)
+for d in np.linspace(2.74, 3.39, 6): paint.box(V(2.345, 1.44, d), V(.009, 0, 0), V(0, .45, 0), V(0, 0, .017), hexc("946d56"), .006)
+KW2 = H("8f93a1", "979aa7", "898d9c", "9f9fa9"); e0 = V(1.88, 2.34, -4); Wr = unit(V(1, .36, 0))
 tiled(e0+V(0, .05, 0), V(0, 0, 1), Wr, 37, 15, .268, .262, KW2, .7)
 far = 5.92; tp = e0+Wr*3.95; tp[2] = far; lo = V(1.88, 2.40, far)
 ridge(lo, tp+V(0, .08, 0), .085, KW2); ridge(V(tp[0], tp[1]+.12, -4), tp+V(0, .12, 0), .12, KW2)
@@ -276,11 +277,11 @@ for i in range(37): p = e0+V(-.012, .078, .268*(i+.81)); paint.box(p, V(.012, 0,
 # ---- 풀과 나무 ----
 # 벽돌담 위에서 넘어온 덩굴
 for i in range(34):
-    d = rng.uniform(-3.4, 2.75); q = rng.random()**1.5; y = 4.85+rng.uniform(-.1, .5)-q*1.0*(1.25 if 1 < d < 2.8 else .6); clump(leaf, V(-1.62+.12*rng.random()+(4.7-y)*.05, y, d), rng.uniform(.16, .30), 60, .17, .52-.12*q, up=.45)
-for i in range(12): clump(leaf, V(-1.60, 4.55-.35*rng.random(), rng.uniform(1.9, 2.75)), .2, 60, .16, .5, up=.4)
-for i in range(16): clump(leaf, V(-2.2-rng.random()*.8, 5.2+rng.random()*.7, rng.uniform(-3, 2.4)), rng.uniform(.4, .65), 130, .26, .55)
+    d = rng.uniform(-3.4, 2.75); q = rng.random()**1.5; y = 4.85+rng.uniform(-.1, .5)-q*1.0*(1.25 if 1 < d < 2.8 else .6); clump(leaf, V(-1.62+.12*rng.random()+(4.7-y)*.05, y, d), rng.uniform(.16, .30), 150, .105, .52-.12*q, up=.45)
+for i in range(12): clump(leaf, V(-1.60, 4.55-.35*rng.random(), rng.uniform(1.9, 2.75)), .2, 150, .10, .5, up=.4)
+for i in range(16): clump(leaf, V(-2.2-rng.random()*.8, 5.2+rng.random()*.7, rng.uniform(-3, 2.4)), rng.uniform(.4, .65), 380, .15, .55)
 for d, L in ((2.35, 1.5), (2.05, .9), (1.6, .6), (.9, .9), (2.62, .8)):     # 담을 타고 내려온 줄기
-    n = int(L*60); s = np.sort(rng.random(n))*L; w = np.cumsum(rng.normal(0, .010, n)); P, N = Lw(d+5+w, 3.96-s); leaves(leaf, P+N*(.08+.03*rng.random((n, 1))), N+[0, .5, 0]+rng.normal(0, .25, (n, 3)), .115*(1-.35*s/L), green(.62-.1*s+rng.normal(0, .09, n)), up=.6, tilt=.35, sway=.4)
+    n = int(L*110); s = np.sort(rng.random(n))*L; w = np.cumsum(rng.normal(0, .010, n)); P, N = Lw(d+5+w, 3.96-s); leaves(leaf, P+N*(.08+.03*rng.random((n, 1))), N+[0, .5, 0]+rng.normal(0, .25, (n, 3)), .085*(1-.35*s/L), green(.62-.1*s+rng.normal(0, .09, n)), up=.6, tilt=.35, sway=.4)
 # 돌 틈 풀
 for u, v, h, n in ((5.6, 2.6, .16, 16), (6.9, 1.15, .22, 26), (7.25, 1.75, .18, 22), (6.35, 1.9, .14, 14), (7.5, .55, .2, 20), (5.2, 1.5, .15, 14), (7.3, 2.75, .14, 14), (4.6, 2.9, .2, 18), (6.6, .35, .18, 16)):
     P, N = Lw(u, v); tuft(leaf, P+N*.05, h, n, .05, .72, (.35, 0), .013); clump(leaf, P+N*.07+[0, -.02, 0], .07, 16, .09, .6, sway=.4)
@@ -298,7 +299,7 @@ def tree(c, r, n, s, t=.45, k=7):
     for i in range(k): o = rng.normal(0, .5, 3)*[1, .55, 1]*r; clump(leaf, np.array(c, float)+o, r*rng.uniform(.42, .68), n//k, s, t+.18*o[1]/r)
 tree([2.3, 3.4, 21], 2.0, 900, .7); tree([4.3, 3.9, 33], 2.6, 900, 1.0, .4); tree([-1.6, 6.6, 15], 1.9, 900, .6, .42); tree([13.5, 1.8, 30], 2.8, 900, 1.0, .5); tree([3.0, .2, 9.2], .55, 420, .22, .6); tree([3.5, .7, 7.6], .7, 520, .24, .55); tree([18, 1, 40], 4, 1100, 1.5, .45); tree([9, 1.5, 44], 4, 1100, 1.5, .38); tree([31, 2, 60], 6, 1200, 2.2, .45); tree([48, 2, 78], 7, 1200, 2.8, .4)
 # 카메라 뒤 나무: 길과 담에 그늘만 드리움
-for c, r in ((V(3.6, 7.2, -3.2), 1.3), (V(1.9, 7.8, -4.0), 1.1), (V(5.4, 6.2, -1.6), 1.0)): tree(c, r, 460, .42)
+for c, r in ((V(2.7, 7.0, -4.3), 1.7), (V(1.0, 6.4, -4.9), 1.5), (V(3.9, 7.8, -3.0), 1.25), (V(2.0, 5.6, -4.0), 1.2), (V(1.5, 6.0, -2.3), 1.15), (V(.6, 5.2, -2.9), 1.0)): tree(c, r, 1100, .5)
 # 먼 산과 언덕 마을
 def hill(d, xs, ys, col, w):
     x = np.linspace(xs[0], xs[-1], 160); y = np.interp(x, xs, ys)+(np.convolve(rng.normal(0, 1, 160+8), np.ones(9)/9, "valid"))*d*.006
