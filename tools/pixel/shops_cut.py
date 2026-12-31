@@ -44,8 +44,8 @@ def side(d, w):
 
 # ── 손일: 칸이 하나씩 늘며 자리를 비킨다. 칸마다 [왼, 위, 너비, 높이] (0~1). 컷 안에서 볼 곳은 EYE(가로, 세로)
 ALL = "tai ske pre clo bil but pha go sho ode bar sak".split()
-NEW = dict(sho="2", clo="2", bar="2", go="2")      # 자리를 바꿔 다시 찍은 컷
-EYE = dict(tai=(.42, .55), ske=(.42, .5), pre=(.58, .5), clo=(.55, .6), bil=(.4, .5), but=(.5, .45), pha=(.42, .5), go=(.5, .5), sho=(.55, .5), ode=(.5, .5), bar=(.45, .45), sak=(.55, .5))
+NEW = dict(tai="2", pre="2", bil="2", sho="2", clo="2", bar="2", go="2")      # 자리를 바꿔 다시 찍은 컷
+EYE = dict(tai=(.42, .55), ske=(.42, .5), pre=(.58, .5), clo=(.5, .5), bil=(.4, .5), but=(.5, .45), pha=(.42, .5), go=(.5, .5), sho=(.55, .5), ode=(.5, .5), bar=(.45, .45), sak=(.55, .5))
 def rows(*lines):
     """줄마다 (높이, [(이름, 너비)…])"""
     out = {}; y = 0.
