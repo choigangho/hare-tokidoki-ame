@@ -1,7 +1,8 @@
 """길 아래 바다 쪽 두 집(QuietRadio.gd, QuietPrint.gd)의 그림. 라디오집은 바랜 민트색, 판화 작업실은 쪽빛 하나로 모은다.
 상호와 상표는 모두 지어낸 것이고, 판화는 이 비탈의 풍경이다."""
 import math
-from brush import Canvas
+import numpy as np
+from brush import Canvas, STEP
 from own.family import poly, S
 from people import C, V, S_, keys
 
@@ -102,6 +103,16 @@ def prints():
     c = Canvas(24, 14, "s5", 943, scale=S); d = c.d      # 잉크를 개는 유리판
     c.edge(0, 0, 24, 14, "s6", "s3", .5); poly(c, [(3, 3), (11, 2.4), (11.6, 9), (3.4, 10)], "b1"); poly(c, [(4, 3.6), (10, 3.2), (10, 4.4), (4, 5)], "b3"); poly(c, [(15, 4), (20.4, 3.4), (21, 8), (15.6, 8.6)], "r3"); c.rect(13, 11, 8, .8, "s3"); c.save("wp_slab", .1)
 
+def room():
+    """판화 작업실 안에 더 놓는 것"""
+    c = Canvas(30, 20, "o4", 950, scale=S); c.edge(0, 0, 30, 20, "o5", "w4", .5)      # 반쯤 새긴 판. 오른쪽은 아직 밑그림뿐이다
+    c.rect(1.6, 1.6, 15, 16.8, "b1"); poly(c, [(1.6, 12), (6, 8), (10, 11), (14, 7.4), (16.6, 9.6), (16.6, 18.4), (1.6, 18.4)], "o6"); poly(c, [(3, 14), (12, 14), (10.6, 17), (4.4, 17)], "b1"); c.ring(12, 4.6, 1.8, "o6", "o6", None, 1.8)
+    [c.line(16.6 + i * 3, 9.6 + (i % 2) * 2, 19.6 + i * 3, 9.6 + ((i + 1) % 2) * 2, "b2", None, .4) for i in range(4)]; c.line(17, 14, 27, 13.6, "b2", None, .4); c.line(20, 4, 26, 6, "b2", None, .4); c.save("wp_carve", .1)
+    c = Canvas(40, 24, None, 951, scale=S); H, W = c.a.shape; y, x = np.mgrid[0:H, 0:W] / S      # 수반 둘레에 튄 물
+    r = np.hypot((x - 20) / 19, (y - 12) / 11); a = np.arctan2(y - 12, x - 20); c.a[r + .08 * np.sin(a * 5) + .05 * np.sin(a * 9 + 1) < .9] = STEP["w2"]; c.save("wp_wet", .2)
+    c = Canvas(12, 22, "s6", 952, scale=S); c.rect(0, 16, 12, 1.2, "r3"); c.rect(0, 18, 12, .6, "r3"); c.rect(5.7, 0, .5, 22, "s5"); c.save("wp_towel", .1)      # 주홍 줄 하나가 든 수건
+    c = Canvas(64, 24, "s6", 953, scale=S); [c.rect(0, i * 2.4, 64, .5, "s4" if i % 3 else "s5") for i in range(10)]; c.save("wp_sheets", .1)      # 쌓은 종이의 옆
+
 
 # --- 사람 ---------------------------------------------------------------------
 def solder(t):
@@ -125,4 +136,4 @@ CAST = {"wr_fixer": dict(colors=C("d8a27c", "4a4648", "e6dfcc", "4a4e5a", "3a2e2
 CLIPS = {"wr_fixer_solder": ("wr_fixer", solder, 48, 7, 16), "wp_maker_wheel": ("wp_maker", wheel, 48, 9, 16)}
 
 
-def draw(): walls(); deck(); sets(); prints()
+def draw(): walls(); deck(); sets(); prints(); room()

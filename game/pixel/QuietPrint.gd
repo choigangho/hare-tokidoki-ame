@@ -37,6 +37,10 @@ func build(life_in: RefCounted) -> void:
 	press_p()
 	drying()
 	corner_p()
+	carving()
+	shelf_p()
+	damp_p()
+	wash_p()
 
 func wedge(title: String,u: float,y0: float,face: float) -> void:      # 위가 비스듬한 옆벽
 	var q := [kit.p(u,top_(0.),0.),kit.p(u,top_(DEEP_P),DEEP_P),kit.p(u,y0,DEEP_P),kit.p(u,y0,0.)]
@@ -221,3 +225,85 @@ func corner_p() -> void:
 	for i in 4: kit.box(["wb_pale","wb_pine"][i%2],4.95+.03*i,5.45+.02*i,y+.80+i*.03,y+.828+i*.03,.26,.62)
 	town.face("wp_print3",kit.p(5.62,y+.803,.62),kit.right,-kit.deep,Vector2(.35,.45),Vector2.ZERO,null,Vector2i.ONE,true)
 	pendant(1.3,20.45,2.1,21.25,"ffcf8c",.85,3.0)
+
+# --- 쓰는 자리마다 놓인 것 ---------------------------------------------------------
+func carving() -> void:      # 바다 쪽 창 밑, 바닥에 앉아 판을 새기는 낮은 책상
+	var y := FL_P
+	kit.box("wb_pine",2.45,4.15,y+.36,y+.42,3.68,4.40)
+	for u: float in [2.52,4.0]: kit.box("wp_blue",u,u+.08,y,y+.36,3.74,4.34)
+	kit.box("wb_pale",2.98,3.64,y+.42,y+.452,3.80,4.24)
+	town.face("wp_carve",kit.p(2.98,y+.455,4.24),kit.right,-kit.deep,Vector2(.66,.44),Vector2.ZERO,null,Vector2i.ONE,true)
+	for i in 6:      # 조각칼. 자루 하나만 주홍
+		var a: Vector3 = kit.p(3.76+i*.055,y+.434,3.84+.012*(i%2))
+		stick("cf_red" if i==1 else "wb_pale",a,a+kit.deep*.13,.020)
+		stick("cf_iron",a+kit.deep*.13,a+kit.deep*.21,.011)
+	kit.box("wb_board",2.54,2.86,y+.42,y+.47,3.86,4.10)      # 숫돌
+	kit.turn("wb_pale",kit.p(2.68,y+.42,4.24),[[.09,.03],[.09,.07],[.0,.07]],9)
+	stick("cf_iron",kit.p(4.02,y+.42,4.28),kit.p(3.93,y+.80,4.24),.018)      # 책상 등
+	stick("cf_iron",kit.p(3.93,y+.80,4.24),kit.p(3.60,y+.92,4.16),.018)
+	kit.turn("wp_blue",kit.p(3.56,y+.83,4.14),[[.10,.0],[.09,.04],[.0,.09]],11)
+	town.lamp(kit.p(3.5,y+.74,4.06),"ffd08a",.8,1.6)
+	kit.box("wp_blue",3.02,3.58,y+.004,y+.075,3.06,3.56)      # 방석
+	town.loose("wb_heap",kit.p(2.72,y,3.52)).scale = Vector3.ONE*.42
+	for i in 16: town.loose("wb_curl%d"%(i%2),kit.p(3.2+dice.randfn()*.42,y+.004,clampf(3.55+dice.randfn()*.16,3.1,3.72))).scale = Vector3.ONE*dice.randf_range(.28,.5)
+
+func shelf_p() -> void:      # 동쪽 벽: 다 찍은 목판을 세워 꽂은 선반과, 롤러를 거는 자리
+	var y := FL_P
+	for d: float in [2.98,4.28]: kit.box("wp_blue",.10,.46,y,y+1.86,d-.03,d+.03)
+	for j in 4: kit.box("wb_pine",.10,.46,y+.06+j*.58,y+.10+j*.58,2.98,4.28)
+	for j in 3:
+		var d := 3.03
+		while d<4.18-.16*float(j==1):
+			var w := dice.randf_range(.022,.040)
+			var high := dice.randf_range(.34,.50)
+			if dice.randf()<.12: d += .05
+			kit.box("cf_red" if j==1 and absf(d-3.52)<.028 else ["wb_pale","wb_pine","wb_board","wp_blue","wb_pale"][dice.randi()%5],.13,.13+dice.randf_range(.24,.31),y+.10+j*.58,y+.10+j*.58+high,d,d+w)
+			d += w+.006
+	kit.box("wb_board",.13,.42,y+1.84,y+2.02,3.1,3.7)
+	# 롤러 걸이: 잉크 개는 책상 바로 위
+	kit.box("wp_blue",.10,.15,y+1.50,y+1.58,1.30,2.72)
+	for i in 5:
+		var d := 1.44+i*.28
+		stick("cf_iron",kit.p(.14,y+1.54,d),kit.p(.22,y+1.52,d),.014)
+		stick("wb_pale",kit.p(.20,y+1.54,d),kit.p(.20,y+1.40,d),.026)
+		stick("cf_iron",kit.p(.20,y+1.40,d),kit.p(.20,y+1.34,d),.012)
+		roll_(["wp_blue","cf_slate","wp_blue","cf_red","cf_slate"][i],kit.p(.20,y+1.30,d-.085),kit.p(.20,y+1.30,d+.085),.040-.004*(i%2),9)
+
+func damp_p() -> void:      # 길 쪽 벽 밑: 축인 종이를 널 사이에 눌러 두는 자리
+	var y := FL_P
+	for u: float in [.55,1.75]: kit.box("wp_blue",u,u+.10,y,y+.30,.22,.92)
+	kit.box("wb_pine",.45,1.95,y+.30,y+.345,.18,.96)
+	for i in 4:
+		var t := y+.345+i*.075
+		kit.box("wp_sheets",.62+.015*(i%2),1.72+.012*(i%3),t,t+.045,.26,.88)
+		kit.box("wb_pale",.55,1.80,t+.045,t+.075,.22,.92)
+	kit.box("kh_stone",.86,1.12,y+.645,y+.79,.42,.68)
+	kit.box("kh_stone",1.26,1.50,y+.645,y+.77,.40,.66)
+	kit.turn("ot_tin",kit.p(2.22,y,.55),[[.24,.13],[.24,.155],[.0,.12]],12)      # 종이를 축이는 물통과 넓은 솔
+	kit.turn("wp_blue",kit.p(2.22,y,.55),[[.20,.0],[.20,.14]],12)
+	stick("wb_pale",kit.p(2.36,y,.36),kit.p(2.30,y+.52,.22),.03)
+
+func wash_p() -> void:      # 돌 수반 둘레: 솔, 수건, 튄 물, 그리고 종이 말이를 꽂은 통
+	var y := FL_P
+	town.face("wp_wet",kit.p(6.22,y+.004,4.18),kit.right,-kit.deep,Vector2(1.45,1.05),Vector2.ZERO,null,Vector2i.ONE,true)
+	for i in 6: kit.box("wb_pine",6.34+i*.145,6.45+i*.145,y+.03,y+.055,3.02,3.50)      # 발판
+	for d: float in [3.10,3.40]: kit.box("wb_board",6.33,7.18,y,y+.03,d,d+.04)
+	kit.box("wp_blue",6.36,7.16,y+1.36,y+1.42,DEEP_P-.14,DEEP_P-.10)
+	for i in 4:      # 못에 건 솔
+		var u := 6.45+i*.17
+		stick("wb_pale",kit.p(u,y+1.38,DEEP_P-.16),kit.p(u,y+1.20,DEEP_P-.16),.024)
+		kit.box("wb_pine" if i!=2 else "wp_blue",u-.055,u+.055,y+1.13,y+1.20,DEEP_P-.19,DEEP_P-.14)
+		kit.box("sl_ivory",u-.050,u+.050,y+1.08,y+1.13,DEEP_P-.185,DEEP_P-.145)
+	stick("cf_brass",kit.p(7.20,y+.82,3.66),kit.p(7.20,y+.82,4.28),.016)      # 수반 옆구리의 수건
+	for s: float in [3.70,4.24]: stick("cf_brass",kit.p(7.12,y+.62,s),kit.p(7.20,y+.82,s),.014)
+	life.cloth("wp_towel",kit.p(7.205,y+.83,3.78),kit.deep,Vector3.DOWN,Vector2(.375,.6875))
+	# 서쪽 벽: 새 종이를 재어 둔 선반
+	for d: float in [3.02,4.20]: kit.box("wp_blue",8.32,8.69,y,y+1.22,d-.03,d+.03)
+	for j in 3: kit.box("wb_pine",8.30,8.69,y+.12+j*.50,y+.16+j*.50,2.98,4.24)
+	for k: Array in [[0,3.08,3.62,.26],[0,3.68,4.14,.18],[1,3.10,3.72,.20]]: kit.box("wp_sheets",8.36,8.66,y+.16+k[0]*.5,y+.16+k[0]*.5+k[3],k[1],k[2])
+	for i in 5: roll_("sl_ivory" if i!=3 else "wb_pine",kit.p(8.38,y+.71+.075*floorf(i/3.),3.82+.085*(i%3)+.04*floorf(i/3.)),kit.p(8.66,y+.71+.075*floorf(i/3.),3.82+.085*(i%3)+.04*floorf(i/3.)),.038,8)
+	kit.turn("ot_tin",kit.p(8.48,y+1.16,3.3),[[.17,.05],[.17,.08],[.0,.08]],9)
+	for i in 4: stick("wb_pale",kit.p(8.48,y+1.28,3.3),kit.p(8.46+.03*(i%2),y+1.46+.03*(i%3),3.25+.035*i),.012)
+	# 처음 찍은 큰 판화 한 장
+	kit.box("wp_blue",8.66,8.70,y+1.62,y+2.56,3.24,3.98)
+	town.face("wp_print1",kit.p(8.655,y+2.52,3.28),kit.deep,Vector3.DOWN,Vector2(.66,.86))
