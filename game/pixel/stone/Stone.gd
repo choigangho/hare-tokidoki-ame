@@ -47,7 +47,9 @@ static func coat(title: String) -> ShaderMaterial:
 	mat.shader = load("res://pixel/stone/wall.gdshader")
 	var im := paint(title)
 	mat.set_shader_parameter("art",ImageTexture.create_from_image(im))
-	mat.set_shader_parameter("norm",ImageTexture.create_from_image(paint(title+".norm")))
+	var way := ImageTexture.create_from_image(paint(title+".norm"))
+	mat.set_shader_parameter("norm",way)
+	mat.set_shader_parameter("norm_soft",way)
 	mat.set_shader_parameter("dots",Vector2(im.get_size()))
 	return mat
 

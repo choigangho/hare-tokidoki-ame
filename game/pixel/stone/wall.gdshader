@@ -5,6 +5,7 @@ render_mode cull_disabled, specular_disabled;
 #include "res://pixel/dusk.gdshaderinc"
 uniform sampler2D art : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D norm : filter_nearest_mipmap, repeat_disable;
+uniform sampler2D norm_soft : filter_linear_mipmap, repeat_disable;
 uniform vec2 dots;
 uniform float ppm = 96.;
 uniform float open_sky = 3.5;
@@ -16,11 +17,9 @@ varying vec3 across;
 varying vec3 out_way;
 varying vec2 cell;
 varying float gap;
-varying float depth;
 
 void vertex() {
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
-	depth = CUSTOM0.x;
 	out_way = (MODEL_MATRIX * vec4(NORMAL, 0.)).xyz;
 }
 
@@ -31,18 +30,35 @@ void fragment() {
 	if (c.a < .5) discard;
 	cell = floor(q);
 	vec4 n = textureGrad(norm, (cell + .5) / dots, gx, gy);
-	vec3 b = n.xyz * 2. - 1.; gap = n.a;
+	vec2 off = (cell + .5 - q) / ppm;
+	vec3 snapped = vec3(0.);
+	// 가파른 옆면은 그림이 늘어나니, 겉면을 공간의 네모 칸으로 다시 나눠 칸 한가운데의 색을 읽는다(clay.gdshader 와 같은 셈)
+	bool side = n.z * 2. - 1. < .84;
+	if (side) {
+		vec3 dx = dFdx(at), dy = dFdy(at), g = normalize(cross(dy, dx)), p3 = at * ppm, c3 = floor(p3 - .02 * g), move = (c3 + .5 - p3) / ppm;
+		float e = dot(dx, dx), f = dot(dx, dy), h = dot(dy, dy), u = dot(move, dx), v = dot(move, dy), det = max(e * h - f * f, 1e-14);
+		vec2 s = clamp(vec2(h * u - f * v, e * v - f * u) / det, -40., 40.) * (1. - smoothstep(.45, 1.1, max(length(dx), length(dy)) * ppm));
+		vec2 to = UV + dFdx(UV) * s.x + dFdy(UV) * s.y;
+		// 한 점 짜리 무늬가 비탈을 따라 줄로 늘어지지 않게 뭉쳐 읽고, 결은 칸마다 새로 찍는다
+		float lod = max(1.6, log2(max(length(gx * dots), length(gy * dots))));
+		vec4 c2 = textureLod(art, to, lod);
+		if (c2.a > .9) c.rgb = c2.rgb;
+		n = textureLod(norm_soft, to, max(lod - .6, 0.));
+		cell = c3.xy + c3.z * vec2(3., 5.);
+		float moss = smoothstep(.0, .06, c.g - max(c.r, c.b)), speck = floor(hash(cell) * 4.) / 3. - .5;
+		c.rgb *= 1. + speck * mix(.17, .75, moss);
+		c.rgb += moss * max(speck, 0.) * vec3(.03, .025, 0.);
+		float l = sqrt(max(max(c.r, c.g), max(c.b, 1e-4))), l2 = (floor(l * 11.) + .5) / 11.;      // 번지지 않게 밝기를 몇 단으로 끊는다
+		c.rgb *= l2 * l2 / (l * l);
+		snapped = at + dx * s.x + dy * s.y;
+	}
+	vec3 b = normalize(n.xyz * 2. - 1.); gap = n.a;
 	vec3 o = normalize(out_way), r = abs(o.y) > .9 ? vec3(1., 0., 0.) : normalize(cross(vec3(0., 1., 0.), o)), up = cross(o, r);
 	vec3 w = normalize(mix(o, r * b.x + up * b.y + o * b.z, relief));
 	NORMAL = normalize((VIEW_MATRIX * vec4(w, 0.)).xyz);
 	// 빛과 그림자는 점 한가운데에서 셈한다
-	vec2 off = (cell + .5 - q) / ppm;
-	vec3 snapped = at + r * off.x - up * off.y;
+	if (!side) snapped = at + r * off.x - up * off.y;
 	LIGHT_VERTEX = (VIEW_MATRIX * vec4(snapped + o * .012, 1.)).xyz;
-	// 옆으로 가파른 면은 그림이 늘어나니, 깊이로도 점을 나눠 네모난 점을 지킨다
-	float steep = smoothstep(1.1, 2.2, length(vec2(dFdx(depth), dFdy(depth))) / max(length(vec2(length(dFdx(UV * dots)), length(dFdy(UV * dots)))) / ppm, 1e-6));
-	float k = floor(depth * ppm);
-	c.rgb *= 1. + steep * (floor(hash(cell + k * vec2(3.7, 9.1)) * 3.) - 1.2) * .16;
 	c.rgb *= tint;
 	ALBEDO = c.rgb;
 	float open_ = smoothstep(.25, .95, gap);
