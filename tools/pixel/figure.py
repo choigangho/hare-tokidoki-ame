@@ -8,7 +8,7 @@ from people import V, bend
 
 HERE = Path(__file__).parent
 SCALE = 2.
-FINE = {*"nagi_under nagi_folded nagi_gaze coat_walk girl_under girl_folded girl_walk suit_idle suit_walk aunt_walk student_walk grandpa_walk worker_walk".split(), *"suit_eat grandpa_sit girl_eat worker_drink student_talk aunt_talk chef_toss chef_pluck mate_wipe mate_note mate_pin mate_bow coat_listen reader_page mt_suit_in mt_suit_out mt_girl_in mt_girl_out mt_grandpa_in mt_grandpa_out mt_worker_in mt_worker_out mt_student_meet mt_aunt_meet mt_mate_meet mt_wokker_toss".split()}      # 곱게 찍을 동작. draw.py 가 people.CLIPS 와 own/ 의 동작 가운데 여기 든 것만 이 파일로 찍는다(그림 메모리가 두 배라 다 넣지 않는다)
+FINE = {*"mu_captain_broth mu_wife_chat mu_clerk_noodle mu_nurse_noodle mu_painter_broth mu_boy_noodle mu_girl_laugh mu_teacher_gaze mu_driver_noodle mu_guest_gaze mu_student_dig mu_maid_carry".split(), *"nagi_under nagi_folded nagi_gaze coat_walk girl_under girl_folded girl_walk suit_idle suit_walk aunt_walk student_walk grandpa_walk worker_walk".split(), *"suit_eat grandpa_sit girl_eat worker_drink student_talk aunt_talk chef_toss chef_pluck mate_wipe mate_note mate_pin mate_bow coat_listen reader_page mt_suit_in mt_suit_out mt_girl_in mt_girl_out mt_grandpa_in mt_grandpa_out mt_worker_in mt_worker_out mt_student_meet mt_aunt_meet mt_mate_meet mt_wokker_toss".split()}      # 곱게 찍을 동작. draw.py 가 people.CLIPS 와 own/ 의 동작 가운데 여기 든 것만 이 파일로 찍는다(그림 메모리가 두 배라 다 넣지 않는다)
 _lib = None
 
 
@@ -225,7 +225,7 @@ def body(yaw, t, who, pose):
         c.part(); c.loft(q, hip + spine * .38 * k, [(0, w * wa + .013, d * .95 + .012 + belly), (.6, w * 1.05 + .010, d * 1.08 + .016 + belly * .5), (1, w * 1.02, d * 1.02 + .014)], fore, "over", up=spine, thick=.005, gap=(-.0, -.0))
         c.rod(hip + spine * .25 + out(-.3, 0, -.12), hip + spine * .25 + out(.3, 0, -.12), .125, .125, "over", .004, cut=1)
         for sx in (-1, 1): c.part(); c.rod(hip + spine * .37 * k + out(sx * .082, 0, d * .98), chest + out(sx * .075, .045, .0), .011, .011, "trim"); c.rod(chest + out(sx * .075, .045, .0), hip + spine * .13 * k + out(-sx * .05, 0, -d * .92 - .012), .011, .011, "trim", .01)
-    elif low == "pants":
+    elif low == "pants" and not sit:
         c.part(); q = hip + spine * .035; c.loft(q - spine * .015, q + spine * .015, [(0, w * 1.0 + .008, d * 1.05 + .008 + belly), (1, w * .98 + .008, d * 1.03 + .008 + belly)], fore, "shoe", up=spine)
     if over == "jacket" and not sit:      # 덮개 달린 주머니
         for sx in (-1, 1): c.part("flap"); q = hip + spine * .045 + out(sx * (w * .70), 0, d * .92 + .020); c.rod(q + out(-sx * .034, .004, .012), q + out(sx * .030, -.004, -.016), .0135, .0135, "over", flat=(unit(out(sx * .55, 0, .84)), .35))
@@ -417,15 +417,15 @@ def reach():
     """천을 걷는 내 손 네 장(cloth.py 의 hand 를 대신한다). 오른손을 손등 쪽에서 본 모습이고, 나기는 반소매라 아래팔이 다 보인다. 닿을수록 손가락이 굽는다."""
     from PIL import Image
     from cloth import SIZES
-    kept = people.W, people.H, people.FOOT, people.PPM; W, H, ppm = 72, 150, 256; people.W, people.H, people.FOOT, people.PPM = W, H, 0, ppm
+    kept = people.W, people.H, people.FOOT, people.PPM; W, H, ppm = 144, 300, 512; people.W, people.H, people.FOOT, people.PPM = W, H, 0, ppm
     A = np.zeros((H, W * 4, 4), np.uint8); B = np.zeros((H, W * 4, 3), np.uint8); X, Y, Z = V(1, 0, 0), V(0, 1, 0), V(0, 0, 1)
     dp = lambda a: a.ctypes.data_as(ctypes.POINTER(ctypes.c_double))
     try:
         for i in range(4):
             t = i / 3; c = Clay(); wr = V(0, .368, 0)
-            c.part(); c.rod(V(.020, -.05, -.03), V(.012, .12, -.004), .054, .046, "skin"); c.rod(V(-.014, .0, .004), V(-.006, .16, .006), .034, .024, "skin", .03); c.rod(V(.036, .02, -.002), V(.018, .20, .002), .030, .020, "skin", .03)      # 아래팔의 두 근육
+            c.part(); c.rod(V(.020, -.05, -.03), V(.012, .12, -.004), .054, .046, "skin"); c.rod(V(-.014, .0, .004), V(-.004, .21, .004), .034, .018, "skin", .06); c.rod(V(.036, .02, -.002), V(.018, .20, .002), .030, .020, "skin", .03)      # 아래팔의 두 근육
             c.rod(V(.012, .12, -.004), wr, .044, .0265, "skin", .02, flat=(Z, .86)); c.rod(V(.019, .343, .012), V(.019, .348, .012), .009, .009, "skin", .012)      # 손목뼈
-            for a_, b_ in ((V(-.010, .20, .031), V(-.004, .33, .021)), (V(.010, .17, .036), V(.007, .31, .023))): c.rod(a_, b_, .0035, .0030, "skin", .010)      # 힘줄
+            for a_, b_ in ((V(-.010, .20, .031), V(-.004, .33, .021)), (V(.010, .17, .036), V(.007, .31, .023))): c.rod(a_ + V(0, 0, -.003), b_ - V(0, 0, .001), .0030, .0026, "skin", .018)      # 힘줄
             roots = [wr + V(*q) for q in ((-.0265, .076, .006), (-.0085, .081, .009), (.0095, .077, .008), (.0265, .068, .003))]
             for q in roots: c.rod(wr + V(q[0] * .55, .006, 0), q, .0180, .0152, "skin", .018, flat=(Z, .85))
             c.rod(wr + V(.0, .03, -.006), wr + V(.0, .058, -.006), .030, .034, "skin", .02, flat=(Z, .55))
@@ -436,15 +436,17 @@ def reach():
                 for m, part in enumerate((.46, .30, .26)):
                     u = V(np.sin(o) * np.cos(a), np.cos(o) * np.cos(a), -np.sin(a)); e = q + u * L * part; up = np.cross(np.cross(u, Z), u)
                     c.rod(q, e, rr * (1 - .07 * m), rr * (.93 - .08 * m), "skin", .006)
-                    if m < 2: c.rod(e + up * .0012, e + up * .0016, rr * .95, rr * .95, "skin", .005)
+                    if m < 2: c.rod(e + up * .0012, e + up * .0016, rr * .80, rr * .80, "skin", .008)
                     else: n_ = unit(up); c.part(); c.rod(e - u * .0065 + n_ * rr * .42, e + u * .0035 + n_ * rr * .34, rr * .60, rr * .56, "nail", flat=(n_, .7)); c.part()
                     q = e; a += .13 + .30 * t
             a = wr + V(-.016, .014, -.002); b = a + V(-.026 - .005 * t, .032, .004); e = b + V(-.013 - .004 * t, .030, .002); g = e + V(-.002 + .004 * t, .024, -.003); c.part()
             c.rod(wr + V(-.006, .012, -.004), b, .0185, .0130, "skin"); c.rod(b, e, .0125, .0110, "skin", .008); c.rod(e, g, .0110, .0086, "skin", .006); c.rod(wr + V(-.014, .03, -.006), roots[0] + V(0, -.022, -.008), .010, .012, "skin", .03)
             c.part(); c.rod(g + V(-.001, -.006, .0055), g + V(0, .002, .0050), .0064, .0058, "nail", flat=(Z, .7))
             f = people.Figure(0.); P = np.array(c.p, float); Q = np.array(c.prof, float); z = np.zeros((H, W)); n = np.zeros((H, W, 3)); mm = np.zeros((H, W), np.int32); sh = np.zeros((H, W)); sun = people.SUN.copy()
-            lib().shoot(dp(P), len(P), dp(Q), ctypes.c_double(0.), W, H, 0, ctypes.c_double(ppm), dp(sun), dp(z), dp(n), mm.ctypes.data_as(ctypes.POINTER(ctypes.c_int32)), dp(sh)); f.z, f.n, f.f = z, n, sh + .04
+            lib().shoot(dp(P), len(P), dp(Q), ctypes.c_double(0.), W, H, 0, ctypes.c_double(ppm), dp(sun), dp(z), dp(n), mm.ctypes.data_as(ctypes.POINTER(ctypes.c_int32)), dp(sh)); f.z, f.n, f.f = z, n, sh * .8 + .06; x_, y_ = np.meshgrid(np.arange(W) / ppm, np.arange(H) / ppm)
+            f.f += .07 * (people.noise(x_ * 60 + 3, y_ * 26 + 5) - .5) + .05 * (people.noise(x_ * 260, y_ * 200) - .5); f.soft = (z > -8, .72)      # 살결
+            mm = np.where(mm >= 0, np.array([int(q[3]) for q in c.p])[np.maximum(mm, 0)], -1)
             for q, name in enumerate(c.mats): f.m[mm == q] = f.mat(name)
-            A[:, i * W:i * W + W], B[:, i * W:i * W + W] = f.finish({"skin": "bf8663", "nail": "d9a98c"})
+            A[:, i * W:i * W + W], B[:, i * W:i * W + W] = f.finish({"skin": "c98d69", "nail": "e0b498"}, .45)
     finally: people.W, people.H, people.FOOT, people.PPM = kept
     Image.fromarray(A).save(people.ART / "hand.png"); Image.fromarray(B).save(people.ART / "hand.norm.png"); SIZES["hand"] = ppm

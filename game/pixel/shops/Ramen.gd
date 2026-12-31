@@ -962,7 +962,7 @@ func bay() -> void:
 
 # ---- 움직임
 func live(_delta: float,_at: Vector3) -> void:
-	if folk==null and cast_ready():
+	if folk==null and cast_ready() and not "--reel" in OS.get_cmdline_user_args():      # 홍보 컷에서는 말풍선도, 나를 돌아보는 일도 없이 먹던 대로
 		gather()
 	if folk:
 		folk.tick(_delta,to_local(_at),spread>.6 and to_local(_at).z<.3 and to_local(_at).y<2.7)
