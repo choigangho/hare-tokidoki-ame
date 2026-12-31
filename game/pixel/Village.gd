@@ -47,6 +47,7 @@ func build(owner_in: Control) -> void:
 	wide = walk.decode_s32(8)
 	tall = walk.decode_s32(12)
 	land = walk.slice(16)
+	tread()
 	ground()
 	sea()
 	var list: Array = JSON.parse_string(FileAccess.get_file_as_string("res://pixel/village.json")).houses
@@ -136,7 +137,8 @@ func tread() -> void:
 			var y := land.decode_s16(at)
 			if Geometry2D.is_point_in_polygon(o,yard): y = 533
 			elif shut.any(func(q: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(o,q)): y = -32768
-			elif y!=-32768 and y<400 and not (o.x<-67.4 and o.y<-31.95-(-67.4-o.x)*.094): y = roundi(levelled(Vector3(o.x,y*.01,o.y))*100.)
+			elif o.x>-67.95 and o.x<-67.4 and o.y>-32.3 and o.y<-31.9: y = -32768      # 첫 단 옆에 남은 옛 둔덕
+			elif y!=-32768 and y<400 and not (o.x<-66.7 and o.y<(-32.3 if o.x>-67.4 else -31.95-(-67.4-o.x)*.094)): y = roundi(levelled(Vector3(o.x,y*.01,o.y))*100.)
 			land.encode_s16(at,y)
 
 func ground() -> void:
