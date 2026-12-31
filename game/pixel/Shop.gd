@@ -167,6 +167,7 @@ func tick(delta: float,at: Vector3) -> void:
 	var step := clampf((1.45-p.z)/stride,0.,1.) if wanted and gap>.45 else 0.
 	if still:       # 문이 열리는 만큼 김이 빠지고, 다가선 만큼 눈이 익는다. 눈은 조금 늦게 따라온다.
 		step = clampf((2.7-p.z)/stride,0.,1.)*ease_door(gap) if wanted else 0.
+	if has_meta("sliced"): step = 1.      # 위를 잘라 내려다보는 컷(Reel.gd 의 slice): 멀어도 속이 접히지 않게
 	spread = lerpf(spread,step,1.-exp(-delta*(2.6 if still else 7.)))
 	if absf(spread-step)<.0005:
 		spread = step

@@ -708,6 +708,7 @@ func play(node: MeshInstance3D,clip: String,since := -1.) -> void:
 
 # 사람 그림은 가까운 가게의 것만 읽는다(pose 가 부른다). 모두 읽으면 8GB 가 넘는다.
 # 걸어 다닐 때는 스물두 걸음 앞에서부터 뒤쪽 실로 읽어 두어 화면이 멈칫하지 않는다. 찍을 때는 그 자리에서 읽는다.
+var peek := 10.5      # 찍을 때 가게 안 사람의 그림을 들고 있는 거리(m). 램을 가장 많이 먹는다
 var filming := OS.get_cmdline_user_args().has("--film") or OS.get_cmdline_user_args().has("--shots") or OS.get_cmdline_user_args().has("--reel") or OS.get_cmdline_user_args().has("--talk")
 var brought := {}
 var fetching := {}      # 동작 이름과 읽는 일의 번호
@@ -779,14 +780,14 @@ func unseen(node: MeshInstance3D) -> bool:
 func pose(node: MeshInstance3D,now: float) -> void:
 	var inside := node.get_parent()!=street
 	var off := inside and filming and unseen(node)
-	if inside and node.material_override and (off or node.global_position.distance_to(eye.position)>(15. if filming else 27.)):
+	if inside and node.material_override and (off or node.global_position.distance_to(eye.position)>(peek+4.5 if filming else 27.)):
 		# 멀어진 가게 안 사람은 그림을 내려놓는다. 다가가면 다시 불러온다
 		node.material_override = null
 		node.mesh = null
 		skins.erase("p_"+node.get_meta("worn"))
 		node.set_meta("worn","")
 	if node.get_meta("worn","")!=node.get_meta("clip"):
-		if off or inside and node.global_position.distance_to(eye.position)>(10.5 if filming else 22.):
+		if off or inside and node.global_position.distance_to(eye.position)>(peek if filming else 22.):
 			return
 		if ready_(node.get_meta("clip")):
 			dress(node,node.get_meta("clip"))
