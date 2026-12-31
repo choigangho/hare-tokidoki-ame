@@ -1,6 +1,6 @@
 """Reel.gd 가 찍은 한 컷의 장을 마무리해 거의 손실 없는 영상 하나로 묶는다(장을 옮기지 않게). 컷마다 따로, 찍은 컴퓨터에서.
     python3 tools/pixel/cut.py 장폴더 e01 나올폴더        → 나올폴더/e01.mp4
-다 모이면 잇는다. 소리는 score_cut.py 가 만든 것.
+다 모이면 잇는다. 소리는 score_loop.py 가 만든 것.
     python3 tools/pixel/cut.py --join 나올폴더 edit.wav 완성.mp4"""
 import os, re, shutil, subprocess, sys
 from multiprocessing import Pool
@@ -10,8 +10,8 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).parent))
 from reel import finish
 
-from score_cut import LIST      # 컷의 차례와 길이는 소리와 같은 표를 읽는다
-FIRST = {c: round(a * 30) for c, a, _ in LIST}; LONG = {c: round(n * 30) for c, _, n in LIST}      # 30장/초
+from draft import LIST      # 컷의 차례와 길이는 소리와 같은 표를 읽는다
+FIRST = {c: round(a * 30) for c, a, *_ in LIST}; LONG = {c: round(n * 30) for c, _, n, _ in LIST}; LAP = {k[0]: round(k[3] * 30) for k in LIST}      # 30장/초
 
 
 def one(f): return finish(np.asarray(Image.open(f).convert("RGB"))).tobytes()
@@ -50,12 +50,19 @@ def pack(src, cut, out):
     if not bad: split(f"{out}/{cut}.mp4")
 
 
+def chain():
+    """겹치는 만큼 풀며 넘기는 식"""
+    names = list(LONG); at = LONG[names[0]]; out = []; last = "0:v"
+    for i, c in enumerate(names[1:], 1): at -= LAP[c]; out.append(f"[{last}][{i}:v]xfade=transition=fade:duration={LAP[c] / 30:.5f}:offset={at / 30:.5f}[x{i}]"); last = f"x{i}"; at += LONG[c]
+    return ";".join(out) + f";[{last}]null[v]"
+
+
 def join(src, wav, out):
     for c in LONG:      # 나눠 올린 조각을 먼저 붙인다
         bits = sorted(Path(src).glob(f"{c}.mp4.[0-9][0-9]"))
         if bits: Path(f"{src}/{c}.mp4").write_bytes(b"".join(b.read_bytes() for b in bits))
     ins = [x for c in LONG for x in ("-i", f"{src}/{c}.mp4")]; n = len(LONG)
-    r = subprocess.run(["ffmpeg", "-v", "error", "-y", *ins, "-i", wav, "-filter_complex", "".join(f"[{i}:v]" for i in range(n)) + f"concat=n={n}:v=1:a=0[v]", "-map", "[v]", "-map", f"{n}:a", "-c:v", "libx264", "-profile:v", "high", "-preset", "slow", "-crf", "15", "-maxrate", "24M", "-bufsize", "48M", "-g", "60", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-af", "volume=-1dB", "-t", str(sum(LONG.values()) / 30), "-movflags", "+faststart", out])
+    r = subprocess.run(["ffmpeg", "-v", "error", "-y", *ins, "-i", wav, "-filter_complex", chain(), "-map", "[v]", "-map", f"{n}:a", "-c:v", "libx264", "-profile:v", "high", "-preset", "slow", "-crf", "15", "-maxrate", "24M", "-bufsize", "48M", "-g", "60", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-af", "volume=-1dB", "-t", str((sum(LONG.values()) - sum(LAP.values())) / 30), "-movflags", "+faststart", out])
     sys.exit(r.returncode)
 
 
