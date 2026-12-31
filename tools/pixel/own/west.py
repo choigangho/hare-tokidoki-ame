@@ -45,8 +45,11 @@ def woods():
     for i in range(6): x = 6 + i * 16; c.rect(x, 0, .8, 8, "w3"); c.rect(x + .8, 0, .6, 8, "s4")
     c.save("wv_pole", .1)
     c = Canvas(96, 96, "w2", 825, scale=S); d = c.d      # 마당의 흙. 결만 옅게 두어 풀과 화분이 먼저 보인다
-    for _ in range(60): x, y, w = d.uniform(0, 84), d.uniform(0, 94), d.uniform(4, 11); c.rect(x, y, w, .5, d.choice(["w1", "w3"])); c.rect(x + 1, y + .5, w * .6, .5, d.choice(["w1", "w3"]))
-    for _ in range(24): c.rect(d.uniform(2, 92), d.uniform(2, 92), d.uniform(1, 2.2), .9, d.choice(["w4", "s3"]))
+    H, W = c.a.shape; y, x = np.mgrid[0:H, 0:W] / S; q = 2 * math.pi / 96      # 다져진 데와 이끼 앉은 데를 둥근 덩이로. 네 변이 이어진다
+    n = sum(d.uniform(.6, 1) / (abs(u) + abs(v)) ** .5 * np.sin(q * (u * x + v * y) + d.uniform(0, 6.3)) for u, v in ((1, 2), (2, -1), (3, 1), (-2, 3), (4, -3), (1, -5), (5, 4), (-6, 3), (7, 6), (9, -5)))
+    c.a[n > .75] = STEP["w3"]; c.a[n < -1.5] = STEP["g1"]; c.a[n < -1.85] = STEP["g2"]
+    for _ in range(26): X, Y = d.uniform(2, 92), d.uniform(2, 92); c.rect(X, Y, 1.6, 1.1, d.choice(["s2", "s3"])); c.rect(X, Y + 1.1, 1.6, .4, "w1")
+    for _ in range(12): X, Y = d.uniform(2, 90), d.uniform(2, 92); c.rect(X, Y, 1.4, .7, "o3"); c.rect(X + .9, Y + .5, 1.1, .6, "w4")
     c.save("wv_soil", .2)
 
 
@@ -68,14 +71,14 @@ def moss():
 
 
 def boat():
-    c = Canvas(192, 64, "b2", 811, scale=S); d = c.d      # 남은 배 칠로 덧칠한 널. 갈아 댄 널만 색이 다르다
+    c = Canvas(192, 64, "b2", 811, scale=S); d = c.d      # 남은 배 칠로 한 빛깔로 칠한 널. 다시 칠한 두어 군데만 조금 밝다
     for j in range(10):
         y = j * 6.4; x = 0.
         while x < 192:
-            w = d.uniform(44, 90); k = d.choices(["b2", "b3", "s3", "t2", "w3"], [8, 5, 3, 1.2, .7])[0]; c.rect(x, y, w, 6.4, k); c.rect(x, y, .5, 6.4, "k2")
+            w = d.uniform(44, 90); k = "b3" if (j, x > 60) in ((2, True), (7, False)) else "b2"; c.rect(x, y, w, 6.4, k); c.rect(x, y, .5, 6.4, "k2")
             for _ in range(int(w / 26)): c.rect(x + d.uniform(2, max(3, w - 16)), y + d.uniform(1.6, 5), d.uniform(6, 14), .4, "b1" if k[0] in "bt" else "s2")
             x += w
-        c.rect(0, y, 192, .5, "s4"); c.rect(0, y + 5.7, 192, .7, "k2")
+        c.rect(0, y, 192, .5, "b3"); c.rect(0, y + 5.7, 192, .7, "k2")
     c.save("wb_board", .25)
     c = Canvas(92, 56, "w2", 812, scale=S); d = c.d; c.g[:] = 70      # 작업실 안벽: 톱, 대패, 끌, 먹통, 배 본
     for i in range(9): c.rect(i * 10.4, 0, .5, 56, "w1", 60); c.rect(i * 10.4 + .5, 0, .3, 56, "w3", 70)
@@ -107,7 +110,7 @@ def boat():
 KIT = dict(cloth="e6e8ea", plank="d8a870", wood="b07840", iron="9aa4ae", curl="f0d8a8")
 def band(c, X):      # 이마에 동여맨 수건
     f = X.face; c.part("hat2"); c.loft(f(0, .70, -.004), f(0, .84, -.010), [(0, .088, .106, 0), (1, .086, .102, 0)], X.fwd, "cloth", amp=.001, freq=4)
-    k = f(.088, .76, -.03); c.limb(k, k + V(.03, -.05, -.03), .016, .010, "cloth")
+    k = f(.088, .76, -.03); c.rod(k, k + V(.03, -.05, -.03), .016, .010, "cloth", .01)
 
 
 def plane(t):
