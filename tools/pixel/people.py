@@ -378,8 +378,8 @@ def page(t):
     """앉아서 책을 읽다가 가끔 창밖을 본다"""
     g = keys(t, (0, 0), (.55, 0), (.66, 1), (.86, 1), (.96, 0)); return dict(sit=1, hip=(0, .50, -.04), lean=.02, nod=.42 - .34 * g, look=.75 * g, feet=((-.10, .075, .36), (.12, .075, .30)), hands=((-.08, .86, .27), (.08, .86, .27)), hold=[book], blink=.3 < t < .34, pole=(.7, -.8, -.1))
 def wipe(t): return dict(hip=(.03 * S_(t), .89, 0), lean=.26, nod=.34, side=.05 * S_(t), hands=((-.16, .90, .28), (.10 + .13 * S_(t), .925, .36 + .03 * S_(t, 2))), hold=[rag], blink=.4 < t < .46)
-def browse(t): h = keys(t, (0, 0), (.3, 0), (.45, 1), (.7, 1), (.85, 0)); return dict(hip=(.015 * S_(t), .918, 0), lean=.05 + .05 * h, nod=.20 + .10 * h, look=.35 * S_(t), hands=((-.225, .80, .05), (.18, .82 + .34 * h, .06 + .26 * h)), feet=((-.10, .075, .02), (.12, .075, -.03)), blink=.2 < t < .25)
-def read(t): return dict(hip=(.0, .918 + .003 * S_(t), 0), lean=.03, nod=.40, look=.12 * S_(t), hands=((-.08, 1.12, .27), (.08, 1.12, .27)), hold=[book], feet=((-.09, .075, .02), (.13, .075, -.02)), blink=.5 < t < .56, pole=(.7, -.8, -.1))
+def browse(t): h = keys(t, (0, 0), (.3, 0), (.45, 1), (.7, 1), (.85, 0)); return dict(hip=(.015 * S_(t), .938, 0), lean=.05 + .05 * h, nod=.20 + .10 * h, look=.35 * S_(t), hands=((-.225, .80, .05), (.18, .82 + .34 * h, .06 + .26 * h)), feet=((-.10, .075, .02), (.12, .075, -.03)), blink=.2 < t < .25)
+def read(t): return dict(hip=(.0, .938 + .003 * S_(t), 0), lean=.03, nod=.40, look=.12 * S_(t), hands=((-.08, 1.12, .27), (.08, 1.12, .27)), hold=[book], feet=((-.09, .075, .02), (.13, .075, -.02)), blink=.5 < t < .56, pole=(.7, -.8, -.1))
 def bow(t): b = keys(t, (0, 0), (.25, 0), (.42, 1), (.6, 1), (.8, 0)); return dict(hip=(0, .918, -.03 * b), lean=.03 + .42 * b, nod=.06 + .30 * b, hands=((-.05, .86 - .06 * b, .17 + .12 * b), (.05, .87 - .06 * b, .18 + .12 * b)), mouth=1 if .2 < t < .4 else 0, blink=.44 < t < .6, pole=(.9, -.6, -.2))
 
 C = lambda skin="dca684", hair="241c28", top="8a8f9a", low="33384e", shoe="3a2a2c", **k: dict(skin=skin, hair=hair, top=top, low=low, shoe=shoe, **k)
