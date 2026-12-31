@@ -698,6 +698,7 @@ func flown(town: Control,cut: Dictionary) -> Dictionary:      # fly 를 take 로
 		if cut.has("aisle") and cut.has("crowd"): cut.crowd.aisle = cut.aisle      # 카메라가 지나갈 길. 행인은 처음부터 그 양옆으로 다닌다
 	if cut.get("free") is Array: cut.free = Rect2(cut.free[0],cut.free[1],cut.free[2],cut.free[3])
 	if cut.get("wind") is Array: cut.wind = Vector4(cut.wind[0],cut.wind[1],cut.wind[2],cut.wind[3])
+	if cut.has("lamps") and cut.lamps.size()>0 and cut.lamps[0][0] is Array: cut.lamps = cut.lamps.map(func(k: Array) -> Array: return [Vector3(k[0][0],k[0][1],k[0][2]),k[1],k[2],k[3]])
 	if cut.get("yard") is Array: cut.yard = Vector4(cut.yard[0],cut.yard[1],cut.yard[2],cut.yard[3])
 	if cut.has("take") and cut.take[0][1] is Array: cut.take = cut.take.map(func(k: Array) -> Array: return [k[0],Vector3(k[1][0],k[1][1],k[1][2]),Vector3(k[2][0],k[2][1],k[2][2])])
 	if cut.has("look"):      # 가게 안의 물건: [때, [눈], [볼 곳]] 을 그 가게의 안쪽 좌표로 적는다
