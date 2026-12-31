@@ -2353,7 +2353,7 @@ def check_rail_pass(by,campus):
             key=o['edge']
             i=int(o['row'])
             rows.add((key,i))
-            region={'LN144':'railgate','F060:rock':'rock59','F066:stair':'lookout','school-stair':'school-stair','LN004':'mirror36','tile31:east':'tile31','tile31:west':'tile31','LN057':'fork25','LN017:0':'pass17','railpass:n':'bore','R41':'yard-step','R41b':'yard-b',
+            region={'LN136':'turn136','LN144':'railgate','F060:rock':'rock59','F066:stair':'lookout','school-stair':'school-stair','LN004':'mirror36','tile31:east':'tile31','tile31:west':'tile31','LN057':'fork25','LN017:0':'pass17','railpass:n':'bore','R41':'yard-step','R41b':'yard-b',
                     'LN036':'apron36','LN074':'farm142','stone-ridge':'ridge38',
                     'LN040':'fork58','w751921465':'platform432',
                     'vine-high':'vine65','vine-low':'vine65',
@@ -2379,7 +2379,8 @@ def check_rail_pass(by,campus):
     assert {i for key,i in rows if key=='F066:stair'}=={*range(4,10),19,27}
     assert {i for key,i in rows if key=='F060:rock'}=={12}
     assert {i for key,i in rows if key=='LN144'}==set(range(10,24))
-    rows={row for row in rows if row[0] not in ('F066:stair','F060:rock','LN144')}
+    assert {i for key,i in rows if key=='LN136'}=={95,96}
+    rows={row for row in rows if row[0] not in ('F066:stair','F060:rock','LN144','LN136')}
     assert rows=={('school-stair',23),('school-stair',31)}|{('LN040',i) for i in range(2,10)}|{('LN017:0',i) for i in range(8,39)}|{('railpass:n',7),('R41',2),
                                                        ('R41b',9),('LN036',82),
                                                        ('LN074',2),('LN074',3),('LN074',4),
@@ -2453,7 +2454,27 @@ def farm_banks(by):
     return lines
 
 
-def check_photo_steps(by):
+def check_turn136(by,campus,houses):
+    # Reproject each observed corner sample twice. The second silhouette
+    # is a vertical clearance block, not a fit of the inclined stone base.
+    block=next(poly for k,z,poly,b in houses if k=='N243-estimate')
+    checks={'cornerFit':np.array([[129.34297,98.83996,29.12],[129.57417,98.39495,27.065]]),
+            'envelope':np.c_[[block[0],block[0]],[29.12,27.065]]}
+    check_banks('turn136.csv','turn136',checks,campus,76,6.5)
+    t=by['LN136']
+    r=np.array(t['rows'])
+    clearance=sh.Polygon(block).distance(sh.union_all(bands(t)[1:-1]))
+    assert .045<clearance<.15
+    x,y,z,heading,*_=campus['turn136','N243_h315_p+00']
+    offset=(r[:,0]-x)*np.cos(np.radians(heading))-(r[:,1]-y)*np.sin(np.radians(heading))
+    assert offset[100]>.20 and offset[95]<-.6 and offset[86]>.22
+    assert np.min(np.linalg.norm(r[87:100,3:5]-r[87:100,5:7],axis=1))>.83
+    for j in (0,3,5):
+        step=np.diff(r[85:102,j:j+2],axis=0)
+        assert max(abs(np.diff(np.unwrap(np.arctan2(step[:,1],step[:,0])))))<np.radians(25)
+
+
+def check_photo_steps(by,houses):
     """Each published fit must still refer to the same physical nose."""
     import csv
     with Path(__file__).with_name('photo_steps.csv').open(encoding='utf8') as f:
@@ -2657,6 +2678,10 @@ def check_photo_steps(by):
     check_station455(by,campus)
     check_bend460(by,campus)
     check_park433(by,campus)
+    check_turn136(by,campus,houses)
+    assert {i for k,i,v,*_ in status if k=='LN136' and v=='가림'}==set(range(2,95))
+    assert all(('LN136','N243_h000_p-25',i) in secondary for i in range(100,112))
+    assert all(('LN136','N243_h315_p+00',i) in secondary for i in range(100,109))
     check_pot255(by,campus,observations+supplements)
     check_lawn391(by,campus,observations+supplements)
     check_curb391(by,campus)
@@ -2783,6 +2808,8 @@ def check_photo_steps(by):
                 'LN039':'grove179','LN059':'mesh59','railpass:n':'bore','railpass:s':'bore',
                 'LN017:0':'pass17','LN017:1':'pass17','railpass:yard':'pass17',
                 'upper-east':'terrace','LN073:0':'rail-step','LN073:1':'rail-step'}.get(key,'north')
+        if key=='LN136' and o['view'] in ('N243_h000_p-25','N243_h315_p+00'):
+            region='turn136'
         camera=campus.get((region,o['view']))
         if camera:
             eye=camera[:3]
@@ -2836,6 +2863,7 @@ def check_photo_steps(by):
                 if key=='N327:steps':limit=4 if o in observations else 6
                 if key=='N402:tiles':limit=3 if o in observations else 6
                 if region=='bend460':limit=2 if o in observations else 4
+                if region=='turn136':limit=6
                 if region=='pot255':limit=4 if o in observations else 5
                 if region=='lawn391':limit=3 if o in observations else 7
                 if region=='station455':limit=4 if o in observations else 8
@@ -6418,7 +6446,7 @@ def check(d):
     assert not audit(d)
     assert len(set(e['id'] for e in roads))==len(roads)
     by_id={e['id']:e for e in roads}
-    check_photo_steps(by_id)
+    check_photo_steps(by_id,d['houses'])
     check_slope(by_id)
     check_candidates(by_id)
     check_photo_edges(by_id)

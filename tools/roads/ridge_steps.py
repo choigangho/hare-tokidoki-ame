@@ -3,7 +3,7 @@ import numpy as np
 from field import section,replace
 
 
-def fit(g,nodes,net):
+def fit(g,nodes,net,houses):
     edges=g.edges
     by={e['id']:e for e in edges}
     if 'LN092-outer' not in by:return
@@ -107,13 +107,44 @@ def fit(g,nodes,net):
         a,b,c,d=[np.interp(s,dist,template[:,i]) for i in range(3,7)]
         r.append(section((a,b),(c,d),z,1))
 
+    # Missing house at the right of the drain. A vertical clearance
+    # block between N240 and the stair, not a model of the facade.
+    outline=[[129.394, 98.683],
+             [130.235, 99.402],
+             [130.838, 100.116],
+             [130.832, 100.393],
+             [128.63, 102.372],
+             [127.304, 100.97],
+             [127.727, 100.378],
+             [128.191, 99.807],
+             [129.188, 98.831]]
+    houses.append(['N243-estimate',27.10,outline+[outline[0]],None])
+
     # Looking up from N243 hides the two lowest lips. N240 and N249
     # show their diagonals on opposite sides of the sloping grate.
-    p=np.array([128.91,98.15])+3.27*np.array([-.70,.714])
-    across=np.array([.714,.70])
-    r.extend([section((126.43,101.47),(125.27,100.60),29.05),
-              section((126.88,101.11),(125.71,100.28),29.05),
-              section(p+.67*across,p-.71*across,29.05)])
+    # Two oblique bands left of the pots in N243 h270/315. The N240
+    # sketch confirms the offset, not scale or stair count. Turn back
+    # towards GSI beyond the corner, keeping the five existing rests.
+    turn=[
+        (123.152,104.614,122.139,103.645),
+        (123.522,104.050,122.530,103.162),
+        (123.765,103.570,122.838,102.750),
+        (123.949,103.115,123.136,102.326),
+        (124.155,102.562,123.516,101.776),
+        (124.381,102.025,123.918,101.231),
+        (124.658,101.542,124.360,100.717),
+        (125.004,101.099,124.853,100.249),
+        (125.194,100.941,125.074,100.088),
+        (125.482,100.855,125.301,99.999),
+        (125.985,100.879,125.546,99.968),
+        (126.641,100.925,125.877,99.962),
+        (127.085,100.863,126.119,99.922)]
+    assert len(r)==97
+    for i,(x,y,u,v) in enumerate(turn,87):
+        if i<len(r):
+            r[i]=section((x,y),(u,v),r[i][2],1)
+        else:
+            r.append(section((x,y),(u,v),29.05))
     # Wall, pipe, lip elevation, exposed height (not landing-to-landing).
     faces=[0]+[round(abs(a[2]-b[2])*b[7],3) for a,b in zip(r,r[1:])]
     for wall,pipe,z,face in [
@@ -141,7 +172,7 @@ def fit(g,nodes,net):
     heights=[[row[2]]*2 for row in r]
     heights[-3]=[26.852,26.972]
     heights[-2]=[26.846,26.990]
-    replace(flight,r,'LN136 lane_net middle / summit.TURN / N243 h315 N240 h270 N249 h045, lower 14 lips; heights, drain and covered ends estimated')
+    replace(flight,r,'LN136 lane_net middle / summit.TURN / N243 h270/315 N240 h270/315 N249 h045, lower 14 lips, two candidate lines at left turn; upper width, heights, drain and covered ends estimated')
     flight.update(shared_end=True,riser_m=faces+[0,0],side_heights=heights)
     nodes[flight['nodes'][1]]=r[-1][:3]
     g.nodes[tuple(r[-1][:2])][1]=r[-1][2]

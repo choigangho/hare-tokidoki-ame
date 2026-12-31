@@ -538,7 +538,7 @@ class Graph:
         south_lane.fit(self,nodes)
         field.yard_slope(self.edges,nodes,l2['road_cl'][40]['pts'])
         import ridge_steps
-        ridge_steps.fit(self,nodes,net)
+        ridge_steps.fit(self,nodes,net,houses)
         import west_turn
         west_turn.fit(self.edges,nodes)
         import locked
