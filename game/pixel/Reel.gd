@@ -105,11 +105,11 @@ func rail(town: Control,at: Vector3,q: float,t: float) -> void:
 		mitt.extra_cull_margin = 1.
 		town.stage.add_child(mitt)
 	const AHEAD := .80
-	var lap := floorf(q/2.)
+	var lap := minf(floorf(q/2.),5.)
 	var c := q/2.-lap
-	var go := smoothstep(.70,1.,c)
+	var go := smoothstep(.70,1.,c) if lap<5. else 0.      # 여섯째로 쥔 자리가 마지막. 그다음은 기둥이라 손을 뗀다
 	var z := 5.15+.5*(lap+go)+AHEAD
-	var far := smoothstep(TURN_IN-.45,TURN_IN,t)*(1.-smoothstep(12.6,13.6,q))      # 처음에 뻗고, 난간이 끝나기 전에 거둔다
+	var far := smoothstep(TURN_IN-.45,TURN_IN,t)*(1.-smoothstep(11.1,12.1,q))      # 처음에 뻗고, 위의 기둥에 닿기 전에 떼어 내린다
 	var grip := Vector3(-29.89,.92+(z-5.3)*.972+.03+.07*sin(PI*go)*(1. if go<1. else 0.),z)
 	var elbow := at+Vector3(-.25,-.52,.04)
 	grip = (elbow+Vector3(-.05,-.35,.1)).lerp(grip,far)
@@ -118,7 +118,7 @@ func rail(town: Control,at: Vector3,q: float,t: float) -> void:
 	face_ = (face_-up*face_.dot(up)).normalized()
 	mitt.visible = far>.02
 	mitt.global_transform = Transform3D(Basis(up.cross(face_),up,face_),grip+face_*.03)
-	mitt.set_instance_shader_parameter("cell_at",Vector2(1 if go>.05 and go<.9 else 3,0))
+	mitt.set_instance_shader_parameter("cell_at",Vector2(1 if (go>.05 and go<.9) or far<.9 else 3,0))
 
 func lens(town: Control,cut: Dictionary) -> void:
 	var a := CameraAttributesPractical.new()
