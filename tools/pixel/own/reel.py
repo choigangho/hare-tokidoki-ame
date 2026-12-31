@@ -3,6 +3,7 @@ import people
 from people import walk, S_, V
 
 HAND = (.265, 1.24, .19)
+WINDY = (.09, 1.24, .25)      # 나기는 바람이 우산 든 쪽에서 불어와 우산을 그리로 16도 기울인다. 머리가 가려지게 손을 가슴 앞에 둔다(Reel.gd 와 같은 값)
 people.THINGS["umr"] = "39435a"; people.THINGS["grip"] = "4a3022"
 
 
@@ -19,6 +20,12 @@ def sway(t, side, big=1.):
 
 def under(t):
     p = walk(t, (), .75); p["hands"] = (p["hands"][0], (HAND[0], HAND[1] + .010 * S_(t, 2), HAND[2])); p["nod"] = .02; p["lean"] = .04; p["bends"] = (None, (.10, -1., -.35)); p["grip"] = (1,); p["arms"] = {0: sway(t, -1, .8)}
+    return p
+
+
+def windy(t):
+    p = under(t); p["hands"] = (p["hands"][0], (WINDY[0] + .040, WINDY[1] - .035 + .010 * S_(t, 2), WINDY[2] - .035)); p["bends"] = (None, (.12, -1., -.25))      # 손목은 쥔 자리보다 조금 아래 뒤
+    p["shaft"] = (.275, .96, -.05)
     return p
 
 
@@ -41,7 +48,7 @@ def stop(t):
 
 # 일상복 입은 나기: 둥근 뽀글머리, 하얗게 비치는 무테 안경, 청록 반소매 셔츠
 CAST = {"nagi": dict(colors=people.C("e9ac8c", "38292a", "2b6468", "45454d", "cfc8bc", trim="d9d2c0"), top="camp", low="pants", hair="curly", sleeve="short", glare=1, nagi=1, tall=1.03, head=1.12, lip="c98570", seed=21)}
-CLIPS = {**{f"{who}_under": (who, under, 32, 30, 16) for who in ("girl",)}, "nagi_under": ("nagi", under, 32, 30, 24), "nagi_folded": ("nagi", folded, 32, 30, 24), "nagi_stop": ("nagi", stop, 17, 30, 24), "nagi_gaze": ("nagi", gaze, 32, 12, 24), "girl_folded": ("girl", folded, 32, 30, 16)}
+CLIPS = {**{f"{who}_under": (who, under, 32, 30, 16) for who in ("girl",)}, "nagi_under": ("nagi", windy, 32, 30, 24), "nagi_folded": ("nagi", folded, 32, 30, 24), "nagi_stop": ("nagi", stop, 17, 30, 24), "nagi_gaze": ("nagi", gaze, 32, 12, 24), "girl_folded": ("girl", folded, 32, 30, 16)}
 
 
 def draw():
