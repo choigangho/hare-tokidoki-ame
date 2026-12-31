@@ -3,12 +3,13 @@ extends RefCounted
 # 바닥은 floor_() 가 식으로 주고, 막힘은 지어 놓은 물건의 세모에서 저절로 잰다. 물건을 옮기거나 더해도 따로 적을 것이 없다.
 # 바닥이 새로 생기면 floor_() 에 한 줄을 더한다. 살피기: tools/pixel/quiet_walk.gd
 const CELL := .125
-const AREA := Rect2(-112.,-77.,61.5,18.5)
+const AREA := Rect2(-112.,-77.,61.5,28.)
 const LOW := .32       # 이보다 낮은 것은 넘어가고
 const TALL := 1.30     # 이보다 높이 걸린 것(포렴, 빨래, 처마) 밑은 지나간다
 const Bath := preload("res://pixel/QuietBath.gd")
 const Tofu := preload("res://pixel/QuietTofu.gd")
 const Clinic := preload("res://pixel/QuietClinic.gd")
+const Koshi := preload("res://pixel/QuietKoshi.gd")
 const Corner := preload("res://pixel/QuietCorner.gd")
 const HOUSE := Vector3(-91.03,0.,-74.25)
 const SHOP := Vector3(-61.07,0.,-66.93)
@@ -54,6 +55,7 @@ func height(p: Vector3) -> float:
 func floor_(x: float,z: float) -> float:
 	var inn := clinic_(x,z)
 	if not is_nan(inn): return inn
+	if z>-60.76: return koshi_(x,z)
 	if x<-92. or x>midway.E: return NAN
 	var road: float = midway.road(x)
 	var hill: float = midway.hill(x)
@@ -100,6 +102,15 @@ func corner_(x: float,z: float,road: float,hill: float,sea: float) -> float:
 	if x<Corner.A-.22 and z<Corner.BACK_-.2: return Corner.flat_y(x,z) if (shop_in*Vector3(x,0.,z)).x<-.1 else -INF
 	return road if x>Corner.B and z<-66.0 else -INF
 
+# 계단 골목의 윗부분과 격자문 집의 마당
+func koshi_(x: float,z: float) -> float:
+	if z>-50.2 or x<Koshi.WAY_W or x>-45.: return NAN
+	var q: Vector2 = Koshi.local(x,z)
+	if x<Koshi.rim_(z)+.02: return Koshi.path_y(z)
+	if q.x>Koshi.OPEN_.x and q.x<Koshi.OPEN_.y and q.y<.16: return lerpf(Koshi.path_y(z),Koshi.YARD_,clampf((q.y+.5)/.3,0.,1.))
+	if q.x>.1 and q.x<Koshi.LOT-.14 and q.y>.15 and q.y<Koshi.BACK2-.05: return Koshi.YARD_
+	return -INF
+
 # 의원: 문 앞의 두 단, 신 벗는 바닥, 마루, 골목 쪽 살림집 앞의 터. 상관없는 자리는 NAN
 func clinic_(x: float,z: float) -> float:
 	var o: Vector3 = Vector3(x,0.,z)-Clinic.NZ
@@ -144,7 +155,7 @@ func solid(node: MeshInstance3D,base: PackedFloat32Array,hit: PackedByteArray) -
 		var index: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] else PackedInt32Array()
 		for i in range(0,index.size() if index else v.size(),3):
 			var p := v[index[i]] if index else v[i]
-			if p.x<-116. or p.x>-49. or p.z<-81. or p.z>-56.: continue
+			if p.x<-116. or p.x>-49. or p.z<-81. or p.z>-48.: continue
 			var q := v[index[i+1]] if index else v[i+1]
 			var r := v[index[i+2]] if index else v[i+2]
 			var long := maxf(p.distance_to(q),maxf(p.distance_to(r),q.distance_to(r)))

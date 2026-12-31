@@ -41,6 +41,7 @@ func build(quiet_in: RefCounted) -> void:
 	tofu = load("res://pixel/QuietTofu.gd").new()
 	tofu.build(self)
 	load("res://pixel/QuietClinic.gd").new().build(self)      # 네거리 모퉁이의 의원
+	load("res://pixel/QuietKoshi.gd").new().build(self)       # 골목의 나무 격자문 집
 	load("res://pixel/QuietCorner.gd").new().build(self)      # 두부 가게 동쪽의 네거리
 	town.pack()
 	town.stage = was_[0]
