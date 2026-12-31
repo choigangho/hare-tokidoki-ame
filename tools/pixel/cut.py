@@ -1,0 +1,37 @@
+"""Reel.gd 가 찍은 한 컷의 장을 마무리해 거의 손실 없는 영상 하나로 묶는다(장을 옮기지 않게). 컷마다 따로, 찍은 컴퓨터에서.
+    python3 tools/pixel/cut.py 장폴더 d01 나올폴더        → 나올폴더/d01.mp4
+다 모이면 잇는다. 소리는 score_town.py 가 만든 것.
+    python3 tools/pixel/cut.py --join 나올폴더 town.wav 완성.mp4"""
+import re, subprocess, sys
+from multiprocessing import Pool
+from pathlib import Path
+import numpy as np
+from PIL import Image
+sys.path.insert(0, str(Path(__file__).parent))
+from reel import finish
+
+LONG = {"d01": 315, "d02": 225, "d03": 225, "d04": 315, "d05": 315, "d06": 315, "d07": 158, "d08": 112, "d09": 720}      # 30장/초, 모두 2700장
+
+
+def one(f): return finish(np.asarray(Image.open(f).convert("RGB"))).tobytes()
+
+
+def pack(src, cut, out):
+    have = {int(re.search(r"_(\d+)\.png$", f.name)[1]): f for f in Path(src).glob(f"{cut}_*.png")}
+    lack = [i for i in range(LONG[cut]) if i not in have and not (i == LONG[cut] - 1 and i - 1 in have)]
+    if lack: sys.exit(f"{cut}: 빠진 장 {len(lack)}개 {lack[:8]}")
+    files = [str(have.get(i, have.get(i - 1))) for i in range(LONG[cut])]; w, h = Image.open(files[0]).size
+    Path(out).mkdir(parents=True, exist_ok=True)
+    q = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", "30", "-i", "-", "-c:v", "libx264", "-crf", "8", "-preset", "fast", "-g", "30", "-pix_fmt", "yuv420p", "-vf", "scale=out_color_matrix=bt709", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", f"{out}/{cut}.mp4"], stdin=subprocess.PIPE)
+    with Pool(4) as p:
+        for raw in p.imap(one, files, 4): q.stdin.write(raw)
+    q.stdin.close(); print(cut, LONG[cut], "장", "실패" if q.wait() else "됨")
+
+
+def join(src, wav, out):
+    ins = [x for c in LONG for x in ("-i", f"{src}/{c}.mp4")]; n = len(LONG)
+    r = subprocess.run(["ffmpeg", "-v", "error", "-y", *ins, "-i", wav, "-filter_complex", "".join(f"[{i}:v]" for i in range(n)) + f"concat=n={n}:v=1:a=0[v]", "-map", "[v]", "-map", f"{n}:a", "-c:v", "libx264", "-profile:v", "high", "-preset", "slow", "-crf", "15", "-maxrate", "24M", "-bufsize", "48M", "-g", "60", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-af", "volume=-1dB", "-t", "90", "-movflags", "+faststart", out])
+    sys.exit(r.returncode)
+
+
+if __name__ == "__main__": join(*sys.argv[2:]) if sys.argv[1] == "--join" else pack(*sys.argv[1:])
