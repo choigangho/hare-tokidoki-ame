@@ -94,7 +94,7 @@ def glow(path):
     M = Mix(t)
     def env(n, v=1.):
         a, z = at[n], at[n] + L[n]; k = [(-1, 0), (a, 0), (a + 1.3, v), (z, v), (z + 1.2, 0), (M.long + 2, 0)]
-        return [(0, v), (z, v), (z + 1.2, 0), (M.long - .01, 0)] if n == C.GLOW[0] else k
+        return [(0, v), (z, v), (z + 1.2, 0), (M.long - 1.6, 0), (M.long, v)] if n == C.GLOW[0] else k
     M.bed(T / "beds/air.ogg", -38, [(0, 1), (M.long, 1)]); M.bed(B / "bed_diners.ogg", -25, env("g_sun"), 120, 2200, 3); M.bed(A / "animals/cicada_0.ogg", -34, env("g_sun"), 1500); M.bed(A / "animals/cicada_1.ogg", -36, env("g_tea"), 1500)
     M.bed(T / "beds/birds.ogg", -30, env("g_tea")); M.bed(B / "bed_diners.ogg", -40, env("g_sak"), 120, 900, 12); M.bed(A / "sfx/water_loop.wav", -31, env("g_gol2"), 80, 1500); M.bed(B / "bed_boil.ogg", -34, env("g_tea"), 100, 1400); M.bed(T / "beds/wind.ogg", -38, env("g_cur"), 60, 700)
     def few(n, kind, times, gain, **kw):
