@@ -323,8 +323,11 @@ def body(yaw, t, who, pose):
     on = m >= 0
     if "nagi" in who:      # 얼굴의 명암을 큰 면 두세 개로: 면의 방향을 달걀꼴 쪽으로 당긴다
         hk = np.isin(m, [i for i, q in enumerate(c.tags) if q == "head"]); X_ = np.broadcast_to((np.arange(W) + .5 - W / 2) / PPM, (H, W)); Y_ = np.broadcast_to(((H - FOOT - np.arange(H) - .5) / PPM)[:, None], (H, W)); o_ = chin + upn * (.095 - cut_ * .7) * big; ox, oz_ = o_[0] * math.cos(yaw) + o_[2] * math.sin(yaw), -o_[0] * math.sin(yaw) + o_[2] * math.cos(yaw)
-        g_ = np.stack([(X_ - ox) / .080 ** 2, (Y_ - o_[1]) / .150 ** 2, (z - oz_) / .098 ** 2], -1); g_ /= np.linalg.norm(g_, axis=-1, keepdims=True) + 1e-9; v_ = n * .22 + g_ * .78; v_ /= np.linalg.norm(v_, axis=-1, keepdims=True) + 1e-9; n = np.where(hk[..., None], v_, n)
-    f.z = z; f.n = n; f.f = sh + .04; hd_ = np.isin(m, [i for i, q in enumerate(c.tags) if q == "head"]); f.f[hd_] = f.f[hd_] * (.18 if who.get("glare") else .55) + .02; f.soft = (hd_ & on, .42 if who.get("glare") else .55 if who["top"] and F_young(who) else .75); f.m = np.full((H, W), -1); mat_of = np.array([int(q[3]) for q in c.p]); mm = np.where(on, mat_of[np.maximum(m, 0)], -1)
+        zs, wt = np.where(hk, z, 0), hk.astype(float)
+        for ax_ in (0, 1): zs, wt = (sum(np.roll(q, i, ax_) for i in range(-4, 5)) for q in (zs, wt))
+        zs = zs / np.maximum(wt, 1e-9)      # 깊이의 잔 계단이 볼에 줄무늬로 남지 않게
+        g_ = np.stack([(X_ - ox) / .080 ** 2, (Y_ - o_[1]) / .150 ** 2, (zs - oz_) / .098 ** 2], -1); g_ /= np.linalg.norm(g_, axis=-1, keepdims=True) + 1e-9; v_ = n * .08 + g_ * .92; v_ /= np.linalg.norm(v_, axis=-1, keepdims=True) + 1e-9; n = np.where(hk[..., None], v_, n)
+    f.z = z; f.n = n; f.f = sh + .04; hd_ = np.isin(m, [i for i, q in enumerate(c.tags) if q == "head"]); f.f[hd_] = f.f[hd_] * (0. if "nagi" in who else .55) + .02; f.soft = (hd_ & on, .42 if who.get("glare") else .55 if who["top"] and F_young(who) else .75); f.m = np.full((H, W), -1); mat_of = np.array([int(q[3]) for q in c.p]); mm = np.where(on, mat_of[np.maximum(m, 0)], -1)
     frame = dict(hip=hip, spine=spine, right=out(1, 0, 0), fore=fore, k=k, chin=chin, fr=right, fu=upn, ff=fwd, big=big, hw=hw, fem=fem)
     f.f += paint(c, m, mm, z, n, who, p, frame, yaw)
     for i, name in enumerate(c.mats): f.m[mm == i] = f.mat(name)
@@ -420,8 +423,8 @@ def paint(c, m, mm, z, n, who, p, F, yaw):
     if "nagi" in who:      # 눈썹과 입, 곱슬의 소용돌이도 그 그림의 자리 그대로
         cut_ = who.get("chin", .014); yg = 1; mx_ = lambda a, b: a + (b - a) * yg; q = y - .109 + cut_; bw = mx_(.0135, .0165); bx_ = (ax - .034) / bw; arch = .0040 * (1 - bx_ ** 2) * mx_(1.4, .85) + .0002 * bx_
         put(face & (np.abs(bx_) < 1) & (np.abs(q - mx_(.0250, .0235) - arch) < max(px * .6, mx_(.0032, .0040)) * (1 - .55 * np.clip((bx_ - .1) / .9, 0, 1))), "brow")
-        m1 = x - .002; my = q + .0585 - cut_ * .62 - .85 * m1 ** 2 * 13 - .35 * m1 * .16; mw = .0145; put(face & (np.abs(m1) < mw) & (np.abs(my) < px * .55), "dark"); L[face & (np.abs(np.abs(m1) - mw - .001) < .002) & (np.abs(my) < .0035)] -= .10; L[face & (np.abs(m1) < .009) & (np.abs(my + .0075) < .0016)] -= .05
-        L[face & (np.hypot((ax - .0055) / 1.5, q + .0265) < .0019)] -= .20
+        m1 = x - .002; my = q + .0585 - cut_ * .62 - 1.7 * m1 ** 2 * 13 - .35 * m1 * .16; mw = .0145; put(face & (np.abs(m1) < mw) & (np.abs(my) < px * .55), "dark"); L[face & (np.abs(np.abs(m1) - mw - .001) < .002) & (np.abs(my) < .0035)] -= .10; L[face & (np.abs(m1) < .009) & (np.abs(my + .0075) < .0016)] -= .05
+        L[face & (np.hypot(ax / 2.6, q + .0262) < .0030)] -= .24; L[face & (x * np.sign(math.cos(yaw) * .5 + .6) > .0025) & (x < .0085 + .22 * (q + .024)) & (q < -.004) & (q > -.0245)] -= .10; L[face & (np.hypot(x + .001, q + .0195) < .0030)] += .12
         if who.get("clear"):      # 테 없는 유리 너머로 눈이 보인다. 유리는 가장자리와 비스듬한 빛 두 줄만
             ex = (ax - .0320) / .0148; ey = (q + .0015) / .0116; hi = .92 * (1 - .75 * ex ** 2); lo_ = -.78 * (1 - ex ** 2)
             if p.get("blink"): put(face & (np.abs(ex) < 1.05) & (np.abs(q + .0045 - .005 * (1 - ex ** 2)) < px * .6), "lash")
