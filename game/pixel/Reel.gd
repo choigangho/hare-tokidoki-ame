@@ -16,16 +16,16 @@ const CUTS := {
 	"b09":{"clock":78.10,"fov":62.,"focus":5.,"depth":8.,"blur":.03,"glow":.45,"pov":true,"inside":true,"wet":true,"dawn":[1.8,5.2],"take":[[0.0,Vector3(-27.66,5.1,7.7),Vector3(-27.0,5.0,4.2)],[1.3,Vector3(-27.52,5.1,5.95),Vector3(-26.85,4.95,3.2)],[2.1,Vector3(-26.98,5.1,5.3),Vector3(-26.70,4.8,2.2)],[2.8,Vector3(-26.68,5.05,4.72),Vector3(-26.70,4.2,1.0)],[3.75,Vector3(-26.68,4.93,4.22),Vector3(-26.75,1.8,-0.9)]],"cast":[{"path":[[0,-31.5,0.9],[4,-26.7,0.9]],"clips":[[-9.,"coat_walk"]]},{"path":[[0,-11.5,0.9],[4,-16.3,0.9]],"clips":[[-9.,"aunt_walk"]]},{"path":[[0,-30.6,-1.4],[4,-25.8,-1.4]],"clips":[[-9.,"student_walk"]]}],"lamps":[[Vector3(-32.2,1.9,.9),"f0dcc8",1.2,5.5],[Vector3(-28.6,2.2,2.7),"ff5a30",1.0,3.6],[Vector3(-26.4,1.7,-2.3),"ffa24a",2.4,4.5],[Vector3(-25.2,1.7,2.9),"ffa850",2.2,4.5],[Vector3(-20.,2.,-1.8),"ffb060",2.,5.],[Vector3(-35.2,3.0,-.9),"8fb0ea",2.0,5.5]]},
 	"b10":{"clock":81.85,"fov":40.,"focus":9.,"depth":10.,"blur":.04,"glow":.6,"wet":true,"dawn":[-1.95,1.45],"take":[[0.0,Vector3(-28.7,2.5,-1.3),Vector3(-26.4,4.75,4.6)],[3.75,Vector3(-37.6,2.0,-1.6),Vector3(-27.4,3.1,3.2)]],"cast":[{"path":[[0.,-26.42,3.86]],"clips":[[0.,"nagi_gaze"]],"turn":3.3,"y":3.5,"waist":.70},{"path":[[-3.75,-31.5,0.9],[0.25,-26.7,0.9]],"clips":[[-9.,"coat_walk"]]},{"path":[[-3.75,-11.5,0.9],[0.25,-16.3,0.9]],"clips":[[-9.,"aunt_walk"]]},{"path":[[-3.75,-23.5,-0.4],[0.25,-18.7,-0.4]],"clips":[[-9.,"student_walk"]]}],"lamps":[[Vector3(-32.2,1.9,.9),"f0dcc8",1.2,5.5],[Vector3(-28.6,2.2,2.7),"ff5a30",1.0,3.6],[Vector3(-26.4,1.7,-2.3),"ffa24a",2.4,4.5],[Vector3(-25.2,1.7,2.9),"ffa850",2.2,4.5],[Vector3(-20.,2.,-1.8),"ffb060",2.,5.],[Vector3(-35.2,3.0,-.9),"8fb0ea",2.0,5.5]]},
 	# 시장을 두루 보여 주는 영상(2026-12-31 17:47 사용자: 주인공 없이, 천천히, 만든 것을 다). 거리의 사람은 늘 다니는 행인이다
-	"d01":{"row":[4.,40.],"warm":3.2,"clock":49.6,"fov":58.,"focus":9.,"depth":16.,"blur":.02,"glow":.6,"wet":true,"glide":true,"crowd":{"seed":4,"n":90,"want":[3,7,13],"long":10.5},"take":[[0.,Vector3(4.6,2.75,.7),Vector3(18.,2.85,.35)],[5.,Vector3(8.8,2.45,.6),Vector3(22.,2.75,.35)],[10.,Vector3(13.,2.15,.5),Vector3(26.,2.6,.35)]]},
-	"d02":{"row":[-21.,-6.],"clock":59.6,"fov":50.,"focus":4.5,"depth":5.,"blur":.035,"glow":.6,"wet":true,"glide":true,"cast":[],"take":[[0.,Vector3(-16.6,1.05,.9),Vector3(-13.8,.55,-4.2)],[4.,Vector3(-15.5,.72,.2),Vector3(-13.6,.42,-4.6)],[8.,Vector3(-14.4,.46,-.6),Vector3(-13.5,.40,-5.6)]]},
-	"d03":{"clock":49.6,"fov":34.,"focus":2.9,"depth":2.2,"blur":.06,"glow":.7,"wet":true,"glide":true,"take":[[0.,Vector3(-38.6,1.75,-2.0),Vector3(-36.3,1.72,.45)],[7.,Vector3(-33.6,1.75,-1.9),Vector3(-31.0,1.72,.45)]],"cast":[{"path":[[0.,-36.9,.45],[7.,-31.9,.45]],"clips":[[-9.,"aunt_walk"]],"as":["dress","yf_long",0,["",-1]],"brolly":0,"um":"4a6670"},{"path":[[0.,-24.,-1.3],[7.,-29.6,-1.4]],"clips":[[-9.,"coat_walk"]]},{"path":[[0.,-27.,1.6],[7.,-21.8,1.5]],"clips":[[-9.,"student_walk"]]}],"lamps":[[Vector3(-32.2,1.9,.9),"f0dcc8",1.2,5.5],[Vector3(-28.6,2.2,2.7),"ff5a30",1.0,3.6],[Vector3(-26.4,1.7,-2.3),"ffa24a",2.4,4.5],[Vector3(-35.2,3.0,-.9),"8fb0ea",2.0,5.5]]},
-	"d04":{"row":[-15.,8.],"clock":67.6,"fov":56.,"focus":4.5,"depth":6.,"blur":.03,"glow":.5,"wet":true,"glide":true,"crowd":{"seed":5,"n":60,"want":[1,3,6],"long":9.},"take":[[0.,Vector3(-14.,1.55,-1.8),Vector3(-9.6,1.75,4.2)],[9.,Vector3(-3.6,1.55,-1.8),Vector3(.8,1.75,4.2)]]},
-	"d05":{"row":[16.,42.],"clock":76.6,"fov":56.,"focus":4.5,"depth":6.,"blur":.03,"glow":.5,"wet":true,"glide":true,"crowd":{"seed":6,"n":60,"want":[1,3,6],"long":9.},"take":[[0.,Vector3(18.,1.55,2.5),Vector3(22.4,1.75,-3.4)],[9.,Vector3(28.6,1.55,2.5),Vector3(33.,1.75,-3.4)]]},
-	"d06":{"clock":85.6,"fov":56.,"focus":3.6,"depth":3.6,"blur":.04,"glow":.4,"wet":true,"inside":true,"glide":true,"take":[[0.,Vector3(-27.0,1.6,4.7),Vector3(-26.4,1.5,9.)],[5.,Vector3(-27.45,1.6,6.6),Vector3(-25.4,1.4,9.4)],[9.,Vector3(-27.4,1.6,8.0),Vector3(-24.4,1.35,7.4)]]},
+	"d01":{"row":[4.,40.],"warm":3.2,"clock":49.6,"fov":58.,"focus":9.,"depth":16.,"blur":.02,"glow":.6,"wet":true,"glide":true,"part":1.2,"crowd":{"seed":4,"n":90,"want":[3,7,13],"long":10.5},"take":[[0.,Vector3(4.6,2.75,.7),Vector3(18.,2.85,.35)],[5.,Vector3(8.8,2.7,.6),Vector3(22.,2.75,.35)],[10.,Vector3(13.,2.62,.5),Vector3(26.,2.7,.35)]]},
+	"d02":{"clock":49.6,"rain":1.3,"wind":Vector4(.5,.866,4.6,.75),"fov":46.,"focus":4.6,"depth":6.,"blur":.022,"glow":.6,"wet":true,"glide":true,"take":[[0.,Vector3(-18.2,.95,1.9),Vector3(-12.9,.75,-4.6)],[7.5,Vector3(-15.1,.42,-.15),Vector3(-12.2,.62,-4.9)]],"cast":[],"lamps":[[Vector3(-13.4,2.9,-6.6),"9fbcf0",2.6,6.5],[Vector3(-11.0,2.7,-5.6),"ffbe7c",1.3,3.4],[Vector3(-16.6,2.2,-2.6),"ffb068",1.2,3.6],[Vector3(-9.6,2.2,-2.7),"ffa858",1.1,3.6]]},
+	"d03":{"clock":49.6,"fov":34.,"focus":2.9,"depth":2.2,"blur":.06,"glow":.7,"wet":true,"glide":true,"take":[[0.,Vector3(-38.6,1.75,-2.0),Vector3(-36.3,1.72,.45)],[7.,Vector3(-33.6,1.75,-1.9),Vector3(-31.0,1.72,.45)]],"cast":[{"path":[[0.,-36.9,.45],[7.,-31.9,.45]],"clips":[[-9.,"aunt_walk"]],"as":["student","ym_mess",0,["",-1]],"brolly":0,"um":"4a6670"},{"path":[[0.,-24.,-1.3],[7.,-29.6,-1.4]],"clips":[[-9.,"coat_walk"]]},{"path":[[0.,-27.,1.6],[7.,-21.8,1.5]],"clips":[[-9.,"student_walk"]]}],"lamps":[[Vector3(-32.2,1.9,.9),"f0dcc8",1.2,5.5],[Vector3(-28.6,2.2,2.7),"ff5a30",1.0,3.6],[Vector3(-26.4,1.7,-2.3),"ffa24a",2.4,4.5],[Vector3(-35.2,3.0,-.9),"8fb0ea",2.0,5.5]]},
+	"d04":{"row":[-15.,8.],"clock":67.6,"fov":56.,"focus":4.5,"depth":6.,"blur":.03,"glow":.5,"wet":true,"glide":true,"part":1.7,"crowd":{"seed":5,"n":60,"want":[1,3,6],"long":10.5},"take":[[0.,Vector3(-14.,1.55,-1.8),Vector3(-9.6,1.75,4.2)],[10.5,Vector3(-3.6,1.55,-1.8),Vector3(.8,1.75,4.2)]]},
+	"d05":{"row":[16.,42.],"clock":76.6,"fov":56.,"focus":4.5,"depth":6.,"blur":.03,"glow":.5,"wet":true,"glide":true,"part":1.7,"crowd":{"seed":6,"n":60,"want":[1,3,6],"long":10.5},"take":[[0.,Vector3(18.,1.55,2.5),Vector3(22.4,1.75,-3.4)],[10.5,Vector3(28.6,1.55,2.5),Vector3(33.,1.75,-3.4)]]},
+	"d06":{"clock":85.6,"fov":56.,"focus":3.6,"depth":3.6,"blur":.04,"glow":.4,"wet":true,"inside":true,"glide":true,"take":[[0.,Vector3(-27.0,1.72,4.7),Vector3(-26.4,1.5,9.)],[5.8,Vector3(-27.45,1.7,6.6),Vector3(-25.4,1.4,9.4)],[10.5,Vector3(-27.4,1.6,8.0),Vector3(-24.4,1.35,7.4)]]},
 	"d07":{"clock":94.6,"thin":.26,"fov":50.,"focus":1.6,"depth":1.1,"blur":.08,"glow":.22,"inside":true,"take":[[0.,Vector3(-25.8,1.5,4.62),Vector3(-24.75,1.38,5.7)],[5.,Vector3(-25.6,1.5,4.6),Vector3(-24.65,1.38,5.7)]],"lamps":[[Vector3(-25.5,1.75,4.75),"ffd0a0",.18,1.8],[Vector3(-24.3,1.2,6.4),"ff7a30",.3,1.8]]},
 	"d08":{"clock":99.6,"fov":62.,"focus":3.2,"depth":5.,"blur":.03,"glow":.4,"inside":true,"stairs":true,"bare":true,"take":[[0.,Vector3.ZERO,Vector3.ZERO],[3.6,Vector3.ZERO,Vector3.ZERO]]},
 	# 2층에서 드론이 되어 창으로 나가, 낮게 날며 1층을, 떠올라 2층까지
-	"d09":{"row":[-27.,42.],"clock":103.2,"fov":60.,"focus":7.,"depth":14.,"blur":.02,"glow":.5,"wet":true,"inside":true,"glide":true,"dawn":[17.,25.],"take":[[0.,Vector3(-27.75,5.35,9.6),Vector3(-27.2,4.75,4.2)],[3.5,Vector3(-27.6,5.2,7.2),Vector3(-26.95,4.85,2.)],[6.,Vector3(-26.98,5.1,4.8),Vector3(-26.5,4.6,-1.)],[7.4,Vector3(-26.7,5.0,2.5),Vector3(-23.,3.6,-2.)],[9.,Vector3(-24.4,3.5,.6),Vector3(-16.,1.2,-.2)],[10.8,Vector3(-20.,2.4,.4),Vector3(-10.,-.6,.4)],[17.,Vector3(-1.4,2.35,.4),Vector3(8.6,-.7,.4)],[19.5,Vector3(5.6,3.0,.4),Vector3(16.,1.6,.4)],[22.,Vector3(11.,5.0,.4),Vector3(22.,4.0,.4)],[28.5,Vector3(18.6,5.7,.4),Vector3(30.,4.3,.4)]]},
+	"d09":{"row":[-27.,34.],"clock":103.2,"fov":60.,"focus":7.,"depth":14.,"blur":.02,"glow":.5,"wet":true,"inside":true,"glide":true,"dawn":[15.5,22.],"part":1.9,"crowd":{"seed":7,"n":60,"want":[1,3,6],"long":24.,"eye":Vector3(-12.,1.6,.4),"to":Vector3(0.,1.4,.4)},"take":[[0.,Vector3(-27.75,5.35,9.6),Vector3(-27.2,4.75,4.2)],[3.3,Vector3(-27.6,5.2,7.2),Vector3(-26.95,4.85,2.)],[5.6,Vector3(-26.98,5.1,4.8),Vector3(-26.5,4.6,-1.)],[7.,Vector3(-26.7,5.0,2.5),Vector3(-23.,3.4,-2.)],[8.5,Vector3(-24.4,2.9,.6),Vector3(-17.,1.1,-1.4)],[10.,Vector3(-20.6,1.5,.3),Vector3(-13.4,.95,-2.6)],[12.6,Vector3(-13.4,1.35,.1),Vector3(-6.6,1.05,3.4)],[15.2,Vector3(-6.,1.35,.7),Vector3(1.,1.0,-2.6)],[17.2,Vector3(-.4,1.6,.4),Vector3(8.6,1.4,.4)],[19.4,Vector3(4.6,4.7,.4),Vector3(14.6,4.0,.4)],[24.,Vector3(11.,5.7,.4),Vector3(22.,4.3,.4)]]},
 	# 여는 컷 셋: 비 맞는 동상, 어귀의 아케이드 전경, 천장을 훑으며 안으로
 	"folk":{"clock":49.60,"fov":50.,"focus":9.,"depth":14.,"blur":.02,"glow":.55,"wet":true,"take":[[0.,Vector3(-23.6,1.58,-1.3),Vector3(-29.,1.40,.9)],[4.,Vector3(-23.6,1.58,-1.3),Vector3(-29.,1.40,.9)]],"crowd":{"seed":4,"n":90,"want":[3,5,3],"umbrella":3,"long":4}},      # 비 오는 어귀를 드나드는 행인. crowd 의 본보기
 	"statue":{"clock":49.6,"fov":30.,"focus":2.9,"depth":1.7,"blur":.07,"glow":.6,"wet":true,"take":[[0.,Vector3(-39.55,1.2,-3.75),Vector3(-36.0,1.78,-3.05)],[3.2,Vector3(-38.95,1.72,-2.35),Vector3(-36.0,1.92,-2.85)]],"cast":[],"lamps":[[Vector3(-38.0,2.7,-1.5),"ffc08a",1.5,2.8],[Vector3(-36.2,2.35,-1.35),"ffb070",2.6,3.4],[Vector3(-35.2,3.2,-4.6),"ff9c50",1.6,3.6],[Vector3(-38.6,3.0,-5.2),"7fa6ea",1.6,4.2]]},
@@ -334,9 +334,6 @@ func bust(quad: QuadMesh,low: float) -> ArrayMesh:
 # 옛 행인의 길을 걷는 새 행인 [몸, 머리, 옷, 든 것]
 const GUESTS := {"coat_walk":["office","ym_side",0,["brief",0]],"aunt_walk":["dress","yf_long",0,["tote",-1]],"student_walk":["student","ym_mess",0,["pack",-1]]}
 var guests: Array = []
-# 새 행인이 쓴 우산들(비가 그 위에서 튄다)
-func shades_() -> Array: return guests.filter(func(g: Array) -> bool: return g[1].has("brolly") and not g[0].brolly.is_empty()).map(func(g: Array) -> Node3D: return g[0].brolly[0])
-
 func stroll(town: Control,t: float) -> void:
 	for g: Array in guests:
 		var f: RefCounted = g[0]
@@ -426,6 +423,17 @@ func sparks(at: Vector3) -> void:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	set_.add_child(node)
 
+# 카메라가 지나갈 길에서 행인이 양옆으로 비켜 걷는다. 가까울수록 넓게
+func part(town: Control,room: float) -> void:
+	if not town.passers: return
+	var eye := Vector2(town.eye.position.x,town.eye.position.z)
+	for f in town.passers.folk:
+		if guests.any(func(g: Array) -> bool: return g[0]==f): continue
+		var off: Vector2 = f.at-eye
+		if off.length()>15.: continue
+		var want := room*smoothstep(15.,6.,off.length())
+		if absf(off.y)<want: f.at.y = move_toward(f.at.y,eye.y+want*(1. if off.y>=0. else -1.),.9/RATE)
+
 func play(town: Control,args: PackedStringArray) -> void:
 	RenderingServer.camera_attributes_set_dof_blur_quality(RenderingServer.DOF_BLUR_QUALITY_HIGH,true)
 	RenderingServer.camera_attributes_set_dof_blur_bokeh_shape(RenderingServer.DOF_BOKEH_HEXAGON)
@@ -453,6 +461,7 @@ func play(town: Control,args: PackedStringArray) -> void:
 		for i in range(first-early,last+1):
 			aim(town,cut,maxf(i,0)/RATE)
 			walk(town,i/RATE)
+			if cut.has("part"): part(town,cut.part)
 			fall(town,i/RATE)
 			var draw := i>=first-(8 if first==last else 5) and (i<first or (i-first)%hop==0)
 			for v: SubViewport in [town.world,town.below]: v.render_target_update_mode = SubViewport.UPDATE_ALWAYS if draw else SubViewport.UPDATE_DISABLED
