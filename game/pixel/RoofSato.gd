@@ -67,8 +67,7 @@ func build(owner_in: Control,west: float,east: float,north: Array,south: Array) 
 	posts_ = 0
 	for side in 2:
 		for x: float in [north,south][side]: column(x,side)
-	lanes.wet("ar_pave",Vector3(west+.1,.006,MID-3.69),Vector2(east-west-.2,7.375))      # 지붕 밑은 비를 안 맞아 마른 돌바닥. 닳아서 은은하게만 비친다
-	town.skin("ar_pave").set_shader_parameter("polish",SHEEN)
+	load("res://pixel/Floor.gd").new().build(town,west+.1,east-.1,SHEEN)
 	sides(west,east)
 	for k: Array in LEANS:
 		if k[3]>0.: arch(k[0],k[1],k[2],k[3])

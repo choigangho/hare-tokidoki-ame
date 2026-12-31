@@ -12,6 +12,9 @@ uniform float ppm = 64.;
 uniform vec4 pit = vec4(0.);
 uniform vec4 pit_book = vec4(0.);
 uniform vec4 pit_fog = vec4(0.);
+// 가는 배수구(Floor.gd): 두 줄의 가운데 z, 반 너비, 서쪽 끝과 동쪽 끝 x. 이만큼 길바닥을 파낸다.
+uniform vec3 slit = vec3(0.);
+uniform vec2 slit_x = vec2(0.);
 // 1이면 도트 그림은 그대로 두고 빛만 매끄럽게(고운 화면), 0이면 빛과 안개도 점으로 끊는다.
 uniform float fine = 1.;
 // 0보다 크면 물기 없이 닳아 반들거리는 돌: 색이 짙어지지 않고 웅덩이도 물결도 없이, 낮게 볼 때만 이만큼 흐리게 비친다.
@@ -55,6 +58,7 @@ void fragment() {
 	if (at.x > pit.x && at.z > pit.y && at.x < pit.z && at.z < pit.w) discard;
 	if (at.x > pit_fog.x && at.z > pit_fog.y && at.x < pit_fog.z && at.z < pit_fog.w) discard;
 	if (at.x > pit_book.x && at.z > pit_book.y && at.x < pit_book.z && at.z < pit_book.w) discard;
+	if (slit.z > 0. && at.x > slit_x.x && at.x < slit_x.y && min(abs(at.z - slit.x), abs(at.z - slit.y)) < slit.z) discard;
 	// 점 가운데의 색만 읽고, 고운 화면에서는 점과 점의 경계만 화면 한 점 너비로 잇는다.
 	vec2 q = UV * dots;
 	vec2 wide = max(fwidth(q), vec2(1e-4));
