@@ -264,6 +264,39 @@ def clearing(a, b, p, t=0.0, v=0.0, dot=0, wide=0.17, puff=0.20, light=1.0, calm
     return g.join(a2, b2, side)
 
 
+def scatter(a, b, p, t=0.0, v=0.0, dot=0, wide=0.16, sizes=(5, 3, 2, 1), dense=0.8, light=0.5, lean=0.30):
+    """b 의 끝이 크고 작은 도트로 부서져 a 쪽으로 불규칙하게 흩어진다. 선은 긋지 않는다.
+
+    b 쪽은 온전하고, 점은 멀어질수록 작아지고 드문드문해지며 몇 개는 멀리 떨어져 나간다.
+    wide 흩어지는 거리(폭의 비율), sizes 점의 크기들(도트 단위), dense 빽빽함, light 경계 둘레의 은은한 빛.
+    """
+    if p <= 0 or p >= 1:
+        return (a if p <= 0 else b).copy()
+    g = Dots(a, dot)
+    far = wide * 2.6
+    tall = lean * g.gh / g.gw
+    line = -far + p * (1 + tall + far + 0.03)
+    dist = lambda x, y: (x + y * lean) / g.gw - line             # + 는 예전 쪽으로 떨어진 거리
+    side = np.zeros((g.gh, g.gw), bool)
+    top = max(sizes)
+    for n in sizes:
+        row = np.floor(g.y / n)
+        slip = np.floor(rnd(row, n, 21) * n)                     # 줄마다 어긋나 바둑판처럼 보이지 않는다
+        col = np.floor((g.x + slip) / n)
+        d = dist(col * n - slip + n / 2, row * n + n / 2)        # 점 하나는 통째로 한 그림
+        reach = wide * (0.30 + 0.45 * (1 - (n - 1) / top))       # 큰 점은 가까이, 작은 점은 멀리
+        side |= (rnd(col, row, n, 5) < dense * np.exp(-np.maximum(d, 0) / reach * 1.6) * (d < wide * 2.5)) & (d > 0)
+        side |= d <= 0
+    u = dist(g.x, g.y)
+    lit = lambda r: np.floor(np.clip(1 - np.abs(u) / r, 0, 1) ** 1.3 * 8) / 8 * light
+    W = g.big(np.where(u > 0, light * 0.9, lit(wide * 1.3)) * side)[..., None]
+    D = g.big(lit(wide * 1.7) * ~side)[..., None]
+    b2 = b * (1 + W * [0.20, 0.13, 0.0]) + W * [30, 20, 5]
+    over = b2.max(-1, keepdims=True)
+    b2 = np.where((over > 235) & (W > 0), b2 * (235 + (over - 235) * 0.35) / np.maximum(over, 1), b2)
+    return g.join(a * (1 - D * [0.38, 0.32, 0.22]), b2, side)
+
+
 def stroll(t):
     """우산을 들고 왼쪽에서 오른쪽으로 걷는 자리."""
     return 0.27 + 0.47 * float(smooth((t - 1.3) / 1.9)), 0.56 - 0.010 * abs(np.sin(t * 5)) * (1.3 < t < 3.2)
@@ -271,6 +304,7 @@ def stroll(t):
 
 SHOW = {"rain": (rain, [(0, 0), (.5, 0), (1.7, .66), (2.4, .66), (3.2, .34), (3.8, .34), (4.6, 1), (5, 1)], {}),
         "clearing": (clearing, [(0, 0), (.4, 0), (1.8, .64), (2.5, .64), (3.5, .36), (4.1, .36), (5.2, 1), (5.6, 1)], {}),
+        "scatter": (scatter, [(0, 0), (.4, 0), (1.8, .64), (2.5, .64), (3.5, .36), (4.1, .36), (5.2, 1), (5.6, 1)], {}),
         "umbrella": (umbrella, [(0, 0), (.4, 0), (.75, .33), (.95, .30), (3.7, .30), (4.5, 1), (5, 1)], {"at": stroll}),
         "noren": (noren, [(0, 0), (.4, 0), (1.5, .62), (2.3, .62), (3.1, .34), (3.7, .34), (4.5, 1), (5, 1)], {})}
 
