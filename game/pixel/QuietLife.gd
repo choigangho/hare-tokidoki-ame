@@ -13,6 +13,7 @@ var smoke: Array = []
 var works: RefCounted      # 배수로, 전봇대, 사당(QuietYard.gd)
 var yard: RefCounted       # 가정집 마당(QuietHome.gd)
 var plot: RefCounted       # 의원 동쪽의 텃밭(QuietPlot.gd)
+var shop: RefCounted       # 학교 앞 구멍가게와 교문 길(QuietSchool.gd)
 var dye: RefCounted        # 서쪽 끝의 염색집(QuietDye.gd)
 var bath: RefCounted       # 옆집 목욕탕(QuietBath.gd)
 var tofu: RefCounted       # 그 옆 두부 가게(QuietTofu.gd)
@@ -54,6 +55,8 @@ func build(quiet_in: RefCounted) -> void:
 	dye.build(self)      # 길이 꺾이는 서쪽 끝의 염색집
 	plot = load("res://pixel/QuietPlot.gd").new()
 	plot.build(self)      # 의원 동쪽의 텃밭과 앞길
+	shop = load("res://pixel/QuietSchool.gd").new()
+	shop.build(self)      # 학교 앞 구멍가게와 교문까지 오르는 길
 	load("res://pixel/QuietCorner.gd").new().build(self)      # 두부 가게 동쪽의 네거리
 	town.pack()
 	town.stage = was_[0]
@@ -166,7 +169,10 @@ func hillside() -> void:
 		var x := -71.+r*2.
 		while x<-14.:
 			var w := dice.randf_range(5.5,8.)
+			var kept: Dictionary = town.bins
+			if x<-33.5 and x+w>-63.5: town.bins = {}      # 학교로 오르는 길 위에 떠 있던 집은 세우지 않는다
 			hut(Vector3(x,20.5+r*4.3+dice.randfn()*.4,-84.-r*8.5+dice.randfn()),dice.randfn()*.12,w,5.5,3.0+(2.6 if dice.randf()<.4 else 0.),dice.randi())
+			town.bins = kept
 			x += w+dice.randf_range(1.6,4.5)
 	var puff := [[],[],[],[],[]]
 	for g: Array in [[-66.,20.,-79.,2.4,0],[-60.,21.5,-80.5,2.9,1],[-54.,20.,-79.,2.4,0],[-63.,27.,-91.,3.4,0],[-50.,28.,-92.,3.6,1],[-41.,25.5,-89.,3.2,0],[-57.,33.,-101.,3.8,0],[-37.,33.,-102.,4.2,0],[-70.,31.,-100.,3.8,0],[-46.,37.,-110.,4.6,0],[-30.,38.,-111.,5.,0],[-66.,12.2,-58.5,1.9,1],[-52.,12.,-57.,2.2,0],[-74.,11.,-51.,2.1,0],[-40.,12.,-60.,2.6,1],[-58.,9.5,-42.,2.4,0],[-34.,10.,-50.,2.7,0],[-86.,12.,-58.,1.8,0]]:
@@ -178,7 +184,7 @@ func hillside() -> void:
 			var x := face.cross(Vector3(dice.randfn(),dice.randfn(),dice.randfn())).normalized()
 			var o: Vector3 = Vector3(g[0],g[1],g[2])+n*Vector3(1.1,.9,1.1)*g[3]*lump*dice.randf_range(.82,1.)
 			var tone := clampi(int(1.3+n.y*1.4+dice.randfn()*.3),0,2)
-			if midway.blocks(g[0],g[2],g[3]+.8): continue
+			if midway.blocks(g[0],g[2],g[3]+.8) or g[0]>-65. and g[0]<-34. and g[2]<-78.: continue      # 학교 길 위에 떠 있던 나무도
 			puff[tone if g[4]==0 else 3+mini(tone,1)].append(Transform3D(Basis(x,face.cross(x).normalized(),face)*2.1,o))
 	for k in 3: quiet.scatter("qt_pine%d"%k,puff[k],false)
 	for k in 2: quiet.scatter("qt_leaf%d"%k,puff[3+k],false)

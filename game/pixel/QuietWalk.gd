@@ -17,6 +17,7 @@ const Radio := preload("res://pixel/QuietRadio.gd")
 const Print := preload("res://pixel/QuietPrint.gd")
 const Dye := preload("res://pixel/QuietDye.gd")
 const Plot := preload("res://pixel/QuietPlot.gd")
+const School := preload("res://pixel/QuietSchool.gd")
 const HOUSE := Vector3(-91.03,0.,-74.25)
 const SHOP := Vector3(-61.07,0.,-66.93)
 var midway: GDScript = load("res://pixel/Midway1.gd")
@@ -59,6 +60,9 @@ func height(p: Vector3) -> float:
 
 # --- 바닥 -----------------------------------------------------------------
 func floor_(x: float,z: float) -> float:
+	if z<-80. and x>-60.:      # 학교 앞 구멍가게와 교문의 돌계단
+		var s := School.step_g(x,z)
+		if not is_nan(s): return s
 	if z<-77. and x<-55. and x>-114.: return NAN
 	if x>Plot.X0-1.8 and z<-68.8:      # 의원 동쪽의 텃밭과 앞길
 		var y := Plot.step_g(x,z)
