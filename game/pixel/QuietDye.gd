@@ -32,9 +32,10 @@ static func pit() -> PackedVector2Array:      # 옛 비탈을 걷어 낸 자리�
 static func covers(x: float,z: float) -> bool:      # 염색집 마당과 집 자리의 옛 덤불은 심지 않는다
 	var p := in_(x,z)
 	return p.x>-.3 and p.x<WIDE_D+.4 and p.y>-6.7 and p.y<BACK_D+.3 or Geometry2D.is_point_in_polygon(Vector2(x,z),pit())
-static func holes() -> Array:      # Midway1.carve 가 땅을 도려낼 볼록한 조각들
+static func holes() -> Array: return pieces(pit())
+static func pieces(area: PackedVector2Array) -> Array:      # Midway1.carve 가 땅을 도려낼 볼록한 조각들
 	var out := []
-	for ring: PackedVector2Array in Geometry2D.decompose_polygon_in_convex(pit()):
+	for ring: PackedVector2Array in Geometry2D.decompose_polygon_in_convex(area):
 		var c := Vector2.ZERO
 		var box := Rect2(ring[0],Vector2.ZERO)
 		for p in ring:

@@ -3,7 +3,7 @@ extends RefCounted
 # 바닥은 floor_() 가 식으로 주고, 막힘은 지어 놓은 물건의 세모에서 저절로 잰다. 물건을 옮기거나 더해도 따로 적을 것이 없다.
 # 바닥이 새로 생기면 floor_() 에 한 줄을 더한다. 살피기: tools/pixel/quiet_walk.gd
 const CELL := .125
-const AREA := Rect2(-136.,-77.,85.5,44.)
+const AREA := Rect2(-136.,-110.,102.,77.)
 const LOW := .32       # 이보다 낮은 것은 넘어가고
 const TALL := 1.30     # 이보다 높이 걸린 것(포렴, 빨래, 처마) 밑은 지나간다
 const Bath := preload("res://pixel/QuietBath.gd")
@@ -16,6 +16,7 @@ const Boat := preload("res://pixel/QuietBoat.gd")
 const Radio := preload("res://pixel/QuietRadio.gd")
 const Print := preload("res://pixel/QuietPrint.gd")
 const Dye := preload("res://pixel/QuietDye.gd")
+const Plot := preload("res://pixel/QuietPlot.gd")
 const HOUSE := Vector3(-91.03,0.,-74.25)
 const SHOP := Vector3(-61.07,0.,-66.93)
 var midway: GDScript = load("res://pixel/Midway1.gd")
@@ -58,6 +59,11 @@ func height(p: Vector3) -> float:
 
 # --- 바닥 -----------------------------------------------------------------
 func floor_(x: float,z: float) -> float:
+	if z<-77. and x<-55. and x>-114.: return NAN
+	if x>Plot.X0-1.8 and z<-68.8:      # 의원 동쪽의 텃밭과 앞길
+		var y := Plot.step_g(x,z)
+		if not is_nan(y): return y
+	if z<-77. and x>-114.: return NAN
 	var inn := clinic_(x,z)
 	if not is_nan(inn): return inn
 	if x<midway.W: return dye_(x,z)
@@ -167,7 +173,7 @@ func solid(node: MeshInstance3D,base: PackedFloat32Array,hit: PackedByteArray) -
 		var index: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] else PackedInt32Array()
 		for i in range(0,index.size() if index else v.size(),3):
 			var p := v[index[i]] if index else v[i]
-			if p.x<-116. or p.x>-49. or p.z<-81. or p.z>-33.: continue
+			if p.x<AREA.position.x-3. or p.x>AREA.end.x+3. or p.z<AREA.position.y-3. or p.z>AREA.end.y: continue
 			var q := v[index[i+1]] if index else v[i+1]
 			var r := v[index[i+2]] if index else v[i+2]
 			var long := maxf(p.distance_to(q),maxf(p.distance_to(r),q.distance_to(r)))

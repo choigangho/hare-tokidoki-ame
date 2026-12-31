@@ -12,6 +12,7 @@ var stay: Array = []
 var smoke: Array = []
 var works: RefCounted      # 배수로, 전봇대, 사당(QuietYard.gd)
 var yard: RefCounted       # 가정집 마당(QuietHome.gd)
+var plot: RefCounted       # 의원 동쪽의 텃밭(QuietPlot.gd)
 var dye: RefCounted        # 서쪽 끝의 염색집(QuietDye.gd)
 var bath: RefCounted       # 옆집 목욕탕(QuietBath.gd)
 var tofu: RefCounted       # 그 옆 두부 가게(QuietTofu.gd)
@@ -51,6 +52,8 @@ func build(quiet_in: RefCounted) -> void:
 	load("res://pixel/QuietPrint.gd").new().build(self)      # 그 서쪽의 판화 작업실
 	dye = load("res://pixel/QuietDye.gd").new()
 	dye.build(self)      # 길이 꺾이는 서쪽 끝의 염색집
+	plot = load("res://pixel/QuietPlot.gd").new()
+	plot.build(self)      # 의원 동쪽의 텃밭과 앞길
 	load("res://pixel/QuietCorner.gd").new().build(self)      # 두부 가게 동쪽의 네거리
 	town.pack()
 	town.stage = was_[0]
@@ -211,6 +214,7 @@ func tick(now: float) -> void:
 	bath.tick(now)
 	tofu.tick(now)
 	dye.tick(now)
+	plot.tick(now)
 	for s: Array in souls:
 		var gone: float = (now-20.)*absf(s[3])
 		var x: float = s[1]+signf(s[3])*fposmod(gone,s[4])
