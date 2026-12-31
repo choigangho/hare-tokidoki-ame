@@ -146,41 +146,54 @@ def crossings(g):
         ((15.10,14.32),(14.59,11.14),2.888)]]+tail
     lane['keep_sections']=True
 
-    # N312: the two northern T nodes actually lie inside the same paved
-    # junction. LN144 climbs only beyond the alley between B2388/B2392.
-    from survey import world
+    # N312: only the apron at the junction is level. The transverse
+    # bands are visible before the turn, not along the westbound return.
+    # Both headings share one optical centre. The 14 cuts are hypotheses.
     lane=by_id['LN144']
-    stair=next(e for e in world['lanes'] if e['id']=='LN144')['segs'][-1]
-    assert stair['steps']==10 and stair['kind']=='계단'
     lane['rows']=[
         section((184.01,73.27),(187.83,72.89),3.791),
-        section((185.23,74.09),(187.49,73.76),4.00),
-        section((185.08,74.78),(187.19,74.57),4.17),
-        section((184.91,75.45),(186.79,75.51),4.34),
-        section((184.62,76.59),(186.30,76.64),4.57),
-        section((184.28,78.02),(185.91,78.16),4.82),
-        section((183.94,79.35),(185.45,79.55),5.01),
-        section((183.65,80.44),(185.09,80.86),5.21),
-        section((183.53,80.89),(184.96,81.36),stair['z'][0])]
-    # Narrow the inside treads separately on the left-hand return.
-    for i,(a,b) in enumerate([
-        ((183.43,81.17),(184.84,81.69)),((183.33,81.50),(184.68,82.11)),
-        ((183.22,81.83),(184.46,82.58)),((183.11,82.13),(184.18,83.09)),
-        ((182.98,82.36),(183.85,83.55)),((182.78,82.56),(183.39,83.95)),
-        ((182.54,82.72),(182.86,84.22)),((182.21,82.82),(182.35,84.28)),
-        ((181.75,82.89),(181.82,84.23)),((181.19,82.89),(181.23,84.18))]):
-        lane['rows'].append(section(a,b,stair['z'][0]+stair['rise']*(i+1),1))
-    lip=section((180.65,82.84),(180.65,84.0),stair['z'][1])
-    lane['rows'].append(lip)
+        section((184.485,73.497),(187.74,73.18),3.851),
+        section((184.896,73.746),(187.55,73.73),3.931),
+        section((185.153,74.083),(187.289,74.32),4.04),
+        section((185.207,74.482),(187.064,74.837),4.158),
+        section((185.03,75.264),(186.699,75.712),4.339),
+        section((184.789,76.269),(186.293,76.677),4.508),
+        section((184.623,76.985),(186.009,77.402),4.606),
+        section((184.463,77.638),(185.756,78.018),4.68),
+        # N312 315/0: stripe rays + visible opening, constrained by GSI 2221.
+        section((184.409,77.896),(185.613,78.282),4.845,1),
+        section((184.331,78.221),(185.481,78.591),5.012,1),
+        section((184.249,78.549),(185.351,78.904),5.18,1),
+        section((184.162,78.879),(185.225,79.22),5.349,1),
+        section((184.073,79.209),(185.103,79.54),5.52,1),
+        section((183.973,79.573),(184.974,79.895),5.707,1),
+        section((183.87,79.942),(184.849,80.256),5.897,1),
+        section((183.772,80.286),(184.739,80.596),6.074,1),
+        section((183.675,80.628),(184.634,80.936),6.25,1),
+        section((183.573,80.982),(184.529,81.289),6.434,1),
+        section((183.47,81.336),(184.427,81.643),6.617,1),
+        section((183.363,81.704),(184.321,82.011),6.808,1),
+        section((183.249,82.097),(184.206,82.404),7.014,1),
+        section((183.14,82.465),(184.101,82.773),7.204,1),
+        # The left turn is occluded. Keep the GSI pocket clear of B2386.
+        section((183.08,82.61),(183.962,83.115),7.204),
+        section((182.96,82.79),(183.8,83.49),7.204),
+        section((182.8,82.938),(183.586,83.844),7.204),
+        section((182.61,83.005),(183.258,84.14),7.204),
+        section((182.3,82.99),(182.65,84.311),7.204),
+        section((181.89,82.98),(181.964,84.343),7.204),
+        section((181.3,82.95),(181.291,84.297),7.204),
+        section((180.65,82.89),(180.65,83.95),7.204)]
+    lip=lane['rows'][-1]
     g.nodes[tuple(lip[:2])]=[g.nodes.pop((179.8,83.61))[0],lip[2]]
-    lane.update(steps=stair['steps'],keep_sections=True)
+    lane.update(steps=sum(r[7] for r in lane['rows']),keep_sections=True)
     paved('N312',(184.,67.2,3.791),
           [(180.92,61.28),(176.31,68.07),(184.01,73.27),(187.83,72.89),
            (188.91,73.72),(191.59,70.13),(190.46,69.35),(189.73,68.24),
            (189.27,65.29),(184.64,59.84)],
           [('R56',True,0,.8),('LN144',False,2,.2),('R47',False,4,1.),
            ('R57',False,8,1.)],{'R46'})
-    lane['source']='field: N312 h315 / GSI 2201,2221 / world_v11.LN144 + Alley, margins estimated'
+    lane['source']='field: N312 315/000 single panorama + GSI 2221 / DEM1; 14 candidate bands, margins, tread depths and heights estimated'
 
     # Ease the approaches into the shared plane instead of absorbing
     # the full level difference on the first narrow wedge.

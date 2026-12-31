@@ -1432,6 +1432,58 @@ def cross339_spans(banks,campus):
             yield (name,*row)
 
 
+def slot144_spans(by,campus):
+    """Compare unobscured aperture to GSI. A railing can mask the true width."""
+    import csv
+    rows=np.array(by['LN144']['rows'])
+    sides={}
+    with Path(__file__).with_name('slot144.csv').open(encoding='utf8') as f:
+        for t in csv.DictReader(f):
+            k=t['view']
+            if not k.startswith('N312_'):continue
+            p=np.array([list(map(float,v.split())) for v in t['pixels'].split('|')])
+            sides.setdefault(k,{'west':[],'east':[]})[t['bank']].append(p[::-1])
+    for k,marks in sides.items():
+        cam=campus['railgate',k]
+        for i in range(4,24):
+            r=rows[i]
+            banks=r[3:7].reshape(2,2)
+            projected=photo_pixels(np.c_[banks,[r[2]]*2],cam[:3],*cam[3:5],roll=cam[5])
+            # Sample the two traced margins only between adjacent marks.
+            # Projective interpolation on the line of the 3D cross-section.
+            dx=projected[1,0]-projected[0,0]
+            azi,pitch=np.deg2rad(cam[3:5])
+            forward=[np.sin(azi)*np.cos(pitch),np.cos(azi)*np.cos(pitch),np.sin(pitch)]
+            depth=(np.c_[banks,[r[2]]*2]-cam[:3])@forward
+            width=np.linalg.norm(banks[1]-banks[0])
+            hits=[]
+            for j,side in enumerate(('west','east')):
+                y=projected[j,1]
+                for p in marks[side]:
+                    if not p[0,1]<=y<=p[-1,1]:continue
+                    x=np.interp(y,p[:,1],p[:,0])
+                    t=(x-projected[0,0])/dx
+                    u=t*depth[0]/((1-t)*depth[1]+t*depth[0])
+                    hits.append((x,y,u*width))
+                    break
+            if len(hits)==2:
+                a,b=hits
+                yield (k,i,*np.round([*a[:2],*b[:2]],2),*np.round([a[2],b[2]-width,b[2]-a[2],width],3))
+
+
+def check_slot144(by,campus):
+    import csv
+    slot=np.array(by['LN144']['rows'])[1:24]
+    faces={side:slot[:,[i,i+1,2]] for side,i in [('west',3),('east',5)]}
+    check_banks('slot144.csv','railgate',faces,campus,148,3.1)
+    with Path(__file__).with_name('slot144_spans.csv').open(encoding='utf8') as f:
+        table=list(csv.reader(f))[1:]
+    spans=list(slot144_spans(by,campus))
+    assert table==[list(map(str,r)) for r in spans]
+    assert {r[1] for r in spans}==set(range(5,24))
+    assert max(abs(r[-2]-r[-1]) for r in spans)<.55
+
+
 def check_cross339(by,campus):
     import csv
     from curb391 import seam
@@ -2228,14 +2280,14 @@ def check_rail_pass(by,campus):
             key=o['edge']
             i=int(o['row'])
             rows.add((key,i))
-            region={'F060:rock':'rock59','F066:stair':'lookout','school-stair':'school-stair','LN004':'mirror36','tile31:east':'tile31','tile31:west':'tile31','LN057':'fork25','LN017:0':'pass17','railpass:n':'bore','R41':'yard-step','R41b':'yard-b',
+            region={'LN144':'railgate','F060:rock':'rock59','F066:stair':'lookout','school-stair':'school-stair','LN004':'mirror36','tile31:east':'tile31','tile31:west':'tile31','LN057':'fork25','LN017:0':'pass17','railpass:n':'bore','R41':'yard-step','R41b':'yard-b',
                     'LN036':'apron36','LN074':'farm142','stone-ridge':'ridge38',
                     'LN040':'fork58','w751921465':'platform432',
                     'vine-high':'vine65','vine-low':'vine65',
                     'shade-wood':'shade275','shade-steps':'shade275','LN117':'cover8','LN145':'pier145'}[key]
             cam=campus[region,o['view']]
             flight=nose_rows(by[key])
-            ascent=key in ('F060:rock','F066:stair','school-stair','tile31:east','tile31:west','LN057','R41b','LN074','stone-ridge','w751921465','vine-high','shade-wood','shade-steps','LN145','LN117')
+            ascent=key in ('LN144','F060:rock','F066:stair','school-stair','tile31:east','tile31:west','LN057','R41b','LN074','stone-ridge','w751921465','vine-high','shade-wood','shade-steps','LN145','LN117')
             assert flight[i,7] and (flight[i,2]>flight[i-1,2])==ascent
             z=flight[i,2] if ascent else flight[i-1,2]
             if key in ('R41','LN036','vine-low','LN004'):
@@ -2253,7 +2305,8 @@ def check_rail_pass(by,campus):
             assert abs(float(o['max_px'])-max(errors))<.0051,o
     assert {i for key,i in rows if key=='F066:stair'}=={*range(4,10),19,27}
     assert {i for key,i in rows if key=='F060:rock'}=={12}
-    rows={row for row in rows if row[0] not in ('F066:stair','F060:rock')}
+    assert {i for key,i in rows if key=='LN144'}==set(range(10,24))
+    rows={row for row in rows if row[0] not in ('F066:stair','F060:rock','LN144')}
     assert rows=={('school-stair',23),('school-stair',31)}|{('LN040',i) for i in range(2,10)}|{('LN017:0',i) for i in range(8,39)}|{('railpass:n',7),('R41',2),
                                                        ('R41b',9),('LN036',82),
                                                        ('LN074',2),('LN074',3),('LN074',4),
@@ -2535,6 +2588,7 @@ def check_photo_steps(by):
     check_curb391(by,campus)
     check_railgate(by,campus)
     check_cross339(by,campus)
+    check_slot144(by,campus)
     assert {(k,i) for k,i,v,n,*_ in status if k.startswith('N462:') and n}=={
         ('N462:sill',2),('N462:wood',2),('N462:wood',3)}
     assert {i for k,i in ids if k=='N455:stairs'}==set(range(3,22))
@@ -7764,7 +7818,13 @@ def check(d):
         assert np.max(abs(np.diff(np.unwrap(np.arctan2(dy,dx)))))<np.radians(1.5)
     tip=by_id['R57']['rows'][-1]
     assert by_id['road57:2']['rows'][-1][:7]==tip[:3]+tip[5:7]+tip[3:5]
-    assert by_id['LN144']['steps']==10 and not any(r[7] for r in by_id['LN144']['rows'] if r[1]<81)
+    alley=np.array(by_id['LN144']['rows'])
+    assert by_id['LN144']['steps']==14 and by_id['LN144']['estimated']
+    assert np.array_equal(np.flatnonzero(alley[:,7]),np.arange(10,24))
+    assert alley[10,1]<78.3 and np.all(alley[23:,2]==alley[23,2])
+    span=np.linalg.norm(alley[10:24,3:5]-alley[10:24,5:7],axis=1)
+    assert 1.24<span[0]<1.28 and np.all(np.diff(span[:8])<0) and np.all(abs(span[8:]-1)<.04)
+    assert np.all((np.diff(alley[9:24,2])>.12)&(np.diff(alley[9:24,2])<.23))
     assert len({by_id[k]['nodes'][0] for k in ('road73','road74','LN073:0','road76:2')})==1
     track=np.asarray(by_id['LN073:0']['rows'])
     # Both side paths emerge from one landing surface each.
