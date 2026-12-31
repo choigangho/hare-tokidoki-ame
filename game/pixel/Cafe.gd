@@ -101,11 +101,11 @@ func porch() -> void:
 	plaza.pole("cf_brass",kit.p(1.62,.70,.165),kit.p(2.50,.70,.165),.012,8)
 	# 불빛: 현관 천장, 창, 바닥에서 흰 세모를 비추는 등
 	kit.turn("cf_bulb",kit.p(1.25,HEAD-.012,1.25),[[.01,.07],[.0,.07],[-.004,.0]],12)
-	town.lamp(kit.p(1.25,2.15,1.12),"ffb968",2.3,3.0)
-	town.lamp(kit.p(2.75,2.2,-.15),"ffc27a",1.1,2.7)
+	town.lamp(kit.p(1.25,2.15,1.12),"ff9d3c",.77,3.0)
+	town.lamp(kit.p(2.75,2.2,-.15),"ffa544",.37,2.7)
 	for u: float in [2.72,4.75]: kit.turn("cf_iron",kit.p(u,.03,-.02),[[.09,.0],[.09,.05],[.0,.06]],10)
-	town.lamp(kit.p(2.85,.35,-.30),"ffbd74",1.1,3.0)
-	town.lamp(kit.p(4.55,3.1,-.95),"ffd09a",1.0,3.2)
+	town.lamp(kit.p(2.85,.35,-.30),"ff9f3e",.37,3.0)
+	town.lamp(kit.p(4.55,3.1,-.95),"ffab4e",.33,3.2)
 
 func signs() -> void:
 	# 잿빛 세모 벽의 차림표 상자
