@@ -23,7 +23,7 @@ const CUTS := {
 		"cast":[{"path":[[0.0,-30.079,1.35],[2.133,-28.02,1.49],[2.275,-27.889,1.49],[2.417,-27.795,1.49],[2.558,-27.739,1.49],[2.7,-27.72,1.49]],"clips":[[0.,"nagi_folded"],[2.131,"nagi_stop"],[2.698,"nagi_gaze"]],"turn":.12,"own":true}],
 		"lamps":[[Vector3(-27.1,2.35,3.1),"ffb064",1.1,3.2],[Vector3(-28.35,2.3,3.2),"ff8a4a",.35,2.],[Vector3(-25.1,2.3,3.2),"ff5a30",1.1,2.4],[Vector3(-28.6,1.9,-.1),"ffbe84",1.1,3.2],[Vector3(-29.8,2.8,.6),"7ea2e0",1.0,4.]]},
 	# 내 눈으로 천을 걷고 들어간다
-	"enter":{"clock":31.,"fov":58.,"focus":3.4,"depth":3.6,"blur":.04,"glow":.4,"pov":true,"inside":true,"take":[[0.,Vector3(-26.95,1.6,1.9),Vector3(-26.85,1.75,5.6)],[1.0,Vector3(-26.88,1.6,3.0),Vector3(-26.85,1.62,7.)],[2.0,Vector3(-26.85,1.6,4.05),Vector3(-26.8,1.5,8.)],[3.2,Vector3(-26.95,1.6,5.2),Vector3(-26.4,1.42,8.6)]]},
+	"enter":{"clock":31.,"fov":58.,"focus":3.4,"depth":3.6,"blur":.04,"glow":.4,"pov":true,"inside":true,"take":[[0.,Vector3(-26.95,1.6,1.9),Vector3(-26.85,1.75,5.6)],[1.0,Vector3(-26.88,1.6,3.0),Vector3(-26.85,1.62,7.)],[2.0,Vector3(-26.85,1.6,4.05),Vector3(-26.8,1.5,8.)],[3.2,Vector3(-26.9,1.6,4.66),Vector3(-26.4,1.42,8.6)]]},
 	"flags":{"clock":49.6,"fov":31.,"focus":22.,"depth":44.,"blur":.02,"take":[[0.,Vector3(-31.4,1.5,.4),Vector3(-16.4,4.05,.4)],[4.,Vector3(-30.,1.5,.4),Vector3(-15.,4.05,.4)]],"lamps":[[Vector3(-20.5,4.6,.4),"ffd6a0",1.5,6.],[Vector3(.4,4.6,.4),"ffd6a0",1.8,6.],[Vector3(21.4,4.6,.4),"ffd6a0",1.8,6.]]},
 	"street":{"clock":49.6,"fov":24.,"focus":16.,"depth":9.,"blur":.08,"take":[[0.,Vector3(-39.,1.35,.9),Vector3(-10.,2.2,.4)],[4.,Vector3(-37.,1.35,.9),Vector3(-9.,2.2,.4)]]},
 	"ramen":{"clock":31.,"fov":46.,"focus":6.,"depth":3.,"blur":.09,"take":[[0.,Vector3(-28.6,1.25,-2.7),Vector3(-27.6,1.95,4.2)],[4.,Vector3(-26.2,1.25,-2.7),Vector3(-26.4,1.95,4.2)]]},
@@ -76,7 +76,7 @@ func dress(town: Control,cut: Dictionary) -> void:
 	town.stage.add_child(set_)
 	for k: Dictionary in cut.get("cast",[]):
 		var node: MeshInstance3D = town.actor(k.clips[0][1],Vector3(k.path[0][1],0,k.path[0][2]),0.)
-		actors.append([node,k,shade_(town,k) if k.has("shade") else []])
+		actors.append([node,k,shade_(town,k) if k.has("shade") else [],tread()])
 	for k: Array in cut.get("lamps",[]):
 		var l := OmniLight3D.new()
 		l.position = k[0]
@@ -137,6 +137,25 @@ func fall(town: Control,t: float) -> void:
 	if squall: squall.tick(t+20.,actors.filter(func(a: Array) -> bool: return not a[2].is_empty() and a[2][0].visible).map(func(a: Array) -> Vector3: return a[2][0].global_transform*Vector3(0,.74,0)))
 
 # 손에 쥔 천우산. 튀지 않는 짙은 남색(사용자 2026-12-31). 펴진 것부터 접힌 것까지 여덟 벌을 만들어 두고 하나만 보인다
+# 발밑의 옅은 그늘. 없으면 젖은 바닥에서 사람이 떠 보인다
+func tread() -> MeshInstance3D:
+	var img := Image.create(24,24,false,Image.FORMAT_RGBA8)
+	for y in 24: for x in 24:
+		var d := Vector2(x-11.5,y-11.5).length()/12.
+		img.set_pixel(x,y,Color(.015,.014,.02,.72*pow(clampf(1.-d,0.,1.),.8)))
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	m.albedo_texture = ImageTexture.create_from_image(img)
+	var out := MeshInstance3D.new()
+	out.mesh = PlaneMesh.new()
+	out.mesh.size = Vector2(.62,.5)
+	out.material_override = m
+	out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	set_.add_child(out)
+	return out
+
 func shade_(town: Control,k: Dictionary) -> Array:
 	var hand: Node3D = load("res://pixel/shops/Umbrella.gd").new()
 	var all := Node3D.new()
@@ -195,6 +214,7 @@ func walk(town: Control,t: float) -> void:
 		var heading := atan2(way.x,way.y) if way.length()>.01 else 0.
 		if k.has("turn") and (p.size()==1 or t>=p[-1][0]): heading = lerp_angle(heading,k.turn,1. if p.size()==1 else smoothstep(0.,.5,t-p[-1][0]))
 		a[0].set_meta("heading",heading)
+		a[3].position = a[0].position+Vector3(0,.028,0)
 		var clip: Array = k.clips[0]
 		for c: Array in k.clips: if t>=c[0]: clip = c
 		town.play(a[0],clip[1],t-clip[0] if k.get("own",false) else -1.)      # own: 동작마다 첫 장부터(발이 땅에서 미끄러지지 않게)
