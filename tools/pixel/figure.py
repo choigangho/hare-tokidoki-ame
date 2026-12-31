@@ -202,7 +202,7 @@ def body(yaw, t, who, pose):
     if who["top"] == "camp":
         lo = hip + V(0, -.075, 0); q = lambda y: (y + .075) / (.46 * k + .12)
         c.loft(lo, topy, [(0, w * 1.12 + .017, d * 1.22 + .021 + spread * .3), (q(.05), w * 1.10 + .012, d * 1.18 + .012), (q(.16 * k), w * 1.04 + .008, d * 1.06 + .008), (q(.30 * k), w * 1.10 + .008, d * 1.12 + .008), (q(.40 * k), w * 1.14 + .006, d * 1.04 + .006), (q(.455 * k), sw * .82, d * .82), (1, sw * .42, .052)], fore, "top", up=spine, amp=.0055, freq=5, seed=seed, pleat=3.2)
-        c.rod(hip + spine * .30 * k + out(0, 0, d * 1.12 + .016), neck + out(0, .02, .060), .004, .040, "skin", .004, cut=1, flat=(fore, .8))
+        under = who.get("inner"); c.rod(hip + spine * (.355 if under else .30) * k + out(0, 0, d * (1.08 if under else 1.12) + .016), neck + out(0, .02, .060), .004, .044 if under else .040, "inner" if under else "skin", .004, cut=1, flat=(fore, .8))      # 티를 받쳐 입으면 단추 하나만 푼다
     else: trunk(-.024 if who.get("wear") and not over else 0, "top")
     if fem:
         for sx in (-1, 1): c.rod(hip + spine * .285 * k + out(sx * .046, 0, d * .72), hip + spine * .30 * k + out(sx * .046, 0, d * (.72 if not coat else .62)), .050 - .008 * coat - .012 * (over == "apron"), .044 - .008 * coat - .012 * (over == "apron"), "top", .045)
@@ -250,9 +250,9 @@ def body(yaw, t, who, pose):
     if over == "jacket" and not sit:      # 덮개 달린 주머니
         for sx in (-1, 1): c.part("flap"); q = hip + spine * .045 + out(sx * (w * .70), 0, d * .92 + .020); c.rod(q + out(-sx * .034, .004, .012), q + out(sx * .030, -.004, -.016), .0135, .0135, "over", flat=(unit(out(sx * .55, 0, .84)), .35))
     if who["top"] == "camp":      # 앞을 연 반소매 셔츠: 벌어진 깃 사이로 목이 보인다
-        c.part(); a = neck + out(0, -.035, .040); c.rod(a, hip + spine * .33 * k + out(0, 0, d * .98 + .004), .036, .006, "skin", flat=(fore, .45))
+        c.part(); a = neck + out(0, -.035, .040); c.rod(a, hip + spine * (.36 if under else .33) * k + out(0, 0, d * .98 + .004), .036, .006, "inner" if under else "skin", flat=(fore, .45))
         for sx in (-1, 1):
-            c.part(); a = neck + out(sx * .062, -.020, -.012); b = neck + out(sx * .054, -.050, .050); e = hip + spine * .335 * k + out(sx * .010, 0, d * 1.02 + .010); c.rod(a, b, .013, .017, "top", flat=(out(sx * .5, .3, .8), .42)); c.rod(b, e, .019, .008, "top", .008, flat=(fore, .42)); c.rod(b, b + out(sx * .026, -.026, -.004), .015, .008, "top", .008, flat=(fore, .42))
+            c.part(); a = neck + out(sx * .062, -.020, -.012); b = neck + out(sx * .054, -.050, .050); e = hip + spine * (.37 if under else .335) * k + out(sx * .010, 0, d * 1.02 + .010); c.rod(a, b, .013, .017, "top", flat=(out(sx * .5, .3, .8), .42)); c.rod(b, e, .019, .008, "top", .008, flat=(fore, .42)); c.rod(b, b + out(sx * .026, -.026, -.004), .015, .008, "top", .008, flat=(fore, .42))
         c.part(); c.loft(neck + V(0, -.066, -.012), neck + V(0, -.004, -.018), [(0, .097, .083), (.55, .080, .071), (.85, .069, .063), (1, .064, .059)], fore, "top", thick=.0050, gap=(.072, .050))
         for y in (.04, .13, .22, .30): c.part(); a = hip + spine * y * k + out(.008, 0, d * np.interp(y, [.04, .16, .3], [1.18, 1.06, 1.12]) + .014); c.rod(a, a + fore * .002, .0058, .0058, "trim")
     if who["top"] == "shirt":      # 셔츠 깃
@@ -340,7 +340,13 @@ def body(yaw, t, who, pose):
     if layer: lib().only(None)
     on = m >= 0
     own = sh > 5; tone = np.where(own, sh - 10, 0); sh = np.where(own, 0, sh)      # 나기의 머리는 밝기를 따로 받아 끝에서 그 그림의 색으로 칠한다
-    f.z = z; f.n = n; f.f = sh + .04; hd_ = np.isin(m, [i for i, q in enumerate(c.tags) if q == "head"]); f.f[hd_] = f.f[hd_] * .55 + .02; f.soft = (hd_ & on, .42 if who.get("glare") else .55 if who["top"] and F_young(who) else .75); f.m = np.full((H, W), -1); mat_of = np.array([int(q[3]) for q in c.p]); mm = np.where(on, mat_of[np.maximum(m, 0)], -1)
+    mat_of = np.array([int(q[3]) for q in c.p]); mm = np.where(on, mat_of[np.maximum(m, 0)], -1)
+    if who["top"] == "camp" and under:      # 받쳐 입은 둥근 목 티셔츠: 목 아래의 살을 둥근 목선에서 잘라 천으로 바꾼다. 목둘레 띠는 조금 밝다
+        cy, sy = math.cos(yaw), math.sin(yaw); X = (np.arange(W) + .5 - W / 2)[None] / PPM; Y = ((H - FOOT - np.arange(H) - .5) / PPM)[:, None]; side = X * cy - z * sy - neck[0]; deep = X * sy + z * cy - neck[2]
+        tag_ = np.array(c.tags, object)[np.maximum(m, 0)]; body_ = on & ((mm == c.mats.index("skin")) & (tag_ != "head") & (tag_ != "arm") | (mm == c.mats.index("inner"))) & (np.hypot(side, deep) < .16) & (Y < neck[1] + .02); edge = neck[1] - .050 + 11. * side * side - Y
+        tee = body_ & (edge > 0); bare = body_ & (edge <= 0) & (mm == c.mats.index("inner")); lit = np.clip(n @ np.array([.45, .6, .66]), 0, 1); own[tee] = False; tone[tee] = 0; sh[tee] = (.10 + .42 * lit)[tee]; sh[tee & (edge < .012)] += .30; sh[tee & (edge >= .012) & (edge < .018)] -= .12
+        mm[tee] = c.mats.index("inner"); mm[bare] = c.mats.index("skin")
+    f.z = z; f.n = n; f.f = sh + .04; hd_ = np.isin(m, [i for i, q in enumerate(c.tags) if q == "head"]); f.f[hd_] = f.f[hd_] * .55 + .02; f.soft = (hd_ & on, .42 if who.get("glare") else .55 if who["top"] and F_young(who) else .75); f.m = np.full((H, W), -1)
     frame = dict(hip=hip, spine=spine, right=out(1, 0, 0), fore=fore, k=k, chin=chin, fr=right, fu=upn, ff=fwd, big=big, hw=hw, fem=fem, wide=w)
     f.f += paint(c, m, mm, z, n, who, p, frame, yaw)
     for i, name in enumerate(c.mats): f.m[mm == i] = f.mat(name)
@@ -353,7 +359,7 @@ def body(yaw, t, who, pose):
         for s0 in (1, -1): f.limb(a + V(0, .02, s0 * .06), b + V(0, .1, s0 * .05), .009, .009, "bag", push=.05)
         f.stack(b + V(0, -.17, 0), b + V(0, .06, 0), [(0, .058, .120), (.9, .060, .128), (1, .05, .12)], "bag", .10, 3)
     brow = who["colors"]["hair"]; brow = "a8a4a0" if who.get("old") else ("6e4a3c" if fem else brow if isinstance(brow, str) else "2a2028")
-    colors = {"sole": "2a2630", "trim": "e8dcc4", "sock": who["colors"].get("sock", who["colors"]["skin"]), "lip": who.get("lip", "b0645a" if fem else "a86a58"), "dark": "3a1a1c", "belt": who["colors"].get("belt", who["colors"].get("over", "888888")), "tie": who.get("tie", "7a2a30"), "brow": brow, "lash": "17110f", "white": "e9e2d8", "iris": who.get("iris", "4a2e22"), "frame": who.get("glasses", "30303c"), "lens": "e9eef6", "wire": "b9bcc4", "strap": "4a3226", "dial": "e6e1d2", "lace": "e4dfd2", "sole2": "a39c8e", "sock2": "8b8f98", **people.THINGS, **who["colors"]}
+    colors = {"inner": who.get("inner", "26262b"), "sole": "2a2630", "trim": "e8dcc4", "sock": who["colors"].get("sock", who["colors"]["skin"]), "lip": who.get("lip", "b0645a" if fem else "a86a58"), "dark": "3a1a1c", "belt": who["colors"].get("belt", who["colors"].get("over", "888888")), "tie": who.get("tie", "7a2a30"), "brow": brow, "lash": "17110f", "white": "e9e2d8", "iris": who.get("iris", "4a2e22"), "frame": who.get("glasses", "30303c"), "lens": "e9eef6", "wire": "b9bcc4", "strap": "4a3226", "dial": "e6e1d2", "lace": "e4dfd2", "sole2": "a39c8e", "sock2": "8b8f98", **people.THINGS, **who["colors"]}
     rgb, norm = f.finish(colors, dither=.45)
     if own.any(): nagi_face(rgb, norm, own, tone, m, z, c, frame, yaw, p, who)
     return rgb, norm

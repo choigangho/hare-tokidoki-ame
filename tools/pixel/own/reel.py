@@ -82,7 +82,7 @@ def stop(t):
 
 
 # 일상복 입은 나기: 둥근 뽀글머리, 하얗게 비치는 무테 안경, 청록 반소매 셔츠
-CAST = {"nagi": dict(colors=people.C("e9ac8c", "38292a", "2b6468", "45454d", "cfc8bc", trim="d9d2c0"), top="camp", low="pants", hair="curly", sleeve="short", glare=1, nagi=1, tall=1.03, head=1.12, lip="c98570", seed=21),
+CAST = {"nagi": dict(colors=people.C("e9ac8c", "38292a", "2b6468", "45454d", "cfc8bc", trim="d9d2c0"), top="camp", inner="1e1f27", low="pants", hair="curly", sleeve="short", glare=1, nagi=1, tall=1.03, head=1.12, lip="c98570", seed=21),
     # 장마철의 여자: 소매 긴 얇은 셔츠, 무릎 치마, 장화. 우산은 바랜 갈색
     "miss": dict(colors=people.C("eab896", "5a3428", "c3ccd6", "3d4a63", "56664f", sock="e0ac8c", umr="7a6a52", sole2="6f8066"), top="shirt", low="skirt", hair="bob", fem=True, boots=1, tall=.92, seed=5)}
 NAGI, GIRL = turned((WINDY[0] + .040, WINDY[1] - .035, WINDY[2] - .035), (.12, -1., -.25), 1.03), turned(HAND, (.10, -1., -.35), .95)
