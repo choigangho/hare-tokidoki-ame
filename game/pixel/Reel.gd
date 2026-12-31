@@ -15,7 +15,7 @@ const CUTS := {
 	# 빗속의 우산. 등 뒤에서 낮게 따라간다. 우산은 다음 컷에서 접혀 있다(등 뒤에서 접으면 고깔처럼 보임). 마주 오던 사람은 나가면서 편다
 	"rain":{"clock":49.6,"fov":34.,"focus":6.2,"depth":5.,"blur":.065,"glow":.7,"wet":true,"take":[[0.,Vector3(-38.1,.42,1.05),Vector3(-25.6,2.35,.45)],[5.2,Vector3(-33.6,.62,1.0),Vector3(-21.1,2.55,.45)]],
 		"cast":[{"path":[[0.,-32.0,.45],[6.,-26.3,.45]],"clips":[[0.,"nagi_under"],[2.6667,"nagi_shut"],[4.2667,"nagi_folded"]],"own":true,"shade":1,"tint":"3d4a68","lit":.12},
-			{"path":[[0.,-28.0,-1.75],[6.,-33.1,-1.9]],"clips":[[0.,"girl_folded"],[.5333,"girl_open"],[2.1333,"girl_under"]],"own":true,"shade":1,"tint":"85735e","lit":.12},
+			{"path":[[0.,-26.6,-1.55],[6.,-31.7,-1.7]],"clips":[[0.,"girl_folded"],[1.6,"girl_open"],[3.2,"girl_under"]],"own":true,"shade":1,"tint":"85735e","lit":.12},
 			{"path":[[0.,-28.4,2.7]],"clips":[[0.,"suit_idle"]],"turn":-1.2}],
 		"lamps":[[Vector3(-32.2,1.9,.9),"f0dcc8",1.2,5.5],[Vector3(-28.6,2.2,2.7),"ff5a30",1.0,3.6],[Vector3(-26.4,1.7,-2.3),"ffa24a",2.4,4.5],[Vector3(-25.2,1.7,2.9),"ffa850",2.2,4.5],[Vector3(-20.,2.,-1.8),"ffb060",2.,5.],[Vector3(-35.2,3.0,-.9),"8fb0ea",2.0,5.5],[Vector3(-31.4,3.2,2.1),"f4dcc0",1.0,3.8],[Vector3(-37.5,3.,3.2),"7fa6e0",.9,5.]]},
 	# 라멘집 앞에 멈춰 올려다본다. 길 건너에서 천천히 다가간다
@@ -136,9 +136,31 @@ func fall(town: Control,t: float) -> void:
 		if mat.shader.resource_path.ends_with("wet.gdshader"): mat.set_shader_parameter("now",t+20.)
 	if squall: squall.tick(t+20.,actors.filter(func(a: Array) -> bool: return not a[2].is_empty() and a[2][0].visible).map(func(a: Array) -> Vector3: return a[2][0].global_transform*Vector3(0,.74,0)))
 
+# 우산 천 한 벌. 살 여덟 사이의 천은 접힐수록 안으로 꺼지고, 반쯤 접히면 튤립처럼 배가 부르고, 다 접히면 살에 감겨 홀쭉해진다
+func canopy(tool: SurfaceTool,shut: float,inner: bool) -> void:
+	var spot := func(i: int,s: float) -> Vector3:
+		var a := TAU*i/32.+shut*shut*s*.9      # 감긴 천은 조금 비틀린다
+		var sag := pow(absf(sin(TAU*i/8.)),.7) if i%4!=0 else 0.      # 살과 살 한가운데가 1
+		var wide := lerpf(.62*s,.012+.050*sin(PI*pow(s,.75)*.86),shut)+.15*sin(PI*shut)*sin(PI*s*.80)*(1.-shut*.5)
+		var down := lerpf(.27*pow(s,1.7),.80*s,smoothstep(0.,1.,shut))-.025*sag*s*(1.-shut)
+		wide *= 1.-sag*s*lerpf(.04,.42,shut)
+		return Vector3(cos(a)*wide,.88-down-(.004 if inner else 0.),sin(a)*wide)
+	for i in 32: for j in 7:
+		var q := [spot.call(i,j/7.),spot.call(i+1,j/7.),spot.call(i+1,(j+1)/7.),spot.call(i,(j+1)/7.)]
+		var n: Vector3 = (q[2]-q[0]).cross(q[3]-q[1])
+		n = n.normalized() if n.length()>.0000001 else Vector3.UP
+		var mid: Vector3 = (q[0]+q[2])*.5
+		if n.dot(Vector3(mid.x,.12,mid.z))<0.: n = -n
+		if inner: n = -n
+		var order := [0,1,2,0,2,3] if (q[2]-q[0]).cross(q[1]-q[0]).dot(n)>0. or (q[2]-q[0]).cross(q[3]-q[0]).dot(n)<0. else [0,2,1,0,3,2]
+		for k: int in order:
+			tool.set_normal(n)
+			tool.set_tangent(Plane(Vector3(-mid.z,0,mid.x).normalized(),1.))
+			tool.set_uv(Vector2((1. if inner else -1.)*(i+[0,1,1,0][k])/32.,(j+[0,0,1,1][k])/7.))
+			tool.add_vertex(q[k])
+
 # 손에 쥔 천우산. 튀지 않는 짙은 남색(사용자 2026-12-31). 펴진 것부터 접힌 것까지 열여섯 벌을 만들어 두고 하나만 보인다
 func shade_(town: Control,k: Dictionary) -> Array:
-	var hand: Node3D = load("res://pixel/shops/Umbrella.gd").new()
 	var all := Node3D.new()
 	set_.add_child(all)
 	var steps := []
@@ -158,26 +180,21 @@ func shade_(town: Control,k: Dictionary) -> Array:
 		for inner: bool in [false,true]:
 			var tool := SurfaceTool.new()
 			tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-			hand.cone(tool,Vector3(0,.88,0),Vector3.DOWN,lerpf(.62,.055,shut),lerpf(.27,.64,shut),inner,16,lerpf(.07,.3,shut))
+			canopy(tool,shut,inner)
 			var node := MeshInstance3D.new()
 			node.mesh = tool.commit()
 			node.material_override = mats[int(inner)]
 			one.add_child(node)
-	hand.free()
-	var stick := MeshInstance3D.new()
-	var rod := BoxMesh.new()
-	rod.size = Vector3(.022,1.10,.022)
-	stick.mesh = rod
-	stick.position.y = .36
-	stick.material_override = town.skin("wg_dark")
-	all.add_child(stick)
-	for hook: Array in [[Vector3(0,-.20,-.022),Vector3(.026,.024,.066)],[Vector3(0,-.18,-.052),Vector3(.026,.05,.022)]]:      # 구부러진 손잡이
+	var wood: ShaderMaterial = town.skin("wg_dark").duplicate()      # 대와 손잡이는 밝은 나무라 어두운 옷 앞에서도 보인다
+	wood.set_shader_parameter("tint",Vector3(2.6,1.9,1.35))
+	# 대, 쥐는 자리의 굵은 나무, 구부러진 손잡이 [가운데, 크기]
+	for part: Array in [[Vector3(0,.36,0),Vector3(.022,1.10,.022)],[Vector3(0,-.07,0),Vector3(.034,.24,.034)],[Vector3(0,-.20,-.016),Vector3(.034,.034,.064)],[Vector3(0,-.215,-.045),Vector3(.034,.034,.050)],[Vector3(0,-.175,-.074),Vector3(.034,.075,.032)]]:
 		var bit := MeshInstance3D.new()
 		var box := BoxMesh.new()
-		box.size = hook[1]
+		box.size = part[1]
 		bit.mesh = box
-		bit.position = hook[0]
-		bit.material_override = town.skin("wg_dark")
+		bit.position = part[0]
+		bit.material_override = wood
 		all.add_child(bit)
 	return [all,steps]
 
@@ -211,7 +228,7 @@ func walk(town: Control,t: float) -> void:
 			for n in FOLDS: a[2][1][n].visible = n==roundi(g[6]*(FOLDS-1.))
 			var turn := Basis(Vector3.UP,heading)
 			var up := Vector3(g[3],g[4],g[5]).normalized()
-			var held := smoothstep(.75,1.,up.y)*(1.-g[6])      # 머리 위로 든 동안에만 바람을 마주한다
+			var held: float = smoothstep(.75,1.,up.y)*(1.-g[6])      # 머리 위로 든 동안에만 바람을 마주한다
 			var axis := Vector3.UP.cross(up)
 			var lean := Basis(axis.normalized(),Vector3.UP.angle_to(up)) if axis.length()>.001 else Basis()
 			var tip: Basis = squall.lean(t+20.,held) if squall else Basis()

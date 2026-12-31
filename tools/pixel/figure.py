@@ -173,6 +173,8 @@ def body(yaw, t, who, pose):
         toe = p.get("toe", (0, 0))[i]; tw = p.get("splay", .12) * sx; tip = ft + V(tw * .15, -.044 + toe, .112); c.part()
         c.rod(ft + V(0, .0, -.008), ft + V(0, .055 if fem else .02, -.006), .040 if fem and not bare else .037, .038 if fem and not bare else .035, "shoe")
         c.rod(ft + V(0, -.034, -.028), tip, .034, .026, "shoe", .03, flat=(V(0, 1, 0), .92)); c.rod(ft + V(tw * .06, -.030, .02), tip + V(0, .002, -.03), .030, .026, "shoe", .02)
+        if who.get("boots"):      # 장화와 목의 테
+            e = ft + (kn - ft) * .62; q = unit(kn - ft); c.part("shoe"); c.rod(ft + V(0, -.010, -.008), ft + (kn - ft) * .20, .042, .040, "shoe"); c.rod(ft + (kn - ft) * .20, e, .040, .052, "shoe", .01); c.part("shoe"); c.loft(e - q * .014, e + q * .016, [(0, .0555, .0555), (1, .0565, .0565)], V(0, .1, 1), "sole2", up=q)
         up_ = V(0, 1, 0); fw = unit(tip - ft - V(0, tip[1] - ft[1], 0)); sd = np.cross(up_, fw)
         if not fem:      # 끈 달린 운동화: 혀, 끈, 앞코, 뒤축
             c.rod(ft + V(0, .012, .030), ft + fw * .070 + V(0, -.022, 0), .020, .017, "shoe", .012)
@@ -185,6 +187,8 @@ def body(yaw, t, who, pose):
     mid = (knees[0] + knees[1]) / 2; spread = abs(knees[0][2] - knees[1][2]) / 2; swing = V((mid - hip)[0], 0, (mid - hip)[2])
     if low == "skirt":
         c.part()
+        if who.get("boots"):      # 겉옷이 없으면 엉덩이와 허벅지가 치마를 뚫고 보이니 치마 천으로 감싼다
+            for i, sx in enumerate((-1, 1)): a = hip + V(sx * .080 * fat, -.01, 0); c.rod(a, a + (knees[i] - a) * .62, .080, .066, "low", .03)
         if sit:
             c.loft(hip + V(0, .0, -.05), hip + V(0, -.02, .34), [(0, .15 * fat, .10), (.7, .165 * fat, .085), (1, .17 * fat, .075)], V(0, 1, 0), "low", up=V(0, 0, 1), amp=.004, freq=5, seed=3)
         else: c.loft(hip + V(0, -.36 * k, 0) + swing * .85, hip + V(0, .05, 0), [(0, .172, .128 + spread * .75), (.5, .152, .118 + spread * .3), (.85, .132 * fat, .102), (1, .108 * fat, .086)], fore, "low", up=V(0, 1, 0), amp=.007, freq=15, seed=seed, pleat=1.1)
