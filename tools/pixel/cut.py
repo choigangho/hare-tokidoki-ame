@@ -1,7 +1,7 @@
 """Reel.gd 가 찍은 한 컷의 장을 마무리해 거의 손실 없는 영상 하나로 묶는다(장을 옮기지 않게). 컷마다 따로, 찍은 컴퓨터에서.
     python3 tools/pixel/cut.py 장폴더 d01 나올폴더        → 나올폴더/d01.mp4
-다 모이면 잇는다. 소리는 score_town.py 가 만든 것.
-    python3 tools/pixel/cut.py --join 나올폴더 town.wav 완성.mp4"""
+다 모이면 잇는다. 소리는 score_slice.py 가 만든 것.
+    python3 tools/pixel/cut.py --join 나올폴더 slice.wav 완성.mp4"""
 import os, re, shutil, subprocess, sys
 from multiprocessing import Pool
 from pathlib import Path
@@ -10,7 +10,7 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).parent))
 from reel import finish
 
-LONG = {"d01": 315, "d02": 225, "d03": 225, "d04": 315, "d05": 315, "d06": 315, "d07": 158, "d08": 112, "d09": 720}      # 30장/초, 모두 2700장
+LONG = {"stack": 270, "land": 630, "d02": 180, "d03": 158, "d06": 247, "d10": 855}      # 30장/초, 모두 2340장(78초). 이 순서로 잇는다
 
 
 def one(f): return finish(np.asarray(Image.open(f).convert("RGB"))).tobytes()
@@ -43,7 +43,7 @@ def pack(src, cut, out):
 
 def join(src, wav, out):
     ins = [x for c in LONG for x in ("-i", f"{src}/{c}.mp4")]; n = len(LONG)
-    r = subprocess.run(["ffmpeg", "-v", "error", "-y", *ins, "-i", wav, "-filter_complex", "".join(f"[{i}:v]" for i in range(n)) + f"concat=n={n}:v=1:a=0[v]", "-map", "[v]", "-map", f"{n}:a", "-c:v", "libx264", "-profile:v", "high", "-preset", "slow", "-crf", "15", "-maxrate", "24M", "-bufsize", "48M", "-g", "60", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-af", "volume=-1dB", "-t", "90", "-movflags", "+faststart", out])
+    r = subprocess.run(["ffmpeg", "-v", "error", "-y", *ins, "-i", wav, "-filter_complex", "".join(f"[{i}:v]" for i in range(n)) + f"concat=n={n}:v=1:a=0[v]", "-map", "[v]", "-map", f"{n}:a", "-c:v", "libx264", "-profile:v", "high", "-preset", "slow", "-crf", "15", "-maxrate", "24M", "-bufsize", "48M", "-g", "60", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-af", "volume=-1dB", "-t", str(sum(LONG.values()) / 30), "-movflags", "+faststart", out])
     sys.exit(r.returncode)
 
 

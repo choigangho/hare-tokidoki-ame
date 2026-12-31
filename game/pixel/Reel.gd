@@ -27,13 +27,13 @@ const CUTS := {
 	# 2층에서 드론이 되어 창으로 나가, 낮게 날며 1층을, 떠올라 2층까지
 	"d09":{"row":[-27.,34.],"clock":103.2,"fov":60.,"focus":7.,"depth":14.,"blur":.02,"glow":.5,"wet":true,"inside":true,"glide":true,"dawn":[15.5,22.],"part":1.9,"crowd":{"seed":7,"n":60,"want":[1,3,6],"long":24.,"eye":Vector3(-12.,1.6,.4),"to":Vector3(0.,1.4,.4)},"take":[[0.,Vector3(-27.75,5.35,9.6),Vector3(-27.2,4.75,4.2)],[3.3,Vector3(-27.6,5.2,7.2),Vector3(-26.95,4.85,2.)],[5.6,Vector3(-26.98,5.1,4.8),Vector3(-26.5,4.6,-1.)],[7.,Vector3(-26.7,5.0,2.5),Vector3(-23.,3.4,-2.)],[8.5,Vector3(-24.4,2.9,.6),Vector3(-17.,1.1,-1.4)],[10.,Vector3(-20.6,1.5,.3),Vector3(-13.4,.95,-2.6)],[12.6,Vector3(-13.4,1.35,.1),Vector3(-6.6,1.05,3.4)],[15.2,Vector3(-6.,1.35,.7),Vector3(1.,1.0,-2.6)],[17.2,Vector3(-.4,1.6,.4),Vector3(8.6,1.4,.4)],[19.4,Vector3(4.6,4.7,.4),Vector3(14.6,4.0,.4)],[24.,Vector3(11.,5.7,.4),Vector3(22.,4.3,.4)]]},
 	# 2층 창으로 나가 거리를 날다가, 솟아오르는 동안 지붕과 2층이 걷혀 단면이 된다
-	"d10":{"row":[-27.,44.],"clock":103.2,"fov":60.,"focus":8.,"depth":18.,"blur":.012,"glow":.5,"wet":true,"norain":true,"inside":true,"glide":true,"peek":17.,"part":1.9,"slice":[[0.,12.],[14.6,12.],[18.6,2.25],[29.,2.25]],"crowd":{"seed":7,"n":80,"want":[1,4,9],"long":29.,"eye":Vector3(-12.,1.6,.4),"to":Vector3(0.,1.4,.4)},"take":[[0.,Vector3(-27.75,5.35,9.6),Vector3(-27.2,4.75,4.2)],[3.3,Vector3(-27.6,5.2,7.2),Vector3(-26.95,4.85,2.)],[5.6,Vector3(-26.98,5.1,4.8),Vector3(-26.5,4.6,-1.)],[7.,Vector3(-26.7,5.0,2.5),Vector3(-23.,3.4,-2.)],[8.5,Vector3(-24.4,2.9,.6),Vector3(-17.,1.1,-1.4)],[10.,Vector3(-20.6,1.5,.3),Vector3(-13.4,.95,-2.6)],[12.6,Vector3(-13.6,1.45,.2),Vector3(-5.4,1.25,.6)],[15.,Vector3(-8.6,2.4,.4),Vector3(.6,1.3,.4)],[18.6,Vector3(-.6,8.8,.4),Vector3(8.6,.4,.4)],[29.,Vector3(27.,9.4,.4),Vector3(36.6,0.,.4)]]},
+	"d10":{"row":[-27.,44.],"clock":103.2,"fov":60.,"focus":8.,"depth":18.,"blur":.012,"glow":.5,"wet":true,"norain":true,"inside":true,"glide":true,"peek":17.,"part":1.9,"slice":[[0.00,12.],[16.01,12.],[20.39,2.25],[31.80,2.25]],"crowd":{"seed":7,"n":80,"want":[1,4,9],"long":29.,"eye":Vector3(-12.,1.6,.4),"to":Vector3(0.,1.4,.4)},"take":[[0.00,Vector3(-27.75,5.35,9.6),Vector3(-27.2,4.75,4.2)],[3.62,Vector3(-27.6,5.2,7.2),Vector3(-26.95,4.85,2.)],[6.14,Vector3(-26.98,5.1,4.8),Vector3(-26.5,4.6,-1.)],[7.68,Vector3(-26.7,5.0,2.5),Vector3(-23.,3.4,-2.)],[9.32,Vector3(-24.4,2.9,.6),Vector3(-17.,1.1,-1.4)],[10.96,Vector3(-20.6,1.5,.3),Vector3(-13.4,.95,-2.6)],[13.82,Vector3(-13.6,1.45,.2),Vector3(-5.4,1.25,.6)],[16.45,Vector3(-8.6,2.4,.4),Vector3(.6,1.3,.4)],[20.39,Vector3(-.6,8.8,.4),Vector3(8.6,.4,.4)],[31.80,Vector3(27.,9.4,.4),Vector3(36.6,0.,.4)]]},
 	# 단면: 2층과 지붕을 걷어 1층 가게들을 한눈에
 	"cutaway":{"row":[-16.,44.],"clock":76.6,"fov":46.,"focus":13.,"depth":20.,"blur":.008,"glow":.5,"wet":true,"norain":true,"glide":true,"peek":19.,"slice":[[0.,.04],[.5,.04],[4.0,2.25],[16.,2.25]],"crowd":{"seed":6,"n":80,"want":[1,6,14],"long":16.,"eye":Vector3(-2.,1.6,.4),"to":Vector3(8.,1.4,.4)},"take":[[0.,Vector3(-19.,10.6,.4),Vector3(-9.,0.,.4)],[4.,Vector3(-15.5,9.6,.4),Vector3(-5.8,0.,.4)],[16.,Vector3(17.,9.2,.4),Vector3(26.6,0.,.4)]]},
 	# 단면을 훑다가 지붕이 닫히는 사이로 내려와 사람 눈높이의 거리가 된다
-	"land":{"row":[-16.,44.],"clock":76.6,"fov":46.,"focus":13.,"depth":20.,"blur":.008,"glow":.5,"wet":true,"norain":true,"glide":true,"peek":19.,"part":1.2,"slice":[[0.,.04],[.3,.04],[3.2,2.25],[10.6,2.25],[15.,12.]],"crowd":{"seed":6,"n":80,"want":[1,6,14],"long":21.,"eye":Vector3(-2.,1.6,.4),"to":Vector3(8.,1.4,.4)},"take":[[0.,Vector3(-19.,10.4,.4),Vector3(-9.,0.,.4)],[3.4,Vector3(-14.5,9.5,.4),Vector3(-4.8,0.,.4)],[10.,Vector3(1.,9.2,.4),Vector3(10.6,0.,.4)],[12.2,Vector3(4.6,5.3,.45),Vector3(15.6,1.3,.4)],[14.,Vector3(7.2,2.95,.5),Vector3(20.4,2.5,.35)],[21.,Vector3(14.4,2.62,.5),Vector3(27.6,2.7,.35)]]},
+	"land":{"row":[-16.,44.],"clock":76.6,"fov":46.,"focus":13.,"depth":20.,"blur":.008,"glow":.5,"wet":true,"norain":true,"glide":true,"peek":19.,"part":1.9,"slice":[[0.,.04],[.3,.04],[3.2,2.25],[10.6,2.25],[15.,12.]],"crowd":{"seed":6,"n":80,"want":[1,6,14],"long":21.,"eye":Vector3(-2.,1.6,.4),"to":Vector3(8.,1.4,.4)},"take":[[0.,Vector3(-19.,10.4,.4),Vector3(-9.,0.,.4)],[3.4,Vector3(-14.5,9.5,.4),Vector3(-4.8,0.,.4)],[10.,Vector3(1.,9.2,.4),Vector3(10.6,0.,.4)],[12.2,Vector3(4.6,5.3,.45),Vector3(15.6,1.3,.4)],[14.,Vector3(7.2,2.95,.5),Vector3(20.4,2.5,.35)],[21.,Vector3(14.4,2.62,.5),Vector3(27.6,2.7,.35)]]},
 	# 라멘집 한 채가 바닥에서 1층, 2층, 지붕까지 쌓인다
-	"stack":{"row":[-30.,-8.],"clock":76.6,"fov":46.,"focus":13.,"depth":20.,"blur":.008,"glow":.5,"wet":true,"norain":true,"glide":true,"peek":19.,"yard":Vector4(3.3,2.9,0.,0.),"slice":[[0.,.04],[.15,.04],[1.7,2.25],[3.3,2.25],[4.8,5.4],[6.9,5.4],[8.3,9.]],"crowd":{"seed":6,"n":80,"want":[1,6,14],"long":9.,"eye":Vector3(-24.,1.6,.4),"to":Vector3(-30.,1.4,.4)},"take":[[0.,Vector3(-21.4,8.2,-3.0),Vector3(-26.7,.6,7.4)],[4.,Vector3(-23.6,8.6,-3.2),Vector3(-26.9,1.2,7.4)],[9.,Vector3(-27.6,10.2,-4.6),Vector3(-27.0,3.6,7.2)]]},
+	"stack":{"row":[-30.,-8.],"clock":76.6,"fov":46.,"focus":13.,"depth":20.,"blur":.008,"glow":.5,"wet":true,"norain":true,"glide":true,"peek":19.,"yard":Vector4(3.3,2.9,4.34,6.5),"slice":[[0.00,.04],[.15,.04],[2.09,2.25],[4.05,2.25],[5.89,5.4],[11.04,5.4]],"crowd":{"seed":6,"n":80,"want":[1,6,14],"long":9.,"eye":Vector3(-24.,1.6,.4),"to":Vector3(-30.,1.4,.4)},"take":[[0.00,Vector3(-21.4,8.2,-3.0),Vector3(-26.7,.6,7.4)],[4.91,Vector3(-23.6,8.6,-3.2),Vector3(-26.9,1.2,7.4)],[11.04,Vector3(-27.6,10.2,-4.6),Vector3(-27.0,3.6,7.2)]]},
 	# 여는 컷 셋: 비 맞는 동상, 어귀의 아케이드 전경, 천장을 훑으며 안으로
 	"folk":{"clock":49.60,"fov":50.,"focus":9.,"depth":14.,"blur":.02,"glow":.55,"wet":true,"take":[[0.,Vector3(-23.6,1.58,-1.3),Vector3(-29.,1.40,.9)],[4.,Vector3(-23.6,1.58,-1.3),Vector3(-29.,1.40,.9)]],"crowd":{"seed":4,"n":90,"want":[3,5,3],"umbrella":3,"long":4}},      # 비 오는 어귀를 드나드는 행인. crowd 의 본보기
 	"statue":{"clock":49.6,"fov":30.,"focus":2.9,"depth":1.7,"blur":.07,"glow":.6,"wet":true,"take":[[0.,Vector3(-39.55,1.2,-3.75),Vector3(-36.0,1.78,-3.05)],[3.2,Vector3(-38.95,1.72,-2.35),Vector3(-36.0,1.92,-2.85)]],"cast":[],"lamps":[[Vector3(-38.0,2.7,-1.5),"ffc08a",1.5,2.8],[Vector3(-36.2,2.35,-1.35),"ffb070",2.6,3.4],[Vector3(-35.2,3.2,-4.6),"ff9c50",1.6,3.6],[Vector3(-38.6,3.0,-5.2),"7fa6ea",1.6,4.2]]},
@@ -448,13 +448,13 @@ func part(town: Control,room: float) -> void:
 const SLICE := """
 	vec3 sl_w = (INV_VIEW_MATRIX * vec4(VERTEX, 1.)).xyz;
 	sl_w.y += (fract(sin(dot(floor(sl_w.xz * 24.) + floor(sl_w.y * 24.) * 7., vec2(12.99, 78.23))) * 43758.5) - .5) * px_slice.y;
-	if (sl_w.y > px_slice.x || sl_w.z < px_yard.x && sl_w.y > px_yard.y) discard;
+	if (sl_w.y > px_slice.x || (sl_w.z < px_yard.x && sl_w.y > px_yard.y) || (sl_w.z < px_yard.z && sl_w.y > px_yard.w)) discard;
 """
 var sliced_ := {}
 var hung_ := []
 func slicing(town: Control) -> void:
 	if sliced_.is_empty(): RenderingServer.global_shader_parameter_add("px_slice",RenderingServer.GLOBAL_VAR_TYPE_VEC4,Vector4(99.,0.,0.,0.))
-	if sliced_.is_empty(): RenderingServer.global_shader_parameter_add("px_yard",RenderingServer.GLOBAL_VAR_TYPE_VEC4,Vector4(-999.,99.,0.,0.))      # 이 z 앞쪽(거리)은 이 높이에서 늘 자른다: 아케이드가 카메라를 가리지 않게
+	if sliced_.is_empty(): RenderingServer.global_shader_parameter_add("px_yard",RenderingServer.GLOBAL_VAR_TYPE_VEC4,Vector4(-999.,99.,-999.,99.))      # 이 z 앞쪽(거리)은 이 높이에서 늘 자른다: 아케이드가 카메라를 가리지 않게
 	var mats: Array = town.skins.values()+town.extra+town.threads
 	for node: Node in town.find_children("*","GeometryInstance3D",true,false):
 		mats.append((node as GeometryInstance3D).material_override)
@@ -497,7 +497,7 @@ func play(town: Control,args: PackedStringArray) -> void:
 		dress(town,cut)
 		if cut.has("slice"):
 			slicing(town)
-			RenderingServer.global_shader_parameter_set("px_yard",cut.get("yard",Vector4(-999.,99.,0.,0.)))
+			RenderingServer.global_shader_parameter_set("px_yard",cut.get("yard",Vector4(-999.,99.,-999.,99.)))
 			town.peek = cut.get("peek",16.)
 			for shop in town.shops:
 				if not shop.has_meta("sliced"):
