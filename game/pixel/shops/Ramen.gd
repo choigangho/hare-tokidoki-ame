@@ -997,6 +997,7 @@ func tick(delta: float,at: Vector3) -> void:
 		far_up.visible = true
 
 # 점원이 받아 적고 → 줄에 집어 톡 밀고 → 주문표가 주방장 앞까지 미끄러져 가고 → 주방장이 떼어 본다.
+var heard := -1.      # 주문 부르는 말을 들은 방문
 func orders() -> void:
 	var t: float = fposmod(town.clock+3.,TURN)
 	var lap := floori((town.clock+3.)/TURN)
@@ -1012,12 +1013,11 @@ func orders() -> void:
 		town.play(greeter,"mate_pin",t-2.)
 	else:
 		town.play(greeter,"mate_wipe")
-	# 점원이 밀어 보내며 주문을 부르고, 주방장이 떼어 보며 받는다. 손님을 맞는 동안에는 부르지 않는다.
-	var free: bool = folk==null or not folk.all.chef.led
-	if free: shout("어서 오세요.",greeter,1.45,"mate",1.3,since-.3 if said>=0. else -1.)
-	if free: shout("쇼유 하나요.",greeter,1.45,"mate",1.3,t-3.1 if not met and (said<0. or since>3.2) else -1.)
+	# 점원이 밀어 보내고 주방장이 떼어 본다. 부르는 말은 내가 들어온 뒤 한 번뿐이고, 인사와 나머지는 몸짓으로만 한다.
 	var cook := t-6.2
-	if free: shout("네, 쇼유 하나.",chef,1.57,"chef",1.3,cook-1.2 if not met else -1.)
+	if (folk==null or not folk.all.chef.led) and said!=heard:
+		shout("쇼유 하나, 계란 둘!",chef,1.57,"chef",1.3,cook-1.2 if not met and said>=0. else -1.)
+		if cook>2.4 and called.has("쇼유 하나, 계란 둘!"): heard = said
 	var busy := cook>-.3 and cook<2.45
 	if folk==null or folk.all.chef.turn<=0.: town.play(chef,"chef_pluck" if cook>0. and cook<2.18 else "chef_toss",cook if cook>0. and cook<2.18 else -1.)
 	if folk==null or folk.all.chef.turn<=0.: chef.set_meta("heading",PI*.5*(smoothstep(-.3,0.,cook)*(1.-smoothstep(2.18,2.45,cook))) if busy else 0.)
@@ -1071,7 +1071,7 @@ func gather() -> void:
 	folk.add("student",who.student_talk,["mt_student_meet"],[],{"tall":1.36,"reach":2.6})
 	folk.add("aunt",who.aunt_talk,["mt_aunt_meet"],[],{"tall":1.36,"reach":2.6})
 	folk.add("mate",greeter,["mt_mate_meet"],[],{"swing":-1.1,"tall":1.66,"reach":2.7})
-	folk.add("chef",chef,[],[],{"tall":1.78,"reach":2.8,"swing":-2.4,"still":"chef_pluck"})
+	folk.add("chef",chef,[],[],{"tall":1.78,"reach":2.8,"swing":-2.4,"still":"chef_pluck","about":Vector3(BAR-.31,1.2,-1.75)})
 	folk.add("wokker",who.mt_wokker_toss,[],[],{"tall":1.76,"reach":2.8})
 
 # ---- 소리. 때는 tools/pixel/own/manten.py 와 people.py 의 동작에서 밥이 떨어지고 면을 털고 후루룩하는 때와 같다.

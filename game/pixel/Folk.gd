@@ -12,6 +12,7 @@ class One:
 	var ways: Array = []      # 돌아보는 동작 [거리 쪽, 안쪽]. 비면 손을 놓지 않고 말만 한다
 	var rest: Array = []      # 하던 일을 멈춰도 되는 때(동작의 0~1) [부터, 까지]
 	var swing := 0.           # 목과 허리로 모자랄 때 걸상째 돌아앉는 한도(라디안). 음수면 서서 몸을 돌린다
+	var about := Vector3.INF  # 숨기는 말이 가리키는 것(가게 기준)
 	var still := ""            # ways 가 없는 사람이 손을 멈춘 동작
 	var toward := 0.          # 이번에 돌아앉을 만큼
 	var bowl: Node3D          # 돌아보는 동안 상에 내려놓는 것
@@ -75,6 +76,7 @@ func bubble(words: String,one: One,now: float,more := {}) -> float:
 	if live(one) and one.live.to=="me" and more.get("to","")!="me": one.queue.push_front(one.live.words)      # 멎어 있던 말은 나중에 다시
 	var set_ := {"mouth":Vector3(0,one.tall-.21,0),"head":.21,"look":one.name,"loud":.75,"to":"other"}
 	set_.merge(more,true)
+	if set_.get("mood","")=="hide" and one.about!=Vector3.INF: set_.about = shop.to_global(one.about)
 	one.live = speech.say(words,one.node,set_,now)
 	if set_.loud>1.2 and set_.to=="all": startle(one,now,speech.air.power)
 	return one.live.stay+.15

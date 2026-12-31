@@ -35,6 +35,7 @@ class Bubble:
 	var look := "default"
 	var loud := 1.
 	var to := "all"
+	var about := Vector3.INF           # 말이 가리키는 것의 자리(세계). 귓속말 때 거기에도 빛이 남는다
 	var mood := ""
 	var ear := 2.1                     # 숨기는 말이 읽히는 거리(m)
 	var mind := 0.
