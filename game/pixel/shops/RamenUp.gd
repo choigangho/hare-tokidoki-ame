@@ -257,27 +257,59 @@ func lift() -> void:
 	for k in 4: s.ware("water",Vector3(-1.44+k*.09,F+.96,-4.74))
 	waiter = town.actor("mu_waiter_serve",Vector3(-1.0,F,-5.30),0.,0.)
 
-# 나르는 점원: 서빙대에서 쟁반을 채워 → 통로를 돌아 → 두 사람 상에 내고 빈 그릇을 거둬 → 되돌아온다
+# 나르는 점원: 서빙대에서 쟁반을 채워 창가 쪽을 한 바퀴, 다시 채워 안쪽을 한 바퀴. 서는 곳마다 내려놓고 빈 그릇을 거둔다
+# [거쳐 갈 자리들, 서서 보는 쪽]. 0 은 거리 쪽(+z), PI/2 는 +x
 var waiter: MeshInstance3D
-const ROUND := [Vector2(-1.0,-5.26),Vector2(.95,-5.22),Vector2(1.08,-2.42)]
+const SHELF := Vector2(-1.0,-5.26)
+const ROUND := [
+	[[Vector2(.95,-5.22),Vector2(1.08,-2.42)],PI*.5],      # 두 사람 상
+	[[Vector2(.80,-1.22),Vector2(-.50,-1.22)],PI],      # 난간 상의 거리 쪽 끝
+	[[Vector2(-1.01,-.90)],0.],      # 창가, 두 의자 사이
+	[[Vector2(-.50,-1.15),Vector2(.80,-1.22),Vector2(.95,-5.22),SHELF],0.],
+	[[Vector2(-.50,-5.03)],0.],      # 난간 상의 안쪽 끝
+	[[Vector2(-1.10,-5.45),Vector2(-1.28,-6.36)],PI*.5],      # 네 사람 상 둘의 사이에서 오른쪽
+	[[Vector2(-1.20,-6.36)],-PI*.5],      # 돌아서 왼쪽
+	[[SHELF],0.]]
 const PACE := 1.03       # 걸음 그림의 발이 미끄러지지 않는 빠르기(m/s)
+const STAND := 4.      # 한 자리에 서는 시간. 내려놓고 거두는 그림의 길이
+
+func along(line: Array,d: float) -> Vector2:
+	for i in line.size()-1:
+		var l: float = line[i].distance_to(line[i+1])
+		if d<=l: return line[i].lerp(line[i+1],maxf(d,0.)/l)
+		d -= l
+	return line[-1]
+
 func serve(clock: float) -> void:
-	var a: float = ROUND[0].distance_to(ROUND[1])
-	var way: float = (a+ROUND[1].distance_to(ROUND[2]))/PACE
-	var t := fposmod(clock-33.4,8.+way*2.)
-	var go := (t-4.)/way if t<4.+way else 1.-(t-8.-way)/way
-	var at: float = clampf(go,0.,1.)*way*PACE
-	var p: Vector2 = ROUND[0].lerp(ROUND[1],at/a) if at<a else ROUND[1].lerp(ROUND[2],(at-a)/(way*PACE-a))
-	var back := t>8.+way
+	var legs := []
+	var from := SHELF
+	var whole := 0.
+	for k: Array in ROUND:
+		var line: Array = [from]+k[0]
+		var l := 0.
+		for i in line.size()-1: l += line[i].distance_to(line[i+1])
+		legs.append([line,l])
+		whole += STAND+l/PACE
+		from = line[-1]
+	var t := fposmod(clock-33.4,whole)
+	var n := 0
+	while n<legs.size()-1 and t>=STAND+legs[n][1]/PACE:
+		t -= STAND+legs[n][1]/PACE
+		n += 1
+	var line: Array = legs[n][0]
+	var at := maxf(t-STAND,0.)*PACE
+	var ahead := along(line,at+.3)-along(line,at-.3)      # 모퉁이에서는 앞뒤 한 걸음을 이은 쪽을 본다
+	var walk := atan2(ahead.x,ahead.y)
+	var old: Array = legs[n-1][0]
+	var came: Vector2 = old[-1]-old[-2]
+	var look: float = ROUND[n-1][1]
+	var turn := walk
+	if t<STAND: turn = lerp_angle(lerp_angle(atan2(came.x,came.y),look,smoothstep(0.,.35,t)),walk,smoothstep(STAND-.3,STAND,t))
+	var p := along(line,at)
 	waiter.position = Vector3(p.x,F,p.y)
-	# 몸을 돌리는 데 반 걸음. 0 은 거리 쪽(+z), PI/2 는 +x
-	var turn := lerp_angle(PI*.5,0.,smoothstep(a-.3,a+.3,at)) if not back else lerp_angle(-PI*.5,-PI,smoothstep(a-.3,a+.3,at))
-	if t<4.: turn = lerp_angle(0.,PI*.5,smoothstep(3.7,4.,t))
-	elif t>=4.+way and not back: turn = PI*.5*smoothstep(0.,.35,t-4.-way)
 	waiter.set_meta("heading",turn)
-	if t<4.: town.play(waiter,"mu_waiter_serve",t)
-	elif t>=4.+way and not back: town.play(waiter,"mu_waiter_serve",t-4.-way)
-	else: town.play(waiter,"mu_waiter_walk",t-4. if not back else t-8.-way)
+	if t<STAND: town.play(waiter,"mu_waiter_serve",t)
+	else: town.play(waiter,"mu_waiter_walk",t-STAND)
 
 func goods() -> void:
 	# 올라서면 맞은편: 그릇장과 물
