@@ -67,14 +67,25 @@ def check_locked_alley(by,campus):
     check_banks('locked_banks.csv','locked1',{'west':q[:,[3,4,2]],'east':q[:,[5,6,2]]},
                 campus,183,13)
 
+    pre=np.array(by['tile-n']['rows'])
+    stairs=np.array(by['school-pass']['rows'])
+    approach=np.vstack([pre,stairs[:10]])
+    landing=stairs[18:]
+    lines={name:line[:,[i,i+1,2]] for name,line,i in (
+        ('west',approach,3),('east',approach,5),('postW',landing,3),('postE',landing,5))}
+    check_banks('locked_pass.csv','lockedN',lines,campus,102,15)
+    south={st for region,st in campus if region=='locked1'}
+    north={st for region,st in campus if region=='lockedN'}
+    assert not south&north
+
     def records(name,rows):
         with Path(__file__).with_name(name).open(encoding='utf8') as f:
             data=list(csv.DictReader(f))
         assert len(data)==rows
         return data
 
-    def sight(view,xy):
-        camera=np.array(campus['locked1',view])
+    def sight(view,xy,region='locked1'):
+        camera=np.array(campus[region,view])
         a,b,c=np.radians(camera[3:])
         right=np.array([np.cos(a),-np.sin(a),0])
         forward=np.array([np.sin(a)*np.cos(b),np.cos(a)*np.cos(b),np.sin(b)])
@@ -98,7 +109,10 @@ def check_locked_alley(by,campus):
         t=np.where(ok,dist,np.inf).min(axis=1)
         return eye+t[:,None]*v
 
-    for row in records('locked_tiles.csv',18):
+    for row in records('locked_tiles.csv',30):
+        st=row['view']
+        assert st in south|north
+        lane=q if st in south else landing if st.startswith('N116_') else stairs[:10]
         l,t,r,b=map(int,row['endpoints_px'].replace('|',' ').split())
         xs=np.array(list(map(int,row['joint_x_px'].split())))
         xx=np.r_[l,xs,r]
@@ -106,13 +120,13 @@ def check_locked_alley(by,campus):
         ratio=(r-l)*(len(xs)-1)/(xs[-1]-xs[0])
         check(row,pitches_px_ratio=ratio,width_if_11cm_m=.11*ratio)
         # A second conditional estimate intersects the strip with the fixed longitudinal grade.
-        eye,v=sight(row['view'],np.c_[xx,t+(xx-l)*(b-t)/(r-l)])
+        eye,v=sight(st,np.c_[xx,t+(xx-l)*(b-t)/(r-l)],'locked1' if st in south else 'lockedN')
         assert max(v[:,2])<0
-        xyz=intersect(eye,v,q)
+        xyz=intersect(eye,v,lane)
         s=np.linalg.norm(xyz-xyz[0],axis=1)
         y=np.mean(xyz[[0,-1],1])
         check(row,width_ray_m=s[-1],pitch_ray_cm=100*(s[-2]-s[1])/(len(xs)-1),y_ray_m=y)
-        check(row,width_locked_m=np.interp(y,q[:,1],q[:,5]-q[:,3]))
+        check(row,width_locked_m=np.interp(y,lane[:,1],lane[:,5]-lane[:,3]))
 
     for row in records('locked_ties.csv',9):
         a,u=sight(row['view'],list(map(int,row['point_px'].split())))
@@ -128,6 +142,31 @@ def check_locked_alley(by,campus):
             check(row,x_est_m=x,y_est_m=y,height_est_m=z)
         else:
             assert not any(row[key] for key in ('x_est_m','y_est_m','height_est_m'))
+
+
+    # Two different conditional measurements, neither independent of the protected geometry.
+    # Use observed toes at a fixed northing for rise; use each fixed altitude for run.
+    from photo_status import read
+    traces=[o for name in ('photo_steps','foot_views') for o in read(name)
+            if o['edge']=='school-pass' and o['view'].startswith('N116_')]
+    def intersect_face(o,axis,which='upper_px'):
+        xy=[list(map(int,p.split())) for p in o[which].split('|')]
+        eye,v=sight(o['view'],xy,'pass')
+        distance=(stairs[int(o['row']),axis]-eye[axis])/v[:,axis]
+        assert min(distance)>0
+        return eye+v*distance[:,None]
+    heights={}
+    for o in traces:
+        if o['lower_px']:
+            top=intersect_face(o,1)[:,2]
+            toe=intersect_face(o,1,'lower_px')[:,2]
+            heights[int(o['row']),o['view'][6:9]]=np.median(top)-np.median(toe)
+    assert {k:round(float(v),3) for k,v in heights.items()}=={
+        (16,'090'):.101,(17,'000'):.125,(18,'000'):.112,(17,'045'):.093,(18,'045'):.091}
+    runs=[np.median(intersect_face(next(o for o in traces if int(o['row'])==i
+                and o['view'][6:9]==heading),2)[:,1])
+          for i,heading in [(15,'090'),(16,'090'),(17,'090'),(17,'000'),(18,'000')]]
+    assert np.allclose(np.diff(runs)[[0,1,3]],[.264,.287,.276],atol=.0006)
 
 
 def check_school_banks(by,campus):
