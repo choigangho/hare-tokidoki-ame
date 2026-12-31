@@ -97,13 +97,13 @@ def signs():
 def noodle(t, way=0, o=0.):
     """면을 집어 올려 후루룩, 씹다가 옆을 본다"""
     t = (t + o) % 1; up = keys(t, (0, 0), (.10, 0), (.30, 1), (.52, .85), (.60, .1), (.95, 0)); down = keys(t, (0, .3), (.26, .5), (.36, 1), (.54, 1), (.64, .1), (.96, .2)); g = keys(t, (0, 0), (.66, 0), (.74, 1), (.88, 1), (.96, 0))
-    return dict(CHAIR, lean=.18 + .22 * down, nod=.20 + .34 * down, look=.5 * way * g, hands=((-.14, .85, .33), (.12 - .02 * up, .88 + .12 * up, .34 - .05 * up)), hold=[bowl((0, .735, .37)), sticks(up)], mouth=2 if .30 < t < .56 else 1 if t > .62 and int(t * 36) % 2 else 0, blink=.36 < t < .54, pole=(.8, -.6, -.2))
+    return dict(CHAIR, lean=.18 + .22 * down, nod=.20 + .34 * down, look=.5 * way * g, hands=((-.14, .85, .33), (.12 - .02 * up, .88 + .12 * up, .34 - .05 * up)), hold=[bowl((0, .735, .37)), sticks(up)], mouth=2 if .30 < t < .56 else 1 if t > .62 and int(t * 36) % 2 else 0, blink=.36 < t < .54, pole=(.30, -.95, -.05))
 
 
 def broth(t, way=0, o=0.):
     """그릇을 두 손으로 들어 국물을 마시고, 내려놓으며 숨을 내쉰다"""
     t = (t + o) % 1; u = keys(t, (0, 0), (.16, 0), (.32, 1), (.60, 1), (.74, 0)); y = .755 + .30 * u; b = keys(t, (0, 0), (.74, 0), (.80, 1), (.92, 1), (.99, 0))
-    return dict(CHAIR, lean=.20 - .14 * u - .06 * b, nod=.24 - .48 * u - .10 * b, look=.3 * way * b, hands=((-.105, y + .03, .37 - .15 * u), (.105, y + .03, .37 - .15 * u)), hold=[bowl((0, y - .02, .37 - .15 * u))], blink=.32 < t < .64 or .80 < t < .86, mouth=1 if b > .5 else 0, pole=(.9, -.5, -.1))
+    return dict(CHAIR, lean=.20 - .14 * u - .06 * b, nod=.24 - .48 * u - .10 * b, look=.3 * way * b, hands=((-.105, y + .03, .37 - .15 * u), (.105, y + .03, .37 - .15 * u)), hold=[bowl((0, y - .02, .37 - .15 * u))], blink=.32 < t < .64 or .80 < t < .86, mouth=1 if b > .5 else 0, pole=(.34, -.93, -.05))
 
 
 def gaze(t, way=1, o=0.):
@@ -133,12 +133,13 @@ CAST = {
     "mu_driver": dict(colors=C("c8906a", "2c2424", "7a4038", "3a3e4a", "2e2624", **THING), top="shirt", low="pants", hair="buzz", sleeve="roll", fat=1.14, belly=.04, seed=3069),
     "mu_guest": dict(colors=C("e2b08c", "4a3026", "9a8258", "38384a", "3a2c2c", scarf="6a3a34", **THING), top="knit", low="pants", hair="bob", fem=True, scarf=1, tall=.95, seed=3070),
     "mu_student": dict(colors=C("dca684", "33262a", "4e5e54", "3a3a48", "3a3034", **THING), top="knit", low="pants", hair="mess", fat=.95, seed=3071),
+    "mu_worker": dict(colors=C("c98f6c", "1f1a1c", "7c3a34", "4a4238", "2a2424", **THING), top="knit", low="pants", hair="buzz", fat=1.06, seed=3073),
     "mu_maid": dict(colors=C("e2b08e", "33242a", "a3382e", "2c3040", "2a2630", over="2a2a34", hat="a3382e", trim="c9a67e", **THING), top="tee", low="pants", over="apron", hat="towel", hair="bun", sleeve="roll", fem=True, tall=.94, seed=3072),
 }
 P = functools.partial
 CLIPS = {"mu_captain_broth": ("mu_captain", P(broth, way=1), 24, 7, 16), "mu_wife_chat": ("mu_wife", P(dig, way=-1), 32, 7, 16), "mu_clerk_noodle": ("mu_clerk", P(noodle, way=.4), 24, 8, 16), "mu_nurse_noodle": ("mu_nurse", P(noodle, way=-1, o=.4), 24, 8, 16),
          "mu_painter_broth": ("mu_painter", P(broth, way=-1, o=.5), 24, 7, 16), "mu_boy_noodle": ("mu_schoolboy", P(noodle, way=1, o=.2), 24, 9, 16), "mu_girl_laugh": ("mu_schoolgirl", P(laugh, way=-1), 32, 7, 16), "mu_teacher_gaze": ("mu_teacher", gaze, 40, 5, 16),
-         "mu_driver_noodle": ("mu_driver", P(noodle, way=-.6, o=.7), 24, 9, 16), "mu_guest_gaze": ("mu_guest", P(noodle, way=-.7, o=.55), 24, 8, 16), "mu_student_dig": ("mu_student", P(dig, way=1, o=.3), 32, 8, 16), "mu_maid_carry": ("mu_maid", carry, 48, 8, 16, 150)}
+         "mu_driver_noodle": ("mu_driver", P(noodle, way=-.6, o=.7), 24, 9, 16), "mu_guest_gaze": ("mu_guest", P(noodle, way=-.7, o=.55), 24, 8, 16), "mu_student_dig": ("mu_student", P(dig, way=1, o=.3), 32, 8, 16), "mu_worker_noodle": ("mu_worker", P(noodle, way=.5, o=.35), 24, 8, 16), "mu_maid_carry": ("mu_maid", carry, 48, 8, 16, 150)}
 
 
 def draw(): front(); bay(); rooms(); seats(); signs()

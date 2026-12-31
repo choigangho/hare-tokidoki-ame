@@ -187,6 +187,7 @@ func settle() -> void:
 	var fold := Vector4(global_position.z+side*.12,side,piston(),0.)
 	if still:
 		fold.z = lerpf(.85,.012,smoothstep(0.,1.,pow(spread,.8)))
+	if has_meta("clear"): fold.z = minf(fold.z,get_meta("clear"))      # 영상(Reel.gd): 문간의 김을 걷어 안이 보이게
 	for node in skins:
 		fold.w = -1. if still else node.get_meta("hop",0.)
 		node.set_instance_shader_parameter("fold",fold)
