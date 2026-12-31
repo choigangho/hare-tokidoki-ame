@@ -184,7 +184,7 @@ void vertex() {
 				vec3 toss = vec3(h1(id * 1.3 + turn), h1(id * 2.7 + turn), h1(id * 3.9 + turn)) - .5; toss -= n * min(dot(toss, n), 0.);
 				vec3 out_ = n * (.50 + 1.15 * h1(id * 4.1 + turn)) * sqrt(big) + toss * 1.3 + vec3(0., .35, 0.); vec3 v = out_ - vec3(0., 9.8 * t, 0.);
 				p = at_ + n * .004 + out_ * t - vec3(0., 4.9 * t * t, 0.); p.xz += air * .7 * t * t; along = normalize(v + vec3(0., 1e-4, 0.));
-				float rim = 1. - abs(dot(n, normalize(eye - at_))); wide = (.0022 + .0030 * h1(id * 3.3)) * big; tall = wide + length(v) * .010; power = mix(3., 8., smoothstep(.35, .85, rim)) * mix(1., .4, t / life);
+				float rim = 1. - abs(dot(n, normalize(eye - at_))); wide = (.0013 + .0015 * h1(id * 3.3)) * big; tall = wide + length(v) * .0028; power = mix(3., 8., smoothstep(.35, .85, rim)) * mix(1., .4, t / life);
 			}
 			gone = h1(hit * 7.7 + turn) > smoothstep(.05, .9, face) || inside(at_ + n * .05, air / 8.);
 		} else {
@@ -244,6 +244,6 @@ void fragment() {
 	vec2 q = abs(UV + dFdx(UV) * off.x + dFdy(UV) * off.y - .5) * 2. / core;
 	float k;
 	if (kind == 5) { k = pow(max(0., 1. - length(q)), 1.5); k = floor(k * 5. + grid(cell)) / 5.; }
-	else { if (q.x > 1. || q.y > 1.) discard; k = kind == 1 ? ceil((1. - q.y * q.y) * 3.) / 3. : 1.; }
+	else { if (q.x > 1. || q.y > 1. || (kind == 7 && dot(q, q) > 1.15)) discard; k = kind == 1 ? ceil((1. - q.y * q.y) * 3.) / 3. : 1.; }
 	ALBEDO = glow * k;
 }

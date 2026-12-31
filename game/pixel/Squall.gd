@@ -136,7 +136,7 @@ func wear(node: Node3D) -> void:
 	if node not in worn and not shared.is_empty(): lay(4,4096,node)
 
 # 빚은 덩어리(동상)의 겉에서 튀고, 턱과 소매 끝에서 떨어지는 물. 겉면의 점을 골라 그림 두 장에 적어 준다
-func soak(node: MeshInstance3D,count := 12000) -> void:
+func soak(node: MeshInstance3D,count := 30000) -> void:
 	if shared.is_empty(): return
 	var all := node.mesh.surface_get_arrays(0)
 	var spots: PackedVector3Array = all[Mesh.ARRAY_VERTEX]
