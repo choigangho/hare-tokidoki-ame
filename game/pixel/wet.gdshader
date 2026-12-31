@@ -118,6 +118,7 @@ void vertex() {
 }
 
 void fragment() {
+	bool door = false;
 	if (at.x > pit.x && at.z > pit.y && at.x < pit.z && at.z < pit.w) discard;
 	if (at.x > pit_fog.x && at.z > pit_fog.y && at.x < pit_fog.z && at.z < pit_fog.w) discard;
 	if (at.x > pit_book.x && at.z > pit_book.y && at.x < pit_book.z && at.z < pit_book.w) discard;
@@ -137,7 +138,7 @@ void fragment() {
 	LIGHT_VERTEX = (VIEW_MATRIX * vec4(snapped, 1.)).xyz;
 	float w = textureGrad(wet, uv, gx, gy).r;
 	float puddle = step(.9, w), damp = 0., creek = 0., sheen = polish;
-	bool door = mouth.y > 0. && polish > 0. && at.y < .3 && at.y > -.2 && at.x > mouth.x - 1. && at.x < mouth.x + mouth.y * 2.6;
+	door = mouth.y > 0. && polish > 0. && at.y < .3 && at.y > -.2 && at.x > mouth.x - 1. && at.x < mouth.x + mouth.y * 2.6;
 	if (door || leak.w > 0. && at.y < .3 && at.y > -.2 && at.x > leak.x - 2. && at.x < leak.y + 3. && at.z > leak.z - .3 && at.z < leak.z + leak.w * 2.) {
 		sheen *= .30 + .70 * (door ? smoothstep(mouth.y * 1.2, mouth.y * 2.4, at.x - mouth.x) : smoothstep(leak.w * 1.2, leak.w * 2., at.z - leak.z));      // 젖은 데가 도드라지게 둘레의 마른 돌은 덜 비친다
 		vec3 tone = textureLod(art, (floor(UV * dots) + .5) / dots, 0.).rgb, mean = textureLod(art, uv, 4.).rgb;
@@ -174,10 +175,11 @@ void fragment() {
 	seen *= 1. + clamp(ring.x + ring.y, -.6, 1.) * mix(.25, .5, puddle);
 	seen += (vec3(.030, .040, .056) + seen * .5) * clamp(ring.z, 0., 1.) * mix(.35, 1., puddle);
 	float amount = mix(clamp(w * 1.1, 0., 1.) * mix(.35, .95, graze), mix(.6, .95, graze), puddle);
-	c.rgb *= mix(1., .5, w) * mix(1., .45, puddle);
+	bool same = door || kin > 1.;      // 어귀의 돌: 젖어도 마른 돌의 6할 남짓 밝기. 나머지 차이는 비침이 만든다
+	c.rgb *= same ? mix(1., .62, smoothstep(.1, .7, w)) * mix(1., .80, puddle) : mix(1., .5, w) * mix(1., .45, puddle);
 	if (polish > 0. && damp > 0.) {      // 마른 돌에서 젖은 돌로: 틈부터 짙어지고 비친다
 		vec3 bare = textureGrad(art, uv, gx, gy).rgb * (door ? mix(.78, 1., smoothstep(0., mouth.y * 2.6, at.x - mouth.x)) : 1.); float k = floor(damp * 4. + .5) / 4.;
-		c.rgb = mix(bare, c.rgb * (door ? .48 : .62), k); seen = mix(smear * (.94 + .12 * n), seen, k); amount = mix(sheen * w * mix(.12, 1., graze), amount, k);
+		c.rgb = mix(bare, c.rgb * (door ? 1. : .62), k); seen = mix(smear * (.94 + .12 * n), seen, k); amount = mix(sheen * w * mix(.12, 1., graze), amount, k);
 		seen = mix(seen, clear, k * .45 * (1. - puddle)); amount = max(amount, k * mix(.30, .85, graze)); if (door) amount *= mix(1., mix(.62, 1., puddle), k);      // 천장이 밝게 비쳐 젖은 데가 도로 밝아지지 않게
 		seen += (smear * .8 + vec3(.05, .07, .10)) * creek; amount = max(amount, creek * .9);
 	} else if (polish > 0.) {
