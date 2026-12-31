@@ -466,7 +466,7 @@ func hold_phone(town: Control,k: Dictionary) -> void:
 	var w: float = k.size[0]*.5
 	var h: float = k.size[1]*.5
 	# 오른손: 앞으로 넘어온 엄지, 뒤를 받친 손바닥, 뒤에서 위로 보이는 손가락, 소매로 이어지는 팔 [굵기, 처음, 끝]
-	for bone: Array in [[.0074,Vector3(w+.017,-h*.45,.005),Vector3(w+.0135,h*.02,.006)],[.0086,Vector3(w+.026,-h*1.0,-.006),Vector3(w+.017,-h*.45,.004)],[.024,Vector3(w+.022,-h*1.25,-.030),Vector3(w+.018,h*.30,-.034)],[.0088,Vector3(w+.020,h*.55,-.030),Vector3(w-.030,h+.013,-.010)],[.0088,Vector3(w+.026,h*.20,-.030),Vector3(w+.019,h*.45,-.004)],[.025,Vector3(w+.026,-h*1.3,-.028),Vector3(w+.075,-h*4.,.050)]]:
+	for bone: Array in [[.0078,Vector3(w+.018,-h*.40,.005),Vector3(w+.0135,h*.10,.006)],[.0082,Vector3(w+.026,-h*1.0,-.006),Vector3(w+.018,-h*.40,.005)],[.024,Vector3(w+.022,-h*1.25,-.030),Vector3(w+.018,h*.30,-.034)],[.0088,Vector3(w+.020,h*.55,-.030),Vector3(w-.030,h+.013,-.010)],[.025,Vector3(w+.026,-h*1.3,-.028),Vector3(w+.075,-h*4.,.050)]]:
 		var bit := MeshInstance3D.new()
 		bit.mesh = CapsuleMesh.new()
 		bit.mesh.radius = bone[0]
