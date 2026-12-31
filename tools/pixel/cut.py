@@ -1,7 +1,7 @@
 """Reel.gd 가 찍은 한 컷의 장을 마무리해 거의 손실 없는 영상 하나로 묶는다(장을 옮기지 않게). 컷마다 따로, 찍은 컴퓨터에서.
-    python3 tools/pixel/cut.py 장폴더 d01 나올폴더        → 나올폴더/d01.mp4
-다 모이면 잇는다. 소리는 score_slice.py 가 만든 것.
-    python3 tools/pixel/cut.py --join 나올폴더 slice.wav 완성.mp4"""
+    python3 tools/pixel/cut.py 장폴더 e01 나올폴더        → 나올폴더/e01.mp4
+다 모이면 잇는다. 소리는 score_edit.py 가 만든 것.
+    python3 tools/pixel/cut.py --join 나올폴더 edit.wav 완성.mp4"""
 import os, re, shutil, subprocess, sys
 from multiprocessing import Pool
 from pathlib import Path
@@ -10,7 +10,8 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).parent))
 from reel import finish
 
-LONG = {"stack": 270, "land": 630, "d02": 180, "d03": 158, "d06": 247, "d10": 855}      # 30장/초, 모두 2340장(78초). 이 순서로 잇는다
+from score_edit import LIST      # 컷의 차례와 길이는 소리와 같은 표를 읽는다
+FIRST = {c: round(a * 30) for c, a, _ in LIST}; LONG = {c: round(n * 30) for c, _, n in LIST}      # 30장/초
 
 
 def one(f): return finish(np.asarray(Image.open(f).convert("RGB"))).tobytes()
@@ -37,9 +38,9 @@ def blend(files, cut, out, w, h):
 
 def pack(src, cut, out):
     have = {int(re.search(r"_(\d+)\.png$", f.name)[1]): f for f in Path(src).glob(f"{cut}_*.png")}
-    lack = [i for i in range(LONG[cut]) if i not in have and not (i == LONG[cut] - 1 and i - 1 in have)]
+    lack = [i for i in range(FIRST[cut], FIRST[cut] + LONG[cut]) if i not in have]
     if lack: sys.exit(f"{cut}: 빠진 장 {len(lack)}개 {lack[:8]}")
-    files = [str(have.get(i, have.get(i - 1))) for i in range(LONG[cut])]; w, h = Image.open(files[0]).size
+    files = [str(have[i]) for i in range(FIRST[cut], FIRST[cut] + LONG[cut])]; w, h = Image.open(files[0]).size
     Path(out).mkdir(parents=True, exist_ok=True)
     if not shutil.which("ffmpeg"): return blend(files, cut, out, w, h)
     q = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", "30", "-i", "-", "-c:v", "libx264", "-crf", "8", "-preset", "fast", "-g", "30", "-pix_fmt", "yuv420p", "-vf", "scale=out_color_matrix=bt709", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", f"{out}/{cut}.mp4"], stdin=subprocess.PIPE)
