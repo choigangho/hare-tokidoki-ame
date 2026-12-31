@@ -166,6 +166,7 @@ func show_(folder: String,t: float,hop: int) -> void:
 			var wide := 0.
 			for g: Array in k.mosaic: if t>=g[0]: wide = g[1]
 			s[1].set_shader_parameter("mosaic",wide)
+		if k.has("bright") and k.bright is Array: s[1].set_shader_parameter("bright",ease_(k.bright,t))
 		if k.has("pale") and k.pale is Array: s[1].set_shader_parameter("pale",ease_(k.pale,t))
 		if n==s[3]: continue
 		s[3] = n
@@ -472,6 +473,7 @@ func brighten(town: Control,u: float) -> void:
 		if node is MultiMeshInstance3D: node.multimesh.visible_instance_count = roundi(node.multimesh.instance_count*clampf(1.-u*1.25,0.,1.)*pouring)
 
 func fall(town: Control,t: float) -> void:
+	if now_.has("wet_in"): pouring *= ease_(now_.wet_in,t)      # 벽이 걷힌 방으로 들어갈 때는 비가 따라 들지 않게
 	if town.gloomy: brighten(town,smoothstep(now_.dawn[0],now_.dawn[1],t) if now_.has("dawn") else 0.)
 	for mat: ShaderMaterial in town.skins.values()+town.extra:
 		if mat.shader.resource_path.ends_with("wet.gdshader"): mat.set_shader_parameter("now",t+20.)
