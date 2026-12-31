@@ -1,11 +1,14 @@
 """상점가 어귀 바깥의 그림. Plaza.gd 가 입힌다. 이름은 모두 pz_ 로 시작한다. 상호는 지어냈다."""
 import numpy as np
-from brush import Canvas, HUSH, STEP, SIZES, mottle
+from brush import Canvas as Brush, HUSH, STEP, SIZES, mottle
 from ramen import T
 
 for names, how in (("pz_slab pz_fan", (.55, .8, .9)), ("pz_tar", (.5, .8, .85)), ("pz_white pz_soffit pz_plaster", (.35, .75, .92)), ("pz_gable pz_block pz_lining", (.4, .75, .92)), ("pz_tilew pz_tile", (.55, .8, .92))):
     for n in names.split(): HUSH[n] = how
 PAPER = "s6"
+
+
+def Canvas(w, h, fill=None, seed=1): return Brush(w, h, fill, seed, 6)      # 카메라가 가까이 가는 자리라 1 m 에 192점
 
 
 def grid(c): H, W = c.a.shape; return np.mgrid[0:H, 0:W] / float(c.s)

@@ -74,6 +74,8 @@
 ## 상점가 어귀의 바깥(Plaza.gd)
 
 - `Plaza.gd` 가 어귀 문 서쪽(x -30.7 밖)의 잔돌 판, 동상, 표지, 노란 간판, 카페, 은행을 세운다. 그림은 `tools/pixel/own/plaza.py`. 지붕 밖이라 `village.airy` 로 바깥 공기를 입힌다.
+- 카메라가 코앞까지 가는 것은 `Outer.gd`(그림은 `own/outer.py`)가 세운다: 잎을 한 장씩 단 화분, 둥근 전봇대, 은행의 타일과 불 켜진 창, 흰 담의 살림, 담 너머 이웃집의 벽과 창. 여기와 `own/plaza.py` 는 1 m 에 192점이다. 그림을 고치면 `python3 tools/pixel/draw.py plaza outer`(몇 초).
+- 어귀 컷을 빨리 볼 때는 `--resolution 960x540 … --reel 폴더 mouth:0 --gloom --lean --only=Ramen,Umbrella`(1분). `--lean` 이 없으면 바닥에 불빛이 비치지 않는다.
 - 서쪽 문은 `Gate.gd` 의 세모 간판(원본 N296)이다. `RoofHyogo.gd` 의 `mouth()` 가 부르고, 동쪽 끝은 반달 문 그대로다.
 - 사용자가 준 사진과 같은 자리의 카메라: `--shots 폴더 --only=Umbrella,Ramen "user:-38.325,2.005,-2.985:-30.64,.615,-5.22:37.9:0:0:3"` 를 904x960 으로 찍는다.
 - 동상처럼 둥근 것은 그림판을 접지 않고 `tools/pixel/clay.py` 로 빚는다. `own/statue.py` 가 덩어리를 `art/*.clay` 로 남기면 `Clay.gd` 가 세우고 `clay.gdshader` 가 1/96 m 칸마다 색을 하나씩 고른다. 만드는 데 몇 초 걸린다(`draw.py statue`).

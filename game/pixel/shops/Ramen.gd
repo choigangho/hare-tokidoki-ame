@@ -648,7 +648,7 @@ func upstairs() -> void:
 	board_(Vector3(-.40,F2,-3.86),0.,[[1,-1,"mu_clerk_noodle",.7]],3)
 	board_(Vector3(.10,F2,-6.45),0.,[[-1,-1,"mu_wife_chat",.4],[1,1,"mu_nurse_noodle",.6]],1)
 	board_(Vector3(2.30,F2,-6.45),0.,[],0)
-	board_(Vector3(1.80,F2,-3.2),0.,[[0,-1,"mu_student_dig",.7]],3,.62,false)
+	board_(Vector3(1.80,F2,-3.2),0.,[[0,-1,"mu_worker_noodle",.3]],3,.62,false)
 	# 계단 둘레의 난간
 	rail_(Vector3(STAIR,F2,WELL),Vector3(STAIR,F2,HEAD+.02))
 	rail_(Vector3(STAIR,F2,WELL),Vector3(RIGHT-.05,F2,WELL))
