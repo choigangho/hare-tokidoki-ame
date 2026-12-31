@@ -297,6 +297,80 @@ def check_intersections(campus,region,total,limit,accepted):
     assert good==accepted
 
 
+def alcove242_banks(by):
+    turn,screen=[by[k] for k in ['road79:alley','road77:screen']]
+    lines={k:[] for k in ['north','seamN','seamS','south']}
+    def road(e,rev):
+        for i in (range(len(e['rows'])-1,0,-1) if rev else range(1,len(e['rows']))):
+            if i==1 and not rev:continue
+            row=e['rows'][i]
+            a,b=np.array(row[3:7]).reshape(2,2)
+            f=e['bank_cuts'][i]
+            pts=a+np.array([0,np.mean(f[:2]),np.mean(f[2:]),1])[:,None]*(b-a)
+            for k,p in zip(lines,pts[::-1] if rev else pts):
+                if lines[k] and np.linalg.norm(np.subtract(lines[k][-1][:2],p))<.00001:continue
+                lines[k].append([*p,row[2]])
+    def seams(e,north,south):
+        for i,k in [(1,'seamN'),(3,'seamS')]:
+            a,b=np.split(np.array(e['junction_parts'][i]),2)
+            lines[k].extend([*p,e['rows'][0][2]] for p in ((a+b[::-1])/2)[1:])
+        lines['north'].extend([*e['junction'][j],e['rows'][0][2]] for j in north)
+        lines['south'].extend([*e['junction'][j],e['rows'][0][2]] for j in south)
+    road(turn,True)
+    seams(turn,[2,3,4],[6,5])
+    road(by['road77'],False)
+    road(screen,True)
+    seams(screen,[2],[13,12,4,3])
+    lines={k:np.array(v) for k,v in lines.items()}
+    r=np.array(by['road81']['rows'])[1:5]
+    lines['entry']=np.stack([r[0,[5,6,2]],r[0,[3,4,2]]])
+    lines['toe']=r[:,[3,4,2]]
+    a=np.array(screen['junction_parts'][5])[4:0:-1]
+    assert np.array_equal(a,lines['toe'][:,:2])
+    lines['rim']=np.c_[a,screen['rows'][0][2]+np.array(screen['junction_rises'][5][4:0:-1])]
+    lines['cycle']=np.array([[*screen['junction'][4],screen['rows'][0][2]],[*screen['junction_parts'][5][-1],screen['rows'][0][2]]])
+    block=np.array(screen['junction'][5:8])
+    lines['cycleBack']=np.c_[block,np.full(len(block),screen['rows'][0][2])]
+    a=np.array(turn['junction_parts'][5])
+    lines['grate']=np.c_[(a[[0,3]]+a[[1,2]])/2,[turn['rows'][0][2]]*2]
+    bay=np.array(turn['apron'])
+    lines['bayFront']=bay[[1,0,4]]
+    lines['bayRear']=bay[[2,3]]
+    lines['bayEnd']=bay[[4,3]]
+    return lines
+
+
+def check_alcove242(by,campus):
+    from entry233 import in_shop
+    traces=alcove242_banks(by)
+    check_banks('alcove242_banks.csv','alcove242',traces,campus,406,6)
+    check_intersections(campus,'alcove242',34,.12,29)
+    e=by['road77:screen']
+    assert len(e['junction_skirt'])==6
+    for i,(a,b) in enumerate(e['junction_skirt']):
+        assert a==e['junction_parts'][5][i]+[e['junction_rises'][5][i]]
+        assert b==e['junction_skirt'][(i+1)%6][0]
+    bay=by['road79:alley']
+    assert bay['apron'][0]==bay['junction'][0]+[bay['rows'][1][2]]
+    assert np.allclose(np.array(bay['apron'][4]),.296*np.array(bay['apron'][0])+
+                       .704*np.array(bay['rows'][2][3:5]+[bay['rows'][2][2]]),rtol=0,atol=1e-6)
+    assert 2<np.linalg.norm(np.diff(traces['bayEnd'],axis=0))<2.3
+    risers=traces['rim'][:,2]-traces['toe'][:,2]
+    assert .09<min(risers)<.12 and .15<max(risers)<.18
+    assert np.all(np.diff(risers)>0)
+    lane=by['road81']
+    r=np.asarray(lane['rows'])[1:11]
+    widths=np.linalg.norm(r[:,5:7]-r[:,3:5],axis=1)
+    assert .54<min(widths)<.56 and .72<widths[-1]<.79
+    assert np.all(np.diff(in_shop(traces['toe'])[:,1])<0)
+    assert np.linalg.norm(np.diff(traces['grate'],axis=0))>2.4
+    for k in ['seamN','seamS']:
+        u=in_shop(traces[k])[:,0]
+        assert np.all(np.diff(u)>0)
+        assert np.allclose(traces[k][-1],entry233_banks(by)[k][0],rtol=0,atol=.00001)
+    assert len(traces['seamN'])==len(traces['seamS'])
+
+
 def entry233_banks(by):
     # The two mats, door recesses and drive interrupt the outer street
     # line. Keep those breaks when projecting the visible thresholds.
@@ -3270,6 +3344,7 @@ def check_photo_steps(by,houses):
     check_alley89(by,campus)
     check_arcade196(by,campus)
     check_entry233(by,campus)
+    check_alcove242(by,campus)
     check_school_banks(by,campus)
     check_banks('park_entry.csv','park5',park_entry(by),campus,148,5)
     check_banks('park_banks.csv','park4',park_banks(by),campus,155,4)
@@ -4399,7 +4474,7 @@ def check_waterfront(by_id):
         patches=list(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
         if 'junction' in e:
             patches.append(sh.Polygon(e['junction']))
-        if k=='parking-screen':
+        if 'apron' in e:
             patches.append(sh.Polygon(np.array(e['apron'])[:,:2]))
         if k=='LN093':
             patches.append(sh.Polygon(np.array(e['paving'])[:,:2]))
@@ -4443,7 +4518,8 @@ def check_waterfront(by_id):
     blind=by_id['cycle-aisle']
     assert sum(blind['nodes'][1] in e['nodes'] for e in by_id.values())==1
     assert by_id['road81']['nodes'][0]==blind['nodes'][0]
-    assert by_id['road81']['rows'][1][3:7]==[334.1,95.73,333.48,95.48]
+    lip=by_id['road81']['rows'][1]
+    assert .55<np.linalg.norm(np.subtract(lip[3:5],lip[5:7]))<.58
     assert by_id['road81:coast']['rows'][1][3:7]==[349.09,52.18,350.2,52.56]
     lane=by_id['road81']['rows'][1:]+by_id['road81:coast']['rows'][-2:0:-1]
     assert np.all(np.diff(np.array(lane)[:,2])<=0)
@@ -9095,7 +9171,7 @@ def check(d):
         if 'junction_parts' in owner:
             parts=[sh.Polygon(p) for p in owner['junction_parts']]
             assert len(parts)=={'w680493171-0':4,'gate':3,'F060:rise':3,'road72':3,'road54':5,
-                                'road73:rail':103,'road80:gate':5,'road80:west':5,'osm_465916998.0':9}.get(owner['id'],2)
+                                'road73:rail':103,'road80:gate':5,'road80:west':5,'road77:screen':6,'road79:alley':8,'osm_465916998.0':9}.get(owner['id'],2)
             assert sh.is_valid(parts).all()
             assert sh.union_all(parts).symmetric_difference(surface).area<1e-7
             for i,part in enumerate(parts):

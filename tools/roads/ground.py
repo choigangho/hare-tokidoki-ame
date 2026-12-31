@@ -13,8 +13,9 @@ def relief(edges,area):
         r=np.array(e['rows'])
         # A lane can own an adjoining plaza as well as a junction.
         # Keep the legacy joint cut for existing, locked approaches.
-        for key in ('junction','paving'):
+        for key in ('junction','paving','apron'):
             if key not in e:continue
+            if key=='apron' and not e.get('cut_apron'):continue
             separate=e.get('separate_plaza_cut',False)
             if key=='paving' and 'junction' in e and not separate:continue
             ring=np.array(e[key])[:,:2]
@@ -22,7 +23,9 @@ def relief(edges,area):
             k,m=np.ceil((ring.max(0)-[x-.04,y-.04])/2).astype(int)
             sub=z[max(0,j):m+1,max(0,i):k+1]
             floor=r[0,2]
-            if key=='paving' or ('paving' in e and not separate):
+            if key=='apron':
+                floor=min(t[2] for t in e[key])
+            elif key=='paving' or ('paving' in e and not separate):
                 floor=min(t[2] for t in e['paving'])
                 if separate:floor=min(floor,e['paving_center'][2])
             np.minimum(sub,floor-.09,out=sub)

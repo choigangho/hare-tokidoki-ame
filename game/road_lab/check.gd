@@ -2324,6 +2324,44 @@ func run() -> void:
 					fails += 1
 					print("EDGE BLOCK ",corridor[0]," ",side," ",direction)
 				straight.reverse()
+	# N242. Approach the mouth from the shop across the street. The lip
+	# runs down one edge of the lane only. Check both faces and the top.
+	var shop242: Dictionary = by_id["road77:screen"]
+	var lane242: Dictionary = by_id["road81"]
+	var tests242 := []
+	for side in [.08,.5,.92]:
+		for key in ["road81","road76:market"]:
+			var near242: Dictionary = by_id[key]
+			var far242: Dictionary = by_id["road81:coast" if key=="road81" else "road76:2"]
+			var route242 := PackedVector3Array()
+			var p242 := tread_point(near242,1,side)
+			var start242 := p242 - (tread_point(near242,2,side)-p242).normalized()*4.0
+			start242.y = p242.y
+			route242.append(start242)
+			for j in range(1,near242.rows.size()):
+				route242.append(tread_point(near242,j,side))
+			for j in range(far242.rows.size()-2,0,-1):
+				route242.append(tread_point(far242,j,1.0-side))
+			tests242.append(route242)
+	for j in [2,3]:
+		var curb242 := corner166(shop242,5,5-j)
+		var floor242 := tread_point(lane242,j,.5)
+		var offset242 := Vector3(curb242.x-floor242.x,0,curb242.z-floor242.z).normalized()
+		var across242 := PackedVector3Array([floor242,curb242+offset242*.138,
+				Vector3(curb242.x,floor242.y,curb242.z)+offset242*.66])
+		tests242.append(across242)
+	var bike252: Array = by_id["road79:alley"].apron
+	for t252 in [.08,.5,.92]:
+		var front252: Vector3 = lab.point(bike252[1]).lerp(lab.point(bike252[4]),t252)
+		var back252: Vector3 = lab.point(bike252[2]).lerp(lab.point(bike252[3]),t252)
+		tests242.append(PackedVector3Array([front252*2.0-back252,front252,front252.lerp(back252,.87)]))
+	for route242 in tests242:
+		for direction in 2:
+			turns += 1
+			if not walk_path(route242):
+				fails += 1
+				print("ALCOVE 242 BLOCK ",route242[0]," ",direction)
+			route242.reverse()
 	# Stop inside the blind aisle and verify that a further input cannot
 	# continue through the back or onto the parallel lane.
 	var aisle: Array = by_id["cycle-aisle"].rows
