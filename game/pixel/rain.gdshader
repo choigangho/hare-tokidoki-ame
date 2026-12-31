@@ -47,7 +47,7 @@ vec3 lit(vec3 p, vec3 eye) {
 		float back = .45 + 1.6 * pow(max(dot(v, l / sqrt(d2 + 1e-4)), 0.), 5.);      // 등을 마주 볼 때 더 빛난다
 		c += lamp_tone[i].rgb * back / (.5 + d2) * smoothstep(r, r * .3, sqrt(d2));
 	}
-	return min(c, vec3(1.6));
+	return c / (1. + max(c.r, max(c.g, c.b)) * .75);      // 등 바로 곁에서도 하얗게 뭉치지 않게 눌러 준다
 }
 float top(vec2 p) {
 	vec2 u = (p - land.xy) / land.zw;
@@ -88,7 +88,7 @@ void vertex() {
 		float drop = floor(id / 8.), bead = id - drop * 8., life = .17 + .17 * h1(drop + 4.), run = now / life + h1(drop * 1.7), turn = floor(run), t = fract(run) * life;
 		float near = drop < 2200. ? 7. : 20.;
 		vec2 q = vec2(h1(drop * 3.1 + turn * 1.9), h1(drop * 5.3 + turn * 2.7)) - .5;
-		q = q * near + (near < 10. ? eye.xz + vec2(3.6, 0.) : vec2(-39., 0.));
+		q = q * near + (near < 10. ? eye.xz - normalize(INV_VIEW_MATRIX[2].xz + vec2(1e-4)) * 3.6 : vec2(-39., 0.));
 		float ground = top(q), thick = veil(q), big = .30 + 1.0 * pow(h1(drop + turn), 4.);
 		if (bead < .5) { p = vec3(q.x, ground + .008, q.y); wide = .034 * big * (.4 + fract(run)); tall = .003; power = .8 * (1. - smoothstep(.15, .45, fract(run))); }
 		else {
@@ -119,7 +119,7 @@ void vertex() {
 	vec3 side = normalize(cross(along, to));
 	glow = lit(p, eye) * power * gain * exp(-d * .035);
 	float fit = VIEWPORT_SIZE.y / 1080. * spot_ / 3., w = wide;
-	cell_ = max(1., floor(fit * (kind == 5 ? 4. : kind == 2 || kind == 4 ? (d < 3.5 ? 3. : 2.) : d < 3. ? 4. : d < 11. ? 3. : 2.) + .5)); float cell = cell_;
+	cell_ = max(1., floor(fit * (kind == 5 ? 4. : kind == 2 || kind == 4 ? (d < 3.5 ? 3. : 2.) : d < 9. ? 3. : 2.) + .5)); float cell = cell_;
 	if (kind < 5) {
 		float fuzz = kind == 1 ? abs(1. / d - 1. / focus) * blur * .22 * d : 0.;      // 초점 밖에서 번지는 크기(m)
 		w = max(max(wide, one * cell), min(fuzz, one * cell * 1.7)); tall = max(tall, w);
