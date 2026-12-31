@@ -10,6 +10,8 @@ const LIP := .09
 const OLD := [[W,E,-76.6,-69.],[W,-108.,-69.,-67.9],[-86.4,E,-69.,-60.4]]
 # 난간이 비는 자리: 목욕탕 뒤로 내려가는 샛길, 라디오 집으로 건너는 널
 const GATES := [[-87.5,-86.45],[-94.9,-93.85]]
+const BATH := [-76.85,-67.7]      # 한적한 자리에서 목욕탕 앞마당이 길과 만나는 데(QuietBath.gd)
+const STOKE := [-88.35,-86.05,-71.1,-60.4]      # 한적한 자리에서 목욕탕의 불 때는 마당(QuietBath.gd)
 static var plan: Dictionary
 var town: Control
 var kit: RefCounted
@@ -32,14 +34,14 @@ static func pole(i: int,p: Vector3) -> Vector3:
 	return Vector3(p.x,road(p.x),hill(p.x)+DITCH+LIP+.17) if i in [64,65] else p
 
 # 네모 밖에 남는 조각만 돌려준다. 걸친 세모는 네모의 네 변을 따라 자른다
-static func carve(v: PackedVector3Array,index: PackedInt32Array) -> Array:
+static func carve(v: PackedVector3Array,index: PackedInt32Array,more_ := []) -> Array:
 	var out := PackedInt32Array()
 	var more := PackedVector3Array(v)
 	for i in range(0,index.size(),3):
 		var tri := [v[index[i]],v[index[i+1]],v[index[i+2]]]
 		var left := [tri]
 		var hit := false
-		for q: Array in OLD:
+		for q: Array in OLD+more_:
 			if maxf(tri[0].x,maxf(tri[1].x,tri[2].x))<=q[0] or minf(tri[0].x,minf(tri[1].x,tri[2].x))>=q[1] or maxf(tri[0].z,maxf(tri[1].z,tri[2].z))<=q[2] or minf(tri[0].z,minf(tri[1].z,tri[2].z))>=q[3]: continue
 			hit = true
 			var next := []
@@ -75,12 +77,12 @@ static func _half(ring: Array,side: Plane,way: float) -> Array:
 	return out
 
 # 옛 난간에서 이 구간의 점을 뺀다. 길가의 긴 줄은 둘로 끊긴다
-static func trim(lines: Array) -> Array:
+static func trim(lines: Array,yard := false) -> Array:
 	var out := []
 	for line: Array in lines:
 		var now := []
 		for p: Array in line:
-			if p[0]>W and p[0]<E and p[2]>-76. and p[2]<(-68. if p[0]<-88.5 or p[0]>-86. else -70.4):
+			if (yard and p[0]>STOKE[0] and p[0]<-86. and p[2]>-71.2 and p[2]<STOKE[3]) or p[0]>W and p[0]<E and p[2]>-76. and p[2]<(-68. if p[0]<-88.5 or p[0]>-86. else -70.4):
 				if now.size()>1: out.append(now)
 				now = []
 			else: now.append(p)
@@ -143,7 +145,7 @@ func ditch() -> void:
 		quad("mw_cope",[at.call(a,DITCH,.018),at.call(b,DITCH,.018),at.call(b,DITCH+LIP,.012),at.call(a,DITCH+LIP,.012)],[Vector2(u,.33),Vector2(w,.33),Vector2(w,.42),Vector2(u,.42)])
 		# 바다 쪽 턱과 그 밑의 옹벽
 		var s := func(x: float,d: float,y: float) -> Vector3: return Vector3(x,road(x)+y,sea(x)+d)
-		if not GATES.any(func(g: Array) -> bool: return (a+b)*.5>g[0] and (a+b)*.5<g[1]):
+		if not gates().any(func(g: Array) -> bool: return (a+b)*.5>g[0] and (a+b)*.5<g[1]):
 			quad("mw_cope",[s.call(b,0.,.13),s.call(a,0.,.13),s.call(a,0.,-.02),s.call(b,0.,-.02)],[Vector2(w,.02),Vector2(u,.02),Vector2(u,.17),Vector2(w,.17)])
 			quad("mw_cope",[s.call(a,0.,.13),s.call(b,0.,.13),s.call(b,.20,.13),s.call(a,.20,.13)],[Vector2(u,.1),Vector2(w,.1),Vector2(w,.3),Vector2(u,.3)])
 		quad("hu_conc",[s.call(a,.20,.13),s.call(b,.20,.13),s.call(b,.20,-3.6),s.call(a,.20,-3.6)],[Vector2(u,0),Vector2(w,0),Vector2(w,3.7),Vector2(u,3.7)])
@@ -280,13 +282,15 @@ func banks() -> void:
 	# 아래 마당: 목욕탕 터
 	quad("vg_slab",[Vector3(-86.4,13.4,-70.3),Vector3(E,13.4,-70.3),Vector3(E,13.4,-60.4),Vector3(-86.4,13.4,-60.4)],[Vector2(0,0),Vector2(18,0),Vector2(18,10),Vector2(0,10)])
 
+func gates() -> Array: return GATES+[BATH] if town.quiet else GATES
+
 func rails() -> void:
 	# 기둥 사이 2 m 안팎. 두 줄. 이음매와 밑동에 녹
 	var ends := [W+.06]
 	for g: Array in GATES:
 		ends.append(g[0])
 		ends.append(g[1])
-	ends.append(E-.04)
+	ends.append(BATH[0] if town.quiet else E-.04)
 	ends.sort()
 	for k in range(0,ends.size(),2):
 		var a: float = ends[k]
@@ -329,7 +333,7 @@ func green() -> void:
 	dice.seed = 7044
 	var x := W+1.7
 	while x<E:
-		if not GATES.any(func(g: Array) -> bool: return x>g[0]-.2 and x<g[1]+.2):
+		if not gates().any(func(g: Array) -> bool: return x>g[0]-.2 and x<g[1]+.2):
 			for i in 1+dice.randi()%3: tuft("mw_weed%d"%(dice.randi()%4),Vector3(x+dice.randfn()*.10,road(x),sea(x)-.015),dice.randf_range(.14,.30),dice.randf_range(.07,.20),dice.randf()*3.)
 		x += 3.6
 	for part: Dictionary in data().walls:
@@ -397,7 +401,7 @@ func things() -> void:
 		kit.turn("sl_grey",q,[[1.22,.0],[1.22,.10],[1.10,.11],[1.06,.15],[.98,.18],[.06,.18],[.0,.15]],12)
 		kit.turn("cf_brass",q,[[1.32,.0],[1.32,.03],[1.2,.03]],8)
 	# 모래주머니 셋: 가장 낮은 자리, 비가 오면 도랑이 넘친다
-	for i in 3:
+	for i in (0 if town.quiet else 3):
 		var x := -73.1+i*.44
 		kit.zero = Vector3(x,road(x),sea(x)-.17)
 		kit.turn("mw_yard",kit.zero+Vector3.UP*.0,[[.15,.0],[.14,.10],[.09,.19],[.03,.20],[.0,.17]],10)

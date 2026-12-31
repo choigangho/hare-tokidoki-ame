@@ -125,13 +125,12 @@ func _ready() -> void:
 	if "--rain" in OS.get_cmdline_user_args() or gloomy:
 		rain()
 	if village:
+		if load("res://pixel/Quiet.gd").on(): quiet = load("res://pixel/Quiet.gd").new()      # 마을을 지을 때 이미 알아야 그 자리를 비워 둔다
 		var before := stage.get_child_count()
 		village.build(self)
 		if longer or "--lean" in OS.get_cmdline_user_args():
 			for node: Node in stage.get_children().slice(before): lean(node)
 	if gloomy: soak()
-	if load("res://pixel/Quiet.gd").on() and village:
-		quiet = load("res://pixel/Quiet.gd").new()
 	load("res://pixel/Plaza.gd").new().build(self)      # 어귀 바깥의 쉼터와 동상
 	pack()
 	if "--clear" in OS.get_cmdline_user_args():      # 하늘에서 내려다보는 그림

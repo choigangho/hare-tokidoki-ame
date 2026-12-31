@@ -198,6 +198,7 @@
 - 낮은 해를 길 동쪽 끝에 둔다(`SUN`). 시장의 해는 서쪽이라 둘을 이으려면 해의 자리를 하나로 정해야 한다. 그늘을 낮추고 먼 데를 금빛 안개에 잠기게 하는 것은 전역 값 `px_low`·`px_low_mix` 와 `dusk.gdshaderinc` 의 `haze()` 다.
 - 하나씩 견주기: `--quiet=sun,shade,haze,tree,calm,green,life,dots` 가운데 켤 것만 적는다. `dots` 는 화면 전체를 640×360, 56색으로 찍는다(P 의 굵은 도트와 같되 한 점을 네 번 뜬다).
 - 채우는 것: `QuietHome.gd`(할머니, 부부, 고등학생 딸이 사는 집의 마당: 현관, 부엌 앞 수도와 헛간, 툇마루, 빨래, 텃밭, 수국), `QuietLife.gd`(식구와 행인, 아래 지붕, 먼 집과 숲, 김), `QuietYard.gd`(배수로, 전봇대와 갓등, 사당, 길바닥). 때는 장마가 갠 6월 저녁이다.
+- 옆집 목욕탕: `QuietBath.gd`. 평평한 앞마당과 옹벽, 문턱을 먼저 놓고 길 끝을 거기에 잇는다. 안은 신발장, 番台, 우유 냉장고, 커튼 너머 탈의실과 탕(사람은 두지 않는다), 뒤는 불 때는 마당. 그림과 사람은 `tools/pixel/own/bath.py`. `Midway1.gd` 의 `BATH`·`STOKE` 가 길 난간과 옛 땅을 비운다.
 - 돌담은 조금 다듬은 네모 돌(`own/quiet_wall.py`)이다. 돌 색은 한 가지로 두고 돌마다 달리하지 않는다.
 - 그림은 `tools/pixel/own/quiet.py`, `quiet_wall.py`, `family.py` 의 `draw()`. 식구와 여름 행인(`p_fam_*`)은 `family.py` 의 CLIPS 이고 시장 사람처럼 곱게(`figure.FINE`) 찍어 일곱 벌에 5분쯤 걸린다. 다른 사람 그림은 공유 폴더의 `art_사람_1~3.tar` 를 쓴다.
 - 찍기: `--quiet-film 폴더 처음 끝 초마다몇장 --quiet --only=Tea --no-frames --no-folk`, 정해진 때만은 `--quiet-at=1,8,22`, 정해진 자리는 `--quiet-look=눈x,y,z,보는x,y,z,화각/…`.

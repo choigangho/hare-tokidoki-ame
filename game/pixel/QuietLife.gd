@@ -11,6 +11,8 @@ var stay: Array = []
 var smoke: Array = []
 var works: RefCounted      # 배수로, 전봇대, 사당(QuietYard.gd)
 var yard: RefCounted       # 가정집 마당(QuietHome.gd)
+var bath: RefCounted       # 옆집 목욕탕(QuietBath.gd)
+var later: Array = []      # 목욕탕의 사람: [동작, 자리, 보는 쪽]
 var puffs: Array = []
 
 func build(quiet_in: RefCounted) -> void:
@@ -31,6 +33,8 @@ func build(quiet_in: RefCounted) -> void:
 	hillside()
 	works = load("res://pixel/QuietYard.gd").new()
 	works.build(self)
+	bath = load("res://pixel/QuietBath.gd").new()
+	bath.build(self)
 	town.pack()
 	town.stage = was_[0]
 	town.bins = was_[1]
@@ -68,7 +72,6 @@ func alley() -> void:
 	for g: Array in [[-104.8,1.6,4],[-73.0,.9,3]]: pots(Vector3(g[0],midway.road(g[0])-.02,midway.hill(g[0])+.52),g[1],g[2])
 	for g: Array in [[-110.4,1.6,4],[-103.4,1.2,3]]: pots(Vector3(g[0],20.84,midway.hill(g[0])-.24),g[1],g[2])
 	pots(Vector3(-95.9,19.62,midway.hill(-95.9)-.24),1.6,4)
-	pots(spot(-76.2,0.)+Vector3(0,.10,.02),1.2,3,.8)
 	kit.stand(Vector3(-93.0,midway.road(-93.0),midway.hill(-93.0)+.42),0.)
 	kit.box("cf_red",-.16,.16,.42,1.02,-.24,-.04)
 	kit.box("cf_white",-.12,.12,.62,.80,-.245,-.24)
@@ -77,7 +80,7 @@ func alley() -> void:
 
 func roofs() -> void:
 	# 목욕탕 지붕 위의 빨래 널대. 해를 등지고 검은 그림자로 선다
-	kit.stand(Vector3(-79.2,15.9,-64.6),0.)
+	kit.stand(Vector3(-84.2,15.9,-61.2),0.)
 	for u: float in [0.,1.9,3.8]:
 		for d: float in [0.,1.8]: kit.beam("cf_beam",kit.p(u,-.6,d),kit.p(u,2.2 if d>0. else 1.9,d),.09,.09)
 	for i in 9: kit.box("of_step",-.1,3.9,.78,.82,i*.2,.17+i*.2)
@@ -88,12 +91,9 @@ func roofs() -> void:
 	for c: Array in [["bw_wash0",1.0,1.1],["bw_wash1",.7,.7],["bw_futon",.95,.9],["bw_wash2",.6,.7]]:
 		cloth(c[0],kit.p(u,2.12,.9),kit.right,Vector3.DOWN,Vector2(c[1],c[2]))
 		u += c[1]+.08
-	for k: Array in [[-84.6,16.4,-65.,2.0],[-73.,16.5,-64.8,2.4],[-69.8,16.5,-65.2,1.7]]:
+	for k: Array in [[-78.6,16.4,-65.,2.0],[-73.,19.5,-64.8,2.2]]:
 		kit.stand(Vector3(k[0],k[1],k[2]),PI*.5+dice.randfn()*.5)
 		aerial(0.,-.2,0.,k[3])
-	kit.stand(Vector3(-71.6,16.1,-66.6),0.)      # 물통
-	kit.turn("cf_slate",kit.p(0.,.7,0.),[[1.05,.0],[1.0,.42],[.95,.46],[.05,.46],[.0,.42]],12)
-	for s: Array in [[-.3,-.3],[.3,-.3],[-.3,.3],[.3,.3]]: kit.beam("cf_iron",kit.p(s[0],-.5,s[1]),kit.p(s[0],.72,s[1]),.05,.05)
 	town.frames[town.loose("cat4",Vector3(-81.2,16.45,-66.2))] = [["cat4","cat5","cat6","cat7","cat0","cat1"],4.]
 
 # 멀리 겹친 집 한 채: 벽, 맞배지붕, 서쪽(길에서 보는 쪽)과 남쪽에 불 켜진 창
@@ -149,17 +149,18 @@ func folk() -> void:
 	town.stage = town.street
 	kit.stand(Vector3(-91.03,0.,-74.25),.2)
 	# 길을 가는 사람. 하굣길의 학생 둘은 앞서 걷고, 노인과 장 본 이는 마주 온다
-	for k: Array in [["fam_pal_walk",-91.4,.40,.98,24.],["fam_pal2_walk",-91.0,.68,.98,24.],["grandpa_walk",-80.5,.25,.42,12.5],["fam_aunt_walk",-69.0,.14,-.62,26.],["worker_walk",-72.5,.10,-.62,20.]]:
+	for k: Array in [["fam_pal_walk",-91.4,.40,.98,24.],["fam_pal2_walk",-91.0,.68,.98,24.],["grandpa_walk",-86.5,.25,.42,12.5],["fam_aunt_walk",-69.0,.14,-.62,26.],["worker_walk",-72.5,.10,-.62,20.],["ba_goer_walk",-79.4,.30,.80,11.]]:
 		souls.append([town.actor(k[0],spot(k[1],k[2]),PI*.5*signf(k[3]),dice.randf()),k[1],k[2],k[3],k[4]])
 	# 식구들
 	for k: Array in [["fam_gran_shell",kit.p(15.35,F,-.98),.35],["fam_girl_melon",kit.p(16.68,F,-.98),.0],
 		["fam_mom_hang",kit.p(12.75,F,yard.rim(12.75)+1.55),.2],["fam_dad_pour",kit.p(16.6,F,yard.rim(16.6)+2.45),.1]]:
 		stay.append(town.actor(k[0],k[1],k[2],dice.randf()))
+	for k: Array in later: stay.append(town.actor(k[0],k[1],k[2],dice.randf()))
 	town.loose("cat2",spot(-79.7,.84))
 
 # 김과 연기: 부엌 연통, 목욕탕 굴뚝. 점으로 성기게 찍은 뭉치가 오르며 커지고 흩어진다
 func steam() -> void:
-	for k: Array in [[kit.p(10.22,21.1,-.2),12,1.9,.22,.75],[Vector3(-82.0,21.7,-62.3),26,5.6,.6,2.4],[Vector3(-76.5,17.6,-65.),18,3.2,.4,1.6],[kit.p(9.2,20.1,-.1),7,1.1,.16,.5],[Vector3(-55.,15.,-50.),12,4.,.4,1.6],[Vector3(-44.,27.,-86.),12,4.,.4,1.6]]:
+	for k: Array in [[kit.p(10.22,21.1,-.2),12,1.9,.22,.75],[Vector3(-84.8,21.7,-62.3),26,5.6,.6,2.4],[Vector3(-81.5,17.9,-65.),18,3.2,.4,1.6],[kit.p(9.2,20.1,-.1),7,1.1,.16,.5],[Vector3(-55.,15.,-50.),12,4.,.4,1.6],[Vector3(-44.,27.,-86.),12,4.,.4,1.6]]:
 		for i in k[1]: puffs.append([k[0],float(i)/k[1],k[2],k[3],k[4],dice.randf()*TAU])
 	for n in 3:
 		var list := []
@@ -169,6 +170,7 @@ func steam() -> void:
 func tick(now: float) -> void:
 	works.tick(now)
 	yard.tick(now)
+	bath.tick(now)
 	for s: Array in souls:
 		var x: float = s[1]+signf(s[3])*fposmod((now-20.)*absf(s[3]),s[4])
 		s[0].position = spot(minf(x,-68.),s[2])

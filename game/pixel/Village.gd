@@ -162,7 +162,7 @@ func ground() -> void:
 			for i in v.size():
 				if v[i].x>-73.5 and v[i].x<-61.: v[i].y = levelled(v[i])
 			a[Mesh.ARRAY_VERTEX] = v
-		var left := Midway.carve(a[Mesh.ARRAY_VERTEX],a[Mesh.ARRAY_INDEX])
+		var left := Midway.carve(a[Mesh.ARRAY_VERTEX],a[Mesh.ARRAY_INDEX],[Midway.STOKE] if town.quiet else [])
 		a[Mesh.ARRAY_VERTEX] = left[0]
 		a[Mesh.ARRAY_INDEX] = left[1]
 		if int(k[0]) in [0,3,4,6]:
@@ -388,7 +388,7 @@ func gear() -> void:
 		town.stage = plots[key][0]
 		town.bins = plots[key][1]
 		hull.home = plots[key][0]
-	for line: Array in Midway.trim(data.rails):
+	for line: Array in Midway.trim(data.rails,town.quiet!=null):
 		var ps: Array = line.map(func(k: Array) -> Vector3: return Vector3(k[0],k[1],k[2]))
 		if ps[0].z>-42. and ps[0].z<-24. and ps[0].x>-80. and ps[0].x<0.:      # 시장 맞은편 돌축대 위의 흰 난간
 			plot.call(ps[ps.size()/2])

@@ -3,7 +3,7 @@ extends RefCounted
 # 낮은 해를 길 끝에 걸고, 그늘은 낮추고, 먼 데는 빛 안개에 잠기게 하고, 길가에 감나무 한 그루를 세운다.
 # --quiet=sun,shade,haze,tree,calm 가운데 적은 것만 켠다(무엇이 먹히는지 가려 보려고). 이름이 없으면 모두.
 const SUN := Vector3(1.,.115,.17)      # 길 동쪽 끝, 지평선에서 6.5도
-const ROOT := Vector3(-87.1,13.3,-69.3)
+const ROOT := Vector3(-87.98,13.3,-69.2)
 var town: Control
 var parts := ["sun","shade","haze","tree","calm","green","life","dots"]
 var dice := RandomNumberGenerator.new()
@@ -132,7 +132,7 @@ func limb(o: Vector3,way: Vector3,long: float,r: float,deep: int) -> void:
 func tree() -> void:
 	bark = SurfaceTool.new()
 	bark.begin(Mesh.PRIMITIVE_TRIANGLES)
-	limb(ROOT,Vector3(.05,1.,-.05),6.6,.24,6)
+	limb(ROOT,Vector3(.02,1.,-.04),6.6,.24,6)
 	trunk("kaki")
 	var piles := [[],[],[]]
 	for t: Array in tips:
