@@ -61,7 +61,7 @@ void fragment() {
 	vec4 c = flat_ ? textureGrad(art, uv, gx, gy) : textureGrad(side, uv, gx, gy);
 	if (bank) c = textureGrad(art_g, uv * size / 512., gx * size / 512., gy * size / 512.);
 	float past = at.z + 39.2 + (at.x + 22.7) * .2667;      // 흰 난간 선에서 길 쪽으로 나온 거리
-	if (earthy && n.y < .93 && at.x > -72. && at.x < -9. && past > -.6 && past < 9. && at.y > .95 && at.y < 6.2) {
+	if (earthy && n.y < .93 && at.x > -72. && at.x < -9. && past > (at.x > -44. && at.y < 4.2 ? -6. : -.6) && past < 9. && at.y > .95 && at.y < 6.2) {
 		vec2 e = floor(m * 64.) + .5;
 		c = textureGrad(art_e, e / dots_e, dFdx(m) * 64. / dots_e, dFdy(m) * 64. / dots_e);
 	}
